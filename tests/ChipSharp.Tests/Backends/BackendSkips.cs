@@ -177,7 +177,7 @@ internal static partial class BackendSkips
                 (Stack, ["Arrays/BigArrays"]),
             ]),
 
-            // the VM on the ESP32-C5 (M8): its stack, 64 KB of the SRAM beside the 224 KB heap, holds the frame of 40 KB
+            // the VM on the ESP32-C5 (M8): its stack, 48 KB of the SRAM beside the 224 KB heap, holds the frame of 40 KB
             // (an array of 10,000 ints) but not a copy of the array on the operand stack too: it says Stack overflow.
             ["esp32c5-devkitc+vm"] = Skips(
             [
