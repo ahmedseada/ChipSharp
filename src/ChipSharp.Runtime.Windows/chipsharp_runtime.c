@@ -59,15 +59,22 @@ int chipsharp_entry(void);
 // The linker looks for this symbol when a program uses floating point; nothing reads it.
 int _fltused = 0;
 
+// A stack overflow ends the program as .NET ends it: "Stack overflow." on standard error, and that exception's code.
+// The guard page's handler below calls it, and so does the VM (src/ChipSharp.Runtime.Vm) when its own stack is full.
+__declspec(noreturn) void chipsharp_stack_overflow(void)
+{
+    static const char message[] = "Stack overflow.\r\n";
+    DWORD written = 0;
+    WriteFile(GetStdHandle(STD_ERROR_HANDLE), message, (DWORD)(sizeof message - 1), &written, 0);
+    ExitProcess(STATUS_STACK_OVERFLOW);
+}
+
 // The first to see every exception: a stack overflow ends the program as .NET ends it; any other goes on as before.
 static LONG __stdcall on_exception(EXCEPTION_POINTERS *exception)
 {
     if (exception->ExceptionRecord->ExceptionCode == STATUS_STACK_OVERFLOW)
     {
-        static const char message[] = "Stack overflow.\r\n";
-        DWORD written = 0;
-        WriteFile(GetStdHandle(STD_ERROR_HANDLE), message, (DWORD)(sizeof message - 1), &written, 0);
-        ExitProcess(STATUS_STACK_OVERFLOW);
+        chipsharp_stack_overflow();
     }
 
     return EXCEPTION_CONTINUE_SEARCH;

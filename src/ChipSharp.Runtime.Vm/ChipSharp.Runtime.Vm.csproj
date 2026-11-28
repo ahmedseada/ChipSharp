@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- ChipSharp's VM, in portable C: what runs a program's bytecode (engine "interpreter") on every chip, linked with the
+       chip's runtime as native code is -->
+  <ItemGroup>
+    <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="chipsharp_vm.c" LogicalName="chipsharp_vm.c" />
+    <EmbeddedResource Include="chipsharp_vm.h" LogicalName="chipsharp_vm.h" />
+    <!-- the opcode table and the image's layout, as ChipSharp.Bytecode writes them -->
+    <EmbeddedResource Include="..\ChipSharp.Bytecode\chipsharp_bytecode.h" LogicalName="chipsharp_bytecode.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ChipSharp.Tests" />
+  </ItemGroup>
+</Project>

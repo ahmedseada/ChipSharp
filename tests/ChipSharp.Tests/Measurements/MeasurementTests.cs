@@ -22,12 +22,12 @@ public sealed class MeasurementTests : IDisposable
     public async Task The_command_measures_a_program_on_every_chip_and_an_example_on_its_own()
     {
         var programs = MeasureProgram.All.Where(p => p.Name is "samples/Square" or "examples/ch32v003-blink").ToList();
-        IReadOnlyList<IMeasureEngine> engines = [MeasureEngines.Get("native"), MeasureEngines.Get("interpreter")];
+        IReadOnlyList<IMeasureEngine> engines = [MeasureEngines.Get("native"), MeasureEngines.Get("hybrid")];
         var rows = await MeasureCommand.MeasureAsync(programs, MeasureChip.All, engines, Path.Combine(_scratch, "work"), jobs: 7,
             keep: false, log: null);
 
         Assert.Equal((MeasureChip.All.Count + 1) * 2, rows.Count);
-        Assert.All(rows.Where(r => r.Engine == "interpreter"), r => Assert.Equal(Measurement.NotAvailable, r.Status));
+        Assert.All(rows.Where(r => r.Engine == "hybrid"), r => Assert.Equal(Measurement.NotAvailable, r.Status));
         foreach (var chip in MeasureChip.All)
         {
             var square = rows.Single(r => r.Program == "samples/Square" && r.Chip == chip.Name && r.Engine == "native");
@@ -71,8 +71,8 @@ public sealed class MeasurementTests : IDisposable
         Assert.Equal(rows.Select(r => r.ToCsv()), read.Select(r => r.ToCsv()));
         var summary = File.ReadAllText(Path.Combine(folder, "summary.md"));
         Assert.Contains("## Per chip: native", summary, StringComparison.Ordinal);
-        Assert.Contains("## Interpreter against native", summary, StringComparison.Ordinal);
-        Assert.Contains("Not available: the interpreter engine is not built yet", summary, StringComparison.Ordinal);
+        Assert.Contains("## Hybrid against native", summary, StringComparison.Ordinal);
+        Assert.Contains("Not available: the hybrid engine is not built yet", summary, StringComparison.Ordinal);
         Assert.Contains("samples/Square,ch32v003,native,", File.ReadAllText(Path.Combine(folder, "methods.csv")), StringComparison.Ordinal);
     }
 

@@ -19,12 +19,18 @@ internal sealed record BackendTarget(string Name, string Backend, string? Chip)
     /// timer event that arrives while a pin is written: the programs are shallow, and the tests' own startup and console
     /// take RAM.
     /// </summary>
-    public TargetDescription Load() => Chip is null ? Shipped.Load(Name) : Chip == "pfs154"
-        ? CSdcc.WithStack(CSdcc.With(Shipped.Load(Name), "console", "true"), "16")
-        : CSdcc.With(Shipped.Load(Name), "console", "true");
+    public TargetDescription Load() => Chip is null ? Shipped.Load(Target) : Chip == "pfs154"
+        ? CSdcc.WithStack(CSdcc.With(Shipped.Load(Target), "console", "true"), "16")
+        : CSdcc.With(Shipped.Load(Target), "console", "true");
 
     /// <summary>A chip built through C and SDCC (not the ESP32-C5, which the llvm code generator builds).</summary>
     public bool IsSdcc => Chip is not null && Backend == "c";
+
+    /// <summary>The shipped target built: <see cref="Name"/>, unless the name says another engine (e.g. "esp32c5-devkitc+vm").</summary>
+    public string Target { get; init; } = Name;
+
+    /// <summary>The engine of the build (<c>chipsharp build --engine</c>): null for the target's own.</summary>
+    public string? Engine { get; init; }
 
     public override string ToString() => Name;
 }
@@ -41,6 +47,8 @@ internal static class BackendTargets
         // the PC: the llvm code generator, the C one; clang and the windows-x64 runtime
         new("host", "llvm", null),
         new("host-c", "c", null),
+        // the PC again, the program in ChipSharp's bytecode run by the C VM (the engine "interpreter", M8)
+        new("host-vm", "vm", null),
 
         // the PC through the bytecode code generator (the interpreter engine's), the image run in ChipSharp.Bytecode's
         // reference VM, which checks the emitter apart from the C VM
@@ -53,6 +61,8 @@ internal static class BackendTargets
         // the ESP32-C5 (M4): the llvm code generator for riscv32 and the esp32c5 runtime, built as chipsharp build builds
         // it, in chipsim's esp32c5 (the console is the USB Serial/JTAG port)
         new("esp32c5-devkitc", "llvm", "esp32c5"),
+        // the ESP32-C5 again, the program in ChipSharp's bytecode run by the C VM (the engine "interpreter", M8)
+        new("esp32c5-devkitc+vm", "vm", "esp32c5") { Target = "esp32c5-devkitc", Engine = "interpreter" },
 
         // the CH32V003 (M5): the llvm code generator for riscv32 with the ilp32e ABI, the riscv32e and ch32v003 runtimes,
         // in chipsim's ch32v003 (the console is USART1)

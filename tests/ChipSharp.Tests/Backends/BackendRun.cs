@@ -71,7 +71,8 @@ internal static class BackendRun
         {
             result = ChipSharpBuilder.Build(dll, new BuildOptions
             {
-                Target = target.Name,
+                Target = target.Target,
+                Engine = target.Engine,
                 TargetsFolder = ShippedTargets,
                 OutputFolder = Path.Combine(folder, target.Name),
             });
@@ -145,7 +146,8 @@ internal static class BackendRun
         {
             result = ChipSharpBuilder.Build(dll, new BuildOptions
             {
-                Target = target.Name,
+                Target = target.Target,
+                Engine = target.Engine,
                 TargetsFolder = ShippedTargets,
                 OutputFolder = Path.Combine(folder, target.Name),
             });
@@ -163,7 +165,15 @@ internal static class BackendRun
         });
         var ended = run.Stopped.StartsWith("stopped: the program has finished", StringComparison.Ordinal);
         var errors = ended && run.ExitCode == 0 ? "" : $"{run.Stopped} (exit code {run.ExitCode}){Environment.NewLine}{run.Output}";
-        return new BackendOutcome(null, null, new ProgramRun(run.SerialOf("USB"), ended ? run.ExitCode : 1, errors), null);
+
+        // the VM's stack check (the engine "interpreter") found its stack run out: the chip has too little for it
+        var printed = run.SerialOf("USB");
+        if (target.Engine is not null && System.Text.Encoding.UTF8.GetString(printed).EndsWith("Stack overflow.\r\n", StringComparison.Ordinal))
+        {
+            return BackendOutcome.Skip(BackendSkips.Stack, errors);
+        }
+
+        return new BackendOutcome(null, null, new ProgramRun(printed, ended ? run.ExitCode : 1, errors), null);
     }
 
     /// <summary>

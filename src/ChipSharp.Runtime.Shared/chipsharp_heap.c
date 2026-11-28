@@ -75,6 +75,8 @@
 //   - the stack, conservatively: every word from the stack pointer (after the callee-saved registers are stored on
 //     the stack, so that a reference kept in a register across a call is seen too) to the top of the stack that points
 //     into an object keeps it alive;
+//   - in a program the VM runs (src/ChipSharp.Runtime.Vm), what chipsharp_scan_more scans, the same way: the VM's own
+//     stack (its frames and operands, up to where they are in use) and its static fields;
 //   - the objects themselves, precisely, with their types.
 // When the mark stack is full, an object is marked but not put on it, and once the stack is empty the heap is walked
 // again for marked objects to read their references, until nothing was left out: deep lists and big arrays need no
@@ -175,6 +177,9 @@ typedef struct
 
 // The words of stack below where the collector is called that it zeroes first: more than its own frames take.
 #define CLEARED_WORDS 64u
+
+// The VM's roots (see the collector above): set by the VM before the program runs, 0 in a native program.
+void (*chipsharp_scan_more)(void (*scan)(uintptr_t *from, uintptr_t *to));
 
 // What each runtime gives (see the top of this file).
 void chipsharp_heap_memory(char **start, char **end);
@@ -597,6 +602,11 @@ __attribute__((noinline)) static void collect(void)
     }
 
     chipsharp_scan_stack(scan_conservatively);
+    if (chipsharp_scan_more != 0)
+    {
+        chipsharp_scan_more(scan_conservatively);
+    }
+
     drain();
     rescan();
     sweep();

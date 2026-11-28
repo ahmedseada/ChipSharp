@@ -4,6 +4,7 @@
   <ItemGroup>
     <ProjectReference Include="..\ChipSharp.Backend.C\ChipSharp.Backend.C.csproj" />
     <ProjectReference Include="..\ChipSharp.Backend.Llvm\ChipSharp.Backend.Llvm.csproj" />
+    <ProjectReference Include="..\ChipSharp.Backend.Vm\ChipSharp.Backend.Vm.csproj" />
     <ProjectReference Include="..\ChipSharp.Bytecode\ChipSharp.Bytecode.csproj" />
     <ProjectReference Include="..\ChipSharp.Flasher.Avrdude\ChipSharp.Flasher.Avrdude.csproj" />
     <ProjectReference Include="..\ChipSharp.Flasher.EasyPdkProg\ChipSharp.Flasher.EasyPdkProg.csproj" />

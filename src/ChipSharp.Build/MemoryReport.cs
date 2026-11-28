@@ -38,12 +38,17 @@ public sealed record MemoryReport(string FileName, ulong FileSize, RegionUse? Co
     /// <summary>The RAM the linked program keeps for the heap, between its variables and the stack; 0 for none (and on a PC).</summary>
     public ulong Heap { get; init; }
 
+    /// <summary>For a program the VM runs (engine "interpreter"): what of it is the VM and what the bytecode; else null.</summary>
+    public InterpreterSizes? Interpreter { get; init; }
+
     /// <summary>
     /// "flash 6.2 KB of 2048 KB (0.3%), RAM 1.1 KB + heap 224 KB of 264 KB (stack 8 KB reserved)" for a chip (without
     /// "+ heap" when it has none); "program 89 words of 2048 words (4.3%), RAM 14 bytes of 128 bytes (stack 16 bytes
     /// reserved)" for a Padauk chip; "Square.exe: 5.5 KB" for a PC.
     /// </summary>
-    public string Text => Code is null || Data is null
+    public string Text => Sizes + (Interpreter is null ? "" : $"; {Interpreter.Text}");
+
+    private string Sizes => Code is null || Data is null
         ? $"{FileName}: {MemorySize.Text(FileSize)}"
         : Code.Region == Data.Region
             ? SharedRegionText(Code, Data)
@@ -148,5 +153,86 @@ public sealed record MemoryReport(string FileName, ulong FileSize, RegionUse? Co
         {
             throw new ChipSharpException($"Target '{target.Name}': '{setting}' is \"{text}\"; write it like 8K, 256 or 0x800000.", e);
         }
+    }
+}
+
+/// <summary>
+/// The part of a program the VM runs (engine "interpreter") that is the VM (src/ChipSharp.Runtime.Vm and its glue: its
+/// functions and tables, all named chipsharp_vm_...) and the part that is the program's bytecode (chipsharp_bytecode_...),
+/// as <c>chipsharp build</c> reports them after the program's size: "VM 6.1 KB (RAM 2.1 KB), bytecode 412 bytes".
+/// </summary>
+/// <param name="Vm">The VM's bytes in flash (code and constants), from the linker's map (ld.lld's or SDCC's); null when the toolchain writes none (a PC).</param>
+/// <param name="Bytecode">The bytes of the bytecode image.</param>
+public sealed record InterpreterSizes(ulong? Vm, ulong Bytecode)
+{
+    /// <summary>The prefix of every symbol of the VM (functions and tables); the bytecode's are chipsharp_bytecode_...</summary>
+    public const string VmPrefix = "chipsharp_vm_";
+
+    /// <summary>The VM's RAM (its stacks, the statics and constants it keeps for the program), from ld.lld's map; null when not known.</summary>
+    public ulong? VmRam { get; init; }
+
+    /// <summary>"VM 6.1 KB (RAM 2.1 KB), bytecode 412 bytes"; "bytecode 412 bytes" when the VM's size is not known.</summary>
+    public string Text => (Vm is { } vm ? $"VM {MemorySize.Text(vm)}{(VmRam is { } ram ? $" (RAM {MemorySize.Text(ram)})" : "")}, " : "") +
+        $"bytecode {MemorySize.Text(Bytecode)}";
+
+    /// <summary>The sizes for <paramref name="binary"/>: the VM's from the map beside it (&lt;name&gt;.map), when there is one.</summary>
+    public static InterpreterSizes Read(LinkedBinary binary, int bytecode)
+    {
+        ArgumentNullException.ThrowIfNull(binary);
+        var map = Path.ChangeExtension(binary.Path, ".map");
+        ulong? vm = null;
+        ulong? ram = null;
+        try
+        {
+            if (SdccMemoryUse.MapOf(binary) is { } sdcc)
+            {
+                vm = (ulong)SdccMap.Read(sdcc).Functions
+                    .Where(f => f.Name.TrimStart('_').StartsWith(VmPrefix, StringComparison.Ordinal))
+                    .Sum(f => (long)f.Size);
+            }
+            else if (File.Exists(map))
+            {
+                (vm, ram) = VmSections(File.ReadAllText(map));
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ChipSharpException)
+        {
+            vm = null; // the sizes are a report: a map that cannot be read leaves the VM's out
+        }
+
+        return new InterpreterSizes(vm, (ulong)bytecode) { VmRam = ram };
+    }
+
+    /// <summary>
+    /// The bytes of the VM's input sections in an ld.lld map (each function and table has its own, as the chips' clang
+    /// flags have -ffunction-sections and -fdata-sections: .text.chipsharp_vm_run, .rodata.chipsharp_vm_...): those in
+    /// flash (code and constants), and those in RAM (.data, .bss).
+    /// </summary>
+    public static (ulong Flash, ulong Ram) VmSections(string mapText)
+    {
+        ArgumentNullException.ThrowIfNull(mapText);
+        ulong flash = 0;
+        ulong ram = 0;
+        foreach (System.Text.RegularExpressions.Match match in System.Text.RegularExpressions.Regex.Matches(mapText,
+            @"^ *[0-9a-f]+ +[0-9a-f]+ +(?<size>[0-9a-f]+) +\d+ +\S.*:\(\.(?<kind>text|rodata|srodata|progmem\.data|data|bss|sdata|sbss)\.(?<name>[^)\s]+)\)\r?$",
+            System.Text.RegularExpressions.RegexOptions.Multiline))
+        {
+            if (!match.Groups["name"].Value.StartsWith(VmPrefix, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            var size = ulong.Parse(match.Groups["size"].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+            if (match.Groups["kind"].Value is "text" or "rodata" or "srodata" or "progmem.data")
+            {
+                flash += size;
+            }
+            else
+            {
+                ram += size;
+            }
+        }
+
+        return (flash, ram);
     }
 }

@@ -58,6 +58,22 @@ public sealed record BuildOptions
     public string? SdccPath { get; init; }
 
     /// <summary>
+    /// How the program runs on the chip (<c>chipsharp build --engine</c>): <see cref="Engines.Native"/>, compiled to the
+    /// chip's code by the target's "backend", or <see cref="Engines.Interpreter"/>, compiled to ChipSharp's bytecode and
+    /// run by the VM, which is linked with the chip's runtime as the native code is. When not set: the target's
+    /// "engine", else native.
+    /// </summary>
+    public string? Engine { get; init; }
+
+    /// <summary>
+    /// With the engine "interpreter": a firmware for live upload (<c>chipsharp build --live-loader</c>), with the chip's
+    /// live loader, a VM that runs any program it takes (every opcode, the runtime's functions by the stable lists'
+    /// indexes, the most RAM the chip gives) and the program built into it until one is uploaded. Without it, the
+    /// firmware has the VM of the program's own opcodes and functions only, and no loader.
+    /// </summary>
+    public bool LiveLoader { get; init; }
+
+    /// <summary>
     /// What the build writes: the target's program (the default), or, with <see cref="BuildEmit.Bytecode"/>
     /// (<c>chipsharp build --emit bytecode</c>), the program as ChipSharp bytecode for the target, &lt;program&gt;.csbc,
     /// which the interpreter engine runs. A target whose "backend" is "bytecode" always writes bytecode.

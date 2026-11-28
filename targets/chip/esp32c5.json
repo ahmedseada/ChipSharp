@@ -75,6 +75,8 @@
     // second-stage bootloader reads it there (see "esp" below)
     "head": [ { "section": ".esp_app_desc", "size": 256 } ]
   },
+  // the engine "interpreter": the VM's stack for Main's frames and operands, and the interrupts'
+  "vm": { "stack": "48K", "interruptStack": "1K" },
   // the entries of the trap entry's table (riscv32 runtime): the CLIC's 48 interrupt ids, chipsharp_isr_irq0 to 47
   "vectors": 48,
   "interrupts": {

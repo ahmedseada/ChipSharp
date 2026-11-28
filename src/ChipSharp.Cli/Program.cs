@@ -39,6 +39,10 @@
 //                                 program saying what is wrong when it is corrupted
 //          --no-cache             with build: compile everything, not taking what was compiled before from the build
 //                                 cache (%LOCALAPPDATA%\ChipSharp\cache, or $env:CHIPSHARP_CACHE), nor keeping it there
+//          --engine <engine>      with build: native (the chip's own code) or interpreter (ChipSharp's bytecode, run by
+//                                 the VM linked with the chip's runtime); default: the target's "engine", else native
+//          --live-loader          with build and --engine interpreter: a firmware for live upload (chipsharp run),
+//                                 its VM for any program, with the chip's live loader
 //          --quiet-notes          with build and check: leave out the notes (where .NET's text depends on the PC's
 //                                 language settings and ChipSharp's does not; floats on a target that keeps SDCC's
 //                                 own float routines, which are not IEEE 754's), which are written to standard error
@@ -75,6 +79,8 @@ try
     var noCache = TakeFlag(rest, "--no-cache");
     var quietNotes = TakeFlag(rest, "--quiet-notes");
     var port = TakeOption(rest, "--port");
+    var engine = TakeOption(rest, "--engine");
+    var liveLoader = TakeFlag(rest, "--live-loader");
     var live = TakeFlag(rest, "--live");
     var always = TakeFlag(rest, "--always");
     var emit = TakeOption(rest, "--emit") switch
@@ -96,6 +102,8 @@ try
             KeepIntermediates = keep,
             VerifyHeap = verifyHeap,
             UseCache = !noCache,
+            Engine = engine,
+            LiveLoader = liveLoader,
             Emit = emit,
         });
         if (!quietNotes)
@@ -313,7 +321,8 @@ try
             Console.WriteLine("""
                 usage:
                   chipsharp build <assembly.dll> [-t|--target <name>] [-o|--output <folder>] [--keep] [--verify-heap]
-                                  [--no-cache] [--quiet-notes] [--emit bytecode]
+                                  [--no-cache] [--quiet-notes] [--engine native|interpreter] [--live-loader]
+                                  [--emit bytecode]
                   chipsharp flash <assembly.dll | image.hex | image.uf2 | image.bin> -t|--target <board> [--port <port>]
                                   [build's options, for a .dll]
                   chipsharp run <assembly.dll | program.csbc> -t|--target <board> [--live] [--port <port>] [--always]
@@ -340,6 +349,8 @@ try
                   --verify-heap           build: check the whole heap after every garbage collection
                   --no-cache              build: compile everything, without the build cache (%LOCALAPPDATA%\ChipSharp\cache,
                                           or set CHIPSHARP_CACHE)
+                  --engine <engine>       build: native (the chip's own code) or interpreter (bytecode run by the
+                                          VM); default: the target's "engine", else native
                   --quiet-notes           build, check: leave out the notes on text that .NET reads, writes, compares
                                           or cases by the PC's language settings, and ChipSharp the same everywhere,
                                           and on floats in SDCC's own routines ("c": { "floatRoutines": "sdcc" })

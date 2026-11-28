@@ -13,7 +13,14 @@ public sealed record GeneratedFile(string FileName, string Content)
 }
 
 /// <summary>What a code generator produced for one program.</summary>
-public sealed record GeneratedCode(IReadOnlyList<GeneratedFile> Files);
+public sealed record GeneratedCode(IReadOnlyList<GeneratedFile> Files)
+{
+    /// <summary>
+    /// The bytes of the program's bytecode, for a build the VM runs (engine "interpreter"), which the memory report
+    /// gives apart from the VM's code; null for native code.
+    /// </summary>
+    public int? BytecodeBytes { get; init; }
+}
 
 /// <summary>A linked program ready to package, e.g. an .elf file.</summary>
 public sealed record LinkedBinary(string Path);

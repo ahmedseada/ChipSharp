@@ -108,18 +108,16 @@ internal sealed class NativeEngine : IMeasureEngine
 }
 
 /// <summary>
-/// The interpreter: the program as bytecode, run by a VM in C (M8 wave 1, <c>chipsharp build --engine interpreter</c>). Not
-/// built yet: every measurement of it is "not-available", and the comparison says so. To plug it in, once the build
-/// takes the engine: <see cref="Configure"/> asks for it (e.g. <c>native with { Engine = "interpreter" }</c>),
-/// <see cref="Available"/> turns true, and the VM's functions are named chipsharp_vm_* (with -ffunction-sections, as the
-/// chips' runtimes are compiled; on the STM8S103, its C files chipsharp_vm*.c) and its bytecode's symbols
-/// chipsharp_bytecode* (or <see cref="Part"/> and <see cref="IsProgram"/> say how else to know them). The runtime's
-/// start-up still calls chipsharp_entry, which starts the measured window.
+/// The interpreter: the program as bytecode, run by the VM in C (M8 wave 1, <c>chipsharp build --engine interpreter</c>,
+/// src/ChipSharp.Runtime.Vm): <see cref="Configure"/> asks for it, the VM's functions are named chipsharp_vm_* (with
+/// -ffunction-sections, as the chips' runtimes are compiled; on the STM8S103, its C files chipsharp_vm*.c: the VM, its
+/// glue and stand-ins) and its bytecode is chipsharp_bytecode_image (on the STM8S103, chipsharp_bytecode_image.c). The
+/// runtime's start-up still calls chipsharp_entry, which starts the measured window.
 /// </summary>
 internal class InterpreterEngine : IMeasureEngine
 {
     /// <summary>Whether ChipSharp builds with this engine yet.</summary>
-    protected virtual bool Available => false;
+    protected virtual bool Available => true;
 
     public virtual string Name => "interpreter";
 
@@ -127,7 +125,7 @@ internal class InterpreterEngine : IMeasureEngine
         ? null
         : $"the {Name} engine is not built yet (M8 wave 1: chipsharp build --engine {Name})";
 
-    public virtual BuildOptions Configure(BuildOptions native) => native;
+    public virtual BuildOptions Configure(BuildOptions native) => native with { Engine = Engines.Interpreter };
 
     /// <summary>The runtime's start-up calls chipsharp_entry, which runs the VM on the program's bytecode.</summary>
     public string WindowStart => "chipsharp_entry";
@@ -179,5 +177,9 @@ internal class InterpreterEngine : IMeasureEngine
 /// </summary>
 internal sealed class HybridEngine : InterpreterEngine
 {
+    protected override bool Available => false;
+
     public override string Name => "hybrid";
+
+    public override BuildOptions Configure(BuildOptions native) => native;
 }

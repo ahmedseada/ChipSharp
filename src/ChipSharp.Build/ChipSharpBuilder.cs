@@ -57,9 +57,10 @@ public static class ChipSharpBuilder
         var workFolder = Path.Combine(Path.GetTempPath(), "chipsharp", Path.GetRandomFileName());
         var registry = createRegistry(new BuildContext(options, target, programName, workFolder))
             ?? throw new InvalidOperationException("The registry factory returned no registry.");
+        var engine = Engines.Of(options, target);
         var bytecode = options.Emit == BuildEmit.Bytecode
             || string.Equals(target.Backend, "bytecode", StringComparison.OrdinalIgnoreCase);
-        var parts = bytecode ? null : Parts.Find(registry, target);
+        var parts = bytecode ? null : Parts.Find(registry, target, engine);
 
         var analysis = WholeProgramPass.Check(assembly, target);
         var module = IlToTir.Lower(analysis.ToProgram());
@@ -73,6 +74,19 @@ public static class ChipSharpBuilder
         // the library substitutes and the runtime functions it calls) is built as for the target without one: no RAM
         // kept for a heap (the stack may use it), no memory taken from the operating system, no collector linked in
         var linked = module.UsesHeap ? target : target.WithoutHeap();
+        var loader = options.LiveLoader ? LiveLoader(target, engine) : null;
+        if (loader is not null)
+        {
+            // a firmware for live upload keeps the heap for the programs uploaded to it, and its VM knows it is one
+            linked = target;
+            if (linked.Settings["vm"] is not System.Text.Json.Nodes.JsonObject vm)
+            {
+                vm = new System.Text.Json.Nodes.JsonObject();
+                linked.Settings["vm"] = vm;
+            }
+
+            vm["live"] = "true";
+        }
         if (bytecode)
         {
             return WriteBytecode(module, linked, target, programName, outputFolder, kept, options, analysis);
@@ -92,11 +106,16 @@ public static class ChipSharpBuilder
         var binary = parts.Toolchain.Build(new GeneratedCode(
         [
             .. code.Files,
+            .. loader?.LiveLoader(linked).Files ?? [],
             .. parts.Runtime.Startup(linked).Files,
             .. parts.Runtime.InterruptEntry(linked).Files,
             .. parts.Runtime.Atomics(linked).Files,
         ]), linked);
         var memory = MemoryReport.Read(binary, linked);
+        if (code.BytecodeBytes is { } bytecodeBytes)
+        {
+            memory = memory with { Interpreter = InterpreterSizes.Read(binary, bytecodeBytes) };
+        }
 
         string output;
         var variants = new List<(string Path, ImageVariant Variant)>();
@@ -138,6 +157,22 @@ public static class ChipSharpBuilder
         ArgumentException.ThrowIfNullOrWhiteSpace(assemblyPath);
         var assembly = IlAssembly.Load(assemblyPath);
         return IlToTir.Lower(target is null ? WholeProgramPass.Analyze(assembly) : WholeProgramPass.Analyze(assembly, target));
+    }
+
+    /// <summary>The live loader of the target's runtime, for a firmware for live upload (the engine "interpreter").</summary>
+    private static ILiveLoaderRuntime LiveLoader(TargetDescription target, string engine)
+    {
+        if (engine != Engines.Interpreter)
+        {
+            throw new ChipSharpException("--live-loader builds a firmware the VM runs uploaded programs in: build it with " +
+                "--engine interpreter.");
+        }
+
+        return DefaultComponents.LiveLoader(target.Runtime) is { } loader
+               && !string.Equals(target.Toolchain, "zig", StringComparison.OrdinalIgnoreCase)
+            ? loader
+            : throw new ChipSharpException($"Target '{target.Name}' has no live loader the VM runs with yet (its runtime, " +
+                $"{target.Runtime}{(string.Equals(target.Toolchain, "zig", StringComparison.OrdinalIgnoreCase) ? ", keeps an uploaded program in RAM, and the AVR's VM reads its image from flash" : ", has none")}).");
     }
 
     /// <summary>The option, else the environment variable CHIPSHARP_TARGETS, else "targets" next to the running program.</summary>
@@ -376,8 +411,10 @@ public static class ChipSharpBuilder
     /// <summary>The parts a target names, found in the registry before any work is done.</summary>
     private sealed record Parts(ICodeGenerator CodeGenerator, IArchRuntime Runtime, IToolchain Toolchain, IImageFormat? Image)
     {
-        public static Parts Find(ComponentRegistry registry, TargetDescription target) => new(
-            Part<ICodeGenerator>(registry, target, target.Backend, "backend"),
+        public static Parts Find(ComponentRegistry registry, TargetDescription target, string engine) => new(
+            engine == Engines.Interpreter
+                ? Part<ICodeGenerator>(registry, target, Engines.InterpreterBackend, "backend")
+                : Part<ICodeGenerator>(registry, target, target.Backend, "backend"),
             Part<IArchRuntime>(registry, target, target.Runtime, "runtime"),
             Part<IToolchain>(registry, target, target.Toolchain, "toolchain"),
             string.IsNullOrWhiteSpace(target.Image) ? null : Part<IImageFormat>(registry, target, target.Image, "image"));
