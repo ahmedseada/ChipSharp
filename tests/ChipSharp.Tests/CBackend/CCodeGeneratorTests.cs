@@ -353,6 +353,44 @@ public sealed class CCodeGeneratorTests
             "    return a / b;\n}\n#else\n#define cs_fdiv64(a, b) ((a) / (b))\n#endif\n", code);
     }
 
+    /// <summary>
+    /// x - x, x ^ x and the comparisons of an integer with itself are written as their constant, of the right type: SDCC
+    /// 4.6 works them out as an int constant (SDCCcse.c, operandFromLit(0)), which it then pushed for a 4-byte argument
+    /// as 2 bytes ("Unbalanced stack", or an STM8 program that ran off; fuzz seeds 68, 81 and 82). Two loads of one slot
+    /// with no store between are the same value; with a store between, or of a float (NaN), they are not.
+    /// </summary>
+    [Fact]
+    public void An_integer_operation_of_a_value_with_itself_is_written_as_its_constant()
+    {
+        var code = Definition(Generate(WithFunction(module =>
+        {
+            var function = module.AddFunction("Program.F", TirType.Void, ("a", TirType.I32), ("f", TirType.F64));
+            var slot = function.AddSlot("x", TirType.I32);
+            var ir = new TirBuilder(function.AddBlock("entry"));
+            var (a, f) = (function.Parameters[0], function.Parameters[1]);
+            ir.Store(slot, a);
+            var (first, second) = (ir.Load(slot), ir.Load(slot));
+            ir.Store(slot, ir.Binary(TirBinaryOp.Sub, first, second));           // (uint32_t)0
+            ir.Store(slot, ir.Binary(TirBinaryOp.Xor, a, a));                    // (uint32_t)0
+            var (third, fourth) = (ir.Load(slot), ir.Load(slot));
+            ir.Store(slot, ir.Convert(ir.Compare(TirCompareOp.Le, third, fourth), TirType.I32));     // (uint8_t)1
+            ir.Store(slot, ir.Convert(ir.Compare(TirCompareOp.LtUnsigned, a, a), TirType.I32));      // (uint8_t)0
+            var fifth = ir.Load(slot);
+            ir.Store(slot, a);
+            ir.Store(slot, ir.Binary(TirBinaryOp.Sub, fifth, ir.Load(slot)));    // a store between: a subtraction
+            ir.Store(slot, ir.Convert(ir.Compare(TirCompareOp.Eq, f, f), TirType.I32));              // NaN: a comparison
+            ir.Return();
+            return function;
+        })), "Program_F");
+
+        var lines = code.Split('\n').Select(line => line.Trim()).ToList();
+        Assert.True(lines.Count(line => line.EndsWith(" = (uint32_t)0;", StringComparison.Ordinal)) == 2, code);
+        Assert.True(lines.Count(line => line.EndsWith(" = (uint8_t)1;", StringComparison.Ordinal)) == 1, code);
+        Assert.True(lines.Count(line => line.EndsWith(" = (uint8_t)0;", StringComparison.Ordinal)) == 1, code);
+        Assert.True(lines.Count(line => line.Contains(" - ", StringComparison.Ordinal)) == 1, code);
+        Assert.Contains("p_f == p_f", code);
+    }
+
     // ---- memory ----
 
     [Fact]
@@ -466,6 +504,23 @@ public sealed class CCodeGeneratorTests
 
         Assert.StartsWith("static void Program_F(struct Program_Point *cs_result)", code);
         Assert.Contains("s_b = s_a;\n        *cs_result = s_b;\n        return;", code);
+    }
+
+    /// <summary>
+    /// So does a 64-bit result there, which SDCC returns through a hidden pointer as it does a struct, and which its STM8
+    /// port, in a function with a struct parameter, wrote to the parameter's place (Chips/ByteOrder's ReadInt64BigEndian,
+    /// once GCSE was off); 4 bytes and fewer stay a return value.
+    /// </summary>
+    [Fact]
+    public void A_64_bit_result_goes_through_a_pointer_where_the_target_asks_for_structs()
+    {
+        var target = CTargets.Make("chip", pointerSize: 2, c: new JsonObject { ["structReturn"] = "pointer" });
+
+        Assert.StartsWith("static void Program_F(uint64_t *cs_result, uint64_t p_a, uint64_t p_b)",
+            DefinitionOf(Binary(TirBinaryOp.Add, TirType.I64), target));
+        Assert.StartsWith("static uint32_t Program_F(uint32_t p_a, uint32_t p_b)",
+            DefinitionOf(Binary(TirBinaryOp.Add, TirType.I32), target));
+        Assert.StartsWith("static uint64_t Program_F(uint64_t p_a, uint64_t p_b)", DefinitionOf(Binary(TirBinaryOp.Add, TirType.I64)));
     }
 
     /// <summary><c>function Point Program.F() { a = zero; b = a; return b }</c>.</summary>

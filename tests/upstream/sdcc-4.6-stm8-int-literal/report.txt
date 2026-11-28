@@ -1,0 +1,58 @@
+Upstream text, not filed. Where: SDCC's bug tracker, https://sourceforge.net/p/sdcc/bugs/ (category: stm8).
+Checked on 2026-11-28 with SDCC 4.6.0 #16555 (MINGW64), the Windows build from sourceforge, against the source of the
+tag sdcc-4.6.0 (src/SDCCcse.c, src/stm8/gen.c).
+
+------------------------------------------------------------------------------------------------------------------------
+Title: stm8: x - x as a 32-bit argument is pushed as a 2-byte int 0 ("Unbalanced stack", "Invalid stack offset", or
+wrong code)
+
+repro.c (12 lines):
+
+  #include <stdint.h>
+
+  void sink(uint32_t v);
+
+  volatile uint32_t in;
+
+  void f(void)
+  {
+      uint32_t a = in;
+      uint32_t b = a;
+      sink(a - b);
+  }
+
+  $ sdcc -mstm8 -c repro.c        (the same with --opt-code-size, --opt-code-speed, --nogcse --nogenconstprop)
+  repro.c:9: error 9: FATAL Compiler Internal Error in file '.../src/stm8/gen.c' line number '4400' : Unbalanced stack.
+
+Cause, as far as the source shows: algebraicOpts() in SDCCcse.c rewrites a subtraction of an operand from itself
+into an assignment of operandFromLit (0), which is an int, not the result's type (the same for x ^ x, for x != x,
+x < x, x > x, and operandFromLit (1) for x == x, x <= x, x >= x, and for ! of a literal). When the result is then
+propagated into an IPUSH, genIpush pushes the size of the literal's type, 2 bytes, for a 4-byte parameter, and the
+callee (which cleans its own stack) pops 4.
+
+Small functions stop with the internal error above. In larger ones the same 2-byte push goes through unnoticed:
+silent.c (455 lines, from ChipSharp's C code generator) compiles without an error with
+`sdcc -mstm8 --opt-code-size -c silent.c`, and the call at its line 274, ChipSharp_Runtime_WriteLineInt32(t103),
+where t103 = (uint32_t)(int16_t)t98 & (t99 - t100) and t99 and t100 are loads of the same variable, is
+
+  clrw  x
+  pushw x
+  call  _ChipSharp_Runtime_WriteLineInt32
+
+(every other call of that function pushes 4 bytes); the whole program this file was reduced from (948 lines),
+run in uCsim (ucsim_stm8 -t STM8S103), prints a wrong value there (0 is expected) and then runs off. invalid-stack-offset.c (110 lines; t212 = s_V_6 ^ s_V_6 passed to a function) stops
+with "gen.c line number '1228' : Invalid stack offset." (after "iTemp... -91 4 3 87 at ic ...") and then
+"gen.c line number '476' : code generator internal error".
+
+The PDK14, Z80, MCS51 and HC08 ports compile repro.c without an error (not checked for right code).
+
+Suggested fix: give the literal the result's type, as the CAST case nearby does, e.g. in algebraicOpts
+  IC_RIGHT (ic) = operandFromValue (valCastLiteral (operandType (IC_RESULT (ic)), 0, 0));
+instead of operandFromLit (0) (and likewise for 1).
+
+------------------------------------------------------------------------------------------------------------------------
+ChipSharp's workaround: the C code generator writes x - x, x ^ x and the comparisons of an integer with itself (one
+value, or two loads of one variable with no store between) as their constant of the right type, (uint32_t)0 say, so
+SDCC never makes the int one (CFunctionWriter.Same). Found by DifferentialFuzzTests' STM8 seeds 68, 81 and 82; tests:
+CCodeGeneratorTests.An_integer_operation_of_a_value_with_itself_is_written_as_its_constant and
+SdccMendsTests.A_value_minus_itself_passed_to_a_call_prints_what_dotnet_prints_on_the_STM8_in_chipsim_and_uCsim.

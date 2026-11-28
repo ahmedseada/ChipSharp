@@ -25,7 +25,7 @@ display jumps to 4). No heap: an enum and static classes, the steps a method's p
 traffic light. The Uno's table of record structs, its signal and display passed from call to call, and
 `Timing.Delay(TimeSpan)` take 10.8 KB as C for SDCC (9.0 KB without the `TimeSpan`, whose code is 64-bit
 arithmetic), more than the 8 KB there is; written this way, with no table built and no struct copied from call to
-call, it takes 6.4 KB. The LCD's driver alone takes most of the 8 KB (see `stm8-lcd`).
+call, it takes 6.5 KB. The LCD's driver alone takes most of the 8 KB (see `stm8-lcd`).
 
 ## Wiring
 
@@ -57,7 +57,7 @@ chipsharp build bin\Release\net10.0\Stm8TrafficLight.dll -t stm8s103-board
 chipsharp flash bin\Release\net10.0\Stm8TrafficLight.dll -t stm8s103-board
 ```
 
-It takes **6.4 KB** of the 8 KB of flash and **54 bytes** of the 1 KB of RAM; `flash` writes it through an ST-LINK V2,
+It takes **6.5 KB** of the 8 KB of flash and **54 bytes** of the 1 KB of RAM; `flash` writes it through an ST-LINK V2,
 as `stm8-blink`'s README says.
 
 Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), the button pressed at 2.5 s,

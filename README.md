@@ -498,8 +498,8 @@ objects and type descriptors, and the same `chipsharp_entry`. The C means what t
   by it: `&`, `|` and `^` of two 64-bit values it knows while compiling are worked out in 32 bits
   (`(uint64_t)-1099511627776 | 255` is 255), so with SDCC they go through a function; on the STM8 its peephole
   optimizer drops the test after `ld a, xl`, which sets no flags (`(byte)(n % 7) == 0` held for every n), which the
-  toolchain mends with a rule of its own (`--peep-file`); on the STM8 a function that returns a struct gets the
-  address of its struct parameter wrong (hence `cs_result`); a local that copies a parameter is put where the parameter is, so its
+  toolchain mends with a rule of its own (`--peep-file`); on the STM8 a function that returns a struct or a 64-bit
+  value gets the address of its struct parameter wrong (hence `cs_result`); a local that copies a parameter is put where the parameter is, so its
   starting zero overwrote the parameter (a slot the function stores to first gets no zero); a struct passed as
   `*(struct S *)p` is passed wrong (only a slot is passed as it is, anything else through a copy); and on the STM8 a
   function whose frame its 8-bit offsets do not reach cannot return 3 or 4 bytes (`"c": { "largeFrame": 255 }`: such
@@ -509,9 +509,23 @@ objects and type descriptors, and the same `chipsharp_entry`. The C means what t
   reverse postorder (`"c": { "loops": "testFirst" }`), so each loop starts with its test, the shape of a C `for`. A file SDCC's generalized constant
   propagation crashes on (`FATAL Compiler Internal Error in file '.../SDCCgenconstprop.cc'`) is compiled again with
   `--nogenconstprop`. SDCC's libraries have no `fmodf` (C#'s `%` on floats did not link): the runtimes have one, exact.
-  The differential fuzz test (`DifferentialFuzzTests`, random programs of the integers up to 32 bits, run in chipsim
-  and in SDCC's own uCsim) still finds SDCC 4.6 miscompiling about one in twenty of its programs on the STM8 (a store in a loop
-  dropped, a 32-bit argument pushed as 2 bytes), and stopping with an internal error in `stm8/gen.c` on a few.
+  The differential fuzz test (`DifferentialFuzzTests`: random programs of the integers up to 32 bits, run in chipsim
+  and in SDCC's own uCsim) found SDCC 4.6 getting 12 of its seeds 1-220 wrong on the STM8 with `--opt-code-size` alone,
+  in both simulators alike: seed 51 lost a store in a loop to its global common subexpression elimination; three met
+  its working out of `x - x`, `x ^ x` and a comparison of x with itself as an int constant, which it then pushed for a
+  4-byte argument as 2 bytes (a program that ran off, or SDCC stopping with "Unbalanced stack" or "Invalid stack
+  offset" in `stm8/gen.c`); the others went right with GCSE or generalized constant propagation off. The C now writes
+  such an operation as its constant, of the right type; with that, `--nogcse` alone still left one seed wrong and
+  `--nogenconstprop` alone four, so the STM8 compiles with both (`stm8.json`'s `"sdcc": { "flags" }`). Without GCSE a
+  64-bit value returned by a function with a struct parameter went to the wrong place (the corpus' `Chips/ByteOrder`),
+  as a struct did: it goes through a pointer too. Seeds 1-500 now print what .NET prints in both simulators and none
+  stops SDCC; the suite keeps seeds 1-60 and the twelve. The cost on the STM8: the examples' flash 2.2% more (25,248
+  bytes to 25,815; `stm8-lcd` 7,699 to 7,993, 97.6% of the 8 KB), the 30 corpus programs that fit 0.7% more code and
+  0.2% more cycles. `tests/upstream` has a reproducer and the text for SDCC's tracker of each (not filed). On the PDK14
+  even the smallest fuzz programs (one function of three statements) need 289 to 686 bytes of RAM, more than the
+  PFS154's 128 (298 of seeds 1-300), so the PDK14 is checked by its conformance corpus; of the other two, one made
+  SDCC write an instruction its own assembler refuses (`addressing mode error`) and one stopped its constant
+  propagation, and the compile again without it did not end in its 2 minutes.
 - `"stackCheck": true` on both chips: the functions that may call themselves (and on the STM8, every frame on its
   stack, those whose locals and parameters take 256 bytes or more) check, when they start, that one more call of
   them has room, with the address of a byte of their frame (4 instructions on the STM8, 5 on the PDK14), and past the
@@ -549,7 +563,8 @@ The toolchain `sdcc`:
 - SDCC is found by the environment variable `CHIPSHARP_SDCC` (`sdcc.exe` or its folder), then its install folder
   `C:\Program Files\SDCC\bin`, then the PATH. It runs with its own folder first on the PATH, where its preprocessor
   finds `cc1`.
-- Each `.c` file is compiled on its own (`sdcc -mstm8 --opt-code-size -c`), each `.s` assembled (`sdasstm8`), into a
+- Each `.c` file is compiled on its own (`sdcc -mstm8 --opt-code-size --nogcse --nogenconstprop -c`; for the PDK14
+  `sdcc -mpdk14 --opt-code-size -c`), each `.s` assembled (`sdasstm8`), into a
   `.rel` kept in the build cache; the file with `main()` is linked first (SDCC puts the start-up code there).
 - SDCC's linker keeps every file it is given whole, and has no weak symbols: the runtime's files a program may use
   nothing of (a `GeneratedFile` the runtime marks `Library`) go into a library (`<name>.lib`, made with `sdar`), from
@@ -746,10 +761,10 @@ labels on the board, and a `chipsim` command to run it without a board. They use
 
 | Example | What it does | STM8S103 |
 |---|---|---|
-| `stm8-blink` | Blinks the board's LED (PB5, lit while low) with a delay loop | 762 bytes, 16 bytes of RAM |
-| `stm8-serial` | `pico-uart-echo` with no heap: a prompt on UART1 (PD5, PD6; 115200 baud) whose `on`, `off` and `status` switch the LED and say what it is; the line read char by char into a `stackalloc` span, each char sent back as it comes, a `switch` on the span | 6.7 KB, 64 bytes of RAM |
-| `stm8-traffic-light` | The Uno's traffic light without its LCD: red PA1, yellow PA2, green PA3, the turn's countdown on a 7-segment display (PC3 to PC7, PD2, PD3), a pedestrian button on PD4 (to GND, with `Pull.Up`) that cuts a green short, the board's LED blinking from the timer event; over UART1 exactly what the Pico's and the Uno's traffic lights print, line for line | 6.4 KB, 54 bytes of RAM |
-| `stm8-lcd` | A potentiometer on PD3 (AIN4) as its reading and voltage on a 16x2 LCD at 0x27 on I2C (SDA PB5, SCL PB4): `0512 = 1.650 V`, the digits written as chars | 7.5 KB, 45 bytes of RAM |
+| `stm8-blink` | Blinks the board's LED (PB5, lit while low) with a delay loop | 772 bytes, 16 bytes of RAM |
+| `stm8-serial` | `pico-uart-echo` with no heap: a prompt on UART1 (PD5, PD6; 115200 baud) whose `on`, `off` and `status` switch the LED and say what it is; the line read char by char into a `stackalloc` span, each char sent back as it comes, a `switch` on the span | 6.8 KB, 64 bytes of RAM |
+| `stm8-traffic-light` | The Uno's traffic light without its LCD: red PA1, yellow PA2, green PA3, the turn's countdown on a 7-segment display (PC3 to PC7, PD2, PD3), a pedestrian button on PD4 (to GND, with `Pull.Up`) that cuts a green short, the board's LED blinking from the timer event; over UART1 exactly what the Pico's and the Uno's traffic lights print, line for line | 6.5 KB, 54 bytes of RAM |
+| `stm8-lcd` | A potentiometer on PD3 (AIN4) as its reading and voltage on a 16x2 LCD at 0x27 on I2C (SDA PB5, SCL PB4): `0512 = 1.650 V`, the digits written as chars | 7.8 KB, 45 bytes of RAM |
 | `stm8-pwm-fade` | `pfs154-pwm-fade` on PD4: TIM2's PWM at 1000 Hz, its pulse 20 us longer or shorter every 20 ms (`Pwm.PulseMicroseconds`) | 3.3 KB, 23 bytes of RAM |
 
 What 8 KB holds decides how they are written. The Uno's traffic light, with its table of record structs, its signal

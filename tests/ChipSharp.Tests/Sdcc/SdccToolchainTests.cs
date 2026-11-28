@@ -98,10 +98,13 @@ public sealed class SdccToolchainTests : IDisposable
         string[] objects = ["blink.c.rel", "steps.c.rel", "answer.s.rel"];
 
         Assert.Equal(["-mpdk14", "--opt-code-size"], SdccToolchain.CompileFlags(pfs, []));
-        Assert.Equal(["-mstm8", "--opt-code-size", "-DDEBUG"], SdccToolchain.CompileFlags(stm, ["-DDEBUG"]));
+        // the STM8 without SDCC 4.6's GCSE and generalized constant propagation, which made wrong code (DifferentialFuzzTests)
+        Assert.Equal(["-mstm8", "--opt-code-size", "--nogcse", "--nogenconstprop", "-DDEBUG"],
+            SdccToolchain.CompileFlags(stm, ["-DDEBUG"]));
         Assert.Equal(["-mpdk14", "--opt-code-size", "--out-fmt-ihx", .. objects, "-o", "Blink.ihx"],
             SdccToolchain.LinkArguments(pfs, [], objects, "Blink.ihx"));
-        Assert.Equal(["-mstm8", "--opt-code-size", "--code-loc", "0x8000", "--out-fmt-ihx", .. objects, "-o", "Blink.ihx"],
+        Assert.Equal(["-mstm8", "--opt-code-size", "--nogcse", "--nogenconstprop", "--code-loc", "0x8000", "--out-fmt-ihx",
+                .. objects, "-o", "Blink.ihx"],
             SdccToolchain.LinkArguments(stm, [], objects, "Blink.ihx"));
         // the library of the runtime's files the program may use nothing of, in the build's folder
         Assert.Equal(["-mpdk14", "--opt-code-size", "--out-fmt-ihx", .. objects, "-L", ".", "-l", "Blink.lib", "-o", "Blink.ihx"],

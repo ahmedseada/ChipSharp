@@ -59,6 +59,12 @@ internal sealed class CFunctionWriter
     private readonly Dictionary<TirInstruction, int> _positions = [];
     private readonly HashSet<TirInstruction> _live = [];
 
+    /// <summary>
+    /// For each load, a number that two loads share when they read the same value: of one slot, in one block, with no
+    /// store to the slot between them (nor, for a slot whose address is taken, anything that may write memory).
+    /// </summary>
+    private readonly Dictionary<TirLoad, int> _loadValues = [];
+
     /// <summary>The instructions whose value a written instruction uses.</summary>
     private readonly HashSet<TirInstruction> _used = [];
 
@@ -103,8 +109,8 @@ internal sealed class CFunctionWriter
     public CStackChecks.Limit? StackLimit { get; init; }
 
     /// <summary>
-    /// Whether every function that returns a struct gives it through a pointer ("c.structReturn": "pointer"): how a call
-    /// through an address calls one.
+    /// Whether every function that returns a struct or a 64-bit value gives it through a pointer ("c.structReturn":
+    /// "pointer", <see cref="CCodeGenerator.Hidden"/>): how a call through an address calls one.
     /// </summary>
     public bool StructReturnPointer { get; init; }
 
@@ -170,6 +176,7 @@ internal sealed class CFunctionWriter
             }
         }
 
+        FindLoadValues();
         var liveness = CLiveness.Find(_function);
         _live.UnionWith(liveness.Live);
         _used.UnionWith(liveness.Used);
@@ -465,7 +472,7 @@ internal sealed class CFunctionWriter
                 Call(call, $"{_symbols.Functions[call.Callee]}({Arguments(call.Arguments)})");
                 break;
 
-            case TirCallIndirect call when call.Type.IsAggregate && StructReturnPointer:
+            case TirCallIndirect call when StructReturnPointer && CCodeGenerator.Hidden(call.Type, _types):
                 var pointerType = _needs.FunctionType("void",
                     [_types.Of(call.Type) + " *", .. call.Arguments.Select(argument => _types.Of(argument.Type))]);
                 CallWithResultPointer(call, $"(({pointerType}){Operand(call.Callee, Unary)})", call.Arguments);
@@ -732,6 +739,54 @@ internal sealed class CFunctionWriter
         return stored;
     }
 
+    /// <summary>
+    /// True when <paramref name="a"/> and <paramref name="b"/> are the same value: one value, two loads of one value
+    /// (<see cref="_loadValues"/>), or the same conversion of such. SDCC 4.6 works out x - x, x ^ x and the comparisons
+    /// of x with itself as an int constant (SDCCcse.c's algebraicOpts, operandFromLit(0)), which it then passes for an
+    /// argument of 4 bytes, say, as the int's 2: the stack goes wrong ("Unbalanced stack", or a program that runs off on
+    /// the STM8). Such an operation is written as its constant of the right type, so SDCC never makes one.
+    /// </summary>
+    private bool Same(TirValue a, TirValue b) => ReferenceEquals(a, b)
+        || (a is TirLoad x && b is TirLoad y && _loadValues.TryGetValue(x, out var first)
+            && _loadValues.TryGetValue(y, out var second) && first == second)
+        || (a is TirConvert c && b is TirConvert d && c.Type == d.Type && c.Value.Type == d.Value.Type
+            && c.IsUnsigned == d.IsUnsigned && Same(c.Value, d.Value));
+
+    private void FindLoadValues()
+    {
+        var addressed = _function.Blocks.SelectMany(block => block.Instructions).OfType<TirSlotAddress>()
+            .Select(address => address.Slot).ToHashSet();
+        var next = 0;
+        foreach (var block in _function.Blocks)
+        {
+            var current = new Dictionary<TirSlot, int>();
+            foreach (var instruction in block.Instructions)
+            {
+                switch (instruction)
+                {
+                    case TirLoad load:
+                        if (!current.TryGetValue(load.Slot, out var value))
+                        {
+                            current[load.Slot] = value = next++;
+                        }
+
+                        _loadValues[load] = value;
+                        break;
+                    case TirStore store:
+                        current.Remove(store.Slot);
+                        break;
+                    case var other when !Reads(other):
+                        foreach (var slot in addressed)
+                        {
+                            current.Remove(slot);
+                        }
+
+                        break;
+                }
+            }
+        }
+    }
+
     /// <summary>The slots a written instruction loads, stores or takes the address of.</summary>
     private HashSet<TirSlot> UsedSlots()
     {
@@ -760,6 +815,12 @@ internal sealed class CFunctionWriter
     private string BinaryText(TirBinary binary)
     {
         var (left, right) = (binary.Left, binary.Right);
+        if (binary.Type.IsInteger && binary.Op is TirBinaryOp.Sub or TirBinaryOp.Xor && Same(left, right))
+        {
+            // x - x and x ^ x are 0, written so here (see Same)
+            return $"({_types.Of(binary.Type)})0";
+        }
+
         var typed = left is TirConst && right is TirConst;
         if (binary.Type.IsFloat)
         {
@@ -816,6 +877,13 @@ internal sealed class CFunctionWriter
     private string CompareText(TirCompare compare)
     {
         var (left, right) = (compare.Left, compare.Right);
+        if (left.Type.IsInteger && Same(left, right))
+        {
+            // x == x, x <= x and x >= x are 1, the others 0, written so here (see Same)
+            return compare.Op is TirCompareOp.Eq or TirCompareOp.Le or TirCompareOp.Ge or TirCompareOp.LeUnsigned
+                or TirCompareOp.GeUnsigned ? "(uint8_t)1" : "(uint8_t)0";
+        }
+
         var typed = left is TirConst && right is TirConst;
         string L() => Operand(left, Binary - 1, typed);
         string R() => Operand(right, Binary - 1, typed);

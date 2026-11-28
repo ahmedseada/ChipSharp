@@ -30,7 +30,14 @@ public sealed class DifferentialFuzzTests : IDisposable
     /// </summary>
     public static TheoryData<int> PcSeeds => Seeds(1, 24, 105);
 
-    public static TheoryData<int> Stm8Seeds => Seeds(1, 6);
+    /// <summary>
+    /// Seeds 1-60, and every seed of 1-220 SDCC 4.6 got wrong on the STM8 with --opt-code-size alone, in chipsim and in
+    /// uCsim alike: 51 (GCSE dropped a store in a loop), 68 81 82 (x - x worked out as an int constant and pushed for
+    /// a 4-byte argument as 2 bytes: the C writes the constant), and 90 99 119 128 133 155 184 185, which go right
+    /// with GCSE and generalized constant propagation off too (stm8.json's --nogcse --nogenconstprop; with the C's
+    /// constants either alone still leaves some wrong). Seeds 1-500 were explored so: see the README.
+    /// </summary>
+    public static TheoryData<int> Stm8Seeds => Seeds(1, 60, 68, 81, 82, 90, 99, 119, 128, 133, 155, 184, 185);
 
     [HostTheory]
     [MemberData(nameof(PcSeeds))]

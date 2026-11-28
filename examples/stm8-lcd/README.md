@@ -47,7 +47,7 @@ chipsharp build bin\Release\net10.0\Stm8Lcd.dll -t stm8s103-board
 chipsharp flash bin\Release\net10.0\Stm8Lcd.dll -t stm8s103-board
 ```
 
-It takes **7.5 KB** of the 8 KB of flash and **45 bytes** of the 1 KB of RAM; `flash` writes it through an ST-LINK V2,
+It takes **7.8 KB** of the 8 KB of flash and **45 bytes** of the 1 KB of RAM; `flash` writes it through an ST-LINK V2,
 as `stm8-blink`'s README says.
 
 Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), with a simulated LCD at 0x27,

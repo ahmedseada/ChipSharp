@@ -1,0 +1,36 @@
+Upstream text, not filed. Where: SDCC's bug tracker, https://sourceforge.net/p/sdcc/bugs/ (category: stm8).
+Checked on 2026-11-28 with SDCC 4.6.0 #16555 (MINGW64), run in SDCC's own uCsim (ucsim_stm8 -t STM8S103).
+
+------------------------------------------------------------------------------------------------------------------------
+Title: stm8: a function with a struct parameter returns a 64-bit value to the wrong place
+
+repro.c (35 lines; UART1 output for uCsim):
+
+  struct A { uint8_t *data_; uint32_t length; };
+  static const uint8_t bytes[8] = { 0x12, 0x34, 0x56, 0x78, 0x9A, 0xBC, 0xDE, 0xF0 };
+  static uint8_t *data(struct A a) { return a.data_; }
+  static uint64_t read64(struct A a)
+  {
+      uint8_t *p = data(a);
+      return *(uint64_t *)p;
+  }
+  ... v = read64(a); out((uint32_t)(v >> 32)); out((uint32_t)v);
+
+  $ sdcc -mstm8 --out-fmt-ihx repro.c      (the same with --opt-code-size or --opt-code-speed)
+  $ ucsim_stm8 -t STM8S103 -q -S uart=1,out=uart.txt -G repro.ihx < NUL
+
+Expected 12345678 and 9abcdef0; it prints 1c74404c and 987d818f (whatever the caller's result buffer held).
+
+In read64's code, after `sub sp, #8` and the call of _data, the result is stored through
+  ldw  x, (0x0b, sp)
+which, with 8 bytes of locals and the 2-byte return address, is the first word of the struct parameter `a` (that is,
+a.data_, pointing into flash), not the hidden pointer to the caller's result. The same function with a plain pointer
+parameter, or reading a.data_ without the call of data(), returns the right value; GCSE (on by default) hid the
+mistake in a larger program, which went wrong with --nogcse.
+
+The same class as a struct returned by a function with a struct parameter, which has the same wrong address.
+
+------------------------------------------------------------------------------------------------------------------------
+ChipSharp's workaround: on the STM8 ("c": { "structReturn": "pointer" }) a function that returns a struct or a value
+of more than 4 bytes gives it through a pointer parameter of its own (CCodeGenerator.Hidden). Found by the conformance
+corpus' Chips/ByteOrder (BinaryPrimitives.ReadInt64BigEndian, ReadUInt64LittleEndian) with --nogcse.
