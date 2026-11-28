@@ -1,6 +1,6 @@
 using System.Text;
+using ChipSharp.Abstractions;
 using ChipSharp.Simulators;
-using ChipSharp.Simulators.Esp32c5;
 using ChipSharp.Tests.Conformance;
 using ChipSharp.Tests.Support;
 
@@ -92,6 +92,31 @@ public sealed class Esp32c5RuntimeTests : ConformanceTests
 
         Assert.True(run.Stop == ChipStop.Finished, run.ToString());
         Assert.Equal("ready\r\nHELLO 5\r\n", Encoding.ASCII.GetString(run.SerialOf(Console)));
+    }
+
+    [Fact]
+    public async Task A_write_that_ends_with_a_full_USB_packet_reaches_the_PC_while_the_program_goes_on()
+    {
+        if (Chip.Missing is not null)
+        {
+            return;
+        }
+
+        // 64 bytes (the endpoint's packet size) and then 128, each one write; the program does not end, so no halt sends
+        // anything for it: only the zero-length packet after each full one ends the host's transfer
+        var run = await RunAsync(Chip, "FullPackets", """
+            Console.Write("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
+            Timing.DelayMilliseconds(5);
+            Console.Write("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz--ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz--");
+            while (true)
+            {
+                Timing.DelayMilliseconds(10);
+            }
+            """, new ChipStimulus(40));
+
+        Assert.Equal("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef" +
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz--ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz--",
+            Encoding.ASCII.GetString(run.SerialOf(Console)));
     }
 
     [Fact]
@@ -204,28 +229,26 @@ public sealed class Esp32c5RuntimeTests : ConformanceTests
         Assert.Contains("GPIO 8 cannot be an analog input", buses);
     }
 
-    /// <summary>The program built for the board with its "clockHz" 160000000, and run with <paramref name="setUp"/> first.</summary>
-    private SimulationResult RunOnPll(string source, Action<Esp32c5Chip> setUp)
+    /// <summary>Builds <paramref name="source"/> for the board with its "clockHz" set to <paramref name="clockHz"/>.</summary>
+    private ChipSharp.Build.BuildResult BuildWithClock(string source, string clockHz)
     {
-        var targets = Path.Combine(_scratch, "targets");
+        var targets = Path.Combine(_scratch, "targets-" + clockHz);
         foreach (var file in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "targets"), "*.json", SearchOption.AllDirectories))
         {
             var copy = Path.Combine(targets, Path.GetRelativePath(Path.Combine(AppContext.BaseDirectory, "targets"), file));
             Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
-            File.WriteAllText(copy, File.ReadAllText(file).Replace("\"clockHz\": 48000000", "\"clockHz\": 160000000", StringComparison.Ordinal));
+            File.WriteAllText(copy, File.ReadAllText(file).Replace("\"clockHz\": 48000000", $"\"clockHz\": {clockHz}", StringComparison.Ordinal));
         }
 
-        var dll = Path.Combine(_scratch, "OnPll.dll");
-        File.WriteAllBytes(dll, CSharpCompiler.Compile([source], [typeof(ChipSharp.Hardware.Pin).Assembly.Location], "OnPll"));
-        var image = ChipSharp.Build.ChipSharpBuilder.Build(dll, new ChipSharp.Build.BuildOptions
+        var dll = Path.Combine(_scratch, "Clocked.dll");
+        File.WriteAllBytes(dll, CSharpCompiler.Compile([source], [typeof(ChipSharp.Hardware.Pin).Assembly.Location], "Clocked"));
+        return ChipSharp.Build.ChipSharpBuilder.Build(dll, new ChipSharp.Build.BuildOptions
         {
-            Target = "esp32c5-devkitc", TargetsFolder = targets, OutputFolder = Path.Combine(_scratch, "pll"),
-        }).OutputPath;
-        return Simulation.Run(new SimulationOptions { Chip = "esp32c5", Image = image, Milliseconds = 100 },
-            setUp: chip => setUp((Esp32c5Chip)chip));
+            Target = "esp32c5-devkitc", TargetsFolder = targets, OutputFolder = Path.Combine(_scratch, "out-" + clockHz),
+        });
     }
 
-    private const string PllProgram = """
+    private const string DelayProgram = """
         using ChipSharp.Hardware;
 
         Pin.Output(6);
@@ -235,40 +258,38 @@ public sealed class Esp32c5RuntimeTests : ConformanceTests
         """;
 
     [Fact]
-    public void With_clockHz_160000000_a_CPU_already_on_the_PLL_goes_to_160_MHz_and_the_delays_follow_SYSTIMER()
+    public void With_clockHz_160000000_the_build_stops_until_ESP_IDFs_pmu_init_is_tried_on_a_board()
     {
         if (Chip.Missing is not null)
         {
             return;
         }
 
-        // a bootloader that left the SPLL running and the CPU on it, at 240 MHz
-        var run = RunOnPll(PllProgram, chip =>
-        {
-            chip.PllRunning = true;
-            chip.Write(0x60096110, 4, (chip.Read(0x60096110, 4) & ~(3u << 16)) | (3u << 16));
-            chip.Write(0x6009611C, 4, 5);
-            chip.Write(0x60096144, 4, 1);
-        });
+        var error = Assert.Throws<ChipSharpException>(() => BuildWithClock(DelayProgram, "160000000"));
 
-        Assert.Equal(0, run.ExitCode);
-        Assert.Equal(["CPU clock 240 MHz", "CPU clock 160 MHz"], run.Lines.Where(l => l.Contains("CPU clock")).Select(l => l[(l.IndexOf(']') + 2)..]));
-        var toggles = run.Pins.Where(p => p.Pin == "GPIO6" && p.State is "low" or "high").ToList();
-        Assert.InRange(toggles[^1].Milliseconds - toggles[^2].Milliseconds, 5.0, 5.05);
+        Assert.Contains("'clockHz' 160000000 (the CPU on PLL_F160M) is not supported until it is tried on a board", error.Message);
+        Assert.Contains("pmu_init", error.Message);
     }
 
     [Fact]
-    public void With_clockHz_160000000_and_the_CPU_on_the_crystal_the_program_says_the_PLL_is_not_running_and_stops()
+    public void Started_as_ESP_IDFs_bootloader_leaves_the_chip_the_CPU_stays_at_its_80_MHz_and_the_delays_follow_SYSTIMER()
     {
         if (Chip.Missing is not null)
         {
             return;
         }
 
-        var run = RunOnPll(PllProgram, _ => { });
+        // Name.bin, the app, as the bootloader starts it: the CPU on PLL_F160M over 2
+        var app = BuildWithClock(DelayProgram, "48000000").OutputPath;
+        ChipSharp.Simulators.Esp32c5.Esp32c5Chip? chip = null;
+        var run = Simulation.Run(new SimulationOptions { Chip = "esp32c5", Image = app, Milliseconds = 100, IdfBootloader = true },
+            setUp: started => chip = (ChipSharp.Simulators.Esp32c5.Esp32c5Chip)started);
 
-        Assert.NotEqual(0, run.ExitCode);
-        Assert.Contains("needs the PLL running", Encoding.ASCII.GetString(run.SerialOf("USB")));
-        Assert.DoesNotContain(run.Lines, line => line.Contains("] CPU clock"));
+        // the bootloader's 80 MHz is the CPU's to the end: the program changes no clock
+        Assert.Equal(0, run.ExitCode);
+        Assert.Equal(80_000_000, chip!.CpuHertz);
+        Assert.DoesNotContain(run.Lines, line => line.Contains("] CPU clock", StringComparison.Ordinal));
+        var toggles = run.Pins.Where(p => p.Pin == "GPIO6" && p.State is "low" or "high").ToList();
+        Assert.InRange(toggles[^1].Milliseconds - toggles[^2].Milliseconds, 5.0, 5.05);
     }
 }

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using ChipSharp.Abstractions;
 using ChipSharp.Flasher.Shared;
+using ChipSharp.Image.Esp;
 
 namespace ChipSharp.Flasher.Esptool;
 
@@ -9,10 +10,11 @@ namespace ChipSharp.Flasher.Esptool;
 /// The flasher "esptool": writes an ESP image (<c>.bin</c>) into an Espressif board's flash with esptool, through its USB
 /// port, which esptool uses to reset the chip into the ROM's download mode:
 /// <code>
-/// esptool --chip esp32c5 -p COM5 -b 460800 write-flash 0x2000 Blink.bin
+/// esptool --chip esp32c5 -p COM5 -b 460800 write-flash 0x2000 Blink.rom.bin
 /// </code>
 /// The target's "esptool" settings give the chip (<c>--chip</c>), the flash offset the image goes to (0x2000: where the
-/// ESP32-C5's ROM looks for it) and the speed (<c>-b</c>). esptool 5 spells the command <c>write-flash</c>, esptool 4
+/// ESP32-C5's ROM looks for it) and the speed (<c>-b</c>). The image is the ROM-direct one (<c>Name.rom.bin</c>); the
+/// ESP-IDF app (<c>Name.bin</c>) is refused (<see cref="CheckImage"/>). esptool 5 spells the command <c>write-flash</c>, esptool 4
 /// <c>write_flash</c>; <c>version</c> says which it is. The port is <see cref="FlashOptions.Port"/>, else the one that
 /// looks like an ESP32 board's (<see cref="EspPorts.Choose"/>). esptool itself is found by <see cref="FindEsptool"/>.
 /// </summary>
@@ -57,9 +59,10 @@ public sealed class EsptoolFlasher : IFlasher
         ArgumentNullException.ThrowIfNull(options);
 
         var settings = EsptoolSettings.Read(target);
+        var image = Path.GetFullPath(imagePath);
+        CheckImage(image, settings);
         var esptool = FindEsptool();
         var port = string.IsNullOrWhiteSpace(options.Port) ? EspPorts.Choose(_ports()) : options.Port.Trim();
-        var image = Path.GetFullPath(imagePath);
 
         var (_, said) = await ProgrammerTool.RunAsync("esptool", esptool.Path, [.. esptool.Prefix, "version"], cancellationToken)
             .ConfigureAwait(false);
@@ -75,6 +78,43 @@ public sealed class EsptoolFlasher : IFlasher
         }
 
         progress?.Report(new FlashProgress($"{port}: written and verified; the {target.Name} runs it", 1));
+    }
+
+    /// <summary>
+    /// Refuses a file the ROM does not boot at the offset: one that is not an ESP image, and the ESP-IDF app
+    /// (<c>Name.bin</c>), which is for flash offset 0x10000 behind ESP-IDF's second-stage bootloader: it has segments at
+    /// flash-mapped addresses (0x42000000-0x43ffffff), which only that bootloader maps, and the ROM's offset (0x2000) is
+    /// where that bootloader would be. <c>chipsharp build</c> writes the ROM-direct image beside it, <c>Name.rom.bin</c>,
+    /// whose segments are all in SRAM; the error names it.
+    /// </summary>
+    internal static void CheckImage(string imagePath, EsptoolSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        var name = Path.GetFileName(imagePath);
+        EspImage image;
+        try
+        {
+            image = EspImage.Read(File.ReadAllBytes(imagePath));
+        }
+        catch (ChipSharpException e)
+        {
+            throw new ChipSharpException($"'{name}' cannot be written at {settings.Offset}, where the {settings.Chip}'s ROM " +
+                $"boots an image from: {e.Message} Flash the program's .dll, or the .rom.bin chipsharp build wrote.", e);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new ChipSharpException($"'{imagePath}' cannot be read: {e.Message}", e);
+        }
+
+        if (image.Segments.Any(segment => EspIdfBootloaderRules.IsMapped(segment.Address)))
+        {
+            var program = Path.GetFileNameWithoutExtension(name);
+            var rom = $"{program}.{EspImageFormat.RomSuffix}.bin";
+            throw new ChipSharpException($"'{name}' is the ESP-IDF app image (for flash offset 0x10000, behind ESP-IDF's " +
+                $"bootloader: Wokwi, or a board that keeps its factory bootloader), not the image the {settings.Chip}'s ROM boots " +
+                $"at {settings.Offset}: flash '{rom}', the ROM-direct image chipsharp build wrote beside it, or the program's " +
+                ".dll (chipsharp flash builds it and writes the ROM-direct image).");
+        }
     }
 
     /// <summary>

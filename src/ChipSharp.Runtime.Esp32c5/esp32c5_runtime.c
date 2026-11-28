@@ -5,10 +5,9 @@
 // SVD), which this file and the others of the esp32c5 runtime implement. The facts and their sources are in
 // targets/chip/esp32c5.json; esp32c5_chip.h says how the interrupts are routed.
 //
-//   chipsharp_chip_init                start-up (called by chipsharp_start before the program, interrupts off): the CPU
-//                                      clock (the crystal's, or the PLL's 160 MHz when the board says so), SYSTIMER's
-//                                      unit 0 counting and its alarms 0 and 1 ready, no interrupt
-//                                      the ROM left routed or enabled, then interrupts on
+//   chipsharp_chip_init                start-up (called by chipsharp_start before the program, interrupts off): SYSTIMER's
+//                                      unit 0 counting and its alarms 0 and 1 ready, no interrupt the ROM left routed
+//                                      or enabled, then interrupts on; the CPU's clock is left as it was found
 //   ChipSharp_Runtime_Pin...           ChipSharp.Hardware.Pin: GPIO0-GPIO28 through the GPIO matrix and the IO MUX
 //                                      (Output or Input first, then Write, Toggle, Read; other numbers are ignored)
 //   ChipSharp_Runtime_Delay...         ChipSharp.Hardware.Timing: the core sleeps (wfi) until SYSTIMER's alarm 0
@@ -17,69 +16,39 @@
 //   ChipSharp_Runtime_Register...      ChipSharp.Hardware.Registers: 32-bit reads and writes of any address
 //   chipsharp_c5_sleep, ..._wake       waiting for an interrupt without a race (esp32c5_chip.h)
 //
-// The CPU clock. Two things can start this program, and nothing is assumed of the PLL for either: the ROM, which loads
-// the image from flash offset 0x2000 and leaves the CPU on the crystal; or ESP-IDF's second-stage bootloader (Wokwi, a
-// devkit with its factory bootloader: the image as an app at 0x10000), whose bootloader_clock_configure (rtc_clk_init) has
-// put the CPU on the PLL at 160 MHz (CPU_CLK_FREQ_MHZ_BTLD) and leaves it there. Nothing below depends on the CPU's
-// frequency (SYSTIMER, the UART and the buses run from the crystal), so both work with the default. The ROM leaves the CPU
-// on the crystal (PCR_SYSCLK_CONF.SOC_CLK_SEL 0, 48 MHz on the devkit), and the 480 MHz
-// SPLL behind PLL_F160M and PLL_F240M is powered (PMU_IMM_HP_CK_POWER's XPD_BBPLL bits) and calibrated through the analog
-// I2C (REGI2C_WRITE of I2C_BBPLL's dividers, then the calibration handshake on I2C_ANA_MST_ANA_CONF0) by ESP-IDF's
-// rtc_clk_bbpll_enable and rtc_clk_bbpll_configure (components/esp_hw_support/port/esp32c5/rtc_clk.c, with
-// esp_hal_clock/esp32c5/include/hal/clk_tree_ll.h) before it moves the CPU to a PLL output. That sequence is not short
-// and goes through ESP-IDF's regi2c layer (the ROM's functions, the modem's analog I2C master), which cannot be tried on silicon here,
-// so it is not done here, and the chip has no register that says whether the SPLL is locked. So:
+// The CPU clock. Two things can start this program, and the runtime leaves the CPU's clock as either leaves it: the
+// ROM, which loads the image from flash offset 0x2000 and leaves the CPU on the crystal (PCR_SYSCLK_CONF.SOC_CLK_SEL 0,
+// 48 MHz on the devkit); or ESP-IDF's second-stage bootloader (Wokwi, a devkit with its factory bootloader: the image as
+// an app at 0x10000), whose bootloader_clock_configure (rtc_clk_init) has put the CPU at CONFIG_BOOTLOADER_CPU_CLK_FREQ_MHZ,
+// 80 MHz on the C5 (components/bootloader/Kconfig.projbuild; rtc_clk_cpu_freq_mhz_to_config: PLL_F160M over 2, the AHB
+// over 4), and leaves it there. Nothing below depends on the CPU's frequency (SYSTIMER, the UART and the buses run from
+// the crystal), so both work alike, and the board's "clockHz" is the ROM's 48000000 (the build takes no other value:
+// Esp32c5Runtime.CheckClock). ESP-IDF's app raises the CPU to 160 or 240 MHz only after pmu_init (esp_rtc_init, then
+// esp_clk_init, in esp_system's cpu_start.c: the PMU's power states and the regulators' voltages from the eFuses,
+// components/esp_hw_support/port/esp32c5/pmu_init.c), which this runtime does not do; so it does not raise it.
 //
-//   - by default (the board's "clockHz" 48000000) the runtime leaves the CPU as it found it, which is on the crystal after
-//     the ROM (and on whatever a bootloader chose, if one ran: nothing below depends on the CPU's frequency, only on the
-//     crystal's and SYSTIMER's);
-//   - with "clockHz" 160000000 (opt-in, for an image a bootloader started that left the CPU on a PLL: the SPLL is then
-//     certainly running) the CPU goes to PLL_F160M with no divider and the AHB divider 4, as ESP-IDF's
-//     rtc_clk_cpu_freq_to_pll_160_mhz does (clk_ll_cpu_set_divider, clk_ll_ahb_set_divider: f_ahb <= 48 MHz,
-//     clk_ll_cpu_set_src, clk_ll_bus_update). When the CPU is not on a PLL at start-up there is no way to know the SPLL runs,
-//     and the program stops with a message instead of stopping its own clock.
+// The PLL. The USB Serial/JTAG controller's PHY runs on a 48 MHz clock from the 480 MHz BBPLL (TRM v1.1, 37.2: "If this
+// PLL is disabled, the USB communication will cease to function", 37.5; ESP-IDF's usb_serial_jtag_ll.h for the C5:
+// USB_SERIAL_JTAG_LL_PHY_DEPENDS_ON_BBPLL). The ROM prints its boot messages on that port by default (TRM 10.2.4, Table
+// 10.2-5), so the PLL runs while the ROM boots, and the TRM has the port work "after boot-up ... without any specific
+// setup" (37.5); that the ROM leaves it running when it jumps to this program is what a board has yet to show. The
+// console needs it to keep running: ESP-IDF counts the USB Serial/JTAG controller as a user of the PLL
+// (rtc_clk_bbpll_add_consumer, from usb_serial_jtag_connection_monitor.c) so that a CPU that leaves the PLL does not
+// power it down (rtc_clk.c, rtc_clk_update_pll_state_on_cpu_src_switching_end). This runtime never powers the PLL down
+// and never changes the CPU's clock source.
 //
 // What depends on a clock: the delays, the clock and the timer event on SYSTIMER (16 ticks a microsecond whatever the
-// CPU runs at), UART0 on the crystal (the frequency PCR_SYSCLK_CONF says), USB on its own 48 MHz. The CPU's frequency
-// changes only how fast the program runs, and "clockHz" is how fast the board says it does.
+// CPU runs at), UART0 on the crystal (the frequency PCR_SYSCLK_CONF says), USB on the PLL's 48 MHz. The CPU's frequency
+// changes only how fast the program runs.
 
 #include "chipsharp_hardware.h"
 #include "esp32c5_chip.h"
-#include "esp32c5_clock.h"
-
-#define PCR_SOC_CLK_PLL_F160M 2u
-#define PCR_AHB_DIVIDER_AT_160M 4u // clk_ll_ahb_set_divider(4): 160 / 4 = 40 MHz
 
 // The CSRs: mepc (to restart a wait), mintthresh (the CLIC's threshold level)
 #define CSR_MEPC "0x341"
 #define CSR_MINTTHRESH "0x347"
 
 // ---- Start-up ----------------------------------------------------------------------------------------------------
-
-static void start_cpu_clock(void)
-{
-#if C5_CPU_ON_PLL
-    unsigned int source = (PCR_SYSCLK_CONF & PCR_SYSCLK_CONF_SOC_CLK_SEL_MASK) >> PCR_SYSCLK_CONF_SOC_CLK_SEL_POS;
-    if (source < 2u)
-    {
-        // on the crystal or RC_FAST: nothing says the SPLL is running
-        chipsharp_hardware_failure("System.InvalidOperationException: The board asks for a 160 MHz CPU clock (\"clockHz\" "
-            "160000000), which needs the PLL running, and the CPU is not on it: nothing powered the PLL before this "
-            "program. Use \"clockHz\" 48000000, or start the program from a bootloader that leaves the CPU on the PLL.",
-            0, 0, 0, 0);
-    }
-
-    PCR_CPU_FREQ_CONF = (PCR_CPU_FREQ_CONF & ~PCR_CPU_FREQ_CONF_CPU_DIV_NUM_MASK) | 0u; // no divider
-    PCR_AHB_FREQ_CONF = (PCR_AHB_FREQ_CONF & ~PCR_AHB_FREQ_CONF_AHB_DIV_NUM_MASK)
-        | PCR_AHB_FREQ_CONF_AHB_DIV_NUM(PCR_AHB_DIVIDER_AT_160M - 1u);
-    PCR_SYSCLK_CONF = (PCR_SYSCLK_CONF & ~PCR_SYSCLK_CONF_SOC_CLK_SEL_MASK)
-        | (PCR_SOC_CLK_PLL_F160M << PCR_SYSCLK_CONF_SOC_CLK_SEL_POS);
-    PCR_BUS_CLK_UPDATE = PCR_BUS_CLK_UPDATE_BUS_CLOCK_UPDATE_MASK;
-    while ((PCR_BUS_CLK_UPDATE & PCR_BUS_CLK_UPDATE_BUS_CLOCK_UPDATE_MASK) != 0)
-    {
-    }
-#endif
-}
 
 // The count of unit 0 when the program started, so that the uptime starts at 0 (the ROM has run for a while)
 static unsigned long long ticks_at_start;
@@ -124,8 +93,7 @@ static void quiet_interrupts(void)
 void chipsharp_chip_init(void)
 {
     quiet_interrupts();
-    start_systimer(); // before the clock: a failure of the clock says so on the console, which waits on SYSTIMER
-    start_cpu_clock();
+    start_systimer();
     __asm__ volatile("csrsi mstatus, 8" : : : "memory");
 }
 

@@ -7,14 +7,18 @@
 //   ChipSharp_Runtime_AdcInput        Adc.Input: the pin an analog input (its digital input and pulls off, not driven)
 //   ChipSharp_Runtime_AdcRead         Adc.Read: one conversion
 //   ChipSharp_Runtime_AdcTemperature  Adc.Temperature: the chip's temperature sensor, in degrees Celsius
-//   ChipSharp_Runtime_AdcReference    the volts a reading of 4096 would be: 3.3
+//   ChipSharp_Runtime_AdcReference    the volts a reading of 4096 would be: 4.4 * 4096 / 4095, the nominal (below)
 //   ChipSharp_Runtime_AdcFullScale    4096
 //
-// Attenuation and range. The input's attenuation is 12 dB (ADC_ATTEN_DB_12, the most the chip has), which takes the
-// whole range of the pins' supply: a reading is the pin's voltage over 3.3 V, times 4096, uncalibrated: the SAR ADC's
-// gain and offset vary from chip to chip (ESP-IDF's adc_cali schemes correct them with values from the chip's eFuses,
-// which this runtime does not read), so a reading is within a few percent, and the top of the range, above about 3.1 V,
-// saturates. 3.3 is the reference AdcReference() gives.
+// Attenuation and range. The input's attenuation is 12 dB (ADC_ATTEN_DB_12, the most the chip has). The TRM (v1.1,
+// 46.5.6) converts a reading as V = Vref / k * data / 4095, with Vref the SAR ADC's internal reference, 1100 mV by design,
+// and k 25% at 12 dB: 4095 is 4.4 V, and the pins' supply, 3.3 V, reads about 3071 (the datasheet's effective range at
+// 12 dB is 0 to 3300 mV, Table 5-6). AdcReference() is that nominal scale. Uncalibrated: ESP-IDF calibrates twice, the
+// SAR's initial code from the eFuses written through the analog I2C (adc_hal_calibration_init, adc_ll_set_calibration_param)
+// and the readings by line and curve fitting against eFuse values (esp_adc's adc_cali_curve_fitting.c, esp_hal_ana_conv's
+// esp32c5/adc_efuse_hal.c), which gives +-15 mV over 0 to 3300 mV (datasheet Table 5-6). This runtime does neither: the
+// reference "can range from 1000 mV to 1200 mV among different chips" (ESP-IDF's ADC calibration guide for the C5), so a
+// reading's scale may be up to about 9% off the nominal, with an offset at 0 V that no source gives.
 //
 // A conversion follows ESP-IDF's adc_oneshot_hal_convert for a chip without an RTC ADC controller: the digital controller
 // of APB_SARADC (its clock from the crystal over 16, the SAR clock over 2) is told the channel and the attenuation in
@@ -149,9 +153,10 @@ chipsharp_i32 ChipSharp_Runtime_AdcFullScale(void)
     return FULL_SCALE;
 }
 
+// The nominal full scale at 12 dB (TRM 46.5.6): Vref 1.1 V over k 0.25 is 4095, so 4096 is a 4095th more.
 chipsharp_f64 ChipSharp_Runtime_AdcReference(void)
 {
-    return 3.3;
+    return 1.1 / 0.25 * 4096.0 / 4095.0;
 }
 
 chipsharp_f64 ChipSharp_Runtime_AdcTemperature(void)

@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The runtime of ESP32-C5 programs (the ESP32-C5-DevKitC-1): the chip's first steps, the 160 MHz clock, pins, SYSTIMER's
+  <!-- The runtime of ESP32-C5 programs (the ESP32-C5-DevKitC-1): the chip's first steps, pins, SYSTIMER's
        delays and clock, the console on the USB Serial/JTAG port, UART0, the events, I2C, SPI, the ADC and PWM; on top of the RISC-V runtime -->
   <ItemGroup>
     <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />

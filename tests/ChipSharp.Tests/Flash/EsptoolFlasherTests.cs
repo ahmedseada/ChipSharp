@@ -2,6 +2,7 @@ using ChipSharp.Abstractions;
 using ChipSharp.Build;
 using ChipSharp.Flasher.Esptool;
 using ChipSharp.Flasher.Shared;
+using ChipSharp.Image.Esp;
 using ChipSharp.Targets;
 using ChipSharp.Tests.Build;
 using ChipSharp.Tests.Support;
@@ -207,8 +208,55 @@ public sealed class EsptoolFlasherTests : IDisposable
             await Failure());
     }
 
-    /// <summary>An image to flash: its contents do not matter to a stand-in esptool.</summary>
-    private string Image() => Executable(Path.Combine(_scratch, "program", "Blink.bin"), "image");
+    [Fact]
+    public async Task The_ESP_IDF_app_and_a_file_that_is_not_an_ESP_image_are_refused_before_esptool_runs()
+    {
+        var esptool = new FakeTool(Path.Combine(_scratch, "esptool"), "esptool", 0, "esptool v5.0.2");
+        var flasher = new EsptoolFlasher(name => name == "CHIPSHARP_ESPTOOL" ? esptool.Path : null, () => [], _ => false);
+        async Task<string> Refused(string path) => (await Assert.ThrowsAsync<ChipSharpException>(() => flasher.FlashAsync(path,
+            Shipped.Load("esp32c5-devkitc"), new FlashOptions("COM6"), null, CancellationToken.None))).Message;
+
+        // Name.bin, the app for ESP-IDF's bootloader at 0x10000 (its mapped segments), is not what the ROM boots at 0x2000
+        var app = Path.Combine(_scratch, "program", "Blink.bin");
+        Directory.CreateDirectory(Path.GetDirectoryName(app)!);
+        File.WriteAllBytes(app, AppImage());
+        Assert.Equal("'Blink.bin' is the ESP-IDF app image (for flash offset 0x10000, behind ESP-IDF's bootloader: Wokwi, or " +
+            "a board that keeps its factory bootloader), not the image the esp32c5's ROM boots at 0x2000: flash " +
+            "'Blink.rom.bin', the ROM-direct image chipsharp build wrote beside it, or the program's .dll (chipsharp flash " +
+            "builds it and writes the ROM-direct image).", await Refused(app));
+
+        var text = Executable(Path.Combine(_scratch, "program", "Notes.bin"), "not an image");
+        Assert.Equal("'Notes.bin' cannot be written at 0x2000, where the esp32c5's ROM boots an image from: Not an ESP " +
+            "image: it must start with 0xE9. Flash the program's .dll, or the .rom.bin chipsharp build wrote.", await Refused(text));
+        Assert.Null(esptool.CommandLine);
+
+        // the ROM-direct image goes on
+        var rom = Path.Combine(_scratch, "program", "Blink.rom.bin");
+        File.WriteAllBytes(rom, RomImage());
+        await flasher.FlashAsync(rom, Shipped.Load("esp32c5-devkitc"), new FlashOptions("COM6"), null, CancellationToken.None);
+        Assert.EndsWith("write-flash 0x2000 " + rom, esptool.CommandLine);
+    }
+
+    /// <summary>A ROM-direct image to flash (every segment in SRAM), as Blink.bin: a stand-in esptool does not read it.</summary>
+    private string Image()
+    {
+        var path = Executable(Path.Combine(_scratch, "program", "Blink.bin"));
+        File.WriteAllBytes(path, RomImage());
+        return path;
+    }
+
+    /// <summary>The bytes of a ROM-direct ESP image for the C5: one segment, in SRAM.</summary>
+    internal static byte[] RomImage() => new EspImage
+    {
+        Entry = 0x4080_0100, ChipId = 23, Segments = [new EspSegment(0x4080_0000, new byte[512])],
+    }.Write();
+
+    /// <summary>The bytes of an ESP-IDF app for the C5: the SRAM segment and the two empty flash-mapped ones.</summary>
+    internal static byte[] AppImage() => new EspImage
+    {
+        Entry = 0x4080_0100, ChipId = 23,
+        Segments = [new EspSegment(0x4080_0000, new byte[512]), new EspSegment(0x4200_0230, []), new EspSegment(0x4201_0238, [])],
+    }.Write();
 
     private static string Executable(string path, string content = "")
     {

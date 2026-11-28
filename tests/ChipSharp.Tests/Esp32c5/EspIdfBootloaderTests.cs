@@ -283,7 +283,7 @@ public sealed class EspIdfBootloaderTests : IDisposable
     {
         var path = WaitingImage();
 
-        // from the bootloader: the PLL is on (the CPU at 160 MHz, said as the clock changes), the watchdog's stage 0 is
+        // from the bootloader: the PLL is on (the CPU at 80 MHz, PLL_F160M over 2, said as the clock changes), the watchdog's stage 0 is
         // 9 s of the RTC slow clock, a program that does not turn it off is reset then
         var boot = Simulation.Run(SimulationOptions.Parse("esp32c5", [path, "--ms", "20000", "--idf-bootloader"]));
         Assert.Contains("RTC watchdog (RWDT) reset the chip", boot.Stopped);
@@ -293,7 +293,7 @@ public sealed class EspIdfBootloaderTests : IDisposable
         var chip = new Esp32c5Chip(Esp32c5Image.Load(path));
         chip.StartLikeIdfBootloader();
         Assert.True(chip.PllRunning);
-        Assert.Equal(160_000_000, chip.CpuHertz);
+        Assert.Equal(80_000_000, chip.CpuHertz);
         Assert.Equal(0x4085C380u, chip.Cpu.X[2]);
     }
 
