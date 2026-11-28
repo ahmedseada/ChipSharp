@@ -687,7 +687,7 @@ as `-t uno` runs avrdude; neither tool comes with ChipSharp:
 | Board | Hardware | Tool, and where to get it | What runs |
 |---|---|---|---|
 | `pfs154-bare` | The [Easy PDK programmer](https://github.com/free-pdk/easy-pdk-programmer-hardware) (Free-PDK's open hardware; the chip in its socket), on USB as a serial port (USB 0483:5740) | `easypdkprog`, [its releases](https://github.com/free-pdk/easy-pdk-programmer-software/releases) (`EASYPDKPROG_WIN_<date>_1.3.zip`): found by `CHIPSHARP_EASYPDKPROG`, the PATH, `D:\Tools\easypdkprog`, `%LOCALAPPDATA%\Programs\easypdkprog`, `Program Files\easypdkprog` | `easypdkprog -n PFS154 -p COM7 write Blink.hex`: erase, write, verify, then the program's calibrations |
-| `stm8s103-board` | An ST-LINK V2 (a clone will do), wired to the board's SWIM header: 3.3V, SWIM (PD1), GND, NRST | `stm8flash`, [built from source](https://github.com/vdudouyt/stm8flash) (libusb-1.0), or the `stm8flash.exe` the [sduino](https://github.com/tenbaht/sduino) core installs in Arduino15: found by `CHIPSHARP_STM8FLASH`, the PATH, `D:\Tools\stm8flash`, sduino's | `stm8flash -c stlinkv2 -p stm8s103f3 -s flash -w Blink.hex`; then the chip restarts and runs it |
+| `stm8s103-board` | An ST-LINK V2 (a clone will do), wired to the board's SWIM header: 3.3V, SWIM (PD1), GND, NRST | `stm8flash`, [built from source](https://github.com/vdudouyt/stm8flash) (libusb-1.0), or the `stm8flash.exe` the [sduino](https://github.com/tenbaht/sduino) core installs in Arduino15: found by `CHIPSHARP_STM8FLASH`, the PATH, `D:\Tools\stm8flash`, sduino's | `stm8flash -c stlinkv2 -p stm8s103f3 -s flash -w Blink.hex`, then the chip restarts and runs it; then `stm8flash ... -s flash -b <bytes> -r readback.bin`, which ChipSharp compares with the image |
 
 - **The port.** Without `--port` the PFS154's flash takes the one serial port with the programmer's USB ids (or, where
   no port's ids are known, lets easypdkprog ask each port). The ST-LINK is a USB device, not a port: stm8flash finds it
@@ -698,6 +698,12 @@ as `-t uno` runs avrdude; neither tool comes with ChipSharp:
 - **A locked STM8.** Many blue boards come read-out protected: stm8flash then fails, and the error gives the command
   that unlocks the chip, which erases it: `stm8flash -c stlinkv2 -p stm8s103f3 -u`. Every other failure says what is
   likely wrong (no programmer, another IC in the socket, the SWIM wires) and shows the tool's last lines.
+- **The STM8's flash is read back.** stm8flash's `-w` does not check what it wrote (its `main.c`: the write, then
+  the reset), so the flasher reads the flash back from 0x8000 to the image's last byte (`-r`, raw bytes) and compares
+  every byte of the image; one that differs fails the flash with its address and both values. stm8flash also copies a
+  file's path into a buffer of 256 chars and opens it in the code page's chars: an image whose path is longer, or not
+  ASCII, is copied into the temp folder stm8flash runs in and given to it as `program.hex`. Both are tested against a
+  stand-in that does what stm8flash's source does, not against a board.
 - **The PFS154's clock.** easypdkprog trims the internal oscillator (IHRC) after writing when the program asks with
   Free-PDK's calibration marker (`EASY_PDK_CALIBRATE_IHRC`: ten `and a, #k` words in the start-up, for the board's
   `clockHz` at 5.0 V): it runs the chip, tunes IHRCR, and writes `mov a, #trim; mov ihrcr, a` in their place. ChipSharp

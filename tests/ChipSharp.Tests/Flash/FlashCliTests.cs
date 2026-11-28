@@ -160,7 +160,7 @@ public sealed class FlashCliTests : IDisposable
     [Fact]
     public async Task Flash_of_a_hex_for_the_stm8s103_board_runs_stm8flash_and_a_locked_chip_gets_the_unlock_command()
     {
-        var hex = Write("Blink.hex", ":00000001FF\r\n");
+        var hex = Write("Blink.hex", ":01800000AAD5\r\n:00000001FF\r\n");
         var stm8flash = new FakeTool(Path.Combine(_scratch, "stm8flash"), "stm8flash", -1, "Determine FLASH area", "Tries exceeded");
 
         var (exitCode, printed, error) = await ChipSharpCli.RunWithAsync(_scratch,
@@ -201,17 +201,18 @@ public sealed class FlashCliTests : IDisposable
             }
             """], [typeof(ChipSharp.Hardware.Pin).Assembly.Location], "Count"));
         var easypdkprog = new FakeTool(Path.Combine(_scratch, "easypdkprog"), "easypdkprog");
-        var stm8flash = new FakeTool(Path.Combine(_scratch, "stm8flash"), "stm8flash");
+        var stm8flash = new FakeStm8Flash(Path.Combine(_scratch, "stm8flash"));
         var tools = new Dictionary<string, string>
         {
             [EasyPdkProgFlasher.EasyPdkProgVariable] = easypdkprog.Path,
             [Stm8FlashFlasher.Stm8FlashVariable] = stm8flash.Path,
         };
 
-        foreach (var (board, tool, port, memory) in new (string, FakeTool, string[], string)[]
+        // the write's command line: easypdkprog's one run, stm8flash's first of two (the second reads the flash back)
+        foreach (var (board, (name, written), port, memory) in new (string, (string, Func<string?>), string[], string)[]
         {
-            ("pfs154-bare", easypdkprog, ["--port", "COM42"], @"^program \d+ words of 2048 words \(\d+\.\d%\), RAM \d+ bytes of 128 bytes"),
-            ("stm8s103-board", stm8flash, [], @"^flash [\d.]+ (bytes|KB) of 8 KB \(\d+\.\d%\), RAM \d+ bytes of 1 KB"),
+            ("pfs154-bare", ("easypdkprog", () => easypdkprog.CommandLine), ["--port", "COM42"], @"^program \d+ words of 2048 words \(\d+\.\d%\), RAM \d+ bytes of 128 bytes"),
+            ("stm8s103-board", ("stm8flash", () => stm8flash.Calls[^2].Arguments), [], @"^flash [\d.]+ (bytes|KB) of 8 KB \(\d+\.\d%\), RAM \d+ bytes of 1 KB"),
         })
         {
             var output = Path.Combine(_scratch, board);
@@ -223,8 +224,8 @@ public sealed class FlashCliTests : IDisposable
             var lines = Lines(printed);
             Assert.Equal(hex, lines[0]);
             Assert.Matches(memory, lines[1]);
-            Assert.EndsWith(hex, tool.CommandLine);
-            Assert.EndsWith($": {tool.Name} {tool.CommandLine}", lines[2]);
+            Assert.EndsWith(hex, written());
+            Assert.EndsWith($": {name} {written()}", lines[2]);
             Assert.Contains($"the {board} runs it", lines[^1]);
             Assert.StartsWith(":", File.ReadAllText(hex));
         }

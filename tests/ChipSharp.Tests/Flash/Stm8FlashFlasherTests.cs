@@ -2,6 +2,7 @@ using ChipSharp.Abstractions;
 using ChipSharp.Build;
 using ChipSharp.Flasher.Shared;
 using ChipSharp.Flasher.Stm8Flash;
+using ChipSharp.Image.Hex;
 using ChipSharp.Targets;
 using ChipSharp.Tests.Build;
 using ChipSharp.Tests.Support;
@@ -11,8 +12,9 @@ namespace ChipSharp.Tests.Flash;
 /// <summary>
 /// The flasher "stm8flash", for the STM8S103F3 (stm8s103-board) through an ST-LINK: the command line it runs, where it
 /// finds stm8flash (CHIPSHARP_STM8FLASH, the PATH, sduino's copy) and what it says when there is none, which ST-LINK it
-/// names (from the USB devices plugged in), and a flash with a stand-in for stm8flash (<see cref="FakeTool"/>), which
-/// works and which fails: a locked chip, no ST-LINK, the SWIM wires.
+/// names (from the USB devices plugged in), and a flash with a stand-in for stm8flash (<see cref="FakeStm8Flash"/>,
+/// <see cref="FakeTool"/>), which works and which fails: a locked chip, no ST-LINK, the SWIM wires, a flash that reads
+/// back wrong, a path stm8flash cannot take.
 /// </summary>
 public sealed class Stm8FlashFlasherTests : IDisposable
 {
@@ -160,10 +162,9 @@ public sealed class Stm8FlashFlasherTests : IDisposable
     }
 
     [Fact]
-    public async Task A_flash_runs_stm8flash_with_the_ST_LINK_plugged_in_and_reports_each_stage()
+    public async Task A_flash_runs_stm8flash_with_the_ST_LINK_plugged_in_reads_the_flash_back_and_reports_each_stage()
     {
-        var stm8flash = new FakeTool(Path.Combine(_scratch, "stm8flash"), "stm8flash", 0,
-            "Determine FLASH area", "Writing Intel hex file 238 bytes at 0x8000... OK", "Bytes written: 238");
+        var stm8flash = new FakeStm8Flash(Path.Combine(_scratch, "stm8flash"));
         var hex = Hex();
         Stm8FlashFlasher Flasher(params UsbDeviceInfo[] plugged) =>
             new(name => name == "CHIPSHARP_STM8FLASH" ? stm8flash.Path : null, () => plugged);
@@ -172,26 +173,85 @@ public sealed class Stm8FlashFlasherTests : IDisposable
         await Flasher(VirtualComPort, V2).FlashAsync(hex, Shipped.Load("stm8s103-board"), new FlashOptions(),
             new Stages(stages), CancellationToken.None);
 
+        // written, then the 40 bytes from 0x8000 to the image's end read back, in a folder of its own
         var commandLine = ProgrammerTool.CommandLine(Stm8FlashFlasher.Arguments("stlinkv2", "stm8s103f3", hex));
-        Assert.Equal(commandLine, stm8flash.CommandLine);
+        var reading = ProgrammerTool.CommandLine(Stm8FlashFlasher.ReadArguments("stlinkv2", "stm8s103f3", 40, "readback.bin"));
+        Assert.Equal("-c stlinkv2 -p stm8s103f3 -s flash -b 40 -r readback.bin", reading);
+        Assert.Equal([commandLine, reading], stm8flash.Calls.Select(call => call.Arguments));
+        Assert.Equal(System.IO.File.ReadAllText(hex), stm8flash.Written);
         Assert.Equal(
             [
                 new FlashProgress($"ST-LINK/V2: stm8flash {commandLine}", 0),
-                new FlashProgress("ST-LINK/V2: written, and the stm8s103f3 restarted; the stm8s103-board runs it", 1),
+                new FlashProgress($"ST-LINK/V2: written; reading it back: stm8flash {reading}", 0.7),
+                new FlashProgress("ST-LINK/V2: written and read back, and the stm8s103f3 restarted; the stm8s103-board runs it", 1),
             ],
             stages);
+        Assert.All(stm8flash.Calls, call => Assert.StartsWith("chipsharp-stm8flash-", Path.GetFileName(call.Folder),
+            StringComparison.Ordinal));
+        Assert.All(stm8flash.Calls, call => Assert.False(Directory.Exists(call.Folder), $"{call.Folder} is left"));
 
         // a Nucleo's ST-LINK/V2-1 alone: stm8flash looks for its ids with -c stlinkv21
         stages.Clear();
         await Flasher(V21).FlashAsync(hex, Shipped.Load("stm8s103-board"), new FlashOptions(), new Stages(stages),
             CancellationToken.None);
-        Assert.Equal($"-c stlinkv21 -p stm8s103f3 -s flash -w {hex}", stm8flash.CommandLine);
+        Assert.Equal($"-c stlinkv21 -p stm8s103f3 -s flash -w {hex}", stm8flash.Calls[^2].Arguments);
         Assert.StartsWith("ST-LINK/V2-1: stm8flash -c stlinkv21", stages[0].Stage);
 
-        // --port is the ST-LINK's serial number
+        // --port is the ST-LINK's serial number, for the read too
         await Flasher(V2, V2).FlashAsync(hex, Shipped.Load("stm8s103-board"), new FlashOptions(" 48FF6B06 "), null,
             CancellationToken.None);
-        Assert.Equal($"-c stlinkv2 -S 48FF6B06 -p stm8s103f3 -s flash -w {hex}", stm8flash.CommandLine);
+        Assert.Equal($"-c stlinkv2 -S 48FF6B06 -p stm8s103f3 -s flash -w {hex}", stm8flash.Calls[^2].Arguments);
+        Assert.Equal("-c stlinkv2 -S 48FF6B06 -p stm8s103f3 -s flash -b 40 -r readback.bin", stm8flash.Calls[^1].Arguments);
+    }
+
+    /// <summary>
+    /// stm8flash's -w does not check what it wrote (main.c: write_range, then the reset): a flash that reads back
+    /// otherwise than the image is a failure that says where, not a program that runs wrong.
+    /// </summary>
+    [Fact]
+    public async Task A_flash_that_reads_back_otherwise_than_the_image_fails_and_says_where()
+    {
+        var stm8flash = new FakeStm8Flash(Path.Combine(_scratch, "stm8flash"));
+        var flasher = new Stm8FlashFlasher(name => name == "CHIPSHARP_STM8FLASH" ? stm8flash.Path : null, () => [V2]);
+        stm8flash.Corrupt(0x21);
+
+        var error = await Assert.ThrowsAsync<ChipSharpException>(() =>
+            flasher.FlashAsync(Hex(), Shipped.Load("stm8s103-board"), new FlashOptions(), null, CancellationToken.None));
+
+        Assert.Equal("stm8flash wrote 'Blink.hex' into the stm8s103f3, but the flash read back is not the image: 1 of its " +
+            "24 bytes differ, the first at 0x8021 (0xDE, the image has 0x21). Flash it again; if it differs again, the " +
+            "chip's flash may be worn or write-protected (UBC), or the SWIM wires too long.", error.Message);
+
+        // the gap between the image's blocks (0x8010 to 0x801F) is not the image's: a byte there may be anything
+        stm8flash.Corrupt(0x12);
+        await flasher.FlashAsync(Hex(), Shipped.Load("stm8s103-board"), new FlashOptions(), null, CancellationToken.None);
+    }
+
+    /// <summary>
+    /// stm8flash copies a file's path into <c>char filename[256]</c> (main.c, strcpy) and opens it with fopen in the
+    /// code page's chars: a longer path, or one that is not ASCII, is copied into the folder stm8flash runs in, and given
+    /// to it by a short name. A path it can take is given as it is.
+    /// </summary>
+    [Fact]
+    public async Task An_image_whose_path_stm8flash_cannot_take_is_given_to_it_by_a_short_name_in_its_own_folder()
+    {
+        var stm8flash = new FakeStm8Flash(Path.Combine(_scratch, "stm8flash"));
+        var flasher = new Stm8FlashFlasher(name => name == "CHIPSHARP_STM8FLASH" ? stm8flash.Path : null, () => [V2]);
+        var deep = Path.Combine(_scratch, string.Join(Path.DirectorySeparatorChar, Enumerable.Repeat("a-folder-of-the-program", 12)));
+        var images = new[] { Hex(Path.Combine(deep, "Blink.hex")), Hex(Path.Combine(_scratch, "Prüfung", "Blink.hex")) };
+        Assert.True(images[0].Length > Stm8FlashFlasher.LongestPath, images[0]);
+        Assert.False(Stm8FlashFlasher.Fits(images[0]));
+        Assert.False(Stm8FlashFlasher.Fits(images[1]));
+        Assert.True(Stm8FlashFlasher.Fits(Hex()));
+
+        foreach (var image in images)
+        {
+            await flasher.FlashAsync(image, Shipped.Load("stm8s103-board"), new FlashOptions(), null, CancellationToken.None);
+
+            Assert.Equal("-c stlinkv2 -p stm8s103f3 -s flash -w program.hex", stm8flash.Calls[^2].Arguments);
+            Assert.Equal(System.IO.File.ReadAllText(image), stm8flash.Written);
+            Assert.Equal(stm8flash.Calls[^2].Folder, stm8flash.Calls[^1].Folder);
+        }
     }
 
     [Fact]
@@ -245,8 +305,22 @@ public sealed class Stm8FlashFlasherTests : IDisposable
             "stm8flash printed nothing.", await Failure([V2], null));
     }
 
-    /// <summary>An image to flash: its contents do not matter to a stand-in stm8flash.</summary>
-    private string Hex() => File(Path.Combine(_scratch, "program", "Blink.hex"), ":00000001FF\r\n");
+    /// <summary>
+    /// An image to flash, at <paramref name="path"/> (or program\Blink.hex): 16 bytes at 0x8000 (0x00 to 0x0F) and 8 at
+    /// 0x8020 (0x20 to 0x27), with a gap between, as Intel HEX.
+    /// </summary>
+    private string Hex(string? path = null)
+    {
+        path ??= Path.Combine(_scratch, "program", "Blink.hex");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        using (var stream = System.IO.File.Create(path))
+        {
+            IntelHexImageFormat.Write([(0x8000u, Enumerable.Range(0, 16).Select(i => (byte)i).ToArray()),
+                (0x8020u, Enumerable.Range(0x20, 8).Select(i => (byte)i).ToArray())], 0, stream);
+        }
+
+        return path;
+    }
 
     private static string File(string path, string content = "")
     {
