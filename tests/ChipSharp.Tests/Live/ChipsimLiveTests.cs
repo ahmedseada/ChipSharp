@@ -123,6 +123,25 @@ public sealed class ChipsimLiveTests : IDisposable
         Assert.DoesNotContain(times, time => time is > 101 and < 129);
     }
 
+    [Ch32v003Fact]
+    public void The_consoles_own_input_reaches_the_program_between_the_frames()
+    {
+        var firmware = LiveFirmware.ForChipsim("ch32v003-evt", _scratch, LiveImages.Text("built-in"));
+        var upload = LiveImages.Upload(LiveImages.Text("uploaded"), 64);
+        // text, then 0xFF and "CS" that do not start a frame, then an upload, then more text
+        List<byte[]> sends = ["hi"u8.ToArray(), [0xFF, (byte)'C', (byte)'S', (byte)'!'], .. upload, "ok"u8.ToArray()];
+
+        var (run, frames, text) = Run("ch32v003-evt", firmware, 700, sends);
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        Assert.Equal("i#1 a#2 a#3 a#4 a#5", LiveImages.Answers(frames));
+        Assert.Contains("<h><i>", text, StringComparison.Ordinal);
+        // the 0xFF echoed is no UTF-8: the text has U+FFFD for it
+        Assert.Contains("<�><C><S><!>", text, StringComparison.Ordinal);
+        Assert.Contains("<o><k>", text, StringComparison.Ordinal);
+        Assert.EndsWith("uploaded\r\n", text, StringComparison.Ordinal);
+    }
+
     private void Uploads(string board)
     {
         var (_, chunk, _, store) = Chips[board];

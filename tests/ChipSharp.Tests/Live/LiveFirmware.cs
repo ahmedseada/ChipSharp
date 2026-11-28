@@ -23,7 +23,8 @@ internal static class LiveFirmware
     /// vm.c: <see cref="Stamp"/>, ABI 2, the externals of ABI index 0 (void (int)) and 3 (void (int, int)), and an image whose flags have
     /// bit 15 refused as needing an opcode the VM does not have (0xEE); <paramref name="builtIn"/> the program built into
     /// the firmware (none: no program until an
-    /// upload). Every line it prints is the program's constant data; "no program" when there is none.
+    /// upload). Every line it prints is the program's constant data; "no program" when there is none; a byte of the console's
+    /// input that is not the loader's it echoes as &lt;byte&gt;.
     /// </summary>
     public static string StandInVm(byte[]? builtIn) => $$"""
         #include "chipsharp_live.h"
@@ -98,6 +99,17 @@ internal static class LiveFirmware
                     chipsharp_console_write(line_end, 2);
                     for (i = 0; i < 100 && outcome == CHIPSHARP_LIVE_GO_ON; i++)
                     {
+                        // the console's input that is not the loader's: the program's, echoed as <byte>
+                        int input = (int)chipsharp_live_console_byte();
+                        if (input >= 0)
+                        {
+                            char echo[3];
+                            echo[0] = '<';
+                            echo[1] = (char)input;
+                            echo[2] = '>';
+                            chipsharp_console_write(echo, 3);
+                        }
+
                         outcome = chipsharp_live_poll();
                         ChipSharp_Runtime_DelayMicroseconds(200);
                     }
