@@ -33,7 +33,9 @@ namespace ChipSharp.Toolchain.Sdcc;
 /// kept in the build cache, the clang toolchain's (<see cref="SdccToolchainOptions.UseCache"/>). Every SDCC program runs
 /// with SDCC's folder first on the PATH: SDCC's preprocessor finds its cc1 there when SDCC is not installed where it was
 /// built for. A C file SDCC 4.6's generalized constant propagation crashes on (an internal error in SDCCgenconstprop.cc,
-/// which random C# finds on the STM8) is compiled again without it (<c>--nogenconstprop</c>).
+/// which random C# finds on the STM8) is compiled again without it (<c>--nogenconstprop</c>). SDCC's float helpers the
+/// objects call (__fsadd, ...) are ChipSharp's IEEE 754 ones, compiled into the library (<see cref="SdccFloat"/>),
+/// unless the target keeps SDCC's own (<see cref="SdccSettings.IeeeFloat"/>).
 /// </remarks>
 public sealed partial class SdccToolchain : IToolchain
 {
@@ -107,7 +109,11 @@ public sealed partial class SdccToolchain : IToolchain
         var inLibrary = code.Files.Where(file => file.Library).Select(file => file.FileName + ".rel")
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         var objects = MainFirst([.. compiled.Where(rel => !inLibrary.Contains(rel))], folder);
-        List<string> members = [.. compiled.Where(inLibrary.Contains)];
+        List<string> members =
+        [
+            .. compiled.Where(inLibrary.Contains),
+            .. settings.IeeeFloat ? CompileFloats(sdcc, settings.Port, flags, compiled, folder) : [],
+        ];
         var library = members.Count == 0 ? null : name + ".lib";
         var program = name + ".ihx";
         var arguments = LinkArguments(settings, extraFlags, objects, program, library);
@@ -322,6 +328,31 @@ public sealed partial class SdccToolchain : IToolchain
         // the first source that fails (in their order) is the error
         Task.WhenAll(Enumerable.Range(0, sources.Count).Select(i => Task.Run(() => CompileOne(i)))).GetAwaiter().GetResult();
         return objects;
+    }
+
+    /// <summary>
+    /// The modules of ChipSharp's float routines (<see cref="SdccFloat"/>) the objects refer to, and those they refer
+    /// to, compiled into the build folder (and the cache) as the other files are: their objects, for the program's
+    /// library, whose modules the linker takes before SDCC's own of the same names. None for a program without floats.
+    /// </summary>
+    private List<string> CompileFloats(string sdcc, string port, IReadOnlyList<string> flags, IReadOnlyList<string> objects,
+        string folder)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        List<string> Wanted(IEnumerable<string> rels) =>
+            [.. rels.SelectMany(rel => SdccFloat.Referenced(File.ReadAllText(Path.Combine(folder, rel)))).Where(seen.Add)];
+
+        var compiled = new List<string>();
+        for (var wanted = Wanted(objects); wanted.Count > 0;)
+        {
+            var modules = new GeneratedCode([.. wanted.Select(function => SdccFloat.Modules[function])]);
+            WriteFiles(modules.Files, folder);
+            var rels = Compile(sdcc, port, flags, modules, [.. modules.Files.Select(file => file.FileName)], folder);
+            compiled.AddRange(rels);
+            wanted = Wanted(rels);
+        }
+
+        return compiled;
     }
 
     /// <summary>

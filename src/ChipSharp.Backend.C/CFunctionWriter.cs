@@ -114,6 +114,12 @@ internal sealed class CFunctionWriter
     /// </summary>
     public bool LoopsTestFirst { get; init; }
 
+    /// <summary>
+    /// Whether float arithmetic, comparisons and conversions are calls of the IEEE 754 routines SDCC links under its own
+    /// names (<see cref="CSettings.FloatCalls"/>, see <see cref="CFloatCalls"/>); else C's operators.
+    /// </summary>
+    public bool FloatCalls { get; init; }
+
     /// <summary>The stores a call wrote its result to itself, through the pointer: they are not written again.</summary>
     private readonly HashSet<TirInstruction> _done = [];
 
@@ -761,6 +767,14 @@ internal sealed class CFunctionWriter
     {
         var (left, right) = (binary.Left, binary.Right);
         var typed = left is TirConst && right is TirConst;
+        if (FloatCalls && binary.Type == TirType.F32 && binary.Op != TirBinaryOp.Rem)
+        {
+            // C#'s -x, TIR's -0.0 - x: C's -x flips the sign bit as .NET's does (SDCC does it in place)
+            return binary.Op == TirBinaryOp.Sub && CFloatCalls.IsNegativeZero(Resolve(left))
+                ? $"-{Operand(right, Unary)}"
+                : $"{_needs.Float(CFloatCalls.Arithmetic(binary.Op))}({Value(left).Text}, {Value(right).Text})";
+        }
+
         if (binary.Type.IsFloat)
         {
             var (l, r) = (Operand(left, Binary - 1, typed), Operand(right, Binary - 1, typed));
@@ -817,6 +831,13 @@ internal sealed class CFunctionWriter
         var typed = left is TirConst && right is TirConst;
         string L() => Operand(left, Binary - 1, typed);
         string R() => Operand(right, Binary - 1, typed);
+        if (FloatCalls && left.Type == TirType.F32)
+        {
+            // the bits of the order (1 less, 2 equal, 4 greater, 8 unordered) for which the comparison holds
+            return $"({_needs.Float(CFloatCalls.Compare)}({Value(left).Text}, {Value(right).Text}) & " +
+                $"{CFloatCalls.Mask(compare.Op)}) != 0";
+        }
+
         if (left.Type.IsFloat)
         {
             // C's comparisons of floats are ordered (false when either side is NaN), but for !=; the unsigned variants
@@ -876,6 +897,20 @@ internal sealed class CFunctionWriter
     {
         var (from, to, value) = (convert.Value.Type, convert.Type, convert.Value);
         var target = _types.Of(to);
+        if (FloatCalls && from == TirType.F32 && !to.IsFloat)
+        {
+            // the routine saturates as .NET does, NaN 0
+            var routine = CFloatCalls.ToInteger(_types.Bits(to), convert.IsUnsigned);
+            return $"({target}){_needs.Float(routine)}({Value(value).Text})";
+        }
+
+        if (FloatCalls && to == TirType.F32 && !from.IsFloat)
+        {
+            var unsigned = convert.IsUnsigned || from == TirType.Bool;
+            var routine = CFloatCalls.FromInteger(_types.Bits(from), unsigned);
+            return $"{_needs.Float(routine)}({(unsigned ? Value(value, typed: true).Text : Signed(value))})";
+        }
+
         if (from.IsFloat && !to.IsFloat)
         {
             return $"{_needs.FloatToInteger(from, to, convert.IsUnsigned)}({Value(value).Text})";
@@ -1140,6 +1175,13 @@ internal sealed class CFunctionWriter
     {
         if (type.IsFloat)
         {
+            if (FloatCalls && type == TirType.F32 && float.IsNaN((float)constant.FloatValue))
+            {
+                // its own bits, .NET's: SDCC works 0.0f / 0.0f out as the PC's default NaN, whatever the payload
+                return new Expression(_needs.FloatBits(BitConverter.SingleToUInt32Bits((float)constant.FloatValue)) + ".value",
+                    Postfix);
+            }
+
             var value = type == TirType.F32 ? (float)constant.FloatValue : constant.FloatValue;
             var text = CText.Float(value, type == TirType.F32);
             return new Expression(text, text.StartsWith('-') ? Unary : Postfix);
@@ -1157,12 +1199,18 @@ internal sealed class CFunctionWriter
     /// A constant as a global's initializer (a constant expression, converted to the global's type): what an operand
     /// is (see <see cref="Literal"/>), never cast for a small number.
     /// </summary>
-    public static string Constant(TirConst constant, CTypes types)
+    public static string Constant(TirConst constant, CTypes types, bool floatCalls = false)
     {
         if (constant.Type.IsFloat)
         {
-            return CText.Float(constant.Type == TirType.F32 ? (float)constant.FloatValue : constant.FloatValue,
-                constant.Type == TirType.F32);
+            var number = constant.Type == TirType.F32 ? (float)constant.FloatValue : constant.FloatValue;
+            if (floatCalls && double.IsNaN(number))
+            {
+                // SDCC works 0.0f / 0.0f out as the PC's default NaN, its sign set (.NET's NaN): the sign as .NET's
+                return BitConverter.SingleToInt32Bits((float)number) < 0 ? "(0.0f / 0.0f)" : "(-(0.0f / 0.0f))";
+            }
+
+            return CText.Float(number, constant.Type == TirType.F32);
         }
 
         if (constant.Type == TirType.Bool)

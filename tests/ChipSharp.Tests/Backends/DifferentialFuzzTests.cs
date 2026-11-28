@@ -9,9 +9,9 @@ namespace ChipSharp.Tests.Backends;
 /// <summary>
 /// A differential fuzz test of the code generators: random programs of arithmetic (<see cref="FuzzPrograms"/>), from a
 /// fixed set of seeds, built for the PC through the llvm code generator (host) and through the C one and clang (host-c),
-/// and run, print what .NET prints for them, byte for byte; smaller ones, of the integers up to 32 bits, also through C
-/// and SDCC on the simulated STM8S103, in chipsim and in SDCC's own uCsim (<see cref="UcsimStm8"/>), an STM8 core no
-/// one here wrote. So every integer width, float and double, C#'s promotions and conversions (a float out of an
+/// and run, print what .NET prints for them, byte for byte; smaller ones, of the integers up to 32 bits and floats, also
+/// through C and SDCC on the simulated STM8S103, in chipsim and in SDCC's own uCsim (<see cref="UcsimStm8"/>), an STM8
+/// core no one here wrote. So every integer width, float and double, C#'s promotions and conversions (a float out of an
 /// integer's range, NaN, a negative made a uint) and shifts by any amount are checked against .NET itself, not against
 /// what a test's author thinks C# does. To try more seeds: CHIPSHARP_FUZZ_SEEDS=first-last (e.g. 1-500), for both.
 /// </summary>
@@ -41,7 +41,7 @@ public sealed class DifferentialFuzzTests : IDisposable
 
     [SdccTheory]
     [MemberData(nameof(Stm8Seeds))]
-    public async Task A_random_program_of_integers_prints_on_the_simulated_STM8_in_chipsim_and_in_uCsim_what_dotnet_prints(
+    public async Task A_random_program_of_integers_and_floats_prints_on_the_simulated_STM8_in_chipsim_and_in_uCsim_what_dotnet_prints(
         int seed)
     {
         var source = FuzzPrograms.Make(seed, FuzzPrograms.Stm8);

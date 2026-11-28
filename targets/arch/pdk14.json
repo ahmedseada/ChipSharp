@@ -14,7 +14,7 @@
   "capabilities": {
     "hwMultiply": false,  // no multiply instruction: every product calls SDCC's helper (_muluchar, _mulint, ...)
     "hwDivide": false,    // no divide instruction
-    "fpu": false,         // no float hardware: SDCC's float routines, slow and large in 2K words
+    "fpu": false,         // no float hardware: ChipSharp's IEEE 754 routines in software, too big for 128 bytes of RAM
     "atomics": "none",    // no atomic instructions: briefly disable interrupts (disgint / engint) instead
     "unalignedAccess": true,  // an 8-bit processor reads and writes byte by byte
     // the functions that may call themselves (the only ones with frames on the stack, which grows up from the end of
@@ -42,7 +42,10 @@
     "int": 2, "long": 4, "longLong": 8, "float": 4, "double": 4,
     "pointer": 2, "nearPointer": 1, "functionPointer": 2,
     "charSigned": false,
-    "stack": "up"         // the stack grows up, from the end of the variables to the end of RAM ("link.stack": its room)
+    "stack": "up",        // the stack grows up, from the end of the variables to the end of RAM ("link.stack": its room)
+    // ChipSharp's IEEE 754 float routines, .NET's bits; "sdcc" keeps SDCC's own, which are not IEEE 754's (neither
+    // fits a float sum's variables in 128 bytes of RAM)
+    "floatRoutines": "ieee"
   },
   "sdcc": {
     "port": "pdk14",          // sdcc -mpdk14; its assembler is sdaspdk14, its linker sdldpdk

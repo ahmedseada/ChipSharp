@@ -49,6 +49,15 @@ internal static class CSdcc
         return Copy(target, settings, new Dictionary<string, string>(target.Capabilities, StringComparer.OrdinalIgnoreCase));
     }
 
+    /// <summary><paramref name="target"/> with its C setting <paramref name="name"/> (in "c") set to <paramref name="value"/>.</summary>
+    public static TargetDescription WithC(TargetDescription target, string name, string value)
+    {
+        var settings = target.Settings.DeepClone().AsObject();
+        settings["c"] ??= new System.Text.Json.Nodes.JsonObject();
+        settings["c"]![name] = value;
+        return Copy(target, settings, new Dictionary<string, string>(target.Capabilities, StringComparer.OrdinalIgnoreCase));
+    }
+
     private static TargetDescription Copy(TargetDescription target, System.Text.Json.Nodes.JsonObject settings,
         Dictionary<string, string> capabilities) => new()
     {

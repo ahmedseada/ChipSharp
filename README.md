@@ -470,7 +470,11 @@ objects and type descriptors, and the same `chipsharp_entry`. The C means what t
   8- and 16-bit products and left shifts are done as `unsigned` (C would make them a signed `int`, which may overflow);
   a signed division, remainder, shift right or comparison casts its operands to the signed type. Shift amounts are
   masked below the width, as C# masks them. A float becomes an integer through a helper that saturates as .NET does
-  (C leaves a value out of range undefined); `%` on floats is `fmod`.
+  (C leaves a value out of range undefined); `%` on floats is `fmod`. With SDCC every float operation is a call, by
+  name, of the IEEE 754 routine SDCC would call for the operator (`__fsadd(a, b)`, `__fs2slong(x)`, which saturates
+  itself), and a comparison tests a bit of `chipsharp_float_compare(a, b)`: SDCC simplifies float expressions as IEEE
+  754 does not (`x * 0.0f` is 0, `x != x` false, `a <= b` is `!(b < a)`, which a NaN makes true). See
+  [Floats on the two chips](#floats-on-the-two-chips).
 - A struct is a C struct, an array a struct around a C array (so it is a value in C too). The file checks, when it is
   compiled, that the compiler lays each out as TIR does, and that it has two's complement, an arithmetic shift right and
   an `int` of at most 32 bits (and the C type sizes the target file gives): a compiler that differs stops with the
@@ -510,8 +514,8 @@ objects and type descriptors, and the same `chipsharp_entry`. The C means what t
   reverse postorder (`"c": { "loops": "testFirst" }`), so each loop starts with its test, the shape of a C `for`. A file SDCC's generalized constant
   propagation crashes on (`FATAL Compiler Internal Error in file '.../SDCCgenconstprop.cc'`) is compiled again with
   `--nogenconstprop`. SDCC's libraries have no `fmodf` (C#'s `%` on floats did not link): the runtimes have one, exact.
-  The differential fuzz test (`DifferentialFuzzTests`, random programs of the integers up to 32 bits, run in chipsim
-  and in SDCC's own uCsim) still finds SDCC 4.6 miscompiling about one in twenty of its programs on the STM8 (a store in a loop
+  The differential fuzz test (`DifferentialFuzzTests`, random programs of the integers up to 32 bits and floats, run in
+  chipsim and in SDCC's own uCsim) still finds SDCC 4.6 miscompiling about one in twenty of its programs on the STM8 (a store in a loop
   dropped, a 32-bit argument pushed as 2 bytes), and stopping with an internal error in `stm8/gen.c` on a few.
 - `"stackCheck": true` on both chips: the functions that may call themselves (and on the STM8, every frame on its
   stack, those whose locals and parameters take 256 bytes or more) check, when they start, that one more call of
@@ -559,6 +563,9 @@ The toolchain `sdcc`:
   which the linker takes a file only for a symbol nothing else defines. So a program has only the runtime it uses, as
   `--gc-sections` gives the other chips, and a file linked whole takes the place of a library file that defines the
   same symbol (a chip's `chipsharp_chip_init`, the architecture's empty one).
+- SDCC's float helpers the objects call (`__fsadd`, `__fs2slong`, ...) are ChipSharp's IEEE 754 ones, a module each,
+  compiled only for the symbols the objects refer to and put in that library, which the linker searches before SDCC's
+  own (`"c": { "floatRoutines": "sdcc" }` keeps SDCC's; see [Floats on the two chips](#floats-on-the-two-chips)).
 - The memory report comes from SDCC's map: `flash 238 bytes of 8 KB (2.9%), RAM 12 bytes of 1 KB (stack 256 bytes
   reserved)` for the tests' blink in C, and on a Padauk chip in words, two bytes of the `.ihx` each: `program 174 words
   of 2048 words (8.5%), RAM 27 bytes of 128 bytes (stack 48 bytes reserved)`. A program too big for the target's memory
@@ -585,6 +592,61 @@ The toolchain `sdcc`:
   RXNE with ACK and POS, STOP, SWRST, each step at the bus's clock), the SPI controller, ADC1 (AIN2-AIN6 against
   3.3 V), the clock's dividers (2 MHz after reset) and the LSI, the IWDG. Cycles are the datasheets'; the tests run it
   in process (`Simulation.Run`).
+
+### Floats on the two chips
+
+SDCC's own float routines (`lib/src/_fsadd.c` and the others, which its compiler calls for C's float operators) are
+not IEEE 754's: they do not round to nearest, flush subnormal numbers to zero and lose NaN and infinity. So the
+toolchain links ChipSharp's in their place (`src/ChipSharp.Toolchain.Sdcc/sdcc_float.c`), under SDCC's names, the
+same on the STM8 and the PDK14: `__fsadd`, `__fssub`, `__fsmul`, `__fsdiv`; the comparisons `__fslt`, `__fseq`,
+`__fsneq` and `chipsharp_float_compare`, which the C code generator calls for every comparison; a float made each
+integer type (`__fs2schar` to `__fs2ulonglong`) and each integer type made a float (`__schar2fs` to
+`__ulonglong2fs`). They give .NET's bits:
+
+- rounded to nearest, ties to even, with subnormal numbers, signed zeros and infinities;
+- a NaN operand is the result, made quiet (the first one's when both are), and an invalid operation (`0 * inf`,
+  `inf - inf`, `0 / 0`, `inf / inf`) the PC's default NaN, 0xFFC00000: what SSE gives .NET on the PC; a NaN constant
+  keeps its bits;
+- a float made an integer is rounded toward zero and saturated, NaN 0, as .NET 9 and later do it.
+
+Their addition, comparison and conversions follow LLVM's compiler-rt (see `THIRD-PARTY-NOTICES.txt`), made for an
+8-bit processor: 32-bit integers (64 only in the 64-bit conversions), a product made by shifts and adds, a quotient one
+bit a step, and one routine that rounds and packs every result. The file is cut into a module per function; the
+toolchain compiles those the program's objects refer to (and those they refer to) and puts them in the program's
+library, which the linker searches before SDCC's: a program without floats compiles none, and one with floats links
+only the operations it uses. `SdccFloatRoutineTests` builds the file for the PC and checks each routine against .NET
+for every pair of 51 special values (zeros, infinities, NaNs and their payloads, subnormals, the largest numbers, where
+conversions saturate and round) and a million random ones; `SdccFloatFuzzTests` runs programs of every float operation
+C# has over the special values and random ones on the simulated STM8S103, in chipsim and in uCsim: all 15,005 results
+of arithmetic, 3,001 of comparisons and 8,344 of conversions have .NET's bits; and the random programs of
+`DifferentialFuzzTests` have floats on the STM8 too.
+
+What they cost on the STM8S103, against SDCC's own (`SdccFloatCostTests`: a program that does the operation once, less
+one that does none, built as the backend suite builds them):
+
+| Operation | IEEE 754 (the default) | SDCC's own |
+|---|---|---|
+| `x + y` | 991 bytes | 569 bytes |
+| `x - y` | 1,058 | 608 |
+| `x * y` | 854 | 541 |
+| `x / y` | 898 | 664 |
+| `x < y` | 299 | 185 |
+| `x == y` | 299 | 119 |
+| `(int)x` | 197 | 500 |
+| `(float)i` | 418 | 214 |
+| `(long)x` | 304 | 738 |
+| `(float)l` (a `long`) | 658 | 379 |
+| `+`, `-`, `*`, `/` and `<` | 2,138 | 1,841 |
+| All of these | 3,145 | 3,476 |
+
+The first operation costs the most, as it brings the rounding and unpacking the others share: of the corpora's programs
+that use floats on the STM8, Chips/Floats takes 3,795 bytes (3,083 with SDCC's routines), samples/LookupTables 4,740
+(4,318), samples/Logit 2,769 (2,469), samples/TrafficLights 2,072 (1,927). For the flash, a target keeps SDCC's own
+with `"c": { "floatRoutines": "sdcc" }`, e.g. a board file `{ "name": "my-board", "inherits": "stm8s103-board", "c":
+{ "floatRoutines": "sdcc" } }`; `chipsharp check` and `build` then note each method that computes with floats (`floats
+on target 'my-board' are computed by SDCC's own routines ..., which are not IEEE 754's as .NET's are ...`). On the PFS154
+a float sum fits neither way: its variables take 186 bytes of RAM with ChipSharp's routines and 144 with SDCC's (SDCC's
+pdk14 port keeps the variables of a function that calls another at fixed addresses), and the chip has 128.
 
 ### The PFS154's runtime
 
@@ -1279,11 +1341,13 @@ makes no object gets no heap at all, even on the Pico. `chipsharp check` tells y
 ### On the PFS154 and the STM8S103
 
 The first table holds on both chips, which have no heap, with these differences. There is no `double`: SDCC's has 32
-bits, so a program that uses one is refused (`chipsharp check` names each place); `float` and `MathF` work, in SDCC's
-software routines, which are not IEEE 754's: they drop the bits a sum or product shifts out instead of rounding to
-nearest, flush subnormals to zero and do not carry NaN and infinity through as IEEE 754 does (SDCC's
-`lib/src/_fsadd.c` and the others), so `65535f + 2147483648f` is 2.147549E+09 (.NET: 2.1475492E+09), and a value .NET
-makes NaN can come out as a number. Keep float results away from their last bit and from NaN on these chips. `nint` and `nuint` have 16 bits. `Console` writes only on the STM8 (UART1). What runs is what the
+bits, so a program that uses one is refused (`chipsharp check` names each place); `float` and `MathF` work, bit for bit
+as .NET computes them: ChipSharp's IEEE 754 routines take the place of SDCC's own, which are not IEEE 754's (see
+[Floats on the two chips](#floats-on-the-two-chips)). A target may keep SDCC's own for their flash
+(`"c": { "floatRoutines": "sdcc" }`): they drop the bits a sum or product shifts out instead of rounding to nearest,
+flush subnormals to zero and do not carry NaN and infinity through (SDCC's `lib/src/_fsadd.c` and the others), so
+`65535f + 2147483648f` is 2.147549E+09 (.NET: 2.1475492E+09) and a value .NET makes NaN can come out as a number;
+`chipsharp check` notes each method that computes with floats there. `nint` and `nuint` have 16 bits. `Console` writes only on the STM8 (UART1). What runs is what the
 suites show: every program of every corpus the differential tests compare with .NET that needs neither a heap nor a
 `double` and fits the chip builds with the `c` code generator and SDCC, runs in chipsim and prints what .NET prints (the
 backend suite, with a list of what each chip skips and why), and the hardware suite's cases pass on the STM8 (16) and on
@@ -1405,6 +1469,7 @@ The PFS154 has 2K words and 128 bytes of RAM, 48 of them the stack's; the STM8S1
 | `Console.ReadLine` | Needs a heap, and the PFS154 has no console input: read char by char with `Console.Read` into a `stackalloc` span | Needs a heap: the same |
 | `Ds1307.Read` and `Write` | | About 13 KB with `DateTime`: they do not fit 8 KB (`Open` and `Running` do) |
 | `Timing.Delay(TimeSpan)` | About 360 bytes of RAM: it does not fit 128 bytes (`DelayMilliseconds` does) | Fits |
+| Floats | One sum's variables take 186 bytes of RAM (144 with SDCC's own routines): they do not fit 128 bytes | Fit: the four operations and a comparison take about 2.1 KB (see [Floats on the two chips](#floats-on-the-two-chips)) |
 | A table of structs | Indexing one costs over 50 bytes of RAM: it does not fit beside the stack (the traffic light passes the steps as a method's parameters) | Fits, but the code is big (see [the examples](#examples-for-the-stm8s103-board)) |
 
 - **The flashers** (`easypdkprog` for the PFS154, `stm8flash` for the STM8S103) are tested against stand-ins that record
@@ -2070,6 +2135,8 @@ with SDCC. The backend conformance suite runs every program of every corpus thro
 both simulated SDCC chips (see [PFS154 and STM8S103](#pfs154-and-stm8s103-through-c-and-sdcc)), on the simulated
 ESP32-C5 and on the simulated CH32V003 (see [What runs on the CH32V003](#what-runs-on-the-ch32v003)), and measures what
 narrowing saves on the SDCC chips.
+The SDCC chips' float routines are checked against .NET on the PC, a million random values for each, and on the
+simulated STM8 in chipsim and in uCsim (see [Floats on the two chips](#floats-on-the-two-chips)).
 
 The simulator, rp2040js 1.4.1, has one known fault: it sets the overflow flag of `SBCS` wrong when the borrow takes the
 subtrahend to 0x80000000, so a comparison of extreme `long` values, such as `long.MaxValue` with `long.MinValue`, gives
