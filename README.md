@@ -2232,12 +2232,57 @@ road : 2
 
 ## Tests
 
+While working, run the tests the change needs; before merging into a `main` that has moved since the branch left it,
+run them all:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\test.ps1          # the tests the changes need, and the smoke tests
+powershell -ExecutionPolicy Bypass -File .\tools\test.ps1 -Full    # every test
+```
+
+`tools\test.ps1` builds ChipSharp (Release), picks the tests and runs them with `dotnet test`, showing a line for each as
+it ends (`PASS` with its time, `FAIL` with the message, `SKIP`, `HANG`) and the counts at the end; its exit code is the
+tests' (0, 1 when a test failed, 3 when one hung) or the build's. It prints what it picked and the `dotnet test` it runs.
+
+- **`-Changed`** (the default): the files changed since the branch left `main` (committed or not; `-Base origin/main`
+  for another base), each mapped to the tests it needs by the table in `tools\test-map.json`, and the smoke tests (the
+  hardware contract, the targets and chips, the parts' registry, a few PC programs and the map's own checks: under a
+  minute). A chip's runtime runs that chip's tests everywhere, an example its tests, a target file its chip's, a test
+  file its group and the groups that use what it declares; what every program goes through (the frontend, the IR, the
+  library, the hardware API, the build, the targets, the llvm code generator, the PC's toolchain and runtime, the
+  tests' shared helpers) runs every test, and so does a file no rule names; a document runs the smoke tests only.
+  `-Explain` shows how each file maps, and the commands, without running anything.
+- **`-Area esp32c5,sdcc`**: the tests whose group or name contains one of the texts (the same as
+  `$env:CHIPSHARP_FILTER = "esp32c5|sdcc"`).
+- **`-Full`**: every test.
+- `--list`: the tests it would run, one a line, and how many (nothing built or run).
+- `--progress`: a live line with a bar, the share done, tests a second, the time left, the counts so far and the test
+  running longest (in place on a terminal, a line a minute when redirected).
+- `--failures-only`: only the `FAIL`, `HANG` and `SKIP` lines and the summary.
+- `--failures-file test-output/fails.txt`: the header, the `FAIL` and `HANG` lines and the summary also go to the file as
+  they happen (`test-output\` is where the runs write, `dotnet test`'s own output too; git ignores it).
+- `$env:CHIPSHARP_TIMEOUT = 300`: a test still running after that many seconds (900 by default here) is a `HANG` line,
+  and the run stops.
+
+Every test has a group: the folder of `tests\ChipSharp.Tests` it is in (`Esp32c5`, `Conformance`, `Backends`, `Sdcc`,
+`Lowering`, ...; `Targets` and `Components` for the few at its top), which the lines write first in lower case, then
+what the test checks and a theory case's values: `esp32c5: Each program prints over UART0 what dotnet prints
+("Square")`. `CHIPSHARP_FILTER` keeps a test whose name or class contains one of its texts, ignoring case: `esp32c5`
+keeps the esp32c5 group and every test on the ESP32-C5 elsewhere (the conformance and backend cases on
+`esp32c5-devkitc`, chipsim's ESP32-C5), `sdcc` the SDCC group and every test that names SDCC, `il:` the il group alone.
+Plain `dotnet test` honours the same variables (`$env:CHIPSHARP_FILTER = "esp32c5"; dotnet test -c Release
+--no-build`), and each test has its group as the trait `Group` (`dotnet test --filter Group=avr`). A test in a new
+folder, a new project, example, target, chip or sample, or a test class the table names taken away, fails the runner's
+tests until `tools\test-map.json` knows it.
+
+Every test, without the script:
+
 ```powershell
 dotnet build -c Release
 dotnet test -c Release --no-build
 ```
 
-The 4,816 tests (about 13 minutes once the build cache is warm) check each stage on its own (reading IL, the
+The 4,956 tests (about 13 minutes once the build cache is warm) check each stage on its own (reading IL, the
 whole-program pass, TIR, the LLVM code, linking, the `.uf2` and the `.hex`), then compile C# programs and run them: on
 the PC, on the simulated Pico and on the simulated Uno, comparing what they print, byte for byte, with what .NET prints
 for the same program; the library code (collections, `StringBuilder`, sorting, `TimeSpan`, `DateTime` and its formats)
