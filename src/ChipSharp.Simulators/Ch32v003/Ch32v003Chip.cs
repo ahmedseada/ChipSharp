@@ -316,6 +316,7 @@ public sealed class Ch32v003Chip : SimulatedChip, IRiscVBus
 
         var deadline = Math.Min(limit, _nextPeripheralEvent);
         var hooks = Hooks is not null;
+        var profiler = Profiler;
         while (true)
         {
             if (_checkInterrupts)
@@ -330,12 +331,14 @@ public sealed class Ch32v003Chip : SimulatedChip, IRiscVBus
                 RunHook((int)pc);
             }
 
+            var stackPointer = _cpu.X[2];
             var cycles = _cpu.Step();
             if (_latency != 0 && FlashOffset(pc) < Ch32v003Map.FlashSize)
             {
                 cycles += FetchWaits(pc);
             }
 
+            profiler?.Executed((int)pc, cycles, (int)stackPointer);
             AddCycles(cycles);
             if (_cpu.BreakHit)
             {

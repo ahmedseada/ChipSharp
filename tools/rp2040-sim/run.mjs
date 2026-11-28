@@ -14,6 +14,7 @@
 //                                              [--send <uart>=<text>[@<simulated milliseconds>ms]]...
 //                                              [--adc <pin|temp>=<volts>V|<celsius>C|<reading>[@<...>ms]]...
 //                                              [--i2c <bus>:<address>=<device>]... [--spi <bus>=<device>[@<pin>]]...
+//                                              [--profile <file> [--profile-from <address>] [--profile-waits <file>]]
 //
 // --input drives a pin from outside, as a button or another chip would; the program reads it with Pin.Read, and
 // Pin.Watch... sees it change. Without a time it is the level from the start; with one, e.g. --input 15=high@100ms,
@@ -33,6 +34,10 @@
 // PCF8574 backpack at 0x27 on I2C1 (lcd2004: 20x4), --i2c 1:0x68=ds1307 a DS1307 real-time clock that keeps the PC's
 // time (ds1307@2026-11-27T18:00:00 from a date, ds1307@halted a new one). An I2C address without a device does not
 // answer.
+//
+// --profile writes where the cycles went to a file when the run stops (profile.mjs says how): the cycles of each
+// instruction address from the first time the program reaches --profile-from's address, those of the waits
+// --profile-waits lists apart, for the tests' measurements.
 //
 // Booting: the RP2040's boot ROM checks the CRC-32 of the first 256 bytes of flash (the second-stage
 // bootloader, boot2), copies them to the top of RAM (0x20041f00) and runs them with lr = 0; boot2 sets up the
@@ -69,6 +74,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { ConsoleLogger, GPIOPinState, LogLevel, RP2040 } from 'rp2040js';
 import { attachBuses, parseBusOption, USAGE as BUS_USAGE } from './devices/buses.mjs';
+import { createProfile, parseProfileOption, PROFILE_OPTIONS } from './profile.mjs';
 
 const UF2_MAGIC_START0 = 0x0a324655;
 const UF2_MAGIC_START1 = 0x9e5d5157;
@@ -102,10 +108,18 @@ function fail(message) {
 }
 
 function parseArguments(args) {
-  const options = { image: null, ms: 1000, uart0: null, inputs: [], buses: [], sends: [], adc: [] };
+  const options = {
+    image: null, ms: 1000, uart0: null, inputs: [], buses: [], sends: [], adc: [], profile: null, profileFrom: null,
+    profileWaits: null,
+  };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
-    if (SERIAL_ANALOG_OPTIONS.has(arg)) {
+    if (PROFILE_OPTIONS.has(arg)) {
+      const error = parseProfileOption(arg, args[++i], options);
+      if (error !== null) {
+        usage(error);
+      }
+    } else if (SERIAL_ANALOG_OPTIONS.has(arg)) {
       parseSerialAnalogOption(arg, args[++i], options);
     } else if (arg === '--ms' || arg === '--uart0' || arg === '--input') {
       const value = args[++i];
@@ -492,6 +506,9 @@ mcu.onBreak = (code) => {
   breakpoint = code;
 };
 
+// --profile: the cycles of each instruction (profile.mjs)
+const profile = options.profile === null ? null : createProfile(options.profileFrom, options.profileWaits ?? []);
+
 const end = options.ms * 1e6;
 let reason = `${options.ms} ms of simulated time have passed`;
 let exitCode = 0;
@@ -509,11 +526,16 @@ while (clock.nanos < end) {
       break;
     }
 
-    clock.tick(Math.min(clock.nanosToNextAlarm, end - clock.nanos));
+    const nanos = Math.min(clock.nanosToNextAlarm, end - clock.nanos);
+    profile?.slept(nanos);
+    clock.tick(nanos);
   } else {
     const pc = core.PC;
     try {
+      const nanos = clock.nanos;
+      const entered = profile === null ? 0 : core.SP;
       const cycles = core.executeInstruction();
+      profile?.executed(pc, cycles, core.SP, nanos, entered);
       clock.tick((cycles * 1e9) / mcu.clkSys);
     } catch (e) {
       reason = `the simulator stopped at pc ${hex(pc)}: ${e.message}`;
@@ -540,6 +562,8 @@ if (uartLine.length > 0) {
 if (options.uart0 !== null) {
   writeFileSync(options.uart0, Buffer.from(uartBytes));
 }
+
+profile?.write(options.profile, clock.nanos);
 
 console.log(`${milliseconds(clock.nanos)} stopped: ${reason}`);
 process.exitCode = exitCode;
