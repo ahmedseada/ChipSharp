@@ -47,6 +47,9 @@ public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus
     private const uint PcrSysclk = 0x110, PcrCpuFreq = 0x118, PcrAhbFreq = 0x11C, PcrBusClockUpdate = 0x144, PcrI2cSclk = 0x024,
         PcrLedcConf = 0x048, PcrLedcSclk = 0x04C, PcrSpi2Clkm = 0x0C8;
 
+    /// <summary>PMU_IMM_HP_CK_POWER and its BBPLL bits (TIE_LOW_XPD_BBPLL, TIE_HIGH_XPD_BBPLL; ESP-IDF's clk_tree_ll.h).</summary>
+    private const uint PmuImmHpCkPower = 0x600B_00CC, TieLowXpdBbpll = 1u << 5, TieHighXpdBbpll = 1u << 30;
+
     private static readonly Dictionary<uint, uint> PcrResets = new()
     {
         [0x000] = 0x5, [0x004] = 0x40_0000, [0x054] = 0x1D, [0x05C] = 0x40_0000, [0x060] = 0x1D, [0x068] = 0x40_0000,
@@ -88,6 +91,7 @@ public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus
     private readonly Dictionary<uint, uint> _registers = [];
     private readonly int _imageBytes;
     private long _cpuHertz = Esp32c5Map.XtalHz;
+    private bool _pllRunning = true;
     private long _cycleFraction;
     private long _nextPeripheralEvent = long.MaxValue;
     private long _deadline = long.MaxValue;
@@ -121,7 +125,7 @@ public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus
         _clic.Changed = () => _checkInterrupts = true;
         _systimer = new Esp32c5Systimer(this);
         _uart = new Esp32c5Uart(this, "UART0", () => _pcr[0x004]) { Changed = () => _replan = true };
-        _usb = new Esp32c5UsbSerialJtag(this) { Changed = () => _replan = true };
+        _usb = new Esp32c5UsbSerialJtag(this, () => _pllRunning) { Changed = () => _replan = true };
         _gpio = new Esp32c5Gpio(this) { Changed = () => _replan = true };
         _i2c = new Esp32c5I2c(this, new I2cBus("I2C0", Print), () => _pcr.GetValueOrDefault(PcrI2cSclk));
         _spi = new Esp32c5Spi(this, new SpiBus("SPI0", Print), () => _pcr.GetValueOrDefault(PcrSpi2Clkm),
@@ -173,13 +177,24 @@ public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus
     public override int ProgramCounter => (int)_cpu.Pc;
 
     /// <summary>
-    /// Whether the SPLL (the 480 MHz PLL behind PLL_F160M and PLL_F240M) is powered and locked. Not as the ROM leaves the
-    /// chip (a boot of an image straight from the ROM: the CPU runs from the crystal, and ESP-IDF's bootloader is what
-    /// powers and calibrates the SPLL, through the PMU and the analog I2C: rtc_clk_bbpll_enable and _configure); true
-    /// for a program a bootloader started that did (chipsim's --pll-running). A program that selects a PLL as the CPU's
-    /// clock source while it is not running has stopped its own clock: the run fails.
+    /// Whether the SPLL (the 480 MHz BBPLL behind PLL_F160M, PLL_F240M and the USB PHY's 48 MHz) is powered and locked.
+    /// True as the ROM leaves the chip: the ROM prints its boot messages on the USB Serial/JTAG port by default (TRM v1.1,
+    /// 10.2.4), whose PHY runs on the PLL (37.2, 37.5: "If this PLL is disabled, the USB communication will cease to
+    /// function"). A program powers it down as ESP-IDF's clk_ll_bbpll_disable does (PMU_IMM_HP_CK_POWER's TIE_LOW_XPD_BBPLL)
+    /// and up as clk_ll_bbpll_enable does (TIE_HIGH_XPD_BBPLL; its calibration, rtc_clk_bbpll_configure, is not modelled).
+    /// While it is down the USB port neither sends nor receives (<see cref="Esp32c5UsbSerialJtag"/>), and a program that
+    /// selects a PLL as the CPU's clock source, or powers the PLL down under a CPU that runs on it, has stopped its own
+    /// clock: the run fails.
     /// </summary>
-    public bool PllRunning { get; set; }
+    public bool PllRunning
+    {
+        get => _pllRunning;
+        set
+        {
+            _pllRunning = value;
+            _usb.PhyClockChanged();
+        }
+    }
 
     /// <summary>
     /// Starts the program as ESP-IDF's second-stage bootloader leaves the chip when it jumps to an app (chipsim's
@@ -809,6 +824,10 @@ public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus
             case >= Esp32c5Map.Intpri + 0x90 and < Esp32c5Map.Intpri + 0xA0:
                 _fromCpu[(address - Esp32c5Map.Intpri - 0x90) / 4] = value & 1;
                 return;
+            case PmuImmHpCkPower:
+                _registers[address] = value;
+                PowerPll(value);
+                return;
             default:
                 _registers[address] = value;
                 return;
@@ -854,6 +873,26 @@ public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus
         }
     }
 
+    /// <summary>The PLL powered down or up through PMU_IMM_HP_CK_POWER (<see cref="PllRunning"/>).</summary>
+    private void PowerPll(uint value)
+    {
+        if ((value & TieLowXpdBbpll) != 0)
+        {
+            if (((_pcr[PcrSysclk] >> 16) & 3) >= 2)
+            {
+                Fail("the program powered the SPLL down (PMU_IMM_HP_CK_POWER's TIE_LOW_XPD_BBPLL) while the CPU runs on it " +
+                    "(PCR_SYSCLK_CONF.SOC_CLK_SEL a PLL): it has stopped its own clock");
+                return;
+            }
+
+            PllRunning = false;
+        }
+        else if ((value & TieHighXpdBbpll) != 0)
+        {
+            PllRunning = true;
+        }
+    }
+
     /// <summary>BUS_CLOCK_UPDATE: the CPU's clock from SOC_CLK_SEL and CPU_DIV_NUM.</summary>
     private void UpdateCpuClock()
     {
@@ -868,9 +907,8 @@ public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus
         if (onPll && !PllRunning)
         {
             Fail("the program selected PLL_F160M or PLL_F240M as the CPU's clock source (PCR_SYSCLK_CONF.SOC_CLK_SEL), but the " +
-                "SPLL is not running: the ROM leaves the CPU on the crystal, and the PLL must be powered (PMU) and calibrated " +
-                "(analog I2C) first, as ESP-IDF's rtc_clk_bbpll_enable and rtc_clk_bbpll_configure do (chipsim --pll-running " +
-                "starts the program as a bootloader that did leaves it)");
+                "SPLL is not running: it was powered down, and must be powered (PMU) and calibrated (analog I2C) again first, as " +
+                "ESP-IDF's rtc_clk_bbpll_enable and rtc_clk_bbpll_configure do");
             return;
         }
 

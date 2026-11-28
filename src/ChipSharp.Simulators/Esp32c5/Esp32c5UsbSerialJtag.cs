@@ -16,9 +16,11 @@ namespace ChipSharp.Simulators.Esp32c5;
 /// interpreted as a not-complete USB transaction"), and only then are they printed ("USB: Hello"). Bytes the program
 /// never sends (no WR_DONE, the FIFO not full), and full packets no shorter one followed, are not printed, as the program
 /// at the PC would not see them. --send's bytes for the port (USB=...) come a microsecond apart and wait at the host while
-/// the OUT FIFO (64 bytes) is full: USB loses none.
+/// the OUT FIFO (64 bytes) is full: USB loses none. The PHY runs on the PLL's 48 MHz (TRM 37.2): while
+/// <paramref name="phyClocked"/> says the PLL is down (<see cref="Esp32c5Chip.PllRunning"/>) the host takes no packet
+/// and sends no byte ("If this PLL is disabled, the USB communication will cease to function", 37.5), until it runs again.
 /// </summary>
-internal sealed class Esp32c5UsbSerialJtag(SimulatedChip chip) : ISerialInput
+internal sealed class Esp32c5UsbSerialJtag(SimulatedChip chip, Func<bool> phyClocked) : ISerialInput
 {
     private const int FifoSize = 64;
     private const uint OutReceived = 1 << 2, InEmpty = 1 << 3;
@@ -31,7 +33,8 @@ internal sealed class Esp32c5UsbSerialJtag(SimulatedChip chip) : ISerialInput
     private readonly Queue<byte> _out = new();
     private readonly Queue<byte> _host = new();
     private readonly Dictionary<uint, uint> _other = [];
-    private long _sendAt = long.MaxValue;
+    private bool _ready;               // a packet waits for the host
+    private long _sendAt = long.MaxValue; // when the host takes it (long.MaxValue while the PHY has no clock)
     private uint _raw = InEmpty;
     private uint _enable;
 
@@ -53,7 +56,24 @@ internal sealed class Esp32c5UsbSerialJtag(SimulatedChip chip) : ISerialInput
     /// <summary>The tick the host takes the IN FIFO's packet, or long.MaxValue.</summary>
     public long NextEvent => _sendAt;
 
-    private bool InFree => _sendAt == long.MaxValue && _in.Count < FifoSize;
+    private bool InFree => !_ready && _in.Count < FifoSize;
+
+    /// <summary>The PLL went down or came back: the host stops or goes on taking packets and sending bytes.</summary>
+    public void PhyClockChanged()
+    {
+        if (!phyClocked())
+        {
+            _sendAt = long.MaxValue;
+            return;
+        }
+
+        if (_ready && _sendAt == long.MaxValue)
+        {
+            _sendAt = chip.Ticks + PacketTicks;
+        }
+
+        Fill();
+    }
 
     public void Receive(byte value)
     {
@@ -64,7 +84,7 @@ internal sealed class Esp32c5UsbSerialJtag(SimulatedChip chip) : ISerialInput
 
     public void Advance()
     {
-        if (_sendAt > chip.Ticks)
+        if (!_ready || _sendAt > chip.Ticks)
         {
             return;
         }
@@ -82,6 +102,7 @@ internal sealed class Esp32c5UsbSerialJtag(SimulatedChip chip) : ISerialInput
         }
 
         _in.Clear();
+        _ready = false;
         _sendAt = long.MaxValue;
         _raw |= InEmpty;
     }
@@ -128,7 +149,7 @@ internal sealed class Esp32c5UsbSerialJtag(SimulatedChip chip) : ISerialInput
                 break;
             case 0x04:
                 // WR_DONE: what the FIFO holds is a packet, a zero-length one when it holds nothing
-                if ((value & 1) != 0 && _sendAt == long.MaxValue)
+                if ((value & 1) != 0 && !_ready)
                 {
                     Send();
                 }
@@ -151,13 +172,19 @@ internal sealed class Esp32c5UsbSerialJtag(SimulatedChip chip) : ISerialInput
 
     private void Send()
     {
-        _sendAt = chip.Ticks + PacketTicks;
+        _ready = true;
+        _sendAt = phyClocked() ? chip.Ticks + PacketTicks : long.MaxValue;
         _raw &= ~InEmpty;
     }
 
     /// <summary>The host's bytes go into the OUT FIFO while it has room.</summary>
     private void Fill()
     {
+        if (!phyClocked())
+        {
+            return;
+        }
+
         var any = false;
         while (_host.Count > 0 && _out.Count < FifoSize)
         {
