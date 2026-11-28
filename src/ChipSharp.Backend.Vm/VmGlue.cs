@@ -18,8 +18,11 @@ namespace ChipSharp.Backend.Vm;
 /// </summary>
 public static class VmGlue
 {
-    /// <summary>The glue's C file.</summary>
-    public const string GlueFileName = "chipsharp_vm_program.c";
+    /// <summary>The glue's C file: the thunks, the tables, the entry points (the VM's, as its name says).</summary>
+    public const string GlueFileName = "chipsharp_vm_glue.c";
+
+    /// <summary>The image's C file: the program's bytecode, chipsharp_bytecode_image (the program's, not the VM's).</summary>
+    public const string ImageFileName = "chipsharp_bytecode_image.c";
 
     /// <summary>The VM's settings for the program (included by chipsharp_vm.c).</summary>
     public const string ConfigFileName = "chipsharp_vm_config.h";
@@ -49,6 +52,7 @@ public static class VmGlue
         return
         [
             new GeneratedFile(ConfigFileName, Config(program, image, target, used, interrupts.Count > 0)),
+            new GeneratedFile(ImageFileName, Image(program, image)),
             new GeneratedFile(GlueFileName, Glue(program, image, target, interrupts)),
             .. StandIns(program, target),
         ];
@@ -156,11 +160,21 @@ public static class VmGlue
         text.Append($"/* {program.Name}, as ChipSharp's VM runs it: its bytecode, the thunks of the runtime's functions it calls,\n" +
             "   the addresses of the runtime's data it names, and its entry points. Written by ChipSharp's \"vm\" code generator. */\n\n");
         text.Append("#include \"chipsharp_vm.h\"\n\n");
+        WriteTables(text, program, target);
+        WriteEntries(text, interrupts);
+        return text.ToString();
+    }
 
-        // the image, 8-byte aligned: the VM reads its constant data and pool in place
+    /// <summary>The image as a constant array, 8-byte aligned: the VM reads its constant data and pool in place.</summary>
+    private static string Image(VmProgram program, VmImage image)
+    {
+        var text = new StringBuilder();
+        text.Append($"/* {program.Name}'s bytecode, which ChipSharp's VM runs. Written by ChipSharp's \"vm\" code generator. */\n\n");
+        text.Append("#include \"chipsharp_vm.h\"\n\n");
+
         text.Append($"/* the bytecode: {image.Bytes.Length.ToString(CultureInfo.InvariantCulture)} bytes */\n");
-        text.Append("#if defined(__SDCC)\nVM_IMAGE vm_u8 chipsharp_vm_image[] =\n#else\n" +
-            "VM_IMAGE vm_u8 chipsharp_vm_image[] __attribute__((aligned(8))) =\n#endif\n{\n");
+        text.Append("#if defined(__SDCC)\nVM_IMAGE vm_u8 chipsharp_bytecode_image[] =\n#else\n" +
+            "VM_IMAGE vm_u8 chipsharp_bytecode_image[] __attribute__((aligned(8))) =\n#endif\n{\n");
         var bytes = image.Bytes;
         for (var i = 0; i < bytes.Length; i += 16)
         {
@@ -174,8 +188,13 @@ public static class VmGlue
         }
 
         text.Append("};\n");
-        text.Append($"const vm_u32 chipsharp_vm_image_length = {bytes.Length.ToString(CultureInfo.InvariantCulture)}ul;\n\n");
+        text.Append($"const vm_u32 chipsharp_bytecode_image_length = {bytes.Length.ToString(CultureInfo.InvariantCulture)}ul;\n");
+        return text.ToString();
+    }
 
+    /// <summary>The thunks of the runtime's functions and their table, and the table of the runtime's data.</summary>
+    private static void WriteTables(StringBuilder text, VmProgram program, TargetDescription target)
+    {
         // the runtime's functions, each with its thunk
         var layout = new TirLayout(target.PointerSize);
         if (program.Externals.Count > 0)
@@ -199,7 +218,7 @@ public static class VmGlue
             text.Append(Thunk(program.Externals[i], i, target, layout));
         }
 
-        text.Append("\nconst vm_native chipsharp_vm_natives[] =\n{\n");
+        text.Append("\nVM_IMAGE vm_native chipsharp_vm_natives[] =\n{\n");
         text.Append(program.Externals.Count == 0
             ? "    0,\n"
             : string.Concat(Enumerable.Range(0, program.Externals.Count).Select(i =>
@@ -213,12 +232,16 @@ public static class VmGlue
             text.Append($"extern const struct chipsharp_vm_data {symbol};\n");
         }
 
-        text.Append("const void *const chipsharp_vm_symbols[] =\n{\n");
+        text.Append("VM_IMAGE vm_address chipsharp_vm_symbols[] =\n{\n");
         text.Append(program.DataSymbols.Count == 0
             ? "    0,\n"
             : string.Concat(program.DataSymbols.Select(symbol => $"    &{symbol},\n")));
         text.Append("};\n\n");
+    }
 
+    /// <summary>chipsharp_entry and the interrupt handlers' entries.</summary>
+    private static void WriteEntries(StringBuilder text, IReadOnlyList<VmInterrupt> interrupts)
+    {
         // the entry points
         text.Append("/* the program's entry, which the runtime's start-up calls: Main's result */\n" +
             "vm_i32 chipsharp_entry(void)\n{\n    return chipsharp_vm_main();\n}\n");
@@ -228,7 +251,6 @@ public static class VmGlue
                 $"void {interrupt.Symbol}(void)\n{{\n    chipsharp_vm_interrupt({interrupt.Method.ToString(CultureInfo.InvariantCulture)}u);\n}}\n");
         }
 
-        return text.ToString();
     }
 
     /// <summary>The C type an external takes or gives a TIR value as, the same as the c code generator declares it with.</summary>

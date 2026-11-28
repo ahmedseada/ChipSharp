@@ -32,7 +32,7 @@ internal static class VmHost
         {
             var image = (byte[])program.Image.Clone();
             breakImage(image);
-            files = [.. files.Select(file => file.FileName == VmGlue.GlueFileName
+            files = [.. files.Select(file => file.FileName == VmGlue.ImageFileName
                 ? file with { Content = WithImage(file.Content, image) }
                 : file)];
         }
@@ -45,7 +45,7 @@ internal static class VmHost
     /// <summary>The glue with another image's bytes in its array.</summary>
     private static string WithImage(string glue, byte[] image)
     {
-        var start = glue.IndexOf("\n{\n", glue.IndexOf("chipsharp_vm_image[]", StringComparison.Ordinal), StringComparison.Ordinal) + 3;
+        var start = glue.IndexOf("\n{\n", glue.IndexOf("chipsharp_bytecode_image[]", StringComparison.Ordinal), StringComparison.Ordinal) + 3;
         var end = glue.IndexOf("};\n", start, StringComparison.Ordinal);
         var bytes = string.Concat(image.Select((b, i) => $"0x{b:X2},{(i % 16 == 15 ? "\n" : " ")}"));
         return glue[..start] + bytes + "\n" + glue[end..];

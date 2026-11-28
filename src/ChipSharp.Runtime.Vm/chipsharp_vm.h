@@ -162,10 +162,12 @@ typedef void (*vm_native)(vm_cell *arguments, vm_cell *result);
 // What the glue gives the VM (src/ChipSharp.Backend.Vm writes it for each program): the image (8-byte aligned), the
 // thunks of its externals and the addresses of its data symbols, in the order of the image's tables (or of the stable
 // lists, CHIPSHARP_VM_ABI_TABLES: a firmware for live upload)
-extern VM_IMAGE vm_u8 chipsharp_vm_image[];
-extern const vm_u32 chipsharp_vm_image_length;
-extern const vm_native chipsharp_vm_natives[];
-extern const void *const chipsharp_vm_symbols[];
+extern VM_IMAGE vm_u8 chipsharp_bytecode_image[];
+extern const vm_u32 chipsharp_bytecode_image_length;
+// (in flash on an AVR too, as the image: VM_IMAGE)
+typedef const void *vm_address;
+extern VM_IMAGE vm_native chipsharp_vm_natives[];
+extern VM_IMAGE vm_address chipsharp_vm_symbols[];
 
 // The VM's entry points: the program's Main (the glue's chipsharp_entry calls it), and an [Interrupt] handler's method
 // (the glue's chipsharp_isr_irq<n> calls it), on the interrupts' stack of its own.

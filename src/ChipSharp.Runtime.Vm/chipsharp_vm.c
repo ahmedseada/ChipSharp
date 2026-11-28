@@ -76,6 +76,14 @@
 #define VM_COMPUTED_GOTO 0
 #endif
 
+// The VM's own functions: static, but with SDCC global, so that its map lists each (static ones it counts in the
+// function before them), for the size the memory report gives the VM
+#if defined(__SDCC)
+#define VM_PRIVATE
+#else
+#define VM_PRIVATE static
+#endif
+
 #if defined(CHIPSHARP_VM_ALL_OPCODES)
 #define VM_USE(NAME) 1
 #else
@@ -154,21 +162,21 @@ static VM_IMAGE vm_u8 *chipsharp_vm_pool;
 
 // ---- Reading the image ----------------------------------------------------------------------------------------------
 
-static vm_u16 chipsharp_vm_u16(VM_IMAGE vm_u8 *p)
+VM_PRIVATE vm_u16 chipsharp_vm_u16(VM_IMAGE vm_u8 *p)
 {
     return (vm_u16)(p[0] | ((vm_u16)p[1] << 8));
 }
 
-static vm_u32 chipsharp_vm_u32(VM_IMAGE vm_u8 *p)
+VM_PRIVATE vm_u32 chipsharp_vm_u32(VM_IMAGE vm_u8 *p)
 {
     return (vm_u32)p[0] | ((vm_u32)p[1] << 8) | ((vm_u32)p[2] << 16) | ((vm_u32)p[3] << 24);
 }
 
-#define INFO16(field) chipsharp_vm_u16(chipsharp_vm_image + CHIPSHARP_BC_INFO_##field)
-#define INFO32(field) chipsharp_vm_u32(chipsharp_vm_image + CHIPSHARP_BC_INFO_##field)
+#define INFO16(field) chipsharp_vm_u16(chipsharp_bytecode_image + CHIPSHARP_BC_INFO_##field)
+#define INFO32(field) chipsharp_vm_u32(chipsharp_bytecode_image + CHIPSHARP_BC_INFO_##field)
 
 // The CRC-32 of zlib (polynomial 0xEDB88320, reflected), a bit at a time: no table in flash.
-static vm_u32 chipsharp_vm_crc32(VM_IMAGE vm_u8 *bytes, vm_u32 count)
+VM_PRIVATE vm_u32 chipsharp_vm_crc32(VM_IMAGE vm_u8 *bytes, vm_u32 count)
 {
     vm_u32 crc = 0xFFFFFFFFul;
     while (count-- > 0)
@@ -192,7 +200,7 @@ static vm_u32 chipsharp_vm_crc32(VM_IMAGE vm_u8 *bytes, vm_u32 count)
 typedef vm_u8 *vm_bytes;
 
 // The address of byte offset of the constant data: in the image, or in RAM from the part with addresses on.
-static vm_u8 *chipsharp_vm_constant(vm_u32 offset)
+VM_PRIVATE vm_u8 *chipsharp_vm_constant(vm_u32 offset)
 {
 #if CHIPSHARP_VM_CONST_RAM_BYTES > 0
     if (offset >= chipsharp_vm_const_relocated)
@@ -211,7 +219,7 @@ static vm_u8 *chipsharp_vm_constant(vm_u32 offset)
 // Memory the program reads: on an AVR, an address with bit 15 set is 0x8000 plus a flash address (the image's constant
 // data, read in place), as the native code and the runtime read constants there (READ, LPM); elsewhere, memory.
 #if defined(__AVR__)
-static void chipsharp_vm_read(void *to, const vm_u8 *from, vm_u16 count)
+VM_PRIVATE void chipsharp_vm_read(void *to, const vm_u8 *from, vm_u16 count)
 {
     vm_u8 *bytes = (vm_u8 *)to;
     if ((vm_uptr)from & VM_FLASH_BIT)
@@ -259,10 +267,10 @@ static void chipsharp_vm_read(void *to, const vm_u8 *from, vm_u16 count)
 
 // Checks the header and places what the image needs in RAM: an image that is not one, of another version, for
 // another chip, cut short or damaged stops the program, as a failure, with what is wrong.
-static void chipsharp_vm_load(void)
+VM_PRIVATE void chipsharp_vm_load(void)
 {
-    VM_IMAGE vm_u8 *image = chipsharp_vm_image;
-    if (chipsharp_vm_image_length < CHIPSHARP_BC_HEADER_SIZE + CHIPSHARP_BC_INFO_BLOCK_SIZE
+    VM_IMAGE vm_u8 *image = chipsharp_bytecode_image;
+    if (chipsharp_bytecode_image_length < CHIPSHARP_BC_HEADER_SIZE + CHIPSHARP_BC_INFO_BLOCK_SIZE
         || image[0] != CHIPSHARP_BYTECODE_MAGIC_0 || image[1] != CHIPSHARP_BYTECODE_MAGIC_1
         || image[2] != CHIPSHARP_BYTECODE_MAGIC_2 || image[3] != CHIPSHARP_BYTECODE_MAGIC_3)
     {
@@ -275,7 +283,7 @@ static void chipsharp_vm_load(void)
     }
 
     vm_u32 length = chipsharp_vm_u32(image + CHIPSHARP_BC_HEADER_LENGTH);
-    if (length < CHIPSHARP_BC_HEADER_SIZE + CHIPSHARP_BC_INFO_BLOCK_SIZE || length > chipsharp_vm_image_length)
+    if (length < CHIPSHARP_BC_HEADER_SIZE + CHIPSHARP_BC_INFO_BLOCK_SIZE || length > chipsharp_bytecode_image_length)
     {
         chipsharp_fail(VM_INVALID "is cut short: its header gives more bytes than there are.");
     }
@@ -391,7 +399,7 @@ static void chipsharp_vm_load(void)
 
 #if CHIPSHARP_VM_HEAP
 // Main's frames and operands, up to where they are in use, read conservatively.
-static void chipsharp_vm_scan(void (*scan)(vm_uptr *from, vm_uptr *to))
+VM_PRIVATE void chipsharp_vm_scan(void (*scan)(vm_uptr *from, vm_uptr *to))
 {
     vm_uptr *from = (vm_uptr *)chipsharp_vm_stack;
     vm_uptr *to = (vm_uptr *)((vm_uptr)chipsharp_vm_top & ~(vm_uptr)(sizeof(vm_uptr) - 1u));
@@ -411,9 +419,10 @@ typedef double vm_wide_float;
 typedef float vm_wide_float;
 #endif
 
+#if VM_USE(F2I) || VM_USE(F2U) || VM_USE(F2L) || VM_USE(F2UL) || VM_USE(D2I) || VM_USE(D2U) || VM_USE(D2L) || VM_USE(D2UL)
 // A float made an integer as .NET makes it: rounded toward zero, NaN 0, saturated to the integer's range (bits 32 or
 // 64; unsigned or not).
-static vm_u64 chipsharp_vm_float_to_integer(vm_wide_float value, vm_u8 bits, vm_u8 is_unsigned)
+VM_PRIVATE vm_u64 chipsharp_vm_float_to_integer(vm_wide_float value, vm_u8 bits, vm_u8 is_unsigned)
 {
     if (is_unsigned)
     {
@@ -448,6 +457,7 @@ static vm_u64 chipsharp_vm_float_to_integer(vm_wide_float value, vm_u8 bits, vm_
 
     return bits == 64 ? (vm_u64)(vm_i64)value : (vm_u64)(vm_u32)(vm_i32)value;
 }
+#endif
 
 // ---- The loop ---------------------------------------------------------------------------------------------------------
 
@@ -462,6 +472,9 @@ typedef struct vm_record
 } vm_record;
 
 #define VM_RECORD_CELLS ((sizeof(vm_record) + 3u) / 4u)
+
+// An entry of the table of labels (computed goto)
+typedef void *vm_label;
 
 #if VM_COMPUTED_GOTO
 #define VM_LABEL(NAME) [CHIPSHARP_OP_##NAME] = &&op_##NAME,
@@ -495,7 +508,7 @@ typedef struct vm_record
 
 // Runs method, its arguments in the cells from base (8-byte aligned) on, on the stack up to end; returns its result's
 // cells (at base). top: where the collector reads how far the stack is in use (Main's), or a place no one reads.
-static vm_cell *chipsharp_vm_run(vm_u16 method, vm_cell *base, vm_cell *end, vm_cell **top)
+VM_PRIVATE vm_cell *chipsharp_vm_run(vm_u16 method, vm_cell *base, vm_cell *end, vm_cell **top)
 {
 #if VM_COMPUTED_GOTO
     // every byte that is no opcode the program uses is a bad one; then the handlers
@@ -504,7 +517,8 @@ static vm_cell *chipsharp_vm_run(vm_u16 method, vm_cell *base, vm_cell *end, vm_
 #if defined(__clang__)
 #pragma clang diagnostic ignored "-Winitializer-overrides"
 #endif
-    static void *const labels[256] = {
+    // in flash on an AVR, with the image (RAM is 2 KB)
+    static VM_IMAGE vm_label labels[256] = {
         [0 ... 255] = &&op_bad,
 #if defined(CHIPSHARP_VM_ALL_OPCODES)
         CHIPSHARP_OPCODES(VM_LABEL3)
@@ -2134,14 +2148,14 @@ vm_i32 chipsharp_vm_main(void)
 #if CHIPSHARP_VM_HEAP
     chipsharp_scan_more = chipsharp_vm_scan;
 #if CHIPSHARP_VM_ROOTS > 0
-    chipsharp_heap_initialize(chipsharp_vm_roots, chipsharp_vm_u32(chipsharp_vm_image + CHIPSHARP_BC_INFO_ROOT_COUNT));
+    chipsharp_heap_initialize(chipsharp_vm_roots, chipsharp_vm_u32(chipsharp_bytecode_image + CHIPSHARP_BC_INFO_ROOT_COUNT));
 #else
     chipsharp_heap_initialize(0, 0);
 #endif
 #endif
     vm_cell *base = (vm_cell *)chipsharp_vm_stack;
     chipsharp_vm_top = base;
-    vm_u16 entry = chipsharp_vm_u16(chipsharp_vm_image + CHIPSHARP_BC_HEADER_ENTRY);
+    vm_u16 entry = chipsharp_vm_u16(chipsharp_bytecode_image + CHIPSHARP_BC_HEADER_ENTRY);
     vm_cell *result = chipsharp_vm_run(entry, base, base + CHIPSHARP_VM_STACK_CELLS, &chipsharp_vm_top);
     return METHOD_ENTRY(entry)[CHIPSHARP_BC_METHOD_RETURN_CELLS] == 0 ? 0 : (vm_i32)result[0];
 }

@@ -37,7 +37,7 @@ public sealed class VmSmallChipTests : IDisposable
             {
                 Console.WriteLine(Fib(15));
                 Console.WriteLine(calls);
-                Console.WriteLine(Factorial(20));
+                Console.WriteLine(Factorial(20)); // LONG
                 int sum = 0;
                 foreach (var b in Table)
                 {
@@ -58,6 +58,15 @@ public sealed class VmSmallChipTests : IDisposable
             }
         }
         """;
+
+    /// <summary>
+    /// <see cref="Program"/> without its long arithmetic, for the STM8S103's 8 KB of flash (the 64-bit helpers SDCC
+    /// links take some 2 KB).
+    /// </summary>
+    public static string ShortProgram => string.Join("\n", Program.Split('\n').Where(line => !line.Contains("// LONG")));
+
+    /// <summary>What .NET prints for <see cref="ShortProgram"/>.</summary>
+    public static string ShortExpected => string.Join("\r\n", Expected.Split("\r\n").Where((_, i) => i != 2));
 
     /// <summary>What .NET prints for <see cref="Program"/>.</summary>
     public static string Expected
@@ -126,18 +135,18 @@ public sealed class VmSmallChipTests : IDisposable
     [SdccFact]
     public void The_program_runs_on_the_simulated_STM8S103()
     {
-        var result = Build("stm8s103-board");
+        var result = Build("stm8s103-board", ShortProgram);
 
         var run = Simulation.Run(SimulationOptions.Parse("stm8s103", [result.OutputPath, "--ms", "60000"]));
 
-        Assert.Equal(Expected, Encoding.ASCII.GetString(run.SerialOf("UART1")));
+        Assert.Equal(ShortExpected, Encoding.ASCII.GetString(run.SerialOf("UART1")));
     }
 
-    private BuildResult Build(string target)
+    private BuildResult Build(string target, string source = Program)
     {
         var dll = Path.Combine(_scratch, "dll", "Small.dll");
         Directory.CreateDirectory(Path.GetDirectoryName(dll)!);
-        File.WriteAllBytes(dll, CSharpCompiler.Compile([Program], [typeof(Pin).Assembly.Location], "Small"));
+        File.WriteAllBytes(dll, CSharpCompiler.Compile([source], [typeof(Pin).Assembly.Location], "Small"));
         var result = ChipSharpBuilder.Build(dll, new BuildOptions
         {
             Target = target,

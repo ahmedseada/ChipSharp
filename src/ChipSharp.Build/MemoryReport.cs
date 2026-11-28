@@ -165,11 +165,8 @@ public sealed record MemoryReport(string FileName, ulong FileSize, RegionUse? Co
 /// <param name="Bytecode">The bytes of the bytecode image.</param>
 public sealed record InterpreterSizes(ulong? Vm, ulong Bytecode)
 {
-    /// <summary>The prefix of every symbol of the VM (functions and tables); the bytecode image is <see cref="ImageSymbol"/>.</summary>
+    /// <summary>The prefix of every symbol of the VM (functions and tables); the bytecode's are chipsharp_bytecode_...</summary>
     public const string VmPrefix = "chipsharp_vm_";
-
-    /// <summary>The bytecode image's symbol, which is not the VM's.</summary>
-    public const string ImageSymbol = "chipsharp_vm_image";
 
     /// <summary>"VM 6.1 KB, bytecode 412 bytes"; "bytecode 412 bytes" when the VM's size is not known.</summary>
     public string Text => (Vm is { } vm ? $"VM {MemorySize.Text(vm)}, " : "") + $"bytecode {MemorySize.Text(Bytecode)}";
@@ -215,7 +212,7 @@ public sealed record InterpreterSizes(ulong? Vm, ulong Bytecode)
             System.Text.RegularExpressions.RegexOptions.Multiline))
         {
             var name = match.Groups["name"].Value;
-            if (name.StartsWith(VmPrefix, StringComparison.Ordinal) && name != ImageSymbol)
+            if (name.StartsWith(VmPrefix, StringComparison.Ordinal))
             {
                 total += ulong.Parse(match.Groups["size"].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
             }
