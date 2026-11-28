@@ -769,6 +769,8 @@ internal sealed class CFunctionWriter
                 TirBinaryOp.Add => $"{l} + {r}",
                 TirBinaryOp.Sub => $"{l} - {r}",
                 TirBinaryOp.Mul => $"{l} * {r}",
+                TirBinaryOp.Div when binary.MayDivideZeroByZero =>
+                    $"{_needs.FloatDivision(binary.Type)}({Value(left).Text}, {Value(right).Text})",
                 TirBinaryOp.Div => $"{l} / {r}",
                 TirBinaryOp.Rem => $"{_needs.Library(binary.Type == TirType.F32 ? "fmodf" : "fmod")}(" +
                     $"{Value(left).Text}, {Value(right).Text})",

@@ -335,6 +335,24 @@ public sealed class CCodeGeneratorTests
         Assert.Contains("#ifdef __clang__\n#pragma STDC FP_CONTRACT OFF\n#endif\n", code);
     }
 
+    /// <summary>
+    /// A division that may be 0 / 0 is, with clang, a function it never inlines: clang 23.1 made <c>(0.0 / x) * y</c> a
+    /// zero when x is never NaN, also for x = 0 (llvm-project #202482, not in release/23.x); with SDCC, a / b. One by a
+    /// constant that is not 0 stays a / b.
+    /// </summary>
+    [Fact]
+    public void A_float_division_that_may_be_zero_by_zero_is_a_function_clang_does_not_inline()
+    {
+        Assert.Equal("double t0 = cs_fdiv64(p_a, p_b);", BinaryLine(TirBinaryOp.Div, TirType.F64));
+        Assert.Equal("float t1 = cs_fdiv32(p_a, 0.0f);", BinaryLine(TirBinaryOp.Div, TirType.F32, 0));
+        Assert.Equal("double t1 = p_a / 3.0;", BinaryLine(TirBinaryOp.Div, TirType.F64, 3));
+
+        var code = Generate(WithFunction(Binary(TirBinaryOp.Div, TirType.F64)));
+
+        Assert.Contains("#ifdef __clang__\n__attribute__((noinline)) static double cs_fdiv64(double a, double b)\n{\n" +
+            "    return a / b;\n}\n#else\n#define cs_fdiv64(a, b) ((a) / (b))\n#endif\n", code);
+    }
+
     // ---- memory ----
 
     [Fact]

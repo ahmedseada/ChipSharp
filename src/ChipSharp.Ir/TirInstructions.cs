@@ -164,6 +164,15 @@ public sealed class TirBinary : TirInstruction
     public TirValue Right { get; }
 
     public override IReadOnlyList<TirValue> Operands => [Left, Right];
+
+    /// <summary>
+    /// True for a division of floats that may be 0 / 0 (NaN) when the program runs: neither the dividend is a constant
+    /// other than zero nor the divisor a constant other than zero and NaN. The code generators write such a division so
+    /// that clang 23.1 does not make 0 / x a zero (see the llvm code generator's LlvmFloatDivision).
+    /// </summary>
+    public bool MayDivideZeroByZero => Op == TirBinaryOp.Div && Type.IsFloat
+        && !(Left is TirConst { FloatValue: var dividend } && dividend != 0)
+        && !(Right is TirConst { FloatValue: var divisor } && divisor != 0 && !double.IsNaN(divisor));
 }
 
 /// <summary>

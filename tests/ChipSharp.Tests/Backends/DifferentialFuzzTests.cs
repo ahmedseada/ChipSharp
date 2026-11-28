@@ -24,7 +24,11 @@ public sealed class DifferentialFuzzTests : IDisposable
         Scratch.Delete(_scratch);
     }
 
-    public static TheoryData<int> PcSeeds => Seeds(1, 24);
+    /// <summary>
+    /// Seeds 1-24, and the ones that found a bug: 105, (0.0 / (double)i) * y with i = 0, which clang 23.1 made a zero
+    /// (see <see cref="ZeroByZeroTests"/>).
+    /// </summary>
+    public static TheoryData<int> PcSeeds => Seeds(1, 24, 105);
 
     public static TheoryData<int> Stm8Seeds => Seeds(1, 6);
 
@@ -85,16 +89,20 @@ public sealed class DifferentialFuzzTests : IDisposable
         }
     }
 
-    /// <summary>The seeds from <paramref name="first"/> to <paramref name="last"/>, or CHIPSHARP_FUZZ_SEEDS's.</summary>
-    private static TheoryData<int> Seeds(int first, int last)
+    /// <summary>
+    /// The seeds from <paramref name="first"/> to <paramref name="last"/> and the <paramref name="kept"/> ones, or
+    /// CHIPSHARP_FUZZ_SEEDS's.
+    /// </summary>
+    private static TheoryData<int> Seeds(int first, int last, params int[] kept)
     {
         if (Environment.GetEnvironmentVariable("CHIPSHARP_FUZZ_SEEDS") is { } range && range.Split('-') is [var from, var to])
         {
             (first, last) = (int.Parse(from, CultureInfo.InvariantCulture), int.Parse(to, CultureInfo.InvariantCulture));
+            kept = [];
         }
 
         var data = new TheoryData<int>();
-        for (var seed = first; seed <= last; seed++)
+        foreach (var seed in Enumerable.Range(first, last - first + 1).Concat(kept.Where(seed => seed < first || seed > last)))
         {
             data.Add(seed);
         }

@@ -2034,7 +2034,20 @@ bits, over 40,000 to 80,000 values each (the others are 1 ulp away; `Cbrt` and `
 Every function computes with `+ - * /` and integers only, each step rounded as IEEE 754 says and none fused, so the PC
 (SSE2) and the Pico (compiler-rt's soft float) compute the same bits: the tests run every function both ways on every
 value they try, and the same program prints the same bytes on both. The `MathF` functions use float algorithms
-(musl's evaluate a short polynomial in doubles, so that a float result is rounded once). A program links only the
+(musl's evaluate a short polynomial in doubles, so that a float result is rounded once).
+
+**0 / 0 stays NaN with clang 23.1.** The InstCombine of LLVM 23.1.0 to 23.1.6 makes `(0.0 / x) * y` a zero when x
+is never NaN (an integer made a double), also for x = 0, where .NET prints NaN (fixed on LLVM's main by #202482, not
+in release/23.x; clang 22, the Uno's, is right). So the llvm code generator writes a division that may be 0 / 0
+(unless the divisor is a constant other than 0 and NaN, or the dividend a constant other than 0) as LLVM's
+`llvm.experimental.constrained.fdiv` with the default rounding and exceptions, the same quotient, which that fold does
+not look into: LLVM still works it out when both are constants and compiles it as it compiles a division (`divsd`,
+`__aeabi_ddiv`, `__divdf3`). The samples' code is as large as with a plain division, and the PC as fast; such a
+division is only no longer hoisted out of a loop. The C code generator calls a function clang does not inline for it
+(with clang only: `host-c`). `ZeroByZeroTests` checks it on the PC through both code generators, on the Pico and on
+the ESP32-C5; `tests/upstream/llvm-23-fdiv-zero-by-zero` has the reproducer and the text for LLVM.
+
+A program links only the
 functions it calls; on the Pico, beyond the soft-float routines, and the cycles of a call at 125 MHz:
 
 | Family | Flash | Cycles |
