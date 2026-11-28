@@ -20,6 +20,7 @@
     <ProjectReference Include="..\..\src\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Backend.C\ChipSharp.Backend.C.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Backend.Llvm\ChipSharp.Backend.Llvm.csproj" />
+    <ProjectReference Include="..\..\src\ChipSharp.Backend.Vm\ChipSharp.Backend.Vm.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Build\ChipSharp.Build.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Bytecode\ChipSharp.Bytecode.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Chips\ChipSharp.Chips.csproj" />
@@ -49,6 +50,7 @@
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Rp2040\ChipSharp.Runtime.Rp2040.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Stm8\ChipSharp.Runtime.Stm8.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Stm8s103\ChipSharp.Runtime.Stm8s103.csproj" />
+    <ProjectReference Include="..\..\src\ChipSharp.Runtime.Vm\ChipSharp.Runtime.Vm.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Windows\ChipSharp.Runtime.Windows.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Simulators\ChipSharp.Simulators.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Targets\ChipSharp.Targets.csproj" />

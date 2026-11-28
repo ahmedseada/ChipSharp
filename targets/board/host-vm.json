@@ -1,0 +1,14 @@
+{
+  // The PC again, its programs run by ChipSharp's VM (engine "interpreter", M8): the "vm" code generator writes the
+  // program's bytecode, the VM (src/ChipSharp.Runtime.Vm, portable C) runs it, and clang links both with the
+  // windows-x64 runtime, as for host-c: what the VM does, run on the PC and checked against .NET, as the host is
+  "name": "host-vm",
+  "inherits": "host",
+  "engine": "interpreter",
+  "clang": {
+    // the host's, and -fno-strict-aliasing: the VM reads memory as another type than it was written at times (a
+    // span's bytes read as an int), as C# may
+    "flags": ["-O2", "-nostdlib", "-fuse-ld=lld", "-ffunction-sections", "-fdata-sections", "-Wno-override-module",
+      "-fno-strict-aliasing"]
+  }
+}

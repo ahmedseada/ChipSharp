@@ -56,7 +56,8 @@ public static class ChipSharpBuilder
         var workFolder = Path.Combine(Path.GetTempPath(), "chipsharp", Path.GetRandomFileName());
         var registry = createRegistry(new BuildContext(options, target, programName, workFolder))
             ?? throw new InvalidOperationException("The registry factory returned no registry.");
-        var parts = Parts.Find(registry, target);
+        var engine = Engines.Of(options, target);
+        var parts = Parts.Find(registry, target, engine);
 
         var analysis = WholeProgramPass.Check(assembly, target);
         var module = IlToTir.Lower(analysis.ToProgram());
@@ -84,6 +85,10 @@ public static class ChipSharpBuilder
             .. parts.Runtime.Atomics(linked).Files,
         ]), linked);
         var memory = MemoryReport.Read(binary, linked);
+        if (code.BytecodeBytes is { } bytecode)
+        {
+            memory = memory with { Interpreter = InterpreterSizes.Read(binary, bytecode) };
+        }
 
         string output;
         var variants = new List<(string Path, ImageVariant Variant)>();
@@ -321,8 +326,10 @@ public static class ChipSharpBuilder
     /// <summary>The parts a target names, found in the registry before any work is done.</summary>
     private sealed record Parts(ICodeGenerator CodeGenerator, IArchRuntime Runtime, IToolchain Toolchain, IImageFormat? Image)
     {
-        public static Parts Find(ComponentRegistry registry, TargetDescription target) => new(
-            Part<ICodeGenerator>(registry, target, target.Backend, "backend"),
+        public static Parts Find(ComponentRegistry registry, TargetDescription target, string engine) => new(
+            engine == Engines.Interpreter
+                ? Part<ICodeGenerator>(registry, target, Engines.InterpreterBackend, "backend")
+                : Part<ICodeGenerator>(registry, target, target.Backend, "backend"),
             Part<IArchRuntime>(registry, target, target.Runtime, "runtime"),
             Part<IToolchain>(registry, target, target.Toolchain, "toolchain"),
             string.IsNullOrWhiteSpace(target.Image) ? null : Part<IImageFormat>(registry, target, target.Image, "image"));

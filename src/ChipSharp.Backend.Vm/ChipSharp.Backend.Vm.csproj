@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The "vm" code generator (engine "interpreter"): TIR in, the program's bytecode (ChipSharp.Bytecode's emitter) and
+       the C that joins it to the VM (src/ChipSharp.Runtime.Vm) and the chip's runtime out -->
+  <ItemGroup>
+    <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
+    <ProjectReference Include="..\ChipSharp.Bytecode\ChipSharp.Bytecode.csproj" />
+    <ProjectReference Include="..\ChipSharp.Runtime.Vm\ChipSharp.Runtime.Vm.csproj" />
+    <ProjectReference Include="..\ChipSharp.Targets\ChipSharp.Targets.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ChipSharp.Tests" />
+  </ItemGroup>
+</Project>

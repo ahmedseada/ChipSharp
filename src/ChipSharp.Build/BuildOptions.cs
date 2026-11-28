@@ -56,4 +56,12 @@ public sealed record BuildOptions
 
     /// <summary>SDCC (sdcc.exe or its folder), for the toolchain "sdcc"; see <see cref="SdccToolchainOptions.SdccPath"/>.</summary>
     public string? SdccPath { get; init; }
+
+    /// <summary>
+    /// How the program runs on the chip (<c>chipsharp build --engine</c>): <see cref="Engines.Native"/>, compiled to the
+    /// chip's code by the target's "backend", or <see cref="Engines.Interpreter"/>, compiled to ChipSharp's bytecode and
+    /// run by the VM, which is linked with the chip's runtime as the native code is. When not set: the target's
+    /// "engine", else native.
+    /// </summary>
+    public string? Engine { get; init; }
 }
