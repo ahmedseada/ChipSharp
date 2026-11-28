@@ -483,3 +483,6 @@ $RECYCLE.BIN/
 
 # ChipSharp build output (chipsharp build writes chipsharp-output\<target>\ in the current folder)
 chipsharp-output/
+
+# What test runs write (tools/test.ps1: dotnet test's output, the failures file)
+test-output/
