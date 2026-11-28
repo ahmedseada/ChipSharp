@@ -24,6 +24,9 @@ internal sealed class Ins
     /// <summary>A branch whose 8-bit offset does not reach: written in its long form.</summary>
     public bool Long { get; set; }
 
+    /// <summary>The cells on the operand stack once it has run (0 at a label: a block starts with nothing on it).</summary>
+    public int Depth { get; set; }
+
     public override string ToString() => Kind switch
     {
         InsKind.Label => $"{Target!.Name}:",
@@ -41,19 +44,20 @@ internal enum InsKind
 
 /// <summary>
 /// The encoding of a method's instructions: the shortest form of each generic one, the peephole fusions (LD_F_I32,
-/// STR_F_I32, LD_G_I32, ST_G_I32, ADD_I32_S8, INC_L) and the branches' offsets, made long where an 8-bit one does not
-/// reach, until none changes.
+/// STR_F_I32, LD_G_I32, ST_G_I32, ADD_I32_S8, INC_L; a load or store of a whole cell of the frame through ADDR_L as
+/// LD_L, ST_L, LD_LL, ST_LL, LD_LN or ST_LN) and the branches' offsets, made long where an 8-bit one does not reach,
+/// until none changes.
 /// </summary>
 internal static class CodeEncoder
 {
     /// <summary>The fusions of two or three instructions into one, within a block.</summary>
-    public static List<Ins> Peephole(List<Ins> code)
+    public static List<Ins> Peephole(List<Ins> code, int pointerSize)
     {
         var output = new List<Ins>(code.Count);
         foreach (var ins in code)
         {
             output.Add(ins);
-            while (Fuse(output))
+            while (Fuse(output, pointerSize))
             {
             }
         }
@@ -61,7 +65,7 @@ internal static class CodeEncoder
         return output;
     }
 
-    private static bool Fuse(List<Ins> code)
+    private static bool Fuse(List<Ins> code, int pointerSize)
     {
         if (code.Count < 2 || code[^1].Kind != InsKind.Op || code[^2].Kind != InsKind.Op)
         {
@@ -69,6 +73,52 @@ internal static class CodeEncoder
         }
 
         var (first, second) = (code[^2], code[^1]);
+        var depth = second.Depth;
+
+        // a pushed value dropped right away
+        if (second.Op == Opcode.PopN && first.Op is Opcode.LdL or Opcode.LdLL or Opcode.LdLN
+            && second.A <= Cells(first))
+        {
+            var left = Cells(first) - second.A;
+            code.RemoveRange(code.Count - 2, 2);
+            if (left > 0)
+            {
+                code.Add(new Ins { Kind = InsKind.Op, Op = Opcode.LdLN, A = first.A, B = left, Depth = depth });
+            }
+
+            return true;
+        }
+
+        // a frame cell (or two, or a run of them) read or written through its address: the cell's own opcode; a pointer
+        // fills its cells only with 4 or 8 bytes
+        var cellPointer = pointerSize != 2;
+        var pointerOp = pointerSize == 8 ? Opcode.LdLL : Opcode.LdL;
+        var pointerStore = pointerSize == 8 ? Opcode.StLL : Opcode.StL;
+        Ins? frame = first.Op != Opcode.AddrL ? null : second.Op switch
+        {
+            Opcode.LdI32 => Op(Opcode.LdL, first.A),
+            Opcode.LdI64 => Op(Opcode.LdLL, first.A),
+            Opcode.LdP when cellPointer => Op(pointerOp, first.A),
+            Opcode.LdAgg when second.A % 4 == 0 => Op(Opcode.LdLN, first.A, second.A / 4),
+            Opcode.AddrOff when second.A % 4 == 0 => Op(Opcode.AddrL, first.A + second.A / 4),
+            Opcode.LdFI32 when second.A % 4 == 0 => Op(Opcode.LdL, first.A + second.A / 4),
+            Opcode.LdFP when cellPointer && second.A % 4 == 0 => Op(pointerOp, first.A + second.A / 4),
+            Opcode.StRI32 => Op(Opcode.StL, first.A),
+            Opcode.StRI64 => Op(Opcode.StLL, first.A),
+            Opcode.StRP when cellPointer => Op(pointerStore, first.A),
+            Opcode.StRAgg when second.A % 4 == 0 => Op(Opcode.StLN, first.A, second.A / 4),
+            Opcode.StRFI32 when second.A % 4 == 0 => Op(Opcode.StL, first.A + second.A / 4),
+            Opcode.StRFP when cellPointer && second.A % 4 == 0 => Op(pointerStore, first.A + second.A / 4),
+            _ => null,
+        };
+        if (frame is not null)
+        {
+            code.RemoveRange(code.Count - 2, 2);
+            frame.Depth = depth;
+            code.Add(frame);
+            return true;
+        }
+
         Ins? fused = (first.Op, second.Op) switch
         {
             (Opcode.AddrOff, Opcode.LdI32) when first.A < 256 => Op(Opcode.LdFI32, first.A),
@@ -87,6 +137,7 @@ internal static class CodeEncoder
         if (fused is not null)
         {
             code.RemoveRange(code.Count - 2, 2);
+            fused.Depth = depth;
             code.Add(fused);
             return true;
         }
@@ -98,7 +149,7 @@ internal static class CodeEncoder
             var local = second.A;
             var amount = first.A;
             code.RemoveRange(code.Count - 3, 3);
-            code.Add(new Ins { Kind = InsKind.Op, Op = Opcode.IncL, A = local, B = amount });
+            code.Add(new Ins { Kind = InsKind.Op, Op = Opcode.IncL, A = local, B = amount, Depth = depth });
             return true;
         }
 
@@ -108,14 +159,25 @@ internal static class CodeEncoder
         {
             var (local, amount) = (second.A, constant.A);
             code.RemoveRange(code.Count - 4, 4);
-            code.Add(new Ins { Kind = InsKind.Op, Op = Opcode.IncL, A = local, B = amount });
+            code.Add(new Ins { Kind = InsKind.Op, Op = Opcode.IncL, A = local, B = amount, Depth = depth });
             return true;
         }
 
         return false;
     }
 
-    private static Ins Op(Opcode op, long a) => new() { Kind = InsKind.Op, Op = op, A = a };
+    private static Ins Op(Opcode op, long a, long b = 0) => new() { Kind = InsKind.Op, Op = op, A = a, B = b };
+
+    /// <summary>The cells a frame load pushes.</summary>
+    private static long Cells(Ins load) => load.Op switch
+    {
+        Opcode.LdL => 1,
+        Opcode.LdLL => 2,
+        _ => load.B,
+    };
+
+    /// <summary>The bytes an instruction takes once encoded (a pool entry counted as one of the first 256).</summary>
+    public static int SizeOf(Ins ins) => Size(ins, _ => 0);
 
     /// <summary>The method's bytes: the shortest forms, then the branches made long until every offset reaches.</summary>
     public static byte[] Encode(List<Ins> code, Func<long, int> poolIndex)
@@ -261,6 +323,18 @@ internal static class CodeEncoder
                 return;
             case Opcode.AddrL:
                 Wide(output, a, Opcode.AddrL, Opcode.AddrLW);
+                return;
+            case Opcode.LdLN when b == 1:
+                Local(output, a, Opcode.LdL0, Opcode.LdL, Opcode.LdLW);
+                return;
+            case Opcode.LdLN when b == 2:
+                Wide(output, a, Opcode.LdLL, Opcode.LdLLW);
+                return;
+            case Opcode.StLN when b == 1:
+                Local(output, a, Opcode.StL0, Opcode.StL, Opcode.StLW);
+                return;
+            case Opcode.StLN when b == 2:
+                Wide(output, a, Opcode.StLL, Opcode.StLLW);
                 return;
             case Opcode.LdLN:
                 if (a < 256 && b < 256)

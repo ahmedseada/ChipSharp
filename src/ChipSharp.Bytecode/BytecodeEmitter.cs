@@ -10,6 +10,9 @@ public sealed record BytecodeOptions
 {
     /// <summary>Also write the names section (each method's, external's and data symbol's name), for the disassembler.</summary>
     public bool IncludeNames { get; init; } = true;
+
+    /// <summary>Put the small methods that run straight through in their callers (<see cref="Inliner"/>).</summary>
+    public bool Inline { get; init; } = true;
 }
 
 /// <summary>
@@ -46,14 +49,22 @@ public static class BytecodeEmitter
                 "i32 (int).");
         }
 
-        var methods = new List<(TirFunction Function, MethodCode Code)>();
-        foreach (var function in context.Methods)
+        var written = context.Methods.Select(function => new MethodWriter(context, function).Write()).ToList();
+        if (options.Inline)
         {
-            methods.Add((function, new MethodWriter(context, function).Write()));
+            written = Inliner.Run(context, written);
         }
 
+        var methods = written.Select(method => (method.Function, Code: Encode(context, method))).ToList();
         return Write(context, methods, options);
     }
+
+    private static MethodCode Encode(EmitContext context, WrittenMethod method) => new(
+        CodeEncoder.Encode(CodeEncoder.Peephole(method.Code, context.PointerSize), bits => context.Data.PoolIndex(bits)),
+        method.ParameterCells, method.FrameCells, method.MaxStack, method.ReturnCells);
+
+    /// <summary>A method's code, encoded, and what the method table says of it.</summary>
+    private sealed record MethodCode(byte[] Code, int ParameterCells, int FrameCells, int MaxStack, int ReturnCells);
 
     private static BytecodeProgram Write(EmitContext context, List<(TirFunction Function, MethodCode Code)> methods,
         BytecodeOptions options)

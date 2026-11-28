@@ -3,8 +3,24 @@ using ChipSharp.Ir;
 
 namespace ChipSharp.Bytecode;
 
-/// <summary>A method's code and what the method table says of it.</summary>
-internal sealed record MethodCode(byte[] Code, int ParameterCells, int FrameCells, int MaxStack, int ReturnCells);
+/// <summary>
+/// A method as <see cref="MethodWriter"/> wrote it: its instructions (not yet encoded, so that <see cref="Inliner"/> can
+/// work on them) and what the method table says of it.
+/// </summary>
+internal sealed class WrittenMethod
+{
+    public required TirFunction Function { get; init; }
+
+    public required List<Ins> Code { get; set; }
+
+    public required int ParameterCells { get; init; }
+
+    public required int FrameCells { get; init; }
+
+    public required int MaxStack { get; set; }
+
+    public required int ReturnCells { get; init; }
+}
 
 /// <summary>
 /// Writes one defined function as stack code. Its frame: the parameters' cells, then each slot's (one or two cells for a
@@ -61,9 +77,16 @@ internal sealed class MethodWriter
             TirSlotAddress address => address.Slot,
             _ => null,
         }).Where(slot => slot is not null).ToHashSet();
+        var aliases = ParameterCopies(function);
         foreach (var slot in function.Slots.Where(used.Contains))
         {
             var cells = context.CellsOf(slot.Type);
+            if (aliases.TryGetValue(slot!, out var parameter))
+            {
+                _slots[slot!] = new SlotHome(_parameterCell[parameter.Index], cells, Narrow: false);
+                continue;
+            }
+
             var narrow = _addressTaken.Contains(slot!) && context.RepOf(slot!.Type) == Rep.W && context.Layout.SizeOf(slot.Type) < 4;
             if (context.Layout.AlignmentOf(slot!.Type) >= 8 && _frameCells % 2 != 0)
             {
@@ -75,11 +98,67 @@ internal sealed class MethodWriter
         }
     }
 
+    /// <summary>The stores that copy a parameter into the slot that is the parameter itself (see <see cref="ParameterCopies"/>).</summary>
+    private readonly HashSet<TirInstruction> _copies = [];
+
+    /// <summary>
+    /// The slots that only hold a copy of a parameter, made when the method starts (C# copies a struct parameter to take
+    /// its address): the parameter's own cells, with no copy, when nothing else reads the parameter, nothing else writes
+    /// the slot, and nothing jumps back to the start. A slot narrower than a cell whose address is taken, or that needs an
+    /// 8-byte alignment its parameter's cell has not, keeps a copy.
+    /// </summary>
+    private Dictionary<TirSlot, TirParameter> ParameterCopies(TirFunction function)
+    {
+        var aliases = new Dictionary<TirSlot, TirParameter>();
+        var entry = function.EntryBlock;
+        if (entry is null || function.Blocks.Any(b => b.Terminator?.Targets.Contains(entry) == true))
+        {
+            return aliases;
+        }
+
+        var instructions = function.Blocks.SelectMany(b => b.Instructions).ToList();
+        var stores = instructions.OfType<TirStore>().GroupBy(s => s.Slot).ToDictionary(g => g.Key, g => g.Count());
+        var uses = new Dictionary<TirParameter, int>();
+        foreach (var operand in instructions.SelectMany(i => i.Operands).OfType<TirParameter>())
+        {
+            uses[operand] = uses.GetValueOrDefault(operand) + 1;
+        }
+
+        var seen = new HashSet<TirSlot>();
+        foreach (var instruction in entry.Instructions)
+        {
+            if (instruction is TirStore { Value: TirParameter parameter } store && !seen.Contains(store.Slot)
+                && stores[store.Slot] == 1 && uses[parameter] == 1 && !aliases.ContainsValue(parameter)
+                && !(_addressTaken.Contains(store.Slot) && _context.RepOf(store.Slot.Type) == Rep.W
+                    && _context.Layout.SizeOf(store.Slot.Type) < 4)
+                && (_context.Layout.AlignmentOf(store.Slot.Type) < 8 || _parameterCell[parameter.Index] % 2 == 0))
+            {
+                aliases[store.Slot] = parameter;
+                _copies.Add(store);
+            }
+
+            switch (instruction)
+            {
+                case TirLoad load:
+                    seen.Add(load.Slot);
+                    break;
+                case TirSlotAddress address:
+                    seen.Add(address.Slot);
+                    break;
+                case TirStore written:
+                    seen.Add(written.Slot);
+                    break;
+            }
+        }
+
+        return aliases;
+    }
+
     private int PointerSize => _context.PointerSize;
 
     private int PointerCells => PointerSize == 8 ? 2 : 1;
 
-    public MethodCode Write()
+    public WrittenMethod Write()
     {
         var blocks = ReachableBlocks();
         for (var i = 0; i < blocks.Count; i++)
@@ -88,8 +167,11 @@ internal sealed class MethodWriter
             WriteBlock(blocks[i], i + 1 < blocks.Count ? blocks[i + 1] : null);
         }
 
-        var code = CodeEncoder.Encode(CodeEncoder.Peephole(_code), bits => _context.Data.PoolIndex(bits));
-        return new MethodCode(code, _parameterCells, _frameCells, _maxDepth, _context.CellsOf(_function.ReturnType));
+        return new WrittenMethod
+        {
+            Function = _function, Code = CodeEncoder.Peephole(_code, PointerSize), ParameterCells = _parameterCells,
+            FrameCells = _frameCells, MaxStack = _maxDepth, ReturnCells = _context.CellsOf(_function.ReturnType),
+        };
     }
 
     private List<TirBlock> ReachableBlocks()
@@ -151,7 +233,7 @@ internal sealed class MethodWriter
 
     private void WriteBlock(TirBlock block, TirBlock? next)
     {
-        var needed = Needed(block);
+        var needed = Needed(block, _copies);
         var nodes = Nodes(block, needed);
         _rematerialized = Rematerialized(block, needed, nodes);
         nodes.RemoveAll(node => _rematerialized.Contains(node.Instruction));
@@ -304,12 +386,17 @@ internal sealed class MethodWriter
     }
 
     /// <summary>The instructions whose work is needed: what writes, calls, checks or ends, and what those use.</summary>
-    private static HashSet<TirInstruction> Needed(TirBlock block)
+    private static HashSet<TirInstruction> Needed(TirBlock block, HashSet<TirInstruction> copies)
     {
         var needed = new HashSet<TirInstruction>();
         for (var i = block.Instructions.Count - 1; i >= 0; i--)
         {
             var instruction = block.Instructions[i];
+            if (copies.Contains(instruction))
+            {
+                continue;
+            }
+
             if (needed.Contains(instruction) || !IsPure(instruction))
             {
                 needed.Add(instruction);
@@ -713,7 +800,6 @@ internal sealed class MethodWriter
 
     private void Emit(Opcode op, int pops, int pushes, long a = 0, long b = 0)
     {
-        _code.Add(new Ins { Kind = InsKind.Op, Op = op, A = a, B = b });
         _depth -= pops;
         if (_depth < 0)
         {
@@ -722,12 +808,13 @@ internal sealed class MethodWriter
 
         _depth += pushes;
         _maxDepth = Math.Max(_maxDepth, _depth);
+        _code.Add(new Ins { Kind = InsKind.Op, Op = op, A = a, B = b, Depth = _depth });
     }
 
     private void Branch(Opcode op, int pops, TirBlock target)
     {
-        _code.Add(new Ins { Kind = InsKind.Branch, Op = op, Target = target });
         _depth -= pops;
+        _code.Add(new Ins { Kind = InsKind.Branch, Op = op, Target = target, Depth = _depth });
     }
 
     /// <summary>Writes what an instruction does, its operands already on the stack (or none, for one made again).</summary>
