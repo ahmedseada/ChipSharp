@@ -78,6 +78,61 @@ public sealed class SdccMendsTests : IDisposable
         }
     }
 
+    /// <summary>
+    /// i - i, u ^ u and i == i in a loop and passed to a call, the shape of fuzz seed 81's first loop: SDCC 4.6 works such
+    /// an operation out as an int constant and pushed it for the 4-byte argument as 2 bytes, so the program ran off on the
+    /// STM8. The C writes the constant itself, of the argument's type.
+    /// </summary>
+    private const string SameOperands = """
+        using System;
+
+        class Program
+        {
+            static volatile int input = 1;
+            static readonly int[] Ints = { 0, 1, -1, 7, 127, 128, 255, -128, 32767, -32768, 65535, int.MaxValue };
+
+            static void Main()
+            {
+                int k = input;
+                short s = (short)Ints[(k + 8) & 7];
+                int i = Ints[(k + 10) & 7];
+                uint u = (uint)Ints[(k + 3) & 7];
+                for (int j = 1; j < (k & 3) + 3; j++)
+                {
+                    u = (j != (i >> 20)) ? (uint)(s & (i - i)) : u;
+                    Console.WriteLine(s & (i - i));
+                    Console.WriteLine(u ^ u);
+        #pragma warning disable CS1718
+                    Console.WriteLine(i == i);
+        #pragma warning restore CS1718
+                }
+
+                Console.WriteLine(u);
+                Console.WriteLine(i);
+            }
+        }
+        """;
+
+    [SdccFact]
+    public async Task A_value_minus_itself_passed_to_a_call_prints_what_dotnet_prints_on_the_STM8_in_chipsim_and_uCsim()
+    {
+        var target = BackendTargets.Get("stm8s103-board");
+        var outcome = await BackendRun.RunAsync(target, "SameOperands", SameOperands, Path.Combine(_scratch, "chipsim"));
+
+        Assert.True(outcome.Skipped is null, outcome.Why);
+        Assert.True(outcome.Run!.ExitCode == 0, outcome.Run.ToString());
+        Assert.Equal(outcome.Dotnet!.Text, outcome.Run.Text);
+        if (UcsimStm8.Path is not null)
+        {
+            var (module, binary, skip) = BackendRun.BuildForChip(target.Load(), "SameOperands", SameOperands,
+                Path.Combine(_scratch, "ucsim"), UcsimStm8.ReportFile);
+            Assert.Null(skip);
+            var (output, failure, ended) = UcsimStm8.Run(binary!.Path, module!, TimeSpan.FromMinutes(1));
+            Assert.True(failure is null && ended, failure ?? "it did not end in uCsim");
+            Assert.Equal(outcome.Dotnet.Text, Encoding.UTF8.GetString(output));
+        }
+    }
+
     /// <summary>The pairs a float remainder is checked on: signs, zeros, infinities, NaN, subnormals, far exponents.</summary>
     private static readonly (float X, float Y)[] Remainders =
     [

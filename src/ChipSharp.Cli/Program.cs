@@ -8,6 +8,11 @@
 //                                    Easy PDK programmer; the STM8S103: stm8flash, through an ST-LINK; the CH32V003:
 //                                    wlink, through a WCH-LinkE); a .dll is built first, as build does, an image (.hex,
 //                                    .uf2, .bin) is flashed as it is
+//   chipsharp run <assembly.dll | program.csbc> -t <board> [--live]
+//                                    uploads the program's bytecode (a .dll compiled to it, as build --emit bytecode does) to the interpreter firmware on the board, over its
+//                                    console's serial port (the live loader, src/ChipSharp.Live), runs it and shows its
+//                                    console until Ctrl+C; with --live, each time the file changes (a build wrote it)
+//                                    the new bytecode runs a moment later, without flashing the firmware
 //   chipsharp check <assembly.dll>   whether ChipSharp can compile the program, and the methods it uses; if it
 //                                    cannot, the C# features it uses that ChipSharp does not have yet, each with
 //                                    where, when it is planned and what to do for now
@@ -24,7 +29,10 @@
 //          --port <port>          with flash: where the board is, a serial port (COM5) for avrdude, the boot loader's
 //                                 drive (E:\) for uf2-copy, the programmer's serial port (COM7) for easypdkprog, the
 //                                 ST-LINK's serial number for stm8flash, the WCH-LinkE's index or serial number for
-//                                 wlink (default: the one there is that looks like the board's)
+//                                 wlink (default: the one there is that looks like the board's); with run: the serial
+//                                 port of the board's console
+//          --live                 with run: upload the program again each time its file changes, until Ctrl+C
+//          --always               with run: upload the program even when the board runs it already
 //          -o, --output <folder>  with build and flash: where to write the program (default: chipsharp-output\<target>)
 //          --keep                 with build: also write the program's TIR and generated code (.ll) there
 //          --verify-heap          with build: check the whole heap after every garbage collection, and stop the
@@ -47,7 +55,9 @@ using ChipSharp.Build;
 using ChipSharp.Frontend;
 using ChipSharp.Frontend.Analysis;
 using ChipSharp.Frontend.Il;
+using ChipSharp.Flasher.Shared;
 using ChipSharp.Ir;
+using ChipSharp.Live;
 using ChipSharp.Targets;
 
 try
@@ -65,6 +75,8 @@ try
     var noCache = TakeFlag(rest, "--no-cache");
     var quietNotes = TakeFlag(rest, "--quiet-notes");
     var port = TakeOption(rest, "--port");
+    var live = TakeFlag(rest, "--live");
+    var always = TakeFlag(rest, "--always");
     var emit = TakeOption(rest, "--emit") switch
     {
         null or "native" => BuildEmit.Native,
@@ -111,6 +123,31 @@ try
         return result.FlashPath;
     }
 
+    // run on a board: the program's bytecode for it, a .csbc as it is, a .dll compiled to bytecode for the board as
+    // build --emit bytecode compiles it (into the output folder)
+    byte[] Bytecode(string path, string targetName)
+    {
+        if (string.Equals(Path.GetExtension(path), ".csbc", StringComparison.OrdinalIgnoreCase))
+        {
+            return File.ReadAllBytes(path);
+        }
+
+        if (!string.Equals(Path.GetExtension(path), ".dll", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ChipSharpException($"'{path}' is not a program chipsharp run takes: give its .dll, or its bytecode (a .csbc).");
+        }
+
+        var result = ChipSharpBuilder.Build(path, new BuildOptions
+        {
+            Target = targetName,
+            TargetsFolder = folder,
+            OutputFolder = output,
+            UseCache = !noCache,
+            Emit = BuildEmit.Bytecode,
+        });
+        return File.ReadAllBytes(result.OutputPath);
+    }
+
     switch (rest)
     {
         case ["build", var path]:
@@ -134,6 +171,34 @@ try
                 ? Build(path, board.Name)
                 : path;
             await ChipSharpFlasher.FlashAsync(image, board, new FlashOptions(port), new LinesProgress());
+            return 0;
+        }
+
+        case ["run", var path] when target is not null || live:
+        {
+            var targets = new TargetLoader(folder);
+            if (target is null)
+            {
+                throw new ChipSharpException(
+                    $"chipsharp run needs the board the interpreter firmware is on, with -t (e.g. -t pico): {LiveBoards(targets)}.");
+            }
+
+            var board = ChipSharpFlasher.LoadTarget(targets, target);
+            if (DefaultComponents.LiveLoader(board.Runtime) is null)
+            {
+                throw new ChipSharpException(
+                    $"Target '{board.Name}' has no live loader (its runtime, {board.Runtime}, has none): {LiveBoards(targets)}.");
+            }
+
+            using var cancel = new CancellationTokenSource();
+            Console.CancelKeyPress += (_, e) =>
+            {
+                e.Cancel = true;
+                cancel.Cancel();
+            };
+            LiveRunner.Run(new LiveRunOptions { ProgramPath = path, Target = board, Port = port, Watch = live, Always = always },
+                file => Bytecode(file, board.Name), name => SerialLiveLink.Open(name), SerialPorts.List, Console.Out, Console.Error,
+                cancel.Token);
             return 0;
         }
 
@@ -164,7 +229,7 @@ try
             return 0;
         }
 
-        case ["run", var path]:
+        case ["run", var path] when target is null && !live:
         {
             var run = ChipSharp.Bytecode.Vm.ReferenceVm.Run(ReadImage(path).Bytes, new ChipSharp.Bytecode.Vm.VmOptions
             {
@@ -251,6 +316,7 @@ try
                                   [--no-cache] [--quiet-notes] [--emit bytecode]
                   chipsharp flash <assembly.dll | image.hex | image.uf2 | image.bin> -t|--target <board> [--port <port>]
                                   [build's options, for a .dll]
+                  chipsharp run <assembly.dll | program.csbc> -t|--target <board> [--live] [--port <port>] [--always]
                   chipsharp check <assembly.dll> [--details] [-t|--target <name>] [--quiet-notes]
                   chipsharp tir <assembly.dll> [--method <name>] [-t|--target <name>]
                   chipsharp il <assembly.dll> [--method <name>]
@@ -264,7 +330,11 @@ try
                   --port <port>           flash: the board's serial port (avrdude: COM5) or boot drive (uf2-copy:
                                           E:\), the programmer's port (easypdkprog: COM7), the ST-LINK's serial
                                           number (stm8flash), the WCH-LinkE's index or serial number (wlink); by
-                                          default the one there is that looks like the board's
+                                          default the one there is that looks like the board's; run: the serial port
+                                          of the board's console
+                  --live                  run: upload the program again each time its file changes (a build wrote
+                                          it): the new bytecode runs a moment later, without flashing the firmware
+                  --always                run: upload the program even when the board runs it already
                   -o, --output <folder>   build, flash: where to write the program (default: chipsharp-output\<target>)
                   --keep                  build: also write the program's TIR (.tir) and generated code (.ll) there
                   --verify-heap           build: check the whole heap after every garbage collection
@@ -295,6 +365,29 @@ catch (ChipSharpException e)
 {
     Console.Error.WriteLine($"error: {e.Message}");
     return 1;
+}
+
+// "the boards with the live loader: pico, uno": the complete targets whose runtime has one.
+static string LiveBoards(TargetLoader targets)
+{
+    var boards = new List<string>();
+    foreach (var name in targets.Names)
+    {
+        try
+        {
+            var board = targets.Load(name);
+            if (board.IsComplete && !string.IsNullOrWhiteSpace(board.Flasher) && DefaultComponents.LiveLoader(board.Runtime) is not null)
+            {
+                boards.Add(board.Name);
+            }
+        }
+        catch (ChipSharpException)
+        {
+            // a broken target file elsewhere is not this run's problem
+        }
+    }
+
+    return boards.Count == 0 ? "no board has one" : $"the boards with the live loader: {string.Join(", ", boards)}";
 }
 
 // Writes notes to standard error, as errors are: "note: " and the note, one a line. Notes do not stop anything.

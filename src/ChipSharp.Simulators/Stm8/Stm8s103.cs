@@ -5,8 +5,9 @@ namespace ChipSharp.Simulators.Stm8;
 
 /// <summary>
 /// An STM8S103F3 (the 20-pin package): the STM8 core (<see cref="Stm8Cpu"/>), 8 KB of flash at 0x8000, 1 KB of RAM at
-/// 0x0000 (SP starts at 0x03FF), 640 bytes of EEPROM at 0x4000 and the option bytes (read only: writing them, or flash,
-/// changes nothing), the I/O registers at 0x5000 and the CPU's and the ITC's at 0x7F00, as the datasheet maps them.
+/// 0x0000 (SP starts at 0x03FF), 640 bytes of EEPROM at 0x4000, which the program programs once its keys are in
+/// (<see cref="ProgramEeprom"/>), and the option bytes (read only: writing them, or flash, changes nothing), the I/O
+/// registers at 0x5000 and the CPU's and the ITC's at 0x7F00, as the datasheet maps them.
 /// Writing any other address stops the run as a failure, and so does popping more than was pushed; reading one gives 0
 /// (SDCC's library reads such an address to skip two bytes: bcp a, longmem).
 /// <para>
@@ -41,6 +42,7 @@ public sealed class Stm8s103 : SimulatedChip, IStm8Bus
     private const int IwdgKr = 0x50E0, IwdgPr = 0x50E1, IwdgRlr = 0x50E2;
     private const int Spi = 0x5200, I2c = 0x5210, Uart1 = 0x5230, Tim1 = 0x5250, Tim2 = 0x5300, Tim4Base = 0x5340;
     private const int Adc1 = 0x5400;
+    private const int FlashCr2 = 0x505B, FlashNcr2 = 0x505C, FlashIapsr = 0x505F, FlashDukr = 0x5064;
 
     /// <summary>VDD, the ADC's reference: the blue board's 3.3 V.</summary>
     public const double Vdd = 3.3;
@@ -76,6 +78,10 @@ public sealed class Stm8s103 : SimulatedChip, IStm8Bus
     private readonly byte[] _flash;
     private readonly bool[] _flashLoaded;
     private readonly byte[] _eeprom;
+    private readonly byte[] _eepromWord = new byte[4];
+    private int _eepromWordFill;
+    private int _eepromKeys;
+    private long _eepromDoneAt = -1;
     private readonly byte[] _io = new byte[IoEnd - IoStart];
     private readonly byte[] _cpuRegisters = new byte[0x100];
     private readonly GpioPort[] _ports;
@@ -181,6 +187,9 @@ public sealed class Stm8s103 : SimulatedChip, IStm8Bus
 
     public override int ImageBytes => _imageBytes;
 
+    /// <summary>The data EEPROM, which the program programs (the live loader's store).</summary>
+    public override byte[]? KeptMemory => _eeprom;
+
     public override int ProgramCounter => _cpu.PC;
 
     /// <summary>The CPU: its registers.</summary>
@@ -250,10 +259,13 @@ public sealed class Stm8s103 : SimulatedChip, IStm8Bus
         {
             WriteCpuRegister(address, value);
         }
-        else if (address is not (>= FlashStart and < FlashStart + FlashSize) and not (>= EepromStart and < EepromStart + EepromSize)
-                 and not (>= 0x4800 and <= 0x480A))
+        else if (address is >= EepromStart and < EepromStart + EepromSize)
         {
-            throw Outside("wrote", address); // writing flash, EEPROM or an option byte without unlocking it does nothing
+            ProgramEeprom(address, value);
+        }
+        else if (address is not (>= FlashStart and < FlashStart + FlashSize) and not (>= 0x4800 and <= 0x480A))
+        {
+            throw Outside("wrote", address); // writing flash or an option byte without unlocking it does nothing
         }
     }
 
@@ -307,7 +319,9 @@ public sealed class Stm8s103 : SimulatedChip, IStm8Bus
         }
 
         RunHook(pc);
+        var stackPointer = _cpu.SP;
         var cycles = _cpu.Step();
+        Profiler?.Executed(pc, cycles, stackPointer);
         if (_cpu.BreakHit)
         {
             Fail(string.Create(CultureInfo.InvariantCulture,
@@ -517,6 +531,7 @@ public sealed class Stm8s103 : SimulatedChip, IStm8Bus
         return address switch
         {
             ClkIckr => (byte)((_io[offset] & 0x2D) | ((_io[offset] & 1) << 1) | ((_io[offset] & 0x08) << 1)),
+            FlashIapsr => ReadIapsr(),
             >= Spi and < Spi + 8 => _spi.Read(address - Spi),
             >= I2c and < I2c + 0x0F => _i2c.Read(address - I2c),
             >= Uart1 and < Uart1 + 11 => _uart.Read(address - Uart1),
@@ -526,6 +541,80 @@ public sealed class Stm8s103 : SimulatedChip, IStm8Bus
             >= Tim4Base and < Tim4Base + 9 => _tim4.Read(address - Tim4Base),
             _ => _io[offset],
         };
+    }
+
+    /// <summary>
+    /// FLASH_IAPSR (RM0016 4.8.6): DUL once the data EEPROM's keys are in, EOP once a programming has ended, HVOFF while
+    /// none goes on; reading it clears EOP and WR_PG_DIS.
+    /// </summary>
+    private byte ReadIapsr()
+    {
+        var offset = FlashIapsr - IoStart;
+        var busy = _eepromDoneAt >= 0 && Ticks < _eepromDoneAt;
+        if (_eepromDoneAt >= 0 && !busy)
+        {
+            _io[offset] |= 0x04; // EOP
+            _eepromDoneAt = -1;
+        }
+
+        var value = _io[offset];
+        _io[offset] &= unchecked((byte)~0x05);
+        return (byte)(value | (busy ? 0 : 0x40));
+    }
+
+    /// <summary>
+    /// A write of the data EEPROM (RM0016 4.6, in-application programming): with DUL (the keys in), a byte is programmed
+    /// (erased and written, 6 ms), or, in word programming (FLASH_CR2's WPRG and FLASH_NCR2's NWPRG clear), the four bytes
+    /// of a word from a multiple of 4 are, once the fourth is written, together (6 ms; WPRG cleared then). Locked, the write
+    /// changes nothing and sets WR_PG_DIS. Each programming prints a line ("EEPROM: programmed 4 bytes at 0x4010"). The
+    /// STM8S103 has no read-while-write: a write while one is programmed, or a word's bytes out of order, stop the run.
+    /// </summary>
+    private void ProgramEeprom(int address, byte value)
+    {
+        var status = FlashIapsr - IoStart;
+        if ((_io[status] & 0x08) == 0)
+        {
+            _io[status] |= 0x01; // WR_PG_DIS
+            return;
+        }
+
+        if (_eepromDoneAt >= 0 && Ticks < _eepromDoneAt)
+        {
+            throw new ProgramFault($"the program wrote the EEPROM at 0x{address:x4} while it was still programming (wait for " +
+                "FLASH_IAPSR's EOP)");
+        }
+
+        var word = (_io[FlashCr2 - IoStart] & 0x40) != 0 && (_io[FlashNcr2 - IoStart] & 0x40) == 0;
+        if (!word)
+        {
+            _eeprom[address - EepromStart] = value;
+            Programmed(address, 1);
+            return;
+        }
+
+        if ((address & 3) != _eepromWordFill)
+        {
+            throw new ProgramFault($"the program wrote a word of the EEPROM out of order (0x{address:x4}): word programming " +
+                "takes its four bytes from a multiple of 4 on");
+        }
+
+        _eepromWord[_eepromWordFill++] = value;
+        if (_eepromWordFill < 4)
+        {
+            return;
+        }
+
+        _eepromWordFill = 0;
+        _eepromWord.CopyTo(_eeprom, address - 3 - EepromStart);
+        _io[FlashCr2 - IoStart] &= unchecked((byte)~0x40);
+        _io[FlashNcr2 - IoStart] |= 0x40;
+        Programmed(address - 3, 4);
+    }
+
+    private void Programmed(int address, int count)
+    {
+        _eepromDoneAt = Ticks + 6 * TicksPerSecond / 1000;
+        Print(string.Create(CultureInfo.InvariantCulture, $"EEPROM: programmed {count} bytes at 0x{address:x4}"));
     }
 
     private void WriteIo(int address, byte value)
@@ -560,6 +649,19 @@ public sealed class Stm8s103 : SimulatedChip, IStm8Bus
 
         switch (address)
         {
+            case FlashDukr:
+                // the MASS keys of the data EEPROM: 0xAE, then 0x56 (RM0016 4.5.2)
+                _eepromKeys = value == 0xAE ? 1 : value == 0x56 && _eepromKeys == 1 ? 2 : 0;
+                if (_eepromKeys == 2)
+                {
+                    _io[FlashIapsr - IoStart] |= 0x08; // DUL
+                }
+
+                return;
+            case FlashIapsr:
+                // DUL is cleared by writing 0 (the EEPROM locked again); the rest is the hardware's
+                _io[offset] = (byte)(_io[offset] & ~0x08 | (value & _io[offset] & 0x08));
+                return;
             case >= Spi and < Spi + 8:
                 _spi.Write(address - Spi, value);
                 return;

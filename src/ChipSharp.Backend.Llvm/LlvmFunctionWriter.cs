@@ -198,6 +198,15 @@ internal sealed class LlvmFunctionWriter
                 // undefined behaviour, so the translation checks the divisor first (ChipSharp.Frontend's
                 // DivisionFunctions) and a division reaches here only when it is safe.
                 // Shift amounts need no check: C# compilers mask them below the operand width.
+                if (binary.MayDivideZeroByZero)
+                {
+                    // a division clang 23.1 does not see into, which keeps 0 / 0 a NaN (see LlvmFloatDivision)
+                    var type = _types.Of(binary.Type);
+                    _declarations.Add(LlvmFloatDivision.Declaration(type));
+                    Define(binary, LlvmFloatDivision.Call(type, Typed(binary.Left), Typed(binary.Right)));
+                    break;
+                }
+
                 var arithmetic = LlvmOpcodes.Binary(binary.Op, binary.Type.IsFloat);
                 Define(binary, $"{arithmetic} {Typed(binary.Left)}, {Value(binary.Right)}");
                 break;

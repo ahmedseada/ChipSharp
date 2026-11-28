@@ -336,6 +336,62 @@ public sealed class CCodeGeneratorTests
     }
 
     /// <summary>
+    /// A division that may be 0 / 0 is, with clang, a function it never inlines: clang 23.1 made <c>(0.0 / x) * y</c> a
+    /// zero when x is never NaN, also for x = 0 (llvm-project #202482, not in release/23.x); with SDCC, a / b. One by a
+    /// constant that is not 0 stays a / b.
+    /// </summary>
+    [Fact]
+    public void A_float_division_that_may_be_zero_by_zero_is_a_function_clang_does_not_inline()
+    {
+        Assert.Equal("double t0 = cs_fdiv64(p_a, p_b);", BinaryLine(TirBinaryOp.Div, TirType.F64));
+        Assert.Equal("float t1 = cs_fdiv32(p_a, 0.0f);", BinaryLine(TirBinaryOp.Div, TirType.F32, 0));
+        Assert.Equal("double t1 = p_a / 3.0;", BinaryLine(TirBinaryOp.Div, TirType.F64, 3));
+
+        var code = Generate(WithFunction(Binary(TirBinaryOp.Div, TirType.F64)));
+
+        Assert.Contains("#ifdef __clang__\n__attribute__((noinline)) static double cs_fdiv64(double a, double b)\n{\n" +
+            "    return a / b;\n}\n#else\n#define cs_fdiv64(a, b) ((a) / (b))\n#endif\n", code);
+    }
+
+    /// <summary>
+    /// x - x, x ^ x and the comparisons of an integer with itself are written as their constant, of the right type: SDCC
+    /// 4.6 works them out as an int constant (SDCCcse.c, operandFromLit(0)), which it then pushed for a 4-byte argument
+    /// as 2 bytes ("Unbalanced stack", or an STM8 program that ran off; fuzz seeds 68, 81 and 82). Two loads of one slot
+    /// with no store between are the same value; with a store between, or of a float (NaN), they are not.
+    /// </summary>
+    [Fact]
+    public void An_integer_operation_of_a_value_with_itself_is_written_as_its_constant()
+    {
+        var code = Definition(Generate(WithFunction(module =>
+        {
+            var function = module.AddFunction("Program.F", TirType.Void, ("a", TirType.I32), ("f", TirType.F64));
+            var slot = function.AddSlot("x", TirType.I32);
+            var ir = new TirBuilder(function.AddBlock("entry"));
+            var (a, f) = (function.Parameters[0], function.Parameters[1]);
+            ir.Store(slot, a);
+            var (first, second) = (ir.Load(slot), ir.Load(slot));
+            ir.Store(slot, ir.Binary(TirBinaryOp.Sub, first, second));           // (uint32_t)0
+            ir.Store(slot, ir.Binary(TirBinaryOp.Xor, a, a));                    // (uint32_t)0
+            var (third, fourth) = (ir.Load(slot), ir.Load(slot));
+            ir.Store(slot, ir.Convert(ir.Compare(TirCompareOp.Le, third, fourth), TirType.I32));     // (uint8_t)1
+            ir.Store(slot, ir.Convert(ir.Compare(TirCompareOp.LtUnsigned, a, a), TirType.I32));      // (uint8_t)0
+            var fifth = ir.Load(slot);
+            ir.Store(slot, a);
+            ir.Store(slot, ir.Binary(TirBinaryOp.Sub, fifth, ir.Load(slot)));    // a store between: a subtraction
+            ir.Store(slot, ir.Convert(ir.Compare(TirCompareOp.Eq, f, f), TirType.I32));              // NaN: a comparison
+            ir.Return();
+            return function;
+        })), "Program_F");
+
+        var lines = code.Split('\n').Select(line => line.Trim()).ToList();
+        Assert.True(lines.Count(line => line.EndsWith(" = (uint32_t)0;", StringComparison.Ordinal)) == 2, code);
+        Assert.True(lines.Count(line => line.EndsWith(" = (uint8_t)1;", StringComparison.Ordinal)) == 1, code);
+        Assert.True(lines.Count(line => line.EndsWith(" = (uint8_t)0;", StringComparison.Ordinal)) == 1, code);
+        Assert.True(lines.Count(line => line.Contains(" - ", StringComparison.Ordinal)) == 1, code);
+        Assert.Contains("p_f == p_f", code);
+    }
+
+    /// <summary>
     /// With SDCC ("toolchain": "sdcc", "c.floatRoutines" "ieee" by default) a float operation calls the IEEE 754
     /// routine by the name SDCC would call for its operator, a comparison tests bits of chipsharp_float_compare, a
     /// conversion calls a routine that saturates itself, -0.0 - x is -x, and a NaN constant has its own bits; with
@@ -518,6 +574,31 @@ public sealed class CCodeGeneratorTests
 
         Assert.StartsWith("static void Program_F(struct Program_Point *cs_result)", code);
         Assert.Contains("s_b = s_a;\n        *cs_result = s_b;\n        return;", code);
+    }
+
+    /// <summary>
+    /// So does a 64-bit result there of a function with a struct parameter, which SDCC returns through a hidden pointer
+    /// as it does a struct, and which its STM8 port wrote to the parameter's place instead (Chips/ByteOrder's
+    /// ReadInt64BigEndian, once GCSE was off); without a struct parameter, or of 4 bytes, it stays a return value.
+    /// </summary>
+    [Fact]
+    public void A_64_bit_result_of_a_function_with_a_struct_parameter_goes_through_a_pointer_where_structs_do()
+    {
+        var target = CTargets.Make("chip", pointerSize: 2, c: new JsonObject { ["structReturn"] = "pointer" });
+        var point = new TirStructType("Program.Point", ("X", TirType.I32));
+        Func<TirModule, TirFunction> Read(TirType result) => module =>
+        {
+            var function = module.AddFunction("Program.F", result, ("p", point));
+            var ir = new TirBuilder(function.AddBlock("entry"));
+            ir.Return(ir.Const(result, 7));
+            return function;
+        };
+
+        Assert.StartsWith("static void Program_F(uint64_t *cs_result, struct Program_Point p_p)", DefinitionOf(Read(TirType.I64), target));
+        Assert.StartsWith("static uint32_t Program_F(struct Program_Point p_p)", DefinitionOf(Read(TirType.I32), target));
+        Assert.StartsWith("static uint64_t Program_F(uint64_t p_a, uint64_t p_b)",
+            DefinitionOf(Binary(TirBinaryOp.Add, TirType.I64), target));
+        Assert.StartsWith("static uint64_t Program_F(struct Program_Point p_p)", DefinitionOf(Read(TirType.I64)));
     }
 
     /// <summary><c>function Point Program.F() { a = zero; b = a; return b }</c>.</summary>
@@ -749,7 +830,7 @@ public sealed class CCodeGeneratorTests
         Assert.Equal("c", CTargets.HostC.Backend);
         Assert.Equal(["host-c", "host", "x86_64"], CTargets.HostC.InheritanceChain);
         var targets = new Targets.TargetLoader(Path.Combine(AppContext.BaseDirectory, "targets"));
-        foreach (var name in targets.Names.Where(name => name is not ("host-c" or "pdk14" or "pfs154" or "pfs154-bare"
+        foreach (var name in targets.Names.Where(name => name is not ("host-c" or "host-bytecode" or "pdk14" or "pfs154" or "pfs154-bare"
             or "stm8" or "stm8s103f3" or "stm8s103-board")))
         {
             Assert.Equal("llvm", targets.Load(name).Backend);

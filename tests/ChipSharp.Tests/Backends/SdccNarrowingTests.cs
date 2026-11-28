@@ -57,7 +57,8 @@ public sealed class SdccNarrowingTests(ITestOutputHelper output) : IDisposable
     /// <summary>
     /// What DateTime and TimeSpan take of the STM8S103's 8 KB of flash (the runtime's clock and a DS1307's driver need
     /// them too): the C code generator must not make it grow. Chips/Dates, through C and SDCC with the tests' console,
-    /// took 7,322 bytes when this was written.
+    /// took 7,322 bytes when this was written; 7,452 since the STM8 compiles without SDCC's GCSE and generalized constant
+    /// propagation (--nogcse --nogenconstprop), for SDCC's wrong code (see DifferentialFuzzTests).
     /// </summary>
     [SdccFact]
     public void Dates_and_TimeSpans_take_no_more_of_the_STM8s_flash_than_they_did()
@@ -68,6 +69,6 @@ public sealed class SdccNarrowingTests(ITestOutputHelper output) : IDisposable
         Assert.Null(skip?.Why);
         var used = SdccMemoryUse.Read(binary!, target).CodeUsed;
         output.WriteLine($"Chips/Dates: {used} bytes of flash");
-        Assert.True(used <= 7_322, $"Chips/Dates takes {used} bytes of flash, more than 7,322");
+        Assert.True(used <= 7_452, $"Chips/Dates takes {used} bytes of flash, more than 7,452");
     }
 }

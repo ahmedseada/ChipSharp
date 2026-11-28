@@ -511,8 +511,8 @@ objects and type descriptors, and the same `chipsharp_entry`. The C means what t
   by it: `&`, `|` and `^` of two 64-bit values it knows while compiling are worked out in 32 bits
   (`(uint64_t)-1099511627776 | 255` is 255), so with SDCC they go through a function; on the STM8 its peephole
   optimizer drops the test after `ld a, xl`, which sets no flags (`(byte)(n % 7) == 0` held for every n), which the
-  toolchain mends with a rule of its own (`--peep-file`); on the STM8 a function that returns a struct gets the
-  address of its struct parameter wrong (hence `cs_result`); a local that copies a parameter is put where the parameter is, so its
+  toolchain mends with a rule of its own (`--peep-file`); on the STM8 a function that returns a struct or a 64-bit
+  value gets the address of its struct parameter wrong (hence `cs_result`); a local that copies a parameter is put where the parameter is, so its
   starting zero overwrote the parameter (a slot the function stores to first gets no zero); a struct passed as
   `*(struct S *)p` is passed wrong (only a slot is passed as it is, anything else through a copy); and on the STM8 a
   function whose frame its 8-bit offsets do not reach cannot return 3 or 4 bytes (`"c": { "largeFrame": 255 }`: such
@@ -522,9 +522,27 @@ objects and type descriptors, and the same `chipsharp_entry`. The C means what t
   reverse postorder (`"c": { "loops": "testFirst" }`), so each loop starts with its test, the shape of a C `for`. A file SDCC's generalized constant
   propagation crashes on (`FATAL Compiler Internal Error in file '.../SDCCgenconstprop.cc'`) is compiled again with
   `--nogenconstprop`. SDCC's libraries have no `fmodf` (C#'s `%` on floats did not link): the runtimes have one, exact.
-  The differential fuzz test (`DifferentialFuzzTests`, random programs of the integers up to 32 bits and floats, run in
-  chipsim and in SDCC's own uCsim) still finds SDCC 4.6 miscompiling about one in twenty of its programs on the STM8 (a store in a loop
-  dropped, a 32-bit argument pushed as 2 bytes), and stopping with an internal error in `stm8/gen.c` on a few.
+  The differential fuzz test (`DifferentialFuzzTests`: random programs run in chipsim and in SDCC's own uCsim, of
+  the integers up to 32 bits for the seeds below, `FuzzPrograms.Stm8Integers`, and of integers and floats for its seeds
+  of `FuzzPrograms.Stm8`) found SDCC 4.6 getting 12 of its integer seeds 1-220 wrong on the STM8 with `--opt-code-size` alone,
+  in both simulators alike: seed 51 lost a store in a loop to its global common subexpression elimination; three met
+  its working out of `x - x`, `x ^ x` and a comparison of x with itself as an int constant, which it then pushed for a
+  4-byte argument as 2 bytes (a program that ran off, or SDCC stopping with "Unbalanced stack" or "Invalid stack
+  offset" in `stm8/gen.c`); the others went right with GCSE or generalized constant propagation off. The C now writes
+  such an operation as its constant, of the right type; with that, `--nogcse` alone still left one seed wrong and
+  `--nogenconstprop` alone four, so the STM8 compiles with both (`stm8.json`'s `"sdcc": { "flags" }`). Without GCSE a
+  64-bit value returned by a function with a struct parameter went to the wrong place (the corpus' `Chips/ByteOrder`),
+  as a struct did: it goes through a pointer too. Seeds 1-500 now print what .NET prints in both simulators and none
+  stops SDCC; the suite keeps seeds 1-60 and the twelve. The cost on the STM8: the examples' flash 2.2% more (25,248
+  bytes to 25,815; `stm8-lcd` 7,699 to 7,993, 97.6% of the 8 KB), the 30 corpus programs that fit 0.7% more code and
+  0.2% more cycles, and the conformance suite's clock case (`Stopwatch`, `DateTime`, `Clock.Start`) no longer fits
+  (8,233 bytes). `--max-allocs-per-node 20000` won most of the flash back but made seed 210 wrong. Not mended: seed
+  155's C with its branch on a constant written as a `goto` is wrong with both flags too (a value's stack place across
+  `goto`s, the kind of the loops above); the fuzz test has not met that shape. `tests/upstream` has a reproducer and the text for SDCC's tracker of each (not filed). On the PDK14
+  even the smallest fuzz programs (one function of three statements) need 289 to 686 bytes of RAM, more than the
+  PFS154's 128 (298 of seeds 1-300), so the PDK14 is checked by its conformance corpus; of the other two, one made
+  SDCC write an instruction its own assembler refuses (`addressing mode error`) and one stopped its constant
+  propagation, and the compile again without it did not end in its 2 minutes.
 - `"stackCheck": true` on both chips: the functions that may call themselves (and on the STM8, every frame on its
   stack, those whose locals and parameters take 256 bytes or more) check, when they start, that one more call of
   them has room, with the address of a byte of their frame (4 instructions on the STM8, 5 on the PDK14), and past the
@@ -564,7 +582,8 @@ The toolchain `sdcc`:
 - SDCC is found by the environment variable `CHIPSHARP_SDCC` (`sdcc.exe` or its folder), then its install folder
   `C:\Program Files\SDCC\bin`, then the PATH. It runs with its own folder first on the PATH, where its preprocessor
   finds `cc1`.
-- Each `.c` file is compiled on its own (`sdcc -mstm8 --opt-code-size -c`), each `.s` assembled (`sdasstm8`), into a
+- Each `.c` file is compiled on its own (`sdcc -mstm8 --opt-code-size --nogcse --nogenconstprop -c`; for the PDK14
+  `sdcc -mpdk14 --opt-code-size -c`), each `.s` assembled (`sdasstm8`), into a
   `.rel` kept in the build cache; the file with `main()` is linked first (SDCC puts the start-up code there).
 - SDCC's linker keeps every file it is given whole, and has no weak symbols: the runtime's files a program may use
   nothing of (a `GeneratedFile` the runtime marks `Library`) go into a library (`<name>.lib`, made with `sdar`), from
@@ -721,8 +740,10 @@ exceptions, which compile with SDCC too): a program has only what it uses.
 - **Sizes.** 8 KB of flash: a blink (`Pin.Toggle`, `Timing.DelayMilliseconds(500)`) takes 760 bytes and 16 bytes of
   RAM; a serial echo (`Uart.Open`, `Console.Read`, `Uart.WriteByte`) 2.8 KB and 58 bytes, the receive buffer's 32 among
   them; `Lcd` showing text and a number 7.7 KB; the conformance suite's clock case (`Stopwatch`, `DateTime` and
-  `Clock.Start`) 7.9 KB. C#'s 64-bit arithmetic is SDCC's helpers (a division some 0.2 ms), and `DateTime`'s code is
-  large: `Ds1307.Read` and `Write` do not fit with it (13 KB), its `Open` and `Running` do.
+  `Clock.Start`) 8,233 bytes, 41 more than the 8 KB (7.9 KB with SDCC's GCSE and generalized constant propagation on,
+  which the STM8 does without for their wrong code, see above): the suite skips it here. C#'s 64-bit arithmetic is
+  SDCC's helpers (a division some 0.2 ms), and `DateTime`'s code is large: `Ds1307.Read` and `Write` do not fit with it
+  (13 KB), its `Open` and `Running` do.
 - **Interrupts.** Every interrupt keeps the priority it has after reset, so a handler is never interrupted; the
   runtime's handlers of TIM1, EXTI and UART1 are in every program's vector table, and go to the code of the event a
   program uses through a hook it sets (6 bytes of RAM). `halt` (the program ended) turns interrupts on again by itself,
@@ -760,7 +781,7 @@ as `-t uno` runs avrdude; neither tool comes with ChipSharp:
 | Board | Hardware | Tool, and where to get it | What runs |
 |---|---|---|---|
 | `pfs154-bare` | The [Easy PDK programmer](https://github.com/free-pdk/easy-pdk-programmer-hardware) (Free-PDK's open hardware; the chip in its socket), on USB as a serial port (USB 0483:5740) | `easypdkprog`, [its releases](https://github.com/free-pdk/easy-pdk-programmer-software/releases) (`EASYPDKPROG_WIN_<date>_1.3.zip`): found by `CHIPSHARP_EASYPDKPROG`, the PATH, `D:\Tools\easypdkprog`, `%LOCALAPPDATA%\Programs\easypdkprog`, `Program Files\easypdkprog` | `easypdkprog -n PFS154 -p COM7 write Blink.hex`: erase, write, verify, then the program's calibrations |
-| `stm8s103-board` | An ST-LINK V2 (a clone will do), wired to the board's SWIM header: 3.3V, SWIM (PD1), GND, NRST | `stm8flash`, [built from source](https://github.com/vdudouyt/stm8flash) (libusb-1.0), or the `stm8flash.exe` the [sduino](https://github.com/tenbaht/sduino) core installs in Arduino15: found by `CHIPSHARP_STM8FLASH`, the PATH, `D:\Tools\stm8flash`, sduino's | `stm8flash -c stlinkv2 -p stm8s103f3 -s flash -w Blink.hex`; then the chip restarts and runs it |
+| `stm8s103-board` | An ST-LINK V2 (a clone will do), wired to the board's SWIM header: 3.3V, SWIM (PD1), GND, NRST | `stm8flash`, [built from source](https://github.com/vdudouyt/stm8flash) (libusb-1.0), or the `stm8flash.exe` the [sduino](https://github.com/tenbaht/sduino) core installs in Arduino15: found by `CHIPSHARP_STM8FLASH`, the PATH, `D:\Tools\stm8flash`, sduino's | `stm8flash -c stlinkv2 -p stm8s103f3 -s flash -w Blink.hex`, then the chip restarts and runs it; then `stm8flash ... -s flash -b <bytes> -r readback.bin`, which ChipSharp compares with the image |
 
 - **The port.** Without `--port` the PFS154's flash takes the one serial port with the programmer's USB ids (or, where
   no port's ids are known, lets easypdkprog ask each port). The ST-LINK is a USB device, not a port: stm8flash finds it
@@ -771,6 +792,12 @@ as `-t uno` runs avrdude; neither tool comes with ChipSharp:
 - **A locked STM8.** Many blue boards come read-out protected: stm8flash then fails, and the error gives the command
   that unlocks the chip, which erases it: `stm8flash -c stlinkv2 -p stm8s103f3 -u`. Every other failure says what is
   likely wrong (no programmer, another IC in the socket, the SWIM wires) and shows the tool's last lines.
+- **The STM8's flash is read back.** stm8flash's `-w` does not check what it wrote (its `main.c`: the write, then
+  the reset), so the flasher reads the flash back from 0x8000 to the image's last byte (`-r`, raw bytes) and compares
+  every byte of the image; one that differs fails the flash with its address and both values. stm8flash also copies a
+  file's path into a buffer of 256 chars and opens it in the code page's chars: an image whose path is longer, or not
+  ASCII, is copied into the temp folder stm8flash runs in and given to it as `program.hex`. Both are tested against a
+  stand-in that does what stm8flash's source does, not against a board.
 - **The PFS154's clock.** easypdkprog trims the internal oscillator (IHRC) after writing when the program asks with
   Free-PDK's calibration marker (`EASY_PDK_CALIBRATE_IHRC`: ten `and a, #k` words in the start-up, for the board's
   `clockHz` at 5.0 V): it runs the chip, tunes IHRCR, and writes `mov a, #trim; mov ihrcr, a` in their place. ChipSharp
@@ -813,10 +840,10 @@ labels on the board, and a `chipsim` command to run it without a board. They use
 
 | Example | What it does | STM8S103 |
 |---|---|---|
-| `stm8-blink` | Blinks the board's LED (PB5, lit while low) with a delay loop | 762 bytes, 16 bytes of RAM |
-| `stm8-serial` | `pico-uart-echo` with no heap: a prompt on UART1 (PD5, PD6; 115200 baud) whose `on`, `off` and `status` switch the LED and say what it is; the line read char by char into a `stackalloc` span, each char sent back as it comes, a `switch` on the span | 6.7 KB, 64 bytes of RAM |
-| `stm8-traffic-light` | The Uno's traffic light without its LCD: red PA1, yellow PA2, green PA3, the turn's countdown on a 7-segment display (PC3 to PC7, PD2, PD3), a pedestrian button on PD4 (to GND, with `Pull.Up`) that cuts a green short, the board's LED blinking from the timer event; over UART1 exactly what the Pico's and the Uno's traffic lights print, line for line | 6.4 KB, 54 bytes of RAM |
-| `stm8-lcd` | A potentiometer on PD3 (AIN4) as its reading and voltage on a 16x2 LCD at 0x27 on I2C (SDA PB5, SCL PB4): `0512 = 1.650 V`, the digits written as chars | 7.5 KB, 45 bytes of RAM |
+| `stm8-blink` | Blinks the board's LED (PB5, lit while low) with a delay loop | 772 bytes, 16 bytes of RAM |
+| `stm8-serial` | `pico-uart-echo` with no heap: a prompt on UART1 (PD5, PD6; 115200 baud) whose `on`, `off` and `status` switch the LED and say what it is; the line read char by char into a `stackalloc` span, each char sent back as it comes, a `switch` on the span | 6.8 KB, 64 bytes of RAM |
+| `stm8-traffic-light` | The Uno's traffic light without its LCD: red PA1, yellow PA2, green PA3, the turn's countdown on a 7-segment display (PC3 to PC7, PD2, PD3), a pedestrian button on PD4 (to GND, with `Pull.Up`) that cuts a green short, the board's LED blinking from the timer event; over UART1 exactly what the Pico's and the Uno's traffic lights print, line for line | 6.5 KB, 54 bytes of RAM |
+| `stm8-lcd` | A potentiometer on PD3 (AIN4) as its reading and voltage on a 16x2 LCD at 0x27 on I2C (SDA PB5, SCL PB4): `0512 = 1.650 V`, the digits written as chars | 7.8 KB, 45 bytes of RAM |
 | `stm8-pwm-fade` | `pfs154-pwm-fade` on PD4: TIM2's PWM at 1000 Hz, its pulse 20 us longer or shorter every 20 ms (`Pwm.PulseMicroseconds`) | 3.3 KB, 23 bytes of RAM |
 
 What 8 KB holds decides how they are written. The Uno's traffic light, with its table of record structs, its signal
@@ -2206,12 +2233,58 @@ road : 2
 
 ## Tests
 
+While working, run the tests the change needs; before merging into a `main` that has moved since the branch left it,
+run them all:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\test.ps1          # the tests the changes need, and the smoke tests
+powershell -ExecutionPolicy Bypass -File .\tools\test.ps1 -Full    # every test
+```
+
+`tools\test.ps1` builds ChipSharp (Release), picks the tests and runs them with `dotnet test`, showing a line for each as
+it ends (`PASS` with its time, `FAIL` with the message, `SKIP`, `HANG`) and the counts at the end; its exit code is the
+tests' (0, 1 when a test failed, 3 when one hung) or the build's. It prints what it picked and the `dotnet test` it runs.
+
+- **`-Changed`** (the default): the files changed since the branch left `main` (committed or not; `-Base origin/main`
+  for another base), each mapped to the tests it needs by the table in `tools\test-map.json`, and the smoke tests (the
+  hardware contract, the targets and chips, the parts' registry, a few PC programs and the map's own checks: under a
+  minute). A chip's runtime runs that chip's tests everywhere, an example its tests, a target file its chip's, a test
+  file its group and the groups that use what it declares; what every program goes through (the frontend, the IR, the
+  library, the hardware API, the build, the targets, the llvm code generator, the PC's toolchain and runtime, the
+  tests' shared helpers) runs every test, and so does a file no rule names; a document runs the smoke tests only.
+  `-Explain` shows how each file maps, and the commands, without running anything.
+- **`-Area esp32c5,sdcc`**: the tests whose group or name contains one of the texts (the same as
+  `$env:CHIPSHARP_FILTER = "esp32c5|sdcc"`).
+- **`-Full`**: every test.
+- `--list`: the tests it would run, one a line, and how many (nothing built or run).
+- `--progress`: a live line with a bar, the share done, tests a second, the time left, the counts so far and the test
+  running longest (in place on a terminal, a line a minute when redirected).
+- `--failures-only`: only the `FAIL`, `HANG` and `SKIP` lines and the summary.
+- `--failures-file test-output/fails.txt`: the header, the `FAIL` and `HANG` lines and the summary also go to the file as
+  they happen (`test-output\` is where the runs write, `dotnet test`'s own output too; git ignores it).
+- `$env:CHIPSHARP_TIMEOUT = 300`: a test still running after that many seconds (900 by default here) is a `HANG` line,
+  and the run stops.
+
+Every test has a group: the folder of `tests\ChipSharp.Tests` it is in (`Esp32c5`, `Conformance`, `Backends`, `Sdcc`,
+`Lowering`, ...; `Targets` and `Components` for the few at its top), which the lines write first in lower case, then
+what the test checks and a theory case's values: `esp32c5: Each program prints over UART0 what dotnet prints
+("Square")`. `CHIPSHARP_FILTER` keeps a test whose name or class contains one of its texts, ignoring case: `esp32c5`
+keeps the esp32c5 group and every test on the ESP32-C5 elsewhere (the conformance and backend cases on
+`esp32c5-devkitc`, chipsim's ESP32-C5), `sdcc` the SDCC group and every test that names SDCC, `il:` the il group alone.
+Plain `dotnet test` honours the same variables (`$env:CHIPSHARP_FILTER = "esp32c5"; dotnet test -c Release
+--no-build`), and each test has its group as the trait `Group` (`dotnet test --filter Group=avr`). A test in a new
+folder, a new project, example, target, chip or sample, or a test class the table names taken away, fails the runner's
+tests until `tools\test-map.json` knows it.
+
+Every test, without the script:
+
 ```powershell
 dotnet build -c Release
 dotnet test -c Release --no-build
 ```
 
-The 4,816 tests (about 13 minutes once the build cache is warm) check each stage on its own (reading IL, the
+The 4,962 tests (about 8 minutes on 16 processors once the build cache is warm; the smoke tests about 20 seconds, one
+chip's, `-Area esp32c5`, about 2 minutes) check each stage on its own (reading IL, the
 whole-program pass, TIR, the LLVM code, linking, the `.uf2` and the `.hex`), then compile C# programs and run them: on
 the PC, on the simulated Pico and on the simulated Uno, comparing what they print, byte for byte, with what .NET prints
 for the same program; the library code (collections, `StringBuilder`, sorting, `TimeSpan`, `DateTime` and its formats)
@@ -2251,6 +2324,28 @@ the PC tests.
 The Uno's, avr8js 0.21.1, ends a fast PWM pulse one count of its timer early (at OCR, where the ATmega328P ends it at
 OCR + 1), and moves a timer's edge by a clock cycle when the program reads the timer at its count; the Uno's PWM tests
 allow for both. Its TWI takes no time on the bus: the I2C transfers' timing is the program's own.
+
+### Measurements
+
+The test project is also a command that measures every program of the corpora, and every example on its own chip, on
+the PC, the Pico, the Uno, the STM8S103, the ESP32-C5 and the CH32V003, as `chipsharp build` builds them (each target's
+flags as they are), for an engine (`native`; the interpreter and the hybrid once they build):
+
+```powershell
+dotnet build -c Release
+dotnet tests\ChipSharp.Tests\bin\Release\net10.0\ChipSharp.Tests.dll measure [--engines native,interpreter,hybrid]
+    [--chips host,pico,uno,stm8,esp32c5,ch32v003] [--programs <regex>] [--jobs <n>] [--out <folder>] [--with <csv>]
+```
+
+It writes `measurements\` (git ignores it): `measurements.csv`, a row for each program, chip and engine: the flash
+(the program's code, constants and data, the runtime, an engine's VM and bytecode, read from the linker's map), the
+RAM (the variables, and the stack's deepest point in the run), and the CPU cycles of the simulated run (rp2040js,
+avr8js and chipsim each count them: the same every run), from `chipsharp_entry` to the end, the start-up left out, the
+runtime's waits for the console, the buses and delays counted apart from the computing; `methods.csv`, the functions
+that took the most; and `summary.md`, the tables, with an engine's against native: from which size of program its build
+is the smaller, what too big natively fits with it, its slowdown and its RAM cost. A program too big for a chip is
+linked with more memory to be measured. The native numbers of today are in
+[tests/ChipSharp.Tests/Measurements/baseline-native.md](tests/ChipSharp.Tests/Measurements/baseline-native.md).
 
 ## How it works
 
@@ -2357,7 +2452,20 @@ bits, over 40,000 to 80,000 values each (the others are 1 ulp away; `Cbrt` and `
 Every function computes with `+ - * /` and integers only, each step rounded as IEEE 754 says and none fused, so the PC
 (SSE2) and the Pico (compiler-rt's soft float) compute the same bits: the tests run every function both ways on every
 value they try, and the same program prints the same bytes on both. The `MathF` functions use float algorithms
-(musl's evaluate a short polynomial in doubles, so that a float result is rounded once). A program links only the
+(musl's evaluate a short polynomial in doubles, so that a float result is rounded once).
+
+**0 / 0 stays NaN with clang 23.1.** The InstCombine of LLVM 23.1.0 to 23.1.6 makes `(0.0 / x) * y` a zero when x
+is never NaN (an integer made a double), also for x = 0, where .NET prints NaN (fixed on LLVM's main by #202482, not
+in release/23.x; clang 22, the Uno's, is right). So the llvm code generator writes a division that may be 0 / 0
+(unless the divisor is a constant other than 0 and NaN, or the dividend a constant other than 0) as LLVM's
+`llvm.experimental.constrained.fdiv` with the default rounding and exceptions, the same quotient, which that fold does
+not look into: LLVM still works it out when both are constants and compiles it as it compiles a division (`divsd`,
+`__aeabi_ddiv`, `__divdf3`). The samples' code is as large as with a plain division, and the PC as fast; such a
+division is only no longer hoisted out of a loop. The C code generator calls a function clang does not inline for it
+(with clang only: `host-c`). `ZeroByZeroTests` checks it on the PC through both code generators, on the Pico and on
+the ESP32-C5; `tests/upstream/llvm-23-fdiv-zero-by-zero` has the reproducer and the text for LLVM.
+
+A program links only the
 functions it calls; on the Pico, beyond the soft-float routines, and the cycles of a call at 125 MHz:
 
 | Family | Flash | Cycles |

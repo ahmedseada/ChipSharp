@@ -12,8 +12,11 @@
 //                                              [--uart0 <file to write UART0's bytes to>]
 //                                              [--input <pin>=<high|low>[@<simulated milliseconds>ms]]...
 //                                              [--send <uart>=<text>[@<simulated milliseconds>ms]]...
+//                                              [--send-file <uart>=<file>[@<simulated milliseconds>ms]]...
+//                                              [--flash-file <file to keep the flash in>]
 //                                              [--adc <pin|temp>=<volts>V|<celsius>C|<reading>[@<...>ms]]...
 //                                              [--i2c <bus>:<address>=<device>]... [--spi <bus>=<device>[@<pin>]]...
+//                                              [--profile <file> [--profile-from <address>] [--profile-waits <file>]]
 //
 // --input drives a pin from outside, as a button or another chip would; the program reads it with Pin.Read, and
 // Pin.Watch... sees it change. Without a time it is the level from the start; with one, e.g. --input 15=high@100ms,
@@ -34,11 +37,35 @@
 // time (ds1307@2026-11-27T18:00:00 from a date, ds1307@halted a new one). An I2C address without a device does not
 // answer.
 //
+// --send-file is --send with the bytes of a file, e.g. --send-file 0=upload.bin@100ms: binary, as the live loader's
+// frames are (chipsharp run --live's upload), which a command line could not hold. --flash-file keeps the flash in a
+// file: read from it (when it is there) before the image is loaded over it, and written to it after the run, so a second
+// run with the same file starts with what the first left in flash (a program the live loader stored), as a board does
+// after a reset.
+//
+// --profile writes where the cycles went to a file when the run stops (profile.mjs says how): the cycles of each
+// instruction address from the first time the program reaches --profile-from's address, those of the waits
+// --profile-waits lists apart, for the tests' measurements.
+//
 // Booting: the RP2040's boot ROM checks the CRC-32 of the first 256 bytes of flash (the second-stage
 // bootloader, boot2), copies them to the top of RAM (0x20041f00) and runs them with lr = 0; boot2 sets up the
 // flash and jumps through the vector table at 0x10000100. rp2040js does not include the boot ROM, so this script
 // does the ROM's part itself: it checks the CRC the same way (and refuses an image the ROM would refuse), copies
 // boot2 and starts the core there, with the stack where the ROM leaves it.
+//
+// The ROM's flash functions (datasheet 2.8.3.1.3), which the live loader writes flash with, are a stand-in ROM's: its
+// magic and table pointers at 0x10-0x19 and rom_table_lookup (Thumb code, the ROM's search of its table) as the real
+// ROM has them, each function a bkpt this script does in JavaScript: connect_internal_flash ('IF') and flash_exit_xip
+// ('EX') turn XIP off, flash_range_erase ('RE': offset and count multiples of 4096, 30 ms a sector) erases, and
+// flash_range_program ('RP': multiples of 256, 0.5 ms a page, the bytes from RAM) programs (a NOR flash's: it only
+// clears bits); flash_flush_cache ('FC') and flash_enter_cmd_xip ('CX') turn XIP on again. Each prints a line:
+//
+//     [   12.345 ms] flash: erased 4096 bytes at 0x10021000
+//     [   12.900 ms] flash: programmed 256 bytes at 0x10021100
+//
+// A run stops as a failure (exit code 3) when the core runs an instruction in flash while XIP is off (the chip would
+// read garbage there: the code that writes flash must run from RAM, with interrupts off), or a flash function is
+// given an offset or a count it does not take.
 //
 // The run stops after the simulated time, or earlier when the program has finished: when the core sleeps (WFI or
 // WFE) and nothing is scheduled to wake it. Output lines:
@@ -66,9 +93,10 @@
 // wrong arguments, 3 when the program went wrong: it hit a breakpoint (the runtime's division by zero), got stuck
 // in an exception handler (e.g. HardFault), or did something the simulator stops on (e.g. an unaligned access).
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { ConsoleLogger, GPIOPinState, LogLevel, RP2040 } from 'rp2040js';
 import { attachBuses, parseBusOption, USAGE as BUS_USAGE } from './devices/buses.mjs';
+import { createProfile, parseProfileOption, PROFILE_OPTIONS } from './profile.mjs';
 
 const UF2_MAGIC_START0 = 0x0a324655;
 const UF2_MAGIC_START1 = 0x9e5d5157;
@@ -92,7 +120,7 @@ function usage(message) {
   console.error(`run.mjs: ${message}`);
   console.error('Usage: node run.mjs <image.uf2> [--ms <simulated milliseconds>] [--uart0 <output file>] ' +
     `[--input <pin>=<high|low>[@<milliseconds>ms]]... ${BUS_USAGE} ` +
-    '[--send <uart>=<text>[@<milliseconds>ms]]... [--adc <pin|temp>=<volts>V|<celsius>C|<reading>[@<milliseconds>ms]]...');
+    '[--send <uart>=<text>[@<milliseconds>ms]]... [--send-file <uart>=<file>[@<milliseconds>ms]]... [--flash-file <file>] [--adc <pin|temp>=<volts>V|<celsius>C|<reading>[@<milliseconds>ms]]...');
   process.exit(2);
 }
 
@@ -102,12 +130,20 @@ function fail(message) {
 }
 
 function parseArguments(args) {
-  const options = { image: null, ms: 1000, uart0: null, inputs: [], buses: [], sends: [], adc: [] };
+  const options = {
+    image: null, ms: 1000, uart0: null, flashFile: null, inputs: [], buses: [], sends: [], adc: [], profile: null,
+    profileFrom: null, profileWaits: null,
+  };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
-    if (SERIAL_ANALOG_OPTIONS.has(arg)) {
+    if (PROFILE_OPTIONS.has(arg)) {
+      const error = parseProfileOption(arg, args[++i], options);
+      if (error !== null) {
+        usage(error);
+      }
+    } else if (SERIAL_ANALOG_OPTIONS.has(arg)) {
       parseSerialAnalogOption(arg, args[++i], options);
-    } else if (arg === '--ms' || arg === '--uart0' || arg === '--input') {
+    } else if (arg === '--ms' || arg === '--uart0' || arg === '--input' || arg === '--flash-file') {
       const value = args[++i];
       if (value === undefined) {
         usage(`${arg} needs a value.`);
@@ -127,6 +163,8 @@ function parseArguments(args) {
 
         const at = match[3] === undefined ? null : Number(match[3]);
         options.inputs.push({ pin: Number(match[1]), high: match[2] === 'high', at });
+      } else if (arg === '--flash-file') {
+        options.flashFile = value;
       } else {
         options.uart0 = value;
       }
@@ -221,7 +259,7 @@ function exceptionName(number) {
 
 // ---- Serial input, analog inputs and PWM outputs (--send, --adc, UART1's output, PWM measured) -------------------
 
-const SERIAL_ANALOG_OPTIONS = new Set(['--send', '--adc']);
+const SERIAL_ANALOG_OPTIONS = new Set(['--send', '--send-file', '--adc']);
 const FUNCTION_PWM = 4; // a GPIO's function select (IO_BANK0 GPIOn_CTRL) when its PWM slice drives it
 const ADC_REFERENCE = 3.3; // the Pico's: ADC_VREF is its 3.3 V supply
 const ADC_TEMPERATURE = 4; // the ADC input of the temperature sensor: 0.706 V at 27 C, 1.721 mV less per degree
@@ -240,6 +278,23 @@ function parseSerialAnalogOption(arg, value, options) {
     }
 
     options.sends.push({ port: Number(match[1]), bytes: unescape(match[2]), at: timeOf(match[3]) });
+    return;
+  }
+
+  if (arg === '--send-file') {
+    const match = /^([01])=(.+?)(?:@(\d+(?:\.\d+)?)ms)?$/s.exec(value);
+    if (match === null) {
+      usage(`--send-file takes a UART (0 or 1), a file and maybe a time, e.g. "0=upload.bin@100ms", not '${value}'.`);
+    }
+
+    let bytes;
+    try {
+      bytes = [...readFileSync(match[2])];
+    } catch (e) {
+      usage(`--send-file: cannot read '${match[2]}': ${e.message}`);
+    }
+
+    options.sends.push({ port: Number(match[1]), bytes, at: timeOf(match[3]), label: `${bytes.length} bytes of ${match[2]}` });
     return;
   }
 
@@ -327,7 +382,7 @@ function startSerialAnalog(options) {
       if (send === null) {
         send = queue.shift();
         next = 0;
-        console.log(`${milliseconds(clock.nanos)} input: UART${port} "${escaped(send.bytes)}"`);
+        console.log(`${milliseconds(clock.nanos)} input: UART${port} ${send.label ?? `"${escaped(send.bytes)}"`}`);
       }
 
       if (next < send.bytes.length) {
@@ -356,6 +411,94 @@ function startSerialAnalog(options) {
         mcu.adc.channelValues[input] = reading;
       }).schedule(at * 1e6);
     }
+  }
+}
+
+// ---- The stand-in boot ROM's flash functions -------------------------------------------------------------------
+
+// The functions, by their ROM codes, in the order of their bkpts (ROM_BKPT + their index).
+const ROM_FUNCTIONS = ['IF', 'EX', 'RE', 'RP', 'FC', 'CX'];
+const ROM_FUNCTION_TABLE = 0x100;
+const ROM_DATA_TABLE = 0x140;
+const ROM_LOOKUP = 0x200;
+const ROM_CODE = 0x300;
+const ROM_BKPT = 0xc0;
+const SECTOR = 4096;
+const PAGE = 256;
+const ERASE_NANOS = 30e6;
+const PROGRAM_NANOS = 0.5e6;
+
+// The ROM's start as the real one has it (datasheet 2.8.3): 'M', 'u', its version at 0x10; the 16-bit pointers to its
+// function table, its data table (empty here) and rom_table_lookup (with the Thumb bit) at 0x14, 0x16 and 0x18; the
+// function table's (code, function) pairs ending with a 0; each function a bkpt and a bx lr.
+function installRom() {
+  const rom = new Uint8Array(mcu.bootrom.buffer, mcu.bootrom.byteOffset, mcu.bootrom.byteLength);
+  const half = (at, value) => {
+    rom[at] = value & 0xff;
+    rom[at + 1] = (value >> 8) & 0xff;
+  };
+  rom.set([0x4d, 0x75, 0x01], 0x10);
+  half(0x14, ROM_FUNCTION_TABLE);
+  half(0x16, ROM_DATA_TABLE);
+  half(0x18, ROM_LOOKUP | 1);
+  ROM_FUNCTIONS.forEach((code, i) => {
+    half(ROM_FUNCTION_TABLE + 4 * i, code.charCodeAt(0) | (code.charCodeAt(1) << 8));
+    half(ROM_FUNCTION_TABLE + 4 * i + 2, (ROM_CODE + 4 * i) | 1);
+    half(ROM_CODE + 4 * i, 0xbe00 | (ROM_BKPT + i));
+    half(ROM_CODE + 4 * i + 2, 0x4770);
+  });
+  half(ROM_FUNCTION_TABLE + 4 * ROM_FUNCTIONS.length, 0);
+  // rom_table_lookup(table, code): ldrh r2,[r0]; cmp r2,#0; beq none; cmp r2,r1; beq found; adds r0,#4; b loop;
+  // found: ldrh r0,[r0,#2]; bx lr; none: movs r0,#0; bx lr
+  [0x8802, 0x2a00, 0xd005, 0x428a, 0xd001, 0x3004, 0xe7f8, 0x8840, 0x4770, 0x2000, 0x4770]
+    .forEach((op, i) => half(ROM_LOOKUP + 2 * i, op));
+}
+
+// XIP is off from connect_internal_flash or flash_exit_xip until flash_flush_cache or flash_enter_cmd_xip (the
+// boot2 run after them, from RAM, sets up the fast mode again).
+let xipOff = false;
+
+// Runs the stand-in ROM function with that index on the core's registers; null, or why the run stops.
+function romFunction(index) {
+  const [r0, r1, r2] = [core.registers[0] >>> 0, core.registers[1] >>> 0, core.registers[2] >>> 0];
+  switch (ROM_FUNCTIONS[index]) {
+    case 'IF':
+    case 'EX':
+      xipOff = true;
+      return null;
+    case 'FC':
+    case 'CX':
+      xipOff = false;
+      return null;
+    case 'RE':
+      if (r0 % SECTOR !== 0 || r1 % SECTOR !== 0 || r0 + r1 > mcu.flash.length) {
+        return `flash_range_erase(0x${r0.toString(16)}, ${r1}) was given an offset or count that is not a multiple of ` +
+          `4096 bytes in the flash`;
+      }
+
+      mcu.flash.fill(0xff, r0, r0 + r1);
+      console.log(`${milliseconds(clock.nanos)} flash: erased ${r1} bytes at ${hex(FLASH_START + r0)}`);
+      clock.tick((r1 / SECTOR) * ERASE_NANOS);
+      return null;
+    case 'RP':
+      if (r0 % PAGE !== 0 || r2 % PAGE !== 0 || r0 + r2 > mcu.flash.length) {
+        return `flash_range_program(0x${r0.toString(16)}, ${r2}) was given an offset or count that is not a multiple ` +
+          `of 256 bytes in the flash`;
+      }
+
+      if (r1 >= FLASH_START && r1 < 0x20000000) {
+        return `flash_range_program was given bytes in flash (0x${r1.toString(16)}), which cannot be read with XIP off`;
+      }
+
+      for (let i = 0; i < r2; i++) {
+        mcu.flash[r0 + i] &= mcu.readUint8(r1 + i);
+      }
+
+      console.log(`${milliseconds(clock.nanos)} flash: programmed ${r2} bytes at ${hex(FLASH_START + r0)}`);
+      clock.tick((r2 / PAGE) * PROGRAM_NANOS);
+      return null;
+    default:
+      return null;
   }
 }
 
@@ -416,6 +559,10 @@ const options = parseArguments(process.argv.slice(2));
 const mcu = new RP2040();
 // errors only (the peripherals rp2040js does not model warn on every access); an error stops the run
 mcu.logger = new ConsoleLogger(LogLevel.Error, true);
+if (options.flashFile !== null && existsSync(options.flashFile)) {
+  mcu.flash.set(readFileSync(options.flashFile).subarray(0, mcu.flash.length));
+}
+
 const blocks = loadUf2(options.image, mcu.flash);
 
 const boot2 = mcu.flash.subarray(0, BOOT2_SIZE);
@@ -487,10 +634,23 @@ core.SP = ROM_STACK_TOP;
 core.LR = 0;
 core.PC = BOOT2_RAM_ADDRESS;
 
+installRom();
+
 let breakpoint = null;
+let romFailure = null;
 mcu.onBreak = (code) => {
+  // a stand-in ROM function's bkpt (the core is past it, at its bx lr), or the program's own
+  const at = (core.PC - 2) >>> 0;
+  if (at >= ROM_CODE && at < ROM_CODE + 4 * ROM_FUNCTIONS.length && code === ROM_BKPT + (at - ROM_CODE) / 4) {
+    romFailure = romFunction(code - ROM_BKPT);
+    return;
+  }
+
   breakpoint = code;
 };
+
+// --profile: the cycles of each instruction (profile.mjs)
+const profile = options.profile === null ? null : createProfile(options.profileFrom, options.profileWaits ?? []);
 
 const end = options.ms * 1e6;
 let reason = `${options.ms} ms of simulated time have passed`;
@@ -509,11 +669,16 @@ while (clock.nanos < end) {
       break;
     }
 
-    clock.tick(Math.min(clock.nanosToNextAlarm, end - clock.nanos));
+    const nanos = Math.min(clock.nanosToNextAlarm, end - clock.nanos);
+    profile?.slept(nanos);
+    clock.tick(nanos);
   } else {
     const pc = core.PC;
     try {
+      const nanos = clock.nanos;
+      const entered = profile === null ? 0 : core.SP;
       const cycles = core.executeInstruction();
+      profile?.executed(pc, cycles, core.SP, nanos, entered);
       clock.tick((cycles * 1e9) / mcu.clkSys);
     } catch (e) {
       reason = `the simulator stopped at pc ${hex(pc)}: ${e.message}`;
@@ -527,6 +692,19 @@ while (clock.nanos < end) {
       exitCode = 3;
       break;
     }
+
+    if (romFailure !== null) {
+      reason = `the program called the ROM wrongly (from ${hex(core.LR & ~1)}): ${romFailure}`;
+      exitCode = 3;
+      break;
+    }
+
+    if (xipOff && core.PC >= FLASH_START && core.PC < 0x20000000) {
+      reason = `the program ran code in flash (pc ${hex(core.PC)}, after ${hex(pc)}) while XIP was off: the code that ` +
+        'writes flash must run from RAM, with interrupts off';
+      exitCode = 3;
+      break;
+    }
   }
 }
 
@@ -537,9 +715,15 @@ if (uartLine.length > 0) {
   console.log(`${milliseconds(clock.nanos)} UART0: ${Buffer.from(uartLine).toString('latin1')} (no line ending)`);
 }
 
+if (options.flashFile !== null) {
+  writeFileSync(options.flashFile, mcu.flash);
+}
+
 if (options.uart0 !== null) {
   writeFileSync(options.uart0, Buffer.from(uartBytes));
 }
+
+profile?.write(options.profile, clock.nanos);
 
 console.log(`${milliseconds(clock.nanos)} stopped: ${reason}`);
 process.exitCode = exitCode;

@@ -36,7 +36,7 @@ public sealed class OpcodeTableTests
         }
 
         Assert.True(File.Exists(HeaderPath), $"{HeaderPath} is missing: run the tests with CHIPSHARP_REGENERATE=1.");
-        Assert.Equal(text, File.ReadAllText(HeaderPath).ReplaceLineEndings("\n"));
+        Assert.Equal(text.ReplaceLineEndings("\n"), File.ReadAllText(HeaderPath).ReplaceLineEndings("\n"));
     }
 
     [Fact]

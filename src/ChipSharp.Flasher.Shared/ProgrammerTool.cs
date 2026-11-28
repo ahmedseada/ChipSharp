@@ -93,10 +93,12 @@ public static partial class ProgrammerTool
 
     /// <summary>
     /// Runs the tool <paramref name="tool"/> (its file <paramref name="path"/>) with <paramref name="arguments"/>; returns
-    /// its exit code and what it printed, standard output and error as they came. Cancelled, it is stopped.
+    /// its exit code and what it printed, standard output and error as they came. Cancelled, it is stopped. It runs in
+    /// <paramref name="folder"/> when one is given (where a relative file name in the arguments is), else in this
+    /// process's working folder.
     /// </summary>
     public static async Task<(int ExitCode, string Output)> RunAsync(string tool, string path,
-        IReadOnlyList<string> arguments, CancellationToken cancellationToken)
+        IReadOnlyList<string> arguments, CancellationToken cancellationToken, string? folder = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentNullException.ThrowIfNull(arguments);
@@ -107,6 +109,7 @@ public static partial class ProgrammerTool
             RedirectStandardError = true,
             UseShellExecute = false,
             CreateNoWindow = true,
+            WorkingDirectory = folder ?? "",
         };
         foreach (var argument in arguments)
         {

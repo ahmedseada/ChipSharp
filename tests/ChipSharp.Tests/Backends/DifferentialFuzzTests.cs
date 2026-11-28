@@ -24,9 +24,24 @@ public sealed class DifferentialFuzzTests : IDisposable
         Scratch.Delete(_scratch);
     }
 
-    public static TheoryData<int> PcSeeds => Seeds(1, 24);
+    /// <summary>
+    /// Seeds 1-24, and the ones that found a bug: 105, (0.0 / (double)i) * y with i = 0, which clang 23.1 made a zero
+    /// (see <see cref="ZeroByZeroTests"/>).
+    /// </summary>
+    public static TheoryData<int> PcSeeds => Seeds(1, 24, 105);
 
+    /// <summary>Seeds 1-6 of <see cref="FuzzPrograms.Stm8"/>: integers and floats.</summary>
     public static TheoryData<int> Stm8Seeds => Seeds(1, 6);
+
+    /// <summary>
+    /// Seeds 1-60 of <see cref="FuzzPrograms.Stm8Integers"/>, and every seed of 1-220 SDCC 4.6 got wrong on the STM8 with
+    /// --opt-code-size alone, in chipsim and in uCsim alike: 51 (GCSE dropped a store in a loop), 68 81 82 (x - x worked
+    /// out as an int constant and pushed for a 4-byte argument as 2 bytes: the C writes the constant), and 90 99 119 128
+    /// 133 155 184 185, which go right with GCSE and generalized constant propagation off too (stm8.json's --nogcse
+    /// --nogenconstprop; with the C's constants either alone still leaves some wrong). Seeds 1-500 of that shape were
+    /// explored so: see the README.
+    /// </summary>
+    public static TheoryData<int> Stm8IntegerSeeds => Seeds(1, 60, 68, 81, 82, 90, 99, 119, 128, 133, 155, 184, 185);
 
     [HostTheory]
     [MemberData(nameof(PcSeeds))]
@@ -41,10 +56,17 @@ public sealed class DifferentialFuzzTests : IDisposable
 
     [SdccTheory]
     [MemberData(nameof(Stm8Seeds))]
-    public async Task A_random_program_of_integers_and_floats_prints_on_the_simulated_STM8_in_chipsim_and_in_uCsim_what_dotnet_prints(
-        int seed)
+    public Task A_random_program_of_integers_and_floats_prints_on_the_simulated_STM8_in_chipsim_and_in_uCsim_what_dotnet_prints(
+        int seed) => PrintsWhatDotnetPrintsOnTheStm8(seed, FuzzPrograms.Make(seed, FuzzPrograms.Stm8));
+
+    [SdccTheory]
+    [MemberData(nameof(Stm8IntegerSeeds))]
+    public Task A_random_program_of_integers_prints_on_the_simulated_STM8_in_chipsim_and_in_uCsim_what_dotnet_prints(
+        int seed) => PrintsWhatDotnetPrintsOnTheStm8(seed, FuzzPrograms.Make(seed, FuzzPrograms.Stm8Integers));
+
+    /// <summary>The program on the simulated STM8S103 in chipsim, then in uCsim, each against .NET.</summary>
+    private async Task PrintsWhatDotnetPrintsOnTheStm8(int seed, string source)
     {
-        var source = FuzzPrograms.Make(seed, FuzzPrograms.Stm8);
         var dotnet = await PrintsWhatDotnetPrints("stm8s103-board", seed, source);
         if (UcsimStm8.Path is null)
         {
@@ -85,16 +107,20 @@ public sealed class DifferentialFuzzTests : IDisposable
         }
     }
 
-    /// <summary>The seeds from <paramref name="first"/> to <paramref name="last"/>, or CHIPSHARP_FUZZ_SEEDS's.</summary>
-    private static TheoryData<int> Seeds(int first, int last)
+    /// <summary>
+    /// The seeds from <paramref name="first"/> to <paramref name="last"/> and the <paramref name="kept"/> ones, or
+    /// CHIPSHARP_FUZZ_SEEDS's.
+    /// </summary>
+    private static TheoryData<int> Seeds(int first, int last, params int[] kept)
     {
         if (Environment.GetEnvironmentVariable("CHIPSHARP_FUZZ_SEEDS") is { } range && range.Split('-') is [var from, var to])
         {
             (first, last) = (int.Parse(from, CultureInfo.InvariantCulture), int.Parse(to, CultureInfo.InvariantCulture));
+            kept = [];
         }
 
         var data = new TheoryData<int>();
-        for (var seed = first; seed <= last; seed++)
+        foreach (var seed in Enumerable.Range(first, last - first + 1).Concat(kept.Where(seed => seed < first || seed > last)))
         {
             data.Add(seed);
         }

@@ -171,6 +171,9 @@ public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus
 
     public override int ImageBytes => _imageBytes;
 
+    /// <summary>The SPI flash the ROM's esp_rom_spiflash functions write (the live loader's store).</summary>
+    public override byte[]? KeptMemory => _rom.SpiFlash;
+
     /// <summary>The HP SRAM, from 0x4080_0000.</summary>
     public override byte[] Ram => _sram;
 
@@ -358,6 +361,7 @@ public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus
         var deadline = Math.Min(limit, _nextPeripheralEvent);
         _deadline = deadline;
         var hooks = Hooks is not null;
+        var profiler = Profiler;
         while (true)
         {
             if (_checkInterrupts)
@@ -367,6 +371,7 @@ public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus
             }
 
             var pc = _cpu.Pc;
+            var stackPointer = _cpu.X[2];
             int cycles;
             if (pc - Esp32c5Map.RomStart < Esp32c5Map.RomEnd - Esp32c5Map.RomStart)
             {
@@ -382,6 +387,7 @@ public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus
                 cycles = _cpu.Step();
             }
 
+            profiler?.Executed((int)pc, cycles, (int)stackPointer);
             AddCycles(cycles);
             if (_cpu.BreakHit)
             {

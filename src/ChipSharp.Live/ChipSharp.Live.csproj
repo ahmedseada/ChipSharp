@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- chipsharp run with live: a program in bytecode uploaded to the interpreter firmware over the console's serial link
+       (the live loader's protocol, the board's port, the upload, the monitor of the program's console) -->
+  <ItemGroup>
+    <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
+    <ProjectReference Include="..\ChipSharp.Flasher.Shared\ChipSharp.Flasher.Shared.csproj" />
+    <ProjectReference Include="..\ChipSharp.Flasher.Avrdude\ChipSharp.Flasher.Avrdude.csproj" />
+    <ProjectReference Include="..\ChipSharp.Flasher.Esptool\ChipSharp.Flasher.Esptool.csproj" />
+    <ProjectReference Include="..\ChipSharp.Flasher.WchLink\ChipSharp.Flasher.WchLink.csproj" />
+    <ProjectReference Include="..\ChipSharp.Targets\ChipSharp.Targets.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- the serial port itself: .NET's own (MIT, the .NET Foundation; part of dotnet/runtime) -->
+    <PackageReference Include="System.IO.Ports" Version="11.0.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ChipSharp.Tests" />
+  </ItemGroup>
+</Project>

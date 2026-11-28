@@ -64,6 +64,7 @@
     <Project Path="src/ChipSharp.Image.Uf2/ChipSharp.Image.Uf2.csproj" />
     <Project Path="src/ChipSharp.Ir/ChipSharp.Ir.csproj" />
     <Project Path="src/ChipSharp.Library/ChipSharp.Library.csproj" />
+    <Project Path="src/ChipSharp.Live/ChipSharp.Live.csproj" />
     <Project Path="src/ChipSharp.Runtime.ArmV6M/ChipSharp.Runtime.ArmV6M.csproj" />
     <Project Path="src/ChipSharp.Runtime.Atmega328p/ChipSharp.Runtime.Atmega328p.csproj" />
     <Project Path="src/ChipSharp.Runtime.Avr/ChipSharp.Runtime.Avr.csproj" />

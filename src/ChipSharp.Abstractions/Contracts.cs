@@ -69,3 +69,23 @@ public interface IArchRuntime : INamedComponent
     RuntimeSources InterruptEntry(TargetDescription target);
     RuntimeSources Atomics(TargetDescription target);
 }
+
+/// <summary>
+/// A chip runtime that has the live loader (<c>chipsharp run --live</c>): the files an interpreter firmware adds to the
+/// runtime's (<see cref="IArchRuntime.Startup"/>) so that a program in bytecode can be uploaded over the console's
+/// serial link and run without flashing the firmware again. They are src/ChipSharp.Runtime.Shared's chipsharp_live.h
+/// and chipsharp_live.c (the protocol, the checks, the two slots) and the chip's hooks (where the program is kept, how
+/// that memory is written, the console's input); the VM calls chipsharp_live_start, _program, _poll and _wait, which
+/// chipsharp_live.h describes. A program built ahead of time has none of it.
+/// </summary>
+public interface ILiveLoaderRuntime
+{
+    /// <summary>The loader's files, for <paramref name="target"/>.</summary>
+    RuntimeSources LiveLoader(TargetDescription target);
+
+    /// <summary>
+    /// Where the chip keeps an uploaded program and why there, for messages and the docs: "flash, two 64 KB slots after
+    /// the firmware".
+    /// </summary>
+    string LiveStore { get; }
+}

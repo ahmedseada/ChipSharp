@@ -184,6 +184,31 @@ internal sealed class CNeeds(CTypes types, ISet<string> names, bool reentrant)
         return name;
     }
 
+    /// <summary>
+    /// The helper that divides two floats of <paramref name="type"/> (<c>cs_fdiv32</c>, <c>cs_fdiv64</c>) for a division
+    /// that may be 0 / 0 (<see cref="TirBinary.MayDivideZeroByZero"/>): clang 23.1 makes <c>(0.0 / x) * y</c> a zero
+    /// when x is never NaN, also when x is 0 (llvm-project's fix #202482 is not in release/23.x), so with clang the
+    /// division is a function it never inlines; with any other compiler, <c>a / b</c>.
+    /// </summary>
+    public string FloatDivision(TirType type)
+    {
+        var wanted = type == TirType.F32 ? "cs_fdiv32" : "cs_fdiv64";
+        if (_helpers.TryGetValue(wanted, out var name))
+        {
+            return name;
+        }
+
+        name = CTypes.Unique(names, wanted);
+        _helpers[wanted] = name;
+        var floatType = types.Of(type);
+        _helperDefinitions.Add(
+            "/* a / b of floats that may be 0 / 0: clang 23.1 makes (0.0 / b) * c a zero when b is never NaN, also when b " +
+            "is 0 (llvm-project #202482), unless it cannot see the division */\n" +
+            $"#ifdef __clang__\n__attribute__((noinline)) static {floatType} {name}({floatType} a, {floatType} b)\n{{\n" +
+            $"    return a / b;\n}}\n#else\n#define {name}(a, b) ((a) / (b))\n#endif\n");
+        return name;
+    }
+
     /// <summary>Writes the declarations: the C library's, then the runtime's, then the function pointer typedefs.</summary>
     public void WriteDeclarations(StringBuilder text, ISet<string> declaredByModule)
     {

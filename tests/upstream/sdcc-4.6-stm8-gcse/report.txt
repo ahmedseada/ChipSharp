@@ -1,0 +1,29 @@
+Upstream text, not filed. Where: SDCC's bug tracker, https://sourceforge.net/p/sdcc/bugs/ (category: stm8).
+Checked on 2026-11-28 with SDCC 4.6.0 #16555 (MINGW64), run in SDCC's own uCsim (ucsim_stm8 -t STM8S103).
+
+------------------------------------------------------------------------------------------------------------------------
+Title: stm8: global common subexpression elimination drops a store in a loop
+
+gcse.c (951 lines) is C from ChipSharp's C code generator (a random C# program, its fuzz test's seed 51) with the
+test console and a report() that writes each value on UART1; it has its main() and needs nothing else. It is not
+reduced: deleting lines while the output differs only led to programs that read a variable no line sets.
+
+  $ sdcc -mstm8 --opt-code-size --out-fmt-ihx gcse.c
+  $ ucsim_stm8 -t STM8S103 -q -S uart=1,out=uart.txt -G gcse.ihx < NUL
+
+Each line of uart.txt is a report: 2 hex digits of its kind (01: an int printed, 08: a line's end), 8 of its value.
+With --opt-code-size the 9th is 0100007fff; with --opt-code-size --nogcse it is 010000ffff, and all 217 are what
+clang's build of the same C prints on the PC (Zig 0.17.1's clang 22, -O0, a report() that prints the same lines).
+
+That value is s_V_3 (the C# `ushort us`), which Program_F0 sets in a loop and prints after it:
+
+  IL_00b2:
+      { ... uint8_t t136 = (int32_t)t131 < (int32_t)t135; if (!t136) goto IL_00bb; }
+      { ... s_V_2 = t126; s_V_3 = (uint16_t)-1; ... s_V_7 = t130; goto IL_00b2; }
+
+SDCC's code prints the value s_V_3 had before the loop (0x7fff, not 0xffff), in uCsim and in ChipSharp's own STM8
+simulator alike.
+
+------------------------------------------------------------------------------------------------------------------------
+ChipSharp's workaround: the STM8 compiles with --nogcse (and --nogenconstprop, which another seed needed), see
+targets/arch/stm8.json; DifferentialFuzzTests keeps seed 51.

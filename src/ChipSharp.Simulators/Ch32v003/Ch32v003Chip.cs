@@ -27,8 +27,10 @@ namespace ChipSharp.Simulators.Ch32v003;
 /// (AHBPCENR, APB2PCENR, APB1PCENR: a register of a peripheral used with its clock off stops the run, as the chip would
 /// ignore it) and RSTSCKR (LSION, LSIRDY at once). The CPU runs at HCLK; its changes are printed
 /// ("CPU clock 48 MHz"). FLASH: ACTLR's LATENCY, which must be 1 for SYSCLK above 24 MHz (RM 16.3.1): a run at 48 MHz
-/// with 0 stops, as the chip would misread its flash; KEYR's keys unlock CTLR; erasing and programming are not simulated
-/// (STRT, PG, FTPG and FTER stop the run); OBR and WPR give the option bytes.
+/// with 0 stops, as the chip would misread its flash; KEYR's keys unlock CTLR, MODEKEYR's then fast programming: a 64-byte
+/// page erased (FTER) and programmed from its buffer (FTPG, BUFRST, BUFLOAD), 3 ms each, with a line printed ("flash: erased
+/// 64 bytes at 0x08003000"); the standard erase and programming (PG, PER, MER) and the option bytes' stop the run; OBR
+/// and WPR give the option bytes.
 /// </para>
 /// <para>
 /// Time: the core's cycles at HCLK, and a load or store 1 more (2 for a peripheral's register, LATENCY more for flash);
@@ -47,6 +49,13 @@ public sealed class Ch32v003Chip : SimulatedChip, IRiscVBus
         Apb2Tim1 = 1 << 11, Apb2Spi1 = 1 << 12, Apb2Usart1 = 1 << 14;
     private const uint Apb1Tim2 = 1, Apb1Wwdg = 1 << 11, Apb1I2c1 = 1 << 21, Apb1Pwr = 1 << 28;
     private const uint FlashKey1 = 0x4567_0123, FlashKey2 = 0xCDEF_89AB;
+
+    // FLASH_CTLR's bits (RM 16.5.5): STRT, LOCK, FLOCK (fast programming locked), FTPG, FTER, BUFLOAD, BUFRST; STATR's BSY.
+    private const uint FlashStart = 1 << 6, FlashLock = 1 << 7, FlashFastLock = 1 << 15, FlashPagePg = 1 << 16,
+        FlashPageEr = 1 << 17, FlashBufLoad = 1 << 18, FlashBufReset = 1 << 19, FlashBusy = 1;
+
+    /// <summary>A fast-programming page: 64 bytes.</summary>
+    private const uint FlashPageSize = 64;
 
     /// <summary>The unique ID ESIG gives (UNIID1-3): a fixed one.</summary>
     private static readonly uint[] UniqueId = [0x4C43_5743, 0x3330_3056, 0x5349_4D20];
@@ -81,6 +90,9 @@ public sealed class Ch32v003Chip : SimulatedChip, IRiscVBus
     private uint _flashStatr = 0x8000;
     private uint _flashAddress;
     private int _flashKeys;
+    private int _flashModeKeys;
+    private long _flashBusyUntil;
+    private readonly byte[] _flashBuffer = new byte[FlashPageSize];
     private uint _systemClockSource;
     private long _sysclk = Ch32v003Map.HsiHz;
     private long _hclk = Ch32v003Map.HsiHz / 3;
@@ -197,6 +209,22 @@ public sealed class Ch32v003Chip : SimulatedChip, IRiscVBus
     public override SerialMonitor? SerialOutput => _usart.Output;
 
     public override int ImageBytes => _imageBytes;
+
+    /// <summary>The flash, which the program programs (the live loader's store).</summary>
+    public override byte[]? KeptMemory => _flash;
+
+    /// <summary>The flash kept, but for the bytes the image has (flashed over it).</summary>
+    public override void RestoreKeptMemory(byte[] kept)
+    {
+        ArgumentNullException.ThrowIfNull(kept);
+        for (var i = 0; i < Math.Min(kept.Length, _flash.Length); i++)
+        {
+            if (!_flashLoaded[i])
+            {
+                _flash[i] = kept[i];
+            }
+        }
+    }
 
     /// <summary>I2C0: I2C1's bus, SDA on PC1 and SCL on PC2.</summary>
     public override IReadOnlyList<I2cBus> I2cBuses => [_i2c.Bus];
@@ -316,6 +344,7 @@ public sealed class Ch32v003Chip : SimulatedChip, IRiscVBus
 
         var deadline = Math.Min(limit, _nextPeripheralEvent);
         var hooks = Hooks is not null;
+        var profiler = Profiler;
         while (true)
         {
             if (_checkInterrupts)
@@ -330,12 +359,14 @@ public sealed class Ch32v003Chip : SimulatedChip, IRiscVBus
                 RunHook((int)pc);
             }
 
+            var stackPointer = _cpu.X[2];
             var cycles = _cpu.Step();
             if (_latency != 0 && FlashOffset(pc) < Ch32v003Map.FlashSize)
             {
                 cycles += FetchWaits(pc);
             }
 
+            profiler?.Executed((int)pc, cycles, (int)stackPointer);
             AddCycles(cycles);
             if (_cpu.BreakHit)
             {
@@ -609,6 +640,14 @@ public sealed class Ch32v003Chip : SimulatedChip, IRiscVBus
         if ((ulong)sram + (uint)size <= (ulong)Ch32v003Map.SramSize)
         {
             WriteBytes(_sram, sram, size, value);
+            return;
+        }
+
+        var flash = FlashOffset(address);
+        if (flash < Ch32v003Map.FlashSize && size == 4 && (_flashCtlr & FlashPagePg) != 0 && (_flashCtlr & FlashFastLock) == 0)
+        {
+            // fast programming: a word written into the page's buffer, at its place in the page (RM 16.4.6)
+            BinaryPrimitives.WriteUInt32LittleEndian(_flashBuffer.AsSpan((int)(flash & (FlashPageSize - 1) & ~3u)), value);
             return;
         }
 
@@ -1065,7 +1104,7 @@ public sealed class Ch32v003Chip : SimulatedChip, IRiscVBus
     private uint ReadFlash(uint offset) => offset switch
     {
         0x00 => _latency,
-        0x0C => _flashStatr,
+        0x0C => _flashStatr | (Ticks < _flashBusyUntil ? FlashBusy : 0),
         0x10 => _flashCtlr,
         0x14 => _flashAddress,
         0x1C => OptionByteRegister(),
@@ -1101,17 +1140,93 @@ public sealed class Ch32v003Chip : SimulatedChip, IRiscVBus
                 _flashStatr &= ~(value & 0x30); // EOP and WRPRTERR: write 1 to clear
                 return;
             case 0x10:
-                if ((value & 0x0003_0041) != 0) // PG, STRT, FTPG, FTER
-                {
-                    Fail("the program started erasing or programming the flash (FLASH_CTLR), which the simulator does not simulate");
-                    return;
-                }
-
-                _flashCtlr = (_flashCtlr & 0x8080) | (value & 0x0000_1E36) | (value & 0x8080);
+                WriteFlashControl(value);
                 return;
             case 0x14:
                 _flashAddress = value;
                 return;
+            case 0x24:
+                // MODEKEYR: the same keys, after KEYR's, unlock fast programming (FLOCK)
+                _flashModeKeys = value == FlashKey1 ? 1 : value == FlashKey2 && _flashModeKeys == 1 ? 2 : 0;
+                if (_flashModeKeys == 2 && (_flashCtlr & FlashLock) == 0)
+                {
+                    _flashCtlr &= ~FlashFastLock;
+                }
+
+                return;
         }
+    }
+
+    /// <summary>
+    /// FLASH_CTLR (RM 16.5.5): LOCK and FLOCK set again lock it (they are cleared only by the keys); with it unlocked, fast
+    /// page erasing (FTER, then FTER | STRT at ADDR: 64 bytes, 3 ms) and fast page programming (FTPG | BUFRST empties the
+    /// page's buffer, each word written to the page goes into it, FTPG | BUFLOAD takes it, FTPG | STRT programs the page at
+    /// ADDR from it: 3 ms), as ch32v003fun's examples/flashtest does them. The standard ones (PG, PER, MER) and the option
+    /// bytes' are not simulated: they stop the run. Programming a page that is not erased stops the run too (the chip
+    /// would keep what both have: a page is erased first).
+    /// </summary>
+    private void WriteFlashControl(uint value)
+    {
+        if ((value & (FlashLock | FlashFastLock)) != 0)
+        {
+            _flashCtlr |= value & (FlashLock | FlashFastLock);
+            _flashKeys = 0;
+            _flashModeKeys = 0;
+        }
+
+        if ((value & 0x0000_0037) != 0) // PG, PER, MER, OPTPG, OPTER
+        {
+            Fail("the program started a standard erase or program of the flash (FLASH_CTLR's PG, PER, MER, OPTPG or OPTER), " +
+                "which the simulator does not simulate: it simulates fast page erasing and programming (FTER, FTPG)");
+            return;
+        }
+
+        var fast = value & (FlashPagePg | FlashPageEr | FlashBufLoad | FlashBufReset | FlashStart);
+        if (fast != 0 && (_flashCtlr & (FlashLock | FlashFastLock)) != 0)
+        {
+            _flashStatr |= 0x10; // WRPRTERR: locked
+            return;
+        }
+
+        _flashCtlr = (_flashCtlr & (FlashLock | FlashFastLock)) | (value & 0x0000_1E00) | (value & (FlashPagePg | FlashPageEr));
+        if ((value & FlashBufReset) != 0)
+        {
+            Array.Fill(_flashBuffer, (byte)0xFF);
+        }
+
+        if ((value & FlashStart) == 0)
+        {
+            return;
+        }
+
+        var page = FlashOffset(_flashAddress) & ~(FlashPageSize - 1);
+        if (page >= Ch32v003Map.FlashSize)
+        {
+            _flashStatr |= 0x10;
+            return;
+        }
+
+        if ((value & FlashPageEr) != 0)
+        {
+            Array.Fill(_flash, (byte)0xFF, (int)page, (int)FlashPageSize);
+            Print($"flash: erased {FlashPageSize} bytes at 0x{Ch32v003Map.FlashStart + page:x8}");
+        }
+        else if ((value & FlashPagePg) != 0)
+        {
+            for (var i = 0; i < FlashPageSize; i++)
+            {
+                if (_flash[page + i] != 0xFF)
+                {
+                    Fail($"the program programmed the flash page at 0x{Ch32v003Map.FlashStart + page:x8}, which was not erased");
+                    return;
+                }
+            }
+
+            _flashBuffer.CopyTo(_flash, (int)page);
+            Print($"flash: programmed {FlashPageSize} bytes at 0x{Ch32v003Map.FlashStart + page:x8}");
+        }
+
+        _flashBusyUntil = Ticks + 3 * TicksPerSecond / 1000;
+        _flashStatr |= 0x20; // EOP
     }
 }

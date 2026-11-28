@@ -95,6 +95,18 @@ public static class DefaultComponents
     /// </summary>
     public static ComponentRegistry CreateFlasherRegistry() => RegisterFlashers(new ComponentRegistry());
 
+    /// <summary>
+    /// The chip runtimes with the live loader (<c>chipsharp run --live</c>): each one's files for an interpreter firmware,
+    /// and where it keeps an uploaded program.
+    /// </summary>
+    public static IReadOnlyList<IArchRuntime> LiveLoaderRuntimes { get; } =
+        [new Rp2040Runtime(), new Atmega328pRuntime(), new Esp32c5Runtime(), new Ch32v003Runtime(), new Stm8s103Runtime()];
+
+    /// <summary>The live loader of the runtime <paramref name="runtime"/> (a target's "runtime"); null when it has none.</summary>
+    public static ILiveLoaderRuntime? LiveLoader(string? runtime) =>
+        LiveLoaderRuntimes.FirstOrDefault(r => string.Equals(r.Name, runtime, StringComparison.OrdinalIgnoreCase))
+            as ILiveLoaderRuntime;
+
     /// <summary>The file extension of the image format <paramref name="name"/> (without the dot): its name unless it says another.</summary>
     public static string ImageExtension(string name) =>
         new IImageFormat[] { new Uf2ImageFormat(), new IntelHexImageFormat(), new EspImageFormat(), new BinImageFormat() }

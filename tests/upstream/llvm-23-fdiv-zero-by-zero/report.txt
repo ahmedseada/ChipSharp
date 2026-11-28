@@ -1,0 +1,52 @@
+Upstream text, not filed. Where: https://github.com/llvm/llvm-project/issues/new (milestone "LLVM 23.x Release"),
+or as a comment on https://github.com/llvm/llvm-project/pull/202482 with the line "/cherry-pick bcb4e7d061ac22bce4ac65f5158a4746fb0edc0f".
+Checked on 2026-11-28 against: clang 23.1.6 (5b10d2d74929eae78912771222c9855af97496f4), release/23.x at
+f4215f9f611b (no CanIgnoreZeroByZeroNan in InstCombineSimplifyDemanded.cpp), main at 765cd7a687f1 (fixed), clang
+22.1.8 (Zig 0.17.1's: not affected, the fmul use of SimplifyDemandedFPClass came with 302ff8fd0056, #177490).
+
+------------------------------------------------------------------------------------------------------------------------
+Title: [23.x] Backport #202482: InstCombine folds 0.0 / x to a signed zero when x may be zero (0/0 = NaN lost)
+
+LLVM 23.1.6 miscompiles `(0.0 / (double)i) * y` for i == 0: the result is 0.0 instead of NaN, at -O1 and above, on
+every target (seen on x86_64-pc-windows-msvc, thumbv6m-none-eabi and riscv32-unknown-elf).
+
+SimplifyDemandedUseFPClass's FDiv case folds `+0 / x` to `copysign(0, x)` when x is known never NaN (a sitofp, a
+uitofp, ...), without requiring x to be non-zero, and since 302ff8fd0056 (#177490) visitFMul runs
+SimplifyDemandedInstructionFPClass, so the fold fires for every single-use fdiv that feeds an fmul. 0.0 / 0.0 is NaN.
+
+Reproducer (repro.ll):
+
+  define double @f(i32 %i, double %y) {
+    %d = sitofp i32 %i to double
+    %q = fdiv double 0.000000e+00, %d
+    %r = fmul double %q, %y
+    ret double %r
+  }
+
+  define float @g(i32 %i, float %y) {
+    %d = uitofp i32 %i to float
+    %q = fdiv float 0.000000e+00, %d
+    %r = fmul float %q, %y
+    ret float %r
+  }
+
+`clang -O2 -S -emit-llvm repro.ll` with 23.1.6 (the change is made by the first InstCombinePass, per
+-mllvm -print-changed):
+
+  %q = call double @llvm.copysign.f64(double 0.000000e+00, double %d)   ; f(0, 3.0) = 0.0, should be NaN
+  %r = fmul float %y, 0.000000e+00                                       ; g(0, 3.0) = 0.0, should be NaN
+
+The same in C, `double repro(int i, double y) { return (0.0 / (double)i) * y; }`, also folds (see repro.c).
+
+This is fixed on main by bcb4e7d061ac22bce4ac65f5158a4746fb0edc0f ("[InstCombine] Fix 0.0 / x -> 0 folds when the
+divisor may be zero", #202482, 2026-07-18), which is not on release/23.x as of 23.1.6. Please cherry-pick it to
+release/23.x; it applies to InstCombineSimplifyDemanded.cpp as it is there (the FDiv case is unchanged since the
+branch) and comes with its tests (simplify-demanded-fpclass-fdiv.ll).
+
+------------------------------------------------------------------------------------------------------------------------
+ChipSharp's workaround (until the clang it finds has the fix): a division that may be 0 / 0 is
+llvm.experimental.constrained.fdiv with round.tonearest and fpexcept.ignore, which LLVM 23.1's KnownFPClass and
+SimplifyDemandedUseFPClass do not look into, still constant-folded and CSE'd, compiled as fdiv on every target
+(src/ChipSharp.Backend.Llvm/LlvmFloatDivision.cs); C compiled by clang (target host-c) calls cs_fdiv32/cs_fdiv64,
+functions clang does not inline (CNeeds.FloatDivision). Tests: tests/ChipSharp.Tests/Backends/ZeroByZeroTests.cs and
+DifferentialFuzzTests' seed 105.

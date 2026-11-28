@@ -17,6 +17,7 @@ public sealed class PinPullLinkTests : ConformanceTests
     private const string Symbol = "ChipSharp_Runtime_PinInputPull";
 
     [ChipTheory("chip")]
+    [RunsLong]
     public void A_program_that_never_asks_for_a_pull_has_no_code_for_one(string target)
     {
         var chip = ChipSimulators.Get(target);

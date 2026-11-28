@@ -75,6 +75,9 @@ public abstract class SimulatedChip
     /// </summary>
     public IReadOnlyDictionary<int, Action<SimulatedChip>>? Hooks { get; set; }
 
+    /// <summary>Told of every instruction the CPU runs (see <see cref="ICycleProfiler"/>); null for none.</summary>
+    public ICycleProfiler? Profiler { get; set; }
+
     /// <summary>The simulated time in nanoseconds, as the devices on the chip's buses count it.</summary>
     public double Nanoseconds => Ticks * 1e9 / TicksPerSecond;
 
@@ -92,6 +95,25 @@ public abstract class SimulatedChip
 
     /// <summary>The analog inputs, by pin name, and the volts a reading of the full scale would be; null for none.</summary>
     public virtual Devices.AnalogInputs? Analog => null;
+
+    /// <summary>
+    /// The memory the chip keeps when the power goes, which a program writes (the CH32V003's flash, the ESP32-C5's SPI
+    /// flash, the STM8S103's EEPROM), for --flash-file; null when the chip has none the simulator writes.
+    /// </summary>
+    public virtual byte[]? KeptMemory => null;
+
+    /// <summary>
+    /// Puts <paramref name="kept"/> (what <see cref="KeptMemory"/> was at the end of a run before) back, as the chip finds it
+    /// after a reset: the image's own bytes stay as they are (it was flashed over them).
+    /// </summary>
+    public virtual void RestoreKeptMemory(byte[] kept)
+    {
+        ArgumentNullException.ThrowIfNull(kept);
+        if (KeptMemory is { } memory)
+        {
+            kept.AsSpan(0, Math.Min(kept.Length, memory.Length)).CopyTo(memory);
+        }
+    }
 
     /// <summary>Whether events from outside (inputs, text to send) are still to come: what could wake a sleeping chip.</summary>
     protected bool InputsAhead => _externalEvents > 0;

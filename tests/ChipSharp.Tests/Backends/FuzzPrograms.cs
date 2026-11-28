@@ -28,6 +28,12 @@ internal static class FuzzPrograms
     /// </summary>
     public static Shape Stm8 { get; } = new(Functions: 2, Statements: 6, Longs: false, Floats: true, Doubles: false);
 
+    /// <summary>
+    /// The STM8's shape before floats were in it: the integers up to 32 bits alone. The seeds that found SDCC's mistakes
+    /// on the STM8 (DifferentialFuzzTests.Stm8IntegerSeeds) are of this shape; a seed of another shape is another program.
+    /// </summary>
+    public static Shape Stm8Integers { get; } = new(Functions: 2, Statements: 6, Longs: false, Floats: false, Doubles: false);
+
     /// <summary>The program of <paramref name="seed"/>.</summary>
     public static string Make(int seed, Shape shape) => new Generator(new Random(seed), shape).Program();
 

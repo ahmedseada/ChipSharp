@@ -27,8 +27,28 @@ namespace ChipSharp.Runtime.Rp2040;
 /// Console.Read).</item>
 /// </list>
 /// </summary>
-public sealed class Rp2040Runtime : IArchRuntime
+public sealed class Rp2040Runtime : IArchRuntime, ILiveLoaderRuntime
 {
+    /// <summary>The live loader's C file, the same on every chip (src/ChipSharp.Runtime.Shared), and its header.</summary>
+    public const string LiveFileName = "chipsharp_live.c";
+
+    public const string LiveHeaderFileName = "chipsharp_live.h";
+
+    /// <summary>The live loader's hooks on this chip: two 64 KB slots of flash after the firmware, written through the ROM.</summary>
+    public const string LiveHooksFileName = "rp2040_live.c";
+
+    /// <inheritdoc />
+    public string LiveStore =>
+        "flash: two 64 KB slots after the firmware (section .chipsharp_live), erased and programmed with the boot ROM's " +
+        "flash functions from RAM, XIP off; the VM reads the program in place";
+
+    /// <summary>The live loader (<see cref="ILiveLoaderRuntime"/>): chipsharp_live.c and .h, and <see cref="LiveHooksFileName"/>.</summary>
+    public RuntimeSources LiveLoader(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return new RuntimeSources([Source(LiveHeaderFileName), Source(LiveFileName), Source(LiveHooksFileName)]);
+    }
+
     /// <summary>The C file with the chip's start-up and runtime functions.</summary>
     public const string SourceFileName = "rp2040_runtime.c";
 
