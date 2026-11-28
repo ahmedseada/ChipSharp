@@ -1,6 +1,6 @@
 // ChipSharp's float routines for SDCC: IEEE 754 single precision, bit for bit as .NET computes on a PC, in place of
-// SDCC's own (lib/src/_fsadd.c and the others), which round otherwise (they drop the bits a sum shifts out, add 2 for
-// a 1 shifted out of a product), flush subnormal numbers to zero and do not carry NaN and infinity through. SDCC calls
+// SDCC's own (lib/src/_fsadd.c and the others), which do not round to nearest (a sum or a conversion adds 2 for each 1
+// it shifts out), flush subnormal numbers to zero and do not carry NaN and infinity through. SDCC calls
 // these helpers for C's float operators (__fsadd for +, __fs2slong for a float made a long, ...); the program's library
 // is searched before SDCC's, so each one here takes the place of SDCC's of the same name. The C code generator calls
 // them by name, as SDCC's own simplifications of float expressions are not IEEE 754's (x * 0.0f is 0, x != x is

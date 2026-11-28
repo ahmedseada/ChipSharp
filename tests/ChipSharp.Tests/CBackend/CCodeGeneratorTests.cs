@@ -335,6 +335,76 @@ public sealed class CCodeGeneratorTests
         Assert.Contains("#ifdef __clang__\n#pragma STDC FP_CONTRACT OFF\n#endif\n", code);
     }
 
+    /// <summary>
+    /// With SDCC ("toolchain": "sdcc", "c.floatRoutines" "ieee" by default) a float operation calls the IEEE 754
+    /// routine by the name SDCC would call for its operator, a comparison tests bits of chipsharp_float_compare, a
+    /// conversion calls a routine that saturates itself, -0.0 - x is -x, and a NaN constant has its own bits; with
+    /// "c.floatRoutines": "sdcc", C's operators and the file's helpers, as with any other compiler.
+    /// </summary>
+    [Fact]
+    public void With_SDCC_float_operations_call_the_IEEE_routines_by_name_unless_the_target_keeps_SDCCs()
+    {
+        var sdcc = CTargets.Make("chip", pointerSize: 2, toolchain: "sdcc");
+        var sdccRoutines = CTargets.Make("chip", pointerSize: 2, toolchain: "sdcc", c: new JsonObject { ["floatRoutines"] = "sdcc" });
+        string Line(Func<TirModule, TirFunction> add, TargetDescription target) =>
+            Definition(Generate(WithFunction(add), target), "Program_F").Split('\n')[3].Trim();
+        string ConvertLine(TirType from, TirType to, bool unsigned, TargetDescription target) =>
+            Generate(WithFunction(module => LlvmSamples.AddConvert(module, from, to, unsigned)), target).Split('\n')
+                .Single(line => line.Contains(" t0 = ", StringComparison.Ordinal)).Trim();
+        Func<TirModule, TirFunction> Compare(TirCompareOp op) => module =>
+        {
+            var function = module.AddFunction("Program.F", TirType.Bool, ("a", TirType.F32), ("b", TirType.F32));
+            var ir = new TirBuilder(function.AddBlock("entry"));
+            ir.Return(ir.Compare(op, function.Parameters[0], function.Parameters[1]));
+            return function;
+        };
+        Func<TirModule, TirFunction> Negate = module =>
+        {
+            var function = module.AddFunction("Program.F", TirType.F32, ("a", TirType.F32));
+            var ir = new TirBuilder(function.AddBlock("entry"));
+            ir.Return(ir.Binary(TirBinaryOp.Sub, ir.Const(TirType.F32, -0.0), function.Parameters[0]));
+            return function;
+        };
+
+        Assert.Equal("float t0 = __fsadd(p_a, p_b);", Line(Binary(TirBinaryOp.Add, TirType.F32), sdcc));
+        Assert.Equal("float t0 = __fsdiv(p_a, p_b);", Line(Binary(TirBinaryOp.Div, TirType.F32), sdcc));
+        Assert.Matches(@"\n        float t\d+ = -p_a;\n", DefinitionOf(Negate, sdcc));
+        Assert.Equal("uint8_t t0 = (chipsharp_float_compare(p_a, p_b) & 3) != 0;", Line(Compare(TirCompareOp.Le), sdcc));
+        Assert.Equal("uint8_t t0 = (chipsharp_float_compare(p_a, p_b) & 14) != 0;", Line(Compare(TirCompareOp.GeUnsigned), sdcc));
+        Assert.Equal("uint8_t t0 = (chipsharp_float_compare(p_a, p_b) & 13) != 0;", Line(Compare(TirCompareOp.Ne), sdcc));
+        Assert.Equal("uint32_t t0 = (uint32_t)__fs2slong(p_x);",
+            ConvertLine(TirType.F32, TirType.I32, false, sdcc));
+        Assert.Equal("uint64_t t0 = (uint64_t)__fs2ulonglong(p_x);",
+            ConvertLine(TirType.F32, TirType.I64, true, sdcc));
+        Assert.Equal("float t0 = __slong2fs((int32_t)p_x);",
+            ConvertLine(TirType.I32, TirType.F32, false, sdcc));
+        Assert.Equal("float t0 = __uchar2fs(p_x);",
+            ConvertLine(TirType.I8, TirType.F32, true, sdcc));
+        var code = Generate(WithFunction(Binary(TirBinaryOp.Mul, TirType.F32)), sdcc);
+        Assert.Contains("float __fsmul(float a, float b);\n", code);
+        Assert.DoesNotContain("cs_f32_to", code);
+
+        var nan = Generate(WithFunction(module =>
+        {
+            var function = module.AddFunction("Program.F", TirType.F32);
+            var ir = new TirBuilder(function.AddBlock("entry"));
+            ir.Return(ir.Const(TirType.F32, float.NaN));
+            return function;
+        }), sdcc);
+        Assert.Contains("static const union { uint32_t bits; float value; } cs_float_ffc00000 = { 0xffc00000ul };", nan);
+        Assert.Contains("return cs_float_ffc00000.value;", nan);
+
+        Assert.Equal("float t0 = p_a + p_b;", Line(Binary(TirBinaryOp.Add, TirType.F32), sdccRoutines));
+        Assert.Equal("uint8_t t0 = p_a <= p_b;", Line(Compare(TirCompareOp.Le), sdccRoutines));
+        Assert.Equal("uint32_t t0 = cs_f32_to_i32(p_x);",
+            ConvertLine(TirType.F32, TirType.I32, false, sdccRoutines));
+
+        var wrong = Assert.Throws<ChipSharpException>(() => Generate(WithFunction(Binary(TirBinaryOp.Add, TirType.F32)),
+            CTargets.Make("chip", pointerSize: 2, toolchain: "sdcc", c: new JsonObject { ["floatRoutines"] = "fast" })));
+        Assert.Equal("Target 'chip': 'c.floatRoutines' must be \"ieee\" (IEEE 754 floats, bit for bit as .NET computes " +
+            "them) or \"sdcc\" (SDCC's own float routines, smaller, not IEEE 754).", wrong.Message);
+    }
+
     // ---- memory ----
 
     [Fact]

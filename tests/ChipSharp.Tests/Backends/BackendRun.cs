@@ -6,6 +6,7 @@ using ChipSharp.Frontend.Analysis;
 using ChipSharp.Frontend.Il;
 using ChipSharp.Frontend.Lowering;
 using ChipSharp.Ir;
+using ChipSharp.Runtime.Stm8;
 using ChipSharp.Simulators;
 using ChipSharp.Tests.Lowering;
 using ChipSharp.Tests.Sdcc;
@@ -101,14 +102,15 @@ internal static class BackendRun
 
         try
         {
+            // the runtimes' fmodf (C#'s % on floats; SDCC's libraries have none), a library file: linked when called
             var code = new CCodeGenerator().Generate(module, description);
             return (module, new SdccToolchain(new SdccToolchainOptions
             {
                 OutputFolder = folder,
                 ProgramName = file,
                 CacheFolder = Cache,
-            }).Build(new GeneratedCode([.. code.Files, ChipConsole.File(module, description), report ?? ChipConsole.ReportFile]),
-                description), null);
+            }).Build(new GeneratedCode([.. code.Files, ChipConsole.File(module, description), report ?? ChipConsole.ReportFile,
+                Stm8Runtime.Source(Stm8Runtime.FmodfFileName)]), description), null);
         }
         catch (ChipSharpException e) when (BackendSkips.Classify(e.Message) is var reason && reason != BackendSkips.Other)
         {

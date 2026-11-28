@@ -1,6 +1,7 @@
 using System.Globalization;
 using ChipSharp.Abstractions;
 using ChipSharp.Build;
+using ChipSharp.Tests.Build;
 using ChipSharp.Tests.CBackend;
 using ChipSharp.Tests.Sdcc;
 using ChipSharp.Tests.Simulators;
@@ -129,7 +130,14 @@ public sealed class SdccFloatCostTests(ITestOutputHelper output) : IDisposable
     [SdccFact]
     public void On_the_PFS154_a_float_sum_does_not_fit_its_128_bytes_of_RAM_with_either_routines()
     {
-        var targets = TargetsWithSdccFloats();
+        var targets = TargetFiles.WithShipped(Path.Combine(_scratch, "targets"), ("pfs154-sdcc-floats", """
+            {
+              // pfs154-bare with SDCC's own float routines, which are not IEEE 754's
+              "name": "pfs154-sdcc-floats",
+              "inherits": "pfs154-bare",
+              "c": { "floatRoutines": "sdcc" }
+            }
+            """));
         var folder = Path.Combine(_scratch, "pfs154");
         Directory.CreateDirectory(folder);
         var dll = Path.Combine(folder, "Sum.dll");
@@ -160,35 +168,5 @@ public sealed class SdccFloatCostTests(ITestOutputHelper output) : IDisposable
             Assert.StartsWith($"Sum does not fit in target '{target}': its variables (", failure.Message, StringComparison.Ordinal);
             Assert.Contains("bytes more than the target's 128 bytes", failure.Message, StringComparison.Ordinal);
         }
-    }
-
-    /// <summary>
-    /// The shipped targets, and two boards of the tests' that keep SDCC's own float routines: pfs154-sdcc-floats and
-    /// stm8s103-sdcc-floats, which inherit pfs154-bare and stm8s103-board.
-    /// </summary>
-    private string TargetsWithSdccFloats()
-    {
-        var folder = Path.Combine(_scratch, "targets");
-        var shipped = Path.Combine(AppContext.BaseDirectory, "targets");
-        foreach (var file in Directory.EnumerateFiles(shipped, "*.json", SearchOption.AllDirectories))
-        {
-            var copy = Path.Combine(folder, Path.GetRelativePath(shipped, file));
-            Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
-            File.Copy(file, copy);
-        }
-
-        foreach (var (name, inherits) in new[] { ("pfs154-sdcc-floats", "pfs154-bare"), ("stm8s103-sdcc-floats", "stm8s103-board") })
-        {
-            File.WriteAllText(Path.Combine(folder, "board", name + ".json"), $$"""
-                {
-                  // {{inherits}} with SDCC's own float routines, which are not IEEE 754's
-                  "name": "{{name}}",
-                  "inherits": "{{inherits}}",
-                  "c": { "floatRoutines": "sdcc" }
-                }
-                """);
-        }
-
-        return folder;
     }
 }

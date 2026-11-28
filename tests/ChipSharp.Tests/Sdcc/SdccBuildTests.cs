@@ -153,6 +153,37 @@ public sealed class SdccBuildTests : IDisposable
         }
     }
 
+    /// <summary>
+    /// A float sum in C (which SDCC makes a call of __fsadd) links ChipSharp's IEEE 754 __fsadd from the program's
+    /// library, and the toolchain compiles only it and the routines it calls; a program without floats compiles none,
+    /// and a target that keeps SDCC's own routines ("c.floatRoutines": "sdcc") none either, linking SDCC's _fsadd. On the
+    /// STM8: on the PFS154 a float sum does not fit 128 bytes of RAM either way (SdccFloatCostTests).
+    /// </summary>
+    [SdccFact]
+    public void A_float_program_links_ChipSharps_routines_it_calls_and_only_those_are_compiled()
+    {
+        var target = SdccPrograms.Stm8s103;
+        var sum = new GeneratedCode([new GeneratedFile("sum.c", "volatile float a = 1.5f, b = 2.25f;\n\n" +
+            "void main(void)\n{\n    a = a + b;\n}\n")]);
+
+        var binary = SdccPrograms.Build(target, Path.Combine(_scratch, "ieee"), sum);
+        var map = File.ReadAllText(Path.ChangeExtension(binary.Path, ".map"));
+        Assert.Contains("[ sdcc_float___fsadd.c.rel ]", map);
+        Assert.Contains("[ sdcc_float_chipsharp_float_round", map); // the map keeps 32 characters of a name
+        Assert.DoesNotContain("[ _fsadd.rel ]", map);
+        Assert.Equal(["sdcc_float___fsadd.c", "sdcc_float_chipsharp_float_nan.c", "sdcc_float_chipsharp_float_round.c",
+            "sdcc_float_chipsharp_float_unpack.c"],
+            Directory.GetFiles(Path.Combine(_scratch, "ieee"), "sdcc_float_*.c").Select(Path.GetFileName).Order(StringComparer.Ordinal));
+
+        SdccPrograms.Build(target, Path.Combine(_scratch, "none"));
+        Assert.Empty(Directory.GetFiles(Path.Combine(_scratch, "none"), "sdcc_float_*"));
+
+        var own = SdccPrograms.Build(CBackend.CSdcc.WithC(target, SdccSettings.FloatRoutinesKey, "sdcc"),
+            Path.Combine(_scratch, "sdcc"), sum);
+        Assert.Empty(Directory.GetFiles(Path.Combine(_scratch, "sdcc"), "sdcc_float_*"));
+        Assert.Contains("[ _fsadd.rel ]", File.ReadAllText(Path.ChangeExtension(own.Path, ".map")));
+    }
+
     [SdccFact]
     public void The_hex_image_of_an_SDCC_program_is_its_ihx_in_address_order_in_records_of_16_bytes()
     {
