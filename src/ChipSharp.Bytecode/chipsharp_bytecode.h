@@ -1,5 +1,5 @@
-/* chipsharp_bytecode.h: ChipSharp bytecode for the C VM, version 1, with the stable lists of
-   externals and data symbols of version 1.
+/* chipsharp_bytecode.h: ChipSharp bytecode for the C VM, version 2, with the stable lists of
+   externals and data symbols of version 2.
    Written by ChipSharp.Bytecode.BytecodeHeader from src/ChipSharp.Bytecode (OpcodeTable, BytecodeFormat,
    BytecodeAbi), whose XML docs say what everything means; do not edit: a test keeps it the same as what those
    write (CHIPSHARP_REGENERATE=1 writes it). */
@@ -8,8 +8,8 @@
 
 /* ---- the image ---- */
 
-#define CHIPSHARP_BYTECODE_VERSION 1
-#define CHIPSHARP_BYTECODE_ABI 1
+#define CHIPSHARP_BYTECODE_VERSION 2
+#define CHIPSHARP_BYTECODE_ABI 2
 #define CHIPSHARP_BYTECODE_MAGIC_0 'C'
 #define CHIPSHARP_BYTECODE_MAGIC_1 'S'
 #define CHIPSHARP_BYTECODE_MAGIC_2 'B'
@@ -25,76 +25,72 @@
 #define CHIPSHARP_BC_HEADER_RESERVED 18
 #define CHIPSHARP_BC_HEADER_SIZE 20
 
-/* the info block: the offset of each field in the image */
-#define CHIPSHARP_BC_INFO_INFO_SIZE 20
-#define CHIPSHARP_BC_INFO_ABI 22
-#define CHIPSHARP_BC_INFO_POINTER_SIZE 24
-#define CHIPSHARP_BC_INFO_MAX_ALIGNMENT 25
-#define CHIPSHARP_BC_INFO_METHOD_COUNT 26
-#define CHIPSHARP_BC_INFO_EXTERNAL_COUNT 28
-#define CHIPSHARP_BC_INFO_DATA_SYMBOL_COUNT 30
-#define CHIPSHARP_BC_INFO_INTERRUPT_COUNT 32
-#define CHIPSHARP_BC_INFO_RESERVED 34
-#define CHIPSHARP_BC_INFO_CODE_OFFSET 36
-#define CHIPSHARP_BC_INFO_CODE_SIZE 40
-#define CHIPSHARP_BC_INFO_CONST_OFFSET 44
-#define CHIPSHARP_BC_INFO_CONST_SIZE 48
-#define CHIPSHARP_BC_INFO_CONST_RELOCATED_START 52
-#define CHIPSHARP_BC_INFO_POOL_OFFSET 56
-#define CHIPSHARP_BC_INFO_POOL_COUNT 60
-#define CHIPSHARP_BC_INFO_STATICS_SIZE 64
-#define CHIPSHARP_BC_INFO_STATICS_INIT_OFFSET 68
-#define CHIPSHARP_BC_INFO_STATICS_INIT_SIZE 72
-#define CHIPSHARP_BC_INFO_RELOCATION_OFFSET 76
-#define CHIPSHARP_BC_INFO_RELOCATION_COUNT 80
-#define CHIPSHARP_BC_INFO_ROOT_OFFSET 84
-#define CHIPSHARP_BC_INFO_ROOT_COUNT 88
-#define CHIPSHARP_BC_INFO_METHOD_OFFSET 92
-#define CHIPSHARP_BC_INFO_EXTERNAL_OFFSET 96
-#define CHIPSHARP_BC_INFO_DATA_SYMBOL_OFFSET 100
-#define CHIPSHARP_BC_INFO_INTERRUPT_OFFSET 104
-#define CHIPSHARP_BC_INFO_NAMES_OFFSET 108
-#define CHIPSHARP_BC_INFO_NAMES_SIZE 112
-#define CHIPSHARP_BC_INFO_SIGNATURES_OFFSET 116
-#define CHIPSHARP_BC_INFO_SIGNATURES_SIZE 120
+/* the info block: CHIPSHARP_BC_INFO_FIELDS fields from CHIPSHARP_BC_INFO_OFFSET, each u16 in a SMALL image, else
+   u32; field i is at CHIPSHARP_BC_INFO_OFFSET + i * (SMALL ? 2 : 4). The sections follow it one after another:
+   methods, externals, data symbols, interrupts, relocations, roots, statics' initial values, then at the next
+   multiple of 8 the pool, at the next multiple of 8 the constant data, then the code and the names. */
 #define CHIPSHARP_BC_INFO_OFFSET 20
-#define CHIPSHARP_BC_INFO_BLOCK_SIZE 104
+#define CHIPSHARP_BC_INFO_FIELDS 15
+#define CHIPSHARP_BC_INFO_ABI 0
+#define CHIPSHARP_BC_INFO_MAX_ALIGNMENT 1
+#define CHIPSHARP_BC_INFO_METHOD_COUNT 2
+#define CHIPSHARP_BC_INFO_EXTERNAL_COUNT 3
+#define CHIPSHARP_BC_INFO_DATA_SYMBOL_COUNT 4
+#define CHIPSHARP_BC_INFO_INTERRUPT_COUNT 5
+#define CHIPSHARP_BC_INFO_RELOCATION_COUNT 6
+#define CHIPSHARP_BC_INFO_ROOT_COUNT 7
+#define CHIPSHARP_BC_INFO_POOL_COUNT 8
+#define CHIPSHARP_BC_INFO_STATICS_SIZE 9
+#define CHIPSHARP_BC_INFO_STATICS_INIT_SIZE 10
+#define CHIPSHARP_BC_INFO_CONST_SIZE 11
+#define CHIPSHARP_BC_INFO_CONST_RELOCATED_START 12
+#define CHIPSHARP_BC_INFO_CODE_SIZE 13
+#define CHIPSHARP_BC_INFO_NAMES_SIZE 14
 
 /* the header's flags */
 #define CHIPSHARP_BC_FLAG_POINTER_SIZE_MASK 0x3
 #define CHIPSHARP_BC_FLAG_BIG_ENDIAN 0x4
 #define CHIPSHARP_BC_FLAG_USES_HEAP 0x8
 #define CHIPSHARP_BC_FLAG_HAS_NAMES 0x10
+#define CHIPSHARP_BC_FLAG_SMALL 0x20
 #define CHIPSHARP_BC_POINTER_SIZE_2 0
 #define CHIPSHARP_BC_POINTER_SIZE_4 1
 #define CHIPSHARP_BC_POINTER_SIZE_8 2
 
-/* the tables' entries: their sizes and their fields' offsets */
-#define CHIPSHARP_BC_METHOD_ENTRY_SIZE 12
-#define CHIPSHARP_BC_METHOD_CODE_OFFSET 0
-#define CHIPSHARP_BC_METHOD_PARAMETER_CELLS 4
-#define CHIPSHARP_BC_METHOD_FRAME_CELLS 6
-#define CHIPSHARP_BC_METHOD_MAX_STACK 8
-#define CHIPSHARP_BC_METHOD_RETURN_CELLS 10
-#define CHIPSHARP_BC_METHOD_FLAGS 11
+/* a method entry: SMALL, 6 bytes: u16 code offset, u8 parameter cells, u8 frame cells, u8 stack cells, u8 return
+   cells (bits 0-6) and exported (bit 7); else 12 bytes: u32 code offset, u16 parameter cells, u16 frame cells,
+   u16 stack cells, u8 return cells, u8 flags */
+#define CHIPSHARP_BC_SMALL_METHOD_ENTRY_SIZE 6
+#define CHIPSHARP_BC_WIDE_METHOD_ENTRY_SIZE 12
+#define CHIPSHARP_BC_SMALL_METHOD_EXPORTED 0x80
 #define CHIPSHARP_BC_METHOD_FLAG_EXPORTED 0x1
-#define CHIPSHARP_BC_EXTERNAL_ENTRY_SIZE 4
-#define CHIPSHARP_BC_EXTERNAL_ABI_INDEX 0
-#define CHIPSHARP_BC_EXTERNAL_ARGUMENT_CELLS 2
-#define CHIPSHARP_BC_EXTERNAL_RETURN_CELLS 3
+
+/* an external: u16 its index in the stable list (or CHIPSHARP_BC_NOT_IN_ABI), u32 its signature: 3 bits a value,
+   the result in bits 0-2, then each parameter's until a 0 (CHIPSHARP_BC_SIG_...) */
+#define CHIPSHARP_BC_EXTERNAL_ENTRY_SIZE 6
+#define CHIPSHARP_BC_SIGNATURE_PARAMETERS 9
+#define CHIPSHARP_BC_SIG_VOID 0
+#define CHIPSHARP_BC_SIG_INT32 1
+#define CHIPSHARP_BC_SIG_INT64 2
+#define CHIPSHARP_BC_SIG_FLOAT32 3
+#define CHIPSHARP_BC_SIG_FLOAT64 4
+#define CHIPSHARP_BC_SIG_POINTER 5
+#define CHIPSHARP_BC_SIG_NATIVE_INT 6
+#define CHIPSHARP_BC_SIG_AGGREGATE 7
+
+/* a data symbol: u16 its index in the stable list; an interrupt: u16 the method, u16 its number */
 #define CHIPSHARP_BC_DATA_SYMBOL_ENTRY_SIZE 2
-#define CHIPSHARP_BC_INTERRUPT_ENTRY_SIZE 8
-#define CHIPSHARP_BC_INTERRUPT_METHOD 0
-#define CHIPSHARP_BC_INTERRUPT_RESERVED 2
-#define CHIPSHARP_BC_INTERRUPT_SYMBOL_OFFSET 4
-#define CHIPSHARP_BC_RELOCATION_SIZE 4
-#define CHIPSHARP_BC_ROOT_ENTRY_SIZE 8
+#define CHIPSHARP_BC_INTERRUPT_ENTRY_SIZE 4
 #define CHIPSHARP_BC_POOL_ENTRY_SIZE 8
 #define CHIPSHARP_BC_NOT_IN_ABI 0xFFFF
 
-/* a relocation: bits 0 to 29 the field's offset in the constant data, bits 30 and 31 its kind */
-#define CHIPSHARP_BC_RELOCATION_OFFSET_MASK 0x3FFFFFFF
-#define CHIPSHARP_BC_RELOCATION_KIND_SHIFT 30
+/* a relocation: SMALL a u16, bits 0-13 the field's offset in the constant data in pointer-sized words, bits 14-15
+   its kind; else a u32, bits 0-29 the offset in bytes, bits 30-31 the kind. A root: the offset of the first ref
+   in the statics, then the count, each u16 (SMALL) or u32 */
+#define CHIPSHARP_BC_SMALL_RELOCATION_OFFSET_MASK 0x3FFF
+#define CHIPSHARP_BC_SMALL_RELOCATION_KIND_SHIFT 14
+#define CHIPSHARP_BC_WIDE_RELOCATION_OFFSET_MASK 0x3FFFFFFF
+#define CHIPSHARP_BC_WIDE_RELOCATION_KIND_SHIFT 30
 #define CHIPSHARP_BC_RELOCATION_CONST 0
 #define CHIPSHARP_BC_RELOCATION_STATICS 1
 #define CHIPSHARP_BC_RELOCATION_SYMBOL 2
@@ -586,7 +582,7 @@
 #define CHIPSHARP_OP_STR_F_I32 0xF7
 #define CHIPSHARP_OP_STR_F_P 0xF8
 
-/* ---- the stable lists (version 1) ---- */
+/* ---- the stable lists (version 2) ---- */
 
 /* The runtime functions an image's externals table indexes, by their index: CHIPSHARP_ABI_EXTERNAL(INDEX, SYMBOL). */
 #define CHIPSHARP_ABI_EXTERNALS(CHIPSHARP_ABI_EXTERNAL) \
@@ -897,8 +893,14 @@
     CHIPSHARP_ABI_EXTERNAL(304, ChipSharp_Runtime_WriteString) \
     CHIPSHARP_ABI_EXTERNAL(305, ChipSharp_Runtime_WriteUInt32) \
     CHIPSHARP_ABI_EXTERNAL(306, ChipSharp_Runtime_WriteUInt64) \
+    CHIPSHARP_ABI_EXTERNAL(307, memcpy) \
+    CHIPSHARP_ABI_EXTERNAL(308, memmove) \
+    CHIPSHARP_ABI_EXTERNAL(309, memset) \
+    CHIPSHARP_ABI_EXTERNAL(310, chipsharp_fail) \
+    CHIPSHARP_ABI_EXTERNAL(311, chipsharp_heap_lock) \
+    CHIPSHARP_ABI_EXTERNAL(312, chipsharp_heap_unlock) \
 
-#define CHIPSHARP_ABI_EXTERNAL_COUNT 307
+#define CHIPSHARP_ABI_EXTERNAL_COUNT 313
 
 /* The runtime's data an image's data-symbol table indexes: CHIPSHARP_ABI_DATA_SYMBOL(INDEX, SYMBOL). */
 #define CHIPSHARP_ABI_DATA_SYMBOLS(CHIPSHARP_ABI_DATA_SYMBOL) \

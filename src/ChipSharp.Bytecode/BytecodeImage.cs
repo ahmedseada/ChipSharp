@@ -7,12 +7,29 @@ namespace ChipSharp.Bytecode;
 public sealed record MethodEntry(int CodeOffset, int ParameterCells, int FrameCells, int MaxStack, int ReturnCells,
     MethodFlags Flags);
 
-/// <summary>An externals table entry, as an image has it.</summary>
-public sealed record ExternalEntry(int AbiIndex, int ArgumentCells, int ReturnCells);
+/// <summary>An externals table entry, as an image has it: its stable index and its signature, unpacked.</summary>
+public sealed record ExternalEntry(int AbiIndex, uint Signature, ExternalSignature Returns,
+    IReadOnlyList<ExternalSignature> Parameters)
+{
+    /// <summary>The cells of its arguments, with pointers of <paramref name="pointerSize"/> bytes.</summary>
+    public int ArgumentCells(int pointerSize) => Parameters.Sum(p => Cells(p, pointerSize));
+
+    /// <summary>The cells of its result.</summary>
+    public int ReturnCells(int pointerSize) => Cells(Returns, pointerSize);
+
+    private static int Cells(ExternalSignature value, int pointerSize) => value switch
+    {
+        ExternalSignature.Void => 0,
+        ExternalSignature.Int64 or ExternalSignature.Float64 => 2,
+        ExternalSignature.Pointer or ExternalSignature.NativeInt => pointerSize == 8 ? 2 : 1,
+        _ => 1,
+    };
+}
 
 /// <summary>
 /// A bytecode image read and checked (<see cref="BytecodeFormat"/>): its magic, version, length and CRC-32, and every
-/// section inside it; with the tables as lists and the sections as offsets into <see cref="Bytes"/>.
+/// section inside it, found one after another; with the tables as lists and the sections as offsets into
+/// <see cref="Bytes"/>.
 /// </summary>
 public sealed class BytecodeImage
 {
@@ -31,24 +48,28 @@ public sealed class BytecodeImage
 
     public bool UsesHeap => (Flags & BytecodeFlags.UsesHeap) != 0;
 
+    public bool Small => (Flags & BytecodeFlags.Small) != 0;
+
     public int Entry { get; private init; }
 
     public int Abi { get; private init; }
+
+    public int MaxAlignment { get; private init; }
 
     public IReadOnlyList<MethodEntry> Methods { get; private init; } = [];
 
     public IReadOnlyList<ExternalEntry> Externals { get; private init; } = [];
 
-    /// <summary>Each external's signature (see <see cref="ExternalSignature"/>), e.g. <c>vpi</c>; empty without them.</summary>
-    public IReadOnlyList<string> Signatures { get; private init; } = [];
-
     public IReadOnlyList<int> DataSymbols { get; private init; } = [];
 
-    public IReadOnlyList<(int Method, string Symbol)> Interrupts { get; private init; } = [];
+    public IReadOnlyList<(int Method, int Interrupt)> Interrupts { get; private init; } = [];
 
     public IReadOnlyList<(long Offset, RelocationKind Kind)> Relocations { get; private init; } = [];
 
     public IReadOnlyList<(long Offset, long Count)> Roots { get; private init; } = [];
+
+    /// <summary>Where the tables end (the header, the info block and the tables before the statics' initial values).</summary>
+    public int TablesEnd { get; private init; }
 
     public int CodeOffset { get; private init; }
 
@@ -76,7 +97,7 @@ public sealed class BytecodeImage
     /// <summary>The method's name from the names section, or <c>m&lt;index&gt;</c>.</summary>
     public string MethodName(int index) => index < Names.Count ? Names[index] : $"m{index}";
 
-    /// <summary>The external's C symbol from the names section, or <c>x&lt;index&gt;</c> (with its stable index when it has one).</summary>
+    /// <summary>The external's C symbol from the names section, else from the stable list, else <c>x&lt;index&gt;</c>.</summary>
     public string ExternalName(int index) => Methods.Count + index < Names.Count
         ? Names[Methods.Count + index]
         : Externals[index].AbiIndex < BytecodeAbi.Externals.Count ? BytecodeAbi.Externals[Externals[index].AbiIndex] : $"x{index}";
@@ -102,111 +123,123 @@ public sealed class BytecodeImage
                 $"{BytecodeFormat.Version}.");
         }
 
-        var length = U32(bytes, BytecodeFormat.LengthOffset);
+        var length = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(BytecodeFormat.LengthOffset));
         if (length != bytes.Length)
         {
             throw new InvalidDataException($"The image says it has {length} bytes, but it has {bytes.Length}: it is cut short " +
                 "or has more after it.");
         }
 
-        var crc = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(BytecodeFormat.CrcOffset));
-        if (crc != Crc32.Compute(bytes.AsSpan(BytecodeFormat.HeaderSize)))
+        if (BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(BytecodeFormat.CrcOffset))
+            != Crc32.Compute(bytes.AsSpan(BytecodeFormat.HeaderSize)))
         {
             throw new InvalidDataException("The image's CRC-32 does not match its bytes: it is damaged.");
         }
 
-        var methodCount = U16(bytes, BytecodeFormat.Info.MethodCount);
-        var methodOffset = U32(bytes, BytecodeFormat.Info.MethodOffset);
+        var flags = (BytecodeFlags)U16(bytes, BytecodeFormat.FlagsOffset);
+        var small = (flags & BytecodeFlags.Small) != 0;
+        var word = flags.PointerSize();
+        var reader = new Reader(bytes, BytecodeFormat.InfoOffset, small);
+        var info = new long[BytecodeFormat.InfoFieldCount];
+        for (var i = 0; i < info.Length; i++)
+        {
+            info[i] = reader.Field();
+        }
+
+        int Info(int field) => checked((int)info[field]);
+
         var methods = new List<MethodEntry>();
-        for (var i = 0; i < methodCount; i++)
+        for (var i = 0; i < Info(BytecodeFormat.InfoField.MethodCount); i++)
         {
-            var at = methodOffset + i * BytecodeFormat.MethodEntrySize;
-            methods.Add(new MethodEntry(U32(bytes, at), U16(bytes, at + 4), U16(bytes, at + 6), U16(bytes, at + 8),
-                bytes[at + 10], (MethodFlags)bytes[at + 11]));
+            if (small)
+            {
+                var (code, parameters, frame, stack, last) = (reader.U16(), reader.U8(), reader.U8(), reader.U8(), reader.U8());
+                methods.Add(new MethodEntry(code, parameters, frame, stack, last & ~BytecodeFormat.SmallMethodExported,
+                    (last & BytecodeFormat.SmallMethodExported) != 0 ? MethodFlags.Exported : MethodFlags.None));
+            }
+            else
+            {
+                methods.Add(new MethodEntry(checked((int)reader.U32()), reader.U16(), reader.U16(), reader.U16(), reader.U8(),
+                    (MethodFlags)reader.U8()));
+            }
         }
 
-        var externalCount = U16(bytes, BytecodeFormat.Info.ExternalCount);
-        var externalOffset = U32(bytes, BytecodeFormat.Info.ExternalOffset);
         var externals = new List<ExternalEntry>();
-        for (var i = 0; i < externalCount; i++)
+        for (var i = 0; i < Info(BytecodeFormat.InfoField.ExternalCount); i++)
         {
-            var at = externalOffset + i * BytecodeFormat.ExternalEntrySize;
-            externals.Add(new ExternalEntry(U16(bytes, at), bytes[at + 2], bytes[at + 3]));
+            var abi = reader.U16();
+            var signature = (uint)reader.U32();
+            var (returns, parameters) = ExternalSignatures.Unpack(signature);
+            externals.Add(new ExternalEntry(abi, signature, returns, parameters));
         }
 
-        var symbolCount = U16(bytes, BytecodeFormat.Info.DataSymbolCount);
-        var symbolOffset = U32(bytes, BytecodeFormat.Info.DataSymbolOffset);
-        var symbols = Enumerable.Range(0, symbolCount).Select(i => U16(bytes, symbolOffset + i * 2)).ToList();
-
-        var interruptCount = U16(bytes, BytecodeFormat.Info.InterruptCount);
-        var interruptOffset = U32(bytes, BytecodeFormat.Info.InterruptOffset);
-        var interrupts = new List<(int, string)>();
-        for (var i = 0; i < interruptCount; i++)
-        {
-            var at = interruptOffset + i * BytecodeFormat.InterruptEntrySize;
-            interrupts.Add((U16(bytes, at), Text(bytes, U32(bytes, at + 4))));
-        }
-
-        var relocationCount = U32(bytes, BytecodeFormat.Info.RelocationCount);
-        var relocationOffset = U32(bytes, BytecodeFormat.Info.RelocationOffset);
+        var symbols = Enumerable.Range(0, Info(BytecodeFormat.InfoField.DataSymbolCount)).Select(_ => reader.U16()).ToList();
+        var interrupts = Enumerable.Range(0, Info(BytecodeFormat.InfoField.InterruptCount))
+            .Select(_ => (reader.U16(), reader.U16())).ToList();
         var relocations = new List<(long, RelocationKind)>();
-        for (var i = 0; i < relocationCount; i++)
+        for (var i = 0; i < Info(BytecodeFormat.InfoField.RelocationCount); i++)
         {
-            var value = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(relocationOffset + i * 4));
-            relocations.Add((value & BytecodeFormat.RelocationOffsetMask, (RelocationKind)(value >> BytecodeFormat.RelocationKindShift)));
+            if (small)
+            {
+                var value = reader.U16();
+                relocations.Add(((long)(value & BytecodeFormat.SmallRelocationOffsetMask) * word,
+                    (RelocationKind)(value >> BytecodeFormat.SmallRelocationKindShift)));
+            }
+            else
+            {
+                var value = (uint)reader.U32();
+                relocations.Add((value & BytecodeFormat.WideRelocationOffsetMask,
+                    (RelocationKind)(value >> BytecodeFormat.WideRelocationKindShift)));
+            }
         }
 
-        var rootCount = U32(bytes, BytecodeFormat.Info.RootCount);
-        var rootOffset = U32(bytes, BytecodeFormat.Info.RootOffset);
-        var roots = new List<(long, long)>();
-        for (var i = 0; i < rootCount; i++)
+        var roots = Enumerable.Range(0, Info(BytecodeFormat.InfoField.RootCount)).Select(_ => (reader.Field(), reader.Field()))
+            .ToList();
+        var tablesEnd = reader.At;
+        var staticsInit = reader.Skip(Info(BytecodeFormat.InfoField.StaticsInitSize));
+        reader.Align(8);
+        var pool = reader.Skip(Info(BytecodeFormat.InfoField.PoolCount) * BytecodeFormat.PoolEntrySize);
+        reader.Align(8);
+        var constant = reader.Skip(Info(BytecodeFormat.InfoField.ConstSize));
+        var codeStart = reader.Skip(Info(BytecodeFormat.InfoField.CodeSize));
+        var namesStart = reader.Skip(Info(BytecodeFormat.InfoField.NamesSize));
+        if (reader.At != bytes.Length)
         {
-            roots.Add(((uint)U32(bytes, rootOffset + i * 8), (uint)U32(bytes, rootOffset + i * 8 + 4)));
+            throw new InvalidDataException($"The image's sections end at {reader.At}, but it has {bytes.Length} bytes.");
         }
 
         var names = new List<string>();
-        var namesOffset = U32(bytes, BytecodeFormat.Info.NamesOffset);
-        var namesSize = U32(bytes, BytecodeFormat.Info.NamesSize);
-        for (var at = namesOffset; namesOffset != 0 && at < namesOffset + namesSize;)
+        for (var at = namesStart; at < namesStart + Info(BytecodeFormat.InfoField.NamesSize);)
         {
             var name = Text(bytes, at);
             names.Add(name);
             at += Encoding.UTF8.GetByteCount(name) + 1;
         }
 
-        var signatures = new List<string>();
-        var signaturesOffset = U32(bytes, BytecodeFormat.Info.SignaturesOffset);
-        for (var i = 0; signaturesOffset != 0 && i < externalCount; i++)
-        {
-            var signature = Text(bytes, signaturesOffset);
-            signatures.Add(signature);
-            signaturesOffset += signature.Length + 1;
-        }
-
-        var flags = (BytecodeFlags)U16(bytes, BytecodeFormat.FlagsOffset);
         return new BytecodeImage(bytes)
         {
             Flags = flags,
-            PointerSize = flags.PointerSize(),
+            PointerSize = word,
             Entry = U16(bytes, BytecodeFormat.EntryOffset),
-            Abi = U16(bytes, BytecodeFormat.Info.Abi),
+            Abi = Info(BytecodeFormat.InfoField.Abi),
+            MaxAlignment = Info(BytecodeFormat.InfoField.MaxAlignment),
             Methods = methods,
             Externals = externals,
-            Signatures = signatures,
             DataSymbols = symbols,
             Interrupts = interrupts,
             Relocations = relocations,
             Roots = roots,
-            CodeOffset = U32(bytes, BytecodeFormat.Info.CodeOffset),
-            CodeSize = U32(bytes, BytecodeFormat.Info.CodeSize),
-            ConstOffset = U32(bytes, BytecodeFormat.Info.ConstOffset),
-            ConstSize = U32(bytes, BytecodeFormat.Info.ConstSize),
-            ConstRelocatedStart = U32(bytes, BytecodeFormat.Info.ConstRelocatedStart),
-            PoolOffset = U32(bytes, BytecodeFormat.Info.PoolOffset),
-            PoolCount = U32(bytes, BytecodeFormat.Info.PoolCount),
-            StaticsSize = U32(bytes, BytecodeFormat.Info.StaticsSize),
-            StaticsInitOffset = U32(bytes, BytecodeFormat.Info.StaticsInitOffset),
-            StaticsInitSize = U32(bytes, BytecodeFormat.Info.StaticsInitSize),
+            TablesEnd = tablesEnd,
+            CodeOffset = codeStart,
+            CodeSize = Info(BytecodeFormat.InfoField.CodeSize),
+            ConstOffset = constant,
+            ConstSize = Info(BytecodeFormat.InfoField.ConstSize),
+            ConstRelocatedStart = Info(BytecodeFormat.InfoField.ConstRelocatedStart),
+            PoolOffset = pool,
+            PoolCount = Info(BytecodeFormat.InfoField.PoolCount),
+            StaticsSize = Info(BytecodeFormat.InfoField.StaticsSize),
+            StaticsInitOffset = staticsInit,
+            StaticsInitSize = Info(BytecodeFormat.InfoField.StaticsInitSize),
             Names = names,
         };
     }
@@ -221,11 +254,59 @@ public sealed class BytecodeImage
 
     private static int U16(byte[] bytes, int at) => BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(at));
 
-    private static int U32(byte[] bytes, int at) => checked((int)BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(at)));
-
     private static string Text(byte[] bytes, int at)
     {
         var end = Array.IndexOf(bytes, (byte)0, at);
         return Encoding.UTF8.GetString(bytes, at, (end < 0 ? bytes.Length : end) - at);
+    }
+
+    /// <summary>Reads the sections one after another.</summary>
+    private sealed class Reader(byte[] bytes, int at, bool small)
+    {
+        public int At { get; private set; } = at;
+
+        public int U8()
+        {
+            Need(1);
+            return bytes[At++];
+        }
+
+        public int U16()
+        {
+            Need(2);
+            var value = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(At));
+            At += 2;
+            return value;
+        }
+
+        public long U32()
+        {
+            Need(4);
+            var value = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(At));
+            At += 4;
+            return value;
+        }
+
+        /// <summary>A field of the image's width: 16 bits small, 32 wide.</summary>
+        public long Field() => small ? U16() : U32();
+
+        /// <summary>Where <paramref name="count"/> bytes start, which it then passes.</summary>
+        public int Skip(int count)
+        {
+            Need(count);
+            var start = At;
+            At += count;
+            return start;
+        }
+
+        public void Align(int alignment) => At = (At + alignment - 1) / alignment * alignment;
+
+        private void Need(int count)
+        {
+            if (At + count > bytes.Length)
+            {
+                throw new InvalidDataException($"The image ends at {bytes.Length}, inside a section that needs {count} bytes at {At}.");
+            }
+        }
     }
 }

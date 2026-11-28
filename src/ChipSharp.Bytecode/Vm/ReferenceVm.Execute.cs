@@ -656,24 +656,25 @@ public sealed partial class ReferenceVm
 
     private void CallExternal(int index)
     {
-        var signature = _image.Signatures[index];
-        var cells = _image.Externals[index].ArgumentCells;
-        var values = new long[signature.Length - 1];
+        var external = _image.Externals[index];
+        var cells = external.ArgumentCells(PointerSize);
+        var values = new long[external.Parameters.Count];
         var at = _sp - 4L * cells;
-        for (var i = 1; i < signature.Length; i++)
+        for (var i = 0; i < values.Length; i++)
         {
-            switch (signature[i])
+            switch (external.Parameters[i])
             {
                 case ExternalSignature.Int32 or ExternalSignature.Float32:
-                    values[i - 1] = I32(at);
+                    values[i] = I32(at);
                     at += 4;
                     break;
                 case ExternalSignature.Int64 or ExternalSignature.Float64:
-                    values[i - 1] = I64(at);
+                    values[i] = I64(at);
                     at += 8;
                     break;
                 case ExternalSignature.Pointer or ExternalSignature.NativeInt:
-                    values[i - 1] = PointerSize == 8 ? I64(at) : signature[i] == ExternalSignature.Pointer ? (uint)I32(at) : I32(at);
+                    values[i] = PointerSize == 8 ? I64(at)
+                        : external.Parameters[i] == ExternalSignature.Pointer ? (uint)I32(at) : I32(at);
                     at += PointerSize == 8 ? 8 : 4;
                     break;
                 default:
@@ -684,7 +685,7 @@ public sealed partial class ReferenceVm
 
         _sp -= 4L * cells;
         var result = _externals[index](this, new VmArgs(values));
-        switch (signature[0])
+        switch (external.Returns)
         {
             case ExternalSignature.Int32 or ExternalSignature.Float32:
                 PushI((int)result);
