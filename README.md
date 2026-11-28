@@ -960,6 +960,30 @@ chipsim esp32c5 chipsharp-output\esp32c5-devkitc\Esp32c5Blink.bin --ms 1600  # o
   (`load:0x408556c0`, `entry 0x4084bba0`) is its own. `chipsim esp32c5 Name.bin --idf-bootloader` runs the app as that
   bootloader leaves the chip (the PLL on and the CPU at 80 MHz, the RTC watchdog running for 9 s, the bootloader's
   registers) after checking the image against the bootloader's rules.
+- **The same images on the ESP32 and the ESP32-S3.** The image format and the flasher are shared; what differs is data,
+  `EspChip` (`src/ChipSharp.Image.Esp/EspChip.cs`), found by the board's `"esp.chipId"`, each value with its source
+  (esptool's `targets/<chip>.py` and `bin_image.py`, ESP-IDF release/v5.5's `soc.h`, `bootloader.ld`,
+  `esp_image_format.c`, `bootloader_utility.c`):
+
+  | | ESP32-C5 | ESP32 | ESP32-S3 |
+  |---|---|---|---|
+  | Chip id, ROM boot offset (`write-flash`) | 23, `0x2000` | 0, `0x1000` | 9, `0x0` |
+  | Flash frequencies | 80m, 40m, 20m | 80m, 40m, 26m, 20m | the ESP32's |
+  | Where the ROM loads `Name.rom.bin` | SRAM below `0x4085c5a0` | IRAM `0x40078000-0x4009ffff`, DRAM `0x3ffae6e0-0x3ffdffff` and `0x3ffe4350-0x3fffffff` | D/IRAM up to `0x3fce9700` (IRAM `0x403d9700`) |
+  | The app's two mapped segments | both in `0x42000000-0x43ffffff`, pages 0 and 1 (`rom_index == 2`) | DROM `0x3f40xxxx`, IROM `0x400dxxxx` | DROM `0x3c00xxxx`, IROM `0x4201xxxx` |
+  | The bootloader's own RAM, which `Name.bin` may not load over | `0x4084bba0-0x4085e59f` | its stack (`0x3ffd8440-0x3ffe3f1f`), data (`0x3fff0000`), loader (`0x40078000`) | loader `0x403cb700` (`0x3fcdb700`) up to its stack's end `0x3fceb710` |
+  | Description magic read, eFuse block revisions checked | yes, yes | no, no | no, yes |
+
+  `Name.rom.bin` is esptool's `elf2image --use-segments` of the `.elf` byte for byte, but for the project name in the
+  description (the segments padded to 4 bytes, those that follow each other in the `.elf` and touch merged when
+  esptool's memory map gives them the same types, then in address order); `Name.bin` adds the mapped segments. Two segments that are the same memory seen from the data and the instruction bus (the S3's
+  D/IRAM, the ESP32's SRAM1) are a build error. A tiny program for each chip (esp-clang) is checked against the real
+  esptool (`elf2image`, `image-info`) and booted from a whole flash image (`merge-bin`) by the chip's own ROM in
+  Espressif's QEMU, which ships the ROMs and no ESP-IDF bootloader. `chipsharp flash` runs `esptool --chip esp32 ...
+  write-flash 0x1000 Name.rom.bin` on the ESP32-DevKitC's UART bridge (CP2102N `10C4:EA60`, CH340 `1A86:7523`, CH9102,
+  CH343: the ESP32 has no USB of its own; its reset button is EN) and `esptool --chip esp32s3 ... write-flash 0x0
+  Name.rom.bin` on the ESP32-S3-DevKitC-1's USB Serial/JTAG (`303A:1001`), else its UART bridge (reset: RST); a board
+  file whose `"esptool"` chip or offset disagrees with its chip id is refused, and so is an image for another chip.
 - **The runtime `riscv32`** (`src/ChipSharp.Runtime.Riscv32`), every RV32 chip's: `chipsharp_reset` (gp, the stack,
   interrupts off, mtvec at the trap entry, the chip's first steps, `chipsharp_chip_boot`, then .data, .bss,
   `chipsharp_chip_init` and the program); the trap entry (`.vectors`, 64-byte aligned) and its dispatch by interrupt id
