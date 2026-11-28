@@ -317,6 +317,8 @@ static void Print(TargetDescription t)
     Row("runtime", t.Runtime);
     Row("triple", t.Triple);
     Row("cpu", t.Cpu);
+    Row("march", t.Setting("march")); // a RISC-V chip's instruction set and ABI, for clang's -march and -mabi
+    Row("mabi", t.Setting("mabi"));
     Row("pointer size", $"{t.PointerSize} bytes, {t.Endian.ToString().ToLowerInvariant()} endian");
     Row("image", t.Image);
     Row("flasher", t.Flasher);

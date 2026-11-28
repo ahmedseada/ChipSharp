@@ -235,5 +235,20 @@ public sealed partial class ChipFactsTests
             (ulong.Parse(target.Setting("clockHz")!, CultureInfo.InvariantCulture), Constant("PLL_HZ")));
         Assert.Equal("WCH Ltd.", chip.Vendor); // from the SVD
         Assert.Equal(0x40021000UL, chip.Peripheral("RCC")!.Base);
+
+        // the names check's messages give the pins; EXTI line n watches pin n of one port; TIM1's channels 1-4 and
+        // TIM2's 1-3 at their default pins, a timer's at one frequency
+        AssertPinNames(target, chip);
+        var lines = target.Settings["pinEvent"]!["lines"]!.AsArray();
+        Assert.Equal(Enumerable.Range(0, 8).Select(line => $"EXTI line {line}"), lines.Select(line => line!["name"]!.GetValue<string>()));
+        Assert.Equal(chip.Pins.GroupBy(p => p.Number % 8).OrderBy(line => line.Key).Select(line => line.Select(p => p.Number)),
+            lines.Select(line => Numbers(line!["pins"])));
+        var timers = target.Settings["pwm"]!["timers"]!.AsArray();
+        Assert.Equal(["TIM1", "TIM2"], timers.Select(timer => timer!["name"]!.GetValue<string>()));
+        int Channel(string function) => chip.Pins.Single(p => p.Functions.Contains(function)).Number;
+        Assert.Equal([Channel("TIM1_CH1"), Channel("TIM1_CH2"), Channel("TIM1_CH3"), Channel("TIM1_CH4")], Numbers(timers[0]!["pins"]));
+        Assert.Equal([Channel("TIM2_CH1ETR"), Channel("TIM2_CH2"), Channel("TIM2_CH3")], Numbers(timers[1]!["pins"]));
+        Assert.Equal(timers.SelectMany(timer => Numbers(timer!["pins"])),
+            chipFile.Settings["pinFunctions"]!["pwm"]!.AsArray().Select(n => n!.GetValue<int>()));
     }
 }

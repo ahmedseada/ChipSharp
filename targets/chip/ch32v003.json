@@ -160,8 +160,37 @@
     // TIM1's channels 1-4 (PD2, PA1, PC3, PC4) and TIM2's 1-3 (PD4, PD3, PC0)
     "pwm": [26, 1, 19, 20, 28, 27, 16]
   },
-  // the PWM frequencies the timers make (ch32v003_pwm.c), Hz: chipsharp check refuses a constant outside them
-  "pwm": { "frequency": [1, 24000000] },
+  // the pins by number, as chipsharp check's messages name them ("pin 25 (PD1)"): port * 8 + bit
+  "pinNames": [
+    "", "PA1", "PA2", "", "", "", "", "",
+    "", "", "", "", "", "", "", "",
+    "PC0", "PC1", "PC2", "PC3", "PC4", "PC5", "PC6", "PC7",
+    "PD0", "PD1", "PD2", "PD3", "PD4", "PD5", "PD6", "PD7"
+  ],
+  // the pin event's EXTI lines 0-7 (RM 6.4, AFIO_EXTICR): line n watches pin n of one port at a time, so chipsharp
+  // check refuses two pins of a line both watched (constants, in a program that never calls Pin.Unwatch)
+  "pinEvent": {
+    "lines": [
+      { "name": "EXTI line 0", "pins": [16, 24] },
+      { "name": "EXTI line 1", "pins": [1, 17, 25] },
+      { "name": "EXTI line 2", "pins": [2, 18, 26] },
+      { "name": "EXTI line 3", "pins": [19, 27] },
+      { "name": "EXTI line 4", "pins": [20, 28] },
+      { "name": "EXTI line 5", "pins": [21, 29] },
+      { "name": "EXTI line 6", "pins": [22, 30] },
+      { "name": "EXTI line 7", "pins": [23, 31] }
+    ]
+  },
+  "pwm": {
+    // the PWM frequencies the timers make (ch32v003_pwm.c), Hz: chipsharp check refuses a constant outside them
+    "frequency": [1, 24000000],
+    // each timer runs at one frequency, its channels': chipsharp check refuses two of a timer's pins at different
+    // frequencies (constants, in a program that never calls Pwm.Stop)
+    "timers": [
+      { "name": "TIM1", "pins": [26, 1, 19, 20] },
+      { "name": "TIM2", "pins": [28, 27, 16] }
+    ]
+  },
   // the buses: the clocks they make from the 48 MHz of PCLK1 and PCLK2 (HCLK), lowest and highest, in hertz, and the pins
   // of bus 0. I2C: 48 MHz / (2 * CCR), CCR 12 bits, to 100 kHz, then / (3 * CCR) to 400 kHz; SPI: 48 MHz / 2 to 256
   "i2c": {
