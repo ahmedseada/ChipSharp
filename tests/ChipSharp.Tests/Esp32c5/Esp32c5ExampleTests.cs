@@ -285,7 +285,7 @@ public sealed partial class Esp32c5ExampleTests(ITestOutputHelper output) : IDis
 
     /// <summary>
     /// The same LCD traffic light started as ESP-IDF's bootloader starts an app (chipsim --idf-bootloader: the image passes
-    /// the bootloader's checks, the CPU is on the PLL at 160 MHz, the RTC watchdog runs and resets the chip after 9 s
+    /// the bootloader's checks, the CPU is on the PLL at 80 MHz, the RTC watchdog runs and resets the chip after 9 s
     /// unless the program turns it off, the registers are the bootloader's): it prints and shows exactly what the ROM
     /// start does, the lines and LCD texts in the same order, for 15.5 s (past the watchdog's 9 s).
     /// </summary>

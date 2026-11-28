@@ -184,7 +184,9 @@ public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus
     /// <summary>
     /// Starts the program as ESP-IDF's second-stage bootloader leaves the chip when it jumps to an app (chipsim's
     /// --idf-bootloader; components/bootloader_support: bootloader_clock_configure, bootloader_config_wdt, set_cache_and_start_app):
-    /// the CPU on PLL_F160M (the SPLL powered and calibrated, the AHB divider 4: <see cref="PllRunning"/>), the RTC watchdog
+    /// the CPU at 80 MHz (CONFIG_BOOTLOADER_CPU_CLK_FREQ_MHZ, components/bootloader/Kconfig.projbuild: PLL_F160M over 2, the
+    /// AHB over 4, as rtc_clk_cpu_freq_mhz_to_config and rtc_clk_cpu_freq_to_pll_160_mhz set them; the SPLL powered and
+    /// calibrated: <see cref="PllRunning"/>), the RTC watchdog
     /// running with its stage 0 a reset after 9 s (CONFIG_BOOTLOADER_WDT_TIME_MS; the flash boot protection of RWDT and
     /// MWDT0 off), the stack and registers the bootloader's call to the entry point leaves (not the ROM's), and the
     /// image's flash-mapped segments (zero length: nothing to load) in place. The program has to turn the RTC watchdog off
@@ -193,7 +195,7 @@ public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus
     public void StartLikeIdfBootloader()
     {
         PllRunning = true;
-        WritePcr(PcrCpuFreq, 0);
+        WritePcr(PcrCpuFreq, 1);
         WritePcr(PcrAhbFreq, 3);
         WritePcr(PcrSysclk, (_pcr[PcrSysclk] & ~0x3_0000u) | (2u << 16));
         WritePcr(PcrBusClockUpdate, 1);

@@ -786,11 +786,12 @@ chipsim esp32c5 chipsharp-output\esp32c5-devkitc\Esp32c5Blink.bin --ms 1600  # o
   board; plug in **USB** to see the program's text and **UART** for a serial device on `Uart`. The program has both. If
   esptool cannot connect, hold **BOOT**, press and release **RESET**, release **BOOT**.
 - **The clock.** The CPU runs at the crystal's **48 MHz**, as the ROM leaves it (`"clockHz": 48000000` in the board
-  file). `160000000` is an opt-in for an image that a bootloader started with the PLL already running (the CPU then moves
-  to PLL_F160M); when the CPU is not on a PLL at start-up the program says so and stops, because ChipSharp does not turn the
-  480 MHz PLL on by itself (see [the limits](#the-esp32-c5-limits)) and the chip has no register that says whether it
-  runs. Any other `clockHz` is refused by the build. Delays, `DateTime.Now` and `Stopwatch` follow SYSTIMER (16 MHz), so
-  they are the same at either clock.
+  file); the runtime does not change the CPU's clock. Behind ESP-IDF's bootloader (`Name.bin` at `0x10000`, Wokwi) it
+  stays at that bootloader's **80 MHz** (`CONFIG_BOOTLOADER_CPU_CLK_FREQ_MHZ`: PLL_F160M over 2). The build refuses
+  any other `clockHz`; `160000000` with a message that it is not supported until it is tried on a board: ESP-IDF raises
+  the CPU above 80 MHz only after `pmu_init` (the PMU's states and the regulators' voltages from the eFuses), which
+  ChipSharp does not do. Delays, `DateTime.Now` and `Stopwatch` follow SYSTIMER (16 MHz), so they are the same at
+  either clock.
 - **The pins.** `Pin`, `Pwm` and the buses take **GPIO 0-12 and 23-28** (the board file's `"pin"`); GPIO 13 and 14 are
   the USB port's D- and D+, and GPIO 15-22 the module's flash and PSRAM, so `chipsharp check` refuses them. It refuses
   too an analog input outside **GPIO 1-6** (ADC1) and UART0 pins other than 11 and 12. Caveats, all in the file: GPIO
@@ -856,7 +857,7 @@ chipsim esp32c5 chipsharp-output\esp32c5-devkitc\Esp32c5Blink.bin --ms 1600  # o
 - **Wokwi.** Upload `Name.bin`, not the `.rom.bin` ("Upload Firmware and Start Simulation..."): Wokwi's C5 board always runs it as
   an app at `0x10000` behind ESP-IDF's own bootloader, so a merged whole-flash image gains nothing. The bootloader's log
   (`load:0x408556c0`, `entry 0x4084bba0`) is its own. `chipsim esp32c5 Name.bin --idf-bootloader` runs the app as that
-  bootloader leaves the chip (the PLL on and the CPU at 160 MHz, the RTC watchdog running for 9 s, the bootloader's
+  bootloader leaves the chip (the PLL on and the CPU at 80 MHz, the RTC watchdog running for 9 s, the bootloader's
   registers) after checking the image against the bootloader's rules.
 - **The runtime `riscv32`** (`src/ChipSharp.Runtime.Riscv32`), every RV32 chip's: `chipsharp_reset` (gp, the stack,
   interrupts off, mtvec at the trap entry, the chip's first steps, `chipsharp_chip_boot`, then .data, .bss,
@@ -944,7 +945,7 @@ What the ESP32-C5 does not do, and what has not been tried on a board. A limit a
 | What | Where it stands |
 |---|---|
 | Wi-Fi 6, Bluetooth LE, Thread and Zigbee | Out of scope: Espressif's radio drivers are closed binaries, and there is no API for them |
-| The CPU's speed | 48 MHz (the crystal) until the BBPLL bring-up (ESP-IDF's `rtc_clk_bbpll_enable` and `rtc_clk_bbpll_configure`) can be tried on a board; `"clockHz": 160000000` is only for an image started with the PLL running, and the build refuses any other value |
+| The CPU's speed | 48 MHz (the crystal, as the ROM leaves it; 80 MHz behind ESP-IDF's bootloader, which leaves the CPU there): the runtime does not change the clock. 160 or 240 MHz need ESP-IDF's `pmu_init` first (the PMU's states, the regulators' voltages from the eFuses), which ChipSharp does not do; the build refuses `"clockHz": 160000000` until that is tried on a board, and any other value but 48000000 |
 | The RGB LED (a WS2812 on GPIO 27) | No API yet: it is not a pin to switch, and the examples use an external LED on GPIO 4 |
 | The 8 MB of PSRAM, and flash execute-in-place | Unused: the program and the heap live in the SRAM (369.4 KB usable; the largest image is 353.4 KB without a heap, 129.4 KB with the 224 KB heap) |
 | The LP core and deep sleep | Not used |
@@ -1342,8 +1343,8 @@ The PFS154 has 2K words and 128 bytes of RAM, 48 of them the stack's; the STM8S1
 The full list, with the pins and ranges, is [The ESP32-C5 limits](#the-esp32-c5-limits). In short:
 
 - **Out of scope:** Wi-Fi, Bluetooth LE, Thread and Zigbee (Espressif's radio drivers are closed binaries).
-- **The CPU runs at 48 MHz** until the BBPLL bring-up (ESP-IDF's `rtc_clk_bbpll_enable` and `rtc_clk_bbpll_configure`) can be
-  tried on a board; `"clockHz": 160000000` works only for an image started with the PLL running.
+- **The CPU runs at 48 MHz** (80 MHz behind ESP-IDF's bootloader) until ESP-IDF's `pmu_init`, which comes before a
+  faster clock, can be tried on a board; the build refuses `"clockHz": 160000000` until then.
 - **No API yet** for the RGB LED (a WS2812 on GPIO 27), the LP core, deep sleep; the 8 MB of PSRAM and flash
   execute-in-place are unused: the program and the heap live in the SRAM (369.4 KB; the largest image is 353.4 KB without a
   heap, 129.4 KB with the 224 KB heap).
