@@ -233,7 +233,8 @@ public sealed class FlashCliTests : IDisposable
     [Fact]
     public async Task Flash_of_a_bin_for_the_C5_runs_esptool_at_0x2000_on_the_port_given()
     {
-        var bin = Write("Blink.bin", "image");
+        var bin = Write("Blink.bin", "");
+        File.WriteAllBytes(bin, EsptoolFlasherTests.RomImage());
         var esptool = new FakeTool(Path.Combine(_scratch, "esptool"), "esptool", 0, "esptool v5.0.2");
 
         var (exitCode, printed, error) = await ChipSharpCli.RunWithAsync(_scratch,
@@ -253,6 +254,26 @@ public sealed class FlashCliTests : IDisposable
                 "flashes: give the program's .dll (chipsharp flash builds it for the target first) or the .bin chipsharp " +
                 "build -t esp32c5-devkitc wrote."),
             await Error("flash", Path.Combine(_scratch, "Blink.hex"), "-t", "esp32c5-devkitc"));
+    }
+
+    [Fact]
+    public async Task Flash_of_the_C5s_ESP_IDF_app_image_is_refused_naming_the_ROM_direct_image()
+    {
+        var app = Write("Blink.bin", "");
+        File.WriteAllBytes(app, EsptoolFlasherTests.AppImage());
+        var esptool = new FakeTool(Path.Combine(_scratch, "esptool"), "esptool", 0, "esptool v5.0.2");
+
+        var (exitCode, printed, error) = await ChipSharpCli.RunWithAsync(_scratch,
+            new Dictionary<string, string> { [EsptoolFlasher.EsptoolVariable] = esptool.Path },
+            "flash", app, "-t", "esp32c5-devkitc", "--port", "COM42");
+
+        Assert.Equal(1, exitCode);
+        Assert.Equal("", printed);
+        Assert.Equal("error: 'Blink.bin' is the ESP-IDF app image (for flash offset 0x10000, behind ESP-IDF's bootloader: " +
+            "Wokwi, or a board that keeps its factory bootloader), not the image the esp32c5's ROM boots at 0x2000: flash " +
+            "'Blink.rom.bin', the ROM-direct image chipsharp build wrote beside it, or the program's .dll (chipsharp flash " +
+            "builds it and writes the ROM-direct image).", error.TrimEnd());
+        Assert.Null(esptool.CommandLine);
     }
 
     [Esp32c5Theory]

@@ -848,7 +848,9 @@ chipsim esp32c5 chipsharp-output\esp32c5-devkitc\Esp32c5Blink.bin --ms 1600  # o
   `1A86:7523` too); say which with `--port COM6` when both are plugged in. esptool puts the chip into the ROM's
   download mode itself; if it cannot connect, hold **BOOT**, press and release **RESET**, release **BOOT**, and flash
   again. The chip then runs the program from reset. Flashing at `0x2000` replaces ESP-IDF's bootloader; to keep one,
-  write `Name.bin` at `0x10000` of a flash that has the bootloader and the partition table.
+  write `Name.bin` at `0x10000` of a flash that has the bootloader and the partition table. `chipsharp flash Name.bin`
+  is refused before esptool runs (the app's flash-mapped segments say which image it is), with an error that names
+  `Name.rom.bin`; so is a file that is not an ESP image.
 - **Wokwi.** Upload `Name.bin`, not the `.rom.bin` ("Upload Firmware and Start Simulation..."): Wokwi's C5 board always runs it as
   an app at `0x10000` behind ESP-IDF's own bootloader, so a merged whole-flash image gains nothing. The bootloader's log
   (`load:0x408556c0`, `entry 0x4084bba0`) is its own. `chipsim esp32c5 Name.bin --idf-bootloader` runs the app as that
