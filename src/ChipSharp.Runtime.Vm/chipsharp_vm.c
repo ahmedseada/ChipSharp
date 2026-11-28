@@ -770,9 +770,12 @@ call:
 #if VM_USE(NEWARR)
     CASE(NEWARR)
     {
-        vm_i32 length = I32(POP());
+        // the descriptor on top, the length under it
+        const vm_u8 *type = POPP();
+        vm_i32 length = I32(TOP);
         *top = sp;
-        SETTOPP(chipsharp_new_array(TOPP, length));
+        sp--;
+        PUSHP(chipsharp_new_array(type, length));
         NEXT;
     }
 #endif
@@ -1095,6 +1098,34 @@ call:
         NEXT;
     }
 #endif
+#if VM_USE(LD_LN)
+    CASE(LD_LN)
+    {
+        vm_cell *from = fp + U8();
+        vm_u8 cells = U8();
+        for (vm_u8 i = 0; i < cells; i++)
+        {
+            sp[i] = from[i];
+        }
+
+        sp += cells;
+        NEXT;
+    }
+#endif
+#if VM_USE(ST_LN)
+    CASE(ST_LN)
+    {
+        vm_cell *to = fp + U8();
+        vm_u8 cells = U8();
+        sp -= cells;
+        for (vm_u8 i = 0; i < cells; i++)
+        {
+            to[i] = sp[i];
+        }
+
+        NEXT;
+    }
+#endif
 #if VM_USE(LD_G_I32)
     CASE(LD_G_I32)
         PUSH(*(vm_u32 *)(VM_STATICS + U16()));
@@ -1289,6 +1320,82 @@ call:
             to[i] = from[i];
         }
 
+        NEXT;
+    }
+#endif
+    // the reversed stores: the address on top, the value under it (TIR computes a store's address after its value)
+#define STORE_REVERSED(NAME, TYPE)                                                                                     \
+    CASE(NAME)                                                                                                         \
+    {                                                                                                                  \
+        vm_u8 *address = POPP();                                                                                       \
+        *(volatile TYPE *)address = (TYPE)POP();                                                                       \
+        NEXT;                                                                                                          \
+    }
+#if VM_USE(STR_I8)
+    STORE_REVERSED(STR_I8, vm_u8)
+#endif
+#if VM_USE(STR_I16)
+    STORE_REVERSED(STR_I16, vm_u16)
+#endif
+#if VM_USE(STR_I32)
+    STORE_REVERSED(STR_I32, vm_u32)
+#endif
+#if VM_USE(STR_I64)
+    CASE(STR_I64)
+    {
+        vm_u8 *address = POPP();
+        *(volatile vm_u64 *)address = POP64();
+        NEXT;
+    }
+#endif
+#if VM_USE(STR_P)
+    CASE(STR_P)
+    {
+        vm_u8 *address = POPP();
+        *(vm_u8 *volatile *)address = POPP();
+        NEXT;
+    }
+#endif
+#if VM_USE(STR_AGG) || VM_USE(STR_AGG_W)
+#if VM_USE(STR_AGG)
+    CASE(STR_AGG)
+        callee = U8();
+        goto store_reversed_bytes;
+#endif
+#if VM_USE(STR_AGG_W)
+    CASE(STR_AGG_W)
+        callee = U16();
+        goto store_reversed_bytes;
+#endif
+    store_reversed_bytes:
+    {
+        vm_u8 *to = POPP();
+        vm_u16 cells = (vm_u16)((callee + 3u) / 4u);
+        sp -= cells;
+        const vm_u8 *from = (const vm_u8 *)sp;
+        for (vm_u16 i = 0; i < callee; i++)
+        {
+            to[i] = from[i];
+        }
+
+        NEXT;
+    }
+#endif
+#if VM_USE(STR_F_I32)
+    CASE(STR_F_I32)
+    {
+        vm_u8 offset = U8();
+        vm_u8 *address = POPP();
+        *(volatile vm_u32 *)(address + offset) = POP();
+        NEXT;
+    }
+#endif
+#if VM_USE(STR_F_P)
+    CASE(STR_F_P)
+    {
+        vm_u8 offset = U8();
+        vm_u8 *address = POPP();
+        *(vm_u8 *volatile *)(address + offset) = POPP();
         NEXT;
     }
 #endif

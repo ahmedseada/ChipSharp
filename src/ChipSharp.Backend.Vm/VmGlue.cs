@@ -209,6 +209,15 @@ public static class VmGlue
 
     private static string Declaration(VmExternal external, TargetDescription target)
     {
+        // the C library's, as C declares them (a compiler knows them, and refuses another signature)
+        switch (external.Symbol)
+        {
+            case "memcpy" or "memmove":
+                return $"void *{external.Symbol}(void *p0, const void *p1, vm_size p2)";
+            case "memset":
+                return "void *memset(void *p0, int p1, vm_size p2)";
+        }
+
         var parameters = external.Parameters.Count == 0
             ? "void"
             : string.Join(", ", external.Parameters.Select((p, i) =>

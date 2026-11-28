@@ -18,6 +18,7 @@ typedef long vm_i32;
 typedef unsigned long long vm_u64;
 typedef long long vm_i64;
 typedef unsigned int vm_uptr;
+typedef unsigned int vm_size;
 #define VM_NORETURN _Noreturn
 #define VM_INLINE static
 #define VM_POINTER_BYTES 2
@@ -31,6 +32,7 @@ typedef __INT32_TYPE__ vm_i32;
 typedef __UINT64_TYPE__ vm_u64;
 typedef __INT64_TYPE__ vm_i64;
 typedef __UINTPTR_TYPE__ vm_uptr;
+typedef __SIZE_TYPE__ vm_size;
 #define VM_NORETURN __attribute__((noreturn))
 #define VM_INLINE static inline __attribute__((always_inline))
 #define VM_POINTER_BYTES __SIZEOF_POINTER__
