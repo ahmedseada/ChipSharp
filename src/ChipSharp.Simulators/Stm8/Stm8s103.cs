@@ -5,8 +5,9 @@ namespace ChipSharp.Simulators.Stm8;
 
 /// <summary>
 /// An STM8S103F3 (the 20-pin package): the STM8 core (<see cref="Stm8Cpu"/>), 8 KB of flash at 0x8000, 1 KB of RAM at
-/// 0x0000 (SP starts at 0x03FF), 640 bytes of EEPROM at 0x4000 and the option bytes (read only: writing them, or flash,
-/// changes nothing), the I/O registers at 0x5000 and the CPU's and the ITC's at 0x7F00, as the datasheet maps them.
+/// 0x0000 (SP starts at 0x03FF), 640 bytes of EEPROM at 0x4000, which the program programs once its keys are in
+/// (<see cref="ProgramEeprom"/>), and the option bytes (read only: writing them, or flash, changes nothing), the I/O
+/// registers at 0x5000 and the CPU's and the ITC's at 0x7F00, as the datasheet maps them.
 /// Writing any other address stops the run as a failure, and so does popping more than was pushed; reading one gives 0
 /// (SDCC's library reads such an address to skip two bytes: bcp a, longmem).
 /// <para>
