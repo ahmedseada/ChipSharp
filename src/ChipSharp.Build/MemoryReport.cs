@@ -157,19 +157,23 @@ public sealed record MemoryReport(string FileName, ulong FileSize, RegionUse? Co
 }
 
 /// <summary>
-/// The part of a program the VM runs (engine "interpreter") that is the VM (src/ChipSharp.Runtime.Vm: its functions, all
-/// named chipsharp_vm_..., and its tables) and the part that is the program's bytecode, as <c>chipsharp build</c> reports
-/// them after the program's size: "VM 6.1 KB, bytecode 412 bytes".
+/// The part of a program the VM runs (engine "interpreter") that is the VM (src/ChipSharp.Runtime.Vm and its glue: its
+/// functions and tables, all named chipsharp_vm_...) and the part that is the program's bytecode (chipsharp_bytecode_...),
+/// as <c>chipsharp build</c> reports them after the program's size: "VM 6.1 KB (RAM 2.1 KB), bytecode 412 bytes".
 /// </summary>
-/// <param name="Vm">The VM's bytes in flash, from the linker's map (ld.lld's or SDCC's); null when the toolchain writes none (a PC).</param>
+/// <param name="Vm">The VM's bytes in flash (code and constants), from the linker's map (ld.lld's or SDCC's); null when the toolchain writes none (a PC).</param>
 /// <param name="Bytecode">The bytes of the bytecode image.</param>
 public sealed record InterpreterSizes(ulong? Vm, ulong Bytecode)
 {
     /// <summary>The prefix of every symbol of the VM (functions and tables); the bytecode's are chipsharp_bytecode_...</summary>
     public const string VmPrefix = "chipsharp_vm_";
 
-    /// <summary>"VM 6.1 KB, bytecode 412 bytes"; "bytecode 412 bytes" when the VM's size is not known.</summary>
-    public string Text => (Vm is { } vm ? $"VM {MemorySize.Text(vm)}, " : "") + $"bytecode {MemorySize.Text(Bytecode)}";
+    /// <summary>The VM's RAM (its stacks, the statics and constants it keeps for the program), from ld.lld's map; null when not known.</summary>
+    public ulong? VmRam { get; init; }
+
+    /// <summary>"VM 6.1 KB (RAM 2.1 KB), bytecode 412 bytes"; "bytecode 412 bytes" when the VM's size is not known.</summary>
+    public string Text => (Vm is { } vm ? $"VM {MemorySize.Text(vm)}{(VmRam is { } ram ? $" (RAM {MemorySize.Text(ram)})" : "")}, " : "") +
+        $"bytecode {MemorySize.Text(Bytecode)}";
 
     /// <summary>The sizes for <paramref name="binary"/>: the VM's from the map beside it (&lt;name&gt;.map), when there is one.</summary>
     public static InterpreterSizes Read(LinkedBinary binary, int bytecode)
@@ -177,6 +181,7 @@ public sealed record InterpreterSizes(ulong? Vm, ulong Bytecode)
         ArgumentNullException.ThrowIfNull(binary);
         var map = Path.ChangeExtension(binary.Path, ".map");
         ulong? vm = null;
+        ulong? ram = null;
         try
         {
             if (SdccMemoryUse.MapOf(binary) is { } sdcc)
@@ -187,7 +192,7 @@ public sealed record InterpreterSizes(ulong? Vm, ulong Bytecode)
             }
             else if (File.Exists(map))
             {
-                vm = VmSections(File.ReadAllText(map));
+                (vm, ram) = VmSections(File.ReadAllText(map));
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ChipSharpException)
@@ -195,29 +200,39 @@ public sealed record InterpreterSizes(ulong? Vm, ulong Bytecode)
             vm = null; // the sizes are a report: a map that cannot be read leaves the VM's out
         }
 
-        return new InterpreterSizes(vm, (ulong)bytecode);
+        return new InterpreterSizes(vm, (ulong)bytecode) { VmRam = ram };
     }
 
     /// <summary>
     /// The bytes of the VM's input sections in an ld.lld map (each function and table has its own, as the chips' clang
-    /// flags have -ffunction-sections and -fdata-sections: .text.chipsharp_vm_run, .rodata.chipsharp_vm_...), not the
-    /// image's.
+    /// flags have -ffunction-sections and -fdata-sections: .text.chipsharp_vm_run, .rodata.chipsharp_vm_...): those in
+    /// flash (code and constants), and those in RAM (.data, .bss).
     /// </summary>
-    public static ulong VmSections(string mapText)
+    public static (ulong Flash, ulong Ram) VmSections(string mapText)
     {
         ArgumentNullException.ThrowIfNull(mapText);
-        ulong total = 0;
+        ulong flash = 0;
+        ulong ram = 0;
         foreach (System.Text.RegularExpressions.Match match in System.Text.RegularExpressions.Regex.Matches(mapText,
-            @"^ *[0-9a-f]+ +[0-9a-f]+ +(?<size>[0-9a-f]+) +\d+ +\S.*:\(\.(?:text|rodata|data|bss|sdata|sbss|srodata)\.(?<name>[^)\s]+)\)\r?$",
+            @"^ *[0-9a-f]+ +[0-9a-f]+ +(?<size>[0-9a-f]+) +\d+ +\S.*:\(\.(?<kind>text|rodata|srodata|progmem\.data|data|bss|sdata|sbss)\.(?<name>[^)\s]+)\)\r?$",
             System.Text.RegularExpressions.RegexOptions.Multiline))
         {
-            var name = match.Groups["name"].Value;
-            if (name.StartsWith(VmPrefix, StringComparison.Ordinal))
+            if (!match.Groups["name"].Value.StartsWith(VmPrefix, StringComparison.Ordinal))
             {
-                total += ulong.Parse(match.Groups["size"].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+                continue;
+            }
+
+            var size = ulong.Parse(match.Groups["size"].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+            if (match.Groups["kind"].Value is "text" or "rodata" or "srodata" or "progmem.data")
+            {
+                flash += size;
+            }
+            else
+            {
+                ram += size;
             }
         }
 
-        return total;
+        return (flash, ram);
     }
 }

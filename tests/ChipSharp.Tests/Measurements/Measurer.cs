@@ -257,7 +257,8 @@ internal sealed partial class Measurer
         }
 
         var linked = LinkedProgram.FromLld(File.ReadAllText(map), File.ReadAllBytes(Path.Combine(work, name + ".elf")),
-            File.ReadAllText(Path.Combine(work, name + ".ll")));
+            // an interpreter's build has no .ll: none of its functions is the program's own code, its VM's are known by name
+            File.Exists(Path.Combine(work, name + ".ll")) ? File.ReadAllText(Path.Combine(work, name + ".ll")) : "");
         var top = linked.Symbols.GetValueOrDefault("__chipsharp_stack_top");
         if (result.Target.Setting("link.dataOffset") is { } offset)
         {
