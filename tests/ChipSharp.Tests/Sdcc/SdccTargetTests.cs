@@ -147,7 +147,8 @@ public sealed class SdccTargetTests
         // the Padauk's code goes where SDCC puts it, after the vectors at words 0 and 0x10
         Assert.Empty(pfs.PlacementFlags);
         Assert.Equal(("stm8", "flash", "ram", 256UL, 1UL), (stm.Port, stm.Code.Name, stm.Data.Name, stm.StackSize, stm.CodeWordSize));
-        Assert.Equal(["--opt-code-size"], stm.Flags);
+        // without SDCC 4.6's GCSE and generalized constant propagation, which made wrong code (DifferentialFuzzTests)
+        Assert.Equal(["--opt-code-size", "--nogcse", "--nogenconstprop"], stm.Flags);
         Assert.Equal(["--code-loc", "0x8000"], stm.PlacementFlags);
         Assert.All(SdccChips, name => Assert.True(SdccSettings.Applies(SdccPrograms.Shipped.Load(name))));
         Assert.False(SdccSettings.Applies(SdccPrograms.Shipped.Load("uno")));
