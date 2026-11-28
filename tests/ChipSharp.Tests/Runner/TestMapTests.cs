@@ -38,14 +38,14 @@ public sealed class TestMapTests
     {
         var (files, filter) = await TestScript.ExplainAsync("src/ChipSharp.Runtime.Esp32c5/esp32c5.c", "README.md");
 
-        Assert.Equal(["esp32c5"], files["src/ChipSharp.Runtime.Esp32c5/esp32c5.c"].Texts);
-        Assert.Equal(string.Join('|', [.. Map.Smoke, "esp32c5"]), filter);
+        Assert.Equal(["esp32c5", "measurements:"], files["src/ChipSharp.Runtime.Esp32c5/esp32c5.c"].Texts);
+        Assert.Equal(string.Join('|', [.. Map.Smoke, "esp32c5", "measurements:"]), filter);
     }
 
     [Fact]
     public async Task The_C_code_generator_runs_the_C_backend_the_SDCC_chips_and_the_PC_through_C()
     {
-        Assert.Equal(["cbackend:", "sdcc", "padauk", "pfs154", "stm8", "host-c"],
+        Assert.Equal(["cbackend:", "sdcc", "padauk", "pfs154", "stm8", "host-c", "measurements:"],
             (await Explain("src/ChipSharp.Backend.C/CCodeGenerator.cs")).Texts);
     }
 

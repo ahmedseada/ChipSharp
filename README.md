@@ -2323,6 +2323,28 @@ The Uno's, avr8js 0.21.1, ends a fast PWM pulse one count of its timer early (at
 OCR + 1), and moves a timer's edge by a clock cycle when the program reads the timer at its count; the Uno's PWM tests
 allow for both. Its TWI takes no time on the bus: the I2C transfers' timing is the program's own.
 
+### Measurements
+
+The test project is also a command that measures every program of the corpora, and every example on its own chip, on
+the PC, the Pico, the Uno, the STM8S103, the ESP32-C5 and the CH32V003, as `chipsharp build` builds them (each target's
+flags as they are), for an engine (`native`; the interpreter and the hybrid once they build):
+
+```powershell
+dotnet build -c Release
+dotnet tests\ChipSharp.Tests\bin\Release\net10.0\ChipSharp.Tests.dll measure [--engines native,interpreter,hybrid]
+    [--chips host,pico,uno,stm8,esp32c5,ch32v003] [--programs <regex>] [--jobs <n>] [--out <folder>] [--with <csv>]
+```
+
+It writes `measurements\` (git ignores it): `measurements.csv`, a row for each program, chip and engine: the flash
+(the program's code, constants and data, the runtime, an engine's VM and bytecode, read from the linker's map), the
+RAM (the variables, and the stack's deepest point in the run), and the CPU cycles of the simulated run (rp2040js,
+avr8js and chipsim each count them: the same every run), from `chipsharp_entry` to the end, the start-up left out, the
+runtime's waits for the console, the buses and delays counted apart from the computing; `methods.csv`, the functions
+that took the most; and `summary.md`, the tables, with an engine's against native: from which size of program its build
+is the smaller, what too big natively fits with it, its slowdown and its RAM cost. A program too big for a chip is
+linked with more memory to be measured. The native numbers of today are in
+[tests/ChipSharp.Tests/Measurements/baseline-native.md](tests/ChipSharp.Tests/Measurements/baseline-native.md).
+
 ## How it works
 
 ### Layout

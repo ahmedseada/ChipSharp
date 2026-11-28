@@ -358,6 +358,7 @@ public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus
         var deadline = Math.Min(limit, _nextPeripheralEvent);
         _deadline = deadline;
         var hooks = Hooks is not null;
+        var profiler = Profiler;
         while (true)
         {
             if (_checkInterrupts)
@@ -367,6 +368,7 @@ public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus
             }
 
             var pc = _cpu.Pc;
+            var stackPointer = _cpu.X[2];
             int cycles;
             if (pc - Esp32c5Map.RomStart < Esp32c5Map.RomEnd - Esp32c5Map.RomStart)
             {
@@ -382,6 +384,7 @@ public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus
                 cycles = _cpu.Step();
             }
 
+            profiler?.Executed((int)pc, cycles, (int)stackPointer);
             AddCycles(cycles);
             if (_cpu.BreakHit)
             {

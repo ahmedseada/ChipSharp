@@ -2,6 +2,8 @@
 
   <PropertyGroup>
     <IsPackable>false</IsPackable>
+    <!-- the entry point is the project's own (Measurements/MeasureCommand.cs): dotnet ChipSharp.Tests.dll measure ... -->
+    <GenerateProgramFile>false</GenerateProgramFile>
   </PropertyGroup>
 
   <ItemGroup>

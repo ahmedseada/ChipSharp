@@ -14,7 +14,7 @@
   // every group: the folders (and namespaces) of tests/ChipSharp.Tests, and the groups of the tests at its top
   "groups": ["Analysis", "Avr", "Backends", "Boxing", "Build", "CBackend", "Ch32v003", "Chips", "Classes", "Collections",
     "Components", "Conformance", "Contract", "Esp32c5", "Flash", "Generics", "Heap", "Host", "Il", "Lambdas", "Library",
-    "Llvm", "Lowering", "Memory", "Narrowing", "Padauk", "Pico", "Records", "Runner", "Sdcc", "Simulators", "Stm8",
+    "Llvm", "Lowering", "Measurements", "Memory", "Narrowing", "Padauk", "Pico", "Records", "Runner", "Sdcc", "Simulators", "Stm8",
     "Strings", "Targets", "Tir", "Tuples"],
 
   "rules": [
@@ -26,26 +26,26 @@
         "src/ChipSharp.Runtime.Windows/**"], "full": true },
 
     // the C code generator and SDCC: the SDCC chips, the PC through C
-    { "paths": ["src/ChipSharp.Backend.C/**"], "tests": ["cbackend:", "sdcc", "padauk", "pfs154", "stm8", "host-c"] },
-    { "paths": ["src/ChipSharp.Toolchain.Sdcc/**"], "tests": ["sdcc", "cbackend:", "padauk", "pfs154", "stm8", "chips:"] },
+    { "paths": ["src/ChipSharp.Backend.C/**"], "tests": ["cbackend:", "sdcc", "padauk", "pfs154", "stm8", "host-c", "measurements:"] },
+    { "paths": ["src/ChipSharp.Toolchain.Sdcc/**"], "tests": ["sdcc", "cbackend:", "padauk", "pfs154", "stm8", "chips:", "measurements:"] },
 
     // the chips' runtimes: each chip's tests everywhere (its group, its conformance and backend cases, its examples)
-    { "paths": ["src/ChipSharp.Runtime.Rp2040/**"], "tests": ["pico", "rp2040", "analysis:", "build:", "heap:", "host:", "library:", "llvm:"] },
-    { "paths": ["src/ChipSharp.Runtime.ArmV6M/**"], "tests": ["pico", "rp2040", "analysis:", "heap:", "host:"] },
-    { "paths": ["src/ChipSharp.Runtime.Atmega328p/**", "src/ChipSharp.Runtime.Avr/**"], "tests": ["avr", "uno"] },
-    { "paths": ["src/ChipSharp.Runtime.Pfs154/**", "src/ChipSharp.Runtime.Pdk14/**"], "tests": ["padauk", "pfs154", "pdk14"] },
-    { "paths": ["src/ChipSharp.Runtime.Stm8/**", "src/ChipSharp.Runtime.Stm8s103/**"], "tests": ["stm8"] },
-    { "paths": ["src/ChipSharp.Runtime.Esp32c5/**"], "tests": ["esp32c5"] },
-    { "paths": ["src/ChipSharp.Runtime.Ch32v003/**"], "tests": ["ch32v003"] },
-    { "paths": ["src/ChipSharp.Runtime.Riscv32/**"], "tests": ["esp32c5", "ch32v003", "riscv"] },
+    { "paths": ["src/ChipSharp.Runtime.Rp2040/**"], "tests": ["pico", "rp2040", "analysis:", "build:", "heap:", "host:", "library:", "llvm:", "measurements:"] },
+    { "paths": ["src/ChipSharp.Runtime.ArmV6M/**"], "tests": ["pico", "rp2040", "analysis:", "heap:", "host:", "measurements:"] },
+    { "paths": ["src/ChipSharp.Runtime.Atmega328p/**", "src/ChipSharp.Runtime.Avr/**"], "tests": ["avr", "uno", "measurements:"] },
+    { "paths": ["src/ChipSharp.Runtime.Pfs154/**", "src/ChipSharp.Runtime.Pdk14/**"], "tests": ["padauk", "pfs154", "pdk14", "measurements:"] },
+    { "paths": ["src/ChipSharp.Runtime.Stm8/**", "src/ChipSharp.Runtime.Stm8s103/**"], "tests": ["stm8", "measurements:"] },
+    { "paths": ["src/ChipSharp.Runtime.Esp32c5/**"], "tests": ["esp32c5", "measurements:"] },
+    { "paths": ["src/ChipSharp.Runtime.Ch32v003/**"], "tests": ["ch32v003", "measurements:"] },
+    { "paths": ["src/ChipSharp.Runtime.Riscv32/**"], "tests": ["esp32c5", "ch32v003", "riscv", "measurements:"] },
 
     // chipsim (the PFS154, the STM8S103, the ESP32-C5, the CH32V003): by chip, its devices for every chip it has
-    { "paths": ["src/ChipSharp.Simulators/Esp32c5/**"], "tests": ["esp32c5", "simulators:"] },
-    { "paths": ["src/ChipSharp.Simulators/Ch32v003/**"], "tests": ["ch32v003", "qingke", "simulators:"] },
-    { "paths": ["src/ChipSharp.Simulators/RiscV/**"], "tests": ["esp32c5", "ch32v003", "riscv", "qingke", "simulators:"] },
-    { "paths": ["src/ChipSharp.Simulators/Pdk14/**"], "tests": ["padauk", "pfs154", "pdk14", "simulators:"] },
-    { "paths": ["src/ChipSharp.Simulators/Stm8/**"], "tests": ["stm8", "simulators:"] },
-    { "paths": ["src/ChipSharp.Simulators/**"], "tests": ["simulators:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8", "sdcc", "cbackend:", "conformance:"] },
+    { "paths": ["src/ChipSharp.Simulators/Esp32c5/**"], "tests": ["esp32c5", "simulators:", "measurements:"] },
+    { "paths": ["src/ChipSharp.Simulators/Ch32v003/**"], "tests": ["ch32v003", "qingke", "simulators:", "measurements:"] },
+    { "paths": ["src/ChipSharp.Simulators/RiscV/**"], "tests": ["esp32c5", "ch32v003", "riscv", "qingke", "simulators:", "measurements:"] },
+    { "paths": ["src/ChipSharp.Simulators/Pdk14/**"], "tests": ["padauk", "pfs154", "pdk14", "simulators:", "measurements:"] },
+    { "paths": ["src/ChipSharp.Simulators/Stm8/**"], "tests": ["stm8", "simulators:", "measurements:"] },
+    { "paths": ["src/ChipSharp.Simulators/**"], "tests": ["simulators:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8", "sdcc", "cbackend:", "conformance:", "measurements:"] },
 
     // the chips' descriptions and the headers made of them
     { "paths": ["src/ChipSharp.Chips/**"], "tests": ["chips:", "simulators:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8"] },
@@ -115,9 +115,9 @@
     { "paths": ["samples/**"], "tests": ["SampleFilesTests"] },
 
     // the simulators run with node: the Uno's (avr8js), the Pico's (rp2040js, and the devices both share)
-    { "paths": ["tools/avr-sim/**"], "tests": ["avr", "uno"] },
-    { "paths": ["tools/rp2040-sim/devices/**"], "tests": ["pico", "avr", "uno", "conformance:"] },
-    { "paths": ["tools/rp2040-sim/**"], "tests": ["pico"] },
+    { "paths": ["tools/avr-sim/**"], "tests": ["avr", "uno", "measurements:"] },
+    { "paths": ["tools/rp2040-sim/devices/**"], "tests": ["pico", "avr", "uno", "conformance:", "measurements:"] },
+    { "paths": ["tools/rp2040-sim/**"], "tests": ["pico", "measurements:"] },
 
     // this map and its script
     { "paths": ["tools/test.ps1", "tools/test-map.json"], "tests": ["runner:"] },
