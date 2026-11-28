@@ -30,6 +30,7 @@ public sealed class BuildCacheTests : IDisposable
     }
 
     [PicoFact]
+    [RunsLong]
     public void A_program_linked_from_cached_objects_is_the_program_compiled_from_its_sources()
     {
         var cache = Path.Combine(_scratch, "cache");
@@ -50,6 +51,7 @@ public sealed class BuildCacheTests : IDisposable
     }
 
     [PicoFact]
+    [RunsLong]
     public void Another_flag_or_another_text_is_compiled_anew_and_the_rest_is_taken_from_the_cache()
     {
         var cache = Path.Combine(_scratch, "cache");
@@ -69,6 +71,7 @@ public sealed class BuildCacheTests : IDisposable
     }
 
     [HostFact]
+    [RunsLong]
     public async Task A_PC_program_takes_its_objects_and_import_library_from_the_cache_and_runs()
     {
         var cache = Path.Combine(_scratch, "cache");
