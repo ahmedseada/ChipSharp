@@ -47,10 +47,13 @@ public static class BytecodeHeader
         Define(text, "CHIPSHARP_BC_HEADER_SIZE", BytecodeFormat.HeaderSize);
         text.Append('\n');
 
-        text.Append("/* the info block: the offset of each field in the image */\n");
-        Constants(text, "CHIPSHARP_BC_INFO_", typeof(BytecodeFormat.Info), null, ["Size"]);
+        text.Append("/* the info block: CHIPSHARP_BC_INFO_FIELDS fields from CHIPSHARP_BC_INFO_OFFSET, each u16 in a SMALL image, else\n" +
+            "   u32; field i is at CHIPSHARP_BC_INFO_OFFSET + i * (SMALL ? 2 : 4). The sections follow it one after another:\n" +
+            "   methods, externals, data symbols, interrupts, relocations, roots, statics' initial values, then at the next\n" +
+            "   multiple of 8 the pool, at the next multiple of 8 the constant data, then the code and the names. */\n");
         Define(text, "CHIPSHARP_BC_INFO_OFFSET", BytecodeFormat.InfoOffset);
-        Define(text, "CHIPSHARP_BC_INFO_BLOCK_SIZE", BytecodeFormat.Info.Size);
+        Define(text, "CHIPSHARP_BC_INFO_FIELDS", BytecodeFormat.InfoFieldCount);
+        Constants(text, "CHIPSHARP_BC_INFO_", typeof(BytecodeFormat.InfoField), null, []);
         text.Append('\n');
 
         text.Append("/* the header's flags */\n");
@@ -64,28 +67,50 @@ public static class BytecodeHeader
         Define(text, "CHIPSHARP_BC_POINTER_SIZE_8", 2);
         text.Append('\n');
 
-        text.Append("/* the tables' entries: their sizes and their fields' offsets */\n");
-        Define(text, "CHIPSHARP_BC_METHOD_ENTRY_SIZE", BytecodeFormat.MethodEntrySize);
-        Constants(text, "CHIPSHARP_BC_METHOD_", typeof(BytecodeFormat.MethodEntry), null, []);
+        text.Append("""
+            /* a method entry: SMALL, 6 bytes: u16 code offset, u8 parameter cells, u8 frame cells, u8 stack cells, u8 return
+               cells (bits 0-6) and exported (bit 7); else 12 bytes: u32 code offset, u16 parameter cells, u16 frame cells,
+               u16 stack cells, u8 return cells, u8 flags */
+
+            """);
+        Define(text, "CHIPSHARP_BC_SMALL_METHOD_ENTRY_SIZE", BytecodeFormat.SmallMethodEntrySize);
+        Define(text, "CHIPSHARP_BC_WIDE_METHOD_ENTRY_SIZE", BytecodeFormat.WideMethodEntrySize);
+        Define(text, "CHIPSHARP_BC_SMALL_METHOD_EXPORTED", BytecodeFormat.SmallMethodExported, hex: true);
         foreach (var flag in Enum.GetValues<MethodFlags>().Where(flag => flag != MethodFlags.None))
         {
             Define(text, "CHIPSHARP_BC_METHOD_FLAG_" + Upper(flag.ToString()), (int)flag, hex: true);
         }
 
+        text.Append("""
+
+            /* an external: u16 its index in the stable list (or CHIPSHARP_BC_NOT_IN_ABI), u32 its signature: 3 bits a value,
+               the result in bits 0-2, then each parameter's until a 0 (CHIPSHARP_BC_SIG_...) */
+
+            """);
         Define(text, "CHIPSHARP_BC_EXTERNAL_ENTRY_SIZE", BytecodeFormat.ExternalEntrySize);
-        Constants(text, "CHIPSHARP_BC_EXTERNAL_", typeof(BytecodeFormat.ExternalEntry), null, []);
+        Define(text, "CHIPSHARP_BC_SIGNATURE_PARAMETERS", BytecodeFormat.MostSignatureParameters);
+        foreach (var value in Enum.GetValues<ExternalSignature>())
+        {
+            Define(text, "CHIPSHARP_BC_SIG_" + Upper(value.ToString()), (int)value);
+        }
+
+        text.Append("\n/* a data symbol: u16 its index in the stable list; an interrupt: u16 the method, u16 its number */\n");
         Define(text, "CHIPSHARP_BC_DATA_SYMBOL_ENTRY_SIZE", BytecodeFormat.DataSymbolEntrySize);
         Define(text, "CHIPSHARP_BC_INTERRUPT_ENTRY_SIZE", BytecodeFormat.InterruptEntrySize);
-        Constants(text, "CHIPSHARP_BC_INTERRUPT_", typeof(BytecodeFormat.InterruptEntry), null, []);
-        Define(text, "CHIPSHARP_BC_RELOCATION_SIZE", BytecodeFormat.RelocationSize);
-        Define(text, "CHIPSHARP_BC_ROOT_ENTRY_SIZE", BytecodeFormat.RootEntrySize);
         Define(text, "CHIPSHARP_BC_POOL_ENTRY_SIZE", BytecodeFormat.PoolEntrySize);
         Define(text, "CHIPSHARP_BC_NOT_IN_ABI", BytecodeFormat.NotInAbi, hex: true);
         text.Append('\n');
 
-        text.Append("/* a relocation: bits 0 to 29 the field's offset in the constant data, bits 30 and 31 its kind */\n");
-        Define(text, "CHIPSHARP_BC_RELOCATION_OFFSET_MASK", (long)BytecodeFormat.RelocationOffsetMask, hex: true);
-        Define(text, "CHIPSHARP_BC_RELOCATION_KIND_SHIFT", BytecodeFormat.RelocationKindShift);
+        text.Append("""
+            /* a relocation: SMALL a u16, bits 0-13 the field's offset in the constant data in pointer-sized words, bits 14-15
+               its kind; else a u32, bits 0-29 the offset in bytes, bits 30-31 the kind. A root: the offset of the first ref
+               in the statics, then the count, each u16 (SMALL) or u32 */
+
+            """);
+        Define(text, "CHIPSHARP_BC_SMALL_RELOCATION_OFFSET_MASK", BytecodeFormat.SmallRelocationOffsetMask, hex: true);
+        Define(text, "CHIPSHARP_BC_SMALL_RELOCATION_KIND_SHIFT", BytecodeFormat.SmallRelocationKindShift);
+        Define(text, "CHIPSHARP_BC_WIDE_RELOCATION_OFFSET_MASK", (long)BytecodeFormat.WideRelocationOffsetMask, hex: true);
+        Define(text, "CHIPSHARP_BC_WIDE_RELOCATION_KIND_SHIFT", BytecodeFormat.WideRelocationKindShift);
         foreach (var kind in Enum.GetValues<RelocationKind>())
         {
             Define(text, "CHIPSHARP_BC_RELOCATION_" + Upper(kind.ToString()), (int)kind);
@@ -140,7 +165,7 @@ public static class BytecodeHeader
         for (var i = 0; i < BytecodeAbi.Externals.Count; i++)
         {
             text.Append(CultureInfo.InvariantCulture,
-                $"    CHIPSHARP_ABI_EXTERNAL({i}, {BytecodeAbi.RuntimePrefix}{BytecodeAbi.Externals[i]}) \\\n");
+                $"    CHIPSHARP_ABI_EXTERNAL({i}, {BytecodeAbi.Externals[i]}) \\\n");
         }
 
         text.Append(CultureInfo.InvariantCulture, $"""

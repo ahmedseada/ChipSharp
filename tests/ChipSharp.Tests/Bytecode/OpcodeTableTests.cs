@@ -46,10 +46,15 @@ public sealed class OpcodeTableTests
         Assert.All(OpcodeTable.All, info => Assert.Contains($"CHIPSHARP_OPCODE({info.Name}, 0x{(int)info.Opcode:X2}, ", text));
         Assert.Contains("#define CHIPSHARP_BC_HEADER_SIZE 20\n", text);
         Assert.Contains("#define CHIPSHARP_BC_HEADER_CRC 12\n", text);
-        Assert.Contains("#define CHIPSHARP_BC_INFO_CONST_RELOCATED_START 52\n", text);
+        Assert.Contains("#define CHIPSHARP_BC_INFO_FIELDS 15\n", text);
+        Assert.Contains("#define CHIPSHARP_BC_INFO_CONST_RELOCATED_START 12\n", text);
         Assert.Contains("#define CHIPSHARP_BC_FLAG_USES_HEAP 0x8\n", text);
+        Assert.Contains("#define CHIPSHARP_BC_FLAG_SMALL 0x20\n", text);
+        Assert.Contains("#define CHIPSHARP_BC_SMALL_METHOD_ENTRY_SIZE 6\n", text);
+        Assert.Contains("#define CHIPSHARP_BC_SIG_POINTER 5\n", text);
         Assert.Contains("#define CHIPSHARP_BC_RELOCATION_METHOD 3\n", text);
         Assert.Contains("CHIPSHARP_ABI_EXTERNAL(0, ChipSharp_Runtime_PinOutput)", text);
+        Assert.Contains("CHIPSHARP_ABI_EXTERNAL(307, memcpy)", text);
     }
 
     [Fact]
