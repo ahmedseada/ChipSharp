@@ -16,14 +16,22 @@ namespace ChipSharp.Toolchain.Sdcc;
 /// </summary>
 /// <param name="Port">SDCC's name of the processor, e.g. pdk14: sdcc -mpdk14, and its assembler sdaspdk14.</param>
 /// <param name="CodeWordSize">The bytes of the .ihx (and of the region's origin and size) one word of the code takes.</param>
+/// <param name="IeeeFloat">
+/// Floats in ChipSharp's IEEE 754 routines (<see cref="SdccFloat"/>), bit for bit as .NET computes, unless the target
+/// says <c>"c": { "floatRoutines": "sdcc" }</c>: then in SDCC's own, which are smaller in a program that uses one or
+/// two operations but do not round to nearest, flush subnormal numbers to zero and lose NaN and infinity.
+/// </param>
 public sealed record SdccSettings(
     string Port,
     IReadOnlyList<string> Flags,
     SdccRegion Code,
     SdccRegion Data,
     ulong StackSize,
-    ulong CodeWordSize)
+    ulong CodeWordSize,
+    bool IeeeFloat = true)
 {
+    /// <summary>The setting of the target's "c" that says whose float routines a program has: "ieee" or "sdcc".</summary>
+    public const string FloatRoutinesKey = "floatRoutines";
     /// <summary>
     /// The arguments that place the code: --code-loc at the code region's start when that is not 0 (an STM8's flash at
     /// 0x8000, where its interrupt vectors are). At 0 (a Padauk chip), SDCC's own layout keeps the reset and interrupt
@@ -100,7 +108,23 @@ public sealed record SdccSettings(
                 "word takes), and the region's origin and size whole words.");
         }
 
-        return new SdccSettings(port, flags, code, data, stack, wordSize);
+        return new SdccSettings(port, flags, code, data, stack, wordSize, ReadIeeeFloat(target));
+    }
+
+    /// <summary>
+    /// False when the target keeps SDCC's own float routines (<c>"c": { "floatRoutines": "sdcc" }</c>), true for
+    /// ChipSharp's IEEE 754 ones ("ieee", the default).
+    /// </summary>
+    public static bool ReadIeeeFloat(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return target.Settings["c"]?[FloatRoutinesKey] switch
+        {
+            null => true,
+            JsonValue value when value.TryGetValue(out string? routines) && routines is "ieee" or "sdcc" => routines == "ieee",
+            _ => throw new ChipSharpException($"Target '{target.Name}': 'c.{FloatRoutinesKey}' must be \"ieee\" (IEEE 754 " +
+                "floats, bit for bit as .NET computes them) or \"sdcc\" (SDCC's own float routines, smaller, not IEEE 754)."),
+        };
     }
 
     private static ulong Size(JsonNode? node, string path, ulong fallback, Func<string, ChipSharpException> error)

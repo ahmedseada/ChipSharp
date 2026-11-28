@@ -9,4 +9,8 @@
   <ItemGroup>
     <InternalsVisibleTo Include="ChipSharp.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- IEEE 754 float routines in place of SDCC's own, cut into modules (SdccFloat) -->
+    <EmbeddedResource Include="sdcc_float.c" LogicalName="sdcc_float.c" />
+  </ItemGroup>
 </Project>
