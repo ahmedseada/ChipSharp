@@ -32,6 +32,9 @@ public enum OperandFormat
 
     /// <summary>An unsigned byte, then a signed byte (INC_L: the local, then what to add).</summary>
     U8I8,
+
+    /// <summary>Two unsigned bytes (LD_LN: the first cell, then how many).</summary>
+    U8U8,
 }
 
 /// <summary>
@@ -160,6 +163,8 @@ public enum Opcode : byte
     IncL = 0x58,
     LdGI32 = 0x59,
     StGI32 = 0x5A,
+    LdLN = 0x5B,
+    StLN = 0x5C,
 
     // memory (0x60-0x7F)
     LdI8 = 0x60,
@@ -302,6 +307,17 @@ public enum Opcode : byte
     SatU8 = 0xEA,
     SatI16 = 0xEB,
     SatU16 = 0xEC,
+
+    // stores with the address on top (0xF0-0xFF): where TIR computes the address after the value
+    StRI8 = 0xF0,
+    StRI16 = 0xF1,
+    StRI32 = 0xF2,
+    StRI64 = 0xF3,
+    StRP = 0xF4,
+    StRAgg = 0xF5,
+    StRAggW = 0xF6,
+    StRFI32 = 0xF7,
+    StRFP = 0xF8,
 }
 
 /// <summary>One opcode of <see cref="OpcodeTable"/>.</summary>
@@ -389,9 +405,9 @@ public static class OpcodeTable
             "(ChipSharp_Runtime_NullReference)."),
         new(Opcode.NewObj, "NEWOBJ", OperandFormat.None, "p", "p", "newobject",
             "Pops a class's type descriptor; pushes a new object of it (chipsharp_new_object: zero but its header)."),
-        new(Opcode.NewArr, "NEWARR", OperandFormat.None, "p i", "p", "newarray",
-            "Pops an array type's descriptor and a length; pushes a new array object (chipsharp_new_array: a negative " +
-            "length stops the program with .NET's OverflowException)."),
+        new(Opcode.NewArr, "NEWARR", OperandFormat.None, "i p", "p", "newarray",
+            "Pops an array type's descriptor (on top), then a length; pushes a new array object (chipsharp_new_array: a " +
+            "negative length stops the program with .NET's OverflowException)."),
 
         // constants and addresses
         Constant(Opcode.LdcI32M1, "LDC_I32_M1", -1),
@@ -451,6 +467,10 @@ public static class OpcodeTable
             "Pushes the i32 at byte u16 of the statics."),
         new(Opcode.StGI32, "ST_G_I32", OperandFormat.U16, "i", "", "store i32 to a global",
             "Pops an i32 into byte u16 of the statics."),
+        new(Opcode.LdLN, "LD_LN", OperandFormat.U8U8, "", "a", "load of a slot or parameter that holds a struct",
+            "Pushes the second u8 cells of the frame from cell u8 on."),
+        new(Opcode.StLN, "ST_LN", OperandFormat.U8U8, "a", "", "store to a slot that holds a struct",
+            "Pops the second u8 cells into the frame from cell u8 on."),
 
         // memory
         Load(Opcode.LdI8, "LD_I8", "i", "i8", "1 byte, sign-extended"),
@@ -576,6 +596,20 @@ public static class OpcodeTable
         Convert(Opcode.SatI16, "SAT_I16", "i", "i", "convert of a float to i16, after F2I or D2I", "Clamps to -32768..32767."),
         Convert(Opcode.SatU16, "SAT_U16", "i", "i", "uconvert of a float to i16, after F2I or D2I",
             "Clamps to 0..65535, then sign-extends the low 2 bytes (the canonical i16)."),
+
+        // stores with the address on top
+        StoreReversed(Opcode.StRI8, "STR_I8", "i", "bool, i8", "the low byte"),
+        StoreReversed(Opcode.StRI16, "STR_I16", "i", "i16", "the low 2 bytes"),
+        StoreReversed(Opcode.StRI32, "STR_I32", "i", "i32, f32, 4-byte nint", "4 bytes"),
+        StoreReversed(Opcode.StRI64, "STR_I64", "l", "i64, f64, 8-byte nint", "8 bytes"),
+        StoreReversed(Opcode.StRP, "STR_P", "p", "ptr, ref", "a pointer"),
+        new(Opcode.StRAgg, "STR_AGG", OperandFormat.U8, "a p", "", "store of a struct or array",
+            "Pops an address, then u8 bytes (in as many cells as hold them); writes the bytes there."),
+        new(Opcode.StRAggW, "STR_AGG_W", OperandFormat.U16, "a p", "", "store of a struct or array", "STR_AGG of u16 bytes."),
+        new(Opcode.StRFI32, "STR_F_I32", OperandFormat.U8, "i p", "", "fieldaddr then store i32",
+            "Pops an address, then an i32; writes the i32 at the address plus u8."),
+        new(Opcode.StRFP, "STR_F_P", OperandFormat.U8, "p p", "", "fieldaddr then store ptr",
+            "Pops an address, then a pointer; writes the pointer at the address plus u8."),
     ];
 
     private static readonly Dictionary<Opcode, OpcodeInfo> ByOpcode = Table.ToDictionary(info => info.Opcode);
@@ -600,7 +634,7 @@ public static class OpcodeTable
     {
         OperandFormat.None => 0,
         OperandFormat.U8 or OperandFormat.I8 => 1,
-        OperandFormat.U16 or OperandFormat.I16 or OperandFormat.U8I8 => 2,
+        OperandFormat.U16 or OperandFormat.I16 or OperandFormat.U8I8 or OperandFormat.U8U8 => 2,
         OperandFormat.U32 or OperandFormat.I32 => 4,
         OperandFormat.I64 => 8,
         _ => throw new ArgumentOutOfRangeException(nameof(format), format, null),
@@ -621,6 +655,10 @@ public static class OpcodeTable
     private static OpcodeInfo Store(Opcode opcode, string name, string value, string serves, string what) =>
         new(opcode, name, OperandFormat.None, "p " + value, "", "store " + serves,
             $"Pops a value and an address; writes {what} of the value there.");
+
+    private static OpcodeInfo StoreReversed(Opcode opcode, string name, string value, string serves, string what) =>
+        new(opcode, name, OperandFormat.None, value + " p", "", "store " + serves,
+            $"Pops an address, then a value; writes {what} of the value there.");
 
     private static OpcodeInfo Binary(Opcode opcode, string name, string kind, string serves, string meaning) =>
         new(opcode, name, OperandFormat.None, $"{kind} {kind}", kind, serves, meaning);

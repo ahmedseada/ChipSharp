@@ -55,6 +55,9 @@ namespace ChipSharp.Bytecode;
 /// without addresses comes first; from <see cref="Info.ConstRelocatedStart"/> on comes the data with relocations
 /// (descriptors, constant objects, address tables), so a VM that cannot write its flash may copy only that part to RAM.</item>
 /// <item><b>The code</b>: each method's instructions (see <see cref="Opcode"/>), one after another.</item>
+/// <item><b>Signatures</b>: each external's, in the externals table's order, NUL-terminated ASCII: what it returns, then
+/// each parameter, one letter each (see <see cref="ExternalSignature"/>), e.g. <c>vpi</c> for <c>void f(ptr, i32)</c>.
+/// What a VM checks a runtime function against, and unpacks its arguments by.</item>
 /// <item><b>Names</b> (only with <see cref="BytecodeFlags.HasNames"/>): NUL-terminated UTF-8, each method's name in
 /// index order, then each external's C symbol, then each data symbol's, for the disassembler.</item>
 /// </list>
@@ -222,8 +225,14 @@ public static class BytecodeFormat
         /// <summary>u32: the bytes of the names.</summary>
         public const int NamesSize = InfoOffset + 92;
 
+        /// <summary>u32: where the externals' signatures start (see <see cref="ExternalSignature"/>); 0 without them.</summary>
+        public const int SignaturesOffset = InfoOffset + 96;
+
+        /// <summary>u32: the bytes of the signatures.</summary>
+        public const int SignaturesSize = InfoOffset + 100;
+
         /// <summary>The bytes of the info block in version 1.</summary>
-        public const int Size = 96;
+        public const int Size = 104;
     }
 
     /// <summary>The fields of a method table entry, by their offset in it.</summary>
@@ -273,6 +282,34 @@ public static class BytecodeFormat
         /// <summary>u32: where its symbol (NUL-terminated ASCII) is in the image.</summary>
         public const int SymbolOffset = 4;
     }
+}
+
+/// <summary>The letters of an external's signature (the signatures section).</summary>
+public static class ExternalSignature
+{
+    /// <summary>Nothing (a result only).</summary>
+    public const char Void = 'v';
+
+    /// <summary>An i32 (and bool, i8, i16): one cell.</summary>
+    public const char Int32 = 'i';
+
+    /// <summary>An i64: two cells.</summary>
+    public const char Int64 = 'l';
+
+    /// <summary>An f32: one cell.</summary>
+    public const char Float32 = 'f';
+
+    /// <summary>An f64: two cells.</summary>
+    public const char Float64 = 'd';
+
+    /// <summary>A ptr or ref: one cell, two with 8-byte pointers.</summary>
+    public const char Pointer = 'p';
+
+    /// <summary>A nint: one cell, two with 8-byte pointers.</summary>
+    public const char NativeInt = 'n';
+
+    /// <summary>A struct or array, its bytes in as many cells as hold them.</summary>
+    public const char Aggregate = 'a';
 }
 
 /// <summary>The flags of the header (u16).</summary>
