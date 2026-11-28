@@ -153,6 +153,7 @@ public sealed class SdccToolchainTests : IDisposable
     [InlineData("""{ "sdcc": { "port": "stm8", "flags": "--opt-code-size" } }""", "'sdcc.flags' must be a list of text, e.g. [\"--opt-code-size\"].")]
     [InlineData("""{ "link": { "stack": "1K" } }""", "'link.stack' is 1 KB, which leaves nothing of the 1 KB of ram ('link.data') for the variables.")]
     [InlineData("""{ "memory": { "flash": { "wordSize": 3 } } }""", "'memory.flash.wordSize' is 3; it must be 1, 2 or 4 (the bytes of the .ihx a word takes), and the region's origin and size whole words.")]
+    [InlineData("""{ "c": { "floatRoutines": "fast" } }""", "'c.floatRoutines' must be \"ieee\" (IEEE 754 floats, bit for bit as .NET computes them) or \"sdcc\" (SDCC's own float routines, smaller, not IEEE 754).")]
     public void A_wrong_SDCC_setting_says_which_and_what_it_must_be(string json, string message)
     {
         var folder = TargetFiles.WithShipped(_scratch, ("odd", $$"""{ "inherits": "stm8s103-board", {{json.Trim()[1..^1]}} }"""));

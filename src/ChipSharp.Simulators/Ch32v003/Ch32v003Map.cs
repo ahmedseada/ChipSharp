@@ -35,7 +35,8 @@ public static class Ch32v003Map
 
     /// <summary>The interrupt numbers the simulator raises (the RM's Table 6-1).</summary>
     public const int NmiNumber = 2, SysTickNumber = 12, SoftwareNumber = 14, WwdgNumber = 16, Exti7To0Number = 20,
-        Usart1Number = 32;
+        AdcNumber = 29, I2c1EventNumber = 30, I2c1ErrorNumber = 31, Usart1Number = 32, Spi1Number = 33,
+        Tim1UpdateNumber = 35, Tim1CompareNumber = 37, Tim2Number = 38;
 
     /// <summary>The PFIC's interrupts: 0-38 on the CH32V003 (TIM2's 38 the last).</summary>
     public const int InterruptCount = 39;
@@ -63,6 +64,8 @@ public static class Ch32v003Map
     /// <summary>The interrupts the simulator raises, by the SVD's names of its &lt;interrupt&gt;s.</summary>
     public static IReadOnlyDictionary<string, int> Interrupts { get; } = new Dictionary<string, int>
     {
-        ["WWDG"] = WwdgNumber, ["EXTI7_0"] = Exti7To0Number, ["USART1"] = Usart1Number,
+        ["WWDG"] = WwdgNumber, ["EXTI7_0"] = Exti7To0Number, ["ADC"] = AdcNumber, ["I2C1_EV"] = I2c1EventNumber,
+        ["I2C1_ER"] = I2c1ErrorNumber, ["USART1"] = Usart1Number, ["SPI1"] = Spi1Number, ["TIM1UP"] = Tim1UpdateNumber,
+        ["TIM1CC"] = Tim1CompareNumber, ["TIM2"] = Tim2Number,
     };
 }

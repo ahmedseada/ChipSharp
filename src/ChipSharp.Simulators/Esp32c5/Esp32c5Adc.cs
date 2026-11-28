@@ -7,8 +7,10 @@ namespace ChipSharp.Simulators.Esp32c5;
 /// adc_oneshot_hal_convert drives it) and its temperature sensor. APB_SARADC_ONETIME_SAMPLE chooses the channel (channel
 /// n of ADC1 is GPIO n+1: GPIO1 to GPIO6) and the attenuation, and with SARADC1_ONETIME_SAMPLE set starts a conversion when
 /// its START bit goes from 0 to 1: after a conversion's time (12 microseconds) INT_RAW's SARADC1_DONE (bit 31) is set and
-/// SAR1DATA_STATUS holds the 12-bit result, the voltage on the pin (<see cref="AnalogInputs"/>, from --adc) over the
-/// attenuation's full scale (0 dB 1.1 V, 2.5 dB 1.5 V, 6 dB 2.2 V, 12 dB 3.3 V, nominal) times 4096. The converter reads 0
+/// SAR1DATA_STATUS holds the 12-bit result, the voltage on the pin (<see cref="AnalogInputs"/>, from --adc) as the TRM
+/// converts it (v1.1, 46.5.6: V = Vref / k * data / 4095, Vref 1100 mV by design, k 100%, 75%, 50% and 25% for 0, 2.5,
+/// 6 and 12 dB): data is the voltage over Vref / k, times 4095, at the nominal reference (a chip's is 1000 to 1200 mV,
+/// which ESP-IDF's calibration corrects; the simulator's is the design's). The converter reads 0
 /// until the program has powered it as ESP-IDF does (CTRL's XPD_SAR_FORCE 3: software power-on). The temperature sensor
 /// (TSENS_CTRL's TSENS_PU) reads the chip at 25 degrees Celsius, 104 counts (celsius = 0.4386 * count - 20.52).
 /// </summary>
@@ -18,7 +20,8 @@ internal sealed class Esp32c5Adc(SimulatedChip chip, AnalogInputs inputs)
     private const uint Start = 1u << 29, Done = 1u << 31;
     private const long ConversionTicks = 12 * SimulatedChip.TicksPerSecond / 1_000_000;
 
-    private static readonly double[] FullScaleVolts = [1.1, 1.5, 2.2, 3.3];
+    /// <summary>Vref over k, the voltage 4095 is at each attenuation.</summary>
+    private static readonly double[] FullScaleVolts = [1.1, 1.1 / 0.75, 1.1 / 0.5, 1.1 / 0.25];
 
     private readonly Dictionary<uint, uint> _registers = [];
     private uint _result;
@@ -90,7 +93,7 @@ internal sealed class Esp32c5Adc(SimulatedChip chip, AnalogInputs inputs)
         if (powered && channel < Pins.Count)
         {
             var volts = inputs.Volts(Pins[channel]);
-            _result = (uint)Math.Clamp(Math.Floor(volts / FullScaleVolts[attenuation] * 4096), 0, 4095);
+            _result = (uint)Math.Clamp(Math.Floor(volts / FullScaleVolts[attenuation] * 4095), 0, 4095);
         }
 
         _done = false;

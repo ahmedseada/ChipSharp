@@ -21,8 +21,9 @@ namespace ChipSharp.Backend.C;
 ///   "largeFrame": 255,         // how many bytes of a frame the compiler reaches (none: all of it)
 ///   "stack": "up",             // which way the stack grows, for "stackCheck" (down by default)
 ///   "structReturn": "pointer", // a function gives a struct it returns through a pointer (by value by default)
-///   "loops": "testFirst"       // a function's blocks in reverse postorder: a loop starts with its test (TIR's order
+///   "loops": "testFirst",      // a function's blocks in reverse postorder: a loop starts with its test (TIR's order
 ///                              // by default, IL's: a loop entered by a jump down to its test)
+///   "floatRoutines": "sdcc"    // with SDCC: its own float routines, not IEEE 754's ("ieee", ChipSharp's, by default)
 /// }
 /// </code>
 /// <list type="bullet">
@@ -49,11 +50,15 @@ namespace ChipSharp.Backend.C;
 /// <item>The blocks: in TIR's order, unless "loops" is "testFirst" (SDCC's STM8, which gives a value a loop entered at
 /// its test still needs the stack place of one the loop sets): then in reverse postorder (see
 /// <see cref="CFunctionWriter.LoopsTestFirst"/>).</item>
+/// <item>The floats, with SDCC: in ChipSharp's IEEE 754 routines, which the toolchain links under the names SDCC calls,
+/// and which the C calls by name (<see cref="FloatCalls"/>, see <see cref="CFloatCalls"/>), unless "floatRoutines" is
+/// "sdcc": then C's float operators, and SDCC's own routines, which do not round to nearest and lose NaN, infinity and
+/// subnormal numbers. With any other compiler, C's operators.</item>
 /// </list>
 /// </summary>
 internal sealed record CSettings(int DoubleBits, string? Reentrant, int? MaxAlignment, string? ConstQualifier,
     IReadOnlyList<(string Expression, int Bytes)> Sizes, bool? CharSigned, int? LargeFrame = null,
-    bool StackGrowsUp = false, bool StructReturnPointer = false, bool LoopsTestFirst = false)
+    bool StackGrowsUp = false, bool StructReturnPointer = false, bool LoopsTestFirst = false, bool FloatCalls = false)
 {
     /// <summary>The keyword that gives a function a frame on the stack, for "recursion": "reentrant".</summary>
     public const string ReentrantKeyword = "__reentrant";
@@ -149,8 +154,16 @@ internal sealed record CSettings(int DoubleBits, string? Reentrant, int? MaxAlig
             _ => throw Error("'c.loops' must be \"testFirst\" or \"asTir\": where a loop's test is written."),
         };
 
+        var ieeeFloat = c["floatRoutines"] switch
+        {
+            null => true,
+            JsonValue value when value.TryGetValue(out string? routines) && routines is "ieee" or "sdcc" => routines == "ieee",
+            _ => throw Error("'c.floatRoutines' must be \"ieee\" (IEEE 754 floats, bit for bit as .NET computes them) or " +
+                "\"sdcc\" (SDCC's own float routines, smaller, not IEEE 754)."),
+        };
+
         return new CSettings(doubleBits, reentrant, maxAlignment, qualifier, sizes, charSigned, largeFrame, stackGrowsUp,
-            structReturnPointer, loopsTestFirst);
+            structReturnPointer, loopsTestFirst, isSdcc && ieeeFloat);
     }
 
     /// <summary>

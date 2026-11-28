@@ -22,11 +22,17 @@ internal static class FuzzPrograms
     public static Shape Pc { get; } = new(Functions: 8, Statements: 12, Longs: true, Floats: true, Doubles: true);
 
     /// <summary>
-    /// For the STM8 (8 KB of flash): a smaller program of the integers up to 32 bits. No float: SDCC's float arithmetic
-    /// is not IEEE 754's (its lib/src/_fsadd.c and the others drop the bits they shift out, and have no NaN, infinity
-    /// or subnormal), so its results are not .NET's, as the README says; no long, whose code does not fit.
+    /// For the STM8 (8 KB of flash): a smaller program of the integers up to 32 bits and floats, which ChipSharp's IEEE
+    /// 754 routines compute as .NET does (SDCC's own, lib/src/_fsadd.c and the others, drop the bits they shift out and
+    /// have no NaN, infinity or subnormal); no long, whose code does not fit, and no double, which SDCC has not.
     /// </summary>
-    public static Shape Stm8 { get; } = new(Functions: 2, Statements: 6, Longs: false, Floats: false, Doubles: false);
+    public static Shape Stm8 { get; } = new(Functions: 2, Statements: 6, Longs: false, Floats: true, Doubles: false);
+
+    /// <summary>
+    /// The STM8's shape before floats were in it: the integers up to 32 bits alone. The seeds that found SDCC's mistakes
+    /// on the STM8 (DifferentialFuzzTests.Stm8IntegerSeeds) are of this shape; a seed of another shape is another program.
+    /// </summary>
+    public static Shape Stm8Integers { get; } = new(Functions: 2, Statements: 6, Longs: false, Floats: false, Doubles: false);
 
     /// <summary>The program of <paramref name="seed"/>.</summary>
     public static string Make(int seed, Shape shape) => new Generator(new Random(seed), shape).Program();

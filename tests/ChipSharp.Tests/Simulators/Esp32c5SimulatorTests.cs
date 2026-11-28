@@ -277,6 +277,57 @@ public sealed class Esp32c5SimulatorTests(ITestOutputHelper output) : IDisposabl
         Assert.InRange(run.Times("USB: usb hi")[0], 0.05, 0.06); // the host takes the packet 50 microseconds on
     }
 
+    [Esp32c5Fact]
+    public async Task A_full_USB_packet_reaches_the_PC_only_when_a_shorter_one_ends_the_transfer()
+    {
+        // 64 bytes fill the FIFO, which sends them itself; the WR_DONE right after is a no-op (ESP-IDF's
+        // usb_serial_jtag_ll_txfifo_flush), and the host keeps a full packet until a short one (a zero-length one too)
+        var program = await Esp32c5CProgram.BuildAsync("""
+            #include "c5.h"
+            static void wait_us(uint32_t us)
+            {
+                uint64_t end = systimer_now() + 16ull * us;
+                while (systimer_now() < end) {}
+            }
+            static void put64(char c)
+            {
+                for (int i = 0; i < 64; i++)
+                {
+                    while ((REG(0x6000F004) & 2) == 0) {}
+                    REG(0x6000F000) = (uint8_t)c;
+                }
+            }
+            int main(void)
+            {
+                put64('a');
+                REG(0x6000F004) = 1;              /* WR_DONE while the full packet waits: nothing */
+                wait_us(1000);
+                report();                         /* the host has the packet, the PC nothing yet */
+                while ((REG(0x6000F004) & 2) == 0) {}
+                REG(0x6000F004) = 1;              /* WR_DONE with the FIFO empty: a zero-length packet */
+                wait_us(1000);
+                report();
+                put64('b');
+                usb_print("c\n");                 /* a full packet, then a short one: no zero-length one needed */
+                wait_us(1000);
+                report();
+                put64('d');                       /* never ends: the PC never sees it */
+                wait_us(1000);
+                return 0;
+            }
+            """, _scratch);
+
+        var seen = new List<int>();
+        var run = program.Run(20, setUp: chip => chip.Hooks = new Dictionary<int, Action<SimulatedChip>>
+        {
+            [(int)program.Address("report")] = c => seen.Add(c.SerialOutputs.Single(o => o.Name == "USB").Bytes.Count),
+        });
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        Assert.Equal([0, 64, 64 + 64 + 2], seen);
+        Assert.Equal(new string('a', 64) + new string('b', 64) + "c\n", Encoding.ASCII.GetString(run.SerialOf("USB")));
+    }
+
     [Esp32c5Theory]
     [InlineData("", 541.667, "the timer group 0 watchdog (MWDT0) reset the chip (stage 0: core reset)")]
     [InlineData("MWDT0", 900, "the super watchdog (SWD) reset the chip")]
@@ -413,7 +464,7 @@ public sealed class Esp32c5SimulatorTests(ITestOutputHelper output) : IDisposabl
             }
             """, _scratch);
 
-        var (run, values) = program.RunReports(1000, pllRunning: true);
+        var (run, values) = program.RunReports(1000);
 
         Assert.True(run.ExitCode == 0, run.ToString());
         Assert.Single(run.After("CPU clock 240 MHz"));
@@ -424,11 +475,12 @@ public sealed class Esp32c5SimulatorTests(ITestOutputHelper output) : IDisposabl
     [Esp32c5Fact]
     public async Task A_PLL_as_the_CPU_clock_needs_a_running_SPLL_and_the_AHB_divider_set()
     {
-        static string Source(int ahbDivider) => $$"""
+        static string Source(int ahbDivider, bool powerDown) => $$"""
             #include "c5.h"
             volatile uint32_t out;
             int main(void)
             {
+                if ({{(powerDown ? 1 : 0)}}) REG(0x600B00CC) = (1u << 5) | (1u << 4); /* TIE_LOW_XPD_BBPLL, _I2C */
                 REG(0x60096110) = (REG(0x60096110) & ~(3u << 16)) | (2u << 16); /* SOC_CLK_SEL: PLL_F160M */
                 REG(0x60096118) = 0;              /* CPU_DIV_NUM */
                 REG(0x6009611C) = {{ahbDivider}};  /* AHB_DIV_NUM */
@@ -438,20 +490,56 @@ public sealed class Esp32c5SimulatorTests(ITestOutputHelper output) : IDisposabl
                 return 0;
             }
             """;
-        var program = await Esp32c5CProgram.BuildAsync(Source(3), _scratch);
 
-        // as the ROM leaves the chip (the SPLL off), the switch stops the program's own clock
-        var off = program.Run(10);
-        Assert.NotEqual(0, off.ExitCode);
-        Assert.Contains("the SPLL is not running", off.Stopped);
-
-        // a bootloader left it running: 160 MHz over an AHB divider of 4 is 40 MHz, allowed; undivided it is not
-        var on = program.Run(10, pllRunning: true);
+        // as the ROM leaves the chip the SPLL runs (its USB Serial/JTAG boot messages need it): 160 MHz over an AHB
+        // divider of 4 is 40 MHz, allowed; undivided it is not
+        var on = (await Esp32c5CProgram.BuildAsync(Source(3, false), _scratch)).Run(10);
         Assert.True(on.ExitCode == 0, on.ToString());
         Assert.Single(on.After("CPU clock 160 MHz"));
+        var fast = await Esp32c5CProgram.BuildAsync(Source(0, false), _scratch + "-fast");
+        Assert.Contains("above its 48 MHz limit", fast.Run(10).Stopped);
 
-        var fast = await Esp32c5CProgram.BuildAsync(Source(0), _scratch + "-fast");
-        Assert.Contains("above its 48 MHz limit", fast.Run(10, pllRunning: true).Stopped);
+        // powered down (ESP-IDF's clk_ll_bbpll_disable), the switch stops the program's own clock
+        var off = (await Esp32c5CProgram.BuildAsync(Source(3, true), _scratch + "-off")).Run(10);
+        Assert.NotEqual(0, off.ExitCode);
+        Assert.Contains("the SPLL is not running", off.Stopped);
+    }
+
+    [Esp32c5Fact]
+    public async Task With_the_PLL_powered_down_the_USB_port_takes_nothing_until_it_runs_again()
+    {
+        // TRM 37.5: the USB PHY's 48 MHz comes from the BBPLL, "If this PLL is disabled, the USB communication will cease"
+        var program = await Esp32c5CProgram.BuildAsync("""
+            #include "c5.h"
+            static void wait_us(uint32_t us)
+            {
+                uint64_t end = systimer_now() + 16ull * us;
+                while (systimer_now() < end) {}
+            }
+            int main(void)
+            {
+                usb_print("on\n");
+                wait_us(500);
+                REG(0x600B00CC) = (1u << 0) | (1u << 5) | (1u << 4); /* clk_ll_bbpll_disable: ICG, XPD_BBPLL, _I2C low */
+                usb_print("off\n");
+                wait_us(2000);
+                report();                         /* the packet still waits: the FIFO has no room */
+                REG(0x600B00CC) = (1u << 28) | (1u << 29) | (1u << 30) | (1u << 25); /* clk_ll_bbpll_enable */
+                wait_us(500);
+                return 0;
+            }
+            """, _scratch);
+
+        var states = new List<(int Bytes, bool Free)>();
+        var run = program.Run(10, setUp: chip => chip.Hooks = new Dictionary<int, Action<SimulatedChip>>
+        {
+            [(int)program.Address("report")] = c => states.Add((c.SerialOutputs.Single(o => o.Name == "USB").Bytes.Count,
+                (((Esp32c5Chip)c).Read(0x6000F004, 4) & 2) != 0)),
+        });
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        Assert.Equal([(3, false)], states);
+        Assert.Equal("on\noff\n", Encoding.ASCII.GetString(run.SerialOf("USB")));
     }
 
     [Esp32c5Fact]
@@ -483,7 +571,10 @@ public sealed class Esp32c5SimulatorTests(ITestOutputHelper output) : IDisposabl
             $"{instructions} instructions in {watch.Elapsed.TotalSeconds:F2} s: {mips:F1} million a second, " +
             $"{simulated:F1} ms of simulated time at 48 MHz ({simulated / watch.Elapsed.TotalMilliseconds:F2} x real time)"));
         Assert.True(instructions > 20_000_000, $"{instructions} instructions");
-        Assert.True(mips > 5, $"{mips:F1} million instructions a second");
+        // A floor, not a benchmark: the suite runs this beside every other test (and on a busy machine beside other
+        // suites), which can cut the rate several times over; the line above prints the real rate. The floor still
+        // catches a simulator that has become tens of times slower.
+        Assert.True(mips > 1, $"{mips:F1} million instructions a second");
     }
 
     [Esp32c5Fact]

@@ -35,6 +35,13 @@ internal sealed partial record Unsupported
         $"Pwm.Duty takes a double, and the target '{target}' has no 64-bit double (\"double64\": false)",
         "Give the time high instead: Pwm.PulseMicroseconds(pin, microseconds), from the start of each period.");
 
+    /// <summary>Adc.Temperature on a chip without a temperature sensor ("adcTemperature": false: the CH32V003).</summary>
+    public static Unsupported NoTemperatureSensor(string target) => Rule(
+        $"Adc.Temperature needs the chip's temperature sensor, and the target '{target}' has none " +
+        "(\"adcTemperature\": false)",
+        "Wire a sensor to the chip instead: an analog one (an NTC, a TMP36) to an analog input, or one on the I2C bus " +
+        "(a BMP280).");
+
     /// <summary>The program's own use of double on a target whose C has no 64-bit double (SDCC's chips).</summary>
     public static Unsupported DoubleWithoutDouble64(string target) => Rule(
         $"double (C#'s 64-bit floating point) is not available, and the target '{target}' compiles C whose double " +
@@ -50,6 +57,33 @@ internal sealed partial record Unsupported
     public static Unsupported PwmFrequency(string target, int hertz, int lowest, int highest) => Rule(
         $"a PWM frequency of {hertz} Hz (Pwm.Output's frequency) is not one the target '{target}' makes",
         $"It makes {lowest} to {highest} Hz.");
+
+    /// <summary>
+    /// Two pins the program watches that one line of the chip's pin event watches one at a time ("pinEvent.lines": the
+    /// CH32V003's EXTI line 3, PC3 or PD3): "pin 27 (PD3) cannot be watched while pin 19 (PC3) is, on the target
+    /// 'ch32v003-evt'".
+    /// </summary>
+    public static Unsupported SharedPinEventLine(TargetDescription target, int pin, int watched, string line) => Rule(
+        $"{PinNames.Of(target, pin)} cannot be watched while {PinNames.Of(target, watched)} is, on the target " +
+        $"'{target.Name}'",
+        $"Both are on {line}, which watches one pin at a time: watch pins of different lines, or Pin.Unwatch " +
+        $"{PinNames.Of(target, watched)} before watching {PinNames.Of(target, pin)}.");
+
+    /// <summary>
+    /// Two PWM outputs of one timer ("pwm.timers": the CH32V003's TIM1 and TIM2) at different frequencies: "pin 28
+    /// (PD4) cannot run at 50 Hz while pin 16 (PC0) runs at 1000 Hz, on the target 'ch32v003-evt'".
+    /// </summary>
+    public static Unsupported SharedPwmTimer(TargetDescription target, int pin, int hertz, int running, int runningHertz,
+        string timer) => Rule(
+        $"{PinNames.Of(target, pin)} cannot run at {hertz} Hz (Pwm.Output's frequency) while " +
+        $"{PinNames.Of(target, running)} runs at {runningHertz} Hz, on the target '{target.Name}'",
+        $"Both are {timer}'s, whose outputs have one frequency: give both the same, use a pin of another timer, or " +
+        $"Pwm.Stop {PinNames.Of(target, running)} first.");
+
+    /// <summary>A constant speed (Uart.Open's baud) outside what the target's serial ports make ("uart.baud").</summary>
+    public static Unsupported BaudRate(string target, int baud, int lowest, int highest) => Rule(
+        $"a speed of {baud} baud (Uart.Open's baud) is not one the target '{target}' makes",
+        $"It makes {lowest} to {highest} baud.");
 
     /// <summary>A UART the target does not have, given as a constant: "the target 'pico' has no UART2".</summary>
     public static Unsupported NoSuchPort(int port, int ports, string target) => Rule(

@@ -116,6 +116,57 @@ public sealed class MemoryReportTests : IDisposable
             "target's 4 bytes. Make the program smaller, or build it for a chip with more memory.", message);
     }
 
+    /// <summary>Lines of ld.lld's map of a program too big for a 1 KB flash: three functions in all, 1.5 KB.</summary>
+    private const string Map = """
+             VMA      LMA     Size Align Out     In      Symbol
+         8000000  8000000       9c     4 .ch32v003_vectors
+         8000000  8000000       9c     4         C:\cache\fef0.o:(.ch32v003_vectors)
+         8000000  8000000       9c     1                 ch32v003_vector_table
+         80000e0  80000e0      604     8 .text
+         80000e0  80000e0        0     2         C:\cache\a 1.o:(.text)
+         80000e0  80000e0      d06     2         C:\cache\a 1.o:(.text.ChipSharp_Library_DateTimeFormat_WriteCustom)
+         80000e0  80000e0        0     1                 $xrv32e2p0_c2p0_zicsr2p0_zca1p0
+         80000e0  80000e0      d06     1                 ChipSharp_Library_DateTimeFormat_WriteCustom
+         8000de6  8000de6       4a     2         C:\cache\b.o:(.text.Program__Main__)
+         8000e30  8000e30        0     2         C:\cache\b.o:(.text.empty)
+         8000e30  8000e30      1d2     2         C:\cache\c.o:(.text.__adddf3)
+         8001002  8001002      108     8         C:\cache\d.o:(.rodata.chipsharp_musl_exp_data)
+        20000000 20000000       30     8 .bss
+        """;
+
+    [Fact]
+    public void A_flash_overflow_names_the_biggest_functions_of_the_linkers_map()
+    {
+        var target = Board("""{ "inherits": "pico", "memory": { "flash": { "size": "1K" } } }""");
+        var functions = LinkerMap.Functions(Map.ReplaceLineEndings("\r\n"));
+
+        Assert.Equal([new LinkedFunction("ChipSharp_Library_DateTimeFormat_WriteCustom", 0xd06),
+            new LinkedFunction("__adddf3", 0x1d2), new LinkedFunction("Program__Main__", 0x4a)], functions);
+        var message = MemoryOverflow.Message("ld.lld: error: section '.text' will not fit in region 'flash': overflowed by 2048 bytes",
+            "Clock", target, ChipSettings.Read(target), functions);
+        Assert.Equal("Clock does not fit in target 'board': its code, constants and the starting values of its variables " +
+            "need 3 KB of flash, 2 KB more than the target's 1 KB. The biggest functions: " +
+            "ChipSharp_Library_DateTimeFormat_WriteCustom (3.3 KB), __adddf3 (466 bytes), Program__Main__ (74 bytes). " +
+            "Make the program smaller, or build it for a chip with more memory.", message);
+    }
+
+    [Fact]
+    public void No_function_is_named_when_the_constants_or_the_variables_make_the_program_too_big()
+    {
+        var target = Board("""{ "inherits": "pico", "memory": { "flash": { "size": "1K" } } }""");
+        var functions = LinkerMap.Functions(Map);
+
+        // 3.8 KB of functions in 9 KB of flash: a table is what does not fit
+        var constants = MemoryOverflow.Message("ld.lld: error: section '.text' will not fit in region 'flash': overflowed by 8192 bytes",
+            "Table", target, ChipSettings.Read(target), functions);
+        var ram = MemoryOverflow.Message("ld.lld: error: section '.bss' will not fit in region 'ram': overflowed by 4 bytes",
+            "Table", target, ChipSettings.Read(target), functions);
+
+        Assert.DoesNotContain("biggest", constants, StringComparison.Ordinal);
+        Assert.DoesNotContain("biggest", ram, StringComparison.Ordinal);
+        Assert.Empty(LinkerMap.ReadFunctions(Path.Combine(_scratch, "none.map")));
+    }
+
     [Fact]
     public void A_link_that_failed_for_another_reason_keeps_the_linkers_words()
     {
@@ -140,11 +191,13 @@ public sealed class MemoryReportTests : IDisposable
             Target = TinyChip.TinyFlash, TargetsFolder = targets, OutputFolder = Path.Combine(_scratch, "tiny"),
         }));
 
-        // the same program needs the same flash as on the pico
+        // the same program needs the same flash as on the pico; its code is most of it, so its biggest functions are named
         var needs = pico.Memory.Code!.Used;
-        Assert.Equal($"PicoBlink does not fit in target 'tiny-flash': its code, constants and the starting values of " +
+        Assert.StartsWith($"PicoBlink does not fit in target 'tiny-flash': its code, constants and the starting values of " +
             $"its variables need {MemorySize.Text(needs)} of flash, {MemorySize.Text(needs - 512)} more than the " +
-            "target's 512 bytes. Make the program smaller, or build it for a chip with more memory.", error.Message);
+            "target's 512 bytes. The biggest functions: ", error.Message, StringComparison.Ordinal);
+        Assert.Matches(@"The biggest functions: (\w+ \(\d+ bytes\), ){2}\w+ \(\d+ bytes\)\. Make the program smaller, or " +
+            @"build it for a chip with more memory\.$", error.Message);
         Assert.Contains("will not fit in region 'flash'", error.InnerException!.Message);
         Assert.False(Directory.Exists(Path.Combine(_scratch, "tiny")));
     }

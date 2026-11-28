@@ -14,6 +14,7 @@ internal sealed class CNeeds(CTypes types, ISet<string> names, bool reentrant)
 {
     private readonly SortedDictionary<string, string> _library = new(StringComparer.Ordinal);
     private readonly SortedDictionary<string, string> _runtime = new(StringComparer.Ordinal);
+    private readonly SortedDictionary<string, string> _floats = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _functionTypes = new(StringComparer.Ordinal);
     private readonly List<string> _functionTypeDefinitions = [];
     private readonly Dictionary<string, string> _helpers = new(StringComparer.Ordinal);
@@ -36,6 +37,32 @@ internal sealed class CNeeds(CTypes types, ISet<string> names, bool reentrant)
     public string Library(string name)
     {
         _library[name] = LibraryDeclarations[name];
+        return name;
+    }
+
+    /// <summary>Declares the float routine <paramref name="name"/> (one of <see cref="CFloatCalls.Declarations"/>).</summary>
+    public string Float(string name)
+    {
+        _floats[name] = CFloatCalls.Declarations[name];
+        return name;
+    }
+
+    /// <summary>
+    /// The constant float of the bits <paramref name="bits"/> (a NaN's: C writes no NaN but 0.0f / 0.0f, whose bits are
+    /// the compiler's): a <c>static const</c> union of them, <c>cs_float_ffc00000</c>, whose <c>.value</c> it is.
+    /// </summary>
+    public string FloatBits(uint bits)
+    {
+        var wanted = "cs_float_" + bits.ToString("x8", CultureInfo.InvariantCulture);
+        if (_helpers.TryGetValue(wanted, out var name))
+        {
+            return name;
+        }
+
+        name = CTypes.Unique(names, wanted);
+        _helpers[wanted] = name;
+        _helperDefinitions.Add($"/* the float of the bits 0x{bits.ToString("x8", CultureInfo.InvariantCulture)} */\n" +
+            $"static const union {{ uint32_t bits; float value; }} {name} = {{ 0x{bits.ToString("x8", CultureInfo.InvariantCulture)}ul }};\n");
         return name;
     }
 
@@ -191,6 +218,18 @@ internal sealed class CNeeds(CTypes types, ISet<string> names, bool reentrant)
         {
             text.Append("/* the C library's */\n");
             foreach (var declaration in library)
+            {
+                text.Append(declaration).Append('\n');
+            }
+
+            text.Append('\n');
+        }
+
+        if (_floats.Count > 0)
+        {
+            text.Append("/* the float routines, IEEE 754's, under the names SDCC calls (the toolchain's sdcc_float.c): called\n" +
+                "   by name, as SDCC simplifies float expressions as IEEE 754 does not (x * 0.0f is 0, x != x false) */\n");
+            foreach (var declaration in _floats.Values)
             {
                 text.Append(declaration).Append('\n');
             }

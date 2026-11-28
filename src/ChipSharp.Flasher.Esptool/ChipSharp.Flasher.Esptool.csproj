@@ -3,6 +3,8 @@
   <ItemGroup>
     <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
     <ProjectReference Include="..\ChipSharp.Flasher.Shared\ChipSharp.Flasher.Shared.csproj" />
+    <!-- EspImage, to tell the ROM-direct image from the ESP-IDF app before it is written -->
+    <ProjectReference Include="..\ChipSharp.Image.Esp\ChipSharp.Image.Esp.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="ChipSharp.Tests" />

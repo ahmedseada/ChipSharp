@@ -70,7 +70,7 @@ public sealed class Esp32c5CheckTests : IDisposable
     }
 
     [Fact]
-    public void A_PWM_I2C_or_SPI_frequency_the_chip_does_not_make_is_refused_with_the_range_it_makes()
+    public void A_PWM_I2C_or_SPI_frequency_or_a_UART_speed_the_chip_does_not_make_is_refused_with_the_range_it_makes()
     {
         var problems = string.Join("\n", Problems("""
             using ChipSharp.Hardware;
@@ -81,6 +81,8 @@ public sealed class Esp32c5CheckTests : IDisposable
             I2c.Open(0, 4, 5, 1_000_001);
             Spi.Open(0, 0, 1, 24, 30_000_000, 0);
             Spi.Open(0, 0, 1, 24, 1000, 0);
+            Uart.Open(0, 11, 12, 99);
+            Uart.Open(0, 11, 12, 3_000_000);
             """));
 
         Assert.Contains("a PWM frequency of 0 Hz (Pwm.Output's frequency) is not one the target 'esp32c5-devkitc' makes", problems);
@@ -92,16 +94,26 @@ public sealed class Esp32c5CheckTests : IDisposable
         Assert.Contains("an SPI clock of 30000000 Hz", problems);
         Assert.Contains("an SPI clock of 1000 Hz", problems);
         Assert.Contains("It makes 46875 to 26000000 Hz.", problems);
+        Assert.Contains("a speed of 99 baud (Uart.Open's baud) is not one the target 'esp32c5-devkitc' makes", problems);
+        Assert.Contains("It makes 100 to 3000000 baud.", problems);
+        Assert.DoesNotContain("3000000 baud (", problems);
     }
 
-    [Theory]
-    [InlineData("48000000", "0")]
-    [InlineData("160000000", "1")]
-    public void The_CPU_clock_is_the_crystals_48_MHz_or_the_PLLs_160_MHz(string clockHz, string onPll)
+    [Fact]
+    public void The_CPU_clock_is_the_crystals_48_MHz()
     {
-        var file = Esp32c5Runtime.ClockHeader(WithClock(clockHz)).Content;
+        Esp32c5Runtime.CheckClock(WithClock("48000000"));
+    }
 
-        Assert.Contains($"#define C5_CPU_ON_PLL {onPll}", file);
+    [Fact]
+    public void A_160_MHz_clockHz_stops_the_build_until_ESP_IDFs_pmu_init_is_tried_on_a_board()
+    {
+        var error = Assert.Throws<ChipSharpException>(() => Esp32c5Runtime.CheckClock(WithClock("160000000")));
+
+        Assert.Equal("Target 'esp32c5-devkitc': 'clockHz' 160000000 (the CPU on PLL_F160M) is not supported until it is " +
+            "tried on a board: ESP-IDF raises the CPU above its bootloader's 80 MHz only after pmu_init has set up the chip's " +
+            "power management (the regulators' voltages from the eFuses: esp_hw_support's port/esp32c5/pmu_init.c), which the " +
+            "esp32c5 runtime does not do. Use \"clockHz\": 48000000 (the crystal, as the ROM leaves it).", error.Message);
     }
 
     [Theory]
@@ -110,10 +122,10 @@ public sealed class Esp32c5CheckTests : IDisposable
     [InlineData("100")]
     public void Any_other_clockHz_stops_the_build_saying_what_the_runtime_runs(string clockHz)
     {
-        var error = Assert.Throws<ChipSharpException>(() => Esp32c5Runtime.ClockHeader(WithClock(clockHz)));
+        var error = Assert.Throws<ChipSharpException>(() => Esp32c5Runtime.CheckClock(WithClock(clockHz)));
 
         Assert.Contains($"'clockHz' is \"{clockHz}\"", error.Message);
-        Assert.Contains("48000000 (the crystal, the ROM's) or 160000000", error.Message);
+        Assert.Contains("48000000 (the crystal, as the ROM leaves it) and does not change its clock", error.Message);
     }
 
     [Fact]

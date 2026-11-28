@@ -56,8 +56,9 @@ public sealed class AnalysisResult
 
     /// <summary>
     /// Every place whose result in .NET depends on the PC's language settings, where ChipSharp's is the same everywhere
-    /// (see <see cref="CultureNotes"/>), method by method in the order of <see cref="Methods"/>. Notes are no problems:
-    /// a program with notes compiles.
+    /// (see <see cref="CultureNotes"/>), method by method in the order of <see cref="Methods"/>; then, on a target that
+    /// keeps SDCC's own float routines, the methods that compute with floats (see <see cref="FloatNotes"/>). Notes are
+    /// no problems: a program with notes compiles.
     /// </summary>
     public IReadOnlyList<Note> Notes { get; internal init; } = [];
 

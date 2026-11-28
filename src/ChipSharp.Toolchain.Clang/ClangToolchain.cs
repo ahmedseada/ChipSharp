@@ -204,7 +204,8 @@ public sealed class ClangToolchain : IToolchain
         {
             return Link(compiler, arguments, folder, program);
         }
-        catch (ChipSharpException e) when (MemoryOverflow.Message(e.Message, name, target, settings) is { } message)
+        catch (ChipSharpException e) when (MemoryOverflow.Message(e.Message, name, target, settings,
+            LinkerMap.ReadFunctions(Path.Combine(folder, name + ".map"))) is { } message)
         {
             throw new ChipSharpException(message, e);
         }

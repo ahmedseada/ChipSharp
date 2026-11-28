@@ -13,7 +13,7 @@
   "capabilities": {
     "hwMultiply": false,  // an 8 x 8-bit multiply (mul) at most: 16- and 32-bit products call SDCC's helpers
     "hwDivide": false,    // 16 / 8 and 16 / 16-bit divides (div, divw); C#'s 32-bit divides call SDCC's helpers
-    "fpu": false,         // no float hardware: SDCC's float routines
+    "fpu": false,         // no float hardware: ChipSharp's IEEE 754 routines in software ("c.floatRoutines")
     "atomics": "none",    // no atomic read-modify-write: briefly disable interrupts (sim / rim) instead
     "unalignedAccess": true,  // any address will do
     // the functions that may call themselves, or whose locals take 256 bytes or more, check that the stack (which
@@ -47,7 +47,11 @@
     "structReturn": "pointer",
     // SDCC gives a value a loop entered by a jump down to its test (IL's layout) still needs the stack place of one the
     // loop sets (nested loops counted forever): the blocks in reverse postorder, each loop starting with its test
-    "loops": "testFirst"
+    "loops": "testFirst",
+    // SDCC's own float routines do not round to nearest and lose NaN, infinity and subnormal numbers: ChipSharp's
+    // IEEE 754 ones (the toolchain's sdcc_float.c), .NET's bits; "sdcc" keeps SDCC's, smaller in a program of a
+    // few float operations (see the README's "Floats on the two chips")
+    "floatRoutines": "ieee"
   },
   "sdcc": {
     "port": "stm8",               // sdcc -mstm8; its assembler is sdasstm8, its linker sdldstm8

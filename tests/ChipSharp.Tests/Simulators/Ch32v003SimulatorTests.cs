@@ -65,7 +65,7 @@ public sealed class Ch32v003SimulatorTests(ITestOutputHelper output) : IDisposab
     }
 
     /// <summary>
-    /// The start-up of ChipSharp's ch32v003 target (milestone M5, wave 0), in its shape: linked at 0x0800_0000, words 0 and
+    /// The start-up of ChipSharp's ch32v003 target (milestone M5), in its shape: linked at 0x0800_0000, words 0 and
     /// 1 lui and jalr to the start-up from 0, where the chip boots (the flash's alias); mtvec 0x0800_0003 (the table of
     /// addresses at the flash itself, exceptions through entry 3); INTSYSCR 0 (no HPE, no nesting: a handler saves its
     /// registers itself); gp; sp at 0x2000_0800; 48 MHz from the PLL with the flash's wait state; then main with
@@ -204,8 +204,7 @@ public sealed class Ch32v003SimulatorTests(ITestOutputHelper output) : IDisposab
     /// <summary>
     /// C# built for ch32v003-evt as the build pipeline builds it (the target's start-up, the riscv32 runtime on RV32E,
     /// its multiply and divide helpers): it runs from 0 to its end at 48 MHz, the start-up's clock, its .bin as its ELF;
-    /// what it writes (the tests' console sink, in RAM, until the runtime has USART1) is what .NET writes; and a failure
-    /// stops at ebreak.
+    /// what it writes (the console, on USART1) is what .NET writes; and a failure stops at ebreak, saying why first.
     /// </summary>
     [Ch32v003Fact]
     public void A_C_sharp_program_runs_its_target_s_start_up_to_its_end_and_a_failure_stops_at_ebreak()
@@ -226,7 +225,7 @@ public sealed class Ch32v003SimulatorTests(ITestOutputHelper output) : IDisposab
                     return 0;
                 }
             }
-            """, "ended", Path.Combine(_scratch, "ended"), Ch32v003Build.WithConsole());
+            """, "ended", Path.Combine(_scratch, "ended"));
         var failed = Ch32v003Build.Build("""
             using System;
             class Program { static int Main() { Span<int> values = stackalloc int[3]; int i = 3; return values[i]; } }
@@ -243,15 +242,14 @@ public sealed class Ch32v003SimulatorTests(ITestOutputHelper output) : IDisposab
             Assert.Equal(["CPU clock 24 MHz", "CPU clock 48 MHz"], run.After("CPU clock")); // HPRE /1 first, then the PLL
             var chip = (Ch32v003Chip)run.Chip;
             Assert.Equal(0u, chip.Read(ended.File.Symbols["chipsharp_exit_code"], 4));
-            var sink = ended.File.Symbols["chipsharp_test_console"];
-            var count = (int)chip.Read(ended.File.Symbols["chipsharp_test_console_count"], 4);
-            var text = Encoding.ASCII.GetString([.. Enumerable.Range(0, count).Select(i => (byte)chip.Read(sink + (uint)i, 1))]);
-            Assert.Equal($"{1234567L * 89 / 13} {7.25 / 2} {-1234567 % 1000}", text);
+            Assert.Equal($"{1234567L * 89 / 13} {7.25 / 2} {-1234567 % 1000}", Encoding.ASCII.GetString(run.SerialOf("USART1")));
         }
 
         var failure = Simulation.Run(new SimulationOptions { Chip = "ch32v003", Image = failed.Elf, Milliseconds = 100 });
         Assert.True(failure.ExitCode == 3, failure.ToString());
         Assert.StartsWith("stopped: the program hit a breakpoint (ebreak)", failure.Stopped, StringComparison.Ordinal);
+        Assert.Equal("Unhandled exception. System.IndexOutOfRangeException: Index was outside the bounds of the array.\r\n",
+            Encoding.ASCII.GetString(failure.SerialOf("USART1")));
 
         // chipsharp build -t ch32v003-evt: its Name.bin, as chipsharp flash writes it; a wrong sum would fail at ebreak
         var dll = Path.Combine(_scratch, "Sums.dll");
@@ -314,8 +312,11 @@ public sealed class Ch32v003SimulatorTests(ITestOutputHelper output) : IDisposab
 
         var target = Ch32v003Build.Board;
         Assert.Equal(Ch32v003Map.InterruptCount, (int)target.Settings["vectors"]!);
-        Assert.Equal(Ch32v003Map.SysTickNumber, (int)target.Settings["interrupts"]!["timer"]!["irq"]!);
+        // the pin event is EXTI7_0's; the timer's and the uart's are past the PFIC's numbers, called by the runtime's
+        // handlers of SysTick and USART1
         Assert.Equal(Ch32v003Map.Exti7To0Number, (int)target.Settings["interrupts"]!["pin"]!["irq"]!);
+        Assert.All((string[])["timer", "uart"], name =>
+            Assert.True((int)target.Settings["interrupts"]![name]!["irq"]! >= Ch32v003Map.InterruptCount, name));
     }
 
     /// <summary>A .bin of <paramref name="bytes"/> in the scratch folder.</summary>
@@ -355,7 +356,10 @@ public sealed class Ch32v003SimulatorTests(ITestOutputHelper output) : IDisposab
             $"{instructions:N0} instructions ({chip.Cpu.Cycles:N0} cycles of the core, the flash's wait states besides, in 1000 ms " +
             $"at 48 MHz) in {clock.Elapsed.TotalMilliseconds:N0} ms: {rate / 1e6:0.0} million a second"));
         Assert.True(instructions > 20_000_000, $"{instructions} instructions");
-        Assert.True(rate > 3e6, $"{rate:N0} instructions a second");
+        // A floor, not a benchmark: the suite runs this beside every other test (and on a busy machine beside other
+        // suites), which can cut the rate several times over; the line above prints the real rate. The floor still
+        // catches a simulator that has become tens of times slower.
+        Assert.True(rate > 1e6, $"{rate:N0} instructions a second");
     }
 
     [Ch32v003Fact]
@@ -773,7 +777,9 @@ public sealed class Ch32v003SimulatorTests(ITestOutputHelper output) : IDisposab
     [InlineData("__asm__ volatile(\"ecall\");", "the program hit a breakpoint (ebreak)")]
     [InlineData("REG(0xE000E048) = 0xBEEF0080;", "the program reset the chip (PFIC_CFGR's SYSRESET, with KEY3)")]
     [InlineData("REG(GPIO(2)) = 0;", "the program used GPIOC's register at 0x40011000 with its clock off (RCC_APB2PCENR's IOPCEN 0)")]
-    [InlineData("REG(0x40012C00) = 1;", "the program used TIM1 (its register at 0x40012c00), which the CH32V003 simulator does not model yet")]
+    [InlineData("REG(0x40020000) = 1;", "the program used DMA1 (its register at 0x40020000), which the CH32V003 simulator does not model")]
+    [InlineData("REG(0x40012C00) = 1;", "the program used TIM1's register at 0x40012c00 with its clock off (RCC_APB2PCENR's TIM1EN 0)")]
+    [InlineData("RCC_APB2PCENR |= 1; REG(0x40010004) = 1u << 8;", "the program remapped TIM2 (TIM2_RM) in AFIO_PCFR1")]
     [InlineData("pin_output(3, 7);", "the program made PD7 an output, but PD7 is NRST")]
     [InlineData("pin_output(3, 1);", "the program made PD1 an output, but PD1 is SWIO")]
     [InlineData("RCC_CTLR |= 1u << 16;", "the program turned HSE on")]

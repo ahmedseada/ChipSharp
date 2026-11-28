@@ -18,8 +18,8 @@ namespace ChipSharp.Runtime.Esp32c5;
 /// <item><see cref="RegistersFileName"/>, <see cref="InterruptsFileName"/>, <see cref="PinsFileName"/>: the chip's
 /// registers, interrupt sources and pins, as ChipSharp.Chips writes them from Espressif's SVD and chips/esp32c5.json
 /// (src/ChipSharp.Chips/Generated); <see cref="ChipHeaderFileName"/> has what the runtime's C files share.</item>
-/// <item><see cref="SourceFileName"/>: chip start-up (the CPU at 160 MHz, SYSTIMER) and the runtime functions programs
-/// call: <c>ChipSharp_Runtime_Pin*</c> (GPIO0-GPIO28), <c>ChipSharp_Runtime_Delay*</c>,
+/// <item><see cref="SourceFileName"/>: chip start-up (SYSTIMER, the interrupts; the CPU's clock stays as it was found) and
+/// the runtime functions programs call: <c>ChipSharp_Runtime_Pin*</c> (GPIO0-GPIO28), <c>ChipSharp_Runtime_Delay*</c>,
 /// <c>ChipSharp_Runtime_Clock*</c> (SYSTIMER's 64-bit count), <c>ChipSharp_Runtime_Register*</c>.</item>
 /// <item><see cref="InterruptsSourceFileName"/>: the timer and pin events of the program's <c>[Interrupt]</c> methods
 /// (<c>ChipSharp_Runtime_Timer*</c>, <c>ChipSharp_Runtime_Pin*Watch</c>), and the functions that clear them, which the
@@ -55,7 +55,7 @@ public sealed class Esp32c5Runtime : IArchRuntime
     /// <summary>What the runtime's C files share: the interrupt routing and its helpers.</summary>
     public const string ChipHeaderFileName = "esp32c5_chip.h";
 
-    /// <summary>The C file with the chip's start-up (the 160 MHz clock, SYSTIMER) and the pins, delays, clock and registers.</summary>
+    /// <summary>The C file with the chip's start-up (SYSTIMER, the interrupts) and the pins, delays, clock and registers.</summary>
     public const string SourceFileName = "esp32c5_runtime.c";
 
     /// <summary>The C file with the events of <c>[Interrupt]</c> methods: the timer (alarm 1) and pin changes.</summary>
@@ -103,6 +103,7 @@ public sealed class Esp32c5Runtime : IArchRuntime
     public RuntimeSources Startup(TargetDescription target)
     {
         ArgumentNullException.ThrowIfNull(target);
+        CheckClock(target);
         // with a heap, the RISC-V runtime has the text of floats already (strings need it)
         var riscv32 = _riscv32.Startup(target).Files;
         return new RuntimeSources(
@@ -110,7 +111,7 @@ public sealed class Esp32c5Runtime : IArchRuntime
             .. riscv32,
             Source(RegistersFileName), Source(InterruptsFileName), Source(PinsFileName), Source(ChipHeaderFileName),
             Source(BootFileName), Source(AppDescFileName), Source(SourceFileName), Source(InterruptsSourceFileName), Source(UsbFileName),
-            Source(UartFileName), Source(FailuresFileName), Source(ConsoleFileName), ClockHeader(target),
+            Source(UartFileName), Source(FailuresFileName), Source(ConsoleFileName),
             Source(BusHeaderFileName), Source(I2cFileName), Source(SpiFileName), Source(AdcFileName), Source(PwmFileName),
             .. riscv32.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
         ]);
@@ -122,32 +123,40 @@ public sealed class Esp32c5Runtime : IArchRuntime
     /// <summary>The RISC-V runtime's: nothing.</summary>
     public RuntimeSources Atomics(TargetDescription target) => _riscv32.Atomics(target);
 
-    /// <summary>The file with what the runtime builds the CPU's clock from: <see cref="ClockHeaderFileName"/>.</summary>
-    public const string ClockHeaderFileName = "esp32c5_clock.h";
-
-    /// <summary>The crystal's frequency, which a board's "clockHz" says the CPU runs at when the PLL is not used.</summary>
+    /// <summary>The crystal's frequency, the CPU's clock as the ROM leaves it: the one "clockHz" the runtime takes.</summary>
     public const long CrystalHertz = 48_000_000;
 
-    /// <summary>The CPU frequency of the PLL's PLL_F160M output (a board's opt-in "clockHz").</summary>
+    /// <summary>The CPU frequency of the PLL's PLL_F160M output, which a board's "clockHz" may not ask for (yet).</summary>
     public const long PllHertz = 160_000_000;
 
     /// <summary>
-    /// <see cref="ClockHeaderFileName"/>, written for <paramref name="target"/>: <c>C5_CPU_ON_PLL</c> is 1 when its "clockHz"
-    /// is <see cref="PllHertz"/> (the runtime moves the CPU to the PLL, which must be running already: see
-    /// esp32c5_runtime.c) and 0 for <see cref="CrystalHertz"/> (the CPU stays as the ROM left it).
+    /// Stops the build unless <paramref name="target"/>'s "clockHz" is <see cref="CrystalHertz"/>: the runtime leaves the
+    /// CPU's clock as it finds it (the crystal after the ROM; PLL_F160M over 2, 80 MHz, after ESP-IDF's bootloader) and
+    /// raises it to no PLL frequency. ESP-IDF raises the CPU above its bootloader's 80 MHz only after pmu_init
+    /// (components/esp_hw_support/port/esp32c5/pmu_init.c, from esp_rtc_init in esp_system's cpu_start.c, before
+    /// esp_clk_init switches the clock): the PMU's power states, the regulators' voltages from the chip's eFuses, the
+    /// oscillators' calibration. The runtime does none of that, so <see cref="PllHertz"/> is refused until that sequence
+    /// is tried on a board.
     /// </summary>
-    public static GeneratedFile ClockHeader(TargetDescription target)
+    public static void CheckClock(TargetDescription target)
     {
         ArgumentNullException.ThrowIfNull(target);
         var text = target.Setting("clockHz") ?? throw new ChipSharpException(
-            $"Target '{target.Name}': 'clockHz' is missing: the CPU's clock the board runs at, {CrystalHertz} (the crystal) or " +
-            $"{PllHertz} (PLL_F160M, for a program started with the PLL running).");
-        var onPll = text == PllHertz.ToString(System.Globalization.CultureInfo.InvariantCulture) ? 1
-            : text == CrystalHertz.ToString(System.Globalization.CultureInfo.InvariantCulture) ? 0
-            : throw new ChipSharpException($"Target '{target.Name}': 'clockHz' is \"{text}\"; the esp32c5 runtime runs the CPU at " +
-                $"{CrystalHertz} (the crystal, the ROM's) or {PllHertz} (PLL_F160M, needs the PLL running already).");
-        return new GeneratedFile(ClockHeaderFileName,
-            $"// The CPU's clock, from the target's \"clockHz\" {text}, written by the esp32c5 runtime.\n#define C5_CPU_ON_PLL {onPll}\n");
+            $"Target '{target.Name}': 'clockHz' is missing: the CPU's clock the board runs at, {CrystalHertz} (the crystal, as " +
+            "the ROM leaves it).");
+        if (text == PllHertz.ToString(System.Globalization.CultureInfo.InvariantCulture))
+        {
+            throw new ChipSharpException($"Target '{target.Name}': 'clockHz' {PllHertz} (the CPU on PLL_F160M) is not supported " +
+                "until it is tried on a board: ESP-IDF raises the CPU above its bootloader's 80 MHz only after pmu_init has set up " +
+                "the chip's power management (the regulators' voltages from the eFuses: esp_hw_support's port/esp32c5/pmu_init.c), " +
+                $"which the esp32c5 runtime does not do. Use \"clockHz\": {CrystalHertz} (the crystal, as the ROM leaves it).");
+        }
+
+        if (text != CrystalHertz.ToString(System.Globalization.CultureInfo.InvariantCulture))
+        {
+            throw new ChipSharpException($"Target '{target.Name}': 'clockHz' is \"{text}\"; the esp32c5 runtime runs the CPU at " +
+                $"{CrystalHertz} (the crystal, as the ROM leaves it) and does not change its clock.");
+        }
     }
 
     /// <summary>One of this runtime's source files by name, e.g. <see cref="BootFileName"/>.</summary>

@@ -13,7 +13,7 @@ using ChipSharp.Toolchain.Clang;
 namespace ChipSharp.Tests.Ch32v003;
 
 /// <summary>
-/// The CH32V003 (milestone M5, wave 0) up to a linked .elf: the target files (riscv32e, ch32v003, ch32v003-evt) and what
+/// The CH32V003 (milestone M5) up to a linked .elf: the target files (riscv32e, ch32v003, ch32v003-evt) and what
 /// they inherit from riscv32, the flags and the linker script the clang toolchain makes of them, and the .elf of a
 /// program: the vector table at the flash's start, 0x08000000 (the core starts at its alias, 0x00000000: a jump to the
 /// reset handler where it is linked, then the trap entry's
@@ -83,11 +83,25 @@ public sealed partial class Ch32v003LinkTests : IDisposable
         Assert.Equal(("flash", "sram", "512", "4"),
             (board.Setting("link.code"), board.Setting("link.data"), board.Setting("link.stack"), board.Setting("link.vectorAlign")));
         Assert.Equal("39", board.Setting("vectors"));
-        Assert.Equal(("12", "20", "32"),
+        // the pin event on EXTI7_0; the timer's and the uart's past the PFIC's 39, called by the runtime's handlers
+        Assert.Equal(("39", "20", "40"),
             (board.Setting("interrupts.timer.irq"), board.Setting("interrupts.pin.irq"), board.Setting("interrupts.uart.irq")));
+        Assert.Equal("chipsharp_clear_pin_event", board.Setting("interrupts.pin.clear"));
         Assert.False(board.HasHeap);
-        Assert.False(board.HasConsole);
-        Assert.False(board.HasCapability("clock"));
+        Assert.True(board.HasConsole);
+        Assert.True(board.HasCapability("consoleInput"));
+        Assert.True(board.HasCapability("clock"));
+        Assert.True(board.HasCapability("pullDown"));
+        Assert.Equal("1", board.Capabilities["uart"]);
+        // I2C1, SPI1, ADC1's eight inputs (the board's six: not PA1 and PA2, its crystal's) and PWM on TIM1 and TIM2
+        Assert.True(board.HasCapability("i2c") && board.HasCapability("spi"));
+        Assert.Equal(("8", "7", "false"), (board.Capabilities["adc"], board.Capabilities["pwm"], board.Capabilities["adcTemperature"]));
+        Assert.Equal("[20,26,27,29,30,28]", board.Settings["pinFunctions"]!["adc"]!.ToJsonString());
+        Assert.Equal("[26,19,20,28,27,16]", board.Settings["pinFunctions"]!["pwm"]!.ToJsonString());
+        Assert.Equal("""{"sda":[17],"scl":[18]}""", board.Settings["i2c"]!["buses"]!.AsArray().Single()!.ToJsonString());
+        Assert.Equal("""{"sck":[21],"tx":[22],"rx":[23]}""", board.Settings["spi"]!["buses"]!.AsArray().Single()!.ToJsonString());
+        Assert.Equal(("[5861,400000]", "[187500,24000000]", "[1,24000000]"), (board.Settings["i2c"]!["frequency"]!.ToJsonString(),
+            board.Settings["spi"]!["frequency"]!.ToJsonString(), board.Settings["pwm"]!["frequency"]!.ToJsonString()));
         // from the board: the raw flash, which wlink writes through a WCH-LinkE
         Assert.Equal(("bin", "wlink", "CH32V003"), (board.Image, board.Flasher, board.Setting("wlink.chip")));
         // from the board
@@ -110,6 +124,11 @@ public sealed partial class Ch32v003LinkTests : IDisposable
         Assert.Equal(["-march=rv32ec_zicsr", "-mabi=ilp32e"], settings.ProcessorFlags(ClangDriver.Clang));
         Assert.True(settings.IsRiscV);
 
+        // riscv32's clang flags, but for size: -Os where riscv32 (and every other chip of it) has -O2
+        var riscv32 = Targets.Load("riscv32").Settings["clang"]!["flags"]!.AsArray().Select(flag => (string)flag!).ToList();
+        Assert.Equal(riscv32.Select(flag => flag == "-O2" ? "-Os" : flag), settings.ClangFlags);
+        Assert.Contains("-O2", riscv32);
+
         var script = LinkerScript.Write(board, settings);
 
         // the flash at its alias, where the core starts; the SRAM's last 512 bytes the stack, up to 0x20000800
@@ -123,7 +142,8 @@ public sealed partial class Ch32v003LinkTests : IDisposable
         Assert.Contains("} > sram AT > flash", script);
         Assert.Contains("__global_pointer$ = . + 0x800;", script);
         Assert.Contains("__chipsharp_stack_top = ORIGIN(stack) + LENGTH(stack);", script);
-        Assert.Contains("__chipsharp_stack_limit = __chipsharp_stack_bottom + 0x80;", script); // a quarter of 512
+        // "link.stackMargin": room for the text of a double and an interrupt below a function that checks the stack
+        Assert.Contains("__chipsharp_stack_limit = __chipsharp_stack_bottom + 0x380;", script);
     }
 
     [PicoFact]
@@ -238,9 +258,12 @@ public sealed partial class Ch32v003LinkTests : IDisposable
         Assert.Contains("ebreak", code);   // the failure stop
         Assert.Contains("mret", code);     // the trap entry's return
 
-        // the multiplication and division call nothing: a * or / of theirs would call themselves
+        // the multiplication and division call none of themselves: a * or / of theirs would (at -Os, the chip's, the
+        // signed division and remainder call the unsigned long division they share, udivmod32, which calls nothing)
         Assert.All((string[])["__mulsi3", "__divsi3", "__modsi3", "__muldi3"], helper =>
-            Assert.DoesNotMatch(@"\t(jal|jalr|call|tail)\t", Function(code, helper)));
+            Assert.DoesNotMatch(@"\t(jal|jalr|call|tail)\t[^\n]*<__(mul|div|mod|udiv|umod)[sd]i3>", Function(code, helper)));
+        Assert.Matches(@"\t(jal|jalr|call|tail)\t[^\n]*<udivmod32>", Function(code, "__divsi3"));
+        Assert.DoesNotMatch(@"\t(jal|jalr|call|tail)\t", Function(code, "udivmod32"));
 
         // the trap entry saves the ten registers RV32E's C functions may change: a 40-byte frame
         var trap = Function(code, "chipsharp_trap");
@@ -271,7 +294,7 @@ public sealed partial class Ch32v003LinkTests : IDisposable
         Assert.DoesNotContain("chipsharp_isr_irq39", dispatch);
         Assert.Contains("static void (*const chipsharp_isr_handlers[39])(void) =", dispatch);
         Assert.Contains("if (id < 39u)", dispatch);
-        Assert.Equal(Frontend.TargetInterrupt.HandlerSymbol(12), Riscv32Runtime.Handler(12)); // SysTick, the timer event's
+        Assert.Equal(Frontend.TargetInterrupt.HandlerSymbol(12), Riscv32Runtime.Handler(12)); // SysTick, the runtime's
 
         // the runtime's files: riscv32e's (with the multiplication and division RV32EC lacks) and the chip's
         var files = new Ch32v003Runtime().Startup(target).Files.Select(f => f.FileName).ToList();
@@ -342,7 +365,7 @@ public sealed partial class Ch32v003LinkTests : IDisposable
             """;
 
         // the shipped board has no heap; this one gives it 1 KB, to link riscv32e's heap files (s0 and s1 scanned)
-        var program = Ch32v003Build.Build(source, "Objects", _scratch, Ch32v003Build.WithConsole("1K"));
+        var program = Ch32v003Build.Build(source, "Objects", _scratch, Ch32v003Build.WithHeap("1K"));
 
         var elf = program.File;
         Assert.Equal(elf.Symbols["__chipsharp_stack_bottom"], elf.Symbols["__chipsharp_heap_end"]);
