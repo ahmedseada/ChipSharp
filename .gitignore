@@ -483,3 +483,6 @@ $RECYCLE.BIN/
 
 # ChipSharp build output (chipsharp build writes chipsharp-output\<target>\ in the current folder)
 chipsharp-output/
+
+# The measurement command's output (dotnet tests\ChipSharp.Tests\bin\Release\net10.0\ChipSharp.Tests.dll measure)
+/measurements/
