@@ -96,7 +96,76 @@ internal sealed class MethodWriter
             _slots[slot] = new SlotHome(_frameCells, cells, narrow);
             _frameCells += cells;
         }
+
+        PropagateCopies();
     }
+
+    /// <summary>
+    /// A load of a slot that holds, in its block, a copy of another slot or of a parameter (C# copies an array or a
+    /// struct into a local of its own before it uses it) reads that one instead; a slot no load reads any more is never
+    /// written. Only slots whose address is not taken take part: nothing else can write them.
+    /// </summary>
+    private void PropagateCopies()
+    {
+        bool Plain(TirSlot slot) => !_addressTaken.Contains(slot) && _slots.TryGetValue(slot, out var home) && !home.Narrow;
+
+        foreach (var block in _function.Blocks)
+        {
+            var copies = new Dictionary<TirSlot, object>();
+            var position = new Dictionary<TirInstruction, int>();
+            for (var i = 0; i < block.Instructions.Count; i++)
+            {
+                var instruction = block.Instructions[i];
+                position[instruction] = i;
+                switch (instruction)
+                {
+                    case TirLoad load when Plain(load.Slot) && copies.TryGetValue(load.Slot, out var source):
+                        _loadSource[load] = source;
+                        break;
+
+                    case TirStore store:
+                    {
+                        foreach (var stale in copies.Where(c => c.Key == store.Slot || Equals(c.Value, store.Slot)).ToList())
+                        {
+                            copies.Remove(stale.Key);
+                        }
+
+                        object? copied = store.Value switch
+                        {
+                            TirParameter parameter => parameter,
+                            TirLoad load when load.Block == block && Plain(load.Slot) =>
+                                _loadSource.TryGetValue(load, out var further) ? further : load.Slot,
+                            _ => null,
+                        };
+                        if (copied is TirSlot from && (from == store.Slot || Written(block, from, position[(TirLoad)store.Value], i)))
+                        {
+                            copied = null;
+                        }
+
+                        if (copied is not null && Plain(store.Slot))
+                        {
+                            copies[store.Slot] = copied;
+                        }
+
+                        break;
+                    }
+                }
+            }
+        }
+
+        var read = _function.Blocks.SelectMany(b => b.Instructions).OfType<TirLoad>()
+            .Where(load => !_loadSource.ContainsKey(load)).Select(load => load.Slot).ToHashSet();
+        foreach (var store in _function.Blocks.SelectMany(b => b.Instructions).OfType<TirStore>())
+        {
+            if (Plain(store.Slot) && !read.Contains(store.Slot))
+            {
+                _copies.Add(store);
+            }
+        }
+    }
+
+    /// <summary>What a load of a slot holding a copy reads instead: the slot or the parameter copied.</summary>
+    private readonly Dictionary<TirLoad, object> _loadSource = [];
 
     /// <summary>The stores that copy a parameter into the slot that is the parameter itself (see <see cref="ParameterCopies"/>).</summary>
     private readonly HashSet<TirInstruction> _copies = [];
@@ -446,7 +515,8 @@ internal sealed class MethodWriter
             TirParameter => true,
             TirConst or TirSlotAddress or TirGlobalAddress or TirTypeAddress or TirFunctionAddress or TirSizeOf or TirZero => true,
             TirLoad load when _slots[load.Slot] is { Narrow: false } && !_addressTaken.Contains(load.Slot) =>
-                !Written(block, load.Slot, position[load], lastUse.GetValueOrDefault(load, position[load])),
+                (_loadSource.TryGetValue(load, out var source) ? source : load.Slot) is not TirSlot read
+                || !Written(block, read, position[load], lastUse.GetValueOrDefault(load, position[load])),
             TirFieldAddress field => CheapBase(field.Address),
             TirArrayData data => CheapBase(data.Array),
             _ => false,
@@ -800,6 +870,15 @@ internal sealed class MethodWriter
 
     private void Emit(Opcode op, int pops, int pushes, long a = 0, long b = 0)
     {
+        // a generic instruction the encoder writes as two pushes an address or a number for a moment (see CodeEncoder)
+        var transient = op switch
+        {
+            Opcode.LdLN or Opcode.StLN when a > 255 || b > 255 => PointerCells,
+            Opcode.AddrOff or Opcode.AddrIdx when a > 65535 => 1,
+            Opcode.AddrSub when a > 255 => 1,
+            _ => 0,
+        };
+        _maxDepth = Math.Max(_maxDepth, _depth + transient);
         _depth -= pops;
         if (_depth < 0)
         {
@@ -898,6 +977,11 @@ internal sealed class MethodWriter
                     EmitConversion(op);
                 }
 
+                break;
+
+            case TirLoad load when _loadSource.TryGetValue(load, out var source):
+                LoadCells(source is TirParameter parameter ? _parameterCell[parameter.Index] : _slots[(TirSlot)source].Cell,
+                    cells, load.Type);
                 break;
 
             case TirLoad load:
@@ -1018,9 +1102,17 @@ internal sealed class MethodWriter
                 break;
 
             case TirCall call:
-                if (_context.DivisionOpcode(call.Callee) is { } division)
+                if (_context.Replaced(call.Callee) is { } replaced)
                 {
-                    Emit(division, operandCells, cells);
+                    if (replaced.Count == 1 && replaced[0] == Opcode.LdcI32)
+                    {
+                        // ChipSharp.Array.Make with 8-byte pointers: the padding after the length
+                        Emit(Opcode.LdcI32, 0, 1, 0);
+                    }
+                    else if (replaced.Count == 1)
+                    {
+                        Emit(replaced[0], operandCells, cells);
+                    }
                 }
                 else if (call.Callee.Kind == TirFunctionKind.External)
                 {
