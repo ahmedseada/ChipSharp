@@ -42,12 +42,12 @@ namespace ChipSharp.Runtime.Ch32v003;
 /// </summary>
 public sealed class Ch32v003Runtime : IArchRuntime, ILiveLoaderRuntime
 {
-    /// <summary>The live loader's hooks on this chip: two 1.5 KB slots of flash after the firmware, in 64-byte pages.</summary>
+    /// <summary>The live loader's hooks on this chip: two 1 KB slots of flash after the firmware, in 64-byte pages.</summary>
     public const string LiveHooksFileName = "ch32v003_live.c";
 
     /// <inheritdoc />
     public string LiveStore =>
-        "flash: two 1.5 KB slots after the firmware (section .chipsharp_live), erased and programmed a 64-byte page at a " +
+        "flash: two 1 KB slots after the firmware (section .chipsharp_live), erased and programmed a 64-byte page at a " +
         "time with the flash controller's fast erase and programming; the VM reads the program in place";
 
     /// <summary>The live loader (<see cref="ILiveLoaderRuntime"/>): chipsharp_live.c and .h, and <see cref="LiveHooksFileName"/>.</summary>

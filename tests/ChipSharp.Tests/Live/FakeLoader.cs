@@ -182,7 +182,7 @@ internal sealed class FakeLoader : ILiveLink
             return (LiveProtocol.Nak, Nak(LiveNak.Order, (uint)_received));
         }
 
-        if (Crc32.Of(_upload.AsSpan(BytecodeImage.HeaderSize)) != BinaryPrimitives.ReadUInt32LittleEndian(_upload.AsSpan(12)))
+        if (Crc32.Of(_upload.AsSpan(LiveImage.HeaderSize)) != BinaryPrimitives.ReadUInt32LittleEndian(_upload.AsSpan(12)))
         {
             return (LiveProtocol.Nak, Nak(LiveNak.Crc, 0));
         }

@@ -16,6 +16,13 @@ typedef chipsharp_i32 i32;
 //@module loader
 #define NONE 0xFFu
 
+// Kept out of line: inlined in every caller, the little helpers cost the CH32V003 400 bytes of its 16 KB of flash.
+#if defined(__SDCC)
+#define OUT_OF_LINE
+#else
+#define OUT_OF_LINE __attribute__((noinline))
+#endif
+
 // The phases of an upload.
 #define IDLE 0u
 #define RECEIVING 1u
@@ -64,12 +71,12 @@ static u8 console_bytes[CONSOLE_BYTES];
 static u8 console_head;
 static u8 console_tail;
 
-static u32 get32(const u8 *at)
+OUT_OF_LINE static u32 get32(const u8 *at)
 {
     return (u32)at[0] | ((u32)at[1] << 8) | ((u32)at[2] << 16) | ((u32)at[3] << 24);
 }
 
-static void put32(u8 *at, u32 value)
+OUT_OF_LINE static void put32(u8 *at, u32 value)
 {
     at[0] = (u8)value;
     at[1] = (u8)(value >> 8);
@@ -96,7 +103,7 @@ static u32 crc_add(u32 crc, const u8 *bytes, u16 count)
 
 // ---- Answers ------------------------------------------------------------------------------------------------------
 
-static void send(u8 type, u8 seq, const u8 *payload, u16 length)
+OUT_OF_LINE static void send(u8 type, u8 seq, const u8 *payload, u16 length)
 {
     u8 head[8];
     u8 tail[4];
@@ -567,7 +574,7 @@ static i32 frame_byte(void)
 
 // A frame whose start the input just matched: the rest of it, its CRC, then the command. A frame that stops coming
 // is dropped (the host sends it again when no answer comes).
-static void frame(void)
+OUT_OF_LINE static void frame(void)
 {
     u8 head[4];
     u8 tail[4];

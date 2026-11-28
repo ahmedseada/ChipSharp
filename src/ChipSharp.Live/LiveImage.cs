@@ -11,7 +11,7 @@ namespace ChipSharp.Live;
 /// whose ABI version (u16 at 22) says which firmware runs it. <see cref="Read"/> checks what the loader checks, before
 /// anything is sent.
 /// </summary>
-public sealed class BytecodeImage
+public sealed class LiveImage
 {
     /// <summary>The header's size (CHIPSHARP_BC_HEADER_SIZE).</summary>
     public const int HeaderSize = 20;
@@ -19,7 +19,7 @@ public sealed class BytecodeImage
     /// <summary>Where the info block's ABI version is (CHIPSHARP_BC_INFO_ABI), and where the info block ends.</summary>
     public const int AbiOffset = 22, InfoEnd = 124;
 
-    private BytecodeImage(byte[] bytes)
+    private LiveImage(byte[] bytes)
     {
         Bytes = bytes;
     }
@@ -42,7 +42,7 @@ public sealed class BytecodeImage
     /// The image in <paramref name="bytes"/> (<paramref name="name"/> for messages: its file), once its magic, length and
     /// CRC are right; else a <see cref="ChipSharpException"/> that says which is not.
     /// </summary>
-    public static BytecodeImage Read(byte[] bytes, string name)
+    public static LiveImage Read(byte[] bytes, string name)
     {
         ArgumentNullException.ThrowIfNull(bytes);
         if (bytes.Length < HeaderSize || bytes[0] != 'C' || bytes[1] != 'S' || bytes[2] != 'B' || bytes[3] != 'C')
@@ -66,6 +66,6 @@ public sealed class BytecodeImage
                 $"'{name}' is damaged: its CRC is 0x{crc:x8}, but its header says 0x{header:x8}."));
         }
 
-        return new BytecodeImage(bytes);
+        return new LiveImage(bytes);
     }
 }

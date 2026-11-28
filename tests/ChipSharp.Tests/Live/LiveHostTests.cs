@@ -69,7 +69,7 @@ public sealed class LiveHostTests : IDisposable
     public void An_upload_sends_begin_the_writes_in_order_verify_and_run()
     {
         var board = new FakeLoader();
-        var image = BytecodeImage.Read(LiveImages.Text("hello", padding: 100), "hello.csbc");
+        var image = LiveImage.Read(LiveImages.Text("hello", padding: 100), "hello.csbc");
         using var connection = new LiveConnection(board, _ => { });
 
         var info = connection.Hello()!;
@@ -85,7 +85,7 @@ public sealed class LiveHostTests : IDisposable
     public void A_lost_answer_or_a_damaged_command_is_sent_again_and_taken_once()
     {
         var board = new FakeLoader { LoseAnswer = { (LiveProtocol.Write, 2) }, Damage = { (LiveProtocol.Verify, 1) } };
-        var image = BytecodeImage.Read(LiveImages.Text("hello", padding: 100), "hello.csbc");
+        var image = LiveImage.Read(LiveImages.Text("hello", padding: 100), "hello.csbc");
         using var connection = new LiveConnection(board, _ => { }) { AnswerTimeout = TimeSpan.FromMilliseconds(150) };
 
         LiveUploader.Upload(connection, connection.Hello()!, image, "pico");
@@ -103,11 +103,11 @@ public sealed class LiveHostTests : IDisposable
         var before = LiveImages.Text("before");
         var board = new FakeLoader();
         using var connection = new LiveConnection(board, _ => { });
-        LiveUploader.Upload(connection, connection.Hello()!, BytecodeImage.Read(before, "before.csbc"), "uno");
+        LiveUploader.Upload(connection, connection.Hello()!, LiveImage.Read(before, "before.csbc"), "uno");
         board.Refuse = LiveNak.RefusedMissing | (42u << 16);
 
         var e = Assert.Throws<ChipSharpException>(() =>
-            LiveUploader.Upload(connection, connection.Hello()!, BytecodeImage.Read(LiveImages.Text("after"), "after.csbc"), "uno"));
+            LiveUploader.Upload(connection, connection.Hello()!, LiveImage.Read(LiveImages.Text("after"), "after.csbc"), "uno"));
 
         Assert.Equal("The firmware on the board cannot run this program: the program calls a runtime function the firmware does " +
             "not have (ABI index 42). To run it, re-flash the interpreter firmware (chipsharp flash --engine interpreter -t uno " +
@@ -123,9 +123,9 @@ public sealed class LiveHostTests : IDisposable
         var info = connection.Hello()!;
 
         var abi = Assert.Throws<ChipSharpException>(() =>
-            LiveUploader.Upload(connection, info, BytecodeImage.Read(LiveImages.Text("x"), "x.csbc"), "pico"));
+            LiveUploader.Upload(connection, info, LiveImage.Read(LiveImages.Text("x"), "x.csbc"), "pico"));
         var big = Assert.Throws<ChipSharpException>(() =>
-            LiveUploader.Upload(connection, info, BytecodeImage.Read(LiveImages.Text("x", abi: 2, padding: 100), "x.csbc"), "pico"));
+            LiveUploader.Upload(connection, info, LiveImage.Read(LiveImages.Text("x", abi: 2, padding: 100), "x.csbc"), "pico"));
 
         Assert.StartsWith("The program was compiled for ABI version 1, and the firmware on the board runs version 2: re-flash " +
             "the interpreter firmware (chipsharp flash --engine interpreter -t pico", abi.Message, StringComparison.Ordinal);
@@ -138,7 +138,7 @@ public sealed class LiveHostTests : IDisposable
     public void The_program_the_board_runs_already_is_started_again_not_sent()
     {
         var board = new FakeLoader();
-        var image = BytecodeImage.Read(LiveImages.Text("same"), "same.csbc");
+        var image = LiveImage.Read(LiveImages.Text("same"), "same.csbc");
         using var connection = new LiveConnection(board, _ => { });
         LiveUploader.Upload(connection, connection.Hello()!, image, "pico");
 
@@ -208,11 +208,11 @@ public sealed class LiveHostTests : IDisposable
         var damaged = image.ToArray();
         damaged[^1] ^= 1;
 
-        Assert.Contains("does not start with \"CSBC\"", Assert.Throws<ChipSharpException>(() => BytecodeImage.Read("CSBX"u8.ToArray(), "a.csbc")).Message,
+        Assert.Contains("does not start with \"CSBC\"", Assert.Throws<ChipSharpException>(() => LiveImage.Read("CSBX"u8.ToArray(), "a.csbc")).Message,
             StringComparison.Ordinal);
         Assert.Equal("'b.csbc' is 124 bytes long, but its header says 125: it is cut short or has bytes after it.",
-            Assert.Throws<ChipSharpException>(() => BytecodeImage.Read(cut, "b.csbc")).Message);
-        Assert.StartsWith("'c.csbc' is damaged: its CRC is 0x", Assert.Throws<ChipSharpException>(() => BytecodeImage.Read(damaged, "c.csbc")).Message,
+            Assert.Throws<ChipSharpException>(() => LiveImage.Read(cut, "b.csbc")).Message);
+        Assert.StartsWith("'c.csbc' is damaged: its CRC is 0x", Assert.Throws<ChipSharpException>(() => LiveImage.Read(damaged, "c.csbc")).Message,
             StringComparison.Ordinal);
     }
 
@@ -237,22 +237,30 @@ public sealed class LiveHostTests : IDisposable
     }
 
     [Fact]
-    public async Task Run_needs_a_board_with_the_live_loader_and_takes_a_csbc()
+    public async Task Run_needs_a_board_with_the_live_loader_and_compiles_a_dll_to_bytecode_for_it()
     {
         var program = Path.Combine(_scratch, "Blink.csbc");
         File.WriteAllBytes(program, LiveImages.Text("blink"));
-        File.WriteAllBytes(Path.Combine(_scratch, "Blink.dll"), [0x4d, 0x5a]);
+        var dll = CSharpCompiler.CompileToFile("""
+            class Program
+            {
+                static void Main() => System.Console.WriteLine("hello");
+            }
+            """, Path.Combine(_scratch, "Hello.dll"));
 
         var noBoard = await ChipSharpCli.RunAsync("run", program, "--live");
         var noLoader = await ChipSharpCli.RunAsync("run", program, "-t", "pfs154-bare");
-        var dll = await ChipSharpCli.RunAsync("run", Path.Combine(_scratch, "Blink.dll"), "-t", "pico", "--port", "COM250");
+        // compiled to bytecode for the Pico, then the port given is not there
+        var compiled = await ChipSharpCli.RunInAsync(_scratch, "run", dll, "-t", "pico", "--port", "COM250");
 
         Assert.Equal(1, noBoard.ExitCode);
         Assert.Equal("error: chipsharp run needs the board the interpreter firmware is on, with -t (e.g. -t pico): the boards " +
             "with the live loader: ch32v003-evt, esp32c5-devkitc, pico, pico-w, stm8s103-board, uno.", noBoard.Error.Trim());
         Assert.StartsWith("error: Target 'pfs154-bare' has no live loader (its runtime, pfs154, has none)", noLoader.Error,
             StringComparison.Ordinal);
-        Assert.Contains("chipsharp run cannot compile", dll.Error, StringComparison.Ordinal);
+        Assert.StartsWith("error: Cannot open COM250", compiled.Error, StringComparison.Ordinal);
+        var image = LiveImage.Read(File.ReadAllBytes(Path.Combine(_scratch, "chipsharp-output", "pico", "Hello.csbc")), "Hello.csbc");
+        Assert.Equal((ushort)1, image.Abi);
     }
 
     private static void Run(string program, FakeLoader board, bool watch, CancellationToken cancellationToken,

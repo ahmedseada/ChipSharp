@@ -12,7 +12,8 @@
 
 #include "chipsharp_live.h"
 
-#define SLOT 1536u
+// 1 KB a slot: the store takes 2 KB of the chip's 16 KB, the loader itself 5 KB more
+#define SLOT 1024u
 #define PAGE 64u
 #define CHUNK 64u
 

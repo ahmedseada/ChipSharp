@@ -21,7 +21,7 @@ public static class LiveUploader
     /// unless <paramref name="always"/>: it is started again instead. <paramref name="board"/> names the target in
     /// messages (e.g. "pico").
     /// </summary>
-    public static LiveUploadResult Upload(LiveConnection connection, LiveInfo info, BytecodeImage image, string board,
+    public static LiveUploadResult Upload(LiveConnection connection, LiveInfo info, LiveImage image, string board,
         bool always = false, IProgress<string>? progress = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(connection);

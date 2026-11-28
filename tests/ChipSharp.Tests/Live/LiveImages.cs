@@ -21,7 +21,7 @@ internal static class LiveImages
         externals ??= [];
         var constants = Encoding.UTF8.GetBytes(text);
         var signatures = externals.SelectMany(external => Encoding.ASCII.GetBytes(external.Signature + "\0")).ToArray();
-        var table = BytecodeImage.InfoEnd;
+        var table = LiveImage.InfoEnd;
         var signatureStart = table + 4 * externals.Length;
         var data = signatureStart + signatures.Length;
         var image = new byte[data + constants.Length + padding];
@@ -50,7 +50,7 @@ internal static class LiveImages
             image[data + constants.Length + i] = (byte)(i * 7 + 1);
         }
 
-        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(12), Crc32.Of(image.AsSpan(BytecodeImage.HeaderSize)));
+        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(12), Crc32.Of(image.AsSpan(LiveImage.HeaderSize)));
         return image;
     }
 

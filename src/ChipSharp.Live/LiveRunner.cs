@@ -122,17 +122,17 @@ public static class LiveRunner
         $"). Flash the interpreter firmware first: chipsharp flash --engine interpreter -t {board} <program.dll>; then " +
         "chipsharp run --live uploads programs to it without flashing again.";
 
-    private static BytecodeImage Compile(Func<string, byte[]> compile, string path)
+    private static LiveImage Compile(Func<string, byte[]> compile, string path)
     {
         if (!File.Exists(path))
         {
             throw new ChipSharpException($"'{path}' was not found.");
         }
 
-        return BytecodeImage.Read(compile(path), Path.GetFileName(path));
+        return LiveImage.Read(compile(path), Path.GetFileName(path));
     }
 
-    private static void Upload(LiveConnection connection, LiveInfo info, BytecodeImage image, string name, string board,
+    private static void Upload(LiveConnection connection, LiveInfo info, LiveImage image, string name, string board,
         bool always, TextWriter status, CancellationToken cancellationToken)
     {
         var result = LiveUploader.Upload(connection, info, image, board, always, cancellationToken: cancellationToken);
