@@ -16,7 +16,7 @@ namespace ChipSharp.Tests.Conformance;
 /// and the USB Serial/JTAG port, the console, is port 1 here (<see cref="ConsolePort"/>). Its cases are skipped, saying
 /// why, while the chip's runtime does not implement the hardware contract (it does: pins, the clock and the delays, the
 /// console on USB, UART0, the events, I2C, SPI, the ADC and PWM). The buses are I2C0 (SDA GPIO4, SCL GPIO5) and SPI0
-/// (SCK GPIO0, MOSI GPIO1, MISO GPIO24), the analog input GPIO3 (ADC1's channel 2, 12 bits against 3.3 V) and the PWM
+/// (SCK GPIO0, MOSI GPIO1, MISO GPIO24), the analog input GPIO3 (ADC1's channel 2, 12 bits, 4.4 V at 12 dB) and the PWM
 /// output GPIO7 (a LEDC channel); chipsim puts the shared devices on the buses and the voltages on the input.
 /// </summary>
 internal sealed partial class Esp32c5ChipSimulator() : ChipSimulator("esp32c5-devkitc")
@@ -74,8 +74,8 @@ internal sealed partial class Esp32c5ChipSimulator() : ChipSimulator("esp32c5-de
         Pwm = 7,
     };
 
-    // ADC1 in 12 bits, 12 dB attenuation: 4096 counts for 3.3 V
-    public override ChipAdc Adc { get; } = new(4096, 3.3);
+    // ADC1 in 12 bits, 12 dB attenuation: 4095 is 4.4 V (the TRM's Vref 1.1 V over k 25%), so 4096 counts a 4095th more
+    public override ChipAdc Adc { get; } = new(4096, 4.4 * 4096 / 4095);
 
     // up to 240 MHz, a peripheral access a few cycles more; the delays and the clock on SYSTIMER's 16 MHz count
     public override ChipTolerances Tolerances { get; } = new(DelaySlackMilliseconds: 0.020, LatencyMilliseconds: 0.010,

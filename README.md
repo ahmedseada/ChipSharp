@@ -906,8 +906,10 @@ chipsim esp32c5 chipsharp-output\esp32c5-devkitc\Esp32c5Blink.bin --ms 1600  # o
     address or byte or a held clock gives `false` after the controller is reset and a STOP sent.
   - **SPI**: bus 0, GP-SPI2, modes 0-3, 46875 Hz to 26 MHz (the highest at or below the one asked for), SCK, TX and RX
     (or -1) any of the board's pins, 64 bytes a transaction.
-  - **ADC**: ADC1 one-shot on GPIO1-GPIO6 (12 bits, 0 to 4095, 12 dB attenuation, `Adc.Reference` 3.3 V, uncalibrated),
-    and `Adc.Temperature` from the chip's sensor; the board leaves GPIO1-GPIO6 (GPIO2 and GPIO3 are strapping pins).
+  - **ADC**: ADC1 one-shot on GPIO1-GPIO6 (12 bits, 0 to 4095, 12 dB attenuation, uncalibrated), and
+    `Adc.Temperature` from the chip's sensor; the board leaves GPIO1-GPIO6 (GPIO2 and GPIO3 are strapping pins).
+    `Adc.Reference` is the TRM's nominal scale (46.5.6: V = Vref / k * reading / 4095, Vref 1.1 V by design, k 25% at
+    12 dB), so 4095 is 4.4 V and the pins' 3.3 V reads about 3071; `Adc.Volts` uses it.
   - **PWM**: the LEDC's 6 channels on up to 4 frequencies (1 Hz to 1 MHz, the finest duty resolution that fits), on any
     pin the board leaves; `Pwm.Duty`, `Pwm.PulseMicroseconds`, `Pwm.Stop` gives the pin back as an input.
   `chipsim esp32c5` models them with the shared devices: `--i2c 0:0x27=lcd1602`, `--spi 0=74hc595@GPIO23`,
@@ -950,7 +952,7 @@ What the ESP32-C5 does not do, and what has not been tried on a board. A limit a
 | The RGB LED (a WS2812 on GPIO 27) | No API yet: it is not a pin to switch, and the examples use an external LED on GPIO 4 |
 | The 8 MB of PSRAM, and flash execute-in-place | Unused: the program and the heap live in the SRAM (369.4 KB usable; the largest image is 353.4 KB without a heap, 129.4 KB with the 224 KB heap) |
 | The LP core and deep sleep | Not used |
-| The ADC | Readings are uncalibrated (12 bits, 12 dB attenuation, `Adc.Reference` 3.3 V); the temperature sensor's accuracy (`Adc.Temperature`) is the sensor's own, uncalibrated |
+| The ADC | Uncalibrated: neither of ESP-IDF's calibrations is done (the SAR's offset code from the eFuses, written through the analog I2C; the line and curve fitting of readings against eFuse values, `adc_cali_curve_fitting.c`), which together give +-15 mV over 0 to 3.3 V (datasheet Table 5-6). Readings are on the TRM's nominal scale (4095 is 4.4 V at 12 dB, `Adc.Reference`), and a chip's reference is 1000 to 1200 mV where the design's is 1100 (ESP-IDF's ADC calibration guide for the C5): `Adc.Volts` can be up to about 9% off, plus an offset at 0 V that no source gives. The temperature sensor's accuracy (`Adc.Temperature`) is the sensor's own, uncalibrated |
 | `Console.ReadLine` | Does not echo what is typed: turn on the terminal's local echo |
 | `float` and `double` | In software, bit for bit like .NET, and slower than on a chip with an FPU |
 | Pins | GPIO 13-22 are not available (USB and the module's flash and PSRAM); the strapping pins are read at reset (see above); UART0 only on GPIO 11 and 12 |

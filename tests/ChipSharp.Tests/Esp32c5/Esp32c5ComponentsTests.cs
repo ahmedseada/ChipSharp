@@ -144,7 +144,8 @@ public sealed class Esp32c5ComponentsTests : IDisposable
 
         var run = Run(image, 200, "--adc", "GPIO5=1.65V");
 
-        Assert.Equal("2048\r\n165\r\ntemperature ok\r\n", Text(run));
+        // 1.65 V of the nominal 4.4 V that 4095 is at 12 dB (TRM 46.5.6), and back in volts with Adc.Reference
+        Assert.Equal("1535\r\n164\r\ntemperature ok\r\n", Text(run));
         var periods = run.After("GPIO4 PWM");
         Assert.Contains(periods, line => line.Contains("2000.00 Hz, duty 25.00%", StringComparison.Ordinal));
         Assert.Contains(periods, line => line.Contains("2000.00 Hz, duty 75.00%", StringComparison.Ordinal));
