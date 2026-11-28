@@ -148,17 +148,40 @@ static vm_root chipsharp_vm_roots[CHIPSHARP_VM_ROOTS];
 // Where the operands of Main's stack end, for the collector: set before every call of the runtime and every new.
 static vm_cell *chipsharp_vm_top;
 
+// ---- The image's tables --------------------------------------------------------------------------------------------
+//
+// Everything the VM reads of the image's layout is here and in chipsharp_vm_load (chipsharp_bytecode.h has the numbers):
+// a SMALL image (CHIPSHARP_BC_FLAG_SMALL) has 16-bit info fields, 6-byte method entries, 16-bit relocations and roots;
+// another has 32-bit ones and 12-byte method entries. The glue says which when it knows (CHIPSHARP_VM_IMAGE_SMALL, 1 or
+// 0), and the VM then has the code of that one only; a VM for any image (live upload) reads the flag.
+
 // The image's sections, found once its header is checked
 static VM_IMAGE vm_u8 *chipsharp_vm_methods;
 static vm_u16 chipsharp_vm_method_count;
-static VM_IMAGE vm_u8 *chipsharp_vm_externals;
 #if defined(CHIPSHARP_VM_ABI_TABLES)
+static VM_IMAGE vm_u8 *chipsharp_vm_externals;
 static VM_IMAGE vm_u8 *chipsharp_vm_data_symbols;
 #endif
 static VM_IMAGE vm_u8 *chipsharp_vm_code;
 static VM_IMAGE vm_u8 *chipsharp_vm_const;
-static vm_u32 chipsharp_vm_const_relocated; // where in the constant data the part in RAM starts
 static VM_IMAGE vm_u8 *chipsharp_vm_pool;
+static vm_u32 chipsharp_vm_const_relocated; // where in the constant data the part in RAM starts
+#if defined(CHIPSHARP_VM_IMAGE_SMALL)
+#define VM_SMALL CHIPSHARP_VM_IMAGE_SMALL
+#else
+static vm_u8 chipsharp_vm_small;
+#define VM_SMALL chipsharp_vm_small
+#endif
+
+// A method's entry: SMALL, u16 code, u8 parameters, u8 frame, u8 stack, u8 return cells | exported; else u32 code,
+// u16 parameters, u16 frame, u16 stack, u8 return cells, u8 flags
+#define METHOD_ENTRY(index)                                                                                            \
+    (chipsharp_vm_methods + (vm_u32)(index) * (VM_SMALL ? CHIPSHARP_BC_SMALL_METHOD_ENTRY_SIZE : CHIPSHARP_BC_WIDE_METHOD_ENTRY_SIZE))
+#define METHOD_CODE(entry) (VM_SMALL ? (vm_u32)chipsharp_vm_u16(entry) : chipsharp_vm_u32(entry))
+#define METHOD_PARAMETERS(entry) (VM_SMALL ? (vm_u16)(entry)[2] : chipsharp_vm_u16((entry) + 4))
+#define METHOD_FRAME(entry) (VM_SMALL ? (vm_u16)(entry)[3] : chipsharp_vm_u16((entry) + 6))
+#define METHOD_STACK(entry) (VM_SMALL ? (vm_u16)(entry)[4] : chipsharp_vm_u16((entry) + 8))
+#define METHOD_RETURN(entry) (VM_SMALL ? (vm_u8)((entry)[5] & 0x7Fu) : (entry)[10])
 
 // ---- Reading the image ----------------------------------------------------------------------------------------------
 
@@ -172,8 +195,14 @@ VM_PRIVATE vm_u32 chipsharp_vm_u32(VM_IMAGE vm_u8 *p)
     return (vm_u32)p[0] | ((vm_u32)p[1] << 8) | ((vm_u32)p[2] << 16) | ((vm_u32)p[3] << 24);
 }
 
-#define INFO16(field) chipsharp_vm_u16(chipsharp_bytecode_image + CHIPSHARP_BC_INFO_##field)
-#define INFO32(field) chipsharp_vm_u32(chipsharp_bytecode_image + CHIPSHARP_BC_INFO_##field)
+// Field i of the info block: u16 in a SMALL image, else u32
+VM_PRIVATE vm_u32 chipsharp_vm_info(vm_u8 field)
+{
+    return VM_SMALL ? chipsharp_vm_u16(chipsharp_bytecode_image + CHIPSHARP_BC_INFO_OFFSET + 2u * field)
+                    : chipsharp_vm_u32(chipsharp_bytecode_image + CHIPSHARP_BC_INFO_OFFSET + 4u * field);
+}
+
+#define INFO(field) chipsharp_vm_info(CHIPSHARP_BC_INFO_##field)
 
 // The CRC-32 of zlib (polynomial 0xEDB88320, reflected), a bit at a time: no table in flash.
 VM_PRIVATE vm_u32 chipsharp_vm_crc32(VM_IMAGE vm_u8 *bytes, vm_u32 count)
@@ -270,7 +299,7 @@ VM_PRIVATE void chipsharp_vm_read(void *to, const vm_u8 *from, vm_u16 count)
 VM_PRIVATE void chipsharp_vm_load(void)
 {
     VM_IMAGE vm_u8 *image = chipsharp_bytecode_image;
-    if (chipsharp_bytecode_image_length < CHIPSHARP_BC_HEADER_SIZE + CHIPSHARP_BC_INFO_BLOCK_SIZE
+    if (chipsharp_bytecode_image_length < CHIPSHARP_BC_HEADER_SIZE + 2u * CHIPSHARP_BC_INFO_FIELDS
         || image[0] != CHIPSHARP_BYTECODE_MAGIC_0 || image[1] != CHIPSHARP_BYTECODE_MAGIC_1
         || image[2] != CHIPSHARP_BYTECODE_MAGIC_2 || image[3] != CHIPSHARP_BYTECODE_MAGIC_3)
     {
@@ -283,7 +312,7 @@ VM_PRIVATE void chipsharp_vm_load(void)
     }
 
     vm_u32 length = chipsharp_vm_u32(image + CHIPSHARP_BC_HEADER_LENGTH);
-    if (length < CHIPSHARP_BC_HEADER_SIZE + CHIPSHARP_BC_INFO_BLOCK_SIZE || length > chipsharp_bytecode_image_length)
+    if (length < CHIPSHARP_BC_HEADER_SIZE + 2u * CHIPSHARP_BC_INFO_FIELDS || length > chipsharp_bytecode_image_length)
     {
         chipsharp_fail(VM_INVALID "is cut short: its header gives more bytes than there are.");
     }
@@ -296,6 +325,7 @@ VM_PRIVATE void chipsharp_vm_load(void)
 
     vm_u16 flags = chipsharp_vm_u16(image + CHIPSHARP_BC_HEADER_FLAGS);
     vm_u16 pointer = flags & CHIPSHARP_BC_FLAG_POINTER_SIZE_MASK;
+    vm_u8 small = (flags & CHIPSHARP_BC_FLAG_SMALL) != 0;
     if ((VM_POINTER_BYTES == 2 ? pointer != CHIPSHARP_BC_POINTER_SIZE_2
             : VM_POINTER_BYTES == 4 ? pointer != CHIPSHARP_BC_POINTER_SIZE_4 : pointer != CHIPSHARP_BC_POINTER_SIZE_8)
         || ((flags & CHIPSHARP_BC_FLAG_BIG_ENDIAN) != 0) != VM_BIG_ENDIAN)
@@ -303,21 +333,56 @@ VM_PRIVATE void chipsharp_vm_load(void)
         chipsharp_fail(VM_INVALID "is for another chip: its pointers or its byte order are not this chip's.");
     }
 
-    chipsharp_vm_method_count = INFO16(METHOD_COUNT);
-    chipsharp_vm_methods = image + INFO32(METHOD_OFFSET);
-    chipsharp_vm_externals = image + INFO32(EXTERNAL_OFFSET);
-#if defined(CHIPSHARP_VM_ABI_TABLES)
-    chipsharp_vm_data_symbols = image + INFO32(DATA_SYMBOL_OFFSET);
+#if defined(CHIPSHARP_VM_IMAGE_SMALL)
+    if (small != CHIPSHARP_VM_IMAGE_SMALL)
+    {
+        chipsharp_fail(VM_INVALID "is of another size than this VM was built for: build it again.");
+    }
+#else
+    chipsharp_vm_small = small;
 #endif
-    chipsharp_vm_code = image + INFO32(CODE_OFFSET);
-    chipsharp_vm_const = image + INFO32(CONST_OFFSET);
-    chipsharp_vm_const_relocated = INFO32(CONST_RELOCATED_START);
-    chipsharp_vm_pool = image + INFO32(POOL_OFFSET);
-    vm_u32 statics = INFO32(STATICS_SIZE);
-    vm_u32 relocated = INFO32(CONST_SIZE) - chipsharp_vm_const_relocated;
+
+    // the sections, one after another: methods, externals, data symbols, interrupts, relocations, roots, the statics'
+    // starting values; then at the next multiple of 8 the pool, at the next the constant data; then the code
+    vm_u32 at = CHIPSHARP_BC_INFO_OFFSET + (small ? 2u : 4u) * CHIPSHARP_BC_INFO_FIELDS;
+    chipsharp_vm_method_count = (vm_u16)INFO(METHOD_COUNT);
+    chipsharp_vm_methods = image + at;
+    at += (vm_u32)chipsharp_vm_method_count * (small ? CHIPSHARP_BC_SMALL_METHOD_ENTRY_SIZE : CHIPSHARP_BC_WIDE_METHOD_ENTRY_SIZE);
+#if defined(CHIPSHARP_VM_ABI_TABLES)
+    chipsharp_vm_externals = image + at;
+#endif
+    at += INFO(EXTERNAL_COUNT) * CHIPSHARP_BC_EXTERNAL_ENTRY_SIZE;
+#if defined(CHIPSHARP_VM_ABI_TABLES)
+    chipsharp_vm_data_symbols = image + at;
+#endif
+    at += INFO(DATA_SYMBOL_COUNT) * CHIPSHARP_BC_DATA_SYMBOL_ENTRY_SIZE;
+    at += INFO(INTERRUPT_COUNT) * CHIPSHARP_BC_INTERRUPT_ENTRY_SIZE;
+    VM_IMAGE vm_u8 *relocations = image + at;
+    vm_u32 relocation_count = INFO(RELOCATION_COUNT);
+    at += relocation_count * (small ? 2u : 4u);
+    VM_IMAGE vm_u8 *roots = image + at;
+    vm_u32 root_count = INFO(ROOT_COUNT);
+    at += root_count * (small ? 4u : 8u);
+    VM_IMAGE vm_u8 *statics_init = image + at;
+    vm_u32 statics_init_size = INFO(STATICS_INIT_SIZE);
+    at = (at + statics_init_size + 7u) & ~7ul;
+    chipsharp_vm_pool = image + at;
+    at = (at + INFO(POOL_COUNT) * CHIPSHARP_BC_POOL_ENTRY_SIZE + 7u) & ~7ul;
+    chipsharp_vm_const = image + at;
+    vm_u32 const_size = INFO(CONST_SIZE);
+    at += const_size;
+    chipsharp_vm_code = image + at;
+    at += INFO(CODE_SIZE) + INFO(NAMES_SIZE);
+    chipsharp_vm_const_relocated = INFO(CONST_RELOCATED_START);
+    vm_u32 statics = INFO(STATICS_SIZE);
+    vm_u32 relocated = const_size - chipsharp_vm_const_relocated;
+    if (at != length || chipsharp_vm_const_relocated > const_size)
+    {
+        chipsharp_fail(VM_INVALID "is damaged: its sections do not add up to its length.");
+    }
+
     if (chipsharp_vm_u16(image + CHIPSHARP_BC_HEADER_ENTRY) >= chipsharp_vm_method_count
-        || statics > CHIPSHARP_VM_STATICS_BYTES || relocated > CHIPSHARP_VM_CONST_RAM_BYTES
-        || INFO32(ROOT_COUNT) > CHIPSHARP_VM_ROOTS
+        || statics > CHIPSHARP_VM_STATICS_BYTES || relocated > CHIPSHARP_VM_CONST_RAM_BYTES || root_count > CHIPSHARP_VM_ROOTS
         || ((flags & CHIPSHARP_BC_FLAG_USES_HEAP) != 0 && !CHIPSHARP_VM_HEAP))
     {
         chipsharp_fail(VM_INVALID "needs more than this VM has: its entry, statics, constants, roots or heap.");
@@ -325,14 +390,12 @@ VM_PRIVATE void chipsharp_vm_load(void)
 
 #if CHIPSHARP_VM_STATICS_BYTES > 0
     // the statics: their starting values, then zeros
+    for (vm_u32 i = 0; i < statics_init_size; i++)
     {
-        VM_IMAGE vm_u8 *from = image + INFO32(STATICS_INIT_OFFSET);
-        vm_u32 count = INFO32(STATICS_INIT_SIZE);
-        for (vm_u32 i = 0; i < count; i++)
-        {
-            VM_STATICS[i] = from[i];
-        }
+        VM_STATICS[i] = statics_init[i];
     }
+#else
+    (void)statics_init;
 #endif
 
 #if CHIPSHARP_VM_CONST_RAM_BYTES > 0
@@ -345,12 +408,25 @@ VM_PRIVATE void chipsharp_vm_load(void)
             to[i] = from[i];
         }
 
-        VM_IMAGE vm_u8 *relocation = image + INFO32(RELOCATION_OFFSET);
-        vm_u32 count = INFO32(RELOCATION_COUNT);
-        for (vm_u32 r = 0; r < count; r++, relocation += CHIPSHARP_BC_RELOCATION_SIZE)
+        for (vm_u32 r = 0; r < relocation_count; r++)
         {
-            vm_u32 entry = chipsharp_vm_u32(relocation);
-            vm_u32 offset = entry & CHIPSHARP_BC_RELOCATION_OFFSET_MASK;
+            // SMALL: u16, the field's offset in pointer-sized words, the kind in bits 14 and 15; else u32, the offset in
+            // bytes, the kind in bits 30 and 31
+            vm_u32 offset;
+            vm_u8 kind;
+            if (small)
+            {
+                vm_u16 entry = chipsharp_vm_u16(relocations + 2u * r);
+                offset = (vm_u32)(entry & CHIPSHARP_BC_SMALL_RELOCATION_OFFSET_MASK) * VM_POINTER_BYTES;
+                kind = (vm_u8)(entry >> CHIPSHARP_BC_SMALL_RELOCATION_KIND_SHIFT);
+            }
+            else
+            {
+                vm_u32 entry = chipsharp_vm_u32(relocations + 4u * r);
+                offset = entry & CHIPSHARP_BC_WIDE_RELOCATION_OFFSET_MASK;
+                kind = (vm_u8)(entry >> CHIPSHARP_BC_WIDE_RELOCATION_KIND_SHIFT);
+            }
+
             if (offset < chipsharp_vm_const_relocated || offset - chipsharp_vm_const_relocated + VM_POINTER_BYTES > relocated)
             {
                 chipsharp_fail(VM_INVALID "is damaged: a relocation is outside its constant data.");
@@ -358,7 +434,7 @@ VM_PRIVATE void chipsharp_vm_load(void)
 
             vm_uptr *field = (vm_uptr *)(to + (offset - chipsharp_vm_const_relocated));
             vm_uptr value = *field;
-            switch ((vm_u8)(entry >> CHIPSHARP_BC_RELOCATION_KIND_SHIFT))
+            switch (kind)
             {
             case CHIPSHARP_BC_RELOCATION_CONST:
                 *field = (vm_uptr)chipsharp_vm_constant((vm_u32)value);
@@ -379,19 +455,20 @@ VM_PRIVATE void chipsharp_vm_load(void)
             }
         }
     }
+#else
+    (void)relocations;
 #endif
 
 #if CHIPSHARP_VM_HEAP && CHIPSHARP_VM_ROOTS > 0
-    // the statics' references, the collector's roots
+    // the statics' references, the collector's roots: SMALL, two u16 (the offset, the count); else two u32
+    for (vm_u32 r = 0; r < root_count; r++)
     {
-        VM_IMAGE vm_u8 *root = image + INFO32(ROOT_OFFSET);
-        vm_u32 count = INFO32(ROOT_COUNT);
-        for (vm_u32 r = 0; r < count; r++, root += CHIPSHARP_BC_ROOT_ENTRY_SIZE)
-        {
-            chipsharp_vm_roots[r].start = (vm_uptr *)(VM_STATICS + chipsharp_vm_u32(root));
-            chipsharp_vm_roots[r].count = chipsharp_vm_u32(root + 4);
-        }
+        chipsharp_vm_roots[r].start = (vm_uptr *)(VM_STATICS + (small ? chipsharp_vm_u16(roots + 4u * r)
+                                                                         : chipsharp_vm_u32(roots + 8u * r)));
+        chipsharp_vm_roots[r].count = small ? chipsharp_vm_u16(roots + 4u * r + 2u) : chipsharp_vm_u32(roots + 8u * r + 4u);
     }
+#else
+    (void)roots;
 #endif
 }
 
@@ -504,7 +581,6 @@ typedef void *vm_label;
 #define TOPP ((vm_u8 *)vm_pointer(sp - VM_POINTER_CELLS))
 #define SETTOPP(p) vm_set_pointer(sp - VM_POINTER_CELLS, (p))
 
-#define METHOD_ENTRY(index) (chipsharp_vm_methods + (vm_u32)(index) * CHIPSHARP_BC_METHOD_ENTRY_SIZE)
 
 // Runs method, its arguments in the cells from base (8-byte aligned) on, on the stack up to end; returns its result's
 // cells (at base). top: where the collector reads how far the stack is in use (Main's), or a place no one reads.
@@ -546,8 +622,8 @@ call:
         }
 
         VM_IMAGE vm_u8 *entry = METHOD_ENTRY(callee);
-        vm_u16 parameters = chipsharp_vm_u16(entry + CHIPSHARP_BC_METHOD_PARAMETER_CELLS);
-        vm_u16 cells = chipsharp_vm_u16(entry + CHIPSHARP_BC_METHOD_FRAME_CELLS);
+        vm_u16 parameters = METHOD_PARAMETERS(entry);
+        vm_u16 cells = METHOD_FRAME(entry);
         arguments = sp - parameters;
         vm_cell *frame = arguments;
         if (((vm_uptr)frame & 7u) != 0)
@@ -563,7 +639,7 @@ call:
         vm_record *new_record = (vm_record *)(((vm_uptr)(frame + cells) + sizeof(void *) - 1u)
             & ~(vm_uptr)(sizeof(void *) - 1u));
         vm_cell *operands = (vm_cell *)(new_record + 1);
-        if (operands > end || (vm_uptr)(end - operands) < chipsharp_vm_u16(entry + CHIPSHARP_BC_METHOD_MAX_STACK))
+        if (operands > end || (vm_uptr)(end - operands) < METHOD_STACK(entry))
         {
             chipsharp_stack_overflow();
         }
@@ -582,7 +658,7 @@ call:
         record = new_record;
         me = entry;
         sp = operands;
-        pc = chipsharp_vm_code + chipsharp_vm_u32(entry + CHIPSHARP_BC_METHOD_CODE_OFFSET);
+        pc = chipsharp_vm_code + METHOD_CODE(entry);
     }
 
 #if VM_COMPUTED_GOTO
@@ -634,7 +710,7 @@ call:
     {
         // the result, on top, goes where the arguments were, which may be where the record is (a method with no
         // parameters and no slots): the record is read first
-        vm_u8 cells = me[CHIPSHARP_BC_METHOD_RETURN_CELLS];
+        vm_u8 cells = METHOD_RETURN(me);
         vm_cell *result = record->result;
         pc = record->pc;
         fp = record->fp;
@@ -699,15 +775,13 @@ call:
 #endif
     call_external:
     {
-        VM_IMAGE vm_u8 *external = chipsharp_vm_externals + (vm_u32)callee * CHIPSHARP_BC_EXTERNAL_ENTRY_SIZE;
-        vm_cell *at = sp - external[CHIPSHARP_BC_EXTERNAL_ARGUMENT_CELLS];
+        // the thunk takes its arguments from the top of the operand stack and leaves its result there
         *top = sp;
 #if defined(CHIPSHARP_VM_ABI_TABLES)
-        chipsharp_vm_natives[chipsharp_vm_u16(external + CHIPSHARP_BC_EXTERNAL_ABI_INDEX)](at, at);
+        sp = chipsharp_vm_natives[chipsharp_vm_u16(chipsharp_vm_externals + (vm_u32)callee * CHIPSHARP_BC_EXTERNAL_ENTRY_SIZE)](sp);
 #else
-        chipsharp_vm_natives[callee](at, at);
+        sp = chipsharp_vm_natives[callee](sp);
 #endif
-        sp = at + external[CHIPSHARP_BC_EXTERNAL_RETURN_CELLS];
         NEXT;
     }
 #endif
@@ -2148,7 +2222,7 @@ vm_i32 chipsharp_vm_main(void)
 #if CHIPSHARP_VM_HEAP
     chipsharp_scan_more = chipsharp_vm_scan;
 #if CHIPSHARP_VM_ROOTS > 0
-    chipsharp_heap_initialize(chipsharp_vm_roots, chipsharp_vm_u32(chipsharp_bytecode_image + CHIPSHARP_BC_INFO_ROOT_COUNT));
+    chipsharp_heap_initialize(chipsharp_vm_roots, INFO(ROOT_COUNT));
 #else
     chipsharp_heap_initialize(0, 0);
 #endif
@@ -2157,7 +2231,7 @@ vm_i32 chipsharp_vm_main(void)
     chipsharp_vm_top = base;
     vm_u16 entry = chipsharp_vm_u16(chipsharp_bytecode_image + CHIPSHARP_BC_HEADER_ENTRY);
     vm_cell *result = chipsharp_vm_run(entry, base, base + CHIPSHARP_VM_STACK_CELLS, &chipsharp_vm_top);
-    return METHOD_ENTRY(entry)[CHIPSHARP_BC_METHOD_RETURN_CELLS] == 0 ? 0 : (vm_i32)result[0];
+    return METHOD_RETURN(METHOD_ENTRY(entry)) == 0 ? 0 : (vm_i32)result[0];
 }
 
 #if CHIPSHARP_VM_IRQ_STACK_CELLS > 0

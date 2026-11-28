@@ -15,9 +15,9 @@ internal sealed class VmAssembler(int pointerSize = 8)
     private readonly List<MethodBody> _methods = [];
     private readonly List<(VmExternal External, int AbiIndex)> _externals = [];
     private readonly List<string> _dataSymbols = [];
-    private readonly List<(int Method, string Symbol)> _interrupts = [];
-    private readonly List<uint> _relocations = [];
-    private readonly List<(uint Offset, uint Count)> _roots = [];
+    private readonly List<(int Method, int Irq)> _interrupts = [];
+    private readonly List<(int Offset, RelocationKind Kind)> _relocations = [];
+    private readonly List<(int Offset, int Count)> _roots = [];
     private readonly List<byte> _const = [];
     private readonly List<byte> _statics = [];
     private readonly List<long> _pool = [];
@@ -70,7 +70,7 @@ internal sealed class VmAssembler(int pointerSize = 8)
         return _dataSymbols.Count - 1;
     }
 
-    public void Interrupt(int method, string symbol) => _interrupts.Add((method, symbol));
+    public void Interrupt(int method, int irq) => _interrupts.Add((method, irq));
 
     /// <summary>Adds bytes to the constant data (aligned to <paramref name="alignment"/>); returns their offset.</summary>
     public int Constant(byte[] bytes, int alignment = 8)
@@ -107,7 +107,7 @@ internal sealed class VmAssembler(int pointerSize = 8)
             _const[offset + i] = bytes[i];
         }
 
-        _relocations.Add((uint)offset | ((uint)kind << BytecodeFormat.RelocationKindShift));
+        _relocations.Add((offset, kind));
     }
 
     /// <summary>Starting values of the statics' first bytes.</summary>
@@ -118,7 +118,7 @@ internal sealed class VmAssembler(int pointerSize = 8)
         StaticsSize = Math.Max(StaticsSize, values.Length);
     }
 
-    public void Root(int offset, int count) => _roots.Add(((uint)offset, (uint)count));
+    public void Root(int offset, int count) => _roots.Add((offset, count));
 
     public int Pool(long value)
     {
@@ -126,19 +126,12 @@ internal sealed class VmAssembler(int pointerSize = 8)
         return _pool.Count - 1;
     }
 
-    /// <summary>The image and its description, as the "vm" code generator takes them.</summary>
+    /// <summary>Whether the image's tables are the small ones (CHIPSHARP_BC_FLAG_SMALL), as the emitter writes them when they fit.</summary>
+    public bool Small { get; set; } = true;
+
+    /// <summary>The image (format 2) and its description, as the "vm" code generator takes them.</summary>
     public VmProgram Build(string name = "Test")
     {
-        var image = new List<byte>(new byte[BytecodeFormat.HeaderSize + BytecodeFormat.Info.Size]);
-        void Align(int to)
-        {
-            while (image.Count % to != 0)
-            {
-                image.Add(0);
-            }
-        }
-
-        var info = new Dictionary<int, long>();
         var code = new List<byte>();
         var methodOffsets = new List<int>();
         foreach (var method in _methods)
@@ -147,71 +140,90 @@ internal sealed class VmAssembler(int pointerSize = 8)
             code.AddRange(method.Code.Bytes);
         }
 
-        Align(4);
-        info[BytecodeFormat.Info.MethodOffset] = image.Count;
-        for (var i = 0; i < _methods.Count; i++)
-        {
-            var m = _methods[i];
-            image.AddRange(U32(methodOffsets[i]));
-            image.AddRange(U16(m.ParameterCells));
-            image.AddRange(U16(m.FrameCells));
-            image.AddRange(U16(m.MaxStack));
-            image.Add((byte)m.ReturnCells);
-            image.Add(0);
-        }
-
-        info[BytecodeFormat.Info.ExternalOffset] = image.Count;
         var layout = new TirLayout(pointerSize);
         var target = new Abstractions.TargetDescription
         {
             Name = "test", InheritanceChain = ["test"], Backend = "vm", PointerSize = pointerSize,
             Endian = Abstractions.Endianness.Little, Settings = new System.Text.Json.Nodes.JsonObject(),
         };
+        long[] info = new long[BytecodeFormat.InfoFieldCount];
+        info[BytecodeFormat.InfoField.Abi] = BytecodeAbi.Version;
+        info[BytecodeFormat.InfoField.MethodCount] = _methods.Count;
+        info[BytecodeFormat.InfoField.ExternalCount] = _externals.Count;
+        info[BytecodeFormat.InfoField.DataSymbolCount] = _dataSymbols.Count;
+        info[BytecodeFormat.InfoField.InterruptCount] = _interrupts.Count;
+        info[BytecodeFormat.InfoField.RelocationCount] = _relocations.Count;
+        info[BytecodeFormat.InfoField.RootCount] = _roots.Count;
+        info[BytecodeFormat.InfoField.PoolCount] = _pool.Count;
+        info[BytecodeFormat.InfoField.StaticsSize] = StaticsSize;
+        info[BytecodeFormat.InfoField.StaticsInitSize] = _statics.Count;
+        info[BytecodeFormat.InfoField.ConstSize] = _const.Count;
+        info[BytecodeFormat.InfoField.ConstRelocatedStart] = ConstRelocatedStart ?? _const.Count;
+        info[BytecodeFormat.InfoField.CodeSize] = code.Count;
+
+        var image = new List<byte>(new byte[BytecodeFormat.HeaderSize]);
+        void Field(long value) => image.AddRange(Small ? U16((int)value) : U32((int)value));
+        foreach (var value in info)
+        {
+            Field(value);
+        }
+
+        for (var i = 0; i < _methods.Count; i++)
+        {
+            var m = _methods[i];
+            if (Small)
+            {
+                image.AddRange(U16(methodOffsets[i]));
+                image.AddRange([(byte)m.ParameterCells, (byte)m.FrameCells, (byte)m.MaxStack, (byte)m.ReturnCells]);
+            }
+            else
+            {
+                image.AddRange(U32(methodOffsets[i]));
+                image.AddRange(U16(m.ParameterCells));
+                image.AddRange(U16(m.FrameCells));
+                image.AddRange(U16(m.MaxStack));
+                image.Add((byte)m.ReturnCells);
+                image.Add(0);
+            }
+        }
+
         foreach (var (external, abi) in _externals)
         {
             image.AddRange(U16(abi));
-            image.Add((byte)external.Parameters.Sum(p => VmGlue.Cells(p, target, layout)));
-            image.Add((byte)VmGlue.Cells(external.Result, target, layout));
+            image.AddRange(U32((int)ExternalSignatures.Pack(Signature(external.Result),
+                [.. external.Parameters.Select(Signature)])));
         }
 
-        info[BytecodeFormat.Info.DataSymbolOffset] = image.Count;
         foreach (var symbol in _dataSymbols)
         {
             image.AddRange(U16(BytecodeAbi.DataSymbolIndex(symbol) ?? BytecodeFormat.NotInAbi));
         }
 
-        Align(4);
-        info[BytecodeFormat.Info.InterruptOffset] = image.Count;
-        var names = image.Count + _interrupts.Count * BytecodeFormat.InterruptEntrySize;
-        var nameBytes = new List<byte>();
-        foreach (var (method, symbol) in _interrupts)
+        foreach (var (method, irq) in _interrupts)
         {
             image.AddRange(U16(method));
-            image.AddRange(U16(0));
-            image.AddRange(U32(names + nameBytes.Count));
-            nameBytes.AddRange(System.Text.Encoding.ASCII.GetBytes(symbol));
-            nameBytes.Add(0);
+            image.AddRange(U16(irq));
         }
 
-        image.AddRange(nameBytes);
-        Align(4);
-        info[BytecodeFormat.Info.RelocationOffset] = image.Count;
-        foreach (var relocation in _relocations)
+        foreach (var (offset, kind) in _relocations)
         {
-            image.AddRange(U32((int)relocation));
+            image.AddRange(Small
+                ? U16((offset / pointerSize) | ((int)kind << BytecodeFormat.SmallRelocationKindShift))
+                : U32(offset | ((int)kind << BytecodeFormat.WideRelocationKindShift)));
         }
 
-        info[BytecodeFormat.Info.RootOffset] = image.Count;
         foreach (var (offset, count) in _roots)
         {
-            image.AddRange(U32((int)offset));
-            image.AddRange(U32((int)count));
+            Field(offset);
+            Field(count);
         }
 
-        info[BytecodeFormat.Info.StaticsInitOffset] = image.Count;
         image.AddRange(_statics);
-        Align(8);
-        info[BytecodeFormat.Info.PoolOffset] = image.Count;
+        while (image.Count % 8 != 0)
+        {
+            image.Add(0);
+        }
+
         foreach (var value in _pool)
         {
             var bytes = new byte[8];
@@ -219,10 +231,12 @@ internal sealed class VmAssembler(int pointerSize = 8)
             image.AddRange(bytes);
         }
 
-        Align(8);
-        info[BytecodeFormat.Info.ConstOffset] = image.Count;
+        while (image.Count % 8 != 0)
+        {
+            image.Add(0);
+        }
+
         image.AddRange(_const);
-        info[BytecodeFormat.Info.CodeOffset] = image.Count;
         image.AddRange(code);
 
         var bytesOut = image.ToArray();
@@ -231,33 +245,25 @@ internal sealed class VmAssembler(int pointerSize = 8)
         "CSBC"u8.CopyTo(bytesOut);
         Put16(BytecodeFormat.VersionOffset, BytecodeFormat.Version);
         Put16(BytecodeFormat.FlagsOffset, (int)(BytecodeFlagsExtensions.ForPointerSize(pointerSize)
-            | (UsesHeap ? BytecodeFlags.UsesHeap : BytecodeFlags.None)));
+            | (UsesHeap ? BytecodeFlags.UsesHeap : BytecodeFlags.None) | (Small ? BytecodeFlags.Small : BytecodeFlags.None)));
         Put32(BytecodeFormat.LengthOffset, bytesOut.Length);
         Put16(BytecodeFormat.EntryOffset, Entry);
-        Put16(BytecodeFormat.Info.InfoSize, BytecodeFormat.Info.Size);
-        Put16(BytecodeFormat.Info.Abi, BytecodeAbi.Version);
-        bytesOut[BytecodeFormat.Info.PointerSize] = (byte)pointerSize;
-        Put16(BytecodeFormat.Info.MethodCount, _methods.Count);
-        Put16(BytecodeFormat.Info.ExternalCount, _externals.Count);
-        Put16(BytecodeFormat.Info.DataSymbolCount, _dataSymbols.Count);
-        Put16(BytecodeFormat.Info.InterruptCount, _interrupts.Count);
-        Put32(BytecodeFormat.Info.CodeSize, code.Count);
-        Put32(BytecodeFormat.Info.ConstSize, _const.Count);
-        Put32(BytecodeFormat.Info.ConstRelocatedStart, ConstRelocatedStart ?? _const.Count);
-        Put32(BytecodeFormat.Info.PoolCount, _pool.Count);
-        Put32(BytecodeFormat.Info.StaticsSize, StaticsSize);
-        Put32(BytecodeFormat.Info.StaticsInitSize, _statics.Count);
-        Put32(BytecodeFormat.Info.RelocationCount, _relocations.Count);
-        Put32(BytecodeFormat.Info.RootCount, _roots.Count);
-        foreach (var (field, value) in info)
-        {
-            Put32(field, value);
-        }
-
         Put32(BytecodeFormat.CrcOffset, VmImage.Crc32(bytesOut.AsSpan(BytecodeFormat.HeaderSize)));
         return new VmProgram(bytesOut, [.. _externals.Select(e => e.External)], [.. _dataSymbols],
-            [.. _interrupts.Select(i => new VmInterrupt(i.Method, i.Symbol))]) { Name = name };
+            [.. _interrupts.Select(i => new VmInterrupt(i.Method, $"chipsharp_isr_irq{i.Irq}"))]) { Name = name };
     }
+
+    private static ExternalSignature Signature(TirType type) => type.Kind switch
+    {
+        TirTypeKind.Void => ExternalSignature.Void,
+        TirTypeKind.I64 => ExternalSignature.Int64,
+        TirTypeKind.F32 => ExternalSignature.Float32,
+        TirTypeKind.F64 => ExternalSignature.Float64,
+        TirTypeKind.Ptr or TirTypeKind.Ref => ExternalSignature.Pointer,
+        TirTypeKind.NativeInt => ExternalSignature.NativeInt,
+        TirTypeKind.Struct or TirTypeKind.Array => ExternalSignature.Aggregate,
+        _ => ExternalSignature.Int32,
+    };
 
     private static byte[] U16(int value)
     {

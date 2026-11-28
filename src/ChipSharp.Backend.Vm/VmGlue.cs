@@ -132,6 +132,8 @@ public static class VmGlue
         Define(text, "CHIPSHARP_VM_CONST_RAM_BYTES", (ulong)image.RelocatedConstSize);
         Define(text, "CHIPSHARP_VM_ROOTS", (ulong)image.RootCount);
         text.Append($"#define CHIPSHARP_VM_HEAP {(image.UsesHeap && target.HasHeap ? 1 : 0)}\n");
+        text.Append("/* the image's tables are the small ones (CHIPSHARP_BC_FLAG_SMALL), or not: the VM reads only those */\n");
+        text.Append($"#define CHIPSHARP_VM_IMAGE_SMALL {(image.Small ? 1 : 0)}\n");
         if (string.Equals(target.Setting("vm.dispatch"), "switch", StringComparison.OrdinalIgnoreCase))
         {
             text.Append("/* the target's \"vm.dispatch\": a switch, not a table of labels */\n#define CHIPSHARP_VM_SWITCH 1\n");
@@ -336,25 +338,28 @@ public static class VmGlue
         var body = external.Result.Kind switch
         {
             TirTypeKind.Void => $"    {call};\n    (void)r;\n",
-            TirTypeKind.Bool => $"    r[0] = (vm_u32){call};\n",
-            TirTypeKind.I8 => $"    r[0] = (vm_u32)(vm_i32)(vm_i8){call};\n",
-            TirTypeKind.I16 => $"    r[0] = (vm_u32)(vm_i32)(vm_i16){call};\n",
-            TirTypeKind.I32 => $"    r[0] = {call};\n",
-            TirTypeKind.I64 => $"    vm_set64(r, {call});\n",
-            TirTypeKind.F32 => $"    r[0] = vm_f32_cell({call});\n",
-            TirTypeKind.F64 => $"    vm_set_f64(r, {call});\n",
+            TirTypeKind.Bool => $"    a[0] = (vm_u32){call};\n",
+            TirTypeKind.I8 => $"    a[0] = (vm_u32)(vm_i32)(vm_i8){call};\n",
+            TirTypeKind.I16 => $"    a[0] = (vm_u32)(vm_i32)(vm_i16){call};\n",
+            TirTypeKind.I32 => $"    a[0] = {call};\n",
+            TirTypeKind.I64 => $"    vm_set64(a, {call});\n",
+            TirTypeKind.F32 => $"    a[0] = vm_f32_cell({call});\n",
+            TirTypeKind.F64 => $"    vm_set_f64(a, {call});\n",
             TirTypeKind.NativeInt => target.PointerSize switch
             {
-                2 => $"    r[0] = (vm_u32)(vm_i32)(vm_i16){call};\n",
-                4 => $"    r[0] = {call};\n",
-                _ => $"    vm_set64(r, {call});\n",
+                2 => $"    a[0] = (vm_u32)(vm_i32)(vm_i16){call};\n",
+                4 => $"    a[0] = {call};\n",
+                _ => $"    vm_set64(a, {call});\n",
             },
-            TirTypeKind.Ptr or TirTypeKind.Ref => $"    vm_set_pointer(r, {call});\n",
+            TirTypeKind.Ptr or TirTypeKind.Ref => $"    vm_set_pointer(a, {call});\n",
             _ => throw new ChipSharpException($"The runtime function {external.Symbol} gives a {external.Result}, which the " +
                 "VM's thunks do not pass yet (a struct or an array by value)."),
         };
-        var unused = external.Parameters.Count == 0 ? "    (void)a;\n" : "";
-        return $"static void chipsharp_vm_native_{index.ToString(CultureInfo.InvariantCulture)}(vm_cell *a, vm_cell *r)\n{{\n{unused}{body}}}\n";
+        // the arguments are the cells under the top; the result goes where they were, and the top is after it
+        var cells = cell.ToString(CultureInfo.InvariantCulture);
+        var results = Cells(external.Result, target, layout).ToString(CultureInfo.InvariantCulture);
+        return $"static vm_cell *chipsharp_vm_native_{index.ToString(CultureInfo.InvariantCulture)}(vm_cell *a)\n{{\n" +
+            $"    a -= {cells};\n{body.Replace("    (void)r;\n", "", StringComparison.Ordinal)}    return a + {results};\n}}\n";
     }
 
     private static void Define(StringBuilder text, string name, ulong value) =>

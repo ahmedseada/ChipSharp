@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using ChipSharp.Abstractions;
 using ChipSharp.Backend.C;
 using ChipSharp.Build;
+using ChipSharp.Bytecode.Vm;
 using ChipSharp.Frontend.Analysis;
 using ChipSharp.Frontend.Il;
 using ChipSharp.Frontend.Lowering;
@@ -79,6 +80,16 @@ internal static class BackendRun
         catch (ChipSharpException e)
         {
             return BackendOutcome.Skip(BackendSkips.Classify(e.Message), e.Message);
+        }
+
+        if (target.Backend == "bytecode")
+        {
+            // the image, run in the reference VM, in process
+            var vm = ReferenceVm.Run(await File.ReadAllBytesAsync(result.OutputPath), new VmOptions
+            {
+                InstructionLimit = 4_000_000_000,
+            });
+            return new BackendOutcome(null, null, new ProgramRun(vm.Output, vm.ExitCode, vm.Errors), null);
         }
 
         return new BackendOutcome(null, null, await HostRun.RunAsync(result.OutputPath, [], folder), null);

@@ -10,6 +10,9 @@ public sealed record BytecodeOptions
 {
     /// <summary>Also write the names section (each method's, external's and data symbol's name), for the disassembler.</summary>
     public bool IncludeNames { get; init; } = true;
+
+    /// <summary>Put the small methods that run straight through in their callers (<see cref="Inliner"/>).</summary>
+    public bool Inline { get; init; } = true;
 }
 
 /// <summary>
@@ -46,108 +49,184 @@ public static class BytecodeEmitter
                 "i32 (int).");
         }
 
-        var methods = new List<(TirFunction Function, MethodCode Code)>();
-        foreach (var function in context.Methods)
+        var written = context.Methods.Select(function => new MethodWriter(context, function).Write()).ToList();
+        if (options.Inline)
         {
-            methods.Add((function, new MethodWriter(context, function).Write()));
+            written = Inliner.Run(context, written);
         }
 
+        var methods = written.Select(method => (method.Function, Code: Encode(context, method))).ToList();
         return Write(context, methods, options);
     }
+
+    private static MethodCode Encode(EmitContext context, WrittenMethod method) => new(
+        CodeEncoder.Encode(CodeEncoder.Peephole(method.Code, context.PointerSize), bits => context.Data.PoolIndex(bits)),
+        method.ParameterCells, method.FrameCells, method.MaxStack, method.ReturnCells);
+
+    /// <summary>A method's code, encoded, and what the method table says of it.</summary>
+    private sealed record MethodCode(byte[] Code, int ParameterCells, int FrameCells, int MaxStack, int ReturnCells);
 
     private static BytecodeProgram Write(EmitContext context, List<(TirFunction Function, MethodCode Code)> methods,
         BytecodeOptions options)
     {
-        var data = context.Data;
-        var image = new ImageBuilder();
-        image.Bytes(new byte[BytecodeFormat.HeaderSize + BytecodeFormat.Info.Size]);
-
-        // the method table
-        var methodOffset = image.Position;
-        var codeOffsets = new List<int>();
-        var code = new List<byte>();
-        var described = new List<BytecodeMethod>();
         foreach (var (function, method) in methods)
         {
-            codeOffsets.Add(code.Count);
-            described.Add(new BytecodeMethod(function.Name, code.Count, method.Code.Length, method.ParameterCells,
-                method.FrameCells, method.MaxStack, method.ReturnCells));
-            code.AddRange(method.Code);
             Check(function, "parameter cells", method.ParameterCells, ushort.MaxValue);
             Check(function, "frame cells", method.FrameCells, ushort.MaxValue);
             Check(function, "operand stack cells", method.MaxStack, ushort.MaxValue);
             Check(function, "return cells", method.ReturnCells, byte.MaxValue);
-            image.U32(codeOffsets[^1]);
-            image.U16(method.ParameterCells);
-            image.U16(method.FrameCells);
-            image.U16(method.MaxStack);
-            image.U8(method.ReturnCells);
-            image.U8(function.ExportName is null ? 0 : (int)MethodFlags.Exported);
         }
 
-        // the externals
-        var externalOffset = image.Position;
-        var externals = new List<BytecodeExternal>();
-        foreach (var function in context.Externals)
+        Checked(methods.Count, "methods");
+        Checked(context.Externals.Count, "externals");
+        var interrupts = methods.Select((m, i) => (m.Function, Index: i)).Where(m => m.Function.ExportName is not null)
+            .Select(m => new BytecodeInterrupt(m.Index, m.Function.ExportName!)).ToList();
+        var externals = context.Externals.Select(function => new BytecodeExternal(function.Name, EmitContext.Symbol(function),
+            BytecodeAbi.ExternalIndex(EmitContext.Symbol(function)), function.ReturnType,
+            [.. function.Parameters.Select(p => p.Type)], function.Parameters.Sum(p => context.CellsOf(p.Type)),
+            context.CellsOf(function.ReturnType)) { MakesObjects = function.MakesObjects }).ToList();
+
+        var (bytes, sizes) = Image(context, methods, externals, interrupts, options, small: true)
+            ?? Image(context, methods, externals, interrupts, options, small: false)!.Value;
+
+        var described = new List<BytecodeMethod>();
+        var codeOffset = 0;
+        foreach (var (function, method) in methods)
         {
-            var symbol = EmitContext.Symbol(function);
-            var abi = BytecodeAbi.ExternalIndex(symbol);
-            var argumentCells = function.Parameters.Sum(p => context.CellsOf(p.Type));
-            var returnCells = context.CellsOf(function.ReturnType);
-            externals.Add(new BytecodeExternal(function.Name, symbol, abi, function.ReturnType,
-                [.. function.Parameters.Select(p => p.Type)], argumentCells, returnCells) { MakesObjects = function.MakesObjects });
-            image.U16(abi ?? BytecodeFormat.NotInAbi);
-            image.U8(checked((byte)argumentCells));
-            image.U8(checked((byte)returnCells));
+            described.Add(new BytecodeMethod(function.Name, codeOffset, method.Code.Length, method.ParameterCells,
+                method.FrameCells, method.MaxStack, method.ReturnCells));
+            codeOffset += method.Code.Length;
         }
 
-        // the data symbols
-        var symbolOffset = image.Position;
+        var used = new HashSet<Opcode>();
+        foreach (var (_, method) in methods)
+        {
+            foreach (var (op, _, _) in Disassembler.Instructions(method.Code))
+            {
+                used.Add(op);
+            }
+        }
+
+        return new BytecodeProgram(bytes, described, externals, [.. context.DataSymbols], interrupts, used, sizes)
+        {
+            UsesHeap = context.Module.UsesHeap,
+        };
+    }
+
+    /// <summary>
+    /// The image in its small form (<paramref name="small"/>: 16-bit fields), or null when the program does not fit it;
+    /// or in its wide form.
+    /// </summary>
+    private static (byte[] Bytes, BytecodeSizes Sizes)? Image(EmitContext context,
+        List<(TirFunction Function, MethodCode Code)> methods, List<BytecodeExternal> externals,
+        List<BytecodeInterrupt> interrupts, BytecodeOptions options, bool small)
+    {
+        var data = context.Data;
+        var word = context.PointerSize;
+        if (small && (methods.Any(m => m.Code.ParameterCells > 255 || m.Code.FrameCells > 255 || m.Code.MaxStack > 255
+                || m.Code.ReturnCells > 127)
+            || data.Relocations.Any(r => r.Offset / word > BytecodeFormat.SmallRelocationOffsetMask)
+            || data.Roots.Any(r => r.Offset > ushort.MaxValue || r.Count > ushort.MaxValue)))
+        {
+            return null;
+        }
+
+        var image = new ImageBuilder(small);
+        var code = methods.SelectMany(m => m.Code.Code).ToArray();
+        var names = new List<byte>();
+        if (options.IncludeNames)
+        {
+            foreach (var name in methods.Select(m => m.Function.Name).Concat(externals.Select(e => e.Symbol))
+                         .Concat(context.DataSymbols))
+            {
+                names.AddRange([.. Encoding.UTF8.GetBytes(name), 0]);
+            }
+        }
+
+        // the header, then the info block
+        image.Bytes(new byte[BytecodeFormat.HeaderSize]);
+        foreach (var field in new long[]
+                 {
+                     BytecodeAbi.Version, context.Layout.MaxAlignment ?? 0, methods.Count, externals.Count,
+                     context.DataSymbols.Count, interrupts.Count, data.Relocations.Count, data.Roots.Count, data.Pool.Count,
+                     data.StaticsSize, data.StaticsInit.Length, data.Const.Length, data.ConstRelocatedStart, code.Length,
+                     names.Count,
+                 })
+        {
+            if (!image.Field(field))
+            {
+                return null;
+            }
+        }
+
+        // the methods
+        var codeOffset = 0;
+        foreach (var (function, method) in methods)
+        {
+            var exported = function.ExportName is not null;
+            if (small)
+            {
+                image.U16(codeOffset);
+                image.U8(method.ParameterCells);
+                image.U8(method.FrameCells);
+                image.U8(method.MaxStack);
+                image.U8(method.ReturnCells | (exported ? BytecodeFormat.SmallMethodExported : 0));
+            }
+            else
+            {
+                image.U32(codeOffset);
+                image.U16(method.ParameterCells);
+                image.U16(method.FrameCells);
+                image.U16(method.MaxStack);
+                image.U8(method.ReturnCells);
+                image.U8(exported ? (int)MethodFlags.Exported : 0);
+            }
+
+            codeOffset += method.Code.Length;
+        }
+
+        // the externals, the data symbols, the interrupts
+        for (var i = 0; i < externals.Count; i++)
+        {
+            var function = context.Externals[i];
+            image.U16(externals[i].AbiIndex ?? BytecodeFormat.NotInAbi);
+            image.U32(ExternalSignatures.Pack(Value(function.ReturnType), [.. function.Parameters.Select(p => Value(p.Type))]));
+        }
+
         foreach (var symbol in context.DataSymbols)
         {
             image.U16(BytecodeAbi.DataSymbolIndex(symbol) ?? BytecodeFormat.NotInAbi);
         }
 
-        // the interrupts, then their symbols
-        var interrupts = methods.Select((m, i) => (m.Function, Index: i)).Where(m => m.Function.ExportName is not null)
-            .Select(m => new BytecodeInterrupt(m.Index, m.Function.ExportName!)).ToList();
-        var interruptOffset = image.Position;
-        var symbolFixups = new List<int>();
         foreach (var interrupt in interrupts)
         {
             image.U16(interrupt.Method);
-            image.U16(0);
-            symbolFixups.Add(image.Position);
-            image.U32(0);
-        }
-
-        for (var i = 0; i < interrupts.Count; i++)
-        {
-            image.Patch32(symbolFixups[i], image.Position);
-            image.Bytes([.. Encoding.ASCII.GetBytes(interrupts[i].Symbol), 0]);
+            image.U16(InterruptNumber(interrupt.Symbol));
         }
 
         // the relocations and the roots
-        var relocationOffset = image.Position;
         foreach (var relocation in data.Relocations)
         {
-            image.U32((uint)relocation.Offset | ((uint)relocation.Kind << BytecodeFormat.RelocationKindShift));
+            if (small)
+            {
+                image.U16((int)(relocation.Offset / word) | ((int)relocation.Kind << BytecodeFormat.SmallRelocationKindShift));
+            }
+            else
+            {
+                image.U32((uint)relocation.Offset | ((uint)relocation.Kind << BytecodeFormat.WideRelocationKindShift));
+            }
         }
 
-        var rootOffset = image.Position;
         foreach (var (offset, count) in data.Roots)
         {
-            image.U32(checked((uint)offset));
-            image.U32(checked((uint)count));
+            image.Field(offset);
+            image.Field(count);
         }
 
-        // the statics' initial values
-        var staticsInitOffset = image.Position;
+        // the statics' initial values, the pool and the constant data (both 8-byte aligned), the code, the names
         image.Bytes(data.StaticsInit);
-
-        // the pool and the constant data, 8-byte aligned; the code needs the pool filled, which writing the methods did
+        var tables = image.Position - BytecodeFormat.HeaderSize - data.StaticsInit.Length;
         image.Align(8);
-        var poolOffset = image.Position;
         var entry = new byte[8];
         foreach (var bits in data.Pool)
         {
@@ -156,95 +235,39 @@ public static class BytecodeEmitter
         }
 
         image.Align(8);
-        var constOffset = image.Position;
         image.Bytes(data.Const);
-
-        var codeStart = image.Position;
-        image.Bytes([.. code]);
-
-        var signaturesOffset = image.Position;
-        foreach (var function in context.Externals)
-        {
-            image.Bytes([(byte)Letter(context, function.ReturnType), .. function.Parameters.Select(p => (byte)Letter(context, p.Type)), 0]);
-        }
-
-        var signaturesSize = image.Position - signaturesOffset;
-        var tablesEnd = image.Position;
-
-        var namesOffset = 0;
-        if (options.IncludeNames)
-        {
-            namesOffset = image.Position;
-            foreach (var name in methods.Select(m => m.Function.Name).Concat(externals.Select(e => e.Symbol))
-                         .Concat(context.DataSymbols))
-            {
-                image.Bytes([.. Encoding.UTF8.GetBytes(name), 0]);
-            }
-        }
+        var constStart = image.Position - data.Const.Length;
+        image.Bytes(code);
+        image.Bytes([.. names]);
 
         var bytes = image.ToArray();
-        var flags = BytecodeFlagsExtensions.ForPointerSize(context.PointerSize)
+        if (small && bytes.Length > ushort.MaxValue)
+        {
+            return null;
+        }
+
+        var flags = BytecodeFlagsExtensions.ForPointerSize(word)
             | (context.BigEndian ? BytecodeFlags.BigEndian : 0)
             | (context.Module.UsesHeap ? BytecodeFlags.UsesHeap : 0)
-            | (options.IncludeNames ? BytecodeFlags.HasNames : 0);
+            | (options.IncludeNames ? BytecodeFlags.HasNames : 0)
+            | (small ? BytecodeFlags.Small : 0);
         var header = bytes.AsSpan();
         BytecodeFormat.Magic.CopyTo(header);
         Put16(header, BytecodeFormat.VersionOffset, BytecodeFormat.Version);
         Put16(header, BytecodeFormat.FlagsOffset, (int)flags);
         Put32(header, BytecodeFormat.LengthOffset, bytes.Length);
         Put16(header, BytecodeFormat.EntryOffset, context.MethodIndex[context.Module.EntryPoint!]);
-        Put16(header, BytecodeFormat.Info.InfoSize, BytecodeFormat.Info.Size);
-        Put16(header, BytecodeFormat.Info.Abi, BytecodeAbi.Version);
-        header[BytecodeFormat.Info.PointerSize] = (byte)context.PointerSize;
-        header[BytecodeFormat.Info.MaxAlignment] = (byte)(context.Layout.MaxAlignment ?? 0);
-        Put16(header, BytecodeFormat.Info.MethodCount, Checked(methods.Count, "methods"));
-        Put16(header, BytecodeFormat.Info.ExternalCount, Checked(externals.Count, "externals"));
-        Put16(header, BytecodeFormat.Info.DataSymbolCount, context.DataSymbols.Count);
-        Put16(header, BytecodeFormat.Info.InterruptCount, interrupts.Count);
-        Put32(header, BytecodeFormat.Info.CodeOffset, code.Count == 0 ? 0 : codeStart);
-        Put32(header, BytecodeFormat.Info.CodeSize, code.Count);
-        Put32(header, BytecodeFormat.Info.ConstOffset, data.Const.Length == 0 ? 0 : constOffset);
-        Put32(header, BytecodeFormat.Info.ConstSize, data.Const.Length);
-        Put32(header, BytecodeFormat.Info.ConstRelocatedStart, data.ConstRelocatedStart);
-        Put32(header, BytecodeFormat.Info.PoolOffset, data.Pool.Count == 0 ? 0 : poolOffset);
-        Put32(header, BytecodeFormat.Info.PoolCount, data.Pool.Count);
-        Put32(header, BytecodeFormat.Info.StaticsSize, data.StaticsSize);
-        Put32(header, BytecodeFormat.Info.StaticsInitOffset, data.StaticsInit.Length == 0 ? 0 : staticsInitOffset);
-        Put32(header, BytecodeFormat.Info.StaticsInitSize, data.StaticsInit.Length);
-        Put32(header, BytecodeFormat.Info.RelocationOffset, data.Relocations.Count == 0 ? 0 : relocationOffset);
-        Put32(header, BytecodeFormat.Info.RelocationCount, data.Relocations.Count);
-        Put32(header, BytecodeFormat.Info.RootOffset, data.Roots.Count == 0 ? 0 : rootOffset);
-        Put32(header, BytecodeFormat.Info.RootCount, data.Roots.Count);
-        Put32(header, BytecodeFormat.Info.MethodOffset, methods.Count == 0 ? 0 : methodOffset);
-        Put32(header, BytecodeFormat.Info.ExternalOffset, externals.Count == 0 ? 0 : externalOffset);
-        Put32(header, BytecodeFormat.Info.DataSymbolOffset, context.DataSymbols.Count == 0 ? 0 : symbolOffset);
-        Put32(header, BytecodeFormat.Info.InterruptOffset, interrupts.Count == 0 ? 0 : interruptOffset);
-        Put32(header, BytecodeFormat.Info.NamesOffset, namesOffset);
-        Put32(header, BytecodeFormat.Info.NamesSize, options.IncludeNames ? bytes.Length - namesOffset : 0);
-        Put32(header, BytecodeFormat.Info.SignaturesOffset, signaturesSize == 0 ? 0 : signaturesOffset);
-        Put32(header, BytecodeFormat.Info.SignaturesSize, signaturesSize);
-        Put32(header, BytecodeFormat.CrcOffset, (long)Crc32.Compute(bytes.AsSpan(BytecodeFormat.HeaderSize)));
+        Put32(header, BytecodeFormat.CrcOffset, Crc32.Compute(bytes.AsSpan(BytecodeFormat.HeaderSize)));
 
-        var used = new HashSet<Opcode>();
-        foreach (var method in described)
-        {
-            foreach (var (op, _, _) in Disassembler.Instructions(bytes.AsSpan(codeStart + method.CodeOffset, method.CodeSize)))
-            {
-                used.Add(op);
-            }
-        }
-
-        var sizes = new BytecodeSizes(code.Count, data.Const.Length + data.Pool.Count * 8,
-            tablesEnd - code.Count - data.Const.Length - data.Pool.Count * 8 - data.StaticsInit.Length,
-            data.StaticsInit.Length, options.IncludeNames ? bytes.Length - namesOffset : 0, (int)data.StaticsSize);
-        return new BytecodeProgram(bytes, described, externals, [.. context.DataSymbols], interrupts, used, sizes)
-        {
-            UsesHeap = context.Module.UsesHeap,
-        };
+        // the header and the padding before the pool and the constant data count as tables
+        var padding = constStart - data.Pool.Count * 8 - (BytecodeFormat.HeaderSize + tables + data.StaticsInit.Length);
+        var sizes = new BytecodeSizes(code.Length, data.Const.Length + data.Pool.Count * 8,
+            BytecodeFormat.HeaderSize + tables + (int)padding, data.StaticsInit.Length, names.Count, (int)data.StaticsSize);
+        return (bytes, sizes);
     }
 
-    /// <summary>The letter of a type in an external's signature.</summary>
-    private static char Letter(EmitContext context, TirType type) => type.Kind switch
+    /// <summary>The 3-bit value of a type in an external's signature.</summary>
+    private static ExternalSignature Value(TirType type) => type.Kind switch
     {
         TirTypeKind.Void => ExternalSignature.Void,
         TirTypeKind.Bool or TirTypeKind.I8 or TirTypeKind.I16 or TirTypeKind.I32 => ExternalSignature.Int32,
@@ -256,6 +279,18 @@ public static class BytecodeEmitter
         _ => ExternalSignature.Aggregate,
     };
 
+    /// <summary>The number of an interrupt handler's symbol, <c>chipsharp_isr_irq&lt;number&gt;</c>.</summary>
+    private static int InterruptNumber(string symbol)
+    {
+        const string Prefix = "chipsharp_isr_irq";
+        return symbol.StartsWith(Prefix, StringComparison.Ordinal)
+            && int.TryParse(symbol.AsSpan(Prefix.Length), System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out var number) && number <= ushort.MaxValue
+            ? number
+            : throw new ChipSharpException($"The handler {symbol} is not one bytecode can name: an exported function's " +
+                "symbol must be chipsharp_isr_irq<number>.");
+    }
+
     private static void Check(TirFunction function, string what, int value, int most)
     {
         if (value > most)
@@ -265,9 +300,13 @@ public static class BytecodeEmitter
         }
     }
 
-    private static int Checked(int count, string what) => count <= ushort.MaxValue
-        ? count
-        : throw new ChipSharpException($"The program has {count} {what}; a bytecode image holds at most {ushort.MaxValue}.");
+    private static void Checked(int count, string what)
+    {
+        if (count > ushort.MaxValue)
+        {
+            throw new ChipSharpException($"The program has {count} {what}; a bytecode image holds at most {ushort.MaxValue}.");
+        }
+    }
 
     private static void Put16(Span<byte> bytes, int offset, int value) =>
         BinaryPrimitives.WriteUInt16LittleEndian(bytes[offset..], checked((ushort)value));
@@ -276,7 +315,7 @@ public static class BytecodeEmitter
         BinaryPrimitives.WriteUInt32LittleEndian(bytes[offset..], checked((uint)value));
 
     /// <summary>The image's bytes as they are written.</summary>
-    private sealed class ImageBuilder
+    private sealed class ImageBuilder(bool small)
     {
         private readonly List<byte> _bytes = [];
 
@@ -300,12 +339,24 @@ public static class BytecodeEmitter
             _bytes.AddRange(bytes);
         }
 
-        public void Patch32(int at, long value)
+        /// <summary>A field of the image's width; false when it does not fit (the small form's 16 bits).</summary>
+        public bool Field(long value)
         {
-            for (var i = 0; i < 4; i++)
+            if (small)
             {
-                _bytes[at + i] = (byte)(value >> (8 * i));
+                if (value is < 0 or > ushort.MaxValue)
+                {
+                    return false;
+                }
+
+                U16((int)value);
             }
+            else
+            {
+                U32(value);
+            }
+
+            return true;
         }
 
         public void Align(int alignment)

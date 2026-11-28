@@ -155,9 +155,10 @@ VM_INLINE void vm_set_pointer(vm_cell *cells, const void *pointer)
 #endif
 
 // A function of the runtime (the hardware contract, Console, strings, the heap, Math, the failures) the program calls,
-// through the thunk the glue writes for it: it reads its arguments from the cells at arguments, as the operand stack
-// holds them (the first argument deepest), then writes its result, if any, to the cells at result (the same place).
-typedef void (*vm_native)(vm_cell *arguments, vm_cell *result);
+// through the thunk the glue writes for it: given the top of the operand stack, it takes its arguments from the cells
+// under it (the first argument deepest), calls the function, puts its result, if any, where they were, and returns
+// the new top.
+typedef vm_cell *(*vm_native)(vm_cell *top);
 
 // What the glue gives the VM (src/ChipSharp.Backend.Vm writes it for each program): the image (8-byte aligned), the
 // thunks of its externals and the addresses of its data symbols, in the order of the image's tables (or of the stable
