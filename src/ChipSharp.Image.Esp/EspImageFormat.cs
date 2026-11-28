@@ -292,21 +292,19 @@ public sealed class EspImageFormat : IImageFormat
         // page (esp_image_format.c, verify_segment_header), and reaches into the page (a range of 0 bytes asserts on the
         // C5 and the S3; all chips get the same shape)
         var page = chip.MmuPageSize;
-        while (true)
+        var first = (uint)(EspImage.HeaderSize + EspImage.ExtendedHeaderSize
+            + result.Sum(s => EspImage.SegmentHeaderSize + (s.Data.Length + 3) / 4 * 4) + EspImage.SegmentHeaderSize);
+        if (first % page == 0 || (first + EspImage.SegmentHeaderSize) % page == 0)
         {
-            var first = EspImage.HeaderSize + EspImage.ExtendedHeaderSize
-                + result.Sum(s => EspImage.SegmentHeaderSize + (s.Data.Length + 3) / 4 * 4) + EspImage.SegmentHeaderSize;
-            if (first % page != 0 && (first + EspImage.SegmentHeaderSize) % page != 0)
-            {
-                result.Add(new EspSegment(chip.DromPage + (uint)(first % page), []));
-                result.Add(new EspSegment(chip.IromPage + (uint)((first + EspImage.SegmentHeaderSize) % page), []));
-                break;
-            }
-
-            // (the one image in 16384 that would put a mapped segment's data at a page's start: 4 more bytes of zeros)
-            var tail = result[^1];
-            result[^1] = new EspSegment(tail.Address, [.. tail.Data, 0, 0, 0, 0]);
+            // (the one image in 8192 that would put a mapped segment's data at a page's start: a padding segment, as
+            // esptool pads, at address 0, which the bootloader neither copies nor maps, moves them 12 bytes on; more
+            // bytes in a copied segment could reach the memory after it)
+            result.Add(new EspSegment(0, new byte[4]));
+            first += EspImage.SegmentHeaderSize + 4;
         }
+
+        result.Add(new EspSegment(chip.DromPage + first % page, []));
+        result.Add(new EspSegment(chip.IromPage + (first + EspImage.SegmentHeaderSize) % page, []));
 
         return result.Count <= EspImage.MaxSegments
             ? result

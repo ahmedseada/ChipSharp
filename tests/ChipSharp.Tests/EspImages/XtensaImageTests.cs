@@ -221,6 +221,18 @@ public sealed class XtensaImageTests : IDisposable
 
         Assert.Equal([], EspIdfBootloaderRules.Check(app.Write(), test.Chip));
         Assert.Equal([], EspIdfBootloaderRules.Check(app.Write(), test.Chip, 0x120000));
+        // the one program in 8192 whose mapped segment's data would start its page (here: 24 + 8 + data + 8 + 64 + 8 bytes
+        // before it): a padding segment at address 0, as esptool pads, which the bootloader neither copies nor maps
+        foreach (var size in new[] { 65536 - 112, 65536 - 120 })
+        {
+            var edge = EspImageFormat.Make(EspImageTests.Elf(test.Iram.Origin, (test.Iram.Origin, new byte[64]),
+                (test.Dram.Origin, Described(new byte[size - 256]))), Board(name), "edge.elf");
+            Assert.Equal(5, edge.Segments.Count);
+            Assert.Equal((0u, 4), (edge.Segments[2].Address, edge.Segments[2].Data.Length));
+            Assert.All(edge.Segments.Skip(3), s => Assert.True(s.Data.Length == 0 && s.Address % 0x10000 != 0));
+            Assert.Equal([], EspIdfBootloaderRules.Check(edge.Write(), test.Chip));
+        }
+
         // the ROM-direct image has neither, which the bootloader would refuse
         Assert.Equal(2, EspIdfBootloaderRules.Check(rom.Write(), test.Chip).Count(m => m.StartsWith("no segment is mapped", StringComparison.Ordinal)));
         // another chip's bootloader refuses the chip id
