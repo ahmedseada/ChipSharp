@@ -75,6 +75,9 @@ public abstract class SimulatedChip
     /// </summary>
     public IReadOnlyDictionary<int, Action<SimulatedChip>>? Hooks { get; set; }
 
+    /// <summary>Told of every instruction the CPU runs (see <see cref="ICycleProfiler"/>); null for none.</summary>
+    public ICycleProfiler? Profiler { get; set; }
+
     /// <summary>The simulated time in nanoseconds, as the devices on the chip's buses count it.</summary>
     public double Nanoseconds => Ticks * 1e9 / TicksPerSecond;
 

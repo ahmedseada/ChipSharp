@@ -32,7 +32,7 @@ public sealed class ChipsimLiveTests : IDisposable
     public void An_upload_runs_in_place_of_the_built_in_program_on_the_CH32V003() => Uploads("ch32v003-evt");
 
     [Esp32c5Fact]
-    public void An_upload_runs_in_place_of_the_built_in_program_on_the_ESP32_C5() => Uploads("esp32c5-devkitc");
+    public void An_upload_runs_in_place_of_the_built_in_program_on_the_Esp32c5() => Uploads("esp32c5-devkitc");
 
     [SdccFact]
     public void An_upload_runs_in_place_of_the_built_in_program_on_the_STM8S103() => Uploads("stm8s103-board");
@@ -41,7 +41,7 @@ public sealed class ChipsimLiveTests : IDisposable
     public void A_damaged_write_is_refused_on_the_CH32V003() => RefusesDamage("ch32v003-evt");
 
     [Esp32c5Fact]
-    public void A_damaged_write_is_refused_on_the_ESP32_C5() => RefusesDamage("esp32c5-devkitc");
+    public void A_damaged_write_is_refused_on_the_Esp32c5() => RefusesDamage("esp32c5-devkitc");
 
     [SdccFact]
     public void A_damaged_write_is_refused_on_the_STM8S103() => RefusesDamage("stm8s103-board");
@@ -50,7 +50,7 @@ public sealed class ChipsimLiveTests : IDisposable
     public void The_CH32V003_starts_with_the_uploaded_program_after_a_reset() => Keeps("ch32v003-evt");
 
     [Esp32c5Fact]
-    public void The_ESP32_C5_starts_with_the_uploaded_program_after_a_reset() => Keeps("esp32c5-devkitc");
+    public void The_Esp32c5_starts_with_the_uploaded_program_after_a_reset() => Keeps("esp32c5-devkitc");
 
     [SdccFact]
     public void The_STM8S103_starts_with_the_uploaded_program_after_a_reset() => Keeps("stm8s103-board");

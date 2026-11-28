@@ -2,6 +2,8 @@
 
   <PropertyGroup>
     <IsPackable>false</IsPackable>
+    <!-- the entry point is the project's own (Measurements/MeasureCommand.cs): dotnet ChipSharp.Tests.dll measure ... -->
+    <GenerateProgramFile>false</GenerateProgramFile>
   </PropertyGroup>
 
   <ItemGroup>
@@ -58,8 +60,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- twice as many tests at once as there are processors: the tests that build and run programs mostly wait on
-         clang, the programs, the simulator and the virus scanner, and leave half the processors idle with one each -->
+    <!-- four times as many tests at once as there are processors: the tests that build and run programs mostly wait on
+         clang, the programs, the simulator and the virus scanner; with twice as many the processors were half idle (a
+         full run took 11 m 30 s on 16 of them), with four times they are busy (7 m 15 s) -->
     <None Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

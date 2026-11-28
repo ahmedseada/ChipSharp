@@ -18,6 +18,11 @@
 //                                            [--eeprom-file <file to keep the EEPROM in>]
 //                                            [--adc <A0-A5|temp>=<volts>V|<reading>|<celsius>C[@<...>ms]]...
 //                                            [--i2c 0:<address>=<device>]... [--spi 0=<device>[@<pin>]]...
+//                                            [--profile <file> [--profile-from <address>] [--profile-waits <file>]]
+//
+// --profile writes where the cycles went to a file when the run stops (tools/rp2040-sim/profile.mjs says how): the
+// cycles of each instruction address (in bytes) from the first time the program reaches --profile-from's address (in
+// bytes, as the .elf has it), those of the waits --profile-waits lists apart, for the tests' measurements.
 //
 // --input drives a pin from outside, as a button or another chip would, e.g. --input D2=high, or --input A0=low@100ms
 // (the pin changes then, as a button pressed after 100 ms, and the change is printed). Give a pin several times to
@@ -86,6 +91,7 @@ import {
 import {
   busUsage, I2cBus, makeI2cDevices, makeSpiDevices, parseI2cOption, parseSpiOption,
 } from '../rp2040-sim/devices/catalog.mjs';
+import { createProfile, parseProfileOption, PROFILE_OPTIONS } from '../rp2040-sim/profile.mjs';
 
 const CLOCK_HZ = 16e6;
 const FLASH_BYTES = 32 * 1024;
@@ -190,10 +196,18 @@ function parseAdc(value) {
 }
 
 function parseArguments(args) {
-  const options = { image: null, ms: 1000, usart0: null, eepromFile: null, inputs: [], sends: [], adc: [], buses: [] };
+  const options = {
+    image: null, ms: 1000, usart0: null, eepromFile: null, inputs: [], sends: [], adc: [], buses: [], profile: null,
+    profileFrom: null, profileWaits: null,
+  };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
-    if (arg === '--i2c' || arg === '--spi') {
+    if (PROFILE_OPTIONS.has(arg)) {
+      const error = parseProfileOption(arg, args[++i], options);
+      if (error !== null) {
+        usage(error);
+      }
+    } else if (arg === '--i2c' || arg === '--spi') {
       // a simulated device on a bus (tools/rp2040-sim/devices/catalog.mjs)
       const value = args[++i] ?? '';
       const device = arg === '--i2c' ? parseI2cOption(value, BUSES) : parseSpiOption(value, BUSES, unoPin, 'D10');
@@ -699,6 +713,9 @@ for (const { channel, volts, what, reading, at } of options.adc) {
   }
 }
 
+// --profile: the cycles of each instruction, by its address in bytes (avr8js counts the pc in words)
+const profile = options.profile === null ? null : createProfile(options.profileFrom, options.profileWaits ?? []);
+
 const end = Math.round((options.ms * CLOCK_HZ) / 1000);
 let reason = `${options.ms} ms of simulated time have passed`;
 let exitCode = 0;
@@ -723,8 +740,11 @@ while (cpu.cycles < end) {
     break;
   }
 
+  const before = cpu.cycles;
+  const entered = profile === null ? 0 : cpu.SP;
   avrInstruction(cpu);
   cpu.tick();
+  profile?.executed(pc * 2, cpu.cycles - before, cpu.SP, (before * 1e9) / CLOCK_HZ, entered);
 }
 
 // what the devices have not printed yet (an LCD that has not settled)
@@ -741,6 +761,8 @@ if (options.usart0 !== null) {
 if (options.eepromFile !== null) {
   writeFileSync(options.eepromFile, eeprom.memory);
 }
+
+profile?.write(options.profile, (cpu.cycles * 1e9) / CLOCK_HZ);
 
 print(`stopped: ${reason}`);
 process.exitCode = exitCode;

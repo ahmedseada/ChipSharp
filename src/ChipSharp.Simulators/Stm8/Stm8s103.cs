@@ -318,7 +318,9 @@ public sealed class Stm8s103 : SimulatedChip, IStm8Bus
         }
 
         RunHook(pc);
+        var stackPointer = _cpu.SP;
         var cycles = _cpu.Step();
+        Profiler?.Executed(pc, cycles, stackPointer);
         if (_cpu.BreakHit)
         {
             Fail(string.Create(CultureInfo.InvariantCulture,
