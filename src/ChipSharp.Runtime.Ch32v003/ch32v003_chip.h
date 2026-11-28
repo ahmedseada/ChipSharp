@@ -63,12 +63,15 @@ typedef unsigned long long u64;
 #define CH32_BSHR(pin) (*(volatile u32 *)(CH32_PORT(pin) + 0x10u))
 #define CH32_BCR(pin) (*(volatile u32 *)(CH32_PORT(pin) + 0x14u))
 
-// CFGLR's four bits of a pin (RM 7.3, GPIOx_CFGLR): MODE (1:0) 00 input, 01 output at up to 10 MHz; CNF (3:2) of an
-// input 01 floating, 10 with a pull (OUTDR's bit: 1 up, 0 down), of an output 00 push-pull, 10 a peripheral's push-pull
+// CFGLR's four bits of a pin (RM 7.3, GPIOx_CFGLR): MODE (1:0) 00 input, 01 output at up to 10 MHz, 11 at up to 30
+// MHz; CNF (3:2) of an input 00 analog, 01 floating, 10 with a pull (OUTDR's bit: 1 up, 0 down), of an output 00
+// push-pull, 10 a peripheral's push-pull, 11 a peripheral's open-drain
+#define CH32_CFG_ANALOG 0x0u
 #define CH32_CFG_OUTPUT 0x1u
 #define CH32_CFG_FLOATING 0x4u
 #define CH32_CFG_PULL 0x8u
 #define CH32_CFG_ALTERNATE 0x9u
+#define CH32_CFG_ALTERNATE_FAST 0xbu
 
 // The entries of the program's [Interrupt] methods the runtime calls, by the numbers of the target's "interrupts" table
 #define TIMER_EVENT chipsharp_isr_irq39
@@ -116,6 +119,15 @@ static inline void ch32_interrupts_back(u32 enabled)
     {
         __asm__ volatile("csrsi mstatus, 8" : : : "memory");
     }
+}
+
+// A pin's four bits of CFGLR, with interrupts off: a handler may change another pin of the same port.
+static inline void ch32_configure(chipsharp_i32 pin, u32 bits)
+{
+    u32 shift = 4u * ((u32)pin & 7u);
+    u32 enabled = ch32_interrupts_off();
+    CH32_CFGLR(pin) = (CH32_CFGLR(pin) & ~(0xfu << shift)) | (bits << shift);
+    ch32_interrupts_back(enabled);
 }
 
 // x * (2^a + 2^b) as two shifts and an add, a handful of instructions: written plainly (x * 6, or the shifts and the

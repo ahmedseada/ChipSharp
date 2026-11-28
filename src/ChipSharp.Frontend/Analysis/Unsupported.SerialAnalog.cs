@@ -35,6 +35,13 @@ internal sealed partial record Unsupported
         $"Pwm.Duty takes a double, and the target '{target}' has no 64-bit double (\"double64\": false)",
         "Give the time high instead: Pwm.PulseMicroseconds(pin, microseconds), from the start of each period.");
 
+    /// <summary>Adc.Temperature on a chip without a temperature sensor ("adcTemperature": false: the CH32V003).</summary>
+    public static Unsupported NoTemperatureSensor(string target) => Rule(
+        $"Adc.Temperature needs the chip's temperature sensor, and the target '{target}' has none " +
+        "(\"adcTemperature\": false)",
+        "Wire a sensor to the chip instead: an analog one (an NTC, a TMP36) to an analog input, or one on the I2C bus " +
+        "(a BMP280).");
+
     /// <summary>The program's own use of double on a target whose C has no 64-bit double (SDCC's chips).</summary>
     public static Unsupported DoubleWithoutDouble64(string target) => Rule(
         $"double (C#'s 64-bit floating point) is not available, and the target '{target}' compiles C whose double " +

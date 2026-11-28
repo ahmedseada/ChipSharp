@@ -30,6 +30,9 @@ namespace ChipSharp.Runtime.Ch32v003;
 /// <item><see cref="UsartFileName"/>: USART1 on PD5 and PD6 as the console (Console.Write, Console.Read, the failure
 /// messages), ChipSharp.Hardware's Uart port 0 with a 16-byte receive buffer, and the uart event;
 /// <see cref="ConsoleFileName"/> makes the text, shared with the other runtimes.</item>
+/// <item><see cref="I2cFileName"/>, <see cref="SpiFileName"/>, <see cref="AdcFileName"/> and <see cref="PwmFileName"/>:
+/// ChipSharp.Hardware's I2c (I2C1 as bus 0 on PC1 and PC2), Spi (SPI1 as bus 0 on PC5, PC6 and PC7), Adc (ADC1's A0-A7,
+/// 0 to 1023 against VDD) and Pwm (TIM1's channels on PD2, PA1, PC3 and PC4, TIM2's on PD4, PD3 and PC0).</item>
 /// <item><see cref="FailuresFileName"/>: what the program does where .NET would throw, said on the console.</item>
 /// </list>
 /// The 2 KB of SRAM: the linker keeps only what a program uses (-ffunction-sections, --gc-sections), and the handlers of
@@ -72,6 +75,18 @@ public sealed class Ch32v003Runtime : IArchRuntime
     /// <summary>The C file with USART1: the console both ways, Uart and the uart event.</summary>
     public const string UsartFileName = "ch32v003_usart.c";
 
+    /// <summary>The C file with I2C1, ChipSharp.Hardware's I2C bus 0.</summary>
+    public const string I2cFileName = "ch32v003_i2c.c";
+
+    /// <summary>The C file with SPI1, ChipSharp.Hardware's SPI bus 0.</summary>
+    public const string SpiFileName = "ch32v003_spi.c";
+
+    /// <summary>The C file with ADC1's analog inputs.</summary>
+    public const string AdcFileName = "ch32v003_adc.c";
+
+    /// <summary>The C file with the PWM outputs on TIM1 and TIM2.</summary>
+    public const string PwmFileName = "ch32v003_pwm.c";
+
     /// <summary>The C file with what the program does where .NET would throw, said on the console.</summary>
     public const string FailuresFileName = "ch32v003_failures.c";
 
@@ -90,8 +105,8 @@ public sealed class Ch32v003Runtime : IArchRuntime
 
     /// <summary>
     /// The RISC-V start-up and helpers (riscv32e's), the chip's registers, interrupts and pins, its vector table and its
-    /// first steps, its own runtime functions, the console, the text of floats and the failures (the linker leaves out of
-    /// a program what it does not use). A board's "clockHz", when it says one, must be the 48 MHz the start-up sets.
+    /// first steps, its own runtime functions (the buses, the analog inputs and PWM among them), the console, the text of
+    /// floats and the failures (the linker leaves out of a program what it does not use). A board's "clockHz", when it says one, must be the 48 MHz the start-up sets.
     /// </summary>
     public RuntimeSources Startup(TargetDescription target)
     {
@@ -109,7 +124,8 @@ public sealed class Ch32v003Runtime : IArchRuntime
             .. riscv32e,
             Source(RegistersFileName), Source(InterruptsFileName), Source(PinsFileName), Source(ChipHeaderFileName),
             Source(VectorTableFileName), Source(BootFileName), Source(SourceFileName), Source(PinsSourceFileName),
-            Source(TimerFileName), Source(UsartFileName), Source(FailuresFileName), Source(ConsoleFileName),
+            Source(TimerFileName), Source(UsartFileName), Source(I2cFileName), Source(SpiFileName), Source(AdcFileName),
+            Source(PwmFileName), Source(FailuresFileName), Source(ConsoleFileName),
             .. riscv32e.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
         ]);
     }

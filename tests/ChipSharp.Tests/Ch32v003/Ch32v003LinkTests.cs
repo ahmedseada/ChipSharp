@@ -93,7 +93,15 @@ public sealed partial class Ch32v003LinkTests : IDisposable
         Assert.True(board.HasCapability("clock"));
         Assert.True(board.HasCapability("pullDown"));
         Assert.Equal("1", board.Capabilities["uart"]);
-        Assert.All((string[])["i2c", "spi", "adc", "pwm"], name => Assert.False(board.HasCapability(name)));
+        // I2C1, SPI1, ADC1's eight inputs (the board's six: not PA1 and PA2, its crystal's) and PWM on TIM1 and TIM2
+        Assert.True(board.HasCapability("i2c") && board.HasCapability("spi"));
+        Assert.Equal(("8", "7", "false"), (board.Capabilities["adc"], board.Capabilities["pwm"], board.Capabilities["adcTemperature"]));
+        Assert.Equal("[20,26,27,29,30,28]", board.Settings["pinFunctions"]!["adc"]!.ToJsonString());
+        Assert.Equal("[26,19,20,28,27,16]", board.Settings["pinFunctions"]!["pwm"]!.ToJsonString());
+        Assert.Equal("""{"sda":[17],"scl":[18]}""", board.Settings["i2c"]!["buses"]!.AsArray().Single()!.ToJsonString());
+        Assert.Equal("""{"sck":[21],"tx":[22],"rx":[23]}""", board.Settings["spi"]!["buses"]!.AsArray().Single()!.ToJsonString());
+        Assert.Equal(("[5861,400000]", "[187500,24000000]", "[1,24000000]"), (board.Settings["i2c"]!["frequency"]!.ToJsonString(),
+            board.Settings["spi"]!["frequency"]!.ToJsonString(), board.Settings["pwm"]!["frequency"]!.ToJsonString()));
         // from the board: the raw flash, which wlink writes through a WCH-LinkE
         Assert.Equal(("bin", "wlink", "CH32V003"), (board.Image, board.Flasher, board.Setting("wlink.chip")));
         // from the board
