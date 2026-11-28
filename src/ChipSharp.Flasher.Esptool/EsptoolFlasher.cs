@@ -11,12 +11,16 @@ namespace ChipSharp.Flasher.Esptool;
 /// port, which esptool uses to reset the chip into the ROM's download mode:
 /// <code>
 /// esptool --chip esp32c5 -p COM5 -b 460800 write-flash 0x2000 Blink.rom.bin
+/// esptool --chip esp32 -p COM7 -b 460800 write-flash 0x1000 Blink.rom.bin
+/// esptool --chip esp32s3 -p COM6 -b 460800 write-flash 0x0 Blink.rom.bin
 /// </code>
-/// The target's "esptool" settings give the chip (<c>--chip</c>), the flash offset the image goes to (0x2000: where the
-/// ESP32-C5's ROM looks for it) and the speed (<c>-b</c>). The image is the ROM-direct one (<c>Name.rom.bin</c>); the
-/// ESP-IDF app (<c>Name.bin</c>) is refused (<see cref="CheckImage"/>). esptool 5 spells the command <c>write-flash</c>, esptool 4
-/// <c>write_flash</c>; <c>version</c> says which it is. The port is <see cref="FlashOptions.Port"/>, else the one that
-/// looks like an ESP32 board's (<see cref="EspPorts.Choose"/>). esptool itself is found by <see cref="FindEsptool"/>.
+/// The target's "esptool" settings give the chip (<c>--chip</c>), the flash offset the image goes to (where the chip's
+/// ROM looks for it: <see cref="EspChip.RomBootOffset"/>, which they must agree with) and the speed (<c>-b</c>). The image
+/// is the ROM-direct one (<c>Name.rom.bin</c>); the ESP-IDF app (<c>Name.bin</c>) and an image for another chip are
+/// refused (<see cref="CheckImage"/>). esptool 5 spells the command <c>write-flash</c>, esptool 4 <c>write_flash</c>;
+/// <c>version</c> says which it is. The port is <see cref="FlashOptions.Port"/>, else the one that looks like the
+/// board's (<see cref="EspPorts.Choose(IReadOnlyList{SerialPortInfo}, EspBoard)"/>, by the USB ids of the chip's devkit:
+/// <see cref="EspBoard"/>). esptool itself is found by <see cref="FindEsptool"/>.
 /// </summary>
 public sealed class EsptoolFlasher : IFlasher
 {
@@ -62,7 +66,7 @@ public sealed class EsptoolFlasher : IFlasher
         var image = Path.GetFullPath(imagePath);
         CheckImage(image, settings);
         var esptool = FindEsptool();
-        var port = string.IsNullOrWhiteSpace(options.Port) ? EspPorts.Choose(_ports()) : options.Port.Trim();
+        var port = string.IsNullOrWhiteSpace(options.Port) ? EspPorts.Choose(_ports(), EspBoard.For(settings.Chip)) : options.Port.Trim();
 
         var (_, said) = await ProgrammerTool.RunAsync("esptool", esptool.Path, [.. esptool.Prefix, "version"], cancellationToken)
             .ConfigureAwait(false);
@@ -81,11 +85,12 @@ public sealed class EsptoolFlasher : IFlasher
     }
 
     /// <summary>
-    /// Refuses a file the ROM does not boot at the offset: one that is not an ESP image, and the ESP-IDF app
-    /// (<c>Name.bin</c>), which is for flash offset 0x10000 behind ESP-IDF's second-stage bootloader: it has segments at
-    /// flash-mapped addresses (0x42000000-0x43ffffff), which only that bootloader maps, and the ROM's offset (0x2000) is
+    /// Refuses a file the ROM does not boot at the offset: one that is not an ESP image, one for another chip (its header's
+    /// chip id), and the ESP-IDF app (<c>Name.bin</c>), which is for flash offset 0x10000 behind ESP-IDF's second-stage
+    /// bootloader: it has segments at flash-mapped addresses (the chip's DROM and IROM: <see cref="EspChip.IsMapped"/>),
+    /// which only that bootloader maps, and the ROM's offset (0x2000 on the C5, 0x1000 on the ESP32, 0x0 on the S3) is
     /// where that bootloader would be. <c>chipsharp build</c> writes the ROM-direct image beside it, <c>Name.rom.bin</c>,
-    /// whose segments are all in SRAM; the error names it.
+    /// whose segments are all in RAM; the error names it.
     /// </summary>
     internal static void CheckImage(string imagePath, EsptoolSettings settings)
     {
@@ -106,7 +111,17 @@ public sealed class EsptoolFlasher : IFlasher
             throw new ChipSharpException($"'{imagePath}' cannot be read: {e.Message}", e);
         }
 
-        if (image.Segments.Any(segment => EspIdfBootloaderRules.IsMapped(segment.Address)))
+        var chip = EspChip.All.FirstOrDefault(c => string.Equals(c.Esptool, settings.Chip, StringComparison.OrdinalIgnoreCase));
+        if (chip is not null && image.ChipId != chip.ChipId)
+        {
+            var other = EspChip.ById(image.ChipId);
+            throw new ChipSharpException($"'{name}' is an image for {(other is null ? "another chip" : "the " + other.Name)} (chip id " +
+                $"{image.ChipId} in its header), not for the {chip.Name} (chip id {chip.ChipId}) this board has: build the program for " +
+                "this board's target (-t), or flash the image with its own board's.");
+        }
+
+        var mapping = chip ?? EspChip.ById(image.ChipId) ?? EspChip.Esp32c5;
+        if (image.Segments.Any(segment => mapping.IsMapped(segment.Address)))
         {
             var program = Path.GetFileNameWithoutExtension(name);
             var rom = $"{program}.{EspImageFormat.RomSuffix}.bin";
@@ -177,7 +192,7 @@ public sealed class EsptoolFlasher : IFlasher
         if (Says("failed to connect", "wrong boot mode", "no serial data received", "timed out waiting for packet header",
                 "write timeout", "serial exception"))
         {
-            return $"The chip on {port} is not in download mode: hold the BOOT button, press and release RESET, then release " +
+            return $"The chip on {port} is not in download mode: hold the BOOT button, press and release {EspBoard.For(settings.Chip).ResetButton}, then release " +
                 "BOOT, and flash again (esptool normally does this by itself through the USB port's reset lines); check that " +
                 "it is the board's port and the cable carries data.";
         }
@@ -220,6 +235,35 @@ public sealed record EsptoolSettings(string Chip, string Offset, int Baud)
                 $"Target '{target.Name}': \"esptool.baud\" must be a number of bits a second, e.g. 460800, not '{baudText}'.");
         }
 
+        Agree(target, chip, offset);
         return new EsptoolSettings(chip, offset, baud);
+    }
+
+    /// <summary>
+    /// The chip and the offset agree with the image's chip (<c>"esp.chipId"</c>, when the target has one ChipSharp
+    /// knows): esptool's name of it, and the flash offset its ROM boots from (BOOTLOADER_FLASH_OFFSET), where the
+    /// ROM-direct image must go.
+    /// </summary>
+    private static void Agree(TargetDescription target, string chip, string offset)
+    {
+        if (target.Setting("esp.chipId") is null)
+        {
+            return;
+        }
+
+        var esp = EspChip.For(target);
+        if (!string.Equals(chip, esp.Esptool, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ChipSharpException($"Target '{target.Name}': \"esptool.chip\" is \"{chip}\", but its image is the " +
+                $"{esp.Name}'s (\"esp.chipId\" {esp.ChipId}), which esptool calls \"{esp.Esptool}\".");
+        }
+
+        var digits = offset.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? offset[2..] : offset;
+        if (!uint.TryParse(digits, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var value) || value != esp.RomBootOffset)
+        {
+            throw new ChipSharpException($"Target '{target.Name}': \"esptool.offset\" is \"{offset}\", but the {esp.Name}'s ROM boots " +
+                $"the image from {EspChip.Offset(esp.RomBootOffset)} (esptool's BOOTLOADER_FLASH_OFFSET), where chipsharp flash writes " +
+                "the ROM-direct image.");
+        }
     }
 }
