@@ -1,0 +1,141 @@
+// The tests a change runs (tools/test.ps1 -Changed): each file changed is mapped by the first rule whose paths match it
+// (paths from the repository's root; * is any text within a folder's name, ** any folders; {1} in "tests" is what
+// the first * matched) to filter texts, CHIPSHARP_FILTER's: a test runs when its name ("group: what it checks"), its
+// class or its display name contains one of them, ignoring case. "esp32c5" so runs the esp32c5 group and every test
+// on the ESP32-C5 elsewhere (a conformance or backend case on esp32c5-devkitc, chipsim's ESP32-C5); "il:" runs the il
+// group only. A rule with "full" runs every test; so does a file no rule matches. "users" (for the tests' own files)
+// also runs the groups whose files name a type the file declares. The smoke tests run with every change.
+// Only whole-line comments: PowerShell 5.1 reads this file too.
+{
+  // a minute at most: the hardware contract's sync, the targets and chips loading, the parts' registry, a few PC programs,
+  // and this map's checks (every test has a group of it, every file a rule)
+  "smoke": ["contract:", "targets:", "chips:", "components:", "ClangToolchainTests", "TestGroupTests", "TestMapTests"],
+
+  // every group: the folders (and namespaces) of tests/ChipSharp.Tests, and the groups of the tests at its top
+  "groups": ["Analysis", "Avr", "Backends", "Boxing", "Build", "CBackend", "Ch32v003", "Chips", "Classes", "Collections",
+    "Components", "Conformance", "Contract", "Esp32c5", "Flash", "Generics", "Heap", "Host", "Il", "Lambdas", "Library",
+    "Llvm", "Lowering", "Measurements", "Memory", "Narrowing", "Padauk", "Pico", "Records", "Runner", "Sdcc", "Simulators", "Stm8",
+    "Strings", "Targets", "Tir", "Tuples"],
+
+  "rules": [
+    // what every program goes through: the front end, the IR, the library, the build, the targets, the PC's toolchain
+    // and runtime, the llvm code generator (the PC, the Pico, the Uno, the ESP32-C5, the CH32V003): every test
+    { "paths": ["src/ChipSharp.Abstractions/**", "src/ChipSharp.Frontend/**", "src/ChipSharp.Ir/**",
+        "src/ChipSharp.Runtime.Shared/**", "src/ChipSharp.Hardware/**", "src/ChipSharp.Library/**", "src/ChipSharp.Build/**",
+        "src/ChipSharp.Targets/**", "src/ChipSharp.Backend.Llvm/**", "src/ChipSharp.Toolchain.Clang/**",
+        "src/ChipSharp.Runtime.Windows/**"], "full": true },
+
+    // the C code generator and SDCC: the SDCC chips, the PC through C
+    { "paths": ["src/ChipSharp.Backend.C/**"], "tests": ["cbackend:", "sdcc", "padauk", "pfs154", "stm8", "host-c", "measurements:"] },
+    { "paths": ["src/ChipSharp.Toolchain.Sdcc/**"], "tests": ["sdcc", "cbackend:", "padauk", "pfs154", "stm8", "chips:", "measurements:"] },
+
+    // the chips' runtimes: each chip's tests everywhere (its group, its conformance and backend cases, its examples)
+    { "paths": ["src/ChipSharp.Runtime.Rp2040/**"], "tests": ["pico", "rp2040", "analysis:", "build:", "heap:", "host:", "library:", "llvm:", "measurements:"] },
+    { "paths": ["src/ChipSharp.Runtime.ArmV6M/**"], "tests": ["pico", "rp2040", "analysis:", "heap:", "host:", "measurements:"] },
+    { "paths": ["src/ChipSharp.Runtime.Atmega328p/**", "src/ChipSharp.Runtime.Avr/**"], "tests": ["avr", "uno", "measurements:"] },
+    { "paths": ["src/ChipSharp.Runtime.Pfs154/**", "src/ChipSharp.Runtime.Pdk14/**"], "tests": ["padauk", "pfs154", "pdk14", "measurements:"] },
+    { "paths": ["src/ChipSharp.Runtime.Stm8/**", "src/ChipSharp.Runtime.Stm8s103/**"], "tests": ["stm8", "measurements:"] },
+    { "paths": ["src/ChipSharp.Runtime.Esp32c5/**"], "tests": ["esp32c5", "measurements:"] },
+    { "paths": ["src/ChipSharp.Runtime.Ch32v003/**"], "tests": ["ch32v003", "measurements:"] },
+    { "paths": ["src/ChipSharp.Runtime.Riscv32/**"], "tests": ["esp32c5", "ch32v003", "riscv", "measurements:"] },
+
+    // chipsim (the PFS154, the STM8S103, the ESP32-C5, the CH32V003): by chip, its devices for every chip it has
+    { "paths": ["src/ChipSharp.Simulators/Esp32c5/**"], "tests": ["esp32c5", "simulators:", "measurements:"] },
+    { "paths": ["src/ChipSharp.Simulators/Ch32v003/**"], "tests": ["ch32v003", "qingke", "simulators:", "measurements:"] },
+    { "paths": ["src/ChipSharp.Simulators/RiscV/**"], "tests": ["esp32c5", "ch32v003", "riscv", "qingke", "simulators:", "measurements:"] },
+    { "paths": ["src/ChipSharp.Simulators/Pdk14/**"], "tests": ["padauk", "pfs154", "pdk14", "simulators:", "measurements:"] },
+    { "paths": ["src/ChipSharp.Simulators/Stm8/**"], "tests": ["stm8", "simulators:", "measurements:"] },
+    { "paths": ["src/ChipSharp.Simulators/**"], "tests": ["simulators:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8", "sdcc", "cbackend:", "conformance:", "measurements:"] },
+
+    // the chips' descriptions and the headers made of them
+    { "paths": ["src/ChipSharp.Chips/**"], "tests": ["chips:", "simulators:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8"] },
+
+    // the parts' drivers (LCD, DS1307, seven segments, ...)
+    { "paths": ["src/ChipSharp.Components/**"], "tests": ["components:", "BusCheckTests", "UnoComponentsSimulatorTests", "Ch32v003ComponentsTests",
+        "Ch32v003ExampleTests", "Esp32c5ComponentsTests", "Esp32c5ExampleTests", "ProgramLibraryTests", "Ds1307SimulatorTests", "LcdLibraryTests",
+        "LcdSimulatorTests", "SevenSegment", "Stm8ExampleTests", "Stm8sComponentsTests", "ClockExampleTests", "BusExampleTests", "UnoExampleTests"] },
+
+    // the chipsharp command
+    { "paths": ["src/ChipSharp.Cli/**"], "tests": ["build:", "flash:", "analysis:", "Chipsharp_", "ChipsimCommandTests"] },
+
+    // the flashers
+    { "paths": ["src/ChipSharp.Flasher.Shared/**"], "tests": ["flash:", "esptool"] },
+    { "paths": ["src/ChipSharp.Flasher.Avrdude/**"], "tests": ["flash:", "avrdude"] },
+    { "paths": ["src/ChipSharp.Flasher.EasyPdkProg/**"], "tests": ["flash:", "easypdkprog", "padauk:"] },
+    { "paths": ["src/ChipSharp.Flasher.Esptool/**"], "tests": ["flash:", "esptool", "esp32c5:"] },
+    { "paths": ["src/ChipSharp.Flasher.Stm8Flash/**"], "tests": ["flash:", "stm8flash"] },
+    { "paths": ["src/ChipSharp.Flasher.Uf2Copy/**"], "tests": ["flash:", "uf2"] },
+    { "paths": ["src/ChipSharp.Flasher.WchLink/**"], "tests": ["flash:", "WlinkFlasherTests", "MinichlinkFlasherTests", "ch32v003:"] },
+
+    // the image writers
+    { "paths": ["src/ChipSharp.Image.Bin/**"], "tests": ["build:", "simulators:", "BinImage", "ch32v003:"] },
+    { "paths": ["src/ChipSharp.Image.Esp/**"], "tests": ["esp32c5", "flash:", "esptool"] },
+    { "paths": ["src/ChipSharp.Image.Hex/**"], "tests": ["IntelHex", "avr", "uno", "sdcc", "padauk", "pfs154", "stm8", "flash:"] },
+    { "paths": ["src/ChipSharp.Image.Uf2/**"], "tests": ["uf2", "pico", "rp2040", "avr:", "build:", "ch32v003:", "conformance:", "contract:", "esp32c5:",
+        "heap:", "library:", "llvm:", "memory:"] },
+
+    // the target files: the chip's, board's or architecture's tests
+    { "paths": ["targets/chip/atmega328p.json", "targets/board/uno.json", "targets/arch/avr.json"], "tests": ["avr", "uno", "atmega328p", "targets:"] },
+    { "paths": ["targets/chip/rp2040.json", "targets/board/pico.json", "targets/board/pico-w.json", "targets/arch/armv6m.json"], "tests": ["pico", "rp2040", "targets:"] },
+    { "paths": ["targets/chip/pfs154.json", "targets/board/pfs154-bare.json", "targets/arch/pdk14.json"], "tests": ["padauk", "pfs154", "pdk14", "targets:"] },
+    { "paths": ["targets/chip/stm8s103f3.json", "targets/board/stm8s103-board.json", "targets/arch/stm8.json"], "tests": ["stm8", "targets:"] },
+    { "paths": ["targets/chip/esp32c5.json", "targets/board/esp32c5-devkitc.json"], "tests": ["esp32c5", "targets:"] },
+    { "paths": ["targets/chip/ch32v003.json", "targets/board/ch32v003-evt.json", "targets/arch/riscv32e.json"], "tests": ["ch32v003", "targets:"] },
+    { "paths": ["targets/arch/riscv32.json"], "tests": ["esp32c5", "ch32v003", "riscv", "targets:"] },
+    { "paths": ["targets/board/host-c.json"], "tests": ["host-c", "cbackend:", "targets:"] },
+    // the PC's target (host.json, x86_64.json) and any other: every test
+    { "paths": ["targets/**"], "full": true },
+
+    // the chips' descriptions and SVD files
+    { "paths": ["chips/esp32c5.json", "chips/svd/esp32c5.svd"], "tests": ["chips:", "esp32c5"] },
+    { "paths": ["chips/ch32v003.json", "chips/svd/CH32V003xx.svd"], "tests": ["chips:", "ch32v003"] },
+    { "paths": ["chips/pfs154.json"], "tests": ["chips:", "padauk", "pfs154"] },
+    { "paths": ["chips/stm8s103f3.json"], "tests": ["chips:", "stm8"] },
+    { "paths": ["chips/svd/RP2040.svd"], "tests": ["chips:", "pico", "rp2040"] },
+
+    // the examples: their own tests (and, for the Pico's blink, the many tests that build its C#)
+    { "paths": ["examples/pico-blink/**"], "tests": ["ExampleProjectTests", "InterruptCheckTests", "TargetRuleTests", "IntelHexTests", "BinImageFormatTests",
+        "BuildCacheTests", "MemoryReportTests", "ProgramLibraryTests", "InterruptCodeTests", "PicoLinkTests", "PicoSimulatorTests",
+        "SerialAnalogSimulatorTests", "Uf2ImageFormatTests"] },
+    { "paths": ["examples/pico-button/**", "examples/pico-timer-blink/**"], "tests": ["ExampleProjectTests", "InterruptSimulatorTests"] },
+    { "paths": ["examples/pico-adc-pwm/**", "examples/pico-servo/**", "examples/pico-uart-echo/**"], "tests": ["SerialAnalogExampleTests"] },
+    { "paths": ["examples/pico-clock/**"], "tests": ["ClockExampleTests"] },
+    { "paths": ["examples/pico-i2c-*/**", "examples/pico-spi-*/**"], "tests": ["BusExampleTests"] },
+    { "paths": ["examples/pico-seven-segment/**"], "tests": ["SevenSegmentExampleTests"] },
+    { "paths": ["examples/pico-traffic-light*/**"], "tests": ["TrafficLightExampleTests"] },
+    { "paths": ["examples/uno-*/**"], "tests": ["UnoExampleTests"] },
+    { "paths": ["examples/pfs154-*/**"], "tests": ["Pfs154ExampleTests"] },
+    { "paths": ["examples/stm8-*/**"], "tests": ["Stm8ExampleTests"] },
+    { "paths": ["examples/esp32c5-*/**"], "tests": ["Esp32c5ExampleTests"] },
+    { "paths": ["examples/ch32v003-*/**"], "tests": ["Ch32v003ExampleTests"] },
+
+    // the sample programs: the cases that run that sample, and the tests that take every sample
+    { "paths": ["samples/*.cs", "samples/*.expected.txt"], "tests": ["\"{1}\"", "SampleFilesTests", "SampleProgramTests", "AvrZigTests", "ChipSharpBuilderTests",
+        "CHostSampleTests", "CSdccTests", "NarrowingProgramTests"] },
+    { "paths": ["samples/**"], "tests": ["SampleFilesTests"] },
+
+    // the simulators run with node: the Uno's (avr8js), the Pico's (rp2040js, and the devices both share)
+    { "paths": ["tools/avr-sim/**"], "tests": ["avr", "uno", "measurements:"] },
+    { "paths": ["tools/rp2040-sim/devices/**"], "tests": ["pico", "avr", "uno", "conformance:", "measurements:"] },
+    { "paths": ["tools/rp2040-sim/**"], "tests": ["pico", "measurements:"] },
+
+    // this map and its script
+    { "paths": ["tools/test.ps1", "tools/test-map.json"], "tests": ["runner:"] },
+
+    // the tests: the runner's own; a group's files run that group and the groups that use what they declare; the rest
+    // (the shared helpers, the project) every test
+    { "paths": ["tests/ChipSharp.Tests/Support/Runner/**"], "tests": ["runner:"] },
+    { "paths": ["tests/ChipSharp.Tests/Support/**"], "full": true },
+    { "paths": ["tests/ChipSharp.Tests/*/**"], "tests": ["{1}:"], "users": true },
+    { "paths": ["tests/ChipSharp.Tests/*Tests.cs"], "tests": ["targets:", "components:"] },
+    { "paths": ["tests/**"], "full": true },
+
+    // how everything builds: every test
+    { "paths": ["ChipSharp.slnx", "Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props", "global.json",
+        "NuGet.config"], "full": true },
+
+    // what no test reads: the documents, the notices, git's and the tool installer
+    { "paths": ["*.md", "**/*.md", "THIRD-PARTY-NOTICES.txt", ".gitignore", ".gitattributes", "**/.gitignore", "**/.gitattributes",
+        "tools/install-tool.ps1"], "tests": [] }
+  ]
+}
