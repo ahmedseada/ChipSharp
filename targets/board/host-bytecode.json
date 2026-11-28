@@ -1,0 +1,7 @@
+{
+  // The PC again, its programs made ChipSharp bytecode by the "bytecode" code generator (the interpreter engine's) and
+  // run in ChipSharp.Bytecode's reference VM: what the emitter writes, checked against .NET, as the host is
+  "name": "host-bytecode",
+  "inherits": "host",
+  "backend": "bytecode"
+}

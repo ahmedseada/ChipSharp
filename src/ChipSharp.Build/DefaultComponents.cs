@@ -1,6 +1,7 @@
 using ChipSharp.Abstractions;
 using ChipSharp.Backend.C;
 using ChipSharp.Backend.Llvm;
+using ChipSharp.Bytecode;
 using ChipSharp.Flasher.Avrdude;
 using ChipSharp.Flasher.EasyPdkProg;
 using ChipSharp.Flasher.Esptool;
@@ -65,6 +66,7 @@ public static class DefaultComponents
         return RegisterFlashers(new ComponentRegistry()
             .Register(new LlvmCodeGenerator())      // backend "llvm"
             .Register(new CCodeGenerator())         // backend "c": portable C99, for SDCC's chips (and clang's)
+            .Register(new BytecodeCodeGenerator())  // backend "bytecode": ChipSharp bytecode, for the interpreter engine
             .Register(new ClangToolchain(clang))    // toolchain "clang"
             .Register(new ClangToolchain(clang with { Driver = ClangDriver.Zig })) // toolchain "zig": AVR
             .Register(new SdccToolchain(sdcc))      // toolchain "sdcc": Padauk (pdk14) and STM8 chips, through C

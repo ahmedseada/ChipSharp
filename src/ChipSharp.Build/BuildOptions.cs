@@ -56,4 +56,21 @@ public sealed record BuildOptions
 
     /// <summary>SDCC (sdcc.exe or its folder), for the toolchain "sdcc"; see <see cref="SdccToolchainOptions.SdccPath"/>.</summary>
     public string? SdccPath { get; init; }
+
+    /// <summary>
+    /// What the build writes: the target's program (the default), or, with <see cref="BuildEmit.Bytecode"/>
+    /// (<c>chipsharp build --emit bytecode</c>), the program as ChipSharp bytecode for the target, &lt;program&gt;.csbc,
+    /// which the interpreter engine runs. A target whose "backend" is "bytecode" always writes bytecode.
+    /// </summary>
+    public BuildEmit Emit { get; init; }
+}
+
+/// <summary>What a build writes (<see cref="BuildOptions.Emit"/>).</summary>
+public enum BuildEmit
+{
+    /// <summary>The target's program: its code generator, toolchain and image.</summary>
+    Native,
+
+    /// <summary>A ChipSharp bytecode image for the target (.csbc).</summary>
+    Bytecode,
 }

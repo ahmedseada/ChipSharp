@@ -1,4 +1,5 @@
 using ChipSharp.Abstractions;
+using ChipSharp.Bytecode;
 using ChipSharp.Frontend.Analysis;
 using ChipSharp.Frontend.Il;
 using ChipSharp.Frontend.Lowering;
@@ -56,7 +57,9 @@ public static class ChipSharpBuilder
         var workFolder = Path.Combine(Path.GetTempPath(), "chipsharp", Path.GetRandomFileName());
         var registry = createRegistry(new BuildContext(options, target, programName, workFolder))
             ?? throw new InvalidOperationException("The registry factory returned no registry.");
-        var parts = Parts.Find(registry, target);
+        var bytecode = options.Emit == BuildEmit.Bytecode
+            || string.Equals(target.Backend, "bytecode", StringComparison.OrdinalIgnoreCase);
+        var parts = bytecode ? null : Parts.Find(registry, target);
 
         var analysis = WholeProgramPass.Check(assembly, target);
         var module = IlToTir.Lower(analysis.ToProgram());
@@ -70,6 +73,16 @@ public static class ChipSharpBuilder
         // the library substitutes and the runtime functions it calls) is built as for the target without one: no RAM
         // kept for a heap (the stack may use it), no memory taken from the operating system, no collector linked in
         var linked = module.UsesHeap ? target : target.WithoutHeap();
+        if (bytecode)
+        {
+            return WriteBytecode(module, linked, target, programName, outputFolder, kept, options, analysis);
+        }
+
+        if (parts is null)
+        {
+            throw new InvalidOperationException("A native build has no parts.");
+        }
+
         var code = Generate(parts.CodeGenerator, module, linked);
         if (options.KeepIntermediates)
         {
@@ -205,6 +218,48 @@ public static class ChipSharpBuilder
                 $"The TIR of {module.Name} is not well formed, which is a bug in ChipSharp (please report it, " +
                 $"with the output of chipsharp tir):\n{e.Message}", e);
         }
+    }
+
+    /// <summary>
+    /// The program as ChipSharp bytecode for the target (see ChipSharp.Bytecode's BytecodeFormat): &lt;program&gt;.csbc in
+    /// the output folder, with <see cref="BuildOptions.KeepIntermediates"/> its disassembly too (&lt;program&gt;.csbc.txt).
+    /// </summary>
+    private static BuildResult WriteBytecode(TirModule module, TargetDescription linked, TargetDescription target,
+        string programName, string outputFolder, List<string> kept, BuildOptions options, AnalysisResult analysis)
+    {
+        BytecodeProgram program;
+        try
+        {
+            program = BytecodeEmitter.Emit(module, linked);
+        }
+        catch (TirException e)
+        {
+            throw new ChipSharpException(
+                $"The TIR of {module.Name} is not well formed, which is a bug in ChipSharp (please report it, " +
+                $"with the output of chipsharp tir):\n{e.Message}", e);
+        }
+
+        var path = Path.Combine(outputFolder, programName + ".csbc");
+        try
+        {
+            Directory.CreateDirectory(outputFolder);
+            File.WriteAllBytes(path, program.Image);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new ChipSharpException($"Cannot write '{path}': {e.Message}", e);
+        }
+
+        if (options.KeepIntermediates)
+        {
+            kept.Add(WriteText(outputFolder, programName + ".csbc.txt", Disassembler.Text(BytecodeImage.Read(program.Image))));
+        }
+
+        return new BuildResult(path, kept, target, new MemoryReport(Path.GetFileName(path), (ulong)program.Image.Length, null,
+            null, 0))
+        {
+            Notes = analysis.Notes, NoteGroups = analysis.NoteGroups,
+        };
     }
 
     private static string WriteText(string folder, string fileName, string content)
