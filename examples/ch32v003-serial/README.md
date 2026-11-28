@@ -29,7 +29,7 @@ chipsharp build bin\Release\net10.0\Ch32v003Serial.dll -t ch32v003-evt
 chipsharp flash bin\Release\net10.0\Ch32v003Serial.dll -t ch32v003-evt
 ```
 
-It takes **4.7 KB** of the 16 KB of flash and **88 bytes** of the 2 KB of SRAM. Without a board:
+It takes **4.3 KB** of the 16 KB of flash and **80 bytes** of the 2 KB of SRAM. Without a board:
 
 ```
 chipsim ch32v003 chipsharp-output\ch32v003-evt\Ch32v003Serial.bin --ms 300 --send "on\r\n@20ms" --send "status\r@60ms"

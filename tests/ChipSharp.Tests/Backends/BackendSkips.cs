@@ -167,12 +167,11 @@ internal static partial class BackendSkips
             ["ch32v003-evt"] = Skips(
             [
                 (Heap, WithObjects),
-                // the flash they need: 37.0 KB (a sort of doubles through a comparer), 16.5 KB (MathF's functions, 544
-                // bytes over), 20.3 and 32.6 KB (DateTime's members and formats), 42.5 KB (TimeSpan's), 44.7 KB (Math's)
+                // the flash they need (at the chip's -Os): 36.0 KB (a sort of doubles through a comparer), 18.4 and
+                // 30.6 KB (DateTime's members and formats), 41.5 KB (TimeSpan's), 44.0 KB (Math's)
                 (ProgramMemory,
                 [
-                    "ArrayMethods/Sorting", "Chips/MathFunctions", "DateTime/Members", "DateTime/Text", "TimeSpan/Members",
-                    "samples/MathFunctions",
+                    "ArrayMethods/Sorting", "DateTime/Members", "DateTime/Text", "TimeSpan/Members", "samples/MathFunctions",
                 ]),
                 // a frame of 40 KB (an array of 10,000 ints), twenty times the SRAM: the stack check stops it
                 (Stack, ["Arrays/BigArrays"]),

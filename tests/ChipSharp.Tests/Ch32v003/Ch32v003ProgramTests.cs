@@ -28,8 +28,7 @@ public sealed class Ch32v003ProgramTests : IDisposable
     /// </summary>
     public static readonly IReadOnlySet<string> TooLarge = new HashSet<string>(StringComparer.Ordinal)
     {
-        "ArrayMethods/Sorting", "Chips/MathFunctions", "DateTime/Members", "DateTime/Text", "TimeSpan/Members",
-        "samples/MathFunctions",
+        "ArrayMethods/Sorting", "DateTime/Members", "DateTime/Text", "TimeSpan/Members", "samples/MathFunctions",
     };
 
     public static TheoryData<string> ProgramNames => [.. ConformancePrograms.All.Select(program => program.Name)];

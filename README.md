@@ -977,7 +977,7 @@ V1.5, datasheet V1.8, QingKe V2 processor manual V1.1 and its own start-up files
 `chipsim ch32v003` (see [The CH32V003 in chipsim](#the-ch32v003-in-chipsim)); wave 1 the chip's runtime, which
 implements the hardware contract: the pins and their pulls (up and down), the delays, the clock and the timer event on
 SysTick, the pin event on EXTI, and USART1 as the console both ways, serial port 0 and the uart event. Every program
-of the corpora that makes no object compiles and links for the chip, but six too large for its flash; the build writes
+of the corpora that makes no object compiles and links for the chip, but five too large for its flash; the build writes
 the image `bin` and `chipsharp flash` writes it through a WCH-LinkE (see
 [Flashing the CH32V003](#flashing-the-ch32v003)). Wave 2 gives it the contract's I2C, SPI, analog inputs and PWM, in
 the runtime and in chipsim, and `ChipSharp.Components`' drivers run on it unchanged (below).
@@ -1010,7 +1010,7 @@ the runtime and in chipsim, and `ChipSharp.Components`' drivers run on it unchan
   generated headers, and keeps the 2 KB small: every function in a section of its own, so a program links only what
   it uses, and the handlers of the interrupts the runtime takes (SysTick's, USART1's), which the trap's dispatch names
   in every program, reach the timer event's and the receiving's code and variables through hooks their modules put in.
-  A blink takes 52 bytes of SRAM (the runtime's count of time, its deadlines and hooks), the serial prompt 88.
+  A blink takes 44 bytes of SRAM (the runtime's count of time, its deadlines and hooks), the serial prompt 80.
   - **Pins** by port * 8 + bit, as the STM8's: PA1 and PA2 are 1 and 2, PC0-PC7 16-23, PD0-PD7 24-31. PD1 is SWIO, the
     one debug wire a WCH-LinkE programs the chip through, and PD7 NRST: the runtime leaves both alone (as a pin the
     chip does not have, so no program cuts the chip off from its programmer), and `chipsharp check` refuses them as
@@ -1081,14 +1081,14 @@ the runtime and in chipsim, and `ChipSharp.Components`' drivers run on it unchan
 ### What runs on the CH32V003
 
 The language without a heap, as on the Uno: in the backend conformance suite each program of the corpora is built for
-`ch32v003-evt` as `chipsharp build` builds it and run in `chipsim ch32v003`, and the 88 that make no object and fit
+`ch32v003-evt` as `chipsharp build` builds it and run in `chipsim ch32v003`, and the 89 that make no object and fit
 print on USART1 exactly what .NET prints (numbers of every width, floats and doubles in software, structs, spans,
 static tables, generics over values, tuples, printed text, `Math` and `MathF`, `TimeSpan`, dates). The rest are skipped
-for a named reason, which the suite checks: 65 make objects; six do not fit the 16 KB of flash (`Chips/MathFunctions`,
-MathF's functions, by 544 bytes; DateTime's members 20.3 KB, its formats 32.6 KB, a sort of doubles through a comparer
-37.0 KB, TimeSpan's members 42.5 KB, `samples/MathFunctions` 44.7 KB); and `Arrays/BigArrays`, a frame of 40 KB, is
-stopped by the stack check. The others take 1.6 to 9.4 KB of flash (half of them 3.2 KB or less; the largest
-`Generics/Math`, `samples/PrintedText` and `samples/FloatMath`) and 56 bytes of SRAM, up to 712 (`Structs/Large`).
+for a named reason, which the suite checks: 65 make objects; five do not fit the 16 KB of flash (DateTime's members
+18.4 KB, its formats 30.6 KB, a sort of doubles through a comparer 36.0 KB, TimeSpan's members 41.5 KB,
+`samples/MathFunctions` 44.0 KB); and `Arrays/BigArrays`, a frame of 40 KB, is stopped by the stack check. The others
+take 1.6 to 15.6 KB of flash (half of them 3.0 KB or less; the largest `Chips/MathFunctions`, MathF's functions, then
+`samples/FloatMath` and `samples/PrintedText`, 8.6 and 8.4 KB) and 48 bytes of SRAM, up to 704 (`Structs/Large`).
 
 What RV32EC and the ilp32e ABI make different has tests of its own on the simulated chip, against .NET
 (`Ch32v003LanguageTests`): calls past the six argument registers (a `long` split between a5 and the stack, ten
@@ -1099,10 +1099,11 @@ ties to even) and every conversion; endless recursions saying `Stack overflow.`,
 level (see the stack's margin under Memory above); and the helpers giving the same results while the timer event runs
 them too.
 
-Measured on the 88 programs, for a later change (the chip's flags are riscv32's `-O2` today): `-Os` makes the code 6.2%
-smaller (the median program 4.6%, at most 19%, a few up to 5% larger) and `Chips/MathFunctions` fits; with LLVM's
-machine outliner too, 6.6%; WCH's XW instructions (`rv32ec_zicsr_xwchc`) 1.0%; `-Oz` calls 64-bit shift helpers
-(`__ashldi3`) the runtime does not have.
+The chip's code is built for size: `ch32v003.json`'s `"clang.flags"` are riscv32's with `-Os` for `-O2`. Measured on
+the 88 programs that fit either way, it is 6.2% smaller than at `-O2` (the median program 4.6%, at most 19%, a few up
+to 5% larger), and `Chips/MathFunctions` fits, where `-O2` was 544 bytes over. Not taken, for now: LLVM's machine
+outliner (`-mllvm -enable-machine-outliner`) would take 0.4% more off, WCH's XW instructions (`rv32ec_zicsr_xwchc`) 1.0%
+(at `-O2`); `-Oz` calls 64-bit shift helpers (`__ashldi3`) the runtime does not have.
 
 ### Examples for the CH32V003
 
@@ -1115,12 +1116,12 @@ no CH32V003 part, so they have no `diagram.json`.
 
 | Example | What it does | Flash, SRAM |
 |---|---|---|
-| `ch32v003-blink` | Blinks the LED on PD0 with a delay loop | 2.3 KB, 52 bytes |
-| `ch32v003-button` | A button between PD3 and GND (`Pull.Up`) toggles the LED through the pin event | 2.8 KB, 52 bytes |
-| `ch32v003-timer-blink` | Blinks the LED from the timer event while `Main` prints the uptime (`Stopwatch`) on USART1 | 5.7 KB, 72 bytes |
-| `ch32v003-serial` | The STM8's command prompt on USART1 (`on`, `off`, `status`), each char echoed as it is typed; no heap | 4.7 KB, 88 bytes |
-| `ch32v003-clock` | The time once a second on USART1 from `Clock.Start` and `DateTime.Now`, with `Environment.TickCount64` | 6.1 KB, 56 bytes |
-| `ch32v003-traffic-light` | The STM8's traffic light, the same C# but for four pin numbers: red PC0, yellow PC1, green PC2, the turn's countdown on a 7-segment display (PC3 to PC7, PD2, PD3, the STM8's pins, as the two chips share a pinout), a pedestrian button on PD4 (to GND, with `Pull.Up`) that cuts a green short, LED1 on PD0 blinking from the timer event; over USART1 exactly what the Pico's, the Uno's and the STM8's traffic lights print, line for line | 6.6 KB, 80 bytes |
+| `ch32v003-blink` | Blinks the LED on PD0 with a delay loop | 1.7 KB, 44 bytes |
+| `ch32v003-button` | A button between PD3 and GND (`Pull.Up`) toggles the LED through the pin event | 2.8 KB, 44 bytes |
+| `ch32v003-timer-blink` | Blinks the LED from the timer event while `Main` prints the uptime (`Stopwatch`) on USART1 | 4.6 KB, 64 bytes |
+| `ch32v003-serial` | The STM8's command prompt on USART1 (`on`, `off`, `status`), each char echoed as it is typed; no heap | 4.3 KB, 80 bytes |
+| `ch32v003-clock` | The time once a second on USART1 from `Clock.Start` and `DateTime.Now`, with `Environment.TickCount64` | 4.6 KB, 64 bytes |
+| `ch32v003-traffic-light` | The STM8's traffic light, the same C# but for four pin numbers: red PC0, yellow PC1, green PC2, the turn's countdown on a 7-segment display (PC3 to PC7, PD2, PD3, the STM8's pins, as the two chips share a pinout), a pedestrian button on PD4 (to GND, with `Pull.Up`) that cuts a green short, LED1 on PD0 blinking from the timer event; over USART1 exactly what the Pico's, the Uno's and the STM8's traffic lights print, line for line | 5.4 KB, 72 bytes |
 
 ### Flashing the CH32V003
 
@@ -2148,7 +2149,7 @@ outliving it. `Array.Copy` and the other `System.Array` methods are compiled for
 where .NET puts them. On a chip without unaligned access, whose `MemoryMarshal.Cast` checks where a span starts, an
 array on the stack (`stackalloc`, a `new` of a constant length) is aligned as an object on the heap is, to 8 bytes, so
 that a cast of its span to `long` or `double` works there as it does on .NET; on RV32E, whose stack is 4-byte aligned,
-LLVM aligns such a frame itself (52 bytes more over the corpora's programs on the CH32V003).
+LLVM aligns such a frame itself (52 bytes more over the corpora's programs on the CH32V003, at `-O2`).
 
 ### Math
 

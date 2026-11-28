@@ -124,6 +124,11 @@ public sealed partial class Ch32v003LinkTests : IDisposable
         Assert.Equal(["-march=rv32ec_zicsr", "-mabi=ilp32e"], settings.ProcessorFlags(ClangDriver.Clang));
         Assert.True(settings.IsRiscV);
 
+        // riscv32's clang flags, but for size: -Os where riscv32 (and every other chip of it) has -O2
+        var riscv32 = Targets.Load("riscv32").Settings["clang"]!["flags"]!.AsArray().Select(flag => (string)flag!).ToList();
+        Assert.Equal(riscv32.Select(flag => flag == "-O2" ? "-Os" : flag), settings.ClangFlags);
+        Assert.Contains("-O2", riscv32);
+
         var script = LinkerScript.Write(board, settings);
 
         // the flash at its alias, where the core starts; the SRAM's last 512 bytes the stack, up to 0x20000800
@@ -253,9 +258,12 @@ public sealed partial class Ch32v003LinkTests : IDisposable
         Assert.Contains("ebreak", code);   // the failure stop
         Assert.Contains("mret", code);     // the trap entry's return
 
-        // the multiplication and division call nothing: a * or / of theirs would call themselves
+        // the multiplication and division call none of themselves: a * or / of theirs would (at -Os, the chip's, the
+        // signed division and remainder call the unsigned long division they share, udivmod32, which calls nothing)
         Assert.All((string[])["__mulsi3", "__divsi3", "__modsi3", "__muldi3"], helper =>
-            Assert.DoesNotMatch(@"\t(jal|jalr|call|tail)\t", Function(code, helper)));
+            Assert.DoesNotMatch(@"\t(jal|jalr|call|tail)\t[^\n]*<__(mul|div|mod|udiv|umod)[sd]i3>", Function(code, helper)));
+        Assert.Matches(@"\t(jal|jalr|call|tail)\t[^\n]*<udivmod32>", Function(code, "__divsi3"));
+        Assert.DoesNotMatch(@"\t(jal|jalr|call|tail)\t", Function(code, "udivmod32"));
 
         // the trap entry saves the ten registers RV32E's C functions may change: a 40-byte frame
         var trap = Function(code, "chipsharp_trap");
