@@ -34,6 +34,15 @@ public sealed partial class ReferenceVm
                 Stop($"The program ran more than {limit} instructions.\r\n", 2);
             }
 
+            // the method's operand stack stays within the cells its entry says: what the C VM checks once, at the call
+            var running = _image.Methods[method];
+            var depth = (_sp - _fp) / 4 - running.FrameCells;
+            if (depth < 0 || depth > running.MaxStack)
+            {
+                Fail($"System.InvalidProgramException: {_image.MethodName(method)} has {depth} cells on its operand stack at " +
+                    $"{pc - _methodCode[method]}, outside the 0 to {running.MaxStack} of its method entry.");
+            }
+
             var op = (Opcode)code[pc];
             var operand = pc + 1;
             pc += OpcodeTable.Of(op).Size;
@@ -274,6 +283,32 @@ public sealed partial class ReferenceVm
                 case Opcode.StGI32:
                     SetI32(_staticsBase + U16At(code, operand), PopI());
                     break;
+                case Opcode.CheckIndex or Opcode.CheckIndexOrNull:
+                {
+                    var index = PopI();
+                    _sp -= ArrayValueBytes;
+                    if ((uint)index >= (uint)I32(_sp + p))
+                    {
+                        Fail(op == Opcode.CheckIndexOrNull && Pointer(_sp) == 0
+                            ? "System.NullReferenceException: Object reference not set to an instance of an object."
+                            : "System.IndexOutOfRangeException: Index was outside the bounds of the array.");
+                    }
+
+                    break;
+                }
+
+                case Opcode.LengthOrNull:
+                {
+                    _sp -= ArrayValueBytes;
+                    if (Pointer(_sp) == 0)
+                    {
+                        Fail("System.NullReferenceException: Object reference not set to an instance of an object.");
+                    }
+
+                    PushI(I32(_sp + p));
+                    break;
+                }
+
                 case Opcode.LdLN:
                 {
                     var bytes = 4L * code[operand + 1];
@@ -775,6 +810,9 @@ public sealed partial class ReferenceVm
         4 => a > b,
         _ => a >= b,
     };
+
+    /// <summary>The bytes of an array value (TIR's ChipSharp.Array { ptr data, i32 length }) on the stack.</summary>
+    private long ArrayValueBytes => 4L * (((PointerSize + 4 + PointerSize - 1) / PointerSize * PointerSize + 3) / 4);
 
     private long Wrap(long address) => PointerSize == 8 ? address : (uint)address;
 

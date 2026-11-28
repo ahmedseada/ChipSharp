@@ -182,7 +182,7 @@ internal sealed class EmitContext
             {
                 switch (instruction)
                 {
-                    case TirCall call when DivisionOpcode(call.Callee) is not null:
+                    case TirCall call when Replaced(call.Callee) is not null:
                         break;
                     case TirCall call:
                         Function(call.Callee);
@@ -272,6 +272,48 @@ internal sealed class EmitContext
         TirTypeKind.I64 => 64,
         TirTypeKind.NativeInt or TirTypeKind.Ptr or TirTypeKind.Ref => PointerSize * 8,
         _ => throw new InvalidOperationException($"{type} is not an integer."),
+    };
+
+    /// <summary>
+    /// The opcodes a call of <paramref name="callee"/> becomes when it is one of ChipSharp.Frontend's helpers an opcode
+    /// does the work of (none: the call is nothing at all); null for any other function. The divisions
+    /// (<see cref="DivisionOpcode"/>); ChipSharp.Array's CheckIndex and CheckIndexOrNull of an i32 index and LengthOrNull
+    /// (CHECK_INDEX, CHECK_INDEX_OR_NULL, LENGTH_OR_NULL); and Make, whose array value is its two arguments' cells as they
+    /// lie (with a zero cell of padding after them with 8-byte pointers). With 2-byte pointers the array value is laid out
+    /// unlike the cells, and only the divisions are replaced.
+    /// </summary>
+    public IReadOnlyList<Opcode>? Replaced(TirFunction callee)
+    {
+        if (DivisionOpcode(callee) is { } division)
+        {
+            return [division];
+        }
+
+        if (callee.Kind != TirFunctionKind.Defined || PointerSize == 2
+            || !callee.Name.StartsWith("ChipSharp.Array.", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var parameters = callee.Parameters.Select(p => p.Type).ToList();
+        var array = parameters.Count > 0 && IsArrayValue(parameters[0]);
+        return callee.Name["ChipSharp.Array.".Length..] switch
+        {
+            "CheckIndex" when array && parameters is [_, var index] && index == TirType.I32 && callee.ReturnType == TirType.Void
+                => [Opcode.CheckIndex],
+            "CheckIndexOrNull" when array && parameters is [_, var index] && index == TirType.I32
+                && callee.ReturnType == TirType.Void => [Opcode.CheckIndexOrNull],
+            "LengthOrNull" when array && parameters.Count == 1 && callee.ReturnType == TirType.I32 => [Opcode.LengthOrNull],
+            "Make" when parameters is [var data, var length] && data == TirType.Ptr && length == TirType.I32
+                && IsArrayValue(callee.ReturnType) => PointerSize == 8 ? [Opcode.LdcI32] : [],
+            _ => null,
+        };
+    }
+
+    /// <summary>True for TIR's ChipSharp.Array, the array value { ptr data, i32 length } of ChipSharp.Frontend's StackArrays.</summary>
+    private static bool IsArrayValue(TirType type) => type is TirStructType
+    {
+        Name: "ChipSharp.Array", Fields: [{ Name: "data", Type.Kind: TirTypeKind.Ptr }, { Name: "length", Type.Kind: TirTypeKind.I32 }],
     };
 
     /// <summary>
