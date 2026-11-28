@@ -20,7 +20,7 @@
     "stack": "256"                // of the 1 KB of RAM, the stack's, at its end (SP starts at 0x03ff after reset)
   },
   // the engine "interpreter": the VM's stack for Main's frames and operands, and the interrupts', beside the variables
-  "vm": { "stack": "256", "interruptStack": "64" },
+  "vm": { "stack": "512", "interruptStack": "64" },
   // the interrupt vector table's entries, reset and trap included: 0x8000 + 4 * (2 + irq) for each interrupt below
   "vectors": 32,
   // the interrupts (IRQ numbers; SDCC's __interrupt(n)), RM0016 / the datasheet's interrupt vector mapping
