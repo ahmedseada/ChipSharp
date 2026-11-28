@@ -70,7 +70,8 @@ internal static class BackendRun
         {
             result = ChipSharpBuilder.Build(dll, new BuildOptions
             {
-                Target = target.Name,
+                Target = target.Target,
+                Engine = target.Engine,
                 TargetsFolder = ShippedTargets,
                 OutputFolder = Path.Combine(folder, target.Name),
             });
@@ -134,7 +135,8 @@ internal static class BackendRun
         {
             result = ChipSharpBuilder.Build(dll, new BuildOptions
             {
-                Target = target.Name,
+                Target = target.Target,
+                Engine = target.Engine,
                 TargetsFolder = ShippedTargets,
                 OutputFolder = Path.Combine(folder, target.Name),
             });

@@ -100,7 +100,7 @@ void *chipsharp_new_object(const void *type);
 void *chipsharp_new_array(const void *type, vm_i32 length);
 extern void (*chipsharp_scan_more)(void (*scan)(vm_uptr *from, vm_uptr *to));
 #endif
-#if VM_USE(REM_F64)
+#if VM_DOUBLE64 && VM_USE(REM_F64)
 double fmod(double x, double y);
 #endif
 #if VM_USE(REM_F32)
@@ -185,6 +185,12 @@ static vm_u32 chipsharp_vm_crc32(VM_IMAGE vm_u8 *bytes, vm_u32 count)
 
 #define VM_INVALID "System.InvalidProgramException: The program's bytecode "
 
+// On an AVR, the bit of an address that says it is 0x8000 plus a flash address (see VM_LOAD below)
+#define VM_FLASH_BIT 0x8000u
+
+// A pointer, for the loads of pointers (VM_LOAD(vm_bytes, ...))
+typedef vm_u8 *vm_bytes;
+
 // The address of byte offset of the constant data: in the image, or in RAM from the part with addresses on.
 static vm_u8 *chipsharp_vm_constant(vm_u32 offset)
 {
@@ -195,8 +201,57 @@ static vm_u8 *chipsharp_vm_constant(vm_u32 offset)
     }
 #endif
 
+#if defined(__AVR__)
+    return (vm_u8 *)((vm_uptr)(chipsharp_vm_const + offset) | VM_FLASH_BIT);
+#else
     return (vm_u8 *)(vm_uptr)(chipsharp_vm_const + offset);
+#endif
 }
+
+// Memory the program reads: on an AVR, an address with bit 15 set is 0x8000 plus a flash address (the image's constant
+// data, read in place), as the native code and the runtime read constants there (READ, LPM); elsewhere, memory.
+#if defined(__AVR__)
+static void chipsharp_vm_read(void *to, const vm_u8 *from, vm_u16 count)
+{
+    vm_u8 *bytes = (vm_u8 *)to;
+    if ((vm_uptr)from & VM_FLASH_BIT)
+    {
+        const __flash vm_u8 *flash = (const __flash vm_u8 *)((vm_uptr)from & ~(vm_uptr)VM_FLASH_BIT);
+        for (vm_u16 i = 0; i < count; i++)
+        {
+            bytes[i] = flash[i];
+        }
+    }
+    else
+    {
+        // a register of 16 bits is read low byte first, as the AVR wants
+        for (vm_u16 i = 0; i < count; i++)
+        {
+            bytes[i] = ((const volatile vm_u8 *)from)[i];
+        }
+    }
+}
+
+#define VM_LOAD(TYPE, address)                                                                                         \
+    ({                                                                                                                 \
+        TYPE loaded_;                                                                                                  \
+        chipsharp_vm_read(&loaded_, (const vm_u8 *)(address), sizeof(TYPE));                                           \
+        loaded_;                                                                                                       \
+    })
+#define VM_READ_BYTES(to, from, count) chipsharp_vm_read((to), (from), (count))
+#else
+#define VM_LOAD(TYPE, address) (*(const volatile TYPE *)(address))
+#define VM_READ_BYTES(to, from, count)                                                                                 \
+    do                                                                                                                 \
+    {                                                                                                                  \
+        vm_u8 *to_ = (vm_u8 *)(to);                                                                                    \
+        const vm_u8 *from_ = (from);                                                                                   \
+        for (vm_u16 i_ = 0; i_ < (count); i_++)                                                                        \
+        {                                                                                                              \
+            to_[i_] = from_[i_];                                                                                       \
+        }                                                                                                              \
+    } while (0)
+#endif
 
 // A method's function word (LD_FN, a method table's slot, a delegate's method): odd, so that it is never an object's
 // address (which the collector would follow) and never null.
@@ -1144,7 +1199,7 @@ call:
 #define LOAD(NAME, TYPE, CELL)                                                                                         \
     CASE(NAME)                                                                                                         \
     {                                                                                                                  \
-        TYPE value = *(volatile TYPE *)POPP();                                                                         \
+        TYPE value = VM_LOAD(TYPE, POPP());                                                                            \
         PUSH(CELL);                                                                                                    \
         NEXT;                                                                                                          \
     }
@@ -1166,7 +1221,7 @@ call:
 #if VM_USE(LD_I64)
     CASE(LD_I64)
     {
-        vm_u64 value = *(volatile vm_u64 *)POPP();
+        vm_u64 value = VM_LOAD(vm_u64, POPP());
         PUSH64(value);
         NEXT;
     }
@@ -1174,7 +1229,7 @@ call:
 #if VM_USE(LD_P)
     CASE(LD_P)
     {
-        vm_u8 *value = *(vm_u8 *volatile *)POPP();
+        vm_u8 *value = VM_LOAD(vm_bytes, POPP());
         PUSHP(value);
         NEXT;
     }
@@ -1196,12 +1251,7 @@ call:
         const vm_u8 *from = POPP();
         vm_u16 cells = (vm_u16)((callee + 3u) / 4u);
         sp[cells - 1] = 0;
-        vm_u8 *to = (vm_u8 *)sp;
-        for (vm_u16 i = 0; i < callee; i++)
-        {
-            to[i] = from[i];
-        }
-
+        VM_READ_BYTES(sp, from, callee);
         sp += cells;
         NEXT;
     }
@@ -1212,10 +1262,7 @@ call:
         const vm_u8 *from = POPP();                                                                                    \
         vm_8_bytes v;                                                                                                  \
         v.bits = 0;                                                                                                    \
-        for (vm_u8 i = 0; i < (COUNT); i++)                                                                            \
-        {                                                                                                              \
-            ((vm_u8 *)&v)[i] = from[i];                                                                                \
-        }                                                                                                              \
+        VM_READ_BYTES(&v, from, (COUNT));                                                                              \
                                                                                                                        \
         PUSHES;                                                                                                        \
         NEXT;                                                                                                          \
@@ -1445,7 +1492,7 @@ call:
     CASE(LD_F_I32)
     {
         vm_u8 offset = U8();
-        vm_u32 value = *(volatile vm_u32 *)(POPP() + offset);
+        vm_u32 value = VM_LOAD(vm_u32, POPP() + offset);
         PUSH(value);
         NEXT;
     }
@@ -1454,7 +1501,7 @@ call:
     CASE(LD_F_P)
     {
         vm_u8 offset = U8();
-        vm_u8 *value = *(vm_u8 *volatile *)(POPP() + offset);
+        vm_u8 *value = VM_LOAD(vm_bytes, POPP() + offset);
         PUSHP(value);
         NEXT;
     }
@@ -1698,7 +1745,7 @@ call:
 #if VM_USE(DIV_F64)
     BINARYF64(DIV_F64, a / b)
 #endif
-#if VM_USE(REM_F64)
+#if VM_DOUBLE64 && VM_USE(REM_F64)
     BINARYF64(REM_F64, fmod(a, b))
 #endif
 #endif
@@ -2042,6 +2089,31 @@ call:
     }
 #endif
 
+#if VM_COMPUTED_GOTO && defined(CHIPSHARP_VM_ALL_OPCODES) && !VM_DOUBLE64
+    // a chip whose C has no 64-bit double (SDCC's, an AVR's without -mdouble=64) runs no program that has one
+op_ADD_F64:
+op_SUB_F64:
+op_MUL_F64:
+op_DIV_F64:
+op_REM_F64:
+op_EQ_F64:
+op_NE_F64:
+op_LT_F64:
+op_LE_F64:
+op_GT_F64:
+op_GE_F64:
+op_I2D:
+op_U2D:
+op_L2D:
+op_UL2D:
+op_D2I:
+op_D2U:
+op_D2L:
+op_D2UL:
+op_F2D:
+op_D2F:
+    goto bad;
+#endif
 #if VM_COMPUTED_GOTO
 op_bad:
 #else
