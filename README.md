@@ -1049,8 +1049,9 @@ pull-ups and pull-downs, the pin event on EXTI, the delays, the clock and the ti
 console both ways, serial port 0 and the uart event, I2C1, SPI1, ADC1's eight inputs and PWM on TIM1 and TIM2; and
 `ChipSharp.Components`' drivers, unchanged. The build writes the flash's bytes, `Name.bin`, which `chipsharp flash`
 writes through a WCH-LinkE ([Flashing the CH32V003](#flashing-the-ch32v003)) and `chipsim ch32v003` runs
-([The CH32V003 in chipsim](#the-ch32v003-in-chipsim)), where every case of the hardware conformance suite passes. What
-the chip does not do, and what has not been tried on a real board, is in [The CH32V003 limits](#the-ch32v003-limits).
+([The CH32V003 in chipsim](#the-ch32v003-in-chipsim)), where all 20 cases of the hardware conformance suite pass.
+What the chip does not do, and what has not been tried on a real board, is in
+[The CH32V003 limits](#the-ch32v003-limits).
 
 ```powershell
 cd examples\ch32v003-blink
@@ -1311,7 +1312,7 @@ What the CH32V003 does not do, and what has not been tried on a board. A limit a
 | What | Where it stands |
 |---|---|
 | The heap | None: 2 KB of SRAM. What makes objects (classes, records, strings that are kept, boxes, delegates, collections, `Console.ReadLine`) is refused by `check`, place by place, as on the Uno |
-| The flash | 16 KB. A program that does not fit stops the build, saying by how much and, when its code is most of it, naming its three biggest functions. Five corpus programs do not fit: DateTime's members (18.4 KB), its formats (30.6 KB), a sort of doubles through a comparer (36.0 KB), TimeSpan's members (41.5 KB) and `samples/MathFunctions` (44.0 KB). Dates written as text through their formats (`TryFormat`, `$"{now:D}"`) take a program near or past 16 KB: the LCD clock writes its digits one by one (11.1 KB, where `TryFormat` takes it to 18.6 KB) |
+| The flash | 16 KB. A program that does not fit stops the build, saying by how much and, when its code is most of it, naming its three biggest functions. Five corpus programs do not fit: DateTime's members (18.4 KB), its formats (30.6 KB), a sort of doubles through a comparer (36.0 KB), TimeSpan's members (41.5 KB) and `samples/MathFunctions` (44.0 KB). A date written through its formats (`$"{now:HH:mm:ss}"`, `TryFormat`) takes some 9.5 KB on its own, which leaves little beside it: with the LCD and the DS1307 it does not fit (the LCD clock with `TryFormat`: 18.6 KB), so the LCD clock writes its digits one by one (11.1 KB) |
 | The SRAM and the stack | The variables, and at least 512 bytes for the stack (`"link.stack"`), which has all the SRAM they leave: variables that leave less stop the build, saying by how much. A stack that outgrows the SRAM (deep recursion, a big array on the stack: `Arrays/BigArrays`' frame of 40 KB) is not found before the program runs: the stack check stops it with `Stack overflow.` |
 | The pin event | One pin of each number at a time (EXTI line n watches PAn, PCn or PDn). Two pins of one line both watched, given as constants in a program that never calls `Pin.Unwatch`, are refused by `check`; otherwise watching the second stops the program, naming the first |
 | PWM | Two timers, one frequency each: TIM1 on PD2, PC3 and PC4 (its channel 2, PA1, is the board's crystal) and TIM2 on PD4, PD3 and PC0 (its channel 4 is PD7, NRST). Two frequencies on one timer, constants in a program that never calls `Pwm.Stop`, are refused by `check`; otherwise the second stops the program. No complementary outputs, no remaps |
@@ -1585,9 +1586,9 @@ The full list, with the pins and ranges, is [The CH32V003 limits](#the-ch32v003-
 
 - **No heap:** 2 KB of SRAM; `check` names each place that makes an object.
 - **16 KB of flash:** five corpus programs do not fit (DateTime's members and formats, TimeSpan's members, a sort of
-  doubles through a comparer, `samples/MathFunctions`: 18.4 to 44.0 KB), and dates written through their formats
-  (`TryFormat`, `$"{now:D}"`) take a program near or past it: write the digits one by one, as the LCD clock does.
-  The build names the biggest functions of a program that does not fit.
+  doubles through a comparer, `samples/MathFunctions`: 18.4 to 44.0 KB), and a date written through its formats
+  (`$"{now:HH:mm:ss}"`, `TryFormat`) takes some 9.5 KB: beside an LCD and a DS1307, write the digits one by one,
+  as the LCD clock does. The build names the biggest functions of a program that does not fit.
 - **One pin of each number watched at a time** (EXTI), **one frequency a timer** (TIM1, TIM2): `check` refuses
   constants that break either; the runtime stops a program that does it otherwise.
 - **No temperature sensor** and **no I2C pull-ups** of the chip's: a sensor of its own, the bus's resistors.
@@ -1673,7 +1674,9 @@ only. `chipsharp check` enforces the rules, naming the place that breaks one:
 | A handler makes no object (`new`, a box, text, a lambda, `+=` on an event) | The heap may be in the middle of an allocation or a collection |
 | A handler stores no object: no reference but `null` into a static field, an object, an array or through a `ref` | The collector may be half way through: an object moved to where it has already looked would be freed while in use. Read objects, store numbers and bools, keep references in locals |
 
-The rules hold for everything a handler runs: the methods it calls, virtual calls and the delegates it invokes.
+The rules hold for everything a handler runs: the methods it calls, virtual calls and the delegates it invokes. A chip
+may watch fewer pins than it has: the PFS154 only PA0 and PB0, and the CH32V003 one pin of each number at a time (PC3
+or PD3, its EXTI lines); `check` refuses the others given as constants (see [CH32V003](#ch32v003)).
 `examples/pico-traffic-light-m3` shows the usual shape: the handler sets a `volatile bool`, and `Main` does the rest.
 
 ## Date and time
@@ -1809,7 +1812,7 @@ var next = Uart.ReadByte(1);                // the next byte, or -1 when none ha
 
 | Method | What it does |
 |---|---|
-| `Uart.Open(port, tx, rx, baud)` | Sets up UART0 or UART1. On the Pico UART0's TX is GPIO 0, 12, 16 or 28 and its RX GPIO 1, 13, 17 or 29; UART1's TX is GPIO 4, 8, 20 or 24 and its RX 5, 9, 21 or 25; 120 to 7,812,500 baud |
+| `Uart.Open(port, tx, rx, baud)` | Sets up UART0 or UART1. On the Pico UART0's TX is GPIO 0, 12, 16 or 28 and its RX GPIO 1, 13, 17 or 29; UART1's TX is GPIO 4, 8, 20 or 24 and its RX 5, 9, 21 or 25; 120 to 7,812,500 baud. The CH32V003's one port 0 is USART1 on PD5 (29) and PD6 (30), 733 to 3,000,000 baud, the ESP32-C5's UART0 on GPIO 11 and 12, 100 to 3,000,000 baud; `chipsharp check` refuses a constant speed outside them |
 | `Uart.Write(port, ReadOnlySpan<byte>)`, `Uart.WriteByte(port, byte)` | Sends, waiting while the 32-byte send FIFO is full |
 | `Uart.Read(port, Span<byte>)`, `Uart.ReadByte(port)`, `Uart.Available(port)` | Take what has arrived; they never wait |
 | `Uart.Watch(port)`, `Uart.Unwatch(port)` | Run the `[Interrupt(Event.Uart)]` method each time bytes arrive on the port |
@@ -1885,7 +1888,8 @@ The Uno's PWM pins are D3, D5, D6 and D11, on two 8-bit timers at a few frequenc
 whose edges Timer1's compare times to the half microsecond, the servo's pin: the same code runs there with `Pwm.Output(9,
 50)` (see [Arduino Uno](#the-chips-timers-clock-and-buses)). Its timers are shared as the Pico's slices: `Pin 6 shares Timer0
 with pin 5, which runs at 1000 Hz, ...`. The CH32V003's are TIM1's channels on PD2, PA1, PC3 and PC4 and TIM2's on PD4,
-PD3 and PC0, one frequency a timer, 1 Hz to 24 MHz (see [CH32V003](#ch32v003)).
+PD3 and PC0, one frequency a timer, 1 Hz to 24 MHz; `chipsharp check` refuses two constant frequencies on one timer
+(see [CH32V003](#ch32v003)).
 
 ### I2C
 
@@ -1899,7 +1903,7 @@ if (I2c.WriteRead(0, 0x68, register, id)) Console.WriteLine($"0x{id[0]:X2}");   
 
 | Method | What it does |
 |---|---|
-| `I2c.Open(bus, sda, scl, frequency)` | Sets the bus up on its pins, with the chip's pull-ups on, its clock from 2 kHz to 1 MHz (100 kHz standard mode, 400 kHz fast mode, 1 MHz fast mode plus). The Pico's bus 0 (I2C0) has SDA on GPIO 0, 4, 8, ..., 28 and SCL on the pin after each; bus 1 (I2C1) SDA on GPIO 2, 6, 10, ..., 26 and SCL on the pin after. The Uno's one bus 0 has SDA on A4 (18) and SCL on A5 (19), 490 Hz to 400 kHz; the CH32V003's SDA on PC1 (17) and SCL on PC2 (18), 5861 Hz to 400 kHz |
+| `I2c.Open(bus, sda, scl, frequency)` | Sets the bus up on its pins, with the chip's pull-ups on, its clock from 2 kHz to 1 MHz (100 kHz standard mode, 400 kHz fast mode, 1 MHz fast mode plus). The Pico's bus 0 (I2C0) has SDA on GPIO 0, 4, 8, ..., 28 and SCL on the pin after each; bus 1 (I2C1) SDA on GPIO 2, 6, 10, ..., 26 and SCL on the pin after. The Uno's one bus 0 has SDA on A4 (18) and SCL on A5 (19), 490 Hz to 400 kHz; the CH32V003's SDA on PC1 (17) and SCL on PC2 (18), 5861 Hz to 400 kHz, with no pull-ups of the chip's (the bus needs its resistors) |
 | `I2c.Write(bus, address, data)` | Sends the bytes of a `ReadOnlySpan<byte>` to the device at a 7-bit address (0 to 127) |
 | `I2c.Read(bus, address, data)` | Fills a `Span<byte>` from the device |
 | `I2c.WriteRead(bus, address, write, read)` | Both in one transfer, a repeated start between and no stop: how a device's register is read (its number, then its value) |
@@ -2206,7 +2210,7 @@ dotnet build -c Release
 dotnet test -c Release --no-build
 ```
 
-The 4,252 tests (about 7 minutes once the build cache is warm) check each stage on its own (reading IL, the
+The 4,816 tests (about 13 minutes once the build cache is warm) check each stage on its own (reading IL, the
 whole-program pass, TIR, the LLVM code, linking, the `.uf2` and the `.hex`), then compile C# programs and run them: on
 the PC, on the simulated Pico and on the simulated Uno, comparing what they print, byte for byte, with what .NET prints
 for the same program; the library code (collections, `StringBuilder`, sorting, `TimeSpan`, `DateTime` and its formats)
