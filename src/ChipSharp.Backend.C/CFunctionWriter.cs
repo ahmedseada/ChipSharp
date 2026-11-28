@@ -472,7 +472,8 @@ internal sealed class CFunctionWriter
                 Call(call, $"{_symbols.Functions[call.Callee]}({Arguments(call.Arguments)})");
                 break;
 
-            case TirCallIndirect call when StructReturnPointer && CCodeGenerator.Hidden(call.Type, _types):
+            case TirCallIndirect call when StructReturnPointer
+                && CCodeGenerator.Hidden(call.Type, call.Arguments.Select(argument => argument.Type), _types):
                 var pointerType = _needs.FunctionType("void",
                     [_types.Of(call.Type) + " *", .. call.Arguments.Select(argument => _types.Of(argument.Type))]);
                 CallWithResultPointer(call, $"(({pointerType}){Operand(call.Callee, Unary)})", call.Arguments);

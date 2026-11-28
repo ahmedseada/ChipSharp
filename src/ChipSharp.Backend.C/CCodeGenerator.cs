@@ -488,7 +488,8 @@ public sealed class CCodeGenerator : ICodeGenerator
     private static HashSet<TirFunction> PointerReturns(TirModule module, CReachable reachable, CTypes types, CSettings settings)
     {
         var defined = module.Functions.Where(f => f.Kind == TirFunctionKind.Defined && reachable.Functions.Contains(f)).ToList();
-        var pointer = defined.Where(function => settings.StructReturnPointer && Hidden(function.ReturnType, types)).ToHashSet();
+        var pointer = defined.Where(function => settings.StructReturnPointer
+            && Hidden(function.ReturnType, function.Parameters.Select(parameter => parameter.Type), types)).ToHashSet();
         if (settings.LargeFrame is not { } limit)
         {
             return pointer;
@@ -514,13 +515,13 @@ public sealed class CCodeGenerator : ICodeGenerator
     }
 
     /// <summary>
-    /// True for a result C returns through a pointer of its own that SDCC passes hidden: a struct or an array, or a
-    /// scalar of more than 4 bytes (a 64-bit integer). With "c.structReturn" "pointer" the C passes that pointer itself,
-    /// as SDCC 4.6's STM8 port gets the hidden one wrong in a function with a struct parameter: a uint64_t read through a
-    /// span (BinaryPrimitives.ReadInt64BigEndian) came back as other bytes once GCSE was off (--nogcse).
+    /// True for a result that, with "c.structReturn" "pointer", the C passes a pointer for itself, where SDCC would pass
+    /// one hidden: a struct or an array; or a scalar of more than 4 bytes (a 64-bit integer) of a function with a struct
+    /// parameter, as SDCC 4.6's STM8 port writes that through the parameter's first word instead (a uint64_t read
+    /// through a span, BinaryPrimitives.ReadInt64BigEndian, came back as other bytes once GCSE was off).
     /// </summary>
-    internal static bool Hidden(TirType type, CTypes types) =>
-        type.IsAggregate || (type != TirType.Void && types.Layout.SizeOf(type) > 4);
+    internal static bool Hidden(TirType type, IEnumerable<TirType> parameters, CTypes types) =>
+        type.IsAggregate || (type != TirType.Void && types.Layout.SizeOf(type) > 4 && parameters.Any(p => p.IsAggregate));
 
     /// <summary>True when the module computes with floats or doubles.</summary>
     private static bool UsesFloats(TirModule module) => module.Functions.SelectMany(function => function.Blocks)

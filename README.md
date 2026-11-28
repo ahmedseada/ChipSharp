@@ -521,7 +521,10 @@ objects and type descriptors, and the same `chipsharp_entry`. The C means what t
   as a struct did: it goes through a pointer too. Seeds 1-500 now print what .NET prints in both simulators and none
   stops SDCC; the suite keeps seeds 1-60 and the twelve. The cost on the STM8: the examples' flash 2.2% more (25,248
   bytes to 25,815; `stm8-lcd` 7,699 to 7,993, 97.6% of the 8 KB), the 30 corpus programs that fit 0.7% more code and
-  0.2% more cycles. `tests/upstream` has a reproducer and the text for SDCC's tracker of each (not filed). On the PDK14
+  0.2% more cycles, and the conformance suite's clock case (`Stopwatch`, `DateTime`, `Clock.Start`) no longer fits
+  (8,233 bytes). `--max-allocs-per-node 20000` won most of the flash back but made seed 210 wrong. Not mended: seed
+  155's C with its branch on a constant written as a `goto` is wrong with both flags too (a value's stack place across
+  `goto`s, the kind of the loops above); the fuzz test has not met that shape. `tests/upstream` has a reproducer and the text for SDCC's tracker of each (not filed). On the PDK14
   even the smallest fuzz programs (one function of three statements) need 289 to 686 bytes of RAM, more than the
   PFS154's 128 (298 of seeds 1-300), so the PDK14 is checked by its conformance corpus; of the other two, one made
   SDCC write an instruction its own assembler refuses (`addressing mode error`) and one stopped its constant
@@ -663,8 +666,10 @@ exceptions, which compile with SDCC too): a program has only what it uses.
 - **Sizes.** 8 KB of flash: a blink (`Pin.Toggle`, `Timing.DelayMilliseconds(500)`) takes 760 bytes and 16 bytes of
   RAM; a serial echo (`Uart.Open`, `Console.Read`, `Uart.WriteByte`) 2.8 KB and 58 bytes, the receive buffer's 32 among
   them; `Lcd` showing text and a number 7.7 KB; the conformance suite's clock case (`Stopwatch`, `DateTime` and
-  `Clock.Start`) 7.9 KB. C#'s 64-bit arithmetic is SDCC's helpers (a division some 0.2 ms), and `DateTime`'s code is
-  large: `Ds1307.Read` and `Write` do not fit with it (13 KB), its `Open` and `Running` do.
+  `Clock.Start`) 8,233 bytes, 41 more than the 8 KB (7.9 KB with SDCC's GCSE and generalized constant propagation on,
+  which the STM8 does without for their wrong code, see above): the suite skips it here. C#'s 64-bit arithmetic is
+  SDCC's helpers (a division some 0.2 ms), and `DateTime`'s code is large: `Ds1307.Read` and `Write` do not fit with it
+  (13 KB), its `Open` and `Running` do.
 - **Interrupts.** Every interrupt keeps the priority it has after reset, so a handler is never interrupted; the
   runtime's handlers of TIM1, EXTI and UART1 are in every program's vector table, and go to the code of the event a
   program uses through a hook it sets (6 bytes of RAM). `halt` (the program ended) turns interrupts on again by itself,

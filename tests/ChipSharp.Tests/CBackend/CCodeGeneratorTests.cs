@@ -507,20 +507,28 @@ public sealed class CCodeGeneratorTests
     }
 
     /// <summary>
-    /// So does a 64-bit result there, which SDCC returns through a hidden pointer as it does a struct, and which its STM8
-    /// port, in a function with a struct parameter, wrote to the parameter's place (Chips/ByteOrder's ReadInt64BigEndian,
-    /// once GCSE was off); 4 bytes and fewer stay a return value.
+    /// So does a 64-bit result there of a function with a struct parameter, which SDCC returns through a hidden pointer
+    /// as it does a struct, and which its STM8 port wrote to the parameter's place instead (Chips/ByteOrder's
+    /// ReadInt64BigEndian, once GCSE was off); without a struct parameter, or of 4 bytes, it stays a return value.
     /// </summary>
     [Fact]
-    public void A_64_bit_result_goes_through_a_pointer_where_the_target_asks_for_structs()
+    public void A_64_bit_result_of_a_function_with_a_struct_parameter_goes_through_a_pointer_where_structs_do()
     {
         var target = CTargets.Make("chip", pointerSize: 2, c: new JsonObject { ["structReturn"] = "pointer" });
+        var point = new TirStructType("Program.Point", ("X", TirType.I32));
+        Func<TirModule, TirFunction> Read(TirType result) => module =>
+        {
+            var function = module.AddFunction("Program.F", result, ("p", point));
+            var ir = new TirBuilder(function.AddBlock("entry"));
+            ir.Return(ir.Const(result, 7));
+            return function;
+        };
 
-        Assert.StartsWith("static void Program_F(uint64_t *cs_result, uint64_t p_a, uint64_t p_b)",
+        Assert.StartsWith("static void Program_F(uint64_t *cs_result, struct Program_Point p_p)", DefinitionOf(Read(TirType.I64), target));
+        Assert.StartsWith("static uint32_t Program_F(struct Program_Point p_p)", DefinitionOf(Read(TirType.I32), target));
+        Assert.StartsWith("static uint64_t Program_F(uint64_t p_a, uint64_t p_b)",
             DefinitionOf(Binary(TirBinaryOp.Add, TirType.I64), target));
-        Assert.StartsWith("static uint32_t Program_F(uint32_t p_a, uint32_t p_b)",
-            DefinitionOf(Binary(TirBinaryOp.Add, TirType.I32), target));
-        Assert.StartsWith("static uint64_t Program_F(uint64_t p_a, uint64_t p_b)", DefinitionOf(Binary(TirBinaryOp.Add, TirType.I64)));
+        Assert.StartsWith("static uint64_t Program_F(struct Program_Point p_p)", DefinitionOf(Read(TirType.I64)));
     }
 
     /// <summary><c>function Point Program.F() { a = zero; b = a; return b }</c>.</summary>
