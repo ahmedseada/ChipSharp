@@ -779,7 +779,9 @@ chipsim esp32c5 chipsharp-output\esp32c5-devkitc\Esp32c5Blink.bin --ms 1600  # o
 
 - **The board's ports.** Two USB-C ports. The one marked **USB** is the chip's own USB Serial/JTAG (`303A:1001`) and
   is the **console**: `Console.Write` goes to it, `Console.Read` and `Console.ReadLine` read it (USB has no baud rate, so
-  any terminal setting works). The one marked **UART** is a bridge (CP2102N) on UART0, GPIO 11 (TX) and GPIO 12 (RX),
+  any terminal setting works). Each write ends its USB transfer: with a packet shorter than 64 bytes, or, when its last
+  packet was a full one, with a zero-length packet once the PC has taken it (as ESP-IDF does: the PC keeps a full
+  packet's bytes from the terminal until a shorter packet ends the transfer). The one marked **UART** is a bridge (CP2102N) on UART0, GPIO 11 (TX) and GPIO 12 (RX),
   which is `Uart.Open(0, 11, 12, baud)` (the only port, 100 to 3,000,000 baud, from the crystal). Either port flashes the
   board; plug in **USB** to see the program's text and **UART** for a serial device on `Uart`. The program has both. If
   esptool cannot connect, hold **BOOT**, press and release **RESET**, release **BOOT**.
@@ -882,7 +884,9 @@ chipsim esp32c5 chipsharp-output\esp32c5-devkitc\Esp32c5Blink.bin --ms 1600  # o
   TRM, ESP-IDF's headers and the SVD (`Esp32c5Map`): HP and LP SRAM, the CLIC and CLINT, the interrupt matrix (a
   source's map register holds the CLIC id, 16 + the line), GPIO and IO MUX (outputs, the pads' pull-ups and pull-downs, open drain, edge and
   level interrupts on `--input GPIO9=low@5ms`), SYSTIMER (16 MHz, three alarms), UART0 (FIFOs, the baud from PCR and
-  CLKDIV, its interrupts; `--send`), the USB Serial/JTAG port (`USB: ...` lines, `--send USB=...`), MWDT0/1, the RTC
+  CLKDIV, its interrupts; `--send`), the USB Serial/JTAG port (`USB: ...` lines, `--send USB=...`; its host is a
+  CDC-ACM driver, which passes a full 64-byte packet on only when a shorter one, or a zero-length one, ends the
+  transfer), MWDT0/1, the RTC
   watchdog and the super watchdog (the ROM leaves MWDT0's and RWDT's flash boot protection and the super watchdog on:
   each stops the run unless the program turns it off or feeds it), PCR's clocks (XTAL 48 MHz after reset, the PLL's
   160 and 240 MHz at `BUS_CLOCK_UPDATE`, `CPU clock 240 MHz`), and a few ROM functions in C# (`ets_printf`,

@@ -7,6 +7,7 @@
 //   chipsharp_console_write            where Console.Write and Console.WriteLine write (the text, with lines that end with
 //                                      "\r\n" like .NET's on Windows, comes from chipsharp_console.c): the bytes go into
 //                                      EP1's 64-byte IN FIFO, which WR_DONE sends as a packet when the write is over
+//                                      (and a zero-length packet after a full one, below)
 //   chipsharp_failure_write            the contract's failure output: the same place, so one terminal shows both
 //   chipsharp_before_halt              what runs before the program stops: sends what the FIFO still holds
 //   ChipSharp_Runtime_ConsoleRead      Console.Read (and ReadLine, which reads with it): the next char of the host's
@@ -19,6 +20,15 @@
 // and a port that did not take a packet in that time is taken as having no host: the bytes are dropped without waiting,
 // until the FIFO has room again (the host came back). The console therefore never stops a program that nobody listens to.
 //
+// The end of a write. A FIFO that fills (64 bytes) is sent by the controller itself, and a WR_DONE right after it does
+// nothing; but the host takes a packet of the endpoint's full size, 64 bytes, as a transfer that goes on, and keeps its
+// bytes from the program that reads the port until a shorter packet ends it. So a write whose last packet was a full one
+// waits for the host to take it (the FIFO free again) and then sends WR_DONE with the FIFO empty: a zero-length packet,
+// which ends the transfer. That is ESP-IDF's (hal/esp32c5 usb_serial_jtag_ll.h, usb_serial_jtag_ll_txfifo_flush: "a
+// 64-byte packet will be interpreted as a not-complete USB transaction, you need to transfer either more data or a
+// zero-length packet ... call usb_serial_jtag_ll_txfifo_flush() again when usb_serial_jtag_ll_txfifo_writable() returns
+// true"; esp_driver_usb_serial_jtag: usb_serial_jtag_wait_tx_done_no_driver, and the driver's SERIAL_IN_EMPTY handler).
+//
 // Reading. A packet from the host fills EP1's OUT FIFO (SERIAL_OUT_EP_DATA_AVAIL says it has bytes; reading EP1 takes
 // one) and raises SERIAL_OUT_RECV_PKT, which is the interrupt source USB_SERIAL_JTAG (routed to CLIC id 21, whose handler
 // ends the wait). The host sends its next packet as the FIFO empties, so no byte is lost while the program is busy.
@@ -28,26 +38,19 @@
 
 #define WAIT_MICROSECONDS 50000u
 
+#define PACKET_BYTES 64u
+
 static unsigned int usb_listening = 1; // a packet was taken by the host (or none was sent yet): worth waiting for
-static unsigned int usb_pending;       // bytes are in the FIFO that WR_DONE has not sent
+static unsigned int usb_pending;       // the bytes in the FIFO that WR_DONE has not sent (it sends itself at 64)
+static unsigned int usb_full_sent;     // the last packet was a full one, and no packet has ended its transfer yet
 
 static int usb_free(void)
 {
     return (USB_DEVICE_EP1_CONF & USB_DEVICE_EP1_CONF_SERIAL_IN_EP_DATA_FREE_MASK) != 0;
 }
 
-// Sends what the FIFO holds as a packet.
-static void usb_send(void)
-{
-    if (usb_pending)
-    {
-        USB_DEVICE_INT_CLR = USB_DEVICE_INT_CLR_SERIAL_IN_EMPTY_INT_CLR_MASK;
-        USB_DEVICE_EP1_CONF = USB_DEVICE_EP1_CONF_WR_DONE_MASK;
-        usb_pending = 0;
-    }
-}
-
-// Waits for room in the FIFO, as above: true when there is. What is in it goes out first, so that the host can take it.
+// Waits for room in the FIFO, as above: true when there is. (The FIFO has no room only while a packet waits for the
+// host: one it sent itself when full, or one WR_DONE sent.)
 static int usb_room(void)
 {
     if (usb_free())
@@ -56,7 +59,6 @@ static int usb_room(void)
         return 1;
     }
 
-    usb_send();
     if (!usb_listening)
     {
         return 0;
@@ -75,6 +77,30 @@ static int usb_room(void)
     return 1;
 }
 
+static void usb_write_done(void)
+{
+    USB_DEVICE_INT_CLR = USB_DEVICE_INT_CLR_SERIAL_IN_EMPTY_INT_CLR_MASK;
+    USB_DEVICE_EP1_CONF = USB_DEVICE_EP1_CONF_WR_DONE_MASK;
+}
+
+// Ends the transfer: what the FIFO holds goes out as a packet shorter than 64 bytes, or, after a full packet, a
+// zero-length one once the host has taken it (as above). With no host, nothing waits: the zero-length packet is still
+// owed, and the next end of a write sends it.
+static void usb_send(void)
+{
+    if (usb_pending)
+    {
+        usb_write_done();
+        usb_pending = 0;
+        usb_full_sent = 0;
+    }
+    else if (usb_full_sent && usb_room())
+    {
+        usb_write_done();
+        usb_full_sent = 0;
+    }
+}
+
 void chipsharp_c5_usb_write(const char *bytes, unsigned int count)
 {
     for (unsigned int i = 0; i < count; i++)
@@ -85,7 +111,13 @@ void chipsharp_c5_usb_write(const char *bytes, unsigned int count)
         }
 
         USB_DEVICE_EP1 = (unsigned char)bytes[i];
-        usb_pending = 1;
+        usb_full_sent = 0;
+        if (++usb_pending == PACKET_BYTES)
+        {
+            // the controller sends a full FIFO itself
+            usb_pending = 0;
+            usb_full_sent = 1;
+        }
     }
 
     usb_send();
@@ -103,8 +135,9 @@ void chipsharp_failure_write(const char *text, chipsharp_count count)
     chipsharp_c5_usb_write(text, count);
 }
 
-// The program stops (it ended, or failed): what the FIFO holds goes out, and the host takes it (SERIAL_IN_EMPTY), unless
-// there is no host: the core then sleeps for good, and a debugger or the simulator sees the bytes taken.
+// The program stops (it ended, or failed): what the FIFO holds goes out (or the zero-length packet a full one owes), and
+// the host takes it (SERIAL_IN_EMPTY), unless there is no host: the core then sleeps for good, and a debugger or the
+// simulator sees the bytes taken.
 void chipsharp_before_halt(void)
 {
     usb_send();

@@ -277,6 +277,57 @@ public sealed class Esp32c5SimulatorTests(ITestOutputHelper output) : IDisposabl
         Assert.InRange(run.Times("USB: usb hi")[0], 0.05, 0.06); // the host takes the packet 50 microseconds on
     }
 
+    [Esp32c5Fact]
+    public async Task A_full_USB_packet_reaches_the_PC_only_when_a_shorter_one_ends_the_transfer()
+    {
+        // 64 bytes fill the FIFO, which sends them itself; the WR_DONE right after is a no-op (ESP-IDF's
+        // usb_serial_jtag_ll_txfifo_flush), and the host keeps a full packet until a short one (a zero-length one too)
+        var program = await Esp32c5CProgram.BuildAsync("""
+            #include "c5.h"
+            static void wait_us(uint32_t us)
+            {
+                uint64_t end = systimer_now() + 16ull * us;
+                while (systimer_now() < end) {}
+            }
+            static void put64(char c)
+            {
+                for (int i = 0; i < 64; i++)
+                {
+                    while ((REG(0x6000F004) & 2) == 0) {}
+                    REG(0x6000F000) = (uint8_t)c;
+                }
+            }
+            int main(void)
+            {
+                put64('a');
+                REG(0x6000F004) = 1;              /* WR_DONE while the full packet waits: nothing */
+                wait_us(1000);
+                report();                         /* the host has the packet, the PC nothing yet */
+                while ((REG(0x6000F004) & 2) == 0) {}
+                REG(0x6000F004) = 1;              /* WR_DONE with the FIFO empty: a zero-length packet */
+                wait_us(1000);
+                report();
+                put64('b');
+                usb_print("c\n");                 /* a full packet, then a short one: no zero-length one needed */
+                wait_us(1000);
+                report();
+                put64('d');                       /* never ends: the PC never sees it */
+                wait_us(1000);
+                return 0;
+            }
+            """, _scratch);
+
+        var seen = new List<int>();
+        var run = program.Run(20, setUp: chip => chip.Hooks = new Dictionary<int, Action<SimulatedChip>>
+        {
+            [(int)program.Address("report")] = c => seen.Add(c.SerialOutputs.Single(o => o.Name == "USB").Bytes.Count),
+        });
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        Assert.Equal([0, 64, 64 + 64 + 2], seen);
+        Assert.Equal(new string('a', 64) + new string('b', 64) + "c\n", Encoding.ASCII.GetString(run.SerialOf("USB")));
+    }
+
     [Esp32c5Theory]
     [InlineData("", 541.667, "the timer group 0 watchdog (MWDT0) reset the chip (stage 0: core reset)")]
     [InlineData("MWDT0", 900, "the super watchdog (SWD) reset the chip")]

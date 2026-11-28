@@ -95,6 +95,31 @@ public sealed class Esp32c5RuntimeTests : ConformanceTests
     }
 
     [Fact]
+    public async Task A_write_that_ends_with_a_full_USB_packet_reaches_the_PC_while_the_program_goes_on()
+    {
+        if (Chip.Missing is not null)
+        {
+            return;
+        }
+
+        // 64 bytes (the endpoint's packet size) and then 128, each one write; the program does not end, so no halt sends
+        // anything for it: only the zero-length packet after each full one ends the host's transfer
+        var run = await RunAsync(Chip, "FullPackets", """
+            Console.Write("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
+            Timing.DelayMilliseconds(5);
+            Console.Write("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz--ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz--");
+            while (true)
+            {
+                Timing.DelayMilliseconds(10);
+            }
+            """, new ChipStimulus(40));
+
+        Assert.Equal("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef" +
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz--ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefghijklmnopqrstuvwxyz--",
+            Encoding.ASCII.GetString(run.SerialOf(Console)));
+    }
+
+    [Fact]
     public async Task A_program_with_objects_collects_its_garbage_while_events_run()
     {
         if (Chip.Missing is not null)

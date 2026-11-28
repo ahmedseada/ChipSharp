@@ -7,9 +7,15 @@ namespace ChipSharp.Simulators.Esp32c5;
 /// while it has room; SERIAL_OUT_EP_DATA_AVAIL while the OUT FIFO has bytes) and the interrupts (INT_RAW, INT_ST,
 /// INT_ENA, INT_CLR) SERIAL_IN_EMPTY (the IN FIFO was taken by the host) and SERIAL_OUT_RECV_PKT (bytes came from the
 /// host); INT_ST is the interrupt source USB_SERIAL_JTAG (54). The host takes a packet (what WR_DONE sent, or 64 bytes
-/// once the FIFO is full) <see cref="PacketTicks"/> after it is ready: the FIFO has no room until then, and the bytes are
-/// printed then ("USB: Hello"). Bytes the program never sends (no WR_DONE, the FIFO not full) are not printed, as the
-/// host would not see them. --send's bytes for the port (USB=...) come a microsecond apart and wait at the host while
+/// once the FIFO is full) <see cref="PacketTicks"/> after it is ready: the FIFO has no room until then. WR_DONE with the
+/// FIFO empty and free sends a zero-length packet; while a packet waits for the host it does nothing (ESP-IDF's
+/// usb_serial_jtag_ll_txfifo_flush: "When fifo is full (with 64 byte), HW will flush the buffer automatically, if this
+/// function is called directly after, this effectively turns into a no-op"). The host is a CDC-ACM driver: a packet of
+/// the endpoint's full size (64 bytes) does not end a transfer, so the host keeps its bytes from the program reading the
+/// port until a shorter packet (a zero-length one too) ends it (usb_serial_jtag_ll.h: "a 64-byte packet will be
+/// interpreted as a not-complete USB transaction"), and only then are they printed ("USB: Hello"). Bytes the program
+/// never sends (no WR_DONE, the FIFO not full), and full packets no shorter one followed, are not printed, as the program
+/// at the PC would not see them. --send's bytes for the port (USB=...) come a microsecond apart and wait at the host while
 /// the OUT FIFO (64 bytes) is full: USB loses none.
 /// </summary>
 internal sealed class Esp32c5UsbSerialJtag(SimulatedChip chip) : ISerialInput
@@ -21,6 +27,7 @@ internal sealed class Esp32c5UsbSerialJtag(SimulatedChip chip) : ISerialInput
     public const long PacketTicks = SimulatedChip.TicksPerSecond / 20_000;
 
     private readonly List<byte> _in = [];
+    private readonly List<byte> _transfer = [];
     private readonly Queue<byte> _out = new();
     private readonly Queue<byte> _host = new();
     private readonly Dictionary<uint, uint> _other = [];
@@ -62,9 +69,16 @@ internal sealed class Esp32c5UsbSerialJtag(SimulatedChip chip) : ISerialInput
             return;
         }
 
-        foreach (var b in _in)
+        // the packet is the host's; a short one ends the transfer, which the program at the PC then reads
+        _transfer.AddRange(_in);
+        if (_in.Count < FifoSize)
         {
-            Output.Write(b);
+            foreach (var b in _transfer)
+            {
+                Output.Write(b);
+            }
+
+            _transfer.Clear();
         }
 
         _in.Clear();
@@ -113,7 +127,8 @@ internal sealed class Esp32c5UsbSerialJtag(SimulatedChip chip) : ISerialInput
 
                 break;
             case 0x04:
-                if ((value & 1) != 0 && _sendAt == long.MaxValue && _in.Count > 0)
+                // WR_DONE: what the FIFO holds is a packet, a zero-length one when it holds nothing
+                if ((value & 1) != 0 && _sendAt == long.MaxValue)
                 {
                     Send();
                 }
