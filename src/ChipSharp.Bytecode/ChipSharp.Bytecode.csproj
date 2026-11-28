@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The "bytecode" code generator: TIR in, ChipSharp bytecode (.csbc) out, for the interpreter engine; the opcode
+       table every VM is built from (and chipsharp_bytecode.h, which it writes for the C VM), the image format, the
+       disassembler and a reference VM in C# that runs an image on the PC -->
+  <ItemGroup>
+    <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ChipSharp.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- the header the C VM includes, as the opcode table writes it (a test keeps the two the same) -->
+    <None Include="chipsharp_bytecode.h" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
