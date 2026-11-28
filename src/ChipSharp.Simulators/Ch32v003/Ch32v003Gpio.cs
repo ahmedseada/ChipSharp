@@ -9,8 +9,9 @@ namespace ChipSharp.Simulators.Ch32v003;
 /// GPIOx_CFGLR has 4 bits a pin, MODE (bits 1:0) and CNF (3:2): MODE 00 an input, CNF 00 analog (INDR reads 0), 01
 /// floating, 10 with a pull-up or a pull-down, as the pin's OUTDR bit says (1 up, 0 down); MODE 01-11 an output (10, 2
 /// and 50 MHz alike), CNF 00 push-pull, 01 open-drain (released at 1), 10 and 11 the same driven by a peripheral (its
-/// alternate function): USART1's TX, idle high while the USART sends, is the one modeled; another alternate-function
-/// pin is left floating. INDR (the levels), OUTDR, BSHR (bits 0-7 set, 16-23 clear; set wins), BCR (clear) and LCKR (the
+/// alternate function): USART1's TX, idle high while the USART sends, and the channels of TIM1 and TIM2, which drive
+/// their pins themselves (<see cref="GpioPort.DriveFromPeripheral"/>), are the ones modeled; another alternate-function
+/// pin (I2C1's, SPI1's) is left floating, and its peripheral asks whether it is one (<see cref="IsAlternateOutput"/>). INDR (the levels), OUTDR, BSHR (bits 0-7 set, 16-23 clear; set wins), BCR (clear) and LCKR (the
 /// key's sequence 1, 0, 1 with LCKK locks the LCK pins' CFGLR bits until reset). After reset every pin is a floating input
 /// (0x4444_4444). PD7 is NRST while the option bytes' RST_MODE is not 11, and PD1 SWIO while AFIO_PCFR1.SWCFG is not
 /// 100: a program that makes either an output stops the run, as the pin would not follow it.
@@ -54,6 +55,9 @@ internal sealed class Ch32v003Gpio
 
     /// <summary>Called when an EXTI flag or what lets it in may have changed.</summary>
     public Action? Changed { get; set; }
+
+    /// <summary>Called when a pin's mode (CFGLR) or AFIO's remaps changed: the peripherals that drive pins look again.</summary>
+    public Action? ConfigChanged { get; set; }
 
     /// <summary>Called with why when the program uses a pin as the chip would not let it.</summary>
     public Action<string>? Fault { get; set; }
@@ -101,6 +105,7 @@ internal sealed class Ch32v003Gpio
         _locked[port] = 0;
         _lockStep[port] = 0;
         Apply(port);
+        ConfigChanged?.Invoke();
     }
 
     /// <summary>AFIO's registers to their reset values.</summary>
@@ -143,7 +148,9 @@ internal sealed class Ch32v003Gpio
             case 0x00:
                 _cfglr[port] = (_cfglr[port] & Mask(_locked[port])) | (value & ~Mask(_locked[port]));
                 CheckPins(port);
-                break;
+                Apply(port);
+                ConfigChanged?.Invoke();
+                return;
             case 0x0C:
                 _outdr[port] = value & 0xFF;
                 break;
@@ -238,6 +245,7 @@ internal sealed class Ch32v003Gpio
                 _pcfr1 = value & 0x07E6_83C7;
                 CheckPins(2);
                 ApplyAll();
+                ConfigChanged?.Invoke();
                 break;
             case 0x08:
                 _exticr = value & 0xFFFF;

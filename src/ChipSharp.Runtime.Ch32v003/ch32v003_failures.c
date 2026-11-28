@@ -41,9 +41,10 @@
 //   ChipSharp_Runtime_ArithmeticNaN,    the methods of System.Math: Sign of NaN (ArithmeticException), Clamp given a
 //   ...MinMax..., RoundingDigits,       min above its max, with both (ArgumentException), Round given too many digits
 //   InvalidMidpointRounding             (ArgumentOutOfRangeException) or a MidpointRounding that is none of its five
-//   chipsharp_hardware_failure          a serial port, an analog input or a PWM output used the wrong way: a pin it
-//                                        cannot use, one not set up first (ArgumentException,
-//                                        ArgumentOutOfRangeException, InvalidOperationException, with what to do)
+//   chipsharp_hardware_failure          a serial port, a bus, an analog input or a PWM output used the wrong way: a
+//                                        pin, bus, clock or mode it cannot use, one not set up first, the temperature
+//                                        the chip has no sensor for (ArgumentException, ArgumentOutOfRangeException,
+//                                        InvalidOperationException, PlatformNotSupportedException, with what to do)
 //
 // IndexOutOfRange, NullReference, OutOfMemory, Overflow, HeapInInterrupt, the span ones and the array ones are the code
 // generator's and the heap's (chipsharp_heap.c, riscv32_heap.c), InvalidCast the program's casts' (ChipSharp.Object.

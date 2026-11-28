@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Globalization;
+using ChipSharp.Simulators.Devices;
 using ChipSharp.Simulators.RiscV;
 
 namespace ChipSharp.Simulators.Ch32v003;
@@ -12,16 +13,19 @@ namespace ChipSharp.Simulators.Ch32v003;
 /// 0x2000_0000, ESIG (16 KB; a unique ID) and the option bytes as WCH ships them (<see cref="Ch32v003Map.FactoryOptionBytes"/>),
 /// and the peripherals a runtime needs, at <see cref="Ch32v003Map"/>'s addresses: RCC, FLASH's wait states, GPIOA/C/D with
 /// AFIO and EXTI (<see cref="Ch32v003Gpio"/>), USART1 (<see cref="Ch32v003Usart"/>), the watchdogs (<see cref="Ch32v003Iwdg"/>,
-/// <see cref="Ch32v003Wwdg"/>). PWR, EXTEND (0x0A00 after reset) and DBG keep what is written; TIM1, TIM2, I2C1, SPI1,
-/// ADC1 and DMA1 are not modeled yet, and a program that touches them stops, saying so. An access of anything else is
-/// a bus error, the access-fault exception. A byte or halfword access of a register reads, or writes, its bytes of the
+/// <see cref="Ch32v003Wwdg"/>), I2C1 (<see cref="Ch32v003I2c"/>: I2C0, with the devices of --i2c), SPI1
+/// (<see cref="Ch32v003Spi"/>: SPI0, with those of --spi), ADC1 (<see cref="Ch32v003Adc"/>: A0-A7, the voltages of --adc
+/// against VDD, 3.3 V), TIM1 and TIM2 (<see cref="Ch32v003Timer"/>: their channels' pins measured as PWM). PWR, EXTEND
+/// (0x0A00 after reset) and DBG keep what is written; DMA1 is not modeled, and a program that touches it stops, saying
+/// so, as does one that remaps I2C1, TIM1 or TIM2 (AFIO_PCFR1). An access of anything else is a bus error, the
+/// access-fault exception. A byte or halfword access of a register reads, or writes, its bytes of the
 /// word (the PFIC's IPRIOR and VTFIDR bytes alone).
 /// <para>
 /// RCC: CTLR (HSION and HSIRDY 1; HSITRIM 16; PLLON, and PLLRDY at once; HSEON stops the run: the simulator has no
 /// crystal), CFGR0 (SW and SWS: HSI, or the PLL once ready (HSI × 2, PLLSRC 0); HPRE, SYSCLK / 3 after reset: the CPU
-/// starts at 8 MHz), INTR, the peripheral resets (APB2PRSTR, APB1PRSTR: GPIO, AFIO, USART1, WWDG), the clock enables
-/// (AHBPCENR, APB2PCENR, APB1PCENR: a register of GPIOx, AFIO, USART1, WWDG or PWR used with its clock off stops the run,
-/// as the chip would ignore it) and RSTSCKR (LSION, LSIRDY at once). The CPU runs at HCLK; its changes are printed
+/// starts at 8 MHz; ADCPRE, ADC1's clock), INTR, the peripheral resets (APB2PRSTR, APB1PRSTR), the clock enables
+/// (AHBPCENR, APB2PCENR, APB1PCENR: a register of a peripheral used with its clock off stops the run, as the chip would
+/// ignore it) and RSTSCKR (LSION, LSIRDY at once). The CPU runs at HCLK; its changes are printed
 /// ("CPU clock 48 MHz"). FLASH: ACTLR's LATENCY, which must be 1 for SYSCLK above 24 MHz (RM 16.3.1): a run at 48 MHz
 /// with 0 stops, as the chip would misread its flash; KEYR's keys unlock CTLR; erasing and programming are not simulated
 /// (STRT, PG, FTPG and FTER stop the run); OBR and WPR give the option bytes.
@@ -39,8 +43,9 @@ namespace ChipSharp.Simulators.Ch32v003;
 /// </summary>
 public sealed class Ch32v003Chip : SimulatedChip, IRiscVBus
 {
-    private const uint Apb2Afio = 1, Apb2Gpioa = 1 << 2, Apb2Gpioc = 1 << 4, Apb2Gpiod = 1 << 5, Apb2Usart1 = 1 << 14;
-    private const uint Apb1Wwdg = 1 << 11, Apb1Pwr = 1 << 28;
+    private const uint Apb2Afio = 1, Apb2Gpioa = 1 << 2, Apb2Gpioc = 1 << 4, Apb2Gpiod = 1 << 5, Apb2Adc1 = 1 << 9,
+        Apb2Tim1 = 1 << 11, Apb2Spi1 = 1 << 12, Apb2Usart1 = 1 << 14;
+    private const uint Apb1Tim2 = 1, Apb1Wwdg = 1 << 11, Apb1I2c1 = 1 << 21, Apb1Pwr = 1 << 28;
     private const uint FlashKey1 = 0x4567_0123, FlashKey2 = 0xCDEF_89AB;
 
     /// <summary>The unique ID ESIG gives (UNIID1-3): a fixed one.</summary>
@@ -53,6 +58,12 @@ public sealed class Ch32v003Chip : SimulatedChip, IRiscVBus
     private readonly Ch32v003Usart _usart;
     private readonly Ch32v003Iwdg _iwdg;
     private readonly Ch32v003Wwdg _wwdg;
+    private readonly Ch32v003I2c _i2c;
+    private readonly Ch32v003Spi _spi;
+    private readonly Ch32v003Adc _adc;
+    private readonly Ch32v003Timer _tim1;
+    private readonly Ch32v003Timer _tim2;
+    private readonly AnalogInputs _analog = new(Ch32v003Adc.ChannelPins, Ch32v003Adc.Vdd, 1024);
     private readonly byte[] _flash;
     private readonly bool[] _flashLoaded;
     private readonly byte[] _sram = new byte[Ch32v003Map.SramSize];
@@ -126,8 +137,44 @@ public sealed class Ch32v003Chip : SimulatedChip, IRiscVBus
         _usart.PinNames = () => (Ch32v003Gpio.PinName(UsartTx().Port, UsartTx().Bit), Ch32v003Gpio.PinName(UsartRx().Port, UsartRx().Bit));
         _iwdg = new Ch32v003Iwdg(this, Fail);
         _wwdg = new Ch32v003Wwdg(this, () => _hclk, () => (_apb1Enable & Apb1Wwdg) != 0, Fail) { Changed = () => _replan = true };
+        _i2c = new Ch32v003I2c(this, new I2cBus("I2C0", Print), () => _hclk)
+        {
+            Changed = () => _replan = true,
+            PinsConnected = () => _gpio.IsAlternateOutput(1, 1) && _gpio.IsAlternateOutput(1, 2), // SDA PC1, SCL PC2
+        };
+        _spi = new Ch32v003Spi(this, new SpiBus("SPI0", Print), () => _hclk)
+        {
+            Changed = () => _replan = true,
+            ClockConnected = () => _gpio.IsAlternateOutput(1, 5), // SCK PC5
+            SelectHigh = () => (_gpio.Ports[1].Levels & 2) != 0,  // NSS PC1
+            Unmodeled = Fail,
+        };
+        _adc = new Ch32v003Adc(this, _analog, () => _hclk, () => _rccCfgr0) { Changed = () => _replan = true };
+        // the channels' pins of the default mapping (DS Table 2-2): TIM1's PD2, PA1, PC3, PC4; TIM2's PD4, PD3, PC0, PD7
+        (int Port, int Bit)[] tim1 = [(2, 2), (0, 1), (1, 3), (1, 4)];
+        (int Port, int Bit)[] tim2 = [(2, 4), (2, 3), (1, 0), (2, 7)];
+        _tim1 = new Ch32v003Timer(this, "TIM1", advanced: true, () => _hclk, channel => TimerPin(tim1[channel]))
+        {
+            Changed = () => _replan = true,
+            Unmodeled = Fail,
+        };
+        _tim2 = new Ch32v003Timer(this, "TIM2", advanced: false, () => _hclk, channel => TimerPin(tim2[channel]))
+        {
+            Changed = () => _replan = true,
+            Unmodeled = Fail,
+        };
+        _gpio.ConfigChanged = () =>
+        {
+            _tim1.DrivePins();
+            _tim2.DrivePins();
+            _replan = true;
+        };
         _gpio.ApplyAll();
     }
+
+    /// <summary>A timer channel's pin, and whether it is an alternate-function output (the channel drives it then).</summary>
+    private (GpioPort Port, int Bit, bool Connected)? TimerPin((int Port, int Bit) pin) =>
+        (_gpio.Ports[pin.Port], pin.Bit, _gpio.IsAlternateOutput(pin.Port, pin.Bit));
 
     /// <summary>Loads an Intel HEX, .bin or ELF file (<see cref="Ch32v003Image.Load"/>) into a new CH32V003.</summary>
     public static Ch32v003Chip Load(string path) => new(Ch32v003Image.Load(path));
@@ -150,6 +197,15 @@ public sealed class Ch32v003Chip : SimulatedChip, IRiscVBus
     public override SerialMonitor? SerialOutput => _usart.Output;
 
     public override int ImageBytes => _imageBytes;
+
+    /// <summary>I2C0: I2C1's bus, SDA on PC1 and SCL on PC2.</summary>
+    public override IReadOnlyList<I2cBus> I2cBuses => [_i2c.Bus];
+
+    /// <summary>SPI0: SPI1's bus, SCK on PC5, MOSI on PC6, MISO on PC7.</summary>
+    public override IReadOnlyList<SpiBus> SpiBuses => [_spi.Bus];
+
+    /// <summary>ADC1's A0-A7 (PA2, PA1, PC4, PD2, PD3, PD5, PD6, PD4), 0 to 1023 against VDD, 3.3 V.</summary>
+    public override AnalogInputs Analog => _analog;
 
     /// <summary>The SRAM, from 0x2000_0000.</summary>
     public override byte[] Ram => _sram;
@@ -403,6 +459,21 @@ public sealed class Ch32v003Chip : SimulatedChip, IRiscVBus
             next = Math.Min(next, _sysTick.NextEvent);
         }
 
+        // the buses, the ADC and the timers wake the core through their interrupts, when the PFIC lets them in
+        foreach (var (number, at) in new[]
+        {
+            (Ch32v003Map.I2c1EventNumber, _i2c.NextEvent), (Ch32v003Map.I2c1ErrorNumber, _i2c.NextEvent),
+            (Ch32v003Map.Spi1Number, _spi.NextEvent), (Ch32v003Map.AdcNumber, _adc.NextEvent),
+            (Ch32v003Map.Tim1UpdateNumber, _tim1.NextEvent), (Ch32v003Map.Tim1CompareNumber, _tim1.NextEvent),
+            (Ch32v003Map.Tim2Number, _tim2.NextEvent),
+        })
+        {
+            if (at < next && _pfic.CouldWake(number))
+            {
+                next = at;
+            }
+        }
+
         return next;
     }
 
@@ -416,6 +487,11 @@ public sealed class Ch32v003Chip : SimulatedChip, IRiscVBus
         _sysTick.Advance();
         _iwdg.Advance();
         _wwdg.Advance();
+        _i2c.Advance();
+        _spi.Advance();
+        _adc.Advance();
+        _tim1.Advance();
+        _tim2.Advance();
         Replan();
     }
 
@@ -428,7 +504,16 @@ public sealed class Ch32v003Chip : SimulatedChip, IRiscVBus
         _pfic.SetLine(Ch32v003Map.WwdgNumber, _wwdg.InterruptPending);
         _pfic.SetLine(Ch32v003Map.Exti7To0Number, _gpio.InterruptPending);
         _pfic.SetLine(Ch32v003Map.Usart1Number, _usart.InterruptPending);
+        _pfic.SetLine(Ch32v003Map.AdcNumber, _adc.InterruptPending);
+        _pfic.SetLine(Ch32v003Map.I2c1EventNumber, _i2c.EventPending);
+        _pfic.SetLine(Ch32v003Map.I2c1ErrorNumber, _i2c.ErrorPending);
+        _pfic.SetLine(Ch32v003Map.Spi1Number, _spi.InterruptPending);
+        _pfic.SetLine(Ch32v003Map.Tim1UpdateNumber, _tim1.UpdatePending);
+        _pfic.SetLine(Ch32v003Map.Tim1CompareNumber, _tim1.ComparePending);
+        _pfic.SetLine(Ch32v003Map.Tim2Number, _tim2.UpdatePending || _tim2.ComparePending);
         _nextPeripheralEvent = Math.Min(Math.Min(_usart.NextEvent, _sysTick.NextEvent), Math.Min(_iwdg.NextEvent, _wwdg.NextEvent));
+        _nextPeripheralEvent = Math.Min(_nextPeripheralEvent, Math.Min(Math.Min(_i2c.NextEvent, _spi.NextEvent),
+            Math.Min(_adc.NextEvent, Math.Min(_tim1.NextEvent, _tim2.NextEvent))));
         _checkInterrupts = true;
     }
 
@@ -578,9 +663,9 @@ public sealed class Ch32v003Chip : SimulatedChip, IRiscVBus
         return false;
     }
 
-    /// <summary>A peripheral the simulator does not model yet: the run stops, saying so.</summary>
+    /// <summary>A peripheral the simulator does not model: the run stops, saying so.</summary>
     private void Unmodeled(string name, uint address) => Fail(string.Create(CultureInfo.InvariantCulture,
-        $"the program used {name} (its register at 0x{address:x8}), which the CH32V003 simulator does not model yet (milestone M5, wave 2)"));
+        $"the program used {name} (its register at 0x{address:x8}), which the CH32V003 simulator does not model"));
 
     private uint ReadPeripheral(uint address)
     {
@@ -622,6 +707,26 @@ public sealed class Ch32v003Chip : SimulatedChip, IRiscVBus
                     : 0;
             case >= Ch32v003Map.Extend and < Ch32v003Map.Extend + 0x400:
                 return _registers.GetValueOrDefault(address);
+            case >= Ch32v003Map.I2c1 and < Ch32v003Map.I2c1 + 0x400:
+                return Clocked("I2C1", address, _apb1Enable, Apb1I2c1, "RCC_APB1PCENR's I2C1EN")
+                    ? _i2c.Read(address - Ch32v003Map.I2c1)
+                    : 0;
+            case >= Ch32v003Map.Spi1 and < Ch32v003Map.Spi1 + 0x400:
+                return Clocked("SPI1", address, _apb2Enable, Apb2Spi1, "RCC_APB2PCENR's SPI1EN")
+                    ? _spi.Read(address - Ch32v003Map.Spi1)
+                    : 0;
+            case >= Ch32v003Map.Adc1 and < Ch32v003Map.Adc1 + 0x400:
+                return Clocked("ADC1", address, _apb2Enable, Apb2Adc1, "RCC_APB2PCENR's ADC1EN")
+                    ? _adc.Read(address - Ch32v003Map.Adc1)
+                    : 0;
+            case >= Ch32v003Map.Tim1 and < Ch32v003Map.Tim1 + 0x400:
+                return Clocked("TIM1", address, _apb2Enable, Apb2Tim1, "RCC_APB2PCENR's TIM1EN")
+                    ? _tim1.Read(address - Ch32v003Map.Tim1)
+                    : 0;
+            case >= Ch32v003Map.Tim2 and < Ch32v003Map.Tim2 + 0x400:
+                return Clocked("TIM2", address, _apb1Enable, Apb1Tim2, "RCC_APB1PCENR's TIM2EN")
+                    ? _tim2.Read(address - Ch32v003Map.Tim2)
+                    : 0;
             default:
                 if (UnmodeledName(address) is { } name)
                 {
@@ -669,6 +774,7 @@ public sealed class Ch32v003Chip : SimulatedChip, IRiscVBus
                 {
                     var offset = address - Ch32v003Map.Afio;
                     _gpio.WriteAfio(offset, Merge(_gpio.ReadAfio(offset), value, mask));
+                    CheckRemaps();
                 }
 
                 return;
@@ -698,6 +804,46 @@ public sealed class Ch32v003Chip : SimulatedChip, IRiscVBus
             case >= Ch32v003Map.Extend and < Ch32v003Map.Extend + 0x400:
                 _registers[address] = Merge(_registers.GetValueOrDefault(address), value, mask);
                 return;
+            case >= Ch32v003Map.I2c1 and < Ch32v003Map.I2c1 + 0x400:
+                if (Clocked("I2C1", address, _apb1Enable, Apb1I2c1, "RCC_APB1PCENR's I2C1EN"))
+                {
+                    var offset = address - Ch32v003Map.I2c1;
+                    _i2c.Write(offset, mask == uint.MaxValue || offset == 0x10 ? value : Merge(_i2c.Read(offset), value, mask));
+                }
+
+                return;
+            case >= Ch32v003Map.Spi1 and < Ch32v003Map.Spi1 + 0x400:
+                if (Clocked("SPI1", address, _apb2Enable, Apb2Spi1, "RCC_APB2PCENR's SPI1EN"))
+                {
+                    var offset = address - Ch32v003Map.Spi1;
+                    _spi.Write(offset, mask == uint.MaxValue || offset == 0x0C ? value : Merge(_spi.Read(offset), value, mask));
+                }
+
+                return;
+            case >= Ch32v003Map.Adc1 and < Ch32v003Map.Adc1 + 0x400:
+                if (Clocked("ADC1", address, _apb2Enable, Apb2Adc1, "RCC_APB2PCENR's ADC1EN"))
+                {
+                    var offset = address - Ch32v003Map.Adc1;
+                    _adc.Write(offset, mask == uint.MaxValue ? value : Merge(_adc.Read(offset), value, mask));
+                }
+
+                return;
+            case >= Ch32v003Map.Tim1 and < Ch32v003Map.Tim1 + 0x400:
+                if (Clocked("TIM1", address, _apb2Enable, Apb2Tim1, "RCC_APB2PCENR's TIM1EN"))
+                {
+                    var offset = address - Ch32v003Map.Tim1;
+                    _tim1.Write(offset, mask == uint.MaxValue ? value : Merge(_tim1.Read(offset), value, mask));
+                }
+
+                return;
+            case >= Ch32v003Map.Tim2 and < Ch32v003Map.Tim2 + 0x400:
+                if (Clocked("TIM2", address, _apb1Enable, Apb1Tim2, "RCC_APB1PCENR's TIM2EN"))
+                {
+                    var offset = address - Ch32v003Map.Tim2;
+                    _tim2.Write(offset, mask == uint.MaxValue ? value : Merge(_tim2.Read(offset), value, mask));
+                }
+
+                return;
             default:
                 if (UnmodeledName(address) is { } name)
                 {
@@ -714,14 +860,27 @@ public sealed class Ch32v003Chip : SimulatedChip, IRiscVBus
 
     private static string? UnmodeledName(uint address) => address switch
     {
-        >= Ch32v003Map.Tim2 and < Ch32v003Map.Tim2 + 0x400 => "TIM2",
-        >= Ch32v003Map.I2c1 and < Ch32v003Map.I2c1 + 0x400 => "I2C1",
-        >= Ch32v003Map.Adc1 and < Ch32v003Map.Adc1 + 0x400 => "ADC1",
-        >= Ch32v003Map.Tim1 and < Ch32v003Map.Tim1 + 0x400 => "TIM1",
-        >= Ch32v003Map.Spi1 and < Ch32v003Map.Spi1 + 0x400 => "SPI1",
         >= Ch32v003Map.Dma1 and < Ch32v003Map.Dma1 + 0x400 => "DMA1",
         _ => null,
     };
+
+    /// <summary>
+    /// AFIO_PCFR1's remaps of I2C1 (I2C1_RM, I2C1REMAP1), TIM1 (TIM1_RM, TIM1_1_RM) and TIM2 (TIM2_RM) move their pins,
+    /// which the simulator does not model: the run stops, saying so (USART1's is modeled; SPI1_RM moves only NSS).
+    /// </summary>
+    private void CheckRemaps()
+    {
+        var pcfr1 = _gpio.ReadAfio(0x04);
+        var remapped = (pcfr1 & 0x0040_0002) != 0 ? "I2C1 (I2C1_RM, I2C1REMAP1)"
+            : (pcfr1 & 0x0080_00C0) != 0 ? "TIM1 (TIM1_RM, TIM1_1_RM)"
+            : (pcfr1 & 0x300) != 0 ? "TIM2 (TIM2_RM)"
+            : null;
+        if (remapped is not null)
+        {
+            Fail($"the program remapped {remapped} in AFIO_PCFR1, which the CH32V003 simulator does not model: it has " +
+                "their default pins");
+        }
+    }
 
     private bool GpioClocked(int port, uint address) => port switch
     {
@@ -829,6 +988,31 @@ public sealed class Ch32v003Chip : SimulatedChip, IRiscVBus
             _usart.Reset();
         }
 
+        if ((apb2 & Apb2Adc1) != 0)
+        {
+            _adc.Reset();
+        }
+
+        if ((apb2 & Apb2Tim1) != 0)
+        {
+            _tim1.Reset();
+        }
+
+        if ((apb2 & Apb2Spi1) != 0)
+        {
+            _spi.Reset();
+        }
+
+        if ((apb1 & Apb1Tim2) != 0)
+        {
+            _tim2.Reset();
+        }
+
+        if ((apb1 & Apb1I2c1) != 0)
+        {
+            _i2c.Reset();
+        }
+
         if ((apb1 & Apb1Wwdg) != 0)
         {
             _wwdg.ResetRegisters();
@@ -857,6 +1041,8 @@ public sealed class Ch32v003Chip : SimulatedChip, IRiscVBus
         CheckLatency();
         if (hclk != _hclk)
         {
+            _tim1.Advance(); // the timers count the clock they had up to now
+            _tim2.Advance();
             _cycleFraction = _cycleFraction * hclk / _hclk;
             _hclk = hclk;
             _sysTick.ClockChanged();

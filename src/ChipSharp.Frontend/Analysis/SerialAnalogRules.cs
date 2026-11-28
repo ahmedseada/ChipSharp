@@ -11,7 +11,8 @@ namespace ChipSharp.Frontend.Analysis;
 /// <item>the capability "pullDown" (true when the chip has pull-down resistors): Pin.Input(pin, Pull.Down) is a problem on a chip without;</item>
 /// <item>the capabilities "uart" (how many serial ports), "adc" (how many analog inputs), "pwm" (how many PWM
 /// outputs) and "consoleInput" (true when the console reads too): a call of a class the target has none of is a
-/// problem, and so is Console.ReadLine, which makes a string, on a target without a heap;</item>
+/// problem, and so is Console.ReadLine, which makes a string, on a target without a heap; Adc.Temperature on a chip
+/// without a temperature sensor ("adcTemperature": false, the CH32V003) is one too;</item>
 /// <item>"pinFunctions", the pins each can use ("uart1.tx": [4, 8, 20, 24], "adc": [26, 27, 28, 29], "pwm": [...]; and
 /// "pin", the pins Pin.Output, Input, Write, Toggle and Read can use on a board that keeps some pins for itself (the
 /// ESP32-C5-DevKitC's strapping, flash and USB pins), and "pinEvent", the pins Pin.Watch and its kin can watch on a chip
@@ -101,14 +102,14 @@ internal static class SerialAnalogRules
 
             case Adc:
                 return Count(target, "adc") == 0 ? Unsupported.NoHardware(Adc, "analog inputs (an ADC)", target.Name)
+                    : callee.Name == "Temperature" && IsFalse(target, "adcTemperature")
+                        ? Unsupported.NoTemperatureSensor(target.Name)
                     : callee.ParameterTypes.Count == 1 ? PinProblem(target, "adc", constant(0), "an analog input")
                     : null;
 
             case Pwm:
                 return Count(target, "pwm") == 0 ? Unsupported.NoHardware(Pwm, "PWM outputs", target.Name)
-                    : callee.Name == "Duty" && target.Capabilities.TryGetValue("double64", out var double64)
-                        && string.Equals(double64, "false", StringComparison.OrdinalIgnoreCase)
-                        ? Unsupported.DutyWithoutDouble(target.Name)
+                    : callee.Name == "Duty" && IsFalse(target, "double64") ? Unsupported.DutyWithoutDouble(target.Name)
                     : PinProblem(target, "pwm", constant(0), "a PWM output")
                         ?? (callee.Name == "Output" && callee.ParameterTypes.Count == 2
                             ? FrequencyProblem(target, constant(1)) : null);
@@ -148,6 +149,11 @@ internal static class SerialAnalogRules
             && (value < lowest || value > highest)
             ? Unsupported.PwmFrequency(target.Name, value, lowest, highest)
             : null;
+
+    /// <summary>Whether the target says the capability is false ("double64": false), as opposed to true or not saying.</summary>
+    private static bool IsFalse(TargetDescription target, string capability) =>
+        target.Capabilities.TryGetValue(capability, out var value)
+        && string.Equals(value, "false", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>A count capability: "uart": 2 is 2, true is 1; false, none or anything else is 0.</summary>
     private static int Count(TargetDescription target, string capability) =>

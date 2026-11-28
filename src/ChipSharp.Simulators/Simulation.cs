@@ -356,7 +356,10 @@ public static partial class Simulation
 
         On the ESP32-C5 the same options reach I2C0 and SPI0 (GP-SPI2) on whatever pins the program gives them, a latch or
         chip select as GPIOn (--spi 0=74hc595@GPIO23), and the analog inputs GPIO1-GPIO6 (0 to 3.3 V, 12 bits: 1.65V reads
-        2048); its PWM outputs (the LEDC) are measured on their pins like the STM8S103's and the PFS154's.
+        2048); its PWM outputs (the LEDC) are measured on their pins like the STM8S103's and the PFS154's. On the CH32V003
+        they reach I2C0 (I2C1: SDA PC1, SCL PC2), SPI0 (SPI1: SCK PC5, MOSI PC6, MISO PC7) and the analog inputs A0-A7
+        (PA2, PA1, PC4, PD2, PD3, PD5, PD6, PD4: 0 to 3.3 V, 10 bits, 1.65V reads 512); TIM1's and TIM2's channels are
+        measured as PWM on their pins.
 
         Output lines:
 

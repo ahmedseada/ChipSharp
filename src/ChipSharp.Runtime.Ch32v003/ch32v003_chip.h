@@ -2,7 +2,8 @@
 // the time on SysTick, the hooks of the interrupts the runtime takes, the few helpers every file uses). Only the
 // runtime's own files include it; the hardware contract's functions are in ch32v003_runtime.c (start-up, SysTick, the
 // delays, the clock, registers, what runs before the program stops), ch32v003_pins.c (pins, pulls, the pin event),
-// ch32v003_timer.c (the timer event), ch32v003_usart.c (USART1: the console both ways, Uart, the uart event) and
+// ch32v003_timer.c (the timer event), ch32v003_usart.c (USART1: the console both ways, Uart, the uart event),
+// ch32v003_i2c.c (I2C1), ch32v003_spi.c (SPI1), ch32v003_adc.c (ADC1), ch32v003_pwm.c (PWM on TIM1 and TIM2) and
 // ch32v003_failures.c (what .NET would throw, said on the console). The facts and their sources are in
 // targets/chip/ch32v003.json: WCH's CH32V003 Reference Manual (RM, V1.5), its datasheet (DS, V1.8) and the QingKe V2
 // Microprocessor Manual (QKV2, V1.1).
@@ -63,12 +64,15 @@ typedef unsigned long long u64;
 #define CH32_BSHR(pin) (*(volatile u32 *)(CH32_PORT(pin) + 0x10u))
 #define CH32_BCR(pin) (*(volatile u32 *)(CH32_PORT(pin) + 0x14u))
 
-// CFGLR's four bits of a pin (RM 7.3, GPIOx_CFGLR): MODE (1:0) 00 input, 01 output at up to 10 MHz; CNF (3:2) of an
-// input 01 floating, 10 with a pull (OUTDR's bit: 1 up, 0 down), of an output 00 push-pull, 10 a peripheral's push-pull
+// CFGLR's four bits of a pin (RM 7.3, GPIOx_CFGLR): MODE (1:0) 00 input, 01 output at up to 10 MHz, 11 at up to 30
+// MHz; CNF (3:2) of an input 00 analog, 01 floating, 10 with a pull (OUTDR's bit: 1 up, 0 down), of an output 00
+// push-pull, 10 a peripheral's push-pull, 11 a peripheral's open-drain
+#define CH32_CFG_ANALOG 0x0u
 #define CH32_CFG_OUTPUT 0x1u
 #define CH32_CFG_FLOATING 0x4u
 #define CH32_CFG_PULL 0x8u
 #define CH32_CFG_ALTERNATE 0x9u
+#define CH32_CFG_ALTERNATE_FAST 0xbu
 
 // The entries of the program's [Interrupt] methods the runtime calls, by the numbers of the target's "interrupts" table
 #define TIMER_EVENT chipsharp_isr_irq39
@@ -116,6 +120,15 @@ static inline void ch32_interrupts_back(u32 enabled)
     {
         __asm__ volatile("csrsi mstatus, 8" : : : "memory");
     }
+}
+
+// A pin's four bits of CFGLR, with interrupts off: a handler may change another pin of the same port.
+static inline void ch32_configure(chipsharp_i32 pin, u32 bits)
+{
+    u32 shift = 4u * ((u32)pin & 7u);
+    u32 enabled = ch32_interrupts_off();
+    CH32_CFGLR(pin) = (CH32_CFGLR(pin) & ~(0xfu << shift)) | (bits << shift);
+    ch32_interrupts_back(enabled);
 }
 
 // x * (2^a + 2^b) as two shifts and an add, a handful of instructions: written plainly (x * 6, or the shifts and the

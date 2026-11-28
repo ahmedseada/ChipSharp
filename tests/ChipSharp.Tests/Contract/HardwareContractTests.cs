@@ -210,16 +210,35 @@ public sealed partial class HardwareContractTests : IDisposable
     [PicoFact]
     public void The_CH32V003s_runtime_defines_every_function_its_target_has_with_the_contracts_types()
     {
-        var ch32 = Targets.Load("ch32v003-evt");
+        // all of them at once, the buses, the analog inputs and PWM with the console's every type, do not fit in the
+        // CH32V003's 16 KB (a program has only those it uses): a board of the chip with 32 KB, for the link alone
+        var ch32 = new TargetLoader(TargetsWith("ch32v003-contract.json", """
+            { "name": "ch32v003-contract", "inherits": "ch32v003-evt", "memory": { "flash": { "size": "32K" } } }
+            """)).Load("ch32v003-contract");
 
         var elf = Link(ch32, new ClangToolchain(new ClangToolchainOptions
         {
             OutputFolder = _scratch, ProgramName = "Contract", UseCache = false,
         }));
 
-        // all of them at once fit the 16 KB too
         var symbols = ElfFile.Read(elf).Symbols;
         Assert.All(Referenced(ch32), name => Assert.True(symbols.ContainsKey(name), $"{name} is not in the program"));
+    }
+
+    /// <summary>The shipped target files, copied into the scratch folder, with a board file of the test's.</summary>
+    private string TargetsWith(string board, string json)
+    {
+        var targets = Path.Combine(_scratch, "targets");
+        foreach (var file in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "targets"), "*.json",
+            SearchOption.AllDirectories))
+        {
+            var copy = Path.Combine(targets, Path.GetRelativePath(Path.Combine(AppContext.BaseDirectory, "targets"), file));
+            Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+            File.Copy(file, copy, overwrite: true);
+        }
+
+        File.WriteAllText(Path.Combine(targets, "board", board), json);
+        return targets;
     }
 
     [SdccFact]

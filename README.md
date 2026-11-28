@@ -185,11 +185,12 @@ The `"capabilities"` decide what a program may use on the chip:
 | `console` | Whether `Console.Write` has somewhere to go | UART0 | USB Serial/JTAG | USART0 | none | UART1 | USART1 | standard output | none |
 | `consoleInput` | Whether `Console.Read` and `Console.ReadLine` have something to read | UART0 | USB Serial/JTAG | USART0 | none | UART1 | USART1 | not yet | none |
 | `clock` | Whether a timer counts time for `DateTime.Now`, `Stopwatch`, `Environment.TickCount` and `Clock.Start` (see [Date and time](#date-and-time)) | the timer's microseconds | SYSTIMER's microseconds | Timer1's half microseconds | T16's microseconds | TIM1's microseconds | SysTick's sixths of a microsecond | Windows' clock | none |
-| `uart`, `adc`, `pwm` | How many serial ports, analog inputs and PWM outputs `ChipSharp.Hardware` can use (see [Hardware](#hardware)); `"pinFunctions"` lists their pins (and `"pinNames"`, the Uno's, the names check's messages give them) | 2, 4, 16 | 1, 6, 6 | 1, 6, 5 | 0, 0, 2 | 1, 5, 3 | 1, 0, 0 | none | none |
+| `uart`, `adc`, `pwm` | How many serial ports, analog inputs and PWM outputs `ChipSharp.Hardware` can use (see [Hardware](#hardware)); `"pinFunctions"` lists their pins (and `"pinNames"`, the Uno's, the names check's messages give them) | 2, 4, 16 | 1, 6, 6 | 1, 6, 5 | 0, 0, 2 | 1, 5, 3 | 1, 8, 7 (the board's pins: 6 and 6) | none | none |
 | `unalignedAccess` | Whether a word may be read at any address; without it `MemoryMarshal.Read` reads byte by byte and `MemoryMarshal.Cast` checks alignment | no | no | yes | yes | yes | no | yes | no |
 | `stackCheck` | The functions that can recurse check the stack, so a stack overflow says `Stack overflow.` instead of locking the core up | yes | yes | not yet | yes | yes | yes | (Windows' guard page) | yes |
 | `narrowing` | Arithmetic in 8 or 16 bits where the values provably fit and the result is C#'s (see [Narrowing](#narrowing)); when not given, on for a chip with 2-byte pointers (the AVR) only | no | no | yes | yes | yes | no | no | no |
-| `i2c`, `spi` | Whether `I2c` and `Spi` have buses (see [Hardware](#hardware)); the file's `"i2c"` and `"spi"` give each bus's pins and clocks | 2 each | 1 each | 1 each | none | 1 each | none (wave 2) | none | none |
+| `i2c`, `spi` | Whether `I2c` and `Spi` have buses (see [Hardware](#hardware)); the file's `"i2c"` and `"spi"` give each bus's pins and clocks | 2 each | 1 each | 1 each | none | 1 each | 1 each | none | none |
+| `adcTemperature` | `false` where the chip has no temperature sensor: `chipsharp check` refuses `Adc.Temperature`. Not given: it has one (with `"adc"`) | yes | yes | yes | | | no | | |
 | `pullDown` | Whether the chip has pull-down resistors: `Pin.Input(pin, Pull.Down)` (see [Pins](#pins)); every chip has pull-ups, and `chipsharp check` refuses a constant `Pull.Down` where this is false | yes | yes | no | no | no | yes | no | no |
 | `double64` | Whether the C a code generator writes has a 64-bit `double`; `false` where it is SDCC's (see [Limits of the two chips](#limits-of-the-two-chips)). Not given: true | yes | yes | yes | no | no | yes | yes | yes |
 | `hwMultiply`, `hwDivide`, `fpu`, `atomics`, `romFloat` | Describe the chip; the code itself follows the file's `triple`, `cpu` and `clang` flags (soft float on `armv6m` and `avr`; the AVR's `mul` is 8 x 8 bits, so `hwMultiply` is false) | | |  | | |  | | |
@@ -967,8 +968,8 @@ implements the hardware contract: the pins and their pulls (up and down), the de
 SysTick, the pin event on EXTI, and USART1 as the console both ways, serial port 0 and the uart event. Every program
 of the corpora that makes no object compiles and links for the chip, but six too large for its flash; the build writes
 the image `bin` and `chipsharp flash` writes it through a WCH-LinkE (see
-[Flashing the CH32V003](#flashing-the-ch32v003)). I2C, SPI, the ADC and PWM come with wave 2: until then the target
-says it has none, and `chipsharp check` refuses a program that uses them.
+[Flashing the CH32V003](#flashing-the-ch32v003)). Wave 2 gives it the contract's I2C, SPI, analog inputs and PWM, in
+the runtime and in chipsim, and `ChipSharp.Components`' drivers run on it unchanged (below).
 
 - **Memory.** The program is linked at the flash, `0x08000000`, where a programmer writes it: the vector table, the trap
   entry, the code and constants, then `.data`'s starting values. The core starts at the flash's alias, `0x00000000`, and
@@ -1015,23 +1016,55 @@ says it has none, and `chipsharp check` refuses a program that uses them.
     every 358 s even when nothing else reads it). The delays sleep (`wfi`) until it; `Stopwatch`, `Environment.TickCount64`
     and `DateTime` (from `Clock.Start`) read the count; the timer event (`Timing.Every...`, `After...`) runs on its
     interrupt, numbered past the PFIC's (`"interrupts.timer"`: 39) as the Uno's and the STM8's are, since the runtime's
-    SysTick handler decides when the event has come. TIM1 and TIM2 stay free for PWM.
+    SysTick handler decides when the event has come. TIM1 and TIM2 are left to PWM (below).
   - **USART1** on PD5 (TX) and PD6 (RX), its default pins, 8N1 at 48 MHz / BRR (733 to 3000000 baud; 115200 is BRR
     417, 0.08% slow; 9600 exact): the console (`Console.Write` and `WriteLine`, `Console.Read`, the failures' messages,
     .NET's words), `Uart` port 0 with a receive buffer of 16 bytes its interrupt fills, and the uart event (40, past the
     PFIC's: USART1's handler fills the buffer, then runs the event on a watched port). A WCH-LinkE's RX on PD5 brings
     the console to the LinkE's own USB serial port.
+  - **I2C1** is `I2c`'s bus 0, the controller, on **PC1 (SDA, 17)** and **PC2 (SCL, 18)**, its default pins (its remaps
+    put it on PD0 and PD1, SWIO, or on PC6 and PC5, SPI1's): ST's STM32F1 and STM8 controller under WCH's names, so the
+    transfers are the STM8's (SB, ADDR or AF, TxE and BTF, the last bytes of a read not acknowledged). 5861 Hz to 100
+    kHz in standard mode, 48 MHz / (2 * CCR); above, fast mode to 400 kHz, 48 MHz / (3 * CCR); both 100 and 400 kHz are
+    exact. The pins are open-drain with no pull-up of the chip's (it pulls up an input only): the bus needs its
+    resistors. No answer, a refused byte or a bus that does not move for 1 ms and 50 periods returns `false`, the
+    controller reset.
+  - **SPI1** is `Spi`'s bus 0 on **PC5 (SCK, 21)**, **PC6 (MOSI, 22)** and **PC7 (MISO, 23)**, `tx` or `rx` -1 for
+    none, modes 0 to 3, at 48 MHz / 2 to 256 (24 MHz to 187.5 kHz), the fastest at or below the frequency asked for (1
+    MHz gives 750 kHz); NSS in software, so PC1 stays I2C's.
+  - **ADC1**'s eight inputs **A0-A7**: PA2 (2), PA1 (1), PC4 (20), PD2 (26), PD3 (27), PD5 (29), PD6 (30), PD4 (28), in
+    10 bits (0 to 1023) against VDD; `Adc.Volts` takes VDD as 3.3 V, as the WCH-LinkE powers the board (5 V from its
+    USB-C port makes the volts 3.3/5 of the truth). As WCH's examples: HCLK / 8, 241 cycles a sample, calibrated on the
+    first `Adc.Input`; a reading takes 42 microseconds, interrupts off. PA1 and PA2 are the board's crystal (its check
+    refuses them), PD5 and PD6 USART1's, the console's. The chip has **no temperature sensor** (ADC1's two inner
+    channels are its 1.2 V reference and its calibration voltage): `chipsharp check` refuses `Adc.Temperature`
+    (`"adcTemperature": false`), and a call it cannot see stops the program saying so.
+  - **PWM** on **TIM1**'s channels 1-4, PD2 (26), PA1 (1), PC3 (19), PC4 (20), and **TIM2**'s 1-3, PD4 (28), PD3 (27),
+    PC0 (16), the pins of their default mapping (TIM2's channel 4 is PD7, NRST). SysTick keeps the time, so both timers
+    are PWM's: each runs at one frequency, its channels' (a second one stops the program: `Pin 16 shares TIM2 with pin
+    28, which runs at 1000 Hz ...`), from 1 Hz to 24 MHz, HCLK / (PSC + 1) / (ATRLR + 1) with the most counts a period
+    (1 kHz: 48000 counts; a servo's 50 Hz: 64000 counts of 0.3125 us), PWM mode 1 with the compare values preloaded, so
+    a new duty or pulse starts with the next period. TIM1, the advanced timer, drives nothing until BDTR's MOE is set,
+    which `Pwm.Output` does. `Pwm.Duty` takes its double apart in whole numbers: RV32EC has no float, and the
+    compiler's soft multiplication and addition alone would take 3 KB.
   - **The program's end** sends what USART1 still holds, then turns interrupts off (mstatus.MIE and the PFIC's), so the
     `wfi` of the stop sleeps for good: a program's events end with it, as on the Uno (a program whose events should go
-    on keeps `Main` in a loop). A failure says why on the console, then stops at `ebreak`.
+    on keeps `Main` in a loop); PWM outputs go on. A failure says why on the console, then stops at `ebreak`.
+- **ChipSharp.Components** runs unchanged, as on the other chips but for the pins: `Lcd` on I2C1 to a PCF8574
+  backpack at 0x27 (6.6 KB of flash, 80 bytes of SRAM, with the numbers' text), `Ds1307` with `DateTime` both ways,
+  `Read` and `Write` (10.2 KB, 76 bytes: what did not fit the STM8's 8 KB fits here), `SevenSegment` on seven pins and
+  its patterns to a 74HC595 over SPI1 (3.3 KB, 56 bytes); an analog input with `Adc.Volts` and two PWM outputs take
+  9.7 KB, with the soft double of the volts and the console's numbers.
 - **Tests.** The target files and the flags, the linker script; the `.elf` of a program (the vector table's words at
   `0x08000000`, the code in flash and the variables in SRAM, RV32EC code with no M instruction and no register above x15
   as `llvm-objdump` reads it, the ilp32e stack alignment in its attributes, the start-up, the 40-byte trap frame, the
   chip's first steps, helpers that call nothing); every corpus program, linked, and run against .NET in the backend
   conformance suite ([What runs on the CH32V003](#what-runs-on-the-ch32v003)); the helpers built for the PC against .NET's
   arithmetic; WCH's SVD and the headers, compiled with clang for RV32EC; the runtime linked with every function its
-  target has. The conformance suite runs in `chipsim ch32v003` the 16 cases the target has the guards of (all but
-  I2C, SPI, the ADC and PWM) and passes them; the examples run there too
+  target has (on a 32 KB board of the chip: all of them at once, with the console's every type, do not fit in 16 KB);
+  `chipsharp check`'s pins, clocks and frequencies. The conformance suite runs every case in `chipsim ch32v003`, I2C
+  to an MPU-6050, SPI through a loopback, an analog input (PD4) and a PWM output (PC4, TIM1's channel 4) among them,
+  and passes them; the components and the examples run there too
   ([Examples for the CH32V003](#examples-for-the-ch32v003)).
 
 ### What runs on the CH32V003
@@ -1143,8 +1176,14 @@ manual give:
   stops the run, as the chip would ignore it), FLASH_ACTLR (48 MHz without its wait state stops the run), GPIOA/C/D
   (`PA1`, `PA2`, `PC0`-`PC7`, `PD0`-`PD7`: CFGLR's modes, the pulls by OUTDR, BSHR, BCR, LCKR; PD7 as NRST and PD1 as
   SWIO refuse to be outputs), AFIO (USART1's remap, EXTICR), EXTI, USART1 (`USART1: Hello`, `--send`, `--usart1 file`;
-  what it sends leaves the chip only through an alternate-function TX pin), IWDG and WWDG. TIM1, TIM2, I2C1, SPI1, ADC1
-  and DMA1 come with M5's wave 2: a program that touches them stops, saying so.
+  what it sends leaves the chip only through an alternate-function TX pin), IWDG and WWDG; I2C1 (the STM32F1's
+  controller, step by step at its clock) and SPI1 with the shared devices (`--i2c 0:0x27=lcd1602`, `--spi
+  0=74hc595@PC4`, `--spi 0=loopback`: see [Buses in the simulator](#buses-in-the-simulator)), which see the bus only
+  through alternate-function pins, as on the chip; ADC1 (`--adc PD4=1.65V@10ms`, 0 to 3.3 V against VDD, its
+  calibration, sample times and ADCPRE's clock); TIM1 and TIM2 counting up with their output compare modes, preloads,
+  TIM1's MOE and repetition counter, their channels' edges worked out between events and measured as PWM (`PC4 PWM
+  1000.00 Hz, duty 25.00% (250.00 us high)`). DMA1 is not modeled, nor the remaps of I2C1, TIM1 and TIM2, nor input
+  capture: a program that uses them stops, saying so.
 - **The stops**: `ebreak` (the failure stop), a trap with no handler, a watchdog or a software reset fail (exit code
   3); `wfi` with interrupts off ends the run once USART1 has sent what it holds, and with interrupts on once nothing
   can come.
@@ -1177,7 +1216,7 @@ Every chip is built the same way, so that a new one is data and one runtime, not
   runs on a 128-byte Padauk too. The Pico and the Uno pass all 16; the PFS154 runs in `chipsim` the 9 its target has the
   guards of and passes 7, two skipped as too big for it (see [The PFS154's runtime](#the-pfs154s-runtime)); the STM8S103
   runs all 16 in `chipsim`, which has its I2C, SPI and ADC with devices and voltages, and passes them; the CH32V003
-  runs in `chipsim` the 16 its target has the guards of (no I2C, SPI, ADC or PWM before M5's wave 2) and passes them.
+  runs every case in `chipsim`, its I2C, SPI, ADC and PWM with the same devices and voltages, and passes them.
 - **Chips as data** (`src/ChipSharp.Chips`): a chip's registers (address, size, access, reset value, fields and their
   named values), interrupts, ports, pins and their functions, and memory, read from ChipSharp's own JSON description
   (`chips/pfs154.json`, `chips/stm8s103f3.json`, written from the datasheets) or from a vendor's CMSIS-SVD file (the
@@ -1642,6 +1681,8 @@ var celsius = Adc.Temperature();    // the chip's own sensor: 27 - (volts - 0.70
 
 The Pico's analog inputs are GPIO 26, 27 and 28, and 29, which measures a third of VSYS. A reading takes 2
 microseconds, with interrupts off; the temperature sensor needs no `Input` and is not calibrated (a few degrees off).
+The CH32V003's are A0-A7 (PA2, PA1, PC4, PD2, PD3, PD5, PD6, PD4), 10 bits against VDD (3.3 V), and it has no
+temperature sensor: `chipsharp check` refuses `Adc.Temperature` there (see [CH32V003](#ch32v003)).
 The Uno's are A0 to A5 (pins 14 to 19), read in its 10 bits: `Adc.Read(14)` is 0 to 1023 (5 V), `Adc.Volts` reading *
 5 / 1024, so the volts are the same on both chips and the readings each chip's own (see [Arduino Uno](#the-chips-timers-clock-and-buses)).
 
@@ -1668,7 +1709,8 @@ Unhandled exception. System.InvalidOperationException: GPIO 17 shares PWM slice 
 The Uno's PWM pins are D3, D5, D6 and D11, on two 8-bit timers at a few frequencies (the nearest is taken), and D9,
 whose edges Timer1's compare times to the half microsecond, the servo's pin: the same code runs there with `Pwm.Output(9,
 50)` (see [Arduino Uno](#the-chips-timers-clock-and-buses)). Its timers are shared as the Pico's slices: `Pin 6 shares Timer0
-with pin 5, which runs at 1000 Hz, ...`.
+with pin 5, which runs at 1000 Hz, ...`. The CH32V003's are TIM1's channels on PD2, PA1, PC3 and PC4 and TIM2's on PD4,
+PD3 and PC0, one frequency a timer, 1 Hz to 24 MHz (see [CH32V003](#ch32v003)).
 
 ### I2C
 
@@ -1682,7 +1724,7 @@ if (I2c.WriteRead(0, 0x68, register, id)) Console.WriteLine($"0x{id[0]:X2}");   
 
 | Method | What it does |
 |---|---|
-| `I2c.Open(bus, sda, scl, frequency)` | Sets the bus up on its pins, with the chip's pull-ups on, its clock from 2 kHz to 1 MHz (100 kHz standard mode, 400 kHz fast mode, 1 MHz fast mode plus). The Pico's bus 0 (I2C0) has SDA on GPIO 0, 4, 8, ..., 28 and SCL on the pin after each; bus 1 (I2C1) SDA on GPIO 2, 6, 10, ..., 26 and SCL on the pin after. The Uno's one bus 0 has SDA on A4 (18) and SCL on A5 (19), 490 Hz to 400 kHz |
+| `I2c.Open(bus, sda, scl, frequency)` | Sets the bus up on its pins, with the chip's pull-ups on, its clock from 2 kHz to 1 MHz (100 kHz standard mode, 400 kHz fast mode, 1 MHz fast mode plus). The Pico's bus 0 (I2C0) has SDA on GPIO 0, 4, 8, ..., 28 and SCL on the pin after each; bus 1 (I2C1) SDA on GPIO 2, 6, 10, ..., 26 and SCL on the pin after. The Uno's one bus 0 has SDA on A4 (18) and SCL on A5 (19), 490 Hz to 400 kHz; the CH32V003's SDA on PC1 (17) and SCL on PC2 (18), 5861 Hz to 400 kHz |
 | `I2c.Write(bus, address, data)` | Sends the bytes of a `ReadOnlySpan<byte>` to the device at a 7-bit address (0 to 127) |
 | `I2c.Read(bus, address, data)` | Fills a `Span<byte>` from the device |
 | `I2c.WriteRead(bus, address, write, read)` | Both in one transfer, a repeated start between and no stop: how a device's register is read (its number, then its value) |
@@ -1706,7 +1748,7 @@ Pin.Write(17, true);
 
 | Method | What it does |
 |---|---|
-| `Spi.Open(bus, sck, tx, rx, frequency, mode)` | Sets the bus up as its controller: 8 bits, most significant first, the clock the nearest the chip makes at or below `frequency` (2 kHz to 62.5 MHz), SPI `mode` 0 to 3; -1 for no `rx` (a device that only listens) or no `tx`. The Pico's bus 0 (SPI0) has SCK on GPIO 2, 6, 18 or 22, TX on 3, 7, 19 or 23, RX on 0, 4, 16 or 20; bus 1 (SPI1) SCK on 10, 14 or 26, TX on 11, 15 or 27, RX on 8, 12, 24 or 28. The Uno's one bus 0 has SCK on D13, TX on D11, RX on D12, 125 kHz to 8 MHz (16 MHz / 2 to 128) |
+| `Spi.Open(bus, sck, tx, rx, frequency, mode)` | Sets the bus up as its controller: 8 bits, most significant first, the clock the nearest the chip makes at or below `frequency` (2 kHz to 62.5 MHz), SPI `mode` 0 to 3; -1 for no `rx` (a device that only listens) or no `tx`. The Pico's bus 0 (SPI0) has SCK on GPIO 2, 6, 18 or 22, TX on 3, 7, 19 or 23, RX on 0, 4, 16 or 20; bus 1 (SPI1) SCK on 10, 14 or 26, TX on 11, 15 or 27, RX on 8, 12, 24 or 28. The Uno's one bus 0 has SCK on D13, TX on D11, RX on D12, 125 kHz to 8 MHz (16 MHz / 2 to 128); the CH32V003's SCK on PC5 (21), TX on PC6 (22), RX on PC7 (23), 187.5 kHz to 24 MHz (48 MHz / 2 to 256) |
 | `Spi.Write(bus, data)` | Sends the bytes, and drops what comes back |
 | `Spi.Read(bus, data)` | Fills the span with what the device sends, sending zeros |
 | `Spi.Transfer(bus, write, read)` | Both at once, a byte back for each byte sent (the two spans may be one) |
@@ -1822,8 +1864,9 @@ SDA and SCL to 5 V: take them off, use a level shifter, or a DS3231, which runs 
 ### Buses in the simulator
 
 `tools/rp2040-sim/run.mjs` puts simulated devices on the buses (`tools/rp2040-sim/devices`; `devices/catalog.mjs` is
-what `tools/avr-sim/run.mjs` shares of them, for the Uno's bus 0: `--i2c 0:0x27=lcd1602`, `--spi 0=74hc595@D10`), and
-prints what the buses do with the pin changes:
+what `tools/avr-sim/run.mjs` shares of them, for the Uno's bus 0: `--i2c 0:0x27=lcd1602`, `--spi 0=74hc595@D10`; chipsim
+has them in C#, for the STM8S103, the ESP32-C5 and the CH32V003: `chipsim ch32v003 Name.bin --i2c 0:0x27=lcd1602
+--spi 0=74hc595@PC4`), and prints what the buses do with the pin changes:
 
 | Option | Device |
 |---|---|
@@ -2248,5 +2291,5 @@ of its own (`src/ChipSharp.Backend.Llvm/LlvmStackChecks.cs`).
 | M6 (done) | C backend through SDCC: the Padauk PFS154 (2K words, 128 bytes of RAM) and the STM8S103 (8 KB, 1 KB), no heap, 32-bit `double` refused; the chips as data, a hardware contract with a conformance suite, the runtimes, `chipsim`, the flashers (`easypdkprog`, `stm8flash`) and examples (see [PFS154 and STM8S103](#pfs154-and-stm8s103-through-c-and-sdcc)) |
 | M7 (done) | Arduino Uno: the ATmega328P, an 8-bit AVR with 2 KB of RAM and no heap, through the LLVM in Zig; constants in flash, 8- and 16-bit arithmetic, its pins, timers, clock, serial port, I2C, SPI, ADC and PWM, `chipsharp flash` with avrdude, Wokwi circuits and examples (see [Arduino Uno](#arduino-uno)) |
 | M4 (done) | ESP32-C5 (RISC-V): its target files, the llvm code generator for riscv32, the start-up, Espressif's SVD through the shared generator, `chipsim esp32c5`, the ESP image (byte for byte esptool's) and the esptool flasher, the runtime (pins with pulls, events, the SYSTIMER clock, the USB Serial/JTAG console, UART0, a 224 KB heap with the collector, I2C, SPI, the ADC and PWM), the whole corpus on the simulated chip and 8 examples; not yet tried on a board (see [ESP32-C5](#esp32-c5)) |
-| M5 (under way) | CH32V003, C# on a 10-cent chip with 2 KB of RAM: M2-style code and the M3 pieces that need no heap (generics over values, spans, fixed and printed text, record structs). Done: its target files, the riscv32e runtime and the start-up, WCH's SVD through the shared generator, every corpus program linked, `chipsim ch32v003`, the chip's runtime (pins and pulls, SysTick's delays, clock and timer event, the pin event, USART1's console and serial port) passing the conformance suite in it, six examples (see [CH32V003](#ch32v003)). Next: I2C, SPI, the ADC and PWM (wave 2) |
+| M5 (under way) | CH32V003, C# on a 10-cent chip with 2 KB of RAM: M2-style code and the M3 pieces that need no heap (generics over values, spans, fixed and printed text, record structs). Done: its target files, the riscv32e runtime and the start-up, WCH's SVD through the shared generator, every corpus program linked, `chipsim ch32v003`, the chip's runtime (pins and pulls, SysTick's delays, clock and timer event, the pin event, USART1's console and serial port; I2C1, SPI1, ADC1 and PWM on TIM1 and TIM2) passing the whole conformance suite in it, `ChipSharp.Components` on it (`Ds1307` with `DateTime` too), six examples, the traffic light among them (see [CH32V003](#ch32v003)). Next: the LCD and servo examples |
 | Later | Catching exceptions (`try`/`catch`); more chips, and an interpreter mode for the smallest |
