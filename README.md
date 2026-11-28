@@ -2094,11 +2094,12 @@ period differs from the one before, rather than edge by edge:
 
 | Command | What it does |
 |---|---|
-| `chipsharp build <program.dll> [-t <target>] [-o <folder>] [--keep] [--verify-heap] [--no-cache] [--quiet-notes]` | Compiles the program for a target (default `host`) into `chipsharp-output\<target>\` (or `-o`): prints the file (`.exe`, `.uf2`) and what it takes of the chip. `--keep` also writes the TIR (`.tir`) and LLVM IR (`.ll`) there, and for a chip the `.elf` |
+| `chipsharp build <program.dll> [-t <target>] [-o <folder>] [--keep] [--verify-heap] [--no-cache] [--quiet-notes] [--emit bytecode]` | Compiles the program for a target (default `host`) into `chipsharp-output\<target>\` (or `-o`): prints the file (`.exe`, `.uf2`) and what it takes of the chip. `--keep` also writes the TIR (`.tir`) and LLVM IR (`.ll`) there, and for a chip the `.elf`. `--emit bytecode` writes the program as ChipSharp bytecode for the target instead, `<program>.csbc` (with `--keep` its disassembly too), see [Bytecode](#bytecode) |
 | `chipsharp flash <program.dll \| image> -t <board> [--port <port>]` | Puts the program onto a board with its target's flasher: a `.dll` is built first (as `build` does, with its options), an image (`.hex`, `.uf2`) is flashed as it is. The Uno: avrdude through its USB port (`--port COM5`, or the one serial port that looks like an Arduino's); the Pico: a copy to its `RPI-RP2` drive (or `--port E:\`); the PFS154: easypdkprog, in the Easy PDK programmer (`--port COM7`, or the one port with its USB ids); the STM8S103: stm8flash, through an ST-LINK (`--port` its serial number); the CH32V003: wlink, through a WCH-LinkE (`--port` its index or serial number) |
 | `chipsharp check <program.dll> [-t <target>] [--details] [--quiet-notes]` | Whether ChipSharp compiles the program (for that target), and the methods it uses; if not, each feature it does not compile yet, where, and what to write instead. `--details`: every place on a line of its own, and every library method it can call |
 | `chipsharp tir <program.dll> [--method Type.Method] [-t <target>]` | The program in TIR, after the whole-program pass |
 | `chipsharp il <program.dll> [--method Type.Method]` | The IL of each method, ildasm style |
+| `chipsharp disasm <program.csbc>` / `chipsharp run <program.csbc>` | A bytecode image as text: its tables, then each method's instructions; and an image for the PC run in the reference VM |
 | `chipsharp targets list` / `chipsharp targets show <name>` | The targets, and one target with everything it inherits merged in |
 
 | Environment variable | Meaning |
@@ -2262,6 +2263,7 @@ allow for both. Its TWI takes no time on the bus: the I2C transfers' timing is t
 | `src/ChipSharp.Library` | ChipSharp's own C# for library types (`TimeSpan`, `List<T>`, `StringBuilder`, the exceptions, ...), compiled together with the programs that use them |
 | `src/ChipSharp.Backend.Llvm` | The `llvm` code generator: TIR in, LLVM IR text out |
 | `src/ChipSharp.Backend.C` | The `c` code generator: TIR in, portable C99 out, for the chips that only have a C compiler (SDCC's) and the PC (`host-c`) |
+| `src/ChipSharp.Bytecode` | The `bytecode` code generator: TIR in, ChipSharp bytecode out, for the interpreter engine; the opcode table and `chipsharp_bytecode.h` written from it, the image's format, the disassembler, and the reference VM that runs an image on the PC (`host-bytecode`) |
 | `src/ChipSharp.Toolchain.Clang` | The `clang` toolchain: LLVM IR and runtime sources in, a linked program out; as the `zig` toolchain, the same with the clang and ld.lld inside Zig (AVR) |
 | `src/ChipSharp.Toolchain.Sdcc` | The `sdcc` toolchain: C in, SDCC's Intel HEX (`.ihx`) and map out, for the Padauk and STM8 chips |
 | `src/ChipSharp.Simulators` | `chipsim`: the PFS154 (PDK14) and STM8S103 simulators, their peripherals, the devices of their buses (`Devices`: the LCDs, the DS1307, the MPU-6050, the BMP280, the 74HC595, a loopback; the Pico's and the Uno's, in C#), and the command |
@@ -2450,6 +2452,41 @@ do, with no comparer object and no box, so a tuple is a dictionary key at no cos
 expression** into a list is C#'s `CollectionsMarshal.SetCount` and `AsSpan`, and a spread copies through spans: a span
 of strings or objects is a span like any other, whose pointer into the middle of the array's elements keeps the array
 alive through the conservative scan of the stack; a spread of a sequence is `Enumerable.ToList` or `ToArray`.
+
+### Bytecode
+
+The interpreter engine runs a program as **ChipSharp bytecode**: TIR made into a compact stack code
+(`src/ChipSharp.Bytecode`), run by a small VM in C that is flashed once with the chip's runtime and calls the same
+hardware contract. The **opcode table** (`OpcodeTable`, 233 opcodes) is the single source of truth, as the hardware
+contract is: each opcode's byte, its operands (a fixed number of bytes each, little-endian), its stack effect, the TIR it
+serves and its meaning; `chipsharp_bytecode.h`, the C VM's view of it (X-macro lists of the opcodes, the operand formats,
+the stable lists of externals and data symbols, every offset of the image), is written from it, and a test keeps the two
+the same. The operand stack holds untagged 32-bit cells: an i64, an f64 and an 8-byte address take two, a struct as
+many as hold it; every opcode says how wide what it takes is.
+
+**The image** (`BytecodeFormat`, a `.csbc` file) is a 20-byte header (magic `CSBC`, version, flags, length, CRC-32,
+entry method), an info block of counts and sizes, then the method table, the externals (each the index of a runtime
+function in a stable, append-only list, `BytecodeAbi`, and its signature), the runtime's data it names
+(`chipsharp_string_type`), the interrupt handlers, the relocations of the constant data's addresses, the static roots, the
+statics' initial values, a pool of 8-byte constants, the constant data and the code. An image under 64 KB takes the
+small form, with 16-bit fields. The data is laid out as the native code generators lay it out (`TirLayout`, the type
+descriptors), so the runtime's C reads the program's objects and strings as it reads a native program's.
+
+**The emitter** writes each block without moving anything that reads or writes memory: a value used where the stack
+has it stays there (DUP for a second or third use), constants, parameters, addresses and slots not written in between
+are made again where they are used, the rest go to the frame's temporaries; a compare that only a branch uses is a
+compare-and-branch, a store whose address comes after its value takes it on top. ChipSharp.Frontend's helpers become
+opcodes (the checked divisions, an array's index check), a slot that copies a parameter or another slot is that one,
+small straight methods are put in their callers and leave the image. **The reference VM** (`ReferenceVm`, in C#) runs an
+image on the PC, with the runtime's functions ported to C#, and checks each method's stack against its entry; the backend
+conformance suite runs every program of every corpus through it (`host-bytecode`), the tests every sample made bytecode
+for the Pico, and they print what .NET prints.
+
+**Density.** A program's bytecode against its own native code (its LLVM IR compiled alone with the chip's flags; the VM
+and the runtime are the fixed part of each): on the CH32V003 at `-Os`, the 9 examples' code is 1.8 times smaller (the
+median 2.0), their whole images 1.2 times smaller than native code and data; over the 94 corpus programs the chip takes,
+1.4 and 1.1 (LLVM folds the corpora's constant inputs away). On the Pico, 1.5 and 1.0 for the examples, 1.3 and 1.0 for
+the corpora.
 
 ### The heap and the collector
 
