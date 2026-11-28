@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <IsPackable>false</IsPackable>
@@ -37,6 +37,7 @@
     <ProjectReference Include="..\..\src\ChipSharp.Flasher.WchLink\ChipSharp.Flasher.WchLink.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Frontend\ChipSharp.Frontend.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Hardware\ChipSharp.Hardware.csproj" />
+    <ProjectReference Include="..\..\src\ChipSharp.Live\ChipSharp.Live.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Image.Bin\ChipSharp.Image.Bin.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Image.Esp\ChipSharp.Image.Esp.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Image.Hex\ChipSharp.Image.Hex.csproj" />

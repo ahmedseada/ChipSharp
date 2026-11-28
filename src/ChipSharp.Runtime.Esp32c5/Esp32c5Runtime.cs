@@ -35,8 +35,23 @@ namespace ChipSharp.Runtime.Esp32c5;
 /// The program runs from SRAM, where the ROM loads it: the image at flash offset 0x2000, every segment in SRAM, its entry
 /// <c>chipsharp_reset</c> (targets/chip/esp32c5.json says how and why).
 /// </summary>
-public sealed class Esp32c5Runtime : IArchRuntime
+public sealed class Esp32c5Runtime : IArchRuntime, ILiveLoaderRuntime
 {
+    /// <summary>The live loader's hooks on this chip: two 32 KB slots of the SPI flash at 1 MB, through the ROM's functions.</summary>
+    public const string LiveHooksFileName = "esp32c5_live.c";
+
+    /// <inheritdoc />
+    public string LiveStore =>
+        "flash: two 32 KB slots of the SPI flash at offset 0x100000 (past the image at 0x2000), erased and written with " +
+        "the ROM's esp_rom_spiflash functions, the program copied to SRAM to run (this runtime maps no flash)";
+
+    /// <summary>The live loader (<see cref="ILiveLoaderRuntime"/>): chipsharp_live.c and .h, and <see cref="LiveHooksFileName"/>.</summary>
+    public RuntimeSources LiveLoader(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return new RuntimeSources([Source("chipsharp_live.h"), Source("chipsharp_live.c"), Source(LiveHooksFileName)]);
+    }
+
     /// <summary>The C file with the chip's first steps, chipsharp_chip_boot.</summary>
     public const string BootFileName = "esp32c5_boot.c";
 

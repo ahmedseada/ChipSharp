@@ -21,5 +21,9 @@
     <!-- Console.Write and Console.WriteLine, shared with the other runtimes -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_console.c" LogicalName="chipsharp_console.c" />
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_float_text.c" LogicalName="chipsharp_float_text.c" />
+    <!-- the live loader (chipsharp run with live), shared with the other runtimes, and its hooks on this chip -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_live.h" LogicalName="chipsharp_live.h" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_live.c" LogicalName="chipsharp_live.c" />
+    <EmbeddedResource Include="atmega328p_live.c" LogicalName="atmega328p_live.c" />
   </ItemGroup>
 </Project>

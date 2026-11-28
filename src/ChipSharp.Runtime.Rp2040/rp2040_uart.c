@@ -10,6 +10,7 @@
 //   ChipSharp_Runtime_UartWatch, ...   Uart.Watch and Unwatch: the uart event of [Interrupt(Event.Uart)] methods
 //   ChipSharp_Runtime_ConsoleRead      Console.Read (and ReadLine, which reads with it): the next char of UART0's
 //                                      input, UTF-8 decoded as .NET decodes it; waits for it
+//   chipsharp_console_receive          the next byte of UART0's input, or -1, for the live loader (rp2040_live.c)
 //
 // Receiving: from Open on, each port's receive interrupt (UART0_IRQ is IRQ 20, UART1_IRQ IRQ 21; on 16 bytes in the
 // FIFO, or when the line has been quiet for 32 bits' time) moves the bytes from the FIFO into the port's buffer of
@@ -357,6 +358,18 @@ void ChipSharp_Runtime_UartUnwatch(int port)
 }
 
 // ---- Console.Read ------------------------------------------------------------------------------------------------
+
+// The next byte of UART0's input, or -1; never waits. UART0 starts receiving as for Console.Read. For the live loader
+// (rp2040_live.c), which reads the console's input for the host's frames.
+int chipsharp_console_receive(void)
+{
+    if (!ports[0].open)
+    {
+        ChipSharp_Runtime_UartOpen(0, 0, 1, 115200);
+    }
+
+    return take(&ports[0]);
+}
 
 // A byte read too far (not part of the char before it), which the next char starts with; -1 for none.
 static int console_next = -1;

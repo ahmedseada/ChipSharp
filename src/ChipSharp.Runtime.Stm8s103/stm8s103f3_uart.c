@@ -12,6 +12,7 @@
 //                                      method's entry chipsharp_isr_irq32 (stm8s103f3.json's "interrupts.uart.irq")
 //   ChipSharp_Runtime_ConsoleRead      Console.Read: the next char of UART1's input, UTF-8 decoded as .NET decodes it;
 //                                      waits for it, the CPU asleep (wfi) until an interrupt comes
+//   chipsharp_console_receive          the next byte of UART1's input, or -1, for the live loader (stm8s103f3_live.c)
 //
 // Receiving: from Open (or the first Console.Read, which opens the port at 115200 baud unless the program did), UART1's
 // receive interrupt moves each byte into a buffer of BUFFER_SIZE bytes, so that bytes are not lost while the program is
@@ -137,6 +138,18 @@ static chipsharp_i32 take(void)
 
     chipsharp_interrupts_back(cc);
     return value;
+}
+
+// The next byte of UART1's input, or -1; never waits. UART1 starts receiving as for Console.Read. For the live loader
+// (stm8s103f3_live.c), which reads the console's input for the host's frames.
+chipsharp_i32 chipsharp_console_receive(void)
+{
+    if (!open)
+    {
+        start(DIVIDER_115200);
+    }
+
+    return take();
 }
 
 chipsharp_i32 ChipSharp_Runtime_UartReadByte(chipsharp_i32 port)

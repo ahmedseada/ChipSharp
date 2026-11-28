@@ -18,6 +18,7 @@
 //                                      method's entry chipsharp_isr_irq40 (ch32v003.json's "interrupts.uart.irq")
 //   ChipSharp_Runtime_ConsoleRead      Console.Read: the next char of USART1's input, UTF-8 decoded as .NET decodes it;
 //                                      waits for it, the core asleep (wfi) until an interrupt comes
+//   chipsharp_console_receive          the next byte of USART1's input, or -1, for the live loader (ch32v003_live.c)
 //
 // Receiving: from Open (or the first Console.Read, which starts receiving at the console's speed), USART1's interrupt
 // (vector 32: RXNE with RXNEIE) moves each byte into a buffer of BUFFER_SIZE bytes, so that bytes are not lost while
@@ -285,6 +286,18 @@ void ChipSharp_Runtime_UartUnwatch(chipsharp_i32 port)
 }
 
 // ---- Console.Read ----------------------------------------------------------------------------------------------------
+
+// The next byte of USART1's input, or -1; never waits. USART1 starts receiving as for Console.Read. For the live loader
+// (ch32v003_live.c), which reads the console's input for the host's frames.
+chipsharp_i32 chipsharp_console_receive(void)
+{
+    if (!receiving())
+    {
+        start_receiving(CH32_USART_STARTED() ? USART1_BRR : BRR_115200);
+    }
+
+    return take();
+}
 
 // A byte read too far (not part of the char before it), which the next char starts with: 0x100 | the byte; 0 for none.
 static unsigned short console_next;

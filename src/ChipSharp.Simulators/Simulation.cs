@@ -43,6 +43,12 @@ public sealed partial class SimulationOptions
 
     public IReadOnlyList<SerialSend> Sends { get; init; } = [];
 
+    /// <summary>
+    /// --flash-file: the file the chip's kept memory (<see cref="SimulatedChip.KeptMemory"/>) is read from before the run
+    /// (when it is there) and written to after it; null for none.
+    /// </summary>
+    public string? FlashFile { get; init; }
+
     /// <summary>The devices on the chip's buses (--i2c, --spi).</summary>
     public IReadOnlyList<BusDevice> Devices { get; init; } = [];
 
@@ -71,6 +77,7 @@ public sealed partial class SimulationOptions
         var devices = new List<BusDevice>();
         var analog = new List<AnalogInput>();
         var idfBootloader = false;
+        string? flashFile = null;
         for (var i = 0; i < arguments.Count; i++)
         {
             var argument = arguments[i];
@@ -86,7 +93,7 @@ public sealed partial class SimulationOptions
             }
 
             if (argument is not ("--ms" or "--uart0" or "--uart1" or "--usart1" or "--usb" or "--input" or "--send" or "--i2c"
-                or "--spi" or "--adc" or "--idf-bootloader"))
+                or "--spi" or "--adc" or "--idf-bootloader" or "--send-file" or "--flash-file"))
             {
                 throw new UsageException($"unknown option '{argument}'.");
             }
@@ -112,6 +119,24 @@ public sealed partial class SimulationOptions
                         throw new UsageException($"--ms must be a positive number of milliseconds, not '{value}'.");
                     }
 
+                    break;
+                case "--flash-file":
+                    flashFile = value;
+                    break;
+                case "--send-file":
+                    var file = SendPattern().Match(value);
+                    byte[] bytes;
+                    try
+                    {
+                        bytes = File.ReadAllBytes(file.Groups[2].Value);
+                    }
+                    catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                    {
+                        throw new UsageException($"--send-file: cannot read '{file.Groups[2].Value}': {e.Message}");
+                    }
+
+                    sends.Add(new SerialSend(bytes, Time(file.Groups[3]),
+                        file.Groups[1].Success ? file.Groups[1].Value.ToUpperInvariant() : null));
                     break;
                 case "--uart0" or "--uart1" or "--usart1" or "--usb":
                     serialFiles[argument[2..].ToUpperInvariant()] = value;
@@ -160,6 +185,7 @@ public sealed partial class SimulationOptions
             Devices = devices,
             Analog = analog,
             IdfBootloader = idfBootloader,
+            FlashFile = flashFile,
         };
 
         static double? Time(Group group) =>
@@ -314,6 +340,8 @@ public static partial class Simulation
                                                      [--send [<port>=]<text>[@<simulated milliseconds>ms]]...
                                                      [--i2c 0:<address>=<device>]... [--spi 0=<device>[@<pin>]]...
                                                      [--adc <pin>=<volts>V|<reading>[@<simulated milliseconds>ms]]...
+                                                     [--send-file [<port>=]<file>[@<simulated milliseconds>ms]]...
+                                                     [--flash-file <file to keep the chip's flash or EEPROM in>]
                                                      [--idf-bootloader]
 
         Runs an image on a simulated chip and prints what the program does, each with the simulated time: an Intel HEX
@@ -330,7 +358,8 @@ public static partial class Simulation
         --send sends text to a serial port's RX (the STM8S103's UART1 on PD6, the ESP32-C5's UART0, or USB=... its USB
         Serial/JTAG port, the CH32V003's USART1), byte after byte at the port's speed (10 bits a byte), from that time (or the start), e.g.
         --send "on\n@100ms" or --send "USB=on\n": its UTF-8 bytes, \r, \n, \t, \\ and \xHH standing for those bytes.
-        Sends to a port follow each other. A byte that arrives while a UART's receiver is off, or its FIFO full, is lost,
+        --send-file sends the bytes of a file the same way, e.g. --send-file USB=upload.bin@100ms: binary, as the live
+        loader's frames are (chipsharp run --live's upload). Sends to a port follow each other. A byte that arrives while a UART's receiver is off, or its FIFO full, is lost,
         as on the chip; the USB host holds its bytes until the chip has room.
 
         --i2c and --spi put the Pico and Uno simulators' devices (tools/rp2040-sim/devices, in C#) on the STM8S103's
@@ -439,6 +468,16 @@ public static partial class Simulation
             }
         }
 
+        if (options.FlashFile is { } kept && File.Exists(kept))
+        {
+            if (chip.KeptMemory is null)
+            {
+                throw new UsageException($"the {chip.Name} keeps nothing the simulator writes, for --flash-file.");
+            }
+
+            chip.RestoreKeptMemory(File.ReadAllBytes(kept));
+        }
+
         chip.Log = Log;
         setUp?.Invoke(chip);
         Log(string.Create(CultureInfo.InvariantCulture,
@@ -482,6 +521,11 @@ public static partial class Simulation
         foreach (var (port, file) in options.SerialFiles)
         {
             File.WriteAllBytes(file, sent[port]);
+        }
+
+        if (options.FlashFile is { } keep && chip.KeptMemory is { } memory)
+        {
+            File.WriteAllBytes(keep, memory);
         }
 
         chip.Print($"stopped: {chip.StopReason ?? string.Create(CultureInfo.InvariantCulture, $"{options.Milliseconds} ms of simulated time have passed")}");

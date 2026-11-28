@@ -31,8 +31,23 @@ namespace ChipSharp.Runtime.Atmega328p;
 /// of the target's "interrupts" table.</item>
 /// </list>
 /// </summary>
-public sealed class Atmega328pRuntime : IArchRuntime
+public sealed class Atmega328pRuntime : IArchRuntime, ILiveLoaderRuntime
 {
+    /// <summary>The live loader's hooks on this chip: the 1 KB EEPROM, two 512-byte slots, the program copied to RAM.</summary>
+    public const string LiveHooksFileName = "atmega328p_live.c";
+
+    /// <inheritdoc />
+    public string LiveStore =>
+        "EEPROM: two 512-byte slots in the 1 KB EEPROM, the program copied to RAM to run (an AVR writes its flash only from " +
+        "the boot loader's section, and the Uno's optiboot 4.4 has no entry for that)";
+
+    /// <summary>The live loader (<see cref="ILiveLoaderRuntime"/>): chipsharp_live.c and .h, and <see cref="LiveHooksFileName"/>.</summary>
+    public RuntimeSources LiveLoader(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return new RuntimeSources([Source("chipsharp_live.h"), Source("chipsharp_live.c"), Source(LiveHooksFileName)]);
+    }
+
     /// <summary>The C file with the chip's start-up and runtime functions.</summary>
     public const string SourceFileName = "atmega328p_runtime.c";
 
