@@ -30,7 +30,7 @@ internal sealed record MeasureChip(string Name, string Target, MeasureSimulator 
         new("host", "host", MeasureSimulator.None, null, 0, null, null, ""),
         new("pico", "pico", MeasureSimulator.Rp2040js, null, 125_000_000, "UART0", "pico-", ""),
         new("uno", "uno", MeasureSimulator.Avr8js, null, 16_000_000, "USART0", "uno-",
-            """{ "flash": { "size": "64K" }, "ram": { "size": "30K" } }"""),
+            """{ "flash": { "size": "256K" }, "ram": { "size": "30K" } }"""),
         new("stm8", "stm8s103-board", MeasureSimulator.Chipsim, "stm8s103", 16_000_000, "UART1", "stm8-",
             """{ "flash": { "size": "32K" }, "ram": { "size": "6K" } }"""),
         new("esp32c5", "esp32c5-devkitc", MeasureSimulator.Chipsim, "esp32c5", 48_000_000, "USB", "esp32c5-",

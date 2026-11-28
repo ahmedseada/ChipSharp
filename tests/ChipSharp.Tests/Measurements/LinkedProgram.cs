@@ -163,38 +163,46 @@ internal sealed partial class LinkedProgram
     }
 
     /// <summary>
-    /// A program SDCC linked (the STM8S103): its map, and the objects (.rel) of the modules the code generator wrote, by
-    /// their names (<paramref name="programObjects"/>: the text of each). Each module's areas are sizes in its object; the
-    /// runtime's are the map's areas less the program's. The program's functions are static, so its code is one function,
-    /// "(program)": from where its chipsharp_entry is less the place its object gives it, for its CODE area's size.
+    /// A program SDCC linked (the STM8S103): its map, the objects (.rel) the build compiled (<paramref name="objects"/>:
+    /// the text of each, by its file name, e.g. stm8_startup.c.rel) and which of them are the modules the code generator
+    /// wrote (<paramref name="programObjects"/>). The pieces are the areas of each object the map says the linker took
+    /// ("module/AREA", e.g. stm8_startup.c/CODE: their sizes are the object's), and of the rest (SDCC's own library:
+    /// "(SDCC's library)/AREA", the map's areas less the objects'). The program's functions are static, so its code is one
+    /// function, "(program)": from where its chipsharp_entry is less the place its object gives it, for its CODE's size.
     /// </summary>
-    public static LinkedProgram FromSdcc(string mapText, IReadOnlyDictionary<string, string> programObjects)
+    public static LinkedProgram FromSdcc(string mapText, IReadOnlyDictionary<string, string> objects, IReadOnlySet<string> programObjects)
     {
         ArgumentNullException.ThrowIfNull(mapText);
+        ArgumentNullException.ThrowIfNull(objects);
         ArgumentNullException.ThrowIfNull(programObjects);
         var map = SdccMap.Parse(mapText);
-        var objects = programObjects.ToDictionary(pair => pair.Key, pair => RelObject.Parse(pair.Value), StringComparer.Ordinal);
+        var linked = LinkedObjects(mapText, objects.Keys).ToDictionary(name => name, name => RelObject.Parse(objects[name]),
+            StringComparer.Ordinal);
+        var program = linked.Where(pair => programObjects.Contains(pair.Key)).ToDictionary(StringComparer.Ordinal);
         var pieces = new List<LinkedPiece>();
         // an area the map lists again on its next page counts once
         var areas = map.Areas.DistinctBy(area => (area.Name, area.Address, area.Size)).ToList();
         foreach (var area in areas.Where(area => !area.Absolute && SdccKind(area.Name) is not null))
         {
             var kind = SdccKind(area.Name)!.Value;
-            var own = 0L;
-            foreach (var (module, rel) in objects)
+            var known = 0L;
+            foreach (var (name, rel) in linked)
             {
                 if (rel.Areas.GetValueOrDefault(area.Name) is > 0 and var size)
                 {
-                    pieces.Add(new LinkedPiece(area.Name, PieceOrigin.Program, kind, size));
-                    own += size;
+                    pieces.Add(new LinkedPiece($"{name[..^".rel".Length]}/{area.Name}",
+                        program.ContainsKey(name) ? PieceOrigin.Program : PieceOrigin.Runtime, kind, size));
+                    known += size;
                 }
             }
 
-            if ((long)area.Size - own > 0)
+            if ((long)area.Size - known > 0)
             {
-                pieces.Add(new LinkedPiece(area.Name, PieceOrigin.Runtime, kind, (long)area.Size - own));
+                pieces.Add(new LinkedPiece($"(SDCC's library)/{area.Name}", PieceOrigin.Runtime, kind, (long)area.Size - known));
             }
         }
+
+        var objectsOfProgram = program;
 
         // the symbols of the code areas, each to the next one (or its area's end); the program's code as one function
         var symbols = new Dictionary<string, long>(StringComparer.Ordinal);
@@ -219,7 +227,7 @@ internal sealed partial class LinkedProgram
         }
 
         var programRanges = new List<(long Start, long End)>();
-        foreach (var (module, rel) in objects)
+        foreach (var rel in objectsOfProgram.Values)
         {
             var known = rel.Definitions.Where(d => d.Area == "CODE" && symbols.ContainsKey(d.Name)).ToList();
             if (known.Count > 0 && rel.Areas.GetValueOrDefault("CODE") is > 0 and var codeSize)
@@ -245,6 +253,50 @@ internal sealed partial class LinkedProgram
 
         functions.AddRange(programRanges.Select(range => new MeasuredFunction(range.Start, range.End, "(program)", true)));
         return new LinkedProgram(pieces, functions, symbols);
+    }
+
+    /// <summary>
+    /// The objects of <paramref name="available"/> the map says the linker took: those its "Files Linked" lists
+    /// ("stm8_startup.c.rel   [ stm8_startup ]"), and those of its "Libraries Linked" ("./Blink.lib   [ stm8_halt.c.rel ]",
+    /// the name cut at 32 characters, "stm8s103f3_runtime_handlers.c.re"). SDCC's own (_divulong.rel) are not available.
+    /// </summary>
+    private static IEnumerable<string> LinkedObjects(string mapText, IEnumerable<string> available)
+    {
+        var names = available.ToList();
+        var found = new HashSet<string>(StringComparer.Ordinal);
+        var section = "";
+        foreach (var line in mapText.Split('\n').Select(l => l.TrimEnd('\r')))
+        {
+            if (line.StartsWith("Files Linked", StringComparison.Ordinal) || line.StartsWith("Libraries Linked", StringComparison.Ordinal))
+            {
+                section = line[..5];
+                continue;
+            }
+
+            if (line.StartsWith("User Base", StringComparison.Ordinal))
+            {
+                section = "";
+                continue;
+            }
+
+            var match = section switch
+            {
+                "Files" => LinkedFile().Match(line),
+                "Libra" => LinkedLibraryObject().Match(line),
+                _ => Match.Empty,
+            };
+            if (match.Success)
+            {
+                var name = match.Groups["name"].Value;
+                var candidates = names.Where(n => n == name || (name.Length >= 30 && n.StartsWith(name, StringComparison.Ordinal))).ToList();
+                if (candidates.Count == 1)
+                {
+                    found.Add(candidates[0]);
+                }
+            }
+        }
+
+        return found.Order(StringComparer.Ordinal);
     }
 
     /// <summary>The kind of an SDCC area; null for those that hold nothing of the program (the stack's marker, fixed addresses).</summary>
@@ -303,6 +355,14 @@ internal sealed partial class LinkedProgram
     // "     000080B0  _chipsharp_entry                   Stm8Blink"
     [GeneratedRegex(@"^\s+(?<address>[0-9A-Fa-f]{4,8})\s+(?<name>[A-Za-z_.$][\w.$]*)\s+(?<module>\S+)\s*$")]
     private static partial Regex SdccSymbolLine();
+
+    // "stm8_startup.c.rel                        [ stm8_startup ]"
+    [GeneratedRegex(@"^(?<name>\S+\.rel)\s+\[")]
+    private static partial Regex LinkedFile();
+
+    // "./Blink.lib                               [ stm8s103f3_runtime_core.c.rel ]"
+    [GeneratedRegex(@"\[ (?<name>[^\]\s]+) \]")]
+    private static partial Regex LinkedLibraryObject();
 
     // "A CODE size 25 flags 0 addr 0"
     [GeneratedRegex(@"^A (?<name>\S+) size (?<size>[0-9A-Fa-f]+) flags")]

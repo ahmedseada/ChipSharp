@@ -150,27 +150,58 @@ public sealed class MeasurementTests : IDisposable
                  000080B0  _chipsharp_entry                   Blink
                  000080B7  _chipsharp_chip_init               stm8s103f3_runtime_core
                  000081F3  _chipsharp_delay_wait              stm8s103f3_delays_wait
-            """;
-        const string rel = """
-            XL3
-            H B areas 5 global symbols
-            M Blink
-            A _CODE size 0 flags 0 addr 0
-            A DATA size 2 flags 0 addr 0
-            A CONST size 4 flags 0 addr 0
-            A CODE size 25 flags 0 addr 0
-            S _chipsharp_entry Def00001E
-            """;
-        var linked = LinkedProgram.FromSdcc(map, new Dictionary<string, string> { ["Blink.c.rel"] = rel });
+            CODE                                00008081    00000279 =         633. bytes (REL,CON)
 
+            Files Linked                              [ module(s) ]
+
+            stm8_startup.c.rel                        [ stm8_startup ]
+            Blink.c.rel                               [ Blink ]
+
+
+            Libraries Linked                          [ object file ]
+
+            ./Blink.lib                               [ stm8s103f3_runtime_core.c.rel ]
+            ./Blink.lib                               [ stm8s103f3_runtime_handlers.c.re ]
+            C:\Program Files\SDCC\bin\..\lib\stm8/stm8.lib
+                                                      [ _divulong.rel ]
+
+            User Base Address Definitions
+            """;
+        var objects = new Dictionary<string, string>
+        {
+            ["Blink.c.rel"] = """
+                XL3
+                H B areas 5 global symbols
+                M Blink
+                A _CODE size 0 flags 0 addr 0
+                A DATA size 2 flags 0 addr 0
+                A CONST size 4 flags 0 addr 0
+                A CODE size 25 flags 0 addr 0
+                S _chipsharp_entry Def00001E
+                """,
+            ["stm8_startup.c.rel"] = "XL3\nM stm8_startup\nA DATA size 4 flags 0 addr 0\nA CODE size 2F flags 0 addr 0\n",
+            ["stm8s103f3_runtime_core.c.rel"] = "XL3\nM stm8s103f3_runtime_core\nA DATA size 8 flags 0 addr 0\nA CODE size 21 flags 0 addr 0\n",
+            ["stm8s103f3_runtime_handlers.c.rel"] = "XL3\nM stm8s103f3_runtime_handlers\nA CODE size 10 flags 0 addr 0\n",
+            ["stm8_not_linked.c.rel"] = "XL3\nM stm8_not_linked\nA CODE size 99 flags 0 addr 0\n",
+        };
+        var linked = LinkedProgram.FromSdcc(map, objects, new HashSet<string> { "Blink.c.rel" });
+
+        // each object the linker took, by its areas (the map lists CODE again on its next page: it counts once), and the
+        // rest, SDCC's library
         Assert.Equal(
         [
-            new LinkedPiece("DATA", PieceOrigin.Program, PieceKind.Bss, 2),
-            new LinkedPiece("DATA", PieceOrigin.Runtime, PieceKind.Bss, 13),
-            new LinkedPiece("CONST", PieceOrigin.Program, PieceKind.Constants, 4),
-            new LinkedPiece("CODE", PieceOrigin.Program, PieceKind.Code, 0x25),
-            new LinkedPiece("CODE", PieceOrigin.Runtime, PieceKind.Code, 633 - 0x25),
+            new LinkedPiece("Blink.c/DATA", PieceOrigin.Program, PieceKind.Bss, 2),
+            new LinkedPiece("stm8_startup.c/DATA", PieceOrigin.Runtime, PieceKind.Bss, 4),
+            new LinkedPiece("stm8s103f3_runtime_core.c/DATA", PieceOrigin.Runtime, PieceKind.Bss, 8),
+            new LinkedPiece("(SDCC's library)/DATA", PieceOrigin.Runtime, PieceKind.Bss, 1),
+            new LinkedPiece("Blink.c/CONST", PieceOrigin.Program, PieceKind.Constants, 4),
+            new LinkedPiece("Blink.c/CODE", PieceOrigin.Program, PieceKind.Code, 0x25),
+            new LinkedPiece("stm8_startup.c/CODE", PieceOrigin.Runtime, PieceKind.Code, 0x2F),
+            new LinkedPiece("stm8s103f3_runtime_core.c/CODE", PieceOrigin.Runtime, PieceKind.Code, 0x21),
+            new LinkedPiece("stm8s103f3_runtime_handlers.c/CODE", PieceOrigin.Runtime, PieceKind.Code, 0x10),
+            new LinkedPiece("(SDCC's library)/CODE", PieceOrigin.Runtime, PieceKind.Code, 633 - 0x25 - 0x2F - 0x21 - 0x10),
         ], linked.Pieces);
+        Assert.Equal(FlashPart.Vm, new InterpreterEngine().Part(new LinkedPiece("chipsharp_vm.c/CODE", PieceOrigin.Runtime, PieceKind.Code, 1)));
 
         // the program's code starts where its chipsharp_entry is less its place in its object: 0x80B0 - 0x1E
         Assert.Equal(new MeasuredFunction(0x8092, 0x8092 + 0x25, "(program)", true), linked.FunctionAt(0x80B0));
@@ -270,5 +301,10 @@ public sealed class MeasurementTests : IDisposable
         };
 
         Assert.Equal([row], Measurement.ReadCsv(Measurement.Header + "\n" + row.ToCsv() + "\n"));
+
+        // what a build too big for even the bigger target says it needs
+        Assert.Equal(97587, Measurer.NeededFlash("X does not fit in target 'uno': ... need 95.3 KB of flash, 63.8 KB more ..."));
+        Assert.Equal(900, Measurer.NeededFlash("... need 900 bytes of flash, 388 bytes more ..."));
+        Assert.Equal(0, Measurer.NeededFlash("sdcc failed"));
     }
 }

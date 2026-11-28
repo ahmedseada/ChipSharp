@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
 using System.Security.Cryptography;
+using System.Text.RegularExpressions;
 using ChipSharp.Abstractions;
 using ChipSharp.Build;
 using ChipSharp.Simulators;
@@ -21,7 +22,7 @@ namespace ChipSharp.Tests.Measurements;
 /// three times, the fastest's wall clock), and compares what it printed with .NET. A program too big for the chip is
 /// linked again for the chip with more memory (<see cref="MeasureChip.Unbounded"/>), to measure what it would need.
 /// </summary>
-internal sealed class Measurer
+internal sealed partial class Measurer
 {
     private static readonly string HardwareAssembly = typeof(ChipSharp.Hardware.Pin).Assembly.Location;
     private static readonly string ComponentsAssembly = typeof(ChipSharp.Components.Lcd).Assembly.Location;
@@ -117,10 +118,36 @@ internal sealed class Measurer
                     Status = Measurement.TooBig, Reason = FirstLine(e.Message),
                 };
             }
+            catch (ChipSharpException again) when (UndefinedFunctions().Matches(again.Message) is { Count: > 0 } undefined)
+            {
+                // it would not link however big the chip: the chip's runtime lacks functions it calls
+                return row with
+                {
+                    Status = Measurement.Unsupported,
+                    Reason = "calls what the chip's runtime has not: " +
+                        string.Join(", ", undefined.Select(m => m.Groups["name"].Value).Distinct().Order(StringComparer.Ordinal)),
+                };
+            }
             catch (ChipSharpException again)
             {
-                return row with { Status = Measurement.TooBig, Reason = FirstLine(e.Message) + " (" + FirstLine(again.Message) + ")" };
+                // still too big: what the first build said it needs (to a tenth of a KB), its parts unknown
+                var needed = NeededFlash(e.Message);
+                var real = _loader.Load(chip.Target);
+                return row with
+                {
+                    Status = Measurement.TooBig, Reason = FirstLine(e.Message) + " (" + FirstLine(again.Message) + ")",
+                    Flash = needed, FlashOther = needed, FlashSize = (long)real.Memory[real.Setting("link.code") ?? "flash"].Size,
+                };
             }
+        }
+        catch (ChipSharpException e) when (UndefinedFunctions().Matches(e.Message) is { Count: > 0 } undefined)
+        {
+            return row with
+            {
+                Status = Measurement.Unsupported,
+                Reason = "calls what the chip's runtime has not: " +
+                    string.Join(", ", undefined.Select(m => m.Groups["name"].Value).Distinct().Order(StringComparer.Ordinal)),
+            };
         }
         catch (ChipSharpException e)
         {
@@ -220,12 +247,13 @@ internal sealed class Measurer
 
         if (File.Exists(Path.Combine(work, name + ".ihx")))
         {
-            var objects = Directory.GetFiles(options.OutputFolder!, "*.c")
-                .Select(c => Path.Combine(work, Path.GetFileName(c) + ".rel"))
-                .Where(File.Exists)
-                .ToDictionary(rel => Path.GetFileName(rel), File.ReadAllText, StringComparer.Ordinal);
+            // every object the build compiled; the program's are those of the C files the code generator wrote
+            var objects = Directory.GetFiles(work, "*.rel").ToDictionary(rel => Path.GetFileName(rel), File.ReadAllText,
+                StringComparer.Ordinal);
+            var program = Directory.GetFiles(options.OutputFolder!, "*.c").Select(c => Path.GetFileName(c) + ".rel")
+                .ToHashSet(StringComparer.Ordinal);
             var ram = result.Target.Memory[result.Target.Setting("link.data") ?? "ram"];
-            return new Built(result, LinkedProgram.FromSdcc(File.ReadAllText(map), objects), (long)ram.End);
+            return new Built(result, LinkedProgram.FromSdcc(File.ReadAllText(map), objects, program), (long)ram.End);
         }
 
         var linked = LinkedProgram.FromLld(File.ReadAllText(map), File.ReadAllBytes(Path.Combine(work, name + ".elf")),
@@ -369,6 +397,27 @@ internal sealed class Measurer
                 program.FileName, Path.Combine(_scratch, "dotnet", program.FileName), failing: true);
             return run.Output;
         })).Value;
+
+    /// <summary>The flash a build that does not fit says it needs ("need 95.3 KB of flash"), in bytes; 0 when it does not say.</summary>
+    public static long NeededFlash(string message)
+    {
+        var match = NeededLine().Match(message);
+        if (!match.Success)
+        {
+            return 0;
+        }
+
+        var number = double.Parse(match.Groups["number"].Value, CultureInfo.InvariantCulture);
+        return (long)Math.Round(number * match.Groups["unit"].Value switch { "KB" => 1024, "MB" => 1024 * 1024, _ => 1 });
+    }
+
+    [GeneratedRegex(@"need (?<number>[\d.]+) (?<unit>bytes|KB|MB) of (?:flash|program memory|SRAM)")]
+    private static partial Regex NeededLine();
+
+    // SDCC's linker: "?ASlink-Warning-Undefined Global _ChipSharp_Runtime_SqrtFloat32 referenced by module Projectile";
+    // ld.lld's: "undefined symbol: ChipSharp_Runtime_SqrtFloat32"
+    [GeneratedRegex(@"(?:Undefined Global _|undefined symbol: )(?<name>[A-Za-z_]\w*)")]
+    private static partial Regex UndefinedFunctions();
 
     /// <summary>The whole-program pass refuses the program for the chip (what it lacks: a heap, a 64-bit double, a pin, ...).</summary>
     private static bool IsUnsupported(string message) =>

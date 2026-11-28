@@ -111,8 +111,10 @@ internal sealed class NativeEngine : IMeasureEngine
 /// The interpreter: the program as bytecode, run by a VM in C (M8 wave 1, <c>chipsharp build --engine interpreter</c>). Not
 /// built yet: every measurement of it is "not-available", and the comparison says so. To plug it in, once the build
 /// takes the engine: <see cref="Configure"/> asks for it (e.g. <c>native with { Engine = "interpreter" }</c>),
-/// <see cref="Available"/> turns true, and the VM's functions are named chipsharp_vm_* and its bytecode's symbols
-/// chipsharp_bytecode* (or <see cref="Part"/> and <see cref="IsProgram"/> say how else to know them).
+/// <see cref="Available"/> turns true, and the VM's functions are named chipsharp_vm_* (with -ffunction-sections, as the
+/// chips' runtimes are compiled; on the STM8S103, its C files chipsharp_vm*.c) and its bytecode's symbols
+/// chipsharp_bytecode* (or <see cref="Part"/> and <see cref="IsProgram"/> say how else to know them). The runtime's
+/// start-up still calls chipsharp_entry, which starts the measured window.
 /// </summary>
 internal class InterpreterEngine : IMeasureEngine
 {
@@ -147,9 +149,18 @@ internal class InterpreterEngine : IMeasureEngine
     /// <summary>A piece of the bytecode: chipsharp_bytecode* (an input section .rodata.chipsharp_bytecode).</summary>
     protected static bool IsBytecode(string name) => Symbol(name).StartsWith("chipsharp_bytecode", StringComparison.Ordinal);
 
-    /// <summary>The symbol an input section is named after: .text.chipsharp_vm_run's chipsharp_vm_run.</summary>
+    /// <summary>
+    /// The symbol an input section is named after (.text.chipsharp_vm_run's chipsharp_vm_run), or the module an SDCC
+    /// piece is of (chipsharp_vm.c/CODE's chipsharp_vm).
+    /// </summary>
     private static string Symbol(string name)
     {
+        if (name.IndexOf('/', StringComparison.Ordinal) is > 0 and var slash)
+        {
+            var module = name[..slash];
+            return module.EndsWith(".c", StringComparison.Ordinal) ? module[..^2] : module;
+        }
+
         foreach (var prefix in new[] { ".text.", ".rodata.", ".srodata.", ".data.", ".sdata.", ".bss.", ".sbss." })
         {
             if (name.StartsWith(prefix, StringComparison.Ordinal))

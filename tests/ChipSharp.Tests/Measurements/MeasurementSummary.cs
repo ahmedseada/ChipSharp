@@ -99,8 +99,8 @@ internal static class MeasurementSummary
         foreach (var row in big)
         {
             text.AppendLine(CultureInfo.InvariantCulture,
-                $"| {row.Chip} | {row.Program} | {(row.Flash > 0 ? Bytes(row.Flash) : "?")} | {Bytes(row.FlashSize)} | " +
-                $"{(row.Flash > 0 ? Bytes(row.RamStatic + row.StackReserved + row.Heap) : "?")} | {Bytes(row.RamSize)} |");
+                $"| {row.Chip} | {row.Program} | {(row.Flash == 0 ? "?" : row.FlashOther == row.Flash ? "about " + Bytes(row.Flash) : Bytes(row.Flash))} | {Bytes(row.FlashSize)} | " +
+                $"{(row.Flash > 0 && row.FlashOther != row.Flash ? Bytes(row.RamStatic + row.StackReserved + row.Heap) : "?")} | {Bytes(row.RamSize)} |");
         }
 
         text.AppendLine();
