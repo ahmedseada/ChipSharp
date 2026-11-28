@@ -2,7 +2,8 @@
 // the time on SysTick, the hooks of the interrupts the runtime takes, the few helpers every file uses). Only the
 // runtime's own files include it; the hardware contract's functions are in ch32v003_runtime.c (start-up, SysTick, the
 // delays, the clock, registers, what runs before the program stops), ch32v003_pins.c (pins, pulls, the pin event),
-// ch32v003_timer.c (the timer event), ch32v003_usart.c (USART1: the console both ways, Uart, the uart event) and
+// ch32v003_timer.c (the timer event), ch32v003_usart.c (USART1: the console both ways, Uart, the uart event),
+// ch32v003_i2c.c (I2C1), ch32v003_spi.c (SPI1), ch32v003_adc.c (ADC1), ch32v003_pwm.c (PWM on TIM1 and TIM2) and
 // ch32v003_failures.c (what .NET would throw, said on the console). The facts and their sources are in
 // targets/chip/ch32v003.json: WCH's CH32V003 Reference Manual (RM, V1.5), its datasheet (DS, V1.8) and the QingKe V2
 // Microprocessor Manual (QKV2, V1.1).

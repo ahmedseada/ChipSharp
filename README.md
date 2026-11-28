@@ -1010,7 +1010,7 @@ the runtime and in chipsim, and `ChipSharp.Components`' drivers run on it unchan
     every 358 s even when nothing else reads it). The delays sleep (`wfi`) until it; `Stopwatch`, `Environment.TickCount64`
     and `DateTime` (from `Clock.Start`) read the count; the timer event (`Timing.Every...`, `After...`) runs on its
     interrupt, numbered past the PFIC's (`"interrupts.timer"`: 39) as the Uno's and the STM8's are, since the runtime's
-    SysTick handler decides when the event has come. TIM1 and TIM2 stay free for PWM.
+    SysTick handler decides when the event has come. TIM1 and TIM2 are left to PWM (below).
   - **USART1** on PD5 (TX) and PD6 (RX), its default pins, 8N1 at 48 MHz / BRR (733 to 3000000 baud; 115200 is BRR
     417, 0.08% slow; 9600 exact): the console (`Console.Write` and `WriteLine`, `Console.Read`, the failures' messages,
     .NET's words), `Uart` port 0 with a receive buffer of 16 bytes its interrupt fills, and the uart event (40, past the
@@ -1181,7 +1181,7 @@ Every chip is built the same way, so that a new one is data and one runtime, not
   runs on a 128-byte Padauk too. The Pico and the Uno pass all 16; the PFS154 runs in `chipsim` the 9 its target has the
   guards of and passes 7, two skipped as too big for it (see [The PFS154's runtime](#the-pfs154s-runtime)); the STM8S103
   runs all 16 in `chipsim`, which has its I2C, SPI and ADC with devices and voltages, and passes them; the CH32V003
-  runs in `chipsim` the 16 its target has the guards of (no I2C, SPI, ADC or PWM before M5's wave 2) and passes them.
+  runs every case in `chipsim`, its I2C, SPI, ADC and PWM with the same devices and voltages, and passes them.
 - **Chips as data** (`src/ChipSharp.Chips`): a chip's registers (address, size, access, reset value, fields and their
   named values), interrupts, ports, pins and their functions, and memory, read from ChipSharp's own JSON description
   (`chips/pfs154.json`, `chips/stm8s103f3.json`, written from the datasheets) or from a vendor's CMSIS-SVD file (the
@@ -2251,5 +2251,5 @@ of its own (`src/ChipSharp.Backend.Llvm/LlvmStackChecks.cs`).
 | M6 (done) | C backend through SDCC: the Padauk PFS154 (2K words, 128 bytes of RAM) and the STM8S103 (8 KB, 1 KB), no heap, 32-bit `double` refused; the chips as data, a hardware contract with a conformance suite, the runtimes, `chipsim`, the flashers (`easypdkprog`, `stm8flash`) and examples (see [PFS154 and STM8S103](#pfs154-and-stm8s103-through-c-and-sdcc)) |
 | M7 (done) | Arduino Uno: the ATmega328P, an 8-bit AVR with 2 KB of RAM and no heap, through the LLVM in Zig; constants in flash, 8- and 16-bit arithmetic, its pins, timers, clock, serial port, I2C, SPI, ADC and PWM, `chipsharp flash` with avrdude, Wokwi circuits and examples (see [Arduino Uno](#arduino-uno)) |
 | M4 (done) | ESP32-C5 (RISC-V): its target files, the llvm code generator for riscv32, the start-up, Espressif's SVD through the shared generator, `chipsim esp32c5`, the ESP image (byte for byte esptool's) and the esptool flasher, the runtime (pins with pulls, events, the SYSTIMER clock, the USB Serial/JTAG console, UART0, a 224 KB heap with the collector, I2C, SPI, the ADC and PWM), the whole corpus on the simulated chip and 8 examples; not yet tried on a board (see [ESP32-C5](#esp32-c5)) |
-| M5 (under way) | CH32V003, C# on a 10-cent chip with 2 KB of RAM: M2-style code and the M3 pieces that need no heap (generics over values, spans, fixed and printed text, record structs). Done: its target files, the riscv32e runtime and the start-up, WCH's SVD through the shared generator, every corpus program linked, `chipsim ch32v003`, the chip's runtime (pins and pulls, SysTick's delays, clock and timer event, the pin event, USART1's console and serial port) passing the conformance suite in it, five examples (see [CH32V003](#ch32v003)). Next: I2C, SPI, the ADC and PWM (wave 2) |
+| M5 (under way) | CH32V003, C# on a 10-cent chip with 2 KB of RAM: M2-style code and the M3 pieces that need no heap (generics over values, spans, fixed and printed text, record structs). Done: its target files, the riscv32e runtime and the start-up, WCH's SVD through the shared generator, every corpus program linked, `chipsim ch32v003`, the chip's runtime (pins and pulls, SysTick's delays, clock and timer event, the pin event, USART1's console and serial port; I2C1, SPI1, ADC1 and PWM on TIM1 and TIM2) passing the whole conformance suite in it, `ChipSharp.Components` on it (`Ds1307` with `DateTime` too), five examples (see [CH32V003](#ch32v003)). Next: the traffic light, LCD and servo examples |
 | Later | Catching exceptions (`try`/`catch`); more chips, and an interpreter mode for the smallest |
