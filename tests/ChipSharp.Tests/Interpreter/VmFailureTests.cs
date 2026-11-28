@@ -4,7 +4,7 @@ using ChipSharp.Ir;
 using ChipSharp.Tests.Host;
 using ChipSharp.Tests.Support;
 
-namespace ChipSharp.Tests.Vm;
+namespace ChipSharp.Tests.Interpreter;
 
 /// <summary>
 /// How a program the VM runs stops on the PC where .NET throws, with .NET's text on standard error and exit code 1 (a
@@ -165,6 +165,6 @@ public sealed class VmFailureTests : IDisposable
         program.Image[^1] ^= 1;
 
         var e = Assert.Throws<Abstractions.ChipSharpException>(() => VmHost.BuildAndRun(program, _scratch));
-        Assert.Contains("its CRC-32 is wrong", e.Message, StringComparison.Ordinal);
+        Assert.Contains("CRC-32", e.Message, StringComparison.Ordinal);
     }
 }

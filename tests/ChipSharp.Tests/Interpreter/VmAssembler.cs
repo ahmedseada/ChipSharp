@@ -3,7 +3,7 @@ using ChipSharp.Backend.Vm;
 using ChipSharp.Bytecode;
 using ChipSharp.Ir;
 
-namespace ChipSharp.Tests.Vm;
+namespace ChipSharp.Tests.Interpreter;
 
 /// <summary>
 /// Hand-assembled bytecode for the VM's tests: methods of instructions, externals with their TIR signatures, constant

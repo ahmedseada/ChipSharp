@@ -160,6 +160,20 @@ VM_INLINE void vm_set_pointer(vm_cell *cells, const void *pointer)
 // the new top.
 typedef vm_cell *(*vm_native)(vm_cell *top);
 
+// The runtime's failure with its text ("System.InvalidProgramException: ..."), which it writes after "Unhandled
+// exception. ", and the program stops. VM_FAIL(text) gives it a literal: on an AVR in flash, at 0x8000 plus its flash
+// address, as the AVR's runtime reads text there (RAM has 2 KB), elsewhere as it is.
+VM_NORETURN void chipsharp_fail(const char *message);
+#if defined(__AVR__)
+#define VM_FAIL(text)                                                                                                  \
+    chipsharp_fail((const char *)((vm_uptr)(__extension__({                                                            \
+        static const __flash char vm_text_[] = text;                                                                   \
+        vm_text_;                                                                                                      \
+    })) | 0x8000u))
+#else
+#define VM_FAIL(text) chipsharp_fail(text)
+#endif
+
 // What the glue gives the VM (src/ChipSharp.Backend.Vm writes it for each program): the image (8-byte aligned), the
 // thunks of its externals and the addresses of its data symbols, in the order of the image's tables (or of the stable
 // lists, CHIPSHARP_VM_ABI_TABLES: a firmware for live upload)

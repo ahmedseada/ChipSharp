@@ -3,7 +3,7 @@ using System.Text;
 using ChipSharp.Bytecode;
 using ChipSharp.Ir;
 
-namespace ChipSharp.Tests.Vm;
+namespace ChipSharp.Tests.Interpreter;
 
 /// <summary>
 /// One program of many checks of the VM's opcodes: each check pushes its operands, runs the opcode and prints the result

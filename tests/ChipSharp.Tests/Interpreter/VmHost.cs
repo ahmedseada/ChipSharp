@@ -5,7 +5,7 @@ using ChipSharp.Runtime.Windows;
 using ChipSharp.Targets;
 using ChipSharp.Toolchain.Clang;
 
-namespace ChipSharp.Tests.Vm;
+namespace ChipSharp.Tests.Interpreter;
 
 /// <summary>
 /// Builds hand-assembled bytecode (<see cref="VmAssembler"/>) for the PC as an interpreter build does (the "vm" code

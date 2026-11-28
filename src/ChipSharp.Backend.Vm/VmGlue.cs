@@ -63,25 +63,33 @@ public static class VmGlue
 
     /// <summary>
     /// A stand-in for each runtime function the image calls, which the chip's runtime's own definition takes the place of
-    /// (a weak definition; with SDCC, a library file of its own). Native code calls a runtime function only where the
+    /// (a weak definition; none with SDCC). Native code calls a runtime function only where the
     /// optimizer left the call, but a thunk is in the table whether the call ever runs or not, so a program may name a
     /// function its chip's runtime does not have (a failure's text that needs the heap, on a chip without one) where it can
     /// never call it; should it, the stand-in stops the program saying so.
     /// </summary>
     private static IEnumerable<GeneratedFile> StandIns(VmProgram program, TargetDescription target)
     {
-        var sdcc = string.Equals(target.Toolchain, "sdcc", StringComparison.OrdinalIgnoreCase);
+        // SDCC's linker takes a symbol from the first library that has it, and the runtime's are libraries too: a
+        // stand-in there would take the runtime's place, so with SDCC there are none (and a program that names a
+        // function its chip's runtime has not fails to link, saying which)
+        if (string.Equals(target.Toolchain, "sdcc", StringComparison.OrdinalIgnoreCase))
+        {
+            return [];
+        }
+
+        var sdcc = false;
         var text = new StringBuilder();
         text.Append("/* Stand-ins for the runtime's functions the program names, which the runtime's own take the place of: one\n" +
             "   the program reaches though the runtime has none stops it, saying so. Written by ChipSharp's \"vm\" code generator. */\n\n" +
-            "#include \"chipsharp_vm.h\"\n\nVM_NORETURN void chipsharp_fail(const char *message);\n");
+            "#include \"chipsharp_vm.h\"\n");
         var files = new List<GeneratedFile>();
         foreach (var external in program.Externals.DistinctBy(e => e.Symbol).Where(e => !LibrarySymbols.Contains(e.Symbol)
             && e.Symbol != "chipsharp_fail"))
         {
             var standIn = $"{(sdcc ? "" : "__attribute__((weak)) ")}{Declaration(external, target)}\n{{\n" +
                 string.Concat(external.Parameters.Select((_, i) => $"    (void)p{i.ToString(CultureInfo.InvariantCulture)};\n")) +
-                $"    chipsharp_fail(\"System.InvalidProgramException: The program calls {external.Symbol}, which this " +
+                $"    VM_FAIL(\"System.InvalidProgramException: The program calls {external.Symbol}, which this " +
                 "chip's runtime does not have.\");\n}\n";
             if (sdcc)
             {

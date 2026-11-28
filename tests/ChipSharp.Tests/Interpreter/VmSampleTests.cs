@@ -4,7 +4,7 @@ using ChipSharp.Tests.Host;
 using ChipSharp.Tests.Lowering;
 using ChipSharp.Tests.Support;
 
-namespace ChipSharp.Tests.Vm;
+namespace ChipSharp.Tests.Interpreter;
 
 /// <summary>
 /// The samples through the engine "interpreter" on the PC (target host-vm: ChipSharp's bytecode, the C VM, the

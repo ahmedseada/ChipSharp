@@ -3,7 +3,7 @@ using ChipSharp.Ir;
 using ChipSharp.Tests.Host;
 using ChipSharp.Tests.Support;
 
-namespace ChipSharp.Tests.Vm;
+namespace ChipSharp.Tests.Interpreter;
 
 /// <summary>
 /// The C VM on the PC (host-vm), running hand-assembled bytecode with the real windows-x64 runtime: calls and returns,

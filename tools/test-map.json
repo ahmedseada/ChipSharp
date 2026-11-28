@@ -12,10 +12,10 @@
   "smoke": ["contract:", "targets:", "chips:", "components:", "ClangToolchainTests", "TestGroupTests", "TestMapTests"],
 
   // every group: the folders (and namespaces) of tests/ChipSharp.Tests, and the groups of the tests at its top
-  "groups": ["Analysis", "Avr", "Backends", "Boxing", "Build", "CBackend", "Ch32v003", "Chips", "Classes", "Collections",
+  "groups": ["Analysis", "Avr", "Backends", "Boxing", "Build", "Bytecode", "CBackend", "Ch32v003", "Chips", "Classes", "Collections",
     "Components", "Conformance", "Contract", "Esp32c5", "Flash", "Generics", "Heap", "Host", "Il", "Lambdas", "Library",
     "Llvm", "Lowering", "Measurements", "Memory", "Narrowing", "Padauk", "Pico", "Records", "Runner", "Sdcc", "Simulators", "Stm8",
-    "Strings", "Targets", "Tir", "Tuples"],
+    "Strings", "Targets", "Tir", "Tuples", "Interpreter"],
 
   "rules": [
     // what every program goes through: the front end, the IR, the library, the build, the targets, the PC's toolchain
@@ -54,6 +54,10 @@
     { "paths": ["src/ChipSharp.Components/**"], "tests": ["components:", "BusCheckTests", "UnoComponentsSimulatorTests", "Ch32v003ComponentsTests",
         "Ch32v003ExampleTests", "Esp32c5ComponentsTests", "Esp32c5ExampleTests", "ProgramLibraryTests", "Ds1307SimulatorTests", "LcdLibraryTests",
         "LcdSimulatorTests", "SevenSegment", "Stm8ExampleTests", "Stm8sComponentsTests", "ClockExampleTests", "BusExampleTests", "UnoExampleTests"] },
+
+    // the interpreter engine (M8): the bytecode, the VM in C and its glue; their tests, the PC's and the chips' runs
+    { "paths": ["src/ChipSharp.Bytecode/**"], "tests": ["bytecode:", "interpreter:", "host-vm", "+vm", "measurements:"] },
+    { "paths": ["src/ChipSharp.Runtime.Vm/**", "src/ChipSharp.Backend.Vm/**"], "tests": ["interpreter:", "host-vm", "+vm", "measurements:"] },
 
     // the chipsharp command
     { "paths": ["src/ChipSharp.Cli/**"], "tests": ["build:", "flash:", "analysis:", "Chipsharp_", "ChipsimCommandTests"] },

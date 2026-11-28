@@ -3,7 +3,7 @@ using ChipSharp.Hardware;
 using ChipSharp.Tests.Pico;
 using ChipSharp.Tests.Support;
 
-namespace ChipSharp.Tests.Vm;
+namespace ChipSharp.Tests.Interpreter;
 
 /// <summary>
 /// C# built for the Pico with the engine "interpreter" (chipsharp build -t pico --engine interpreter: the bytecode,

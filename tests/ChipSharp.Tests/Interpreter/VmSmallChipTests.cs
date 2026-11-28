@@ -7,7 +7,7 @@ using ChipSharp.Tests.Sdcc;
 using ChipSharp.Tests.Simulators;
 using ChipSharp.Tests.Support;
 
-namespace ChipSharp.Tests.Vm;
+namespace ChipSharp.Tests.Interpreter;
 
 /// <summary>
 /// C# built with the engine "interpreter" for the chips of 2 KB and 1 KB of RAM, each through its own toolchain: the
@@ -60,13 +60,32 @@ public sealed class VmSmallChipTests : IDisposable
         """;
 
     /// <summary>
-    /// <see cref="Program"/> without its long arithmetic, for the STM8S103's 8 KB of flash (the 64-bit helpers SDCC
-    /// links take some 2 KB).
+    /// <see cref="Program"/>'s calls only, for the STM8S103's 8 KB of flash, which holds the VM with the handlers of
+    /// the few opcodes this takes, the runtime and the bytecode.
     /// </summary>
-    public static string ShortProgram => string.Join("\n", Program.Split('\n').Where(line => !line.Contains("// LONG")));
+    public static string ShortProgram => """
+        using System;
+
+        class Program
+        {
+            static int calls;
+
+            static int Fib(int n)
+            {
+                calls++;
+                return n < 2 ? n : Fib(n - 1) + Fib(n - 2);
+            }
+
+            static void Main()
+            {
+                Console.WriteLine(Fib(15));
+                Console.WriteLine(calls);
+            }
+        }
+        """;
 
     /// <summary>What .NET prints for <see cref="ShortProgram"/>.</summary>
-    public static string ShortExpected => string.Join("\r\n", Expected.Split("\r\n").Where((_, i) => i != 2));
+    public static string ShortExpected => string.Join("\r\n", Expected.Split("\r\n").Take(2)) + "\r\n";
 
     /// <summary>What .NET prints for <see cref="Program"/>.</summary>
     public static string Expected

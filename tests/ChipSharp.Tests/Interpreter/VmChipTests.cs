@@ -16,7 +16,7 @@ using ChipSharp.Tests.Simulators;
 using ChipSharp.Tests.Support;
 using ChipSharp.Toolchain.Clang;
 
-namespace ChipSharp.Tests.Vm;
+namespace ChipSharp.Tests.Interpreter;
 
 /// <summary>
 /// The C VM on the chips clang builds for (the Pico's Cortex-M0+, the ESP32-C5's RV32IMAC, the CH32V003's RV32EC): the
