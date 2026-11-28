@@ -830,7 +830,7 @@ public sealed class CCodeGeneratorTests
         Assert.Equal("c", CTargets.HostC.Backend);
         Assert.Equal(["host-c", "host", "x86_64"], CTargets.HostC.InheritanceChain);
         var targets = new Targets.TargetLoader(Path.Combine(AppContext.BaseDirectory, "targets"));
-        foreach (var name in targets.Names.Where(name => name is not ("host-c" or "pdk14" or "pfs154" or "pfs154-bare"
+        foreach (var name in targets.Names.Where(name => name is not ("host-c" or "host-bytecode" or "pdk14" or "pfs154" or "pfs154-bare"
             or "stm8" or "stm8s103f3" or "stm8s103-board")))
         {
             Assert.Equal("llvm", targets.Load(name).Backend);
