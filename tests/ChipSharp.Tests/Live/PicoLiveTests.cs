@@ -28,10 +28,10 @@ public sealed class PicoLiveTests : IDisposable
 
         var (frames, text) = LiveImages.Split(run.Uart0);
         Assert.True(run.ExitCode == 0, run.ToString());
-        // hello, begin, two writes (132 bytes), verify, run
-        Assert.Equal("i#1 a#2 a#3 a#4 a#5 a#6", LiveImages.Answers(frames));
+        // hello, begin, a write (66 bytes), verify, run
+        Assert.Equal("i#1 a#2 a#3 a#4 a#5", LiveImages.Answers(frames));
         var info = LiveInfo.Parse(frames[0].Payload)!;
-        Assert.Equal((LiveProtocol.Version, LiveStoreKind.Flash, 256, 65536u - 12, 1u, LiveState.Running, LiveProgramSource.BuiltIn),
+        Assert.Equal((LiveProtocol.Version, LiveStoreKind.Flash, 256, 65536u - 12, 2u, LiveState.Running, LiveProgramSource.BuiltIn),
             (info.Protocol, info.Store, info.MaxWrite, info.Capacity, info.Abi, info.State, info.Source));
         var lines = text.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
         Assert.Equal("built-in program", lines[0]);

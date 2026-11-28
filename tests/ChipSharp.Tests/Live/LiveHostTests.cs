@@ -77,8 +77,8 @@ public sealed class LiveHostTests : IDisposable
 
         Assert.True(result.Sent);
         Assert.Equal(image.Bytes, board.Program);
-        Assert.Equal("HBWWWWVR", string.Concat(board.Commands.Select(c => (char)c.Type)));
-        Assert.Equal([0u, 64u, 128u, 192u], board.Commands.Where(c => c.Type == LiveProtocol.Write).Select(c => c.Number()));
+        Assert.Equal("HBWWWVR", string.Concat(board.Commands.Select(c => (char)c.Type)));
+        Assert.Equal([0u, 64u, 128u], board.Commands.Where(c => c.Type == LiveProtocol.Write).Select(c => c.Number()));
     }
 
     [Fact]
@@ -91,7 +91,7 @@ public sealed class LiveHostTests : IDisposable
         LiveUploader.Upload(connection, connection.Hello()!, image, "pico");
 
         Assert.Equal(image.Bytes, board.Program);
-        Assert.Equal("HBWWWWWVVR", string.Concat(board.Commands.Select(c => (char)c.Type)));
+        Assert.Equal("HBWWWWVVR", string.Concat(board.Commands.Select(c => (char)c.Type)));
         // the write sent again has the seq it had
         var writes = board.Commands.Where(c => c.Type == LiveProtocol.Write).ToList();
         Assert.Equal(writes[1].Seq, writes[2].Seq);
@@ -118,18 +118,18 @@ public sealed class LiveHostTests : IDisposable
     [Fact]
     public void An_image_for_another_ABI_or_too_large_is_not_sent()
     {
-        var board = new FakeLoader { Abi = 2, Capacity = 200 };
+        var board = new FakeLoader { Abi = 3, Capacity = 100 };
         using var connection = new LiveConnection(board, _ => { });
         var info = connection.Hello()!;
 
         var abi = Assert.Throws<ChipSharpException>(() =>
             LiveUploader.Upload(connection, info, LiveImage.Read(LiveImages.Text("x"), "x.csbc"), "pico"));
         var big = Assert.Throws<ChipSharpException>(() =>
-            LiveUploader.Upload(connection, info, LiveImage.Read(LiveImages.Text("x", abi: 2, padding: 100), "x.csbc"), "pico"));
+            LiveUploader.Upload(connection, info, LiveImage.Read(LiveImages.Text("x", abi: 3, padding: 100), "x.csbc"), "pico"));
 
-        Assert.StartsWith("The program was compiled for ABI version 1, and the firmware on the board runs version 2: re-flash " +
+        Assert.StartsWith("The program was compiled for ABI version 2, and the firmware on the board runs version 3: re-flash " +
             "the interpreter firmware (chipsharp flash --engine interpreter -t pico", abi.Message, StringComparison.Ordinal);
-        Assert.Equal("The program is 225 bytes of bytecode, and the board keeps 200 at most (in its flash): make it smaller.",
+        Assert.Equal("The program is 151 bytes of bytecode, and the board keeps 100 at most (in its flash): make it smaller.",
             big.Message);
         Assert.Equal("H", string.Concat(board.Commands.Select(c => (char)c.Type)));
     }
@@ -148,7 +148,7 @@ public sealed class LiveHostTests : IDisposable
         Assert.False(again.Sent);
         Assert.True(always.Sent);
         Assert.Equal(3, board.Starts);
-        Assert.Equal("HBWWVRHRHBWWVR", string.Concat(board.Commands.Select(c => (char)c.Type)));
+        Assert.Equal("HBWVRHRHBWVR", string.Concat(board.Commands.Select(c => (char)c.Type)));
     }
 
     [Fact]
@@ -193,11 +193,11 @@ public sealed class LiveHostTests : IDisposable
 
         Assert.Contains("first runs\r\n", output.ToString(), StringComparison.Ordinal);
         var lines = status.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
-        Assert.Equal("chipsharp: COM99: the interpreter firmware's live loader (protocol 1, ABI 1), programs of up to 4096 bytes " +
+        Assert.Equal("chipsharp: COM99: the interpreter firmware's live loader (protocol 1, ABI 2), programs of up to 4096 bytes " +
             "kept in its flash", lines[0]);
-        Assert.StartsWith("chipsharp: Blink.csbc uploaded: 129 bytes in ", lines[1], StringComparison.Ordinal);
+        Assert.StartsWith("chipsharp: Blink.csbc uploaded: 55 bytes in ", lines[1], StringComparison.Ordinal);
         Assert.Equal("chipsharp: Blink.csbc runs; its console follows. Build it again and it runs again; Ctrl+C to quit.", lines[2]);
-        Assert.StartsWith("chipsharp: Blink.csbc uploaded: 130 bytes in ", lines[3], StringComparison.Ordinal);
+        Assert.StartsWith("chipsharp: Blink.csbc uploaded: 56 bytes in ", lines[3], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -210,7 +210,7 @@ public sealed class LiveHostTests : IDisposable
 
         Assert.Contains("does not start with \"CSBC\"", Assert.Throws<ChipSharpException>(() => LiveImage.Read("CSBX"u8.ToArray(), "a.csbc")).Message,
             StringComparison.Ordinal);
-        Assert.Equal("'b.csbc' is 124 bytes long, but its header says 125: it is cut short or has bytes after it.",
+        Assert.Equal("'b.csbc' is 50 bytes long, but its header says 51: it is cut short or has bytes after it.",
             Assert.Throws<ChipSharpException>(() => LiveImage.Read(cut, "b.csbc")).Message);
         Assert.StartsWith("'c.csbc' is damaged: its CRC is 0x", Assert.Throws<ChipSharpException>(() => LiveImage.Read(damaged, "c.csbc")).Message,
             StringComparison.Ordinal);
@@ -260,7 +260,7 @@ public sealed class LiveHostTests : IDisposable
             StringComparison.Ordinal);
         Assert.StartsWith("error: Cannot open COM250", compiled.Error, StringComparison.Ordinal);
         var image = LiveImage.Read(File.ReadAllBytes(Path.Combine(_scratch, "chipsharp-output", "pico", "Hello.csbc")), "Hello.csbc");
-        Assert.Equal((ushort)1, image.Abi);
+        Assert.Equal(2u, image.Abi);
     }
 
     private static void Run(string program, FakeLoader board, bool watch, CancellationToken cancellationToken,

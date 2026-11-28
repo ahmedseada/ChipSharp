@@ -59,15 +59,15 @@ public sealed class ChipsimLiveTests : IDisposable
     public void The_firmware_refuses_what_it_cannot_run_and_the_program_before_runs_on()
     {
         var firmware = LiveFirmware.ForChipsim("ch32v003-evt", _scratch, LiveImages.Text("built-in"));
-        (ushort, string) pinWrite = (3, "vii");
+        (ushort, uint) pinWrite = (3, LiveImages.VoidIntInt);
         (byte[] Image, uint Refusal)[] cases =
         [
-            (LiveImages.Text("other ABI", abi: 2), LiveNak.RefusedAbi | (2u << 16)),
-            (LiveImages.Text("format 2", version: 2), LiveNak.RefusedFormat | (2u << 16)),
-            (LiveImages.Text("not in the ABI", externals: [pinWrite, (0xFFFF, "v")]), LiveNak.RefusedExternal | (1u << 16)),
-            (LiveImages.Text("missing", externals: [(200, "vi")]), LiveNak.RefusedMissing | (200u << 16)),
-            (LiveImages.Text("other parameters", externals: [(3, "vi")]), LiveNak.RefusedSignature | (3u << 16)),
-            (LiveImages.Text("an opcode", flags: 0x8000), LiveNak.RefusedOpcode | (0xEEu << 16)),
+            (LiveImages.Text("other ABI", abi: 3), LiveNak.RefusedAbi | (3u << 16)),
+            (LiveImages.Text("format 3", version: 3), LiveNak.RefusedFormat | (3u << 16)),
+            (LiveImages.Text("not in the ABI", externals: [pinWrite, (0xFFFF, 0)]), LiveNak.RefusedExternal | (1u << 16)),
+            (LiveImages.Text("missing", externals: [(200, LiveImages.VoidInt)]), LiveNak.RefusedMissing | (200u << 16)),
+            (LiveImages.Text("other parameters", externals: [(3, LiveImages.VoidInt)]), LiveNak.RefusedSignature | (3u << 16)),
+            (LiveImages.Text("an opcode", flags: 0x8000 | LiveImage.SmallFlag), LiveNak.RefusedOpcode | (0xEEu << 16)),
         ];
 
         foreach (var (image, refusal) in cases)
@@ -83,7 +83,7 @@ public sealed class ChipsimLiveTests : IDisposable
 
         // and one whose externals the firmware has, with their signatures, runs
         var good = Run("ch32v003-evt", firmware, 600,
-            LiveImages.Upload(LiveImages.Text("pins", externals: [(0, "vi"), pinWrite]), 64));
+            LiveImages.Upload(LiveImages.Text("pins", externals: [(0, LiveImages.VoidInt), pinWrite], flags: 0), 64));
         Assert.Equal(LiveProtocol.Ack, good.Frames[^1].Type);
         Assert.EndsWith("pins\r\n", good.Text, StringComparison.Ordinal);
     }
@@ -110,7 +110,7 @@ public sealed class ChipsimLiveTests : IDisposable
         var (run, answers, text) = Run("ch32v003-evt", firmware, 900, frames);
 
         Assert.True(run.ExitCode == 0, run.ToString());
-        Assert.Equal("a#1 a#2 a#2 a#3 a#3 n#9(6) a#4 a#5 a#6 a#7 i#20", LiveImages.Answers(answers));
+        Assert.Equal("a#1 a#2 a#2 a#3 a#3 n#9(6) a#4 a#5 a#6 i#20", LiveImages.Answers(answers));
         Assert.Equal(64u, answers[3].Number());
         Assert.Equal(64u, answers[4].Number());
         var info = LiveInfo.Parse(answers[^1].Payload)!;
@@ -134,7 +134,7 @@ public sealed class ChipsimLiveTests : IDisposable
         Assert.All(frames, frame => Assert.NotEqual(LiveProtocol.Nak, frame.Type));
         Assert.Equal(LiveProtocol.Info, frames[0].Type);
         var info = LiveInfo.Parse(frames[0].Payload)!;
-        Assert.Equal((chunk, LiveProgramSource.BuiltIn, 1u), (info.MaxWrite, info.Source, info.Abi));
+        Assert.Equal((chunk, LiveProgramSource.BuiltIn, 2u), (info.MaxWrite, info.Source, info.Abi));
         var lines = text.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
         Assert.Equal("built-in program", lines[0]);
         Assert.Equal("uploaded program", lines[^1]);

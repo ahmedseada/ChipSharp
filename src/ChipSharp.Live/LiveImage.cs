@@ -8,16 +8,19 @@ namespace ChipSharp.Live;
 /// A program in ChipSharp's bytecode, as the live loader takes it (src/ChipSharp.Bytecode's format,
 /// chipsharp_bytecode.h): the 20-byte header (little-endian: "CSBC", the format version u16, flags u16, the whole
 /// length u32, the CRC-32 of everything after the header u32, the entry method u16, reserved u16), then the info block,
-/// whose ABI version (u16 at 22) says which firmware runs it. <see cref="Read"/> checks what the loader checks, before
-/// anything is sent.
+/// whose first field, the ABI version, says which firmware runs it (a u16 in a SMALL image, flag 0x20, else a u32).
+/// <see cref="Read"/> checks what the loader checks, before anything is sent.
 /// </summary>
 public sealed class LiveImage
 {
     /// <summary>The header's size (CHIPSHARP_BC_HEADER_SIZE).</summary>
     public const int HeaderSize = 20;
 
-    /// <summary>Where the info block's ABI version is (CHIPSHARP_BC_INFO_ABI), and where the info block ends.</summary>
-    public const int AbiOffset = 22, InfoEnd = 124;
+    /// <summary>The flag of a SMALL image (CHIPSHARP_BC_FLAG_SMALL): its info block's fields are u16s, else u32s.</summary>
+    public const ushort SmallFlag = 0x20;
+
+    /// <summary>The info block's fields (CHIPSHARP_BC_INFO_FIELDS); the ABI version is the first.</summary>
+    public const int InfoFields = 15;
 
     private LiveImage(byte[] bytes)
     {
@@ -35,8 +38,18 @@ public sealed class LiveImage
     /// <summary>The CRC-32 in the header, of everything after it.</summary>
     public uint Crc => BinaryPrimitives.ReadUInt32LittleEndian(Bytes.AsSpan(12));
 
+    /// <summary>The header's flags (the u16 at 6).</summary>
+    public ushort Flags => BinaryPrimitives.ReadUInt16LittleEndian(Bytes.AsSpan(6));
+
+    /// <summary>Where the info block ends: the sections start there.</summary>
+    public int InfoEnd => HeaderSize + InfoFields * ((Flags & SmallFlag) != 0 ? 2 : 4);
+
     /// <summary>The ABI version the image was compiled for; null for an image too short for its info block.</summary>
-    public ushort? Abi => Bytes.Length >= InfoEnd ? BinaryPrimitives.ReadUInt16LittleEndian(Bytes.AsSpan(AbiOffset)) : null;
+    public uint? Abi => Bytes.Length < InfoEnd
+        ? null
+        : (Flags & SmallFlag) != 0
+            ? BinaryPrimitives.ReadUInt16LittleEndian(Bytes.AsSpan(HeaderSize))
+            : BinaryPrimitives.ReadUInt32LittleEndian(Bytes.AsSpan(HeaderSize));
 
     /// <summary>
     /// The image in <paramref name="bytes"/> (<paramref name="name"/> for messages: its file), once its magic, length and

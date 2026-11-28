@@ -20,7 +20,7 @@ internal static class LiveFirmware
     public const uint Stamp = 0x5EED0001;
 
     /// <summary>
-    /// vm.c: <see cref="Stamp"/>, ABI 1, the externals of ABI index 0 ("vi") and 3 ("vii"), and an image whose flags have
+    /// vm.c: <see cref="Stamp"/>, ABI 2, the externals of ABI index 0 (void (int)) and 3 (void (int, int)), and an image whose flags have
     /// bit 15 refused as needing an opcode the VM does not have (0xEE); <paramref name="builtIn"/> the program built into
     /// the firmware (none: no program until an
     /// upload). Every line it prints is the program's constant data; "no program" when there is none.
@@ -34,16 +34,14 @@ internal static class LiveFirmware
 
         chipsharp_u32 chipsharp_live_abi(void)
         {
-            return 1;
+            return 2;
         }
 
-        // the externals this firmware has: ABI index 0, ChipSharp_Runtime_PinOutput ("vi"), and 3, ChipSharp_Runtime_PinWrite ("vii")
-        static const char pin_output[] = "vi";
-        static const char pin_write[] = "vii";
-
-        chipsharp_u8 chipsharp_live_signature(chipsharp_u16 index, chipsharp_u8 at)
+        // the externals this firmware has: ABI index 0, ChipSharp_Runtime_PinOutput (void (int)), and 3,
+        // ChipSharp_Runtime_PinWrite (void (int, int)), their signatures packed
+        chipsharp_u32 chipsharp_live_signature(chipsharp_u16 index)
         {
-            return index == 0 ? (chipsharp_u8)pin_output[at] : index == 3 ? (chipsharp_u8)pin_write[at] : CHIPSHARP_LIVE_NO_EXTERNAL;
+            return index == 0 ? 8ul : index == 3 ? 72ul : CHIPSHARP_LIVE_NO_EXTERNAL;
         }
 
         chipsharp_u32 chipsharp_live_accepts(chipsharp_u32 length)
@@ -59,6 +57,12 @@ internal static class LiveFirmware
             return (chipsharp_u32)at[0] | ((chipsharp_u32)at[1] << 8) | ((chipsharp_u32)at[2] << 16) | ((chipsharp_u32)at[3] << 24);
         }
 
+        static chipsharp_u32 field(const chipsharp_u8 *program, chipsharp_u8 narrow, chipsharp_u8 index)
+        {
+            const chipsharp_u8 *at = program + 20u + index * (narrow ? 2u : 4u);
+            return narrow ? (chipsharp_u32)at[0] | ((chipsharp_u32)at[1] << 8) : get32(at);
+        }
+
         static char line_end[2] = {'\r', '\n'};
         static char none[10] = {'n', 'o', ' ', 'p', 'r', 'o', 'g', 'r', 'a', 'm'};
 
@@ -68,6 +72,9 @@ internal static class LiveFirmware
             const chipsharp_u8 *program;
             chipsharp_u8 outcome;
             chipsharp_u16 i;
+            chipsharp_u8 narrow;
+            chipsharp_u32 text;
+            chipsharp_u32 size;
             chipsharp_live_start({{(builtIn is null ? "0, 0" : "built_in, sizeof built_in")}}, {{string.Create(CultureInfo.InvariantCulture, $"0x{Stamp:x8}ul")}});
             for (;;)
             {
@@ -80,10 +87,14 @@ internal static class LiveFirmware
                     continue;
                 }
 
+                // the text: after the info block and the externals, the constant data's size long
+                narrow = (program[6] & 0x20u) != 0;
+                text = 20u + 15u * (narrow ? 2u : 4u) + 6u * field(program, narrow, 3);
+                size = field(program, narrow, 11);
                 outcome = CHIPSHARP_LIVE_GO_ON;
                 while (outcome == CHIPSHARP_LIVE_GO_ON)
                 {
-                    chipsharp_console_write((const char *)program + get32(program + 44), (chipsharp_count)get32(program + 48));
+                    chipsharp_console_write((const char *)program + text, (chipsharp_count)size);
                     chipsharp_console_write(line_end, 2);
                     for (i = 0; i < 100 && outcome == CHIPSHARP_LIVE_GO_ON; i++)
                     {

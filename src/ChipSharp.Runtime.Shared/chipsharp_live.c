@@ -13,6 +13,14 @@ typedef chipsharp_u16 u16;
 typedef chipsharp_u32 u32;
 typedef chipsharp_i32 i32;
 
+// Offsets and lengths in a slot: 16 bits on an 8-bit chip (its slots are far smaller than 64 KB; 32-bit arithmetic is
+// a run of instructions there, and the loader's code half again as large), else 32.
+#if defined(__SDCC) || defined(__AVR__)
+typedef chipsharp_u16 span;
+#else
+typedef chipsharp_u32 span;
+#endif
+
 //@module loader
 #define NONE 0xFFu
 
@@ -41,21 +49,21 @@ static u8 phase;
 
 // The upload: the image's length, the bytes received, the write before (taken again without writing it twice), the
 // unit being filled (its slot offset, and how many bytes it has), the generation it gets.
-static u32 upload_length;
-static u32 received;
-static u32 last_offset;
+static span upload_length;
+static span received;
+static span last_offset;
 static u16 last_count;
-static u32 unit_offset;
+static span unit_offset;
 static u16 unit_fill;
 static u32 generation;
 
 // The firmware's stamp, the program to run and where it came from (0 none, 1 uploaded, 2 built in), the built-in one.
 static u32 stamp;
 static const u8 *program;
-static u32 program_length;
+static span program_length;
 static u8 program_from;
 static const u8 *built_in;
-static u32 built_in_length;
+static span built_in_length;
 
 // The host stopped the program; what the frames read since the last poll said (GO_ON, HALT, RESTART).
 static u8 stopped;
@@ -175,7 +183,7 @@ static void info(u8 seq)
 
 // count bytes from slot offset offset on: those still in the hold (an upload's, before run writes it) from there, the
 // others from the store.
-static void slot_read(u8 slot, u32 offset, u8 *bytes, u16 count, u8 from_hold)
+static void slot_read(u8 slot, span offset, u8 *bytes, u16 count, u8 from_hold)
 {
     while (count != 0 && from_hold && offset < chipsharp_live_store.hold)
     {
@@ -190,11 +198,11 @@ static void slot_read(u8 slot, u32 offset, u8 *bytes, u16 count, u8 from_hold)
 }
 
 // The CRC-32 of the image's bytes after its header, length bytes in all, in the slot (or the hold).
-static u32 image_crc(u8 slot, u32 length, u8 from_hold)
+static u32 image_crc(u8 slot, span length, u8 from_hold)
 {
     u8 block[16];
     u32 crc = 0xFFFFFFFFul;
-    u32 offset = CHIPSHARP_LIVE_HEADER;
+    span offset = CHIPSHARP_LIVE_HEADER;
     while (offset < length)
     {
         u16 count = length - offset < sizeof block ? (u16)(length - offset) : (u16)sizeof block;
@@ -208,16 +216,18 @@ static u32 image_crc(u8 slot, u32 length, u8 from_hold)
 
 // 0 when the slot holds a program for this firmware: its slot header's stamp, a length the chip takes, the image's
 // magic and length, its CRC; then *length and *made are the slot's.
-static u8 check_slot(u8 slot, u32 *length, u32 *made)
+static u8 check_slot(u8 slot, span *length, u32 *made)
 {
     u8 header[CHIPSHARP_LIVE_SLOT_HEADER + CHIPSHARP_LIVE_HEADER];
     chipsharp_live_store_read(slot, 0, header, sizeof header);
-    *length = get32(header + 4);
+    u32 whole = get32(header + 4);
     *made = get32(header + 8);
-    if (get32(header) != stamp || *length < CHIPSHARP_LIVE_HEADER || *length > chipsharp_live_capacity())
+    if (get32(header) != stamp || whole < CHIPSHARP_LIVE_HEADER || whole > chipsharp_live_capacity())
     {
         return 1;
     }
+
+    *length = (span)whole;
 
     const u8 *image = header + CHIPSHARP_LIVE_SLOT_HEADER;
     if (image[0] != 'C' || image[1] != 'S' || image[2] != 'B' || image[3] != 'C'
@@ -231,7 +241,7 @@ static u8 check_slot(u8 slot, u32 *length, u32 *made)
 
 // Puts a byte of the upload at slot offset offset: in the hold, or the unit, which is programmed once full. 0 when
 // done, else the nak's reason.
-static u8 put_byte(u32 offset, u8 value)
+static u8 put_byte(span offset, u8 value)
 {
     if (offset < chipsharp_live_store.hold)
     {
@@ -300,7 +310,7 @@ static void begin(u8 seq, const u8 *payload, u16 length)
     put32(chipsharp_live_hold, stamp);
     put32(chipsharp_live_hold + 4, image);
     put32(chipsharp_live_hold + 8, generation);
-    upload_length = image;
+    upload_length = (span)image;
     received = 0;
     last_count = 0;
     unit_offset = chipsharp_live_store.hold;
@@ -324,15 +334,16 @@ static void write_bytes(u8 seq, const u8 *payload, u16 length)
         return;
     }
 
-    u32 offset = get32(payload);
+    u32 at = get32(payload);
+    span offset = (span)at;
     u16 count = length - 4;
-    if (last_count != 0 && offset == last_offset && count == last_count)
+    if (last_count != 0 && at == last_offset && count == last_count)
     {
         ack_number(seq, received); // the write before again: its answer was lost
         return;
     }
 
-    if (offset != received || count > upload_length - received)
+    if (at != received || count > upload_length - received)
     {
         nak(seq, CHIPSHARP_LIVE_NAK_OFFSET, received);
         return;
@@ -354,59 +365,67 @@ static void write_bytes(u8 seq, const u8 *payload, u16 length)
     ack_number(seq, received);
 }
 
-static u16 read16(u32 offset)
+static u16 read16(span offset)
 {
     u8 bytes[2];
     chipsharp_live_read(offset, bytes, 2);
     return (u16)(bytes[0] | ((u16)bytes[1] << 8));
 }
 
-static u32 read32(u32 offset)
+static u32 read32(span offset)
 {
     u8 bytes[4];
     chipsharp_live_read(offset, bytes, 4);
     return get32(bytes);
 }
 
-// Whether a table of count entries of size bytes at offset is inside the image (length bytes).
-static u8 inside(u32 offset, u32 count, u32 size, u32 length)
+// The info block's field number field: a u16 in a SMALL (narrow) image, else a u32.
+static u32 info_field(u8 narrow, u8 field)
 {
-    return count == 0 || (offset <= length && count * size <= length - offset);
+    return narrow ? read16(CHIPSHARP_LIVE_HEADER + 2u * field) : read32(CHIPSHARP_LIVE_HEADER + 4u * field);
 }
 
 // 0 when the firmware can run the verified upload (length bytes) as far as the loader can tell: a format version it
 // reads, with an info block; the firmware's ABI; every external in the ABI, and (unless the firmware's ABI is 0) in the
 // firmware with the image's signature. Else the refusal's number.
-static u32 compatible(u32 length)
+static u32 compatible(span length)
 {
     u16 i;
     u16 version = read16(CHIPSHARP_LIVE_HEADER_VERSION);
+    u8 narrow = (read16(CHIPSHARP_LIVE_HEADER_FLAGS) & CHIPSHARP_LIVE_FLAG_SMALL) != 0;
+    span at = CHIPSHARP_LIVE_HEADER + (narrow ? 2u * CHIPSHARP_LIVE_INFO_FIELDS : 4u * CHIPSHARP_LIVE_INFO_FIELDS);
     u32 format = CHIPSHARP_LIVE_REFUSED_FORMAT | ((u32)version << 16);
-    if (version != CHIPSHARP_LIVE_FORMAT || length < CHIPSHARP_LIVE_INFO_END)
+    if (version != CHIPSHARP_LIVE_FORMAT || length < at)
     {
         return format;
     }
 
-    u16 abi = read16(CHIPSHARP_LIVE_INFO_ABI);
+    u32 abi = info_field(narrow, CHIPSHARP_LIVE_INFO_ABI);
     u32 firmware = chipsharp_live_abi();
     if (firmware != 0 && abi != firmware)
     {
-        return CHIPSHARP_LIVE_REFUSED_ABI | ((u32)abi << 16);
+        return CHIPSHARP_LIVE_REFUSED_ABI | (abi << 16);
     }
 
-    u16 count = read16(CHIPSHARP_LIVE_INFO_EXTERNAL_COUNT);
-    u32 table = read32(CHIPSHARP_LIVE_INFO_EXTERNAL_OFFSET);
-    u32 signature = read32(CHIPSHARP_LIVE_INFO_SIGNATURES_OFFSET);
-    u32 end = signature + read32(CHIPSHARP_LIVE_INFO_SIGNATURES_SIZE);
-    if (!inside(table, count, CHIPSHARP_LIVE_EXTERNAL_SIZE, length) || !inside(signature, end - signature, 1, length)
-        || end < signature)
+    // the externals' table, after the methods' (6 or 12 bytes an entry, the externals' 6: shifts and adds, as an
+    // 8-bit chip multiplies 32 bits with a library's function), inside the image
+    u32 methods = info_field(narrow, CHIPSHARP_LIVE_INFO_METHOD_COUNT);
+    u32 count = info_field(narrow, CHIPSHARP_LIVE_INFO_EXTERNAL_COUNT);
+    if (methods > length || count > length)
     {
         return format;
     }
 
-    for (i = 0; i < count; i++)
+    at += (span)(narrow ? (methods << 2) + (methods << 1) : (methods << 3) + (methods << 2));
+    if ((u32)at + (count << 2) + (count << 1) > length)
     {
-        u16 index = read16(table + (u32)i * CHIPSHARP_LIVE_EXTERNAL_SIZE);
+        return format;
+    }
+
+    for (i = 0; i < (u16)count; i++, at += CHIPSHARP_LIVE_EXTERNAL_SIZE)
+    {
+        span entry = at;
+        u16 index = read16(entry);
         if (index == CHIPSHARP_LIVE_NOT_IN_ABI)
         {
             return CHIPSHARP_LIVE_REFUSED_EXTERNAL | ((u32)i << 16);
@@ -417,31 +436,15 @@ static u32 compatible(u32 length)
             continue;
         }
 
-        if (chipsharp_live_signature(index, 0) == CHIPSHARP_LIVE_NO_EXTERNAL)
+        u32 signature = chipsharp_live_signature(index);
+        if (signature == CHIPSHARP_LIVE_NO_EXTERNAL)
         {
             return CHIPSHARP_LIVE_REFUSED_MISSING | ((u32)index << 16);
         }
 
-        // the image's signature, to its NUL, letter by letter against the firmware's
-        u8 at = 0;
-        for (;;)
+        if (read32(entry + 2) != signature)
         {
-            u8 letter;
-            if (signature >= end)
-            {
-                return format;
-            }
-
-            chipsharp_live_read(signature++, &letter, 1);
-            if (letter != chipsharp_live_signature(index, at++))
-            {
-                return CHIPSHARP_LIVE_REFUSED_SIGNATURE | ((u32)index << 16);
-            }
-
-            if (letter == 0)
-            {
-                break;
-            }
+            return CHIPSHARP_LIVE_REFUSED_SIGNATURE | ((u32)index << 16);
         }
     }
 
@@ -490,7 +493,7 @@ static void verify(u8 seq)
         return;
     }
 
-    u32 crc = image_crc(staging, length, 1);
+    u32 crc = image_crc(staging, upload_length, 1);
     if (crc != get32(image + CHIPSHARP_LIVE_HEADER_CRC))
     {
         nak(seq, CHIPSHARP_LIVE_NAK_CRC, crc);
@@ -498,10 +501,10 @@ static void verify(u8 seq)
     }
 
     phase = VERIFIED;
-    u32 refused = compatible(length);
+    u32 refused = compatible(upload_length);
     if (refused == 0)
     {
-        refused = chipsharp_live_accepts(length);
+        refused = chipsharp_live_accepts(upload_length);
     }
 
     if (refused != 0)
@@ -556,13 +559,14 @@ static void run(u8 seq)
 
 // ---- Frames ---------------------------------------------------------------------------------------------------------
 
-// The next byte of a frame, waiting for it as long as TIMEOUT_TICKS; -1 when none came.
-static i32 frame_byte(void)
+// The next byte of a frame, waiting for it as long as TIMEOUT_TICKS; -1 when none came (an int: a byte or -1 needs no
+// more, and an 8-bit chip handles 32 bits in many instructions).
+static int frame_byte(void)
 {
     u16 ticks = TIMEOUT_TICKS;
     for (;;)
     {
-        i32 value = chipsharp_live_receive();
+        int value = (int)chipsharp_live_receive();
         if (value >= 0 || ticks-- == 0)
         {
             return value;
@@ -579,10 +583,10 @@ OUT_OF_LINE static void frame(void)
     u8 head[4];
     u8 tail[4];
     u8 i;
-    u32 at;
+    u16 at;
     for (i = 0; i < 4; i++)
     {
-        i32 value = frame_byte();
+        int value = frame_byte();
         if (value < 0)
         {
             return;
@@ -595,22 +599,30 @@ OUT_OF_LINE static void frame(void)
     u8 seq = head[1];
     u16 length = (u16)(head[2] | ((u16)head[3] << 8));
     u16 room = chipsharp_live_store.chunk + 4;
-    for (at = 0; at < (u32)length + 4; at++)
+    // the payload (dropped when it is longer than the loader takes), then the CRC
+    for (at = 0; at != length; at++)
     {
-        i32 value = frame_byte();
+        int value = frame_byte();
         if (value < 0)
         {
             return;
         }
 
-        if (at < length && length <= room)
+        if (length <= room)
         {
             chipsharp_live_frame[at] = (u8)value;
         }
-        else if (at >= length)
+    }
+
+    for (i = 0; i < 4; i++)
+    {
+        int value = frame_byte();
+        if (value < 0)
         {
-            tail[at - length] = (u8)value;
+            return;
         }
+
+        tail[i] = (u8)value;
     }
 
     if (length > room)
@@ -672,7 +684,7 @@ static void drain(void)
 {
     for (;;)
     {
-        i32 value = chipsharp_live_receive();
+        int value = (int)chipsharp_live_receive();
         u8 i;
         if (value < 0)
         {
@@ -712,13 +724,13 @@ static void drain(void)
 
 void chipsharp_live_start(const chipsharp_u8 *built_in_program, chipsharp_u32 length, chipsharp_u32 firmware_stamp)
 {
-    u32 lengths[2];
+    span lengths[2];
     u32 made[2];
     u8 valid0;
     u8 valid1;
     stamp = firmware_stamp;
     built_in = built_in_program;
-    built_in_length = built_in_program == 0 ? 0 : length;
+    built_in_length = built_in_program == 0 ? 0 : (span)length;
     valid0 = check_slot(0, &lengths[0], &made[0]) == 0;
     valid1 = check_slot(1, &lengths[1], &made[1]) == 0;
     active = NONE;
@@ -790,7 +802,7 @@ chipsharp_i32 chipsharp_live_console_byte(void)
 
 void chipsharp_live_read(chipsharp_u32 offset, chipsharp_u8 *bytes, chipsharp_u16 count)
 {
-    slot_read(staging, CHIPSHARP_LIVE_SLOT_HEADER + offset, bytes, count, 1);
+    slot_read(staging, (span)(CHIPSHARP_LIVE_SLOT_HEADER + offset), bytes, count, 1);
 }
 
 //@module defaults
@@ -807,10 +819,9 @@ WEAK chipsharp_u32 chipsharp_live_abi(void)
     return 0;
 }
 
-WEAK chipsharp_u8 chipsharp_live_signature(chipsharp_u16 index, chipsharp_u8 at)
+WEAK chipsharp_u32 chipsharp_live_signature(chipsharp_u16 index)
 {
     (void)index;
-    (void)at;
     return CHIPSHARP_LIVE_NO_EXTERNAL;
 }
 

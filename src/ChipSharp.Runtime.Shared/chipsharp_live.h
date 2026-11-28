@@ -9,17 +9,18 @@
 //
 // ---- The bytecode image -----------------------------------------------------------------------------------------------
 //
-// As src/ChipSharp.Bytecode's chipsharp_bytecode.h has it (CHIPSHARP_BC_...): a 20-byte header, little-endian, then the
-// rest: "CSBC" (4 bytes), the format version (u16), flags (u16), the image's whole length, header included (u32), the
-// CRC-32 (IEEE 802.3, as zlib's crc32) of everything after the header (u32), the entry method's index (u16), reserved
-// (u16); then the 104-byte info block, with the ABI version the image was compiled for (u16 at 22), its externals table
-// (u16 count at 28, u32 offset at 96; 4 bytes an entry, the external's index in the ABI's stable list first, u16, 0xFFFF
-// for one that is not in it) and their signatures (u32 offset at 116, u32 size at 120: one NUL-terminated string per
-// external, in the table's order, its return's letter, then one per parameter: v i l f d p n a). The loader checks the
-// magic, the length and the CRC, then that the firmware can run it: the format version it reads (1), the firmware's
-// ABI (chipsharp_live_abi), every external in the ABI, there in the firmware and with the same signature
-// (chipsharp_live_signature); and asks the VM (chipsharp_live_accepts) whatever else it needs to know (each opcode). A
-// program the firmware cannot run is refused (CHIPSHARP_LIVE_NAK_REFUSED), and the one before runs on.
+// As src/ChipSharp.Bytecode's chipsharp_bytecode.h has it (format 2, CHIPSHARP_BC_...): a 20-byte header,
+// little-endian: "CSBC" (4 bytes), the format version (u16), flags (u16; 0x20 SMALL), the image's whole length, header
+// included (u32), the CRC-32 (IEEE 802.3, as zlib's crc32) of everything after the header (u32), the entry method's
+// index (u16), reserved (u16); then the info block, 15 fields of 2 bytes each in a SMALL image, else 4 (field 0 the
+// ABI version the image was compiled for, 2 the methods' count, 3 the externals'); then the sections one after the
+// other, the methods first (6 bytes an entry in a SMALL image, else 12), then the externals (6 bytes an entry: the
+// external's index in the ABI's stable list, u16, 0xFFFF for one that is not in it; its signature, u32: 3 bits a
+// value, the result's in bits 0-2, then each parameter's). The loader checks the magic, the length and the CRC, then
+// that the firmware can run it: the format version it reads (2), the firmware's ABI (chipsharp_live_abi), every
+// external in the ABI, there in the firmware and with the same signature (chipsharp_live_signature); and asks the VM
+// (chipsharp_live_accepts) whatever else it needs to know (each opcode). A program the firmware cannot run is refused
+// (CHIPSHARP_LIVE_NAK_REFUSED), and the one before runs on.
 //
 // ---- The protocol -----------------------------------------------------------------------------------------------------
 //
@@ -136,20 +137,22 @@ typedef __UINT16_TYPE__ chipsharp_u16;
 // CHIPSHARP_BC_HEADER_... and CHIPSHARP_BC_INFO_...), and where the block ends.
 #define CHIPSHARP_LIVE_HEADER 20u
 #define CHIPSHARP_LIVE_HEADER_VERSION 4u
+#define CHIPSHARP_LIVE_HEADER_FLAGS 6u
 #define CHIPSHARP_LIVE_HEADER_LENGTH 8u
 #define CHIPSHARP_LIVE_HEADER_CRC 12u
-#define CHIPSHARP_LIVE_FORMAT 1u
-#define CHIPSHARP_LIVE_INFO_ABI 22u
-#define CHIPSHARP_LIVE_INFO_EXTERNAL_COUNT 28u
-#define CHIPSHARP_LIVE_INFO_EXTERNAL_OFFSET 96u
-#define CHIPSHARP_LIVE_INFO_SIGNATURES_OFFSET 116u
-#define CHIPSHARP_LIVE_INFO_SIGNATURES_SIZE 120u
-#define CHIPSHARP_LIVE_INFO_END 124u
-#define CHIPSHARP_LIVE_EXTERNAL_SIZE 4u
+#define CHIPSHARP_LIVE_FORMAT 2u
+#define CHIPSHARP_LIVE_FLAG_SMALL 0x20u
+#define CHIPSHARP_LIVE_INFO_FIELDS 15u
+#define CHIPSHARP_LIVE_INFO_ABI 0u
+#define CHIPSHARP_LIVE_INFO_METHOD_COUNT 2u
+#define CHIPSHARP_LIVE_INFO_EXTERNAL_COUNT 3u
+#define CHIPSHARP_LIVE_METHOD_SMALL 6u
+#define CHIPSHARP_LIVE_METHOD_WIDE 12u
+#define CHIPSHARP_LIVE_EXTERNAL_SIZE 6u
 #define CHIPSHARP_LIVE_NOT_IN_ABI 0xFFFFu
 
-// What chipsharp_live_signature gives for an external the firmware does not have.
-#define CHIPSHARP_LIVE_NO_EXTERNAL 0xFFu
+// What chipsharp_live_signature gives for an external the firmware does not have: no signature is (it has 30 bits).
+#define CHIPSHARP_LIVE_NO_EXTERNAL 0xFFFFFFFFul
 
 // A slot's own header: the stamp, the image's length, the generation.
 #define CHIPSHARP_LIVE_SLOT_HEADER 12u
@@ -187,15 +190,16 @@ void chipsharp_live_read(chipsharp_u32 offset, chipsharp_u8 *bytes, chipsharp_u1
 
 // The VM's own, which the loader calls. The ABI version the firmware runs (chipsharp_bytecode.h's CHIPSHARP_BYTECODE_ABI;
 // hello's info tells the host; 0 takes an image of any, without looking at its externals' signatures). The signature
-// the firmware has for the external with ABI index index, a letter at a time (at 0 its return's), 0 after the last;
-// CHIPSHARP_LIVE_NO_EXTERNAL at 0 when the firmware does not have it (a letter at a time, so that a VM can keep the
-// strings in flash: an AVR's RAM could not hold them). Whether the VM has everything else the image an upload brought
+// the firmware has for the external with ABI index index, packed as an image packs it (chipsharp_bytecode.h's
+// CHIPSHARP_BC_SIG_..., 3 bits a value), or CHIPSHARP_LIVE_NO_EXTERNAL when the firmware does not have it (a function,
+// so that a VM can keep its table where it likes: an AVR's in flash). Whether the VM has everything else the image an
+// upload brought
 // needs (length bytes, whole, of the firmware's ABI and with its externals), which it reads with chipsharp_live_read:
 // 0 yes, else CHIPSHARP_LIVE_REFUSED_OPCODE (or a number of its own above the loader's) | the detail << 16, which the
 // nak carries. A runtime compiled with clang has weak ones (ABI 0, every image taken, no external); with SDCC the VM
 // must define them (the library's are a module that a definition of the VM's own takes the place of).
 chipsharp_u32 chipsharp_live_abi(void);
-chipsharp_u8 chipsharp_live_signature(chipsharp_u16 index, chipsharp_u8 at);
+chipsharp_u32 chipsharp_live_signature(chipsharp_u16 index);
 chipsharp_u32 chipsharp_live_accepts(chipsharp_u32 length);
 
 // ---- The chip's hooks (<chip>_live.c) ----------------------------------------------------------------------------------

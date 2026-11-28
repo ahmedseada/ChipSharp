@@ -22,7 +22,7 @@ internal sealed class FakeLoader : ILiveLink
 
     public uint Capacity { get; init; } = 4096;
 
-    public uint Abi { get; init; } = 1;
+    public uint Abi { get; init; } = 2;
 
     public int MaxWrite { get; init; } = 64;
 

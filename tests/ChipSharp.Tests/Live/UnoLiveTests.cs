@@ -27,8 +27,8 @@ public sealed class UnoLiveTests : IDisposable
 
         var (frames, text) = LiveImages.Split(run.Usart0);
         Assert.True(run.ExitCode == 0, run.ToString());
-        // hello, begin, two writes (135 bytes), verify, run
-        Assert.Equal("i#1 a#2 a#3 a#4 a#5 a#6 a#7", LiveImages.Answers(frames));
+        // hello, begin, two writes (69 bytes), verify, run
+        Assert.Equal("i#1 a#2 a#3 a#4 a#5 a#6", LiveImages.Answers(frames));
         var info = LiveInfo.Parse(frames[0].Payload)!;
         Assert.Equal((LiveStoreKind.Eeprom, 64, 500u, LiveProgramSource.BuiltIn), (info.Store, info.MaxWrite, info.Capacity, info.Source));
         var lines = text.Split("\r\n", StringSplitOptions.RemoveEmptyEntries);
@@ -41,15 +41,15 @@ public sealed class UnoLiveTests : IDisposable
     {
         var firmware = LiveFirmware.Uno(_scratch, LiveImages.Text("built-in"));
 
-        // compiled for ABI 2: verify refuses it (the ABI, and the image's ABI version in the nak's number)
-        var run = await Run(firmware, 1500, LiveImages.Upload(LiveImages.Text("for other firmware", abi: 2), 64, run: false));
+        // compiled for ABI 3: verify refuses it (the ABI, and the image's ABI version in the nak's number)
+        var run = await Run(firmware, 1500, LiveImages.Upload(LiveImages.Text("for other firmware", abi: 3), 64, run: false));
 
         var (frames, text) = LiveImages.Split(run.Usart0);
         Assert.True(run.ExitCode == 0, run.ToString());
-        Assert.Equal("i#1 a#2 a#3 a#4 a#5 n#6(11)", LiveImages.Answers(frames));
+        Assert.Equal("i#1 a#2 a#3 a#4 n#5(11)", LiveImages.Answers(frames));
         var nak = LiveNak.Parse(frames[^1].Payload)!;
-        Assert.Equal(LiveNak.RefusedAbi | (2u << 16), nak.Number);
-        Assert.Contains("ABI version 2", nak.Describe(), StringComparison.Ordinal);
+        Assert.Equal(LiveNak.RefusedAbi | (3u << 16), nak.Number);
+        Assert.Contains("ABI version 3", nak.Describe(), StringComparison.Ordinal);
         Assert.DoesNotContain("for other firmware", text, StringComparison.Ordinal);
         Assert.EndsWith("built-in\r\n", text, StringComparison.Ordinal);
     }
