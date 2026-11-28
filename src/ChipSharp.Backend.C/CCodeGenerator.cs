@@ -88,7 +88,7 @@ public sealed class CCodeGenerator : ICodeGenerator
         var data = new StringBuilder();
         CHeap.WriteDescriptors(data, module, reachable, types, symbols, descriptorTypes, settings.ConstQualifier);
         WriteGlobals(data, structs, checks, module, reachable, types, symbols, tags, settings.ConstQualifier,
-            target.Endian == Endianness.Big);
+            target.Endian == Endianness.Big, settings.FloatCalls);
         var usesHeap = CHeap.FirstAllocation(module) is not null;
         var (roots, rootCount) = usesHeap
             ? CHeap.WriteRoots(data, module, reachable, types, symbols, tags, settings.ConstQualifier)
@@ -117,6 +117,7 @@ public sealed class CCodeGenerator : ICodeGenerator
                 PointerReturns = pointerReturns,
                 StructReturnPointer = settings.StructReturnPointer,
                 LoopsTestFirst = settings.LoopsTestFirst,
+                FloatCalls = settings.FloatCalls,
                 StackLimit = stackChecks.Contains(function) ? stackLimit : null,
             }.Write(functions);
             functions.Append(apart ? "#pragma restore\n" : "");
@@ -315,7 +316,7 @@ public sealed class CCodeGenerator : ICodeGenerator
     /// </summary>
     private static void WriteGlobals(StringBuilder data, StringBuilder structs, List<string> checks, TirModule module,
         CReachable reachable,
-        CTypes types, CSymbols symbols, ISet<string> tags, string? qualifier, bool bigEndian)
+        CTypes types, CSymbols symbols, ISet<string> tags, string? qualifier, bool bigEndian, bool floatCalls)
     {
         var objectTypes = new Dictionary<int, string>();
         var written = new HashSet<TirGlobal>();
@@ -363,8 +364,9 @@ public sealed class CCodeGenerator : ICodeGenerator
             {
                 { Data: { } constantBytes } => "{ " + CText.Bytes(constantBytes, "    ") + " }",
                 { Header: { } header } => ObjectValue((TirStructType)global.Type, header, global.FieldValues, types, symbols),
-                { Elements: { } elements } => "{ { " + string.Join(", ", elements.Select(e => CFunctionWriter.Constant(e, types))) + " } }",
-                { InitialValue: { } initial } => CFunctionWriter.Constant(initial, types),
+                { Elements: { } elements } => "{ { " + string.Join(", ",
+                    elements.Select(e => CFunctionWriter.Constant(e, types, floatCalls))) + " } }",
+                { InitialValue: { } initial } => CFunctionWriter.Constant(initial, types, floatCalls),
                 _ when global.IsConstant => CTypes.ZeroInitializer(global.Type),
                 _ => null,
             };

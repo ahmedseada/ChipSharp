@@ -67,7 +67,7 @@ internal sealed class CSymbols
             functions[function] = symbol;
         }
 
-        foreach (var symbol in CHeap.RuntimeSymbols.Concat(LibrarySymbols))
+        foreach (var symbol in CHeap.RuntimeSymbols.Concat(LibrarySymbols).Concat(CFloatCalls.Declarations.Keys))
         {
             owners.TryAdd(symbol, null);
         }
