@@ -2282,7 +2282,8 @@ dotnet build -c Release
 dotnet test -c Release --no-build
 ```
 
-The 4,956 tests (about 13 minutes once the build cache is warm) check each stage on its own (reading IL, the
+The 4,962 tests (about 8 minutes on 16 processors once the build cache is warm; the smoke tests about 20 seconds, one
+chip's, `-Area esp32c5`, about 2 minutes) check each stage on its own (reading IL, the
 whole-program pass, TIR, the LLVM code, linking, the `.uf2` and the `.hex`), then compile C# programs and run them: on
 the PC, on the simulated Pico and on the simulated Uno, comparing what they print, byte for byte, with what .NET prints
 for the same program; the library code (collections, `StringBuilder`, sorting, `TimeSpan`, `DateTime` and its formats)
