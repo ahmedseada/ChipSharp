@@ -23,7 +23,7 @@ chipsharp build bin\Release\net10.0\Ch32v003Clock.dll -t ch32v003-evt
 chipsharp flash bin\Release\net10.0\Ch32v003Clock.dll -t ch32v003-evt
 ```
 
-It takes **6.1 KB** of the 16 KB of flash and **56 bytes** of the 2 KB of SRAM. Without a board:
+It takes **4.6 KB** of the 16 KB of flash and **64 bytes** of the 2 KB of SRAM. Without a board:
 
 ```
 chipsim ch32v003 chipsharp-output\ch32v003-evt\Ch32v003Clock.bin --ms 3500

@@ -28,7 +28,7 @@ chipsharp build bin\Release\net10.0\Ch32v003Button.dll -t ch32v003-evt
 chipsharp flash bin\Release\net10.0\Ch32v003Button.dll -t ch32v003-evt
 ```
 
-It takes **2.8 KB** of the 16 KB of flash and **52 bytes** of the 2 KB of SRAM. Without a board
+It takes **2.8 KB** of the 16 KB of flash and **44 bytes** of the 2 KB of SRAM. Without a board
 (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`):
 
 ```

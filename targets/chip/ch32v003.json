@@ -78,6 +78,16 @@
   // fit the chip it takes 1.2% off the code (0.1% to 2.3% a program: the compressed byte and half-word loads and
   // stores), not worth an encoding every simulator and disassembler would need to know
   "march": "rv32ec_zicsr",
+  "clang": {
+    // riscv32's flags, but -Os for -O2: 16 KB of flash are worth more here than a little speed. On the 88 programs of
+    // the corpora that fit, the code is 6.2% smaller (the median program 4.6%, at most 19%; a few up to 5% larger), and
+    // Chips/MathFunctions (MathF's functions) fits, where -O2 was 544 bytes over. -Oz is no choice: it calls 64-bit
+    // shift helpers (__ashldi3) the runtime does not have. A list replaces the one it inherits, so this is all of them
+    "flags": [
+      "-Os", "-ffreestanding", "-fno-builtin", "-nostdlib", "-fuse-ld=lld", "-ffunction-sections", "-fdata-sections",
+      "-fno-unwind-tables", "-fno-asynchronous-unwind-tables", "-Wno-override-module"
+    ]
+  },
   "memory": {
     // the flash, where the program is linked and runs (the core starts at its alias, 0x00000000: see above); the SRAM
     "flash": { "origin": "0x08000000", "size": "16K" },

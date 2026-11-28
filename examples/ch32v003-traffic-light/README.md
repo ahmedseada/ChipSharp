@@ -61,7 +61,7 @@ chipsharp build bin\Release\net10.0\Ch32v003TrafficLight.dll -t ch32v003-evt
 chipsharp flash bin\Release\net10.0\Ch32v003TrafficLight.dll -t ch32v003-evt
 ```
 
-It takes **6.6 KB** of the 16 KB of flash and **80 bytes** of the 2 KB of SRAM; `flash` writes it through a WCH-LinkE
+It takes **5.4 KB** of the 16 KB of flash and **72 bytes** of the 2 KB of SRAM; `flash` writes it through a WCH-LinkE
 (its SWDIO to the board's SWIO, PD1, GND to GND, 3V3 to VCC), as the [README](../../README.md#flashing-the-ch32v003)
 says.
 

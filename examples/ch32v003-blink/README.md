@@ -24,7 +24,7 @@ chipsharp build bin\Release\net10.0\Ch32v003Blink.dll -t ch32v003-evt
 chipsharp flash bin\Release\net10.0\Ch32v003Blink.dll -t ch32v003-evt
 ```
 
-`build` makes `chipsharp-output\ch32v003-evt\Ch32v003Blink.bin`: **2.3 KB** of the 16 KB of flash and **52 bytes** of
+`build` makes `chipsharp-output\ch32v003-evt\Ch32v003Blink.bin`: **1.7 KB** of the 16 KB of flash and **44 bytes** of
 the 2 KB of SRAM (the stack's 512 bytes besides). `flash` writes it through a WCH-LinkE with wlink; see the main
 README, "Flashing the CH32V003".
 
