@@ -332,7 +332,8 @@ internal sealed class MethodWriter
                 var uses = _uses.GetValueOrDefault(node.Instruction);
                 var rep = _context.RepOf(node.Instruction.Type);
                 _category[node.Instruction] = uses == 0 ? Category.Spill
-                    : rep == Rep.Agg ? (uses == 1 ? Category.Stack : Category.Spill)
+                    : rep == Rep.Agg && _context.CellsOf(node.Instruction.Type) > 2
+                        ? (uses == 1 ? Category.Stack : Category.Spill)
                     : uses <= 3 ? Category.Stack : Category.Spill;
             }
         }
