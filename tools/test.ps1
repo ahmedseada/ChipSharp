@@ -207,11 +207,13 @@ if (-not $NoBuild -and -not $List) {
 $output = Join-Path $repo "test-output"
 New-Item -ItemType Directory -Force $output | Out-Null
 $pipeName = "chipsharp-tests-" + [guid]::NewGuid().ToString("N")
-$start = New-Object Diagnostics.ProcessStartInfo "dotnet"
-$start.Arguments = ($testArguments | ForEach-Object { if ($_ -match '[\s"]') { '"' + $_.Replace('"', '\"') + '"' } else { $_ } }) -join ' '
+# dotnet test's own output goes to a file of this run's (a program a test leaves running keeps no pipe of ours open),
+# kept as test-output\dotnet-test.log at the end
+$runLog = Join-Path ([IO.Path]::GetTempPath()) "chipsharp-dotnet-test-$([guid]::NewGuid().ToString('N')).log"
+$dotnetLine = ($testArguments | ForEach-Object { if ($_ -match '[\s"]') { '"' + $_.Replace('"', '\"') + '"' } else { $_ } }) -join ' '
+$start = New-Object Diagnostics.ProcessStartInfo "cmd.exe"
+$start.Arguments = "/d /s /c `"dotnet $dotnetLine > `"$runLog`" 2>&1`""
 $start.UseShellExecute = $false
-$start.RedirectStandardOutput = $true
-$start.RedirectStandardError = $true
 $start.WorkingDirectory = $repo
 $variables = @{
     CHIPSHARP_FILTER = $filterText
@@ -238,8 +240,6 @@ function Show-Bar { if ($script:bar) { [Console]::Error.Write($script:bar) } }
 $exitCode = $null
 $count = 0
 $process = [Diagnostics.Process]::Start($start)
-$dotnetOutput = $process.StandardOutput.ReadToEndAsync()
-$dotnetErrors = $process.StandardError.ReadToEndAsync()
 while ($true) {
     $server = New-Object IO.Pipes.NamedPipeServerStream ($pipeName, [IO.Pipes.PipeDirection]::In, 1,
         [IO.Pipes.PipeTransmissionMode]::Byte, [IO.Pipes.PipeOptions]::Asynchronous)
@@ -275,9 +275,13 @@ while ($true) {
 }
 if ($interactive) { Hide-Bar }
 $process.WaitForExit()
-$dotnetText = $dotnetOutput.Result + $dotnetErrors.Result
+$dotnetText = ""
+try {
+    $file = New-Object IO.FileStream ($runLog, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
+    try { $dotnetText = (New-Object IO.StreamReader ($file)).ReadToEnd() } finally { $file.Dispose() }
+} catch { $dotnetText = "(dotnet test's output: $($_.Exception.Message))" }
 $log = Join-Path $output "dotnet-test.log"
-try { [IO.File]::WriteAllText($log, $dotnetText) } catch { $log = "not kept: $($_.Exception.Message)" }
+try { [IO.File]::WriteAllText($log, $dotnetText); Remove-Item $runLog -ErrorAction SilentlyContinue } catch { $log = $runLog }
 function Show-DotnetTail { $dotnetText.TrimEnd() -split "`r?`n" | Select-Object -Last 30 | ForEach-Object { Write-Host "  $_" } }
 
 if ($List) {

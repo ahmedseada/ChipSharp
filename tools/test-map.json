@@ -7,8 +7,9 @@
 // also runs the groups whose files name a type the file declares. The smoke tests run with every change.
 // Only whole-line comments: PowerShell 5.1 reads this file too.
 {
-  // a minute at most: the hardware contract's sync, the targets and chips loading, the parts' registry, a few PC programs, this map
-  "smoke": ["contract:", "targets:", "chips:", "components:", "ClangToolchainTests", "runner:"],
+  // a minute at most: the hardware contract's sync, the targets and chips loading, the parts' registry, a few PC programs,
+  // and this map's checks (every test has a group of it, every file a rule)
+  "smoke": ["contract:", "targets:", "chips:", "components:", "ClangToolchainTests", "TestGroupTests", "TestMapTests"],
 
   // every group: the folders (and namespaces) of tests/ChipSharp.Tests, and the groups of the tests at its top
   "groups": ["Analysis", "Avr", "Backends", "Boxing", "Build", "CBackend", "Ch32v003", "Chips", "Classes", "Collections",
