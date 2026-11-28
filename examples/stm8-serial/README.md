@@ -38,7 +38,7 @@ chipsharp build bin\Release\net10.0\Stm8Serial.dll -t stm8s103-board
 chipsharp flash bin\Release\net10.0\Stm8Serial.dll -t stm8s103-board
 ```
 
-It takes **6.7 KB** of the 8 KB of flash and **64 bytes** of the 1 KB of RAM, the receive buffer's 32 among them;
+It takes **6.8 KB** of the 8 KB of flash and **64 bytes** of the 1 KB of RAM, the receive buffer's 32 among them;
 `flash` writes it through an ST-LINK V2, as `stm8-blink`'s README says.
 
 Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), with commands typed at 20,

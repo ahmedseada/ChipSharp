@@ -202,13 +202,55 @@ public sealed class LlvmCodeGeneratorTests
               %t0 = fadd {{llvmType}} %p.a, %p.b
               %t1 = fsub {{llvmType}} %p.a, %p.b
               %t2 = fmul {{llvmType}} %p.a, %p.b
-              %t3 = fdiv {{llvmType}} %p.a, %p.b
+              %t3 = call {{llvmType}} @llvm.experimental.constrained.fdiv.{{(kind == TirTypeKind.F32 ? "f32" : "f64")}}({{llvmType}} %p.a, {{llvmType}} %p.b, metadata !"round.tonearest", metadata !"fpexcept.ignore")
               %t4 = frem {{llvmType}} %p.a, %p.b
               ret void
             }
 
             """), DefineOf(m => AddBinaryOps(m, "Program.Ops", Type(kind), FloatBinaryOps), "Program_Ops"));
     }
+
+    /// <summary>
+    /// A division that may be 0 / 0 is LLVM's constrained fdiv with the default rounding and exceptions, declared once:
+    /// clang 23.1's InstCombine made <c>(0.0 / (double)i) * y</c> a zero (copysign(0.0, i) * y) for i = 0, whose
+    /// quotient is NaN (llvm-project #202482, not in release/23.x), and does not look into the constrained one. One by
+    /// a constant that is not 0 or NaN, or of a constant that is not 0, is a plain fdiv, which LLVM may still make a
+    /// multiplication.
+    /// </summary>
+    [Fact]
+    public void A_float_division_that_may_be_zero_by_zero_is_a_constrained_one_clang_does_not_see_into()
+    {
+        var module = TirSamples.WithMain(new TirModule("Test"));
+        var function = module.AddFunction("Program.Divisions", TirType.Void, ("a", TirType.F64), ("b", TirType.F32));
+        var ir = new TirBuilder(function.AddBlock("entry"));
+        var (a, b) = (function.Parameters[0], function.Parameters[1]);
+        ir.Binary(TirBinaryOp.Div, ir.Const(TirType.F64, 0), a);           // 0 / a: a may be 0
+        ir.Binary(TirBinaryOp.Div, a, ir.Const(TirType.F64, 0));           // a / 0: a may be 0
+        ir.Binary(TirBinaryOp.Div, a, a);
+        ir.Binary(TirBinaryOp.Div, b, b);
+        ir.Binary(TirBinaryOp.Div, a, ir.Const(TirType.F64, 2));           // never 0 / 0
+        ir.Binary(TirBinaryOp.Div, ir.Const(TirType.F64, -3), a);
+        ir.Binary(TirBinaryOp.Div, a, ir.Const(TirType.F64, double.NaN));
+        ir.Return();
+
+        var ll = Generate(module);
+
+        Assert.Equal(Text("""
+              %t0 = call double @llvm.experimental.constrained.fdiv.f64(double 0x0000000000000000, double %p.a, metadata !"round.tonearest", metadata !"fpexcept.ignore")
+              %t1 = call double @llvm.experimental.constrained.fdiv.f64(double %p.a, double 0x0000000000000000, metadata !"round.tonearest", metadata !"fpexcept.ignore")
+              %t2 = call double @llvm.experimental.constrained.fdiv.f64(double %p.a, double %p.a, metadata !"round.tonearest", metadata !"fpexcept.ignore")
+              %t3 = call float @llvm.experimental.constrained.fdiv.f32(float %p.b, float %p.b, metadata !"round.tonearest", metadata !"fpexcept.ignore")
+              %t4 = fdiv double %p.a, 0x4000000000000000
+              %t5 = fdiv double 0xC008000000000000, %p.a
+              %t6 = call double @llvm.experimental.constrained.fdiv.f64(double %p.a, double 0xFFF8000000000000, metadata !"round.tonearest", metadata !"fpexcept.ignore")
+            """), string.Join("\n", Define(ll, "Program_Divisions").Split('\n')
+            .Where(line => line.Contains(" = ", StringComparison.Ordinal))));
+        Assert.Equal(1, Count(ll, "declare double @llvm.experimental.constrained.fdiv.f64(double, double, metadata, metadata)\n"));
+        Assert.Equal(1, Count(ll, "declare float @llvm.experimental.constrained.fdiv.f32(float, float, metadata, metadata)\n"));
+    }
+
+    private static int Count(string text, string part) =>
+        (text.Length - text.Replace(part, "", StringComparison.Ordinal).Length) / part.Length;
 
     [Fact]
     public void Writes_logic_on_bools_as_i1()

@@ -1,6 +1,7 @@
 using System.Globalization;
 using ChipSharp.Abstractions;
 using ChipSharp.Flasher.Shared;
+using ChipSharp.Image.Hex;
 
 namespace ChipSharp.Flasher.Stm8Flash;
 
@@ -13,7 +14,10 @@ namespace ChipSharp.Flasher.Stm8Flash;
 /// The target's "stm8flash" settings give the ST-LINK (<c>-c</c>: stlinkv2 for the cheap ST-LINK V2 clones, as for the
 /// blue board) and the chip (<c>-p</c>, as <c>stm8flash -l</c> names it). <c>-s flash</c> writes the flash, from
 /// 0x8000, where the .hex's addresses are; the .hex extension makes it read the file as Intel HEX. After writing,
-/// stm8flash restarts the chip, which runs the program. The ST-LINK is a USB device of its own, not a serial port:
+/// stm8flash restarts the chip, which runs the program. Its -w does not check what it wrote, so the flasher reads the
+/// flash back (<c>stm8flash ... -s flash -b &lt;bytes&gt; -r readback.bin</c>) and compares it with the image, byte for
+/// byte. stm8flash copies a file's path into a buffer of 256 chars and opens it in the code page's chars: an image
+/// whose path is longer, or not ASCII, is copied into the folder stm8flash runs in, and given to it by a short name. The ST-LINK is a USB device of its own, not a serial port:
 /// stm8flash finds it by its USB ids, which depend on its kind (-c), so the flasher looks for ST-LINKs plugged in
 /// (<see cref="StLinks.Programmer"/>: another kind than the board's, alone, is taken instead), and tells, when stm8flash
 /// fails, whether there is one. <see cref="FlashOptions.Port"/> is the ST-LINK's serial number (<c>-S</c>, as
@@ -98,19 +102,146 @@ public sealed class Stm8FlashFlasher : IFlasher
         var programmer = StLinks.Programmer(settings.Programmer, stLinks);
         var serial = string.IsNullOrWhiteSpace(options.Port) ? null : options.Port.Trim();
         var hex = Path.GetFullPath(imagePath);
-        var arguments = Arguments(programmer, settings.Part, hex, serial);
+        var image = IntelHexFile.Read(hex);
+        var flashStart = FlashStart(target, image, hex);
         var where = StLinks.Name(programmer) + (serial is null ? "" : $" {serial}");
 
-        progress?.Report(new FlashProgress($"{where}: stm8flash {ProgrammerTool.CommandLine(arguments)}", 0));
-        var (exitCode, output) = await ProgrammerTool.RunAsync("stm8flash", stm8flash, arguments, cancellationToken)
-            .ConfigureAwait(false);
-        if (exitCode != 0)
+        // stm8flash runs in a folder of its own, which takes the copy of a file whose path it cannot take and what it
+        // reads back
+        var folder = Directory.CreateTempSubdirectory("chipsharp-stm8flash-").FullName;
+        try
         {
-            throw new ChipSharpException(Failure(settings.Part, programmer, serial, stLinks, hex, exitCode, output));
+            var file = Fits(hex) ? hex : Copy(hex, folder);
+            var arguments = Arguments(programmer, settings.Part, file, serial);
+            progress?.Report(new FlashProgress($"{where}: stm8flash {ProgrammerTool.CommandLine(arguments)}", 0));
+            var (exitCode, output) = await ProgrammerTool.RunAsync("stm8flash", stm8flash, arguments, cancellationToken, folder)
+                .ConfigureAwait(false);
+            if (exitCode != 0)
+            {
+                throw new ChipSharpException(Failure(settings.Part, programmer, serial, stLinks, hex, exitCode, output));
+            }
+
+            // stm8flash's -w does not read what it wrote: the flash is read back (-r, the bytes from its start to the
+            // image's end) and compared here
+            var bytes = (int)(image.Blocks.Max(block => block.Address + (uint)block.Data.Length) - flashStart);
+            var reading = ReadArguments(programmer, settings.Part, bytes, ReadBackFile, serial);
+            progress?.Report(new FlashProgress($"{where}: written; reading it back: stm8flash {ProgrammerTool.CommandLine(reading)}", 0.7));
+            (exitCode, output) = await ProgrammerTool.RunAsync("stm8flash", stm8flash, reading, cancellationToken, folder)
+                .ConfigureAwait(false);
+            var readBack = Path.Combine(folder, ReadBackFile);
+            if (exitCode != 0 || !File.Exists(readBack))
+            {
+                throw new ChipSharpException(string.Create(CultureInfo.InvariantCulture,
+                    $"stm8flash wrote '{Path.GetFileName(hex)}' into the {settings.Part}, but could not read it back to " +
+                    $"check it (exit code {exitCode}): flash it again.") + ProgrammerTool.Said("stm8flash", output));
+            }
+
+            if (Difference(image, flashStart, File.ReadAllBytes(readBack)) is { } difference)
+            {
+                throw new ChipSharpException(
+                    $"stm8flash wrote '{Path.GetFileName(hex)}' into the {settings.Part}, but the flash read back is not " +
+                    $"the image: {difference}. Flash it again; if it differs again, the chip's flash may be worn or " +
+                    "write-protected (UBC), or the SWIM wires too long.");
+            }
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // a folder in the temp folder that stays does no harm
+            }
         }
 
         progress?.Report(new FlashProgress(
-            $"{where}: written, and the {settings.Part} restarted; the {target.Name} runs it", 1));
+            $"{where}: written and read back, and the {settings.Part} restarted; the {target.Name} runs it", 1));
+    }
+
+    /// <summary>The file in stm8flash's folder that the flash is read back into.</summary>
+    internal const string ReadBackFile = "readback.bin";
+
+    /// <summary>
+    /// The longest path stm8flash takes: it copies the file's name into a buffer of 256 chars (main.c,
+    /// <c>char filename[256]</c>, with strcpy), and opens it with the C library's fopen, in the code page's chars.
+    /// </summary>
+    internal const int LongestPath = 255;
+
+    /// <summary>True when stm8flash can be given <paramref name="path"/> as it is: short enough, and only ASCII.</summary>
+    internal static bool Fits(string path) => path.Length <= LongestPath && path.All(char.IsAscii);
+
+    /// <summary>The image copied into stm8flash's <paramref name="folder"/>, as a short name it is given there.</summary>
+    private static string Copy(string hex, string folder)
+    {
+        const string name = "program.hex";
+        File.Copy(hex, Path.Combine(folder, name));
+        return name;
+    }
+
+    /// <summary>
+    /// Where the chip's flash starts, as stm8flash's <c>-s flash</c> takes it: the target's "flash" region (0x8000 on
+    /// the STM8S103F3); an image byte outside it is an error.
+    /// </summary>
+    private static uint FlashStart(TargetDescription target, IntelHexFile image, string hex)
+    {
+        if (!target.Memory.TryGetValue("flash", out var flash))
+        {
+            throw new ChipSharpException($"Target '{target.Name}' is flashed with stm8flash but has no \"flash\" memory region.");
+        }
+
+        if (image.Blocks.Count == 0)
+        {
+            throw new ChipSharpException($"'{Path.GetFileName(hex)}' has no bytes to write.");
+        }
+
+        if (image.Blocks.FirstOrDefault(block => block.Address < flash.Origin
+                || block.Address + (ulong)block.Data.Length > flash.Origin + flash.Size) is { Data: not null } outside)
+        {
+            throw new ChipSharpException(string.Create(CultureInfo.InvariantCulture,
+                $"'{Path.GetFileName(hex)}' has bytes at 0x{outside.Address:X4}, outside the {target.Name}'s flash " +
+                $"(0x{flash.Origin:X4} to 0x{flash.Origin + flash.Size - 1:X4}): give stm8flash the .hex chipsharp build wrote."));
+        }
+
+        return (uint)flash.Origin;
+    }
+
+    /// <summary>
+    /// Where the flash read back (<paramref name="readBack"/>, from <paramref name="flashStart"/>) differs from the
+    /// image: how many of its bytes, and the first; null when every byte of the image is there.
+    /// </summary>
+    internal static string? Difference(IntelHexFile image, uint flashStart, byte[] readBack)
+    {
+        ArgumentNullException.ThrowIfNull(image);
+        ArgumentNullException.ThrowIfNull(readBack);
+
+        var (count, first) = (0, (Address: 0u, Read: (int?)null, Image: (byte)0));
+        foreach (var (address, data) in image.Blocks)
+        {
+            for (var i = 0; i < data.Length; i++)
+            {
+                var at = (int)(address - flashStart) + i;
+                int? read = at < readBack.Length ? readBack[at] : null;
+                if (read != data[i])
+                {
+                    if (count++ == 0)
+                    {
+                        first = ((uint)(address + i), read, data[i]);
+                    }
+                }
+            }
+        }
+
+        if (count == 0)
+        {
+            return null;
+        }
+
+        var found = first.Read is { } value ? string.Create(CultureInfo.InvariantCulture, $"0x{value:X2}") : "not read back";
+        return string.Create(CultureInfo.InvariantCulture,
+            $"{count} of its {image.Blocks.Sum(block => block.Data.Length)} bytes differ, the first at 0x{first.Address:X4} " +
+            $"({found}, the image has 0x{first.Image:X2})");
     }
 
     /// <summary>
@@ -124,6 +255,23 @@ public sealed class Stm8FlashFlasher : IFlasher
         ArgumentException.ThrowIfNullOrWhiteSpace(hexPath);
 
         return [.. Programmer(programmer, serial), "-p", part, "-s", "flash", "-w", hexPath];
+    }
+
+    /// <summary>
+    /// stm8flash's arguments to read the flash back: the ST-LINK and the chip, as <see cref="Arguments"/> has them, then
+    /// <paramref name="bytes"/> bytes from the flash's start (<c>-s flash -b</c>) read into <paramref name="file"/>
+    /// (<c>-r</c>; raw bytes, by its extension .bin).
+    /// </summary>
+    public static IReadOnlyList<string> ReadArguments(string programmer, string part, int bytes, string file,
+        string? serial = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(programmer);
+        ArgumentException.ThrowIfNullOrWhiteSpace(part);
+        ArgumentException.ThrowIfNullOrWhiteSpace(file);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(bytes);
+
+        return [.. Programmer(programmer, serial), "-p", part, "-s", "flash", "-b",
+            bytes.ToString(CultureInfo.InvariantCulture), "-r", file];
     }
 
     /// <summary>

@@ -182,6 +182,19 @@ internal sealed class Pfs154ChipSimulator() : SdccChipSimulator("pfs154-bare", "
 /// </summary>
 internal sealed class Stm8ChipSimulator() : SdccChipSimulator("stm8s103-board", "stm8s103")
 {
+    /// <summary>
+    /// The clock case took 7.9 KB of the 8 KB; with SDCC's GCSE and generalized constant propagation off, which made
+    /// wrong code (see DifferentialFuzzTests), it takes 41 bytes more than the chip has.
+    /// </summary>
+    protected override IReadOnlyDictionary<string, string> TooBig { get; } = new Dictionary<string, string>
+    {
+        [nameof(TimingConformanceTests.The_clock_counts_the_time_for_Stopwatch_TickCount64_and_DateTime_UtcNow)] =
+            "The case's Stopwatch.GetElapsedTime, Environment.TickCount64, Clock.Start and DateTime.UtcNow take 8,233 " +
+            "bytes of the STM8S103's 8,192 since it compiles without SDCC's GCSE and generalized constant propagation " +
+            "(stm8.json: --nogcse --nogenconstprop, for SDCC 4.6's wrong code); the other timing cases (the delays, " +
+            "the timer event) still run here, the clock case on every other chip with a clock.",
+    };
+
     public override ChipPins Pins { get; } = new(Output: 1, Second: 2, Pass: 3, Fail: 19, Input: 20)
     {
         Adc = 26,
