@@ -30,6 +30,19 @@ internal sealed class ObjectCache
     /// <summary>What a trim leaves.</summary>
     private const long TrimmedBytes = 256L << 20;
 
+    /// <summary>A file used within this time is one a build may be linking: a trim never takes it.</summary>
+    private static readonly TimeSpan InUse = TimeSpan.FromHours(1);
+
+    /// <summary>
+    /// How old a file's date may be when a build finds it before the find moves it to now: far inside <see cref="InUse"/>,
+    /// so that a file a build has just found is never one a trim may take (a date older than this but younger than an
+    /// hour would let a trim in another process delete the file while the build links it).
+    /// </summary>
+    private static readonly TimeSpan Refresh = TimeSpan.FromMinutes(5);
+
+    private readonly long _maxBytes;
+    private readonly long _trimmedBytes;
+
     /// <summary>Part of every key: a new layout of the cache, or of what goes into a key, makes new files.</summary>
     private const string Version = "chipsharp-build-cache 1";
 
@@ -42,7 +55,18 @@ internal sealed class ObjectCache
     /// <summary>How many files this process kept (see <see cref="Trim"/>).</summary>
     private static int _kept;
 
-    private ObjectCache(string folder) => Folder = folder;
+    private ObjectCache(string folder)
+        : this(folder, MaxBytes, TrimmedBytes)
+    {
+    }
+
+    /// <summary>For tests: a cache in <paramref name="folder"/> that trims past <paramref name="maxBytes"/> down to <paramref name="trimmedBytes"/>.</summary>
+    internal ObjectCache(string folder, long maxBytes, long trimmedBytes)
+    {
+        Folder = folder;
+        _maxBytes = maxBytes;
+        _trimmedBytes = trimmedBytes;
+    }
 
     /// <summary>Where the files are.</summary>
     public string Folder { get; }
@@ -155,8 +179,9 @@ internal sealed class ObjectCache
                 return null; // not there: Windows gives the year 1601 for a file that does not exist
             }
 
-            // used now: a trim keeps it longer (the date of a file used today is left as it is)
-            if (DateTime.UtcNow - written > TimeSpan.FromHours(12))
+            // used now: no trim takes it for the next hour, while this build links it (a date of the last minutes is left
+            // as it is, so a file used again and again is not written again and again)
+            if (DateTime.UtcNow - written > Refresh)
             {
                 File.SetLastWriteTimeUtc(cached, DateTime.UtcNow);
             }
@@ -218,21 +243,35 @@ internal sealed class ObjectCache
             return;
         }
 
+        TrimNow();
+    }
+
+    /// <summary>
+    /// The trim itself (tests call it directly). Each file's date is read again just before it goes: a build in another
+    /// process may have found it since the folder was listed, moving its date to now.
+    /// </summary>
+    internal void TrimNow()
+    {
         try
         {
             var files = new DirectoryInfo(Folder).GetFiles();
             var total = files.Sum(file => file.Length);
-            if (total <= MaxBytes)
+            if (total <= _maxBytes)
             {
                 return;
             }
 
-            var recent = DateTime.UtcNow - TimeSpan.FromHours(1);
+            var recent = DateTime.UtcNow - InUse;
             foreach (var file in files.Where(file => file.LastWriteTimeUtc < recent).OrderBy(file => file.LastWriteTimeUtc))
             {
-                if (total <= TrimmedBytes)
+                if (total <= _trimmedBytes)
                 {
                     break;
+                }
+
+                if (File.GetLastWriteTimeUtc(file.FullName) >= recent)
+                {
+                    continue; // found by a build since the listing
                 }
 
                 total -= file.Length;
