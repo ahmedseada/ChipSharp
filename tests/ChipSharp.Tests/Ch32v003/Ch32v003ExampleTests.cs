@@ -179,6 +179,124 @@ public sealed partial class Ch32v003ExampleTests(ITestOutputHelper output) : IDi
         Assert.True(example.Flash <= 8 * 1024 && example.Ram <= 128, $"{example}");
     }
 
+    /// <summary>
+    /// The LCD at 0x27 on I2C1 (PC1, PC2) shows the knob on PD4: 0 V, 1.65 V and 3.3 V are the readings 0, 512 and 1023,
+    /// written over the row's digits as the knob turns, the rows the STM8's example shows for its knob.
+    /// </summary>
+    [PicoFact]
+    [RunsLong]
+    public async Task The_LCD_shows_the_knobs_reading_and_voltage()
+    {
+        var example = await BuildAsync("ch32v003-lcd");
+
+        var run = Run(example, 1200, "--i2c", "0:0x27=lcd1602", "--adc", "PD4=0V", "--adc", "PD4=1.65V@400ms",
+            "--adc", "PD4=3.3V@800ms");
+
+        Assert.Equal(
+            [
+                "LCD 0x27: |Knob on PD4     |", "LCD 0x27: |0000 = 0.000 V  |",
+                "LCD 0x27: |Knob on PD4     |", "LCD 0x27: |0512 = 1.650 V  |",
+                "LCD 0x27: |Knob on PD4     |", "LCD 0x27: |1023 = 3.296 V  |",
+            ],
+            run.After("LCD 0x27: "));
+        Assert.Empty(run.After("LCD 0x27 busy"));
+        Assert.Equal(["I2C0 100000 Hz"], run.After("I2C0 1"));
+
+        // a new reading on the LCD within a tenth of a second and the row's writes
+        var rows = run.Times("LCD 0x27: |0");
+        Assert.InRange(rows[^1], 400, 520);
+        Assert.InRange(Assert.Single(run.Times("LCD 0x27: |1")), 800, 920);
+        Assert.True(example.Flash <= 7 * 1024 && example.Ram <= 128, $"{example}");
+    }
+
+    /// <summary>
+    /// The servo on PC4 (TIM1's channel 4): 50 Hz all along, its pulse 1000 + angle * 1000 / 180 us (to TIM1's nearest
+    /// count of 0.3125 us) for 0 to 180 degrees and back, 5 degrees every 40 ms, and each 45 degrees on the console.
+    /// </summary>
+    [PicoFact]
+    [RunsLong]
+    public async Task The_servo_sweeps_PC4s_pulse_from_1_to_2_ms_and_back_at_50_Hz()
+    {
+        var example = await BuildAsync("ch32v003-servo");
+
+        var run = Run(example, 3000);
+
+        Assert.Equal(
+            string.Concat(new[] { 0, 45, 90, 135, 180, 135, 90, 45, 0 }.Select(angle => $"servo at {angle} degrees\r\n")),
+            Encoding.ASCII.GetString(run.SerialOf("USART1")));
+
+        // one period for each angle: 0 to 180 and back to 0
+        var periods = run.After("PC4 PWM ").Select(line => ServoPulse().Match(line["PC4 PWM ".Length..])).ToList();
+        Assert.All(periods, period => Assert.True(period.Success, $"{example}\n{run}"));
+        int[] angles = [.. Enumerable.Range(0, 37).Select(i => 5 * i), .. Enumerable.Range(1, 36).Select(i => 180 - 5 * i)];
+        Assert.True(periods.Count >= angles.Length, $"{example}\n{run}");
+        for (var i = 0; i < angles.Length; i++)
+        {
+            var pulse = double.Parse(periods[i].Groups["us"].Value, CultureInfo.InvariantCulture);
+            var asked = 1000 + angles[i] * 1000 / 180;
+            Assert.InRange(pulse, asked - 0.16, asked + 0.16);  // the nearest count, printed to 0.01 us
+        }
+
+        // a new pulse starts with the next 20 ms period: two periods after the one before, three when the console's
+        // lines have added up past a period; 180 degrees after 36 steps
+        var changes = run.Times("PC4 PWM ");
+        for (var i = 1; i < angles.Length; i++)
+        {
+            Assert.InRange(changes[i] - changes[i - 1], 39.9, 60.1);
+        }
+
+        Assert.InRange(changes[36], 1440, 1520);
+
+        Assert.True(example.Flash <= 6 * 1024 && example.Ram <= 128, $"{example}");
+    }
+
+    /// <summary>
+    /// The LCD clock: the time from a running DS1307 on the chip's clock, then the date and time on the LCD each second,
+    /// the screens and the console line the Uno's example shows; a halted DS1307 set to the date it starts from; and
+    /// no LCD said on the console.
+    /// </summary>
+    [PicoFact]
+    [RunsLong]
+    public async Task The_LCD_clock_shows_the_DS1307s_time_on_the_LCD_and_sets_a_halted_one()
+    {
+        var example = await BuildAsync("ch32v003-lcd-clock");
+
+        var running = Run(example, 3500, "--i2c", "0:0x27=lcd1602", "--i2c", "0:0x68=ds1307@2026-11-27T18:59:58");
+        var halted = Run(example, 1500, "--i2c", "0:0x27=lcd1602", "--i2c", "0:0x68=ds1307@halted");
+        var noLcd = Simulation.Run(SimulationOptions.Parse("ch32v003", [example.Bin, "--ms", "500"]));
+
+        Assert.Equal("The time from the DS1307: 2026-11-27 18:59:58\r\n",
+            Encoding.ASCII.GetString(running.SerialOf("USART1")));
+        // (a blank screen first: the LCD is cleared while the DS1307 is read)
+        var screens = running.After("LCD 0x27: |").Where(line => line != "LCD 0x27: |                |").ToList();
+        Assert.Equal(
+            [
+                "LCD 0x27: |Fri 27 Nov 2026 |", "LCD 0x27: |18:59:58        |",
+                "LCD 0x27: |Fri 27 Nov 2026 |", "LCD 0x27: |18:59:59        |",
+                "LCD 0x27: |Fri 27 Nov 2026 |", "LCD 0x27: |19:00:00        |",
+                "LCD 0x27: |Fri 27 Nov 2026 |", "LCD 0x27: |19:00:01        |",
+            ],
+            screens);
+        Assert.Empty(running.After("LCD 0x27 busy"));
+
+        // each new second on the LCD as it starts: one second after the one before, give or take the writes
+        var seconds = running.Times("LCD 0x27: |1");
+        Assert.Equal(4, seconds.Count);
+        for (var i = 1; i < seconds.Count; i++)
+        {
+            Assert.InRange(seconds[i] - seconds[i - 1], 990, 1010);
+        }
+
+        Assert.Equal("No DS1307 running: the clock starts at 2026-11-27 18:00:00\r\n",
+            Encoding.ASCII.GetString(halted.SerialOf("USART1")));
+        Assert.Equal(["DS1307 0x68 set to 2026-11-27 18:00:00 (Friday, day 6), running"], halted.After("DS1307 0x68 set to"));
+        Assert.Contains("LCD 0x27: |18:00:01        |", halted.After("LCD 0x27: "));
+
+        Assert.True(noLcd.ExitCode == 0, noLcd.ToString());
+        Assert.Equal("No LCD answers at 0x27: check its wiring.\r\n", Encoding.ASCII.GetString(noLcd.SerialOf("USART1")));
+        Assert.True(example.Flash <= 12 * 1024 && example.Ram <= 128, $"{example}");
+    }
+
     /// <summary>The clock from Clock.Start: a line a second, the seconds counting, each as the second changes.</summary>
     [PicoFact]
     [RunsLong]
@@ -200,8 +318,8 @@ public sealed partial class Ch32v003ExampleTests(ITestOutputHelper output) : IDi
     {
         Assert.Equal(
             [
-                "ch32v003-blink", "ch32v003-button", "ch32v003-clock", "ch32v003-serial", "ch32v003-timer-blink",
-                "ch32v003-traffic-light",
+                "ch32v003-blink", "ch32v003-button", "ch32v003-clock", "ch32v003-lcd", "ch32v003-lcd-clock",
+                "ch32v003-serial", "ch32v003-servo", "ch32v003-timer-blink", "ch32v003-traffic-light",
             ],
             Examples());
         foreach (var example in Examples())
@@ -285,4 +403,7 @@ public sealed partial class Ch32v003ExampleTests(ITestOutputHelper output) : IDi
 
     [GeneratedRegex(@"^flash (?<flash>\d+(\.\d)?) (?<unit>bytes|KB) of 16 KB \(\d+\.\d%\), SRAM (?<ram>\d+) bytes of 2 KB \(stack 512 bytes reserved\)$")]
     private static partial Regex MemoryReport();
+
+    [GeneratedRegex(@"^50\.00 Hz, duty [0-9.]+% \((?<us>[0-9.]+) us high\)$")]
+    private static partial Regex ServoPulse();
 }

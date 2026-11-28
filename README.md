@@ -1171,10 +1171,11 @@ outliner (`-mllvm -enable-machine-outliner`) would take 0.4% more off, WCH's XW 
 
 Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t ch32v003-evt` in their folders, or flashed with
 `chipsharp flash ... -t ch32v003-evt` through a WCH-LinkE; each has a README with its wiring and a `chipsim ch32v003`
-command. They use the portable API alone (`Pin`, `Timing`, `[Interrupt]`, `Console`, `Clock`, and `SevenSegment` from
-ChipSharp.Components; no `Registers`), so the same C# builds for the Pico by changing the pin numbers and `-t`. The
-board's LEDs are on its header P4, from VCC through 1K: a wire from LED1 to PD0 lights it while PD0 is low. Wokwi has
-no CH32V003 part, so they have no `diagram.json`.
+command. They use the portable API alone (`Pin`, `Timing`, `[Interrupt]`, `Console`, `Clock`, `Adc`, `I2c`, `Pwm`, and
+`SevenSegment`, `Lcd` and `Ds1307` from ChipSharp.Components; no `Registers`), so the same C# builds for the Pico by
+changing the pin numbers and `-t`. The board's LEDs are on its header P4, from VCC through 1K: a wire from LED1 to PD0
+lights it while PD0 is low. I2C's pins have no pull-up of the chip's: the LCD backpack's resistors pull the bus up,
+the backpack on the board's VCC. Wokwi has no CH32V003 part, so they have no `diagram.json`.
 
 | Example | What it does | Flash, SRAM |
 |---|---|---|
@@ -1184,6 +1185,9 @@ no CH32V003 part, so they have no `diagram.json`.
 | `ch32v003-serial` | The STM8's command prompt on USART1 (`on`, `off`, `status`), each char echoed as it is typed; no heap | 4.3 KB, 80 bytes |
 | `ch32v003-clock` | The time once a second on USART1 from `Clock.Start` and `DateTime.Now`, with `Environment.TickCount64` | 4.6 KB, 64 bytes |
 | `ch32v003-traffic-light` | The STM8's traffic light, the same C# but for four pin numbers: red PC0, yellow PC1, green PC2, the turn's countdown on a 7-segment display (PC3 to PC7, PD2, PD3, the STM8's pins, as the two chips share a pinout), a pedestrian button on PD4 (to GND, with `Pull.Up`) that cuts a green short, LED1 on PD0 blinking from the timer event; over USART1 exactly what the Pico's, the Uno's and the STM8's traffic lights print, line for line | 5.4 KB, 72 bytes |
+| `ch32v003-lcd` | `stm8-lcd` on the CH32V003: a potentiometer on PD4 (A7) as its reading and voltage on a 16x2 LCD at 0x27 on I2C1 (SDA PC1, SCL PC2), `0512 = 1.650 V`, the digits written as chars in fixed places | 6.0 KB, 76 bytes |
+| `ch32v003-servo` | `pico-servo` on PC4 (TIM1's channel 4): a sweep from 0 to 180 degrees and back with 50 Hz pulses of 1 to 2 ms (`Pwm.PulseMicroseconds`), each 45 degrees on USART1 | 5.1 KB, 68 bytes |
+| `ch32v003-lcd-clock` | `uno-lcd-clock` on I2C1: the date and the time on the LCD once a second (`Fri 27 Nov 2026`, `18:00:05`), from a DS1307 read at start-up (`Clock.Start(Ds1307.Read())`) or a date it sets a halted one to; the text written digit by digit into a span, as `TryFormat` takes the program to 18.6 KB | 11.1 KB, 100 bytes |
 
 ### Flashing the CH32V003
 
@@ -2073,7 +2077,8 @@ blink, a serial prompt, a traffic light, an LCD, a PWM fade) in
 [Examples for the STM8S103 board](#examples-for-the-stm8s103-board). The ESP32-C5's eight (`esp32c5-*`: the blink, a button on the
 pin event, a serial prompt, a timer blink, a traffic light with classes, the Pico's LCD traffic light unchanged, a
 servo and a DS1307 and LCD clock) are in [Examples for the ESP32-C5](#examples-for-the-esp32-c5), the CH32V003's
-(`ch32v003-*`: the blink, a button on the pin event, a timer blink, a serial prompt, a clock, a traffic light) in
+(`ch32v003-*`: the blink, a button on the pin event, a timer blink, a serial prompt, a clock, a traffic light, an LCD,
+a servo, a DS1307 and LCD clock) in
 [Examples for the CH32V003](#examples-for-the-ch32v003).
 
 The samples that need neither a heap nor a `double` also build for the PFS154 and the STM8S103 when they fit, and
@@ -2370,5 +2375,5 @@ of its own (`src/ChipSharp.Backend.Llvm/LlvmStackChecks.cs`).
 | M6 (done) | C backend through SDCC: the Padauk PFS154 (2K words, 128 bytes of RAM) and the STM8S103 (8 KB, 1 KB), no heap, 32-bit `double` refused; the chips as data, a hardware contract with a conformance suite, the runtimes, `chipsim`, the flashers (`easypdkprog`, `stm8flash`) and examples (see [PFS154 and STM8S103](#pfs154-and-stm8s103-through-c-and-sdcc)) |
 | M7 (done) | Arduino Uno: the ATmega328P, an 8-bit AVR with 2 KB of RAM and no heap, through the LLVM in Zig; constants in flash, 8- and 16-bit arithmetic, its pins, timers, clock, serial port, I2C, SPI, ADC and PWM, `chipsharp flash` with avrdude, Wokwi circuits and examples (see [Arduino Uno](#arduino-uno)) |
 | M4 (done) | ESP32-C5 (RISC-V): its target files, the llvm code generator for riscv32, the start-up, Espressif's SVD through the shared generator, `chipsim esp32c5`, the ESP image (byte for byte esptool's) and the esptool flasher, the runtime (pins with pulls, events, the SYSTIMER clock, the USB Serial/JTAG console, UART0, a 224 KB heap with the collector, I2C, SPI, the ADC and PWM), the whole corpus on the simulated chip and 8 examples; not yet tried on a board (see [ESP32-C5](#esp32-c5)) |
-| M5 (under way) | CH32V003, C# on a 10-cent chip with 2 KB of RAM: M2-style code and the M3 pieces that need no heap (generics over values, spans, fixed and printed text, record structs). Done: its target files, the riscv32e runtime and the start-up, WCH's SVD through the shared generator, every corpus program linked, `chipsim ch32v003`, the chip's runtime (pins and pulls, SysTick's delays, clock and timer event, the pin event, USART1's console and serial port; I2C1, SPI1, ADC1 and PWM on TIM1 and TIM2) passing the whole conformance suite in it, `ChipSharp.Components` on it (`Ds1307` with `DateTime` too), six examples, the traffic light among them (see [CH32V003](#ch32v003)). Next: the LCD and servo examples |
+| M5 (under way) | CH32V003, C# on a 10-cent chip with 2 KB of RAM: M2-style code and the M3 pieces that need no heap (generics over values, spans, fixed and printed text, record structs). Done: its target files, the riscv32e runtime and the start-up, WCH's SVD through the shared generator, every corpus program linked, `chipsim ch32v003`, the chip's runtime (pins and pulls, SysTick's delays, clock and timer event, the pin event, USART1's console and serial port; I2C1, SPI1, ADC1 and PWM on TIM1 and TIM2) passing the whole conformance suite in it, `ChipSharp.Components` on it (`Ds1307` with `DateTime` too), nine examples, the traffic light, an LCD, a servo and a DS1307 clock among them (see [CH32V003](#ch32v003)) |
 | Later | Catching exceptions (`try`/`catch`); more chips, and an interpreter mode for the smallest |
