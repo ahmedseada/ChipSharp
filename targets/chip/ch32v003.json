@@ -51,8 +51,8 @@
   // after every reset (DS 1.4.18).
   //
   // What the runtime has (src/ChipSharp.Runtime.Ch32v003): the start-up, the clock at 48 MHz, the trap's dispatch, the
-  // helpers (M5's wave 0); the pins and their pulls, SysTick's delays, clock and timer event, the pin event, USART1 as
-  // the console and serial port 0 and its event (wave 1); I2C1, SPI1, ADC1 and PWM on TIM1 and TIM2 (wave 2).
+  // helpers; the pins and their pulls, SysTick's delays, clock and timer event, the pin event, USART1 as the console and
+  // serial port 0 and its event; I2C1, SPI1, ADC1 and PWM on TIM1 and TIM2: the whole hardware contract.
   //
   // How the runtime uses the chip (ch32v003_chip.h has the whole of it):
   //   - SysTick (RM 6.5.4, QKV2 4) counts at HCLK / 8, 6 MHz, from 0 at start-up, in 32 bits the runtime makes 64 (it
@@ -64,7 +64,8 @@
   //     a pin the chip does not have) and chipsharp check refuses them ("pinFunctions"). Pull.Up and Pull.Down: CFGLR's
   //     input with a pull, OUTDR's bit choosing up or down (RM 7).
   //   - The pin event: EXTI's lines 0-7, line n for pin n of the port AFIO_EXTICR names, so one pin of each number is
-  //     watched at a time (PC3 or PD3, not both: the program stops, saying so, when it watches the second).
+  //     watched at a time (PC3 or PD3, not both: chipsharp check refuses two constants, "pinEvent.lines" below, and the
+  //     program stops, saying so, when it watches the second of pins it knows only as it runs).
   //   - USART1 on PD5 (TX) and PD6 (RX), its default pins, 8N1 at 48 MHz / BRR (733 to 3000000 baud; 115200 is BRR 417,
   //     0.08% slow): the console (Console.Write, Console.Read, the failures' messages) and serial port 0, with a 16-byte
   //     receive buffer its interrupt fills.
@@ -80,7 +81,7 @@
   //     is refused ("adcTemperature": false). HCLK / 8, 241 cycles a sample, as WCH's examples have it.
   //   - PWM on TIM1 (the advanced timer, whose outputs need BDTR's MOE) and TIM2 at their default pins (TIM1_RM and
   //     TIM2_RM 00): TIM1's channels 1-4 on PD2, PA1, PC3, PC4, TIM2's 1-3 on PD4, PD3, PC0 (its 4 is PD7, NRST); each
-  //     timer at one frequency, 48 MHz / (PSC + 1) / (ATRLR + 1), 1 Hz to 24 MHz ("pwm.frequency").
+  //     timer at one frequency ("pwm.timers"), 48 MHz / (PSC + 1) / (ATRLR + 1), 1 Hz to 24 MHz ("pwm.frequency").
   //   - The program's end: what USART1 still sends goes out, then interrupts off (mstatus.MIE and the PFIC's): the wfi of
   //     the stop sleeps for good, and the program's events end with it, as on the Uno.
   "name": "ch32v003",
@@ -160,8 +161,40 @@
     // TIM1's channels 1-4 (PD2, PA1, PC3, PC4) and TIM2's 1-3 (PD4, PD3, PC0)
     "pwm": [26, 1, 19, 20, 28, 27, 16]
   },
-  // the PWM frequencies the timers make (ch32v003_pwm.c), Hz: chipsharp check refuses a constant outside them
-  "pwm": { "frequency": [1, 24000000] },
+  // the pins by number, as chipsharp check's messages name them ("pin 25 (PD1)"): port * 8 + bit
+  "pinNames": [
+    "", "PA1", "PA2", "", "", "", "", "",
+    "", "", "", "", "", "", "", "",
+    "PC0", "PC1", "PC2", "PC3", "PC4", "PC5", "PC6", "PC7",
+    "PD0", "PD1", "PD2", "PD3", "PD4", "PD5", "PD6", "PD7"
+  ],
+  // the pin event's EXTI lines 0-7 (RM 6.4, AFIO_EXTICR): line n watches pin n of one port at a time, so chipsharp
+  // check refuses two pins of a line both watched (constants, in a program that never calls Pin.Unwatch)
+  "pinEvent": {
+    "lines": [
+      { "name": "EXTI line 0", "pins": [16, 24] },
+      { "name": "EXTI line 1", "pins": [1, 17, 25] },
+      { "name": "EXTI line 2", "pins": [2, 18, 26] },
+      { "name": "EXTI line 3", "pins": [19, 27] },
+      { "name": "EXTI line 4", "pins": [20, 28] },
+      { "name": "EXTI line 5", "pins": [21, 29] },
+      { "name": "EXTI line 6", "pins": [22, 30] },
+      { "name": "EXTI line 7", "pins": [23, 31] }
+    ]
+  },
+  // the speeds USART1 makes (ch32v003_usart.c: 48 MHz / BRR, BRR 16 to 65535), baud: chipsharp check refuses a constant
+  // outside them
+  "uart": { "baud": [733, 3000000] },
+  "pwm": {
+    // the PWM frequencies the timers make (ch32v003_pwm.c), Hz: chipsharp check refuses a constant outside them
+    "frequency": [1, 24000000],
+    // each timer runs at one frequency, its channels': chipsharp check refuses two of a timer's pins at different
+    // frequencies (constants, in a program that never calls Pwm.Stop)
+    "timers": [
+      { "name": "TIM1", "pins": [26, 1, 19, 20] },
+      { "name": "TIM2", "pins": [28, 27, 16] }
+    ]
+  },
   // the buses: the clocks they make from the 48 MHz of PCLK1 and PCLK2 (HCLK), lowest and highest, in hertz, and the pins
   // of bus 0. I2C: 48 MHz / (2 * CCR), CCR 12 bits, to 100 kHz, then / (3 * CCR) to 400 kHz; SPI: 48 MHz / 2 to 256
   "i2c": {

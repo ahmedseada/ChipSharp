@@ -18,6 +18,13 @@ namespace ChipSharp.Frontend.Analysis;
 /// ESP32-C5-DevKitC's strapping, flash and USB pins), and "pinEvent", the pins Pin.Watch and its kin can watch on a chip
 /// that cannot watch every pin, the PFS154's PA0 and PB0): a pin or a port the program gives as a constant (C# passes it with ldc.i4) that the target does not have for it
 /// is a problem, before the program runs. The runtime checks every pin and port when it runs, constant or not.</item>
+/// <item>"pwm.frequency" and "uart.baud", the lowest and highest a chip's PWM timers and serial ports make: a constant
+/// frequency (Pwm.Output's) or speed (Uart.Open's) outside is a problem.</item>
+/// <item>"pinEvent.lines", the pins each line of a chip's pin event watches one at a time (the CH32V003's EXTI line n
+/// watches pin n of one port: PC3 or PD3), and "pwm.timers", the pins each PWM timer drives at one frequency (its TIM1
+/// and TIM2): two pins of one line both watched, or two pins of one timer at different frequencies, all constants, are
+/// a problem at the second pin's places, in a program that never unwatches a pin (Pin.Unwatch) or stops a PWM output
+/// (Pwm.Stop), which would free them. The runtime stops a program that does it while it runs.</item>
 /// </list>
 /// The whole-program pass applies them when it checks a program for a target; checked without one, a program may use
 /// what any target has.
@@ -42,6 +49,7 @@ internal static class SerialAnalogRules
         }
 
         var found = false;
+        var uses = new SharedUses();
         foreach (var method in methods.Where(method => !LibrarySubstitutes.Defines(method)))
         {
             var instructions = method.Body?.Instructions ?? [];
@@ -61,10 +69,154 @@ internal static class SerialAnalogRules
                     problems.Add(Problem.At(method, instructions[i], unsupported));
                     found = true;
                 }
+                else
+                {
+                    uses.Note(method, instructions[i], type, callee, Constant);
+                }
+            }
+        }
+
+        return SharedLines(target, uses, problems) | SharedTimers(target, uses, problems) | found;
+    }
+
+    /// <summary>
+    /// The pins the program watches and makes PWM outputs as constants, where (and, for PWM, at which constant
+    /// frequency), and whether it ever unwatches a pin or stops an output, which frees a line or a timer.
+    /// </summary>
+    private sealed class SharedUses
+    {
+        public List<(IlMethod Method, IlInstruction At, int Pin)> Watched { get; } = [];
+
+        public List<(IlMethod Method, IlInstruction At, int Pin, int Hertz)> Outputs { get; } = [];
+
+        /// <summary>The pins of a Pwm.Output whose frequency is not a constant: they may run at any.</summary>
+        public HashSet<int> AnyFrequency { get; } = [];
+
+        public bool Unwatches { get; private set; }
+
+        public bool Stops { get; private set; }
+
+        public void Note(IlMethod method, IlInstruction at, string type, IlMethodReference callee, Func<int, int?> constant)
+        {
+            switch (type)
+            {
+                case PinType when callee.Name is "Watch" or "WatchRising" or "WatchFalling" && callee.ParameterTypes.Count == 1:
+                    if (constant(0) is { } pin)
+                    {
+                        Watched.Add((method, at, pin));
+                    }
+
+                    break;
+                case PinType when callee.Name == "Unwatch":
+                    Unwatches = true;
+                    break;
+                case Pwm when callee.Name == "Output" && callee.ParameterTypes.Count == 2:
+                    if (constant(0) is { } output)
+                    {
+                        if (constant(1) is { } hertz)
+                        {
+                            Outputs.Add((method, at, output, hertz));
+                        }
+                        else
+                        {
+                            AnyFrequency.Add(output);
+                        }
+                    }
+
+                    break;
+                case Pwm when callee.Name == "Stop":
+                    Stops = true;
+                    break;
+            }
+        }
+    }
+
+    /// <summary>
+    /// A problem at each place that watches a pin of a "pinEvent.lines" line whose first pin the program watches too
+    /// (its first in the order the methods are checked), in a program that never unwatches one; true when there is one.
+    /// </summary>
+    private static bool SharedLines(TargetDescription target, SharedUses uses, List<Problem> problems)
+    {
+        if (uses.Unwatches || uses.Watched.Count < 2)
+        {
+            return false;
+        }
+
+        var found = false;
+        foreach (var (name, pins) in Groups(target, "pinEvent", "lines"))
+        {
+            var watched = uses.Watched.Where(use => pins.Contains(use.Pin)).ToList();
+            if (watched.Count == 0)
+            {
+                continue;
+            }
+
+            var first = watched[0].Pin;
+            foreach (var use in watched.Where(use => use.Pin != first))
+            {
+                problems.Add(Problem.At(use.Method, use.At, Unsupported.SharedPinEventLine(target, use.Pin, first, name)));
+                found = true;
             }
         }
 
         return found;
+    }
+
+    /// <summary>
+    /// A problem at each place that makes a pin of a "pwm.timers" timer a PWM output at a frequency none of the
+    /// timer's other pins the program gives runs at, when they all are constants (the frequencies each pin is given
+    /// have nothing in common), in a program that never stops an output; true when there is one.
+    /// </summary>
+    private static bool SharedTimers(TargetDescription target, SharedUses uses, List<Problem> problems)
+    {
+        if (uses.Stops || uses.Outputs.Count < 2)
+        {
+            return false;
+        }
+
+        var found = false;
+        foreach (var (name, pins) in Groups(target, "pwm", "timers"))
+        {
+            var outputs = uses.Outputs.Where(use => pins.Contains(use.Pin) && !uses.AnyFrequency.Contains(use.Pin)).ToList();
+            var frequencies = outputs.GroupBy(use => use.Pin)
+                .ToDictionary(pin => pin.Key, pin => pin.Select(use => use.Hertz).ToHashSet());
+            if (frequencies.Count < 2)
+            {
+                continue;
+            }
+
+            var first = outputs[0];
+            foreach (var use in outputs.Where(use => use.Pin != first.Pin && !frequencies[use.Pin].Overlaps(frequencies[first.Pin])))
+            {
+                problems.Add(Problem.At(use.Method, use.At,
+                    Unsupported.SharedPwmTimer(target, use.Pin, use.Hertz, first.Pin, first.Hertz, name)));
+                found = true;
+            }
+        }
+
+        return found;
+    }
+
+    /// <summary>
+    /// The groups of pins the target's "<paramref name="setting"/>.<paramref name="list"/>" gives, each with its name:
+    /// <c>"lines": [ { "name": "EXTI line 3", "pins": [19, 27] }, ... ]</c>; none when it gives none.
+    /// </summary>
+    /// <exception cref="ChipSharpException">The entry is not a list of groups with a name and pin numbers.</exception>
+    private static IEnumerable<(string Name, IReadOnlyList<int> Pins)> Groups(TargetDescription target, string setting,
+        string list)
+    {
+        if (target.Settings[setting]?[list] is not { } node)
+        {
+            return [];
+        }
+
+        return node is JsonArray groups && groups.All(group => group is JsonObject
+                && group["name"] is JsonValue name && name.TryGetValue(out string? _)
+                && group["pins"] is JsonArray pins && pins.All(pin => pin is JsonValue value && value.TryGetValue(out int _)))
+            ? [.. groups.Select(group => (group!["name"]!.GetValue<string>(),
+                (IReadOnlyList<int>)[.. group["pins"]!.AsArray().Select(pin => pin!.GetValue<int>())]))]
+            : throw new ChipSharpException($"Target '{target.Name}': '{setting}.{list}' must be a list of groups of " +
+                "pins, each with its name, e.g. [ { \"name\": \"TIM1\", \"pins\": [26, 1, 19, 20] } ].");
     }
 
     /// <summary>The problem with a call of <paramref name="callee"/>, a method of <paramref name="type"/>; null when there is none.</summary>
@@ -98,6 +250,8 @@ internal static class SerialAnalogRules
                 return callee.Name == "Open" && callee.ParameterTypes.Count == 4
                     ? PinProblem(target, $"uart{port}.tx", constant(1), $"UART{port}'s TX")
                         ?? PinProblem(target, $"uart{port}.rx", constant(2), $"UART{port}'s RX")
+                        ?? (OutOfRange(target, "uart", "baud", constant(3)) is (var baud, var lowest, var highest)
+                            ? Unsupported.BaudRate(target.Name, baud, lowest, highest) : null)
                     : null;
 
             case Adc:
@@ -144,10 +298,21 @@ internal static class SerialAnalogRules
     /// (lowest and highest, in Hz) does not hold; null when it is not a constant or the target gives no range.
     /// </summary>
     private static Unsupported? FrequencyProblem(TargetDescription target, int? hertz) =>
-        hertz is { } value && target.Settings["pwm"]?["frequency"] is JsonArray { Count: 2 } range
-            && range[0]?.GetValue<int>() is { } lowest && range[1]?.GetValue<int>() is { } highest
-            && (value < lowest || value > highest)
+        OutOfRange(target, "pwm", "frequency", hertz) is (var value, var lowest, var highest)
             ? Unsupported.PwmFrequency(target.Name, value, lowest, highest)
+            : null;
+
+    /// <summary>
+    /// A constant <paramref name="value"/> outside the range the target's "<paramref name="setting"/>.<paramref
+    /// name="key"/>" gives (lowest and highest: "uart.baud": [733, 3000000]), with the range; null when it is not a
+    /// constant, the target gives no range, or the range holds it.
+    /// </summary>
+    private static (int Value, int Lowest, int Highest)? OutOfRange(TargetDescription target, string setting, string key,
+        int? value) =>
+        value is { } number && target.Settings[setting]?[key] is JsonArray { Count: 2 } range
+            && range[0]?.GetValue<int>() is { } lowest && range[1]?.GetValue<int>() is { } highest
+            && (number < lowest || number > highest)
+            ? (number, lowest, highest)
             : null;
 
     /// <summary>Whether the target says the capability is false ("double64": false), as opposed to true or not saying.</summary>

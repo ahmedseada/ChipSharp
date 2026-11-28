@@ -2,25 +2,29 @@
 
 C# for microcontrollers. You write an ordinary C# program and build it with `dotnet build` as usual; ChipSharp then
 compiles it ahead of time, through LLVM, into native code: a small `.exe` for your PC, a `.uf2` file for a Raspberry
-Pi Pico or an ESP32-C5 (a `.bin`), or a `.hex` file for an Arduino Uno, a Padauk PFS154 or an STM8S103 (these two through C and SDCC). On the chip there is no operating system, no .NET runtime and no
+Pi Pico, a `.bin` for an ESP32-C5 or a WCH CH32V003, or a `.hex` file for an Arduino Uno, a Padauk PFS154 or an
+STM8S103 (these two through C and SDCC). On the chip there is no operating system, no .NET runtime and no
 interpreter: only your program, a small runtime written in C, and, when the program needs one, a heap with a garbage
 collector.
 
 ```
-C# --Roslyn--> IL --ChipSharp--> TIR --LLVM--> .exe (PC)   or   .elf --> .uf2 (Pico), .bin (ESP32-C5), .hex (Arduino Uno)
+C# --Roslyn--> IL --ChipSharp--> TIR --LLVM--> .exe (PC)   or   .elf --> .uf2 (Pico), .bin (ESP32-C5, CH32V003), .hex (Arduino Uno)
                                      \--C--SDCC--> .hex (Padauk PFS154, STM8S103)
 ```
 
-Where it stands: milestones M0 to M3, M4 (the ESP32-C5, simulated: not yet tried on a board), M6 (the Padauk PFS154 and the STM8S103, through C and SDCC) and M7 (the Arduino Uno) are done. Numbers, structs, arrays, spans, generics,
-text, interrupts, `Math`, `TimeSpan` and `DateTime` (with its text and a clock) work on every chip, even one without a
-heap, such as the Uno with its 2 KB of RAM; on a chip with a heap (the Pico, the ESP32-C5, the PC) so do classes, records, strings,
+Where it stands: milestones M0 to M3, M4 (the ESP32-C5), M5 (the WCH CH32V003; both simulated, not yet tried on a
+board), M6 (the Padauk PFS154 and the STM8S103, through C and SDCC) and M7 (the Arduino Uno) are done. Numbers,
+structs, arrays, spans, generics, text, interrupts, `Math`, `TimeSpan` and `DateTime` (with its text and a clock) work
+on every chip, even one without a heap, such as the Uno and the CH32V003 with their 2 KB of RAM; on a chip with a heap
+(the Pico, the ESP32-C5, the PC) so do classes, records, strings,
 interfaces, delegates and lambdas, boxing, exceptions you throw (not yet catch) and the collections (`List<T>`,
 `Dictionary<TKey, TValue>`, ...). Every sample prints exactly what .NET prints, on the PC and on a simulated Pico (and,
 when it makes no object, on a simulated Uno), and the tests compare programs, and thousands of library calls, with
 .NET's own results.
 
 **Contents:** [Quick start](#quick-start) · [Targets](#targets-what-a-chip-has) · [Arduino Uno](#arduino-uno) ·
-[PFS154 and STM8S103](#pfs154-and-stm8s103-through-c-and-sdcc) · [A new chip](#a-new-chip-one-contract-one-suite-chips-as-data) ·
+[PFS154 and STM8S103](#pfs154-and-stm8s103-through-c-and-sdcc) · [ESP32-C5](#esp32-c5) · [CH32V003](#ch32v003) ·
+[A new chip](#a-new-chip-one-contract-one-suite-chips-as-data) ·
 [What C# compiles today](#what-c-compiles-today) · [Known differences and gaps](#known-differences-from-net-and-gaps) ·
 [Memory](#memory) · [Interrupts](#interrupts) · [Date and time](#date-and-time) · [Hardware](#hardware) ·
 [The chipsharp command](#the-chipsharp-command) ·
@@ -37,6 +41,7 @@ when it makes no object, on a simulated Uno), and the tests compare programs, an
 | [Node.js](https://nodejs.org) 18 or later | Only for the simulators, once each: `cd tools\rp2040-sim; npm ci` (the Pico's), `cd tools\avr-sim; npm ci` (the Uno's) |
 | [Zig](https://ziglang.org/download/) 0.17 or later | Only for the Arduino Uno: its clang and ld.lld have the AVR code generator LLVM's Windows builds lack (see [Arduino Uno](#setting-up-for-the-uno)) |
 | avrdude (it comes with the [Arduino IDE](https://www.arduino.cc/en/software)) | Only for flashing a real Uno (`chipsharp flash -t uno`, [below](#build-simulate-and-flash)) |
+| [wlink](https://github.com/ch32-rs/wlink) and a WCH-LinkE | Only for flashing a CH32V003 board (`chipsharp flash -t ch32v003-evt`, see [Flashing the CH32V003](#flashing-the-ch32v003)) |
 | A Raspberry Pi Pico or an Arduino Uno | Optional: the simulators and [Wokwi](https://wokwi.com) run the same `.uf2` and `.hex` |
 
 ChipSharp is developed and tested on Windows; the PC target (`host`) makes Windows x64 programs.
@@ -185,7 +190,7 @@ The `"capabilities"` decide what a program may use on the chip:
 | `console` | Whether `Console.Write` has somewhere to go | UART0 | USB Serial/JTAG | USART0 | none | UART1 | USART1 | standard output | none |
 | `consoleInput` | Whether `Console.Read` and `Console.ReadLine` have something to read | UART0 | USB Serial/JTAG | USART0 | none | UART1 | USART1 | not yet | none |
 | `clock` | Whether a timer counts time for `DateTime.Now`, `Stopwatch`, `Environment.TickCount` and `Clock.Start` (see [Date and time](#date-and-time)) | the timer's microseconds | SYSTIMER's microseconds | Timer1's half microseconds | T16's microseconds | TIM1's microseconds | SysTick's sixths of a microsecond | Windows' clock | none |
-| `uart`, `adc`, `pwm` | How many serial ports, analog inputs and PWM outputs `ChipSharp.Hardware` can use (see [Hardware](#hardware)); `"pinFunctions"` lists their pins (and `"pinNames"`, the Uno's, the names check's messages give them) | 2, 4, 16 | 1, 6, 6 | 1, 6, 5 | 0, 0, 2 | 1, 5, 3 | 1, 8, 7 (the board's pins: 6 and 6) | none | none |
+| `uart`, `adc`, `pwm` | How many serial ports, analog inputs and PWM outputs `ChipSharp.Hardware` can use (see [Hardware](#hardware)); `"pinFunctions"` lists their pins (and `"pinNames"`, the names check's messages give them: the Uno's D13, the STM8's and the CH32V003's PD1) | 2, 4, 16 | 1, 6, 6 | 1, 6, 5 | 0, 0, 2 | 1, 5, 3 | 1, 8, 7 (the board's pins: 6 and 6) | none | none |
 | `unalignedAccess` | Whether a word may be read at any address; without it `MemoryMarshal.Read` reads byte by byte and `MemoryMarshal.Cast` checks alignment | no | no | yes | yes | yes | no | yes | no |
 | `stackCheck` | The functions that can recurse check the stack, so a stack overflow says `Stack overflow.` instead of locking the core up | yes | yes | not yet | yes | yes | yes | (Windows' guard page) | yes |
 | `narrowing` | Arithmetic in 8 or 16 bits where the values provably fit and the result is C#'s (see [Narrowing](#narrowing)); when not given, on for a chip with 2-byte pointers (the AVR) only | no | no | yes | yes | yes | no | no | no |
@@ -195,11 +200,14 @@ The `"capabilities"` decide what a program may use on the chip:
 | `double64` | Whether the C a code generator writes has a 64-bit `double`; `false` where it is SDCC's (see [Limits of the two chips](#limits-of-the-two-chips)). Not given: true | yes | yes | yes | no | no | yes | yes | yes |
 | `hwMultiply`, `hwDivide`, `fpu`, `atomics`, `romFloat` | Describe the chip; the code itself follows the file's `triple`, `cpu` and `clang` flags (soft float on `armv6m` and `avr`; the AVR's `mul` is 8 x 8 bits, so `hwMultiply` is false) | | |  | | |  | | |
 
-The file also gives the memory regions, the link layout (`"link.stack"`: 8 KB on the Pico) and the interrupts each
-event uses (`"interrupts"` in `rp2040.json`). `chipsharp check -t <target>` and `chipsharp build -t <target>` judge the
-program for that chip: on one without a heap or without a console, they name each place that needs it (see
-[below](#when-chipsharp-check-says-no)). A new chip of a known architecture is a JSON file plus its runtime; a CPU no
-code generator supported yet also needed a runtime for its architecture, as RISC-V did (`riscv32`, for the ESP32-C5).
+The file also gives the memory regions, the link layout (`"link.stack"`: 8 KB on the Pico), the interrupts each
+event uses (`"interrupts"` in `rp2040.json`), the clocks and speeds the chip makes (`"pwm.frequency"`, `"uart.baud"`,
+the buses' `"frequency"`) and the pins that share a line of the pin event or a PWM timer (`"pinEvent.lines"`,
+`"pwm.timers"`: the CH32V003's), which `check` holds the program's constants to. `chipsharp check -t <target>` and
+`chipsharp build -t <target>` judge the program for that chip: on one without a heap or without a console, they name
+each place that needs it (see [below](#when-chipsharp-check-says-no)). A new chip of a known architecture is a JSON
+file plus its runtime; a CPU no code generator supported yet also needed a runtime for its architecture, as RISC-V did
+(`riscv32`, for the ESP32-C5, and its E variant `riscv32e`, for the CH32V003).
 
 ## Arduino Uno
 
@@ -1022,34 +1030,59 @@ What the ESP32-C5 does not do, and what has not been tried on a board. A limit a
 | `float` and `double` | In software, bit for bit like .NET, and slower than on a chip with an FPU |
 | Pins | GPIO 13-22 are not available (USB and the module's flash and PSRAM); the strapping pins are read at reset (see above); UART0 only on GPIO 11 and 12 |
 | Frequencies | PWM 1 Hz to 1 MHz (6 outputs on up to 4 different frequencies), I2C 200 Hz to 1 MHz, SPI 46,875 Hz to 26 MHz, UART0 100 to 3,000,000 baud. A constant outside is refused by `check`; one that only the running program knows stops it with a message |
-| Memory | A program that does not fit the SRAM stops the build, saying how much it needs; it does not name the biggest functions, as the SDCC chips' message does |
+| Memory | A program that does not fit the SRAM stops the build, saying how much it needs, and, when its code is most of what it needs, naming its three biggest functions (from ld.lld's map), as the SDCC chips' message does |
 | The USB console's PHY clock | The USB Serial/JTAG PHY runs on a 48 MHz clock from the BBPLL, and stops when the PLL does (TRM v1.1, 37.2 and 37.5; ESP-IDF's `USB_SERIAL_JTAG_LL_PHY_DEPENDS_ON_BBPLL` for the C5). From the sources: the ROM prints its boot messages on that port by default (TRM 10.2.4), so the PLL runs while it boots, and the TRM has the port work after boot-up with no setup; behind ESP-IDF's bootloader the CPU itself runs on the PLL. The runtime never powers the PLL down (ESP-IDF keeps it on for the port: `rtc_clk_bbpll_add_consumer`). Not from the sources, so for a board to show: that the ROM leaves the PLL running when it jumps to `Name.rom.bin` (an eFuse can turn its USB messages off). If the USB port stays silent after a ROM-direct flash, write `Name.bin` at `0x10000` behind ESP-IDF's bootloader instead, which runs the CPU on the PLL |
 | **Not yet tried on a real board** | The start-up on silicon (the ROM loading the image, the watchdog stops, the CLIC), the USB console after a ROM-direct boot (see the USB PHY row), flashing (tested against a stand-in esptool; `write-flash` never run), the ADC's power-up (the modem front end and PWDET registers, as ESP-IDF's sources say), the I2C recovery after a NACK, and the Wokwi diagrams |
 
 ## CH32V003
 
-Milestone M5 (under way) is WCH's CH32V003 (`ch32v003-evt`, WCH's own evaluation board CH32V003F4P6-R0-1v1): one
-QingKe V2A core, RV32EC (16 registers, compressed instructions, Zicsr; no multiply or divide instruction, no float),
-48 MHz, 16 KB of flash and 2 KB of SRAM, so no heap. It is built the ESP32-C5's way, through the `llvm` code generator
-(triple `riscv32-unknown-elf`, `-march=rv32ec_zicsr -mabi=ilp32e`: the ilp32e ABI, whose stack is 4-byte aligned)
-and ld.lld, with the chip's facts as data (`targets/chip/ch32v003.json`, each with its source: WCH's reference manual
+Milestone M5 (done) is WCH's CH32V003 (`ch32v003-evt`, WCH's own evaluation board CH32V003F4P6-R0-1v1): one QingKe
+V2A core, RV32EC (16 registers, compressed instructions, Zicsr; no multiply or divide instruction, no float), 48 MHz,
+16 KB of flash and 2 KB of SRAM, so no heap. It is built the ESP32-C5's way, through the `llvm` code generator (triple
+`riscv32-unknown-elf`, `-march=rv32ec_zicsr -mabi=ilp32e`: the ilp32e ABI, whose stack is 4-byte aligned) and
+ld.lld, with the chip's facts as data (`targets/chip/ch32v003.json`, each with its source: WCH's reference manual
 V1.5, datasheet V1.8, QingKe V2 processor manual V1.1 and its own start-up files) and its registers from WCH's SVD
-(`chips/ch32v003.json` over `chips/svd/CH32V003xx.svd`, as ch32fun keeps it, into `ch32v003_registers.h`,
-`ch32v003_interrupts.h` and `ch32v003_pins.h`). Wave 0 has the target files, the start-up and the helpers, and
-`chipsim ch32v003` (see [The CH32V003 in chipsim](#the-ch32v003-in-chipsim)); wave 1 the chip's runtime, which
-implements the hardware contract: the pins and their pulls (up and down), the delays, the clock and the timer event on
-SysTick, the pin event on EXTI, and USART1 as the console both ways, serial port 0 and the uart event. Every program
-of the corpora that makes no object compiles and links for the chip, but five too large for its flash; the build writes
-the image `bin` and `chipsharp flash` writes it through a WCH-LinkE (see
-[Flashing the CH32V003](#flashing-the-ch32v003)). Wave 2 gives it the contract's I2C, SPI, analog inputs and PWM, in
-the runtime and in chipsim, and `ChipSharp.Components`' drivers run on it unchanged (below).
+(`chips/ch32v003.json` over `chips/svd/CH32V003xx.svd`, as ch32fun keeps it under the MIT license, through the shared
+generator into `ch32v003_registers.h`, `ch32v003_interrupts.h` and `ch32v003_pins.h`). On it run the language without
+a heap ([What runs on the CH32V003](#what-runs-on-the-ch32v003)) and the whole hardware contract: the pins with
+pull-ups and pull-downs, the pin event on EXTI, the delays, the clock and the timer event on SysTick, USART1 as the
+console both ways, serial port 0 and the uart event, I2C1, SPI1, ADC1's eight inputs and PWM on TIM1 and TIM2; and
+`ChipSharp.Components`' drivers, unchanged. The build writes the flash's bytes, `Name.bin`, which `chipsharp flash`
+writes through a WCH-LinkE ([Flashing the CH32V003](#flashing-the-ch32v003)) and `chipsim ch32v003` runs
+([The CH32V003 in chipsim](#the-ch32v003-in-chipsim)), where all 20 cases of the hardware conformance suite pass.
+What the chip does not do, and what has not been tried on a real board, is in
+[The CH32V003 limits](#the-ch32v003-limits).
 
+```powershell
+cd examples\ch32v003-blink
+dotnet build -c Release
+chipsharp build bin\Release\net10.0\Ch32v003Blink.dll -t ch32v003-evt      # chipsharp-output\ch32v003-evt\Ch32v003Blink.bin
+chipsharp flash bin\Release\net10.0\Ch32v003Blink.dll -t ch32v003-evt      # builds, then wlink writes it through a WCH-LinkE
+chipsim ch32v003 chipsharp-output\ch32v003-evt\Ch32v003Blink.bin --ms 2000  # or run it in the simulator
+```
+
+```
+...\chipsharp-output\ch32v003-evt\Ch32v003Blink.bin
+flash 1.7 KB of 16 KB (10.6%), SRAM 44 bytes of 2 KB (stack 512 bytes reserved)
+```
+
+- **The board and its wiring.** The evaluation board has the CH32V003F4P6 (TSSOP20), a USB-C port for power only, a
+  power switch, a reset button (on PD7, NRST), two LEDs on its header P4 (each from VCC through 1K, wired to no pin
+  until a wire does: a wire from LED1 to PD0 lights it while PD0 is low), a 24 MHz crystal on PA1 and PA2 (not used:
+  the chip runs on its HSI), and the debug header. A **WCH-LinkE** programs it through that header with three wires:
+  its **SWDIO** to **SWIO (PD1)**, **GND** to GND, and **3V3** (or **5V**) to VCC, which also powers the board; its
+  **RX** to **PD5**, USART1's TX, brings the console to the LinkE's own USB serial port. The LinkE's driver, wlink and
+  minichlink: [Flashing the CH32V003](#flashing-the-ch32v003).
+- **The clock.** Reset leaves the core at 8 MHz (the HSI's 24 MHz divided by 3); the start-up raises it to 48 MHz, the
+  most the chip runs at: one flash wait state, then the PLL (the HSI times 2) as the system clock (`"clockHz":
+  48000000`). HCLK, PCLK1 and PCLK2 are all 48 MHz.
 - **Memory.** The program is linked at the flash, `0x08000000`, where a programmer writes it: the vector table, the trap
   entry, the code and constants, then `.data`'s starting values. The core starts at the flash's alias, `0x00000000`, and
   the table's first instructions jump to the reset handler at its flash address, where the program then runs. The SRAM,
   `0x20000000`, has `.data`, `.bss` and, in its last 512 bytes (`"link.stack"`), the stack. A program that does not fit
-  stops the build and says by how much. The stack has all the SRAM the variables leave; the functions that check it
-  (the recursive ones, those with frames of 256 bytes or more) say `Stack overflow.` 896 bytes above the variables
+  stops the build and says by how much (for the flash, naming its three biggest functions from ld.lld's map, when the
+  code is most of it). The stack has all the SRAM the variables leave; the functions that check it (the recursive
+  ones, those with frames of 256 bytes or more) say `Stack overflow.` 896 bytes above the variables
   (`"link.stackMargin"`, not a quarter of `"link.stack"` as on the other chips): the text of a double, the deepest the
   runtime goes below such a function, takes some 790 bytes of stack on RV32E (its big numbers), and an interrupt may
   come on top of it.
@@ -1059,9 +1092,9 @@ the runtime and in chipsim, and `ChipSharp.Components`' drivers run on it unchan
   dispatch by `mcause` (`chipsharp_isr_irq<n>`, the PFIC's 39 numbers: `"vectors": 39`). The chip's first steps
   (`ch32v003_boot.c`) clear INTSYSCR (no hardware prologue/epilogue, which clang cannot compile handlers for, and no
   nesting: the trap entry saves the registers), put `mtvec` at the table in vectored mode with the handlers' addresses
-  (`| 3`, WCH's own), and raise the clock from the 8 MHz of reset (the HSI's 24 MHz divided by 3) to 48 MHz: one flash
-  wait state, the AHB prescaler off, the PLL from the HSI, then the PLL as the system clock. Neither watchdog runs at
-  reset (the IWDG only if the option bytes say so; ChipSharp leaves them alone).
+  (`| 3`, WCH's own), and raise the clock to 48 MHz (above: one flash wait state, the AHB prescaler off, the PLL from
+  the HSI, then the PLL as the system clock). Neither watchdog runs at reset (the IWDG only if the option bytes say so;
+  ChipSharp leaves them alone).
 - **The runtime `riscv32e`** is the riscv32 runtime's E variant (`src/ChipSharp.Runtime.Riscv32`): the same start-up,
   dispatch, failures and compiler-rt float; its trap entry saves RV32E's ten caller-saved registers (40 bytes), and
   `riscv32e_arithmetic.c` has what LLVM calls without M: `__mulsi3`, `__divsi3`, `__udivsi3`, `__modsi3`, `__umodsi3`
@@ -1076,13 +1109,15 @@ the runtime and in chipsim, and `ChipSharp.Components`' drivers run on it unchan
   - **Pins** by port * 8 + bit, as the STM8's: PA1 and PA2 are 1 and 2, PC0-PC7 16-23, PD0-PD7 24-31. PD1 is SWIO, the
     one debug wire a WCH-LinkE programs the chip through, and PD7 NRST: the runtime leaves both alone (as a pin the
     chip does not have, so no program cuts the chip off from its programmer), and `chipsharp check` refuses them as
-    constants (`"pinFunctions"`); on the evaluation board PA1 and PA2 too, which it wires to its crystal. `Pin.Output`,
+    constants (`"pinFunctions"`; its messages name the pins, `pin 25 (PD1)`, from `"pinNames"`); on the evaluation
+    board PA1 and PA2 too, which it wires to its crystal. `Pin.Output`,
     `Input`, `Write`, `Toggle` and `Read` through CFGLR, BSHR, BCR, OUTDR and INDR. Plain `Pin.Input` is floating;
     `Pull.Up` and `Pull.Down` are CFGLR's input with a pull, OUTDR's bit choosing which (`"pullDown": true`).
   - **The pin event** on EXTI's lines 0-7 (EXTI7_0, vector 20, the target's `"interrupts.pin"`): line n watches pin n
     of the port AFIO_EXTICR names, for the edges RTENR and FTENR give, so the chip watches **one pin of each number at
-    a time** (PC3 or PD3, not both): watching the second while the first is watched stops the program, saying which
-    to unwatch.
+    a time** (PC3 or PD3, not both). `chipsharp check` refuses two pins of one line both watched, given as constants,
+    in a program that never calls `Pin.Unwatch` (`"pinEvent.lines"`); otherwise watching the second while the first
+    is watched stops the program, saying which to unwatch.
   - **Time** is SysTick's: it counts at HCLK / 8 (6 MHz, six counts a microsecond) from 0 at start-up, in 32 bits the
     runtime makes 64 by counting its rounds whenever it reads it. Its one compare is armed for the nearest of a delay's
     end, the timer event's time and a guard 2^31 counts ahead (so the count is read, and its rounds counted, at least
@@ -1091,10 +1126,11 @@ the runtime and in chipsim, and `ChipSharp.Components`' drivers run on it unchan
     interrupt, numbered past the PFIC's (`"interrupts.timer"`: 39) as the Uno's and the STM8's are, since the runtime's
     SysTick handler decides when the event has come. TIM1 and TIM2 are left to PWM (below).
   - **USART1** on PD5 (TX) and PD6 (RX), its default pins, 8N1 at 48 MHz / BRR (733 to 3000000 baud; 115200 is BRR
-    417, 0.08% slow; 9600 exact): the console (`Console.Write` and `WriteLine`, `Console.Read`, the failures' messages,
-    .NET's words), `Uart` port 0 with a receive buffer of 16 bytes its interrupt fills, and the uart event (40, past the
-    PFIC's: USART1's handler fills the buffer, then runs the event on a watched port). A WCH-LinkE's RX on PD5 brings
-    the console to the LinkE's own USB serial port.
+    417, 0.08% slow; 9600 exact; `check` refuses a constant speed outside, `"uart.baud"`): the console
+    (`Console.Write` and `WriteLine`, `Console.Read`, the failures' messages, .NET's words), at 115200 baud, `Uart`
+    port 0 with a receive buffer of 16 bytes its interrupt fills, and the uart event (40, past the PFIC's: USART1's
+    handler fills the buffer, then runs the event on a watched port). A WCH-LinkE's RX on PD5 brings the console to the
+    LinkE's own USB serial port (and its TX on PD6 brings what the PC types to `Console.Read`).
   - **I2C1** is `I2c`'s bus 0, the controller, on **PC1 (SDA, 17)** and **PC2 (SCL, 18)**, its default pins (its remaps
     put it on PD0 and PD1, SWIO, or on PC6 and PC5, SPI1's): ST's STM32F1 and STM8 controller under WCH's names, so the
     transfers are the STM8's (SB, ADDR or AF, TxE and BTF, the last bytes of a read not acknowledged). 5861 Hz to 100
@@ -1114,12 +1150,14 @@ the runtime and in chipsim, and `ChipSharp.Components`' drivers run on it unchan
     (`"adcTemperature": false`), and a call it cannot see stops the program saying so.
   - **PWM** on **TIM1**'s channels 1-4, PD2 (26), PA1 (1), PC3 (19), PC4 (20), and **TIM2**'s 1-3, PD4 (28), PD3 (27),
     PC0 (16), the pins of their default mapping (TIM2's channel 4 is PD7, NRST). SysTick keeps the time, so both timers
-    are PWM's: each runs at one frequency, its channels' (a second one stops the program: `Pin 16 shares TIM2 with pin
-    28, which runs at 1000 Hz ...`), from 1 Hz to 24 MHz, HCLK / (PSC + 1) / (ATRLR + 1) with the most counts a period
-    (1 kHz: 48000 counts; a servo's 50 Hz: 64000 counts of 0.3125 us), PWM mode 1 with the compare values preloaded, so
-    a new duty or pulse starts with the next period. TIM1, the advanced timer, drives nothing until BDTR's MOE is set,
-    which `Pwm.Output` does. `Pwm.Duty` takes its double apart in whole numbers: RV32EC has no float, and the
-    compiler's soft multiplication and addition alone would take 3 KB.
+    are PWM's: each runs at one frequency, its channels'. `chipsharp check` refuses two of a timer's pins at different
+    frequencies, both constants, in a program that never calls `Pwm.Stop` (`"pwm.timers"`); otherwise the second
+    stops the program (`Pin 16 shares TIM2 with pin 28, which runs at 1000 Hz ...`). A timer makes 1 Hz to 24 MHz,
+    HCLK / (PSC + 1) / (ATRLR + 1) with the most counts a period (1 kHz: 48000 counts; a servo's 50 Hz: 64000 counts of
+    0.3125 us), in PWM mode 1 with the compare values preloaded, so a new duty or pulse starts with the next period.
+    TIM1, the advanced timer, drives nothing until BDTR's MOE is set, which `Pwm.Output` does. `Pwm.Duty` takes its
+    double apart in whole numbers: RV32EC has no float, and the compiler's soft multiplication and addition alone would
+    take 3 KB.
   - **The program's end** sends what USART1 still holds, then turns interrupts off (mstatus.MIE and the PFIC's), so the
     `wfi` of the stop sleeps for good: a program's events end with it, as on the Uno (a program whose events should go
     on keeps `Main` in a loop); PWM outputs go on. A failure says why on the console, then stops at `ebreak`.
@@ -1135,10 +1173,10 @@ the runtime and in chipsim, and `ChipSharp.Components`' drivers run on it unchan
   conformance suite ([What runs on the CH32V003](#what-runs-on-the-ch32v003)); the helpers built for the PC against .NET's
   arithmetic; WCH's SVD and the headers, compiled with clang for RV32EC; the runtime linked with every function its
   target has (on a 32 KB board of the chip: all of them at once, with the console's every type, do not fit in 16 KB);
-  `chipsharp check`'s pins, clocks and frequencies. The conformance suite runs every case in `chipsim ch32v003`, I2C
-  to an MPU-6050, SPI through a loopback, an analog input (PD4) and a PWM output (PC4, TIM1's channel 4) among them,
-  and passes them; the components and the examples run there too
-  ([Examples for the CH32V003](#examples-for-the-ch32v003)).
+  `chipsharp check`'s pins, clocks, frequencies and speeds, and the pins that share an EXTI line or a timer. The
+  conformance suite runs every case in `chipsim ch32v003`, I2C to an MPU-6050, SPI through a loopback, an analog input
+  (PD4) and a PWM output (PC4, TIM1's channel 4) among them, and passes them; the components and the examples run
+  there too ([Examples for the CH32V003](#examples-for-the-ch32v003)).
 
 ### What runs on the CH32V003
 
@@ -1266,6 +1304,27 @@ manual give:
   3); `wfi` with interrupts off ends the run once USART1 has sent what it holds, and with interrupts on once nothing
   can come.
 
+### The CH32V003 limits
+
+What the CH32V003 does not do, and what has not been tried on a board. A limit a program can reach is refused by
+`chipsharp check` or the build before the program runs, unless the row says otherwise.
+
+| What | Where it stands |
+|---|---|
+| The heap | None: 2 KB of SRAM. What makes objects (classes, records, strings that are kept, boxes, delegates, collections, `Console.ReadLine`) is refused by `check`, place by place, as on the Uno |
+| The flash | 16 KB. A program that does not fit stops the build, saying by how much and, when its code is most of it, naming its three biggest functions. Five corpus programs do not fit: DateTime's members (18.4 KB), its formats (30.6 KB), a sort of doubles through a comparer (36.0 KB), TimeSpan's members (41.5 KB) and `samples/MathFunctions` (44.0 KB). A date written through its formats (`$"{now:HH:mm:ss}"`, `TryFormat`) takes some 9.5 KB on its own, which leaves little beside it: with the LCD and the DS1307 it does not fit (the LCD clock with `TryFormat`: 18.6 KB), so the LCD clock writes its digits one by one (11.1 KB) |
+| The SRAM and the stack | The variables, and at least 512 bytes for the stack (`"link.stack"`), which has all the SRAM they leave: variables that leave less stop the build, saying by how much. A stack that outgrows the SRAM (deep recursion, a big array on the stack: `Arrays/BigArrays`' frame of 40 KB) is not found before the program runs: the stack check stops it with `Stack overflow.` |
+| The pin event | One pin of each number at a time (EXTI line n watches PAn, PCn or PDn). Two pins of one line both watched, given as constants in a program that never calls `Pin.Unwatch`, are refused by `check`; otherwise watching the second stops the program, naming the first |
+| PWM | Two timers, one frequency each: TIM1 on PD2, PC3 and PC4 (its channel 2, PA1, is the board's crystal) and TIM2 on PD4, PD3 and PC0 (its channel 4 is PD7, NRST). Two frequencies on one timer, constants in a program that never calls `Pwm.Stop`, are refused by `check`; otherwise the second stops the program. No complementary outputs, no remaps |
+| Pins | PD1 (SWIO, the debug wire) and PD7 (NRST) are not a program's, nor, on the evaluation board, PA1 and PA2 (its crystal): `check` refuses them as constants, and the runtime leaves PD1 and PD7 alone whatever the number. USART1 on PD5 and PD6 only, I2C1 on PC1 and PC2, SPI1 on PC5, PC6 and PC7: no remaps |
+| Frequencies | PWM 1 Hz to 24 MHz, I2C 5861 Hz to 400 kHz, SPI 187.5 kHz to 24 MHz (48 MHz over a power of two: the fastest at or below the one asked for), USART1 733 to 3,000,000 baud. A constant outside is refused by `check`; one that only the running program knows stops it with a message |
+| I2C | The controller only, and no pull-ups of the chip's on SDA and SCL: the bus needs its resistors (an LCD backpack has them). A DS1307 needs 4.5 to 5.5 V: the board on 5 V, from the LinkE's 5V or its USB-C port |
+| The ADC | 10 bits against VDD; `Adc.Volts` takes VDD as 3.3 V (on 5 V, its volts are 3.3/5 of the truth). No temperature sensor: `check` refuses `Adc.Temperature`, and a call it cannot see stops the program |
+| `float` and `double` | In software (RV32EC has no float), bit for bit like .NET, and slower than on a chip with an FPU; a program that computes and prints doubles takes several KB of the 16 (`samples/FloatMath`: 8.6 KB) |
+| Not used | The 24 MHz crystal (the HSI and the PLL make 48 MHz), DMA, the watchdogs, standby (the delays and the end sleep with `wfi`), the op-amp, the option bytes, the system bootloader, WCH's XW instructions |
+| A Wokwi part | There is none for the CH32V003: the examples have no `diagram.json`, and `chipsim ch32v003` runs them instead (each example's README gives the command) |
+| **Not yet tried on a real board** | Everything above runs in `chipsim ch32v003`, which follows WCH's manuals, and no CH32V003 has run a ChipSharp program yet: the start-up on silicon (the jump from the alias to the flash, mtvec's vectored mode, the clock's switch to the PLL), the PFIC and the interrupts' details (INTSYSCR cleared, no nesting, the trap entry's frame, `wfi` with SysTick's compare), flashing with wlink and minichlink (tested against stand-ins that print what the real tools print), the timing of I2C, SPI, the ADC and PWM (chipsim's cycles are the ESP32-C5 core's: WCH does not publish the V2A's), and the parts of the examples, among them the DS1307's 5 V |
+
 ## A new chip: one contract, one suite, chips as data
 
 Every chip is built the same way, so that a new one is data and one runtime, not changes all over ChipSharp:
@@ -1318,8 +1377,8 @@ Every chip is built the same way, so that a new one is data and one runtime, not
 
 The rule of thumb: what is a **value** (numbers, structs, enums, spans, fixed text, arrays that stay in their method)
 works on every chip, with no heap; what **makes objects while the program runs** (classes, strings that are kept,
-boxes, delegates, collections, exceptions) needs a heap, which the Pico, the ESP32-C5 and the PC have. A program that
-makes no object gets no heap at all, even on the Pico. `chipsharp check` tells you for your program, place by place.
+boxes, delegates, collections, exceptions) needs a heap, which the Pico, the ESP32-C5 and the PC have (the Uno, the
+CH32V003, the PFS154 and the STM8S103 have none). A program that makes no object gets no heap at all, even on the Pico. `chipsharp check` tells you for your program, place by place.
 
 ### On every chip, with no heap
 
@@ -1357,6 +1416,15 @@ suites show: every program of every corpus the differential tests compare with .
 backend suite, with a list of what each chip skips and why), and the hardware suite's cases pass on the STM8 (16) and on
 the PFS154 (7, 2 skipped). The chips' limits are in [Limits of the two chips](#limits-of-the-two-chips) and
 [what does not fit](#what-does-not-fit-the-small-chips).
+
+### On the CH32V003
+
+The first table holds on the CH32V003 as it stands, as on the Uno: a 64-bit `double` and `float`, both in software and
+bit for bit like .NET, every whole number, `Math` and `MathF`, dates and their text, the hardware and
+`ChipSharp.Components`. What runs is what the backend conformance suite shows: of the corpora's programs, the 89 that
+make no object and fit print in `chipsim ch32v003` what .NET prints; 65 make objects, five need more than its 16 KB
+of flash and one more stack than its 2 KB of SRAM (see [What runs on the CH32V003](#what-runs-on-the-ch32v003) and
+[The CH32V003 limits](#the-ch32v003-limits)).
 
 ### On a chip with a heap (the Pico, the ESP32-C5 and the PC)
 
@@ -1399,7 +1467,18 @@ A feature that is not there yet "arrives later" (`multi-dimensional arrays (int[
 one-dimensional array and compute the index: row * width + column.`); a library method ChipSharp does not have "is not
 available yet", followed by the list of the library methods it can call (`--details` gives each with its parameters).
 The limits of the SDCC chips (`double`, `Pwm.Duty`, a console the PFS154 has not, a pin event on the PFS154's other
-pins) are found the same way, before SDCC runs: see [Limits of the two chips](#limits-of-the-two-chips).
+pins) are found the same way, before SDCC runs: see [Limits of the two chips](#limits-of-the-two-chips). So are the
+CH32V003's (its debug and reset pins, two pins of one EXTI line both watched, two frequencies on one timer,
+`Adc.Temperature`), with the pins by their names:
+
+```
+error: Lights.dll uses 2 C# features that ChipSharp does not compile yet (2 places):
+  pin 27 (PD3) cannot be watched while pin 19 (PC3) is, on the target 'ch32v003-evt': 1 place in the top-level statements (IL_0019). Both are on EXTI line 3, which watches one pin at a time: watch pins of different lines, or Pin.Unwatch pin 19 (PC3) before watching pin 27 (PD3).
+  pin 28 (PD4) cannot run at 50 Hz (Pwm.Output's frequency) while pin 16 (PC0) runs at 1000 Hz, on the target 'ch32v003-evt': 1 place in the top-level statements (IL_002e). Both are TIM2's, whose outputs have one frequency: give both the same, use a pin of another timer, or Pwm.Stop pin 16 (PC0) first.
+For every place, run: chipsharp check Lights.dll -t ch32v003-evt --details
+```
+
+See [The CH32V003 limits](#the-ch32v003-limits).
 
 ## Known differences from .NET and gaps
 
@@ -1425,7 +1504,7 @@ pins) are found the same way, before SDCC runs: see [Limits of the two chips](#l
 | `nint` and `nuint` | 64 bits on a 64-bit PC | The chip's address size: 32 bits on the Pico, 16 on the Uno, where -123456 does not fit in an `nint` | `int` or `long` for numbers |
 | `Pin.Input` | .NET IoT opens an input as `PinMode.Input`, `InputPullUp` or `InputPullDown`: the pull is what you ask | `Pin.Input(pin)` is no pull, `Pin.Input(pin, Pull.Up)` and `Pull.Down` are the same three modes. Every chip has the pull-up, but only the Pico, the ESP32-C5 and the CH32V003 have a pull-down: `chipsharp check` refuses `Pull.Down` for the others | A resistor to GND, for a button to the supply on a chip without a pull-down |
 | An LED's polarity | The program's own | Only the board's file knows it (`LED` in `pins`), not `Pin`: `Pin.Write` takes a level. The STM8 board's LED is lit while PB5 is low | Write the level the board needs; each example says which |
-| `Adc.Read` | (.NET IoT's ADC readings are the converter's own) | The chip's own range: 0 to 4095 (3.3 V) on the Pico, 0 to 1023 (5 V) on the Uno | `Adc.Volts`, the same on both |
+| `Adc.Read` | (.NET IoT's ADC readings are the converter's own) | The chip's own range: 0 to 4095 (3.3 V) on the Pico, 0 to 1023 (5 V) on the Uno, 0 to 1023 (VDD, taken as 3.3 V) on the CH32V003 | `Adc.Volts`, the same on all |
 | A value's bytes on the STM8 (`MemoryMarshal`, `BitConverter`) | The PC is little-endian: an `int`'s low byte first, `BitConverter.IsLittleEndian` true | The STM8 is big-endian: its high byte first, `IsLittleEndian` false, as .NET on a big-endian processor (`BinaryPrimitives` of either order give the same numbers on every chip) | `BinaryPrimitives.ReadInt32LittleEndian` and the like, or check `BitConverter.IsLittleEndian` |
 | A struct's bytes (`MemoryMarshal.Read` and `Write`, `sizeof`) | Fields aligned to their size, with padding between: `struct { byte; ushort; int; }` takes 8 bytes | The same on the Pico; on the Uno nothing is aligned, so no padding: 7 bytes | Write and read the fields one by one with `BinaryPrimitives`, or order them from the largest down |
 
@@ -1500,6 +1579,22 @@ The full list, with the pins and ranges, is [The ESP32-C5 limits](#the-esp32-c5-
 - **`Console.ReadLine` does not echo**: turn on the terminal's local echo.
 - **Not yet tried on a real board:** the start-up on silicon, flashing, the ADC's power-up, the I2C recovery after a NACK,
   the Wokwi diagrams.
+
+### On the CH32V003
+
+The full list, with the pins and ranges, is [The CH32V003 limits](#the-ch32v003-limits). In short:
+
+- **No heap:** 2 KB of SRAM; `check` names each place that makes an object.
+- **16 KB of flash:** five corpus programs do not fit (DateTime's members and formats, TimeSpan's members, a sort of
+  doubles through a comparer, `samples/MathFunctions`: 18.4 to 44.0 KB), and a date written through its formats
+  (`$"{now:HH:mm:ss}"`, `TryFormat`) takes some 9.5 KB: beside an LCD and a DS1307, write the digits one by one,
+  as the LCD clock does. The build names the biggest functions of a program that does not fit.
+- **One pin of each number watched at a time** (EXTI), **one frequency a timer** (TIM1, TIM2): `check` refuses
+  constants that break either; the runtime stops a program that does it otherwise.
+- **No temperature sensor** and **no I2C pull-ups** of the chip's: a sensor of its own, the bus's resistors.
+- **No Wokwi part:** the examples run in `chipsim ch32v003` instead.
+- **Not yet tried on a real board:** the start-up on silicon, flashing with wlink, the PFIC's and the interrupts'
+  details, the timing of I2C, SPI, the ADC and PWM, the examples' parts (a DS1307 needs 5 V).
 
 ## Memory
 
@@ -1579,7 +1674,9 @@ only. `chipsharp check` enforces the rules, naming the place that breaks one:
 | A handler makes no object (`new`, a box, text, a lambda, `+=` on an event) | The heap may be in the middle of an allocation or a collection |
 | A handler stores no object: no reference but `null` into a static field, an object, an array or through a `ref` | The collector may be half way through: an object moved to where it has already looked would be freed while in use. Read objects, store numbers and bools, keep references in locals |
 
-The rules hold for everything a handler runs: the methods it calls, virtual calls and the delegates it invokes.
+The rules hold for everything a handler runs: the methods it calls, virtual calls and the delegates it invokes. A chip
+may watch fewer pins than it has: the PFS154 only PA0 and PB0, and the CH32V003 one pin of each number at a time (PC3
+or PD3, its EXTI lines); `check` refuses the others given as constants (see [CH32V003](#ch32v003)).
 `examples/pico-traffic-light-m3` shows the usual shape: the handler sets a `volatile bool`, and `Main` does the rest.
 
 ## Date and time
@@ -1715,7 +1812,7 @@ var next = Uart.ReadByte(1);                // the next byte, or -1 when none ha
 
 | Method | What it does |
 |---|---|
-| `Uart.Open(port, tx, rx, baud)` | Sets up UART0 or UART1. On the Pico UART0's TX is GPIO 0, 12, 16 or 28 and its RX GPIO 1, 13, 17 or 29; UART1's TX is GPIO 4, 8, 20 or 24 and its RX 5, 9, 21 or 25; 120 to 7,812,500 baud |
+| `Uart.Open(port, tx, rx, baud)` | Sets up UART0 or UART1. On the Pico UART0's TX is GPIO 0, 12, 16 or 28 and its RX GPIO 1, 13, 17 or 29; UART1's TX is GPIO 4, 8, 20 or 24 and its RX 5, 9, 21 or 25; 120 to 7,812,500 baud. The CH32V003's one port 0 is USART1 on PD5 (29) and PD6 (30), 733 to 3,000,000 baud, the ESP32-C5's UART0 on GPIO 11 and 12, 100 to 3,000,000 baud; `chipsharp check` refuses a constant speed outside them |
 | `Uart.Write(port, ReadOnlySpan<byte>)`, `Uart.WriteByte(port, byte)` | Sends, waiting while the 32-byte send FIFO is full |
 | `Uart.Read(port, Span<byte>)`, `Uart.ReadByte(port)`, `Uart.Available(port)` | Take what has arrived; they never wait |
 | `Uart.Watch(port)`, `Uart.Unwatch(port)` | Run the `[Interrupt(Event.Uart)]` method each time bytes arrive on the port |
@@ -1791,7 +1888,8 @@ The Uno's PWM pins are D3, D5, D6 and D11, on two 8-bit timers at a few frequenc
 whose edges Timer1's compare times to the half microsecond, the servo's pin: the same code runs there with `Pwm.Output(9,
 50)` (see [Arduino Uno](#the-chips-timers-clock-and-buses)). Its timers are shared as the Pico's slices: `Pin 6 shares Timer0
 with pin 5, which runs at 1000 Hz, ...`. The CH32V003's are TIM1's channels on PD2, PA1, PC3 and PC4 and TIM2's on PD4,
-PD3 and PC0, one frequency a timer, 1 Hz to 24 MHz (see [CH32V003](#ch32v003)).
+PD3 and PC0, one frequency a timer, 1 Hz to 24 MHz; `chipsharp check` refuses two constant frequencies on one timer
+(see [CH32V003](#ch32v003)).
 
 ### I2C
 
@@ -1805,7 +1903,7 @@ if (I2c.WriteRead(0, 0x68, register, id)) Console.WriteLine($"0x{id[0]:X2}");   
 
 | Method | What it does |
 |---|---|
-| `I2c.Open(bus, sda, scl, frequency)` | Sets the bus up on its pins, with the chip's pull-ups on, its clock from 2 kHz to 1 MHz (100 kHz standard mode, 400 kHz fast mode, 1 MHz fast mode plus). The Pico's bus 0 (I2C0) has SDA on GPIO 0, 4, 8, ..., 28 and SCL on the pin after each; bus 1 (I2C1) SDA on GPIO 2, 6, 10, ..., 26 and SCL on the pin after. The Uno's one bus 0 has SDA on A4 (18) and SCL on A5 (19), 490 Hz to 400 kHz; the CH32V003's SDA on PC1 (17) and SCL on PC2 (18), 5861 Hz to 400 kHz |
+| `I2c.Open(bus, sda, scl, frequency)` | Sets the bus up on its pins, with the chip's pull-ups on, its clock from 2 kHz to 1 MHz (100 kHz standard mode, 400 kHz fast mode, 1 MHz fast mode plus). The Pico's bus 0 (I2C0) has SDA on GPIO 0, 4, 8, ..., 28 and SCL on the pin after each; bus 1 (I2C1) SDA on GPIO 2, 6, 10, ..., 26 and SCL on the pin after. The Uno's one bus 0 has SDA on A4 (18) and SCL on A5 (19), 490 Hz to 400 kHz; the CH32V003's SDA on PC1 (17) and SCL on PC2 (18), 5861 Hz to 400 kHz, with no pull-ups of the chip's (the bus needs its resistors) |
 | `I2c.Write(bus, address, data)` | Sends the bytes of a `ReadOnlySpan<byte>` to the device at a 7-bit address (0 to 127) |
 | `I2c.Read(bus, address, data)` | Fills a `Span<byte>` from the device |
 | `I2c.WriteRead(bus, address, write, read)` | Both in one transfer, a repeated start between and no stop: how a device's register is read (its number, then its value) |
@@ -2076,13 +2174,14 @@ fade, a traffic light) in [Examples for the PFS154](#examples-for-the-pfs154), t
 blink, a serial prompt, a traffic light, an LCD, a PWM fade) in
 [Examples for the STM8S103 board](#examples-for-the-stm8s103-board). The ESP32-C5's eight (`esp32c5-*`: the blink, a button on the
 pin event, a serial prompt, a timer blink, a traffic light with classes, the Pico's LCD traffic light unchanged, a
-servo and a DS1307 and LCD clock) are in [Examples for the ESP32-C5](#examples-for-the-esp32-c5), the CH32V003's
-(`ch32v003-*`: the blink, a button on the pin event, a timer blink, a serial prompt, a clock, a traffic light, an LCD,
-a servo, a DS1307 and LCD clock) in
+servo and a DS1307 and LCD clock) are in [Examples for the ESP32-C5](#examples-for-the-esp32-c5), the CH32V003's nine
+(`ch32v003-blink`, `-button` on the pin event, `-timer-blink`, `-serial`, a prompt, `-clock`, `-traffic-light`,
+`-lcd` with a knob, `-servo` and `-lcd-clock` with a DS1307; 1.7 to 11.1 KB of flash, 44 to 100 bytes of SRAM) in
 [Examples for the CH32V003](#examples-for-the-ch32v003).
 
 The samples that need neither a heap nor a `double` also build for the PFS154 and the STM8S103 when they fit, and
-`chipsim` runs them (the backend conformance suite checks each against .NET's output).
+`chipsim` runs them (the backend conformance suite checks each against .NET's output); those that need no heap build
+for the CH32V003 too, but `samples/MathFunctions` (44.0 KB of its 16), and run in `chipsim ch32v003` the same way.
 
 The traffic lights, the bus examples, the 7-segment counter, the clock, the command prompt, the knob and the servo have a
 `diagram.json` for Wokwi with the whole circuit, wired directly (Wokwi needs no resistors): common-cathode displays,
@@ -2111,7 +2210,7 @@ dotnet build -c Release
 dotnet test -c Release --no-build
 ```
 
-The 4,252 tests (about 7 minutes once the build cache is warm) check each stage on its own (reading IL, the
+The 4,816 tests (about 13 minutes once the build cache is warm) check each stage on its own (reading IL, the
 whole-program pass, TIR, the LLVM code, linking, the `.uf2` and the `.hex`), then compile C# programs and run them: on
 the PC, on the simulated Pico and on the simulated Uno, comparing what they print, byte for byte, with what .NET prints
 for the same program; the library code (collections, `StringBuilder`, sorting, `TimeSpan`, `DateTime` and its formats)
@@ -2128,7 +2227,7 @@ The SDCC chips' tests build hand-written C and assembly for the PFS154 and the S
 and compare the `.hex` and the memory report with SDCC's own map; the PFS154's runtime tests build C# for it and run it
 in `chipsim` (a blink, a button, the timer event, PWM, the clock). The hardware contract's tests keep its header, its
 C# list, the frontend and every chip runtime in step; the conformance suite runs the same C# programs on every chip's
-simulator (the Pico's, the Uno's and the PFS154's today, the STM8S103's skipped until its runtime comes); the chip
+simulator (the Pico's, the Uno's, the ESP32-C5's, the CH32V003's, the PFS154's and the STM8S103's); the chip
 descriptions' tests read them and the RP2040's SVD, compile the headers made from them with SDCC and clang, and fail
 when the kept ones are out of date (`CHIPSHARP_REGENERATE=1` writes them). On `chipsim`, every form of every
 instruction SDCC's assemblers encode is decoded to its length (and the STM8's to its listed cycles), the flags of each
@@ -2375,5 +2474,5 @@ of its own (`src/ChipSharp.Backend.Llvm/LlvmStackChecks.cs`).
 | M6 (done) | C backend through SDCC: the Padauk PFS154 (2K words, 128 bytes of RAM) and the STM8S103 (8 KB, 1 KB), no heap, 32-bit `double` refused; the chips as data, a hardware contract with a conformance suite, the runtimes, `chipsim`, the flashers (`easypdkprog`, `stm8flash`) and examples (see [PFS154 and STM8S103](#pfs154-and-stm8s103-through-c-and-sdcc)) |
 | M7 (done) | Arduino Uno: the ATmega328P, an 8-bit AVR with 2 KB of RAM and no heap, through the LLVM in Zig; constants in flash, 8- and 16-bit arithmetic, its pins, timers, clock, serial port, I2C, SPI, ADC and PWM, `chipsharp flash` with avrdude, Wokwi circuits and examples (see [Arduino Uno](#arduino-uno)) |
 | M4 (done) | ESP32-C5 (RISC-V): its target files, the llvm code generator for riscv32, the start-up, Espressif's SVD through the shared generator, `chipsim esp32c5`, the ESP image (byte for byte esptool's) and the esptool flasher, the runtime (pins with pulls, events, the SYSTIMER clock, the USB Serial/JTAG console, UART0, a 224 KB heap with the collector, I2C, SPI, the ADC and PWM), the whole corpus on the simulated chip and 8 examples; not yet tried on a board (see [ESP32-C5](#esp32-c5)) |
-| M5 (under way) | CH32V003, C# on a 10-cent chip with 2 KB of RAM: M2-style code and the M3 pieces that need no heap (generics over values, spans, fixed and printed text, record structs). Done: its target files, the riscv32e runtime and the start-up, WCH's SVD through the shared generator, every corpus program linked, `chipsim ch32v003`, the chip's runtime (pins and pulls, SysTick's delays, clock and timer event, the pin event, USART1's console and serial port; I2C1, SPI1, ADC1 and PWM on TIM1 and TIM2) passing the whole conformance suite in it, `ChipSharp.Components` on it (`Ds1307` with `DateTime` too), nine examples, the traffic light, an LCD, a servo and a DS1307 clock among them (see [CH32V003](#ch32v003)) |
+| M5 (done) | WCH CH32V003 (RISC-V, RV32EC), C# on a 10-cent chip with 16 KB of flash and 2 KB of RAM: its target files, the riscv32e runtime and the start-up, WCH's SVD through the shared generator, `chipsim ch32v003`, the image `bin` and the wlink flasher (and minichlink), the chip's runtime (pins with pulls, the pin event, SysTick's delays, clock and timer event, USART1's console and serial port, I2C1, SPI1, ADC1 and PWM on TIM1 and TIM2), the whole conformance suite and the 89 heap-free corpus programs that fit, equal to .NET, `ChipSharp.Components` on it and 9 examples; `chipsharp check` refusing what the chip cannot do; not yet tried on a board (see [CH32V003](#ch32v003)) |
 | Later | Catching exceptions (`try`/`catch`); more chips, and an interpreter mode for the smallest |

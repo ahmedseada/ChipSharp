@@ -178,6 +178,10 @@ public sealed class Ch32v003ComponentsTests(ITestOutputHelper output) : IDisposa
         AssertSize(program, 10 * 1024, 128);
     }
 
+    /// <summary>
+    /// A frequency only the running program knows: chipsharp check refuses two constants on one timer (see
+    /// <see cref="Ch32v003CheckTests"/>), the runtime what it cannot see.
+    /// </summary>
     [PicoFact]
     public void A_second_frequency_on_a_timer_stops_the_program_saying_so()
     {
@@ -185,7 +189,12 @@ public sealed class Ch32v003ComponentsTests(ITestOutputHelper output) : IDisposa
             using ChipSharp.Hardware;
 
             Pwm.Output(28, 1000);          // PD4, TIM2's channel 1
-            Pwm.Output(16, 2000);          // PC0, TIM2's channel 3: another frequency
+            Pwm.Output(16, Program.Hertz); // PC0, TIM2's channel 3: another frequency
+
+            partial class Program
+            {
+                public static int Hertz = 2000;
+            }
             """);
 
         var run = Simulation.Run(SimulationOptions.Parse("ch32v003", [program.OutputPath, "--ms", "100"]));
@@ -193,6 +202,36 @@ public sealed class Ch32v003ComponentsTests(ITestOutputHelper output) : IDisposa
         Assert.True(run.ExitCode == 3, run.ToString());
         Assert.Contains("Unhandled exception. System.InvalidOperationException: Pin 16 shares TIM2 with pin 28, which runs " +
             "at 1000 Hz: a timer's pins have one frequency. Give both the same, or stop pin 28 first.", Text(run));
+    }
+
+    /// <summary>
+    /// A second pin of an EXTI line watched, a pin only the running program knows: chipsharp check refuses two
+    /// constants (see <see cref="Ch32v003CheckTests"/>), the runtime what it cannot see.
+    /// </summary>
+    [PicoFact]
+    public void A_second_pin_of_an_EXTI_line_watched_stops_the_program_saying_so()
+    {
+        var program = Build("Ch32Lines", """
+            using ChipSharp.Hardware;
+
+            Pin.WatchFalling(19);          // PC3: EXTI line 3
+            Pin.Watch(Program.Other);      // PD3: line 3 too
+
+            partial class Program
+            {
+                public static int Other = 27;
+
+                [Interrupt(Event.Pin)]
+                static void Changed() => Pin.Toggle(24);
+            }
+            """);
+
+        var run = Simulation.Run(SimulationOptions.Parse("ch32v003", [program.OutputPath, "--ms", "100"]));
+
+        Assert.True(run.ExitCode == 3, run.ToString());
+        Assert.Contains("Unhandled exception. System.InvalidOperationException: Pin 27 cannot be watched while pin 19 is: " +
+            "the CH32V003 watches one pin of each number at a time (EXTI line 3). Unwatch pin 19 first.",
+            Text(run));
     }
 
     /// <summary>Builds C# (with ChipSharp.Components) for the board, as chipsharp build -t ch32v003-evt does.</summary>
