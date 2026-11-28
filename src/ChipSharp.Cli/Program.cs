@@ -30,7 +30,8 @@
 //          --no-cache             with build: compile everything, not taking what was compiled before from the build
 //                                 cache (%LOCALAPPDATA%\ChipSharp\cache, or $env:CHIPSHARP_CACHE), nor keeping it there
 //          --quiet-notes          with build and check: leave out the notes (where .NET's text depends on the PC's
-//                                 language settings and ChipSharp's does not), which are written to standard error
+//                                 language settings and ChipSharp's does not; floats on a target that keeps SDCC's
+//                                 own float routines, which are not IEEE 754's), which are written to standard error
 //          --details              with check: every place ChipSharp cannot compile on a line of its own, not by
 //                                 feature, and every library method it can call, with its parameters; every note too
 //          --method <name>        with il and tir: only the methods with this display name, e.g. Program.Main
@@ -236,7 +237,8 @@ try
                   --no-cache              build: compile everything, without the build cache (%LOCALAPPDATA%\ChipSharp\cache,
                                           or set CHIPSHARP_CACHE)
                   --quiet-notes           build, check: leave out the notes on text that .NET reads, writes, compares
-                                          or cases by the PC's language settings, and ChipSharp the same everywhere
+                                          or cases by the PC's language settings, and ChipSharp the same everywhere,
+                                          and on floats in SDCC's own routines ("c": { "floatRoutines": "sdcc" })
                   --details               check: list every place ChipSharp cannot compile, not one line per C#
                                           feature, and every library method it can call; every note too
                   --method <name>         tir, il: only the methods with this display name, e.g. Program.Main
