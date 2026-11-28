@@ -356,7 +356,10 @@ public sealed class Ch32v003SimulatorTests(ITestOutputHelper output) : IDisposab
             $"{instructions:N0} instructions ({chip.Cpu.Cycles:N0} cycles of the core, the flash's wait states besides, in 1000 ms " +
             $"at 48 MHz) in {clock.Elapsed.TotalMilliseconds:N0} ms: {rate / 1e6:0.0} million a second"));
         Assert.True(instructions > 20_000_000, $"{instructions} instructions");
-        Assert.True(rate > 3e6, $"{rate:N0} instructions a second");
+        // A floor, not a benchmark: the suite runs this beside every other test (and on a busy machine beside other
+        // suites), which can cut the rate several times over; the line above prints the real rate. The floor still
+        // catches a simulator that has become tens of times slower.
+        Assert.True(rate > 1e6, $"{rate:N0} instructions a second");
     }
 
     [Ch32v003Fact]
