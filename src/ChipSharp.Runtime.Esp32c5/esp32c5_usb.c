@@ -12,6 +12,7 @@
 //   chipsharp_before_halt              what runs before the program stops: sends what the FIFO still holds
 //   ChipSharp_Runtime_ConsoleRead      Console.Read (and ReadLine, which reads with it): the next char of the host's
 //                                      input, UTF-8 decoded as .NET decodes it; sleeps until a packet comes
+//   chipsharp_console_receive          the next byte of the host's input, or -1, for the live loader (esp32c5_live.c)
 //
 // Writing. EP1 takes a byte at a time while EP1_CONF's SERIAL_IN_EP_DATA_FREE is set; the FIFO is free again once the host
 // has fetched the packet (an IN token, which the host sends as often as its driver polls: a millisecond or less). With no
@@ -153,6 +154,21 @@ void chipsharp_before_halt(void)
 }
 
 // ---- Console.Read ------------------------------------------------------------------------------------------------
+
+// The next byte of the host's input, or -1; never waits: a byte of EP1's OUT FIFO, which the host fills again with its
+// next packet once it is empty (so nothing is lost while the program is busy). For the live loader (esp32c5_live.c),
+// which reads the console's input for the host's frames.
+chipsharp_i32 chipsharp_console_receive(void)
+{
+    if ((USB_DEVICE_EP1_CONF & USB_DEVICE_EP1_CONF_SERIAL_OUT_EP_DATA_AVAIL_MASK) != 0)
+    {
+        return (chipsharp_i32)(USB_DEVICE_EP1 & 0xffu);
+    }
+
+    // what the program wrote waits for its host, who may be about to answer it
+    usb_send();
+    return -1;
+}
 
 static volatile unsigned int usb_woken;
 static unsigned int usb_receiving; // the interrupt for a packet from the host is routed and enabled

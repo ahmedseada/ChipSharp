@@ -354,16 +354,30 @@ static u16 read16(u32 offset)
     return (u16)(bytes[0] | ((u16)bytes[1] << 8));
 }
 
-// 0 when the firmware can run the verified upload (length bytes) as far as the loader can tell: a format version it
-// reads, with an info block; the firmware's ABI; every external in the ABI. Else the refusal's number.
-static u32 compatible(u32 length)
+static u32 read32(u32 offset)
 {
     u8 bytes[4];
+    chipsharp_live_read(offset, bytes, 4);
+    return get32(bytes);
+}
+
+// Whether a table of count entries of size bytes at offset is inside the image (length bytes).
+static u8 inside(u32 offset, u32 count, u32 size, u32 length)
+{
+    return count == 0 || (offset <= length && count * size <= length - offset);
+}
+
+// 0 when the firmware can run the verified upload (length bytes) as far as the loader can tell: a format version it
+// reads, with an info block; the firmware's ABI; every external in the ABI, and (unless the firmware's ABI is 0) in the
+// firmware with the image's signature. Else the refusal's number.
+static u32 compatible(u32 length)
+{
     u16 i;
     u16 version = read16(CHIPSHARP_LIVE_HEADER_VERSION);
+    u32 format = CHIPSHARP_LIVE_REFUSED_FORMAT | ((u32)version << 16);
     if (version != CHIPSHARP_LIVE_FORMAT || length < CHIPSHARP_LIVE_INFO_END)
     {
-        return CHIPSHARP_LIVE_REFUSED_FORMAT | ((u32)version << 16);
+        return format;
     }
 
     u16 abi = read16(CHIPSHARP_LIVE_INFO_ABI);
@@ -374,18 +388,53 @@ static u32 compatible(u32 length)
     }
 
     u16 count = read16(CHIPSHARP_LIVE_INFO_EXTERNAL_COUNT);
-    chipsharp_live_read(CHIPSHARP_LIVE_INFO_EXTERNAL_OFFSET, bytes, 4);
-    u32 table = get32(bytes);
-    if (count != 0 && (table > length || (u32)count * CHIPSHARP_LIVE_EXTERNAL_SIZE > length - table))
+    u32 table = read32(CHIPSHARP_LIVE_INFO_EXTERNAL_OFFSET);
+    u32 signature = read32(CHIPSHARP_LIVE_INFO_SIGNATURES_OFFSET);
+    u32 end = signature + read32(CHIPSHARP_LIVE_INFO_SIGNATURES_SIZE);
+    if (!inside(table, count, CHIPSHARP_LIVE_EXTERNAL_SIZE, length) || !inside(signature, end - signature, 1, length)
+        || end < signature)
     {
-        return CHIPSHARP_LIVE_REFUSED_FORMAT | ((u32)version << 16);
+        return format;
     }
 
     for (i = 0; i < count; i++)
     {
-        if (read16(table + (u32)i * CHIPSHARP_LIVE_EXTERNAL_SIZE) == CHIPSHARP_LIVE_NOT_IN_ABI)
+        u16 index = read16(table + (u32)i * CHIPSHARP_LIVE_EXTERNAL_SIZE);
+        if (index == CHIPSHARP_LIVE_NOT_IN_ABI)
         {
             return CHIPSHARP_LIVE_REFUSED_EXTERNAL | ((u32)i << 16);
+        }
+
+        if (firmware == 0)
+        {
+            continue;
+        }
+
+        if (chipsharp_live_signature(index, 0) == CHIPSHARP_LIVE_NO_EXTERNAL)
+        {
+            return CHIPSHARP_LIVE_REFUSED_MISSING | ((u32)index << 16);
+        }
+
+        // the image's signature, to its NUL, letter by letter against the firmware's
+        u8 at = 0;
+        for (;;)
+        {
+            u8 letter;
+            if (signature >= end)
+            {
+                return format;
+            }
+
+            chipsharp_live_read(signature++, &letter, 1);
+            if (letter != chipsharp_live_signature(index, at++))
+            {
+                return CHIPSHARP_LIVE_REFUSED_SIGNATURE | ((u32)index << 16);
+            }
+
+            if (letter == 0)
+            {
+                break;
+            }
         }
     }
 
@@ -523,7 +572,7 @@ static void frame(void)
     u8 head[4];
     u8 tail[4];
     u8 i;
-    u16 at;
+    u32 at;
     for (i = 0; i < 4; i++)
     {
         i32 value = frame_byte();
@@ -738,8 +787,8 @@ void chipsharp_live_read(chipsharp_u32 offset, chipsharp_u8 *bytes, chipsharp_u1
 }
 
 //@module defaults
-// The VM's hooks, for a VM that does not define them: ABI 0, every image taken. Weak with clang; with SDCC a module of
-// its own, which the VM's definitions take the place of.
+// The VM's hooks, for a VM that does not define them: ABI 0, every image taken, no external. Weak with clang; with SDCC
+// a module of its own, which the VM's definitions take the place of.
 #if defined(__SDCC)
 #define WEAK
 #else
@@ -749,6 +798,13 @@ void chipsharp_live_read(chipsharp_u32 offset, chipsharp_u8 *bytes, chipsharp_u1
 WEAK chipsharp_u32 chipsharp_live_abi(void)
 {
     return 0;
+}
+
+WEAK chipsharp_u8 chipsharp_live_signature(chipsharp_u16 index, chipsharp_u8 at)
+{
+    (void)index;
+    (void)at;
+    return CHIPSHARP_LIVE_NO_EXTERNAL;
 }
 
 WEAK chipsharp_u32 chipsharp_live_accepts(chipsharp_u32 length)

@@ -238,6 +238,9 @@ public sealed record LiveNak(byte Reason, uint Number)
     /// <summary>A refusal: an opcode the firmware does not have (detail: the opcode).</summary>
     public const ushort RefusedOpcode = 5;
 
+    /// <summary>A refusal: an external the firmware has with another signature (detail: its index in the ABI).</summary>
+    public const ushort RefusedSignature = 6;
+
     /// <summary>A nak's payload; null when it is too short.</summary>
     public static LiveNak? Parse(ReadOnlySpan<byte> payload) =>
         payload.Length < 5 ? null : new LiveNak(payload[0], BinaryPrimitives.ReadUInt32LittleEndian(payload[1..]));
@@ -273,6 +276,7 @@ public sealed record LiveNak(byte Reason, uint Number)
             RefusedExternal => Text($"the program calls a runtime function that is not in the ABI (external {detail} of its table)"),
             RefusedMissing => Text($"the program calls a runtime function the firmware does not have (ABI index {detail})"),
             RefusedOpcode => Text($"the program has an opcode the firmware does not have (0x{detail:x2})"),
+            RefusedSignature => Text($"the program calls a runtime function the firmware has with other parameters (ABI index {detail})"),
             _ => Text($"the firmware cannot run it (its VM says {Number})"),
         };
     }

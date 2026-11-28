@@ -20,8 +20,9 @@ internal static class LiveFirmware
     public const uint Stamp = 0x5EED0001;
 
     /// <summary>
-    /// vm.c: <see cref="Stamp"/>, ABI 1, and an image whose flags have bit 15 refused as needing an opcode the VM does
-    /// not have (0xEE); <paramref name="builtIn"/> the program built into the firmware (none: no program until an
+    /// vm.c: <see cref="Stamp"/>, ABI 1, the externals of ABI index 0 ("vi") and 3 ("vii"), and an image whose flags have
+    /// bit 15 refused as needing an opcode the VM does not have (0xEE); <paramref name="builtIn"/> the program built into
+    /// the firmware (none: no program until an
     /// upload). Every line it prints is the program's constant data; "no program" when there is none.
     /// </summary>
     public static string StandInVm(byte[]? builtIn) => $$"""
@@ -34,6 +35,15 @@ internal static class LiveFirmware
         chipsharp_u32 chipsharp_live_abi(void)
         {
             return 1;
+        }
+
+        // the externals this firmware has: ABI index 0, ChipSharp_Runtime_PinOutput ("vi"), and 3, ChipSharp_Runtime_PinWrite ("vii")
+        static const char pin_output[] = "vi";
+        static const char pin_write[] = "vii";
+
+        chipsharp_u8 chipsharp_live_signature(chipsharp_u16 index, chipsharp_u8 at)
+        {
+            return index == 0 ? (chipsharp_u8)pin_output[at] : index == 3 ? (chipsharp_u8)pin_write[at] : CHIPSHARP_LIVE_NO_EXTERNAL;
         }
 
         chipsharp_u32 chipsharp_live_accepts(chipsharp_u32 length)
@@ -104,6 +114,47 @@ internal static class LiveFirmware
         }
 
         return new PicoProgram(binary.Path, uf2);
+    }
+
+    /// <summary>The stand-in firmware for the Uno, as a .hex in <paramref name="folder"/>.</summary>
+    public static string Uno(string folder, byte[]? builtIn = null)
+    {
+        var target = Avr.UnoBuild.Target.WithoutHeap();
+        var runtime = new ChipSharp.Runtime.Atmega328p.Atmega328pRuntime();
+        var binary = new ClangToolchain(new ClangToolchainOptions
+        {
+            Driver = ClangDriver.Zig, OutputFolder = folder, ProgramName = "live", UseCache = false,
+        }).Build(Code(runtime, runtime, target, builtIn), target);
+        var hex = Path.ChangeExtension(binary.Path, ".hex");
+        using (var output = File.Create(hex))
+        {
+            new ChipSharp.Image.Hex.IntelHexImageFormat().Package(binary, target, output);
+        }
+
+        return hex;
+    }
+
+    /// <summary>
+    /// The stand-in firmware for a board chipsim simulates (ch32v003-evt, esp32c5-devkitc, stm8s103-board), in
+    /// <paramref name="folder"/>: the linked program, which chipsim loads (an .elf, SDCC's .ihx).
+    /// </summary>
+    public static string ForChipsim(string board, string folder, byte[]? builtIn = null)
+    {
+        var target = new ChipSharp.Targets.TargetLoader(Path.Combine(AppContext.BaseDirectory, "targets")).Load(board).WithoutHeap();
+        IArchRuntime runtime = board switch
+        {
+            "ch32v003-evt" => new ChipSharp.Runtime.Ch32v003.Ch32v003Runtime(),
+            "esp32c5-devkitc" => new ChipSharp.Runtime.Esp32c5.Esp32c5Runtime(),
+            _ => new ChipSharp.Runtime.Stm8s103.Stm8s103Runtime(),
+        };
+        var code = Code(runtime, (ILiveLoaderRuntime)runtime, target, builtIn);
+        IToolchain toolchain = board == "stm8s103-board"
+            ? new ChipSharp.Toolchain.Sdcc.SdccToolchain(new ChipSharp.Toolchain.Sdcc.SdccToolchainOptions
+            {
+                OutputFolder = folder, ProgramName = "live", UseCache = false,
+            })
+            : new ClangToolchain(new ClangToolchainOptions { OutputFolder = folder, ProgramName = "live", UseCache = false });
+        return toolchain.Build(code, target).Path;
     }
 
     /// <summary>The firmware's files: vm.c, the runtime's, its live loader's.</summary>

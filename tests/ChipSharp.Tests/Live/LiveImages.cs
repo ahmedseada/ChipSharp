@@ -7,37 +7,43 @@ namespace ChipSharp.Tests.Live;
 
 /// <summary>
 /// Bytecode images made for the live loader's tests (until the interpreter's emitter makes real ones), laid out as
-/// src/ChipSharp.Bytecode's format has them: the 20-byte header, the 96-byte info block (its ABI version at 22, its
-/// externals' count at 28, the constant data's offset and size at 44 and 48, the externals table's offset at 96), the
-/// externals table, then the constant data: text, which the stand-in VM (<see cref="LiveFirmware.StandInVm"/>) prints.
+/// src/ChipSharp.Bytecode's format has them: the 20-byte header, the 104-byte info block (its ABI version at 22, its
+/// externals' count at 28, the constant data's offset and size at 44 and 48, the externals table's offset at 96, their
+/// signatures' offset and size at 116 and 120), the externals table, the signatures, then the constant data: text, which
+/// the stand-in VM (<see cref="LiveFirmware.StandInVm"/>) prints.
 /// </summary>
 internal static class LiveImages
 {
-    /// <summary>An image whose constant data is <paramref name="text"/>.</summary>
-    public static byte[] Text(string text, ushort abi = 1, ushort version = 1, ushort flags = 0, ushort[]? externals = null,
-        int padding = 0)
+    /// <summary>An image whose constant data is <paramref name="text"/>, calling <paramref name="externals"/> (ABI index, signature).</summary>
+    public static byte[] Text(string text, ushort abi = 1, ushort version = 1, ushort flags = 0,
+        (ushort Index, string Signature)[]? externals = null, int padding = 0)
     {
         externals ??= [];
         var constants = Encoding.UTF8.GetBytes(text);
+        var signatures = externals.SelectMany(external => Encoding.ASCII.GetBytes(external.Signature + "\0")).ToArray();
         var table = BytecodeImage.InfoEnd;
-        var data = table + 4 * externals.Length;
+        var signatureStart = table + 4 * externals.Length;
+        var data = signatureStart + signatures.Length;
         var image = new byte[data + constants.Length + padding];
         "CSBC"u8.CopyTo(image);
         BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(4), version);
         BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(6), flags);
         BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(8), (uint)image.Length);
-        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(20), 96);
+        BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(20), 104);
         BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(22), abi);
         image[24] = 4;
         BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(28), (ushort)externals.Length);
         BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(44), (uint)data);
         BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(48), (uint)constants.Length);
         BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(96), (uint)table);
+        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(116), (uint)signatureStart);
+        BinaryPrimitives.WriteUInt32LittleEndian(image.AsSpan(120), (uint)signatures.Length);
         for (var i = 0; i < externals.Length; i++)
         {
-            BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(table + 4 * i), externals[i]);
+            BinaryPrimitives.WriteUInt16LittleEndian(image.AsSpan(table + 4 * i), externals[i].Index);
         }
 
+        signatures.CopyTo(image, signatureStart);
         constants.CopyTo(image, data);
         for (var i = 0; i < padding; i++)
         {

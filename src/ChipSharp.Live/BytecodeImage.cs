@@ -17,7 +17,7 @@ public sealed class BytecodeImage
     public const int HeaderSize = 20;
 
     /// <summary>Where the info block's ABI version is (CHIPSHARP_BC_INFO_ABI), and where the info block ends.</summary>
-    public const int AbiOffset = 22, InfoEnd = 116;
+    public const int AbiOffset = 22, InfoEnd = 124;
 
     private BytecodeImage(byte[] bytes)
     {

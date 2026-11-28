@@ -14,6 +14,8 @@
 //                                            [--usart0 <file to write USART0's bytes to>]
 //                                            [--input <pin>=<high|low>[@<simulated milliseconds>ms]]...
 //                                            [--send <text>[@<simulated milliseconds>ms]]...
+//                                            [--send-file <file>[@<simulated milliseconds>ms]]...
+//                                            [--eeprom-file <file to keep the EEPROM in>]
 //                                            [--adc <A0-A5|temp>=<volts>V|<reading>|<celsius>C[@<...>ms]]...
 //                                            [--i2c 0:<address>=<device>]... [--spi 0=<device>[@<pin>]]...
 //
@@ -24,7 +26,12 @@
 // --send sends text to USART0's receiver (RX, D0), as the Arduino IDE's serial monitor would, e.g. --send "on\n@100ms":
 // from that time (or the start), byte after byte at the port's speed (10 bits a byte, 8N1), its UTF-8 bytes; \r, \n,
 // \t, \\ and \xHH stand for those bytes. Sends follow each other. A byte that arrives while the receiver is off is
-// lost, as on the chip.
+// lost, as on the chip. --send-file sends the bytes of a file the same way: binary, as the live loader's frames are
+// (chipsharp run --live's upload), which a command line could not hold.
+//
+// The EEPROM (1 KB, avr8js's, erase and write 1.8 ms each) starts erased, or with what --eeprom-file holds (when the file is
+// there), and goes into it after the run: a second run with the same file starts with what the first left there (a
+// program the live loader stored), as a board does after a reset.
 //
 // --adc sets the voltage an analog input reads (A0-A5, 0 to 5 V against AVcc: 2.5V reads 512 of 1023; or 512, a
 // reading), or the chip's temperature (temp=30C; 25 C unless given, which reads 352 against the 1.1 V reference, 1.28
@@ -70,10 +77,11 @@
 // Exit code: 0 when the program ran (to its end or for the whole time), 1 when the image is not valid, 2 for wrong
 // arguments, 3 when the program went wrong: it hit BREAK, or ran into flash the image does not fill.
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import {
-  ADCMuxInputType, AVRADC, AVRIOPort, AVRSPI, AVRTimer, AVRTWI, AVRUSART, CPU, PinState, adcConfig, avrInstruction,
-  portBConfig, portCConfig, portDConfig, spiConfig, timer0Config, timer1Config, timer2Config, twiConfig, usart0Config,
+  ADCMuxInputType, AVRADC, AVREEPROM, AVRIOPort, AVRSPI, AVRTimer, AVRTWI, AVRUSART, CPU, EEPROMMemoryBackend, PinState,
+  adcConfig, avrInstruction, portBConfig, portCConfig, portDConfig, spiConfig, timer0Config, timer1Config, timer2Config,
+  twiConfig, usart0Config,
 } from 'avr8js';
 import {
   busUsage, I2cBus, makeI2cDevices, makeSpiDevices, parseI2cOption, parseSpiOption,
@@ -82,6 +90,7 @@ import {
 const CLOCK_HZ = 16e6;
 const FLASH_BYTES = 32 * 1024;
 const SRAM_BYTES = 2 * 1024;
+const EEPROM_BYTES = 1024;
 const SLEEP = 0x9588; // the opcodes this script watches for (avr8js runs both as nothing)
 const BREAK = 0x9598;
 const SREG_I = 0x80; // the global interrupt enable flag
@@ -103,6 +112,7 @@ function usage(message) {
   console.error(`run.mjs: ${message}`);
   console.error('Usage: node run.mjs <image.hex> [--ms <simulated milliseconds>] [--usart0 <output file>] ' +
     '[--input <pin>=<high|low>[@<milliseconds>ms]]... [--send <text>[@<milliseconds>ms]]... ' +
+    '[--send-file <file>[@<milliseconds>ms]]... [--eeprom-file <file>] ' +
     `[--adc <A0-A5|temp>=<volts>V|<reading>|<celsius>C[@<milliseconds>ms]]... ${busUsage(BUSES)}`);
   process.exit(2);
 }
@@ -180,7 +190,7 @@ function parseAdc(value) {
 }
 
 function parseArguments(args) {
-  const options = { image: null, ms: 1000, usart0: null, inputs: [], sends: [], adc: [], buses: [] };
+  const options = { image: null, ms: 1000, usart0: null, eepromFile: null, inputs: [], sends: [], adc: [], buses: [] };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === '--i2c' || arg === '--spi') {
@@ -194,7 +204,8 @@ function parseArguments(args) {
       options.buses.push(device);
     } else if (arg === '--adc') {
       options.adc.push(parseAdc(args[++i]));
-    } else if (arg === '--ms' || arg === '--usart0' || arg === '--input' || arg === '--send') {
+    } else if (arg === '--ms' || arg === '--usart0' || arg === '--input' || arg === '--send' || arg === '--send-file' ||
+      arg === '--eeprom-file') {
       const value = args[++i];
       if (value === undefined) {
         usage(`${arg} needs a value.`);
@@ -217,6 +228,18 @@ function parseArguments(args) {
       } else if (arg === '--send') {
         const match = /^(.*?)(?:@(\d+(?:\.\d+)?)ms)?$/s.exec(value);
         options.sends.push({ bytes: unescape(match[1]), at: timeOf(match[2]) });
+      } else if (arg === '--send-file') {
+        const match = /^(.+?)(?:@(\d+(?:\.\d+)?)ms)?$/s.exec(value);
+        let bytes;
+        try {
+          bytes = [...readFileSync(match[1])];
+        } catch (e) {
+          usage(`--send-file: cannot read '${match[1]}': ${e.message}`);
+        }
+
+        options.sends.push({ bytes, at: timeOf(match[2]), label: `${bytes.length} bytes of ${match[1]}` });
+      } else if (arg === '--eeprom-file') {
+        options.eepromFile = value;
       } else {
         options.usart0 = value;
       }
@@ -361,6 +384,15 @@ const program = new Uint16Array(FLASH_BYTES / 2);
 const loaded = new Uint8Array(FLASH_BYTES / 2);
 const bytes = loadHex(options.image, new Uint8Array(program.buffer), loaded);
 const cpu = new CPU(program, SRAM_BYTES);
+
+// the EEPROM (1 KB, erased: 0xFF), kept in --eeprom-file from one run to the next
+const eeprom = new EEPROMMemoryBackend(EEPROM_BYTES);
+if (options.eepromFile !== null && existsSync(options.eepromFile)) {
+  eeprom.memory.set(readFileSync(options.eepromFile).subarray(0, EEPROM_BYTES));
+}
+
+new AVREEPROM(cpu, eeprom);
+
 const print = (text) => console.log(`${milliseconds(cpu.cycles)} ${text}`);
 
 console.log(`booting ${options.image} (${bytes} bytes of flash), running ${options.ms} ms of simulated time`);
@@ -558,7 +590,7 @@ if (options.sends.length > 0) {
     if (send === null) {
       send = queue.shift();
       next = 0;
-      print(`input: USART0 "${escaped(send.bytes)}"`);
+      print(`input: USART0 ${send.label ?? `"${escaped(send.bytes)}"`}`);
     }
 
     if (next < send.bytes.length) {
@@ -704,6 +736,10 @@ if (usartLine.length > 0) {
 
 if (options.usart0 !== null) {
   writeFileSync(options.usart0, Buffer.from(usartBytes));
+}
+
+if (options.eepromFile !== null) {
+  writeFileSync(options.eepromFile, eeprom.memory);
 }
 
 print(`stopped: ${reason}`);
