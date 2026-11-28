@@ -672,6 +672,7 @@ public sealed partial class RiscVCpuTests : IDisposable
     /// (random, but for the base addresses) and memory, the two leave the same registers and memory, and jump by the same.
     /// </summary>
     [Esp32c5Fact]
+    [RunsLong]
     public async Task Every_compressed_instruction_does_what_its_expansion_does()
     {
         (string Compressed, string Expanded)[] pairs =
@@ -697,13 +698,15 @@ public sealed partial class RiscVCpuTests : IDisposable
             ("c.not s1", "xori s1, s1, -1\n addi zero, zero, 0"), ("c.mul a0, a1", "mul a0, a0, a1"),
         ];
         var compressed = await AssembleAsync(pairs.Select(pair => pair.Compressed), "rv32imac_zcb", Path.Combine(_scratch, "c"));
-        var expanded = new List<List<byte[]>>();
-        foreach (var (pair, index) in pairs.Select((pair, index) => (pair, index)))
-        {
-            var instructions = await AssembleAsync(pair.Expanded.Split('\n').Select(line => line.Trim()), "rv32ima",
-                Path.Combine(_scratch, "e" + index.ToString(CultureInfo.InvariantCulture)));
-            expanded.Add([.. instructions.Select(instruction => instruction.Bytes)]);
-        }
+
+        // each expansion assembled in a folder of its own, a few at a time
+        var expanded = await Concurrently.SelectAsync([.. pairs.Select((pair, index) => (pair.Expanded, Index: index))],
+            async item =>
+            {
+                var instructions = await AssembleAsync(item.Expanded.Split('\n').Select(line => line.Trim()), "rv32ima",
+                    Path.Combine(_scratch, "e" + item.Index.ToString(CultureInfo.InvariantCulture)));
+                return (List<byte[]>)[.. instructions.Select(instruction => instruction.Bytes)];
+            });
 
         Assert.Equal(pairs.Length, compressed.Count);
         var random = new Random(5);

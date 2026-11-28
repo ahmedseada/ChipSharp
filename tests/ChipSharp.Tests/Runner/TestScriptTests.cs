@@ -16,7 +16,8 @@ public sealed class TestScriptTests : IDisposable
         Scratch.Delete(_scratch);
     }
 
-    [Fact]
+    [ScriptFact]
+    [RunsLong]
     public async Task A_run_shows_each_test_with_its_group_and_time_and_the_counts()
     {
         var (exitCode, output) = await TestScript.RunAsync(new Dictionary<string, string?>(), "-NoBuild", "-Configuration",
@@ -29,7 +30,8 @@ public sealed class TestScriptTests : IDisposable
         Assert.Matches(@"10 passed, 0 failed in \d+ s", output);
     }
 
-    [Fact]
+    [ScriptFact]
+    [RunsLong]
     public async Task A_failure_is_a_FAIL_line_with_the_message_in_the_output_and_the_failures_file_and_exit_code_1()
     {
         var fails = Path.Combine(_scratch, "fails.txt");
@@ -48,7 +50,8 @@ public sealed class TestScriptTests : IDisposable
         Assert.Matches(@"^10 passed, 1 failed in \d+ s$", lines[^1]);
     }
 
-    [Fact]
+    [ScriptFact]
+    [RunsLong]
     public async Task A_test_running_longer_than_the_timeout_is_a_HANG_line_and_the_run_stops_with_exit_code_3()
     {
         var (exitCode, output) = await TestScript.RunAsync(new Dictionary<string, string?>
@@ -63,7 +66,8 @@ public sealed class TestScriptTests : IDisposable
         Assert.Matches(@"[01] passed, 0 failed, 1 hung", output);
     }
 
-    [Fact]
+    [ScriptFact]
+    [RunsLong]
     public async Task List_names_the_tests_the_filter_keeps_and_runs_none()
     {
         var (exitCode, output) = await TestScript.RunAsync(new Dictionary<string, string?>(), "-Configuration",

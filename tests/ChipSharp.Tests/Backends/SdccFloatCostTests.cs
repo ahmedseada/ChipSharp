@@ -63,6 +63,7 @@ public sealed class SdccFloatCostTests(ITestOutputHelper output) : IDisposable
         """;
 
     [SdccFact]
+    [RunsLong]
     public void Each_float_operation_costs_flash_on_the_STM8_with_either_routines()
     {
         var ieee = BackendTargets.Get("stm8s103-board").Load();

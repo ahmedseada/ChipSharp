@@ -275,8 +275,10 @@ while ($true) {
 }
 if ($interactive) { Hide-Bar }
 $process.WaitForExit()
+$dotnetText = $dotnetOutput.Result + $dotnetErrors.Result
 $log = Join-Path $output "dotnet-test.log"
-[IO.File]::WriteAllText($log, $dotnetOutput.Result + $dotnetErrors.Result)
+try { [IO.File]::WriteAllText($log, $dotnetText) } catch { $log = "not kept: $($_.Exception.Message)" }
+function Show-DotnetTail { $dotnetText.TrimEnd() -split "`r?`n" | Select-Object -Last 30 | ForEach-Object { Write-Host "  $_" } }
 
 if ($List) {
     Write-Host "$count tests"
@@ -285,12 +287,12 @@ if ($List) {
 if ($null -eq $exitCode) {
     # the tests did not get to their end (no tests found, the test process crashed, ...): dotnet test says why
     Write-Host "The tests did not report their end; dotnet test's output ($log):"
-    Get-Content $log | Select-Object -Last 30 | ForEach-Object { Write-Host "  $_" }
+    Show-DotnetTail
     exit $(if ($process.ExitCode -ne 0) { $process.ExitCode } else { 1 })
 }
 if ($exitCode -eq 0 -and $process.ExitCode -ne 0) {
     Write-Host "dotnet test failed after the tests ($log):"
-    Get-Content $log | Select-Object -Last 30 | ForEach-Object { Write-Host "  $_" }
+    Show-DotnetTail
     exit $process.ExitCode
 }
 exit $exitCode

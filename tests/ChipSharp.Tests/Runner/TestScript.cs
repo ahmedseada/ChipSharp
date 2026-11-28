@@ -23,6 +23,7 @@ internal static class TestScript
         var start = new ProcessStartInfo("powershell.exe")
         {
             WorkingDirectory = Repository.Root,
+            RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
@@ -54,6 +55,9 @@ internal static class TestScript
         }
 
         using var process = Process.Start(start)!;
+
+        // nothing to read: Windows PowerShell given the test run's own input can wait on it before it ends
+        process.StandardInput.Close();
         var output = process.StandardOutput.ReadToEndAsync();
         var errors = process.StandardError.ReadToEndAsync();
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
