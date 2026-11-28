@@ -237,7 +237,7 @@ try
         {
             var run = ChipSharp.Bytecode.Vm.ReferenceVm.Run(ReadImage(path).Bytes, new ChipSharp.Bytecode.Vm.VmOptions
             {
-                Input = Console.IsInputRedirected ? Console.In.ReadToEnd() : "",
+                InputReader = Console.In,
             });
             using (var stdout = Console.OpenStandardOutput())
             {

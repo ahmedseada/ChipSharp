@@ -19,8 +19,11 @@ public sealed record VmOptions
     /// <summary>The most bytes the heap may grow to.</summary>
     public long HeapLimit { get; init; } = 1L << 30;
 
-    /// <summary>What Console.Read reads.</summary>
+    /// <summary>What Console.Read reads (when <see cref="InputReader"/> is null).</summary>
     public string Input { get; init; } = "";
+
+    /// <summary>Where Console.Read reads from, a char at a time when the program asks for one; null for <see cref="Input"/>.</summary>
+    public TextReader? InputReader { get; init; }
 
     /// <summary>The most instructions it runs before it gives up (a program that never ends); 0 for no limit.</summary>
     public long InstructionLimit { get; init; }
@@ -387,7 +390,8 @@ public sealed partial class ReferenceVm : IVmHost
 
     public void Write(ReadOnlySpan<char> text) => _output.Append(text);
 
-    public int ReadConsole() => _inputAt < _options.Input.Length ? _options.Input[_inputAt++] : -1;
+    public int ReadConsole() => _options.InputReader is { } reader ? reader.Read()
+        : _inputAt < _options.Input.Length ? _options.Input[_inputAt++] : -1;
 
     [DoesNotReturn]
     public void Fail(string message)

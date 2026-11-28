@@ -165,6 +165,9 @@ public enum Opcode : byte
     StGI32 = 0x5A,
     LdLN = 0x5B,
     StLN = 0x5C,
+    CheckIndex = 0x5D,
+    CheckIndexOrNull = 0x5E,
+    LengthOrNull = 0x5F,
 
     // memory (0x60-0x7F)
     LdI8 = 0x60,
@@ -355,6 +358,10 @@ public static class OpcodeTable
     private const string DivFailure = " A divisor of 0 stops the program with .NET's DivideByZeroException (the runtime's " +
         "ChipSharp_Runtime_DivideByZero)";
 
+    /// <summary>How an array value (TIR's ChipSharp.Array) lies on the stack.</summary>
+    private const string ArrayValue = "TIR's struct ChipSharp.Array { ptr data, i32 length }, its bytes as memory holds " +
+        "them: two cells, four with 8-byte pointers";
+
     private const string SignedDivFailure = DivFailure + "; the smallest value divided by -1 with .NET's OverflowException " +
         "(ChipSharp_Runtime_Overflow).";
 
@@ -471,6 +478,16 @@ public static class OpcodeTable
             "Pushes the second u8 cells of the frame from cell u8 on."),
         new(Opcode.StLN, "ST_LN", OperandFormat.U8U8, "a", "", "store to a slot that holds a struct",
             "Pops the second u8 cells into the frame from cell u8 on."),
+        new(Opcode.CheckIndex, "CHECK_INDEX", OperandFormat.None, "a i", "", "call ChipSharp.Array.CheckIndex(array, i32)",
+            "Pops an i32 index, then an array value (" + ArrayValue + "); stops the program with .NET's " +
+            "IndexOutOfRangeException (ChipSharp_Runtime_IndexOutOfRange) unless the index is below the length, as unsigned."),
+        new(Opcode.CheckIndexOrNull, "CHECK_INDEX_OR_NULL", OperandFormat.None, "a i", "",
+            "call ChipSharp.Array.CheckIndexOrNull(array, i32)",
+            "CHECK_INDEX, but an index not below the length of an array whose data pointer is null stops the program with " +
+            ".NET's NullReferenceException (ChipSharp_Runtime_NullReference)."),
+        new(Opcode.LengthOrNull, "LENGTH_OR_NULL", OperandFormat.None, "a", "i", "call ChipSharp.Array.LengthOrNull(array)",
+            "Pops an array value (" + ArrayValue + "); pushes its length, or stops the program with .NET's " +
+            "NullReferenceException (ChipSharp_Runtime_NullReference) when its data pointer is null."),
 
         // memory
         Load(Opcode.LdI8, "LD_I8", "i", "i8", "1 byte, sign-extended"),
