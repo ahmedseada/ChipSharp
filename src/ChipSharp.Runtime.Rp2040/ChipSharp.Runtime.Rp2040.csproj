@@ -18,6 +18,10 @@
     <EmbeddedResource Include="rp2040_uart.c" LogicalName="rp2040_uart.c" />
     <EmbeddedResource Include="rp2040_adc.c" LogicalName="rp2040_adc.c" />
     <EmbeddedResource Include="rp2040_pwm.c" LogicalName="rp2040_pwm.c" />
+    <!-- the live loader (chipsharp run with live), shared with the other runtimes, and its hooks on this chip -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_live.h" LogicalName="chipsharp_live.h" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_live.c" LogicalName="chipsharp_live.c" />
+    <EmbeddedResource Include="rp2040_live.c" LogicalName="rp2040_live.c" />
     <!-- boot2 as pico-sdk's sources assemble it (Boot2/*.S, BSD-3-Clause, Boot2/LICENSE.TXT); padded at build time -->
     <EmbeddedResource Include="Boot2\boot2_w25q080.bin" LogicalName="boot2_w25q080.bin" />
     <EmbeddedResource Include="Boot2\boot2_generic_03h.bin" LogicalName="boot2_generic_03h.bin" />
