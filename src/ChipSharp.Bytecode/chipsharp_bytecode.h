@@ -55,8 +55,10 @@
 #define CHIPSHARP_BC_INFO_INTERRUPT_OFFSET 104
 #define CHIPSHARP_BC_INFO_NAMES_OFFSET 108
 #define CHIPSHARP_BC_INFO_NAMES_SIZE 112
+#define CHIPSHARP_BC_INFO_SIGNATURES_OFFSET 116
+#define CHIPSHARP_BC_INFO_SIGNATURES_SIZE 120
 #define CHIPSHARP_BC_INFO_OFFSET 20
-#define CHIPSHARP_BC_INFO_BLOCK_SIZE 96
+#define CHIPSHARP_BC_INFO_BLOCK_SIZE 104
 
 /* the header's flags */
 #define CHIPSHARP_BC_FLAG_POINTER_SIZE_MASK 0x3
@@ -101,7 +103,7 @@
 /* ---- the code ---- */
 
 /* The operand formats: CHIPSHARP_OPERAND_FORMAT(NAME, BYTES), the bytes that follow an opcode. U8I8 is a u8, then
-   an i8. A branch's offset counts from the end of the branch instruction. */
+   an i8; U8U8 two u8s. A branch's offset counts from the end of the branch instruction. */
 #define CHIPSHARP_OPERAND_FORMATS(CHIPSHARP_OPERAND_FORMAT) \
     CHIPSHARP_OPERAND_FORMAT(NONE, 0) \
     CHIPSHARP_OPERAND_FORMAT(U8, 1) \
@@ -112,6 +114,7 @@
     CHIPSHARP_OPERAND_FORMAT(I32, 4) \
     CHIPSHARP_OPERAND_FORMAT(I64, 8) \
     CHIPSHARP_OPERAND_FORMAT(U8I8, 2) \
+    CHIPSHARP_OPERAND_FORMAT(U8U8, 2) \
 
 
 /* The opcodes: CHIPSHARP_OPCODE(NAME, BYTE, OPERANDS), in byte order. The comment is the stack effect, deepest
@@ -149,7 +152,7 @@
     CHIPSHARP_OPCODE(BGEU_S8, 0x1B, I8) /* i i -> */ \
     CHIPSHARP_OPCODE(NULLCHK, 0x1C, NONE) /* p -> p */ \
     CHIPSHARP_OPCODE(NEWOBJ, 0x1D, NONE) /* p -> p */ \
-    CHIPSHARP_OPCODE(NEWARR, 0x1E, NONE) /* p i -> p */ \
+    CHIPSHARP_OPCODE(NEWARR, 0x1E, NONE) /* i p -> p */ \
     CHIPSHARP_OPCODE(LDC_I32_M1, 0x20, NONE) /* -> i */ \
     CHIPSHARP_OPCODE(LDC_I32_0, 0x21, NONE) /* -> i */ \
     CHIPSHARP_OPCODE(LDC_I32_1, 0x22, NONE) /* -> i */ \
@@ -208,6 +211,8 @@
     CHIPSHARP_OPCODE(INC_L, 0x58, U8I8) /* -> */ \
     CHIPSHARP_OPCODE(LD_G_I32, 0x59, U16) /* -> i */ \
     CHIPSHARP_OPCODE(ST_G_I32, 0x5A, U16) /* i -> */ \
+    CHIPSHARP_OPCODE(LD_LN, 0x5B, U8U8) /* -> a */ \
+    CHIPSHARP_OPCODE(ST_LN, 0x5C, U8U8) /* a -> */ \
     CHIPSHARP_OPCODE(LD_I8, 0x60, NONE) /* p -> i */ \
     CHIPSHARP_OPCODE(LD_U8, 0x61, NONE) /* p -> i */ \
     CHIPSHARP_OPCODE(LD_I16, 0x62, NONE) /* p -> i */ \
@@ -338,6 +343,15 @@
     CHIPSHARP_OPCODE(SAT_U8, 0xEA, NONE) /* i -> i */ \
     CHIPSHARP_OPCODE(SAT_I16, 0xEB, NONE) /* i -> i */ \
     CHIPSHARP_OPCODE(SAT_U16, 0xEC, NONE) /* i -> i */ \
+    CHIPSHARP_OPCODE(STR_I8, 0xF0, NONE) /* i p -> */ \
+    CHIPSHARP_OPCODE(STR_I16, 0xF1, NONE) /* i p -> */ \
+    CHIPSHARP_OPCODE(STR_I32, 0xF2, NONE) /* i p -> */ \
+    CHIPSHARP_OPCODE(STR_I64, 0xF3, NONE) /* l p -> */ \
+    CHIPSHARP_OPCODE(STR_P, 0xF4, NONE) /* p p -> */ \
+    CHIPSHARP_OPCODE(STR_AGG, 0xF5, U8) /* a p -> */ \
+    CHIPSHARP_OPCODE(STR_AGG_W, 0xF6, U16) /* a p -> */ \
+    CHIPSHARP_OPCODE(STR_F_I32, 0xF7, U8) /* i p -> */ \
+    CHIPSHARP_OPCODE(STR_F_P, 0xF8, U8) /* p p -> */ \
 
 
 /* each opcode's byte */
@@ -430,6 +444,8 @@
 #define CHIPSHARP_OP_INC_L 0x58
 #define CHIPSHARP_OP_LD_G_I32 0x59
 #define CHIPSHARP_OP_ST_G_I32 0x5A
+#define CHIPSHARP_OP_LD_LN 0x5B
+#define CHIPSHARP_OP_ST_LN 0x5C
 #define CHIPSHARP_OP_LD_I8 0x60
 #define CHIPSHARP_OP_LD_U8 0x61
 #define CHIPSHARP_OP_LD_I16 0x62
@@ -560,6 +576,15 @@
 #define CHIPSHARP_OP_SAT_U8 0xEA
 #define CHIPSHARP_OP_SAT_I16 0xEB
 #define CHIPSHARP_OP_SAT_U16 0xEC
+#define CHIPSHARP_OP_STR_I8 0xF0
+#define CHIPSHARP_OP_STR_I16 0xF1
+#define CHIPSHARP_OP_STR_I32 0xF2
+#define CHIPSHARP_OP_STR_I64 0xF3
+#define CHIPSHARP_OP_STR_P 0xF4
+#define CHIPSHARP_OP_STR_AGG 0xF5
+#define CHIPSHARP_OP_STR_AGG_W 0xF6
+#define CHIPSHARP_OP_STR_F_I32 0xF7
+#define CHIPSHARP_OP_STR_F_P 0xF8
 
 /* ---- the stable lists (version 1) ---- */
 

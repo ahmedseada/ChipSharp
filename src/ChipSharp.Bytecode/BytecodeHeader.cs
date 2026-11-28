@@ -96,7 +96,7 @@ public static class BytecodeHeader
             /* ---- the code ---- */
 
             /* The operand formats: CHIPSHARP_OPERAND_FORMAT(NAME, BYTES), the bytes that follow an opcode. U8I8 is a u8, then
-               an i8. A branch's offset counts from the end of the branch instruction. */
+               an i8; U8U8 two u8s. A branch's offset counts from the end of the branch instruction. */
             #define CHIPSHARP_OPERAND_FORMATS(CHIPSHARP_OPERAND_FORMAT) \
 
             """);
