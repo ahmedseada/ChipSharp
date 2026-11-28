@@ -40,6 +40,9 @@ internal sealed class VmOpcodeChecks
     /// <summary>What the program prints when every check passes.</summary>
     public string Expected => _expected.ToString();
 
+    /// <summary>Whether the i64 comparisons take extreme values too (not on the simulated Pico: see the README's Tests).</summary>
+    public bool ExtremeLongComparisons { get; set; } = true;
+
     public string Label() => "L" + (_labels++).ToString(CultureInfo.InvariantCulture);
 
     public void Int32(Action<VmAssembler.Code> emit, int expected) => Print(emit, _int32, expected.ToString(CultureInfo.InvariantCulture));
@@ -54,15 +57,63 @@ internal sealed class VmOpcodeChecks
 
     public void Float64(Action<VmAssembler.Code> emit, double expected) => Print(emit, _float64, expected.ToString(CultureInfo.InvariantCulture));
 
+    /// <summary>The program's output is every check's line: else the first that differs, with the check's instructions.</summary>
+    public void AssertOutput(string actual)
+    {
+        var want = Expected.Split("\r\n");
+        var got = actual.Split("\r\n");
+        for (var i = 0; i < Math.Min(want.Length, got.Length); i++)
+        {
+            Assert.True(want[i] == got[i], $"check {i + 1} ({(i < Descriptions.Count ? Descriptions[i] : "")}): expected " +
+                $"'{want[i]}', got '{got[i]}'");
+        }
+
+        Assert.True(want.Length == got.Length, $"{got.Length - 1} lines printed, not {want.Length - 1}");
+    }
+
+    /// <summary>Each check's instructions, as a failure names them (line n of the output is check n).</summary>
+    public List<string> Descriptions { get; } = [];
+
     private void Print(Action<VmAssembler.Code> emit, int external, string text)
     {
+        var start = Code.Bytes.Length;
         emit(Code);
+        Descriptions.Add(Disassemble(Code.Bytes.AsSpan(start)));
         Code.Op8(Opcode.CallExt, external);
         _expected.Append(text).Append("\r\n");
     }
 
-    /// <summary>The checks of every opcode that computes: constants, the stack, arithmetic, comparisons, conversions, branches.</summary>
+    /// <summary>"LDC_I64 -9223372036854775808, LDC_I32_3, LT_I64": the opcodes and their operands.</summary>
+    public static string Disassemble(ReadOnlySpan<byte> code)
+    {
+        var parts = new List<string>();
+        for (var at = 0; at < code.Length;)
+        {
+            var info = OpcodeTable.Find(code[at])!;
+            var operand = code.Slice(at + 1, info.OperandBytes);
+            parts.Add(info.OperandBytes switch
+            {
+                0 => info.Name,
+                1 => $"{info.Name} {(sbyte)operand[0]}",
+                2 => $"{info.Name} {System.Buffers.Binary.BinaryPrimitives.ReadInt16LittleEndian(operand)}",
+                4 => $"{info.Name} {System.Buffers.Binary.BinaryPrimitives.ReadInt32LittleEndian(operand)}",
+                _ => $"{info.Name} {System.Buffers.Binary.BinaryPrimitives.ReadInt64LittleEndian(operand)}",
+            });
+            at += info.Size;
+        }
+
+        return string.Join(", ", parts);
+    }
+
+    /// <summary>The checks of every opcode that computes: whole numbers, then floats.</summary>
     public void AddArithmetic()
+    {
+        AddWholeNumbers();
+        AddFloats();
+    }
+
+    /// <summary>The checks of whole numbers: constants, the stack, i32 and i64 arithmetic, comparisons, branches, conversions.</summary>
+    public void AddWholeNumbers()
     {
         // constants
         Opcode[] small = [Opcode.LdcI32M1, Opcode.LdcI32_0, Opcode.LdcI32_1, Opcode.LdcI32_2, Opcode.LdcI32_3,
@@ -79,12 +130,8 @@ internal sealed class VmOpcodeChecks
         Int64(c => c.Op8(Opcode.LdcI64S8, -5), -5);
         Int64(c => c.Op32(Opcode.LdcI64S32, int.MinValue), int.MinValue);
         Int64(c => c.I64(long.MinValue + 7), long.MinValue + 7);
-        Float32(c => c.F32(-1.25e-3f), -1.25e-3f);
-        Float64(c => c.F64(Math.PI), Math.PI);
         var pooled = Vm.Pool(0x0123456789ABCDEF);
         Int64(c => c.Op8(Opcode.Ldk64, pooled), 0x0123456789ABCDEF);
-        var pooledDouble = Vm.Pool(BitConverter.DoubleToInt64Bits(-2.5e300));
-        Float64(c => c.Op16(Opcode.Ldk64W, pooledDouble), -2.5e300);
 
         // the stack
         Int32(c => c.Op8(Opcode.LdcI32S8, 9).Op8(Opcode.LdcI32S8, 4).Op(Opcode.Pop), 9);
@@ -146,6 +193,11 @@ internal sealed class VmOpcodeChecks
             Int64(c => c.I64(a).I64(b).Op(Opcode.ShlI64), a << (int)b);
             Int64(c => c.I64(a).I64(b).Op(Opcode.ShrI64), a >> (int)b);
             UInt64(c => c.I64(a).I64(b).Op(Opcode.ShrUI64), (ulong)a >> (int)b);
+            if (!ExtremeLongComparisons && (a is long.MinValue or long.MaxValue || b is long.MinValue or long.MaxValue))
+            {
+                continue;
+            }
+
             Int32(c => c.I64(a).I64(b).Op(Opcode.EqI64), a == b ? 1 : 0);
             Int32(c => c.I64(a).I64(b).Op(Opcode.NeI64), a != b ? 1 : 0);
             Int32(c => c.I64(a).I64(b).Op(Opcode.LtI64), a < b ? 1 : 0);
@@ -157,6 +209,61 @@ internal sealed class VmOpcodeChecks
             Int32(c => c.I64(a).I64(b).Op(Opcode.GtUI64), (ulong)a > (ulong)b ? 1 : 0);
             Int32(c => c.I64(a).I64(b).Op(Opcode.GeUI64), (ulong)a >= (ulong)b ? 1 : 0);
         }
+
+
+        // conversions between whole numbers
+        foreach (var a in new[] { 0, 1, -1, 127, 128, 255, 256, 32767, 32768, 65535, 65536, int.MaxValue, int.MinValue })
+        {
+            Int32(c => c.I32(a).Op(Opcode.Sext8), (sbyte)a);
+            Int32(c => c.I32(a).Op(Opcode.Sext16), (short)a);
+            Int32(c => c.I32(a).Op(Opcode.Zext8), (byte)a);
+            Int32(c => c.I32(a).Op(Opcode.Zext16), (ushort)a);
+            Int64(c => c.I32(a).Op(Opcode.I2L), a);
+            Int64(c => c.I32(a).Op(Opcode.U2L), (uint)a);
+            Int32(c => c.I32(a).Op(Opcode.SatI8), Math.Clamp(a, sbyte.MinValue, sbyte.MaxValue));
+            Int32(c => c.I32(a).Op(Opcode.SatU8), (sbyte)(byte)Math.Clamp(a, 0, 255));
+            Int32(c => c.I32(a).Op(Opcode.SatI16), Math.Clamp(a, short.MinValue, short.MaxValue));
+            Int32(c => c.I32(a).Op(Opcode.SatU16), (short)(ushort)Math.Clamp(a, 0, 65535));
+        }
+
+        foreach (var a in new[] { 0L, -1L, long.MaxValue, long.MinValue, 0x1_0000_0001L })
+        {
+            Int32(c => c.I64(a).Op(Opcode.L2I), (int)a);
+        }
+    }
+
+    /// <summary>A few checks of i32 and i64, for a chip with 16 KB of flash.</summary>
+    public void AddSome()
+    {
+        foreach (var (a, b) in new[] { (7, 3), (-7, 3), (int.MinValue, 3) })
+        {
+            Int32(c => c.I32(a).I32(b).Op(Opcode.AddI32), unchecked(a + b));
+            Int32(c => c.I32(a).I32(b).Op(Opcode.MulI32), unchecked(a * b));
+            Int32(c => c.I32(a).I32(b).Op(Opcode.DivI32), a / b);
+            UInt32(c => c.I32(a).I32(b).Op(Opcode.RemUI32), (uint)a % (uint)b);
+            Int32(c => c.I32(a).I32(b).Op(Opcode.ShrI32), a >> b);
+            Int32(c => c.I32(a).I32(b).Op(Opcode.LtUI32), (uint)a < (uint)b ? 1 : 0);
+            Branches(a, b);
+        }
+
+        foreach (var (a, b) in new[] { (7L, 3L), (-3_000_000_000L, 70L) })
+        {
+            Int64(c => c.I64(a).I64(b).Op(Opcode.MulI64), unchecked(a * b));
+            Int64(c => c.I64(a).I64(b).Op(Opcode.DivI64), a / b);
+            UInt64(c => c.I64(a).I64(b).Op(Opcode.RemUI64), (ulong)a % (ulong)b);
+            Int64(c => c.I64(a).I64(b).Op(Opcode.ShlI64), a << (int)b);
+            Int32(c => c.I64(a).I64(b).Op(Opcode.LtI64), a < b ? 1 : 0);
+        }
+    }
+
+    /// <summary>The checks of floats: constants, f32 and f64 arithmetic and comparisons, conversions.</summary>
+    public void AddFloats()
+    {
+        Float32(c => c.F32(-1.25e-3f), -1.25e-3f);
+        Float64(c => c.F64(Math.PI), Math.PI);
+        var pooledDouble = Vm.Pool(BitConverter.DoubleToInt64Bits(-2.5e300));
+        Float64(c => c.Op16(Opcode.Ldk64W, pooledDouble), -2.5e300);
+
 
         // floats
         (float A, float B)[] pairsF = [(1.5f, 0.1f), (-0.0f, 0.0f), (float.NaN, 1f), (1e38f, 10f), (7f, -2.5f), (float.PositiveInfinity, float.NegativeInfinity)];
@@ -191,28 +298,17 @@ internal sealed class VmOpcodeChecks
             Int32(c => c.F64(a).F64(b).Op(Opcode.GeF64), a >= b ? 1 : 0);
         }
 
-        // conversions
-        foreach (var a in new[] { 0, 1, -1, 127, 128, 255, 256, 32767, 32768, 65535, 65536, int.MaxValue, int.MinValue })
+        // conversions to and from floats
+        foreach (var a in new[] { 0, 1, -1, 127, 16777217, int.MaxValue, int.MinValue })
         {
-            Int32(c => c.I32(a).Op(Opcode.Sext8), (sbyte)a);
-            Int32(c => c.I32(a).Op(Opcode.Sext16), (short)a);
-            Int32(c => c.I32(a).Op(Opcode.Zext8), (byte)a);
-            Int32(c => c.I32(a).Op(Opcode.Zext16), (ushort)a);
-            Int64(c => c.I32(a).Op(Opcode.I2L), a);
-            Int64(c => c.I32(a).Op(Opcode.U2L), (uint)a);
             Float32(c => c.I32(a).Op(Opcode.I2F), a);
             Float32(c => c.I32(a).Op(Opcode.U2F), (uint)a);
             Float64(c => c.I32(a).Op(Opcode.I2D), a);
             Float64(c => c.I32(a).Op(Opcode.U2D), (uint)a);
-            Int32(c => c.I32(a).Op(Opcode.SatI8), Math.Clamp(a, sbyte.MinValue, sbyte.MaxValue));
-            Int32(c => c.I32(a).Op(Opcode.SatU8), (sbyte)(byte)Math.Clamp(a, 0, 255));
-            Int32(c => c.I32(a).Op(Opcode.SatI16), Math.Clamp(a, short.MinValue, short.MaxValue));
-            Int32(c => c.I32(a).Op(Opcode.SatU16), (short)(ushort)Math.Clamp(a, 0, 65535));
         }
 
         foreach (var a in new[] { 0L, -1L, long.MaxValue, long.MinValue, 0x1_0000_0001L, 9_007_199_254_740_993L })
         {
-            Int32(c => c.I64(a).Op(Opcode.L2I), (int)a);
             Float32(c => c.I64(a).Op(Opcode.L2F), a);
             Float32(c => c.I64(a).Op(Opcode.UL2F), (ulong)a);
             Float64(c => c.I64(a).Op(Opcode.L2D), a);

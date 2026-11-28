@@ -123,6 +123,8 @@
     // the trap entry: the table holds its address, so 4 bytes (riscv32's 64 is for a CLIC's mtvec)
     "vectorAlign": 4
   },
+  // the engine "interpreter": the VM's stack for Main's frames and operands, and the interrupts', beside the variables
+  "vm": { "stack": "768", "interruptStack": "128" },
   // the entries of the trap's dispatch (riscv32 runtime): the PFIC's vector numbers 0-38, chipsharp_isr_irq0 to 38
   "vectors": 39,
   "interrupts": {

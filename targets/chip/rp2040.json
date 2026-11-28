@@ -13,6 +13,9 @@
     // boot2 fills the first 256 bytes of flash, so the vector table lands at 0x10000100, where boot2 jumps
     "head": [ { "section": ".boot2", "size": 256 } ]
   },
+  // the engine "interpreter": the VM's stack for Main's frames and operands, and the interrupts' (in RAM, beside the
+  // static fields: the 32K the heap leaves)
+  "vm": { "stack": "16K", "interruptStack": "1K" },
   "interrupts": {
     // the events an [Interrupt] method can handle: the interrupt (IRQ) whose vector runs it, and the runtime function
     // that runs first, which clears the event (and arms a repeating timer's next time)

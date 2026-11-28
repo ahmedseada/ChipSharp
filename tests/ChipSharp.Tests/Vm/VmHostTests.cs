@@ -47,7 +47,7 @@ public sealed class VmHostTests : IDisposable
         var (output, error, exitCode) = VmHost.BuildAndRun(vm.Build("Arithmetic"), _scratch);
 
         Assert.Equal("", error);
-        AssertLines(checks.Expected, output);
+        checks.AssertOutput(output);
         Assert.Equal(0, exitCode);
     }
 
@@ -70,20 +70,7 @@ public sealed class VmHostTests : IDisposable
         var (output, error, exitCode) = VmHost.BuildAndRun(vm.Build("Memory"), _scratch);
 
         Assert.Equal("", error);
-        AssertLines(checks.Expected, output);
+        checks.AssertOutput(output);
         Assert.Equal(0, exitCode);
-    }
-
-    /// <summary>The lines one by one, so that a failure names the first line that differs.</summary>
-    private static void AssertLines(string expected, string actual)
-    {
-        var want = expected.Split(Environment.NewLine);
-        var got = actual.Split(Environment.NewLine);
-        for (var i = 0; i < Math.Min(want.Length, got.Length); i++)
-        {
-            Assert.True(want[i] == got[i], $"line {i + 1}: expected '{want[i]}', got '{got[i]}'");
-        }
-
-        Assert.Equal(want.Length, got.Length);
     }
 }

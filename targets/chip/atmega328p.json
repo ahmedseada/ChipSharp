@@ -16,6 +16,8 @@
   "link": {
     "stack": "512"                // of the 2 KB of RAM, the stack's, at its end (SP starts at 0x8ff, RAMEND)
   },
+  // the engine "interpreter": the VM's stack for Main's frames and operands, and the interrupts', beside the variables
+  "vm": { "stack": "640", "interruptStack": "128" },
   "interrupts": {
     // the events an [Interrupt] method can handle. Not the chip's vectors (1-25, avr-libc's __vector_<n>): the runtime's
     // handlers of those (atmega328p_interrupts.S) find out whether the event happened, then call the method's entry, an
