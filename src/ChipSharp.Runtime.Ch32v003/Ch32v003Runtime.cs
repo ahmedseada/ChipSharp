@@ -40,8 +40,23 @@ namespace ChipSharp.Runtime.Ch32v003;
 /// timer event's and the receiving's code and variables through hooks their modules put in, so that a program that
 /// blinks has none of them. targets/chip/ch32v003.json says what the chip is and why the start-up is as it is.
 /// </summary>
-public sealed class Ch32v003Runtime : IArchRuntime
+public sealed class Ch32v003Runtime : IArchRuntime, ILiveLoaderRuntime
 {
+    /// <summary>The live loader's hooks on this chip: two 1 KB slots of flash after the firmware, in 64-byte pages.</summary>
+    public const string LiveHooksFileName = "ch32v003_live.c";
+
+    /// <inheritdoc />
+    public string LiveStore =>
+        "flash: two 1 KB slots after the firmware (section .chipsharp_live), erased and programmed a 64-byte page at a " +
+        "time with the flash controller's fast erase and programming; the VM reads the program in place";
+
+    /// <summary>The live loader (<see cref="ILiveLoaderRuntime"/>): chipsharp_live.c and .h, and <see cref="LiveHooksFileName"/>.</summary>
+    public RuntimeSources LiveLoader(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return new RuntimeSources([Source("chipsharp_live.h"), Source("chipsharp_live.c"), Source(LiveHooksFileName)]);
+    }
+
     /// <summary>The assembly file with the vector table, the section .ch32v003_vectors at the start of flash.</summary>
     public const string VectorTableFileName = "ch32v003_vector_table.S";
 

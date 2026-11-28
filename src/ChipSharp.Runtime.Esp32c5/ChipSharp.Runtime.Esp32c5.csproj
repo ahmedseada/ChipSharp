@@ -29,5 +29,9 @@
     <EmbeddedResource Include="..\ChipSharp.Chips\Generated\esp32c5_registers.h" LogicalName="esp32c5_registers.h" />
     <EmbeddedResource Include="..\ChipSharp.Chips\Generated\esp32c5_interrupts.h" LogicalName="esp32c5_interrupts.h" />
     <EmbeddedResource Include="..\ChipSharp.Chips\Generated\esp32c5_pins.h" LogicalName="esp32c5_pins.h" />
+    <!-- the live loader (chipsharp run with live), shared with the other runtimes, and its hooks on this chip -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_live.h" LogicalName="chipsharp_live.h" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_live.c" LogicalName="chipsharp_live.c" />
+    <EmbeddedResource Include="esp32c5_live.c" LogicalName="esp32c5_live.c" />
   </ItemGroup>
 </Project>

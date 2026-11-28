@@ -12,10 +12,10 @@
   "smoke": ["contract:", "targets:", "chips:", "components:", "ClangToolchainTests", "TestGroupTests", "TestMapTests"],
 
   // every group: the folders (and namespaces) of tests/ChipSharp.Tests, and the groups of the tests at its top
-  "groups": ["Analysis", "Avr", "Backends", "Boxing", "Build", "CBackend", "Ch32v003", "Chips", "Classes", "Collections",
-    "Components", "Conformance", "Contract", "Esp32c5", "Flash", "Generics", "Heap", "Host", "Il", "Lambdas", "Library",
-    "Llvm", "Lowering", "Measurements", "Memory", "Narrowing", "Padauk", "Pico", "Records", "Runner", "Sdcc", "Simulators", "Stm8",
-    "Strings", "Targets", "Tir", "Tuples"],
+  "groups": ["Analysis", "Avr", "Backends", "Boxing", "Build", "Bytecode", "CBackend", "Ch32v003", "Chips", "Classes",
+    "Collections", "Components", "Conformance", "Contract", "Esp32c5", "Flash", "Generics", "Heap", "Host", "Il",
+    "Lambdas", "Library", "Live", "Llvm", "Lowering", "Measurements", "Memory", "Narrowing", "Padauk", "Pico", "Records",
+    "Runner", "Sdcc", "Simulators", "Stm8", "Strings", "Targets", "Tir", "Tuples"],
 
   "rules": [
     // what every program goes through: the front end, the IR, the library, the build, the targets, the PC's toolchain
@@ -45,7 +45,7 @@
     { "paths": ["src/ChipSharp.Simulators/RiscV/**"], "tests": ["esp32c5", "ch32v003", "riscv", "qingke", "simulators:", "measurements:"] },
     { "paths": ["src/ChipSharp.Simulators/Pdk14/**"], "tests": ["padauk", "pfs154", "pdk14", "simulators:", "measurements:"] },
     { "paths": ["src/ChipSharp.Simulators/Stm8/**"], "tests": ["stm8", "simulators:", "measurements:"] },
-    { "paths": ["src/ChipSharp.Simulators/**"], "tests": ["simulators:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8", "sdcc", "cbackend:", "conformance:", "measurements:"] },
+    { "paths": ["src/ChipSharp.Simulators/**"], "tests": ["simulators:", "live:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8", "sdcc", "cbackend:", "conformance:", "measurements:"] },
 
     // the chips' descriptions and the headers made of them
     { "paths": ["src/ChipSharp.Chips/**"], "tests": ["chips:", "simulators:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8"] },
@@ -56,16 +56,20 @@
         "LcdSimulatorTests", "SevenSegment", "Stm8ExampleTests", "Stm8sComponentsTests", "ClockExampleTests", "BusExampleTests", "UnoExampleTests"] },
 
     // the chipsharp command
-    { "paths": ["src/ChipSharp.Cli/**"], "tests": ["build:", "flash:", "analysis:", "Chipsharp_", "ChipsimCommandTests"] },
+    { "paths": ["src/ChipSharp.Cli/**"], "tests": ["build:", "flash:", "live:", "analysis:", "Chipsharp_", "ChipsimCommandTests"] },
+
+    // the live loader's host (chipsharp run --live), and the bytecode the interpreter runs
+    { "paths": ["src/ChipSharp.Live/**"], "tests": ["live:"] },
+    { "paths": ["src/ChipSharp.Bytecode/**"], "tests": ["bytecode:", "live:", "build:"] },
 
     // the flashers
-    { "paths": ["src/ChipSharp.Flasher.Shared/**"], "tests": ["flash:", "esptool"] },
-    { "paths": ["src/ChipSharp.Flasher.Avrdude/**"], "tests": ["flash:", "avrdude"] },
+    { "paths": ["src/ChipSharp.Flasher.Shared/**"], "tests": ["flash:", "esptool", "live:"] },
+    { "paths": ["src/ChipSharp.Flasher.Avrdude/**"], "tests": ["flash:", "avrdude", "live:"] },
     { "paths": ["src/ChipSharp.Flasher.EasyPdkProg/**"], "tests": ["flash:", "easypdkprog", "padauk:"] },
-    { "paths": ["src/ChipSharp.Flasher.Esptool/**"], "tests": ["flash:", "esptool", "esp32c5:"] },
+    { "paths": ["src/ChipSharp.Flasher.Esptool/**"], "tests": ["flash:", "esptool", "esp32c5:", "live:"] },
     { "paths": ["src/ChipSharp.Flasher.Stm8Flash/**"], "tests": ["flash:", "stm8flash"] },
     { "paths": ["src/ChipSharp.Flasher.Uf2Copy/**"], "tests": ["flash:", "uf2"] },
-    { "paths": ["src/ChipSharp.Flasher.WchLink/**"], "tests": ["flash:", "WlinkFlasherTests", "MinichlinkFlasherTests", "ch32v003:"] },
+    { "paths": ["src/ChipSharp.Flasher.WchLink/**"], "tests": ["flash:", "WlinkFlasherTests", "MinichlinkFlasherTests", "ch32v003:", "live:"] },
 
     // the image writers
     { "paths": ["src/ChipSharp.Image.Bin/**"], "tests": ["build:", "simulators:", "BinImage", "ch32v003:"] },
@@ -115,9 +119,9 @@
     { "paths": ["samples/**"], "tests": ["SampleFilesTests"] },
 
     // the simulators run with node: the Uno's (avr8js), the Pico's (rp2040js, and the devices both share)
-    { "paths": ["tools/avr-sim/**"], "tests": ["avr", "uno", "measurements:"] },
+    { "paths": ["tools/avr-sim/**"], "tests": ["avr", "uno", "live:", "measurements:"] },
     { "paths": ["tools/rp2040-sim/devices/**"], "tests": ["pico", "avr", "uno", "conformance:", "measurements:"] },
-    { "paths": ["tools/rp2040-sim/**"], "tests": ["pico", "measurements:"] },
+    { "paths": ["tools/rp2040-sim/**"], "tests": ["pico", "live:", "measurements:"] },
 
     // this map and its script
     { "paths": ["tools/test.ps1", "tools/test-map.json"], "tests": ["runner:"] },

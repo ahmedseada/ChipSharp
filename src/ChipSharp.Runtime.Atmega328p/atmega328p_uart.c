@@ -13,6 +13,7 @@
 //                                      method's entry chipsharp_isr_irq28 (atmega328p.json's "interrupts.uart.irq")
 //   ChipSharp_Runtime_ConsoleRead      Console.Read: the next char of USART0's input, UTF-8 decoded as .NET decodes it;
 //                                      waits for it, asleep (idle) until an interrupt comes
+//   chipsharp_console_receive          the next byte of USART0's input, or -1, for the live loader (atmega328p_live.c)
 //
 // Receiving: from Open (or the first Console.Read, which opens the port at 115200 baud unless the program did), USART0's
 // receive interrupt (USART_RX, __vector_18, atmega328p_interrupts.S) moves each byte into a buffer of BUFFER_SIZE bytes,
@@ -297,6 +298,18 @@ void ChipSharp_Runtime_UartUnwatch(i32 port)
 }
 
 // ---- Console.Read ------------------------------------------------------------------------------------------------
+
+// The next byte of USART0's input, or -1; never waits. USART0 starts receiving as for Console.Read. For the live loader
+// (atmega328p_live.c), which reads the console's input for the host's frames.
+i32 chipsharp_console_receive(void)
+{
+    if (!open)
+    {
+        start(UBRR_115200);
+    }
+
+    return take();
+}
 
 // A byte read too far (not part of the char before it), which the next char starts with; -1 for none.
 static i32 console_next = -1;

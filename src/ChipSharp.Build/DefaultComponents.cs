@@ -1,6 +1,7 @@
 using ChipSharp.Abstractions;
 using ChipSharp.Backend.C;
 using ChipSharp.Backend.Llvm;
+using ChipSharp.Bytecode;
 using ChipSharp.Flasher.Avrdude;
 using ChipSharp.Flasher.EasyPdkProg;
 using ChipSharp.Flasher.Esptool;
@@ -65,6 +66,7 @@ public static class DefaultComponents
         return RegisterFlashers(new ComponentRegistry()
             .Register(new LlvmCodeGenerator())      // backend "llvm"
             .Register(new CCodeGenerator())         // backend "c": portable C99, for SDCC's chips (and clang's)
+            .Register(new BytecodeCodeGenerator())  // backend "bytecode": ChipSharp bytecode, for the interpreter engine
             .Register(new ClangToolchain(clang))    // toolchain "clang"
             .Register(new ClangToolchain(clang with { Driver = ClangDriver.Zig })) // toolchain "zig": AVR
             .Register(new SdccToolchain(sdcc))      // toolchain "sdcc": Padauk (pdk14) and STM8 chips, through C
@@ -92,6 +94,18 @@ public static class DefaultComponents
     /// settings (the target they flash is passed to each).
     /// </summary>
     public static ComponentRegistry CreateFlasherRegistry() => RegisterFlashers(new ComponentRegistry());
+
+    /// <summary>
+    /// The chip runtimes with the live loader (<c>chipsharp run --live</c>): each one's files for an interpreter firmware,
+    /// and where it keeps an uploaded program.
+    /// </summary>
+    public static IReadOnlyList<IArchRuntime> LiveLoaderRuntimes { get; } =
+        [new Rp2040Runtime(), new Atmega328pRuntime(), new Esp32c5Runtime(), new Ch32v003Runtime(), new Stm8s103Runtime()];
+
+    /// <summary>The live loader of the runtime <paramref name="runtime"/> (a target's "runtime"); null when it has none.</summary>
+    public static ILiveLoaderRuntime? LiveLoader(string? runtime) =>
+        LiveLoaderRuntimes.FirstOrDefault(r => string.Equals(r.Name, runtime, StringComparison.OrdinalIgnoreCase))
+            as ILiveLoaderRuntime;
 
     /// <summary>The file extension of the image format <paramref name="name"/> (without the dot): its name unless it says another.</summary>
     public static string ImageExtension(string name) =>

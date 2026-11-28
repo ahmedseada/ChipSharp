@@ -71,6 +71,13 @@ internal static class LinkerScript
     /// <summary>The memory region of the heap: the "heap" capability's bytes of the data region, right before the stack.</summary>
     public const string HeapRegion = "heap";
 
+    /// <summary>
+    /// The live loader's store (src/ChipSharp.Runtime.Shared/chipsharp_live.h): the flash an interpreter firmware keeps an
+    /// uploaded program in (the RP2040's, the CH32V003's), last in the code region and NOLOAD, so the image does not have
+    /// it; a program without the loader has none.
+    /// </summary>
+    public const string LiveStore = ".chipsharp_live";
+
     /// <summary>The section an AVR's constants in flash go in (address space 1: .progmem.data and the like).</summary>
     public const string AvrFlashConstants = ".progmem";
 
@@ -225,6 +232,19 @@ internal static class LinkerScript
         line($"    {BssEnd} = .;");
         line($"  }} > {data}");
         line("");
+        if (code != data)
+        {
+            // the live loader's store (chipsharp_live.h): flash an interpreter firmware keeps uploaded programs in, after
+            // everything the image has there; only a firmware with the loader has any, and the image leaves it out
+            line($"  /* the live loader's store (an interpreter firmware's): in {code} after the rest, not in the image */");
+            line($"  {LiveStore} (NOLOAD) :");
+            line("  {");
+            line($"    *({LiveStore} {LiveStore}.*)");
+            line($"  }} > {code}");
+            line($"  ASSERT(SIZEOF({LiveStore}) == 0 || ADDR({LiveStore}) >= {DataLoad} + SIZEOF(.data), \"The live " +
+                "loader's store overlaps the starting values of .data.\")");
+            line("");
+        }
     }
 
     /// <summary>

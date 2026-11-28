@@ -42,6 +42,10 @@ internal static class BackendTargets
         new("host", "llvm", null),
         new("host-c", "c", null),
 
+        // the PC through the bytecode code generator (the interpreter engine's), the image run in ChipSharp.Bytecode's
+        // reference VM, which checks the emitter apart from the C VM
+        new("host-bytecode", "bytecode", null),
+
         // the SDCC chips: the C code generator and SDCC, in chipsim, with the tests' startup and console
         new("pfs154-bare", "c", "pfs154"),
         new("stm8s103-board", "c", "stm8s103"),

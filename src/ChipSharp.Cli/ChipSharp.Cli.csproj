@@ -16,6 +16,7 @@
   <ItemGroup>
     <ProjectReference Include="..\ChipSharp.Build\ChipSharp.Build.csproj" />
     <ProjectReference Include="..\ChipSharp.Frontend\ChipSharp.Frontend.csproj" />
+    <ProjectReference Include="..\ChipSharp.Live\ChipSharp.Live.csproj" />
     <ProjectReference Include="..\ChipSharp.Targets\ChipSharp.Targets.csproj" />
   </ItemGroup>
   <ItemGroup>

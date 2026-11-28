@@ -11,8 +11,14 @@ namespace ChipSharp.Simulators.Esp32c5;
 /// writes), ets_delay_us (the time passes; interrupts come in between), ets_get_cpu_frequency and ets_update_cpu_frequency (the
 /// ROM's ticks a microsecond), uart_tx_one_char (to UART0), uart_tx_flush (waits for UART0 to send what it holds),
 /// ets_install_putc1, ets_install_putc2, ets_install_uart_printf and ets_install_usb_printf (nothing to do),
-/// software_reset and software_reset_cpu (they stop the run: the chip would start again), memset and strlen. Each
-/// returns to ra. A call of any other ROM address stops the run as a failure, saying which.
+/// software_reset and software_reset_cpu (they stop the run: the chip would start again), memset and strlen; and the SPI
+/// flash's, on a 2 MB flash of their own (<see cref="SpiFlash"/>, erased, the module's flash past the image the ROM
+/// loaded): esp_rom_spiflash_unlock, esp_rom_spiflash_erase_sector (4 KB, 30 ms), esp_rom_spiflash_write (an address,
+/// length and buffer that are multiples of 4, as the ROM takes them; a NOR flash's write, which only clears bits; 0.5 ms a
+/// 256-byte page) and esp_rom_spiflash_read (the same), each returning 0 (ESP_ROM_SPIFLASH_RESULT_OK) or 1 (_ERR: an
+/// address past the flash, a sector erased or a write not unlocked first) and printing what it erased and wrote
+/// ("flash: erased 4096 bytes at 0x00100000"). Each returns to ra. A call of any other ROM address stops the run as a
+/// failure, saying which.
 /// </summary>
 internal sealed class Esp32c5Rom(Esp32c5Chip chip)
 {
@@ -23,8 +29,26 @@ internal sealed class Esp32c5Rom(Esp32c5Chip chip)
         [0x4000_0034] = "ets_install_usb_printf", [0x4000_003C] = "ets_delay_us", [0x4000_0040] = "ets_get_cpu_frequency",
         [0x4000_0044] = "ets_update_cpu_frequency", [0x4000_0054] = "uart_tx_one_char", [0x4000_0074] = "uart_tx_flush",
         [0x4000_0094] = "software_reset", [0x4000_0098] = "software_reset_cpu", [0x4000_04B8] = "memset",
-        [0x4000_04D8] = "strlen",
+        [0x4000_04D8] = "strlen", [0x4000_0154] = "esp_rom_spiflash_erase_sector",
+        [0x4000_015C] = "esp_rom_spiflash_write", [0x4000_0160] = "esp_rom_spiflash_read",
+        [0x4000_0164] = "esp_rom_spiflash_unlock",
     };
+
+    /// <summary>The SPI flash's size: 2 MB, the least the modules have.</summary>
+    public const int SpiFlashSize = 2 * 1024 * 1024;
+
+    private byte[]? _spiFlash;
+    private bool _unlocked;
+
+    /// <summary>The SPI flash the esp_rom_spiflash functions erase, write and read; erased (0xFF) until they do.</summary>
+    public byte[] SpiFlash => _spiFlash ??= Erased();
+
+    private static byte[] Erased()
+    {
+        var flash = new byte[SpiFlashSize];
+        Array.Fill(flash, (byte)0xFF);
+        return flash;
+    }
 
     private uint _ticksPerMicrosecond = 48;
     private long? _waitUntil;
@@ -91,6 +115,24 @@ internal sealed class Esp32c5Rom(Esp32c5Chip chip)
 
                 cycles += (int)(cpu.X[12] / 4);
                 break;
+            case "esp_rom_spiflash_unlock":
+                _unlocked = true;
+                cpu.X[10] = 0;
+                break;
+            case "esp_rom_spiflash_erase_sector":
+                cpu.X[10] = 1;
+                if (_unlocked && a0 < SpiFlashSize / 4096)
+                {
+                    Array.Fill(SpiFlash, (byte)0xFF, (int)a0 * 4096, 4096);
+                    chip.Print(string.Create(CultureInfo.InvariantCulture, $"flash: erased 4096 bytes at 0x{a0 * 4096:x8}"));
+                    cpu.X[10] = 0;
+                    cycles += (int)(chip.CpuHertz * 30 / 1000);
+                }
+
+                break;
+            case "esp_rom_spiflash_write" or "esp_rom_spiflash_read":
+                cycles += SpiFlashTransfer(Functions[address] == "esp_rom_spiflash_write", a0, cpu.X[11], cpu.X[12], cpu);
+                break;
             case "strlen":
                 uint length = 0;
                 while (chip.Read(a0 + length, 1) != 0)
@@ -109,6 +151,40 @@ internal sealed class Esp32c5Rom(Esp32c5Chip chip)
 
         cpu.Pc = cpu.X[1] & ~1u;
         return cycles;
+    }
+
+    /// <summary>
+    /// esp_rom_spiflash_write (<paramref name="write"/>) or _read: <paramref name="length"/> bytes between the flash at
+    /// <paramref name="flash"/> and memory at <paramref name="memory"/>, all multiples of 4; a0 0, or 1 when the ROM would
+    /// refuse it. Its cycles.
+    /// </summary>
+    private int SpiFlashTransfer(bool write, uint flash, uint memory, uint length, RiscVCpu cpu)
+    {
+        cpu.X[10] = 1;
+        if (flash % 4 != 0 || memory % 4 != 0 || length % 4 != 0 || (ulong)flash + length > SpiFlashSize || (write && !_unlocked))
+        {
+            return 20;
+        }
+
+        for (uint i = 0; i < length; i++)
+        {
+            if (write)
+            {
+                SpiFlash[flash + i] &= (byte)chip.Read(memory + i, 1);
+            }
+            else
+            {
+                chip.Write(memory + i, 1, SpiFlash[flash + i]);
+            }
+        }
+
+        if (write)
+        {
+            chip.Print(string.Create(CultureInfo.InvariantCulture, $"flash: wrote {length} bytes at 0x{flash:x8}"));
+        }
+
+        cpu.X[10] = 0;
+        return (int)(write ? chip.CpuHertz * length / 256 / 2000 : length / 4);
     }
 
     /// <summary>
