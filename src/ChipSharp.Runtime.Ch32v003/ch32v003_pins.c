@@ -164,7 +164,7 @@ static void watch(chipsharp_i32 pin, u32 rising, u32 falling)
         }
 
         chipsharp_hardware_failure("System.InvalidOperationException: Pin {0} cannot be watched while pin {1} is: the "
-            "CH32V003 watches one pin of each number at a time (EXTI line {2}: PA{2}, PC{2} or PD{2}). Unwatch pin {1} "
+            "CH32V003 watches one pin of each number at a time (EXTI line {2}). Unwatch pin {1} "
             "first.", pin, (chipsharp_i32)(8u * mapped + line), (chipsharp_i32)line, 0);
     }
 

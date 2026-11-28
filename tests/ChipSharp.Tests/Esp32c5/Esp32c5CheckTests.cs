@@ -70,7 +70,7 @@ public sealed class Esp32c5CheckTests : IDisposable
     }
 
     [Fact]
-    public void A_PWM_I2C_or_SPI_frequency_the_chip_does_not_make_is_refused_with_the_range_it_makes()
+    public void A_PWM_I2C_or_SPI_frequency_or_a_UART_speed_the_chip_does_not_make_is_refused_with_the_range_it_makes()
     {
         var problems = string.Join("\n", Problems("""
             using ChipSharp.Hardware;
@@ -81,6 +81,8 @@ public sealed class Esp32c5CheckTests : IDisposable
             I2c.Open(0, 4, 5, 1_000_001);
             Spi.Open(0, 0, 1, 24, 30_000_000, 0);
             Spi.Open(0, 0, 1, 24, 1000, 0);
+            Uart.Open(0, 11, 12, 99);
+            Uart.Open(0, 11, 12, 3_000_000);
             """));
 
         Assert.Contains("a PWM frequency of 0 Hz (Pwm.Output's frequency) is not one the target 'esp32c5-devkitc' makes", problems);
@@ -92,6 +94,9 @@ public sealed class Esp32c5CheckTests : IDisposable
         Assert.Contains("an SPI clock of 30000000 Hz", problems);
         Assert.Contains("an SPI clock of 1000 Hz", problems);
         Assert.Contains("It makes 46875 to 26000000 Hz.", problems);
+        Assert.Contains("a speed of 99 baud (Uart.Open's baud) is not one the target 'esp32c5-devkitc' makes", problems);
+        Assert.Contains("It makes 100 to 3000000 baud.", problems);
+        Assert.DoesNotContain("3000000 baud (", problems);
     }
 
     [Fact]

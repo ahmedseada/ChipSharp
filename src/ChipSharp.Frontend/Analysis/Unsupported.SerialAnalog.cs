@@ -80,6 +80,11 @@ internal sealed partial record Unsupported
         $"Both are {timer}'s, whose outputs have one frequency: give both the same, use a pin of another timer, or " +
         $"Pwm.Stop {PinNames.Of(target, running)} first.");
 
+    /// <summary>A constant speed (Uart.Open's baud) outside what the target's serial ports make ("uart.baud").</summary>
+    public static Unsupported BaudRate(string target, int baud, int lowest, int highest) => Rule(
+        $"a speed of {baud} baud (Uart.Open's baud) is not one the target '{target}' makes",
+        $"It makes {lowest} to {highest} baud.");
+
     /// <summary>A UART the target does not have, given as a constant: "the target 'pico' has no UART2".</summary>
     public static Unsupported NoSuchPort(int port, int ports, string target) => Rule(
         $"the target '{target}' has no UART{port}",

@@ -13,7 +13,7 @@ using ChipSharp.Toolchain.Clang;
 namespace ChipSharp.Tests.Ch32v003;
 
 /// <summary>
-/// The CH32V003 (milestone M5, wave 0) up to a linked .elf: the target files (riscv32e, ch32v003, ch32v003-evt) and what
+/// The CH32V003 (milestone M5) up to a linked .elf: the target files (riscv32e, ch32v003, ch32v003-evt) and what
 /// they inherit from riscv32, the flags and the linker script the clang toolchain makes of them, and the .elf of a
 /// program: the vector table at the flash's start, 0x08000000 (the core starts at its alias, 0x00000000: a jump to the
 /// reset handler where it is linked, then the trap entry's

@@ -45,7 +45,7 @@ internal sealed partial class Ch32v003ChipSimulator() : ChipSimulator("ch32v003-
     {
         if (!TargetExists)
         {
-            return $"The target '{Target}' is not in ChipSharp yet (milestone M5, wave 0): it runs the conformance suite in " +
+            return $"The target '{Target}' is not in ChipSharp: it runs the conformance suite in " +
                 "chipsim's ch32v003 once it, and its runtime, are.";
         }
 
@@ -59,7 +59,7 @@ internal sealed partial class Ch32v003ChipSimulator() : ChipSimulator("ch32v003-
         if (Description.Runtime is not { } name || !registry.TryGet<IArchRuntime>(name, out var runtime))
         {
             return $"The runtime \"{Description.Runtime}\" is not in ChipSharp yet: '{Target}' runs the conformance suite " +
-                "in chipsim's ch32v003 once it implements the hardware contract (milestone M5, wave 1).";
+                "in chipsim's ch32v003 once it implements the hardware contract.";
         }
 
         // the hardware contract's first function, Pin.Output, defined in a C file: a runtime that has it implements the
@@ -68,7 +68,7 @@ internal sealed partial class Ch32v003ChipSimulator() : ChipSimulator("ch32v003-
             PinOutputDefinition().IsMatch(file.Content))
             ? null
             : "The CH32V003's runtime does not implement the hardware contract yet (pins, the clock and the delays, the " +
-                "console on USART1, the events: milestone M5, wave 1): 'ch32v003-evt' runs the conformance suite in " +
+                "console on USART1, the events): 'ch32v003-evt' runs the conformance suite in " +
                 "chipsim's ch32v003 once it does.";
     }
 

@@ -18,6 +18,8 @@ namespace ChipSharp.Frontend.Analysis;
 /// ESP32-C5-DevKitC's strapping, flash and USB pins), and "pinEvent", the pins Pin.Watch and its kin can watch on a chip
 /// that cannot watch every pin, the PFS154's PA0 and PB0): a pin or a port the program gives as a constant (C# passes it with ldc.i4) that the target does not have for it
 /// is a problem, before the program runs. The runtime checks every pin and port when it runs, constant or not.</item>
+/// <item>"pwm.frequency" and "uart.baud", the lowest and highest a chip's PWM timers and serial ports make: a constant
+/// frequency (Pwm.Output's) or speed (Uart.Open's) outside is a problem.</item>
 /// <item>"pinEvent.lines", the pins each line of a chip's pin event watches one at a time (the CH32V003's EXTI line n
 /// watches pin n of one port: PC3 or PD3), and "pwm.timers", the pins each PWM timer drives at one frequency (its TIM1
 /// and TIM2): two pins of one line both watched, or two pins of one timer at different frequencies, all constants, are
@@ -248,6 +250,8 @@ internal static class SerialAnalogRules
                 return callee.Name == "Open" && callee.ParameterTypes.Count == 4
                     ? PinProblem(target, $"uart{port}.tx", constant(1), $"UART{port}'s TX")
                         ?? PinProblem(target, $"uart{port}.rx", constant(2), $"UART{port}'s RX")
+                        ?? (OutOfRange(target, "uart", "baud", constant(3)) is (var baud, var lowest, var highest)
+                            ? Unsupported.BaudRate(target.Name, baud, lowest, highest) : null)
                     : null;
 
             case Adc:
@@ -294,10 +298,21 @@ internal static class SerialAnalogRules
     /// (lowest and highest, in Hz) does not hold; null when it is not a constant or the target gives no range.
     /// </summary>
     private static Unsupported? FrequencyProblem(TargetDescription target, int? hertz) =>
-        hertz is { } value && target.Settings["pwm"]?["frequency"] is JsonArray { Count: 2 } range
-            && range[0]?.GetValue<int>() is { } lowest && range[1]?.GetValue<int>() is { } highest
-            && (value < lowest || value > highest)
+        OutOfRange(target, "pwm", "frequency", hertz) is (var value, var lowest, var highest)
             ? Unsupported.PwmFrequency(target.Name, value, lowest, highest)
+            : null;
+
+    /// <summary>
+    /// A constant <paramref name="value"/> outside the range the target's "<paramref name="setting"/>.<paramref
+    /// name="key"/>" gives (lowest and highest: "uart.baud": [733, 3000000]), with the range; null when it is not a
+    /// constant, the target gives no range, or the range holds it.
+    /// </summary>
+    private static (int Value, int Lowest, int Highest)? OutOfRange(TargetDescription target, string setting, string key,
+        int? value) =>
+        value is { } number && target.Settings[setting]?[key] is JsonArray { Count: 2 } range
+            && range[0]?.GetValue<int>() is { } lowest && range[1]?.GetValue<int>() is { } highest
+            && (number < lowest || number > highest)
+            ? (number, lowest, highest)
             : null;
 
     /// <summary>Whether the target says the capability is false ("double64": false), as opposed to true or not saying.</summary>

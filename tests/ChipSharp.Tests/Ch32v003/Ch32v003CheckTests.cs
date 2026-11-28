@@ -7,13 +7,13 @@ namespace ChipSharp.Tests.Ch32v003;
 /// <summary>
 /// What <c>chipsharp check</c> refuses on <c>ch32v003-evt</c>, before the program runs: PD1 (SWIO) and PD7 (NRST), and
 /// the board's crystal pins PA1 and PA2, as plain pins or watched, as analog inputs or PWM outputs; USART1 on other pins
-/// than PD5 and PD6, or a port other than 0; I2C1 on other pins than PC1 and PC2, SPI1 on others than PC5, PC6 and PC7, a
-/// clock or a PWM frequency the chip does not make, a pin that is not an analog input or a PWM output, and
-/// Adc.Temperature, as the chip has no temperature sensor; two pins of one EXTI line both watched (PC3 and PD3), two
-/// pins of one timer at different frequencies, and what needs a heap. A <c>Pull.Down</c>, the timer, pin and uart
-/// events, the clock, the console, the buses, the analog inputs and PWM on their pins, <c>double</c> (in software), one
-/// pin of a line at a time and one frequency a timer are the chip's and allowed. A program too big for the flash stops
-/// the build, naming its biggest functions.
+/// than PD5 and PD6, at a speed it does not make, or a port other than 0; I2C1 on other pins than PC1 and PC2, SPI1 on
+/// others than PC5, PC6 and PC7, a clock or a PWM frequency the chip does not make, a pin that is not an analog input or
+/// a PWM output, and Adc.Temperature, as the chip has no temperature sensor; two pins of one EXTI line both watched (PC3
+/// and PD3), two pins of one timer at different frequencies, and what needs a heap. A <c>Pull.Down</c>, the timer, pin
+/// and uart events, the clock, the console, the buses, the analog inputs and PWM on their pins, <c>double</c> (in
+/// software), one pin of a line at a time and one frequency a timer are the chip's and allowed. A program too big for
+/// the flash or the SRAM stops the build, saying by how much (for the flash, naming its biggest functions).
 /// </summary>
 public sealed class Ch32v003CheckTests : IDisposable
 {
@@ -261,6 +261,8 @@ public sealed class Ch32v003CheckTests : IDisposable
             Pin.WatchRising(27);
             Timing.EveryMilliseconds(5);
             Uart.Open(0, 29, 30, 9600);
+            Uart.Open(0, 29, 30, 733);
+            Uart.Open(0, 29, 30, 3_000_000);
             Uart.Watch(0);
             Clock.Start(new DateTime(2026, 11, 28));
             Console.WriteLine(Console.Read());
@@ -304,17 +306,22 @@ public sealed class Ch32v003CheckTests : IDisposable
     }
 
     [Fact]
-    public void USART1_on_other_pins_or_another_port_is_refused()
+    public void USART1_on_other_pins_at_a_speed_it_does_not_make_or_another_port_is_refused()
     {
         var problems = Problems("""
             using ChipSharp.Hardware;
 
             Uart.Open(0, 24, 30, 9600);
             Uart.Open(1, 29, 30, 9600);
+            Uart.Open(0, 29, 30, 732);
+            Uart.Open(0, 29, 30, 3_000_001);
             """);
 
         Assert.Contains("pin 24 (PD0) cannot be UART0's TX", problems);
         Assert.Contains("has no UART1", problems);
+        Assert.Contains("a speed of 732 baud (Uart.Open's baud) is not one the target 'ch32v003-evt' makes", problems);
+        Assert.Contains("a speed of 3000001 baud", problems);
+        Assert.Contains("It makes 733 to 3000000 baud.", problems);
     }
 
     [Fact]

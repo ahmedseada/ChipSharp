@@ -65,7 +65,7 @@ public sealed class Ch32v003SimulatorTests(ITestOutputHelper output) : IDisposab
     }
 
     /// <summary>
-    /// The start-up of ChipSharp's ch32v003 target (milestone M5, wave 0), in its shape: linked at 0x0800_0000, words 0 and
+    /// The start-up of ChipSharp's ch32v003 target (milestone M5), in its shape: linked at 0x0800_0000, words 0 and
     /// 1 lui and jalr to the start-up from 0, where the chip boots (the flash's alias); mtvec 0x0800_0003 (the table of
     /// addresses at the flash itself, exceptions through entry 3); INTSYSCR 0 (no HPE, no nesting: a handler saves its
     /// registers itself); gp; sp at 0x2000_0800; 48 MHz from the PLL with the flash's wait state; then main with
