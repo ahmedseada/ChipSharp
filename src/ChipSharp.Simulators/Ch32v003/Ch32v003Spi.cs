@@ -11,7 +11,7 @@ namespace ChipSharp.Simulators.Ch32v003;
 /// one before has not been read, and this one is lost), and the next waiting one goes out. A controller whose NSS is low
 /// (SSM with SSI 0, or NSS's pin PC1 low without SSM and SSOE) has a mode fault: MODF, and MSTR and SPE cleared. SCK is
 /// PC5 (SPI1_RM moves only NSS): while it is not an alternate-function output the devices get no clock, and nothing
-/// moves between them and the controller (a byte goes out all the same, and 0 comes back).
+/// moves between them and the controller (a byte goes out all the same, and 0 comes back; that is printed, once).
 /// </summary>
 internal sealed class Ch32v003Spi(SimulatedChip chip, SpiBus bus, Func<long> pclk)
 {
@@ -28,6 +28,7 @@ internal sealed class Ch32v003Spi(SimulatedChip chip, SpiBus bus, Func<long> pcl
     private byte _shifting;
     private byte? _pending;
     private long _end = long.MaxValue;
+    private bool _toldClock;
 
     /// <summary>The bus the controller drives: SPI0.</summary>
     public SpiBus Bus { get; } = bus;
@@ -129,7 +130,7 @@ internal sealed class Ch32v003Spi(SimulatedChip chip, SpiBus bus, Func<long> pcl
             chip.SetTime(end);
             var lsbFirst = (_ctlr1 & LsbFirst) != 0;
             var hertz = (int)Math.Round((double)pclk() / BitClocks);
-            var answer = ClockConnected() ? Bus.Transfer(lsbFirst ? Reverse(_shifting) : _shifting, Mode, hertz) : (byte)0;
+            var answer = Connected() ? Bus.Transfer(lsbFirst ? Reverse(_shifting) : _shifting, Mode, hertz) : (byte)0;
             chip.SetTime(now);
             if ((_status & Rxne) != 0)
             {
@@ -154,6 +155,23 @@ internal sealed class Ch32v003Spi(SimulatedChip chip, SpiBus bus, Func<long> pcl
 
             Changed?.Invoke();
         }
+    }
+
+    /// <summary>Whether SCK reaches the bus; when it does not, that is printed the first time.</summary>
+    private bool Connected()
+    {
+        if (ClockConnected())
+        {
+            return true;
+        }
+
+        if (!_toldClock)
+        {
+            _toldClock = true;
+            chip.Print($"{Bus.Name}'s SCK (PC5) is not an alternate-function output: the devices on the bus get no clock");
+        }
+
+        return false;
     }
 
     private void WriteControl(uint value)

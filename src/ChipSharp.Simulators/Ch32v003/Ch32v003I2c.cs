@@ -22,7 +22,7 @@ namespace ChipSharp.Simulators.Ch32v003;
 /// <para>
 /// The bus's pins: SCL on PC2 and SDA on PC1 (AFIO's remaps are not modeled: the chip stops the run when a program sets
 /// one). While either is not an alternate-function output (CFGLR's MODE not 00, CNF 1x), the devices see nothing of the
-/// controller's: no address is answered, as with the pins left as inputs on the chip.
+/// controller's: no address is answered, as with the pins left as inputs on the chip (and that is printed, once).
 /// </para>
 /// </summary>
 internal sealed class Ch32v003I2c(SimulatedChip chip, I2cBus bus, Func<long> pclk)
@@ -60,6 +60,7 @@ internal sealed class Ch32v003I2c(SimulatedChip chip, I2cBus bus, Func<long> pcl
     private bool _receiving;
     private bool _latchedAck;
     private bool _stopAsked;
+    private bool _toldPins;
 
     /// <summary>The bus the controller drives: I2C0.</summary>
     public I2cBus Bus { get; } = bus;
@@ -343,7 +344,7 @@ internal sealed class Ch32v003I2c(SimulatedChip chip, I2cBus bus, Func<long> pcl
                 break;
             case Step.Address:
                 var read = (_shifting & 1) != 0;
-                switch (PinsConnected() ? Bus.Connect(_shifting >> 1, read, Hertz) : false)
+                switch (Connected() ? Bus.Connect(_shifting >> 1, read, Hertz) : false)
                 {
                     case null:
                         _step = Step.Stuck; // the device holds the clock low
@@ -418,6 +419,24 @@ internal sealed class Ch32v003I2c(SimulatedChip chip, I2cBus bus, Func<long> pcl
         {
             Begin(Step.Stop, 1, end);
         }
+    }
+
+    /// <summary>Whether the pins reach the bus; when they do not, that is printed the first time.</summary>
+    private bool Connected()
+    {
+        if (PinsConnected())
+        {
+            return true;
+        }
+
+        if (!_toldPins)
+        {
+            _toldPins = true;
+            chip.Print($"{Bus.Name}'s pins (SDA PC1, SCL PC2) are not alternate-function outputs: the devices on the bus see " +
+                "nothing of I2C1");
+        }
+
+        return false;
     }
 
     private void Idle()
