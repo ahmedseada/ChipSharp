@@ -189,4 +189,10 @@ extern VM_IMAGE vm_address chipsharp_vm_symbols[];
 vm_i32 chipsharp_vm_main(void);
 void chipsharp_vm_interrupt(vm_u16 method);
 
+// With the live loader (CHIPSHARP_VM_LIVE): the tables are by the stable lists' indexes (CHIPSHARP_VM_ABI_TABLES), the
+// signature of each external the firmware has (chipsharp_bytecode.h's packing; 0xFFFFFFFF for none), and the entry of an
+// interrupt by its IRQ, which runs the method the program's table names.
+extern VM_IMAGE vm_u32 chipsharp_vm_signatures[];
+void chipsharp_vm_interrupt_irq(vm_u16 irq);
+
 #endif

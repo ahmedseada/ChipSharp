@@ -51,6 +51,12 @@
 #include "chipsharp_vm.h"
 #include "chipsharp_vm_config.h"
 #include "chipsharp_bytecode.h"
+#if defined(CHIPSHARP_VM_LIVE)
+#if defined(__AVR__)
+#error "The live loader's program is in RAM on an AVR, where the VM reads its image from flash: no live upload there yet."
+#endif
+#include "chipsharp_live.h"
+#endif
 
 #if !defined(CHIPSHARP_VM_STACK_CELLS)
 #define CHIPSHARP_VM_STACK_CELLS 1024u
@@ -97,6 +103,7 @@
 
 VM_NORETURN void chipsharp_stack_overflow(void);
 VM_NORETURN void ChipSharp_Runtime_NullReference(void);
+VM_NORETURN void ChipSharp_Runtime_IndexOutOfRange(void);
 VM_NORETURN void ChipSharp_Runtime_DivideByZero(void);
 VM_NORETURN void ChipSharp_Runtime_Overflow(void);
 #if CHIPSHARP_VM_HEAP
@@ -150,6 +157,10 @@ static vm_root chipsharp_vm_roots[CHIPSHARP_VM_ROOTS];
 // Where the operands of Main's stack end, for the collector: set before every call of the runtime and every new.
 static vm_cell *chipsharp_vm_top;
 
+// The image the VM runs: the one built into the firmware, or, with the live loader (CHIPSHARP_VM_LIVE), the one it gives
+static VM_IMAGE vm_u8 *chipsharp_vm_image;
+static vm_u32 chipsharp_vm_image_size;
+
 // ---- The image's tables --------------------------------------------------------------------------------------------
 //
 // Everything the VM reads of the image's layout is here and in chipsharp_vm_load (chipsharp_bytecode.h has the numbers):
@@ -165,6 +176,11 @@ static VM_IMAGE vm_u8 *chipsharp_vm_externals;
 static VM_IMAGE vm_u8 *chipsharp_vm_data_symbols;
 #endif
 static VM_IMAGE vm_u8 *chipsharp_vm_code;
+#if defined(CHIPSHARP_VM_LIVE)
+// (live: the interrupts' table, which says which method each IRQ runs)
+static VM_IMAGE vm_u8 *chipsharp_vm_interrupts;
+static volatile vm_u16 chipsharp_vm_interrupt_count;
+#endif
 static VM_IMAGE vm_u8 *chipsharp_vm_const;
 static VM_IMAGE vm_u8 *chipsharp_vm_pool;
 static vm_u32 chipsharp_vm_const_relocated; // where in the constant data the part in RAM starts
@@ -227,11 +243,11 @@ VM_PRIVATE vm_u32 chipsharp_vm_info(vm_u8 field)
     vm_u32 value;
     if (VM_SMALL)
     {
-        value = chipsharp_vm_u16(chipsharp_bytecode_image + CHIPSHARP_BC_INFO_OFFSET + 2u * field);
+        value = chipsharp_vm_u16(chipsharp_vm_image + CHIPSHARP_BC_INFO_OFFSET + 2u * field);
     }
     else
     {
-        value = chipsharp_vm_u32(chipsharp_bytecode_image + CHIPSHARP_BC_INFO_OFFSET + 4u * field);
+        value = chipsharp_vm_u32(chipsharp_vm_image + CHIPSHARP_BC_INFO_OFFSET + 4u * field);
     }
 
     return value;
@@ -333,8 +349,8 @@ VM_PRIVATE void chipsharp_vm_read(void *to, const vm_u8 *from, vm_u16 count)
 // another chip, cut short or damaged stops the program, as a failure, with what is wrong.
 VM_PRIVATE void chipsharp_vm_load(void)
 {
-    VM_IMAGE vm_u8 *image = chipsharp_bytecode_image;
-    if (chipsharp_bytecode_image_length < CHIPSHARP_BC_HEADER_SIZE + 2u * CHIPSHARP_BC_INFO_FIELDS
+    VM_IMAGE vm_u8 *image = chipsharp_vm_image;
+    if (chipsharp_vm_image_size < CHIPSHARP_BC_HEADER_SIZE + 2u * CHIPSHARP_BC_INFO_FIELDS
         || image[0] != CHIPSHARP_BYTECODE_MAGIC_0 || image[1] != CHIPSHARP_BYTECODE_MAGIC_1
         || image[2] != CHIPSHARP_BYTECODE_MAGIC_2 || image[3] != CHIPSHARP_BYTECODE_MAGIC_3)
     {
@@ -347,7 +363,7 @@ VM_PRIVATE void chipsharp_vm_load(void)
     }
 
     vm_u32 length = chipsharp_vm_u32(image + CHIPSHARP_BC_HEADER_LENGTH);
-    if (length < CHIPSHARP_BC_HEADER_SIZE + 2u * CHIPSHARP_BC_INFO_FIELDS || length > chipsharp_bytecode_image_length)
+    if (length < CHIPSHARP_BC_HEADER_SIZE + 2u * CHIPSHARP_BC_INFO_FIELDS || length > chipsharp_vm_image_size)
     {
         VM_FAIL(VM_INVALID "is cut short: its header gives more bytes than there are.");
     }
@@ -395,6 +411,10 @@ VM_PRIVATE void chipsharp_vm_load(void)
     chipsharp_vm_data_symbols = image + at;
 #endif
     at += (vm_offset)INFO(DATA_SYMBOL_COUNT) * CHIPSHARP_BC_DATA_SYMBOL_ENTRY_SIZE;
+#if defined(CHIPSHARP_VM_LIVE)
+    chipsharp_vm_interrupts = image + at;
+    chipsharp_vm_interrupt_count = (vm_u16)INFO(INTERRUPT_COUNT);
+#endif
     at += (vm_offset)INFO(INTERRUPT_COUNT) * CHIPSHARP_BC_INTERRUPT_ENTRY_SIZE;
     VM_IMAGE vm_u8 *relocations = image + at;
     vm_offset relocation_count = (vm_offset)INFO(RELOCATION_COUNT);
@@ -581,6 +601,29 @@ VM_PRIVATE vm_u64 chipsharp_vm_float_to_integer(vm_wide_float value, vm_u8 bits,
 
 // ---- The loop ---------------------------------------------------------------------------------------------------------
 
+// With the live loader: what the loader said when the VM last asked (GO_ON, HALT or RESTART), and how many steps
+// (calls and backward jumps) until it asks again; a run of Main stops at a step when the loader says other than GO_ON
+#if defined(CHIPSHARP_VM_LIVE)
+#define VM_POLL_STEPS 64u
+static vm_u8 chipsharp_vm_outcome;
+static vm_u8 chipsharp_vm_steps = 1;
+#define VM_POLL()                                                                                                      \
+    do                                                                                                                 \
+    {                                                                                                                  \
+        if (top == &chipsharp_vm_top && --chipsharp_vm_steps == 0)                                                    \
+        {                                                                                                              \
+            chipsharp_vm_steps = VM_POLL_STEPS;                                                                       \
+            chipsharp_vm_outcome = chipsharp_live_poll();                                                              \
+            if (chipsharp_vm_outcome != CHIPSHARP_LIVE_GO_ON)                                                          \
+            {                                                                                                          \
+                return 0;                                                                                              \
+            }                                                                                                          \
+        }                                                                                                              \
+    } while (0)
+#else
+#define VM_POLL() ((void)0)
+#endif
+
 // The record of a call, after the callee's frame
 typedef struct vm_record
 {
@@ -658,6 +701,7 @@ VM_PRIVATE vm_cell *chipsharp_vm_run(vm_u16 method, vm_cell *base, vm_cell *end,
 
 call:
     // a call of callee: its arguments are the top cells of the caller's operands
+    VM_POLL();
     {
         if (callee >= chipsharp_vm_method_count)
         {
@@ -828,7 +872,19 @@ call:
         NEXT;
     }
 #endif
+#if defined(CHIPSHARP_VM_LIVE)
+#define JUMP(offset)                                                                                                   \
+    do                                                                                                                 \
+    {                                                                                                                  \
+        pc += (offset);                                                                                                \
+        if ((offset) < 0)                                                                                              \
+        {                                                                                                              \
+            VM_POLL();                                                                                                 \
+        }                                                                                                              \
+    } while (0)
+#else
 #define JUMP(offset) (pc += (offset))
+#endif
 #if VM_USE(JMP_S8)
     CASE(JMP_S8)
     {
@@ -1309,6 +1365,54 @@ call:
             to[i] = sp[i];
         }
 
+        NEXT;
+    }
+#endif
+    // ---- an array value (TIR's ChipSharp.Array: its data pointer, then its i32 length, as memory holds them: two cells
+    // with 4-byte pointers, four with 8-byte ones, the length at byte 8)
+#define VM_ARRAY_CELLS (VM_POINTER_BYTES == 8 ? 4 : 2)
+#define VM_ARRAY_LENGTH (VM_POINTER_BYTES == 8 ? 2 : 1)
+#if VM_USE(CHECK_INDEX) || VM_USE(CHECK_INDEX_OR_NULL)
+#if VM_USE(CHECK_INDEX)
+    CASE(CHECK_INDEX)
+        callee = 0;
+        goto check_index;
+#endif
+#if VM_USE(CHECK_INDEX_OR_NULL)
+    CASE(CHECK_INDEX_OR_NULL)
+        callee = 1;
+        goto check_index;
+#endif
+    check_index:
+    {
+        // an index outside the array: .NET's IndexOutOfRangeException, or, for an array that is null (its data pointer
+        // 0), its NullReferenceException
+        vm_u32 index = POP();
+        sp -= VM_ARRAY_CELLS;
+        if (index >= sp[VM_ARRAY_LENGTH])
+        {
+            if (callee && vm_pointer(sp) == 0)
+            {
+                ChipSharp_Runtime_NullReference();
+            }
+
+            ChipSharp_Runtime_IndexOutOfRange();
+        }
+
+        NEXT;
+    }
+#endif
+#if VM_USE(LENGTH_OR_NULL)
+    CASE(LENGTH_OR_NULL)
+    {
+        sp -= VM_ARRAY_CELLS;
+        if (vm_pointer(sp) == 0)
+        {
+            ChipSharp_Runtime_NullReference();
+        }
+
+        vm_cell length = sp[VM_ARRAY_LENGTH];
+        PUSH(length);
         NEXT;
     }
 #endif
@@ -2259,7 +2363,9 @@ bad:
 
 // ---- The entry points -------------------------------------------------------------------------------------------------
 
-vm_i32 chipsharp_vm_main(void)
+// Loads the image (chipsharp_vm_image) and runs its Main; its result (0 for none). With the live loader, 0 also when
+// the loader stopped it (chipsharp_vm_outcome says why).
+VM_PRIVATE vm_i32 chipsharp_vm_start(void)
 {
     chipsharp_vm_load();
 #if CHIPSHARP_VM_HEAP
@@ -2272,10 +2378,107 @@ vm_i32 chipsharp_vm_main(void)
 #endif
     vm_cell *base = (vm_cell *)chipsharp_vm_stack;
     chipsharp_vm_top = base;
-    vm_u16 entry = chipsharp_vm_u16(chipsharp_bytecode_image + CHIPSHARP_BC_HEADER_ENTRY);
+    vm_u16 entry = chipsharp_vm_u16(chipsharp_vm_image + CHIPSHARP_BC_HEADER_ENTRY);
     vm_cell *result = chipsharp_vm_run(entry, base, base + CHIPSHARP_VM_STACK_CELLS, &chipsharp_vm_top);
-    return METHOD_RETURN(METHOD_ENTRY(entry)) == 0 ? 0 : (vm_i32)result[0];
+    return result == 0 || METHOD_RETURN(METHOD_ENTRY(entry)) == 0 ? 0 : (vm_i32)result[0];
 }
+
+#if defined(CHIPSHARP_VM_LIVE)
+// The live loader's firmware: the program the loader gives (an upload, else the one built in), run until it ends or
+// the loader says stop or run another; then what the host says next.
+vm_i32 chipsharp_vm_main(void)
+{
+    chipsharp_live_start(chipsharp_bytecode_image, chipsharp_bytecode_image_length, CHIPSHARP_VM_LIVE_STAMP);
+    for (;;)
+    {
+        chipsharp_u32 length;
+        const chipsharp_u8 *program = chipsharp_live_program(&length);
+        if (program != 0)
+        {
+            chipsharp_vm_interrupt_count = 0;
+            chipsharp_vm_image = program;
+            chipsharp_vm_image_size = length;
+            chipsharp_vm_outcome = CHIPSHARP_LIVE_GO_ON;
+            chipsharp_vm_steps = 1;
+            chipsharp_vm_start();
+            if (chipsharp_vm_outcome == CHIPSHARP_LIVE_RESTART)
+            {
+                continue;
+            }
+        }
+
+        chipsharp_live_wait();
+    }
+}
+
+// The firmware's ABI: the stable lists' version its tables are indexed by.
+chipsharp_u32 chipsharp_live_abi(void)
+{
+    return CHIPSHARP_BYTECODE_ABI;
+}
+
+// The signature the firmware has for the external with ABI index index (the glue's table), or none.
+chipsharp_u32 chipsharp_live_signature(chipsharp_u16 index)
+{
+    return index < CHIPSHARP_ABI_EXTERNAL_COUNT ? chipsharp_vm_signatures[index] : CHIPSHARP_LIVE_NO_EXTERNAL;
+}
+
+// Whether this VM has what the image an upload brought needs: its pointers and byte order, its statics, constants
+// with addresses and roots within the VM's RAM, a heap if it uses one. (Every opcode is in a firmware for live upload.)
+#define VM_REFUSED_CHIP 16ul
+#define VM_REFUSED_RAM 17ul
+#define VM_REFUSED_HEAP 18ul
+chipsharp_u32 chipsharp_live_accepts(chipsharp_u32 length)
+{
+    chipsharp_u8 header[CHIPSHARP_BC_HEADER_SIZE + 4u * CHIPSHARP_BC_INFO_FIELDS];
+    (void)length;
+    chipsharp_live_read(0, header, sizeof header);
+    vm_u16 flags = chipsharp_vm_u16(header + CHIPSHARP_BC_HEADER_FLAGS);
+    vm_u16 pointer = flags & CHIPSHARP_BC_FLAG_POINTER_SIZE_MASK;
+    if ((VM_POINTER_BYTES == 2 ? pointer != CHIPSHARP_BC_POINTER_SIZE_2
+            : VM_POINTER_BYTES == 4 ? pointer != CHIPSHARP_BC_POINTER_SIZE_4 : pointer != CHIPSHARP_BC_POINTER_SIZE_8)
+        || ((flags & CHIPSHARP_BC_FLAG_BIG_ENDIAN) != 0) != VM_BIG_ENDIAN)
+    {
+        return VM_REFUSED_CHIP;
+    }
+
+    if ((flags & CHIPSHARP_BC_FLAG_USES_HEAP) != 0 && !CHIPSHARP_VM_HEAP)
+    {
+        return VM_REFUSED_HEAP;
+    }
+
+    vm_u8 small = (flags & CHIPSHARP_BC_FLAG_SMALL) != 0;
+    vm_u32 info[CHIPSHARP_BC_INFO_FIELDS];
+    for (vm_u8 i = 0; i < CHIPSHARP_BC_INFO_FIELDS; i++)
+    {
+        const chipsharp_u8 *at = header + CHIPSHARP_BC_INFO_OFFSET + (small ? 2u : 4u) * i;
+        if (small)
+        {
+            info[i] = chipsharp_vm_u16(at);
+        }
+        else
+        {
+            info[i] = chipsharp_vm_u32(at);
+        }
+    }
+
+    if (info[CHIPSHARP_BC_INFO_STATICS_SIZE] > CHIPSHARP_VM_STATICS_BYTES
+        || info[CHIPSHARP_BC_INFO_CONST_SIZE] - info[CHIPSHARP_BC_INFO_CONST_RELOCATED_START] > CHIPSHARP_VM_CONST_RAM_BYTES
+        || info[CHIPSHARP_BC_INFO_ROOT_COUNT] > CHIPSHARP_VM_ROOTS)
+    {
+        return VM_REFUSED_RAM;
+    }
+
+    return 0;
+}
+#else
+vm_i32 chipsharp_vm_main(void)
+{
+    chipsharp_vm_image = chipsharp_bytecode_image;
+    chipsharp_vm_image_size = chipsharp_bytecode_image_length;
+    return chipsharp_vm_start();
+}
+#endif
 
 #if CHIPSHARP_VM_IRQ_STACK_CELLS > 0
 void chipsharp_vm_interrupt(vm_u16 method)
@@ -2283,5 +2486,23 @@ void chipsharp_vm_interrupt(vm_u16 method)
     vm_cell *top;
     vm_cell *base = (vm_cell *)chipsharp_vm_irq_stack;
     chipsharp_vm_run(method, base, base + CHIPSHARP_VM_IRQ_STACK_CELLS, &top);
+}
+#endif
+
+#if defined(CHIPSHARP_VM_LIVE) && CHIPSHARP_VM_IRQ_STACK_CELLS > 0
+// The live loader's firmware has an entry for every interrupt of the chip's (chipsharp_isr_irq<n>, the glue's): it runs
+// the method the program's interrupts' table gives for the IRQ, if any.
+void chipsharp_vm_interrupt_irq(vm_u16 irq)
+{
+    vm_u16 count = chipsharp_vm_interrupt_count;
+    for (vm_u16 i = 0; i < count; i++)
+    {
+        VM_IMAGE vm_u8 *entry = chipsharp_vm_interrupts + (vm_u32)i * CHIPSHARP_BC_INTERRUPT_ENTRY_SIZE;
+        if (chipsharp_vm_u16(entry + 2) == irq)
+        {
+            chipsharp_vm_interrupt(chipsharp_vm_u16(entry));
+            return;
+        }
+    }
 }
 #endif

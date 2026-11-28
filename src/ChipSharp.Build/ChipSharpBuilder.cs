@@ -74,6 +74,19 @@ public static class ChipSharpBuilder
         // the library substitutes and the runtime functions it calls) is built as for the target without one: no RAM
         // kept for a heap (the stack may use it), no memory taken from the operating system, no collector linked in
         var linked = module.UsesHeap ? target : target.WithoutHeap();
+        var loader = options.LiveLoader ? LiveLoader(target, engine) : null;
+        if (loader is not null)
+        {
+            // a firmware for live upload keeps the heap for the programs uploaded to it, and its VM knows it is one
+            linked = target;
+            if (linked.Settings["vm"] is not System.Text.Json.Nodes.JsonObject vm)
+            {
+                vm = new System.Text.Json.Nodes.JsonObject();
+                linked.Settings["vm"] = vm;
+            }
+
+            vm["live"] = "true";
+        }
         if (bytecode)
         {
             return WriteBytecode(module, linked, target, programName, outputFolder, kept, options, analysis);
@@ -93,6 +106,7 @@ public static class ChipSharpBuilder
         var binary = parts.Toolchain.Build(new GeneratedCode(
         [
             .. code.Files,
+            .. loader?.LiveLoader(linked).Files ?? [],
             .. parts.Runtime.Startup(linked).Files,
             .. parts.Runtime.InterruptEntry(linked).Files,
             .. parts.Runtime.Atomics(linked).Files,
@@ -143,6 +157,22 @@ public static class ChipSharpBuilder
         ArgumentException.ThrowIfNullOrWhiteSpace(assemblyPath);
         var assembly = IlAssembly.Load(assemblyPath);
         return IlToTir.Lower(target is null ? WholeProgramPass.Analyze(assembly) : WholeProgramPass.Analyze(assembly, target));
+    }
+
+    /// <summary>The live loader of the target's runtime, for a firmware for live upload (the engine "interpreter").</summary>
+    private static ILiveLoaderRuntime LiveLoader(TargetDescription target, string engine)
+    {
+        if (engine != Engines.Interpreter)
+        {
+            throw new ChipSharpException("--live-loader builds a firmware the VM runs uploaded programs in: build it with " +
+                "--engine interpreter.");
+        }
+
+        return DefaultComponents.LiveLoader(target.Runtime) is { } loader
+               && !string.Equals(target.Toolchain, "zig", StringComparison.OrdinalIgnoreCase)
+            ? loader
+            : throw new ChipSharpException($"Target '{target.Name}' has no live loader the VM runs with yet (its runtime, " +
+                $"{target.Runtime}{(string.Equals(target.Toolchain, "zig", StringComparison.OrdinalIgnoreCase) ? ", keeps an uploaded program in RAM, and the AVR's VM reads its image from flash" : ", has none")}).");
     }
 
     /// <summary>The option, else the environment variable CHIPSHARP_TARGETS, else "targets" next to the running program.</summary>

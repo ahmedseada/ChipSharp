@@ -49,6 +49,18 @@ public static class VmGlue
         var used = image.UsedOpcodes();
         CheckDouble(program, target, used);
         var interrupts = image.Interrupts();
+        if (IsLive(target))
+        {
+            var externals = LiveExternals(program, target);
+            return
+            [
+                new GeneratedFile(ConfigFileName, LiveConfig(program, target)),
+                new GeneratedFile(GlueFileName, LiveGlue(program, target, externals)),
+                new GeneratedFile(ImageFileName, Image(program, image)),
+                .. StandIns(program with { Externals = [.. externals.Select(e => e.External)] }, target),
+            ];
+        }
+
         return
         [
             new GeneratedFile(ConfigFileName, Config(program, image, target, used, interrupts.Count > 0)),
@@ -57,6 +69,184 @@ public static class VmGlue
             .. StandIns(program, target),
         ];
     }
+
+    /// <summary>
+    /// The setting a build for live upload gives the target (the builder sets it, chipsharp build --live-loader): the
+    /// firmware's VM runs any program the live loader takes (every opcode, the tables by the stable lists' indexes, the
+    /// most RAM the chip can give), and the program built into it until one is uploaded.
+    /// </summary>
+    public const string LiveSetting = "vm.live";
+
+    /// <summary>Whether the build is a firmware for live upload (<see cref="LiveSetting"/>).</summary>
+    public static bool IsLive(TargetDescription target) =>
+        string.Equals(target.Setting(LiveSetting), "true", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The runtime functions a firmware for live upload has a thunk for, each with its index in the stable list: those
+    /// the program built into it calls, and every function of the hardware contract the target has.
+    /// </summary>
+    private static List<(VmExternal External, int Abi)> LiveExternals(VmProgram program, TargetDescription target)
+    {
+        var list = new List<(VmExternal External, int Abi)>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        void Add(VmExternal external)
+        {
+            if (!seen.Add(external.Symbol))
+            {
+                return;
+            }
+
+            var abi = BytecodeAbi.ExternalIndex(external.Symbol) ?? throw new ChipSharpException(
+                $"{program.Name} calls {external.Symbol}, which is not in the stable list of the runtime's functions " +
+                $"(ABI {BytecodeAbi.Version}), so a firmware for live upload cannot be built with it.");
+            list.Add((external, abi));
+        }
+
+        foreach (var external in program.Externals)
+        {
+            Add(external);
+        }
+
+        foreach (var function in HardwareContract.For(target).Where(f => f.ExternalName is not null))
+        {
+            if (BytecodeAbi.ExternalIndex(function.Name) is not null && function.Parameters.All(p => TirOf(p.Type) is not null))
+            {
+                Add(new VmExternal(function.Name, [.. function.Parameters.Select(p => TirOf(p.Type)!)],
+                    TirOf(function.Returns) ?? TirType.Void));
+            }
+        }
+
+        return list;
+    }
+
+    private static TirType? TirOf(HardwareType type) => type switch
+    {
+        HardwareType.Void => TirType.Void,
+        HardwareType.Int32 or HardwareType.UInt32 => TirType.I32,
+        HardwareType.Int64 => TirType.I64,
+        HardwareType.Float64 => TirType.F64,
+        HardwareType.Bytes or HardwareType.WritableBytes or HardwareType.Text or HardwareType.Message => TirType.Ptr,
+        _ => null,
+    };
+
+    /// <summary>The VM's settings for a firmware for live upload: every opcode, the tables by index, the RAM the chip gives.</summary>
+    private static string LiveConfig(VmProgram program, TargetDescription target)
+    {
+        var stack = Size(target, "vm.stack") ?? DefaultStack(target);
+        var interrupts = target.Settings["interrupts"] is System.Text.Json.Nodes.JsonObject table && table.Count > 0;
+        var interruptStack = interrupts ? Size(target, "vm.interruptStack") ?? DefaultInterruptStack : 0;
+        var (statics, constants, roots) = target.HasHeap ? (4096UL, 4096UL, 64UL) : (256UL, 512UL, 0UL);
+        var text = new StringBuilder();
+        text.Append($"/* The VM's settings for a firmware for live upload on the target '{target.Name}' ({program.Name} built in),\n" +
+            "   written by ChipSharp's \"vm\" code generator. */\n");
+        text.Append("#ifndef CHIPSHARP_VM_CONFIG_H\n#define CHIPSHARP_VM_CONFIG_H\n\n");
+        text.Append("/* the live loader starts the VM; every opcode; the tables by the stable lists' indexes */\n");
+        text.Append("#define CHIPSHARP_VM_LIVE 1\n#define CHIPSHARP_VM_ALL_OPCODES 1\n#define CHIPSHARP_VM_ABI_TABLES 1\n");
+        text.Append($"/* the firmware's stamp: a program uploaded to other firmware is not taken */\n#define CHIPSHARP_VM_LIVE_STAMP 0x{Stamp(target):X8}ul\n");
+        Define(text, "CHIPSHARP_VM_STACK_CELLS", stack / 4);
+        Define(text, "CHIPSHARP_VM_IRQ_STACK_CELLS", interruptStack / 4);
+        text.Append("/* the most RAM a program uploaded may take: its statics, its constant data with addresses, its roots */\n");
+        Define(text, "CHIPSHARP_VM_STATICS_BYTES", statics);
+        Define(text, "CHIPSHARP_VM_CONST_RAM_BYTES", constants);
+        Define(text, "CHIPSHARP_VM_ROOTS", roots);
+        text.Append($"#define CHIPSHARP_VM_HEAP {(target.HasHeap ? 1 : 0)}\n");
+        if (string.Equals(target.Setting("vm.dispatch"), "switch", StringComparison.OrdinalIgnoreCase))
+        {
+            text.Append("#define CHIPSHARP_VM_SWITCH 1\n");
+        }
+
+        text.Append("\n#endif\n");
+        return text.ToString();
+    }
+
+    /// <summary>The stamp of a firmware for live upload: the stable lists' version, the format's and the target's name.</summary>
+    private static uint Stamp(TargetDescription target)
+    {
+        var hash = 2166136261u;
+        foreach (var c in $"{BytecodeAbi.Version}/{BytecodeFormat.Version}/{target.Name}")
+        {
+            hash = (hash ^ c) * 16777619u;
+        }
+
+        return hash;
+    }
+
+    /// <summary>
+    /// The glue of a firmware for live upload: a thunk for each external it has, their table and their signatures by
+    /// the stable list's index, the data symbols by theirs, chipsharp_entry, and an entry for every interrupt of the
+    /// target, which runs what the program's interrupts' table names for it.
+    /// </summary>
+    private static string LiveGlue(VmProgram program, TargetDescription target, List<(VmExternal External, int Abi)> externals)
+    {
+        var layout = new TirLayout(target.PointerSize);
+        var text = new StringBuilder();
+        text.Append($"/* The glue of a firmware for live upload on '{target.Name}': the runtime's functions it has, by the stable\n" +
+            "   list's index, their signatures, the runtime's data, the entry points. Written by ChipSharp's \"vm\" code generator. */\n\n");
+        text.Append("#include \"chipsharp_vm.h\"\n#include \"chipsharp_bytecode.h\"\n\n");
+        foreach (var (external, _) in externals.Where(e => e.External.Symbol != "chipsharp_fail"))
+        {
+            text.Append(Declaration(external, target)).Append(";\n");
+        }
+
+        for (var i = 0; i < externals.Count; i++)
+        {
+            text.Append(Thunk(externals[i].External, i, target, layout));
+        }
+
+        var byAbi = externals.Select((e, i) => (e.Abi, Index: i, e.External)).ToDictionary(e => e.Abi);
+        text.Append("\nVM_IMAGE vm_native chipsharp_vm_natives[CHIPSHARP_ABI_EXTERNAL_COUNT] =\n{\n");
+        foreach (var (abi, entry) in byAbi.OrderBy(e => e.Key))
+        {
+            text.Append($"    [{abi.ToString(CultureInfo.InvariantCulture)}] = chipsharp_vm_native_{entry.Index.ToString(CultureInfo.InvariantCulture)},\n");
+        }
+
+        text.Append("};\n\nVM_IMAGE vm_u32 chipsharp_vm_signatures[CHIPSHARP_ABI_EXTERNAL_COUNT] =\n{\n");
+        for (var abi = 0; abi < BytecodeAbi.Externals.Count; abi++)
+        {
+            var signature = byAbi.TryGetValue(abi, out var entry)
+                ? ExternalSignatures.Pack(Signature(entry.External.Result), [.. entry.External.Parameters.Select(Signature)])
+                : 0xFFFFFFFFu;
+            text.Append($"    0x{signature:X8}ul,\n");
+        }
+
+        text.Append("};\n\n/* the runtime's data, by the stable list's index */\n");
+        foreach (var symbol in BytecodeAbi.DataSymbols)
+        {
+            text.Append($"extern const struct chipsharp_vm_data {symbol};\n");
+        }
+
+        text.Append("VM_IMAGE vm_address chipsharp_vm_symbols[] =\n{\n");
+        text.Append(string.Concat(BytecodeAbi.DataSymbols.Select(symbol => $"    &{symbol},\n")));
+        text.Append("};\n\n");
+        text.Append("/* the firmware's entry, which the runtime's start-up calls: the live loader, then the program it gives */\n" +
+            "vm_i32 chipsharp_entry(void)\n{\n    return chipsharp_vm_main();\n}\n");
+        if (target.Settings["interrupts"] is System.Text.Json.Nodes.JsonObject table)
+        {
+            foreach (var (name, node) in table)
+            {
+                if (node?["irq"] is System.Text.Json.Nodes.JsonValue irq && irq.TryGetValue(out int number))
+                {
+                    var n = number.ToString(CultureInfo.InvariantCulture);
+                    text.Append($"\n/* the interrupt of the event \"{name}\" (IRQ {n}): the program's handler for it, if any */\n" +
+                        $"void chipsharp_isr_irq{n}(void)\n{{\n    chipsharp_vm_interrupt_irq({n}u);\n}}\n");
+                }
+            }
+        }
+
+        return text.ToString();
+    }
+
+    private static ExternalSignature Signature(TirType type) => type.Kind switch
+    {
+        TirTypeKind.Void => ExternalSignature.Void,
+        TirTypeKind.I64 => ExternalSignature.Int64,
+        TirTypeKind.F32 => ExternalSignature.Float32,
+        TirTypeKind.F64 => ExternalSignature.Float64,
+        TirTypeKind.Ptr or TirTypeKind.Ref => ExternalSignature.Pointer,
+        TirTypeKind.NativeInt => ExternalSignature.NativeInt,
+        TirTypeKind.Struct or TirTypeKind.Array => ExternalSignature.Aggregate,
+        _ => ExternalSignature.Int32,
+    };
 
     /// <summary>The C library's functions, which every toolchain has: no stand-in for them.</summary>
     private static readonly HashSet<string> LibrarySymbols = new(StringComparer.Ordinal) { "memcpy", "memmove", "memset" };
@@ -217,7 +407,7 @@ public static class VmGlue
         for (var i = 0; i < program.Externals.Count; i++)
         {
             var external = program.Externals[i];
-            if (declared.Add(external.Symbol))
+            if (external.Symbol != "chipsharp_fail" && declared.Add(external.Symbol)) // (chipsharp_fail: chipsharp_vm.h has it)
             {
                 text.Append(Declaration(external, target)).Append(";\n");
             }
