@@ -83,15 +83,14 @@ internal static class XtensaBuild
     public const int ConsoleSize = 4096;
 
     /// <summary>
-    /// The tests' console: what the program writes goes into a buffer in RAM (<c>chipsharp_test_console</c>, its bytes
-    /// counted in <c>chipsharp_test_console_count</c>), which a debugger, or the simulator, reads; once it is full,
-    /// <c>chipsharp_test_console_flush</c> is called, where the simulator's hook (<see cref="Run"/>) takes the text out,
-    /// and the buffer starts again. <paramref name="size"/> bytes (a run without the hook, as on QEMU, keeps the last of
-    /// them).
+    /// The tests' console: what the program writes goes into a buffer in RAM (<c>chipsharp_test_console</c>, its
+    /// <see cref="ConsoleSize"/> bytes counted in <c>chipsharp_test_console_count</c>), which a debugger, or the simulator,
+    /// reads; once it is full, <c>chipsharp_test_console_flush</c> is called, where the simulator's hook
+    /// (<see cref="Run"/>) takes the text out, and the buffer starts again.
     /// </summary>
-    public static GeneratedFile Sink(int size = ConsoleSize) => new("xtensa_test_console.c", $$"""
+    public static GeneratedFile ConsoleSink { get; } = new("xtensa_test_console.c", $$"""
         // The tests' console, until the chips' runtimes have their own (UART0): the program's text, kept in RAM.
-        char chipsharp_test_console[{{size}}];
+        char chipsharp_test_console[{{ConsoleSize}}];
         volatile unsigned int chipsharp_test_console_count;
 
         // the buffer is full: a simulator's hook (or a debugger's breakpoint) takes its text out here
@@ -114,9 +113,6 @@ internal static class XtensaBuild
             }
         }
         """);
-
-    /// <summary>The tests' console of <see cref="ConsoleSize"/> bytes (<see cref="Sink"/>).</summary>
-    public static GeneratedFile ConsoleSink { get; } = Sink();
 
     /// <summary>
     /// The tests' console on UART0, for a run in Espressif's QEMU (the backend suite's esp32-devkitc+qemu and

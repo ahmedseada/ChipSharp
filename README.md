@@ -1176,24 +1176,33 @@ program can compute but not yet print or blink (`chipsharp check` refuses what n
   leave 48 KB for the constants and variables; the corpus needs 18 KB at most, 4.1 KB of it the tests' console) and
   **256 KB on the ESP32-S3** (its 389.75 KB less the stack leave 117.75 KB for the code, constants and variables, which
   share SRAM1; the corpus needs 73 KB at most), values for the targets to take. The independent check is Espressif's
-  QEMU: 17 programs of the paths a simulator could get wrong (float in the FPU, double, Math's functions and 64-bit
-  division in software, try/finally, recursion, strings, the collector, a jump table) are built with the console on
-  UART0 and run, the same `.elf`, in QEMU and in chipsim, which both print what .NET prints, and an index out of range,
-  a stack that runs out and an exception nothing catches stop at the failure stop in both after the same text
-  (`XtensaQemuCorpusTests`); run once over the whole corpus that way, QEMU and chipsim printed what .NET prints for all
-  318. The sizes, measured on the corpus (with the tests' console, 4.1 KB of DRAM, and ESP-IDF's 256-byte application
-  description): code in IRAM from 2.4 KB (`samples/Square`, 1 KB of it the vectors) to 68.5 KB (`TimeSpan/Members`),
-  7.5 KB the median, the S3's within 44 bytes of the ESP32's; the constants and variables from 144 bytes to 13.6 KB
-  (`samples/MathFunctions`, Math's tables), 408 bytes the median; `samples/Collections` is 24.7 KB of code with the heap
-  and the collector.
+  QEMU: the backend suite's `esp32-devkitc+qemu` and `esp32s3-devkitc+qemu` run the same corpus there (QEMU's runner,
+  see [Espressif's QEMU](#espressifs-qemu-the-esp32-and-the-esp32-s3)), built with the tests' console on UART0
+  (`XtensaBuild.QemuSink`) until the runtimes have theirs: **159 of 159 on each chip in QEMU too**, chipsim and QEMU
+  never disagreeing. An index out of range, a stack that runs out (with and without objects on the heap below it) and an
+  exception nothing catches stop at the failure stop in both, after the same text, the same `.elf`
+  (`XtensaFailureTests`). The differential fuzz test's random programs of every type run on both boards too
+  (`DifferentialFuzzTests`, seeds 1-24, and 58, 196 and 471); seeds 1-700 were run once. **Found and fixed:** the cores'
+  division instructions (QUOS, QUOU, REMS, REMU) trap on a zero divisor, and Espressif's LLVM takes them for ones that
+  may run whether their block does or not: its MachineLICM hoisted a division whose operands a loop does not change out
+  of the block the program's check of the divisor guards, to before the loop, where it divided by the zero the check was
+  there for (fuzz seeds 58 and 196 stopped at QUOS on both chips, and 471 at QUOU: a `ulong` division of values that fit
+  in 32 bits, which LLVM had made a 32-bit one instead of a call of `__udivdi3`). The code generator now takes each 32-
+  and 64-bit divisor that is not a constant through an empty inline asm with side effects in the guarded block
+  (`LlvmTrappingDivisions`), which keeps the division there and its 64-bit ones calls of the runtime's
+  (`XtensaDivisionTests`). The sizes, measured on the corpus (with the tests' console, 4.1 KB of DRAM, and ESP-IDF's
+  256-byte application description): code in IRAM from 2.4 KB (`samples/Square`, 1 KB of it the vectors) to 68.5 KB
+  (`TimeSpan/Members`), 7.5 KB the median, the S3's within 44 bytes of the ESP32's; the constants and variables from 144
+  bytes to 13.6 KB (`samples/MathFunctions`, Math's tables), 408 bytes the median; `samples/Collections` is 24.7 KB of
+  code with the heap and the collector.
 - **Tests** (`tests/ChipSharp.Tests/Xtensa`): the target files and what they inherit; esp-clang's discovery; the linker
   scripts; the `.elf` of a program on both boards (the vectors at IRAM's start, the description the lowest segment's
   first bytes, every loaded segment clear of the ROM's memory, the S3's data after its code, no segment with the ELF's
   headers); the windowed code and the start-up as esp-clang's `llvm-objdump` reads them; the dispatch; `chipsharp
   build`'s `.elf`, `Name.bin` and `Name.rom.bin`; a program with the heap and the spill; every program of the corpora
   linked for both chips, with nothing but code in IRAM (its bus takes no byte loads), those with objects with the heap
-  above; the corpus in QEMU; the headers made from the SVDs. They are skipped, saying why, without esp-clang (and the
-  QEMU ones without QEMU).
+  above; the failure stops in QEMU and chipsim; the divisions the core traps on; the headers made from the SVDs. They
+  are skipped, saying why, without esp-clang (and the QEMU ones without QEMU).
 
 ## CH32V003
 
@@ -2534,10 +2543,11 @@ test that runs in it). The tests' own programs are C built with esp-clang (`CHIP
   crypto blocks, TWAI and SD/MMC; on the ESP32 the FRC timers, I2C (a TMP105 at 0x48), SPI and LEDC's registers, on the
   S3 SYSTIMER and GDMA. Neither chip's SRAM buses alias in QEMU as they do on the chips. `QemuModelTests` checks the list.
 - **In the suites**: the conformance adapters `esp32-devkitc` and `esp32s3-devkitc` run the console's cases in QEMU
-  (the pin cases are chipsim's), and the backend conformance suite runs the corpus on both boards in QEMU, the console
-  on UART0; both are skipped, saying why, until the boards' runtimes implement the hardware contract. Meanwhile samples
-  built from C# with the xtensa runtime and a console of the tests' own on UART0 run there from reset to the runtime's
-  halt, and print what .NET prints. The image tests boot ESP-IDF's bootloader and app through the same runner, without
+  (the pin cases are chipsim's), skipped, saying why, until the boards' runtimes implement the hardware contract; the
+  backend conformance suite runs the corpus on both boards in QEMU, the console on UART0, the tests' own until the
+  runtimes have theirs (`XtensaBuild.QemuSink`): all 159 programs print what .NET prints on both. Samples built from
+  C# with the xtensa runtime and a console of the tests' own on UART0 run there from reset to the runtime's halt, and
+  print what .NET prints. The image tests boot ESP-IDF's bootloader and app through the same runner, without
   an ELF, until UART0 says what they wait for.
 
 ### Measurements
