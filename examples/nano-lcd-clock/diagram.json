@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "author": "ChipSharp",
+  "editor": "wokwi",
+  "parts": [
+    {"type": "wokwi-arduino-nano", "id": "nano", "top": 0, "left": 0, "attrs": {}},
+    {"type": "wokwi-lcd1602", "id": "lcd", "top": -190, "left": 10, "attrs": {"pins": "i2c"}},
+    {"type": "wokwi-ds1307", "id": "rtc", "top": 70, "left": 200, "attrs": {}}
+  ],
+  "connections": [
+    ["nano:5V", "lcd:VCC", "red", ["v41.6", "h-161.3", "v-252.5", "*"]],
+    ["nano:GND.2", "lcd:GND", "black", ["v-24.8", "h204.7", "v-185", "h-380", "v47", "*"]],
+    ["nano:A4", "lcd:SDA", "magenta", ["v25.6", "h-106.9", "v-227", "*"]],
+    ["nano:A5", "lcd:SCL", "purple", ["v33.6", "h-124.5", "v-225.5", "*"]],
+    ["nano:GND.1", "rtc:GND", "black", ["v9.6", "h47.5", "v13", "*"]],
+    ["nano:5V", "rtc:5V", "red", ["v17.6", "h59.7", "v15", "*"]],
+    ["nano:A4", "rtc:SDA", "magenta", ["v65.6", "h84.1", "v-23.5", "*"]],
+    ["nano:A5", "rtc:SCL", "purple", ["v57.6", "h81.5", "v-6", "*"]]
+  ],
+  "dependencies": {}
+}

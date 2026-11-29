@@ -131,6 +131,7 @@
     { "paths": ["examples/pico-i2c-*/**", "examples/pico-spi-*/**"], "tests": ["BusExampleTests"] },
     { "paths": ["examples/pico-seven-segment/**"], "tests": ["SevenSegmentExampleTests"] },
     { "paths": ["examples/pico-traffic-light*/**"], "tests": ["TrafficLightExampleTests"] },
+    { "paths": ["examples/pico-sd-log/**"], "tests": ["SdLogExampleTests"] },
     { "paths": ["examples/uno-*/**"], "tests": ["UnoExampleTests", "NanoExampleTests"] },
     { "paths": ["examples/nano-*/**"], "tests": ["NanoExampleTests"] },
     { "paths": ["examples/pfs154-*/**"], "tests": ["Pfs154ExampleTests"] },

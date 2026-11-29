@@ -11,7 +11,9 @@
 //   A6 204 (996 mV), A7 819 (3999 mV)
 //
 // Wire each potentiometer's ends to 5V and GND, and one's wiper to A6, the other's to A7. No heap: numbers, and text
-// printed straight away. Build and flash it as examples/nano-blink says, with NanoAnalog.dll.
+// printed straight away. Build and flash it as examples/nano-blink says, with NanoAnalog.dll; simulate it with the
+// knobs at 1 V and 4 V, then A6 turned to 2.5 V at 0.4 s and A7 to 0 V at 0.7 s:
+//   node ..\..\tools\avr-sim\run.mjs chipsharp-output\nano\NanoAnalog.hex --ms 1000 --adc A6=1V --adc A7=4V --adc A6=2.5V@400ms --adc A7=0V@700ms
 
 using ChipSharp.Hardware;
 

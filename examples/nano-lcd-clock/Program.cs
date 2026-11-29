@@ -15,14 +15,17 @@
 // the LCD shows the span; $"{now:...}" printed straight away makes no string either. It is examples/uno-lcd-clock's
 // program, line for line, and so examples/pico-clock on the Nano's I2C bus.
 //
-// Wiring: the LCD's I2C backpack (address 0x27) and the DS1307 (0x68) both on the Nano's I2C bus: SDA to A4, SCL to
-// A5, VCC (5V on the DS1307) to 5V, GND to GND. I2c.Open turns the pins' pull-ups on. Both are 5 V parts, as the Nano
-// is: no level shifter is needed.
+// Wiring (diagram.json has it for Wokwi: a wokwi-lcd1602 with "pins": "i2c" and a wokwi-ds1307), both on the Nano's
+// I2C bus: SDA to A4, SCL to A5, VCC (5V on the DS1307) to 5V, GND to GND. I2c.Open turns the pins' pull-ups on. Both
+// are 5 V parts, as the Nano is: no level shifter is needed.
 //
 // Build it with ChipSharp for the target "nano", then flash the .hex through the Nano's USB port (see README.md):
 //   dotnet build -c Release
 //   chipsharp build bin\Release\net10.0\NanoLcdClock.dll -t nano
 //   chipsharp flash bin\Release\net10.0\NanoLcdClock.dll -t nano
+// and run it in the simulator with a simulated LCD and a simulated DS1307 two seconds before 19:00 (ds1307 with no
+// date counts from the PC's time; ds1307@halted is halted, as a new one is):
+//   node ..\..\tools\avr-sim\run.mjs chipsharp-output\nano\NanoLcdClock.hex --ms 3500 --i2c 0:0x27=lcd1602 --i2c 0:0x68=ds1307@2026-11-27T18:59:58
 
 using System;
 using ChipSharp.Components;
