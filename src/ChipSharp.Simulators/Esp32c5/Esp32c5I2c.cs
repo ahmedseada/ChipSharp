@@ -13,12 +13,14 @@ namespace ChipSharp.Simulators.Esp32c5;
 /// PCR_I2C_SCLK_CONF, and SCL_LOW_PERIOD, SCL_HIGH_PERIOD): INT_RAW shows its end (TRANS_COMPLETE after a STOP, END_DETECT
 /// after an END), a refused address or byte (NACK, the list stops there), or a device that holds the clock low (the
 /// TIME_OUT of the TO register's 2^n source clocks, no end). FSM_RST resets the state machine (and stops a transfer on the
-/// bus); a FIFO's reset empties it.
+/// bus); a FIFO's reset empties it. The ESP32-S3's I2C0 and I2C1 are the same controller (their SVD's registers at the same
+/// offsets, with the same fields), their clock in their own CLK_CONF (0x54: SCLK_DIV_NUM, SCLK_SEL) where the C5's is in
+/// PCR: <paramref name="sourceHertz"/> is given CLK_CONF and says the clock the controller counts.
 /// </summary>
-internal sealed class Esp32c5I2c(SimulatedChip chip, I2cBus bus, Func<uint> clockConfiguration)
+internal sealed class Esp32c5I2c(SimulatedChip chip, I2cBus bus, Func<uint, double> sourceHertz)
 {
     private const uint SclLow = 0x00, Ctr = 0x04, Sr = 0x08, To = 0x0C, FifoConf = 0x18, Data = 0x1C, IntRaw = 0x20,
-        IntClr = 0x24, IntEna = 0x28, IntStatus = 0x2C, SclHigh = 0x38, Comd0 = 0x58;
+        IntClr = 0x24, IntEna = 0x28, IntStatus = 0x2C, SclHigh = 0x38, ClkConf = 0x54, Comd0 = 0x58;
     private const uint TransStart = 1 << 5, FsmRst = 1 << 10, ConfUpgate = 1 << 11, RxReset = 1 << 12, TxReset = 1 << 13;
     private const uint EndDetect = 1 << 3, TransComplete = 1 << 7, TimeOut = 1 << 8, Nack = 1 << 10, FifoUnderflow = 1 << 6;
     private const int FifoSize = 32;
@@ -35,6 +37,24 @@ internal sealed class Esp32c5I2c(SimulatedChip chip, I2cBus bus, Func<uint> cloc
 
     /// <summary>The bus the controller drives: I2C0.</summary>
     public I2cBus Bus { get; } = bus;
+
+    /// <summary>
+    /// The clock of the C5's controller from PCR_I2C_SCLK_CONF (<paramref name="configuration"/>): the crystal (or RC_FAST,
+    /// SCLK_SEL bit 20) over the divider (bits 12-19) plus 1.
+    /// </summary>
+    public static double PcrSourceHertz(uint configuration) =>
+        (double)((configuration & (1u << 20)) != 0 ? Esp32c5Map.RcFastHz : Esp32c5Map.XtalHz) / (((configuration >> 12) & 0xFF) + 1);
+
+    /// <summary>The controller's reset (the S3's SYSTEM_PERIP_RST_EN0 bit): its registers and FIFOs as after start-up.</summary>
+    public void Reset()
+    {
+        ResetStateMachine();
+        _registers.Clear();
+        _send.Clear();
+        _receive.Clear();
+        _raw = 0;
+        _stuck = false;
+    }
 
     public uint Read(uint offset)
     {
@@ -88,7 +108,7 @@ internal sealed class Esp32c5I2c(SimulatedChip chip, I2cBus bus, Func<uint> cloc
                 _registers[offset] = value & ~(TransStart | ConfUpgate | FsmRst);
                 if ((value & FsmRst) != 0)
                 {
-                    Reset();
+                    ResetStateMachine();
                 }
 
                 if ((value & TransStart) != 0)
@@ -117,7 +137,7 @@ internal sealed class Esp32c5I2c(SimulatedChip chip, I2cBus bus, Func<uint> cloc
     }
 
     /// <summary>The state machine resets: a transfer on the bus ends, the list in progress is forgotten.</summary>
-    private void Reset()
+    private void ResetStateMachine()
     {
         if (_open)
         {
@@ -129,16 +149,8 @@ internal sealed class Esp32c5I2c(SimulatedChip chip, I2cBus bus, Func<uint> cloc
         _needAddress = true;
     }
 
-    /// <summary>The controller's clock in hertz: the crystal (or RC_FAST) over the divider, from PCR_I2C_SCLK_CONF.</summary>
-    private double SourceHertz
-    {
-        get
-        {
-            var configuration = clockConfiguration();
-            var source = (configuration & (1u << 20)) != 0 ? Esp32c5Map.RcFastHz : Esp32c5Map.XtalHz;
-            return (double)source / (((configuration >> 12) & 0xFF) + 1);
-        }
-    }
+    /// <summary>The controller's clock in hertz: the source over the divider (the C5's PCR_I2C_SCLK_CONF, the S3's CLK_CONF).</summary>
+    private double SourceHertz => sourceHertz(_registers.GetValueOrDefault(ClkConf, 0x0020_0000u));
 
     private void Start()
     {

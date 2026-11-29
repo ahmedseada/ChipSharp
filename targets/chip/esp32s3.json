@@ -60,7 +60,9 @@
   // the C5's GPIO block, SYSTIMER and USB Serial/JTAG controller, register for register; wave 1): pins (GPIO 0-21 and
   // 26-48) with pulls, the delays, the clock and the timer event on SYSTIMER, the pin event on GPIO's edge interrupts, the
   // console on the USB Serial/JTAG port and UART0 both (ESP-IDF's default on the S3), the heap and garbage collector of
-  // the Xtensa runtime. The capabilities below say what is there; UART, I2C, SPI, the ADC and PWM come with wave 2.
+  // the Xtensa runtime; and (wave 2) Uart on UART0-UART2, I2C on I2C0 and I2C1, SPI on GP-SPI2 and GP-SPI3, the ADCs and
+  // the temperature sensor, PWM on the LEDC, the buses and outputs through the GPIO matrix (the layer's I2C, SPI and LEDC
+  // files are the C5's, with this chip's data). The capabilities below say what is there.
   "name": "esp32s3",
   "inherits": "xtensa",
   "runtime": "esp32s3",
@@ -93,7 +95,11 @@
     // all: 1 the delays' alarm, 8 and 9 the console's input), and the runtime function that runs first, which clears the
     // event (and arms a repeating timer's next time)
     "timer": { "irq": 2, "clear": "chipsharp_clear_timer_event" },   // SYSTIMER's alarm 1 (SYSTIMER_TARGET1, source 58)
-    "pin": { "irq": 3, "clear": "chipsharp_clear_pin_event" }        // the GPIO source (16), the pins' edges
+    "pin": { "irq": 3, "clear": "chipsharp_clear_pin_event" },       // the GPIO source (16), the pins' edges
+    // bytes arrived on a watched UART: the sources UART0-UART2 (27-29) are routed here while a program watches the port,
+    // and the clear function takes the bytes from the FIFO into the buffer first (esp32s3_serial.c; 12 is the receive
+    // buffers' interrupt of the ports not watched)
+    "uart": { "irq": 5, "clear": "chipsharp_clear_uart_event" }
   },
   "capabilities": {
     "fpu": true,              // single precision (coprocessor 0); double in software
@@ -105,7 +111,48 @@
     "pullDown": true,         // every GPIO pad has a pull-up and a pull-down (IO_MUX FUN_WPU, FUN_WPD): PinInputPull
     "console": true,          // Console.Write and Console.WriteLine go to the USB Serial/JTAG port and UART0 (GPIO 43 TX)
     "consoleInput": true,     // Console.Read and Console.ReadLine read both
-    "clock": true             // a clock for DateTime.Now and Stopwatch: SYSTIMER's 64-bit count, 16 ticks a microsecond
+    "clock": true,            // a clock for DateTime.Now and Stopwatch: SYSTIMER's 64-bit count, 16 ticks a microsecond
+    // serial ports for Uart: UART0 (GPIO 43 TX, 44 RX: the console's second port, shared with it), UART1 and UART2 (any
+    // pin through the GPIO matrix); soc_caps.h SOC_UART_NUM 3
+    "uart": 3,
+    "adc": 20,                // analog inputs for Adc: ADC1's channels on GPIO1-GPIO10, ADC2's on GPIO11-GPIO20, 12 bits
+    "adcTemperature": true,   // and the temperature sensor (SOC_TEMP_SENSOR_SUPPORTED): Adc.Temperature
+    "pwm": 8,                 // PWM outputs: the LEDC's 8 channels on any pin, on up to 4 frequencies (its 4 timers)
+    "i2c": true,              // ChipSharp.Hardware.I2c: I2C0 and I2C1, buses 0 and 1 ("i2c" below)
+    "spi": true               // ChipSharp.Hardware.Spi: GP-SPI2 (FSPI) bus 0 and GP-SPI3 bus 1 ("spi" below)
+  },
+  "pinFunctions": {
+    // the pins each peripheral can use: chipsharp check holds the pins a program gives as constants to these, and the
+    // runtime every pin (the board file has the pins a program may use as plain pins and watch, and narrows these).
+    // UART0's are the pins of its IO MUX function 0; UART1's and UART2's, the LEDC's any GPIO through the GPIO matrix; the
+    // ADCs' channels ESP-IDF's adc_channel.h: GPIO n + 1 of ADC1's channel n, GPIO n + 11 of ADC2's
+    "uart0.tx": [43], "uart0.rx": [44],
+    "uart1.tx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48], "uart1.rx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48],
+    "uart2.tx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48], "uart2.rx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48],
+    "adc": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+    "pwm": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48]
+  },
+  // the PWM frequencies the LEDC's timers make from the 40 MHz crystal (espressif_pwm.c with esp32s3_chip.h: 3 Hz, the
+  // crystal over the divider's most and 2^14, to 1 MHz); chipsharp check refuses a constant frequency outside them
+  "pwm": { "frequency": [3, 1000000] },
+  // the speeds the UARTs make from the crystal (esp32s3_serial.c: BAUD_MIN to BAUD_MAX)
+  "uart": { "baud": [100, 2500000] },
+  // the I2C and SPI controllers: the clocks they make, lowest and highest, in hertz (from the 40 MHz crystal), and the pins
+  // each bus can use: any GPIO through the GPIO matrix, so the board's table narrows them to the pins it leaves a program;
+  // chipsharp check holds the constants of I2c.Open and Spi.Open to them. SPI's clock is the crystal over 2 to over 1024
+  "i2c": {
+    "frequency": [200, 1000000],
+    "buses": [
+      { "sda": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48], "scl": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48] },
+      { "sda": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48], "scl": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48] }
+    ]
+  },
+  "spi": {
+    "frequency": [39063, 20000000],
+    "buses": [
+      { "sck": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48], "tx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48], "rx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48] },
+      { "sck": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48], "tx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48], "rx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48] }
+    ]
   },
   // the image ("esp", esptool's esp32s3 target): chip id 9 (IMAGE_CHIP_ID), the revisions any, SPI flash dio at 80 MHz
   // (ESP-IDF's defaults for the ESP32-S3); the board gives the flash size

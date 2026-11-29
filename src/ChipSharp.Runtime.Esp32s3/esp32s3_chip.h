@@ -1,9 +1,10 @@
 // ChipSharp runtime for the Espressif ESP32-S3: what the runtime's C files share (the chip's registers, how an interrupt
 // is routed to core 0, the few helpers every file uses), and the chip's half of the shared Espressif layer (espressif.h,
 // src/ChipSharp.Runtime.Espressif: its pins, SYSTIMER's time and events, the USB console and the failures are the
-// layer's, written once for the C5 and the S3; this header has what is the S3's in them). Only the runtime's own files
-// and the layer's include it; the hardware contract's functions are in the layer's files, esp32s3_uart.c (UART0, the
-// console's second port) and the Xtensa runtime's.
+// layer's, written once for the C5 and the S3; this header has what is the S3's in them, and its data for the layer's
+// I2C, SPI and LEDC). Only the runtime's own files and the layer's include it; the hardware contract's functions are in
+// the layer's files, esp32s3_uart.c (UART0, the console's second port), esp32s3_serial.c (Uart's ports, UART0 to
+// UART2), esp32s3_adc.c (the SAR ADCs and the temperature sensor) and the Xtensa runtime's.
 //
 // What the S3's blocks share with the C5's, register by register (the two SVDs, chips/svd/esp32s3.svd and esp32c5.svd,
 // compared field by field): SYSTIMER is the same (every register at the same offset with the same fields; the C5 adds
@@ -34,10 +35,14 @@
 //   1  alarm 0 of SYSTIMER (source SYSTIMER_TARGET0, 57): the end of a delay           espressif_runtime.c
 //   2  alarm 1 (SYSTIMER_TARGET1, 58): the timer event                                 espressif_events.c
 //   3  GPIO (16): the pin event                                                        espressif_events.c
+//   5  the uart event: the UARTs (27, 28, 29) a program watches, and the software interrupt FROM_CPU_INTR0 (79) that
+//      runs it for bytes that were already there                                       esp32s3_serial.c
 //   8  UART0 (27): a byte came on the console's second port, which wakes Console.Read  esp32s3_uart.c
 //   9  USB Serial/JTAG (96): a packet came from the host, which wakes Console.Read     espressif_usb_console.c
+//  12  the UARTs (27, 28, 29) a program has open and does not watch: the runtime's handler fills their receive
+//      buffers                                                                         esp32s3_serial.c
 //
-// (5, 12, 13, 17 and 18 are left for the peripherals to come: a Uart's event and receive buffer.) SYSTIMER's interrupts
+// (13, 17 and 18 are left free.) The I2C controllers, SPI and the LEDC use no interrupt: they poll. SYSTIMER's interrupts
 // are level interrupts on the S3 (soc_caps.h SOC_SYSTIMER_INT_LEVEL 1; soc/interrupts.h still names them ..._EDGE_...).
 // The handlers run one at a time (the level-1 entry runs them at PS.INTLEVEL 1), all at the same level.
 
@@ -88,8 +93,11 @@ static inline int esp_is_pin(int pin)
 // The console is on UART0 too (esp32s3_uart.c): the devkit's "UART" port, ESP-IDF's console on the S3 by default
 #define ESP_CONSOLE_UART 1
 
-// The S3's own: UART0's interrupt for the console, and the interrupt that takes nothing (a core's internal one)
+// The S3's own: UART0's interrupt for the console, the uart event's and the Uart ports' receive interrupts
+// (esp32s3_serial.c), and the interrupt that takes nothing (a core's internal one)
 #define S3_LINE_UART0 8
+#define S3_LINE_UART_EVENT 5
+#define S3_LINE_UART_RECEIVE 12
 #define S3_LINE_NONE 6u
 
 // The interrupt matrix's map register of a source for core 0: base + 4 * source (ESP-IDF's interrupt_core0_reg.h; the

@@ -34,6 +34,12 @@ namespace ChipSharp.Runtime.Esp32s3;
 /// UART0 too (<see cref="ConsoleFileName"/> makes the text, shared with the other runtimes).</item>
 /// <item><see cref="UartFileName"/>: UART0, the console's second port: 115200 baud from the crystal, set up on its first
 /// use; the devkit's "UART" port.</item>
+/// <item><see cref="SerialFileName"/>: ChipSharp.Hardware's Uart: UART0 (shared with the console), UART1 and UART2 (any pin
+/// through the GPIO matrix), receive buffers and the uart event.</item>
+/// <item>The shared layer's buses and outputs (<see cref="EspressifRuntime.BusFileNames"/>): I2C0 and I2C1, GP-SPI2 and
+/// GP-SPI3, the LEDC's 8 channels, with this chip's data in <see cref="ChipHeaderFileName"/>.</item>
+/// <item><see cref="AdcFileName"/>: ChipSharp.Hardware's Adc: ADC1 and ADC2 one at a time through their RTC controllers,
+/// and the temperature sensor.</item>
 /// </list>
 /// The program runs from SRAM1, where the ROM loads it (the code at its instruction-bus addresses, the rest at its
 /// data-bus ones): the image at flash offset 0x0, every segment loaded where it runs, its entry <c>chipsharp_reset</c>
@@ -62,6 +68,12 @@ public sealed class Esp32s3Runtime : IArchRuntime
     /// <summary>The C file with UART0 as the console's second port.</summary>
     public const string UartFileName = "esp32s3_uart.c";
 
+    /// <summary>The C file with Uart's ports (UART0 to UART2) and the uart event.</summary>
+    public const string SerialFileName = "esp32s3_serial.c";
+
+    /// <summary>The C file with the SAR ADCs and the temperature sensor (Adc).</summary>
+    public const string AdcFileName = "esp32s3_adc.c";
+
     /// <summary>The C file with Console.Write and Console.WriteLine, shared with the other runtimes (src/ChipSharp.Runtime.Shared).</summary>
     public const string ConsoleFileName = "chipsharp_console.c";
 
@@ -74,8 +86,9 @@ public sealed class Esp32s3Runtime : IArchRuntime
 
     /// <summary>
     /// The Xtensa start-up and helpers (with the heap, for a target with one), the chip's first steps and its headers, the
-    /// shared Espressif layer with the chip's data, the console's text, the text of floats and UART0 (the linker leaves
-    /// out of a program what it does not use; the events' handlers, only the program's own entries).
+    /// shared Espressif layer with the chip's data, the console's text, the text of floats, UART0, the serial ports, the ADCs
+    /// and the layer's buses and PWM (the linker leaves out of a program what it does not use; the events' handlers, only
+    /// the program's own entries).
     /// </summary>
     public RuntimeSources Startup(TargetDescription target)
     {
@@ -89,7 +102,7 @@ public sealed class Esp32s3Runtime : IArchRuntime
             Source(RegistersFileName), Source(InterruptsFileName), Source(PinsFileName), Source(ChipHeaderFileName),
             .. EspressifRuntime.Sources(ChipHeaderFileName),
             Source(BootFileName), Source(AppDescFileName), Source(UartFileName), Source(ConsoleFileName),
-            .. EspressifRuntime.BusFileNames.Select(EspressifRuntime.Source),
+            Source(SerialFileName), Source(AdcFileName), .. EspressifRuntime.BusFileNames.Select(EspressifRuntime.Source),
             .. xtensa.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
         ]);
     }

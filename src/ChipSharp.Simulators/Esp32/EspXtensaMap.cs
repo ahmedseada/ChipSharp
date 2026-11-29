@@ -142,7 +142,7 @@ internal sealed record EspXtensaMap
             [EspSource.Gpio] = 16, [EspSource.GpioNmi] = 17, [EspSource.FromCpu0] = 79, [EspSource.Uart0] = 27,
             [EspSource.Tg0T0] = 50, [EspSource.Tg0T1] = 51, [EspSource.Tg0Wdt] = 52, [EspSource.Tg1T0] = 53,
             [EspSource.Tg1T1] = 54, [EspSource.Tg1Wdt] = 55, [EspSource.RtcCore] = 39, [EspSource.SystimerTarget0] = 57,
-            [EspSource.UsbSerialJtag] = 96,
+            [EspSource.UsbSerialJtag] = 96, [EspSource.Uart1] = 28, [EspSource.Uart2] = 29,
         },
         GpioLayout = EspGpioLayout.Esp32s3,
         RtcIntEna = 0x40,

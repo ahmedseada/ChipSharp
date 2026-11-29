@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- The runtime of ESP32-S3 programs (the ESP32-S3-DevKitC-1): the chip's first steps (its watchdogs stopped, core 1 kept in
-       reset), its registers, UART0 as the console's second port, and its data for the shared Espressif layer (pins,
-       SYSTIMER's delays, clock and events, the console on the USB Serial/JTAG port, the failures); on top of the Xtensa
-       runtime -->
+       reset), its registers, UART0 as the console's second port, UART0-2 for Uart, the SAR ADCs and the temperature
+       sensor, and its data for the shared Espressif layer (pins, SYSTIMER's delays, clock and events, the console on the
+       USB Serial/JTAG port, the failures, I2C, SPI and PWM); on top of the Xtensa runtime -->
   <ItemGroup>
     <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
     <ProjectReference Include="..\ChipSharp.Runtime.Xtensa\ChipSharp.Runtime.Xtensa.csproj" />
@@ -15,6 +15,8 @@
     <EmbeddedResource Include="esp32s3_boot.c" LogicalName="esp32s3_boot.c" />
     <EmbeddedResource Include="esp32s3_chip.h" LogicalName="esp32s3_chip.h" />
     <EmbeddedResource Include="esp32s3_uart.c" LogicalName="esp32s3_uart.c" />
+    <EmbeddedResource Include="esp32s3_serial.c" LogicalName="esp32s3_serial.c" />
+    <EmbeddedResource Include="esp32s3_adc.c" LogicalName="esp32s3_adc.c" />
     <!-- the application description, the same on the ESP32 and the ESP32-S3 -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Esp32\esp32_app_desc.c" LogicalName="esp32_app_desc.c" />
     <!-- Console.Write and Console.WriteLine, and float and double as text, shared with the other runtimes -->

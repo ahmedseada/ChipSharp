@@ -386,7 +386,8 @@ public sealed class Ch32v003Chip : SimulatedChip, IRiscVBus
                 deadline = Math.Min(limit, _nextPeripheralEvent);
             }
 
-            if (_cpu.Waiting || Ticks >= deadline)
+            // StepLimit: an event a peripheral queued meanwhile (a register write's) for before the deadline
+            if (_cpu.Waiting || Ticks >= deadline || Ticks >= StepLimit)
             {
                 break;
             }

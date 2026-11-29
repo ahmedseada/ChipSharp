@@ -26,6 +26,11 @@
 // (U0TXD, U0RXD), RX with its input and pull-up on, as the reset leaves them. The registers are the S3's (UART_CLK_CONF
 // in the UART, its CLKDIV, CONF0 and CONF1, RX_TOUT_THRHD in MEM_CONF); no register needs UART_REG_UPDATE (ESP-IDF's
 // uart_ll.h for the S3 has none).
+//
+// UART0 is also ChipSharp.Hardware.Uart's port 0 (esp32s3_serial.c), as the Pico's UART0 is its console's and its Uart's:
+// once a program opens it, the port runs at the program's speed, the console writes there at that speed too (it does not
+// set the port up again: chipsharp_s3_uart0_started), and what arrives goes to the port's buffer, from which the console
+// reads too (chipsharp_s3_uart0_take, which Open sets: a pointer, so that a program without Uart links none of its code).
 
 #include "chipsharp_hardware.h"
 #include "esp32s3_chip.h"
@@ -46,8 +51,13 @@
 // The TX FIFO's 128 bytes
 #define TX_FIFO_BYTES 128u
 
-static unsigned int uart_started;
+// UART0 is set up, by the console or by Uart.Open(0, ...) (esp32s3_serial.c)
+unsigned int chipsharp_s3_uart0_started;
 static unsigned int uart_listening; // UART0's interrupt is routed and enabled
+
+// Set by Uart.Open(0, ...): the next byte of the port's buffer, or -1; the port's interrupt fills the buffer and ends the
+// console's wait
+chipsharp_i32 (*chipsharp_s3_uart0_take)(void);
 
 static int tx_busy(void)
 {
@@ -84,12 +94,12 @@ static void uart_start(void)
     UART0_INT_CLR = 0xffffffffu;
     select_uart(TX_PIN, 0);
     select_uart(RX_PIN, IO_MUX_GPIO0_FUN_WPU_MASK);
-    uart_started = 1;
+    chipsharp_s3_uart0_started = 1;
 }
 
 void chipsharp_esp_uart_console_write(const char *bytes, unsigned int count)
 {
-    if (!uart_started)
+    if (!chipsharp_s3_uart0_started)
     {
         uart_start();
     }
@@ -106,7 +116,12 @@ void chipsharp_esp_uart_console_write(const char *bytes, unsigned int count)
 
 chipsharp_i32 chipsharp_esp_uart_console_receive(void)
 {
-    if (!uart_started)
+    if (chipsharp_s3_uart0_take != 0)
+    {
+        return chipsharp_s3_uart0_take();
+    }
+
+    if (!chipsharp_s3_uart0_started)
     {
         uart_start();
     }
@@ -129,10 +144,16 @@ void chipsharp_isr_irq8(void)
 }
 
 // The next byte wakes Console.Read. The caller looks at the FIFO again after this: a byte that came before the clear
-// below is there, and one after it raises the interrupt.
+// below is there, and one after it raises the interrupt. While the program has the port (Uart.Open), its own interrupt
+// fills the buffer and wakes the console.
 void chipsharp_esp_uart_console_listen(void)
 {
-    if (!uart_started)
+    if (chipsharp_s3_uart0_take != 0)
+    {
+        return;
+    }
+
+    if (!chipsharp_s3_uart0_started)
     {
         uart_start();
     }
@@ -153,7 +174,7 @@ void chipsharp_esp_uart_console_listen(void)
 // The program stops: what UART0 was given goes out on the line first (nothing, if the console never wrote).
 void chipsharp_esp_uart_console_drain(void)
 {
-    if (uart_started)
+    if (chipsharp_s3_uart0_started)
     {
         while (tx_busy())
         {

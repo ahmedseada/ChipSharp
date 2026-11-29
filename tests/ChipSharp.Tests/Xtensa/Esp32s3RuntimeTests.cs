@@ -76,8 +76,10 @@ public sealed partial class Esp32s3RuntimeTests
         var s3 = Targets.Load("esp32s3-devkitc");
         var level1 = Convert.ToUInt32(s3.Setting("xtensa.level1Interrupts")![2..], 16);
         var s3Lines = Lines(Esp32s3Runtime.Source(Esp32s3Runtime.ChipHeaderFileName).Content);
-        Assert.Equal(["ESP_LINE_DELAY", "ESP_LINE_PIN_EVENT", "ESP_LINE_TIMER_EVENT", "ESP_LINE_USB_RECEIVE", "S3_LINE_UART0"],
-            s3Lines.Keys.Order());
+        Assert.Equal(["ESP_LINE_DELAY", "ESP_LINE_PIN_EVENT", "ESP_LINE_TIMER_EVENT", "ESP_LINE_USB_RECEIVE", "S3_LINE_UART0",
+            "S3_LINE_UART_EVENT", "S3_LINE_UART_RECEIVE"], s3Lines.Keys.Order());
+        // the uart event's line is the target's
+        Assert.Equal(s3.Setting("interrupts.uart.irq"), s3Lines["S3_LINE_UART_EVENT"].ToString(CultureInfo.InvariantCulture));
         Assert.All(s3Lines, line =>
         {
             Assert.True((level1 >> line.Value & 1) != 0, $"{line.Key} {line.Value} is not level 1");
