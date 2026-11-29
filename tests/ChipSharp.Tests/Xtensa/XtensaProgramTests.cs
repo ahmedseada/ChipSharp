@@ -10,7 +10,7 @@ namespace ChipSharp.Tests.Xtensa;
 /// with the tests' console (<see cref="XtensaBuild.ConsoleSink"/>), and one that makes objects is refused, with the
 /// whole-program pass saying so place by place, then links with a heap of 96 KB given (the shared allocator and
 /// collector, the scan that spills the register windows). The ESP32's run in chipsim (the conformance suite) and QEMU
-/// (<see cref="EspImages.Esp32RuntimeQemuTests"/>).
+/// (<see cref="Qemu.Esp32RuntimeQemuTests"/>).
 /// </summary>
 public sealed class XtensaProgramTests : IDisposable
 {

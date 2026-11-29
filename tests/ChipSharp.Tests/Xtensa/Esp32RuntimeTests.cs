@@ -13,7 +13,7 @@ namespace ChipSharp.Tests.Xtensa;
 /// esp32-devkitc: the pins the board keeps refused before the program runs, the one CPU clock the runtime runs at, what a
 /// program links (only what it uses), and the RTC pads' pulls in chipsim's esp32, which models them as the chip has them
 /// (RTCIO's RUE and RDE; IO_MUX's FUN_WPU and FUN_WPD do nothing there: ESP32 errata GPIO-3.6). The runtime's runs are
-/// the conformance suite's esp32-devkitc cases (chipsim) and <see cref="EspImages.Esp32RuntimeQemuTests"/> (QEMU).
+/// the conformance suite's esp32-devkitc cases (chipsim) and <see cref="Qemu.Esp32RuntimeQemuTests"/> (QEMU).
 /// </summary>
 public sealed class Esp32RuntimeTests : IDisposable
 {
