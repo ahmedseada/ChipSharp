@@ -8,21 +8,17 @@ namespace ChipSharp.Tests.Simulators;
 /// <summary>
 /// The tools the Xtensa simulator's tests build and check with: Espressif's clang (esp-clang: CHIPSHARP_ESP_CLANG, else
 /// D:\Tools\esp-clang\esp-clang\bin\clang.exe), its ld.lld and llvm-objdump next to it, and Espressif's QEMU, the
-/// independent reference (CHIPSHARP_ESP_QEMU, else D:\Tools\esp-qemu\qemu\bin\qemu-system-xtensa.exe, else
-/// qemu-system-xtensa on the PATH). Each says why it is missing, for the tests to skip with.
+/// independent reference, as <see cref="Qemu.QemuTools"/> finds it and <see cref="Qemu.XtensaQemu"/> runs it. Each says
+/// why it is missing, for the tests to skip with.
 /// </summary>
 internal static class XtensaTools
 {
     private const string DefaultClang = @"D:\Tools\esp-clang\esp-clang\bin\clang.exe";
-    private const string DefaultQemu = @"D:\Tools\esp-qemu\qemu\bin\qemu-system-xtensa.exe";
 
     public static string Clang { get; } = Environment.GetEnvironmentVariable("CHIPSHARP_ESP_CLANG") is { Length: > 0 } clang
         ? clang
         : DefaultClang;
 
-    public static string Qemu { get; } = Environment.GetEnvironmentVariable("CHIPSHARP_ESP_QEMU") is { Length: > 0 } qemu
-        ? qemu
-        : File.Exists(DefaultQemu) ? DefaultQemu : OnPath("qemu-system-xtensa") ?? DefaultQemu;
 
     /// <summary>An LLVM tool next to esp-clang: ld.lld, llvm-objdump.</summary>
     public static string Tool(string name) =>
@@ -34,16 +30,7 @@ internal static class XtensaTools
         : $"Espressif's clang (esp-clang, with ld.lld) is not at '{Clang}': install it there, or set CHIPSHARP_ESP_CLANG to its clang.exe.");
 
     /// <summary>Why the tests cannot run Xtensa programs on Espressif's QEMU here, or null.</summary>
-    public static Lazy<string?> MissingQemu { get; } = new(() => MissingClang.Value ?? (File.Exists(Qemu)
-        ? null
-        : $"Espressif's QEMU is not at '{Qemu}': install it there, or set CHIPSHARP_ESP_QEMU to its qemu-system-xtensa.exe."));
-
-    private static string? OnPath(string name)
-    {
-        var file = OperatingSystem.IsWindows() ? name + ".exe" : name;
-        return (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator)
-            .Select(folder => Path.Combine(folder.Trim('"'), file)).FirstOrDefault(File.Exists);
-    }
+    public static Lazy<string?> MissingQemu { get; } = new(() => MissingClang.Value ?? Qemu.QemuTools.MissingQemu.Value);
 }
 
 /// <summary>A theory that builds Xtensa programs with esp-clang, each case in a collection of its own: skipped without esp-clang.</summary>
@@ -399,50 +386,22 @@ internal sealed class XtensaProgram
         Simulation.Run(new SimulationOptions { Chip = Chip, Image = Elf, Milliseconds = milliseconds }, setUp: setUp);
 
     /// <summary>
-    /// Runs the program on Espressif's QEMU (-machine esp32 or esp32s3, -kernel, semihosting for its exit): UART0's text
-    /// and the exit code (0 when main returned; QEMU is stopped after <paramref name="seconds"/>).
+    /// Runs the program on Espressif's QEMU (<see cref="Qemu.XtensaQemu"/>: -machine esp32 or esp32s3, -kernel): UART0's
+    /// text and the exit code, 0 when main returned (the CPU at the WAITI after "finish"), 2 when an unexpected exception
+    /// stopped it (at the BREAK of "unexpected"), -1 when <paramref name="seconds"/> of the wall clock ran out first. The
+    /// start-up's SIMCALL is a NOP there, as on the chips, without -semihosting.
     /// </summary>
-    public Task<(int ExitCode, string Uart)> RunQemuAsync(int seconds = 60) => RunQemuAsync(Chip, Elf, seconds);
-
-    /// <summary>
-    /// Runs <paramref name="elf"/> on Espressif's QEMU's <paramref name="chip"/> (esp32, esp32s3) as
-    /// <see cref="RunQemuAsync(int)"/> does: UART0's text (in a file next to the .elf) and QEMU's exit code, what the
-    /// program gave semihosting's exit (-1 when it was stopped after <paramref name="seconds"/>).
-    /// </summary>
-    public static async Task<(int ExitCode, string Uart)> RunQemuAsync(string chip, string elf, int seconds = 60)
+    public async Task<(int ExitCode, string Uart)> RunQemuAsync(int seconds = 60)
     {
-        var folder = Path.GetDirectoryName(Path.GetFullPath(elf))!;
-        var output = Path.Combine(folder, "qemu-uart.txt");
-        File.Delete(output);
-        var start = new ProcessStartInfo(XtensaTools.Qemu)
+        var run = await Qemu.XtensaQemu.RunAsync(new Qemu.QemuOptions
         {
-            WorkingDirectory = folder,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
-        foreach (var argument in (string[])["-machine", chip, "-nographic", "-kernel", Path.GetFileName(elf), "-serial",
-            "file:qemu-uart.txt", "-monitor", "none", "-semihosting"])
-        {
-            start.ArgumentList.Add(argument);
-        }
-
-        using var process = Process.Start(start) ?? throw new InvalidOperationException("QEMU did not start.");
-        var stdout = process.StandardOutput.ReadToEndAsync();
-        var stderr = process.StandardError.ReadToEndAsync();
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(seconds));
-        try
-        {
-            await process.WaitForExitAsync(timeout.Token);
-        }
-        catch (OperationCanceledException)
-        {
-            process.Kill(entireProcessTree: true);
-            await process.WaitForExitAsync();
-        }
-
-        await Task.WhenAll(stdout, stderr);
-        return (process.HasExited ? process.ExitCode : -1, File.Exists(output) ? await File.ReadAllTextAsync(output) : "");
+            Machine = Qemu.QemuMachine.Get(Chip),
+            Kernel = Elf,
+            HaltFunction = "finish",
+            FailureFunction = "unexpected",
+            Milliseconds = seconds * 1000.0,
+            WallClock = TimeSpan.FromSeconds(seconds),
+        });
+        return (run.Stop switch { Qemu.QemuStop.Finished => 0, Qemu.QemuStop.Failed => 2, _ => -1 }, run.Text);
     }
 }

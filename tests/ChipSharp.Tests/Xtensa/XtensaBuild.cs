@@ -119,14 +119,14 @@ internal static class XtensaBuild
     public static GeneratedFile ConsoleSink { get; } = Sink();
 
     /// <summary>
-    /// The tests' console for a run in Espressif's QEMU as well as in chipsim, the same .elf in both: each byte goes to
-    /// UART0's FIFO once it has room (UART0 as the ROM leaves it, 115200 baud), and the program's end is semihosting's
-    /// exit (SIMCALL, which the chips and chipsim take for a NOP) with what chipsharp_entry returned, or 3 for the failure
-    /// stop, once UART0 has sent what it holds; the board's target with <see cref="QemuLinkFlags"/>, which put these ends
-    /// in the runtime's way.
+    /// The tests' console on UART0, for a run in Espressif's QEMU (the backend suite's esp32-devkitc+qemu and
+    /// esp32s3-devkitc+qemu, until the chips' runtimes have their console) and in chipsim, the same .elf in both: each
+    /// byte goes to UART0's FIFO once it has room (UART0 as the ROM leaves it, 115200 baud), and the bytes it still holds
+    /// go out before the program stops, at its end and at the failure stop (whose BREAK ends a simulator's run), through
+    /// the wrappers <see cref="QemuLinkFlags"/> put in the runtime's way.
     /// </summary>
     public static GeneratedFile QemuSink(string board) => new("xtensa_test_console.c", $$"""
-        // The tests' console for QEMU and chipsim: UART0, and semihosting's exit at the end.
+        // The tests' console on UART0, for QEMU and chipsim.
         #define UART0 {{(board == "esp32s3-devkitc" ? "0x60000000u" : "0x3FF40000u")}}
         #define REG(address) (*(volatile unsigned int *)(address))
 
@@ -143,18 +143,12 @@ internal static class XtensaBuild
             }
         }
 
-        // SYS_exit (1) with the code: QEMU stops with it; a NOP on the chips. First the bytes UART0 still holds go out
-        // (ESP-IDF's uart_ll_is_tx_idle: TXFIFO_CNT 0, and the transmitter's ST_UTX_OUT idle), as a failure stop's
-        // BREAK ends a simulator's run
-        static void chipsharp_test_exit(int code)
+        // UART0 has sent every byte (ESP-IDF's uart_ll_is_tx_idle: TXFIFO_CNT 0, and the transmitter's ST_UTX_OUT idle)
+        static void chipsharp_test_console_drain(void)
         {
             while (((REG(UART0 + 0x1C) >> 16) & 0xFF) != 0 || {{(board == "esp32s3-devkitc" ? "((REG(UART0 + 0x6C) >> 4) & 0xF) != 0" : "((REG(UART0 + 0x1C) >> 24) & 0xF) != 0")}})
             {
             }
-
-            register int call __asm__("a2") = 1;
-            register int value __asm__("a3") = code;
-            __asm__ volatile("simcall" : : "r"(call), "r"(value) : "memory");
         }
 
         int __real_chipsharp_entry(void);
@@ -164,15 +158,15 @@ internal static class XtensaBuild
         int __wrap_chipsharp_entry(void)
         {
             int code = __real_chipsharp_entry();
-            chipsharp_test_exit(code);
+            chipsharp_test_console_drain();
             return code;
         }
 
         // the failure stop calls it before its BREAK (--wrap=chipsharp_before_halt)
         void __wrap_chipsharp_before_halt(void)
         {
+            chipsharp_test_console_drain();
             __real_chipsharp_before_halt();
-            chipsharp_test_exit(3);
         }
         """);
 

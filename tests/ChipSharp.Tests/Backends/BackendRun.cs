@@ -33,7 +33,7 @@ internal sealed record BackendOutcome(string? Skipped, string? Why, ProgramRun? 
 /// Builds a program for a target of <see cref="BackendTargets"/> and runs it: on the PC as chipsharp build does it, for
 /// the target's code generator, and with .NET; on an SDCC chip through the C code generator and SDCC with the tests'
 /// startup and console (<see cref="ChipConsole"/>), on the ESP32-C5, the CH32V003, the ESP32 and the ESP32-S3 through
-/// llvm, in chipsim, in process.
+/// llvm, in chipsim, in process, and on the ESP32 and the ESP32-S3 through llvm in Espressif's QEMU.
 /// </summary>
 internal static class BackendRun
 {
@@ -52,6 +52,7 @@ internal static class BackendRun
             "esp32c5" => OnTheEsp32c5(target, file, source, folder),
             "ch32v003" => OnTheCh32v003(target, file, source, folder),
             "esp32" or "esp32s3" => OnTheXtensa(target, file, source, folder),
+            { } chip when chip.StartsWith("qemu:", StringComparison.Ordinal) => await InQemuAsync(target, file, source, folder),
             _ => OnTheChip(target, file, source, folder),
         };
         if (outcome.Skipped is not null)
@@ -220,29 +221,93 @@ internal static class BackendRun
     /// </summary>
     private static BackendOutcome OnTheXtensa(BackendTarget target, string file, string source, string folder)
     {
-        var assembly = CSharpCompiler.Compile(source, file);
-        var description = XtensaBuild.WithConsole(target.Target, XtensaBuild.Heap(target.Target));
-        var analysis = XtensaBuild.Check(assembly, file, description);
-        if (!analysis.IsSupported)
+        var (program, skip) = BuildForXtensa(target, file, source, folder, XtensaBuild.ConsoleSink, []);
+        if (skip is not null)
         {
-            return BackendOutcome.Skip(BackendSkips.Classify(analysis), analysis.Summary);
+            return skip;
         }
 
-        XtensaProgram program;
-        try
-        {
-            program = XtensaBuild.Build(assembly, file, Path.Combine(folder, target.Name), description);
-        }
-        catch (ChipSharpException e) when (BackendSkips.Classify(e.Message) is var reason && reason != BackendSkips.Other)
-        {
-            return BackendOutcome.Skip(reason, e.Message);
-        }
-
-        var run = XtensaBuild.Run(program, target.Target, ChipMilliseconds);
+        var run = XtensaBuild.Run(program!, target.Target, ChipMilliseconds);
         var errors = run.Ended ? "" : run.ToString();
         return run.Called.Contains("chipsharp_stack_overflow")
             ? BackendOutcome.Skip(BackendSkips.Stack, errors)
             : new BackendOutcome(null, null, new ProgramRun(run.Output, run.Ended ? 0 : 1, errors), null);
+    }
+
+    /// <summary>
+    /// The program built for the ESP32 or the ESP32-S3 with the tests' console (<paramref name="sink"/>, and its
+    /// <paramref name="linkFlags"/>) and, if it makes objects, the heap of <see cref="XtensaBuild.Heap"/>; or why the
+    /// chip does not take it.
+    /// </summary>
+    private static (XtensaProgram? Program, BackendOutcome? Skip) BuildForXtensa(BackendTarget target, string file, string source,
+        string folder, GeneratedFile sink, IReadOnlyList<string> linkFlags)
+    {
+        var assembly = CSharpCompiler.Compile(source, file);
+        var description = XtensaBuild.WithConsole(target.Target, XtensaBuild.Heap(target.Target), linkFlags);
+        var analysis = XtensaBuild.Check(assembly, file, description);
+        if (!analysis.IsSupported)
+        {
+            return (null, BackendOutcome.Skip(BackendSkips.Classify(analysis), analysis.Summary));
+        }
+
+        try
+        {
+            return (XtensaBuild.Build(assembly, file, Path.Combine(folder, target.Name), description, sink), null);
+        }
+        catch (ChipSharpException e) when (BackendSkips.Classify(e.Message) is var reason && reason != BackendSkips.Other)
+        {
+            return (null, BackendOutcome.Skip(reason, e.Message));
+        }
+    }
+
+    /// <summary>
+    /// The program built for the ESP32 or the ESP32-S3 as chipsharp build builds it (the llvm code generator for xtensa,
+    /// the chip's runtime, the images), and run in Espressif's QEMU (<see cref="Qemu.XtensaQemu.OptionsFor"/>: the ELF as
+    /// QEMU loads it, or the ROM-direct image as the chip's ROM boots it): what it writes to UART0, the console, is what it
+    /// prints; it ends at the runtime's halt. Until the chip's runtime implements the hardware contract (its console
+    /// among it: <see cref="Qemu.XtensaTargets.Missing"/>), the program is built with the tests' console on UART0
+    /// (<see cref="XtensaBuild.QemuSink"/>) and a heap, as <see cref="OnTheXtensa"/> builds it for chipsim.
+    /// </summary>
+    private static async Task<BackendOutcome> InQemuAsync(BackendTarget target, string file, string source, string folder)
+    {
+        string image;
+        if (Qemu.XtensaTargets.Missing(target.Target) is null)
+        {
+            var dll = CSharpCompiler.CompileToFile(source, Path.Combine(folder, "dll", file + ".dll"));
+            try
+            {
+                image = ChipSharpBuilder.Build(dll, new BuildOptions
+                {
+                    Target = target.Target,
+                    Engine = target.Engine,
+                    TargetsFolder = ShippedTargets,
+                    OutputFolder = Path.Combine(folder, target.Name),
+                }).OutputPath;
+            }
+            catch (ChipSharpException e)
+            {
+                return BackendOutcome.Skip(BackendSkips.Classify(e.Message), e.Message);
+            }
+        }
+        else
+        {
+            var (program, skip) = BuildForXtensa(target, file, source, folder, XtensaBuild.QemuSink(target.Target),
+                XtensaBuild.QemuLinkFlags);
+            if (skip is not null)
+            {
+                return skip;
+            }
+
+            image = program!.Elf;
+        }
+
+        var machine = Qemu.QemuMachine.Get(target.Chip!["qemu:".Length..]);
+        var run = await Qemu.XtensaQemu.RunAsync(Qemu.XtensaQemu.OptionsFor(machine, image) with
+        {
+            Milliseconds = ChipMilliseconds,
+        });
+        var ended = run.Stop == Qemu.QemuStop.Finished;
+        return new BackendOutcome(null, null, new ProgramRun(run.Uart0, ended ? 0 : 1, ended ? "" : run.ToString()), null);
     }
 
     private static BackendOutcome OnTheChip(BackendTarget target, string file, string source, string folder)

@@ -11,7 +11,7 @@ namespace ChipSharp.Tests.Xtensa;
 /// refused, as the targets have no heap yet, with the whole-program pass saying so place by place, and links with the
 /// heap of <see cref="XtensaBuild.Heap"/> (the shared allocator and collector, the scan that spills the register
 /// windows). The backend conformance suite runs them in chipsim's esp32 and esp32s3 against .NET
-/// (<see cref="BackendConformanceTests"/>), a slice of them in QEMU too (<see cref="XtensaQemuCorpusTests"/>).
+/// (<see cref="BackendConformanceTests"/>), and in QEMU.
 /// </summary>
 public sealed class XtensaProgramTests : IDisposable
 {
