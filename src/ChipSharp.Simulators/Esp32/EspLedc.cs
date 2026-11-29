@@ -226,7 +226,7 @@ internal sealed class EspLedc(SimulatedChip chip, Func<long> apbHertz)
         var version = ++timer.Version;
         if (counting)
         {
-            timer.Epoch = chip.Ticks;
+            timer.Start = chip.Ticks;
             Period(timer, version);
         }
         else
@@ -242,7 +242,11 @@ internal sealed class EspLedc(SimulatedChip chip, Func<long> apbHertz)
     /// <summary>Whether the LEDC's clock is on (DPORT's LEDC_CLK_EN): its timers count only then.</summary>
     public Func<bool> ClocksOn { get; set; } = () => true;
 
-    /// <summary>A period of the timer starts now: its pending settings, then each of its channels' period.</summary>
+    /// <summary>
+    /// A period of the timer starts (at <see cref="Timer.Start"/>, exact: the event that runs this may come a little after
+    /// it, when the CPU's instruction ends, and the periods do not carry that on): its pending settings, then each of its
+    /// channels' period.
+    /// </summary>
     private void Period(Timer timer, int version)
     {
         if (version != timer.Version)
@@ -256,18 +260,20 @@ internal sealed class EspLedc(SimulatedChip chip, Func<long> apbHertz)
             timer.Pending = null;
         }
 
-        var period = Math.Max(1, timer.PeriodTicks(this));
+        var start = timer.Start;
+        var period = Math.Max(1, timer.PeriodExact(this));
         var counts = 1L << timer.Active.Bits;
         foreach (var channel in _channels.Where(c => TimerOf(c) == timer.Number))
         {
-            ChannelPeriod(channel, timer, period, counts);
+            ChannelPeriod(channel, timer, start, period, counts);
         }
 
-        timer.Epoch = chip.Ticks;
-        chip.At(chip.Ticks + period, () => Period(timer, version));
+        timer.Epoch = (long)Math.Round(start);
+        timer.Start = start + period;
+        chip.At(Math.Max(chip.Ticks, (long)Math.Round(timer.Start)), () => Period(timer, version));
     }
 
-    private void ChannelPeriod(Channel channel, Timer timer, long period, long counts)
+    private void ChannelPeriod(Channel channel, Timer timer, double periodStart, double period, long counts)
     {
         if (channel.StartPeriods > 0)
         {
@@ -304,10 +310,10 @@ internal sealed class EspLedc(SimulatedChip chip, Func<long> apbHertz)
             return;
         }
 
-        var start = chip.Ticks;
-        var rise = start + (long)Math.Round((double)period * Math.Min(hpoint, counts) / counts);
-        var fall = start + (long)Math.Round((double)period * Math.Min(hpoint + dutyCounts, counts) / counts);
-        if (rise <= start)
+        var start = (long)Math.Round(periodStart);
+        var rise = (long)Math.Round(periodStart + period * Math.Min(hpoint, counts) / counts);
+        var fall = (long)Math.Round(periodStart + period * Math.Min(hpoint + dutyCounts, counts) / counts);
+        if (rise <= Math.Max(start, chip.Ticks))
         {
             Set(channel, true);
         }
@@ -323,9 +329,9 @@ internal sealed class EspLedc(SimulatedChip chip, Func<long> apbHertz)
             });
         }
 
-        if (fall < start + period)
+        if (fall < (long)Math.Round(periodStart + period))
         {
-            chip.At(fall, () =>
+            chip.At(Math.Max(chip.Ticks, fall), () =>
             {
                 if (version == channel.Version)
                 {
@@ -371,9 +377,15 @@ internal sealed class EspLedc(SimulatedChip chip, Func<long> apbHertz)
 
         public long Epoch { get; set; }
 
+        /// <summary>The tick (exact) the next period starts at.</summary>
+        public double Start { get; set; }
+
         /// <summary>The period in ticks of 16 MHz: 2^bits counts of divider/256 clock cycles.</summary>
-        public long PeriodTicks(EspLedc ledc) => (long)Math.Round((double)(1L << Active.Bits) * Active.Divider / 256 *
-            SimulatedChip.TicksPerSecond / ledc.ClockHertz(this));
+        public long PeriodTicks(EspLedc ledc) => (long)Math.Round(PeriodExact(ledc));
+
+        /// <summary>The period in ticks of 16 MHz, exact.</summary>
+        public double PeriodExact(EspLedc ledc) => (double)(1L << Active.Bits) * Active.Divider / 256 *
+            SimulatedChip.TicksPerSecond / ledc.ClockHertz(this);
 
         /// <summary>LEDC_xSTIMERn_VALUE: the count now.</summary>
         public long Count(EspLedc ledc)

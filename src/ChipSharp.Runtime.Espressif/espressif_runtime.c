@@ -30,13 +30,16 @@
 static unsigned long long ticks_at_start;
 
 // SYSTIMER: its clocks on (the chip's), unit 0 counting (it keeps counting while the core is stopped by a debugger: no
-// STALL_EN), alarm 0 (the delays) routed to its CPU interrupt with its interrupt on (it is only ever armed for a delay;
-// alarm 1, the timer event's, is set up when a program starts it, espressif_events.c).
+// STALL_EN of core 0; nor of core 1, which does not run on the S3 and would hold the count still if the bit were set,
+// as ESP-IDF clears it for a core that does not run, esp_timer_impl_systimer.c: 0 after reset, but the boot before may
+// have set it; the C5 has the bit but no core 1), alarm 0 (the delays) routed to its CPU interrupt with its interrupt on
+// (it is only ever armed for a delay; alarm 1, the timer event's, is set up when a program starts it, espressif_events.c).
 static void start_systimer(void)
 {
     esp_systimer_clock_on();
-    SYSTIMER_CONF = (SYSTIMER_CONF & ~SYSTIMER_CONF_TIMER_UNIT0_CORE0_STALL_EN_MASK) | SYSTIMER_CONF_CLK_EN_MASK
-        | SYSTIMER_CONF_TIMER_UNIT0_WORK_EN_MASK;
+    SYSTIMER_CONF = (SYSTIMER_CONF & ~(SYSTIMER_CONF_TIMER_UNIT0_CORE0_STALL_EN_MASK
+            | SYSTIMER_CONF_TIMER_UNIT0_CORE1_STALL_EN_MASK))
+        | SYSTIMER_CONF_CLK_EN_MASK | SYSTIMER_CONF_TIMER_UNIT0_WORK_EN_MASK;
     SYSTIMER_TARGET0_CONF = 0; // target mode, compared with unit 0
     SYSTIMER_TARGET1_CONF = 0;
     SYSTIMER_INT_CLR = SYSTIMER_INT_CLR_TARGET0_INT_CLR_MASK | SYSTIMER_INT_CLR_TARGET1_INT_CLR_MASK;
