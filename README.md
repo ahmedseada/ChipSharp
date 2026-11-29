@@ -500,7 +500,7 @@ and the corpora, through llvm and in the VM. What differs is in its two board fi
 - **Flashing**: `chipsharp flash ... -t nano` runs avrdude as for the Uno, at the bootloader's speed
   (`avrdude -c arduino -p atmega328p -P COM7 -b 115200 -D -U flash:w:...:i`; `-b 57600` for `-t nano-old-bootloader`).
   Without `--port` it finds the board by its USB serial chip, the FT232RL (USB 0403:6001) or the CH340G (1a86:7523),
-  as it finds an Uno; the chip's DTR line resets the ATmega328P into its bootloader. A Nano that does not answer at
+  as it finds an Uno; that chip's DTR line resets the ATmega328P into its bootloader, as on the Uno. A Nano that does not answer at
   115200 baud (`did not answer as its bootloader should`) likely has the old bootloader: flash it with
   `-t nano-old-bootloader`. On Windows a CH340G needs WCH's driver first.
 - **Wokwi** has the board as `wokwi-arduino-nano`, and loads the `.hex` as it does the Uno's. The Nano's own examples
