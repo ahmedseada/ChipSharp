@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "author": "ChipSharp",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-ds1307",
+      "id": "rtc",
+      "top": -100,
+      "left": 160,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-lcd1602",
+      "id": "lcd",
+      "top": 120,
+      "left": 160,
+      "attrs": {
+        "pins": "i2c"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "esp:21",
+      "lcd:SDA",
+      "magenta",
+      []
+    ],
+    [
+      "esp:22",
+      "lcd:SCL",
+      "purple",
+      []
+    ],
+    [
+      "esp:5V",
+      "lcd:VCC",
+      "red",
+      []
+    ],
+    [
+      "lcd:GND",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "esp:21",
+      "rtc:SDA",
+      "magenta",
+      []
+    ],
+    [
+      "esp:22",
+      "rtc:SCL",
+      "purple",
+      []
+    ],
+    [
+      "esp:5V",
+      "rtc:5V",
+      "red",
+      []
+    ],
+    [
+      "rtc:GND",
+      "esp:GND.3",
+      "black",
+      []
+    ],
+    [
+      "esp:TX",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "esp:RX",
+      "$serialMonitor:TX",
+      "",
+      []
+    ]
+  ],
+  "dependencies": {}
+}

@@ -32,8 +32,13 @@ namespace ChipSharp.Tests.Xtensa;
 /// <param name="SafePins">The GPIOs the examples may wire: those chipsharp check leaves a program and nothing else on the board needs.</param>
 /// <param name="ConsolePins">The GPIOs the runtime itself sets up for the console (the S3's UART0 RX), not the circuit's.</param>
 /// <param name="MemoryReport">What chipsharp build's memory line looks like.</param>
+/// <param name="SpecialPins">
+/// The pins beyond <paramref name="SafePins"/> an example may wire, which its README explains (an example that needs more
+/// pins than the safe ones), by example.
+/// </param>
 internal sealed partial record XtensaExamples(string Prefix, string Target, string Chip, EspChip Esp, string WokwiPart,
-    string Console, string? SecondConsole, IReadOnlyList<int> SafePins, IReadOnlyList<int> ConsolePins, Regex MemoryReport)
+    string Console, string? SecondConsole, IReadOnlyList<int> SafePins, IReadOnlyList<int> ConsolePins, Regex MemoryReport,
+    IReadOnlyDictionary<string, int[]> SpecialPins)
 {
     /// <summary>
     /// The ESP32-DevKitC: the pins chipsharp check takes (targets/board/esp32-devkitc.json) but the strapping pins (0, 2,
@@ -41,7 +46,10 @@ internal sealed partial record XtensaExamples(string Prefix, string Target, stri
     /// 34-39; the console is UART0, which Wokwi's serial monitor takes from the part's TX and RX.
     /// </summary>
     public static XtensaExamples Esp32 { get; } = new("esp32-", "esp32-devkitc", "esp32", EspChip.Esp32, "board-esp32-devkit-c-v4",
-        "UART0", null, [4, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33], [], Esp32MemoryReport());
+        "UART0", null, [4, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33], [], Esp32MemoryReport(),
+        // the LCD traffic light's 14 pins: three of its segments on the strapping pins 2 and 12, which a segment to GND
+        // keeps low as at reset, and on JTAG's 13
+        new Dictionary<string, int[]> { ["esp32-lcd-traffic-light"] = [2, 12, 13] });
 
     /// <summary>
     /// The ESP32-S3-DevKitC-1: the pins chipsharp check takes (targets/board/esp32s3-devkitc.json) but the strapping pins
@@ -51,7 +59,7 @@ internal sealed partial record XtensaExamples(string Prefix, string Target, stri
     /// </summary>
     public static XtensaExamples Esp32s3 { get; } = new("esp32s3-", "esp32s3-devkitc", "esp32s3", EspChip.Esp32s3,
         "board-esp32-s3-devkitc-1", "USB", "UART0", [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 21, 47], [43, 44],
-        Esp32s3MemoryReport());
+        Esp32s3MemoryReport(), new Dictionary<string, int[]>());
 
     /// <summary>What a build of an example printed: its two images, and what it takes of the chip.</summary>
     public sealed record Built(string Name, string Bin, string Rom, string Size, long Bytes)
@@ -108,13 +116,13 @@ internal sealed partial record XtensaExamples(string Prefix, string Target, stri
     /// </summary>
     public SimulationResult RunReadme(Built example)
     {
-        var options = ReadmeOptions(example.Name);
-        var run = Simulation.Run(SimulationOptions.Parse(Chip, [example.Rom, .. options]));
-        Assert.True(run.ExitCode == 0, $"{example}\n{run}");
-        Assert.True(run.Stopped.EndsWith(" ms of simulated time have passed", StringComparison.Ordinal)
-            || run.Stopped.StartsWith("stopped: the program has finished", StringComparison.Ordinal), $"{example}\n{run}");
+        var run = Run(example, ReadmeOptions(example.Name));
 
-        var set = run.Pins.Select(pin => Gpio(pin.Pin)).Where(gpio => !ConsolePins.Contains(gpio)).ToHashSet();
+        // the pins it set up: those it drove or read, and those a PWM output drives (measured, not listed as changes)
+        var set = run.Pins.Select(pin => Gpio(pin.Pin))
+            .Concat(run.Lines.Select(line => PwmPin().Match(line)).Where(m => m.Success)
+                .Select(m => int.Parse(m.Groups["gpio"].Value, CultureInfo.InvariantCulture)))
+            .Where(gpio => !ConsolePins.Contains(gpio)).ToHashSet();
         Assert.Equal(ReadmePins(example.Name).Order(), set.Order());
         Assert.Equal(DiagramPins(example.Name).Order(), set.Order());
         if (SecondConsole is not null)
@@ -122,6 +130,19 @@ internal sealed partial record XtensaExamples(string Prefix, string Target, stri
             Assert.Equal(Text(run), Encoding.ASCII.GetString(run.SerialOf(SecondConsole)));
         }
 
+        return run;
+    }
+
+    /// <summary>
+    /// Runs the example's ROM-direct image in chipsim with these options (chipsim's own, after the image); it must run for
+    /// the whole time, or until it waits for nothing more to come, never stopped by a failure.
+    /// </summary>
+    public SimulationResult Run(Built example, IReadOnlyList<string> options)
+    {
+        var run = Simulation.Run(SimulationOptions.Parse(Chip, [example.Rom, .. options]));
+        Assert.True(run.ExitCode == 0, $"{example}\n{run}");
+        Assert.True(run.Stopped.EndsWith(" ms of simulated time have passed", StringComparison.Ordinal)
+            || run.Stopped.StartsWith("stopped: the program has finished", StringComparison.Ordinal), $"{example}\n{run}");
         return run;
     }
 
@@ -226,7 +247,8 @@ internal sealed partial record XtensaExamples(string Prefix, string Target, stri
                 var other = end == from ? to : from;
                 Assert.True(name.StartsWith("GND.", StringComparison.Ordinal) || name is "5V" or "3V3"
                     || (name == "TX" && other == "$serialMonitor:RX") || (name == "RX" && other == "$serialMonitor:TX")
-                    || (name.All(char.IsAsciiDigit) && SafePins.Contains(int.Parse(name, CultureInfo.InvariantCulture))),
+                    || (name.All(char.IsAsciiDigit) && (SafePins.Contains(int.Parse(name, CultureInfo.InvariantCulture))
+                        || SpecialPins.GetValueOrDefault(example, []).Contains(int.Parse(name, CultureInfo.InvariantCulture)))),
                     $"{example}: {from} to {to}");
             }
         }
@@ -286,6 +308,9 @@ internal sealed partial record XtensaExamples(string Prefix, string Target, stri
 
         return [.. words];
     }
+
+    [GeneratedRegex(@"^\[\s*[0-9.]+ ms\] GPIO(?<gpio>\d+) PWM ")]
+    private static partial Regex PwmPin();
 
     [GeneratedRegex(@"`(\d+)`")]
     private static partial Regex BackQuotedNumber();
