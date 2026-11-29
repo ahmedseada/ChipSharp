@@ -10,8 +10,8 @@ namespace ChipSharp.Tests.Backends;
 /// target of <see cref="BackendTargets"/> prints, byte for byte, what .NET prints for it. On the PC through the llvm
 /// code generator (host) and the C one (host-c), as chipsharp build builds; on the simulated PFS154 and STM8S103
 /// through C and SDCC, with the tests' startup and console (<see cref="ChipConsole"/>); on the simulated ESP32-C5 as
-/// chipsharp build builds it, and on the simulated CH32V003 through llvm, its console on USART1
-/// (<see cref="BackendRun"/>). A program a target cannot take
+/// chipsharp build builds it, on the simulated CH32V003 through llvm, its console on USART1, and on the simulated ESP32
+/// and ESP32-S3 through llvm, with the tests' console in RAM and a heap (<see cref="BackendRun"/>). A program a target cannot take
 /// (no heap, a double of 32 bits, too little memory, a runtime function the chip's runtime is still to have) is
 /// skipped exactly for the reason <see cref="BackendSkips"/> gives, and only then; one that prints otherwise by what the
 /// chip is (16-bit nint, big-endian memory) runs to its end and prints as many lines, as its list says.
@@ -33,6 +33,8 @@ public sealed class BackendConformanceTests : IDisposable
 
     public static TheoryData<string, string> OnTheCh32v003 => Cases(target => target.Chip == "ch32v003");
 
+    public static TheoryData<string, string> OnTheXtensaChips => Cases(target => target.Chip is "esp32" or "esp32s3");
+
     [HostTheory]
     [MemberData(nameof(OnThePc))]
     public Task Each_program_through_each_backend_on_the_PC_prints_what_dotnet_prints(string target, string program) =>
@@ -52,6 +54,11 @@ public sealed class BackendConformanceTests : IDisposable
     [MemberData(nameof(OnTheCh32v003))]
     public Task Each_program_through_llvm_on_the_simulated_CH32V003_prints_what_dotnet_prints(string target, string program) =>
         PrintsWhatDotnetPrints(target, program);
+
+    [Xtensa.XtensaTheory]
+    [MemberData(nameof(OnTheXtensaChips))]
+    public Task Each_program_through_llvm_on_the_simulated_ESP32_and_ESP32_S3_prints_what_dotnet_prints(string target,
+        string program) => PrintsWhatDotnetPrints(target, program);
 
     /// <summary>
     /// The skips and the differences name only targets and programs there are (one taken out of the corpora leaves the

@@ -14,6 +14,7 @@ using ChipSharp.Tests.Lowering;
 using ChipSharp.Tests.Sdcc;
 using ChipSharp.Tests.Strings;
 using ChipSharp.Tests.Support;
+using ChipSharp.Tests.Xtensa;
 using ChipSharp.Toolchain.Sdcc;
 
 namespace ChipSharp.Tests.Backends;
@@ -31,8 +32,8 @@ internal sealed record BackendOutcome(string? Skipped, string? Why, ProgramRun? 
 /// <summary>
 /// Builds a program for a target of <see cref="BackendTargets"/> and runs it: on the PC as chipsharp build does it, for
 /// the target's code generator, and with .NET; on an SDCC chip through the C code generator and SDCC with the tests'
-/// startup and console (<see cref="ChipConsole"/>), on the ESP32-C5 and the CH32V003 through llvm, in chipsim, in
-/// process.
+/// startup and console (<see cref="ChipConsole"/>), on the ESP32-C5, the CH32V003, the ESP32 and the ESP32-S3 through
+/// llvm, in chipsim, in process.
 /// </summary>
 internal static class BackendRun
 {
@@ -50,6 +51,7 @@ internal static class BackendRun
             null => await OnThePcAsync(target, file, source, folder),
             "esp32c5" => OnTheEsp32c5(target, file, source, folder),
             "ch32v003" => OnTheCh32v003(target, file, source, folder),
+            "esp32" or "esp32s3" => OnTheXtensa(target, file, source, folder),
             _ => OnTheChip(target, file, source, folder),
         };
         if (outcome.Skipped is not null)
@@ -206,6 +208,39 @@ internal static class BackendRun
         var errors = run.Ended ? "" : $"{run.Simulation.Stopped} (exit code {run.Simulation.ExitCode}){Environment.NewLine}" +
             run.Simulation.Output;
         return run.Called.Contains(CStackChecks.OverflowSymbol)
+            ? BackendOutcome.Skip(BackendSkips.Stack, errors)
+            : new BackendOutcome(null, null, new ProgramRun(run.Output, run.Ended ? 0 : 1, errors), null);
+    }
+
+    /// <summary>
+    /// The program built for the ESP32 or the ESP32-S3 (the llvm code generator for xtensa, the xtensa runtime and the
+    /// chip's, a heap of <see cref="XtensaBuild.Heap"/> for a program that makes objects) with the tests' console, and
+    /// run in chipsim's esp32 or esp32s3: what it writes to the console is what it prints. A stack check that finds the
+    /// stack run out (chipsharp_stack_overflow) is the reason the chip does not take it.
+    /// </summary>
+    private static BackendOutcome OnTheXtensa(BackendTarget target, string file, string source, string folder)
+    {
+        var assembly = CSharpCompiler.Compile(source, file);
+        var description = XtensaBuild.WithConsole(target.Target, XtensaBuild.Heap(target.Target));
+        var analysis = XtensaBuild.Check(assembly, file, description);
+        if (!analysis.IsSupported)
+        {
+            return BackendOutcome.Skip(BackendSkips.Classify(analysis), analysis.Summary);
+        }
+
+        XtensaProgram program;
+        try
+        {
+            program = XtensaBuild.Build(assembly, file, Path.Combine(folder, target.Name), description);
+        }
+        catch (ChipSharpException e) when (BackendSkips.Classify(e.Message) is var reason && reason != BackendSkips.Other)
+        {
+            return BackendOutcome.Skip(reason, e.Message);
+        }
+
+        var run = XtensaBuild.Run(program, target.Target, ChipMilliseconds);
+        var errors = run.Ended ? "" : run.ToString();
+        return run.Called.Contains("chipsharp_stack_overflow")
             ? BackendOutcome.Skip(BackendSkips.Stack, errors)
             : new BackendOutcome(null, null, new ProgramRun(run.Output, run.Ended ? 0 : 1, errors), null);
     }

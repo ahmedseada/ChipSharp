@@ -402,9 +402,16 @@ internal sealed class XtensaProgram
     /// Runs the program on Espressif's QEMU (-machine esp32 or esp32s3, -kernel, semihosting for its exit): UART0's text
     /// and the exit code (0 when main returned; QEMU is stopped after <paramref name="seconds"/>).
     /// </summary>
-    public async Task<(int ExitCode, string Uart)> RunQemuAsync(int seconds = 60)
+    public Task<(int ExitCode, string Uart)> RunQemuAsync(int seconds = 60) => RunQemuAsync(Chip, Elf, seconds);
+
+    /// <summary>
+    /// Runs <paramref name="elf"/> on Espressif's QEMU's <paramref name="chip"/> (esp32, esp32s3) as
+    /// <see cref="RunQemuAsync(int)"/> does: UART0's text (in a file next to the .elf) and QEMU's exit code, what the
+    /// program gave semihosting's exit (-1 when it was stopped after <paramref name="seconds"/>).
+    /// </summary>
+    public static async Task<(int ExitCode, string Uart)> RunQemuAsync(string chip, string elf, int seconds = 60)
     {
-        var folder = Path.GetDirectoryName(Elf)!;
+        var folder = Path.GetDirectoryName(Path.GetFullPath(elf))!;
         var output = Path.Combine(folder, "qemu-uart.txt");
         File.Delete(output);
         var start = new ProcessStartInfo(XtensaTools.Qemu)
@@ -415,8 +422,8 @@ internal sealed class XtensaProgram
             UseShellExecute = false,
             CreateNoWindow = true,
         };
-        foreach (var argument in (string[])["-machine", Chip, "-nographic", "-kernel", "program.elf", "-serial", "file:qemu-uart.txt",
-            "-monitor", "none", "-semihosting"])
+        foreach (var argument in (string[])["-machine", chip, "-nographic", "-kernel", Path.GetFileName(elf), "-serial",
+            "file:qemu-uart.txt", "-monitor", "none", "-semihosting"])
         {
             start.ArgumentList.Add(argument);
         }

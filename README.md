@@ -1164,13 +1164,36 @@ program can compute but not yet print or blink (`chipsharp check` refuses what n
   interrupts land in the middle of float code and deep calls, the window exceptions spill and reload thousands of
   frames, and an index out of range ends at `break 1, 15`. The conformance adapter for QEMU and chipsim's Xtensa core
   are the milestone's other parts.
+- **The corpus runs.** Every program of the test corpora (the samples and the language and library corpora, 159
+  programs) is built for both boards and run in chipsim, each printing byte for byte what .NET prints: **159 of 159 on
+  the ESP32 and 159 of 159 on the ESP32-S3**, those that make objects (65) with a heap, the rest without (the backend
+  conformance suite's `esp32-devkitc` and `esp32s3-devkitc`, 318 cases, one to one and a half minutes on 16 threads).
+  Nothing is skipped: doubles, 64-bit division, the transcendental functions, text of every kind, try/finally and
+  throw's text, recursion through the register windows, a 40 KB array on the stack, the collector after the windows'
+  spill, all run. Until the chips' runtimes have their console (UART0, wave 1) a program prints on the tests' console,
+  which keeps the text in RAM for the simulator to take out (`XtensaBuild.ConsoleSink`); and until the targets have a
+  heap, a program with objects is built with one of **128 KB on the ESP32** (its 192 KB of DRAM less the 16 KB stack
+  leave 48 KB for the constants and variables; the corpus needs 18 KB at most, 4.1 KB of it the tests' console) and
+  **256 KB on the ESP32-S3** (its 389.75 KB less the stack leave 117.75 KB for the code, constants and variables, which
+  share SRAM1; the corpus needs 73 KB at most), values for the targets to take. The independent check is Espressif's
+  QEMU: 17 programs of the paths a simulator could get wrong (float in the FPU, double, Math's functions and 64-bit
+  division in software, try/finally, recursion, strings, the collector, a jump table) are built with the console on
+  UART0 and run, the same `.elf`, in QEMU and in chipsim, which both print what .NET prints, and an index out of range,
+  a stack that runs out and an exception nothing catches stop at the failure stop in both after the same text
+  (`XtensaQemuCorpusTests`); run once over the whole corpus that way, QEMU and chipsim printed what .NET prints for all
+  318. The sizes, measured on the corpus (with the tests' console, 4.1 KB of DRAM, and ESP-IDF's 256-byte application
+  description): code in IRAM from 2.4 KB (`samples/Square`, 1 KB of it the vectors) to 68.5 KB (`TimeSpan/Members`),
+  7.5 KB the median, the S3's within 44 bytes of the ESP32's; the constants and variables from 144 bytes to 13.6 KB
+  (`samples/MathFunctions`, Math's tables), 408 bytes the median; `samples/Collections` is 24.7 KB of code with the heap
+  and the collector.
 - **Tests** (`tests/ChipSharp.Tests/Xtensa`): the target files and what they inherit; esp-clang's discovery; the linker
   scripts; the `.elf` of a program on both boards (the vectors at IRAM's start, the description the lowest segment's
   first bytes, every loaded segment clear of the ROM's memory, the S3's data after its code, no segment with the ELF's
   headers); the windowed code and the start-up as esp-clang's `llvm-objdump` reads them; the dispatch; `chipsharp
   build`'s `.elf`, `Name.bin` and `Name.rom.bin`; a program with the heap and the spill; every program of the corpora
-  linked for both chips (those with objects with a 96 KB heap given); the headers made from the SVDs. They are skipped,
-  saying why, without esp-clang.
+  linked for both chips, with nothing but code in IRAM (its bus takes no byte loads), those with objects with the heap
+  above; the corpus in QEMU; the headers made from the SVDs. They are skipped, saying why, without esp-clang (and the
+  QEMU ones without QEMU).
 
 ## CH32V003
 
@@ -2461,8 +2484,9 @@ both ways, and the ways a run stops. The C code generator's tests run every samp
 the values where C and C# part ways, through `host-c` and `host` against C#, and compile and link the C for both chips
 with SDCC. The backend conformance suite runs every program of every corpus through every backend, on the PC, on
 both simulated SDCC chips (see [PFS154 and STM8S103](#pfs154-and-stm8s103-through-c-and-sdcc)), on the simulated
-ESP32-C5 and on the simulated CH32V003 (see [What runs on the CH32V003](#what-runs-on-the-ch32v003)), and measures what
-narrowing saves on the SDCC chips.
+ESP32-C5, on the simulated CH32V003 (see [What runs on the CH32V003](#what-runs-on-the-ch32v003)) and on the simulated
+ESP32 and ESP32-S3 (see [ESP32 and ESP32-S3 (Xtensa)](#esp32-and-esp32-s3-xtensa)), and measures what narrowing saves
+on the SDCC chips.
 The SDCC chips' float routines are checked against .NET on the PC, a million random values for each, and on the
 simulated STM8 in chipsim and in uCsim (see [Floats on the two chips](#floats-on-the-two-chips)).
 

@@ -1,6 +1,4 @@
 using System.Text;
-using ChipSharp.Simulators;
-using ChipSharp.Simulators.Esp32;
 using ChipSharp.Tests.Support;
 using ChipSharp.Tests.Xtensa;
 
@@ -39,22 +37,41 @@ public sealed class Esp32SampleSimulatorTests : IDisposable
         var source = File.ReadAllText(Path.Combine(Samples.Folder, sample + ".cs"));
         var target = XtensaBuild.WithConsole(board);
         var program = XtensaBuild.Build(source, sample, _scratch, target);
-        var console = program.File.Symbols["chipsharp_test_console"];
-        var count = program.File.Symbols["chipsharp_test_console_count"];
 
-        var run = Simulation.Run(new SimulationOptions
-        {
-            Chip = board == "esp32-devkitc" ? "esp32" : "esp32s3",
-            Image = program.Elf,
-            Milliseconds = 5000,
-        });
+        var run = XtensaBuild.Run(program, board, 5000);
 
-        var chip = (EspXtensaChip)run.Chip;
-        var length = (int)Math.Min(chip.Read(count, 4), 4096);
-        var text = Encoding.UTF8.GetString([.. Enumerable.Range(0, length).Select(i => (byte)chip.Read(console + (uint)i, 1))]);
-        Assert.True(run.ExitCode == 0 && run.Stopped.StartsWith("stopped: the program has finished", StringComparison.Ordinal),
-            $"{run}\nconsole: {text}");
+        var text = run.Text;
+        Assert.True(run.Ended, run.ToString());
         Assert.Equal(Encoding.UTF8.GetString(Samples.ExpectedOutput(sample)).Replace("\r\n", "\n", StringComparison.Ordinal),
             text.Replace("\r\n", "\n", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// The tests' console keeps 4 KB: each time it fills, the run's hook at chipsharp_test_console_flush takes the text
+    /// out, so a longer text comes out whole and in order.
+    /// </summary>
+    [XtensaTheory]
+    [InlineData("esp32-devkitc")]
+    [InlineData("esp32s3-devkitc")]
+    public void A_text_longer_than_the_tests_console_comes_out_whole_in_chipsim(string board)
+    {
+        const string source = """
+            using System;
+            class Program
+            {
+                static void Main()
+                {
+                    for (int line = 0; line < 1000; line++) Console.WriteLine("line " + line + " of the text");
+                }
+            }
+            """;
+        var program = XtensaBuild.Build(source, "LongText", _scratch, XtensaBuild.WithConsole(board, XtensaBuild.Heap(board)));
+
+        var run = XtensaBuild.Run(program, board, 5000);
+
+        Assert.True(run.Ended, run.ToString());
+        var expected = string.Concat(Enumerable.Range(0, 1000).Select(line => $"line {line} of the text\n"));
+        Assert.True(expected.Length > 4 * XtensaBuild.ConsoleSize);
+        Assert.Equal(expected, run.Text.Replace("\r\n", "\n", StringComparison.Ordinal));
     }
 }
