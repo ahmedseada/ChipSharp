@@ -303,6 +303,45 @@ public sealed class Esp32s3StrictPeripheralTests : IDisposable
         Assert.Equal("done\r\n0\r\n", Encoding.ASCII.GetString(run.SerialOf("USB")));
     }
 
+    /// <summary>
+    /// Before each reading the runtime sets the SAR's reference (DREF 4) and initial code (the eFuses', ADC calib V1:
+    /// chipsim's chip has 2200 for ADC1 and 2130 for ADC2 at 12 dB) over the analog I2C bus, as ESP-IDF's adc_oneshot_read
+    /// does, and the temperature sensor's range, TSENS_DAC 15 (the offset 0 its formula takes), by the bus master's
+    /// registers, as the ROM's rom_i2c_writeReg_Mask does (no ROM call). Before, it wrote none of them: chipsim says a
+    /// chip's readings would then be off. And the bus's SAR block takes no write while ANA_CONFIG masks it.
+    /// </summary>
+    [XtensaFact]
+    public void The_ADCs_reference_and_initial_code_and_the_sensors_range_go_over_the_analog_I2C_bus()
+    {
+        var image = Build("AnalogI2c", """
+            using ChipSharp.Hardware;
+
+            // a write to the SAR block (DREF 2) with ANA_CONFIG as after reset: lost
+            Registers.Write(0x6000E000u, 0x69u | (2u << 8) | (0x20u << 16) | (1u << 24) | (1u << 26));
+            Adc.Input(1);
+            Adc.Input(12);
+            Console.WriteLine(Adc.Read(1));
+            Console.WriteLine(Adc.Read(12));
+            Console.WriteLine(Adc.Read(1));
+            Console.WriteLine((int)(Adc.Temperature() * 10));
+            """);
+
+        var run = Simulation.Run(SimulationOptions.Parse("esp32s3",
+            [image, "--ms", "100", "--adc", "GPIO1=0.5V", "--adc", "GPIO12=1.55V"]));
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        Assert.Equal("660\r\n2047\r\n660\r\n250\r\n", Encoding.ASCII.GetString(run.SerialOf("USB")));
+        Assert.Contains(run.Lines, line => line.Contains("analog I2C: a write to the SAR block (0x69) on host 0", StringComparison.Ordinal)
+            && line.EndsWith("so the write is lost", StringComparison.Ordinal));
+        Assert.Equal(
+            ["analog I2C: SAR ADC1 DREF 4", "analog I2C: SAR ADC1 initial code 2048", "analog I2C: SAR ADC1 initial code 2200",
+                "analog I2C: SAR ADC2 DREF 4", "analog I2C: SAR ADC2 initial code 2048", "analog I2C: SAR ADC2 initial code 2130",
+                "analog I2C: TSENS_DAC 15"],
+            run.After("analog I2C: ").Where(line => !line.Contains("lost", StringComparison.Ordinal)));
+        Assert.DoesNotContain(run.Lines, line => line.Contains("converts without", StringComparison.Ordinal)
+            || line.Contains("none of ESP-IDF's ranges", StringComparison.Ordinal));
+    }
+
     /// <summary>Builds C# (with ChipSharp.Hardware) for esp32s3-devkitc as <c>chipsharp build</c> does: the ROM-direct image's path.</summary>
     private string Build(string name, string source, bool ledc = false)
     {

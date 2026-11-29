@@ -274,7 +274,7 @@ static int timed_out(chipsharp_i32 bus)
 }
 
 // Waits until the bus is free (SR's BUS_BUSY clear), at most as long as a list of no bytes may take: whether it is.
-static int bus_free(chipsharp_i32 bus)
+__attribute__((noinline)) static int bus_free(chipsharp_i32 bus)
 {
     unsigned long long deadline = chipsharp_esp_ticks() + limit_for(bus, 0);
     while ((I2C(bus, I2C0_SR) & I2C0_SR_BUS_BUSY_MASK) != 0)
