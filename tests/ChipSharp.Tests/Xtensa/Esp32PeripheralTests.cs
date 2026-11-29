@@ -306,7 +306,7 @@ public sealed class Esp32PeripheralTests : IDisposable
         // each part's own functions (and static helpers) are only in the program that uses it
         string[][] parts =
         [
-            ["Uart", "ChipSharp_Runtime_UartOpen", "received", "console_take"],
+            ["Uart", "ChipSharp_Runtime_UartOpen", "received", "console_take", "ports", "watch_raised"],
             ["I2c", "ChipSharp_Runtime_I2cOpen", "start_controller", "recover"],
             ["Spi", "ChipSharp_Runtime_SpiOpen", "transact", "find_clock"],
             ["Adc", "ChipSharp_Runtime_AdcRead", "power_up", "convert1"],
@@ -322,8 +322,9 @@ public sealed class Esp32PeripheralTests : IDisposable
         }
 
         // every program: the stub the dispatch names for CPU interrupt 13, which calls through a pointer the first
-        // Uart.Open sets (the GPIO's interrupt 9 is the same), and nothing else of the serial ports
+        // Uart.Open sets (the GPIO's interrupt 9 is the same), and nothing else of the serial ports: not their buffers
         Assert.Contains("chipsharp_isr_irq13", symbols);
+        Assert.Contains("chipsharp_esp32_uart_handler", symbols);
         Assert.DoesNotContain("chipsharp_hardware_failure", part == "None" ? symbols : []);
     }
 

@@ -185,13 +185,14 @@ static void received(void)
 }
 
 // The handler of CPU interrupt 13, set by the first Uart.Open: the dispatch names chipsharp_isr_irq13 in every program, so
-// the handler itself is only reached through this pointer, and a program that opens no port has none of its code (the
-// GPIO's handler, esp32_runtime.c's chipsharp_isr_irq9, is the same).
-static void (*uart_handler)(void);
+// the handler itself is only reached through this pointer, and a program that opens no port has none of its code nor its
+// buffers (the GPIO's handler, esp32_runtime.c's chipsharp_isr_irq9, is the same). Not static: a static pointer that only
+// ever holds received lets clang call (and inline) received itself, which would link it into every program.
+void (*chipsharp_esp32_uart_handler)(void);
 
 void chipsharp_isr_irq13(void)
 {
-    uart_handler();
+    chipsharp_esp32_uart_handler();
 }
 
 // ---- Open --------------------------------------------------------------------------------------------------------
@@ -340,7 +341,7 @@ void ChipSharp_Runtime_UartOpen(chipsharp_i32 port, chipsharp_i32 tx, chipsharp_
     state->tail = 0;
     UART_REG(base, INT_CLR) = 0xffffffffu;
     UART_REG(base, INT_ENA) = RECEIVE_INTERRUPTS;
-    uart_handler = received;
+    chipsharp_esp32_uart_handler = received;
     esp32_route(uart->source, ESP32_CPU_UART);
     esp32_cpu_interrupt(ESP32_CPU_UART, 1);
     if (port == 0)
