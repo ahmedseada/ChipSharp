@@ -77,6 +77,7 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
     private readonly EspSpi[] _spi = [];
     private readonly EspSarAdc? _adc;
     private readonly AnalogInputs? _analog;
+    private readonly EspS3Peripherals? _s3;
     private uint _periphClock = 0xF9C1_E06F;
     private uint _periphReset;
     private readonly uint[] _intMap;
@@ -138,6 +139,12 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
         {
             _systimer = new Esp32c5Systimer(this, 0x0201_2251);
             _usb = new Esp32c5UsbSerialJtag(this, () => true, 0x0210_1200) { Changed = () => _replan = true };
+            // the S3's UART1 and UART2 run as UART0 does (events, interrupts, monitors); their registers, and the LEDC's,
+            // the I2C and SPI controllers', the ADCs' and their clocks', are the S3 peripherals'
+            _s3 = new EspS3Peripherals(this, _gpio, () => _apbHertz, () => _replan = true);
+            _uart1 = _s3.Uart1;
+            _uart2 = _s3.Uart2;
+            _gpio.Peripheral = _s3.PeripheralOnPin;
         }
         else
         {
@@ -205,17 +212,20 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
 
     public override SerialMonitor? SerialOutput => _uart.Output;
 
-    public override IReadOnlyList<ISerialInput> SerialInputs => _usb is not null ? [_uart, _usb]
+    public override IReadOnlyList<ISerialInput> SerialInputs => _s3 is not null ? [_uart, _usb!, _s3.Uart1, _s3.Uart2]
+        : _usb is not null ? [_uart, _usb]
         : _uart1 is not null && _uart2 is not null ? [_uart, _uart1, _uart2] : [_uart];
 
-    public override IReadOnlyList<SerialMonitor> SerialOutputs => _usb is not null ? [_uart.Output, _usb.Output]
+    public override IReadOnlyList<SerialMonitor> SerialOutputs => _s3 is not null
+        ? [_uart.Output, _usb!.Output, _s3.Uart1.Output, _s3.Uart2.Output]
+        : _usb is not null ? [_uart.Output, _usb.Output]
         : _uart1 is not null && _uart2 is not null ? [_uart.Output, _uart1.Output, _uart2.Output] : [_uart.Output];
 
-    public override IReadOnlyList<I2cBus> I2cBuses => [.. _i2c.Select(controller => controller.Bus)];
+    public override IReadOnlyList<I2cBus> I2cBuses => _s3?.I2cBuses ?? [.. _i2c.Select(controller => controller.Bus)];
 
-    public override IReadOnlyList<SpiBus> SpiBuses => [.. _spi.Select(controller => controller.Bus)];
+    public override IReadOnlyList<SpiBus> SpiBuses => _s3?.SpiBuses ?? [.. _spi.Select(controller => controller.Bus)];
 
-    public override AnalogInputs? Analog => _analog;
+    public override AnalogInputs? Analog => _s3?.Analog ?? _analog;
 
     // The ESP32's peripherals' GPIO matrix signals (soc/esp32 gpio_sig_map.h) and DPORT_PERIP_CLK_EN's (and _RST_EN's)
     // bits (dport_reg.h)
@@ -631,6 +641,11 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
             return _gpio.Read(address - m.Gpio);
         }
 
+        if (_s3 is not null && _s3.TryRead(address, out var s3Value))
+        {
+            return s3Value;
+        }
+
         if (_uart1 is not null && InBlock(address, m.Uart1, 0x1000))
         {
             if (address == m.Uart1)
@@ -789,6 +804,11 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
         if (InBlock(address, m.Gpio, 0x1000))
         {
             _gpio.Write(address - m.Gpio, value);
+            return;
+        }
+
+        if (_s3 is not null && _s3.TryWrite(address, value))
+        {
             return;
         }
 
@@ -1156,7 +1176,8 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
                 deadline = Math.Min(limit, _nextPeripheralEvent);
             }
 
-            if (_cpu.Waiting || Ticks >= deadline)
+            // StepLimit: an event a peripheral queued meanwhile (a register write's) for before the deadline
+            if (_cpu.Waiting || Ticks >= deadline || Ticks >= StepLimit)
             {
                 break;
             }

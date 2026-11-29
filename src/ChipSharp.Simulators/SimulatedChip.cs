@@ -23,6 +23,7 @@ public abstract class SimulatedChip
     private readonly PriorityQueue<(Action Action, bool External), (long Tick, long Order)> _events = new();
     private long _order;
     private int _externalEvents;
+    private long _stepLimit = long.MaxValue;
 
     /// <summary>The simulated time, in ticks of <see cref="TicksPerSecond"/>.</summary>
     public long Ticks { get; protected set; }
@@ -127,14 +128,27 @@ public abstract class SimulatedChip
     protected long NextEventTick => _events.TryPeek(out _, out var key) ? key.Tick : long.MaxValue;
 
     /// <summary>
+    /// The tick the running <see cref="Step"/> must stop at: the limit <see cref="Run"/> gave it (the next event, or the
+    /// run's end), pulled in when an event for an earlier tick is queued meanwhile (<see cref="At"/>: a peripheral's, from a
+    /// register write the step made). A chip whose step runs many instructions checks it after each, so that every event
+    /// runs on time, not when something else ends the step.
+    /// </summary>
+    protected long StepLimit => _stepLimit;
+
+    /// <summary>
     /// Runs <paramref name="action"/> at <paramref name="tick"/> (or as soon as the current instruction is done, when that
     /// has passed). <paramref name="external"/>: an event from outside the chip, which can wake it (an input, a byte sent).
+    /// The running step stops by then (<see cref="StepLimit"/>).
     /// </summary>
     public void At(long tick, Action action, bool external = false)
     {
         ArgumentNullException.ThrowIfNull(action);
         _events.Enqueue((action, external), (tick, _order++));
         _externalEvents += external ? 1 : 0;
+        if (tick < _stepLimit)
+        {
+            _stepLimit = tick;
+        }
     }
 
     /// <summary>Runs until the time is <paramref name="end"/> or the run stops (<see cref="StopReason"/>).</summary>
@@ -156,7 +170,8 @@ public abstract class SimulatedChip
 
             try
             {
-                Step(Math.Min(end, NextEventTick));
+                _stepLimit = Math.Min(end, NextEventTick);
+                Step(_stepLimit);
             }
             catch (ProgramFault fault)
             {

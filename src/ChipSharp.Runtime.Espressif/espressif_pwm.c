@@ -1,53 +1,54 @@
-// ChipSharp runtime for the Espressif ESP32-C5: PWM outputs, ChipSharp.Hardware.Pwm, on the LEDC (LED PWM controller).
+// ChipSharp runtime for Espressif's chips: PWM outputs, ChipSharp.Hardware.Pwm, on the LEDC (LED PWM controller), shared
+// by the ESP32-C5 and the ESP32-S3.
 //
-// Freestanding, like esp32c5_runtime.c. The LEDC (0x60007000) has 4 timers and 6 channels, all "low speed" (its registers
-// take a new setting at the next period, which is what the contract asks for). A channel makes a PWM signal from a
-// timer's count and goes to a pin through the GPIO matrix (the signals LEDC_LS_SIG_OUT0 to 5, numbers 0 to 5), so any of
-// GPIO0 to GPIO28 can be an output (the board's "pinFunctions.pwm" says which a program may use); up to 6 outputs at
-// once, on up to 4 different frequencies: outputs at the same frequency share a timer.
+// Freestanding, like the layer's other files. The LEDC has 4 timers and, on the C5, 6 channels (the S3: 8), all "low
+// speed" (their registers take a new setting at the next period, which is what the contract asks for; neither chip has
+// the ESP32's high-speed channels: soc_caps.h has no SOC_LEDC_SUPPORT_HS_MODE). A channel makes a PWM signal from a
+// timer's count and goes to a pin through the GPIO matrix (the signals LEDC_LS_SIG_OUT0 to 5 on the C5, 0 to 5; on the S3
+// 0 to 7, 73 to 80: ESP-IDF's gpio_sig_map.h), so any GPIO can be an output (the board's "pinFunctions.pwm" says which a
+// program may use); one output per channel, on up to 4 frequencies at once: outputs at the same frequency share a timer.
 //
-//   ChipSharp_Runtime_PwmOutput    Pwm.Output: a channel and a timer at the frequency (1 to 1000000 Hz), the pin low
+//   ChipSharp_Runtime_PwmOutput    Pwm.Output: a channel and a timer at the frequency, the pin low
 //   ChipSharp_Runtime_PwmDuty      Pwm.Duty: the part of each period the output is high, 0 to 1
 //   ChipSharp_Runtime_PwmPulse     Pwm.PulseMicroseconds: how long the output is high each period
 //   ChipSharp_Runtime_PwmStop      Pwm.Stop: the pin an input again, the channel and (when it was the last) the timer free
 //
-// A timer counts the crystal (the LEDC's clock source XTAL, 48 MHz) divided by CLK_DIV (a fraction: 10 bits and 8 fractional
-// bits) and wraps every 2^DUTY_RES counts: the frequency is the crystal over CLK_DIV * 2^DUTY_RES. The resolution is the
-// finest that fits: the highest DUTY_RES, 1 to 20, for which the divider is at least 1 (as ESP-IDF's
-// ledc_find_suitable_duty_resolution finds it): 15 bits at 1 kHz, 5 at 1 MHz. A channel's duty is a count of 0 to 2^DUTY_RES
-// (2^DUTY_RES is high all the time), its output high from the count HPOINT (0) for that many counts. The setting of a
-// channel is the one ESP-IDF's ledc_set_duty does (ledc_duty_config): the duty, its fade parameters for a step of one,
-// the number of fade ranges 1, then DUTY_START and PARA_UP, which the channel takes over at the end of the period.
+// A timer counts its clock source (the crystal on both: the C5's PCR_LEDC_SCLK_CONF XTAL, 48 MHz; the S3's LEDC_CONF
+// APB_CLK_SEL 3, XTAL_CLK, 40 MHz) divided by CLK_DIV (a fraction: 10 bits and 8 fractional bits, ESP-IDF's
+// LEDC_LL_FRACTIONAL_BITS) and wraps every 2^DUTY_RES counts: the frequency is the source over CLK_DIV * 2^DUTY_RES. The
+// resolution is the finest that fits: the highest DUTY_RES, 1 to the chip's widest (SOC_LEDC_TIMER_BIT_WIDTH: 20 on the
+// C5, 14 on the S3), for which the divider is at least 1 (as ESP-IDF's ledc_find_suitable_duty_resolution finds it). A
+// channel's duty is a count of 0 to 2^DUTY_RES (2^DUTY_RES is high all the time), its output high from the count HPOINT
+// (0) for that many counts. The setting of a channel is the one ESP-IDF's ledc_set_duty does (ledc_duty_config): the
+// duty, its fade parameters for a step of one (the chip's esp_ledc_one_step: the C5's in its gamma RAM, the S3's in
+// CONF1), then DUTY_START and PARA_UP, which the channel takes over at the end of the period.
 //
-// A pin the chip does not have, a frequency it cannot make, a seventh output or a fifth frequency, and a pin used before
-// Pwm.Output stop the program with a message (chipsharp_hardware_failure, espressif_failures.c).
+// What differs between the chips is their data (espressif.h lists it): the channels and their first signal, the widest
+// resolution, the timer register's fields (the C5's DUTY_RES has 5 bits, the S3's 4, and the fields above it move with
+// it), the clocks (the C5's PCR, the S3's SYSTEM_PERIP_CLK_EN0 and LEDC_CONF), the fade parameters' place, and the
+// frequencies a timer makes (the lowest is the source over 1024 * 2^widest, the divider's most: 1 Hz on the C5, 3 Hz on
+// the S3).
+//
+// A pin the chip does not have, a frequency it cannot make, an output too many or a fifth frequency, and a pin used
+// before Pwm.Output stop the program with a message (chipsharp_hardware_failure, espressif_failures.c).
 
 #include "chipsharp_hardware.h"
-#include "esp32c5_chip.h"
 #include "espressif.h"
-#include "esp32c5_bus.h"
 
-#define CHANNELS 6
+#define CHANNELS ESP_LEDC_CHANNELS
 #define TIMERS 4
-#define FREQUENCY_MIN 1
-#define FREQUENCY_MAX 1000000
-#define MAX_RESOLUTION 20u
+#define FREQUENCY_MIN ESP_LEDC_FREQUENCY_MIN
+#define FREQUENCY_MAX ESP_LEDC_FREQUENCY_MAX
+#define MAX_RESOLUTION ESP_LEDC_MAX_RESOLUTION
 
-// the registers of the LEDC by channel (0x14 apart: CONF0, HPOINT, DUTY, CONF1, DUTY_R) and timer (8 apart: CONF, VALUE)
+// the registers of the LEDC by channel (0x14 apart: CONF0, HPOINT, DUTY, CONF1, DUTY_R) and timer (8 apart: CONF, VALUE),
+// the same on both chips (their SVDs)
 #define CHANNEL_REG(channel, offset) (*(volatile uint32_t *)(LEDC_CH0_CONF0_ADDRESS + 0x14u * (unsigned int)(channel) + (offset)))
 #define CONF0 0x00u
 #define HPOINT 0x04u
 #define DUTY 0x08u
 #define CONF1 0x0cu
 #define TIMER_CONF(timer) (*(volatile uint32_t *)(LEDC_TIMER0_CONF_ADDRESS + 8u * (unsigned int)(timer)))
-#define GAMMA_CONF(channel) (*(volatile uint32_t *)(LEDC_CH0_GAMMA_CONF_ADDRESS + 4u * (unsigned int)(channel)))
-// the gamma RAM: 16 entries of 4 bytes a channel, from 0x60007400 (ESP-IDF's esp32c5.peripherals.ld: LEDC_GAMMA_RAM)
-#define GAMMA_ENTRY(channel, entry) (*(volatile uint32_t *)(0x60007400u + 64u * (unsigned int)(channel) + 4u * (entry)))
-
-// A fade range of one step: DUTY_INC 1 (bit 0), DUTY_CYCLE 1 (bits 1-10), SCALE 0 (11-20), DUTY_NUM 1 (21-30)
-#define STEP_RANGE (1u | (1u << 1) | (1u << 21))
-
-// the signal of channel n is n (ESP-IDF's gpio_sig_map.h: LEDC_LS_SIG_OUT0_IDX 0 ... 5)
 
 static unsigned int started;           // the LEDC's clocks are on
 static signed char channel_pin[CHANNELS];   // the pin a channel drives, or -1 (set by first use)
@@ -58,10 +59,10 @@ static unsigned int timer_users[TIMERS];    // the channels on it
 
 static void check_pin(chipsharp_i32 pin)
 {
-    if (pin < 0 || pin >= ESP_PIN_COUNT)
+    if (!esp_is_pin(pin))
     {
-        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: The ESP32-C5 has no GPIO {0}: its pins are GPIO0 "
-            "to GPIO28. (Parameter 'pin')", pin, 0, 0, 0);
+        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: The " ESP_CHIP_NAME " has no GPIO {0}: its pins "
+            "are " ESP_PINS_TEXT ". (Parameter 'pin')", pin, 0, 0, 0);
     }
 }
 
@@ -71,7 +72,7 @@ static int channel_of(chipsharp_i32 pin)
     check_pin(pin);
     for (int channel = 0; channel < CHANNELS; channel++)
     {
-        if (started && channel_pin[channel] == pin && ESP_GPIO_OUT_SEL(pin) == (unsigned int)channel)
+        if (started && channel_pin[channel] == pin && ESP_GPIO_OUT_SEL(pin) == ESP_LEDC_SIGNAL0 + (unsigned int)channel)
         {
             return channel;
         }
@@ -88,21 +89,16 @@ static void start_ledc(void)
         channel_pin[channel] = -1;
     }
 
-    // the register clock and a reset, the function clock the crystal, the gamma RAM powered (ESP-IDF's ledc_hal_init and
-    // ledc_ll_enable_*: PCR_LEDC_PD_CTRL resets with the memory forced down)
-    PCR_LEDC_CONF = PCR_LEDC_CONF_LEDC_CLK_EN_MASK | PCR_LEDC_CONF_LEDC_RST_EN_MASK;
-    PCR_LEDC_CONF = PCR_LEDC_CONF_LEDC_CLK_EN_MASK;
-    PCR_LEDC_PD_CTRL &= ~PCR_LEDC_PD_CTRL_LEDC_MEM_FORCE_PD_MASK;
-    PCR_LEDC_SCLK_CONF = PCR_LEDC_SCLK_CONF_LEDC_SCLK_SEL(0) | PCR_LEDC_SCLK_CONF_LEDC_SCLK_EN_MASK;
-    LEDC_CONF = LEDC_CONF_CLK_EN_MASK; // the register clock gate kept open: a setting takes effect without a read first
+    // the LEDC's clocks on, out of reset, its timers on the crystal (the chip's: espressif.h)
+    esp_ledc_start();
     started = 1;
 }
 
-// The highest resolution (1 to 20 bits) at which a divider of at least 1 makes the frequency, and the divider (Q10.8)
-// for it: crystal * 256 / (frequency * 2^bits).
+// The highest resolution (1 to the chip's widest) at which a divider of at least 1 makes the frequency, and the divider
+// (Q10.8) for it: source * 256 / (frequency * 2^bits).
 static unsigned int find_divider(unsigned int hertz, unsigned int *bits)
 {
-    unsigned int source = c5_xtal_hz();
+    unsigned int source = esp_ledc_source_hz();
     unsigned int resolution = 1;
     while (resolution < MAX_RESOLUTION && (source >> (resolution + 1u)) >= hertz)
     {
@@ -118,13 +114,13 @@ static void start_timer(int timer, unsigned int hertz)
 {
     unsigned int bits;
     unsigned int divider = find_divider(hertz, &bits);
-    unsigned int value = (bits << LEDC_TIMER0_CONF_TIMER_DUTY_RES_POS) | (divider << LEDC_TIMER0_CONF_CLK_DIV_TIMER_POS);
-    TIMER_CONF(timer) = value | LEDC_TIMER0_CONF_TIMER_PAUSE_MASK | LEDC_TIMER0_CONF_TIMER_RST_MASK;
-    TIMER_CONF(timer) = value | LEDC_TIMER0_CONF_TIMER_PAUSE_MASK;
-    TIMER_CONF(timer) = value | LEDC_TIMER0_CONF_TIMER_PARA_UP_MASK; // not paused: counting
+    unsigned int value = (bits << ESP_LEDC_TIMER_DUTY_RES_POS) | (divider << ESP_LEDC_TIMER_CLK_DIV_POS);
+    TIMER_CONF(timer) = value | ESP_LEDC_TIMER_PAUSE | ESP_LEDC_TIMER_RST;
+    TIMER_CONF(timer) = value | ESP_LEDC_TIMER_PAUSE;
+    TIMER_CONF(timer) = value | ESP_LEDC_TIMER_PARA_UP; // not paused: counting
     timer_bits[timer] = bits;
-    // the frequency it makes: crystal / (divider / 256 * 2^bits)
-    timer_hertz[timer] = (unsigned int)(((unsigned long long)c5_xtal_hz() << 8) / ((unsigned long long)divider << bits));
+    // the frequency it makes: source / (divider / 256 * 2^bits)
+    timer_hertz[timer] = (unsigned int)(((unsigned long long)esp_ledc_source_hz() << 8) / ((unsigned long long)divider << bits));
 }
 
 // Gives the channel its duty, in counts of its timer (0 to 2^bits), to start at the next period.
@@ -132,16 +128,10 @@ static void set_duty(int channel, unsigned int counts)
 {
     CHANNEL_REG(channel, HPOINT) = 0;
     CHANNEL_REG(channel, DUTY) = counts << 4; // 4 fractional bits
-    GAMMA_ENTRY(channel, 0) = STEP_RANGE;
-    for (unsigned int entry = 1; entry < 16u; entry++)
-    {
-        GAMMA_ENTRY(channel, entry) = 0; // random data left in the RAM would make the output wrong
-    }
-
-    GAMMA_CONF(channel) = 1u;
-    CHANNEL_REG(channel, CONF0) |= LEDC_CH0_CONF0_SIG_OUT_EN_CH_MASK;
-    CHANNEL_REG(channel, CONF1) |= LEDC_CH0_CONF1_DUTY_START_CH_MASK;
-    CHANNEL_REG(channel, CONF0) |= LEDC_CH0_CONF0_PARA_UP_CH_MASK;
+    esp_ledc_one_step(channel);
+    CHANNEL_REG(channel, CONF0) |= ESP_LEDC_SIG_OUT_EN;
+    CHANNEL_REG(channel, CONF1) |= ESP_LEDC_DUTY_START;
+    CHANNEL_REG(channel, CONF0) |= ESP_LEDC_PARA_UP;
 }
 
 void ChipSharp_Runtime_PwmStop(chipsharp_i32 pin)
@@ -161,13 +151,13 @@ void ChipSharp_Runtime_PwmStop(chipsharp_i32 pin)
 
         unsigned int enabled = esp_interrupts_off();
         // the signal off, idle low (ESP-IDF's ledc_stop), the pin an input as Pin.Input leaves it
-        CHANNEL_REG(channel, CONF0) = (CHANNEL_REG(channel, CONF0) & ~(LEDC_CH0_CONF0_SIG_OUT_EN_CH_MASK
-            | LEDC_CH0_CONF0_IDLE_LV_CH_MASK)) | LEDC_CH0_CONF0_PARA_UP_CH_MASK;
+        CHANNEL_REG(channel, CONF0) = (CHANNEL_REG(channel, CONF0) & ~(ESP_LEDC_SIG_OUT_EN | ESP_LEDC_IDLE_LV))
+            | ESP_LEDC_PARA_UP;
         channel_pin[channel] = -1;
         int timer = channel_timer[channel];
         if (--timer_users[timer] == 0)
         {
-            TIMER_CONF(timer) |= LEDC_TIMER0_CONF_TIMER_PAUSE_MASK;
+            TIMER_CONF(timer) |= ESP_LEDC_TIMER_PAUSE;
             timer_hertz[timer] = 0;
         }
 
@@ -182,8 +172,8 @@ void ChipSharp_Runtime_PwmOutput(chipsharp_i32 pin, chipsharp_i32 frequency)
     check_pin(pin);
     if (frequency < FREQUENCY_MIN || frequency > FREQUENCY_MAX)
     {
-        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: The ESP32-C5 cannot make a PWM frequency of {0} "
-            "Hz: it makes 1 Hz to 1000000 Hz. (Parameter 'frequency')", frequency, 0, 0, 0);
+        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: The " ESP_CHIP_NAME " cannot make a PWM frequency of "
+            "{0} Hz: it makes " ESP_LEDC_FREQUENCIES_TEXT ". (Parameter 'frequency')", frequency, 0, 0, 0);
     }
 
     ChipSharp_Runtime_PwmStop(pin); // an output on this pin before starts afresh
@@ -195,7 +185,7 @@ void ChipSharp_Runtime_PwmOutput(chipsharp_i32 pin, chipsharp_i32 frequency)
 
     unsigned int bits;
     unsigned int divider = find_divider((unsigned int)frequency, &bits);
-    unsigned int actual = (unsigned int)(((unsigned long long)c5_xtal_hz() << 8) / ((unsigned long long)divider << bits));
+    unsigned int actual = (unsigned int)(((unsigned long long)esp_ledc_source_hz() << 8) / ((unsigned long long)divider << bits));
     int timer = -1;
     for (int t = 0; t < TIMERS; t++)
     {
@@ -233,11 +223,12 @@ void ChipSharp_Runtime_PwmOutput(chipsharp_i32 pin, chipsharp_i32 frequency)
         esp_interrupts_back(enabled);
         if (channel < 0)
         {
-            chipsharp_hardware_failure("System.InvalidOperationException: The ESP32-C5 has 6 PWM outputs (LEDC channels), "
-                "and all are in use: stop one with Pwm.Stop before starting GPIO {0}.", pin, 0, 0, 0);
+            chipsharp_hardware_failure("System.InvalidOperationException: The " ESP_CHIP_NAME " has " ESP_LEDC_CHANNELS_TEXT
+                " PWM outputs (LEDC channels), and all are in use: stop one with Pwm.Stop before starting GPIO {0}.", pin, 0,
+                0, 0);
         }
 
-        chipsharp_hardware_failure("System.InvalidOperationException: The ESP32-C5 has 4 PWM timers, one for each "
+        chipsharp_hardware_failure("System.InvalidOperationException: The " ESP_CHIP_NAME " has 4 PWM timers, one for each "
             "frequency, and all are in use at other frequencies than {0} Hz: give GPIO {1} the frequency of an output "
             "that runs, or stop one with Pwm.Stop first.", frequency, pin, 0, 0);
     }
@@ -254,7 +245,7 @@ void ChipSharp_Runtime_PwmOutput(chipsharp_i32 pin, chipsharp_i32 frequency)
     set_duty(channel, 0);
     esp_pad(pin, 0);
     esp_open_drain(pin, 0);
-    esp_connect_output(pin, (unsigned int)channel);
+    esp_connect_output(pin, ESP_LEDC_SIGNAL0 + (unsigned int)channel);
     esp_interrupts_back(enabled);
 }
 

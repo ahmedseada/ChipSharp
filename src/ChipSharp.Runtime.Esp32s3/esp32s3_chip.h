@@ -1,9 +1,10 @@
 // ChipSharp runtime for the Espressif ESP32-S3: what the runtime's C files share (the chip's registers, how an interrupt
 // is routed to core 0, the few helpers every file uses), and the chip's half of the shared Espressif layer (espressif.h,
 // src/ChipSharp.Runtime.Espressif: its pins, SYSTIMER's time and events, the USB console and the failures are the
-// layer's, written once for the C5 and the S3; this header has what is the S3's in them). Only the runtime's own files
-// and the layer's include it; the hardware contract's functions are in the layer's files, esp32s3_uart.c (UART0, the
-// console's second port) and the Xtensa runtime's.
+// layer's, written once for the C5 and the S3; this header has what is the S3's in them, and its data for the layer's
+// I2C, SPI and LEDC). Only the runtime's own files and the layer's include it; the hardware contract's functions are in
+// the layer's files, esp32s3_uart.c (UART0, the console's second port), esp32s3_serial.c (Uart's ports, UART0 to
+// UART2), esp32s3_adc.c (the SAR ADCs and the temperature sensor) and the Xtensa runtime's.
 //
 // What the S3's blocks share with the C5's, register by register (the two SVDs, chips/svd/esp32s3.svd and esp32c5.svd,
 // compared field by field): SYSTIMER is the same (every register at the same offset with the same fields; the C5 adds
@@ -34,10 +35,14 @@
 //   1  alarm 0 of SYSTIMER (source SYSTIMER_TARGET0, 57): the end of a delay           espressif_runtime.c
 //   2  alarm 1 (SYSTIMER_TARGET1, 58): the timer event                                 espressif_events.c
 //   3  GPIO (16): the pin event                                                        espressif_events.c
+//   5  the uart event: the UARTs (27, 28, 29) a program watches, and the software interrupt FROM_CPU_INTR0 (79) that
+//      runs it for bytes that were already there                                       esp32s3_serial.c
 //   8  UART0 (27): a byte came on the console's second port, which wakes Console.Read  esp32s3_uart.c
 //   9  USB Serial/JTAG (96): a packet came from the host, which wakes Console.Read     espressif_usb_console.c
+//  12  the UARTs (27, 28, 29) a program has open and does not watch: the runtime's handler fills their receive
+//      buffers                                                                         esp32s3_serial.c
 //
-// (5, 12, 13, 17 and 18 are left for the peripherals to come: a Uart's event and receive buffer.) SYSTIMER's interrupts
+// (13, 17 and 18 are left free.) The I2C controllers, SPI and the LEDC use no interrupt: they poll. SYSTIMER's interrupts
 // are level interrupts on the S3 (soc_caps.h SOC_SYSTIMER_INT_LEVEL 1; soc/interrupts.h still names them ..._EDGE_...).
 // The handlers run one at a time (the level-1 entry runs them at PS.INTLEVEL 1), all at the same level.
 
@@ -88,8 +93,11 @@ static inline int esp_is_pin(int pin)
 // The console is on UART0 too (esp32s3_uart.c): the devkit's "UART" port, ESP-IDF's console on the S3 by default
 #define ESP_CONSOLE_UART 1
 
-// The S3's own: UART0's interrupt for the console, and the interrupt that takes nothing (a core's internal one)
+// The S3's own: UART0's interrupt for the console, the uart event's and the Uart ports' receive interrupts
+// (esp32s3_serial.c), and the interrupt that takes nothing (a core's internal one)
 #define S3_LINE_UART0 8
+#define S3_LINE_UART_EVENT 5
+#define S3_LINE_UART_RECEIVE 12
 #define S3_LINE_NONE 6u
 
 // The interrupt matrix's map register of a source for core 0: base + 4 * source (ESP-IDF's interrupt_core0_reg.h; the
@@ -164,6 +172,144 @@ static inline void esp_systimer_clock_on(void)
 {
     SYSTEM_PERIP_CLK_EN0 |= SYSTEM_PERIP_CLK_EN0_SYSTIMER_CLK_EN_MASK;
     SYSTEM_PERIP_RST_EN0 &= ~SYSTEM_PERIP_RST_EN0_SYSTIMER_RST_MASK;
+}
+
+// ---- The shared layer's buses and PWM outputs (espressif_i2c.c, espressif_spi.c, espressif_pwm.c) ------------------
+//
+// The S3's I2C controllers, GP-SPI2 and GP-SPI3, and LEDC take the 40 MHz crystal (the chip takes no other:
+// SOC_XTAL_SUPPORT_40M), so a bus's speed and a PWM output's frequency do not depend on APB (40 MHz now, as the CPU runs
+// on the crystal; 80 MHz on the PLL) or the CPU's clock. Their clocks and resets are bits of SYSTEM_PERIP_CLK_EN0 and
+// SYSTEM_PERIP_RST_EN0, the same bit in each (I2C_EXT0 7, I2C_EXT1 18, SPI2 6, SPI3 16, LEDC 11: system_reg.h), shared
+// with the other peripherals.
+
+// How the messages name the chip and its pins
+#define ESP_CHIP_NAME "ESP32-S3"
+#define ESP_PINS_TEXT "GPIO0 to GPIO21 and GPIO26 to GPIO48"
+
+#define S3_XTAL_HZ 40000000u
+
+// A peripheral's clock on and its reset pulsed (ESP-IDF's *_ll_enable_bus_clock and *_ll_reset_register for the S3): bit
+// of SYSTEM_PERIP_CLK_EN0 and of SYSTEM_PERIP_RST_EN0 (or of the ...1 registers), with interrupts masked, as other files
+// change the same registers.
+static inline void s3_peripheral_on(volatile uint32_t *clock, volatile uint32_t *reset, uint32_t bit)
+{
+    unsigned int ps = esp_interrupts_off();
+    *clock |= bit;
+    *reset |= bit;
+    *reset &= ~bit;
+    esp_interrupts_back(ps);
+}
+
+// I2C: I2C0 (0x60013000) and I2C1 (0x60027000), buses 0 and 1, their GPIO matrix signals I2CEXT0_SCL 89, I2CEXT0_SDA 90,
+// I2CEXT1_SCL 91, I2CEXT1_SDA 92 (gpio_sig_map.h); CTR's SDA_FORCE_OUT and SCL_FORCE_OUT 1 for open-drain pins (the SVD:
+// "1: open drain output"; ESP-IDF's i2c_ll_enable_pins_open_drain); FSM_RST does not reset what a refused byte leaves
+// (soc_caps.h: "FSM_RST only resets the FSM, not using it. So SOC_I2C_SUPPORT_HW_FSM_RST not defined"), so the
+// controller is reset instead; the bus cleared after a time-out (SOC_I2C_SUPPORT_HW_CLR_BUS)
+#define ESP_I2C_BUSES 2
+#define ESP_I2C_BASE(bus) ((bus) == 0 ? I2C0_SCL_LOW_PERIOD_ADDRESS : I2C1_SCL_LOW_PERIOD_ADDRESS)
+#define ESP_I2C_SIGNAL_SCL(bus) (89u + 2u * (unsigned int)(bus))
+#define ESP_I2C_SIGNAL_SDA(bus) (90u + 2u * (unsigned int)(bus))
+#define ESP_I2C_OPEN_DRAIN (I2C0_CTR_SDA_FORCE_OUT_MASK | I2C0_CTR_SCL_FORCE_OUT_MASK)
+#define ESP_I2C_FSM_RESET 0
+#define ESP_I2C_CLEAR_BUS 1
+#define ESP_I2C_BUSES_TEXT "buses 0 and 1 (I2C0 and I2C1)"
+#define ESP_I2C_NAME(n) "I2C{" #n "}"
+#define ESP_I2C_NUMBER(n) "{" #n "}"
+
+static inline unsigned int esp_i2c_source_hz(void)
+{
+    return S3_XTAL_HZ;
+}
+
+// The controller's clock on, through a reset (i2c_ll_enable_bus_clock, i2c_ll_reset_register); its function clock the
+// crystal over div_num + 1: its own I2C_CLK_CONF (SCLK_SEL 0: XTAL, SCLK_ACTIVE; i2c_ll_set_source_clk,
+// i2c_ll_master_set_bus_timing)
+static inline void esp_i2c_reset(int bus)
+{
+    s3_peripheral_on(&SYSTEM_PERIP_CLK_EN0, &SYSTEM_PERIP_RST_EN0, bus == 0
+        ? SYSTEM_PERIP_CLK_EN0_I2C_EXT0_CLK_EN_MASK : SYSTEM_PERIP_CLK_EN0_I2C_EXT1_CLK_EN_MASK);
+}
+
+static inline void esp_i2c_divider(int bus, unsigned int div_num)
+{
+    *(bus == 0 ? &I2C0_CLK_CONF : &I2C1_CLK_CONF) = I2C0_CLK_CONF_SCLK_DIV_NUM(div_num) | I2C0_CLK_CONF_SCLK_ACTIVE_MASK;
+}
+
+// SPI: GP-SPI2 (0x60024000, FSPI) bus 0 and GP-SPI3 (0x60025000) bus 1, their GPIO matrix signals FSPICLK 101, FSPIQ 102
+// (MISO), FSPID 103 (MOSI), SPI3_CLK 66, SPI3_Q 67, SPI3_D 68 (gpio_sig_map.h); the crystal over 2 (20 MHz) to over 1024
+// (39062 Hz)
+#define ESP_SPI_BUSES 2
+#define ESP_SPI_BASE(bus) ((bus) == 0 ? SPI2_CMD_ADDRESS : SPI3_CMD_ADDRESS)
+#define ESP_SPI_SIGNAL_SCK(bus) ((bus) == 0 ? 101u : 66u)
+#define ESP_SPI_SIGNAL_MISO(bus) ((bus) == 0 ? 102u : 67u)
+#define ESP_SPI_SIGNAL_MOSI(bus) ((bus) == 0 ? 103u : 68u)
+#define ESP_SPI_FREQUENCY_MAX 20000000u
+#define ESP_SPI_FREQUENCIES_TEXT "from 39063 to 20000000 Hz, the 40 MHz crystal over 1024 to over 2"
+#define ESP_SPI_BUSES_TEXT "buses 0 (SPI2, FSPI) and 1 (SPI3)"
+#define ESP_SPI_NAME(n) "SPI{" #n "}"
+#define ESP_SPI_CONTROLLER(bus) ((bus) + 2)
+#define ESP_SPI_BUS_NAME(n) "SPI bus {" #n "}"
+#define ESP_SPI_NUMBER(n) "{" #n "}"
+
+static inline unsigned int esp_spi_source_hz(void)
+{
+    return S3_XTAL_HZ;
+}
+
+// The controller's clock on, through a reset (spi_ll_enable_bus_clock, spi_ll_reset_register), and its own CLK_GATE:
+// the register clock (CLK_EN), the module's clock (MST_CLK_ACTIVE), the crystal (MST_CLK_SEL 0: XTAL; 1 is the PLL's
+// 80 MHz; spi_ll_set_clk_source)
+static inline void esp_spi_clock(int bus)
+{
+    s3_peripheral_on(&SYSTEM_PERIP_CLK_EN0, &SYSTEM_PERIP_RST_EN0, bus == 0
+        ? SYSTEM_PERIP_CLK_EN0_SPI2_CLK_EN_MASK : SYSTEM_PERIP_CLK_EN0_SPI3_CLK_EN_MASK);
+    *(volatile uint32_t *)(__UINTPTR_TYPE__)(ESP_SPI_BASE(bus) + (SPI2_CLK_GATE_ADDRESS - SPI2_CMD_ADDRESS)) =
+        SPI2_CLK_GATE_CLK_EN_MASK | SPI2_CLK_GATE_MST_CLK_ACTIVE_MASK;
+}
+
+// The LEDC (0x60019000): 8 low-speed channels (SOC_LEDC_CHANNEL_NUM), their GPIO matrix signals LEDC_LS_SIG_OUT0-7, 73
+// to 80; a timer's resolution up to 14 bits (SOC_LEDC_TIMER_BIT_WIDTH), its CONF's fields (DUTY_RES 0-3, CLK_DIV 4-21,
+// PAUSE 22, RST 23, TICK_SEL 24, PARA_UP 25: the SVD). The timers' source is LEDC_CONF's APB_CLK_SEL (ledc_ll.h
+// ledc_ll_set_slow_clk_sel: 1 APB_CLK, 2 RC_FAST, 3 XTAL; a timer's TICK_SEL 0 takes it): the crystal, 40 MHz, as APB
+// would be 40 MHz only while the CPU runs on the crystal and RC_FAST is not exact (about 17.5 MHz). The crystal makes 3 Hz
+// (40 MHz over the divider's most, 1024, and 2^14, is 2.4 Hz; ESP-IDF's LEDC_TIMER_DIV_NUM_MAX 0x3FFFF) to 1 MHz (5 bits)
+#define ESP_LEDC_CHANNELS 8
+#define ESP_LEDC_CHANNELS_TEXT "8"
+#define ESP_LEDC_SIGNAL0 73u
+#define ESP_LEDC_MAX_RESOLUTION 14u
+#define ESP_LEDC_FREQUENCY_MIN 3
+#define ESP_LEDC_FREQUENCY_MAX 1000000
+#define ESP_LEDC_FREQUENCIES_TEXT "3 Hz to 1000000 Hz"
+#define ESP_LEDC_TIMER_DUTY_RES_POS LEDC_TIMER0_CONF_DUTY_RES_POS
+#define ESP_LEDC_TIMER_CLK_DIV_POS LEDC_TIMER0_CONF_CLK_DIV_POS
+#define ESP_LEDC_TIMER_PAUSE LEDC_TIMER0_CONF_PAUSE_MASK
+#define ESP_LEDC_TIMER_RST LEDC_TIMER0_CONF_RST_MASK
+#define ESP_LEDC_TIMER_PARA_UP LEDC_TIMER0_CONF_PARA_UP_MASK
+#define ESP_LEDC_SIG_OUT_EN LEDC_CH0_CONF0_SIG_OUT_EN_MASK
+#define ESP_LEDC_IDLE_LV LEDC_CH0_CONF0_IDLE_LV_MASK
+#define ESP_LEDC_PARA_UP LEDC_CH0_CONF0_PARA_UP_MASK
+#define ESP_LEDC_DUTY_START LEDC_CH0_CONF1_DUTY_START_MASK
+
+static inline unsigned int esp_ledc_source_hz(void)
+{
+    return S3_XTAL_HZ;
+}
+
+// The LEDC's clock on, through a reset (ledc_ll_enable_bus_clock, ledc_ll_enable_reset_reg), its timers on the crystal
+// (APB_CLK_SEL 3), the register clock gate kept open (CLK_EN) so that a setting takes effect without a read first
+static inline void esp_ledc_start(void)
+{
+    s3_peripheral_on(&SYSTEM_PERIP_CLK_EN0, &SYSTEM_PERIP_RST_EN0, SYSTEM_PERIP_CLK_EN0_LEDC_CLK_EN_MASK);
+    LEDC_CONF = LEDC_CONF_APB_CLK_SEL(3) | LEDC_CONF_CLK_EN_MASK;
+}
+
+// A duty's fade of one step that changes nothing, the S3's way: in the channel's CONF1 (ESP-IDF's ledc_duty_config with
+// ledc_ll_set_duty_direction, _num, _cycle and _scale: DUTY_INC 1, DUTY_NUM 1, DUTY_CYCLE 1, DUTY_SCALE 0); DUTY_START
+// follows
+static inline void esp_ledc_one_step(int channel)
+{
+    *(volatile uint32_t *)(LEDC_CH0_CONF1_ADDRESS + 0x14u * (unsigned int)channel) = LEDC_CH0_CONF1_DUTY_INC_MASK
+        | LEDC_CH0_CONF1_DUTY_NUM(1) | LEDC_CH0_CONF1_DUTY_CYCLE(1);
 }
 
 // Waiting for an interrupt without the race of "check, then sleep": the level-1 interrupts are masked while the flag is

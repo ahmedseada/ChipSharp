@@ -1,6 +1,22 @@
 namespace ChipSharp.Simulators.Esp32c5;
 
 /// <summary>
+/// Where an LEDC of the C5's generation keeps what <see cref="Esp32c5Ledc"/> models: its channels (0x14 apart from 0), its
+/// timers' CONF registers (8 apart from 0xA0) and their fields, the bits of a channel's DUTY. The ESP32-C5's
+/// (TIMER_DUTY_RES 0-4, CLK_DIV_TIMER 5-22, PAUSE 23, RST 24, PARA_UP 26; 6 channels) and the ESP32-S3's (DUTY_RES 0-3,
+/// CLK_DIV 4-21, PAUSE 22, RST 23, PARA_UP 25; 8 channels): their SVDs.
+/// </summary>
+internal sealed record LedcLayout(int Channels, uint BitsMask, int DividerShift, int PauseBit, int ResetBit, int ParaUpBit,
+    uint DutyMask)
+{
+    /// <summary>The ESP32-C5's LEDC.</summary>
+    public static LedcLayout Esp32c5 { get; } = new(6, 0x1F, 5, 23, 24, 26, 0x1FFFFFF);
+
+    /// <summary>The ESP32-S3's LEDC.</summary>
+    public static LedcLayout Esp32s3 { get; } = new(8, 0xF, 4, 22, 23, 25, 0x7FFFF);
+}
+
+/// <summary>
 /// The ESP32-C5's LED PWM controller (LEDC at 0x6000_7000; TRM chapter 26, behaviour as ESP-IDF's ledc_ll.h and ledc.c
 /// drive it): 4 timers that count the crystal (PCR_LEDC_SCLK_CONF: XTAL) divided by CLK_DIV (Q10.8) from 0 to 2^DUTY_RES
 /// and wrap, and 6 channels that make a signal from a timer's count: high from the count 0 (HPOINT) for DUTY counts
@@ -9,16 +25,22 @@ namespace ChipSharp.Simulators.Esp32c5;
 /// effect at the start of the next period, and a timer's DUTY_RES and CLK_DIV (its PARA_UP) from its next period on; a
 /// timer counts while it is not paused and the LEDC's clocks are on. A channel's signal goes to a pin through the GPIO
 /// matrix as the output signal with the channel's number (0 to 5): <see cref="Esp32c5Gpio"/> asks <see cref="Level"/> and
-/// is told by <see cref="Changed"/> when it changes, and measures the pin's edges as PWM.
+/// is told by <see cref="Changed"/> when it changes, and measures the pin's edges as PWM. The ESP32-S3's LEDC is the same
+/// but for its <see cref="LedcLayout"/> (8 channels, its timers' fields) and its clock (<see cref="SourceHertz"/>); its
+/// channel n's signal is the GPIO matrix's 73 + n there.
 /// </summary>
-internal sealed class Esp32c5Ledc(SimulatedChip chip)
+internal sealed class Esp32c5Ledc(SimulatedChip chip, LedcLayout? layout = null)
 {
-    private const int Channels = 6, Timers = 4;
+    private const int Timers = 4;
     private const uint ChannelStride = 0x14, TimerBase = 0xA0;
 
+    private readonly LedcLayout _layout = layout ?? LedcLayout.Esp32c5;
     private readonly Dictionary<uint, uint> _registers = [];
     private readonly Timer[] _timers = [.. Enumerable.Range(0, Timers).Select(_ => new Timer())];
-    private readonly Channel[] _channels = [.. Enumerable.Range(0, Channels).Select(_ => new Channel())];
+    private readonly Channel[] _channels =
+        [.. Enumerable.Range(0, (layout ?? LedcLayout.Esp32c5).Channels).Select(_ => new Channel())];
+
+    private int Channels => _layout.Channels;
 
     /// <summary>Called when the level of a channel's signal has changed, with the channel's number.</summary>
     public Action<int>? Changed { get; set; }
@@ -26,8 +48,37 @@ internal sealed class Esp32c5Ledc(SimulatedChip chip)
     /// <summary>Whether the LEDC's register and function clocks are on (PCR_LEDC_CONF and PCR_LEDC_SCLK_CONF).</summary>
     public Func<bool> ClocksOn { get; set; } = () => true;
 
+    /// <summary>The timers' clock in hertz: the C5's crystal; the S3's LEDC_CONF's choice.</summary>
+    public Func<double> SourceHertz { get; set; } = () => Esp32c5Map.XtalHz;
+
     /// <summary>The ticks of one period of the timer a channel is on, for the meter that measures its pin.</summary>
-    public long PeriodTicks(int channel) => Math.Max(1, _timers[_channels[channel].Timer].PeriodTicks);
+    public long PeriodTicks(int channel) => Math.Max(1, PeriodOf(_timers[_channels[channel].Timer]));
+
+    /// <summary>What a register holds (the S3's clock selection reads LEDC_CONF here).</summary>
+    public uint Register(uint offset) => _registers.GetValueOrDefault(offset);
+
+    /// <summary>The LEDC's reset (the S3's SYSTEM_PERIP_RST_EN0 bit): every register as after start-up, every signal low.</summary>
+    public void Reset()
+    {
+        _registers.Clear();
+        foreach (var timer in _timers)
+        {
+            timer.Bits = 0;
+            timer.Divider = 0;
+            timer.Paused = true;
+        }
+
+        for (var channel = 0; channel < Channels; channel++)
+        {
+            var state = _channels[channel];
+            state.Version++;
+            state.Running = false;
+            state.SignalOn = false;
+            state.Idle = false;
+            state.PendingDuty = 0;
+            Set(channel, false);
+        }
+    }
 
     /// <summary>The level of a channel's signal now.</summary>
     public bool Level(int channel) => _channels[channel].High;
@@ -62,7 +113,7 @@ internal sealed class Esp32c5Ledc(SimulatedChip chip)
                 state.Idle = (value & 8) != 0;
                 if ((value & (1u << 4)) != 0)
                 {
-                    state.PendingDuty = (_registers.GetValueOrDefault((uint)channel * ChannelStride + 0x08) & 0x1FFFFFF) >> 4;
+                    state.PendingDuty = (_registers.GetValueOrDefault((uint)channel * ChannelStride + 0x08) & _layout.DutyMask) >> 4;
                     Refresh(channel);
                 }
             }
@@ -74,16 +125,17 @@ internal sealed class Esp32c5Ledc(SimulatedChip chip)
         {
             var timer = (int)((offset - TimerBase) / 8);
             var state = _timers[timer];
-            state.Bits = (int)(value & 0x1F);
-            state.Divider = (value >> 5) & 0x3FFFF;
-            state.Paused = (value & (1u << 23)) != 0;
-            if ((value & ((1u << 24) | (1u << 26))) != 0 || state.Paused)
+            var reset = 1u << _layout.ResetBit;
+            state.Bits = (int)(value & _layout.BitsMask);
+            state.Divider = (value >> _layout.DividerShift) & 0x3FFFF;
+            state.Paused = (value & (1u << _layout.PauseBit)) != 0;
+            if ((value & (reset | (1u << _layout.ParaUpBit))) != 0 || state.Paused)
             {
                 for (var channel = 0; channel < Channels; channel++)
                 {
                     if (_channels[channel].Timer == timer)
                     {
-                        Refresh(channel, restart: (value & (1u << 24)) != 0);
+                        Refresh(channel, restart: (value & reset) != 0);
                     }
                 }
             }
@@ -99,7 +151,7 @@ internal sealed class Esp32c5Ledc(SimulatedChip chip)
     {
         var state = _channels[channel];
         var timer = _timers[state.Timer];
-        var counting = state.SignalOn && !timer.Paused && ClocksOn() && timer.Divider != 0;
+        var counting = state.SignalOn && !timer.Paused && ClocksOn() && timer.Divider != 0 && SourceHertz() > 0;
         if (!counting)
         {
             state.Version++;
@@ -128,7 +180,7 @@ internal sealed class Esp32c5Ledc(SimulatedChip chip)
         }
 
         var timer = _timers[state.Timer];
-        var period = Math.Max(1, timer.PeriodTicks);
+        var period = Math.Max(1, PeriodOf(timer));
         var counts = 1L << timer.Bits;
         var duty = Math.Min(state.PendingDuty, counts);
         Set(channel, duty > 0);
@@ -155,6 +207,10 @@ internal sealed class Esp32c5Ledc(SimulatedChip chip)
         }
     }
 
+    /// <summary>A timer's period in ticks of 16 MHz: 2^bits counts of divider/256 cycles of the source.</summary>
+    private long PeriodOf(Timer timer) =>
+        (long)Math.Round((double)(1L << timer.Bits) * timer.Divider / 256 * SimulatedChip.TicksPerSecond / Math.Max(1, SourceHertz()));
+
     private sealed class Timer
     {
         public int Bits { get; set; }
@@ -162,9 +218,6 @@ internal sealed class Esp32c5Ledc(SimulatedChip chip)
         public uint Divider { get; set; }
 
         public bool Paused { get; set; } = true;
-
-        /// <summary>The period in ticks of 16 MHz: 2^bits counts of divider/256 crystal cycles.</summary>
-        public long PeriodTicks => (long)Math.Round((double)(1L << Bits) * Divider / 256 * SimulatedChip.TicksPerSecond / Esp32c5Map.XtalHz);
     }
 
     private sealed class Channel

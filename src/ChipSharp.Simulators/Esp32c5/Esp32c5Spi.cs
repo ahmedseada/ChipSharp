@@ -10,12 +10,15 @@ namespace ChipSharp.Simulators.Esp32c5;
 /// (bit 12) says once the bits' time has passed (the clock from the crystal over SPI_CLOCK's CLKDIV_PRE and CLKCNT_N, or
 /// the crystal itself with CLK_EQU_SYSCLK, from PCR_SPI2_CLKM_CONF). CMD's UPDATE takes the settings over and clears at
 /// once. The mode is SPI_MISC's CK_IDLE_EDGE and SPI_USER's CK_OUT_EDGE. A MISO that is not connected to a pin (the input
-/// signal FSPIQ without a pin selected) reads 0.
+/// signal FSPIQ without a pin selected) reads 0. The ESP32-S3's GP-SPI2 and GP-SPI3 are the same controller (their SVD's
+/// registers at the same offsets, with the same fields), their clock in their own CLK_GATE (0xE8: MST_CLK_SEL, the crystal
+/// or the PLL's 80 MHz) where the C5's is in PCR: <paramref name="sourceHertz"/> is given CLK_GATE and says the clock
+/// SPI_CLOCK divides.
 /// </summary>
-internal sealed class Esp32c5Spi(SimulatedChip chip, SpiBus bus, Func<uint> clockConfiguration, Func<bool> misoConnected)
+internal sealed class Esp32c5Spi(SimulatedChip chip, SpiBus bus, Func<uint, double> sourceHertz, Func<bool> misoConnected)
 {
     private const uint Cmd = 0x00, Clock = 0x0C, User = 0x10, MsDlen = 0x1C, Misc = 0x20, DmaIntClr = 0x38, DmaIntRaw = 0x3C,
-        W0 = 0x98;
+        W0 = 0x98, ClkGate = 0xE8;
     private const uint Update = 1u << 23, Usr = 1u << 24, TransDone = 1u << 12;
 
     private readonly Dictionary<uint, uint> _registers = [];
@@ -26,6 +29,35 @@ internal sealed class Esp32c5Spi(SimulatedChip chip, SpiBus bus, Func<uint> cloc
 
     /// <summary>The bus the controller drives: SPI0.</summary>
     public SpiBus Bus { get; } = bus;
+
+    /// <summary>
+    /// The clock of the C5's controller from PCR_SPI2_CLKM_CONF (<paramref name="configuration"/>): its source (bits 20-21:
+    /// the crystal, PLL_F160M, RC_FAST) over its divider (bits 12-19) plus 1.
+    /// </summary>
+    public static double PcrSourceHertz(uint configuration)
+    {
+        var source = ((configuration >> 20) & 3) switch
+        {
+            0 => Esp32c5Map.XtalHz,
+            1 => Esp32c5Map.Pll160Hz,
+            2 => Esp32c5Map.RcFastHz,
+            _ => 120_000_000L,
+        };
+        return (double)source / (((configuration >> 12) & 0xFF) + 1);
+    }
+
+    /// <summary>Whether the clock idles high (mode 2 or 3: SPI_MISC's CK_IDLE_EDGE), what SCK's pin shows between transfers.</summary>
+    public bool ClockIdleHigh => (_registers.GetValueOrDefault(Misc) & (1u << 29)) != 0;
+
+    /// <summary>The controller's reset (the S3's SYSTEM_PERIP_RST_EN0 bit): its registers as after start-up.</summary>
+    public void Reset()
+    {
+        _registers.Clear();
+        Array.Clear(_data);
+        _raw = 0;
+        _pending = 0;
+        _doneAt = 0;
+    }
 
     public uint Read(uint offset)
     {
@@ -81,16 +113,8 @@ internal sealed class Esp32c5Spi(SimulatedChip chip, SpiBus bus, Func<uint> cloc
     {
         get
         {
-            var configuration = clockConfiguration();
-            var source = ((configuration >> 20) & 3) switch
-            {
-                0 => Esp32c5Map.XtalHz,
-                1 => Esp32c5Map.Pll160Hz,
-                2 => Esp32c5Map.RcFastHz,
-                _ => 120_000_000L,
-            };
             var clock = _registers.GetValueOrDefault(Clock);
-            double hertz = (double)source / (((configuration >> 12) & 0xFF) + 1);
+            var hertz = sourceHertz(_registers.GetValueOrDefault(ClkGate));
             return (clock & 0x8000_0000) != 0 ? hertz : hertz / (((clock >> 18) & 0xF) + 1) / (((clock >> 12) & 0x3F) + 1);
         }
     }

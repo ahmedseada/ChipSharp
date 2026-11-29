@@ -32,9 +32,11 @@ namespace ChipSharp.Runtime.Esp32c5;
 /// throw, said on the console.</item>
 /// <item><see cref="SourceFileName"/>: the wait for an interrupt on this RISC-V core (the shared layer's esp_sleep).</item>
 /// <item><see cref="UartFileName"/>: UART0 (ChipSharp.Hardware's Uart) with a receive buffer, and the uart event.</item>
-/// <item><see cref="I2cFileName"/>, <see cref="SpiFileName"/>, <see cref="AdcFileName"/>, <see cref="PwmFileName"/>: the
-/// I2C controller, GP-SPI2, the SAR ADC1 (one-shot) and the LEDC, as ChipSharp.Hardware's I2c, Spi, Adc and Pwm, with the
-/// pins through the GPIO matrix (<see cref="BusHeaderFileName"/> has what they share).</item>
+/// <item>The shared layer's buses and outputs (<see cref="EspressifRuntime.I2cFileName"/>,
+/// <see cref="EspressifRuntime.SpiFileName"/>, <see cref="EspressifRuntime.PwmFileName"/>): the I2C controller, GP-SPI2 and
+/// the LEDC as ChipSharp.Hardware's I2c, Spi and Pwm, the pins through the GPIO matrix, with this chip's data in
+/// <see cref="ChipHeaderFileName"/> (the crystal, PCR's clocks, the signals, the gamma RAM of the LEDC's fades).</item>
+/// <item><see cref="AdcFileName"/>: the SAR ADC1 (one-shot) and the temperature sensor, as ChipSharp.Hardware's Adc.</item>
 /// </list>
 /// The program runs from SRAM, where the ROM loads it: the image at flash offset 0x2000, every segment in SRAM, its entry
 /// <c>chipsharp_reset</c> (targets/chip/esp32c5.json says how and why).
@@ -80,20 +82,8 @@ public sealed class Esp32c5Runtime : IArchRuntime, ILiveLoaderRuntime
     /// <summary>The C file with UART0 (Uart) and the uart event.</summary>
     public const string UartFileName = "esp32c5_uart.c";
 
-    /// <summary>What the files of the buses and the analog parts share: the crystal's speed (the GPIO matrix is the shared layer's).</summary>
-    public const string BusHeaderFileName = "esp32c5_bus.h";
-
-    /// <summary>The C file with the I2C controller (I2c).</summary>
-    public const string I2cFileName = "esp32c5_i2c.c";
-
-    /// <summary>The C file with GP-SPI2 (Spi).</summary>
-    public const string SpiFileName = "esp32c5_spi.c";
-
     /// <summary>The C file with the SAR ADC1 and the temperature sensor (Adc).</summary>
     public const string AdcFileName = "esp32c5_adc.c";
-
-    /// <summary>The C file with the LEDC (Pwm).</summary>
-    public const string PwmFileName = "esp32c5_pwm.c";
 
     /// <summary>The C file with Console.Write and Console.WriteLine, shared with the other runtimes (src/ChipSharp.Runtime.Shared).</summary>
     public const string ConsoleFileName = "chipsharp_console.c";
@@ -108,7 +98,7 @@ public sealed class Esp32c5Runtime : IArchRuntime, ILiveLoaderRuntime
     /// <summary>
     /// The RISC-V start-up and helpers (with the heap, for a target with one), the chip's first steps and its registers, the
     /// shared Espressif layer (start-up, pins, time, the events' functions, the console, the failures) with the chip's data,
-    /// the text of floats, UART0, the buses and the analog parts (the linker leaves out of a program what it does not use;
+    /// the text of floats, UART0 and the ADC (the layer has the buses and PWM; the linker leaves out of a program what it does not use;
     /// the events' handlers, only the program's own entries).
     /// </summary>
     public RuntimeSources Startup(TargetDescription target)
@@ -123,7 +113,8 @@ public sealed class Esp32c5Runtime : IArchRuntime, ILiveLoaderRuntime
             Source(RegistersFileName), Source(InterruptsFileName), Source(PinsFileName), Source(ChipHeaderFileName),
             .. EspressifRuntime.Sources(ChipHeaderFileName),
             Source(BootFileName), Source(AppDescFileName), Source(SourceFileName), Source(UartFileName), Source(ConsoleFileName),
-            Source(BusHeaderFileName), Source(I2cFileName), Source(SpiFileName), Source(AdcFileName), Source(PwmFileName),
+            EspressifRuntime.Source(EspressifRuntime.I2cFileName), EspressifRuntime.Source(EspressifRuntime.SpiFileName),
+            Source(AdcFileName), EspressifRuntime.Source(EspressifRuntime.PwmFileName),
             .. riscv32.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
         ]);
     }

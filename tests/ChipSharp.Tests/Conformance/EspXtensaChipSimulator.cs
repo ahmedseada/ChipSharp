@@ -16,8 +16,10 @@ namespace ChipSharp.Tests.Conformance;
 /// The ESP32: outputs GPIO25, 26, 27 and 32, the input GPIO33, UART0 on GPIO1 (TX) and 3 (RX), the console; I2C0 on
 /// GPIO21 (SDA) and 22 (SCL), SPI0 (SPI2) through the GPIO matrix on GPIO18 (SCK), 23 (MOSI) and 19 (MISO), the analog
 /// input GPIO34 (ADC1's channel 6, 12 bits at 12 dB) and the PWM output GPIO4 (an LEDC channel). The ESP32-S3: outputs
-/// GPIO4-7, the input GPIO15, UART0 on GPIO43 and 44 (port 0) and the USB Serial/JTAG console (port 1). A board's cases
-/// are skipped, saying why, until its runtime implements the hardware contract.
+/// GPIO4-7, the input GPIO15, UART0 on GPIO43 and 44 (port 0, which the console shares) and the USB Serial/JTAG console
+/// (port 1); I2C0 on GPIO8 (SDA) and 9 (SCL), SPI0 (GP-SPI2) through the GPIO matrix on GPIO12 (SCK), 11 (MOSI) and 13
+/// (MISO), the analog input GPIO2 (ADC1's channel 1, 12 bits at 12 dB: 3.1 V is 4095) and the PWM output GPIO17 (an LEDC
+/// channel). A board's cases are skipped, saying why, until its runtime implements the hardware contract.
 /// </summary>
 internal sealed partial class EspXtensaChipSimulator : ChipSimulator
 {
@@ -45,7 +47,14 @@ internal sealed partial class EspXtensaChipSimulator : ChipSimulator
 
     /// <summary>The ESP32-S3-DevKitC-1.</summary>
     public static EspXtensaChipSimulator Esp32s3 { get; } = new("esp32s3-devkitc", "esp32s3",
-        new ChipPins(Output: 4, Second: 5, Pass: 6, Fail: 7, Input: 15) { Uart0 = (43, 44) }, consolePort: 1);
+        new ChipPins(Output: 4, Second: 5, Pass: 6, Fail: 7, Input: 15)
+        {
+            Uart0 = (43, 44),
+            I2c0 = (8, 9),
+            Spi0 = (12, 11, 13),
+            Adc = 2,
+            Pwm = 17,
+        }, consolePort: 1);
 
     public override string? Missing
     {
@@ -66,8 +75,9 @@ internal sealed partial class EspXtensaChipSimulator : ChipSimulator
     public override int ConsolePort { get; }
 
     // ADC1 in 12 bits, 12 dB attenuation: on the ESP32 a reading of 4096 is 3.0 times the design's Vref of 1.1 V (ESP-IDF's
-    // line, adc1_vref_atten_scale[3] 196602 / 65536: esp32_adc.c)
-    public override ChipAdc Adc => _chip == "esp32" ? new(4096, 1.1 * 196602 / 65536) : new(4096, 3.3 * 4096 / 4095);
+    // line, adc1_vref_atten_scale[3] 196602 / 65536: esp32_adc.c); on the S3 4095 is 3.1 V (ESP-IDF's ADC guide for the
+    // S3: Vmax at 12 dB; esp32s3_adc.c)
+    public override ChipAdc Adc => _chip == "esp32" ? new(4096, 1.1 * 196602 / 65536) : new(4096, 3.1 * 4096 / 4095);
 
     // up to 240 MHz, a peripheral access a few cycles more
     public override ChipTolerances Tolerances { get; } = new(DelaySlackMilliseconds: 0.020, LatencyMilliseconds: 0.010,

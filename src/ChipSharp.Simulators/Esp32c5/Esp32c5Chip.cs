@@ -127,8 +127,8 @@ public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus
         _uart = new Esp32c5Uart(this, "UART0", () => _pcr[0x004]) { Changed = () => _replan = true };
         _usb = new Esp32c5UsbSerialJtag(this, () => _pllRunning) { Changed = () => _replan = true };
         _gpio = new Esp32c5Gpio(this) { Changed = () => _replan = true };
-        _i2c = new Esp32c5I2c(this, new I2cBus("I2C0", Print), () => _pcr.GetValueOrDefault(PcrI2cSclk));
-        _spi = new Esp32c5Spi(this, new SpiBus("SPI0", Print), () => _pcr.GetValueOrDefault(PcrSpi2Clkm),
+        _i2c = new Esp32c5I2c(this, new I2cBus("I2C0", Print), _ => Esp32c5I2c.PcrSourceHertz(_pcr.GetValueOrDefault(PcrI2cSclk)));
+        _spi = new Esp32c5Spi(this, new SpiBus("SPI0", Print), _ => Esp32c5Spi.PcrSourceHertz(_pcr.GetValueOrDefault(PcrSpi2Clkm)),
             () => _gpio.InputRouted(57));
         _adc = new Esp32c5Adc(this, _analog);
         _ledc = new Esp32c5Ledc(this)
@@ -343,7 +343,7 @@ public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus
     internal long UartIdleTick => _uart.IdleTick;
 
     /// <summary>The ticks to the next event (of a peripheral, from outside, the run's end), at least 1: how long a wait in the ROM may last.</summary>
-    internal long TicksToDeadline => Math.Max(1, _deadline - Ticks);
+    internal long TicksToDeadline => Math.Max(1, Math.Min(_deadline, StepLimit) - Ticks);
 
     protected override void Step(long limit)
     {
@@ -408,7 +408,8 @@ public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus
                 _deadline = deadline;
             }
 
-            if (_cpu.Waiting || Ticks >= deadline)
+            // StepLimit: an event a peripheral queued meanwhile (a register write's) for before the deadline
+            if (_cpu.Waiting || Ticks >= deadline || Ticks >= StepLimit)
             {
                 break;
             }
