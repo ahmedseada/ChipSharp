@@ -35,9 +35,11 @@
     //                    does not start with; it has a pull-down at reset
     //   GPIO15           strapping, MTDO: low at reset silences the ROM's messages on UART0
     //   GPIO12-GPIO15    MTDI, MTCK, MTMS, MTDO: JTAG's too
-    //   GPIO34-GPIO39    inputs only, without pulls: Pin.Output and a pull on them do nothing (the runtime ignores them)
-    "pin": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 37, 38, 39],
-    "pinEvent": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 37, 38, 39],
+    //   GPIO34-GPIO39    inputs only, without pulls: Pin.Output and a pull on them do nothing (the runtime ignores them);
+    //                    of them the board has GPIO34, 35, 36 (VP) and 39 (VN): GPIO37 and GPIO38 (SENSOR_CAPP and _CAPN)
+    //                    are not on the DevKitC V4's headers J2 and J3, nor brought out by the WROOM-32 (its pin layout)
+    "pin": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 39],
+    "pinEvent": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 39],
     // The peripherals' pins on the board (the chip's lists, targets/chip/esp32.json, without the module's flash, GPIO6-11):
     // the outputs (a UART's TX, a PWM output, an I2C or SPI line) the pins above that can drive; the inputs (a UART's RX,
     // MISO) those and GPIO34, 35, 36 (VP) and 39 (VN). GPIO37 and GPIO38 are not on the DevKitC V4's headers J2 and J3,
