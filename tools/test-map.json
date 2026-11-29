@@ -129,6 +129,7 @@
     { "paths": ["examples/pfs154-*/**"], "tests": ["Pfs154ExampleTests"] },
     { "paths": ["examples/stm8-*/**"], "tests": ["Stm8ExampleTests"] },
     { "paths": ["examples/esp32c5-*/**"], "tests": ["Esp32c5ExampleTests"] },
+    { "paths": ["examples/esp32-*/**"], "tests": ["Esp32ExampleTests"] },
     { "paths": ["examples/ch32v003-*/**"], "tests": ["Ch32v003ExampleTests"] },
 
     // the sample programs: the cases that run that sample, and the tests that take every sample
