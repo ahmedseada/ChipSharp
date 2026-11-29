@@ -9,7 +9,8 @@ namespace ChipSharp.Simulators.Esp32;
 /// UART, the sources UART1 28 and UART2 29), the LEDC, I2C0 and I2C1, and GP-SPI2 and GP-SPI3 (the ESP32-C5's models,
 /// <see cref="Esp32c5Ledc"/>, <see cref="Esp32c5I2c"/> and <see cref="Esp32c5Spi"/>: the same generation of each, register
 /// for register, with the S3's <see cref="LedcLayout"/> and clocks), the SAR ADCs and the temperature sensor
-/// (<see cref="EspS3Adc"/>), and SYSTEM_PERIP_CLK_EN0 and _EN1 and SYSTEM_PERIP_RST_EN0 and _EN1 for them (the S3's TRM,
+/// (<see cref="EspS3Adc"/>) with the analog I2C master's SAR block they are set through and the eFuses' calibration of
+/// them (<see cref="EspS3AnalogI2c"/>), and SYSTEM_PERIP_CLK_EN0 and _EN1 and SYSTEM_PERIP_RST_EN0 and _EN1 for them (the S3's TRM,
 /// System Registers; ESP-IDF's soc/esp32s3 system_reg.h): a peripheral whose clock bit is clear reads 0 and takes no write
 /// (CLK_EN0 resets to 0xF9C1E06F, CLK_EN1 to 0x600: all of these clocked), and a write of its reset bit resets it. Their
 /// clocks: the LEDC's LEDC_CONF.APB_CLK_SEL (1 APB, 2 RC_FAST, 3 XTAL), an I2C controller's CLK_CONF (SCLK_SEL 0: XTAL, 1:
@@ -43,6 +44,7 @@ internal sealed class EspS3Peripherals
     private readonly Esp32c5I2c[] _i2c;
     private readonly Esp32c5Spi[] _spi;
     private readonly EspS3Adc _adc;
+    private readonly EspS3AnalogI2c _analogI2c;
     private uint _clock0 = 0xF9C1_E06F, _clock1 = 0x600, _reset0, _reset1 = 0x1FE;
 
     public EspS3Peripherals(SimulatedChip chip, EspGpio gpio, Func<long> apbHertz, Action replan)
@@ -84,7 +86,8 @@ internal sealed class EspS3Peripherals
             new Esp32c5Spi(chip, new SpiBus("SPI1", chip.Print), SpiSourceHertz, () => gpio.InputPin(Spi3Miso) >= 0),
         ];
         Analog = new AnalogInputs(EspS3Adc.Pins, EspS3Adc.ReferenceVolts, 4096);
-        _adc = new EspS3Adc(chip, Analog);
+        _analogI2c = new EspS3AnalogI2c(chip);
+        _adc = new EspS3Adc(chip, Analog, _analogI2c);
     }
 
     /// <summary>UART1 and UART2, which the chip runs as it runs UART0 (their events, interrupts and serial monitors).</summary>
@@ -185,6 +188,12 @@ internal sealed class EspS3Peripherals
             return true;
         }
 
+        if (EspS3AnalogI2c.Owns(address))
+        {
+            value = _analogI2c.Read(address);
+            return true;
+        }
+
         return false;
     }
 
@@ -195,6 +204,7 @@ internal sealed class EspS3Peripherals
         {
             case ClkEn0:
                 _clock0 = value;
+                _ledc.ClocksChanged();
                 _gpio.SignalChanged();
                 return true;
             case ClkEn1:
@@ -283,6 +293,12 @@ internal sealed class EspS3Peripherals
         if (In(address, SensBase, 0x200, out offset) && EspS3Adc.Owns(offset))
         {
             _adc.Write(offset, value);
+            return true;
+        }
+
+        if (EspS3AnalogI2c.Owns(address))
+        {
+            _analogI2c.WriteRegister(address, value);
             return true;
         }
 

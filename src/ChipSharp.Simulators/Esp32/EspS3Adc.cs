@@ -13,11 +13,17 @@ namespace ChipSharp.Simulators.Esp32;
 /// 12 dB: its ADC guide), inverted when SAR1_DATA_INV is set. ADC2 is the same in MEAS2_CTRL2, SAR2_EN_PAD and ATTEN2 (its
 /// channel n is GPIO n + 11), its result's flag bits 0 (the arbiter always grants the RTC controller here: no radio). The
 /// converters read 0 until the program has powered the SAR as ESP-IDF does (SENS_SAR_POWER_XPD_SAR's FORCE_XPD_SAR 3 and
-/// SENS_SAR_PERI_CLK_GATE_CONF's SARADC_CLK_EN). SENS_SAR_SLAVE_ADDR1's MEAS_STATUS reads idle. The temperature sensor
-/// (SENS_SAR_TSENS_CTRL's POWER_UP, with its clock, TSENS_CLK_EN) reads the chip at 25 degrees Celsius, 104 counts
-/// (celsius = 0.4386 * count - 20.52), TSENS_READY set while DUMP_OUT is.
+/// SENS_SAR_PERI_CLK_GATE_CONF's SARADC_CLK_EN). SENS_SAR_SLAVE_ADDR1's MEAS_STATUS reads idle. A conversion before which
+/// the SAR block on the analog I2C bus (<see cref="EspS3AnalogI2c"/>) does not hold what ESP-IDF writes before every
+/// reading (adc_oneshot_read: adc_hal_calibration_init's DREF 4 and adc_set_hw_calibration_code's initial code of the
+/// eFuses, for the unit and the channel's attenuation) reads the same, but chipsim says, once a unit, that a chip's
+/// reading would be off. The temperature sensor (SENS_SAR_TSENS_CTRL's POWER_UP, with its clock, TSENS_CLK_EN) reads the
+/// chip at 25 degrees Celsius through the range TSENS_DAC sets (ESP-IDF's temperature_sensor_periph.c: 15 is the offset
+/// 0, 11 and 10 are 1 and 2, 7 and 5 are -1 and -2; each step of offset about 28 degrees): 104 counts at the offset 0,
+/// as celsius = 0.4386 * count - 27.88 * offset - 20.52; a TSENS_DAC of none of those (0 after reset) reads as the offset
+/// 0, with a line once that says a chip's would not. TSENS_READY is set while DUMP_OUT is.
 /// </summary>
-internal sealed class EspS3Adc(SimulatedChip chip, AnalogInputs inputs)
+internal sealed class EspS3Adc(SimulatedChip chip, AnalogInputs inputs, EspS3AnalogI2c analog)
 {
     private const uint Reader1Ctrl = 0x00, Meas1Ctrl2 = 0x0C, Atten1 = 0x14, Reader2Ctrl = 0x24, Meas2Ctrl2 = 0x30,
         Atten2 = 0x38, PowerXpdSar = 0x3C, SlaveAddr1 = 0x40, TsensCtrl = 0x50, TsensCtrl2 = 0x54, PeriClkGateConf = 0x104;
@@ -34,6 +40,7 @@ internal sealed class EspS3Adc(SimulatedChip chip, AnalogInputs inputs)
     };
 
     private readonly Unit[] _units = [new(), new()];
+    private bool _rangePrinted;
 
     /// <summary>The analog inputs' pins by name: ADC1's channels 0-9 (GPIO1-GPIO10), then ADC2's (GPIO11-GPIO20).</summary>
     public static IReadOnlyList<string> Pins { get; } = [.. Enumerable.Range(1, 20).Select(n => "GPIO" + n)];
@@ -58,7 +65,7 @@ internal sealed class EspS3Adc(SimulatedChip chip, AnalogInputs inputs)
             case TsensCtrl:
                 var control = _registers.GetValueOrDefault(TsensCtrl);
                 var on = (control & (1u << 22)) != 0 && (_registers.GetValueOrDefault(PeriClkGateConf) & (1u << 29)) != 0;
-                return (control & ~0x1FFu) | (on ? 104u : 0u) | (on && (control & (1u << 24)) != 0 ? 1u << 8 : 0u);
+                return (control & ~0x1FFu) | (on ? SensorCounts() : 0u) | (on && (control & (1u << 24)) != 0 ? 1u << 8 : 0u);
             default:
                 return _registers.GetValueOrDefault(offset);
         }
@@ -99,6 +106,21 @@ internal sealed class EspS3Adc(SimulatedChip chip, AnalogInputs inputs)
         }
     }
 
+    /// <summary>The temperature sensor's reading of 25 degrees Celsius through the range TSENS_DAC sets.</summary>
+    private uint SensorCounts()
+    {
+        int? offset = analog.TsensDac switch { 5 => -2, 7 => -1, 15 => 0, 11 => 1, 10 => 2, _ => null };
+        if (offset is null && !_rangePrinted)
+        {
+            _rangePrinted = true;
+            chip.Print($"the temperature sensor read with TSENS_DAC {analog.TsensDac}, none of ESP-IDF's ranges (15 for -10 to " +
+                "80 degrees Celsius, the offset 0: temperature_sensor_periph.c): chipsim reads it as the offset 0, a chip " +
+                "would not");
+        }
+
+        return (uint)Math.Round((25 + 20.52 + 27.88 * (offset ?? 0)) / 0.4386);
+    }
+
     private void Convert(int number, uint control)
     {
         var unit = _units[number];
@@ -110,6 +132,15 @@ internal sealed class EspS3Adc(SimulatedChip chip, AnalogInputs inputs)
         if (powered && channel is >= 0 and < 10)
         {
             var attenuation = (int)((_registers.GetValueOrDefault(number == 0 ? Atten1 : Atten2) >> (2 * channel)) & 3);
+            var code = EspS3AnalogI2c.InitialCode(number, attenuation);
+            if ((analog.Dref(number) != 4 || analog.Code(number) != code) && !unit.UncalibratedPrinted)
+            {
+                unit.UncalibratedPrinted = true;
+                chip.Print($"SAR ADC{number + 1} converts without what ESP-IDF writes before a reading (DREF 4 and the " +
+                    $"eFuses' initial code {code} at the channel's attenuation, over the analog I2C bus): DREF " +
+                    $"{analog.Dref(number)} and code {analog.Code(number)} here, so a chip's reading would be off");
+            }
+
             var volts = inputs.Volts(Pins[10 * number + channel]);
             var reading = (uint)Math.Clamp(Math.Floor(volts / FullScaleVolts[attenuation] * 4095), 0, 4095);
             var inverted = (_registers.GetValueOrDefault(number == 0 ? Reader1Ctrl : Reader2Ctrl) & (number == 0 ? 1u << 28 : 1u << 29)) != 0;
@@ -127,5 +158,7 @@ internal sealed class EspS3Adc(SimulatedChip chip, AnalogInputs inputs)
         public long DoneAt { get; set; } = long.MaxValue;
 
         public uint Result { get; set; }
+
+        public bool UncalibratedPrinted { get; set; }
     }
 }
