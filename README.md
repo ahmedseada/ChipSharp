@@ -3077,12 +3077,18 @@ about 10 ms), so an interrupt handler cannot call the parts that wait. Each part
 decoding, the datasheets' formulas, the setup arithmetic) is public static methods that run on .NET too
 (`Bme280.CompensatePressure`, `Crc8.Sensirion`, `Ina219.Calibration`, ...).
 
-**How far they are proven:** their logic only, on .NET (`tests/ChipSharp.Tests/Components/SensorLogicTests.cs`),
-against the datasheets' worked examples (the BMP280's 25.08 °C and 100656 Pa, the SHT3x's CRC, the BH1750's 28067 lx)
-and their floating-point formulas, with the edges. The builds for each chip (and what each adds to a program's flash
-and RAM: to be measured), the runs in the simulators (which have a BMP280 and an MPU-6050) and the first runs on a
-board come later. The parts are 3.3 V chips: on the Uno use a module with a regulator and a level shifter; on the
-3.3 V boards, a module whose pull-ups go to 5 V needs them to 3.3 V instead.
+**How far they are proven:** their logic on .NET (`tests/ChipSharp.Tests/Components/SensorLogicTests.cs`), against
+the datasheets' worked examples (the BMP280's 25.08 °C and 100656 Pa, the SHT3x's CRC, the BH1750's 28067 lx) and their
+floating-point formulas, with the edges; built for each chip below (`SensorLibraryTests`, held to the sizes in the
+table); and run end to end in the simulators on the models they have. `Bme280` reads the simulated BMP280 (the
+datasheet's worked example: 25.08 °C and 100656 Pa by the 32-bit formulas, the same numbers on every chip) on the Pico,
+the Uno, the ESP32-C5 and the ESP32, and `Mpu6050` the simulated MPU-6050 in two or three ranges on the Pico, the Uno
+and the ESP32-C5, each with its bus log, transfer by transfer; the INA219's and the ADS1115's transfers run on the
+simulated Pico against the BMP280 model as a plain register device (their 16-bit words as the datasheets have them; the
+numbers read back are not a real one's); and every part says false at once on an empty bus and against a device that
+holds the clock low. No simulator has an AHT20, an SHT31 or a BH1750 (nor a BME280's humidity): those have run only on
+.NET and in builds, and a board will be their first real run. The parts are 3.3 V chips: on the Uno use a module with a
+regulator and a level shifter; on the 3.3 V boards, a module whose pull-ups go to 5 V needs them to 3.3 V instead.
 
 | Part | What it measures | Address |
 |---|---|---|
@@ -3093,6 +3099,26 @@ board come later. The parts are 3.3 V chips: on the Uno use a module with a regu
 | `Bh1750` | Light, in lux | 0x23, 0x5C |
 | `Ina219` | A load's current and power, and its bus voltage | 0x40 to 0x4F |
 | `Ads1115` | Four analog inputs, 16 bits (an ADS1015 too) | 0x48 to 0x4B |
+
+What each adds to a program's flash, in bytes (IRAM on the ESP32 and the ESP32-S3, SRAM on the ESP32-C5), over the same
+program's own calls of `I2c` and `Timing` with no part, for a program that opens it, reads once and uses every integer
+it gives:
+
+| Part | `pico` | `uno` | `ch32v003-evt` | `esp32c5-devkitc` | `esp32-devkitc` | `esp32s3-devkitc` | `stm8s103-board` |
+|---|---|---|---|---|---|---|---|
+| `Bme280` | 1248 | 3762 | 1632 | 1440 | 1696 | 1696 | not a goal |
+| `Mpu6050` | 268 | 1234 | 484 | 364 | 356 | 356 | not a goal |
+| `Aht20` | 496 | 1192 | 616 | 588 | 660 | 660 | not a goal |
+| `Sht31` | 440 | 1062 | 532 | 508 | 572 | 572 | not a goal |
+| `Bh1750` | 40 | 122 | 48 | 52 | 48 | 48 | 498 |
+| `Ina219` | 288 | 834 | 400 | 352 | 456 | 456 | not a goal |
+| `Ads1115` | 368 | 482 | 384 | 384 | 464 | 464 | not a goal |
+
+None of them has RAM of its own: the structs live where the program keeps them (on the stack in these programs), and
+only on the ESP32 does the CRC's 16-byte table of the AHT20 and the SHT31 sit in DRAM. The integers need no floating
+point; reading the BME280's doubles (`Celsius`, `Hectopascals`, `Humidity`) adds the floating-point library: the part
+and its doubles take 4472 bytes on the Pico, 16734 on the Uno, 6732 on the CH32V003, 6524 on the ESP32-C5 and about
+6650 on the ESP32 and the ESP32-S3.
 
 ### BMP280 and BME280 (pressure, temperature, humidity)
 
@@ -3190,8 +3216,11 @@ leds.Write(0x81); leds.Write(3, true); leds.Write(bytes); uint q = leds.Outputs;
 
 Chips: every board with SPI, or any three pins. Size: to be measured. Proven on .NET
 (`tests/ChipSharp.Tests/Components/BusPartsLogicTests.cs`): a chain's bits and bytes against a model of the datasheet's
-function table, bit by bit; `chipsharp check` passes it with no heap in a program for the Uno. Builds and runs on each
-chip, in the simulators and on boards, come later.
+function table, bit by bit; `chipsharp check` passes it with no heap in a program for the Uno; and end to end on the
+simulated Pico (`tests/ChipSharp.Tests/Pico/BusPartsSimulatorTests.cs`, no heap): over SPI on the simulators' 74HC595,
+whose outputs after each latch show a byte, one output changed alone, a 7-segment pattern and a chain's nearest chip
+(sent last), and on three pins, its bytes read back from the pins' log (SER at each rise of SRCLK). Its builds for each
+chip come with its size; a board will be its first real run.
 
 ### 74HC165 shift register
 
@@ -3204,9 +3233,21 @@ var keys = new Hc165(bus: 1, load: 13, count: 1);   // or Hc165.Pins(data: 5, cl
 byte inputs = keys.Read(); keys.Read(bytes); uint all = keys.ReadAll(); bool h2 = Hc165.Bit(all, 15);
 ```
 
-Chips: every board with SPI, or any three pins. Size: to be measured. Proven on .NET: a chain's bits (H first, the
-nearest chip first) against a model of the datasheet's function table, bit by bit; `chipsharp check` passes it with no
-heap for the Uno. Builds and runs on each chip, in the simulators and on boards, come later.
+Chips: every board with SPI, or any three pins, the STM8S103 too. Proven on .NET: a chain's bits (H first, the nearest
+chip first) against a model of the datasheet's function table, bit by bit; `chipsharp check` passes it with no heap for
+the Uno; built for each chip below (`tests/ChipSharp.Tests/Pico/BusPartSizeTests.cs`, held to these sizes); and run on
+the simulated Pico over SPI and on pins, where the pins' log shows SH/LD going low and high before the first clock, then
+the 16 clocks of a chain of two. No simulator has a 74HC165, so what it reads there is its data pin's level (all ones,
+held high): the order of the bits is proven on .NET only. What it adds to a program's flash, in bytes, over the same
+program's own calls of `Spi` (or `Pin`), `Pin` and `Timing`:
+
+| `Hc165` | `pico` | `uno` | `ch32v003-evt` | `esp32c5-devkitc` | `esp32-devkitc` | `esp32s3-devkitc` | `stm8s103-board` |
+|---|---|---|---|---|---|---|---|
+| over SPI | 288 | 684 | 340 | 308 | 404 | 400 | 1691 |
+| on pins | 1836 | 2044 | 1328 | 1692 | 1232 | 2144 | 5076 |
+
+On pins it takes SPI's runtime too (and its few bytes of RAM), as `Read` has both ways in it: most of those figures are
+that runtime's, and on the STM8S103 it leaves little of the 8 KB. No RAM of its own otherwise.
 
 ### MCP3008 analog inputs
 
@@ -3219,9 +3260,17 @@ var adc = new Mcp3008(bus: 0, cs: 17, twelveBits: false);
 int raw = adc.Read(0); int pair = adc.ReadDifferential(1); int mv = adc.Millivolts(2, 3300);
 ```
 
-Chips: every board with SPI. Size: to be measured. Proven on .NET: the frame for every input of both chips and the bits
-of the answer, against a model of the datasheets' figure 6-1, bit by bit; `chipsharp check` passes it with no heap for
-the Uno. Builds and runs on each chip, in the simulators and on boards, come later.
+Chips: every board with SPI, the STM8S103 too. Proven on .NET: the frame for every input of both chips and the bits of
+the answer, against a model of the datasheets' figure 6-1, bit by bit; `chipsharp check` passes it with no heap for the
+Uno; built for each chip below (`BusPartSizeTests`); and run on the simulated Pico against the simulators' SPI loopback,
+whose chip select is the converter's: the pins' log shows it low and high around each of the four frames. The loopback
+sends each frame back, so the readings there are 0 (and -1 for an input it does not have): the numbers are proven on
+.NET only. What it adds to a program's flash, in bytes, over the same program's own calls of `Spi` and `Pin`, and no
+RAM:
+
+| `Mcp3008` | `pico` | `uno` | `ch32v003-evt` | `esp32c5-devkitc` | `esp32-devkitc` | `esp32s3-devkitc` | `stm8s103-board` |
+|---|---|---|---|---|---|---|---|
+| flash | 148 | 440 | 148 | 140 | 200 | 200 | 1187 |
 
 ### Real-time clock (DS3231)
 
@@ -3236,8 +3285,11 @@ Ds3231.Alarm(6, 30, 0); bool fired = Ds3231.AlarmFired(); int quarters = Ds3231.
 
 Chips: every board with I2C but the STM8S103 (its `DateTime` code, as the DS1307's, does not fit 8 KB). Size: to be
 measured. Proven on .NET: the registers both ways (BCD, the 12-hour form, the Century bit), the alarm's mask bits and
-the temperature's two's complement, against the datasheet; `chipsharp check` passes it with no heap for the Uno. Builds
-and runs on each chip, in the simulators and on boards, come later.
+the temperature's two's complement, against the datasheet; `chipsharp check` passes it with no heap for the Uno; and its
+time end to end on the simulated Pico against the simulators' DS1307 (the same seven time registers at 0x00): `Read`
+gives the time the model keeps, `Write` sets it; that model's RAM from 0x08 stands for the DS3231's alarm, control,
+status and temperature registers, so the bus log shows `LostPower`, `AlarmFired`, `Alarm` and the temperature byte for
+byte. Its builds for each chip come with its size; a board will be its first real run.
 
 ### EEPROM (AT24C)
 
@@ -3252,7 +3304,10 @@ memory.Open(); memory.Write(0x0100, bytes); memory.Read(0x0100, bytes); memory.W
 
 Chips: every board with I2C. Size: to be measured. Proven on .NET: the page splits for every page size and start, the
 24C04 to 24C16's device addresses and the address bytes, against the datasheets; `chipsharp check` passes it with no
-heap for the Uno. Builds and runs on each chip, in the simulators and on boards, come later.
+heap for the Uno; and end to end on the simulated Pico with the simulators' BMP280 model at 0x50 standing in for a
+24C02 (256 registers behind a pointer that goes up by one each byte): 20 bytes written at 0x10 go as three pages (8, 8
+and 4), each followed by the probe that waits for it to be stored, and read back as written; and the bus log of a 4 KB
+part's two address bytes. Its builds for each chip come with its size; a board will be its first real run.
 
 ### I/O expander (PCF8574)
 
@@ -3266,8 +3321,9 @@ port.Open(); port.Write(0xF0); port.Write(0, false); int levels = port.Read(); b
 ```
 
 Chips: every board with I2C, the STM8S103 too. Size: to be measured. Proven on .NET: each pin's bit in the byte, against
-the datasheet; `chipsharp check` passes it with no heap for the Uno. Builds and runs on each chip, in the simulators and
-on boards, come later.
+the datasheet; `chipsharp check` passes it with no heap for the Uno; and on the simulated Pico against the simulators'
+LCD backpack at 0x27 (a PCF8574 that takes every byte and reads back what it holds), where the bus log shows each byte
+written and read, and against an empty address, which says false. Its builds for each chip come with its size.
 
 ### I/O expander (MCP23017)
 
@@ -3281,8 +3337,10 @@ pins.Open(); pins.Output(0); pins.Write(0, true); pins.Input(8, pullUp: true); b
 ```
 
 Chips: every board with I2C. Size: to be measured. Proven on .NET: each of the 16 pins' registers and bits, against the
-datasheet's table 3-3; `chipsharp check` passes it with no heap for the Uno. Builds and runs on each chip, in the
-simulators and on boards, come later.
+datasheet's table 3-3; `chipsharp check` passes it with no heap for the Uno; and on the simulated Pico with the BMP280
+model at 0x20 as its register file: the bus log shows the bytes each method writes (`write 00 fe`, IODIRA, for
+`Output(0)`; `write 14 01`, OLATA, for `Write(0, true)`), and `ReadPorts` reads back what was written to GPIOA and GPIOB
+(a model's register is not a pin's level: the inputs are proven on .NET). Its builds for each chip come with its size.
 
 ### PWM board (PCA9685)
 
@@ -3295,9 +3353,17 @@ var servos = new Pca9685(bus: 0, address: 0x40);
 servos.Open(50); servos.Pulse(0, 1500); servos.Duty(15, 1024); servos.Off(0);   // Duty in 4096ths; 4096 always on
 ```
 
-Chips: every board with I2C. Size: to be measured. Proven on .NET: the prescale (equation 1, for every frequency), a
+Chips: every board with I2C, the STM8S103 too. Proven on .NET: the prescale (equation 1, for every frequency), a
 pulse's ticks and a channel's counts with the always-on and always-off bits, against the datasheet; `chipsharp check`
-passes it with no heap for the Uno. Builds and runs on each chip, in the simulators and on boards, come later.
+passes it with no heap for the Uno; built for each chip below (`BusPartSizeTests`); and on the simulated Pico with the
+BMP280 model at 0x40 as its register file: the bus log shows `Open`'s sequence (asleep, the prescale 121 for 50 Hz,
+awake, then RESTART at least 500 us later) and `write 06 00 00 33 01` for channel 0 at 1500 us (307 is 0x133). No model
+makes the pulses: their timing is the datasheet's. What it adds to a program's flash, in bytes, over the same program's
+own calls of `I2c` and `Timing`, and no RAM:
+
+| `Pca9685` | `pico` | `uno` | `ch32v003-evt` | `esp32c5-devkitc` | `esp32-devkitc` | `esp32s3-devkitc` | `stm8s103-board` |
+|---|---|---|---|---|---|---|---|
+| flash | 180 | 580 | 184 | 196 | 376 | 376 | 2496 |
 
 ### SD card
 
@@ -3487,9 +3553,10 @@ ReadOnlySpan<byte> h = Font5x7.Glyph('H');   // 0x7F, 0x08, 0x08, 0x08, 0x7F
 byte bar = Font5x7.Column('H', 2);           // 0x08; 0 for columns 5 and up (the gap)
 ```
 
-The table is 475 bytes of constant data (in flash, on an AVR too), and a program that writes no text has none of it.
-Proven by the PC tests, which compare every glyph with a drawing of it and check that each lands in the table as
-constant data.
+The table is 475 bytes of constant data (in flash, on an AVR too; in DRAM on the ESP32), and a program that writes no
+text has none of it. Proven by the PC tests, which compare every glyph with a drawing of it and check that each lands in
+the table as constant data, and by the OLED's runs in the simulators below, whose bus log has each glyph's columns as
+the table has them; its 475 bytes are in the OLED's and the TFT's sizes below.
 
 ### OLED (SSD1306, SH1106)
 
@@ -3526,9 +3593,23 @@ Each I2C write is the address, 0x00 (commands) or 0x40 (data), then at most 32 b
 (shown from column 2) and no horizontal addressing, so it is written a page at a time after B0 + page, 02, 10; the
 same set-up works on it, as U8g2's SH1106 driver relies on. On an Uno a 128x64 picture is half the RAM: use a 128x32
 panel there (512 bytes), or text. The modules have a 3.3 V regulator, so they run on 3.3 V and 5 V boards. Chips: any
-with I2C (not a goal on the STM8S103). Flash and RAM per chip: to be measured. Proven, for now, by the PC tests of its
-byte streams (both set-ups byte for byte, the windows of both chips, the glyphs) and of `Frame`'s pixels; runs in the
-simulators and on boards come later.
+with I2C (not a goal on the STM8S103). Proven by the PC tests of its byte streams (both set-ups byte for byte, the
+windows of both chips, the glyphs) and of `Frame`'s pixels; built for each chip below
+(`tests/ChipSharp.Tests/Pico/DisplaySizeTests.cs`, held to these sizes); and end to end on the simulated Pico and Uno
+(`DisplaySimulatorTests`, `UnoDisplayTests`) with the simulators' BMP280 model at 0x3C standing in for the panel (it takes
+every byte written to it), so the bus log shows the drivers' writes byte for byte: the set-up in one write, the clear
+(one window, 32 writes of 32 zeros), the panel turned on, each text's window from its column, a write of 6 bytes for
+each glyph, a row cut off at its end; and on the Pico the SH1106 at 0x3D, 128x32, a page at a time, with the picture
+`Frame` drew. No simulator shows the pixels: a board will be its first real run. What it adds to a program's flash, in
+bytes, over the same program's own `I2c` calls, the font's 475 bytes in it:
+
+| `Ssd1306` | `pico` | `uno` | `ch32v003-evt` | `esp32c5-devkitc` | `esp32-devkitc` | `esp32s3-devkitc` |
+|---|---|---|---|---|---|---|
+| text (`Open`, `Line`, `Write` of a string and a number, `Contrast`, `Invert`, `On`, `Clear`) | 1652 | 3272 | 1840 | 1820 | 1796 | 1796 |
+| a picture (`Open`, `Frame`'s `Line`, `Rect`, `Pixel` and `Text` on a 128x32 buffer, `Show`) | 2300 | 4218 | 2292 | 2244 | 2016 | 2016 |
+
+No RAM of its own (the picture's 512 bytes are the program's); on the Uno a program with text has `string`'s type
+information in RAM (46 bytes), and on the ESP32 the font and the set-up are in DRAM (660 bytes).
 
 ### LED matrix and 8-digit display (MAX7219)
 
@@ -3557,9 +3638,13 @@ Each transfer is a 16-bit word for each chip, the first for the far end of the c
 not written, LOAD high after it (datasheet 19-4452). Device 0 is the first of the chain: the rightmost on a 4-in-1
 board, whose input is on its right. Digits use no decoding, so they show what `SevenSegment.Pattern` draws, hex letters
 too. The MAX7219 is a 5 V part: at 5 V its inputs want 3.5 V, so a 3.3 V board is out of its specification (it mostly
-works). Chips: any with SPI. Flash and RAM per chip: to be measured. Proven, for now, by the PC tests of its byte
-streams (transfers with their no-ops, the 7-segment bits of the datasheet's table 6, a char's rows on both layouts);
-runs in the simulators and on boards come later.
+works). Chips: any with SPI. Flash and RAM per chip: to be measured. Proven by the PC tests of its byte streams
+(transfers with their no-ops, the 7-segment bits of the datasheet's table 6, a char's rows on both layouts); and end to
+end on the simulated Pico and Uno with the simulators' 74HC595 model's latch on LOAD, so that its outputs show the last
+byte of each transfer, the data of the word for device 0, the chip nearest the board: `Open`'s set-up, a row of device 0
+and of device 1 (whose transfer ends in a no-op), text, a number on the digits, the brightness, each as `Max7219.Frame`
+works it out; and the pins' log shows LOAD low and high around each transfer. Its builds for each chip come with its
+size; a board will be its first real run.
 
 ### 4-digit display (TM1637)
 
@@ -3585,9 +3670,13 @@ significant bit first with an ACK clock. The lines are open drain: pulled low wi
 `Pin.Output` lets a pin go for a moment). With 50 us waits an update takes about 10 ms, so an interrupt handler cannot
 call it. With no chip answering, each method says `false` and the frames go out all the same. A 6-digit module wires
 its digits 2, 1, 0, 5, 4, 3: give `Show` six bytes in that order. 3.3 V and 5 V both work. Chips: any with two free
-pins, the STM8S103 too. Flash and RAM per chip: to be measured. Proven, for now, by the PC tests of its bytes (the
-commands, brightness, numbers with blanks, zeros, minus and dashes, times with the colon); runs in the simulators and
-on boards come later.
+pins, the STM8S103 too. Flash and RAM per chip: to be measured. Proven by the PC tests of its bytes (the commands,
+brightness, numbers with blanks, zeros, minus and dashes, times with the colon); and end to end on the simulated Pico and
+Uno, where its frames are decoded from the pins' log (a start where DIO falls while CLK is high, a stop where it rises,
+a bit at each rise of CLK, least significant first, the ACK clock after each byte): a number, a time with its colon, the
+brightness alone and a negative number are the frames `Tm1637.Commands` gives, every ACK unanswered (no chip there, so
+each method says false), and neither line is ever driven high. Its builds for each chip come with its size; a board will
+be its first real run.
 
 ### Colour TFT (ST7735, ST7789, ILI9341)
 
@@ -3617,9 +3706,24 @@ DC high; a drawing sets a window (CASET, RASET, RAMWR) and streams its pixels, 3
 waits 0.2 to 0.8 s (the tables' waits). Filling 240x320 is 153,600 bytes: 0.15 s at 10 MHz, more than 0.2 s at an
 Uno's 8 MHz, where text and small rectangles suit. Most modules are 3.3 V logic with no level shifter: on an Uno put one
 in, or series resistors. A module with no CS pin (some 240x240 ST7789s) takes `cs: -1` and SPI mode 3. Chips: any with
-SPI and two or three free pins (not the STM8S103). Flash and RAM per chip: to be measured. Proven, for now, by the PC
-tests of its byte streams (each chip's table parsed back to Adafruit's commands and waits, the windows with each
-panel's offsets in each rotation, MADCTL, RGB565, a text row's pixels); runs in the simulators and on boards come later.
+SPI and two or three free pins (not the STM8S103). Proven by the PC tests of its byte streams (each chip's table parsed
+back to Adafruit's commands and waits, the windows with each panel's offsets in each rotation, MADCTL, RGB565, a text
+row's pixels); built for each chip below (`DisplaySizeTests`); and end to end on the simulated Pico and Uno with an
+ST7789: the pins' log shows the reset pulse, then chip select low around each command of the set-up table and MADCTL,
+and around each drawing, with DC low for each command byte only (one for a command, three for a drawing's window), and
+the simulators' 74HC595 model's latch on chip select shows the last byte of each transfer: each command's last
+parameter (or the command), MADCTL's value, a rectangle's and a pixel's colour, a char's background; a drawing off the
+screen sends nothing. No simulator shows the pixels: a board will be its first real run. What it adds to a program's
+flash, in bytes, over the same program's own calls of `Spi`, `Pin` and `Timing` (an ILI9341 opened, filled, a
+rectangle, a line, text at two scales, a number; the font's 475 bytes and the three set-up tables in it):
+
+| `Tft` | `pico` | `uno` | `ch32v003-evt` | `esp32c5-devkitc` | `esp32-devkitc` | `esp32s3-devkitc` |
+|---|---|---|---|---|---|---|
+| flash | 2400 | 6860 | 2808 | 2644 | 1980 | 1984 |
+
+No RAM of its own; on the Uno a program with text has `string`'s type information in RAM (46 bytes) and the compiler's
+table of the rotations' MADCTL is there too (4 bytes), and on the ESP32 the font and the tables are in DRAM (872
+bytes).
 
 ### Pin, PWM and serial parts: what they share
 
