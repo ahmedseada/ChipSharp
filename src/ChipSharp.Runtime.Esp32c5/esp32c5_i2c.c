@@ -27,10 +27,11 @@
 // and the transfer says 0. A device that held the clock too long, or a controller that did not finish within a time
 // limit: the controller is reset and set up afresh, so that a transfer never waits for ever. A bus, pin or frequency the
 // chip does not have, an address of more than 7 bits, or a bus that is not open stop the program with a message
-// (chipsharp_hardware_failure, esp32c5_failures.c).
+// (chipsharp_hardware_failure, espressif_failures.c).
 
 #include "chipsharp_hardware.h"
 #include "esp32c5_chip.h"
+#include "espressif.h"
 #include "esp32c5_bus.h"
 
 #define BUS_COUNT 1
@@ -86,7 +87,7 @@ static void check_bus(chipsharp_i32 bus)
 
 static void check_pin(chipsharp_i32 pin, int scl)
 {
-    if (pin < 0 || pin >= C5_PIN_COUNT)
+    if (pin < 0 || pin >= ESP_PIN_COUNT)
     {
         chipsharp_hardware_failure(scl
             ? "System.ArgumentException: GPIO {0} is not an SCL pin: I2C0 can use GPIO0 to GPIO28. (Parameter 'scl')"
@@ -165,12 +166,12 @@ static void start_controller(void)
 // The pin is SDA or SCL: the GPIO block's pad with its pull-up on, open-drain, high, and the peripheral's signals.
 static void connect(int pin, unsigned int signal)
 {
-    c5_pad(pin, 1);
-    c5_open_drain(pin, 1);
+    esp_pad(pin, 1);
+    esp_open_drain(pin, 1);
     GPIO_OUT_W1TS = 1u << pin;
     GPIO_ENABLE_W1TS = 1u << pin;
-    c5_connect_output(pin, signal);
-    c5_connect_input(pin, signal);
+    esp_connect_output(pin, signal);
+    esp_connect_input(pin, signal);
 }
 
 void ChipSharp_Runtime_I2cOpen(chipsharp_i32 bus, chipsharp_i32 sda, chipsharp_i32 scl, chipsharp_i32 frequency)
@@ -192,7 +193,7 @@ void ChipSharp_Runtime_I2cOpen(chipsharp_i32 bus, chipsharp_i32 sda, chipsharp_i
     }
 
     frequency_of = (unsigned int)frequency;
-    period_ticks = C5_TICKS_PER_MICROSECOND * 1000000u / frequency_of;
+    period_ticks = ESP_TICKS_PER_MICROSECOND * 1000000u / frequency_of;
     start_controller();
     connect(sda, SIGNAL_SDA);
     connect(scl, SIGNAL_SCL);
@@ -204,7 +205,7 @@ void ChipSharp_Runtime_I2cOpen(chipsharp_i32 bus, chipsharp_i32 sda, chipsharp_i
 // stretching device may add as much again, and a millisecond for the rest.
 static unsigned long long limit_for(unsigned int bytes)
 {
-    return (unsigned long long)period_ticks * (2u * (bytes + 2u) * 9u) + 1000u * C5_TICKS_PER_MICROSECOND;
+    return (unsigned long long)period_ticks * (2u * (bytes + 2u) * 9u) + 1000u * ESP_TICKS_PER_MICROSECOND;
 }
 
 // Loads a list into the controller and runs it: INT_RAW cleared, then the controller's registers taken over
@@ -215,7 +216,7 @@ static unsigned int run(unsigned int bytes)
     I2C0_INT_CLR = ALL_INTERRUPTS;
     I2C0_CTR |= I2C0_CTR_CONF_UPGATE_MASK;
     I2C0_CTR |= I2C0_CTR_TRANS_START_MASK;
-    unsigned long long deadline = chipsharp_c5_ticks() + limit_for(bytes);
+    unsigned long long deadline = chipsharp_esp_ticks() + limit_for(bytes);
     for (;;)
     {
         unsigned int raw = I2C0_INT_RAW;
@@ -224,7 +225,7 @@ static unsigned int run(unsigned int bytes)
             return raw & (EVENT_END | EVENT_ERROR);
         }
 
-        if (chipsharp_c5_ticks() > deadline)
+        if (chipsharp_esp_ticks() > deadline)
         {
             return 0;
         }

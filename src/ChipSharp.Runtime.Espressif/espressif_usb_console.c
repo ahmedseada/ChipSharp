@@ -1,8 +1,13 @@
-// ChipSharp runtime for the Espressif ESP32-C5: the console, on the chip's USB Serial/JTAG controller (the devkit's
-// "ESP32-C5 USB Type-C Port", GPIO13 D- and GPIO14 D+, which the controller owns from reset: no pin or clock to set up).
+// ChipSharp runtime for Espressif's chips (the shared peripheral layer, espressif.h): the console, on the chip's USB
+// Serial/JTAG controller (the devkits' USB-C port marked "USB": the ESP32-C5's GPIO13 D- and GPIO14 D+, the ESP32-S3's
+// GPIO19 and GPIO20, which the controller owns from reset: no pin or clock to set up). The controller is one design on
+// both: EP1, EP1_CONF and the interrupt bits used here are the same registers and fields in both SVDs, and ESP-IDF's
+// usb_serial_jtag_ll.h is the same for both (txfifo_writable, rxfifo_data_available, txfifo_flush). A chip whose header
+// says ESP_CONSOLE_UART has the console on its UART0 too (the ESP32-S3's): what is written goes to both ports, and
+// Console.Read reads whichever has a byte first.
 //
-// Freestanding, like esp32c5_runtime.c. A host that has the port open (a terminal on the serial port the devkit shows,
-// 115200 or any speed: USB has none) reads what the program writes and writes what Console.Read returns.
+// A host that has the port open (a terminal on the serial port the devkit shows, 115200 or any speed: USB has none)
+// reads what the program writes and writes what Console.Read returns.
 //
 //   chipsharp_console_write            where Console.Write and Console.WriteLine write (the text, with lines that end with
 //                                      "\r\n" like .NET's on Windows, comes from chipsharp_console.c): the bytes go into
@@ -25,17 +30,18 @@
 // nothing; but the host takes a packet of the endpoint's full size, 64 bytes, as a transfer that goes on, and keeps its
 // bytes from the program that reads the port until a shorter packet ends it. So a write whose last packet was a full one
 // waits for the host to take it (the FIFO free again) and then sends WR_DONE with the FIFO empty: a zero-length packet,
-// which ends the transfer. That is ESP-IDF's (hal/esp32c5 usb_serial_jtag_ll.h, usb_serial_jtag_ll_txfifo_flush: "a
-// 64-byte packet will be interpreted as a not-complete USB transaction, you need to transfer either more data or a
-// zero-length packet ... call usb_serial_jtag_ll_txfifo_flush() again when usb_serial_jtag_ll_txfifo_writable() returns
-// true"; esp_driver_usb_serial_jtag: usb_serial_jtag_wait_tx_done_no_driver, and the driver's SERIAL_IN_EMPTY handler).
+// which ends the transfer. That is ESP-IDF's (hal usb_serial_jtag_ll.h, usb_serial_jtag_ll_txfifo_flush: "a 64-byte
+// packet will be interpreted as a not-complete USB transaction, you need to transfer either more data or a zero-length
+// packet ... call usb_serial_jtag_ll_txfifo_flush() again when usb_serial_jtag_ll_txfifo_writable() returns true";
+// esp_driver_usb_serial_jtag: usb_serial_jtag_wait_tx_done_no_driver, and the driver's SERIAL_IN_EMPTY handler).
 //
 // Reading. A packet from the host fills EP1's OUT FIFO (SERIAL_OUT_EP_DATA_AVAIL says it has bytes; reading EP1 takes
-// one) and raises SERIAL_OUT_RECV_PKT, which is the interrupt source USB_SERIAL_JTAG (routed to CLIC id 21, whose handler
-// ends the wait). The host sends its next packet as the FIFO empties, so no byte is lost while the program is busy.
+// one) and raises SERIAL_OUT_RECV_PKT, which is the interrupt source USB_SERIAL_JTAG (routed to the chip's
+// ESP_LINE_USB_RECEIVE, whose handler ends the wait). The host sends its next packet as the FIFO empties, so no byte is
+// lost while the program is busy.
 
 #include "chipsharp_hardware.h"
-#include "esp32c5_chip.h"
+#include "espressif.h"
 
 #define WAIT_MICROSECONDS 50000u
 
@@ -65,10 +71,10 @@ static int usb_room(void)
         return 0;
     }
 
-    unsigned long long end = chipsharp_c5_ticks() + (unsigned long long)WAIT_MICROSECONDS * C5_TICKS_PER_MICROSECOND;
+    unsigned long long end = chipsharp_esp_ticks() + (unsigned long long)WAIT_MICROSECONDS * ESP_TICKS_PER_MICROSECOND;
     while (!usb_free())
     {
-        if (chipsharp_c5_ticks() >= end)
+        if (chipsharp_esp_ticks() >= end)
         {
             usb_listening = 0;
             return 0;
@@ -102,7 +108,7 @@ static void usb_send(void)
     }
 }
 
-void chipsharp_c5_usb_write(const char *bytes, unsigned int count)
+void chipsharp_esp_usb_write(const char *bytes, unsigned int count)
 {
     for (unsigned int i = 0; i < count; i++)
     {
@@ -127,28 +133,37 @@ void chipsharp_c5_usb_write(const char *bytes, unsigned int count)
 // Console.Write and Console.WriteLine (chipsharp_console.c) write here: text as the UTF-8 bytes of its literal.
 void chipsharp_console_write(const char *bytes, chipsharp_count count)
 {
-    chipsharp_c5_usb_write(bytes, count);
+#if ESP_CONSOLE_UART
+    chipsharp_esp_uart_console_write(bytes, count);
+#endif
+    chipsharp_esp_usb_write(bytes, count);
 }
 
-// The hardware contract's failure output: the console, where esp32c5_failures.c's messages go.
+// The hardware contract's failure output: the console, where espressif_failures.c's messages go.
 void chipsharp_failure_write(const char *text, chipsharp_count count)
 {
-    chipsharp_c5_usb_write(text, count);
+#if ESP_CONSOLE_UART
+    chipsharp_esp_uart_console_write(text, count);
+#endif
+    chipsharp_esp_usb_write(text, count);
 }
 
 // The program stops (it ended, or failed): what the FIFO holds goes out (or the zero-length packet a full one owes), and
 // the host takes it (SERIAL_IN_EMPTY), unless there is no host: the core then sleeps for good, and a debugger or the
-// simulator sees the bytes taken.
+// simulator sees the bytes taken. UART0, the second port, sends its last bytes first.
 void chipsharp_before_halt(void)
 {
+#if ESP_CONSOLE_UART
+    chipsharp_esp_uart_console_drain();
+#endif
     usb_send();
     if (!usb_listening)
     {
         return;
     }
 
-    unsigned long long end = chipsharp_c5_ticks() + (unsigned long long)WAIT_MICROSECONDS * C5_TICKS_PER_MICROSECOND;
-    while ((USB_DEVICE_INT_RAW & USB_DEVICE_INT_RAW_SERIAL_IN_EMPTY_INT_RAW_MASK) == 0 && chipsharp_c5_ticks() < end)
+    unsigned long long end = chipsharp_esp_ticks() + (unsigned long long)WAIT_MICROSECONDS * ESP_TICKS_PER_MICROSECOND;
+    while ((USB_DEVICE_INT_RAW & USB_DEVICE_INT_RAW_SERIAL_IN_EMPTY_INT_RAW_MASK) == 0 && chipsharp_esp_ticks() < end)
     {
     }
 }
@@ -156,8 +171,8 @@ void chipsharp_before_halt(void)
 // ---- Console.Read ------------------------------------------------------------------------------------------------
 
 // The next byte of the host's input, or -1; never waits: a byte of EP1's OUT FIFO, which the host fills again with its
-// next packet once it is empty (so nothing is lost while the program is busy). For the live loader (esp32c5_live.c),
-// which reads the console's input for the host's frames.
+// next packet once it is empty (so nothing is lost while the program is busy), or of UART0's. For the live loader
+// (esp32c5_live.c), which reads the console's input for the host's frames.
 chipsharp_i32 chipsharp_console_receive(void)
 {
     if ((USB_DEVICE_EP1_CONF & USB_DEVICE_EP1_CONF_SERIAL_OUT_EP_DATA_AVAIL_MASK) != 0)
@@ -165,19 +180,27 @@ chipsharp_i32 chipsharp_console_receive(void)
         return (chipsharp_i32)(USB_DEVICE_EP1 & 0xffu);
     }
 
+#if ESP_CONSOLE_UART
+    chipsharp_i32 received = chipsharp_esp_uart_console_receive();
+    if (received >= 0)
+    {
+        return received;
+    }
+#endif
+
     // what the program wrote waits for its host, who may be about to answer it
     usb_send();
     return -1;
 }
 
-static volatile unsigned int usb_woken;
+volatile unsigned int chipsharp_esp_console_woken;
 static unsigned int usb_receiving; // the interrupt for a packet from the host is routed and enabled
 
 // A packet came from the host: the interrupt is cleared and the wait for it ends.
-void chipsharp_isr_irq21(void)
+void ESP_HANDLER(ESP_LINE_USB_RECEIVE)(void)
 {
     USB_DEVICE_INT_CLR = USB_DEVICE_INT_CLR_SERIAL_OUT_RECV_PKT_INT_CLR_MASK;
-    chipsharp_c5_wake(&usb_woken);
+    esp_wake(&chipsharp_esp_console_woken);
 }
 
 // A byte read too far (not part of the char before it), which the next char starts with; -1 for none.
@@ -186,7 +209,7 @@ static int console_next = -1;
 // The second half (a low surrogate) of a char above U+FFFF, which the next Console.Read returns; 0 for none.
 static unsigned int console_low_surrogate;
 
-// The next byte of the host's input, asleep until a packet comes.
+// The next byte of the host's input, asleep until a packet (or, on UART0, a byte) comes.
 static unsigned int console_byte(void)
 {
     if (console_next >= 0)
@@ -198,8 +221,8 @@ static unsigned int console_byte(void)
 
     if (!usb_receiving)
     {
-        c5_route(ESP32C5_IRQ_USB_SERIAL_JTAG, C5_ID_USB_RECEIVE);
-        c5_clic_enable(C5_ID_USB_RECEIVE);
+        esp_route(ESP_SOURCE_USB_SERIAL_JTAG, ESP_LINE_USB_RECEIVE);
+        esp_enable(ESP_LINE_USB_RECEIVE);
         USB_DEVICE_INT_CLR = USB_DEVICE_INT_CLR_SERIAL_OUT_RECV_PKT_INT_CLR_MASK;
         USB_DEVICE_INT_ENA |= USB_DEVICE_INT_ENA_SERIAL_OUT_RECV_PKT_INT_ENA_MASK;
         usb_receiving = 1;
@@ -207,15 +230,30 @@ static unsigned int console_byte(void)
 
     for (;;)
     {
-        usb_woken = 0;
+        chipsharp_esp_console_woken = 0;
         if ((USB_DEVICE_EP1_CONF & USB_DEVICE_EP1_CONF_SERIAL_OUT_EP_DATA_AVAIL_MASK) != 0)
         {
             return USB_DEVICE_EP1 & 0xffu;
         }
 
+#if ESP_CONSOLE_UART
+        // UART0's byte, or its interrupt on for the next one (then a look again: one may have come meanwhile)
+        chipsharp_i32 received = chipsharp_esp_uart_console_receive();
+        if (received < 0)
+        {
+            chipsharp_esp_uart_console_listen();
+            received = chipsharp_esp_uart_console_receive();
+        }
+
+        if (received >= 0)
+        {
+            return (unsigned int)received;
+        }
+#endif
+
         // what the program wrote waits for its host, who may be about to answer it
         usb_send();
-        chipsharp_c5_sleep(&usb_woken);
+        esp_sleep(&chipsharp_esp_console_woken);
     }
 }
 

@@ -4,7 +4,7 @@
 // chipsharp_failure_write in ch32v003_usart.c: the same place as Console.WriteLine, so one terminal shows both), the
 // way .NET reports an exception that nothing catches, and stops the failure stop (chipsharp_halt_failure,
 // riscv32_failures.c: what the console still holds is sent, then EBREAK, where a debugger or the simulator stops; on the
-// chip alone the trap entry answers it by sleeping for good). The messages are the ESP32-C5's (esp32c5_failures.c),
+// chip alone the trap entry answers it by sleeping for good). The messages are the ESP32-C5's (espressif_failures.c),
 // word for word: they are .NET's. They are written in pieces, as they go, with no buffer of a whole message: the chip's
 // stack has 512 bytes. A program has only the messages of the failures it can have (the linker drops the others).
 //

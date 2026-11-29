@@ -1,11 +1,14 @@
-// ChipSharp runtime for the Espressif ESP32-C5: what happens when a program does something .NET throws an exception for.
+// ChipSharp runtime for Espressif's chips (the shared layer, espressif.h): what happens when a program does something
+// .NET throws an exception for. The same on the ESP32-C5 and the ESP32-S3: nothing here is the chip's but where the
+// text goes.
 //
 // ChipSharp has no exceptions yet, so the program says what happened on the console (the devkit's USB Serial/JTAG
-// port, chipsharp_failure_write in esp32c5_usb.c: the same place as Console.WriteLine, so one terminal shows both), the
-// way .NET reports an exception that nothing catches, and stops the failure stop (chipsharp_halt_failure,
-// riscv32_failures.c: what the console still holds is sent, then EBREAK, where a debugger or the simulator stops; on the
-// chip alone the trap entry answers it by sleeping for good). The messages are the RP2040's (rp2040_failures.c), word
-// for word: they are .NET's.
+// port, and the S3's UART0 too: chipsharp_failure_write in espressif_usb_console.c, the same place as
+// Console.WriteLine, so one terminal shows both), the way .NET reports an exception that nothing catches, and stops the
+// failure stop (chipsharp_halt_failure, the architecture's: riscv32_failures.c sends what the console still holds,
+// then EBREAK, where a debugger or the simulator stops, and on the chip alone the trap entry answers it by sleeping for
+// good; xtensa_failures.c the same with BREAK 1, 15 and the debug vector). The messages are the RP2040's
+// (rp2040_failures.c), word for word: they are .NET's.
 //
 //   ChipSharp_Runtime_IndexOutOfRange    an array index outside the array (IndexOutOfRangeException)
 //   ChipSharp_Runtime_DivideByZero       a whole number divided by zero, x / 0 or x % 0 (DivideByZeroException)
@@ -197,7 +200,8 @@ __attribute__((noreturn)) void ChipSharp_Runtime_DestinationTooShort(void)
 }
 
 // The ESP32-C5 (RV32) may not read a word at an address that is not a multiple of its size, and MemoryMarshal.Cast
-// made a span whose elements are there: said with the message of .NET's exception for a misaligned read.
+// made a span whose elements are there: said with the message of .NET's exception for a misaligned read. (The S3 reads
+// them in hardware, its target's "unalignedAccess", so its programs never call this.)
 __attribute__((noreturn)) void ChipSharp_Runtime_DataMisaligned(void)
 {
     static const char message[] =
@@ -563,7 +567,7 @@ __attribute__((noreturn)) void chipsharp_fatal(const char *message)
 
 // ---- The chip's peripherals ---------------------------------------------------------------------------------------
 
-// A serial port, an analog input or a PWM output used the wrong way (esp32c5_uart.c):
+// A serial port, an analog input or a PWM output used the wrong way (the C5's esp32c5_uart.c and the others):
 // "Unhandled exception. " and text, e.g. "System.ArgumentException: GPIO {0} cannot be UART{1}'s TX. ...", with the
 // numbers n0 to n3 in place of {0} to {3}, as string.Format writes them.
 __attribute__((noreturn)) void chipsharp_hardware_failure(const char *text, int n0, int n1, int n2, int n3)

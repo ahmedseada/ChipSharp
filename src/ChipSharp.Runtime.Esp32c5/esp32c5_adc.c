@@ -35,10 +35,11 @@
 // 20 to 100 degrees Celsius, a degree or two lower than the die, which warms the sensor too.
 //
 // A pin that is not an analog input, or an input used before Adc.Input, stops the program with a message
-// (chipsharp_hardware_failure, esp32c5_failures.c).
+// (chipsharp_hardware_failure, espressif_failures.c).
 
 #include "chipsharp_hardware.h"
 #include "esp32c5_chip.h"
+#include "espressif.h"
 #include "esp32c5_bus.h"
 
 #define FIRST_PIN 1
@@ -59,8 +60,8 @@ static unsigned int inputs;          // bit n: GPIOn is an analog input
 
 static void spin_microseconds(unsigned int microseconds)
 {
-    unsigned long long until = chipsharp_c5_ticks() + (unsigned long long)microseconds * C5_TICKS_PER_MICROSECOND;
-    while (chipsharp_c5_ticks() < until)
+    unsigned long long until = chipsharp_esp_ticks() + (unsigned long long)microseconds * ESP_TICKS_PER_MICROSECOND;
+    while (chipsharp_esp_ticks() < until)
     {
     }
 }
@@ -77,13 +78,13 @@ static void check_pin(chipsharp_i32 pin)
 void ChipSharp_Runtime_AdcInput(chipsharp_i32 pin)
 {
     check_pin(pin);
-    unsigned int enabled = c5_interrupts_off();
+    unsigned int enabled = esp_interrupts_off();
     // no output, no digital input, no pull: the pad is the analog switch's
     GPIO_ENABLE_W1TC = 1u << pin;
-    C5_GPIO_OUT_SEL(pin) = C5_SIMPLE_GPIO_OUTPUT;
-    C5_IO_MUX(pin) &= ~(IO_MUX_GPIO0_FUN_IE_MASK | IO_MUX_GPIO0_FUN_WPU_MASK | IO_MUX_GPIO0_FUN_WPD_MASK);
+    ESP_GPIO_OUT_SEL(pin) = ESP_SIMPLE_GPIO_OUTPUT;
+    ESP_IO_MUX(pin) &= ~(IO_MUX_GPIO0_FUN_IE_MASK | IO_MUX_GPIO0_FUN_WPU_MASK | IO_MUX_GPIO0_FUN_WPD_MASK);
     inputs |= 1u << pin;
-    c5_interrupts_back(enabled);
+    esp_interrupts_back(enabled);
 }
 
 // Powers the ADC and sets its clocks, once.
@@ -122,7 +123,7 @@ chipsharp_i32 ChipSharp_Runtime_AdcRead(chipsharp_i32 pin)
             "Adc.Input({0}) first.", pin, 0, 0, 0);
     }
 
-    unsigned int enabled = c5_interrupts_off();
+    unsigned int enabled = esp_interrupts_off();
     if (!powered)
     {
         power_up();
@@ -137,14 +138,14 @@ chipsharp_i32 ChipSharp_Runtime_AdcRead(chipsharp_i32 pin)
     APB_SARADC_ONETIME_SAMPLE = sample;
     spin_microseconds(4); // the start must last 3 cycles of the digital controller's clock (3 MHz) to be seen
     APB_SARADC_ONETIME_SAMPLE = sample | APB_SARADC_ONETIME_SAMPLE_SARADC_ONETIME_START_MASK;
-    unsigned long long deadline = chipsharp_c5_ticks() + 2000u * C5_TICKS_PER_MICROSECOND;
-    while ((APB_SARADC_INT_RAW & APB_SARADC_INT_RAW_APB_SARADC1_DONE_INT_RAW_MASK) == 0 && chipsharp_c5_ticks() < deadline)
+    unsigned long long deadline = chipsharp_esp_ticks() + 2000u * ESP_TICKS_PER_MICROSECOND;
+    while ((APB_SARADC_INT_RAW & APB_SARADC_INT_RAW_APB_SARADC1_DONE_INT_RAW_MASK) == 0 && chipsharp_esp_ticks() < deadline)
     {
     }
 
     unsigned int reading = APB_SARADC_SAR1DATA_STATUS & 0xfffu;
     APB_SARADC_ONETIME_SAMPLE = 0;
-    c5_interrupts_back(enabled);
+    esp_interrupts_back(enabled);
     return (chipsharp_i32)reading;
 }
 
@@ -161,7 +162,7 @@ chipsharp_f64 ChipSharp_Runtime_AdcReference(void)
 
 chipsharp_f64 ChipSharp_Runtime_AdcTemperature(void)
 {
-    unsigned int enabled = c5_interrupts_off();
+    unsigned int enabled = esp_interrupts_off();
     if (!powered)
     {
         power_up();
@@ -175,6 +176,6 @@ chipsharp_f64 ChipSharp_Runtime_AdcTemperature(void)
         | APB_SARADC_APB_TSENS_CTRL_TSENS_CLK_DIV(6) | APB_SARADC_APB_TSENS_CTRL_TSENS_PU_MASK;
     spin_microseconds(300);
     unsigned int raw = APB_SARADC_APB_TSENS_CTRL & APB_SARADC_APB_TSENS_CTRL_TSENS_OUT_MASK;
-    c5_interrupts_back(enabled);
+    esp_interrupts_back(enabled);
     return 0.4386 * (double)raw - 20.52;
 }

@@ -184,8 +184,8 @@ internal sealed partial class CycleProfile : ICycleProfiler
     /// Whether a runtime function waits, and for what. For time: the delays (Timing.Delay...) and what they wait in (each
     /// chip's runtime names them: sleep_microseconds, sleep_until, wait_until, ch32_sleep, chipsharp_delay_wait, the
     /// Uno's wait); a program that spends any cycles there is a timed one. For a peripheral: the console's and the serial
-    /// ports' sending (its busy wait for room: send, write_bytes, chipsharp_console_write, the ESP32-C5's USB
-    /// Serial/JTAG functions, which wait for the host), reading (console_byte, Console.Read), the I2C and SPI transfers,
+    /// ports' sending (its busy wait for room: send, write_bytes, chipsharp_console_write, the Espressif chips' USB
+    /// Serial/JTAG functions, which wait for the host, and the ESP32-S3's UART0 console), reading (console_byte, Console.Read), the I2C and SPI transfers,
     /// and the flush before the end (chipsharp_before_halt). The bytes are the same whatever the engine, so these cycles
     /// are counted apart from the computing. (A wait that ends in a jump to another function, as a tail call does, ends
     /// there: so the functions it jumps to are waits of their own here.)
@@ -196,7 +196,7 @@ internal sealed partial class CycleProfile : ICycleProfiler
     [GeneratedRegex(@"^(ChipSharp_Runtime_Delay\w*|sleep_\w+|wait_until|ch32_sleep|chipsharp_delay_wait|wait)$")]
     private static partial Regex DelayFunction();
 
-    [GeneratedRegex(@"^(send|write_bytes|usb_\w+|chipsharp_c5_usb_\w+|chipsharp_console_write|chipsharp_failure_write|chipsharp_uart1_write|chipsharp_before_halt|console_byte|ChipSharp_Runtime_ConsoleRead\w*|ChipSharp_Runtime_Uart\w*|ChipSharp_Runtime_I2c\w*|ChipSharp_Runtime_Spi\w*)$")]
+    [GeneratedRegex(@"^(send|write_bytes|usb_\w+|chipsharp_esp_usb_\w+|chipsharp_esp_uart_console_\w+|chipsharp_console_write|chipsharp_failure_write|chipsharp_uart1_write|chipsharp_before_halt|console_byte|ChipSharp_Runtime_ConsoleRead\w*|ChipSharp_Runtime_Uart\w*|ChipSharp_Runtime_I2c\w*|ChipSharp_Runtime_Spi\w*)$")]
     private static partial Regex IoFunction();
 }
 
