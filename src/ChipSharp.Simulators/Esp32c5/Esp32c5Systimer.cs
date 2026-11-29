@@ -7,10 +7,14 @@ namespace ChipSharp.Simulators.Esp32c5;
 /// (loads the count), TARGETn_HI/LO, TARGETn_CONF (the period, PERIOD_MODE, TIMER_UNIT_SEL) and COMPn_LOAD, which arms
 /// the comparator: at the target in target mode (at once when it has passed, within 2^51), every period from the count
 /// at the load in period mode. An alarm sets INT_RAW's bit (INT_ENA, INT_CLR, INT_ST); INT_ST's bits are the interrupt
-/// sources SYSTIMER_TARGET0-2 (61-63). REAL_TARGETn reads the armed target. The CPU's stalls do not stop the units.
-/// The ESP32-S3's SYSTIMER is the same IP: <paramref name="date"/> is what its DATE register reads.
+/// sources SYSTIMER_TARGET0-2 (61-63). REAL_TARGETn reads the armed target. A unit stops counting while a core it is told
+/// to stall with (CONF's TIMER_UNITn_COREm_STALL_EN, bit 28 - 2n - m) is stalled (the S3's TRM 11.4.1: "the counter UNITn
+/// stops counting when CPU1 is stalled"), as <paramref name="coreStalled"/> says: on the C5 none (its one core runs); on the
+/// ESP32-S3, core 1, which chipsim never starts (ESP-IDF clears the bit for a core that does not run:
+/// esp_timer_impl_systimer.c, can_stall = cpuid &lt; portNUM_PROCESSORS). The ESP32-S3's SYSTIMER is the same IP:
+/// <paramref name="date"/> is what its DATE register reads.
 /// </summary>
-internal sealed class Esp32c5Systimer(SimulatedChip chip, uint date = 0x0220_1073)
+internal sealed class Esp32c5Systimer(SimulatedChip chip, uint date = 0x0220_1073, Func<int, bool>? coreStalled = null)
 {
     private const ulong Mask = (1UL << 52) - 1;
 
@@ -36,7 +40,11 @@ internal sealed class Esp32c5Systimer(SimulatedChip chip, uint date = 0x0220_107
     /// <summary>The interrupt sources SYSTIMER_TARGET0-2: INT_ST.</summary>
     public uint Status => Raw & Enable & 7;
 
-    private bool Working(int unit) => (_conf & (1u << (30 - unit))) != 0;
+    private bool Working(int unit) => (_conf & (1u << (30 - unit))) != 0 && !Stalled(unit);
+
+    /// <summary>Whether a core the unit is told to stall with is stalled.</summary>
+    private bool Stalled(int unit) => coreStalled is not null && Enumerable.Range(0, 2)
+        .Any(core => (_conf & (1u << (28 - 2 * unit - core))) != 0 && coreStalled(core));
 
     private bool Comparing(int comparator) => (_conf & (1u << (24 - comparator))) != 0;
 

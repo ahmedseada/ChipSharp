@@ -41,9 +41,8 @@
 //                 outputs' failures name them
 //   I2C           ESP_I2C_BUSES (how many), ESP_I2C_BASE(bus) (its controller's first register, I2C_SCL_LOW_PERIOD),
 //                 ESP_I2C_SIGNAL_SCL(bus) and _SDA(bus) (the GPIO matrix's signals, in and out), ESP_I2C_OPEN_DRAIN
-//                 (CTR's SDA_FORCE_OUT and SCL_FORCE_OUT bits that make the pins open-drain), ESP_I2C_FSM_RESET (1:
-//                 FSM_RST resets the controller's state machine after a refused byte; 0: the controller is reset
-//                 instead), ESP_I2C_CLEAR_BUS (1: nine SCL pulses after a time-out), esp_i2c_source_hz() (the
+//                 (CTR's SDA_FORCE_OUT and SCL_FORCE_OUT bits that make the pins open-drain), ESP_I2C_CLEAR_BUS (1:
+//                 nine SCL pulses after a time-out), esp_i2c_source_hz() (the
 //                 controller's clock source, the crystal), esp_i2c_reset(bus) (its clocks on, through a reset) and
 //                 esp_i2c_divider(bus, div_num) (its function clock the source over div_num + 1), and the texts
 //                 ESP_I2C_BUSES_TEXT ("bus 0 (I2C0)"), ESP_I2C_NAME(n) and ESP_I2C_NUMBER(n) (a bus's name and number in
