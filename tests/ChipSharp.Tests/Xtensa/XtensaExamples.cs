@@ -13,7 +13,8 @@ using PinChange = ChipSharp.Simulators.PinChange;
 namespace ChipSharp.Tests.Xtensa;
 
 /// <summary>
-/// The example projects of one Xtensa board (examples/esp32-* for the ESP32-DevKitC), as their READMEs build and run
+/// The example projects of one Xtensa board (examples/esp32-* for the ESP32-DevKitC, examples/esp32s3-* for the
+/// ESP32-S3-DevKitC-1), as their READMEs build and run
 /// them: <c>dotnet build</c> of the project, <c>chipsharp build -t &lt;board&gt;</c> of its .dll, and the README's own
 /// <c>chipsim</c> command (its options, taken from the README, on the image the build wrote). And what each example's
 /// folder must have: a README with the build, flash and chipsim commands (the chipsim one the same as the program's
@@ -27,10 +28,12 @@ namespace ChipSharp.Tests.Xtensa;
 /// <param name="Esp">The ESP image's chip: which segments are flash-mapped, ESP-IDF's bootloader's rules.</param>
 /// <param name="WokwiPart">Wokwi's part of the board, e.g. "board-esp32-devkit-c-v4".</param>
 /// <param name="Console">chipsim's name of the console's serial port, e.g. "UART0".</param>
+/// <param name="SecondConsole">The console's other port, which gets the same text, when it has one (the S3's UART0).</param>
 /// <param name="SafePins">The GPIOs the examples may wire: those chipsharp check leaves a program and nothing else on the board needs.</param>
+/// <param name="ConsolePins">The GPIOs the runtime itself sets up for the console (the S3's UART0 RX), not the circuit's.</param>
 /// <param name="MemoryReport">What chipsharp build's memory line looks like.</param>
 internal sealed partial record XtensaExamples(string Prefix, string Target, string Chip, EspChip Esp, string WokwiPart,
-    string Console, IReadOnlyList<int> SafePins, Regex MemoryReport)
+    string Console, string? SecondConsole, IReadOnlyList<int> SafePins, IReadOnlyList<int> ConsolePins, Regex MemoryReport)
 {
     /// <summary>
     /// The ESP32-DevKitC: the pins chipsharp check takes (targets/board/esp32-devkitc.json) but the strapping pins (0, 2,
@@ -38,7 +41,17 @@ internal sealed partial record XtensaExamples(string Prefix, string Target, stri
     /// 34-39; the console is UART0, which Wokwi's serial monitor takes from the part's TX and RX.
     /// </summary>
     public static XtensaExamples Esp32 { get; } = new("esp32-", "esp32-devkitc", "esp32", EspChip.Esp32, "board-esp32-devkit-c-v4",
-        "UART0", [4, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33], Esp32MemoryReport());
+        "UART0", null, [4, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33], [], Esp32MemoryReport());
+
+    /// <summary>
+    /// The ESP32-S3-DevKitC-1: the pins chipsharp check takes (targets/board/esp32s3-devkitc.json) but the strapping pins
+    /// (0, 3, 45, 46), JTAG's (39-42) and the RGB LED's (38, 48 on a v1.0 board); the console is the USB Serial/JTAG port
+    /// and UART0 both (the runtime sets UART0's RX, GPIO 44, up as an input with its pull-up), and Wokwi's serial monitor
+    /// takes UART0 from the part's TX and RX.
+    /// </summary>
+    public static XtensaExamples Esp32s3 { get; } = new("esp32s3-", "esp32s3-devkitc", "esp32s3", EspChip.Esp32s3,
+        "board-esp32-s3-devkitc-1", "USB", "UART0", [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 21, 47], [43, 44],
+        Esp32s3MemoryReport());
 
     /// <summary>What a build of an example printed: its two images, and what it takes of the chip.</summary>
     public sealed record Built(string Name, string Bin, string Rom, string Size, long Bytes)
@@ -88,9 +101,10 @@ internal sealed partial record XtensaExamples(string Prefix, string Target, stri
 
     /// <summary>
     /// Runs the example in chipsim as its README's chipsim command does (its options on the ROM-direct image the build
-    /// wrote), and checks that the program sets up exactly the pins the README's wiring table and the circuit name. It
-    /// must run for the whole time, or until it waits for nothing more to come (a prompt with no line left to read),
-    /// never stopped by a failure.
+    /// wrote), and checks that the program sets up exactly the pins the README's wiring table and the circuit name (but
+    /// the console's own), and that the console's second port, where it has one, got the same text. It must run for the
+    /// whole time, or until it waits for nothing more to come (a prompt with no line left to read), never stopped by a
+    /// failure.
     /// </summary>
     public SimulationResult RunReadme(Built example)
     {
@@ -100,9 +114,14 @@ internal sealed partial record XtensaExamples(string Prefix, string Target, stri
         Assert.True(run.Stopped.EndsWith(" ms of simulated time have passed", StringComparison.Ordinal)
             || run.Stopped.StartsWith("stopped: the program has finished", StringComparison.Ordinal), $"{example}\n{run}");
 
-        var set = run.Pins.Select(pin => Gpio(pin.Pin)).ToHashSet();
+        var set = run.Pins.Select(pin => Gpio(pin.Pin)).Where(gpio => !ConsolePins.Contains(gpio)).ToHashSet();
         Assert.Equal(ReadmePins(example.Name).Order(), set.Order());
         Assert.Equal(DiagramPins(example.Name).Order(), set.Order());
+        if (SecondConsole is not null)
+        {
+            Assert.Equal(Text(run), Encoding.ASCII.GetString(run.SerialOf(SecondConsole)));
+        }
+
         return run;
     }
 
@@ -276,6 +295,10 @@ internal sealed partial record XtensaExamples(string Prefix, string Target, stri
 
     [GeneratedRegex(@"^iram \d+(\.\d)? (KB|bytes) of 128 KB \(\d+\.\d%\), dram \d+(\.\d)? (KB|bytes)( \+ heap 128 KB)? of 192 KB \(stack 16 KB reserved\)$")]
     private static partial Regex Esp32MemoryReport();
+
+    // the S3's code and data share SRAM1: "dram" counts the code's bytes too
+    [GeneratedRegex(@"^iram \d+(\.\d)? (KB|bytes) of 389\.8 KB \(\d+\.\d%\), dram \d+(\.\d)? (KB|bytes)( \+ heap 256 KB)? of 389\.8 KB \(stack 16 KB reserved\)$")]
+    private static partial Regex Esp32s3MemoryReport();
 }
 
 /// <summary>

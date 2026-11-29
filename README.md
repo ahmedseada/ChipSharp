@@ -1516,6 +1516,37 @@ every function.
 | The USB console's PHY clock | As on the C5: the USB Serial/JTAG PHY runs from the PLL (ESP-IDF's `USB_SERIAL_JTAG_LL_PHY_DEPENDS_ON_BBPLL` for the S3); the ROM uses the port and the runtime never powers the PLL down, but that the ROM leaves it running for a ROM-direct image is for a board to show (UART0 has the console either way) |
 | **Not yet tried on a real board** | The start-up on silicon (the watchdogs, the interrupt matrix), both consoles, the boot behind the factory bootloader, flashing (`write-flash` never run) |
 
+### Examples for the ESP32-S3
+
+Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t esp32s3-devkitc` in their folders, or flashed with
+`chipsharp flash ... -t esp32s3-devkitc` (`Name.rom.bin` at `0x0`, through the USB-C port marked **USB** first, else the
+one marked **UART**; BOOT and RST if esptool cannot connect); each has a README with its wiring, why those pins, and a
+`chipsim esp32s3` command, which its test runs as written. They are the ESP32's six on the S3's pins, the same portable
+C# (`Pin`, `Timing`, `[Interrupt]`, `Console`). The board's own LED is an RGB LED (a WS2812 on GPIO 38, 48 on a v1.0
+board), not a pin to switch, so the LEDs are external ones, on pins nothing else on the board needs: no strapping pin
+(0, 3, 45, 46), not USB's 19 and 20, UART0's 43 and 44 (the console's), the module's flash and PSRAM (26-37, which
+`chipsharp check` refuses), JTAG's 39-42 or the RGB LED. The LED and the button are the ESP32-C5's examples' GPIO 4 and
+5, lane 1 and the button of the classes example the C5's 4, 5, 6 and 9, all on the header with `RST`. The console is on
+both USB-C ports: what a program prints goes to the USB Serial/JTAG port and to UART0 at 115200 baud, and `Console.Read`
+takes whichever has a byte.
+
+| Example | What it does | Code, SRAM1 in all |
+|---|---|---|
+| `esp32s3-blink` | Blinks an external LED on GPIO 4 with a delay loop | 3.8 KB, 4.3 KB |
+| `esp32s3-button` | A button between GPIO 5 and GND (`Pull.Up`) toggles the LED on GPIO 4 through the pin event | 3.8 KB, 4.2 KB |
+| `esp32s3-serial` | A command prompt on the console (`on`, `off`, `blink 200`, `status`) with `Console.ReadLine` and a `Dictionary<string, Action<string>>`, typed on either port, answered on both | 22.6 KB, 28.9 KB + heap |
+| `esp32s3-timer-blink` | Blinks the LED from the timer event while `Main` prints the uptime from a `Stopwatch` and `DateTime.Now` (SYSTIMER) | 16.4 KB, 17.7 KB + heap |
+| `esp32s3-classes` | A two-lane traffic light (6 LEDs on GPIO 4-6 and 10-12, a button on GPIO 9 that cuts a green): `readonly record struct Lane`, a `Signal` class, an iterator over the steps, `List<Lane>`, status lines on the console | 15.0 KB, 19.3 KB + heap |
+| `esp32s3-traffic-light` | The CH32V003's traffic light with LEDs only (red, yellow, green on GPIO 4-6, a heartbeat on GPIO 7 from the timer event, a pedestrian button on GPIO 9), no heap; the same console lines as the Pico's, the Uno's, the CH32V003's and the ESP32-C5's LCD traffic lights | 7.6 KB, 8.3 KB |
+
+SRAM1 counts the code's bytes too; the heap is 256 KB beside it. Each is proved in chipsim's `esp32s3` by its test
+(`tests/ChipSharp.Tests/Xtensa/Esp32s3ExampleTests.cs`): the pins' times, the button's presses, the console's lines on
+USB and the same on UART0, commands typed on each, and that the README's wiring table, the circuit and the pins the
+program sets up are the same. Wokwi has a part for the board (`board-esp32-s3-devkitc-1`), so each example has a
+`diagram.json`, wired directly, UART0 on the serial monitor; they have **not been tried in Wokwi** (it needs an
+account). Upload the example's `Name.bin`, which Wokwi runs behind ESP-IDF's bootloader at `0x10000`, as Espressif's
+QEMU does. The servo and LCD clock examples come with the S3's PWM and I2C.
+
 ## CH32V003
 
 Milestone M5 (done) is WCH's CH32V003 (`ch32v003-evt`, WCH's own evaluation board CH32V003F4P6-R0-1v1): one QingKe
@@ -2750,10 +2781,10 @@ the Pico:
 | `GenericClasses`, `Delegates`, `ArrayMethods`, `Collections` | Generic classes; callbacks, closures and events; `Array.Copy`, `Sort`, `Resize`; `List`, `Dictionary`, `Queue`, `Stack` | 13.8 to 36.6 KB + heap |
 
 **`examples/`** holds projects for the Pico (`pico-*`), the Arduino Uno (`uno-*`), the Padauk PFS154 (`pfs154-*`),
-the STM8S103 board (`stm8-*`), the ESP32-C5 (`esp32c5-*`), the CH32V003 (`ch32v003-*`) and the ESP32 (`esp32-*`),
-each a `.csproj` that references `ChipSharp.Hardware`, built with `dotnet build -c Release` and then
-`chipsharp build bin\Release\net10.0\<Name>.dll -t pico` (or `-t uno`, `-t pfs154-bare`, `-t stm8s103-board`,
-`-t esp32c5-devkitc`, `-t ch32v003-evt`, `-t esp32-devkitc`) in its folder. The Pico's:
+the STM8S103 board (`stm8-*`), the ESP32-C5 (`esp32c5-*`), the CH32V003 (`ch32v003-*`), the ESP32 (`esp32-*`) and the
+ESP32-S3 (`esp32s3-*`), each a `.csproj` that references `ChipSharp.Hardware`, built with `dotnet build -c Release` and
+then `chipsharp build bin\Release\net10.0\<Name>.dll -t pico` (or `-t uno`, `-t pfs154-bare`, `-t stm8s103-board`,
+`-t esp32c5-devkitc`, `-t ch32v003-evt`, `-t esp32-devkitc`, `-t esp32s3-devkitc`) in its folder. The Pico's:
 
 | Example | What it does | Pico |
 |---|---|---|
@@ -2782,7 +2813,9 @@ servo and a DS1307 and LCD clock) are in [Examples for the ESP32-C5](#examples-f
 `-lcd` with a knob, `-servo` and `-lcd-clock` with a DS1307; 1.7 to 11.1 KB of flash, 44 to 100 bytes of SRAM) in
 [Examples for the CH32V003](#examples-for-the-ch32v003), the ESP32's six (`esp32-blink`, `-button` on the pin event,
 `-serial`, a prompt, `-timer-blink`, `-classes`, a traffic light with classes, and `-traffic-light`, LEDs only and no
-heap; 3.7 to 20.9 KB of IRAM) in [Examples for the ESP32](#examples-for-the-esp32).
+heap; 3.7 to 20.9 KB of IRAM) in [Examples for the ESP32](#examples-for-the-esp32), and the same six for the ESP32-S3
+(`esp32s3-*`, on its pins and both its console ports; 3.8 to 22.6 KB of code) in
+[Examples for the ESP32-S3](#examples-for-the-esp32-s3).
 
 The samples that need neither a heap nor a `double` also build for the PFS154 and the STM8S103 when they fit, and
 `chipsim` runs them (the backend conformance suite checks each against .NET's output); those that need no heap build
