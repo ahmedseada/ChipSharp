@@ -168,6 +168,9 @@ static inline void esp32_cpu_interrupt(unsigned int cpu, int on)
     esp32_interrupts_back(ps);
 }
 
+// esp32_runtime.c: the handler of CPU interrupt 9, the GPIO's (esp32_interrupts.c sets it)
+extern void (*chipsharp_esp32_gpio_handler)(void);
+
 // esp32_runtime.c: the count of TIMG0's timer t, 8 ticks a microsecond, all 64 bits (timer 0 counts from start-up)
 unsigned long long chipsharp_esp32_count(unsigned int timer);
 

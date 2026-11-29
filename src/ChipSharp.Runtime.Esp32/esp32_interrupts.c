@@ -13,7 +13,7 @@
 //   chipsharp_clear_timer_event        clears the alarm's interrupt and, for Every, arms the next time
 //   ChipSharp_Runtime_Pin...           ChipSharp.Hardware.Pin.Watch, WatchRising, WatchFalling and Unwatch: the pin event,
 //                                      on the GPIO's interrupts (the source GPIO, routed to CPU interrupt 9, whose handler
-//                                      here calls the program's entry, chipsharp_isr_irq7)
+//                                      here, pins_changed, calls the program's entry, chipsharp_isr_irq7)
 //   chipsharp_clear_pin_event          nothing to clear: the handler of interrupt 9 has done it
 //
 // Every interrupt has level 1, and a handler runs with PS.INTLEVEL 1, so one never interrupts another: each runs to its
@@ -165,6 +165,8 @@ static unsigned int pins_started; // the GPIO source is routed, and its CPU inte
 // chipsharp_unhandled_interrupt when the program has none
 void chipsharp_isr_irq7(void);
 
+static void pins_changed(void);
+
 // From now on the pin's rising and falling changes, as asked, run the handler; changes from before are forgotten. The pin's
 // input is on first (as for Pin.Read), then its interrupt is the level it is not at now. Neither: the pin's interrupt off.
 static void watch(chipsharp_i32 pin, unsigned int rising, unsigned int falling)
@@ -192,6 +194,7 @@ static void watch(chipsharp_i32 pin, unsigned int rising, unsigned int falling)
     watched_falling[bank] = falling ? watched_falling[bank] | bit : watched_falling[bank] & ~bit;
     if ((rising || falling) && !pins_started)
     {
+        chipsharp_esp32_gpio_handler = pins_changed;
         esp32_route(ESP32_IRQ_GPIO, ESP32_CPU_GPIO);
         esp32_cpu_interrupt(ESP32_CPU_GPIO, 1);
         pins_started = 1;
@@ -200,11 +203,12 @@ static void watch(chipsharp_i32 pin, unsigned int rising, unsigned int falling)
     esp32_interrupts_back(ps);
 }
 
-// The GPIO's interrupt: each pin whose level interrupt came (GPIO_PCPU_INT, GPIO_PCPU_INT1) has changed; its type goes to
+// The GPIO's interrupt (CPU interrupt 9, whose chipsharp_isr_irq9 in esp32_runtime.c calls this): each pin whose level
+// interrupt came (GPIO_PCPU_INT, GPIO_PCPU_INT1) has changed; its type goes to
 // the other level, then its status is cleared; then, for a change the program watches, the program's handler runs (its
 // entry), here, in the same interrupt: an interrupt more to enter would add as long again (some 200 cycles of the
 // level-1 entry's saving and spilling at the crystal's 40 MHz).
-void chipsharp_isr_irq9(void)
+static void pins_changed(void)
 {
     unsigned int changed = 0;
     for (unsigned int bank = 0; bank < 2; bank++)

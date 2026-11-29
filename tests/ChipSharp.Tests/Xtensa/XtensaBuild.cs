@@ -74,8 +74,8 @@ internal static class XtensaBuild
         """);
 
     /// <summary>
-    /// The board with "console": true (and the "heap" given): its runtime's console, or <see cref="ConsoleSink"/> for a
-    /// runtime without one.
+    /// The board with "console": true (and the "heap" given, else its own): its runtime's console, or
+    /// <see cref="ConsoleSink"/> for a runtime without one.
     /// </summary>
     public static TargetDescription WithConsole(string board, string? heap = null)
     {
@@ -105,9 +105,9 @@ internal static class XtensaBuild
             Capabilities = new Dictionary<string, string>(target.Capabilities, StringComparer.OrdinalIgnoreCase)
             {
                 ["console"] = "true",
-                ["heap"] = heap ?? "false",
+                ["heap"] = heap ?? target.Capabilities.GetValueOrDefault("heap", "false"),
             },
-            HeapSize = heap is null ? null : SizeParser.Parse(heap),
+            HeapSize = heap is null ? target.HeapSize : SizeParser.Parse(heap),
             Settings = settings,
             MissingValues = target.MissingValues,
         };

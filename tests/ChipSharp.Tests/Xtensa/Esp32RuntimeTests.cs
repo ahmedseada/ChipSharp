@@ -110,10 +110,13 @@ public sealed class Esp32RuntimeTests : IDisposable
         });
         var symbols = ElfFile.Read(Path.Combine(_scratch, name, name + ".elf")).Symbols.Keys.ToHashSet(StringComparer.Ordinal);
 
-        // always: the start-up with the clock switch, the delays' and the runtime's own interrupt handlers the dispatch
-        // names (the delays' alarm, the pins' changes, UART0's input), the halt that sends what UART0 holds
+        // always: the start-up with the clock switch, the runtime's own interrupt handlers the dispatch names (the delays'
+        // alarm, UART0's input, and for the pins' changes a call through a pointer: the handler itself only in a program
+        // that watches a pin), the halt that sends what UART0 holds
         Assert.Contains("chipsharp_chip_init", symbols);
         Assert.Contains("chipsharp_isr_irq2", symbols);
+        Assert.Contains("chipsharp_isr_irq9", symbols);
+        Assert.Equal(name == "Button", symbols.Contains("pins_changed"));
         Assert.Contains("chipsharp_before_halt", symbols);
         // what the program calls, and nothing it does not: no heap without objects, no console reading without
         // Console.Read, no pull without Pull, no timer event without Timing.Every

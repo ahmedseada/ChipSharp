@@ -283,7 +283,7 @@ void ChipSharp_Runtime_PinInputPull(chipsharp_i32 pin, chipsharp_i32 pull)
 // A bool arrives as an int; anything but 0 is high.
 void ChipSharp_Runtime_PinWrite(chipsharp_i32 pin, chipsharp_i32 high)
 {
-    if (!ESP32_IS_PIN(pin))
+    if (chipsharp_esp32_pad(pin) == 0)
     {
         return;
     }
@@ -302,7 +302,7 @@ void ChipSharp_Runtime_PinWrite(chipsharp_i32 pin, chipsharp_i32 high)
 // pins).
 void ChipSharp_Runtime_PinToggle(chipsharp_i32 pin)
 {
-    if (!ESP32_IS_PIN(pin))
+    if (chipsharp_esp32_pad(pin) == 0)
     {
         return;
     }
@@ -315,7 +315,7 @@ void ChipSharp_Runtime_PinToggle(chipsharp_i32 pin)
 // Returns a bool as 0 or 1: the pad's level (GPIO_IN, where its input is on).
 chipsharp_i32 ChipSharp_Runtime_PinRead(chipsharp_i32 pin)
 {
-    if (!ESP32_IS_PIN(pin))
+    if (chipsharp_esp32_pad(pin) == 0)
     {
         return 0;
     }
@@ -329,7 +329,7 @@ chipsharp_i32 ChipSharp_Runtime_PinRead(chipsharp_i32 pin)
 // counts in another clock domain and has no bit to say the latch is done, so TxLO is read until it is not what it was
 // before the write, or for as many reads as the divider (ESP-IDF's esp_timer_impl_get_counter_reg, esp_timer/src/
 // esp_timer_impl_lac.c, does both). With interrupts masked, so that a handler's own latch never comes in between.
-unsigned long long chipsharp_esp32_count(unsigned int timer)
+__attribute__((noinline)) unsigned long long chipsharp_esp32_count(unsigned int timer)
 {
     unsigned int ps = esp32_interrupts_off();
     unsigned int before = ESP32_TIMER(timer, ESP32_TIMER_LO);
@@ -352,7 +352,7 @@ unsigned long long chipsharp_esp32_count(unsigned int timer)
 // ahead of the count, or one that has come already (INT_RAW), is done; else it is set again 2 microseconds from now,
 // then 4, ... With interrupts masked, or in the alarm's own handler (the timer's registers are the delays' and the timer
 // event's).
-void chipsharp_esp32_alarm(unsigned int timer, unsigned long long target)
+__attribute__((noinline)) void chipsharp_esp32_alarm(unsigned int timer, unsigned long long target)
 {
     unsigned long long alarm = target;
     unsigned long long margin = 2u * ESP32_TICKS_PER_MICROSECOND;
@@ -376,6 +376,16 @@ void chipsharp_esp32_alarm(unsigned int timer, unsigned long long target)
 // ---- Delays ------------------------------------------------------------------------------------------------------
 
 static volatile unsigned int delay_woken;
+
+// The runtime's handler of the GPIO's interrupt (esp32_interrupts.c's), set by the first Pin.Watch: the dispatch names
+// chipsharp_isr_irq9 in every program, so the handler itself is only reached through this pointer, and a program that
+// watches no pin has none of its code. The source is routed only after the pointer is set.
+void (*chipsharp_esp32_gpio_handler)(void);
+
+void chipsharp_isr_irq9(void)
+{
+    chipsharp_esp32_gpio_handler();
+}
 
 // Timer 0's alarm (the delay's end): the interrupt is cleared, and the wait for it ends.
 void chipsharp_isr_irq2(void)
