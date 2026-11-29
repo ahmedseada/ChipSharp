@@ -130,6 +130,13 @@ internal sealed record EspGpioLayout
 }
 
 /// <summary>
+/// What a peripheral does with a pin whose output it has (its signal selected in the GPIO matrix, or its IO MUX function
+/// chosen): drives it at <paramref name="High"/>, measured as PWM when <paramref name="PwmPeriodTicks"/> is above 0 (an LEDC
+/// channel's), or lets it go (<paramref name="Released"/>: an open-drain line, I2C's, which the pull holds high).
+/// </summary>
+internal readonly record struct EspDrive(bool High, long PwmPeriodTicks = 0, bool Released = false);
+
+/// <summary>
 /// An ESP32 RTC pad's side in RTCIO: <paramref name="Register"/> its register's offset there, <paramref name="Mux"/> the bit
 /// of its MUX_SEL (set: the RTC's pad), <paramref name="Pull"/> its pull-up's bit (RUE; the pull-down's, RDE, is the one
 /// above), 0 for a pad without pulls.
@@ -152,6 +159,14 @@ internal sealed record EspRtcPad(uint Register, int Mux, int Pull);
 /// into GPIO_PCPU_NMI_INT and GPIO_NMI. The input selections (FUNCn_IN_SEL_CFG) and the other registers only keep what is
 /// written. As the ROM leaves the chip, every pin is an input with FUN_IE on and MCU_SEL 0, and no pull (the reset values
 /// of the ESP32's strapping pins' pulls are not modelled).
+/// <para>
+/// The peripherals' side (the ESP32's: a chip that sets <see cref="Peripheral"/>). A pin whose GPIO_FUNCn_OUT_SEL_CFG
+/// selects a peripheral's output signal (not 256) while its IO MUX function is the GPIO, or whose IO MUX function is
+/// another, carries what the peripheral does with it (<see cref="EspDrive"/>): driven, with OEN_SEL 0 when the peripheral
+/// says so and with OEN_SEL 1 when GPIO_ENABLE's bit does (TRM v5, 4.3.3), its level inverted by INV_SEL; a PWM signal is
+/// measured as PWM. A peripheral's input signal reads the pin its GPIO_FUNCn_IN_SEL_CFG names while SIG_IN_SEL (bit 7) is
+/// set (0x30 and 0x38: the constants 0 and 1), else its IO MUX function's pad (<see cref="InputPin"/>).
+/// </para>
 /// </summary>
 internal sealed class EspGpio
 {
@@ -163,6 +178,8 @@ internal sealed class EspGpio
     private readonly Dictionary<uint, int> _ioMuxPins = [];
     private readonly Dictionary<uint, uint> _other = [];
     private readonly Dictionary<uint, uint> _rtcIo = [];
+    private readonly bool[] _driven;
+    private readonly bool[] _drivenHigh;
     private ulong _out, _enable, _status, _levels;
 
     public EspGpio(SimulatedChip chip, EspGpioLayout layout)
@@ -170,6 +187,8 @@ internal sealed class EspGpio
         _layout = layout;
         _pin = new uint[layout.PinCount];
         _outSel = new uint[layout.PinCount];
+        _driven = new bool[layout.PinCount];
+        _drivenHigh = new bool[layout.PinCount];
         Array.Fill(_outSel, 0x100u);
         _ports = [.. Enumerable.Range(0, 7).Select(p => new GpioPort(chip, (char)('A' + p), (byte)(layout.Pins >> (8 * p)), 8 * p))];
         for (var p = 0; p < _ports.Length; p++)
@@ -191,6 +210,54 @@ internal sealed class EspGpio
 
     /// <summary>Called when GPIO_STATUS or what lets it in may have changed.</summary>
     public Action? Changed { get; set; }
+
+    /// <summary>
+    /// What a peripheral does with a pin whose output it has: given the pin, its IO MUX function and its OUT_SEL (the
+    /// signal), null when no peripheral has it. Null on a chip whose peripherals do not reach the pins (the S3's here).
+    /// </summary>
+    public Func<int, uint, uint, EspDrive?>? Peripheral { get; set; }
+
+    /// <summary>A peripheral's output changed: the pins that carry it follow.</summary>
+    public void SignalChanged()
+    {
+        Apply();
+        SetLevelStatus();
+        Changed?.Invoke();
+    }
+
+    /// <summary>Whether a pin carries the output signal <paramref name="signal"/> through the GPIO matrix.</summary>
+    public bool OutputRouted(int signal)
+    {
+        for (var n = 0; n < _outSel.Length; n++)
+        {
+            if (Has(n) && (_layout.InputOnly & (1UL << n)) == 0 && IsGpio(n) && !RtcOwned(n) && (_outSel[n] & 0x1FF) == signal)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// The pin the input signal <paramref name="signal"/> reads through the GPIO matrix (its IN_SEL with SIG_IN_SEL set),
+    /// -2 for one of the matrix's constants (0x30, 0x38), or -1 when it reads its IO MUX function's pad instead (SIG_IN_SEL
+    /// clear).
+    /// </summary>
+    public int InputPin(int signal)
+    {
+        var value = _other.GetValueOrDefault((uint)(_layout.FuncIn0 + 4 * signal));
+        if ((value & 0x80) == 0)
+        {
+            return -1;
+        }
+
+        var pin = (int)(value & 0x3F);
+        return Has(pin) ? pin : -2;
+    }
+
+    /// <summary>The pin's IO MUX function (MCU_SEL), or -1 while an RTC pad is the RTC's.</summary>
+    public int Function(int n) => !_ioMux.TryGetValue(n, out var mux) || RtcOwned(n) ? -1 : (int)((mux >> 12) & 7);
 
     /// <summary>Whether GPIOn is a pin of the chip.</summary>
     public bool Has(int n) => n is >= 0 and < 64 && (_layout.Pins & (1UL << n)) != 0;
@@ -414,15 +481,29 @@ internal sealed class EspGpio
 
                 var mask = (byte)(1 << bit);
                 var outSel = n < _outSel.Length ? _outSel[n] : 0x100u;
-                if (IsGpio(n) && !RtcOwned(n) && (outSel & 0x1FF) == 256 && (_enable & (1UL << n)) != 0
-                    && (_layout.InputOnly & (1UL << n)) == 0)
+                if (n < _outSel.Length && PeripheralDrive(n, outSel) is { } peripheral)
                 {
-                    direction |= mask;
+                    if (!peripheral.Released && peripheral.PwmPeriodTicks <= 0)
+                    {
+                        direction |= mask;
+                        if (peripheral.High != (((outSel >> 9) & 1) != 0))
+                        {
+                            output |= mask;
+                        }
+                    }
                 }
-
-                if (((_out >> n) & 1) != ((outSel >> 9) & 1))
+                else
                 {
-                    output |= mask;
+                    if (IsGpio(n) && !RtcOwned(n) && (outSel & 0x1FF) == 256 && (_enable & (1UL << n)) != 0
+                        && (_layout.InputOnly & (1UL << n)) == 0)
+                    {
+                        direction |= mask;
+                    }
+
+                    if (((_out >> n) & 1) != ((outSel >> 9) & 1))
+                    {
+                        output |= mask;
+                    }
                 }
 
                 if (n >= _pin.Length || (_pin[n] & 4) == 0)
@@ -448,6 +529,31 @@ internal sealed class EspGpio
             port.PushPull = pushPull;
             port.PullUp = pullUp;
             port.PullDown = pullDown;
+            for (var bit = 0; bit < 8 && Peripheral is not null; bit++)
+            {
+                var n = p * 8 + bit;
+                if (n >= _outSel.Length || !Has(n))
+                {
+                    continue;
+                }
+
+                if (PeripheralDrive(n, _outSel[n]) is { PwmPeriodTicks: > 0 } pwm)
+                {
+                    var high = pwm.High != (((_outSel[n] >> 9) & 1) != 0);
+                    if (!_driven[n] || _drivenHigh[n] != high)
+                    {
+                        _driven[n] = true;
+                        _drivenHigh[n] = high;
+                        port.DriveFromPeripheral(bit, true, high, pwm.PwmPeriodTicks);
+                    }
+                }
+                else if (_driven[n])
+                {
+                    _driven[n] = false;
+                    port.DriveFromPeripheral(bit, false, false, 1);
+                }
+            }
+
             port.Update();
         }
 
@@ -456,6 +562,31 @@ internal sealed class EspGpio
         {
             _levels |= (ulong)_ports[p].Levels << (8 * p);
         }
+    }
+
+    /// <summary>
+    /// What a peripheral does with the pin (null for none): its IO MUX function another than the GPIO, or its OUT_SEL a
+    /// peripheral's signal; with OEN_SEL set, only while GPIO_ENABLE's bit is. A pin without an output driver has none.
+    /// </summary>
+    private EspDrive? PeripheralDrive(int n, uint outSel)
+    {
+        if (Peripheral is null || RtcOwned(n) || (_layout.InputOnly & (1UL << n)) != 0)
+        {
+            return null;
+        }
+
+        var function = (_ioMux.GetValueOrDefault(n) >> 12) & 7;
+        if (IsGpio(n) && (outSel & 0x1FF) == 256)
+        {
+            return null;
+        }
+
+        if (IsGpio(n) && (outSel & 0x400) != 0 && (_enable & (1UL << n)) == 0)
+        {
+            return null;
+        }
+
+        return Peripheral(n, IsGpio(n) ? _layout.GpioFunction : function, outSel & 0x1FF);
     }
 
     private void LevelChanged(int n, bool high)

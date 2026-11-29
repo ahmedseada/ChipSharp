@@ -27,6 +27,12 @@ namespace ChipSharp.Runtime.Esp32;
 /// <item><see cref="ConsoleSourceFileName"/>: the console on UART0, the DevKitC's USB-to-UART bridge (Console.Write,
 /// Console.Read, the failure messages); <see cref="ConsoleFileName"/> makes the text, shared with the other runtimes.</item>
 /// <item><see cref="FailuresFileName"/>: what the program does where .NET would throw, said on the console.</item>
+/// <item>The peripherals of ChipSharp.Hardware (wave 2), each in its own file, which <see cref="BusHeaderFileName"/> (the
+/// GPIO matrix, the peripherals' clocks, the FIFOs' AHB addresses) serves: <see cref="UartFileName"/> (<c>Uart</c> on UART0,
+/// the console's, and UART1 and UART2 through the GPIO matrix, and the uart event), <see cref="I2cFileName"/> (<c>I2c</c> on
+/// I2C0 and I2C1), <see cref="SpiFileName"/> (<c>Spi</c> on SPI2 and SPI3, on their IO MUX pins or through the matrix),
+/// <see cref="AdcFileName"/> (<c>Adc</c> on the SAR ADCs' RTC controllers) and <see cref="PwmFileName"/> (<c>Pwm</c> on the
+/// LEDC's 16 channels).</item>
 /// </list>
 /// The program runs from IRAM and DRAM, where the ROM loads it: the image at flash offset 0x1000, every segment loaded where
 /// it runs, its entry <c>chipsharp_reset</c> (targets/chip/esp32.json says how and why); behind ESP-IDF's bootloader the
@@ -64,6 +70,24 @@ public sealed class Esp32Runtime : IArchRuntime
     /// <summary>The C file with what the program does where .NET would throw, said on the console.</summary>
     public const string FailuresFileName = "esp32_failures.c";
 
+    /// <summary>What the peripherals' files share: the GPIO matrix, the peripherals' clocks and resets, the FIFOs' AHB addresses.</summary>
+    public const string BusHeaderFileName = "esp32_bus.h";
+
+    /// <summary>The C file with the serial ports (UART0-2) and the uart event.</summary>
+    public const string UartFileName = "esp32_uart.c";
+
+    /// <summary>The C file with the I2C buses (I2C0, I2C1).</summary>
+    public const string I2cFileName = "esp32_i2c.c";
+
+    /// <summary>The C file with the SPI buses (SPI2, SPI3).</summary>
+    public const string SpiFileName = "esp32_spi.c";
+
+    /// <summary>The C file with the analog inputs (ADC1, ADC2).</summary>
+    public const string AdcFileName = "esp32_adc.c";
+
+    /// <summary>The C file with the PWM outputs (the LEDC).</summary>
+    public const string PwmFileName = "esp32_pwm.c";
+
     /// <summary>The C file with Console.Write and Console.WriteLine, shared with the other runtimes (src/ChipSharp.Runtime.Shared).</summary>
     public const string ConsoleFileName = "chipsharp_console.c";
 
@@ -79,7 +103,7 @@ public sealed class Esp32Runtime : IArchRuntime
 
     /// <summary>
     /// The Xtensa start-up and helpers (with the heap, for a target with one), the chip's first steps and its headers, its
-    /// own start-up and runtime functions, the events', the console, the text of floats and the failures (the linker
+    /// own start-up and runtime functions, the events', the console, the text of floats, the failures and the peripherals (the linker
     /// leaves out of a program what it does not use; the runtime's own interrupt handlers, which the dispatch names, are
     /// a few instructions each).
     /// </summary>
@@ -95,6 +119,8 @@ public sealed class Esp32Runtime : IArchRuntime
             Source(RegistersFileName), Source(InterruptsFileName), Source(PinsFileName), Source(ChipHeaderFileName),
             Source(BootFileName), Source(AppDescFileName), Source(SourceFileName), Source(InterruptsSourceFileName),
             Source(ConsoleSourceFileName), Source(FailuresFileName), Source(ConsoleFileName),
+            Source(BusHeaderFileName), Source(UartFileName), Source(I2cFileName), Source(SpiFileName), Source(AdcFileName),
+            Source(PwmFileName),
             .. xtensa.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
         ]);
     }

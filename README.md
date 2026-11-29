@@ -164,7 +164,7 @@ new board is a few lines of JSON:
 | `pfs154-bare` | A Padauk PFS154 on its own at 2 MHz (IHRC / 8), through C and SDCC: 2K words of program memory, 128 bytes of RAM, LED on PA4 (see [The PFS154's runtime](#the-pfs154s-runtime); inherits `pfs154`, which inherits `pdk14`) |
 | `esp32c5-devkitc` | Espressif ESP32-C5-DevKitC-1: ESP32-C5 (RISC-V, RV32IMAC, up to 240 MHz), 384 KB of SRAM, an RGB LED on GPIO 27; builds to a flashable `.bin` (see [ESP32-C5](#esp32-c5); inherits `esp32c5`, which inherits `riscv32`) |
 | `ch32v003-evt` | WCH's CH32V003 evaluation board (CH32V003F4P6-R0-1v1): CH32V003 (RISC-V, RV32EC, 48 MHz), 16 KB flash, 2 KB SRAM, no heap; builds to a `.bin` of its flash, which wlink writes through a WCH-LinkE (see [CH32V003](#ch32v003); inherits `ch32v003`, which inherits `riscv32e`, which inherits `riscv32`) |
-| `esp32-devkitc` | Espressif ESP32-DevKitC V4: ESP32 (two Xtensa LX6 cores, the program on core 0, 40 MHz as the ROM leaves it), 128 KB of IRAM and 192 KB of DRAM for the program, 4 MB flash; the start-up and the images, its runtime to come (see [ESP32 and ESP32-S3](#esp32-and-esp32-s3-xtensa); inherits `esp32`, which inherits `xtensa`) |
+| `esp32-devkitc` | Espressif ESP32-DevKitC V4: ESP32 (two Xtensa LX6 cores, the program on core 0, 40 MHz as the ROM leaves it), 128 KB of IRAM and 192 KB of DRAM for the program, 4 MB flash; pins, events, timers, the clock, the console, three serial ports, two I2C and two SPI buses, 18 analog inputs and 16 PWM outputs (see [The ESP32's runtime](#the-esp32s-runtime); inherits `esp32`, which inherits `xtensa`) |
 | `esp32s3-devkitc` | Espressif ESP32-S3-DevKitC-1: ESP32-S3 (two Xtensa LX7 cores, the program on core 0, 40 MHz as the ROM leaves it), 389.75 KB of SRAM for the program (a 256 KB heap), 8 MB flash, an RGB LED on GPIO 38; pins, events, timers, the clock and the console on both USB-C ports (see [The ESP32-S3's runtime](#the-esp32-s3s-runtime); inherits `esp32s3`, which inherits `xtensa`) |
 | `rp2040`, `atmega328p`, `pfs154`, `stm8s103f3`, `esp32c5`, `ch32v003`, `esp32`, `esp32s3`, `armv6m`, `avr`, `pdk14`, `stm8`, `riscv32`, `riscv32e`, `xtensa`, `x86_64` | Chips and architectures, for target files to inherit; not built for directly |
 
@@ -1106,7 +1106,8 @@ sources, the registers from Espressif's SVDs, and the shared ESP images and espt
 the toolchain and the start-up: a program builds to a linked `.elf` and the ESP images, and its start-up runs in
 Espressif's QEMU on both chips. Wave 1 brings the chips' runtimes: on the ESP32 the pins, the clock, the delays, the
 events, the console and the heap ([The ESP32's runtime](#the-esp32s-runtime)); on the ESP32-S3 the same, on a peripheral
-layer it shares with the ESP32-C5 ([The ESP32-S3's runtime](#the-esp32-s3s-runtime)).
+layer it shares with the ESP32-C5 ([The ESP32-S3's runtime](#the-esp32-s3s-runtime)). Wave 2 brings the peripherals:
+on the ESP32 the serial ports, I2C, SPI, the analog inputs and PWM ([The ESP32's peripherals](#the-esp32s-peripherals)).
 
 - **The toolchain.** LLVM's own releases have no Xtensa, so these targets build with Espressif's LLVM (esp-clang, its
   esp-22.1.4 release; the target's `"clang.llvm"`): the clang toolchain takes its clang from the build's ClangPath option, else
@@ -1242,8 +1243,8 @@ chipsim esp32 chipsharp-output\esp32-devkitc\Blink.rom.bin --ms 2000  # or run i
   its group are written (ESP32 errata GPIO-3.14, every revision); as the errata says, the level the pin is not at
   interrupts, and the handler turns it the other way and tells a rising change from a falling one.
 - **Interrupts** through the interrupt matrix to level-1, level-triggered CPU interrupts that are not the core's own nor
-  ESP-IDF's Wi-Fi's: 2 the delays, 3 the timer event, 9 the GPIO, 12 UART0's input (`esp32_chip.h`); every other source
-  routed to 6 (none).
+  ESP-IDF's Wi-Fi's: 2 the delays, 3 the timer event, 9 the GPIO, 12 UART0's input for the console, 13 the serial ports
+  a program opens and `Uart.Watch`'s software interrupt (`esp32_chip.h`); every other source routed to 6 (none).
 - **The console** on UART0 (GPIO 1 TX, GPIO 3 RX), the DevKitC's USB port, at 115200 baud, both ways: writes through the
   FIFO's AHB address (errata CPU-3.3), reads with the interrupts masked (CPU-3.21, UART-3.17), `Console.Read` asleep
   until UART0's interrupt (RXFIFO_FULL or the line's timeout); .NET's messages for a failure, then the failure stop.
@@ -1251,14 +1252,16 @@ chipsim esp32 chipsharp-output\esp32-devkitc\Blink.rom.bin --ms 2000  # or run i
   128 KB), the shared allocator and collector.
 
 Each part is only in a program that uses it (the GPIO's interrupt handler, too, through a pointer the first `Pin.Watch`
-sets). Sizes, from `chipsharp build -t esp32-devkitc` of the ESP32-C5's examples (their sources unchanged):
+sets, and the serial ports' through one the first `Uart.Open` sets: a program that uses no peripheral carries that
+pointer and the 15-byte stub that calls it, and nothing else of them). Sizes, from `chipsharp build -t esp32-devkitc`
+of the ESP32-C5's examples (their sources unchanged):
 
 | Program | IRAM (code) | DRAM (constants, variables) |
 |---|---|---|
-| `esp32c5-blink` (a delay loop toggles GPIO 4) | 3.7 KB | 564 bytes |
-| `esp32c5-button` (`Pull.Up`, the pin event) | 4.0 KB | 584 bytes |
+| `esp32c5-blink` (a delay loop toggles GPIO 4) | 3.7 KB | 568 bytes |
+| `esp32c5-button` (`Pull.Up`, the pin event) | 4.1 KB | 588 bytes |
 | `esp32c5-timer-blink` (the timer event, `Stopwatch`, `DateTime.Now`, the console) | 15.3 KB | 1.5 KB + 128 KB heap |
-| `esp32c5-serial` (`Console.ReadLine`, a `Dictionary<string, Action<string>>`) | 20.9 KB | 6.5 KB + 128 KB heap |
+| `esp32c5-serial` (`Console.ReadLine`, a `Dictionary<string, Action<string>>`) | 20.8 KB | 6.5 KB + 128 KB heap |
 
 **How it was proved.** In chipsim's `esp32` (the conformance suite's `esp32-devkitc` cases: pins and pulls, inputs,
 the pin event, the delays, the timer event, `After`, the clock, the console both ways, a failure, the pull's link) and
@@ -1271,10 +1274,100 @@ writes are what QEMU's memory trace (`-d trace:memory_region_ops_write`) logs, c
 which models the pins, takes an RTC pad's pulls from RTCIO as the chip does. Not yet tried on a board.
 
 **What it does not do yet.** The CPU runs at the crystal's 40 MHz only (no PLL frequency: ESP-IDF's sequence for 240
-MHz takes the voltage from the eFuses); Wi-Fi and Bluetooth are out of scope (closed binaries); `Uart`, `I2c`, `Spi`,
-`Adc` and `Pwm` come with wave 2 (`chipsharp check` refuses them until then); `Console.ReadLine` does not echo (turn on
-the terminal's local echo) and UART0's 128-byte receive FIFO is all the input a busy program keeps (no flow control);
-core 1 stays in reset; nothing has been tried on a board yet.
+MHz takes the voltage from the eFuses); Wi-Fi and Bluetooth are out of scope (closed binaries); the peripherals' limits
+are [their own](#the-esp32s-peripherals); `Console.ReadLine` does not echo (turn on the terminal's local echo)
+and UART0's 128-byte receive FIFO is all the input a busy program keeps (no flow control) unless `Uart.Open(0, 1, 3,
+115_200)` gives it its buffer; core 1 stays in reset; nothing has been tried on a board yet.
+
+### The ESP32's peripherals
+
+Wave 2 gives the ESP32 (`esp32-devkitc`) the hardware contract's peripherals: `Uart`, `I2c`, `Spi`, `Adc` and `Pwm`, in
+`src/ChipSharp.Runtime.Esp32` (`esp32_uart.c`, `esp32_i2c.c`, `esp32_spi.c`, `esp32_adc.c`, `esp32_pwm.c`, their shared
+helpers in `esp32_bus.h`), freestanding C on the registers, each fact with its source in the TRM (v5), the errata or
+ESP-IDF (v5.5). ChipSharp.Components' drivers run on the DevKitC as they are, only the pins changed: the I2C LCD, the
+DS1307, `SevenSegment` to a 74HC595 over SPI. Most of the peripherals reach their pins through the GPIO matrix, so they go
+on nearly any pin; the board's `pinFunctions` are the ones `chipsharp check` takes (never the flash's GPIO 6-11; 34-39
+only as inputs).
+
+```csharp
+Uart.Open(1, tx: 27, rx: 26, baud: 115_200);                           // UART1, through the GPIO matrix
+I2c.Open(0, sda: 21, scl: 22, frequency: 400_000);                     // I2C0 on the DevKitC's usual pins
+Spi.Open(1, sck: 18, tx: 23, rx: 19, frequency: 40_000_000, mode: 0);  // SPI3 (VSPI) on its own IO MUX pins
+Adc.Input(36);                                                         // ADC1's channel 0: 0 to 4095
+Pwm.Output(4, 50);                                                     // the LEDC: a servo's 50 Hz
+```
+
+- **Serial ports**: UART0 on GPIO 1 and 3 alone (the console's: `Uart.Open(0, 1, 3, baud)` sets the console's speed
+  too), UART1 and UART2 on any pins (TX one that can drive, RX any); arduino-esp32's 27 and 26 for UART1 and 25 and 4 for
+  UART2 are free on the DevKitC (UART1's own IO MUX pins are the flash, UART2's the WROVER's PSRAM). 39 to 5,000,000 baud
+  from the APB's 40 MHz (115200 is 115212, 0.01% fast). From `Open` on, CPU interrupt 13 moves the bytes from a port's
+  128-byte FIFO into its 256-byte buffer, on RXFIFO_FULL (16 bytes) or the line's timeout (RX_TOUT counts 8 bit times on
+  the ESP32); the uart event runs in it, and `Uart.Watch` runs it at once for bytes that already wait, through the
+  interrupt matrix's software interrupt, its reason kept in memory as ESP-IDF's crosscore code keeps it. The FIFOs as the
+  errata want: written through their AHB address (CPU-3.3), read with the interrupts masked (CPU-3.21, UART-3.17), the
+  receive FIFO emptied by reading it (ESP-IDF: its RXFIFO_RST does not work; UART2 has none).
+- **I2C**: bus 0 (I2C0) and 1 (I2C1) on any two pins that can drive, open-drain with the chip's pull-ups (weak: a bus
+  wants its own resistors), 1221 Hz to 1 MHz (100 and 400 kHz exactly). The ESP32's command-list controller, the ESP32's
+  own op codes (RSTART 0, WRITE 1, READ 2, STOP 3, END 4), a longer transfer several lists of up to 32 bytes; its quirks as
+  ESP-IDF works round them: the TX FIFO written through AHB and the RX FIFO read through DPORT (the TRM says it has no
+  FIFO mode; ESP-IDF uses it with these two rules); a NACK stops the list without a STOP, so the runtime sends one; the
+  ESP32 has no FSM reset and no hardware bus clear, so after a time-out, ten NACKs in a row or a bus left busy, the
+  controller is reset and the bus cleared by hand (up to nine SCL clocks while SDA is low, then a STOP); the SCL stretch
+  time-out ten bus clocks of APB cycles (its 20-bit TO); SCL high for HIGH_PERIOD + 6 + the filter's 7 cycles.
+- **SPI**: bus 0 is SPI2 (HSPI) and bus 1 SPI3 (VSPI) (SPI0 and SPI1 are the flash's). On the bus's own IO MUX pins
+  (SPI2: SCK 14, TX 13, RX 12; SPI3: 18, 23, 19) up to the APB's 40 MHz; on others, through the GPIO matrix, up to 20 MHz
+  (the matrix's 25 ns: ESP-IDF refuses a faster full-duplex clock); 77 Hz up, the nearest at or below; modes 0 to 3, MISO
+  sampled late where ESP-IDF's timing says. The CPU moves the bytes, 64 a transaction (SPI_W0-W15), no DMA. On the DevKitC
+  SPI3's pins are free; SPI2's are JTAG's, and GPIO12 a strapping pin (a device that drives it high at reset makes the
+  flash 1.8 V).
+- **Analog inputs**: ADC1's GPIO 32-39 and ADC2's 0, 2, 4, 12-15 and 25-27 (on the DevKitC's headers 36, 39, 32-35, 4, 13,
+  14 and 25-27: no strapping pin), 12 bits (0 to 4095), every one at 12 dB, one conversion at a time on the RTC
+  controllers as ESP-IDF's `adc_oneshot` does it. ADC2 belongs to Wi-Fi while Wi-Fi runs; ChipSharp runs no Wi-Fi, so
+  both are the program's. `Adc.Volts` is the reading over 4096 times 3.0 times the chip's Vref, from its eFuses (1100 mV without
+  one: 3.3 V), ESP-IDF's line for 12 dB without its offset (about 142 mV), its curve above a reading of about 2880 or the
+  two-point calibration; the datasheet's accurate range 150 to 2450 mV. Errata GPIO-3.11: powering
+  the ADC pulls GPIO 36 and 39 low for about 80 ns, once, at the first `Adc.Read`. **No temperature sensor**: the TRM
+  documents none and ESP-IDF's driver does not support the ESP32, so `adcTemperature` is false and `chipsharp check`
+  refuses `Adc.Temperature` (a program that reaches it all the same stops with a `PlatformNotSupportedException`).
+- **PWM**: the LEDC's 16 channels on any pin that can drive: 8 high-speed on 4 timers, used first, then 8 low-speed on
+  4 more; outputs at one frequency share a timer, so 8 frequencies at once (a ninth stops the program, saying so), 1 Hz to
+  1 MHz from the APB. The finest resolution that fits, up to 19 bits (at 20, ESP-IDF says, 100% is not reachable), and of
+  it and the four below the one whose divider comes nearest: 1 kHz exactly at 14 bits, a servo's 50 Hz at 16 (a step of
+  0.305 µs: 1500 µs is 1499.94). A low-speed timer and channel take new settings on their PARA_UP; on the ESP32 a duty must
+  be taken before the next is set (DUTY_START clears), so a second within a period waits for it. No fades (so errata
+  LEDC-3.12's decremental fade cannot happen).
+
+Sizes, from `chipsharp build -t esp32-devkitc` of short programs that use one peripheral each:
+
+| Program | IRAM (code) | DRAM (constants, variables) |
+|---|---|---|
+| A blink (no peripheral) | 3.7 KB | 568 bytes |
+| UART1's echo (`ReadByte`, `WriteByte`) | 5.6 KB | 2.3 KB (the three ports' state and buffers, 828 bytes) |
+| An analog input printed every 500 ms | 5.4 KB | 952 bytes |
+| A 74HC595 over SPI3 (`Spi.Write`, a latch pin) | 5.7 KB | 1.6 KB |
+| A servo (`Pwm.Output` at 50 Hz, `PulseMicroseconds`) | 8.0 KB | 1.7 KB |
+| The I2C LCD (`Lcd.Line`, `Lcd.Write` of a number) | 8.3 KB | 1.7 KB |
+| The DS1307 read, its seconds printed | 9.3 KB | 2.0 KB |
+| `esp32c5-lcd-clock`, built for the DevKitC unchanged | 28.1 KB | 4.4 KB + 128 KB heap |
+
+**How it was proved.** In chipsim's `esp32`, which now models the ESP32's UART1 and UART2, LEDC, I2C, SPI2 and SPI3 and
+SAR ADC and the GPIO matrix's peripheral signals (`src/ChipSharp.Simulators/Esp32`, the ESP32's alone; the ESP32-S3 runs
+as it did): the conformance suite's peripheral and serial cases on `esp32-devkitc`, the drivers end to end
+(`tests/ChipSharp.Tests/Xtensa/Esp32ComponentsTests.cs`: the LCD's text, the DS1307 running and halted, the 74HC595), and
+`Esp32PeripheralTests.cs`: both serial ports both ways and the uart event, PWM in both groups and a servo's pulse, a ninth
+frequency's message, SPI's clocks on the IO MUX and through the matrix and a 100-byte transfer, an I2C device that holds
+the clock and the bus's recovery, 41-byte transfers, the analog readings, `chipsharp check`'s refusals, and that a program
+links only the peripherals it uses. In Espressif's QEMU (`tests/ChipSharp.Tests/Qemu/Esp32PeripheralQemuTests.cs`):
+UART1 and UART2 both ways on its serial ports and the uart event for bytes that waited; I2C against its TMP105 at 0x48 (a
+write, a repeated start, NACKs, I2C1 with nothing on it); the LEDC's duties in both groups through its LED brightness
+trace; SPI2's and SPI3's transactions and settings in its memory trace. QEMU showed two register read-backs the runtime
+had relied on (the software interrupt's and GPIO's OUT_SEL, which QEMU reads as 0): it no longer does. QEMU models no GPIO matrix, IO MUX or ADC, and its
+I2C and SPI take no time: the pins, the analog inputs and the timing are chipsim's alone. Not yet tried on a board.
+
+**What they do not do.** No DMA (SPI pauses between its 64-byte transactions); no hardware chip select; I2C as a
+controller only, 7-bit addresses; UART 8N1 without flow control; PWM without fades; the analog inputs calibrated only by
+the eFuse Vref (above); everything from the crystal's 40 MHz APB (SPI's top clock is the APB's, ESP-IDF's 80 MHz).
+Wi-Fi, which would take ADC2, is out of scope.
 
 ### Examples for the ESP32
 
@@ -1290,12 +1383,12 @@ GPIO 19 is a digital pad, whose pull-up is the IO MUX's. The console is UART0 at
 
 | Example | What it does | IRAM (code), DRAM |
 |---|---|---|
-| `esp32-blink` | Blinks an external LED on GPIO 23 with a delay loop | 3.7 KB, 564 bytes |
-| `esp32-button` | A button between GPIO 19 and GND (`Pull.Up`) toggles the LED on GPIO 23 through the pin event | 4.0 KB, 584 bytes |
-| `esp32-serial` | A command prompt on the console (`on`, `off`, `blink 200`, `status`) with `Console.ReadLine` and a `Dictionary<string, Action<string>>` | 20.9 KB, 6.5 KB + heap |
+| `esp32-blink` | Blinks an external LED on GPIO 23 with a delay loop | 3.7 KB, 568 bytes |
+| `esp32-button` | A button between GPIO 19 and GND (`Pull.Up`) toggles the LED on GPIO 23 through the pin event | 4.1 KB, 588 bytes |
+| `esp32-serial` | A command prompt on the console (`on`, `off`, `blink 200`, `status`) with `Console.ReadLine` and a `Dictionary<string, Action<string>>` | 20.8 KB, 6.5 KB + heap |
 | `esp32-timer-blink` | Blinks the LED from the timer event while `Main` prints the uptime from a `Stopwatch` and `DateTime.Now` | 15.3 KB, 1.5 KB + heap |
 | `esp32-classes` | A two-lane traffic light (6 LEDs on GPIO 25-27 and 21-23, a button on GPIO 19 that cuts a green): `readonly record struct Lane`, a `Signal` class, an iterator over the steps, `List<Lane>`, status lines on the console | 14.8 KB, 4.5 KB + heap |
-| `esp32-traffic-light` | The CH32V003's traffic light with LEDs only (red, yellow, green on GPIO 25-27, a heartbeat on GPIO 23 from the timer event, a pedestrian button on GPIO 19), no heap; the same console lines as the Pico's, the Uno's, the CH32V003's and the ESP32-C5's LCD traffic lights | 7.4 KB, 812 bytes |
+| `esp32-traffic-light` | The CH32V003's traffic light with LEDs only (red, yellow, green on GPIO 25-27, a heartbeat on GPIO 23 from the timer event, a pedestrian button on GPIO 19), no heap; the same console lines as the Pico's, the Uno's, the CH32V003's and the ESP32-C5's LCD traffic lights | 7.4 KB, 816 bytes |
 
 The heap is 128 KB of DRAM beside what the table says. Each is proved in chipsim's `esp32` by its test
 (`tests/ChipSharp.Tests/Xtensa/Esp32ExampleTests.cs`): the pins' times, the button's presses, the console's lines and
@@ -1303,7 +1396,8 @@ what is typed on it, and that the README's wiring table, the circuit and the pin
 Wokwi has a part for the board (`board-esp32-devkit-c-v4`), so each example has a `diagram.json`, wired directly, UART0
 on the serial monitor; they have **not been tried in Wokwi** (it needs an account). Upload the example's `Name.bin`,
 which Wokwi runs behind ESP-IDF's bootloader at `0x10000`, as Espressif's QEMU does ([ESP32-C5](#esp32-c5), the images'
-table). The servo and LCD clock examples come with the ESP32's PWM and I2C.
+table). The servo and LCD clock examples are still to come; the PWM and I2C they need are here ([The ESP32's
+peripherals](#the-esp32s-peripherals)).
 
 ### The ESP32-S3's runtime
 
@@ -2275,7 +2369,7 @@ var next = Uart.ReadByte(1);                // the next byte, or -1 when none ha
 
 | Method | What it does |
 |---|---|
-| `Uart.Open(port, tx, rx, baud)` | Sets up UART0 or UART1. On the Pico UART0's TX is GPIO 0, 12, 16 or 28 and its RX GPIO 1, 13, 17 or 29; UART1's TX is GPIO 4, 8, 20 or 24 and its RX 5, 9, 21 or 25; 120 to 7,812,500 baud. The CH32V003's one port 0 is USART1 on PD5 (29) and PD6 (30), 733 to 3,000,000 baud, the ESP32-C5's UART0 on GPIO 11 and 12, 100 to 3,000,000 baud; `chipsharp check` refuses a constant speed outside them |
+| `Uart.Open(port, tx, rx, baud)` | Sets up UART0 or UART1. On the Pico UART0's TX is GPIO 0, 12, 16 or 28 and its RX GPIO 1, 13, 17 or 29; UART1's TX is GPIO 4, 8, 20 or 24 and its RX 5, 9, 21 or 25; 120 to 7,812,500 baud. The CH32V003's one port 0 is USART1 on PD5 (29) and PD6 (30), 733 to 3,000,000 baud, the ESP32-C5's UART0 on GPIO 11 and 12, 100 to 3,000,000 baud; the ESP32's UART0 on GPIO 1 and 3 and its UART1 and UART2 on any pins, 39 to 5,000,000 baud (see [The ESP32's peripherals](#the-esp32s-peripherals)); `chipsharp check` refuses a constant speed outside them |
 | `Uart.Write(port, ReadOnlySpan<byte>)`, `Uart.WriteByte(port, byte)` | Sends, waiting while the 32-byte send FIFO is full |
 | `Uart.Read(port, Span<byte>)`, `Uart.ReadByte(port)`, `Uart.Available(port)` | Take what has arrived; they never wait |
 | `Uart.Watch(port)`, `Uart.Unwatch(port)` | Run the `[Interrupt(Event.Uart)]` method each time bytes arrive on the port |
@@ -2324,6 +2418,9 @@ The Pico's analog inputs are GPIO 26, 27 and 28, and 29, which measures a third 
 microseconds, with interrupts off; the temperature sensor needs no `Input` and is not calibrated (a few degrees off).
 The CH32V003's are A0-A7 (PA2, PA1, PC4, PD2, PD3, PD5, PD6, PD4), 10 bits against VDD (3.3 V), and it has no
 temperature sensor: `chipsharp check` refuses `Adc.Temperature` there (see [CH32V003](#ch32v003)).
+The ESP32's are ADC1's GPIO 32-39 and ADC2's 0, 2, 4, 12-15 and 25-27, 12 bits at 12 dB (about 3.3 V), and it has no
+documented temperature sensor: `chipsharp check` refuses `Adc.Temperature` there too (see [The ESP32's
+peripherals](#the-esp32s-peripherals)).
 The Uno's are A0 to A5 (pins 14 to 19), read in its 10 bits: `Adc.Read(14)` is 0 to 1023 (5 V), `Adc.Volts` reading *
 5 / 1024, so the volts are the same on both chips and the readings each chip's own (see [Arduino Uno](#the-chips-timers-clock-and-buses)).
 
@@ -2352,7 +2449,8 @@ whose edges Timer1's compare times to the half microsecond, the servo's pin: the
 50)` (see [Arduino Uno](#the-chips-timers-clock-and-buses)). Its timers are shared as the Pico's slices: `Pin 6 shares Timer0
 with pin 5, which runs at 1000 Hz, ...`. The CH32V003's are TIM1's channels on PD2, PA1, PC3 and PC4 and TIM2's on PD4,
 PD3 and PC0, one frequency a timer, 1 Hz to 24 MHz; `chipsharp check` refuses two constant frequencies on one timer
-(see [CH32V003](#ch32v003)).
+(see [CH32V003](#ch32v003)). The ESP32's are any 16 pins that can drive, on the LEDC's 8 timers: 8 frequencies at
+once, 1 Hz to 1 MHz (see [The ESP32's peripherals](#the-esp32s-peripherals)).
 
 ### I2C
 
@@ -2366,7 +2464,7 @@ if (I2c.WriteRead(0, 0x68, register, id)) Console.WriteLine($"0x{id[0]:X2}");   
 
 | Method | What it does |
 |---|---|
-| `I2c.Open(bus, sda, scl, frequency)` | Sets the bus up on its pins, with the chip's pull-ups on, its clock from 2 kHz to 1 MHz (100 kHz standard mode, 400 kHz fast mode, 1 MHz fast mode plus). The Pico's bus 0 (I2C0) has SDA on GPIO 0, 4, 8, ..., 28 and SCL on the pin after each; bus 1 (I2C1) SDA on GPIO 2, 6, 10, ..., 26 and SCL on the pin after. The Uno's one bus 0 has SDA on A4 (18) and SCL on A5 (19), 490 Hz to 400 kHz; the CH32V003's SDA on PC1 (17) and SCL on PC2 (18), 5861 Hz to 400 kHz, with no pull-ups of the chip's (the bus needs its resistors) |
+| `I2c.Open(bus, sda, scl, frequency)` | Sets the bus up on its pins, with the chip's pull-ups on, its clock from 2 kHz to 1 MHz (100 kHz standard mode, 400 kHz fast mode, 1 MHz fast mode plus). The Pico's bus 0 (I2C0) has SDA on GPIO 0, 4, 8, ..., 28 and SCL on the pin after each; bus 1 (I2C1) SDA on GPIO 2, 6, 10, ..., 26 and SCL on the pin after. The Uno's one bus 0 has SDA on A4 (18) and SCL on A5 (19), 490 Hz to 400 kHz; the CH32V003's SDA on PC1 (17) and SCL on PC2 (18), 5861 Hz to 400 kHz, with no pull-ups of the chip's (the bus needs its resistors); the ESP32's two buses on any two pins that can drive, 1221 Hz to 1 MHz |
 | `I2c.Write(bus, address, data)` | Sends the bytes of a `ReadOnlySpan<byte>` to the device at a 7-bit address (0 to 127) |
 | `I2c.Read(bus, address, data)` | Fills a `Span<byte>` from the device |
 | `I2c.WriteRead(bus, address, write, read)` | Both in one transfer, a repeated start between and no stop: how a device's register is read (its number, then its value) |
@@ -2390,7 +2488,7 @@ Pin.Write(17, true);
 
 | Method | What it does |
 |---|---|
-| `Spi.Open(bus, sck, tx, rx, frequency, mode)` | Sets the bus up as its controller: 8 bits, most significant first, the clock the nearest the chip makes at or below `frequency` (2 kHz to 62.5 MHz), SPI `mode` 0 to 3; -1 for no `rx` (a device that only listens) or no `tx`. The Pico's bus 0 (SPI0) has SCK on GPIO 2, 6, 18 or 22, TX on 3, 7, 19 or 23, RX on 0, 4, 16 or 20; bus 1 (SPI1) SCK on 10, 14 or 26, TX on 11, 15 or 27, RX on 8, 12, 24 or 28. The Uno's one bus 0 has SCK on D13, TX on D11, RX on D12, 125 kHz to 8 MHz (16 MHz / 2 to 128); the CH32V003's SCK on PC5 (21), TX on PC6 (22), RX on PC7 (23), 187.5 kHz to 24 MHz (48 MHz / 2 to 256) |
+| `Spi.Open(bus, sck, tx, rx, frequency, mode)` | Sets the bus up as its controller: 8 bits, most significant first, the clock the nearest the chip makes at or below `frequency` (2 kHz to 62.5 MHz), SPI `mode` 0 to 3; -1 for no `rx` (a device that only listens) or no `tx`. The Pico's bus 0 (SPI0) has SCK on GPIO 2, 6, 18 or 22, TX on 3, 7, 19 or 23, RX on 0, 4, 16 or 20; bus 1 (SPI1) SCK on 10, 14 or 26, TX on 11, 15 or 27, RX on 8, 12, 24 or 28. The Uno's one bus 0 has SCK on D13, TX on D11, RX on D12, 125 kHz to 8 MHz (16 MHz / 2 to 128); the CH32V003's SCK on PC5 (21), TX on PC6 (22), RX on PC7 (23), 187.5 kHz to 24 MHz (48 MHz / 2 to 256); the ESP32's bus 0 (SPI2) and bus 1 (SPI3) to 40 MHz on their own pins (SPI2: SCK 14, TX 13, RX 12; SPI3: 18, 23, 19) and to 20 MHz on any others |
 | `Spi.Write(bus, data)` | Sends the bytes, and drops what comes back |
 | `Spi.Read(bus, data)` | Fills the span with what the device sends, sending zeros |
 | `Spi.Transfer(bus, write, read)` | Both at once, a byte back for each byte sent (the two spans may be one) |

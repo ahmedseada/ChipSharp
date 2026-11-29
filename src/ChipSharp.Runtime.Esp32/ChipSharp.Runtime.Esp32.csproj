@@ -17,6 +17,13 @@
     <EmbeddedResource Include="esp32_interrupts.c" LogicalName="esp32_interrupts.c" />
     <EmbeddedResource Include="esp32_console.c" LogicalName="esp32_console.c" />
     <EmbeddedResource Include="esp32_failures.c" LogicalName="esp32_failures.c" />
+    <!-- the peripherals of wave 2: the serial ports, the buses, the analog inputs and the PWM outputs, and what they share -->
+    <EmbeddedResource Include="esp32_bus.h" LogicalName="esp32_bus.h" />
+    <EmbeddedResource Include="esp32_uart.c" LogicalName="esp32_uart.c" />
+    <EmbeddedResource Include="esp32_i2c.c" LogicalName="esp32_i2c.c" />
+    <EmbeddedResource Include="esp32_spi.c" LogicalName="esp32_spi.c" />
+    <EmbeddedResource Include="esp32_adc.c" LogicalName="esp32_adc.c" />
+    <EmbeddedResource Include="esp32_pwm.c" LogicalName="esp32_pwm.c" />
     <!-- Console.Write and Console.WriteLine, and float and double as text, shared with the other runtimes -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_console.c" LogicalName="chipsharp_console.c" />
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_float_text.c" LogicalName="chipsharp_float_text.c" />

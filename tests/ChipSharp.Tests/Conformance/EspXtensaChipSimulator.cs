@@ -13,10 +13,11 @@ namespace ChipSharp.Tests.Conformance;
 /// ESP32-S3-DevKitC-1 (esp32s3-devkitc), in ChipSharp's own simulator (chipsim's "esp32" and "esp32s3", in process),
 /// which loads the .elf (or the ESP image) the build makes and runs it as the ROM's loader leaves the chip. Pins are GPIO
 /// numbers, those the boards leave free (not the strapping pins, the module's flash and PSRAM pins, UART0's and USB's).
-/// The ESP32: outputs GPIO25, 26, 27 and 32, the input GPIO33, UART0 on GPIO1 (TX) and 3 (RX), the console. The
-/// ESP32-S3: outputs GPIO4-7, the input GPIO15, UART0 on GPIO43 and 44 (port 0) and the USB Serial/JTAG console (port 1).
-/// The buses', the analog input's and the PWM output's pins come with the targets' capabilities (wave 1). Their cases are
-/// skipped, saying why, until the board's runtime implements the hardware contract (wave 1).
+/// The ESP32: outputs GPIO25, 26, 27 and 32, the input GPIO33, UART0 on GPIO1 (TX) and 3 (RX), the console; I2C0 on
+/// GPIO21 (SDA) and 22 (SCL), SPI0 (SPI2) through the GPIO matrix on GPIO18 (SCK), 23 (MOSI) and 19 (MISO), the analog
+/// input GPIO34 (ADC1's channel 6, 12 bits at 12 dB) and the PWM output GPIO4 (an LEDC channel). The ESP32-S3: outputs
+/// GPIO4-7, the input GPIO15, UART0 on GPIO43 and 44 (port 0) and the USB Serial/JTAG console (port 1). A board's cases
+/// are skipped, saying why, until its runtime implements the hardware contract.
 /// </summary>
 internal sealed partial class EspXtensaChipSimulator : ChipSimulator
 {
@@ -33,7 +34,14 @@ internal sealed partial class EspXtensaChipSimulator : ChipSimulator
 
     /// <summary>The ESP32-DevKitC.</summary>
     public static EspXtensaChipSimulator Esp32 { get; } = new("esp32-devkitc", "esp32",
-        new ChipPins(Output: 25, Second: 26, Pass: 27, Fail: 32, Input: 33) { Uart0 = (1, 3) }, consolePort: 0);
+        new ChipPins(Output: 25, Second: 26, Pass: 27, Fail: 32, Input: 33)
+        {
+            Uart0 = (1, 3),
+            I2c0 = (21, 22),
+            Spi0 = (18, 23, 19),
+            Adc = 34,
+            Pwm = 4,
+        }, consolePort: 0);
 
     /// <summary>The ESP32-S3-DevKitC-1.</summary>
     public static EspXtensaChipSimulator Esp32s3 { get; } = new("esp32s3-devkitc", "esp32s3",
@@ -57,8 +65,9 @@ internal sealed partial class EspXtensaChipSimulator : ChipSimulator
 
     public override int ConsolePort { get; }
 
-    // ADC1 in 12 bits, 12 dB attenuation
-    public override ChipAdc Adc { get; } = new(4096, 3.3 * 4096 / 4095);
+    // ADC1 in 12 bits, 12 dB attenuation: on the ESP32 a reading of 4096 is 3.0 times the design's Vref of 1.1 V (ESP-IDF's
+    // line, adc1_vref_atten_scale[3] 196602 / 65536: esp32_adc.c)
+    public override ChipAdc Adc => _chip == "esp32" ? new(4096, 1.1 * 196602 / 65536) : new(4096, 3.3 * 4096 / 4095);
 
     // up to 240 MHz, a peripheral access a few cycles more
     public override ChipTolerances Tolerances { get; } = new(DelaySlackMilliseconds: 0.020, LatencyMilliseconds: 0.010,

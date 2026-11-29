@@ -242,7 +242,9 @@ void ChipSharp_Runtime_PinOutput(chipsharp_i32 pin)
     ESP32_GPIO_ENABLE_SET(bank) = bit;
 }
 
-// Pin.Input: the GPIO stops driving the pin (GPIO_ENABLE's bit cleared), its input on, and no pull on it.
+// Pin.Input: the GPIO stops driving the pin (GPIO_ENABLE's bit cleared), its input on, and no pull on it. A pin a
+// peripheral drove through the GPIO matrix (a PWM output, a UART's TX: esp32_bus.h) is the simple GPIO output's again,
+// whose driver GPIO_ENABLE has off (a peripheral's signal has its own output enable).
 void ChipSharp_Runtime_PinInput(chipsharp_i32 pin)
 {
     const struct esp32_pad *pad = chipsharp_esp32_pad(pin);
@@ -252,6 +254,11 @@ void ChipSharp_Runtime_PinInput(chipsharp_i32 pin)
     }
 
     ESP32_GPIO_ENABLE_CLEAR(ESP32_BANK(pin)) = ESP32_BIT(pin);
+    if (pin < ESP32_FIRST_INPUT_ONLY)
+    {
+        ESP32_GPIO_OUT_SEL(pin) = ESP32_SIMPLE_GPIO_OUTPUT;
+    }
+
     select_gpio(pad, 1);
 }
 

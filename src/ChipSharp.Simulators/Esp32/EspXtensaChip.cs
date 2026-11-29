@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
 using System.Globalization;
+using ChipSharp.Simulators.Devices;
 using ChipSharp.Simulators.Esp32c5;
 using ChipSharp.Simulators.Xtensa;
 
@@ -21,8 +22,14 @@ namespace ChipSharp.Simulators.Esp32;
 /// PRE_DIV_CNT, applied once the register is written (its CLK_DIV_EN, bit 19), and SYSTEM_CPU_PER_CONF's CPUPERIOD_SEL
 /// and PLL_FREQ_SEL: XTAL 40 MHz over PRE_DIV_CNT + 1, or the PLL's
 /// 80, 160 or 240 MHz, APB 80 MHz on the PLL and the CPU's clock otherwise; printed as "CPU clock 240 MHz"), and on the
-/// S3 SYSTIMER and the USB Serial/JTAG console (the ESP32-C5's models: the same IP). The other peripheral registers only
-/// keep what is written. An access of any other address is a bus error: the load/store PIF address error exception (an
+/// S3 SYSTIMER and the USB Serial/JTAG console (the ESP32-C5's models: the same IP). On the ESP32 also the peripherals of
+/// ChipSharp.Hardware's serial ports, buses and outputs, each through the GPIO matrix (<see cref="EspGpio"/>'s peripheral
+/// side) or its IO MUX pins: UART1 and UART2 (<see cref="EspUart"/>, the sources UART1 and UART2), the LEDC
+/// (<see cref="EspLedc"/>), I2C0 and I2C1 (<see cref="EspI2c"/>, buses I2C0 and I2C1), SPI2 and SPI3 (<see cref="EspSpi"/>,
+/// buses SPI0 and SPI1, as ChipSharp numbers them), the SAR ADCs (<see cref="EspSarAdc"/>), and DPORT_PERIP_CLK_EN and
+/// DPORT_PERIP_RST_EN for them (TRM v5, 5.3): a peripheral whose clock bit is clear reads 0 and takes no write (the
+/// register resets to 0xF9C1E06F: UART1, UART2, SPI2 and SPI3 clocked, the LEDC and the I2C controllers not), and a
+/// write of its reset bit resets it. The other peripheral registers only keep what is written. An access of any other address is a bus error: the load/store PIF address error exception (an
 /// instruction PIF address error for a fetch; a store to the flash or the ROM a load/store error); a byte or halfword access of an instruction-bus address (IRAM, the flash's instruction
 /// range) is a load/store error and an unaligned word one a load/store alignment error, as on the chips; a byte or
 /// halfword access of a peripheral register reads, or writes, the whole word.
@@ -63,6 +70,15 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
     private readonly EspRtcWatchdog _rtcWdt;
     private readonly Esp32c5Systimer? _systimer;
     private readonly Esp32c5UsbSerialJtag? _usb;
+    private readonly EspUart? _uart1;
+    private readonly EspUart? _uart2;
+    private readonly EspLedc? _ledc;
+    private readonly EspI2c[] _i2c = [];
+    private readonly EspSpi[] _spi = [];
+    private readonly EspSarAdc? _adc;
+    private readonly AnalogInputs? _analog;
+    private uint _periphClock = 0xF9C1_E06F;
+    private uint _periphReset;
     private readonly uint[] _intMap;
     private readonly uint[] _fromCpu = new uint[4];
     private readonly Dictionary<uint, uint> _registers = [];
@@ -123,6 +139,45 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
             _systimer = new Esp32c5Systimer(this, 0x0201_2251);
             _usb = new Esp32c5UsbSerialJtag(this, () => true, 0x0210_1200) { Changed = () => _replan = true };
         }
+        else
+        {
+            _uart1 = new EspUart(this, "UART1", false, () => _apbHertz)
+            {
+                Changed = () => _replan = true,
+                TxConnected = () => _gpio.OutputRouted(Uart1Signal),
+                RxConnected = () => _gpio.InputPin(Uart1Signal) >= 0,
+            };
+            _uart2 = new EspUart(this, "UART2", false, () => _apbHertz)
+            {
+                Changed = () => _replan = true,
+                TxConnected = () => _gpio.OutputRouted(Uart2Signal),
+                RxConnected = () => _gpio.InputPin(Uart2Signal) >= 0,
+            };
+            _ledc = new EspLedc(this, () => _apbHertz)
+            {
+                Changed = _ => _gpio.SignalChanged(),
+                ClocksOn = () => (_periphClock & LedcClock) != 0,
+            };
+            _i2c =
+            [
+                new EspI2c(this, new I2cBus("I2C0", Print), () => _apbHertz) { PinsConnected = () => I2cConnected(29, 30) },
+                new EspI2c(this, new I2cBus("I2C1", Print), () => _apbHertz) { PinsConnected = () => I2cConnected(95, 96) },
+            ];
+            _spi =
+            [
+                new EspSpi(this, new SpiBus("SPI0", Print), () => _apbHertz)
+                {
+                    OutputsConnected = () => SpiOutputs(8, 10, 14, 13), MisoConnected = () => SpiMiso(9, 12),
+                },
+                new EspSpi(this, new SpiBus("SPI1", Print), () => _apbHertz)
+                {
+                    OutputsConnected = () => SpiOutputs(63, 65, 18, 23), MisoConnected = () => SpiMiso(64, 19),
+                },
+            ];
+            _analog = new AnalogInputs(EspSarAdc.Pins, EspSarAdc.ReferenceVolts, 4096);
+            _adc = new EspSarAdc(this, _analog, () => _registers.GetValueOrDefault(map.ApbCtrl + 0x10));
+            _gpio.Peripheral = PeripheralOnPin;
+        }
 
         StartAsRomLeavesIt();
     }
@@ -150,9 +205,123 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
 
     public override SerialMonitor? SerialOutput => _uart.Output;
 
-    public override IReadOnlyList<ISerialInput> SerialInputs => _usb is null ? [_uart] : [_uart, _usb];
+    public override IReadOnlyList<ISerialInput> SerialInputs => _usb is not null ? [_uart, _usb]
+        : _uart1 is not null && _uart2 is not null ? [_uart, _uart1, _uart2] : [_uart];
 
-    public override IReadOnlyList<SerialMonitor> SerialOutputs => _usb is null ? [_uart.Output] : [_uart.Output, _usb.Output];
+    public override IReadOnlyList<SerialMonitor> SerialOutputs => _usb is not null ? [_uart.Output, _usb.Output]
+        : _uart1 is not null && _uart2 is not null ? [_uart.Output, _uart1.Output, _uart2.Output] : [_uart.Output];
+
+    public override IReadOnlyList<I2cBus> I2cBuses => [.. _i2c.Select(controller => controller.Bus)];
+
+    public override IReadOnlyList<SpiBus> SpiBuses => [.. _spi.Select(controller => controller.Bus)];
+
+    public override AnalogInputs? Analog => _analog;
+
+    // The ESP32's peripherals' GPIO matrix signals (soc/esp32 gpio_sig_map.h) and DPORT_PERIP_CLK_EN's (and _RST_EN's)
+    // bits (dport_reg.h)
+    private const int Uart1Signal = 17, Uart2Signal = 198;
+    private const uint Uart1Clock = 1 << 5, Uart2Clock = 1 << 23, LedcClock = 1 << 11, I2c0Clock = 1 << 7,
+        I2c1Clock = 1 << 18, Spi2Clock = 1 << 6, Spi3Clock = 1 << 16;
+
+    /// <summary>Whether an I2C controller's SCL and SDA output signals reach pins and its input signals read them.</summary>
+    private bool I2cConnected(int scl, int sda) => _gpio.OutputRouted(scl) && _gpio.OutputRouted(sda) &&
+        _gpio.InputPin(scl) >= 0 && _gpio.InputPin(sda) >= 0;
+
+    /// <summary>Whether an SPI controller's clock and MOSI reach pins: through the GPIO matrix, or its IO MUX pins in function 1.</summary>
+    private bool SpiOutputs(int clockSignal, int mosiSignal, int clockPin, int mosiPin) =>
+        (_gpio.OutputRouted(clockSignal) || _gpio.Function(clockPin) == 1) &&
+        (_gpio.OutputRouted(mosiSignal) || _gpio.Function(mosiPin) == 1);
+
+    /// <summary>Whether an SPI controller's MISO reads a pin: through the matrix, or its IO MUX pin in function 1.</summary>
+    private bool SpiMiso(int signal, int pin) => _gpio.InputPin(signal) switch
+    {
+        >= 0 => true,
+        -1 => _gpio.Function(pin) == 1,
+        _ => false,
+    };
+
+    /// <summary>
+    /// What the ESP32's peripherals do with a pin whose output they have (<see cref="EspGpio.Peripheral"/>): through the GPIO
+    /// matrix (function 2) an LEDC channel's PWM, UART1's and UART2's TX (idle high), the I2C lines (open-drain, let go),
+    /// SPI2's and SPI3's clock (at its idle level) and MOSI (low between transfers); in the IO MUX's function 1 the SPI
+    /// buses' own clock and MOSI pins (and their MISO pins, inputs). Null for any other.
+    /// </summary>
+    private EspDrive? PeripheralOnPin(int pin, uint function, uint signal)
+    {
+        if (function == 2)
+        {
+            return signal switch
+            {
+                >= EspLedc.FirstSignal and < EspLedc.FirstSignal + EspLedc.Channels when _ledc is not null =>
+                    new EspDrive(_ledc.Level((int)signal - EspLedc.FirstSignal), _ledc.PeriodTicks((int)signal - EspLedc.FirstSignal)),
+                Uart1Signal or Uart2Signal => new EspDrive(true),
+                29 or 30 or 95 or 96 => new EspDrive(true, Released: true),
+                8 => new EspDrive(_spi[0].ClockIdleHigh),
+                63 => new EspDrive(_spi[1].ClockIdleHigh),
+                10 or 65 => new EspDrive(false),
+                _ => null,
+            };
+        }
+
+        if (function == 1)
+        {
+            return pin switch
+            {
+                14 => new EspDrive(_spi[0].ClockIdleHigh),
+                18 => new EspDrive(_spi[1].ClockIdleHigh),
+                13 or 23 => new EspDrive(false),
+                12 or 19 => new EspDrive(true, Released: true),
+                _ => null,
+            };
+        }
+
+        return null;
+    }
+
+    /// <summary>Whether DPORT_PERIP_CLK_EN has the peripheral's clock on.</summary>
+    private bool Clocked(uint bit) => (_periphClock & bit) != 0;
+
+    /// <summary>DPORT_PERIP_RST_EN written: each modelled peripheral whose bit is set is reset.</summary>
+    private void ResetPeripherals(uint value)
+    {
+        _periphReset = value;
+        if ((value & Uart1Clock) != 0)
+        {
+            _uart1?.Reset();
+        }
+
+        if ((value & Uart2Clock) != 0)
+        {
+            _uart2?.Reset();
+        }
+
+        if ((value & LedcClock) != 0)
+        {
+            _ledc?.Reset();
+        }
+
+        if ((value & I2c0Clock) != 0 && _i2c.Length > 0)
+        {
+            _i2c[0].Reset();
+        }
+
+        if ((value & I2c1Clock) != 0 && _i2c.Length > 1)
+        {
+            _i2c[1].Reset();
+        }
+
+        if ((value & Spi2Clock) != 0 && _spi.Length > 0)
+        {
+            _spi[0].Reset();
+        }
+
+        if ((value & Spi3Clock) != 0 && _spi.Length > 1)
+        {
+            _spi[1].Reset();
+        }
+
+        _gpio.SignalChanged();
+    }
 
     public override int ImageBytes => _imageBytes;
 
@@ -462,6 +631,56 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
             return _gpio.Read(address - m.Gpio);
         }
 
+        if (_uart1 is not null && InBlock(address, m.Uart1, 0x1000))
+        {
+            if (address == m.Uart1)
+            {
+                _replan = true;
+            }
+
+            return Clocked(Uart1Clock) ? _uart1.Read(address - m.Uart1) : 0;
+        }
+
+        if (_uart2 is not null && InBlock(address, m.Uart2, 0x1000))
+        {
+            if (address == m.Uart2)
+            {
+                _replan = true;
+            }
+
+            return Clocked(Uart2Clock) ? _uart2.Read(address - m.Uart2) : 0;
+        }
+
+        if (_ledc is not null && InBlock(address, m.Ledc, 0x1000))
+        {
+            return Clocked(LedcClock) ? _ledc.Read(address - m.Ledc) : 0;
+        }
+
+        if (_i2c.Length > 0 && InBlock(address, m.I2c0, 0x1000))
+        {
+            return Clocked(I2c0Clock) ? _i2c[0].Read(address - m.I2c0) : 0;
+        }
+
+        if (_i2c.Length > 1 && InBlock(address, m.I2c1, 0x1000))
+        {
+            return Clocked(I2c1Clock) ? _i2c[1].Read(address - m.I2c1) : 0;
+        }
+
+        if (_spi.Length > 0 && InBlock(address, m.Spi2, 0x1000))
+        {
+            return Clocked(Spi2Clock) ? _spi[0].Read(address - m.Spi2) : 0;
+        }
+
+        if (_spi.Length > 1 && InBlock(address, m.Spi3, 0x1000))
+        {
+            return Clocked(Spi3Clock) ? _spi[1].Read(address - m.Spi3) : 0;
+        }
+
+        if (_adc is not null && InBlock(address, m.Sens, 0x400) && EspSarAdc.Owns(address - m.Sens))
+        {
+            return _adc.Read(address - m.Sens);
+        }
+
         if (InBlock(address, m.IoMux, 0x1000))
         {
             return _gpio.ReadIoMux(address - m.IoMux);
@@ -524,6 +743,16 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
             return _cpuPeriod;
         }
 
+        if (!m.IsS3 && address == m.System + 0xC0)
+        {
+            return _periphClock;
+        }
+
+        if (!m.IsS3 && address == m.System + 0xC4)
+        {
+            return _periphReset;
+        }
+
         if (!m.IsS3 && address == m.ApbCtrl)
         {
             return _preDivider | 0x2000;
@@ -560,6 +789,82 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
         if (InBlock(address, m.Gpio, 0x1000))
         {
             _gpio.Write(address - m.Gpio, value);
+            return;
+        }
+
+        if (_uart1 is not null && InBlock(address, m.Uart1, 0x1000))
+        {
+            if (Clocked(Uart1Clock))
+            {
+                _uart1.Write(address - m.Uart1, value);
+            }
+
+            return;
+        }
+
+        if (_uart2 is not null && InBlock(address, m.Uart2, 0x1000))
+        {
+            if (Clocked(Uart2Clock))
+            {
+                _uart2.Write(address - m.Uart2, value);
+            }
+
+            return;
+        }
+
+        if (_ledc is not null && InBlock(address, m.Ledc, 0x1000))
+        {
+            if (Clocked(LedcClock))
+            {
+                _ledc.Write(address - m.Ledc, value);
+            }
+
+            return;
+        }
+
+        if (_i2c.Length > 0 && InBlock(address, m.I2c0, 0x1000))
+        {
+            if (Clocked(I2c0Clock))
+            {
+                _i2c[0].Write(address - m.I2c0, value);
+            }
+
+            return;
+        }
+
+        if (_i2c.Length > 1 && InBlock(address, m.I2c1, 0x1000))
+        {
+            if (Clocked(I2c1Clock))
+            {
+                _i2c[1].Write(address - m.I2c1, value);
+            }
+
+            return;
+        }
+
+        if (_spi.Length > 0 && InBlock(address, m.Spi2, 0x1000))
+        {
+            if (Clocked(Spi2Clock))
+            {
+                _spi[0].Write(address - m.Spi2, value);
+            }
+
+            return;
+        }
+
+        if (_spi.Length > 1 && InBlock(address, m.Spi3, 0x1000))
+        {
+            if (Clocked(Spi3Clock))
+            {
+                _spi[1].Write(address - m.Spi3, value);
+            }
+
+            return;
+        }
+
+        if (_adc is not null && InBlock(address, m.Sens, 0x400) && EspSarAdc.Owns(address - m.Sens))
+        {
+            _adc.Write(address - m.Sens, value, offset => _registers.GetValueOrDefault(m.Sens + offset));
             return;
         }
 
@@ -621,6 +926,19 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
         {
             _cpuPeriod = value & 3;
             UpdateClocks();
+            return;
+        }
+
+        if (!m.IsS3 && address == m.System + 0xC0)
+        {
+            _periphClock = value;
+            _gpio.SignalChanged();
+            return;
+        }
+
+        if (!m.IsS3 && address == m.System + 0xC4)
+        {
+            ResetPeripherals(value);
             return;
         }
 
@@ -875,7 +1193,8 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
             return;
         }
 
-        var serial = Math.Min(_uart.NextEvent, _usb?.NextEvent ?? long.MaxValue);
+        var serial = Math.Min(Math.Min(_uart.NextEvent, _usb?.NextEvent ?? long.MaxValue),
+            Math.Min(_uart1?.NextEvent ?? long.MaxValue, _uart2?.NextEvent ?? long.MaxValue));
         long next;
         if (!AnyInterruptCouldWake())
         {
@@ -980,11 +1299,15 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
     private bool InputsCouldWake() =>
         (_gpio.InterruptsOn && (SourceCouldWake(EspSource.Gpio) || SourceCouldWake(EspSource.GpioNmi))) ||
         (_uart.ReceiveInterrupts && SourceCouldWake(EspSource.Uart0)) ||
+        (_uart1 is not null && _uart1.ReceiveInterrupts && SourceCouldWake(EspSource.Uart1)) ||
+        (_uart2 is not null && _uart2.ReceiveInterrupts && SourceCouldWake(EspSource.Uart2)) ||
         (_usb is not null && _usb.ReceiveInterrupts && SourceCouldWake(EspSource.UsbSerialJtag));
 
     private void AdvancePeripherals()
     {
         _uart.Advance();
+        _uart1?.Advance();
+        _uart2?.Advance();
         _usb?.Advance();
         _systimer?.Advance();
         _timg0.Advance();
@@ -1010,6 +1333,8 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
         _cpu.SetLines(lines);
         _nextPeripheralEvent = Math.Min(Math.Min(Math.Min(_uart.NextEvent, _usb?.NextEvent ?? long.MaxValue),
             Math.Min(_systimer?.NextEvent() ?? long.MaxValue, _timg0.NextEvent)), Math.Min(_timg1.NextEvent, _rtcWdt.NextEvent));
+        _nextPeripheralEvent = Math.Min(_nextPeripheralEvent,
+            Math.Min(_uart1?.NextEvent ?? long.MaxValue, _uart2?.NextEvent ?? long.MaxValue));
         _checkInterrupts = true;
     }
 
@@ -1036,6 +1361,8 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
         }
 
         Set(EspSource.Uart0, _uart.InterruptPending);
+        Set(EspSource.Uart1, _uart1?.InterruptPending ?? false);
+        Set(EspSource.Uart2, _uart2?.InterruptPending ?? false);
         Set(EspSource.Tg0T0, _timg0.TimerPending(0));
         Set(EspSource.Tg0T1, _timg0.TimerPending(1));
         Set(EspSource.Tg0Wdt, _timg0.WatchdogPending);
