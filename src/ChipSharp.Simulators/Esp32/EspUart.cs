@@ -1,0 +1,327 @@
+using System.Globalization;
+
+namespace ChipSharp.Simulators.Esp32;
+
+/// <summary>
+/// UART0 of the ESP32 (TRM v5, chapter 13 UART Controller) or the ESP32-S3 (TRM chapter 26), registers by the SVDs,
+/// asynchronous, without flow control: the TX FIFO (128 bytes; a write of FIFO adds a byte) goes out a frame at a time
+/// (a start bit, CONF0's BIT_NUM data bits, a parity bit with PARITY_EN, STOP_BIT_NUM's stop bits) at the baud rate: the
+/// UART's clock over CLKDIV + FRAG / 16 (the ESP32's CLKDIV 20 bits, the S3's 12). The clock: the ESP32's APB (CONF0's
+/// TICK_REF_ALWAYS_ON; REF_TICK's 1 MHz without it), the S3's CLK_CONF (SCLK_SEL: APB, RC_FAST or XTAL, over
+/// SCLK_DIV_NUM + SCLK_DIV_B / SCLK_DIV_A + 1). Each byte is what the serial output (<see cref="SerialMonitor"/>) prints.
+/// --send's bytes come into the RX FIFO (128 bytes; past that RXFIFO_OVF, and the byte is lost), which a read of FIFO
+/// (or of its AHB address) takes from. STATUS has both FIFOs' counts; CONF0's RXFIFO_RST and TXFIFO_RST empty them.
+/// Interrupts (INT_RAW, INT_ENA, INT_ST, INT_CLR): RXFIFO_FULL (CONF1's RXFIFO_FULL_THRHD bytes or more), TXFIFO_EMPTY
+/// (fewer than TXFIFO_EMPTY_THRHD), RXFIFO_OVF, RXFIFO_TOUT (with RX_TOUT_EN, the RX line idle for RX_TOUT_THRHD bit
+/// times with bytes in the FIFO: the ESP32's CONF1, the S3's MEM_CONF) and TX_DONE; INT_ST is the interrupt source UART0.
+/// The baud rate is printed when a byte goes out or comes in at another than the last printed ("UART0 baud 115200"). The
+/// ROM leaves it at 115200 baud from its 40 MHz clock (CLKDIV 347, FRAG 3).
+/// </summary>
+internal sealed class EspUart(SimulatedChip chip, string name, bool s3, Func<long> apbHertz) : ISerialInput
+{
+    private const int FifoSize = 128;
+    private const uint RxFull = 1 << 0, TxEmpty = 1 << 1, RxOverflow = 1 << 4, RxTimeout = 1 << 8, TxDone = 1 << 14;
+
+    private readonly Queue<byte> _tx = new();
+    private readonly Queue<byte> _rx = new();
+    private readonly Dictionary<uint, uint> _other = [];
+    private uint _clkdiv = 347 | (3u << 20);
+    private uint _conf0 = s3 ? 0x1000_001Cu : 0x0800_001Cu;
+    private uint _conf1 = s3 ? 0x0001_8060u : 0x0000_6060u;
+    private uint _memConf = s3 ? 0x0014_0012u : 0x88u;
+    private uint _clkConf = 0x0370_0000;
+    private uint _raw = TxEmpty;
+    private uint _enable;
+    private bool _shifting;
+    private long _frameEnd = long.MaxValue;
+    private long _timeoutAt = long.MaxValue;
+    private int _printedBaud;
+
+    public string Name { get; } = name;
+
+    /// <summary>What the port writes.</summary>
+    public SerialMonitor Output { get; } = new(chip, name);
+
+    /// <summary>Called when a byte arrived.</summary>
+    public Action? Changed { get; set; }
+
+    /// <summary>The tick the last byte of the TX FIFO will have gone out, or long.MaxValue when nothing is going out.</summary>
+    public long IdleTick => _shifting ? _frameEnd + (_tx.Count - 1) * FrameTicks() : long.MaxValue;
+
+    public int BaudRate => (int)Math.Round(Baud);
+
+    /// <summary>The baud rate the registers give (0 without a clock).</summary>
+    public double Baud
+    {
+        get
+        {
+            var divider = (_clkdiv & (s3 ? 0xFFFu : 0xF_FFFFu)) + ((_clkdiv >> 20) & 0xF) / 16.0;
+            return divider < 1 ? 0 : Clock / divider;
+        }
+    }
+
+    /// <summary>The UART's clock, in hertz.</summary>
+    private double Clock
+    {
+        get
+        {
+            if (!s3)
+            {
+                return (_conf0 & (1u << 27)) != 0 ? apbHertz() : 1_000_000;
+            }
+
+            if ((_clkConf & (1u << 22)) == 0)
+            {
+                return 0;
+            }
+
+            double source = ((_clkConf >> 20) & 3) switch
+            {
+                1 => apbHertz(),
+                2 => EspXtensaMap.RcFastHz,
+                3 => EspXtensaMap.XtalHz,
+                _ => 0,
+            };
+            var b = _clkConf & 0x3F;
+            var a = (_clkConf >> 6) & 0x3F;
+            return source / (((_clkConf >> 12) & 0xFF) + 1 + (a == 0 ? 0 : (double)b / a));
+        }
+    }
+
+    private uint FullThreshold => s3 ? _conf1 & 0x3FF : _conf1 & 0x7F;
+
+    private uint EmptyThreshold => s3 ? (_conf1 >> 10) & 0x3FF : (_conf1 >> 8) & 0x7F;
+
+    private bool TimeoutEnabled => s3 ? (_conf1 & (1u << 23)) != 0 : (_conf1 & (1u << 31)) != 0;
+
+    private uint TimeoutThreshold => s3 ? (_memConf >> 17) & 0x3FF : (_conf1 >> 24) & 0x7F;
+
+    /// <summary>The bytes in the TX FIFO, the one going out not counted (it is in the shift register).</summary>
+    private int TxFifoCount => _tx.Count - (_shifting ? 1 : 0);
+
+    /// <summary>The interrupt source UART0: INT_ST.</summary>
+    public bool InterruptPending => (_raw & _enable) != 0;
+
+    /// <summary>Whether its interrupts could follow from bytes to come (RX).</summary>
+    public bool ReceiveInterrupts => (_enable & (RxFull | RxOverflow | RxTimeout)) != 0;
+
+    /// <summary>The tick of its next event (the frame going out ends, the RX timeout), or long.MaxValue.</summary>
+    public long NextEvent => Math.Min(_frameEnd, _timeoutAt);
+
+    /// <summary>The UART's clock changed (APB): a frame going out keeps its end; the next ones take the new rate.</summary>
+    public void ClockChanged() => UpdateLevels();
+
+    /// <summary>A byte's stop bit has arrived on RX.</summary>
+    public void Receive(byte value)
+    {
+        if (_rx.Count >= FifoSize)
+        {
+            _raw |= RxOverflow;
+        }
+        else
+        {
+            _rx.Enqueue(value);
+        }
+
+        PrintBaud();
+        var bit = BitTicks();
+        _timeoutAt = TimeoutEnabled && bit > 0 ? chip.Ticks + (long)(Math.Max(TimeoutThreshold, 1) * bit) : long.MaxValue;
+        UpdateLevels();
+        Changed?.Invoke();
+    }
+
+    /// <summary>Lets the frame going out end, and the RX timeout come, when they are due.</summary>
+    public void Advance()
+    {
+        while (_frameEnd <= chip.Ticks)
+        {
+            var end = chip.Ticks;
+            chip.SetTime(_frameEnd);
+            Output.Write(_tx.Dequeue());
+            chip.SetTime(end);
+            _shifting = false;
+            var finished = _frameEnd;
+            _frameEnd = long.MaxValue;
+            if (_tx.Count > 0)
+            {
+                StartFrame(finished);
+            }
+            else
+            {
+                _raw |= TxDone;
+            }
+        }
+
+        if (_timeoutAt <= chip.Ticks)
+        {
+            _timeoutAt = long.MaxValue;
+            if (_rx.Count > 0)
+            {
+                _raw |= RxTimeout;
+            }
+        }
+
+        UpdateLevels();
+    }
+
+    /// <summary>A byte the ROM's console functions would write: to the TX FIFO.</summary>
+    public void Put(byte value) => Write(0, value);
+
+    public uint Read(uint offset)
+    {
+        switch (offset)
+        {
+            case 0x00:
+                var value = _rx.Count > 0 ? _rx.Dequeue() : 0u;
+                UpdateLevels();
+                return value;
+            case 0x04:
+                return _raw;
+            case 0x08:
+                return _raw & _enable;
+            case 0x0C:
+                return _enable;
+            case 0x14:
+                return _clkdiv;
+            case 0x1C: // STATUS: RXD and TXD idle high
+                return s3
+                    ? (uint)Math.Min(_rx.Count, 1023) | ((uint)Math.Min(TxFifoCount, 1023) << 16) | 0xE000_C000
+                    : (uint)Math.Min(_rx.Count, 255) | ((uint)Math.Min(TxFifoCount, 255) << 16) | 0xE000_C000 | (_shifting ? 1u << 24 : 0);
+            case 0x20:
+                return _conf0;
+            case 0x24:
+                return _conf1;
+            case 0x58 when !s3:
+                return _memConf;
+            case 0x60 when s3:
+                return _memConf;
+            case 0x6C when s3: // FSM_STATUS: the transmitter's state, 0 when idle
+                return _shifting ? 0x20u : 0;
+            case 0x78 when s3:
+                return _clkConf;
+            case 0x78 when !s3:
+                return 0x1512_2500;
+            case 0x7C when s3:
+                return 0x0200_8270;
+            case 0x7C when !s3:
+                return 0x500;
+            case 0x80 when s3:
+                return _other.GetValueOrDefault(offset, 0x4000_0500u) & 0x7FFF_FFFF; // REG_UPDATE clears itself
+            default:
+                return _other.GetValueOrDefault(offset);
+        }
+    }
+
+    public void Write(uint offset, uint value)
+    {
+        switch (offset)
+        {
+            case 0x00:
+                if (TxFifoCount < FifoSize && (_conf0 & (1u << 18)) == 0)
+                {
+                    _tx.Enqueue((byte)value);
+                    if (!_shifting)
+                    {
+                        StartFrame(chip.Ticks);
+                    }
+                }
+
+                break;
+            case 0x04:
+                _raw = value & 0x7FFFF;
+                break;
+            case 0x0C:
+                _enable = value & 0x7FFFF;
+                break;
+            case 0x10:
+                _raw &= ~value;
+                break;
+            case 0x14:
+                _clkdiv = value & (s3 ? 0x00F0_0FFFu : 0x00FF_FFFFu);
+                break;
+            case 0x20:
+                _conf0 = value;
+                if ((value & (1u << 17)) != 0)
+                {
+                    _rx.Clear(); // RXFIFO_RST
+                }
+
+                if ((value & (1u << 18)) != 0 && !_shifting)
+                {
+                    _tx.Clear(); // TXFIFO_RST
+                }
+
+                break;
+            case 0x24:
+                _conf1 = value;
+                break;
+            case 0x58 when !s3:
+                _memConf = value;
+                break;
+            case 0x60 when s3:
+                _memConf = value;
+                break;
+            case 0x78 when s3:
+                _clkConf = value;
+                break;
+            default:
+                _other[offset] = value;
+                break;
+        }
+
+        UpdateLevels();
+    }
+
+    /// <summary>Prints the baud rate when a byte goes out or comes in at another than the last printed.</summary>
+    private void PrintBaud()
+    {
+        var baud = BaudRate;
+        if (baud > 0 && baud != _printedBaud)
+        {
+            chip.Print(string.Create(CultureInfo.InvariantCulture, $"{Name} baud {baud}"));
+            _printedBaud = baud;
+        }
+    }
+
+    /// <summary>A bit time, in ticks; 0 without a clock.</summary>
+    private double BitTicks()
+    {
+        var baud = Baud;
+        return baud > 0 ? SimulatedChip.TicksPerSecond / baud : 0;
+    }
+
+    /// <summary>A frame's ticks: a start bit, the data bits, the parity bit, the stop bits.</summary>
+    private long FrameTicks()
+    {
+        var dataBits = 5 + (int)((_conf0 >> 2) & 3);
+        var parity = (_conf0 & 2) != 0 ? 1 : 0;
+        var halfStops = ((_conf0 >> 4) & 3) switch { 2 => 3, 3 => 4, _ => 2 };
+        return Math.Max(1, (long)Math.Round((1 + dataBits + parity + halfStops / 2.0) * BitTicks()));
+    }
+
+    private void StartFrame(long from)
+    {
+        if (BitTicks() <= 0 || _tx.Count == 0)
+        {
+            return; // no clock: the byte waits
+        }
+
+        PrintBaud();
+        _shifting = true;
+        _frameEnd = from + FrameTicks();
+        _raw &= ~TxDone;
+    }
+
+    private void UpdateLevels()
+    {
+        if (_rx.Count >= Math.Max(FullThreshold, 1))
+        {
+            _raw |= RxFull;
+        }
+
+        if (TxFifoCount < EmptyThreshold)
+        {
+            _raw |= TxEmpty;
+        }
+    }
+}

@@ -1,0 +1,1031 @@
+using System.Buffers.Binary;
+using System.Globalization;
+using ChipSharp.Simulators.Esp32c5;
+using ChipSharp.Simulators.Xtensa;
+
+namespace ChipSharp.Simulators.Esp32;
+
+/// <summary>
+/// An Espressif ESP32 (TRM v5.x; the ESP32-DevKitC's ESP32-WROOM-32, 40 MHz crystal) or ESP32-S3 (TRM v1.x; the
+/// ESP32-S3-DevKitC-1), as chipsim's "esp32" and "esp32s3" run them: the PRO CPU (<see cref="XtensaCpu"/>: the LX6's or
+/// LX7's configuration, <see cref="XtensaCore"/>; the APP CPU stays stalled, as the ROM leaves it), the memories of
+/// <see cref="EspXtensaMap"/> (SRAM through the data and the instruction bus, the RTC memories, the flash's ranges holding
+/// what the image puts there, read-only; the ROM's data reads 0, a call of a ROM function stops the run) and the
+/// peripherals a runtime needs: GPIO and IO MUX (<see cref="EspGpio"/>), UART0 (<see cref="EspUart"/>), the timer groups
+/// (<see cref="EspTimerGroup"/>: timers and MWDT), RTC_CNTL's watchdogs (<see cref="EspRtcWatchdog"/>), the interrupt
+/// matrix (a source's map register holds the CPU interrupt, 0-31, it raises; one mapped to an internal interrupt (6, 7, 11,
+/// 15, 16, 29: the reset value 16 among them) raises nothing; the status registers read the sources asserting), the
+/// FROM_CPU interrupts (CPU_INTR_FROM_CPU_0-3), the CPU's clock (the ESP32's RTC_CNTL_CLK_CONF.SOC_CLK_SEL,
+/// DPORT_CPU_PER_CONF.CPUPERIOD_SEL and APB_CTRL_SYSCLK_CONF.PRE_DIV_CNT; the S3's SYSTEM_SYSCLK_CONF.SOC_CLK_SEL and
+/// PRE_DIV_CNT and SYSTEM_CPU_PER_CONF's CPUPERIOD_SEL and PLL_FREQ_SEL: XTAL 40 MHz over PRE_DIV_CNT + 1, or the PLL's
+/// 80, 160 or 240 MHz, APB 80 MHz on the PLL and the CPU's clock otherwise; printed as "CPU clock 240 MHz"), and on the
+/// S3 SYSTIMER and the USB Serial/JTAG console (the ESP32-C5's models: the same IP). The other peripheral registers only
+/// keep what is written. An access of any other address is a bus error: the load/store error exception (an instruction
+/// fetch error for a fetch); a byte or halfword access of an instruction-bus address (IRAM, the flash's instruction
+/// range) is a load/store error and an unaligned word one a load/store alignment error, as on the chips; a byte or
+/// halfword access of a peripheral register reads, or writes, the whole word.
+/// <para>
+/// Loading (<see cref="EspXtensaImage"/>): an ELF file or an ESP image; the CPU starts at its entry point as the ROM's
+/// loader leaves it when it calls the program (measured on Espressif's QEMU with the chips' ROMs): through CALLX8 from
+/// a ROM frame (PS.WOE 1, PS.CALLINC 2, PS.UM 1, PS.INTLEVEL 0; WINDOWSTART holding only that frame; a0 and a1 the
+/// frame's, a1 the ROM's stack), VECBASE the ROM's vectors (0x4000_0000), INTENABLE 0, CPENABLE 0xFF; the ESP32 at XTAL's
+/// 40 MHz, the S3 at the PLL's 80 MHz; UART0 at 115200 baud; MWDT0 and RWDT in flash boot mode and the S3's super watchdog
+/// running (the program must feed or turn them off, as ESP-IDF's start-up does).
+/// </para>
+/// <para>
+/// Time: the CPU's cycles at its clock (CCOUNT counts them); a peripheral access 4 cycles more (the APB bus). The run
+/// stops as a failure at BREAK (the runtimes' failure stop), at an exception or interrupt whose vector is not the
+/// program's (VECBASE still the ROM's), at a call of a ROM function, at a watchdog's reset. It has finished when the CPU
+/// waits for an interrupt (WAITI) with no interrupt that could wake it (none enabled in INTENABLE above PS.INTLEVEL from
+/// a CCOMPARE, a software interrupt or a source the matrix maps to it), once UART0 (and the S3's USB port) have sent what
+/// they hold; or when none will come: from a timer, a byte being sent, a watchdog, or an input to come. With one to come,
+/// the interrupt wakes the CPU and its handler runs.
+/// </para>
+/// </summary>
+public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
+{
+    private const int PeripheralCycles = 4;
+
+    private readonly EspXtensaMap _map;
+    private readonly XtensaCpu _cpu;
+    private readonly byte[][] _banks;
+    private readonly EspRegion[] _regions;
+    private readonly byte[] _flashData;
+    private readonly byte[] _flashInstruction;
+    private readonly EspGpio _gpio;
+    private readonly EspUart _uart;
+    private readonly EspTimerGroup _timg0;
+    private readonly EspTimerGroup _timg1;
+    private readonly EspRtcWatchdog _rtcWdt;
+    private readonly Esp32c5Systimer? _systimer;
+    private readonly Esp32c5UsbSerialJtag? _usb;
+    private readonly uint[] _intMap;
+    private readonly uint[] _fromCpu = new uint[4];
+    private readonly Dictionary<uint, uint> _registers = [];
+    private readonly int _imageBytes;
+    private uint _rtcIntEnable, _rtcRaw;
+    private uint _socClock, _cpuPeriod, _preDivider;
+    private long _cpuHertz;
+    private long _apbHertz;
+    private long _cycleFraction;
+    private long _idleFraction;
+    private long _nextPeripheralEvent = long.MaxValue;
+    private bool _replan = true;
+    private bool _checkInterrupts = true;
+    private EspRegion? _lastRegion;
+
+    /// <summary>A chip of <paramref name="map"/> with <paramref name="image"/> loaded, as the ROM leaves it.</summary>
+    internal EspXtensaChip(EspXtensaMap map, EspXtensaImage image)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(image);
+        _map = map;
+        Image = image;
+        _banks = [.. map.BankSizes.Select(size => new byte[size])];
+        _regions = [.. map.Regions];
+        _flashData = new byte[Extent(image, map.FlashData)];
+        _flashInstruction = new byte[Extent(image, map.FlashInstruction)];
+        foreach (var segment in image.Segments)
+        {
+            Load(segment);
+            _imageBytes += segment.Bytes.Length;
+        }
+
+        _cpu = new XtensaCpu(this, map.Core) { InterruptStateChanged = () => _checkInterrupts = true };
+        _intMap = new uint[map.SourceCount];
+        Array.Fill(_intMap, 16u);
+        if (map.IsS3)
+        {
+            // the ROM leaves the CPU on the PLL (320 MHz) at 80 MHz
+            (_socClock, _cpuPeriod, _preDivider) = (1, 0, 1);
+            _cpuHertz = 80_000_000;
+            _apbHertz = EspXtensaMap.ApbPllHz;
+        }
+        else
+        {
+            _cpuHertz = EspXtensaMap.XtalHz;
+            _apbHertz = EspXtensaMap.XtalHz;
+        }
+
+        _gpio = new EspGpio(this, map.GpioLayout) { Changed = () => _replan = true };
+        _uart = new EspUart(this, "UART0", map.IsS3, () => _apbHertz) { Changed = () => _replan = true };
+        _timg0 = new EspTimerGroup(this, 0, map.IsS3, () => _apbHertz, Fail);
+        _timg1 = new EspTimerGroup(this, 1, map.IsS3, () => _apbHertz, Fail);
+        _rtcWdt = new EspRtcWatchdog(this, map.IsS3, Fail);
+        if (map.IsS3)
+        {
+            _systimer = new Esp32c5Systimer(this, 0x0201_2251);
+            _usb = new Esp32c5UsbSerialJtag(this, () => true, 0x0210_1200) { Changed = () => _replan = true };
+        }
+
+        StartAsRomLeavesIt();
+    }
+
+    /// <summary>Loads an ELF file or an ESP image into a new ESP32.</summary>
+    public static EspXtensaChip LoadEsp32(string path) => Load(EspXtensaMap.Esp32, path);
+
+    /// <summary>Loads an ELF file or an ESP image into a new ESP32-S3.</summary>
+    public static EspXtensaChip LoadEsp32s3(string path) => Load(EspXtensaMap.Esp32s3, path);
+
+    private static EspXtensaChip Load(EspXtensaMap map, string path) =>
+        new(map, EspXtensaImage.Load(path, map.EspChipId, map.Name));
+
+    public override string Name => _map.Name;
+
+    /// <summary>The image loaded: its segments, entry point and symbols.</summary>
+    public EspXtensaImage Image { get; }
+
+    /// <summary>The CPU: its registers.</summary>
+    public XtensaCpu Cpu => _cpu;
+
+    public override IReadOnlyList<GpioPort> Ports => _gpio.Ports;
+
+    public override ISerialInput? SerialInput => _uart;
+
+    public override SerialMonitor? SerialOutput => _uart.Output;
+
+    public override IReadOnlyList<ISerialInput> SerialInputs => _usb is null ? [_uart] : [_uart, _usb];
+
+    public override IReadOnlyList<SerialMonitor> SerialOutputs => _usb is null ? [_uart.Output] : [_uart.Output, _usb.Output];
+
+    public override int ImageBytes => _imageBytes;
+
+    /// <summary>The internal SRAM's data bank most programs use: SRAM2 on the ESP32 (DRAM 0x3FFA_E000), SRAM1 on the S3.</summary>
+    public override byte[] Ram => _banks[_map.IsS3 ? 1 : 2];
+
+    public override int ProgramCounter => (int)_cpu.Pc;
+
+    /// <summary>The CPU's clock and APB's, in hertz.</summary>
+    public long CpuHertz => _cpuHertz;
+
+    public long ApbHertz => _apbHertz;
+
+    /// <summary>The pin GPIOn.</summary>
+    public override (GpioPort Port, int Bit)? FindPin(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        if (name.StartsWith("GPIO", StringComparison.OrdinalIgnoreCase) &&
+            int.TryParse(name.AsSpan(4), NumberStyles.None, CultureInfo.InvariantCulture, out var n) && _gpio.Has(n))
+        {
+            return (_gpio.Ports[n / 8], n % 8);
+        }
+
+        return null;
+    }
+
+    /// <summary>The CPU's registers as the ROM's loader leaves them when it calls the program's entry (CALLX8).</summary>
+    private void StartAsRomLeavesIt()
+    {
+        _cpu.Pc = Image.Entry;
+        var (windowBase, a0) = _map.IsS3 ? (3, 0x8004_3AB9u) : (1, 0x4000_0740u);
+        _cpu.WindowBase = windowBase;
+        _cpu.WindowStart = 1u << windowBase;
+        _cpu.Ps = XtensaCpu.PsWoe | (2u << 16) | ((uint)(windowBase + 2) << 8) | XtensaCpu.PsUm;
+        _cpu.A[0] = a0;
+        _cpu.A[1] = _map.RomStack;
+    }
+
+    /// <summary>The bytes of the image in <paramref name="range"/>: the flash's mapping holds as much.</summary>
+    private static long Extent(EspXtensaImage image, (uint Start, uint End) range) => image.Segments
+        .Where(s => EspXtensaMap.In(s.Address, range))
+        .Select(s => (long)s.Address + s.Bytes.Length - range.Start).DefaultIfEmpty(0).Max();
+
+    private void Load(EspXtensaSegment segment)
+    {
+        var (address, bytes) = (segment.Address, segment.Bytes);
+        var end = (long)address + bytes.Length;
+        if (EspXtensaMap.In(address, _map.FlashData) && end <= _map.FlashData.End)
+        {
+            bytes.CopyTo(_flashData, (int)(address - _map.FlashData.Start));
+            return;
+        }
+
+        if (EspXtensaMap.In(address, _map.FlashInstruction) && end <= _map.FlashInstruction.End)
+        {
+            bytes.CopyTo(_flashInstruction, (int)(address - _map.FlashInstruction.Start));
+            return;
+        }
+
+        foreach (var region in _regions)
+        {
+            if (address >= region.Start && end <= region.End)
+            {
+                for (var i = 0; i < bytes.Length; i++)
+                {
+                    _banks[region.Bank][Offset(region, address + (uint)i)] = bytes[i];
+                }
+
+                return;
+            }
+        }
+
+        var memories = string.Join(", ", _regions.Select(r => string.Create(CultureInfo.InvariantCulture,
+            $"{r.Name} 0x{r.Start:x8}-0x{r.End - 1:x8}")));
+        throw new ImageException(string.Create(CultureInfo.InvariantCulture,
+            $"the image has {bytes.Length} bytes at 0x{address:x8}, which is not memory the {_map.Name} loads: {memories}, " +
+            $"the flash's data 0x{_map.FlashData.Start:x8}-0x{_map.FlashData.End - 1:x8} and instructions " +
+            $"0x{_map.FlashInstruction.Start:x8}-0x{_map.FlashInstruction.End - 1:x8}"));
+    }
+
+    /// <summary>Where <paramref name="address"/> of <paramref name="region"/> is in its bank (the ESP32's SRAM1 IRAM words reversed).</summary>
+    private static uint Offset(EspRegion region, uint address) => region.Reversed
+        ? region.BankOffset + (region.End - 4 - (address & ~3u) - region.Start) + (address & 3)
+        : region.BankOffset + address - region.Start;
+
+    private EspRegion? Find(uint address)
+    {
+        if (_lastRegion is { } last && address - last.Start < last.End - last.Start)
+        {
+            return last;
+        }
+
+        foreach (var region in _regions)
+        {
+            if (address - region.Start < region.End - region.Start)
+            {
+                _lastRegion = region;
+                return region;
+            }
+        }
+
+        return null;
+    }
+
+    // ---- the CPU's bus
+
+    public uint Fetch(uint address)
+    {
+        if (Find(address) is { Bus: not EspBus.Data } region && !region.Reversed)
+        {
+            var bank = _banks[region.Bank];
+            var offset = region.BankOffset + address - region.Start;
+            return offset + 4 <= bank.Length
+                ? BinaryPrimitives.ReadUInt32LittleEndian(bank.AsSpan((int)offset))
+                : ReadSpan(bank, offset, (int)Math.Min(4, bank.Length - offset));
+        }
+
+        var flash = address - _map.FlashInstruction.Start;
+        if (flash < _flashInstruction.Length)
+        {
+            return ReadSpan(_flashInstruction, flash, (int)Math.Min(4, _flashInstruction.Length - flash));
+        }
+
+        if (Find(address) is { Bus: not EspBus.Data, Reversed: true } reversed)
+        {
+            uint value = 0;
+            for (var b = 0; b < 4 && address + b < reversed.End; b++)
+            {
+                value |= (uint)_banks[reversed.Bank][Offset(reversed, address + (uint)b)] << (8 * b);
+            }
+
+            return value;
+        }
+
+        throw new XtensaBusError(address, XtensaCpu.LoadStoreError,
+            string.Create(CultureInfo.InvariantCulture, $"no instruction memory at 0x{address:x8}"));
+    }
+
+    private static uint ReadSpan(byte[] memory, uint offset, int count)
+    {
+        uint value = 0;
+        for (var b = 0; b < count; b++)
+        {
+            value |= (uint)memory[offset + b] << (8 * b);
+        }
+
+        return value;
+    }
+
+    /// <summary>Reads <paramref name="size"/> bytes at <paramref name="address"/> as the CPU would (e.g. a test's variable).</summary>
+    public uint Read(uint address, int size)
+    {
+        if (Find(address) is { } region && address + (uint)size <= region.End)
+        {
+            CheckInstructionBus(region, address, size);
+            var bank = _banks[region.Bank];
+            if (!region.Reversed)
+            {
+                var offset = (int)(region.BankOffset + address - region.Start);
+                return size switch
+                {
+                    4 => BinaryPrimitives.ReadUInt32LittleEndian(bank.AsSpan(offset)),
+                    2 => BinaryPrimitives.ReadUInt16LittleEndian(bank.AsSpan(offset)),
+                    _ => bank[offset],
+                };
+            }
+
+            return bank[Offset(region, address)] | (uint)bank[Offset(region, address + 1)] << 8 |
+                (uint)bank[Offset(region, address + 2)] << 16 | (uint)bank[Offset(region, address + 3)] << 24;
+        }
+
+        return ReadOther(address, size);
+    }
+
+    public void Write(uint address, int size, uint value)
+    {
+        if (Find(address) is { } region && address + (uint)size <= region.End)
+        {
+            CheckInstructionBus(region, address, size);
+            var bank = _banks[region.Bank];
+            for (var b = 0; b < size; b++)
+            {
+                bank[Offset(region, address + (uint)b)] = (byte)(value >> (8 * b));
+            }
+
+            return;
+        }
+
+        WriteOther(address, size, value);
+    }
+
+    public int AccessCycles(uint address) => InPeripherals(address) ? PeripheralCycles : 0;
+
+    public bool HoldsProgram(uint address) => Find(address) is { Bus: not EspBus.Data } ||
+        address - _map.FlashInstruction.Start < _flashInstruction.Length;
+
+    private bool InPeripherals(uint address) => EspXtensaMap.In(address, _map.Peripherals) ||
+        (_map.PeripheralAlias is { } alias && EspXtensaMap.In(address, (alias.Start, alias.End)));
+
+    /// <summary>The instruction bus takes only aligned words: a byte or halfword is a load/store error, an unaligned word an alignment error.</summary>
+    private static void CheckInstructionBus(EspRegion region, uint address, int size)
+    {
+        if (region.Bus != EspBus.Instruction)
+        {
+            return;
+        }
+
+        if (size != 4)
+        {
+            throw new XtensaBusError(address, XtensaCpu.LoadStoreError, string.Create(CultureInfo.InvariantCulture,
+                $"a {size}-byte access of {region.Name} through the instruction bus, which takes 32-bit words only"));
+        }
+
+        if ((address & 3) != 0)
+        {
+            throw new XtensaBusError(address, XtensaCpu.LoadStoreAlignment,
+                $"an unaligned word access of {region.Name} through the instruction bus");
+        }
+    }
+
+    private uint ReadOther(uint address, int size)
+    {
+        var shift = (int)(address & 3) * 8;
+        if (InPeripherals(address))
+        {
+            return Narrow(ReadPeripheral(Peripheral(address) & ~3u), shift, size);
+        }
+
+        var data = address - _map.FlashData.Start;
+        if ((ulong)data + (uint)size <= (ulong)_flashData.Length)
+        {
+            return ReadSpan(_flashData, data, size);
+        }
+
+        var instruction = address - _map.FlashInstruction.Start;
+        if ((ulong)instruction + (uint)size <= (ulong)_flashInstruction.Length)
+        {
+            CheckInstructionBus(new EspRegion("the flash", 0, 0, 0, 0, EspBus.Instruction), address, size);
+            return ReadSpan(_flashInstruction, instruction, size);
+        }
+
+        if (EspXtensaMap.In(address, _map.RomData) || EspXtensaMap.In(address, _map.RomInstruction))
+        {
+            return 0; // the ROM's data: the simulator has no copy of it
+        }
+
+        throw new XtensaBusError(address, XtensaCpu.LoadStoreError,
+            string.Create(CultureInfo.InvariantCulture, $"nothing at 0x{address:x8}"));
+    }
+
+    private void WriteOther(uint address, int size, uint value)
+    {
+        var shift = (int)(address & 3) * 8;
+        if (InPeripherals(address))
+        {
+            var register = Peripheral(address) & ~3u;
+            WritePeripheral(register, size == 4 ? value : (value & Mask(size)) << shift);
+            return;
+        }
+
+        throw new XtensaBusError(address, XtensaCpu.LoadStoreError, string.Create(CultureInfo.InvariantCulture,
+            $"{(EspXtensaMap.In(address, _map.FlashData) || EspXtensaMap.In(address, _map.FlashInstruction) ? "a store to the flash's read-only mapping" : EspXtensaMap.In(address, _map.RomData) || EspXtensaMap.In(address, _map.RomInstruction) ? "a store to the ROM" : "nothing")} at 0x{address:x8}"));
+    }
+
+    /// <summary>A peripheral address: the ESP32's AHB ones (0x6000_0000 on) are the DPORT ones (0x3FF4_0000 on).</summary>
+    private uint Peripheral(uint address) => _map.PeripheralAlias is { } alias && EspXtensaMap.In(address, (alias.Start, alias.End))
+        ? address - alias.Start + alias.Target
+        : address;
+
+    private static uint Mask(int size) => size == 4 ? uint.MaxValue : (1u << (8 * size)) - 1;
+
+    private static uint Narrow(uint word, int shift, int size) => (word >> shift) & Mask(size);
+
+    private static bool InBlock(uint address, uint start, uint length) => start != 0 && address - start < length;
+
+    private uint ReadPeripheral(uint address)
+    {
+        if (Ticks >= _nextPeripheralEvent)
+        {
+            AdvancePeripherals();
+        }
+
+        var m = _map;
+        if (InBlock(address, m.Uart0, 0x1000))
+        {
+            if (address == m.Uart0)
+            {
+                _replan = true; // a byte taken from the RX FIFO
+            }
+
+            return _uart.Read(address - m.Uart0);
+        }
+
+        if (InBlock(address, m.Gpio, 0x1000))
+        {
+            return _gpio.Read(address - m.Gpio);
+        }
+
+        if (InBlock(address, m.IoMux, 0x1000))
+        {
+            return _gpio.ReadIoMux(address - m.IoMux);
+        }
+
+        if (InBlock(address, m.Timg0, 0x1000))
+        {
+            return _timg0.Read(address - m.Timg0);
+        }
+
+        if (InBlock(address, m.Timg1, 0x1000))
+        {
+            return _timg1.Read(address - m.Timg1);
+        }
+
+        if (InBlock(address, m.RtcCntl, 0x400))
+        {
+            return ReadRtc(address - m.RtcCntl);
+        }
+
+        if (_systimer is not null && InBlock(address, m.Systimer, 0x1000))
+        {
+            return _systimer.Read(address - m.Systimer);
+        }
+
+        if (_usb is not null && InBlock(address, m.UsbSerialJtag, 0x1000))
+        {
+            if (address == m.UsbSerialJtag)
+            {
+                _replan = true;
+            }
+
+            return _usb.Read(address - m.UsbSerialJtag);
+        }
+
+        if (address - m.InterruptMatrix < 4u * (uint)m.SourceCount)
+        {
+            return _intMap[(address - m.InterruptMatrix) / 4];
+        }
+
+        if (address - m.InterruptStatus < 16)
+        {
+            var sources = Sources();
+            var index = (int)(address - m.InterruptStatus) / 4;
+            return (uint)(sources >> (32 * index));
+        }
+
+        if (address - m.FromCpu < 16)
+        {
+            return _fromCpu[(address - m.FromCpu) / 4];
+        }
+
+        if (!m.IsS3 && address == m.System + 0x3C)
+        {
+            return _cpuPeriod;
+        }
+
+        if (!m.IsS3 && address == m.ApbCtrl)
+        {
+            return _preDivider | 0x2000;
+        }
+
+        if (m.IsS3 && address == m.System + 0x10)
+        {
+            return _cpuPeriod;
+        }
+
+        if (m.IsS3 && address == m.System + 0x60)
+        {
+            return _preDivider | (_socClock << 10) | (40u << 12);
+        }
+
+        return _registers.GetValueOrDefault(address);
+    }
+
+    private void WritePeripheral(uint address, uint value)
+    {
+        if (Ticks >= _nextPeripheralEvent)
+        {
+            AdvancePeripherals();
+        }
+
+        _replan = true;
+        var m = _map;
+        if (InBlock(address, m.Uart0, 0x1000))
+        {
+            _uart.Write(address - m.Uart0, value);
+            return;
+        }
+
+        if (InBlock(address, m.Gpio, 0x1000))
+        {
+            _gpio.Write(address - m.Gpio, value);
+            return;
+        }
+
+        if (InBlock(address, m.IoMux, 0x1000))
+        {
+            _gpio.WriteIoMux(address - m.IoMux, value);
+            return;
+        }
+
+        if (InBlock(address, m.Timg0, 0x1000))
+        {
+            _timg0.Write(address - m.Timg0, value);
+            return;
+        }
+
+        if (InBlock(address, m.Timg1, 0x1000))
+        {
+            _timg1.Write(address - m.Timg1, value);
+            return;
+        }
+
+        if (InBlock(address, m.RtcCntl, 0x400))
+        {
+            WriteRtc(address - m.RtcCntl, value);
+            return;
+        }
+
+        if (_systimer is not null && InBlock(address, m.Systimer, 0x1000))
+        {
+            _systimer.Write(address - m.Systimer, value);
+            return;
+        }
+
+        if (_usb is not null && InBlock(address, m.UsbSerialJtag, 0x1000))
+        {
+            _usb.Write(address - m.UsbSerialJtag, value);
+            return;
+        }
+
+        if (address - m.InterruptMatrix < 4u * (uint)m.SourceCount)
+        {
+            _intMap[(address - m.InterruptMatrix) / 4] = value & 0x1F;
+            return;
+        }
+
+        if (address - m.FromCpu < 16)
+        {
+            _fromCpu[(address - m.FromCpu) / 4] = value & 1;
+            return;
+        }
+
+        if (!m.IsS3 && address == m.System + 0x3C)
+        {
+            _cpuPeriod = value & 3;
+            UpdateClocks();
+            return;
+        }
+
+        if (!m.IsS3 && address == m.ApbCtrl)
+        {
+            _preDivider = value & 0x3FF;
+            UpdateClocks();
+            return;
+        }
+
+        if (m.IsS3 && address == m.System + 0x10)
+        {
+            _cpuPeriod = value & 0xFF;
+            UpdateClocks();
+            return;
+        }
+
+        if (m.IsS3 && address == m.System + 0x60)
+        {
+            _preDivider = value & 0x3FF;
+            _socClock = (value >> 10) & 3;
+            UpdateClocks();
+            return;
+        }
+
+        _registers[address] = value;
+    }
+
+    private uint ReadRtc(uint offset)
+    {
+        if (_rtcWdt.Owns(offset))
+        {
+            return _rtcWdt.Read(offset);
+        }
+
+        var ena = _map.RtcIntEna;
+        if (offset == ena)
+        {
+            return _rtcIntEnable;
+        }
+
+        if (offset == ena + 4)
+        {
+            return RtcRaw;
+        }
+
+        if (offset == ena + 8)
+        {
+            return RtcRaw & _rtcIntEnable;
+        }
+
+        return offset switch
+        {
+            0x34 when !_map.IsS3 => 0x3001, // RESET_STATE: a power-on reset
+            0x38 when _map.IsS3 => 0x3001,
+            0x70 when !_map.IsS3 => _registers.GetValueOrDefault(_map.RtcCntl + offset, 0x0000_2210u) & ~(3u << 27) | (_socClock << 27),
+            0x13C when !_map.IsS3 => 0x0160_4280,
+            0x1FC when _map.IsS3 => 0x0210_1271,
+            _ => _registers.GetValueOrDefault(_map.RtcCntl + offset),
+        };
+    }
+
+    private void WriteRtc(uint offset, uint value)
+    {
+        if (_rtcWdt.Owns(offset))
+        {
+            _rtcWdt.Write(offset, value);
+            return;
+        }
+
+        var ena = _map.RtcIntEna;
+        if (offset == ena)
+        {
+            _rtcIntEnable = value;
+        }
+        else if (offset == ena + 0xC)
+        {
+            _rtcRaw &= ~value;
+            if ((value & 8) != 0)
+            {
+                _rtcWdt.InterruptRaised = false;
+            }
+        }
+        else if (offset == 0x70 && !_map.IsS3)
+        {
+            _registers[_map.RtcCntl + offset] = value;
+            _socClock = (value >> 27) & 3;
+            UpdateClocks();
+        }
+        else
+        {
+            _registers[_map.RtcCntl + offset] = value;
+        }
+    }
+
+    /// <summary>RTC_CNTL's INT_RAW: its WDT bit (3) from the watchdogs.</summary>
+    private uint RtcRaw => _rtcRaw | (_rtcWdt.InterruptRaised ? 8u : 0);
+
+    /// <summary>The CPU's clock and APB's from the clock registers; printed when the CPU's changes.</summary>
+    private void UpdateClocks()
+    {
+        long cpu, apb;
+        if (_map.IsS3)
+        {
+            var pll480 = (_cpuPeriod & 4) != 0;
+            switch (_socClock)
+            {
+                case 1:
+                    cpu = (_cpuPeriod & 3) switch { 0 => 80_000_000, 1 => 160_000_000, _ => pll480 ? 240_000_000 : 160_000_000 };
+                    apb = EspXtensaMap.ApbPllHz;
+                    break;
+                case 2:
+                    cpu = apb = EspXtensaMap.RcFastHz / (_preDivider + 1);
+                    break;
+                default:
+                    cpu = apb = EspXtensaMap.XtalHz / (_preDivider + 1);
+                    break;
+            }
+        }
+        else
+        {
+            switch (_socClock)
+            {
+                case 1:
+                    cpu = (_cpuPeriod & 3) switch { 0 => 80_000_000, 1 => 160_000_000, _ => 240_000_000 };
+                    apb = EspXtensaMap.ApbPllHz;
+                    break;
+                case 2:
+                    cpu = apb = 8_000_000;
+                    break;
+                case 3:
+                    cpu = apb = 80_000_000; // APLL: as the PLL's lowest
+                    break;
+                default:
+                    cpu = apb = EspXtensaMap.XtalHz / (_preDivider + 1);
+                    break;
+            }
+        }
+
+        if (apb != _apbHertz)
+        {
+            _apbHertz = apb;
+            _uart.ClockChanged();
+        }
+
+        if (cpu != _cpuHertz)
+        {
+            _cycleFraction = _cycleFraction * cpu / _cpuHertz;
+            _cpuHertz = cpu;
+            Print(string.Create(CultureInfo.InvariantCulture, $"CPU clock {cpu / 1e6:0.###} MHz"));
+        }
+    }
+
+    // ---- running
+
+    protected override void Step(long limit)
+    {
+        if (_replan)
+        {
+            Replan();
+        }
+
+        if (_cpu.Waiting)
+        {
+            Sleep(limit);
+            return;
+        }
+
+        var deadline = Math.Min(limit, _nextPeripheralEvent);
+        var hooks = Hooks is not null;
+        var profiler = Profiler;
+        while (true)
+        {
+            if (_checkInterrupts)
+            {
+                _checkInterrupts = false;
+                AddCycles(_cpu.TakeInterrupt());
+            }
+
+            var pc = _cpu.Pc;
+            if (EspXtensaMap.In(pc, _map.RomInstruction))
+            {
+                Fail(string.Create(CultureInfo.InvariantCulture,
+                    $"the program called the ROM at 0x{pc:x8}: a ROM function the simulator does not have"));
+                return;
+            }
+
+            if (hooks)
+            {
+                RunHook((int)pc);
+            }
+
+            var stackPointer = _cpu.A[1];
+            var cycles = _cpu.Step();
+            profiler?.Executed((int)pc, cycles, (int)stackPointer);
+            AddCycles(cycles);
+            if (_cpu.BreakHit)
+            {
+                var (s, t) = _cpu.BreakOperands;
+                Fail(string.Create(CultureInfo.InvariantCulture,
+                    $"the program hit a breakpoint (BREAK {s}, {t}) at pc 0x{pc:x8}, as a runtime does on a fatal error"));
+                return;
+            }
+
+            if (StopReason is not null)
+            {
+                return;
+            }
+
+            if (_replan)
+            {
+                Replan();
+                deadline = Math.Min(limit, _nextPeripheralEvent);
+            }
+
+            if (_cpu.Waiting || Ticks >= deadline)
+            {
+                break;
+            }
+        }
+
+        if (Ticks >= _nextPeripheralEvent)
+        {
+            AdvancePeripherals();
+        }
+    }
+
+    private void AddCycles(int cycles)
+    {
+        _cycleFraction += cycles * TicksPerSecond;
+        if (_cycleFraction >= _cpuHertz)
+        {
+            var ticks = _cycleFraction / _cpuHertz;
+            Ticks += ticks;
+            _cycleFraction -= ticks * _cpuHertz;
+        }
+    }
+
+    /// <summary>
+    /// WAITI: the CPU wakes when an interrupt can be taken; else time passes to the next event. With no interrupt that
+    /// could wake it (ChipSharp's halt), or none to come, the program has finished, once the serial ports have sent what
+    /// they hold.
+    /// </summary>
+    private void Sleep(long limit)
+    {
+        if (_cpu.PendingLevel() > 0)
+        {
+            _cpu.Waiting = false;
+            _checkInterrupts = true;
+            return;
+        }
+
+        var serial = Math.Min(_uart.NextEvent, _usb?.NextEvent ?? long.MaxValue);
+        long next;
+        if (!AnyInterruptCouldWake())
+        {
+            next = serial;
+            if (next == long.MaxValue)
+            {
+                Finish("the program has finished: the CPU waits for an interrupt (WAITI) with interrupts off (none enabled above PS.INTLEVEL)");
+                return;
+            }
+        }
+        else
+        {
+            next = Math.Min(serial, NextWakeEvent());
+            if (next == long.MaxValue && !(InputsAhead && InputsCouldWake()))
+            {
+                Finish("the program has finished: the CPU waits for an interrupt (WAITI) that nothing can raise any more");
+                return;
+            }
+        }
+
+        var to = Math.Min(limit, next);
+        if (to > Ticks)
+        {
+            Idle(to - Ticks);
+        }
+
+        if (Ticks >= Math.Min(next, _nextPeripheralEvent))
+        {
+            AdvancePeripherals();
+        }
+    }
+
+    /// <summary>Lets <paramref name="ticks"/> pass with the CPU waiting: CCOUNT counts on.</summary>
+    private void Idle(long ticks)
+    {
+        _idleFraction += ticks * _cpuHertz;
+        var cycles = _idleFraction / TicksPerSecond;
+        _idleFraction -= cycles * TicksPerSecond;
+        _cpu.Idle((ulong)cycles);
+        Ticks += ticks;
+    }
+
+    /// <summary>The ticks until CCOMPARE's next match that could wake the CPU, from now.</summary>
+    private long CompareTick()
+    {
+        var cycles = _cpu.CyclesToWakingCompare();
+        return cycles == ulong.MaxValue ? long.MaxValue : Ticks + (long)Math.Ceiling(cycles * (double)TicksPerSecond / _cpuHertz);
+    }
+
+    /// <summary>Whether any interrupt is enabled above the level the CPU waits at, from something that can raise it.</summary>
+    private bool AnyInterruptCouldWake()
+    {
+        for (var n = 0; n < 32; n++)
+        {
+            if (!_cpu.Wakes(n))
+            {
+                continue;
+            }
+
+            var type = _map.Core.Types[n];
+            if (type is XtensaInterruptType.Timer or XtensaInterruptType.Software)
+            {
+                return true;
+            }
+
+            if (type is XtensaInterruptType.Level or XtensaInterruptType.Edge or XtensaInterruptType.Nmi && _intMap.Any(m => m == n))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Whether a source the matrix maps to an interrupt that could wake the CPU.</summary>
+    private bool SourceCouldWake(EspSource source) => _map.Sources.TryGetValue(source, out var number) && _intMap[number] is var n &&
+        n < 32 && _map.Core.Types[(int)n] is XtensaInterruptType.Level or XtensaInterruptType.Edge or XtensaInterruptType.Nmi &&
+        _cpu.Wakes((int)n);
+
+    /// <summary>What a waiting CPU must not skip: what could wake it, a watchdog, the serial ports sending.</summary>
+    private long NextWakeEvent()
+    {
+        var next = Math.Min(CompareTick(), Math.Min(Math.Min(_timg0.NextWatchdogEvent, _timg1.NextWatchdogEvent), _rtcWdt.NextEvent));
+        if (SourceCouldWake(EspSource.Tg0T0) || SourceCouldWake(EspSource.Tg0T1))
+        {
+            next = Math.Min(next, _timg0.NextInterruptEvent);
+        }
+
+        if (SourceCouldWake(EspSource.Tg1T0) || SourceCouldWake(EspSource.Tg1T1))
+        {
+            next = Math.Min(next, _timg1.NextInterruptEvent);
+        }
+
+        if (_systimer is not null && SourceCouldWake(EspSource.SystimerTarget0))
+        {
+            next = Math.Min(next, _systimer.NextEvent(interruptsOnly: true));
+        }
+
+        return next;
+    }
+
+    private bool InputsCouldWake() =>
+        (_gpio.InterruptsOn && (SourceCouldWake(EspSource.Gpio) || SourceCouldWake(EspSource.GpioNmi))) ||
+        (_uart.ReceiveInterrupts && SourceCouldWake(EspSource.Uart0)) ||
+        (_usb is not null && _usb.ReceiveInterrupts && SourceCouldWake(EspSource.UsbSerialJtag));
+
+    private void AdvancePeripherals()
+    {
+        _uart.Advance();
+        _usb?.Advance();
+        _systimer?.Advance();
+        _timg0.Advance();
+        _timg1.Advance();
+        _rtcWdt.Advance();
+        Replan();
+    }
+
+    /// <summary>The interrupt lines from the sources and the matrix, and the tick of the next peripheral event.</summary>
+    private void Replan()
+    {
+        _replan = false;
+        var sources = Sources();
+        uint lines = 0;
+        for (var source = 0; source < _intMap.Length; source++)
+        {
+            if (((sources >> source) & 1) != 0 && _intMap[source] < 32)
+            {
+                lines |= 1u << (int)_intMap[source];
+            }
+        }
+
+        _cpu.SetLines(lines);
+        _nextPeripheralEvent = Math.Min(Math.Min(Math.Min(_uart.NextEvent, _usb?.NextEvent ?? long.MaxValue),
+            Math.Min(_systimer?.NextEvent() ?? long.MaxValue, _timg0.NextEvent)), Math.Min(_timg1.NextEvent, _rtcWdt.NextEvent));
+        _checkInterrupts = true;
+    }
+
+    /// <summary>The interrupt sources asserting now, a bit each (sources 0-127).</summary>
+    private UInt128 Sources()
+    {
+        UInt128 bits = 0;
+        void Set(EspSource source, bool on)
+        {
+            if (on && _map.Sources.TryGetValue(source, out var number))
+            {
+                bits |= UInt128.One << number;
+            }
+        }
+
+        Set(EspSource.Gpio, _gpio.InterruptPending);
+        Set(EspSource.GpioNmi, _gpio.NmiPending);
+        for (var n = 0; n < 4; n++)
+        {
+            if ((_fromCpu[n] & 1) != 0)
+            {
+                bits |= UInt128.One << (_map.Sources[EspSource.FromCpu0] + n);
+            }
+        }
+
+        Set(EspSource.Uart0, _uart.InterruptPending);
+        Set(EspSource.Tg0T0, _timg0.TimerPending(0));
+        Set(EspSource.Tg0T1, _timg0.TimerPending(1));
+        Set(EspSource.Tg0Wdt, _timg0.WatchdogPending);
+        Set(EspSource.Tg1T0, _timg1.TimerPending(0));
+        Set(EspSource.Tg1T1, _timg1.TimerPending(1));
+        Set(EspSource.Tg1Wdt, _timg1.WatchdogPending);
+        Set(EspSource.RtcCore, (RtcRaw & _rtcIntEnable) != 0);
+        if (_systimer is not null)
+        {
+            var status = _systimer.Status;
+            for (var c = 0; c < 3; c++)
+            {
+                if ((status & (1u << c)) != 0)
+                {
+                    bits |= UInt128.One << (_map.Sources[EspSource.SystimerTarget0] + c);
+                }
+            }
+        }
+
+        Set(EspSource.UsbSerialJtag, _usb?.InterruptPending ?? false);
+        return bits;
+    }
+}

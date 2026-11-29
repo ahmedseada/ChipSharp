@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using ChipSharp.Simulators.Ch32v003;
 using ChipSharp.Simulators.Devices;
+using ChipSharp.Simulators.Esp32;
 using ChipSharp.Simulators.Esp32c5;
 using ChipSharp.Simulators.Pdk14;
 using ChipSharp.Simulators.Stm8;
@@ -330,6 +331,8 @@ public static partial class Simulation
             ["stm8s103"] = Stm8s103.Load,
             ["esp32c5"] = Esp32c5Chip.Load,
             ["ch32v003"] = Ch32v003Chip.Load,
+            ["esp32"] = EspXtensaChip.LoadEsp32,
+            ["esp32s3"] = EspXtensaChip.LoadEsp32s3,
         };
 
     /// <summary>What the command line takes, and what it prints.</summary>
