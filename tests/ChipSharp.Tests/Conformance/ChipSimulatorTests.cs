@@ -21,7 +21,7 @@ public sealed class ChipSimulatorTests : IDisposable
     public void Every_chips_pins_are_its_targets_and_each_is_used_once()
     {
         Assert.Equal(["pico", "uno", "pfs154-bare", "stm8s103-board", "esp32c5-devkitc", "ch32v003-evt", "esp32-devkitc",
-            "esp32s3-devkitc"], ChipSimulators.All.Select(chip => chip.Target));
+            "esp32s3-devkitc", "esp32-devkitc+qemu", "esp32s3-devkitc+qemu"], ChipSimulators.All.Select(chip => chip.CaseName));
         Assert.All(ChipSimulators.All.Where(chip => chip.TargetExists), chip =>
         {
             var pins = chip.Pins;
@@ -105,8 +105,8 @@ public sealed class ChipSimulatorTests : IDisposable
     /// QEMU loads it, UART0's bytes as serial port 0 (the console), the sends on its receiver, the halt's stop as the end.
     /// </summary>
     [Qemu.QemuTheory]
-    [InlineData("esp32-devkitc")]
-    [InlineData("esp32s3-devkitc")]
+    [InlineData("esp32-devkitc+qemu")]
+    [InlineData("esp32s3-devkitc+qemu")]
     public async Task The_Xtensa_boards_adapters_run_an_image_in_QEMU_with_UART0_as_serial_port_0(string target)
     {
         var chip = (QemuChipSimulator)ChipSimulators.Get(target);
@@ -121,7 +121,7 @@ public sealed class ChipSimulatorTests : IDisposable
                 uart_print("\r\n");
                 return 0;
             }
-            """, Path.Combine(_scratch, target));
+            """, Path.Combine(_scratch, chip.Machine.Name));
 
         var run = await chip.RunAsync(program.Elf, new ChipStimulus(20) { Sends = [new ChipSend(0, "A"u8.ToArray(), 1)] });
 
@@ -130,11 +130,12 @@ public sealed class ChipSimulatorTests : IDisposable
         Assert.Empty(run.SerialOf(1));
         Assert.Empty(run.Pins);
 
-        // QEMU runs the console's cases (once the target and its runtime are there), never one that watches a pin
-        Assert.Equal(chip.Missing, chip.MissingFor(nameof(SerialConformanceTests.Console_Read_waits_for_each_char_of_the_input),
-            ["consoleInput"]));
-        Assert.NotNull(chip.MissingFor(nameof(PeripheralConformanceTests.A_program_that_fails_stops_as_a_failure_and_says_why_on_the_console),
-            ["chip"]));
+        // QEMU has the console's cases (run once the runtime implements the contract), never one that watches a pin
+        Assert.True(chip.Runs(nameof(SerialConformanceTests.Console_Read_waits_for_each_char_of_the_input)));
+        Assert.False(chip.Runs(nameof(PeripheralConformanceTests.A_program_that_fails_stops_as_a_failure_and_says_why_on_the_console)));
+        Assert.DoesNotContain("models no GPIO", chip.MissingFor(
+            nameof(SerialConformanceTests.Console_Read_waits_for_each_char_of_the_input), ["consoleInput"]) ?? "",
+            StringComparison.Ordinal);
     }
 
     [SdccFact]

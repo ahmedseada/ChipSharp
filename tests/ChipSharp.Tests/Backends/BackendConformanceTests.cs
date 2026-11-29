@@ -35,7 +35,7 @@ public sealed class BackendConformanceTests : IDisposable
 
     /// <summary>The Xtensa boards whose targets and runtimes are in ChipSharp (<see cref="Qemu.XtensaTargets"/>).</summary>
     public static TheoryData<string, string> InQemu =>
-        Cases(target => target.Chip is "esp32" or "esp32s3" && Qemu.XtensaTargets.Missing(target.Name) is null);
+        Cases(target => target.Chip is "qemu:esp32" or "qemu:esp32s3" && Qemu.XtensaTargets.Missing(target.Target) is null);
 
     [HostTheory]
     [MemberData(nameof(OnThePc))]

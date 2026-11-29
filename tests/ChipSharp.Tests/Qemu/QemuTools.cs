@@ -7,14 +7,14 @@ namespace ChipSharp.Tests.Qemu;
 
 /// <summary>
 /// Where Espressif's QEMU (qemu-system-xtensa with the machines esp32 and esp32s3, and the ROM images they boot), esp-clang
-/// and esptool are, and why a test cannot run when one is missing. QEMU is the variable CHIPSHARP_QEMU (the program, or
+/// and esptool are, and why a test cannot run when one is missing. QEMU is the variable CHIPSHARP_ESP_QEMU (the program, or
 /// the folder it is in), else qemu-system-xtensa on the PATH, else <see cref="QemuFolder"/>; esp-clang is CHIPSHARP_ESP_CLANG
 /// (clang, or its folder), else <see cref="EspClangFolder"/>, its ld.lld the one in <see cref="EspLldFolder"/> or next to
 /// clang.
 /// </summary>
 internal static class QemuTools
 {
-    public const string QemuVariable = "CHIPSHARP_QEMU";
+    public const string QemuVariable = "CHIPSHARP_ESP_QEMU";
 
     public const string EspClangVariable = "CHIPSHARP_ESP_CLANG";
 

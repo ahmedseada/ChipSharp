@@ -50,7 +50,7 @@ internal static class BackendRun
             null => await OnThePcAsync(target, file, source, folder),
             "esp32c5" => OnTheEsp32c5(target, file, source, folder),
             "ch32v003" => OnTheCh32v003(target, file, source, folder),
-            "esp32" or "esp32s3" => await InQemuAsync(target, file, source, folder),
+            { } chip when chip.StartsWith("qemu:", StringComparison.Ordinal) => await InQemuAsync(target, file, source, folder),
             _ => OnTheChip(target, file, source, folder),
         };
         if (outcome.Skipped is not null)
@@ -236,8 +236,11 @@ internal static class BackendRun
             return BackendOutcome.Skip(BackendSkips.Classify(e.Message), e.Message);
         }
 
-        var run = await Qemu.XtensaQemu.RunAsync(Qemu.XtensaQemu.OptionsFor(Qemu.QemuMachine.Get(target.Chip!), result.OutputPath)
-            with { Milliseconds = ChipMilliseconds });
+        var machine = Qemu.QemuMachine.Get(target.Chip!["qemu:".Length..]);
+        var run = await Qemu.XtensaQemu.RunAsync(Qemu.XtensaQemu.OptionsFor(machine, result.OutputPath) with
+        {
+            Milliseconds = ChipMilliseconds,
+        });
         var ended = run.Stop == Qemu.QemuStop.Finished;
         return new BackendOutcome(null, null, new ProgramRun(run.Uart0, ended ? 0 : 1, ended ? "" : run.ToString()), null);
     }

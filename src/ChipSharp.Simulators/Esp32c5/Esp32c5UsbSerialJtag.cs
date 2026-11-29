@@ -19,8 +19,9 @@ namespace ChipSharp.Simulators.Esp32c5;
 /// the OUT FIFO (64 bytes) is full: USB loses none. The PHY runs on the PLL's 48 MHz (TRM 37.2): while
 /// <paramref name="phyClocked"/> says the PLL is down (<see cref="Esp32c5Chip.PllRunning"/>) the host takes no packet
 /// and sends no byte ("If this PLL is disabled, the USB communication will cease to function", 37.5), until it runs again.
+/// The ESP32-S3's USB Serial/JTAG controller is the same IP: <paramref name="date"/> is what its DATE register reads.
 /// </summary>
-internal sealed class Esp32c5UsbSerialJtag(SimulatedChip chip, Func<bool> phyClocked) : ISerialInput
+internal sealed class Esp32c5UsbSerialJtag(SimulatedChip chip, Func<bool> phyClocked, uint date = 0x0231_1240) : ISerialInput
 {
     private const int FifoSize = 64;
     private const uint OutReceived = 1 << 2, InEmpty = 1 << 3;
@@ -126,7 +127,7 @@ internal sealed class Esp32c5UsbSerialJtag(SimulatedChip chip, Func<bool> phyClo
             case 0x18:
                 return _other.GetValueOrDefault(offset, 0x4200u);
             case 0x80:
-                return 0x0231_1240;
+                return date;
             default:
                 return _other.GetValueOrDefault(offset);
         }

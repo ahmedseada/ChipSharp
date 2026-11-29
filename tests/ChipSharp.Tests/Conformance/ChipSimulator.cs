@@ -189,6 +189,18 @@ internal abstract class ChipSimulator
     /// </summary>
     public virtual string? MissingFor(string test, IReadOnlyList<string> needs) => MissingFor(needs);
 
+    /// <summary>
+    /// The name of the suite's cases on this simulator (their one argument): the target's, or more for a second simulator of
+    /// the same board ("esp32-devkitc+qemu").
+    /// </summary>
+    public virtual string CaseName => Target;
+
+    /// <summary>
+    /// Whether the conformance case <paramref name="test"/> (its method's name) is one for this simulator at all: a second
+    /// simulator of a board that sees only part of the chip (QEMU, the console) has cases only for that part.
+    /// </summary>
+    public virtual bool Runs(string test) => true;
+
     public abstract ChipPins Pins { get; }
 
     public abstract ChipTolerances Tolerances { get; }
@@ -229,7 +241,7 @@ internal abstract class ChipSimulator
     /// <summary>Runs <paramref name="image"/> in the chip's simulator with <paramref name="stimulus"/>.</summary>
     public abstract Task<ChipRun> RunAsync(string image, ChipStimulus stimulus);
 
-    public override string ToString() => Target;
+    public override string ToString() => CaseName;
 
     /// <summary>A time as the simulators' options take it, e.g. "@12.5ms"; nothing for the start.</summary>
     protected static string At(double? milliseconds) =>
