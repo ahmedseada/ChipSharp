@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "author": "ChipSharp",
+  "editor": "wokwi",
+  "parts": [
+    {"type": "wokwi-arduino-nano", "id": "nano", "top": 0, "left": 0, "attrs": {}},
+    {"type": "wokwi-servo", "id": "servo", "top": 40, "left": 230, "attrs": {}},
+    {"type": "wokwi-potentiometer", "id": "knob", "top": 90, "left": -95, "attrs": {}}
+  ],
+  "connections": [
+    ["nano:9", "servo:PWM", "orange", ["v-14.8", "h-158.5", "v206", "h320", "v-87", "*"]],
+    ["nano:5V", "servo:V+", "red", ["v121.6", "h74.7", "v-84.5", "*"]],
+    ["nano:GND.1", "servo:GND", "black", ["v109.6", "h45.5", "v-82", "*"]],
+    ["nano:A0", "knob:SIG", "green", ["v117.6", "h-104.5", "*"]],
+    ["nano:5V", "knob:VCC", "red", ["v109.6", "h-171.3", "*"]],
+    ["nano:GND.1", "knob:GND", "black", ["v125.6", "h-210.5", "*"]]
+  ],
+  "dependencies": {}
+}
