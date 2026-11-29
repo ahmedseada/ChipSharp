@@ -226,7 +226,7 @@ public sealed record LiveNak(byte Reason, uint Number)
     /// <summary>A refusal: a format version the loader does not read (detail: it), or an image without an info block.</summary>
     public const ushort RefusedFormat = 1;
 
-    /// <summary>A refusal: compiled for another ABI than the firmware's (detail: the image's ABI version).</summary>
+    /// <summary>A refusal: compiled for a later ABI than the firmware's (detail: the image's ABI version).</summary>
     public const ushort RefusedAbi = 2;
 
     /// <summary>A refusal: an external not in the ABI's stable list (detail: its index in the image's table).</summary>

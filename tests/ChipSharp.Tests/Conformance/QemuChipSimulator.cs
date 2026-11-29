@@ -1,4 +1,6 @@
+using ChipSharp.Build;
 using ChipSharp.Tests.Qemu;
+using ChipSharp.Tests.Support;
 
 namespace ChipSharp.Tests.Conformance;
 
@@ -38,6 +40,21 @@ internal sealed class QemuChipSimulator(QemuMachine machine, ChipSimulator chips
                 : null);
 
     public override ChipPins Pins => chipsim.Pins;
+
+    /// <summary>As the base builds it, with the .elf kept next to the images: QEMU's runs take their entry and stops from it.</summary>
+    public override string Build(string source, string name, string folder)
+    {
+        Directory.CreateDirectory(folder);
+        var dll = Path.Combine(folder, name + ".dll");
+        File.WriteAllBytes(dll, CSharpCompiler.Compile([source], [typeof(ChipSharp.Hardware.Pin).Assembly.Location], name));
+        return ChipSharpBuilder.Build(dll, new BuildOptions
+        {
+            Target = Target,
+            TargetsFolder = Path.Combine(AppContext.BaseDirectory, "targets"),
+            OutputFolder = Path.Combine(folder, Target),
+            KeepIntermediates = true,
+        }).OutputPath;
+    }
 
     public override ChipTolerances Tolerances => chipsim.Tolerances;
 

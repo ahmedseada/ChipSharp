@@ -17,7 +17,8 @@
 // other, the methods first (6 bytes an entry in a SMALL image, else 12), then the externals (6 bytes an entry: the
 // external's index in the ABI's stable list, u16, 0xFFFF for one that is not in it; its signature, u32: 3 bits a
 // value, the result's in bits 0-2, then each parameter's). The loader checks the magic, the length and the CRC, then
-// that the firmware can run it: the format version it reads (2), the firmware's ABI (chipsharp_live_abi), every
+// that the firmware can run it: the format version it reads (2), the firmware's ABI or an earlier one
+// (chipsharp_live_abi; the stable lists only grow, so an earlier version's indexes mean the same), every
 // external in the ABI, there in the firmware and with the same signature (chipsharp_live_signature); and asks the VM
 // (chipsharp_live_accepts) whatever else it needs to know (each opcode). A program the firmware cannot run is refused
 // (CHIPSHARP_LIVE_NAK_REFUSED), and the one before runs on.
@@ -117,7 +118,7 @@ typedef __UINT16_TYPE__ chipsharp_u16;
 
 // Why the firmware cannot run an image: the low half of a refusal's number, the high half the detail.
 #define CHIPSHARP_LIVE_REFUSED_FORMAT 1u   // a format version the loader does not read (detail: it), or no info block
-#define CHIPSHARP_LIVE_REFUSED_ABI 2u      // compiled for another ABI (detail: the image's ABI version)
+#define CHIPSHARP_LIVE_REFUSED_ABI 2u      // compiled for a later ABI (detail: the image's ABI version)
 #define CHIPSHARP_LIVE_REFUSED_EXTERNAL 3u // an external not in the ABI's list (detail: its index in the image's table)
 #define CHIPSHARP_LIVE_REFUSED_MISSING 4u  // an external the firmware does not have (detail: its ABI index)
 #define CHIPSHARP_LIVE_REFUSED_OPCODE 5u   // an opcode the firmware does not have (the VM's; detail: the opcode)
@@ -181,8 +182,14 @@ chipsharp_u8 chipsharp_live_poll(void);
 // Polls until the host says run, and there is a program to run: then RESTART (start it afresh).
 chipsharp_u8 chipsharp_live_wait(void);
 
-// The next byte of the console's input that is not the loader's (the program's Console.Read reads these), or -1.
+// The next byte of the console's input that is not the loader's (the program's Console.Read reads these), or -1. A
+// runtime's Console.Read reads the console through it where the loader is linked in (a weak reference: the RP2040's,
+// the ESP32-C5's), so that the frames among the input are the loader's.
 chipsharp_i32 chipsharp_live_console_byte(void);
+
+// Whether a byte of the program's input is waiting (reading the input there is first): the VM waits for one, polling,
+// before it calls the runtime's Console.Read, which would wait without polling.
+chipsharp_u8 chipsharp_live_console_waiting(void);
 
 // count bytes of the image an upload has brought, from offset on: for chipsharp_live_accepts to read its header and
 // whatever tables say what it needs.

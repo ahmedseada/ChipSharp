@@ -193,6 +193,11 @@ void chipsharp_vm_interrupt(vm_u16 method);
 // signature of each external the firmware has (chipsharp_bytecode.h's packing; 0xFFFFFFFF for none), and the entry of an
 // interrupt by its IRQ, which runs the method the program's table names.
 extern VM_IMAGE vm_u32 chipsharp_vm_signatures[];
-void chipsharp_vm_interrupt_irq(vm_u16 irq);
+vm_u8 chipsharp_vm_interrupt_irq(vm_u16 irq);
+// and the delays of the program (Timing.Delay..., the glue's thunks of ChipSharp_Runtime_DelayMilliseconds and
+// ...Microseconds: count of them, milliseconds 1 or 0), waited in slices with the loader polled between them
+void chipsharp_vm_live_delay(vm_u32 count, vm_u8 milliseconds);
+// and its Console.Read (the thunk of ChipSharp_Runtime_ConsoleRead), which waits for input with the loader polled
+vm_i32 chipsharp_vm_live_console_read(void);
 
 #endif

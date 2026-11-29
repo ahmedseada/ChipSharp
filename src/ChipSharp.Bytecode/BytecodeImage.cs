@@ -177,12 +177,13 @@ public sealed class BytecodeImage
         var interrupts = Enumerable.Range(0, Info(BytecodeFormat.InfoField.InterruptCount))
             .Select(_ => (reader.U16(), reader.U16())).ToList();
         var relocations = new List<(long, RelocationKind)>();
+        var unit = BytecodeFormat.SmallRelocationUnit(word);
         for (var i = 0; i < Info(BytecodeFormat.InfoField.RelocationCount); i++)
         {
             if (small)
             {
                 var value = reader.U16();
-                relocations.Add(((long)(value & BytecodeFormat.SmallRelocationOffsetMask) * word,
+                relocations.Add(((long)(value & BytecodeFormat.SmallRelocationOffsetMask) * unit,
                     (RelocationKind)(value >> BytecodeFormat.SmallRelocationKindShift)));
             }
             else

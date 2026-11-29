@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using ChipSharp.Bytecode;
 using ChipSharp.Bytecode.Vm;
 using ChipSharp.Frontend.Analysis;
@@ -40,7 +41,8 @@ public sealed class BytecodeEmitterTests
         Assert.True(image.Small);
         Assert.Equal(8, image.PointerSize);
         Assert.False(image.UsesHeap);
-        Assert.Equal(BytecodeAbi.Version, image.Abi);
+        // (it calls only functions of the first lists: the first version a firmware for live upload had)
+        Assert.Equal(BytecodeAbi.FirstLiveVersion, image.Abi);
         Assert.Equal(program.Methods.Count, image.Methods.Count);
         Assert.Equal("Program.Main", image.MethodName(image.Entry));
         var write = Enumerable.Range(0, image.Externals.Count).Single(i => image.ExternalName(i) == "ChipSharp_Runtime_WriteLineInt32");
@@ -134,6 +136,60 @@ public sealed class BytecodeEmitterTests
         Assert.Contains(image.Relocations, r => r.Kind == RelocationKind.Const);
         Assert.Contains(image.Relocations, r => r.Kind == RelocationKind.Method);
         Assert.Equal("circle\r\nsquare\r\n", ReferenceVm.Run(program.Image).Text);
+    }
+
+    [Fact]
+    public void On_a_chip_of_2_byte_pointers_a_relocation_counts_bytes_as_its_fields_start_at_any_byte()
+    {
+        // the AVR's layout aligns nothing: the strings lie one after another, a header at an odd offset too
+        const string source = """
+            using System;
+
+            static class Program
+            {
+                static void Main()
+                {
+                    Console.Write("road : ");
+                    Console.Write(" (");
+                    Console.Write("north");
+                    Console.WriteLine(")");
+                }
+            }
+            """;
+        var program = BytecodeRun.Emit(source, "Strings", BytecodeRun.Targets.Load("uno"));
+        var image = BytecodeImage.Read(program.Image);
+
+        Assert.True(image.Small);
+        Assert.Equal(2, image.PointerSize);
+        var types = image.Relocations.Where(r => r.Kind == RelocationKind.Symbol).ToList();
+        Assert.Equal(4, types.Count);
+        Assert.Contains(types, r => r.Offset % 2 == 1);
+        // each string's header holds the index of its type, chipsharp_string_type's, where the relocation says
+        Assert.All(types, r => Assert.Equal(0, BinaryPrimitives.ReadUInt16LittleEndian(program.Image.AsSpan(image.ConstOffset + (int)r.Offset))));
+    }
+
+    [Fact]
+    public void A_branch_on_a_constant_writes_the_way_it_goes_only()
+    {
+        // a generic method's instance for int: the double way is never written, nor what only it calls
+        const string source = """
+            using System;
+
+            static class Program
+            {
+                static double Twice(double value) => value * 2;
+
+                static int Scale<T>(int value) => typeof(T) == typeof(double) ? (int)Twice(value) : value + 1;
+
+                static void Main() => Console.WriteLine(Scale<int>(20));
+            }
+            """;
+        var program = BytecodeRun.Emit(source, "Constant", BytecodeRun.Targets.Load("host"));
+
+        Assert.DoesNotContain(program.UsedOpcodes, op => OpcodeTable.Of(op).Name.Contains("F64", StringComparison.Ordinal)
+            || OpcodeTable.Of(op).Name is "I2D" or "D2I");
+        Assert.DoesNotContain(program.Methods, m => m.Name == "Program.Twice");
+        Assert.Equal("21\r\n", ReferenceVm.Run(program.Image).Text);
     }
 
     [Fact]
@@ -237,30 +293,156 @@ public sealed class BytecodeEmitterTests
     }
 
     [Fact]
-    public void Every_external_the_corpora_call_is_in_the_stable_list()
+    public void A_handler_whose_event_is_cleared_first_calls_the_clear_function_of_ABI_3()
     {
+        const string source = """
+            using ChipSharp.Hardware;
+
+            partial class Program
+            {
+                static volatile int presses;
+
+                static void Main()
+                {
+                    Pin.Input(14, Pull.Up);
+                    Pin.WatchFalling(14);
+                    while (presses < 3)
+                    {
+                    }
+                }
+
+                [Interrupt(Event.Pin)]
+                static void Pressed() => presses++;
+            }
+            """;
+        var target = BytecodeRun.Targets.Load("pico");
+        var assembly = IlAssembly.Load(CSharpCompiler.Compile([source], [PicoBuild.HardwareAssembly], "Presses"), "Presses.dll");
+        var module = IlToTir.Lower(WholeProgramPass.Check(assembly, target).ToProgram());
+        var image = BytecodeImage.Read(BytecodeEmitter.Emit(module, target.WithoutHeap()).Image);
+
+        Assert.Contains(BytecodeAbi.ExternalIndex("chipsharp_clear_pin_event")!.Value, image.Externals.Select(e => e.AbiIndex));
+        Assert.Equal(3, image.Abi);
+    }
+
+    [Fact]
+    public void Every_external_the_corpora_and_the_examples_call_is_in_the_stable_list_with_its_signature()
+    {
+        // the corpora on the PC and on a chip without a heap; the examples on their chips, with the events (their
+        // interrupt entries call the target's clear functions), the buses and the parts' drivers, which the corpora have
+        // not. A firmware for live upload makes a thunk with each signature, for any program uploaded later
+        var calls = new SortedDictionary<string, SortedSet<string>>(StringComparer.Ordinal);
         var missing = new SortedSet<string>(StringComparer.Ordinal);
+        void Take(BytecodeProgram program, string where)
+        {
+            foreach (var external in program.Externals)
+            {
+                if (external.AbiIndex is null)
+                {
+                    missing.Add($"{external.Symbol} ({where})");
+                    continue;
+                }
+
+                if (!calls.TryGetValue(external.Symbol, out var signatures))
+                {
+                    calls[external.Symbol] = signatures = new SortedSet<string>(StringComparer.Ordinal);
+                }
+
+                signatures.Add(BytecodeAbi.SignatureText(external.ReturnType, external.ParameterTypes));
+            }
+        }
+
         foreach (var targetName in new[] { "host", "ch32v003-evt" })
         {
             var target = BytecodeRun.Targets.Load(targetName);
             foreach (var (name, source) in ConformancePrograms.All)
             {
-                if (BytecodeRun.Lower(source, name, target).Module is not { } module)
+                if (BytecodeRun.Lower(source, name, target).Module is { } module)
                 {
-                    continue;
-                }
-
-                foreach (var external in BytecodeEmitter.Emit(module, module.UsesHeap ? target : target.WithoutHeap()).Externals)
-                {
-                    if (external.AbiIndex is null)
-                    {
-                        missing.Add(external.Symbol);
-                    }
+                    Take(BytecodeEmitter.Emit(module, module.UsesHeap ? target : target.WithoutHeap()), name);
                 }
             }
         }
 
-        Assert.Empty(missing);
+        var scratch = Path.Combine(Path.GetTempPath(), "chipsharp-tests", Guid.NewGuid().ToString("N"));
+        try
+        {
+            foreach (var (prefix, board) in new[]
+            {
+                ("pico-", "pico"), ("esp32c5-", "esp32c5-devkitc"), ("ch32v003-", "ch32v003-evt"),
+                ("stm8-", "stm8s103-board"), ("uno-", "uno"),
+            })
+            {
+                var target = BytecodeRun.Targets.Load(board);
+                foreach (var folder in Directory.GetDirectories(Repository.Examples, prefix + "*"))
+                {
+                    var example = Path.GetFileName(folder);
+                    var assembly = IlAssembly.Load(Live.LiveExamples.Compile(example, Path.Combine(scratch, example)));
+                    var module = IlToTir.Lower(WholeProgramPass.Check(assembly, target).ToProgram());
+                    Take(BytecodeEmitter.Emit(module, module.UsesHeap ? target : target.WithoutHeap()), example);
+                }
+            }
+        }
+        finally
+        {
+            Scratch.Delete(scratch);
+        }
+
+        Assert.True(missing.Count == 0, $"not in the stable list: {string.Join(", ", missing)}");
+        Assert.All(calls, call => Assert.True(call.Value.Count == 1, $"{call.Key} is called as {string.Join(" and ", call.Value)}"));
+        var text = SignaturesFile(calls.ToDictionary(call => call.Key, call => call.Value.Single(), StringComparer.Ordinal));
+        if (Environment.GetEnvironmentVariable(Chips.ChipFiles.RegenerateVariable) == "1")
+        {
+            File.WriteAllText(SignaturesPath, text);
+        }
+
+        Assert.Equal(text.ReplaceLineEndings("\n"), File.ReadAllText(SignaturesPath).ReplaceLineEndings("\n"));
+    }
+
+    private static string SignaturesPath => Path.Combine(Repository.Root, "src", "ChipSharp.Bytecode", "BytecodeAbiSignatures.cs");
+
+    /// <summary>src/ChipSharp.Bytecode/BytecodeAbiSignatures.cs with <paramref name="signatures"/>, in the stable list's order.</summary>
+    private static string SignaturesFile(IReadOnlyDictionary<string, string> signatures)
+    {
+        var text = new System.Text.StringBuilder();
+        text.Append("""
+            namespace ChipSharp.Bytecode;
+
+            /// <summary>
+            /// The TIR signature of each function of <see cref="BytecodeAbi.Externals"/> that a program calls: the result's letter,
+            /// a colon, a letter for each parameter (v void, b bool, c i8, s i16, i i32, l i64, f f32, d f64, n nint, p ptr, r ref).
+            /// Written by a test (BytecodeEmitterTests, with CHIPSHARP_REGENERATE=1) from the calls of every program of the corpora
+            /// and of every example on its chip, which it checks against it.
+            /// </summary>
+            internal static class BytecodeAbiSignatures
+            {
+                public static IReadOnlyDictionary<string, string> Table { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+
+            """);
+        foreach (var symbol in BytecodeAbi.Externals.Where(signatures.ContainsKey))
+        {
+            text.Append($"        [\"{symbol}\"] = \"{signatures[symbol]}\",\n");
+        }
+
+        text.Append("    };\n}\n");
+        return text.ToString();
+    }
+
+    [Fact]
+    public void Every_function_an_interrupts_entry_calls_first_is_in_the_stable_list()
+    {
+        var clears = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var name in BytecodeRun.Targets.Names)
+        {
+            var target = BytecodeRun.Targets.Load(name);
+            foreach (var interrupt in Frontend.Interrupts.ForTarget(target).Values.Where(i => i.Clear is not null))
+            {
+                clears.Add(interrupt.Clear!);
+            }
+        }
+
+        Assert.Contains("chipsharp_clear_pin_event", clears);
+        Assert.All(clears, clear => Assert.True(BytecodeAbi.ExternalIndex(clear) is not null, $"{clear} is not in the stable list"));
     }
 
     [Fact]

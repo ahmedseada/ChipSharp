@@ -69,6 +69,12 @@ internal static class BackendTargets
         // in chipsim's ch32v003 (the console is USART1)
         new("ch32v003-evt", "llvm", "ch32v003"),
 
+        // the VM's images of 2-byte pointers (M8), as chipsharp build --engine interpreter builds them, with the chips'
+        // own runtimes and consoles: the Uno (the AVR's VM reads the image and its constants from flash, by LPM), in
+        // avr8js, its console USART0; the STM8S103 (big-endian, the VM compiled by SDCC), in chipsim, its console UART1
+        new("uno+vm", "vm", "atmega328p") { Target = "uno", Engine = "interpreter" },
+        new("stm8s103-board+vm", "vm", "stm8s103") { Target = "stm8s103-board", Engine = "interpreter" },
+
         // the ESP32 and the ESP32-S3 (milestone Xtensa): the llvm code generator for xtensa, the xtensa runtime and the
         // chip's, in chipsim's esp32 and esp32s3, with the tests' console (the text in RAM until the chips' runtimes have
         // UART0) and the heap of XtensaBuild.Heap

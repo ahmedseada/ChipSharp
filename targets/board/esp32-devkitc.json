@@ -12,6 +12,31 @@
   "image": "esp",
   "flasher": "esptool",
   "esp": { "flashSize": "4MB" },
-  // the CPU's clock: the crystal's 40 MHz, as the ROM leaves it after a power-on reset (targets/chip/esp32.json)
-  "clockHz": 40000000
+  // the CPU's clock: the crystal's 40 MHz, as the ROM leaves it after a power-on reset and the runtime's start-up puts it
+  // (behind ESP-IDF's bootloader too, which leaves it on the PLL at 80 MHz: targets/chip/esp32.json). The build takes no
+  // other value (Esp32Runtime.CheckClock)
+  "clockHz": 40000000,
+  "pinFunctions": {
+    // The pins a program may use as plain pins and watch: chipsharp check holds the pins a program gives as constants to
+    // these (the runtime takes any GPIO the chip has). Sources: the ESP32 datasheet (v4.x, Table 2-1 Pin Overview, 2.4
+    // Strapping Pins, the notes on the SPI flash pins), the ESP32-WROOM-32 datasheet (its pin layout: GPIO 6-11 "connected
+    // to the integrated SPI flash ... not recommended for other uses") and the ESP32-DevKitC V4 user guide (its header
+    // pins, the same note).
+    //
+    // Left out, because a program that used them would break the board:
+    //   GPIO6-GPIO11     SD_CLK, SD_DATA0-3, SD_CMD: the module's SPI flash (the program runs from IRAM and does not read
+    //                    the flash, but what drives these pins drives the flash's)
+    // Everything else is free for plain I/O, with these caveats (a strapping pin is read at reset, so what is connected to
+    // it must not hold it at a level that picks another boot mode, or the program is not what starts):
+    //   GPIO0            strapping (low at reset: the ROM's download mode), the board's Boot button: read it freely
+    //   GPIO1, GPIO3     U0TXD and U0RXD, the console's (the bridge's TX and RX): Pin on them takes them from the console
+    //   GPIO2, GPIO5     strapping (GPIO2 low with GPIO0 for the download mode; GPIO5 the SDIO slave's timing)
+    //   GPIO12           strapping, MTDI: high at reset makes the flash's voltage 1.8 V, which the WROOM-32's 3.3 V flash
+    //                    does not start with; it has a pull-down at reset
+    //   GPIO15           strapping, MTDO: low at reset silences the ROM's messages on UART0
+    //   GPIO12-GPIO15    MTDI, MTCK, MTMS, MTDO: JTAG's too
+    //   GPIO34-GPIO39    inputs only, without pulls: Pin.Output and a pull on them do nothing (the runtime ignores them)
+    "pin": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 37, 38, 39],
+    "pinEvent": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 37, 38, 39]
+  }
 }

@@ -34,6 +34,10 @@ public sealed class BackendConformanceTests : IDisposable
 
     public static TheoryData<string, string> OnTheCh32v003 => Cases(target => target.Chip == "ch32v003");
 
+    public static TheoryData<string, string> OnTheUnoInTheVm => Cases(target => target.Name == "uno+vm");
+
+    public static TheoryData<string, string> OnTheStm8InTheVm => Cases(target => target.Name == "stm8s103-board+vm");
+
     public static TheoryData<string, string> OnTheXtensaChips => Cases(target => target.Chip is "esp32" or "esp32s3");
 
     /// <summary>The Xtensa boards in QEMU: with the tests' console until their runtimes have theirs (<see cref="BackendRun"/>).</summary>
@@ -57,6 +61,16 @@ public sealed class BackendConformanceTests : IDisposable
     [Ch32v003.Ch32v003Theory]
     [MemberData(nameof(OnTheCh32v003))]
     public Task Each_program_through_llvm_on_the_simulated_CH32V003_prints_what_dotnet_prints(string target, string program) =>
+        PrintsWhatDotnetPrints(target, program);
+
+    [Avr.AvrSimulatorTheory]
+    [MemberData(nameof(OnTheUnoInTheVm))]
+    public Task Each_program_run_by_the_VM_on_the_simulated_Uno_prints_what_dotnet_prints(string target, string program) =>
+        PrintsWhatDotnetPrints(target, program);
+
+    [SdccTheory]
+    [MemberData(nameof(OnTheStm8InTheVm))]
+    public Task Each_program_run_by_the_VM_on_the_simulated_STM8S103_prints_what_dotnet_prints(string target, string program) =>
         PrintsWhatDotnetPrints(target, program);
 
     [Xtensa.XtensaTheory]

@@ -18,8 +18,12 @@ public sealed class XtensaFailureTests : IDisposable
 
     public void Dispose() => Scratch.Delete(_scratch);
 
-    /// <summary>Each failure's program, what it prints first, and the failure's functions chipsim sees it call.</summary>
-    private static readonly Dictionary<string, (string Source, string Printed, string[] Called)> Failures = new(StringComparer.Ordinal)
+    /// <summary>
+    /// Each failure's program, what it prints first, what a runtime with a console then says (.NET's words, on standard
+    /// error), and the failure's functions chipsim sees it call first.
+    /// </summary>
+    private static readonly Dictionary<string, (string Source, string Printed, string Message, string[] Called)> Failures =
+        new(StringComparer.Ordinal)
     {
         ["index"] = ("""
             using System;
@@ -35,7 +39,8 @@ public sealed class XtensaFailureTests : IDisposable
                     Console.WriteLine("after");
                 }
             }
-            """, "before\n3\n", ["ChipSharp_Runtime_IndexOutOfRange"]),
+            """, "before\n3\n", "Unhandled exception. System.IndexOutOfRangeException: Index was outside the bounds of the array.",
+            ["ChipSharp_Runtime_IndexOutOfRange"]),
         // the stack check of a function that calls itself (LlvmStackChecks): the register windows overflow again and again
         // on the way down, until the stack pointer passes the limit (r * r keeps LLVM from making the calls a loop); with
         // no heap the stack has the DRAM the variables leave
@@ -58,7 +63,7 @@ public sealed class XtensaFailureTests : IDisposable
                     Console.WriteLine("after");
                 }
             }
-            """, "before\n12\n", ["chipsharp_stack_overflow", "ChipSharp_Runtime_StackOverflow"]),
+            """, "before\n12\n", "Stack overflow.", ["chipsharp_stack_overflow", "ChipSharp_Runtime_StackOverflow"]),
         // the same with an object a frame, and so with the heap right below the 16 KB stack: the check stops it before
         // the windows' spills reach the heap
         ["stack with objects"] = ("""
@@ -87,7 +92,7 @@ public sealed class XtensaFailureTests : IDisposable
                     Console.WriteLine("after");
                 }
             }
-            """, "before\n12\n", ["chipsharp_stack_overflow", "ChipSharp_Runtime_StackOverflow"]),
+            """, "before\n12\n", "Stack overflow.", ["chipsharp_stack_overflow", "ChipSharp_Runtime_StackOverflow"]),
         ["throw"] = ("""
             using System;
             class Program
@@ -104,7 +109,7 @@ public sealed class XtensaFailureTests : IDisposable
                     Console.WriteLine("after");
                 }
             }
-            """, "0\n1\n2\n", ["ChipSharp_Runtime_Unhandled"]),
+            """, "0\n1\n2\n", "Unhandled exception. System.InvalidOperationException: too big: 3", ["ChipSharp_Runtime_Unhandled"]),
     };
 
     public static TheoryData<string, string> BoardsAndFailures()
@@ -126,11 +131,15 @@ public sealed class XtensaFailureTests : IDisposable
     public async Task A_failure_stops_the_program_at_the_failure_stop_in_QEMU_and_in_chipsim_after_the_same_text(string board,
         string failure)
     {
-        var (source, printed, called) = Failures[failure];
+        var (source, printed, message, called) = Failures[failure];
         var file = failure.Replace(' ', '_');
-        var target = XtensaBuild.WithConsole(board, XtensaBuild.Heap(board), XtensaBuild.QemuLinkFlags);
+        // the runtime's console (the ESP32's, which says what failed), or the tests' on UART0
+        var own = XtensaBuild.RuntimeHasConsole(board);
+        var target = own
+            ? XtensaBuild.WithConsole(board)
+            : XtensaBuild.WithConsole(board, XtensaBuild.Heap(board), XtensaBuild.QemuLinkFlags);
         var program = XtensaBuild.Build(CSharpCompiler.Compile(source, file), file, Path.Combine(_scratch, board), target,
-            XtensaBuild.QemuSink(board));
+            own ? null : XtensaBuild.QemuSink(board));
 
         var qemu = await XtensaQemu.RunAsync(XtensaQemu.OptionsFor(QemuMachine.Get(XtensaBuild.Chip(board)), program.Elf) with
         {
@@ -139,9 +148,19 @@ public sealed class XtensaFailureTests : IDisposable
         var sim = XtensaBuild.Run(program, board, 60_000);
 
         Assert.True(qemu.Stop == QemuStop.Failed, qemu.ToString());
-        Assert.Equal(printed, qemu.Text.Replace("\r\n", "\n", StringComparison.Ordinal));
-        Assert.Equal(called, sim.Called);
+        Assert.Equal(called, sim.Called.Take(called.Length));
         Assert.Contains("the program hit a breakpoint (BREAK 1, 15)", sim.Simulation.Stopped, StringComparison.Ordinal);
-        Assert.Equal(printed, sim.Text.Replace("\r\n", "\n", StringComparison.Ordinal));
+        foreach (var text in (string[])[qemu.Text, sim.Text])
+        {
+            var lines = text.Replace("\r\n", "\n", StringComparison.Ordinal);
+            if (own)
+            {
+                Assert.StartsWith(printed + message, lines, StringComparison.Ordinal);
+            }
+            else
+            {
+                Assert.Equal(printed, lines);
+            }
+        }
     }
 }

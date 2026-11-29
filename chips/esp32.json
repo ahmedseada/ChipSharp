@@ -31,9 +31,10 @@
     "flash": { "origin": "0x400D0000", "size": "0x330000", "access": "rx", "description": "flash through the cache and its MMU, instruction bus (not used)" }
   },
   // the GPIO matrix connects a peripheral to any GPIO; the IO MUX also gives some pins the functions below directly (ESP32
-  // datasheet, Table "IO_MUX Pin Functions"). GPIO 0-23, 25-27 and 32-39 (soc_caps.h SOC_GPIO_VALID_GPIO_MASK; 34-39 are
-  // inputs only, SOC_GPIO_VALID_OUTPUT_GPIO_MASK): GPIO 0-31 are bit n of the GPIO registers, 32-39 bit n - 32 of the
-  // registers named ...1
+  // datasheet, Table "IO_MUX Pin Functions"). GPIO 0-19, 21-23, 25-27 and 32-39 (soc_caps.h SOC_GPIO_VALID_GPIO_MASK,
+  // "0~39 valid except 24, 28~31", less GPIO 20, which gpio_periph.c says is "only available on ESP32-PICO-V3 chip
+  // package": the DevKitC's ESP32-D0WD has no pad for it; 34-39 are inputs only, SOC_GPIO_VALID_OUTPUT_GPIO_MASK):
+  // GPIO 0-31 are bit n of the GPIO registers, 32-39 bit n - 32 of the registers named ...1
   "ports": {
     "GPIO": {
       "registers": {
@@ -71,7 +72,6 @@
     "GPIO17": { "number": 17, "port": "GPIO", "bit": 17 },
     "GPIO18": { "number": 18, "port": "GPIO", "bit": 18 },
     "GPIO19": { "number": 19, "port": "GPIO", "bit": 19 },
-    "GPIO20": { "number": 20, "port": "GPIO", "bit": 20 },
     "GPIO21": { "number": 21, "port": "GPIO", "bit": 21 },
     "GPIO22": { "number": 22, "port": "GPIO", "bit": 22 },
     "GPIO23": { "number": 23, "port": "GPIO", "bit": 23 },

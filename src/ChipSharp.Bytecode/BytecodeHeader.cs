@@ -102,7 +102,8 @@ public static class BytecodeHeader
         text.Append('\n');
 
         text.Append("""
-            /* a relocation: SMALL a u16, bits 0-13 the field's offset in the constant data in pointer-sized words, bits 14-15
+            /* a relocation: SMALL a u16, bits 0-13 the field's offset in the constant data in pointer-sized words (in bytes
+               where a pointer has 2 bytes: the layout aligns nothing there), bits 14-15
                its kind; else a u32, bits 0-29 the offset in bytes, bits 30-31 the kind. A root: the offset of the first ref
                in the statics, then the count, each u16 (SMALL) or u32 */
 

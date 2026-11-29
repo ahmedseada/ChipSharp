@@ -206,7 +206,8 @@ public sealed record InterpreterSizes(ulong? Vm, ulong Bytecode)
     /// <summary>
     /// The bytes of the VM's input sections in an ld.lld map (each function and table has its own, as the chips' clang
     /// flags have -ffunction-sections and -fdata-sections: .text.chipsharp_vm_run, .rodata.chipsharp_vm_...): those in
-    /// flash (code and constants), and those in RAM (.data, .bss).
+    /// flash (code and constants), and those in RAM (.data, .bss, and an AVR's .chipsharp_vm_stack, the VM's stack, which
+    /// its linker script puts last).
     /// </summary>
     public static (ulong Flash, ulong Ram) VmSections(string mapText)
     {
@@ -214,7 +215,7 @@ public sealed record InterpreterSizes(ulong? Vm, ulong Bytecode)
         ulong flash = 0;
         ulong ram = 0;
         foreach (System.Text.RegularExpressions.Match match in System.Text.RegularExpressions.Regex.Matches(mapText,
-            @"^ *[0-9a-f]+ +[0-9a-f]+ +(?<size>[0-9a-f]+) +\d+ +\S.*:\(\.(?<kind>text|rodata|srodata|progmem\.data|data|bss|sdata|sbss)\.(?<name>[^)\s]+)\)\r?$",
+            @"^ *[0-9a-f]+ +[0-9a-f]+ +(?<size>[0-9a-f]+) +\d+ +\S.*:\(\.(?:(?<kind>text|rodata|srodata|progmem\.data|data|bss|sdata|sbss)\.(?<name>[^)\s]+)|(?<name>chipsharp_vm_stack))\)\r?$",
             System.Text.RegularExpressions.RegexOptions.Multiline))
         {
             if (!match.Groups["name"].Value.StartsWith(VmPrefix, StringComparison.Ordinal))

@@ -178,7 +178,9 @@ internal sealed class EmitContext
 
         while (work.TryDequeue(out var function))
         {
-            foreach (var instruction in function.Blocks.SelectMany(block => block.Instructions))
+            // (the blocks a branch on a constant never goes to are not written: nor what only they call or name)
+            var blocks = TirConstantBranches.ReachableBlocks(function);
+            foreach (var instruction in function.Blocks.Where(blocks.Contains).SelectMany(block => block.Instructions))
             {
                 switch (instruction)
                 {

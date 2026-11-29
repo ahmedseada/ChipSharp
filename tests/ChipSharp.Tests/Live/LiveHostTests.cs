@@ -110,28 +110,40 @@ public sealed class LiveHostTests : IDisposable
             LiveUploader.Upload(connection, connection.Hello()!, LiveImage.Read(LiveImages.Text("after"), "after.csbc"), "uno"));
 
         Assert.Equal("The firmware on the board cannot run this program: the program calls a runtime function the firmware does " +
-            "not have (ABI index 42). To run it, re-flash the interpreter firmware (chipsharp flash --engine interpreter -t uno " +
+            "not have (ABI index 42). To run it, re-flash the interpreter firmware (chipsharp flash --engine interpreter --live-loader -t uno " +
             "<program.dll>), then run chipsharp run --live again. The program before goes on running.", e.Message);
         Assert.Equal(before, board.Program);
     }
 
     [Fact]
-    public void An_image_for_another_ABI_or_too_large_is_not_sent()
+    public void An_image_for_a_later_ABI_or_too_large_is_not_sent()
     {
-        var board = new FakeLoader { Abi = 3, Capacity = 100 };
+        var board = new FakeLoader { Abi = 2, Capacity = 100 };
         using var connection = new LiveConnection(board, _ => { });
         var info = connection.Hello()!;
 
         var abi = Assert.Throws<ChipSharpException>(() =>
-            LiveUploader.Upload(connection, info, LiveImage.Read(LiveImages.Text("x"), "x.csbc"), "pico"));
+            LiveUploader.Upload(connection, info, LiveImage.Read(LiveImages.Text("x", abi: 3), "x.csbc"), "pico"));
         var big = Assert.Throws<ChipSharpException>(() =>
-            LiveUploader.Upload(connection, info, LiveImage.Read(LiveImages.Text("x", abi: 3, padding: 100), "x.csbc"), "pico"));
+            LiveUploader.Upload(connection, info, LiveImage.Read(LiveImages.Text("x", padding: 100), "x.csbc"), "pico"));
 
-        Assert.StartsWith("The program was compiled for ABI version 2, and the firmware on the board runs version 3: re-flash " +
-            "the interpreter firmware (chipsharp flash --engine interpreter -t pico", abi.Message, StringComparison.Ordinal);
+        Assert.StartsWith("The program was compiled for ABI version 3, and the firmware on the board runs version 2: re-flash " +
+            "the interpreter firmware (chipsharp flash --engine interpreter --live-loader -t pico", abi.Message, StringComparison.Ordinal);
         Assert.Equal("The program is 151 bytes of bytecode, and the board keeps 100 at most (in its flash): make it smaller.",
             big.Message);
         Assert.Equal("H", string.Concat(board.Commands.Select(c => (char)c.Type)));
+    }
+
+    [Fact]
+    public void An_image_of_an_earlier_ABI_is_sent_to_a_later_firmware()
+    {
+        // the stable lists only grow at their ends: what an index of ABI 2 means, ABI 3 means too
+        var board = new FakeLoader { Abi = 3 };
+        using var connection = new LiveConnection(board, _ => { });
+        var image = LiveImages.Text("from ABI 2", abi: 2);
+
+        Assert.True(LiveUploader.Upload(connection, connection.Hello()!, LiveImage.Read(image, "old.csbc"), "pico").Sent);
+        Assert.Equal(image, board.Program);
     }
 
     [Fact]
@@ -165,7 +177,7 @@ public sealed class LiveHostTests : IDisposable
         var heard = Assert.Throws<ChipSharpException>(() => Run(program, talking, watch: false, CancellationToken.None, output));
 
         Assert.Equal("Nothing on COM99 answers the live loader: the firmware on the board has no loader or VM (or the board is " +
-            "not on this port). Flash the interpreter firmware first: chipsharp flash --engine interpreter -t pico " +
+            "not on this port). Flash the interpreter firmware first: chipsharp flash --engine interpreter --live-loader -t pico " +
             "<program.dll>; then chipsharp run --live uploads programs to it without flashing again.", none.Message);
         Assert.StartsWith("The board on COM99 writes on its console, but its firmware has no live loader", heard.Message,
             StringComparison.Ordinal);
@@ -260,6 +272,7 @@ public sealed class LiveHostTests : IDisposable
             StringComparison.Ordinal);
         Assert.StartsWith("error: Cannot open COM250", compiled.Error, StringComparison.Ordinal);
         var image = LiveImage.Read(File.ReadAllBytes(Path.Combine(_scratch, "chipsharp-output", "pico", "Hello.csbc")), "Hello.csbc");
+        // it calls none of ABI 3's functions: an image of ABI 2, which a firmware of either version runs
         Assert.Equal(2u, image.Abi);
     }
 
