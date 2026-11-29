@@ -63,7 +63,10 @@
     "constants": "dram",
     "dataLoad": "dram",
     "dataAfterCode": true,
-    "stack": "16K"
+    "stack": "16K",
+    // ESP-IDF's application description, 256 bytes (esp32_app_desc.c): first in DRAM, after the code's bytes, which on the
+    // data bus are the lowest addresses the image loads
+    "head": [ { "section": ".esp_app_desc", "size": 256, "region": "dram" } ]
   },
   "xtensa": {
     "level1Interrupts": "0x000637ff"
@@ -74,5 +77,10 @@
     "heap": false,            // the runtime's heap comes in wave 1
     "console": false,         // UART0 (GPIO 43 TX, GPIO 44 RX) and the USB Serial/JTAG port: the runtime of wave 1
     "clock": false
-  }
+  },
+  // the image ("esp", esptool's esp32s3 target): chip id 9 (IMAGE_CHIP_ID), the revisions any, SPI flash dio at 80 MHz
+  // (ESP-IDF's defaults for the ESP32-S3); the board gives the flash size
+  "esp": { "chipId": 9, "minRevFull": 0, "maxRevFull": 65535, "flashMode": "dio", "flashFreq": "80m", "flashSize": "8MB" },
+  // the flasher: esptool --chip esp32s3 -b 460800 write-flash 0x0 <image>; 0x0 is BOOTLOADER_FLASH_OFFSET
+  "esptool": { "chip": "esp32s3", "offset": "0x0", "baud": 460800 }
 }

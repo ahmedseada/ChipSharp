@@ -217,7 +217,17 @@ internal sealed record ChipSettings(
                         throw Error("'link.head' must be a list of { \"section\": \".name\", \"size\": 256 }.");
                     }
 
-                    head.Add(new HeadSection(name, Size(entry["size"], $"link.head size of {name}", 0)));
+                    // in the code region, unless the entry names another ("region": the ESP32s' application description
+                    // opens their DRAM, the lowest addresses the image loads)
+                    var region = entry["region"] switch
+                    {
+                        null => null,
+                        JsonValue r when r.TryGetValue(out string? regionName) && target.Memory.TryGetValue(regionName, out var memory)
+                            => new NamedRegion(regionName, memory),
+                        var other => throw Error($"'link.head' region of {name} is {other.ToJsonString()}, which is none of " +
+                            $"the target's memory regions (it has: {string.Join(", ", target.Memory.Keys)})."),
+                    };
+                    head.Add(new HeadSection(name, Size(entry["size"], $"link.head size of {name}", 0), region));
                 }
 
                 break;
@@ -369,5 +379,8 @@ public sealed record TargetLlvm(string Name, string Variable, string? Folder, st
 /// <summary>A memory region with the name the target gives it, e.g. flash.</summary>
 internal sealed record NamedRegion(string Name, MemoryRegion Region);
 
-/// <summary>A section placed at the start of the code region, which must be exactly <paramref name="Size"/> bytes.</summary>
-internal sealed record HeadSection(string Name, ulong Size);
+/// <summary>
+/// A section placed at the start of the code region (or of <paramref name="Region"/>, when given: the region of the
+/// constants), which must be exactly <paramref name="Size"/> bytes.
+/// </summary>
+internal sealed record HeadSection(string Name, ulong Size, NamedRegion? Region = null);

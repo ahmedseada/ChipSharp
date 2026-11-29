@@ -8,6 +8,11 @@
   // v1.0).
   "name": "esp32s3-devkitc",
   "inherits": "esp32s3",
+  // chipsharp build writes the ESP images (Name.bin, Name.rom.bin), chipsharp flash writes one with esptool through either
+  // USB-C port; the module's flash is 8 MB (N8R8)
+  "image": "esp",
+  "flasher": "esptool",
+  "esp": { "flashSize": "8MB" },
   // the CPU's clock: the crystal's 40 MHz, as the ROM leaves it after a power-on reset (targets/chip/esp32s3.json)
   "clockHz": 40000000,
   "pins": {

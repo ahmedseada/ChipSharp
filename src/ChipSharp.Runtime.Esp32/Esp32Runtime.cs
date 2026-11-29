@@ -12,6 +12,8 @@ namespace ChipSharp.Runtime.Esp32;
 /// <list type="bullet">
 /// <item><see cref="BootFileName"/>: <c>chipsharp_chip_boot</c>, the chip's first steps (before .data and .bss): the
 /// watchdogs the ROM leaves running stopped, and core 1 kept in reset.</item>
+/// <item><see cref="AppDescFileName"/>: the 256-byte <c>esp_app_desc_t</c> that opens the image's lowest-addressed segment
+/// (the target's "link.head", first in DRAM), which makes the image an app ESP-IDF's bootloader starts; the ROM ignores it.</item>
 /// <item><see cref="RegistersFileName"/>, <see cref="InterruptsFileName"/>, <see cref="PinsFileName"/>: the chip's
 /// registers, interrupt sources and pins, as ChipSharp.Chips writes them from Espressif's SVD and chips/esp32.json
 /// (src/ChipSharp.Chips/Generated).</item>
@@ -24,6 +26,9 @@ public sealed class Esp32Runtime : IArchRuntime
 {
     /// <summary>The C file with the chip's first steps, chipsharp_chip_boot.</summary>
     public const string BootFileName = "esp32_boot.c";
+
+    /// <summary>The C file with the application description (ESP-IDF's esp_app_desc_t), shared by the ESP32 and the ESP32-S3.</summary>
+    public const string AppDescFileName = "esp32_app_desc.c";
 
     /// <summary>The chip's registers (ChipSharp.Chips, from Espressif's SVD and chips/esp32.json).</summary>
     public const string RegistersFileName = "esp32_registers.h";
@@ -45,7 +50,7 @@ public sealed class Esp32Runtime : IArchRuntime
         return new RuntimeSources(
         [
             .. _xtensa.Startup(target).Files,
-            Source(RegistersFileName), Source(InterruptsFileName), Source(PinsFileName), Source(BootFileName),
+            Source(RegistersFileName), Source(InterruptsFileName), Source(PinsFileName), Source(BootFileName), Source(AppDescFileName),
         ]);
     }
 

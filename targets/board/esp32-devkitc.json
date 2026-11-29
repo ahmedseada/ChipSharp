@@ -7,6 +7,11 @@
   // the download mode). No LED a program can switch: the board's one LED is its power LED.
   "name": "esp32-devkitc",
   "inherits": "esp32",
+  // chipsharp build writes the ESP images (Name.bin, Name.rom.bin), chipsharp flash writes one with esptool through the
+  // bridge; the module's flash is 4 MB
+  "image": "esp",
+  "flasher": "esptool",
+  "esp": { "flashSize": "4MB" },
   // the CPU's clock: the crystal's 40 MHz, as the ROM leaves it after a power-on reset (targets/chip/esp32.json)
   "clockHz": 40000000
 }

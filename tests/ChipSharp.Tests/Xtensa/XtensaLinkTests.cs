@@ -93,13 +93,18 @@ public sealed class XtensaLinkTests : IDisposable
             Assert.Equal("0x000637ff", board.Setting("xtensa.level1Interrupts"));
             Assert.False(board.HasHeap);
             Assert.False(board.HasConsole);
-            Assert.Null(board.Image); // the ESP image comes with the milestone's wave 1
+            Assert.Equal(("esp", "esptool"), (board.Image, board.Flasher));
+            Assert.Equal(".esp_app_desc", HeadSection(board));
             // from the board
             Assert.Equal("40000000", board.Setting("clockHz"));
             Assert.True(board.IsComplete);
         }
 
         Assert.Equal(("esp32", "esp32s3"), (esp32.Runtime, s3.Runtime));
+        Assert.Equal(("0", "0x1000", "esp32", "4MB"), (esp32.Setting("esp.chipId"), esp32.Setting("esptool.offset"),
+            esp32.Setting("esptool.chip"), esp32.Setting("esp.flashSize")));
+        Assert.Equal(("9", "0x0", "esp32s3", "8MB"), (s3.Setting("esp.chipId"), s3.Setting("esptool.offset"),
+            s3.Setting("esptool.chip"), s3.Setting("esp.flashSize")));
         Assert.Equal(new MemoryRegion(0x40080000, 0x20000), esp32.Memory["iram"]);
         Assert.Equal(new MemoryRegion(0x3ffb0000, 0x30000), esp32.Memory["dram"]);
         Assert.Null(esp32.Setting("link.dataAfterCode"));
@@ -110,6 +115,10 @@ public sealed class XtensaLinkTests : IDisposable
         Assert.Equal("true", s3.Setting("link.dataAfterCode"));
         Assert.Equal("38", s3.Pins["RGB_LED"]);
     }
+
+    /// <summary>The first "link.head" section's name.</summary>
+    private static string? HeadSection(TargetDescription board) =>
+        board.Settings["link"]?["head"]?[0]?["section"]?.GetValue<string>();
 
     [Fact]
     public void The_toolchain_takes_Espressifs_clang_for_Xtensa_from_the_variable_then_the_targets_folder()
@@ -167,6 +176,9 @@ public sealed class XtensaLinkTests : IDisposable
         Assert.Contains("stack (rw) : ORIGIN = 0x3ffdc000, LENGTH = 0x4000", script);
         Assert.Contains(".vectors : ALIGN(0x400)", script);
         Assert.Contains("*(.literal .literal.* .text .text.*)", script);
+        // the application description opens DRAM, then the constants
+        Assert.Contains("  .esp_app_desc :\n  {\n    KEEP(*(.esp_app_desc))\n  } > dram\n", script);
+        Assert.True(script.IndexOf(".esp_app_desc :", StringComparison.Ordinal) > script.IndexOf(".text :", StringComparison.Ordinal));
         Assert.Contains("  .rodata : ALIGN(4)\n  {\n    __chipsharp_constants_start = .;\n    *(.rodata .rodata.*)", script);
         Assert.Contains("  } > dram\n  __chipsharp_data_load = LOADADDR(.data);", script);
         Assert.DoesNotContain("AT >", script);
@@ -182,7 +194,8 @@ public sealed class XtensaLinkTests : IDisposable
         Assert.Contains("iram (rx) : ORIGIN = 0x40378000, LENGTH = 0x61700", s3Script);
         Assert.Contains("dram (rwx) : ORIGIN = 0x3fc88000, LENGTH = 0x5d700", s3Script);
         Assert.Contains("    __chipsharp_code_end = .;\n  } > iram", s3Script);
-        Assert.Contains(".rodata ALIGN(ORIGIN(dram) + (__chipsharp_code_end - ORIGIN(iram)), 4) :", s3Script);
+        Assert.Contains("  .esp_app_desc ALIGN(ORIGIN(dram) + (__chipsharp_code_end - ORIGIN(iram)), 16) :", s3Script);
+        Assert.Contains("  .rodata : ALIGN(4)", s3Script);
 
         // the settings say what they mean, or the build stops
         var wrong = s3.Settings.DeepClone().AsObject();
@@ -238,13 +251,26 @@ public sealed class XtensaLinkTests : IDisposable
         // small: link.flags' max-page-size)
         Assert.DoesNotContain(elf.Segments, segment => segment.Data.AsSpan().StartsWith("ELF"u8));
 
-        // the S3's one SRAM: the data-bus address of the first constant is past the code's bytes, and so is every segment
+        // ESP-IDF's application description opens the lowest-addressed segment: the first 256 bytes in DRAM
+        var description = Assert.Single(elf.Sections, s => s.Name == ".esp_app_desc");
+        Assert.Equal(256u, description.Size);
+        Assert.Equal(elf.Symbols["chipsharp_esp_app_desc"], description.Address);
+        var lowest = elf.Segments.Where(s => s.Data.Length > 0).MinBy(s => s.PhysicalAddress)!;
+        Assert.Equal(description.Address, lowest.PhysicalAddress);
+        Assert.True(Image.Esp.EspAppDescription.IsPresent(lowest.Data));
+        Assert.Equal(elf.Symbols["__chipsharp_constants_start"], description.Address + 256);
+
+        // the S3's one SRAM: the data-bus address of the description is past the code's bytes, and so is every segment
         // loaded through the data bus
-        if (board == "esp32s3-devkitc")
+        if (board != "esp32s3-devkitc")
+        {
+            Assert.Equal(dramStart, description.Address);
+        }
+        else
         {
             var codeEnd = elf.Symbols["__chipsharp_code_end"];
             Assert.Equal(text.Address + text.Size, codeEnd);
-            Assert.InRange(elf.Symbols["__chipsharp_constants_start"], codeEnd - 0x6f0000, codeEnd - 0x6f0000 + 3);
+            Assert.InRange(description.Address, codeEnd - 0x6f0000, codeEnd - 0x6f0000 + 15);
             Assert.All(elf.Segments.Where(s => s.Data.Length > 0 && s.PhysicalAddress < iramStart), segment =>
                 Assert.True(segment.PhysicalAddress >= codeEnd - 0x6f0000, $"a segment at 0x{segment.PhysicalAddress:x}"));
         }
@@ -319,8 +345,18 @@ public sealed class XtensaLinkTests : IDisposable
         Assert.StartsWith("Target 'xtensa': 'cpu' is missing", cpu.Message);
     }
 
+    [Fact]
+    public void Before_GC_Collect_the_code_clears_the_registers_a_frame_keeps_across_a_call8()
+    {
+        var clear = Backend.Llvm.LlvmCollectCalls.ForgetRegisters(Targets.Load("esp32-devkitc"))!;
+
+        Assert.Equal("call void asm sideeffect \"movi a2, 0\\0Amovi a3, 0\\0Amovi a4, 0\\0Amovi a5, 0\\0Amovi a6, 0\\0Amovi a7, 0\", " +
+            "\"~{a2},~{a3},~{a4},~{a5},~{a6},~{a7}\"()", clear);
+        Assert.Equal(clear, Backend.Llvm.LlvmCollectCalls.ForgetRegisters(Targets.Load("esp32s3-devkitc")));
+    }
+
     [XtensaFact]
-    public void chipsharp_build_makes_the_elf_for_the_board()
+    public void chipsharp_build_makes_the_elf_and_the_esp_images_for_the_board()
     {
         var dll = Path.Combine(_scratch, "Computes.dll");
         Directory.CreateDirectory(_scratch);
@@ -333,10 +369,21 @@ public sealed class XtensaLinkTests : IDisposable
                 Target = board,
                 TargetsFolder = Path.Combine(AppContext.BaseDirectory, "targets"),
                 OutputFolder = Path.Combine(_scratch, board),
+                KeepIntermediates = true,
             });
 
-            Assert.Equal(Path.Combine(_scratch, board, "Computes.elf"), result.OutputPath);
-            Assert.Equal(94, ElfFile.Read(result.OutputPath).Machine);
+            Assert.Equal(Path.Combine(_scratch, board, "Computes.bin"), result.OutputPath);
+            var elf = ElfFile.Read(Path.Combine(_scratch, board, "Computes.elf"));
+            Assert.Equal(94, elf.Machine);
+            var app = Image.Esp.EspImage.Read(File.ReadAllBytes(result.OutputPath));
+            var direct = Image.Esp.EspImage.Read(File.ReadAllBytes(result.FlashPath));
+            Assert.Equal(Path.Combine(_scratch, board, "Computes.rom.bin"), result.FlashPath);
+            Assert.Equal((elf.Entry, elf.Entry), (app.Entry, direct.Entry));
+            Assert.Equal(board == "esp32-devkitc" ? 0 : 9, direct.ChipId);
+            // the ROM-direct image: the program's segments alone, the description first, the code in IRAM
+            Assert.Equal(2, direct.Segments.Count);
+            Assert.Equal(elf.Symbols["chipsharp_esp_app_desc"], direct.Segments[0].Address);
+            Assert.Equal(elf.Symbols["chipsharp_vectors"], direct.Segments[1].Address);
         }
     }
 

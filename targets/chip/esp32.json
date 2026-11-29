@@ -75,7 +75,10 @@
     // .data is (the start-up's copy has nothing to do)
     "constants": "dram",
     "dataLoad": "dram",
-    "stack": "16K"
+    "stack": "16K",
+    // ESP-IDF's application description, esp_app_desc_t, 256 bytes (esp32_app_desc.c): first in DRAM, so that it opens
+    // the image's lowest-addressed segment, where ESP-IDF's bootloader and ChipSharp's image writer look for it
+    "head": [ { "section": ".esp_app_desc", "size": 256, "region": "dram" } ]
   },
   "xtensa": {
     // the core's level-1 interrupts, a bit each (core-isa.h XCHAL_INTLEVEL1_MASK): the level-1 interrupt entry
@@ -88,5 +91,11 @@
     "heap": false,            // the runtime's heap comes in wave 1: no objects yet
     "console": false,         // UART0 (GPIO 1 TX, GPIO 3 RX): the runtime of wave 1
     "clock": false
-  }
+  },
+  // the image ("esp": src/ChipSharp.Image.Esp, esptool's esp32 target): chip id 0 (IMAGE_CHIP_ID), the revisions esptool's
+  // elf2image defaults to (any), SPI flash dio at 40 MHz (ESP-IDF's defaults for the ESP32); the board gives the flash size
+  "esp": { "chipId": 0, "minRevFull": 0, "maxRevFull": 65535, "flashMode": "dio", "flashFreq": "40m", "flashSize": "4MB" },
+  // the flasher ("esptool": src/ChipSharp.Flasher.Esptool): esptool --chip esp32 -b 460800 write-flash 0x1000 <image>;
+  // 0x1000 is BOOTLOADER_FLASH_OFFSET, where the ROM looks for the image
+  "esptool": { "chip": "esp32", "offset": "0x1000", "baud": 460800 }
 }

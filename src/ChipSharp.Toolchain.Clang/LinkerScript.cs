@@ -140,16 +140,16 @@ internal static class LinkerScript
         Line();
         Line("SECTIONS");
         Line("{");
-        foreach (var head in settings.Head)
+        foreach (var head in settings.Head.Where(head => head.Region is null || head.Region.Name == code))
         {
-            Line($"  /* first in {code}, exactly {head.Size} bytes (link.head) */");
-            Line($"  {head.Name} :");
-            Line("  {");
-            Line($"    KEEP(*({head.Name}))");
-            Line($"  }} > {code}");
-            Line($"  ASSERT(SIZEOF({head.Name}) == {Hex(head.Size)}, \"Target {target.Name}: section {head.Name} must " +
-                $"be exactly {head.Size} bytes (link.head), and it is not.\")");
-            Line();
+            Head(Line, target, head, code, address: null);
+        }
+
+        if (settings.Head.FirstOrDefault(head => head.Region is { } region && region.Name != code
+            && region.Name != settings.ConstantsRegion.Name) is { } elsewhere)
+        {
+            throw new ChipSharpException($"Target '{target.Name}': 'link.head' puts {elsewhere.Name} in {elsewhere.Region!.Name}; a " +
+                $"head section opens the code region ({code}, link.code) or the constants' ({settings.ConstantsRegion.Name}, link.constants).");
         }
 
         if (settings.IsAvr)
@@ -158,7 +158,7 @@ internal static class LinkerScript
         }
         else
         {
-            Sections(Line, code, data, settings);
+            Sections(Line, target, code, data, settings);
         }
 
         if (heap > 0)
@@ -188,7 +188,7 @@ internal static class LinkerScript
     /// variables are in one region (link.code and link.data the same: the ESP32-C5's SRAM, which the boot ROM loads the
     /// program into) has .data's starting values where .data is: the start-up's copy has nothing to do.
     /// </summary>
-    private static void Sections(Action<string> line, string code, string data, ChipSettings settings)
+    private static void Sections(Action<string> line, TargetDescription target, string code, string data, ChipSettings settings)
     {
         line(settings.IsRiscV
             ? "  /* the trap entry, which mtvec points at: every exception, and every interrupt (the runtime's dispatch) */"
@@ -224,13 +224,22 @@ internal static class LinkerScript
         {
             // the constants in a region of their own (the ESP32s' data bus): where the code region's memory is the data
             // region's too (link.dataAfterCode), from the data address of the code's end
-            line(settings.DataAfterCode
-                ? $"  /* the constants: in {constants} (link.constants), which is {code}'s memory seen at other addresses " +
-                  $"(link.dataAfterCode): after the code's bytes */"
-                : $"  /* the constants: in {constants} (link.constants) */");
-            line(settings.DataAfterCode
-                ? $"  .rodata ALIGN(ORIGIN({data}) + ({CodeEnd} - ORIGIN({code})), 4) :"
-                : "  .rodata : ALIGN(4)");
+            var after = settings.DataAfterCode ? $"ALIGN(ORIGIN({data}) + ({CodeEnd} - ORIGIN({code})), 16)" : null;
+            if (settings.DataAfterCode)
+            {
+                line($"  /* {constants} is {code}'s memory seen at other addresses (link.dataAfterCode): what goes there comes after " +
+                    "the code's bytes */");
+            }
+
+            // the head sections that open the constants' region (the ESP32s' application description), then the constants
+            foreach (var head in settings.Head.Where(head => head.Region is { } region && region.Name == constants))
+            {
+                Head(line, target, head, constants, after);
+                after = null;
+            }
+
+            line($"  /* the constants: in {constants} (link.constants) */");
+            line(after is null ? "  .rodata : ALIGN(4)" : $"  .rodata {after} :");
             line("  {");
             line("    __chipsharp_constants_start = .;");
             line("    *(.rodata .rodata.*)");
@@ -342,6 +351,22 @@ internal static class LinkerScript
         line("    *(.bss .bss.* COMMON)");
         line($"    {BssEnd} = .;");
         line($"  }} > {data}");
+        line("");
+    }
+
+    /// <summary>
+    /// A "link.head" section: first in <paramref name="region"/> (at <paramref name="address"/> when given), exactly its
+    /// size, which the link checks.
+    /// </summary>
+    private static void Head(Action<string> line, TargetDescription target, HeadSection head, string region, string? address)
+    {
+        line($"  /* first in {region}, exactly {head.Size} bytes (link.head) */");
+        line(address is null ? $"  {head.Name} :" : $"  {head.Name} {address} :");
+        line("  {");
+        line($"    KEEP(*({head.Name}))");
+        line($"  }} > {region}");
+        line($"  ASSERT(SIZEOF({head.Name}) == {Hex(head.Size)}, \"Target {target.Name}: section {head.Name} must " +
+            $"be exactly {head.Size} bytes (link.head), and it is not.\")");
         line("");
     }
 

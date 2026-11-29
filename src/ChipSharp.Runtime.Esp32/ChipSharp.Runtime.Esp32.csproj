@@ -9,6 +9,8 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="esp32_boot.c" LogicalName="esp32_boot.c" />
+    <!-- the application description, the same on the ESP32 and the ESP32-S3 -->
+    <EmbeddedResource Include="esp32_app_desc.c" LogicalName="esp32_app_desc.c" />
     <!-- the chip's registers, interrupt sources and pins, as ChipSharp.Chips writes them from Espressif's SVD and
          chips/esp32.json -->
     <EmbeddedResource Include="..\ChipSharp.Chips\Generated\esp32_registers.h" LogicalName="esp32_registers.h" />
