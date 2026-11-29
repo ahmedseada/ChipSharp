@@ -1138,8 +1138,8 @@ code's bytes too). The two boards, from their target files (`targets/chip/esp32.
 
 - **Build.** `chipsharp build -t esp32-devkitc` (or `esp32s3-devkitc`) links an `.elf` (kept with `--keep`) and writes
   two ESP images of the same program, `Name.rom.bin`, which the chip's ROM boots, and `Name.bin`, an app behind ESP-IDF's
-  bootloader (see [The two images and the boot](#the-two-images-and-the-boot)); it prints the paths, the memory report
-  and a line saying which image is which. A pin the board does not leave a program, such as one of the ESP32's flash
+  bootloader (see [The two images and the boot](#the-two-images-and-the-boot)); it prints the ROM-direct image's path,
+  the memory report and a line saying which image is which. A pin the board does not leave a program, such as one of the ESP32's flash
   pins, is refused by `chipsharp check` and the build, place by place (here `esp32c5-servo`, built for the ESP32):
 
   ```
