@@ -24,7 +24,8 @@ public sealed class TestMapTests
         "somewhere/new.txt", "examples/pico-clock/Program.cs", "examples/esp32c5-blink/README.md", "targets/chip/esp32c5.json",
         "targets/board/uno.json", "chips/ch32v003.json", "samples/Square.cs", "tools/avr-sim/run.mjs",
         "tests/ChipSharp.Tests/Tir/TirBuilderTests.cs", "tools/test-map.json", "tests/ChipSharp.Tests/Support/Runner/RunReport.cs",
-        "tests/ChipSharp.Tests/Lowering/HostRun.cs",
+        "tests/ChipSharp.Tests/Lowering/HostRun.cs", "src/ChipSharp.Simulators/Esp32c5/Esp32c5Ledc.cs",
+        "src/ChipSharp.Simulators/Esp32c5/Esp32c5Systimer.cs",
     ];
 
     /// <summary>What test.ps1 -Explain says of those, and of one file of each kind the repository has.</summary>
@@ -82,6 +83,8 @@ public sealed class TestMapTests
     [InlineData("chips/ch32v003.json", "ch32v003")]
     [InlineData("samples/Square.cs", "\"Square\"")]
     [InlineData("tools/avr-sim/run.mjs", "avr")]
+    [InlineData("src/ChipSharp.Simulators/Esp32c5/Esp32c5Ledc.cs", "esp32s3-devkitc")]
+    [InlineData("src/ChipSharp.Simulators/Esp32c5/Esp32c5Systimer.cs", "Esp32s3StrictPeripheralTests")]
     public async Task A_file_runs_the_tests_its_rule_names(string file, string text)
     {
         Assert.Contains(text, (await Explain(file)).Texts ?? []);

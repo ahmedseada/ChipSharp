@@ -26,9 +26,10 @@ namespace ChipSharp.Components;
 /// <see cref="Tone"/> makes the pin a PWM output at the frequency (<see cref="Pwm.Output"/>) high for half of each
 /// period (<see cref="Pwm.PulseMicroseconds"/>, the half period rounded to the microsecond: <see cref="HalfPeriod"/>,
 /// 1136 us of 2273 at 440 Hz, a duty of 49.98%), whole numbers only, so it links no floating-point code on any chip;
-/// the same frequency again keeps sounding as it was, and another stops the PWM output and starts it again at that
-/// frequency (silent for the microseconds that takes). On the Raspberry Pi Pico any GPIO plays any pitch, but the two
-/// pins of a PWM slice (GPIO 2n and 2n + 1) share one frequency. On the Arduino Uno use pin 9: it makes any frequency
+/// the same frequency again keeps sounding as it was, and another is the PWM output's new frequency, with no stop
+/// between (on the Uno's pin 9 from the end of the period that sounds: no short pulse, no gap). On the Raspberry Pi Pico
+/// any GPIO plays any pitch, but the two pins of a PWM slice (GPIO 2n and 2n + 1) share one frequency. On the Arduino
+/// Uno use pin 9: it makes any frequency
 /// from 1 Hz to 10 kHz; pins 3, 5, 6 and 11 make a few fixed frequencies only, not tunes. A frequency the chip's PWM
 /// cannot make stops the program with a message that says so, as <see cref="Pwm.Output"/> does.
 /// </para>
@@ -82,13 +83,6 @@ public struct Buzzer
         if (_pin == 0 || hertz == _hertz)
         {
             return;
-        }
-
-        if (_hertz != 0)
-        {
-            // another pitch: stopped first, so its timer starts afresh (on the Uno, pin 9 changed to another frequency
-            // while it runs makes one short pulse first)
-            Pwm.Stop(_pin - 1);
         }
 
         Pwm.Output(_pin - 1, hertz);

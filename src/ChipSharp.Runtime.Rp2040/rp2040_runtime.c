@@ -8,8 +8,9 @@
 //                                      system PLL (clk_sys = clk_peri = 125 MHz, clk_ref = 12 MHz), the
 //                                      watchdog tick generator (the timer counts microseconds), and GPIO and
 //                                      timer taken out of reset
-//   ChipSharp_Runtime_Pin...           ChipSharp.Hardware.Pin: GPIO 0-29 through SIO (Output or Input first, then
-//                                      Write, Toggle, Read; Input with no pull, or the pad's pull-up or pull-down); other pin numbers are ignored
+//   ChipSharp_Runtime_Pin...           ChipSharp.Hardware.Pin: GPIO 0-29 through SIO (Output or Input, Write, Toggle,
+//                                      Read; a Write before Output sets the level it starts at; Input with no pull, or
+//                                      the pad's pull-up or pull-down); other pin numbers are ignored
 //   ChipSharp_Runtime_PinLow, Release, Pin.Low and Pin.Release (SIO drives the pin low, or lets go and the pad pulls it
 //   ChipSharp_Runtime_PinPulseIn       up), Pin.PulseIn (SIO's input and the timer's microseconds, polled)
 //   ChipSharp_Runtime_Delay...         ChipSharp.Hardware.Timing: sleeps on timer alarm 0 (TIMER_IRQ_0, IRQ 0); watches
@@ -226,7 +227,10 @@ static void select_function(int pin, unsigned int function)
     REG(IO_BANK0_GPIO_CTRL(pin)) = function;
 }
 
-// Pin.Output: SIO drives the pin, low until written.
+// Pin.Output: SIO drives the pin at the level of its GPIO_OUT bit, which this leaves as it is: an output keeps its level
+// (it is never let go on the way), and a pin made one drives the level last written (low from start-up), so a Write
+// before Output sets the level it starts at. SIO's output enable first, then the pin SIO's: a pin another function had
+// (PWM, a UART) goes straight to that level.
 void ChipSharp_Runtime_PinOutput(int pin)
 {
     if (!is_pin(pin))
@@ -234,11 +238,8 @@ void ChipSharp_Runtime_PinOutput(int pin)
         return;
     }
 
-    unsigned int mask = 1u << pin;
-    REG(SIO_GPIO_OE_CLR) = mask;
-    REG(SIO_GPIO_OUT_CLR) = mask;
+    REG(SIO_GPIO_OE_SET) = 1u << pin;
     select_function(pin, FUNCTION_SIO);
-    REG(SIO_GPIO_OE_SET) = mask;
 }
 
 // Pin.Input: SIO stops driving the pin, with no pull-up or pull-down (the pad's reset has a pull-down on); Read reads it.
@@ -267,7 +268,7 @@ void ChipSharp_Runtime_PinInputPull(int pin, int pull)
     }
 }
 
-// A bool arrives as an int; anything but 0 is high.
+// A bool arrives as an int; anything but 0 is high. GPIO_OUT's bit: an output's level at once, an input's for Output.
 void ChipSharp_Runtime_PinWrite(int pin, int high)
 {
     if (!is_pin(pin))

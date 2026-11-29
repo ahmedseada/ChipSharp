@@ -47,8 +47,11 @@
         "ESP32_and_ESP32_S3", "contract:", "measurements:"] },
 
     // chipsim (the PFS154, the STM8S103, the ESP32-C5, the CH32V003, the ESP32 and ESP32-S3): by chip, its devices for every
-    // chip it has
-    { "paths": ["src/ChipSharp.Simulators/Esp32c5/**"], "tests": ["esp32c5", "simulators:", "measurements:"] },
+    // chip it has. The ESP32-C5's models of the LEDC, I2C, SPI and SYSTIMER are the ESP32-S3's too (EspS3Peripherals,
+    // EspXtensaChip): the S3's cases (its board's) and its classes that run in chipsim
+    { "paths": ["src/ChipSharp.Simulators/Esp32c5/**"], "tests": ["esp32c5", "simulators:", "measurements:", "esp32s3-devkitc",
+        "Esp32s3ChipsimTests", "Esp32s3ComponentsTests", "Esp32s3ExampleTests", "Esp32s3PeripheralTests",
+        "Esp32s3StrictPeripheralTests"] },
     { "paths": ["src/ChipSharp.Simulators/Ch32v003/**"], "tests": ["ch32v003", "qingke", "simulators:", "measurements:"] },
     { "paths": ["src/ChipSharp.Simulators/RiscV/**"], "tests": ["esp32c5", "ch32v003", "riscv", "qingke", "simulators:", "measurements:"] },
     { "paths": ["src/ChipSharp.Simulators/Pdk14/**"], "tests": ["padauk", "pfs154", "pdk14", "simulators:", "measurements:"] },

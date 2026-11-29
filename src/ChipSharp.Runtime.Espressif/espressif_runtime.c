@@ -9,7 +9,8 @@
 //                                      SYSTIMER's unit 0 counting and its alarms 0 and 1 ready, then interrupts on; the
 //                                      CPU's clock is left as it was found
 //   ChipSharp_Runtime_Pin...           ChipSharp.Hardware.Pin: the chip's GPIO pins through the GPIO matrix and the IO
-//                                      MUX (Output or Input first, then Write, Toggle, Read; other numbers are ignored)
+//                                      MUX (Output or Input, Write, Toggle, Read; a Write before Output sets the level
+//                                      it starts at; other numbers are ignored)
 //   ChipSharp_Runtime_PinLow, Release, Pin.Low and Pin.Release (the GPIO block drives the pin low, or lets go and the
 //   ChipSharp_Runtime_PinPulseIn       pad pulls it up), Pin.PulseIn (GPIO_IN polled, SYSTIMER's count at each edge)
 //   ChipSharp_Runtime_Delay...         ChipSharp.Hardware.Timing: the core sleeps until SYSTIMER's alarm 0 (polls its
@@ -71,7 +72,9 @@ static void select_gpio(int pin)
     ESP_GPIO_OUT_SEL(pin) = ESP_SIMPLE_GPIO_OUTPUT;
 }
 
-// Pin.Output: the GPIO block drives the pin, low until written.
+// Pin.Output: the GPIO block drives the pin at the level of its GPIO_OUT bit, which this leaves as it is, as ESP-IDF's
+// gpio_set_direction does: an output keeps its level (GPIO_ENABLE's bit is never cleared on the way), and a pin made one
+// drives the level last written (low from start-up), so a Write before Output sets the level it starts at.
 void ChipSharp_Runtime_PinOutput(chipsharp_i32 pin)
 {
     if (!esp_is_pin(pin))
@@ -79,11 +82,8 @@ void ChipSharp_Runtime_PinOutput(chipsharp_i32 pin)
         return;
     }
 
-    unsigned int mask = ESP_GPIO_BIT(pin);
-    ESP_GPIO(GPIO_ENABLE_W1TC, GPIO_ENABLE1_W1TC, pin) = mask;
-    ESP_GPIO(GPIO_OUT_W1TC, GPIO_OUT1_W1TC, pin) = mask;
     select_gpio(pin);
-    ESP_GPIO(GPIO_ENABLE_W1TS, GPIO_ENABLE1_W1TS, pin) = mask;
+    ESP_GPIO(GPIO_ENABLE_W1TS, GPIO_ENABLE1_W1TS, pin) = ESP_GPIO_BIT(pin);
 }
 
 // Pin.Input: the GPIO block stops driving the pin and no pull is on it (IO MUX FUN_WPU and FUN_WPD cleared, whatever the
@@ -119,7 +119,7 @@ void ChipSharp_Runtime_PinInputPull(chipsharp_i32 pin, chipsharp_i32 pull)
     }
 }
 
-// A bool arrives as an int; anything but 0 is high.
+// A bool arrives as an int; anything but 0 is high. GPIO_OUT's bit: an output's level at once, an input's for Output.
 void ChipSharp_Runtime_PinWrite(chipsharp_i32 pin, chipsharp_i32 high)
 {
     if (!esp_is_pin(pin))
