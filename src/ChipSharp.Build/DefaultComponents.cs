@@ -17,7 +17,9 @@ using ChipSharp.Runtime.ArmV6M;
 using ChipSharp.Runtime.Atmega328p;
 using ChipSharp.Runtime.Avr;
 using ChipSharp.Runtime.Ch32v003;
+using ChipSharp.Runtime.Esp32;
 using ChipSharp.Runtime.Esp32c5;
+using ChipSharp.Runtime.Esp32s3;
 using ChipSharp.Runtime.Pdk14;
 using ChipSharp.Runtime.Pfs154;
 using ChipSharp.Runtime.Riscv32;
@@ -25,6 +27,7 @@ using ChipSharp.Runtime.Rp2040;
 using ChipSharp.Runtime.Stm8;
 using ChipSharp.Runtime.Stm8s103;
 using ChipSharp.Runtime.Windows;
+using ChipSharp.Runtime.Xtensa;
 using ChipSharp.Toolchain.Clang;
 using ChipSharp.Toolchain.Sdcc;
 
@@ -81,6 +84,9 @@ public static class DefaultComponents
             .Register(new Esp32c5Runtime())         // runtime "esp32c5": the ESP32-C5-DevKitC-1, on the runtime "riscv32"
             .Register(Riscv32Runtime.Embedded())    // runtime "riscv32e": any RV32E chip (16 registers, no M)
             .Register(new Ch32v003Runtime())        // runtime "ch32v003": WCH's CH32V003 evaluation board, on "riscv32e"
+            .Register(new XtensaRuntime())          // runtime "xtensa": any Xtensa chip with the windowed ABI (LX6, LX7)
+            .Register(new Esp32Runtime())           // runtime "esp32": the ESP32-DevKitC, on the runtime "xtensa"
+            .Register(new Esp32s3Runtime())         // runtime "esp32s3": the ESP32-S3-DevKitC-1, on the runtime "xtensa"
             .Register(new Pdk14Runtime())           // runtime "pdk14": any Padauk PDK14 chip (PFS154), through SDCC
             .Register(new Pfs154Runtime())          // runtime "pfs154": a PFS154 on its own, on the runtime "pdk14"
             .Register(new Stm8Runtime())            // runtime "stm8": any STM8 chip, through SDCC

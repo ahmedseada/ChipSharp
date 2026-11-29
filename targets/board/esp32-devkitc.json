@@ -1,0 +1,12 @@
+{
+  // Espressif ESP32-DevKitC V4 (docs.espressif.com/projects/esp-idf/en/latest/esp32/hw-reference/esp32/get-started-devkitc.html)
+  // with an ESP32-WROOM-32 module (an ESP32-D0WDQ6, or -D0WD-V3 on the WROOM-32E, and 4 MB of SPI flash on GPIO 6-11,
+  // which are the module's and not the board's), a 40 MHz crystal, a USB-to-UART bridge (CP2102, or CH9102 on later
+  // boards) on UART0 (GPIO 1 TX, GPIO 3 RX), through which esptool flashes the board (it resets the chip into the ROM's
+  // download mode with the bridge's DTR and RTS), the EN button (reset) and the Boot button (GPIO 0, held low at reset:
+  // the download mode). No LED a program can switch: the board's one LED is its power LED.
+  "name": "esp32-devkitc",
+  "inherits": "esp32",
+  // the CPU's clock: the crystal's 40 MHz, as the ROM leaves it after a power-on reset (targets/chip/esp32.json)
+  "clockHz": 40000000
+}

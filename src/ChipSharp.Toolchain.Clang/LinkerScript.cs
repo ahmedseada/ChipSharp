@@ -28,6 +28,8 @@ namespace ChipSharp.Toolchain.Clang;
 /// functions that check the stack stop the program with "Stack overflow." below it</description></item>
 /// <item><term>__global_pointer$</term><description>on a RISC-V chip, what the start-up puts in gp: 0x800 bytes into
 /// the small variables (.sdata), as RISC-V's ABI has it</description></item>
+/// <item><term>__chipsharp_code_end</term><description>the end of the code in the code region, on a chip whose data
+/// region is the same memory ("link.dataAfterCode")</description></item>
 /// </list>
 /// The link fails, saying why, when a head section is not exactly its size; when the program does not fit, ld.lld says
 /// by how much each region overflowed (see <see cref="MemoryOverflow"/>).
@@ -47,6 +49,15 @@ namespace ChipSharp.Toolchain.Clang;
 /// <item>Clang's AVR code names avr-gcc's start-up routines __do_copy_data and __do_clear_bss in every file with .data
 /// or .bss, without calling them: they need not exist, as the runtime copies .data and clears .bss itself.</item>
 /// </list>
+/// </para>
+/// <para>
+/// An Xtensa chip (<see cref="ChipSettings.IsXtensa"/>) has each function's literals (.literal.*, which its L32R
+/// instructions load, from up to 256 KB before them) with the code, in the order of the input files, so that each
+/// function's literals come right before it. The ESP32s fetch instructions from their instruction bus alone and load
+/// bytes from their data bus alone, so their constants are in the data region ("link.constants") and .data is loaded
+/// where it runs, as the boot ROM loads every section there ("link.dataLoad" the data region). On the ESP32-S3 the two
+/// regions are one SRAM seen at two addresses ("link.dataAfterCode"): the constants, and so everything after them in the
+/// data region, start at the data-bus address of the code's end.
 /// </para>
 /// </remarks>
 internal static class LinkerScript
@@ -80,6 +91,9 @@ internal static class LinkerScript
 
     /// <summary>The section an AVR's constants in flash go in (address space 1: .progmem.data and the like).</summary>
     public const string AvrFlashConstants = ".progmem";
+
+    /// <summary>The end of the code in the code region (the vectors, the head sections and .text).</summary>
+    public const string CodeEnd = "__chipsharp_code_end";
 
     public static string Write(TargetDescription target, ChipSettings settings)
     {
@@ -178,20 +192,54 @@ internal static class LinkerScript
     {
         line(settings.IsRiscV
             ? "  /* the trap entry, which mtvec points at: every exception, and every interrupt (the runtime's dispatch) */"
-            : "  /* the vector table: the initial stack pointer, the reset handler, then the other exception handlers */");
+            : settings.IsXtensa
+                ? "  /* the vectors, which VECBASE points at: the window overflow and underflow handlers, then the interrupts' and the exceptions' */"
+                : "  /* the vector table: the initial stack pointer, the reset handler, then the other exception handlers */");
         line($"  .vectors : ALIGN({Hex(settings.VectorAlign)})");
         line("  {");
         line("    KEEP(*(.vectors))");
         line($"  }} > {code}");
         line("");
+        var constants = settings.ConstantsRegion.Name;
         line("  .text :");
         line("  {");
-        line("    *(.text .text.*)");
-        line(settings.IsRiscV ? "    *(.rodata .rodata.* .srodata .srodata.*)" : "    *(.rodata .rodata.*)");
+        line(settings.IsXtensa
+            ? "    /* each function's literals (L32R's), then the function: the order of the input files */\n" +
+              "    *(.literal .literal.* .text .text.*)"
+            : "    *(.text .text.*)");
+        if (constants == code)
+        {
+            line(settings.IsRiscV ? "    *(.rodata .rodata.* .srodata .srodata.*)" : "    *(.rodata .rodata.*)");
+        }
+
         line("    . = ALIGN(4);");
+        if (settings.DataAfterCode)
+        {
+            line($"    {CodeEnd} = .;");
+        }
+
         line($"  }} > {code}");
         line("");
-        if (!settings.IsRiscV)
+        if (constants != code)
+        {
+            // the constants in a region of their own (the ESP32s' data bus): where the code region's memory is the data
+            // region's too (link.dataAfterCode), from the data address of the code's end
+            line(settings.DataAfterCode
+                ? $"  /* the constants: in {constants} (link.constants), which is {code}'s memory seen at other addresses " +
+                  $"(link.dataAfterCode): after the code's bytes */"
+                : $"  /* the constants: in {constants} (link.constants) */");
+            line(settings.DataAfterCode
+                ? $"  .rodata ALIGN(ORIGIN({data}) + ({CodeEnd} - ORIGIN({code})), 4) :"
+                : "  .rodata : ALIGN(4)");
+            line("  {");
+            line("    __chipsharp_constants_start = .;");
+            line("    *(.rodata .rodata.*)");
+            line("    . = ALIGN(4);");
+            line($"  }} > {constants}");
+            line("");
+        }
+
+        if (!settings.IsRiscV && !settings.IsXtensa)
         {
             line("  .ARM.exidx :");
             line("  {");
@@ -200,9 +248,14 @@ internal static class LinkerScript
             line("");
         }
 
+        // .data's starting values loaded where it is: in the code's region with the code, or the data region itself
+        // when the target says (link.dataLoad), as a boot ROM that loads every section where it runs does
+        var loadedInPlace = settings.DataLoad is { } load && load.Name == data && data != code;
         line(code == data
             ? $"  /* variables with a starting value: in {data}, loaded there with the code */"
-            : $"  /* variables with a starting value: in {data}, their starting values in {code}, copied at start-up */");
+            : loadedInPlace
+                ? $"  /* variables with a starting value: in {data}, loaded there (link.dataLoad) */"
+                : $"  /* variables with a starting value: in {data}, their starting values in {code}, copied at start-up */");
         line("  .data : ALIGN(4)");
         line("  {");
         line($"    {DataStart} = .;");
@@ -220,7 +273,7 @@ internal static class LinkerScript
 
         line("    . = ALIGN(4);");
         line($"    {DataEnd} = .;");
-        line($"  }} > {data} AT > {code}");
+        line(loadedInPlace ? $"  }} > {data}" : $"  }} > {data} AT > {code}");
         line($"  {DataLoad} = LOADADDR(.data);");
         line("");
         line("  /* variables that start at zero, zeroed at start-up */");
@@ -232,7 +285,7 @@ internal static class LinkerScript
         line($"    {BssEnd} = .;");
         line($"  }} > {data}");
         line("");
-        if (code != data)
+        if (code != data && !loadedInPlace)
         {
             // the live loader's store (chipsharp_live.h): flash an interpreter firmware keeps uploaded programs in, after
             // everything the image has there; only a firmware with the loader has any, and the image leaves it out

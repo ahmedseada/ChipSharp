@@ -1,0 +1,75 @@
+{
+  // Xtensa, 32 bits, with the windowed register option and its ABI: Espressif's ESP32 (an LX6 core) and ESP32-S3 (an
+  // LX7). Milestone Xtensa. The llvm code generator, Espressif's clang and ld.lld (LLVM's own releases have no Xtensa:
+  // "clang.llvm" below), and the runtime "xtensa" (src/ChipSharp.Runtime.Xtensa: the vectors at VECBASE with the window
+  // overflow and underflow handlers the windowed ABI needs, the level-1 interrupt and exception entry, start-up, the
+  // 64-bit division and the double arithmetic clang calls, how a program stops); a chip's file (esp32.json, esp32s3.json)
+  // adds its runtime, its "cpu", memory and capabilities.
+  //
+  // The windowed ABI (Xtensa ISA Reference Manual, "Windowed Register Option" and "Windowed Register Usage"; LLVM's and
+  // GCC's default for these cores, __XTENSA_WINDOWED_ABI__): 64 physical address registers (XCHAL_NUM_AREGS, ESP-IDF's
+  // core-isa.h of both chips), of which a function sees 16, a0-a15; a call8 (or callx8) rotates the window by 8 so that
+  // the callee's a0-a7 are its caller's a8-a15 (a0 the return address, a1 the stack pointer, a2-a7 the arguments, a2-a5
+  // the result), its ENTRY allocates its frame, RETW rotates back. A frame whose registers are needed again by a deeper
+  // call is spilled to its stack by the window overflow exception (VECBASE + 0x00, 0x80, 0x100 for call4, call8 and
+  // call12 frames) and reloaded by the window underflow one (0x40, 0xc0, 0x140) when its callee returns; the 16 bytes
+  // below every stack pointer are the base save area of the caller's a0-a3, which nothing else may use. Arguments and
+  // results that are float or double are passed in the address registers, as integers (clang's and LLVM's soft-float
+  // calling convention, with or without the FPU), so the program's LLVM code and the runtime's C agree.
+  "name": "xtensa",
+  "backend": "llvm",
+  "toolchain": "clang",
+  "runtime": "xtensa",
+  // clang's name (Espressif's toolchain-clang-esp32.cmake gives --target=xtensa-esp-elf, which clang normalizes to this);
+  // a chip's file names its "cpu" (esp32, esp32s3): clang's -mcpu, which picks the core's options, the windowed ABI first
+  "triple": "xtensa-esp-unknown-elf",
+  "pointerSize": 4,
+  "endian": "little",
+  "capabilities": {
+    "hwMultiply": true,   // MUL32 and MUL32_HIGH (mull, muluh, mulsh): a 64-bit product is four of them
+    "hwDivide": true,     // DIV32 (quos, quou, rems, remu) on 32 bits; 64-bit division calls the runtime's __udivdi3 and friends
+    // a chip's file says: the ESP32's and the ESP32-S3's single-precision FPU (coprocessor 0); double is in software
+    // (compiler-rt's __adddf3 and friends) on both
+    "fpu": false,
+    "atomics": "none",    // S32C1I is there; ChipSharp's few atomic steps turn interrupts off around them (the heap's lock)
+    "unalignedAccess": false, // a chip's file says
+    "stackCheck": true,   // nothing stops a stack that runs into the variables: the functions that can recurse check
+                          // the stack pointer when they start (see LlvmStackChecks)
+    "heap": false,        // a chip's file says what it has
+    "console": false,
+    "clock": false
+  },
+  "clang": {
+    // The LLVM that has Xtensa: Espressif's (esp-clang, github.com/espressif/llvm-project, its esp-22.1.4 release or
+    // later), which this target's builds run instead of the installed LLVM: the ClangPath option if one is given, else
+    // the variable below (clang itself or its bin folder), else the folder below; its ld.lld is next to its clang
+    "llvm": {
+      "name": "Espressif's LLVM (esp-clang)",
+      "variable": "CHIPSHARP_ESP_CLANG",
+      "folder": "D:\\Tools\\esp-clang\\esp-clang\\bin",
+      "download": "https://github.com/espressif/llvm-project/releases (clang-esp-22.1.4_...-x86_64-w64-mingw32.tar.xz)"
+    },
+    // passed to clang after --target and -mcpu. No C library: the runtime provides what the compiler calls;
+    // -ffreestanding -fno-builtin keep its C from being turned into calls to memcpy and friends; no unwind tables
+    "flags": [
+      "-O2", "-ffreestanding", "-fno-builtin", "-nostdlib", "-fuse-ld=lld", "-ffunction-sections", "-fdata-sections",
+      "-fno-unwind-tables", "-fno-asynchronous-unwind-tables", "-Wno-override-module"
+    ]
+  },
+  "link": {
+    "entry": "chipsharp_reset",   // in the runtime: where the chip's boot ROM jumps once it has loaded the program
+    "code": "iram",               // the vectors and the code; a chip's file says which memory that is
+    "data": "dram",               // constants, variables and the stack, which starts at the end of the region
+    "stack": "8K",
+    // the vectors (section .vectors), which VECBASE points at: 0x400 bytes, the last vector, the double exception's, at
+    // 0x3c0 (XCHAL_DOUBLEEXC_VECOFS); VECBASE is kept 1 KB aligned
+    "vectorAlign": 1024,
+    // passed to ld.lld: drops every function and variable nothing uses; and 4-byte pages, so that ld.lld never maps the
+    // ELF's own headers into a loaded segment in the page below the lowest section (on the ESP32-S3 the constants start
+    // mid-page, right after the code's bytes: the headers' segment would be loaded over the code)
+    "flags": ["--gc-sections", "-z", "max-page-size=4"]
+  },
+  // the CPU's interrupts, 0-31 (XCHAL_NUM_INTERRUPTS): the dispatch of the level-1 interrupt entry has a handler for each,
+  // chipsharp_isr_irq<n>; a chip's file says which are level 1 ("xtensa.level1Interrupts")
+  "vectors": 32
+}
