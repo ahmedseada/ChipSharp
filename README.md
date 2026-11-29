@@ -2317,7 +2317,8 @@ The full list, with the pins and ranges, is [The ESP32 and ESP32-S3 limits](#the
   ROM's regi2c functions, which the runtime does not call, and fits the readings to eFuse values; a reading may be some
   percent off, with an offset near 0 V. The ESP32's is calibrated by its eFuses' Vref alone.
 - **The ESP32 has no temperature sensor:** `chipsharp check` refuses `Adc.Temperature` (`"adcTemperature": false`), and a
-  call it cannot see stops the program with a `PlatformNotSupportedException`. The S3's is read as the chip starts it.
+  call it cannot see stops the program with a `PlatformNotSupportedException`. The S3's has one, read in the range the
+  chip starts with (offset 0's: within a few degrees from -10 to 80 C).
 - **-0.0 to an unsigned integer:** a `float` becomes an unsigned integer through the FPU's UTRUNC.S, which the Xtensa ISA
   reference gives 0x80000000 for a negative input, while Espressif's QEMU and chipsim give 0 for -0.0, and what the
   chips' FPU does is not documented. The code generator makes -0.0 +0.0 before each such conversion on Xtensa (a
