@@ -20,8 +20,8 @@ namespace ChipSharp.Simulators.Esp32;
 /// PRE_DIV_CNT and SYSTEM_CPU_PER_CONF's CPUPERIOD_SEL and PLL_FREQ_SEL: XTAL 40 MHz over PRE_DIV_CNT + 1, or the PLL's
 /// 80, 160 or 240 MHz, APB 80 MHz on the PLL and the CPU's clock otherwise; printed as "CPU clock 240 MHz"), and on the
 /// S3 SYSTIMER and the USB Serial/JTAG console (the ESP32-C5's models: the same IP). The other peripheral registers only
-/// keep what is written. An access of any other address is a bus error: the load/store error exception (an instruction
-/// fetch error for a fetch); a byte or halfword access of an instruction-bus address (IRAM, the flash's instruction
+/// keep what is written. An access of any other address is a bus error: the load/store PIF address error exception (an
+/// instruction PIF address error for a fetch; a store to the flash or the ROM a load/store error); a byte or halfword access of an instruction-bus address (IRAM, the flash's instruction
 /// range) is a load/store error and an unaligned word one a load/store alignment error, as on the chips; a byte or
 /// halfword access of a peripheral register reads, or writes, the whole word.
 /// <para>
@@ -281,7 +281,7 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
             return value;
         }
 
-        throw new XtensaBusError(address, XtensaCpu.LoadStoreError,
+        throw new XtensaBusError(address, XtensaCpu.InstrPifAddressError,
             string.Create(CultureInfo.InvariantCulture, $"no instruction memory at 0x{address:x8}"));
     }
 
@@ -393,7 +393,7 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
             return 0; // the ROM's data: the simulator has no copy of it
         }
 
-        throw new XtensaBusError(address, XtensaCpu.LoadStoreError,
+        throw new XtensaBusError(address, XtensaCpu.LoadStorePifAddressError,
             string.Create(CultureInfo.InvariantCulture, $"nothing at 0x{address:x8}"));
     }
 
@@ -407,7 +407,9 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
             return;
         }
 
-        throw new XtensaBusError(address, XtensaCpu.LoadStoreError, string.Create(CultureInfo.InvariantCulture,
+        var readOnly = EspXtensaMap.In(address, _map.FlashData) || EspXtensaMap.In(address, _map.FlashInstruction) ||
+            EspXtensaMap.In(address, _map.RomData) || EspXtensaMap.In(address, _map.RomInstruction);
+        throw new XtensaBusError(address, readOnly ? XtensaCpu.LoadStoreError : XtensaCpu.LoadStorePifAddressError, string.Create(CultureInfo.InvariantCulture,
             $"{(EspXtensaMap.In(address, _map.FlashData) || EspXtensaMap.In(address, _map.FlashInstruction) ? "a store to the flash's read-only mapping" : EspXtensaMap.In(address, _map.RomData) || EspXtensaMap.In(address, _map.RomInstruction) ? "a store to the ROM" : "nothing")} at 0x{address:x8}"));
     }
 

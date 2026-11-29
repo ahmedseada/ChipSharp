@@ -1,4 +1,4 @@
-﻿namespace ChipSharp.Simulators.Xtensa;
+namespace ChipSharp.Simulators.Xtensa;
 
 /// <summary>
 /// The single-precision arithmetic of the Xtensa Floating-Point Coprocessor as the ESP32 and ESP32-S3 have it (the DFPU,
@@ -8,7 +8,7 @@
 /// <see cref="DivideByZero"/>, <see cref="Invalid"/>); no exceptions are taken. A result is computed exactly and rounded
 /// once (MADD.S and MSUB.S are fused). NaNs: a signaling NaN operand raises Invalid; a NaN operand gives a NaN result,
 /// quieted (bit 22 set): of two operands the second's when it is one, else the first's; of MADD.S's three the
-/// accumulator's, then the second factor's, then the first's; an invalid operation (inf - inf, 0 Ã— inf, sqrt of a
+/// accumulator's, then the second factor's, then the first's; an invalid operation (inf - inf, 0 × inf, sqrt of a
 /// negative) gives the default NaN, 0x7FC0_0000. Values are their bit patterns.
 /// </summary>
 public static class XtensaFloat
@@ -46,7 +46,7 @@ public static class XtensaFloat
         return AddSigned(a, b ^ SignBit, mode, ref flags);
     }
 
-    /// <summary>a Ã— b.</summary>
+    /// <summary>a × b.</summary>
     public static uint Multiply(uint a, uint b, int mode, ref int flags)
     {
         if (IsNaN(a) || IsNaN(b))
@@ -77,7 +77,7 @@ public static class XtensaFloat
     }
 
     /// <summary>
-    /// accumulator + a Ã— b (or - a Ã— b, <paramref name="negateProduct"/>), rounded once: MADD.S and MSUB.S.
+    /// accumulator + a × b (or - a × b, <paramref name="negateProduct"/>), rounded once: MADD.S and MSUB.S.
     /// </summary>
     public static uint MultiplyAdd(uint accumulator, uint a, uint b, bool negateProduct, int mode, ref int flags)
     {
@@ -121,7 +121,7 @@ public static class XtensaFloat
 
         if (IsZero(a) || IsZero(b))
         {
-            // the product is an exact zero: accumulator + (Â±0)
+            // the product is an exact zero: accumulator + (±0)
             return AddSigned(accumulator, productSign, mode, ref flags);
         }
 
@@ -188,7 +188,7 @@ public static class XtensaFloat
         return RoundPack(sign != 0, ea - 39 - eb, quotient | jam, mode, ref flags);
     }
 
-    /// <summary>âˆša (MKSADJ.S's model).</summary>
+    /// <summary>√a (MKSADJ.S's model).</summary>
     public static uint SquareRoot(uint a, int mode, ref int flags)
     {
         if (IsNaN(a))
@@ -218,14 +218,16 @@ public static class XtensaFloat
         }
 
         var (m, e) = Unpack(a);
-        if ((e & 1) != 0)
+
+        // the significand (a subnormal's too) up to bit 60 or 61, the exponent left even: a root of 31 bits
+        var shift = 61 - Bits(m);
+        if (((e - shift) & 1) != 0)
         {
-            m <<= 1;
-            e--;
+            shift++;
         }
 
-        // m < 2^25: scale it by 2^36 (an even power) for 30 bits of root
-        var scaled = m << 36;
+        var scaled = m << shift;
+        e -= shift;
         var root = (ulong)Math.Sqrt(scaled);
         while (root * root > scaled)
         {
@@ -238,7 +240,7 @@ public static class XtensaFloat
         }
 
         var jam = root * root != scaled ? 1UL : 0;
-        return RoundPack(false, (e - 36) / 2, root | jam, mode, ref flags);
+        return RoundPack(false, e / 2, root | jam, mode, ref flags);
     }
 
     /// <summary>A 32-bit integer (signed, or not) over 2^<paramref name="scale"/>: FLOAT.S, UFLOAT.S.</summary>
@@ -250,7 +252,7 @@ public static class XtensaFloat
     }
 
     /// <summary>
-    /// <paramref name="a"/> Ã— 2^<paramref name="scale"/> as a signed 32-bit integer, rounded by <paramref name="mode"/>:
+    /// <paramref name="a"/> × 2^<paramref name="scale"/> as a signed 32-bit integer, rounded by <paramref name="mode"/>:
     /// ROUND.S, TRUNC.S, FLOOR.S, CEIL.S. Out of range (or infinite) it saturates, a NaN gives 0x7FFF_FFFF; both raise
     /// Invalid.
     /// </summary>
@@ -263,6 +265,7 @@ public static class XtensaFloat
         }
 
         var negative = (a & SignBit) != 0;
+        ScaleFlags(a, scale, ref flags);
         if (!ToMagnitude(a, scale, mode, ref flags, out var magnitude, out var exact))
         {
             flags |= Invalid;
@@ -280,7 +283,7 @@ public static class XtensaFloat
     }
 
     /// <summary>
-    /// <paramref name="a"/> Ã— 2^<paramref name="scale"/> as an unsigned 32-bit integer, toward zero: UTRUNC.S. Above
+    /// <paramref name="a"/> × 2^<paramref name="scale"/> as an unsigned 32-bit integer, toward zero: UTRUNC.S. Above
     /// 0xFFFF_FFFF it saturates, a NaN gives 0xFFFF_FFFF (Invalid); a negative value converts as TRUNC.S does, and
     /// raises Invalid unless it truncates to 0.
     /// </summary>
@@ -300,6 +303,7 @@ public static class XtensaFloat
             return result;
         }
 
+        ScaleFlags(a, scale, ref flags);
         if (!ToMagnitude(a, scale, mode, ref flags, out var magnitude, out var exact) || magnitude > uint.MaxValue)
         {
             flags |= Invalid;
@@ -335,7 +339,23 @@ public static class XtensaFloat
         static long Key(uint v) => (v & SignBit) != 0 ? -(long)(v & 0x7FFF_FFFF) : v;
     }
 
-    /// <summary>The magnitude of a Ã— 2^scale rounded to an integer; false when it is infinite or too big to count.</summary>
+    /// <summary>
+    /// The flags of scaling a finite <paramref name="a"/> by 2^<paramref name="scale"/> before the conversion, as the FPU
+    /// (and QEMU's scalbn) does: past the largest float it overflows (Overflow, Inexact), and converts as infinity then.
+    /// </summary>
+    private static void ScaleFlags(uint a, int scale, ref int flags)
+    {
+        if (!IsInfinity(a) && !IsZero(a) && !IsNaN(a))
+        {
+            var (m, e) = Unpack(a);
+            if (e + Bits(m) - 1 + scale > 127)
+            {
+                flags |= Overflow | Inexact;
+            }
+        }
+    }
+
+    /// <summary>The magnitude of a × 2^scale rounded to an integer; false when it is infinite or too big to count.</summary>
     private static bool ToMagnitude(uint a, int scale, int mode, ref int flags, out ulong magnitude, out bool exact)
     {
         exact = true;
@@ -443,7 +463,7 @@ public static class XtensaFloat
         return SumRounded((a & SignBit) != 0, ma, ea, (b & SignBit) != 0, mb, eb, mode, ref flags);
     }
 
-    /// <summary>(Â±ma Ã— 2^ea) + (Â±mb Ã— 2^eb), both non-zero, rounded once.</summary>
+    /// <summary>(±ma × 2^ea) + (±mb × 2^eb), both non-zero, rounded once.</summary>
     private static uint SumRounded(bool signA, ulong ma, int ea, bool signB, ulong mb, int eb, int mode, ref int flags)
     {
         // the bigger one (by its top bit) at bit 61, the other aligned to it, the bits shifted out jammed into bit 0
@@ -490,7 +510,7 @@ public static class XtensaFloat
     private static int Bits(ulong value) => 64 - System.Numerics.BitOperations.LeadingZeroCount(value);
 
     /// <summary>
-    /// Â±<paramref name="m"/> Ã— 2^<paramref name="e"/> (m non-zero, below 2^63; its bit 0 may hold jammed bits) rounded to
+    /// ±<paramref name="m"/> × 2^<paramref name="e"/> (m non-zero, below 2^63; its bit 0 may hold jammed bits) rounded to
     /// binary32 by <paramref name="mode"/>, with its flags. <paramref name="carry"/>: m may have its bit 63 set.
     /// </summary>
     private static uint RoundPack(bool negative, int e, ulong m, int mode, ref int flags, bool carry = false)
@@ -580,7 +600,7 @@ public static class XtensaFloat
             kept++;
         }
 
-        // rounding carried it to 2^24 Ã— 2^(e + drop): 2^-126 when the top bit was at -127
+        // rounding carried it to 2^24 × 2^(e + drop): 2^-126 when the top bit was at -127
         return !(kept >> 24 != 0 && e + bits - 1 == -127);
     }
 }

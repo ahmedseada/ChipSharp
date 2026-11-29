@@ -1,4 +1,4 @@
-﻿namespace ChipSharp.Simulators.Xtensa;
+namespace ChipSharp.Simulators.Xtensa;
 
 /// <summary>The floating-point coprocessor's instructions (the ISA's 4.3.13; <see cref="XtensaFloat"/> for the arithmetic).</summary>
 public sealed partial class XtensaCpu

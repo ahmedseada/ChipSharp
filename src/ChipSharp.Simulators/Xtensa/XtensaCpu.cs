@@ -91,7 +91,8 @@ public sealed partial class XtensaCpu
 
     /// <summary>EXCCAUSE values (the ISA's Table 4-64).</summary>
     public const int IllegalInstruction = 0, Syscall = 1, InstructionFetchError = 2, LoadStoreError = 3, Level1Interrupt = 4,
-        Alloca = 5, IntegerDivideByZero = 6, Privileged = 8, LoadStoreAlignment = 9, InstFetchProhibited = 20,
+        Alloca = 5, IntegerDivideByZero = 6, Privileged = 8, LoadStoreAlignment = 9, InstrPifAddressError = 14,
+        LoadStorePifAddressError = 15, InstFetchProhibited = 20,
         LoadProhibited = 28, StoreProhibited = 29, Coprocessor0Disabled = 32;
 
     /// <summary>The special registers' numbers.</summary>
@@ -612,6 +613,8 @@ public sealed partial class XtensaCpu
             IntegerDivideByZero => "an integer divide by zero",
             Privileged => "a privileged instruction",
             LoadStoreAlignment => "a load/store alignment error",
+            InstrPifAddressError => "an instruction PIF address error (no memory there)",
+            LoadStorePifAddressError => "a load/store PIF address error (no memory there)",
             InstFetchProhibited => "an instruction fetch prohibited",
             LoadProhibited => "a load prohibited",
             StoreProhibited => "a store prohibited",

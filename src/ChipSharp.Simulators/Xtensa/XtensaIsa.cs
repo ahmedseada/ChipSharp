@@ -21,6 +21,8 @@ public sealed partial class XtensaIsa
     {
         Name = name;
         FourByteFormat = fourByteFormat;
+        Patterns = [.. wide.Select(p => (p.Mask, p.Match, p.Op, 3)), .. narrowA.Select(p => (p.Mask, p.Match, p.Op, 2)),
+            .. narrowB.Select(p => (p.Mask, p.Match, p.Op, 2))];
         // the 24-bit patterns by op0, op1 and op2 (bits 0-3, 16-19, 20-23), each in the tables' order
         for (var key = 0; key < 4096; key++)
         {
@@ -57,6 +59,12 @@ public sealed partial class XtensaIsa
 
     /// <summary>The configuration's name, as clang's -mcpu takes it.</summary>
     public string Name { get; }
+
+    /// <summary>
+    /// Every pattern of the configuration, in decode order: the bits an opcode fixes (Mask) and their values (Match), its
+    /// operation and its length (3, or 2 for the narrow forms).
+    /// </summary>
+    public IReadOnlyList<(uint Mask, uint Match, XtensaOp Op, int Length)> Patterns { get; }
 
     /// <summary>Whether op0 14 and 15 start 4-byte instructions (the ESP32-S3's PIE), rather than none.</summary>
     public bool FourByteFormat { get; }

@@ -1,4 +1,4 @@
-﻿using System.Numerics;
+using System.Numerics;
 
 namespace ChipSharp.Simulators.Xtensa;
 
@@ -279,9 +279,14 @@ public sealed partial class XtensaCpu
                 if (s >= limit || t >= limit) goto overflow;
                 a[t] = (uint)(short)Load(a[s] + (imm8 << 1), 2);
                 break;
-            case XtensaOp.L32i or XtensaOp.L32ai:
+            case XtensaOp.L32i:
                 if (s >= limit || t >= limit) goto overflow;
                 a[t] = Load(a[s] + (imm8 << 2), 4);
+                break;
+            case XtensaOp.L32ai:
+                // acquire: an aligned word (the low address bits are ignored, as without the unaligned exception option)
+                if (s >= limit || t >= limit) goto overflow;
+                a[t] = Load((a[s] + (imm8 << 2)) & ~3u, 4);
                 break;
             case XtensaOp.L32iN:
                 if (s >= limit || t >= limit) goto overflow;
@@ -295,9 +300,13 @@ public sealed partial class XtensaCpu
                 if (s >= limit || t >= limit) goto overflow;
                 Store(a[s] + (imm8 << 1), 2, a[t]);
                 break;
-            case XtensaOp.S32i or XtensaOp.S32ri:
+            case XtensaOp.S32i:
                 if (s >= limit || t >= limit) goto overflow;
                 Store(a[s] + (imm8 << 2), 4, a[t]);
+                break;
+            case XtensaOp.S32ri:
+                if (s >= limit || t >= limit) goto overflow;
+                Store((a[s] + (imm8 << 2)) & ~3u, 4, a[t]);
                 break;
             case XtensaOp.S32iN:
                 if (s >= limit || t >= limit) goto overflow;
@@ -662,10 +671,11 @@ public sealed partial class XtensaCpu
             }
             case XtensaOp.Any4 or XtensaOp.All4 or XtensaOp.Any8 or XtensaOp.All8:
             {
+                // bs names a group of 4 (or 8) Boolean registers: its low bits are not part of it
                 var width = op is XtensaOp.Any4 or XtensaOp.All4 ? 4 : 8;
-                var mask = ((1u << width) - 1) << s;
-                var bits = _br & mask & 0xFFFF;
-                var result = op is XtensaOp.Any4 or XtensaOp.Any8 ? bits != 0 : bits == (mask & 0xFFFF) && (mask >> 16) == 0;
+                var mask = ((1u << width) - 1) << (s & -width);
+                var bits = _br & mask;
+                var result = op is XtensaOp.Any4 or XtensaOp.Any8 ? bits != 0 : bits == mask;
                 _br = (_br & ~(1u << t)) | ((result ? 1u : 0) << t);
                 break;
             }
