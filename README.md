@@ -604,7 +604,8 @@ The toolchain `sdcc`:
   a Padauk chip's word n at bytes 2n and 2n + 1, as the Easy PDK programmer reads it).
 - **The simulator, `chipsim`** (`src/ChipSharp.Simulators`, ChipSharp's own instruction-set simulators, in C#): `chipsim
   pfs154 Blink.ihx --ms 1000` (or `stm8s103`; `esp32c5` runs an `.elf` or an image, see [ESP32-C5](#esp32-c5);
-  `ch32v003` a `.bin`, `.hex` or `.elf`, see [The CH32V003 in chipsim](#the-ch32v003-in-chipsim); without installing,
+  `ch32v003` a `.bin`, `.hex` or `.elf`, see [The CH32V003 in chipsim](#the-ch32v003-in-chipsim); `esp32` and `esp32s3`
+  an `.elf` or an image, see [The ESP32 and the ESP32-S3 in chipsim](#the-esp32-and-the-esp32-s3-in-chipsim); without installing,
   `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`)
   runs a `.ihx` and prints what the Uno's simulator prints: every pin change (`[   12.000 ms] PA4 high`), UART1's lines
   (`UART1: Hello`) and baud rate, a timer's pin as PWM periods, what the buses do, and `stopped: <why>`.
@@ -1461,6 +1462,45 @@ What the CH32V003 does not do, and what has not been tried on a board. A limit a
 | Not used | The 24 MHz crystal (the HSI and the PLL make 48 MHz), DMA, the watchdogs, standby (the delays and the end sleep with `wfi`), the op-amp, the option bytes, the system bootloader, WCH's XW instructions |
 | A Wokwi part | There is none for the CH32V003: the examples have no `diagram.json`, and `chipsim ch32v003` runs them instead (each example's README gives the command) |
 | **Not yet tried on a real board** | Everything above runs in `chipsim ch32v003`, which follows WCH's manuals, and no CH32V003 has run a ChipSharp program yet: the start-up on silicon (the jump from the alias to the flash, mtvec's vectored mode, the clock's switch to the PLL), the PFIC and the interrupts' details (INTSYSCR cleared, no nesting, the trap entry's frame, `wfi` with SysTick's compare), flashing with wlink and minichlink (tested against stand-ins that print what the real tools print), the timing of I2C, SPI, the ADC and PWM (chipsim's cycles are the ESP32-C5 core's: WCH does not publish the V2A's), and the parts of the examples, among them the DS1307's 5 V |
+
+## The ESP32 and the ESP32-S3 in chipsim
+
+`chipsim esp32 Name.elf --ms 1000` (or `esp32s3`; an `.elf`, or an ESP image such as `Name.rom.bin`, checked as the ROM
+checks it) loads the image's segments where they go and starts the program as the ROM's loader leaves the chip when it
+calls the entry point, as measured on Espressif's QEMU with the chips' own ROMs: through `CALLX8` from a ROM frame (PS
+`WOE`, `CALLINC` 2, `UM`, level 0; WINDOWSTART holding only that frame; a1 the ROM's stack), VECBASE the ROM's vectors,
+INTENABLE 0, CPENABLE 0xFF; the ESP32 at XTAL's 40 MHz, the S3 at the PLL's 80 MHz; UART0 at 115200 baud; MWDT0 and the
+RTC watchdog in flash boot mode and the S3's super watchdog running (the program feeds or stops them, as ESP-IDF's
+start-up does). `src/ChipSharp.Simulators/Xtensa` is the core, `src/ChipSharp.Simulators/Esp32` the chips:
+
+- **The core** (`XtensaCpu`; `XtensaCore.Esp32`, the LX6, and `XtensaCore.Esp32s3`, the LX7) decodes with the
+  configurations' own tables (Tensilica's `xtensa-modules` for the `esp32` and `esp32s3` cores, as Espressif's QEMU has
+  them, flattened into field patterns: `XtensaIsa`) and runs the core ISA with every option both chips have: the narrow
+  forms, zero-overhead loops, MUL16, MUL32, MUL32_HIGH, DIV32, MAC16, NSA, MIN/MAX, SEXT, CLAMPS, the Boolean registers,
+  the conditional moves, S32C1I, THREADPTR, the S3's SALT and SALTU, and the single-precision FPU (an exact softfloat:
+  the four rounding modes, FSR's flags, subnormals, NaNs as QEMU propagates them; DIV0.S and the other division and
+  square-root steps as QEMU models them). The 64 windowed registers: CALL4/8/12, ENTRY, RETW, MOVSP, ROTW, every
+  register an instruction names checked against WINDOWSTART, the overflow and underflow exceptions through VECBASE to the
+  program's handlers, RFWO and RFWU. XEA2 exceptions (EPC1, EXCCAUSE, EXCVADDR, DEPC, the kernel, user and double
+  vectors), interrupts at levels 1-5 and the NMI (the interrupt matrix's lines, INTSET, INTCLEAR, CCOMPARE0-2), RFE,
+  RFI, region protection. `BREAK` is the failure stop, `WAITI` with no interrupt enabled above its level the halt; a
+  vector still in the ROM, or a call of the ROM, stops the run saying so. Cycles: one an instruction, two more for a
+  taken branch, a jump, a call or a return, one more for MULL, MULUH and MULSH, the divider's 2 to 18, an exception's 3,
+  a peripheral access 4; it runs some 75 million cycles a second. Not modelled: the S3's PIE (EE.*: decoded, illegal),
+  the ESP32's double-precision accelerator, the debug option, the caches.
+- **The peripherals**: GPIO and IO MUX (`GPIOn`: outputs through the matrix's simple GPIO output, inputs, pulls, INT_TYPE
+  to the GPIO and GPIO_NMI sources), UART0, TIMG0 and TIMG1 (their timers, alarms and MWDT), RTC_CNTL's watchdog (and
+  the S3's super watchdog), the interrupt matrix, FROM_CPU, the CPU's clock (`CPU clock 240 MHz`), and on the S3
+  SYSTIMER and the USB Serial/JTAG console (the ESP32-C5's models, the same IP). I2C, SPI, the ADC and LEDC come with the
+  runtimes (wave 1); the conformance suite has the slots `esp32-devkitc` and `esp32s3-devkitc`, skipped until then.
+- **Checked against Espressif's QEMU**, the independent reference (`tests/ChipSharp.Tests/Simulators`, Xtensa*): the
+  decoder against LLVM's disassembler for every opcode and 12 000 random words; some 1 870 cases a chip of every
+  instruction form, each on a random state (edge values, NaNs, subnormals, the rounding modes), printing what it changed,
+  its branch, its exception and a hash of memory, the same on both; esp-clang programs: every integer width's arithmetic
+  (2 688 results a chip, also against C's rules), the FPU's results and flags under each rounding mode, windowed calls
+  overflowing and underflowing through CALL4, CALL8 and CALL12, and the interrupts. Where chipsim follows the chips
+  rather than QEMU: S32C1I on internal RAM whatever ATOMCTL says (QEMU needs ATOMCTL's bypass field), a byte access of
+  the instruction bus (IRAM, the flash's instruction range) is a load/store error, WRMSK_EXPSTATE writes the masked bits.
 
 ## A new chip: one contract, one suite, chips as data
 

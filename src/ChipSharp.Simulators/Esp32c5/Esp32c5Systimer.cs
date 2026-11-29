@@ -8,8 +8,9 @@ namespace ChipSharp.Simulators.Esp32c5;
 /// the comparator: at the target in target mode (at once when it has passed, within 2^51), every period from the count
 /// at the load in period mode. An alarm sets INT_RAW's bit (INT_ENA, INT_CLR, INT_ST); INT_ST's bits are the interrupt
 /// sources SYSTIMER_TARGET0-2 (61-63). REAL_TARGETn reads the armed target. The CPU's stalls do not stop the units.
+/// The ESP32-S3's SYSTIMER is the same IP: <paramref name="date"/> is what its DATE register reads.
 /// </summary>
-internal sealed class Esp32c5Systimer(SimulatedChip chip)
+internal sealed class Esp32c5Systimer(SimulatedChip chip, uint date = 0x0220_1073)
 {
     private const ulong Mask = (1UL << 52) - 1;
 
@@ -128,7 +129,7 @@ internal sealed class Esp32c5Systimer(SimulatedChip chip)
             case 0x78 or 0x80 or 0x88:
                 return (uint)(_real[(offset - 0x78) / 8] >> 32);
             case 0xFC:
-                return 0x0220_1073;
+                return date;
             default:
                 return 0;
         }

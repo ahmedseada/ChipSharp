@@ -42,12 +42,15 @@
     { "paths": ["src/ChipSharp.Runtime.Xtensa/**", "src/ChipSharp.Runtime.Esp32/**", "src/ChipSharp.Runtime.Esp32s3/**"],
       "tests": ["xtensa", "espimages:"] },
 
-    // chipsim (the PFS154, the STM8S103, the ESP32-C5, the CH32V003): by chip, its devices for every chip it has
+    // chipsim (the PFS154, the STM8S103, the ESP32-C5, the CH32V003, the ESP32 and ESP32-S3): by chip, its devices for every
+    // chip it has
     { "paths": ["src/ChipSharp.Simulators/Esp32c5/**"], "tests": ["esp32c5", "simulators:", "measurements:"] },
     { "paths": ["src/ChipSharp.Simulators/Ch32v003/**"], "tests": ["ch32v003", "qingke", "simulators:", "measurements:"] },
     { "paths": ["src/ChipSharp.Simulators/RiscV/**"], "tests": ["esp32c5", "ch32v003", "riscv", "qingke", "simulators:", "measurements:"] },
     { "paths": ["src/ChipSharp.Simulators/Pdk14/**"], "tests": ["padauk", "pfs154", "pdk14", "simulators:", "measurements:"] },
     { "paths": ["src/ChipSharp.Simulators/Stm8/**"], "tests": ["stm8", "simulators:", "measurements:"] },
+    { "paths": ["src/ChipSharp.Simulators/Xtensa/**", "src/ChipSharp.Simulators/Esp32/**"], "tests": ["simulators:", "esp32-devkitc",
+        "esp32s3-devkitc", "espimages:", "measurements:"] },
     { "paths": ["src/ChipSharp.Simulators/**"], "tests": ["simulators:", "live:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8", "sdcc", "cbackend:", "conformance:", "measurements:"] },
 
     // the chips' descriptions and the headers made of them
