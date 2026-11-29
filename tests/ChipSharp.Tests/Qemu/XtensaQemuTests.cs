@@ -122,8 +122,9 @@ public sealed class XtensaQemuTests : IDisposable
 
         // QEMU's time is the instructions' (4 ns each): the runner sees it every 20 ms of the wall clock, so it stops the
         // CPU a little after the limit
+        // (the S3's parked APP CPU's one WAITI is in the time, not in the program's instructions)
         Assert.InRange(run.Milliseconds, 30, 2000);
-        Assert.Equal(run.Milliseconds * 1e6 / 4, run.Instructions!.Value, 1.0);
+        Assert.InRange(run.Milliseconds * 1e6 / 4 - run.Instructions!.Value, -0.5, 1.5);
         Assert.True(wall.Elapsed < TimeSpan.FromSeconds(60), $"{wall.Elapsed}\n{run}");
     }
 

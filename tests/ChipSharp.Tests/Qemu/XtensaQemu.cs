@@ -138,7 +138,26 @@ internal static partial class XtensaQemu
     private static readonly TimeSpan Reply = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan Poll = TimeSpan.FromMilliseconds(20);
 
+    /// <summary>
+    /// The QEMUs the tests' process runs at once: each takes a core while it runs (and memory), and the runs' wall clocks
+    /// should not count the others'.
+    /// </summary>
+    private static readonly SemaphoreSlim Running = new(Math.Max(2, Environment.ProcessorCount / 2));
+
     public static async Task<QemuRun> RunAsync(QemuOptions options)
+    {
+        await Running.WaitAsync();
+        try
+        {
+            return await RunOneAsync(options);
+        }
+        finally
+        {
+            Running.Release();
+        }
+    }
+
+    private static async Task<QemuRun> RunOneAsync(QemuOptions options)
     {
         if (QemuTools.MissingQemu.Value is { } missing)
         {

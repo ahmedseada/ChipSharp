@@ -15,6 +15,9 @@ internal static partial class XtensaQemu
         /// <summary>The polls in a row with the instruction count standing still that make the CPUs asleep for good.</summary>
         private const int StillPolls = 5;
 
+        /// <summary>The size of TCG's buffer of translated code, in MB (-accel tcg,tb-size).</summary>
+        private const int TranslationBufferMegabytes = 64;
+
         private readonly List<string> _notes = [];
         private readonly List<TcpListener> _listeners = [];
         private readonly List<Socket> _uarts = [];
@@ -214,6 +217,10 @@ internal static partial class XtensaQemu
             [
                 "-machine", Machine.Name, "-nodefaults", "-display", "none", "-no-reboot", "-S",
                 "-d", "guest_errors,unimp", "-D", Option(LogFile),
+
+                // TCG's code buffer: 1 GB by default, committed at once, which a few QEMUs side by side take from the
+                // paging file ("allocate 1073741824 bytes for jit buffer"); the tests' programs need little of it
+                "-accel", $"tcg,tb-size={TranslationBufferMegabytes}",
             ];
             if (Directory.Exists(QemuTools.DataFolder))
             {
