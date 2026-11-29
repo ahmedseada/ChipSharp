@@ -131,7 +131,7 @@ public static class ChipSharpBuilder
             }
 
             output = Package(parts.Image, binary, target, Path.Combine(outputFolder, $"{programName}.{parts.Image.Extension}"));
-            foreach (var variant in parts.Image.Variants)
+            foreach (var variant in parts.Image.VariantsFor(target))
             {
                 variants.Add((PackageVariant(parts.Image, variant, binary, target,
                     Path.Combine(outputFolder, $"{programName}.{variant.Suffix}.{parts.Image.Extension}")), variant));
@@ -142,7 +142,7 @@ public static class ChipSharpBuilder
         return new BuildResult(output, kept, target, memory)
         {
             Notes = analysis.Notes, NoteGroups = analysis.NoteGroups, Variants = variants,
-            MainMeaning = parts.Image?.MainMeaning ?? "",
+            MainMeaning = parts.Image?.MainMeaningFor(target) ?? "",
         };
     }
 

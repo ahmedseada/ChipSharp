@@ -141,14 +141,16 @@ public sealed class EspIdfBootloaderTests : IDisposable
         // an app partition not on a 64 KB boundary would break the alignment (the partition tool does not allow one)
         Assert.Contains(Check(image, 0x12000), m => m.Contains("doesn't match data", StringComparison.Ordinal));
 
-        // the one program in 16384 whose mapped segment would start its page: 4 bytes of zeros move it
+        // the one program in 8192 whose mapped segment would start its page: a padding segment at address 0 (as esptool
+        // pads), which the bootloader neither copies nor maps, moves them 12 bytes on; the program's segment stays as it is
         foreach (var size in new[] { 65536 - 40 - 256, 65536 - 40 - 256 - 8 })
         {
             var edge = Image(size);
             Assert.Equal([], Check(edge));
-            Assert.Equal(size + 256 + 4, edge.Segments[0].Data.Length);
-            Assert.NotEqual(0u, edge.Segments[1].Address % 0x10000);
+            Assert.Equal(size + 256, edge.Segments[0].Data.Length);
+            Assert.Equal((0u, 4), (edge.Segments[1].Address, edge.Segments[1].Data.Length));
             Assert.NotEqual(0u, edge.Segments[2].Address % 0x10000);
+            Assert.NotEqual(0u, edge.Segments[3].Address % 0x10000);
         }
     }
 
