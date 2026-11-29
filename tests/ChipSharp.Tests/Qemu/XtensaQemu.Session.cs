@@ -25,7 +25,8 @@ internal static partial class XtensaQemu
         private readonly Stopwatch _wall = new();
         private Process? _process;
         private Task<string>? _errors;
-        private int _appCpuToCome;
+        private bool _appCpuAtReset;
+        private int _appCpuRan;
         private GdbRemote? _gdb;
         private QmpClient? _qmp;
 
@@ -96,8 +97,8 @@ internal static partial class XtensaQemu
                     await ParkAppCpuAsync();
                 }
 
-                // the parked APP CPU's one WAITI, when it is still to come, is not the program's
-                _appCpuToCome = await AppCpuAtResetAsync() ? 1 : 0;
+                // whether the parked APP CPU has still to run its one WAITI (see EndAsync)
+                _appCpuAtReset = await AppCpuAtResetAsync();
                 await gdb.ClearBreakAsync(elf.Entry, Reply);
             }
 
@@ -448,6 +449,8 @@ internal static partial class XtensaQemu
                 text = Encoding.UTF8.GetString(bytes.GetBuffer(), 0, (int)bytes.Length);
             }
 
+            // whole lines only: the line that has the text is all there when the run ends
+            text = text[..(text.LastIndexOf('\n') + 1)];
             return options.Until.FirstOrDefault(until => text.Contains(until, StringComparison.Ordinal)) is { } said
                 ? $"\"{said}\""
                 : null;
@@ -500,6 +503,9 @@ internal static partial class XtensaQemu
             var process = _process!;
             if (stop is not null)
             {
+                // the parked APP CPU's one WAITI, when it ran after the entry (it gets its turn, or not, as the CPUs take
+                // turns), is not the program's
+                _appCpuRan = _appCpuAtReset && !await AppCpuAtResetAsync() ? 1 : 0;
                 try
                 {
                     await _qmp!.ExecuteAsync("quit", TimeSpan.FromSeconds(5));
@@ -585,7 +591,7 @@ internal static partial class XtensaQemu
                 Started = started,
                 Boot = uarts[0].Boot,
                 Uarts = Enumerable.Range(0, UartCount).ToDictionary(uart => uart, uart => uarts[uart].Program),
-                Instructions = options.IcountShift is null || !started ? null : Math.Max(0, icount - entryIcount - _appCpuToCome),
+                Instructions = options.IcountShift is null || !started ? null : Math.Max(0, icount - entryIcount - _appCpuRan),
                 BootInstructions = options.IcountShift is null ? null : bootIcount,
                 Milliseconds = options.IcountShift is { } shift ? (icount - entryIcount) * Math.Pow(2, shift) / 1e6 : wall,
                 At = at,

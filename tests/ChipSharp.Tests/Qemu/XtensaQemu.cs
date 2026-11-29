@@ -52,7 +52,7 @@ internal sealed record QemuOptions
     /// </summary>
     public string? Symbols { get; init; }
 
-    /// <summary>Texts that end the run as soon as UART0 has said one of them (<see cref="QemuStop.Said"/>).</summary>
+    /// <summary>Texts that end the run as soon as a whole line of UART0 has said one of them (<see cref="QemuStop.Said"/>).</summary>
     public IReadOnlyList<string> Until { get; init; } = [];
 
     /// <summary>How long the program may run, in simulated milliseconds from its entry.</summary>
