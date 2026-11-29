@@ -67,6 +67,7 @@ internal sealed record EspXtensaMap
         Uart0 = 0x3FF4_0000,
         Gpio = 0x3FF4_4000,
         RtcCntl = 0x3FF4_8000,
+        RtcIo = 0x3FF4_8400,
         IoMux = 0x3FF4_9000,
         Timg0 = 0x3FF5_F000,
         Timg1 = 0x3FF6_0000,
@@ -173,6 +174,9 @@ internal sealed record EspXtensaMap
     public required uint Gpio { get; init; }
 
     public required uint RtcCntl { get; init; }
+
+    /// <summary>The ESP32's RTCIO, where its RTC pads' pulls are (0 on the S3, whose IO MUX has every pad's).</summary>
+    public uint RtcIo { get; init; }
 
     public required uint IoMux { get; init; }
 

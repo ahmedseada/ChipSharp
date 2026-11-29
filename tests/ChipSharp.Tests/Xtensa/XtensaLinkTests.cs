@@ -91,6 +91,9 @@ public sealed class XtensaLinkTests : IDisposable
             Assert.Equal(("iram", "dram", "dram", "dram", "16K"), (board.Setting("link.code"), board.Setting("link.data"),
                 board.Setting("link.constants"), board.Setting("link.dataLoad"), board.Setting("link.stack")));
             Assert.Equal("0x000637ff", board.Setting("xtensa.level1Interrupts"));
+            // both chips' runtimes have the heap, the console, the clock and the events (wave 1)
+            Assert.True(board.HasHeap);
+            Assert.True(board.HasConsole);
             Assert.Equal(("esp", "esptool"), (board.Image, board.Flasher));
             Assert.Equal(".esp_app_desc", HeadSection(board));
             // from the board
@@ -99,12 +102,13 @@ public sealed class XtensaLinkTests : IDisposable
         }
 
         Assert.Equal(("esp32", "esp32s3"), (esp32.Runtime, s3.Runtime));
-        Assert.False(esp32.HasHeap);
-        Assert.False(esp32.HasConsole);
-        // the S3's runtime (wave 1): the heap, the console on USB and UART0, its input, the clock, pulls both ways, the
-        // timer and pin events on the core's level-1 interrupts 2 and 3
+        Assert.Equal(128UL * 1024, esp32.HeapSize);
+        Assert.True(esp32.HasCapability("consoleInput") && esp32.HasCapability("clock") && esp32.HasCapability("pullDown"));
+        Assert.Equal(("3", "chipsharp_clear_timer_event", "7", "chipsharp_clear_pin_event"), (esp32.Setting("interrupts.timer.irq"),
+            esp32.Setting("interrupts.timer.clear"), esp32.Setting("interrupts.pin.irq"), esp32.Setting("interrupts.pin.clear")));
+        // the S3's: the heap, the console on USB and UART0, its input, the clock, pulls both ways, the timer and pin
+        // events on the core's level-1 interrupts 2 and 3
         Assert.Equal(224UL * 1024, s3.HeapSize);
-        Assert.True(s3.HasConsole);
         Assert.All((string[])["consoleInput", "clock", "pullDown"], capability => Assert.True(s3.HasCapability(capability), capability));
         Assert.Equal(("2", "chipsharp_clear_timer_event", "3", "chipsharp_clear_pin_event"), (s3.Setting("interrupts.timer.irq"),
             s3.Setting("interrupts.timer.clear"), s3.Setting("interrupts.pin.irq"), s3.Setting("interrupts.pin.clear")));
@@ -170,7 +174,8 @@ public sealed class XtensaLinkTests : IDisposable
     [Fact]
     public void The_linker_script_puts_the_code_in_IRAM_and_the_constants_and_variables_in_DRAM_where_they_load()
     {
-        var esp32 = Targets.Load("esp32-devkitc");
+        // a program without objects: no heap between the variables and the stack
+        var esp32 = Targets.Load("esp32-devkitc").WithoutHeap();
         var settings = ChipSettings.Read(esp32);
         Assert.Equal(["-mcpu=esp32"], settings.ProcessorFlags(ClangDriver.Clang));
         Assert.True(settings.IsXtensa);

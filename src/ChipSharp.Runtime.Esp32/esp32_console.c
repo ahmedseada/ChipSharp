@@ -1,0 +1,202 @@
+// ChipSharp runtime for the Espressif ESP32: the console, on UART0 (GPIO1 TX, GPIO3 RX, their IO_MUX function 0: U0TXD
+// and U0RXD), which the DevKitC's USB-to-UART bridge (a CP2102 or CH9102) has on its USB port, at 115200 baud, 8N1, as
+// the ROM leaves it (esp32_runtime.c's chipsharp_chip_init sets the speed again for the crystal: an ESP-IDF bootloader
+// sets it for its 80 MHz).
+//
+// Freestanding, like esp32_runtime.c. A terminal on the serial port the bridge shows, at 115200 baud, reads what the
+// program writes and writes what Console.Read returns.
+//
+//   chipsharp_console_write            where Console.Write and Console.WriteLine write (the text, with lines that end with
+//                                      "\r\n" like .NET's on Windows, comes from chipsharp_console.c): each byte into
+//                                      UART0's 128-byte TX FIFO once it has room, sent before the program goes on
+//   chipsharp_failure_write            the contract's failure output: the same place, so one terminal shows both
+//   ChipSharp_Runtime_ConsoleRead      Console.Read (and ReadLine, which reads with it): the next char of UART0's input,
+//                                      UTF-8 decoded as .NET decodes it; sleeps until a byte comes
+//
+// Writing. The FIFO is written through its AHB address, 0x60000000, as ESP-IDF's uart_ll_write_txfifo does ("we use AHB
+// address"): consecutive writes of one DPORT address may be lost on the first revision (ESP32 errata CPU-3.3: "use the
+// equivalent AHB address not the DPORT address" for "FIFO-like addresses"). STATUS's TXFIFO_CNT says how many bytes wait.
+//
+// Reading. Received bytes wait in UART0's 128-byte RX FIFO, which holds what comes while the program is busy (more is
+// lost: no flow control). The FIFO is read through its DPORT address (AHB "cannot ... read FIFO", the errata's CPU-3.3
+// note), with the interrupts masked, as are reads of RXFIFO_CNT: a read of these interrupted can halt every later access
+// of a peripheral (CPU-3.21: "Disable CPU interrupts before reading these five FIFO registers") and count a byte too few
+// (UART-3.17). Console.Read waits for a byte asleep: UART0's interrupt (the source UART0, routed to CPU interrupt 12 the
+// first time) on RXFIFO_FULL with a threshold of 1 and on RXFIFO_TOUT (the line quiet for 2 x 8 bit times after a byte:
+// the ESP32's RX_TOUT_THRHD counts eight bit times, ESP-IDF's uart_ll_set_rx_tout), which catches a lone byte where FULL
+// would wait for a second (the TRM's "more data than" the threshold). The handler turns both off and wakes the wait,
+// which reads the FIFO itself.
+
+#include "chipsharp_hardware.h"
+#include "esp32_chip.h"
+
+// UART0's FIFO through the AHB (ESP-IDF's UART_FIFO_AHB_REG(0)), for writing
+#define UART0_FIFO_AHB (*(volatile uint32_t *)0x60000000u)
+
+#define FIFO_BYTES 128u
+
+#define RECEIVE_INTERRUPTS (UART0_INT_ENA_RXFIFO_FULL_INT_ENA_MASK | UART0_INT_ENA_RXFIFO_TOUT_INT_ENA_MASK)
+
+// RX_TOUT_THRHD: 2, sixteen bit times
+#define RECEIVE_TIMEOUT 2u
+
+static unsigned int tx_count(void)
+{
+    unsigned int ps = esp32_interrupts_off();
+    unsigned int count = (UART0_STATUS & UART0_STATUS_TXFIFO_CNT_MASK) >> UART0_STATUS_TXFIFO_CNT_POS;
+    esp32_interrupts_back(ps);
+    return count;
+}
+
+static void uart0_write(const char *bytes, unsigned int count)
+{
+    for (unsigned int i = 0; i < count; i++)
+    {
+        while (tx_count() >= FIFO_BYTES)
+        {
+        }
+
+        UART0_FIFO_AHB = (unsigned char)bytes[i];
+    }
+}
+
+// Console.Write and Console.WriteLine (chipsharp_console.c) write here: text as the UTF-8 bytes of its literal.
+void chipsharp_console_write(const char *bytes, chipsharp_count count)
+{
+    uart0_write(bytes, count);
+}
+
+// The hardware contract's failure output: the console, where esp32_failures.c's messages go.
+void chipsharp_failure_write(const char *text, chipsharp_count count)
+{
+    uart0_write(text, count);
+}
+
+// ---- Console.Read ------------------------------------------------------------------------------------------------
+
+static volatile unsigned int console_woken;
+static unsigned int console_receiving; // UART0's interrupt is set up and routed
+
+// UART0's interrupt: bytes came. Its receive interrupts go off (the FIFO keeps the bytes, and FULL would stay on until
+// they are read), and the wait for them ends.
+void chipsharp_isr_irq12(void)
+{
+    UART0_INT_ENA &= ~RECEIVE_INTERRUPTS;
+    UART0_INT_CLR = RECEIVE_INTERRUPTS;
+    console_woken = 1;
+}
+
+// A byte read too far (not part of the char before it), which the next char starts with; -1 for none.
+static int console_next = -1;
+
+// The second half (a low surrogate) of a char above U+FFFF, which the next Console.Read returns; 0 for none.
+static unsigned int console_low_surrogate;
+
+// The next byte of UART0's input, asleep until one comes. The interrupts' flags are cleared before the FIFO is looked at,
+// and turned on after: a byte that comes after the look raises them (FULL at once, TOUT once the line is quiet).
+static unsigned int console_byte(void)
+{
+    if (console_next >= 0)
+    {
+        unsigned int value = (unsigned int)console_next;
+        console_next = -1;
+        return value;
+    }
+
+    if (!console_receiving)
+    {
+        UART0_INT_ENA = 0; // whatever the ROM left on
+        UART0_INT_CLR = 0xffffffffu;
+        UART0_CONF1 = (UART0_CONF1 & ~(UART0_CONF1_RXFIFO_FULL_THRHD_MASK | UART0_CONF1_RX_TOUT_THRHD_MASK))
+            | UART0_CONF1_RXFIFO_FULL_THRHD(1) | UART0_CONF1_RX_TOUT_THRHD(RECEIVE_TIMEOUT) | UART0_CONF1_RX_TOUT_EN_MASK;
+        esp32_route(ESP32_IRQ_UART0, ESP32_CPU_CONSOLE);
+        console_receiving = 1;
+    }
+
+    esp32_cpu_interrupt(ESP32_CPU_CONSOLE, 1); // chipsharp_before_halt turns it off
+    for (;;)
+    {
+        unsigned int ps = esp32_interrupts_off();
+        UART0_INT_CLR = RECEIVE_INTERRUPTS;
+        if ((UART0_STATUS & UART0_STATUS_RXFIFO_CNT_MASK) != 0)
+        {
+            unsigned int value = UART0_FIFO & 0xffu;
+            esp32_interrupts_back(ps);
+            return value;
+        }
+
+        console_woken = 0;
+        UART0_INT_ENA |= RECEIVE_INTERRUPTS;
+        esp32_interrupts_back(ps);
+        esp32_sleep(&console_woken);
+    }
+}
+
+// Console.Read: the next char of the console's input, as .NET reads UTF-8: a char of one to three bytes, or the two
+// halves of one of four bytes (a surrogate pair), and U+FFFD for each byte that is not part of a well-formed one. It
+// never ends: a serial line has no end of input.
+chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void)
+{
+    if (console_low_surrogate != 0)
+    {
+        unsigned int low = console_low_surrogate;
+        console_low_surrogate = 0;
+        return (chipsharp_i32)low;
+    }
+
+    unsigned int first = console_byte();
+    unsigned int count;
+    unsigned int value;
+    unsigned int low = 0x80u; // the range the next byte must be in (the second one's is narrower after some firsts)
+    unsigned int high = 0xbfu;
+    if (first < 0x80u)
+    {
+        return (chipsharp_i32)first;
+    }
+    else if (first >= 0xc2u && first <= 0xdfu)
+    {
+        count = 1;
+        value = first & 0x1fu;
+    }
+    else if (first >= 0xe0u && first <= 0xefu)
+    {
+        count = 2;
+        value = first & 0x0fu;
+        low = first == 0xe0u ? 0xa0u : low;   // not an overlong form
+        high = first == 0xedu ? 0x9fu : high; // not a surrogate
+    }
+    else if (first >= 0xf0u && first <= 0xf4u)
+    {
+        count = 3;
+        value = first & 0x07u;
+        low = first == 0xf0u ? 0x90u : low;   // not an overlong form
+        high = first == 0xf4u ? 0x8fu : high; // not above U+10FFFF
+    }
+    else
+    {
+        return 0xfffd;
+    }
+
+    for (unsigned int i = 0; i < count; i++)
+    {
+        unsigned int next = console_byte();
+        if (next < low || next > high)
+        {
+            console_next = (int)next;
+            return 0xfffd;
+        }
+
+        value = (value << 6) | (next & 0x3fu);
+        low = 0x80u;
+        high = 0xbfu;
+    }
+
+    if (value >= 0x10000u)
+    {
+        value -= 0x10000u;
+        console_low_surrogate = 0xdc00u | (value & 0x3ffu);
+        return (chipsharp_i32)(0xd800u | (value >> 10));
+    }
+
+    return (chipsharp_i32)value;
+}

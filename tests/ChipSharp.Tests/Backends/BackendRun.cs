@@ -267,7 +267,7 @@ internal static class BackendRun
                 Engine = target.Engine,
                 TargetsFolder = ShippedTargets,
                 OutputFolder = Path.Combine(folder, target.Name),
-                // the .elf next to the images: QEMU's run needs its entry and its stops
+                // the .elf next to the images: QEMU's runs take their entry and stops from it
                 KeepIntermediates = true,
             });
         }

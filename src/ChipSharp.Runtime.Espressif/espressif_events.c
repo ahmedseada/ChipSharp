@@ -32,8 +32,10 @@ static unsigned long long timer_next;   // the count alarm 1 is armed for, in SY
 static unsigned long long timer_period; // ticks from one time to the next; 0 for once (After)
 static unsigned int timer_started;      // the alarm's interrupt is routed and enabled
 
-// Loads alarm 1's target: it fires when the count is at or past it (one already past fires at once). Interrupts are off
-// (SYSTIMER_CONF is shared with the delays' alarm), or this is the alarm's own handler.
+// Loads alarm 1's target: it fires when the count is at or past it (one already past fires at once: soc_caps.h
+// SOC_SYSTIMER_ALARM_MISS_COMPENSATE on the C5 and the S3, "can generate interrupt immediately if t(target) >
+// t(current)", so ESP-IDF's systimer_hal_set_alarm_target sets such a target as it is, with no retry). Interrupts are
+// off (SYSTIMER_CONF is shared with the delays' alarm), or this is the alarm's own handler.
 static void arm_timer(void)
 {
     SYSTIMER_TARGET1_HI = (unsigned int)(timer_next >> 32);

@@ -248,7 +248,7 @@ internal static partial class XtensaQemu
             List<string> arguments =
             [
                 "-machine", Machine.Name, "-nodefaults", "-display", "none", "-no-reboot", "-S",
-                "-d", "guest_errors,unimp", "-D", Option(LogFile),
+                "-d", "guest_errors,unimp" + string.Concat(options.Trace.Select(trace => ",trace:" + trace)), "-D", Option(LogFile),
 
                 // TCG's code buffer: 1 GB by default, committed at once, which a few QEMUs side by side take from the
                 // paging file ("allocate 1073741824 bytes for jit buffer"); the tests' programs need little of it

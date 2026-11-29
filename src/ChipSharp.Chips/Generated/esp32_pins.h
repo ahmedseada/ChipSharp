@@ -86,10 +86,6 @@
 #define ESP32_PIN_GPIO19_PORT 0
 #define ESP32_PIN_GPIO19_BIT 19
 #define ESP32_PIN_GPIO19_MASK 0x80000ul
-#define ESP32_PIN_GPIO20 20
-#define ESP32_PIN_GPIO20_PORT 0
-#define ESP32_PIN_GPIO20_BIT 20
-#define ESP32_PIN_GPIO20_MASK 0x100000ul
 #define ESP32_PIN_GPIO21 21
 #define ESP32_PIN_GPIO21_PORT 0
 #define ESP32_PIN_GPIO21_BIT 21
@@ -148,7 +144,7 @@
 #define ESP32_PIN_GPIO39_MASK 0x80u
 
 // Which numbers are pins of this package: bit n for pin n.
-#define ESP32_PINS 0xff0effffffull
+#define ESP32_PINS 0xff0eefffffull
 #define ESP32_IS_PIN(pin) ((pin) >= 0 && (pin) <= 39 && ((ESP32_PINS >> (pin)) & 1u) != 0)
 
 // The ports, in order (a pin's _PORT), and their registers by role (the registers' header has them).

@@ -22,11 +22,11 @@ internal sealed record XtensaProgram(string Elf, ElfFile File);
 /// <summary>
 /// Builds C# for the Xtensa boards (esp32-devkitc, esp32s3-devkitc) the whole way to the .elf, as <c>chipsharp build</c>
 /// does: Roslyn (with ChipSharp.Hardware referenced), the whole-program pass, IL to TIR, the llvm code generator for
-/// xtensa, the chip's runtime on the runtime "xtensa", Espressif's clang and ld.lld. The chips' runtimes have no console
-/// yet (the milestone's wave 1 brings them): a program that prints is built with the shared Console.Write and
-/// Console.WriteLine (chipsharp_console.c, chipsharp_float_text.c) and <see cref="ConsoleSink"/>, which keeps the text in
-/// RAM, for a target with "console" (<see cref="WithConsole"/>), unless the chip's runtime has a console of its own (the
-/// ESP32-S3's, wave 1: the USB Serial/JTAG port and UART0).
+/// xtensa, the chip's runtime on the runtime "xtensa", Espressif's clang and ld.lld. Both chips' runtimes have their
+/// console (the ESP32's on UART0, the ESP32-S3's on UART0 and its USB Serial/JTAG port, wave 1); for a runtime without one,
+/// a program that prints is built with the shared Console.Write and Console.WriteLine (chipsharp_console.c,
+/// chipsharp_float_text.c) and <see cref="ConsoleSink"/>, which keeps the text in RAM, for a target with "console"
+/// (<see cref="WithConsole"/>).
 /// </summary>
 internal static class XtensaBuild
 {
@@ -74,7 +74,10 @@ internal static class XtensaBuild
         }
         """);
 
-    /// <summary>The board with "console": true (and the "heap" given), for <see cref="ConsoleSink"/>.</summary>
+    /// <summary>
+    /// The board with "console": true (and the "heap" given, else its own): its runtime's console, or
+    /// <see cref="ConsoleSink"/> for a runtime without one.
+    /// </summary>
     public static TargetDescription WithConsole(string board, string? heap = null)
     {
         var target = Board(board);
@@ -103,9 +106,9 @@ internal static class XtensaBuild
             Capabilities = new Dictionary<string, string>(target.Capabilities, StringComparer.OrdinalIgnoreCase)
             {
                 ["console"] = "true",
-                ["heap"] = heap ?? "false",
+                ["heap"] = heap ?? target.Capabilities.GetValueOrDefault("heap", "false"),
             },
-            HeapSize = heap is null ? null : SizeParser.Parse(heap),
+            HeapSize = heap is null ? target.HeapSize : SizeParser.Parse(heap),
             Settings = settings,
             MissingValues = target.MissingValues,
         };
@@ -135,13 +138,16 @@ internal static class XtensaBuild
             .. startup,
             .. runtime.InterruptEntry(target).Files,
             .. runtime.Atomics(target).Files,
-            // a chip runtime with a console of its own (the S3's) has the shared console already
-            .. target.HasConsole && !startup.Any(file => file.FileName == "chipsharp_console.c") ? Console(target) : [],
+            .. target.HasConsole && !HasOwnConsole(startup) ? Console(target) : [],
         ]);
         var binary = new ClangToolchain(new ClangToolchainOptions { OutputFolder = folder, ProgramName = name })
             .Build(code, target);
         return new XtensaProgram(binary.Path, ElfFile.Read(binary.Path));
     }
+
+    /// <summary>Whether the chip's runtime has its console: it ships the shared Console.Write (the ESP32's and the S3's).</summary>
+    public static bool HasOwnConsole(IEnumerable<GeneratedFile> runtime) =>
+        runtime.Any(file => file.FileName == "chipsharp_console.c");
 
     /// <summary>The shared console's C (and, without a heap, the text of floats it prints with), and the sink.</summary>
     private static IEnumerable<GeneratedFile> Console(TargetDescription target)

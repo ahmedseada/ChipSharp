@@ -21,8 +21,9 @@
 // soc/interrupts.h: 99 sources), whose map register for core 0 (INTERRUPT_CORE0, base 0x600c2000 + 4 * source) holds
 // the number of the core's interrupt it raises, 0 to 31 (TRM, Interrupt Matrix; ESP-IDF's intr_matrix_set). The core's
 // own interrupts take nothing from the matrix (6, 7, 11, 15, 16, 29: its timers, software and profiling interrupts), so
-// a source mapped to one raises nothing: the map registers' reset value is 16 (0x10 in the SVD), and the runtime maps
-// every source it does not use there. The core takes an interrupt that is pending (INTERRUPT), enabled (INTENABLE) and
+// a source mapped to one raises nothing (the map registers' reset value is 16, 0x10 in the SVD): the runtime maps every
+// source it does not use to 6, the core's timer 0, as ESP-IDF does (intr_alloc.c INT_MUX_DISABLED_INTNO, and the ESP32's
+// runtime). The core takes an interrupt that is pending (INTERRUPT), enabled (INTENABLE) and
 // above PS.INTLEVEL; the level-1 ones come to the Xtensa runtime's level-1 entry and dispatch (xtensa_vectors.S,
 // xtensa_dispatch.c), which runs chipsharp_isr_irq<n>. The runtime uses only level-1 interrupts that are external and
 // level-triggered (core-isa.h's XCHAL_INTLEVEL1_MASK 0x000637ff, ESP-IDF's esp_cpu_intr.c: 0-5, 8, 9, 12, 13, 17, 18
@@ -89,7 +90,7 @@ static inline int esp_is_pin(int pin)
 
 // The S3's own: UART0's interrupt for the console, and the interrupt that takes nothing (a core's internal one)
 #define S3_LINE_UART0 8
-#define S3_LINE_NONE 16u
+#define S3_LINE_NONE 6u
 
 // The interrupt matrix's map register of a source for core 0: base + 4 * source (ESP-IDF's interrupt_core0_reg.h; the
 // SVD's first, the Wi-Fi MAC's, is at the base)
@@ -144,7 +145,7 @@ static inline void esp_enable(unsigned int line)
 }
 
 // Nothing the ROM (or ESP-IDF's bootloader) left may interrupt before the runtime says so: every source mapped to the
-// interrupt that takes nothing, as the reset leaves them; no interrupt of the core enabled (the reset handler has
+// interrupt that takes nothing; no interrupt of the core enabled (the reset handler has
 // cleared INTENABLE already), none of its edge-triggered or software ones pending (INTCLEAR).
 static inline void esp_quiet_interrupts(void)
 {
