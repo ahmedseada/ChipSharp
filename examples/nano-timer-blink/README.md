@@ -23,7 +23,7 @@ chipsharp build bin\Release\net10.0\NanoTimerBlink.dll -t nano
 chipsharp flash bin\Release\net10.0\NanoTimerBlink.dll -t nano
 ```
 
-It takes **1.6 KB** of the Nano's 30 KB of flash and **26 bytes** of its 2 KB of RAM (`build` says `flash 1.6 KB of 30 KB (5.3%), RAM 26 bytes of 2 KB (stack 512 bytes reserved)`). `flash` uploads `NanoTimerBlink.hex` through the Nano's USB port with avrdude, to optiboot at 115200 baud, as `examples/nano-blink` says; a Nano whose upload fails there likely has the old bootloader:
+It takes **1.6 KB** of the Nano's 30 KB of flash and **26 bytes** of its 2 KB of RAM (`build` says `flash 1.6 KB of 30 KB (5.2%), RAM 26 bytes of 2 KB (stack 512 bytes reserved)`). `flash` uploads `NanoTimerBlink.hex` through the Nano's USB port with avrdude, to optiboot at 115200 baud, as `examples/nano-blink` says; a Nano whose upload fails there likely has the old bootloader:
 
 ```
 chipsharp flash bin\Release\net10.0\NanoTimerBlink.dll -t nano-old-bootloader

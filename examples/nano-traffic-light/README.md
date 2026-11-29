@@ -46,7 +46,7 @@ chipsharp build bin\Release\net10.0\NanoTrafficLight.dll -t nano
 chipsharp flash bin\Release\net10.0\NanoTrafficLight.dll -t nano
 ```
 
-It takes **13.0 KB** of the Nano's 30 KB of flash and **136 bytes** of its 2 KB of RAM (`build` says `flash 13.0 KB of 30 KB (43.5%), RAM 136 bytes of 2 KB (stack 512 bytes reserved)`). `flash` uploads `NanoTrafficLight.hex` through the Nano's USB port with avrdude, to optiboot at 115200 baud, as `examples/nano-blink` says; a Nano whose upload fails there likely has the old bootloader:
+It takes **13.0 KB** of the Nano's 30 KB of flash and **136 bytes** of its 2 KB of RAM (`build` says `flash 13.0 KB of 30 KB (43.4%), RAM 136 bytes of 2 KB (stack 512 bytes reserved)`). `flash` uploads `NanoTrafficLight.hex` through the Nano's USB port with avrdude, to optiboot at 115200 baud, as `examples/nano-blink` says; a Nano whose upload fails there likely has the old bootloader:
 
 ```
 chipsharp flash bin\Release\net10.0\NanoTrafficLight.dll -t nano-old-bootloader

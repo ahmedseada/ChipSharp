@@ -551,7 +551,7 @@ The sizes are `chipsharp build -t nano`'s, of the Nano's 30 KB of flash and 2 KB
 | `nano-serial` | A count on the console (USART0, 115200 baud) every second, and what is typed into it sent straight back | 5.0 KB, 134 bytes of RAM |
 | `nano-traffic-light` | The Uno's traffic light: one signal (A0, A1, A2) for two lanes, the turn's countdown on a 7-segment display (D3, D4, D7 to D11), a 16x2 LCD on I2C, a button on D2 that cuts a green short, the LED "L" blinking from the timer event; over the serial port exactly what the Pico's traffic lights print, line for line | 13.0 KB, 136 bytes of RAM |
 | `nano-lcd-clock` | The date and the time on a 16x2 LCD, once a second, from a DS1307 read at start-up (`Clock.Start(Ds1307.Read())`) or a date it sets a halted one to; both on I2C (A4, A5), 5 V parts wired straight to the 5 V Nano | 26.0 KB, 96 bytes of RAM |
-| `nano-servo` | A servo on D9 follows a potentiometer on A0 (`Pwm.PulseMicroseconds` of 1 to 2 ms at 50 Hz), each change of 5 degrees on the console | 9.2 KB, 98 bytes of RAM |
+| `nano-servo` | A servo on D9 follows a potentiometer on A0 (`Pwm.PulseMicroseconds` of 1 to 2 ms at 50 Hz), each change of 5 degrees on the console | 9.6 KB, 98 bytes of RAM |
 | `nano-analog` | The Nano's own: two potentiometers on A6 and A7, the analog inputs the Uno does not have, their readings and millivolts on the console each time one is turned; `-t uno` refuses it | 5.3 KB, 68 bytes of RAM |
 
 The first seven are the Uno's examples (`examples/uno-*`), their C# the Uno's line for line but for the board's name in

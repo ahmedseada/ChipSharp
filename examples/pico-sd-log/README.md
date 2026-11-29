@@ -58,7 +58,7 @@ The same program on other boards, its pins changed to their SPI buses (as the RE
 | Board | Flash | |
 |---|---|---|
 | `pico` | 20.2 KB of 2048 KB | this example |
-| `uno` | 32.2 KB of 31.5 KB | 736 bytes too many; with no console lines (and so no enum names) it takes 28.0 KB, which fits the Uno and the Nano's 30 KB |
+| `uno` | 32.2 KB of 31.5 KB | 724 bytes too many; with no console lines (and so no enum names) it takes 28.0 KB, which fits the Uno and the Nano's 30 KB |
 | `ch32v003-evt` | 19.8 KB of 16 KB | 3.8 KB too many; with no console lines, 16.8 KB, still 812 bytes too many |
 
 `Fat` itself is most of it: on the Uno a program that appends to a file takes 17.7 KB more than the same program without `Fat` (README, "FAT file system").
