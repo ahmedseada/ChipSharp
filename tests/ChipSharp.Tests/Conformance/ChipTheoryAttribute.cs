@@ -10,12 +10,14 @@ internal static class ChipSimulators
     /// <summary>
     /// The adapters, one per chip: the Pico (rp2040js) and the Uno (avr8js), and the slots of the SDCC chips (the
     /// PFS154's and the STM8S103's simulators), the ESP32-C5's, and the CH32V003's, whose simulator and target came with
-    /// M5's wave 0, its runtime's hardware contract with wave 1.
+    /// M5's wave 0, its runtime's hardware contract with wave 1; and the slots of the ESP32's and the ESP32-S3's boards in
+    /// Espressif's QEMU, which came before their targets (the Xtensa milestone's wave 0).
     /// </summary>
     public static IReadOnlyList<ChipSimulator> All { get; } =
     [
         new PicoChipSimulator(), new UnoChipSimulator(), new Pfs154ChipSimulator(), new Stm8ChipSimulator(),
         new Esp32c5ChipSimulator(), new Ch32v003ChipSimulator(),
+        new QemuChipSimulator(Qemu.QemuMachine.Esp32), new QemuChipSimulator(Qemu.QemuMachine.Esp32s3),
     ];
 
     /// <summary>The adapter of <paramref name="target"/>.</summary>

@@ -1,0 +1,571 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using ChipSharp.Image.Uf2;
+
+namespace ChipSharp.Tests.Qemu;
+
+internal static partial class XtensaQemu
+{
+    /// <summary>One run: the QEMU process, its sockets, and the state of the run.</summary>
+    private sealed class Session(QemuOptions options, ElfFile elf, string folder) : IAsyncDisposable
+    {
+        /// <summary>The polls in a row with the instruction count standing still that make the CPUs asleep for good.</summary>
+        private const int StillPolls = 5;
+
+        private readonly List<string> _notes = [];
+        private readonly List<TcpListener> _listeners = [];
+        private readonly List<Socket> _uarts = [];
+        private readonly List<(MemoryStream Bytes, Task Drain)> _received = [];
+        private readonly Stopwatch _wall = new();
+        private Process? _process;
+        private Task<string>? _errors;
+        private GdbRemote? _gdb;
+        private QmpClient? _qmp;
+
+        private string UartFile(int uart) => Path.Combine(folder, $"uart{uart}.log");
+
+        private string LogFile => Path.Combine(folder, "qemu.log");
+
+        private QemuMachine Machine => options.Machine;
+
+        public async Task<QemuRun> RunAsync()
+        {
+            var halts = XtensaStops.Halts(elf, options.HaltFunction);
+            var failures = XtensaStops.Failures(elf, options.FailureFunction);
+            if (halts.Count == 0)
+            {
+                _notes.Add($"no WAITI was found in {options.HaltFunction} (or what it calls): the program's end is not seen.");
+            }
+
+            if (failures.Count == 0)
+            {
+                _notes.Add($"no BREAK was found in {options.FailureFunction} (or what it calls): its failure stop is not seen.");
+            }
+
+            await StartAsync();
+            var gdb = _gdb!;
+            _wall.Start();
+            if (options.Kernel is not null)
+            {
+                await ParkAppCpuAsync();
+            }
+
+            // the ROM's boot (or none, from an ELF): up to the program's entry, where its output starts
+            await gdb.BreakAtAsync(elf.Entry, Reply);
+            await gdb.SendAsync("c");
+            var boot = await WaitAsync(0, options.BootMilliseconds, null, _wall);
+            if (boot.Gone)
+            {
+                return await EndAsync(null, "", null, 0, 0, 0, null, null);
+            }
+
+            var bootIcount = await IcountAsync();
+            if (boot.End is not null || await PcAsync() != elf.Entry)
+            {
+                var why = boot.End switch
+                {
+                    End.Asleep => "the CPUs sleep with nothing to wake them",
+                    End.WallClock => $"the wall clock ran out ({options.WallClock.TotalSeconds} s)",
+                    _ => $"{options.BootMilliseconds} ms passed",
+                };
+                return await EndAsync(QemuStop.TimeUp, $"the program never started: {why} before its entry 0x{elf.Entry:x8}",
+                    null, bootIcount, bootIcount, bootIcount, null, null);
+            }
+
+            // where each UART's output starts: what its file holds now
+            var marks = Enumerable.Range(0, UartCount).Select(uart => (long)Logged(UartFile(uart)).Length).ToArray();
+            if (options.Flash is not null)
+            {
+                await ParkAppCpuAsync();
+            }
+
+            await gdb.ClearBreakAsync(elf.Entry, Reply);
+            foreach (var stop in halts.Concat(failures))
+            {
+                await gdb.BreakAtAsync(stop.Address, Reply);
+            }
+
+            var sends = options.Sends.OrderBy(send => send.AtMilliseconds ?? 0).ToList();
+            await SendDueAsync(sends, 0, false);
+            var runClock = Stopwatch.StartNew();
+            for (var unexpected = 0; ; )
+            {
+                await gdb.SendAsync("c");
+                var waited = await WaitAsync(bootIcount, options.Milliseconds, sends, runClock);
+                if (waited.Gone)
+                {
+                    return await EndAsync(null, "", null, bootIcount, bootIcount, bootIcount, marks, runClock);
+                }
+
+                var pc = await PcAsync();
+                if (waited.Breakpoint && halts.FirstOrDefault(s => s.Address == pc) is { } halt)
+                {
+                    var code = await gdb.ReadMemoryAsync(pc, 3, Reply);
+                    var level = XtensaStops.IsWaiti(code, out var operand) ? operand : -1;
+                    if (level >= QemuMachine.MaskableLevel)
+                    {
+                        return await EndAsync(QemuStop.Finished, $"the program has finished: {halt with { Operand = level }}",
+                            halt with { Operand = level }, bootIcount, bootIcount, await IcountAsync(), marks, runClock);
+                    }
+
+                    _notes.Add(level < 0
+                        ? $"the WAITI at 0x{pc:x8} is not in memory ({Convert.ToHexString(code)}): no end there."
+                        : $"{halt with { Operand = level }} lets interrupts above level {level} wake the CPU: not the end.");
+                    await gdb.ClearBreakAsync(pc, Reply);
+                }
+                else if (waited.Breakpoint && failures.FirstOrDefault(s => s.Address == pc) is { } failure)
+                {
+                    var intlevel = (int)(await gdb.ReadRegisterAsync(QemuMachine.PsRegister, Reply) & 0xF);
+                    if (intlevel < QemuMachine.DebugLevel)
+                    {
+                        return await EndAsync(QemuStop.Failed, $"the program failed: {failure}", failure, bootIcount,
+                            bootIcount, await IcountAsync(), marks, runClock);
+                    }
+
+                    _notes.Add($"{failure} is passed over: PS.INTLEVEL is {intlevel}, which masks the debug exception " +
+                        $"(level {QemuMachine.DebugLevel}), so the CPU does nothing there (as the chip does).");
+                    await gdb.ClearBreakAsync(pc, Reply);
+                }
+                else if (waited.End is { } end)
+                {
+                    var why = end switch
+                    {
+                        End.WallClock => $"the wall clock ran out ({options.WallClock.TotalSeconds} s) at 0x{pc:x8}",
+                        End.Asleep => "the CPUs sleep with nothing to wake them (no timer is set: QEMU's time stands still), " +
+                            $"at 0x{pc:x8}",
+                        _ => $"the time ran out ({options.Milliseconds} ms) with the program running, at 0x{pc:x8}",
+                    };
+                    return await EndAsync(QemuStop.TimeUp, why, null, bootIcount, bootIcount, await IcountAsync(), marks,
+                        runClock);
+                }
+                else if (++unexpected > 10)
+                {
+                    return await EndAsync(QemuStop.TimeUp, $"QEMU stopped the CPU at 0x{pc:x8} again and again ({waited.Packet})",
+                        null, bootIcount, bootIcount, await IcountAsync(), marks, runClock);
+                }
+                else
+                {
+                    _notes.Add($"QEMU stopped the CPU at 0x{pc:x8} ({waited.Packet}); it goes on.");
+                }
+            }
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            if (_process is { HasExited: false } process)
+            {
+                try
+                {
+                    process.Kill(entireProcessTree: true);
+                    await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10));
+                }
+                catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or TimeoutException)
+                {
+                }
+            }
+
+            if (_gdb is not null)
+            {
+                await _gdb.DisposeAsync();
+            }
+
+            if (_qmp is not null)
+            {
+                await _qmp.DisposeAsync();
+            }
+
+            foreach (var uart in _uarts)
+            {
+                uart.Dispose();
+            }
+
+            foreach (var listener in _listeners)
+            {
+                listener.Stop();
+            }
+
+            _process?.Dispose();
+        }
+
+        private async Task StartAsync()
+        {
+            TcpListener Listen()
+            {
+                var listener = new TcpListener(IPAddress.Loopback, 0);
+                listener.Start();
+                _listeners.Add(listener);
+                return listener;
+            }
+
+            string Socket(string id, TcpListener listener) =>
+                $"socket,id={id},host=127.0.0.1,port={((IPEndPoint)listener.LocalEndpoint).Port}";
+
+            var uarts = Enumerable.Range(0, UartCount).Select(_ => Listen()).ToList();
+            var gdb = Listen();
+            var qmp = Listen();
+            List<string> arguments =
+            [
+                "-machine", Machine.Name, "-nodefaults", "-display", "none", "-no-reboot", "-S",
+                "-d", "guest_errors,unimp", "-D", Option(LogFile),
+            ];
+            if (Directory.Exists(QemuTools.DataFolder))
+            {
+                arguments.AddRange(["-L", QemuTools.DataFolder]);
+            }
+
+            if (options.IcountShift is { } shift)
+            {
+                arguments.AddRange(["-icount", string.Create(CultureInfo.InvariantCulture, $"shift={shift},align=off,sleep=off")]);
+            }
+
+            for (var uart = 0; uart < UartCount; uart++)
+            {
+                arguments.AddRange(["-chardev", $"{Socket($"uart{uart}", uarts[uart])},logfile={Option(UartFile(uart))},logappend=off",
+                    "-serial", $"chardev:uart{uart}"]);
+            }
+
+            arguments.AddRange(["-chardev", Socket("gdb", gdb), "-gdb", "chardev:gdb"]);
+            arguments.AddRange(["-chardev", Socket("qmp", qmp), "-mon", "chardev=qmp,mode=control"]);
+            arguments.AddRange(options.Kernel is { } kernel
+                ? ["-kernel", Path.GetFullPath(kernel)]
+                : ["-drive", $"file={Option(FlashImage(options.Flash!, Machine, folder))},if=mtd,format=raw"]);
+
+            var start = new ProcessStartInfo(QemuTools.Qemu!)
+            {
+                WorkingDirectory = folder,
+                RedirectStandardInput = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            };
+            foreach (var argument in arguments)
+            {
+                start.ArgumentList.Add(argument);
+            }
+
+            _process = Process.Start(start) ?? throw new InvalidOperationException("QEMU did not start.");
+            KillOnClose.Add(_process);
+            _errors = _process.StandardError.ReadToEndAsync();
+            _ = _process.StandardOutput.ReadToEndAsync();
+
+            async Task<Socket> AcceptAsync(TcpListener listener)
+            {
+                var accept = listener.AcceptSocketAsync();
+                var exited = _process.WaitForExitAsync();
+                if (await Task.WhenAny(accept, exited, Task.Delay(Reply)) != accept)
+                {
+                    throw new InvalidOperationException($"QEMU did not connect: {(_process.HasExited ? $"it exited with " +
+                        $"{_process.ExitCode}: {await _errors}" : "it took too long")}\n{string.Join(' ', arguments)}");
+                }
+
+                return await accept;
+            }
+
+            foreach (var listener in uarts)
+            {
+                var socket = await AcceptAsync(listener);
+                _uarts.Add(socket);
+
+                // what the UART sends, as it comes; it ends when QEMU does
+                var bytes = new MemoryStream();
+                _received.Add((bytes, Task.Run(async () =>
+                {
+                    var buffer = new byte[4096];
+                    try
+                    {
+                        int count;
+                        while ((count = await socket.ReceiveAsync(buffer)) > 0)
+                        {
+                            lock (bytes)
+                            {
+                                bytes.Write(buffer, 0, count);
+                            }
+                        }
+                    }
+                    catch (Exception e) when (e is SocketException or ObjectDisposedException)
+                    {
+                    }
+                })));
+            }
+
+            _gdb = new GdbRemote(await AcceptAsync(gdb));
+            _qmp = await QmpClient.ConnectAsync(await AcceptAsync(qmp), Reply);
+            await _gdb.StartAsync(Reply);
+        }
+
+        /// <summary>
+        /// Waits for the CPU to stop, polling the time: when <paramref name="limit"/> simulated milliseconds (from
+        /// <paramref name="since"/>'s instructions, or of <paramref name="clock"/>) or the wall clock's limit have passed,
+        /// or the instructions stand still (the CPUs asleep with no timer to wake them, so QEMU's time stands still too: the
+        /// next bytes to send go then, as sleep=off skips to the next timer), it interrupts the CPU.
+        /// </summary>
+        private async Task<Waited> WaitAsync(long since, double limit, List<QemuSend>? sends, Stopwatch clock)
+        {
+            var gdb = _gdb!;
+            var (last, still) = (-1L, 0);
+            while (true)
+            {
+                var (got, packet) = await gdb.TryReceiveAsync(Poll);
+                if (got)
+                {
+                    return new Waited(packet, null);
+                }
+
+                double elapsed;
+                try
+                {
+                    var icount = await IcountAsync();
+                    still = icount == last ? still + 1 : 0;
+                    last = icount;
+                    elapsed = options.IcountShift is { } shift
+                        ? (icount - since) * Math.Pow(2, shift) / 1e6
+                        : clock.Elapsed.TotalMilliseconds;
+                }
+                catch (Exception e) when (e is IOException or TimeoutException or InvalidOperationException)
+                {
+                    // QEMU is going away (the gdbstub's socket closes next), or its QMP is stuck: the wall clock still counts
+                    (elapsed, still) = (0, 0);
+                }
+
+                var asleep = options.IcountShift is not null && still >= StillPolls;
+                if (asleep && sends is { Count: > 0 })
+                {
+                    await SendDueAsync(sends, elapsed, true);
+                    still = 0;
+                    continue;
+                }
+
+                if (sends is not null)
+                {
+                    await SendDueAsync(sends, elapsed, false);
+                }
+
+                End? end = _wall.Elapsed > options.WallClock ? End.WallClock
+                    : elapsed >= limit ? End.Limit
+                    : asleep ? End.Asleep
+                    : null;
+                if (end is not null)
+                {
+                    await gdb.InterruptAsync();
+                    var stopped = await gdb.ReceiveAsync(Reply);
+                    return new Waited(stopped, stopped is not null && stopped.StartsWith("T05", StringComparison.Ordinal) ? null : end);
+                }
+            }
+        }
+
+        /// <summary>Sends what is due by <paramref name="elapsed"/>; the next bytes whether due or not when <paramref name="now"/>.</summary>
+        private async Task SendDueAsync(List<QemuSend> sends, double elapsed, bool now)
+        {
+            while (sends.Count > 0 && ((sends[0].AtMilliseconds ?? 0) <= elapsed || now))
+            {
+                var send = sends[0];
+                sends.RemoveAt(0);
+                now = false;
+                if (send.Uart is < 0 or >= UartCount)
+                {
+                    throw new ArgumentException($"QEMU's machines have UARTs 0 to {UartCount - 1}, not {send.Uart}.");
+                }
+
+                await _uarts[send.Uart].SendAsync(send.Bytes);
+            }
+        }
+
+        private async Task<uint> PcAsync() => await _gdb!.ReadRegisterAsync(QemuMachine.PcRegister, Reply);
+
+        private async Task<long> IcountAsync() => options.IcountShift is null ? 0 : await _qmp!.IcountAsync(Reply);
+
+        /// <summary>
+        /// Quits QEMU and gathers what the run did; a null <paramref name="stop"/>: QEMU ended by itself. <paramref name="marks"/>
+        /// are the UARTs' files when the program started (null when it never did: all they sent is the boot's).
+        /// </summary>
+        private async Task<QemuRun> EndAsync(QemuStop? stop, string why, XtensaStop? at, long entryIcount, long bootIcount,
+            long icount, long[]? marks, Stopwatch? clock)
+        {
+            var started = marks is not null;
+            var wall = clock?.Elapsed.TotalMilliseconds ?? 0;
+            var process = _process!;
+            if (stop is not null)
+            {
+                try
+                {
+                    await _qmp!.ExecuteAsync("quit", TimeSpan.FromSeconds(5));
+                }
+                catch (Exception e) when (e is IOException or TimeoutException or InvalidOperationException)
+                {
+                }
+            }
+
+            try
+            {
+                await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10));
+            }
+            catch (TimeoutException)
+            {
+                _notes.Add("QEMU did not quit: killed.");
+                process.Kill(entireProcessTree: true);
+                await process.WaitForExitAsync();
+            }
+
+            if (stop is null)
+            {
+                // the SHUTDOWN event comes before QEMU closes its sockets
+                await _qmp!.DisposeAsync();
+                var reason = _qmp.ShutdownReason;
+                _qmp = null;
+                stop = reason == "guest-reset" ? QemuStop.Reset : QemuStop.Failed;
+                why = reason == "guest-reset"
+                    ? "the chip reset itself (a watchdog or a software reset): QEMU ends the run (-no-reboot)"
+                    : $"QEMU ended (exit code {process.ExitCode}{(reason is null ? "" : ", " + reason)})";
+            }
+
+            // what each UART sent, as its file has it (whole when QEMU ends, which a socket may not be: a reset ends QEMU
+            // with bytes still on their way), split where the file was when the program started; the socket agrees
+            var uarts = new List<(byte[] Boot, byte[] Program)>();
+            for (var uart = 0; uart < UartCount; uart++)
+            {
+                var (bytes, drain) = _received[uart];
+                try
+                {
+                    await drain.WaitAsync(TimeSpan.FromSeconds(10));
+                }
+                catch (TimeoutException)
+                {
+                }
+
+                byte[] received;
+                lock (bytes)
+                {
+                    received = bytes.ToArray();
+                }
+
+                var all = Logged(UartFile(uart));
+                if (received.Length > all.Length || !received.AsSpan().SequenceEqual(all.AsSpan(0, received.Length)))
+                {
+                    _notes.Add($"UART{uart}: its socket got {received.Length} bytes that are not the {all.Length} of its file.");
+                }
+
+                var split = marks is null ? all.Length : (int)Math.Min(marks[uart], all.Length);
+                uarts.Add((all[..split], all[split..]));
+            }
+
+            var log = new StringBuilder();
+            foreach (var note in _notes)
+            {
+                log.Append("note: ").AppendLine(note);
+            }
+
+            log.AppendLine(string.Create(CultureInfo.InvariantCulture,
+                $"qemu -machine {Machine.Name}{(options.IcountShift is { } s ? $" -icount shift={s}" : "")}: " +
+                $"{(started ? $"{icount - entryIcount} instructions from the entry" : "not started")}, {bootIcount} before; " +
+                $"{_wall.Elapsed.TotalMilliseconds:0} ms of the wall clock"));
+            log.Append(Cut(Encoding.UTF8.GetString(Read(LogFile)).Replace("\r\n", "\n", StringComparison.Ordinal), 20_000));
+            if (_errors is not null && (await _errors).Trim() is { Length: > 0 } errors)
+            {
+                log.AppendLine("stderr: " + Cut(errors, 4000));
+            }
+
+            return new QemuRun
+            {
+                Stop = stop.Value,
+                Why = why,
+                Started = started,
+                Boot = uarts[0].Boot,
+                Uarts = Enumerable.Range(0, UartCount).ToDictionary(uart => uart, uart => uarts[uart].Program),
+                Instructions = options.IcountShift is null || !started ? null : icount - entryIcount,
+                BootInstructions = options.IcountShift is null ? null : bootIcount,
+                Milliseconds = options.IcountShift is { } shift ? (icount - entryIcount) * Math.Pow(2, shift) / 1e6 : wall,
+                At = at,
+                Log = log.ToString(),
+                ProcessId = process.Id,
+            };
+        }
+
+        private static string Cut(string text, int most) => text.Length <= most ? text : text[..most] + "\n...";
+
+        /// <summary>
+        /// The bytes a UART sent, from the file QEMU logs them to. On Windows QEMU's C library writes that file as text, a
+        /// carriage return before each line feed: those are taken out again (each line feed's one byte before it).
+        /// </summary>
+        private static byte[] Logged(string path)
+        {
+            var bytes = Read(path);
+            if (!OperatingSystem.IsWindows())
+            {
+                return bytes;
+            }
+
+            var sent = new List<byte>(bytes.Length);
+            for (var i = 0; i < bytes.Length; i++)
+            {
+                if (!(bytes[i] == '\r' && i + 1 < bytes.Length && bytes[i + 1] == '\n'))
+                {
+                    sent.Add(bytes[i]);
+                }
+            }
+
+            return [.. sent];
+        }
+
+        /// <summary>
+        /// Parks the APP CPU of a machine whose QEMU runs it from reset (<see cref="QemuMachine.RunsAppCpu"/>): its PC at
+        /// the reset vector, where its own view of the ROM now holds WAITI 15 and a jump back, as the chip holds its second
+        /// core until the program starts it. The program running on the PRO CPU alone, -icount's count is its own.
+        /// </summary>
+        private async Task ParkAppCpuAsync()
+        {
+            if (!Machine.RunsAppCpu)
+            {
+                return;
+            }
+
+            var gdb = _gdb!;
+            var threads = await gdb.ThreadsAsync(Reply);
+            if (threads.Count < 2)
+            {
+                return;
+            }
+
+            await gdb.SelectAsync(threads[1], Reply);
+            await gdb.WriteMemoryAsync(QemuMachine.ResetVector, [0x00, 0x7F, 0x00, 0x46, 0xFE, 0xFF], Reply);
+            await gdb.WriteRegisterAsync(QemuMachine.PcRegister, QemuMachine.ResetVector, Reply);
+            await gdb.SelectAsync(threads[0], Reply);
+        }
+
+        /// <summary>A file QEMU may still have open for writing.</summary>
+        private static byte[] Read(string path)
+        {
+            if (!File.Exists(path))
+            {
+                return [];
+            }
+
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            var bytes = new byte[stream.Length];
+            stream.ReadExactly(bytes);
+            return bytes;
+        }
+    }
+
+    /// <summary>Why the runner stopped the CPU.</summary>
+    private enum End
+    {
+        Limit,
+        WallClock,
+        Asleep,
+    }
+
+    /// <summary>
+    /// How a wait for the CPU ended: its stop reply (none, or a W or X one: QEMU went away), and why the runner stopped it
+    /// (null when the CPU stopped by itself, at a breakpoint).
+    /// </summary>
+    private sealed record Waited(string? Packet, End? End)
+    {
+        public bool Gone => Packet is null || Packet.StartsWith('W') || Packet.StartsWith('X');
+
+        public bool Breakpoint => !Gone && End is null && Packet!.StartsWith("T05", StringComparison.Ordinal);
+    }
+}
