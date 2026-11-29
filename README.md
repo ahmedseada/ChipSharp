@@ -2177,7 +2177,7 @@ PC have (the Uno, the CH32V003, the PFS154 and the STM8S103 have none). A progra
 | Type objects | `typeof(X)`, `typeof(T)`: `Name`, `FullName`, `Namespace`, `ToString()` as .NET 10 writes them, `==`, `IsValueType`, `IsArray`, `IsEnum`, `IsClass`, `IsInterface`, `IsPrimitive`, `IsGenericType` (constant objects in flash) |
 | Math | `Math` and `MathF`: trigonometry (`Sin`, `Cos`, `Tan`, `SinCos`, `Asin`, `Acos`, `Atan`, `Atan2`), hyperbolic functions and their inverses, `Exp`, `Log` (in any base), `Log2`, `Log10`, `Pow`, `Sqrt`, `Cbrt`; `Floor`, `Ceiling`, `Truncate`, `Round` (to digits, by every `MidpointRounding`), `Clamp`, `Sign`, `Abs`, `Min`, `Max`, `MinMagnitude`, `MaxMagnitude`, `CopySign`, `FusedMultiplyAdd`, `IEEERemainder`, `ScaleB`, `ILogB`, `BitIncrement`, `BitDecrement`, the reciprocal estimates, `E`, `PI`, `Tau`; for every whole-number type `Abs`, `Min`, `Max`, `Clamp`, `Sign`, `DivRem`, and `BigMul`; `double.Sin(x)` and the like, and generic math over float types (`T.Sqrt`, `T.Sin`, ...). The exact ones give .NET's bits; the transcendental ones the same bits on the PC and the Pico, and .NET's but for the last bit of a few results (see [differences](#where-a-program-behaves-differently)). A program links only the functions it calls (`Math.Sin`: 9 KB on the Pico) |
 | Library | `Console.Write` and `WriteLine`; `TimeSpan` (factories in any unit, parts, totals, arithmetic, comparisons); `DateTime`, `DateOnly` and `TimeOnly` (parts, arithmetic, comparisons, `TryFormat` into a span), `DateTime.Now`, `Stopwatch.GetTimestamp` and `GetElapsedTime`, `Environment.TickCount` (see [Date and time](#date-and-time)); `System.Array`: `Copy`, `ConstrainedCopy`, `CopyTo`, `Clear`, `Fill`, `IndexOf`, `LastIndexOf`, `Reverse`, and `Sort` and `BinarySearch` of numbers, bools and structs that implement `IComparable<T>` |
-| Hardware | `ChipSharp.Hardware`: `Pin` (`Output`, `Input`, `Write`, `Read`, `Toggle`, `Watch`, `WatchRising`, `WatchFalling`, `Unwatch`), `Timing` (`Delay(TimeSpan)`, `DelayMilliseconds`, `DelayMicroseconds`, `EveryMilliseconds`, `EveryMicroseconds`, `AfterMilliseconds`, `AfterMicroseconds`, `Stop`), `Registers.Read` and `Write`, `Clock.Start`, and `[Interrupt]` methods (see [Interrupts](#interrupts)); the serial ports and the console's input, the analog inputs, the PWM outputs and the I2C and SPI buses: `Uart` (and `Console.Read`), `Adc`, `Pwm`, `I2c` and `Spi`; and `ChipSharp.Components`, the parts connected to the chip: `Lcd`, `SevenSegment`, `Ds1307`, `SdCard` and `Fat`, the I2C sensors `Bme280`, `Mpu6050`, `Aht20`, `Sht31`, `Bh1750`, `Ina219` and `Ads1115`, the bus parts `Hc595`, `Hc165`, `Mcp3008`, `Ds3231`, `At24c`, `Pcf8574`, `Mcp23017` and `Pca9685`, and the displays `Ssd1306` (with `Frame` and `Font5x7`), `Max7219`, `Tm1637` and `Tft` (see [Hardware](#hardware)) |
+| Hardware | `ChipSharp.Hardware`: `Pin` (`Output`, `Input`, `Write`, `Read`, `Toggle`, `Watch`, `WatchRising`, `WatchFalling`, `Unwatch`), `Timing` (`Delay(TimeSpan)`, `DelayMilliseconds`, `DelayMicroseconds`, `EveryMilliseconds`, `EveryMicroseconds`, `AfterMilliseconds`, `AfterMicroseconds`, `Stop`), `Registers.Read` and `Write`, `Clock.Start`, and `[Interrupt]` methods (see [Interrupts](#interrupts)); the serial ports and the console's input, the analog inputs, the PWM outputs and the I2C and SPI buses: `Uart` (and `Console.Read`), `Adc`, `Pwm`, `I2c` and `Spi`; and `ChipSharp.Components`, the parts connected to the chip: `Lcd`, `SevenSegment`, `Ds1307`, `SdCard` and `Fat`, the I2C sensors `Bme280`, `Mpu6050`, `Aht20`, `Sht31`, `Bh1750`, `Ina219` and `Ads1115`, the bus parts `Hc595`, `Hc165`, `Mcp3008`, `Ds3231`, `At24c`, `Pcf8574`, `Mcp23017` and `Pca9685`, the displays `Ssd1306` (with `Frame` and `Font5x7`), `Max7219`, `Tm1637` and `Tft`, and the pin, PWM and serial parts `Button`, `Encoder`, `Relay`, `Buzzer`, `Servo`, `Motor`, `Stepper`, `StepDir` and `Gps` (see [Hardware](#hardware)) |
 | Failures | Where .NET throws (an index outside an array, a whole number divided by zero, `int.MinValue / -1`, a `TimeSpan` too long, a field of null, a cast that fails, ...), the program stops with the message .NET prints: on standard error with exit code 1 on the PC, over the console's serial port (the Pico's UART0, the Uno's USART0) and then at a breakpoint on a chip |
 
 ### On the PFS154 and the STM8S103
@@ -2572,7 +2572,9 @@ double centimetres = Stopwatch.GetElapsedTime(rise).TotalMicroseconds / 58;
 Two libraries, as .NET IoT has System.Device.Gpio and Iot.Device.Bindings: **`ChipSharp.Hardware`** is what the chip
 has (pins, timing, the clock, registers, interrupts, serial ports, analog inputs, PWM, the I2C and SPI buses), which
 the chip's runtime does; **`ChipSharp.Components`** is the parts you connect to it (a character LCD, a 7-segment
-display, a real-time clock, I2C sensors, an SD card and its FAT file system, below),
+display, a real-time clock, I2C sensors, shift registers, an ADC, I/O expanders, an EEPROM, a servo board, an OLED,
+LED matrices, a 4-digit display, colour TFTs, an SD card and its FAT file system, a button, a rotary encoder, a relay,
+a buzzer, a servo, a DC motor, two kinds of stepper driver and a GPS receiver, below),
 drivers in plain C# over `ChipSharp.Hardware`, which ChipSharp compiles with the program like any class library it
 references (only what the program calls). A program references either or both.
 
@@ -3430,6 +3432,181 @@ in, or series resistors. A module with no CS pin (some 240x240 ST7789s) takes `c
 SPI and two or three free pins (not the STM8S103). Flash and RAM per chip: to be measured. Proven, for now, by the PC
 tests of its byte streams (each chip's table parsed back to Adafruit's commands and waits, the windows with each
 panel's offsets in each rotation, MADCTL, RGB565, a text row's pixels); runs in the simulators and on boards come later.
+
+### Pin, PWM and serial parts: what they share
+
+Nine parts in `ChipSharp.Components` below are each a struct, so a program has as many of each as it has pins, with
+no heap (the Uno and the CH32V003 too): `new` sets the pins up, a part made with `default` has no pins and does
+nothing, nothing allocates and nothing stops the program (a value out of range is the nearest end). Each is plain C#
+over `ChipSharp.Hardware` and whole numbers only, so none of them links floating-point code unless a program asks
+for a member that gives a `double` (`Gps.LatitudeDegrees`); every decision is in a `public static` method that runs on
+.NET too. Times come from `Stopwatch.GetTimestamp()` (microseconds on every chip, kept as its low 32 bits). None
+declares an `[Interrupt]` method: a program that wants one to run a part keeps the part in a static field its handler
+alone uses, made in the field's initializer, and shares what it finds in a `static volatile int` (a struct field cannot
+be volatile, and `chipsharp check` refuses one that a handler and `Main` share):
+
+```csharp
+static Encoder knob = new Encoder(a: 2, b: 3);   // made before Main, used by the handler alone
+static volatile int position;
+
+[Interrupt(Event.Pin)]
+static void Turned() => position += knob.Update();   // Main: Pin.Watch(2); Pin.Watch(3); then reads position
+```
+
+**How they are proven, so far:** by PC unit tests of their logic (`tests/ChipSharp.Tests/Components`: the debouncing,
+the quadrature table, the notes, the servo's angles, the motor drivers' truth tables, the stepper sequences, the
+ramp, the NMEA parser with u-blox's own example sentences) and by a PC test that checks and lowers all nine in one
+program as `chipsharp check` and `chipsharp build` do for the Uno and the CH32V003 (no heap, no floating-point code,
+their tables constant data). Builds for each chip, their sizes (**to be measured**), runs in the simulators and on a
+board come later; a real part on a board will be each one's first run.
+
+### Button
+
+A push button (or any switch) on a pin, debounced as Bounce2 does: a change counts once the pin has stayed at its
+new level for 10 ms (a contact bounces for a few ms; Ganssle measured most under 6). Active low by default: the
+button between the pin and GND, with the pin's own pull-up.
+
+```csharp
+var button = new Button(pin: 2);                 // (pin, activeLow = true, debounceMilliseconds = 10)
+button.Update();                                 // call it often: true when the debounced state changed
+if (button.Pressed) { ... }                      // Pressed, Released: at that Update; Down: the state
+```
+
+`Button.Step(state, down, now, ref since, debounce)` is the debouncing over whole numbers, for a program that keeps
+the state itself. `Update` does not wait. A struct of 12 bytes (11 on the Uno). Written for every chip with a pin; size
+to be measured.
+
+### Rotary encoder (KY-040)
+
+A knob with two contacts, A (CLK) and B (DT), to GND: `Position` counts its detents, up clockwise (A falls before
+B), decoded with Ben Buxton's full-step table, which counts a detent only after a whole valid cycle, so bounces, a jump
+of both at once and half a cycle and back count nothing. The knob's push switch (SW) is a `Button`.
+
+```csharp
+var knob = new Encoder(a: 2, b: 3);              // both inputs with their pull-ups
+var moved = knob.Update();                       // -1, 0 or +1; knob.Position moves by as much (settable)
+```
+
+`Encoder.Step(state, a, b, out delta)` is the table's step, for a program that keeps the state itself. `Update`
+must see every change: call it every millisecond or less, or from the pin event (above). On the CH32V003 A and B need
+pins of different numbers (PC3 and PD4, not PC3 and PD3): it watches one pin of each number. A struct of 8 bytes (7 on
+the Uno), its table 28 bytes of flash. Written for every chip with two pins; size to be measured.
+
+### Relay
+
+A relay module (or any load through a transistor, an active buzzer too) on a pin: off at `new`, then `On`, `Off`,
+`Set(on)`, `Toggle`, `IsOn`. Most modules are "low level trigger" (IN low is on), the default.
+
+```csharp
+var pump = new Relay(pin: 7);                    // (pin, activeLow = true): an output, off
+pump.On(); pump.Off(); pump.Toggle();            // Relay.Level(on, activeLow) is the pin's level
+```
+
+`Pin.Output` starts a pin low on every chip, so an active-low relay's IN is low for one `Pin.Write` at `new` (0.15 us
+on the Pico, 7.6 us on the Uno), far shorter than the 5 to 10 ms a relay takes to pull in. The coil's 5 V and 70 mA
+come from the module's supply; a 5 V module may not quite switch off at a 3.3 V board's high. A struct of 3 bytes. Written
+for every chip with a pin; size to be measured.
+
+### Buzzer
+
+A passive buzzer on a PWM pin: a square wave at the pitch, high half of each period, and `Note`'s pitches (C4 262 Hz to
+C6 1047 Hz, sharps as `Cs4`, `Rest` 0: equal temperament from A4 = 440 Hz, rounded as Arduino's pitches.h).
+
+```csharp
+var buzzer = new Buzzer(pin: 15);                // on the Uno: pin 9, the one that makes any frequency
+buzzer.Play(Note.A4, 200); buzzer.Tone(2000); buzzer.Off();   // Play waits; Tone and Off do not
+```
+
+The pulse is half the period to the microsecond (`Buzzer.HalfPeriod`: 1136 us at 440 Hz). On the Pico any GPIO plays,
+the two pins of a PWM slice at one frequency; on the Uno pins 3, 5, 6 and 11 make a few fixed frequencies only. `Off`
+leaves the pin a plain output, low. An active buzzer is a `Relay`. A struct of 8 bytes (5 on the Uno). Written for every
+chip with a PWM pin; size to be measured.
+
+### Servo
+
+A hobby servo on a PWM pin: a pulse every 20 ms, 1000 us at 0 degrees and 2000 at 180 by default (this repository's
+examples' range), or the servo's own (`minMicroseconds: 544, maxMicroseconds: 2400`, Arduino's Servo library's).
+
+```csharp
+var arm = new Servo(pin: 22);                    // (pin, minMicroseconds = 1000, maxMicroseconds = 2000): the middle
+arm.Angle(45); arm.Pulse(1500); arm.Stop();      // Servo.Microseconds(degrees, min, max) is the arithmetic
+```
+
+An angle outside 0 to 180, or a pulse outside the range, is the nearest end; a minimum above the maximum turns it the
+other way. `Angle` and `Pulse` do not restart the period; `Stop` ends the pulses (the servo stops holding), the next
+`Angle` starts them again. On the Uno use pin 9 (Timer1's exact pulses). A struct of 6 bytes. Written for every chip with a
+50 Hz PWM pin; size to be measured.
+
+### DC motor (L298N, TB6612FNG)
+
+One channel of an H-bridge: a PWM pin for the speed, IN1 and IN2 for the direction, and a TB6612FNG's STBY (set high).
+
+```csharp
+var motor = new Motor(pwm: 2, in1: 3, in2: 4);   // (pwm, in1, in2, standby = -1, frequency = 1000): free
+motor.Speed(60); motor.Speed(-100); motor.Brake(); motor.Coast();
+```
+
+`Motor.Drive(percent, brake, out in1, out in2)` is the truth table, the same for both chips: forward IN1 high, back
+IN2 high, 0 both low and the PWM low (free on the L298, outputs off on the TB6612FNG), a brake both high and the PWM
+high (a fast stop on the L298, a short brake on the TB6612FNG). The duty cycle is a pulse of whole microseconds of the
+period of the frequency asked for; on the Uno pin 9 makes 1000 Hz exactly, pins 5 and 6 977 Hz (ask 977 for exact
+shares). A struct of 8 bytes. Written for every chip with a PWM pin and two more; size to be measured.
+
+### Stepper motor (28BYJ-48 on a ULN2003)
+
+Four coils on IN1 to IN4, in half-steps (4096 a turn, as the datasheet counts them; 4076 by the gears' true ratio) or
+full steps, 500 half-steps a second by default.
+
+```csharp
+var motor = new Stepper(in1: 2, in2: 3, in3: 4, in4: 5);   // (in1, in2, in3, in4, halfStep = true): coils off
+motor.Step(Stepper.HalfStepsPerTurn / 4); motor.Release();  // or Move(steps, stepsPerSecond) + Update() + Moving
+```
+
+The half-step sequence is 1000, 1100, 0100, 0110, 0010, 0011, 0001, 1001 over IN1 to IN4 (`Stepper.Coils`); a
+positive count goes forward through it (which way the shaft turns depends on the wiring). `Step` waits; `Move` and
+`Update` do not. The steps are timed from the clock, each an interval after the one before. `Release` turns the coils
+off between moves (each draws about 250 mA). A struct of 24 bytes (21 on the Uno). Written for every chip with four pins;
+size to be measured.
+
+### Step/direction driver (A4988, DRV8825)
+
+A pulse on STEP for each (micro)step, DIR for the way, ENABLE (active low) maybe; DIR set and each pulse at least 2 us
+(both chips' timing), and a ramp at an acceleration: David Austin's intervals, as AccelStepper has them
+(`StepDir.FirstInterval`, `NextInterval`, `Ramp`), in whole numbers.
+
+```csharp
+var axis = new StepDir(step: 2, dir: 3, enable: 4);        // (step, dir, enable = -1): enabled
+axis.Step(3200, stepsPerSecond: 2000, acceleration: 4000);  // or Move(...) + Update() + Moving; Enable(false)
+```
+
+A ramped move speeds up evenly, holds its speed and slows down to end as it began; a move too short to reach its
+speed turns round half way. `StepDir.A4988Mode(divisor)` and `Drv8825Mode(divisor)` give the microstep pins' levels,
+`StepDir.Microsteps(pin0, pin1, pin2, mode)` sets them. Each step costs the calls and the clock reads (on the Uno some
+tens of microseconds), so the slow chips stay at a few thousand steps a second. A struct of 28 bytes. Written for every
+chip with two or three pins; size to be measured.
+
+### GPS receiver (NMEA, u-blox NEO-6M)
+
+The RMC and GGA sentences a GPS module sends on a serial port (9600 baud), parsed char by char with no line buffer:
+each field into whole numbers held aside, taken when the checksum is right (as TinyGPS++ does).
+
+```csharp
+Uart.Open(1, tx: 4, rx: 5, baud: 9600); var gps = new Gps();   // new Gps() and default are an empty parser
+if (gps.Update(1) > 0 && gps.Fix) Console.WriteLine(gps.Latitude);   // degrees x 10^7, negative south
+```
+
+| Member | What it gives |
+|---|---|
+| `Fix`, `Latitude`, `Longitude` | A fix (RMC A, GGA quality above 0); degrees x 10^7, negative south and west (`LatitudeDegrees`, `LongitudeDegrees`: doubles) |
+| `Satellites`, `Hdop100`, `AltitudeCentimeters` | From the GGA: 8, 101 for 1.01, 49960 for 499.6 m |
+| `SpeedKnots100`, `Course100` | From the RMC: hundredths of a knot, of a degree |
+| `Time`, `Date`, `When` | hhmmss and ddmmyy (UTC), and a `DateTime` of both (default until a date) |
+| `Sentences`, `BadChecksums`, `Feed(byte)`, `Gps.ChecksumOf(text)`, `Gps.Degrees(ddmm)` | The counts; one byte in; the arithmetic |
+
+A wrong checksum changes nothing (and counts), as does a sentence cut by a `$`, one longer than 82 chars or one with
+no checksum; empty fields (before a fix) leave the values as they were; the position counts only with a fix. On the
+Uno the module's TX goes to pin 0 and the console shares the port at 9600. A struct of about 100 bytes. Written for every
+chip with a UART; size to be measured.
 
 ### Buses in the simulator
 
