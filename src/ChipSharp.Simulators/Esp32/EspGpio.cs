@@ -4,7 +4,7 @@ namespace ChipSharp.Simulators.Esp32;
 /// Where an ESP32's or an ESP32-S3's GPIO matrix and IO MUX keep what <see cref="EspGpio"/> models (their SVDs, ESP-IDF's
 /// io_mux_reg.h and gpio_ll.h): the pins, the offsets of the PRO CPU's interrupt status registers, of GPIO_PINn,
 /// FUNCn_IN_SEL_CFG and FUNCn_OUT_SEL_CFG, each pin's IO MUX register, the IO MUX function that is GPIO (and the pins
-/// whose function 0 is a GPIO too), and GPIO_PINn's INT_ENA bits for the PRO CPU's interrupt and NMI.
+/// whose function 0 is a GPIO too), GPIO_PINn's INT_ENA bits for the PRO CPU's interrupt and NMI, and the ESP32's RTC pads.
 /// </summary>
 internal sealed record EspGpioLayout
 {
@@ -34,6 +34,16 @@ internal sealed record EspGpioLayout
         CpuNmiBit = 16,
         PinCount = 40,
         Strap = 0x13,
+        // ESP-IDF's soc/esp32 rtc_io_periph.c (rtc_io_desc) and the SVD's RTCIO registers: TOUCH_PADn (MUX_SEL 19, RUE 27,
+        // RDE 28), PAD_DACn (17, 27), XTAL_32K_PAD's X32P (17, 22) and X32N (18, 27), ADC_PAD and SENSOR_PADS (no pulls)
+        RtcPads = new Dictionary<int, EspRtcPad>
+        {
+            [0] = new(0x98, 19, 27), [2] = new(0x9C, 19, 27), [4] = new(0x94, 19, 27), [12] = new(0xA8, 19, 27),
+            [13] = new(0xA4, 19, 27), [14] = new(0xAC, 19, 27), [15] = new(0xA0, 19, 27), [25] = new(0x84, 17, 27),
+            [26] = new(0x88, 17, 27), [27] = new(0xB0, 19, 27), [32] = new(0x8C, 17, 22), [33] = new(0x8C, 18, 27),
+            [34] = new(0x80, 29, 0), [35] = new(0x80, 28, 0), [36] = new(0x7C, 27, 0), [37] = new(0x7C, 26, 0),
+            [38] = new(0x7C, 25, 0), [39] = new(0x7C, 24, 0),
+        },
     };
 
     /// <summary>The ESP32-S3: GPIO0-21 and 26-48 (26-32 the module's flash).</summary>
@@ -102,6 +112,13 @@ internal sealed record EspGpioLayout
     /// <summary>GPIO_STRAP: the strapping pins as the ROM latched them (SPI flash boot).</summary>
     public required uint Strap { get; init; }
 
+    /// <summary>
+    /// The ESP32's RTC pads (an RTC GPIO too), by GPIO number: their pulls are RTCIO's alone (ESP32 errata GPIO-3.6: on these
+    /// pads IO MUX's FUN_WPU and FUN_WPD do nothing), and while MUX_SEL is set the pad is the RTC's, not the GPIO's. None on
+    /// the S3, whose IO MUX has every pad's pulls.
+    /// </summary>
+    public IReadOnlyDictionary<int, EspRtcPad> RtcPads { get; init; } = new Dictionary<int, EspRtcPad>();
+
     /// <summary>GPIO's and IO_MUX's date registers (the S3's; the ESP32's GPIO has none).</summary>
     public int DateOffset { get; init; } = -1;
 
@@ -113,6 +130,13 @@ internal sealed record EspGpioLayout
 }
 
 /// <summary>
+/// An ESP32 RTC pad's side in RTCIO: <paramref name="Register"/> its register's offset there, <paramref name="Mux"/> the bit
+/// of its MUX_SEL (set: the RTC's pad), <paramref name="Pull"/> its pull-up's bit (RUE; the pull-down's, RDE, is the one
+/// above), 0 for a pad without pulls.
+/// </summary>
+internal sealed record EspRtcPad(uint Register, int Mux, int Pull);
+
+/// <summary>
 /// The GPIO matrix and IO MUX of the ESP32 (TRM v5, chapter 4 IO_MUX and GPIO Matrix) and the ESP32-S3 (TRM, chapter 6),
 /// for plain I/O (<see cref="EspGpioLayout"/> gives where each keeps its registers). A pin is a GPIO output when its IO
 /// MUX function (MCU_SEL) is its GPIO (ESP-IDF's PIN_FUNC_GPIO; function 0 on the pins where it is a GPIO too), its
@@ -120,12 +144,14 @@ internal sealed record EspGpioLayout
 /// bit is set; GPIO_PINn's PAD_DRIVER makes it open-drain; an input-only pin (the ESP32's GPIO34-39) never drives.
 /// GPIO_OUT, GPIO_ENABLE (and their W1TS, W1TC, and their *1 registers for pins 32 on), GPIO_IN and GPIO_IN1 (the pins'
 /// levels where IO MUX's FUN_IE is on, else 0), the pad's pulls in IO MUX (FUN_WPU, FUN_WPD): an input nothing drives
-/// reads high with its pull-up, low with its pull-down (or with neither), and an --input's level whatever its pulls.
+/// reads high with its pull-up, low with its pull-down (or with neither), and an --input's level whatever its pulls; on
+/// the ESP32's RTC pads the pulls are RTCIO's (RUE, RDE), as on the chip (ESP32 errata GPIO-3.6), and a pad whose MUX_SEL
+/// is set is the RTC's (the GPIO neither drives nor reads it).
 /// GPIO_PINn's INT_TYPE (1 rising, 2 falling, 3 both edges, 4 low level, 5 high level) sets the pin's bit of GPIO_STATUS
 /// (W1TS, W1TC; STATUS1), and INT_ENA's PRO CPU bit lets it into GPIO_PCPU_INT and the interrupt source GPIO, its NMI bit
 /// into GPIO_PCPU_NMI_INT and GPIO_NMI. The input selections (FUNCn_IN_SEL_CFG) and the other registers only keep what is
-/// written. As the ROM leaves the chip, every pin is an input with FUN_IE on and MCU_SEL 0; the ESP32's RTC pads' pulls
-/// (RTC_IO's registers) are not modelled.
+/// written. As the ROM leaves the chip, every pin is an input with FUN_IE on and MCU_SEL 0, and no pull (the reset values
+/// of the ESP32's strapping pins' pulls are not modelled).
 /// </summary>
 internal sealed class EspGpio
 {
@@ -136,6 +162,7 @@ internal sealed class EspGpio
     private readonly Dictionary<int, uint> _ioMux = [];
     private readonly Dictionary<uint, int> _ioMuxPins = [];
     private readonly Dictionary<uint, uint> _other = [];
+    private readonly Dictionary<uint, uint> _rtcIo = [];
     private ulong _out, _enable, _status, _levels;
 
     public EspGpio(SimulatedChip chip, EspGpioLayout layout)
@@ -209,7 +236,7 @@ internal sealed class EspGpio
             ulong enabled = 0;
             foreach (var (n, value) in _ioMux)
             {
-                enabled |= (ulong)((value >> 9) & 1) << n;
+                enabled |= (ulong)((value >> 9) & 1 & (RtcOwned(n) ? 0u : 1u)) << n;
             }
 
             return _levels & enabled;
@@ -336,6 +363,34 @@ internal sealed class EspGpio
         }
     }
 
+    /// <summary>RTCIO's registers (the ESP32's): what is written, and the pads' pulls and MUX_SEL from it.</summary>
+    public uint ReadRtcIo(uint offset) => _rtcIo.GetValueOrDefault(offset);
+
+    public void WriteRtcIo(uint offset, uint value)
+    {
+        _rtcIo[offset] = value;
+        Apply();
+        SetLevelStatus();
+        Changed?.Invoke();
+    }
+
+    /// <summary>Whether the pad is an RTC pad given to the RTC (its MUX_SEL set): the GPIO neither drives nor reads it.</summary>
+    private bool RtcOwned(int n) =>
+        _layout.RtcPads.TryGetValue(n, out var pad) && (_rtcIo.GetValueOrDefault(pad.Register) & (1u << pad.Mux)) != 0;
+
+    /// <summary>The pad's pulls: an RTC pad's RTCIO RUE and RDE, any other's IO MUX FUN_WPU and FUN_WPD.</summary>
+    private (bool Up, bool Down) Pulls(int n)
+    {
+        if (_layout.RtcPads.TryGetValue(n, out var pad))
+        {
+            var rtc = _rtcIo.GetValueOrDefault(pad.Register);
+            return pad.Pull == 0 ? (false, false) : ((rtc & (1u << pad.Pull)) != 0, (rtc & (1u << (pad.Pull + 1))) != 0);
+        }
+
+        var mux = _ioMux.GetValueOrDefault(n);
+        return ((mux & (1u << 8)) != 0, (mux & (1u << 7)) != 0);
+    }
+
     /// <summary>Whether the pin's IO MUX function is its GPIO.</summary>
     private bool IsGpio(int n)
     {
@@ -359,7 +414,8 @@ internal sealed class EspGpio
 
                 var mask = (byte)(1 << bit);
                 var outSel = n < _outSel.Length ? _outSel[n] : 0x100u;
-                if (IsGpio(n) && (outSel & 0x1FF) == 256 && (_enable & (1UL << n)) != 0 && (_layout.InputOnly & (1UL << n)) == 0)
+                if (IsGpio(n) && !RtcOwned(n) && (outSel & 0x1FF) == 256 && (_enable & (1UL << n)) != 0
+                    && (_layout.InputOnly & (1UL << n)) == 0)
                 {
                     direction |= mask;
                 }
@@ -374,13 +430,13 @@ internal sealed class EspGpio
                     pushPull |= mask;
                 }
 
-                var mux = _ioMux.GetValueOrDefault(n);
-                if ((mux & (1u << 8)) != 0)
+                var (up, down) = Pulls(n);
+                if (up)
                 {
                     pullUp |= mask;
                 }
 
-                if ((mux & (1u << 7)) != 0)
+                if (down)
                 {
                     pullDown |= mask;
                 }
@@ -405,7 +461,7 @@ internal sealed class EspGpio
     private void LevelChanged(int n, bool high)
     {
         _levels = high ? _levels | (1UL << n) : _levels & ~(1UL << n);
-        if (n < _pin.Length && (_ioMux.GetValueOrDefault(n) & (1u << 9)) != 0)
+        if (n < _pin.Length && (_ioMux.GetValueOrDefault(n) & (1u << 9)) != 0 && !RtcOwned(n))
         {
             var type = (_pin[n] >> 7) & 7;
             if ((type == 1 && high) || (type == 2 && !high) || type == 3)

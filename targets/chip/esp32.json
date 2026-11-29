@@ -41,8 +41,10 @@
   // What the ROM leaves: the CPU on the crystal, 40 MHz on a power-on reset (ESP-IDF's bootloader_clock_configure: "on
   // power on reset, when ROM bootloader is running at 40 MHz"; the DevKitC's crystal is 40 MHz, the chip takes 26 or 40,
   // SOC_XTAL_SUPPORT_26M/40M); after a watchdog's or the software's reset the clock may still be what the program before
-  // set it to (the same comment: "CPU may still be running at >80 MHZ"), so the runtime of wave 1 puts the CPU on the
-  // crystal itself before it counts on the clock. The watchdogs of a boot from flash (ESP-IDF's bootloader_config_wdt:
+  // set it to (the same comment: "CPU may still be running at >80 MHZ"), and ESP-IDF's second-stage bootloader (the image
+  // as an app at 0x10000) leaves it on the PLL at 80 MHz, APB with it (CPU_CLK_FREQ_MHZ_BTLD, soc.h): so the runtime puts
+  // the CPU and APB on the crystal itself before it counts on the clock (esp32_runtime.c, ESP-IDF's
+  // rtc_clk_cpu_freq_to_xtal), and the timers count the same time whoever started the program. The watchdogs of a boot from flash (ESP-IDF's bootloader_config_wdt:
   // "the flashboot protection of RWDT and MWDT0 will have been automatically enabled"; the ESP32 has no super watchdog),
   // which the start-up stops first thing (esp32_boot.c, ESP-IDF's sequence): the RTC watchdog (RTC_CNTL_WDTCONFIG0,
   // 0x3ff4808c) and both timer groups' (TIMG0 0x3ff5f000, TIMG1 0x3ff60000, WDTCONFIG0 at +0x48): 0x50d83aa1 to the
@@ -56,8 +58,15 @@
   // the 17 of XCHAL_INTLEVEL1_MASK 0x000637ff ("xtensa.level1Interrupts"), 2-5 the others, 14 the NMI (level 7), the debug
   // exception level 6, and XCHAL_EXCM_LEVEL 3. The interrupt matrix routes the 69 peripheral sources (soc/interrupts.h,
   // 0 to 68) to them: DPORT's PRO_<SOURCE>_MAP register for core 0 (TRM, Interrupt Matrix). The runtime "xtensa" has the
-  // level-1 interrupt entry and its dispatch to chipsharp_isr_irq<n> (the target's "vectors": 32); the chip's runtime of
-  // wave 1 routes the events' sources.
+  // level-1 interrupt entry and its dispatch to chipsharp_isr_irq<n> (the target's "vectors": 32); the chip's runtime
+  // routes the sources it uses to level-1, level-triggered CPU interrupts that are not the core's own (esp32_chip.h):
+  // "interrupts" below.
+  //
+  // What the runtime has (src/ChipSharp.Runtime.Esp32): the CPU on the crystal, pins (GPIO 0-19, 21-23, 25-27, 32-39; the
+  // RTC pads' pulls in RTCIO, ESP32 errata GPIO-3.6), the delays, the clock and the timer event on TIMG0's timers, the
+  // pin event on the GPIO's level interrupts (the errata's GPIO-3.14 workaround), the console on UART0, the heap and
+  // garbage collector of the Xtensa runtime. UART, I2C, SPI, the ADC and PWM come with wave 2: the capabilities below say
+  // what is there.
   "name": "esp32",
   "inherits": "xtensa",
   "runtime": "esp32",
@@ -80,6 +89,15 @@
     // the image's lowest-addressed segment, where ESP-IDF's bootloader and ChipSharp's image writer look for it
     "head": [ { "section": ".esp_app_desc", "size": 256, "region": "dram" } ]
   },
+  "interrupts": {
+    // the events an [Interrupt] method can handle: the CPU interrupt the runtime raises for the event, and the runtime
+    // function that runs first, which clears it (and arms a repeating timer's next time). 2, 9 and 12 are the runtime's
+    // own (the delays' alarm, the pins' changes, UART0's input: src/ChipSharp.Runtime.Esp32/esp32_chip.h has them all)
+    "timer": { "irq": 3, "clear": "chipsharp_clear_timer_event" }, // TIMG0's timer 1 alarm (TG0_T1_LEVEL, source 15)
+    // the pins' changes: the runtime's handler of the GPIO source (22, routed to CPU interrupt 9) calls the entry for a
+    // change the program watches (7 is the core's software interrupt, which nothing raises: its entry is the event's)
+    "pin": { "irq": 7, "clear": "chipsharp_clear_pin_event" }
+  },
   "xtensa": {
     // the core's level-1 interrupts, a bit each (core-isa.h XCHAL_INTLEVEL1_MASK): the level-1 interrupt entry
     // dispatches these alone
@@ -88,9 +106,13 @@
   "capabilities": {
     "fpu": true,              // single precision (coprocessor 0); double in software
     "unalignedAccess": true,  // core-isa.h XCHAL_UNALIGNED_LOAD_HW and _STORE_HW: a word at any address, no exception
-    "heap": false,            // the runtime's heap comes in wave 1: no objects yet
-    "console": false,         // UART0 (GPIO 1 TX, GPIO 3 RX): the runtime of wave 1
-    "clock": false
+    // the heap's budget: of DRAM's 192 KB, 16K is the stack (link.stack) and 128K the heap, which leaves 48 KB for the
+    // constants and variables (the program's and the runtime's); the code is in IRAM's 128 KB
+    "heap": "128K",
+    "pullDown": true,         // the pads but GPIO 34-39 have pull-ups and pull-downs (IO_MUX FUN_WPU/WPD, the RTC pads' RTCIO RUE/RDE)
+    "console": true,          // Console.Write and Console.WriteLine go to UART0 (GPIO 1 TX, GPIO 3 RX), the DevKitC's USB port
+    "consoleInput": true,     // Console.Read and Console.ReadLine read it
+    "clock": true             // a clock for DateTime.Now and Stopwatch: TIMG0's timer 0, 8 ticks a microsecond
   },
   // the image ("esp": src/ChipSharp.Image.Esp, esptool's esp32 target): chip id 0 (IMAGE_CHIP_ID), the revisions esptool's
   // elf2image defaults to (any), SPI flash dio at 40 MHz (ESP-IDF's defaults for the ESP32); the board gives the flash size

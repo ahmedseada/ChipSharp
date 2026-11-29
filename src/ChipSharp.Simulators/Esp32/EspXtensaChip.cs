@@ -477,6 +477,11 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
             return ReadRtc(address - m.RtcCntl);
         }
 
+        if (InBlock(address, m.RtcIo, 0x400))
+        {
+            return _gpio.ReadRtcIo(address - m.RtcIo);
+        }
+
         if (_systimer is not null && InBlock(address, m.Systimer, 0x1000))
         {
             return _systimer.Read(address - m.Systimer);
@@ -574,6 +579,12 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
         if (InBlock(address, m.RtcCntl, 0x400))
         {
             WriteRtc(address - m.RtcCntl, value);
+            return;
+        }
+
+        if (InBlock(address, m.RtcIo, 0x400))
+        {
+            _gpio.WriteRtcIo(address - m.RtcIo, value);
             return;
         }
 

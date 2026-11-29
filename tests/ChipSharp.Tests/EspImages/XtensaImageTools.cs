@@ -57,36 +57,71 @@ internal static class XtensaImageTools
     /// Boots <paramref name="flash"/> in QEMU's machine for the chip (esp32, esp32s3) until UART0 has said one of
     /// <paramref name="until"/> (30 s at most), and returns what it said.
     /// </summary>
-    public static string Boot(string chip, string flash, params string[] until)
+    public static string Boot(string chip, string flash, params string[] until) =>
+        Boot(chip, flash, text => until.Any(expected => text.Contains(expected, StringComparison.Ordinal)));
+
+    /// <summary>
+    /// Boots <paramref name="flash"/> in QEMU's machine for the chip until what UART0 has said (QEMU's own lines too, each
+    /// ending with a newline) makes <paramref name="done"/> true, or for <paramref name="seconds"/> at most, and returns it.
+    /// <paramref name="send"/> goes to UART0's input once <paramref name="sendAfter"/> has been said (a newline ends a line,
+    /// as a terminal sends it: QEMU's console takes no lone carriage return); <paramref name="arguments"/> are QEMU's more
+    /// (e.g. -d trace:memory_region_ops_write -D a log file, which writes every write of a peripheral's register).
+    /// </summary>
+    public static string Boot(string chip, string flash, Func<string, bool> done, string? send = null, string? sendAfter = null,
+        IEnumerable<string>? arguments = null, int seconds = 30)
     {
+        // UART0's bytes are UTF-8 both ways (a program's text), without a byte order mark
+        var utf8 = new UTF8Encoding(false);
         var start = new ProcessStartInfo(Qemu!)
         {
             RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true, UseShellExecute = false,
-            CreateNoWindow = true,
+            CreateNoWindow = true, StandardInputEncoding = utf8, StandardOutputEncoding = utf8, StandardErrorEncoding = utf8,
         };
-        foreach (var argument in new[] { "-nographic", "-machine", chip, "-drive", $"file={flash},if=mtd,format=raw", "-serial", "mon:stdio" })
+        foreach (var argument in new[] { "-nographic", "-machine", chip, "-drive", $"file={flash},if=mtd,format=raw", "-serial", "mon:stdio" }
+            .Concat(arguments ?? []))
         {
             start.ArgumentList.Add(argument);
         }
 
         var printed = new StringBuilder();
         using var process = Process.Start(start)!;
-        process.OutputDataReceived += (_, e) => { lock (printed) { printed.AppendLine(e.Data); } };
-        process.ErrorDataReceived += (_, e) => { lock (printed) { printed.AppendLine(e.Data); } };
-        process.BeginOutputReadLine();
-        process.BeginErrorReadLine();
-        var clock = Stopwatch.StartNew();
-        try
+        void Said(DataReceivedEventArgs e)
         {
-            while (clock.Elapsed < TimeSpan.FromSeconds(30) && !process.HasExited)
+            if (e.Data is not null) // null: the stream's end
             {
                 lock (printed)
                 {
-                    var text = printed.ToString();
-                    if (until.Any(expected => text.Contains(expected, StringComparison.Ordinal)))
-                    {
-                        break;
-                    }
+                    printed.Append(e.Data).Append('\n');
+                }
+            }
+        }
+
+        process.OutputDataReceived += (_, e) => Said(e);
+        process.ErrorDataReceived += (_, e) => Said(e);
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
+        var clock = Stopwatch.StartNew();
+        var sent = send is null;
+        try
+        {
+            while (clock.Elapsed < TimeSpan.FromSeconds(seconds) && !process.HasExited)
+            {
+                string text;
+                lock (printed)
+                {
+                    text = printed.ToString();
+                }
+
+                if (done(text))
+                {
+                    break;
+                }
+
+                if (!sent && text.Contains(sendAfter ?? "", StringComparison.Ordinal))
+                {
+                    process.StandardInput.Write(send);
+                    process.StandardInput.Flush();
+                    sent = true;
                 }
 
                 Thread.Sleep(50);

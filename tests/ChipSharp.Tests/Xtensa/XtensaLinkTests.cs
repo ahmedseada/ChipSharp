@@ -91,8 +91,9 @@ public sealed class XtensaLinkTests : IDisposable
             Assert.Equal(("iram", "dram", "dram", "dram", "16K"), (board.Setting("link.code"), board.Setting("link.data"),
                 board.Setting("link.constants"), board.Setting("link.dataLoad"), board.Setting("link.stack")));
             Assert.Equal("0x000637ff", board.Setting("xtensa.level1Interrupts"));
-            Assert.False(board.HasHeap);
-            Assert.False(board.HasConsole);
+            // the ESP32's runtime has the heap, the console, the clock and the events (wave 1); the S3's, not yet
+            Assert.Equal(board == esp32, board.HasHeap);
+            Assert.Equal(board == esp32, board.HasConsole);
             Assert.Equal(("esp", "esptool"), (board.Image, board.Flasher));
             Assert.Equal(".esp_app_desc", HeadSection(board));
             // from the board
@@ -101,6 +102,10 @@ public sealed class XtensaLinkTests : IDisposable
         }
 
         Assert.Equal(("esp32", "esp32s3"), (esp32.Runtime, s3.Runtime));
+        Assert.Equal(128UL * 1024, esp32.HeapSize);
+        Assert.True(esp32.HasCapability("consoleInput") && esp32.HasCapability("clock") && esp32.HasCapability("pullDown"));
+        Assert.Equal(("3", "chipsharp_clear_timer_event", "7", "chipsharp_clear_pin_event"), (esp32.Setting("interrupts.timer.irq"),
+            esp32.Setting("interrupts.timer.clear"), esp32.Setting("interrupts.pin.irq"), esp32.Setting("interrupts.pin.clear")));
         Assert.Equal(("0", "0x1000", "esp32", "4MB"), (esp32.Setting("esp.chipId"), esp32.Setting("esptool.offset"),
             esp32.Setting("esptool.chip"), esp32.Setting("esp.flashSize")));
         Assert.Equal(("9", "0x0", "esp32s3", "8MB"), (s3.Setting("esp.chipId"), s3.Setting("esptool.offset"),
@@ -163,7 +168,8 @@ public sealed class XtensaLinkTests : IDisposable
     [Fact]
     public void The_linker_script_puts_the_code_in_IRAM_and_the_constants_and_variables_in_DRAM_where_they_load()
     {
-        var esp32 = Targets.Load("esp32-devkitc");
+        // a program without objects: no heap between the variables and the stack
+        var esp32 = Targets.Load("esp32-devkitc").WithoutHeap();
         var settings = ChipSettings.Read(esp32);
         Assert.Equal(["-mcpu=esp32"], settings.ProcessorFlags(ClangDriver.Clang));
         Assert.True(settings.IsXtensa);
