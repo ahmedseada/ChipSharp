@@ -57,28 +57,54 @@ internal static class XtensaImageTools
     /// Boots <paramref name="flash"/> in QEMU's machine for the chip (esp32, esp32s3) until UART0 has said one of
     /// <paramref name="until"/> (30 s at most), and returns what it said.
     /// </summary>
-    public static string Boot(string chip, string flash, params string[] until)
+    public static string Boot(string chip, string flash, params string[] until) =>
+        string.Concat(BootLines(chip, flash, null, TimeSpan.FromSeconds(30), until).Select(line => line.Text + Environment.NewLine));
+
+    /// <summary>
+    /// Boots <paramref name="flash"/> in QEMU's machine for the chip until UART0 has said one of <paramref name="until"/>
+    /// (<paramref name="limit"/> at most): each line UART0 said (UTF-8) and when it came, in seconds from QEMU's start, on
+    /// the PC's clock. <paramref name="input"/>, when given, goes to UART0's RX (QEMU's stdin) once UART0 has said its
+    /// After text.
+    /// </summary>
+    public static IReadOnlyList<(double Seconds, string Text)> BootLines(string chip, string flash, (string After, string Text)? input,
+        TimeSpan limit, params string[] until)
     {
         var start = new ProcessStartInfo(Qemu!)
         {
             RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true, UseShellExecute = false,
-            CreateNoWindow = true,
+            CreateNoWindow = true, StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8,
         };
         foreach (var argument in new[] { "-nographic", "-machine", chip, "-drive", $"file={flash},if=mtd,format=raw", "-serial", "mon:stdio" })
         {
             start.ArgumentList.Add(argument);
         }
 
+        var lines = new List<(double, string)>();
         var printed = new StringBuilder();
+        var clock = Stopwatch.StartNew();
         using var process = Process.Start(start)!;
-        process.OutputDataReceived += (_, e) => { lock (printed) { printed.AppendLine(e.Data); } };
-        process.ErrorDataReceived += (_, e) => { lock (printed) { printed.AppendLine(e.Data); } };
+        void Received(string? line)
+        {
+            if (line is null)
+            {
+                return;
+            }
+
+            lock (printed)
+            {
+                lines.Add((clock.Elapsed.TotalSeconds, line));
+                printed.AppendLine(line);
+            }
+        }
+
+        process.OutputDataReceived += (_, e) => Received(e.Data);
+        process.ErrorDataReceived += (_, e) => Received(e.Data);
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
-        var clock = Stopwatch.StartNew();
+        var sent = input is null;
         try
         {
-            while (clock.Elapsed < TimeSpan.FromSeconds(30) && !process.HasExited)
+            while (clock.Elapsed < limit && !process.HasExited)
             {
                 lock (printed)
                 {
@@ -87,9 +113,17 @@ internal static class XtensaImageTools
                     {
                         break;
                     }
+
+                    if (!sent && text.Contains(input!.Value.After, StringComparison.Ordinal))
+                    {
+                        var bytes = Encoding.UTF8.GetBytes(input.Value.Text);
+                        process.StandardInput.BaseStream.Write(bytes);
+                        process.StandardInput.BaseStream.Flush();
+                        sent = true;
+                    }
                 }
 
-                Thread.Sleep(50);
+                Thread.Sleep(20);
             }
         }
         finally
@@ -104,7 +138,7 @@ internal static class XtensaImageTools
 
         lock (printed)
         {
-            return printed.ToString();
+            return [.. lines];
         }
     }
 

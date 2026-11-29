@@ -6,10 +6,11 @@ namespace ChipSharp.Tests.Xtensa;
 /// <summary>
 /// The samples and the test corpora (<see cref="ConformancePrograms"/>) for the ESP32 and the ESP32-S3, up to the linked
 /// .elf: every program that makes no object compiles with the llvm code generator for xtensa, and links with the xtensa
-/// runtime and the chip's (and the tests' console, <see cref="XtensaBuild.ConsoleSink"/>) into IRAM and DRAM; one that
-/// makes objects is refused, as the chips have no heap yet, with the whole-program pass saying so place by place, and
-/// links with a heap of 96 KB given (the shared allocator and collector, the scan that spills the register windows):
-/// what the runtime of wave 1 builds on. They run once the chips' simulators and runtimes come (the milestone's wave 1).
+/// runtime and the chip's (the S3's console, or the tests' one for the ESP32, <see cref="XtensaBuild.ConsoleSink"/>) into
+/// IRAM and DRAM; one that makes objects is refused for the board without a heap (<see cref="XtensaBuild.WithConsole"/>
+/// takes the S3's away), with the whole-program pass saying so place by place, and links with a heap of 96 KB given (the
+/// shared allocator and collector, the scan that spills the register windows). The S3's run in chipsim and QEMU
+/// (<see cref="Esp32s3ChipsimTests"/>, <see cref="Esp32s3QemuTests"/>).
 /// </summary>
 public sealed class XtensaProgramTests : IDisposable
 {

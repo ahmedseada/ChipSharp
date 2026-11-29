@@ -9,6 +9,7 @@ using ChipSharp.Image.Uf2;
 using ChipSharp.Runtime.Atmega328p;
 using ChipSharp.Runtime.Ch32v003;
 using ChipSharp.Runtime.Esp32c5;
+using ChipSharp.Runtime.Esp32s3;
 using ChipSharp.Runtime.Pfs154;
 using ChipSharp.Runtime.Rp2040;
 using ChipSharp.Runtime.Stm8s103;
@@ -16,6 +17,7 @@ using ChipSharp.Targets;
 using ChipSharp.Tests.Avr;
 using ChipSharp.Tests.Pico;
 using ChipSharp.Tests.Sdcc;
+using ChipSharp.Tests.Xtensa;
 using ChipSharp.Tests.Support;
 using ChipSharp.Toolchain.Clang;
 using ChipSharp.Toolchain.Sdcc;
@@ -160,6 +162,7 @@ public sealed partial class HardwareContractTests : IDisposable
     [InlineData("pfs154-bare")]
     [InlineData("stm8s103-board")]
     [InlineData("esp32c5-devkitc")]
+    [InlineData("esp32s3-devkitc")]
     [InlineData("ch32v003-evt")]
     public void A_chip_runtime_ships_the_header_and_each_C_file_that_defines_a_function_of_the_contract_includes_it(
         string name)
@@ -223,6 +226,20 @@ public sealed partial class HardwareContractTests : IDisposable
 
         var symbols = ElfFile.Read(elf).Symbols;
         Assert.All(Referenced(ch32), name => Assert.True(symbols.ContainsKey(name), $"{name} is not in the program"));
+    }
+
+    [XtensaFact]
+    public void The_ESP32_S3s_runtime_defines_every_function_its_target_has_with_the_contracts_types()
+    {
+        var s3 = Targets.Load("esp32s3-devkitc").WithoutHeap();
+
+        var elf = Link(s3, new ClangToolchain(new ClangToolchainOptions
+        {
+            OutputFolder = _scratch, ProgramName = "Contract", UseCache = false,
+        }));
+
+        var symbols = ElfFile.Read(elf).Symbols;
+        Assert.All(Referenced(s3), name => Assert.True(symbols.ContainsKey(name), $"{name} is not in the program"));
     }
 
     /// <summary>The shipped target files, copied into the scratch folder, with a board file of the test's.</summary>
@@ -448,6 +465,7 @@ public sealed partial class HardwareContractTests : IDisposable
             "pfs154" => new Pfs154Runtime(),
             "stm8s103f3" => new Stm8s103Runtime(),
             "esp32c5" => new Esp32c5Runtime(),
+            "esp32s3" => new Esp32s3Runtime(),
             "ch32v003" => new Ch32v003Runtime(),
             _ => throw new InvalidOperationException(target.Runtime),
         };

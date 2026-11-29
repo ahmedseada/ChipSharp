@@ -8,9 +8,10 @@ namespace ChipSharp.Tests.Simulators;
 
 /// <summary>
 /// C# samples built for esp32-devkitc and esp32s3-devkitc the whole way, as <c>chipsharp build</c> builds them (the llvm
-/// code generator for xtensa, the runtime "xtensa" and its start-up, vectors and failures; <see cref="XtensaBuild"/>,
-/// with the tests' console that keeps the text in RAM until wave 1's runtimes have UART0), run on chipsim's ESP32 and
-/// ESP32-S3 from the ROM's hand-off: each finishes (the runtime's halt) and its console holds what dotnet prints.
+/// code generator for xtensa, the runtime "xtensa" and its start-up, vectors and failures; <see cref="XtensaBuild"/>),
+/// run on chipsim's ESP32 and ESP32-S3 from the ROM's hand-off: each finishes (the runtime's halt) and its console holds
+/// what dotnet prints. The S3's runtime has its console (wave 1: the USB Serial/JTAG port and UART0, both with the same
+/// text); the ESP32's is the tests' console that keeps the text in RAM until its runtime has one.
 /// </summary>
 public sealed class Esp32SampleSimulatorTests : IDisposable
 {
@@ -39,8 +40,7 @@ public sealed class Esp32SampleSimulatorTests : IDisposable
         var source = File.ReadAllText(Path.Combine(Samples.Folder, sample + ".cs"));
         var target = XtensaBuild.WithConsole(board);
         var program = XtensaBuild.Build(source, sample, _scratch, target);
-        var console = program.File.Symbols["chipsharp_test_console"];
-        var count = program.File.Symbols["chipsharp_test_console_count"];
+        var inRam = program.File.Symbols.TryGetValue("chipsharp_test_console", out var console);
 
         var run = Simulation.Run(new SimulationOptions
         {
@@ -49,9 +49,19 @@ public sealed class Esp32SampleSimulatorTests : IDisposable
             Milliseconds = 5000,
         });
 
-        var chip = (EspXtensaChip)run.Chip;
-        var length = (int)Math.Min(chip.Read(count, 4), 4096);
-        var text = Encoding.UTF8.GetString([.. Enumerable.Range(0, length).Select(i => (byte)chip.Read(console + (uint)i, 1))]);
+        string text;
+        if (inRam)
+        {
+            var chip = (EspXtensaChip)run.Chip;
+            var length = (int)Math.Min(chip.Read(program.File.Symbols["chipsharp_test_console_count"], 4), 4096);
+            text = Encoding.UTF8.GetString([.. Enumerable.Range(0, length).Select(i => (byte)chip.Read(console + (uint)i, 1))]);
+        }
+        else
+        {
+            text = Encoding.UTF8.GetString(run.SerialOf("USB"));
+            Assert.Equal(text, Encoding.UTF8.GetString(run.SerialOf("UART0")));
+        }
+
         Assert.True(run.ExitCode == 0 && run.Stopped.StartsWith("stopped: the program has finished", StringComparison.Ordinal),
             $"{run}\nconsole: {text}");
         Assert.Equal(Encoding.UTF8.GetString(Samples.ExpectedOutput(sample)).Replace("\r\n", "\n", StringComparison.Ordinal),
