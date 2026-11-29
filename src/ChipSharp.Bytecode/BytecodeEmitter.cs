@@ -122,10 +122,12 @@ public static class BytecodeEmitter
         List<BytecodeInterrupt> interrupts, BytecodeOptions options, bool small)
     {
         var data = context.Data;
-        var word = context.PointerSize;
+        // a small relocation counts its offset in the pointer's alignment (a byte on a 2-byte-pointer chip: a field
+        // that holds an address may start at any byte there)
+        var unit = BytecodeFormat.SmallRelocationUnit(context.PointerSize);
         if (small && (methods.Any(m => m.Code.ParameterCells > 255 || m.Code.FrameCells > 255 || m.Code.MaxStack > 255
                 || m.Code.ReturnCells > 127)
-            || data.Relocations.Any(r => r.Offset / word > BytecodeFormat.SmallRelocationOffsetMask)
+            || data.Relocations.Any(r => r.Offset % unit != 0 || r.Offset / unit > BytecodeFormat.SmallRelocationOffsetMask)
             || data.Roots.Any(r => r.Offset > ushort.MaxValue || r.Count > ushort.MaxValue)))
         {
             return null;
@@ -147,7 +149,8 @@ public static class BytecodeEmitter
         image.Bytes(new byte[BytecodeFormat.HeaderSize]);
         foreach (var field in new long[]
                  {
-                     BytecodeAbi.Version, context.Layout.MaxAlignment ?? 0, methods.Count, externals.Count,
+                     BytecodeAbi.VersionNeeded(externals.Select(e => e.AbiIndex)), context.Layout.MaxAlignment ?? 0,
+                     methods.Count, externals.Count,
                      context.DataSymbols.Count, interrupts.Count, data.Relocations.Count, data.Roots.Count, data.Pool.Count,
                      data.StaticsSize, data.StaticsInit.Length, data.Const.Length, data.ConstRelocatedStart, code.Length,
                      names.Count,
@@ -209,7 +212,7 @@ public static class BytecodeEmitter
         {
             if (small)
             {
-                image.U16((int)(relocation.Offset / word) | ((int)relocation.Kind << BytecodeFormat.SmallRelocationKindShift));
+                image.U16((int)(relocation.Offset / unit) | ((int)relocation.Kind << BytecodeFormat.SmallRelocationKindShift));
             }
             else
             {
@@ -246,7 +249,7 @@ public static class BytecodeEmitter
             return null;
         }
 
-        var flags = BytecodeFlagsExtensions.ForPointerSize(word)
+        var flags = BytecodeFlagsExtensions.ForPointerSize(context.PointerSize)
             | (context.BigEndian ? BytecodeFlags.BigEndian : 0)
             | (context.Module.UsesHeap ? BytecodeFlags.UsesHeap : 0)
             | (options.IncludeNames ? BytecodeFlags.HasNames : 0)

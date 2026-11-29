@@ -209,6 +209,10 @@ static int console_next = -1;
 // The second half (a low surrogate) of a char above U+FFFF, which the next Console.Read returns; 0 for none.
 static unsigned int console_low_surrogate;
 
+// In a firmware for live upload, the live loader's (chipsharp_live.c), which reads the host's input itself: the next byte
+// that is not a frame's, or -1. Without the loader, there is none (a weak reference: null).
+__attribute__((weak)) chipsharp_i32 chipsharp_live_console_byte(void);
+
 // The next byte of the host's input, asleep until a packet (or, on UART0, a byte) comes.
 static unsigned int console_byte(void)
 {
@@ -231,23 +235,34 @@ static unsigned int console_byte(void)
     for (;;)
     {
         chipsharp_esp_console_woken = 0;
-        if ((USB_DEVICE_EP1_CONF & USB_DEVICE_EP1_CONF_SERIAL_OUT_EP_DATA_AVAIL_MASK) != 0)
+        if (chipsharp_live_console_byte != 0)
+        {
+            // the live loader reads the input itself (its frames are its own): the program's bytes come from it
+            int value = (int)chipsharp_live_console_byte();
+            if (value >= 0)
+            {
+                return (unsigned int)value;
+            }
+        }
+        else if ((USB_DEVICE_EP1_CONF & USB_DEVICE_EP1_CONF_SERIAL_OUT_EP_DATA_AVAIL_MASK) != 0)
         {
             return USB_DEVICE_EP1 & 0xffu;
         }
-
 #if ESP_CONSOLE_UART
-        // UART0's byte, or its interrupt on for the next one (then a look again: one may have come meanwhile)
-        chipsharp_i32 received = chipsharp_esp_uart_console_receive();
-        if (received < 0)
+        else
         {
-            chipsharp_esp_uart_console_listen();
-            received = chipsharp_esp_uart_console_receive();
-        }
+            // UART0's byte, or its interrupt on for the next one (then a look again: one may have come meanwhile)
+            chipsharp_i32 received = chipsharp_esp_uart_console_receive();
+            if (received < 0)
+            {
+                chipsharp_esp_uart_console_listen();
+                received = chipsharp_esp_uart_console_receive();
+            }
 
-        if (received >= 0)
-        {
-            return (unsigned int)received;
+            if (received >= 0)
+            {
+                return (unsigned int)received;
+            }
         }
 #endif
 

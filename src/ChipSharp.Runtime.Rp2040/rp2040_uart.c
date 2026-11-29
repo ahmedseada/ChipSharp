@@ -377,6 +377,10 @@ static int console_next = -1;
 // The second half (a low surrogate) of a char above U+FFFF, which the next Console.Read returns; 0 for none.
 static unsigned int console_low_surrogate;
 
+// In a firmware for live upload, the live loader's (chipsharp_live.c), which reads UART0's input itself: the next byte
+// that is not a frame's, or -1. Without the loader, there is none (a weak reference: null).
+__attribute__((weak)) int chipsharp_live_console_byte(void);
+
 // The next byte of UART0's input, waiting for it (asleep until an interrupt comes, as one does when a byte arrives).
 static unsigned int console_byte(void)
 {
@@ -389,7 +393,7 @@ static unsigned int console_byte(void)
 
     for (;;)
     {
-        int value = take(&ports[0]);
+        int value = chipsharp_live_console_byte != 0 ? chipsharp_live_console_byte() : take(&ports[0]);
         if (value >= 0)
         {
             return (unsigned int)value;

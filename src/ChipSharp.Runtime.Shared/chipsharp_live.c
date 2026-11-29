@@ -386,8 +386,9 @@ static u32 info_field(u8 narrow, u8 field)
 }
 
 // 0 when the firmware can run the verified upload (length bytes) as far as the loader can tell: a format version it
-// reads, with an info block; the firmware's ABI; every external in the ABI, and (unless the firmware's ABI is 0) in the
-// firmware with the image's signature. Else the refusal's number.
+// reads, with an info block; the firmware's ABI or an earlier one (the stable lists only grow at their ends, so an
+// index of an earlier version means what it meant then); every external in the ABI, and (unless the firmware's ABI is
+// 0) in the firmware with the image's signature. Else the refusal's number.
 static u32 compatible(span length)
 {
     u16 i;
@@ -402,7 +403,7 @@ static u32 compatible(span length)
 
     u32 abi = info_field(narrow, CHIPSHARP_LIVE_INFO_ABI);
     u32 firmware = chipsharp_live_abi();
-    if (firmware != 0 && abi != firmware)
+    if (firmware != 0 && (abi > firmware || abi == 0))
     {
         return CHIPSHARP_LIVE_REFUSED_ABI | (abi << 16);
     }
@@ -798,6 +799,16 @@ chipsharp_i32 chipsharp_live_console_byte(void)
     }
 
     return console_bytes[console_tail++ % CONSOLE_BYTES];
+}
+
+chipsharp_u8 chipsharp_live_console_waiting(void)
+{
+    if (console_head == console_tail)
+    {
+        drain();
+    }
+
+    return console_head != console_tail;
 }
 
 void chipsharp_live_read(chipsharp_u32 offset, chipsharp_u8 *bytes, chipsharp_u16 count)

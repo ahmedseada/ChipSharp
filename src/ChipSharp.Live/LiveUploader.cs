@@ -33,7 +33,7 @@ public static class LiveUploader
         {
             throw new ChipSharpException(string.Create(CultureInfo.InvariantCulture,
                 $"The live loader on {connection.Name} speaks protocol version {info.Protocol}, and this chipsharp {LiveProtocol.Version}: " +
-                $"flash the interpreter firmware this chipsharp makes (chipsharp flash --engine interpreter -t {board} <program.dll>)."));
+                $"flash the interpreter firmware this chipsharp makes (chipsharp flash --engine interpreter --live-loader -t {board} <program.dll>)."));
         }
 
         if ((uint)image.Length > info.Capacity)
@@ -43,7 +43,8 @@ public static class LiveUploader
                 $"{info.StoreName}): make it smaller."));
         }
 
-        if (info.Abi != 0 && image.Abi is { } abi && abi != info.Abi)
+        // (the stable lists only grow: a firmware runs an image of its own ABI or an earlier one)
+        if (info.Abi != 0 && image.Abi is { } abi && abi > info.Abi)
         {
             throw new ChipSharpException(string.Create(CultureInfo.InvariantCulture,
                 $"The program was compiled for ABI version {abi}, and the firmware on the board runs version {info.Abi}: " +
@@ -84,9 +85,9 @@ public static class LiveUploader
         return new LiveUploadResult(true, clock.Elapsed);
     }
 
-    /// <summary>"Re-flash the interpreter firmware: chipsharp flash --engine interpreter -t pico &lt;program.dll&gt;."</summary>
+    /// <summary>"Re-flash the interpreter firmware: chipsharp flash --engine interpreter --live-loader -t pico &lt;program.dll&gt;."</summary>
     public static string Reflash(string board) =>
-        $"re-flash the interpreter firmware (chipsharp flash --engine interpreter -t {board} <program.dll>), then run " +
+        $"re-flash the interpreter firmware (chipsharp flash --engine interpreter --live-loader -t {board} <program.dll>), then run " +
         "chipsharp run --live again. The program before goes on running.";
 
     private static LiveFrame Answer(LiveConnection connection, byte type, ReadOnlySpan<byte> payload, string what,

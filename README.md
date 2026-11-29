@@ -5,7 +5,8 @@ compiles it ahead of time, through LLVM, into native code: a small `.exe` for yo
 Pi Pico, a `.bin` for an ESP32-C5 or a WCH CH32V003, or a `.hex` file for an Arduino Uno, a Padauk PFS154 or an
 STM8S103 (these two through C and SDCC). On the chip there is no operating system, no .NET runtime and no
 interpreter: only your program, a small runtime written in C, and, when the program needs one, a heap with a garbage
-collector.
+collector. (An [interpreter mode](#interpreter-mode-experimental), a VM that runs bytecode and takes uploads without
+flashing, is there as an experiment.)
 
 ```
 C# --Roslyn--> IL --ChipSharp--> TIR --LLVM--> .exe (PC)   or   .elf --> .uf2 (Pico), .bin (ESP32-C5, CH32V003), .hex (Arduino Uno)
@@ -28,7 +29,7 @@ when it makes no object, on a simulated Uno), and the tests compare programs, an
 [A new chip](#a-new-chip-one-contract-one-suite-chips-as-data) ·
 [What C# compiles today](#what-c-compiles-today) · [Known differences and gaps](#known-differences-from-net-and-gaps) ·
 [Memory](#memory) · [Interrupts](#interrupts) · [Date and time](#date-and-time) · [Hardware](#hardware) ·
-[The chipsharp command](#the-chipsharp-command) ·
+[Interpreter mode](#interpreter-mode-experimental) · [The chipsharp command](#the-chipsharp-command) ·
 [Samples and examples](#samples-and-examples) · [Tests](#tests) · [How it works](#how-it-works) · [Roadmap](#roadmap)
 
 ## Quick start
@@ -202,6 +203,7 @@ The `"capabilities"` decide what a program may use on the chip:
 | `adcTemperature` | `false` where the chip has no temperature sensor: `chipsharp check` refuses `Adc.Temperature`. Not given: it has one (with `"adc"`) | yes | yes | yes | | | no | | |
 | `pullDown` | Whether the chip has pull-down resistors: `Pin.Input(pin, Pull.Down)` (see [Pins](#pins)); every chip has pull-ups, and `chipsharp check` refuses a constant `Pull.Down` where this is false | yes | yes | no | no | no | yes | no | no |
 | `double64` | Whether the C a code generator writes has a 64-bit `double`; `false` where it is SDCC's (see [Limits of the two chips](#limits-of-the-two-chips)). Not given: true | yes | yes | yes | no | no | yes | yes | yes |
+| `vm` (not a capability: the engine `interpreter`'s settings) | The VM's stack (`"stack"`) for the program's frames, of the [interpreter mode](#interpreter-mode-experimental) (`--engine interpreter`, experimental); whether `--live-loader` builds a firmware for live upload (`chipsharp run --live`), and its heap (`"liveHeap"`) | 16 KB; live upload | 48 KB; live upload (in chipsim), a 96 KB heap | 1 KB; no live upload | no interpreter | 512 bytes; the loader, but a VM for any program does not fit | 1 KB; the loader, but a VM for any program does not fit | 4 MB (`host-vm`) | none |
 | `hwMultiply`, `hwDivide`, `fpu`, `atomics`, `romFloat` | Describe the chip; the code itself follows the file's `triple`, `cpu` and `clang` flags (soft float on `armv6m` and `avr`; the AVR's `mul` is 8 x 8 bits, so `hwMultiply` is false) | | |  | | |  | | |
 
 The file also gives the memory regions, the link layout (`"link.stack"`: 8 KB on the Pico), the interrupts each
@@ -2385,12 +2387,84 @@ period differs from the one before, rather than edge by edge:
 [  302.532 ms] GPIO15 PWM steady low
 ```
 
+## Interpreter mode (experimental)
+
+`--engine interpreter` builds a program as **ChipSharp bytecode** run by a small VM in C (`src/ChipSharp.Runtime.Vm`,
+see [Bytecode](#bytecode)), linked with the chip's own runtime: the same hardware contract, the same runtime functions,
+the same layout of every object, so the program prints what its native build prints. The backend conformance suite
+runs every corpus program through it on the PC (`host-vm`, and the reference VM: `host-bytecode`), the ESP32-C5
+(`esp32c5-devkitc+vm`), the Uno (`uno+vm`) and the STM8S103 (`stm8s103-board+vm`), each with a list of what the chip
+does not take and why; the Pico runs every sample through it.
+
+**The verdict, measured: it does not make bigger programs fit, so it stays an experiment.** The measurement command
+(see [Measurements](#measurements); its summary is
+[tests/ChipSharp.Tests/Measurements/baseline-interpreter.md](tests/ChipSharp.Tests/Measurements/baseline-interpreter.md))
+built and ran every corpus program and example both ways on every chip:
+
+| Chip | The VM's fixed cost (flash) | An interpreter build is the smaller | Slower (compute cycles, geometric mean) | Programs that fit natively and not with it |
+|---|---:|---|---:|---:|
+| Pico | 7.6 KB | never | 6.8× | 0 |
+| ESP32-C5 | 7.4 KB | never | 15.2× | 0 |
+| CH32V003 | 7.2 KB | never (from 85 KB of native program, five times its flash) | 7.6× | 17 |
+| Uno | 9.7 KB | from 16 KB of native program (none such fits it natively) | 8.4× | 9 |
+| STM8S103 | 5.2 KB | from 13 KB of native program (none such fits it natively) | 9.5× | 37 |
+
+- **A fixed cost of 5 to 10 KB of flash**: the VM and its glue, with the handlers of the program's own opcodes only.
+  The bytecode never pays it back on the Pico, the ESP32-C5 or the CH32V003: with the image's tables and constants it
+  takes no less flash than the program's native code (on those chips the difference grows with the program, the
+  summary's slope), so an interpreter build is never the smaller. On the Uno and the STM8S103 it would be, from
+  programs of 16 and 13 KB of native code on, which do not fit those chips natively either.
+- **6.8 to 15 times slower** (compute cycles, geometric means per chip), and more RAM: the VM's stack and the statics
+  it keeps for the program. 63 programs that fit natively no longer fit with it; none that is too big natively fits.
+
+**What it is for: live upload on the big chips.** A firmware for live upload (`--live-loader`) is flashed once: the
+chip's live loader (`chipsharp_live.c`), a VM with every opcode, a thunk for every runtime function of the stable list
+(`BytecodeAbi`, ABI 3) and the program built into it. From then on `chipsharp run --live` uploads each build of the
+program over the console's serial line, a few seconds for a program of some KB, without flashing again: the loader
+keeps it in flash (two slots, the one before kept until the new one is whole), checks it and runs it; the program
+built in runs until the first upload. That is the Pico (2 MB of flash: the firmware takes some 140 KB of it), in
+rp2040js, and the ESP32-C5, in chipsim (its firmware's heap is 96 KB, `"vm": { "liveHeap" }` in `esp32c5.json`, as
+the whole runtime is in its SRAM): the tests build every example of both as such a firmware and upload the next one
+into it while it runs. The CH32V003 and the STM8S103 have the loader, but a VM for any program does not fit their 16
+and 8 KB of flash (108 and 69 KB); the Uno keeps an upload in RAM, where the AVR's VM cannot read its image, so it
+has none.
+
+```powershell
+chipsharp flash --engine interpreter --live-loader -t pico Blink.dll   # once: the firmware, with Blink built in
+chipsharp run --live -t pico Blink.dll                                 # then: upload, run, and again at each build
+chipsharp build --emit bytecode -t pico Blink.dll                      # the bytecode alone (Blink.csbc), which run takes too
+```
+
+`chipsharp run` finds the board's port (or `--port COM5`), says hello to the loader (a clear message when the firmware
+has none), uploads the program (not again when it is the one the board runs, unless `--always`) and shows its console;
+with `--live` it uploads again each time the `.dll` or `.csbc` changes. A program that uses pin, timer or uart events
+runs its handlers in the firmware too (the functions their interrupts' entries call first are ABI 3's); the program's
+delays and `Console.Read` poll the loader, so an upload comes through whatever the program before is doing.
+
+Limits:
+
+- Slower and bigger than native code, above; on the Uno and the STM8S103 most programs that fit natively do not with
+  the VM (`BackendSkips` lists each), and the STM8S103's VM refuses a program that computes with `double` (SDCC's is
+  32-bit) where native code would too.
+- An upload is refused, and the program before runs on, when the firmware cannot run it: a later ABI (re-flash the
+  firmware), a runtime function its runtime has not, more statics (4 KB), constant data with addresses (4 KB) or static
+  references (64) than it keeps room for. The stable list's 316 functions are append-only: an image says the lowest ABI
+  whose list has all it calls, and a firmware runs that ABI and every earlier one; 226 have a signature
+  (`BytecodeAbiSignatures`, from the corpora's and the examples' calls) and so a thunk in the firmware.
+- The console is shared: the loader takes the frames out of it (they start with a byte UTF-8 text never has), the
+  program reads the rest. A program that opens the console's UART as a `Uart` port itself takes the loader's line away.
+- An event the program before started and the one now running does not handle is cleared when it comes (a timer is
+  stopped); the pins it set stay as they are.
+- A program that fails stops the chip, as natively (`try`/`catch` is not there yet): the loader is not heard until a
+  reset, which starts the upload it keeps again, so one that fails at once needs the firmware flashed again.
+
 ## The chipsharp command
 
 | Command | What it does |
 |---|---|
-| `chipsharp build <program.dll> [-t <target>] [-o <folder>] [--keep] [--verify-heap] [--no-cache] [--quiet-notes] [--emit bytecode] [--engine native\|interpreter] [--live-loader]` | Compiles the program for a target (default `host`) into `chipsharp-output\<target>\` (or `-o`): prints the file (`.exe`, `.uf2`) and what it takes of the chip. `--keep` also writes the TIR (`.tir`) and LLVM IR (`.ll`) there, and for a chip the `.elf`. `--emit bytecode` writes the program as ChipSharp bytecode for the target instead, `<program>.csbc` (with `--keep` its disassembly too), see [Bytecode](#bytecode). `--engine interpreter` (or a target's `"engine"`) builds the firmware the VM runs: the chip's runtime, the VM with the handlers of the program's opcodes only and the bytecode in flash; the report gives the VM's and the bytecode's bytes apart (`VM 2.1 KB, bytecode 126 bytes`). `--live-loader` with it: a firmware for live upload (`chipsharp run`): the chip's live loader and a VM for any program (every opcode, the runtime's functions by the stable lists' indexes) |
+| `chipsharp build <program.dll> [-t <target>] [-o <folder>] [--keep] [--verify-heap] [--no-cache] [--quiet-notes] [--emit bytecode] [--engine native\|interpreter] [--live-loader]` | Compiles the program for a target (default `host`) into `chipsharp-output\<target>\` (or `-o`): prints the file (`.exe`, `.uf2`) and what it takes of the chip. `--keep` also writes the TIR (`.tir`) and LLVM IR (`.ll`) there, and for a chip the `.elf`. `--emit bytecode` writes the program as ChipSharp bytecode for the target instead, `<program>.csbc` (with `--keep` its disassembly too), see [Bytecode](#bytecode). `--engine interpreter` (or a target's `"engine"`) builds the firmware the VM runs: the chip's runtime, the VM with the handlers of the program's opcodes only and the bytecode in flash; the report gives the VM's and the bytecode's bytes apart (`VM 2.1 KB, bytecode 126 bytes`). `--live-loader` with it: a firmware for live upload (`chipsharp run`): the chip's live loader and a VM for any program (every opcode, the runtime's functions by the stable lists' indexes); see [Interpreter mode](#interpreter-mode-experimental) |
 | `chipsharp flash <program.dll \| image> -t <board> [--port <port>]` | Puts the program onto a board with its target's flasher: a `.dll` is built first (as `build` does, with its options), an image (`.hex`, `.uf2`) is flashed as it is. The Uno: avrdude through its USB port (`--port COM5`, or the one serial port that looks like an Arduino's); the Pico: a copy to its `RPI-RP2` drive (or `--port E:\`); the PFS154: easypdkprog, in the Easy PDK programmer (`--port COM7`, or the one port with its USB ids); the STM8S103: stm8flash, through an ST-LINK (`--port` its serial number); the CH32V003: wlink, through a WCH-LinkE (`--port` its index or serial number) |
+| `chipsharp run <program.dll \| program.csbc> -t <board> [--port <port>] [--live] [--always]` | Uploads the program's bytecode (a `.dll` is built to it first, as `build --emit bytecode` builds it) to a board with the interpreter firmware for live upload on it (`flash --engine interpreter --live-loader`), runs it and shows its console until Ctrl+C; `--live` uploads it again each time its file changes, `--always` even when the board runs it already. See [Interpreter mode](#interpreter-mode-experimental) |
 | `chipsharp check <program.dll> [-t <target>] [--details] [--quiet-notes]` | Whether ChipSharp compiles the program (for that target), and the methods it uses; if not, each feature it does not compile yet, where, and what to write instead. `--details`: every place on a line of its own, and every library method it can call |
 | `chipsharp tir <program.dll> [--method Type.Method] [-t <target>]` | The program in TIR, after the whole-program pass |
 | `chipsharp il <program.dll> [--method Type.Method]` | The IL of each method, ildasm style |
@@ -2638,7 +2712,7 @@ test that runs in it). The tests' own programs are C built with esp-clang (`CHIP
 
 The test project is also a command that measures every program of the corpora, and every example on its own chip, on
 the PC, the Pico, the Uno, the STM8S103, the ESP32-C5 and the CH32V003, as `chipsharp build` builds them (each target's
-flags as they are), for an engine (`native`; the interpreter and the hybrid once they build):
+flags as they are), for an engine (`native`, `interpreter`; the hybrid is not built):
 
 ```powershell
 dotnet build -c Release
@@ -2654,7 +2728,10 @@ runtime's waits for the console, the buses and delays counted apart from the com
 that took the most; and `summary.md`, the tables, with an engine's against native: from which size of program its build
 is the smaller, what too big natively fits with it, its slowdown and its RAM cost. A program too big for a chip is
 linked with more memory to be measured. The native numbers of today are in
-[tests/ChipSharp.Tests/Measurements/baseline-native.md](tests/ChipSharp.Tests/Measurements/baseline-native.md).
+[tests/ChipSharp.Tests/Measurements/baseline-native.md](tests/ChipSharp.Tests/Measurements/baseline-native.md), and the
+interpreter's against them in
+[tests/ChipSharp.Tests/Measurements/baseline-interpreter.md](tests/ChipSharp.Tests/Measurements/baseline-interpreter.md)
+(see [Interpreter mode](#interpreter-mode-experimental)).
 
 ## How it works
 
@@ -2930,4 +3007,5 @@ of its own (`src/ChipSharp.Backend.Llvm/LlvmStackChecks.cs`).
 | M4 (done) | ESP32-C5 (RISC-V): its target files, the llvm code generator for riscv32, the start-up, Espressif's SVD through the shared generator, `chipsim esp32c5`, the ESP image (byte for byte esptool's) and the esptool flasher, the runtime (pins with pulls, events, the SYSTIMER clock, the USB Serial/JTAG console, UART0, a 224 KB heap with the collector, I2C, SPI, the ADC and PWM), the whole corpus on the simulated chip and 8 examples; not yet tried on a board (see [ESP32-C5](#esp32-c5)) |
 | M5 (done) | WCH CH32V003 (RISC-V, RV32EC), C# on a 10-cent chip with 16 KB of flash and 2 KB of RAM: its target files, the riscv32e runtime and the start-up, WCH's SVD through the shared generator, `chipsim ch32v003`, the image `bin` and the wlink flasher (and minichlink), the chip's runtime (pins with pulls, the pin event, SysTick's delays, clock and timer event, USART1's console and serial port, I2C1, SPI1, ADC1 and PWM on TIM1 and TIM2), the whole conformance suite and the 89 heap-free corpus programs that fit, equal to .NET, `ChipSharp.Components` on it and 9 examples; `chipsharp check` refusing what the chip cannot do; not yet tried on a board (see [CH32V003](#ch32v003)) |
 | Xtensa (wave 0 done) | ESP32 and ESP32-S3: the target files, Espressif's LLVM for the llvm code generator, the xtensa runtime (vectors with the window handlers, the level-1 interrupt and exception entry, the start-up, the spill of the register windows), the chips' first steps, Espressif's SVDs through the shared generator, the ESP images and esptool; the start-up runs in Espressif's QEMU on both. Next: the chips' runtimes (pins, clock, console, heap), QEMU and chipsim as simulators, the conformance suites (see [ESP32 and ESP32-S3](#esp32-and-esp32-s3-xtensa)) |
-| Later | Catching exceptions (`try`/`catch`); more chips, and an interpreter mode for the smallest |
+| M8 (done, experimental) | The interpreter engine: ChipSharp bytecode (`src/ChipSharp.Bytecode`, a reference VM in C#), a VM in C on every chip but the PFS154, the measurement harness, live upload (`chipsharp run --live`, ABI 3). Measured: no program fits with it that does not natively, so it stays for live upload on the Pico and the ESP32-C5 (see [Interpreter mode](#interpreter-mode-experimental)) |
+| Later | Catching exceptions (`try`/`catch`); more chips |

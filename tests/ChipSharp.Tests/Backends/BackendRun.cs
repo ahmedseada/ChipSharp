@@ -48,7 +48,9 @@ internal static class BackendRun
         var outcome = target.Chip switch
         {
             null => await OnThePcAsync(target, file, source, folder),
-            "esp32c5" => OnTheEsp32c5(target, file, source, folder),
+            "esp32c5" => InChipsim(target, file, source, folder, "USB"),
+            "stm8s103" when target.Engine is not null => InChipsim(target, file, source, folder, "UART1"),
+            "atmega328p" => await OnTheUnoAsync(target, file, source, folder),
             "ch32v003" => OnTheCh32v003(target, file, source, folder),
             { } chip when chip.StartsWith("qemu:", StringComparison.Ordinal) => await InQemuAsync(target, file, source, folder),
             _ => OnTheChip(target, file, source, folder),
@@ -135,47 +137,83 @@ internal static class BackendRun
     }
 
     /// <summary>
-    /// The program built for the ESP32-C5 as chipsharp build builds it (the llvm code generator for riscv32, the esp32c5
-    /// runtime, the ESP image), and run in chipsim's esp32c5: what it writes to the USB Serial/JTAG console (serial port
-    /// "USB") is what it prints.
+    /// The program built for a chip as chipsharp build builds it (<paramref name="target"/>'s engine, the chip's runtime and
+    /// image), or why the target does not take it: the check's reason, or the build's.
     /// </summary>
-    private static BackendOutcome OnTheEsp32c5(BackendTarget target, string file, string source, string folder)
+    private static (BuildResult? Result, BackendOutcome? Skip) BuildAsShipped(BackendTarget target, string file, string source,
+        string folder)
     {
         var dll = CSharpCompiler.CompileToFile(source, Path.Combine(folder, "dll", file + ".dll"));
-        BuildResult result;
+        var analysis = WholeProgramPass.Check(IlAssembly.Load(dll), target.Load());
+        if (!analysis.IsSupported)
+        {
+            return (null, BackendOutcome.Skip(BackendSkips.Classify(analysis), analysis.Summary));
+        }
+
         try
         {
-            result = ChipSharpBuilder.Build(dll, new BuildOptions
+            return (ChipSharpBuilder.Build(dll, new BuildOptions
             {
                 Target = target.Target,
                 Engine = target.Engine,
                 TargetsFolder = ShippedTargets,
                 OutputFolder = Path.Combine(folder, target.Name),
-            });
+            }), null);
         }
         catch (ChipSharpException e)
         {
-            return BackendOutcome.Skip(BackendSkips.Classify(e.Message), e.Message);
+            return (null, BackendOutcome.Skip(BackendSkips.Classify(e.Message), e.Message));
+        }
+    }
+
+    /// <summary>
+    /// The program built for a chip chipsim simulates as chipsharp build builds it (on the ESP32-C5 the llvm code
+    /// generator for riscv32, the esp32c5 runtime, the ESP image; with the engine "interpreter" the bytecode and the VM),
+    /// and run in chipsim: what it writes to the console (serial port <paramref name="console"/>: the ESP32-C5's USB
+    /// Serial/JTAG port "USB", the STM8S103's UART1) is what it prints.
+    /// </summary>
+    private static BackendOutcome InChipsim(BackendTarget target, string file, string source, string folder, string console)
+    {
+        var (result, skip) = BuildAsShipped(target, file, source, folder);
+        if (skip is not null)
+        {
+            return skip;
         }
 
         var run = Simulation.Run(new SimulationOptions
         {
             Chip = target.Chip!,
-            Image = result.OutputPath,
+            Image = result!.OutputPath,
             Milliseconds = ChipMilliseconds,
         });
         var ended = run.Stopped.StartsWith("stopped: the program has finished", StringComparison.Ordinal);
         var errors = ended && run.ExitCode == 0 ? "" : $"{run.Stopped} (exit code {run.ExitCode}){Environment.NewLine}{run.Output}";
+        return Outcome(target, run.SerialOf(console), ended ? run.ExitCode : 1, errors);
+    }
 
-        // the VM's stack check (the engine "interpreter") found its stack run out: the chip has too little for it
-        var printed = run.SerialOf("USB");
-        if (target.Engine is not null && System.Text.Encoding.UTF8.GetString(printed).EndsWith("Stack overflow.\r\n", StringComparison.Ordinal))
+    /// <summary>
+    /// The program built for the Uno as chipsharp build builds it, and run in avr8js (tools/avr-sim): what it writes to
+    /// USART0, the console, is what it prints.
+    /// </summary>
+    private static async Task<BackendOutcome> OnTheUnoAsync(BackendTarget target, string file, string source, string folder)
+    {
+        var (result, skip) = BuildAsShipped(target, file, source, folder);
+        if (skip is not null)
         {
-            return BackendOutcome.Skip(BackendSkips.Stack, errors);
+            return skip;
         }
 
-        return new BackendOutcome(null, null, new ProgramRun(printed, ended ? run.ExitCode : 1, errors), null);
+        var run = await Avr.AvrSimulator.RunAsync(result!.OutputPath, (int)ChipMilliseconds);
+        var ended = run.Stopped.Contains("stopped: the program has finished", StringComparison.Ordinal);
+        var errors = ended && run.ExitCode == 0 ? "" : $"{run.Stopped} (exit code {run.ExitCode}){Environment.NewLine}{run.Output}";
+        return Outcome(target, run.Usart0, ended ? run.ExitCode : 1, errors);
     }
+
+    /// <summary>What a chip printed; with the engine "interpreter", a run the VM's stack check stopped is the chip's too little stack.</summary>
+    private static BackendOutcome Outcome(BackendTarget target, byte[] printed, int exitCode, string errors) =>
+        target.Engine is not null && System.Text.Encoding.UTF8.GetString(printed).EndsWith("Stack overflow.\r\n", StringComparison.Ordinal)
+            ? BackendOutcome.Skip(BackendSkips.Stack, errors)
+            : new BackendOutcome(null, null, new ProgramRun(printed, exitCode, errors), null);
 
     /// <summary>
     /// The program built for the CH32V003 as chipsharp build builds it (the llvm code generator for riscv32 with the ilp32e
