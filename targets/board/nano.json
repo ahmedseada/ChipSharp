@@ -1,0 +1,50 @@
+{
+  // Arduino Nano (v3): the ATmega328P in its 32-pin TQFP (ATmega328P-AU) at 16 MHz (a crystal), the Uno's chip and
+  // clock, its pins numbered as the Uno's: D0-D13 are 0-13, A0-A5 14-19, and the TQFP's two more analog inputs, A6 and
+  // A7, 20 and 21 (Arduino's AVR core, boards.txt's "nano": its variant "eightanaloginputs", NUM_ANALOG_INPUTS 8 and
+  // the standard variant's PIN_A6 20, PIN_A7 21). The LED "L" on D13 (PB5); the console on USART0 (D0 = RX, D1 = TX),
+  // through the board's USB serial chip: an FTDI FT232RL (USB 0403:6001) on Arduino's own, a WCH CH340G (1a86:7523) on
+  // most clones, no ATmega16U2. The chip's DTR line resets it, as on the Uno, so avrdude finds the bootloader.
+  //
+  // This is Arduino's "ATmega328P" Nano (boards.txt: nano, cpu=atmega328): optiboot at 115200 baud. Optiboot takes 512
+  // bytes (from 0x7E00), but the Nano's fuses keep a 2 KB boot section (high fuse 0xDA: BOOTSZ 01, 1024 words from
+  // 0x7800) that the lock bits (0x0F) keep the bootloader from writing, so a program has 30 KB: boards.txt's
+  // upload.maximum_size is 30720 for both of the Nano's bootloaders ("the fuses on the official Nano boards are
+  // configured for a 2 kB boot section", ArduinoCore-avr pull request 546). A Nano with the older bootloader, as many
+  // clones have: nano-old-bootloader.
+  //
+  // In Wokwi the board is wokwi-arduino-nano, which loads the .hex as the Uno's does (F1, "Upload Firmware and Start
+  // Simulation"). Its pins, as a diagram names them (wokwi-elements, src/arduino-nano-element.ts): "0" to "13", "A0" to
+  // "A7", "AREF", "3.3V", "5V", "VIN", "RESET" and "RESET.2", "GND.1" (between RESET and VIN) and "GND.2" (between D2
+  // and RESET.2); on the ICSP header "11.2", "12.2", "13.2", "5V.2", "RESET.3" and "GND.3"
+  "name": "nano",
+  "inherits": "atmega328p",
+  // the board as the runtime's messages name it ("on the Arduino Nano they are pins 14 to 21 (A0 to A7)")
+  "boardName": "Arduino Nano",
+  "clockHz": 16000000,
+  "memory": {
+    // the flash up to the 2 KB boot section: 30 KB of the chip's 32
+    "flash": { "size": "30720" }
+  },
+  "pins": {
+    "LED": 13
+  },
+  // ADC6 and ADC7, which only the 32-pin packages have (ATmega328P datasheet, pin descriptions: "ADC7:6 (TQFP and
+  // QFN/MLF Package Only)", "analog inputs to the A/D converter"): in no port, so analog inputs and nothing else, with
+  // no digital input, no pull-up and no pin change interrupt. chipsharp check takes 20 and 21 for Adc and refuses them
+  // for Pin and Pin.Watch (the chip's "pin" and "pinEvent": 0-19) and Pwm; the runtime reads them as the ADC's inputs 6
+  // and 7 (ADMUX's MUX 0110 and 0111), with no DIDR0 bit to set (they have no digital input buffer)
+  "capabilities": {
+    "adc": 8
+  },
+  "pinFunctions": {
+    "adc": [14, 15, 16, 17, 18, 19, 20, 21]
+  },
+  // the pins' names on the Nano's headers, by number
+  "pinNames": ["D0", "D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D11", "D12", "D13",
+    "A0", "A1", "A2", "A3", "A4", "A5", "A6", "A7"],
+  // chipsharp flash -t nano: avrdude, through the USB serial chip to optiboot, which speaks STK500 version 1
+  // ("arduino") at 115200 baud (boards.txt: upload.protocol=arduino, upload.speed=115200); the chip is the "mmcu"
+  "flasher": "avrdude",
+  "avrdude": { "programmer": "arduino", "baud": 115200 }
+}

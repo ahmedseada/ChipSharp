@@ -21,6 +21,7 @@
 // not open, stops the program (chipsharp_hardware_failure, atmega328p_failures.c) with a message that says what to do.
 
 #include "chipsharp_hardware.h"
+#include "atmega328p_board.h"
 
 typedef unsigned char u8;
 typedef unsigned int u16;
@@ -136,14 +137,14 @@ void ChipSharp_Runtime_I2cOpen(i32 bus, i32 sda, i32 scl, i32 hertz)
     check_bus(bus);
     if (sda != SDA_PIN)
     {
-        chipsharp_hardware_failure(FLASH("System.ArgumentException: Pin {0} is not the SDA pin of I2C0: on the Arduino Uno "
-            "it is pin 18 (A4). (Parameter 'sda')"), sda, 0, 0, 0);
+        chipsharp_hardware_failure(FLASH("System.ArgumentException: Pin {0} is not the SDA pin of I2C0: on " ATMEGA328P_BOARD
+            " it is pin 18 (A4). (Parameter 'sda')"), sda, 0, 0, 0);
     }
 
     if (scl != SCL_PIN)
     {
-        chipsharp_hardware_failure(FLASH("System.ArgumentException: Pin {0} is not the SCL pin of I2C0: on the Arduino Uno "
-            "it is pin 19 (A5). (Parameter 'scl')"), scl, 0, 0, 0);
+        chipsharp_hardware_failure(FLASH("System.ArgumentException: Pin {0} is not the SCL pin of I2C0: on " ATMEGA328P_BOARD
+            " it is pin 19 (A5). (Parameter 'scl')"), scl, 0, 0, 0);
     }
 
     if (hertz < LOWEST_FREQUENCY || hertz > HIGHEST_FREQUENCY)

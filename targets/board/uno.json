@@ -5,6 +5,8 @@
   // must leave them free
   "name": "uno",
   "inherits": "atmega328p",
+  // the board as the runtime's messages name it ("on the Arduino Uno it is pin 1 (D1)")
+  "boardName": "Arduino Uno",
   "clockHz": 16000000,
   "memory": {
     // the program may use the flash up to the bootloader: 32 KB less optiboot's 512 bytes (the chip itself has 32K)
