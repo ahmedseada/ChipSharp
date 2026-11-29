@@ -192,7 +192,7 @@ chipsharp_vector_failure:
 //      _xt_alloca_exc; clang uses MOVSP for a frame larger than ENTRY's 32 KB);
 //   2. makes a frame below the interrupted stack pointer, past the 16 bytes there that are the interrupted function's
 //      caller's base save area, and stores in it a0-a15, PS, EPC1, SAR, the loop registers (LBEG, LEND, LCOUNT), the
-//      booleans (BR), SCOMPARE1, and the FPU's registers (f0-f15, FCR, FSR: the start-up has the FPU on for good, and a
+//      booleans (BR), SCOMPARE1, EXCCAUSE and EXCVADDR, and the FPU's registers (f0-f15, FCR, FSR: the start-up has the FPU on for good, and a
 //      handler may compute with float as the program does);
 //   3. spills every register window but the interrupted function's own to its frame's save areas, as ESP-IDF's
 //      _xt_context_save does it (ESP-IDF's xt_asm_utils.h, SPILL_ALL_WINDOWS: a write to a12-a15 of each window round the
@@ -224,7 +224,8 @@ chipsharp_vector_failure:
     .equ FRAME_FCR, 96
     .equ FRAME_FSR, 100
     .equ FRAME_F0, 104                  // f0-f15: 104 to 164
-    .equ FRAME_SAVED, 168
+    .equ FRAME_CAUSE, 168               // EXCCAUSE and EXCVADDR, read before the spill's window exceptions
+    .equ FRAME_VADDR, 172
     // the frame, 16-byte aligned, and the interrupted function's caller's base save area above it
     .equ FRAME_SIZE, 192
 
@@ -276,6 +277,10 @@ chipsharp_user_exception:
     s32i a2, a1, FRAME_BR
     rsr a2, SCOMPARE1
     s32i a2, a1, FRAME_SCOMPARE1
+    rsr a2, EXCCAUSE
+    s32i a2, a1, FRAME_CAUSE
+    rsr a2, EXCVADDR
+    s32i a2, a1, FRAME_VADDR
     rur.fcr a2
     s32i a2, a1, FRAME_FCR
     rur.fsr a2
@@ -322,7 +327,7 @@ chipsharp_user_exception:
     addi a1, a1, -FRAME_SIZE
 
     // the handler: an interrupt at level 1, or an exception with the interrupts it found masked
-    rsr a6, EXCCAUSE
+    l32i a6, a1, FRAME_CAUSE
     bnei a6, EXCCAUSE_LEVEL1_INTERRUPT, chipsharp_exception_entry
     movi a2, PS_UM | PS_WOE | 1
     wsr a2, PS
@@ -391,7 +396,7 @@ chipsharp_user_exception:
     // as they were (XCHAL_EXCM_LEVEL at least); a6 has EXCCAUSE already
 chipsharp_exception_entry:
     l32i a7, a1, FRAME_PC
-    rsr a8, EXCVADDR
+    l32i a8, a1, FRAME_VADDR
     movi a4, chipsharp_exception
     callx4 a4
 3:  j 3b
