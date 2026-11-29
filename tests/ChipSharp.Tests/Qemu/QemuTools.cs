@@ -201,6 +201,27 @@ public sealed class QemuTheoryAttribute : TheoryAttribute
     }
 }
 
+/// <summary>
+/// A test of programs ChipSharp builds for the Xtensa boards, run in QEMU (the backend suite's corpus): skipped, with the
+/// reasons, while none of <see cref="Targets"/> builds and runs here (<see cref="XtensaTargets.Missing"/>); its data names
+/// the boards that do.
+/// </summary>
+[XunitTestCaseDiscoverer("ChipSharp.Tests.Support.OwnCollectionTheoryDiscoverer", "ChipSharp.Tests")]
+public sealed class QemuBoardsTheoryAttribute : TheoryAttribute
+{
+    public QemuBoardsTheoryAttribute(params string[] targets)
+    {
+        Targets = targets;
+        var missing = targets.Select(XtensaTargets.Missing).ToList();
+        if (missing.All(reason => reason is not null))
+        {
+            Skip = string.Join(" ", missing.Distinct());
+        }
+    }
+
+    public IReadOnlyList<string> Targets { get; }
+}
+
 /// <summary>Like <see cref="QemuTheoryAttribute"/>, for a case that also needs esptool (it makes the flash images).</summary>
 [XunitTestCaseDiscoverer("ChipSharp.Tests.Support.OwnCollectionTheoryDiscoverer", "ChipSharp.Tests")]
 public sealed class QemuEsptoolTheoryAttribute : TheoryAttribute

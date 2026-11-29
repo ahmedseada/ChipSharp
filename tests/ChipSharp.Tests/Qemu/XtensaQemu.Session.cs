@@ -22,6 +22,7 @@ internal static partial class XtensaQemu
         private readonly Stopwatch _wall = new();
         private Process? _process;
         private Task<string>? _errors;
+        private int _appCpuToCome;
         private GdbRemote? _gdb;
         private QmpClient? _qmp;
 
@@ -81,6 +82,9 @@ internal static partial class XtensaQemu
             {
                 await ParkAppCpuAsync();
             }
+
+            // the parked APP CPU's one WAITI, when it is still to come, is not the program's
+            _appCpuToCome = await AppCpuAtResetAsync() ? 1 : 0;
 
             await gdb.ClearBreakAsync(elf.Entry, Reply);
             foreach (var stop in halts.Concat(failures))
@@ -293,8 +297,19 @@ internal static partial class XtensaQemu
             }
 
             _gdb = new GdbRemote(await AcceptAsync(gdb));
-            _qmp = await QmpClient.ConnectAsync(await AcceptAsync(qmp), Reply);
-            await _gdb.StartAsync(Reply);
+            var qmpSocket = await AcceptAsync(qmp);
+            try
+            {
+                _qmp = await QmpClient.ConnectAsync(qmpSocket, Reply);
+                await _gdb.StartAsync(Reply);
+            }
+            catch (Exception e) when (e is IOException or TimeoutException or InvalidOperationException)
+            {
+                var exited = _process.WaitForExit(5000);
+                throw new InvalidOperationException($"QEMU went away as it started ({e.Message}): " +
+                    $"{(exited ? $"it exited with {_process.ExitCode}: {await _errors}" : "it still runs")}\n" +
+                    $"{Encoding.UTF8.GetString(Read(LogFile))}\n{string.Join(' ', arguments)}", e);
+            }
         }
 
         /// <summary>
@@ -331,29 +346,63 @@ internal static partial class XtensaQemu
                     (elapsed, still) = (0, 0);
                 }
 
-                var asleep = options.IcountShift is not null && still >= StillPolls;
-                if (asleep && sends is { Count: > 0 })
-                {
-                    await SendDueAsync(sends, elapsed, true);
-                    still = 0;
-                    continue;
-                }
-
                 if (sends is not null)
                 {
                     await SendDueAsync(sends, elapsed, false);
                 }
 
-                End? end = _wall.Elapsed > options.WallClock ? End.WallClock
-                    : elapsed >= limit ? End.Limit
-                    : asleep ? End.Asleep
-                    : null;
+                End? end = _wall.Elapsed > options.WallClock ? End.WallClock : elapsed >= limit ? End.Limit : null;
+                if (end is null && (options.IcountShift is null || still < StillPolls))
+                {
+                    continue;
+                }
+
+                // stop the CPU: the end, or a look at whether it sleeps (QMP's count is the one at the CPU's last exit from
+                // its loop, which a slow loop of I/O may not leave for a while)
+                await gdb.InterruptAsync();
+                var stopped = await gdb.ReceiveAsync(Reply);
+                if (stopped is null || stopped.StartsWith("T05", StringComparison.Ordinal))
+                {
+                    return new Waited(stopped, null);
+                }
+
                 if (end is not null)
                 {
-                    await gdb.InterruptAsync();
-                    var stopped = await gdb.ReceiveAsync(Reply);
-                    return new Waited(stopped, stopped is not null && stopped.StartsWith("T05", StringComparison.Ordinal) ? null : end);
+                    return new Waited(stopped, end);
                 }
+
+                if (await IcountAsync() != last || !await InWaitiAsync())
+                {
+                    still = 0;
+                    await gdb.SendAsync("c");
+                    continue;
+                }
+
+                // asleep for good, as far as the program goes: the next bytes it is to get come now (as sleep=off skips to
+                // the next timer), else the run ends
+                if (sends is { Count: > 0 })
+                {
+                    await SendDueAsync(sends, elapsed, true);
+                    still = 0;
+                    await gdb.SendAsync("c");
+                    continue;
+                }
+
+                return new Waited(stopped, End.Asleep);
+            }
+        }
+
+        /// <summary>Whether the CPU that stopped stopped in WAITI (QEMU leaves its PC on the next instruction).</summary>
+        private async Task<bool> InWaitiAsync()
+        {
+            var pc = await PcAsync();
+            try
+            {
+                return XtensaStops.IsWaiti(await _gdb!.ReadMemoryAsync(pc - 3, 3, Reply), out _);
+            }
+            catch (InvalidOperationException)
+            {
+                return false;
             }
         }
 
@@ -475,7 +524,7 @@ internal static partial class XtensaQemu
                 Started = started,
                 Boot = uarts[0].Boot,
                 Uarts = Enumerable.Range(0, UartCount).ToDictionary(uart => uart, uart => uarts[uart].Program),
-                Instructions = options.IcountShift is null || !started ? null : icount - entryIcount,
+                Instructions = options.IcountShift is null || !started ? null : Math.Max(0, icount - entryIcount - _appCpuToCome),
                 BootInstructions = options.IcountShift is null ? null : bootIcount,
                 Milliseconds = options.IcountShift is { } shift ? (icount - entryIcount) * Math.Pow(2, shift) / 1e6 : wall,
                 At = at,
@@ -533,6 +582,27 @@ internal static partial class XtensaQemu
             await gdb.WriteMemoryAsync(QemuMachine.ResetVector, [0x00, 0x7F, 0x00, 0x46, 0xFE, 0xFF], Reply);
             await gdb.WriteRegisterAsync(QemuMachine.PcRegister, QemuMachine.ResetVector, Reply);
             await gdb.SelectAsync(threads[0], Reply);
+        }
+
+        /// <summary>Whether the parked APP CPU is still at its WAITI, not yet run (the CPUs take turns).</summary>
+        private async Task<bool> AppCpuAtResetAsync()
+        {
+            if (!Machine.RunsAppCpu)
+            {
+                return false;
+            }
+
+            var gdb = _gdb!;
+            var threads = await gdb.ThreadsAsync(Reply);
+            if (threads.Count < 2)
+            {
+                return false;
+            }
+
+            await gdb.SelectAsync(threads[1], Reply);
+            var pc = await PcAsync();
+            await gdb.SelectAsync(threads[0], Reply);
+            return pc == QemuMachine.ResetVector;
         }
 
         /// <summary>A file QEMU may still have open for writing.</summary>

@@ -319,14 +319,16 @@ public sealed class XtensaQemuTests : IDisposable
             IcountShift = 6,
             BootMilliseconds = 400,
 
-            // the ESP32's ROM tries the header again and again, slowly under -icount: the wall clock ends it
-            WallClock = TimeSpan.FromSeconds(8),
+            // the ESP32's ROM tries the header again and again ("invalid header: 0x00000000"), slowly under -icount: the
+            // wall clock ends it
+            WallClock = TimeSpan.FromSeconds(5),
         });
 
         Assert.True(run.Stop is QemuStop.TimeUp or QemuStop.Reset, run.ToString());
         Assert.False(run.Started, run.ToString());
+        Assert.Contains("the program never started", run.Why, StringComparison.Ordinal);
         Assert.Empty(run.Text);
-        Assert.NotEmpty(run.Boot);
+        Assert.Contains("rst:0x1 (POWERON", Encoding.ASCII.GetString(run.Boot), StringComparison.Ordinal);
     }
 
     /// <summary>The stops are found through the calls of chipsharp_halt when it has none itself, as a runtime's C would.</summary>
