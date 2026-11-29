@@ -112,9 +112,12 @@ public static class VmGlue
 
         // every runtime function of the stable list whose signature it knows (each one a program calls): one its chip's
         // runtime has not is a stand-in, which stops the program saying so if it is called
+        // (not those of doubles where the C has none: SDCC's double is 32 bits, and a program with one is refused)
+        var double64 = !string.Equals(target.Setting("capabilities.double64"), "false", StringComparison.OrdinalIgnoreCase);
         foreach (var symbol in BytecodeAbi.Externals)
         {
-            if (BytecodeAbi.SignatureOf(symbol) is { } signature)
+            if (BytecodeAbi.SignatureOf(symbol) is { } signature
+                && (double64 || (signature.Result != TirType.F64 && !signature.Parameters.Contains(TirType.F64))))
             {
                 Add(new VmExternal(symbol, signature.Parameters, signature.Result));
             }

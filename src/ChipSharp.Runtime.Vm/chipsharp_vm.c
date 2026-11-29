@@ -137,11 +137,12 @@ typedef union
 #define VM_SLOTS_OF_CELLS(cells) (((cells) + 1u) / 2u)
 #define VM_SLOTS_OF_BYTES(bytes) (((bytes) + 7u) / 8u)
 
-// On an AVR the VM's stack is the last of RAM's variables (its own section, which the linker script puts at the end of
-// .bss), right under the machine's stack, which grows down toward it as the VM's grows up: the runtime's deepest calls
-// (a double written as text takes about 900 bytes of the 2 KB) reach past the stack the target keeps ("link.stack") into
-// the top of the VM's, which its frames seldom use, instead of into the variables.
-#if defined(__AVR__)
+// On a chip the VM's stack is the last of RAM's variables (its own section, which the linker script puts at the end of
+// .bss), right under the machine's stack where there is no heap between (the Uno, the CH32V003), which grows down toward
+// it as the VM's grows up: the runtime's deepest calls (a double written as text takes about 900 bytes of the 2 KB) reach
+// past the stack the target keeps ("link.stack") into the top of the VM's, which its frames seldom use, instead of into
+// the variables.
+#if defined(__AVR__) || defined(__arm__) || defined(__riscv)
 #define VM_STACK_PLACE __attribute__((section(".chipsharp_vm_stack")))
 #else
 #define VM_STACK_PLACE

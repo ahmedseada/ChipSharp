@@ -93,12 +93,12 @@ internal static class LinkerScript
     public const string AvrFlashConstants = ".progmem";
 
     /// <summary>
-    /// The section of the VM's stack on an AVR (src/ChipSharp.Runtime.Vm, chipsharp_vm.c): the last of .bss, right under
-    /// the machine's stack, which grows down toward it as the VM's grows up. The runtime's deepest calls (a double written
-    /// as text takes about 900 bytes of the 2 KB) reach past "link.stack" into the top of the VM's stack, which its frames
-    /// seldom use, instead of into the variables.
+    /// The section of the VM's stack on a chip (src/ChipSharp.Runtime.Vm, chipsharp_vm.c): the last of .bss, right under
+    /// the machine's stack where no heap is between (the Uno, the CH32V003), which grows down toward it as the VM's grows
+    /// up. The runtime's deepest calls (a double written as text takes about 900 bytes of the 2 KB) reach past
+    /// "link.stack" into the top of the VM's stack, which its frames seldom use, instead of into the variables.
     /// </summary>
-    public const string AvrVmStack = ".chipsharp_vm_stack";
+    public const string VmStack = ".chipsharp_vm_stack";
 
     /// <summary>The end of the code in the code region (the vectors, the head sections and .text).</summary>
     public const string CodeEnd = "__chipsharp_code_end";
@@ -298,6 +298,8 @@ internal static class LinkerScript
         line("  {");
         line($"    {BssStart} = .;");
         line("    *(.bss .bss.* .sbss .sbss.* COMMON)");
+        line("    /* the VM's stack (the engine \"interpreter\") last, next to the stack where no heap is between */");
+        line($"    *({VmStack})");
         line("    . = ALIGN(4);");
         line($"    {BssEnd} = .;");
         line($"  }} > {data}");
@@ -358,7 +360,7 @@ internal static class LinkerScript
         line($"    {BssStart} = .;");
         line("    *(.bss .bss.* COMMON)");
         line("    /* the VM's stack (the engine \"interpreter\") last, next to the stack, which grows down toward it as it grows up */");
-        line($"    *({AvrVmStack})");
+        line($"    *({VmStack})");
         line($"    {BssEnd} = .;");
         line($"  }} > {data}");
         line("");
