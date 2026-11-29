@@ -2,29 +2,26 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using ChipSharp.Build;
-using ChipSharp.Tests.Backends;
 using ChipSharp.Tests.Esp32c5;
 using ChipSharp.Tests.EspImages;
-using ChipSharp.Tests.Lowering;
-using ChipSharp.Tests.Strings;
+using ChipSharp.Tests.Qemu;
 using ChipSharp.Tests.Support;
 
 namespace ChipSharp.Tests.Xtensa;
 
 /// <summary>
-/// The ESP32-S3's runtime (wave 1) in Espressif's QEMU (<see cref="XtensaImageTools.BootLines"/>): C# programs built for
-/// esp32s3-devkitc as <c>chipsharp build</c> builds them (<see cref="ChipSharpBuilder"/>: Name.bin and Name.rom.bin), in a
-/// whole flash image, started by the chip's own ROM (Name.rom.bin at 0x0) or by ESP-IDF's second-stage bootloader (Name.bin
-/// at 0x10000, a prebuilt bootloader at 0x0 and the single-app partition table at 0x8000: esptool merge-bin), the console
-/// read on UART0 (QEMU's serial port; its USB Serial/JTAG controller is a stub that reads 0, so the console's USB half
-/// finds no host and drops its bytes). What QEMU models of the S3, and so what these check: SYSTIMER (16 MHz on the PC's
-/// clock, its alarms' level interrupts), the interrupt matrix and the core's interrupts, UART0 (TX, and RX from QEMU's
-/// stdin with its FIFO and interrupts), the heap's SRAM. Not the GPIO block (its model answers GPIO_STRAP alone:
-/// GPIO_OUT, GPIO_ENABLE and GPIO_IN read 0 whatever is written), the IO MUX (a stub that reads 0), nor the CPU's clock
-/// (SYSTEM_SYSCLK_CONF reads the PLL, 0x000a8401, and CPU_PER_CONF 80 MHz whoever boots; writes to them do nothing), which
-/// chipsim's esp32s3 models (<see cref="Esp32s3ChipsimTests"/>). QEMU runs on the PC beside other tests: its timers fire
-/// late when the PC is busy, so a time is checked to be at least what was asked and not far more. Never a write to a
-/// board.
+/// The ESP32-S3's runtime (wave 1) in Espressif's QEMU, through the QEMU runner (<see cref="XtensaQemu"/>): C# programs
+/// built for esp32s3-devkitc as <c>chipsharp build</c> builds them (<see cref="ChipSharpBuilder"/>: Name.bin, Name.rom.bin
+/// and the .elf), loaded by QEMU itself, booted by the chip's own ROM (Name.rom.bin at 0x0), or by ESP-IDF's second-stage
+/// bootloader (Name.bin at 0x10000 behind a prebuilt bootloader and the single-app partition table: esptool merge-bin),
+/// the console read on UART0. QEMU's USB Serial/JTAG controller is a stub that reads 0, so the console's USB half finds
+/// no host and drops its bytes. What QEMU models of the S3, and so what these check: SYSTIMER (16 MHz on QEMU's clock,
+/// its alarms' level interrupts), the interrupt matrix and the core's interrupts, UART0 (TX, and RX with its FIFO and
+/// interrupts). Not the GPIO block (its model answers GPIO_STRAP alone: GPIO_OUT, GPIO_ENABLE and GPIO_IN read 0 whatever
+/// is written), the IO MUX, nor the CPU's clock (SYSTEM_SYSCLK_CONF reads the PLL, 0x000a8401, and CPU_PER_CONF 80 MHz,
+/// whoever boots; writes to them do nothing): chipsim's esp32s3 checks those (<see cref="Esp32s3ChipsimTests"/>, the
+/// conformance slot esp32s3-devkitc). The backend suite runs the corpora in QEMU (esp32s3-devkitc+qemu). Never a write to
+/// a board.
 /// </summary>
 public sealed partial class Esp32s3QemuTests : IDisposable
 {
@@ -34,7 +31,7 @@ public sealed partial class Esp32s3QemuTests : IDisposable
 
     public void Dispose() => Scratch.Delete(_scratch);
 
-    /// <summary>The program built for esp32s3-devkitc as chipsharp build builds it, into its own folder.</summary>
+    /// <summary>The program built for esp32s3-devkitc as chipsharp build builds it, its .elf kept next to the images.</summary>
     private BuildResult Build(string source, string name)
     {
         var dll = Path.Combine(_scratch, "dll", name + ".dll");
@@ -45,26 +42,16 @@ public sealed partial class Esp32s3QemuTests : IDisposable
             Target = "esp32s3-devkitc",
             TargetsFolder = ShippedTargets,
             OutputFolder = Path.Combine(_scratch, name),
+            KeepIntermediates = true,
         });
     }
 
-    /// <summary>
-    /// The board's 8 MB flash with the program as the ROM boots it (Name.rom.bin at 0x0, the rest 0xff, as esptool
-    /// merge-bin --pad-to-size writes it), or behind <paramref name="bootloader"/> (Name.bin at 0x10000).
-    /// </summary>
-    private string Flash(BuildResult build, IdfBootloader? bootloader)
-    {
-        var flash = Path.Combine(_scratch, Path.GetFileNameWithoutExtension(build.OutputPath) + "-" + (bootloader?.Name ?? "rom") + ".bin");
-        if (bootloader is null)
-        {
-            var image = File.ReadAllBytes(build.FlashPath);
-            var bytes = new byte[8 << 20];
-            Array.Fill(bytes, (byte)0xff);
-            image.CopyTo(bytes, 0);
-            File.WriteAllBytes(flash, bytes);
-            return flash;
-        }
+    private static string Elf(BuildResult build) => Path.ChangeExtension(build.OutputPath, ".elf");
 
+    /// <summary>The board's 8 MB flash: <paramref name="bootloader"/> at 0x0, the partition table, Name.bin at 0x10000.</summary>
+    private string AppFlash(BuildResult build, IdfBootloader bootloader)
+    {
+        var flash = Path.Combine(_scratch, Path.GetFileNameWithoutExtension(build.OutputPath) + "-" + bootloader.Name + ".bin");
         var tool = EsptoolTheoryAttribute.Tool!;
         var (exitCode, said) = XtensaImageTools.Run(tool.Path, [.. tool.Prefix, "--chip", "esp32s3", "merge-bin", "-o", flash,
             "--pad-to-size", "8MB", "--flash-mode", "dio", "--flash-freq", "80m", "--flash-size", "8MB",
@@ -73,26 +60,9 @@ public sealed partial class Esp32s3QemuTests : IDisposable
         return flash;
     }
 
-    /// <summary>The lines the program printed: those after the ROM's (and the bootloader's) own, which end with its jump.</summary>
-    private static List<(double Seconds, string Text)> ProgramLines(IReadOnlyList<(double Seconds, string Text)> lines)
-    {
-        var last = -1;
-        for (var i = 0; i < lines.Count; i++)
-        {
-            if (lines[i].Text.StartsWith("entry 0x", StringComparison.Ordinal) || BootloaderLine().IsMatch(lines[i].Text))
-            {
-                last = i;
-            }
-        }
-
-        return [.. lines.Skip(last + 1)];
-    }
-
-    private static string Text(IEnumerable<(double Seconds, string Text)> lines) => string.Concat(lines.Select(line => line.Text + "\n"));
-
     /// <summary>
-    /// The delays, the clock, the timer event, the heap and the console, measured by the program on SYSTIMER's count and
-    /// printed; then a line a second, timed by the test on the PC's clock.
+    /// The delays, the clock, the timer event and the heap, measured by the program on SYSTIMER's count and printed on
+    /// the console, then three seconds of delays.
     /// </summary>
     private const string TimingProgram = """
         using System;
@@ -117,25 +87,19 @@ public sealed partial class Esp32s3QemuTests : IDisposable
 
         var timerEnd = Stopwatch.GetTimestamp();
         Timing.Stop();
-        long loops = 0;
-        var loopStart = Stopwatch.GetTimestamp();
-        while (Stopwatch.GetTimestamp() - loopStart < 50000)
-        {
-            loops++;
-        }
-
         var names = new List<string> { "delays", "the timer", "the clock" };
         Console.WriteLine($"delay 250 ms: {afterMilliseconds - start} us");
         Console.WriteLine($"delay 1500 us: {afterMicroseconds - afterMilliseconds} us");
         Console.WriteLine($"DateTime over 100 ms: {dateSpan.Ticks / 10} us");
         Console.WriteLine($"timer 10 x 20 ms: {timerEnd - timerStart} us");
-        Console.WriteLine($"loops in 50 ms: {loops}");
         Console.WriteLine($"{names.Count} on the heap: {names[0]}, {names[1]}, {names[2]}");
+        var seconds = Stopwatch.GetTimestamp();
         for (var second = 1; second <= 3; second++)
         {
             Timing.DelayMilliseconds(1000);
-            Console.WriteLine($"second {second}");
         }
+
+        Console.WriteLine($"3 s: {Stopwatch.GetTimestamp() - seconds} us");
 
         partial class Program
         {
@@ -147,69 +111,71 @@ public sealed partial class Esp32s3QemuTests : IDisposable
         """;
 
     [XtensaBootloaderTheory]
-    [InlineData("rom")]
-    [InlineData("espflash-4.7.0")]
-    [InlineData("arduino-esp32-3.3.13")]
-    public void A_program_times_the_same_started_by_the_ROM_or_by_ESP_IDFs_bootloader_and_SYSTIMER_keeps_the_PCs_time(string boot)
+    [InlineData("loaded by QEMU")]
+    public async Task A_program_times_the_same_loaded_by_QEMU_booted_by_the_ROM_or_by_two_ESP_IDF_bootloaders(string first)
     {
         var build = Build(TimingProgram, "S3Timing");
-        var flash = Flash(build, boot == "rom" ? null : IdfBootloader.Named(boot));
+        var machine = QemuMachine.Esp32s3;
+        var routes = new Dictionary<string, QemuOptions>
+        {
+            [first] = new() { Machine = machine, Kernel = Elf(build) },
+            ["booted by the ROM"] = new() { Machine = machine, Flash = build.FlashPath, Symbols = Elf(build) },
+        };
+        foreach (var bootloader in IdfBootloader.All)
+        {
+            routes["behind " + bootloader.Name] = new() { Machine = machine, Flash = AppFlash(build, bootloader), Symbols = Elf(build) };
+        }
 
-        var all = XtensaImageTools.BootLines("esp32s3", flash, null, TimeSpan.FromSeconds(30), "second 3");
-        var lines = ProgramLines(all);
-        var text = Text(lines);
+        var runs = await Task.WhenAll(routes.Values.Select(options => XtensaQemu.RunAsync(options with { Milliseconds = 6000 })));
 
-        Assert.True(text.StartsWith("timing\n", StringComparison.Ordinal), Text(all));
-        // the delays wait at least the time given, and not far more (QEMU's timers fire late on a busy PC)
-        Assert.InRange(Number(text, "delay 250 ms"), 250_000, 350_000);
-        Assert.InRange(Number(text, "delay 1500 us"), 1_500, 100_000);
-        Assert.InRange(Number(text, "DateTime over 100 ms"), 100_000, 200_000);
-        // the timer event's every 20 ms: ten times in 200 ms, its times kept from the first (no drift)
-        Assert.InRange(Number(text, "timer 10 x 20 ms"), 199_000, 300_000);
-        Assert.True(Number(text, "loops in 50 ms") > 0, text);
-        Assert.Contains("3 on the heap: delays, the timer, the clock\n", text, StringComparison.Ordinal);
+        // each starts the program (the ROM, the bootloader before it said what they say), which ends at its halt
+        var texts = new Dictionary<string, string>();
+        foreach (var (route, run) in routes.Keys.Zip(runs))
+        {
+            Assert.True(run.Stop == QemuStop.Finished && run.At?.Function == "chipsharp_halt", $"{route}: {run}");
+            texts[route] = run.Text;
+        }
 
-        // a second of the program's is a second on the PC's clock: QEMU's SYSTIMER counts its virtual clock, which keeps
-        // the PC's time while the machine runs
-        var seconds = lines.Where(line => line.Text.StartsWith("second ", StringComparison.Ordinal)).ToList();
-        Assert.Equal(["second 1", "second 2", "second 3"], seconds.Select(line => line.Text));
-        Assert.InRange(seconds[2].Seconds - seconds[0].Seconds, 1.5, 3.5);
+        Assert.Contains("entry 0x", Encoding.UTF8.GetString(runs[1].Boot), StringComparison.Ordinal);
+        Assert.Contains("boot: Loaded app from partition at offset 0x10000", Encoding.UTF8.GetString(runs[2].Boot),
+            StringComparison.Ordinal);
+
+        // the times are SYSTIMER's: the delays wait the time given and a few microseconds more, the timer event comes every
+        // 20 ms from its first time (no drift), and the clock counts with them
+        var text = texts[first];
+        Assert.StartsWith("timing\r\n", text, StringComparison.Ordinal);
+        Assert.InRange(Number(text, "delay 250 ms"), 250_000, 250_100);
+        Assert.InRange(Number(text, "delay 1500 us"), 1_500, 1_600);
+        Assert.InRange(Number(text, "DateTime over 100 ms"), 100_000, 100_100);
+        Assert.InRange(Number(text, "timer 10 x 20 ms"), 199_900, 200_100);
+        Assert.Contains("3 on the heap: delays, the timer, the clock\r\n", text, StringComparison.Ordinal);
+        Assert.InRange(Number(text, "3 s"), 3_000_000, 3_000_300);
+
+        // the same program prints the same however it was started (QEMU's time is -icount's: an instruction's worth)
+        Assert.All(texts, pair => Assert.True(pair.Value == text, $"{pair.Key}:\n{pair.Value}\n{first}:\n{text}"));
     }
 
-    /// <summary>
-    /// A slice of the corpus that needs the heap and the console: objects, virtual calls and interfaces, strings (UTF-8),
-    /// boxing, collections, exceptions and finally, the collector, generic classes, events, records.
-    /// </summary>
-    public static TheoryData<string> HeapPrograms =>
-    [
-        "Classes/Basics", "Classes/Survivors", "Virtual/Dispatch", "Virtual/Interfaces", "Strings/Building", "Strings/NotAscii",
-        "Boxing/Values", "Collections/Lists", "Collections/Dictionaries", "Collections/Exceptions", "Collections/Garbage",
-        "GenericClasses/Containers", "Delegates/Events", "Records/Positional", "samples/Shapes", "samples/VendingMachine",
-    ];
-
-    [XtensaQemuTheory]
-    [MemberData(nameof(HeapPrograms))]
-    public async Task A_program_with_objects_prints_on_UART0_what_dotnet_prints(string name)
+    [QemuFact]
+    public async Task SYSTIMERs_seconds_are_seconds_of_the_PCs_clock_in_QEMU_without_icount()
     {
-        var file = name.Replace('/', '_');
-        var source = ConformancePrograms.Source(name);
-        var build = Build(source, file);
-        Assert.True(build.Target.HasHeap, $"{name} has no objects");
-        var dotnet = await HostRun.RunOnDotnetAsync(CSharpCompiler.Compile([source, StringPrograms.Utf8Console], file), file,
-            Path.Combine(_scratch, "dotnet"));
-        var expected = dotnet.Text.Replace("\r\n", "\n", StringComparison.Ordinal);
-        Assert.Equal(0, dotnet.ExitCode);
+        var build = Build(TimingProgram, "S3WallClock");
 
-        // until all of it has come (as the helper joins the lines); a program that prints otherwise runs to the limit
-        var all = XtensaImageTools.BootLines("esp32s3", Flash(build, null), null, TimeSpan.FromSeconds(45),
-            expected.Replace("\n", Environment.NewLine, StringComparison.Ordinal));
+        // QEMU's own time, which is the PC's while the machine runs: the run's milliseconds are the wall clock's
+        var run = await XtensaQemu.RunAsync(new QemuOptions
+        {
+            Machine = QemuMachine.Esp32s3, Kernel = Elf(build), IcountShift = null, Milliseconds = 20_000,
+            WallClock = TimeSpan.FromSeconds(40),
+        });
 
-        Assert.Equal(expected, Text(ProgramLines(all)));
+        Assert.True(run.Stop == QemuStop.Finished, run.ToString());
+        // the program waits some 3.6 s in all; QEMU's timers fire late on a busy PC, never early
+        Assert.InRange(Number(run.Text, "3 s"), 3_000_000, 3_500_000);
+        Assert.InRange(run.Milliseconds, 3_600, 8_000);
     }
 
-    [XtensaQemuTheory]
+    [QemuTheory]
     [InlineData("héllo wörld\nab")]
-    public void Console_ReadLine_and_Read_take_what_comes_on_UART0_and_a_failure_says_what_dotnet_says(string input)
+    public async Task Console_ReadLine_and_Read_take_what_comes_on_UART0_and_a_failure_says_what_dotnet_says(string input)
     {
         var build = Build("""
             using System;
@@ -224,12 +190,15 @@ public sealed partial class Esp32s3QemuTests : IDisposable
             Console.WriteLine(numbers[second - 95]);
             """, "S3Console");
 
-        var all = XtensaImageTools.BootLines("esp32s3", Flash(build, null), ("ready", input), TimeSpan.FromSeconds(30),
-            "Unhandled exception.");
-        var text = Text(ProgramLines(all));
+        var run = await XtensaQemu.RunAsync(new QemuOptions
+        {
+            Machine = QemuMachine.Esp32s3, Kernel = Elf(build), Milliseconds = 2000,
+            Sends = [new QemuSend(0, Encoding.UTF8.GetBytes(input), 200)],
+        });
 
-        Assert.Equal("ready\nread: héllo wörld (11 chars)\nthen: a 98\nUnhandled exception. System.IndexOutOfRangeException: " +
-            "Index was outside the bounds of the array.\n", text);
+        Assert.True(run.Stop == QemuStop.Failed && run.At?.Function == "chipsharp_halt_failure", run.ToString());
+        Assert.Equal("ready\r\nread: héllo wörld (11 chars)\r\nthen: a 98\r\nUnhandled exception. System.IndexOutOfRangeException: " +
+            "Index was outside the bounds of the array.\r\n", run.Text);
     }
 
     private static long Number(string text, string label)
@@ -238,8 +207,4 @@ public sealed partial class Esp32s3QemuTests : IDisposable
         Assert.True(match.Success, $"'{label}' is not in:\n{text}");
         return long.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
     }
-
-    // a log line of ESP-IDF's bootloader ("I (152) boot: Loaded app ...")
-    [GeneratedRegex(@"^[IWE] \(\d+\) [\w.]+: ")]
-    private static partial Regex BootloaderLine();
 }

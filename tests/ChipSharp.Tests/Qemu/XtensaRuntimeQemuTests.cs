@@ -14,8 +14,9 @@ namespace ChipSharp.Tests.Qemu;
 
 /// <summary>
 /// The samples built from C# for both boards as the Xtensa tests build them (<see cref="XtensaBuild"/>: the llvm code
-/// generator for xtensa, the xtensa runtime and the chip's, the start-up, Espressif's clang), with a console of the tests'
-/// own on UART0 (the chips' runtimes have none yet), run in Espressif's QEMU from the start-up's reset to the runtime's
+/// generator for xtensa, the xtensa runtime and the chip's, the start-up, Espressif's clang), with the chip runtime's console
+/// (the S3's, on UART0 and its USB port, wave 1) or one of the tests' own on UART0 (the ESP32's runtime has none yet), run
+/// in Espressif's QEMU from the start-up's reset to the runtime's
 /// halt: what they print is what .NET prints (samples/Name.expected.txt), the same instructions every run. QEMU loads the
 /// .elf itself: the chips' RAM holds all of it.
 /// </summary>
@@ -77,7 +78,8 @@ public sealed class XtensaRuntimeQemuTests : IDisposable
 
     /// <summary>
     /// <paramref name="source"/> built for the board of <paramref name="machine"/> as <see cref="XtensaBuild.Build(byte[], string, string, ChipSharp.Targets.TargetDescription)"/>
-    /// builds it, the console the shared one (chipsharp_console.c, the floats' text) over <see cref="Uart0Console"/>.
+    /// builds it, the console the chip runtime's, or the shared one (chipsharp_console.c, the floats' text) over
+    /// <see cref="Uart0Console"/>.
     /// </summary>
     private static string Build(QemuMachine machine, string source, string name, string folder)
     {
@@ -87,16 +89,20 @@ public sealed class XtensaRuntimeQemuTests : IDisposable
         target = module.UsesHeap ? target : target.WithoutHeap();
         IArchRuntime runtime = machine == QemuMachine.Esp32s3 ? new Esp32s3Runtime() : new Esp32Runtime();
         var shared = Path.Combine(Repository.Root, "src", "ChipSharp.Runtime.Shared");
+        var startup = runtime.Startup(target).Files;
+        // a chip runtime with a console of its own has the shared console already
+        var ownConsole = startup.Any(file => file.FileName == "chipsharp_console.c");
         var code = new GeneratedCode(
         [
             .. new LlvmCodeGenerator().Generate(module, target).Files,
-            .. runtime.Startup(target).Files,
+            .. startup,
             .. runtime.InterruptEntry(target).Files,
             .. runtime.Atomics(target).Files,
-            new GeneratedFile("chipsharp_console.c", File.ReadAllText(Path.Combine(shared, "chipsharp_console.c"))),
-            .. target.HasHeap ? [] : (GeneratedFile[])[new GeneratedFile("chipsharp_float_text.c",
-                File.ReadAllText(Path.Combine(shared, "chipsharp_float_text.c")))],
-            Uart0Console(machine),
+            .. ownConsole ? [] : (GeneratedFile[])[
+                new GeneratedFile("chipsharp_console.c", File.ReadAllText(Path.Combine(shared, "chipsharp_console.c"))),
+                .. target.HasHeap ? [] : (GeneratedFile[])[new GeneratedFile("chipsharp_float_text.c",
+                    File.ReadAllText(Path.Combine(shared, "chipsharp_float_text.c")))],
+                Uart0Console(machine)],
         ]);
         return new ClangToolchain(new ClangToolchainOptions { OutputFolder = folder, ProgramName = name }).Build(code, target).Path;
     }

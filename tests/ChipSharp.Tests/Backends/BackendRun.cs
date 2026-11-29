@@ -229,6 +229,8 @@ internal static class BackendRun
                 Engine = target.Engine,
                 TargetsFolder = ShippedTargets,
                 OutputFolder = Path.Combine(folder, target.Name),
+                // the .elf next to the images: QEMU's run needs its entry and its stops
+                KeepIntermediates = true,
             });
         }
         catch (ChipSharpException e)
