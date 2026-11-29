@@ -2177,7 +2177,7 @@ PC have (the Uno, the CH32V003, the PFS154 and the STM8S103 have none). A progra
 | Type objects | `typeof(X)`, `typeof(T)`: `Name`, `FullName`, `Namespace`, `ToString()` as .NET 10 writes them, `==`, `IsValueType`, `IsArray`, `IsEnum`, `IsClass`, `IsInterface`, `IsPrimitive`, `IsGenericType` (constant objects in flash) |
 | Math | `Math` and `MathF`: trigonometry (`Sin`, `Cos`, `Tan`, `SinCos`, `Asin`, `Acos`, `Atan`, `Atan2`), hyperbolic functions and their inverses, `Exp`, `Log` (in any base), `Log2`, `Log10`, `Pow`, `Sqrt`, `Cbrt`; `Floor`, `Ceiling`, `Truncate`, `Round` (to digits, by every `MidpointRounding`), `Clamp`, `Sign`, `Abs`, `Min`, `Max`, `MinMagnitude`, `MaxMagnitude`, `CopySign`, `FusedMultiplyAdd`, `IEEERemainder`, `ScaleB`, `ILogB`, `BitIncrement`, `BitDecrement`, the reciprocal estimates, `E`, `PI`, `Tau`; for every whole-number type `Abs`, `Min`, `Max`, `Clamp`, `Sign`, `DivRem`, and `BigMul`; `double.Sin(x)` and the like, and generic math over float types (`T.Sqrt`, `T.Sin`, ...). The exact ones give .NET's bits; the transcendental ones the same bits on the PC and the Pico, and .NET's but for the last bit of a few results (see [differences](#where-a-program-behaves-differently)). A program links only the functions it calls (`Math.Sin`: 9 KB on the Pico) |
 | Library | `Console.Write` and `WriteLine`; `TimeSpan` (factories in any unit, parts, totals, arithmetic, comparisons); `DateTime`, `DateOnly` and `TimeOnly` (parts, arithmetic, comparisons, `TryFormat` into a span), `DateTime.Now`, `Stopwatch.GetTimestamp` and `GetElapsedTime`, `Environment.TickCount` (see [Date and time](#date-and-time)); `System.Array`: `Copy`, `ConstrainedCopy`, `CopyTo`, `Clear`, `Fill`, `IndexOf`, `LastIndexOf`, `Reverse`, and `Sort` and `BinarySearch` of numbers, bools and structs that implement `IComparable<T>` |
-| Hardware | `ChipSharp.Hardware`: `Pin` (`Output`, `Input`, `Write`, `Read`, `Toggle`, `Watch`, `WatchRising`, `WatchFalling`, `Unwatch`), `Timing` (`Delay(TimeSpan)`, `DelayMilliseconds`, `DelayMicroseconds`, `EveryMilliseconds`, `EveryMicroseconds`, `AfterMilliseconds`, `AfterMicroseconds`, `Stop`), `Registers.Read` and `Write`, `Clock.Start`, and `[Interrupt]` methods (see [Interrupts](#interrupts)); the serial ports and the console's input, the analog inputs, the PWM outputs and the I2C and SPI buses: `Uart` (and `Console.Read`), `Adc`, `Pwm`, `I2c` and `Spi`; and `ChipSharp.Components`, the parts connected to the chip: `Lcd`, `SevenSegment`, `Ds1307`, and the I2C sensors `Bme280`, `Mpu6050`, `Aht20`, `Sht31`, `Bh1750`, `Ina219` and `Ads1115` (see [Hardware](#hardware)) |
+| Hardware | `ChipSharp.Hardware`: `Pin` (`Output`, `Input`, `Write`, `Read`, `Toggle`, `Watch`, `WatchRising`, `WatchFalling`, `Unwatch`), `Timing` (`Delay(TimeSpan)`, `DelayMilliseconds`, `DelayMicroseconds`, `EveryMilliseconds`, `EveryMicroseconds`, `AfterMilliseconds`, `AfterMicroseconds`, `Stop`), `Registers.Read` and `Write`, `Clock.Start`, and `[Interrupt]` methods (see [Interrupts](#interrupts)); the serial ports and the console's input, the analog inputs, the PWM outputs and the I2C and SPI buses: `Uart` (and `Console.Read`), `Adc`, `Pwm`, `I2c` and `Spi`; and `ChipSharp.Components`, the parts connected to the chip: `Lcd`, `SevenSegment`, `Ds1307`, `SdCard` and `Fat`, and the I2C sensors `Bme280`, `Mpu6050`, `Aht20`, `Sht31`, `Bh1750`, `Ina219` and `Ads1115` (see [Hardware](#hardware)) |
 | Failures | Where .NET throws (an index outside an array, a whole number divided by zero, `int.MinValue / -1`, a `TimeSpan` too long, a field of null, a cast that fails, ...), the program stops with the message .NET prints: on standard error with exit code 1 on the PC, over the console's serial port (the Pico's UART0, the Uno's USART0) and then at a breakpoint on a chip |
 
 ### On the PFS154 and the STM8S103
@@ -2572,7 +2572,7 @@ double centimetres = Stopwatch.GetElapsedTime(rise).TotalMicroseconds / 58;
 Two libraries, as .NET IoT has System.Device.Gpio and Iot.Device.Bindings: **`ChipSharp.Hardware`** is what the chip
 has (pins, timing, the clock, registers, interrupts, serial ports, analog inputs, PWM, the I2C and SPI buses), which
 the chip's runtime does; **`ChipSharp.Components`** is the parts you connect to it (a character LCD, a 7-segment
-display, a real-time clock, I2C sensors, below),
+display, a real-time clock, I2C sensors, an SD card and its FAT file system, below),
 drivers in plain C# over `ChipSharp.Hardware`, which ChipSharp compiles with the program like any class library it
 references (only what the program calls). A program references either or both.
 
@@ -3064,6 +3064,103 @@ specification's own values (its CRC7s of CMD0, CMD8 and CMD17, its CRC16 of 512 
 The SPI conversation itself is proven only by building it for each board above (it compiles, links and fits) and, in
 the Pico's and the Uno's simulators with no card, by `Open` saying `false` once its bound has passed: no simulator here
 has an SD card, and the owner's board will be its first real run.
+
+### FAT file system
+
+The files on an SD card, as a PC, a camera or a phone formats it (FAT16, or FAT32 as cards up to 32 GB come): `Fat` in
+`ChipSharp.Components`, over any `IBlockDevice` (an `SdCard`) and a buffer of 512 bytes the program gives it. It opens,
+reads, writes, appends to, lists and deletes files and directories by their path, so a log the chip writes opens on the
+PC as it is, and a file the PC puts on the card the chip reads:
+
+```csharp
+var card = new SdCard(bus: 0, sck: 18, tx: 19, rx: 16, chipSelect: 17);   // the Pico's SPI0
+Span<byte> sector = stackalloc byte[512];                                   // the volume's one buffer
+if (card.Open())
+{
+    var disk = new Fat<SdCard>(card, sector);
+    disk.Time = Fat.Stamp(2026, 11, 29, 12, 0, 0);       // the files' time; 1 January 2000 when the program sets none
+    if (disk.Mount() && disk.Append("DATA/LOG.TXT", out var log))   // at its end; made, empty, when it is not there
+    {
+        disk.Write(ref log, "hello\r\n"u8);
+        disk.Close(ref log);                              // the line, the file's size and the FAT on the card
+    }
+}
+```
+
+| Member | What it does |
+|---|---|
+| `new Fat<TDevice>(device, sector)` | A volume on a device the program has opened, with 512 bytes of the program's as its buffer (`stackalloc byte[512]`, or a `static byte[]`); it reads nothing yet |
+| `Mount()` | Finds the volume: on block 0, for a card with no partition table, or in the first of the MBR's four partitions that holds a FAT boot sector, whatever its type byte says; checks its boot sector. `false` with `Error` `NoFileSystem` (a blank card), `Unsupported` (FAT12, which `Type` then says, exFAT, sectors of other than 512 bytes, a damaged boot sector) or `Device` |
+| `Open(path, out file)` | A file that is there, at its start, to read and write (a READ_ONLY one to read) |
+| `Create(path, out file)` | A file made empty: a new one, or one that is there cut to nothing, its clusters freed |
+| `Append(path, out file)` | A file at its end, to add to; made, empty, when it is not there |
+| `Read(ref file, data)`, `Write(ref file, data)` | From and to the file's `Position`, which moves on: the bytes read (0 at its end) or written; fewer than asked on a failure, with `Error` set (`Full`, `Device`, ...) |
+| `Seek(ref file, position)` | The file's `Position`, anywhere from 0 to its `Size` |
+| `Flush(ref file)`, `Close(ref file)` | Put the buffer's block, the file's size, first cluster and time, and FAT32's free count on the device; `Close` then closes the file (and leaves it open when that failed, to try again) |
+| `Find(path, out entry)` | A file's or a directory's entry: its `Name` (into a span of chars), `Size`, `Attributes`, `IsDirectory`, `FirstCluster` and `Modified` |
+| `OpenDirectory(path, out directory)`, `Next(ref directory, out entry)` | A directory ("" or "/" for the root), then its files and directories one at a time, in the order of their entries; `Next` says `false` at its end, with `Error` `None` |
+| `CreateDirectory(path)` | A directory: a zeroed cluster with its "." and ".." entries |
+| `Delete(path)` | A file, or a directory with nothing in it, deleted with its long name, its clusters freed |
+| `FreeClusters()` | The clusters free (times `ClusterBytes`: the bytes free): FAT32's count when it is in range, else counted in the FAT once, which reads all of it (seconds on a big card) |
+| `Flush()` | The buffer's block and FAT32's free count on the device |
+| `Type`, `Clusters`, `ClusterBytes`, `Error`, `Device` | `Fat16` or `Fat32` (`None` before `Mount`); the volume's size in clusters, and a cluster's in bytes; why the last call failed, `None` when it did not; the device as the volume holds it, a copy (an `SdCard`'s own `Error`) |
+| `Time`, `Fat.Stamp(year, month, day, hour, minute, second)` | The time a file or directory created or written gets, as FAT keeps one: the date in the top 16 bits, the time to 2 seconds in the low 16, the years 1980 to 2107 |
+| `Fat.ShortName(name, into)` | Whether a name is an 8.3 name, and its 11 bytes as an entry has them |
+
+A path is 8.3 names with '/' or '\' between them, in any case (`"data/logs/log1.txt"`, a '/' in front or none): a name
+of 1 to 8 chars, then a dot and up to 3 more for an extension, each an ASCII letter, a digit, a backtick or one of
+`$ % ' - _ @ ~ ! ( ) { } ^ # &`. Any other name, two separators in a row, or one at the end is `BadName`; a name that
+is not there is `NotFound`.
+
+What it does, as Microsoft's FAT specification (fatgen103, version 1.03) and ChaN's FatFs (R0.16) do it: the kind comes
+from the number of clusters alone (fewer than 4085 is FAT12, fewer than 65525 FAT16, else FAT32), never from the text
+in the boot sector or the partition's type; the boot sector is checked as FatFs checks it; clusters are taken as FatFs
+takes them (the one after a growing file's last when it is free, else the first free one after the last taken, which
+FAT32's FSInfo keeps); each change of the FAT goes to both FATs (to the one in use, when FAT32's mirroring is off), with
+the top four bits of a FAT32 entry kept; FAT32's free count is used when it is in range and kept right as clusters are
+taken and freed, so fsck.fat finds the volume clean (one that was wrong it writes as not known); a new directory's
+cluster is zeroed; a file is created with the ARCHIVE attribute, and a READ_ONLY one is read but not written, cut or
+deleted (`ReadOnly`).
+
+What it leaves out: **long names**: it writes 8.3 names only, in upper case, and reads directories that have long names
+without them, so a file with one is found by its 8.3 alias (`"LONGFI~1.TXT"`); a name the card keeps in lower case
+(Windows' `lower.txt`) `Name` shows so. **FAT12 and exFAT**: a card of 64 GB or more comes exFAT; format it FAT32.
+Sectors other than 512 bytes, GPT and the MBR's extended partitions; renaming and moving; cutting a file to any size
+but 0; a `Seek` past the end (`OutOfRange`); reading or writing several blocks in one command; FAT32's backup boot
+sector and the "clean" bits of the FAT, which it leaves as they are; the time of day, which is the program's to set in
+`Time`. A chain that ends before its file does, or points outside the volume, is `Damaged`: fsck.fat repairs that.
+
+**One buffer.** The 512 bytes the program gives it are the volume's only buffer: it holds one block of the device at a
+time, which it writes back (when it changed) before it reads another, and in `Flush` and `Close`. So:
+
+- A `FatFile` is 24 bytes of numbers and no buffer: a program has as many files open as it likes at no cost in RAM,
+  but reading or writing two of them by turns sends the buffer back and forth between their blocks, a read (and a
+  write, when it changed) at each turn. Writing a whole block, or past the file's end, writes it without reading it
+  first.
+- What a file wrote reaches the card when its block leaves the buffer, but its size and first cluster reach its
+  directory entry only in `Flush` or `Close`: if the power goes before, the clusters written are in no file (fsck.fat
+  finds them). A log that closes the file after each line, or flushes it, loses nothing.
+- A `FatFile` goes by `ref`: a copy is a second view of the file, which does not see what the first one writes. Open a
+  file once to write it.
+- The volume is a `ref struct` over the buffer: it lives in a method (`Main`), not in a field, and an interrupt handler
+  cannot use it. Two volumes, or two cards, need two buffers.
+
+Nothing allocates and nothing stops the program: each method says `false` (or -1, or fewer bytes than asked) and
+`Error` why. Nothing waits but the device. It costs no RAM of its own but the struct and
+the program's 512 bytes, and nothing in a program that does not use it; a program that only reads has none of the code
+that writes. Its flash on each chip is **to be measured**. The driver is plain C# over `IBlockDevice`, with no call of
+`ChipSharp.Hardware` (`src/ChipSharp.Components/Fat.cs`).
+
+**How far it is proven:** on .NET, against 16 disk images that mkfs.fat 4.2, mformat and mtools 4.0.50 made
+(`tests/ChipSharp.Tests/Pico/FatImages`, whose `make-images.sh` makes them again): FAT16 and FAT32, with no partition
+table and in an MBR, fragmented, nearly full, with a wrong or an unknown FSInfo, and four that hold no volume. It
+mounts each with the layout fsck.fat, 7-Zip and pyfatfs read in it, reads each file to the byte, lists each directory,
+and refuses the others, FAT12 and exFAT with the reason. What it writes (new files in pieces, appends past clusters,
+cuts, deletes with long names, directories in directories, a full volume, a full FAT16 root, a growing FAT32 root)
+passes the tests' own reading of the FAT (chains, FAT copies, FSInfo, "." and "..", long names) and, where the tools
+are installed, `check-image.sh`: fsck.fat 4.2 `-n` finds it clean, and mtools, 7-Zip and pyfatfs read back the tree it
+should hold. ChipSharp compiles it with no heap for a chip without one. It has not run on a chip or a card yet: the
+builds for each chip, and a card, come later.
 
 ### Buses in the simulator
 

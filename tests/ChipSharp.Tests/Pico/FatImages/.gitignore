@@ -1,0 +1,4 @@
+# what make-images.sh run here leaves besides the .gz files
+*.img
+_build/
+SHA256SUMS

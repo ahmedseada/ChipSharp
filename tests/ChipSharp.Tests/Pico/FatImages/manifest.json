@@ -1,0 +1,4371 @@
+{
+  "generated_by": "fatimg.py manifest (raw parser + pyfatfs 1.1.0 + 7-Zip 26.06 + fsck.fat 4.2)",
+  "notes": [
+    "paths are as a reader shows them: long name if present, else the 8.3 name with NTRes case bits applied",
+    "cluster_runs = [[first_cluster, length], ...] in chain order; >1 run means fragmented",
+    "free_clusters is counted from FAT #1; fsinfo.Free_Count is the hint stored in FSInfo",
+    "file content patterns: byte i = (i + seed) % 251; PATTERN.BIN seed 0, SECTOR.BIN 1, CLUSTER.BIN 2, CLUSTP1.BIN 3, FILL.BIN 4, A/B/C/FRAG.BIN 5/6/7/8, Fnn.BIN 100+nn"
+  ],
+  "images": [
+    {
+      "file": "blank.img",
+      "bytes": 4194304,
+      "sha256": "bb9f8df61474d25e71fa00722318cd387396ca1736605e1248821cc0de3d3af8",
+      "gz_file": "blank.img.gz",
+      "gz_bytes": 4098,
+      "gz_sha256": "7ee04b74fa416dbf412a8a801ccd715ff6e135066af36c5a7ab3a36d3544bb18",
+      "kind": "error-path",
+      "description": "4 MiB of zeros: no MBR, no BPB, no 0x55AA (unformatted card)",
+      "parser_result": "rejected: sector 0 has no 0x55AA signature (blank or not FAT)",
+      "sevenzip_result": "rejected (exit 2)"
+    },
+    {
+      "file": "fat16-frag.img",
+      "bytes": 4194304,
+      "sha256": "7c97dba6a84923f01080e17da62e56b03190e57a24c105c72a0b5c21d993bf7a",
+      "gz_file": "fat16-frag.img.gz",
+      "gz_bytes": 7887,
+      "gz_sha256": "cc5024366bf9a4a8d01f79fc2badf306e9d2c989b87a663f8db42eaae6ca64b9",
+      "kind": "formatted",
+      "description": "FAT16: FRAG.BIN is fragmented (A.BIN, B.BIN, C.BIN written, B.BIN deleted, FRAG.BIN bigger than the gap)",
+      "formatted_by": "mkfs.fat 4.2",
+      "image_bytes": 4194304,
+      "mbr": false,
+      "volume_offset_bytes": 0,
+      "partition_start_lba": 0,
+      "partition_type": null,
+      "fat_type": "FAT16",
+      "bytes_per_sector": 512,
+      "sectors_per_cluster": 1,
+      "cluster_size": 512,
+      "reserved_sectors": 1,
+      "num_fats": 2,
+      "root_entry_count": 512,
+      "total_sectors": 8192,
+      "fat_size_sectors": 32,
+      "root_cluster": null,
+      "fsinfo_sector": null,
+      "backup_boot_sector": null,
+      "hidden_sectors": 0,
+      "media": "0xF8",
+      "first_data_sector": 97,
+      "cluster_count": 8095,
+      "free_clusters": 8017,
+      "volume_id": "C5A71605",
+      "bpb_label": "CHIPSHARP",
+      "root_label": "CHIPSHARP",
+      "oem_name": "mkfs.fat",
+      "pyfatfs_fat_type": "FAT16",
+      "sevenzip_view": {
+        "File System": "FAT16",
+        "Cluster Size": "512",
+        "Free Space": "4104704",
+        "Headers Size": "50688",
+        "Label": "CHIPSHARP",
+        "ID": "3316061701"
+      },
+      "files": [
+        {
+          "path": "/A.BIN",
+          "short_name": "A.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 43,
+          "size": 4096,
+          "cluster_runs": [
+            [
+              43,
+              8
+            ]
+          ],
+          "sha256": "e79a3ee0bd7fa0ef89b62d1f1f88d516d1bf2ec02b059190115b37200b978022"
+        },
+        {
+          "path": "/C.BIN",
+          "short_name": "C.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 59,
+          "size": 4096,
+          "cluster_runs": [
+            [
+              59,
+              8
+            ]
+          ],
+          "sha256": "d8bcdf0ad07a52a3d4c8796c80c2598709b07f9d3cd85e0d360889188246bbce"
+        },
+        {
+          "path": "/CLUSTER.BIN",
+          "short_name": "CLUSTER.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 4,
+          "size": 512,
+          "cluster_runs": [
+            [
+              4,
+              1
+            ]
+          ],
+          "sha256": "2bb4870e445fc35d6d244cfdc753836cc1bdb10091044a73a8d8105530ae310b"
+        },
+        {
+          "path": "/CLUSTP1.BIN",
+          "short_name": "CLUSTP1.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 5,
+          "size": 513,
+          "cluster_runs": [
+            [
+              5,
+              2
+            ]
+          ],
+          "sha256": "5a46e73cde114d5ed36fe888fee3ded9f1c2e23d4c658fce70361f8c6a9cdc73"
+        },
+        {
+          "path": "/DATA",
+          "short_name": "DATA",
+          "long_name": null,
+          "is_dir": true,
+          "attr": "0x10",
+          "ntres": "0x00",
+          "first_cluster": 29,
+          "size": 0,
+          "cluster_runs": [
+            [
+              29,
+              1
+            ]
+          ]
+        },
+        {
+          "path": "/EMPTY.TXT",
+          "short_name": "EMPTY.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 0,
+          "size": 0,
+          "cluster_runs": [],
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "/FRAG.BIN",
+          "short_name": "FRAG.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 51,
+          "size": 10340,
+          "cluster_runs": [
+            [
+              51,
+              8
+            ],
+            [
+              67,
+              13
+            ]
+          ],
+          "fragmented": true,
+          "sha256": "194d9901f231fa45a5948f114312ecc65a69061980b86e1424b3465949a3a105"
+        },
+        {
+          "path": "/HELLO.TXT",
+          "short_name": "HELLO.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 2,
+          "size": 19,
+          "cluster_runs": [
+            [
+              2,
+              1
+            ]
+          ],
+          "sha256": "b8cebf5cee875bb50fb38c994df4c3295227dcaf5a1303a7bed36c6331ced17e"
+        },
+        {
+          "path": "/Long file name.txt",
+          "short_name": "LONGFI~1.TXT",
+          "long_name": "Long file name.txt",
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 27,
+          "size": 33,
+          "cluster_runs": [
+            [
+              27,
+              1
+            ]
+          ],
+          "sha256": "52ccb1687ec4cf5a6997aadf42002e7fbcf8f8a283cefd66f60919c3cd8726f5"
+        },
+        {
+          "path": "/lower.txt",
+          "short_name": "LOWER.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x18",
+          "first_cluster": 28,
+          "size": 37,
+          "cluster_runs": [
+            [
+              28,
+              1
+            ]
+          ],
+          "sha256": "7c2cb708316ab6619be56ea044ad99bd9968417f9ffd8930a0f9d09debd5fda7"
+        },
+        {
+          "path": "/PATTERN.BIN",
+          "short_name": "PATTERN.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 7,
+          "size": 10000,
+          "cluster_runs": [
+            [
+              7,
+              20
+            ]
+          ],
+          "sha256": "0cd0bf930677960951dda8588edcb6b293c0c3b26ef3ba72cddff4ddfc6822c7"
+        },
+        {
+          "path": "/SECTOR.BIN",
+          "short_name": "SECTOR.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 3,
+          "size": 512,
+          "cluster_runs": [
+            [
+              3,
+              1
+            ]
+          ],
+          "sha256": "5748dfcc097a40013b5744413823fed12402393a37ce9b7e747f5613c22ea472"
+        },
+        {
+          "path": "/DATA/LOGS",
+          "short_name": "LOGS",
+          "long_name": null,
+          "is_dir": true,
+          "attr": "0x10",
+          "ntres": "0x00",
+          "first_cluster": 41,
+          "size": 0,
+          "cluster_runs": [
+            [
+              41,
+              1
+            ]
+          ]
+        },
+        {
+          "path": "/DATA/NUMBERS.TXT",
+          "short_name": "NUMBERS.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 31,
+          "size": 4890,
+          "cluster_runs": [
+            [
+              31,
+              10
+            ]
+          ],
+          "sha256": "568b3529d16d73a30a17b8e8e1ad3176b07d2bcd7e49fea27358159d3a01541e"
+        },
+        {
+          "path": "/DATA/README.TXT",
+          "short_name": "README.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 30,
+          "size": 25,
+          "cluster_runs": [
+            [
+              30,
+              1
+            ]
+          ],
+          "sha256": "10657ea53a18937551082e567697526e193e6bb33d639ff7d9298f5e658a9f4d"
+        },
+        {
+          "path": "/DATA/LOGS/LOG1.TXT",
+          "short_name": "LOG1.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 42,
+          "size": 251,
+          "cluster_runs": [
+            [
+              42,
+              1
+            ]
+          ],
+          "sha256": "ae2b616bddc7b9986af91a27f1c90334694e87333a25f39f575f21790c6dc668"
+        }
+      ],
+      "checked_by": [
+        "fatimg.py raw parser + verify",
+        "pyfatfs 1.1.0",
+        "7-Zip 26.06 extract",
+        "staged content tree",
+        "fsck.fat 4.2 -n -v"
+      ],
+      "verify": "OK",
+      "fsck": {
+        "clean": true,
+        "exit_code": 0,
+        "summary": "fat16-frag.img: 17 files, 78/8095 clusters",
+        "command": "fsck.fat -n -v fat16-frag.img"
+      }
+    },
+    {
+      "file": "fat16-full.img",
+      "bytes": 4194304,
+      "sha256": "a65f04ea9069e08086288c697076c4ca52ce7b14ba751ee793368d8fa5231651",
+      "gz_file": "fat16-full.img.gz",
+      "gz_bytes": 35767,
+      "gz_sha256": "a0de1e3fad4fa3c207bb36c41023abdc95317aec2e89ca29c80f92d0743ed5b1",
+      "kind": "formatted",
+      "description": "FAT16 superfloppy nearly full (FILL.BIN), fewer than 10 free clusters",
+      "formatted_by": "mkfs.fat 4.2",
+      "image_bytes": 4194304,
+      "mbr": false,
+      "volume_offset_bytes": 0,
+      "partition_start_lba": 0,
+      "partition_type": null,
+      "fat_type": "FAT16",
+      "bytes_per_sector": 512,
+      "sectors_per_cluster": 1,
+      "cluster_size": 512,
+      "reserved_sectors": 1,
+      "num_fats": 2,
+      "root_entry_count": 512,
+      "total_sectors": 8192,
+      "fat_size_sectors": 32,
+      "root_cluster": null,
+      "fsinfo_sector": null,
+      "backup_boot_sector": null,
+      "hidden_sectors": 0,
+      "media": "0xF8",
+      "first_data_sector": 97,
+      "cluster_count": 8095,
+      "free_clusters": 5,
+      "volume_id": "C5A71604",
+      "bpb_label": "CHIPSHARP",
+      "root_label": "CHIPSHARP",
+      "oem_name": "mkfs.fat",
+      "pyfatfs_fat_type": "FAT16",
+      "sevenzip_view": {
+        "File System": "FAT16",
+        "Cluster Size": "512",
+        "Free Space": "2560",
+        "Headers Size": "50688",
+        "Label": "CHIPSHARP",
+        "ID": "3316061700"
+      },
+      "files": [
+        {
+          "path": "/CLUSTER.BIN",
+          "short_name": "CLUSTER.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 4,
+          "size": 512,
+          "cluster_runs": [
+            [
+              4,
+              1
+            ]
+          ],
+          "sha256": "2bb4870e445fc35d6d244cfdc753836cc1bdb10091044a73a8d8105530ae310b"
+        },
+        {
+          "path": "/CLUSTP1.BIN",
+          "short_name": "CLUSTP1.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 5,
+          "size": 513,
+          "cluster_runs": [
+            [
+              5,
+              2
+            ]
+          ],
+          "sha256": "5a46e73cde114d5ed36fe888fee3ded9f1c2e23d4c658fce70361f8c6a9cdc73"
+        },
+        {
+          "path": "/DATA",
+          "short_name": "DATA",
+          "long_name": null,
+          "is_dir": true,
+          "attr": "0x10",
+          "ntres": "0x00",
+          "first_cluster": 29,
+          "size": 0,
+          "cluster_runs": [
+            [
+              29,
+              1
+            ]
+          ]
+        },
+        {
+          "path": "/EMPTY.TXT",
+          "short_name": "EMPTY.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 0,
+          "size": 0,
+          "cluster_runs": [],
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "/FILL.BIN",
+          "short_name": "FILL.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 43,
+          "size": 4121088,
+          "cluster_runs": [
+            [
+              43,
+              8049
+            ]
+          ],
+          "sha256": "e0ed93b834c6a77d9b4585a3eda574f2bbff355f91c84ee67201490854313487"
+        },
+        {
+          "path": "/HELLO.TXT",
+          "short_name": "HELLO.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 2,
+          "size": 19,
+          "cluster_runs": [
+            [
+              2,
+              1
+            ]
+          ],
+          "sha256": "b8cebf5cee875bb50fb38c994df4c3295227dcaf5a1303a7bed36c6331ced17e"
+        },
+        {
+          "path": "/Long file name.txt",
+          "short_name": "LONGFI~1.TXT",
+          "long_name": "Long file name.txt",
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 27,
+          "size": 33,
+          "cluster_runs": [
+            [
+              27,
+              1
+            ]
+          ],
+          "sha256": "52ccb1687ec4cf5a6997aadf42002e7fbcf8f8a283cefd66f60919c3cd8726f5"
+        },
+        {
+          "path": "/lower.txt",
+          "short_name": "LOWER.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x18",
+          "first_cluster": 28,
+          "size": 37,
+          "cluster_runs": [
+            [
+              28,
+              1
+            ]
+          ],
+          "sha256": "7c2cb708316ab6619be56ea044ad99bd9968417f9ffd8930a0f9d09debd5fda7"
+        },
+        {
+          "path": "/PATTERN.BIN",
+          "short_name": "PATTERN.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 7,
+          "size": 10000,
+          "cluster_runs": [
+            [
+              7,
+              20
+            ]
+          ],
+          "sha256": "0cd0bf930677960951dda8588edcb6b293c0c3b26ef3ba72cddff4ddfc6822c7"
+        },
+        {
+          "path": "/SECTOR.BIN",
+          "short_name": "SECTOR.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 3,
+          "size": 512,
+          "cluster_runs": [
+            [
+              3,
+              1
+            ]
+          ],
+          "sha256": "5748dfcc097a40013b5744413823fed12402393a37ce9b7e747f5613c22ea472"
+        },
+        {
+          "path": "/DATA/LOGS",
+          "short_name": "LOGS",
+          "long_name": null,
+          "is_dir": true,
+          "attr": "0x10",
+          "ntres": "0x00",
+          "first_cluster": 41,
+          "size": 0,
+          "cluster_runs": [
+            [
+              41,
+              1
+            ]
+          ]
+        },
+        {
+          "path": "/DATA/NUMBERS.TXT",
+          "short_name": "NUMBERS.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 31,
+          "size": 4890,
+          "cluster_runs": [
+            [
+              31,
+              10
+            ]
+          ],
+          "sha256": "568b3529d16d73a30a17b8e8e1ad3176b07d2bcd7e49fea27358159d3a01541e"
+        },
+        {
+          "path": "/DATA/README.TXT",
+          "short_name": "README.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 30,
+          "size": 25,
+          "cluster_runs": [
+            [
+              30,
+              1
+            ]
+          ],
+          "sha256": "10657ea53a18937551082e567697526e193e6bb33d639ff7d9298f5e658a9f4d"
+        },
+        {
+          "path": "/DATA/LOGS/LOG1.TXT",
+          "short_name": "LOG1.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 42,
+          "size": 251,
+          "cluster_runs": [
+            [
+              42,
+              1
+            ]
+          ],
+          "sha256": "ae2b616bddc7b9986af91a27f1c90334694e87333a25f39f575f21790c6dc668"
+        }
+      ],
+      "checked_by": [
+        "fatimg.py raw parser + verify",
+        "pyfatfs 1.1.0",
+        "7-Zip 26.06 extract",
+        "staged content tree",
+        "fsck.fat 4.2 -n -v"
+      ],
+      "verify": "OK",
+      "fsck": {
+        "clean": true,
+        "exit_code": 0,
+        "summary": "fat16-full.img: 15 files, 8090/8095 clusters",
+        "command": "fsck.fat -n -v fat16-full.img"
+      }
+    },
+    {
+      "file": "fat16-mbr.img",
+      "bytes": 16777216,
+      "sha256": "51345d2572b1433a9a43169d3bd7fb6d859d169760a3b37c1c6bdbcc1d42f3e3",
+      "gz_file": "fat16-mbr.img.gz",
+      "gz_bytes": 20014,
+      "gz_sha256": "631c8e8265a05cc3ea8e699be6360497f98cc43b3c489f06de892c1f61194d8c",
+      "kind": "formatted",
+      "description": "FAT16 in MBR partition type 0x06 at LBA 2048, 512 B clusters",
+      "formatted_by": "mkfs.fat 4.2 --offset 2048",
+      "image_bytes": 16777216,
+      "mbr": true,
+      "volume_offset_bytes": 1048576,
+      "partition_start_lba": 2048,
+      "partition_type": "0x06",
+      "fat_type": "FAT16",
+      "bytes_per_sector": 512,
+      "sectors_per_cluster": 1,
+      "cluster_size": 512,
+      "reserved_sectors": 1,
+      "num_fats": 2,
+      "root_entry_count": 512,
+      "total_sectors": 30720,
+      "fat_size_sectors": 119,
+      "root_cluster": null,
+      "fsinfo_sector": null,
+      "backup_boot_sector": null,
+      "hidden_sectors": 2048,
+      "media": "0xF8",
+      "first_data_sector": 271,
+      "cluster_count": 30449,
+      "free_clusters": 30408,
+      "volume_id": "C5A71602",
+      "bpb_label": "CHIPSHARP",
+      "root_label": "CHIPSHARP",
+      "oem_name": "mkfs.fat",
+      "partition_sectors": 30720,
+      "disk_signature": "C5A71602",
+      "pyfatfs_fat_type": "FAT16",
+      "sevenzip_view": {
+        "File System": "FAT16",
+        "Cluster Size": "512",
+        "Free Space": "15568896",
+        "Headers Size": "139776",
+        "Label": "CHIPSHARP",
+        "ID": "3316061698",
+        "partition": {
+          "Path": "0.fat",
+          "Size": "15728640",
+          "File System": "FAT16 DOS 3.31+",
+          "Offset": "1048576",
+          "Primary": "+",
+          "Begin CHS": "0-32-33",
+          "End CHS": "2-10-8"
+        }
+      },
+      "files": [
+        {
+          "path": "/CLUSTER.BIN",
+          "short_name": "CLUSTER.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 4,
+          "size": 512,
+          "cluster_runs": [
+            [
+              4,
+              1
+            ]
+          ],
+          "sha256": "2bb4870e445fc35d6d244cfdc753836cc1bdb10091044a73a8d8105530ae310b"
+        },
+        {
+          "path": "/CLUSTP1.BIN",
+          "short_name": "CLUSTP1.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 5,
+          "size": 513,
+          "cluster_runs": [
+            [
+              5,
+              2
+            ]
+          ],
+          "sha256": "5a46e73cde114d5ed36fe888fee3ded9f1c2e23d4c658fce70361f8c6a9cdc73"
+        },
+        {
+          "path": "/DATA",
+          "short_name": "DATA",
+          "long_name": null,
+          "is_dir": true,
+          "attr": "0x10",
+          "ntres": "0x00",
+          "first_cluster": 29,
+          "size": 0,
+          "cluster_runs": [
+            [
+              29,
+              1
+            ]
+          ]
+        },
+        {
+          "path": "/EMPTY.TXT",
+          "short_name": "EMPTY.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 0,
+          "size": 0,
+          "cluster_runs": [],
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "/HELLO.TXT",
+          "short_name": "HELLO.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 2,
+          "size": 19,
+          "cluster_runs": [
+            [
+              2,
+              1
+            ]
+          ],
+          "sha256": "b8cebf5cee875bb50fb38c994df4c3295227dcaf5a1303a7bed36c6331ced17e"
+        },
+        {
+          "path": "/Long file name.txt",
+          "short_name": "LONGFI~1.TXT",
+          "long_name": "Long file name.txt",
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 27,
+          "size": 33,
+          "cluster_runs": [
+            [
+              27,
+              1
+            ]
+          ],
+          "sha256": "52ccb1687ec4cf5a6997aadf42002e7fbcf8f8a283cefd66f60919c3cd8726f5"
+        },
+        {
+          "path": "/lower.txt",
+          "short_name": "LOWER.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x18",
+          "first_cluster": 28,
+          "size": 37,
+          "cluster_runs": [
+            [
+              28,
+              1
+            ]
+          ],
+          "sha256": "7c2cb708316ab6619be56ea044ad99bd9968417f9ffd8930a0f9d09debd5fda7"
+        },
+        {
+          "path": "/PATTERN.BIN",
+          "short_name": "PATTERN.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 7,
+          "size": 10000,
+          "cluster_runs": [
+            [
+              7,
+              20
+            ]
+          ],
+          "sha256": "0cd0bf930677960951dda8588edcb6b293c0c3b26ef3ba72cddff4ddfc6822c7"
+        },
+        {
+          "path": "/SECTOR.BIN",
+          "short_name": "SECTOR.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 3,
+          "size": 512,
+          "cluster_runs": [
+            [
+              3,
+              1
+            ]
+          ],
+          "sha256": "5748dfcc097a40013b5744413823fed12402393a37ce9b7e747f5613c22ea472"
+        },
+        {
+          "path": "/DATA/LOGS",
+          "short_name": "LOGS",
+          "long_name": null,
+          "is_dir": true,
+          "attr": "0x10",
+          "ntres": "0x00",
+          "first_cluster": 41,
+          "size": 0,
+          "cluster_runs": [
+            [
+              41,
+              1
+            ]
+          ]
+        },
+        {
+          "path": "/DATA/NUMBERS.TXT",
+          "short_name": "NUMBERS.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 31,
+          "size": 4890,
+          "cluster_runs": [
+            [
+              31,
+              10
+            ]
+          ],
+          "sha256": "568b3529d16d73a30a17b8e8e1ad3176b07d2bcd7e49fea27358159d3a01541e"
+        },
+        {
+          "path": "/DATA/README.TXT",
+          "short_name": "README.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 30,
+          "size": 25,
+          "cluster_runs": [
+            [
+              30,
+              1
+            ]
+          ],
+          "sha256": "10657ea53a18937551082e567697526e193e6bb33d639ff7d9298f5e658a9f4d"
+        },
+        {
+          "path": "/DATA/LOGS/LOG1.TXT",
+          "short_name": "LOG1.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 42,
+          "size": 251,
+          "cluster_runs": [
+            [
+              42,
+              1
+            ]
+          ],
+          "sha256": "ae2b616bddc7b9986af91a27f1c90334694e87333a25f39f575f21790c6dc668"
+        }
+      ],
+      "checked_by": [
+        "fatimg.py raw parser + verify",
+        "pyfatfs 1.1.0",
+        "7-Zip 26.06 extract",
+        "staged content tree",
+        "fsck.fat 4.2 -n -v"
+      ],
+      "verify": "OK",
+      "fsck": {
+        "clean": true,
+        "exit_code": 0,
+        "summary": "fat16-mbr.img: 14 files, 41/30449 clusters",
+        "command": "fsck.fat -n -v <partition extracted from LBA 2048>"
+      }
+    },
+    {
+      "file": "fat16-mformat.img",
+      "bytes": 12582912,
+      "sha256": "32153529deb916ebe51eff7b7219fd0592478d32238eec7dbb64afe6d2affdea",
+      "gz_file": "fat16-mformat.img.gz",
+      "gz_bytes": 15794,
+      "gz_sha256": "58ee8ca8b9f606bba6fb7bee13b98ad6658d11dca4572c88286c711d58125dae",
+      "kind": "formatted",
+      "description": "FAT16 in MBR partition type 0x0E at LBA 2048, 1 KiB clusters, formatted by mtools (different layout choices than mkfs.fat)",
+      "formatted_by": "mformat 4.0.50",
+      "image_bytes": 12582912,
+      "mbr": true,
+      "volume_offset_bytes": 1048576,
+      "partition_start_lba": 2048,
+      "partition_type": "0x0E",
+      "fat_type": "FAT16",
+      "bytes_per_sector": 512,
+      "sectors_per_cluster": 2,
+      "cluster_size": 1024,
+      "reserved_sectors": 1,
+      "num_fats": 2,
+      "root_entry_count": 512,
+      "total_sectors": 22528,
+      "fat_size_sectors": 44,
+      "root_cluster": null,
+      "fsinfo_sector": null,
+      "backup_boot_sector": null,
+      "hidden_sectors": 2048,
+      "media": "0xF8",
+      "first_data_sector": 121,
+      "cluster_count": 11203,
+      "free_clusters": 11177,
+      "volume_id": "C5A71603",
+      "bpb_label": "CHIPSHARP",
+      "root_label": "CHIPSHARP",
+      "oem_name": "MTOO4050",
+      "partition_sectors": 22528,
+      "disk_signature": "C5A71603",
+      "pyfatfs_fat_type": "FAT16",
+      "sevenzip_view": {
+        "File System": "FAT16",
+        "Cluster Size": "1024",
+        "Free Space": "11445248",
+        "Headers Size": "64000",
+        "Label": "CHIPSHARP",
+        "ID": "3316061699",
+        "partition": {
+          "Path": "0.fat",
+          "Size": "11534336",
+          "File System": "FAT16-LBA",
+          "Offset": "1048576",
+          "Primary": "+",
+          "Begin CHS": "0-32-33",
+          "End CHS": "1-135-6"
+        }
+      },
+      "files": [
+        {
+          "path": "/CLUSTER.BIN",
+          "short_name": "CLUSTER.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 4,
+          "size": 1024,
+          "cluster_runs": [
+            [
+              4,
+              1
+            ]
+          ],
+          "sha256": "6f23f3ef70d3078287863c462282de9f33b3f0dc13fd3b03f812374b21faa57b"
+        },
+        {
+          "path": "/CLUSTP1.BIN",
+          "short_name": "CLUSTP1.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 5,
+          "size": 1025,
+          "cluster_runs": [
+            [
+              5,
+              2
+            ]
+          ],
+          "sha256": "572791b32c0bf30e4d26b5c27415be1249ccbb192a2b958a8bfc81f784f597c3"
+        },
+        {
+          "path": "/DATA",
+          "short_name": "DATA",
+          "long_name": null,
+          "is_dir": true,
+          "attr": "0x10",
+          "ntres": "0x00",
+          "first_cluster": 19,
+          "size": 0,
+          "cluster_runs": [
+            [
+              19,
+              1
+            ]
+          ]
+        },
+        {
+          "path": "/EMPTY.TXT",
+          "short_name": "EMPTY.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 0,
+          "size": 0,
+          "cluster_runs": [],
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "/HELLO.TXT",
+          "short_name": "HELLO.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 2,
+          "size": 19,
+          "cluster_runs": [
+            [
+              2,
+              1
+            ]
+          ],
+          "sha256": "b8cebf5cee875bb50fb38c994df4c3295227dcaf5a1303a7bed36c6331ced17e"
+        },
+        {
+          "path": "/Long file name.txt",
+          "short_name": "LONGFI~1.TXT",
+          "long_name": "Long file name.txt",
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 17,
+          "size": 33,
+          "cluster_runs": [
+            [
+              17,
+              1
+            ]
+          ],
+          "sha256": "52ccb1687ec4cf5a6997aadf42002e7fbcf8f8a283cefd66f60919c3cd8726f5"
+        },
+        {
+          "path": "/lower.txt",
+          "short_name": "LOWER.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x18",
+          "first_cluster": 18,
+          "size": 37,
+          "cluster_runs": [
+            [
+              18,
+              1
+            ]
+          ],
+          "sha256": "7c2cb708316ab6619be56ea044ad99bd9968417f9ffd8930a0f9d09debd5fda7"
+        },
+        {
+          "path": "/PATTERN.BIN",
+          "short_name": "PATTERN.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 7,
+          "size": 10000,
+          "cluster_runs": [
+            [
+              7,
+              10
+            ]
+          ],
+          "sha256": "0cd0bf930677960951dda8588edcb6b293c0c3b26ef3ba72cddff4ddfc6822c7"
+        },
+        {
+          "path": "/SECTOR.BIN",
+          "short_name": "SECTOR.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 3,
+          "size": 512,
+          "cluster_runs": [
+            [
+              3,
+              1
+            ]
+          ],
+          "sha256": "5748dfcc097a40013b5744413823fed12402393a37ce9b7e747f5613c22ea472"
+        },
+        {
+          "path": "/DATA/LOGS",
+          "short_name": "LOGS",
+          "long_name": null,
+          "is_dir": true,
+          "attr": "0x10",
+          "ntres": "0x00",
+          "first_cluster": 26,
+          "size": 0,
+          "cluster_runs": [
+            [
+              26,
+              1
+            ]
+          ]
+        },
+        {
+          "path": "/DATA/NUMBERS.TXT",
+          "short_name": "NUMBERS.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 21,
+          "size": 4890,
+          "cluster_runs": [
+            [
+              21,
+              5
+            ]
+          ],
+          "sha256": "568b3529d16d73a30a17b8e8e1ad3176b07d2bcd7e49fea27358159d3a01541e"
+        },
+        {
+          "path": "/DATA/README.TXT",
+          "short_name": "README.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 20,
+          "size": 25,
+          "cluster_runs": [
+            [
+              20,
+              1
+            ]
+          ],
+          "sha256": "10657ea53a18937551082e567697526e193e6bb33d639ff7d9298f5e658a9f4d"
+        },
+        {
+          "path": "/DATA/LOGS/LOG1.TXT",
+          "short_name": "LOG1.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 27,
+          "size": 251,
+          "cluster_runs": [
+            [
+              27,
+              1
+            ]
+          ],
+          "sha256": "ae2b616bddc7b9986af91a27f1c90334694e87333a25f39f575f21790c6dc668"
+        }
+      ],
+      "checked_by": [
+        "fatimg.py raw parser + verify",
+        "pyfatfs 1.1.0",
+        "7-Zip 26.06 extract",
+        "staged content tree",
+        "fsck.fat 4.2 -n -v"
+      ],
+      "verify": "OK",
+      "fsck": {
+        "clean": true,
+        "exit_code": 0,
+        "summary": "fat16-mformat.img: 14 files, 26/11203 clusters",
+        "command": "fsck.fat -n -v <partition extracted from LBA 2048>"
+      }
+    },
+    {
+      "file": "fat16-super.img",
+      "bytes": 9437184,
+      "sha256": "469664b2c390367c2dae122a39189863af2a55ccba1ad413e0558b3c7c2677bf",
+      "gz_file": "fat16-super.img.gz",
+      "gz_bytes": 12774,
+      "gz_sha256": "2fb4054a5c70538149c71363174779c1c3658ca8b7ea0a13110c4a631924de69",
+      "kind": "formatted",
+      "description": "FAT16 superfloppy (VBR at sector 0), 2 KiB clusters",
+      "formatted_by": "mkfs.fat 4.2",
+      "image_bytes": 9437184,
+      "mbr": false,
+      "volume_offset_bytes": 0,
+      "partition_start_lba": 0,
+      "partition_type": null,
+      "fat_type": "FAT16",
+      "bytes_per_sector": 512,
+      "sectors_per_cluster": 4,
+      "cluster_size": 2048,
+      "reserved_sectors": 4,
+      "num_fats": 2,
+      "root_entry_count": 512,
+      "total_sectors": 18432,
+      "fat_size_sectors": 20,
+      "root_cluster": null,
+      "fsinfo_sector": null,
+      "backup_boot_sector": null,
+      "hidden_sectors": 0,
+      "media": "0xF8",
+      "first_data_sector": 76,
+      "cluster_count": 4589,
+      "free_clusters": 4570,
+      "volume_id": "C5A71601",
+      "bpb_label": "CHIPSHARP",
+      "root_label": "CHIPSHARP",
+      "oem_name": "mkfs.fat",
+      "pyfatfs_fat_type": "FAT16",
+      "sevenzip_view": {
+        "File System": "FAT16",
+        "Cluster Size": "2048",
+        "Free Space": "9359360",
+        "Headers Size": "43008",
+        "Label": "CHIPSHARP",
+        "ID": "3316061697"
+      },
+      "files": [
+        {
+          "path": "/CLUSTER.BIN",
+          "short_name": "CLUSTER.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 4,
+          "size": 2048,
+          "cluster_runs": [
+            [
+              4,
+              1
+            ]
+          ],
+          "sha256": "923a0680608e0431d80d0a71809e099c452115988df951a074b6a4caeec7f7d8"
+        },
+        {
+          "path": "/CLUSTP1.BIN",
+          "short_name": "CLUSTP1.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 5,
+          "size": 2049,
+          "cluster_runs": [
+            [
+              5,
+              2
+            ]
+          ],
+          "sha256": "7f00487c53712d2e2d8f34bda553a2a7163fb3226841d8cef3e2defca113eec1"
+        },
+        {
+          "path": "/DATA",
+          "short_name": "DATA",
+          "long_name": null,
+          "is_dir": true,
+          "attr": "0x10",
+          "ntres": "0x00",
+          "first_cluster": 14,
+          "size": 0,
+          "cluster_runs": [
+            [
+              14,
+              1
+            ]
+          ]
+        },
+        {
+          "path": "/EMPTY.TXT",
+          "short_name": "EMPTY.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 0,
+          "size": 0,
+          "cluster_runs": [],
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "/HELLO.TXT",
+          "short_name": "HELLO.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 2,
+          "size": 19,
+          "cluster_runs": [
+            [
+              2,
+              1
+            ]
+          ],
+          "sha256": "b8cebf5cee875bb50fb38c994df4c3295227dcaf5a1303a7bed36c6331ced17e"
+        },
+        {
+          "path": "/Long file name.txt",
+          "short_name": "LONGFI~1.TXT",
+          "long_name": "Long file name.txt",
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 12,
+          "size": 33,
+          "cluster_runs": [
+            [
+              12,
+              1
+            ]
+          ],
+          "sha256": "52ccb1687ec4cf5a6997aadf42002e7fbcf8f8a283cefd66f60919c3cd8726f5"
+        },
+        {
+          "path": "/lower.txt",
+          "short_name": "LOWER.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x18",
+          "first_cluster": 13,
+          "size": 37,
+          "cluster_runs": [
+            [
+              13,
+              1
+            ]
+          ],
+          "sha256": "7c2cb708316ab6619be56ea044ad99bd9968417f9ffd8930a0f9d09debd5fda7"
+        },
+        {
+          "path": "/PATTERN.BIN",
+          "short_name": "PATTERN.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 7,
+          "size": 10000,
+          "cluster_runs": [
+            [
+              7,
+              5
+            ]
+          ],
+          "sha256": "0cd0bf930677960951dda8588edcb6b293c0c3b26ef3ba72cddff4ddfc6822c7"
+        },
+        {
+          "path": "/SECTOR.BIN",
+          "short_name": "SECTOR.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 3,
+          "size": 512,
+          "cluster_runs": [
+            [
+              3,
+              1
+            ]
+          ],
+          "sha256": "5748dfcc097a40013b5744413823fed12402393a37ce9b7e747f5613c22ea472"
+        },
+        {
+          "path": "/DATA/LOGS",
+          "short_name": "LOGS",
+          "long_name": null,
+          "is_dir": true,
+          "attr": "0x10",
+          "ntres": "0x00",
+          "first_cluster": 19,
+          "size": 0,
+          "cluster_runs": [
+            [
+              19,
+              1
+            ]
+          ]
+        },
+        {
+          "path": "/DATA/NUMBERS.TXT",
+          "short_name": "NUMBERS.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 16,
+          "size": 4890,
+          "cluster_runs": [
+            [
+              16,
+              3
+            ]
+          ],
+          "sha256": "568b3529d16d73a30a17b8e8e1ad3176b07d2bcd7e49fea27358159d3a01541e"
+        },
+        {
+          "path": "/DATA/README.TXT",
+          "short_name": "README.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 15,
+          "size": 25,
+          "cluster_runs": [
+            [
+              15,
+              1
+            ]
+          ],
+          "sha256": "10657ea53a18937551082e567697526e193e6bb33d639ff7d9298f5e658a9f4d"
+        },
+        {
+          "path": "/DATA/LOGS/LOG1.TXT",
+          "short_name": "LOG1.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 20,
+          "size": 251,
+          "cluster_runs": [
+            [
+              20,
+              1
+            ]
+          ],
+          "sha256": "ae2b616bddc7b9986af91a27f1c90334694e87333a25f39f575f21790c6dc668"
+        }
+      ],
+      "checked_by": [
+        "fatimg.py raw parser + verify",
+        "pyfatfs 1.1.0",
+        "7-Zip 26.06 extract",
+        "staged content tree",
+        "fsck.fat 4.2 -n -v"
+      ],
+      "verify": "OK",
+      "fsck": {
+        "clean": true,
+        "exit_code": 0,
+        "summary": "fat16-super.img: 14 files, 19/4589 clusters",
+        "command": "fsck.fat -n -v fat16-super.img"
+      }
+    },
+    {
+      "file": "fat32-frag.img",
+      "bytes": 34603008,
+      "sha256": "10b4f66ad5e702c7351eb026cf7ffce847963a5a51acf748e0a88a8bb0481b9c",
+      "gz_file": "fat32-frag.img.gz",
+      "gz_bytes": 38299,
+      "gz_sha256": "d3f4f6035d72085ecd25ab7f62721266ad53f6785f440b39e21149dcc0862848",
+      "kind": "formatted",
+      "description": "FAT32: fragmented FRAG.BIN and a root directory whose cluster chain is not contiguous (40 extra root files)",
+      "formatted_by": "mkfs.fat 4.2",
+      "image_bytes": 34603008,
+      "mbr": false,
+      "volume_offset_bytes": 0,
+      "partition_start_lba": 0,
+      "partition_type": null,
+      "fat_type": "FAT32",
+      "bytes_per_sector": 512,
+      "sectors_per_cluster": 1,
+      "cluster_size": 512,
+      "reserved_sectors": 32,
+      "num_fats": 2,
+      "root_entry_count": 0,
+      "total_sectors": 67584,
+      "fat_size_sectors": 520,
+      "root_cluster": 2,
+      "fsinfo_sector": 1,
+      "backup_boot_sector": 6,
+      "hidden_sectors": 0,
+      "media": "0xF8",
+      "first_data_sector": 1072,
+      "cluster_count": 66512,
+      "free_clusters": 66390,
+      "volume_id": "C5A73205",
+      "bpb_label": "CHIPSHARP",
+      "root_label": "CHIPSHARP",
+      "oem_name": "mkfs.fat",
+      "fsinfo": {
+        "sector": 1,
+        "LeadSig": "41615252",
+        "StrucSig": "61417272",
+        "TrailSig": "AA550000",
+        "valid_signatures": true,
+        "Free_Count": 66390,
+        "Nxt_Free": 123
+      },
+      "root_dir_cluster_runs": [
+        [
+          2,
+          1
+        ],
+        [
+          49,
+          1
+        ],
+        [
+          66,
+          1
+        ],
+        [
+          83,
+          1
+        ]
+      ],
+      "pyfatfs_fat_type": "FAT32",
+      "sevenzip_view": {
+        "File System": "FAT32",
+        "Cluster Size": "512",
+        "Free Space": "33991680",
+        "Headers Size": "551936",
+        "Label": "CHIPSHARP",
+        "ID": "3316068869"
+      },
+      "files": [
+        {
+          "path": "/A.BIN",
+          "short_name": "A.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 87,
+          "size": 4096,
+          "cluster_runs": [
+            [
+              87,
+              8
+            ]
+          ],
+          "sha256": "e79a3ee0bd7fa0ef89b62d1f1f88d516d1bf2ec02b059190115b37200b978022"
+        },
+        {
+          "path": "/C.BIN",
+          "short_name": "C.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 103,
+          "size": 4096,
+          "cluster_runs": [
+            [
+              103,
+              8
+            ]
+          ],
+          "sha256": "d8bcdf0ad07a52a3d4c8796c80c2598709b07f9d3cd85e0d360889188246bbce"
+        },
+        {
+          "path": "/CLUSTER.BIN",
+          "short_name": "CLUSTER.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 5,
+          "size": 512,
+          "cluster_runs": [
+            [
+              5,
+              1
+            ]
+          ],
+          "sha256": "2bb4870e445fc35d6d244cfdc753836cc1bdb10091044a73a8d8105530ae310b"
+        },
+        {
+          "path": "/CLUSTP1.BIN",
+          "short_name": "CLUSTP1.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 6,
+          "size": 513,
+          "cluster_runs": [
+            [
+              6,
+              2
+            ]
+          ],
+          "sha256": "5a46e73cde114d5ed36fe888fee3ded9f1c2e23d4c658fce70361f8c6a9cdc73"
+        },
+        {
+          "path": "/DATA",
+          "short_name": "DATA",
+          "long_name": null,
+          "is_dir": true,
+          "attr": "0x10",
+          "ntres": "0x00",
+          "first_cluster": 30,
+          "size": 0,
+          "cluster_runs": [
+            [
+              30,
+              1
+            ]
+          ]
+        },
+        {
+          "path": "/EMPTY.TXT",
+          "short_name": "EMPTY.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 0,
+          "size": 0,
+          "cluster_runs": [],
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "/F00.BIN",
+          "short_name": "F00.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 44,
+          "size": 300,
+          "cluster_runs": [
+            [
+              44,
+              1
+            ]
+          ],
+          "sha256": "23e7dcae35e21562f89be9a9c69361c3a2ceecf53f64d4ac10b04594498df9d1"
+        },
+        {
+          "path": "/F01.BIN",
+          "short_name": "F01.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 45,
+          "size": 300,
+          "cluster_runs": [
+            [
+              45,
+              1
+            ]
+          ],
+          "sha256": "97d3853421f3a87f41a8da54d33c911342d7f10008be5ff9a43a289190abf009"
+        },
+        {
+          "path": "/F02.BIN",
+          "short_name": "F02.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 46,
+          "size": 300,
+          "cluster_runs": [
+            [
+              46,
+              1
+            ]
+          ],
+          "sha256": "4f515094ffdba8857510b11eece7ba3651477b9f4a5ecad88d49dbf46ed31304"
+        },
+        {
+          "path": "/F03.BIN",
+          "short_name": "F03.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 47,
+          "size": 300,
+          "cluster_runs": [
+            [
+              47,
+              1
+            ]
+          ],
+          "sha256": "e3f2f930fa822d4f1cdf4c66c4812461f74df0e4139951f19edf58825d32b0bd"
+        },
+        {
+          "path": "/F04.BIN",
+          "short_name": "F04.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 48,
+          "size": 300,
+          "cluster_runs": [
+            [
+              48,
+              1
+            ]
+          ],
+          "sha256": "63b93fd213d162b5c1cb368def28569c231b4675f339a6963281084f3fc3a871"
+        },
+        {
+          "path": "/F05.BIN",
+          "short_name": "F05.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 50,
+          "size": 300,
+          "cluster_runs": [
+            [
+              50,
+              1
+            ]
+          ],
+          "sha256": "427ad9097222ae9c50e786e6be633aa2d1fcd03097bf8ebbd6888ceec7349962"
+        },
+        {
+          "path": "/F06.BIN",
+          "short_name": "F06.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 51,
+          "size": 300,
+          "cluster_runs": [
+            [
+              51,
+              1
+            ]
+          ],
+          "sha256": "240acc6f7e5b1d3ca5b8681c090e5b276750205e034ecf41acbc2e0cd9ebbeed"
+        },
+        {
+          "path": "/F07.BIN",
+          "short_name": "F07.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 52,
+          "size": 300,
+          "cluster_runs": [
+            [
+              52,
+              1
+            ]
+          ],
+          "sha256": "afc0afb6e41719fee285c31ece1c4ce684e68aeb13ad948430b6ebd9cfa03b91"
+        },
+        {
+          "path": "/F08.BIN",
+          "short_name": "F08.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 53,
+          "size": 300,
+          "cluster_runs": [
+            [
+              53,
+              1
+            ]
+          ],
+          "sha256": "41274833b8fd306a52b1f0e8a01153319a490176cb0d9e98a4462ee548735404"
+        },
+        {
+          "path": "/F09.BIN",
+          "short_name": "F09.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 54,
+          "size": 300,
+          "cluster_runs": [
+            [
+              54,
+              1
+            ]
+          ],
+          "sha256": "68004051d1f0d270ab4aec15526902c043d70d9868783f64f0830fcdfa72bdf3"
+        },
+        {
+          "path": "/F10.BIN",
+          "short_name": "F10.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 55,
+          "size": 300,
+          "cluster_runs": [
+            [
+              55,
+              1
+            ]
+          ],
+          "sha256": "324904c4dea1f681d4f5b69ebd6956c4d63d74201e353b20091c8fa866ab6c86"
+        },
+        {
+          "path": "/F11.BIN",
+          "short_name": "F11.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 56,
+          "size": 300,
+          "cluster_runs": [
+            [
+              56,
+              1
+            ]
+          ],
+          "sha256": "5fb4fb7386273dbc91bd2e1b16b33ee82bbda614c220795b89d0e3bb1e40665c"
+        },
+        {
+          "path": "/F12.BIN",
+          "short_name": "F12.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 57,
+          "size": 300,
+          "cluster_runs": [
+            [
+              57,
+              1
+            ]
+          ],
+          "sha256": "4553e85f35d173aff7dc885ba1a6fcfcfa8d96fb009e56b950670a3ea6b3727f"
+        },
+        {
+          "path": "/F13.BIN",
+          "short_name": "F13.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 58,
+          "size": 300,
+          "cluster_runs": [
+            [
+              58,
+              1
+            ]
+          ],
+          "sha256": "68746b2582e3b8d3888a28a9b9961e3c93bc349b16309a06c5fd26b7caf767ce"
+        },
+        {
+          "path": "/F14.BIN",
+          "short_name": "F14.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 59,
+          "size": 300,
+          "cluster_runs": [
+            [
+              59,
+              1
+            ]
+          ],
+          "sha256": "1924f5df7d9be853d594a649275d18955dd5cb165578609681d76d8f25fd286c"
+        },
+        {
+          "path": "/F15.BIN",
+          "short_name": "F15.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 60,
+          "size": 300,
+          "cluster_runs": [
+            [
+              60,
+              1
+            ]
+          ],
+          "sha256": "29548075e87a7736d0b70cf3ae6f571335b96403cfeab599ccbcf6599199613a"
+        },
+        {
+          "path": "/F16.BIN",
+          "short_name": "F16.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 61,
+          "size": 300,
+          "cluster_runs": [
+            [
+              61,
+              1
+            ]
+          ],
+          "sha256": "e0782650ae16bdcddab4e658fc277235a4e4fc0c937b29b303b3177a37d52127"
+        },
+        {
+          "path": "/F17.BIN",
+          "short_name": "F17.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 62,
+          "size": 300,
+          "cluster_runs": [
+            [
+              62,
+              1
+            ]
+          ],
+          "sha256": "fd21163d377b74216bc3a81a8f8de98015c375c8b7932d8006aef8949a4e2952"
+        },
+        {
+          "path": "/F18.BIN",
+          "short_name": "F18.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 63,
+          "size": 300,
+          "cluster_runs": [
+            [
+              63,
+              1
+            ]
+          ],
+          "sha256": "57d2c697e4f2481f6cfb561c3a33407149232b48e52bfbe7598ebad1fdc9eff6"
+        },
+        {
+          "path": "/F19.BIN",
+          "short_name": "F19.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 64,
+          "size": 300,
+          "cluster_runs": [
+            [
+              64,
+              1
+            ]
+          ],
+          "sha256": "c12e83bdb38cd7caa8bf03ec0b7d8203858f9f5412bea8fff2dd6c612519077c"
+        },
+        {
+          "path": "/F20.BIN",
+          "short_name": "F20.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 65,
+          "size": 300,
+          "cluster_runs": [
+            [
+              65,
+              1
+            ]
+          ],
+          "sha256": "3f30776c7d0a92549df75e5d4d76f491f98626bb9e7473d2e4265d5208ee8763"
+        },
+        {
+          "path": "/F21.BIN",
+          "short_name": "F21.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 67,
+          "size": 300,
+          "cluster_runs": [
+            [
+              67,
+              1
+            ]
+          ],
+          "sha256": "912535863ec69b2c874e8516862a46135bc4dc0434fd7203250347858dbea29f"
+        },
+        {
+          "path": "/F22.BIN",
+          "short_name": "F22.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 68,
+          "size": 300,
+          "cluster_runs": [
+            [
+              68,
+              1
+            ]
+          ],
+          "sha256": "c1012f51dc9f1070972eece1dfaf5ca10d752c6350acaa260da58f6cee4f00dc"
+        },
+        {
+          "path": "/F23.BIN",
+          "short_name": "F23.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 69,
+          "size": 300,
+          "cluster_runs": [
+            [
+              69,
+              1
+            ]
+          ],
+          "sha256": "667be795da2172368bc2088b3025db516ea8329939e211a40eb170bf080e2b24"
+        },
+        {
+          "path": "/F24.BIN",
+          "short_name": "F24.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 70,
+          "size": 300,
+          "cluster_runs": [
+            [
+              70,
+              1
+            ]
+          ],
+          "sha256": "575fe00f14151abe80a4b10794e6c97bb2696a1d6aa793af1d381f7ecd80e9a6"
+        },
+        {
+          "path": "/F25.BIN",
+          "short_name": "F25.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 71,
+          "size": 300,
+          "cluster_runs": [
+            [
+              71,
+              1
+            ]
+          ],
+          "sha256": "7e1a44b314e4233f15b118b6e3b32e33378fb23e133b0ee0e852a44a2fce5e00"
+        },
+        {
+          "path": "/F26.BIN",
+          "short_name": "F26.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 72,
+          "size": 300,
+          "cluster_runs": [
+            [
+              72,
+              1
+            ]
+          ],
+          "sha256": "509f299f643780587dda503ad2687ed43069b66e7ff7b325dc108b2ec53385bb"
+        },
+        {
+          "path": "/F27.BIN",
+          "short_name": "F27.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 73,
+          "size": 300,
+          "cluster_runs": [
+            [
+              73,
+              1
+            ]
+          ],
+          "sha256": "94e660b2b4f510dbf3bb7a4bd0846abe79c354804c638e58c9692b4cfa28621b"
+        },
+        {
+          "path": "/F28.BIN",
+          "short_name": "F28.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 74,
+          "size": 300,
+          "cluster_runs": [
+            [
+              74,
+              1
+            ]
+          ],
+          "sha256": "37916bb2057b4acd655044d8a8f62b77bf97fa18fafb0edc7cf06dc52b18a4a6"
+        },
+        {
+          "path": "/F29.BIN",
+          "short_name": "F29.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 75,
+          "size": 300,
+          "cluster_runs": [
+            [
+              75,
+              1
+            ]
+          ],
+          "sha256": "1dac542845535b37e8fa3961049de09e9049ee448b20744b71e046c98118bb03"
+        },
+        {
+          "path": "/F30.BIN",
+          "short_name": "F30.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 76,
+          "size": 300,
+          "cluster_runs": [
+            [
+              76,
+              1
+            ]
+          ],
+          "sha256": "aaab50d65dbae6adae3bdc976c145f43d7b83a05f05ba5e879b66716236fa38d"
+        },
+        {
+          "path": "/F31.BIN",
+          "short_name": "F31.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 77,
+          "size": 300,
+          "cluster_runs": [
+            [
+              77,
+              1
+            ]
+          ],
+          "sha256": "ba31578999f4e414cadc360da932570659664df4fb4aef46802bccdb1e680cac"
+        },
+        {
+          "path": "/F32.BIN",
+          "short_name": "F32.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 78,
+          "size": 300,
+          "cluster_runs": [
+            [
+              78,
+              1
+            ]
+          ],
+          "sha256": "8c90d54c94ae2fba50bf55ce5ecdb512e2e0c64d3c73bfbd014f80219a5d8f12"
+        },
+        {
+          "path": "/F33.BIN",
+          "short_name": "F33.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 79,
+          "size": 300,
+          "cluster_runs": [
+            [
+              79,
+              1
+            ]
+          ],
+          "sha256": "8b4b7c9860352ff641ebf9b61f37fb086257219a268f70a68836b3797e76d3f5"
+        },
+        {
+          "path": "/F34.BIN",
+          "short_name": "F34.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 80,
+          "size": 300,
+          "cluster_runs": [
+            [
+              80,
+              1
+            ]
+          ],
+          "sha256": "4b9402f4713f329494367fc0c003f7224ff92b4365467fcdafb43a059d45cbf7"
+        },
+        {
+          "path": "/F35.BIN",
+          "short_name": "F35.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 81,
+          "size": 300,
+          "cluster_runs": [
+            [
+              81,
+              1
+            ]
+          ],
+          "sha256": "1527d8bab09931cb4f47ffa525c47f1b99fe23c0fd734a4f00cd36f2220cc23b"
+        },
+        {
+          "path": "/F36.BIN",
+          "short_name": "F36.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 82,
+          "size": 300,
+          "cluster_runs": [
+            [
+              82,
+              1
+            ]
+          ],
+          "sha256": "7b7749684fa7a7cf014ca8883db9c23a87a3d70083e655d77a9929bea2cb0295"
+        },
+        {
+          "path": "/F37.BIN",
+          "short_name": "F37.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 84,
+          "size": 300,
+          "cluster_runs": [
+            [
+              84,
+              1
+            ]
+          ],
+          "sha256": "fadf2f151a77b3213004a86f7e58949fba6af763641712a0f06e58bf64dad24e"
+        },
+        {
+          "path": "/F38.BIN",
+          "short_name": "F38.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 85,
+          "size": 300,
+          "cluster_runs": [
+            [
+              85,
+              1
+            ]
+          ],
+          "sha256": "67b90d3179cf6ca8dbd88ff1727dd3412ba39b89a217ea14703c0f8d36d6ac34"
+        },
+        {
+          "path": "/F39.BIN",
+          "short_name": "F39.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 86,
+          "size": 300,
+          "cluster_runs": [
+            [
+              86,
+              1
+            ]
+          ],
+          "sha256": "c9b2509a9e1d340597e0d2ef82a62ec3754a0d8d835f98ad5bb93746ede284cc"
+        },
+        {
+          "path": "/FRAG.BIN",
+          "short_name": "FRAG.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 95,
+          "size": 10340,
+          "cluster_runs": [
+            [
+              95,
+              8
+            ],
+            [
+              111,
+              13
+            ]
+          ],
+          "fragmented": true,
+          "sha256": "194d9901f231fa45a5948f114312ecc65a69061980b86e1424b3465949a3a105"
+        },
+        {
+          "path": "/HELLO.TXT",
+          "short_name": "HELLO.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 3,
+          "size": 19,
+          "cluster_runs": [
+            [
+              3,
+              1
+            ]
+          ],
+          "sha256": "b8cebf5cee875bb50fb38c994df4c3295227dcaf5a1303a7bed36c6331ced17e"
+        },
+        {
+          "path": "/Long file name.txt",
+          "short_name": "LONGFI~1.TXT",
+          "long_name": "Long file name.txt",
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 28,
+          "size": 33,
+          "cluster_runs": [
+            [
+              28,
+              1
+            ]
+          ],
+          "sha256": "52ccb1687ec4cf5a6997aadf42002e7fbcf8f8a283cefd66f60919c3cd8726f5"
+        },
+        {
+          "path": "/lower.txt",
+          "short_name": "LOWER.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x18",
+          "first_cluster": 29,
+          "size": 37,
+          "cluster_runs": [
+            [
+              29,
+              1
+            ]
+          ],
+          "sha256": "7c2cb708316ab6619be56ea044ad99bd9968417f9ffd8930a0f9d09debd5fda7"
+        },
+        {
+          "path": "/PATTERN.BIN",
+          "short_name": "PATTERN.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 8,
+          "size": 10000,
+          "cluster_runs": [
+            [
+              8,
+              20
+            ]
+          ],
+          "sha256": "0cd0bf930677960951dda8588edcb6b293c0c3b26ef3ba72cddff4ddfc6822c7"
+        },
+        {
+          "path": "/SECTOR.BIN",
+          "short_name": "SECTOR.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 4,
+          "size": 512,
+          "cluster_runs": [
+            [
+              4,
+              1
+            ]
+          ],
+          "sha256": "5748dfcc097a40013b5744413823fed12402393a37ce9b7e747f5613c22ea472"
+        },
+        {
+          "path": "/DATA/LOGS",
+          "short_name": "LOGS",
+          "long_name": null,
+          "is_dir": true,
+          "attr": "0x10",
+          "ntres": "0x00",
+          "first_cluster": 42,
+          "size": 0,
+          "cluster_runs": [
+            [
+              42,
+              1
+            ]
+          ]
+        },
+        {
+          "path": "/DATA/NUMBERS.TXT",
+          "short_name": "NUMBERS.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 32,
+          "size": 4890,
+          "cluster_runs": [
+            [
+              32,
+              10
+            ]
+          ],
+          "sha256": "568b3529d16d73a30a17b8e8e1ad3176b07d2bcd7e49fea27358159d3a01541e"
+        },
+        {
+          "path": "/DATA/README.TXT",
+          "short_name": "README.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 31,
+          "size": 25,
+          "cluster_runs": [
+            [
+              31,
+              1
+            ]
+          ],
+          "sha256": "10657ea53a18937551082e567697526e193e6bb33d639ff7d9298f5e658a9f4d"
+        },
+        {
+          "path": "/DATA/LOGS/LOG1.TXT",
+          "short_name": "LOG1.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 43,
+          "size": 251,
+          "cluster_runs": [
+            [
+              43,
+              1
+            ]
+          ],
+          "sha256": "ae2b616bddc7b9986af91a27f1c90334694e87333a25f39f575f21790c6dc668"
+        }
+      ],
+      "checked_by": [
+        "fatimg.py raw parser + verify",
+        "pyfatfs 1.1.0",
+        "7-Zip 26.06 extract",
+        "staged content tree",
+        "fsck.fat 4.2 -n -v"
+      ],
+      "verify": "OK",
+      "fsck": {
+        "clean": true,
+        "exit_code": 0,
+        "summary": "fat32-frag.img: 57 files, 122/66512 clusters",
+        "command": "fsck.fat -n -v fat32-frag.img"
+      }
+    },
+    {
+      "file": "fat32-fsinfo-bad.img",
+      "bytes": 34603008,
+      "sha256": "40b1289b5173d883b5ab48bb58928ff895c0afcb081c21c029e43d207a40dd39",
+      "gz_file": "fat32-fsinfo-bad.img.gz",
+      "gz_bytes": 37390,
+      "gz_sha256": "ad9b9efd89ca19b90df8b1d017a3e3ad24cb153c6b604c4f309f67cac05907a2",
+      "kind": "formatted",
+      "description": "fat32-super with out-of-range FSInfo: Free_Count > cluster count, Nxt_Free > max cluster (driver must range-check)",
+      "formatted_by": "mkfs.fat 4.2 + Python patch",
+      "image_bytes": 34603008,
+      "mbr": false,
+      "volume_offset_bytes": 0,
+      "partition_start_lba": 0,
+      "partition_type": null,
+      "fat_type": "FAT32",
+      "bytes_per_sector": 512,
+      "sectors_per_cluster": 1,
+      "cluster_size": 512,
+      "reserved_sectors": 32,
+      "num_fats": 2,
+      "root_entry_count": 0,
+      "total_sectors": 67584,
+      "fat_size_sectors": 520,
+      "root_cluster": 2,
+      "fsinfo_sector": 1,
+      "backup_boot_sector": 6,
+      "hidden_sectors": 0,
+      "media": "0xF8",
+      "first_data_sector": 1072,
+      "cluster_count": 66512,
+      "free_clusters": 66470,
+      "volume_id": "C5A73201",
+      "bpb_label": "CHIPSHARP",
+      "root_label": "CHIPSHARP",
+      "oem_name": "mkfs.fat",
+      "fsinfo": {
+        "sector": 1,
+        "LeadSig": "41615252",
+        "StrucSig": "61417272",
+        "TrailSig": "AA550000",
+        "valid_signatures": true,
+        "Free_Count": 999999,
+        "Nxt_Free": 70000
+      },
+      "root_dir_cluster_runs": [
+        [
+          2,
+          1
+        ]
+      ],
+      "pyfatfs_fat_type": "FAT32",
+      "sevenzip_view": {
+        "File System": "FAT32",
+        "Cluster Size": "512",
+        "Free Space": "34032640",
+        "Headers Size": "550400",
+        "Label": "CHIPSHARP",
+        "ID": "3316068865"
+      },
+      "files": [
+        {
+          "path": "/CLUSTER.BIN",
+          "short_name": "CLUSTER.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 5,
+          "size": 512,
+          "cluster_runs": [
+            [
+              5,
+              1
+            ]
+          ],
+          "sha256": "2bb4870e445fc35d6d244cfdc753836cc1bdb10091044a73a8d8105530ae310b"
+        },
+        {
+          "path": "/CLUSTP1.BIN",
+          "short_name": "CLUSTP1.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 6,
+          "size": 513,
+          "cluster_runs": [
+            [
+              6,
+              2
+            ]
+          ],
+          "sha256": "5a46e73cde114d5ed36fe888fee3ded9f1c2e23d4c658fce70361f8c6a9cdc73"
+        },
+        {
+          "path": "/DATA",
+          "short_name": "DATA",
+          "long_name": null,
+          "is_dir": true,
+          "attr": "0x10",
+          "ntres": "0x00",
+          "first_cluster": 30,
+          "size": 0,
+          "cluster_runs": [
+            [
+              30,
+              1
+            ]
+          ]
+        },
+        {
+          "path": "/EMPTY.TXT",
+          "short_name": "EMPTY.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 0,
+          "size": 0,
+          "cluster_runs": [],
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "/HELLO.TXT",
+          "short_name": "HELLO.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 3,
+          "size": 19,
+          "cluster_runs": [
+            [
+              3,
+              1
+            ]
+          ],
+          "sha256": "b8cebf5cee875bb50fb38c994df4c3295227dcaf5a1303a7bed36c6331ced17e"
+        },
+        {
+          "path": "/Long file name.txt",
+          "short_name": "LONGFI~1.TXT",
+          "long_name": "Long file name.txt",
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 28,
+          "size": 33,
+          "cluster_runs": [
+            [
+              28,
+              1
+            ]
+          ],
+          "sha256": "52ccb1687ec4cf5a6997aadf42002e7fbcf8f8a283cefd66f60919c3cd8726f5"
+        },
+        {
+          "path": "/lower.txt",
+          "short_name": "LOWER.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x18",
+          "first_cluster": 29,
+          "size": 37,
+          "cluster_runs": [
+            [
+              29,
+              1
+            ]
+          ],
+          "sha256": "7c2cb708316ab6619be56ea044ad99bd9968417f9ffd8930a0f9d09debd5fda7"
+        },
+        {
+          "path": "/PATTERN.BIN",
+          "short_name": "PATTERN.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 8,
+          "size": 10000,
+          "cluster_runs": [
+            [
+              8,
+              20
+            ]
+          ],
+          "sha256": "0cd0bf930677960951dda8588edcb6b293c0c3b26ef3ba72cddff4ddfc6822c7"
+        },
+        {
+          "path": "/SECTOR.BIN",
+          "short_name": "SECTOR.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 4,
+          "size": 512,
+          "cluster_runs": [
+            [
+              4,
+              1
+            ]
+          ],
+          "sha256": "5748dfcc097a40013b5744413823fed12402393a37ce9b7e747f5613c22ea472"
+        },
+        {
+          "path": "/DATA/LOGS",
+          "short_name": "LOGS",
+          "long_name": null,
+          "is_dir": true,
+          "attr": "0x10",
+          "ntres": "0x00",
+          "first_cluster": 42,
+          "size": 0,
+          "cluster_runs": [
+            [
+              42,
+              1
+            ]
+          ]
+        },
+        {
+          "path": "/DATA/NUMBERS.TXT",
+          "short_name": "NUMBERS.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 32,
+          "size": 4890,
+          "cluster_runs": [
+            [
+              32,
+              10
+            ]
+          ],
+          "sha256": "568b3529d16d73a30a17b8e8e1ad3176b07d2bcd7e49fea27358159d3a01541e"
+        },
+        {
+          "path": "/DATA/README.TXT",
+          "short_name": "README.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 31,
+          "size": 25,
+          "cluster_runs": [
+            [
+              31,
+              1
+            ]
+          ],
+          "sha256": "10657ea53a18937551082e567697526e193e6bb33d639ff7d9298f5e658a9f4d"
+        },
+        {
+          "path": "/DATA/LOGS/LOG1.TXT",
+          "short_name": "LOG1.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 43,
+          "size": 251,
+          "cluster_runs": [
+            [
+              43,
+              1
+            ]
+          ],
+          "sha256": "ae2b616bddc7b9986af91a27f1c90334694e87333a25f39f575f21790c6dc668"
+        }
+      ],
+      "checked_by": [
+        "fatimg.py raw parser + verify",
+        "pyfatfs 1.1.0",
+        "7-Zip 26.06 extract",
+        "staged content tree",
+        "fsck.fat 4.2 -n -v"
+      ],
+      "verify": [
+        "FSInfo Free_Count 999999 != counted free clusters 66470",
+        "FSInfo Nxt_Free 70000 out of range 2..66513"
+      ],
+      "fsck": {
+        "clean": false,
+        "exit_code": 1,
+        "summary": "fat32-fsinfo-bad.img: 14 files, 42/66512 clusters",
+        "command": "fsck.fat -n -v fat32-fsinfo-bad.img",
+        "messages": [
+          "Checking free cluster summary.",
+          "Free cluster summary wrong (999999 vs. really 66470)"
+        ],
+        "expected": "not clean: 'Free cluster summary wrong' (Free_Count out of range)"
+      }
+    },
+    {
+      "file": "fat32-fsinfo-unknown.img",
+      "bytes": 34603008,
+      "sha256": "759beb333c06824a978d3121f50fe8c74e6fd2e5c31b97e6bfb0508c76a641dd",
+      "gz_file": "fat32-fsinfo-unknown.img.gz",
+      "gz_bytes": 37384,
+      "gz_sha256": "ebe39ae828fb796dcaf963b199b10934504a91b4077e058573d36cd9b3b47d8b",
+      "kind": "formatted",
+      "description": "fat32-super with FSInfo Free_Count and Nxt_Free = 0xFFFFFFFF (unknown)",
+      "formatted_by": "mkfs.fat 4.2 + Python patch",
+      "image_bytes": 34603008,
+      "mbr": false,
+      "volume_offset_bytes": 0,
+      "partition_start_lba": 0,
+      "partition_type": null,
+      "fat_type": "FAT32",
+      "bytes_per_sector": 512,
+      "sectors_per_cluster": 1,
+      "cluster_size": 512,
+      "reserved_sectors": 32,
+      "num_fats": 2,
+      "root_entry_count": 0,
+      "total_sectors": 67584,
+      "fat_size_sectors": 520,
+      "root_cluster": 2,
+      "fsinfo_sector": 1,
+      "backup_boot_sector": 6,
+      "hidden_sectors": 0,
+      "media": "0xF8",
+      "first_data_sector": 1072,
+      "cluster_count": 66512,
+      "free_clusters": 66470,
+      "volume_id": "C5A73201",
+      "bpb_label": "CHIPSHARP",
+      "root_label": "CHIPSHARP",
+      "oem_name": "mkfs.fat",
+      "fsinfo": {
+        "sector": 1,
+        "LeadSig": "41615252",
+        "StrucSig": "61417272",
+        "TrailSig": "AA550000",
+        "valid_signatures": true,
+        "Free_Count": 4294967295,
+        "Nxt_Free": 4294967295
+      },
+      "root_dir_cluster_runs": [
+        [
+          2,
+          1
+        ]
+      ],
+      "pyfatfs_fat_type": "FAT32",
+      "sevenzip_view": {
+        "File System": "FAT32",
+        "Cluster Size": "512",
+        "Free Space": "34032640",
+        "Headers Size": "550400",
+        "Label": "CHIPSHARP",
+        "ID": "3316068865"
+      },
+      "files": [
+        {
+          "path": "/CLUSTER.BIN",
+          "short_name": "CLUSTER.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 5,
+          "size": 512,
+          "cluster_runs": [
+            [
+              5,
+              1
+            ]
+          ],
+          "sha256": "2bb4870e445fc35d6d244cfdc753836cc1bdb10091044a73a8d8105530ae310b"
+        },
+        {
+          "path": "/CLUSTP1.BIN",
+          "short_name": "CLUSTP1.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 6,
+          "size": 513,
+          "cluster_runs": [
+            [
+              6,
+              2
+            ]
+          ],
+          "sha256": "5a46e73cde114d5ed36fe888fee3ded9f1c2e23d4c658fce70361f8c6a9cdc73"
+        },
+        {
+          "path": "/DATA",
+          "short_name": "DATA",
+          "long_name": null,
+          "is_dir": true,
+          "attr": "0x10",
+          "ntres": "0x00",
+          "first_cluster": 30,
+          "size": 0,
+          "cluster_runs": [
+            [
+              30,
+              1
+            ]
+          ]
+        },
+        {
+          "path": "/EMPTY.TXT",
+          "short_name": "EMPTY.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 0,
+          "size": 0,
+          "cluster_runs": [],
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "/HELLO.TXT",
+          "short_name": "HELLO.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 3,
+          "size": 19,
+          "cluster_runs": [
+            [
+              3,
+              1
+            ]
+          ],
+          "sha256": "b8cebf5cee875bb50fb38c994df4c3295227dcaf5a1303a7bed36c6331ced17e"
+        },
+        {
+          "path": "/Long file name.txt",
+          "short_name": "LONGFI~1.TXT",
+          "long_name": "Long file name.txt",
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 28,
+          "size": 33,
+          "cluster_runs": [
+            [
+              28,
+              1
+            ]
+          ],
+          "sha256": "52ccb1687ec4cf5a6997aadf42002e7fbcf8f8a283cefd66f60919c3cd8726f5"
+        },
+        {
+          "path": "/lower.txt",
+          "short_name": "LOWER.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x18",
+          "first_cluster": 29,
+          "size": 37,
+          "cluster_runs": [
+            [
+              29,
+              1
+            ]
+          ],
+          "sha256": "7c2cb708316ab6619be56ea044ad99bd9968417f9ffd8930a0f9d09debd5fda7"
+        },
+        {
+          "path": "/PATTERN.BIN",
+          "short_name": "PATTERN.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 8,
+          "size": 10000,
+          "cluster_runs": [
+            [
+              8,
+              20
+            ]
+          ],
+          "sha256": "0cd0bf930677960951dda8588edcb6b293c0c3b26ef3ba72cddff4ddfc6822c7"
+        },
+        {
+          "path": "/SECTOR.BIN",
+          "short_name": "SECTOR.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 4,
+          "size": 512,
+          "cluster_runs": [
+            [
+              4,
+              1
+            ]
+          ],
+          "sha256": "5748dfcc097a40013b5744413823fed12402393a37ce9b7e747f5613c22ea472"
+        },
+        {
+          "path": "/DATA/LOGS",
+          "short_name": "LOGS",
+          "long_name": null,
+          "is_dir": true,
+          "attr": "0x10",
+          "ntres": "0x00",
+          "first_cluster": 42,
+          "size": 0,
+          "cluster_runs": [
+            [
+              42,
+              1
+            ]
+          ]
+        },
+        {
+          "path": "/DATA/NUMBERS.TXT",
+          "short_name": "NUMBERS.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 32,
+          "size": 4890,
+          "cluster_runs": [
+            [
+              32,
+              10
+            ]
+          ],
+          "sha256": "568b3529d16d73a30a17b8e8e1ad3176b07d2bcd7e49fea27358159d3a01541e"
+        },
+        {
+          "path": "/DATA/README.TXT",
+          "short_name": "README.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 31,
+          "size": 25,
+          "cluster_runs": [
+            [
+              31,
+              1
+            ]
+          ],
+          "sha256": "10657ea53a18937551082e567697526e193e6bb33d639ff7d9298f5e658a9f4d"
+        },
+        {
+          "path": "/DATA/LOGS/LOG1.TXT",
+          "short_name": "LOG1.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 43,
+          "size": 251,
+          "cluster_runs": [
+            [
+              43,
+              1
+            ]
+          ],
+          "sha256": "ae2b616bddc7b9986af91a27f1c90334694e87333a25f39f575f21790c6dc668"
+        }
+      ],
+      "checked_by": [
+        "fatimg.py raw parser + verify",
+        "pyfatfs 1.1.0",
+        "7-Zip 26.06 extract",
+        "staged content tree",
+        "fsck.fat 4.2 -n -v"
+      ],
+      "verify": "OK",
+      "fsck": {
+        "clean": true,
+        "exit_code": 0,
+        "summary": "fat32-fsinfo-unknown.img: 14 files, 42/66512 clusters",
+        "command": "fsck.fat -n -v fat32-fsinfo-unknown.img",
+        "messages": [
+          "Checking free cluster summary.",
+          "Free cluster summary uninitialized (should be 66470)"
+        ],
+        "expected": "clean (0xFFFFFFFF is legal); fsck.fat only notes 'Free cluster summary uninitialized'"
+      }
+    },
+    {
+      "file": "fat32-full.img",
+      "bytes": 34603008,
+      "sha256": "5d961b19bb909861ccc593a1949610d56a0fd11a9f5ebc9e253420f978656442",
+      "gz_file": "fat32-full.img.gz",
+      "gz_bytes": 319598,
+      "gz_sha256": "f13ab2284acebd3a50010c57a5a39491d6a2a1db02d01020539e33bd0e5b233a",
+      "kind": "formatted",
+      "description": "FAT32 superfloppy nearly full (FILL.BIN), fewer than 10 free clusters, FSInfo free count correct",
+      "formatted_by": "mkfs.fat 4.2",
+      "image_bytes": 34603008,
+      "mbr": false,
+      "volume_offset_bytes": 0,
+      "partition_start_lba": 0,
+      "partition_type": null,
+      "fat_type": "FAT32",
+      "bytes_per_sector": 512,
+      "sectors_per_cluster": 1,
+      "cluster_size": 512,
+      "reserved_sectors": 32,
+      "num_fats": 2,
+      "root_entry_count": 0,
+      "total_sectors": 67584,
+      "fat_size_sectors": 520,
+      "root_cluster": 2,
+      "fsinfo_sector": 1,
+      "backup_boot_sector": 6,
+      "hidden_sectors": 0,
+      "media": "0xF8",
+      "first_data_sector": 1072,
+      "cluster_count": 66512,
+      "free_clusters": 5,
+      "volume_id": "C5A73204",
+      "bpb_label": "CHIPSHARP",
+      "root_label": "CHIPSHARP",
+      "oem_name": "mkfs.fat",
+      "fsinfo": {
+        "sector": 1,
+        "LeadSig": "41615252",
+        "StrucSig": "61417272",
+        "TrailSig": "AA550000",
+        "valid_signatures": true,
+        "Free_Count": 5,
+        "Nxt_Free": 66508
+      },
+      "root_dir_cluster_runs": [
+        [
+          2,
+          1
+        ]
+      ],
+      "pyfatfs_fat_type": "FAT32",
+      "sevenzip_view": {
+        "File System": "FAT32",
+        "Cluster Size": "512",
+        "Free Space": "2560",
+        "Headers Size": "550400",
+        "Label": "CHIPSHARP",
+        "ID": "3316068868"
+      },
+      "files": [
+        {
+          "path": "/CLUSTER.BIN",
+          "short_name": "CLUSTER.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 5,
+          "size": 512,
+          "cluster_runs": [
+            [
+              5,
+              1
+            ]
+          ],
+          "sha256": "2bb4870e445fc35d6d244cfdc753836cc1bdb10091044a73a8d8105530ae310b"
+        },
+        {
+          "path": "/CLUSTP1.BIN",
+          "short_name": "CLUSTP1.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 6,
+          "size": 513,
+          "cluster_runs": [
+            [
+              6,
+              2
+            ]
+          ],
+          "sha256": "5a46e73cde114d5ed36fe888fee3ded9f1c2e23d4c658fce70361f8c6a9cdc73"
+        },
+        {
+          "path": "/DATA",
+          "short_name": "DATA",
+          "long_name": null,
+          "is_dir": true,
+          "attr": "0x10",
+          "ntres": "0x00",
+          "first_cluster": 30,
+          "size": 0,
+          "cluster_runs": [
+            [
+              30,
+              1
+            ]
+          ]
+        },
+        {
+          "path": "/EMPTY.TXT",
+          "short_name": "EMPTY.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 0,
+          "size": 0,
+          "cluster_runs": [],
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "/FILL.BIN",
+          "short_name": "FILL.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 44,
+          "size": 34030080,
+          "cluster_runs": [
+            [
+              44,
+              66465
+            ]
+          ],
+          "sha256": "3d8825634ac734a179128269da596bb1dce243d0998689f74eaafbad3417db8a"
+        },
+        {
+          "path": "/HELLO.TXT",
+          "short_name": "HELLO.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 3,
+          "size": 19,
+          "cluster_runs": [
+            [
+              3,
+              1
+            ]
+          ],
+          "sha256": "b8cebf5cee875bb50fb38c994df4c3295227dcaf5a1303a7bed36c6331ced17e"
+        },
+        {
+          "path": "/Long file name.txt",
+          "short_name": "LONGFI~1.TXT",
+          "long_name": "Long file name.txt",
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 28,
+          "size": 33,
+          "cluster_runs": [
+            [
+              28,
+              1
+            ]
+          ],
+          "sha256": "52ccb1687ec4cf5a6997aadf42002e7fbcf8f8a283cefd66f60919c3cd8726f5"
+        },
+        {
+          "path": "/lower.txt",
+          "short_name": "LOWER.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x18",
+          "first_cluster": 29,
+          "size": 37,
+          "cluster_runs": [
+            [
+              29,
+              1
+            ]
+          ],
+          "sha256": "7c2cb708316ab6619be56ea044ad99bd9968417f9ffd8930a0f9d09debd5fda7"
+        },
+        {
+          "path": "/PATTERN.BIN",
+          "short_name": "PATTERN.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 8,
+          "size": 10000,
+          "cluster_runs": [
+            [
+              8,
+              20
+            ]
+          ],
+          "sha256": "0cd0bf930677960951dda8588edcb6b293c0c3b26ef3ba72cddff4ddfc6822c7"
+        },
+        {
+          "path": "/SECTOR.BIN",
+          "short_name": "SECTOR.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 4,
+          "size": 512,
+          "cluster_runs": [
+            [
+              4,
+              1
+            ]
+          ],
+          "sha256": "5748dfcc097a40013b5744413823fed12402393a37ce9b7e747f5613c22ea472"
+        },
+        {
+          "path": "/DATA/LOGS",
+          "short_name": "LOGS",
+          "long_name": null,
+          "is_dir": true,
+          "attr": "0x10",
+          "ntres": "0x00",
+          "first_cluster": 42,
+          "size": 0,
+          "cluster_runs": [
+            [
+              42,
+              1
+            ]
+          ]
+        },
+        {
+          "path": "/DATA/NUMBERS.TXT",
+          "short_name": "NUMBERS.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 32,
+          "size": 4890,
+          "cluster_runs": [
+            [
+              32,
+              10
+            ]
+          ],
+          "sha256": "568b3529d16d73a30a17b8e8e1ad3176b07d2bcd7e49fea27358159d3a01541e"
+        },
+        {
+          "path": "/DATA/README.TXT",
+          "short_name": "README.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 31,
+          "size": 25,
+          "cluster_runs": [
+            [
+              31,
+              1
+            ]
+          ],
+          "sha256": "10657ea53a18937551082e567697526e193e6bb33d639ff7d9298f5e658a9f4d"
+        },
+        {
+          "path": "/DATA/LOGS/LOG1.TXT",
+          "short_name": "LOG1.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 43,
+          "size": 251,
+          "cluster_runs": [
+            [
+              43,
+              1
+            ]
+          ],
+          "sha256": "ae2b616bddc7b9986af91a27f1c90334694e87333a25f39f575f21790c6dc668"
+        }
+      ],
+      "checked_by": [
+        "fatimg.py raw parser + verify",
+        "pyfatfs 1.1.0",
+        "7-Zip 26.06 extract",
+        "staged content tree",
+        "fsck.fat 4.2 -n -v"
+      ],
+      "verify": "OK",
+      "fsck": {
+        "clean": true,
+        "exit_code": 0,
+        "summary": "fat32-full.img: 15 files, 66507/66512 clusters",
+        "command": "fsck.fat -n -v fat32-full.img"
+      }
+    },
+    {
+      "file": "fat32-mbr-mkfs.img",
+      "bytes": 41943040,
+      "sha256": "09bb39dcfd48d9610880219d75f2857856697fae3b7162491b224047e4b7329f",
+      "gz_file": "fat32-mbr-mkfs.img.gz",
+      "gz_bytes": 44544,
+      "gz_sha256": "3a3b2b627d23974e11dc212ea2f53c24101e3d7afa8da515d146b707baf16cab",
+      "kind": "formatted",
+      "description": "FAT32 in MBR partition type 0x0C at LBA 2048, 512 B clusters, formatted by mkfs.fat",
+      "formatted_by": "mkfs.fat 4.2 --offset 2048",
+      "image_bytes": 41943040,
+      "mbr": true,
+      "volume_offset_bytes": 1048576,
+      "partition_start_lba": 2048,
+      "partition_type": "0x0C",
+      "fat_type": "FAT32",
+      "bytes_per_sector": 512,
+      "sectors_per_cluster": 1,
+      "cluster_size": 512,
+      "reserved_sectors": 32,
+      "num_fats": 2,
+      "root_entry_count": 0,
+      "total_sectors": 79872,
+      "fat_size_sectors": 615,
+      "root_cluster": 2,
+      "fsinfo_sector": 1,
+      "backup_boot_sector": 6,
+      "hidden_sectors": 2048,
+      "media": "0xF8",
+      "first_data_sector": 1262,
+      "cluster_count": 78610,
+      "free_clusters": 78568,
+      "volume_id": "C5A73203",
+      "bpb_label": "CHIPSHARP",
+      "root_label": "CHIPSHARP",
+      "oem_name": "mkfs.fat",
+      "partition_sectors": 79872,
+      "disk_signature": "C5A73203",
+      "fsinfo": {
+        "sector": 1,
+        "LeadSig": "41615252",
+        "StrucSig": "61417272",
+        "TrailSig": "AA550000",
+        "valid_signatures": true,
+        "Free_Count": 78568,
+        "Nxt_Free": 43
+      },
+      "root_dir_cluster_runs": [
+        [
+          2,
+          1
+        ]
+      ],
+      "pyfatfs_fat_type": "FAT32",
+      "sevenzip_view": {
+        "File System": "FAT32",
+        "Cluster Size": "512",
+        "Free Space": "40226816",
+        "Headers Size": "647680",
+        "Label": "CHIPSHARP",
+        "ID": "3316068867",
+        "partition": {
+          "Path": "0.fat",
+          "Size": "40894464",
+          "File System": "FAT32-LBA",
+          "Offset": "1048576",
+          "Primary": "+",
+          "Begin CHS": "0-32-33",
+          "End CHS": "5-25-20"
+        }
+      },
+      "files": [
+        {
+          "path": "/CLUSTER.BIN",
+          "short_name": "CLUSTER.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 5,
+          "size": 512,
+          "cluster_runs": [
+            [
+              5,
+              1
+            ]
+          ],
+          "sha256": "2bb4870e445fc35d6d244cfdc753836cc1bdb10091044a73a8d8105530ae310b"
+        },
+        {
+          "path": "/CLUSTP1.BIN",
+          "short_name": "CLUSTP1.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 6,
+          "size": 513,
+          "cluster_runs": [
+            [
+              6,
+              2
+            ]
+          ],
+          "sha256": "5a46e73cde114d5ed36fe888fee3ded9f1c2e23d4c658fce70361f8c6a9cdc73"
+        },
+        {
+          "path": "/DATA",
+          "short_name": "DATA",
+          "long_name": null,
+          "is_dir": true,
+          "attr": "0x10",
+          "ntres": "0x00",
+          "first_cluster": 30,
+          "size": 0,
+          "cluster_runs": [
+            [
+              30,
+              1
+            ]
+          ]
+        },
+        {
+          "path": "/EMPTY.TXT",
+          "short_name": "EMPTY.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 0,
+          "size": 0,
+          "cluster_runs": [],
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "/HELLO.TXT",
+          "short_name": "HELLO.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 3,
+          "size": 19,
+          "cluster_runs": [
+            [
+              3,
+              1
+            ]
+          ],
+          "sha256": "b8cebf5cee875bb50fb38c994df4c3295227dcaf5a1303a7bed36c6331ced17e"
+        },
+        {
+          "path": "/Long file name.txt",
+          "short_name": "LONGFI~1.TXT",
+          "long_name": "Long file name.txt",
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 28,
+          "size": 33,
+          "cluster_runs": [
+            [
+              28,
+              1
+            ]
+          ],
+          "sha256": "52ccb1687ec4cf5a6997aadf42002e7fbcf8f8a283cefd66f60919c3cd8726f5"
+        },
+        {
+          "path": "/lower.txt",
+          "short_name": "LOWER.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x18",
+          "first_cluster": 29,
+          "size": 37,
+          "cluster_runs": [
+            [
+              29,
+              1
+            ]
+          ],
+          "sha256": "7c2cb708316ab6619be56ea044ad99bd9968417f9ffd8930a0f9d09debd5fda7"
+        },
+        {
+          "path": "/PATTERN.BIN",
+          "short_name": "PATTERN.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 8,
+          "size": 10000,
+          "cluster_runs": [
+            [
+              8,
+              20
+            ]
+          ],
+          "sha256": "0cd0bf930677960951dda8588edcb6b293c0c3b26ef3ba72cddff4ddfc6822c7"
+        },
+        {
+          "path": "/SECTOR.BIN",
+          "short_name": "SECTOR.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 4,
+          "size": 512,
+          "cluster_runs": [
+            [
+              4,
+              1
+            ]
+          ],
+          "sha256": "5748dfcc097a40013b5744413823fed12402393a37ce9b7e747f5613c22ea472"
+        },
+        {
+          "path": "/DATA/LOGS",
+          "short_name": "LOGS",
+          "long_name": null,
+          "is_dir": true,
+          "attr": "0x10",
+          "ntres": "0x00",
+          "first_cluster": 42,
+          "size": 0,
+          "cluster_runs": [
+            [
+              42,
+              1
+            ]
+          ]
+        },
+        {
+          "path": "/DATA/NUMBERS.TXT",
+          "short_name": "NUMBERS.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 32,
+          "size": 4890,
+          "cluster_runs": [
+            [
+              32,
+              10
+            ]
+          ],
+          "sha256": "568b3529d16d73a30a17b8e8e1ad3176b07d2bcd7e49fea27358159d3a01541e"
+        },
+        {
+          "path": "/DATA/README.TXT",
+          "short_name": "README.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 31,
+          "size": 25,
+          "cluster_runs": [
+            [
+              31,
+              1
+            ]
+          ],
+          "sha256": "10657ea53a18937551082e567697526e193e6bb33d639ff7d9298f5e658a9f4d"
+        },
+        {
+          "path": "/DATA/LOGS/LOG1.TXT",
+          "short_name": "LOG1.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 43,
+          "size": 251,
+          "cluster_runs": [
+            [
+              43,
+              1
+            ]
+          ],
+          "sha256": "ae2b616bddc7b9986af91a27f1c90334694e87333a25f39f575f21790c6dc668"
+        }
+      ],
+      "checked_by": [
+        "fatimg.py raw parser + verify",
+        "pyfatfs 1.1.0",
+        "7-Zip 26.06 extract",
+        "staged content tree",
+        "fsck.fat 4.2 -n -v"
+      ],
+      "verify": "OK",
+      "fsck": {
+        "clean": true,
+        "exit_code": 0,
+        "summary": "fat32-mbr-mkfs.img: 14 files, 42/78610 clusters",
+        "command": "fsck.fat -n -v <partition extracted from LBA 2048>"
+      }
+    },
+    {
+      "file": "fat32-mbr.img",
+      "bytes": 41943040,
+      "sha256": "4e61a37f9265b4a2d249261c83a67f5abc7f0c4117900c47a9a969d9bc59fbc8",
+      "gz_file": "fat32-mbr.img.gz",
+      "gz_bytes": 44459,
+      "gz_sha256": "3cfdbaf9592a31b1ebcac55e4bfdee6d800a82ae0233174c083cfd7503a2dd75",
+      "kind": "formatted",
+      "description": "FAT32 in MBR partition type 0x0C at LBA 2048, 512 B clusters, formatted by mtools",
+      "formatted_by": "mformat 4.0.50",
+      "image_bytes": 41943040,
+      "mbr": true,
+      "volume_offset_bytes": 1048576,
+      "partition_start_lba": 2048,
+      "partition_type": "0x0C",
+      "fat_type": "FAT32",
+      "bytes_per_sector": 512,
+      "sectors_per_cluster": 1,
+      "cluster_size": 512,
+      "reserved_sectors": 32,
+      "num_fats": 2,
+      "root_entry_count": 0,
+      "total_sectors": 79872,
+      "fat_size_sectors": 615,
+      "root_cluster": 2,
+      "fsinfo_sector": 1,
+      "backup_boot_sector": 6,
+      "hidden_sectors": 2048,
+      "media": "0xF8",
+      "first_data_sector": 1262,
+      "cluster_count": 78610,
+      "free_clusters": 78568,
+      "volume_id": "C5A73202",
+      "bpb_label": "CHIPSHARP",
+      "root_label": "CHIPSHARP",
+      "oem_name": "MTOO4050",
+      "partition_sectors": 79872,
+      "disk_signature": "C5A73202",
+      "fsinfo": {
+        "sector": 1,
+        "LeadSig": "41615252",
+        "StrucSig": "61417272",
+        "TrailSig": "AA550000",
+        "valid_signatures": true,
+        "Free_Count": 78568,
+        "Nxt_Free": 43
+      },
+      "root_dir_cluster_runs": [
+        [
+          2,
+          1
+        ]
+      ],
+      "pyfatfs_fat_type": "FAT32",
+      "sevenzip_view": {
+        "File System": "FAT32",
+        "Cluster Size": "512",
+        "Free Space": "40226816",
+        "Headers Size": "647680",
+        "Label": "CHIPSHARP",
+        "ID": "3316068866",
+        "partition": {
+          "Path": "0.fat",
+          "Size": "40894464",
+          "File System": "FAT32-LBA",
+          "Offset": "1048576",
+          "Primary": "+",
+          "Begin CHS": "0-32-33",
+          "End CHS": "5-25-20"
+        }
+      },
+      "files": [
+        {
+          "path": "/CLUSTER.BIN",
+          "short_name": "CLUSTER.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 5,
+          "size": 512,
+          "cluster_runs": [
+            [
+              5,
+              1
+            ]
+          ],
+          "sha256": "2bb4870e445fc35d6d244cfdc753836cc1bdb10091044a73a8d8105530ae310b"
+        },
+        {
+          "path": "/CLUSTP1.BIN",
+          "short_name": "CLUSTP1.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 6,
+          "size": 513,
+          "cluster_runs": [
+            [
+              6,
+              2
+            ]
+          ],
+          "sha256": "5a46e73cde114d5ed36fe888fee3ded9f1c2e23d4c658fce70361f8c6a9cdc73"
+        },
+        {
+          "path": "/DATA",
+          "short_name": "DATA",
+          "long_name": null,
+          "is_dir": true,
+          "attr": "0x10",
+          "ntres": "0x00",
+          "first_cluster": 30,
+          "size": 0,
+          "cluster_runs": [
+            [
+              30,
+              1
+            ]
+          ]
+        },
+        {
+          "path": "/EMPTY.TXT",
+          "short_name": "EMPTY.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 0,
+          "size": 0,
+          "cluster_runs": [],
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "/HELLO.TXT",
+          "short_name": "HELLO.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 3,
+          "size": 19,
+          "cluster_runs": [
+            [
+              3,
+              1
+            ]
+          ],
+          "sha256": "b8cebf5cee875bb50fb38c994df4c3295227dcaf5a1303a7bed36c6331ced17e"
+        },
+        {
+          "path": "/Long file name.txt",
+          "short_name": "LONGFI~1.TXT",
+          "long_name": "Long file name.txt",
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 28,
+          "size": 33,
+          "cluster_runs": [
+            [
+              28,
+              1
+            ]
+          ],
+          "sha256": "52ccb1687ec4cf5a6997aadf42002e7fbcf8f8a283cefd66f60919c3cd8726f5"
+        },
+        {
+          "path": "/lower.txt",
+          "short_name": "LOWER.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x18",
+          "first_cluster": 29,
+          "size": 37,
+          "cluster_runs": [
+            [
+              29,
+              1
+            ]
+          ],
+          "sha256": "7c2cb708316ab6619be56ea044ad99bd9968417f9ffd8930a0f9d09debd5fda7"
+        },
+        {
+          "path": "/PATTERN.BIN",
+          "short_name": "PATTERN.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 8,
+          "size": 10000,
+          "cluster_runs": [
+            [
+              8,
+              20
+            ]
+          ],
+          "sha256": "0cd0bf930677960951dda8588edcb6b293c0c3b26ef3ba72cddff4ddfc6822c7"
+        },
+        {
+          "path": "/SECTOR.BIN",
+          "short_name": "SECTOR.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 4,
+          "size": 512,
+          "cluster_runs": [
+            [
+              4,
+              1
+            ]
+          ],
+          "sha256": "5748dfcc097a40013b5744413823fed12402393a37ce9b7e747f5613c22ea472"
+        },
+        {
+          "path": "/DATA/LOGS",
+          "short_name": "LOGS",
+          "long_name": null,
+          "is_dir": true,
+          "attr": "0x10",
+          "ntres": "0x00",
+          "first_cluster": 42,
+          "size": 0,
+          "cluster_runs": [
+            [
+              42,
+              1
+            ]
+          ]
+        },
+        {
+          "path": "/DATA/NUMBERS.TXT",
+          "short_name": "NUMBERS.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 32,
+          "size": 4890,
+          "cluster_runs": [
+            [
+              32,
+              10
+            ]
+          ],
+          "sha256": "568b3529d16d73a30a17b8e8e1ad3176b07d2bcd7e49fea27358159d3a01541e"
+        },
+        {
+          "path": "/DATA/README.TXT",
+          "short_name": "README.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 31,
+          "size": 25,
+          "cluster_runs": [
+            [
+              31,
+              1
+            ]
+          ],
+          "sha256": "10657ea53a18937551082e567697526e193e6bb33d639ff7d9298f5e658a9f4d"
+        },
+        {
+          "path": "/DATA/LOGS/LOG1.TXT",
+          "short_name": "LOG1.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 43,
+          "size": 251,
+          "cluster_runs": [
+            [
+              43,
+              1
+            ]
+          ],
+          "sha256": "ae2b616bddc7b9986af91a27f1c90334694e87333a25f39f575f21790c6dc668"
+        }
+      ],
+      "checked_by": [
+        "fatimg.py raw parser + verify",
+        "pyfatfs 1.1.0",
+        "7-Zip 26.06 extract",
+        "staged content tree",
+        "fsck.fat 4.2 -n -v"
+      ],
+      "verify": "OK",
+      "fsck": {
+        "clean": true,
+        "exit_code": 0,
+        "summary": "fat32-mbr.img: 14 files, 42/78610 clusters",
+        "command": "fsck.fat -n -v <partition extracted from LBA 2048>"
+      }
+    },
+    {
+      "file": "fat32-super.img",
+      "bytes": 34603008,
+      "sha256": "9be66053cedb18d48d0e9bf719a7876bfdd5283c7cf0200686f8c6854c31863b",
+      "gz_file": "fat32-super.img.gz",
+      "gz_bytes": 37385,
+      "gz_sha256": "c367f923de04345803f0511c169d049897c00156fb37177a0f738367d9a38f9d",
+      "kind": "formatted",
+      "description": "FAT32 superfloppy, 512 B clusters, cluster count just above 65525, FSInfo valid",
+      "formatted_by": "mkfs.fat 4.2",
+      "image_bytes": 34603008,
+      "mbr": false,
+      "volume_offset_bytes": 0,
+      "partition_start_lba": 0,
+      "partition_type": null,
+      "fat_type": "FAT32",
+      "bytes_per_sector": 512,
+      "sectors_per_cluster": 1,
+      "cluster_size": 512,
+      "reserved_sectors": 32,
+      "num_fats": 2,
+      "root_entry_count": 0,
+      "total_sectors": 67584,
+      "fat_size_sectors": 520,
+      "root_cluster": 2,
+      "fsinfo_sector": 1,
+      "backup_boot_sector": 6,
+      "hidden_sectors": 0,
+      "media": "0xF8",
+      "first_data_sector": 1072,
+      "cluster_count": 66512,
+      "free_clusters": 66470,
+      "volume_id": "C5A73201",
+      "bpb_label": "CHIPSHARP",
+      "root_label": "CHIPSHARP",
+      "oem_name": "mkfs.fat",
+      "fsinfo": {
+        "sector": 1,
+        "LeadSig": "41615252",
+        "StrucSig": "61417272",
+        "TrailSig": "AA550000",
+        "valid_signatures": true,
+        "Free_Count": 66470,
+        "Nxt_Free": 43
+      },
+      "root_dir_cluster_runs": [
+        [
+          2,
+          1
+        ]
+      ],
+      "pyfatfs_fat_type": "FAT32",
+      "sevenzip_view": {
+        "File System": "FAT32",
+        "Cluster Size": "512",
+        "Free Space": "34032640",
+        "Headers Size": "550400",
+        "Label": "CHIPSHARP",
+        "ID": "3316068865"
+      },
+      "files": [
+        {
+          "path": "/CLUSTER.BIN",
+          "short_name": "CLUSTER.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 5,
+          "size": 512,
+          "cluster_runs": [
+            [
+              5,
+              1
+            ]
+          ],
+          "sha256": "2bb4870e445fc35d6d244cfdc753836cc1bdb10091044a73a8d8105530ae310b"
+        },
+        {
+          "path": "/CLUSTP1.BIN",
+          "short_name": "CLUSTP1.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 6,
+          "size": 513,
+          "cluster_runs": [
+            [
+              6,
+              2
+            ]
+          ],
+          "sha256": "5a46e73cde114d5ed36fe888fee3ded9f1c2e23d4c658fce70361f8c6a9cdc73"
+        },
+        {
+          "path": "/DATA",
+          "short_name": "DATA",
+          "long_name": null,
+          "is_dir": true,
+          "attr": "0x10",
+          "ntres": "0x00",
+          "first_cluster": 30,
+          "size": 0,
+          "cluster_runs": [
+            [
+              30,
+              1
+            ]
+          ]
+        },
+        {
+          "path": "/EMPTY.TXT",
+          "short_name": "EMPTY.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 0,
+          "size": 0,
+          "cluster_runs": [],
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "path": "/HELLO.TXT",
+          "short_name": "HELLO.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 3,
+          "size": 19,
+          "cluster_runs": [
+            [
+              3,
+              1
+            ]
+          ],
+          "sha256": "b8cebf5cee875bb50fb38c994df4c3295227dcaf5a1303a7bed36c6331ced17e"
+        },
+        {
+          "path": "/Long file name.txt",
+          "short_name": "LONGFI~1.TXT",
+          "long_name": "Long file name.txt",
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 28,
+          "size": 33,
+          "cluster_runs": [
+            [
+              28,
+              1
+            ]
+          ],
+          "sha256": "52ccb1687ec4cf5a6997aadf42002e7fbcf8f8a283cefd66f60919c3cd8726f5"
+        },
+        {
+          "path": "/lower.txt",
+          "short_name": "LOWER.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x18",
+          "first_cluster": 29,
+          "size": 37,
+          "cluster_runs": [
+            [
+              29,
+              1
+            ]
+          ],
+          "sha256": "7c2cb708316ab6619be56ea044ad99bd9968417f9ffd8930a0f9d09debd5fda7"
+        },
+        {
+          "path": "/PATTERN.BIN",
+          "short_name": "PATTERN.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 8,
+          "size": 10000,
+          "cluster_runs": [
+            [
+              8,
+              20
+            ]
+          ],
+          "sha256": "0cd0bf930677960951dda8588edcb6b293c0c3b26ef3ba72cddff4ddfc6822c7"
+        },
+        {
+          "path": "/SECTOR.BIN",
+          "short_name": "SECTOR.BIN",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 4,
+          "size": 512,
+          "cluster_runs": [
+            [
+              4,
+              1
+            ]
+          ],
+          "sha256": "5748dfcc097a40013b5744413823fed12402393a37ce9b7e747f5613c22ea472"
+        },
+        {
+          "path": "/DATA/LOGS",
+          "short_name": "LOGS",
+          "long_name": null,
+          "is_dir": true,
+          "attr": "0x10",
+          "ntres": "0x00",
+          "first_cluster": 42,
+          "size": 0,
+          "cluster_runs": [
+            [
+              42,
+              1
+            ]
+          ]
+        },
+        {
+          "path": "/DATA/NUMBERS.TXT",
+          "short_name": "NUMBERS.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 32,
+          "size": 4890,
+          "cluster_runs": [
+            [
+              32,
+              10
+            ]
+          ],
+          "sha256": "568b3529d16d73a30a17b8e8e1ad3176b07d2bcd7e49fea27358159d3a01541e"
+        },
+        {
+          "path": "/DATA/README.TXT",
+          "short_name": "README.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 31,
+          "size": 25,
+          "cluster_runs": [
+            [
+              31,
+              1
+            ]
+          ],
+          "sha256": "10657ea53a18937551082e567697526e193e6bb33d639ff7d9298f5e658a9f4d"
+        },
+        {
+          "path": "/DATA/LOGS/LOG1.TXT",
+          "short_name": "LOG1.TXT",
+          "long_name": null,
+          "is_dir": false,
+          "attr": "0x20",
+          "ntres": "0x00",
+          "first_cluster": 43,
+          "size": 251,
+          "cluster_runs": [
+            [
+              43,
+              1
+            ]
+          ],
+          "sha256": "ae2b616bddc7b9986af91a27f1c90334694e87333a25f39f575f21790c6dc668"
+        }
+      ],
+      "checked_by": [
+        "fatimg.py raw parser + verify",
+        "pyfatfs 1.1.0",
+        "7-Zip 26.06 extract",
+        "staged content tree",
+        "fsck.fat 4.2 -n -v"
+      ],
+      "verify": "OK",
+      "fsck": {
+        "clean": true,
+        "exit_code": 0,
+        "summary": "fat32-super.img: 14 files, 42/66512 clusters",
+        "command": "fsck.fat -n -v fat32-super.img"
+      }
+    },
+    {
+      "file": "mbr-badbpb.img",
+      "bytes": 8388608,
+      "sha256": "3d94e348066fed6bd40d599b7a973a9600a4c9ea76069818f5c8f9d489197eca",
+      "gz_file": "mbr-badbpb.img.gz",
+      "gz_bytes": 8438,
+      "gz_sha256": "db2627ce0941ef50d9d83432585e1a761b7d1ba86ae62c97c4716231239ff0bb",
+      "kind": "error-path",
+      "description": "valid MBR (type 0x0E partition at LBA 2048) + FAT16 volume whose BPB is corrupt (BytsPerSec=0, SecPerClus=0; jump, OEM name, 0x55AA and FATs kept)",
+      "parser_result": "rejected: MBR partition 0 (type 0x0E) at LBA 2048 has no valid BPB",
+      "sevenzip_result": "rejected (exit 2)"
+    },
+    {
+      "file": "mbr-nofs.img",
+      "bytes": 8388608,
+      "sha256": "ea369923de89eb1cf66e8fe874f7e6b152e5a55d39b992d7110dd7352ba887a6",
+      "gz_file": "mbr-nofs.img.gz",
+      "gz_bytes": 8200,
+      "gz_sha256": "7617ac9b69e3c11ebc9eca997687f1bb2e487435150df583006f1b5d1a46122d",
+      "kind": "error-path",
+      "description": "valid MBR (one type 0x0C partition at LBA 2048) but the partition is all zeros",
+      "parser_result": "rejected: MBR partition 0 (type 0x0C) at LBA 2048 has no valid BPB",
+      "sevenzip_result": "rejected (exit 2)"
+    },
+    {
+      "file": "super-badbpb.img",
+      "bytes": 4194304,
+      "sha256": "3f35b67998f5ebaa5cd5e9cc87fc67b5704928b3b8f8de165d1ce22d562415e2",
+      "gz_file": "super-badbpb.img.gz",
+      "gz_bytes": 4338,
+      "gz_sha256": "8d009dcd10aa662d353dafd2c3ffe4148a388a723385c6e3ee26e86f2185a09b",
+      "kind": "error-path",
+      "description": "4 MiB superfloppy FAT16 whose BPB is corrupt (BytsPerSec=0, SecPerClus=0; jump, OEM name, 0x55AA and FATs kept); there is no MBR either",
+      "parser_result": "rejected: sector 0 is neither a FAT boot sector nor an MBR with a FAT partition",
+      "sevenzip_result": "rejected (exit 2)"
+    }
+  ]
+}
