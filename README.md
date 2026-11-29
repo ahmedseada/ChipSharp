@@ -1314,9 +1314,11 @@ chipsim esp32s3 chipsharp-output\esp32s3-devkitc\Esp32c5TimerBlink.rom.bin --ms 
 - **Time** is SYSTIMER's (16 ticks a microsecond from the crystal), so it does not depend on the CPU's clock and is the
   same however the program was started: by the ROM, which leaves the CPU on the 40 MHz crystal (SYSCLK_CONF's reset,
   ESP-IDF's `CPU_CLK_FREQ_ROM`), or behind ESP-IDF's second-stage bootloader (`Name.bin`, Wokwi, a board's factory
-  bootloader), which leaves it on the PLL at 80 MHz (`CPU_CLK_FREQ_MHZ_BTLD`). The runtime leaves the clock as it
-  finds it (raising it needs ESP-IDF's PLL and voltage sequence, untried), and the build takes `"clockHz": 40000000`
-  only. In chipsim, which models the CPU's clock, the same program's delays, clock and timer event are the same at 40,
+  bootloader), which leaves it on the PLL at 80 MHz (`CPU_CLK_FREQ_MHZ_BTLD`). The start-up puts the CPU on the
+  crystal, undivided, either way, as ESP-IDF's `rtc_clk_cpu_freq_to_xtal` does (`PRE_DIV_CNT` 0, then `SOC_CLK_SEL` 0),
+  so APB is 40 MHz too; raising it needs ESP-IDF's PLL and voltage sequence, untried, and the build takes
+  `"clockHz": 40000000` only. (The ROM never writes `SYSCLK_CONF`: its reset `PRE_DIV_CNT` of 1 is not applied while
+  `CLK_DIV_EN` is clear, which a write of the register sets; chipsim models that.) In chipsim, which models the CPU's clock, the same program's delays, clock and timer event are the same at 40,
   80 and 240 MHz while its busy loop runs 2 and 6 times as fast; in QEMU, which does not model it (below), the same
   program prints the same times booted by the ROM and behind both prebuilt ESP-IDF bootloaders, and a second of the
   program's is a second on the PC's clock.
@@ -1382,7 +1384,7 @@ every function.
 | What | Where it stands |
 |---|---|
 | UART (for `Uart`), I2C, SPI, the ADC, PWM | Wave 2: refused by `chipsharp check` now |
-| The CPU's speed | 40 MHz (the crystal, as the ROM leaves it; 80 MHz behind ESP-IDF's bootloader): the runtime does not change the clock, and the build refuses another `"clockHz"` |
+| The CPU's speed | 40 MHz (the crystal, where the ROM leaves it and the start-up puts it behind ESP-IDF's bootloader too): the runtime raises it to no PLL frequency, and the build refuses another `"clockHz"` |
 | Core 1, Wi-Fi, Bluetooth, the USB OTG controller | Not used: core 1 stays in reset |
 | The PSRAM and flash execute-in-place | Unused: the program and the heap live in SRAM1 |
 | The RGB LED (a WS2812 on GPIO 38) | No API yet |

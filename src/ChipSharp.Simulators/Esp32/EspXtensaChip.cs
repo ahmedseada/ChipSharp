@@ -18,7 +18,8 @@ namespace ChipSharp.Simulators.Esp32;
 /// 15, 16, 29: the reset value 16 among them) raises nothing; the status registers read the sources asserting), the
 /// FROM_CPU interrupts (CPU_INTR_FROM_CPU_0-3), the CPU's clock (the ESP32's RTC_CNTL_CLK_CONF.SOC_CLK_SEL,
 /// DPORT_CPU_PER_CONF.CPUPERIOD_SEL and APB_CTRL_SYSCLK_CONF.PRE_DIV_CNT; the S3's SYSTEM_SYSCLK_CONF.SOC_CLK_SEL and
-/// PRE_DIV_CNT and SYSTEM_CPU_PER_CONF's CPUPERIOD_SEL and PLL_FREQ_SEL: XTAL 40 MHz over PRE_DIV_CNT + 1, or the PLL's
+/// PRE_DIV_CNT, applied once the register is written (its CLK_DIV_EN, bit 19), and SYSTEM_CPU_PER_CONF's CPUPERIOD_SEL
+/// and PLL_FREQ_SEL: XTAL 40 MHz over PRE_DIV_CNT + 1, or the PLL's
 /// 80, 160 or 240 MHz, APB 80 MHz on the PLL and the CPU's clock otherwise; printed as "CPU clock 240 MHz"), and on the
 /// S3 SYSTIMER and the USB Serial/JTAG console (the ESP32-C5's models: the same IP). The other peripheral registers only
 /// keep what is written. An access of any other address is a bus error: the load/store PIF address error exception (an
@@ -30,8 +31,9 @@ namespace ChipSharp.Simulators.Esp32;
 /// loader leaves it when it calls the program (measured on Espressif's QEMU with the chips' ROMs): through CALLX8 from
 /// a ROM frame (PS.WOE 1, PS.CALLINC 2, PS.UM 1, PS.INTLEVEL 0; WINDOWSTART holding only that frame; a0 and a1 the
 /// frame's, a1 the ROM's stack), VECBASE the ROM's vectors (0x4000_0000), INTENABLE 0, CPENABLE 0xFF; both on XTAL's
-/// 40 MHz, APB too (as the ROM leaves the chips after a power-on reset: on the S3 the reset's SYSCLK_CONF, the crystal, and
-/// ESP-IDF's soc.h CPU_CLK_FREQ_ROM 40 MHz; QEMU's model reads the S3's PLL at 80 MHz instead); UART0 at 115200 baud; MWDT0 and RWDT in flash boot mode and the S3's super watchdog
+/// 40 MHz, undivided, APB too (as the ROM leaves the chips after a power-on reset: on the S3 the reset's SYSCLK_CONF, the
+/// crystal with PRE_DIV_CNT 1 not applied, which the ROM never writes; QEMU's model reads the S3's PLL at 80 MHz instead);
+/// UART0 at 115200 baud; MWDT0 and RWDT in flash boot mode and the S3's super watchdog
 /// running (the program must feed or turn them off, as ESP-IDF's start-up does).
 /// </para>
 /// <para>
@@ -67,6 +69,7 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
     private readonly int _imageBytes;
     private uint _rtcIntEnable, _rtcRaw;
     private uint _socClock, _cpuPeriod, _preDivider;
+    private bool _preDividerOn; // the S3's SYSCLK_CONF.CLK_DIV_EN: PRE_DIV_CNT divides the crystal once the register is written
     private long _cpuHertz;
     private long _apbHertz;
     private long _cycleFraction;
@@ -96,14 +99,15 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
         _cpu = new XtensaCpu(this, map.Core) { InterruptStateChanged = () => _checkInterrupts = true };
         _intMap = new uint[map.SourceCount];
         Array.Fill(_intMap, 16u);
-        // the ROM leaves the CPU on the crystal, divided by 1: 40 MHz, APB the same. On the S3 the reset is SYSCLK_CONF 0x1
-        // (SOC_CLK_SEL 0 XTAL_CLK, PRE_DIV_CNT 1) and CPU_PER_CONF 0xc (PLL_FREQ_SEL 480 MHz), and the ROM runs at 40 MHz
-        // (ESP-IDF's soc.h CPU_CLK_FREQ_ROM, bootloader_clock_configure: "on power on reset, when ROM bootloader is running
-        // at 40 MHz"); Espressif's QEMU reads the PLL at 80 MHz from the start instead, its SYSTEM model's reset values
-        // (hw/misc esp32s3_clk.c), which ignores writes to both
+        // the ROM leaves the CPU on the crystal, undivided: 40 MHz, APB the same. On the S3 the reset is SYSCLK_CONF 0x1
+        // (SOC_CLK_SEL 0 XTAL_CLK, PRE_DIV_CNT 1, CLK_DIV_EN 0: the divider not applied; ESP-IDF's system_reg.h) and
+        // CPU_PER_CONF 0xc (PLL_FREQ_SEL 480 MHz: the SVD), and the ROM never writes either (GDB watchpoints on QEMU's ROM;
+        // its frequency function, 0x4004537c, returns the crystal's while SOC_CLK_SEL is 0 and CLK_DIV_EN clear, and it
+        // programs UART0 for 40 MHz); Espressif's QEMU reads the PLL at 80 MHz instead, its clock model's reset values
+        // (hw/xtensa esp32s3_clk.c, esp32s3_clock_reset), not what a ROM does
         if (map.IsS3)
         {
-            (_socClock, _cpuPeriod, _preDivider) = (0, 0xC, 0);
+            (_socClock, _cpuPeriod, _preDivider) = (0, 0xC, 1);
         }
 
         _cpuHertz = EspXtensaMap.XtalHz;
@@ -532,7 +536,7 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
 
         if (m.IsS3 && address == m.System + 0x60)
         {
-            return _preDivider | (_socClock << 10) | (40u << 12);
+            return _preDivider | (_socClock << 10) | (40u << 12) | (_preDividerOn ? 1u << 19 : 0);
         }
 
         return _registers.GetValueOrDefault(address);
@@ -638,6 +642,7 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
         {
             _preDivider = value & 0x3FF;
             _socClock = (value >> 10) & 3;
+            _preDividerOn = true;
             UpdateClocks();
             return;
         }
@@ -729,10 +734,10 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
                     apb = EspXtensaMap.ApbPllHz;
                     break;
                 case 2:
-                    cpu = apb = EspXtensaMap.RcFastHz / (_preDivider + 1);
+                    cpu = apb = EspXtensaMap.RcFastHz / (_preDividerOn ? _preDivider + 1 : 1);
                     break;
                 default:
-                    cpu = apb = EspXtensaMap.XtalHz / (_preDivider + 1);
+                    cpu = apb = EspXtensaMap.XtalHz / (_preDividerOn ? _preDivider + 1 : 1);
                     break;
             }
         }

@@ -13,9 +13,9 @@
   "image": "esp",
   "flasher": "esptool",
   "esp": { "flashSize": "8MB" },
-  // the CPU's clock: the crystal's 40 MHz, as the ROM leaves it after a power-on reset and the runtime keeps it (behind
-  // ESP-IDF's bootloader the CPU stays at that bootloader's 80 MHz: targets/chip/esp32s3.json). The build takes no other
-  // value: the runtime does not change the CPU's clock
+  // the CPU's clock: the crystal's 40 MHz, as the ROM leaves it after a power-on reset and the start-up sets it whoever
+  // started the program (ESP-IDF's bootloader leaves the PLL's 80 MHz: targets/chip/esp32s3.json). The build takes no
+  // other value: the runtime raises the CPU to no PLL frequency
   "clockHz": 40000000,
   "pinFunctions": {
     // The pins a program may use as plain pins and watch: chipsharp check holds the pins a program gives as constants to

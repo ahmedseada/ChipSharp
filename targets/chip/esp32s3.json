@@ -31,14 +31,17 @@
   // Behind ESP-IDF's bootloader (an app at 0x10000) the same segments load too, up to where that bootloader is
   // (0x403cb700 as instructions, 0x3fcdb700 as data: bootloader.ld's iram_loader_seg; memory.ld.in SRAM_IRAM_END).
   //
-  // What the ROM leaves: the CPU on the 40 MHz crystal, divided by 1 (the hardware's reset is the crystal over 2:
-  // SYSTEM_SYSCLK_CONF resets to 0x1, SOC_CLK_SEL 0 XTAL_CLK and PRE_DIV_CNT 1; the ROM runs at 40 MHz: soc.h
-  // CPU_CLK_FREQ_ROM = APB_CLK_FREQ_ROM, 40 MHz, and bootloader_clock_configure's "on power on reset, when ROM
-  // bootloader is running at 40 MHz"; the S3 takes a 40 MHz crystal only, SOC_XTAL_SUPPORT_40M). ESP-IDF's second-stage
-  // bootloader puts the CPU on the PLL at 80 MHz (soc.h CPU_CLK_FREQ_MHZ_BTLD 80, rtc_clk_init) and leaves it there for the
-  // app. Espressif's QEMU reads the PLL at 80 MHz from the start, whoever boots: its SYSTEM model resets SYSCLK_CONF to
-  // the PLL and CPU_PER_CONF to 80 MHz and ignores writes to both (hw/misc esp32s3_clk.c), a model's choice, not what a
-  // ROM does. The runtime leaves the CPU's clock as it finds it (its time is SYSTIMER's, from the crystal, either way);
+  // What the ROM leaves: the CPU on the 40 MHz crystal, undivided, APB at 40 MHz too (SYSTEM_SYSCLK_CONF as the reset
+  // leaves it, 0x1: SOC_CLK_SEL 0 XTAL_CLK, PRE_DIV_CNT 1 not applied while CLK_DIV_EN, read-only, is 0: ESP-IDF's
+  // system_reg.h; the ROM never writes SYSCLK_CONF or CPU_PER_CONF, as GDB watchpoints on QEMU's run of it show, its
+  // frequency function, 0x4004537c, returns the crystal's while SOC_CLK_SEL is 0 and CLK_DIV_EN clear, and it programs
+  // UART0's divider for 40 MHz; soc.h CPU_CLK_FREQ_ROM = APB_CLK_FREQ_ROM, 40 MHz; the S3 takes a 40 MHz crystal only,
+  // SOC_XTAL_SUPPORT_40M). ESP-IDF's second-stage bootloader puts the CPU on the PLL at 80 MHz (soc.h
+  // CPU_CLK_FREQ_MHZ_BTLD 80, rtc_clk_init) and leaves it there for the app. Espressif's QEMU reads the PLL at 80 MHz
+  // from the start, whoever boots: its clock model resets SYSCLK_CONF to the PLL and CPU_PER_CONF to 80 MHz and ignores
+  // writes to both (hw/xtensa esp32s3_clk.c, esp32s3_clock_reset), a model's choice, not what a ROM does. The start-up
+  // puts the CPU on the crystal, undivided, whoever started it (esp32s3_boot.c, as ESP-IDF's rtc_clk_cpu_freq_to_xtal:
+  // PRE_DIV_CNT 0, then SOC_CLK_SEL 0); the runtime's time is SYSTIMER's, from the crystal, either way. Also left:
   // the RTC watchdog's and timer group 0's flash boot protection (bootloader_config_wdt), and
   // the super watchdog, which bootloader_esp32s3.c makes feed itself (bootloader_super_wdt_auto_feed). The start-up
   // stops them first thing (esp32s3_boot.c): the RTC watchdog (RTC_CNTL_WDTCONFIG0, 0x60008098) and both timer groups'

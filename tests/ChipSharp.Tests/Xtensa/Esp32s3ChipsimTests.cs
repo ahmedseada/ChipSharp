@@ -172,6 +172,29 @@ public sealed partial class Esp32s3ChipsimTests : IDisposable
         Assert.InRange((double)loops[240] / loops[40], 5.4, 6.6);
     }
 
+    /// <summary>
+    /// The start-up puts the CPU on the crystal, undivided, as ESP-IDF's rtc_clk_cpu_freq_to_xtal does (PRE_DIV_CNT 0,
+    /// then SOC_CLK_SEL 0): SYSCLK_CONF then reads 0x000a8000, its CLK_DIV_EN set by the write (the ROM's reset value,
+    /// 0x00028001, has it clear), and the CPU runs at 40 MHz.
+    /// </summary>
+    [XtensaFact]
+    public void The_start_up_puts_the_CPU_on_the_crystal_undivided()
+    {
+        var image = Build("""
+            using System;
+            using ChipSharp.Hardware;
+
+            Console.WriteLine($"SYSCLK_CONF {Registers.Read(0x600C0060):x8}");
+            """, "S3Crystal");
+
+        var run = Simulation.Run(new SimulationOptions { Chip = "esp32s3", Image = image, Milliseconds = 200 });
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        Assert.Equal("SYSCLK_CONF 000a8000\r\n", Encoding.UTF8.GetString(run.SerialOf("UART0")));
+        Assert.Empty(run.After("CPU clock"));
+        Assert.Equal(40_000_000, ((ChipSharp.Simulators.Esp32.EspXtensaChip)run.Chip).CpuHertz);
+    }
+
     [XtensaFact]
     public void Console_Read_takes_the_bytes_that_come_on_UART0_and_on_the_USB_port()
     {

@@ -15,7 +15,8 @@ namespace ChipSharp.Runtime.Esp32s3;
 /// (src/ChipSharp.Runtime.Shared/chipsharp_hardware.h):
 /// <list type="bullet">
 /// <item><see cref="BootFileName"/>: <c>chipsharp_chip_boot</c>, the chip's first steps (before .data and .bss): the
-/// watchdogs the ROM leaves running stopped, and core 1 kept in reset.</item>
+/// watchdogs the ROM leaves running stopped, core 1 kept in reset, and the CPU on the 40 MHz crystal (where the ROM leaves
+/// it; ESP-IDF's bootloader leaves it on the PLL at 80 MHz).</item>
 /// <item><see cref="AppDescFileName"/>: the 256-byte <c>esp_app_desc_t</c> that opens the image's lowest-addressed segment
 /// (the target's "link.head", first in DRAM), which makes the image an app ESP-IDF's bootloader starts; the ROM ignores it.</item>
 /// <item><see cref="RegistersFileName"/>, <see cref="InterruptsFileName"/>, <see cref="PinsFileName"/>: the chip's
@@ -98,15 +99,15 @@ public sealed class Esp32s3Runtime : IArchRuntime
     /// <summary>The Xtensa runtime's: nothing.</summary>
     public RuntimeSources Atomics(TargetDescription target) => _xtensa.Atomics(target);
 
-    /// <summary>The crystal's frequency, the CPU's clock as the ROM leaves it: the one "clockHz" the runtime takes.</summary>
+    /// <summary>The crystal's frequency, the CPU's clock the start-up sets: the one "clockHz" the runtime takes.</summary>
     public const long CrystalHertz = 40_000_000;
 
     /// <summary>
-    /// Stops the build unless <paramref name="target"/>'s "clockHz" is <see cref="CrystalHertz"/>: the runtime leaves the
-    /// CPU's clock as it finds it (the crystal after the ROM; the PLL at 80 MHz after ESP-IDF's bootloader) and raises it
-    /// to no PLL frequency, which takes ESP-IDF's rtc_clk_cpu_freq_set_config (the BBPLL's configuration over the analog
-    /// I2C, and for 240 MHz the digital core's voltage raised first: esp_hw_support's port/esp32s3/rtc_clk.c), not tried on
-    /// a board. Its time does not depend on the CPU's clock (SYSTIMER counts from the crystal).
+    /// Stops the build unless <paramref name="target"/>'s "clockHz" is <see cref="CrystalHertz"/>: the start-up puts the
+    /// CPU on the crystal, undivided (where the ROM leaves it; ESP-IDF's bootloader leaves it on the PLL at 80 MHz), and
+    /// raises it to no PLL frequency, which takes ESP-IDF's rtc_clk_cpu_freq_set_config (the BBPLL's configuration over the
+    /// analog I2C, and for 240 MHz the digital core's voltage raised first: esp_hw_support's port/esp32s3/rtc_clk.c), not
+    /// tried on a board. Its time does not depend on the CPU's clock (SYSTIMER counts from the crystal).
     /// </summary>
     public static void CheckClock(TargetDescription target)
     {
@@ -117,7 +118,7 @@ public sealed class Esp32s3Runtime : IArchRuntime
         if (text != CrystalHertz.ToString(System.Globalization.CultureInfo.InvariantCulture))
         {
             throw new ChipSharpException($"Target '{target.Name}': 'clockHz' is \"{text}\"; the esp32s3 runtime runs the CPU at " +
-                $"{CrystalHertz} (the crystal, as the ROM leaves it) and does not change its clock.");
+                $"{CrystalHertz} (the crystal, as the ROM leaves it and its start-up sets it) and raises it to no PLL frequency.");
         }
     }
 
