@@ -2177,7 +2177,7 @@ PC have (the Uno, the CH32V003, the PFS154 and the STM8S103 have none). A progra
 | Type objects | `typeof(X)`, `typeof(T)`: `Name`, `FullName`, `Namespace`, `ToString()` as .NET 10 writes them, `==`, `IsValueType`, `IsArray`, `IsEnum`, `IsClass`, `IsInterface`, `IsPrimitive`, `IsGenericType` (constant objects in flash) |
 | Math | `Math` and `MathF`: trigonometry (`Sin`, `Cos`, `Tan`, `SinCos`, `Asin`, `Acos`, `Atan`, `Atan2`), hyperbolic functions and their inverses, `Exp`, `Log` (in any base), `Log2`, `Log10`, `Pow`, `Sqrt`, `Cbrt`; `Floor`, `Ceiling`, `Truncate`, `Round` (to digits, by every `MidpointRounding`), `Clamp`, `Sign`, `Abs`, `Min`, `Max`, `MinMagnitude`, `MaxMagnitude`, `CopySign`, `FusedMultiplyAdd`, `IEEERemainder`, `ScaleB`, `ILogB`, `BitIncrement`, `BitDecrement`, the reciprocal estimates, `E`, `PI`, `Tau`; for every whole-number type `Abs`, `Min`, `Max`, `Clamp`, `Sign`, `DivRem`, and `BigMul`; `double.Sin(x)` and the like, and generic math over float types (`T.Sqrt`, `T.Sin`, ...). The exact ones give .NET's bits; the transcendental ones the same bits on the PC and the Pico, and .NET's but for the last bit of a few results (see [differences](#where-a-program-behaves-differently)). A program links only the functions it calls (`Math.Sin`: 9 KB on the Pico) |
 | Library | `Console.Write` and `WriteLine`; `TimeSpan` (factories in any unit, parts, totals, arithmetic, comparisons); `DateTime`, `DateOnly` and `TimeOnly` (parts, arithmetic, comparisons, `TryFormat` into a span), `DateTime.Now`, `Stopwatch.GetTimestamp` and `GetElapsedTime`, `Environment.TickCount` (see [Date and time](#date-and-time)); `System.Array`: `Copy`, `ConstrainedCopy`, `CopyTo`, `Clear`, `Fill`, `IndexOf`, `LastIndexOf`, `Reverse`, and `Sort` and `BinarySearch` of numbers, bools and structs that implement `IComparable<T>` |
-| Hardware | `ChipSharp.Hardware`: `Pin` (`Output`, `Input`, `Write`, `Read`, `Toggle`, `Watch`, `WatchRising`, `WatchFalling`, `Unwatch`), `Timing` (`Delay(TimeSpan)`, `DelayMilliseconds`, `DelayMicroseconds`, `EveryMilliseconds`, `EveryMicroseconds`, `AfterMilliseconds`, `AfterMicroseconds`, `Stop`), `Registers.Read` and `Write`, `Clock.Start`, and `[Interrupt]` methods (see [Interrupts](#interrupts)); the serial ports and the console's input, the analog inputs, the PWM outputs and the I2C and SPI buses: `Uart` (and `Console.Read`), `Adc`, `Pwm`, `I2c` and `Spi`; and `ChipSharp.Components`, the parts connected to the chip: `Lcd`, `SevenSegment`, `Ds1307`, `SdCard` and `Fat` (see [Hardware](#hardware)) |
+| Hardware | `ChipSharp.Hardware`: `Pin` (`Output`, `Input`, `Write`, `Read`, `Toggle`, `Watch`, `WatchRising`, `WatchFalling`, `Unwatch`), `Timing` (`Delay(TimeSpan)`, `DelayMilliseconds`, `DelayMicroseconds`, `EveryMilliseconds`, `EveryMicroseconds`, `AfterMilliseconds`, `AfterMicroseconds`, `Stop`), `Registers.Read` and `Write`, `Clock.Start`, and `[Interrupt]` methods (see [Interrupts](#interrupts)); the serial ports and the console's input, the analog inputs, the PWM outputs and the I2C and SPI buses: `Uart` (and `Console.Read`), `Adc`, `Pwm`, `I2c` and `Spi`; and `ChipSharp.Components`, the parts connected to the chip: `Lcd`, `SevenSegment`, `Ds1307`, `SdCard` and `Fat`, and the I2C sensors `Bme280`, `Mpu6050`, `Aht20`, `Sht31`, `Bh1750`, `Ina219` and `Ads1115` (see [Hardware](#hardware)) |
 | Failures | Where .NET throws (an index outside an array, a whole number divided by zero, `int.MinValue / -1`, a `TimeSpan` too long, a field of null, a cast that fails, ...), the program stops with the message .NET prints: on standard error with exit code 1 on the PC, over the console's serial port (the Pico's UART0, the Uno's USART0) and then at a breakpoint on a chip |
 
 ### On the PFS154 and the STM8S103
@@ -2572,7 +2572,7 @@ double centimetres = Stopwatch.GetElapsedTime(rise).TotalMicroseconds / 58;
 Two libraries, as .NET IoT has System.Device.Gpio and Iot.Device.Bindings: **`ChipSharp.Hardware`** is what the chip
 has (pins, timing, the clock, registers, interrupts, serial ports, analog inputs, PWM, the I2C and SPI buses), which
 the chip's runtime does; **`ChipSharp.Components`** is the parts you connect to it (a character LCD, a 7-segment
-display, a real-time clock, an SD card and its FAT file system, below),
+display, a real-time clock, I2C sensors, an SD card and its FAT file system, below),
 drivers in plain C# over `ChipSharp.Hardware`, which ChipSharp compiles with the program like any class library it
 references (only what the program calls). A program references either or both.
 
@@ -2860,6 +2860,131 @@ answer, `Read` gives `default(DateTime)` (1 January 0001), as it does for regist
 2.5 KB of flash with the DateTime code it calls and 8 bytes of RAM; a transfer takes about 1 ms at 100 kHz. A real
 DS1307 is a 5 V part: it keeps time from its supply only at 4.5 V or more (VBUS), and its module's pull-ups then take
 SDA and SCL to 5 V: take them off, use a level shifter, or a DS3231, which runs on 3.3 V and has the same registers.
+
+### I2C sensors
+
+Seven sensors in `ChipSharp.Components`, each a struct: make one with its bus (and its address, where the part has a
+choice), `Open` it once, then each `Read` measures (or takes the latest measurement) and keeps the results, which its
+properties give as integers in fixed point (hundredths of a degree, pascals, millivolts) and as `double`s worked out
+only when read, so a program that reads only the integers needs no floating point. The bus is the program's:
+`I2c.Open` it first.
+
+```csharp
+I2c.Open(1, sda: 26, scl: 27, frequency: 100_000);
+var weather = new Bme280(bus: 1);                    // 0x76; nothing is sent yet
+if (weather.Open() && weather.Read())                // false when nothing answers: nothing stops the program
+{
+    Console.WriteLine($"{weather.CelsiusHundredths} {weather.Pascals}");   // 2508 100656
+}
+```
+
+What they share: no heap, so several at once, on a chip without a heap too (two MPU-6050s at 0x68 and 0x69, four
+ADS1115s); keep each in a local or a static field that is not `readonly` (`Open` and `Read` change it, and a copy of a
+`readonly` field forgets what they read). `Open` and `Read` say `false` (an ADS1115's reading is `int.MinValue`) before
+`Open`, when nothing answers, when a CRC is wrong or a measurement was skipped, and a failed `Read` leaves the results
+as they were; no wait is without a bound. The waits are the datasheets' (an AHT20's measurement 80 ms, a BME280's
+about 10 ms), so an interrupt handler cannot call the parts that wait. Each part's logic (its commands, CRCs and
+decoding, the datasheets' formulas, the setup arithmetic) is public static methods that run on .NET too
+(`Bme280.CompensatePressure`, `Crc8.Sensirion`, `Ina219.Calibration`, ...).
+
+**How far they are proven:** their logic only, on .NET (`tests/ChipSharp.Tests/Components/SensorLogicTests.cs`),
+against the datasheets' worked examples (the BMP280's 25.08 °C and 100656 Pa, the SHT3x's CRC, the BH1750's 28067 lx)
+and their floating-point formulas, with the edges. The builds for each chip (and what each adds to a program's flash
+and RAM: to be measured), the runs in the simulators (which have a BMP280 and an MPU-6050) and the first runs on a
+board come later. The parts are 3.3 V chips: on the Uno use a module with a regulator and a level shifter; on the
+3.3 V boards, a module whose pull-ups go to 5 V needs them to 3.3 V instead.
+
+| Part | What it measures | Address |
+|---|---|---|
+| `Bme280` | Temperature and pressure (BMP280), and humidity (BME280) | 0x76, 0x77 |
+| `Mpu6050` | Acceleration, rotation and its own temperature | 0x68, 0x69 |
+| `Aht20` | Temperature and humidity | 0x38 |
+| `Sht31` | Temperature and humidity (SHT30, SHT35 too) | 0x44, 0x45 |
+| `Bh1750` | Light, in lux | 0x23, 0x5C |
+| `Ina219` | A load's current and power, and its bus voltage | 0x40 to 0x4F |
+| `Ads1115` | Four analog inputs, 16 bits (an ADS1015 too) | 0x48 to 0x4B |
+
+### BMP280 and BME280 (pressure, temperature, humidity)
+
+Bosch's BMP280 (temperature and pressure) and BME280 (and humidity), at 0x76 (SDO to GND, the purple GY-BMP280
+modules) or 0x77 (SDO high, Adafruit's): `Open` tells them apart by the chip id (0x58, 0x60: many boards sold as a
+"BME280" carry a BMP280), resets the chip and reads its trimming; each `Read` is one forced measurement (x1
+oversampling, about 9 ms, 12 ms on a BME280) read in one transfer and worked out by the datasheets' 32-bit integer code
+on every chip: no 64-bit arithmetic, and C#'s 32-bit integers give the same numbers on an Uno as on a Pico.
+
+```csharp
+new Bme280(bus, address = 0x76); Open(); Read(); HasHumidity;
+CelsiusHundredths (2508), Pascals (100656), HumidityHundredths (5499); Celsius, Hectopascals, Humidity (NaN on a BMP280)
+```
+
+### MPU-6050 (acceleration, rotation)
+
+InvenSense's MPU-6050 (the GY-521 modules), at 0x68 (AD0 low) or 0x69 (AD0 high: beside a DS1307, at 0x68 too):
+`Open` reads WHO_AM_I (any answer will do: clones answer 0x70, 0x71, 0x73 or 0x98, and `Id` keeps it), wakes the chip
+on its gyroscope's PLL and sets both ranges in one transfer; each `Read` takes the 14 bytes of one sample in one.
+
+```csharp
+new Mpu6050(bus, address = 0x68); Open(accelG = 2, gyroDegrees = 250); Read(); Id; AccelRange; GyroRange;
+AccelX..Z, GyroX..Z, Temperature (raw); MilliG(raw), MilliDegreesPerSecond(raw), CelsiusHundredths; G(raw), DegreesPerSecond(raw), Celsius
+```
+
+### AHT20 (temperature, humidity)
+
+Aosong's AHT20, at 0x38, which it cannot change (also on the "AHT20 + BMP280" boards, whose BMP280 is at 0x77): `Open`
+waits its 40 ms after power-up and initializes it when its status says it is not calibrated; each `Read` sends
+0xAC 0x33 0x00, waits 80 ms and reads the seven bytes (again while it is busy, up to five times), their CRC checked.
+
+```csharp
+new Aht20(bus); Open(); Read();
+CelsiusHundredths, HumidityHundredths; Celsius, Humidity
+```
+
+### SHT31 (temperature, humidity)
+
+Sensirion's SHT31 (an SHT30 or SHT35 too), at 0x44 (ADDR low) or 0x45: `Open` resets it and reads its status, its CRC
+checked; each `Read` is one measurement of high repeatability without clock stretching (0x24 0x00, 15 ms), six bytes,
+a CRC for each pair; `Heater` turns its heater on or off.
+
+```csharp
+new Sht31(bus, address = 0x44); Open(); Read(); Heater(on);
+CelsiusHundredths, HumidityHundredths; Celsius, Humidity
+```
+
+### BH1750 (light)
+
+ROHM's BH1750 (the GY-302 modules), at 0x23 (ADDR low or not wired) or 0x5C: `Open` powers it on and starts it
+measuring continuously at 1 lx, and waits the 180 ms of its first measurement; each `Read` takes the latest, in one
+transfer and with no wait.
+
+```csharp
+new Bh1750(bus, address = 0x23); Open(); Read();
+Lux (the count / 1.2, rounded: 0x8390 is 28067 lx, the datasheet's example), Count
+```
+
+### INA219 (current, power)
+
+TI's INA219, at 0x40 (A0 and A1 to GND; up to 0x4F; 0x40 is a PCA9685's address too), with a shunt resistor in the
+load's supply (100 mΩ on the common modules): `Open` writes the configuration (a 32 V bus, the smallest shunt range that
+holds the largest current, 12-bit conversions, continuous: 0x399F for 100 mΩ and 3.2 A) and the calibration (4096 for
+steps of 100 µA, as Adafruit's 32 V / 2 A setting); each `Read` writes the calibration again (a reset clears it) and
+reads the bus and shunt voltages, the current and the power.
+
+```csharp
+new Ina219(bus, address = 0x40, shuntMilliohms = 100, maxMilliamps = 3200); Open(); Read();
+BusMillivolts, ShuntMicrovolts, Milliamps, Milliwatts; Volts, Amps, Watts
+```
+
+### ADS1115 (analog inputs over I2C)
+
+TI's ADS1115 (16 bits, four inputs; an ADS1015 reads the same numbers, in steps of 16), at 0x48 (ADDR to GND), 0x49
+(VDD), 0x4A (SDA) or 0x4B (SCL): each reading is one single-shot conversion at 128 samples a second (about 10 ms), in
+the range the constructor chose (±6.144, 4.096, 2.048, 1.024, 0.512 or 0.256 V; an input must still stay between GND
+and VDD).
+
+```csharp
+new Ads1115(bus, address = 0x48, range = 4096); Open(); Range;
+Read(channel) (8000 for 1 V at ±4.096 V), ReadDifferential(positive, negative), Millivolts(channel); Volts(channel)
+```
 
 ### SD card
 
@@ -3470,7 +3595,7 @@ interpreter's against them in
 | `src/ChipSharp.Image.Uf2`, `src/ChipSharp.Image.Hex`, `src/ChipSharp.Image.Bin`, `src/ChipSharp.Build`, `src/ChipSharp.Cli` | The `.uf2`, `.hex` and `.bin` (the raw flash, from its origin) images, the build pipeline, and the `chipsharp` command |
 | `src/ChipSharp.Flasher.*` | The flashers: `Avrdude` (the Uno), `Uf2Copy` (the Pico), `EasyPdkProg` (the PFS154), `Stm8Flash` (the STM8S103), `WchLink` (the CH32V003: wlink and minichlink, through a WCH-LinkE), and `Shared`, what those that run a programmer's tool share (finding and running it, the serial ports and USB devices plugged in, with their interfaces' drivers) |
 | `src/ChipSharp.Hardware` | The library programs reference for pins, timing, the clock, registers, interrupts, serial ports, analog inputs, PWM and the I2C and SPI buses |
-| `src/ChipSharp.Components` | Drivers of parts connected to a chip (the character LCD, the 7-segment display, the DS1307 real-time clock), plain C# that ChipSharp compiles with the program |
+| `src/ChipSharp.Components` | Drivers of parts connected to a chip (the character LCD, the 7-segment display, the DS1307 real-time clock, the I2C sensors), plain C# that ChipSharp compiles with the program |
 | `src/ChipSharp.Abstractions`, `src/ChipSharp.Targets` | The contracts (code generator, toolchain, image, runtime) and the target files' reader |
 | `targets/arch`, `chip`, `board` | Target files |
 | `samples`, `examples`, `tests`, `tools/rp2040-sim`, `tools/avr-sim` | See above |
