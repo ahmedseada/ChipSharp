@@ -43,12 +43,10 @@ namespace ChipSharp.Components;
 /// 0 to 15, counts are kept within 0 to 4096, and a board made with <c>default</c> (no address) answers nothing.
 /// </para>
 /// <para>
-/// How it is proven: on .NET, <see cref="Prescale"/>, <see cref="Ticks"/> and <see cref="Counts"/> (121 for 50 Hz, 5
-/// for 1000 Hz, 3 and 255 at the ends; 307 ticks for 1500 us; the always-on and always-off bits) against equation 1;
-/// built for the Pico, the Uno, the CH32V003 and the ESP32-C5 within its size; and run end to end on the Pico, the Uno
-/// and the ESP32-C5 with the simulators' BMP280 model at 0x40 as its register file (256 registers behind a pointer that
-/// goes up by one each byte): the bus log shows <see cref="Open"/>'s sequence and <c>write 06 00 00 33 01</c> for
-/// channel 0 at 1500 us (307 is 0x133). No model makes the pulses: their timing is the datasheet's.
+/// How it is proven, for now: on .NET, <see cref="Prescale"/>, <see cref="Ticks"/> and <see cref="Counts"/> (121 for 50
+/// Hz, 5 for 1000 Hz, 3 and 255 at the ends, equation 1 for every frequency; 307 ticks for 1500 us; the always-on and
+/// always-off bits) against the datasheet; and <c>chipsharp check</c> passes it, with no heap, in a program for the Uno
+/// (on the PC too). Builds, sizes and runs on each chip, in the simulators and on boards, come later.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="I2c.Write"/> and <see cref="Timing.DelayMicroseconds"/>: ChipSharp compiles what a program

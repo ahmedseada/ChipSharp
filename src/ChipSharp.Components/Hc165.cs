@@ -40,10 +40,10 @@ namespace ChipSharp.Components;
 /// set a flag.
 /// </para>
 /// <para>
-/// How it is proven: on .NET, <see cref="Inputs"/> and <see cref="Bit"/> (the inputs of a chain, nearest chip first)
-/// against the datasheet's order; built for the Pico, the Uno, the CH32V003 and the ESP32-C5 within its size; and run
-/// on the simulated Pico and Uno to show SH/LD going low and high before the first clock in the pins' log. No simulator
-/// has a 74HC165, so the bits it reads there are 0: the order of the bits is proven on .NET only.
+/// How it is proven, for now: on .NET, <see cref="Inputs"/> and <see cref="Bit"/> (the inputs of a chain, nearest chip
+/// first, H first) against a model of the datasheet's function table, bit by bit; and <c>chipsharp check</c> passes it,
+/// with no heap, in a program for the Uno (on the PC too). Builds, sizes and runs on each chip, in the simulators and
+/// on boards, come later.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="Spi.Read"/>, <see cref="Pin.Read"/>, <see cref="Pin.Write"/> and

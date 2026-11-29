@@ -48,13 +48,11 @@ namespace ChipSharp.Components;
 /// wrong for a CR2032: take the resistor off, or use an LIR2032.
 /// </para>
 /// <para>
-/// How it is proven: on .NET, <see cref="ToRegisters"/>, <see cref="FromRegisters"/>, <see cref="AlarmRegisters"/> and
-/// <see cref="Quarters"/> (BCD, the 12-hour form, the Century bit, the alarm's mask bits, the temperature of 0x19, 0x40
-/// and 0xF5, 0xC0) against the datasheet; built for the Pico, the Uno, the CH32V003 and the ESP32-C5 within its size;
-/// and its time run end to end on the simulators' DS1307 (the same seven registers at 0x00) on the Pico, the Uno and
-/// the ESP32-C5: <see cref="Read"/> gives the time the model keeps, <see cref="Write"/> sets it. That model's 0x0E to
-/// 0x12 are RAM, so there <see cref="LostPower"/> reads false and the temperature 0: those, the alarm and the status
-/// bits are proven on .NET and by the bytes on the bus.
+/// How it is proven, for now: on .NET, <see cref="ToRegisters"/>, <see cref="FromRegisters"/>, <see
+/// cref="AlarmRegisters"/> and <see cref="Quarters"/> (BCD, the 12-hour form, the Century bit, the alarm's mask bits,
+/// the temperature of 0x19, 0x40 and 0xF5, 0xC0) against the datasheet; and <c>chipsharp check</c> passes it, with no
+/// heap, in a program for the Uno (on the PC too). Builds, sizes and runs on each chip, in the simulators and on
+/// boards, come later.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="I2c.WriteRead"/> and <see cref="I2c.Write"/>: ChipSharp compiles what a program calls of

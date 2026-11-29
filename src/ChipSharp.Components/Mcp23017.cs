@@ -48,13 +48,9 @@ namespace ChipSharp.Components;
 /// <c>default</c> (no address) answers nothing. 0x20 to 0x27 are the PCF8574's addresses too.
 /// </para>
 /// <para>
-/// How it is proven: on .NET, <see cref="Register"/>, <see cref="Bit"/> and <see cref="With"/> (each of the 16 pins'
-/// registers and bits) against table 3-3; built for the Pico, the Uno, the CH32V003 and the ESP32-C5 within its size;
-/// and run end to end on the Pico, the Uno and the ESP32-C5 with the simulators' BMP280 model at 0x20 as its register
-/// file (256 registers behind a pointer that goes up by one each byte, which reads back what was written, as the
-/// MCP23017's registers below 0x16 do): the bus log shows the bytes each method writes (<c>write 00 fe</c>, IODIRA,
-/// for <c>Output(0)</c>; <c>write 14 01</c>, OLATA, for <c>Write(0, true)</c>), and <see cref="ReadPorts"/> reads back
-/// what was written to GPIOA and GPIOB. A model's GPIO is not a pin's level: the inputs are proven on .NET.
+/// How it is proven, for now: on .NET, <see cref="Register"/>, <see cref="Bit"/> and <see cref="With"/> (each of the 16
+/// pins' registers and bits) against table 3-3; and <c>chipsharp check</c> passes it, with no heap, in a program for
+/// the Uno (on the PC too). Builds, sizes and runs on each chip, in the simulators and on boards, come later.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="I2c.Write"/> and <see cref="I2c.WriteRead"/>: ChipSharp compiles what a program calls of it
@@ -247,7 +243,7 @@ public struct Mcp23017
     {
         Span<byte> register = stackalloc byte[2];
         register[0] = (byte)Register(portA, pin);
-        register[1] = (byte)(value >> (8 * ((pin >> 3) & 1)));
+        register[1] = (byte)(pin < 8 ? value : value >> 8);
         return Send(register);
     }
 

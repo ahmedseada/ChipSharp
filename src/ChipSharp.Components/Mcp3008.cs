@@ -37,11 +37,10 @@ namespace ChipSharp.Components;
 /// reads -1. Its own chip select keeps it off the bus between readings, as other devices on the bus need.
 /// </para>
 /// <para>
-/// How it is proven: on .NET, <see cref="Command"/> and <see cref="Decode"/> (the frame for every input, and the bits
-/// of the answer) against the datasheets' figures; built for the Pico, the Uno, the CH32V003 and the ESP32-C5 within
-/// its size; and run on the simulated Pico against the simulators' SPI loopback, which shows the frames sent and CS
-/// low around each in the pins' log. No simulator has an MCP3008, so its readings there are not real ones: the
-/// numbers are proven on .NET only.
+/// How it is proven, for now: on .NET, <see cref="Command"/> and <see cref="Decode"/> (the frame for every input of
+/// both chips, and the bits of the answer) against a model of the datasheets' figure 6-1, bit by bit; and <c>chipsharp
+/// check</c> passes it, with no heap, in a program for the Uno (on the PC too). Builds, sizes and runs on each chip, in
+/// the simulators and on boards, come later.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="Spi.Transfer"/>, <see cref="Pin.Output"/> and <see cref="Pin.Write"/>: ChipSharp compiles

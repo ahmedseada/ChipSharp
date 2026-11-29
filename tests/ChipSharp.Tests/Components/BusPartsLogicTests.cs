@@ -23,7 +23,8 @@ namespace ChipSharp.Tests.Components;
 /// counts. What they do before they are set up, or made with default, which reaches no hardware; what reaches
 /// ChipSharp.Hardware, which throws here. And in a program for the Uno (no heap): <c>chipsharp check</c> clean, no
 /// heap, only what the program calls compiled, over the bus and pin functions of the runtime only.
-/// (<see cref="Pico.BusPartsLibraryTests"/> builds them for each chip; the simulator tests run them.)
+/// These are the parts' only tests for now: builds, sizes and runs on each chip, in the simulators and on boards, come
+/// later.
 /// </summary>
 public sealed class BusPartsLogicTests
 {
@@ -38,7 +39,7 @@ public sealed class BusPartsLogicTests
         Assert.Equal(8, Unsafe.SizeOf<Hc595>());
         Assert.Equal(4, Unsafe.SizeOf<Hc165>());
         Assert.Equal(3, Unsafe.SizeOf<Mcp3008>());
-        Assert.Equal(3, Unsafe.SizeOf<At24c>());
+        Assert.Equal(4, Unsafe.SizeOf<At24c>());
         Assert.Equal(3, Unsafe.SizeOf<Pcf8574>());
         Assert.Equal(8, Unsafe.SizeOf<Mcp23017>());
         Assert.Equal(6, Unsafe.SizeOf<Pca9685>());

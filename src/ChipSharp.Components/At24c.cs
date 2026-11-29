@@ -36,19 +36,17 @@ namespace ChipSharp.Components;
 /// has changed. WP (write protect) to GND, as most modules have it.
 /// </para>
 /// <para>
-/// A readonly struct of 3 bytes, no heap: several memories at once, on a chip without a heap too. A write uses 130
+/// A readonly struct of 4 bytes, no heap: several memories at once, on a chip without a heap too. A write uses 130
 /// bytes of the stack for a page and its address. Nothing allocates and nothing stops the program: an address or a
 /// length outside the memory, a size that is not one of an AT24C (128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768
 /// or 65536), or a memory made with <c>default</c> makes the methods say false (-1). The DS3231 "ZS-042" modules have
 /// an AT24C32 at 0x57 (their A0 to A2 pulled high).
 /// </para>
 /// <para>
-/// How it is proven: on .NET, <see cref="PageSize"/>, <see cref="Chunk"/>, <see cref="DeviceAddress"/> and
-/// <see cref="Header"/> (the page splits for every page size, the 24C16's device addresses, the address bytes) against
-/// the datasheets; built for the Pico, the Uno, the CH32V003 and the ESP32-C5 within its size; and run end to end on
-/// the Pico, the Uno and the ESP32-C5 with the simulators' BMP280 model at 0x50 as a 24C02 (256 registers behind a
-/// pointer that goes up by one each byte, the same as a 24C02's memory below 0xD0): 20 bytes written at 0x10 go as
-/// three pages (8, 8 and 4) and read back as written; and the bus log of a write to a 2-byte-address part.
+/// How it is proven, for now: on .NET, <see cref="PageSize"/>, <see cref="Chunk"/>, <see cref="DeviceAddress"/> and
+/// <see cref="Header"/> (the page splits for every page size and start, the 24C04 to 24C16's device addresses, the
+/// address bytes) against the datasheets; and <c>chipsharp check</c> passes it, with no heap, in a program for the Uno
+/// (on the PC too). Builds, sizes and runs on each chip, in the simulators and on boards, come later.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="I2c.Write"/>, <see cref="I2c.WriteRead"/>, <see cref="I2c.Probe"/> and
@@ -69,6 +67,7 @@ public readonly struct At24c
     private readonly byte _bus;
     private readonly byte _address;            // the device address of the memory's first byte
     private readonly byte _bits;               // the size as a power of two, 7 to 16; 0 for no memory
+    private readonly byte _page;               // the page size, 8 to 128; 0 for no memory
 
     /// <summary>
     /// An AT24C of <paramref name="size"/> bytes (4096 for an AT24C32) at <paramref name="address"/> (0x50 to 0x57; the
@@ -79,8 +78,9 @@ public readonly struct At24c
     {
         _bus = (byte)bus;
         _address = (byte)(address & 0x7F);
+        _page = (byte)PageSize(size);
         _bits = 0;
-        for (var bits = 7; bits <= 16; bits++)
+        for (var bits = 7; _page != 0 && bits <= 16; bits++)
         {
             if (size == 1 << bits)
             {
@@ -110,16 +110,16 @@ public readonly struct At24c
         }
 
         // the parts of one address byte, a block of 256 at a time, as each block is a device address of its own; the
-        // others in one go (no read is longer than the 64 KB of the largest)
-        var block = _bits <= 11 ? 256 : 1 << 16;
+        // others in one go
+        var size = Size;
+        var block = size <= 2048 ? 256 : size;
         Span<byte> header = stackalloc byte[2];
-        var done = 0;
-        while (done < data.Length)
+        for (var done = 0; done < data.Length;)
         {
             var at = address + done;
             var length = Chunk(at, data.Length - done, block);
-            var bytes = Header(at, Size, header);
-            if (!I2c.WriteRead(_bus, DeviceAddress(_address, at, Size), header[..bytes], data.Slice(done, length)))
+            var bytes = Header(at, size, header);
+            if (!I2c.WriteRead(_bus, DeviceAddress(_address, at, size), header[..bytes], data.Slice(done, length)))
             {
                 return false;
             }
@@ -149,16 +149,19 @@ public readonly struct At24c
             return false;
         }
 
-        var page = PageSize(Size);
+        var size = Size;
         Span<byte> transfer = stackalloc byte[Largest];
-        var done = 0;
-        while (done < data.Length)
+        for (var done = 0; done < data.Length;)
         {
             var at = address + done;
-            var length = Chunk(at, data.Length - done, page);
-            var bytes = Header(at, Size, transfer);
-            data.Slice(done, length).CopyTo(transfer[bytes..]);
-            var device = DeviceAddress(_address, at, Size);
+            var length = Chunk(at, data.Length - done, _page);
+            var bytes = Header(at, size, transfer);
+            for (var i = 0; i < length; i++)
+            {
+                transfer[bytes + i] = data[done + i];
+            }
+
+            var device = DeviceAddress(_address, at, size);
             if (!I2c.Write(_bus, device, transfer[..(bytes + length)]) || !Stored(device))
             {
                 return false;

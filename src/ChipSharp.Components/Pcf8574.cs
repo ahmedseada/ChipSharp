@@ -33,11 +33,9 @@ namespace ChipSharp.Components;
 /// nothing. 0x20 to 0x27 are the MCP23017's too, and 0x27 and 0x3F the LCD backpacks' (which <see cref="Lcd"/> drives).
 /// </para>
 /// <para>
-/// How it is proven: on .NET, <see cref="With"/> and <see cref="Bit"/> (one pin's bit in the byte) against the
-/// datasheet; built for the Pico, the Uno, the CH32V003, the STM8S103 and the ESP32-C5 within its size; and run on the
-/// simulated Pico, Uno and ESP32-C5 against the simulators' LCD backpack at 0x27 (a PCF8574 that takes every byte),
-/// where the bus log shows each byte written (<c>I2C0 0x27 write f0</c>), and against an empty address, which says
-/// false. That model's reads give nothing real: the inputs are proven on .NET.
+/// How it is proven, for now: on .NET, <see cref="With"/> and <see cref="Bit"/> (each pin's bit in the byte) against
+/// the datasheet; and <c>chipsharp check</c> passes it, with no heap, in a program for the Uno (on the PC too). Builds,
+/// sizes and runs on each chip, in the simulators and on boards, come later.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="I2c.Write"/> and <see cref="I2c.Read"/>: ChipSharp compiles what a program calls of it with

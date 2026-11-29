@@ -2163,7 +2163,7 @@ PC have (the Uno, the CH32V003, the PFS154 and the STM8S103 have none). A progra
 | Type objects | `typeof(X)`, `typeof(T)`: `Name`, `FullName`, `Namespace`, `ToString()` as .NET 10 writes them, `==`, `IsValueType`, `IsArray`, `IsEnum`, `IsClass`, `IsInterface`, `IsPrimitive`, `IsGenericType` (constant objects in flash) |
 | Math | `Math` and `MathF`: trigonometry (`Sin`, `Cos`, `Tan`, `SinCos`, `Asin`, `Acos`, `Atan`, `Atan2`), hyperbolic functions and their inverses, `Exp`, `Log` (in any base), `Log2`, `Log10`, `Pow`, `Sqrt`, `Cbrt`; `Floor`, `Ceiling`, `Truncate`, `Round` (to digits, by every `MidpointRounding`), `Clamp`, `Sign`, `Abs`, `Min`, `Max`, `MinMagnitude`, `MaxMagnitude`, `CopySign`, `FusedMultiplyAdd`, `IEEERemainder`, `ScaleB`, `ILogB`, `BitIncrement`, `BitDecrement`, the reciprocal estimates, `E`, `PI`, `Tau`; for every whole-number type `Abs`, `Min`, `Max`, `Clamp`, `Sign`, `DivRem`, and `BigMul`; `double.Sin(x)` and the like, and generic math over float types (`T.Sqrt`, `T.Sin`, ...). The exact ones give .NET's bits; the transcendental ones the same bits on the PC and the Pico, and .NET's but for the last bit of a few results (see [differences](#where-a-program-behaves-differently)). A program links only the functions it calls (`Math.Sin`: 9 KB on the Pico) |
 | Library | `Console.Write` and `WriteLine`; `TimeSpan` (factories in any unit, parts, totals, arithmetic, comparisons); `DateTime`, `DateOnly` and `TimeOnly` (parts, arithmetic, comparisons, `TryFormat` into a span), `DateTime.Now`, `Stopwatch.GetTimestamp` and `GetElapsedTime`, `Environment.TickCount` (see [Date and time](#date-and-time)); `System.Array`: `Copy`, `ConstrainedCopy`, `CopyTo`, `Clear`, `Fill`, `IndexOf`, `LastIndexOf`, `Reverse`, and `Sort` and `BinarySearch` of numbers, bools and structs that implement `IComparable<T>` |
-| Hardware | `ChipSharp.Hardware`: `Pin` (`Output`, `Input`, `Write`, `Read`, `Toggle`, `Watch`, `WatchRising`, `WatchFalling`, `Unwatch`), `Timing` (`Delay(TimeSpan)`, `DelayMilliseconds`, `DelayMicroseconds`, `EveryMilliseconds`, `EveryMicroseconds`, `AfterMilliseconds`, `AfterMicroseconds`, `Stop`), `Registers.Read` and `Write`, `Clock.Start`, and `[Interrupt]` methods (see [Interrupts](#interrupts)); the serial ports and the console's input, the analog inputs, the PWM outputs and the I2C and SPI buses: `Uart` (and `Console.Read`), `Adc`, `Pwm`, `I2c` and `Spi`; and `ChipSharp.Components`, the parts connected to the chip: `Lcd`, `SevenSegment` and `Ds1307` (see [Hardware](#hardware)) |
+| Hardware | `ChipSharp.Hardware`: `Pin` (`Output`, `Input`, `Write`, `Read`, `Toggle`, `Watch`, `WatchRising`, `WatchFalling`, `Unwatch`), `Timing` (`Delay(TimeSpan)`, `DelayMilliseconds`, `DelayMicroseconds`, `EveryMilliseconds`, `EveryMicroseconds`, `AfterMilliseconds`, `AfterMicroseconds`, `Stop`), `Registers.Read` and `Write`, `Clock.Start`, and `[Interrupt]` methods (see [Interrupts](#interrupts)); the serial ports and the console's input, the analog inputs, the PWM outputs and the I2C and SPI buses: `Uart` (and `Console.Read`), `Adc`, `Pwm`, `I2c` and `Spi`; and `ChipSharp.Components`, the parts connected to the chip: `Lcd`, `SevenSegment` and `Ds1307`, and `Hc595`, `Hc165`, `Mcp3008`, `Ds3231`, `At24c`, `Pcf8574`, `Mcp23017` and `Pca9685` (see [Hardware](#hardware)) |
 | Failures | Where .NET throws (an index outside an array, a whole number divided by zero, `int.MinValue / -1`, a `TimeSpan` too long, a field of null, a cast that fails, ...), the program stops with the message .NET prints: on standard error with exit code 1 on the PC, over the console's serial port (the Pico's UART0, the Uno's USART0) and then at a breakpoint on a chip |
 
 ### On the PFS154 and the STM8S103
@@ -2845,6 +2845,129 @@ answer, `Read` gives `default(DateTime)` (1 January 0001), as it does for regist
 2.5 KB of flash with the DateTime code it calls and 8 bytes of RAM; a transfer takes about 1 ms at 100 kHz. A real
 DS1307 is a 5 V part: it keeps time from its supply only at 4.5 V or more (VBUS), and its module's pull-ups then take
 SDA and SCL to 5 V: take them off, use a level shifter, or a DS3231, which runs on 3.3 V and has the same registers.
+
+### 74HC595 shift register
+
+`Hc595` in `ChipSharp.Components`, a struct of 8 bytes: eight outputs (Q0 to Q7) over SPI (mode 0, up to 8 MHz) with a
+latch pin of the program's, or on any three pins with no SPI; up to four in a chain, the first byte sent ending in the
+farthest chip. It keeps what it sent, so one output changes alone; `SevenSegment.Pattern` is the byte for a display on
+Q0 to Q7.
+
+```csharp
+var leds = new Hc595(bus: 0, latch: 17, count: 1);  // or Hc595.Pins(data: 2, clock: 3, latch: 4, count: 1)
+leds.Write(0x81); leds.Write(3, true); leds.Write(bytes); uint q = leds.Outputs;   // bytes[0]: the nearest chip
+```
+
+Chips: every board with SPI, or any three pins. Size: to be measured. Proven on .NET
+(`tests/ChipSharp.Tests/Components/BusPartsLogicTests.cs`): a chain's bits and bytes against a model of the datasheet's
+function table, bit by bit; `chipsharp check` passes it with no heap in a program for the Uno. Builds and runs on each
+chip, in the simulators and on boards, come later.
+
+### 74HC165 shift register
+
+`Hc165`, a readonly struct of 4 bytes: eight inputs (A to H) over SPI (mode 0; a bus of its own, as its QH always
+drives) or on any three pins; up to four in a chain, the nearest chip's byte first. The load waits 1 us, so an interrupt
+handler cannot read it.
+
+```csharp
+var keys = new Hc165(bus: 1, load: 13, count: 1);   // or Hc165.Pins(data: 5, clock: 6, load: 7, count: 1)
+byte inputs = keys.Read(); keys.Read(bytes); uint all = keys.ReadAll(); bool h2 = Hc165.Bit(all, 15);
+```
+
+Chips: every board with SPI, or any three pins. Size: to be measured. Proven on .NET: a chain's bits (H first, the
+nearest chip first) against a model of the datasheet's function table, bit by bit; `chipsharp check` passes it with no
+heap for the Uno. Builds and runs on each chip, in the simulators and on boards, come later.
+
+### MCP3008 analog inputs
+
+`Mcp3008`, a readonly struct of 3 bytes: an MCP3008 (eight inputs, 10 bits) or an MCP3208 (12 bits) on SPI (mode 0, 1 MHz
+at 3.3 V, up to 3.6 MHz at 5 V) with a chip select of its own; single-ended inputs or differential pairs; -1 for an input
+it does not have.
+
+```csharp
+var adc = new Mcp3008(bus: 0, cs: 17, twelveBits: false);
+int raw = adc.Read(0); int pair = adc.ReadDifferential(1); int mv = adc.Millivolts(2, 3300);
+```
+
+Chips: every board with SPI. Size: to be measured. Proven on .NET: the frame for every input of both chips and the bits
+of the answer, against a model of the datasheets' figure 6-1, bit by bit; `chipsharp check` passes it with no heap for
+the Uno. Builds and runs on each chip, in the simulators and on boards, come later.
+
+### Real-time clock (DS3231)
+
+`Ds3231`, a static class as `Ds1307` (one clock at a time): the DS1307's more exact sibling at 0x68, on 3.3 V or 5 V,
+with the same seven time registers, the Century bit (2100 to 2199), OSF (`LostPower`: the time is not to be trusted;
+`Write` clears it), a daily alarm on INT/SQW and a thermometer in quarters of a degree.
+
+```csharp
+if (Ds3231.Open(1) && !Ds3231.LostPower) Clock.Start(Ds3231.Read()); else Ds3231.Write(new DateTime(2026, 11, 29, 12, 0, 0));
+Ds3231.Alarm(6, 30, 0); bool fired = Ds3231.AlarmFired(); int quarters = Ds3231.CelsiusQuarters; double c = Ds3231.Celsius;
+```
+
+Chips: every board with I2C but the STM8S103 (its `DateTime` code, as the DS1307's, does not fit 8 KB). Size: to be
+measured. Proven on .NET: the registers both ways (BCD, the 12-hour form, the Century bit), the alarm's mask bits and
+the temperature's two's complement, against the datasheet; `chipsharp check` passes it with no heap for the Uno. Builds
+and runs on each chip, in the simulators and on boards, come later.
+
+### EEPROM (AT24C)
+
+`At24c`, a readonly struct of 4 bytes: the AT24C01 to AT24C512 at 0x50 to 0x57, given their size in bytes; one address
+byte up to 2 KB (the block in the device address), two from 4 KB. Writes split at the pages and wait for each to be
+stored (5 ms at most), so an interrupt handler cannot call them; each byte takes about a million writes.
+
+```csharp
+var memory = new At24c(bus: 0, address: 0x57, size: 4096);   // the AT24C32 on a DS3231 module
+memory.Open(); memory.Write(0x0100, bytes); memory.Read(0x0100, bytes); memory.Write(0x10, 42); int b = memory.Read(0x10);
+```
+
+Chips: every board with I2C. Size: to be measured. Proven on .NET: the page splits for every page size and start, the
+24C04 to 24C16's device addresses and the address bytes, against the datasheets; `chipsharp check` passes it with no
+heap for the Uno. Builds and runs on each chip, in the simulators and on boards, come later.
+
+### I/O expander (PCF8574)
+
+`Pcf8574`, a struct of 3 bytes: eight quasi-bidirectional pins at 0x20 to 0x27 (the PCF8574A at 0x38 to 0x3F), a 1 an
+input or a weak high, a 0 driven low; it keeps the byte it wrote, so one pin changes alone. `Lcd` keeps its own code
+for the PCF8574 of an LCD's backpack.
+
+```csharp
+var port = new Pcf8574(bus: 0, address: 0x20);
+port.Open(); port.Write(0xF0); port.Write(0, false); int levels = port.Read(); bool p7 = port.Read(7);
+```
+
+Chips: every board with I2C, the STM8S103 too. Size: to be measured. Proven on .NET: each pin's bit in the byte, against
+the datasheet; `chipsharp check` passes it with no heap for the Uno. Builds and runs on each chip, in the simulators and
+on boards, come later.
+
+### I/O expander (MCP23017)
+
+`Mcp23017`, a struct of 8 bytes: sixteen pins (GPA0 to GPB7 as 0 to 15) at 0x20 to 0x27, each an input with or without
+its pull-up or a push-pull output, all sixteen at once (`WritePorts`, `ReadPorts`), and a change interrupt
+(`WatchChanges`, `Changed`); GPA7 and GPB7 are outputs only on today's chips, so `Input` refuses them.
+
+```csharp
+var pins = new Mcp23017(bus: 0, address: 0x20);
+pins.Open(); pins.Output(0); pins.Write(0, true); pins.Input(8, pullUp: true); bool level = pins.Read(8);
+```
+
+Chips: every board with I2C. Size: to be measured. Proven on .NET: each of the 16 pins' registers and bits, against the
+datasheet's table 3-3; `chipsharp check` passes it with no heap for the Uno. Builds and runs on each chip, in the
+simulators and on boards, come later.
+
+### PWM board (PCA9685)
+
+`Pca9685`, a struct of 6 bytes: sixteen 12-bit PWM outputs at one frequency (24 to 1526 Hz) at 0x40, the chip of the
+16-channel servo boards. `Open` waits 500 us for its oscillator, which can be given as measured (boards run at 23 to
+27 MHz), so an interrupt handler cannot call it.
+
+```csharp
+var servos = new Pca9685(bus: 0, address: 0x40);
+servos.Open(50); servos.Pulse(0, 1500); servos.Duty(15, 1024); servos.Off(0);   // Duty in 4096ths; 4096 always on
+```
+
+Chips: every board with I2C. Size: to be measured. Proven on .NET: the prescale (equation 1, for every frequency), a
+pulse's ticks and a channel's counts with the always-on and always-off bits, against the datasheet; `chipsharp check`
+passes it with no heap for the Uno. Builds and runs on each chip, in the simulators and on boards, come later.
 
 ### Buses in the simulator
 

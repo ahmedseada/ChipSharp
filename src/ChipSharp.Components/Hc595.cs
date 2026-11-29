@@ -46,11 +46,10 @@ namespace ChipSharp.Components;
 /// stops the program: an output outside the chain is ignored.
 /// </para>
 /// <para>
-/// How it is proven: on .NET, <see cref="Shift"/>, <see cref="Set"/> and <see cref="Byte"/> (what a chain shows after
-/// each byte, which byte goes first) against the datasheet's order; built for the Pico, the Uno, the CH32V003, the
-/// STM8S103 and the ESP32-C5 within its size; and run end to end on the simulators' 74HC595 (an SPI device of one
-/// chip that reports Q0 to Q7 when the latch rises) on the Pico, the Uno, the CH32V003, the STM8 and the ESP32-C5, the
-/// pin-by-pin way from the pins' log (SER's level at each SRCLK rise).
+/// How it is proven, for now: on .NET, <see cref="Shift"/>, <see cref="Set"/> and <see cref="Byte"/> (what a chain
+/// shows after each byte, which byte goes first) against a model of the datasheet's function table, bit by bit; and
+/// <c>chipsharp check</c> passes it, with no heap, in a program for the Uno (on the PC too). Builds, sizes and runs on
+/// each chip, in the simulators and on boards, come later.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="Spi.Write"/>, <see cref="Pin.Output"/> and <see cref="Pin.Write"/>: ChipSharp compiles what
@@ -170,8 +169,9 @@ public struct Hc595
     /// </summary>
     public static uint Shift(uint outputs, byte value, int count)
     {
-        var kept = count >= 4 ? outputs << 8 : count <= 1 ? 0 : (outputs << 8) & ((1u << (8 * count)) - 1);
-        return kept | value;
+        // a shift by a constant and masks of constants: a shift by a number worked out is a loop on the small chips
+        var chain = count <= 1 ? 0xFFu : count == 2 ? 0xFFFFu : count == 3 ? 0xFF_FFFFu : 0xFFFF_FFFFu;
+        return ((outputs << 8) | value) & chain;
     }
 
     /// <summary>
@@ -189,7 +189,7 @@ public struct Hc595
         return high ? outputs | bit : outputs & ~bit;
     }
 
-    /// <summary>The byte of the chip <paramref name="chip"/> (0 the nearest) in <paramref name="outputs"/>.</summary>
+    /// <summary>The byte of the chip <paramref name="chip"/> (0 the nearest, to 3) in <paramref name="outputs"/>.</summary>
     public static byte Byte(uint outputs, int chip) => (byte)(outputs >> (8 * (chip & 3)));
 
     /// <summary>Shifts one byte in, most significant bit first, over SPI or on the pins.</summary>
