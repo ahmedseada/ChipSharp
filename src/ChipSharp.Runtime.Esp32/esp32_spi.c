@@ -10,8 +10,8 @@
 // (MISO reads 0: the matrix's constant 0, input 0x30).
 //
 //   ChipSharp_Runtime_SpiOpen       Spi.Open: the controller reset, its clock from the APB at the frequency asked for (the
-//                                   nearest at or below: 77 Hz to 40 MHz on the bus's IO MUX pins, to 20 MHz through the
-//                                   GPIO matrix), the mode, and the pins
+//                                   nearest at or below: 77 Hz to 40 MHz on the bus's IO MUX pins; through the GPIO
+//                                   matrix to 13.3 MHz with an rx pin, to 20 MHz without), the mode, and the pins
 //   ChipSharp_Runtime_SpiWrite      Spi.Write: the bytes out, what comes back dropped
 //   ChipSharp_Runtime_SpiRead       Spi.Read: the bytes in, zeros out
 //   ChipSharp_Runtime_SpiTransfer   Spi.Transfer: the bytes out and in at once
@@ -26,14 +26,17 @@
 //
 // The clock is the APB over SPI_CLOCK's CLKDIV_PRE (1 to 8192) times CLKCNT_N (2 to 64), or the APB itself
 // (CLK_EQU_SYSCLK), with CLKCNT_H half of N and CLKCNT_L N (an even duty cycle: spi_ll_master_cal_clock, which rounds to
-// the nearest; this runtime picks the nearest at or below, as the contract has it). Through the GPIO matrix a signal comes
-// about 25 ns late (gpio_ll.h GPIO_LL_MATRIX_DELAY_NS): a full-duplex read then needs the MISO sampled an APB cycle late
-// once the SPI clock is half the APB or faster, which only dummy cycles could give and full duplex has none, so ESP-IDF
-// refuses such clocks (spi_hal_cal_clock_conf: "The clock_speed_hz should less than ..."; 26.7 MHz at its 80 MHz APB). At
-// this runtime's 40 MHz APB that leaves 20 MHz through the matrix and 40 MHz (the APB itself) on the IO MUX pins, so a
-// faster clock asked for runs at those. When the data comes early for the clock (a slow clock, or the IO MUX's direct
-// path), MISO is sampled half a clock later (CTRL2's MISO_DELAY_MODE by mode: 2, 1, 1, 2), as spi_hal_cal_timing and
-// spi_hal_setup_trans have it.
+// the nearest; this runtime picks the nearest at or below, as the contract has it). Through the GPIO matrix an input comes
+// two APB cycles late (TRM v5.9, 20.4.2 GP-SPI Timing: "Input signals will be delayed by two clkapb clock cycles when they
+// pass through the matrix. Output signals will not be delayed"; ESP-IDF's GPIO_LL_MATRIX_DELAY_NS, 25 ns, is those two
+// cycles at its 80 MHz APB, and 50 ns at this runtime's 40 MHz). A full-duplex read then needs dummy cycles at APB / 2
+// (the TRM's rule 1), which full duplex has none of, so a clock is at most the APB over the delay and 1 (ESP-IDF's
+// spi_hal_get_freq_limit: 26.7 MHz at its 80 MHz APB): 13.3 MHz here, with MISO_DELAY_MODE 0 down to APB / 4 (rule 2).
+// Without an rx pin the matrix delays nothing a transfer reads, and a bus goes to 20 MHz (APB / 2); on the IO MUX pins
+// to 40 MHz (the APB itself). A faster clock asked for runs at those. When the data comes early for the clock (a slow
+// clock, or the IO MUX's direct path), MISO is sampled half a clock later (CTRL2's MISO_DELAY_MODE by mode: 2, 1, 1, 2),
+// as spi_hal_cal_timing and spi_hal_setup_trans have it, with USER's CK_I_EDGE set as the reset and ESP-IDF's master
+// leave it (MISO_DELAY_MODE's half and whole cycles are the other way round without it: the SVD's CTRL2).
 //
 // A bus, pin, frequency or mode the chip does not have, or a bus used before Spi.Open stops the program with a message
 // (chipsharp_hardware_failure, esp32_failures.c).
@@ -44,7 +47,10 @@
 
 #define BUS_COUNT 2
 #define FREQUENCY_MIN 77u              // the APB over 8192 * 64, 76.3 Hz, and up
-#define MATRIX_MAX 20000000u           // the APB over 2: full duplex through the GPIO matrix (above)
+#define MATRIX_DELAY_CYCLES 2u         // an input through the GPIO matrix, in APB cycles (above)
+// full duplex through the matrix: the APB over the delay and 1 (above), rounded up so that find_clock takes the APB over
+// 3 itself, 13333333 Hz
+#define MATRIX_MAX ((ESP32_APB_HZ + MATRIX_DELAY_CYCLES) / (MATRIX_DELAY_CYCLES + 1u))
 #define BLOCK_BYTES 64u
 #define IO_MUX_SPI 1u                  // HSPI_FUNC_NUM, VSPI_FUNC_NUM
 #define CONSTANT_ZERO 0x30u            // GPIO_FUNCn_IN_SEL_CFG's input that is always 0 (GPIO_MATRIX_CONST_ZERO_INPUT)
@@ -169,12 +175,13 @@ static unsigned int find_clock(unsigned int hertz, uint32_t *value)
     return best;
 }
 
-// CTRL2's MISO_DELAY_MODE for the clock and the pins (spi_hal_cal_timing and spi_hal_setup_trans): the input comes
-// 1 + 25 ns late through the matrix, 1 ns on the IO MUX, as APB cycles (0 or 1 at 40 MHz); when that is a quarter of a
-// clock or less, MISO is sampled half a clock later, by mode.
+// CTRL2's MISO_DELAY_MODE for the clock and the pins (spi_hal_cal_timing and spi_hal_setup_trans): the input comes two
+// APB cycles late through the matrix, none on the IO MUX; when that is a quarter of a clock or less, MISO is sampled half
+// a clock later, by mode (so through the matrix MISO_DELAY_MODE is 0 at APB / 4 and faster, the TRM's rule 2, and the
+// mode's from APB / 8, its rule 3).
 static uint32_t miso_delay(unsigned int clock, int iomux, chipsharp_i32 mode)
 {
-    unsigned int delay_cycles = (1u + (iomux ? 0u : 25u)) * (ESP32_APB_HZ / 1000u) / 1000u / 1000u;
+    unsigned int delay_cycles = iomux ? 0u : MATRIX_DELAY_CYCLES;
     unsigned int clock_cycles = ESP32_APB_HZ / clock;
     if (delay_cycles * 4u > clock_cycles)
     {
@@ -198,7 +205,7 @@ void ChipSharp_Runtime_SpiOpen(chipsharp_i32 bus, chipsharp_i32 sck, chipsharp_i
     check_pins(sck, tx, rx);
     const struct spi *spi = &buses[bus];
     int iomux = sck == spi->sck && tx == spi->mosi && (rx == -1 || rx == spi->miso);
-    unsigned int highest = iomux ? ESP32_APB_HZ : MATRIX_MAX;
+    unsigned int highest = iomux ? ESP32_APB_HZ : rx >= 0 ? MATRIX_MAX : ESP32_APB_HZ / 2u;
     uint32_t clock_value = 0;
     unsigned int asked = frequency > 0 && (unsigned int)frequency > highest ? highest : (unsigned int)frequency;
     unsigned int actual = frequency >= (chipsharp_i32)FREQUENCY_MIN && frequency <= (chipsharp_i32)ESP32_APB_HZ
@@ -206,7 +213,8 @@ void ChipSharp_Runtime_SpiOpen(chipsharp_i32 bus, chipsharp_i32 sck, chipsharp_i
     if (actual == 0)
     {
         chipsharp_hardware_failure("System.ArgumentException: An SPI clock of {0} Hz is not one the ESP32 makes: it is "
-            "from 77 to 40000000 Hz (20000000 and below through the GPIO matrix, 40000000 on the bus's own pins). "
+            "from 77 to 40000000 Hz (40000000 on the bus's own pins; through the GPIO matrix 13333333 with an rx pin, 20000000 "
+            "without). "
             "(Parameter 'frequency')", frequency, 0, 0, 0);
     }
 
@@ -230,7 +238,7 @@ void ChipSharp_Runtime_SpiOpen(chipsharp_i32 bus, chipsharp_i32 sck, chipsharp_i
     SPI_REG(base, USER1) = 0;
     SPI_REG(base, USER2) = 0;
     SPI_REG(base, USER) = SPI2_USER_DOUTDIN_MASK | SPI2_USER_USR_MOSI_MASK | SPI2_USER_USR_MISO_MASK
-        | (mode == 1 || mode == 2 ? SPI2_USER_CK_OUT_EDGE_MASK : 0u);
+        | SPI2_USER_CK_I_EDGE_MASK | (mode == 1 || mode == 2 ? SPI2_USER_CK_OUT_EDGE_MASK : 0u);
     SPI_REG(base, PIN) = SPI2_PIN_CS0_DIS_MASK | SPI2_PIN_CS1_DIS_MASK | SPI2_PIN_CS2_DIS_MASK
         | (mode >= 2 ? SPI2_PIN_CK_IDLE_EDGE_MASK : 0u);
 

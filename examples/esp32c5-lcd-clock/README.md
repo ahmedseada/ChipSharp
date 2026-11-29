@@ -17,7 +17,7 @@ The program reads the DS1307 once, at start-up, and starts the chip's own clock 
 |---|---|
 | `4` | SDA of the LCD backpack (address 0x27) and of the DS1307 (0x68) |
 | `5` | SCL of both |
-| `5V` | VCC of both (the DS1307 module wants 5 V; see below) |
+| `5V` | VCC of both (the DS1307 needs 4.5 to 5.5 V), with the modules' I2C pull-ups not to 5 V: a level shifter, or pull-ups to `3V3` (see below) |
 | `GND` | GND of both |
 | the USB-C port marked **USB** | the PC, for the console lines |
 
@@ -35,7 +35,7 @@ chipsharp build bin\Release\net10.0\Esp32c5LcdClock.dll -t esp32c5-devkitc
 chipsharp flash bin\Release\net10.0\Esp32c5LcdClock.dll -t esp32c5-devkitc
 ```
 
-It takes **25.8 KB** of the 8 MB of flash (`build` says `SRAM 26.2 KB + heap 224 KB of 369.4 KB`). `build` writes two ESP images (the program runs from the chip's SRAM): `Esp32c5LcdClock.bin`, the **ESP-IDF app** (what you upload to Wokwi, or flash at `0x10000` behind an ESP-IDF bootloader), and `Esp32c5LcdClock.rom.bin`, the **ROM-direct image**, which `flash` writes at flash offset `0x2000`, where the chip's ROM loads it with no bootloader, with esptool through either USB-C port of the board, the one marked **USB** (the chip's own USB Serial/JTAG) or the one marked **UART** (the bridge); `--port COM6` says which when both are plugged in. If esptool cannot connect, hold **BOOT**, press and release **RESET**, release **BOOT**, and flash again; the program starts at the next reset. Open the **USB** port's serial port in a terminal to read the console lines.
+It takes **25.6 KB** of the 8 MB of flash (`build` says `SRAM 26.1 KB + heap 224 KB of 369.4 KB`). `build` writes two ESP images (the program runs from the chip's SRAM): `Esp32c5LcdClock.bin`, the **ESP-IDF app** (what you upload to Wokwi, or flash at `0x10000` behind an ESP-IDF bootloader), and `Esp32c5LcdClock.rom.bin`, the **ROM-direct image**, which `flash` writes at flash offset `0x2000`, where the chip's ROM loads it with no bootloader, with esptool through either USB-C port of the board, the one marked **USB** (the chip's own USB Serial/JTAG) or the one marked **UART** (the bridge); `--port COM6` says which when both are plugged in. If esptool cannot connect, hold **BOOT**, press and release **RESET**, release **BOOT**, and flash again; the program starts at the next reset. Open the **USB** port's serial port in a terminal to read the console lines.
 
 Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`):
 

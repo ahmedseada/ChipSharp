@@ -7,7 +7,7 @@
 // event's own count of its ticks.
 //
 // Wiring (the board's labels): GPIO 4 ("4") to the LED's anode through a resistor of 220 ohm, the LED's cathode to "GND".
-// The text goes to the console, on both USB-C ports: the one marked "USB" (the chip's USB Serial/JTAG) and the one
+// The text goes to the console, on both Micro-USB ports: the one marked "USB" (the chip's USB Serial/JTAG) and the one
 // marked "UART" (UART0, 115200 baud); open either's serial port in any terminal.
 //
 // Build (after dotnet build -c Release of the repository), in this folder:

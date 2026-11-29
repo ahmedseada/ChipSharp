@@ -33,8 +33,9 @@
 // spi_ll_master_cal_clock, which rounds to the nearest where this runtime picks the nearest at or below, as the contract
 // has it. The highest is the crystal over 2 (24 MHz on the C5, 20 MHz on the S3; a faster bus would take the PLL's
 // clock, which this runtime does not use): on the C5 the GPIO matrix goes no faster than about 26 MHz anyway, and on the
-// S3 the matrix behaves as the IO MUX pins do up to 80 MHz (ESP-IDF's SPI master guide for the S3), so every pin goes
-// through the matrix. The lowest is the crystal over 1024 (46875 Hz on the C5, 39062 Hz on the S3).
+// S3 the matrix behaves as the IO MUX pins do at 40 MHz or lower (ESP-IDF's SPI master guide for the S3: "When an SPI
+// Host is set to 40 MHz or lower frequencies, routing SPI pins via the GPIO matrix will behave the same compared to
+// routing them via IOMUX"), so every pin goes through the matrix. The lowest is the crystal over 1024 (46875 Hz on the C5, 39062 Hz on the S3).
 //
 // A bus, pin, frequency or mode the chip does not have, or a bus used before Spi.Open stops the program with a message
 // (chipsharp_hardware_failure, espressif_failures.c).

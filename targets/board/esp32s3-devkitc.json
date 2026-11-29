@@ -1,7 +1,7 @@
 {
   // Espressif ESP32-S3-DevKitC-1 (docs.espressif.com/projects/esp-dev-kits/en/latest/esp32s3/esp32-s3-devkitc-1/user_guide.html)
   // with an ESP32-S3-WROOM-1 module (N8R8: 8 MB of quad SPI flash on GPIO 26-32 and 8 MB of octal PSRAM, which also takes
-  // GPIO 33-37; none of them is the board's), a 40 MHz crystal and two USB-C ports: "USB-to-UART", a bridge (CP2102N) on
+  // GPIO 33-37; none of them is the board's), a 40 MHz crystal and two Micro-USB ports: "USB-to-UART", a bridge (CP2102N) on
   // UART0 (GPIO 43 TX, GPIO 44 RX), through which esptool flashes the board; and "USB", the chip's own USB (GPIO 19 D-,
   // GPIO 20 D+), its USB Serial/JTAG by default, which flashes it too. The RST button (reset), the Boot button (GPIO 0,
   // held low at reset: the download mode), and an addressable RGB LED (a WS2812: GPIO 38 on the board's v1.1, GPIO 48 on
@@ -9,7 +9,7 @@
   "name": "esp32s3-devkitc",
   "inherits": "esp32s3",
   // chipsharp build writes the ESP images (Name.bin, Name.rom.bin), chipsharp flash writes one with esptool through either
-  // USB-C port; the module's flash is 8 MB (N8R8)
+  // Micro-USB port; the module's flash is 8 MB (N8R8)
   "image": "esp",
   "flasher": "esptool",
   "esp": { "flashSize": "8MB" },
@@ -26,7 +26,7 @@
     // available for other uses"; IO33 and IO34 are not brought out either) and the DevKitC-1 user guide (header pins J1
     // and J3).
     //
-    // The rule, safe for every DevKitC-1 (N8, N8R2, N8R8, N16R8, N32R8V): GPIO 26 to 37 are never a program's, whatever
+    // The rule, safe for every DevKitC-1 (N8, N8R2, N8R8, N16R8, N32R16V): GPIO 26 to 37 are never a program's, whatever
     // the module: 26-32 the SPI flash's (SPICS1, SPIHD, SPIWP, SPICS0, SPICLK, SPIQ, SPID), 33-37 the octal PSRAM's
     // (SPIIO4-SPIIO7, SPIDQS) on the R8 modules, this board's N8R8 among them. Left out too, because a program that used
     // them would break the board:

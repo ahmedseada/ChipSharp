@@ -202,13 +202,14 @@ public sealed class Esp32PeripheralQemuTests : IDisposable
         bool Wrote(uint address, uint value) => writes.Any(w => w.Address == address && w.Value == value);
         // SPI3 at the APB itself (CLOCK's CLK_EQU_SYSCLK) on its IO MUX pins (GPIO18's MCU_SEL 1 with FUN_IE); SPI2 at
         // 40 MHz / 40 = 1 MHz (CLKCNT_N 39, _H 19, _L 39) in mode 3 (PIN's CK_IDLE_EDGE and no chip select, USER's
-        // DOUTDIN, USR_MOSI, USR_MISO without CK_OUT_EDGE) through the matrix (GPIO26's OUT_SEL HSPICLK_OUT, 8); each
+        // DOUTDIN, USR_MOSI, USR_MISO and CK_I_EDGE, as the reset and ESP-IDF leave it, without CK_OUT_EDGE) through the
+        // matrix (GPIO26's OUT_SEL HSPICLK_OUT, 8); each
         // transaction CMD's USR alone, 64 bytes then 36 (MOSI_DLEN 511, 287)
         Assert.True(Wrote(0x3ff65018, 0x8000_0000));
         Assert.True(Wrote(0x3ff49070, (1u << 12) | (1u << 9)));
         Assert.True(Wrote(0x3ff64018, 39u | (19u << 6) | (39u << 12)));
         Assert.True(Wrote(0x3ff64034, 0x2000_0007));
-        Assert.True(Wrote(0x3ff6401c, 0x1800_0001));
+        Assert.True(Wrote(0x3ff6401c, 0x1800_0041));
         Assert.True(Wrote(0x3ff44530 + 4 * 26, 8));
         Assert.True(Wrote(0x3ff64028, 511) && Wrote(0x3ff64028, 287));
         Assert.True(Wrote(0x3ff64000, 1u << 18));
