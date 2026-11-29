@@ -150,7 +150,7 @@ public sealed partial class UnoExampleTests
     [Fact]
     public void The_traffic_lights_circuit_wires_the_lights_the_display_the_button_and_the_LCD_as_the_program_drives_them()
     {
-        var diagram = WokwiCircuit.Read(Path.Combine(Repository.Examples, "uno-traffic-light", "diagram.json"));
+        var diagram = Diagram.Read(Path.Combine(Repository.Examples, "uno-traffic-light", "diagram.json"));
         string? Attribute(string id, string name) =>
             diagram.Parts.Single(part => part.Id == id).Attributes.GetValueOrDefault(name);
 
@@ -182,18 +182,18 @@ public sealed partial class UnoExampleTests
     [Fact]
     public void The_clocks_and_the_servos_circuits_wire_their_parts_as_the_programs_use_them()
     {
-        var clock = WokwiCircuit.Read(Path.Combine(Repository.Examples, "uno-lcd-clock", "diagram.json"));
+        var clock = Diagram.Read(Path.Combine(Repository.Examples, "uno-lcd-clock", "diagram.json"));
         AssertLcd(clock);
         Assert.True(clock.Joined("rtc:SDA", "uno:A4") && clock.Joined("rtc:SCL", "uno:A5"));
         Assert.True(clock.Joined("rtc:5V", "uno:5V") && clock.Grounded("rtc:GND"));
 
-        var servo = WokwiCircuit.Read(Path.Combine(Repository.Examples, "uno-servo", "diagram.json"));
+        var servo = Diagram.Read(Path.Combine(Repository.Examples, "uno-servo", "diagram.json"));
         Assert.True(servo.Joined("servo:PWM", "uno:9") && servo.Joined("servo:V+", "uno:5V") && servo.Grounded("servo:GND"));
         Assert.True(servo.Joined("knob:SIG", "uno:A0") && servo.Joined("knob:VCC", "uno:5V") && servo.Grounded("knob:GND"));
     }
 
     /// <summary>A 16x2 LCD in I2C mode: SDA on A4, SCL on A5, VCC on 5V, GND on GND.</summary>
-    private static void AssertLcd(WokwiCircuit diagram)
+    private static void AssertLcd(Diagram diagram)
     {
         Assert.Equal("i2c", diagram.Parts.Single(part => part.Id == "lcd").Attributes["pins"]);
         Assert.True(diagram.Joined("lcd:SDA", "uno:A4") && diagram.Joined("lcd:SCL", "uno:A5"));

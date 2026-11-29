@@ -24,7 +24,7 @@ It is `examples/uno-lcd-clock`'s program, line for line, and so `examples/pico-c
 
 `I2c.Open` turns A4's and A5's pull-ups on; the modules have their own as well. The LCD's backpack is at address 0x27 (0x3F on a PCF8574A), the DS1307 at 0x68. Both are 5 V parts, and so is the Nano: they wire straight to it, with no level shifter, as on the Uno.
 
-## Build, flash, simulate
+## Build and flash
 
 In this folder, after `dotnet build -c Release` of the repository:
 
@@ -34,20 +34,8 @@ chipsharp build bin\Release\net10.0\NanoLcdClock.dll -t nano
 chipsharp flash bin\Release\net10.0\NanoLcdClock.dll -t nano
 ```
 
-It takes **26.0 KB** of the Nano's 30 KB of flash and **96 bytes** of its 2 KB of RAM (`build` says `flash 26.0 KB of 30 KB (86.8%), RAM 96 bytes of 2 KB (stack 512 bytes reserved)`), the most of the Nano's examples, with 4 KB to spare. `build` also notes that the date is written as .NET's invariant culture writes it. `flash` uploads `NanoLcdClock.hex` through the Nano's USB port with avrdude, to optiboot at 115200 baud, as `examples/nano-blink` says; a Nano whose upload fails there likely has the old bootloader:
+What it takes of the Nano's 30 KB of flash and 2 KB of RAM is to be measured. `build` also notes that the date is written as .NET's invariant culture writes it. `flash` uploads `NanoLcdClock.hex` through the Nano's USB port with avrdude, to optiboot at 115200 baud, as `examples/nano-blink` says; a Nano whose upload fails there likely has the old bootloader:
 
 ```
 chipsharp flash bin\Release\net10.0\NanoLcdClock.dll -t nano-old-bootloader
 ```
-
-Without a board, with a simulated LCD and a simulated DS1307 two seconds before 19:00:
-
-```
-node ..\..\tools\avr-sim\run.mjs chipsharp-output\nano\NanoLcdClock.hex --ms 3500 --i2c 0:0x27=lcd1602 --i2c 0:0x68=ds1307@2026-11-27T18:59:58
-```
-
-It prints `The time from the DS1307: 2026-11-27 18:59:58`, then the LCD's two rows each second, `|Fri 27 Nov 2026 |` and `|18:59:58        |` up to `|19:00:01        |`. `ds1307` with no date counts from the PC's time; `ds1307@halted` is a new one, which the program sets (`DS1307 0x68 set to 2026-11-27 18:00:00 (Friday, day 6), running`).
-
-## Wokwi
-
-Wokwi has the board (`wokwi-arduino-nano`), and `diagram.json` here is the circuit, wired directly: a `wokwi-lcd1602` with `"pins": "i2c"` above the Nano, its VCC, SDA and SCL up the Nano's left side and its GND from the GND beside D2, round the top; a `wokwi-ds1307` to the Nano's right. Where the parts' pins come in another order than the Nano's (an LCD's SDA above its SCL, A4 left of A5) and where the bus goes to both parts, wires cross, in five places. It has **not been tried in Wokwi** (Wokwi needs an account, which these examples were written without): it was written from the parts' pin names (`nano:A4`, `lcd:SDA`, `rtc:SDA`) alone, so a wire may need nudging. Start an Arduino Nano project, replace its `diagram.json` with this one, press F1 in the code editor, pick "Upload Firmware and Start Simulation...", and choose `NanoLcdClock.hex`.

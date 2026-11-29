@@ -36,7 +36,7 @@ That traffic light as it is (`PicoTrafficLightLcd`, which the ESP32-C5, the ESP3
 
 D0 and D1 are the serial port's, D13 the LED "L"'s; D5, D6, D12 and A3 are free, and A6 and A7, which are analog inputs only. Without an LCD, `Lcd.Open` returns false and the traffic light runs without it.
 
-## Build, flash, simulate
+## Build and flash
 
 In this folder, after `dotnet build -c Release` of the repository:
 
@@ -46,20 +46,8 @@ chipsharp build bin\Release\net10.0\NanoTrafficLight.dll -t nano
 chipsharp flash bin\Release\net10.0\NanoTrafficLight.dll -t nano
 ```
 
-It takes **13.0 KB** of the Nano's 30 KB of flash and **136 bytes** of its 2 KB of RAM (`build` says `flash 13.0 KB of 30 KB (43.5%), RAM 136 bytes of 2 KB (stack 512 bytes reserved)`). `flash` uploads `NanoTrafficLight.hex` through the Nano's USB port with avrdude, to optiboot at 115200 baud, as `examples/nano-blink` says; a Nano whose upload fails there likely has the old bootloader:
+What it takes of the Nano's 30 KB of flash and 2 KB of RAM is to be measured. `flash` uploads `NanoTrafficLight.hex` through the Nano's USB port with avrdude, to optiboot at 115200 baud, as `examples/nano-blink` says; a Nano whose upload fails there likely has the old bootloader:
 
 ```
 chipsharp flash bin\Release\net10.0\NanoTrafficLight.dll -t nano-old-bootloader
 ```
-
-Without a board, the button pressed at 2.5 s (during lane 1's green), with a simulated LCD at 0x27:
-
-```
-node ..\..\tools\avr-sim\run.mjs chipsharp-output\nano\NanoTrafficLight.hex --ms 16000 --input D2=low@2500ms --input D2=high@2700ms --i2c 0:0x27=lcd1602
-```
-
-It prints the console's lines (`road : 1`, `    green 4`, ..., `lane : 1 interrupted, move to lane 2` at 2.5 s), the LCD's rows each second (`|Road 1   turn 8s|`, `|green         4s|`), and every pin change: the lights on A0 to A2, the display's segments, D13 every 500 ms.
-
-## Wokwi
-
-Wokwi has the board (`wokwi-arduino-nano`), and `diagram.json` here is the circuit, wired directly (Wokwi needs no resistors): the 7-segment display above the Nano, E and D straight down onto D9 and D8; the button beside it, between D2 and the GND beside it, the display's common pin on the button's GND side; the three LEDs below on the left, their cathodes chained and on GND.1 by a wire round the LCD; the LCD in I2C mode on the right. A4 and A5 come in the other order from the LCD's SDA and SCL, so those two wires cross. It has **not been tried in Wokwi** (Wokwi needs an account, which these examples were written without): it was written from the parts' pin names (`nano:3`, `turn:A`, `btn:1.l`, `lcd:SDA`) alone, so a wire may need nudging. Start an Arduino Nano project, replace its `diagram.json` with this one, press F1 in the code editor, pick "Upload Firmware and Start Simulation...", and choose `NanoTrafficLight.hex`.

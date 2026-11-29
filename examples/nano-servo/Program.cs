@@ -9,9 +9,7 @@
 // Wire the potentiometer's ends to 5V and GND and its wiper to A0; the servo's signal to D9, its + to 5V and its - to
 // GND (a real servo may draw more current than USB gives while it moves: power it from its own 5 V then, its - to the
 // Nano's GND too). No heap: numbers, and text printed straight away. It is examples/uno-servo's program, line for
-// line. Build it with ChipSharp for the target "nano", as examples/nano-blink says, with NanoServo.dll; simulate it
-// with the knob at 0 V, then at 2.5 V and at 5 V:
-//   node ..\..\tools\avr-sim\run.mjs chipsharp-output\nano\NanoServo.hex --ms 1200 --adc A0=0V --adc A0=2.5V@400ms --adc A0=5V@800ms
+// line. Build and flash it as examples/nano-blink says, with NanoServo.dll.
 
 using ChipSharp.Hardware;
 

@@ -2,14 +2,12 @@
 //
 // The console is USART0, the Nano's serial port: D1 sends and D0 receives, at 115200 baud, through the board's USB
 // serial chip (an FT232RL on Arduino's own Nano, a CH340G on most clones), so the Arduino IDE's serial monitor (or any
-// terminal at 115200 baud) shows it, whichever bootloader the Nano has; in Wokwi, the serial monitor under the circuit
-// does, and what is typed there comes in on D0. Console.WriteLine of text and numbers is printed text: nothing is made
-// on a heap, which the Nano has none of. Uart.Open(0, ...) has the chip receive USART0 into a buffer of 64 bytes,
-// filled by an interrupt, so nothing typed between two looks is lost; Uart.Available and Uart.ReadByte take what came,
-// without waiting, and Uart.WriteByte sends each byte back. It is examples/uno-serial's program, line for line, but
-// for the board's name in its first line. Build and flash it as examples/nano-blink says, with NanoSerial.dll;
-// simulate it with a line typed at 1.3 s:
-//   node ..\..\tools\avr-sim\run.mjs chipsharp-output\nano\NanoSerial.hex --ms 2500 --send "hi Nano\r\n@1300ms"
+// terminal at 115200 baud) shows it, whichever bootloader the Nano has. Console.WriteLine of text and numbers is printed
+// text: nothing is made on a heap, which the Nano has none of. Uart.Open(0, ...) has the chip receive USART0 into a
+// buffer of 64 bytes, filled by an interrupt, so nothing typed between two looks is lost; Uart.Available and
+// Uart.ReadByte take what came, without waiting, and Uart.WriteByte sends each byte back. It is examples/uno-serial's
+// program, line for line, but for the board's name in its first line. Build and flash it as examples/nano-blink says,
+// with NanoSerial.dll.
 
 using ChipSharp.Hardware;
 

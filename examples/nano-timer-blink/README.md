@@ -13,7 +13,7 @@ Nothing: the LED "L" is on the board. To see a LED of your own blink with it:
 | `D13` | the LED's anode (long leg), through a 220 ohm resistor |
 | `GND` | the LED's cathode |
 
-## Build, flash, simulate
+## Build and flash
 
 In this folder, after `dotnet build -c Release` of the repository:
 
@@ -23,20 +23,8 @@ chipsharp build bin\Release\net10.0\NanoTimerBlink.dll -t nano
 chipsharp flash bin\Release\net10.0\NanoTimerBlink.dll -t nano
 ```
 
-It takes **1.6 KB** of the Nano's 30 KB of flash and **26 bytes** of its 2 KB of RAM (`build` says `flash 1.6 KB of 30 KB (5.3%), RAM 26 bytes of 2 KB (stack 512 bytes reserved)`). `flash` uploads `NanoTimerBlink.hex` through the Nano's USB port with avrdude, to optiboot at 115200 baud, as `examples/nano-blink` says; a Nano whose upload fails there likely has the old bootloader:
+What it takes of the Nano's 30 KB of flash and 2 KB of RAM is to be measured. `flash` uploads `NanoTimerBlink.hex` through the Nano's USB port with avrdude, to optiboot at 115200 baud, as `examples/nano-blink` says; a Nano whose upload fails there likely has the old bootloader:
 
 ```
 chipsharp flash bin\Release\net10.0\NanoTimerBlink.dll -t nano-old-bootloader
 ```
-
-Without a board:
-
-```
-node ..\..\tools\avr-sim\run.mjs chipsharp-output\nano\NanoTimerBlink.hex --ms 1600
-```
-
-It prints `D13 low` as the program starts, then `D13 high` at 500 ms, `low` at 1000 ms and `high` at 1500 ms, each within a microsecond of it.
-
-## Wokwi
-
-Wokwi has the board (`wokwi-arduino-nano`), and `diagram.json` here is `examples/nano-blink`'s circuit: an LED from D13 to the GND beside it, wired directly (Wokwi needs no resistors). It has **not been tried in Wokwi** (Wokwi needs an account, which these examples were written without): it was written from the part's pin names alone, so a wire may need nudging. Start an Arduino Nano project, replace its `diagram.json` with this one, press F1 in the code editor, pick "Upload Firmware and Start Simulation...", and choose `NanoTimerBlink.hex`.

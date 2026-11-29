@@ -11,22 +11,21 @@
 // signal is a struct of three pins, the crossing a static class; the lanes take turns in a plain loop instead of an
 // iterator, the interruption is a method instead of an event and a lambda, the names of the lights are literals
 // (fixed text in flash) instead of Light.ToString().ToLowerInvariant(), and the LCD's lines are written as literals
-// and numbers (Lcd.Line, then Lcd.Write of a number) instead of $"..." strings. It prints exactly what the Pico's does
-// over the serial port, line for line, and shows the same on the LCD.
+// and numbers (Lcd.Line, then Lcd.Write of a number) instead of $"..." strings.
 //
 // Two lanes take turns. In each turn the active lane goes green (4 s), yellow (1 s), red (2 s), then waits 1 s more
 // before the other lane's turn; one set of three lights shows the active lane's light, and the LCD and the serial
 // output say which lane that is. A 7-segment display counts the whole turn down (8 7 6 5 4 3 2 1). A press of the
 // button ends the current green at once: the lane goes to yellow, and the turn goes on with what is left of it. The
 // Nano's LED "L" (D13) blinks once a second from the timer event, whatever the main loop is doing.
-// Over the serial port (USART0: D1 sends, 115200 baud; the Arduino IDE's serial monitor, or Wokwi's), every second:
+// Over the serial port (USART0: D1 sends, 115200 baud; the Arduino IDE's serial monitor), every second:
 //   road : 1
 //       green 4
 //       green 3
 //       ...
 // and when the button cuts a green short:  lane : 1 interrupted, move to lane 2
 //
-// Wiring (diagram.json is the same circuit for Wokwi):
+// Wiring:
 //   the lights:      red A0, yellow A1, green A2 (each LED: the pin -> 220 ohm resistor -> LED + ; LED - -> GND)
 //   the display:     a common-cathode 7-segment display, segments A D3, B D4, C D7, D D8, E D9, F D11, G D10 (each
 //                    through a 220 ohm resistor), COM to GND
@@ -39,8 +38,6 @@
 //   dotnet build -c Release
 //   chipsharp build bin\Release\net10.0\NanoTrafficLight.dll -t nano
 //   chipsharp flash bin\Release\net10.0\NanoTrafficLight.dll -t nano
-// Simulate (the button pressed at 2.5 s, during lane 1's green; an LCD at 0x27 on the Nano's I2C bus):
-//   node ..\..\tools\avr-sim\run.mjs chipsharp-output\nano\NanoTrafficLight.hex --ms 16000 --input D2=low@2500ms --input D2=high@2700ms --i2c 0:0x27=lcd1602
 
 using System;
 using ChipSharp.Components;
