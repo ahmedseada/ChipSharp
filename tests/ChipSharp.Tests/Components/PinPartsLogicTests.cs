@@ -313,6 +313,42 @@ public sealed class PinPartsLogicTests
     }
 
     [Fact]
+    public void StepDirs_intervals_without_a_division_are_what_Cs_division_gives()
+    {
+        // NextInterval, FirstInterval and Interval divide with a long division of their own (no runtime division or its
+        // divisor check on the small chips): the quotients of C#'s / for every speed and ramp step tried, both signs,
+        // and the ends of int
+        var random = new Random(7219);
+        var intervals = new List<int> { 0, 1, 2, 255, 256, 1000, 30_231, 956_008, 244_738_048, int.MaxValue, int.MinValue, -1, -956_008 };
+        var steps = new List<int> { 1, 2, 3, 100, 12_345, -1, -2, -3, -12_345, int.MaxValue / 4, int.MinValue / 4 + 1, int.MaxValue, int.MinValue };
+        for (var i = 0; i < 300; i++)
+        {
+            intervals.Add(random.Next(int.MinValue, int.MaxValue));
+            steps.Add(random.Next(-100_000, 100_000));
+        }
+
+        foreach (var interval in intervals)
+        {
+            foreach (var n in steps.Where(n => n != 0))
+            {
+                Assert.Equal(interval - 2 * interval / (4 * n + 1), StepDir.NextInterval(interval, n));
+            }
+        }
+
+        foreach (var speed in new[] { int.MinValue, -1, 0, 1, 2, 3, 7, 400, 999, 1000, 1001, 65_536, 999_999, 1_000_000, 1_000_001, int.MaxValue }
+            .Concat(Enumerable.Range(0, 300).Select(_ => random.Next(1, 2_000_000))))
+        {
+            Assert.Equal(1_000_000 / (speed > 0 ? speed : 1), StepDir.Interval(speed));
+        }
+
+        foreach (var acceleration in new[] { int.MinValue, 0, 1, 2, 3, 4, 5, 127, 128, 129, 511, 512, 513, 1_999_999, 2_000_000, int.MaxValue }
+            .Concat(Enumerable.Range(0, 300).Select(_ => random.Next(1, 2_000_000))))
+        {
+            Assert.Equal(FirstIntervalWithDivision(acceleration), StepDir.FirstInterval(acceleration));
+        }
+    }
+
+    [Fact]
     public void A_ramped_move_speeds_up_evenly_holds_its_speed_and_slows_down_to_end_as_it_began()
     {
         // 2000 steps a second at 4000 steps a second each second, in StepDir's 1/256 us: v^2 / 2a = 500 steps up
@@ -362,6 +398,36 @@ public sealed class PinPartsLogicTests
 
         Assert.All(RampedMove(50, minimum, minimum), interval => Assert.Equal(minimum, interval));
         Assert.Empty(RampedMove(1, minimum, minimum));
+    }
+
+    /// <summary>StepDir.FirstInterval as it was written with C#'s division and shifts by a number worked out.</summary>
+    private static int FirstIntervalWithDivision(int acceleration)
+    {
+        var a = acceleration < 1 ? 1 : acceleration > 2_000_000 ? 2_000_000 : acceleration;
+        var shift = 11;
+        while (a > int.MaxValue >> (2 * shift))
+        {
+            shift--;
+        }
+
+        var scaled = a << (2 * shift);
+        var root = (int)Math.Sqrt(scaled);
+        while ((long)root * root > scaled)
+        {
+            root--;
+        }
+
+        while ((long)(root + 1) * (root + 1) <= scaled)
+        {
+            root++;
+        }
+
+        if (scaled - root * root > root)
+        {
+            root++;
+        }
+
+        return ((956_008 << shift) + root / 2) / root;
     }
 
     [Fact]

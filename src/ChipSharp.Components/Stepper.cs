@@ -45,8 +45,8 @@ namespace ChipSharp.Components;
 /// <para>
 /// How it is proven, so far: <see cref="Coils"/> and <see cref="Interval"/> by PC unit tests (the 8 half-steps and the
 /// 4 full steps, one coil change at a time, going round both ways); the struct by a PC test that checks and lowers a
-/// program of it as chipsharp does for the Uno and the CH32V003 (no heap, its table constant data). Builds for each
-/// chip, their sizes, and runs in the simulators and on a board come later: a real 28BYJ-48 on a board will be its
+/// program of it as chipsharp does for the Uno and the CH32V003 (no heap, its table constant data). Its flash on each
+/// chip: the README's tables. Runs in the simulators and on a board come later: a real 28BYJ-48 on a board will be its
 /// first run.
 /// </para>
 /// <para>

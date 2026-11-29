@@ -388,15 +388,15 @@ What things take of the 31.5 KB of flash and the 2 KB of RAM:
 
 | Program | Flash | RAM |
 |---|---|---|
-| A blink (`Pin.Output`, `Pin.Toggle`, `Timing.DelayMilliseconds`) | 1.2 KB | 15 bytes |
+| A blink (`Pin.Output`, `Pin.Toggle`, `Timing.DelayMilliseconds`) | 1.2 KB | 17 bytes |
 | A few chars to the console | 1.4 KB | 30 bytes |
 | A serial echo (`Uart.Open`, `Console.Read`, `Uart.WriteByte`), the receive buffer's 64 bytes among its RAM | 2.9 KB | 90 bytes |
-| A 74HC595 over SPI | 4.2 KB | 20 bytes |
+| A 74HC595 over SPI | 3.8 KB | 20 bytes |
 | `Lcd` showing a line and a number | 5.8 KB | 76 bytes |
-| A servo sweep on D9; with a potentiometer on A0 and the angle on the console (`examples/uno-servo`) | 5.9 KB; 9.6 KB | 48; 98 bytes |
-| The time from a `Ds1307` into `Clock.Start` | 8.2 KB | 90 bytes |
+| A servo sweep on D9; with a potentiometer on A0 and the angle on the console (`examples/uno-servo`) | 5.9 KB; 9.2 KB | 48; 98 bytes |
+| The time from a `Ds1307` into `Clock.Start` | 5.5 KB | 42 bytes |
 | The traffic light with an LCD, a 7-segment display and a button (`examples/uno-traffic-light`) | 13.0 KB | 136 bytes |
-| The date and the time on an LCD, `TryFormat` with names of days and months (`examples/uno-lcd-clock`) | 26.0 KB | 96 bytes |
+| The date and the time on an LCD, `TryFormat` with names of days and months (`examples/uno-lcd-clock`) | 23.9 KB | 96 bytes |
 | The samples `Square`, `Structs`, `Spans` and `TrafficLights` | 1.7, 2.4, 5.5 and 8.2 KB | 20, 32, 66 and 68 bytes |
 | The samples `PrintedText`, `FloatMath` and `TimeSpans` | 13.4, 17.1 and 22.1 KB | 70, 20 and 23 bytes |
 
@@ -456,13 +456,13 @@ Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t uno` in their fold
 
 | Example | What it does | Uno |
 |---|---|---|
-| `uno-blink` | Blinks the LED "L" (D13) with a delay loop; in Wokwi, an LED on D13 and the GND beside it blinks with it | 1.2 KB, 15 bytes of RAM |
-| `uno-timer-blink` | Blinks the LED "L" from the timer event (Timer1), while `Main` does nothing; the same circuit | 1.6 KB, 24 bytes of RAM |
+| `uno-blink` | Blinks the LED "L" (D13) with a delay loop; in Wokwi, an LED on D13 and the GND beside it blinks with it | 1.2 KB, 17 bytes of RAM |
+| `uno-timer-blink` | Blinks the LED "L" from the timer event (Timer1), while `Main` does nothing; the same circuit | 1.6 KB, 26 bytes of RAM |
 | `uno-button` | A button between D2 and GND toggles the LED "L" through the pin event (INT0, falling edges); `Pin.Input(2, Pull.Up)` turns D2's pull-up on, so the button needs no resistor | 1.6 KB, 26 bytes of RAM |
-| `uno-serial` | A count on the console (USART0, 115200 baud) every second, and what is typed into it sent straight back (`Uart.Available`, `ReadByte`, `WriteByte`); in Wokwi, the serial monitor under the Uno | 5.4 KB, 132 bytes of RAM |
+| `uno-serial` | A count on the console (USART0, 115200 baud) every second, and what is typed into it sent straight back (`Uart.Available`, `ReadByte`, `WriteByte`); in Wokwi, the serial monitor under the Uno | 5.0 KB, 134 bytes of RAM |
 | `uno-traffic-light` | The Pico traffic light with an LCD brought to the Uno, with no heap: one signal (A0, A1, A2) for two lanes, the turn's countdown on a 7-segment display (D3, D4, D7 to D11, `SevenSegment`), a 16x2 LCD on I2C (`Road 1   turn 8s`, `green         4s`), a button on D2 that cuts a green short, the LED "L" blinking from the timer event; over the serial port exactly what the Pico's traffic lights print, line for line | 13.0 KB, 136 bytes of RAM |
-| `uno-lcd-clock` | The date and the time on a 16x2 LCD, once a second, from a DS1307 read at start-up (`Clock.Start(Ds1307.Read())`) or a date it sets a halted one to; `TryFormat` into a span for `Lcd.Line`; both on I2C (A4, A5) | 26.0 KB, 96 bytes of RAM |
-| `uno-servo` | A servo on D9 follows a potentiometer on A0 (`Adc.Read`, then `Pwm.PulseMicroseconds` of 1 to 2 ms at 50 Hz), and each change of 5 degrees goes to the console | 9.6 KB, 98 bytes of RAM |
+| `uno-lcd-clock` | The date and the time on a 16x2 LCD, once a second, from a DS1307 read at start-up (`Clock.Start(Ds1307.Read())`) or a date it sets a halted one to; `TryFormat` into a span for `Lcd.Line`; both on I2C (A4, A5) | 23.9 KB, 96 bytes of RAM |
+| `uno-servo` | A servo on D9 follows a potentiometer on A0 (`Adc.Read`, then `Pwm.PulseMicroseconds` of 1 to 2 ms at 50 Hz), and each change of 5 degrees goes to the console | 9.2 KB, 98 bytes of RAM |
 
 The circuits are wired directly (Wokwi needs no resistors; a real LED or segment needs one of 220 ohm), with no wire
 across a part: the LEDs' and the display's commons on GND, the button between D2 and GND, the LCD in I2C mode and the
@@ -2963,8 +2963,10 @@ else
 
 Nothing allocates and nothing stops the program: before `Open` (or after one that said `false`), or when it does not
 answer, `Read` gives `default(DateTime)` (1 January 0001), as it does for registers that hold no date, and `Write`
-`false`. The driver is plain C# over `I2c.WriteRead` and `I2c.Write` (`src/ChipSharp.Components/Ds1307.cs`), about
-2.5 KB of flash with the DateTime code it calls and 8 bytes of RAM; a transfer takes about 1 ms at 100 kHz. A real
+`false`. The driver is plain C# over `I2c.WriteRead` and `I2c.Write` (`src/ChipSharp.Components/Ds1307.cs`), with
+the DS3231's date arithmetic (no `DateTime` checks of a date or their messages): `Open`, `Read` and `Running` add 1,648
+bytes of flash on the Uno and 616 on the Pico, every member 2,484 and 1,632 (as [measured](#what-the-parts-take-of-the-flash)
+for the parts), and 8 bytes of RAM; a transfer takes about 1 ms at 100 kHz. A real
 DS1307 is a 5 V part: it keeps time from its supply only at 4.5 V or more (VBUS), and its module's pull-ups then take
 SDA and SCL to 5 V: take them off, use a level shifter, or a DS3231, which runs on 3.3 V and has the same registers.
 On the 5 V Uno and Nano it wires straight on (`examples/uno-lcd-clock`, `examples/nano-lcd-clock`).
@@ -3094,6 +3096,21 @@ new Ads1115(bus, address = 0x48, range = 4096); Open(); Range;
 Read(channel) (8000 for 1 V at ±4.096 V), ReadDifferential(positive, negative), Millivolts(channel); Volts(channel)
 ```
 
+### What the parts take of the flash
+
+The tables in the sections below give what a part adds to a program's flash, in bytes, as `chipsharp build` prints it
+(Release builds, each target's own optimization): the program that calls the part's members, less one that makes the
+same `ChipSharp.Hardware` calls itself (the same bus opened, the same pin, bus and wait members called); both take their
+values from a `volatile` field, so that nothing is worked out at compile time, and neither writes to the console. So a
+number includes what the part brings of the runtime and the library with it (a 64-bit division, the messages of a
+span's bounds checks, the code of `string`), which a program that has them already pays once; a negative number is a
+part that makes the bus calls in fewer places than the bare program did. The Arduino Uno is `-t uno`, the Pico
+`-t pico`, the STM8S103 `-t stm8s103-board`, the CH32V003 `-t ch32v003-evt`; a dash: not measured, or not for that
+chip. On the 8-bit chips every `int` operation is four bytes wide, a division by a number worked out brings the
+runtime's check of the divisor and its message (about 900 bytes on the Uno), and SDCC passes a span to each of its
+helpers by value: the drivers keep their arithmetic in bytes and 16 bits where the values allow, divide by constants
+or with a long division of their own, and pack a few bytes in a `uint` rather than a span on their own paths.
+
 ### 74HC595 shift register
 
 `Hc595` in `ChipSharp.Components`, a struct of 8 bytes: eight outputs (Q0 to Q7) over SPI (mode 0, up to 8 MHz) with a
@@ -3106,10 +3123,19 @@ var leds = new Hc595(bus: 0, latch: 17, count: 1);  // or Hc595.Pins(data: 2, cl
 leds.Write(0x81); leds.Write(3, true); leds.Write(bytes); uint q = leds.Outputs;   // bytes[0]: the nearest chip
 ```
 
-Chips: every board with SPI, or any three pins. Size: to be measured. Proven on .NET
+Chips: every board with SPI, or any three pins. Flash (see [above](#what-the-parts-take-of-the-flash)):
+
+| Program | Uno | Pico | STM8S103 |
+|---|---|---|---|
+| `new Hc595(bus, latch)`, `Write(byte)`, over SPI | -16 | -4 | 550 |
+| Every member, a chain of 2, over SPI | 582 | 132 | 1,363 |
+| `Hc595.Pins(...)`, `Write(byte)`, `Write(output, high)`, `Outputs` | 2,014 | 152 | 4,471 |
+
+On pins, the Uno and the STM8S103 link the SPI runtime too (the bus's checks and messages): `Write` has both ways in
+it, and only the Pico's compiler sees that a program made its register on pins. Proven on .NET
 (`tests/ChipSharp.Tests/Components/BusPartsLogicTests.cs`): a chain's bits and bytes against a model of the datasheet's
-function table, bit by bit; `chipsharp check` passes it with no heap in a program for the Uno. Builds and runs on each
-chip, in the simulators and on boards, come later.
+function table, bit by bit; `chipsharp check` passes it with no heap in a program for the Uno. Runs on each chip, in
+the simulators and on boards, come later.
 
 ### 74HC165 shift register
 
@@ -3152,10 +3178,21 @@ if (Ds3231.Open(1) && !Ds3231.LostPower) Clock.Start(Ds3231.Read()); else Ds3231
 Ds3231.Alarm(6, 30, 0); bool fired = Ds3231.AlarmFired(); int quarters = Ds3231.CelsiusQuarters; double c = Ds3231.Celsius;
 ```
 
-Chips: every board with I2C but the STM8S103 (its `DateTime` code, as the DS1307's, does not fit 8 KB). Size: to be
-measured. Proven on .NET: the registers both ways (BCD, the 12-hour form, the Century bit), the alarm's mask bits and
-the temperature's two's complement, against the datasheet; `chipsharp check` passes it with no heap for the Uno. Builds
-and runs on each chip, in the simulators and on boards, come later.
+Chips: every board with I2C but the STM8S103 (its `DateTime` code, as the DS1307's, does not fit 8 KB). Flash (see
+[above](#what-the-parts-take-of-the-flash)):
+
+| Program | Uno | Pico |
+|---|---|---|
+| `Open`, `Read()` (into a `DateTime`), `LostPower` | 1,678 | 652 |
+| Every member but `Celsius` (a `double`) | 3,654 | 2,360 |
+| `Open`, `LostPower`, `CelsiusQuarters`, `Alarm`, `AlarmFired`: no `DateTime` | 1,066 | 628 |
+
+The driver goes between the registers and the ticks with whole-number date arithmetic of its own, so a program has none
+of `DateTime`'s checks of a date and their messages (some 2 KB on the Uno, and 46 bytes of its RAM); `Write` takes two
+64-bit divisions where `DateTime`'s seven members take one each. Proven on .NET: the registers both ways (BCD, the
+12-hour form, the Century bit) and against `DateTime`'s own members and checks for every day of 2000 to 2199, the
+alarm's mask bits and the temperature's two's complement, against the datasheet; `chipsharp check` passes it with no
+heap for the Uno. Runs on each chip, in the simulators and on boards, come later.
 
 ### EEPROM (AT24C)
 
@@ -3168,9 +3205,16 @@ var memory = new At24c(bus: 0, address: 0x57, size: 4096);   // the AT24C32 on a
 memory.Open(); memory.Write(0x0100, bytes); memory.Read(0x0100, bytes); memory.Write(0x10, 42); int b = memory.Read(0x10);
 ```
 
-Chips: every board with I2C. Size: to be measured. Proven on .NET: the page splits for every page size and start, the
-24C04 to 24C16's device addresses and the address bytes, against the datasheets; `chipsharp check` passes it with no
-heap for the Uno. Builds and runs on each chip, in the simulators and on boards, come later.
+Chips: every board with I2C. Flash (see [above](#what-the-parts-take-of-the-flash)):
+
+| Program | Uno | Pico |
+|---|---|---|
+| `Open`, `Write(address, byte)`, `Read(address)` | 120 | 52 |
+| Every member (spans too) | 2,722 | 464 |
+
+A byte read or written alone takes a path of its own, with no loop over pages. Proven on .NET: the page splits for
+every page size and start, the 24C04 to 24C16's device addresses and the address bytes, against the datasheets;
+`chipsharp check` passes it with no heap for the Uno. Runs on each chip, in the simulators and on boards, come later.
 
 ### I/O expander (PCF8574)
 
@@ -3183,9 +3227,15 @@ var port = new Pcf8574(bus: 0, address: 0x20);
 port.Open(); port.Write(0xF0); port.Write(0, false); int levels = port.Read(); bool p7 = port.Read(7);
 ```
 
-Chips: every board with I2C, the STM8S103 too. Size: to be measured. Proven on .NET: each pin's bit in the byte, against
-the datasheet; `chipsharp check` passes it with no heap for the Uno. Builds and runs on each chip, in the simulators and
-on boards, come later.
+Chips: every board with I2C, the STM8S103 too. Flash (see [above](#what-the-parts-take-of-the-flash)):
+
+| Program | Uno | Pico | STM8S103 |
+|---|---|---|---|
+| `Open`, `Write(byte)`, `Read()` | 84 | 20 | 208 |
+| Every member | 470 | 140 | 571 |
+
+Proven on .NET: each pin's bit in the byte, against the datasheet; `chipsharp check` passes it with no heap for the Uno.
+Runs on each chip, in the simulators and on boards, come later.
 
 ### I/O expander (MCP23017)
 
@@ -3198,9 +3248,9 @@ var pins = new Mcp23017(bus: 0, address: 0x20);
 pins.Open(); pins.Output(0); pins.Write(0, true); pins.Input(8, pullUp: true); bool level = pins.Read(8);
 ```
 
-Chips: every board with I2C. Size: to be measured. Proven on .NET: each of the 16 pins' registers and bits, against the
-datasheet's table 3-3; `chipsharp check` passes it with no heap for the Uno. Builds and runs on each chip, in the
-simulators and on boards, come later.
+Chips: every board with I2C. Flash (see [above](#what-the-parts-take-of-the-flash)), every member: 1,496 bytes on the
+Uno, 524 on the Pico. Proven on .NET: each of the 16 pins' registers and bits, against the datasheet's table 3-3;
+`chipsharp check` passes it with no heap for the Uno. Runs on each chip, in the simulators and on boards, come later.
 
 ### PWM board (PCA9685)
 
@@ -3475,9 +3525,19 @@ Each transfer is a 16-bit word for each chip, the first for the far end of the c
 not written, LOAD high after it (datasheet 19-4452). Device 0 is the first of the chain: the rightmost on a 4-in-1
 board, whose input is on its right. Digits use no decoding, so they show what `SevenSegment.Pattern` draws, hex letters
 too. The MAX7219 is a 5 V part: at 5 V its inputs want 3.5 V, so a 3.3 V board is out of its specification (it mostly
-works). Chips: any with SPI. Flash and RAM per chip: to be measured. Proven, for now, by the PC tests of its byte
-streams (transfers with their no-ops, the 7-segment bits of the datasheet's table 6, a char's rows on both layouts);
-runs in the simulators and on boards come later.
+works). Chips: any with SPI. Flash (see [above](#what-the-parts-take-of-the-flash)):
+
+| Program | Uno | Pico | STM8S103 |
+|---|---|---|---|
+| A 4-in-1 matrix: `Open`, `Text("Hi!")` | 2,162 | 1,400 | 2,403 |
+| An 8-digit module: `Open`, `Number(value)` | 1,742 | 864 | 1,563 |
+| Both: `Open`, `Text`, `Number` | 3,138 | 1,972 | 3,477 |
+
+`Text` has the font's 475 bytes in it, and the code of `string` (some 290 bytes of the Uno's flash and 42 of its RAM,
+which `Text(ReadOnlySpan<char>)` alone does not bring). A chain's words go one at a time while LOAD is low, so no
+buffer of 16 bytes is filled and checked. Proven, for now, by the PC tests of its byte streams (transfers with their
+no-ops, the 7-segment bits of the datasheet's table 6, a char's rows on both layouts, a module made with `default`
+touching no pin); runs in the simulators and on boards come later.
 
 ### 4-digit display (TM1637)
 
@@ -3503,9 +3563,18 @@ significant bit first with an ACK clock. The lines are open drain: pulled low wi
 `Pin.Output` lets a pin go for a moment). With 50 us waits an update takes about 10 ms, so an interrupt handler cannot
 call it. With no chip answering, each method says `false` and the frames go out all the same. A 6-digit module wires
 its digits 2, 1, 0, 5, 4, 3: give `Show` six bytes in that order. 3.3 V and 5 V both work. Chips: any with two free
-pins, the STM8S103 too. Flash and RAM per chip: to be measured. Proven, for now, by the PC tests of its bytes (the
-commands, brightness, numbers with blanks, zeros, minus and dashes, times with the colon); runs in the simulators and
-on boards come later.
+pins, the STM8S103 too. Flash (see [above](#what-the-parts-take-of-the-flash)):
+
+| Program | Uno | Pico | STM8S103 |
+|---|---|---|---|
+| `Number(value)` | 1,122 | 1,004 | 1,773 |
+| `Number`, `Time`, `Brightness` | 1,592 | 1,260 | 2,177 |
+| Every member | 1,924 | 1,496 | 2,790 |
+
+`Number` and `Time` pack their 4 digits in a `uint` and work a number out in 16 bits (one that fits 4 digits does),
+with no span and no 32-bit division. Proven, for now, by the PC tests of its bytes (the commands, brightness, numbers
+with blanks, zeros, minus and dashes, times with the colon, the packed digits against `Digits`); runs in the simulators
+and on boards come later.
 
 ### Colour TFT (ST7735, ST7789, ILI9341)
 
@@ -3671,8 +3740,9 @@ motor.Step(Stepper.HalfStepsPerTurn / 4); motor.Release();  // or Move(steps, st
 The half-step sequence is 1000, 1100, 0100, 0110, 0010, 0011, 0001, 1001 over IN1 to IN4 (`Stepper.Coils`); a
 positive count goes forward through it (which way the shaft turns depends on the wiring). `Step` waits; `Move` and
 `Update` do not. The steps are timed from the clock, each an interval after the one before. `Release` turns the coils
-off between moves (each draws about 250 mA). A struct of 24 bytes (21 on the Uno). Written for every chip with four pins;
-size to be measured.
+off between moves (each draws about 250 mA). A struct of 24 bytes (21 on the Uno). Written for every chip with four pins.
+Flash (see [What the parts take of the flash](#what-the-parts-take-of-the-flash)), every member: 932 bytes on the Uno,
+608 on the Pico, 332 on the CH32V003.
 
 ### Step/direction driver (A4988, DRV8825)
 
@@ -3689,7 +3759,16 @@ A ramped move speeds up evenly, holds its speed and slows down to end as it bega
 speed turns round half way. `StepDir.A4988Mode(divisor)` and `Drv8825Mode(divisor)` give the microstep pins' levels,
 `StepDir.Microsteps(pin0, pin1, pin2, mode)` sets them. Each step costs the calls and the clock reads (on the Uno some
 tens of microseconds), so the slow chips stay at a few thousand steps a second. A struct of 28 bytes. Written for every
-chip with two or three pins; size to be measured.
+chip with two or three pins. Flash (see [What the parts take of the flash](#what-the-parts-take-of-the-flash)):
+
+| Program | Uno | Pico | CH32V003 |
+|---|---|---|---|
+| `Step(steps, speed)`, `Enable`: no ramp | 1,406 | 580 | 464 |
+| Every member, a ramped `Step` too | 2,496 | 1,356 | 1,272 |
+
+The ramp's intervals take a division a step, a long division of the driver's own (C#'s `/` by a number worked out
+brings the runtime's check of the divisor and its message: about 900 bytes on the Uno); a move without a ramp links
+the ramp's code all the same, as `Update` decides at run time.
 
 ### GPS receiver (NMEA, u-blox NEO-6M)
 

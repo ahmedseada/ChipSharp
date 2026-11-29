@@ -174,6 +174,22 @@ public sealed class BusPartsLogicTests
     }
 
     [Fact]
+    public void Hc595_Shift_keeps_the_chains_bytes_as_a_mask_of_its_length_would()
+    {
+        var random = new Random(595);
+        foreach (var count in new[] { int.MinValue, -1, 0, 1, 2, 3, 4, 5, 9, int.MaxValue })
+        {
+            var chain = count <= 1 ? 0xFFu : count == 2 ? 0xFFFFu : count == 3 ? 0xFF_FFFFu : 0xFFFF_FFFFu;
+            for (var i = 0; i < 200; i++)
+            {
+                var outputs = (uint)random.NextInt64(0, 1L << 32);
+                var value = (byte)random.Next(256);
+                Assert.Equal(((outputs << 8) | value) & chain, Hc595.Shift(outputs, value, count));
+            }
+        }
+    }
+
+    [Fact]
     public void Hc595_Set_changes_one_output_of_up_to_four_chips_and_ignores_the_others()
     {
         Assert.Equal(0x08u, Hc595.Set(0, 3, true));
@@ -329,6 +345,62 @@ public sealed class BusPartsLogicTests
         }
 
         Assert.Equal(new DateTime(2199, 12, 31, 23, 59, 59), Ds3231.FromRegisters(Registers(new DateTime(2199, 12, 31, 23, 59, 59))));
+    }
+
+    [Fact]
+    public void Ds3231_works_the_date_out_of_the_ticks_as_DateTime_does_for_every_day_and_any_year()
+    {
+        // ToRegisters takes the day and the second from the ticks itself, FromRegisters makes the ticks itself: both as
+        // DateTime's own members and checks have them, for every day of 2000 to 2199 at a time that moves through the
+        // day, and from ToRegisters for days of any year
+        var registers = new byte[7];
+        var second = 0;
+        for (var date = new DateTime(2000, 1, 1); date.Year < 2200; date = date.AddDays(1))
+        {
+            var time = date.AddSeconds(second);
+            second = (second + 4_637) % 86_400;
+            Ds3231.ToRegisters(time, registers);
+            Assert.Equal(DateTimeRegisters(time), registers);
+            Assert.Equal(time, Ds3231.FromRegisters(registers));
+        }
+
+        foreach (var time in new[]
+        {
+            DateTime.MinValue, DateTime.MaxValue, new DateTime(1, 3, 1), new DateTime(1600, 2, 29, 12, 0, 0),
+            new DateTime(1900, 2, 28, 23, 59, 59), new DateTime(1999, 12, 31, 23, 59, 59), new DateTime(2200, 3, 1),
+            new DateTime(2400, 2, 29), new DateTime(9999, 12, 31), new DateTime(2026, 11, 29, 13, 14, 15, 999),
+        })
+        {
+            Ds3231.ToRegisters(time, registers);
+            Assert.Equal(DateTimeRegisters(time), registers);
+        }
+
+        for (var days = 0; days < 3_652_059; days += 997)
+        {
+            Ds3231.ToRegisters(new DateTime(days * TimeSpan.TicksPerDay), registers);
+            Assert.Equal(DateTimeRegisters(new DateTime(days * TimeSpan.TicksPerDay)), registers);
+        }
+    }
+
+    [Fact]
+    public void Ds3231_FromRegisters_reads_registers_that_are_no_BCD_as_DateTimes_checks_did()
+    {
+        // a register that is no BCD (0xA5 is "105") gives a year up to 2265, and a day or month DaysInMonth refuses
+        // gives default, as when the driver made the DateTime from its year, month and day
+        foreach (var year in new byte[] { 0x00, 0x04, 0x99, 0x9A, 0xA0, 0xA4, 0xAF, 0xFF })
+        {
+            foreach (var century in new[] { 0, 0x80 })
+            {
+                for (var month = 0; month <= 0x1F; month++)
+                {
+                    foreach (var day in new byte[] { 0x00, 0x01, 0x28, 0x29, 0x2A, 0x30, 0x31, 0x32, 0x3F })
+                    {
+                        byte[] read = [0x59, 0x07, 0x23, 0x01, day, (byte)(century | month), year];
+                        Assert.Equal(CheckedTime(read), Ds3231.FromRegisters(read));
+                    }
+                }
+            }
+        }
     }
 
     [Fact]
@@ -722,7 +794,7 @@ public sealed class BusPartsLogicTests
 
         var methods = program.Methods.Where(m => m.DeclaringType.FullName.StartsWith("ChipSharp.Components.", StringComparison.Ordinal))
             .Select(m => $"{m.DeclaringType.Name}.{m.Name}").ToHashSet();
-        Assert.Superset(new HashSet<string> { "Hc595..ctor", "Hc595.Write", "Hc595.Send", "Hc595.Latch", "Hc595.Shift", "Hc595.Stored" },
+        Assert.Superset(new HashSet<string> { "Hc595..ctor", "Hc595.Write", "Hc595.Send", "Hc595.Latch", "Hc595.Shifted", "Hc595.Stored" },
             methods);
         Assert.DoesNotContain("Hc595.Set", methods);
         Assert.DoesNotContain("Hc595.Pins", methods);
@@ -847,6 +919,32 @@ public sealed class BusPartsLogicTests
         }
 
         return ((single, channel), answer);
+    }
+
+    /// <summary>The seven registers of <paramref name="time"/> from DateTime's own members, as ToRegisters worked them out before.</summary>
+    private static byte[] DateTimeRegisters(DateTime time)
+    {
+        static byte Bcd(int value) => (byte)(((value / 10) << 4) | (value % 10));
+        return
+        [
+            Bcd(time.Second), Bcd(time.Minute), Bcd(time.Hour), (byte)((int)time.DayOfWeek + 1), Bcd(time.Day),
+            (byte)(Bcd(time.Month) | (time.Year is >= 2100 and <= 2199 ? 0x80 : 0)), Bcd(time.Year % 100),
+        ];
+    }
+
+    /// <summary>The DateTime of the seven registers as FromRegisters worked it out before: with DateTime's checks.</summary>
+    private static DateTime CheckedTime(byte[] registers)
+    {
+        static int Bcd(int value) => (value >> 4) * 10 + (value & 0x0F);
+        int second = Bcd(registers[0] & 0x7F), minute = Bcd(registers[1] & 0x7F);
+        var hour = (registers[2] & 0x40) != 0
+            ? Bcd(registers[2] & 0x1F) % 12 + ((registers[2] & 0x20) != 0 ? 12 : 0)
+            : Bcd(registers[2] & 0x3F);
+        int day = Bcd(registers[4] & 0x3F), month = Bcd(registers[5] & 0x1F);
+        var year = ((registers[5] & 0x80) != 0 ? 2100 : 2000) + Bcd(registers[6]);
+        return second > 59 || minute > 59 || hour > 23 || month < 1 || month > 12 || day < 1 || day > DateTime.DaysInMonth(year, month)
+            ? default
+            : new DateTime(year, month, day, hour, minute, second);
     }
 
     private static byte[] Registers(DateTime time)

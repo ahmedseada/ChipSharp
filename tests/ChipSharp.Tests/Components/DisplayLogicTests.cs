@@ -461,6 +461,135 @@ public sealed class DisplayLogicTests
         Assert.Equal([0x40, 0x40, 0x40, 0x40], segments);
     }
 
+    [Fact]
+    public void Tm1637_Digits_in_one_pass_shows_what_the_two_pass_digits_showed_for_every_length()
+    {
+        // the digits as they were worked out before they took one pass (all the digits, then the blanks, the minus or
+        // the dashes): the same segments for numbers around every power of ten, both signs, on 0 to 10 digits
+        var values = new List<int> { 0, int.MinValue, int.MinValue + 1, int.MaxValue, -1, 1 };
+        for (var power = 1L; power <= 1_000_000_000L; power *= 10)
+        {
+            foreach (var near in new[] { power - 1, power, power + 1, 2 * power - 1, 5 * power })
+            {
+                if (near <= int.MaxValue)
+                {
+                    values.Add((int)near);
+                    values.Add((int)-near);
+                }
+            }
+        }
+
+        for (var digits = 0; digits <= 10; digits++)
+        {
+            foreach (var value in values)
+            {
+                foreach (var leadingZeros in new[] { false, true })
+                {
+                    var segments = new byte[digits];
+                    Tm1637.Digits(value, leadingZeros, segments);
+                    Assert.True(TwoPassDigits(value, leadingZeros, digits).SequenceEqual(segments),
+                        $"{value} on {digits}, leading zeros {leadingZeros}: {Hex(segments)}");
+                }
+            }
+        }
+    }
+
+    [Fact]
+    public void A_Max7219_or_Tm1637_made_with_default_touches_no_pin_and_sends_nothing()
+    {
+        // on .NET any pin or bus call throws: none of these makes one
+        var matrix = default(Max7219);
+        matrix.Open();
+        matrix.Text("Hi!");
+        matrix.Text("Hi!".AsSpan());
+        matrix.Show(new byte[32]);
+        matrix.Number(-1234);
+        matrix.Char(0, 'A');
+        matrix.Row(0, 0, 0xFF);
+        matrix.Digit(0, 7);
+        matrix.Write(0, 0x3F);
+        matrix.Brightness(3);
+        matrix.On(false);
+        matrix.Clear();
+
+        var display = default(Tm1637);
+        Assert.False(display.Time(12, 34));
+        Assert.False(display.Clear());
+        Assert.False(display.Number(-5, leadingZeros: true));
+    }
+
+    [Fact]
+    public void Tm1637_Number_and_Time_pack_the_segments_Digits_works_out()
+    {
+        // Number and Time send 4 digits packed in a uint, the leftmost in bits 0 to 7, without a span: the same bytes
+        // as Digits for every number from -1100 to 10100 and some that do not fit, and every time of 0 to 101
+        var number = typeof(Tm1637).GetMethod("Packed", BindingFlags.NonPublic | BindingFlags.Static, [typeof(int), typeof(bool)])!;
+        var time = typeof(Tm1637).GetMethod("Packed", BindingFlags.NonPublic | BindingFlags.Static,
+            [typeof(int), typeof(int), typeof(bool)])!;
+        var segments = new byte[4];
+        foreach (var value in Enumerable.Range(-1100, 11_201).Concat([int.MinValue, int.MaxValue, 99_999, -10_000]))
+        {
+            foreach (var leadingZeros in new[] { false, true })
+            {
+                Tm1637.Digits(value, leadingZeros, segments);
+                Assert.Equal(BitConverter.ToUInt32(segments), (uint)number.Invoke(null, [value, leadingZeros])!);
+            }
+        }
+
+        for (var hours = -1; hours <= 101; hours++)
+        {
+            for (var minutes = -1; minutes <= 101; minutes++)
+            {
+                Tm1637.Digits(hours, minutes, colon: (hours + minutes) % 2 == 0, segments);
+                Assert.Equal(BitConverter.ToUInt32(segments), (uint)time.Invoke(null, [hours, minutes, (hours + minutes) % 2 == 0])!);
+                var fits = (uint)hours < 100 && (uint)minutes < 100;
+                Assert.Equal(fits ? SevenSegment.Pattern(hours / 10) : 0x40, segments[0]);
+                Assert.Equal(fits ? SevenSegment.Pattern(minutes % 10) : 0x40, segments[3]);
+            }
+        }
+    }
+
+    /// <summary>Tm1637.Digits as it was: the digits from the right, then the blanks or zeros, the minus or the dashes.</summary>
+    private static byte[] TwoPassDigits(int value, bool leadingZeros, int length)
+    {
+        var segments = new byte[length];
+        var magnitude = value < 0 ? 0u - (uint)value : (uint)value;
+        var at = length;
+        var fits = true;
+        do
+        {
+            if (at == 0)
+            {
+                fits = false;
+                break;
+            }
+
+            segments[--at] = SevenSegment.Pattern((int)(magnitude % 10));
+            magnitude /= 10;
+        }
+        while (magnitude != 0);
+
+        var minus = value < 0 ? (leadingZeros ? 0 : at - 1) : -1;
+        if (value < 0 && at == 0)
+        {
+            fits = false;
+        }
+
+        for (var i = 0; i < length; i++)
+        {
+            if (!fits || i == minus)
+            {
+                segments[i] = 0x40;
+            }
+            else if (i < at)
+            {
+                segments[i] = leadingZeros ? SevenSegment.Pattern(0) : (byte)0;
+            }
+        }
+
+        return segments;
+    }
+
     // ---- Tft -------------------------------------------------------------------------------------------------------
 
     [Fact]

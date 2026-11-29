@@ -36,8 +36,10 @@ namespace ChipSharp.Components;
 /// 2005), as AccelStepper's <c>computeNewSpeed</c> has them: the first c0 = 0.676 x sqrt(2 / acceleration) s, then each
 /// c(n) = c(n-1) - 2 c(n-1) / (4n + 1) (<see cref="NextInterval"/>), and the same backward to slow down
 /// (<see cref="Ramp"/>); kept in 1/256 microseconds, so the ramp does not stall in whole microseconds, whole numbers
-/// only (one division a step, and one integer square root a move: no floating-point code). Without an acceleration
-/// (0, the default) every step comes at the speed.
+/// only (one division a step, and one integer square root a move: no floating-point code). The divisions are a long
+/// division of the driver's own, a bit at a time: C#'s <c>/</c> by a variable would bring the runtime's check of the
+/// divisor and its message (some 900 bytes on the Arduino Uno). Without an acceleration (0, the default) every step
+/// comes at the speed.
 /// </para>
 /// <para>
 /// The steps are timed from <see cref="Stopwatch.GetTimestamp"/>, each due one interval after the one before, so the
@@ -58,9 +60,9 @@ namespace ChipSharp.Components;
 /// How it is proven, so far: <see cref="NextInterval"/>, <see cref="Ramp"/>, <see cref="FirstInterval"/> and the mode
 /// levels by PC unit tests (a ramp up, a hold, a ramp down that ends as it began, a short move that turns round half
 /// way, AccelStepper's first intervals, the A4988's and DRV8825's tables); the struct by a PC test that checks and
-/// lowers a program of it as chipsharp does for the Uno and the CH32V003 (no heap, no floating-point code). Builds for
-/// each chip, their sizes, and runs in the simulators and on a board come later: a real driver and motor on a board
-/// will be its first run.
+/// lowers a program of it as chipsharp does for the Uno and the CH32V003 (no heap, no floating-point code); the long
+/// division against C#'s for every interval, step and acceleration tried. Its flash on each chip: the README's
+/// tables. Runs in the simulators and on a board come later: a real driver and motor on a board will be its first run.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="Pin.Output"/>, <see cref="Pin.Write"/>, <see cref="Stopwatch.GetTimestamp"/> and
@@ -197,17 +199,18 @@ public struct StepDir
         _left -= forward ? 1 : -1;
         if (_left == 0)
         {
-            _due = now + _interval / Fraction;
+            _due = now + (_interval >> 8);
             return false;
         }
 
+        // the intervals are never negative: the 1/256 microseconds are their low 8 bits
         _interval = Ramp(_interval, _minimum, forward ? _left : -_left, ref _ramp);
         var time = _carry + _interval;
-        _due += time / Fraction;
-        _carry = (byte)(time % Fraction);
+        _due += time >> 8;
+        _carry = (byte)time;
         if (_due - now <= 0)
         {
-            _due = now + _interval / Fraction;
+            _due = now + (_interval >> 8);
         }
 
         return true;
@@ -219,7 +222,7 @@ public struct StepDir
     /// <c>_cn</c>). Shorter for n of 1 and up, speeding up; longer for n of -1 and down, slowing down (n = -m undoes step
     /// m); n is not 0. 4n + 1 is odd, so never 0 nor -1: the division always has a result.
     /// </summary>
-    public static int NextInterval(int interval, int n) => interval - 2 * interval / (4 * n + 1);
+    public static int NextInterval(int interval, int n) => interval - Quotient(2 * interval, 4 * n + 1);
 
     /// <summary>
     /// The interval to the next step of a ramped move, after a step that left <paramref name="left"/> steps (more than
@@ -268,24 +271,25 @@ public struct StepDir
 
         // c0 = First x 2^shift / sqrt(a x 4^shift), with a x 4^shift as large as an int holds (shift at most 11, as
         // First x 2^11 is just below 2^31), so the square root keeps 4 to 5 digits
-        var shift = 11;
-        while (a > int.MaxValue >> (2 * shift))
+        var scaled = a;
+        var first = First;
+        for (var shift = 0; shift < 11 && scaled <= int.MaxValue >> 2; shift++)
         {
-            shift--;
+            scaled <<= 2;
+            first <<= 1;
         }
 
-        var scaled = a << (2 * shift);
         var root = SquareRoot(scaled);
         if (scaled - root * root > root)
         {
             root++;                                 // to the nearest
         }
 
-        return ((First << shift) + root / 2) / root;
+        return (int)Divide((uint)(first + (root >> 1)), (uint)root);
     }
 
     /// <summary>The microseconds from one step to the next at <paramref name="stepsPerSecond"/> (1 for 0 or less).</summary>
-    public static int Interval(int stepsPerSecond) => 1_000_000 / (stepsPerSecond > 0 ? stepsPerSecond : 1);
+    public static int Interval(int stepsPerSecond) => (int)Divide(1_000_000, (uint)(stepsPerSecond > 0 ? stepsPerSecond : 1));
 
     /// <summary>
     /// The A4988's MS1, MS2 and MS3 levels (bits 0, 1 and 2, high when set) for steps of 1 / <paramref name="divisor"/>
@@ -361,6 +365,49 @@ public struct StepDir
         }
 
         return root;
+    }
+
+    /// <summary>
+    /// <paramref name="dividend"/> / <paramref name="divisor"/> (not 0), a bit at a time: the small chips have no
+    /// division instruction, and C#'s <c>/</c> by a variable brings the runtime's check of the divisor and its message
+    /// with it (some 900 bytes on the Arduino Uno, with the division's helpers); a long division is a few dozen.
+    /// </summary>
+    private static uint Divide(uint dividend, uint divisor)
+    {
+        // the divisor shifted up to the dividend's top bit, then subtracted on the way down where it goes: each time
+        // one bit of the quotient (loops as long as the numbers make them, which the compiler keeps loops)
+        var bit = 1u;
+        while (divisor <= dividend && (divisor & 0x8000_0000) == 0)
+        {
+            divisor <<= 1;
+            bit <<= 1;
+        }
+
+        var quotient = 0u;
+        while (bit != 0)
+        {
+            if (dividend >= divisor)
+            {
+                dividend -= divisor;
+                quotient |= bit;
+            }
+
+            divisor >>= 1;
+            bit >>= 1;
+        }
+
+        return quotient;
+    }
+
+    /// <summary>
+    /// C#'s <paramref name="dividend"/> / <paramref name="divisor"/> (towards zero) for a divisor other than 0 and -1:
+    /// the sizes' <see cref="Divide"/>, with the sign.
+    /// </summary>
+    private static int Quotient(int dividend, int divisor)
+    {
+        var quotient = (int)Divide(dividend < 0 ? 0u - (uint)dividend : (uint)dividend,
+            divisor < 0 ? 0u - (uint)divisor : (uint)divisor);
+        return (dividend < 0) != (divisor < 0) ? -quotient : quotient;
     }
 
     /// <summary>The time now, in microseconds: the low 32 bits of the chip's clock.</summary>

@@ -50,9 +50,13 @@ namespace ChipSharp.Components;
 /// <para>
 /// How it is proven, for now: on .NET, <see cref="ToRegisters"/>, <see cref="FromRegisters"/>, <see
 /// cref="AlarmRegisters"/> and <see cref="Quarters"/> (BCD, the 12-hour form, the Century bit, the alarm's mask bits,
-/// the temperature of 0x19, 0x40 and 0xF5, 0xC0) against the datasheet; and <c>chipsharp check</c> passes it, with no
-/// heap, in a program for the Uno (on the PC too). Builds, sizes and runs on each chip, in the simulators and on
-/// boards, come later.
+/// the temperature of 0x19, 0x40 and 0xF5, 0xC0) against the datasheet, and the dates both ways against DateTime's own
+/// members and checks for every day of 2000 to 2199; and <c>chipsharp check</c> passes it, with no heap, in a program
+/// for the Uno (on the PC too). The registers and the ticks go into each other with the driver's own whole-number date
+/// arithmetic (<see cref="FromRegisters"/> makes the DateTime from its ticks, <see cref="ToRegisters"/> takes two 64-bit
+/// divisions where DateTime's seven members take one each), so a program has none of DateTime's checks of a date and
+/// their messages: some 2 KB of the Arduino Uno's flash. Its flash on each chip: the README's table. Runs on each
+/// chip, in the simulators and on boards, come later.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="I2c.WriteRead"/> and <see cref="I2c.Write"/>: ChipSharp compiles what a program calls of
@@ -77,6 +81,10 @@ public static class Ds3231
     private const int Mask = 0x80;             // in an alarm register: this one need not match (A1Mn)
 
     private const int InterruptControl = 0x04; // INTCN: INT/SQW is the alarms' interrupt, not a square wave
+
+    private const long TicksPerSecond = 10_000_000;
+    private const long TicksPerDay = 864_000_000_000;
+    private const int DaysTo2000 = 730_119;    // DateTime's days from 1 January 0001 to 1 January 2000
     private const int Alarm1Interrupt = 0x01;  // A1IE
     private const int OscillatorStopped = 0x80;  // OSF
     private const int Alarm1Fired = 0x01;      // A1F
@@ -227,13 +235,19 @@ public static class Ds3231
     /// </summary>
     public static void ToRegisters(DateTime time, Span<byte> registers)
     {
-        registers[0] = ToBcd(time.Second);
-        registers[1] = ToBcd(time.Minute);
-        registers[2] = ToBcd(time.Hour);
-        registers[3] = (byte)((int)time.DayOfWeek + 1);
-        registers[4] = ToBcd(time.Day);
-        registers[5] = (byte)(ToBcd(time.Month) | (time.Year is >= 2100 and <= 2199 ? Century : 0));
-        registers[6] = ToBcd(time.Year % 100);
+        // from the ticks: the day and the second of the day, each one division of 64 bits (DateTime's Second, Minute,
+        // Hour, Day, Month, Year and DayOfWeek are one each)
+        var ticks = (ulong)time.Ticks;
+        var days = (uint)(ticks / (ulong)TicksPerDay);
+        var seconds = (uint)((ticks - days * (ulong)TicksPerDay) / (ulong)TicksPerSecond);
+        Date(days, out var year, out var month, out var day);
+        registers[0] = Bcd2((byte)(seconds % 60));
+        registers[1] = Bcd2((byte)(seconds / 60 % 60));
+        registers[2] = Bcd2((byte)(seconds / 3600));
+        registers[3] = (byte)((days + 1) % 7 + 1);
+        registers[4] = Bcd2((byte)day);
+        registers[5] = (byte)(Bcd2((byte)month) | (year is >= 2100 and <= 2199 ? Century : 0));
+        registers[6] = Bcd2((byte)(year % 100));
     }
 
     /// <summary>
@@ -258,14 +272,8 @@ public static class Ds3231
 
         int day = Bcd(registers[4] & 0x3F);
         int month = Bcd(registers[5] & 0x1F);
-        int year = ((registers[5] & Century) != 0 ? 2100 : 2000) + Bcd(registers[6]);
-        if (second > 59 || minute > 59 || hour > 23 || month < 1 || month > 12 || day < 1
-            || day > DateTime.DaysInMonth(year, month))
-        {
-            return default;
-        }
-
-        return new DateTime(year, month, day, hour, minute, second);
+        int years = ((registers[5] & Century) != 0 ? 100 : 0) + Bcd(registers[6]);
+        return second > 59 || minute > 59 || hour > 23 ? default : Time(years, month, day, hour * 3600 + minute * 60 + second);
     }
 
     /// <summary>
@@ -318,7 +326,52 @@ public static class Ds3231
         return I2c.WriteRead(_bus, _address, pointer, registers);
     }
 
+    /// <summary>
+    /// The DateTime of <paramref name="seconds"/> (0 to 86,399) into the day <paramref name="day"/> of
+    /// <paramref name="month"/> of the year 2000 + <paramref name="years"/> (0 to 265: up to 2199 from BCD registers,
+    /// 2265 from ones that are no BCD), as a clock's registers give it; <c>default</c> for a month or day that is no
+    /// date (29 February 2100 too). It works the ticks out itself, so a
+    /// program has DateTime's checks of a date (and their messages) only if it makes a DateTime of its own.
+    /// </summary>
+    internal static DateTime Time(int years, int month, int day, int seconds)
+    {
+        // 2000 and every fourth year after it leap years, but 2100 and 2200
+        var leap = (years & 3) == 0 && years != 100 && years != 200;
+        if (month < 1 || month > 12 || day < 1 || day > (month == 2 ? (leap ? 29 : 28) : 30 + ((month + (month >> 3)) & 1)))
+        {
+            return default;
+        }
+
+        // the days from 1 January 0001: to 1 January of the year, to the month's first, to the day
+        var days = DaysTo2000 + 365 * years + (years + 3) / 4 - (years > 100 ? 1 : 0) - (years > 200 ? 1 : 0)
+            + DaysToMonth[month - 1] + (leap && month > 2 ? 1 : 0) + day - 1;
+        return new DateTime((long)days * TicksPerDay + (long)seconds * TicksPerSecond);
+    }
+
+    /// <summary>
+    /// The year, month and day of DateTime's day <paramref name="days"/> (0 for 1 January 0001): Howard Hinnant's
+    /// civil_from_days, from the 1 March before, in whole numbers of 32 bits.
+    /// </summary>
+    internal static void Date(uint days, out int year, out int month, out int day)
+    {
+        var z = days + 306;                                     // from 1 March of the year 0
+        var era = z / 146_097;                                  // whole 400 years
+        var ofEra = z - era * 146_097;                          // 0 to 146,096
+        var ofYears = (ofEra - ofEra / 1460 + ofEra / 36_524 - ofEra / 146_096) / 365;  // 0 to 399
+        var ofYear = ofEra - (365 * ofYears + ofYears / 4 - ofYears / 100);             // 0 to 365, from 1 March
+        var fromMarch = (5 * ofYear + 2) / 153;                 // 0 for March to 11 for February
+        day = (int)(ofYear - (153 * fromMarch + 2) / 5) + 1;
+        month = (int)(fromMarch < 10 ? fromMarch + 3 : fromMarch - 9);
+        year = (int)(ofYears + era * 400) + (month <= 2 ? 1 : 0);
+    }
+
     private static int Bcd(int value) => (value >> 4) * 10 + (value & 0x0F);
 
     private static byte ToBcd(int value) => (byte)(((value / 10) << 4) | (value % 10));
+
+    /// <summary><see cref="ToBcd"/> of 0 to 99, in a byte: no 32-bit division.</summary>
+    internal static byte Bcd2(byte value) => (byte)(((value / 10) << 4) | (value % 10));
+
+    /// <summary>The days of a year before each month's first, January's to December's, in a year that is no leap year.</summary>
+    private static ReadOnlySpan<ushort> DaysToMonth => new ushort[] { 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334 };
 }

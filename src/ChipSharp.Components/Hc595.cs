@@ -48,8 +48,8 @@ namespace ChipSharp.Components;
 /// <para>
 /// How it is proven, for now: on .NET, <see cref="Shift"/>, <see cref="Set"/> and <see cref="Byte"/> (what a chain
 /// shows after each byte, which byte goes first) against a model of the datasheet's function table, bit by bit; and
-/// <c>chipsharp check</c> passes it, with no heap, in a program for the Uno (on the PC too). Builds, sizes and runs on
-/// each chip, in the simulators and on boards, come later.
+/// <c>chipsharp check</c> passes it, with no heap, in a program for the Uno (on the PC too). Its flash on each chip:
+/// the README's table. Runs on each chip, in the simulators and on boards, come later.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="Spi.Write"/>, <see cref="Pin.Output"/> and <see cref="Pin.Write"/>: ChipSharp compiles what
@@ -118,7 +118,7 @@ public struct Hc595
     {
         Send(value);
         Latch();
-        _outputs = Shift(_outputs, value, _count);
+        _outputs = Shifted(_outputs, value, _count);
     }
 
     /// <summary>
@@ -135,8 +135,9 @@ public struct Hc595
 
         for (var chip = values.Length - 1; chip >= 0; chip--)
         {
-            Send(values[chip]);
-            _outputs = Shift(_outputs, values[chip], _count);
+            var value = values[chip];
+            Send(value);
+            _outputs = Shifted(_outputs, value, _count);
         }
 
         Latch();
@@ -169,9 +170,16 @@ public struct Hc595
     /// </summary>
     public static uint Shift(uint outputs, byte value, int count)
     {
-        // a shift by a constant and masks of constants: a shift by a number worked out is a loop on the small chips
-        var chain = count <= 1 ? 0xFFu : count == 2 ? 0xFFFFu : count == 3 ? 0xFF_FFFFu : 0xFFFF_FFFFu;
-        return ((outputs << 8) | value) & chain;
+        // a shift by a constant, and the chain's bytes kept by conversions (a shift by a number worked out is a loop on
+        // the small chips, and each 32-bit mask four bytes of code there)
+        return Shifted(outputs, value, (byte)(count < 1 ? 1 : count > 4 ? 4 : count));
+    }
+
+    /// <summary><see cref="Shift"/> for a chain of <paramref name="count"/> chips, 1 to 4, as the fields keep it: a byte.</summary>
+    private static uint Shifted(uint outputs, byte value, byte count)
+    {
+        var shifted = (outputs << 8) | value;
+        return count == 1 ? value : count == 2 ? (ushort)shifted : count == 3 ? shifted & 0xFF_FFFF : shifted;
     }
 
     /// <summary>
@@ -202,17 +210,18 @@ public struct Hc595
 
         if (_data == 0)
         {
-            Span<byte> one = stackalloc byte[1];
-            one[0] = value;
-            Spi.Write(_clock, one);
+            Spi.Write(_clock, stackalloc byte[] { value });
             return;
         }
 
-        for (var bit = 7; bit >= 0; bit--)
+        // bits 8 to 1 the value's, bit 0 a 1 that ends the loop when it reaches bit 8 (a loop the compiler cannot count,
+        // which it keeps a loop instead of 8 copies)
+        int data = _data - 1, clock = _clock - 1;
+        for (var bits = (value << 1) | 1; bits != 0x100; bits = (bits << 1) & 0x1FF)
         {
-            Pin.Write(_data - 1, ((value >> bit) & 1) != 0);
-            Pin.Write(_clock - 1, true);
-            Pin.Write(_clock - 1, false);
+            Pin.Write(data, (bits & 0x100) != 0);
+            Pin.Write(clock, true);
+            Pin.Write(clock, false);
         }
     }
 

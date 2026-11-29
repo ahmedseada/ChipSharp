@@ -30,7 +30,9 @@ namespace ChipSharp.Components;
 /// Nothing allocates and nothing stops the program: before <see cref="Open"/> (or after one that said false), or when
 /// the clock does not answer, <see cref="Read"/> gives <c>default(DateTime)</c> (1 January 0001) and
 /// <see cref="Write"/> false. One clock at a time: the last <see cref="Open"/> chooses it. Plain C# over
-/// <see cref="I2c.WriteRead"/> and <see cref="I2c.Write"/>; a transfer takes about 1 ms at 100 kHz.
+/// <see cref="I2c.WriteRead"/> and <see cref="I2c.Write"/>; a transfer takes about 1 ms at 100 kHz. The registers and
+/// the date go into each other as the <see cref="Ds3231"/>'s (the same seven registers), without DateTime's checks of a
+/// date and their messages.
 /// </para>
 /// </remarks>
 public static class Ds1307
@@ -88,16 +90,12 @@ public static class Ds1307
             hour = Bcd(time[2] & 0x3F);
         }
 
+        // the date's ticks as the DS3231's are worked out (2000 + the year register), with no DateTime checks to link
         int day = Bcd(time[4] & 0x3F);
         int month = Bcd(time[5] & 0x1F);
-        int year = 2000 + Bcd(time[6]);
-        if (second > 59 || minute > 59 || hour > 23 || month < 1 || month > 12 || day < 1
-            || day > DateTime.DaysInMonth(year, month))
-        {
-            return default;
-        }
-
-        return new DateTime(year, month, day, hour, minute, second);
+        return second > 59 || minute > 59 || hour > 23
+            ? default
+            : Ds3231.Time(Bcd(time[6]), month, day, hour * 3600 + minute * 60 + second);
     }
 
     /// <summary>
@@ -111,15 +109,12 @@ public static class Ds1307
             return false;
         }
 
+        // the seven registers as the DS3231 has them (seconds with CH 0: running; hours in 24-hour form), but no Century
+        // bit in the month
         Span<byte> registers = stackalloc byte[8];
         registers[0] = 0x00;                   // from register 0 on
-        registers[1] = ToBcd(time.Second);     // CH 0: running
-        registers[2] = ToBcd(time.Minute);
-        registers[3] = ToBcd(time.Hour);       // 24-hour form
-        registers[4] = (byte)((int)time.DayOfWeek + 1);
-        registers[5] = ToBcd(time.Day);
-        registers[6] = ToBcd(time.Month);
-        registers[7] = ToBcd(time.Year % 100);
+        Ds3231.ToRegisters(time, registers[1..]);
+        registers[6] &= 0x1F;
         return I2c.Write(_bus, _address, registers);
     }
 
@@ -146,6 +141,4 @@ public static class Ds1307
     }
 
     private static int Bcd(int value) => (value >> 4) * 10 + (value & 0x0F);
-
-    private static byte ToBcd(int value) => (byte)(((value / 10) << 4) | (value % 10));
 }

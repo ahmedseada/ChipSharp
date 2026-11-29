@@ -43,8 +43,9 @@ namespace ChipSharp.Components;
 /// draws, the hex letters too, which the chip's own Code B decoding does not have.
 /// </para>
 /// <para>
-/// One transfer is 2 bytes for each chip (at most 8 chips, 16 bytes on the stack), so an 8x8 frame of a 4-in-1 module
-/// is 8 transfers of 8 bytes. Nothing waits but the bus, nothing allocates and nothing stops the program: a device,
+/// One transfer is 2 bytes for each chip, sent a chip's word at a time while LOAD is low (2 bytes on the stack), so an
+/// 8x8 frame of a 4-in-1 module is 8 transfers of 8 bytes. Nothing waits but the bus, nothing allocates and nothing
+/// stops the program: a device,
 /// row or position outside the chain shows nothing. A struct of 4 bytes (bus, chip select, count, layout);
 /// <c>default</c> drives no pin. The MAX7219 is a 5 V part: its inputs want 3.5 V for a high at 5 V, so a 3.3 V
 /// board is out of its specification (it mostly works; a level shifter makes it sure).
@@ -52,8 +53,8 @@ namespace ChipSharp.Components;
 /// <para>
 /// How it is proven, for now: the PC tests check every byte stream it sends against the datasheet's tables and
 /// MD_MAX72XX's module types: <see cref="Frame"/> (a chain's transfer, with its no-ops), <see cref="Bits"/> (FC-16 and
-/// Parola rows), <see cref="Dots"/> (a char on an 8x8) and <see cref="Segments"/> (the 7-segment bits). Runs in the
-/// simulators and on boards, and its size and RAM on each chip, come later.
+/// Parola rows), <see cref="Dots"/> (a char on an 8x8) and <see cref="Segments"/> (the 7-segment bits). Its flash on
+/// each chip: the README's table. Runs in the simulators and on boards come later.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="Spi.Write"/> and <see cref="Pin.Write"/>: ChipSharp compiles what a program calls of it
@@ -160,31 +161,35 @@ public readonly struct Max7219
     /// </summary>
     public void Text(ReadOnlySpan<char> text)
     {
-        Span<byte> words = stackalloc byte[2 * MaxCount];
+        if (_count == 0)
+        {
+            return;
+        }
+
         for (var row = 0; row < 8; row++)
         {
             // the first word reaches the last device: the leftmost 8x8
+            Begin();
             for (var i = 0; i < _count; i++)
             {
-                words[2 * i] = (byte)(Digit0 + row);
-                words[2 * i + 1] = Bits(Dots(i < text.Length ? text[i] : ' ', row), _layout);
+                Word(Digit0 + row, Bits(Dots(i < text.Length ? text[i] : ' ', row), _layout));
             }
 
-            Transfer(words);
+            End();
         }
     }
 
     /// <summary>Writes <paramref name="text"/> as the span overload does; blank for null.</summary>
     public void Text(string text)
     {
+        // the chars a chain can show, blanks after the text's end: as the span overload shows a shorter text
         Span<char> chars = stackalloc char[MaxCount];
-        var length = text is null ? 0 : text.Length < MaxCount ? text.Length : MaxCount;
-        for (var i = 0; i < length; i++)
+        for (var i = 0; i < MaxCount; i++)
         {
-            chars[i] = text![i];
+            chars[i] = text is not null && i < text.Length ? text[i] : ' ';
         }
 
-        Text((ReadOnlySpan<char>)chars[..length]);
+        Text(chars);
     }
 
     /// <summary>
@@ -193,17 +198,21 @@ public readonly struct Max7219
     /// </summary>
     public void Show(ReadOnlySpan<byte> rows)
     {
-        Span<byte> words = stackalloc byte[2 * MaxCount];
+        if (_count == 0)
+        {
+            return;
+        }
+
         for (var row = 0; row < 8; row++)
         {
+            Begin();
             for (var i = 0; i < _count; i++)
             {
                 var at = 8 * i + row;
-                words[2 * i] = (byte)(Digit0 + row);
-                words[2 * i + 1] = Bits(at < rows.Length ? rows[at] : 0, _layout);
+                Word(Digit0 + row, Bits(at < rows.Length ? rows[at] : 0, _layout));
             }
 
-            Transfer(words);
+            End();
         }
     }
 
@@ -315,25 +324,40 @@ public readonly struct Max7219
         return (byte)bits;
     }
 
-    /// <summary>One register of <paramref name="device"/> (or <see cref="Every"/>) written, no-ops to the others.</summary>
+    /// <summary>
+    /// One register of <paramref name="device"/> (or <see cref="Every"/>) written, no-ops to the others: the words of
+    /// <see cref="Frame"/>, the far end's first.
+    /// </summary>
     private void Send(int device, int register, int data)
-    {
-        Span<byte> words = stackalloc byte[2 * MaxCount];
-        Frame(device, register, data, _count, words);
-        Transfer(words);
-    }
-
-    /// <summary>The first 2 × count bytes of <paramref name="words"/>, LOAD low around them: the chips take them as it rises.</summary>
-    private void Transfer(Span<byte> words)
     {
         if (_count == 0)
         {
-            return;
+            return;                            // made with default: no pin, no bus
         }
 
-        Pin.Write(_cs - 1, false);
-        Spi.Write(_bus, words[..(2 * _count)]);
-        Pin.Write(_cs - 1, true);
+        Begin();
+        for (var i = _count - 1; i >= 0; i--)
+        {
+            var mine = device == Every || device == i;
+            Word(mine ? register : NoOp, mine ? data : 0);
+        }
+
+        End();
+    }
+
+    /// <summary>A transfer's start: LOAD low.</summary>
+    private void Begin() => Pin.Write(_cs - 1, false);
+
+    /// <summary>A transfer's end: LOAD high, and each chip takes the last word it was sent.</summary>
+    private void End() => Pin.Write(_cs - 1, true);
+
+    /// <summary>
+    /// One chip's word, <paramref name="register"/> (bits 3 to 0) and <paramref name="data"/>, most significant byte
+    /// first: the words of a transfer go one after the other while LOAD is low, as one write of all of them would.
+    /// </summary>
+    private void Word(int register, int data)
+    {
+        Spi.Write(_bus, stackalloc byte[] { (byte)(register & 0x0F), (byte)data });
     }
 }
 
