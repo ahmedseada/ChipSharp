@@ -24,7 +24,7 @@ namespace ChipSharp.Hardware;
 /// runs and is tested on the PC.
 /// </para>
 /// <para>
-/// A Wi-Fi modem on a serial port (an ESP-AT module, a driver of ChipSharp.Components to come) is to have the same
+/// A Wi-Fi modem on a serial port (an ESP-AT module: <c>ChipSharp.Components.EspAt</c>) has the same
 /// members, its <see cref="Address"/> an <see cref="IpAddress"/> too, so that a program moves between the chip's own
 /// radio and a modem by a using alias (<c>using Wifi = ...;</c>), the rest of it as it is.
 /// </para>

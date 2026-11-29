@@ -2924,9 +2924,10 @@ ESP32, the ESP32-S3, the ESP32-C5 and the Pico W have a radio (their files' `"wi
 does not drive yet, and check says so: `ChipSharp.Hardware.Wifi needs Wi-Fi, and the target 'esp32-devkitc' has a radio
 (the chip's own 2.4 GHz radio, 802.11 b/g/n), but its radio is not supported yet`. Planned, behind the same four members:
 the ESP32, the ESP32-S3 and the ESP32-C5 through ESP-IDF's Wi-Fi driver, the Pico W through the CYW43 driver of the
-Pico SDK (its CYW43439 sits beside the RP2040, on SPI). A driver in `ChipSharp.Components` for an ESP-AT module on a
-serial port is to have the same `Connect`, `IsConnected`, `Address` and `Disconnect`, so that a program moves between a
-chip's own radio and such a module with a `using Wifi = ...;` alias, the rest of it as it is.
+Pico SDK (its CYW43439 sits beside the RP2040, on SPI). Today a chip joins Wi-Fi through an ESP-AT module on a serial
+port instead: [`EspAt`](#wi-fi-modem-esp-at) in `ChipSharp.Components` has the same `Connect`, `IsConnected`, `Address`
+and `Disconnect`, so a program moves between a chip's own radio and the module with `using Wifi =
+ChipSharp.Components.EspAt;`, the rest of it as it is.
 
 ### LCD
 
