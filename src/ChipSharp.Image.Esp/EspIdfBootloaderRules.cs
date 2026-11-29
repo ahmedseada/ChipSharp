@@ -90,15 +90,17 @@ public static class EspIdfBootloaderRules
         ArgumentNullException.ThrowIfNull(image);
         ArgumentNullException.ThrowIfNull(description);
         ArgumentNullException.ThrowIfNull(chip);
+        // the bootloader's own words (bootloader_common_loader.c, its log tag boot_comm; the same in v5.5 and v6.1)
         var found = new List<string>();
+        var chipIs = $"v{revision / 100}.{revision % 100}";
         if (revision < image.MinRevisionFull)
         {
-            found.Add($"chip revision check failed: the image needs chip revision >= v{image.MinRevisionFull / 100}.{image.MinRevisionFull % 100}.");
+            found.Add($"chip revision check failed. Required >= v{image.MinRevisionFull / 100}.{image.MinRevisionFull % 100}, found {chipIs}.");
         }
 
         if (IsFieldSet(image.MaxRevisionFull) && revision > image.MaxRevisionFull)
         {
-            found.Add($"chip revision check failed: the image needs chip revision <= v{image.MaxRevisionFull / 100}.{image.MaxRevisionFull % 100}.");
+            found.Add($"chip revision check failed. Required <= v{image.MaxRevisionFull / 100}.{image.MaxRevisionFull % 100}, found {chipIs}.");
         }
 
         if (!chip.ChecksEfuseBlockRevision)

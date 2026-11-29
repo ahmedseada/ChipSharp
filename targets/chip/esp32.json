@@ -1,0 +1,101 @@
+{
+  // Espressif ESP32: two Xtensa LX6 cores (the PRO CPU, core 0, which runs the program, and the APP CPU, core 1), up to
+  // 240 MHz, 520 KB of SRAM, 448 KB of ROM, Wi-Fi and Bluetooth; flash external, in the module. Milestone Xtensa. The
+  // facts below come from Espressif's documents, named where each is used: the ESP32 datasheet (DS, v4.x,
+  // documentation.espressif.com/esp32_datasheet_en.pdf), the ESP32 Technical Reference Manual (TRM, v5.x), ESP-IDF's
+  // sources (release/v5.5: components/xtensa/esp32/include/xtensa/config/core-isa.h, the core's configuration;
+  // components/soc/esp32 soc.h and soc_caps.h; heap/port/esp32/memory_layout.c; the bootloader's bootloader.ld and
+  // bootloader_support; esp_system's memory.ld.in and cpu_start.c; the watchdogs' HAL) and esptool's
+  // (esptool/targets/esp32.py). Its registers are Espressif's SVD (chips/svd/esp32.svd), its pins and the rest ChipSharp's
+  // description of the chip (chips/esp32.json), from which src/ChipSharp.Chips makes the runtime's headers.
+  //
+  // The processor (core-isa.h, "esp32_v3_49_prod", LX6.0.3): the windowed register option with 64 physical registers
+  // (XCHAL_NUM_AREGS) and its ABI; the density (16-bit) instructions, zero-overhead loops (LOOP), NSA/NSAU, MIN/MAX, SEXT,
+  // CLAMPS, MUL16, MUL32 and MUL32_HIGH, DIV32 (quos, quou, rems, remu), S32C1I, MAC16, booleans, THREADPTR; a
+  // single-precision FPU, coprocessor 0 (XCHAL_HAVE_FP, with the division and square root steps: FP_DIV, FP_SQRT; and
+  // the double-precision acceleration instructions, DFP_ACCEL, which clang does not use: double is in software),
+  // usable only while CPENABLE's bit 0 is set (the start-up sets it); loads and stores at any alignment in hardware
+  // (XCHAL_UNALIGNED_LOAD_HW and _STORE_HW 1, no exception). clang's -mcpu=esp32 is that core (Espressif's LLVM: it
+  // defines the same __XCHAL_HAVE_* as core-isa.h).
+  //
+  // Memory (soc.h, esptool's MEMORY_MAP, memory_layout.c): the instruction bus reaches IRAM (SRAM0, 0x40070000-
+  // 0x4009ffff, of which the first 64 KB are the two cores' flash caches: SOC_CACHE_PRO_LOW to SOC_CACHE_APP_HIGH) and
+  // the data bus DRAM (SRAM2, 0x3ffae000-0x3ffdffff); SRAM1 is on both (0x3ffe0000-0x3fffffff as data, 0x400a0000-
+  // 0x400bffff as instructions, its words in the opposite order: SOC_DIRAM_INVERTED). Instructions are fetched from the
+  // instruction bus only, and it takes 32-bit loads and stores only (byte-accessible memory is 0x3ff90000-0x3fffffff,
+  // SOC_BYTE_ACCESSIBLE_LOW-HIGH: the data bus), so the program's code is in "iram" (SRAM0 past the caches) and its
+  // constants, variables and stack in "dram" (link.constants), each loaded where it runs (link.dataLoad).
+  // While the ROM boots it uses the data bus's 0x3ffae000-0x3ffae6e0 (rom_data), 0x3ffe0000-0x3ffe0440 (the PRO CPU's
+  // data), 0x3ffe3f20-0x3ffe4350 (the APP CPU's) and its stack below 0x3ffe3f20 (SOC_ROM_STACK_START): "dram" is
+  // 0x3ffb0000-0x3ffdffff (ESP-IDF's dram0_0_seg starts there too), clear of all of them; SRAM1 is not used.
+  //
+  // Boot (the boot decision, for the image and flasher of wave 1): the ROM boots from flash (GPIO0 high at reset), reads
+  // the image at flash offset 0x1000 (esptool's BOOTLOADER_FLASH_OFFSET; ESP-IDF's second-stage bootloader is there),
+  // checks its header (magic 0xe9, chip id 0: esptool's IMAGE_CHIP_ID) and checksum, loads its segments into IRAM and
+  // DRAM and jumps to its entry point. ChipSharp's program is that image itself: every segment in IRAM or DRAM, nothing
+  // mapped from flash (no cache or MMU to set up), the entry chipsharp_reset. Behind ESP-IDF's bootloader (the image an
+  // app at 0x10000) the same segments load too: that bootloader runs from 0x40078000-0x40090000 and 0x3fff0000-
+  // 0x3fff6000 (its bootloader.ld) and moves out of IRAM's way itself (iram_loader_seg) while it loads an app's IRAM.
+  // The start-up calls no ROM function, and takes over everything once the ROM has jumped to it.
+  //
+  // What the ROM leaves: the CPU on the crystal, 40 MHz on a power-on reset (ESP-IDF's bootloader_clock_configure: "on
+  // power on reset, when ROM bootloader is running at 40 MHz"; the DevKitC's crystal is 40 MHz, the chip takes 26 or 40,
+  // SOC_XTAL_SUPPORT_26M/40M); after a watchdog's or the software's reset the clock may still be what the program before
+  // set it to (the same comment: "CPU may still be running at >80 MHZ"), so the runtime of wave 1 puts the CPU on the
+  // crystal itself before it counts on the clock. The watchdogs of a boot from flash (ESP-IDF's bootloader_config_wdt:
+  // "the flashboot protection of RWDT and MWDT0 will have been automatically enabled"; the ESP32 has no super watchdog),
+  // which the start-up stops first thing (esp32_boot.c, ESP-IDF's sequence): the RTC watchdog (RTC_CNTL_WDTCONFIG0,
+  // 0x3ff4808c) and both timer groups' (TIMG0 0x3ff5f000, TIMG1 0x3ff60000, WDTCONFIG0 at +0x48): 0x50d83aa1 to the
+  // WPROTECT register, WDT_EN and WDT_FLASHBOOT_MOD_EN cleared, 0 to WPROTECT. Core 1 (the APP CPU) held in reset with
+  // its clock off (bootloader.ld: "APP CPU is still held in reset"; ESP-IDF's start_other_core turns its clock on and
+  // lets it go): the start-up keeps it there, whatever a debugger or a program before left (DPORT_APPCPU_CTRL_A's
+  // RESETTING set, DPORT_APPCPU_CTRL_B's CLKGATE_EN cleared). The ROM's VECBASE (0x40000000, XCHAL_VECBASE_RESET_VADDR):
+  // the start-up moves it to the program's vectors.
+  //
+  // Interrupts: each core has 32 (XCHAL_NUM_INTERRUPTS), each at a fixed level (core-isa.h XCHAL_INT<n>_LEVEL): level 1
+  // the 17 of XCHAL_INTLEVEL1_MASK 0x000637ff ("xtensa.level1Interrupts"), 2-5 the others, 14 the NMI (level 7), the debug
+  // exception level 6, and XCHAL_EXCM_LEVEL 3. The interrupt matrix routes the 69 peripheral sources (soc/interrupts.h,
+  // 0 to 68) to them: DPORT's PRO_<SOURCE>_MAP register for core 0 (TRM, Interrupt Matrix). The runtime "xtensa" has the
+  // level-1 interrupt entry and its dispatch to chipsharp_isr_irq<n> (the target's "vectors": 32); the chip's runtime of
+  // wave 1 routes the events' sources.
+  "name": "esp32",
+  "inherits": "xtensa",
+  "runtime": "esp32",
+  "cpu": "esp32",
+  "memory": {
+    // SRAM0 past the caches: 128 KB of IRAM, 0x40080000-0x4009ffff (SOC_IRAM_LOW, SOC_DIRAM_IRAM_LOW), where the vectors
+    // and the code go; and SRAM2 from 0x3ffb0000 up to SRAM1, 192 KB of DRAM, below the ROM's data and stack (above)
+    "iram": { "origin": "0x40080000", "size": "0x20000" },
+    "dram": { "origin": "0x3FFB0000", "size": "0x30000" }
+  },
+  "link": {
+    "code": "iram",
+    "data": "dram",
+    // the constants in DRAM, as the instruction bus takes no byte loads; .data's starting values loaded by the ROM where
+    // .data is (the start-up's copy has nothing to do)
+    "constants": "dram",
+    "dataLoad": "dram",
+    "stack": "16K",
+    // ESP-IDF's application description, esp_app_desc_t, 256 bytes (esp32_app_desc.c): first in DRAM, so that it opens
+    // the image's lowest-addressed segment, where ESP-IDF's bootloader and ChipSharp's image writer look for it
+    "head": [ { "section": ".esp_app_desc", "size": 256, "region": "dram" } ]
+  },
+  "xtensa": {
+    // the core's level-1 interrupts, a bit each (core-isa.h XCHAL_INTLEVEL1_MASK): the level-1 interrupt entry
+    // dispatches these alone
+    "level1Interrupts": "0x000637ff"
+  },
+  "capabilities": {
+    "fpu": true,              // single precision (coprocessor 0); double in software
+    "unalignedAccess": true,  // core-isa.h XCHAL_UNALIGNED_LOAD_HW and _STORE_HW: a word at any address, no exception
+    "heap": false,            // the runtime's heap comes in wave 1: no objects yet
+    "console": false,         // UART0 (GPIO 1 TX, GPIO 3 RX): the runtime of wave 1
+    "clock": false
+  },
+  // the image ("esp": src/ChipSharp.Image.Esp, esptool's esp32 target): chip id 0 (IMAGE_CHIP_ID), the revisions esptool's
+  // elf2image defaults to (any), SPI flash dio at 40 MHz (ESP-IDF's defaults for the ESP32); the board gives the flash size
+  "esp": { "chipId": 0, "minRevFull": 0, "maxRevFull": 65535, "flashMode": "dio", "flashFreq": "40m", "flashSize": "4MB" },
+  // the flasher ("esptool": src/ChipSharp.Flasher.Esptool): esptool --chip esp32 -b 460800 write-flash 0x1000 <image>;
+  // 0x1000 is BOOTLOADER_FLASH_OFFSET, where the ROM looks for the image
+  "esptool": { "chip": "esp32", "offset": "0x1000", "baud": 460800 }
+}

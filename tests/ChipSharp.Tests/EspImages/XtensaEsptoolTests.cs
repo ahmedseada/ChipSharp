@@ -1,6 +1,4 @@
-using System.Diagnostics;
 using System.Security.Cryptography;
-using System.Text;
 using ChipSharp.Abstractions;
 using ChipSharp.Image.Esp;
 using ChipSharp.Image.Uf2;
@@ -15,9 +13,9 @@ namespace ChipSharp.Tests.EspImages;
 /// the message to UART0): the ROM-direct image byte for byte what esptool's elf2image makes of the same .elf, both images
 /// valid for esptool's image-info, the ESP-IDF app's segments as its bootloader wants them; and the ROM-direct image, at
 /// the ROM's boot offset of a whole flash image (esptool merge-bin), booted by the chip's own ROM in Espressif's QEMU up to
-/// the program's first instructions (the message on UART0). QEMU ships the chips' ROMs and no ESP-IDF bootloader, so the
-/// app image (Name.bin, at 0x10000 behind that bootloader) is checked by its rules (<see cref="EspIdfBootloaderRules"/>)
-/// and image-info only. Never a write to a board.
+/// the program's first instructions (the message on UART0). QEMU ships the chips' ROMs and no ESP-IDF bootloader; the
+/// app image (Name.bin, at 0x10000 behind that bootloader) is booted behind prebuilt ones in
+/// <see cref="XtensaBootloaderTests"/>. Never a write to a board.
 /// </summary>
 public sealed class XtensaEsptoolTests : IDisposable
 {
@@ -128,7 +126,7 @@ public sealed class XtensaEsptoolTests : IDisposable
         Esptool("--chip", chip, "merge-bin", "-o", flash, "--pad-to-size", test.FlashSize, EspChip.Offset(test.Chip.RomBootOffset), rom);
         Assert.Equal(test.FlashSize == "4MB" ? 0x400000 : 0x800000, new FileInfo(flash).Length);
 
-        var printed = Qemu(chip, flash, message);
+        var printed = XtensaImageTools.Boot(chip, flash, message);
 
         // the ROM read the image's header and loaded each segment where it goes, jumped to the entry, and the program
         // wrote its message to UART0
@@ -141,56 +139,5 @@ public sealed class XtensaEsptoolTests : IDisposable
 
         Assert.Contains($"entry 0x{image.Entry:x8}", printed);
         Assert.Contains(message, printed);
-    }
-
-    /// <summary>Boots <paramref name="flash"/> in QEMU's machine for the chip until UART0 says <paramref name="expected"/> (30 s at most).</summary>
-    private static string Qemu(string chip, string flash, string expected)
-    {
-        var start = new ProcessStartInfo(XtensaImageTools.Qemu!)
-        {
-            RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true, UseShellExecute = false,
-            CreateNoWindow = true,
-        };
-        foreach (var argument in new[] { "-nographic", "-machine", chip, "-drive", $"file={flash},if=mtd,format=raw", "-serial", "mon:stdio" })
-        {
-            start.ArgumentList.Add(argument);
-        }
-
-        var printed = new StringBuilder();
-        using var process = Process.Start(start)!;
-        process.OutputDataReceived += (_, e) => { lock (printed) { printed.AppendLine(e.Data); } };
-        process.ErrorDataReceived += (_, e) => { lock (printed) { printed.AppendLine(e.Data); } };
-        process.BeginOutputReadLine();
-        process.BeginErrorReadLine();
-        var until = Stopwatch.StartNew();
-        try
-        {
-            while (until.Elapsed < TimeSpan.FromSeconds(30) && !process.HasExited)
-            {
-                lock (printed)
-                {
-                    if (printed.ToString().Contains(expected, StringComparison.Ordinal))
-                    {
-                        break;
-                    }
-                }
-
-                Thread.Sleep(50);
-            }
-        }
-        finally
-        {
-            if (!process.HasExited)
-            {
-                process.Kill(entireProcessTree: true);
-            }
-
-            process.WaitForExit();
-        }
-
-        lock (printed)
-        {
-            return printed.ToString();
-        }
     }
 }

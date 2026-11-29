@@ -5,13 +5,60 @@ namespace ChipSharp.Toolchain.Clang;
 /// <summary>
 /// Finds clang, llvm-dlltool and Zig. A place someone set (an option or an environment variable) must hold the tool;
 /// otherwise the tool is looked for next to clang, in LLVM's install folder and on the PATH (Zig: in
-/// <see cref="ClangToolchain.DefaultZigPath"/>, then on the PATH).
+/// <see cref="ClangToolchain.DefaultZigPath"/>, then on the PATH). A target whose processor the installed LLVM lacks
+/// names its own (<see cref="TargetLlvm"/>, Espressif's for Xtensa), whose clang is found another way (see
+/// <see cref="Clang(TargetLlvm?)"/>).
 /// </summary>
 internal sealed class LlvmTools(ClangToolchainOptions options, Func<string, string?> environment)
 {
     private static readonly string ExeSuffix = OperatingSystem.IsWindows() ? ".exe" : "";
 
     public string Clang() => Find("clang", clangFolder: null);
+
+    /// <summary>
+    /// The clang of <paramref name="llvm"/>, a target's own LLVM: the ClangPath option when it is given, else the
+    /// environment variable the target names (clang itself, or the folder it is in), else the target's folder; never
+    /// the installed LLVM's, which lacks the processor. Null <paramref name="llvm"/> is the installed LLVM's
+    /// (<see cref="Clang()"/>).
+    /// </summary>
+    public string Clang(TargetLlvm? llvm)
+    {
+        if (llvm is null)
+        {
+            return Clang();
+        }
+
+        var file = "clang" + ExeSuffix;
+        var (path, setBy) = !string.IsNullOrWhiteSpace(options.ClangPath)
+            ? (options.ClangPath, "the ClangPath option")
+            : Variable(llvm.Variable) is { } variable
+                ? (variable, $"the environment variable {llvm.Variable}")
+                : (null, null);
+        if (path is not null)
+        {
+            // a folder is taken to mean the clang in it
+            var fullPath = Path.GetFullPath(Directory.Exists(path) ? Path.Combine(path, file) : path);
+            return File.Exists(fullPath)
+                ? fullPath
+                : throw new ChipSharpException($"{llvm.Name}'s clang was not found at '{fullPath}' (set by {setBy}). " +
+                    LlvmAdvice(llvm));
+        }
+
+        if (llvm.Folder is { } folder && File.Exists(Path.Combine(folder, file)))
+        {
+            return Path.GetFullPath(Path.Combine(folder, file));
+        }
+
+        var looked = llvm.Folder is null ? "" : $" (looked in '{llvm.Folder}')";
+        throw new ChipSharpException($"{llvm.Name} was not found{looked}. {LlvmAdvice(llvm)}");
+    }
+
+    /// <summary>What to do when a target's own LLVM is missing.</summary>
+    private static string LlvmAdvice(TargetLlvm llvm) =>
+        $"This target's processor is not in LLVM's own releases: it builds with {llvm.Name}" +
+        (llvm.Download is null ? "" : $", from {llvm.Download}") +
+        $". Unpack it anywhere and set {llvm.Variable} to its clang{ExeSuffix} or to its bin folder" +
+        (llvm.Folder is null ? "." : $", or unpack it so that its clang is in '{llvm.Folder}'.");
 
     public string Dlltool(string clang) => Find("llvm-dlltool", Path.GetDirectoryName(clang));
 

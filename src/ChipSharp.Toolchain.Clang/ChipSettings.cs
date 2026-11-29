@@ -13,8 +13,10 @@ namespace ChipSharp.Toolchain.Clang;
 /// the stack ("link.data": the same region on a chip that runs from RAM, as the ESP32-C5 does), how much RAM the stack
 /// needs ("link.stack") and the margin of its checks ("link.stackMargin"), the vector table's alignment ("link.vectorAlign"),
 /// sections that must come first in the code region ("link.head"), more linker arguments ("link.flags") and what the
-/// .elf adds to the data region's addresses ("link.dataOffset"); and from the capabilities, how much RAM the heap
-/// takes ("heap", 0 for none).
+/// .elf adds to the data region's addresses ("link.dataOffset"); where the constants go ("link.constants") and .data's
+/// starting values ("link.dataLoad"), and whether the data region is the code region's memory seen through another bus
+/// ("link.dataAfterCode": the ESP32-S3's SRAM1); the LLVM a target builds with when the installed one lacks its processor
+/// ("clang.llvm": Espressif's, for Xtensa); and from the capabilities, how much RAM the heap takes ("heap", 0 for none).
 /// </summary>
 /// <param name="Mmcu">The AVR microcontroller, as avr-gcc and clang name it (-mmcu), e.g. atmega328p; null elsewhere.</param>
 /// <param name="March">
@@ -31,6 +33,20 @@ namespace ChipSharp.Toolchain.Clang;
 /// What the .elf adds to the data region's addresses ("link.dataOffset"): 0x800000 on AVR, whose RAM and flash are two
 /// address spaces that both start at 0 (binutils' convention, which ld.lld follows); 0 elsewhere.
 /// </param>
+/// <param name="Constants">
+/// The region of the constants (.rodata), "link.constants": the code region unless the target says (the ESP32's DRAM:
+/// its instruction bus takes no byte loads, so the constants are on the data bus); null for the code region.
+/// </param>
+/// <param name="DataLoad">
+/// The region .data's starting values are loaded into, "link.dataLoad": the code region, from which the start-up copies
+/// them, unless the target says; the data region itself on a chip whose boot ROM loads every section where it runs (the
+/// ESP32's: the start-up's copy then has nothing to do). Null for the code region.
+/// </param>
+/// <param name="DataAfterCode">
+/// "link.dataAfterCode": the code region and the data region are the same memory at two addresses (the ESP32-S3's SRAM1,
+/// through its instruction and its data bus), so the data region's sections start past the code's bytes.
+/// </param>
+/// <param name="Llvm">The LLVM the target builds with instead of the installed one ("clang.llvm"); null for the installed one.</param>
 internal sealed record ChipSettings(
     string Triple,
     string? Cpu,
@@ -48,7 +64,11 @@ internal sealed record ChipSettings(
     ulong DataOffset = 0,
     string? March = null,
     string? Mabi = null,
-    ulong? StackMargin = null)
+    ulong? StackMargin = null,
+    NamedRegion? Constants = null,
+    NamedRegion? DataLoad = null,
+    bool DataAfterCode = false,
+    TargetLlvm? Llvm = null)
 {
     /// <summary>True for an AVR chip (the triple's processor is avr): the linker script lays it out as avr-gcc's does.</summary>
     public bool IsAvr => Triple.Split('-')[0].Equals("avr", StringComparison.OrdinalIgnoreCase);
@@ -90,6 +110,15 @@ internal sealed record ChipSettings(
 
     /// <summary>True for a RISC-V chip (the triple's processor is riscv32 or riscv64).</summary>
     public bool IsRiscV => Triple.StartsWith("riscv", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>True for an Xtensa chip (the triple's processor is xtensa): its literals (.literal) go with its code.</summary>
+    public bool IsXtensa => Triple.StartsWith("xtensa", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The region of the constants: <see cref="Constants"/>, else the code region.</summary>
+    public NamedRegion ConstantsRegion => Constants ?? Code;
+
+    /// <summary>The region .data's starting values are loaded into: <see cref="DataLoad"/>, else the code region.</summary>
+    public NamedRegion DataLoadRegion => DataLoad ?? Code;
 
     /// <summary>True when the target is a chip: its "link" settings name the memory region for the code.</summary>
     public static bool Applies(TargetDescription target) =>
@@ -171,6 +200,7 @@ internal sealed record ChipSettings(
             JsonObject clang => TextList(clang["flags"], "clang.flags"),
             _ => throw Error("'clang' must be an object, e.g. { \"flags\": [\"-O2\"] }."),
         };
+        var llvm = TargetLlvm.Read(target);
 
         var head = new List<HeadSection>();
         switch (link["head"])
@@ -187,7 +217,17 @@ internal sealed record ChipSettings(
                         throw Error("'link.head' must be a list of { \"section\": \".name\", \"size\": 256 }.");
                     }
 
-                    head.Add(new HeadSection(name, Size(entry["size"], $"link.head size of {name}", 0)));
+                    // in the code region, unless the entry names another ("region": the ESP32s' application description
+                    // opens their DRAM, the lowest addresses the image loads)
+                    var region = entry["region"] switch
+                    {
+                        null => null,
+                        JsonValue r when r.TryGetValue(out string? regionName) && target.Memory.TryGetValue(regionName, out var memory)
+                            => new NamedRegion(regionName, memory),
+                        var other => throw Error($"'link.head' region of {name} is {other.ToJsonString()}, which is none of " +
+                            $"the target's memory regions (it has: {string.Join(", ", target.Memory.Keys)})."),
+                    };
+                    head.Add(new HeadSection(name, Size(entry["size"], $"link.head size of {name}", 0), region));
                 }
 
                 break;
@@ -204,6 +244,28 @@ internal sealed record ChipSettings(
         var entryPoint = Text("entry");
         var code = Region("code");
         var data = Region("data");
+        NamedRegion? OptionalRegion(string key) => link[key] is null ? null : Region(key);
+        var constants = OptionalRegion("constants");
+        var dataLoad = OptionalRegion("dataLoad");
+        if (dataLoad is not null && dataLoad.Name != code.Name && dataLoad.Name != data.Name)
+        {
+            throw Error($"'link.dataLoad' is \"{dataLoad.Name}\"; .data's starting values are loaded into the code region " +
+                $"(\"{code.Name}\", link.code), which the start-up copies them from, or where .data is (\"{data.Name}\", " +
+                "link.data), on a chip whose boot ROM loads every section where it runs.");
+        }
+
+        var dataAfterCode = link["dataAfterCode"] switch
+        {
+            null => false,
+            JsonValue v when v.TryGetValue(out bool b) => b,
+            _ => throw Error("'link.dataAfterCode' must be true or false."),
+        };
+        if (dataAfterCode && (code.Name == data.Name || data.Region.Size < code.Region.Size))
+        {
+            throw Error("'link.dataAfterCode' says the code region and the data region are the same memory seen at two " +
+                $"addresses: they must be two regions (link.code \"{code.Name}\", link.data \"{data.Name}\"), the data " +
+                "region at least as big as the code region.");
+        }
         var stack = Size(link["stack"], "link.stack", 0);
         if (stack > data.Region.Size)
         {
@@ -265,12 +327,60 @@ internal sealed record ChipSettings(
             dataOffset,
             OptionalText(target.Settings["march"], "march"),
             OptionalText(target.Settings["mabi"], "mabi"),
-            stackMargin);
+            stackMargin,
+            constants,
+            dataLoad,
+            dataAfterCode,
+            llvm);
+    }
+}
+
+/// <summary>
+/// The LLVM a target builds with when the installed one lacks its processor, the target's "clang.llvm": its name, the
+/// environment variable that points at its clang (or at the folder with it) and the folder it is looked for in when the
+/// variable is not set; e.g. Espressif's (esp-clang) for Xtensa, which LLVM's own releases do not have.
+/// </summary>
+/// <param name="Name">What it is, for the messages: "Espressif's LLVM (esp-clang)".</param>
+/// <param name="Variable">The environment variable that points at its clang or at its bin folder, e.g. CHIPSHARP_ESP_CLANG.</param>
+/// <param name="Folder">The folder its clang is looked for in when the variable is not set; null for none.</param>
+/// <param name="Download">Where to get it, for the message when it is missing; null when the target does not say.</param>
+public sealed record TargetLlvm(string Name, string Variable, string? Folder, string? Download)
+{
+    /// <summary>The target's "clang.llvm", or null when it builds with the installed LLVM.</summary>
+    public static TargetLlvm? Read(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        ChipSharpException Error(string message) => new($"Target '{target.Name}': {message}");
+        if (target.Settings["clang"] is not JsonObject clang || clang["llvm"] is not { } node)
+        {
+            return null;
+        }
+
+        if (node is not JsonObject llvm)
+        {
+            throw Error("'clang.llvm' must be an object: { \"name\": ..., \"variable\": ..., \"folder\": ... }.");
+        }
+
+        string? Text(string key) => llvm[key] switch
+        {
+            null => null,
+            JsonValue v when v.TryGetValue(out string? s) && !string.IsNullOrWhiteSpace(s) => s,
+            _ => throw Error($"'clang.llvm.{key}' must be text."),
+        };
+
+        return new TargetLlvm(
+            Text("name") ?? throw Error("'clang.llvm.name' is missing: what the LLVM is, for the messages."),
+            Text("variable") ?? throw Error("'clang.llvm.variable' is missing: the environment variable that points at its clang."),
+            Text("folder"),
+            Text("download"));
     }
 }
 
 /// <summary>A memory region with the name the target gives it, e.g. flash.</summary>
 internal sealed record NamedRegion(string Name, MemoryRegion Region);
 
-/// <summary>A section placed at the start of the code region, which must be exactly <paramref name="Size"/> bytes.</summary>
-internal sealed record HeadSection(string Name, ulong Size);
+/// <summary>
+/// A section placed at the start of the code region (or of <paramref name="Region"/>, when given: the region of the
+/// constants), which must be exactly <paramref name="Size"/> bytes.
+/// </summary>
+internal sealed record HeadSection(string Name, ulong Size, NamedRegion? Region = null);

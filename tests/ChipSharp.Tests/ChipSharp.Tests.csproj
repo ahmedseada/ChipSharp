@@ -46,7 +46,9 @@
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Atmega328p\ChipSharp.Runtime.Atmega328p.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Avr\ChipSharp.Runtime.Avr.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Ch32v003\ChipSharp.Runtime.Ch32v003.csproj" />
+    <ProjectReference Include="..\..\src\ChipSharp.Runtime.Esp32\ChipSharp.Runtime.Esp32.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Esp32c5\ChipSharp.Runtime.Esp32c5.csproj" />
+    <ProjectReference Include="..\..\src\ChipSharp.Runtime.Esp32s3\ChipSharp.Runtime.Esp32s3.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Pdk14\ChipSharp.Runtime.Pdk14.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Pfs154\ChipSharp.Runtime.Pfs154.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Riscv32\ChipSharp.Runtime.Riscv32.csproj" />
@@ -54,6 +56,7 @@
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Stm8\ChipSharp.Runtime.Stm8.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Stm8s103\ChipSharp.Runtime.Stm8s103.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Vm\ChipSharp.Runtime.Vm.csproj" />
+    <ProjectReference Include="..\..\src\ChipSharp.Runtime.Xtensa\ChipSharp.Runtime.Xtensa.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Windows\ChipSharp.Runtime.Windows.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Simulators\ChipSharp.Simulators.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Targets\ChipSharp.Targets.csproj" />

@@ -8,8 +8,9 @@ namespace ChipSharp.Backend.Llvm;
 /// LLVM first moves what it still needs from them to the stack, where the collector reads it). The collector reads the
 /// registers conservatively, and a register keeps a reference the program no longer uses until something else is put
 /// there: a list a method made and returned from, still in a register of its inlined body, would live on through the
-/// collection the program asked for to free it. The registers a frame pointer could be in (rbp on a PC, r7 on Thumb, s0
-/// on RISC-V) are among them: a function of ChipSharp's never needs one, as its stack never grows by an amount known only
+/// collection the program asked for to free it. On Xtensa's windowed ABI the registers a frame keeps across a call are
+/// its a2-a7, which are cleared there. The registers a frame pointer could be in (rbp on a PC, r7 on Thumb, s0 on RISC-V,
+/// a7 on Xtensa) are among them: a function of ChipSharp's never needs one, as its stack never grows by an amount known only
 /// when it runs.
 /// </summary>
 internal static class LlvmCollectCalls
@@ -49,6 +50,16 @@ internal static class LlvmCollectCalls
             int[] saved = embedded ? [8, 9] : [8, 9, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27];
             return "call void asm sideeffect \"" + string.Join("\\0A", saved.Select(x => $"li x{x}, 0")) + "\", \"" +
                 string.Join(",", saved.Select(x => $"~{{x{x}}}")) + "\"()";
+        }
+
+        if (triple.StartsWith("xtensa", StringComparison.Ordinal))
+        {
+            // the windowed ABI: a call8 gives the callee this frame's a8-a15, so what the frame keeps across the call is in
+            // a2-a7 (a0 is the return address, a1 the stack pointer; a7 is a frame pointer only in a function that needs
+            // one); the collector's scan finds them on the stack once chipsharp_spill_registers has put them there
+            int[] kept = [2, 3, 4, 5, 6, 7];
+            return "call void asm sideeffect \"" + string.Join("\\0A", kept.Select(a => $"movi a{a}, 0")) + "\", \"" +
+                string.Join(",", kept.Select(a => $"~{{a{a}}}")) + "\"()";
         }
 
         return null;
