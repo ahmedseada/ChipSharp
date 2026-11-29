@@ -13,7 +13,7 @@ It is `examples/uno-button`'s program, line for line.
 
 The usual Arduino wiring (`INPUT_PULLUP`): D2 reads high until the button takes it to GND. The ATmega328P's pins have no pull-down, so a button to 5V would need a resistor to GND instead. A real button bounces, so one press may toggle the LED more than once.
 
-## Build and flash
+## Build, flash, simulate
 
 In this folder, after `dotnet build -c Release` of the repository:
 
@@ -23,8 +23,20 @@ chipsharp build bin\Release\net10.0\NanoButton.dll -t nano
 chipsharp flash bin\Release\net10.0\NanoButton.dll -t nano
 ```
 
-What it takes of the Nano's 30 KB of flash and 2 KB of RAM is to be measured. `flash` uploads `NanoButton.hex` through the Nano's USB port with avrdude, to optiboot at 115200 baud, as `examples/nano-blink` says; a Nano whose upload fails there likely has the old bootloader:
+It takes **1.6 KB** of the Nano's 30 KB of flash and **26 bytes** of its 2 KB of RAM (`build` says `flash 1.6 KB of 30 KB (5.4%), RAM 26 bytes of 2 KB (stack 512 bytes reserved)`). `flash` uploads `NanoButton.hex` through the Nano's USB port with avrdude, to optiboot at 115200 baud, as `examples/nano-blink` says; a Nano whose upload fails there likely has the old bootloader:
 
 ```
 chipsharp flash bin\Release\net10.0\NanoButton.dll -t nano-old-bootloader
 ```
+
+Without a board, the button pressed at 0.2 s and at 0.5 s, 100 ms each:
+
+```
+node ..\..\tools\avr-sim\run.mjs chipsharp-output\nano\NanoButton.hex --ms 1000 --input D2=low@200ms --input D2=high@300ms --input D2=low@500ms --input D2=high@600ms
+```
+
+It prints `D2 input pull-up` as the program starts, then `D13 high` 10 microseconds after the first press and `D13 low` after the second.
+
+## Wokwi
+
+Wokwi has the board (`wokwi-arduino-nano`), and `diagram.json` here is the circuit: a `wokwi-pushbutton` (`"bounce": "0"`, so one press is one edge) between D2 and the GND beside it, wired directly. It has **not been tried in Wokwi** (Wokwi needs an account, which these examples were written without): it was written from the parts' pin names (`nano:2`, `nano:GND.2`, `btn:1.l`) alone, so a wire may need nudging. Start an Arduino Nano project, replace its `diagram.json` with this one, press F1 in the code editor, pick "Upload Firmware and Start Simulation...", and choose `NanoButton.hex`.

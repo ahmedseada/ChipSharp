@@ -514,8 +514,10 @@ and the corpora, through llvm and in the VM. What differs is in its two board fi
   Without `--port` it finds the board by its USB serial chip, the FT232RL (USB 0403:6001) or the CH340G (1a86:7523),
   as it finds an Uno; that chip's DTR line resets the ATmega328P into its bootloader, as on the Uno. On Windows a
   CH340G needs WCH's driver first.
-- **Wokwi** has the board as `wokwi-arduino-nano`, and loads the `.hex` as it does the Uno's. Circuits for the Nano's
-  examples are still to come.
+- **Wokwi** has the board as `wokwi-arduino-nano`, and loads the `.hex` as it does the Uno's. Each of the Nano's
+  examples has a circuit on it (`diagram.json`), wired directly; none has been tried in Wokwi yet. (Wokwi's Nano part
+  names D0 TX and D1 RX in its metadata, the other way round from the board: a circuit wires its pins by their names,
+  `nano:0` and `nano:1`, and these wire neither.)
 
 ### The two bootloaders
 
@@ -538,22 +540,26 @@ console is the program's own, 115200 baud with either.
 
 Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t nano` in their folders, or flashed with
 `chipsharp flash ... -t nano` (`-t nano-old-bootloader` for the old bootloader); each has a README (what it does, its
-wiring on the Nano's headers, the commands). What each takes of the flash and the RAM is to be measured.
+wiring on the Nano's headers, the commands, the simulator's run) and a `diagram.json` for Wokwi, not tried in Wokwi yet.
+The sizes are `chipsharp build -t nano`'s, of the Nano's 30 KB of flash and 2 KB of RAM.
 
 | Example | What it does | Nano |
 |---|---|---|
-| `nano-blink` | Blinks the LED "L" (D13) with a delay loop | to be measured |
-| `nano-timer-blink` | Blinks the LED "L" from the timer event (Timer1), while `Main` does nothing | to be measured |
-| `nano-button` | A button between D2 and GND toggles the LED "L" through the pin event (INT0, falling edges), D2's pull-up on | to be measured |
-| `nano-serial` | A count on the console (USART0, 115200 baud) every second, and what is typed into it sent straight back | to be measured |
-| `nano-traffic-light` | The Uno's traffic light: one signal (A0, A1, A2) for two lanes, the turn's countdown on a 7-segment display (D3, D4, D7 to D11), a 16x2 LCD on I2C, a button on D2 that cuts a green short, the LED "L" blinking from the timer event; over the serial port exactly what the Pico's traffic lights print, line for line | to be measured |
-| `nano-lcd-clock` | The date and the time on a 16x2 LCD, once a second, from a DS1307 read at start-up (`Clock.Start(Ds1307.Read())`) or a date it sets a halted one to; both on I2C (A4, A5), 5 V parts wired straight to the 5 V Nano | to be measured |
-| `nano-servo` | A servo on D9 follows a potentiometer on A0 (`Pwm.PulseMicroseconds` of 1 to 2 ms at 50 Hz), each change of 5 degrees on the console | to be measured |
-| `nano-analog` | The Nano's own: two potentiometers on A6 and A7, the analog inputs the Uno does not have, their readings and millivolts on the console each time one is turned; `-t uno` refuses it | to be measured |
+| `nano-blink` | Blinks the LED "L" (D13) with a delay loop | 1.2 KB, 17 bytes of RAM |
+| `nano-timer-blink` | Blinks the LED "L" from the timer event (Timer1), while `Main` does nothing | 1.6 KB, 26 bytes of RAM |
+| `nano-button` | A button between D2 and GND toggles the LED "L" through the pin event (INT0, falling edges), D2's pull-up on | 1.6 KB, 26 bytes of RAM |
+| `nano-serial` | A count on the console (USART0, 115200 baud) every second, and what is typed into it sent straight back | 5.0 KB, 134 bytes of RAM |
+| `nano-traffic-light` | The Uno's traffic light: one signal (A0, A1, A2) for two lanes, the turn's countdown on a 7-segment display (D3, D4, D7 to D11), a 16x2 LCD on I2C, a button on D2 that cuts a green short, the LED "L" blinking from the timer event; over the serial port exactly what the Pico's traffic lights print, line for line | 13.0 KB, 136 bytes of RAM |
+| `nano-lcd-clock` | The date and the time on a 16x2 LCD, once a second, from a DS1307 read at start-up (`Clock.Start(Ds1307.Read())`) or a date it sets a halted one to; both on I2C (A4, A5), 5 V parts wired straight to the 5 V Nano | 26.0 KB, 96 bytes of RAM |
+| `nano-servo` | A servo on D9 follows a potentiometer on A0 (`Pwm.PulseMicroseconds` of 1 to 2 ms at 50 Hz), each change of 5 degrees on the console | 9.2 KB, 98 bytes of RAM |
+| `nano-analog` | The Nano's own: two potentiometers on A6 and A7, the analog inputs the Uno does not have, their readings and millivolts on the console each time one is turned; `-t uno` refuses it | 5.3 KB, 68 bytes of RAM |
 
 The first seven are the Uno's examples (`examples/uno-*`), their C# the Uno's line for line but for the board's name in
-the serial example's first line: a test compares them, and checks that each README's wiring table names the pins its
-program uses. A real LED or segment needs a resistor of 220 ohm in series.
+the serial example's first line: a test compares them, and checks that each README's wiring table, its circuit's wires
+and its program name the same pins. The tests build each as its README says, check the size it gives, and run it in
+avr8js with its README's command (`node ..\..\tools\avr-sim\run.mjs chipsharp-output\nano\<Name>.hex ...`): the
+pins and their times, the button, the console, the servo's pulses, the LCD's text, A6 and A7 set with `--adc A6=...`.
+The circuits are wired directly (Wokwi needs no resistors); a real LED or segment needs a resistor of 220 ohm in series.
 
 The owner's two-lane traffic light with an LCD as it is (`PicoTrafficLightLcd`, which the ESP32-C5, the ESP32 and the
 ESP32-S3 run unchanged as their `-lcd-traffic-light`) has no Nano example, as it has no Uno one: its `List<Lane>`, its
@@ -3527,8 +3533,24 @@ time, which it writes back (when it changed) before it reads another, and in `Fl
 Nothing allocates and nothing stops the program: each method says `false` (or -1, or fewer bytes than asked) and
 `Error` why. Nothing waits but the device. It costs no RAM of its own but the struct and
 the program's 512 bytes, and nothing in a program that does not use it; a program that only reads has none of the code
-that writes. Its flash on each chip is **to be measured**. The driver is plain C# over `IBlockDevice`, with no call of
-`ChipSharp.Hardware` (`src/ChipSharp.Components/Fat.cs`).
+that writes. The driver is plain C# over `IBlockDevice`, with no call of `ChipSharp.Hardware`
+(`src/ChipSharp.Components/Fat.cs`). What it takes of each chip, as `chipsharp build` measures it, over the same program
+without it (a RAM disk of the program's own, its two methods and the printing: `tests/ChipSharp.Tests/Pico/FatPrograms.cs`):
+
+| Board | Reading (`Mount`, `Open`, `Read`, `OpenDirectory`, `Next`) | Appending to a log (`Mount`, `Append`, `Write`, `Close`) | Every member |
+|---|---|---|---|
+| `pico` | 6.1 KB of flash | 8.8 KB | 12.6 KB |
+| `uno` (and the Nano, the same chip) | 12.6 KB of flash: 32-bit numbers on an 8-bit chip | 17.7 KB | 25.2 KB (the whole program 26.8 KB, of the Uno's 31.5 and the Nano's 30) |
+| `ch32v003-evt` | 6.7 KB of flash | 9.6 KB | does not fit: the whole program needs 16.3 KB of the chip's 16, and the build says so |
+| `esp32c5-devkitc` | 6.4 KB of SRAM (code and constants, which the chip runs from its SRAM) | 9.2 KB | 13.9 KB |
+| `esp32-devkitc`, `esp32s3-devkitc` | 6.9 KB of IRAM | 10.1 KB | 15.4 KB |
+
+Of RAM it takes no variable of its own: one byte of the library's (`BitConverter.IsLittleEndian`, which `BinaryPrimitives`'
+reads use), 4 or 8 with its alignment but on the Uno; on the ESP32 and the ESP32-S3, whose images load everything into
+RAM, 0.8 to 0.9 KB of DRAM more, of constants (the runtime's messages for a span used wrongly, which it never is) that
+the other chips keep in flash. The buffer, a `FatFile` and the volume are on the stack. A logger with a card
+(`SdCard` and `Fat`, as `examples/pico-sd-log`) takes 20.2 KB on the Pico; the same program does not fit the Uno
+(32.2 KB of 31.5; 28.0 KB without its console lines) nor the CH32V003 (19.8 KB of 16).
 
 **How far it is proven:** on .NET, against 16 disk images that mkfs.fat 4.2, mformat and mtools 4.0.50 made
 (`tests/ChipSharp.Tests/Pico/FatImages`, whose `make-images.sh` makes them again): FAT16 and FAT32, with no partition
@@ -3538,8 +3560,12 @@ and refuses the others, FAT12 and exFAT with the reason. What it writes (new fil
 cuts, deletes with long names, directories in directories, a full volume, a full FAT16 root, a growing FAT32 root)
 passes the tests' own reading of the FAT (chains, FAT copies, FSInfo, "." and "..", long names) and, where the tools
 are installed, `check-image.sh`: fsck.fat 4.2 `-n` finds it clean, and mtools, 7-Zip and pyfatfs read back the tree it
-should hold. ChipSharp compiles it with no heap for a chip without one. It has not run on a chip or a card yet: the
-builds for each chip, and a card, come later.
+should hold. ChipSharp compiles it with no heap for a chip without one, and on each board in the table it runs in the simulators
+(rp2040js, avr8js, chipsim's ch32v003, esp32c5, esp32 and esp32s3) over that RAM disk, a FAT16 volume the program makes
+up block by block: it reads `HELLO.TXT` to the byte and lists the root, appends a line to `LOG.TXT`, and calls every
+member (but on the CH32V003, where that does not fit), printing exactly what the same program prints on .NET. It has
+not run on a card yet: no simulator here has an SD card, so `examples/pico-sd-log` is proven by building it and by its
+wiring, and the owner's card will be its first real run.
 
 ### 5x7 font
 
@@ -4356,8 +4382,8 @@ ESP32 (`esp32-*`) and the ESP32-S3 (`esp32s3-*`), each a `.csproj` that referenc
 | Example | What it does | Pico |
 |---|---|---|
 | `pico-blink` | Blinks the LED with a delay loop | 1.1 KB, 8 bytes of RAM |
-| `pico-timer-blink` | Blinks the LED from a timer interrupt, while `Main` does nothing | |
-| `pico-button` | A button on GPIO 15 toggles the LED through a pin interrupt | |
+| `pico-timer-blink` | Blinks the LED from a timer interrupt, while `Main` does nothing | 1.3 KB, 16 bytes of RAM |
+| `pico-button` | A button on GPIO 15 toggles the LED through a pin interrupt | 1.3 KB, 8 bytes of RAM |
 | `pico-traffic-light` | Two lanes of traffic lights (GPIO 16 to 21), a step countdown on a 7-segment display (GPIO 2 to 8), the lane's turn on another (GPIO 9 to 15), and a button on GPIO 22 that cuts a green short; the countdown over UART0. No heap: static methods, arrays passed down, a `ref` parameter, a `volatile` flag set by the interrupt | 5.7 KB, 20 bytes of RAM |
 | `pico-traffic-light-m3` | The same lights, displays, button and output, written with classes (`Lane`, `SevenSegment`, `Crossing`), a `List<Lane>`, an enum, a table of steps and an event | 17.3 KB, 1.1 KB of RAM + heap |
 | `pico-i2c-mpu6050` | Reads an MPU-6050 accelerometer and gyroscope over I2C (GPIO 4 and 5): its `WHO_AM_I`, then its acceleration, rotation and temperature twice a second, taken apart with `BinaryPrimitives`, over UART0. No heap | 8.8 KB, 40 bytes of RAM |
@@ -4368,6 +4394,7 @@ ESP32 (`esp32-*`) and the ESP32-S3 (`esp32s3-*`), each a `.csproj` that referenc
 | `pico-uart-echo` | A command prompt on the console: `led on`, `led off` and `status` read with `Console.ReadLine` and a `switch` on the line, anything else answered with what was typed | 16.3 KB, 1.2 KB of RAM + heap |
 | `pico-adc-pwm` | A potentiometer on GPIO 26 sets the brightness of an LED on GPIO 15 through 1 kHz PWM, and each change of 0.1 V goes to the console. No heap | 10.5 KB, 128 bytes of RAM |
 | `pico-servo` | A servo on GPIO 22 sweeps from 0 to 180 degrees and back with 50 Hz pulses of 1 to 2 ms. No heap | 6.1 KB, 116 bytes of RAM |
+| `pico-sd-log` | A data logger: once a second a potentiometer's reading on GPIO 26 appended to `LOG.TXT` on an SD card on SPI0 (GPIO 16 to 19) with `ChipSharp.Components`' `SdCard` and `Fat`, the file closed after each line; its README has the wiring, and its `diagram.json` a `wokwi-microsd-card`, not tried in Wokwi. No heap | 20.2 KB, 40 bytes of RAM |
 
 The Arduino Uno's examples (the blink, the button, the serial port, a traffic light with an LCD, a clock, a servo) are
 in [Examples for the Uno](#examples-for-the-uno), the Arduino Nano's eight (the Uno's seven, the same C#, and

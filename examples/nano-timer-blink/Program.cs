@@ -3,7 +3,9 @@
 //
 // Timing.EveryMilliseconds starts the timer event (Timer1's compare B, as on the Uno); from then on the chip runs the
 // [Interrupt(Event.Timer)] method every 500 ms, whatever Main is doing. It is examples/uno-timer-blink's program, line
-// for line. Build and flash it as examples/nano-blink says, with NanoTimerBlink.dll.
+// for line. Build and flash it as examples/nano-blink says, with NanoTimerBlink.dll; diagram.json is the same circuit,
+// an LED on D13 and GND beside the Nano's own. Simulate it:
+//   node ..\..\tools\avr-sim\run.mjs chipsharp-output\nano\NanoTimerBlink.hex --ms 1600
 
 using ChipSharp.Hardware;
 
