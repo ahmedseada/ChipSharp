@@ -131,7 +131,7 @@ public static partial class ChipJson
             Pins = pins,
             Constants = reader.Constants(chip["constants"] as JsonObject),
         };
-        Check(description, reader);
+        Check(description, reader, vendor);
         return description;
     }
 
@@ -142,11 +142,17 @@ public static partial class ChipJson
         return File.Exists(path) ? Svd.Read(path) : throw reader.Error($"\"svd\" is \"{svd}\", and there is no {path}.");
     }
 
-    /// <summary>What every description must be: one register per C name, fields inside their registers apart.</summary>
-    private static void Check(ChipDescription chip, Reader reader)
+    /// <summary>
+    /// What every description must be: one register per C name, fields inside their registers and apart. The fields of
+    /// a peripheral the vendor's SVD file describes (<paramref name="vendor"/>) may overlap: Espressif's SVD of the ESP32
+    /// has a field and its parts in a few registers (DPORT_WIFI_CLK_EN's WIFI_CLK_EN and its WIFI_CLK_WIFI_EN and
+    /// WIFI_CLK_BT_EN bits), each a mask of its own in the headers.
+    /// </summary>
+    private static void Check(ChipDescription chip, Reader reader, ChipDescription? vendor)
     {
         var names = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var register in chip.Registers)
+        var vendors = new HashSet<ChipPeripheral>(vendor?.Peripherals ?? [], ReferenceEqualityComparer.Instance);
+        foreach (var (register, fromVendor) in chip.Peripherals.SelectMany(p => p.Registers.Select(r => (r, vendors.Contains(p)))))
         {
             if (!names.Add(register.FullName))
             {
@@ -162,7 +168,7 @@ public static partial class ChipJson
                         $"is outside the register's {register.Size} bits.");
                 }
 
-                if ((taken & field.Mask) != 0)
+                if ((taken & field.Mask) != 0 && !fromVendor)
                 {
                     throw reader.Error($"{register.FullName}.{field.Name} overlaps another field of the register.");
                 }
