@@ -127,8 +127,12 @@
     // and no temperature sensor: the ESP32's TRM documents none and ESP-IDF's driver does not support one on the ESP32
     // (soc_caps.h has no SOC_TEMP_SENSOR_SUPPORTED): chipsharp check refuses Adc.Temperature, and the runtime's stops
     "adcTemperature": false,
-    "pwm": 16                 // PWM outputs: the LEDC's 8 high-speed and 8 low-speed channels, on up to 8 frequencies (esp32_pwm.c)
+    "pwm": 16,                // PWM outputs: the LEDC's 8 high-speed and 8 low-speed channels, on up to 8 frequencies (esp32_pwm.c)
+    "wifi": false             // not yet: the chip's radio ("wifi" below) has no driver in ChipSharp
   },
+  // The chip's own Wi-Fi radio (DS: 802.11 b/g/n, 2.4 GHz), which ChipSharp does not drive yet: chipsharp check refuses
+  // ChipSharp.Hardware.Wifi saying so ("wifi": false above). Planned: through ESP-IDF's Wi-Fi driver.
+  "wifi": { "radio": "the chip's own 2.4 GHz radio, 802.11 b/g/n" },
   "pinFunctions": {
     // the pins each peripheral can use on the chip: chipsharp check holds the constants a program gives to these (the
     // board narrows them to the pins it leaves a program). UART0's are its IO MUX pins (U0TXD, U0RXD), the console's; the

@@ -35,7 +35,7 @@ public sealed class WindowsRuntimeFilesTests
                 "chipsharp_math.c", "chipsharp_math_musl.c", "chipsharp_math_amd.c", "chipsharp_failures.c",
                 "chipsharp_memory.c", "chipsharp_chkstk.S", "chipsharp_clock.c", "chipsharp_string.c",
                 "chipsharp_exceptions.c", "chipsharp_heap.c", "chipsharp_heap_windows.c", "chipsharp_heap_size.c",
-                "chipsharp_string_heap.c"],
+                "chipsharp_string_heap.c", "chipsharp_wifi.c"],
             files.Select(f => f.FileName));
         Assert.All(files, file => Assert.DoesNotContain("#include", file.Content));
         Assert.Contains("void ChipSharp_Runtime_IndexOutOfRange(void)", files[7].Content);

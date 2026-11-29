@@ -35,7 +35,7 @@ public sealed class HostTargetTests
     }
 
     [Fact]
-    public void Host_links_a_console_program_that_starts_in_the_runtime_and_imports_only_kernel32()
+    public void Host_links_a_console_program_that_starts_in_the_runtime_and_imports_kernel32_and_for_wifi_iphlpapi()
     {
         var host = Targets.Load("host");
 
@@ -43,11 +43,13 @@ public sealed class HostTargetTests
         Assert.Equal("console", host.Setting("link.subsystem"));
         Assert.Equal("i386:x86-64", host.Setting("link.machine"));
         var dlls = host.Settings["link"]!["imports"]!.AsObject();
-        Assert.Equal(["kernel32.dll"], dlls.Select(d => d.Key));
+        Assert.Equal(["kernel32.dll", "iphlpapi.dll"], dlls.Select(d => d.Key));
         Assert.Equal(["GetStdHandle", "WriteFile", "ExitProcess", "VirtualAlloc", "AddVectoredExceptionHandler",
                 "SetThreadStackGuarantee", "GetSystemTimePreciseAsFileTime", "GetTimeZoneInformation",
-                "QueryPerformanceCounter", "QueryPerformanceFrequency", "GetTickCount64"],
+                "QueryPerformanceCounter", "QueryPerformanceFrequency", "GetTickCount64", "Sleep", "VirtualFree"],
             dlls["kernel32.dll"]!.AsArray().Select(f => f!.GetValue<string>()));
+        Assert.Equal(["GetAdaptersAddresses"], dlls["iphlpapi.dll"]!.AsArray().Select(f => f!.GetValue<string>()));
+        Assert.True(host.HasCapability("wifi"));
         Assert.Equal(["-O2", "-nostdlib", "-fuse-ld=lld", "-ffunction-sections", "-fdata-sections", "-Wno-override-module"],
             host.Settings["clang"]!["flags"]!.AsArray().Select(f => f!.GetValue<string>()));
     }
@@ -77,7 +79,7 @@ public sealed class HostTargetTests
                 "chipsharp_math.c", "chipsharp_math_musl.c", "chipsharp_math_amd.c", "chipsharp_failures.c",
                 "chipsharp_memory.c", "chipsharp_chkstk.S", "chipsharp_clock.c", "chipsharp_string.c",
                 "chipsharp_exceptions.c", "chipsharp_heap.c", "chipsharp_heap_windows.c", "chipsharp_heap_size.c",
-                "chipsharp_string_heap.c"],
+                "chipsharp_string_heap.c", "chipsharp_wifi.c"],
             files.Select(f => f.FileName));
         var file = files[0];
         Assert.Equal(WindowsX64Runtime.Source, file.Content);

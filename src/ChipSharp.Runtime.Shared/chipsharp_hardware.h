@@ -302,6 +302,30 @@ void ChipSharp_Runtime_PwmPulse(chipsharp_i32 pin, chipsharp_i32 microseconds) C
 // Pwm.Stop: the pin no longer driven, as after start-up (an input); its timer is free again once nothing uses it.
 void ChipSharp_Runtime_PwmStop(chipsharp_i32 pin) CHIPSHARP_REENTRANT;
 
+// ---- Wi-Fi: ChipSharp.Hardware.Wifi (wifi) --------------------------------------------------------------------------
+//
+// The target's radio as a station: it joins a network (open, or with a password) and gets an IPv4 address from its
+// DHCP server. Connect and address only: no data goes over it. An address is a chipsharp_u32, its first byte in the
+// highest 8 bits (192.168.1.42 is 0xC0A8012A); 0 is none. No chip has these yet ("wifi": false in every chip's file),
+// only the PC; a program that never uses Wifi links none of them. Connect and Disconnect wait, so a handler never
+// calls them.
+
+// Wifi.Connect: joins the network whose name is name_count bytes of UTF-8 (0 to 32) with password_count bytes of
+// password (0 to 64: none for an open network; ChipSharp.Library checks both and the timeout), leaving the network it
+// is on first, and waits until it has an address, at most timeout milliseconds (above 0). 1 once it has one; 0 when the
+// time ran out first, and then it is not connected (it stops trying).
+chipsharp_i32 ChipSharp_Runtime_WifiConnect(const chipsharp_u8 *name, chipsharp_i32 name_count, const chipsharp_u8 *password, chipsharp_i32 password_count, chipsharp_i32 timeout);
+
+// Wifi.IsConnected: 1 from a Connect that gave 1 until WifiDisconnect, or until the connection is lost (not joined
+// again on its own); else 0.
+chipsharp_i32 ChipSharp_Runtime_WifiConnected(void) CHIPSHARP_REENTRANT;
+
+// Wifi.Address: the address the network gave while connected; else 0.
+chipsharp_u32 ChipSharp_Runtime_WifiAddress(void) CHIPSHARP_REENTRANT;
+
+// Wifi.Disconnect: leaves the network; nothing when not connected.
+void ChipSharp_Runtime_WifiDisconnect(void);
+
 // ---- Failure output and the stops (chip) ----------------------------------------------------------------------------
 //
 // A program that does what .NET throws an exception for says so (the architecture's failures file has .NET's

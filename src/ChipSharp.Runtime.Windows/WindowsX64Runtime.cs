@@ -14,7 +14,8 @@ namespace ChipSharp.Runtime.Windows;
 /// (<see cref="FailuresFileName"/>), and what a C runtime would give the code LLVM writes (<see cref="MemoryFileName"/>,
 /// <see cref="StackProbeFileName"/>). For a target with a heap, objects and their garbage collector, shared with the
 /// other runtimes (<see cref="HeapFileName"/>), with what they need from Windows (<see cref="HeapWindowsFileName"/>) and
-/// the heap's size (<see cref="HeapSizeFileName"/>, written from the target's "heap" capability).
+/// the heap's size (<see cref="HeapSizeFileName"/>, written from the target's "heap" capability). For a target with
+/// the capability "wifi", Wi-Fi as the PC's own network connection (<see cref="WifiFileName"/>).
 /// </summary>
 public sealed class WindowsX64Runtime : IArchRuntime
 {
@@ -77,6 +78,12 @@ public sealed class WindowsX64Runtime : IArchRuntime
     /// <summary>The heap's size in bytes, <c>chipsharp_heap_size</c>, written for the target from its "heap" capability.</summary>
     public const string HeapSizeFileName = "chipsharp_heap_size.c";
 
+    /// <summary>
+    /// Wi-Fi (ChipSharp.Hardware.Wifi), for a target with the capability "wifi": the PC's own network connection, and
+    /// its primary IPv4 address from Windows' list of network adapters (iphlpapi's GetAdaptersAddresses).
+    /// </summary>
+    public const string WifiFileName = "chipsharp_wifi.c";
+
     private static readonly Lazy<string> SourceText = new(() => Read(SourceFileName));
     private static readonly Lazy<string> ConsoleSource = new(() => Read(ConsoleFileName));
     private static readonly Lazy<string> FloatTextSource = new(() => Read(FloatTextFileName));
@@ -121,6 +128,7 @@ public sealed class WindowsX64Runtime : IArchRuntime
                     new GeneratedFile(StringHeapFileName, Read(StringHeapFileName)),
                 ]
                 : Array.Empty<GeneratedFile>(),
+            .. target.HasCapability("wifi") ? [new GeneratedFile(WifiFileName, Read(WifiFileName))] : Array.Empty<GeneratedFile>(),
         ]);
     }
 

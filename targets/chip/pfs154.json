@@ -77,7 +77,8 @@
     "pwm": 2,                     // PWM outputs at once: one on TM3 (PB5, PB6 or PB7), one on TM2 (PA3, PB2 or PB4)
     "timers": 3,                  // T16 (16-bit), TM2 and TM3 (8-bit, with PWM); and the three PWM generators
     "comparator": true,
-    "clock": true                 // a clock for DateTime.Now and Stopwatch: T16's microseconds, 2^48 of them
+    "clock": true,                // a clock for DateTime.Now and Stopwatch: T16's microseconds, 2^48 of them
+    "wifi": false                 // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
   },
   "pinFunctions": {
     // the pins each can use: chipsharp check holds the pins a program gives as constants to these, and the runtime

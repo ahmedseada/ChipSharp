@@ -1,0 +1,78 @@
+namespace ChipSharp.Hardware;
+
+/// <summary>
+/// Wi-Fi: the target joins a network as a station and gets an IPv4 address from it (from its DHCP server). Connect and
+/// address only: nothing sends or receives data over it yet.
+/// <code>
+/// if (Wifi.Connect("MyNetwork", "password"))
+/// {
+///     Console.WriteLine(Wifi.Address);        // 192.168.1.42
+/// }
+/// </code>
+/// </summary>
+/// <remarks>
+/// <para>
+/// A target has it when its file says <c>"wifi": true</c>: today the PC (<c>-t host</c>) only. Every chip's file says
+/// <c>"wifi": false</c>, and <c>chipsharp check</c> refuses Wifi there; the ESP32, the ESP32-S3, the ESP32-C5 and the
+/// Pico W have a radio, which ChipSharp does not drive yet, and check says so. Nothing joins a real Wi-Fi network from a
+/// chip yet.
+/// </para>
+/// <para>
+/// On the PC, Wifi is the PC's own network connection: <see cref="Connect"/> joins nothing, and ignores the network's
+/// name and password (it checks them as a chip would, then only waits for the PC's connection); <see cref="Address"/> is
+/// the PC's primary IPv4 address; <see cref="Disconnect"/> leaves the PC's network as it is. So a program that uses Wifi
+/// runs and is tested on the PC.
+/// </para>
+/// <para>
+/// A Wi-Fi modem on a serial port (an ESP-AT module, a driver of ChipSharp.Components to come) is to have the same
+/// members, its <see cref="Address"/> an <see cref="IpAddress"/> too, so that a program moves between the chip's own
+/// radio and a modem by a using alias (<c>using Wifi = ...;</c>), the rest of it as it is.
+/// </para>
+/// <para>
+/// These methods run in a program built with ChipSharp. On .NET itself they throw
+/// <see cref="PlatformNotSupportedException"/>.
+/// </para>
+/// </remarks>
+public static class Wifi
+{
+    /// <summary>
+    /// Joins the network named <paramref name="network"/> with <paramref name="password"/> (<c>""</c> for an open
+    /// network) and waits until it has an address, at most <paramref name="timeoutMilliseconds"/> (30 seconds unless the
+    /// call says). True once it has one: <see cref="IsConnected"/>, and <see cref="Address"/> is it. False when the time
+    /// ran out first (no network of that name in reach, a wrong password, no address given), and then it is not
+    /// connected: it does not go on trying. It does not throw for that; a program that wants to try again calls it again.
+    /// A Connect while connected leaves that network first.
+    /// </summary>
+    /// <remarks>
+    /// A network's name has 0 to 32 bytes and a password 0 to 64, in UTF-8 (WPA2's passphrase is 8 to 63 characters, or
+    /// its key in 64 hex digits): a longer one, or null, stops the program with an
+    /// <see cref="ArgumentException"/>'s message, and so does a timeout of 0 or less. On the PC it joins nothing: true
+    /// as soon as the PC has a working network connection (a network adapter that is up, with an IPv4 address and a
+    /// default gateway), checked every quarter of a second until the timeout; the name and password are only checked.
+    /// It waits, so an interrupt handler never calls it.
+    /// </remarks>
+    public static bool Connect(string network, string password, int timeoutMilliseconds = 30_000) =>
+        throw ChipOnly.Method("Wifi.Connect");
+
+    /// <summary>
+    /// True from a <see cref="Connect"/> that returned true until <see cref="Disconnect"/>, or until the connection is
+    /// lost; a connection lost is not joined again on its own (call <see cref="Connect"/>). On the PC: while the PC still
+    /// has its network connection, read again each time.
+    /// </summary>
+    public static bool IsConnected => throw ChipOnly.Method("Wifi.IsConnected");
+
+    /// <summary>
+    /// The address the network gave, e.g. 192.168.1.42 (<c>Console.WriteLine(Wifi.Address)</c> prints it so, with no
+    /// heap); <see cref="IpAddress.None"/>, 0.0.0.0, while not <see cref="IsConnected"/>. On the PC: the PC's primary
+    /// IPv4 address, that of its adapter with a default gateway and the lowest metric (the one Windows routes through),
+    /// read again each time.
+    /// </summary>
+    public static IpAddress Address => throw ChipOnly.Method("Wifi.Address");
+
+    /// <summary>
+    /// Leaves the network: not <see cref="IsConnected"/> and no <see cref="Address"/> until the next
+    /// <see cref="Connect"/>; nothing when not connected. On the PC the program forgets its connection, and the PC's
+    /// own network stays as it is. It waits, so an interrupt handler never calls it.
+    /// </summary>
+    public static void Disconnect() => throw ChipOnly.Method("Wifi.Disconnect");
+}
