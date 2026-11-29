@@ -40,6 +40,15 @@ public interface IImageFormat : INamedComponent
     /// <summary>What the main image is for, when the format has <see cref="Variants"/>.</summary>
     string MainMeaning => "";
 
+    /// <summary>
+    /// <see cref="Variants"/> for <paramref name="target"/>, whose meanings may name the target's own values (the ESP
+    /// image's: the flash offset the chip's ROM boots from). The build writes these.
+    /// </summary>
+    IReadOnlyList<ImageVariant> VariantsFor(TargetDescription target) => Variants;
+
+    /// <summary><see cref="MainMeaning"/> for <paramref name="target"/>.</summary>
+    string MainMeaningFor(TargetDescription target) => MainMeaning;
+
     /// <summary>Packages the variant with <paramref name="suffix"/> (one of <see cref="Variants"/>).</summary>
     void PackageVariant(string suffix, LinkedBinary binary, TargetDescription target, Stream output) =>
         throw new NotSupportedException($"The {Name} image has no variant '{suffix}'.");
