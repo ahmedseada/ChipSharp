@@ -56,7 +56,7 @@ public sealed partial class HardwareContractTests : IDisposable
                 (header.Name, header.Returns, header.Section, header.Guard, header.Reentrant, header.NoReturn));
             Assert.Equal(function.Parameters, header.Parameters);
         });
-        Assert.Equal(58, declared.Count);
+        Assert.Equal(63, declared.Count);
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public sealed partial class HardwareContractTests : IDisposable
         var hardware = KnownExternals.All
             .Where(f => f.LibraryMethod.StartsWith("ChipSharp.Hardware.", StringComparison.Ordinal)).ToList();
 
-        Assert.Equal(19, hardware.Count);
+        Assert.Equal(24, hardware.Count);
         Assert.All(hardware, external =>
         {
             var function = HardwareContract.ForCSharp(external.LibraryMethod);
@@ -130,22 +130,27 @@ public sealed partial class HardwareContractTests : IDisposable
         static List<string> Sections(TargetDescription target) =>
             [.. HardwareContract.For(target).Select(f => f.Section).Distinct()];
 
-        string[] every = ["Start-up and the program", "Pins", "Delays", "Registers", "Time zones", "Failure output and the stops"];
+        string[] every =
+        [
+            "Start-up and the program", "Pins", "Open drain", "Delays", "Registers", "Interrupts off", "Time zones",
+            "Failure output and the stops",
+        ];
         Assert.Equal(
             [
-                "Start-up and the program", "Pins", "Delays", "Registers", "The timer event", "The pin event", "The clock",
-                "Time zones", "The console", "The console's input", "Serial ports", "The I2C buses", "The SPI buses",
-                "Analog inputs", "PWM outputs", "Failure output and the stops",
+                "Start-up and the program", "Pins", "Open drain", "Pulses", "Delays", "Registers", "Interrupts off",
+                "The timer event", "The pin event", "The clock", "Time zones", "The console", "The console's input",
+                "Serial ports", "The I2C buses", "The SPI buses", "Analog inputs", "PWM outputs",
+                "Failure output and the stops",
             ],
             Sections(Targets.Load("pico")));
         Assert.Equal(Sections(Targets.Load("pico")), Sections(Targets.Load("uno")));
 
-        // the SDCC chips, as their files say today: the PFS154 its events, its clock and PWM, the STM8S103 all the Pico's
-        // and the Uno's sections; neither has a 64-bit double
+        // the SDCC chips, as their files say today: the PFS154 its events, its clock and PWM (and no pulse timing:
+        // "pulseIn": false), the STM8S103 all the Pico's and the Uno's sections; neither has a 64-bit double
         Assert.Equal(
             [
-                "Start-up and the program", "Pins", "Delays", "Registers", "The timer event", "The pin event", "The clock",
-                "Time zones", "PWM outputs", "Failure output and the stops",
+                "Start-up and the program", "Pins", "Open drain", "Delays", "Registers", "Interrupts off", "The timer event",
+                "The pin event", "The clock", "Time zones", "PWM outputs", "Failure output and the stops",
             ],
             Sections(Targets.Load("pfs154-bare")));
         Assert.DoesNotContain(HardwareContract.For(Targets.Load("pfs154-bare")), f => f.NeedsDouble64);

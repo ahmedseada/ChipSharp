@@ -9,6 +9,7 @@ namespace ChipSharp.Frontend.Analysis;
 /// Pwm, and Console.Read and Console.ReadLine), from its target file:
 /// <list type="bullet">
 /// <item>the capability "pullDown" (true when the chip has pull-down resistors): Pin.Input(pin, Pull.Down) is a problem on a chip without;</item>
+/// <item>the capability "pulseIn" (true when the chip's runtime times pulses): Pin.PulseIn is a problem on a target without (the PFS154's, the PC);</item>
 /// <item>the capabilities "uart" (how many serial ports), "adc" (how many analog inputs), "pwm" (how many PWM
 /// outputs) and "consoleInput" (true when the console reads too): a call of a class the target has none of is a
 /// problem, and so is Console.ReadLine, which makes a string, on a target without a heap; Adc.Temperature on a chip
@@ -268,7 +269,11 @@ internal static class SerialAnalogRules
                         ?? (callee.Name == "Output" && callee.ParameterTypes.Count == 2
                             ? FrequencyProblem(target, constant(1)) : null);
 
-            case PinType when callee.Name is "Output" or "Input" or "Write" or "Toggle" or "Read"
+            case PinType when callee.Name == "PulseIn" && callee.ParameterTypes.Count == 3:
+                return !target.HasCapability("pulseIn") ? Unsupported.NoPulseIn(target.Name)
+                    : PinProblem(target, "pin", constant(0), "a pin a program uses");
+
+            case PinType when callee.Name is "Output" or "Input" or "Write" or "Toggle" or "Read" or "Low" or "Release"
                 && callee.ParameterTypes.Count >= 1:
                 return PinProblem(target, "pin", constant(0), "a pin a program uses")
                     ?? (callee.Name == "Input" && callee.ParameterTypes.Count == 2 && constant(1) == PullDown

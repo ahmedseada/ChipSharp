@@ -40,6 +40,33 @@ public static class Pin
     public static bool Read(int pin) => throw ChipOnly.Method("Pin.Read");
 
     /// <summary>
+    /// Pulls <paramref name="pin"/> low: an output driving low, as <see cref="Output"/> then <see cref="Write"/> low, in a
+    /// few instructions. With <see cref="Release"/>, for a line that a resistor pulls up and any chip on it pulls low (open
+    /// drain: a 1-Wire bus, a DHT sensor's data line), whose slots are microseconds long. It never drives the pin high.
+    /// </summary>
+    public static void Low(int pin) => throw ChipOnly.Method("Pin.Low");
+
+    /// <summary>
+    /// Lets go of <paramref name="pin"/>: an input with the chip's pull-up, as <see cref="Input(int, Pull)"/> with
+    /// <see cref="Pull.Up"/>, in a few instructions, so the line goes high unless something holds it low; then
+    /// <see cref="Read"/> reads it. The line's own resistor (4.7 kOhm on a 1-Wire bus) does the work: the chip's pull-up is
+    /// weak.
+    /// </summary>
+    public static void Release(int pin) => throw ChipOnly.Method("Pin.Release");
+
+    /// <summary>
+    /// The length of a pulse on <paramref name="pin"/>, in microseconds, as Arduino's pulseIn: waits for a pulse at the
+    /// level <paramref name="high"/> says to start (first for one already going on to end), and times it until the pin
+    /// leaves that level; 0 when <paramref name="timeoutMicroseconds"/>, counted from the call, pass first (or it is 0 or
+    /// less). The pin is an input (<see cref="Input(int)"/>, <see cref="Release"/>), and the loop is the runtime's (the
+    /// pin and the chip's timer, a few instructions a turn), not a loop of <see cref="Read"/> in C#, whose turn takes
+    /// microseconds on the 8-bit chips. It waits: an interrupt handler cannot call it. A handler that runs during the pulse
+    /// makes it longer: turn <see cref="Interrupts"/> off around it where that matters. <c>chipsharp check</c> refuses it
+    /// for a target whose runtime has none (<c>"pulseIn"</c> not true: the PFS154, a PC).
+    /// </summary>
+    public static int PulseIn(int pin, bool high, int timeoutMicroseconds) => throw ChipOnly.Method("Pin.PulseIn");
+
+    /// <summary>
     /// Runs the program's <c>[Interrupt(Event.Pin)]</c> method each time <paramref name="pin"/> changes, from low to
     /// high and from high to low. Changes from before this call are forgotten.
     /// </summary>

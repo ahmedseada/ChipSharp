@@ -113,6 +113,27 @@ void ChipSharp_Runtime_PinToggle(chipsharp_i32 pin) CHIPSHARP_REENTRANT;
 // Pin.Read: 1 when the pin is high, else 0.
 chipsharp_i32 ChipSharp_Runtime_PinRead(chipsharp_i32 pin) CHIPSHARP_REENTRANT;
 
+// ---- Open drain: Pin.Low and Pin.Release (chip) ---------------------------------------------------------------------
+//
+// For a line a resistor pulls up and each chip on it pulls low (a 1-Wire bus, a DHT sensor's data), whose slots are a
+// few microseconds: the same pins as above, but each function in a few instructions (on the 8-bit chips the port and
+// the bit of a pin from a table, not worked out), so that a slot fits there too. Each in a place of its own (a section,
+// a module), so that a program that never calls one links none of it.
+
+// Pin.Low: the pin drives low, as PinOutput then PinWrite low (the latch low first, so it never drives high on its way).
+void ChipSharp_Runtime_PinLow(chipsharp_i32 pin) CHIPSHARP_REENTRANT;
+
+// Pin.Release: the pin stops driving and has the chip's pull-up, as PinInputPull with 1.
+void ChipSharp_Runtime_PinRelease(chipsharp_i32 pin) CHIPSHARP_REENTRANT;
+
+// ---- Pulses: Pin.PulseIn (pulseIn) ----------------------------------------------------------------------------------
+
+// Pin.PulseIn: waits while the pin is at the level (high: 1, else 0), then until it is, then times it until it is not:
+// the microseconds it was, or 0 when timeout microseconds from the call pass first (0 at once for 0 or less). A loop on
+// the pin's port and bit and the chip's timer, polled: it works with interrupts off. It waits, so a handler never calls
+// it.
+chipsharp_i32 ChipSharp_Runtime_PinPulseIn(chipsharp_i32 pin, chipsharp_i32 high, chipsharp_i32 timeout);
+
 // ---- Delays: ChipSharp.Hardware.Timing.Delay... (chip) --------------------------------------------------------------
 //
 // Each waits at least the time given (0 or less returns at once), and not much more: a few microseconds, what the chip
@@ -130,6 +151,20 @@ void ChipSharp_Runtime_DelayMicroseconds(chipsharp_i32 microseconds);
 chipsharp_u32 ChipSharp_Runtime_RegisterRead(chipsharp_u32 address) CHIPSHARP_REENTRANT;
 
 void ChipSharp_Runtime_RegisterWrite(chipsharp_u32 address, chipsharp_u32 value) CHIPSHARP_REENTRANT;
+
+// ---- Interrupts off: ChipSharp.Hardware.Interrupts (chip) -----------------------------------------------------------
+//
+// Every interrupt of the chip held back for a moment the program says must not be cut (a 1-Wire slot), with the
+// runtime's own critical section: the RP2040's PRIMASK, the AVR's SREG, the RISC-V's mstatus.MIE, the Xtensa's
+// PS.INTLEVEL, the STM8's CC, the Padauk's engint and disgint. What comes meanwhile runs once they are back. The delays,
+// the clock and the console's output go on working with interrupts off (each polls its timer or its port while they
+// are); what waits for an interrupt (the console's input) does not.
+
+// Interrupts.Off: interrupts off; returns how they were, the chip's own value, for InterruptsRestore.
+chipsharp_i32 ChipSharp_Runtime_InterruptsOff(void) CHIPSHARP_REENTRANT;
+
+// Interrupts.Restore: interrupts as state, what InterruptsOff returned, says (on only when they were on).
+void ChipSharp_Runtime_InterruptsRestore(chipsharp_i32 state) CHIPSHARP_REENTRANT;
 
 // ---- The timer event: Timing.Every..., After..., Stop (interrupts.timer) --------------------------------------------
 //

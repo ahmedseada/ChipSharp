@@ -29,6 +29,7 @@ public static class KnownExternals
     private static readonly IlType PullType = new IlNamedType("ChipSharp.Hardware", "Pull", null, "ChipSharp.Hardware");
     private const string Timing = "ChipSharp.Hardware.Timing";
     private const string Registers = "ChipSharp.Hardware.Registers";
+    private const string Interrupts = "ChipSharp.Hardware.Interrupts";
     private const string Math = "System.Math";
     private const string MathF = "System.MathF";
     private const string Gc = "System.GC";
@@ -83,8 +84,8 @@ public static class KnownExternals
         (Gc, "KeepAlive", [IlType.Object], IlType.Void,
             new("ChipSharp.Runtime.GcKeepAlive", TirType.Void, [TirType.Ref], $"{Gc}.KeepAlive(object)")),
 
-        // ChipSharp.Hardware: the chip's pins, timing and registers, and the events an [Interrupt] method handles (see
-        // Interrupts): starting and stopping them. Only a chip's runtime implements these: the functions of the hardware
+        // ChipSharp.Hardware: the chip's pins, timing, registers and interrupts, and the events an [Interrupt] method
+        // handles (see ChipSharp.Frontend.Interrupts): starting and stopping them. Only a chip's runtime implements these: the functions of the hardware
         // contract (HardwareContract, src/ChipSharp.Runtime.Shared/chipsharp_hardware.h) the calls become
         Hardware(Pin, "Output", [IlType.Int32], IlType.Void, "int"),
         Hardware(Pin, "Input", [IlType.Int32], IlType.Void, "int"),
@@ -92,10 +93,15 @@ public static class KnownExternals
         Hardware(Pin, "Write", [IlType.Int32, IlType.Bool], IlType.Void, "int, bool"),
         Hardware(Pin, "Toggle", [IlType.Int32], IlType.Void, "int"),
         Hardware(Pin, "Read", [IlType.Int32], IlType.Bool, "int"),
+        Hardware(Pin, "Low", [IlType.Int32], IlType.Void, "int"),
+        Hardware(Pin, "Release", [IlType.Int32], IlType.Void, "int"),
+        Hardware(Pin, "PulseIn", [IlType.Int32, IlType.Bool, IlType.Int32], IlType.Int32, "int, bool, int"),
         Hardware(Timing, "DelayMilliseconds", [IlType.Int32], IlType.Void, "int"),
         Hardware(Timing, "DelayMicroseconds", [IlType.Int32], IlType.Void, "int"),
         Hardware(Registers, "Read", [IlType.UInt32], IlType.UInt32, "uint"),
         Hardware(Registers, "Write", [IlType.UInt32, IlType.UInt32], IlType.Void, "uint, uint"),
+        Hardware(Interrupts, "Off", [], IlType.Int32, ""),
+        Hardware(Interrupts, "Restore", [IlType.Int32], IlType.Void, "int"),
         Hardware(Timing, "EveryMilliseconds", [IlType.Int32], IlType.Void, "int"),
         Hardware(Timing, "EveryMicroseconds", [IlType.Int32], IlType.Void, "int"),
         Hardware(Timing, "AfterMilliseconds", [IlType.Int32], IlType.Void, "int"),

@@ -139,7 +139,8 @@ public static partial class WholeProgramPass
 
                     if (inHandlers.Contains(method) && Interrupts.Waits.Contains(external.DisplayName))
                     {
-                        problems.Add(Problem.At(method, instruction, Unsupported.WaitInHandler));
+                        problems.Add(Problem.At(method, instruction, external.DisplayName == Interrupts.PulseIn
+                            ? Unsupported.PulseInInHandler : Unsupported.WaitInHandler));
                     }
                 }
 

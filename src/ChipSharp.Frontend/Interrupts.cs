@@ -81,7 +81,14 @@ public static class Interrupts
     {
         "ChipSharp.Runtime.DelayMilliseconds", "ChipSharp.Runtime.DelayMicroseconds",
         "ChipSharp.Runtime.ConsoleRead", // Console.Read and ReadLine wait for the input's interrupt
+        PulseIn, // Pin.PulseIn waits for a pulse, up to its timeout, with every other event held back
     };
+
+    /// <summary>
+    /// The runtime function of Pin.PulseIn, one of <see cref="Waits"/>, with a message of its own in a handler
+    /// (<see cref="Analysis.Unsupported.PulseInInHandler"/>).
+    /// </summary>
+    internal const string PulseIn = "ChipSharp.Runtime.PinPulseIn";
 
     /// <summary>
     /// Every method of <paramref name="assembly"/> marked <c>[Interrupt(...)]</c>, in metadata order, with the event it

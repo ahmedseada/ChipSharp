@@ -53,6 +53,13 @@ internal sealed partial record Unsupported
         $"Pin.Input(pin, Pull.Down) needs a pull-down, and the target '{target}' has none (\"pullDown\": false)",
         "Use Pull.Up with a button to ground (every chip has a pull-up), or wire a resistor from the pin to ground.");
 
+    /// <summary>Pin.PulseIn on a target whose runtime does not time pulses (no "pulseIn": true: the PFS154, the PC).</summary>
+    public static Unsupported NoPulseIn(string target) => Rule(
+        $"Pin.PulseIn needs the runtime's timing of a pulse, and the target '{target}' has none (no \"pulseIn\": true " +
+        "in its file)",
+        "Time the pulse in C#: loop on Pin.Read until each edge, take Stopwatch.GetTimestamp() there, and give up after a " +
+        "while; or build the program for a chip that has it, e.g. with -t uno.");
+
     /// <summary>A constant PWM frequency (Pwm.Output) outside what the target's timers make ("pwm.frequency").</summary>
     public static Unsupported PwmFrequency(string target, int hertz, int lowest, int highest) => Rule(
         $"a PWM frequency of {hertz} Hz (Pwm.Output's frequency) is not one the target '{target}' makes",

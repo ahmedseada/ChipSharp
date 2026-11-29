@@ -112,6 +112,7 @@
     "console": true,          // Console.Write and Console.WriteLine go to the USB Serial/JTAG port and UART0 (GPIO 43 TX)
     "consoleInput": true,     // Console.Read and Console.ReadLine read both
     "clock": true,            // a clock for DateTime.Now and Stopwatch: SYSTIMER's 64-bit count, 16 ticks a microsecond
+    "pulseIn": true,          // Pin.PulseIn: GPIO_IN polled, SYSTIMER's count at each edge
     // serial ports for Uart: UART0 (GPIO 43 TX, 44 RX: the console's second port, shared with it), UART1 and UART2 (any
     // pin through the GPIO matrix); soc_caps.h SOC_UART_NUM 3
     "uart": 3,

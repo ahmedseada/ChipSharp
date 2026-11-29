@@ -14,6 +14,9 @@
 //                                      impedance, as on the Pico, with no pull-up; Input(pin, Pull.Up) sets its bit of PORTB,
 //                                      PORTC or PORTD (the chip has no pull-down). While the console runs, USART0 has D1
 //                                      (and D0 once it receives)
+//   ChipSharp_Runtime_PinLow, Release  Pin.Low and Pin.Release, for an open-drain line (1-Wire, DHT), and Pin.PulseIn: the
+//   ChipSharp_Runtime_PinPulseIn       port and the mask of a pin from a table in flash, in a few instructions each
+//   ChipSharp_Runtime_Interrupts...    ChipSharp.Hardware.Interrupts: SREG's I bit (cli), and back as it was
 //   ChipSharp_Runtime_Delay...         ChipSharp.Hardware.Timing: waits, watching Timer1, a few microseconds more than given
 //   ChipSharp_Runtime_Clock...         the clock (DateTime.Now, Clock.Start) and the uptime (Stopwatch,
 //                                      Environment.TickCount), from Timer1's count of half microseconds
@@ -266,6 +269,22 @@ void ChipSharp_Runtime_PinWrite(i32 pin, i32 high)
     }
 }
 
+// The port (the address of its PINx) and the mask of each pin, in flash: what pin_port works out with a shift, a loop on
+// the AVR, read in a few instructions instead, for Read, Low, Release and PulseIn (a 1-Wire read slot has 15
+// microseconds for its fall, its release and its sample, a Read). In sections of their own, as every function: a
+// program without them has none.
+static const __flash u8 line_ports[PIN_COUNT] = {
+    PORT_D, PORT_D, PORT_D, PORT_D, PORT_D, PORT_D, PORT_D, PORT_D,
+    PORT_B, PORT_B, PORT_B, PORT_B, PORT_B, PORT_B,
+    PORT_C, PORT_C, PORT_C, PORT_C, PORT_C, PORT_C,
+};
+
+static const __flash u8 line_masks[PIN_COUNT] = {
+    0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80,
+    0x01, 0x02, 0x04, 0x08, 0x10, 0x20,
+    0x01, 0x02, 0x04, 0x08, 0x10, 0x20,
+};
+
 // A 1 written to PINx toggles the bit of PORTx, in one write: nothing to keep from a handler.
 void ChipSharp_Runtime_PinToggle(i32 pin)
 {
@@ -277,12 +296,111 @@ void ChipSharp_Runtime_PinToggle(i32 pin)
     }
 }
 
-// Returns a bool as 0 or 1.
+// Returns a bool as 0 or 1: PINx's bit, the port and the mask from the tables above.
 i32 ChipSharp_Runtime_PinRead(i32 pin)
 {
-    u8 mask;
-    u8 port = pin_port(pin, &mask);
-    return port != 0 && (REG(port + PIN_REGISTER) & mask) != 0;
+    if ((u32)pin >= PIN_COUNT)
+    {
+        return 0;
+    }
+
+    return (REG(line_ports[(u8)pin] + PIN_REGISTER) & line_masks[(u8)pin]) != 0;
+}
+
+// ---- Open drain and pulses ---------------------------------------------------------------------------------------
+
+// Pin.Low: PORTx's bit first (the pull-up off, or the latch low), then DDRx's: the pin drives low, never high on its way.
+void ChipSharp_Runtime_PinLow(i32 pin)
+{
+    if ((u32)pin >= PIN_COUNT)
+    {
+        return;
+    }
+
+    u8 port = line_ports[(u8)pin];
+    u8 mask = line_masks[(u8)pin];
+    u8 sreg = interrupts_off();
+    REG(port + PORT_REGISTER) &= (u8)~mask;
+    REG(port + DDR_REGISTER) |= mask;
+    interrupts_back(sreg);
+}
+
+// Pin.Release: DDRx's bit first (the pin lets go: the line's resistor takes it high), then PORTx's (the pull-up on).
+void ChipSharp_Runtime_PinRelease(i32 pin)
+{
+    if ((u32)pin >= PIN_COUNT)
+    {
+        return;
+    }
+
+    u8 port = line_ports[(u8)pin];
+    u8 mask = line_masks[(u8)pin];
+    u8 sreg = interrupts_off();
+    REG(port + DDR_REGISTER) &= (u8)~mask;
+    REG(port + PORT_REGISTER) |= mask;
+    interrupts_back(sreg);
+}
+
+// Pin.PulseIn: three waits on PINx's bit (the pin leaves the level, reaches it, leaves it again), each turn reading
+// Timer1's count just before the pin (a microsecond and a half a turn), so both edges are timed alike; the half
+// microseconds since the call add up from count to count in 32 bits (Timer1 goes round every 32.768 ms, far more than a
+// turn, a handler's included), which a timeout up to 2^31 - 1 microseconds fits.
+i32 ChipSharp_Runtime_PinPulseIn(i32 pin, i32 high, i32 timeout)
+{
+    if ((u32)pin >= PIN_COUNT || timeout <= 0)
+    {
+        return 0;
+    }
+
+    volatile u8 *in = (volatile u8 *)(u16)line_ports[(u8)pin];
+    u8 mask = line_masks[(u8)pin];
+    u8 level = high != 0 ? mask : 0;
+    u32 limit = (u32)timeout << 1;
+    u32 waited = 0;
+    u32 start = 0;
+    u16 last = timer1_count();
+    for (u8 phase = 0; phase < 3; phase++)
+    {
+        u8 wanted = phase == 1 ? level : (u8)(level ^ mask);
+        for (;;)
+        {
+            u16 now = timer1_count();
+            u8 seen = *in & mask;
+            waited += (u16)(now - last);
+            last = now;
+            if (seen == wanted)
+            {
+                break;
+            }
+
+            if (waited >= limit)
+            {
+                return 0;
+            }
+        }
+
+        if (phase == 1)
+        {
+            start = waited;
+        }
+    }
+
+    return (i32)((waited - start) >> 1);
+}
+
+// ---- Interrupts off ----------------------------------------------------------------------------------------------
+
+// Interrupts.Off: SREG as it was (its I bit, 0x80, says whether interrupts were on), with interrupts off; Restore puts it
+// back. The delays and the clock poll Timer1, so they work meanwhile (the clock counts a round it missed, one at most:
+// 32.768 ms).
+i32 ChipSharp_Runtime_InterruptsOff(void)
+{
+    return interrupts_off();
+}
+
+void ChipSharp_Runtime_InterruptsRestore(i32 state)
+{
+    interrupts_back((u8)state);
 }
 
 // ---- Timing ------------------------------------------------------------------------------------------------------

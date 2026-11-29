@@ -10,7 +10,11 @@
 //                                      CPU's clock is left as it was found
 //   ChipSharp_Runtime_Pin...           ChipSharp.Hardware.Pin: the chip's GPIO pins through the GPIO matrix and the IO
 //                                      MUX (Output or Input first, then Write, Toggle, Read; other numbers are ignored)
-//   ChipSharp_Runtime_Delay...         ChipSharp.Hardware.Timing: the core sleeps until SYSTIMER's alarm 0
+//   ChipSharp_Runtime_PinLow, Release, Pin.Low and Pin.Release (the GPIO block drives the pin low, or lets go and the
+//   ChipSharp_Runtime_PinPulseIn       pad pulls it up), Pin.PulseIn (GPIO_IN polled, SYSTIMER's count at each edge)
+//   ChipSharp_Runtime_Delay...         ChipSharp.Hardware.Timing: the core sleeps until SYSTIMER's alarm 0 (polls its
+//                                      count while interrupts are off)
+//   ChipSharp_Runtime_Interrupts...    ChipSharp.Hardware.Interrupts: the chip's esp_interrupts_off and _back
 //   ChipSharp_Runtime_Clock...         the clock (DateTime.Now, Clock.Start) and the uptime (Stopwatch,
 //                                      Environment.TickCount): SYSTIMER's 64-bit count, 16 ticks a microsecond
 //   ChipSharp_Runtime_Register...      ChipSharp.Hardware.Registers: 32-bit reads and writes of any address
@@ -157,6 +161,86 @@ chipsharp_i32 ChipSharp_Runtime_PinRead(chipsharp_i32 pin)
     return (chipsharp_i32)((ESP_GPIO(GPIO_IN, GPIO_IN1, pin) >> ESP_GPIO_SHIFT(pin)) & 1u);
 }
 
+// ---- Open drain and pulses ---------------------------------------------------------------------------------------
+
+// Pin.Low: the latch low, the pad the GPIO matrix's with the pull-up (as Release leaves it: it costs nothing while the
+// pin drives low) and the simple GPIO output, then GPIO_ENABLE's bit: the pin drives low, never high on its way.
+void ChipSharp_Runtime_PinLow(chipsharp_i32 pin)
+{
+    if (!esp_is_pin(pin))
+    {
+        return;
+    }
+
+    unsigned int mask = ESP_GPIO_BIT(pin);
+    ESP_GPIO(GPIO_OUT_W1TC, GPIO_OUT1_W1TC, pin) = mask;
+    esp_pad(pin, 1);
+    ESP_GPIO_OUT_SEL(pin) = ESP_SIMPLE_GPIO_OUTPUT;
+    ESP_GPIO(GPIO_ENABLE_W1TS, GPIO_ENABLE1_W1TS, pin) = mask;
+}
+
+// Pin.Release: GPIO_ENABLE's bit cleared first (the pin lets go), then the pad the GPIO matrix's with the pull-up.
+void ChipSharp_Runtime_PinRelease(chipsharp_i32 pin)
+{
+    if (!esp_is_pin(pin))
+    {
+        return;
+    }
+
+    ESP_GPIO(GPIO_ENABLE_W1TC, GPIO_ENABLE1_W1TC, pin) = ESP_GPIO_BIT(pin);
+    esp_pad(pin, 1);
+    ESP_GPIO_OUT_SEL(pin) = ESP_SIMPLE_GPIO_OUTPUT;
+}
+
+// Waits until the pin's bit (of GPIO_IN or GPIO_IN1) is wanted, reading it 16 times between two looks at SYSTIMER's
+// count, which takes longer (its latch): 1, and the count when the bit was seen, in *at; 0 when the count reached end
+// first.
+static int wait_for(volatile uint32_t *in, unsigned int mask, unsigned int wanted, unsigned long long end,
+    unsigned long long *at)
+{
+    for (;;)
+    {
+        for (unsigned int i = 0; i < 16u; i++)
+        {
+            if ((*in & mask) == wanted)
+            {
+                *at = chipsharp_esp_ticks();
+                return 1;
+            }
+        }
+
+        if (chipsharp_esp_ticks() >= end)
+        {
+            return 0;
+        }
+    }
+}
+
+// Pin.PulseIn: three waits (the pin leaves the level, reaches it, leaves it again), each edge's count read as soon as it
+// is seen, so both edges are timed alike.
+chipsharp_i32 ChipSharp_Runtime_PinPulseIn(chipsharp_i32 pin, chipsharp_i32 high, chipsharp_i32 timeout)
+{
+    if (!esp_is_pin(pin) || timeout <= 0)
+    {
+        return 0;
+    }
+
+    volatile uint32_t *in = &ESP_GPIO(GPIO_IN, GPIO_IN1, pin);
+    unsigned int mask = ESP_GPIO_BIT(pin);
+    unsigned int level = high != 0 ? mask : 0u;
+    unsigned long long end = chipsharp_esp_ticks()
+        + (unsigned long long)(unsigned int)timeout * ESP_TICKS_PER_MICROSECOND;
+    unsigned long long start;
+    unsigned long long stop;
+    if (!wait_for(in, mask, level ^ mask, end, &start) || !wait_for(in, mask, level, end, &start)
+        || !wait_for(in, mask, level ^ mask, end, &stop))
+    {
+        return 0;
+    }
+
+    return (chipsharp_i32)((stop - start) / ESP_TICKS_PER_MICROSECOND);
+}
+
 // ---- The count of time -------------------------------------------------------------------------------------------
 
 // SYSTIMER's unit 0, all 52 bits: UPDATE latches the count into VALUE_HI and VALUE_LO (VALID says it did), and the two
@@ -186,8 +270,8 @@ void ESP_HANDLER(ESP_LINE_DELAY)(void)
     esp_wake(&delay_woken);
 }
 
-// Waits until the count reaches ticks: asleep until alarm 0, which is armed for it. With interrupts off (the program
-// never turns them off, but a stop in the start-up could) the count is polled.
+// Waits until the count reaches ticks: asleep until alarm 0, which is armed for it. With interrupts off
+// (Interrupts.Off, or a stop in the start-up) the count is polled.
 static void sleep_until(unsigned long long target)
 {
     if (esp_interrupts_are_on())
@@ -286,6 +370,20 @@ chipsharp_i64 ChipSharp_Runtime_ClockElapsedTicks(chipsharp_i64 start, chipsharp
 chipsharp_i64 ChipSharp_Runtime_ClockTickCount64(void)
 {
     return (chipsharp_i64)(uptime_microseconds() / 1000u);
+}
+
+// ---- Interrupts off ----------------------------------------------------------------------------------------------
+
+// Interrupts.Off: the chip's esp_interrupts_off, which returns how they were (the ESP32-C5's mstatus.MIE, the
+// ESP32-S3's PS), and Restore its esp_interrupts_back. The delays poll SYSTIMER meanwhile (above).
+chipsharp_i32 ChipSharp_Runtime_InterruptsOff(void)
+{
+    return (chipsharp_i32)esp_interrupts_off();
+}
+
+void ChipSharp_Runtime_InterruptsRestore(chipsharp_i32 state)
+{
+    esp_interrupts_back((unsigned int)state);
 }
 
 // ---- Registers ---------------------------------------------------------------------------------------------------
