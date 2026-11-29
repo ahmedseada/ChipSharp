@@ -9,6 +9,12 @@
     <Project Path="examples/ch32v003-servo/Ch32v003Servo.csproj" />
     <Project Path="examples/ch32v003-timer-blink/Ch32v003TimerBlink.csproj" />
     <Project Path="examples/ch32v003-traffic-light/Ch32v003TrafficLight.csproj" />
+    <Project Path="examples/esp32-blink/Esp32Blink.csproj" />
+    <Project Path="examples/esp32-button/Esp32Button.csproj" />
+    <Project Path="examples/esp32-classes/Esp32Classes.csproj" />
+    <Project Path="examples/esp32-serial/Esp32Serial.csproj" />
+    <Project Path="examples/esp32-timer-blink/Esp32TimerBlink.csproj" />
+    <Project Path="examples/esp32-traffic-light/Esp32TrafficLight.csproj" />
     <Project Path="examples/esp32c5-blink/Esp32c5Blink.csproj" />
     <Project Path="examples/esp32c5-button/Esp32c5Button.csproj" />
     <Project Path="examples/esp32c5-classes/Esp32c5Classes.csproj" />
