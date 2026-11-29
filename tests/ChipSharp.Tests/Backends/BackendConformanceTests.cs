@@ -10,7 +10,8 @@ namespace ChipSharp.Tests.Backends;
 /// target of <see cref="BackendTargets"/> prints, byte for byte, what .NET prints for it. On the PC through the llvm
 /// code generator (host) and the C one (host-c), as chipsharp build builds; on the simulated PFS154 and STM8S103
 /// through C and SDCC, with the tests' startup and console (<see cref="ChipConsole"/>); on the simulated ESP32-C5 as
-/// chipsharp build builds it, on the simulated CH32V003 through llvm, its console on USART1, and on the ESP32 and the
+/// chipsharp build builds it, on the simulated Arduino Nano through llvm and the VM (the Uno in the VM too), its console
+/// on USART0, on the simulated CH32V003 through llvm, its console on USART1, and on the ESP32 and the
 /// ESP32-S3 in chipsim, with the tests' console in RAM, and in Espressif's QEMU, their console on UART0
 /// (<see cref="BackendRun"/>). A program a target cannot take
 /// (no heap, a double of 32 bits, too little memory, a runtime function the chip's runtime is still to have) is
@@ -35,6 +36,8 @@ public sealed class BackendConformanceTests : IDisposable
     public static TheoryData<string, string> OnTheCh32v003 => Cases(target => target.Chip == "ch32v003");
 
     public static TheoryData<string, string> OnTheUnoInTheVm => Cases(target => target.Name == "uno+vm");
+
+    public static TheoryData<string, string> OnTheNano => Cases(target => target.Target == "nano");
 
     public static TheoryData<string, string> OnTheStm8InTheVm => Cases(target => target.Name == "stm8s103-board+vm");
 
@@ -67,6 +70,11 @@ public sealed class BackendConformanceTests : IDisposable
     [MemberData(nameof(OnTheUnoInTheVm))]
     public Task Each_program_run_by_the_VM_on_the_simulated_Uno_prints_what_dotnet_prints(string target, string program) =>
         PrintsWhatDotnetPrints(target, program);
+
+    [Avr.AvrSimulatorTheory]
+    [MemberData(nameof(OnTheNano))]
+    public Task Each_program_through_llvm_and_run_by_the_VM_on_the_simulated_Nano_prints_what_dotnet_prints(string target,
+        string program) => PrintsWhatDotnetPrints(target, program);
 
     [SdccTheory]
     [MemberData(nameof(OnTheStm8InTheVm))]

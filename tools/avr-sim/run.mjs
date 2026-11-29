@@ -1,7 +1,8 @@
 // Runs an Arduino Uno (ATmega328P at 16 MHz) .hex image in the avr8js simulator (the one Wokwi is built on) and prints
 // what the program does: every change of a pin, named as on the Uno's headers (D0-D13, A0-A5), every line written to
 // USART0 (the Uno's serial port, D0 and D1), the PWM outputs, as measured, and what the I2C and SPI buses do with the
-// simulated devices on them, each with the simulated time it happened at.
+// simulated devices on them, each with the simulated time it happened at. An Arduino Nano's runs the same: its chip and
+// clock are the Uno's, its pins the same, with two more analog inputs (A6 and A7, below).
 //
 // One-time setup (needs Node.js 18 or later):
 //
@@ -16,7 +17,7 @@
 //                                            [--send <text>[@<simulated milliseconds>ms]]...
 //                                            [--send-file <file>[@<simulated milliseconds>ms]]...
 //                                            [--eeprom-file <file to keep the EEPROM in>]
-//                                            [--adc <A0-A5|temp>=<volts>V|<reading>|<celsius>C[@<...>ms]]...
+//                                            [--adc <A0-A7|temp>=<volts>V|<reading>|<celsius>C[@<...>ms]]...
 //                                            [--i2c 0:<address>=<device>]... [--spi 0=<device>[@<pin>]]...
 //                                            [--profile <file> [--profile-from <address>] [--profile-waits <file>]]
 //
@@ -40,7 +41,9 @@
 //
 // --adc sets the voltage an analog input reads (A0-A5, 0 to 5 V against AVcc: 2.5V reads 512 of 1023; or 512, a
 // reading), or the chip's temperature (temp=30C; 25 C unless given, which reads 352 against the 1.1 V reference, 1.28
-// more a degree, as the runtime's formula has it), from the start or from a time on, e.g. --adc A0=2.5V@100ms.
+// more a degree, as the runtime's formula has it), from the start or from a time on, e.g. --adc A0=2.5V@100ms. A6 and A7
+// are the ADC's inputs 6 and 7 (ADC6, ADC7), which the 32-pin TQFP of the Nano brings out and the Uno's DIP does not:
+// analog inputs only, in no port, so no --input drives them and no pin change of theirs is printed.
 //
 // --i2c and --spi put the Pico simulator's devices (tools/rp2040-sim/devices: catalog.mjs lists them) on the Uno's
 // buses, I2C0 (the TWI, A4 and A5) and SPI0 (D13, D11, D12): --i2c 0:0x27=lcd1602 a 16x2 LCD on a PCF8574 backpack at
@@ -119,7 +122,7 @@ function usage(message) {
   console.error('Usage: node run.mjs <image.hex> [--ms <simulated milliseconds>] [--usart0 <output file>] ' +
     '[--input <pin>=<high|low>[@<milliseconds>ms]]... [--send <text>[@<milliseconds>ms]]... ' +
     '[--send-file <file>[@<milliseconds>ms]]... [--eeprom-file <file>] ' +
-    `[--adc <A0-A5|temp>=<volts>V|<reading>|<celsius>C[@<milliseconds>ms]]... ${busUsage(BUSES)}`);
+    `[--adc <A0-A7|temp>=<volts>V|<reading>|<celsius>C[@<milliseconds>ms]]... ${busUsage(BUSES)}`);
   process.exit(2);
 }
 
@@ -168,12 +171,12 @@ function sensorVolts(celsius) {
   return ((Math.round(352 + (celsius - 25) * 1.28) + 0.5) * INTERNAL_REFERENCE) / 1024;
 }
 
-// One --adc: { channel (0-5, or 'temp'), volts, what, reading, at }.
+// One --adc: { channel (0-7, or 'temp'), volts, what, reading, at }.
 function parseAdc(value) {
   const match = value === undefined ? null
-    : /^([Aa][0-5]|temp)=(-?\d+(?:\.\d+)?)(V|C)?(?:@(\d+(?:\.\d+)?)ms)?$/.exec(value);
+    : /^([Aa][0-7]|temp)=(-?\d+(?:\.\d+)?)(V|C)?(?:@(\d+(?:\.\d+)?)ms)?$/.exec(value);
   if (match === null || (match[1] === 'temp') !== (match[3] === 'C')) {
-    usage(`--adc takes an analog pin (A0 to A5) and volts or a reading (0 to 1023), or temp and degrees Celsius, and ` +
+    usage(`--adc takes an analog pin (A0 to A7) and volts or a reading (0 to 1023), or temp and degrees Celsius, and ` +
       `maybe a time, e.g. A0=2.5V, A1=512, temp=30C or A0=1V@100ms, not '${value}'.`);
   }
 

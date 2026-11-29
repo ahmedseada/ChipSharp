@@ -5,13 +5,26 @@ using ChipSharp.Tests.Avr;
 namespace ChipSharp.Tests.Conformance;
 
 /// <summary>
-/// The Arduino Uno in avr8js (tools/avr-sim/run.mjs, through <see cref="AvrSimulator"/>): the simulator names pins as the
-/// Uno's headers do (D0-D13, A0-A5), the target's "pinNames" give their numbers; USART0 is port 0 and the console; the
-/// buses' devices are the Pico simulator's, on bus 0.
+/// An ATmega328P board in avr8js (tools/avr-sim/run.mjs, through <see cref="AvrSimulator"/>), the Arduino Uno's
+/// (<see cref="Uno"/>) or the Nano's (<see cref="Nano"/>), the same chip at the same clock with the same pins: the
+/// simulator names pins as the boards' headers do (D0-D13, A0-A7), the target's "pinNames" give their numbers; USART0 is
+/// port 0 and the console; the buses' devices are the Pico simulator's, on bus 0. The suite's programs use the same
+/// pins on both, so the Uno's results are the Nano's.
 /// </summary>
-internal sealed partial class UnoChipSimulator() : ChipSimulator("uno")
+internal sealed partial class Atmega328pChipSimulator : ChipSimulator
 {
     private List<string>? _names;
+
+    private Atmega328pChipSimulator(string target)
+        : base(target)
+    {
+    }
+
+    /// <summary>The Arduino Uno: the ATmega328P in its 28-pin DIP.</summary>
+    public static Atmega328pChipSimulator Uno { get; } = new("uno");
+
+    /// <summary>The Arduino Nano (optiboot): the ATmega328P in its 32-pin TQFP, which has A6 and A7 too.</summary>
+    public static Atmega328pChipSimulator Nano { get; } = new("nano");
 
     public override string? Missing => AvrTools.MissingSimulator.Value;
 
@@ -35,7 +48,7 @@ internal sealed partial class UnoChipSimulator() : ChipSimulator("uno")
 
     public override ChipAdc Adc { get; } = new(1024, 5.0);
 
-    /// <summary>The Uno's pin names by number, as the simulator prints them.</summary>
+    /// <summary>The board's pin names by number, as the simulator prints them.</summary>
     private List<string> Names =>
         _names ??= [.. Description.Settings["pinNames"]!.AsArray().Select(name => name!.GetValue<string>())];
 

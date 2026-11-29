@@ -23,6 +23,7 @@
 // (chipsharp_hardware_failure, atmega328p_failures.c) with a message that says what to do.
 
 #include "chipsharp_hardware.h"
+#include "atmega328p_board.h"
 
 typedef unsigned char u8;
 typedef unsigned int u16;
@@ -115,20 +116,20 @@ void ChipSharp_Runtime_SpiOpen(i32 bus, i32 sck, i32 tx, i32 rx, i32 hertz, i32 
     check_bus(bus);
     if (sck != SCK_PIN)
     {
-        chipsharp_hardware_failure(FLASH("System.ArgumentException: Pin {0} is not the SCK pin of SPI0: on the Arduino Uno "
-            "it is pin 13 (D13). (Parameter 'sck')"), sck, 0, 0, 0);
+        chipsharp_hardware_failure(FLASH("System.ArgumentException: Pin {0} is not the SCK pin of SPI0: on " ATMEGA328P_BOARD
+            " it is pin 13 (D13). (Parameter 'sck')"), sck, 0, 0, 0);
     }
 
     if (tx != TX_PIN && tx != NO_PIN)
     {
-        chipsharp_hardware_failure(FLASH("System.ArgumentException: Pin {0} is not the TX pin of SPI0: on the Arduino Uno "
-            "it is pin 11 (D11, MOSI), or -1 for none. (Parameter 'tx')"), tx, 0, 0, 0);
+        chipsharp_hardware_failure(FLASH("System.ArgumentException: Pin {0} is not the TX pin of SPI0: on " ATMEGA328P_BOARD
+            " it is pin 11 (D11, MOSI), or -1 for none. (Parameter 'tx')"), tx, 0, 0, 0);
     }
 
     if (rx != RX_PIN && rx != NO_PIN)
     {
-        chipsharp_hardware_failure(FLASH("System.ArgumentException: Pin {0} is not the RX pin of SPI0: on the Arduino Uno "
-            "it is pin 12 (D12, MISO), or -1 for none. (Parameter 'rx')"), rx, 0, 0, 0);
+        chipsharp_hardware_failure(FLASH("System.ArgumentException: Pin {0} is not the RX pin of SPI0: on " ATMEGA328P_BOARD
+            " it is pin 12 (D12, MISO), or -1 for none. (Parameter 'rx')"), rx, 0, 0, 0);
     }
 
     if (hertz < LOWEST_FREQUENCY || hertz > HIGHEST_FREQUENCY)

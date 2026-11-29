@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using ChipSharp.Frontend.Analysis;
+using ChipSharp.Tests.Avr;
 
 namespace ChipSharp.Tests.Backends;
 
@@ -122,6 +123,38 @@ internal static partial class BackendSkips
         (Addresses, ["Arrays/BigArrays"]),
     ];
 
+    /// <summary>
+    /// The VM on the Uno (and on the Nano, the same chip): its programs that make objects, those whose code with the VM's
+    /// is more than the flash, whose variables are more than the RAM beside the VM's, and whose frames outgrow its stack.
+    /// </summary>
+    private static readonly (string Reason, string[] Programs)[] OnTheUnoInTheVm =
+    [
+        (Heap, WithObjects),
+        // the flash they need with the VM: their doubles' and Math's routines, DateTime's and TimeSpan's text
+        (ProgramMemory,
+        [
+            "ArrayMethods/Sorting", "Chips/MathFunctions", "DateTime/Members", "DateTime/Text", "Generics/Math",
+            "Generics/Methods", "Generics/Types", "Structs/Floats", "TimeSpan/Members", "samples/FloatMath",
+            "samples/MathFunctions", "samples/TimeSpans",
+        ]),
+        // their variables (Structs/Large's two static structs of 321 bytes) beside the VM's stack and its RAM
+        (Ram, ["Structs/Large", "samples/PrintedText"]),
+        // a frame of 40 KB (an array of 10,000 ints); frames of tuples deeper than the VM's 1 KB
+        (Stack, ["Arrays/BigArrays", "Tuples/Basics"]),
+    ];
+
+    /// <summary>The programs whose code with the VM's fits the Uno's 31.5 KB of flash and not the Nano's 30.</summary>
+    private static readonly string[] NanoVmFlash = ["Chips/Floats", "Tuples/Basics"];
+
+    /// <summary>What an ATmega328P prints otherwise than .NET, natively or in the VM (UnoPrograms.Differences, with why).</summary>
+    private static readonly IReadOnlyDictionary<string, string> OnTheAvr = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["Spans/Bytes"] = "MemoryMarshal writes a struct as the chip lays it out: the AVR aligns nothing, so a " +
+            "Header (byte, ushort, int) is 7 bytes, .NET's 8, and the long read across it after has other bytes",
+        ["StaticFields/EveryType"] = "nint and nuint have the chip's 16 bits: -123456 does not fit in them",
+        ["StaticFields/Initializers"] = SixteenBitNuint,
+    };
+
     /// <summary>The skips of each target, by program: none on the PC.</summary>
     public static IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> ByTarget { get; } =
         new Dictionary<string, IReadOnlyDictionary<string, string>>(StringComparer.Ordinal)
@@ -188,20 +221,23 @@ internal static partial class BackendSkips
 
             // the VM on the Uno (M8): 2 KB of RAM, no heap; the VM's 1 KB stack, beside its 3.5 to 4.5 KB of code and the
             // runtime's, in the 31.5 KB of flash
-            ["uno+vm"] = Skips(
+            ["uno+vm"] = Skips(OnTheUnoInTheVm),
+
+            // the Nano: the Uno's chip, the same runtime and console, 30 KB of flash (the Uno's 31.5). Through llvm, what
+            // the Uno's UnoProgramTests skip, and nothing more (UnoPrograms.TooLarge: the flash; Arrays/BigArrays: its
+            // 40 KB frame)
+            ["nano"] = Skips(
             [
                 (Heap, WithObjects),
-                // the flash they need with the VM: their doubles' and Math's routines, DateTime's and TimeSpan's text
-                (ProgramMemory,
-                [
-                    "ArrayMethods/Sorting", "Chips/MathFunctions", "DateTime/Members", "DateTime/Text", "Generics/Math",
-                    "Generics/Methods", "Generics/Types", "Structs/Floats", "TimeSpan/Members", "samples/FloatMath",
-                    "samples/MathFunctions", "samples/TimeSpans",
-                ]),
-                // their variables (Structs/Large's two static structs of 321 bytes) beside the VM's stack and its RAM
-                (Ram, ["Structs/Large", "samples/PrintedText"]),
-                // a frame of 40 KB (an array of 10,000 ints); frames of tuples deeper than the VM's 1 KB
-                (Stack, ["Arrays/BigArrays", "Tuples/Basics"]),
+                (ProgramMemory, [.. UnoPrograms.TooLarge.Where(program => program != "Arrays/BigArrays")]),
+                (Addresses, ["Arrays/BigArrays"]),
+            ]),
+            // in the VM, what uno+vm skips, and two that fit the Uno's 31.5 KB with the VM but not the Nano's 30:
+            // Chips/Floats (31.3 KB) and Tuples/Basics (30.7 KB, whose frames outgrow the VM's stack on the Uno)
+            ["nano+vm"] = Skips(
+            [
+                .. OnTheUnoInTheVm.Select(list => (list.Reason, list.Programs.Except(NanoVmFlash).ToArray())),
+                (ProgramMemory, NanoVmFlash),
             ]),
 
             // the VM on the STM8S103 (M8): 1 KB of RAM, no heap, SDCC's 32-bit double; the VM's code (2 to 4 KB with the
@@ -247,13 +283,9 @@ internal static partial class BackendSkips
                     "processor: the STM8's (its BinaryPrimitives give .NET's numbers)",
             },
             // as the Uno's native code prints them
-            ["uno+vm"] = new Dictionary<string, string>(StringComparer.Ordinal)
-            {
-                ["Spans/Bytes"] = "MemoryMarshal writes a struct as the chip lays it out: the AVR aligns nothing, so a " +
-                    "Header (byte, ushort, int) is 7 bytes, .NET's 8, and the long read across it after has other bytes",
-                ["StaticFields/EveryType"] = "nint and nuint have the chip's 16 bits: -123456 does not fit in them",
-                ["StaticFields/Initializers"] = SixteenBitNuint,
-            },
+            ["uno+vm"] = OnTheAvr,
+            ["nano"] = OnTheAvr,
+            ["nano+vm"] = OnTheAvr,
         };
 
     /// <summary>Why <paramref name="program"/> prints otherwise on <paramref name="target"/>; null when it prints what .NET does.</summary>

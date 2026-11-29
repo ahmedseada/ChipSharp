@@ -38,6 +38,7 @@
 // (chipsharp_hardware_failure, atmega328p_failures.c) with a message that says what to do.
 
 #include "chipsharp_hardware.h"
+#include "atmega328p_board.h"
 
 typedef unsigned char u8;
 typedef signed char i8;
@@ -228,8 +229,8 @@ static u8 check_pin(i32 pin)
     i8 output = output_of(pin);
     if (output < 0)
     {
-        chipsharp_hardware_failure(FLASH("System.ArgumentException: Pin {0} is not a PWM pin: on the Arduino Uno they are "
-            "pins 3, 5, 6, 9 and 11 (D3, D5, D6, D9, D11). (Parameter 'pin')"), pin, 0, 0, 0);
+        chipsharp_hardware_failure(FLASH("System.ArgumentException: Pin {0} is not a PWM pin: on " ATMEGA328P_BOARD
+            " they are pins 3, 5, 6, 9 and 11 (D3, D5, D6, D9, D11). (Parameter 'pin')"), pin, 0, 0, 0);
     }
 
     return (u8)output;

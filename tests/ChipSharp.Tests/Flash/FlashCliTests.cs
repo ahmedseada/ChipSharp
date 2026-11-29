@@ -31,8 +31,8 @@ public sealed class FlashCliTests : IDisposable
     {
         var hex = Write("Blink.hex", ":00000001FF\r\n");
         const string Boards = "the boards with a flasher: ch32v003-evt (wlink), esp32-devkitc (esptool), esp32c5-devkitc (esptool), " +
-            "esp32s3-devkitc (esptool), pfs154-bare (easypdkprog), pico (uf2-copy), pico-w (uf2-copy), stm8s103-board (stm8flash), " +
-            "uno (avrdude).";
+            "esp32s3-devkitc (esptool), nano (avrdude), nano-old-bootloader (avrdude), pfs154-bare (easypdkprog), pico (uf2-copy), " +
+            "pico-w (uf2-copy), stm8s103-board (stm8flash), uno (avrdude).";
 
         Assert.Equal((1, $"error: chipsharp flash needs the board to flash, with -t (e.g. -t uno): {Boards}"),
             await Error("flash", hex));
@@ -64,6 +64,25 @@ public sealed class FlashCliTests : IDisposable
             AvrdudeFlasher.Arguments(new AvrdudeSettings("arduino", "atmega328p", 115200), "COM42", hex));
         Assert.Equal(commandLine, avrdude.CommandLine);
         Assert.Equal([$"COM42: avrdude {commandLine}", "COM42: written and verified; the uno runs it"], Lines(printed));
+    }
+
+    [Fact]
+    public async Task Flash_of_a_hex_for_either_Nano_runs_avrdude_at_its_bootloaders_speed()
+    {
+        var hex = Write("Knob.hex", ":00000001FF\r\n");
+        foreach (var (target, baud) in new[] { ("nano", 115200), ("nano-old-bootloader", 57600) })
+        {
+            var avrdude = new FakeTool(Path.Combine(_scratch, "avrdude-" + target), "avrdude");
+
+            var (exitCode, printed, error) = await Run(avrdude, "flash", hex, "-t", target, "--port", "COM42");
+
+            Assert.Equal("", error);
+            Assert.Equal(0, exitCode);
+            var commandLine = AvrdudeFlasher.CommandLine(
+                AvrdudeFlasher.Arguments(new AvrdudeSettings("arduino", "atmega328p", baud), "COM42", hex));
+            Assert.Equal(commandLine, avrdude.CommandLine);
+            Assert.Equal([$"COM42: avrdude {commandLine}", $"COM42: written and verified; the {target} runs it"], Lines(printed));
+        }
     }
 
     [Fact]

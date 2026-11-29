@@ -24,7 +24,7 @@ Pico (and, when it makes no object, on a simulated Uno), and the tests compare p
 calls, with .NET's own results.
 
 **Contents:** [Quick start](#quick-start) · [Targets](#targets-what-a-chip-has) · [Arduino Uno](#arduino-uno) ·
-[PFS154 and STM8S103](#pfs154-and-stm8s103-through-c-and-sdcc) · [ESP32-C5](#esp32-c5) ·
+[Arduino Nano](#arduino-nano) · [PFS154 and STM8S103](#pfs154-and-stm8s103-through-c-and-sdcc) · [ESP32-C5](#esp32-c5) ·
 [ESP32 and ESP32-S3](#esp32-and-esp32-s3-xtensa) · [CH32V003](#ch32v003) ·
 [A new chip](#a-new-chip-one-contract-one-suite-chips-as-data) ·
 [What C# compiles today](#what-c-compiles-today) · [Known differences and gaps](#known-differences-from-net-and-gaps) ·
@@ -283,7 +283,7 @@ flash's contents, the starting values of the variables included.
   FT232R or CP210x chip), and otherwise lists the ports there are; Windows' Device Manager shows the Uno's under "Ports
   (COM & LPT)". Close the serial monitor first: avrdude needs the port. The flasher is the target's (`uno.json`:
   `"flasher": "avrdude"`, and `"avrdude"`: the programmer `arduino`, optiboot's STK500 protocol, at 115200 baud; the
-  chip is the `"mmcu"`); a board with another bootloader sets its own (an old Nano's: `"baud": 57600`). When avrdude
+  chip is the `"mmcu"`); a board with another bootloader sets its own (the old Nano's, `nano-old-bootloader.json`: `"baud": 57600`). When avrdude
   fails, the error says what is likely wrong (the port would not open, the bootloader did not answer, the chip is
   another) and shows avrdude's last lines.
 
@@ -467,6 +467,44 @@ above its SCL, A4 to the left of A5), two wires cross each other. In the simulat
 (`node tools\avr-sim\run.mjs ...`, as each `Program.cs` says): the traffic light with
 `--input D2=low@2500ms --input D2=high@2700ms --i2c 0:0x27=lcd1602`, the clock with `--i2c 0:0x27=lcd1602
 --i2c 0:0x68=ds1307`, the servo with `--adc A0=2.5V`.
+
+## Arduino Nano
+
+The classic Arduino Nano (v3) is the Uno's chip at the Uno's clock: an ATmega328P, in its 32-pin TQFP
+(ATmega328P-AU), at 16 MHz. What [Arduino Uno](#arduino-uno) says holds for it (the runtime, the pins and their
+numbers, the timers, the console, the buses, the simulator), and the Uno's tests run on it too: the conformance suite
+and the corpora, through llvm and in the VM. What differs is in its two board files, `nano.json` and
+`nano-old-bootloader.json`, both from Arduino's AVR core (`boards.txt`, the variant `eightanaloginputs`):
+
+| | `nano` | `nano-old-bootloader` | `uno`, beside them |
+|---|---|---|---|
+| Arduino's menu | Arduino Nano, ATmega328P | Arduino Nano, ATmega328P (Old Bootloader) | Arduino Uno |
+| Bootloader, and avrdude's speed | optiboot, 115200 baud | ATmegaBOOT, 57600 baud | optiboot, 115200 baud |
+| Flash for the program | 30 KB (30720 bytes) | 30 KB (30720 bytes) | 31.5 KB (32256 bytes) |
+| Analog inputs | A0 to A7: 14 to 21 | A0 to A7: 14 to 21 | A0 to A5: 14 to 19 |
+| USB serial chip | FTDI FT232RL (Arduino's), WCH CH340G (most clones) | the same | ATmega16U2 |
+
+- **30 KB with either bootloader**: optiboot takes 512 bytes, but the Nano's fuses keep a 2 KB boot section (high
+  fuse 0xDA) that the bootloader cannot write, so Arduino gives a Nano's program 30720 bytes with both
+  (ArduinoCore-avr's pull request 546 says why it stays so). `chipsharp build -t nano` checks against that:
+  `flash 1.2 KB of 30 KB (3.9%), RAM 17 bytes of 2 KB (stack 512 bytes reserved)` for `uno-blink`. Of the corpora,
+  every program the Uno runs through llvm runs on the Nano too; in the VM ([interpreter mode](#interpreter-mode-experimental))
+  two that fit the Uno's 31.5 KB do not fit the Nano's 30 (`Chips/Floats` needs 31.3 KB with the VM, `Tuples/Basics`
+  30.7 KB).
+- **A6 and A7** are the TQFP's ADC6 and ADC7, numbered after A5 as Arduino numbers them: 20 and 21. They are analog
+  inputs and nothing else: in no port, so no digital input or output, no pull-up, no pin change interrupt.
+  `Adc.Input(20)` and `Adc.Read(21)` read them, 0 to 1023 against 5 V as A0 to A5; `chipsharp check -t nano` refuses
+  them for `Pin`, `Pin.Watch` and `Pwm` (`pin 20 (A6) cannot be a pin a program uses on the target 'nano'` ... `A pin a
+  program uses can be pins 0 to 19 (D0 to A5).`), and `-t uno`, whose DIP has neither, refuses 20 and 21 for all four.
+  The simulator sets them as the others: `--adc A6=1V` (which `Adc.Read(20)` reads as 204).
+- **Flashing**: `chipsharp flash ... -t nano` runs avrdude as for the Uno, at the bootloader's speed
+  (`avrdude -c arduino -p atmega328p -P COM7 -b 115200 -D -U flash:w:...:i`; `-b 57600` for `-t nano-old-bootloader`).
+  Without `--port` it finds the board by its USB serial chip, the FT232RL (USB 0403:6001) or the CH340G (1a86:7523),
+  as it finds an Uno; that chip's DTR line resets the ATmega328P into its bootloader, as on the Uno. A Nano that does not answer at
+  115200 baud (`did not answer as its bootloader should`) likely has the old bootloader: flash it with
+  `-t nano-old-bootloader`. On Windows a CH340G needs WCH's driver first.
+- **Wokwi** has the board as `wokwi-arduino-nano`, and loads the `.hex` as it does the Uno's. The Nano's own examples
+  and circuits are still to come.
 
 ## PFS154 and STM8S103 (through C and SDCC)
 
