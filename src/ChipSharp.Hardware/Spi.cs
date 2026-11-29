@@ -12,7 +12,7 @@ namespace ChipSharp.Hardware;
 /// <remarks>
 /// <para>
 /// Chip select stays a <see cref="Pin"/> the program drives, so that one bus serves several devices, each with a pin
-/// of its own: make it an output and high at the start (<c>Pin.Output(17); Pin.Write(17, true);</c>), then around
+/// of its own: make it an output, high from the start (<c>Pin.Write(17, true); Pin.Output(17);</c>), then around
 /// each transfer drive it low, transfer, and drive it high again. The methods return once the last bit has left, so
 /// the pin can go high right after. A 74HC595 shift register takes its latch (RCLK) the same way: its outputs show
 /// what it was sent when the pin goes high.

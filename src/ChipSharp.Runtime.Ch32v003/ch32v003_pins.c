@@ -10,14 +10,15 @@
 // pin: input or output, floating, pulled or driven), INDR (the levels), OUTDR (the levels driven; an input's pull, 1 up
 // and 0 down), BSHR (a 1 sets a pin) and BCR (a 1 clears it). RM 7 (GPIO and AFIO).
 //
-//   ChipSharp_Runtime_PinOutput      the pin drives low until written, push-pull
+//   ChipSharp_Runtime_PinOutput      the pin drives the level OUTDR's bit holds, push-pull: an output's as it is, the last
+//                                    written otherwise (low from start-up; high after a pull-up)
 //   ChipSharp_Runtime_PinInput       the pin stops driving, floating (no pull, whatever was on it)
 //   ChipSharp_Runtime_PinInputPull   the same with pull 1 (Pull.Up) or 2 (Pull.Down): CFGLR's input with a pull, OUTDR's
 //                                    bit choosing which; the chip has both (the target's "pullDown": true)
 //   ChipSharp_Runtime_PinWrite, PinToggle, PinRead
-//   ChipSharp_Runtime_PinLow         Pin.Low: as PinOutput; Pin.Release: an input with the pull-up (floating on the way,
-//   ChipSharp_Runtime_PinRelease     never pulled down nor driven high); Pin.PulseIn: INDR and SysTick's count, polled
-//   ChipSharp_Runtime_PinPulseIn
+//   ChipSharp_Runtime_PinLow         Pin.Low: as PinWrite low then PinOutput; Pin.Release: an input with the pull-up
+//   ChipSharp_Runtime_PinRelease     (floating on the way, never pulled down nor driven high); Pin.PulseIn: INDR and
+//   ChipSharp_Runtime_PinPulseIn     SysTick's count, polled
 //   ChipSharp_Runtime_PinWatch, ...  the pin event, on EXTI lines 0-7 (RM 6.4): line n watches pin n of one port, the one
 //                                    AFIO_EXTICR names, for the edges RTENR and FTENR say; its flag (INTFR), with INTENR,
 //                                    is the interrupt EXTI7_0 (vector 20). So the chip watches one pin of each number at
@@ -39,7 +40,10 @@ static void configure(chipsharp_i32 pin, u32 bits)
     ch32_interrupts_back(enabled);
 }
 
-// OUTDR's bit cleared first, so that the pin never drives high on its way.
+// CFGLR's four bits alone, so the pin drives what OUTDR's bit holds: an output keeps its level (the same bits written
+// again), and a pin made one drives the level last written (low from start-up), so a Write before Output sets the level
+// it starts at. OUTDR's bit is also an input's pull (RM 7: 1 up, 0 down), so a pin with its pull-up on (Input with
+// Pull.Up, Release) becomes an output driving high; Low drives low from there.
 void ChipSharp_Runtime_PinOutput(chipsharp_i32 pin)
 {
     if (!CH32_IS_USABLE(pin))
@@ -47,7 +51,6 @@ void ChipSharp_Runtime_PinOutput(chipsharp_i32 pin)
         return;
     }
 
-    CH32_BCR(pin) = MASK(pin);
     configure(pin, CH32_CFG_OUTPUT);
 }
 
@@ -81,7 +84,8 @@ void ChipSharp_Runtime_PinInputPull(chipsharp_i32 pin, chipsharp_i32 pull)
     configure(pin, pull == 1 || pull == 2 ? CH32_CFG_PULL : CH32_CFG_FLOATING);
 }
 
-// A bool arrives as an int; anything but 0 is high. BSHR and BCR change the pin's bit alone.
+// A bool arrives as an int; anything but 0 is high. BSHR and BCR change the pin's bit alone: an output's level at once,
+// an input's for Output (and the way a pulled input pulls meanwhile).
 void ChipSharp_Runtime_PinWrite(chipsharp_i32 pin, chipsharp_i32 high)
 {
     if (!CH32_IS_USABLE(pin))
@@ -134,7 +138,7 @@ chipsharp_i32 ChipSharp_Runtime_PinRead(chipsharp_i32 pin)
 
 // ---- Open drain and pulses ---------------------------------------------------------------------------------------
 
-// Pin.Low: as PinOutput (OUTDR's bit cleared first, then the pin a push-pull output: low).
+// Pin.Low: as PinWrite low then PinOutput (OUTDR's bit cleared first, then the pin a push-pull output: low).
 void ChipSharp_Runtime_PinLow(chipsharp_i32 pin)
 {
     if (!CH32_IS_USABLE(pin))

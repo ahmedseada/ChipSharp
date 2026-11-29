@@ -91,7 +91,12 @@ chipsharp_i32 chipsharp_entry(void);
 // Pins by the target's numbers (the Pico's GPIO 0-29; the Uno's 0-13 are D0-D13, 14-19 A0-A5; the Padauk and STM8
 // chips' port * 8 + bit). A number no pin has is ignored, and reads as low.
 
-// Pin.Output: the chip drives the pin, low until written.
+// Pin.Output: the chip drives the pin at the level of its output latch, which Output leaves as it is: an output keeps
+// its level (it is never let go nor driven the other way on the way), and a pin made one drives the level last written
+// (low from start-up), so a PinWrite before PinOutput sets the level it starts at. On the chips whose latch is also an
+// input's pull (the ATmega328P's PORTx, the CH32V003's OUTDR) a pin with its pull-up on (PinInputPull 1, PinRelease)
+// becomes an output driving high; on the PFS154 a write to another pin of the port sets an input's latch to the level it
+// reads. PinLow drives low whatever the latch held.
 void ChipSharp_Runtime_PinOutput(chipsharp_i32 pin) CHIPSHARP_REENTRANT;
 
 // Pin.Input: the chip stops driving the pin and puts no pull on it, the same on every chip (whatever the chip's reset
@@ -104,7 +109,8 @@ void ChipSharp_Runtime_PinInput(chipsharp_i32 pin) CHIPSHARP_REENTRANT;
 // above 2, leaves the pin with no pull, as Pin ignores a pin number no pin has (so Pin never links the failure text).
 void ChipSharp_Runtime_PinInputPull(chipsharp_i32 pin, chipsharp_i32 pull) CHIPSHARP_REENTRANT;
 
-// Pin.Write: drives an output high (any high but 0) or low.
+// Pin.Write: the output latch high (any high but 0) or low: an output drives the level at once, a pin that is not one
+// from PinOutput on.
 void ChipSharp_Runtime_PinWrite(chipsharp_i32 pin, chipsharp_i32 high) CHIPSHARP_REENTRANT;
 
 // Pin.Toggle: drives an output to the other level.
@@ -120,7 +126,7 @@ chipsharp_i32 ChipSharp_Runtime_PinRead(chipsharp_i32 pin) CHIPSHARP_REENTRANT;
 // the bit of a pin from a table, not worked out), so that a slot fits there too. Each in a place of its own (a section,
 // a module), so that a program that never calls one links none of it.
 
-// Pin.Low: the pin drives low, as PinOutput then PinWrite low (the latch low first, so it never drives high on its way).
+// Pin.Low: the pin drives low, as PinWrite low then PinOutput (the latch low first, so it never drives high on its way).
 void ChipSharp_Runtime_PinLow(chipsharp_i32 pin) CHIPSHARP_REENTRANT;
 
 // Pin.Release: the pin stops driving and has the chip's pull-up, as PinInputPull with 1.

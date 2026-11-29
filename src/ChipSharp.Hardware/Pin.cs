@@ -2,8 +2,9 @@ namespace ChipSharp.Hardware;
 
 /// <summary>
 /// The chip's general-purpose input/output pins, by number: on the Raspberry Pi Pico, GPIO 0 to 29, with the LED on
-/// GPIO 25. Make a pin an <see cref="Output"/> before writing or toggling it, an <see cref="Input(int)"/> before reading or
-/// watching it. A pin number the chip does not have is ignored (and reads as low).
+/// GPIO 25. Make a pin an <see cref="Output"/> to drive it (a <see cref="Write"/> just before sets the level it starts
+/// at), an <see cref="Input(int)"/> before reading or watching it. A pin number the chip does not have is ignored (and
+/// reads as low).
 /// </summary>
 /// <remarks>
 /// These methods run on a chip, in a program built with ChipSharp; there each call becomes a call into the chip's
@@ -11,7 +12,18 @@ namespace ChipSharp.Hardware;
 /// </remarks>
 public static class Pin
 {
-    /// <summary>Makes <paramref name="pin"/> an output, driven low until written.</summary>
+    /// <summary>
+    /// Makes <paramref name="pin"/> an output, driven at the level last written to it: low from start-up, or the level a
+    /// <see cref="Write"/> before it gave (<c>Pin.Write(relay, true); Pin.Output(relay);</c> starts high, never low for
+    /// a moment). An output stays at its level: calling it again changes nothing.
+    /// </summary>
+    /// <remarks>
+    /// On the Uno and the Nano (the ATmega328P) and the CH32V003 the level written is also an input's pull: a pin with
+    /// its pull-up on (<see cref="Input(int, Pull)"/> with <see cref="Pull.Up"/>, <see cref="Release"/>) becomes an output
+    /// driving high, as Arduino's <c>pinMode</c> has it. To pull a line low from there, use <see cref="Low"/>, or
+    /// <see cref="Write"/> low first. On the PFS154 a write to another pin of the same port sets the level of a pin that
+    /// is not an output to the one it reads, so there write the pin just before making it an output.
+    /// </remarks>
     public static void Output(int pin) => throw ChipOnly.Method("Pin.Output");
 
     /// <summary>
@@ -30,7 +42,10 @@ public static class Pin
     /// </summary>
     public static void Input(int pin, Pull pull) => throw ChipOnly.Method("Pin.Input");
 
-    /// <summary>Drives the output <paramref name="pin"/> high (true) or low (false).</summary>
+    /// <summary>
+    /// Drives the output <paramref name="pin"/> high (true) or low (false); on a pin that is not an output yet, the level
+    /// <see cref="Output"/> starts it at.
+    /// </summary>
     public static void Write(int pin, bool high) => throw ChipOnly.Method("Pin.Write");
 
     /// <summary>Drives the output <paramref name="pin"/> to the other level: high if it was low, low if it was high.</summary>
@@ -40,7 +55,7 @@ public static class Pin
     public static bool Read(int pin) => throw ChipOnly.Method("Pin.Read");
 
     /// <summary>
-    /// Pulls <paramref name="pin"/> low: an output driving low, as <see cref="Output"/> then <see cref="Write"/> low, in a
+    /// Pulls <paramref name="pin"/> low: an output driving low, as <see cref="Write"/> low then <see cref="Output"/>, in a
     /// few instructions. With <see cref="Release"/>, for a line that a resistor pulls up and any chip on it pulls low (open
     /// drain: a 1-Wire bus, a DHT sensor's data line), whose slots are microseconds long. It never drives the pin high.
     /// </summary>

@@ -214,7 +214,11 @@ static void change(u8 address, u8 mask, u8 high)
     interrupts_back(sreg);
 }
 
-// Pin.Output: the pin drives low until written (PORTx first, so that it never drives high on the way).
+// Pin.Output: DDRx's bit alone, so the pin drives what PORTx's bit holds: an output keeps its level, and a pin made one
+// drives the level last written (low from start-up). A Write before it sets PORTx first, the datasheet's own way from
+// tri-state to output high ("Switching Between Input and Output": through the pull-up, {DDxn, PORTxn} 0b01, never
+// output low). PORTx's bit is also an input's pull-up, so a pin with its pull-up on (Input with Pull.Up, Release)
+// becomes an output driving high, as Arduino's pinMode has it; Low drives low from there.
 void ChipSharp_Runtime_PinOutput(i32 pin)
 {
     u8 mask;
@@ -224,7 +228,6 @@ void ChipSharp_Runtime_PinOutput(i32 pin)
         return;
     }
 
-    change(port + PORT_REGISTER, mask, 0);
     change(port + DDR_REGISTER, mask, 1);
 }
 
@@ -258,7 +261,8 @@ void ChipSharp_Runtime_PinInputPull(i32 pin, i32 pull)
     }
 }
 
-// A bool arrives as an int; anything but 0 is high.
+// A bool arrives as an int; anything but 0 is high. PORTx's bit: an output's level at once, an input's for Output (and
+// its pull-up meanwhile).
 void ChipSharp_Runtime_PinWrite(i32 pin, i32 high)
 {
     u8 mask;

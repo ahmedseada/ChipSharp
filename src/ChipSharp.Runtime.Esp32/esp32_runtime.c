@@ -227,8 +227,10 @@ static void select_gpio(const struct esp32_pad *pad, int no_pulls)
         | IO_MUX_GPIO0_FUN_IE_MASK;
 }
 
-// Pin.Output: the GPIO drives the pin, low until written: the simple GPIO output (GPIO_OUT's bit) selected in the GPIO
-// matrix and GPIO_ENABLE's bit set. GPIO 34-39 have no output driver: ignored.
+// Pin.Output: the GPIO drives the pin: the simple GPIO output (GPIO_OUT's bit, which this leaves as it is, as ESP-IDF's
+// gpio_set_direction does) selected in the GPIO matrix and GPIO_ENABLE's bit set. So an output keeps its level
+// (GPIO_ENABLE's bit is never cleared on the way), and a pin made one drives the level last written (low from start-up):
+// a Write before Output sets the level it starts at. GPIO 34-39 have no output driver: ignored.
 void ChipSharp_Runtime_PinOutput(chipsharp_i32 pin)
 {
     const struct esp32_pad *pad = chipsharp_esp32_pad(pin);
@@ -237,13 +239,9 @@ void ChipSharp_Runtime_PinOutput(chipsharp_i32 pin)
         return;
     }
 
-    unsigned int bank = ESP32_BANK(pin);
-    unsigned int bit = ESP32_BIT(pin);
-    ESP32_GPIO_ENABLE_CLEAR(bank) = bit;
-    ESP32_GPIO_OUT_CLEAR(bank) = bit;
     select_gpio(pad, 0);
     ESP32_GPIO_OUT_SEL(pin) = ESP32_SIMPLE_GPIO_OUTPUT;
-    ESP32_GPIO_ENABLE_SET(bank) = bit;
+    ESP32_GPIO_ENABLE_SET(ESP32_BANK(pin)) = ESP32_BIT(pin);
 }
 
 // Pin.Input: the GPIO stops driving the pin (GPIO_ENABLE's bit cleared), its input on, and no pull on it. A pin a
@@ -291,7 +289,7 @@ void ChipSharp_Runtime_PinInputPull(chipsharp_i32 pin, chipsharp_i32 pull)
     }
 }
 
-// A bool arrives as an int; anything but 0 is high.
+// A bool arrives as an int; anything but 0 is high. GPIO_OUT's bit: an output's level at once, an input's for Output.
 void ChipSharp_Runtime_PinWrite(chipsharp_i32 pin, chipsharp_i32 high)
 {
     if (chipsharp_esp32_pad(pin) == 0)
@@ -336,8 +334,8 @@ chipsharp_i32 ChipSharp_Runtime_PinRead(chipsharp_i32 pin)
 
 // ---- Open drain and pulses ---------------------------------------------------------------------------------------
 
-// Pin.Low: as PinOutput (the latch low, the pad the GPIO's with its pulls as they were, the simple GPIO output, then
-// GPIO_ENABLE's bit). GPIO 34-39 have no output driver: ignored.
+// Pin.Low: as PinWrite low then PinOutput (the latch low, the pad the GPIO's with its pulls as they were, the simple
+// GPIO output, then GPIO_ENABLE's bit). GPIO 34-39 have no output driver: ignored.
 void ChipSharp_Runtime_PinLow(chipsharp_i32 pin)
 {
     const struct esp32_pad *pad = chipsharp_esp32_pad(pin);

@@ -26,7 +26,15 @@
 // round of Timer1 has matches in between that keep D9's level. So D9's frequency and duty cycle are those asked for to
 // the half microsecond: Pwm.Output(9, 50) and PulseMicroseconds(9, 1500) are a servo's 20 ms and 1.5 ms exactly. An edge
 // takes the interrupt some 10 microseconds, so a pulse or a gap shorter than 20 us is not made: D9 stays low (or
-// high) that period; and an interrupt handler of the program's that runs long delays the edge after it.
+// high) that period; and an interrupt handler of the program's that runs long delays the edge after it. A new pulse,
+// duty cycle (0 and 1 too) or frequency (Pwm.Output on D9 while it runs) takes effect when the period that runs ends,
+// so no pulse is cut short: a tune changes its note without stopping first.
+//
+// On Timer0 and Timer2, Pwm.Output on an output that runs waits for the pulse of the period it is in to end (at most a
+// period, and up to three when a handler gets in the way), so that the change, the timer started again at another
+// frequency or the same, comes while the pin is low. The switch takes some 15 cycles of 16 MHz from the compare match
+// that ends the pulse, so at 62500 Hz (fast PWM, a period of 256 cycles) above about 93% high, and at 31373 Hz above
+// about 97%, the next pulse may have begun by then and is cut to under a microsecond.
 //
 //   ChipSharp_Runtime_PwmOutput        Pwm.Output: the pin's timer at the frequency, the pin low
 //   ChipSharp_Runtime_PwmDuty          Pwm.Duty: the part of each period high, 0 to 1
@@ -68,6 +76,12 @@ typedef unsigned long long u64;
 #define WGM_FAST 0x03u  // WGMn1, WGMn0: fast PWM, 0 to 255
 #define WGM_PHASE 0x01u // WGMn0: phase correct PWM, 0 to 255 to 0
 #define PHASE 0x80u     // in a setting: phase correct; its low 3 bits are the clock select, CSn2:0
+#define TIFR0 0x35
+#define TIFR2 0x37
+#define TOV 0x01u       // TIFRn: the overflow (fast PWM: at the top; phase correct: at the bottom)
+#define OCFA 0x02u      // compare A's match, and B's
+#define OCFB 0x04u
+#define PIN_REGISTER 0u
 
 #define TCCR1A 0x80
 #define TCCR1C 0x82
@@ -324,15 +338,70 @@ static void set_high(u8 output, u16 high)
     u8 mode = o->compare | o->compare >> 1;
     if (high == 0 || high >= steps)
     {
-        REG(timer) &= (u8)~mode;
+        // the level first, which the pin does not show while the compare output drives it, then the compare output off
         REG(o->port + PORT_REGISTER) = high != 0 ? REG(o->port + PORT_REGISTER) | o->mask
                                                  : REG(o->port + PORT_REGISTER) & (u8)~o->mask;
+        REG(timer) &= (u8)~mode;
     }
     else
     {
         REG(o->level) = (u8)(steps == 256u ? high - 1u : high);
         REG(timer) = (REG(timer) & (u8)~mode) | o->compare;
     }
+}
+
+// The pulse of the period an output runs ends as it would, then the output is a plain low (its compare output off,
+// PORTx's bit low): for Pwm.Output on an output that runs, so that what changes next (the timer started again at
+// another frequency, or the same) comes while the pin is low and cuts no pulse short. Waits, with interrupts as they
+// were, for the compare match that ends the pulse (OCFnx; phase correct, the first after the bottom, TOVn, as the one
+// before the bottom starts it), then looks at the pin with interrupts off: still low, the next pulse has not started
+// (a handler may have run between), and the compare output goes off at once. Three tries (a few periods at most), then
+// it goes off anyway (the low part shorter than the switch, at the fastest frequencies and a pulse of nearly the whole
+// period, as the file's comment says). Returns with interrupts off, the SREG to give back. An output at a plain level
+// (no pulse, or the whole period) has no pulse to end: at once.
+static u8 pulse_end(u8 output)
+{
+    const __flash struct output *o = &outputs[output];
+    u8 timer = timer_of(output);
+    u8 flags = timer == TIMER0 ? TIFR0 : TIFR2;
+    u8 match = (output & 1u) != 0 ? OCFA : OCFB;
+    u8 mode = o->compare | o->compare >> 1;
+    u8 phase = (settings[output >> 1] & PHASE) != 0;
+    u8 port = o->port;
+    u8 mask = o->mask;
+    u8 sreg = interrupts_off();
+    if ((REG(timer) & mode) == 0)
+    {
+        return sreg;
+    }
+
+    REG(port + PORT_REGISTER) &= (u8)~mask; // the plain low ready, unseen while the compare output drives the pin
+    for (u8 tries = 0; tries < 3u; tries++)
+    {
+        REG(flags) = TOV | match; // a 1 clears a flag
+        interrupts_back(sreg);
+        if (phase)
+        {
+            while ((REG(flags) & TOV) == 0)
+            {
+            }
+
+            REG(flags) = match;
+        }
+
+        while ((REG(flags) & match) == 0)
+        {
+        }
+
+        sreg = interrupts_off();
+        if ((REG(port + PIN_REGISTER) & mask) == 0)
+        {
+            break;
+        }
+    }
+
+    REG(timer) &= (u8)~mode;
+    return sreg;
 }
 
 static void timer_output(i32 pin, u8 output, i32 frequency)
@@ -385,10 +454,13 @@ static void timer_output(i32 pin, u8 output, i32 frequency)
             "pin of another timer."), pin, timer == TIMER0 ? 0 : 2, outputs[other].pin, asked[index]);
     }
 
-    u8 sreg = interrupts_off();
+    // an output that runs: its pulse ends first, then it is a plain low while its timer changes
+    u8 sreg = (chipsharp_pwm_outputs & (1u << output)) != 0 ? pulse_end(output) : interrupts_off();
+    REG(PRR) &= (u8)~(timer == TIMER0 ? PRR_TIMER0 : PRR_TIMER2); // on already when it runs
+    const __flash struct output *o = &outputs[output];
+    set_high(output, 0);
     if (!shared)
     {
-        REG(PRR) &= (u8)~(timer == TIMER0 ? PRR_TIMER0 : PRR_TIMER2);
         REG(timer + TCCRB) = 0; // stopped while it is set up
         REG(timer) = (setting & PHASE) != 0 ? WGM_PHASE : WGM_FAST;
         REG(timer + TCNT) = 0;
@@ -397,8 +469,6 @@ static void timer_output(i32 pin, u8 output, i32 frequency)
         asked[index] = frequency;
     }
 
-    const __flash struct output *o = &outputs[output];
-    set_high(output, 0);
     REG(o->port + DDR_REGISTER) |= o->mask;
     chipsharp_pwm_outputs |= (u8)(1u << output);
     interrupts_back(sreg);
@@ -467,13 +537,16 @@ static void d9_force(u8 high)
 
 // Sets compare A to make the next edge, with interrupts off: an edge that is due (or late) is made here, and the one
 // after it is taken. An edge more than half a round of Timer1 away gets a match a quarter round from now first, which
-// keeps D9's level, so that every match is unambiguous.
+// keeps D9's level, so that every match is unambiguous. A period starts at its rise, with the length and the pulse
+// d9_period and d9_high have then: a pulse of none makes no rise (D9 stays low), one of the whole period no fall (D9
+// stays high), and there the edges stop (d9_running 0) until a PulseMicroseconds or Duty starts them again.
 static void d9_schedule(void)
 {
     for (;;)
     {
         u32 now = counts_now();
         u32 edge = d9_rising ? d9_rise : d9_fall;
+        u8 level = d9_rising && d9_high != 0; // the level the edge leaves D9 at
         i32 until = (i32)(edge - now);
         if (until > SOON)
         {
@@ -481,7 +554,7 @@ static void d9_schedule(void)
             u16 match = (u16)now + 0x4000u;
             if (until < 0x8000)
             {
-                high = d9_rising;
+                high = level;
                 match = (u16)edge;
             }
 
@@ -499,13 +572,22 @@ static void d9_schedule(void)
             continue;
         }
 
+        // made here: a match that comes meanwhile (planned when the edge was further away) makes the same edge
+        REG(TCCR1A) = level ? COM1A_SET : COM1A_CLEAR;
         while ((i32)(edge - counts_now()) > 0)
         {
         }
 
-        d9_force(d9_rising);
+        d9_force(level);
         if (d9_rising)
         {
+            if (d9_high == 0 || d9_high >= d9_period)
+            {
+                REG(TIMSK1) &= (u8)~OCIE1A;
+                d9_running = 0;
+                return;
+            }
+
             d9_fall = d9_rise + d9_high;
             d9_rise += d9_period;
         }
@@ -524,35 +606,46 @@ static void d9_event(u8 source)
     }
 }
 
-// D9 high for high counts of each period, from the next period on.
+// D9 high for high counts of each period, from the next period on: the period that runs keeps its pulse, as the edges
+// already due are made first with the pulse they were planned with, then the next edge is planned again with this one
+// (a pulse of none or of the whole period then stops the edges at the next rise, D9 left low or high). While no period
+// runs, a pulse of none or of the whole period is D9's level at once, and any other starts the periods.
 static void d9_set(u32 high)
 {
     high = high > d9_period ? d9_period : high;
     high = high < MIN_EDGE ? 0 : d9_period - high < MIN_EDGE ? d9_period : high;
     u8 sreg = interrupts_off();
-    if (high == 0 || high == d9_period)
+    if (d9_running)
     {
-        REG(TIMSK1) &= (u8)~OCIE1A;
-        d9_running = 0;
+        d9_schedule();
+    }
+
+    d9_high = high;
+    if (d9_running)
+    {
+        d9_schedule();
+    }
+    else if (high == 0 || high == d9_period)
+    {
         d9_force(high != 0);
     }
     else
     {
-        d9_high = high;
-        if (!d9_running)
-        {
-            chipsharp_interrupt_hooks[HOOK_PWM] = d9_event;
-            d9_rise = counts_now() + START;
-            d9_rising = 1;
-            d9_running = 1;
-            d9_schedule();
-            REG(TIMSK1) |= OCIE1A;
-        }
+        chipsharp_interrupt_hooks[HOOK_PWM] = d9_event;
+        d9_rise = counts_now() + START;
+        d9_rising = 1;
+        d9_running = 1;
+        d9_schedule();
+        REG(TIMSK1) |= OCIE1A;
     }
 
     interrupts_back(sreg);
 }
 
+// D9 a PWM output at the frequency, low (no pulse) until a PulseMicroseconds or Duty. On an output whose periods run,
+// the period it is in ends as it was, its pulse and its length, and the new frequency's periods start from its end
+// (Timer1, the clock, is never restarted): a pulse given before then is theirs. So a new frequency makes no short pulse
+// and no gap; stopping first is not needed.
 static void d9_output(i32 frequency)
 {
     if (frequency < D9_LOWEST_FREQUENCY || frequency > D9_HIGHEST_FREQUENCY)
@@ -561,13 +654,26 @@ static void d9_output(i32 frequency)
             "{0} Hz on pin 9: Timer1's compare A makes 1 to 10000 Hz there. (Parameter 'frequency')"), frequency, 0, 0, 0);
     }
 
+    u32 period = (2000000u + (u32)frequency / 2u) / (u32)frequency;
     u8 sreg = interrupts_off();
-    REG(TIMSK1) &= (u8)~OCIE1A;
-    d9_running = 0;
-    d9_period = (2000000u + (u32)frequency / 2u) / (u32)frequency;
-    d9_force(0);
-    REG(PORT_B + PORT_REGISTER) &= (u8)~D9_BIT;
-    REG(PORT_B + DDR_REGISTER) |= D9_BIT;
+    if (d9_running)
+    {
+        d9_schedule(); // the edges due first, with the period and pulse they were planned with
+    }
+
+    d9_period = period;
+    d9_high = 0;
+    if (d9_running)
+    {
+        d9_schedule();
+    }
+    else
+    {
+        d9_force(0);
+        REG(PORT_B + PORT_REGISTER) &= (u8)~D9_BIT;
+        REG(PORT_B + DDR_REGISTER) |= D9_BIT;
+    }
+
     chipsharp_pwm_outputs |= 1u << D9;
     interrupts_back(sreg);
 }

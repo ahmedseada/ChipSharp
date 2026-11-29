@@ -8,8 +8,9 @@
 ; Toggle changes the pin with one instruction (xor.io), which changes no other pin; the others read, change and write a
 ; register of the port with interrupts off, so a handler that changes another pin of the port meanwhile loses nothing.
 ; A port's data register reads the pins' levels (as set0 and set1 do), so writing one pin's output writes the latch of
-; each input of the port with its level: Pin.Output sets the latch low first, so an input made an output is low until
-; written.
+; each input of the port with its level. Pin.Output leaves the latch as it is: an input made an output drives the level
+; last written to it (low from start-up), or, when a write to another pin of its port came between, the level it read
+; then (what the line was at, so it carries on at it); Pin.Low sets the latch low first.
 ;
 ;   pfs154_pin_of   the pin of a chipsharp_i32 whose last byte is at SP + A, A below 0, from inside pfs154_pin_of: its
 ;                   mask in A, 0 when no pin has the number; and the number in p (bit 3 set for port B)

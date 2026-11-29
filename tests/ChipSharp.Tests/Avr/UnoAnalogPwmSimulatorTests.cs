@@ -191,9 +191,9 @@ public sealed class UnoAnalogPwmSimulatorTests : IDisposable
             Pwm.Output(9, 7);               // 142857 us, more than four rounds of Timer1
             Pwm.Duty(9, 0.25);
             Timing.DelayMilliseconds(600);
-            Pwm.Output(9, 1000);
-            Pwm.Duty(9, 0.5);
-            Timing.DelayMilliseconds(20);
+            Pwm.Output(9, 1000);            // in the fifth period's pulse, which ends as it was, as does the period
+            Pwm.Duty(9, 0.5);               // the 1000 Hz periods' pulse, from the fifth period's end on
+            Timing.DelayMilliseconds(200);
             Pwm.PulseMicroseconds(9, 15);   // too short: low
             Timing.DelayMilliseconds(20);
             Pwm.PulseMicroseconds(9, 990);  // the gap too short: high
@@ -205,11 +205,12 @@ public sealed class UnoAnalogPwmSimulatorTests : IDisposable
 
         Assert.True(run.ExitCode == 0, run.ToString());
 
-        // the last 7 Hz period is cut short when Output starts D9 afresh at 1000 Hz
+        // the 7 Hz period that runs when Output asks for 1000 Hz ends as it was, no pulse cut short, and the 1000 Hz
+        // periods follow from its end: no period between
         var periods = Periods(run, "D9");
         Assert.Equal((7, 35714), periods[0]);
         Assert.Equal((1000, 500), periods[^1]);
-        Assert.Equal(3, periods.Count);
+        Assert.Equal(2, periods.Count);
         Assert.Equal("D9 PWM steady low", run.After("D9 PWM steady").First());
         Assert.Contains("D9 PWM steady high", run.After("D9 PWM steady"));
         Assert.Equal("input", run.Pins.Last(p => p.Pin == "D9").State);

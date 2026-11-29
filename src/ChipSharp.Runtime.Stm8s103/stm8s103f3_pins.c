@@ -7,8 +7,9 @@
 // address on: ODR (the level driven), IDR (the pins' levels), DDR (1: an output), CR1 (an input's pull-up, an output
 // push-pull) and CR2 (an input's interrupt, an output's fast mode).
 //
-//   ChipSharp_Runtime_PinOutput   the pin drives low until written, push-pull (PB4 and PB5 are true open-drain: they only
-//                                 pull low, and a high is the pull-up of whatever is wired to them)
+//   ChipSharp_Runtime_PinOutput   the pin drives the level ODR holds, push-pull: an output's as it is, the last written
+//                                 otherwise (low from start-up) (PB4 and PB5 are true open-drain: they only pull low, and
+//                                 a high is the pull-up of whatever is wired to them)
 //   ChipSharp_Runtime_PinInput    the pin stops driving, with no pull-up (CR1 clear)
 //   ChipSharp_Runtime_PinInputPull  the same, then pull 1 (Pull.Up) sets CR1's bit: a button to GND needs it; the chip has
 //                                 no pull-down
@@ -68,14 +69,16 @@ void chipsharp_pin_change(volatile u8 *address, u8 mask, u8 high)
 }
 
 //@module output
-// ODR first, so that the pin never drives high on its way; push-pull (CR1) once it drives; slow (CR2), as after reset.
+// ODR left as it is, so the pin drives what it holds: an output keeps its level (the same bits written again), and a pin
+// made one drives the level last written (low from start-up), so a Write before Output sets the level it starts at.
+// Slow (CR2), as after reset, then DDR: an input without its pull-up (CR1 clear) is an open-drain output first, which
+// only ever pulls low (to an ODR low) or lets go, then push-pull (CR1).
 void ChipSharp_Runtime_PinOutput(chipsharp_i32 pin)
 {
     u8 mask;
     volatile u8 *port = chipsharp_pin_port(pin, &mask);
     if (port != 0)
     {
-        chipsharp_pin_change(port + PORT_ODR, mask, 0);
         chipsharp_pin_change(port + PORT_CR2, mask, 0);
         chipsharp_pin_change(port + PORT_DDR, mask, 1);
         chipsharp_pin_change(port + PORT_CR1, mask, 1);
@@ -111,7 +114,7 @@ void ChipSharp_Runtime_PinInputPull(chipsharp_i32 pin, chipsharp_i32 pull)
 }
 
 //@module write
-// A bool arrives as an int; anything but 0 is high.
+// A bool arrives as an int; anything but 0 is high. ODR's bit: an output's level at once, an input's for Output.
 void ChipSharp_Runtime_PinWrite(chipsharp_i32 pin, chipsharp_i32 high)
 {
     u8 mask;

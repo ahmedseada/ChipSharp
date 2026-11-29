@@ -74,7 +74,6 @@
 #define CHANNEL_PARA_UP LEDC_LSCH0_CONF0_PARA_UP_MASK
 #define DUTY_START LEDC_HSCH0_CONF1_DUTY_START_MASK
 #define ONE_STEP (LEDC_HSCH0_CONF1_DUTY_INC_MASK | LEDC_HSCH0_CONF1_DUTY_NUM(1) | LEDC_HSCH0_CONF1_DUTY_CYCLE(1))
-#define TIMER_PAUSE LEDC_HSTIMER0_CONF_PAUSE_MASK
 #define TIMER_RST LEDC_HSTIMER0_CONF_RST_MASK
 #define TIMER_APB LEDC_HSTIMER0_CONF_TICK_SEL_MASK
 #define TIMER_PARA_UP LEDC_LSTIMER0_CONF_PARA_UP_MASK
@@ -234,8 +233,11 @@ void ChipSharp_Runtime_PwmStop(chipsharp_i32 pin)
             continue;
         }
 
-        // the signal off, idle low (ESP-IDF's ledc_stop), once the last duty is taken: a paused timer would never clear
-        // DUTY_START
+        // the signal off, idle low (ESP-IDF's ledc_stop), once the last duty is taken; a low-speed channel takes it with
+        // its PARA_UP, at its timer's next overflow. The last channel's timer is only marked free, not paused, as
+        // ledc_stop leaves it (it pauses no timer): a paused counter never overflows, so the channel would never take the
+        // stop, nor clear a DUTY_START, nor, used again on another timer, take its new one (the same as the C5's and the
+        // S3's, espressif_pwm.c). A timer used again is set up afresh from reset (start_timer).
         unsigned int ps = duty_done(channel);
         uint32_t conf0 = CHANNEL_REG(channel, CONF0) & ~(SIG_OUT_EN | IDLE_LV);
         CHANNEL_REG(channel, CONF0) = conf0 | (low_speed(channel) ? CHANNEL_PARA_UP : 0u);
@@ -243,7 +245,6 @@ void ChipSharp_Runtime_PwmStop(chipsharp_i32 pin)
         int timer = channel_timer[channel];
         if (--timer_users[timer] == 0)
         {
-            TIMER_CONF(timer) |= TIMER_PAUSE | (timer >= GROUP_SIZE_TIMERS ? TIMER_PARA_UP : 0u);
             timer_divider[timer] = 0;
         }
 

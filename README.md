@@ -361,7 +361,10 @@ SPI, the ADC, PWM).
   frequency from 1 Hz to 10 kHz, the duty cycle to the half microsecond, the pin for a servo (`Pwm.Output(9, 50)` and
   `Pwm.PulseMicroseconds(9, 1500)` are 20 ms and 1.5 ms exactly; on Timer0 and Timer2, 50 Hz would be 61 Hz in 64 us
   steps). A pulse or a gap shorter than 20 us is not made on D9 (the pin stays low, or high), and a long interrupt
-  handler of the program's delays the edge after it. D10, Timer1's compare B, is the timer event's, and no PWM output.
+  handler of the program's delays the edge after it. A new frequency (`Pwm.Output` again while it runs), pulse or duty
+  cycle on D9 takes effect when the period that runs ends, so a tune changes note with no short pulse and no stop
+  first; `Pwm.Output` again on D3, D5, D6 or D11 waits for the pin's pulse to end. D10, Timer1's compare B, is the
+  timer event's, and no PWM output.
 - **ChipSharp.Components** runs as it is: `Lcd` on A4 and A5 (a 5 V LCD needs no level shifter on the Uno),
   `SevenSegment` on any pins, `Ds1307`, and a 74HC595's patterns over SPI.
 
@@ -2660,8 +2663,21 @@ none`.
 
 ### Pins
 
-`Pin.Output(pin)` drives the pin (low until written; `Write`, `Toggle`), `Pin.Read(pin)` reads it. `Pin.Input` takes a
-pull, the chip's own resistor, the same on every chip:
+`Pin.Output(pin)` drives the pin (`Write`, `Toggle`), `Pin.Read(pin)` reads it. An output starts at the level last
+written to the pin, low from start-up, so a `Write` before `Output` sets the level it starts at, and calling `Output`
+again on an output keeps its level:
+
+```csharp
+Pin.Write(7, true);         // an active-low relay's input: off (high) before the pin drives at all,
+Pin.Output(7);              // so it never twitches on at start-up
+```
+
+On the Uno, the Nano and the CH32V003 the level written is also an input's pull, so a pin with its pull-up on
+(`Pull.Up`, `Pin.Release`) becomes an output driving high, as Arduino's `pinMode` has it: `Pin.Low` (or a `Write`
+low first) pulls it low. On the PFS154 a write to another pin of the same port sets a non-output pin's level to the one
+it reads, so write the pin just before `Output` there.
+
+`Pin.Input` takes a pull, the chip's own resistor, the same on every chip:
 
 ```csharp
 Pin.Input(15);              // no pull: the pin floats until something drives it, the same on every chip
