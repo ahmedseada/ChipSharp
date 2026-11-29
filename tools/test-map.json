@@ -39,8 +39,9 @@
     { "paths": ["src/ChipSharp.Runtime.Ch32v003/**"], "tests": ["ch32v003", "measurements:"] },
     // the RISC-V runtime's helpers are the Xtensa runtime's too
     { "paths": ["src/ChipSharp.Runtime.Riscv32/**"], "tests": ["esp32c5", "ch32v003", "riscv", "xtensa", "measurements:"] },
+    // the Xtensa runtimes: their groups, and the corpus on both boards in chipsim and QEMU (the backend suite's cases)
     { "paths": ["src/ChipSharp.Runtime.Xtensa/**", "src/ChipSharp.Runtime.Esp32/**", "src/ChipSharp.Runtime.Esp32s3/**"],
-      "tests": ["xtensa", "espimages:", "qemu", "esp32-devkitc", "esp32s3-devkitc"] },
+      "tests": ["xtensa", "espimages:", "qemu", "esp32-devkitc", "esp32s3-devkitc", "ESP32_and_ESP32_S3"] },
 
     // chipsim (the PFS154, the STM8S103, the ESP32-C5, the CH32V003, the ESP32 and ESP32-S3): by chip, its devices for every
     // chip it has
@@ -97,7 +98,7 @@
     { "paths": ["targets/chip/ch32v003.json", "targets/board/ch32v003-evt.json", "targets/arch/riscv32e.json"], "tests": ["ch32v003", "targets:"] },
     { "paths": ["targets/arch/riscv32.json"], "tests": ["esp32c5", "ch32v003", "riscv", "targets:"] },
     { "paths": ["targets/arch/xtensa.json", "targets/chip/esp32.json", "targets/chip/esp32s3.json", "targets/board/esp32-devkitc.json",
-        "targets/board/esp32s3-devkitc.json"], "tests": ["xtensa", "espimages:", "qemu", "esp32-devkitc", "esp32s3-devkitc", "targets:"] },
+        "targets/board/esp32s3-devkitc.json"], "tests": ["xtensa", "espimages:", "qemu", "esp32-devkitc", "esp32s3-devkitc", "ESP32_and_ESP32_S3", "targets:"] },
     { "paths": ["targets/board/host-c.json"], "tests": ["host-c", "cbackend:", "targets:"] },
     // the PC's target (host.json, x86_64.json) and any other: every test
     { "paths": ["targets/**"], "full": true },
