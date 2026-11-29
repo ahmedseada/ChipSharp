@@ -73,7 +73,7 @@ public sealed partial class IlAssembly
     /// <summary>The types in a custom attribute's arguments, for System.Reflection.Metadata's decoder.</summary>
     private sealed class AttributeTypes(IlAssembly assembly) : ICustomAttributeTypeProvider<IlType>
     {
-        private static readonly IlNamedType SystemType = new("System", "Type", null, "System.Runtime");
+        private static readonly IlNamedType SystemType = TypeForwarders.Type("System", "Type");
 
         public IlType GetPrimitiveType(PrimitiveTypeCode typeCode) => assembly._types.GetPrimitiveType(typeCode);
 

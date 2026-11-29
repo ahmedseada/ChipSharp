@@ -9,7 +9,8 @@ namespace ChipSharp.Frontend.Il;
 /// Turns the types in signatures and type tokens into <see cref="IlType"/>s. Generic parameters stay positional
 /// (<c>!0</c>, <c>!!0</c>), so no generic context is needed. Malformed metadata throws BadImageFormatException.
 /// A type of one of <paramref name="libraries"/> (the class libraries ChipSharp compiles with the assembly, see
-/// <see cref="IlAssembly.Libraries"/>) is one of the assembly's own, as if it were defined in it.
+/// <see cref="IlAssembly.Libraries"/>) is one of the assembly's own, as if it were defined in it; a .NET type is named
+/// in the assembly that defines it, whichever facade the IL names (<see cref="TypeForwarders"/>).
 /// </summary>
 internal sealed class IlTypeProvider(MetadataReader reader, IReadOnlySet<string> libraries) : ISignatureTypeProvider<IlType, object?>
 {
@@ -141,9 +142,11 @@ internal sealed class IlTypeProvider(MetadataReader reader, IReadOnlySet<string>
 
             case HandleKind.AssemblyReference:
             {
-                // a type of a class library compiled with this assembly is one of its own
+                // a type of a class library compiled with this assembly is one of its own; a .NET type is the type the
+                // facade named forwards it to (the CLR's type identity), so one type whatever the IL was compiled against
                 var assembly = reader.GetString(reader.GetAssemblyReference((AssemblyReferenceHandle)scope).Name);
-                return new IlNamedType(ns, name, null, libraries.Contains(assembly) ? null : assembly);
+                return new IlNamedType(ns, name, null, libraries.Contains(assembly) ? null
+                    : TypeForwarders.DefiningAssembly(assembly, ns.Length == 0 ? name : $"{ns}.{name}"));
             }
 
             case HandleKind.ModuleReference:

@@ -273,12 +273,12 @@ internal static partial class Specialization
         // an enum's hash code is its number's
         var through = generic is null ? "HashOf"
             : plain is IlPrimitiveType { Kind: >= IlPrimitiveKind.Bool and <= IlPrimitiveKind.NativeUInt }
-            || Implements(plain, new IlGenericInstanceType(new IlNamedType("System", generic[7..], null, "System.Runtime"),
+            || Implements(plain, new IlGenericInstanceType(TypeForwarders.Type("System", generic[7..]),
                 [plain]), owner)
             ? name == "AreEqual" ? "OfEquatable" : "OfComparable"
             : !IsReference(plain, owner) ? null
             : name == "AreEqual" ? "OfObject"
-            : Implements(plain, new IlNamedType("System", "IComparable", null, "System.Runtime"), owner) ? "OfObjectComparable"
+            : Implements(plain, TypeForwarders.Type("System", "IComparable"), owner) ? "OfObjectComparable"
             : null;
         if (through is null || LibrarySubstitutes.Assembly.FindType(EqualityType)?.Methods
                 .FirstOrDefault(method => method.Name == through) is not { } helper)

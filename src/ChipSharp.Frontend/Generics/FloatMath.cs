@@ -12,8 +12,8 @@ namespace ChipSharp.Frontend.Generics;
 /// </summary>
 internal static class FloatMath
 {
-    private static readonly IlNamedType Math = new("System", "Math", null, "System.Runtime");
-    private static readonly IlNamedType MathF = new("System", "MathF", null, "System.Runtime");
+    private static readonly IlNamedType Math = TypeForwarders.Type("System", "Math");
+    private static readonly IlNamedType MathF = TypeForwarders.Type("System", "MathF");
 
     /// <summary>The members double and float share with Math and MathF, by their names in double and float.</summary>
     private static readonly HashSet<string> Names = new(StringComparer.Ordinal)

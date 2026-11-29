@@ -135,14 +135,13 @@ internal static partial class VirtualMethods
         };
 
     /// <summary>
-    /// <paramref name="type"/> (modifiers looked through) as interfaces and slots compare it: a type of .NET's own is the
-    /// same whichever of its assemblies names it (System.Runtime in a program compiled against the reference assemblies,
-    /// System.Private.CoreLib against the implementation, netstandard), so the library's code, compiled against one, and
-    /// the program's, against another, call through the same interfaces.
+    /// <paramref name="type"/> with its modifiers looked through, as interfaces and slots compare it. (A type of .NET's
+    /// own in it is already one type whichever of .NET's assemblies the IL names it in, see <see cref="TypeForwarders"/>,
+    /// so the library's code, compiled against one, and the program's, against another, call through the same
+    /// interfaces.)
     /// </summary>
     public static IlType Canonical(IlType type) => ValueTypes.WithoutModifiers(type) switch
     {
-        IlNamedType named => CanonicalNamed(named),
         IlGenericInstanceType instance => new IlGenericInstanceType(Canonical(instance.Definition),
             [.. instance.Arguments.Select(Canonical)]),
         IlArrayType array => new IlArrayType(Canonical(array.ElementType)),
@@ -152,19 +151,12 @@ internal static partial class VirtualMethods
 
     /// <summary>
     /// <paramref name="signature"/> with its types <see cref="Canonical"/>: how an interface's slot and the methods that
-    /// fill it are compared, whichever of .NET's assemblies the program's and the library's IL name the types with.
+    /// fill it are compared.
     /// </summary>
     public static IlMethodSignature CanonicalSignature(IlMethodSignature signature) => signature with
     {
         ReturnType = Canonical(signature.ReturnType),
         ParameterTypes = [.. signature.ParameterTypes.Select(Canonical)],
-    };
-
-    private static IlNamedType CanonicalNamed(IlNamedType type) => type with
-    {
-        Assembly = type.Assembly is { } assembly && (assembly is "mscorlib" or "netstandard" or "System"
-            || assembly.StartsWith("System.", StringComparison.Ordinal)) ? "System.Runtime" : type.Assembly,
-        DeclaringType = type.DeclaringType is { } declaring ? CanonicalNamed(declaring) : null,
     };
 
     /// <summary><paramref name="type"/> with each of <paramref name="from"/> (and in what it is made of) replaced by the one of <paramref name="to"/> in its place.</summary>

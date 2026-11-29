@@ -54,7 +54,7 @@ public sealed class IlMethodReference
     /// <summary>The declaring type's full name, a dot and the name, e.g. "System.Console.WriteLine" or "Program.Square".</summary>
     public string DisplayName => $"{IlTypeNames.DisplayName(DeclaringType)}.{Name}";
 
-    /// <summary>In ildasm style, e.g. "instance void [System.Runtime]System.Object::.ctor()".</summary>
+    /// <summary>In ildasm style, e.g. "instance void [System.Private.CoreLib]System.Object::.ctor()".</summary>
     public override string ToString()
     {
         var instance = HasThis ? "instance " : "";

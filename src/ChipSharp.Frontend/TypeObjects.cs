@@ -34,7 +34,7 @@ internal static class TypeObjects
     /// <summary>The bits of a type object's flags, as ChipSharp.Library's Type reads them.</summary>
     public const int ValueTypeFlag = 1, ArrayFlag = 2, EnumFlag = 4, InterfaceFlag = 8, PrimitiveFlag = 16, GenericFlag = 32;
 
-    private static readonly IlNamedType SystemType = new("System", "Type", null, "System.Runtime");
+    private static readonly IlNamedType SystemType = TypeForwarders.Type("System", "Type");
 
     /// <summary>The class of type objects: ChipSharp.Library's Type.</summary>
     public static IlTypeDefinition TypeClass => LibrarySubstitutes.FindType(SystemType)

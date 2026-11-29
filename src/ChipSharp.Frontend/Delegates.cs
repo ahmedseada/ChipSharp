@@ -107,7 +107,7 @@ internal static class Delegates
         ("target", TirType.Ref), ("method", TirType.Ptr), ("invocations", TirType.Ref));
 
     /// <summary>System.Delegate as a signature names it, for a <c>Delegate[]</c>.</summary>
-    public static IlNamedType DelegateType { get; } = new("System", "Delegate", null, "System.Runtime");
+    public static IlNamedType DelegateType { get; } = TypeForwarders.Type("System", "Delegate");
 
     /// <summary>
     /// True for a delegate type (<c>System.Action</c>, <c>System.Func&lt;int, int&gt;</c>, the program's own, generic
@@ -355,7 +355,7 @@ internal static class Delegates
             ["System.Comparison`1"] = a => Signature(IlType.Int32, Argument(a, 0), Argument(a, 0)),
             ["System.Converter`2"] = a => Signature(Argument(a, 1), Argument(a, 0)),
             ["System.EventHandler"] = _ => Signature(IlType.Void, IlType.Object,
-                new IlNamedType("System", "EventArgs", null, "System.Runtime")),
+                TypeForwarders.Type("System", "EventArgs")),
             ["System.EventHandler`1"] = a => Signature(IlType.Void, IlType.Object, Argument(a, 0)),
         };
 

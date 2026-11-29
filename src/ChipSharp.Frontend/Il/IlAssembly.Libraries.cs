@@ -132,38 +132,4 @@ public sealed partial class IlAssembly
 
     /// <summary>True when <paramref name="assembly"/> is one of <see cref="Libraries"/>: its types are this one's.</summary>
     private bool IsLibrary(IlAssembly assembly) => Libraries.Contains(assembly);
-
-    /// <summary>
-    /// True when a library's method of signature <paramref name="definition"/> is the one this assembly names with
-    /// <paramref name="reference"/>: the same signature but for the assemblies .NET's types are named from, which differ
-    /// with what each was compiled against (System.Runtime for a project's build, System.Private.CoreLib or netstandard
-    /// for another).
-    /// </summary>
-    private static bool SameByName(IlMethodSignature definition, IlMethodSignature reference) =>
-        definition.HasThis == reference.HasThis
-        && definition.GenericParameterCount == reference.GenericParameterCount
-        && definition.CallingConvention == reference.CallingConvention
-        && definition.ParameterTypes.Count == reference.ParameterTypes.Count
-        && Unscoped(definition.ReturnType) == Unscoped(reference.ReturnType)
-        && definition.ParameterTypes.Zip(reference.ParameterTypes).All(pair => Unscoped(pair.First) == Unscoped(pair.Second));
-
-    /// <summary><paramref name="type"/> with every named type in it named without its assembly.</summary>
-    private static IlType Unscoped(IlType type) => type switch
-    {
-        IlNamedType named => named with
-        {
-            Assembly = null,
-            DeclaringType = named.DeclaringType is null ? null : (IlNamedType)Unscoped(named.DeclaringType),
-        },
-        IlGenericInstanceType instance => new IlGenericInstanceType(Unscoped(instance.Definition),
-            [.. instance.Arguments.Select(Unscoped)]),
-        IlArrayType array => new IlArrayType(Unscoped(array.ElementType)),
-        IlMultiDimensionalArrayType array => array with { ElementType = Unscoped(array.ElementType) },
-        IlPointerType pointer => new IlPointerType(Unscoped(pointer.ElementType)),
-        IlByRefType reference => new IlByRefType(Unscoped(reference.ElementType)),
-        IlPinnedType pinned => new IlPinnedType(Unscoped(pinned.ElementType)),
-        IlModifiedType modified => new IlModifiedType(Unscoped(modified.UnmodifiedType), Unscoped(modified.Modifier),
-            modified.IsRequired),
-        _ => type,
-    };
 }
