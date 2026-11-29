@@ -160,14 +160,16 @@ public sealed partial class Esp32s3QemuTests : IDisposable
     {
         var build = Build(TimingProgram, "S3WallClock");
 
-        // QEMU's own time, which is the PC's while the machine runs: the run's milliseconds are the wall clock's
+        // QEMU's own time, which is the PC's while the machine runs: the run's milliseconds are the wall clock's. Without
+        // -icount the runner cannot tell that the halt's WAITI is for good (the timer event's interrupt is still enabled),
+        // so the run ends with the program's last line
         var run = await XtensaQemu.RunAsync(new QemuOptions
         {
             Machine = QemuMachine.Esp32s3, Kernel = Elf(build), IcountShift = null, Milliseconds = 20_000,
-            WallClock = TimeSpan.FromSeconds(40),
+            WallClock = TimeSpan.FromSeconds(40), Until = ["3 s: "],
         });
 
-        Assert.True(run.Stop == QemuStop.Finished, run.ToString());
+        Assert.True(run.Stop == QemuStop.Said, run.ToString());
         // the program waits some 3.6 s in all; QEMU's timers fire late on a busy PC, never early
         Assert.InRange(Number(run.Text, "3 s"), 3_000_000, 3_500_000);
         Assert.InRange(run.Milliseconds, 3_600, 8_000);

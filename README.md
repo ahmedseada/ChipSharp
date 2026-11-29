@@ -1252,16 +1252,17 @@ after the smaller code.
 **How it was tried.** In chipsim's esp32s3: the conformance suite's 24 cases on `esp32s3-devkitc` (outputs, inputs,
 pulls, the pin and timer events, the delays, the clock, the console out and in, a failure, no pull code for a program
 that asks for none), the samples, the second bank's pins with pulls and edges, the times at three CPU clocks, and
-`Console.Read` from UART0 and from USB. In Espressif's QEMU (`qemu-system-xtensa -machine esp32s3`, the chip's own ROM):
-the timing program booted by the ROM and behind espflash's and the arduino-esp32 core's bootloaders, sixteen programs
-of the corpora that need the heap and the console (classes, virtual calls, interfaces, strings in UTF-8, boxing, lists,
-dictionaries, exceptions and finally, the collector, generic classes, events, records, samples) printing on UART0 what
-.NET prints, `Console.ReadLine` and `Read` of UTF-8 sent to UART0, and an index out of range said as .NET says it. What
-QEMU's esp32s3 does not model, so what chipsim checks instead: the GPIO block (its model answers `GPIO_STRAP` alone:
+`Console.Read` from UART0 and from USB. In Espressif's QEMU (`qemu-system-xtensa -machine esp32s3`, through the tests'
+QEMU runner, [below](#espressifs-qemu-the-esp32-and-the-esp32-s3)): every program of the corpora, 159, printing on UART0
+what .NET prints (the backend suite's `esp32s3-devkitc+qemu`: the heap and the collector, classes, strings, collections,
+exceptions, generics, delegates, dates, floats, ...), the conformance suite's console cases, the same timing program
+loaded by QEMU, booted by the chip's ROM and behind espflash's and the arduino-esp32 core's ESP-IDF bootloaders,
+printing the same times under `-icount` (and, without it, SYSTIMER's seconds those of the PC's clock),
+`Console.ReadLine` and `Read` of UTF-8 sent to UART0, and an index out of range said as .NET says it. What QEMU's
+esp32s3 does not model, so what chipsim checks instead: the GPIO block (its model answers `GPIO_STRAP` alone:
 `GPIO_OUT`, `GPIO_ENABLE` and `GPIO_IN` read 0 whatever is written), the IO MUX (a stub), the USB Serial/JTAG controller
-(a stub that reads 0: the console's USB half finds no PC and drops its bytes), and the CPU's clock (`SYSCLK_CONF` reads
-the PLL at 80 MHz whoever boots, and ignores writes). Its SYSTIMER runs on the PC's clock, so its timers fire late when
-the PC is busy. Never a write to a board.
+(a stub that reads 0: the console's USB half finds no PC and drops its bytes after 50 ms), and the CPU's clock
+(`SYSCLK_CONF` reads the PLL at 80 MHz whoever boots, and ignores writes). Never a write to a board.
 
 | Example (the ESP32-C5's C#, `-t esp32s3-devkitc`) | Image (`Name.rom.bin`), SRAM1 |
 |---|---|
@@ -2682,7 +2683,8 @@ test that runs in it). The tests' own programs are C built with esp-clang (`CHIP
 - **The console.** The three UARTs are sockets both ways (bytes sent reach the receiver at their simulated time); a
   breakpoint at the ELF's entry marks where the program's output starts, what UART0 said before being the ROM's
   (`rst:0x1 (POWERON_RESET),boot:0x12 ...`, `entry 0x...`). QEMU sends a byte at once, whatever the baud rate. The S3's
-  USB Serial/JTAG is a stub that reads 0 there: a console on it would wait for ever, so the S3's is UART0.
+  USB Serial/JTAG is a stub that reads 0 there: the S3's console writes UART0 too, and its USB half, finding no host,
+  drops its bytes after 50 ms.
 - **The stops**, as the hardware contract has them, through QEMU's gdbstub: breakpoints at the WAITIs of
   `chipsharp_halt` (found by decoding it, and what it calls, CALLn or L32R and CALLXn) end the run as finished when
   nothing can wake the CPU there: the WAITI masks the interrupts (level 5 or more), INTENABLE is 0, or, events running
@@ -2703,7 +2705,9 @@ test that runs in it). The tests' own programs are C built with esp-clang (`CHIP
   S3 SYSTIMER and GDMA. Neither chip's SRAM buses alias in QEMU as they do on the chips. `QemuModelTests` checks the list.
 - **In the suites**: the conformance adapters `esp32-devkitc` and `esp32s3-devkitc` run the console's cases in QEMU
   (the pin cases are chipsim's), and the backend conformance suite runs the corpus on both boards in QEMU, the console
-  on UART0; both are skipped, saying why, until the boards' runtimes implement the hardware contract. Meanwhile samples
+  on UART0; on the ESP32-S3 both run (its runtime's console writes UART0 too: [The ESP32-S3's
+  runtime](#the-esp32-s3s-runtime)), on the ESP32 they are skipped, saying why, until its runtime implements the
+  hardware contract. Their builds keep the `.elf` next to the images, for the runner's entry and stops. Meanwhile samples
   built from C# with the xtensa runtime and a console of the tests' own on UART0 run there from reset to the runtime's
   halt, and print what .NET prints. The image tests boot ESP-IDF's bootloader and app through the same runner, without
   an ELF, until UART0 says what they wait for.
