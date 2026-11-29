@@ -14,7 +14,7 @@ namespace ChipSharp.Frontend;
 /// </summary>
 internal static class StringBuilders
 {
-    private static readonly IlNamedType Builder = new("System.Text", "StringBuilder", null, "System.Runtime");
+    private static readonly IlNamedType Builder = TypeForwarders.Type("System.Text", "StringBuilder");
 
     /// <summary>True for System.Text.StringBuilder, as a library type (not its substitute).</summary>
     public static bool IsBuilder(IlType type) =>

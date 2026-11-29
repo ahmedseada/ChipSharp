@@ -4,8 +4,9 @@ namespace ChipSharp.Frontend.Il;
 /// A type as IL writes it: in a signature (parameters, return type, locals, fields) or as an instruction's
 /// operand. Types are represented, not interpreted: C#'s <c>int</c> is <see cref="Int32"/>, a class or struct is
 /// an <see cref="IlNamedType"/> that names it. Types are records, so two types are equal when they are written
-/// the same way. <c>ToString()</c> writes the type in ildasm style, e.g. <c>int32</c>, <c>string[]</c>,
-/// <c>[System.Console]System.Console</c>.
+/// the same way; a .NET type is written with the assembly that defines it, whichever facade the IL names it in
+/// (System.Runtime, netstandard, ...: see <see cref="TypeForwarders"/>). <c>ToString()</c> writes the type in ildasm
+/// style, e.g. <c>int32</c>, <c>string[]</c>, <c>[System.Console]System.Console</c>.
 /// </summary>
 public abstract record IlType
 {
@@ -100,7 +101,9 @@ public sealed record IlPrimitiveType(IlPrimitiveKind Kind) : IlType
 /// <summary>
 /// A class, struct, enum, interface or delegate, by name. <paramref name="Namespace"/> is empty for a nested type,
 /// whose enclosing type is <paramref name="DeclaringType"/>. <paramref name="Assembly"/> is the assembly (or module)
-/// the type lives in, e.g. "System.Console", or null for a type defined in the assembly being read.
+/// the type lives in, e.g. "System.Console", or null for a type defined in the assembly being read: for a .NET type,
+/// the one that defines it, where the facade the IL names forwards it (System.Private.CoreLib for System.Runtime's
+/// Span`1).
 /// A generic type keeps its arity in its name, e.g. <c>List`1</c>.
 /// </summary>
 public sealed record IlNamedType(string Namespace, string Name, IlNamedType? DeclaringType, string? Assembly) : IlType

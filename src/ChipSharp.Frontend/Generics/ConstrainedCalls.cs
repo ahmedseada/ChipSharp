@@ -115,7 +115,7 @@ internal static class ConstrainedCalls
     {
         if (callee is { Name: "ToString", ParameterTypes.Count: 0, Definition: null } && LibraryName(type.Kind) is { } name)
         {
-            var own = new IlNamedType("System", name, null, "System.Runtime");
+            var own = TypeForwarders.Type("System", name);
             var toString = new IlMethodReference(own, "ToString", new IlMethodSignature(true, IlType.String, []), [], null);
             return [(IlOpCode.Call, new IlMethodOperand(toString))];
         }

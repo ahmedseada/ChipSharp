@@ -350,13 +350,10 @@ public sealed partial class IlAssembly
 
                     default:
                     {
-                        // (a library's method by its .NET types' names: see SameByName)
+                        // (a library's method too, whatever .NET assemblies it was compiled against: see TypeForwarders)
                         var declaringType = _types.Decode(member.Parent);
-                        var type = LocalType(declaringType);
-                        var definition = type?.Methods.FirstOrDefault(m => m.Name == name && m.Signature == signature)
-                            ?? (type is not null && type.Assembly != this
-                                ? type.Methods.FirstOrDefault(m => m.Name == name && SameByName(m.Signature, signature))
-                                : null);
+                        var definition = LocalType(declaringType)?.Methods
+                            .FirstOrDefault(m => m.Name == name && m.Signature == signature);
                         return new IlMethodReference(declaringType, name, signature, [], definition);
                     }
                 }
@@ -396,11 +393,7 @@ public sealed partial class IlAssembly
                 var name = _reader.GetString(member.Name);
                 var fieldType = member.DecodeFieldSignature(_types, null);
                 var declaringType = _types.Decode(member.Parent);
-                var type = LocalType(declaringType);
-                var definition = type?.Fields.FirstOrDefault(f => f.Name == name && f.Type == fieldType)
-                    ?? (type is not null && type.Assembly != this
-                        ? type.Fields.FirstOrDefault(f => f.Name == name && Unscoped(f.Type) == Unscoped(fieldType))
-                        : null);
+                var definition = LocalType(declaringType)?.Fields.FirstOrDefault(f => f.Name == name && f.Type == fieldType);
                 return new IlFieldReference(declaringType, name, fieldType, definition);
             }
 

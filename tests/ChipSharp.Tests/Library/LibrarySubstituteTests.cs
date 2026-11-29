@@ -238,9 +238,10 @@ public sealed class LibrarySubstituteTests
         var delay = Assert.Single(program.Methods, method => method.DisplayName == "ChipSharp.Library.Timing.Delay");
         Assert.Same(delay, Assert.Single(Calls(program.EntryPoint), call => call.Name == "Delay").Definition);
 
-        // Delay's IL names System.TimeSpan's get_Ticks, as the program's would: it links to the TimeSpan substitute
+        // Delay's IL names System.TimeSpan's get_Ticks, as the program's would (System.Runtime's TimeSpan, which is
+        // System.Private.CoreLib's): it links to the TimeSpan substitute
         var ticks = Assert.Single(Calls(delay), call => call.Name == "get_Ticks");
-        Assert.Equal("[System.Runtime]System.TimeSpan", ticks.DeclaringType.ToString());
+        Assert.Equal("[System.Private.CoreLib]System.TimeSpan", ticks.DeclaringType.ToString());
         Assert.Equal("ChipSharp.Library.TimeSpan.get_Ticks", ticks.Definition?.DisplayName);
         Assert.Contains(ticks.Definition, program.Methods);
 
