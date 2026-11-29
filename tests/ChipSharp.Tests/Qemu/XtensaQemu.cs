@@ -1,0 +1,264 @@
+using System.Text;
+using ChipSharp.Image.Uf2;
+using ChipSharp.Tests.Support;
+
+namespace ChipSharp.Tests.Qemu;
+
+/// <summary>How a run in QEMU ended.</summary>
+internal enum QemuStop
+{
+    /// <summary>
+    /// The program ended: the CPU reached a WAITI of chipsharp_halt with nothing to wake it: its level masks the
+    /// interrupts, or none is enabled, or (events running on) the CPUs then sleep there with no timer set.
+    /// </summary>
+    Finished,
+
+    /// <summary>The program failed: the CPU reached a BREAK of chipsharp_halt_failure at a level that takes it.</summary>
+    Failed,
+
+    /// <summary>The time ran out with the program still running (or the program never started).</summary>
+    TimeUp,
+
+    /// <summary>The chip reset itself (a watchdog, a software reset): QEMU, run with -no-reboot, ended the run.</summary>
+    Reset,
+
+    /// <summary>UART0 said one of the texts the run waited for (<see cref="QemuOptions.Until"/>).</summary>
+    Said,
+}
+
+/// <summary>Bytes sent to a UART's receiver: when the program starts, or once that many simulated milliseconds have passed.</summary>
+internal sealed record QemuSend(int Uart, byte[] Bytes, double? AtMilliseconds = null);
+
+/// <summary>What to run in QEMU, and how.</summary>
+internal sealed record QemuOptions
+{
+    /// <summary>The shift of -icount: 2^shift ns an instruction, 4 ns at 2 (the pace of a 240 MHz core).</summary>
+    public const int DefaultShift = 2;
+
+    public required QemuMachine Machine { get; init; }
+
+    /// <summary>An ELF QEMU loads into the chip's RAM itself (-kernel), the ROM left out: the CPU starts at its entry.</summary>
+    public string? Kernel { get; init; }
+
+    /// <summary>
+    /// A flash image the ROM boots (-drive if=mtd): a full one (2, 4, 8 or 16 MB, as esptool merge-bin makes it), or an ESP
+    /// image, which the runner puts where the ROM loads its second stage from (<see cref="QemuMachine.BootOffset"/>).
+    /// </summary>
+    public string? Flash { get; init; }
+
+    /// <summary>
+    /// The program's ELF, for its entry and its stops: <see cref="Kernel"/> by default. A flash image may come without
+    /// (a second stage and an app of ESP-IDF's): the run then sees no entry and no stop, and UART0 is all the program's.
+    /// </summary>
+    public string? Symbols { get; init; }
+
+    /// <summary>Texts that end the run as soon as a whole line of UART0 has said one of them (<see cref="QemuStop.Said"/>).</summary>
+    public IReadOnlyList<string> Until { get; init; } = [];
+
+    /// <summary>How long the program may run, in simulated milliseconds from its entry.</summary>
+    public double Milliseconds { get; init; } = 1000;
+
+    /// <summary>How long the ROM (and a second stage) may take to reach the program's entry, in simulated milliseconds.</summary>
+    public double BootMilliseconds { get; init; } = 2000;
+
+    /// <summary>
+    /// -icount's shift: the CPUs run 2^shift ns an instruction of QEMU's virtual time, the same every run (sleep=off: a CPU
+    /// in WAITI skips to the next timer), and the limits count instructions; null runs QEMU without -icount, its time the
+    /// PC's, the limits the wall clock's.
+    /// </summary>
+    public int? IcountShift { get; init; } = DefaultShift;
+
+    /// <summary>How long the run may take on the wall clock, whatever the simulated time.</summary>
+    public TimeSpan WallClock { get; init; } = TimeSpan.FromMinutes(3);
+
+    public IReadOnlyList<QemuSend> Sends { get; init; } = [];
+
+    /// <summary>The functions the stops are in: the hardware contract's.</summary>
+    public string HaltFunction { get; init; } = "chipsharp_halt";
+
+    public string FailureFunction { get; init; } = "chipsharp_halt_failure";
+
+    /// <summary>Where the run's files go (the UARTs' bytes, QEMU's log, the flash image); a temporary folder by default.</summary>
+    public string? Folder { get; init; }
+}
+
+/// <summary>What a run in QEMU did.</summary>
+internal sealed class QemuRun
+{
+    public required QemuStop Stop { get; init; }
+
+    /// <summary>Why it stopped, in words.</summary>
+    public required string Why { get; init; }
+
+    /// <summary>Whether the CPU reached the program's entry.</summary>
+    public required bool Started { get; init; }
+
+    /// <summary>What UART0 sent before the program started: the ROM's lines (and a second stage's) on a flash boot.</summary>
+    public required byte[] Boot { get; init; }
+
+    /// <summary>What each UART sent from the program's start on, by number (0-2).</summary>
+    public required IReadOnlyDictionary<int, byte[]> Uarts { get; init; }
+
+    /// <summary>The instructions run from the program's entry to its stop (with -icount; else null).</summary>
+    public long? Instructions { get; init; }
+
+    /// <summary>The instructions run before the entry (the ROM's, with -icount; else null).</summary>
+    public long? BootInstructions { get; init; }
+
+    /// <summary>The simulated milliseconds from the program's entry to its stop (the wall clock's without -icount).</summary>
+    public double Milliseconds { get; init; }
+
+    /// <summary>The stop instruction the CPU stopped at; null for the other ends.</summary>
+    public XtensaStop? At { get; init; }
+
+    /// <summary>The runner's notes, QEMU's log (-d guest_errors,unimp: what the program did that QEMU does not model) and its errors.</summary>
+    public required string Log { get; init; }
+
+    /// <summary>The QEMU process's id (it has ended by the time the run is returned).</summary>
+    public int ProcessId { get; init; }
+
+    /// <summary>What UART0 sent from the program's start on.</summary>
+    public byte[] Uart0 => UartOf(0);
+
+    public byte[] UartOf(int uart) => Uarts.TryGetValue(uart, out var bytes) ? bytes : [];
+
+    /// <summary>UART0's bytes from the program's start on, as UTF-8.</summary>
+    public string Text => Encoding.UTF8.GetString(Uart0);
+
+    public override string ToString() =>
+        $"{Stop}: {Why}\n--- UART0 ---\n{Encoding.UTF8.GetString(Boot)}{Text}\n--- QEMU ---\n{Log}";
+}
+
+/// <summary>
+/// Runs a program in Espressif's QEMU (qemu-system-xtensa -machine esp32 or esp32s3), the independent simulator of the
+/// Xtensa chips' CPU, ROM, boot and console: from an ELF it loads itself or from a flash image its ROM boots, with the
+/// three UARTs on sockets (both ways; QEMU also logs what each sends to a file as it sends it), its gdbstub and its QMP on
+/// sockets too, all of them QEMU's connections to listeners of the runner's (no port to race for). The CPU starts stopped
+/// (-S); a breakpoint at the program's entry marks where its output starts (what UART0 sent before, the files' lengths
+/// then say, is the ROM's); then breakpoints at its stops (<see cref="XtensaStops"/>) end the run: Finished at a WAITI with
+/// nothing to wake the CPU (its level masks the interrupts, INTENABLE is 0, or the CPUs sleep there with no timer set),
+/// Failed at a BREAK the CPU takes (PS.INTLEVEL below the debug level), and the chip resetting itself
+/// ends QEMU (-no-reboot). The time is -icount's (see <see cref="QemuOptions.IcountShift"/>), read through QMP every 20 ms
+/// of the wall clock: the limit stops the CPU (GDB's interrupt) a little after it, and an instruction count that stands
+/// still (the CPUs in WAITI with no timer to wake them) ends the run at once. QEMU is quit, else killed, when the run is
+/// over, and is in a job that kills it should the tests' process end first (<see cref="KillOnClose"/>).
+/// </summary>
+internal static partial class XtensaQemu
+{
+    /// <summary>The UARTs each machine has: QEMU's -serial 0-2.</summary>
+    public const int UartCount = 3;
+
+    private static readonly TimeSpan Reply = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan Poll = TimeSpan.FromMilliseconds(20);
+
+    /// <summary>
+    /// The QEMUs the tests' process runs at once: each takes a core while it runs (and memory), and the runs' wall clocks
+    /// should not count the others'.
+    /// </summary>
+    private static readonly SemaphoreSlim Running = new(Math.Max(2, Environment.ProcessorCount / 2));
+
+    public static async Task<QemuRun> RunAsync(QemuOptions options)
+    {
+        await Running.WaitAsync();
+        try
+        {
+            return await RunOneAsync(options);
+        }
+        finally
+        {
+            Running.Release();
+        }
+    }
+
+    private static async Task<QemuRun> RunOneAsync(QemuOptions options)
+    {
+        if (QemuTools.MissingQemu.Value is { } missing)
+        {
+            throw new InvalidOperationException(missing);
+        }
+
+        if ((options.Kernel is null) == (options.Flash is null))
+        {
+            throw new ArgumentException("A run in QEMU takes a Kernel (an ELF) or a Flash image: one of them.");
+        }
+
+        var symbols = options.Symbols ?? options.Kernel;
+        var owned = options.Folder is null;
+        var folder = options.Folder ?? Path.Combine(Path.GetTempPath(), "chipsharp-tests", "qemu-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            await using var session = new Session(options, symbols is null ? null : ElfFile.Read(symbols), folder);
+            return await session.RunAsync();
+        }
+        finally
+        {
+            if (owned)
+            {
+                Scratch.Delete(folder);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The image QEMU's flash is made of, in <paramref name="folder"/> (QEMU writes to its flash file, so it is a copy): a
+    /// full one as it is, an ESP image at the machine's <see cref="QemuMachine.BootOffset"/> in the smallest flash it fits.
+    /// </summary>
+    public static string FlashImage(string image, QemuMachine machine, string folder)
+    {
+        var bytes = File.ReadAllBytes(image);
+        var path = Path.Combine(folder, "flash.bin");
+        if (QemuMachine.FlashSizes.Contains(bytes.Length))
+        {
+            File.WriteAllBytes(path, bytes);
+            return path;
+        }
+
+        if (bytes.Length == 0 || bytes[0] != 0xE9)
+        {
+            throw new ArgumentException($"'{image}' is neither a full flash image (2, 4, 8 or 16 MB) nor an ESP image (0xE9 first).");
+        }
+
+        var size = QemuMachine.FlashSizes.FirstOrDefault(size => size >= machine.BootOffset + bytes.Length);
+        if (size == 0)
+        {
+            throw new ArgumentException($"'{image}' does not fit QEMU's largest flash, 16 MB.");
+        }
+
+        var flash = new byte[size];
+        Array.Fill(flash, (byte)0xFF);
+        bytes.CopyTo(flash, machine.BootOffset);
+        File.WriteAllBytes(path, flash);
+        return path;
+    }
+
+    /// <summary>
+    /// How to run what a build made for <paramref name="machine"/> (<paramref name="image"/>: the .elf, or an image next to
+    /// it): its ELF loaded by QEMU itself when every segment is in the chip's internal RAM, which is quick (no ROM: the
+    /// ESP32's waits about 300 ms of QEMU's time, slowly under -icount); else the ROM boots the flash, the ROM-direct ESP
+    /// image (Name.rom.bin) at its boot offset, or <paramref name="image"/> itself when it is a flash image.
+    /// </summary>
+    public static QemuOptions OptionsFor(QemuMachine machine, string image)
+    {
+        var elf = image.EndsWith(".elf", StringComparison.OrdinalIgnoreCase) ? image : Path.ChangeExtension(image, ".elf");
+        if (!File.Exists(elf))
+        {
+            throw new ArgumentException($"'{image}' has no ELF next to it ('{elf}'): QEMU's runs need its entry and its stops.");
+        }
+
+        if (ElfFile.Read(elf).Segments.All(segment => machine.InRam(segment.VirtualAddress,
+            segment.VirtualAddress + (uint)Math.Max(segment.Data.Length, segment.MemorySize))))
+        {
+            return new QemuOptions { Machine = machine, Kernel = elf };
+        }
+
+        var rom = Path.ChangeExtension(elf, ".rom.bin");
+        var flash = File.Exists(rom) ? rom
+            : image.EndsWith(".elf", StringComparison.OrdinalIgnoreCase) ? Path.ChangeExtension(elf, ".bin")
+            : image;
+        return new QemuOptions { Machine = machine, Flash = flash, Symbols = elf };
+    }
+
+    /// <summary>A path in one of QEMU's options, its commas doubled.</summary>
+    private static string Option(string path) => path.Replace(",", ",,", StringComparison.Ordinal);
+}

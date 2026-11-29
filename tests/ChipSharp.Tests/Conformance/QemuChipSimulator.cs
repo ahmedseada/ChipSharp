@@ -1,0 +1,72 @@
+using ChipSharp.Tests.Qemu;
+
+namespace ChipSharp.Tests.Conformance;
+
+/// <summary>
+/// The ESP32-DevKitC (esp32-devkitc) and the ESP32-S3-DevKitC-1 (esp32s3-devkitc) a second time, in Espressif's QEMU
+/// (<see cref="XtensaQemu"/>): the simulator of their CPU, ROM, boot and UARTs that ChipSharp did not write, next to
+/// chipsim's (<see cref="EspXtensaChipSimulator"/>, whose pins and tolerances these are). Its cases are named
+/// "esp32-devkitc+qemu" and "esp32s3-devkitc+qemu", and are only those that see the console alone: QEMU models no GPIO (a
+/// pin's level reads 0, its changes are seen nowhere), nor the ADCs, PWM outputs or the devices the suite puts on the buses.
+/// The build's ELF runs as QEMU loads it, or its flash image as the ROM boots it (<see cref="XtensaQemu.OptionsFor"/>);
+/// UART0 is serial port 0 and the console, UART1 and UART2 ports 1 and 2. The S3's USB Serial/JTAG is a stub in QEMU that
+/// reads 0: while the S3's console is that port (chipsim's port 1), its console cases are chipsim's. Skipped, saying why,
+/// until the board's runtime implements the hardware contract.
+/// </summary>
+internal sealed class QemuChipSimulator(QemuMachine machine, ChipSimulator chipsim) : ChipSimulator(machine.Target)
+{
+    /// <summary>The conformance cases that see only the console, which QEMU runs.</summary>
+    private static readonly HashSet<string> ConsoleCases =
+    [
+        nameof(SerialConformanceTests.Console_writes_text_numbers_chars_bools_and_floats_as_dotnet_with_its_line_endings),
+        nameof(SerialConformanceTests.Console_Read_waits_for_each_char_of_the_input),
+    ];
+
+    public QemuMachine Machine { get; } = machine;
+
+    public override string CaseName => Target + "+qemu";
+
+    public override bool Runs(string test) => ConsoleCases.Contains(test);
+
+    public override string? Missing => XtensaTargets.Missing(Target);
+
+    public override string? MissingFor(string test, IReadOnlyList<string> needs) =>
+        Missing ?? (!Runs(test)
+            ? $"QEMU models no GPIO, ADC, PWM or bus devices of the {Machine.Name}: this case is chipsim's."
+            : chipsim.ConsolePort != 0
+                ? $"The {Machine.Name}'s console is its USB Serial/JTAG port, a stub in QEMU that reads 0: chipsim runs its console."
+                : null);
+
+    public override ChipPins Pins => chipsim.Pins;
+
+    public override ChipTolerances Tolerances => chipsim.Tolerances;
+
+    public override async Task<ChipRun> RunAsync(string image, ChipStimulus stimulus)
+    {
+        if (stimulus.Inputs.Count > 0 || stimulus.Analog.Count > 0 || stimulus.Devices.Count > 0)
+        {
+            throw new NotSupportedException("QEMU models no GPIO, ADC or bus devices: only serial input reaches its chips.");
+        }
+
+        var run = await XtensaQemu.RunAsync(XtensaQemu.OptionsFor(Machine, image) with
+        {
+            Milliseconds = stimulus.Milliseconds,
+            Sends = [.. stimulus.Sends.Select(send => new QemuSend(send.Port, send.Bytes, send.AtMilliseconds))],
+        });
+        return new ChipRun
+        {
+            Stop = run.Stop switch
+            {
+                QemuStop.Finished => ChipStop.Finished,
+                QemuStop.TimeUp => ChipStop.TimeUp,
+                _ => ChipStop.Failed,
+            },
+            Pins = [],
+            Serial = Enumerable.Range(0, XtensaQemu.UartCount).ToDictionary(uart => uart, run.UartOf),
+            BaudRates = new Dictionary<int, IReadOnlyList<int>>(),
+            Bus = [],
+            Pwm = [],
+            Output = run.ToString(),
+        };
+    }
+}
