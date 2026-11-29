@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "author": "ChipSharp",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-s3-devkitc-1",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "red",
+      "top": 10,
+      "left": -80,
+      "attrs": {
+        "color": "red",
+        "label": "4"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "yellow",
+      "top": 55,
+      "left": -80,
+      "attrs": {
+        "color": "yellow",
+        "label": "5"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "green",
+      "top": 100,
+      "left": -80,
+      "attrs": {
+        "color": "green",
+        "label": "6"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "heartbeat",
+      "top": 60,
+      "left": -150,
+      "attrs": {
+        "color": "blue",
+        "label": "7"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn",
+      "top": 170,
+      "left": -130,
+      "attrs": {
+        "color": "green",
+        "label": "cross",
+        "bounce": "0"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "esp:4",
+      "red:A",
+      "red",
+      []
+    ],
+    [
+      "esp:5",
+      "yellow:A",
+      "gold",
+      []
+    ],
+    [
+      "esp:6",
+      "green:A",
+      "green",
+      []
+    ],
+    [
+      "esp:7",
+      "heartbeat:A",
+      "blue",
+      []
+    ],
+    [
+      "esp:9",
+      "btn:2.r",
+      "blue",
+      []
+    ],
+    [
+      "red:C",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "yellow:C",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "green:C",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "heartbeat:C",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "btn:1.l",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "esp:TX",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "esp:RX",
+      "$serialMonitor:TX",
+      "",
+      []
+    ]
+  ],
+  "dependencies": {}
+}

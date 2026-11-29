@@ -164,9 +164,10 @@ public sealed class Esp32ExampleTests(ITestOutputHelper output) : IDisposable
 
     /// <summary>
     /// What the Pico's PicoTrafficLightLcd prints in its simulator (rp2040js, the owner's simulate.ps1: the button pressed
-    /// at 2.5 s, 15.5 s run), and so the Uno's, the STM8's, the CH32V003's and the ESP32-C5's traffic lights.
+    /// at 2.5 s, 15.5 s run), and so the Uno's, the STM8's, the CH32V003's and the ESP32-C5's traffic lights (the ESP32-S3's
+    /// test takes them too).
     /// </summary>
-    private static readonly string[] PicoConsole =
+    internal static readonly string[] PicoConsole =
     [
         "road : 1",
         "    green 4",
