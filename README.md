@@ -2593,6 +2593,47 @@ The Uno's, avr8js 0.21.1, ends a fast PWM pulse one count of its timer early (at
 OCR + 1), and moves a timer's edge by a clock cycle when the program reads the timer at its count; the Uno's PWM tests
 allow for both. Its TWI takes no time on the bus: the I2C transfers' timing is the program's own.
 
+### Espressif's QEMU: the ESP32 and the ESP32-S3
+
+The Xtensa chips' CPU, ROM, boot and UARTs are checked in a simulator ChipSharp did not write: Espressif's QEMU
+(`qemu-system-xtensa`, machines `esp32` and `esp32s3`, with the chips' ROM images; `CHIPSHARP_ESP_QEMU`, the PATH or
+`D:\Tools\esp-qemu\qemu\bin`), run by `tests/ChipSharp.Tests/Qemu/XtensaQemu.cs` (`-Area qemu` runs its tests and every
+test that runs in it). The tests' own programs are C built with esp-clang (`CHIPSHARP_ESP_CLANG` or
+`D:\Tools\esp-clang`); without QEMU or esp-clang they are skipped, saying why.
+
+- **Loading.** An ELF whose segments are all in the chip's RAM QEMU loads itself (`-kernel`: no ROM, the CPU starts at
+  the entry with the reset state, a1 not set), which is quick; anything else is a flash image the chip's ROM boots: a
+  full one (2, 4, 8 or 16 MB, as `esptool merge-bin` makes it) or an ESP image, which the runner puts at the ROM's boot
+  offset (0x1000, 0x0). QEMU has no ESP-IDF bootloader, so `Name.rom.bin` is what boots there, not `Name.bin`.
+- **The console.** The three UARTs are sockets both ways (bytes sent reach the receiver at their simulated time); a
+  breakpoint at the ELF's entry marks where the program's output starts, what UART0 said before being the ROM's
+  (`rst:0x1 (POWERON_RESET),boot:0x12 ...`, `entry 0x...`). QEMU sends a byte at once, whatever the baud rate. The S3's
+  USB Serial/JTAG is a stub that reads 0 there: a console on it would wait for ever, so the S3's is UART0.
+- **The stops**, as the hardware contract has them, through QEMU's gdbstub: breakpoints at the WAITIs of
+  `chipsharp_halt` (found by decoding it, and what it calls, CALLn or L32R and CALLXn) end the run as finished when
+  nothing can wake the CPU there: the WAITI masks the interrupts (level 5 or more), INTENABLE is 0, or, events running
+  on, the CPUs sleep there with no timer set; at the BREAKs of `chipsharp_halt_failure` as failed when PS.INTLEVEL is
+  below the debug level 6 (a BREAK at level 15 is passed over, on the chip as in QEMU, and the runner says so); a reset
+  (a watchdog, `RTC_CNTL` SW_SYS_RST) ends QEMU (`-no-reboot`).
+- **Time.** `-icount shift=2,align=off,sleep=off`: 4 ns of QEMU's time an instruction, the same instructions every
+  run; a CPU in WAITI skips to its next timer, and with none the run ends at once (asleep for good). The limit is
+  simulated time from the entry (QMP's instruction count, read every 20 ms), and a wall clock limit (3 minutes) stands
+  behind it. The S3's QEMU runs its APP CPU from reset, which would count in that time: the runner parks it in a WAITI.
+  Loops that read registers are slow under `-icount` (the ESP32's ROM spends about 300 ms of QEMU's time on its way to
+  the program, 75 million instructions at shift 2, some 10 s): its flash boots are run at shift 6.
+- **What QEMU does not model** (the cases that need it run in chipsim's Xtensa core): GPIO (only the strapping
+  register: a pin driven reads 0 and its level is seen nowhere), the IO MUX, the ADCs and touch, RMT, PCNT, I2S, the RTC
+  watchdog; on the S3 also I2C, SPI2/3, LEDC, MCPWM, USB (reads 0, writes dropped). It models the CPUs, the ROMs, the
+  flash and its cache, eFuses, the interrupt matrix, the timer groups and their watchdogs, RTC_CNTL, the UARTs, the
+  crypto blocks, TWAI and SD/MMC; on the ESP32 the FRC timers, I2C (a TMP105 at 0x48), SPI and LEDC's registers, on the
+  S3 SYSTIMER and GDMA. Neither chip's SRAM buses alias in QEMU as they do on the chips. `QemuModelTests` checks the list.
+- **In the suites**: the conformance adapters `esp32-devkitc` and `esp32s3-devkitc` run the console's cases in QEMU
+  (the pin cases are chipsim's), and the backend conformance suite runs the corpus on both boards in QEMU, the console
+  on UART0; both are skipped, saying why, until the boards' runtimes implement the hardware contract. Meanwhile samples
+  built from C# with the xtensa runtime and a console of the tests' own on UART0 run there from reset to the runtime's
+  halt, and print what .NET prints. The image tests boot ESP-IDF's bootloader and app through the same runner, without
+  an ELF, until UART0 says what they wait for.
+
 ### Measurements
 
 The test project is also a command that measures every program of the corpora, and every example on its own chip, on

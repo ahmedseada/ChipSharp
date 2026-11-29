@@ -7,7 +7,7 @@ namespace ChipSharp.Tests.Backends;
 /// <summary>
 /// A target the backend conformance suite builds every program for (<see cref="BackendConformanceTests"/>): the PC through
 /// one of ChipSharp's code generators, or a chip through one, run in its simulator. <paramref name="Chip"/> is the
-/// simulator's name for the chip (chipsim's pfs154, stm8s103, esp32c5, ch32v003), null for the PC.
+/// simulator's name for the chip (chipsim's pfs154, stm8s103, esp32c5, ch32v003; QEMU's qemu:esp32, qemu:esp32s3), null for the PC.
 /// </summary>
 internal sealed record BackendTarget(string Name, string Backend, string? Chip)
 {
@@ -67,6 +67,12 @@ internal static class BackendTargets
         // the CH32V003 (M5): the llvm code generator for riscv32 with the ilp32e ABI, the riscv32e and ch32v003 runtimes,
         // in chipsim's ch32v003 (the console is USART1)
         new("ch32v003-evt", "llvm", "ch32v003"),
+
+        // the ESP32 and the ESP32-S3 (Xtensa): the llvm code generator for xtensa and their runtimes, built as chipsharp
+        // build builds them, run in Espressif's QEMU (the console is UART0), skipped with the reason until the runtimes
+        // implement the hardware contract
+        new("esp32-devkitc+qemu", "llvm", "qemu:esp32") { Target = "esp32-devkitc" },
+        new("esp32s3-devkitc+qemu", "llvm", "qemu:esp32s3") { Target = "esp32s3-devkitc" },
     ];
 
     public static BackendTarget Get(string name) => All.Single(target => target.Name == name);

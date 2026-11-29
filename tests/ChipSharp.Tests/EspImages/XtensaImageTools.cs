@@ -4,36 +4,27 @@ using ChipSharp.Image.Esp;
 using ChipSharp.Targets;
 using ChipSharp.Tests.Build;
 using ChipSharp.Tests.Esp32c5;
+using ChipSharp.Tests.Qemu;
 using Xunit.Sdk;
 
 namespace ChipSharp.Tests.EspImages;
 
 /// <summary>
-/// The tools the tests of the ESP32's and the ESP32-S3's images use, as this machine has them: Espressif's clang with the
-/// Xtensa target and its ld.lld (D:\Tools\esp-clang), which build tiny test programs from assembly, and Espressif's QEMU
-/// (D:\Tools\esp-qemu), whose ESP32 and ESP32-S3 machines boot a whole flash image with the chips' own ROMs. Each is null
-/// when missing, and the attributes below skip their tests then, with the reason.
+/// The tools the tests of the ESP32's and the ESP32-S3's images use, as this machine has them (found as
+/// <see cref="QemuTools"/> finds them): Espressif's clang with the Xtensa target and its ld.lld, which build tiny test
+/// programs from assembly, and Espressif's QEMU, whose ESP32 and ESP32-S3 machines boot a whole flash image with the chips'
+/// own ROMs (<see cref="XtensaQemu"/> runs it). Each is null when missing, and the attributes below skip their tests then,
+/// with the reason.
 /// </summary>
 internal static class XtensaImageTools
 {
-    private const string EspClang = @"D:\Tools\esp-clang";
-
     /// <summary>esp-clang's clang (--target=xtensa-esp-elf -mcpu=esp32 or esp32s3).</summary>
-    public static string? Clang { get; } = Existing(Path.Combine(EspClang, "esp-clang", "bin", "clang.exe"));
+    public static string? Clang { get; } = QemuTools.EspClang;
 
     /// <summary>esp-clang's ld.lld, which links Xtensa.</summary>
-    public static string? Lld { get; } = Existing(Path.Combine(EspClang, "esp-lld", "bin", "ld.lld.exe"))
-        ?? Existing(Path.Combine(EspClang, "esp-clang", "bin", "ld.lld.exe"));
+    public static string? Lld { get; } = Existing(QemuTools.EspLld);
 
-    /// <summary>Espressif's QEMU for Xtensa (machines esp32 and esp32s3), from its folder or the PATH.</summary>
-    public static string? Qemu { get; } = Existing(@"D:\Tools\esp-qemu\qemu\bin\qemu-system-xtensa.exe")
-        ?? (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
-            .Select(folder => Path.Combine(folder.Trim('"'), OperatingSystem.IsWindows() ? "qemu-system-xtensa.exe" : "qemu-system-xtensa"))
-            .FirstOrDefault(File.Exists);
-
-    public static string? MissingToolchain => Clang is null || Lld is null
-        ? $"Espressif's clang and ld.lld for Xtensa were not found (in {EspClang})."
-        : null;
+    public static string? MissingToolchain => QemuTools.MissingEspClang.Value;
 
     /// <summary>
     /// Prebuilt ESP-IDF second-stage bootloaders, one folder per source and chip (<see cref="IdfBootloader.File"/>), and
@@ -55,91 +46,21 @@ internal static class XtensaImageTools
 
     /// <summary>
     /// Boots <paramref name="flash"/> in QEMU's machine for the chip (esp32, esp32s3) until UART0 has said one of
-    /// <paramref name="until"/> (30 s at most), and returns what it said.
+    /// <paramref name="until"/> (30 s at most), and returns what it said: a run of <see cref="XtensaQemu"/> without an ELF
+    /// (the ROM, ESP-IDF's bootloader and its app are all the program), on the wall clock's time as on the chip's.
     /// </summary>
-    public static string Boot(string chip, string flash, params string[] until) =>
-        string.Concat(BootLines(chip, flash, null, TimeSpan.FromSeconds(30), until).Select(line => line.Text + Environment.NewLine));
-
-    /// <summary>
-    /// Boots <paramref name="flash"/> in QEMU's machine for the chip until UART0 has said one of <paramref name="until"/>
-    /// (<paramref name="limit"/> at most): each line UART0 said (UTF-8) and when it came, in seconds from QEMU's start, on
-    /// the PC's clock. <paramref name="input"/>, when given, goes to UART0's RX (QEMU's stdin) once UART0 has said its
-    /// After text.
-    /// </summary>
-    public static IReadOnlyList<(double Seconds, string Text)> BootLines(string chip, string flash, (string After, string Text)? input,
-        TimeSpan limit, params string[] until)
+    public static string Boot(string chip, string flash, params string[] until)
     {
-        var start = new ProcessStartInfo(Qemu!)
+        var run = Task.Run(() => XtensaQemu.RunAsync(new QemuOptions
         {
-            RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true, UseShellExecute = false,
-            CreateNoWindow = true, StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8,
-        };
-        foreach (var argument in new[] { "-nographic", "-machine", chip, "-drive", $"file={flash},if=mtd,format=raw", "-serial", "mon:stdio" })
-        {
-            start.ArgumentList.Add(argument);
-        }
-
-        var lines = new List<(double, string)>();
-        var printed = new StringBuilder();
-        var clock = Stopwatch.StartNew();
-        using var process = Process.Start(start)!;
-        void Received(string? line)
-        {
-            if (line is null)
-            {
-                return;
-            }
-
-            lock (printed)
-            {
-                lines.Add((clock.Elapsed.TotalSeconds, line));
-                printed.AppendLine(line);
-            }
-        }
-
-        process.OutputDataReceived += (_, e) => Received(e.Data);
-        process.ErrorDataReceived += (_, e) => Received(e.Data);
-        process.BeginOutputReadLine();
-        process.BeginErrorReadLine();
-        var sent = input is null;
-        try
-        {
-            while (clock.Elapsed < limit && !process.HasExited)
-            {
-                lock (printed)
-                {
-                    var text = printed.ToString();
-                    if (until.Any(expected => text.Contains(expected, StringComparison.Ordinal)))
-                    {
-                        break;
-                    }
-
-                    if (!sent && text.Contains(input!.Value.After, StringComparison.Ordinal))
-                    {
-                        var bytes = Encoding.UTF8.GetBytes(input.Value.Text);
-                        process.StandardInput.BaseStream.Write(bytes);
-                        process.StandardInput.BaseStream.Flush();
-                        sent = true;
-                    }
-                }
-
-                Thread.Sleep(20);
-            }
-        }
-        finally
-        {
-            if (!process.HasExited)
-            {
-                process.Kill(entireProcessTree: true);
-            }
-
-            process.WaitForExit();
-        }
-
-        lock (printed)
-        {
-            return [.. lines];
-        }
+            Machine = QemuMachine.Get(chip),
+            Flash = flash,
+            Until = until,
+            IcountShift = null,
+            Milliseconds = 30_000,
+            WallClock = TimeSpan.FromSeconds(30),
+        })).GetAwaiter().GetResult();
+        return Encoding.UTF8.GetString(run.Boot) + run.Text;
     }
 
     /// <summary>Runs a program and returns its exit code and what it printed (both streams).</summary>
@@ -377,9 +298,9 @@ public sealed class XtensaQemuTheoryAttribute : TheoryAttribute
         {
             Skip = "esptool was not found (CHIPSHARP_ESPTOOL, the PATH, D:\\Tools\\esptool\\Scripts, py -m esptool).";
         }
-        else if (XtensaImageTools.Qemu is null)
+        else if (QemuTools.MissingQemu.Value is { } qemu)
         {
-            Skip = "Espressif's QEMU (qemu-system-xtensa) was not found (D:\\Tools\\esp-qemu, the PATH).";
+            Skip = qemu;
         }
     }
 }
