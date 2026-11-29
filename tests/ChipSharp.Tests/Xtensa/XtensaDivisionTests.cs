@@ -1,3 +1,10 @@
+using System.Text.RegularExpressions;
+using ChipSharp.Abstractions;
+using ChipSharp.Backend.Llvm;
+using ChipSharp.Frontend.Analysis;
+using ChipSharp.Frontend.Il;
+using ChipSharp.Frontend.Lowering;
+using ChipSharp.Tests.Llvm;
 using ChipSharp.Tests.Support;
 
 namespace ChipSharp.Tests.Xtensa;
@@ -111,5 +118,63 @@ public sealed class XtensaDivisionTests : IDisposable
         var ir = File.ReadAllText(Path.ChangeExtension(program.Elf, ".ll"));
         Assert.Contains("asm sideeffect \"\", \"=r,0\"(i32", ir, StringComparison.Ordinal);
         Assert.Contains("asm sideeffect \"\", \"=r,0\"(i64", ir, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Divisions by values (four: int / and %, uint /, long /) and by constants (four), whose IR on each target
+    /// <see cref="Pins"/> counts.
+    /// </summary>
+    private const string Mixed = """
+        class Program
+        {
+            static volatile int a = 1000, b = 7;
+            static volatile uint ua = 1000, ub = 7;
+            static long la = 1000, lb = 7;
+            static int sink;
+
+            static void Main()
+            {
+                int x = a, y = b;
+                uint ux = ua, uy = ub;
+                long lx = la, ly = lb;
+                sink = x / y + x % y + (int)(ux / uy) + (int)(lx / ly);
+                sink += x / 10 + x % 16 + (int)(ux % 3u) + (int)(lx % 100);
+            }
+        }
+        """;
+
+    /// <summary>The asm pins of each width in the IR of <see cref="Mixed"/> for <paramref name="target"/>, and its divisions.</summary>
+    private static (int I32, int I64, string Ir) Pins(TargetDescription target)
+    {
+        var assembly = CSharpCompiler.Compile([Mixed], [typeof(ChipSharp.Hardware.Pin).Assembly.Location], "Mixed");
+        var module = IlToTir.Lower(WholeProgramPass.Analyze(IlAssembly.Load(assembly, "Mixed.dll"), target));
+        var ir = string.Concat(new LlvmCodeGenerator().Generate(module, target.WithoutHeap()).Files
+            .Where(file => file.FileName.EndsWith(".ll", StringComparison.Ordinal)).Select(file => file.Content));
+        int Count(string type) => Regex.Count(ir, $@"asm sideeffect """", ""=r,0""\({type} ");
+        return (Count("i32"), Count("i64"), ir);
+    }
+
+    [Fact]
+    public void Only_a_division_by_a_value_on_Xtensa_takes_its_divisor_through_the_asm()
+    {
+        // on both boards: the three 32-bit divisions by a value and the 64-bit one, not the four by constants, which
+        // stay divisions by the constant for LLVM's multiplications by the reciprocal
+        foreach (var board in XtensaBuild.Boards)
+        {
+            var (i32, i64, ir) = Pins(XtensaBuild.Board(board));
+            Assert.True((i32, i64) == (3, 1), $"{board}: {i32} 32-bit and {i64} 64-bit pins:\n{ir}");
+            foreach (var constant in (string[])[", 10\n", ", 16\n", ", 3\n", ", 100\n"])
+            {
+                Assert.Matches($@"= (s|u)(div|rem) i(32|64) %[\w.]+{Regex.Escape(constant)}", ir);
+            }
+        }
+
+        // a core whose division does not trap (RISC-V's DIV, a PC's IDIV, which LLVM never speculates), or that has
+        // none (the Cortex-M0+): no pin
+        foreach (var target in (TargetDescription[])[LlvmTargets.Riscv32, LlvmTargets.Pico, LlvmTargets.Host])
+        {
+            var (i32, i64, ir) = Pins(target);
+            Assert.True((i32, i64) == (0, 0), $"{target.Name}: {i32} 32-bit and {i64} 64-bit pins:\n{ir}");
+        }
     }
 }
