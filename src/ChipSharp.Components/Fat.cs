@@ -63,7 +63,7 @@ namespace ChipSharp.Components;
 /// over any struct that implements the interface (the tests' disk images).
 /// </para>
 /// </remarks>
-/// <typeparam name="TDevice">The device's type: <c>SdCard</c>, or a test's own.</typeparam>
+/// <typeparam name="TDevice">The device's type: <see cref="SdCard"/>, or a test's own.</typeparam>
 public ref struct Fat<TDevice> where TDevice : struct, IBlockDevice
 {
     // a FAT entry as Link gives it, FAT16's widened to FAT32's: 0 is free, 2 to Clusters + 1 the next cluster
@@ -210,8 +210,7 @@ public ref struct Fat<TDevice> where TDevice : struct, IBlockDevice
             return false;
         }
 
-        Span<byte> name = stackalloc byte[11];
-        int at = Locate(path, out _, name);
+        int at = Locate(path, out _, out _);
         if (at < 0)
         {
             return false;
@@ -460,8 +459,7 @@ public ref struct Fat<TDevice> where TDevice : struct, IBlockDevice
             return false;
         }
 
-        Span<byte> name = stackalloc byte[11];
-        int at = Locate(path, out _, name);
+        int at = Locate(path, out _, out _);
         if (at < 0)
         {
             return false;
@@ -483,8 +481,7 @@ public ref struct Fat<TDevice> where TDevice : struct, IBlockDevice
             return false;
         }
 
-        Span<byte> name = stackalloc byte[11];
-        int at = Locate(path, out var directory, name);
+        int at = Locate(path, out var directory, out var name);
         if (at < 0)
         {
             return false;
@@ -555,8 +552,7 @@ public ref struct Fat<TDevice> where TDevice : struct, IBlockDevice
             return false;
         }
 
-        Span<byte> name = stackalloc byte[11];
-        int at = Locate(path, out var directory, name);
+        int at = Locate(path, out var directory, out var name);
         if (at >= 0)
         {
             _error = FatError.Exists;
@@ -581,8 +577,8 @@ public ref struct Fat<TDevice> where TDevice : struct, IBlockDevice
         }
 
         // Zero left the cluster's first block in the buffer; ".." is the parent's first cluster, 0 for the root
-        Fill(0, Fat.Dots.Slice(0, 11), Directory, cluster);
-        Fill(32, Fat.Dots.Slice(11, 11), Directory, directory.Start);
+        Fill(0, FatName.Dot, Directory, cluster);
+        Fill(32, FatName.DotDot, Directory, directory.Start);
         at = At(directory);
         if (at < 0)
         {
@@ -610,8 +606,7 @@ public ref struct Fat<TDevice> where TDevice : struct, IBlockDevice
             return true;
         }
 
-        Span<byte> name = stackalloc byte[11];
-        int at = Locate(path, out _, name);
+        int at = Locate(path, out _, out _);
         if (at < 0)
         {
             return false;
@@ -1181,8 +1176,7 @@ public ref struct Fat<TDevice> where TDevice : struct, IBlockDevice
             return false;
         }
 
-        Span<byte> name = stackalloc byte[11];
-        int at = Locate(path, out var directory, name);
+        int at = Locate(path, out var directory, out var name);
         uint cut = 0;
         if (at >= 0)
         {
@@ -1247,7 +1241,7 @@ public ref struct Fat<TDevice> where TDevice : struct, IBlockDevice
     }
 
     /// <summary>Writes a new entry at <paramref name="at"/>: the name, the attributes, the cluster, size 0 and <see cref="Time"/> for each time.</summary>
-    private void Fill(int at, scoped ReadOnlySpan<byte> name, byte attributes, uint cluster)
+    private void Fill(int at, FatName name, byte attributes, uint cluster)
     {
         _sector.Slice(at, 32).Clear();
         name.CopyTo(_sector.Slice(at));
@@ -1370,7 +1364,7 @@ public ref struct Fat<TDevice> where TDevice : struct, IBlockDevice
     /// <paramref name="name"/> its 11 bytes; -2 on a failure (<see cref="FatError.BadName"/>,
     /// <see cref="FatError.NotFound"/> for a directory before it, <see cref="FatError.NotADirectory"/>, ...).
     /// </summary>
-    private int Locate(scoped ReadOnlySpan<char> path, out FatDirectory directory, scoped Span<byte> name)
+    private int Locate(scoped ReadOnlySpan<char> path, out FatDirectory directory, out FatName name)
     {
         directory = default;
         int start = path.Length > 0 && (path[0] == '/' || path[0] == '\\') ? 1 : 0;
@@ -1382,7 +1376,7 @@ public ref struct Fat<TDevice> where TDevice : struct, IBlockDevice
                 end++;
             }
 
-            if (!Fat.ShortName(path.Slice(start, end - start), name))
+            if (!FatName.Parse(path.Slice(start, end - start), out name))
             {
                 _error = FatError.BadName;
                 return -2;
@@ -1390,7 +1384,7 @@ public ref struct Fat<TDevice> where TDevice : struct, IBlockDevice
 
             int at;
             while ((at = Following(ref directory)) >= 0
-                && ((_sector[at + 11] & Label) != 0 || !_sector.Slice(at, 11).SequenceEqual(name)))
+                && ((_sector[at + 11] & Label) != 0 || !name.Is(_sector.Slice(at, 11))))
             {
             }
 
@@ -1528,11 +1522,57 @@ public static class Fat
         return true;
     }
 
-    // the names of a directory's first two entries, "." and "..", each 11 bytes
-    internal static ReadOnlySpan<byte> Dots => ".          ..         "u8;
-
     // the printable ASCII an 8.3 name may not have (fatgen103 "FAT Directory Structure"): a second dot among them
     private static ReadOnlySpan<byte> Illegal => "\"*+,./:;<=>?[\\]|"u8;
 
     private static int Within(int value, int low, int high) => value < low ? low : value > high ? high : value;
+}
+
+/// <summary>
+/// The 11 bytes of an 8.3 name, as a directory entry has them, kept as three numbers: a volume's method passes it to
+/// another of its methods, which a span made in a method of a ref struct cannot be (ChipSharp keeps such a span in its
+/// method), and an array in a struct needs a heap.
+/// </summary>
+internal readonly struct FatName
+{
+    // bytes 0 to 3, 4 to 7, and 8 to 10
+    private readonly uint _a, _b, _c;
+
+    private FatName(uint a, uint b, uint c)
+    {
+        _a = a;
+        _b = b;
+        _c = c;
+    }
+
+    /// <summary>".", the name of a directory's first entry (itself).</summary>
+    public static FatName Dot => new(0x2020202E, 0x20202020, 0x202020);
+
+    /// <summary>"..", the name of its second (its parent).</summary>
+    public static FatName DotDot => new(0x20202E2E, 0x20202020, 0x202020);
+
+    /// <summary><paramref name="text"/> as an 8.3 name (<see cref="Fat.ShortName"/>): true when it is one.</summary>
+    public static bool Parse(ReadOnlySpan<char> text, out FatName name)
+    {
+        Span<byte> bytes = stackalloc byte[12];
+        bytes[11] = 0;
+        bool valid = Fat.ShortName(text, bytes);
+        name = new FatName(BinaryPrimitives.ReadUInt32LittleEndian(bytes), BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(4)),
+            BinaryPrimitives.ReadUInt32LittleEndian(bytes.Slice(8)));
+        return valid;
+    }
+
+    /// <summary>Whether the first 11 of <paramref name="entry"/>'s bytes are this name.</summary>
+    public bool Is(ReadOnlySpan<byte> entry) => BinaryPrimitives.ReadUInt32LittleEndian(entry) == _a
+        && BinaryPrimitives.ReadUInt32LittleEndian(entry.Slice(4)) == _b
+        && (BinaryPrimitives.ReadUInt16LittleEndian(entry.Slice(8)) | (uint)entry[10] << 16) == _c;
+
+    /// <summary>Writes the name into the first 11 bytes of <paramref name="entry"/>.</summary>
+    public void CopyTo(Span<byte> entry)
+    {
+        BinaryPrimitives.WriteUInt32LittleEndian(entry, _a);
+        BinaryPrimitives.WriteUInt32LittleEndian(entry.Slice(4), _b);
+        BinaryPrimitives.WriteUInt16LittleEndian(entry.Slice(8), (ushort)_c);
+        entry[10] = (byte)(_c >> 16);
+    }
 }
