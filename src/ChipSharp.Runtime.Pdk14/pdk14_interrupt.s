@@ -10,7 +10,8 @@
 ; no other.
 ;
 ;   chipsharp_pdk14_interrupt         the handler
-;   chipsharp_pdk14_in_interrupt      1 while it runs, else 0
+;   chipsharp_pdk14_in_interrupt      1 while it runs, else 0; and while the program has interrupts off (a chip
+;                                     runtime's Interrupts.Off sets it, Restore clears it)
 ;   chipsharp_pdk14_interrupts_back   what a function of the runtime ends a disgint with: interrupts on again (engint),
 ;                                     unless the handler runs (it called the function): they stay off until its reti
 

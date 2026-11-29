@@ -78,7 +78,10 @@
     "timers": 3,                  // T16 (16-bit), TM2 and TM3 (8-bit, with PWM); and the three PWM generators
     "comparator": true,
     "clock": true,                // a clock for DateTime.Now and Stopwatch: T16's microseconds, 2^48 of them
-    "wifi": false                 // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
+    "wifi": false,                 // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
+    // no Pin.PulseIn, which chipsharp check refuses: the runtime is PDK14 assembly at the board's 2 MHz (half a
+    // microsecond an instruction), where a loop of the pin, T16 and a 32-bit count would take microseconds a turn
+    "pulseIn": false
   },
   "pinFunctions": {
     // the pins each can use: chipsharp check holds the pins a program gives as constants to these, and the runtime

@@ -2542,7 +2542,7 @@ only. `chipsharp check` enforces the rules, naming the place that breaks one:
 |---|---|
 | One `static void` method without parameters per event, and one for every event the program starts | The chip calls it with nothing to pass, and an event without a handler would stop the chip |
 | A static field shared with `Main` is `volatile`, and an `int`, `uint`, `bool`, ... (not a `long`, a `double` or a struct) | Otherwise `Main` may keep a copy and never see the change, or see half of it |
-| A handler does not wait (`Timing.Delay...`, `Console.Read`, `Console.ReadLine`) | The interrupt that ends the wait cannot come while a handler runs |
+| A handler does not wait (`Timing.Delay...`, `Console.Read`, `Console.ReadLine`, `Pin.PulseIn`) | The interrupt that ends the wait cannot come while a handler runs; a pulse's wait holds every other event back |
 | A handler makes no object (`new`, a box, text, a lambda, `+=` on an event) | The heap may be in the middle of an allocation or a collection |
 | A handler stores no object: no reference but `null` into a static field, an object, an array or through a `ref` | The collector may be half way through: an object moved to where it has already looked would be freed while in use. Read objects, store numbers and bools, keep references in locals |
 
@@ -2641,7 +2641,8 @@ drivers in plain C# over `ChipSharp.Hardware`, which ChipSharp compiles with the
 references (only what the program calls). A program references either or both.
 
 `ChipSharp.Hardware` is what a program references to use the chip: `Pin`, `Timing`, `Registers` and `[Interrupt]`
-(above), `Clock` (see [Date and time](#date-and-time)), and the serial ports, analog inputs, PWM outputs and buses below. Every method is static and takes numbers and
+(above), `Clock` (see [Date and time](#date-and-time)), `Interrupts` and the open-drain pins and pulses (see
+[below](#interrupts-off-open-drain-lines-and-pulses)), and the serial ports, analog inputs, PWM outputs and buses below. Every method is static and takes numbers and
 spans, so nothing allocates and a chip without a heap has them all; those that do not wait can be called from an
 interrupt handler. Each is set up before it is used, as a pin is with `Pin.Output`: `Uart.Open`, `Adc.Input`,
 `Pwm.Output`, a bus's `Open`. A port, pin, clock or mode the chip does not have is a mistake in the program:
@@ -2677,6 +2678,68 @@ ESP32-DevKitC GPIO 0-5, 12-19, 21-23, 25-27, 32-36 and 39, on the ESP32-S3-DevKi
 (see [ESP32 and ESP32-S3](#esp32-and-esp32-s3-xtensa)), on the Uno and the Nano 0 to 19, D0 to A5 (the Nano's A6 and
 A7, 20 and 21, are analog inputs only: see [Arduino Nano](#arduino-nano)).
 
+
+### Interrupts off, open-drain lines and pulses
+
+Some parts answer in slots of a few microseconds: a 1-Wire bus (a DS18B20) samples a bit within 15 µs of the fall
+that starts it, a DHT sensor's bits differ by 40 µs, an HC-SR04's echo is a pulse to time. Three things in
+`ChipSharp.Hardware` are for them, each a few instructions in the chip's runtime:
+
+```csharp
+int state = Interrupts.Off();              // every interrupt held back: no handler can stretch the slot
+Pin.Low(4);                                // a 1-Wire read slot: the line pulled low,
+Pin.Release(4);                            // let go (the bus's 4.7 kOhm pulls it up unless the device holds it low),
+bool bit = Pin.Read(4);                    // and sampled
+Interrupts.Restore(state);                 // back as they were
+
+int echo = Pin.PulseIn(15, true, 30_000);  // an HC-SR04's echo: microseconds high, 0 after 30 ms with none
+```
+
+| Call | What it does |
+|---|---|
+| `Interrupts.Off()` | Turns every interrupt of the chip off and returns how they were: a number to give `Restore` as it is |
+| `Interrupts.Restore(state)` | Puts them back as `state` says: on only when they were on, so an `Off` inside another, or in a handler, leaves them off |
+| `Pin.Low(pin)` | The pin drives low: `Pin.Output` then `Pin.Write(pin, false)`, never high on the way, in a few instructions |
+| `Pin.Release(pin)` | The pin lets go: `Pin.Input(pin, Pull.Up)`, in a few instructions; the line's own resistor does the work (the chip's pull-up is weak) |
+| `Pin.PulseIn(pin, high, timeoutMicroseconds)` | Arduino's `pulseIn`: waits for a pulse at that level to start (first for one already going on to end), times it until the pin leaves the level, and returns its microseconds; 0 when the timeout, counted from the call, passes first (or is 0 or less) |
+
+While interrupts are off no `[Interrupt]` method runs, nor the runtime's own handlers: an event that comes meanwhile
+runs once they are back, several of one event as one. The delays, the clock and the console's output go on working
+(each polls its timer or its port while interrupts are off; the RP2040's delays stop sleeping then), not what waits for
+an interrupt (`Console.Read`); a handler may call `Off` and `Restore` too. Keep them off for microseconds, a
+millisecond at most: a serial port loses the bytes past its hardware FIFO (one every 87 µs at 115200 baud), the timer
+event comes late, and on the Uno the clock counts one missed round of Timer1 (32.768 ms) at most, on the STM8S103 one
+of TIM1 (65.536 ms). `Pin.PulseIn` waits, so a
+handler cannot call it (`chipsharp check`: `an interrupt handler cannot time a pulse (Pin.PulseIn)`); it runs with
+interrupts on unless the program turns them off around it, and a handler that runs during the pulse makes it longer.
+The pins are the board's, as `Pin`'s: `check` holds a constant pin to the target's `"pinFunctions.pin"`, and the
+runtime ignores a number no pin has.
+
+How each chip does them (a program that never calls one links none of it: each is a function in a section of its own,
+or, on the STM8S103 and the PFS154, whose linker takes a module whole, a module or a file of its own):
+
+| Chip | `Interrupts.Off` / `Restore` | `Pin.Low` / `Release` | `Pin.PulseIn` |
+|---|---|---|---|
+| RP2040 (Pico) | PRIMASK (`cpsid i`), and back | SIO's latch and output enable; the pad written whole, with the pull-up | SIO's input and the timer's microseconds, read each turn |
+| ATmega328P (Uno, Nano) | SREG's I bit (`cli`), and back | PORTx and DDRx, the pin's port and bit from a table in flash (so is `Pin.Read`'s now) | PINx and Timer1's count, read each turn |
+| CH32V003 | mstatus.MIE, and back | as `Pin.Output`; `Release` a floating input first, then OUTDR high and the pull | INDR and SysTick's count, read each turn |
+| ESP32-C5, ESP32-S3 | the chip's mstatus.MIE or PS.INTLEVEL 3 (the Espressif layer's own pair), and back | the GPIO block's latch and enable, the IO MUX with the pull-up | GPIO_IN read 16 times between looks at SYSTIMER, which is read again at each edge |
+| ESP32 | PS.INTLEVEL 3, and back | as `Pin.Output`; `Release` with the IO MUX's or RTCIO's pull-up | GPIO_IN read 16 times between looks at TIMG0's timer 0, read again at each edge |
+| STM8S103F3 | CC's I1:I0 (`sim`), and back | ODR, DDR and CR1, the pin's mask from a table (so is `Pin.Read`'s now) | IDR and TIM1's count, read each turn |
+| PFS154 | `disgint`, and the runtime's byte that keeps its other functions from turning them back on; `engint` when they were on | `Low` is `Pin.Output`; `Release` PAC/PBC then PAPH/PBPH | none: `check` refuses it (`"pulseIn": false`) |
+| PC (host) | nothing to do: a PC program has no interrupts of its own (`Off` returns 0) | none: the PC has no pins (as for `Pin`'s other calls, the build stops at the link) | none: `check` refuses it |
+
+`Pin.PulseIn` is refused where the runtime does not time pulses, the target file's `"pulseIn"` (true on every chip
+but the PFS154): `Pin.PulseIn needs the runtime's timing of a pulse, and the target 'pfs154-bare' has none`. The
+PFS154's runtime is PDK14 assembly at the board's 2 MHz, half a microsecond an instruction, where a loop of the pin,
+T16 and a 32-bit count would take microseconds a turn; there, time a pulse in C# with `Pin.Read` and
+`Stopwatch.GetTimestamp()`.
+
+**Timing: to be measured.** What a slot takes on each chip (fall to release and fall to sample of a 1-Wire read slot,
+the aim being under 12 µs on the Uno, within the 15 µs the DS18B20 gives), how close `Pin.PulseIn` comes to a pulse's
+length, and how long `Off` and `Restore` take, are to be measured in the simulators (avr8js, rp2040js, chipsim) and on
+the boards. The calls exist for the 8-bit chips first: there `Pin.Output` and `Pin.Input` work out the pin's port and
+bit with shifts (a loop on those chips) and change each register apart, which a 1-Wire slot cannot afford.
 
 ### Serial ports (UART)
 

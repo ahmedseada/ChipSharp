@@ -337,7 +337,7 @@ public sealed class SerialAnalogCheckTests : IDisposable
         Assert.Equal("[26,27,28,29]", pico.Settings["pinFunctions"]!["adc"]!.ToJsonString());
         Assert.Equal(Enumerable.Range(0, 30),
             pico.Settings["pinFunctions"]!["pwm"]!.AsArray().Select(pin => pin!.GetValue<int>()));
-        Assert.Equal(new TargetInterrupt("uart", 26, null), Interrupts.ForTarget(pico)["uart"]);
+        Assert.Equal(new TargetInterrupt("uart", 26, null), ChipSharp.Frontend.Interrupts.ForTarget(pico)["uart"]);
         foreach (var name in new[] { "armv6m", "host" })
         {
             var target = Targets.Load(name);

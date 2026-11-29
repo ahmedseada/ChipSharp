@@ -84,7 +84,8 @@
     "eeprom": true,               // 640 bytes that keep their values without power
     "timers": 3,                  // TIM1, TIM2, TIM4
     "clock": true,                // a clock for DateTime.Now and Stopwatch: TIM1's count of microseconds
-    "wifi": false                 // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
+    "wifi": false,                 // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
+    "pulseIn": true               // Pin.PulseIn: IDR and TIM1's count, polled
   },
   "pinFunctions": {
     // the pins each peripheral can use without remapping (the option byte AFR): chipsharp check holds the pins a

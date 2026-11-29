@@ -102,6 +102,7 @@
     "consoleInput": true, // Console.Read and Console.ReadLine read it
     "uart": 1,            // serial ports for Uart: UART0, on GPIO11 TX and GPIO12 RX, the devkit's "UART" port (the bridge)
     "clock": true,        // a clock for DateTime.Now and Stopwatch: SYSTIMER's 64-bit count, 16 ticks a microsecond
+    "pulseIn": true,      // Pin.PulseIn: GPIO_IN polled, SYSTIMER's count at each edge
     "adc": 6,             // analog inputs for Adc: ADC1's channels 0-5 on GPIO1-GPIO6, 12 bits, and the temperature sensor
     "pwm": 6,             // PWM outputs: the LEDC's 6 channels on any pin, on up to 4 frequencies (its 4 timers)
     "i2c": true,          // ChipSharp.Hardware.I2c: the one I2C controller, bus 0 ("i2c" below)

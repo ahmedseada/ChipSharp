@@ -41,7 +41,8 @@
     "i2c": true,                  // ChipSharp.Hardware.I2c: the TWI, bus 0 on A4 and A5 ("i2c" below)
     "spi": true,                  // ChipSharp.Hardware.Spi: bus 0 on D13, D11 and D12 ("spi" below)
     "clock": true,                // a clock for DateTime.Now and Stopwatch: Timer1's count of half microseconds
-    "wifi": false                 // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
+    "wifi": false,                 // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
+    "pulseIn": true               // Pin.PulseIn: PINx and Timer1's count, polled
   },
   "pinFunctions": {
     // the pins each peripheral can use: chipsharp check holds the pins a program gives as constants to these, and the

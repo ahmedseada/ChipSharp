@@ -12,7 +12,11 @@
 //   ChipSharp_Runtime_Pin...           ChipSharp.Hardware.Pin: GPIO 0-19, 21-23, 25-27 and 32-39 through the GPIO matrix and
 //                                      the IO MUX, the RTC pads' pulls through RTCIO (other numbers are ignored; 34-39 are
 //                                      inputs only and have no pulls)
+//   ChipSharp_Runtime_PinLow, Release, Pin.Low and Pin.Release (the GPIO drives the pin low, or lets go and the pad
+//   ChipSharp_Runtime_PinPulseIn       pulls it up), Pin.PulseIn (GPIO_IN polled, timer 0's count at each edge)
 //   ChipSharp_Runtime_Delay...         ChipSharp.Hardware.Timing: the core sleeps (WAITI) until TIMG0's timer 0 alarm
+//                                      (polls its count while interrupts are masked)
+//   ChipSharp_Runtime_Interrupts...    ChipSharp.Hardware.Interrupts: PS.INTLEVEL 3, and back as it was
 //   ChipSharp_Runtime_Clock...         the clock (DateTime.Now, Clock.Start) and the uptime (Stopwatch,
 //                                      Environment.TickCount): TIMG0's timer 0, 8 ticks a microsecond
 //   ChipSharp_Runtime_Register...      ChipSharp.Hardware.Registers: 32-bit reads and writes of any address
@@ -330,6 +334,105 @@ chipsharp_i32 ChipSharp_Runtime_PinRead(chipsharp_i32 pin)
     return (chipsharp_i32)((ESP32_GPIO_IN(ESP32_BANK(pin)) >> ((unsigned int)pin & 31u)) & 1u);
 }
 
+// ---- Open drain and pulses ---------------------------------------------------------------------------------------
+
+// Pin.Low: as PinOutput (the latch low, the pad the GPIO's with its pulls as they were, the simple GPIO output, then
+// GPIO_ENABLE's bit). GPIO 34-39 have no output driver: ignored.
+void ChipSharp_Runtime_PinLow(chipsharp_i32 pin)
+{
+    const struct esp32_pad *pad = chipsharp_esp32_pad(pin);
+    if (pad == 0 || pin >= ESP32_FIRST_INPUT_ONLY)
+    {
+        return;
+    }
+
+    unsigned int bank = ESP32_BANK(pin);
+    unsigned int bit = ESP32_BIT(pin);
+    ESP32_GPIO_OUT_CLEAR(bank) = bit;
+    select_gpio(pad, 0);
+    ESP32_GPIO_OUT_SEL(pin) = ESP32_SIMPLE_GPIO_OUTPUT;
+    ESP32_GPIO_ENABLE_SET(bank) = bit;
+}
+
+// Pin.Release: GPIO_ENABLE's bit cleared first (the pin lets go), then the pad the GPIO's with the pull-up only: an RTC
+// pad's in RTCIO (RUE), any other's in IO_MUX (FUN_WPU), as PinInputPull. GPIO 34-39 have no pulls: an input.
+void ChipSharp_Runtime_PinRelease(chipsharp_i32 pin)
+{
+    const struct esp32_pad *pad = chipsharp_esp32_pad(pin);
+    if (pad == 0)
+    {
+        return;
+    }
+
+    ESP32_GPIO_ENABLE_CLEAR(ESP32_BANK(pin)) = ESP32_BIT(pin);
+    if (pin < ESP32_FIRST_INPUT_ONLY)
+    {
+        ESP32_GPIO_OUT_SEL(pin) = ESP32_SIMPLE_GPIO_OUTPUT;
+    }
+
+    select_gpio(pad, 1);
+    if (pad->rtc != 0)
+    {
+        if (pad->pull != 0)
+        {
+            ESP32_RTCIO(pad->rtc) |= 1u << pad->pull;
+        }
+    }
+    else
+    {
+        ESP32_IO_MUX(pad->iomux) |= IO_MUX_GPIO0_FUN_WPU_MASK;
+    }
+}
+
+// Waits until the pin's bit of GPIO_IN (or GPIO_IN1) is wanted, reading it 16 times between two looks at timer 0's
+// count, which takes longer (its latch): 1, and the count when the bit was seen, in *at; 0 when the count reached end
+// first.
+static int wait_for(volatile uint32_t *in, unsigned int mask, unsigned int wanted, unsigned long long end,
+    unsigned long long *at)
+{
+    for (;;)
+    {
+        for (unsigned int i = 0; i < 16u; i++)
+        {
+            if ((*in & mask) == wanted)
+            {
+                *at = chipsharp_esp32_count(0);
+                return 1;
+            }
+        }
+
+        if (chipsharp_esp32_count(0) >= end)
+        {
+            return 0;
+        }
+    }
+}
+
+// Pin.PulseIn: three waits (the pin leaves the level, reaches it, leaves it again), each edge's count read as soon as it
+// is seen, so both edges are timed alike.
+chipsharp_i32 ChipSharp_Runtime_PinPulseIn(chipsharp_i32 pin, chipsharp_i32 high, chipsharp_i32 timeout)
+{
+    if (chipsharp_esp32_pad(pin) == 0 || timeout <= 0)
+    {
+        return 0;
+    }
+
+    volatile uint32_t *in = &ESP32_GPIO_IN(ESP32_BANK(pin));
+    unsigned int mask = ESP32_BIT(pin);
+    unsigned int level = high != 0 ? mask : 0u;
+    unsigned long long end = chipsharp_esp32_count(0)
+        + (unsigned long long)(unsigned int)timeout * ESP32_TICKS_PER_MICROSECOND;
+    unsigned long long start;
+    unsigned long long stop;
+    if (!wait_for(in, mask, level ^ mask, end, &start) || !wait_for(in, mask, level, end, &start)
+        || !wait_for(in, mask, level ^ mask, end, &stop))
+    {
+        return 0;
+    }
+
+    return (chipsharp_i32)((stop - start) / ESP32_TICKS_PER_MICROSECOND);
+}
+
 // ---- The count of time -------------------------------------------------------------------------------------------
 
 // TIMG0's timer t, all 64 bits. A write of TxUPDATE latches the count into TxLO and TxHI, which takes a moment: the timer
@@ -413,8 +516,7 @@ static void arm_delay(unsigned long long target)
 
 // Waits until timer 0's count reaches target: asleep (WAITI) until its alarm, which is armed for it; another interrupt
 // that wakes the core sends it back to sleep, and an alarm that came with the count not there yet (it never should) is
-// armed again. With interrupts masked (the program never masks them, but a stop in the start-up could) the count is
-// polled.
+// armed again. With interrupts masked (Interrupts.Off, or a stop in the start-up) the count is polled.
 static void sleep_until(unsigned long long target)
 {
     if (!esp32_interrupts_on())
@@ -514,6 +616,20 @@ chipsharp_i64 ChipSharp_Runtime_ClockElapsedTicks(chipsharp_i64 start, chipsharp
 chipsharp_i64 ChipSharp_Runtime_ClockTickCount64(void)
 {
     return (chipsharp_i64)(uptime_microseconds() / 1000u);
+}
+
+// ---- Interrupts off ----------------------------------------------------------------------------------------------
+
+// Interrupts.Off: PS as it was, with the level-1 interrupts masked (PS.INTLEVEL 3, esp32_interrupts_off); Restore puts
+// PS back. The delays poll timer 0 meanwhile (above).
+chipsharp_i32 ChipSharp_Runtime_InterruptsOff(void)
+{
+    return (chipsharp_i32)esp32_interrupts_off();
+}
+
+void ChipSharp_Runtime_InterruptsRestore(chipsharp_i32 state)
+{
+    esp32_interrupts_back((unsigned int)state);
 }
 
 // ---- Registers ---------------------------------------------------------------------------------------------------

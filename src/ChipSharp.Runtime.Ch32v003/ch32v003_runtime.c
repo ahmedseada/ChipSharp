@@ -17,6 +17,7 @@
 //   ChipSharp_Runtime_Delay...         ChipSharp.Hardware.Timing: the core sleeps (wfi) until the compare's interrupt
 //   ChipSharp_Runtime_Clock...         the clock (DateTime.Now, Clock.Start) and the uptime (Stopwatch,
 //                                      Environment.TickCount64): SysTick's count, 6 a microsecond
+//   ChipSharp_Runtime_Interrupts...    ChipSharp.Hardware.Interrupts: mstatus.MIE, and back as it was
 //   ChipSharp_Runtime_Register...      ChipSharp.Hardware.Registers: 32-bit reads and writes of any address
 //   chipsharp_before_halt              what runs before the program stops (it ended, or failed): what USART1 still
 //                                      sends goes out, then interrupts off, every one of the PFIC's too: the program's
@@ -185,7 +186,7 @@ void ch32_wake(void)
 // ---- Delays ------------------------------------------------------------------------------------------------------
 
 // Waits until the count reaches end: asleep (wfi) until SysTick's interrupt, the compare armed for it. With interrupts
-// off (the program never turns them off, but a stop in the start-up could) the count is polled.
+// off (Interrupts.Off, or a stop in the start-up) the count is polled.
 static void wait_until(u64 end)
 {
     u32 mstatus;
@@ -295,6 +296,20 @@ chipsharp_i64 ChipSharp_Runtime_ClockElapsedTicks(chipsharp_i64 start, chipsharp
 chipsharp_i64 ChipSharp_Runtime_ClockTickCount64(void)
 {
     return (chipsharp_i64)(uptime_microseconds() / 1000u);
+}
+
+// ---- Interrupts off ----------------------------------------------------------------------------------------------
+
+// Interrupts.Off: mstatus.MIE as it was (8: on), then cleared; Restore sets it again when it was set. The delays poll
+// SysTick meanwhile (above), and the console polls USART1.
+chipsharp_i32 ChipSharp_Runtime_InterruptsOff(void)
+{
+    return (chipsharp_i32)ch32_interrupts_off();
+}
+
+void ChipSharp_Runtime_InterruptsRestore(chipsharp_i32 state)
+{
+    ch32_interrupts_back((u32)state);
 }
 
 // ---- Registers ---------------------------------------------------------------------------------------------------

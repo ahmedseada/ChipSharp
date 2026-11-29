@@ -25,7 +25,7 @@
 
 #include "chipsharp_hardware.h"
 
-// 1 while the interrupt handler runs (pdk14_interrupt.s).
+// 1 while the interrupt handler runs (pdk14_interrupt.s), or the program has interrupts off (Interrupts.Off).
 extern volatile unsigned char chipsharp_pdk14_in_interrupt;
 
 // After a disgint: interrupts on again, unless the interrupt handler runs (pdk14_interrupt.s).

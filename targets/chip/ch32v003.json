@@ -145,6 +145,7 @@
     "consoleInput": true,   // Console.Read reads USART1 (PD6, 115200 baud); ReadLine makes a string, which needs a heap
     "uart": 1,              // serial ports for Uart: USART1 (TX PD5, RX PD6)
     "clock": true,          // a clock for DateTime.Now and Stopwatch: SysTick's count, 6 a microsecond
+    "pulseIn": true,        // Pin.PulseIn: INDR and SysTick's count, polled
     "i2c": true,            // ChipSharp.Hardware.I2c: I2C1, bus 0 on PC1 (SDA) and PC2 (SCL) ("i2c" below)
     "spi": true,            // ChipSharp.Hardware.Spi: SPI1, bus 0 on PC5 (SCK), PC6 (MOSI) and PC7 (MISO) ("spi" below)
     "adc": 8,               // analog inputs for Adc: ADC1's A0-A7, 0 to 1023 against VDD
