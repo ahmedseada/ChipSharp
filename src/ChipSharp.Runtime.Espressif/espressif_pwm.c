@@ -16,8 +16,9 @@
 // A timer counts its clock source (the crystal on both: the C5's PCR_LEDC_SCLK_CONF XTAL, 48 MHz; the S3's LEDC_CONF
 // APB_CLK_SEL 3, XTAL_CLK, 40 MHz) divided by CLK_DIV (a fraction: 10 bits and 8 fractional bits, ESP-IDF's
 // LEDC_LL_FRACTIONAL_BITS) and wraps every 2^DUTY_RES counts: the frequency is the source over CLK_DIV * 2^DUTY_RES. The
-// resolution is the finest that fits: the highest DUTY_RES, 1 to the chip's widest (SOC_LEDC_TIMER_BIT_WIDTH: 20 on the
-// C5, 14 on the S3), for which the divider is at least 1 (as ESP-IDF's ledc_find_suitable_duty_resolution finds it). A
+// resolution is the finest that fits: the highest DUTY_RES, 1 to the chip's widest (ESP_LEDC_MAX_RESOLUTION: the C5's
+// SOC_LEDC_TIMER_BIT_WIDTH, 20; on the S3 13, one less than its 14, as 100% duty is broken at 14 bits there: see
+// esp32s3_chip.h), for which the divider is at least 1 (as ESP-IDF's ledc_find_suitable_duty_resolution finds it). A
 // channel's duty is a count of 0 to 2^DUTY_RES (2^DUTY_RES is high all the time), its output high from the count HPOINT
 // (0) for that many counts. The setting of a channel is the one ESP-IDF's ledc_set_duty does (ledc_duty_config): the
 // duty, its fade parameters for a step of one (the chip's esp_ledc_one_step: the C5's in its gamma RAM, the S3's in
@@ -26,7 +27,7 @@
 // What differs between the chips is their data (espressif.h lists it): the channels and their first signal, the widest
 // resolution, the timer register's fields (the C5's DUTY_RES has 5 bits, the S3's 4, and the fields above it move with
 // it), the clocks (the C5's PCR, the S3's SYSTEM_PERIP_CLK_EN0 and LEDC_CONF), the fade parameters' place, and the
-// frequencies a timer makes (the lowest is the source over 1024 * 2^widest, the divider's most: 1 Hz on the C5, 3 Hz on
+// frequencies a timer makes (the lowest is the source over 1024 * 2^widest, the divider's most: 1 Hz on the C5, 5 Hz on
 // the S3).
 //
 // A pin the chip does not have, a frequency it cannot make, an output too many or a fifth frequency, and a pin used

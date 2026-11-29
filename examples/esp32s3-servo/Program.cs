@@ -2,8 +2,8 @@
 // over. A hobby servo reads the length of a pulse that comes 50 times a second: 1 ms turns it to one end (0 degrees),
 // 2 ms to the other (180 degrees), 1.5 ms to the middle. The program makes the pulses on GPIO 6 (Pwm.Output at 50 Hz,
 // Pwm.PulseMicroseconds for the length): the chip's LEDC makes them on its own (a low-speed timer from the 40 MHz
-// crystal at 14 bits, a step of 1.22 us), so the program only says how long. Each 30 degrees go to the console (both
-// USB-C ports: "USB", the chip's USB Serial/JTAG, and "UART", UART0 at 115200 baud) with the pulse's length.
+// crystal at 13 bits, a step of 2.44 us), so the program only says how long. Each 30 degrees go to the console (both
+// Micro-USB ports: "USB", the chip's USB Serial/JTAG, and "UART", UART0 at 115200 baud) with the pulse's length.
 //
 // Wiring on the ESP32-S3-DevKitC-1 (pins labelled by their GPIO number):
 //   the servo's signal (orange) to 6, its + (red) to 5V, its - (brown) to GND
