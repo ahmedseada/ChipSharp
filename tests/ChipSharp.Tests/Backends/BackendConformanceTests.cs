@@ -10,8 +10,8 @@ namespace ChipSharp.Tests.Backends;
 /// target of <see cref="BackendTargets"/> prints, byte for byte, what .NET prints for it. On the PC through the llvm
 /// code generator (host) and the C one (host-c), as chipsharp build builds; on the simulated PFS154 and STM8S103
 /// through C and SDCC, with the tests' startup and console (<see cref="ChipConsole"/>); on the simulated ESP32-C5 as
-/// chipsharp build builds it, and on the simulated CH32V003 through llvm, its console on USART1
-/// (<see cref="BackendRun"/>). A program a target cannot take
+/// chipsharp build builds it, on the simulated CH32V003 through llvm, its console on USART1, and on the ESP32 and the
+/// ESP32-S3 in Espressif's QEMU, their console on UART0, once their targets are in ChipSharp (<see cref="BackendRun"/>). A program a target cannot take
 /// (no heap, a double of 32 bits, too little memory, a runtime function the chip's runtime is still to have) is
 /// skipped exactly for the reason <see cref="BackendSkips"/> gives, and only then; one that prints otherwise by what the
 /// chip is (16-bit nint, big-endian memory) runs to its end and prints as many lines, as its list says.
@@ -36,6 +36,10 @@ public sealed class BackendConformanceTests : IDisposable
     public static TheoryData<string, string> OnTheUnoInTheVm => Cases(target => target.Name == "uno+vm");
 
     public static TheoryData<string, string> OnTheStm8InTheVm => Cases(target => target.Name == "stm8s103-board+vm");
+
+    /// <summary>The Xtensa boards whose targets and runtimes are in ChipSharp (<see cref="Qemu.XtensaTargets"/>).</summary>
+    public static TheoryData<string, string> InQemu =>
+        Cases(target => target.Chip is "qemu:esp32" or "qemu:esp32s3" && Qemu.XtensaTargets.Missing(target.Target) is null);
 
     [HostTheory]
     [MemberData(nameof(OnThePc))]
@@ -66,6 +70,11 @@ public sealed class BackendConformanceTests : IDisposable
     [MemberData(nameof(OnTheStm8InTheVm))]
     public Task Each_program_run_by_the_VM_on_the_simulated_STM8S103_prints_what_dotnet_prints(string target, string program) =>
         PrintsWhatDotnetPrints(target, program);
+
+    [Qemu.QemuBoardsTheory("esp32-devkitc", "esp32s3-devkitc")]
+    [MemberData(nameof(InQemu))]
+    public Task Each_program_through_llvm_on_the_ESP32_and_the_ESP32_S3_in_QEMU_prints_what_dotnet_prints(string target,
+        string program) => PrintsWhatDotnetPrints(target, program);
 
     /// <summary>
     /// The skips and the differences name only targets and programs there are (one taken out of the corpora leaves the

@@ -1,8 +1,10 @@
 using System.Security.Cryptography;
+using System.Text;
 using ChipSharp.Abstractions;
 using ChipSharp.Image.Esp;
 using ChipSharp.Image.Uf2;
 using ChipSharp.Tests.Esp32c5;
+using ChipSharp.Tests.Qemu;
 using ChipSharp.Tests.Support;
 
 namespace ChipSharp.Tests.EspImages;
@@ -114,7 +116,7 @@ public sealed class XtensaEsptoolTests : IDisposable
     [XtensaQemuTheory]
     [InlineData("esp32")]
     [InlineData("esp32s3")]
-    public void The_chips_ROM_in_QEMU_boots_the_ROM_direct_image_from_its_boot_offset_and_runs_the_program(string chip)
+    public async Task The_chips_ROM_in_QEMU_boots_the_ROM_direct_image_from_its_boot_offset_and_runs_the_program(string chip)
     {
         var test = XtensaTestChip.Named(chip);
         var message = $"ChipSharp reached its entry on the {test.Chip.Name}";
@@ -126,10 +128,21 @@ public sealed class XtensaEsptoolTests : IDisposable
         Esptool("--chip", chip, "merge-bin", "-o", flash, "--pad-to-size", test.FlashSize, EspChip.Offset(test.Chip.RomBootOffset), rom);
         Assert.Equal(test.FlashSize == "4MB" ? 0x400000 : 0x800000, new FileInfo(flash).Length);
 
-        var printed = XtensaImageTools.Boot(chip, flash, message);
+        // the chip's ROM boots it in QEMU (XtensaQemu): what UART0 says up to the program's entry is the ROM's, the rest
+        // the program's; it loops for ever after its message, so its time runs out
+        var run = await XtensaQemu.RunAsync(new QemuOptions
+        {
+            Machine = QemuMachine.Get(chip),
+            Flash = flash,
+            Symbols = elf,
+            IcountShift = 6,
+            Milliseconds = 20,
+        });
+        var printed = Encoding.ASCII.GetString(run.Boot);
 
         // the ROM read the image's header and loaded each segment where it goes, jumped to the entry, and the program
         // wrote its message to UART0
+        Assert.True(run.Started && run.Stop == QemuStop.TimeUp, run.ToString());
         var image = EspImage.Read(File.ReadAllBytes(rom));
         Assert.Contains("mode:DIO", printed);
         foreach (var segment in image.Segments)
@@ -138,6 +151,6 @@ public sealed class XtensaEsptoolTests : IDisposable
         }
 
         Assert.Contains($"entry 0x{image.Entry:x8}", printed);
-        Assert.Contains(message, printed);
+        Assert.Equal(message + "\n", run.Text);
     }
 }

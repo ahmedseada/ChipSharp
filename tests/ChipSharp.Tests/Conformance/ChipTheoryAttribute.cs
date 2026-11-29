@@ -8,24 +8,27 @@ namespace ChipSharp.Tests.Conformance;
 internal static class ChipSimulators
 {
     /// <summary>
-    /// The adapters, one per chip: the Pico (rp2040js) and the Uno (avr8js), and the slots of the SDCC chips (the
+    /// The adapters, one per chip and simulator: the Pico (rp2040js) and the Uno (avr8js), and the slots of the SDCC chips (the
     /// PFS154's and the STM8S103's simulators), the ESP32-C5's, and the CH32V003's, whose simulator and target came with
     /// M5's wave 0, its runtime's hardware contract with wave 1; the ESP32's and the ESP32-S3's (chipsim's Xtensa core),
-    /// skipped until their targets and runtimes come.
+    /// skipped until their targets and runtimes come; and the same two boards in Espressif's QEMU, the simulator ChipSharp
+    /// did not write, for the cases that see only the console ("esp32-devkitc+qemu", "esp32s3-devkitc+qemu").
     /// </summary>
     public static IReadOnlyList<ChipSimulator> All { get; } =
     [
         new PicoChipSimulator(), new UnoChipSimulator(), new Pfs154ChipSimulator(), new Stm8ChipSimulator(),
         new Esp32c5ChipSimulator(), new Ch32v003ChipSimulator(), EspXtensaChipSimulator.Esp32, EspXtensaChipSimulator.Esp32s3,
+        new QemuChipSimulator(Qemu.QemuMachine.Esp32, EspXtensaChipSimulator.Esp32),
+        new QemuChipSimulator(Qemu.QemuMachine.Esp32s3, EspXtensaChipSimulator.Esp32s3),
     ];
 
-    /// <summary>The adapter of <paramref name="target"/>.</summary>
-    public static ChipSimulator Get(string target) => All.Single(chip => chip.Target == target);
+    /// <summary>The adapter called <paramref name="name"/>: its target's name, or more (<see cref="ChipSimulator.CaseName"/>).</summary>
+    public static ChipSimulator Get(string name) => All.Single(chip => chip.CaseName == name);
 }
 
 /// <summary>
 /// A test of the conformance suite: it runs once on every chip whose target has what it needs (<see cref="Needs"/>: the
-/// hardware contract's guards, "chip" for every chip), with the target's name as its one argument; on a chip whose
+/// hardware contract's guards, "chip" for every chip), with the adapter's name as its one argument; on a chip whose
 /// simulator cannot run here, or is still to come, the case is skipped with the adapter's reason.
 /// </summary>
 [XunitTestCaseDiscoverer("ChipSharp.Tests.Conformance.ChipTheoryDiscoverer", "ChipSharp.Tests")]
@@ -48,9 +51,9 @@ public sealed class ChipTheoryDiscoverer(IMessageSink diagnosticMessageSink) : T
         var needs = theoryAttribute is IReflectionAttributeInfo { Attribute: ChipTheoryAttribute theory }
             ? theory.Needs
             : theoryAttribute.GetConstructorArguments().FirstOrDefault() as string[] ?? [];
-        foreach (var chip in ChipSimulators.All.Where(chip => needs.All(chip.Has)))
+        foreach (var chip in ChipSimulators.All.Where(chip => needs.All(chip.Has) && chip.Runs(testMethod.Method.Name)))
         {
-            object[] row = [chip.Target];
+            object[] row = [chip.CaseName];
             var method = OwnCollection.For(testMethod, OwnCollection.Key(row));
             if (chip.MissingFor(testMethod.Method.Name, needs) is { } reason)
             {
