@@ -682,6 +682,39 @@ public sealed class Esp32c5SimulatorTests(ITestOutputHelper output) : IDisposabl
         Assert.StartsWith("stopped: the program hit a breakpoint (ebreak)", run.Stopped, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// An event a peripheral queues from a register write runs on time while the CPU runs on: a step of many instructions
+    /// stops at it (SimulatedChip.StepLimit). The LEDC's periods are such events; before, a busy loop that touched a pin
+    /// kept them waiting until the loop ended.
+    /// </summary>
+    [Esp32c5Fact]
+    public void A_PWM_output_runs_on_time_while_the_program_busy_loops_on_a_pin()
+    {
+        var program = Esp32c5Build.Build("""
+            using System.Diagnostics;
+            using ChipSharp.Hardware;
+
+            Pin.Output(6);
+            Pwm.Output(7, 1000);
+            Pwm.PulseMicroseconds(7, 250);
+            var end = Stopwatch.GetTimestamp() + Stopwatch.Frequency / 100;
+            while (Stopwatch.GetTimestamp() < end)
+            {
+                Pin.Toggle(6);
+            }
+
+            Pwm.Stop(7);
+            """, "PwmBusy", Path.Combine(_scratch, "PwmBusy"));
+
+        var run = Simulation.Run(new SimulationOptions { Chip = "esp32c5", Image = program.Elf, Milliseconds = 100 });
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        var start = run.Pins.First(p => p.Pin == "GPIO6").Milliseconds;
+        var first = run.Lines.First(line => line.Contains("GPIO7 PWM 1000.00 Hz", StringComparison.Ordinal));
+        var at = double.Parse(first[1..first.IndexOf(" ms]", StringComparison.Ordinal)], CultureInfo.InvariantCulture);
+        Assert.InRange(at - start, 0, 3);
+    }
+
     [Esp32c5Fact]
     public async Task Chipsim_takes_the_ESP32_C5_s_pins_and_ports_and_says_what_it_does_not_have()
     {

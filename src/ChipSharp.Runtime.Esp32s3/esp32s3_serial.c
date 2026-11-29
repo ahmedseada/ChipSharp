@@ -131,7 +131,7 @@ static void receive(int port)
 }
 
 // The core's interrupt 12: a port nothing watches has bytes
-void ESP_HANDLER(S3_LINE_UART_RECEIVE)(void)
+static void received(void)
 {
     for (int port = 0; port < PORT_COUNT; port++)
     {
@@ -140,6 +140,17 @@ void ESP_HANDLER(S3_LINE_UART_RECEIVE)(void)
             receive(port);
         }
     }
+}
+
+// The handler of the core's interrupt 12, set by the first Uart.Open: the dispatch names chipsharp_isr_irq12 in every
+// program, so the handler itself is only reached through this pointer, and a program that opens no port has none of its
+// code nor its buffers (the ESP32 runtime's chipsharp_esp32_uart_handler is the same). Not static, so that the compiler
+// keeps the call through it.
+void (*chipsharp_s3_uart_handler)(void);
+
+void ESP_HANDLER(S3_LINE_UART_RECEIVE)(void)
+{
+    chipsharp_s3_uart_handler();
 }
 
 // The interrupt entry of [Interrupt(Event.Uart)] calls this before the method (the target's "interrupts.uart.clear").
@@ -317,6 +328,7 @@ void ChipSharp_Runtime_UartOpen(chipsharp_i32 port, chipsharp_i32 tx, chipsharp_
         chipsharp_s3_uart0_take = take0;
     }
 
+    chipsharp_s3_uart_handler = received;
     UART(port, UART0_INT_CLR) = 0xffffffffu;
     UART(port, UART0_INT_ENA) = RECEIVE_INTERRUPTS;
     esp_route(source_of(port), p->watched ? S3_LINE_UART_EVENT : S3_LINE_UART_RECEIVE);

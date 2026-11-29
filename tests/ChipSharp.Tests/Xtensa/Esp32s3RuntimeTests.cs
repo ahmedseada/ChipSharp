@@ -76,8 +76,8 @@ public sealed partial class Esp32s3RuntimeTests
         var s3 = Targets.Load("esp32s3-devkitc");
         var level1 = Convert.ToUInt32(s3.Setting("xtensa.level1Interrupts")![2..], 16);
         var s3Lines = Lines(Esp32s3Runtime.Source(Esp32s3Runtime.ChipHeaderFileName).Content);
-        Assert.Equal(["ESP_LINE_DELAY", "ESP_LINE_PIN_EVENT", "ESP_LINE_TIMER_EVENT", "ESP_LINE_USB_RECEIVE", "S3_LINE_UART0",
-            "S3_LINE_UART_EVENT", "S3_LINE_UART_RECEIVE"], s3Lines.Keys.Order());
+        Assert.Equal(["ESP_LINE_DELAY", "ESP_LINE_PIN_EVENT", "ESP_LINE_TIMER_EVENT", "ESP_LINE_USB_RECEIVE", "S3_LINE_UART_EVENT",
+            "S3_LINE_UART_RECEIVE", "S3_LINE_UART0"], s3Lines.Keys.Order());
         // the uart event's line is the target's
         Assert.Equal(s3.Setting("interrupts.uart.irq"), s3Lines["S3_LINE_UART_EVENT"].ToString(CultureInfo.InvariantCulture));
         Assert.All(s3Lines, line =>
@@ -85,6 +85,68 @@ public sealed partial class Esp32s3RuntimeTests
             Assert.True((level1 >> line.Value & 1) != 0, $"{line.Key} {line.Value} is not level 1");
             Assert.DoesNotContain(line.Value, (int[])[0, 4, 6, 7, 10, 16]);
         });
+    }
+
+    /// <summary>
+    /// espressif_spi.c names GP-SPI's registers by their offsets and bits, the same on the C5's SPI2 and the S3's SPI2 and
+    /// SPI3: each is what both SVDs say (the C5's calls them SPI2_SPI_CMD, ..., SPI2_SPI_USER_SPI_DOUTDIN; the S3's
+    /// SPI2_CMD, ..., SPI2_USER_DOUTDIN).
+    /// </summary>
+    [Fact]
+    public void The_shared_SPI_files_register_offsets_and_bits_are_both_chips_SVDs()
+    {
+        var spi = EspressifRuntime.Source(EspressifRuntime.SpiFileName).Content;
+        var c5 = Esp32c5Runtime.Source(Esp32c5Runtime.RegistersFileName).Content;
+        var s3 = Esp32s3Runtime.Source(Esp32s3Runtime.RegistersFileName).Content;
+        ulong Value(string header, string name)
+        {
+            var match = Regex.Match(header, $@"^#define {name} 0x([0-9a-f]+)u?l?\b", RegexOptions.Multiline);
+            Assert.True(match.Success, $"no {name}");
+            return Convert.ToUInt64(match.Groups[1].Value, 16);
+        }
+
+        // every register's offset (MISC_CS_DIS is the six CS_DIS bits, below)
+        var offsets = Regex.Matches(spi, @"^#define SPI_([A-Z0-9_]+) 0x([0-9a-f]+)u\b", RegexOptions.Multiline)
+            .Where(match => match.Groups[1].Value != "MISC_CS_DIS").ToList();
+        Assert.True(offsets.Count >= 13, $"{offsets.Count} offsets");
+        foreach (var offset in offsets)
+        {
+            var (name, value) = (offset.Groups[1].Value, Convert.ToUInt64(offset.Groups[2].Value, 16));
+            Assert.Equal(value, Value(c5, $"SPI2_SPI_{name}_ADDRESS") - Value(c5, "SPI2_SPI_CMD_ADDRESS"));
+            foreach (var controller in (string[])["SPI2", "SPI3"])
+            {
+                Assert.Equal(value, Value(s3, $"{controller}_{name}_ADDRESS") - Value(s3, $"{controller}_CMD_ADDRESS"));
+            }
+        }
+
+        // the single bits, by the shared name and each SVD's register and field
+        foreach (var (shared, register, field) in new[]
+                 {
+                     ("SPI_CMD_UPDATE", "CMD", "UPDATE"), ("SPI_CMD_USR", "CMD", "USR"), ("SPI_USER_DOUTDIN", "USER", "DOUTDIN"),
+                     ("SPI_USER_CK_OUT_EDGE", "USER", "CK_OUT_EDGE"), ("SPI_USER_USR_MOSI", "USER", "USR_MOSI"),
+                     ("SPI_USER_USR_MISO", "USER", "USR_MISO"), ("SPI_MISC_CK_IDLE_EDGE", "MISC", "CK_IDLE_EDGE"),
+                     ("SPI_DMA_CONF_RX_AFIFO_RST", "DMA_CONF", "RX_AFIFO_RST"),
+                     ("SPI_DMA_CONF_BUF_AFIFO_RST", "DMA_CONF", "BUF_AFIFO_RST"),
+                     ("SPI_TRANS_DONE", "DMA_INT_RAW", "TRANS_DONE_INT_RAW"),
+                 })
+        {
+            var bit = Regex.Match(spi, $@"^#define {shared} \(1u << (\d+)\)", RegexOptions.Multiline);
+            Assert.True(bit.Success, shared);
+            var mask = 1UL << int.Parse(bit.Groups[1].Value, CultureInfo.InvariantCulture);
+            Assert.Equal(mask, Value(c5, $"SPI2_SPI_{register}_SPI_{field}_MASK"));
+            Assert.Equal(mask, Value(s3, $"SPI2_{register}_{field}_MASK"));
+        }
+
+        // SPI_CLOCK's fields and MISC's six CS_DIS bits
+        foreach (var (field, mask) in new[] { ("CLKCNT_L", 0x3FUL), ("CLKCNT_H", 0x3FUL << 6), ("CLKCNT_N", 0x3FUL << 12), ("CLKDIV_PRE", 0xFUL << 18) })
+        {
+            Assert.Equal(mask, Value(c5, $"SPI2_SPI_CLOCK_SPI_{field}_MASK"));
+            Assert.Equal(mask, Value(s3, $"SPI2_CLOCK_{field}_MASK"));
+        }
+
+        Assert.Contains("#define SPI_MISC_CS_DIS 0x3fu", spi, StringComparison.Ordinal);
+        Assert.Equal(0x3FUL, Enumerable.Range(0, 6).Aggregate(0UL, (all, n) => all | Value(s3, $"SPI2_MISC_CS{n}_DIS_MASK")));
+        Assert.Equal(0x3FUL, Enumerable.Range(0, 6).Aggregate(0UL, (all, n) => all | Value(c5, $"SPI2_SPI_MISC_SPI_CS{n}_DIS_MASK")));
     }
 
     [Fact]
