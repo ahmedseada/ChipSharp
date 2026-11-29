@@ -71,6 +71,15 @@ internal sealed class LlvmFunctionWriter
     /// <summary>True when the core's division instructions trap on zero (<see cref="LlvmTrappingDivisions"/>).</summary>
     public bool TrappingDivisions { get; init; }
 
+    /// <summary>
+    /// True on Xtensa: a float (32 bits) becomes an unsigned integer through UTRUNC.S there, and llvm.fptoui.sat's own check
+    /// (below 0.0, or NaN, is 0) lets -0.0 through to it. The Xtensa ISA reference (RC-2010.1, the Floating-Point
+    /// Coprocessor Option's UTRUNC.S) gives 0x80000000 for a negative input, and Espressif's QEMU (and chipsim, which follows
+    /// it) give 0 for -0.0; which the ESP32's and the ESP32-S3's FPU does is not documented. So -0.0 becomes +0.0 first, and
+    /// (uint)(-0.0f) is 0, as in .NET, whatever the hardware does: a compare and a select, on these conversions only.
+    /// </summary>
+    public bool ClearsNegativeZero { get; init; }
+
     /// <summary>Where constant data is on the target: in a flash of its own on an AVR; null as on a target without.</summary>
     public LlvmFlash? Flash { get; init; }
 
@@ -469,7 +478,17 @@ internal sealed class LlvmFunctionWriter
         {
             var intrinsic = $"llvm.fpto{(unsigned ? "u" : "s")}i.sat.{_types.Of(to)}.f{_types.Bits(from)}";
             _declarations.Add($"declare {_types.Of(to)} @{intrinsic}({_types.Of(from)})");
-            Define(convert, $"call {_types.Of(to)} @{intrinsic}({Typed(convert.Value)})");
+            var value = Typed(convert.Value);
+            if (unsigned && ClearsNegativeZero && _types.Bits(from) == 32)
+            {
+                // -0.0 (and +0.0) == 0.0: either becomes +0.0, which UTRUNC.S converts to 0 (see ClearsNegativeZero)
+                var (isZero, cleared) = (Temporary(), Temporary());
+                Line($"{isZero} = fcmp oeq {value}, 0.0");
+                Line($"{cleared} = select i1 {isZero}, {_types.Of(from)} 0.0, {value}");
+                value = $"{_types.Of(from)} {cleared}";
+            }
+
+            Define(convert, $"call {_types.Of(to)} @{intrinsic}({value})");
             return;
         }
 
