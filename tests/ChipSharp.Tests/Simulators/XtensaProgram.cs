@@ -179,6 +179,7 @@ internal sealed class XtensaProgram
             .align 4
             .weak level1_vector
             .weak level3_vector
+            .global unexpected
         level1_vector:
         level3_vector:
         unexpected:
@@ -304,10 +305,10 @@ internal sealed class XtensaProgram
         static inline void hex32(uint32_t v) { for (int i = 28; i >= 0; i -= 4) putc0("0123456789abcdef"[(v >> i) & 15]); putc0(' '); }
         """;
 
-    /// <summary>support.c: the watchdogs off (MWDT0, RWDT, the S3's super watchdog).</summary>
+    /// <summary>support.c: the watchdogs off (MWDT0, RWDT, the S3's super watchdog), unless the program has its own watchdogs_off.</summary>
     public const string Support = """
         #include "xt.h"
-        void watchdogs_off(void)
+        __attribute__((weak)) void watchdogs_off(void)
         {
             REG(TIMG0_BASE + 0x64) = 0x50D83AA1; REG(TIMG0_BASE + 0x48) = 0; REG(TIMG0_BASE + 0x64) = 0;
             REG(RTC_WDT_PROTECT) = 0x50D83AA1; REG(RTC_WDT_CONFIG0) = 0; REG(RTC_WDT_PROTECT) = 0;
@@ -374,7 +375,7 @@ internal sealed class XtensaProgram
 
         string[] sources = [.. all.Keys.Where(name => name.EndsWith(".c", StringComparison.Ordinal) || name.EndsWith(".S", StringComparison.Ordinal))];
         var compiled = await Task.WhenAll(sources.Select(file => LlvmTools.RunAsync(XtensaTools.Clang,
-            ["--target=xtensa-esp-elf", $"-mcpu={chip}", "-fintegrated-as", optimization, "-ffreestanding", "-nostdlib",
+            ["--target=xtensa-esp-elf", $"-mcpu={chip}", "-fintegrated-as", optimization, "-ffreestanding", "-nostdlib", "-fwrapv",
                 chip == "esp32s3" ? "-DCHIP_ESP32S3" : "-DCHIP_ESP32", "-c", file, "-o", file + ".o"], folder)));
         foreach (var (file, result) in sources.Zip(compiled))
         {
