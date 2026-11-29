@@ -1,0 +1,86 @@
+{
+  // Espressif ESP32-S3: two Xtensa LX7 cores (core 0 runs the program, core 1 is kept in reset), up to 240 MHz, 512 KB
+  // of SRAM, 384 KB of ROM, Wi-Fi, Bluetooth LE, USB; flash (and PSRAM) external, in the module. Milestone Xtensa. The
+  // facts below come from Espressif's documents, named where each is used: the ESP32-S3 datasheet (DS,
+  // documentation.espressif.com/esp32-s3_datasheet_en.pdf), the ESP32-S3 Technical Reference Manual (TRM), ESP-IDF's
+  // sources (release/v5.5: components/xtensa/esp32s3/include/xtensa/config/core-isa.h; components/soc/esp32s3 soc.h,
+  // soc_caps.h and rtc_cntl_reg.h; the bootloader's bootloader.ld and bootloader_esp32s3.c; esp_system's memory.ld.in and
+  // cpu_start.c; the watchdogs' HAL) and esptool's (esptool/targets/esp32s3.py). Its registers are Espressif's SVD
+  // (chips/svd/esp32s3.svd), its pins and the rest ChipSharp's description of the chip (chips/esp32s3.json).
+  //
+  // The processor (core-isa.h, "LX7_ESP32_S3_MP", LX7.0.12): the ESP32's options (the windowed registers, 64 of them, and
+  // their ABI, density, LOOP, NSA, MIN/MAX, SEXT, CLAMPS, MUL16, MUL32, MUL32_HIGH, DIV32, S32C1I, MAC16, booleans,
+  // THREADPTR, the single-precision FPU as coprocessor 0 with its division and square root steps, unaligned loads and
+  // stores in hardware) without the double-precision acceleration (XCHAL_HAVE_DFP_ACCEL 0), and the S3's own vector
+  // instructions (coprocessor 3, "cop_ai"), which clang does not use; double is in software. clang's -mcpu=esp32s3.
+  //
+  // Memory (soc.h, esptool's MEMORY_MAP, memory.ld.in, bootloader.ld): SRAM1, 416 KB, is on both buses, the same byte at
+  // 0x40378000 + n as instructions and 0x3fc88000 + n as data (bootloader.ld: iram_dram_offset = 0x6f0000); SRAM0
+  // (0x40370000-0x40377fff) is instruction-only and may be the instruction cache's, SRAM2 (0x3fcf0000-0x3fcfffff)
+  // data-only and may be the data cache's: neither is used. Instructions are fetched from the instruction bus, and the
+  // byte-accessible memory is the data bus's (SOC_BYTE_ACCESSIBLE_LOW-HIGH), so the code is in "iram" and the constants,
+  // variables and stack in "dram", the same SRAM1 bytes: the variables start where the code ends (link.dataAfterCode).
+  // While the ROM boots it uses SRAM1 from 0x3fce9710 up (bootloader.ld: the shared buffers 0x3fcd7e00-0x3fce9704, of the
+  // download mode only; the PRO CPU's stack 0x3fce9710-0x3fceb710, the APP CPU's to 0x3fced710, the ROM's .bss and
+  // .data to 0x3fcf0000): the program has SRAM1 up to 0x3fce9700 (bootloader_usable_dram_end), 389.75 KB.
+  //
+  // Boot: the ROM boots from flash (GPIO0 high at reset), reads the image at flash offset 0x0 (esptool's
+  // BOOTLOADER_FLASH_OFFSET), checks its header (magic 0xe9, chip id 9: esptool's IMAGE_CHIP_ID) and checksum, loads its
+  // segments and jumps to its entry. ChipSharp's program is that image itself: every segment in SRAM1 (code at its
+  // instruction-bus addresses, the rest at its data-bus ones), nothing mapped from flash, the entry chipsharp_reset.
+  // Behind ESP-IDF's bootloader (an app at 0x10000) the same segments load too, up to where that bootloader is
+  // (0x403cb700 as instructions, 0x3fcdb700 as data: bootloader.ld's iram_loader_seg; memory.ld.in SRAM_IRAM_END).
+  //
+  // What the ROM leaves: the CPU on the 40 MHz crystal (bootloader_clock_configure: the ROM runs at 40 MHz after a
+  // power-on reset; the S3 takes a 40 MHz crystal only, SOC_XTAL_SUPPORT_40M), the runtime of wave 1 sets the clock
+  // itself as on the ESP32; the RTC watchdog's and timer group 0's flash boot protection (bootloader_config_wdt), and
+  // the super watchdog, which bootloader_esp32s3.c makes feed itself (bootloader_super_wdt_auto_feed). The start-up
+  // stops them first thing (esp32s3_boot.c): the RTC watchdog (RTC_CNTL_WDTCONFIG0, 0x60008098) and both timer groups'
+  // (TIMG0 0x6001f000, TIMG1 0x60020000, WDTCONFIG0 at +0x48): 0x50d83aa1 to WPROTECT, WDT_EN and WDT_FLASHBOOT_MOD_EN
+  // cleared, 0 to WPROTECT; the super watchdog, which has no off: 0x8f1d312a to RTC_CNTL_SWD_WPROTECT, SWD_AUTO_FEED_EN
+  // (bit 31 of RTC_CNTL_SWD_CONF) set, 0 to SWD_WPROTECT. Core 1 in reset with its clock off (ESP-IDF's
+  // start_other_core turns it on): the start-up keeps it there (SYSTEM_CORE_1_CONTROL_0's RESETING set, CLKGATE_EN
+  // cleared). The ROM's VECBASE (0x40000000): the start-up moves it to the program's vectors.
+  //
+  // Interrupts: as on the ESP32, 32 a core at fixed levels (XCHAL_INTLEVEL1_MASK 0x000637ff, the NMI 14, debug level 6,
+  // XCHAL_EXCM_LEVEL 3); the interrupt matrix routes the 99 sources (soc/interrupts.h, 0 to 98) to them, through
+  // INTERRUPT_CORE0's <SOURCE>_INTR_MAP registers for core 0.
+  "name": "esp32s3",
+  "inherits": "xtensa",
+  "runtime": "esp32s3",
+  "cpu": "esp32s3",
+  "memory": {
+    // SRAM1 up to the ROM's stacks and data (above), 0x61700 bytes, through the instruction bus (code) and the data bus
+    // (the rest): the same memory, so link.dataAfterCode puts the data region's sections after the code's bytes
+    "iram": { "origin": "0x40378000", "size": "0x61700" },
+    "dram": { "origin": "0x3FC88000", "size": "0x61700" }
+  },
+  "link": {
+    "code": "iram",
+    "data": "dram",
+    // the constants on the data bus, as the instruction bus takes no byte loads; .data loaded where it runs; and the data
+    // region's first bytes are the code's own, seen through the other bus
+    "constants": "dram",
+    "dataLoad": "dram",
+    "dataAfterCode": true,
+    "stack": "16K",
+    // ESP-IDF's application description, 256 bytes (esp32_app_desc.c): first in DRAM, after the code's bytes, which on the
+    // data bus are the lowest addresses the image loads
+    "head": [ { "section": ".esp_app_desc", "size": 256, "region": "dram" } ]
+  },
+  "xtensa": {
+    "level1Interrupts": "0x000637ff"
+  },
+  "capabilities": {
+    "fpu": true,              // single precision (coprocessor 0); double in software
+    "unalignedAccess": true,  // core-isa.h XCHAL_UNALIGNED_LOAD_HW and _STORE_HW
+    "heap": false,            // the runtime's heap comes in wave 1
+    "console": false,         // UART0 (GPIO 43 TX, GPIO 44 RX) and the USB Serial/JTAG port: the runtime of wave 1
+    "clock": false
+  },
+  // the image ("esp", esptool's esp32s3 target): chip id 9 (IMAGE_CHIP_ID), the revisions any, SPI flash dio at 80 MHz
+  // (ESP-IDF's defaults for the ESP32-S3); the board gives the flash size
+  "esp": { "chipId": 9, "minRevFull": 0, "maxRevFull": 65535, "flashMode": "dio", "flashFreq": "80m", "flashSize": "8MB" },
+  // the flasher: esptool --chip esp32s3 -b 460800 write-flash 0x0 <image>; 0x0 is BOOTLOADER_FLASH_OFFSET
+  "esptool": { "chip": "esp32s3", "offset": "0x0", "baud": 460800 }
+}

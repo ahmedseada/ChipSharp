@@ -1,0 +1,112 @@
+{
+  // ChipSharp's description of the Espressif ESP32-S3 (src/ChipSharp.Chips reads it; the tests make its C headers,
+  // src/ChipSharp.Chips/Generated/esp32s3_*.h, from it). The peripherals, registers, fields and interrupt sources are
+  // Espressif's SVD file (svd/esp32s3.svd: Espressif's "ESP32-S3" SVD, version 21, Apache-2.0, from
+  // github.com/espressif/svd, svd/esp32s3.svd, commit be20aa1); this file adds what the SVD does not say: the memory, the
+  // pins and their IO MUX functions, the GPIO ports, and the constants the start-up needs. The facts and their sources
+  // are in the target file, targets/chip/esp32s3.json. The two cores' interrupt matrices share a base, 0x600c2000
+  // (INTERRUPT_CORE0 and INTERRUPT_CORE1, core 1's registers from offset 0x800: ESP-IDF interrupt_core1_reg.h).
+  "name": "esp32s3",
+  "svd": "svd/esp32s3.svd",
+  "description": "ESP32-S3: two Xtensa LX7 cores at up to 240 MHz, 512 KB SRAM, Wi-Fi, Bluetooth LE, USB",
+  "cpu": "esp32s3",
+  // the SVD's interrupts are the interrupt matrix's sources (soc/interrupts.h, ETS_*_INTR_SOURCE), each routed to one of
+  // a core's 32 interrupts by its INTERRUPT_CORE0_<SOURCE>_INTR_MAP register (core 0's)
+  "interruptMatrix": true,
+  "memory": {
+    // soc.h (SOC_*_LOW/HIGH), esptool's MEMORY_MAP (esptool/targets/esp32s3.py), ESP-IDF's memory.ld.in and the
+    // bootloader's bootloader.ld (the ROM's use of SRAM while it boots)
+    "rom": { "origin": "0x40000000", "size": "0x60000", "access": "rx", "description": "the boot ROM, instruction bus (SOC_IROM_MASK)" },
+    "sram0": { "origin": "0x40370000", "size": "32K", "access": "rwx",
+      "description": "SRAM0, instruction bus only; the instruction cache may take its first 16 or 32 KB" },
+    "iram": { "origin": "0x40378000", "size": "416K", "access": "rwx",
+      "description": "SRAM1 on the instruction bus (SOC_DIRAM_IRAM_LOW-HIGH): 32-bit loads and stores; the same bytes as dram, 0x6f0000 above" },
+    "dram": { "origin": "0x3FC88000", "size": "416K", "access": "rw",
+      "description": "SRAM1 on the data bus (SOC_DIRAM_DRAM_LOW-HIGH), byte-addressable; from 0x3fce9710 the ROM's stacks, .bss and .data while it boots" },
+    "sram2": { "origin": "0x3FCF0000", "size": "64K", "access": "rw", "description": "SRAM2, data bus only; the data cache may take its top 16, 32 or 64 KB" },
+    "rtc_fast": { "origin": "0x600FE000", "size": "8K", "access": "rwx", "description": "RTC FAST memory" },
+    "rtc_slow": { "origin": "0x50000000", "size": "8K", "access": "rw", "description": "RTC SLOW memory" },
+    "flash": { "origin": "0x42000000", "size": "32M", "access": "rx", "description": "flash through the cache and its MMU, instruction bus (not used)" }
+  },
+  // the GPIO matrix connects a peripheral to any GPIO; the IO MUX also gives some pins the functions below directly
+  // (ESP32-S3 datasheet, Table "IO MUX Pin Functions"). GPIO 0-21 and 26-48 (soc_caps.h SOC_GPIO_VALID_GPIO_MASK): GPIO
+  // 0-31 are bit n of the GPIO registers, 32-48 bit n - 32 of the registers named ...1
+  "ports": {
+    "GPIO": {
+      "registers": {
+        "out": "GPIO_OUT", "set": "GPIO_OUT_W1TS", "clear": "GPIO_OUT_W1TC",
+        "direction": "GPIO_ENABLE", "directionSet": "GPIO_ENABLE_W1TS", "directionClear": "GPIO_ENABLE_W1TC",
+        "in": "GPIO_IN"
+      }
+    },
+    "GPIO1": {
+      "registers": {
+        "out": "GPIO_OUT1", "set": "GPIO_OUT1_W1TS", "clear": "GPIO_OUT1_W1TC",
+        "direction": "GPIO_ENABLE1", "directionSet": "GPIO_ENABLE1_W1TS", "directionClear": "GPIO_ENABLE1_W1TC",
+        "in": "GPIO_IN1"
+      }
+    }
+  },
+  "pins": {
+    "GPIO0": { "number": 0, "port": "GPIO", "bit": 0 },
+    "GPIO1": { "number": 1, "port": "GPIO", "bit": 1 },
+    "GPIO2": { "number": 2, "port": "GPIO", "bit": 2 },
+    "GPIO3": { "number": 3, "port": "GPIO", "bit": 3 },
+    "GPIO4": { "number": 4, "port": "GPIO", "bit": 4 },
+    "GPIO5": { "number": 5, "port": "GPIO", "bit": 5 },
+    "GPIO6": { "number": 6, "port": "GPIO", "bit": 6 },
+    "GPIO7": { "number": 7, "port": "GPIO", "bit": 7 },
+    "GPIO8": { "number": 8, "port": "GPIO", "bit": 8 },
+    "GPIO9": { "number": 9, "port": "GPIO", "bit": 9 },
+    "GPIO10": { "number": 10, "port": "GPIO", "bit": 10 },
+    "GPIO11": { "number": 11, "port": "GPIO", "bit": 11 },
+    "GPIO12": { "number": 12, "port": "GPIO", "bit": 12 },
+    "GPIO13": { "number": 13, "port": "GPIO", "bit": 13 },
+    "GPIO14": { "number": 14, "port": "GPIO", "bit": 14 },
+    "GPIO15": { "number": 15, "port": "GPIO", "bit": 15, "functions": ["XTAL_32K_P"] },
+    "GPIO16": { "number": 16, "port": "GPIO", "bit": 16, "functions": ["XTAL_32K_N"] },
+    "GPIO17": { "number": 17, "port": "GPIO", "bit": 17 },
+    "GPIO18": { "number": 18, "port": "GPIO", "bit": 18 },
+    "GPIO19": { "number": 19, "port": "GPIO", "bit": 19, "functions": ["USB_DM"] },
+    "GPIO20": { "number": 20, "port": "GPIO", "bit": 20, "functions": ["USB_DP"] },
+    "GPIO21": { "number": 21, "port": "GPIO", "bit": 21 },
+    "GPIO26": { "number": 26, "port": "GPIO", "bit": 26, "functions": ["SPICS1"] },
+    "GPIO27": { "number": 27, "port": "GPIO", "bit": 27, "functions": ["SPIHD"] },
+    "GPIO28": { "number": 28, "port": "GPIO", "bit": 28, "functions": ["SPIWP"] },
+    "GPIO29": { "number": 29, "port": "GPIO", "bit": 29, "functions": ["SPICS0"] },
+    "GPIO30": { "number": 30, "port": "GPIO", "bit": 30, "functions": ["SPICLK"] },
+    "GPIO31": { "number": 31, "port": "GPIO", "bit": 31, "functions": ["SPIQ"] },
+    "GPIO32": { "number": 32, "port": "GPIO1", "bit": 0, "functions": ["SPID"] },
+    "GPIO33": { "number": 33, "port": "GPIO1", "bit": 1 },
+    "GPIO34": { "number": 34, "port": "GPIO1", "bit": 2 },
+    "GPIO35": { "number": 35, "port": "GPIO1", "bit": 3 },
+    "GPIO36": { "number": 36, "port": "GPIO1", "bit": 4 },
+    "GPIO37": { "number": 37, "port": "GPIO1", "bit": 5 },
+    "GPIO38": { "number": 38, "port": "GPIO1", "bit": 6 },
+    "GPIO39": { "number": 39, "port": "GPIO1", "bit": 7, "functions": ["MTCK"] },
+    "GPIO40": { "number": 40, "port": "GPIO1", "bit": 8, "functions": ["MTDO"] },
+    "GPIO41": { "number": 41, "port": "GPIO1", "bit": 9, "functions": ["MTDI"] },
+    "GPIO42": { "number": 42, "port": "GPIO1", "bit": 10, "functions": ["MTMS"] },
+    "GPIO43": { "number": 43, "port": "GPIO1", "bit": 11, "functions": ["U0TXD"] },
+    "GPIO44": { "number": 44, "port": "GPIO1", "bit": 12, "functions": ["U0RXD"] },
+    "GPIO45": { "number": 45, "port": "GPIO1", "bit": 13 },
+    "GPIO46": { "number": 46, "port": "GPIO1", "bit": 14 },
+    "GPIO47": { "number": 47, "port": "GPIO1", "bit": 15 },
+    "GPIO48": { "number": 48, "port": "GPIO1", "bit": 16 }
+  },
+  "constants": {
+    // the watchdogs' write keys (ESP-IDF hal/esp32s3 rwdt_ll.h RWDT_LL_WDT_WKEY_VALUE, mwdt_ll.h MWDT_LL_WKEY_VALUE,
+    // soc/rtc_cntl_reg.h RTC_CNTL_SWD_WKEY_VALUE): their WPROTECT register takes it to let the others be written, and
+    // anything else to lock them again
+    "RTC_CNTL_WDT_WKEY_VALUE": { "value": "0x50D83AA1", "description": "RTC_CNTL_WDTWPROTECT's key" },
+    "RTC_CNTL_SWD_WKEY_VALUE": { "value": "0x8F1D312A", "description": "RTC_CNTL_SWD_WPROTECT's key" },
+    "TIMG_WDT_WKEY_VALUE": { "value": "0x50D83AA1", "description": "a timer group's WDTWPROTECT key" },
+    "CPU_INTERRUPTS": { "value": 32, "description": "a core's interrupts (SOC_CPU_INTR_NUM, XCHAL_NUM_INTERRUPTS)" },
+    "LEVEL1_INTERRUPTS": { "value": "0x000637FF", "description": "the core's level-1 interrupts, a bit each (XCHAL_INTLEVEL1_MASK)" },
+    "INTERRUPT_SOURCES": { "value": 99, "description": "the interrupt matrix's sources (ETS_MAX_INTR_SOURCE)" },
+    "IRAM_DRAM_OFFSET": { "value": "0x6F0000", "description": "an SRAM1 byte's instruction-bus address less its data-bus one" },
+    "ROM_RESERVED_START": { "value": "0x3FCE9700", "description": "the ROM's stacks, .bss and .data while it boots, from here (data bus)" },
+    "BOOTLOADER_FLASH_OFFSET": { "value": "0x0", "description": "where the ROM reads the image in flash (esptool)" },
+    "IMAGE_CHIP_ID": { "value": 9, "description": "the image header's chip id (esptool)" }
+  }
+}

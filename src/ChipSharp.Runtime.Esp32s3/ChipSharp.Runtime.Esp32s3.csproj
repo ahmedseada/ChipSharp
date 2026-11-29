@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The runtime of ESP32-S3 programs (the ESP32-S3-DevKitC-1): the chip's first steps (its watchdogs stopped, core 1 kept in
+       reset) and its registers, on top of the Xtensa runtime -->
+  <ItemGroup>
+    <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
+    <ProjectReference Include="..\ChipSharp.Runtime.Xtensa\ChipSharp.Runtime.Xtensa.csproj" />
+    <!-- EmbeddedText, which the ARMv6-M runtime ships and the others share -->
+    <ProjectReference Include="..\ChipSharp.Runtime.ArmV6M\ChipSharp.Runtime.ArmV6M.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="esp32s3_boot.c" LogicalName="esp32s3_boot.c" />
+    <!-- the application description, the same on the ESP32 and the ESP32-S3 -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Esp32\esp32_app_desc.c" LogicalName="esp32_app_desc.c" />
+    <!-- the chip's registers, interrupt sources and pins, as ChipSharp.Chips writes them from Espressif's SVD and
+         chips/esp32s3.json -->
+    <EmbeddedResource Include="..\ChipSharp.Chips\Generated\esp32s3_registers.h" LogicalName="esp32s3_registers.h" />
+    <EmbeddedResource Include="..\ChipSharp.Chips\Generated\esp32s3_interrupts.h" LogicalName="esp32s3_interrupts.h" />
+    <EmbeddedResource Include="..\ChipSharp.Chips\Generated\esp32s3_pins.h" LogicalName="esp32s3_pins.h" />
+  </ItemGroup>
+</Project>
