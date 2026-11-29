@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The esp image format: a linked .elf in, an ESP application image out (the ESP32-C5's ROM loads it from flash offset 0x2000) -->
+  <!-- The esp image format: a linked .elf in, an ESP application image out (the chip's ROM loads it from its boot offset: 0x2000 on the ESP32-C5, 0x1000 on the ESP32, 0x0 on the ESP32-S3), and the ESP-IDF app beside it -->
   <ItemGroup>
     <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
     <!-- ElfFile, the .elf reader the uf2 format and this one share -->

@@ -13,7 +13,7 @@
 
   // every group: the folders (and namespaces) of tests/ChipSharp.Tests, and the groups of the tests at its top
   "groups": ["Analysis", "Avr", "Backends", "Boxing", "Build", "Bytecode", "CBackend", "Ch32v003", "Chips", "Classes",
-    "Collections", "Components", "Conformance", "Contract", "Esp32c5", "Flash", "Generics", "Heap", "Host", "Il",
+    "Collections", "Components", "Conformance", "Contract", "Esp32c5", "EspImages", "Flash", "Generics", "Heap", "Host", "Il",
     "Lambdas", "Library", "Live", "Llvm", "Lowering", "Measurements", "Memory", "Narrowing", "Padauk", "Pico", "Records",
     "Runner", "Sdcc", "Simulators", "Stm8", "Strings", "Targets", "Tir", "Tuples", "Interpreter"],
 
@@ -70,14 +70,14 @@
     { "paths": ["src/ChipSharp.Flasher.Shared/**"], "tests": ["flash:", "esptool", "live:"] },
     { "paths": ["src/ChipSharp.Flasher.Avrdude/**"], "tests": ["flash:", "avrdude", "live:"] },
     { "paths": ["src/ChipSharp.Flasher.EasyPdkProg/**"], "tests": ["flash:", "easypdkprog", "padauk:"] },
-    { "paths": ["src/ChipSharp.Flasher.Esptool/**"], "tests": ["flash:", "esptool", "esp32c5:", "live:"] },
+    { "paths": ["src/ChipSharp.Flasher.Esptool/**"], "tests": ["flash:", "esptool", "esp32c5:", "espimages:", "live:"] },
     { "paths": ["src/ChipSharp.Flasher.Stm8Flash/**"], "tests": ["flash:", "stm8flash"] },
     { "paths": ["src/ChipSharp.Flasher.Uf2Copy/**"], "tests": ["flash:", "uf2"] },
     { "paths": ["src/ChipSharp.Flasher.WchLink/**"], "tests": ["flash:", "WlinkFlasherTests", "MinichlinkFlasherTests", "ch32v003:", "live:"] },
 
     // the image writers
     { "paths": ["src/ChipSharp.Image.Bin/**"], "tests": ["build:", "simulators:", "BinImage", "ch32v003:"] },
-    { "paths": ["src/ChipSharp.Image.Esp/**"], "tests": ["esp32c5", "flash:", "esptool"] },
+    { "paths": ["src/ChipSharp.Image.Esp/**"], "tests": ["esp32c5", "espimages:", "flash:", "esptool"] },
     { "paths": ["src/ChipSharp.Image.Hex/**"], "tests": ["IntelHex", "avr", "uno", "sdcc", "padauk", "pfs154", "stm8", "flash:"] },
     { "paths": ["src/ChipSharp.Image.Uf2/**"], "tests": ["uf2", "pico", "rp2040", "avr:", "build:", "ch32v003:", "conformance:", "contract:", "esp32c5:",
         "heap:", "library:", "llvm:", "memory:"] },

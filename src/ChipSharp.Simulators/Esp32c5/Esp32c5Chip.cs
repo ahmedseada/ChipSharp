@@ -593,6 +593,12 @@ public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus
     {
         var (address, bytes) = (segment.Address, segment.Bytes);
         var end = (long)address + bytes.Length;
+        if (address < 0x10000000)
+        {
+            // a padding segment (esptool's, at address 0): ESP-IDF's bootloader loads nothing below 0x10000000 (should_load)
+            return;
+        }
+
         if (address >= Esp32c5Map.SramStart && end <= Esp32c5Map.SramEnd)
         {
             bytes.CopyTo(_sram, address - Esp32c5Map.SramStart);
