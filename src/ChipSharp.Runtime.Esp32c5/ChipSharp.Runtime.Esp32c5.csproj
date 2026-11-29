@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The runtime of ESP32-C5 programs (the ESP32-C5-DevKitC-1): the chip's first steps, UART0, I2C, SPI, the ADC and PWM,
-       and its data for the shared Espressif layer (pins, SYSTIMER's delays, clock and events, the console on the USB
-       Serial/JTAG port, the failures); on top of the RISC-V runtime -->
+  <!-- The runtime of ESP32-C5 programs (the ESP32-C5-DevKitC-1): the chip's first steps, UART0, the ADC, and its data for
+       the shared Espressif layer (pins, SYSTIMER's delays, clock and events, the console on the USB Serial/JTAG port, the
+       failures, I2C, SPI and PWM); on top of the RISC-V runtime -->
   <ItemGroup>
     <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
     <ProjectReference Include="..\ChipSharp.Runtime.Riscv32\ChipSharp.Runtime.Riscv32.csproj" />
@@ -16,11 +16,7 @@
     <EmbeddedResource Include="esp32c5_chip.h" LogicalName="esp32c5_chip.h" />
     <EmbeddedResource Include="esp32c5_runtime.c" LogicalName="esp32c5_runtime.c" />
     <EmbeddedResource Include="esp32c5_uart.c" LogicalName="esp32c5_uart.c" />
-    <EmbeddedResource Include="esp32c5_bus.h" LogicalName="esp32c5_bus.h" />
-    <EmbeddedResource Include="esp32c5_i2c.c" LogicalName="esp32c5_i2c.c" />
-    <EmbeddedResource Include="esp32c5_spi.c" LogicalName="esp32c5_spi.c" />
     <EmbeddedResource Include="esp32c5_adc.c" LogicalName="esp32c5_adc.c" />
-    <EmbeddedResource Include="esp32c5_pwm.c" LogicalName="esp32c5_pwm.c" />
     <!-- Console.Write and Console.WriteLine, and float and double as text, shared with the other runtimes -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_console.c" LogicalName="chipsharp_console.c" />
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_float_text.c" LogicalName="chipsharp_float_text.c" />

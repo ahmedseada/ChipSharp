@@ -10,6 +10,9 @@
 //   espressif_usb_console.c   the console on the USB Serial/JTAG controller, and Console.Read; a chip's UART0 too, where
 //                             its header says so (ESP_CONSOLE_UART)
 //   espressif_failures.c      what a program does where .NET throws an exception, said on the console
+//   espressif_i2c.c           I2c on the I2C controllers (the same generation on both chips, register for register)
+//   espressif_spi.c           Spi on the general-purpose SPI controllers (GP-SPI2; the S3's GP-SPI3 too)
+//   espressif_pwm.c           Pwm on the LEDC (its channels the same; its timers' fields and its fades the chip's)
 //
 // Each chip's differences are its data, in its own header (esp32c5_chip.h, esp32s3_chip.h), which espressif_chip.h
 // names (the chip's runtime writes that file: EspressifRuntime.ChipHeader). The registers' names are the same in both
@@ -34,6 +37,27 @@
 //                 without the race of "check, then sleep" (the RISC-V and the Xtensa core each have their own way)
 //   The console   ESP_CONSOLE_UART: 1 when the console is on UART0 too (the ESP32-S3's), whose functions the chip
 //                 has then (chipsharp_esp_uart_console_..., below)
+//   Messages      ESP_CHIP_NAME ("ESP32-C5"), ESP_PINS_TEXT (its GPIOs, "GPIO0 to GPIO28"), as the buses' and the
+//                 outputs' failures name them
+//   I2C           ESP_I2C_BUSES (how many), ESP_I2C_BASE(bus) (its controller's first register, I2C_SCL_LOW_PERIOD),
+//                 ESP_I2C_SIGNAL_SCL(bus) and _SDA(bus) (the GPIO matrix's signals, in and out), ESP_I2C_OPEN_DRAIN
+//                 (CTR's SDA_FORCE_OUT and SCL_FORCE_OUT bits that make the pins open-drain), ESP_I2C_FSM_RESET (1:
+//                 FSM_RST resets the controller's state machine after a refused byte; 0: the controller is reset
+//                 instead), ESP_I2C_CLEAR_BUS (1: nine SCL pulses after a time-out), esp_i2c_source_hz() (the
+//                 controller's clock source, the crystal), esp_i2c_reset(bus) (its clocks on, through a reset) and
+//                 esp_i2c_divider(bus, div_num) (its function clock the source over div_num + 1), and the texts
+//                 ESP_I2C_BUSES_TEXT ("bus 0 (I2C0)"), ESP_I2C_NAME(n) and ESP_I2C_NUMBER(n) (a bus's name and number in
+//                 a message whose n-th number, {n}, is the bus: "I2C0" and "0" with one bus)
+//   SPI           ESP_SPI_BUSES, ESP_SPI_BASE(bus), ESP_SPI_SIGNAL_SCK(bus), _MISO(bus), _MOSI(bus), ESP_SPI_FREQUENCY_MAX,
+//                 esp_spi_source_hz(), esp_spi_clock(bus) (the controller's clocks on through a reset, its source the
+//                 crystal), and the texts ESP_SPI_BUSES_TEXT, ESP_SPI_FREQUENCIES_TEXT, ESP_SPI_NAME(n) (the controller,
+//                 "SPI2"; ESP_SPI_CONTROLLER(bus) the number {n} is then), ESP_SPI_BUS_NAME(n) and ESP_SPI_NUMBER(n)
+//   PWM           ESP_LEDC_CHANNELS (and its text), ESP_LEDC_SIGNAL0 (channel 0's GPIO matrix signal; channel n's is n
+//                 more), ESP_LEDC_MAX_RESOLUTION (SOC_LEDC_TIMER_BIT_WIDTH), ESP_LEDC_FREQUENCY_MIN and _MAX (and their
+//                 text), the timer register's fields (ESP_LEDC_TIMER_DUTY_RES_POS, _CLK_DIV_POS, _PAUSE, _RST, _PARA_UP)
+//                 and the channel's (ESP_LEDC_SIG_OUT_EN, _IDLE_LV, _PARA_UP, _DUTY_START), esp_ledc_source_hz(),
+//                 esp_ledc_start() (the LEDC's clocks on, through a reset, the timers on the source) and
+//                 esp_ledc_one_step(channel) (a duty's fade of one step that changes nothing, where the chip keeps it)
 //
 // Freestanding, like every runtime's C: no C library, no ESP-IDF, no ROM function.
 

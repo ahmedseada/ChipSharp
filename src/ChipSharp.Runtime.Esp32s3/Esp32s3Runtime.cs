@@ -89,6 +89,7 @@ public sealed class Esp32s3Runtime : IArchRuntime
             Source(RegistersFileName), Source(InterruptsFileName), Source(PinsFileName), Source(ChipHeaderFileName),
             .. EspressifRuntime.Sources(ChipHeaderFileName),
             Source(BootFileName), Source(AppDescFileName), Source(UartFileName), Source(ConsoleFileName),
+            .. EspressifRuntime.BusFileNames.Select(EspressifRuntime.Source),
             .. xtensa.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
         ]);
     }

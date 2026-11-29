@@ -151,6 +151,127 @@ static inline void esp_systimer_clock_on(void)
         | PCR_SYSTIMER_FUNC_CLK_CONF_SYSTIMER_FUNC_CLK_EN_MASK;
 }
 
+// ---- The shared layer's buses and PWM outputs (espressif_i2c.c, espressif_spi.c, espressif_pwm.c) ------------------
+
+// How the messages name the chip and its pins
+#define ESP_CHIP_NAME "ESP32-C5"
+#define ESP_PINS_TEXT "GPIO0 to GPIO28"
+
+// The crystal's speed in hertz: PCR_SYSCLK_CONF's CLK_XTAL_FREQ, in MHz (48 on the devkit; 40 on a board with the other
+// crystal the chip takes). The clock sources of I2C, SPI, LEDC and the ADC are the crystal, so a bus's speed does not
+// depend on the CPU's clock or the PLL.
+static inline unsigned int c5_xtal_hz(void)
+{
+    unsigned int mhz = (PCR_SYSCLK_CONF & PCR_SYSCLK_CONF_CLK_XTAL_FREQ_MASK) >> PCR_SYSCLK_CONF_CLK_XTAL_FREQ_POS;
+    return (mhz == 40u ? 40u : 48u) * 1000000u;
+}
+
+// I2C: one controller for programs, I2C0 (the other, LP_I2C, is the low-power core's), its GPIO matrix signals
+// I2CEXT0_SCL 46 and I2CEXT0_SDA 47 (gpio_sig_map.h); CTR's SDA_FORCE_OUT and SCL_FORCE_OUT 0 for open-drain pins (the
+// SVD: "0: Open drain output"); FSM_RST resets the state machine (soc_caps.h SOC_I2C_SUPPORT_HW_FSM_RST); the bus is not
+// cleared after a time-out
+#define ESP_I2C_BUSES 1
+#define ESP_I2C_BASE(bus) I2C0_SCL_LOW_PERIOD_ADDRESS
+#define ESP_I2C_SIGNAL_SCL(bus) 46u
+#define ESP_I2C_SIGNAL_SDA(bus) 47u
+#define ESP_I2C_OPEN_DRAIN 0u
+#define ESP_I2C_FSM_RESET 1
+#define ESP_I2C_CLEAR_BUS 0
+#define ESP_I2C_BUSES_TEXT "bus 0 (I2C0)"
+#define ESP_I2C_NAME(n) "I2C0"
+#define ESP_I2C_NUMBER(n) "0"
+#define esp_i2c_source_hz c5_xtal_hz
+
+// The controller's register clock on, through a reset (PCR_I2C_CONF; ESP-IDF's i2c_ll_enable_bus_clock and
+// i2c_ll_reset_register), and its function clock the crystal over div_num + 1 (PCR_I2C_SCLK_CONF, SCLK_SEL 0: XTAL)
+static inline void esp_i2c_reset(int bus)
+{
+    (void)bus;
+    PCR_I2C_CONF = PCR_I2C_CONF_I2C_CLK_EN_MASK | PCR_I2C_CONF_I2C_RST_EN_MASK;
+    PCR_I2C_CONF = PCR_I2C_CONF_I2C_CLK_EN_MASK;
+}
+
+static inline void esp_i2c_divider(int bus, unsigned int div_num)
+{
+    (void)bus;
+    PCR_I2C_SCLK_CONF = PCR_I2C_SCLK_CONF_I2C_SCLK_DIV_NUM(div_num) | PCR_I2C_SCLK_CONF_I2C_SCLK_EN_MASK;
+}
+
+// SPI: GP-SPI2 (0x60081000), bus 0, its GPIO matrix signals FSPICLK 56, FSPIQ 57 (MISO), FSPID 58 (MOSI)
+#define ESP_SPI_BUSES 1
+#define ESP_SPI_BASE(bus) SPI2_SPI_CMD_ADDRESS
+#define ESP_SPI_SIGNAL_SCK(bus) 56u
+#define ESP_SPI_SIGNAL_MISO(bus) 57u
+#define ESP_SPI_SIGNAL_MOSI(bus) 58u
+#define ESP_SPI_FREQUENCY_MAX 26000000u
+#define ESP_SPI_FREQUENCIES_TEXT "from 46875 to 26000000 Hz with the 48 MHz crystal"
+#define ESP_SPI_BUSES_TEXT "bus 0 (SPI2, the general-purpose one)"
+#define ESP_SPI_NAME(n) "SPI2"
+#define ESP_SPI_CONTROLLER(bus) 0
+#define ESP_SPI_BUS_NAME(n) "SPI0"
+#define ESP_SPI_NUMBER(n) "0"
+#define esp_spi_source_hz c5_xtal_hz
+
+// The controller's clocks (ESP-IDF's spi_ll_enable_bus_clock, spi_ll_reset_register, spi_ll_set_clk_source,
+// spi_ll_clk_source_pre_div and spi_ll_enable_clock): the register bus, a reset, the crystal as the source, no divider
+static inline void esp_spi_clock(int bus)
+{
+    (void)bus;
+    PCR_SPI2_CONF = PCR_SPI2_CONF_SPI2_CLK_EN_MASK | PCR_SPI2_CONF_SPI2_RST_EN_MASK;
+    PCR_SPI2_CONF = PCR_SPI2_CONF_SPI2_CLK_EN_MASK;
+    PCR_SPI2_CLKM_CONF = PCR_SPI2_CLKM_CONF_SPI2_CLKM_SEL(0) | PCR_SPI2_CLKM_CONF_SPI2_CLKM_DIV_NUM(0)
+        | PCR_SPI2_CLKM_CONF_SPI2_CLKM_EN_MASK;
+}
+
+// The LEDC (0x60007000): 6 channels, their GPIO matrix signals LEDC_LS_SIG_OUT0-5, 0 to 5; a timer's resolution up to
+// 20 bits (SOC_LEDC_TIMER_BIT_WIDTH), its CONF's fields (TIMER_DUTY_RES 0-4, CLK_DIV_TIMER 5-22, PAUSE 23, RST 24,
+// PARA_UP 26); the crystal makes 1 Hz (48 MHz over the divider's most, 1024, and 2^20, is 0.04 Hz) to 1 MHz (5 bits)
+#define ESP_LEDC_CHANNELS 6
+#define ESP_LEDC_CHANNELS_TEXT "6"
+#define ESP_LEDC_SIGNAL0 0u
+#define ESP_LEDC_MAX_RESOLUTION 20u
+#define ESP_LEDC_FREQUENCY_MIN 1
+#define ESP_LEDC_FREQUENCY_MAX 1000000
+#define ESP_LEDC_FREQUENCIES_TEXT "1 Hz to 1000000 Hz"
+#define ESP_LEDC_TIMER_DUTY_RES_POS LEDC_TIMER0_CONF_TIMER_DUTY_RES_POS
+#define ESP_LEDC_TIMER_CLK_DIV_POS LEDC_TIMER0_CONF_CLK_DIV_TIMER_POS
+#define ESP_LEDC_TIMER_PAUSE LEDC_TIMER0_CONF_TIMER_PAUSE_MASK
+#define ESP_LEDC_TIMER_RST LEDC_TIMER0_CONF_TIMER_RST_MASK
+#define ESP_LEDC_TIMER_PARA_UP LEDC_TIMER0_CONF_TIMER_PARA_UP_MASK
+#define ESP_LEDC_SIG_OUT_EN LEDC_CH0_CONF0_SIG_OUT_EN_CH_MASK
+#define ESP_LEDC_IDLE_LV LEDC_CH0_CONF0_IDLE_LV_CH_MASK
+#define ESP_LEDC_PARA_UP LEDC_CH0_CONF0_PARA_UP_CH_MASK
+#define ESP_LEDC_DUTY_START LEDC_CH0_CONF1_DUTY_START_CH_MASK
+#define esp_ledc_source_hz c5_xtal_hz
+
+// The LEDC's clocks: the register clock and a reset, the function clock the crystal, the gamma RAM powered (ESP-IDF's
+// ledc_hal_init and ledc_ll_enable_*: PCR_LEDC_PD_CTRL resets with the memory forced down); the register clock gate kept
+// open, so that a setting takes effect without a read first
+static inline void esp_ledc_start(void)
+{
+    PCR_LEDC_CONF = PCR_LEDC_CONF_LEDC_CLK_EN_MASK | PCR_LEDC_CONF_LEDC_RST_EN_MASK;
+    PCR_LEDC_CONF = PCR_LEDC_CONF_LEDC_CLK_EN_MASK;
+    PCR_LEDC_PD_CTRL &= ~PCR_LEDC_PD_CTRL_LEDC_MEM_FORCE_PD_MASK;
+    PCR_LEDC_SCLK_CONF = PCR_LEDC_SCLK_CONF_LEDC_SCLK_SEL(0) | PCR_LEDC_SCLK_CONF_LEDC_SCLK_EN_MASK;
+    LEDC_CONF = LEDC_CONF_CLK_EN_MASK;
+}
+
+// A duty's fade of one step that changes nothing, the C5's way: in the channel's gamma RAM (16 entries of 4 bytes a
+// channel, from 0x60007400: ESP-IDF's esp32c5.peripherals.ld LEDC_GAMMA_RAM), one range (DUTY_INC 1 bit 0, DUTY_CYCLE 1
+// bits 1-10, SCALE 0 bits 11-20, DUTY_NUM 1 bits 21-30) and the rest 0 (random data left in the RAM would make the output
+// wrong), and GAMMA_CONF's ENTRY_NUM 1
+static inline void esp_ledc_one_step(int channel)
+{
+    volatile uint32_t *entries = (volatile uint32_t *)(0x60007400u + 64u * (unsigned int)channel);
+    entries[0] = 1u | (1u << 1) | (1u << 21);
+    for (unsigned int entry = 1; entry < 16u; entry++)
+    {
+        entries[entry] = 0;
+    }
+
+    *(volatile uint32_t *)(LEDC_CH0_GAMMA_CONF_ADDRESS + 4u * (unsigned int)channel) = 1u;
+}
+
 // esp32c5_runtime.c: waiting for an interrupt without the race of "check, then wfi" (the interrupt comes in between and
 // the core sleeps for one that may never come). chipsharp_c5_sleep returns at once when *woken is not 0, else sleeps
 // (wfi) until an interrupt. A handler that ends the wait calls chipsharp_c5_wake on the same flag: it sets it, and when

@@ -40,7 +40,7 @@
 #include "chipsharp_hardware.h"
 #include "esp32c5_chip.h"
 #include "espressif.h"
-#include "esp32c5_bus.h"
+
 
 #define FIRST_PIN 1
 #define LAST_PIN 6
