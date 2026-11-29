@@ -46,7 +46,9 @@ namespace ChipSharp.Components;
 /// How it is proven, for now: on .NET, <see cref="PageSize"/>, <see cref="Chunk"/>, <see cref="DeviceAddress"/> and
 /// <see cref="Header"/> (the page splits for every page size and start, the 24C04 to 24C16's device addresses, the
 /// address bytes) against the datasheets; and <c>chipsharp check</c> passes it, with no heap, in a program for the Uno
-/// (on the PC too). Builds, sizes and runs on each chip, in the simulators and on boards, come later.
+/// (on the PC too). Its flash on each chip: the README's table (a byte read or written alone takes a path of its own,
+/// with no loop over pages: a program that does only that has a few dozen bytes of it). Runs on each chip, in the
+/// simulators and on boards, come later.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="I2c.Write"/>, <see cref="I2c.WriteRead"/>, <see cref="I2c.Probe"/> and
@@ -114,17 +116,23 @@ public readonly struct At24c
         var size = Size;
         var block = size <= 2048 ? 256 : size;
         Span<byte> header = stackalloc byte[2];
-        for (var done = 0; done < data.Length;)
+        for (var rest = data; !rest.IsEmpty;)
         {
-            var at = address + done;
-            var length = Chunk(at, data.Length - done, block);
+            // (a length that is never out of the span, but which the compiler, seeing it so, checks no more)
+            var at = address + data.Length - rest.Length;
+            var length = Chunk(at, rest.Length, block);
+            if ((uint)length > (uint)rest.Length)
+            {
+                length = rest.Length;
+            }
+
             var bytes = Header(at, size, header);
-            if (!I2c.WriteRead(_bus, DeviceAddress(_address, at, size), header[..bytes], data.Slice(done, length)))
+            if (!I2c.WriteRead(_bus, DeviceAddress(_address, at, size), header[..bytes], rest[..length]))
             {
                 return false;
             }
 
-            done += length;
+            rest = rest[length..];
         }
 
         return true;
@@ -133,8 +141,17 @@ public readonly struct At24c
     /// <summary>The byte at <paramref name="address"/>, 0 to 255; -1 when the chip does not answer or it is not in the memory.</summary>
     public int Read(int address)
     {
+        // Read(address, one byte) in one transfer, without the loop over blocks a span needs
+        if (!Fits(address, 1))
+        {
+            return -1;
+        }
+
+        var size = Size;
+        Span<byte> header = stackalloc byte[2];
         Span<byte> one = stackalloc byte[1];
-        return Read(address, one) ? one[0] : -1;
+        var bytes = Header(address, size, header);
+        return I2c.WriteRead(_bus, DeviceAddress(_address, address, size), header[..bytes], one) ? one[0] : -1;
     }
 
     /// <summary>
@@ -151,23 +168,23 @@ public readonly struct At24c
 
         var size = Size;
         Span<byte> transfer = stackalloc byte[Largest];
-        for (var done = 0; done < data.Length;)
+        for (var next = 0; next < data.Length;)
         {
-            var at = address + done;
-            var length = Chunk(at, data.Length - done, _page);
-            var bytes = Header(at, size, transfer);
-            for (var i = 0; i < length; i++)
+            // the address bytes, then the bytes up to the page's end (the conditions past the first never stop the copy
+            // sooner: they show the compiler that each index is in its span, so it has no checks to make)
+            var at = address + next;
+            var end = next + Chunk(at, data.Length - next, _page);
+            var count = Header(at, size, transfer);
+            while (next < end && (uint)next < (uint)data.Length && (uint)count < (uint)transfer.Length)
             {
-                transfer[bytes + i] = data[done + i];
+                transfer[count++] = data[next++];
             }
 
             var device = DeviceAddress(_address, at, size);
-            if (!I2c.Write(_bus, device, transfer[..(bytes + length)]) || !Stored(device))
+            if (!I2c.Write(_bus, device, transfer[..count]) || !Stored(device))
             {
                 return false;
             }
-
-            done += length;
         }
 
         return true;
@@ -179,9 +196,18 @@ public readonly struct At24c
     /// </summary>
     public bool Write(int address, byte value)
     {
-        Span<byte> one = stackalloc byte[1];
-        one[0] = value;
-        return Write(address, one);
+        // Write(address, one byte): its address bytes and it, in one page, without the loop over pages a span needs
+        if (!Fits(address, 1))
+        {
+            return false;
+        }
+
+        var size = Size;
+        Span<byte> transfer = stackalloc byte[3];
+        var bytes = Header(address, size, transfer);
+        transfer[bytes] = value;
+        var device = DeviceAddress(_address, address, size);
+        return I2c.Write(_bus, device, transfer[..(bytes + 1)]) && Stored(device);
     }
 
     /// <summary>
