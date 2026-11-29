@@ -321,6 +321,12 @@ internal sealed partial class PrintedTextFlow
                 EnumToString(instruction, enumType, stack);
                 return;
 
+            case IlOpCode.Callvirt when FormattedValues.ConstrainedToStringOf(_body.Instructions, index, _method.Assembly) is
+                { } formatted:
+                // an IpAddress's ToString, through constrained. (PrintedTextFlow.Objects.cs)
+                FormattedToString(instruction, formatted, null, stack);
+                return;
+
             case IlOpCode.Constrained:
                 ConstrainedToString(instruction, index);
                 break;
@@ -918,7 +924,8 @@ internal sealed partial class PrintedTextFlow
     /// </summary>
     private void ConstrainedToString(IlInstruction instruction, int index)
     {
-        if (EnumOfToString(index + 1) is not null)
+        if (EnumOfToString(index + 1) is not null
+            || FormattedValues.ConstrainedToStringOf(_body.Instructions, index + 1, _method.Assembly) is not null)
         {
             Own(instruction, PrintedRole.Prefix);
             return;

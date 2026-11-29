@@ -61,7 +61,7 @@ public sealed class OpcodeTableTests
     public void The_stable_externals_have_the_hardware_contract_and_no_name_twice()
     {
         Assert.Equal(BytecodeAbi.Externals.Count, BytecodeAbi.Externals.Distinct(StringComparer.Ordinal).Count());
-        Assert.All(HardwareContract.Functions.Where(f => f.Kind == HardwareFunctionKind.Runtime),
+        Assert.All(HardwareContract.Functions.Where(f => f.Kind == HardwareFunctionKind.Runtime && f.Interpreter),
             function => Assert.NotNull(BytecodeAbi.ExternalIndex(function.Name)));
         Assert.Equal(0, BytecodeAbi.ExternalIndex("ChipSharp_Runtime_PinOutput"));
         Assert.Null(BytecodeAbi.ExternalIndex("chipsharp_new_object"));

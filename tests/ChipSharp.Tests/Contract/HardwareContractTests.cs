@@ -56,7 +56,7 @@ public sealed partial class HardwareContractTests : IDisposable
                 (header.Name, header.Returns, header.Section, header.Guard, header.Reentrant, header.NoReturn));
             Assert.Equal(function.Parameters, header.Parameters);
         });
-        Assert.Equal(58, declared.Count);
+        Assert.Equal(62, declared.Count);
     }
 
     [Fact]
@@ -96,13 +96,13 @@ public sealed partial class HardwareContractTests : IDisposable
     [Fact]
     public void Every_runtime_function_of_the_librarys_hardware_and_clock_is_a_function_of_the_contract_and_back()
     {
-        // ChipRuntime: the buses, serial ports, analog inputs, PWM and the console's input; Runtime: the clock
+        // ChipRuntime: the buses, serial ports, analog inputs, PWM, Wi-Fi and the console's input; Runtime: the clock
         var chip = PublicStatic(LibrarySubstitutes.ChipRuntimeType);
         var clock = PublicStatic(LibrarySubstitutes.RuntimeType)
             .Where(m => m.Name.StartsWith("Clock", StringComparison.Ordinal) || m.Name == "LocalUtcOffset");
         List<IlMethod> methods = [.. chip, .. clock];
 
-        Assert.Equal(23, chip.Count);
+        Assert.Equal(27, chip.Count);
         Assert.All(methods, method =>
         {
             var csharp = $"{method.DeclaringType.Type.FullName}.{method.Name}";
@@ -155,6 +155,17 @@ public sealed partial class HardwareContractTests : IDisposable
         Assert.DoesNotContain(stm8, f => f.NeedsDouble64);
         Assert.Contains(HardwareContract.For(Targets.Load("uno")), f => f.NeedsDouble64);
         Assert.DoesNotContain(HardwareContract.For(Targets.Load("pico")), f => f.Kind == HardwareFunctionKind.Program);
+
+        // Wi-Fi: no chip's (each says "wifi": false, the ESP32s' and the Pico W's radios too), the PC's only; the
+        // interpreter has none of it (its stable list stays as it was)
+        string[] chips = ["pico", "pico-w", "uno", "nano", "pfs154-bare", "stm8s103-board", "esp32c5-devkitc",
+            "esp32s3-devkitc", "esp32-devkitc", "ch32v003-evt"];
+        Assert.All(chips, name => Assert.DoesNotContain("Wi-Fi", Sections(Targets.Load(name))));
+        var wifi = HardwareContract.For(Targets.Load("host")).Where(f => f.Section == "Wi-Fi").ToList();
+        Assert.Equal(["ChipSharp_Runtime_WifiConnect", "ChipSharp_Runtime_WifiConnected", "ChipSharp_Runtime_WifiAddress",
+            "ChipSharp_Runtime_WifiDisconnect"], wifi.Select(f => f.Name));
+        Assert.All(wifi, f => Assert.False(f.Interpreter));
+        Assert.Equal([false, true, true, false], wifi.Select(f => f.Reentrant));
     }
 
     [Theory]

@@ -74,6 +74,12 @@ public sealed record HardwareFunction(
     bool NoReturn)
 {
     /// <summary>
+    /// False for a function the interpreter does not have: it stays at its stable list of ABI 3 (the bytecode's
+    /// <c>BytecodeAbi.Externals</c>), and the functions added since are the native code's only.
+    /// </summary>
+    public bool Interpreter { get; init; } = true;
+
+    /// <summary>
     /// The name of the TIR external function a call is made of, as KnownExternals names them:
     /// <c>ChipSharp.Runtime.PinOutput</c> for <c>ChipSharp_Runtime_PinOutput</c>; null for a runtime hook.
     /// </summary>
@@ -233,6 +239,15 @@ public static class HardwareContract
         Call("PWM outputs", "pwm", "PwmDuty", $"{ChipRuntime}.PwmDuty", Void, ("pin", I32), ("duty", F64)),
         Call("PWM outputs", "pwm", "PwmPulse", $"{ChipRuntime}.PwmPulse", Void, ("pin", I32), ("microseconds", I32)),
         Call("PWM outputs", "pwm", "PwmStop", $"{ChipRuntime}.PwmStop", Void, ("pin", I32)),
+
+        // ChipSharp.Hardware.Wifi (ChipSharp.Library's ChipRuntime.Wifi...): Connect and Disconnect wait; the native
+        // code's only (see Interpreter)
+        Wait("Wi-Fi", "wifi", "WifiConnect", $"{ChipRuntime}.WifiConnect", I32, ("name", HardwareType.Bytes),
+            ("name_count", I32), ("password", HardwareType.Bytes), ("password_count", I32), ("timeout", I32))
+            with { Interpreter = false },
+        Call("Wi-Fi", "wifi", "WifiConnected", $"{ChipRuntime}.WifiConnected", I32) with { Interpreter = false },
+        Call("Wi-Fi", "wifi", "WifiAddress", $"{ChipRuntime}.WifiAddress", U32) with { Interpreter = false },
+        Wait("Wi-Fi", "wifi", "WifiDisconnect", $"{ChipRuntime}.WifiDisconnect", Void) with { Interpreter = false },
 
         // the failure output and the stops, which the architecture's failures and start-up call
         new("chipsharp_failure_write", Void, [new("text", HardwareType.Text), new("count", HardwareType.Count)],

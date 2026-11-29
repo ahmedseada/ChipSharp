@@ -83,7 +83,8 @@
     "spi": true,                  // the SPI controller, bus 0 on PC5 (SCK), PC6 (MOSI) and PC7 (MISO)
     "eeprom": true,               // 640 bytes that keep their values without power
     "timers": 3,                  // TIM1, TIM2, TIM4
-    "clock": true                 // a clock for DateTime.Now and Stopwatch: TIM1's count of microseconds
+    "clock": true,                // a clock for DateTime.Now and Stopwatch: TIM1's count of microseconds
+    "wifi": false                 // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
   },
   "pinFunctions": {
     // the pins each peripheral can use without remapping (the option byte AFR): chipsharp check holds the pins a

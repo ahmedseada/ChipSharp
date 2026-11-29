@@ -60,7 +60,7 @@ internal static partial class Runtime
     /// <summary>
     /// An exception of a substitute that needs no heap to say (DateTime's, ...), given as fixed text: the exception's
     /// type (<c>"System.ArgumentOutOfRangeException"</c>, <c>"System.ArgumentException"</c>,
-    /// <c>"System.FormatException"</c>), its message and the parameter it names, or null; printed as .NET prints it:
+    /// <c>"System.ArgumentNullException"</c>, <c>"System.FormatException"</c>), its message and the parameter it names, or null; printed as .NET prints it:
     /// "Unhandled exception. System.ArgumentOutOfRangeException: message (Parameter 'ticks')". In
     /// src/ChipSharp.Runtime.Shared/chipsharp_exceptions.c, on every target.
     /// </summary>
@@ -69,6 +69,7 @@ internal static partial class Runtime
     {
         "System.ArgumentOutOfRangeException" => new ArgumentOutOfRangeException(parameter, message),
         "System.ArgumentException" => new ArgumentException(message, parameter),
+        "System.ArgumentNullException" => new ArgumentNullException(parameter, message),
         "System.FormatException" => new FormatException(message),
         "System.OverflowException" => new OverflowException(message),
         _ => new InvalidOperationException(message),
