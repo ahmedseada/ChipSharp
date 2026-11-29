@@ -154,13 +154,18 @@ static unsigned int receive(int index)
     }
 }
 
+// Set by Watch with FROM_CPU_INTR0 when bytes already wait: why the software source was raised is kept here, and the
+// register only written (cleared), as ESP-IDF's esp_crosscore_int.c keeps its reasons (QEMU's model reads it as 0).
+static volatile unsigned int watch_raised;
+
 // CPU interrupt 13 (chipsharp_isr_irq13, below): every open port's bytes into its buffer; then, when a watched port got
 // bytes, or Watch asked (FROM_CPU_INTR0), the program's uart event.
 static void received(void)
 {
     unsigned int event = 0;
-    if ((DPORT_CPU_INTR_FROM_CPU_0 & DPORT_CPU_INTR_FROM_CPU_0_CPU_INTR_FROM_CPU_0_MASK) != 0)
+    if (watch_raised)
     {
+        watch_raised = 0;
         DPORT_CPU_INTR_FROM_CPU_0 = 0;
         event = 1;
     }
@@ -440,7 +445,8 @@ void ChipSharp_Runtime_UartWatch(chipsharp_i32 port)
     esp32_route(ESP32_IRQ_FROM_CPU_INTR0, ESP32_CPU_UART);
     if (state->head != state->tail)
     {
-        DPORT_CPU_INTR_FROM_CPU_0 = DPORT_CPU_INTR_FROM_CPU_0_CPU_INTR_FROM_CPU_0_MASK; // bytes wait: the method runs at once
+        watch_raised = 1; // bytes wait: the method runs at once
+        DPORT_CPU_INTR_FROM_CPU_0 = DPORT_CPU_INTR_FROM_CPU_0_CPU_INTR_FROM_CPU_0_MASK;
     }
 
     esp32_interrupts_back(ps);

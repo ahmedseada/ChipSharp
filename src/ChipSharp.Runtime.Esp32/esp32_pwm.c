@@ -103,13 +103,13 @@ static void check_pin(chipsharp_i32 pin)
     }
 }
 
-// The channel that drives pin, after checking that it is a PWM output (and nothing took the pin since).
+// The channel that drives pin, after checking that it is a PWM output.
 static int channel_of(chipsharp_i32 pin)
 {
     check_pin(pin);
     for (int channel = 0; started && channel < CHANNELS; channel++)
     {
-        if (channel_pin[channel] == pin && ESP32_GPIO_OUT_SEL(pin) == SIGNAL_CHANNEL0 + (unsigned int)channel)
+        if (channel_pin[channel] == pin)
         {
             return channel;
         }
