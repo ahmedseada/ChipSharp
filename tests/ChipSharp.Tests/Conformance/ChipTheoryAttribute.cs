@@ -10,12 +10,13 @@ internal static class ChipSimulators
     /// <summary>
     /// The adapters, one per chip: the Pico (rp2040js) and the Uno (avr8js), and the slots of the SDCC chips (the
     /// PFS154's and the STM8S103's simulators), the ESP32-C5's, and the CH32V003's, whose simulator and target came with
-    /// M5's wave 0, its runtime's hardware contract with wave 1.
+    /// M5's wave 0, its runtime's hardware contract with wave 1; the ESP32's and the ESP32-S3's (chipsim's Xtensa core),
+    /// skipped until their targets and runtimes come.
     /// </summary>
     public static IReadOnlyList<ChipSimulator> All { get; } =
     [
         new PicoChipSimulator(), new UnoChipSimulator(), new Pfs154ChipSimulator(), new Stm8ChipSimulator(),
-        new Esp32c5ChipSimulator(), new Ch32v003ChipSimulator(),
+        new Esp32c5ChipSimulator(), new Ch32v003ChipSimulator(), EspXtensaChipSimulator.Esp32, EspXtensaChipSimulator.Esp32s3,
     ];
 
     /// <summary>The adapter of <paramref name="target"/>.</summary>

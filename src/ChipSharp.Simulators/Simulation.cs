@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using ChipSharp.Simulators.Ch32v003;
 using ChipSharp.Simulators.Devices;
+using ChipSharp.Simulators.Esp32;
 using ChipSharp.Simulators.Esp32c5;
 using ChipSharp.Simulators.Pdk14;
 using ChipSharp.Simulators.Stm8;
@@ -24,7 +25,7 @@ public sealed record SerialSend(byte[] Bytes, double? AtMilliseconds, string? Po
 /// <summary>What to simulate: the chip, the image, for how long, and what comes from outside.</summary>
 public sealed partial class SimulationOptions
 {
-    /// <summary>The chip, as <see cref="Simulation.Chips"/> names it: "pfs154", "stm8s103", "esp32c5", "ch32v003".</summary>
+    /// <summary>The chip, as <see cref="Simulation.Chips"/> names it: "pfs154", "stm8s103", "esp32c5", "ch32v003", "esp32", "esp32s3".</summary>
     public required string Chip { get; init; }
 
     /// <summary>
@@ -174,7 +175,7 @@ public sealed partial class SimulationOptions
             Chip = chip,
             Image = image ?? throw new UsageException(chip.ToLowerInvariant() switch
             {
-                "esp32c5" => "which image (.elf, or an ESP image)?",
+                "esp32c5" or "esp32" or "esp32s3" => "which image (.elf, or an ESP image)?",
                 "ch32v003" => "which image (.hex, .bin or .elf)?",
                 _ => "which .ihx image?",
             }),
@@ -330,26 +331,31 @@ public static partial class Simulation
             ["stm8s103"] = Stm8s103.Load,
             ["esp32c5"] = Esp32c5Chip.Load,
             ["ch32v003"] = Ch32v003Chip.Load,
+            ["esp32"] = EspXtensaChip.LoadEsp32,
+            ["esp32s3"] = EspXtensaChip.LoadEsp32s3,
         };
 
     /// <summary>What the command line takes, and what it prints.</summary>
     public const string Usage = """
-        Usage: chipsim <pfs154|stm8s103|esp32c5|ch32v003> <image> [--ms <simulated milliseconds, default 1000>]
-                                                     [--uart0|--uart1|--usart1|--usb <file to write that port's bytes to>]
-                                                     [--input <pin>=<high|low>[@<simulated milliseconds>ms]]...
-                                                     [--send [<port>=]<text>[@<simulated milliseconds>ms]]...
-                                                     [--i2c 0:<address>=<device>]... [--spi 0=<device>[@<pin>]]...
-                                                     [--adc <pin>=<volts>V|<reading>[@<simulated milliseconds>ms]]...
-                                                     [--send-file [<port>=]<file>[@<simulated milliseconds>ms]]...
-                                                     [--flash-file <file to keep the chip's flash or EEPROM in>]
-                                                     [--idf-bootloader]
+        Usage: chipsim <pfs154|stm8s103|esp32c5|ch32v003|esp32|esp32s3> <image> [--ms <simulated milliseconds, default 1000>]
+                                                                   [--uart0|--uart1|--usart1|--usb <file to write that port's bytes to>]
+                                                                   [--input <pin>=<high|low>[@<simulated milliseconds>ms]]...
+                                                                   [--send [<port>=]<text>[@<simulated milliseconds>ms]]...
+                                                                   [--i2c 0:<address>=<device>]... [--spi 0=<device>[@<pin>]]...
+                                                                   [--adc <pin>=<volts>V|<reading>[@<simulated milliseconds>ms]]...
+                                                                   [--send-file [<port>=]<file>[@<simulated milliseconds>ms]]...
+                                                                   [--flash-file <file to keep the chip's flash or EEPROM in>]
+                                                                   [--idf-bootloader]
 
         Runs an image on a simulated chip and prints what the program does, each with the simulated time: an Intel HEX
         image (as SDCC writes it: sdcc -mpdk14, sdcc -mstm8) on a Padauk PFS154 or an STM8S103, an ELF file (as ld.lld
         writes it for riscv32) or an ESP image on an Espressif ESP32-C5, started as its ROM's loader leaves it (its pins
         GPIO0-GPIO28; UART0, the default serial port, and USB, the USB Serial/JTAG console), an Intel HEX file, a .bin
         (at 0x08000000) or an ELF file in the flash of a WCH CH32V003, started at 0 as reset leaves it (its pins PA1,
-        PA2, PC0-PC7 and PD0-PD7; USART1 on PD5 and PD6, or where AFIO's remap puts it).
+        PA2, PC0-PC7 and PD0-PD7; USART1 on PD5 and PD6, or where AFIO's remap puts it), an ELF file (as ld.lld writes
+        it for xtensa) or an ESP image on an Espressif ESP32 (Xtensa LX6; GPIO0-19, 21-23, 25-27, 32-39; UART0) or
+        ESP32-S3 (Xtensa LX7; GPIO0-21, 26-48; UART0 and USB, the USB Serial/JTAG console), started as the ROM's loader
+        leaves it.
 
         --input drives a pin from outside, as a button or another chip would, e.g. --input PA3=high, or
         --input PA3=low@100ms (the pin changes then, and the change is printed). Give a pin several times to change it
@@ -406,7 +412,10 @@ public static partial class Simulation
         The run stops after the simulated time, or earlier: when the program has finished (it sleeps with nothing left
         to wake it: stopsys or stopexe on the PFS154, halt or wfi on the STM8S103, wfi on the ESP32-C5 with no interrupt
         enabled above the threshold to come, wfi on the CH32V003 with interrupts off or none the PFIC would take to
-        come), or went wrong (the PFS154's reset instruction or its watchdog, the STM8S103's break or its IWDG, the
+        come, waiti on the ESP32 and ESP32-S3 with no interrupt enabled above its level to come), or went wrong (the
+        ESP32's and ESP32-S3's break, an exception or interrupt whose vector is still the ROM's, a call of the ROM, a
+        watchdog's reset (the ROM leaves MWDT0 and RWDT running, and the S3's super watchdog), the PFS154's reset
+        instruction or its watchdog, the STM8S103's break or its IWDG, the
         ESP32-C5's ebreak, an exception without a trap handler, a ROM function the simulator does not have or a
         watchdog's reset (the ROM leaves MWDT0, RWDT and the super watchdog running), the CH32V003's ebreak, a trap with
         no handler, its IWDG or WWDG, a software reset, a peripheral used with its clock off or not simulated yet, 48 MHz
