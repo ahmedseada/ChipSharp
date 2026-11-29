@@ -64,7 +64,7 @@ public sealed class XtensaQemuProgramTests : IDisposable
         return data;
     }
 
-    [XtensaQemuTheory]
+    [QemuReferenceTheory]
     [MemberData(nameof(ChipsAndTypes))]
     public async Task Integer_arithmetic_gives_what_C_gives_on_chipsim_and_QEMU(string chip, string type)
     {
@@ -88,7 +88,7 @@ public sealed class XtensaQemuProgramTests : IDisposable
         Assert.Equal(expected, sim);
     }
 
-    [XtensaQemuTheory]
+    [QemuReferenceTheory]
     [InlineData("esp32")]
     [InlineData("esp32s3")]
     public async Task Floating_point_rounds_and_flags_as_QEMU_does(string chip)
@@ -101,7 +101,7 @@ public sealed class XtensaQemuProgramTests : IDisposable
         AssertSameLines(qemu, sim);
     }
 
-    [XtensaQemuTheory]
+    [QemuReferenceTheory]
     [InlineData("esp32")]
     [InlineData("esp32s3")]
     public async Task Windowed_calls_overflow_and_underflow_as_on_QEMU(string chip)
@@ -125,7 +125,7 @@ public sealed class XtensaQemuProgramTests : IDisposable
         Assert.Equal(expected, sim);
     }
 
-    [XtensaQemuTheory]
+    [QemuReferenceTheory]
     [InlineData("esp32")]
     [InlineData("esp32s3")]
     public async Task Interrupts_are_taken_and_returned_from_as_on_QEMU(string chip)

@@ -54,7 +54,7 @@ public sealed class XtensaQemuInstructionTests : IDisposable
 
     public void Dispose() => Scratch.Delete(_scratch);
 
-    [XtensaQemuTheory]
+    [QemuReferenceTheory]
     [InlineData("esp32")]
     [InlineData("esp32s3")]
     public async Task Every_instruction_changes_what_QEMU_changes(string chip)

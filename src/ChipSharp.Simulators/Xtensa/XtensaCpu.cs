@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Numerics;
 
 namespace ChipSharp.Simulators.Xtensa;
@@ -77,8 +78,8 @@ public sealed class XtensaBusError(uint address, int cause, string why) : Except
 /// Cycles (the chip turns them into time at its CPU clock; CCOUNT counts them): 1 an instruction (a narrow one too);
 /// a taken branch, J, JX, CALLn, CALLXn, RET, RETW and a loop's first iteration not taken (LOOPNEZ, LOOPGTZ skipping
 /// it) 2 more, the LX6's and LX7's 5-stage pipeline refetching; a loop's back edge none (zero-overhead); MULL, MULUH,
-/// MULSH 1 more (the 32-bit multiplier's 2 cycles); QUOS, QUOU, REMS, REMU 2 to 13 more (an iterative divider, two
-/// quotient bits a cycle beyond the dividend's leading zeros); S32C1I 1 more; a load or store what the bus adds
+/// MULSH 1 more (the 32-bit multiplier's 2 cycles); QUOS, QUOU, REMS, REMU 1 to 17 more (an iterative divider, two
+/// quotient bits a cycle from the dividend's highest set bit); S32C1I 1 more; a load or store what the bus adds
 /// (<see cref="IXtensaBus.AccessCycles"/>); an exception or interrupt 3 more, RFE, RFI, RFDE, RFWO and RFWU 2. Load-use
 /// interlocks, the instruction buffer and the caches are not counted.
 /// </para>
@@ -428,6 +429,7 @@ public sealed partial class XtensaCpu
     /// Runs one instruction: returns its cycles. An exception it raises is taken (its vector is the next instruction); a
     /// window overflow too, before it runs.
     /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public int Step()
     {
         var pc = Pc;

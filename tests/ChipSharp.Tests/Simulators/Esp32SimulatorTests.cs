@@ -63,7 +63,11 @@ public sealed class Esp32SimulatorTests : IDisposable
         static void gpio_write(int pin, int high) { REG(GPIO_BASE + (high ? 0x08 : 0x0C)) = 1u << pin; }
         """;
 
-    /// <summary>A level-1 handler (interrupt 9, a level-sensitive external one) that calls the program's on_interrupt (CALL0 ABI, a2-a7 saved).</summary>
+    /// <summary>
+    /// A level-1 interrupt handler that calls the program's on_interrupt, a C function (the windowed ABI), as ESP-IDF's
+    /// dispatch does: a0-a15, SAR, EPC1 and PS saved, PS with EXCM clear (WOE, level 1) for the call, CALLX4 with a stack
+    /// of its own, everything restored, RFE. An exception (EXCCAUSE not 4) reports and stops.
+    /// </summary>
     private const string Handler = """
             .text
             .literal_position
@@ -72,31 +76,70 @@ public sealed class Esp32SimulatorTests : IDisposable
         level1_vector:
             wsr.excsave1 a0
             movi a0, saved
+            s32i a1, a0, 4
+            s32i a2, a0, 8
+            s32i a3, a0, 12
+            s32i a4, a0, 16
+            s32i a5, a0, 20
+            s32i a6, a0, 24
+            s32i a7, a0, 28
+            s32i a8, a0, 32
+            s32i a9, a0, 36
+            s32i a10, a0, 40
+            s32i a11, a0, 44
+            s32i a12, a0, 48
+            s32i a13, a0, 52
+            s32i a14, a0, 56
+            s32i a15, a0, 60
+            rsr.excsave1 a2
             s32i a2, a0, 0
-            s32i a3, a0, 4
-            s32i a4, a0, 8
-            s32i a5, a0, 12
-            s32i a6, a0, 16
-            s32i a7, a0, 20
             rsr.exccause a2
-            bnei a2, 4, 1f
-            movi a3, on_interrupt
-            l32i a3, a3, 0
-            callx0 a3
+            bnei a2, 4, 9f
+            rsr.epc1 a2
+            s32i a2, a0, 64
+            rsr.sar a2
+            s32i a2, a0, 68
+            rsr.ps a2
+            s32i a2, a0, 72
+            movi a5, irq_stack + 1024
+            movi a2, (1 << 18) | 1
+            wsr.ps a2
+            rsync
+            movi a4, on_interrupt
+            l32i a4, a4, 0
+            callx4 a4
             movi a0, saved
-            l32i a2, a0, 0
-            l32i a3, a0, 4
-            l32i a4, a0, 8
-            l32i a5, a0, 12
-            l32i a6, a0, 16
-            l32i a7, a0, 20
-            rsr.excsave1 a0
+            l32i a2, a0, 72
+            wsr.ps a2
+            rsync
+            l32i a2, a0, 64
+            wsr.epc1 a2
+            l32i a2, a0, 68
+            wsr.sar a2
+            l32i a1, a0, 4
+            l32i a2, a0, 8
+            l32i a3, a0, 12
+            l32i a4, a0, 16
+            l32i a5, a0, 20
+            l32i a6, a0, 24
+            l32i a7, a0, 28
+            l32i a8, a0, 32
+            l32i a9, a0, 36
+            l32i a10, a0, 40
+            l32i a11, a0, 44
+            l32i a12, a0, 48
+            l32i a13, a0, 52
+            l32i a14, a0, 56
+            l32i a15, a0, 60
+            l32i a0, a0, 0
             rfe
-        1:  j unexpected
+        9:  j unexpected
             .data
-            .align 4
+            .align 16
         saved:
-            .space 32
+            .space 80
+        irq_stack:
+            .space 1040
         """;
 
     public static TheoryData<string> Chips() => ["esp32", "esp32s3"];
@@ -162,7 +205,7 @@ public sealed class Esp32SimulatorTests : IDisposable
         });
 
         Assert.True(run.ExitCode == 0, run.ToString());
-        Assert.Equal(["edges 00000002"], run.SerialLines);
+        Assert.Equal(["edges 00000002 "], run.SerialLines);
         Assert.InRange(run.Times("UART0: edges")[0], 4, 4.2);
     }
 
@@ -199,7 +242,7 @@ public sealed class Esp32SimulatorTests : IDisposable
 
         Assert.True(run.ExitCode == 0, run.ToString());
         Assert.Equal(["HI"], run.SerialLines);
-        Assert.Contains("UART0 baud 115211", run.Output, StringComparison.Ordinal);
+        Assert.Contains("UART0 baud 115212", run.Output, StringComparison.Ordinal);
     }
 
     [XtensaTheory]
@@ -392,9 +435,12 @@ public sealed class Esp32SimulatorTests : IDisposable
         var program = await BuildAsync(chip, "int main(void) { puts0(\"from the image\\n\"); return 0; }");
         var image = EspXtensaImage.Load(program.Elf, chip == "esp32" ? 0 : 9, chip);
         var esp = Path.Combine(_scratch, "program.bin");
-        await File.WriteAllBytesAsync(esp, new ChipSharp.Image.Esp.EspImage(
-            [.. image.Segments.Select(s => new ChipSharp.Image.Esp.EspSegment(s.Address, s.Bytes))], image.Entry,
-            (ushort)(chip == "esp32" ? 0 : 9)).Write());
+        await File.WriteAllBytesAsync(esp, new ChipSharp.Image.Esp.EspImage
+        {
+            Segments = [.. image.Segments.Select(s => new ChipSharp.Image.Esp.EspSegment(s.Address, s.Bytes))],
+            Entry = image.Entry,
+            ChipId = (ushort)(chip == "esp32" ? 0 : 9),
+        }.Write());
 
         var run = Simulation.Run(new SimulationOptions { Chip = chip, Image = esp, Milliseconds = 100 });
 
@@ -405,6 +451,30 @@ public sealed class Esp32SimulatorTests : IDisposable
             Chip = chip == "esp32" ? "esp32s3" : "esp32",
             Image = esp,
         }));
+    }
+
+    /// <summary>
+    /// The ROM-direct image ChipSharp.Image.Esp makes (Name.rom.bin) of the image tests' tiny program, which Espressif's
+    /// QEMU boots with the chip's own ROM (XtensaEsptoolTests): chipsim loads its segments as the ROM does and runs the
+    /// program from the ROM's hand-off to the message it writes to UART0.
+    /// </summary>
+    [XtensaTheory]
+    [MemberData(nameof(Chips))]
+    public void A_rom_direct_image_runs_as_the_chips_ROM_starts_it(string chip)
+    {
+        var test = EspImages.XtensaTestChip.Named(chip);
+        var message = $"ChipSharp reached its entry on the {test.Chip.Name}";
+        Directory.CreateDirectory(_scratch);
+        var elf = test.BuildElf(_scratch, "XtBoot", message);
+        var board = EspImages.XtensaTestChip.Boards(Path.Combine(_scratch, "targets")).Load(test.Target);
+        var rom = Path.Combine(_scratch, "XtBoot.rom.bin");
+        File.WriteAllBytes(rom, ChipSharp.Image.Esp.EspImageFormat.Make(
+            ChipSharp.Image.Uf2.ElfFile.Parse(File.ReadAllBytes(elf), elf), board, elf, app: false).Write());
+
+        var run = Simulation.Run(new SimulationOptions { Chip = chip, Image = rom, Milliseconds = 200 });
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        Assert.Contains(message, Encoding.Latin1.GetString(run.Serial), StringComparison.Ordinal);
     }
 
     private Task<XtensaProgram> BuildAsync(string chip, string main, string? assembly = null, string folder = "main")

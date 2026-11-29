@@ -61,9 +61,9 @@ public sealed class XtensaTheoryAttribute : TheoryAttribute
 
 /// <summary>A theory that runs Xtensa programs on Espressif's QEMU as well as on chipsim: skipped without esp-clang or QEMU.</summary>
 [XunitTestCaseDiscoverer("ChipSharp.Tests.Support.OwnCollectionTheoryDiscoverer", "ChipSharp.Tests")]
-public sealed class XtensaQemuTheoryAttribute : TheoryAttribute
+public sealed class QemuReferenceTheoryAttribute : TheoryAttribute
 {
-    public XtensaQemuTheoryAttribute()
+    public QemuReferenceTheoryAttribute()
     {
         if (XtensaTools.MissingQemu.Value is { } reason)
         {

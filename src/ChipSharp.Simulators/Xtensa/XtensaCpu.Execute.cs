@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.CompilerServices;
 
 namespace ChipSharp.Simulators.Xtensa;
 
@@ -17,6 +18,7 @@ public sealed partial class XtensaCpu
     private static int Sext(uint value, int bits) => (int)(value << (32 - bits)) >> (32 - bits);
 
     /// <summary>Runs the instruction at <paramref name="pc"/>: Pc becomes the next one (or a vector).</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private void Execute(uint pc)
     {
         var w = Fetch(pc);

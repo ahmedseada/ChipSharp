@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.Runtime.CompilerServices;
 using System.Globalization;
 using ChipSharp.Simulators.Esp32c5;
 using ChipSharp.Simulators.Xtensa;
@@ -194,6 +195,12 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
     {
         var (address, bytes) = (segment.Address, segment.Bytes);
         var end = (long)address + bytes.Length;
+        if (address < 0x1000_0000)
+        {
+            // a padding segment (esptool's, at address 0): ESP-IDF's bootloader loads nothing below 0x10000000 (should_load)
+            return;
+        }
+
         if (EspXtensaMap.In(address, _map.FlashData) && end <= _map.FlashData.End)
         {
             bytes.CopyTo(_flashData, (int)(address - _map.FlashData.Start));
@@ -253,6 +260,7 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
 
     // ---- the CPU's bus
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public uint Fetch(uint address)
     {
         if (Find(address) is { Bus: not EspBus.Data } region && !region.Reversed)
@@ -297,6 +305,7 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
     }
 
     /// <summary>Reads <paramref name="size"/> bytes at <paramref name="address"/> as the CPU would (e.g. a test's variable).</summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public uint Read(uint address, int size)
     {
         if (Find(address) is { } region && address + (uint)size <= region.End)
@@ -321,6 +330,7 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
         return ReadOther(address, size);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public void Write(uint address, int size, uint value)
     {
         if (Find(address) is { } region && address + (uint)size <= region.End)
@@ -750,6 +760,7 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
 
     // ---- running
 
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     protected override void Step(long limit)
     {
         if (_replan)

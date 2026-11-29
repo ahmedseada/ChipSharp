@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 namespace ChipSharp.Simulators.Xtensa;
 
 /// <summary>The floating-point coprocessor's instructions (the ISA's 4.3.13; <see cref="XtensaFloat"/> for the arithmetic).</summary>
@@ -7,6 +8,7 @@ public sealed partial class XtensaCpu
     /// The FPU instruction <paramref name="op"/>: FCR.RM rounds FLOAT.S, UFLOAT.S and the arithmetic, whose flags FSR
     /// collects. False when an address register it names overflows the window.
     /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private bool ExecuteFloat(XtensaOp op, int limit, int r, int s, int t, uint imm8)
     {
         var f = F;

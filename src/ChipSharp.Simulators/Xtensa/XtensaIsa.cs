@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 namespace ChipSharp.Simulators.Xtensa;
 
 /// <summary>
@@ -82,6 +83,7 @@ public sealed partial class XtensaIsa
     /// <paramref name="length"/> (0 when op0 starts none); <see cref="XtensaOp.Illegal"/> for an encoding the core does
     /// not have, and for every 4-byte instruction (the simulator does not model the PIE).
     /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     public XtensaOp Decode(uint word, out int length)
     {
         var op0 = word & 0xF;
