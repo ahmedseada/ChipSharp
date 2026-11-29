@@ -14,8 +14,9 @@ namespace ChipSharp.Tests.Components;
 /// ChipSharp.Components' pin, PWM, stepper and GPS parts in a program, as chipsharp check and build see it, without
 /// building: all nine at once pass the check for the Uno and the CH32V003 (no heap, their pins given as constants),
 /// lower with no heap and no floating-point code (whole numbers only: Servo's angles, Motor's duty cycles, Gps's
-/// fields), their tables constant data; a double comes only with the members that give one; and a program that uses
-/// none of them has nothing of them.
+/// fields), their tables constant data; a double comes only with the members that give one; a program that uses none
+/// of them has nothing of them; and an encoder kept in a static field its pin event's handler alone uses passes the
+/// check, where one shared with Main is refused. On the PC only: no chip build, no simulator.
 /// </summary>
 public sealed class PinPartsProgramTests
 {
@@ -138,6 +139,46 @@ public sealed class PinPartsProgramTests
         Assert.DoesNotContain(none.Program.Methods,
             method => method.DeclaringType.FullName.StartsWith("ChipSharp.Components.", StringComparison.Ordinal));
         Assert.Empty(none.Module.Globals);
+    }
+
+    [Fact]
+    public void An_encoder_in_a_static_field_its_handler_alone_uses_passes_the_check_and_one_shared_with_Main_does_not()
+    {
+        const string Handler = """
+            using ChipSharp.Components;
+            using ChipSharp.Hardware;
+
+            partial class Program
+            {
+                static Encoder knob = new Encoder(a: 2, b: 3);
+                static volatile int position;
+
+                static void Main()
+                {
+                    Pin.Watch(2);
+                    Pin.Watch(3);
+                    Pin.Output(25);
+                    while (true)
+                    {
+                        Pin.Write(25, position > 0);
+                        SHARED
+                    }
+                }
+
+                [Interrupt(Event.Pin)]
+                static void Turned() => position += knob.Update();
+            }
+            """;
+        var pico = Shipped.Load("pico");
+
+        // made before Main (the type's initializer), used by the handler alone: shared through the volatile int
+        Assert.Empty(WholeProgramPass.Check(Load(Handler.Replace("SHARED", "", StringComparison.Ordinal)), pico).Problems);
+
+        // Main reading the struct too: refused, a struct cannot be volatile
+        var shared = WholeProgramPass.Check(Load(Handler.Replace("SHARED", "Pin.Write(25, knob.Position > 0);",
+            StringComparison.Ordinal)), pico);
+        Assert.Contains(shared.Problems, problem => problem.Line.Contains(
+            "the static field Program.knob is shared by an interrupt handler and the rest of the program", StringComparison.Ordinal));
     }
 
     /// <summary>The program in <paramref name="source"/>, with ChipSharp.Components, loaded for the whole-program pass.</summary>

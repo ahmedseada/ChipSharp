@@ -38,10 +38,10 @@ namespace ChipSharp.Components;
 /// servo made with <c>default</c> has no pin and makes no pulses, nor does one on a pin number outside 0 to 254.
 /// </para>
 /// <para>
-/// How it is proven: <see cref="Microseconds"/> by PC unit tests (0, 90 and 180 degrees, the ends, a custom range, a
-/// reversed one); the struct by building into a program for each chip, and on the simulated Pico (GPIO 22), Uno (pin 9),
-/// ESP32-C5 (GPIO 6) and CH32V003 (PC4) the PWM measured on the pin: 50 Hz, 1500 us high after <c>Angle(90)</c>. A real
-/// servo on a board is its first run on hardware.
+/// How it is proven, so far: <see cref="Microseconds"/> by PC unit tests (0, 90 and 180 degrees, the ends, a custom
+/// range, a reversed one); the struct by a PC test that checks and lowers a program of it as chipsharp does for the
+/// Uno and the CH32V003 (no heap, no floating-point code). Builds for each chip, their sizes, and runs in the
+/// simulators and on a board come later: a real servo on a board will be its first run.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="Pwm.Output"/>, <see cref="Pwm.PulseMicroseconds"/> and <see cref="Pwm.Stop"/>: ChipSharp

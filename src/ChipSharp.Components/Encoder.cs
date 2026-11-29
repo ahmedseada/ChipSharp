@@ -52,10 +52,12 @@ namespace ChipSharp.Components;
 /// moves, nor does one on a pin number outside 0 to 254.
 /// </para>
 /// <para>
-/// How it is proven: <see cref="Step"/> by PC unit tests (whole cycles both ways, a bounce in the middle, an invalid
-/// jump, half a cycle and back); the struct by building into a program for each chip, and on the simulated Pico, Uno
-/// and ESP32-C5 a quadrature schedule on two pins (the simulators' <c>--input</c>) turns it three detents clockwise
-/// and one back, polled and from the pin event. A real KY-040 on a board is its first run on hardware.
+/// How it is proven, so far: <see cref="Step"/> by PC unit tests (whole cycles both ways, a bounce at each end, an
+/// invalid jump, half a cycle and back); the struct by PC tests that check and lower a program of it as chipsharp does
+/// for the Uno and the CH32V003 (no heap, its table constant data), and that check one keeping it in a static field
+/// its pin event's handler alone uses (passed) and one sharing that field with <c>Main</c> (refused). Builds for each
+/// chip, their sizes, and runs in the simulators and on a board come later: a real KY-040 on a board will be its first
+/// run.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="Pin.Input(int, Pull)"/> and <see cref="Pin.Read"/>: ChipSharp compiles what a program

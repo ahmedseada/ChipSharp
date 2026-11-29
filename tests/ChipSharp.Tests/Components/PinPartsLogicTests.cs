@@ -11,8 +11,8 @@ namespace ChipSharp.Tests.Components;
 /// angles, Motor's inputs against the L298's and the TB6612FNG's truth tables, Stepper's coil sequences and StepDir's
 /// ramp (AccelStepper's first interval, a trapezoid, a triangle, the A4988's and DRV8825's mode tables); the struct
 /// sizes and members; and a part made with default doing nothing, while one made with new reaches ChipSharp.Hardware,
-/// which runs on a chip only. (The build and size per chip: Pico/PinPartsLibraryTests; on the simulated chips:
-/// PinPartsSimulatorTests, UnoPinPartsTests, Esp32c5PinPartsTests, Ch32v003PinPartsTests.)
+/// which runs on a chip only. (<see cref="PinPartsProgramTests"/> checks and lowers them in a program; builds for each
+/// chip, their sizes, and runs in the simulators and on boards come later.)
 /// </summary>
 public sealed class PinPartsLogicTests
 {

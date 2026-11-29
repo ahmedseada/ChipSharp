@@ -44,10 +44,10 @@ namespace ChipSharp.Components;
 /// to 254. A motor draws far more current than a pin gives: the driver's own supply runs it, its GND the board's too.
 /// </para>
 /// <para>
-/// How it is proven: <see cref="Drive"/> and <see cref="Pulse"/> by PC unit tests (forward, backward, brake, coast,
-/// the ends, against both chips' truth tables); the struct by building into a program for each chip, and on the
-/// simulated Pico, Uno and ESP32-C5 the PWM measured at 1000 Hz and 60% after <c>Speed(60)</c>, the input pins' levels
-/// in the pin log for each move. A real driver and motor on a board is its first run on hardware.
+/// How it is proven, so far: <see cref="Drive"/> and <see cref="Pulse"/> by PC unit tests (forward, backward, brake,
+/// coast, the ends, against both chips' truth tables); the struct by a PC test that checks and lowers a program of it
+/// as chipsharp does for the Uno and the CH32V003 (no heap, no floating-point code). Builds for each chip, their sizes,
+/// and runs in the simulators and on a board come later: a real driver and motor on a board will be its first run.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="Pin.Output"/>, <see cref="Pin.Write"/>, <see cref="Pwm.Output"/> and

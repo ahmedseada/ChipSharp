@@ -43,10 +43,11 @@ namespace ChipSharp.Components;
 /// and drives nothing (it steps all the same, in its <see cref="Position"/>), nor do pin numbers outside 0 to 254.
 /// </para>
 /// <para>
-/// How it is proven: <see cref="Coils"/> and <see cref="Interval"/> by PC unit tests (the 8 half-steps and the 4 full
-/// steps, going round both ways); the struct by building into a program for each chip, and on the simulated Pico, Uno,
-/// ESP32-C5 and CH32V003 the pin log: 8 half-steps at 500 a second are the 8 patterns 2 ms apart, then every coil off
-/// after <see cref="Release"/>. A real 28BYJ-48 on a board is its first run on hardware.
+/// How it is proven, so far: <see cref="Coils"/> and <see cref="Interval"/> by PC unit tests (the 8 half-steps and the
+/// 4 full steps, one coil change at a time, going round both ways); the struct by a PC test that checks and lowers a
+/// program of it as chipsharp does for the Uno and the CH32V003 (no heap, its table constant data). Builds for each
+/// chip, their sizes, and runs in the simulators and on a board come later: a real 28BYJ-48 on a board will be its
+/// first run.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="Pin.Output"/>, <see cref="Pin.Write"/>, <see cref="Stopwatch.GetTimestamp"/> and

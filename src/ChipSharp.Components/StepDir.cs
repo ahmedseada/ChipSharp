@@ -55,12 +55,12 @@ namespace ChipSharp.Components;
 /// steps nothing (it counts, in its <see cref="Position"/>), nor do pin numbers outside 0 to 254.
 /// </para>
 /// <para>
-/// How it is proven: <see cref="NextInterval"/>, <see cref="Ramp"/>, <see cref="FirstInterval"/> and the mode levels by
-/// PC unit tests (a ramp up, a hold, a ramp down that ends where it began, a short move that turns round, AccelStepper's
-/// first intervals, the A4988's and DRV8825's tables); the struct by building into a program for each chip, and on the
-/// simulated Pico, Uno and ESP32-C5 the pin log: DIR set before the first STEP edge, 10 pulses at 1000 a second 1 ms
-/// apart and each at least 2 us high, a ramped move's intervals shrinking and growing again. A real driver and motor on
-/// a board is its first run on hardware.
+/// How it is proven, so far: <see cref="NextInterval"/>, <see cref="Ramp"/>, <see cref="FirstInterval"/> and the mode
+/// levels by PC unit tests (a ramp up, a hold, a ramp down that ends as it began, a short move that turns round half
+/// way, AccelStepper's first intervals, the A4988's and DRV8825's tables); the struct by a PC test that checks and
+/// lowers a program of it as chipsharp does for the Uno and the CH32V003 (no heap, no floating-point code). Builds for
+/// each chip, their sizes, and runs in the simulators and on a board come later: a real driver and motor on a board
+/// will be its first run.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="Pin.Output"/>, <see cref="Pin.Write"/>, <see cref="Stopwatch.GetTimestamp"/> and

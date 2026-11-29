@@ -54,12 +54,12 @@ namespace ChipSharp.Components;
 /// program; <see cref="When"/> is the one member that makes a <see cref="DateTime"/> (its code comes with it).
 /// </para>
 /// <para>
-/// How it is proven: <see cref="Feed"/> runs on .NET too, so PC unit tests give it u-blox's own example sentences and
-/// others (south and west, no fix yet, GN, a bad checksum, a sentence cut by a <c>$</c>, an over-long line, empty fields,
-/// lower-case hex), char by char; the struct builds into a program for each chip (one that reads only the whole
-/// numbers links no floating-point code), and on the simulated Pico (UART1), Uno (its UART) and ESP32-C5 (UART0) the
-/// simulators' <c>--send</c> gives it sentences at 9600 baud and the program prints what it found. A real module on a
-/// board is its first run on hardware.
+/// How it is proven, so far: <see cref="Feed"/> runs on .NET too, so PC unit tests give it u-blox's own example
+/// sentences and others (south and west, no fix yet, GN, a bad checksum, a sentence cut by a <c>$</c>, an over-long
+/// line, empty fields, lower-case hex), char by char; the struct by a PC test that checks and lowers a program of it
+/// as chipsharp does for the Uno and the CH32V003 (no heap; one that reads only the whole numbers has no floating-point
+/// code, one that reads <see cref="LatitudeDegrees"/> has). Builds for each chip, their sizes, and runs in the
+/// simulators and on a board come later: a real module on a board will be its first run.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="Uart.ReadByte"/>: ChipSharp compiles what a program calls of it with the program, and

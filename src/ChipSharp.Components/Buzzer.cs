@@ -43,10 +43,10 @@ namespace ChipSharp.Components;
 /// outside 0 to 254.
 /// </para>
 /// <para>
-/// How it is proven: <see cref="HalfPeriod"/> and <see cref="Note"/>'s pitches by PC unit tests (every note against
-/// 440 x 2^(n/12), rounded); the struct by building into a program for each chip, and on the simulated Pico (any GPIO),
-/// Uno (pin 9) and ESP32-C5 (the LEDC) the PWM measured on the pin: 440 Hz, then 523 Hz, half of each period high, and
-/// low after <see cref="Off"/>. A real buzzer on a board is its first run on hardware.
+/// How it is proven, so far: <see cref="HalfPeriod"/> and <see cref="Note"/>'s pitches by PC unit tests (every note
+/// against 440 x 2^(n/12), rounded); the struct by a PC test that checks and lowers a program of it as chipsharp does
+/// for the Uno and the CH32V003 (no heap, no floating-point code). Builds for each chip, their sizes, and runs in the
+/// simulators and on a board come later: a real buzzer on a board will be its first run.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="Pwm"/>, <see cref="Pin.Output"/> and <see cref="Timing.DelayMilliseconds"/>: ChipSharp

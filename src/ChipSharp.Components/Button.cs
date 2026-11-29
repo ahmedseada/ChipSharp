@@ -48,10 +48,10 @@ namespace ChipSharp.Components;
 /// <c>new</c> has no pin and never changes, nor does one on a pin number outside 0 to 254.
 /// </para>
 /// <para>
-/// How it is proven: <see cref="Step"/> by PC unit tests (bounces shorter than the debounce time, a glitch, a long
-/// press, a release, the clock going round); the struct by building into a program for each chip, and on the
-/// simulated Pico, Uno and ESP32-C5 a pin pressed with bounces (the simulators' <c>--input</c> schedule) prints one
-/// press and one release, at the times the debouncing says. A real button on a board is its first run on hardware.
+/// How it is proven, so far: <see cref="Step"/> by PC unit tests (bounces shorter than the debounce time, a glitch, a
+/// long press, a release, the clock going round); the struct by a PC test that checks and lowers a program of it as
+/// chipsharp does for the Uno and the CH32V003 (no heap, no floating-point code). Builds for each chip, their sizes,
+/// and runs in the simulators and on a board come later: a real button on a board will be its first run.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="Pin.Input(int, Pull)"/>, <see cref="Pin.Read"/> and <see cref="Stopwatch.GetTimestamp"/>:

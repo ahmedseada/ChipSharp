@@ -27,8 +27,9 @@ namespace ChipSharp.Components;
 /// <para>
 /// <see cref="Pin.Output"/> starts a pin low on every chip ChipSharp runs on (each runtime clears the pin's output
 /// level before it turns the driver on, so a <see cref="Pin.Write"/> before it does not last), and <c>new</c> writes
-/// the off level right after it: an active-low relay's IN is low for the time of one call, a few microseconds (the
-/// simulators' pin logs show 1 to 10 us), where a relay takes 5 to 10 ms to pull in. Before <c>new</c>, from reset, the
+/// the off level right after it: an active-low relay's IN is low for the time of one <see cref="Pin.Write"/> (measured
+/// in the simulators: 0.15 us on the Pico, 7.6 us on the Uno, 10 us on the STM8), where a relay takes 5 to 10 ms to
+/// pull in. Before <c>new</c>, from reset, the
 /// pin is an input: the module's own resistor keeps it off.
 /// </para>
 /// <para>
@@ -37,9 +38,10 @@ namespace ChipSharp.Components;
 /// has no pin and switches nothing, nor does one on a pin number outside 0 to 254.
 /// </para>
 /// <para>
-/// How it is proven: <see cref="Level"/> by PC unit tests (the level for on and off, both polarities); the struct by
-/// building into a program for each chip (the PFS154's too), and on the simulated Pico, Uno, ESP32-C5 and CH32V003 the
-/// pin log shows the off level first and each switch at its time. A real module on a board is its first run on hardware.
+/// How it is proven, so far: <see cref="Level"/> by PC unit tests (the level for on and off, both polarities); the
+/// struct by a PC test that checks and lowers a program of it as chipsharp does for the Uno and the CH32V003 (no
+/// heap). Builds for each chip, their sizes, and runs in the simulators and on a board come later: a real module on a
+/// board will be its first run.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="Pin.Output"/> and <see cref="Pin.Write"/>: ChipSharp compiles what a program calls of it
