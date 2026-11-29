@@ -2239,7 +2239,7 @@ PC have (the Uno, the CH32V003, the PFS154 and the STM8S103 have none). A progra
 | Type objects | `typeof(X)`, `typeof(T)`: `Name`, `FullName`, `Namespace`, `ToString()` as .NET 10 writes them, `==`, `IsValueType`, `IsArray`, `IsEnum`, `IsClass`, `IsInterface`, `IsPrimitive`, `IsGenericType` (constant objects in flash) |
 | Math | `Math` and `MathF`: trigonometry (`Sin`, `Cos`, `Tan`, `SinCos`, `Asin`, `Acos`, `Atan`, `Atan2`), hyperbolic functions and their inverses, `Exp`, `Log` (in any base), `Log2`, `Log10`, `Pow`, `Sqrt`, `Cbrt`; `Floor`, `Ceiling`, `Truncate`, `Round` (to digits, by every `MidpointRounding`), `Clamp`, `Sign`, `Abs`, `Min`, `Max`, `MinMagnitude`, `MaxMagnitude`, `CopySign`, `FusedMultiplyAdd`, `IEEERemainder`, `ScaleB`, `ILogB`, `BitIncrement`, `BitDecrement`, the reciprocal estimates, `E`, `PI`, `Tau`; for every whole-number type `Abs`, `Min`, `Max`, `Clamp`, `Sign`, `DivRem`, and `BigMul`; `double.Sin(x)` and the like, and generic math over float types (`T.Sqrt`, `T.Sin`, ...). The exact ones give .NET's bits; the transcendental ones the same bits on the PC and the Pico, and .NET's but for the last bit of a few results (see [differences](#where-a-program-behaves-differently)). A program links only the functions it calls (`Math.Sin`: 9 KB on the Pico) |
 | Library | `Console.Write` and `WriteLine`; `TimeSpan` (factories in any unit, parts, totals, arithmetic, comparisons); `DateTime`, `DateOnly` and `TimeOnly` (parts, arithmetic, comparisons, `TryFormat` into a span), `DateTime.Now`, `Stopwatch.GetTimestamp` and `GetElapsedTime`, `Environment.TickCount` (see [Date and time](#date-and-time)); `System.Array`: `Copy`, `ConstrainedCopy`, `CopyTo`, `Clear`, `Fill`, `IndexOf`, `LastIndexOf`, `Reverse`, and `Sort` and `BinarySearch` of numbers, bools and structs that implement `IComparable<T>` |
-| Hardware | `ChipSharp.Hardware`: `Pin` (`Output`, `Input`, `Write`, `Read`, `Toggle`, `Watch`, `WatchRising`, `WatchFalling`, `Unwatch`), `Timing` (`Delay(TimeSpan)`, `DelayMilliseconds`, `DelayMicroseconds`, `EveryMilliseconds`, `EveryMicroseconds`, `AfterMilliseconds`, `AfterMicroseconds`, `Stop`), `Registers.Read` and `Write`, `Clock.Start`, and `[Interrupt]` methods (see [Interrupts](#interrupts)); the serial ports and the console's input, the analog inputs, the PWM outputs and the I2C and SPI buses: `Uart` (and `Console.Read`), `Adc`, `Pwm`, `I2c` and `Spi`; and `ChipSharp.Components`, the parts connected to the chip: `Lcd`, `SevenSegment`, `Ds1307`, `SdCard` and `Fat`, the I2C sensors `Bme280`, `Mpu6050`, `Aht20`, `Sht31`, `Bh1750`, `Ina219` and `Ads1115`, the bus parts `Hc595`, `Hc165`, `Mcp3008`, `Ds3231`, `At24c`, `Pcf8574`, `Mcp23017` and `Pca9685`, the displays `Ssd1306` (with `Frame` and `Font5x7`), `Max7219`, `Tm1637` and `Tft`, and the pin, PWM and serial parts `Button`, `Encoder`, `Relay`, `Buzzer`, `Servo`, `Motor`, `Stepper`, `StepDir` and `Gps` (see [Hardware](#hardware)) |
+| Hardware | `ChipSharp.Hardware`: `Pin` (`Output`, `Input`, `Write`, `Read`, `Toggle`, `Watch`, `WatchRising`, `WatchFalling`, `Unwatch`), `Timing` (`Delay(TimeSpan)`, `DelayMilliseconds`, `DelayMicroseconds`, `EveryMilliseconds`, `EveryMicroseconds`, `AfterMilliseconds`, `AfterMicroseconds`, `Stop`), `Registers.Read` and `Write`, `Clock.Start`, and `[Interrupt]` methods (see [Interrupts](#interrupts)); the serial ports and the console's input, the analog inputs, the PWM outputs and the I2C and SPI buses: `Uart` (and `Console.Read`), `Adc`, `Pwm`, `I2c` and `Spi`; and `ChipSharp.Components`, the parts connected to the chip: `Lcd`, `SevenSegment`, `Ds1307`, `SdCard` and `Fat`, the I2C sensors `Bme280`, `Mpu6050`, `Aht20`, `Sht31`, `Bh1750`, `Ina219` and `Ads1115`, the bus parts `Hc595`, `Hc165`, `Mcp3008`, `Ds3231`, `At24c`, `Pcf8574`, `Mcp23017` and `Pca9685`, the displays `Ssd1306` (with `Frame` and `Font5x7`), `Max7219`, `Tm1637` and `Tft`, and the pin, PWM and serial parts `Button`, `Encoder`, `Relay`, `Buzzer`, `Servo`, `Motor`, `Stepper`, `StepDir` and `Gps`, and the radio parts `Rc522`, `Nrf24` and `EspAt` (see [Hardware](#hardware)) |
 | Failures | Where .NET throws (an index outside an array, a whole number divided by zero, `int.MinValue / -1`, a `TimeSpan` too long, a field of null, a cast that fails, ...), the program stops with the message .NET prints: on standard error with exit code 1 on the PC, over the console's serial port (the Pico's UART0, the Uno's USART0) and then at a breakpoint on a chip |
 
 ### On the PFS154 and the STM8S103
@@ -2636,7 +2636,8 @@ has (pins, timing, the clock, registers, interrupts, serial ports, analog inputs
 the chip's runtime does; **`ChipSharp.Components`** is the parts you connect to it (a character LCD, a 7-segment
 display, a real-time clock, I2C sensors, shift registers, an ADC, I/O expanders, an EEPROM, a servo board, an OLED,
 LED matrices, a 4-digit display, colour TFTs, an SD card and its FAT file system, a button, a rotary encoder, a relay,
-a buzzer, a servo, a DC motor, two kinds of stepper driver and a GPS receiver, below),
+a buzzer, a servo, a DC motor, two kinds of stepper driver, a GPS receiver, an RFID reader, a 2.4 GHz radio and a
+Wi-Fi modem, below),
 drivers in plain C# over `ChipSharp.Hardware`, which ChipSharp compiles with the program like any class library it
 references (only what the program calls). A program references either or both.
 
@@ -3776,6 +3777,113 @@ A wrong checksum changes nothing (and counts), as does a sentence cut by a `$`, 
 no checksum; empty fields (before a fix) leave the values as they were; the position counts only with a fix. On the
 Uno the module's TX goes to pin 0 and the console shares the port at 9600. A struct of about 100 bytes. Written for every
 chip with a UART; size to be measured.
+
+### Radio parts: what they share
+
+The RFID reader, the 2.4 GHz radio and the Wi-Fi modem below are each written in two layers. The protocol is a generic
+struct, its **core** (`Rc522Core<TDevice>`, `Nrf24Core<TDevice>`, `EspAtCore<TPort>`), over the chip reached through an
+interface: `ISpiDevice` (a transfer with chip select low around it, the chip's one pin of its own, a wait) or
+`ISerialPort` (a byte in, a byte out). The part the program uses is a thin layer over the core with the board's
+device: `SpiDevice` (`Spi.Transfer`, `Pin.Write`, `Timing.DelayMicroseconds`) or `UartPort` (`Uart.ReadByte`,
+`Uart.WriteByte`). ChipSharp compiles the core for that device as a template (`where TDevice : struct`), with no
+heap and no boxing, so all three run on the Uno and the CH32V003 too.
+
+**How they are proven, so far:** on .NET the same cores run over models of the chips in the test project
+(`tests/ChipSharp.Tests/Components`: `Rc522Model`, an MFRC522 that decodes each SPI frame as its data sheet has it,
+with cards of 4-, 7- and 10-byte UIDs and MIFARE Classic blocks; `Nrf24Model`, the nRF24L01+'s commands, registers
+and FIFOs, with a radio on the other side that acknowledges or does not; `EspAtModem`, an ESP-AT modem answering each
+command line), and a PC test checks and lowers all three in one program as `chipsharp check` and `chipsharp build` do
+for the Uno and the CH32V003 (no heap, no floating-point code). Builds for each chip, their sizes (**to be
+measured**), and runs on a board come later; no simulator has these chips.
+
+### RFID reader (RC522)
+
+`Rc522`, a struct of 5 bytes: an RC522 module (NXP's MFRC522) on SPI (mode 0, up to 10 MHz), its SDA pin the chip
+select; ISO/IEC 14443 A cards and tags at 13.56 MHz, their UID (4, 7 or 10 bytes), and the blocks of MIFARE Classic
+cards (1K, 4K, Mini).
+
+```csharp
+var reader = new Rc522(bus: 0, cs: 17, reset: 20);   // reset: -1 when RST is tied high
+Span<byte> uid = stackalloc byte[10];
+if (reader.Open() && reader.Present() && reader.ReadUid(uid, out var length))
+{
+    Span<byte> key = stackalloc byte[6]; key.Fill(0xFF);           // a new card's key A
+    Span<byte> block = stackalloc byte[16];
+    if (reader.Authenticate(4, key, uid[..length]) && reader.Read(4, block)) { /* block 4's 16 bytes */ }
+    reader.Halt(); reader.StopCrypto();
+}
+```
+
+| Member | What it does |
+|---|---|
+| `Open()`, `Version` | Resets the chip and sets it up as the Arduino MFRC522 library's `PCD_Init` (25 ms timer, 100 % ASK, CRC preset 0x6363, the antenna on); `false` when nothing answered. `Version`: 0x91 or 0x92 for NXP's chips, 0x88, 0x12, 0xB2 for clones |
+| `Present(wake = false)` | A card answered REQA (WUPA with `wake`, which a halted card answers too) |
+| `ReadUid(uid, out length)`, `Sak` | The cascade levels (ANTICOLLISION and SELECT, 0x93, 0x95, 0x97) for a 4-, 7- or 10-byte UID; `false` for two cards at once or a wrong BCC or CRC_A. `Sak`: 0x08 a MIFARE Classic 1K, 0x18 a 4K, 0x00 an Ultralight |
+| `Authenticate(block, key, uid, keyB = false)` | MIFARE Classic's MFAuthent with key A or B; then `Read` and `Write` reach that sector |
+| `Read(block, data)`, `Write(block, data, trailer = false)` | 16 bytes, with their CRC_A; a sector trailer (3, 7, ...) is written only with `trailer: true` (wrong access bits lock it for good) |
+| `Halt()`, `StopCrypto()` | HLTA; MFCrypto1On off, for the next card |
+| `Rc522.CrcA(data)`, `Rc522.Bcc(bytes)`, `Rc522.IsTrailer(block)` | ISO/IEC 14443-3 annex B's CRC (a byte at a time, no table); the XOR of four UID bytes; a sector's last block |
+
+Every frame's CRC_A is computed in C# and every answer's checked. A card that does not answer costs the chip's 25 ms
+timer; `Open` waits about 100 ms. A 3.3 V chip: on the Uno the module needs a level shifter on SCK, MOSI, SDA and RST.
+Chips: every board with SPI. Size: to be measured.
+
+### 2.4 GHz radio (nRF24L01+)
+
+`Nrf24`, a struct of 5 bytes: an nRF24L01+ (or the older nRF24L01) on SPI with its CSN and CE pins; packets of 1 to 32
+bytes, acknowledged and sent again by the radios themselves (Enhanced ShockBurst), with the Arduino RF24 library's
+defaults, so a node running RF24's `begin()` hears it.
+
+```csharp
+var radio = new Nrf24(bus: 0, cs: 17, ce: 20);
+radio.Open();                               // channel 76, 1 Mbps, 32-byte payloads, CRC16, 15 retries of 1500 us
+radio.Address("1Node"u8);                   // TX_ADDR and pipe 0 (for the acknowledgements), as openWritingPipe
+var acked = radio.Send("hello"u8);          // true: the other radio acknowledged it
+radio.Listen(1, "2Node"u8); radio.StartListening();
+Span<byte> packet = stackalloc byte[32];
+if (radio.Available(out var pipe)) { var n = radio.Receive(packet); }
+```
+
+| Member | What it does |
+|---|---|
+| `Open(channel = 76, rate = 1000, dynamic = false)`, `Plus` | RF24's settings, register by register; 2400 + channel MHz; 250, 1000 or 2000 kbps (250 on the + only); dynamic payloads (ACTIVATE on an nRF24L01); `false` when no radio answered. `Plus`: an nRF24L01+ |
+| `Address(five)`, `Listen(pipe, five)` | Where it sends (TX_ADDR and RX_ADDR_P0); pipes 1 to 5 to receive on (2 to 5 take the first byte, sharing pipe 1's other four) |
+| `Send(payload)` | W_TX_PAYLOAD (a static payload padded to 32), a 15 us pulse of CE, then TX_DS (`true`) or MAX_RT (`false`, the packet flushed); listening stops for it and starts again |
+| `StartListening()`, `StopListening()` | Receive mode with CE high (pipe 0 closed, as RF24 does); standby |
+| `Available(out pipe)`, `Receive(payload)`, `Status` | A packet waits, and on which pipe; takes it (its bytes; 0 for none, or a width over 32: the FIFO flushed); STATUS |
+
+1.9 to 3.6 V (the 3.3 V pin), its inputs 5 V tolerant, so the Uno drives it directly; most modules want a 10 uF
+capacitor across VCC and GND. Chips: every board with SPI. Size: to be measured.
+
+### Wi-Fi modem (ESP-AT)
+
+`EspAt`: an ESP-01, or any ESP8266 or ESP32 with Espressif's AT firmware, on a serial port, with
+[Wi-Fi](#wi-fi)'s four members, signature for signature (`Connect`, `IsConnected`, `Address` as an `IpAddress`,
+`Disconnect`), so a program moves between a chip's own radio and the modem with one line, and the module's serial
+setup. Connect and address only, as `Wifi`: nothing sends or receives data over it yet.
+
+```csharp
+using Wifi = ChipSharp.Components.EspAt;   // the line that chooses the modem
+
+Uart.Open(1, tx: 4, rx: 5, baud: 115200);  // the Pico's UART1: the module's RX on GPIO 4, its TX on 5
+EspAt.Open(1);                             // AT until it answers, ATE0, AT+CWMODE=1, AT+CWQAP
+if (Wifi.Connect("MyNetwork", "password")) Console.WriteLine(Wifi.Address);   // AT+CWJAP, then AT+CIFSR
+```
+
+| Member | What it does |
+|---|---|
+| `EspAt.Open(port, timeoutMilliseconds = 3_000)` | Finds the modem on that UART (open at 115200 unless it was set otherwise); echo off, a station, on no network |
+| `Connect(network, password, timeoutMilliseconds = 30_000)` | `AT+CWJAP="<network>","<password>"` (UTF-8; `"`, `,` and `\` escaped), then `AT+CIFSR` until it has an address: as `Wifi.Connect`. Where `Wifi` stops the program (a name over 32 bytes, a password over 64, null, a timeout of 0 or less), `false` at once: a throw needs a heap |
+| `IsConnected`, `Address`, `Disconnect()` | As `Wifi`'s: a `WIFI DISCONNECT` from the modem ends the connection; `AT+CWQAP` |
+| `EspAt.Reason` | Why the last join failed (`+CWJAP:<n>`): 1 a timeout, 2 a wrong password, 3 no such network, 4 another |
+
+The replies are parsed byte by byte as they come, with no line buffer (`EspAtParser`, a table of the reply words that
+a data connection's `SEND OK` or `+IPD` will join); each command waits for its own `OK`, `ERROR` or `FAIL` with a
+`Stopwatch` deadline, and one the modem drops as `busy p...` is sent again when the command before has ended. A join
+whose time ran out is not connected; the modem goes on with it (it takes no command until then, about 15 s), and the
+next `Connect` or `Disconnect` leaves the network first. The module: 3.3 V with peaks of about 300 mA (a regulator of
+its own), CH_PD high. On the Pico UART1; on the CH32V003 and the Uno the one UART, which the console shares. Size: to
+be measured.
 
 ### Buses in the simulator
 
