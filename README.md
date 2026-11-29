@@ -165,7 +165,7 @@ new board is a few lines of JSON:
 | `esp32c5-devkitc` | Espressif ESP32-C5-DevKitC-1: ESP32-C5 (RISC-V, RV32IMAC, up to 240 MHz), 384 KB of SRAM, an RGB LED on GPIO 27; builds to a flashable `.bin` (see [ESP32-C5](#esp32-c5); inherits `esp32c5`, which inherits `riscv32`) |
 | `ch32v003-evt` | WCH's CH32V003 evaluation board (CH32V003F4P6-R0-1v1): CH32V003 (RISC-V, RV32EC, 48 MHz), 16 KB flash, 2 KB SRAM, no heap; builds to a `.bin` of its flash, which wlink writes through a WCH-LinkE (see [CH32V003](#ch32v003); inherits `ch32v003`, which inherits `riscv32e`, which inherits `riscv32`) |
 | `esp32-devkitc` | Espressif ESP32-DevKitC V4: ESP32 (two Xtensa LX6 cores, the program on core 0, 40 MHz as the ROM leaves it), 128 KB of IRAM and 192 KB of DRAM for the program, 4 MB flash; the start-up and the images, its runtime to come (see [ESP32 and ESP32-S3](#esp32-and-esp32-s3-xtensa); inherits `esp32`, which inherits `xtensa`) |
-| `esp32s3-devkitc` | Espressif ESP32-S3-DevKitC-1: ESP32-S3 (two Xtensa LX7 cores, the program on core 0, 40 MHz as the ROM leaves it), 389.75 KB of SRAM for the program (a 224 KB heap), 8 MB flash, an RGB LED on GPIO 38; pins, events, timers, the clock and the console on both USB-C ports (see [The ESP32-S3's runtime](#the-esp32-s3s-runtime); inherits `esp32s3`, which inherits `xtensa`) |
+| `esp32s3-devkitc` | Espressif ESP32-S3-DevKitC-1: ESP32-S3 (two Xtensa LX7 cores, the program on core 0, 40 MHz as the ROM leaves it), 389.75 KB of SRAM for the program (a 256 KB heap), 8 MB flash, an RGB LED on GPIO 38; pins, events, timers, the clock and the console on both USB-C ports (see [The ESP32-S3's runtime](#the-esp32-s3s-runtime); inherits `esp32s3`, which inherits `xtensa`) |
 | `rp2040`, `atmega328p`, `pfs154`, `stm8s103f3`, `esp32c5`, `ch32v003`, `esp32`, `esp32s3`, `armv6m`, `avr`, `pdk14`, `stm8`, `riscv32`, `riscv32e`, `xtensa`, `x86_64` | Chips and architectures, for target files to inherit; not built for directly |
 
 ```
@@ -1167,13 +1167,45 @@ layer it shares with the ESP32-C5 ([The ESP32-S3's runtime](#the-esp32-s3s-runti
   interrupts land in the middle of float code and deep calls, the window exceptions spill and reload thousands of
   frames, and an index out of range ends at `break 1, 15`. The conformance adapter for QEMU and chipsim's Xtensa core
   are the milestone's other parts.
+- **The corpus runs.** Every program of the test corpora (the samples and the language and library corpora, 159
+  programs) is built for both boards and run in chipsim, each printing byte for byte what .NET prints: **159 of 159 on
+  the ESP32 and 159 of 159 on the ESP32-S3**, those that make objects (65) with a heap, the rest without (the backend
+  conformance suite's `esp32-devkitc` and `esp32s3-devkitc`, 318 cases). Nothing is skipped: doubles, 64-bit division,
+  the transcendental functions, text of every kind, try/finally and throw's text, recursion through the register
+  windows, a 40 KB array on the stack, the collector after the windows' spill, all run. On the ESP32 they print on its
+  runtime's console (UART0) and make objects in its heap, 128 KB of DRAM's 192 KB (the 16 KB stack and 48 KB for the
+  constants and variables, of which the corpus needs 14 KB at most); on the S3, until its runtime has them, on the
+  tests' console, which keeps the text in RAM for the simulator to take out (`XtensaBuild.ConsoleSink`), with a heap of
+  **256 KB** (its 389.75 KB less the stack leave 117.75 KB for the code, constants and variables, which share SRAM1; the
+  corpus needs 73 KB at most), a value for its target to take. The independent check is Espressif's QEMU: the backend
+  suite's `esp32-devkitc+qemu` and `esp32s3-devkitc+qemu` run the same corpus there (QEMU's runner, see [Espressif's
+  QEMU](#espressifs-qemu-the-esp32-and-the-esp32-s3)), the ESP32's with its runtime, the S3's with the tests' console on
+  UART0 (`XtensaBuild.QemuSink`): **159 of 159 on each chip in QEMU too**, chipsim and QEMU never disagreeing. An index
+  out of range, a stack that runs out (with and without objects on the heap below it) and an exception nothing catches
+  stop at the failure stop in both, after the same text (and on the ESP32 .NET's message), the same `.elf`
+  (`XtensaFailureTests`). The differential fuzz test's random programs of every type run on both boards too
+  (`DifferentialFuzzTests`, seeds 1-24, and 58, 196 and 471); seeds 1-700 were run once. **Found and fixed:** the cores'
+  division instructions (QUOS, QUOU, REMS, REMU) trap on a zero divisor, and Espressif's LLVM takes them for ones that
+  may run whether their block does or not: its MachineLICM hoisted a division whose operands a loop does not change out
+  of the block the program's check of the divisor guards, to before the loop, where it divided by the zero the check was
+  there for (fuzz seeds 58 and 196 stopped at QUOS on both chips, and 471 at QUOU: a `ulong` division of values that fit
+  in 32 bits, which LLVM had made a 32-bit one instead of a call of `__udivdi3`). The code generator now takes each 32-
+  and 64-bit divisor that is not a constant through an empty inline asm with side effects in the guarded block
+  (`LlvmTrappingDivisions`), which keeps the division there and its 64-bit ones calls of the runtime's
+  (`XtensaDivisionTests`). The sizes, measured on the corpus: on the ESP32, with its runtime, code in IRAM from 2.8 KB
+  (`samples/Square`, 1 KB of it the vectors) to 69.2 KB (`TimeSpan/Members`), 8.0 KB the median, and DRAM (with
+  ESP-IDF's 256-byte application description) from 412 bytes to 14.0 KB (`samples/MathFunctions`, Math's tables),
+  740 bytes the median; `samples/Collections` is 26.3 KB of code and 7.4 KB of DRAM beside the heap. On the S3, with the
+  tests' console (4.1 KB of DRAM): code from 2.4 KB to 68.6 KB, 7.5 KB the median.
 - **Tests** (`tests/ChipSharp.Tests/Xtensa`): the target files and what they inherit; esp-clang's discovery; the linker
   scripts; the `.elf` of a program on both boards (the vectors at IRAM's start, the description the lowest segment's
   first bytes, every loaded segment clear of the ROM's memory, the S3's data after its code, no segment with the ELF's
   headers); the windowed code and the start-up as esp-clang's `llvm-objdump` reads them; the dispatch; `chipsharp
   build`'s `.elf`, `Name.bin` and `Name.rom.bin`; a program with the heap and the spill; every program of the corpora
-  linked for both chips (on the ESP32 with its runtime's console and heap; on the S3 those with objects with a 96 KB
-  heap given); the headers made from the SVDs. They are skipped, saying why, without esp-clang.
+  linked for both chips, with nothing but code in IRAM (its bus takes no byte loads; on the ESP32 with its runtime's
+  console and heap, on the S3 those with objects with the heap above); the failure stops in QEMU and chipsim; the
+  divisions the core traps on; the headers made from the SVDs. They are skipped, saying why, without esp-clang (and
+  the QEMU ones without QEMU).
 
 ### The ESP32's runtime
 
@@ -1232,7 +1264,7 @@ sets). Sizes, from `chipsharp build -t esp32-devkitc` of the ESP32-C5's examples
 the pin event, the delays, the timer event, `After`, the clock, the console both ways, a failure, the pull's link) and
 in Espressif's QEMU (`tests/ChipSharp.Tests/Qemu/Esp32RuntimeQemuTests.cs`, on the tests' QEMU runner: the timing
 under the three boot routes, `Console.ReadLine` with UTF-8, the timer event and a failure's message; the conformance
-suite's console cases, and the backend suite's corpora on `esp32-devkitc+qemu`: all 160 programs, objects, strings,
+suite's console cases, and the backend suite's corpora on `esp32-devkitc+qemu`: all 159 programs, objects, strings,
 collections and the collector among them, print what .NET prints). QEMU's esp32 machine does not model the GPIO (its
 registers read 0, no input, no interrupt), the IO MUX, RTCIO or APB_CTRL (unimplemented devices): there the register
 writes are what QEMU's memory trace (`-d trace:memory_region_ops_write`) logs, checked against the TRM; and chipsim,
@@ -1296,8 +1328,9 @@ chipsim esp32s3 chipsharp-output\esp32s3-devkitc\Esp32c5TimerBlink.rom.bin --ms 
   (`INT_MUX_DISABLED_INTNO`) and the ESP32's runtime.
   The waits sleep in `WAITI 0`, which lowers the level and waits in one instruction, so an interrupt that comes between
   the check and the sleep is never lost.
-- **The heap** is 224 KB, between the variables and the 16 KB stack at the top of SRAM1: 149.75 KB stay for the code,
-  the constants and the variables. A program that makes no object has the heap's bytes for them too.
+- **The heap** is 256 KB, between the variables and the 16 KB stack at the top of SRAM1: 117.75 KB stay for the code,
+  the constants and the variables (the largest program of the corpora needs 73 KB). A program that makes no object has
+  the heap's bytes for them too.
 
 **The Espressif layer** (`src/ChipSharp.Runtime.Espressif`, the class `EspressifRuntime`) is what the ESP32-C5 and the
 ESP32-S3 share, written once: `espressif_runtime.c` (the start-up, the pins, SYSTIMER's count, the delays, the clock,
@@ -2724,8 +2757,9 @@ both ways, and the ways a run stops. The C code generator's tests run every samp
 the values where C and C# part ways, through `host-c` and `host` against C#, and compile and link the C for both chips
 with SDCC. The backend conformance suite runs every program of every corpus through every backend, on the PC, on
 both simulated SDCC chips (see [PFS154 and STM8S103](#pfs154-and-stm8s103-through-c-and-sdcc)), on the simulated
-ESP32-C5 and on the simulated CH32V003 (see [What runs on the CH32V003](#what-runs-on-the-ch32v003)), and measures what
-narrowing saves on the SDCC chips.
+ESP32-C5, on the simulated CH32V003 (see [What runs on the CH32V003](#what-runs-on-the-ch32v003)) and on the simulated
+ESP32 and ESP32-S3 (see [ESP32 and ESP32-S3 (Xtensa)](#esp32-and-esp32-s3-xtensa)), and measures what narrowing saves
+on the SDCC chips.
 The SDCC chips' float routines are checked against .NET on the PC, a million random values for each, and on the
 simulated STM8 in chipsim and in uCsim (see [Floats on the two chips](#floats-on-the-two-chips)).
 
@@ -2775,10 +2809,11 @@ test that runs in it). The tests' own programs are C built with esp-clang (`CHIP
   S3 SYSTIMER and GDMA. Neither chip's SRAM buses alias in QEMU as they do on the chips. `QemuModelTests` checks the list.
 - **In the suites**: the conformance adapters `esp32-devkitc` and `esp32s3-devkitc` run the console's cases in QEMU
   (the pin cases are chipsim's), and the backend conformance suite runs the corpus on both boards in QEMU, the console
-  on UART0; both run on both boards now that their runtimes implement the hardware contract (the S3's console writes
-  UART0 too: [The ESP32-S3's runtime](#the-esp32-s3s-runtime)), their builds keeping the `.elf` next to the images, for
-  the runner's entry and stops. Samples built from C# with the xtensa runtime and the chip's (its console on UART0) run
-  there from reset to the runtime's halt, and print what .NET prints. The image tests boot ESP-IDF's bootloader and app through the same runner, without
+  on UART0, each built as `chipsharp build` builds it with its runtime's own console (the S3's writes UART0 too: [The
+  ESP32-S3's runtime](#the-esp32-s3s-runtime)), keeping the `.elf` next to the images for the runner's entry and stops
+  (`XtensaBuild.QemuSink`, the tests' own console on UART0, is for a runtime without one). Samples built from C# with
+  the xtensa runtime and the chip's run there from reset to the runtime's halt, and print what .NET prints. The image
+  tests boot ESP-IDF's bootloader and app through the same runner, without
   an ELF, until UART0 says what they wait for.
 
 ### Measurements

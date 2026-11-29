@@ -6,11 +6,12 @@ namespace ChipSharp.Tests.Xtensa;
 /// <summary>
 /// The samples and the test corpora (<see cref="ConformancePrograms"/>) for the ESP32 and the ESP32-S3, up to the linked
 /// .elf: every program compiles with the llvm code generator for xtensa, and links with the xtensa runtime and the
-/// chip's into IRAM and DRAM, with the runtime's console and heap (both chips', wave 1); one that makes objects on a board
-/// without a heap would be refused, with the whole-program pass saying so place by place, and link with a heap of 96 KB
-/// given (the shared allocator and collector, the scan that spills the register windows). They run in chipsim (the
-/// conformance suite, <see cref="Esp32s3ChipsimTests"/>) and QEMU (<see cref="Qemu.Esp32RuntimeQemuTests"/>,
-/// <see cref="Esp32s3QemuTests"/>, the backend suite).
+/// chip's into IRAM and DRAM, with code alone in IRAM (its bus takes no byte loads: a constant there would stop the
+/// program), with the runtime's console and heap (both chips', wave 1; for a runtime without them, the tests' console,
+/// <see cref="XtensaBuild.ConsoleSink"/>, and a program that makes objects refused, with the whole-program pass saying
+/// so place by place, then linked with the heap of <see cref="XtensaBuild.Heap"/>) (the shared allocator and
+/// collector, the scan that spills the register windows). The backend conformance suite runs them in chipsim's esp32 and
+/// esp32s3 and in QEMU against .NET (<see cref="BackendConformanceTests"/>).
 /// </summary>
 public sealed class XtensaProgramTests : IDisposable
 {
@@ -21,11 +22,14 @@ public sealed class XtensaProgramTests : IDisposable
         Scratch.Delete(_scratch);
     }
 
+    /// <summary>ELF's SHF_EXECINSTR: a section of instructions.</summary>
+    private const uint ExecutableFlag = 0x4;
+
     public static TheoryData<string> ProgramNames => [.. ConformancePrograms.All.Select(program => program.Name)];
 
     [XtensaTheory]
     [MemberData(nameof(ProgramNames))]
-    public void Each_program_links_for_both_chips_those_with_objects_with_a_heap_given(string name)
+    public void Each_program_links_for_both_chips_with_code_alone_in_IRAM_those_with_objects_with_the_heap(string name)
     {
         var file = name.Replace('/', '_');
         var assembly = CSharpCompiler.Compile(ConformancePrograms.Source(name), file);
@@ -37,7 +41,7 @@ public sealed class XtensaProgramTests : IDisposable
             {
                 Assert.All(check.Groups, group => Assert.Matches($"needs? a heap, and the target '{board}' " +
                     @"\([0-9.]+ KB RAM\) has no heap", group.Line));
-                target = XtensaBuild.WithConsole(board, "96K");
+                target = XtensaBuild.WithConsole(board, XtensaBuild.Heap(board));
             }
 
             var program = XtensaBuild.Build(assembly, file, Path.Combine(_scratch, board), target);
@@ -51,6 +55,8 @@ public sealed class XtensaProgramTests : IDisposable
                 Assert.True(start >= iram.Origin && end <= iram.End || start >= dram.Origin && end <= dram.End,
                     $"{board}: a segment at 0x{start:x} to 0x{end:x}");
             });
+            Assert.All(elf.Sections.Where(s => s.IsAllocated && s.Address >= iram.Origin && s.Address < iram.End), section =>
+                Assert.True((section.Flags & ExecutableFlag) != 0, $"{board}: {section.Name} is in IRAM and is not code"));
             Assert.Contains("chipsharp_entry", elf.Symbols.Keys);
         }
     }

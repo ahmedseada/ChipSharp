@@ -95,9 +95,10 @@
   "capabilities": {
     "fpu": true,              // single precision (coprocessor 0); double in software
     "unalignedAccess": true,  // core-isa.h XCHAL_UNALIGNED_LOAD_HW and _STORE_HW
-    // the heap's budget: of the 389.75 KB of SRAM1 the program has, 16K is the stack (link.stack) and 224K the heap, which
-    // leaves 149.75 KB for code, constants and variables (the program's and the runtime's), as on the ESP32-C5
-    "heap": "224K",
+    // the heap's budget: of the 389.75 KB of SRAM1 the program has, 16K is the stack (link.stack) and 256K the heap, which
+    // leaves 117.75 KB for code, constants and variables (the program's and the runtime's; the largest of the corpora needs
+    // 73 KB)
+    "heap": "256K",
     "pullDown": true,         // every GPIO pad has a pull-up and a pull-down (IO_MUX FUN_WPU, FUN_WPD): PinInputPull
     "console": true,          // Console.Write and Console.WriteLine go to the USB Serial/JTAG port and UART0 (GPIO 43 TX)
     "consoleInput": true,     // Console.Read and Console.ReadLine read both
