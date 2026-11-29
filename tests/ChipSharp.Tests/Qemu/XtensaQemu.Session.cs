@@ -10,7 +10,7 @@ namespace ChipSharp.Tests.Qemu;
 internal static partial class XtensaQemu
 {
     /// <summary>One run: the QEMU process, its sockets, and the state of the run.</summary>
-    private sealed class Session(QemuOptions options, ElfFile elf, string folder) : IAsyncDisposable
+    private sealed class Session(QemuOptions options, ElfFile? elf, string folder) : IAsyncDisposable
     {
         /// <summary>The polls in a row with the instruction count standing still that make the CPUs asleep for good.</summary>
         private const int StillPolls = 5;
@@ -37,14 +37,18 @@ internal static partial class XtensaQemu
 
         public async Task<QemuRun> RunAsync()
         {
-            var halts = XtensaStops.Halts(elf, options.HaltFunction);
-            var failures = XtensaStops.Failures(elf, options.FailureFunction);
-            if (halts.Count == 0)
+            var halts = elf is null ? [] : XtensaStops.Halts(elf, options.HaltFunction);
+            var failures = elf is null ? [] : XtensaStops.Failures(elf, options.FailureFunction);
+            if (elf is null)
+            {
+                _notes.Add("no ELF: the run sees no entry and no stop, and UART0 is all the program's.");
+            }
+            else if (halts.Count == 0)
             {
                 _notes.Add($"no WAITI was found in {options.HaltFunction} (or what it calls): the program's end is not seen.");
             }
 
-            if (failures.Count == 0)
+            if (elf is not null && failures.Count == 0)
             {
                 _notes.Add($"no BREAK was found in {options.FailureFunction} (or what it calls): its failure stop is not seen.");
             }
@@ -57,39 +61,46 @@ internal static partial class XtensaQemu
                 await ParkAppCpuAsync();
             }
 
-            // the ROM's boot (or none, from an ELF): up to the program's entry, where its output starts
-            await gdb.BreakAtAsync(elf.Entry, Reply);
-            await gdb.SendAsync("c");
-            var boot = await WaitAsync(0, options.BootMilliseconds, null, _wall);
-            if (boot.Gone)
+            long bootIcount = 0;
+            var marks = new long[UartCount];
+            if (elf is not null)
             {
-                return await EndAsync(null, "", null, 0, 0, 0, null, null);
-            }
-
-            var bootIcount = await IcountAsync();
-            if (boot.End is not null || await PcAsync() != elf.Entry)
-            {
-                var why = boot.End switch
+                // the ROM's boot (or none, from an ELF): up to the program's entry, where its output starts
+                await gdb.BreakAtAsync(elf.Entry, Reply);
+                await gdb.SendAsync("c");
+                var boot = await WaitAsync(0, options.BootMilliseconds, null, _wall);
+                if (boot.Gone)
                 {
-                    End.Asleep => "the CPUs sleep with nothing to wake them",
-                    End.WallClock => $"the wall clock ran out ({options.WallClock.TotalSeconds} s)",
-                    _ => $"{options.BootMilliseconds} ms passed",
-                };
-                return await EndAsync(QemuStop.TimeUp, $"the program never started: {why} before its entry 0x{elf.Entry:x8}",
-                    null, bootIcount, bootIcount, bootIcount, null, null);
+                    return await EndAsync(null, "", null, 0, 0, 0, null, null);
+                }
+
+                bootIcount = await IcountAsync();
+                if (boot.End is not null || await PcAsync() != elf.Entry)
+                {
+                    var why = boot.End switch
+                    {
+                        End.Said => $"UART0 said {Said()}",
+                        End.Asleep => "the CPUs sleep with nothing to wake them",
+                        End.WallClock => $"the wall clock ran out ({options.WallClock.TotalSeconds} s)",
+                        _ => $"{options.BootMilliseconds} ms passed",
+                    };
+                    return await EndAsync(boot.End == End.Said ? QemuStop.Said : QemuStop.TimeUp,
+                        $"the program never started: {why} before its entry 0x{elf.Entry:x8}", null, bootIcount, bootIcount,
+                        bootIcount, null, null);
+                }
+
+                // where each UART's output starts: what its file holds now
+                marks = [.. Enumerable.Range(0, UartCount).Select(uart => (long)Logged(UartFile(uart)).Length)];
+                if (options.Flash is not null)
+                {
+                    await ParkAppCpuAsync();
+                }
+
+                // the parked APP CPU's one WAITI, when it is still to come, is not the program's
+                _appCpuToCome = await AppCpuAtResetAsync() ? 1 : 0;
+                await gdb.ClearBreakAsync(elf.Entry, Reply);
             }
 
-            // where each UART's output starts: what its file holds now
-            var marks = Enumerable.Range(0, UartCount).Select(uart => (long)Logged(UartFile(uart)).Length).ToArray();
-            if (options.Flash is not null)
-            {
-                await ParkAppCpuAsync();
-            }
-
-            // the parked APP CPU's one WAITI, when it is still to come, is not the program's
-            _appCpuToCome = await AppCpuAtResetAsync() ? 1 : 0;
-
-            await gdb.ClearBreakAsync(elf.Entry, Reply);
             foreach (var stop in halts.Concat(failures))
             {
                 await gdb.BreakAtAsync(stop.Address, Reply);
@@ -98,6 +109,7 @@ internal static partial class XtensaQemu
             var sends = options.Sends.OrderBy(send => send.AtMilliseconds ?? 0).ToList();
             await SendDueAsync(sends, 0, false);
             var runClock = Stopwatch.StartNew();
+            XtensaStop? halted = null;
             for (var unexpected = 0; ; )
             {
                 await gdb.SendAsync("c");
@@ -110,18 +122,32 @@ internal static partial class XtensaQemu
                 var pc = await PcAsync();
                 if (waited.Breakpoint && halts.FirstOrDefault(s => s.Address == pc) is { } halt)
                 {
+                    // the end when nothing can wake the CPU from this WAITI: its level masks every interrupt, or none is
+                    // enabled; else events may run on, and the end is the CPUs asleep there with no timer to wake them
                     var code = await gdb.ReadMemoryAsync(pc, 3, Reply);
                     var level = XtensaStops.IsWaiti(code, out var operand) ? operand : -1;
-                    if (level >= QemuMachine.MaskableLevel)
+                    var enabled = level < 0 ? 0 : await gdb.ReadRegisterAsync(Machine.IntEnableRegister, Reply);
+                    if (level >= QemuMachine.MaskableLevel || (level >= 0 && enabled == 0))
                     {
-                        return await EndAsync(QemuStop.Finished, $"the program has finished: {halt with { Operand = level }}",
+                        return await EndAsync(QemuStop.Finished, $"the program has finished: {halt with { Operand = level }}, " +
+                            (level >= QemuMachine.MaskableLevel ? "the interrupts masked" : "no interrupt enabled"),
                             halt with { Operand = level }, bootIcount, bootIcount, await IcountAsync(), marks, runClock);
+                    }
+
+                    if (level >= 0)
+                    {
+                        halted = halt with { Operand = level };
                     }
 
                     _notes.Add(level < 0
                         ? $"the WAITI at 0x{pc:x8} is not in memory ({Convert.ToHexString(code)}): no end there."
-                        : $"{halt with { Operand = level }} lets interrupts above level {level} wake the CPU: not the end.");
+                        : $"{halted} with INTENABLE 0x{enabled:x8}: an interrupt may wake the CPU, the program's events run on.");
                     await gdb.ClearBreakAsync(pc, Reply);
+                }
+                else if (waited.End == End.Asleep && halted is { } sleeping && pc == sleeping.Address + 3)
+                {
+                    return await EndAsync(QemuStop.Finished, $"the program has finished: {sleeping}, and nothing is left to " +
+                        "wake the CPU (no timer is set)", sleeping, bootIcount, bootIcount, await IcountAsync(), marks, runClock);
                 }
                 else if (waited.Breakpoint && failures.FirstOrDefault(s => s.Address == pc) is { } failure)
                 {
@@ -135,6 +161,11 @@ internal static partial class XtensaQemu
                     _notes.Add($"{failure} is passed over: PS.INTLEVEL is {intlevel}, which masks the debug exception " +
                         $"(level {QemuMachine.DebugLevel}), so the CPU does nothing there (as the chip does).");
                     await gdb.ClearBreakAsync(pc, Reply);
+                }
+                else if (waited.End == End.Said)
+                {
+                    return await EndAsync(QemuStop.Said, $"UART0 said {Said()}", null, bootIcount, bootIcount,
+                        await IcountAsync(), marks, runClock);
                 }
                 else if (waited.End is { } end)
                 {
@@ -358,7 +389,10 @@ internal static partial class XtensaQemu
                     await SendDueAsync(sends, elapsed, false);
                 }
 
-                End? end = _wall.Elapsed > options.WallClock ? End.WallClock : elapsed >= limit ? End.Limit : null;
+                End? end = Said() is not null ? End.Said
+                    : _wall.Elapsed > options.WallClock ? End.WallClock
+                    : elapsed >= limit ? End.Limit
+                    : null;
                 if (end is null && (options.IcountShift is null || still < StillPolls))
                 {
                     continue;
@@ -397,6 +431,26 @@ internal static partial class XtensaQemu
 
                 return new Waited(stopped, End.Asleep);
             }
+        }
+
+        /// <summary>The first of <see cref="QemuOptions.Until"/> UART0 has said so far, quoted; null when none.</summary>
+        private string? Said()
+        {
+            if (options.Until.Count == 0)
+            {
+                return null;
+            }
+
+            var bytes = _received[0].Bytes;
+            string text;
+            lock (bytes)
+            {
+                text = Encoding.UTF8.GetString(bytes.GetBuffer(), 0, (int)bytes.Length);
+            }
+
+            return options.Until.FirstOrDefault(until => text.Contains(until, StringComparison.Ordinal)) is { } said
+                ? $"\"{said}\""
+                : null;
         }
 
         /// <summary>Whether the CPU that stopped stopped in WAITI (QEMU leaves its PC on the next instruction).</summary>
@@ -633,6 +687,7 @@ internal static partial class XtensaQemu
         Limit,
         WallClock,
         Asleep,
+        Said,
     }
 
     /// <summary>

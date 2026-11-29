@@ -49,6 +49,42 @@ public sealed class XtensaQemuTests : IDisposable
         Assert.Contains("the program has finished: waiti 15", run.Why, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// A halt that leaves the interrupts on (WAITI 0, as the xtensa runtime's, so that events may run on) has finished when
+    /// nothing can wake the CPU: no interrupt enabled, or one enabled that nothing raises (a software interrupt), so
+    /// that the CPUs sleep there with no timer set.
+    /// </summary>
+    [QemuTheory]
+    [InlineData("esp32", 0u, "no interrupt enabled")]
+    [InlineData("esp32s3", 0u, "no interrupt enabled")]
+    [InlineData("esp32", 1u << 7, "nothing is left to wake the CPU")]
+    [InlineData("esp32s3", 1u << 7, "nothing is left to wake the CPU")]
+    public async Task A_halt_with_the_interrupts_on_ends_when_nothing_can_wake_the_CPU(string machine, uint enabled, string why)
+    {
+        var program = await BuildAsync(machine, "on" + enabled, $$"""
+            #include "xt.h"
+            __attribute__((noinline, noreturn)) void halt_on(void)
+            {
+                __asm__ volatile("wsr %0, intenable\n\trsync" :: "r"({{enabled}}u));
+                for (;;) __asm__ volatile("waiti 0");
+            }
+            int main(void)
+            {
+                watchdogs_off();
+                uart_print("on\r\n");
+                halt_on();
+            }
+            """);
+
+        var run = await XtensaQemu.RunAsync(new QemuOptions { Machine = program.Machine, Kernel = program.Elf, HaltFunction = "halt_on" });
+
+        Assert.True(run.Stop == QemuStop.Finished, run.ToString());
+        Assert.Equal("on\r\n", run.Text);
+        Assert.Equal("waiti", run.At!.Instruction);
+        Assert.Equal(0, run.At.Operand);
+        Assert.Contains(why, run.Why, StringComparison.Ordinal);
+    }
+
     [QemuTheory]
     [InlineData("esp32")]
     [InlineData("esp32s3")]

@@ -15,7 +15,7 @@
   "groups": ["Analysis", "Avr", "Backends", "Boxing", "Build", "Bytecode", "CBackend", "Ch32v003", "Chips", "Classes",
     "Collections", "Components", "Conformance", "Contract", "Esp32c5", "EspImages", "Flash", "Generics", "Heap", "Host", "Il",
     "Lambdas", "Library", "Live", "Llvm", "Lowering", "Measurements", "Memory", "Narrowing", "Padauk", "Pico", "Qemu",
-    "Records", "Runner", "Sdcc", "Simulators", "Stm8", "Strings", "Targets", "Tir", "Tuples", "Interpreter"],
+    "Records", "Runner", "Sdcc", "Simulators", "Stm8", "Strings", "Targets", "Tir", "Tuples", "Interpreter", "Xtensa"],
 
   "rules": [
     // what every program goes through: the front end, the IR, the library, the build, the targets, the PC's toolchain
@@ -37,7 +37,10 @@
     { "paths": ["src/ChipSharp.Runtime.Stm8/**", "src/ChipSharp.Runtime.Stm8s103/**"], "tests": ["stm8", "measurements:"] },
     { "paths": ["src/ChipSharp.Runtime.Esp32c5/**"], "tests": ["esp32c5", "measurements:"] },
     { "paths": ["src/ChipSharp.Runtime.Ch32v003/**"], "tests": ["ch32v003", "measurements:"] },
-    { "paths": ["src/ChipSharp.Runtime.Riscv32/**"], "tests": ["esp32c5", "ch32v003", "riscv", "measurements:"] },
+    // the RISC-V runtime's helpers are the Xtensa runtime's too
+    { "paths": ["src/ChipSharp.Runtime.Riscv32/**"], "tests": ["esp32c5", "ch32v003", "riscv", "xtensa", "measurements:"] },
+    { "paths": ["src/ChipSharp.Runtime.Xtensa/**", "src/ChipSharp.Runtime.Esp32/**", "src/ChipSharp.Runtime.Esp32s3/**"],
+      "tests": ["xtensa", "espimages:", "qemu", "esp32-devkitc", "esp32s3-devkitc"] },
 
     // chipsim (the PFS154, the STM8S103, the ESP32-C5, the CH32V003): by chip, its devices for every chip it has
     { "paths": ["src/ChipSharp.Simulators/Esp32c5/**"], "tests": ["esp32c5", "simulators:", "measurements:"] },
@@ -48,7 +51,7 @@
     { "paths": ["src/ChipSharp.Simulators/**"], "tests": ["simulators:", "live:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8", "sdcc", "cbackend:", "conformance:", "measurements:"] },
 
     // the chips' descriptions and the headers made of them
-    { "paths": ["src/ChipSharp.Chips/**"], "tests": ["chips:", "simulators:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8"] },
+    { "paths": ["src/ChipSharp.Chips/**"], "tests": ["chips:", "simulators:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8", "xtensa"] },
 
     // the parts' drivers (LCD, DS1307, seven segments, ...)
     { "paths": ["src/ChipSharp.Components/**"], "tests": ["components:", "BusCheckTests", "UnoComponentsSimulatorTests", "Ch32v003ComponentsTests",
@@ -90,12 +93,15 @@
     { "paths": ["targets/chip/esp32c5.json", "targets/board/esp32c5-devkitc.json"], "tests": ["esp32c5", "targets:"] },
     { "paths": ["targets/chip/ch32v003.json", "targets/board/ch32v003-evt.json", "targets/arch/riscv32e.json"], "tests": ["ch32v003", "targets:"] },
     { "paths": ["targets/arch/riscv32.json"], "tests": ["esp32c5", "ch32v003", "riscv", "targets:"] },
+    { "paths": ["targets/arch/xtensa.json", "targets/chip/esp32.json", "targets/chip/esp32s3.json", "targets/board/esp32-devkitc.json",
+        "targets/board/esp32s3-devkitc.json"], "tests": ["xtensa", "espimages:", "qemu", "esp32-devkitc", "esp32s3-devkitc", "targets:"] },
     { "paths": ["targets/board/host-c.json"], "tests": ["host-c", "cbackend:", "targets:"] },
     // the PC's target (host.json, x86_64.json) and any other: every test
     { "paths": ["targets/**"], "full": true },
 
     // the chips' descriptions and SVD files
     { "paths": ["chips/esp32c5.json", "chips/svd/esp32c5.svd"], "tests": ["chips:", "esp32c5"] },
+    { "paths": ["chips/esp32.json", "chips/svd/esp32.svd", "chips/esp32s3.json", "chips/svd/esp32s3.svd"], "tests": ["chips:", "xtensa"] },
     { "paths": ["chips/ch32v003.json", "chips/svd/CH32V003xx.svd"], "tests": ["chips:", "ch32v003"] },
     { "paths": ["chips/pfs154.json"], "tests": ["chips:", "padauk", "pfs154"] },
     { "paths": ["chips/stm8s103f3.json"], "tests": ["chips:", "stm8"] },

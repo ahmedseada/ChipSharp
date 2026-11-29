@@ -15,9 +15,9 @@ namespace ChipSharp.Tests.EspImages;
 /// the message to UART0): the ROM-direct image byte for byte what esptool's elf2image makes of the same .elf, both images
 /// valid for esptool's image-info, the ESP-IDF app's segments as its bootloader wants them; and the ROM-direct image, at
 /// the ROM's boot offset of a whole flash image (esptool merge-bin), booted by the chip's own ROM in Espressif's QEMU up to
-/// the program's first instructions (the message on UART0). QEMU ships the chips' ROMs and no ESP-IDF bootloader, so the
-/// app image (Name.bin, at 0x10000 behind that bootloader) is checked by its rules (<see cref="EspIdfBootloaderRules"/>)
-/// and image-info only. Never a write to a board.
+/// the program's first instructions (the message on UART0). QEMU ships the chips' ROMs and no ESP-IDF bootloader; the
+/// app image (Name.bin, at 0x10000 behind that bootloader) is booted behind prebuilt ones in
+/// <see cref="XtensaBootloaderTests"/>. Never a write to a board.
 /// </summary>
 public sealed class XtensaEsptoolTests : IDisposable
 {

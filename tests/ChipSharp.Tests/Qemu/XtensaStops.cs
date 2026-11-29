@@ -10,7 +10,7 @@ internal sealed record XtensaStop(uint Address, string Instruction, int Operand,
 
 /// <summary>
 /// Finds where an Xtensa program stops, as the hardware contract says the chips stop: it ended, the chip sleeps with
-/// nothing to wake it (WAITI, which masks the interrupts up to its level), in the runtime's chipsharp_halt; it failed, the
+/// nothing to wake it (WAITI, at a level that masks the interrupts, or none enabled), in the runtime's chipsharp_halt; it failed, the
 /// chip stops at its breakpoint (BREAK, BREAK.N), in chipsharp_halt_failure. The function's instructions are decoded
 /// from its symbol on, by length (op0 8-13 are the 16-bit ones, the rest 24), up to the next symbol; when the function has
 /// none itself, the functions it calls are searched, two calls deep (CALL0-CALL12, and CALLX0-CALLX12 or JX through a

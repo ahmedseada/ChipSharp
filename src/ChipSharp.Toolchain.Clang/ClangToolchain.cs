@@ -91,6 +91,16 @@ public sealed class ClangToolchain : IToolchain
     /// <summary>The clang this toolchain runs, or an error that says where it looked and how to point at one.</summary>
     public string FindClang() => _tools.Clang();
 
+    /// <summary>
+    /// The clang this toolchain runs for <paramref name="target"/>: the installed LLVM's, or the target's own when its
+    /// "clang.llvm" names one (Espressif's, for an Xtensa chip); an error says where it looked and how to point at one.
+    /// </summary>
+    public string FindClang(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return _tools.Clang(TargetLlvm.Read(target));
+    }
+
     /// <summary>The Zig the toolchain "zig" runs, or an error that says where it looked and how to point at one.</summary>
     public string FindZig() => _tools.Zig();
 
@@ -159,7 +169,7 @@ public sealed class ClangToolchain : IToolchain
             : throw new ChipSharpException($"Target '{target.Name}': 'zig.target' is missing; the toolchain \"zig\" " +
                 "needs Zig's name of the target for zig cc, e.g. { \"zig\": { \"target\": \"avr-freestanding-none\" } }.");
         var sources = Sources(code);
-        var compiler = zig ? FindZig() : FindClang();
+        var compiler = zig ? FindZig() : _tools.Clang(settings.Llvm);
         var folder = OutputFolder();
         var name = ProgramName(code);
         var script = new GeneratedFile(name + ".ld", LinkerScript.Write(target, settings));

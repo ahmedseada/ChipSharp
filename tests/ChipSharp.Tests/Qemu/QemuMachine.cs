@@ -9,8 +9,9 @@ namespace ChipSharp.Tests.Qemu;
 /// <param name="RomFiles">The ROM images in QEMU's data folder (the PRO CPU's first).</param>
 /// <param name="BootOffset">Where in flash the ROM loads its second stage from: an ESP image there boots as the program.</param>
 /// <param name="Ram">The internal RAM, [start, end): what QEMU can load an ELF into itself (-kernel).</param>
+/// <param name="IntEnableRegister">INTENABLE's GDB number in the core's register list.</param>
 internal sealed record QemuMachine(string Name, string Target, IReadOnlyList<string> RomFiles, uint BootOffset,
-    IReadOnlyList<(uint Start, uint End)> Ram)
+    IReadOnlyList<(uint Start, uint End)> Ram, int IntEnableRegister)
 {
     /// <summary>The core's debug level: a BREAK takes the debug exception while PS.INTLEVEL is below it, else is nothing.</summary>
     public const int DebugLevel = 6;
@@ -38,14 +39,15 @@ internal sealed record QemuMachine(string Name, string Target, IReadOnlyList<str
     /// </summary>
     public static QemuMachine Esp32 { get; } = new("esp32", "esp32-devkitc", ["esp32-v3-rom.bin", "esp32-v3-rom-app.bin"],
         0x1000, [(0x3FFAE000, 0x40000000), (0x40080000, 0x400C0000), (0x3FF80000, 0x3FF82000), (0x400C0000, 0x400C2000),
-            (0x50000000, 0x50002000)]);
+            (0x50000000, 0x50002000)], IntEnableRegister: 141);
 
     /// <summary>
     /// The ESP32-S3 (Xtensa LX7, two cores): the ESP32-S3-DevKitC-1's chip. Its RAM in QEMU: 0x3FC80000 on (data),
     /// 0x40370000 on (instructions; QEMU's two do not alias, as the chip's do), the RTC memories.
     /// </summary>
     public static QemuMachine Esp32s3 { get; } = new("esp32s3", "esp32s3-devkitc", ["esp32s3_rev0_rom.bin"], 0x0,
-        [(0x3FC80000, 0x3FDF0000), (0x40370000, 0x403F0000), (0x600FE000, 0x60100000), (0x50000000, 0x50002000)])
+        [(0x3FC80000, 0x3FDF0000), (0x40370000, 0x403F0000), (0x600FE000, 0x60100000), (0x50000000, 0x50002000)],
+        IntEnableRegister: 164)
     {
         RunsAppCpu = true,
     };

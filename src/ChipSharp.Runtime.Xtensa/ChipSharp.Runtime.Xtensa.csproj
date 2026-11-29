@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The runtime parts every Xtensa chip with the windowed register option (the ESP32's LX6, the ESP32-S3's LX7) shares:
+       the vectors with the window overflow and underflow handlers, the level-1 interrupt and exception entry and its
+       dispatch, the reset handler, the spill of the register windows, 64-bit division and memory functions, float math
+       in software where the core has none, and how a program stops -->
+  <ItemGroup>
+    <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
+    <!-- compiler-rt's float arithmetic (CompilerRt) and EmbeddedText, which the ARMv6-M runtime ships and this one shares -->
+    <ProjectReference Include="..\ChipSharp.Runtime.ArmV6M\ChipSharp.Runtime.ArmV6M.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- the hardware contract, which every chip runtime's C includes (src/ChipSharp.Runtime.Shared) -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_hardware.h" LogicalName="chipsharp_hardware.h" />
+    <EmbeddedResource Include="xtensa_startup.S" LogicalName="xtensa_startup.S" />
+    <EmbeddedResource Include="xtensa_vectors.S" LogicalName="xtensa_vectors.S" />
+    <EmbeddedResource Include="xtensa_runtime.c" LogicalName="xtensa_runtime.c" />
+    <EmbeddedResource Include="xtensa_failures.c" LogicalName="xtensa_failures.c" />
+    <!-- 64-bit division and memcpy and friends: the RISC-V runtime's file, portable C with 32-bit division alone -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Riscv32\riscv32_helpers.c" LogicalName="riscv32_helpers.c" />
+    <!-- objects, the allocator and the garbage collector, shared with the other runtimes; and what they need from the chip -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_heap.c" LogicalName="chipsharp_heap.c" />
+    <EmbeddedResource Include="xtensa_heap.c" LogicalName="xtensa_heap.c" />
+    <!-- strings, C#'s throw, fmod, the Math methods and floats as text, shared with the other runtimes -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_string.c" LogicalName="chipsharp_string.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_string_heap.c" LogicalName="chipsharp_string_heap.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_float_text.c" LogicalName="chipsharp_float_text.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_exceptions.c" LogicalName="chipsharp_exceptions.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_float_math.c" LogicalName="chipsharp_float_math.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_math.c" LogicalName="chipsharp_math.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_math_musl.c" LogicalName="chipsharp_math_musl.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_math_amd.c" LogicalName="chipsharp_math_amd.c" />
+  </ItemGroup>
+</Project>

@@ -7,7 +7,10 @@ namespace ChipSharp.Tests.Qemu;
 /// <summary>How a run in QEMU ended.</summary>
 internal enum QemuStop
 {
-    /// <summary>The program ended: the CPU reached a WAITI of chipsharp_halt that masks the interrupts.</summary>
+    /// <summary>
+    /// The program ended: the CPU reached a WAITI of chipsharp_halt with nothing to wake it: its level masks the
+    /// interrupts, or none is enabled, or (events running on) the CPUs then sleep there with no timer set.
+    /// </summary>
     Finished,
 
     /// <summary>The program failed: the CPU reached a BREAK of chipsharp_halt_failure at a level that takes it.</summary>
@@ -18,6 +21,9 @@ internal enum QemuStop
 
     /// <summary>The chip reset itself (a watchdog, a software reset): QEMU, run with -no-reboot, ended the run.</summary>
     Reset,
+
+    /// <summary>UART0 said one of the texts the run waited for (<see cref="QemuOptions.Until"/>).</summary>
+    Said,
 }
 
 /// <summary>Bytes sent to a UART's receiver: when the program starts, or once that many simulated milliseconds have passed.</summary>
@@ -40,8 +46,14 @@ internal sealed record QemuOptions
     /// </summary>
     public string? Flash { get; init; }
 
-    /// <summary>The program's ELF, for its entry and its stops: <see cref="Kernel"/> by default; a flash image's needs it.</summary>
+    /// <summary>
+    /// The program's ELF, for its entry and its stops: <see cref="Kernel"/> by default. A flash image may come without
+    /// (a second stage and an app of ESP-IDF's): the run then sees no entry and no stop, and UART0 is all the program's.
+    /// </summary>
     public string? Symbols { get; init; }
+
+    /// <summary>Texts that end the run as soon as UART0 has said one of them (<see cref="QemuStop.Said"/>).</summary>
+    public IReadOnlyList<string> Until { get; init; } = [];
 
     /// <summary>How long the program may run, in simulated milliseconds from its entry.</summary>
     public double Milliseconds { get; init; } = 1000;
@@ -123,8 +135,9 @@ internal sealed class QemuRun
 /// three UARTs on sockets (both ways; QEMU also logs what each sends to a file as it sends it), its gdbstub and its QMP on
 /// sockets too, all of them QEMU's connections to listeners of the runner's (no port to race for). The CPU starts stopped
 /// (-S); a breakpoint at the program's entry marks where its output starts (what UART0 sent before, the files' lengths
-/// then say, is the ROM's); then breakpoints at its stops (<see cref="XtensaStops"/>) end the run: Finished at a WAITI that
-/// masks the interrupts, Failed at a BREAK the CPU takes (PS.INTLEVEL below the debug level), and the chip resetting itself
+/// then say, is the ROM's); then breakpoints at its stops (<see cref="XtensaStops"/>) end the run: Finished at a WAITI with
+/// nothing to wake the CPU (its level masks the interrupts, INTENABLE is 0, or the CPUs sleep there with no timer set),
+/// Failed at a BREAK the CPU takes (PS.INTLEVEL below the debug level), and the chip resetting itself
 /// ends QEMU (-no-reboot). The time is -icount's (see <see cref="QemuOptions.IcountShift"/>), read through QMP every 20 ms
 /// of the wall clock: the limit stops the CPU (GDB's interrupt) a little after it, and an instruction count that stands
 /// still (the CPUs in WAITI with no timer to wake them) ends the run at once. QEMU is quit, else killed, when the run is
@@ -169,14 +182,13 @@ internal static partial class XtensaQemu
             throw new ArgumentException("A run in QEMU takes a Kernel (an ELF) or a Flash image: one of them.");
         }
 
-        var symbols = options.Symbols ?? options.Kernel ?? throw new ArgumentException(
-            "A flash image's run needs the program's ELF (Symbols): its entry and its stops.");
+        var symbols = options.Symbols ?? options.Kernel;
         var owned = options.Folder is null;
         var folder = options.Folder ?? Path.Combine(Path.GetTempPath(), "chipsharp-tests", "qemu-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         try
         {
-            await using var session = new Session(options, ElfFile.Read(symbols), folder);
+            await using var session = new Session(options, symbols is null ? null : ElfFile.Read(symbols), folder);
             return await session.RunAsync();
         }
         finally
