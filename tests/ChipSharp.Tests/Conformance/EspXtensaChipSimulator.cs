@@ -13,12 +13,10 @@ namespace ChipSharp.Tests.Conformance;
 /// ESP32-S3-DevKitC-1 (esp32s3-devkitc), in ChipSharp's own simulator (chipsim's "esp32" and "esp32s3", in process),
 /// which loads the .elf (or the ESP image) the build makes and runs it as the ROM's loader leaves the chip. Pins are GPIO
 /// numbers, those the boards leave free (not the strapping pins, the module's flash and PSRAM pins, UART0's and USB's).
-/// The ESP32: outputs GPIO25, 26, 27 and 32, the input GPIO33, UART0 on GPIO1 (TX) and 3 (RX), the console; I2C0 on
-/// GPIO21 (SDA) and 22 (SCL), SPI0 (VSPI) on GPIO18 (SCK), 23 (MOSI) and 19 (MISO), the analog input GPIO34 (ADC1's
-/// channel 6) and the PWM output GPIO4. The ESP32-S3: outputs GPIO4-7, the input GPIO15, UART0 on GPIO43 and 44 (port 0)
-/// and the USB Serial/JTAG console (port 1), I2C0 on GPIO8 and 9, SPI0 (SPI2) on GPIO12, 11 and 13, the analog input
-/// GPIO1 (ADC1's channel 0), the PWM output GPIO16. Their cases are skipped, saying why, until the board's target is in
-/// ChipSharp and its runtime implements the hardware contract (wave 1).
+/// The ESP32: outputs GPIO25, 26, 27 and 32, the input GPIO33, UART0 on GPIO1 (TX) and 3 (RX), the console. The
+/// ESP32-S3: outputs GPIO4-7, the input GPIO15, UART0 on GPIO43 and 44 (port 0) and the USB Serial/JTAG console (port 1).
+/// The buses', the analog input's and the PWM output's pins come with the targets' capabilities (wave 1). Their cases are
+/// skipped, saying why, until the board's runtime implements the hardware contract (wave 1).
 /// </summary>
 internal sealed partial class EspXtensaChipSimulator : ChipSimulator
 {
@@ -35,25 +33,11 @@ internal sealed partial class EspXtensaChipSimulator : ChipSimulator
 
     /// <summary>The ESP32-DevKitC.</summary>
     public static EspXtensaChipSimulator Esp32 { get; } = new("esp32-devkitc", "esp32",
-        new ChipPins(Output: 25, Second: 26, Pass: 27, Fail: 32, Input: 33)
-        {
-            Uart0 = (1, 3),
-            I2c0 = (21, 22),
-            Spi0 = (18, 23, 19),
-            Adc = 34,
-            Pwm = 4,
-        }, consolePort: 0);
+        new ChipPins(Output: 25, Second: 26, Pass: 27, Fail: 32, Input: 33) { Uart0 = (1, 3) }, consolePort: 0);
 
     /// <summary>The ESP32-S3-DevKitC-1.</summary>
     public static EspXtensaChipSimulator Esp32s3 { get; } = new("esp32s3-devkitc", "esp32s3",
-        new ChipPins(Output: 4, Second: 5, Pass: 6, Fail: 7, Input: 15)
-        {
-            Uart0 = (43, 44),
-            I2c0 = (8, 9),
-            Spi0 = (12, 11, 13),
-            Adc = 1,
-            Pwm = 16,
-        }, consolePort: 1);
+        new ChipPins(Output: 4, Second: 5, Pass: 6, Fail: 7, Input: 15) { Uart0 = (43, 44) }, consolePort: 1);
 
     public override string? Missing
     {
