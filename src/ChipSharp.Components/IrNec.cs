@@ -17,9 +17,9 @@ public enum NecResult : byte
 }
 
 /// <summary>
-/// The NEC infrared protocol's decoder, fed with the bursts and spaces a 38 kHz receiver module sees, each with how long
-/// it lasted; it says when they made a frame or a repeat code. <see cref="IrNec"/> feeds it from a pin; a program can
-/// feed it itself. It touches no pin and no clock, so it runs on .NET as on a chip.
+/// The NEC infrared protocol's decoder, fed with the bursts and spaces a 38 kHz receiver module sees, each with how
+/// long it lasted; it says when they made a frame or a repeat code. <see cref="IrNec"/> feeds it from a pin; a program
+/// can feed it itself. It touches no pin and no clock, so it runs on .NET as on a chip.
 /// <code>
 /// var nec = new NecDecoder();
 /// if (nec.Feed(burst: true, microseconds: 560) == NecResult.Frame) { var key = nec.Command; }
@@ -31,8 +31,8 @@ public enum NecResult : byte
 /// space, 32 bits least significant first (the address, its inverse, the command, its inverse), each a 562.5 us burst
 /// and a space of 562.5 us (a 0) or 1687.5 us (a 1), and a last 562.5 us burst; while the key is held, a repeat code (a
 /// 9 ms burst, a 2.25 ms space and a 562.5 us burst) follows every 108 ms. Extended NEC sends a 16-bit address instead
-/// of the address and its inverse: <see cref="Extended"/>, and <see cref="Address"/> is then the 16 bits, the first byte
-/// the low one. A command whose inverse does not match is no frame.
+/// of the address and its inverse: <see cref="Extended"/>, and <see cref="Address"/> is then the 16 bits, the first
+/// byte the low one. A command whose inverse does not match is no frame.
 /// </para>
 /// <para>
 /// Each time may be off by a quarter, as IRremote allows (receivers stretch bursts and shorten spaces by tens of
@@ -77,9 +77,9 @@ public struct NecDecoder
     public readonly bool Receiving => _state != Idle;
 
     /// <summary>
-    /// Takes the next burst (<paramref name="burst"/> true: the receiver's output was low) or space (high), which lasted
-    /// <paramref name="microseconds"/>. <see cref="NecResult.Frame"/> when it ended a frame, <see cref="NecResult.Repeat"/>
-    /// a repeat code after one, <see cref="NecResult.None"/> otherwise.
+    /// Takes the next burst (<paramref name="burst"/> true: the receiver's output was low) or space (high), which
+    /// lasted <paramref name="microseconds"/>. <see cref="NecResult.Frame"/> when it ended a frame,
+    /// <see cref="NecResult.Repeat"/> a repeat code after one, <see cref="NecResult.None"/> otherwise.
     /// </summary>
     public NecResult Feed(bool burst, int microseconds)
     {
@@ -207,31 +207,34 @@ public struct NecDecoder
 /// </summary>
 /// <remarks>
 /// <para>
-/// The module's output is low while it sees a burst of 38 kHz light and high otherwise; it has its own pull-up, and takes
-/// 3.3 or 5 V (power it from the board's logic voltage). NEC's times are multiples of 562.5 us, against Pin.Read loops of
-/// 0.2 to 29 us and pin events that start 0.5 to 13 us after the edge on the chips here: either way meets them on every
-/// chip, with a quarter's tolerance.
+/// The module's output is low while it sees a burst of 38 kHz light and high otherwise; it has its own pull-up, and
+/// takes 3.3 or 5 V (power it from the board's logic voltage). NEC's times are multiples of 562.5 us, against Pin.Read
+/// loops of 0.2 to 29 us and pin events that start 0.5 to 13 us after the edge on the chips here: either way meets them
+/// on every chip, with a quarter's tolerance.
 /// </para>
 /// <para>
-/// <see cref="Receive"/> polls the pin and reads the clock at each look (<see cref="Stopwatch"/>, microseconds on a chip),
-/// feeding the decoder the time between changes, until a frame or a repeat code, or the timeout (200 ms unless said) with
-/// no frame under way; a frame started before the timeout is waited for (up to 110 ms more). A repeat code says the last
-/// frame's address and command, with <c>repeat</c> true. The struct (16 bytes, no heap) keeps the decoder, so a repeat
-/// that comes in a later <see cref="Receive"/> still repeats.
+/// <see cref="Receive"/> polls the pin and reads the clock at each look (<see cref="Stopwatch"/>, microseconds on a
+/// chip), feeding the decoder the time between changes, until a frame or a repeat code, or the timeout (200 ms unless
+/// said) with no frame under way; a frame started before the timeout is waited for (up to 110 ms more). A repeat code
+/// says the last frame's address and command, with <c>repeat</c> true. The struct (16 bytes, no heap) keeps the
+/// decoder, so a repeat that comes in a later <see cref="Receive"/> still repeats.
 /// </para>
 /// <para>
 /// The pin's event is a program's, not a library's (ChipSharp compiles the <c>[Interrupt]</c> methods of the program
-/// only), so the program's method calls <see cref="OnPinChanged"/>, and calls the other drivers that need the event from
-/// it too. That method is told no pin, so <see cref="OnPinChanged"/> reads the watched pin and does nothing when it has
-/// not changed. One receiver this way, the one <see cref="Watch"/> was given; its state is in static fields (about 24
-/// bytes of RAM), those Main reads volatile. <see cref="TryRead"/> takes each frame or repeat once; one that comes before
-/// the last was taken replaces it. On the CH32V003 a watched pin must have an EXTI line of its own (PC3 and PD3 share one).
+/// only), so the program's method calls <see cref="OnPinChanged"/>, and calls the other drivers that need the event
+/// from it too. That method is told no pin, so <see cref="OnPinChanged"/> reads the watched pin and does nothing when
+/// it has not changed. One receiver this way, the one <see cref="Watch"/> was given; its state is in static fields
+/// (about 24 bytes of RAM), those Main reads volatile. <see cref="TryRead"/> takes each frame or repeat once; one that
+/// comes before the last was taken replaces it. On the CH32V003 a watched pin must have an EXTI line of its own (PC3
+/// and PD3 share one).
 /// </para>
 /// <para>
 /// How it is tested so far: <see cref="NecDecoder"/> on .NET, fed with the times of frames (Wokwi's remote's keys, an
 /// extended address), repeat codes, times off by a fifth (taken) and by two fifths (refused), a wrong inverse, noise
-/// bursts and silences. The pin's side (<see cref="Receive"/>, <see cref="OnPinChanged"/>) runs only on a chip: builds
-/// for each chip, runs in the simulators and on a board come later.
+/// bursts and silences; and a PC test that checks and lowers it in a program as <c>chipsharp check</c> and <c>build</c>
+/// do for the Uno and the CH32V003 (no heap, no floating point), the pin event's handler too (and refused without one).
+/// The pin's side (<see cref="Receive"/>, <see cref="OnPinChanged"/>) runs only on a chip: builds for each chip, runs
+/// in the simulators and on a board come later.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="Pin.Input(int, Pull)"/>, <see cref="Pin.Read"/>, <see cref="Pin.Watch"/> and
@@ -264,8 +267,8 @@ public struct IrNec
 
     /// <summary>
     /// Polls the pin until a frame or a repeat code: true with its <paramref name="address"/> and
-    /// <paramref name="command"/> (a repeat's are the last frame's, with <paramref name="repeat"/> true); false, with 0s,
-    /// when <paramref name="timeoutMilliseconds"/> passed with no frame under way, or the receiver has no pin.
+    /// <paramref name="command"/> (a repeat's are the last frame's, with <paramref name="repeat"/> true); false, with
+    /// 0s, when <paramref name="timeoutMilliseconds"/> passed with no frame under way, or the receiver has no pin.
     /// </summary>
     public bool Receive(out int address, out int command, out bool repeat, int timeoutMilliseconds = 200)
     {
@@ -322,8 +325,8 @@ public struct IrNec
     }
 
     /// <summary>
-    /// What the program's <c>[Interrupt(Event.Pin)]</c> method calls: when the watched pin has changed, feeds the decoder
-    /// the level that ended and keeps what it made of it for <see cref="TryRead"/>. Nothing waits.
+    /// What the program's <c>[Interrupt(Event.Pin)]</c> method calls: when the watched pin has changed, feeds the
+    /// decoder the level that ended and keeps what it made of it for <see cref="TryRead"/>. Nothing waits.
     /// </summary>
     public static void OnPinChanged()
     {

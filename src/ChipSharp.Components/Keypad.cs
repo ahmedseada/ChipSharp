@@ -18,32 +18,35 @@ namespace ChipSharp.Components;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The scan as Mark Stanley's and Alexander Brevig's Keypad library does it, rows and columns the other way round (either
-/// works): the columns are inputs with the pull-up; each row in turn is driven low, its four columns read (a pressed
-/// key's column reads low), then driven high a moment, so the line is back up before the next row, and let go (an input
-/// with the pull-up). One row is driven at a time, so two keys pressed together never join two outputs. A scan takes
-/// 4 × (drive, 4 reads, release): about 0.3 ms on the Uno, a few microseconds on the others. <see cref="Scan"/> gives
-/// the 16 keys as 16 bits, bit 4 × row + column (row and column from 0, R1 and C1).
+/// The scan as Mark Stanley's and Alexander Brevig's Keypad library does it, rows and columns the other way round
+/// (either works): the columns are inputs with the pull-up; each row in turn is driven low, its four columns read (a
+/// pressed key's column reads low), then driven high a moment, so the line is back up before the next row, and let go
+/// (an input with the pull-up). One row is driven at a time, so two keys pressed together never join two outputs. A
+/// scan takes 4 × (drive, 4 reads, release): about 0.3 ms on the Uno, a few microseconds on the others.
+/// <see cref="Scan"/> gives the 16 keys as 16 bits, bit 4 × row + column (row and column from 0, R1 and C1).
 /// </para>
 /// <para>
-/// One key at a time: <see cref="Decode"/> says whether the bits are no key, one, or several. A keypad has no diodes, so
-/// three keys pressed at three corners of a rectangle make the fourth look pressed too; several keys are taken as no key,
-/// which covers that. A key must read the same for 10 ms (the Keypad library's debounce) before <see cref="Update()"/>
-/// takes it, so the bounces of a contact as it closes or opens do not count; <see cref="Read"/> is <see cref="Update()"/>
-/// giving the key when it is newly pressed. A key pressed and let go between two calls is not seen: call it at least
-/// every 10 to 20 ms. <see cref="Key"/> is the layout; for another, use <see cref="Decode"/>'s row and column. The
-/// debounce takes the scan and the time as numbers (<see cref="Update(uint, int)"/>), so it runs on .NET too.
+/// One key at a time: <see cref="Decode"/> says whether the bits are no key, one, or several. A keypad has no diodes,
+/// so three keys pressed at three corners of a rectangle make the fourth look pressed too; several keys are taken as no
+/// key, which covers that. A key must read the same for 10 ms (the Keypad library's debounce) before
+/// <see cref="Update()"/> takes it, so the bounces of a contact as it closes or opens do not count; <see cref="Read"/>
+/// is <see cref="Update()"/> giving the key when it is newly pressed. A key pressed and let go between two calls is not
+/// seen: call it at least every 10 to 20 ms. <see cref="Key"/> is the layout; for another, use <see cref="Decode"/>'s
+/// row and column. The debounce takes the scan and the time as numbers (<see cref="Update(uint, int)"/>), so it runs on
+/// .NET too.
 /// </para>
 /// <para>
 /// A struct of 16 bytes and no heap: several keypads at once, on a chip without a heap too. Keep it in a local or a
-/// static field that is not <c>readonly</c>: <see cref="Read"/> and <see cref="Update()"/> change it. A keypad made with
-/// <c>default</c> rather than <c>new</c> has no pins: it scans no key. Nothing waits, so an interrupt handler could call
-/// it, but polling from Main is the usual way. Any voltage: the keypad is only switches.
+/// static field that is not <c>readonly</c>: <see cref="Read"/> and <see cref="Update()"/> change it. A keypad made
+/// with <c>default</c> rather than <c>new</c> has no pins: it scans no key. Nothing waits, so an interrupt handler
+/// could call it, but polling from Main is the usual way. Any voltage: the keypad is only switches.
 /// </para>
 /// <para>
 /// How it is tested so far: its logic on .NET, each key's place in the layout, the decoding of one key, two and the
 /// fourth corner of a rectangle, and the debounce over calls (bounces, a key held, released, two pressed together).
-/// Builds for each chip, runs in the simulators and on a board come later.
+/// And a PC test that checks and lowers it in a program as <c>chipsharp check</c> and <c>build</c> do for the Uno and
+/// the CH32V003 (no heap, no floating point). Builds for each chip, runs in the simulators and on a board
+/// come later.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="Pin.Output"/>, <see cref="Pin.Input(int, Pull)"/>, <see cref="Pin.Write"/> and
@@ -91,32 +94,37 @@ public struct Keypad
 
     /// <summary>
     /// The keypad whose rows are on the four pins from <paramref name="firstRow"/> and columns on the four from
-    /// <paramref name="firstColumn"/> (the 8 wires in a row, as the keypad's connector has them: R1 to R4, then C1 to C4).
+    /// <paramref name="firstColumn"/> (the 8 wires in a row, as the keypad's connector has them: R1 to R4, then C1 to
+    /// C4).
     /// </summary>
     public Keypad(int firstRow, int firstColumn)
-        : this(firstRow, firstRow + 1, firstRow + 2, firstRow + 3, firstColumn, firstColumn + 1, firstColumn + 2, firstColumn + 3)
+        : this(firstRow, firstRow + 1, firstRow + 2, firstRow + 3,
+            firstColumn, firstColumn + 1, firstColumn + 2, firstColumn + 3)
     {
     }
 
-    /// <summary>The key the debounce took, from the last <see cref="Update()"/> or <see cref="Read"/>: '\0' when none (or several).</summary>
+    /// <summary>
+    /// The key the debounce took, from the last <see cref="Update()"/> or <see cref="Read"/>: '\0' when none (or
+    /// several).
+    /// </summary>
     public readonly char Pressed => _taken == 0 ? '\0' : Key((_taken - 1) >> 2, (_taken - 1) & 3);
 
     /// <summary>
-    /// Scans and debounces, and gives the key that is newly pressed, once: '\0' when none is, one already given is still
-    /// held, or several are.
+    /// Scans and debounces, and gives the key that is newly pressed, once: '\0' when none is, one already given is
+    /// still held, or several are.
     /// </summary>
     public char Read() => Update() ? Pressed : '\0';
 
     /// <summary>
-    /// Scans and debounces: true when the key taken changed (one pressed, let go, or another), <see cref="Pressed"/> now
-    /// the new one.
+    /// Scans and debounces: true when the key taken changed (one pressed, let go, or another), <see cref="Pressed"/>
+    /// now the new one.
     /// </summary>
     public bool Update() => Update(Scan(), Environment.TickCount);
 
     /// <summary>
-    /// The debounce, over a <paramref name="scan"/> (<see cref="Scan"/>'s bits) at the time <paramref name="milliseconds"/>
-    /// (<see cref="Environment.TickCount"/>): a key, or none, that the scans have seen for 10 ms is taken. True when that
-    /// changed the key taken.
+    /// The debounce, over a <paramref name="scan"/> (<see cref="Scan"/>'s bits) at the time
+    /// <paramref name="milliseconds"/> (<see cref="Environment.TickCount"/>): a key, or none, that the scans have seen
+    /// for 10 ms is taken. True when that changed the key taken.
     /// </summary>
     public bool Update(uint scan, int milliseconds)
     {
@@ -170,14 +178,19 @@ public struct Keypad
         return 1;
     }
 
-    /// <summary>The key at <paramref name="row"/> and <paramref name="column"/> (from 0) of "123A456B789C*0#D"; '\0' off the keypad.</summary>
+    /// <summary>
+    /// The key at <paramref name="row"/> and <paramref name="column"/> (from 0) of "123A456B789C*0#D"; '\0' off the
+    /// keypad.
+    /// </summary>
     public static char Key(int row, int column) =>
         (uint)row < 4 && (uint)column < 4 ? (char)Layout[row * 4 + column] : '\0';
 
     /// <summary>The keys, row by row: constant data, in flash.</summary>
     private static ReadOnlySpan<byte> Layout => "123A456B789C*0#D"u8;
 
-    /// <summary>One row's keys as 4 bits, C1 the lowest: the row driven low, its columns read, then high and let go.</summary>
+    /// <summary>
+    /// One row's keys as 4 bits, C1 the lowest: the row driven low, its columns read, then high and let go.
+    /// </summary>
     private readonly uint Row(int row)
     {
         Pin.Output(row);

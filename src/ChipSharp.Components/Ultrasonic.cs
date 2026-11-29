@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using ChipSharp.Hardware;
 
 namespace ChipSharp.Components;
@@ -16,39 +15,44 @@ namespace ChipSharp.Components;
 /// </summary>
 /// <remarks>
 /// <para>
-/// What it does, as the HC-SR04 user's manual (ElecFreaks, Cytron) and Tim Eckel's NewPing library have it. ECHO must be
-/// low first (an echo still running from the last measurement is a failure, at once); then TRIG goes high for 10 us
-/// and low, and <see cref="Microseconds"/> waits for ECHO to rise (up to 6 ms, NewPing's bound: some modules take
-/// 5.8 ms) and times how long it stays high, up to the timeout it is given (30 ms unless said, about 5 m). Nothing seen
-/// within either bound is 0: no echo (a module that hears none holds ECHO high about 38 ms), nothing within reach, or
-/// no sensor. Space measurements 60 ms apart, so that one's echo does not reach the next.
+/// What it does, as the HC-SR04 user's manual (ElecFreaks, Cytron) and Tim Eckel's NewPing library have it. ECHO must
+/// be low first (an echo still running from the last measurement is a failure, at once); then TRIG goes high for 10 us
+/// and low, and <see cref="Microseconds"/> times the echo with <see cref="Pin.PulseIn"/>: it waits for ECHO to rise and
+/// times how long it stays high, within the timeout it is given (30 ms unless said, about 5 m) and 6 ms more for the
+/// rise (NewPing's bound: some modules take 5.8 ms). An echo longer than the timeout, or none within the bound, is 0:
+/// no echo (a module that hears none holds ECHO high about 38 ms), nothing within reach, or no sensor. Space
+/// measurements 60 ms apart, so that one's echo does not reach the next.
 /// </para>
 /// <para>
 /// The width becomes a distance with the speed of sound, 331.3 + 0.606 × T m/s (343.4 m/s at 20 °C), halved for the way
 /// there and back: <see cref="Millimeters(int, int)"/> works it out in 32-bit integers (in two parts, since 30 ms ×
-/// 343,420 does not fit one), and <see cref="Centimeters(int)"/> is the datasheet's microseconds / 58; both cut off, not
-/// rounded. 5800 us is 100 cm, and 995 mm at 20 °C. They run on .NET too.
+/// 343,420 does not fit one), and <see cref="Centimeters(int)"/> is the datasheet's microseconds / 58; both cut off,
+/// not rounded. 5800 us is 100 cm, and 995 mm at 20 °C. They run on .NET too.
 /// </para>
 /// <para>
-/// Timing: the width is the time between two looks at the pin, so it is right to about one turn of the loop that reads
-/// it (Pin.Read, and the clock every 16th turn: from 0.2 us on the Pico to 20 us on the CH32V003 and 29 us on the STM8S103,
-/// 0.01 to 0.5 cm). An interrupt (a timer, a serial port, the program's events) that runs while ECHO is high adds its
-/// time. The waits are counted on <see cref="Stopwatch"/>, whose timestamps are microseconds on a chip. All of the
-/// timing is in one small method, which <c>Pin.PulseIn</c> takes over once ChipSharp.Hardware has it.
+/// Timing: <see cref="Pin.PulseIn"/> is the runtime's loop over the pin and the chip's timer, a few instructions a
+/// turn, so the width is right to about a microsecond on every chip (0.02 cm). Interrupts stay on: an echo lasts up to
+/// 30 ms, far longer than they should be held back (a millisecond at most), so a handler (a timer, a serial port, the
+/// program's events) that runs while ECHO is high adds its time, 10 to 30 us on the Uno and the STM8S103 (half a
+/// centimetre). Every chip here times pulses but the PFS154, for which <c>chipsharp check</c> refuses
+/// <see cref="Pin.PulseIn"/>.
 /// </para>
 /// <para>
 /// A struct of 2 bytes and no heap: several sensors at once, on a chip without a heap too. A sensor made with
 /// <c>default</c> rather than <c>new</c> has no pins and measures 0. <see cref="Microseconds"/> waits up to the timeout
-/// and 6 ms more, so an interrupt handler cannot call it. The HC-SR04 is a 5 V part whose ECHO is 5 V: on a 3.3 V board
-/// give ECHO a divider (1 kOhm and 2 kOhm) or use a 3.3 V module (HC-SR04P, RCWL-1601); on the Uno it goes straight on.
+/// and 6 ms more, so an interrupt handler cannot call it (<c>chipsharp check</c> says so: it times a pulse). The
+/// HC-SR04 is a 5 V part whose ECHO is 5 V: on a 3.3 V board give ECHO a divider (1 kOhm and 2 kOhm) or use a 3.3 V
+/// module (HC-SR04P, RCWL-1601); on the Uno it goes straight on.
 /// </para>
 /// <para>
-/// How it is tested so far: its conversions on .NET, against the datasheet's 58 us a centimetre and the speed of sound's
-/// formula, at the widths' ends. Builds for each chip, runs in the simulators and on a board come later.
+/// How it is tested so far: its conversions on .NET, against the datasheet's 58 us a centimetre and the speed of
+/// sound's formula, at the widths' ends; and a PC test that checks and lowers it in a program as <c>chipsharp check</c>
+/// and <c>build</c> do for the Uno and the CH32V003 (no heap, no floating point). Builds for each chip, runs in the
+/// simulators and on a board come later.
 /// </para>
 /// <para>
-/// Plain C# over <see cref="Pin.Output"/>, <see cref="Pin.Write"/>, <see cref="Pin.Read"/>, <see cref="Timing"/> and
-/// <see cref="Stopwatch"/>: ChipSharp compiles what a program calls of it with the program, and nothing of it into one
+/// Plain C# over <see cref="Pin.Output"/>, <see cref="Pin.Write"/>, <see cref="Pin.Read"/>, <see cref="Pin.PulseIn"/>
+/// and <see cref="Timing"/>: ChipSharp compiles what a program calls of it with the program, and nothing of it into one
 /// that does not. On .NET itself <c>new</c> reaches ChipSharp.Hardware, which throws
 /// <see cref="PlatformNotSupportedException"/> there.
 /// </para>
@@ -57,14 +61,14 @@ public readonly struct Ultrasonic
 {
     private const int TriggerMicroseconds = 10;       // the datasheet's 10 us on TRIG
     private const int RiseMicroseconds = 6_000;       // how long ECHO may take to rise: NewPing's 5.8 ms, and a little
-    private const int LongestMicroseconds = 1_000_000; // a width past any echo, so the arithmetic stays in 32 bits
+    private const int LongestMicroseconds = 1_000_000; // a width past any echo: the arithmetic stays in 32 bits
 
     // each pin + 1, so that 0 (a sensor made with default) is pin -1, which Pin ignores
     private readonly byte _trigger, _echo;
 
     /// <summary>
-    /// The sensor whose TRIG is on <paramref name="trigger"/> and ECHO on <paramref name="echo"/>: makes TRIG an output,
-    /// low, and ECHO an input (the module drives it).
+    /// The sensor whose TRIG is on <paramref name="trigger"/> and ECHO on <paramref name="echo"/>: makes TRIG an
+    /// output, low, and ECHO an input (the module drives it).
     /// </summary>
     public Ultrasonic(int trigger, int echo)
     {
@@ -76,12 +80,13 @@ public readonly struct Ultrasonic
 
     /// <summary>
     /// Measures once: how long ECHO was high, in microseconds. 0 when ECHO was still high from the last measurement,
-    /// did not rise within 6 ms, or stayed high longer than <paramref name="timeoutMicroseconds"/> (30 ms, about 5 m).
+    /// stayed high longer than <paramref name="timeoutMicroseconds"/> (30 ms, about 5 m), or no echo had come and ended
+    /// within that and 6 ms more.
     /// </summary>
     public readonly int Microseconds(int timeoutMicroseconds = 30_000)
     {
         var echo = _echo - 1;
-        if (_trigger == 0 || echo < 0 || Pin.Read(echo))
+        if (_trigger == 0 || echo < 0 || timeoutMicroseconds <= 0 || Pin.Read(echo))
         {
             return 0;
         }
@@ -89,7 +94,11 @@ public readonly struct Ultrasonic
         Pin.Write(_trigger - 1, true);
         Timing.DelayMicroseconds(TriggerMicroseconds);
         Pin.Write(_trigger - 1, false);
-        return Echo(echo, timeoutMicroseconds);
+
+        // the echo: PulseIn waits for ECHO to rise and times it, within its bound from the call
+        var timeout = timeoutMicroseconds < LongestMicroseconds ? timeoutMicroseconds : LongestMicroseconds;
+        var width = Pin.PulseIn(echo, true, RiseMicroseconds + timeout);
+        return width <= timeout ? width : 0;
     }
 
     /// <summary>Measures once, in centimetres (cut off): 0 as <see cref="Microseconds"/> says.</summary>
@@ -101,13 +110,15 @@ public readonly struct Ultrasonic
     /// </summary>
     public readonly int Millimeters(int celsius = 20) => Millimeters(Microseconds(), celsius);
 
-    /// <summary>An echo's width in centimetres, the datasheet's microseconds / 58, cut off: 5800 is 100; 0 for 0 or less.</summary>
+    /// <summary>
+    /// An echo's width in centimetres, the datasheet's microseconds / 58, cut off: 5800 is 100; 0 for 0 or less.
+    /// </summary>
     public static int Centimeters(int microseconds) => microseconds > 0 ? microseconds / 58 : 0;
 
     /// <summary>
-    /// An echo's width in millimetres at <paramref name="celsius"/>: microseconds × (331,300 + 606 × celsius) / 2,000,000
-    /// (the speed of sound in mm/s, halved for the way back), cut off: 5800 at 20 °C is 995. 0 for 0 or less; widths
-    /// above a second count as a second.
+    /// An echo's width in millimetres at <paramref name="celsius"/>: microseconds × (331,300 + 606 × celsius) /
+    /// 2,000,000 (the speed of sound in mm/s, halved for the way back), cut off: 5800 at 20 °C is 995. 0 for 0 or less;
+    /// widths above a second count as a second.
     /// </summary>
     public static int Millimeters(int microseconds, int celsius)
     {
@@ -122,36 +133,6 @@ public readonly struct Ultrasonic
         var us = microseconds < LongestMicroseconds ? microseconds : LongestMicroseconds;
         var thousands = us * (half / 1000);
         return thousands / 1000 + ((thousands % 1000) * 1000 + us * (half % 1000)) / 1_000_000;
-    }
-
-    /// <summary>
-    /// The timing: waits up to 6 ms for <paramref name="pin"/> to rise, then times its high up to
-    /// <paramref name="timeout"/>, in microseconds (a chip's <see cref="Stopwatch"/> counts them); 0 when either bound
-    /// passed. The clock is read every 16th turn only, since a read takes 16-18 us on the CH32V003 and the STM8S103.
-    /// </summary>
-    private static int Echo(int pin, int timeout)
-    {
-        var start = Stopwatch.GetTimestamp();
-        var turns = 0;
-        while (!Pin.Read(pin))
-        {
-            if ((++turns & 15) == 0 && Stopwatch.GetTimestamp() - start > RiseMicroseconds)
-            {
-                return 0;
-            }
-        }
-
-        var rise = Stopwatch.GetTimestamp();
-        while (Pin.Read(pin))
-        {
-            if ((++turns & 15) == 0 && Stopwatch.GetTimestamp() - rise > timeout)
-            {
-                return 0;
-            }
-        }
-
-        var width = Stopwatch.GetTimestamp() - rise;
-        return width <= timeout ? (int)width : 0;
     }
 
     /// <summary>A pin as the fields keep it: its number + 1; 0 for -1 and any other that is not 0 to 254.</summary>

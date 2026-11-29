@@ -3,8 +3,8 @@ namespace ChipSharp.Components;
 /// <summary>
 /// A 1-Wire bus as the parts on it see it: the reset and its presence pulse, and the time slots that write and read a
 /// bit. A struct implements it, and code over it takes the bus as a type argument (<c>where TBus : struct,
-/// IOneWireBus</c>), so ChipSharp calls the struct's methods directly, with no heap: <see cref="OneWire"/> on a chip, or
-/// on .NET (in tests) a bus of simulated devices.
+/// IOneWireBus</c>), so ChipSharp calls the struct's methods directly, with no heap: <see cref="OneWire"/> on a chip,
+/// or on .NET (in tests) a bus of simulated devices.
 /// </summary>
 public interface IOneWireBus
 {

@@ -21,16 +21,16 @@ namespace ChipSharp.Components;
 /// </para>
 /// <para>
 /// <see cref="Maxim"/> is the 1-Wire CRC of Maxim's DS18B20 datasheet ("CRC generation") and its Application Note 27:
-/// the same polynomial, x^8 + x^5 + x^4 + 1, but the bits least significant first, as 1-Wire sends them (reflected: 0x8C),
-/// from 0, with no final XOR (CRC-8/MAXIM-DOW: 0xA1 for the nine bytes "123456789"). A 1-Wire ROM carries it of its first
-/// seven bytes in its eighth (Application Note 27's example: 02 1C B8 01 00 00 00, its CRC 0xA2), a DS18B20's scratchpad
-/// of its first eight in its ninth.
+/// the same polynomial, x^8 + x^5 + x^4 + 1, but the bits least significant first, as 1-Wire sends them (reflected:
+/// 0x8C), from 0, with no final XOR (CRC-8/MAXIM-DOW: 0xA1 for the nine bytes "123456789"). A 1-Wire ROM carries it of
+/// its first seven bytes in its eighth (Application Note 27's example: 02 1C B8 01 00 00 00, its CRC 0xA2), a DS18B20's
+/// scratchpad of its first eight in its ninth.
 /// </para>
 /// <para>
 /// For both, the CRC of the bytes and their CRC together is 0, the usual way to check them. Plain C# over a span, four
-/// bits at a time with a table of 16 bytes each, constant data in flash (a table of 256 would take an eighth of an Uno's
-/// RAM, where the compiler puts a table of its own making for a loop of single bits): nothing allocates, and it runs on
-/// .NET as on a chip.
+/// bits at a time with a table of 16 bytes each, constant data in flash (a table of 256 would take an eighth of an
+/// Uno's RAM, where the compiler puts a table of its own making for a loop of single bits): nothing allocates, and it
+/// runs on .NET as on a chip.
 /// </para>
 /// </remarks>
 public static class Crc8
@@ -76,7 +76,9 @@ public static class Crc8
     private static ReadOnlySpan<byte> Nibbles =>
         [0x00, 0x31, 0x62, 0x53, 0xC4, 0xF5, 0xA6, 0x97, 0xB9, 0x88, 0xDB, 0xEA, 0x7D, 0x4C, 0x1F, 0x2E];
 
-    /// <summary>What four steps of the reflected polynomial 0x8C make of each of 0x00 to 0x0F: constant data, in flash.</summary>
+    /// <summary>
+    /// What four steps of the reflected polynomial 0x8C make of each of 0x00 to 0x0F: constant data, in flash.
+    /// </summary>
     private static ReadOnlySpan<byte> ReflectedNibbles =>
         [0x00, 0x9D, 0x23, 0xBE, 0x46, 0xDB, 0x65, 0xF8, 0x8C, 0x11, 0xAF, 0x32, 0xCA, 0x57, 0xE9, 0x74];
 }

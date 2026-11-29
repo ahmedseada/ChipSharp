@@ -4,8 +4,8 @@ namespace ChipSharp.Components;
 
 /// <summary>
 /// A DS18B20 thermometer (Maxim's, now Analog Devices'; the DS1822 reads the same) on a <see cref="OneWire"/> bus, with
-/// VDD wired (no parasite power). Make one with the bus and the sensor's ROM (or 0 for the only sensor on the bus), then
-/// <see cref="ConvertAndWait"/> measures and <see cref="Read"/> takes the measurement:
+/// VDD wired (no parasite power). Make one with the bus and the sensor's ROM (or 0 for the only sensor on the bus),
+/// then <see cref="ConvertAndWait"/> measures and <see cref="Read"/> takes the measurement:
 /// <code>
 /// var bus = new OneWire(pin: 15);                  // with a 4.7 kOhm pull-up to 3.3 V
 /// var water = new Ds18b20(bus);                    // the only sensor; new Ds18b20(bus, rom) for one of several
@@ -17,17 +17,17 @@ namespace ChipSharp.Components;
 /// </summary>
 /// <remarks>
 /// <para>
-/// What it does, as the DS18B20 datasheet has it ("Function commands", "Memory", "Operation: measuring temperature") and
-/// Miles Burton's DallasTemperature library does it. Each exchange is a <see cref="OneWire.Reset"/>, then SKIP ROM (0xCC)
-/// for a ROM of 0 or MATCH ROM (0x55) and the ROM's 8 bytes, then a function command: <see cref="Convert"/> sends
-/// CONVERT T (0x44) and returns at once; <see cref="ConvertAndWait"/> then reads time slots, which the sensor answers
-/// with 0 while it converts and 1 once it has done (all of them, when SKIP ROM started several), up to a little more
-/// than the resolution's time: 93.75, 187.5, 375 or 750 ms for 9, 10, 11 or 12 bits (<see cref="Milliseconds"/>).
+/// What it does, as the DS18B20 datasheet has it ("Function commands", "Memory", "Operation: measuring temperature")
+/// and Miles Burton's DallasTemperature library does it. Each exchange is a <see cref="OneWire.Reset"/>, then SKIP ROM
+/// (0xCC) for a ROM of 0 or MATCH ROM (0x55) and the ROM's 8 bytes, then a function command: <see cref="Convert"/>
+/// sends CONVERT T (0x44) and returns at once; <see cref="ConvertAndWait"/> then reads time slots, which the sensor
+/// answers with 0 while it converts and 1 once it has done (all of them, when SKIP ROM started several), up to a little
+/// more than the resolution's time: 93.75, 187.5, 375 or 750 ms for 9, 10, 11 or 12 bits (<see cref="Milliseconds"/>).
 /// <see cref="Read"/> sends READ SCRATCHPAD (0xBE) and reads the 9 bytes: the temperature (low byte, then high), TH and
 /// TL, the configuration, three reserved bytes and their CRC (<see cref="Crc8.Maxim"/>), which it checks; one that does
 /// not match is read once more. Only the CRC is checked, not the reserved bytes, which many clones of the DS18B20 send
-/// otherwise. <see cref="Resolution"/> writes the configuration (WRITE SCRATCHPAD, 0x4E, with TH and TL as they were) and
-/// reads it back; the sensor keeps it until it loses power (COPY SCRATCHPAD, 0x48, to keep it longer, is not sent).
+/// otherwise. <see cref="Resolution"/> writes the configuration (WRITE SCRATCHPAD, 0x4E, with TH and TL as they were)
+/// and reads it back; the sensor keeps it until it loses power (COPY SCRATCHPAD, 0x48, to keep it longer, is not sent).
 /// </para>
 /// <para>
 /// The temperature is a signed 16-bit number of sixteenths of a degree (datasheet Table 1: 0x0191 is +25.0625 °C,
@@ -38,10 +38,9 @@ namespace ChipSharp.Components;
 /// is that, not the temperature.
 /// </para>
 /// <para>
-/// Timing is the bus's: <see cref="OneWire"/> meets the 1-Wire slots on the Pico, the CH32V003, the ESP32-C5, the
-/// ESP32 and the ESP32-S3, and <b>not on the Uno, the Nano or the STM8S103</b> with today's Pin calls (it builds there,
-/// out of spec, until ChipSharp.Hardware's coming fast pin calls). An exchange is a reset (1 ms) and 0.5 ms a byte:
-/// <see cref="Read"/> takes about 7 ms with SKIP ROM, 11 ms with MATCH ROM.
+/// Timing is the bus's: <see cref="OneWire"/>'s slots, each with interrupts off, are meant to meet the 1-Wire times on
+/// every chip here but the PFS154 (to be measured in the simulators and on the boards). An exchange is a reset (1 ms)
+/// and 0.5 ms a byte: <see cref="Read"/> takes about 7 ms with SKIP ROM, 11 ms with MATCH ROM.
 /// </para>
 /// <para>
 /// A struct of 16 bytes and no heap: several sensors at once, on a chip without a heap too, each with its ROM (from
@@ -54,13 +53,15 @@ namespace ChipSharp.Components;
 /// <para>
 /// How it is tested so far: on .NET, its decoding against the datasheet's Table 1, at each resolution, its CRC, and the
 /// whole exchanges (convert, wait, read, set the resolution) over a bus of simulated DS18B20s, with a CRC spoiled once
-/// and twice. Builds for each chip, runs in the simulators and on a board come later.
+/// and twice; and a PC test that checks and lowers it in a program as <c>chipsharp check</c> and <c>build</c> do for
+/// the Uno and the CH32V003 (no heap, no floating point). Builds for each chip, runs in the simulators and on a board
+/// come later.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="OneWire"/>, generic over any <see cref="IOneWireBus"/> (<see cref="Start"/>,
-/// <see cref="Wait"/>, <see cref="Temperature"/>, <see cref="Fetch"/>, <see cref="Configure"/>): ChipSharp compiles what a program calls of it with
-/// the program. The static methods run on .NET too, over a bus of the program's; the rest reaches ChipSharp.Hardware,
-/// which throws <see cref="PlatformNotSupportedException"/> there.
+/// <see cref="Wait"/>, <see cref="Temperature"/>, <see cref="Fetch"/>, <see cref="Configure"/>): ChipSharp compiles
+/// what a program calls of it with the program. The static methods run on .NET too, over a bus of the program's; the
+/// rest reaches ChipSharp.Hardware, which throws <see cref="PlatformNotSupportedException"/> there.
 /// </para>
 /// </remarks>
 public struct Ds18b20
@@ -103,7 +104,9 @@ public struct Ds18b20
         _rom = rom;
     }
 
-    /// <summary>The temperature the last good <see cref="Read"/> read, in sixteenths of a degree Celsius: 401 is 25.0625 °C.</summary>
+    /// <summary>
+    /// The temperature the last good <see cref="Read"/> read, in sixteenths of a degree Celsius: 401 is 25.0625 °C.
+    /// </summary>
     public readonly int CelsiusSixteenths => _sixteenths;
 
     /// <summary>The temperature in hundredths of a degree Celsius, cut off toward 0: 2506 is 25.06 °C.</summary>
@@ -144,8 +147,8 @@ public struct Ds18b20
     }
 
     /// <summary>
-    /// Sets the resolution to <paramref name="bits"/>, 9 to 12 (below 9 is 9, above 12 is 12): true when the sensor took
-    /// it, as read back.
+    /// Sets the resolution to <paramref name="bits"/>, 9 to 12 (below 9 is 9, above 12 is 12): true when the sensor
+    /// took it, as read back.
     /// </summary>
     public bool Resolution(int bits)
     {
@@ -176,9 +179,9 @@ public struct Ds18b20
     }
 
     /// <summary>
-    /// Waits, after <see cref="Start"/>, for the measurement on <paramref name="bus"/> to finish, reading slots until one
-    /// is 1: true when one was; false after 16 slots a millisecond of <paramref name="milliseconds"/> (each slot lasts
-    /// more than 60 us, so at least that long).
+    /// Waits, after <see cref="Start"/>, for the measurement on <paramref name="bus"/> to finish, reading slots until
+    /// one is 1: true when one was; false after 16 slots a millisecond of <paramref name="milliseconds"/> (each slot
+    /// lasts more than 60 us, so at least that long).
     /// </summary>
     public static bool Wait<TBus>(ref TBus bus, int milliseconds)
         where TBus : struct, IOneWireBus
@@ -197,8 +200,8 @@ public struct Ds18b20
 
     /// <summary>
     /// Reads the temperature of the sensor <paramref name="rom"/> (0: the only one) on <paramref name="bus"/>, as
-    /// <see cref="Read"/>: its scratchpad, once more when the first did not come or its CRC did not match. True with its
-    /// <paramref name="sixteenths"/> and resolution in <paramref name="bits"/>; false, with 0s, when neither came.
+    /// <see cref="Read"/>: its scratchpad, once more when the first did not come or its CRC did not match. True with
+    /// its <paramref name="sixteenths"/> and resolution in <paramref name="bits"/>; false, with 0s, when neither came.
     /// </summary>
     public static bool Temperature<TBus>(ref TBus bus, ulong rom, out int sixteenths, out int bits)
         where TBus : struct, IOneWireBus
@@ -266,9 +269,9 @@ public struct Ds18b20
     }
 
     /// <summary>
-    /// The temperature of a <paramref name="scratchpad"/>, in sixteenths of a degree Celsius: its bytes 0 and 1, signed,
-    /// with the bits its resolution (byte 4) leaves undefined cleared. Datasheet Table 1: 0x07D0 is 2000 (+125 °C),
-    /// 0xFC90 -880 (-55 °C). 0 for fewer than 5 bytes.
+    /// The temperature of a <paramref name="scratchpad"/>, in sixteenths of a degree Celsius: its bytes 0 and 1,
+    /// signed, with the bits its resolution (byte 4) leaves undefined cleared. Datasheet Table 1: 0x07D0 is 2000 (+125
+    /// °C), 0xFC90 -880 (-55 °C). 0 for fewer than 5 bytes.
     /// </summary>
     public static int Sixteenths(ReadOnlySpan<byte> scratchpad)
     {
@@ -302,15 +305,19 @@ public struct Ds18b20
         return any != 0 && Crc8.Maxim(scratchpad.Slice(0, ScratchpadLength)) == 0;
     }
 
-    /// <summary>The resolution a configuration byte sets, its bits 6 and 5: 0x1F is 9 bits, 0x3F 10, 0x5F 11, 0x7F 12.</summary>
+    /// <summary>
+    /// The resolution a configuration byte sets, its bits 6 and 5: 0x1F is 9 bits, 0x3F 10, 0x5F 11, 0x7F 12.
+    /// </summary>
     public static int BitsOf(byte configuration) => 9 + ((configuration >> 5) & 3);
 
-    /// <summary>The configuration byte for <paramref name="bits"/>, 9 to 12 (below 9 is 9, above 12 is 12): 0x1F to 0x7F.</summary>
+    /// <summary>
+    /// The configuration byte for <paramref name="bits"/>, 9 to 12 (below 9 is 9, above 12 is 12): 0x1F to 0x7F.
+    /// </summary>
     public static byte Configuration(int bits) => (byte)((Clamp(bits) - 9) << 5 | 0x1F);
 
     /// <summary>
-    /// The longest a measurement at <paramref name="bits"/> takes, in whole milliseconds rounded up: 94, 188, 375 and 750
-    /// for 9 to 12 bits (the datasheet's 93.75, 187.5, 375 and 750).
+    /// The longest a measurement at <paramref name="bits"/> takes, in whole milliseconds rounded up: 94, 188, 375 and
+    /// 750 for 9 to 12 bits (the datasheet's 93.75, 187.5, 375 and 750).
     /// </summary>
     public static int Milliseconds(int bits)
     {
@@ -318,7 +325,9 @@ public struct Ds18b20
         return (750 + (1 << halvings) - 1) >> halvings;
     }
 
-    /// <summary>Sixteenths of a degree in hundredths, cut off toward 0: 401 (25.0625 °C) is 2506, -162 (-10.125 °C) -1012.</summary>
+    /// <summary>
+    /// Sixteenths of a degree in hundredths, cut off toward 0: 401 (25.0625 °C) is 2506, -162 (-10.125 °C) -1012.
+    /// </summary>
     public static int Hundredths(int sixteenths) => sixteenths * 25 / 4;
 
     /// <summary>A resolution of 9 to 12 bits.</summary>

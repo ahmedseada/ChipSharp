@@ -20,42 +20,45 @@ namespace ChipSharp.Components;
 /// <para>
 /// What it does, as Avia Semiconductor's HX711 datasheet ("Serial interface", Tables 3 and 4, "Power down") and Bogdan
 /// Necula's HX711 library have it. DOUT is high while the chip converts and goes low once a result is ready
-/// (<see cref="Ready"/>: 10 a second on the common modules, 80 with RATE high). <see cref="Read"/> waits for that, up to
-/// its timeout (200 ms unless said), then gives 25 to 27 pulses on PD_SCK: the first 24 shift the result out, most
+/// (<see cref="Ready"/>: 10 a second on the common modules, 80 with RATE high). <see cref="Read"/> waits for that, up
+/// to its timeout (200 ms unless said), then gives 25 to 27 pulses on PD_SCK: the first 24 shift the result out, most
 /// significant bit first, each read while PD_SCK is high (DOUT changes after each rise), and the rest choose the next
-/// conversion: 25 pulses channel A at gain 128, 26 channel B at gain 32, 27 channel A at gain 64 (<see cref="Pulses"/>).
-/// The choice is for the conversion after, so the first reading after <c>new</c>, and after <see cref="PowerUp"/>, is at
-/// the chip's own gain 128; and a conversion after a change of channel or gain takes 400 ms to settle (at 10 a second).
-/// The result is 24-bit two's complement, 0x800000 to 0x7FFFFF (where it stays past the input's range):
-/// <see cref="SignExtend"/>. <see cref="Tare"/> keeps the average with nothing on the scale as <see cref="Offset"/>, and
-/// <see cref="Units"/> is (reading - offset) / <see cref="CountsPerUnit"/>, cut off toward 0
-/// (<see cref="ToUnits"/>); counts a unit are the reading with a known weight on, less the offset, divided by the weight.
+/// conversion: 25 pulses channel A at gain 128, 26 channel B at gain 32, 27 channel A at gain 64
+/// (<see cref="Pulses"/>). The choice is for the conversion after, so the first reading after <c>new</c>, and after
+/// <see cref="PowerUp"/>, is at the chip's own gain 128; and a conversion after a change of channel or gain takes 400
+/// ms to settle (at 10 a second). The result is 24-bit two's complement, 0x800000 to 0x7FFFFF (where it stays past the
+/// input's range): <see cref="SignExtend"/>. <see cref="Tare"/> keeps the average with nothing on the scale as
+/// <see cref="Offset"/>, and <see cref="Units"/> is (reading - offset) / <see cref="CountsPerUnit"/>, cut off toward 0
+/// (<see cref="ToUnits"/>); counts a unit are the reading with a known weight on, less the offset, divided by the
+/// weight.
 /// </para>
 /// <para>
 /// Timing: PD_SCK must stay high 0.2 to 50 us a pulse, and high longer than 60 us powers the chip down. A pulse here is
-/// a Pin.Write, a Pin.Read and a Pin.Write: high from 0.3 us (the Pico) to 18 us (the STM8S103), whatever the chip.
-/// Nothing turns interrupts off (Bogdan Necula's library does, around the 24 bits): one that runs inside a pulse
-/// stretches its high, by 10 to 31 us on the Uno and the STM8S103, still short of the 60 us that would power the chip
-/// down. The pulses are one small method, which <c>Interrupts.Off</c> takes over once ChipSharp.Hardware has it.
+/// a Pin.Write, a Pin.Read and a Pin.Write: high from 0.3 us (the Pico) to 18 us (the STM8S103), whatever the chip. The
+/// pulses run with interrupts off (<see cref="Interrupts.Off"/>, as Bogdan Necula's library does around the 24 bits),
+/// so no handler can stretch a high towards the 60 us: about 10 us in all on the Pico, under a millisecond on the Uno
+/// and the STM8S103. The wait for DOUT runs with them on.
 /// </para>
 /// <para>
 /// A struct of 12 bytes and no heap: several converters at once, on a chip without a heap too. Keep it in a local or a
 /// static field that is not <c>readonly</c>: <see cref="Tare"/> and the setters change it. A converter made with
 /// <c>default</c> rather than <c>new</c> has no pins: <see cref="Read"/> says false at once. Nothing stops the program:
-/// a reading that does not come in time is false, with 0. <see cref="Read"/> waits up to 100 ms for a conversion
-/// (<see cref="Tare"/>, ten of them, about a second), so an interrupt handler cannot call it, nor what calls it. The HX711
-/// takes 2.6 to 5.5 V: power the module from the board's logic voltage, so that DOUT does not go above what the pins
-/// stand.
+/// a reading that does not come in time is false, with 0. <see cref="Read"/> waits for a conversion (one comes every
+/// 100 ms; <see cref="Tare"/>, ten of them, about a second), so an interrupt handler cannot call it, nor what calls it.
+/// The HX711 takes 2.6 to 5.5 V: power the module from the board's logic voltage, so that DOUT does not go above what
+/// the pins stand.
 /// </para>
 /// <para>
 /// How it is tested so far: its logic on .NET, the sign of the 24 bits at their ends, the pulses for each gain, and the
-/// arithmetic of the tare and the units. Builds for each chip, runs in the simulators and on a board come later.
+/// arithmetic of the tare and the units; and a PC test that checks and lowers it in a program as <c>chipsharp check</c>
+/// and <c>build</c> do for the Uno and the CH32V003 (no heap, no floating point). Builds for each chip, runs in the
+/// simulators and on a board come later.
 /// </para>
 /// <para>
-/// Plain C# over <see cref="Pin.Output"/>, <see cref="Pin.Input(int)"/>, <see cref="Pin.Write"/>, <see cref="Pin.Read"/>
-/// and <see cref="Stopwatch"/>: ChipSharp compiles what a program calls of it with the program, and nothing of it into
-/// one that does not. The static methods run on .NET too; the rest reaches ChipSharp.Hardware, which throws
-/// <see cref="PlatformNotSupportedException"/> there.
+/// Plain C# over <see cref="Pin.Output"/>, <see cref="Pin.Input(int)"/>, <see cref="Pin.Write"/>,
+/// <see cref="Pin.Read"/>, <see cref="Interrupts"/> and <see cref="Stopwatch"/>: ChipSharp compiles what a program
+/// calls of it with the program, and nothing of it into one that does not. The static methods run on .NET too; the rest
+/// reaches ChipSharp.Hardware, which throws <see cref="PlatformNotSupportedException"/> there.
 /// </para>
 /// </remarks>
 public struct Hx711
@@ -71,8 +74,8 @@ public struct Hx711
 
     /// <summary>
     /// The HX711 whose PD_SCK is on <paramref name="clock"/> and DOUT on <paramref name="data"/>, reading channel A at
-    /// gain 128 or 64, or (gain 32) channel B: makes PD_SCK an output, low (the chip on), and DOUT an input. A gain other
-    /// than 32 or 64 is 128.
+    /// gain 128 or 64, or (gain 32) channel B: makes PD_SCK an output, low (the chip on), and DOUT an input. A gain
+    /// other than 32 or 64 is 128.
     /// </summary>
     public Hx711(int clock, int data, int gain = 128)
     {
@@ -86,14 +89,18 @@ public struct Hx711
     /// <summary>True when a conversion is ready (DOUT low), so that <see cref="Read"/> does not wait.</summary>
     public readonly bool Ready => _data != 0 && !Pin.Read(_data - 1);
 
-    /// <summary>What <see cref="Tare"/> found with nothing on the scale, in counts; <see cref="Units"/> takes it off.</summary>
+    /// <summary>
+    /// What <see cref="Tare"/> found with nothing on the scale, in counts; <see cref="Units"/> takes it off.
+    /// </summary>
     public int Offset
     {
         readonly get => _offset;
         set => _offset = value;
     }
 
-    /// <summary>The counts a unit (a gram, say) of the load cell: <see cref="Units"/> divides by it; 0 counts as 1.</summary>
+    /// <summary>
+    /// The counts a unit (a gram, say) of the load cell: <see cref="Units"/> divides by it; 0 counts as 1.
+    /// </summary>
     public int CountsPerUnit
     {
         readonly get => _countsPerUnit;
@@ -125,7 +132,10 @@ public struct Hx711
             }
         }
 
-        raw = SignExtend(Shift(clock, data, _pulses));
+        var state = Interrupts.Off();
+        var result = Shift(clock, data, _pulses);
+        Interrupts.Restore(state);
+        raw = SignExtend(result);
         return true;
     }
 
@@ -153,8 +163,8 @@ public struct Hx711
     }
 
     /// <summary>
-    /// Takes the average of <paramref name="times"/> readings (10 unless said) as the <see cref="Offset"/>, with nothing
-    /// on the scale: true when it did; false, with the offset as it was, when a reading did not come.
+    /// Takes the average of <paramref name="times"/> readings (10 unless said) as the <see cref="Offset"/>, with
+    /// nothing on the scale: true when it did; false, with the offset as it was, when a reading did not come.
     /// </summary>
     public bool Tare(int times = 10)
     {
@@ -183,7 +193,9 @@ public struct Hx711
         return true;
     }
 
-    /// <summary>Powers the chip down: PD_SCK high, which after 60 us turns it off until <see cref="PowerUp"/>.</summary>
+    /// <summary>
+    /// Powers the chip down: PD_SCK high, which after 60 us turns it off until <see cref="PowerUp"/>.
+    /// </summary>
     public readonly void PowerDown()
     {
         Pin.Write(_clock - 1, false);
@@ -216,8 +228,8 @@ public struct Hx711
         (raw - offset) / (countsPerUnit == 0 ? 1 : countsPerUnit);
 
     /// <summary>
-    /// The timing: <paramref name="pulses"/> pulses on <paramref name="clock"/>, DOUT read while each is high; the first
-    /// 24 bits, most significant first.
+    /// The timing, with interrupts off: <paramref name="pulses"/> pulses on <paramref name="clock"/>, DOUT read while
+    /// each is high; the first 24 bits, most significant first.
     /// </summary>
     private static int Shift(int clock, int data, int pulses)
     {

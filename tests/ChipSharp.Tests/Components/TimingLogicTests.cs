@@ -6,11 +6,11 @@ namespace ChipSharp.Tests.Components;
 
 /// <summary>
 /// ChipSharp.Components' timing-protocol parts on .NET, the proof of their logic so far: the HC-SR04's conversions, the
-/// DHT's bit decision and bytes, the 1-Wire CRC and search, the DS18B20's decoding and exchanges, the HX711's 24 bits and
-/// arithmetic, the NEC decoder and the keypad's decoding and debounce, each a public static method (or a pure struct)
-/// that never reaches ChipSharp.Hardware, checked against the datasheets' own values (the DS18B20's Table 1, the AM2302's
-/// examples, Maxim's Application Note 27 CRC), against the formulas they give, and over a bus of simulated 1-Wire
-/// devices (FakeOneWire.cs). And their shape: structs of the sizes their docs give, the hardware path reaching
+/// DHT's bit decision and bytes, the 1-Wire CRC and search, the DS18B20's decoding and exchanges, the HX711's 24 bits
+/// and arithmetic, the NEC decoder and the keypad's decoding and debounce, each a public static method (or a pure
+/// struct) that never reaches ChipSharp.Hardware, checked against the datasheets' own values (the DS18B20's Table 1,
+/// the AM2302's examples, Maxim's Application Note 27 CRC), against the formulas they give, and over a bus of simulated
+/// 1-Wire devices (FakeOneWire.cs). And their shape: structs of the sizes their docs give, the hardware path reaching
 /// ChipSharp.Hardware, and nothing touched by a part made with default. (Builds for each chip, runs in the simulators
 /// and on boards come later.)
 /// </summary>
@@ -93,31 +93,27 @@ public sealed class TimingLogicTests
     }
 
     [Fact]
-    public void Dht_decides_each_bit_by_its_high_against_its_own_low_with_the_turns_each_chip_counts()
+    public void Dht_decides_each_bit_by_whether_its_high_outlasts_the_50_us_low_before_it()
     {
-        Assert.Equal(1, Dht.Bit(lowTurns: 7, highTurns: 10));
-        Assert.Equal(0, Dht.Bit(lowTurns: 7, highTurns: 4));
-        Assert.Equal(0, Dht.Bit(lowTurns: 7, highTurns: 7));
+        // the datasheet's 26 to 28 us is a 0, 70 us a 1; the 50 us low between them
+        Assert.Equal([0, 0, 0, 0, 1, 1, 1], new[] { 22, 26, 28, 50, 51, 70, 75 }.Select(Dht.Bit));
 
-        // the AM2302's example 1, sent as 50 us lows and 27 or 70 us highs, counted in the turns of each chip's Pin.Read
-        // loop (the measured microseconds a turn: the Pico 0.178, the CH32V003 0.947, the ESP32 1.04, the Uno 7.27, the
-        // STM8S103 8.17), with what the loop misses between phases (a turn) taken off each
+        // the AM2302's example 1 as the sensor sends it, each high as Pin.PulseIn times it: off by up to 2 us, and a 0's
+        // high anywhere from 24 to 30 us, a 1's from 66 to 74 (sensors differ)
         byte[] sent = [0x02, 0x92, 0x01, 0x0D, 0xA2];
-        foreach (var turn in new[] { 0.178, 0.947, 1.04, 7.27, 8.17 })
+        var random = new Random(2302);
+        for (var sample = 0; sample < 200; sample++)
         {
-            var five = Received(sent, turn, spoiled: -1);
+            var five = Received(sent, bit => bit ? random.Next(66, 75) : random.Next(24, 31));
             Assert.Equal(sent, five);
             Assert.True(Dht.Decode(five, dht11: false, out var celsius, out var humidity));
             Assert.Equal((269, 658), (celsius, humidity));
         }
 
-        // an interrupt of 30 us inside the low of bit 17 (a 0): it looks a 1, and the checksum says so
-        foreach (var turn in new[] { 0.178, 7.27 })
-        {
-            var five = Received(sent, turn, spoiled: 17);
-            Assert.NotEqual(sent, five);
-            Assert.False(Dht.Decode(five, dht11: false, out _, out _));
-        }
+        // a 0 the line stretched past 50 us reads as a 1, and the checksum says so
+        var spoiled = Received(sent, bit => bit ? 70 : 27, stretched: 17);
+        Assert.NotEqual(sent, spoiled);
+        Assert.False(Dht.Decode(spoiled, dht11: false, out _, out _));
     }
 
     // ---- 1-Wire and the DS18B20 ----
@@ -627,9 +623,10 @@ public sealed class TimingLogicTests
             Assert.StartsWith("ChipSharp.Hardware.Pin.", Assert.Throws<PlatformNotSupportedException>(make).Message);
         }
 
-        Assert.StartsWith("ChipSharp.Hardware.Pin.Input runs on a chip, not on .NET",
+        // the open-drain lines let go with Pin.Release
+        Assert.StartsWith("ChipSharp.Hardware.Pin.Release runs on a chip, not on .NET",
             Assert.Throws<PlatformNotSupportedException>(() => new Dht(15)).Message);
-        Assert.StartsWith("ChipSharp.Hardware.Pin.Input runs on a chip, not on .NET",
+        Assert.StartsWith("ChipSharp.Hardware.Pin.Release runs on a chip, not on .NET",
             Assert.Throws<PlatformNotSupportedException>(() => new OneWire(15)).Message);
         Assert.StartsWith("ChipSharp.Hardware.Pin.Input runs on a chip, not on .NET",
             Assert.Throws<PlatformNotSupportedException>(() => new IrNec(15)).Message);
@@ -691,21 +688,18 @@ public sealed class TimingLogicTests
     }
 
     /// <summary>
-    /// The five bytes a chip whose Pin.Read loop takes <paramref name="turn"/> us gets from a DHT that sends
-    /// <paramref name="sent"/>: each bit a 50 us low and a 27 or 70 us high, counted in whole turns less the one the loop
-    /// misses between phases, and decided with <see cref="Dht.Bit"/>, most significant first. Bit
-    /// <paramref name="spoiled"/> (0 to 39; -1 none) loses 30 us of its low to an interrupt.
+    /// The five bytes a driver gets from a DHT that sends <paramref name="sent"/>, each bit's high as long as
+    /// <paramref name="high"/> says (in microseconds, for a 1 or a 0) and decided with <see cref="Dht.Bit"/>, most
+    /// significant first; bit <paramref name="stretched"/> (0 to 39; -1 none) high 55 us whatever it is.
     /// </summary>
-    private static byte[] Received(byte[] sent, double turn, int spoiled)
+    private static byte[] Received(byte[] sent, Func<bool, int> high, int stretched = -1)
     {
         var five = new byte[5];
         var value = 0;
         for (var bit = 0; bit < 40; bit++)
         {
             var one = (sent[bit >> 3] >> (7 - (bit & 7)) & 1) != 0;
-            var low = Math.Max(0, (int)((bit == spoiled ? 20 : 50) / turn) - 1);
-            var high = Math.Max(0, (int)((one ? 70 : 27) / turn) - 1);
-            value = value << 1 | Dht.Bit(low, high);
+            value = value << 1 | Dht.Bit(bit == stretched ? 55 : high(one));
             if ((bit & 7) == 7)
             {
                 five[bit >> 3] = (byte)value;
@@ -715,7 +709,10 @@ public sealed class TimingLogicTests
         return five;
     }
 
-    /// <summary>An NEC frame as a receiver's output: the leader's burst and space, 32 bits least significant first, the last burst.</summary>
+    /// <summary>
+    /// An NEC frame as a receiver's output: the leader's burst and space, 32 bits least significant first, the last
+    /// burst.
+    /// </summary>
     private static (bool Burst, int Microseconds)[] Frame(int address, int second, int command)
     {
         var bits = (uint)(address | second << 8 | command << 16 | (~command & 0xFF) << 24);

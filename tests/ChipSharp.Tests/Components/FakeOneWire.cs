@@ -3,10 +3,10 @@ using ChipSharp.Components;
 namespace ChipSharp.Tests.Components;
 
 /// <summary>
-/// A 1-Wire bus of simulated devices, on .NET: what <see cref="OneWire.Next"/> and <see cref="Ds18b20"/>'s exchanges run
-/// over in the tests. A struct, as their <c>where TBus : struct, IOneWireBus</c> wants, over the devices it was made with:
-/// a reset reaches each device that is connected, a written bit each of them, and a read slot is the AND of what each
-/// sends (a device that sends a 0 holds the line low), 1 when none does.
+/// A 1-Wire bus of simulated devices, on .NET: what <see cref="OneWire.Next"/> and <see cref="Ds18b20"/>'s exchanges
+/// run over in the tests. A struct, as their <c>where TBus : struct, IOneWireBus</c> wants, over the devices it was
+/// made with: a reset reaches each device that is connected, a written bit each of them, and a read slot is the AND of
+/// what each sends (a device that sends a 0 holds the line low), 1 when none does.
 /// </summary>
 internal readonly struct FakeOneWire(params FakeOneWireDevice[] devices) : IOneWireBus
 {
@@ -79,10 +79,11 @@ internal readonly struct FakeOneWire(params FakeOneWireDevice[] devices) : IOneW
 }
 
 /// <summary>
-/// A simulated 1-Wire device as the DS18B20 datasheet's "1-Wire signaling" and "ROM commands" describe one: after a reset
-/// it takes a ROM command, SEARCH ROM (each of its ROM's bits sent, then its complement, then the master's choice read: a
-/// device whose bit was not chosen drops out until the next reset), READ ROM, MATCH ROM (only the device with those 64
-/// bits listens on), SKIP ROM; then a function command, which a device of a kind (<see cref="FakeDs18b20"/>) answers.
+/// A simulated 1-Wire device as the DS18B20 datasheet's "1-Wire signaling" and "ROM commands" describe one: after a
+/// reset it takes a ROM command, SEARCH ROM (each of its ROM's bits sent, then its complement, then the master's choice
+/// read: a device whose bit was not chosen drops out until the next reset), READ ROM, MATCH ROM (only the device with
+/// those 64 bits listens on), SKIP ROM; then a function command, which a device of a kind (<see cref="FakeDs18b20"/>)
+/// answers.
 /// </summary>
 internal class FakeOneWireDevice(ulong rom)
 {

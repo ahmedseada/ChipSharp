@@ -15,15 +15,17 @@ public struct OneWireSearch
     internal byte LastDiscrepancy;         // the last bit (1 to 64) where devices differed and the search took 0
     internal bool Done;                    // the last search found the last device
 
-    /// <summary>True when the last search found the last device on the bus: the next says false and starts again.</summary>
+    /// <summary>
+    /// True when the last search found the last device on the bus: the next says false and starts again.
+    /// </summary>
     public readonly bool Finished => Done;
 }
 
 /// <summary>
 /// A 1-Wire bus on one pin (Maxim's, now Analog Devices': the DS18B20 thermometer, <see cref="Ds18b20"/>, and the other
 /// 1-Wire parts), with its pull-up of 4.7 kOhm to the parts' supply. Make one with its pin; each exchange starts with
-/// <see cref="Reset"/>, then a ROM command (<see cref="Skip"/> for the only device, <see cref="Select(ulong)"/> for one by its
-/// ROM), then the device's own commands:
+/// <see cref="Reset"/>, then a ROM command (<see cref="Skip"/> for the only device, <see cref="Select(ulong)"/> for one
+/// by its ROM), then the device's own commands:
 /// <code>
 /// var bus = new OneWire(pin: 15);
 /// var search = default(OneWireSearch);
@@ -36,32 +38,32 @@ public struct OneWireSearch
 /// <remarks>
 /// <para>
 /// The signalling as the DS18B20 datasheet ("1-Wire signaling") and Paul Stoffregen's OneWire library have it. The chip
-/// drives the line low with <see cref="Pin.Output"/> (which drives a pin low, never high) and lets it go with
-/// <see cref="Pin.Input(int, Pull)"/> and the pull-up, so the line is open drain. <see cref="Reset"/>: low 480 us, let go,
-/// a look for the devices' presence pulse (they pull low 15 to 60 us after the release, for 60 to 240 us) over the
-/// next 240 us, and 240 us more. A write slot of a 1 is low for 1 to 15 us, then let go; of a 0, low 60 us; a read
-/// slot is low for at least 1 us, let go, and the line read before 15 us from its start (a device that sends a 0 holds it
-/// low until then); every slot lasts 60 us or more, with 1 us or more between slots. Bytes go least significant bit
-/// first. Only devices with a supply of their own (VDD wired): parasite power needs a strong pull-up during a
-/// conversion, which this bus does not give.
+/// drives the line low with <see cref="Pin.Low"/> (never high on the way) and lets it go with <see cref="Pin.Release"/>
+/// (an input with the pull-up), so the line is open drain, each in a few instructions of the runtime.
+/// <see cref="Reset"/>: low 480 us, let go, a look for the devices' presence pulse (they pull low 15 to 60 us after the
+/// release, for 60 to 240 us) over the next 240 us, and 240 us more. A write slot of a 1 is low for 1 to 15 us, then
+/// let go; of a 0, low 60 us; a read slot is low for at least 1 us, let go, and the line read before 15 us from its
+/// start (a device that sends a 0 holds it low until then); every slot lasts 60 us or more, with 1 us or more between
+/// slots. Bytes go least significant bit first. Only devices with a supply of their own (VDD wired): parasite power
+/// needs a strong pull-up during a conversion, which this bus does not give.
 /// </para>
 /// <para>
-/// The short times (a slot's 1 us low, the 15 us to the read) are made of Pin calls, not of
-/// <see cref="Timing.DelayMicroseconds"/>, which waits at least 4 to 16 us on most chips. A call takes from 0.15 us
-/// (the Pico) to 10 us (the STM8S103), so each <see cref="Reset"/> counts how many calls of <see cref="Pin.Read"/> fit
-/// its 480 us low, and the slots then stretch the low to about 2 us and read about 7 us after the release with that many
-/// calls: the same code meets the times on the Pico, the CH32V003, the ESP32-C5, the ESP32 and the ESP32-S3 (a read
-/// sampled 8 to 11 us after the slot's start) and adapts to a chip that runs faster. <b>It does not meet them on the Uno,
-/// the Nano or the STM8S103</b>: there a Pin call takes 7 to 23 us, so a read slot is sampled 29 to 39 us after its
-/// start, past the 15 us, and a 1 can be written as a 0. It builds there, out of spec; ChipSharp.Hardware's coming
-/// <c>Pin.Low</c>, <c>Pin.Release</c> and <c>Interrupts.Off</c> (fast open-drain calls, and interrupts off for a slot)
-/// are what will bring them in, and the slots are three small methods, which those take over.
+/// Each slot runs with interrupts off (<see cref="Interrupts.Off"/>: a written 0's 60 us low at most), so no handler
+/// can stretch it, and back on between slots. Its short times (a slot's 1 us low at least, the read before 15 us) are
+/// made of calls of <see cref="Pin.Read"/>, not of <see cref="Timing.DelayMicroseconds"/>, which waits at least 4 to 16
+/// us on most chips: each <see cref="Reset"/> counts how many calls fit its 480 us low, and the slots then stretch the
+/// low to about 3 us and read about 6 us after the release with that many, which the fast chips need (a Pin call there
+/// is a tenth of a microsecond, a low of that a device may not see) and the slow ones do not (none, or a call or two,
+/// on the Uno and the STM8S103), and which adapts to a chip that runs faster than the simulators. So the slots are
+/// meant to meet the datasheet's times on every chip here but the PFS154: ChipSharp.Hardware's own probes sampled a
+/// plain read slot (<c>Low</c>, <c>Release</c>, <c>Read</c>) 5.5 to 6 us after its fall on the Uno and 9 to 10 us on
+/// the STM8S103, within the 15 us; the slots here are to be measured in the simulators and on the boards.
 /// </para>
 /// <para>
-/// Nothing turns interrupts off yet: a timer, a serial port or the program's own event that runs inside a slot can
-/// spoil a bit. Every 1-Wire answer worth having carries a CRC (<see cref="Crc8.Maxim"/>: a ROM's eighth byte, a
-/// DS18B20's scratchpad's ninth), so a spoiled one is caught: <see cref="Search"/> checks each ROM's, and
-/// <see cref="Ds18b20.Read"/> its scratchpad's and tries once more.
+/// The reset and its look for presence run with interrupts on (480 us each way, longer than they should be held back),
+/// as does the time between slots. Every 1-Wire answer worth having carries a CRC (<see cref="Crc8.Maxim"/>: a ROM's
+/// eighth byte, a DS18B20's scratchpad's ninth), so a bit the line spoiled is caught: <see cref="Search"/> checks each
+/// ROM's, and <see cref="Ds18b20.Read"/> its scratchpad's and tries once more.
 /// </para>
 /// <para>
 /// <see cref="Search"/> is the search of Maxim's Application Note 187 (<see cref="Next"/>, generic over any
@@ -74,21 +76,22 @@ public struct OneWireSearch
 /// </para>
 /// <para>
 /// A struct of 3 bytes and no heap, on a chip without a heap too: the pin and the two counts <see cref="Reset"/> sets.
-/// Keep it in a local or a static field that is not <c>readonly</c>, since <see cref="Reset"/> changes it. A bus made with
-/// <c>default</c> rather than <c>new</c> has no pin: <see cref="Reset"/> says false. Every slot waits, so an interrupt
-/// handler cannot call it. The DS18B20 takes 3.0 to 5.5 V: wire the pull-up to the board's logic voltage.
+/// Keep it in a local or a static field that is not <c>readonly</c>, since <see cref="Reset"/> changes it. A bus made
+/// with <c>default</c> rather than <c>new</c> has no pin: <see cref="Reset"/> says false. Every slot waits, so an
+/// interrupt handler cannot call it. The DS18B20 takes 3.0 to 5.5 V: wire the pull-up to the board's logic voltage.
 /// </para>
 /// <para>
 /// How it is tested so far: on .NET, its CRC against the datasheet's and Application Note 27's values, and
-/// <see cref="Next"/> over a bus of simulated devices (several, two that differ only in their last bit, none, one that
-/// leaves the bus halfway). The slots themselves run only on a chip: builds for each chip, runs in the simulators and on a
-/// board come later.
+/// <see cref="Next"/> over a bus of simulated devices (several, two that differ only in their serial number's last bit,
+/// none, one that leaves the bus halfway, one with a wrong CRC); and a PC test that checks and lowers it in a program
+/// as <c>chipsharp check</c> and <c>build</c> do for the Uno and the CH32V003 (no heap, no floating point). The slots
+/// themselves run only on a chip: builds for each chip, runs in the simulators and on a board come later.
 /// </para>
 /// <para>
-/// Plain C# over <see cref="Pin.Output"/>, <see cref="Pin.Input(int, Pull)"/>, <see cref="Pin.Read"/>,
-/// <see cref="Timing"/> and <see cref="Stopwatch"/>: ChipSharp compiles what a program calls of it with the program, and
-/// nothing of it into one that does not. <see cref="Next"/> and <see cref="Valid"/> run on .NET too; the rest reaches
-/// ChipSharp.Hardware, which throws <see cref="PlatformNotSupportedException"/> there.
+/// Plain C# over <see cref="Pin.Low"/>, <see cref="Pin.Release"/>, <see cref="Pin.Read"/>, <see cref="Interrupts"/>,
+/// <see cref="Timing"/> and <see cref="Stopwatch"/>: ChipSharp compiles what a program calls of it with the program,
+/// and nothing of it into one that does not. <see cref="Next"/> and <see cref="Valid"/> run on .NET too; the rest
+/// reaches ChipSharp.Hardware, which throws <see cref="PlatformNotSupportedException"/> there.
 /// </para>
 /// </remarks>
 public struct OneWire : IOneWireBus
@@ -99,7 +102,9 @@ public struct OneWire : IOneWireBus
     /// <summary>READ ROM: the only device on the bus sends its ROM.</summary>
     public const byte ReadRom = 0x33;
 
-    /// <summary>MATCH ROM, then a ROM's 8 bytes: only that device listens on until the next reset (<see cref="Select(ulong)"/>).</summary>
+    /// <summary>
+    /// MATCH ROM, then a ROM's 8 bytes: only that device listens on until the next reset (<see cref="Select(ulong)"/>).
+    /// </summary>
     public const byte MatchRom = 0x55;
 
     /// <summary>SKIP ROM: every device listens on, so the next command goes to all (<see cref="Skip"/>).</summary>
@@ -112,8 +117,8 @@ public struct OneWire : IOneWireBus
     private const int PresenceMicroseconds = 240;      // how long after the release it looks for a presence pulse
     private const int SlotMicroseconds = 60;           // a slot's length, at least, and a write 0's low
     private const int RecoveryMicroseconds = 5;        // between slots: at least 1 us
-    private const int LowMicroseconds = 2;             // a write 1's or a read slot's low: 1 to 15 us
-    private const int ReadMicroseconds = 7;            // from a read slot's release to its read: before 15 us from its start
+    private const int LowMicroseconds = 3;             // a write 1's or a read slot's low: 1 to 15 us
+    private const int ReadMicroseconds = 6;            // a read slot's release to its read: by 15 us from its start
 
     private readonly byte _pin;            // the pin + 1, so that 0 (default) is no pin
     private byte _low;                     // calls of Pin.Read in about LowMicroseconds, as the last Reset counted them
@@ -123,12 +128,12 @@ public struct OneWire : IOneWireBus
     public OneWire(int pin)
     {
         _pin = (uint)pin < 255 ? (byte)(pin + 1) : (byte)0;
-        Pin.Input(_pin - 1, Pull.Up);
+        Pin.Release(_pin - 1);
     }
 
     /// <summary>
-    /// The reset, which starts each exchange: true when at least one device answered with its presence pulse; false when
-    /// none did, the line stayed low (no pull-up, or a short), or the bus has no pin. About 1 ms.
+    /// The reset, which starts each exchange: true when at least one device answered with its presence pulse; false
+    /// when none did, the line stayed low (no pull-up, or a short), or the bus has no pin. About 1 ms.
     /// </summary>
     public bool Reset()
     {
@@ -150,7 +155,7 @@ public struct OneWire : IOneWireBus
 
         // low 480 us, counting the calls of Pin.Read that fit (the clock only every 16th: 16-18 us a read on the
         // CH32V003 and the STM8S103; a chip's Stopwatch counts microseconds)
-        Pin.Output(pin);
+        Pin.Low(pin);
         var start = Stopwatch.GetTimestamp();
         var calls = 0;
         do
@@ -160,7 +165,7 @@ public struct OneWire : IOneWireBus
         }
         while ((calls & 15) != 0 || Stopwatch.GetTimestamp() - start < ResetMicroseconds);
 
-        Pin.Input(pin, Pull.Up);
+        Pin.Release(pin);
         _low = Scaled(calls, LowMicroseconds);
         _read = Scaled(calls, ReadMicroseconds);
 
@@ -184,37 +189,44 @@ public struct OneWire : IOneWireBus
         return present && Pin.Read(pin);
     }
 
-    /// <summary>Writes one bit in a slot of its own: a 1 low about 2 us, a 0 low 60 us; about 65 us.</summary>
+    /// <summary>
+    /// Writes one bit in a slot of its own, with interrupts off: a 1 low about 3 us, a 0 low 60 us; about 65 us.
+    /// </summary>
     public readonly void WriteBit(bool bit)
     {
         var pin = _pin - 1;
-        Pin.Output(pin);
+        var state = Interrupts.Off();
+        Pin.Low(pin);
         if (bit)
         {
             Stretch(pin, _low);
-            Pin.Input(pin, Pull.Up);
+            Pin.Release(pin);
+            Interrupts.Restore(state);
             Timing.DelayMicroseconds(SlotMicroseconds);
         }
         else
         {
             Timing.DelayMicroseconds(SlotMicroseconds);
-            Pin.Input(pin, Pull.Up);
+            Pin.Release(pin);
+            Interrupts.Restore(state);
             Timing.DelayMicroseconds(RecoveryMicroseconds);
         }
     }
 
     /// <summary>
-    /// Reads one bit in a slot of its own: low about 2 us, let go, the line read about 7 us later; true when it was high
-    /// (a 1). About 65 us.
+    /// Reads one bit in a slot of its own, with interrupts off: low about 3 us, let go, the line read about 6 us later;
+    /// true when it was high (a 1). About 65 us.
     /// </summary>
     public readonly bool ReadBit()
     {
         var pin = _pin - 1;
-        Pin.Output(pin);
+        var state = Interrupts.Off();
+        Pin.Low(pin);
         Stretch(pin, _low);
-        Pin.Input(pin, Pull.Up);
+        Pin.Release(pin);
         Stretch(pin, _read);
         var bit = Pin.Read(pin);
+        Interrupts.Restore(state);
         Timing.DelayMicroseconds(SlotMicroseconds - RecoveryMicroseconds);
         return bit;
     }
@@ -243,18 +255,20 @@ public struct OneWire : IOneWireBus
         return (byte)value;
     }
 
-    /// <summary>SKIP ROM (0xCC), after a <see cref="Reset"/>: the next command goes to every device (the only one).</summary>
+    /// <summary>
+    /// SKIP ROM (0xCC), after a <see cref="Reset"/>: the next command goes to every device (the only one).
+    /// </summary>
     public readonly void Skip() => Write(SkipRom);
 
     /// <summary>
-    /// MATCH ROM (0x55) and <paramref name="rom"/>'s 8 bytes, after a <see cref="Reset"/>: only that device listens to the
-    /// next command. A <paramref name="rom"/> of 0 is SKIP ROM instead, the only device.
+    /// MATCH ROM (0x55) and <paramref name="rom"/>'s 8 bytes, after a <see cref="Reset"/>: only that device listens to
+    /// the next command. A <paramref name="rom"/> of 0 is SKIP ROM instead, the only device.
     /// </summary>
     public void Select(ulong rom) => Select(ref this, rom);
 
     /// <summary>
     /// Finds the next device on the bus: true, with its ROM in <paramref name="rom"/>, until the last has been found;
-    /// then false, and <paramref name="state"/> starts again. Start with <c>default</c>. About 13 ms a device.
+    /// then false, and <paramref name="state"/> starts again. Start with <c>default</c>. About 14 ms a device.
     /// </summary>
     public bool Search(ref OneWireSearch state, out ulong rom) => Next(ref this, ref state, out rom);
 
@@ -346,7 +360,9 @@ public struct OneWire : IOneWireBus
         }
     }
 
-    /// <summary>True when <paramref name="rom"/>'s byte 7 is the CRC of its bytes 0 to 6 and its family is not 0.</summary>
+    /// <summary>
+    /// True when <paramref name="rom"/>'s byte 7 is the CRC of its bytes 0 to 6 and its family is not 0.
+    /// </summary>
     public static bool Valid(ulong rom)
     {
         Span<byte> id = stackalloc byte[8];
@@ -357,7 +373,9 @@ public struct OneWire : IOneWireBus
     /// <summary>The family of <paramref name="rom"/>, its byte 0: 0x28 for a DS18B20.</summary>
     public static int Family(ulong rom) => (int)(rom & 0xFF);
 
-    /// <summary>Calls of Pin.Read in <paramref name="microseconds"/>, from those that fit the reset's 480 us: 255 at most.</summary>
+    /// <summary>
+    /// Calls of Pin.Read in <paramref name="microseconds"/>, from those that fit the reset's 480 us: 255 at most.
+    /// </summary>
     private static byte Scaled(int calls, int microseconds)
     {
         var scaled = calls * microseconds / ResetMicroseconds;

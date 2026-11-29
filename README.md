@@ -2239,7 +2239,7 @@ PC have (the Uno, the CH32V003, the PFS154 and the STM8S103 have none). A progra
 | Type objects | `typeof(X)`, `typeof(T)`: `Name`, `FullName`, `Namespace`, `ToString()` as .NET 10 writes them, `==`, `IsValueType`, `IsArray`, `IsEnum`, `IsClass`, `IsInterface`, `IsPrimitive`, `IsGenericType` (constant objects in flash) |
 | Math | `Math` and `MathF`: trigonometry (`Sin`, `Cos`, `Tan`, `SinCos`, `Asin`, `Acos`, `Atan`, `Atan2`), hyperbolic functions and their inverses, `Exp`, `Log` (in any base), `Log2`, `Log10`, `Pow`, `Sqrt`, `Cbrt`; `Floor`, `Ceiling`, `Truncate`, `Round` (to digits, by every `MidpointRounding`), `Clamp`, `Sign`, `Abs`, `Min`, `Max`, `MinMagnitude`, `MaxMagnitude`, `CopySign`, `FusedMultiplyAdd`, `IEEERemainder`, `ScaleB`, `ILogB`, `BitIncrement`, `BitDecrement`, the reciprocal estimates, `E`, `PI`, `Tau`; for every whole-number type `Abs`, `Min`, `Max`, `Clamp`, `Sign`, `DivRem`, and `BigMul`; `double.Sin(x)` and the like, and generic math over float types (`T.Sqrt`, `T.Sin`, ...). The exact ones give .NET's bits; the transcendental ones the same bits on the PC and the Pico, and .NET's but for the last bit of a few results (see [differences](#where-a-program-behaves-differently)). A program links only the functions it calls (`Math.Sin`: 9 KB on the Pico) |
 | Library | `Console.Write` and `WriteLine`; `TimeSpan` (factories in any unit, parts, totals, arithmetic, comparisons); `DateTime`, `DateOnly` and `TimeOnly` (parts, arithmetic, comparisons, `TryFormat` into a span), `DateTime.Now`, `Stopwatch.GetTimestamp` and `GetElapsedTime`, `Environment.TickCount` (see [Date and time](#date-and-time)); `System.Array`: `Copy`, `ConstrainedCopy`, `CopyTo`, `Clear`, `Fill`, `IndexOf`, `LastIndexOf`, `Reverse`, and `Sort` and `BinarySearch` of numbers, bools and structs that implement `IComparable<T>` |
-| Hardware | `ChipSharp.Hardware`: `Pin` (`Output`, `Input`, `Write`, `Read`, `Toggle`, `Watch`, `WatchRising`, `WatchFalling`, `Unwatch`), `Timing` (`Delay(TimeSpan)`, `DelayMilliseconds`, `DelayMicroseconds`, `EveryMilliseconds`, `EveryMicroseconds`, `AfterMilliseconds`, `AfterMicroseconds`, `Stop`), `Registers.Read` and `Write`, `Clock.Start`, and `[Interrupt]` methods (see [Interrupts](#interrupts)); the serial ports and the console's input, the analog inputs, the PWM outputs and the I2C and SPI buses: `Uart` (and `Console.Read`), `Adc`, `Pwm`, `I2c` and `Spi`; and `ChipSharp.Components`, the parts connected to the chip: `Lcd`, `SevenSegment`, `Ds1307`, `SdCard` and `Fat`, the I2C sensors `Bme280`, `Mpu6050`, `Aht20`, `Sht31`, `Bh1750`, `Ina219` and `Ads1115`, the bus parts `Hc595`, `Hc165`, `Mcp3008`, `Ds3231`, `At24c`, `Pcf8574`, `Mcp23017` and `Pca9685`, the displays `Ssd1306` (with `Frame` and `Font5x7`), `Max7219`, `Tm1637` and `Tft`, and the pin, PWM and serial parts `Button`, `Encoder`, `Relay`, `Buzzer`, `Servo`, `Motor`, `Stepper`, `StepDir` and `Gps` (see [Hardware](#hardware)) |
+| Hardware | `ChipSharp.Hardware`: `Pin` (`Output`, `Input`, `Write`, `Read`, `Toggle`, `Watch`, `WatchRising`, `WatchFalling`, `Unwatch`), `Timing` (`Delay(TimeSpan)`, `DelayMilliseconds`, `DelayMicroseconds`, `EveryMilliseconds`, `EveryMicroseconds`, `AfterMilliseconds`, `AfterMicroseconds`, `Stop`), `Registers.Read` and `Write`, `Clock.Start`, and `[Interrupt]` methods (see [Interrupts](#interrupts)); the serial ports and the console's input, the analog inputs, the PWM outputs and the I2C and SPI buses: `Uart` (and `Console.Read`), `Adc`, `Pwm`, `I2c` and `Spi`; and `ChipSharp.Components`, the parts connected to the chip: `Lcd`, `SevenSegment`, `Ds1307`, `SdCard` and `Fat`, the I2C sensors `Bme280`, `Mpu6050`, `Aht20`, `Sht31`, `Bh1750`, `Ina219` and `Ads1115`, the bus parts `Hc595`, `Hc165`, `Mcp3008`, `Ds3231`, `At24c`, `Pcf8574`, `Mcp23017` and `Pca9685`, the displays `Ssd1306` (with `Frame` and `Font5x7`), `Max7219`, `Tm1637` and `Tft`, the pin, PWM and serial parts `Button`, `Encoder`, `Relay`, `Buzzer`, `Servo`, `Motor`, `Stepper`, `StepDir` and `Gps`, and the timing-protocol parts `Ultrasonic`, `Dht`, `OneWire` and `Ds18b20`, `Hx711`, `IrNec` (and `NecDecoder`) and `Keypad` (see [Hardware](#hardware)) |
 | Failures | Where .NET throws (an index outside an array, a whole number divided by zero, `int.MinValue / -1`, a `TimeSpan` too long, a field of null, a cast that fails, ...), the program stops with the message .NET prints: on standard error with exit code 1 on the PC, over the console's serial port (the Pico's UART0, the Uno's USART0) and then at a breakpoint on a chip |
 
 ### On the PFS154 and the STM8S103
@@ -2636,7 +2636,9 @@ has (pins, timing, the clock, registers, interrupts, serial ports, analog inputs
 the chip's runtime does; **`ChipSharp.Components`** is the parts you connect to it (a character LCD, a 7-segment
 display, a real-time clock, I2C sensors, shift registers, an ADC, I/O expanders, an EEPROM, a servo board, an OLED,
 LED matrices, a 4-digit display, colour TFTs, an SD card and its FAT file system, a button, a rotary encoder, a relay,
-a buzzer, a servo, a DC motor, two kinds of stepper driver and a GPS receiver, below),
+a buzzer, a servo, a DC motor, two kinds of stepper driver, a GPS receiver, an ultrasonic distance sensor, DHT
+temperature and humidity sensors, a 1-Wire bus and its DS18B20 thermometers, a load-cell amplifier, an IR remote's
+receiver and a keypad, below),
 drivers in plain C# over `ChipSharp.Hardware`, which ChipSharp compiles with the program like any class library it
 references (only what the program calls). A program references either or both.
 
@@ -3776,6 +3778,164 @@ A wrong checksum changes nothing (and counts), as does a sentence cut by a `$`, 
 no checksum; empty fields (before a fix) leave the values as they were; the position counts only with a fix. On the
 Uno the module's TX goes to pin 0 and the console shares the port at 9600. A struct of about 100 bytes. Written for every
 chip with a UART; size to be measured.
+
+### Timing-protocol parts: what they share
+
+Seven parts in `ChipSharp.Components` below talk to their pins in pulses of microseconds rather than over a bus: an
+HC-SR04's echo, a DHT sensor's 40 bits, a 1-Wire bus's slots (and the DS18B20 on it), an HX711's clock, an IR remote's
+bursts and a keypad's matrix. Each is a struct with no heap, so several at once, the Uno and the CH32V003 too: `new`
+sets its pins up, a part made with `default` has no pins and touches nothing, and nothing stops the program (a part
+that does not answer says `false` or 0, after a bound). Their timing is ChipSharp.Hardware's (see
+[Interrupts off, open-drain lines and pulses](#interrupts-off-open-drain-lines-and-pulses)): `Pin.PulseIn` times the
+HC-SR04's echo and the DHT's bits, `Pin.Low` and `Pin.Release` drive the open-drain lines (1-Wire, DHT), and
+`Interrupts.Off` holds the handlers back for a 1-Wire slot (60 µs at most), an HX711's pulses (under a millisecond) and a DHT's
+answer (4 to 5 ms, during which a serial port loses the bytes past its hardware FIFO). Every answer that can be checked
+is: a 1-Wire ROM's and a scratchpad's CRC (`Crc8.Maxim`, 16 bytes of table in flash), the DHT's checksum, an NEC
+frame's inverted bytes; the DS18B20 and the DHT try once more after a bad one. Their logic is public static methods
+(and the NEC decoder a struct) that run on .NET too. None declares an `[Interrupt]` method: the IR receiver's pin event
+is the program's handler calling `IrNec.OnPinChanged()`. The parts that wait cannot be called from a handler, and
+`chipsharp check` refuses `Pin.PulseIn` in one, and on the PFS154, which times no pulses.
+
+**How they are proven, so far:** by PC unit tests of their logic (`tests/ChipSharp.Tests/Components/TimingLogicTests.cs`:
+the DS18B20 datasheet's Table 1, Maxim's Application Note 27 CRC, the AM2302 datasheet's examples, the NEC frames of
+Wokwi's remote, times off by a fifth and by two fifths, the keypad's ghosts and debounce), the 1-Wire search and the
+DS18B20's exchanges over a bus of simulated devices in the test project (`FakeOneWire.cs`: several devices, two that
+differ in one bit, one that comes loose, a spoiled CRC), and by a PC test that checks and lowers them all in one
+program as `chipsharp check` and `chipsharp build` do for the Uno and the CH32V003 (`TimingPartsProgramTests`: no heap,
+no floating-point code). The slots' and pulses' real timing, the builds for each chip, their sizes (**to be measured**),
+runs in the simulators and on a board come later; a real part on a board will be each one's first run.
+
+| Part | What it is | Pins |
+|---|---|---|
+| `Ultrasonic` | HC-SR04 distance sensor | TRIG, ECHO |
+| `Dht` | DHT22 (AM2302) or DHT11 temperature and humidity sensor | DATA, open drain |
+| `OneWire` | A 1-Wire bus, with the search for its devices' ROMs | DQ, open drain, 4.7 kΩ to the supply |
+| `Ds18b20` | DS18B20 thermometer (a DS1822 too), on a `OneWire` | the bus's |
+| `Hx711` | HX711 load-cell (scale) amplifier | PD_SCK, DOUT |
+| `IrNec` | 38 kHz IR receiver module, NEC remotes (`NecDecoder`: the protocol alone) | OUT |
+| `Keypad` | 4x4 membrane keypad | R1 to R4, C1 to C4 |
+
+### Ultrasonic distance (HC-SR04)
+
+TRIG high 10 µs; the module sends 40 kHz and holds ECHO high for the sound's way there and back, which `Pin.PulseIn`
+times: microseconds / 58 is centimetres (the datasheet's), or millimetres by the speed of sound at a temperature
+(331.3 + 0.606 × T m/s, halved), in 32-bit integers.
+
+```csharp
+var sonar = new Ultrasonic(trigger: 14, echo: 15);
+var cm = sonar.Centimeters();                    // 0: no echo within reach (30 ms, about 5 m), or no sensor
+var mm = sonar.Millimeters(celsius: 25);         // Microseconds(timeout = 30_000); Ultrasonic.Millimeters(us, celsius)
+```
+
+ECHO already high before the trigger (the last echo still running) is 0 at once; leave 60 ms between measurements.
+Interrupts stay on (an echo lasts up to 30 ms), so a handler that runs during it adds its time. The HC-SR04's ECHO is
+5 V: on a 3.3 V board give it a divider (1 kΩ and 2 kΩ) or use a 3.3 V module (HC-SR04P, RCWL-1601). A struct of 2
+bytes. Size to be measured.
+
+### Temperature and humidity (DHT22, DHT11)
+
+One open-drain data line with the module's pull-up. `Read` pulls it low (1.1 ms; a DHT11's 20 ms), lets go, and with
+interrupts off times the sensor's answer with `Pin.PulseIn`: 40 bits, each a 1 when its high outlasts the 50 µs low
+before it; the five bytes' checksum is checked, and a bad one read once more.
+
+```csharp
+var air = new Dht(pin: 15);                      // a DHT22; new Dht(15, dht11: true)
+if (air.Read()) Console.WriteLine(air.CelsiusTenths);   // 235: 23.5 °C; HumidityTenths 450; Celsius, Humidity doubles
+```
+
+`Dht.Decode(five, dht11, out celsiusTenths, out humidityTenths)` and `Dht.Bit(highMicroseconds)` are the decoding: a
+DHT22's tenths in 16 bits, the temperature's top bit its sign; a DHT11's whole units and tenths, bit 7 of the tenths
+the sign (the newer ones go below 0 °C). A DHT22 measures every 2 s, a DHT11 every second: a sooner `Read` says what the
+last said. The answer's 4 to 5 ms run with interrupts off. The sensors take 3.3 to 5.5 V: power the module from the
+board's logic voltage, so its pull-up goes there. A struct of 12 bytes. Size to be measured.
+
+### 1-Wire bus
+
+Maxim's 1-Wire on one pin with a 4.7 kΩ pull-up, for devices with VDD wired (no parasite power): `Reset` and its
+presence pulse, write and read slots with `Pin.Low` and `Pin.Release`, each slot with interrupts off; bytes least
+significant bit first; the ROM commands; and the search of Maxim's Application Note 187.
+
+```csharp
+var bus = new OneWire(pin: 15);
+var search = default(OneWireSearch);
+while (bus.Search(ref search, out var rom)) { ... }     // each ROM once; its byte 0 the family (0x28: a DS18B20)
+bus.Reset(); bus.Select(rom); bus.Write(0x44);          // Skip(), Read(), WriteBit(bit), ReadBit()
+```
+
+A slot's short times (a low of at least 1 µs, the read before 15 µs from its start) are made of `Pin.Read` calls, as
+many as `Reset` counts in its 480 µs low, so the same code fits a fast chip (a Pico's call is a tenth of a
+microsecond) and a slow one. It is meant to meet the times on every chip here but the PFS154 (ChipSharp.Hardware's
+probes sampled a plain read slot 5.5 to 6 µs after its fall on the Uno, 9 to 10 µs on the STM8S103), and is to be
+measured. `OneWire.Next<TBus>(ref bus, ref state, out rom)` is the search over any `IOneWireBus` (the PC tests run it
+over simulated devices); `OneWire.Valid(rom)` checks a ROM's CRC; a ROM is a `ulong` of its 8 bytes as they come. A
+struct of 3 bytes (the search's state 16). Size to be measured.
+
+### Thermometer (DS18B20)
+
+On a `OneWire`, by its ROM or (with 0) the only device: CONVERT T, then read slots until the sensor says it has done
+(750 ms at 12 bits), then READ SCRATCHPAD, its CRC checked and read once more after a bad one.
+
+```csharp
+var water = new Ds18b20(bus);                    // new Ds18b20(bus, rom) for one of several
+if (water.ConvertAndWait() && water.Read()) Console.WriteLine(water.CelsiusHundredths);   // 2506: 25.06 °C
+water.Resolution(10);                            // 9 to 12 bits: 94, 188, 375 or 750 ms a measurement
+```
+
+`CelsiusSixteenths` is the datasheet's own number (Table 1: 0x0191 is +25.0625 °C, 0xFC90 -55 °C), its undefined low
+bits cleared at 9 to 11 bits; `Celsius` is a double. +85 °C right after power-up is the sensor's value before its first
+conversion. Only the CRC is checked, not the reserved bytes, which clones send otherwise. Several at once:
+`Ds18b20.Start(ref bus, 0)` starts them all, `Ds18b20.Wait(ref bus, 750)` waits, then each `Read`s its own. A struct of
+16 bytes. Size to be measured.
+
+### Load cell (HX711)
+
+The 24-bit converter of scale modules: DOUT goes low when a reading is ready (10 a second), then 25 to 27 pulses on
+PD_SCK shift it out and choose the next channel and gain (128, 32 on channel B, or 64), with interrupts off, so that
+no high reaches the 60 µs that powers the chip down.
+
+```csharp
+var scale = new Hx711(clock: 14, data: 15);      // gain 128; new Hx711(14, 15, gain: 64)
+scale.CountsPerUnit = 420;                       // your load cell's counts a gram, from a known weight
+if (scale.Tare() && scale.Units(out var grams)) Console.WriteLine(grams);
+```
+
+`Read(out raw, timeoutMilliseconds = 200)`, `Average(times, out raw)`, `Offset`, `PowerDown()` and `PowerUp()`;
+`Hx711.SignExtend`, `Hx711.Pulses(gain)` and `Hx711.ToUnits` are the arithmetic. A new gain counts from the reading
+after. Power the module from the board's logic voltage. A struct of 12 bytes. Size to be measured.
+
+### Infrared remote (NEC)
+
+A 38 kHz receiver module (VS1838B, TSOP382xx) and the NEC protocol of most small remotes: a 9 ms burst, a 4.5 ms
+space, 32 bits (the address, its inverse, the command, its inverse), and repeat codes while a key is held; each time
+taken within a quarter. Polled, or from the program's pin event:
+
+```csharp
+var ir = new IrNec(pin: 15);
+if (ir.Receive(out var address, out var command, out var repeat)) { ... }   // 162: Power, on Wokwi's remote
+
+IrNec.Watch(15);                                                  // or the pin event, the program's own handler:
+[Interrupt(Event.Pin)] static void Changed() => IrNec.OnPinChanged();
+if (IrNec.TryRead(out address, out command, out repeat)) { ... }
+```
+
+`NecDecoder` is the protocol alone, fed bursts and spaces with their lengths (`Feed(burst, microseconds)` says `Frame`
+or `Repeat`), touching no pin. A command whose inverse is wrong is no frame; an address without its inverse is extended
+NEC (16 bits). The pin-event receiver is one, in static fields. A struct of 16 bytes. Size to be measured.
+
+### Keypad (4x4)
+
+Sixteen keys, "123A" "456B" "789C" "*0#D", on eight pins: each row in turn driven low and its four columns read
+(inputs with the pull-up), one key at a time (several, or the ghost a rectangle of three makes, are no key), debounced
+for 10 ms.
+
+```csharp
+var keys = new Keypad(firstRow: 2, firstColumn: 6);   // or its eight pins: (r1, r2, r3, r4, c1, c2, c3, c4)
+var key = keys.Read();                                 // a key once, as it is pressed; '\0' otherwise
+```
+
+`Update()` and `Pressed` give the key held; `Scan()` the 16 keys as bits; `Keypad.Decode(scan, out row, out column)`
+and `Keypad.Key(row, column)` the decoding, and `Update(scan, milliseconds)` the debounce over numbers. Call it every
+10 to 20 ms. A struct of 16 bytes. Size to be measured.
 
 ### Buses in the simulator
 
