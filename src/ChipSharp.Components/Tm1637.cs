@@ -25,7 +25,7 @@ namespace ChipSharp.Components;
 /// address command 0xC0 (digit 0) and the digits' segments, then the display control 0x88 + brightness (0x80 off), as
 /// TM1637Display's <c>setSegments</c> does, so the brightness is sent with each update and a module that powered up
 /// late still shows it. The lines are open drain with the module's 10 kΩ pull-ups: the driver pulls a line low with
-/// <see cref="Pin.Output"/> and lets it go with <see cref="Pin.Input(int, Pull)"/> and the chip's pull-up, never
+/// <see cref="Pin.Low"/> and lets it go with <see cref="Pin.Release"/> and the chip's pull-up, never
 /// driving it high (the TM1637 pulls DIO low to answer). A bit takes three waits of 50 us (TM1637Display waits 100),
 /// so an update of four digits takes about 10 ms, and an interrupt handler cannot call it.
 /// </para>
@@ -307,11 +307,11 @@ public struct Tm1637
     {
         if (high)
         {
-            Pin.Input(pin, Pull.Up);
+            Pin.Release(pin);
         }
         else
         {
-            Pin.Output(pin);
+            Pin.Low(pin);
         }
 
         Timing.DelayMicroseconds(Wait);

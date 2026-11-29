@@ -49,9 +49,9 @@ namespace ChipSharp.Components;
 /// come later.
 /// </para>
 /// <para>
-/// Plain C# over <see cref="Pin.Output"/>, <see cref="Pin.Input(int, Pull)"/>, <see cref="Pin.Write"/> and
-/// <see cref="Pin.Read"/>, and <see cref="Environment.TickCount"/>: ChipSharp compiles what a program calls of it with
-/// the program, and nothing of it into one that does not. The static methods and <see cref="Update(uint, int)"/> run on
+/// Plain C# over <see cref="Pin.Low"/>, <see cref="Pin.Release"/>, <see cref="Pin.Input(int, Pull)"/>,
+/// <see cref="Pin.Write"/> and <see cref="Pin.Read"/>, and <see cref="Environment.TickCount"/>: ChipSharp compiles what a
+/// program calls of it with the program, and nothing of it into one that does not. The static methods and <see cref="Update(uint, int)"/> run on
 /// .NET too; the rest reaches ChipSharp.Hardware, which throws <see cref="PlatformNotSupportedException"/> there.
 /// </para>
 /// </remarks>
@@ -193,11 +193,11 @@ public struct Keypad
     /// </summary>
     private readonly uint Row(int row)
     {
-        Pin.Output(row);
+        Pin.Low(row);
         var keys = (Pin.Read(_c1 - 1) ? 0u : 1u) | (Pin.Read(_c2 - 1) ? 0u : 2u)
             | (Pin.Read(_c3 - 1) ? 0u : 4u) | (Pin.Read(_c4 - 1) ? 0u : 8u);
         Pin.Write(row, true);
-        Pin.Input(row, Pull.Up);
+        Pin.Release(row);
         return keys;
     }
 
