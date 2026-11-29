@@ -75,6 +75,12 @@ internal static class BackendTargets
         new("uno+vm", "vm", "atmega328p") { Target = "uno", Engine = "interpreter" },
         new("stm8s103-board+vm", "vm", "stm8s103") { Target = "stm8s103-board", Engine = "interpreter" },
 
+        // the Arduino Nano: the Uno's chip at the Uno's clock, 30 KB of its flash the program's (the Uno's 31.5), in avr8js
+        // with its console on USART0: the llvm code generator, as chipsharp build -t nano builds it (the Uno's own run of
+        // the corpora through llvm is UnoProgramTests), and the VM, as on the Uno
+        new("nano", "llvm", "atmega328p"),
+        new("nano+vm", "vm", "atmega328p") { Target = "nano", Engine = "interpreter" },
+
         // the ESP32 and the ESP32-S3 (milestone Xtensa): the llvm code generator for xtensa, the xtensa runtime and the
         // chip's, in chipsim's esp32 and esp32s3, with the runtimes' own consoles (the ESP32's UART0; the S3's UART0 and
         // its USB port) and heaps (XtensaBuild.Heap for a board without one)

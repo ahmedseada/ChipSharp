@@ -58,8 +58,8 @@ public sealed class Atmega328pRuntimeTests : IDisposable
         var files = runtime.Startup(uno).Files;
 
         Assert.Equal(
-            [.. avr.Startup(uno).Files.Select(f => f.FileName), Atmega328pRuntime.SourceFileName,
-                Atmega328pRuntime.ConsoleFileName, Atmega328pRuntime.FloatTextFileName, Atmega328pRuntime.UartFileName,
+            [.. avr.Startup(uno).Files.Select(f => f.FileName), Atmega328pRuntime.BoardHeaderFileName,
+                Atmega328pRuntime.SourceFileName, Atmega328pRuntime.ConsoleFileName, Atmega328pRuntime.FloatTextFileName, Atmega328pRuntime.UartFileName,
                 Atmega328pRuntime.I2cFileName, Atmega328pRuntime.SpiFileName, Atmega328pRuntime.AdcFileName,
                 Atmega328pRuntime.PwmFileName, Atmega328pRuntime.FailuresFileName],
             files.Select(f => f.FileName));
@@ -67,8 +67,11 @@ public sealed class Atmega328pRuntimeTests : IDisposable
             runtime.InterruptEntry(uno).Files.Select(f => f.FileName));
         Assert.Empty(runtime.Atomics(uno).Files);
         Assert.Equal(WindowsX64Runtime.Console, files.Single(f => f.FileName == Atmega328pRuntime.ConsoleFileName).Content);
-        Assert.All(OwnFiles, name => Assert.DoesNotContain("#include",
-            HardwareHeader.WithoutInclude(Own(name))));
+        Assert.Equal(Atmega328pRuntime.BoardHeader(uno),
+            files.Single(f => f.FileName == Atmega328pRuntime.BoardHeaderFileName).Content);
+        // the hardware contract's header, and the board's the runtime writes
+        Assert.All(OwnFiles, name => Assert.DoesNotContain("#include", HardwareHeader.WithoutInclude(Own(name))
+            .Replace($"#include \"{Atmega328pRuntime.BoardHeaderFileName}\"", "", StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -163,6 +166,8 @@ public sealed class Atmega328pRuntimeTests : IDisposable
         var undefined = new HashSet<string>(StringComparer.Ordinal);
         await File.WriteAllTextAsync(Path.Combine(_scratch, HardwareContract.HeaderFileName),
             AvrRuntime.Source(HardwareContract.HeaderFileName).Content);
+        await File.WriteAllTextAsync(Path.Combine(_scratch, Atmega328pRuntime.BoardHeaderFileName),
+            Atmega328pRuntime.BoardHeader(UnoProgram.Uno));
         foreach (var name in OwnFiles)
         {
             await File.WriteAllTextAsync(Path.Combine(_scratch, name), Own(name));

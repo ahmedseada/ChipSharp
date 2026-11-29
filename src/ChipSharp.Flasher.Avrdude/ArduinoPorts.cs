@@ -11,8 +11,10 @@ public static class ArduinoPorts
     private static readonly int[] ArduinoVendors = [0x2341, 0x2a03];
 
     /// <summary>
-    /// The USB serial chips of the Uno's (and Nano's) clones, by vendor and product: WCH's CH340, CH341 and CH9102,
-    /// FTDI's FT232R, Silicon Labs' CP210x.
+    /// The USB serial chips of the boards that have no USB ids of Arduino's, by vendor and product: WCH's CH340, CH341
+    /// and CH9102 (the CH340G of most Nano clones, and of Uno clones), FTDI's FT232R (the FT232RL of Arduino's own Nano,
+    /// which has no ATmega16U2), Silicon Labs' CP210x. Every board flashed with avrdude is found by them, the Uno and
+    /// both Nanos alike.
     /// </summary>
     private static readonly (int Vendor, int Product)[] CloneChips =
         [(0x1a86, 0x7523), (0x1a86, 0x5523), (0x1a86, 0x55d4), (0x0403, 0x6001), (0x10c4, 0xea60)];

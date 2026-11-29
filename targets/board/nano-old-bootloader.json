@@ -1,0 +1,16 @@
+{
+  // Arduino Nano with the old bootloader, Arduino's "ATmega328P (Old Bootloader)" (boards.txt: nano, cpu=atmega328old):
+  // ATmegaBOOT (bootloaders/atmega/ATmegaBOOT_168_atmega328.hex), which starts at 0x7800 and fills most of the 2 KB
+  // boot section, and speaks STK500 version 1 at 57600 baud. Nanos made before Arduino moved the Nano to optiboot, and
+  // many clones, have it: when chipsharp flash -t nano says the bootloader did not answer, this is the one to try.
+  // Everything else is the Nano's (nano.json): the chip, its pins, A6 and A7, the USB serial chip
+  "name": "nano-old-bootloader",
+  "inherits": "nano",
+  "memory": {
+    // the flash up to the bootloader: 30 KB of the chip's 32 (boards.txt: upload.maximum_size=30720)
+    "flash": { "size": "30720" }
+  },
+  // chipsharp flash -t nano-old-bootloader: avrdude to ATmegaBOOT at 57600 baud (boards.txt: upload.speed=57600)
+  "flasher": "avrdude",
+  "avrdude": { "programmer": "arduino", "baud": 57600 }
+}

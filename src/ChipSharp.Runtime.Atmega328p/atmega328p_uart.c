@@ -25,6 +25,7 @@
 // program (as .NET's exceptions, on USART0 itself) with a message that says what to do.
 
 #include "chipsharp_hardware.h"
+#include "atmega328p_board.h"
 
 typedef unsigned char u8;
 typedef unsigned int u16;
@@ -209,13 +210,13 @@ void ChipSharp_Runtime_UartOpen(i32 port, i32 tx, i32 rx, i32 baud)
     check_port(port);
     if (tx != 1)
     {
-        fail(FLASH("System.ArgumentException: Pin {0} cannot be UART0's TX: on the Arduino Uno it is pin 1 (D1). "
+        fail(FLASH("System.ArgumentException: Pin {0} cannot be UART0's TX: on " ATMEGA328P_BOARD " it is pin 1 (D1). "
             "(Parameter 'tx')"), tx);
     }
 
     if (rx != 0)
     {
-        fail(FLASH("System.ArgumentException: Pin {0} cannot be UART0's RX: on the Arduino Uno it is pin 0 (D0). "
+        fail(FLASH("System.ArgumentException: Pin {0} cannot be UART0's RX: on " ATMEGA328P_BOARD " it is pin 0 (D0). "
             "(Parameter 'rx')"), rx);
     }
 
