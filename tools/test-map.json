@@ -63,7 +63,7 @@
 
     // the parts' drivers (LCD, DS1307, seven segments, ...)
     { "paths": ["src/ChipSharp.Components/**"], "tests": ["components:", "BusCheckTests", "UnoComponentsSimulatorTests", "Ch32v003ComponentsTests",
-        "Ch32v003ExampleTests", "Esp32c5ComponentsTests", "Esp32c5ExampleTests", "Esp32ComponentsTests", "ProgramLibraryTests", "Ds1307SimulatorTests", "LcdLibraryTests",
+        "Ch32v003ExampleTests", "Esp32c5ComponentsTests", "Esp32c5ExampleTests", "Esp32ExampleTests", "Esp32ComponentsTests", "ProgramLibraryTests", "Ds1307SimulatorTests", "LcdLibraryTests",
         "LcdSimulatorTests", "SevenSegment", "Stm8ExampleTests", "Stm8sComponentsTests", "ClockExampleTests", "BusExampleTests", "UnoExampleTests"] },
 
     // the interpreter engine (M8): the bytecode, the VM in C and its glue; their tests, the PC's and the chips' runs
@@ -131,6 +131,7 @@
     { "paths": ["examples/stm8-*/**"], "tests": ["Stm8ExampleTests"] },
     { "paths": ["examples/esp32c5-*/**"], "tests": ["Esp32c5ExampleTests"] },
     { "paths": ["examples/esp32-*/**"], "tests": ["Esp32ExampleTests"] },
+    { "paths": ["examples/esp32s3-*/**"], "tests": ["Esp32s3ExampleTests"] },
     { "paths": ["examples/ch32v003-*/**"], "tests": ["Ch32v003ExampleTests"] },
 
     // the sample programs: the cases that run that sample, and the tests that take every sample

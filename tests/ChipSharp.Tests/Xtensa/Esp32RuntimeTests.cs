@@ -41,11 +41,16 @@ public sealed class Esp32RuntimeTests : IDisposable
             Pin.Write(11, true);
             Pin.Watch(9);
             Pin.Output(20);
+            Pin.Input(37);
+            Pin.Watch(38);
             """);
         Assert.True(flash.Contains("6 cannot be a pin a program uses"), flash);
         Assert.True(flash.Contains("11 cannot be a pin a program uses"), flash);
         Assert.True(flash.Contains("9 cannot be watched"), flash);
         Assert.True(flash.Contains("20 cannot be a pin a program uses"), flash);
+        // GPIO37 and GPIO38 are the chip's, but neither the WROOM-32 nor the DevKitC's headers bring them out
+        Assert.True(flash.Contains("37 cannot be a pin a program uses"), flash);
+        Assert.True(flash.Contains("38 cannot be watched"), flash);
 
         var free = Problems("""
             using ChipSharp.Hardware;

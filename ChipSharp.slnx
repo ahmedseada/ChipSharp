@@ -12,7 +12,10 @@
     <Project Path="examples/esp32-blink/Esp32Blink.csproj" />
     <Project Path="examples/esp32-button/Esp32Button.csproj" />
     <Project Path="examples/esp32-classes/Esp32Classes.csproj" />
+    <Project Path="examples/esp32-lcd-clock/Esp32LcdClock.csproj" />
+    <Project Path="examples/esp32-lcd-traffic-light/Esp32LcdTrafficLight.csproj" />
     <Project Path="examples/esp32-serial/Esp32Serial.csproj" />
+    <Project Path="examples/esp32-servo/Esp32Servo.csproj" />
     <Project Path="examples/esp32-timer-blink/Esp32TimerBlink.csproj" />
     <Project Path="examples/esp32-traffic-light/Esp32TrafficLight.csproj" />
     <Project Path="examples/esp32c5-blink/Esp32c5Blink.csproj" />
@@ -23,6 +26,12 @@
     <Project Path="examples/esp32c5-serial/Esp32c5Serial.csproj" />
     <Project Path="examples/esp32c5-servo/Esp32c5Servo.csproj" />
     <Project Path="examples/esp32c5-timer-blink/Esp32c5TimerBlink.csproj" />
+    <Project Path="examples/esp32s3-blink/Esp32s3Blink.csproj" />
+    <Project Path="examples/esp32s3-button/Esp32s3Button.csproj" />
+    <Project Path="examples/esp32s3-classes/Esp32s3Classes.csproj" />
+    <Project Path="examples/esp32s3-serial/Esp32s3Serial.csproj" />
+    <Project Path="examples/esp32s3-timer-blink/Esp32s3TimerBlink.csproj" />
+    <Project Path="examples/esp32s3-traffic-light/Esp32s3TrafficLight.csproj" />
     <Project Path="examples/pfs154-blink/Pfs154Blink.csproj" />
     <Project Path="examples/pfs154-button/Pfs154Button.csproj" />
     <Project Path="examples/pfs154-pwm-fade/Pfs154PwmFade.csproj" />
