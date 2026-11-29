@@ -62,6 +62,38 @@ public sealed class Esp32StrictPeripheralTests : IDisposable
         }
     }
 
+    /// <summary>
+    /// UART0's FIFO read at its DPORT address (0x3FF40000) takes the byte that came; read through its AHB address
+    /// (0x60000000, the same register), which the ESP32's TRM says gives unpredictable errors (3.3.5; the errata's CPU-3.3:
+    /// "Software cannot use AHB addresses to read FIFO"), the run stops, saying why, where before it read the next byte.
+    /// </summary>
+    [XtensaFact]
+    public void A_read_of_a_UARTs_FIFO_through_its_AHB_address_stops_the_run_and_its_DPORT_address_reads_it()
+    {
+        var elf = Build("FifoAhb", """
+            using System;
+            using ChipSharp.Hardware;
+
+            Timing.DelayMilliseconds(5);
+            Console.WriteLine(Registers.Read(0x3FF40000u) & 0xFFu);
+            Timing.DelayMilliseconds(5);
+            Console.WriteLine(Registers.Read(0x60000000u) & 0xFFu);
+            """);
+
+        var run = Simulation.Run(new SimulationOptions
+        {
+            Chip = "esp32",
+            Image = elf,
+            Milliseconds = 50,
+            Sends = [new SerialSend("ab"u8.ToArray(), 1)],
+        });
+
+        Assert.True(run.ExitCode != 0, run.ToString());
+        Assert.Equal("97\r\n", Encoding.ASCII.GetString(run.SerialOf("UART0")));
+        Assert.Contains("the program read UART0's FIFO through its AHB address 0x60000000, which the ESP32's TRM says gives " +
+            "unpredictable results", run.Stopped);
+    }
+
     /// <summary>Builds C# (with ChipSharp.Hardware) for esp32-devkitc as <c>chipsharp build</c> does: the .elf's path.</summary>
     private string Build(string name, string source)
     {

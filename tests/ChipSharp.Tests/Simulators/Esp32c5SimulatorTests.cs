@@ -715,6 +715,34 @@ public sealed class Esp32c5SimulatorTests(ITestOutputHelper output) : IDisposabl
         Assert.InRange(at - start, 0, 3);
     }
 
+    /// <summary>
+    /// A device that does not answer: the controller stops the list and sends a STOP itself (the TRM's "the master will
+    /// generate an I2C_NACK_INT interrupt and a STOP condition"), which the runtime waits for, as ESP-IDF's
+    /// s_i2c_send_commands does. Before, the runtime reset the state machine (FSM_RST) at the NACK, before that STOP was
+    /// out (chipsim says so now), which ESP-IDF does only after a time-out or on a busy bus.
+    /// </summary>
+    [Esp32c5Fact]
+    public void A_device_that_does_not_answer_ends_with_the_controllers_own_STOP_and_nothing_is_reset()
+    {
+        var program = Esp32c5Build.Build("""
+            using System;
+            using ChipSharp.Hardware;
+
+            I2c.Open(0, sda: 4, scl: 5, frequency: 100_000);
+            Console.WriteLine(I2c.Probe(0, 0x40));
+            Span<byte> data = stackalloc byte[2];
+            Console.WriteLine(I2c.Write(0, 0x42, data));
+            Console.WriteLine(I2c.Probe(0, 0x27));
+            """, "I2cNack", Path.Combine(_scratch, "I2cNack"));
+
+        var run = Simulation.Run(SimulationOptions.Parse("esp32c5", [program.Elf, "--ms", "100", "--i2c", "0:0x27=lcd1602"]));
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        Assert.Equal(["USB: False", "USB: False", "USB: True"], run.After("USB: "));
+        Assert.Contains("I2C0 0x40 read: no answer", run.After("I2C0 0x40"));
+        Assert.DoesNotContain(run.Lines, line => line.Contains("while a list was still on the bus", StringComparison.Ordinal));
+    }
+
     [Esp32c5Fact]
     public async Task Chipsim_takes_the_ESP32_C5_s_pins_and_ports_and_says_what_it_does_not_have()
     {

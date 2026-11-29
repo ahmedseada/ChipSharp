@@ -137,7 +137,7 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
         _rtcWdt = new EspRtcWatchdog(this, map.IsS3, Fail);
         if (map.IsS3)
         {
-            _systimer = new Esp32c5Systimer(this, 0x0201_2251);
+            _systimer = new Esp32c5Systimer(this, 0x0201_2251, coreStalled: core => core == 1); // core 1 never runs
             _usb = new Esp32c5UsbSerialJtag(this, () => true, 0x0210_1200) { Changed = () => _replan = true };
             // the S3's UART1 and UART2 run as UART0 does (events, interrupts, monitors); their registers, and the LEDC's,
             // the I2C and SPI controllers', the ADCs' and their clocks', are the S3 peripherals'
@@ -566,7 +566,16 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
         var shift = (int)(address & 3) * 8;
         if (InPeripherals(address))
         {
-            return Narrow(ReadPeripheral(Peripheral(address) & ~3u), shift, size);
+            var register = Peripheral(address) & ~3u;
+            if (register != (address & ~3u) && UartFifoName(register) is { } uart)
+            {
+                Fail(string.Create(CultureInfo.InvariantCulture, $"the program read {uart}'s FIFO through its AHB address " +
+                    $"0x{address & ~3u:x8}, which the ESP32's TRM says gives unpredictable results (3.3.5: \"using AHB address " +
+                    $"to read FIFO registers will cause unpredictable errors\"; the errata's CPU-3.3: \"Software cannot use AHB " +
+                    $"addresses to read FIFO\"): read it at its DPORT address, 0x{register:x8}"));
+            }
+
+            return Narrow(ReadPeripheral(register), shift, size);
         }
 
         var data = address - _map.FlashData.Start;
@@ -606,6 +615,11 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
         throw new XtensaBusError(address, readOnly ? XtensaCpu.LoadStoreError : XtensaCpu.LoadStorePifAddressError, string.Create(CultureInfo.InvariantCulture,
             $"{(EspXtensaMap.In(address, _map.FlashData) || EspXtensaMap.In(address, _map.FlashInstruction) ? "a store to the flash's read-only mapping" : EspXtensaMap.In(address, _map.RomData) || EspXtensaMap.In(address, _map.RomInstruction) ? "a store to the ROM" : "nothing")} at 0x{address:x8}"));
     }
+
+    /// <summary>The UART whose FIFO register (offset 0) <paramref name="register"/> is, by its DPORT address, or null.</summary>
+    private string? UartFifoName(uint register) =>
+        register == _map.Uart0 ? "UART0" : register == _map.Uart1 && _map.Uart1 != 0 ? "UART1"
+        : register == _map.Uart2 && _map.Uart2 != 0 ? "UART2" : null;
 
     /// <summary>A peripheral address: the ESP32's AHB ones (0x6000_0000 on) are the DPORT ones (0x3FF4_0000 on).</summary>
     private uint Peripheral(uint address) => _map.PeripheralAlias is { } alias && EspXtensaMap.In(address, (alias.Start, alias.End))

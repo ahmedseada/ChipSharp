@@ -1,5 +1,7 @@
+using System.Text;
 using ChipSharp.Build;
 using ChipSharp.Simulators;
+using ChipSharp.Simulators.Esp32;
 using ChipSharp.Tests.Support;
 
 namespace ChipSharp.Tests.Xtensa;
@@ -148,6 +150,157 @@ public sealed class Esp32s3StrictPeripheralTests : IDisposable
         Assert.Contains(run.After("GPIO1 PWM"), line => line.Contains("steady high", StringComparison.Ordinal));
         Assert.Contains(run.After("GPIO1 PWM"), line => line.Contains("10.00 Hz, duty 25.00%", StringComparison.Ordinal));
         Assert.Contains(run.After("GPIO2 PWM"), line => line.Contains("10.00 Hz, duty 50.00%", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// The I2C controller works with the timing it took at the last CONF_UPGATE (the TRM's 27.4.5: SCL_LOW_PERIOD and
+    /// SCL_HIGH_PERIOD among the registers "synchronized by first writing configuration registers and then writing 1 to
+    /// I2C_CONF_UPGATE"), and a list with a command it does not have never finishes. A list run by hand: 100 kHz's
+    /// periods written over the 400 kHz of I2c.Open, run without CONF_UPGATE (400 kHz still), then with it (100 kHz);
+    /// then a command of op_code 5 (none: RSTART 6, WRITE 1, READ 3, STOP 2, END 4), whose list never ends.
+    /// </summary>
+    [XtensaFact]
+    public void The_I2C_controller_takes_its_timing_with_CONF_UPGATE_and_never_finishes_a_command_it_does_not_have()
+    {
+        var image = Build("I2cUpgate", """
+            using ChipSharp.Hardware;
+
+            const uint I2c0 = 0x60013000u, TransStart = 1u << 5, ConfUpgate = 1u << 11;
+            I2c.Open(0, sda: 8, scl: 9, frequency: 400_000);
+            Console.WriteLine(I2c.Probe(0, 0x27));
+            Registers.Write(I2c0, 199);                       // SCL_LOW_PERIOD: 200 cycles of the crystal
+            Registers.Write(I2c0 + 0x38, 102u | (98u << 9));  // SCL_HIGH_PERIOD and its WAIT_HIGH: 200 more
+            Console.WriteLine(Run(true));
+            Registers.Write(I2c0 + 0x04, Registers.Read(I2c0 + 0x04) | ConfUpgate);
+            Console.WriteLine(Run(true));
+            Console.WriteLine(Run(false));
+
+            // a probe of 0x27 by hand (RSTART, the address written, STOP), or a command of op_code 5: whether the list
+            // ended (INT_RAW's TRANS_COMPLETE)
+            static uint Run(bool known)
+            {
+                Registers.Write(I2c0 + 0x24, 0x7FFFFu);
+                Registers.Write(I2c0 + 0x1C, 0x27u << 1);
+                Registers.Write(I2c0 + 0x58, known ? 6u << 11 : 5u << 11);
+                Registers.Write(I2c0 + 0x5C, (1u << 11) | 0x100u | 1u);
+                Registers.Write(I2c0 + 0x60, 2u << 11);
+                Registers.Write(I2c0 + 0x04, Registers.Read(I2c0 + 0x04) | TransStart);
+                Timing.DelayMilliseconds(2);
+                return (Registers.Read(I2c0 + 0x20) >> 7) & 1;
+            }
+            """);
+
+        var run = Simulation.Run(SimulationOptions.Parse("esp32s3", [image, "--ms", "100", "--i2c", "0:0x27=lcd1602"]));
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        Assert.Equal("True\r\n1\r\n1\r\n0\r\n", Encoding.ASCII.GetString(run.SerialOf("USB")));
+        // the first list by hand at 400 kHz still, the second at 100 kHz
+        Assert.Equal(["I2C0 400000 Hz", "I2C0 100000 Hz"], run.After("I2C0 ").Where(line => line.EndsWith(" Hz", StringComparison.Ordinal)));
+        Assert.Contains("I2C0 command 0 has op_code 5, which the controller does not have: the list never ends", run.Output);
+    }
+
+    /// <summary>
+    /// A device that does not answer: the controller stops the list and sends a STOP itself (the TRM's 27.4.9: "the
+    /// master will generate an I2C_NACK_INT interrupt and a STOP condition"), which the runtime waits for, as ESP-IDF's
+    /// s_i2c_send_commands does (i2c_ll_is_bus_busy). Before, it reset the whole controller at the NACK, before that STOP
+    /// was out (chipsim now says so: a reset while a list is on the bus), and set it up again, for every address a scan
+    /// found empty.
+    /// </summary>
+    [XtensaFact]
+    public void A_device_that_does_not_answer_ends_with_the_controllers_own_STOP_and_nothing_is_reset()
+    {
+        var image = Build("I2cNack", """
+            using ChipSharp.Hardware;
+
+            I2c.Open(0, sda: 8, scl: 9, frequency: 100_000);
+            Console.WriteLine(I2c.Probe(0, 0x40));
+            Console.WriteLine(I2c.Probe(0, 0x41));
+            Span<byte> data = stackalloc byte[2];
+            Console.WriteLine(I2c.Write(0, 0x42, data));
+            Console.WriteLine(I2c.Probe(0, 0x27));
+            """);
+
+        var run = Simulation.Run(SimulationOptions.Parse("esp32s3", [image, "--ms", "100", "--i2c", "0:0x27=lcd1602"]));
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        Assert.Equal("False\r\nFalse\r\nFalse\r\nTrue\r\n", Encoding.ASCII.GetString(run.SerialOf("USB")));
+        Assert.Contains("I2C0 0x40 read: no answer", run.After("I2C0 0x40"));
+        Assert.Contains("I2C0 0x42 write: no answer", run.After("I2C0 0x42"));
+        Assert.DoesNotContain(run.Lines, line => line.Contains("while a list was still on the bus", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// GP-SPI works with the settings it took at the last CMD.UPDATE (the TRM's SPI_UPDATE: "synchronize SPI registers from
+    /// APB clock domain into SPI module clock domain"), as ESP-IDF's spi_ll_apply_config before each transaction: SPI2 at
+    /// 1 MHz in mode 0 (Spi.Open), then 2 MHz and mode 1 written into CLOCK and USER and a byte sent by hand without
+    /// UPDATE (at 5 ms: 1 MHz, mode 0 still), then with it (at 10 ms: 2 MHz, mode 1).
+    /// </summary>
+    [XtensaFact]
+    public void GP_SPI_takes_its_clock_and_mode_with_CMD_UPDATE()
+    {
+        var image = Build("SpiUpdate", """
+            using ChipSharp.Hardware;
+
+            const uint Spi2 = 0x60024000u, Update = 1u << 23, Usr = 1u << 24, TransDone = 1u << 12;
+            Spi.Open(0, sck: 12, tx: 11, rx: 13, frequency: 1_000_000, mode: 0);
+            Span<byte> data = stackalloc byte[1];
+            Spi.Write(0, data);
+            Registers.Write(Spi2 + 0x0C, 19u | (9u << 6) | (19u << 12));                  // CLOCK: the crystal over 20
+            Registers.Write(Spi2 + 0x10, 1u | (1u << 9) | (1u << 27) | (1u << 28));        // USER: mode 1
+            Timing.DelayMilliseconds(5);
+            Send(false);
+            Timing.DelayMilliseconds(5);
+            Send(true);
+
+            // a byte by hand (MS_DLEN 7), with CMD.UPDATE first or not
+            static void Send(bool update)
+            {
+                Registers.Write(Spi2 + 0x1C, 7);
+                Registers.Write(Spi2 + 0x38, TransDone);
+                if (update)
+                {
+                    Registers.Write(Spi2, Update);
+                    while ((Registers.Read(Spi2) & Update) != 0)
+                    {
+                    }
+                }
+
+                Registers.Write(Spi2, Usr);
+                while ((Registers.Read(Spi2 + 0x3C) & TransDone) == 0)
+                {
+                }
+            }
+            """);
+
+        var run = Simulation.Run(SimulationOptions.Parse("esp32s3", [image, "--ms", "50", "--spi", "0=loopback"]));
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        Assert.Equal(["SPI0 mode 0, 1000000 Hz", "SPI0 mode 1, 2000000 Hz"], run.After("SPI0 mode"));
+        Assert.InRange(run.Times("SPI0 mode 1")[0] - run.Times("SPI0 mode 0")[0], 9.5, 11);
+    }
+
+    /// <summary>
+    /// SYSTIMER's unit 0 stops while a core it is told to stall with is stalled (TIMER_UNIT0_CORE1_STALL_EN, 0 after reset),
+    /// and core 1 never runs: the runtime's start-up clears the bit, as ESP-IDF does for a core that does not run
+    /// (esp_timer_impl_systimer.c), where before it left it as it found it. Here the run starts with it set, as a boot
+    /// before it may have left it: the delay ends, and the time counts.
+    /// </summary>
+    [XtensaFact]
+    public void SYSTIMER_counts_whatever_the_boot_left_of_core_1s_stall()
+    {
+        var image = Build("Stall", """
+            using ChipSharp.Hardware;
+
+            Timing.DelayMilliseconds(10);
+            Console.WriteLine("done");
+            Console.WriteLine((Registers.Read(0x60023000u) >> 27) & 1);
+            """);
+
+        var run = Simulation.Run(new SimulationOptions { Chip = "esp32s3", Image = image, Milliseconds = 100 }, setUp: chip =>
+            ((EspXtensaChip)chip).Write(0x6002_3000, 4, 0x4600_0000u | (1u << 27)));
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        Assert.Equal("done\r\n0\r\n", Encoding.ASCII.GetString(run.SerialOf("USB")));
     }
 
     /// <summary>Builds C# (with ChipSharp.Hardware) for esp32s3-devkitc as <c>chipsharp build</c> does: the ROM-direct image's path.</summary>

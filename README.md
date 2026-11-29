@@ -1601,10 +1601,13 @@ depends on APB or the CPU's clock. None of it uses the PLL, the radio or a ROM f
 - **I2c**: buses 0 and 1 (I2C0, I2C1) on any two of the board's pins, open-drain with their pull-ups, 200 Hz to 1 MHz
   (100 and 400 kHz exact: the crystal undivided, 200 and 50 cycles a half period). Where the S3 differs from the C5:
   CTR's `SDA_FORCE_OUT` and `SCL_FORCE_OUT` are 1 for open-drain (0 on the C5: each SVD, and ESP-IDF's
-  `i2c_ll_enable_pins_open_drain`), the clock is the controller's own `I2C_CLK_CONF` (the C5's is PCR's), and `FSM_RST`
-  does not reset what a refused byte leaves (soc_caps.h: "FSM_RST only resets the FSM, not using it"), so a refused
-  address resets the controller instead, then sends a STOP; a held clock resets it and clears the bus with nine SCL
-  pulses (`SCL_SP_CONF`, `SOC_I2C_SUPPORT_HW_CLR_BUS`). The state machines' own time-outs stay as the reset leaves them.
+  `i2c_ll_enable_pins_open_drain`), and the clock is the controller's own `I2C_CLK_CONF` (the C5's is PCR's). On both, a
+  refused address or byte ends with the STOP the controller sends itself (the TRM: "the master will generate an
+  I2C_NACK_INT interrupt and a STOP condition"), which the runtime waits for (`BUS_BUSY`), as ESP-IDF does: nothing is
+  reset for it (ESP-IDF resets the controller only after a time-out or on a busy bus; the S3's `FSM_RST` would not do it
+  anyway, soc_caps.h: "FSM_RST only resets the FSM, not using it"). A held clock, or a bus that stays busy, resets the
+  controller and on the S3 clears the bus with nine SCL pulses (`SCL_SP_CONF`, `SOC_I2C_SUPPORT_HW_CLR_BUS`). The state
+  machines' own time-outs stay as the reset leaves them.
 - **Spi**: bus 0 is GP-SPI2 (FSPI), bus 1 GP-SPI3, on any of the board's pins through the GPIO matrix, modes 0-3,
   39063 Hz to 20 MHz (the crystal over 1024 to over 2, the highest at or below the one asked for), 64 bytes a
   transaction. SPI2's IO MUX pins (SCK 12, MOSI 11, MISO 13) are used through the matrix like any others: on the S3
@@ -1626,8 +1629,11 @@ depends on APB or the CPU's clock. None of it uses the PLL, the radio or a ROM f
   broken at the widest resolution on the S3 (ESP-IDF's `ledc.c`: "due to a hardware bug, 100% duty cycle ... is not
   reachable when the binded timer selects the maximum duty resolution"; the ESP32 keeps to 19 of its 20 for the same
   bug). 13 bits at 50 Hz (a servo's pulse to 2.44 us), 5 at 1 MHz; 5 Hz is the lowest, as the divider's most (1024)
-  and 2^13 make 4.8 Hz. A new duty takes effect
-  at the next period (`DUTY_START` and `PARA_UP`, after a fade of one step in `CONF1`, as ESP-IDF's `ledc_set_duty`).
+  and 2^13 make 4.8 Hz. A timer is set up as ESP-IDF's `ledc_timer_config` does: its divider and resolution and
+  `PARA_UP` written while it is held in reset, then let go (a timer takes them at its next overflow otherwise, and one
+  that never ran never overflows). A new duty takes effect at the next period (`DUTY_START` and `PARA_UP`, after a fade
+  of one step in `CONF1`, as ESP-IDF's `ledc_set_duty`). `Pwm.Stop` turns the channel's signal off at its next period and
+  leaves the timer running, as `ledc_stop` does.
 - **What is not linked**: a program links a peripheral's code only when it uses it. One thing every S3 program has: the
   core's interrupt 12 is named by the dispatch, so its handler is a stub that calls through a pointer `Uart.Open` sets
   (as the ESP32's interrupt 13), 16 bytes of image; with `Console.Read`, the console's look at whether `Uart` has port 0

@@ -17,7 +17,7 @@
 // their clocks are (the C5's PCR_I2C_CONF and PCR_I2C_SCLK_CONF, the S3's SYSTEM_PERIP_CLK_EN0 and _RST_EN0 and the
 // controller's own I2C_CLK_CONF), CTR's open-drain bits (the C5's SDA_FORCE_OUT and SCL_FORCE_OUT are 0 for open-drain, the
 // S3's 1: each SVD says so, and ESP-IDF's i2c_ll_enable_pins_open_drain writes !enable_od on the C5 and enable_od on the
-// S3), and how a stuck controller is got going again (below).
+// S3), and whether a stuck bus is cleared (below).
 //
 // How the controller works (the C5's TRM 27, the S3's TRM 27; ESP-IDF's i2c_ll.h and i2c_master.c): a transfer is a list
 // of up to 8 commands in I2C_COMD0-7 (RESTART, WRITE n bytes with the acknowledgement checked, READ n bytes with an
@@ -34,15 +34,19 @@
 // (the same on both); the frequency is the nearest that division gives: 100000 and 400000 exactly with either crystal
 // (the S3's: no divider, 200 source cycles a half period at 100 kHz, 50 at 400 kHz).
 //
-// A device that did not answer its address or refused a byte: the controller's state machine is reset (the C5's FSM_RST;
-// the S3's does not reset what it must, soc_caps.h: "FSM_RST only resets the FSM, not using it", so the S3's controller is
-// reset and set up afresh, as ESP-IDF's s_i2c_hw_fsm_reset does there), and a STOP sent; the transfer says 0. A device
-// that held the clock too long, or a controller that did not finish within a time limit: the controller is reset and set
-// up afresh, so that a transfer never waits for ever; on the S3 the bus is cleared too, nine SCL pulses (SCL_SP_CONF's
-// SCL_RST_SLV_EN, I2C_LL_RESET_SLV_SCL_PULSE_NUM_DEFAULT), which free a device that was left holding SDA low in the middle
-// of a byte (ESP-IDF's s_i2c_master_clear_bus, SOC_I2C_SUPPORT_HW_CLR_BUS). A bus, pin or frequency the chip does not
-// have, an address of more than 7 bits, or a bus that is not open stop the program with a message
-// (chipsharp_hardware_failure, espressif_failures.c).
+// A device that did not answer its address or refused a byte: the controller stops the list there and sends a STOP
+// itself (both TRMs, 27.4.9: "the master will generate an I2C_NACK_INT interrupt and a STOP condition"), which the runtime
+// waits for (SR's BUS_BUSY), as ESP-IDF's s_i2c_send_commands does (i2c_ll_is_bus_busy) without resetting anything;
+// should the bus stay busy, a STOP of its own (ESP-IDF's, when a NACK comes with more of a transfer to go); the transfer
+// says 0. Nothing is reset for it: ESP-IDF resets the controller (s_i2c_hw_fsm_reset: FSM_RST on the C5; on the S3, whose
+// FSM_RST does not do it, soc_caps.h "FSM_RST only resets the FSM, not using it", the whole controller) only after a
+// time-out or on a bus still busy. A device that held the clock too long, a controller that did not finish within a time
+// limit, or a bus that a STOP did not free: the controller is reset and set up afresh, so that a transfer never waits for
+// ever; on the S3 the bus is cleared too, nine SCL pulses (SCL_SP_CONF's SCL_RST_SLV_EN,
+// I2C_LL_RESET_SLV_SCL_PULSE_NUM_DEFAULT), which free a device that was left holding SDA low in the middle of a byte
+// (ESP-IDF's s_i2c_master_clear_bus, SOC_I2C_SUPPORT_HW_CLR_BUS). A bus, pin or frequency the chip does not have, an
+// address of more than 7 bits, or a bus that is not open stop the program with a message (chipsharp_hardware_failure,
+// espressif_failures.c).
 
 #include "chipsharp_hardware.h"
 #include "espressif.h"
@@ -269,24 +273,38 @@ static int timed_out(chipsharp_i32 bus)
     return 0;
 }
 
-// A device did not answer or refused a byte: the state machine is reset, the FIFOs emptied, and a STOP sent so that the
-// bus is free.
-static int refused(chipsharp_i32 bus)
+// Waits until the bus is free (SR's BUS_BUSY clear), at most as long as a list of no bytes may take: whether it is.
+static int bus_free(chipsharp_i32 bus)
 {
-#if ESP_I2C_FSM_RESET
-    I2C(bus, I2C0_CTR) |= I2C0_CTR_FSM_RST_MASK;
-#else
-    start_controller(bus);
-#endif
-    I2C(bus, I2C0_FIFO_CONF) |= I2C0_FIFO_CONF_TX_FIFO_RST_MASK | I2C0_FIFO_CONF_RX_FIFO_RST_MASK;
-    I2C(bus, I2C0_FIFO_CONF) &= ~(I2C0_FIFO_CONF_TX_FIFO_RST_MASK | I2C0_FIFO_CONF_RX_FIFO_RST_MASK);
-    set_command(bus, 0, COMMAND(OP_STOP, 0, 0, 0));
-    unsigned int events = run(bus, 0);
-    if ((events & I2C0_INT_RAW_TRANS_COMPLETE_INT_RAW_MASK) == 0)
+    unsigned long long deadline = chipsharp_esp_ticks() + limit_for(bus, 0);
+    while ((I2C(bus, I2C0_SR) & I2C0_SR_BUS_BUSY_MASK) != 0)
     {
-        return timed_out(bus);
+        if (chipsharp_esp_ticks() > deadline)
+        {
+            return 0;
+        }
     }
 
+    return 1;
+}
+
+// A device did not answer or refused a byte: the controller's own STOP frees the bus (or, should it not, a STOP of the
+// runtime's), then the FIFOs are emptied of what the list left. A bus that stays busy is stuck: recovered as after a
+// time-out.
+static int refused(chipsharp_i32 bus)
+{
+    if (!bus_free(bus))
+    {
+        set_command(bus, 0, COMMAND(OP_STOP, 0, 0, 0));
+        unsigned int events = run(bus, 0);
+        if ((events & I2C0_INT_RAW_TRANS_COMPLETE_INT_RAW_MASK) == 0 || !bus_free(bus))
+        {
+            return timed_out(bus);
+        }
+    }
+
+    I2C(bus, I2C0_FIFO_CONF) |= I2C0_FIFO_CONF_TX_FIFO_RST_MASK | I2C0_FIFO_CONF_RX_FIFO_RST_MASK;
+    I2C(bus, I2C0_FIFO_CONF) &= ~(I2C0_FIFO_CONF_TX_FIFO_RST_MASK | I2C0_FIFO_CONF_RX_FIFO_RST_MASK);
     return 0;
 }
 
