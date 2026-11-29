@@ -2737,11 +2737,47 @@ PFS154's runtime is PDK14 assembly at the board's 2 MHz, half a microsecond an i
 T16 and a 32-bit count would take microseconds a turn; there, time a pulse in C# with `Pin.Read` and
 `Stopwatch.GetTimestamp()`.
 
-**Timing: to be measured.** What a slot takes on each chip (fall to release and fall to sample of a 1-Wire read slot,
-the aim being under 12 µs on the Uno, within the 15 µs the DS18B20 gives), how close `Pin.PulseIn` comes to a pulse's
-length, and how long `Off` and `Restore` take, are to be measured in the simulators (avr8js, rp2040js, chipsim) and on
-the boards. The calls exist for the 8-bit chips first: there `Pin.Output` and `Pin.Input` work out the pin's port and
-bit with shifts (a loop on those chips) and change each register apart, which a 1-Wire slot cannot afford.
+The calls exist for the 8-bit chips first: there `Pin.Output` and `Pin.Input` work out the pin's port and bit with
+shifts (a loop on those chips) and change each register apart, which a 1-Wire slot cannot afford.
+
+**Timing, measured in the simulators** (`TimingSimulatorTests`, `UnoTimingTests`, `Esp32c5TimingTests`,
+`Ch32v003TimingTests`, `XtensaTimingTests`, `Stm8sTimingTests`, with nothing but each simulator's own pin log and
+`--input`): a 1-Wire read slot of the three calls back to back with interrupts off (`Off`, `Low`, `Release`, `Read`,
+`Restore`), its low from the pin log and its read's time from 64 slots, each with the line driven low half a
+microsecond later after its fall than the one before (a read that still sees the line high came first); `Pin.PulseIn`
+timing pulses of known lengths driven on the pin; and 100 pairs of `Off` and `Restore` between two edges of a pin.
+rp2040js and avr8js print their pin log to the microsecond (so a time there is known to half of one); chipsim's lines
+are taken at its 62.5 ns ticks.
+
+| Chip (simulator) | Slot's low (fall to release) | Read after the fall | `Pin.PulseIn` of 10, 50, 100, 1000 and 5800 µs high, 80 µs low | An `Off` and `Restore` pair |
+|---|---|---|---|---|
+| Pico (rp2040js) | under 1 µs | under 1 µs | 11, 50, 101, 1001, 5801; 80 | 0.17 µs |
+| Uno (avr8js) | 2 to 3 µs | 5 to 6.5 µs | 9, 49, 100, 998, 5801; 80 | 1.7 µs |
+| CH32V003 (chipsim) | 1.3 µs | 2 to 2.5 µs | 10, 49, 100, 1000, 5799; 80 | 0.54 µs |
+| ESP32-C5 (chipsim) | 0.31 µs | 1 to 1.5 µs | 9, 49, 100, 999, 5799; 80 | 0.35 µs |
+| ESP32 (chipsim) | 0.88 µs | 2.4 to 3 µs | 10, 49, 100, 1000, 5800; 78 | 0.58 µs |
+| ESP32-S3 (chipsim) | 0.7 µs | 1.9 to 2.5 µs | 10, 50, 100, 999, 5800; 79 | 0.58 µs |
+| STM8S103 (chipsim) | 5.25 µs | 8.8 to 9.7 µs | 7, 47, 99, 1001, 5801; 82 | 3.3 µs |
+
+So the three calls read a slot well within the DS18B20's 15 µs on every chip, the Uno's under the 12 µs aimed at and the
+STM8S103's too; but on the fast chips their low is shorter than the 1 µs a device needs, so a driver stretches it there
+(`OneWire` does, with counted `Pin.Read` calls: its own slots are in [1-Wire bus](#1-wire-bus)). `Pin.PulseIn` comes
+within a microsecond of a pulse on the Pico and the 32-bit chips, within 2 on the Uno and 3 on the STM8S103 (a turn of
+its loop there), says 0 when no pulse starts within its timeout, and waits out a pulse already going on at the call.
+With interrupts off for 500 µs, a timer event (`Timing.AfterMicroseconds`) and a pin event due meanwhile ran their
+handlers once each, only after `Restore`: 1 to 2 µs after it on the Pico, 2 to 13 µs on the 32-bit chips, 16 to 39 µs on
+the Uno, 18 to 43 µs on the STM8S103. The PFS154's calls are not measured (it times no pulses), nor any chip on a board,
+where flash caches and wait states the simulators do not model can make them slower; rp2040js also fires a timer's alarm
+up to a microsecond early, so the Pico's delays there are that much short.
+
+What the calls take of each chip, over a program's other `Pin` calls (bytes of flash, and in parentheses of RAM where
+they add any; the `*DriverSizeTests` hold each within about a tenth more):
+
+| Calls | Pico | Uno | CH32V003 | ESP32-C5 | ESP32 | ESP32-S3 | STM8S103 |
+|---|---|---|---|---|---|---|---|
+| `Interrupts.Off` and `Restore` | 28 | 46 | 36 | 40 | 56 | 60 (4) | 74 |
+| `Pin.Low` and `Pin.Release` | 104 | 156 | 208 | 136 | 468 | 292 (12) | 183 |
+| `Pin.PulseIn` | 300 | 512 | 304 | 536 | 616 | 784 | 330 |
 
 ### Serial ports (UART)
 
@@ -3625,12 +3661,38 @@ static volatile int position;
 static void Turned() => position += knob.Update();   // Main: Pin.Watch(2); Pin.Watch(3); then reads position
 ```
 
-**How they are proven, so far:** by PC unit tests of their logic (`tests/ChipSharp.Tests/Components`: the debouncing,
-the quadrature table, the notes, the servo's angles, the motor drivers' truth tables, the stepper sequences, the
-ramp, the NMEA parser with u-blox's own example sentences) and by a PC test that checks and lowers all nine in one
-program as `chipsharp check` and `chipsharp build` do for the Uno and the CH32V003 (no heap, no floating-point code,
-their tables constant data). Builds for each chip, their sizes (**to be measured**), runs in the simulators and on a
-board come later; a real part on a board will be each one's first run.
+**How they are proven:** by PC unit tests of their logic (`tests/ChipSharp.Tests/Components`: the debouncing, the
+quadrature table, the notes, the servo's angles, the motor drivers' truth tables, the stepper sequences, the ramp, the
+NMEA parser with u-blox's own example sentences) and by a PC test that checks and lowers all nine in one program as
+`chipsharp check` and `chipsharp build` do for the Uno and the CH32V003 (no heap, no floating-point code, their tables
+constant data); by builds for each chip, their sizes below (`*DriverSizeTests`); and end to end on the simulated Pico
+(rp2040js), Uno (avr8js) and ESP32-C5 (chipsim) with only the simulators' own pin schedules (`--input`), serial input
+(`--send`), pin log and PWM measuring (`PinPartsSimulatorTests`, `UnoPinPartsTests`, `Esp32c5PinPartsTests`): a button
+bouncing on a schedule is pressed once, 10 ms after its last bounce, and released once; an encoder's quadrature
+schedule turns it three detents clockwise and one back (polled, and on the Pico from the program's pin event); a relay
+is off from the start and switches at the program's times; a buzzer's 440 and 523 Hz, servos' 50 Hz pulses of their
+angles and a motor's 1000 Hz at 60 % are measured on their pins (on the Uno pin 9, and Timer0's 977 Hz on pin 5), the
+motor's IN1 and IN2 in the pin log at each move; a 28BYJ-48's half-steps come 2 ms apart, back and forth, its coils off
+after; an A4988's DIR comes before its STEP pulses, 1 ms apart, with a ramp on the Pico; and the GPS parser reads an RMC
+and a GGA sent to the UART at 9600 baud. A real part on a board will be each one's first run there.
+
+What each takes, over the program's own calls of `Pin`, `Pwm` or `Uart`:
+
+| Part | Pico | Uno | CH32V003 | ESP32-C5 | ESP32 | ESP32-S3 | STM8S103 |
+|---|---|---|---|---|---|---|---|
+| `Button` | 104 | 224 | 96 | 96 | 152 | 152 (8) | 694 |
+| `Encoder` | 104 | 220 | 120 | 112 | 128 (28) | 128 (24) | 1484 (1) |
+| `Relay` | 32 | 48 | 32 | 24 | 56 | 56 (8) | 315 |
+| `Buzzer` | 72 | 414 | 76 | 68 | 152 | 152 (8) | 790 |
+| `Servo` | 48 | 368 | 48 | 44 | 76 | 76 (4) | 841 |
+| `Motor` | 132 | 480 | 116 | 92 | 244 | 244 (12) | 1290 |
+| `Gps` | 1496 | 2328 (20) | 1732 | 1640 | 1532 (120) | 1540 (116) | does not fit |
+
+Bytes of flash (of IRAM on the ESP32 and the ESP32-S3, of the SRAM the ESP32-C5 runs its code from), and in parentheses
+of RAM where the part adds any (on the ESP32 its constants, which sit in DRAM; on the ESP32-S3 what its DRAM grows by
+beyond the code), built as `chipsharp build -t` does on the board's own pins, over the same program's calls without the
+part; the tests hold each within about a tenth more. The GPS parser does not fit the STM8S103 beside a program's other
+calls (8.1 KB with them). Stepper and StepDir are sized apart.
 
 ### Button
 
@@ -3645,8 +3707,8 @@ if (button.Pressed) { ... }                      // Pressed, Released: at that U
 ```
 
 `Button.Step(state, down, now, ref since, debounce)` is the debouncing over whole numbers, for a program that keeps
-the state itself. `Update` does not wait. A struct of 12 bytes (11 on the Uno). Written for every chip with a pin; size
-to be measured.
+the state itself. `Update` does not wait. A struct of 12 bytes (11 on the Uno). Written for every chip with a pin; its size on each in
+the table above.
 
 ### Rotary encoder (KY-040)
 
@@ -3662,7 +3724,7 @@ var moved = knob.Update();                       // -1, 0 or +1; knob.Position m
 `Encoder.Step(state, a, b, out delta)` is the table's step, for a program that keeps the state itself. `Update`
 must see every change: call it every millisecond or less, or from the pin event (above). On the CH32V003 A and B need
 pins of different numbers (PC3 and PD4, not PC3 and PD3): it watches one pin of each number. A struct of 8 bytes (7 on
-the Uno), its table 28 bytes of flash. Written for every chip with two pins; size to be measured.
+the Uno), its table 28 bytes of flash. Written for every chip with two pins; its size on each in the table above.
 
 ### Relay
 
@@ -3677,7 +3739,7 @@ pump.On(); pump.Off(); pump.Toggle();            // Relay.Level(on, activeLow) i
 `Pin.Output` starts a pin low on every chip, so an active-low relay's IN is low for one `Pin.Write` at `new` (0.15 us
 on the Pico, 7.6 us on the Uno), far shorter than the 5 to 10 ms a relay takes to pull in. The coil's 5 V and 70 mA
 come from the module's supply; a 5 V module may not quite switch off at a 3.3 V board's high. A struct of 3 bytes. Written
-for every chip with a pin; size to be measured.
+for every chip with a pin; its size on each in the table above.
 
 ### Buzzer
 
@@ -3692,7 +3754,7 @@ buzzer.Play(Note.A4, 200); buzzer.Tone(2000); buzzer.Off();   // Play waits; Ton
 The pulse is half the period to the microsecond (`Buzzer.HalfPeriod`: 1136 us at 440 Hz). On the Pico any GPIO plays,
 the two pins of a PWM slice at one frequency; on the Uno pins 3, 5, 6 and 11 make a few fixed frequencies only. `Off`
 leaves the pin a plain output, low. An active buzzer is a `Relay`. A struct of 8 bytes (5 on the Uno). Written for every
-chip with a PWM pin; size to be measured.
+chip with a PWM pin; its size on each in the table above.
 
 ### Servo
 
@@ -3707,7 +3769,7 @@ arm.Angle(45); arm.Pulse(1500); arm.Stop();      // Servo.Microseconds(degrees, 
 An angle outside 0 to 180, or a pulse outside the range, is the nearest end; a minimum above the maximum turns it the
 other way. `Angle` and `Pulse` do not restart the period; `Stop` ends the pulses (the servo stops holding), the next
 `Angle` starts them again. On the Uno use pin 9 (Timer1's exact pulses). A struct of 6 bytes. Written for every chip with a
-50 Hz PWM pin; size to be measured.
+50 Hz PWM pin; its size on each in the table above.
 
 ### DC motor (L298N, TB6612FNG)
 
@@ -3722,7 +3784,7 @@ motor.Speed(60); motor.Speed(-100); motor.Brake(); motor.Coast();
 IN2 high, 0 both low and the PWM low (free on the L298, outputs off on the TB6612FNG), a brake both high and the PWM
 high (a fast stop on the L298, a short brake on the TB6612FNG). The duty cycle is a pulse of whole microseconds of the
 period of the frequency asked for; on the Uno pin 9 makes 1000 Hz exactly, pins 5 and 6 977 Hz (ask 977 for exact
-shares). A struct of 8 bytes. Written for every chip with a PWM pin and two more; size to be measured.
+shares). A struct of 8 bytes. Written for every chip with a PWM pin and two more; its size on each in the table above.
 
 ### Stepper motor (28BYJ-48 on a ULN2003)
 
@@ -3778,7 +3840,7 @@ if (gps.Update(1) > 0 && gps.Fix) Console.WriteLine(gps.Latitude);   // degrees 
 A wrong checksum changes nothing (and counts), as does a sentence cut by a `$`, one longer than 82 chars or one with
 no checksum; empty fields (before a fix) leave the values as they were; the position counts only with a fix. On the
 Uno the module's TX goes to pin 0 and the console shares the port at 9600. A struct of about 100 bytes. Written for every
-chip with a UART; size to be measured.
+chip with a UART; its size on each in the table above.
 
 ### Radio parts: what they share
 
@@ -3790,13 +3852,35 @@ device: `SpiDevice` (`Spi.Transfer`, `Pin.Write`, `Timing.DelayMicroseconds`) or
 `Uart.WriteByte`). ChipSharp compiles the core for that device as a template (`where TDevice : struct`), with no
 heap and no boxing, so all three run on the Uno and the CH32V003 too.
 
-**How they are proven, so far:** on .NET the same cores run over models of the chips in the test project
-(`tests/ChipSharp.Tests/Components`: `Rc522Model`, an MFRC522 that decodes each SPI frame as its data sheet has it,
-with cards of 4-, 7- and 10-byte UIDs and MIFARE Classic blocks; `Nrf24Model`, the nRF24L01+'s commands, registers
-and FIFOs, with a radio on the other side that acknowledges or does not; `EspAtModem`, an ESP-AT modem answering each
-command line), and a PC test checks and lowers all three in one program as `chipsharp check` and `chipsharp build` do
-for the Uno and the CH32V003 (no heap, no floating-point code). Builds for each chip, their sizes (**to be
-measured**), and runs on a board come later; no simulator has these chips.
+**How they are proven:** on .NET the same cores run over models of the chips in the test project
+(`tests/ChipSharp.Tests/Components`: `Rc522Model`, an MFRC522 that decodes each SPI frame as its data sheet has it, with
+cards of 4-, 7- and 10-byte UIDs and MIFARE Classic blocks; `Nrf24Model`, the nRF24L01+'s commands, registers and FIFOs,
+with a radio on the other side that acknowledges or does not; `EspAtModem`, an ESP-AT modem answering each command
+line), and a PC test checks and lowers all three in one program as `chipsharp check` and `chipsharp build` do for the
+Uno and the CH32V003 (no heap, no floating-point code). Each is built for every chip with its bus, its sizes below
+(`*DriverSizeTests`). The ESP-AT modem runs end to end on the simulated Pico (rp2040js, `EspAtSimulatorTests`), its
+replies sent to UART1 on a schedule (`--send`), each a little after the command it answers, and the commands read from
+the simulator's UART1 lines: a first `AT` with no answer (the modem starting), `ready`, then the `OK` to the second 200
+ms later; `ATE0`, `AT+CWMODE=1`, `AT+CWQAP`; `AT+CWJAP="lab","se\"cret"` (the quote escaped), `WIFI CONNECTED`, `WIFI
+GOT IP`, `OK`, then `AT+CIFSR` and its `+CIFSR:STAIP`: connected, 192.168.1.42; a `WIFI DISCONNECT` from the modem ends
+it (and `Disconnect` then sends nothing); a join of a network that is not there says `+CWJAP:3` and `FAIL`: false,
+`Reason` 3. With no modem, `Open` says false after its timeout, having sent `AT` every 200 ms. The RC522 and the
+nRF24L01+ have no simulator model (no simulated SPI device answers as they do), so they are proven by their PC models
+only; a real module on a board will be their first run, and the ESP-AT modem's.
+
+What each takes, over the program's own calls of `Spi` or `Uart`:
+
+| Part | Pico | Uno | CH32V003 | ESP32-C5 | ESP32 | ESP32-S3 | STM8S103 |
+|---|---|---|---|---|---|---|---|
+| `Rc522` | 4508 | 5986 | 4244 | 4128 | 5392 (316) | 5336 (312) | does not fit |
+| `Nrf24` | 3464 | 3346 | 3452 | 3320 | 4332 (132) | 4336 (136) | does not fit |
+| `EspAt` | 3212 | 7240 (91) | 3880 (48) | 4204 | 4300 (484) | 4300 (484) | does not fit |
+
+Bytes of flash (of IRAM on the ESP32 and the ESP32-S3, of the SRAM the ESP32-C5 runs its code from), and in parentheses
+of RAM where the part adds any (on the ESP32 its constants, which sit in DRAM; on the ESP32-S3 what its DRAM grows by
+beyond the code), built as `chipsharp build -t` does on the board's own pins, over the same program's calls without the
+part; the tests hold each within about a tenth more. None of the three fits the STM8S103 (12.6 to 17.5 KB with the
+program's other calls), which the build says in its own words.
 
 ### RFID reader (RC522)
 
@@ -3828,7 +3912,7 @@ if (reader.Open() && reader.Present() && reader.ReadUid(uid, out var length))
 
 Every frame's CRC_A is computed in C# and every answer's checked. A card that does not answer costs the chip's 25 ms
 timer; `Open` waits about 100 ms. A 3.3 V chip: on the Uno the module needs a level shifter on SCK, MOSI, SDA and RST.
-Chips: every board with SPI. Size: to be measured.
+Chips: every board with SPI; its size on each in the table above.
 
 ### 2.4 GHz radio (nRF24L01+)
 
@@ -3855,7 +3939,7 @@ if (radio.Available(out var pipe)) { var n = radio.Receive(packet); }
 | `Available(out pipe)`, `Receive(payload)`, `Status` | A packet waits, and on which pipe; takes it (its bytes; 0 for none, or a width over 32: the FIFO flushed); STATUS |
 
 1.9 to 3.6 V (the 3.3 V pin), its inputs 5 V tolerant, so the Uno drives it directly; most modules want a 10 uF
-capacitor across VCC and GND. Chips: every board with SPI. Size: to be measured.
+capacitor across VCC and GND. Chips: every board with SPI; its size on each in the table above.
 
 ### Wi-Fi modem (ESP-AT)
 
@@ -3884,8 +3968,8 @@ a data connection's `SEND OK` or `+IPD` will join); each command waits for its o
 `Stopwatch` deadline, and one the modem drops as `busy p...` is sent again when the command before has ended. A join
 whose time ran out is not connected; the modem goes on with it (it takes no command until then, about 15 s), and the
 next `Connect` or `Disconnect` leaves the network first. The module: 3.3 V with peaks of about 300 mA (a regulator of
-its own), CH_PD high. On the Pico UART1; on the CH32V003 and the Uno the one UART, which the console shares. Size: to
-be measured.
+its own), CH_PD high. On the Pico UART1; on the CH32V003 and the Uno the one UART, which the console shares. Its size
+on each chip is in the table above.
 
 ### Timing-protocol parts: what they share
 
@@ -3904,14 +3988,48 @@ frame's inverted bytes; the DS18B20 and the DHT try once more after a bad one. T
 is the program's handler calling `IrNec.OnPinChanged()`. The parts that wait cannot be called from a handler, and
 `chipsharp check` refuses `Pin.PulseIn` in one, and on the PFS154, which times no pulses.
 
-**How they are proven, so far:** by PC unit tests of their logic (`tests/ChipSharp.Tests/Components/TimingLogicTests.cs`:
-the DS18B20 datasheet's Table 1, Maxim's Application Note 27 CRC, the AM2302 datasheet's examples, the NEC frames of
-Wokwi's remote, times off by a fifth and by two fifths, the keypad's ghosts and debounce), the 1-Wire search and the
-DS18B20's exchanges over a bus of simulated devices in the test project (`FakeOneWire.cs`: several devices, two that
-differ in one bit, one that comes loose, a spoiled CRC), and by a PC test that checks and lowers them all in one
-program as `chipsharp check` and `chipsharp build` do for the Uno and the CH32V003 (`TimingPartsProgramTests`: no heap,
-no floating-point code). The slots' and pulses' real timing, the builds for each chip, their sizes (**to be measured**),
-runs in the simulators and on a board come later; a real part on a board will be each one's first run.
+**How they are proven:** by PC unit tests of their logic (`tests/ChipSharp.Tests/Components/TimingLogicTests.cs`: the
+DS18B20 datasheet's Table 1, Maxim's Application Note 27 CRC, the AM2302 datasheet's examples, the NEC frames of Wokwi's
+remote, times off by a fifth and by two fifths, the keypad's ghosts and debounce), the 1-Wire search and the DS18B20's
+exchanges over a bus of simulated devices in the test project (`FakeOneWire.cs`: several devices, two that differ in one
+bit, one that comes loose, a spoiled CRC), and by a PC test that checks and lowers them all in one program as `chipsharp
+check` and `chipsharp build` do for the Uno and the CH32V003 (`TimingPartsProgramTests`: no heap, no floating-point
+code); by builds for each chip, their sizes below (`*DriverSizeTests`); and end to end in the simulators, the sensor's
+answer driven on the pin on a schedule (`--input`): a simulated program is deterministic, so a first run gives the times
+of what it drives (a start pulse's release, a keypad row's turn, a clock's edges) and a second answers at times after
+them (`TimingScenarios`; `TimingSimulatorTests`, `UnoTimingTests`, `Esp32c5TimingTests`, `Ch32v003TimingTests`). On the
+Pico (rp2040js), the Uno (avr8js), the ESP32-C5 and the CH32V003 (chipsim): an HC-SR04's echo of 5827 µs, after a TRIG
+high 10 µs or more (9 in rp2040js, whose alarms fire up to a microsecond early), is 100 cm and 1000 mm, and no echo 0; a
+DHT22's 40 bits, 30 µs after its start's release (1.1 ms low), are 23.5 °C and 45.0 %, and a wrong checksum is false
+after a second try; an NEC frame of Wokwi's remote's Power key and its repeat code are received, polled and from the
+program's pin event; a keypad's rows go low in turn and a column held low is no key; an HX711 held ready reads 0 in 25
+clock pulses, each under 50 µs high, and one never ready says false; and the 1-Wire bus's reset, write and read slots
+are timed (below, on all seven chips) and a presence pulse driven after its reset is seen, none without it. On the Uno,
+the ESP32-C5 and the CH32V003, where a keypad row's turn and the clock's low phases are long enough for the pin log, a
+key held for 20 ms (its column driven low only during its row's turn) is said once after the debounce, and a value is
+served to the HX711 a bit in each low phase and read back. What no simulator can do with a schedule is a device that
+answers as it goes: a DS18B20 (its read slots after CONVERT T, its scratchpad) and a 1-Wire search, which answer each
+read slot within microseconds of its fall; there is no model of one, so the DS18B20's exchanges and the search are
+proven on the PC over `FakeOneWire`, and a real bus on a board will be their first run. The DHT11 (a 20 ms start, the
+same code) is not run. A real part on a board will be each one's first run there.
+
+What each takes, over the program's own calls of `Pin`, `Interrupts`, `Stopwatch` and `Timing`:
+
+| Part | Pico | Uno | CH32V003 | ESP32-C5 | ESP32 | ESP32-S3 | STM8S103 |
+|---|---|---|---|---|---|---|---|
+| `Ultrasonic` | 240 | 742 | 292 | 220 | 316 | 320 | 1360 |
+| `Dht` | 344 | 846 | 440 | 396 | 552 | 548 (12) | 3191 (1) |
+| `OneWire` (with its search) | 2032 | 3048 (1) | 2332 | 2156 | 3444 (16) | 3452 (20) | 5536 (2) |
+| `Ds18b20` with its `OneWire` | 3580 (4) | 4562 (1) | 4216 (8) | 4116 | 6112 (20) | 6120 (32) | does not fit |
+| `Hx711` | 356 | 952 | 440 | 372 | 460 | 464 | 2160 (1) |
+| `IrNec` (polled) | 580 | 1230 | 600 | 592 | 720 | 724 (12) | 1978 |
+| `Keypad` | 520 | 688 | 460 | 396 | 792 | 804 (12) | 2391 (1) |
+
+Bytes of flash (of IRAM on the ESP32 and the ESP32-S3, of the SRAM the ESP32-C5 runs its code from), and in parentheses
+of RAM where the part adds any (on the ESP32 its constants, which sit in DRAM; on the ESP32-S3 what its DRAM grows by
+beyond the code), built as `chipsharp build -t` does on the board's own pins, over the same program's calls without the
+part; the tests hold each within about a tenth more. The DS18B20 with its bus does not fit the STM8S103 (10.1 KB with
+the program's other calls); the bus alone does.
 
 | Part | What it is | Pins |
 |---|---|---|
@@ -3938,7 +4056,7 @@ var mm = sonar.Millimeters(celsius: 25);         // Microseconds(timeout = 30_00
 ECHO already high before the trigger (the last echo still running) is 0 at once; leave 60 ms between measurements.
 Interrupts stay on (an echo lasts up to 30 ms), so a handler that runs during it adds its time. The HC-SR04's ECHO is
 5 V: on a 3.3 V board give it a divider (1 kΩ and 2 kΩ) or use a 3.3 V module (HC-SR04P, RCWL-1601). A struct of 2
-bytes. Size to be measured.
+bytes. Its size on each chip is in the table above.
 
 ### Temperature and humidity (DHT22, DHT11)
 
@@ -3955,7 +4073,7 @@ if (air.Read()) Console.WriteLine(air.CelsiusTenths);   // 235: 23.5 °C; Humidi
 DHT22's tenths in 16 bits, the temperature's top bit its sign; a DHT11's whole units and tenths, bit 7 of the tenths
 the sign (the newer ones go below 0 °C). A DHT22 measures every 2 s, a DHT11 every second: a sooner `Read` says what the
 last said. The answer's 4 to 5 ms run with interrupts off. The sensors take 3.3 to 5.5 V: power the module from the
-board's logic voltage, so its pull-up goes there. A struct of 12 bytes. Size to be measured.
+board's logic voltage, so its pull-up goes there. A struct of 12 bytes. Its size on each chip is in the table above.
 
 ### 1-Wire bus
 
@@ -3971,12 +4089,33 @@ bus.Reset(); bus.Select(rom); bus.Write(0x44);          // Skip(), Read(), Write
 ```
 
 A slot's short times (a low of at least 1 µs, the read before 15 µs from its start) are made of `Pin.Read` calls, as
-many as `Reset` counts in its 480 µs low, so the same code fits a fast chip (a Pico's call is a tenth of a
-microsecond) and a slow one. It is meant to meet the times on every chip here but the PFS154 (ChipSharp.Hardware's
-probes sampled a plain read slot 5.5 to 6 µs after its fall on the Uno, 9 to 10 µs on the STM8S103), and is to be
-measured. `OneWire.Next<TBus>(ref bus, ref state, out rom)` is the search over any `IOneWireBus` (the PC tests run it
-over simulated devices); `OneWire.Valid(rom)` checks a ROM's CRC; a ROM is a `ulong` of its 8 bytes as they come. A
-struct of 3 bytes (the search's state 16). Size to be measured.
+many as `Reset` counts in its 480 µs low (a low of about 3 µs, the read about 6 µs after the release but no later than
+about 12 µs after the fall, the slot's own three calls counted), so the same code fits a fast chip (a Pico's call is a
+tenth of a microsecond) and a slow one. Measured in the simulators (the pin log; each read's time from 64 slots with
+the line driven low at known times after their falls; see
+[Interrupts off, open-drain lines and pulses](#interrupts-off-open-drain-lines-and-pulses)):
+
+| Chip | Reset's low | Write slot of a 1: low | Of a 0: low | Read slot: low | Read after the fall |
+|---|---|---|---|---|---|
+| Pico (rp2040js) | 481 µs | 2 to 3 µs | 60 µs | 2 µs | 7 to 8.5 µs |
+| Uno (avr8js) | 582 µs | 5 to 6 µs | 69 µs | 4 µs | 6.5 to 7.5 µs |
+| CH32V003 (chipsim) | 533 µs | 2.3 µs | 63 µs | 2.25 µs | 4.7 to 6.2 µs |
+| ESP32-C5 (chipsim) | 486 µs | 2.9 µs | 61 µs | 2.75 µs | 7.6 to 9.1 µs |
+| ESP32 (chipsim) | 492 µs | 3.1 µs | 64 µs | 2.85 µs | 9.5 to 9.8 µs |
+| ESP32-S3 (chipsim) | 496 µs | 3.6 µs | 63 µs | 3.3 µs | 9.1 to 11.2 µs |
+| STM8S103 (chipsim) | 588 µs | 7.1 µs | 74 µs | 6.6 µs | 10.7 to 11.4 µs |
+
+Every slot lasts 60 µs or more with 6 µs or more high between slots, and a presence pulse driven 30 µs after the
+reset's release is seen on all seven.
+
+Two things these runs found, and fixed: the reset worked out its counts after letting go of the line, which took the
+STM8S103 (SDCC's 32-bit division) past a device's presence pulse, and the read slot's stretching call came on top of
+the slot's own, so the STM8S103 read 19 to 22 µs after the fall, past the 15 µs. Now the counts are worked out while
+the line is low, with one division, and the read comes no later than about 12 µs after the fall.
+
+`OneWire.Next<TBus>(ref bus, ref state, out rom)` is the search over any `IOneWireBus` (the PC tests run it over
+simulated devices); `OneWire.Valid(rom)` checks a ROM's CRC; a ROM is a `ulong` of its 8 bytes as they come. A struct
+of 3 bytes (the search's state 16); its size on each chip, with and without a DS18B20, is in the table above.
 
 ### Thermometer (DS18B20)
 
@@ -3993,7 +4132,7 @@ water.Resolution(10);                            // 9 to 12 bits: 94, 188, 375 o
 bits cleared at 9 to 11 bits; `Celsius` is a double. +85 °C right after power-up is the sensor's value before its first
 conversion. Only the CRC is checked, not the reserved bytes, which clones send otherwise. Several at once:
 `Ds18b20.Start(ref bus, 0)` starts them all, `Ds18b20.Wait(ref bus, 750)` waits, then each `Read`s its own. A struct of
-16 bytes. Size to be measured.
+16 bytes. Its size on each chip, with the bus, is in the table above.
 
 ### Load cell (HX711)
 
@@ -4009,7 +4148,8 @@ if (scale.Tare() && scale.Units(out var grams)) Console.WriteLine(grams);
 
 `Read(out raw, timeoutMilliseconds = 200)`, `Average(times, out raw)`, `Offset`, `PowerDown()` and `PowerUp()`;
 `Hx711.SignExtend`, `Hx711.Pulses(gain)` and `Hx711.ToUnits` are the arithmetic. A new gain counts from the reading
-after. Power the module from the board's logic voltage. A struct of 12 bytes. Size to be measured.
+after. Power the module from the board's logic voltage. A struct of 12 bytes. Its size on each chip is in the table
+above.
 
 ### Infrared remote (NEC)
 
@@ -4028,7 +4168,8 @@ if (IrNec.TryRead(out address, out command, out repeat)) { ... }
 
 `NecDecoder` is the protocol alone, fed bursts and spaces with their lengths (`Feed(burst, microseconds)` says `Frame`
 or `Repeat`), touching no pin. A command whose inverse is wrong is no frame; an address without its inverse is extended
-NEC (16 bits). The pin-event receiver is one, in static fields. A struct of 16 bytes. Size to be measured.
+NEC (16 bits). The pin-event receiver is one, in static fields. A struct of 16 bytes. Its size on each chip (polled) is
+in the table above.
 
 ### Keypad (4x4)
 
@@ -4043,7 +4184,7 @@ var key = keys.Read();                                 // a key once, as it is p
 
 `Update()` and `Pressed` give the key held; `Scan()` the 16 keys as bits; `Keypad.Decode(scan, out row, out column)`
 and `Keypad.Key(row, column)` the decoding, and `Update(scan, milliseconds)` the debounce over numbers. Call it every
-10 to 20 ms. A struct of 16 bytes. Size to be measured.
+10 to 20 ms. A struct of 16 bytes. Its size on each chip is in the table above.
 
 ### Buses in the simulator
 
