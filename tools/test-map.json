@@ -148,6 +148,10 @@
     // Espressif's QEMU, the ESP32's and the ESP32-S3's simulator: its own tests, and every test that runs in it (the
     // conformance and backend cases on the two boards, "QEMU" in their names, the images it boots)
     { "paths": ["tests/ChipSharp.Tests/Qemu/**"], "tests": ["qemu", "esp32-devkitc", "esp32s3-devkitc", "espimages:"] },
+    // the ESP32's and ESP32-S3's conformance adapters (chipsim's and QEMU's): the cases on those two boards (their names
+    // carry the board, "+qemu" too) and the test of the simulators' list, not every chip's conformance cases
+    { "paths": ["tests/ChipSharp.Tests/Conformance/EspXtensaChipSimulator*.cs", "tests/ChipSharp.Tests/Conformance/QemuChipSimulator.cs"],
+      "tests": ["esp32-devkitc", "esp32s3-devkitc", "qemu", "ChipSimulatorTests"] },
     { "paths": ["tests/ChipSharp.Tests/*/**"], "tests": ["{1}:"], "users": true },
     { "paths": ["tests/ChipSharp.Tests/*Tests.cs"], "tests": ["targets:", "components:"] },
     { "paths": ["tests/**"], "full": true },
