@@ -44,11 +44,8 @@ namespace ChipSharp.Components;
 /// take one.
 /// </para>
 /// <para>
-/// How it is tested: its configuration words and its conversion on .NET, against values worked out with the
-/// datasheet's tables; built for the Pico, the Uno, the ESP32-C5, the CH32V003, the ESP32 and the ESP32-S3; its
-/// transfers checked on the simulated Pico's bus, against a register device that stands in for it (not an ADS1115: the
-/// numbers it reads back are not one's), and with nothing there and a device that holds the clock low (int.MinValue,
-/// at once). No simulator has an ADS1115, so it has not converted anything yet: a board will be its first real run.
+/// How it is tested so far: its logic on .NET, its configuration words (every input and range) and its conversion to
+/// millivolts, against the datasheet's tables. Builds for each chip, runs in the simulators and on a board come later.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="I2c.Write"/>, <see cref="I2c.WriteRead"/> and <see cref="Timing"/>: ChipSharp compiles what

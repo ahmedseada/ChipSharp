@@ -2866,8 +2866,8 @@ SDA and SCL to 5 V: take them off, use a level shifter, or a DS3231, which runs 
 Seven sensors in `ChipSharp.Components`, each a struct: make one with its bus (and its address, where the part has a
 choice), `Open` it once, then each `Read` measures (or takes the latest measurement) and keeps the results, which its
 properties give as integers in fixed point (hundredths of a degree, pascals, millivolts) and as `double`s worked out
-when read. A program that reads only the integers links no floating point (on the Uno the BME280's doubles would cost
-13 KB more). The bus is the program's: `I2c.Open` it first.
+only when read, so a program that reads only the integers needs no floating point. The bus is the program's:
+`I2c.Open` it first.
 
 ```csharp
 I2c.Open(1, sda: 26, scl: 27, frequency: 100_000);
@@ -2882,34 +2882,27 @@ What they share: no heap, so several at once, on a chip without a heap too (two 
 ADS1115s); keep each in a local or a static field that is not `readonly` (`Open` and `Read` change it, and a copy of a
 `readonly` field forgets what they read). `Open` and `Read` say `false` (an ADS1115's reading is `int.MinValue`) before
 `Open`, when nothing answers, when a CRC is wrong or a measurement was skipped, and a failed `Read` leaves the results
-as they were; nothing waits for ever, on a bus a device holds stuck either. The waits are the datasheets' (an AHT20's
-measurement 80 ms, a BME280's about 10 ms), so an interrupt handler cannot call the parts that wait. Each part's logic
-(its commands, CRCs and decoding, the datasheets' formulas, the setup arithmetic) is public static methods that run on
-.NET too (`Bme280.CompensatePressure`, `Crc8.Sensirion`, `Ina219.Calibration`, ...), tested there against the
-datasheets' worked examples (`tests/ChipSharp.Tests/Components/SensorLogicTests.cs`).
+as they were; no wait is without a bound. The waits are the datasheets' (an AHT20's measurement 80 ms, a BME280's
+about 10 ms), so an interrupt handler cannot call the parts that wait. Each part's logic (its commands, CRCs and
+decoding, the datasheets' formulas, the setup arithmetic) is public static methods that run on .NET too
+(`Bme280.CompensatePressure`, `Crc8.Sensirion`, `Ina219.Calibration`, ...).
 
-How far each is proven, and what its driver adds to a program's flash over the bare I2C calls it makes (none adds RAM
-on the Pico, the Uno or the CH32V003):
+**How far they are proven:** their logic only, on .NET (`tests/ChipSharp.Tests/Components/SensorLogicTests.cs`),
+against the datasheets' worked examples (the BMP280's 25.08 °C and 100656 Pa, the SHT3x's CRC, the BH1750's 28067 lx)
+and their floating-point formulas, with the edges. The builds for each chip (and what each adds to a program's flash
+and RAM: to be measured), the runs in the simulators (which have a BMP280 and an MPU-6050) and the first runs on a
+board come later. The parts are 3.3 V chips: on the Uno use a module with a regulator and a level shifter; on the
+3.3 V boards, a module whose pull-ups go to 5 V needs them to 3.3 V instead.
 
-| Part | Proven | Pico | Uno | CH32V003 | ESP32-C5 | ESP32 | ESP32-S3 |
-|---|---|---|---|---|---|---|---|
-| `Bme280` | .NET; run on the simulators' BMP280 (Pico, Uno, ESP32-C5, ESP32); a BME280's humidity on .NET only | 1.2 KB | 3.7 KB | 1.6 KB | 1.4 KB | 1.7 KB | 1.7 KB |
-| `Mpu6050` | .NET; run on the simulators' MPU-6050 (Pico, Uno, ESP32-C5) | 0.3 KB | 1.2 KB | 0.5 KB | 0.4 KB | 0.3 KB | 0.3 KB |
-| `Aht20` | .NET; built | 0.5 KB | 1.2 KB | 0.6 KB | 0.6 KB | 0.6 KB | 0.6 KB |
-| `Sht31` | .NET; built | 0.4 KB | 1.0 KB | 0.5 KB | 0.5 KB | 0.6 KB | 0.6 KB |
-| `Bh1750` | .NET; built, the STM8S103 too (0.5 KB of its 8 KB) | < 0.1 KB | 0.1 KB | < 0.1 KB | < 0.1 KB | < 0.1 KB | < 0.1 KB |
-| `Ina219` | .NET; its transfers on the Pico's simulated bus | 0.3 KB | 0.8 KB | 0.4 KB | 0.3 KB | 0.4 KB | 0.4 KB |
-| `Ads1115` | .NET; its transfers on the Pico's simulated bus | 0.4 KB | 0.5 KB | 0.4 KB | 0.4 KB | 0.5 KB | 0.5 KB |
-
-"Built" is a build for every chip of the table, `chipsharp check` passing (`tests/ChipSharp.Tests/Pico/SensorLibraryTests.cs`
-holds the sizes to a budget); "run" a run in a simulator against its model of the part, the numbers and the bus log
-checked (`SensorSimulatorTests`, `UnoSensorTests`, `Esp32c5SensorTests`, `Esp32SensorTests`). No simulator has an AHT20,
-an SHT31, a BH1750, an INA219 or an ADS1115: those have not measured anything yet, and a board will be their first
-real run (on the Pico's simulated bus they have run only with nothing there and with a device that holds the clock low,
-and said `false`). The INA219's and the ADS1115's transfers ran against the simulators' BMP280 standing in as a plain
-register device, so the log shows their 16-bit words as the drivers mean them, not a real part's answers. The parts
-are 3.3 V chips: on the Uno use a module with a regulator and a level shifter; on the 3.3 V boards, a module whose
-pull-ups go to 5 V needs them to 3.3 V instead.
+| Part | What it measures | Address |
+|---|---|---|
+| `Bme280` | Temperature and pressure (BMP280), and humidity (BME280) | 0x76, 0x77 |
+| `Mpu6050` | Acceleration, rotation and its own temperature | 0x68, 0x69 |
+| `Aht20` | Temperature and humidity | 0x38 |
+| `Sht31` | Temperature and humidity (SHT30, SHT35 too) | 0x44, 0x45 |
+| `Bh1750` | Light, in lux | 0x23, 0x5C |
+| `Ina219` | A load's current and power, and its bus voltage | 0x40 to 0x4F |
+| `Ads1115` | Four analog inputs, 16 bits (an ADS1015 too) | 0x48 to 0x4B |
 
 ### BMP280 and BME280 (pressure, temperature, humidity)
 
@@ -2917,7 +2910,7 @@ Bosch's BMP280 (temperature and pressure) and BME280 (and humidity), at 0x76 (SD
 modules) or 0x77 (SDO high, Adafruit's): `Open` tells them apart by the chip id (0x58, 0x60: many boards sold as a
 "BME280" carry a BMP280), resets the chip and reads its trimming; each `Read` is one forced measurement (x1
 oversampling, about 9 ms, 12 ms on a BME280) read in one transfer and worked out by the datasheets' 32-bit integer code
-on every chip: no 64-bit arithmetic, and the same 100656 Pa on an Uno as on a Pico.
+on every chip: no 64-bit arithmetic, and C#'s 32-bit integers give the same numbers on an Uno as on a Pico.
 
 ```csharp
 new Bme280(bus, address = 0x76); Open(); Read(); HasHumidity;
@@ -2961,7 +2954,7 @@ CelsiusHundredths, HumidityHundredths; Celsius, Humidity
 
 ROHM's BH1750 (the GY-302 modules), at 0x23 (ADDR low or not wired) or 0x5C: `Open` powers it on and starts it
 measuring continuously at 1 lx, and waits the 180 ms of its first measurement; each `Read` takes the latest, in one
-transfer and with no wait. The smallest of the seven: it fits the STM8S103 too.
+transfer and with no wait.
 
 ```csharp
 new Bh1750(bus, address = 0x23); Open(); Read();

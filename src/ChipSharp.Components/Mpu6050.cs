@@ -38,21 +38,20 @@ namespace ChipSharp.Components;
 /// when called; a program that calls none of them has no floating point of them.
 /// </para>
 /// <para>
-/// A struct of 20 bytes and no heap: two at once (0x68 and 0x69), on a chip without a heap too. Keep it in a local or
-/// a static field that is not <c>readonly</c>: <see cref="Open"/> and <see cref="Read"/> change it, and a copy of a
+/// A struct of 20 bytes and no heap: two at once (0x68 and 0x69), on a chip without a heap too. Keep it in a local or a
+/// static field that is not <c>readonly</c>: <see cref="Open"/> and <see cref="Read"/> change it, and a copy of a
 /// <c>readonly</c> field would forget what they read. Nothing allocates, nothing waits and nothing stops the program:
-/// before <see cref="Open"/> (or after one that said false) <see cref="Read"/> says false, and a <see cref="Read"/> that
-/// fails leaves the values as they were. A read takes about 0.5 ms at 400 kHz.
+/// before <see cref="Open"/> (or after one that said false) <see cref="Read"/> says false, and a <see cref="Read"/>
+/// that fails leaves the values as they were. A read takes about 0.5 ms at 400 kHz.
 /// </para>
 /// <para>
-/// How it is tested: the scaling on .NET, in every range; built for the Pico, the Uno, the ESP32-C5, the CH32V003, the
-/// ESP32 and the ESP32-S3; run end to end with the simulators' MPU-6050 on the Pico, the Uno and the ESP32-C5, at ±2, ±4
-/// and ±16 g, and on the Pico's bus with nothing there and with a device that holds the clock low (false, at once).
+/// How it is tested so far: its logic on .NET, the scaling in every range against the register map's sensitivities, the
+/// temperature's formula, the ends of the raws. Builds for each chip, runs in the simulators and on a board come later.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="I2c.WriteRead"/> and <see cref="I2c.Write"/>: ChipSharp compiles what a program calls of it
-/// with the program, for a chip whose target has I2C. On .NET itself <see cref="Open"/> reaches ChipSharp.Hardware, which
-/// throws <see cref="PlatformNotSupportedException"/> there.
+/// with the program, for a chip whose target has I2C. On .NET itself <see cref="Open"/> reaches ChipSharp.Hardware,
+/// which throws <see cref="PlatformNotSupportedException"/> there.
 /// </para>
 /// </remarks>
 public struct Mpu6050

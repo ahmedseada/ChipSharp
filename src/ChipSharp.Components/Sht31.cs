@@ -44,11 +44,9 @@ namespace ChipSharp.Components;
 /// <see cref="Open"/> waits 2 ms and <see cref="Read"/> 15 ms, so an interrupt handler cannot call them.
 /// </para>
 /// <para>
-/// How it is tested: its commands, its decoding, its CRC and its conversions on .NET, against the datasheet's CRC
-/// example (0xBE 0xEF: 0x92) and values worked out with its formulas; built for the Pico, the Uno, the ESP32-C5, the
-/// CH32V003, the ESP32 and the ESP32-S3; on the Pico's simulated bus only with nothing there and with a device that
-/// holds the clock low (false, at once). No simulator has an SHT31, so it has not measured anything yet: a board will
-/// be its first real run.
+/// How it is tested so far: its logic on .NET, its commands, its decoding of the six bytes, its CRCs (against the
+/// datasheet's example, 0xBE 0xEF: 0x92) and its conversions, against the datasheet's formulas.
+/// Builds for each chip, runs in the simulators and on a board come later.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="I2c.Write"/>, <see cref="I2c.Read"/> and <see cref="Timing"/>: ChipSharp compiles what a

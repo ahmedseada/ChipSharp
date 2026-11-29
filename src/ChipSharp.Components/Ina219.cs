@@ -42,17 +42,14 @@ namespace ChipSharp.Components;
 /// A struct of 18 bytes and no heap: several at once (0x40 to 0x4F), on a chip without a heap too. Keep it in a local
 /// or a static field that is not <c>readonly</c>: <see cref="Open"/> and <see cref="Read"/> change it, and a copy of a
 /// <c>readonly</c> field would forget what they read. Nothing allocates, nothing waits and nothing stops the program:
-/// before <see cref="Open"/> (or after one that said false) <see cref="Read"/> says false, and a <see cref="Read"/> that
-/// fails (no answer, or an overflow: more current than the shunt's range) says false and leaves the values as they
+/// before <see cref="Open"/> (or after one that said false) <see cref="Read"/> says false, and a <see cref="Read"/>
+/// that fails (no answer, or an overflow: more current than the shunt's range) says false and leaves the values as they
 /// were. A read is five transfers, about 2 ms at 100 kHz.
 /// </para>
 /// <para>
-/// How it is tested: its setup (the configuration, the step, the calibration) and its conversions on .NET, against
-/// values worked out with the datasheet's equations and Adafruit's setting; built for the Pico, the Uno, the ESP32-C5,
-/// the CH32V003, the ESP32 and the ESP32-S3; its transfers checked on the simulated Pico's bus, against a register
-/// device that stands in for it (not an INA219: the values it reads back are not one's), and with nothing there and a
-/// device that holds the clock low (false, at once). No simulator has an INA219, so it has not measured anything yet:
-/// a board will be its first real run.
+/// How it is tested so far: its logic on .NET, its setup (the configuration, the step, the calibration) and its
+/// conversions, against the datasheet's equations and Adafruit's 32 V / 2 A setting. Builds for each chip, runs in the
+/// simulators and on a board come later.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="I2c.Write"/> and <see cref="I2c.WriteRead"/>: ChipSharp compiles what a program calls of it

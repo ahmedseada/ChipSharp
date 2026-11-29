@@ -20,13 +20,14 @@ namespace ChipSharp.Components;
 /// What it does, as Bosch's datasheets (BMP280: BST-BMP280-DS001; BME280: BST-BME280-DS002) have it. <see cref="Open"/>
 /// reads the chip id (register 0xD0: 0x58 for a BMP280, 0x56 and 0x57 for its samples, 0x60 for a BME280: many boards
 /// sold as a "BME280" carry a BMP280, and <see cref="HasHumidity"/> tells them apart), resets the chip (0xB6 to 0xE0),
-/// waits its 2 ms of start-up and for it to copy its trimming from its NVM (status 0xF3, bit 0), and reads the trimming:
-/// dig_T1 to dig_P9, 24 bytes from 0x88 (BMP280-DS table 17), and on a BME280 dig_H1 at 0xA1 and dig_H2 to dig_H6 at
-/// 0xE1 to 0xE7 (BME280-DS table 16). It sets the humidity's oversampling (ctrl_hum, 0xF2) to x1; the reset leaves
-/// the filter off. Each <see cref="Read"/> starts one measurement in forced mode (ctrl_meas, 0xF4, = 0x25: temperature
-/// and pressure x1, then the chip goes back to sleep), waits the longest it takes (6.4 ms on a BMP280, BMP280-DS table
-/// 13; 9.3 ms on a BME280, BME280-DS 9.1), then while status bit 3 (measuring) says so, and reads the results in one
-/// transfer from 0xF7 (6 bytes; 8 with the humidity), which the chip keeps from changing in between (BMP280-DS 3.9).
+/// waits its 2 ms of start-up and for it to copy its trimming from its NVM (status 0xF3, bit 0), and reads the
+/// trimming: dig_T1 to dig_P9, 24 bytes from 0x88 (BMP280-DS table 17), and on a BME280 dig_H1 at 0xA1 and dig_H2 to
+/// dig_H6 at 0xE1 to 0xE7 (BME280-DS table 16). It sets the humidity's oversampling (ctrl_hum, 0xF2) to x1; the reset
+/// leaves the filter off. Each <see cref="Read"/> starts one measurement in forced mode (ctrl_meas, 0xF4, = 0x25:
+/// temperature and pressure x1, then the chip goes back to sleep), waits the longest it takes (6.4 ms on a BMP280,
+/// BMP280-DS table 13; 9.3 ms on a BME280, BME280-DS 9.1), then while status bit 3 (measuring) says so, and reads the
+/// results in one transfer from 0xF7 (6 bytes; 8 with the humidity), which the chip keeps from changing in between
+/// (BMP280-DS 3.9).
 /// </para>
 /// <para>
 /// The results are the datasheets' own integer code, in 32 bits on every chip (no 64-bit arithmetic, so the same
@@ -38,20 +39,20 @@ namespace ChipSharp.Components;
 /// when read; a program that reads only the integers has no floating point of them.
 /// </para>
 /// <para>
-/// A struct of 52 bytes (the trimming, the results, the bus and the address) and no heap: several sensors at once (one
-/// at 0x76, one at 0x77), on a chip without a heap too. Keep it in a local or a static field that is not
+/// A struct of about 50 bytes (the trimming, the results, the bus and the address) and no heap: several sensors at once
+/// (one at 0x76, one at 0x77), on a chip without a heap too. Keep it in a local or a static field that is not
 /// <c>readonly</c>: <see cref="Open"/> and <see cref="Read"/> change it, and a copy of a <c>readonly</c> field would
-/// forget what they read. Nothing allocates and nothing stops the program: before <see cref="Open"/> (or after one
-/// that said false) <see cref="Read"/> says false, and a <see cref="Read"/> that fails (no answer, a measurement the
-/// chip skipped) says false and leaves the results as they were. <see cref="Open"/> takes about 6 ms and
-/// <see cref="Read"/> about 9 ms (12 ms on a BME280) at 100 kHz, so an interrupt handler cannot call them.
+/// forget what they read. Nothing allocates and nothing stops the program: before <see cref="Open"/> (or after one that
+/// said false) <see cref="Read"/> says false, and a <see cref="Read"/> that fails (no answer, a measurement the chip
+/// skipped) says false and leaves the results as they were. <see cref="Open"/> takes about 6 ms and <see cref="Read"/>
+/// about 9 ms (12 ms on a BME280) at 100 kHz, so an interrupt handler cannot call them.
 /// </para>
 /// <para>
-/// How it is tested: the formulas on .NET against the BMP280 datasheet's worked example (section 3.12: 25.08 °C and
-/// 100656 Pa), and the humidity against values worked out with the BME280 datasheet's formulas; built for the Pico, the
-/// Uno, the ESP32-C5, the CH32V003, the ESP32 and the ESP32-S3; run end to end with the simulators' BMP280 on the Pico,
-/// the Uno, the ESP32-C5 and the ESP32, and on the Pico's bus with nothing there and with a device that holds the
-/// clock low (false, at once). No simulator has a BME280: its humidity has run only on .NET so far.
+/// How it is tested so far: its logic on .NET, the formulas against the BMP280 datasheet's worked example (section
+/// 3.12: 25.08 °C and 100656 Pa) and against the datasheets' floating-point formulas from -40 to 85 °C, the trimming's
+/// unpacking (a negative dig_H4 and dig_H5 too), the humidity against values worked out with the BME280 datasheet's
+/// formulas, and the raws of a skipped measurement. Builds for each chip, runs in the simulators and on a board come
+/// later.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="I2c.WriteRead"/>, <see cref="I2c.Write"/> and <see cref="Timing"/>: ChipSharp compiles
@@ -75,7 +76,8 @@ public struct Bme280
     private const int CtrlMeas = 0xF4;
     private const int DataRegister = 0xF7;     // pressure, temperature (and humidity) from here on
 
-    private const int Bmp280 = 0x58;           // the ids: a BMP280, from 0x56 for its samples
+    private const int Bmp280Sample = 0x56;     // the ids: a BMP280's samples, 0x56 and 0x57; a BMP280; a BME280
+    private const int Bmp280Id = 0x58;
     private const int Bme280Id = 0x60;
     private const int ResetWord = 0xB6;
     private const int Copying = 0x01;          // status bit 0, im_update: the trimming is being copied
@@ -118,7 +120,7 @@ public struct Bme280
         }
 
         var id = bytes[0];
-        if (id != Bme280Id && (id < 0x56 || id > Bmp280))
+        if (id != Bme280Id && (id < Bmp280Sample || id > Bmp280Id))
         {
             return false;
         }

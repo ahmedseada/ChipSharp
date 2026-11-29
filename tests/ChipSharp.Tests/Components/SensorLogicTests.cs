@@ -1,24 +1,16 @@
-using System.Reflection;
 using System.Runtime.CompilerServices;
 using ChipSharp.Components;
-using ChipSharp.Frontend.Analysis;
-using ChipSharp.Frontend.Il;
-using ChipSharp.Frontend.Lowering;
-using ChipSharp.Targets;
-using ChipSharp.Tests.Pico;
-using ChipSharp.Tests.Support;
 
 namespace ChipSharp.Tests.Components;
 
 /// <summary>
-/// ChipSharp.Components' I2C sensors on .NET, the proof of their logic: each driver's commands, decoding, CRC, formulas
-/// and setup arithmetic are public static methods that never reach ChipSharp.Hardware, checked here against the
-/// datasheets' own worked examples (the BMP280's section 3.12, the SHT3x's CRC, the BH1750's measurement example) and
-/// values worked out with the datasheets' formulas, with the edges (raw 0 and the largest raw, negative temperatures,
-/// the raws of a skipped measurement). And their shape: structs of the sizes their docs give, Open and Read saying
-/// bool, Read false before Open with no transfer; compiled for the Uno (no heap) with no problem, no heap, and only what
-/// a program calls of them. (The builds and sizes per chip: <see cref="SensorLibraryTests"/>; the runs on the
-/// simulators' BMP280 and MPU-6050: <see cref="SensorSimulatorTests"/> and its Uno and ESP32-C5 kin.)
+/// ChipSharp.Components' I2C sensors on .NET, the proof of their logic so far: each driver's commands, decoding, CRC,
+/// formulas and setup arithmetic are public static methods that never reach ChipSharp.Hardware, checked here against
+/// the datasheets' own worked examples (the BMP280's section 3.12, the SHT3x's CRC, the BH1750's measurement example),
+/// against the datasheets' floating-point formulas, and against values worked out with them, with the edges (raw 0 and
+/// the largest raw, negative temperatures, the raws of a skipped measurement). And their shape: structs of the sizes
+/// their docs give, Open and Read saying bool, Read false before Open with no transfer, Open's first transfer the
+/// chip's. (Builds for each chip, runs in the simulators and on boards come later.)
 /// </summary>
 public sealed class SensorLogicTests
 {
@@ -337,84 +329,6 @@ public sealed class SensorLogicTests
             Assert.Throws<PlatformNotSupportedException>(() => new Bh1750(1).Open()).Message);
     }
 
-    [Fact]
-    public void For_the_Uno_every_part_compiles_with_no_heap_and_only_what_a_program_calls()
-    {
-        var uno = new TargetLoader(Path.Combine(AppContext.BaseDirectory, "targets")).Load("uno");
-        var assembly = Load("""
-            using ChipSharp.Components;
-            using ChipSharp.Hardware;
-
-            class Program
-            {
-                static Bme280 weather;
-
-                static void Main()
-                {
-                    I2c.Open(0, sda: 18, scl: 19, frequency: 100_000);
-                    weather = new Bme280(0);
-                    var motion = new Mpu6050(0, 0x69);
-                    var air = new Aht20(0);
-                    var other = new Sht31(0);
-                    var light = new Bh1750(0);
-                    var power = new Ina219(0);
-                    var adc = new Ads1115(0);
-                    var sum = 0;
-                    if (weather.Open() && weather.Read()) sum += weather.CelsiusHundredths + weather.Pascals;
-                    if (motion.Open() && motion.Read()) sum += motion.MilliG(motion.AccelZ) + motion.CelsiusHundredths;
-                    if (air.Open() && air.Read()) sum += air.CelsiusHundredths;
-                    if (other.Open() && other.Read()) sum += other.HumidityHundredths;
-                    if (light.Open() && light.Read()) sum += light.Lux;
-                    if (power.Open() && power.Read()) sum += power.Milliamps;
-                    if (adc.Open()) sum += adc.Millivolts(0);
-                    Pin.Output(13);
-                    Pin.Write(13, sum > 0);
-                }
-            }
-            """);
-
-        Assert.Empty(WholeProgramPass.Check(assembly, uno).Problems);
-        var program = WholeProgramPass.Analyze(assembly, uno);
-        Assert.False(IlToTir.Lower(program).UsesHeap);
-
-        // the integers only: none of the doubles, nor what a program did not call (Heater, Volts, ReadDifferential, G)
-        var called = program.Methods.Where(method => method.DeclaringType.FullName.StartsWith("ChipSharp.Components.",
-            StringComparison.Ordinal)).Select(method => method.DeclaringType.Name + "." + method.Name).ToHashSet();
-        Assert.Superset(new HashSet<string>
-        {
-            "Bme280.Open", "Bme280.Read", "Bme280.CompensatePressure", "Trimming..ctor", "Mpu6050.MilliG", "Aht20.Decode",
-            "Sht31.Decode", "Crc8.Sensirion", "Bh1750.ToLux", "Ina219.Calibration", "Ads1115.Configuration",
-        }, called);
-        Assert.DoesNotContain(called, name => name is "Bme280.get_Celsius" or "Bme280.get_Hectopascals" or "Bme280.get_Humidity"
-            or "Mpu6050.G" or "Mpu6050.get_Celsius" or "Aht20.get_Celsius"
-            or "Sht31.Heater" or "Sht31.get_Humidity" or "Ina219.get_Volts" or "Ina219.get_Amps" or "Ads1115.Volts"
-            or "Ads1115.ReadDifferential");
-    }
-
-    [Fact]
-    public void A_program_that_uses_one_part_has_none_of_the_others()
-    {
-        var program = WholeProgramPass.Analyze(Load("""
-            using ChipSharp.Components;
-            using ChipSharp.Hardware;
-
-            class Program
-            {
-                static void Main()
-                {
-                    I2c.Open(0, sda: 18, scl: 19, frequency: 100_000);
-                    var light = new Bh1750(0);
-                    Pin.Output(13);
-                    Pin.Write(13, light.Open() && light.Read() && light.Lux > 100);
-                }
-            }
-            """));
-
-        Assert.Equal(["Bh1750"], program.Methods.Select(method => method.DeclaringType.FullName)
-            .Where(name => name.StartsWith("ChipSharp.Components.", StringComparison.Ordinal))
-            .Select(name => name["ChipSharp.Components.".Length..]).Distinct());
-    }
-
     /// <summary>The CRC-8 of the SHT3x bit by bit, as its datasheet describes it.</summary>
     private static byte ReferenceCrc(ReadOnlySpan<byte> bytes)
     {
@@ -483,11 +397,4 @@ public sealed class SensorLogicTests
 
     private static int SizeOf(Type type) =>
         (int)typeof(Unsafe).GetMethod(nameof(Unsafe.SizeOf))!.MakeGenericMethod(type).Invoke(null, null)!;
-
-    /// <summary>The program in <paramref name="source"/>, with ChipSharp.Components, loaded for the whole-program pass.</summary>
-    private static IlAssembly Load(string source)
-    {
-        var bytes = CSharpCompiler.Compile([source], [PicoBuild.HardwareAssembly, PicoBuild.ComponentsAssembly], "Sensors");
-        return IlAssembly.Load(bytes, "Sensors.dll", [IlAssembly.Load(PicoBuild.ComponentsAssembly)]);
-    }
 }

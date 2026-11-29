@@ -20,8 +20,8 @@ namespace ChipSharp.Components;
 /// </para>
 /// <para>
 /// Plain C# over a span, four bits at a time with a table of 16 bytes, constant data in flash (a table of 256 would
-/// take an eighth of an Uno's RAM, where the compiler puts a table of its own making for a loop of single bits): nothing
-/// allocates, and it runs on .NET as on a chip.
+/// take an eighth of an Uno's RAM, where the compiler puts a table of its own making for a loop of single bits):
+/// nothing allocates, and it runs on .NET as on a chip.
 /// </para>
 /// </remarks>
 public static class Crc8

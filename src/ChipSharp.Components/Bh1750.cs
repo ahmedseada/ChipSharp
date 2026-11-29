@@ -20,24 +20,22 @@ namespace ChipSharp.Components;
 /// What it does, as ROHM's BH1750FVI datasheet has it ("Instruction set architecture", "Measurement procedure"):
 /// <see cref="Open"/> powers the sensor on (opcode 0x01) and starts it measuring continuously at high resolution (0x10:
 /// 1 lx, a measurement every 120 ms, at most 180 ms), then waits the 180 ms of its first measurement, before which it
-/// reads 0. Each <see cref="Read"/> reads the latest measurement, two bytes, most significant first: the count, of which
-/// a lux is 1.2 at the default measurement time (MTreg 69). <see cref="Lux"/> is the count / 1.2, rounded (the
+/// reads 0. Each <see cref="Read"/> reads the latest measurement, two bytes, most significant first: the count, of
+/// which a lux is 1.2 at the default measurement time (MTreg 69). <see cref="Lux"/> is the count / 1.2, rounded (the
 /// datasheet's example: 0x8390 is 28067 lx), 0 to 54613 lx; <see cref="ToLux"/> is the same, and runs on .NET too.
 /// </para>
 /// <para>
-/// A struct of 6 bytes and no heap: two at once (0x23 and 0x5C), on a chip without a heap too, the STM8S103's 8 KB of
-/// flash included. Keep it in a local or a static field that is not <c>readonly</c>: <see cref="Open"/> and
-/// <see cref="Read"/> change it, and a copy of a <c>readonly</c> field would forget what they read. Nothing allocates
-/// and nothing stops the program: before <see cref="Open"/> (or after one that said false) <see cref="Read"/> says
-/// false, and a <see cref="Read"/> that fails says false and leaves the count as it was. <see cref="Open"/> waits
-/// 180 ms, so an interrupt handler cannot call it; <see cref="Read"/> does not wait (one transfer, about 0.3 ms at
-/// 100 kHz).
+/// A struct of 6 bytes and no heap: two at once (0x23 and 0x5C), on a chip without a heap too. Keep it in a local or a
+/// static field that is not <c>readonly</c>: <see cref="Open"/> and <see cref="Read"/> change it, and a copy of a
+/// <c>readonly</c> field would forget what they read. Nothing allocates and nothing stops the program: before
+/// <see cref="Open"/> (or after one that said false) <see cref="Read"/> says false, and a <see cref="Read"/> that fails
+/// says false and leaves the count as it was. <see cref="Open"/> waits 180 ms, so an interrupt handler cannot call it;
+/// <see cref="Read"/> does not wait (one transfer, about 0.3 ms at 100 kHz).
 /// </para>
 /// <para>
-/// How it is tested: its opcodes and its conversion on .NET, against the datasheet's example; built for the Pico, the
-/// Uno, the ESP32-C5, the CH32V003, the STM8S103, the ESP32 and the ESP32-S3; on the Pico's simulated bus only with
-/// nothing there and with a device that holds the clock low (false, at once). No simulator has a BH1750, so it has not
-/// measured anything yet: a board will be its first real run.
+/// How it is tested so far: its logic on .NET, its opcodes and its conversion, against the datasheet's example (0x8390:
+/// 28067 lx) and the count / 1.2 for every count. Builds for each chip, runs in the simulators and on a board come
+/// later.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="I2c.Write"/>, <see cref="I2c.Read"/> and <see cref="Timing"/>: ChipSharp compiles what a
