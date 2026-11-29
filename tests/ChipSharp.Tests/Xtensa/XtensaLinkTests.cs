@@ -91,9 +91,9 @@ public sealed class XtensaLinkTests : IDisposable
             Assert.Equal(("iram", "dram", "dram", "dram", "16K"), (board.Setting("link.code"), board.Setting("link.data"),
                 board.Setting("link.constants"), board.Setting("link.dataLoad"), board.Setting("link.stack")));
             Assert.Equal("0x000637ff", board.Setting("xtensa.level1Interrupts"));
-            // the ESP32's runtime has the heap, the console, the clock and the events (wave 1); the S3's, not yet
-            Assert.Equal(board == esp32, board.HasHeap);
-            Assert.Equal(board == esp32, board.HasConsole);
+            // both chips' runtimes have the heap, the console, the clock and the events (wave 1)
+            Assert.True(board.HasHeap);
+            Assert.True(board.HasConsole);
             Assert.Equal(("esp", "esptool"), (board.Image, board.Flasher));
             Assert.Equal(".esp_app_desc", HeadSection(board));
             // from the board
@@ -106,6 +106,12 @@ public sealed class XtensaLinkTests : IDisposable
         Assert.True(esp32.HasCapability("consoleInput") && esp32.HasCapability("clock") && esp32.HasCapability("pullDown"));
         Assert.Equal(("3", "chipsharp_clear_timer_event", "7", "chipsharp_clear_pin_event"), (esp32.Setting("interrupts.timer.irq"),
             esp32.Setting("interrupts.timer.clear"), esp32.Setting("interrupts.pin.irq"), esp32.Setting("interrupts.pin.clear")));
+        // the S3's: the heap, the console on USB and UART0, its input, the clock, pulls both ways, the timer and pin
+        // events on the core's level-1 interrupts 2 and 3
+        Assert.Equal(256UL * 1024, s3.HeapSize);
+        Assert.All((string[])["consoleInput", "clock", "pullDown"], capability => Assert.True(s3.HasCapability(capability), capability));
+        Assert.Equal(("2", "chipsharp_clear_timer_event", "3", "chipsharp_clear_pin_event"), (s3.Setting("interrupts.timer.irq"),
+            s3.Setting("interrupts.timer.clear"), s3.Setting("interrupts.pin.irq"), s3.Setting("interrupts.pin.clear")));
         Assert.Equal(("0", "0x1000", "esp32", "4MB"), (esp32.Setting("esp.chipId"), esp32.Setting("esptool.offset"),
             esp32.Setting("esptool.chip"), esp32.Setting("esp.flashSize")));
         Assert.Equal(("9", "0x0", "esp32s3", "8MB"), (s3.Setting("esp.chipId"), s3.Setting("esptool.offset"),
@@ -198,7 +204,13 @@ public sealed class XtensaLinkTests : IDisposable
         Assert.True(s3Settings.DataAfterCode);
         var s3Script = LinkerScript.Write(s3, s3Settings);
         Assert.Contains("iram (rx) : ORIGIN = 0x40378000, LENGTH = 0x61700", s3Script);
-        Assert.Contains("dram (rwx) : ORIGIN = 0x3fc88000, LENGTH = 0x5d700", s3Script);
+        // the code and the variables in SRAM1's first 117.75 KB, then the heap's 256 KB, then the stack's 16 KB up to the ROM's
+        Assert.Contains("dram (rwx) : ORIGIN = 0x3fc88000, LENGTH = 0x1d700", s3Script);
+        Assert.Contains("heap (rw) : ORIGIN = 0x3fca5700, LENGTH = 0x40000", s3Script);
+        Assert.Contains("stack (rw) : ORIGIN = 0x3fce5700, LENGTH = 0x4000", s3Script);
+        // a program without objects has the heap's bytes for its code and variables
+        var s3Bare = s3.WithoutHeap();
+        Assert.Contains("dram (rwx) : ORIGIN = 0x3fc88000, LENGTH = 0x5d700", LinkerScript.Write(s3Bare, ChipSettings.Read(s3Bare)));
         Assert.Contains("    __chipsharp_code_end = .;\n  } > iram", s3Script);
         Assert.Contains("  .esp_app_desc ALIGN(ORIGIN(dram) + (__chipsharp_code_end - ORIGIN(iram)), 16) :", s3Script);
         Assert.Contains("  .rodata : ALIGN(4)", s3Script);

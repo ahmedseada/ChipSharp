@@ -39,8 +39,12 @@
     { "paths": ["src/ChipSharp.Runtime.Ch32v003/**"], "tests": ["ch32v003", "measurements:"] },
     // the RISC-V runtime's helpers are the Xtensa runtime's too
     { "paths": ["src/ChipSharp.Runtime.Riscv32/**"], "tests": ["esp32c5", "ch32v003", "riscv", "xtensa", "measurements:"] },
+    // the Xtensa runtimes: their groups, and the corpus on both boards in chipsim and QEMU (the backend suite's cases)
     { "paths": ["src/ChipSharp.Runtime.Xtensa/**", "src/ChipSharp.Runtime.Esp32/**", "src/ChipSharp.Runtime.Esp32s3/**"],
-      "tests": ["xtensa", "espimages:", "qemu", "esp32-devkitc", "esp32s3-devkitc", "ESP32s runtime defines"] },
+      "tests": ["xtensa", "espimages:", "qemu", "esp32-devkitc", "esp32s3-devkitc", "ESP32_and_ESP32_S3", "contract:"] },
+    // the peripheral layer the ESP32-C5 and the ESP32-S3 share: both chips' tests everywhere
+    { "paths": ["src/ChipSharp.Runtime.Espressif/**"], "tests": ["esp32c5", "xtensa", "espimages:", "qemu", "esp32s3-devkitc",
+        "ESP32_and_ESP32_S3", "contract:", "measurements:"] },
 
     // chipsim (the PFS154, the STM8S103, the ESP32-C5, the CH32V003, the ESP32 and ESP32-S3): by chip, its devices for every
     // chip it has
@@ -98,7 +102,8 @@
     { "paths": ["targets/chip/ch32v003.json", "targets/board/ch32v003-evt.json", "targets/arch/riscv32e.json"], "tests": ["ch32v003", "targets:"] },
     { "paths": ["targets/arch/riscv32.json"], "tests": ["esp32c5", "ch32v003", "riscv", "targets:"] },
     { "paths": ["targets/arch/xtensa.json", "targets/chip/esp32.json", "targets/chip/esp32s3.json", "targets/board/esp32-devkitc.json",
-        "targets/board/esp32s3-devkitc.json"], "tests": ["xtensa", "espimages:", "qemu", "esp32-devkitc", "esp32s3-devkitc", "targets:"] },
+        "targets/board/esp32s3-devkitc.json"], "tests": ["xtensa", "espimages:", "qemu", "esp32-devkitc", "esp32s3-devkitc", "ESP32_and_ESP32_S3",
+        "targets:", "contract:"] },
     { "paths": ["targets/board/host-c.json"], "tests": ["host-c", "cbackend:", "targets:"] },
     // the PC's target (host.json, x86_64.json) and any other: every test
     { "paths": ["targets/**"], "full": true },
@@ -125,6 +130,7 @@
     { "paths": ["examples/pfs154-*/**"], "tests": ["Pfs154ExampleTests"] },
     { "paths": ["examples/stm8-*/**"], "tests": ["Stm8ExampleTests"] },
     { "paths": ["examples/esp32c5-*/**"], "tests": ["Esp32c5ExampleTests"] },
+    { "paths": ["examples/esp32-*/**"], "tests": ["Esp32ExampleTests"] },
     { "paths": ["examples/ch32v003-*/**"], "tests": ["Ch32v003ExampleTests"] },
 
     // the sample programs: the cases that run that sample, and the tests that take every sample
@@ -147,6 +153,10 @@
     // Espressif's QEMU, the ESP32's and the ESP32-S3's simulator: its own tests, and every test that runs in it (the
     // conformance and backend cases on the two boards, "QEMU" in their names, the images it boots)
     { "paths": ["tests/ChipSharp.Tests/Qemu/**"], "tests": ["qemu", "esp32-devkitc", "esp32s3-devkitc", "espimages:"] },
+    // the ESP32's and ESP32-S3's conformance adapters (chipsim's and QEMU's): the cases on those two boards (their names
+    // carry the board, "+qemu" too) and the test of the simulators' list, not every chip's conformance cases
+    { "paths": ["tests/ChipSharp.Tests/Conformance/EspXtensaChipSimulator*.cs", "tests/ChipSharp.Tests/Conformance/QemuChipSimulator.cs"],
+      "tests": ["esp32-devkitc", "esp32s3-devkitc", "qemu", "ChipSimulatorTests"] },
     { "paths": ["tests/ChipSharp.Tests/*/**"], "tests": ["{1}:"], "users": true },
     { "paths": ["tests/ChipSharp.Tests/*Tests.cs"], "tests": ["targets:", "components:"] },
     { "paths": ["tests/**"], "full": true },

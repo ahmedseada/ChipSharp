@@ -34,7 +34,7 @@ public sealed class Esp32SimulatorTests : IDisposable
         #define TIMG_INT 0x70
         #define OUT_PIN 4
         #define IN_PIN 15
-        #define CPU_MHZ 80
+        #define CPU_MHZ 40
         /* the input's pull-up: IO MUX's FUN_WPU, as on every pad of the S3 */
         static inline void in_pull_up(void) { REG(IO_MUX(IN_PIN)) |= 1u << 8; }
         #else
@@ -266,7 +266,7 @@ public sealed class Esp32SimulatorTests : IDisposable
             int main(void)
             {
                 gpio_output(OUT_PIN);
-                /* T0: counting up at APB over 40 (ESP32: 1 MHz) or 80 (S3: 1 MHz), autoreload, an alarm at 1000 */
+                /* T0: counting up at APB (40 MHz, as the ROM leaves both) over 40: 1 MHz, autoreload, an alarm at 1000 */
                 REG(TIMG0_BASE + 0x10) = 1000; REG(TIMG0_BASE + 0x14) = 0;
                 REG(TIMG0_BASE + 0x18) = 0; REG(TIMG0_BASE + 0x1C) = 0; REG(TIMG0_BASE + 0x20) = 1;
                 REG(TIMG0_BASE + TIMG_INT) = 1;
@@ -293,7 +293,7 @@ public sealed class Esp32SimulatorTests : IDisposable
 
     [XtensaTheory]
     [InlineData("esp32", "MWDT0", 650)]
-    [InlineData("esp32s3", "MWDT0", 325)]
+    [InlineData("esp32s3", "MWDT0", 650)]
     public async Task The_watchdog_the_ROM_leaves_running_resets_the_chip(string chip, string watchdog, double milliseconds)
     {
         var program = await BuildAsync(chip, """
@@ -395,6 +395,51 @@ public sealed class Esp32SimulatorTests : IDisposable
         Assert.True(run.ExitCode == 0, run.ToString());
         Assert.Equal(["CPU clock 240 MHz"], run.After("CPU clock"));
         Assert.InRange(double.Parse(run.Lines[^1][1..11], CultureInfo.InvariantCulture) - run.Times("CPU clock")[0], 0.99, 1.1);
+    }
+
+    /// <summary>
+    /// The S3 as the ROM leaves it: on the crystal, undivided (SYSCLK_CONF's reset PRE_DIV_CNT of 1 is not applied while
+    /// CLK_DIV_EN, bit 19, is clear); a write of the register sets it, so PRE_DIV_CNT 0 stays at 40 MHz and 1 halves it.
+    /// The pin's changes, a CCOUNT loop apart, keep the time each clock gives.
+    /// </summary>
+    [XtensaTheory]
+    [InlineData("esp32s3")]
+    public async Task The_S3_starts_on_the_crystal_undivided_and_its_divider_counts_once_SYSCLK_CONF_is_written(string chip)
+    {
+        var program = await BuildAsync(chip, """
+            static void cycles(uint32_t count) { uint32_t at = ccount(); while (ccount() - at < count) {} }
+            volatile uint32_t read_at_reset, read_after;
+            int main(void)
+            {
+                gpio_output(OUT_PIN);
+                read_at_reset = REG(0x600C0060);
+                gpio_write(OUT_PIN, 1);
+                cycles(40000);                         /* 1 ms at 40 MHz */
+                gpio_write(OUT_PIN, 0);
+                REG(0x600C0060) = 0;                   /* PRE_DIV_CNT 0, SOC_CLK_SEL 0 (XTAL): still 40 MHz */
+                read_after = REG(0x600C0060);
+                cycles(40000);                         /* 1 ms */
+                gpio_write(OUT_PIN, 1);
+                REG(0x600C0060) = 1;                   /* PRE_DIV_CNT 1, applied now: 20 MHz */
+                cycles(40000);                         /* 2 ms at 20 MHz */
+                gpio_write(OUT_PIN, 0);
+                return 0;
+            }
+            """);
+
+        var run = program.RunChipsim(100);
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        Assert.Equal(["CPU clock 20 MHz"], run.After("CPU clock"));
+        var s3 = (EspXtensaChip)run.Chip;
+        Assert.Equal(0x0002_8001u, s3.Read(program.Symbols["read_at_reset"], 4));  // SOC_CLK_SEL 0, XTAL 40, PRE_DIV_CNT 1, CLK_DIV_EN 0
+        Assert.Equal(0x000A_8000u, s3.Read(program.Symbols["read_after"], 4));     // CLK_DIV_EN now set
+        var times = run.Pins.Where(p => p.Pin == "GPIO4" && p.State is "high" or "low").Select(p => p.Milliseconds).ToList();
+        Assert.Equal(5, times.Count); // low (Output), then high, low, high, low
+        Assert.InRange(times[2] - times[1], 0.99, 1.02);
+        Assert.InRange(times[3] - times[2], 0.99, 1.02);
+        Assert.InRange(times[4] - times[3], 1.99, 2.03);
+        Assert.Equal(20_000_000, s3.CpuHertz);
     }
 
     [XtensaTheory]

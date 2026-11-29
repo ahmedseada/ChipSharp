@@ -12,8 +12,9 @@ namespace ChipSharp.Tests.Conformance;
 /// pin's level reads 0, its changes are seen nowhere), nor the ADCs, PWM outputs or the devices the suite puts on the buses.
 /// The build's ELF runs as QEMU loads it, or its flash image as the ROM boots it (<see cref="XtensaQemu.OptionsFor"/>);
 /// UART0 is serial port 0 and the console, UART1 and UART2 ports 1 and 2. The S3's USB Serial/JTAG is a stub in QEMU that
-/// reads 0: while the S3's console is that port (chipsim's port 1), its console cases are chipsim's. Skipped, saying why,
-/// until the board's runtime implements the hardware contract.
+/// reads 0, but the S3's console is on UART0 too (wave 1: both of the board's USB-C ports), so QEMU runs its console cases
+/// there, as chipsim runs them on the USB port (its port 1). Skipped, saying why, until the board's runtime implements
+/// the hardware contract.
 /// </summary>
 internal sealed class QemuChipSimulator(QemuMachine machine, ChipSimulator chipsim) : ChipSimulator(machine.Target)
 {
@@ -33,11 +34,10 @@ internal sealed class QemuChipSimulator(QemuMachine machine, ChipSimulator chips
     public override string? Missing => XtensaTargets.Missing(Target);
 
     public override string? MissingFor(string test, IReadOnlyList<string> needs) =>
-        Missing ?? (!Runs(test)
-            ? $"QEMU models no GPIO, ADC, PWM or bus devices of the {Machine.Name}: this case is chipsim's."
-            : chipsim.ConsolePort != 0
-                ? $"The {Machine.Name}'s console is its USB Serial/JTAG port, a stub in QEMU that reads 0: chipsim runs its console."
-                : null);
+        Missing ?? (!Runs(test) ? $"QEMU models no GPIO, ADC, PWM or bus devices of the {Machine.Name}: this case is chipsim's." : null);
+
+    /// <summary>The console's port in QEMU: UART0 (the S3's console is on its USB port too, which QEMU does not model).</summary>
+    public override int ConsolePort => 0;
 
     public override ChipPins Pins => chipsim.Pins;
 

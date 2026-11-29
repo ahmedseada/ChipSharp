@@ -2,7 +2,7 @@
 // to UART Port" (a USB-to-UART bridge on GPIO11 TX and GPIO12 RX, through which esptool flashes the board).
 //
 // Freestanding, like esp32c5_runtime.c. 8 data bits, no parity, one stop bit; the FIFOs (128 bytes each way). The
-// console is not this port: it is the USB Serial/JTAG controller (esp32c5_usb.c), so a program has both.
+// console is not this port: it is the USB Serial/JTAG controller (espressif_usb_console.c), so a program has both.
 //
 //   ChipSharp_Runtime_UartOpen         Uart.Open: port 0 on GPIO11 and GPIO12 (the pins of its IO MUX function 0: the only
 //                                      ones; the GPIO matrix could put it on others, which this runtime does not), at a
@@ -28,10 +28,11 @@
 // 19 too, which the clear function ends.
 //
 // A port that does not exist, pins it cannot use, a speed it cannot run at, or a port used before Open stop the program
-// (chipsharp_hardware_failure, esp32c5_failures.c) with a message that says what to do.
+// (chipsharp_hardware_failure, espressif_failures.c) with a message that says what to do.
 
 #include "chipsharp_hardware.h"
 #include "esp32c5_chip.h"
+#include "espressif.h"
 
 #define PORT_COUNT 1
 #define TX_PIN ESP32C5_U0TXD_PIN
@@ -131,7 +132,7 @@ static void update(void)
 // Connects the pad to UART0's own function (IO MUX function 0 of GPIO11 and GPIO12), with its input on.
 static void select_uart(chipsharp_i32 pin)
 {
-    C5_IO_MUX(pin) = (C5_IO_MUX(pin) & ~IO_MUX_GPIO0_MCU_SEL_MASK) | IO_MUX_GPIO0_MCU_SEL(0) | IO_MUX_GPIO0_FUN_IE_MASK;
+    ESP_IO_MUX(pin) = (ESP_IO_MUX(pin) & ~IO_MUX_GPIO0_MCU_SEL_MASK) | IO_MUX_GPIO0_MCU_SEL(0) | IO_MUX_GPIO0_FUN_IE_MASK;
 }
 
 void ChipSharp_Runtime_UartOpen(chipsharp_i32 port, chipsharp_i32 tx, chipsharp_i32 rx, chipsharp_i32 baud)
@@ -186,7 +187,7 @@ void ChipSharp_Runtime_UartOpen(chipsharp_i32 port, chipsharp_i32 tx, chipsharp_
     UART0_TOUT_CONF_SYNC = UART0_TOUT_CONF_SYNC_RX_TOUT_EN_MASK | UART0_TOUT_CONF_SYNC_RX_TOUT_THRHD(RECEIVE_TIMEOUT_BITS);
     update();
 
-    unsigned int enabled = c5_interrupts_off();
+    unsigned int enabled = esp_interrupts_off();
     select_uart(tx);
     select_uart(rx);
     port0.open = 1;
@@ -194,9 +195,9 @@ void ChipSharp_Runtime_UartOpen(chipsharp_i32 port, chipsharp_i32 tx, chipsharp_
     port0.tail = 0;
     UART0_INT_CLR = 0xfffffu;
     UART0_INT_ENA = RECEIVE_INTERRUPTS;
-    c5_route(ESP32C5_IRQ_UART0, port0.watched ? C5_ID_UART_EVENT : C5_ID_UART_RECEIVE);
-    c5_clic_enable(C5_ID_UART_RECEIVE);
-    c5_interrupts_back(enabled);
+    esp_route(ESP32C5_IRQ_UART0, port0.watched ? C5_ID_UART_EVENT : C5_ID_UART_RECEIVE);
+    esp_enable(C5_ID_UART_RECEIVE);
+    esp_interrupts_back(enabled);
 }
 
 static void open_port(chipsharp_i32 port)
@@ -226,7 +227,7 @@ void ChipSharp_Runtime_UartWriteByte(chipsharp_i32 port, chipsharp_i32 value)
 chipsharp_i32 ChipSharp_Runtime_UartReadByte(chipsharp_i32 port)
 {
     open_port(port);
-    unsigned int enabled = c5_interrupts_off();
+    unsigned int enabled = esp_interrupts_off();
     chipsharp_i32 value = -1;
     if (port0.head != port0.tail)
     {
@@ -234,7 +235,7 @@ chipsharp_i32 ChipSharp_Runtime_UartReadByte(chipsharp_i32 port)
         port0.tail++;
     }
 
-    c5_interrupts_back(enabled);
+    esp_interrupts_back(enabled);
     return value;
 }
 
@@ -249,26 +250,26 @@ chipsharp_i32 ChipSharp_Runtime_UartAvailable(chipsharp_i32 port)
 void ChipSharp_Runtime_UartWatch(chipsharp_i32 port)
 {
     open_port(port);
-    unsigned int enabled = c5_interrupts_off();
+    unsigned int enabled = esp_interrupts_off();
     port0.watched = 1;
-    c5_route(ESP32C5_IRQ_UART0, C5_ID_UART_EVENT);
-    c5_route(ESP32C5_IRQ_FROM_CPU_INTR0, C5_ID_UART_EVENT);
-    c5_clic_enable(C5_ID_UART_EVENT);
+    esp_route(ESP32C5_IRQ_UART0, C5_ID_UART_EVENT);
+    esp_route(ESP32C5_IRQ_FROM_CPU_INTR0, C5_ID_UART_EVENT);
+    esp_enable(C5_ID_UART_EVENT);
     if (port0.head != port0.tail)
     {
         INTPRI_CPU_INTR_FROM_CPU_0 = 1; // bytes are waiting: the method runs at once
     }
 
-    c5_interrupts_back(enabled);
+    esp_interrupts_back(enabled);
 }
 
 void ChipSharp_Runtime_UartUnwatch(chipsharp_i32 port)
 {
     open_port(port);
-    unsigned int enabled = c5_interrupts_off();
+    unsigned int enabled = esp_interrupts_off();
     port0.watched = 0;
-    c5_route(ESP32C5_IRQ_UART0, C5_ID_UART_RECEIVE);
-    c5_route(ESP32C5_IRQ_FROM_CPU_INTR0, 0);
+    esp_route(ESP32C5_IRQ_UART0, C5_ID_UART_RECEIVE);
+    esp_route(ESP32C5_IRQ_FROM_CPU_INTR0, 0);
     INTPRI_CPU_INTR_FROM_CPU_0 = 0;
-    c5_interrupts_back(enabled);
+    esp_interrupts_back(enabled);
 }

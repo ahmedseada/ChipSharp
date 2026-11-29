@@ -30,6 +30,13 @@ public sealed class DifferentialFuzzTests : IDisposable
     /// </summary>
     public static TheoryData<int> PcSeeds => Seeds(1, 24, 105);
 
+    /// <summary>
+    /// Seeds 1-24 of <see cref="FuzzPrograms.Pc"/> on the Xtensa boards, and the ones of 1-700 that found a bug: 58, 196
+    /// and 471, a division the program's check skips, which Espressif's LLVM hoisted out of the check's block in a loop to
+    /// divide by zero, the core's IntegerDivideByZero exception (see the code generator's LlvmTrappingDivisions).
+    /// </summary>
+    public static TheoryData<int> XtensaSeeds => Seeds(1, 24, 58, 196, 471);
+
     /// <summary>Seeds 1-6 of <see cref="FuzzPrograms.Stm8"/>: integers and floats.</summary>
     public static TheoryData<int> Stm8Seeds => Seeds(1, 6);
 
@@ -49,6 +56,21 @@ public sealed class DifferentialFuzzTests : IDisposable
     {
         var source = FuzzPrograms.Make(seed, FuzzPrograms.Pc);
         foreach (var target in new[] { "host", "host-c" })
+        {
+            await PrintsWhatDotnetPrints(target, seed, source);
+        }
+    }
+
+    /// <summary>
+    /// The PC's programs, every type, on the simulated ESP32 and ESP32-S3 (the Xtensa code generator, the FPU's floats,
+    /// compiler-rt's doubles and conversions, the runtime's 64-bit division).
+    /// </summary>
+    [Xtensa.XtensaTheory]
+    [MemberData(nameof(XtensaSeeds))]
+    public async Task A_random_program_prints_on_the_simulated_ESP32_and_ESP32_S3_what_dotnet_prints(int seed)
+    {
+        var source = FuzzPrograms.Make(seed, FuzzPrograms.Pc);
+        foreach (var target in new[] { "esp32-devkitc", "esp32s3-devkitc" })
         {
             await PrintsWhatDotnetPrints(target, seed, source);
         }

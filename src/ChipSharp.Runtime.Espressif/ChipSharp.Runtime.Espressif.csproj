@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The peripheral layer Espressif's chips of one generation share (the ESP32-C5 and the ESP32-S3; later the C3 and the
+       C6): the GPIO block with its GPIO matrix and IO MUX, SYSTIMER's delays, clock and events, the console on the USB
+       Serial/JTAG controller, the failures said on the console. Each chip's runtime (esp32c5, esp32s3) adds its files to
+       its architecture's (riscv32, xtensa) and its own, with its data in its chip header -->
+  <ItemGroup>
+    <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
+    <!-- EmbeddedText, which the ARMv6-M runtime ships and the others share -->
+    <ProjectReference Include="..\ChipSharp.Runtime.ArmV6M\ChipSharp.Runtime.ArmV6M.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="espressif.h" LogicalName="espressif.h" />
+    <EmbeddedResource Include="espressif_runtime.c" LogicalName="espressif_runtime.c" />
+    <EmbeddedResource Include="espressif_events.c" LogicalName="espressif_events.c" />
+    <EmbeddedResource Include="espressif_usb_console.c" LogicalName="espressif_usb_console.c" />
+    <EmbeddedResource Include="espressif_failures.c" LogicalName="espressif_failures.c" />
+  </ItemGroup>
+</Project>

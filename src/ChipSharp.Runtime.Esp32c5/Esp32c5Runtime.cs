@@ -1,5 +1,6 @@
 using ChipSharp.Abstractions;
 using ChipSharp.Runtime.ArmV6M;
+using ChipSharp.Runtime.Espressif;
 using ChipSharp.Runtime.Riscv32;
 
 namespace ChipSharp.Runtime.Esp32c5;
@@ -7,8 +8,10 @@ namespace ChipSharp.Runtime.Esp32c5;
 /// <summary>
 /// The runtime of Espressif ESP32-C5 programs (target "esp32c5" and its boards, e.g. "esp32c5-devkitc"): the RISC-V
 /// runtime (<see cref="Riscv32Runtime"/>: the reset handler, the trap entry and its dispatch, the helpers, float math,
-/// the failure stop, and the heap and garbage collector) plus what this chip needs, which implements the hardware
-/// contract (src/ChipSharp.Runtime.Shared/chipsharp_hardware.h):
+/// the failure stop, and the heap and garbage collector), the peripheral layer it shares with the ESP32-S3
+/// (<see cref="EspressifRuntime"/>: the start-up, the pins, SYSTIMER's delays, clock and events, the console on the USB
+/// Serial/JTAG port, the failures, with this chip's data in <see cref="ChipHeaderFileName"/>), and what is this chip's
+/// alone; together they implement the hardware contract (src/ChipSharp.Runtime.Shared/chipsharp_hardware.h):
 /// <list type="bullet">
 /// <item><see cref="BootFileName"/>: <c>chipsharp_chip_boot</c>, the chip's first steps (before .data and .bss): the
 /// watchdogs the ROM leaves running stopped (the RTC watchdog, both timer groups', the super watchdog set to feed
@@ -17,17 +20,18 @@ namespace ChipSharp.Runtime.Esp32c5;
 /// image, the first bytes of the program (the target's "link.head"); the ROM ignores it.</item>
 /// <item><see cref="RegistersFileName"/>, <see cref="InterruptsFileName"/>, <see cref="PinsFileName"/>: the chip's
 /// registers, interrupt sources and pins, as ChipSharp.Chips writes them from Espressif's SVD and chips/esp32c5.json
-/// (src/ChipSharp.Chips/Generated); <see cref="ChipHeaderFileName"/> has what the runtime's C files share.</item>
-/// <item><see cref="SourceFileName"/>: chip start-up (SYSTIMER, the interrupts; the CPU's clock stays as it was found) and
-/// the runtime functions programs call: <c>ChipSharp_Runtime_Pin*</c> (GPIO0-GPIO28), <c>ChipSharp_Runtime_Delay*</c>,
-/// <c>ChipSharp_Runtime_Clock*</c> (SYSTIMER's 64-bit count), <c>ChipSharp_Runtime_Register*</c>.</item>
-/// <item><see cref="InterruptsSourceFileName"/>: the timer and pin events of the program's <c>[Interrupt]</c> methods
-/// (<c>ChipSharp_Runtime_Timer*</c>, <c>ChipSharp_Runtime_Pin*Watch</c>), and the functions that clear them, which the
-/// target's "interrupts" table names.</item>
-/// <item><see cref="UsbFileName"/>: the console, the devkit's USB Serial/JTAG port (Console.Write, Console.Read, the
-/// failure messages); <see cref="ConsoleFileName"/> makes the text, shared with the other runtimes.</item>
+/// (src/ChipSharp.Chips/Generated); <see cref="ChipHeaderFileName"/> has what the runtime's C files share, and the chip's
+/// half of the shared layer: GPIO0-GPIO28 in one bank, the CLIC ids the interrupts go to, the RISC-V core's interrupts
+/// off and on, SYSTIMER's clocks in PCR.</item>
+/// <item>The shared layer's files (<see cref="EspressifRuntime.FileNames"/>): chip start-up (SYSTIMER, the interrupts; the
+/// CPU's clock stays as it was found), <c>ChipSharp_Runtime_Pin*</c>, <c>ChipSharp_Runtime_Delay*</c>,
+/// <c>ChipSharp_Runtime_Clock*</c> (SYSTIMER's 64-bit count), <c>ChipSharp_Runtime_Register*</c>; the timer and pin events
+/// of the program's <c>[Interrupt]</c> methods and the functions that clear them, which the target's "interrupts" table
+/// names; the console, the devkit's USB Serial/JTAG port (Console.Write, Console.Read, the failure messages;
+/// <see cref="ConsoleFileName"/> makes the text, shared with the other runtimes); what the program does where .NET would
+/// throw, said on the console.</item>
+/// <item><see cref="SourceFileName"/>: the wait for an interrupt on this RISC-V core (the shared layer's esp_sleep).</item>
 /// <item><see cref="UartFileName"/>: UART0 (ChipSharp.Hardware's Uart) with a receive buffer, and the uart event.</item>
-/// <item><see cref="FailuresFileName"/>: what the program does where .NET would throw, said on the console.</item>
 /// <item><see cref="I2cFileName"/>, <see cref="SpiFileName"/>, <see cref="AdcFileName"/>, <see cref="PwmFileName"/>: the
 /// I2C controller, GP-SPI2, the SAR ADC1 (one-shot) and the LEDC, as ChipSharp.Hardware's I2c, Spi, Adc and Pwm, with the
 /// pins through the GPIO matrix (<see cref="BusHeaderFileName"/> has what they share).</item>
@@ -70,22 +74,13 @@ public sealed class Esp32c5Runtime : IArchRuntime, ILiveLoaderRuntime
     /// <summary>What the runtime's C files share: the interrupt routing and its helpers.</summary>
     public const string ChipHeaderFileName = "esp32c5_chip.h";
 
-    /// <summary>The C file with the chip's start-up (SYSTIMER, the interrupts) and the pins, delays, clock and registers.</summary>
+    /// <summary>The C file with the wait for an interrupt on the chip's RISC-V core.</summary>
     public const string SourceFileName = "esp32c5_runtime.c";
-
-    /// <summary>The C file with the events of <c>[Interrupt]</c> methods: the timer (alarm 1) and pin changes.</summary>
-    public const string InterruptsSourceFileName = "esp32c5_interrupts.c";
-
-    /// <summary>The C file with the console on the USB Serial/JTAG port, and Console.Read.</summary>
-    public const string UsbFileName = "esp32c5_usb.c";
 
     /// <summary>The C file with UART0 (Uart) and the uart event.</summary>
     public const string UartFileName = "esp32c5_uart.c";
 
-    /// <summary>The C file with what the program does where .NET would throw, said on the console.</summary>
-    public const string FailuresFileName = "esp32c5_failures.c";
-
-    /// <summary>What the files of the buses and the analog parts share: the crystal's speed, pins through the GPIO matrix.</summary>
+    /// <summary>What the files of the buses and the analog parts share: the crystal's speed (the GPIO matrix is the shared layer's).</summary>
     public const string BusHeaderFileName = "esp32c5_bus.h";
 
     /// <summary>The C file with the I2C controller (I2c).</summary>
@@ -111,9 +106,10 @@ public sealed class Esp32c5Runtime : IArchRuntime, ILiveLoaderRuntime
     public string Name => "esp32c5";
 
     /// <summary>
-    /// The RISC-V start-up and helpers (with the heap, for a target with one), the chip's first steps and its registers, its
-    /// own start-up and runtime functions, the console, the text of floats, the failures, UART0 and the events' functions
-    /// (the linker leaves out of a program what it does not use; the events' handlers, only the program's own entries).
+    /// The RISC-V start-up and helpers (with the heap, for a target with one), the chip's first steps and its registers, the
+    /// shared Espressif layer (start-up, pins, time, the events' functions, the console, the failures) with the chip's data,
+    /// the text of floats, UART0, the buses and the analog parts (the linker leaves out of a program what it does not use;
+    /// the events' handlers, only the program's own entries).
     /// </summary>
     public RuntimeSources Startup(TargetDescription target)
     {
@@ -125,8 +121,8 @@ public sealed class Esp32c5Runtime : IArchRuntime, ILiveLoaderRuntime
         [
             .. riscv32,
             Source(RegistersFileName), Source(InterruptsFileName), Source(PinsFileName), Source(ChipHeaderFileName),
-            Source(BootFileName), Source(AppDescFileName), Source(SourceFileName), Source(InterruptsSourceFileName), Source(UsbFileName),
-            Source(UartFileName), Source(FailuresFileName), Source(ConsoleFileName),
+            .. EspressifRuntime.Sources(ChipHeaderFileName),
+            Source(BootFileName), Source(AppDescFileName), Source(SourceFileName), Source(UartFileName), Source(ConsoleFileName),
             Source(BusHeaderFileName), Source(I2cFileName), Source(SpiFileName), Source(AdcFileName), Source(PwmFileName),
             .. riscv32.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
         ]);

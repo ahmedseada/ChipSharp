@@ -14,11 +14,20 @@
 //   2. Core 1 stays where the ROM leaves it: in reset (SYSTEM_CORE_1_CONTROL_0's RESETING) with its clock off
 //      (CLKGATE_EN), which ESP-IDF's start_other_core undoes to start it; set again here, in case a debugger or a
 //      program before this one let it run.
+//   3. The CPU runs from the 40 MHz crystal, undivided, APB with it, however the program was started: as ESP-IDF's
+//      rtc_clk_cpu_freq_to_xtal switches it (esp_hw_support's port/esp32s3/rtc_clk.c; clk_ll_cpu_set_divider, then
+//      clk_ll_cpu_set_src), SYSTEM_SYSCLK_CONF's PRE_DIV_CNT 0 first (the crystal over 1), then SOC_CLK_SEL 0
+//      (XTAL_CLK). The ROM leaves it there already (SYSCLK_CONF as the reset leaves it: SOC_CLK_SEL 0, and PRE_DIV_CNT
+//      1 not applied while CLK_DIV_EN is clear, which a write of the register sets); ESP-IDF's second-stage bootloader
+//      leaves it on the PLL at 80 MHz (soc.h CPU_CLK_FREQ_MHZ_BTLD). The PLL keeps running (the USB Serial/JTAG PHY's
+//      48 MHz comes from it), and the digital supply's voltage is left as found (a higher one than the crystal needs is
+//      safe). SYSTIMER and the console's UART0 run from the crystal anyway; the timer groups' watchdogs and anything
+//      else on APB now see 40 MHz whoever booted.
 //
 // The same steps serve behind ESP-IDF's second-stage bootloader, which has already switched off the flash boot
 // protection, may run the RTC watchdog itself (CONFIG_BOOTLOADER_WDT_ENABLE) and has the super watchdog feed itself.
-// The CPU's clock stays as it was found; the interrupts stay masked: the chip's runtime turns them on in
-// chipsharp_chip_init. No ROM function is called, here or later.
+// The interrupts stay masked: the chip's runtime turns them on in chipsharp_chip_init. No ROM function is called, here
+// or later.
 
 #include "esp32s3_registers.h"
 
@@ -48,4 +57,8 @@ void chipsharp_chip_boot(void)
     // core 1 held in reset, its clock off
     SYSTEM_CORE_1_CONTROL_0 |= SYSTEM_CORE_1_CONTROL_0_CONTROL_CORE_1_RESETING_MASK;
     SYSTEM_CORE_1_CONTROL_0 &= ~SYSTEM_CORE_1_CONTROL_0_CONTROL_CORE_1_CLKGATE_EN_MASK;
+
+    // the CPU on the crystal, undivided: the divider first, then the source
+    SYSTEM_SYSCLK_CONF = (SYSTEM_SYSCLK_CONF & ~SYSTEM_SYSCLK_CONF_PRE_DIV_CNT_MASK) | SYSTEM_SYSCLK_CONF_PRE_DIV_CNT(0);
+    SYSTEM_SYSCLK_CONF = (SYSTEM_SYSCLK_CONF & ~SYSTEM_SYSCLK_CONF_SOC_CLK_SEL_MASK) | SYSTEM_SYSCLK_CONF_SOC_CLK_SEL(0);
 }

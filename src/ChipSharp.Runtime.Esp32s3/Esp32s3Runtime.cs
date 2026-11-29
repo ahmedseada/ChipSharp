@@ -1,5 +1,6 @@
 using ChipSharp.Abstractions;
 using ChipSharp.Runtime.ArmV6M;
+using ChipSharp.Runtime.Espressif;
 using ChipSharp.Runtime.Xtensa;
 
 namespace ChipSharp.Runtime.Esp32s3;
@@ -7,20 +8,36 @@ namespace ChipSharp.Runtime.Esp32s3;
 /// <summary>
 /// The runtime of Espressif ESP32-S3 programs (target "esp32s3" and its boards, e.g. "esp32s3-devkitc"): the Xtensa runtime
 /// (<see cref="XtensaRuntime"/>: the vectors with the window handlers, the level-1 interrupt and exception entry and its
-/// dispatch, the reset handler, the helpers, float math, the failure stop) plus what this chip needs, which implements
-/// the hardware contract (src/ChipSharp.Runtime.Shared/chipsharp_hardware.h):
+/// dispatch, the reset handler, the helpers, float math, the failure stop, the heap and garbage collector), the peripheral
+/// layer it shares with the ESP32-C5 (<see cref="EspressifRuntime"/>: the start-up, the pins, SYSTIMER's delays, clock
+/// and events, the console on the USB Serial/JTAG port, the failures, with this chip's data in
+/// <see cref="ChipHeaderFileName"/>), and what is this chip's alone; together they implement the hardware contract
+/// (src/ChipSharp.Runtime.Shared/chipsharp_hardware.h):
 /// <list type="bullet">
 /// <item><see cref="BootFileName"/>: <c>chipsharp_chip_boot</c>, the chip's first steps (before .data and .bss): the
-/// watchdogs the ROM leaves running stopped, and core 1 kept in reset.</item>
+/// watchdogs the ROM leaves running stopped, core 1 kept in reset, and the CPU on the 40 MHz crystal (where the ROM leaves
+/// it; ESP-IDF's bootloader leaves it on the PLL at 80 MHz).</item>
 /// <item><see cref="AppDescFileName"/>: the 256-byte <c>esp_app_desc_t</c> that opens the image's lowest-addressed segment
 /// (the target's "link.head", first in DRAM), which makes the image an app ESP-IDF's bootloader starts; the ROM ignores it.</item>
 /// <item><see cref="RegistersFileName"/>, <see cref="InterruptsFileName"/>, <see cref="PinsFileName"/>: the chip's
 /// registers, interrupt sources and pins, as ChipSharp.Chips writes them from Espressif's SVD and chips/esp32s3.json
 /// (src/ChipSharp.Chips/Generated).</item>
+/// <item><see cref="ChipHeaderFileName"/>: what the runtime's C files share, and the chip's half of the shared layer:
+/// GPIO 0-21 and 26-48 in two banks, the core interrupts the interrupt matrix routes the sources to (level 1, external,
+/// level-triggered), the Xtensa core's interrupts off and on (PS.INTLEVEL, INTENABLE) and its wait (WAITI), SYSTIMER's
+/// clock in SYSTEM_PERIP_CLK_EN0.</item>
+/// <item>The shared layer's files (<see cref="EspressifRuntime.FileNames"/>): chip start-up (no interrupt the boot left,
+/// SYSTIMER, interrupts on; the CPU's clock stays as it was found), <c>ChipSharp_Runtime_Pin*</c>,
+/// <c>ChipSharp_Runtime_Delay*</c>, <c>ChipSharp_Runtime_Clock*</c> (SYSTIMER's 64-bit count),
+/// <c>ChipSharp_Runtime_Register*</c>; the timer and pin events and the functions that clear them; the console
+/// (Console.Write, Console.Read, the failure messages) on the USB Serial/JTAG port and, as this chip's header says, on
+/// UART0 too (<see cref="ConsoleFileName"/> makes the text, shared with the other runtimes).</item>
+/// <item><see cref="UartFileName"/>: UART0, the console's second port: 115200 baud from the crystal, set up on its first
+/// use; the devkit's "UART" port.</item>
 /// </list>
-/// The program runs from SRAM1, where the ROM loads it (the code at its instruction-bus addresses, the rest at its data-bus ones): the image at flash offset 0x0, every segment loaded where it runs, its entry <c>chipsharp_reset</c>
-/// (targets/chip/esp32s3.json says how and why). The pins, the clock, the console and the rest of the contract come with
-/// the runtime of the milestone's wave 1.
+/// The program runs from SRAM1, where the ROM loads it (the code at its instruction-bus addresses, the rest at its
+/// data-bus ones): the image at flash offset 0x0, every segment loaded where it runs, its entry <c>chipsharp_reset</c>
+/// (targets/chip/esp32s3.json says how and why).
 /// </summary>
 public sealed class Esp32s3Runtime : IArchRuntime
 {
@@ -39,18 +56,40 @@ public sealed class Esp32s3Runtime : IArchRuntime
     /// <summary>The chip's pins, their IO MUX functions, the GPIO ports' registers.</summary>
     public const string PinsFileName = "esp32s3_pins.h";
 
+    /// <summary>What the runtime's C files share, and the chip's data for the shared layer.</summary>
+    public const string ChipHeaderFileName = "esp32s3_chip.h";
+
+    /// <summary>The C file with UART0 as the console's second port.</summary>
+    public const string UartFileName = "esp32s3_uart.c";
+
+    /// <summary>The C file with Console.Write and Console.WriteLine, shared with the other runtimes (src/ChipSharp.Runtime.Shared).</summary>
+    public const string ConsoleFileName = "chipsharp_console.c";
+
+    /// <summary>The C file that writes floats and doubles as .NET does, shared with the other runtimes.</summary>
+    public const string FloatTextFileName = "chipsharp_float_text.c";
+
     private readonly XtensaRuntime _xtensa = new();
 
     public string Name => "esp32s3";
 
-    /// <summary>The Xtensa start-up and helpers (with the heap, for a target with one), the chip's first steps and its headers.</summary>
+    /// <summary>
+    /// The Xtensa start-up and helpers (with the heap, for a target with one), the chip's first steps and its headers, the
+    /// shared Espressif layer with the chip's data, the console's text, the text of floats and UART0 (the linker leaves
+    /// out of a program what it does not use; the events' handlers, only the program's own entries).
+    /// </summary>
     public RuntimeSources Startup(TargetDescription target)
     {
         ArgumentNullException.ThrowIfNull(target);
+        CheckClock(target);
+        // with a heap, the Xtensa runtime has the text of floats already (strings need it)
+        var xtensa = _xtensa.Startup(target).Files;
         return new RuntimeSources(
         [
-            .. _xtensa.Startup(target).Files,
-            Source(RegistersFileName), Source(InterruptsFileName), Source(PinsFileName), Source(BootFileName), Source(AppDescFileName),
+            .. xtensa,
+            Source(RegistersFileName), Source(InterruptsFileName), Source(PinsFileName), Source(ChipHeaderFileName),
+            .. EspressifRuntime.Sources(ChipHeaderFileName),
+            Source(BootFileName), Source(AppDescFileName), Source(UartFileName), Source(ConsoleFileName),
+            .. xtensa.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
         ]);
     }
 
@@ -59,6 +98,29 @@ public sealed class Esp32s3Runtime : IArchRuntime
 
     /// <summary>The Xtensa runtime's: nothing.</summary>
     public RuntimeSources Atomics(TargetDescription target) => _xtensa.Atomics(target);
+
+    /// <summary>The crystal's frequency, the CPU's clock the start-up sets: the one "clockHz" the runtime takes.</summary>
+    public const long CrystalHertz = 40_000_000;
+
+    /// <summary>
+    /// Stops the build unless <paramref name="target"/>'s "clockHz" is <see cref="CrystalHertz"/>: the start-up puts the
+    /// CPU on the crystal, undivided (where the ROM leaves it; ESP-IDF's bootloader leaves it on the PLL at 80 MHz), and
+    /// raises it to no PLL frequency, which takes ESP-IDF's rtc_clk_cpu_freq_set_config (the BBPLL's configuration over the
+    /// analog I2C, and for 240 MHz the digital core's voltage raised first: esp_hw_support's port/esp32s3/rtc_clk.c), not
+    /// tried on a board. Its time does not depend on the CPU's clock (SYSTIMER counts from the crystal).
+    /// </summary>
+    public static void CheckClock(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        var text = target.Setting("clockHz") ?? throw new ChipSharpException(
+            $"Target '{target.Name}': 'clockHz' is missing: the CPU's clock the board runs at, {CrystalHertz} (the crystal, as " +
+            "the ROM leaves it).");
+        if (text != CrystalHertz.ToString(System.Globalization.CultureInfo.InvariantCulture))
+        {
+            throw new ChipSharpException($"Target '{target.Name}': 'clockHz' is \"{text}\"; the esp32s3 runtime runs the CPU at " +
+                $"{CrystalHertz} (the crystal, as the ROM leaves it and its start-up sets it) and raises it to no PLL frequency.");
+        }
+    }
 
     /// <summary>One of this runtime's source files by name, e.g. <see cref="BootFileName"/>.</summary>
     public static GeneratedFile Source(string fileName) => new(fileName, EmbeddedText.Read(typeof(Esp32s3Runtime), fileName));

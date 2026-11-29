@@ -142,6 +142,8 @@ public sealed class LlvmCodeGenerator : ICodeGenerator
         var intrinsics = new SortedSet<string>(StringComparer.Ordinal);
         var stackChecks = LlvmStackChecks.Find(module, target, types.Layout);
         var forgetRegisters = LlvmCollectCalls.ForgetRegisters(target);
+        var trappingDivisions = LlvmTrappingDivisions.Trap(target);
+        var isXtensa = (target.Triple ?? "").StartsWith("xtensa", StringComparison.Ordinal);
         var isAvr = LlvmTypes.IsAvr(target);
         var alignsArrays = !target.HasCapability("unalignedAccess");
         foreach (var function in module.Functions.Where(f => f.Kind == TirFunctionKind.Defined))
@@ -152,7 +154,9 @@ public sealed class LlvmCodeGenerator : ICodeGenerator
                 Flash = flash,
                 ChecksStack = stackChecks.Contains(function),
                 ForgetRegisters = forgetRegisters,
-                HasFrame = isAvr && LlvmAvrCalls.NeedsFrame(function, types),
+                TrappingDivisions = trappingDivisions,
+                ClearsNegativeZero = isXtensa,
+                HasFrame =isAvr && LlvmAvrCalls.NeedsFrame(function, types),
                 IsAvr = isAvr,
                 StaysOutOfLine = isAvr && LlvmAvrCalls.StaysOutOfLine(function),
                 AlignsArrays = alignsArrays,

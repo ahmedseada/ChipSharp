@@ -13,8 +13,42 @@
   "image": "esp",
   "flasher": "esptool",
   "esp": { "flashSize": "8MB" },
-  // the CPU's clock: the crystal's 40 MHz, as the ROM leaves it after a power-on reset (targets/chip/esp32s3.json)
+  // the CPU's clock: the crystal's 40 MHz, as the ROM leaves it after a power-on reset and the start-up sets it whoever
+  // started the program (ESP-IDF's bootloader leaves the PLL's 80 MHz: targets/chip/esp32s3.json). The build takes no
+  // other value: the runtime raises the CPU to no PLL frequency
   "clockHz": 40000000,
+  "pinFunctions": {
+    // The pins a program may use as plain pins and watch: chipsharp check holds the pins a program gives as constants to
+    // these (the runtime takes any of GPIO 0-21 and 26-48). Sources: the ESP32-S3 datasheet (documentation.espressif.com/
+    // esp32-s3_datasheet_en.pdf: the pin overview, the IO MUX functions, the strapping pins), the ESP32-S3-WROOM-1
+    // datasheet (the module's pins: IO26-IO32 are its flash's, not brought out; "In module variants that have embedded
+    // OSPI PSRAM, i.e., that embed ESP32-S3R8, pins IO35, IO36, and IO37 connect to the Octal SPI PSRAM and are not
+    // available for other uses"; IO33 and IO34 are not brought out either) and the DevKitC-1 user guide (header pins J1
+    // and J3).
+    //
+    // The rule, safe for every DevKitC-1 (N8, N8R2, N8R8, N16R8, N32R8V): GPIO 26 to 37 are never a program's, whatever
+    // the module: 26-32 the SPI flash's (SPICS1, SPIHD, SPIWP, SPICS0, SPICLK, SPIQ, SPID), 33-37 the octal PSRAM's
+    // (SPIIO4-SPIIO7, SPIDQS) on the R8 modules, this board's N8R8 among them. Left out too, because a program that used
+    // them would break the board:
+    //   GPIO19, GPIO20   USB_D- and USB_D+: the USB Serial/JTAG port, the console's and a way to flash
+    //   GPIO43, GPIO44   U0TXD and U0RXD, which the board's USB-to-UART bridge is on (the "UART" port): the console's
+    //                    second port
+    // Everything else is free for plain I/O, with these caveats (a strapping pin is read at reset, so what is connected to
+    // it must not hold it at a level that picks another boot mode, or the program is not what starts):
+    //   GPIO0            strapping (boot mode: low at reset is the download mode) and the board's Boot button: read it
+    //                    freely, but an output would fight the button
+    //   GPIO3            strapping (the JTAG signal source, with the eFuses)
+    //   GPIO45           strapping (VDD_SPI's voltage: high at reset makes it 1.8 V, which this module's 3.3 V flash does
+    //                    not run on)
+    //   GPIO46           strapping (the boot mode with GPIO0, and the ROM's messages)
+    //   GPIO15, GPIO16   XTAL_32K_P and _N: free, as the board has no 32 kHz crystal
+    //   GPIO39-GPIO42    MTCK, MTDO, MTDI, MTMS: the JTAG pins only when the eFuses select pad JTAG (JTAG is on USB by
+    //                    default)
+    //   GPIO38, GPIO48   the board's RGB LED (a WS2812) on v1.1 and v1.0 of the board: a pin that drives it sends it
+    //                    colors (see "pins" below)
+    "pin": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 21, 38, 39, 40, 41, 42, 45, 46, 47, 48],
+    "pinEvent": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 21, 38, 39, 40, 41, 42, 45, 46, 47, 48]
+  },
   "pins": {
     // the board's one LED is an addressable RGB LED, not a pin an output turns on: a program sends it colors (24 bits,
     // timed pulses); GPIO 38 on v1.1 of the board (the user guide's pin layout), GPIO 48 on v1.0
