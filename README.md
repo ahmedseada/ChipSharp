@@ -979,7 +979,11 @@ chipsim esp32c5 chipsharp-output\esp32c5-devkitc\Esp32c5Blink.bin --ms 1600  # o
   esptool's memory map gives them the same types, then in address order); `Name.bin` adds the mapped segments. Two segments that are the same memory seen from the data and the instruction bus (the S3's
   D/IRAM, the ESP32's SRAM1) are a build error. A tiny program for each chip (esp-clang) is checked against the real
   esptool (`elf2image`, `image-info`) and booted from a whole flash image (`merge-bin`) by the chip's own ROM in
-  Espressif's QEMU, which ships the ROMs and no ESP-IDF bootloader. `chipsharp flash` runs `esptool --chip esp32 ...
+  Espressif's QEMU, which ships the ROMs and no ESP-IDF bootloader. `Name.bin` is verified booting in that QEMU through
+  ESP-IDF's own second-stage bootloader (prebuilt: espflash 4.7.0's, ESP-IDF v6.1, and the arduino-esp32 3.3.13 core's,
+  v5.5.6): it checks the app at `0x10000`, loads it and starts the program, and refuses one built for a later chip or
+  eFuse block revision. Wokwi itself was not run (it needs an account).
+  `chipsharp flash` runs `esptool --chip esp32 ...
   write-flash 0x1000 Name.rom.bin` on the ESP32-DevKitC's UART bridge (CP2102N `10C4:EA60`, CH340 `1A86:7523`, CH9102,
   CH343: the ESP32 has no USB of its own; its reset button is EN) and `esptool --chip esp32s3 ... write-flash 0x0
   Name.rom.bin` on the ESP32-S3-DevKitC-1's USB Serial/JTAG (`303A:1001`), else its UART bridge (reset: RST); a board

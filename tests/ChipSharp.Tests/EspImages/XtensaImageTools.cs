@@ -35,7 +35,78 @@ internal static class XtensaImageTools
         ? $"Espressif's clang and ld.lld for Xtensa were not found (in {EspClang})."
         : null;
 
+    /// <summary>
+    /// Prebuilt ESP-IDF second-stage bootloaders, one folder per source and chip (<see cref="IdfBootloader.File"/>), and
+    /// ESP-IDF's single-app partition table made by its gen_esp32part.py (<see cref="PartitionTable"/>). Vendor binaries,
+    /// not in the repository: README.txt there says where each came from.
+    /// </summary>
+    public const string IdfBootloaders = @"D:\Tools\esp-idf-bootloaders";
+
+    /// <summary>ESP-IDF's partitions_singleapp.csv as a table: nvs, phy_init, and a factory app at 0x10000 (1 MB).</summary>
+    public static string PartitionTable => Path.Combine(IdfBootloaders, "partitions-singleapp.bin");
+
+    public static string? MissingBootloaders =>
+        IdfBootloader.All.SelectMany(bootloader => new[] { bootloader.File("esp32"), bootloader.File("esp32s3") })
+            .Append(PartitionTable).FirstOrDefault(path => !File.Exists(path)) is { } missing
+            ? $"ESP-IDF's prebuilt bootloaders and partition table were not found ({missing}; see {IdfBootloaders}\\README.txt)."
+            : null;
+
     private static string? Existing(string path) => File.Exists(path) ? path : null;
+
+    /// <summary>
+    /// Boots <paramref name="flash"/> in QEMU's machine for the chip (esp32, esp32s3) until UART0 has said one of
+    /// <paramref name="until"/> (30 s at most), and returns what it said.
+    /// </summary>
+    public static string Boot(string chip, string flash, params string[] until)
+    {
+        var start = new ProcessStartInfo(Qemu!)
+        {
+            RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true, UseShellExecute = false,
+            CreateNoWindow = true,
+        };
+        foreach (var argument in new[] { "-nographic", "-machine", chip, "-drive", $"file={flash},if=mtd,format=raw", "-serial", "mon:stdio" })
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        var printed = new StringBuilder();
+        using var process = Process.Start(start)!;
+        process.OutputDataReceived += (_, e) => { lock (printed) { printed.AppendLine(e.Data); } };
+        process.ErrorDataReceived += (_, e) => { lock (printed) { printed.AppendLine(e.Data); } };
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
+        var clock = Stopwatch.StartNew();
+        try
+        {
+            while (clock.Elapsed < TimeSpan.FromSeconds(30) && !process.HasExited)
+            {
+                lock (printed)
+                {
+                    var text = printed.ToString();
+                    if (until.Any(expected => text.Contains(expected, StringComparison.Ordinal)))
+                    {
+                        break;
+                    }
+                }
+
+                Thread.Sleep(50);
+            }
+        }
+        finally
+        {
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+            }
+
+            process.WaitForExit();
+        }
+
+        lock (printed)
+        {
+            return printed.ToString();
+        }
+    }
 
     /// <summary>Runs a program and returns its exit code and what it printed (both streams).</summary>
     public static (int ExitCode, string Output) Run(string program, IEnumerable<string> arguments, string? folder = null)
@@ -56,6 +127,30 @@ internal static class XtensaImageTools
         process.WaitForExit();
         return (process.ExitCode, output + error.Result);
     }
+}
+
+/// <summary>
+/// A prebuilt ESP-IDF second-stage bootloader in <see cref="XtensaImageTools.IdfBootloaders"/>: <paramref name="Name"/> is
+/// its folder, <paramref name="IdfVersion"/> the ESP-IDF version its banner names (and its bytes hold), and
+/// <paramref name="LogsInfo"/> whether it logs at INFO (what it loads) or errors only.
+/// </summary>
+internal sealed record IdfBootloader(string Name, string IdfVersion, bool LogsInfo)
+{
+    /// <summary>espflash 4.7.0's (espflash/resources/bootloaders: ESP-IDF release/v6.1, its default sdkconfig).</summary>
+    public static IdfBootloader Espflash { get; } = new("espflash-4.7.0", "v6.1-829-g9a97f6c54ec", LogsInfo: true);
+
+    /// <summary>
+    /// The arduino-esp32 core 3.3.13's (esp32-libs' bootloader_dio_40m.elf, esp32s3-libs' bootloader_dio_80m.elf, made
+    /// into images by esptool elf2image as the core's platform.txt does: ESP-IDF v5.5, CONFIG_BOOTLOADER_LOG_LEVEL_ERROR).
+    /// </summary>
+    public static IdfBootloader Arduino { get; } = new("arduino-esp32-3.3.13", "v5.5.6-436-ga45de8ccca1", LogsInfo: false);
+
+    public static IReadOnlyList<IdfBootloader> All { get; } = [Espflash, Arduino];
+
+    public static IdfBootloader Named(string name) => All.Single(bootloader => bootloader.Name == name);
+
+    /// <summary>The bootloader's image for <paramref name="chip"/> (esp32, esp32s3).</summary>
+    public string File(string chip) => Path.Combine(XtensaImageTools.IdfBootloaders, Name, chip, "bootloader.bin");
 }
 
 /// <summary>A chip the tests build tiny programs for: esp-clang's -mcpu, UART0's FIFO, the RAM the program loads into.</summary>
@@ -124,8 +219,9 @@ internal sealed record XtensaTestChip(EspChip Chip, string Cpu, uint Uart0, (uin
     /// the start of DRAM, a message after it, and code in IRAM that writes the message to UART0's FIFO, waiting for the
     /// FIFO to empty before each byte, then loops for ever. Its labels are global: the integrated assembler writes the
     /// addend of a local label's address into the word, which ld.lld for Xtensa does not add (it takes the relocation's).
+    /// The description's eFuse block revisions are 0 up to 65535 (none), or from <paramref name="minEfuseBlockRevision"/>.
     /// </summary>
-    public string Assembly(string message) => $$"""
+    public string Assembly(string message, ushort minEfuseBlockRevision = 0) => $$"""
             .section .esp_app_desc, "aw"
             .global esp_app_desc
         esp_app_desc:
@@ -142,7 +238,7 @@ internal sealed record XtensaTestChip(EspChip Chip, string Cpu, uint Uart0, (uin
             .ascii "ChipSharp"
             .space 23
             .space 32
-            .short 0
+            .short {{minEfuseBlockRevision}}
             .short 65535
             .byte 16
             .space 3
@@ -198,14 +294,14 @@ internal sealed record XtensaTestChip(EspChip Chip, string Cpu, uint Uart0, (uin
         """;
 
     /// <summary>Builds <see cref="Assembly"/> with esp-clang and ld.lld into <paramref name="folder"/>; the .elf's path.</summary>
-    public string BuildElf(string folder, string name, string message)
+    public string BuildElf(string folder, string name, string message, ushort minEfuseBlockRevision = 0)
     {
         Directory.CreateDirectory(folder);
         var source = Path.Combine(folder, name + ".S");
         var script = Path.Combine(folder, name + ".ld");
         var obj = Path.Combine(folder, name + ".o");
         var elf = Path.Combine(folder, name + ".elf");
-        File.WriteAllText(source, Assembly(message), Encoding.ASCII);
+        File.WriteAllText(source, Assembly(message, minEfuseBlockRevision), Encoding.ASCII);
         File.WriteAllText(script, LinkerScript, Encoding.ASCII);
 
         var (compiled, said) = XtensaImageTools.Run(XtensaImageTools.Clang!, ["--target=xtensa-esp-elf", $"-mcpu={Cpu}", "-c", source, "-o", obj]);
@@ -250,6 +346,26 @@ public sealed class XtensaQemuTheoryAttribute : TheoryAttribute
         else if (XtensaImageTools.Qemu is null)
         {
             Skip = "Espressif's QEMU (qemu-system-xtensa) was not found (D:\\Tools\\esp-qemu, the PATH).";
+        }
+    }
+}
+
+/// <summary>
+/// A test that boots an ESP-IDF app in Espressif's QEMU behind ESP-IDF's own bootloader; skipped without QEMU, esp-clang,
+/// esptool or the prebuilt bootloaders (<see cref="XtensaImageTools.IdfBootloaders"/>).
+/// </summary>
+[XunitTestCaseDiscoverer("ChipSharp.Tests.Support.OwnCollectionTheoryDiscoverer", "ChipSharp.Tests")]
+public sealed class XtensaBootloaderTheoryAttribute : TheoryAttribute
+{
+    public XtensaBootloaderTheoryAttribute()
+    {
+        if (new XtensaQemuTheoryAttribute().Skip is { } reason)
+        {
+            Skip = reason;
+        }
+        else if (XtensaImageTools.MissingBootloaders is { } missing)
+        {
+            Skip = missing;
         }
     }
 }
