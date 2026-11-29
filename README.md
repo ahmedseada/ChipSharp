@@ -2,26 +2,26 @@
 
 C# for microcontrollers. You write an ordinary C# program and build it with `dotnet build` as usual; ChipSharp then
 compiles it ahead of time, through LLVM, into native code: a small `.exe` for your PC, a `.uf2` file for a Raspberry
-Pi Pico, a `.bin` for an ESP32-C5, an ESP32, an ESP32-S3 or a WCH CH32V003, or a `.hex` file for an Arduino Uno, a
-Padauk PFS154 or an STM8S103 (these two through C and SDCC). On the chip there is no operating system, no .NET runtime
-and no interpreter: only your program, a small runtime written in C, and, when the program needs one, a heap with a
-garbage collector. (An [interpreter mode](#interpreter-mode-experimental), a VM that runs bytecode and takes uploads
-without flashing, is there as an experiment.)
+Pi Pico, a `.bin` for an ESP32-C5, an ESP32, an ESP32-S3 or a WCH CH32V003, or a `.hex` file for an Arduino Uno or
+Nano, a Padauk PFS154 or an STM8S103 (these two through C and SDCC). On the chip there is no operating system, no .NET
+runtime and no interpreter: only your program, a small runtime written in C, and, when the program needs one, a heap
+with a garbage collector. (An [interpreter mode](#interpreter-mode-experimental), a VM that runs bytecode and takes
+uploads without flashing, is there as an experiment.)
 
 ```
-C# --Roslyn--> IL --ChipSharp--> TIR --LLVM--> .exe (PC)   or   .elf --> .uf2 (Pico), .bin (ESP32-C5, ESP32, ESP32-S3, CH32V003), .hex (Arduino Uno)
+C# --Roslyn--> IL --ChipSharp--> TIR --LLVM--> .exe (PC)   or   .elf --> .uf2 (Pico), .bin (ESP32-C5, ESP32, ESP32-S3, CH32V003), .hex (Arduino Uno, Nano)
                                      \--C--SDCC--> .hex (Padauk PFS154, STM8S103)
 ```
 
 Where it stands: milestones M0 to M3, M4 (the ESP32-C5), M5 (the WCH CH32V003), Xtensa (the ESP32 and the ESP32-S3;
 these four chips simulated, not yet tried on a board), M6 (the Padauk PFS154 and the STM8S103, through C and SDCC) and
-M7 (the Arduino Uno) are done. Numbers, structs, arrays, spans, generics, text, interrupts, `Math`, `TimeSpan` and
-`DateTime` (with its text and a clock) work on every chip, even one without a heap, such as the Uno and the CH32V003
-with their 2 KB of RAM; on a chip with a heap (the Pico, the ESP32-C5, the ESP32, the ESP32-S3, the PC) so do classes,
-records, strings, interfaces, delegates and lambdas, boxing, exceptions you throw (not yet catch) and the collections
-(`List<T>`, `Dictionary<TKey, TValue>`, ...). Every sample prints exactly what .NET prints, on the PC and on a simulated
-Pico (and, when it makes no object, on a simulated Uno), and the tests compare programs, and thousands of library
-calls, with .NET's own results.
+M7 (the Arduino Uno, and the Arduino Nano, the Uno's chip on a smaller board) are done. Numbers, structs, arrays,
+spans, generics, text, interrupts, `Math`, `TimeSpan` and `DateTime` (with its text and a clock) work on every chip,
+even one without a heap, such as the Uno, the Nano and the CH32V003 with their 2 KB of RAM; on a chip with a heap (the
+Pico, the ESP32-C5, the ESP32, the ESP32-S3, the PC) so do classes, records, strings, interfaces, delegates and lambdas,
+boxing, exceptions you throw (not yet catch) and the collections (`List<T>`, `Dictionary<TKey, TValue>`, ...). Every
+sample prints exactly what .NET prints, on the PC and on a simulated Pico (and, when it makes no object, on a simulated
+Uno and Nano), and the tests compare programs, and thousands of library calls, with .NET's own results.
 
 **Contents:** [Quick start](#quick-start) · [Targets](#targets-what-a-chip-has) · [Arduino Uno](#arduino-uno) ·
 [Arduino Nano](#arduino-nano) · [PFS154 and STM8S103](#pfs154-and-stm8s103-through-c-and-sdcc) · [ESP32-C5](#esp32-c5) ·
@@ -40,13 +40,13 @@ calls, with .NET's own results.
 |---|---|
 | [.NET 10 SDK](https://dot.net) | Building ChipSharp and your programs |
 | [LLVM](https://github.com/llvm/llvm-project/releases) (clang and ld.lld; `winget install LLVM.LLVM`) | Turning the program into native code. ChipSharp finds it in `C:\Program Files\LLVM\bin` or on the PATH, or set `CHIPSHARP_LLVM_BIN` to its `bin` folder |
-| [Node.js](https://nodejs.org) 18 or later | Only for the simulators, once each: `cd tools\rp2040-sim; npm ci` (the Pico's), `cd tools\avr-sim; npm ci` (the Uno's) |
-| [Zig](https://ziglang.org/download/) 0.17 or later | Only for the Arduino Uno: its clang and ld.lld have the AVR code generator LLVM's Windows builds lack (see [Arduino Uno](#setting-up-for-the-uno)) |
-| avrdude (it comes with the [Arduino IDE](https://www.arduino.cc/en/software)) | Only for flashing a real Uno (`chipsharp flash -t uno`, [below](#build-simulate-and-flash)) |
+| [Node.js](https://nodejs.org) 18 or later | Only for the simulators, once each: `cd tools\rp2040-sim; npm ci` (the Pico's), `cd tools\avr-sim; npm ci` (the Uno's and the Nano's) |
+| [Zig](https://ziglang.org/download/) 0.17 or later | Only for the Arduino Uno and Nano: its clang and ld.lld have the AVR code generator LLVM's Windows builds lack (see [Arduino Uno](#setting-up-for-the-uno)) |
+| avrdude (it comes with the [Arduino IDE](https://www.arduino.cc/en/software)) | Only for flashing a real Uno or Nano (`chipsharp flash -t uno`, `-t nano`, [below](#build-simulate-and-flash)) |
 | [Espressif's LLVM](https://github.com/espressif/llvm-project/releases) (esp-clang, its esp-22.1.4 release) | Only for the ESP32 and the ESP32-S3: LLVM's own releases have no Xtensa (see [Setting up for the ESP32 and the ESP32-S3](#setting-up-for-the-esp32-and-the-esp32-s3)) |
 | [esptool](https://github.com/espressif/esptool) (`py -m pip install esptool`) | Only for flashing an ESP32-C5, ESP32 or ESP32-S3 board (`chipsharp flash -t esp32-devkitc`) |
 | [wlink](https://github.com/ch32-rs/wlink) and a WCH-LinkE | Only for flashing a CH32V003 board (`chipsharp flash -t ch32v003-evt`, see [Flashing the CH32V003](#flashing-the-ch32v003)) |
-| A Raspberry Pi Pico or an Arduino Uno | Optional: the simulators and [Wokwi](https://wokwi.com) run the same `.uf2` and `.hex` |
+| A Raspberry Pi Pico, an Arduino Uno or an Arduino Nano | Optional: the simulators and [Wokwi](https://wokwi.com) run the same `.uf2` and `.hex` |
 
 ChipSharp is developed and tested on Windows; the PC target (`host`) makes Windows x64 programs.
 
@@ -147,7 +147,9 @@ flash 1.2 KB of 31.5 KB (3.7%), RAM 17 bytes of 2 KB (stack 512 bytes reserved)
 Run it in the simulator (`node tools\avr-sim\run.mjs chipsharp-output\uno\UnoBlink.hex --ms 3000`), in
 [Wokwi](https://wokwi.com) (an Arduino Uno project, F1, "Upload Firmware and Start Simulation...", the `.hex`), or put it
 on a real Uno through its USB port: `chipsharp flash bin\Release\net10.0\UnoBlink.dll -t uno --port COM5`. Everything
-about the Uno, its pins and what runs on it: [Arduino Uno](#arduino-uno).
+about the Uno, its pins and what runs on it: [Arduino Uno](#arduino-uno). An Arduino Nano is the same chip: the same
+C# builds for it with `-t nano` (`examples\nano-blink` is this blink), and [Arduino Nano](#arduino-nano) says what
+differs.
 
 ## Targets: what a chip has
 
@@ -162,6 +164,8 @@ new board is a few lines of JSON:
 | `pico` | Raspberry Pi Pico: RP2040, 2 MB flash, LED on GPIO 25 (inherits `rp2040`, which inherits `armv6m`) |
 | `pico-w` | Pico W: like the Pico, but its LED is wired to the Wi-Fi chip |
 | `uno` | Arduino Uno: ATmega328P at 16 MHz, 32 KB flash, 2 KB RAM, LED on D13 (see [Arduino Uno](#arduino-uno); inherits `atmega328p`, which inherits `avr`) |
+| `nano` | Arduino Nano: the Uno's ATmega328P (in its TQFP) at 16 MHz, 30 KB of flash for the program, 2 KB RAM, LED on D13, and two more analog inputs, A6 and A7; avrdude uploads at 115200 baud, to optiboot (see [Arduino Nano](#arduino-nano); inherits `atmega328p`) |
+| `nano-old-bootloader` | A Nano with the old bootloader (ATmegaBOOT), as many clones have: the same, but avrdude uploads at 57600 baud (inherits `nano`) |
 | `stm8s103-board` | The blue STM8S103F3P6 board: STM8 at 16 MHz, 8 KB flash, 1 KB RAM, LED on PB5, through C and SDCC (see [The STM8S103 board](#the-stm8s103-board); inherits `stm8s103f3`, which inherits `stm8`) |
 | `pfs154-bare` | A Padauk PFS154 on its own at 2 MHz (IHRC / 8), through C and SDCC: 2K words of program memory, 128 bytes of RAM, LED on PA4 (see [The PFS154's runtime](#the-pfs154s-runtime); inherits `pfs154`, which inherits `pdk14`) |
 | `esp32c5-devkitc` | Espressif ESP32-C5-DevKitC-1: ESP32-C5 (RISC-V, RV32IMAC, up to 240 MHz), 384 KB of SRAM, an RGB LED on GPIO 27; builds to a flashable `.bin` (see [ESP32-C5](#esp32-c5); inherits `esp32c5`, which inherits `riscv32`) |
@@ -191,22 +195,22 @@ Target pico   (pico -> rp2040 -> armv6m)
 
 The `"capabilities"` decide what a program may use on the chip:
 
-| Capability | Meaning | `pico` | `esp32c5-devkitc` | `uno` | `pfs154-bare` | `stm8s103-board` | `ch32v003-evt` | `esp32-devkitc` | `esp32s3-devkitc` | `host` | `armv6m` (a new chip, until its file says) |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| `heap` | The most RAM the heap may take, or `false` for none. Objects, kept strings, boxes, delegates and collections need one (see [Memory](#memory)) | 224 KB | 224 KB | none | none | none | none | 128 KB | 256 KB | 256 MB | none |
-| `console` | Whether `Console.Write` has somewhere to go | UART0 | USB Serial/JTAG | USART0 | none | UART1 | USART1 | UART0 | USB Serial/JTAG and UART0 | standard output | none |
-| `consoleInput` | Whether `Console.Read` and `Console.ReadLine` have something to read | UART0 | USB Serial/JTAG | USART0 | none | UART1 | USART1 | UART0 | USB Serial/JTAG and UART0 | not yet | none |
-| `clock` | Whether a timer counts time for `DateTime.Now`, `Stopwatch`, `Environment.TickCount` and `Clock.Start` (see [Date and time](#date-and-time)) | the timer's microseconds | SYSTIMER's microseconds | Timer1's half microseconds | T16's microseconds | TIM1's microseconds | SysTick's sixths of a microsecond | TIMG0's microseconds | SYSTIMER's microseconds | Windows' clock | none |
-| `uart`, `adc`, `pwm` | How many serial ports, analog inputs and PWM outputs `ChipSharp.Hardware` can use (see [Hardware](#hardware)); `"pinFunctions"` lists their pins (and `"pinNames"`, the names check's messages give them: the Uno's D13, the STM8's and the CH32V003's PD1) | 2, 4, 16 | 1, 6, 6 | 1, 6, 5 | 0, 0, 2 | 1, 5, 3 | 1, 8, 7 (the board's pins: 6 and 6) | 3, 18, 16 (the board's analog inputs: 12) | 3, 20, 8 (the board's analog inputs: 18) | none | none |
-| `unalignedAccess` | Whether a word may be read at any address; without it `MemoryMarshal.Read` reads byte by byte and `MemoryMarshal.Cast` checks alignment | no | no | yes | yes | yes | no | yes | yes | yes | no |
-| `stackCheck` | The functions that can recurse check the stack, so a stack overflow says `Stack overflow.` instead of locking the core up | yes | yes | not yet | yes | yes | yes | yes | yes | (Windows' guard page) | yes |
-| `narrowing` | Arithmetic in 8 or 16 bits where the values provably fit and the result is C#'s (see [Narrowing](#narrowing)); when not given, on for a chip with 2-byte pointers (the AVR) only | no | no | yes | yes | yes | no | no | no | no | no |
-| `i2c`, `spi` | Whether `I2c` and `Spi` have buses (see [Hardware](#hardware)); the file's `"i2c"` and `"spi"` give each bus's pins and clocks | 2 each | 1 each | 1 each | none | 1 each | 1 each | 2 each | 2 each | none | none |
-| `adcTemperature` | `false` where the chip has no temperature sensor: `chipsharp check` refuses `Adc.Temperature`. Not given: it has one (with `"adc"`) | yes | yes | yes |  |  | no | no | yes |  |  |
-| `pullDown` | Whether the chip has pull-down resistors: `Pin.Input(pin, Pull.Down)` (see [Pins](#pins)); every chip has pull-ups, and `chipsharp check` refuses a constant `Pull.Down` where this is false | yes | yes | no | no | no | yes | yes (not GPIO 34-39) | yes | no | no |
-| `double64` | Whether the C a code generator writes has a 64-bit `double`; `false` where it is SDCC's (see [Limits of the two chips](#limits-of-the-two-chips)). Not given: true | yes | yes | yes | no | no | yes | yes | yes | yes | yes |
-| `vm` (not a capability: the engine `interpreter`'s settings) | The VM's stack (`"stack"`) for the program's frames, of the [interpreter mode](#interpreter-mode-experimental) (`--engine interpreter`, experimental); whether `--live-loader` builds a firmware for live upload (`chipsharp run --live`), and its heap (`"liveHeap"`) | 16 KB; live upload | 48 KB; live upload (in chipsim), a 96 KB heap | 1 KB; no live upload | no interpreter | 512 bytes; the loader, but a VM for any program does not fit | 1 KB; the loader, but a VM for any program does not fit | not tried | not tried | 4 MB (`host-vm`) | none |
-| `hwMultiply`, `hwDivide`, `fpu`, `atomics`, `romFloat` | Describe the chip; the code itself follows the file's `triple`, `cpu` and `clang` flags (soft float on `armv6m` and `avr`; the AVR's `mul` is 8 x 8 bits, so `hwMultiply` is false) |  |  |  |  |  |  |  |  |  |  |
+| Capability | Meaning | `pico` | `esp32c5-devkitc` | `uno` | `nano` | `pfs154-bare` | `stm8s103-board` | `ch32v003-evt` | `esp32-devkitc` | `esp32s3-devkitc` | `host` | `armv6m` (a new chip, until its file says) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `heap` | The most RAM the heap may take, or `false` for none. Objects, kept strings, boxes, delegates and collections need one (see [Memory](#memory)) | 224 KB | 224 KB | none | none | none | none | none | 128 KB | 256 KB | 256 MB | none |
+| `console` | Whether `Console.Write` has somewhere to go | UART0 | USB Serial/JTAG | USART0 | USART0 | none | UART1 | USART1 | UART0 | USB Serial/JTAG and UART0 | standard output | none |
+| `consoleInput` | Whether `Console.Read` and `Console.ReadLine` have something to read | UART0 | USB Serial/JTAG | USART0 | USART0 | none | UART1 | USART1 | UART0 | USB Serial/JTAG and UART0 | not yet | none |
+| `clock` | Whether a timer counts time for `DateTime.Now`, `Stopwatch`, `Environment.TickCount` and `Clock.Start` (see [Date and time](#date-and-time)) | the timer's microseconds | SYSTIMER's microseconds | Timer1's half microseconds | Timer1's half microseconds | T16's microseconds | TIM1's microseconds | SysTick's sixths of a microsecond | TIMG0's microseconds | SYSTIMER's microseconds | Windows' clock | none |
+| `uart`, `adc`, `pwm` | How many serial ports, analog inputs and PWM outputs `ChipSharp.Hardware` can use (see [Hardware](#hardware)); `"pinFunctions"` lists their pins (and `"pinNames"`, the names check's messages give them: the Uno's D13, the STM8's and the CH32V003's PD1) | 2, 4, 16 | 1, 6, 6 | 1, 6, 5 | 1, 8, 5 (A6 and A7: analog inputs only) | 0, 0, 2 | 1, 5, 3 | 1, 8, 7 (the board's pins: 6 and 6) | 3, 18, 16 (the board's analog inputs: 12) | 3, 20, 8 (the board's analog inputs: 18) | none | none |
+| `unalignedAccess` | Whether a word may be read at any address; without it `MemoryMarshal.Read` reads byte by byte and `MemoryMarshal.Cast` checks alignment | no | no | yes | yes | yes | yes | no | yes | yes | yes | no |
+| `stackCheck` | The functions that can recurse check the stack, so a stack overflow says `Stack overflow.` instead of locking the core up | yes | yes | not yet | not yet | yes | yes | yes | yes | yes | (Windows' guard page) | yes |
+| `narrowing` | Arithmetic in 8 or 16 bits where the values provably fit and the result is C#'s (see [Narrowing](#narrowing)); when not given, on for a chip with 2-byte pointers (the AVR) only | no | no | yes | yes | yes | yes | no | no | no | no | no |
+| `i2c`, `spi` | Whether `I2c` and `Spi` have buses (see [Hardware](#hardware)); the file's `"i2c"` and `"spi"` give each bus's pins and clocks | 2 each | 1 each | 1 each | 1 each | none | 1 each | 1 each | 2 each | 2 each | none | none |
+| `adcTemperature` | `false` where the chip has no temperature sensor: `chipsharp check` refuses `Adc.Temperature`. Not given: it has one (with `"adc"`) | yes | yes | yes | yes |  |  | no | no | yes |  |  |
+| `pullDown` | Whether the chip has pull-down resistors: `Pin.Input(pin, Pull.Down)` (see [Pins](#pins)); every chip has pull-ups, and `chipsharp check` refuses a constant `Pull.Down` where this is false | yes | yes | no | no | no | no | yes | yes (not GPIO 34-39) | yes | no | no |
+| `double64` | Whether the C a code generator writes has a 64-bit `double`; `false` where it is SDCC's (see [Limits of the two chips](#limits-of-the-two-chips)). Not given: true | yes | yes | yes | yes | no | no | yes | yes | yes | yes | yes |
+| `vm` (not a capability: the engine `interpreter`'s settings) | The VM's stack (`"stack"`) for the program's frames, of the [interpreter mode](#interpreter-mode-experimental) (`--engine interpreter`, experimental); whether `--live-loader` builds a firmware for live upload (`chipsharp run --live`), and its heap (`"liveHeap"`) | 16 KB; live upload | 48 KB; live upload (in chipsim), a 96 KB heap | 1 KB; no live upload | 1 KB; no live upload | no interpreter | 512 bytes; the loader, but a VM for any program does not fit | 1 KB; the loader, but a VM for any program does not fit | not tried | not tried | 4 MB (`host-vm`) | none |
+| `hwMultiply`, `hwDivide`, `fpu`, `atomics`, `romFloat` | Describe the chip; the code itself follows the file's `triple`, `cpu` and `clang` flags (soft float on `armv6m` and `avr`; the AVR's `mul` is 8 x 8 bits, so `hwMultiply` is false) |  |  |  |  |  |  |  |  |  |  |  |
 
 The file also gives the memory regions, the link layout (`"link.stack"`: 8 KB on the Pico), the interrupts each
 event uses (`"interrupts"` in `rp2040.json`), the clocks and speeds the chip makes (`"pwm.frequency"`, `"uart.baud"`,
@@ -484,6 +488,10 @@ and the corpora, through llvm and in the VM. What differs is in its two board fi
 | Analog inputs | A0 to A7: 14 to 21 | A0 to A7: 14 to 21 | A0 to A5: 14 to 19 |
 | USB serial chip | FTDI FT232RL (Arduino's), WCH CH340G (most clones) | the same | ATmega16U2 |
 
+- **The same pins as the Uno**: D0 to D13 are 0 to 13 and A0 to A5 14 to 19 on both, with the same jobs (the console
+  on D0 and D1, INT0 and INT1 on D2 and D3, PWM on D3, D5, D6, D9 and D11, SPI on D10 to D13, I2C on A4 and A5, the LED
+  "L" on D13), so a program for the Uno is a program for the Nano: the Uno's examples are the Nano's as they are
+  ([below](#examples-for-the-nano)).
 - **30 KB with either bootloader**: optiboot takes 512 bytes, but the Nano's fuses keep a 2 KB boot section (high
   fuse 0xDA) that the bootloader cannot write, so Arduino gives a Nano's program 30720 bytes with both
   (ArduinoCore-avr's pull request 546 says why it stays so). `chipsharp build -t nano` checks against that:
@@ -495,16 +503,70 @@ and the corpora, through llvm and in the VM. What differs is in its two board fi
   inputs and nothing else: in no port, so no digital input or output, no pull-up, no pin change interrupt.
   `Adc.Input(20)` and `Adc.Read(21)` read them, 0 to 1023 against 5 V as A0 to A5; `chipsharp check -t nano` refuses
   them for `Pin`, `Pin.Watch` and `Pwm` (`pin 20 (A6) cannot be a pin a program uses on the target 'nano'` ... `A pin a
-  program uses can be pins 0 to 19 (D0 to A5).`), and `-t uno`, whose DIP has neither, refuses 20 and 21 for all four.
-  The simulator sets them as the others: `--adc A6=1V` (which `Adc.Read(20)` reads as 204).
+  program uses can be pins 0 to 19 (D0 to A5).`), and `-t uno`, whose DIP has neither, refuses 20 and 21 for all four
+  (`GPIO 20 cannot be an analog input on the target 'uno'`). The simulator sets them as the others: `--adc A6=1V`
+  (which `Adc.Read(20)` reads as 204). `examples/nano-analog` reads both.
 - **Flashing**: `chipsharp flash ... -t nano` runs avrdude as for the Uno, at the bootloader's speed
   (`avrdude -c arduino -p atmega328p -P COM7 -b 115200 -D -U flash:w:...:i`; `-b 57600` for `-t nano-old-bootloader`).
   Without `--port` it finds the board by its USB serial chip, the FT232RL (USB 0403:6001) or the CH340G (1a86:7523),
-  as it finds an Uno; that chip's DTR line resets the ATmega328P into its bootloader, as on the Uno. A Nano that does not answer at
-  115200 baud (`did not answer as its bootloader should`) likely has the old bootloader: flash it with
-  `-t nano-old-bootloader`. On Windows a CH340G needs WCH's driver first.
-- **Wokwi** has the board as `wokwi-arduino-nano`, and loads the `.hex` as it does the Uno's. The Nano's own examples
-  and circuits are still to come.
+  as it finds an Uno; that chip's DTR line resets the ATmega328P into its bootloader, as on the Uno. On Windows a
+  CH340G needs WCH's driver first.
+- **Wokwi** has the board as `wokwi-arduino-nano`, and loads the `.hex` as it does the Uno's. Circuits for the Nano's
+  examples are still to come.
+
+### The two bootloaders
+
+A Nano's bootloader is what avrdude talks to through the USB serial chip, and the two speak at different speeds: the
+Nanos Arduino has made since it moved them to optiboot have optiboot (`-t nano`, 115200 baud); older ones, and many
+clones, ATmegaBOOT (`-t nano-old-bootloader`, 57600 baud). Nothing on the board says which; to tell, flash with
+`-t nano` first:
+
+```
+> chipsharp flash bin\Release\net10.0\NanoBlink.dll -t nano
+```
+
+When the bootloader does not answer at 115200 baud, `flash` says so (`did not answer as its bootloader should`) and
+shows avrdude's last lines; the Nano then likely has the old bootloader, and `-t nano-old-bootloader` uploads the same
+`.hex` at 57600 baud. A Nano that the Arduino IDE uploads to only with "Processor: ATmega328P (Old Bootloader)" has it
+too. The program is the same either way: the bootloader decides only avrdude's speed, and both leave it 30 KB. The
+console is the program's own, 115200 baud with either.
+
+### Examples for the Nano
+
+Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t nano` in their folders, or flashed with
+`chipsharp flash ... -t nano` (`-t nano-old-bootloader` for the old bootloader); each has a README (what it does, its
+wiring on the Nano's headers, the commands). What each takes of the flash and the RAM is to be measured.
+
+| Example | What it does | Nano |
+|---|---|---|
+| `nano-blink` | Blinks the LED "L" (D13) with a delay loop | to be measured |
+| `nano-timer-blink` | Blinks the LED "L" from the timer event (Timer1), while `Main` does nothing | to be measured |
+| `nano-button` | A button between D2 and GND toggles the LED "L" through the pin event (INT0, falling edges), D2's pull-up on | to be measured |
+| `nano-serial` | A count on the console (USART0, 115200 baud) every second, and what is typed into it sent straight back | to be measured |
+| `nano-traffic-light` | The Uno's traffic light: one signal (A0, A1, A2) for two lanes, the turn's countdown on a 7-segment display (D3, D4, D7 to D11), a 16x2 LCD on I2C, a button on D2 that cuts a green short, the LED "L" blinking from the timer event; over the serial port exactly what the Pico's traffic lights print, line for line | to be measured |
+| `nano-lcd-clock` | The date and the time on a 16x2 LCD, once a second, from a DS1307 read at start-up (`Clock.Start(Ds1307.Read())`) or a date it sets a halted one to; both on I2C (A4, A5), 5 V parts wired straight to the 5 V Nano | to be measured |
+| `nano-servo` | A servo on D9 follows a potentiometer on A0 (`Pwm.PulseMicroseconds` of 1 to 2 ms at 50 Hz), each change of 5 degrees on the console | to be measured |
+| `nano-analog` | The Nano's own: two potentiometers on A6 and A7, the analog inputs the Uno does not have, their readings and millivolts on the console each time one is turned; `-t uno` refuses it | to be measured |
+
+The first seven are the Uno's examples (`examples/uno-*`), their C# the Uno's line for line but for the board's name in
+the serial example's first line: a test compares them, and checks that each README's wiring table names the pins its
+program uses. A real LED or segment needs a resistor of 220 ohm in series.
+
+The owner's two-lane traffic light with an LCD as it is (`PicoTrafficLightLcd`, which the ESP32-C5, the ESP32 and the
+ESP32-S3 run unchanged as their `-lcd-traffic-light`) has no Nano example, as it has no Uno one: its `List<Lane>`, its
+classes and its iterator make objects, which need a heap, and the ATmega328P has none. `nano-traffic-light` is that
+traffic light written with no heap, the Uno's.
+
+### Limits on the Nano
+
+- **No heap**: 2 KB of RAM, 512 bytes of it the stack's, as on the Uno: classes, strings that are kept, boxes,
+  delegates and lambdas, collections, `throw` and `Console.ReadLine` are refused by `chipsharp check -t nano` and
+  `build`, place by place (see [Limits on the Uno](#limits-on-the-uno)).
+- **30 KB of flash**, 1.5 KB less than the Uno's 31.5, whichever bootloader the Nano has: a program too large is
+  refused by the memory report, with both sizes.
+- **A6 and A7 are analog inputs only**: `Adc` reads them; `Pin`, `Pin.Watch` and `Pwm` cannot use them.
+- The rest is the Uno's: no stack check yet, `nint` of 16 bits, structs with no padding, PWM on five pins, one serial
+  port (the console's, D0 and D1), one I2C bus and one SPI bus.
 
 ## PFS154 and STM8S103 (through C and SDCC)
 
@@ -2612,7 +2674,8 @@ STM8S103F3 have pull-ups only, and `chipsharp check` refuses a constant `Pull.Do
 `"pullDown"`: `Pin.Input(pin, Pull.Down) needs a pull-down, and the target 'uno' has none`). A program that never asks
 for a pull links no code for one. The pins a program may use are the board file's `"pinFunctions"`: on the
 ESP32-DevKitC GPIO 0-5, 12-19, 21-23, 25-27, 32-36 and 39, on the ESP32-S3-DevKitC-1 GPIO 0-18, 21, 38-42 and 45-48
-(see [ESP32 and ESP32-S3](#esp32-and-esp32-s3-xtensa)).
+(see [ESP32 and ESP32-S3](#esp32-and-esp32-s3-xtensa)), on the Uno and the Nano 0 to 19, D0 to A5 (the Nano's A6 and
+A7, 20 and 21, are analog inputs only: see [Arduino Nano](#arduino-nano)).
 
 
 ### Serial ports (UART)
@@ -2683,6 +2746,8 @@ peripherals](#the-esp32s-peripherals)). The ESP32-S3's are ADC1's GPIO 1-10 and 
 peripherals](#the-esp32-s3s-peripherals)).
 The Uno's are A0 to A5 (pins 14 to 19), read in its 10 bits: `Adc.Read(14)` is 0 to 1023 (5 V), `Adc.Volts` reading *
 5 / 1024, so the volts are the same on both chips and the readings each chip's own (see [Arduino Uno](#the-chips-timers-clock-and-buses)).
+The Nano's are A0 to A7 (pins 14 to 21), read as the Uno's: A6 and A7, which its TQFP has and the Uno's DIP has not,
+are analog inputs and nothing else (see [Arduino Nano](#arduino-nano), and `examples/nano-analog`).
 
 ### PWM outputs
 
@@ -2704,10 +2769,10 @@ output is in use, or a pin whose twin is a PWM output already, stops the program
 Unhandled exception. System.InvalidOperationException: GPIO 17 shares PWM slice 0 with GPIO 0, which runs at 1000 Hz, and a slice runs at one frequency. Give both the same frequency, stop GPIO 0 first, or use a pin of another slice.
 ```
 
-The Uno's PWM pins are D3, D5, D6 and D11, on two 8-bit timers at a few frequencies (the nearest is taken), and D9,
-whose edges Timer1's compare times to the half microsecond, the servo's pin: the same code runs there with `Pwm.Output(9,
-50)` (see [Arduino Uno](#the-chips-timers-clock-and-buses)). Its timers are shared as the Pico's slices: `Pin 6 shares Timer0
-with pin 5, which runs at 1000 Hz, ...`. The CH32V003's are TIM1's channels on PD2, PA1, PC3 and PC4 and TIM2's on PD4,
+The Uno's PWM pins, and the Nano's, are D3, D5, D6 and D11, on two 8-bit timers at a few frequencies (the nearest is
+taken), and D9, whose edges Timer1's compare times to the half microsecond, the servo's pin: the same code runs there
+with `Pwm.Output(9, 50)` (see [Arduino Uno](#the-chips-timers-clock-and-buses)). Its timers are shared as the Pico's
+slices: `Pin 6 shares Timer0 with pin 5, which runs at 1000 Hz, ...`. The CH32V003's are TIM1's channels on PD2, PA1, PC3 and PC4 and TIM2's on PD4,
 PD3 and PC0, one frequency a timer, 1 Hz to 24 MHz; `chipsharp check` refuses two constant frequencies on one timer
 (see [CH32V003](#ch32v003)). The ESP32's are any 16 pins that can drive, on the LEDC's 8 timers: 8 frequencies at
 once, 1 Hz to 1 MHz (see [The ESP32's peripherals](#the-esp32s-peripherals)). The ESP32-S3's are any 8 of the board's
@@ -2726,7 +2791,7 @@ if (I2c.WriteRead(0, 0x68, register, id)) Console.WriteLine($"0x{id[0]:X2}");   
 
 | Method | What it does |
 |---|---|
-| `I2c.Open(bus, sda, scl, frequency)` | Sets the bus up on its pins, with the chip's pull-ups on, its clock from 2 kHz to 1 MHz (100 kHz standard mode, 400 kHz fast mode, 1 MHz fast mode plus). The Pico's bus 0 (I2C0) has SDA on GPIO 0, 4, 8, ..., 28 and SCL on the pin after each; bus 1 (I2C1) SDA on GPIO 2, 6, 10, ..., 26 and SCL on the pin after. The Uno's one bus 0 has SDA on A4 (18) and SCL on A5 (19), 490 Hz to 400 kHz; the CH32V003's SDA on PC1 (17) and SCL on PC2 (18), 5861 Hz to 400 kHz, with no pull-ups of the chip's (the bus needs its resistors); the ESP32's two buses on any two pins that can drive, 1221 Hz to 1 MHz; the ESP32-S3's two buses (I2C0, I2C1) on any two of the board's pins, 200 Hz to 1 MHz |
+| `I2c.Open(bus, sda, scl, frequency)` | Sets the bus up on its pins, with the chip's pull-ups on, its clock from 2 kHz to 1 MHz (100 kHz standard mode, 400 kHz fast mode, 1 MHz fast mode plus). The Pico's bus 0 (I2C0) has SDA on GPIO 0, 4, 8, ..., 28 and SCL on the pin after each; bus 1 (I2C1) SDA on GPIO 2, 6, 10, ..., 26 and SCL on the pin after. The Uno's one bus 0, and the Nano's, has SDA on A4 (18) and SCL on A5 (19), 490 Hz to 400 kHz; the CH32V003's SDA on PC1 (17) and SCL on PC2 (18), 5861 Hz to 400 kHz, with no pull-ups of the chip's (the bus needs its resistors); the ESP32's two buses on any two pins that can drive, 1221 Hz to 1 MHz; the ESP32-S3's two buses (I2C0, I2C1) on any two of the board's pins, 200 Hz to 1 MHz |
 | `I2c.Write(bus, address, data)` | Sends the bytes of a `ReadOnlySpan<byte>` to the device at a 7-bit address (0 to 127) |
 | `I2c.Read(bus, address, data)` | Fills a `Span<byte>` from the device |
 | `I2c.WriteRead(bus, address, write, read)` | Both in one transfer, a repeated start between and no stop: how a device's register is read (its number, then its value) |
@@ -2750,7 +2815,7 @@ Pin.Write(17, true);
 
 | Method | What it does |
 |---|---|
-| `Spi.Open(bus, sck, tx, rx, frequency, mode)` | Sets the bus up as its controller: 8 bits, most significant first, the clock the nearest the chip makes at or below `frequency` (2 kHz to 62.5 MHz), SPI `mode` 0 to 3; -1 for no `rx` (a device that only listens) or no `tx`. The Pico's bus 0 (SPI0) has SCK on GPIO 2, 6, 18 or 22, TX on 3, 7, 19 or 23, RX on 0, 4, 16 or 20; bus 1 (SPI1) SCK on 10, 14 or 26, TX on 11, 15 or 27, RX on 8, 12, 24 or 28. The Uno's one bus 0 has SCK on D13, TX on D11, RX on D12, 125 kHz to 8 MHz (16 MHz / 2 to 128); the CH32V003's SCK on PC5 (21), TX on PC6 (22), RX on PC7 (23), 187.5 kHz to 24 MHz (48 MHz / 2 to 256); the ESP32's bus 0 (SPI2) and bus 1 (SPI3) to 40 MHz on their own pins (SPI2: SCK 14, TX 13, RX 12; SPI3: 18, 23, 19), to 13.3 MHz on any others (20 MHz with no `rx`); the ESP32-S3's bus 0 (GP-SPI2) and bus 1 (GP-SPI3) on any of the board's pins, 39063 Hz to 20 MHz (the crystal over 1024 to over 2) |
+| `Spi.Open(bus, sck, tx, rx, frequency, mode)` | Sets the bus up as its controller: 8 bits, most significant first, the clock the nearest the chip makes at or below `frequency` (2 kHz to 62.5 MHz), SPI `mode` 0 to 3; -1 for no `rx` (a device that only listens) or no `tx`. The Pico's bus 0 (SPI0) has SCK on GPIO 2, 6, 18 or 22, TX on 3, 7, 19 or 23, RX on 0, 4, 16 or 20; bus 1 (SPI1) SCK on 10, 14 or 26, TX on 11, 15 or 27, RX on 8, 12, 24 or 28. The Uno's one bus 0, and the Nano's, has SCK on D13, TX on D11, RX on D12, 125 kHz to 8 MHz (16 MHz / 2 to 128); the CH32V003's SCK on PC5 (21), TX on PC6 (22), RX on PC7 (23), 187.5 kHz to 24 MHz (48 MHz / 2 to 256); the ESP32's bus 0 (SPI2) and bus 1 (SPI3) to 40 MHz on their own pins (SPI2: SCK 14, TX 13, RX 12; SPI3: 18, 23, 19), to 13.3 MHz on any others (20 MHz with no `rx`); the ESP32-S3's bus 0 (GP-SPI2) and bus 1 (GP-SPI3) on any of the board's pins, 39063 Hz to 20 MHz (the crystal over 1024 to over 2) |
 | `Spi.Write(bus, data)` | Sends the bytes, and drops what comes back |
 | `Spi.Read(bus, data)` | Fills the span with what the device sends, sending zeros |
 | `Spi.Transfer(bus, write, read)` | Both at once, a byte back for each byte sent (the two spans may be one) |
@@ -2794,7 +2859,7 @@ methods do nothing; on a target without I2C, `chipsharp check` names its `I2c` c
 and 20 bytes of RAM, and nothing in a program that does not call it; `Open` and `Clear` wait, so an interrupt handler
 cannot call them. A real 1602 is a 5 V part: on VBUS its text has more contrast, but the backpack's pull-ups then take SDA and SCL
 to 5 V, more than the RP2040's pins stand (take them off, or use a 3.3 V display); `examples/pico-i2c-lcd1602` runs it
-on 3V3.
+on 3V3. The Uno and the Nano are 5 V boards: there it wires straight to 5V, A4 and A5.
 
 ### 7-segment display
 
@@ -2862,6 +2927,7 @@ answer, `Read` gives `default(DateTime)` (1 January 0001), as it does for regist
 2.5 KB of flash with the DateTime code it calls and 8 bytes of RAM; a transfer takes about 1 ms at 100 kHz. A real
 DS1307 is a 5 V part: it keeps time from its supply only at 4.5 V or more (VBUS), and its module's pull-ups then take
 SDA and SCL to 5 V: take them off, use a level shifter, or a DS3231, which runs on 3.3 V and has the same registers.
+On the 5 V Uno and Nano it wires straight on (`examples/uno-lcd-clock`, `examples/nano-lcd-clock`).
 
 ### I2C sensors
 
@@ -3611,7 +3677,7 @@ chip with a UART; size to be measured.
 ### Buses in the simulator
 
 `tools/rp2040-sim/run.mjs` puts simulated devices on the buses (`tools/rp2040-sim/devices`; `devices/catalog.mjs` is
-what `tools/avr-sim/run.mjs` shares of them, for the Uno's bus 0: `--i2c 0:0x27=lcd1602`, `--spi 0=74hc595@D10`; chipsim
+what `tools/avr-sim/run.mjs` shares of them, for the Uno's and the Nano's bus 0: `--i2c 0:0x27=lcd1602`, `--spi 0=74hc595@D10`; chipsim
 has them in C#, for the STM8S103, the ESP32-C5, the CH32V003, the ESP32 and the ESP32-S3: `chipsim ch32v003 Name.bin
 --i2c 0:0x27=lcd1602 --spi 0=74hc595@PC4`), and prints what the buses do with the pin changes:
 
@@ -3734,7 +3800,7 @@ Limits:
 | Command | What it does |
 |---|---|
 | `chipsharp build <program.dll> [-t <target>] [-o <folder>] [--keep] [--verify-heap] [--no-cache] [--quiet-notes] [--emit bytecode] [--engine native\|interpreter] [--live-loader]` | Compiles the program for a target (default `host`) into `chipsharp-output\<target>\` (or `-o`): prints the file (`.exe`, `.uf2`) and what it takes of the chip. `--keep` also writes the TIR (`.tir`) and LLVM IR (`.ll`) there, and for a chip the `.elf`. `--emit bytecode` writes the program as ChipSharp bytecode for the target instead, `<program>.csbc` (with `--keep` its disassembly too), see [Bytecode](#bytecode). `--engine interpreter` (or a target's `"engine"`) builds the firmware the VM runs: the chip's runtime, the VM with the handlers of the program's opcodes only and the bytecode in flash; the report gives the VM's and the bytecode's bytes apart (`VM 2.1 KB, bytecode 126 bytes`). `--live-loader` with it: a firmware for live upload (`chipsharp run`): the chip's live loader and a VM for any program (every opcode, the runtime's functions by the stable lists' indexes); see [Interpreter mode](#interpreter-mode-experimental) |
-| `chipsharp flash <program.dll \| image> -t <board> [--port <port>]` | Puts the program onto a board with its target's flasher: a `.dll` is built first (as `build` does, with its options), an image (`.hex`, `.uf2`) is flashed as it is. The Uno: avrdude through its USB port (`--port COM5`, or the one serial port that looks like an Arduino's); the Pico: a copy to its `RPI-RP2` drive (or `--port E:\`); the PFS154: easypdkprog, in the Easy PDK programmer (`--port COM7`, or the one port with its USB ids); the STM8S103: stm8flash, through an ST-LINK (`--port` its serial number); the CH32V003: wlink, through a WCH-LinkE (`--port` its index or serial number); the ESP32-C5, the ESP32 and the ESP32-S3: esptool, the ROM-direct `Name.rom.bin` at the chip's boot offset (`0x2000`, `0x1000`, `0x0`), through the board's USB port (`--port COM6`, or the one with the chip's own USB Serial/JTAG or a USB-to-UART bridge's USB ids) |
+| `chipsharp flash <program.dll \| image> -t <board> [--port <port>]` | Puts the program onto a board with its target's flasher: a `.dll` is built first (as `build` does, with its options), an image (`.hex`, `.uf2`) is flashed as it is. The Uno: avrdude through its USB port (`--port COM5`, or the one serial port that looks like an Arduino's); the Nano: the same, at its bootloader's speed (`-t nano` 115200 baud, `-t nano-old-bootloader` 57600); the Pico: a copy to its `RPI-RP2` drive (or `--port E:\`); the PFS154: easypdkprog, in the Easy PDK programmer (`--port COM7`, or the one port with its USB ids); the STM8S103: stm8flash, through an ST-LINK (`--port` its serial number); the CH32V003: wlink, through a WCH-LinkE (`--port` its index or serial number); the ESP32-C5, the ESP32 and the ESP32-S3: esptool, the ROM-direct `Name.rom.bin` at the chip's boot offset (`0x2000`, `0x1000`, `0x0`), through the board's USB port (`--port COM6`, or the one with the chip's own USB Serial/JTAG or a USB-to-UART bridge's USB ids) |
 | `chipsharp run <program.dll \| program.csbc> -t <board> [--port <port>] [--live] [--always]` | Uploads the program's bytecode (a `.dll` is built to it first, as `build --emit bytecode` builds it) to a board with the interpreter firmware for live upload on it (`flash --engine interpreter --live-loader`), runs it and shows its console until Ctrl+C; `--live` uploads it again each time its file changes, `--always` even when the board runs it already. See [Interpreter mode](#interpreter-mode-experimental) |
 | `chipsharp check <program.dll> [-t <target>] [--details] [--quiet-notes]` | Whether ChipSharp compiles the program (for that target), and the methods it uses; if not, each feature it does not compile yet, where, and what to write instead. `--details`: every place on a line of its own, and every library method it can call |
 | `chipsharp tir <program.dll> [--method Type.Method] [-t <target>]` | The program in TIR, after the whole-program pass |
@@ -3749,8 +3815,8 @@ Limits:
 | `CHIPSHARP_TARGETS` | Another folder of target files (or `--targets <folder>`) |
 | `CHIPSHARP_CACHE` | Where the build cache lives (default: `%LOCALAPPDATA%\ChipSharp\cache`) |
 | `CHIPSHARP_NARROWING` | `on` or `off`: [narrowing](#narrowing) for every target, whatever its file says (to compare a program's results with and without it) |
-| `CHIPSHARP_ZIG` | Zig (`zig.exe` or its folder), for the Uno (default: `D:\Tools\zig\zig.exe`, then the PATH) |
-| `CHIPSHARP_AVRDUDE` | avrdude (`avrdude.exe` or its folder), for `flash -t uno` (default: the PATH, then the Arduino IDE's copy) |
+| `CHIPSHARP_ZIG` | Zig (`zig.exe` or its folder), for the Uno and the Nano (default: `D:\Tools\zig\zig.exe`, then the PATH) |
+| `CHIPSHARP_AVRDUDE` | avrdude (`avrdude.exe` or its folder), for `flash -t uno` and `-t nano` (default: the PATH, then the Arduino IDE's copy) |
 | `CHIPSHARP_SDCC` | SDCC (`sdcc.exe` or its folder), for the Padauk and STM8 chips (default: `C:\Program Files\SDCC\bin`, then the PATH) |
 | `CHIPSHARP_EASYPDKPROG` | easypdkprog (`easypdkprog.exe` or its folder), for `flash -t pfs154-bare` (default: the PATH, then `D:\Tools\easypdkprog` and the usual install folders) |
 | `CHIPSHARP_STM8FLASH` | stm8flash (`stm8flash.exe` or its folder), for `flash -t stm8s103-board` (default: the PATH, then `D:\Tools\stm8flash`, then sduino's copy) |
@@ -3789,11 +3855,12 @@ the Pico:
 | `Tuples` | A crossroads' readings as tuples: the busiest lane and a summary returned together, a light switched on `(light, waiting)`, a grid keyed by `(row, column)`, collection expressions of lanes and of their names | 28.1 KB + heap |
 | `GenericClasses`, `Delegates`, `ArrayMethods`, `Collections` | Generic classes; callbacks, closures and events; `Array.Copy`, `Sort`, `Resize`; `List`, `Dictionary`, `Queue`, `Stack` | 13.8 to 36.6 KB + heap |
 
-**`examples/`** holds projects for the Pico (`pico-*`), the Arduino Uno (`uno-*`), the Padauk PFS154 (`pfs154-*`),
-the STM8S103 board (`stm8-*`), the ESP32-C5 (`esp32c5-*`), the CH32V003 (`ch32v003-*`), the ESP32 (`esp32-*`) and the
-ESP32-S3 (`esp32s3-*`), each a `.csproj` that references `ChipSharp.Hardware`, built with `dotnet build -c Release` and
-then `chipsharp build bin\Release\net10.0\<Name>.dll -t pico` (or `-t uno`, `-t pfs154-bare`, `-t stm8s103-board`,
-`-t esp32c5-devkitc`, `-t ch32v003-evt`, `-t esp32-devkitc`, `-t esp32s3-devkitc`) in its folder. The Pico's:
+**`examples/`** holds projects for the Pico (`pico-*`), the Arduino Uno (`uno-*`), the Arduino Nano (`nano-*`), the
+Padauk PFS154 (`pfs154-*`), the STM8S103 board (`stm8-*`), the ESP32-C5 (`esp32c5-*`), the CH32V003 (`ch32v003-*`), the
+ESP32 (`esp32-*`) and the ESP32-S3 (`esp32s3-*`), each a `.csproj` that references `ChipSharp.Hardware`, built with
+`dotnet build -c Release` and then `chipsharp build bin\Release\net10.0\<Name>.dll -t pico` (or `-t uno`, `-t nano`,
+`-t pfs154-bare`, `-t stm8s103-board`, `-t esp32c5-devkitc`, `-t ch32v003-evt`, `-t esp32-devkitc`,
+`-t esp32s3-devkitc`) in its folder. The Pico's:
 
 | Example | What it does | Pico |
 |---|---|---|
@@ -3812,7 +3879,9 @@ then `chipsharp build bin\Release\net10.0\<Name>.dll -t pico` (or `-t uno`, `-t 
 | `pico-servo` | A servo on GPIO 22 sweeps from 0 to 180 degrees and back with 50 Hz pulses of 1 to 2 ms. No heap | 6.1 KB, 116 bytes of RAM |
 
 The Arduino Uno's examples (the blink, the button, the serial port, a traffic light with an LCD, a clock, a servo) are
-in [Examples for the Uno](#examples-for-the-uno), the Padauk PFS154's (`pfs154-*`: the blinks, the button, a PWM
+in [Examples for the Uno](#examples-for-the-uno), the Arduino Nano's eight (the Uno's seven, the same C#, and
+`nano-analog`, which reads A6 and A7) in
+[Examples for the Nano](#examples-for-the-nano), the Padauk PFS154's (`pfs154-*`: the blinks, the button, a PWM
 fade, a traffic light) in [Examples for the PFS154](#examples-for-the-pfs154), the STM8S103 board's (`stm8-*`: the
 blink, a serial prompt, a traffic light, an LCD, a PWM fade) in
 [Examples for the STM8S103 board](#examples-for-the-stm8s103-board). The ESP32-C5's eight (`esp32c5-*`: the blink, a button on the

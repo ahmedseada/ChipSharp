@@ -35,6 +35,14 @@
     <Project Path="examples/esp32s3-servo/Esp32s3Servo.csproj" />
     <Project Path="examples/esp32s3-timer-blink/Esp32s3TimerBlink.csproj" />
     <Project Path="examples/esp32s3-traffic-light/Esp32s3TrafficLight.csproj" />
+    <Project Path="examples/nano-analog/NanoAnalog.csproj" />
+    <Project Path="examples/nano-blink/NanoBlink.csproj" />
+    <Project Path="examples/nano-button/NanoButton.csproj" />
+    <Project Path="examples/nano-lcd-clock/NanoLcdClock.csproj" />
+    <Project Path="examples/nano-serial/NanoSerial.csproj" />
+    <Project Path="examples/nano-servo/NanoServo.csproj" />
+    <Project Path="examples/nano-timer-blink/NanoTimerBlink.csproj" />
+    <Project Path="examples/nano-traffic-light/NanoTrafficLight.csproj" />
     <Project Path="examples/pfs154-blink/Pfs154Blink.csproj" />
     <Project Path="examples/pfs154-button/Pfs154Button.csproj" />
     <Project Path="examples/pfs154-pwm-fade/Pfs154PwmFade.csproj" />
