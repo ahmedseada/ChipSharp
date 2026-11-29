@@ -12,6 +12,8 @@ its notice too. Each source file keeps its own copyright lines and license text 
   5. .NET runtime (dotnet/runtime): library code ported to C# in ChipSharp.Library (MIT)
   6. Espressif: the ESP32-C5's SVD file, and the headers made from it (Apache-2.0)
   7. WCH: the CH32V003's SVD file, as ch32fun keeps it, and the headers made from it (MIT)
+  8. Espressif: the ESP32's and the ESP32-S3's SVD files, and the headers made from them (Apache-2.0)
+  9. ESP-IDF's Xtensa start-up code: the window spill and the alloca exception's handler (MIT; Apache-2.0)
 
 
 1. LLVM compiler-rt
@@ -203,6 +205,59 @@ Copyright (c) 2023-2024 E. Brombaugh
 Copyright (c) 2023-2024 A. Mandera
 Copyright (c) 2005-2020 Rich Felker, et al.
 Copyright (c) 2013,2014 Michal Ludvig <michal@logix.cz>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+8. Espressif: the ESP32's and the ESP32-S3's SVD files
+-------------------------------------------------------
+
+Where: chips/svd/esp32.svd and chips/svd/esp32s3.svd, Espressif's SVD files of the ESP32 ("ESP32", version 16) and the
+ESP32-S3 ("ESP32-S3", version 21), unchanged, from Espressif's own repository (github.com/espressif/svd, svd/esp32.svd
+and svd/esp32s3.svd, commit be20aa12560889d6125d144cdb48cf615ac17628): the chips' peripherals, registers, fields and
+interrupt sources, which src/ChipSharp.Chips reads; and the headers the tests make from them with chips/esp32.json and
+chips/esp32s3.json (src/ChipSharp.Chips/Generated/esp32_* and esp32s3_*), which the chips' runtimes are compiled with.
+Each file carries its own copyright line and license text (its licenseText); the repository's LICENSE is the Apache
+License, Version 2.0.
+License: Apache License, Version 2.0 (SPDX: Apache-2.0).
+
+Copyright 2024 Espressif Systems (Shanghai) PTE LTD
+
+Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file except in compliance with the
+License. You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the specific
+language governing permissions and limitations under the License.
+
+9. ESP-IDF's Xtensa start-up code
+---------------------------------
+
+Where: src/ChipSharp.Runtime.Xtensa (the runtime of the ESP32 and the ESP32-S3), two sequences adapted from ESP-IDF
+(github.com/espressif/esp-idf, release/v5.5, components/xtensa):
+  - the spill of every register window (SPILL_ALL_WINDOWS, include/xt_asm_utils.h, which ESP-IDF took from the Zephyr
+    project, arch/xtensa/include/xtensa-asm2-s.h), in xtensa_startup.S (chipsharp_spill_registers) and xtensa_vectors.S
+    (the interrupt entry): Copyright 2017 Intel Corporation, with Espressif's contributions; Apache License, Version 2.0
+    (SPDX: Apache-2.0), whose text is in section 6 above;
+  - the handler of MOVSP's alloca exception (_xt_alloca_exc, xtensa_vectors.S), in xtensa_vectors.S (chipsharp_alloca):
+    Copyright (c) 2015-2019 Cadence Design Systems, Inc., with Espressif's contributions; the MIT license below.
+The window overflow and underflow handlers are the Xtensa ISA's own sequences (Cadence's Xtensa Instruction Set
+Architecture Reference Manual), as every Xtensa runtime has them.
+
+Copyright (c) 2015-2019 Cadence Design Systems, Inc.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
 documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
