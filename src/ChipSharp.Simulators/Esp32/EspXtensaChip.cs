@@ -1236,7 +1236,7 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
             }
         }
 
-        var to = Math.Min(limit, next);
+        var to = Math.Min(Math.Min(limit, StepLimit), next); // StepLimit: an event queued since the step began
         if (to > Ticks)
         {
             Idle(to - Ticks);

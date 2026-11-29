@@ -110,15 +110,18 @@ static unsigned int find_divider(unsigned int hertz, unsigned int *bits)
     return (unsigned int)(((unsigned long long)source << 8) / ((unsigned long long)hertz << resolution));
 }
 
-// Sets up a timer for the frequency: reset, the divider and resolution, then the parameters taken over (and the timer let go).
+// Sets up a timer for the frequency as ESP-IDF's ledc_timer_config does (ledc_set_timer_params, then ledc_timer_resume
+// and ledc_timer_rst): the divider and resolution written with the counter held in reset (RST, set after reset too), then
+// PARA_UP, so that the timer takes them at once (it takes them at its next overflow otherwise, and a counter that has
+// never run, with the divider 0 of reset, never overflows), then the counter let go, not paused: counting from 0.
 static void start_timer(int timer, unsigned int hertz)
 {
     unsigned int bits;
     unsigned int divider = find_divider(hertz, &bits);
     unsigned int value = (bits << ESP_LEDC_TIMER_DUTY_RES_POS) | (divider << ESP_LEDC_TIMER_CLK_DIV_POS);
-    TIMER_CONF(timer) = value | ESP_LEDC_TIMER_PAUSE | ESP_LEDC_TIMER_RST;
-    TIMER_CONF(timer) = value | ESP_LEDC_TIMER_PAUSE;
-    TIMER_CONF(timer) = value | ESP_LEDC_TIMER_PARA_UP; // not paused: counting
+    TIMER_CONF(timer) = value | ESP_LEDC_TIMER_RST;
+    TIMER_CONF(timer) = value | ESP_LEDC_TIMER_RST | ESP_LEDC_TIMER_PARA_UP;
+    TIMER_CONF(timer) = value;
     timer_bits[timer] = bits;
     // the frequency it makes: source / (divider / 256 * 2^bits)
     timer_hertz[timer] = (unsigned int)(((unsigned long long)esp_ledc_source_hz() << 8) / ((unsigned long long)divider << bits));
@@ -151,14 +154,16 @@ void ChipSharp_Runtime_PwmStop(chipsharp_i32 pin)
         }
 
         unsigned int enabled = esp_interrupts_off();
-        // the signal off, idle low (ESP-IDF's ledc_stop), the pin an input as Pin.Input leaves it
+        // the signal off, idle low (ESP-IDF's ledc_stop), which the channel takes at its timer's next overflow; the pin
+        // an input as Pin.Input leaves it. The last channel's timer is only marked free, not paused, as ledc_stop leaves
+        // it: a paused counter never overflows, so the channel would never take the stop (nor, used again on another
+        // timer, its new one)
         CHANNEL_REG(channel, CONF0) = (CHANNEL_REG(channel, CONF0) & ~(ESP_LEDC_SIG_OUT_EN | ESP_LEDC_IDLE_LV))
             | ESP_LEDC_PARA_UP;
         channel_pin[channel] = -1;
         int timer = channel_timer[channel];
         if (--timer_users[timer] == 0)
         {
-            TIMER_CONF(timer) |= ESP_LEDC_TIMER_PAUSE;
             timer_hertz[timer] = 0;
         }
 

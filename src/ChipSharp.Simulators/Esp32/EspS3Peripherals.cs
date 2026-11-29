@@ -195,6 +195,7 @@ internal sealed class EspS3Peripherals
         {
             case ClkEn0:
                 _clock0 = value;
+                _ledc.ClocksChanged();
                 _gpio.SignalChanged();
                 return true;
             case ClkEn1:

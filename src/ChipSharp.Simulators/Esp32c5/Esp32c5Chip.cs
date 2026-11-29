@@ -482,7 +482,7 @@ public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus
             return;
         }
 
-        var to = Math.Min(limit, next);
+        var to = Math.Min(Math.Min(limit, StepLimit), next); // StepLimit: an event queued since the step began
         if (to > Ticks)
         {
             Ticks = to;
@@ -879,6 +879,10 @@ public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus
                     UpdateCpuClock();
                 }
 
+                return;
+            case PcrLedcConf or PcrLedcSclk:
+                _pcr[offset] = value;
+                _ledc.ClocksChanged();
                 return;
             default:
                 _pcr[offset] = value;
