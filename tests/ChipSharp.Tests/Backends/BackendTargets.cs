@@ -7,7 +7,8 @@ namespace ChipSharp.Tests.Backends;
 /// <summary>
 /// A target the backend conformance suite builds every program for (<see cref="BackendConformanceTests"/>): the PC through
 /// one of ChipSharp's code generators, or a chip through one, run in its simulator. <paramref name="Chip"/> is the
-/// simulator's name for the chip (chipsim's pfs154, stm8s103, esp32c5, ch32v003; QEMU's qemu:esp32, qemu:esp32s3), null for the PC.
+/// simulator's name for the chip (chipsim's pfs154, stm8s103, esp32c5, ch32v003, esp32, esp32s3; QEMU's qemu:esp32,
+/// qemu:esp32s3), null for the PC.
 /// </summary>
 internal sealed record BackendTarget(string Name, string Backend, string? Chip)
 {
@@ -74,9 +75,15 @@ internal static class BackendTargets
         new("uno+vm", "vm", "atmega328p") { Target = "uno", Engine = "interpreter" },
         new("stm8s103-board+vm", "vm", "stm8s103") { Target = "stm8s103-board", Engine = "interpreter" },
 
-        // the ESP32 and the ESP32-S3 (Xtensa): the llvm code generator for xtensa and their runtimes, built as chipsharp
-        // build builds them, run in Espressif's QEMU (the console is UART0), skipped with the reason until the runtimes
-        // implement the hardware contract
+        // the ESP32 and the ESP32-S3 (milestone Xtensa): the llvm code generator for xtensa, the xtensa runtime and the
+        // chip's, in chipsim's esp32 and esp32s3, with the tests' console (the text in RAM until the chips' runtimes have
+        // UART0) and the heap of XtensaBuild.Heap
+        new("esp32-devkitc", "llvm", "esp32"),
+        new("esp32s3-devkitc", "llvm", "esp32s3"),
+
+        // the ESP32 and the ESP32-S3 again, run in Espressif's QEMU (the console is UART0): built as chipsharp build builds
+        // them once their runtimes implement the hardware contract, until then with the tests' console on UART0 and the
+        // heap of XtensaBuild.Heap
         new("esp32-devkitc+qemu", "llvm", "qemu:esp32") { Target = "esp32-devkitc" },
         new("esp32s3-devkitc+qemu", "llvm", "qemu:esp32s3") { Target = "esp32s3-devkitc" },
     ];

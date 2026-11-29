@@ -68,6 +68,9 @@ internal sealed class LlvmFunctionWriter
     /// <summary>The line that clears the callee-saved registers before a call that collects (<see cref="LlvmCollectCalls"/>).</summary>
     public string? ForgetRegisters { get; init; }
 
+    /// <summary>True when the core's division instructions trap on zero (<see cref="LlvmTrappingDivisions"/>).</summary>
+    public bool TrappingDivisions { get; init; }
+
     /// <summary>Where constant data is on the target: in a flash of its own on an AVR; null as on a target without.</summary>
     public LlvmFlash? Flash { get; init; }
 
@@ -208,7 +211,15 @@ internal sealed class LlvmFunctionWriter
                 }
 
                 var arithmetic = LlvmOpcodes.Binary(binary.Op, binary.Type.IsFloat);
-                Define(binary, $"{arithmetic} {Typed(binary.Left)}, {Value(binary.Right)}");
+                var right = Value(binary.Right);
+                if (TrappingDivisions && _types.Of(binary.Type) is var integer && LlvmTrappingDivisions.NeedsGuard(binary, integer))
+                {
+                    // the divisor through an asm that stays in this block, so that the division does too
+                    right = Temporary();
+                    Line($"{right} = {LlvmTrappingDivisions.Pinned(integer, Value(binary.Right))}");
+                }
+
+                Define(binary, $"{arithmetic} {Typed(binary.Left)}, {right}");
                 break;
 
             case TirCompare compare:
