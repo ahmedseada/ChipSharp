@@ -54,7 +54,7 @@ public static class VmGlue
             var externals = LiveExternals(program, target);
             return
             [
-                new GeneratedFile(ConfigFileName, LiveConfig(program, target)),
+                new GeneratedFile(ConfigFileName, LiveConfig(target)),
                 new GeneratedFile(GlueFileName, LiveGlue(program, target, externals)),
                 new GeneratedFile(ImageFileName, Image(program, image)),
                 .. StandIns(program with { Externals = [.. externals.Select(e => e.External)] }, target),
@@ -83,7 +83,10 @@ public static class VmGlue
 
     /// <summary>
     /// The runtime functions a firmware for live upload has a thunk for, each with its index in the stable list: those
-    /// the program built into it calls, and every function of the hardware contract the target has.
+    /// the program built into it calls, every runtime function of the stable list (a program uploaded later may call
+    /// any: <see cref="BytecodeAbi.SignatureOf"/>), every function of the hardware contract the target has, and the
+    /// function each event of the target's interrupts table runs before the program's handler (its "clear"), so that a
+    /// program uploaded later may handle any of the target's events.
     /// </summary>
     private static List<(VmExternal External, int Abi)> LiveExternals(VmProgram program, TargetDescription target)
     {
@@ -107,12 +110,36 @@ public static class VmGlue
             Add(external);
         }
 
+        // every runtime function of the stable list whose signature it knows (each one a program calls): one its chip's
+        // runtime has not is a stand-in, which stops the program saying so if it is called
+        // (not those of doubles where the C has none: SDCC's double is 32 bits, and a program with one is refused)
+        var double64 = !string.Equals(target.Setting("capabilities.double64"), "false", StringComparison.OrdinalIgnoreCase);
+        foreach (var symbol in BytecodeAbi.Externals)
+        {
+            if (BytecodeAbi.SignatureOf(symbol) is { } signature
+                && (double64 || (signature.Result != TirType.F64 && !signature.Parameters.Contains(TirType.F64))))
+            {
+                Add(new VmExternal(symbol, signature.Parameters, signature.Result));
+            }
+        }
+
         foreach (var function in HardwareContract.For(target).Where(f => f.ExternalName is not null))
         {
             if (BytecodeAbi.ExternalIndex(function.Name) is not null && function.Parameters.All(p => TirOf(p.Type) is not null))
             {
                 Add(new VmExternal(function.Name, [.. function.Parameters.Select(p => TirOf(p.Type)!)],
                     TirOf(function.Returns) ?? TirType.Void));
+            }
+        }
+
+        if (target.Settings["interrupts"] is System.Text.Json.Nodes.JsonObject table)
+        {
+            foreach (var (_, node) in table)
+            {
+                if (node?["clear"] is System.Text.Json.Nodes.JsonValue clear && clear.TryGetValue(out string? symbol))
+                {
+                    Add(new VmExternal(symbol, [], TirType.Void));
+                }
             }
         }
 
@@ -130,15 +157,17 @@ public static class VmGlue
     };
 
     /// <summary>The VM's settings for a firmware for live upload: every opcode, the tables by index, the RAM the chip gives.</summary>
-    private static string LiveConfig(VmProgram program, TargetDescription target)
+    private static string LiveConfig(TargetDescription target)
     {
         var stack = Size(target, "vm.stack") ?? DefaultStack(target);
         var interrupts = target.Settings["interrupts"] is System.Text.Json.Nodes.JsonObject table && table.Count > 0;
         var interruptStack = interrupts ? Size(target, "vm.interruptStack") ?? DefaultInterruptStack : 0;
         var (statics, constants, roots) = target.HasHeap ? (4096UL, 4096UL, 64UL) : (256UL, 512UL, 0UL);
         var text = new StringBuilder();
-        text.Append($"/* The VM's settings for a firmware for live upload on the target '{target.Name}' ({program.Name} built in),\n" +
-            "   written by ChipSharp's \"vm\" code generator. */\n");
+        // (the same whatever program is built in: every source includes it, so the build cache keeps the VM and the
+        // runtime compiled once for the target)
+        text.Append($"/* The VM's settings for a firmware for live upload on the target '{target.Name}', written by ChipSharp's\n" +
+            "   \"vm\" code generator. */\n");
         text.Append("#ifndef CHIPSHARP_VM_CONFIG_H\n#define CHIPSHARP_VM_CONFIG_H\n\n");
         text.Append("/* the live loader starts the VM; every opcode; the tables by the stable lists' indexes */\n");
         text.Append("#define CHIPSHARP_VM_LIVE 1\n#define CHIPSHARP_VM_ALL_OPCODES 1\n#define CHIPSHARP_VM_ABI_TABLES 1\n");
@@ -190,7 +219,16 @@ public static class VmGlue
 
         for (var i = 0; i < externals.Count; i++)
         {
-            text.Append(Thunk(externals[i].External, i, target, layout));
+            // a delay waits in slices, the live loader polled between them (chipsharp_vm_live_delay): the host's frames
+            // are read as they come, however long the program waits
+            var external = externals[i].External;
+            text.Append(external.Symbol switch
+            {
+                "ChipSharp_Runtime_DelayMilliseconds" => Thunk(external, i, target, layout, "chipsharp_vm_live_delay(a[0], 1u)"),
+                "ChipSharp_Runtime_DelayMicroseconds" => Thunk(external, i, target, layout, "chipsharp_vm_live_delay(a[0], 0u)"),
+                "ChipSharp_Runtime_ConsoleRead" => Thunk(external, i, target, layout, "(vm_u32)chipsharp_vm_live_console_read()"),
+                _ => Thunk(external, i, target, layout),
+            });
         }
 
         var byAbi = externals.Select((e, i) => (e.Abi, Index: i, e.External)).ToDictionary(e => e.Abi);
@@ -226,9 +264,16 @@ public static class VmGlue
             {
                 if (node?["irq"] is System.Text.Json.Nodes.JsonValue irq && irq.TryGetValue(out int number))
                 {
+                    // the program running may have no handler for it: the event the program before started then comes
+                    // on, and is cleared (a timer stopped), or it would come again at once and starve the rest
                     var n = number.ToString(CultureInfo.InvariantCulture);
-                    text.Append($"\n/* the interrupt of the event \"{name}\" (IRQ {n}): the program's handler for it, if any */\n" +
-                        $"void chipsharp_isr_irq{n}(void)\n{{\n    chipsharp_vm_interrupt_irq({n}u);\n}}\n");
+                    var clear = node["clear"] is System.Text.Json.Nodes.JsonValue c && c.TryGetValue(out string? symbol)
+                        ? $"        {symbol}();\n"
+                        : "";
+                    var stop = name == "timer" ? "        ChipSharp_Runtime_TimerStop();\n" : "";
+                    text.Append($"\n/* the interrupt of the event \"{name}\" (IRQ {n}): the program's handler for it; without one, the " +
+                        $"event cleared */\nvoid chipsharp_isr_irq{n}(void)\n{{\n    if (!chipsharp_vm_interrupt_irq({n}u))\n    {{\n" +
+                        (clear + stop is "" ? "        (void)0;\n" : clear + stop) + "    }\n}\n");
                 }
             }
         }
@@ -504,7 +549,8 @@ public static class VmGlue
         };
     }
 
-    private static string Thunk(VmExternal external, int index, TargetDescription target, TirLayout layout)
+    /// <summary>The thunk of <paramref name="external"/>: its arguments from the cells, the call (or <paramref name="call"/> instead), its result back.</summary>
+    private static string Thunk(VmExternal external, int index, TargetDescription target, TirLayout layout, string? call = null)
     {
         var arguments = new List<string>();
         var cell = 0;
@@ -532,7 +578,7 @@ public static class VmGlue
             cell += Cells(parameter, target, layout);
         }
 
-        var call = $"{external.Symbol}({string.Join(", ", arguments)})";
+        call ??= $"{external.Symbol}({string.Join(", ", arguments)})";
         var body = external.Result.Kind switch
         {
             TirTypeKind.Void => $"    {call};\n    (void)r;\n",

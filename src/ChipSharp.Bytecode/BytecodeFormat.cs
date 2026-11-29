@@ -50,7 +50,9 @@ namespace ChipSharp.Bytecode;
 /// <item><b>Interrupts</b>: 4 bytes per handler the runtime calls: u16 the method, u16 the number of its interrupt
 /// (the handler a native build exports as <c>chipsharp_isr_irq&lt;number&gt;</c>).</item>
 /// <item><b>Relocations</b>: one per pointer-sized field of the constant data that holds an address, in the order of
-/// their fields. Small, a u16: bits 0 to 13 the field's offset in the constant data divided by the pointer size, bits 14
+/// their fields. Small, a u16: bits 0 to 13 the field's offset in the constant data divided by the pointer's size, or in
+/// bytes where a pointer has 2 (<see cref="SmallRelocationUnit"/>: the layout aligns nothing there, as on an AVR and the
+/// STM8, whose fields start at any byte), bits 14
 /// and 15 its kind (<see cref="RelocationKind"/>). Wide, a u32: bits 0 to 29 the field's offset in bytes, bits 30 and 31
 /// its kind. The field holds, in the target's byte order, what the kind says; the VM (or what installs the image)
 /// writes the address in its place before the program runs.</item>
@@ -146,8 +148,15 @@ public static class BytecodeFormat
     /// <summary>Where a wide relocation's kind starts.</summary>
     public const int WideRelocationKindShift = 30;
 
-    /// <summary>The bits of a small relocation that hold the offset of its field (in pointer-sized words).</summary>
+    /// <summary>The bits of a small relocation that hold the offset of its field (in <see cref="SmallRelocationUnit"/>s).</summary>
     public const int SmallRelocationOffsetMask = 0x3FFF;
+
+    /// <summary>
+    /// What a small relocation's offset counts, in bytes: a byte where pointers have 2 (the layouts of those chips, an
+    /// AVR's and the STM8's, align nothing, so a field holding an address may start at any byte, an odd one too), else
+    /// the pointer's size. An image whose field is not at a multiple of it takes the wide form.
+    /// </summary>
+    public static int SmallRelocationUnit(int pointerSize) => pointerSize == 2 ? 1 : pointerSize;
 
     /// <summary>Where a small relocation's kind starts.</summary>
     public const int SmallRelocationKindShift = 14;

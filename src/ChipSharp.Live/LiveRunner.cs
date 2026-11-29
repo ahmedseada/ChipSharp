@@ -119,7 +119,7 @@ public static class LiveRunner
             ? $"The board on {port} writes on its console, but its firmware has no live loader (a program built ahead of time"
             : $"Nothing on {port} answers the live loader: the firmware on the board has no loader or VM (or the board is not" +
               " on this port") +
-        $"). Flash the interpreter firmware first: chipsharp flash --engine interpreter -t {board} <program.dll>; then " +
+        $"). Flash the interpreter firmware first: chipsharp flash --engine interpreter --live-loader -t {board} <program.dll>; then " +
         "chipsharp run --live uploads programs to it without flashing again.";
 
     private static LiveImage Compile(Func<string, byte[]> compile, string path)

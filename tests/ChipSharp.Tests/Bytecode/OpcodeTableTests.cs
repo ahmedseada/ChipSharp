@@ -66,4 +66,21 @@ public sealed class OpcodeTableTests
         Assert.Equal(0, BytecodeAbi.ExternalIndex("ChipSharp_Runtime_PinOutput"));
         Assert.Null(BytecodeAbi.ExternalIndex("chipsharp_new_object"));
     }
+
+    [Fact]
+    public void The_stable_externals_only_grow_at_their_end_a_version_at_a_time()
+    {
+        // each version's last function where it was: an index never changes its meaning
+        Assert.Equal(BytecodeAbi.Version, BytecodeAbi.ExternalCounts.Count);
+        Assert.Equal(BytecodeAbi.Externals.Count, BytecodeAbi.ExternalCounts[^1]);
+        Assert.Equal("ChipSharp_Runtime_WriteUInt64", BytecodeAbi.Externals[BytecodeAbi.ExternalCounts[0] - 1]);
+        Assert.Equal("chipsharp_heap_unlock", BytecodeAbi.Externals[BytecodeAbi.ExternalCounts[1] - 1]);
+        Assert.Equal(["chipsharp_clear_pin_event", "chipsharp_clear_timer_event", "chipsharp_clear_uart_event"],
+            BytecodeAbi.Externals.Skip(BytecodeAbi.ExternalCounts[1]));
+        Assert.Equal((1, 2, 3), (BytecodeAbi.VersionOf(0), BytecodeAbi.VersionOf(307), BytecodeAbi.VersionOf(315)));
+        // an image needs the version of its newest external, and at least the first a live firmware had
+        Assert.Equal(2, BytecodeAbi.VersionNeeded([0, 5, null]));
+        Assert.Equal(3, BytecodeAbi.VersionNeeded([0, BytecodeAbi.ExternalIndex("chipsharp_clear_timer_event")]));
+        Assert.Contains("CHIPSHARP_ABI_EXTERNAL(313, chipsharp_clear_pin_event)", BytecodeHeader.Text());
+    }
 }
