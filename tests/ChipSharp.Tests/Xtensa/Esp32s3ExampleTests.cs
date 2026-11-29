@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using ChipSharp.Tests.Support;
 using Xunit.Abstractions;
 
@@ -13,7 +14,7 @@ namespace ChipSharp.Tests.Xtensa;
 /// program and nothing else on it needs, and each README's wiring table, circuit and program name the same pins
 /// (<see cref="XtensaExamples"/>).
 /// </summary>
-public sealed class Esp32s3ExampleTests(ITestOutputHelper output) : IDisposable
+public sealed partial class Esp32s3ExampleTests(ITestOutputHelper output) : IDisposable
 {
     private static readonly XtensaExamples Board = XtensaExamples.Esp32s3;
 
@@ -195,6 +196,131 @@ public sealed class Esp32s3ExampleTests(ITestOutputHelper output) : IDisposable
     }
 
     /// <summary>
+    /// The servo on GPIO 6 sweeps 0 to 180 degrees and back: pulses of 1 to 2 ms, 50 times a second, from the LEDC (14
+    /// bits from the crystal), a step every 20 ms as on the C5.
+    /// </summary>
+    [XtensaExampleFact]
+    [RunsLong]
+    public async Task The_servo_sweeps_with_pulses_of_1_to_2_ms_at_50_Hz_on_GPIO6()
+    {
+        var example = await Board.BuildAsync("esp32s3-servo", _scratch, output);
+
+        var run = Board.RunReadme(example);
+
+        Assert.Equal(
+            "servo at 0 degrees: pulse 1000 us\r\nservo at 30 degrees: pulse 1166 us\r\nservo at 60 degrees: pulse 1333 us\r\n" +
+            "servo at 90 degrees: pulse 1500 us\r\nservo at 120 degrees: pulse 1666 us\r\nservo at 150 degrees: pulse 1833 us\r\n" +
+            "servo at 180 degrees: pulse 2000 us\r\nservo at 150 degrees: pulse 1833 us\r\nservo at 120 degrees: pulse 1666 us\r\n" +
+            "servo at 90 degrees: pulse 1500 us\r\nservo at 60 degrees: pulse 1333 us\r\nservo at 30 degrees: pulse 1166 us\r\n" +
+            "servo at 0 degrees: pulse 1000 us\r\n",
+            Board.Text(run));
+
+        // 30 degrees, 15 steps of 20 ms, between the lines
+        var times = run.Times("USB: servo");
+        Assert.InRange(times[2] - times[1], 299, 302);
+
+        // the pin's measured pulses: 50 Hz, from 1 ms up to 2 ms (14 bits: a count is 1.22 us)
+        var pulses = run.After("GPIO6 PWM").Select(line => PulseLine().Match(line)).Where(m => m.Success).ToList();
+        Assert.NotEmpty(pulses);
+        Assert.All(pulses, m => Assert.InRange(double.Parse(m.Groups["hz"].Value, CultureInfo.InvariantCulture), 49.9, 50.2));
+        var lengths = pulses.Select(m => double.Parse(m.Groups["us"].Value, CultureInfo.InvariantCulture)).ToList();
+        Assert.InRange(lengths.Min(), 998, 1002);
+        Assert.InRange(lengths.Max(), 1998, 2002);
+    }
+
+    /// <summary>
+    /// The clock reads the DS1307's date (halted: the program sets one), shows the date and the time on the LCD and counts
+    /// the seconds from its own clock; without an LCD it says so.
+    /// </summary>
+    [XtensaExampleFact]
+    [RunsLong]
+    public async Task The_LCD_clock_shows_the_DS1307s_date_and_time_each_second()
+    {
+        var example = await Board.BuildAsync("esp32s3-lcd-clock", _scratch, output);
+
+        var running = Board.RunReadme(example);
+        var halted = Board.Run(example, ["--ms", "2500", "--i2c", "0:0x27=lcd1602", "--i2c", "0:0x68=ds1307@halted"]);
+        var noLcd = Board.Run(example, ["--ms", "500"]);
+
+        Assert.Equal("The time from the DS1307: 2026-11-27 18:00:00\r\n", Board.Text(running));
+        Assert.Equal(
+            [
+                "|Fri 27 Nov 2026 |", "|18:00:00        |", "|Fri 27 Nov 2026 |", "|18:00:01        |",
+                "|Fri 27 Nov 2026 |", "|18:00:02        |", "|Fri 27 Nov 2026 |", "|18:00:03        |",
+            ],
+            running.After("LCD 0x27: ").Select(line => line[10..]));
+        var seconds = running.Times("LCD 0x27: |18:00");
+        Assert.InRange(seconds[1] - seconds[0], 999, 1002);
+
+        Assert.Equal("No DS1307 running: the clock starts at 2026-11-27 18:00:00\r\n", Board.Text(halted));
+        Assert.Equal("|18:00:02        |", halted.After("LCD 0x27: ")[^1][10..]);
+        Assert.Equal("No LCD answers at 0x27: check its wiring.\r\n", Board.Text(noLcd));
+    }
+
+    /// <summary>
+    /// The owner's LCD traffic light, its Pico program with only the pins and the I2C bus changed, runs 15.5 s with the
+    /// button on GPIO 10 pressed at 2.5 s, during lane 1's green: its console lines (on USB and UART0) and each text its
+    /// LCD shows are those the Pico version prints; the lights, the heartbeat and the turn display are on the pins the
+    /// README says.
+    /// </summary>
+    [XtensaExampleFact]
+    [RunsLong]
+    public async Task The_LCD_traffic_light_prints_and_shows_what_the_Pico_version_does()
+    {
+        var example = await Board.BuildAsync("esp32s3-lcd-traffic-light", _scratch, output);
+
+        var run = Board.RunReadme(example);
+
+        // the same lines and the same screens, in the same order, as the Pico's
+        Assert.Equal(Esp32ExampleTests.PicoConsole, Board.Text(run).Split("\r\n", StringSplitOptions.RemoveEmptyEntries));
+        Assert.Equal(Esp32ExampleTests.PicoLcd, run.After("LCD 0x27: "));
+        Assert.Contains(run.Pins, p => p is { Pin: "GPIO10", State: "input pull-down" });
+
+        // the press at 2.5 s cuts the green, as on the Pico
+        var times = run.Times("USB: lane : 1 interrupted");
+        Assert.Single(times);
+        Assert.InRange(times[0], 2500, 2515);
+
+        // the signal: lane 1 green on GPIO 9, then yellow (8), red (6); the heartbeat (7) toggles every 500 ms
+        Assert.True(XtensaExamples.IsHigh(run, 9, 1000) && !XtensaExamples.IsHigh(run, 6, 1000), $"{example}\n{run}");
+        Assert.True(XtensaExamples.IsHigh(run, 8, 3000) && !XtensaExamples.IsHigh(run, 9, 3000), $"{example}\n{run}");
+        Assert.True(XtensaExamples.IsHigh(run, 6, 5000) && !XtensaExamples.IsHigh(run, 8, 5000), $"{example}\n{run}");
+        Assert.True(XtensaExamples.IsHigh(run, 9, 8000), $"{example}\n{run}");
+        var heartbeat = XtensaExamples.Levels(run, 7);
+        Assert.InRange(heartbeat.Count, 30, 32);
+        Assert.InRange(heartbeat[2].Milliseconds - heartbeat[1].Milliseconds, 499.9, 500.2);
+
+        // the turn display (A to G on GPIO 15, 16, 17, 18, 11, 12, 13) at 1 s into lane 1's turn shows 7: A, B and C
+        int[] segments = [15, 16, 17, 18, 11, 12, 13];
+        Assert.Equal([true, true, true, false, false, false, false], segments.Select(pin => XtensaExamples.IsHigh(run, pin, 1500)).ToArray());
+    }
+
+    /// <summary>
+    /// The S3's servo and LCD clock are the ESP32-C5's C# as it is (their code the same, only the comments the S3's), and
+    /// its LCD traffic light the C5's, and so the Pico's, line for line but for numbers (the pins) after the header comment.
+    /// </summary>
+    [Fact]
+    public void The_servo_and_the_clock_are_the_C5s_code_and_the_LCD_traffic_light_the_C5s_but_for_the_pin_numbers()
+    {
+        static string[] Body(string example)
+        {
+            var program = XtensaExamples.Program(example).Replace("\r\n", "\n", StringComparison.Ordinal);
+            return program[program.IndexOf("using System;", StringComparison.Ordinal)..].Split('\n');
+        }
+
+        static string[] Code(string example) =>
+            [.. Body(example).Select(line => Comment().Replace(line, "")).Where(line => line.Length > 0)];
+
+        Assert.Equal(Code("esp32c5-servo"), Code("esp32s3-servo"));
+        Assert.Equal(Code("esp32c5-lcd-clock"), Code("esp32s3-lcd-clock"));
+
+        var s3 = Body("esp32s3-lcd-traffic-light");
+        var c5 = Body("esp32c5-lcd-traffic-light");
+        Assert.Equal(c5.Select(line => Digits().Replace(line, "#")), s3.Select(line => Digits().Replace(line, "#")));
+        Assert.Equal(3, s3.Zip(c5).Count(pair => pair.First != pair.Second));   // the display, the heartbeat (2)
+    }
+
+    /// <summary>
     /// Each example has a README with the build, flash and chipsim commands (the program's header has the same chipsim
     /// command), a Wokwi circuit on the DevKitC-1's part that wires only safe pins, directly, the same pins as the README's
     /// wiring table, and a program of the portable API alone.
@@ -203,7 +329,10 @@ public sealed class Esp32s3ExampleTests(ITestOutputHelper output) : IDisposable
     public void Each_example_has_a_README_a_circuit_and_a_program_of_the_portable_API_on_safe_pins()
     {
         Assert.Equal(
-            ["esp32s3-blink", "esp32s3-button", "esp32s3-classes", "esp32s3-serial", "esp32s3-timer-blink", "esp32s3-traffic-light"],
+            [
+                "esp32s3-blink", "esp32s3-button", "esp32s3-classes", "esp32s3-lcd-clock", "esp32s3-lcd-traffic-light",
+                "esp32s3-serial", "esp32s3-servo", "esp32s3-timer-blink", "esp32s3-traffic-light",
+            ],
             Board.Examples());
         foreach (var example in Board.Examples())
         {
@@ -211,4 +340,14 @@ public sealed class Esp32s3ExampleTests(ITestOutputHelper output) : IDisposable
             Assert.Equal(XtensaExamples.ReadmePins(example).Order(), XtensaExamples.DiagramPins(example).Order());
         }
     }
+
+    [GeneratedRegex(@"PWM (?<hz>[\d.]+) Hz, duty [\d.]+% \((?<us>[\d.]+) us high\)")]
+    private static partial Regex PulseLine();
+
+    [GeneratedRegex(@"\d+")]
+    private static partial Regex Digits();
+
+    // a comment to the end of the line, and the spaces before it and at the end
+    [GeneratedRegex(@"\s*//.*$|\s+$")]
+    private static partial Regex Comment();
 }

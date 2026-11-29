@@ -29,7 +29,10 @@
     <Project Path="examples/esp32s3-blink/Esp32s3Blink.csproj" />
     <Project Path="examples/esp32s3-button/Esp32s3Button.csproj" />
     <Project Path="examples/esp32s3-classes/Esp32s3Classes.csproj" />
+    <Project Path="examples/esp32s3-lcd-clock/Esp32s3LcdClock.csproj" />
+    <Project Path="examples/esp32s3-lcd-traffic-light/Esp32s3LcdTrafficLight.csproj" />
     <Project Path="examples/esp32s3-serial/Esp32s3Serial.csproj" />
+    <Project Path="examples/esp32s3-servo/Esp32s3Servo.csproj" />
     <Project Path="examples/esp32s3-timer-blink/Esp32s3TimerBlink.csproj" />
     <Project Path="examples/esp32s3-traffic-light/Esp32s3TrafficLight.csproj" />
     <Project Path="examples/pfs154-blink/Pfs154Blink.csproj" />

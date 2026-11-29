@@ -288,7 +288,7 @@ public sealed partial class Esp32ExampleTests(ITestOutputHelper output) : IDispo
     /// What PicoTrafficLightLcd's LCD shows in its simulator (rp2040js, the owner's simulate.ps1: the button pressed at
     /// 2.5 s, 15.5 s run), each time it changes: the ESP32-C5's LCD traffic light shows it too.
     /// </summary>
-    private static readonly string[] PicoLcd =
+    internal static readonly string[] PicoLcd =
     [
         "LCD 0x27: |Road 1   turn 8s|", "LCD 0x27: |green         4s|", "LCD 0x27: |Road 1   turn 7s|",
         "LCD 0x27: |green         3s|", "LCD 0x27: |Road 1   turn 6s|", "LCD 0x27: |green         2s|",
