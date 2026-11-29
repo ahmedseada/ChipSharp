@@ -1,3 +1,5 @@
+using ChipSharp.Ir;
+
 namespace ChipSharp.Bytecode;
 
 /// <summary>
@@ -5,12 +7,58 @@ namespace ChipSharp.Bytecode;
 /// data-symbol tables): a firmware made for live upload, flashed once, has every function of <see cref="Externals"/> up to
 /// the version it was built with, and its loader refuses an image of a later <see cref="Version"/> that needs one it lacks
 /// ("re-flash the interpreter firmware"). Both lists only ever grow at their ends, and each growth is a new
-/// <see cref="Version"/>: an index never changes its meaning.
+/// <see cref="Version"/>: an index never changes its meaning. So an image says the lowest version whose list has every
+/// external it calls (<see cref="VersionNeeded"/>), and a firmware takes an image of its own version or an earlier one.
 /// </summary>
 public static class BytecodeAbi
 {
-    /// <summary>The version of the lists: how many times they have grown, from 1 (2: memcpy, memmove, memset and the heap's lock).</summary>
-    public const int Version = 2;
+    /// <summary>
+    /// The version of the lists: how many times they have grown, from 1 (2: memcpy, memmove, memset and the heap's lock;
+    /// 3: the functions the interrupts' entries call first, which clear the pin, timer and uart events).
+    /// </summary>
+    public const int Version = 3;
+
+    /// <summary>The version the first firmware for live upload was built with: no image says an earlier one.</summary>
+    public const int FirstLiveVersion = 2;
+
+    /// <summary>How many functions <see cref="Externals"/> had in each version, from version 1: the list only grows.</summary>
+    public static IReadOnlyList<int> ExternalCounts { get; } = [307, 313, 316];
+
+    /// <summary>The version that added the function of index <paramref name="index"/> to <see cref="Externals"/>.</summary>
+    public static int VersionOf(int index)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        for (var version = 1; version <= ExternalCounts.Count; version++)
+        {
+            if (index < ExternalCounts[version - 1])
+            {
+                return version;
+            }
+        }
+
+        throw new ArgumentOutOfRangeException(nameof(index), index, $"The stable list has {Externals.Count} functions.");
+    }
+
+    /// <summary>
+    /// The version an image whose externals have the stable indexes <paramref name="indexes"/> says it needs: the lowest
+    /// whose list has every one (one not in the list, null, has no version: a firmware for live upload refuses it), and
+    /// never below <see cref="FirstLiveVersion"/>; so a program that calls none of a version's new functions runs on the
+    /// firmware of the version before.
+    /// </summary>
+    public static int VersionNeeded(IEnumerable<int?> indexes)
+    {
+        ArgumentNullException.ThrowIfNull(indexes);
+        var version = FirstLiveVersion;
+        foreach (var index in indexes)
+        {
+            if (index is { } i)
+            {
+                version = Math.Max(version, VersionOf(i));
+            }
+        }
+
+        return version;
+    }
 
     /// <summary>What the C symbol of a runtime function the program's C# calls starts with.</summary>
     public const string RuntimePrefix = "ChipSharp_Runtime_";
@@ -19,7 +67,8 @@ public static class BytecodeAbi
     /// The runtime functions an image may call (CALL_EXT), by their C symbol: version 1 is the hardware contract's
     /// functions the program calls (in chipsharp_hardware.h's order), then every <see cref="RuntimePrefix"/> function of
     /// the shared runtime's C, in alphabetical order; version 2 adds the C library's memcpy, memmove and memset (the
-    /// TIR's copies), chipsharp_fail and the heap's lock for interrupt handlers.
+    /// TIR's copies), chipsharp_fail and the heap's lock for interrupt handlers; version 3 the functions a target's
+    /// interrupts table gives an event to run before the program's handler ("clear": the pin, timer and uart events').
     /// </summary>
     public static IReadOnlyList<string> Externals { get; } =
     [
@@ -139,10 +188,48 @@ public static class BytecodeAbi
         "ChipSharp_Runtime_WriteLineUInt32", "ChipSharp_Runtime_WriteLineUInt64", "ChipSharp_Runtime_WriteString",
         "ChipSharp_Runtime_WriteUInt32", "ChipSharp_Runtime_WriteUInt64", "memcpy", "memmove", "memset",
         "chipsharp_fail", "chipsharp_heap_lock", "chipsharp_heap_unlock",
+        // version 3
+        "chipsharp_clear_pin_event", "chipsharp_clear_timer_event", "chipsharp_clear_uart_event",
     ];
 
     /// <summary>The runtime's data an image may name (LD_SYM, SYMBOL relocations): the type descriptors the runtime defines.</summary>
     public static IReadOnlyList<string> DataSymbols { get; } = ["chipsharp_string_type", "chipsharp_wide_string_type"];
+
+    /// <summary>
+    /// The TIR signature of the function of <see cref="Externals"/> with the C symbol <paramref name="symbol"/>, as the
+    /// programs call it (the frontend's types: a bool and a char as an i32, a string as a ref): what a firmware for live
+    /// upload makes its thunk with, for any program uploaded later. Null for one no program has been seen to call
+    /// (<see cref="BytecodeAbiSignatures"/>, which a test writes from the corpora's and the examples' calls).
+    /// </summary>
+    public static (TirType Result, IReadOnlyList<TirType> Parameters)? SignatureOf(string symbol)
+    {
+        ArgumentNullException.ThrowIfNull(symbol);
+        return BytecodeAbiSignatures.Table.TryGetValue(symbol, out var text) ? ParseSignature(text) : null;
+    }
+
+    /// <summary>A signature as <see cref="BytecodeAbiSignatures"/> writes it: the result's letter, a colon, a letter for each parameter.</summary>
+    public static string SignatureText(TirType result, IEnumerable<TirType> parameters)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        ArgumentNullException.ThrowIfNull(parameters);
+        return $"{Letter(result)}:{string.Concat(parameters.Select(Letter))}";
+    }
+
+    private static (TirType, IReadOnlyList<TirType>) ParseSignature(string text) =>
+        (TypeOf(text[0]), [.. text[2..].Select(TypeOf)]);
+
+    private static readonly (char Letter, TirType Type)[] Letters =
+    [
+        ('v', TirType.Void), ('b', TirType.Bool), ('c', TirType.I8), ('s', TirType.I16), ('i', TirType.I32),
+        ('l', TirType.I64), ('f', TirType.F32), ('d', TirType.F64), ('n', TirType.NativeInt), ('p', TirType.Ptr),
+        ('r', TirType.Ref),
+    ];
+
+    private static char Letter(TirType type) => Letters.FirstOrDefault(l => l.Type == type) is { Type: not null } found
+        ? found.Letter
+        : throw new ArgumentException($"A runtime function takes or gives a {type}, which the stable list's signatures do not write.");
+
+    private static TirType TypeOf(char letter) => Letters.First(l => l.Letter == letter).Type;
 
     /// <summary>The index of the runtime function with the C symbol <paramref name="symbol"/>; null when it is not in the list.</summary>
     public static int? ExternalIndex(string symbol)

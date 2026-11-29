@@ -243,22 +243,13 @@ internal sealed class MethodWriter
         };
     }
 
+    /// <summary>
+    /// The blocks the method reaches, in the function's order: a branch on a constant goes one way only, and the code of
+    /// the other way is not written (<see cref="TirConstantBranches"/>), as the C code generator leaves it out.
+    /// </summary>
     private List<TirBlock> ReachableBlocks()
     {
-        var reached = new HashSet<TirBlock>();
-        var work = new Stack<TirBlock>();
-        work.Push(_function.EntryBlock!);
-        while (work.TryPop(out var block))
-        {
-            if (reached.Add(block))
-            {
-                foreach (var target in block.Terminator?.Targets ?? [])
-                {
-                    work.Push(target);
-                }
-            }
-        }
-
+        var reached = TirConstantBranches.ReachableBlocks(_function);
         return [.. _function.Blocks.Where(reached.Contains)];
     }
 
@@ -470,6 +461,11 @@ internal sealed class MethodWriter
             if (needed.Contains(instruction) || !IsPure(instruction))
             {
                 needed.Add(instruction);
+                if (instruction is TirBranch branch && TirConstantBranches.Taken(branch) is not null)
+                {
+                    continue; // a jump: its condition is not computed
+                }
+
                 foreach (var operand in instruction.Operands.OfType<TirInstruction>())
                 {
                     needed.Add(operand);
@@ -573,8 +569,8 @@ internal sealed class MethodWriter
     /// <summary>A compare that only the block's branch uses, right before it, of one-cell integers: the branch's own.</summary>
     private TirCompare? FusedCompare(TirBlock block, List<TirInstruction> instructions)
     {
-        if (block.Terminator is not TirBranch { Condition: TirCompare compare } || instructions.Count < 2
-            || instructions[^2] != compare || compare.Block != block)
+        if (block.Terminator is not TirBranch { Condition: TirCompare compare } branch || instructions.Count < 2
+            || instructions[^2] != compare || compare.Block != block || TirConstantBranches.Taken(branch) is not null)
         {
             return null;
         }
@@ -592,6 +588,9 @@ internal sealed class MethodWriter
     {
         switch (instruction)
         {
+            case TirBranch branch when TirConstantBranches.Taken(branch) is not null:
+                return new Node { Instruction = branch, Operands = [] }; // a jump
+
             case TirBranch branch when branch.Condition == fusedCompare:
             {
                 var compare = fusedCompare!;
@@ -1147,6 +1146,14 @@ internal sealed class MethodWriter
                 if (jump.Target != next)
                 {
                     Branch(Opcode.JmpS8, 0, jump.Target);
+                }
+
+                break;
+
+            case TirBranch branch when TirConstantBranches.Taken(branch) is { } taken:
+                if (taken != next)
+                {
+                    Branch(Opcode.JmpS8, 0, taken);
                 }
 
                 break;

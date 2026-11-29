@@ -81,6 +81,14 @@ internal static class LinkerScript
     /// <summary>The section an AVR's constants in flash go in (address space 1: .progmem.data and the like).</summary>
     public const string AvrFlashConstants = ".progmem";
 
+    /// <summary>
+    /// The section of the VM's stack on an AVR (src/ChipSharp.Runtime.Vm, chipsharp_vm.c): the last of .bss, right under
+    /// the machine's stack, which grows down toward it as the VM's grows up. The runtime's deepest calls (a double written
+    /// as text takes about 900 bytes of the 2 KB) reach past "link.stack" into the top of the VM's stack, which its frames
+    /// seldom use, instead of into the variables.
+    /// </summary>
+    public const string AvrVmStack = ".chipsharp_vm_stack";
+
     public static string Write(TargetDescription target, ChipSettings settings)
     {
         var (code, data) = (settings.Code.Name, settings.Data.Name);
@@ -287,6 +295,8 @@ internal static class LinkerScript
         line("  {");
         line($"    {BssStart} = .;");
         line("    *(.bss .bss.* COMMON)");
+        line("    /* the VM's stack (the engine \"interpreter\") last, next to the stack, which grows down toward it as it grows up */");
+        line($"    *({AvrVmStack})");
         line($"    {BssEnd} = .;");
         line($"  }} > {data}");
         line("");

@@ -1,5 +1,5 @@
 /* chipsharp_bytecode.h: ChipSharp bytecode for the C VM, version 2, with the stable lists of
-   externals and data symbols of version 2.
+   externals and data symbols of version 3.
    Written by ChipSharp.Bytecode.BytecodeHeader from src/ChipSharp.Bytecode (OpcodeTable, BytecodeFormat,
    BytecodeAbi), whose XML docs say what everything means; do not edit: a test keeps it the same as what those
    write (CHIPSHARP_REGENERATE=1 writes it). */
@@ -9,7 +9,7 @@
 /* ---- the image ---- */
 
 #define CHIPSHARP_BYTECODE_VERSION 2
-#define CHIPSHARP_BYTECODE_ABI 2
+#define CHIPSHARP_BYTECODE_ABI 3
 #define CHIPSHARP_BYTECODE_MAGIC_0 'C'
 #define CHIPSHARP_BYTECODE_MAGIC_1 'S'
 #define CHIPSHARP_BYTECODE_MAGIC_2 'B'
@@ -84,7 +84,8 @@
 #define CHIPSHARP_BC_POOL_ENTRY_SIZE 8
 #define CHIPSHARP_BC_NOT_IN_ABI 0xFFFF
 
-/* a relocation: SMALL a u16, bits 0-13 the field's offset in the constant data in pointer-sized words, bits 14-15
+/* a relocation: SMALL a u16, bits 0-13 the field's offset in the constant data in pointer-sized words (in bytes
+   where a pointer has 2 bytes: the layout aligns nothing there), bits 14-15
    its kind; else a u32, bits 0-29 the offset in bytes, bits 30-31 the kind. A root: the offset of the first ref
    in the statics, then the count, each u16 (SMALL) or u32 */
 #define CHIPSHARP_BC_SMALL_RELOCATION_OFFSET_MASK 0x3FFF
@@ -588,7 +589,7 @@
 #define CHIPSHARP_OP_STR_F_I32 0xF7
 #define CHIPSHARP_OP_STR_F_P 0xF8
 
-/* ---- the stable lists (version 2) ---- */
+/* ---- the stable lists (version 3) ---- */
 
 /* The runtime functions an image's externals table indexes, by their index: CHIPSHARP_ABI_EXTERNAL(INDEX, SYMBOL). */
 #define CHIPSHARP_ABI_EXTERNALS(CHIPSHARP_ABI_EXTERNAL) \
@@ -905,8 +906,11 @@
     CHIPSHARP_ABI_EXTERNAL(310, chipsharp_fail) \
     CHIPSHARP_ABI_EXTERNAL(311, chipsharp_heap_lock) \
     CHIPSHARP_ABI_EXTERNAL(312, chipsharp_heap_unlock) \
+    CHIPSHARP_ABI_EXTERNAL(313, chipsharp_clear_pin_event) \
+    CHIPSHARP_ABI_EXTERNAL(314, chipsharp_clear_timer_event) \
+    CHIPSHARP_ABI_EXTERNAL(315, chipsharp_clear_uart_event) \
 
-#define CHIPSHARP_ABI_EXTERNAL_COUNT 313
+#define CHIPSHARP_ABI_EXTERNAL_COUNT 316
 
 /* The runtime's data an image's data-symbol table indexes: CHIPSHARP_ABI_DATA_SYMBOL(INDEX, SYMBOL). */
 #define CHIPSHARP_ABI_DATA_SYMBOLS(CHIPSHARP_ABI_DATA_SYMBOL) \

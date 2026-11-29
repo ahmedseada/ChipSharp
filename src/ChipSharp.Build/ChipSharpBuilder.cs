@@ -77,8 +77,11 @@ public static class ChipSharpBuilder
         var loader = options.LiveLoader ? LiveLoader(target, engine) : null;
         if (loader is not null)
         {
-            // a firmware for live upload keeps the heap for the programs uploaded to it, and its VM knows it is one
-            linked = target;
+            // a firmware for live upload keeps the heap for the programs uploaded to it (of the target's "vm.liveHeap"
+            // where the chip's RAM holds the VM for any program beside a smaller one only), and its VM knows it is one
+            linked = target.HasHeap && target.Setting("vm.liveHeap") is { } liveHeap
+                ? target.WithHeap(SizeParser.Parse(liveHeap))
+                : target;
             if (linked.Settings["vm"] is not System.Text.Json.Nodes.JsonObject vm)
             {
                 vm = new System.Text.Json.Nodes.JsonObject();

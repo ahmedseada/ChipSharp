@@ -79,17 +79,25 @@ public sealed class TargetDescription
     /// no memory taken from the operating system on a PC). The copy's capability "heap" is false; the target itself if
     /// it has no heap.
     /// </summary>
-    public TargetDescription WithoutHeap()
-    {
-        if (!HasHeap)
-        {
-            return this;
-        }
+    public TargetDescription WithoutHeap() => HasHeap ? WithHeapOf(null) : this;
 
+    /// <summary>
+    /// This target with a heap of <paramref name="bytes"/>, its capability "heap" that size: a firmware for live upload
+    /// where the chip's RAM holds the VM that runs any program beside a smaller heap only (the ESP32-C5's).
+    /// </summary>
+    public TargetDescription WithHeap(ulong bytes)
+    {
+        ArgumentOutOfRangeException.ThrowIfZero(bytes);
+        return WithHeapOf(bytes);
+    }
+
+    private TargetDescription WithHeapOf(ulong? bytes)
+    {
+        var text = bytes is { } size ? size.ToString(System.Globalization.CultureInfo.InvariantCulture) : "false";
         var settings = Settings.DeepClone().AsObject();
         if (settings["capabilities"] is JsonObject capabilities)
         {
-            capabilities["heap"] = false;
+            capabilities["heap"] = bytes is { } heap ? JsonValue.Create(heap) : JsonValue.Create(false);
         }
 
         return new TargetDescription
@@ -107,8 +115,8 @@ public sealed class TargetDescription
             Flasher = Flasher,
             Memory = Memory,
             Pins = Pins,
-            Capabilities = new Dictionary<string, string>(Capabilities, StringComparer.OrdinalIgnoreCase) { ["heap"] = "false" },
-            HeapSize = null,
+            Capabilities = new Dictionary<string, string>(Capabilities, StringComparer.OrdinalIgnoreCase) { ["heap"] = text },
+            HeapSize = bytes,
             Settings = settings,
             MissingValues = MissingValues,
         };

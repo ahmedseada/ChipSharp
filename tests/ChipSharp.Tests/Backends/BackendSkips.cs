@@ -55,6 +55,8 @@ internal static partial class BackendSkips
     public static string Classify(string message) => message switch
     {
         _ when message.Contains("uses double (C#'s 64-bit floating point)", StringComparison.Ordinal) => Double,
+        // the VM's: its bytecode has an opcode of doubles, which SDCC's C cannot compute
+        _ when message.Contains("has no 64-bit double (\"double64\": false)", StringComparison.Ordinal) => Double,
         _ when message.Contains("16-bit addresses reach on the target", StringComparison.Ordinal) => Addresses,
         _ when message.Contains(" does not fit in target ", StringComparison.Ordinal) =>
             message.Contains(" of program memory", StringComparison.Ordinal) || message.Contains(" of flash", StringComparison.Ordinal)
@@ -183,6 +185,47 @@ internal static partial class BackendSkips
             [
                 (Stack, ["Arrays/BigArrays"]),
             ]),
+
+            // the VM on the Uno (M8): 2 KB of RAM, no heap; the VM's 1 KB stack, beside its 3.5 to 4.5 KB of code and the
+            // runtime's, in the 31.5 KB of flash
+            ["uno+vm"] = Skips(
+            [
+                (Heap, WithObjects),
+                // the flash they need with the VM: their doubles' and Math's routines, DateTime's and TimeSpan's text
+                (ProgramMemory,
+                [
+                    "ArrayMethods/Sorting", "Chips/MathFunctions", "DateTime/Members", "DateTime/Text", "Generics/Math",
+                    "Generics/Methods", "Generics/Types", "Structs/Floats", "TimeSpan/Members", "samples/FloatMath",
+                    "samples/MathFunctions", "samples/TimeSpans",
+                ]),
+                // their variables (Structs/Large's two static structs of 321 bytes) beside the VM's stack and its RAM
+                (Ram, ["Structs/Large", "samples/PrintedText"]),
+                // a frame of 40 KB (an array of 10,000 ints); frames of tuples deeper than the VM's 1 KB
+                (Stack, ["Arrays/BigArrays", "Tuples/Basics"]),
+            ]),
+
+            // the VM on the STM8S103 (M8): 1 KB of RAM, no heap, SDCC's 32-bit double; the VM's code (2 to 4 KB with the
+            // handlers of the program's opcodes) beside the runtime's leaves little of the 8 KB of flash
+            ["stm8s103-board+vm"] = Skips(
+            [
+                (Heap, WithObjects),
+                (Double, WithDoubles),
+                (ProgramMemory,
+                [
+                    "ArrayMethods/Extremes", "ArrayMethods/WithoutHeap", "Arrays/BigArrays", "Arrays/Callees",
+                    "Arrays/ElementTypes", "Arrays/Indexes", "Arrays/Loops", "Arrays/StructsAndReferences", "Chips/ByteOrder",
+                    "Chips/Dates", "Chips/Floats", "Chips/Generics", "Chips/Longs", "Chips/MathFunctions", "Chips/Spans",
+                    "Chips/Tables", "Chips/Text", "Chips/Values", "GenericClasses/Library", "Narrowing/Edges",
+                    "Narrowing/Random1", "Narrowing/Random2", "PrintedText/SideEffects", "StaticArrays/Buffer",
+                    "StaticArrays/ComputedElements", "StaticArrays/Tables", "StaticArrays/WrittenByCallees",
+                    "StaticFields/EveryType", "StaticFields/Initializers", "StaticFields/StaticReadonly", "Structs/Enums",
+                    "Structs/Large", "Structs/Layout", "Structs/Members", "Structs/PassingAndReturning", "Structs/References",
+                    "Structs/StaticFields", "Uno/Text", "samples/Arithmetic", "samples/Arrays", "samples/BitOps",
+                    "samples/ForLoops", "samples/Gcd", "samples/Logit", "samples/LookupTables", "samples/Projectile",
+                    "samples/Spans", "samples/StaticFields", "samples/Structs", "samples/TrafficLights",
+                    "samples/VendingMachine",
+                ]),
+            ]),
         };
 
     /// <summary>
@@ -202,6 +245,14 @@ internal static partial class BackendSkips
                 ["StaticFields/Initializers"] = SixteenBitNuint,
                 ["samples/Spans"] = "MemoryMarshal reads a struct in the chip's byte order, as .NET does on a big-endian " +
                     "processor: the STM8's (its BinaryPrimitives give .NET's numbers)",
+            },
+            // as the Uno's native code prints them
+            ["uno+vm"] = new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["Spans/Bytes"] = "MemoryMarshal writes a struct as the chip lays it out: the AVR aligns nothing, so a " +
+                    "Header (byte, ushort, int) is 7 bytes, .NET's 8, and the long read across it after has other bytes",
+                ["StaticFields/EveryType"] = "nint and nuint have the chip's 16 bits: -123456 does not fit in them",
+                ["StaticFields/Initializers"] = SixteenBitNuint,
             },
         };
 

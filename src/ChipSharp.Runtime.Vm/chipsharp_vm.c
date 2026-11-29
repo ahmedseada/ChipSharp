@@ -137,7 +137,16 @@ typedef union
 #define VM_SLOTS_OF_CELLS(cells) (((cells) + 1u) / 2u)
 #define VM_SLOTS_OF_BYTES(bytes) (((bytes) + 7u) / 8u)
 
-static vm_slot chipsharp_vm_stack[VM_SLOTS_OF_CELLS(CHIPSHARP_VM_STACK_CELLS)];
+// On an AVR the VM's stack is the last of RAM's variables (its own section, which the linker script puts at the end of
+// .bss), right under the machine's stack, which grows down toward it as the VM's grows up: the runtime's deepest calls
+// (a double written as text takes about 900 bytes of the 2 KB) reach past the stack the target keeps ("link.stack") into
+// the top of the VM's, which its frames seldom use, instead of into the variables.
+#if defined(__AVR__)
+#define VM_STACK_PLACE __attribute__((section(".chipsharp_vm_stack")))
+#else
+#define VM_STACK_PLACE
+#endif
+static vm_slot chipsharp_vm_stack[VM_SLOTS_OF_CELLS(CHIPSHARP_VM_STACK_CELLS)] VM_STACK_PLACE;
 #if CHIPSHARP_VM_IRQ_STACK_CELLS > 0
 static vm_slot chipsharp_vm_irq_stack[VM_SLOTS_OF_CELLS(CHIPSHARP_VM_IRQ_STACK_CELLS)];
 #endif
@@ -472,14 +481,15 @@ VM_PRIVATE void chipsharp_vm_load(void)
 
         for (vm_u32 r = 0; r < relocation_count; r++)
         {
-            // SMALL: u16, the field's offset in pointer-sized words, the kind in bits 14 and 15; else u32, the offset in
-            // bytes, the kind in bits 30 and 31
+            // SMALL: u16, the field's offset in pointer-sized words (in bytes where pointers have 2: the layout aligns
+            // nothing there, as on an AVR and the STM8, so a field may start at any byte), the kind in bits 14 and 15;
+            // else u32, the offset in bytes, the kind in bits 30 and 31
             vm_u32 offset;
             vm_u8 kind;
             if (small)
             {
                 vm_u16 entry = chipsharp_vm_u16(relocations + 2u * r);
-                offset = (vm_u32)(entry & CHIPSHARP_BC_SMALL_RELOCATION_OFFSET_MASK) * VM_POINTER_BYTES;
+                offset = (vm_u32)(entry & CHIPSHARP_BC_SMALL_RELOCATION_OFFSET_MASK) * (VM_POINTER_BYTES == 2 ? 1u : VM_POINTER_BYTES);
                 kind = (vm_u8)(entry >> CHIPSHARP_BC_SMALL_RELOCATION_KIND_SHIFT);
             }
             else
@@ -607,19 +617,97 @@ VM_PRIVATE vm_u64 chipsharp_vm_float_to_integer(vm_wide_float value, vm_u8 bits,
 #define VM_POLL_STEPS 64u
 static vm_u8 chipsharp_vm_outcome;
 static vm_u8 chipsharp_vm_steps = 1;
+// What the loader said while Main waited in a delay (chipsharp_vm_live_delay), for its next step
+static vm_u8 chipsharp_vm_pending = CHIPSHARP_LIVE_GO_ON;
 #define VM_POLL()                                                                                                      \
     do                                                                                                                 \
     {                                                                                                                  \
         if (top == &chipsharp_vm_top && --chipsharp_vm_steps == 0)                                                    \
         {                                                                                                              \
             chipsharp_vm_steps = VM_POLL_STEPS;                                                                       \
-            chipsharp_vm_outcome = chipsharp_live_poll();                                                              \
+            chipsharp_vm_outcome = chipsharp_vm_pending;                                                               \
+            chipsharp_vm_pending = CHIPSHARP_LIVE_GO_ON;                                                               \
+            if (chipsharp_vm_outcome == CHIPSHARP_LIVE_GO_ON)                                                          \
+            {                                                                                                          \
+                chipsharp_vm_outcome = chipsharp_live_poll();                                                          \
+            }                                                                                                          \
+                                                                                                                       \
             if (chipsharp_vm_outcome != CHIPSHARP_LIVE_GO_ON)                                                          \
             {                                                                                                          \
                 return 0;                                                                                              \
             }                                                                                                          \
         }                                                                                                              \
     } while (0)
+
+// A delay of Main's (a handler never waits): waited VM_DELAY_SLICE_US at a time, the loader polled between the slices,
+// so that the host's frames are read as they come in a delay of any length (the console's receive buffer holds a
+// fraction of a frame of 256 bytes: at 115200 baud a slice brings 46 bytes), and a stop or another program comes at once,
+// at Main's next step. A delay of less than a slice, or of none or less (the runtime's own failure), is the runtime's.
+#define VM_DELAY_SLICE_US 4000ul
+VM_PRIVATE void chipsharp_vm_delay(vm_u32 count, vm_u8 milliseconds)
+{
+    if (milliseconds)
+    {
+        ChipSharp_Runtime_DelayMilliseconds((chipsharp_i32)count);
+    }
+    else
+    {
+        ChipSharp_Runtime_DelayMicroseconds((chipsharp_i32)count);
+    }
+}
+
+void chipsharp_vm_live_delay(vm_u32 count, vm_u8 milliseconds)
+{
+    vm_u32 slice = milliseconds ? VM_DELAY_SLICE_US / 1000ul : VM_DELAY_SLICE_US;
+    if ((vm_i32)count <= (vm_i32)slice)
+    {
+        chipsharp_vm_delay(count, milliseconds);
+        return;
+    }
+
+    while (chipsharp_vm_pending == CHIPSHARP_LIVE_GO_ON)
+    {
+        if (count <= slice)
+        {
+            chipsharp_vm_delay(count, milliseconds);
+            return;
+        }
+
+        chipsharp_vm_delay(slice, milliseconds);
+        count -= slice;
+        chipsharp_vm_pending = chipsharp_live_poll();
+        if (chipsharp_vm_pending != CHIPSHARP_LIVE_GO_ON)
+        {
+            chipsharp_vm_steps = 1; // Main's next step stops the program
+        }
+    }
+}
+
+// Console.Read of Main's: it waits for the program's input with the loader polled (the runtime's waits without, reading
+// the input through the loader once a byte has come: chipsharp_live_console_byte); when the loader says stop or run
+// meanwhile, it ends there, as at the end of the input (-1), and Main's next step stops the program.
+chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void);
+vm_i32 chipsharp_vm_live_console_read(void)
+{
+    while (chipsharp_vm_pending == CHIPSHARP_LIVE_GO_ON)
+    {
+        if (chipsharp_live_console_waiting())
+        {
+            return ChipSharp_Runtime_ConsoleRead();
+        }
+
+        chipsharp_vm_pending = chipsharp_live_poll();
+        if (chipsharp_vm_pending != CHIPSHARP_LIVE_GO_ON)
+        {
+            chipsharp_vm_steps = 1;
+            break;
+        }
+
+        ChipSharp_Runtime_DelayMicroseconds(100);
+    }
+
+    return -1;
+}
 #else
 #define VM_POLL() ((void)0)
 #endif
@@ -2399,6 +2487,7 @@ vm_i32 chipsharp_vm_main(void)
             chipsharp_vm_image = program;
             chipsharp_vm_image_size = length;
             chipsharp_vm_outcome = CHIPSHARP_LIVE_GO_ON;
+            chipsharp_vm_pending = CHIPSHARP_LIVE_GO_ON;
             chipsharp_vm_steps = 1;
             chipsharp_vm_start();
             if (chipsharp_vm_outcome == CHIPSHARP_LIVE_RESTART)
@@ -2491,8 +2580,9 @@ void chipsharp_vm_interrupt(vm_u16 method)
 
 #if defined(CHIPSHARP_VM_LIVE) && CHIPSHARP_VM_IRQ_STACK_CELLS > 0
 // The live loader's firmware has an entry for every interrupt of the chip's (chipsharp_isr_irq<n>, the glue's): it runs
-// the method the program's interrupts' table gives for the IRQ, if any.
-void chipsharp_vm_interrupt_irq(vm_u16 irq)
+// the method the program's interrupts' table gives for the IRQ, if any; 0 when there is none (the program before
+// started the event, or none did: the glue's entry then clears it, so that it does not come again at once).
+vm_u8 chipsharp_vm_interrupt_irq(vm_u16 irq)
 {
     vm_u16 count = chipsharp_vm_interrupt_count;
     for (vm_u16 i = 0; i < count; i++)
@@ -2501,8 +2591,10 @@ void chipsharp_vm_interrupt_irq(vm_u16 irq)
         if (chipsharp_vm_u16(entry + 2) == irq)
         {
             chipsharp_vm_interrupt(chipsharp_vm_u16(entry));
-            return;
+            return 1;
         }
     }
+
+    return 0;
 }
 #endif

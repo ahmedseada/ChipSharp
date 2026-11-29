@@ -98,7 +98,8 @@ internal sealed partial class LinkedProgram
         _ when section.StartsWith(".data", StringComparison.Ordinal) || section.StartsWith(".sdata", StringComparison.Ordinal) =>
             PieceKind.Data,
         _ when section.StartsWith(".bss", StringComparison.Ordinal) || section.StartsWith(".sbss", StringComparison.Ordinal)
-            || section.StartsWith(".noinit", StringComparison.Ordinal) || section == "COMMON" => PieceKind.Bss,
+            || section.StartsWith(".noinit", StringComparison.Ordinal) || section == "COMMON"
+            || section == ".chipsharp_vm_stack" => PieceKind.Bss, // (an AVR's VM stack, last of .bss)
         _ => PieceKind.Code,
     };
 
