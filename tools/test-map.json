@@ -64,7 +64,7 @@
     // the parts' drivers (LCD, DS1307, seven segments, ...)
     { "paths": ["src/ChipSharp.Components/**"], "tests": ["components:", "SdCard", "BusCheckTests", "UnoComponentsSimulatorTests", "Ch32v003ComponentsTests",
         "Ch32v003ExampleTests", "Esp32c5ComponentsTests", "Esp32c5ExampleTests", "Esp32ExampleTests", "Esp32s3ExampleTests", "Esp32ComponentsTests", "ProgramLibraryTests", "Ds1307SimulatorTests", "LcdLibraryTests",
-        "LcdSimulatorTests", "SevenSegment", "Stm8ExampleTests", "Stm8sComponentsTests", "ClockExampleTests", "BusExampleTests", "UnoExampleTests"] },
+        "FatImageTests", "FatToolTests", "FatLibraryTests", "LcdSimulatorTests", "SevenSegment", "Stm8ExampleTests", "Stm8sComponentsTests", "ClockExampleTests", "BusExampleTests", "UnoExampleTests"] },
 
     // the interpreter engine (M8): the bytecode, the VM in C and its glue; their tests, the PC's and the chips' runs
     { "paths": ["src/ChipSharp.Bytecode/**"], "tests": ["bytecode:", "interpreter:", "host-vm", "+vm", "measurements:"] },
@@ -131,7 +131,8 @@
     { "paths": ["examples/pico-i2c-*/**", "examples/pico-spi-*/**"], "tests": ["BusExampleTests"] },
     { "paths": ["examples/pico-seven-segment/**"], "tests": ["SevenSegmentExampleTests"] },
     { "paths": ["examples/pico-traffic-light*/**"], "tests": ["TrafficLightExampleTests"] },
-    { "paths": ["examples/uno-*/**"], "tests": ["UnoExampleTests"] },
+    { "paths": ["examples/uno-*/**"], "tests": ["UnoExampleTests", "NanoExampleTests"] },
+    { "paths": ["examples/nano-*/**"], "tests": ["NanoExampleTests"] },
     { "paths": ["examples/pfs154-*/**"], "tests": ["Pfs154ExampleTests"] },
     { "paths": ["examples/stm8-*/**"], "tests": ["Stm8ExampleTests"] },
     { "paths": ["examples/esp32c5-*/**"], "tests": ["Esp32c5ExampleTests"] },

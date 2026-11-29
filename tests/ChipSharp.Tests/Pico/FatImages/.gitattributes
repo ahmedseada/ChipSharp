@@ -1,0 +1,4 @@
+# the image scripts run in bash: LF on every checkout; the images are gzip files
+*.sh text eol=lf
+*.py text eol=lf
+*.gz binary

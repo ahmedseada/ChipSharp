@@ -10,7 +10,11 @@
 //                                      timer taken out of reset
 //   ChipSharp_Runtime_Pin...           ChipSharp.Hardware.Pin: GPIO 0-29 through SIO (Output or Input first, then
 //                                      Write, Toggle, Read; Input with no pull, or the pad's pull-up or pull-down); other pin numbers are ignored
-//   ChipSharp_Runtime_Delay...         ChipSharp.Hardware.Timing: sleeps on timer alarm 0 (TIMER_IRQ_0, IRQ 0)
+//   ChipSharp_Runtime_PinLow, Release, Pin.Low and Pin.Release (SIO drives the pin low, or lets go and the pad pulls it
+//   ChipSharp_Runtime_PinPulseIn       up), Pin.PulseIn (SIO's input and the timer's microseconds, polled)
+//   ChipSharp_Runtime_Delay...         ChipSharp.Hardware.Timing: sleeps on timer alarm 0 (TIMER_IRQ_0, IRQ 0); watches
+//                                      the timer while interrupts are off
+//   ChipSharp_Runtime_Interrupts...    ChipSharp.Hardware.Interrupts: PRIMASK (cpsid i), and back as it was
 //   ChipSharp_Runtime_Clock...         the clock (DateTime.Now, Clock.Start) and the uptime (Stopwatch,
 //                                      Environment.TickCount): the timer's 64-bit count of microseconds
 //   ChipSharp_Runtime_Register...      ChipSharp.Hardware.Registers: 32-bit reads and writes of any address
@@ -295,6 +299,81 @@ int ChipSharp_Runtime_PinRead(int pin)
     return (int)((REG(SIO_GPIO_IN) >> pin) & 1u);
 }
 
+// ---- Open drain and pulses ---------------------------------------------------------------------------------------
+
+// The pad as Pin.Release leaves it: its input on, its output not disabled, the pull-up on, the reset's drive (4 mA) and
+// Schmitt trigger: one write, whatever was there before.
+#define PAD_RELEASED (PAD_INPUT_ENABLE | PAD_PULL_UP | (1u << 4) | (1u << 1))
+
+// Pin.Low: SIO's latch low, the pin SIO's (its pad as Release has it: the pull-up costs nothing while it drives low),
+// then SIO drives it: four writes.
+void ChipSharp_Runtime_PinLow(int pin)
+{
+    if (!is_pin(pin))
+    {
+        return;
+    }
+
+    unsigned int mask = 1u << pin;
+    REG(SIO_GPIO_OUT_CLR) = mask;
+    REG(PADS_BANK0_GPIO(pin)) = PAD_RELEASED;
+    REG(IO_BANK0_GPIO_CTRL(pin)) = FUNCTION_SIO;
+    REG(SIO_GPIO_OE_SET) = mask;
+}
+
+// Pin.Release: SIO lets go of the pin first, then its pad has the pull-up.
+void ChipSharp_Runtime_PinRelease(int pin)
+{
+    if (!is_pin(pin))
+    {
+        return;
+    }
+
+    REG(SIO_GPIO_OE_CLR) = 1u << pin;
+    REG(PADS_BANK0_GPIO(pin)) = PAD_RELEASED;
+    REG(IO_BANK0_GPIO_CTRL(pin)) = FUNCTION_SIO;
+}
+
+// Pin.PulseIn: three waits on SIO's input (the pin leaves the level, reaches it, leaves it again), each turn reading the
+// timer's microseconds just before the pin, so both edges are timed alike.
+int ChipSharp_Runtime_PinPulseIn(int pin, int high, int timeout)
+{
+    if (!is_pin(pin) || timeout <= 0)
+    {
+        return 0;
+    }
+
+    unsigned int mask = 1u << pin;
+    unsigned int level = high != 0 ? mask : 0u;
+    unsigned int from = REG(TIMER_TIMERAWL);
+    unsigned int start = from;
+    for (int phase = 0; phase < 3; phase++)
+    {
+        unsigned int wanted = phase == 1 ? level : level ^ mask;
+        for (;;)
+        {
+            unsigned int now = REG(TIMER_TIMERAWL);
+            if ((REG(SIO_GPIO_IN) & mask) == wanted)
+            {
+                if (phase == 2)
+                {
+                    return (int)(now - start);
+                }
+
+                start = now;
+                break;
+            }
+
+            if (now - from >= (unsigned int)timeout)
+            {
+                return 0;
+            }
+        }
+    }
+
+    return 0;
+}
+
 // ---- Timing ------------------------------------------------------------------------------------------------------
 
 static volatile unsigned int alarm_fired;
@@ -306,11 +385,23 @@ void chipsharp_isr_irq0(void)
     alarm_fired = 1;
 }
 
-// Sleeps (WFE) for at least microseconds microseconds; at most 2^30 at a time.
+// Sleeps (WFE) for at least microseconds microseconds; at most 2^30 at a time. With interrupts off (PRIMASK set:
+// Interrupts.Off, or a handler's own call) the alarm's interrupt cannot end the sleep, so the timer is watched instead.
 static void sleep_microseconds(unsigned int microseconds)
 {
     // one tick more: the timer may be about to tick when it is read, and the wait must not be shorter
     unsigned int target = REG(TIMER_TIMERAWL) + microseconds + 1u;
+    unsigned int primask;
+    __asm__ volatile("mrs %0, primask" : "=r"(primask));
+    if ((primask & 1u) != 0)
+    {
+        while ((int)(REG(TIMER_TIMERAWL) - target) < 0)
+        {
+        }
+
+        return;
+    }
+
     alarm_fired = 0;
     REG(TIMER_INTE + ALIAS_SET) = TIMER_ALARM0_BIT;
     REG(NVIC_ISER) = 1u << TIMER_IRQ_0;
@@ -435,6 +526,20 @@ long long ChipSharp_Runtime_ClockElapsedTicks(long long start, long long end)
 long long ChipSharp_Runtime_ClockTickCount64(void)
 {
     return (long long)(timer_microseconds() / 1000u);
+}
+
+// ---- Interrupts off ----------------------------------------------------------------------------------------------
+
+// Interrupts.Off: PRIMASK as it was (1: off already), then cpsid i; Restore puts it back. The delays watch the timer
+// meanwhile (above), the clock is the timer's own count, and the console polls UART0.
+int ChipSharp_Runtime_InterruptsOff(void)
+{
+    return (int)interrupts_off();
+}
+
+void ChipSharp_Runtime_InterruptsRestore(int state)
+{
+    interrupts_back((unsigned int)state);
 }
 
 // ---- Registers ---------------------------------------------------------------------------------------------------

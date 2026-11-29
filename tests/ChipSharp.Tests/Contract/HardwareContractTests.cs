@@ -56,7 +56,7 @@ public sealed partial class HardwareContractTests : IDisposable
                 (header.Name, header.Returns, header.Section, header.Guard, header.Reentrant, header.NoReturn));
             Assert.Equal(function.Parameters, header.Parameters);
         });
-        Assert.Equal(58, declared.Count);
+        Assert.Equal(67, declared.Count);
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public sealed partial class HardwareContractTests : IDisposable
         var hardware = KnownExternals.All
             .Where(f => f.LibraryMethod.StartsWith("ChipSharp.Hardware.", StringComparison.Ordinal)).ToList();
 
-        Assert.Equal(19, hardware.Count);
+        Assert.Equal(24, hardware.Count);
         Assert.All(hardware, external =>
         {
             var function = HardwareContract.ForCSharp(external.LibraryMethod);
@@ -96,13 +96,13 @@ public sealed partial class HardwareContractTests : IDisposable
     [Fact]
     public void Every_runtime_function_of_the_librarys_hardware_and_clock_is_a_function_of_the_contract_and_back()
     {
-        // ChipRuntime: the buses, serial ports, analog inputs, PWM and the console's input; Runtime: the clock
+        // ChipRuntime: the buses, serial ports, analog inputs, PWM, Wi-Fi and the console's input; Runtime: the clock
         var chip = PublicStatic(LibrarySubstitutes.ChipRuntimeType);
         var clock = PublicStatic(LibrarySubstitutes.RuntimeType)
             .Where(m => m.Name.StartsWith("Clock", StringComparison.Ordinal) || m.Name == "LocalUtcOffset");
         List<IlMethod> methods = [.. chip, .. clock];
 
-        Assert.Equal(23, chip.Count);
+        Assert.Equal(27, chip.Count);
         Assert.All(methods, method =>
         {
             var csharp = $"{method.DeclaringType.Type.FullName}.{method.Name}";
@@ -130,22 +130,27 @@ public sealed partial class HardwareContractTests : IDisposable
         static List<string> Sections(TargetDescription target) =>
             [.. HardwareContract.For(target).Select(f => f.Section).Distinct()];
 
-        string[] every = ["Start-up and the program", "Pins", "Delays", "Registers", "Time zones", "Failure output and the stops"];
+        string[] every =
+        [
+            "Start-up and the program", "Pins", "Open drain", "Delays", "Registers", "Interrupts off", "Time zones",
+            "Failure output and the stops",
+        ];
         Assert.Equal(
             [
-                "Start-up and the program", "Pins", "Delays", "Registers", "The timer event", "The pin event", "The clock",
-                "Time zones", "The console", "The console's input", "Serial ports", "The I2C buses", "The SPI buses",
-                "Analog inputs", "PWM outputs", "Failure output and the stops",
+                "Start-up and the program", "Pins", "Open drain", "Pulses", "Delays", "Registers", "Interrupts off",
+                "The timer event", "The pin event", "The clock", "Time zones", "The console", "The console's input",
+                "Serial ports", "The I2C buses", "The SPI buses", "Analog inputs", "PWM outputs",
+                "Failure output and the stops",
             ],
             Sections(Targets.Load("pico")));
         Assert.Equal(Sections(Targets.Load("pico")), Sections(Targets.Load("uno")));
 
-        // the SDCC chips, as their files say today: the PFS154 its events, its clock and PWM, the STM8S103 all the Pico's
-        // and the Uno's sections; neither has a 64-bit double
+        // the SDCC chips, as their files say today: the PFS154 its events, its clock and PWM (and no pulse timing:
+        // "pulseIn": false), the STM8S103 all the Pico's and the Uno's sections; neither has a 64-bit double
         Assert.Equal(
             [
-                "Start-up and the program", "Pins", "Delays", "Registers", "The timer event", "The pin event", "The clock",
-                "Time zones", "PWM outputs", "Failure output and the stops",
+                "Start-up and the program", "Pins", "Open drain", "Delays", "Registers", "Interrupts off", "The timer event",
+                "The pin event", "The clock", "Time zones", "PWM outputs", "Failure output and the stops",
             ],
             Sections(Targets.Load("pfs154-bare")));
         Assert.DoesNotContain(HardwareContract.For(Targets.Load("pfs154-bare")), f => f.NeedsDouble64);
@@ -155,6 +160,17 @@ public sealed partial class HardwareContractTests : IDisposable
         Assert.DoesNotContain(stm8, f => f.NeedsDouble64);
         Assert.Contains(HardwareContract.For(Targets.Load("uno")), f => f.NeedsDouble64);
         Assert.DoesNotContain(HardwareContract.For(Targets.Load("pico")), f => f.Kind == HardwareFunctionKind.Program);
+
+        // Wi-Fi: no chip's (each says "wifi": false, the ESP32s' and the Pico W's radios too), the PC's only; the
+        // interpreter has none of it (its stable list stays as it was)
+        string[] chips = ["pico", "pico-w", "uno", "nano", "pfs154-bare", "stm8s103-board", "esp32c5-devkitc",
+            "esp32s3-devkitc", "esp32-devkitc", "ch32v003-evt"];
+        Assert.All(chips, name => Assert.DoesNotContain("Wi-Fi", Sections(Targets.Load(name))));
+        var wifi = HardwareContract.For(Targets.Load("host")).Where(f => f.Section == "Wi-Fi").ToList();
+        Assert.Equal(["ChipSharp_Runtime_WifiConnect", "ChipSharp_Runtime_WifiConnected", "ChipSharp_Runtime_WifiAddress",
+            "ChipSharp_Runtime_WifiDisconnect"], wifi.Select(f => f.Name));
+        Assert.All(wifi, f => Assert.False(f.Interpreter));
+        Assert.Equal([false, true, true, false], wifi.Select(f => f.Reentrant));
     }
 
     [Theory]

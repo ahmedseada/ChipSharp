@@ -74,6 +74,12 @@ public sealed record HardwareFunction(
     bool NoReturn)
 {
     /// <summary>
+    /// False for a function the interpreter does not have: it stays at its stable list of ABI 3 (the bytecode's
+    /// <c>BytecodeAbi.Externals</c>), and the functions added since are the native code's only.
+    /// </summary>
+    public bool Interpreter { get; init; } = true;
+
+    /// <summary>
     /// The name of the TIR external function a call is made of, as KnownExternals names them:
     /// <c>ChipSharp.Runtime.PinOutput</c> for <c>ChipSharp_Runtime_PinOutput</c>; null for a runtime hook.
     /// </summary>
@@ -130,6 +136,7 @@ public static class HardwareContract
     private const string Pin = "ChipSharp.Hardware.Pin";
     private const string Timing = "ChipSharp.Hardware.Timing";
     private const string Registers = "ChipSharp.Hardware.Registers";
+    private const string Interrupts = "ChipSharp.Hardware.Interrupts";
     private const string ChipRuntime = "ChipSharp.Library.ChipRuntime";
     private const string Runtime = "ChipSharp.Library.Runtime";
 
@@ -154,6 +161,13 @@ public static class HardwareContract
         Call("Pins", null, "PinToggle", $"{Pin}.Toggle(int)", Void, ("pin", I32)),
         Call("Pins", null, "PinRead", $"{Pin}.Read(int)", I32, ("pin", I32)),
 
+        // ChipSharp.Hardware.Pin on a line a resistor pulls up (open drain), and a pulse's length: the native code's
+        // only (not the interpreter's, whose list of functions is ABI 3's)
+        Call("Open drain", null, "PinLow", $"{Pin}.Low(int)", Void, ("pin", I32)) with { Interpreter = false },
+        Call("Open drain", null, "PinRelease", $"{Pin}.Release(int)", Void, ("pin", I32)) with { Interpreter = false },
+        Wait("Pulses", "pulseIn", "PinPulseIn", $"{Pin}.PulseIn(int, bool, int)", I32, ("pin", I32), ("high", I32),
+            ("timeout", I32)) with { Interpreter = false },
+
         // Timing's delays: they wait, so a handler never calls them
         Wait("Delays", null, "DelayMilliseconds", $"{Timing}.DelayMilliseconds(int)", Void, ("milliseconds", I32)),
         Wait("Delays", null, "DelayMicroseconds", $"{Timing}.DelayMicroseconds(int)", Void, ("microseconds", I32)),
@@ -161,6 +175,11 @@ public static class HardwareContract
         // ChipSharp.Hardware.Registers
         Call("Registers", null, "RegisterRead", $"{Registers}.Read(uint)", U32, ("address", U32)),
         Call("Registers", null, "RegisterWrite", $"{Registers}.Write(uint, uint)", Void, ("address", U32), ("value", U32)),
+
+        // ChipSharp.Hardware.Interrupts: the native code's only, as the open-drain pins
+        Call("Interrupts off", null, "InterruptsOff", $"{Interrupts}.Off()", I32) with { Interpreter = false },
+        Call("Interrupts off", null, "InterruptsRestore", $"{Interrupts}.Restore(int)", Void, ("state", I32))
+            with { Interpreter = false },
 
         // the timer event
         Call("The timer event", "interrupts.timer", "TimerEveryMilliseconds", $"{Timing}.EveryMilliseconds(int)", Void,
@@ -233,6 +252,15 @@ public static class HardwareContract
         Call("PWM outputs", "pwm", "PwmDuty", $"{ChipRuntime}.PwmDuty", Void, ("pin", I32), ("duty", F64)),
         Call("PWM outputs", "pwm", "PwmPulse", $"{ChipRuntime}.PwmPulse", Void, ("pin", I32), ("microseconds", I32)),
         Call("PWM outputs", "pwm", "PwmStop", $"{ChipRuntime}.PwmStop", Void, ("pin", I32)),
+
+        // ChipSharp.Hardware.Wifi (ChipSharp.Library's ChipRuntime.Wifi...): Connect and Disconnect wait; the native
+        // code's only (see Interpreter)
+        Wait("Wi-Fi", "wifi", "WifiConnect", $"{ChipRuntime}.WifiConnect", I32, ("name", HardwareType.Bytes),
+            ("name_count", I32), ("password", HardwareType.Bytes), ("password_count", I32), ("timeout", I32))
+            with { Interpreter = false },
+        Call("Wi-Fi", "wifi", "WifiConnected", $"{ChipRuntime}.WifiConnected", I32) with { Interpreter = false },
+        Call("Wi-Fi", "wifi", "WifiAddress", $"{ChipRuntime}.WifiAddress", U32) with { Interpreter = false },
+        Wait("Wi-Fi", "wifi", "WifiDisconnect", $"{ChipRuntime}.WifiDisconnect", Void) with { Interpreter = false },
 
         // the failure output and the stops, which the architecture's failures and start-up call
         new("chipsharp_failure_write", Void, [new("text", HardwareType.Text), new("count", HardwareType.Count)],

@@ -72,7 +72,7 @@ internal static class WholeProgram
           Enumerable.ToList and Enumerable.ToArray of System.Collections.Generic.IEnumerable<TSource>
           KeyCollection: GetEnumerator, CopyTo, Contains, its constructors and properties
           ValueCollection: GetEnumerator, CopyTo, its constructors and properties
-          ChipSharp.Hardware: Pin, Timing, Registers, Adc, Clock, I2c, Pwm, Spi, Uart (see the README)
+          ChipSharp.Hardware: Pin, Timing, Registers, Interrupts, Adc, Clock, I2c, IpAddress, Pwm, Spi, Uart, Wifi (see the README)
         """.ReplaceLineEndings("\n");
 
     /// <summary>The lines the details end with when the program calls a library method ChipSharp does not have.</summary>
@@ -153,15 +153,18 @@ internal static class WholeProgram
           System.UInt32: Parse(string), TryParse(string, out uint)
           System.Int64: Parse(string), TryParse(string, out long)
           System.UInt64: Parse(string), TryParse(string, out ulong)
-          ChipSharp.Hardware.Pin: Output(int), Input(int), Input(int, Pull), Write(int, bool), Toggle(int), Read(int), Watch(int), WatchRising(int), WatchFalling(int), Unwatch(int)
+          ChipSharp.Hardware.Pin: Output(int), Input(int), Input(int, Pull), Write(int, bool), Toggle(int), Read(int), Low(int), Release(int), PulseIn(int, bool, int), Watch(int), WatchRising(int), WatchFalling(int), Unwatch(int)
           ChipSharp.Hardware.Timing: DelayMilliseconds(int), DelayMicroseconds(int), EveryMilliseconds(int), EveryMicroseconds(int), AfterMilliseconds(int), AfterMicroseconds(int), Stop(), Delay(System.TimeSpan)
           ChipSharp.Hardware.Registers: Read(uint), Write(uint, uint)
+          ChipSharp.Hardware.Interrupts: Off(), Restore(int)
           ChipSharp.Hardware.Adc: Input(int), Read(int), Volts(int), Temperature()
           ChipSharp.Hardware.Clock: Start(System.DateTime)
           ChipSharp.Hardware.I2c: Open(int, int, int, int), Write(int, int, System.ReadOnlySpan<byte>), Read(int, int, System.Span<byte>), WriteRead(int, int, System.ReadOnlySpan<byte>, System.Span<byte>), Probe(int, int), Scan(int, System.Span<byte>)
+          ChipSharp.Hardware.IpAddress: new IpAddress(uint), new IpAddress(byte, byte, byte, byte), None, Value, Equals(ChipSharp.Hardware.IpAddress), GetHashCode(), ToString(), TryFormat(System.Span<char>, ref int), operator ==(ChipSharp.Hardware.IpAddress, ChipSharp.Hardware.IpAddress), operator !=(ChipSharp.Hardware.IpAddress, ChipSharp.Hardware.IpAddress)
           ChipSharp.Hardware.Pwm: Output(int, int), Duty(int, double), PulseMicroseconds(int, int), Stop(int)
           ChipSharp.Hardware.Spi: Open(int, int, int, int, int, int), Write(int, System.ReadOnlySpan<byte>), Read(int, System.Span<byte>), Transfer(int, System.ReadOnlySpan<byte>, System.Span<byte>)
           ChipSharp.Hardware.Uart: Open(int, int, int, int), Write(int, System.ReadOnlySpan<byte>), WriteByte(int, byte), Read(int, System.Span<byte>), ReadByte(int), Available(int), Watch(int), Unwatch(int)
+          ChipSharp.Hardware.Wifi: Connect(string, string, int), IsConnected, Address, Disconnect()
         """.ReplaceLineEndings("\n");
 
     public static IlProgram Analyze(string source) => WholeProgramPass.Analyze(Load(source));

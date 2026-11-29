@@ -113,6 +113,27 @@ void ChipSharp_Runtime_PinToggle(chipsharp_i32 pin) CHIPSHARP_REENTRANT;
 // Pin.Read: 1 when the pin is high, else 0.
 chipsharp_i32 ChipSharp_Runtime_PinRead(chipsharp_i32 pin) CHIPSHARP_REENTRANT;
 
+// ---- Open drain: Pin.Low and Pin.Release (chip) ---------------------------------------------------------------------
+//
+// For a line a resistor pulls up and each chip on it pulls low (a 1-Wire bus, a DHT sensor's data), whose slots are a
+// few microseconds: the same pins as above, but each function in a few instructions (on the 8-bit chips the port and
+// the bit of a pin from a table, not worked out), so that a slot fits there too. Each in a place of its own (a section,
+// a module), so that a program that never calls one links none of it.
+
+// Pin.Low: the pin drives low, as PinOutput then PinWrite low (the latch low first, so it never drives high on its way).
+void ChipSharp_Runtime_PinLow(chipsharp_i32 pin) CHIPSHARP_REENTRANT;
+
+// Pin.Release: the pin stops driving and has the chip's pull-up, as PinInputPull with 1.
+void ChipSharp_Runtime_PinRelease(chipsharp_i32 pin) CHIPSHARP_REENTRANT;
+
+// ---- Pulses: Pin.PulseIn (pulseIn) ----------------------------------------------------------------------------------
+
+// Pin.PulseIn: waits while the pin is at the level (high: 1, else 0), then until it is, then times it until it is not:
+// the microseconds it was, or 0 when timeout microseconds from the call pass first (0 at once for 0 or less). A loop on
+// the pin's port and bit and the chip's timer, polled: it works with interrupts off. It waits, so a handler never calls
+// it.
+chipsharp_i32 ChipSharp_Runtime_PinPulseIn(chipsharp_i32 pin, chipsharp_i32 high, chipsharp_i32 timeout);
+
 // ---- Delays: ChipSharp.Hardware.Timing.Delay... (chip) --------------------------------------------------------------
 //
 // Each waits at least the time given (0 or less returns at once), and not much more: a few microseconds, what the chip
@@ -130,6 +151,20 @@ void ChipSharp_Runtime_DelayMicroseconds(chipsharp_i32 microseconds);
 chipsharp_u32 ChipSharp_Runtime_RegisterRead(chipsharp_u32 address) CHIPSHARP_REENTRANT;
 
 void ChipSharp_Runtime_RegisterWrite(chipsharp_u32 address, chipsharp_u32 value) CHIPSHARP_REENTRANT;
+
+// ---- Interrupts off: ChipSharp.Hardware.Interrupts (chip) -----------------------------------------------------------
+//
+// Every interrupt of the chip held back for a moment the program says must not be cut (a 1-Wire slot), with the
+// runtime's own critical section: the RP2040's PRIMASK, the AVR's SREG, the RISC-V's mstatus.MIE, the Xtensa's
+// PS.INTLEVEL, the STM8's CC, the Padauk's engint and disgint. What comes meanwhile runs once they are back. The delays,
+// the clock and the console's output go on working with interrupts off (each polls its timer or its port while they
+// are); what waits for an interrupt (the console's input) does not.
+
+// Interrupts.Off: interrupts off; returns how they were, the chip's own value, for InterruptsRestore.
+chipsharp_i32 ChipSharp_Runtime_InterruptsOff(void) CHIPSHARP_REENTRANT;
+
+// Interrupts.Restore: interrupts as state, what InterruptsOff returned, says (on only when they were on).
+void ChipSharp_Runtime_InterruptsRestore(chipsharp_i32 state) CHIPSHARP_REENTRANT;
 
 // ---- The timer event: Timing.Every..., After..., Stop (interrupts.timer) --------------------------------------------
 //
@@ -301,6 +336,30 @@ void ChipSharp_Runtime_PwmPulse(chipsharp_i32 pin, chipsharp_i32 microseconds) C
 
 // Pwm.Stop: the pin no longer driven, as after start-up (an input); its timer is free again once nothing uses it.
 void ChipSharp_Runtime_PwmStop(chipsharp_i32 pin) CHIPSHARP_REENTRANT;
+
+// ---- Wi-Fi: ChipSharp.Hardware.Wifi (wifi) --------------------------------------------------------------------------
+//
+// The target's radio as a station: it joins a network (open, or with a password) and gets an IPv4 address from its
+// DHCP server. Connect and address only: no data goes over it. An address is a chipsharp_u32, its first byte in the
+// highest 8 bits (192.168.1.42 is 0xC0A8012A); 0 is none. No chip has these yet ("wifi": false in every chip's file),
+// only the PC; a program that never uses Wifi links none of them. Connect and Disconnect wait, so a handler never
+// calls them.
+
+// Wifi.Connect: joins the network whose name is name_count bytes of UTF-8 (0 to 32) with password_count bytes of
+// password (0 to 64: none for an open network; ChipSharp.Library checks both and the timeout), leaving the network it
+// is on first, and waits until it has an address, at most timeout milliseconds (above 0). 1 once it has one; 0 when the
+// time ran out first, and then it is not connected (it stops trying).
+chipsharp_i32 ChipSharp_Runtime_WifiConnect(const chipsharp_u8 *name, chipsharp_i32 name_count, const chipsharp_u8 *password, chipsharp_i32 password_count, chipsharp_i32 timeout);
+
+// Wifi.IsConnected: 1 from a Connect that gave 1 until WifiDisconnect, or until the connection is lost (not joined
+// again on its own); else 0.
+chipsharp_i32 ChipSharp_Runtime_WifiConnected(void) CHIPSHARP_REENTRANT;
+
+// Wifi.Address: the address the network gave while connected; else 0.
+chipsharp_u32 ChipSharp_Runtime_WifiAddress(void) CHIPSHARP_REENTRANT;
+
+// Wifi.Disconnect: leaves the network; nothing when not connected.
+void ChipSharp_Runtime_WifiDisconnect(void);
 
 // ---- Failure output and the stops (chip) ----------------------------------------------------------------------------
 //

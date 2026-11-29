@@ -33,5 +33,8 @@
     <EmbeddedResource Include="pfs154_pwm.s" LogicalName="pfs154_pwm.s" />
     <EmbeddedResource Include="pfs154_register_read.s" LogicalName="pfs154_register_read.s" />
     <EmbeddedResource Include="pfs154_register_write.s" LogicalName="pfs154_register_write.s" />
+    <EmbeddedResource Include="pfs154_pin_low.s" LogicalName="pfs154_pin_low.s" />
+    <EmbeddedResource Include="pfs154_pin_release.s" LogicalName="pfs154_pin_release.s" />
+    <EmbeddedResource Include="pfs154_interrupts.s" LogicalName="pfs154_interrupts.s" />
   </ItemGroup>
 </Project>

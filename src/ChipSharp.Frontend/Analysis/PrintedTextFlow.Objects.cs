@@ -39,14 +39,25 @@ internal sealed partial class PrintedTextFlow
         }
 
         var format = takesFormat ? ((Literal)Pop(stack)).Text : standard;
+        OwnLastText(index);
+        FormattedToString(instruction, type, format, stack);
+        return true;
+    }
+
+    /// <summary>
+    /// The ToString of formatted text of <paramref name="type"/> at <paramref name="instruction"/>, its format given:
+    /// the value's address taken from the stack, one part of text in its place. Also C#'s <c>address.ToString()</c> of
+    /// an IpAddress, a <c>callvirt</c> of object's ToString after <c>constrained.</c> (see
+    /// <see cref="FormattedValues.ConstrainedToStringOf"/>), whose prefix is the call's.
+    /// </summary>
+    private void FormattedToString(IlInstruction instruction, IlTypeDefinition type, string? format, List<Value> stack)
+    {
         Pop(stack);
         Own(instruction, PrintedRole.ToString);
-        OwnLastText(index);
         stack.Add(Produce(instruction, Parts.None.Then([new PrintedPiece(instruction, 0, IlType.Object, null, 0, default)
         {
             Formatted = type, TextFormat = format, ViaToString = true,
         }])));
-        return true;
     }
 
     /// <summary>

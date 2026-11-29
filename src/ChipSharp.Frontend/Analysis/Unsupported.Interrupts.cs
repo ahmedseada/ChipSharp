@@ -21,6 +21,11 @@ internal sealed partial record Unsupported
         "The interrupt that ends the wait cannot come while a handler runs, so it would wait forever: keep handlers " +
         "short, and wait in Main, e.g. for a static volatile field the handler sets.");
 
+    public static readonly Unsupported PulseInInHandler = Rule(
+        "an interrupt handler cannot time a pulse (Pin.PulseIn)",
+        "It waits for the pulse, up to its timeout, and every other event waits with it: call it in Main, or time the " +
+        "pulse's edges in the [Interrupt(Event.Pin)] method with Stopwatch.GetTimestamp().");
+
     /// <summary>True for a rule of interrupt handlers: <see cref="Heading"/> is <see cref="What"/> itself.</summary>
     public bool IsRule { get; private init; }
 

@@ -77,6 +77,7 @@ public sealed class LibrarySubstituteTests
                 "ChipSharp.Library.Exceptions.SystemException for System.SystemException",
                 "ChipSharp.Library.Exceptions.TimeoutException for System.TimeoutException",
                 "ChipSharp.Library.I2c for ChipSharp.Hardware.I2c",
+                "ChipSharp.Library.IpAddress for ChipSharp.Hardware.IpAddress",
                 "ChipSharp.Library.Math for System.Math",
                 "ChipSharp.Library.MathF for System.MathF",
                 "ChipSharp.Library.MemberInfo for System.Reflection.MemberInfo",
@@ -103,6 +104,7 @@ public sealed class LibrarySubstituteTests
                 "ChipSharp.Library.Tuples.ValueTuple`8 for System.ValueTuple`8",
                 "ChipSharp.Library.Type for System.Type",
                 "ChipSharp.Library.Uart for ChipSharp.Hardware.Uart",
+                "ChipSharp.Library.Wifi for ChipSharp.Hardware.Wifi",
             ],
             LibrarySubstitutes.Substituted.Select(pair => $"{pair.Key.FullName} for {pair.Value}").Order(StringComparer.Ordinal));
         Assert.Equal(

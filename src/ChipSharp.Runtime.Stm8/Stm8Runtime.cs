@@ -23,7 +23,9 @@ namespace ChipSharp.Runtime.Stm8;
 /// <item><see cref="HaltFileName"/>: how a program stops, <c>chipsharp_halt</c> (halt, with nothing left to wake the
 /// chip) and <c>chipsharp_halt_failure</c> (break, then halt), both after <c>chipsharp_before_halt</c>.</item>
 /// <item><see cref="InterruptsFileName"/>: <c>chipsharp_interrupts_off</c> and <c>chipsharp_interrupts_back</c>, the
-/// helpers in assembly a chip runtime turns interrupts off with around what no handler may see half done.</item>
+/// helpers in assembly a chip runtime turns interrupts off with around what no handler may see half done; and, in a module
+/// of its own, the contract's <c>ChipSharp_Runtime_InterruptsOff</c> and <c>InterruptsRestore</c> on them
+/// (ChipSharp.Hardware.Interrupts).</item>
 /// <item><see cref="MultiplyFileName"/>: SDCC's helper for a product of 64 bits (a long's, DateTime's ticks),
 /// <c>_mullonglong</c>, in place of SDCC's own, which the program's library comes before: the same products, nine
 /// times faster.</item>
@@ -96,7 +98,7 @@ public sealed class Stm8Runtime : IArchRuntime
         return new RuntimeSources(
         [
             Source(HardwareContract.HeaderFileName), Source(HeaderFileName), Source(StartupFileName), Source(VectorsFileName),
-            Source(HaltFileName), Source(InterruptsFileName), Source(MultiplyFileName),
+            Source(HaltFileName), .. Modules(Source(InterruptsFileName)), Source(MultiplyFileName),
             .. Modules(Source(FailuresFileName)),
             .. Modules(Source(DefaultsFileName)), .. Modules(Source(StringFileName)),
             .. Modules(Source(ExceptionsFileName)), Source(FmodfFileName),

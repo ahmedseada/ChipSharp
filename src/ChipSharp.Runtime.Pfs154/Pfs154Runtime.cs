@@ -49,7 +49,8 @@ public sealed class Pfs154Runtime : IArchRuntime
     /// The files of the contract's functions, each in the library, so that a program has the ones it uses: the pins (a
     /// file each, and pfs154_pin.s, the pin of a number), T16's count, the delays (a file each), the clock
     /// (pfs154_clock.s: its rounds, Stopwatch's timestamp and frequency; Environment.TickCount64, GetElapsedTime's ticks
-    /// and the date, a file each), the timer and pin events, PWM, and Registers (a table of the I/O space each way).
+    /// and the date, a file each), the timer and pin events, PWM, Registers (a table of the I/O space each way), Pin.Low
+    /// and Pin.Release (a file each), and Interrupts.Off and Restore. No Pin.PulseIn (the target's "pulseIn": false).
     /// </summary>
     public static IReadOnlyList<string> LibraryFileNames { get; } =
     [
@@ -58,6 +59,7 @@ public sealed class Pfs154Runtime : IArchRuntime
         "pfs154_pin_read.s", "pfs154_t16.s", "pfs154_delay_milliseconds.s", "pfs154_delay_microseconds.s",
         "pfs154_clock.s", "pfs154_tick_count.s", "pfs154_elapsed.s", "pfs154_date.s", "pfs154_timer.s",
         "pfs154_pin_event.s", "pfs154_pwm.s", "pfs154_register_read.s", "pfs154_register_write.s",
+        "pfs154_pin_low.s", "pfs154_pin_release.s", "pfs154_interrupts.s",
     ];
 
     /// <summary>The supply easypdkprog calibrates the IHRC at, in millivolts: the Easy PDK programmer's 5.0 V.</summary>

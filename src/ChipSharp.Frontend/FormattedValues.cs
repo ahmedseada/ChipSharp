@@ -3,8 +3,8 @@ using ChipSharp.Frontend.Il;
 namespace ChipSharp.Frontend;
 
 /// <summary>
-/// Library structs that printed text writes with a format, with no heap: DateTime, DateOnly and TimeOnly
-/// (ChipSharp.Library's). A hole of one (<c>$"{now:HH:mm:ss}"</c>, <c>$"{today,12:d}"</c>), its box for a composite
+/// Library structs that printed text writes with a format, with no heap: DateTime, DateOnly and TimeOnly, and
+/// ChipSharp.Hardware's IpAddress (ChipSharp.Library's). A hole of one (<c>$"{now:HH:mm:ss}"</c>, <c>$"{today,12:d}"</c>), its box for a composite
 /// format (<c>Console.WriteLine(now)</c>, <c>Console.WriteLine("{0:t}", now)</c>) and a call of its ToString
 /// (<c>now.ToString("yyyy-MM-dd")</c>, <c>now.ToShortTimeString()</c>) are a part of the text (see
 /// <see cref="PrintedText"/> and <see cref="PrintedPiece.Formatted"/>), the format known from the IL.
@@ -72,8 +72,36 @@ internal static class FormattedValues
     }
 
     /// <summary>
+    /// The struct whose ToString the <c>callvirt</c> at <paramref name="index"/> of <paramref name="instructions"/> (of
+    /// a method of <paramref name="assembly"/>) calls through <c>constrained.</c>: C#'s <c>x.ToString()</c> of formatted
+    /// text from an assembly other than .NET's own (ChipSharp.Hardware's IpAddress), which C# calls as object's ToString
+    /// on the value, not being sure such a struct keeps its own; it is <see cref="ToStringOf"/>'s <c>ToString()</c>.
+    /// Null for any other instruction.
+    /// </summary>
+    public static IlTypeDefinition? ConstrainedToStringOf(IReadOnlyList<IlInstruction> instructions, int index,
+        IlAssembly assembly)
+    {
+        ArgumentNullException.ThrowIfNull(instructions);
+        ArgumentNullException.ThrowIfNull(assembly);
+        return index > 0 && index < instructions.Count
+            && instructions[index - 1] is { OpCode: IlOpCode.Constrained, Operand: IlTypeOperand { Type: var type } }
+            && instructions[index] is
+            {
+                OpCode: IlOpCode.Callvirt,
+                Operand: IlMethodOperand
+                {
+                    Method: { Name: "ToString", ParameterTypes.Count: 0, HasThis: true, Definition: null } callee,
+                },
+            }
+            && ObjectTypes.IsSystemObject(callee.DeclaringType)
+                ? Of(type, assembly)
+                : null;
+    }
+
+    /// <summary>
     /// True when <paramref name="method"/> may write formatted text: it calls a method of such a struct, an instance for
-    /// one (<c>AppendFormatted&lt;DateTime&gt;</c>), or boxes one. Only then is its printed text looked at.
+    /// one (<c>AppendFormatted&lt;DateTime&gt;</c>), calls one's ToString through <c>constrained.</c>, or boxes one.
+    /// Only then is its printed text looked at.
     /// </summary>
     public static bool MayWrite(IlMethod method)
     {
@@ -82,7 +110,8 @@ internal static class FormattedValues
         {
             IlMethodOperand { Method: var callee } => ToStringOf(callee) is not null
                 || callee.GenericArguments.Any(argument => Of(argument, method.Assembly) is not null),
-            IlTypeOperand { Type: var type } when instruction.OpCode == IlOpCode.Box => Of(type, method.Assembly) is not null,
+            IlTypeOperand { Type: var type } when instruction.OpCode is IlOpCode.Box or IlOpCode.Constrained =>
+                Of(type, method.Assembly) is not null,
             _ => false,
         }) ?? false;
     }

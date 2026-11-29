@@ -4,5 +4,9 @@
   "inherits": "pico",
   "pins": {
     "LED": "cyw43:0"
-  }
+  },
+  // The board's Wi-Fi radio, Infineon's CYW43439 (802.11n, 2.4 GHz) beside the RP2040, on its own SPI (GPIO 23, 24, 25
+  // and 29), which ChipSharp does not drive yet: the capability "wifi" stays the RP2040's false, and chipsharp check
+  // refuses ChipSharp.Hardware.Wifi saying so. Planned: through the CYW43 driver of the Pico SDK.
+  "wifi": { "radio": "the board's CYW43439, 802.11n at 2.4 GHz" }
 }

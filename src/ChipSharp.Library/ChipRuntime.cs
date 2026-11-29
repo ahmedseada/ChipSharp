@@ -2,12 +2,12 @@ namespace ChipSharp.Library;
 
 /// <summary>
 /// The functions of a chip's runtime that the substitutes of ChipSharp.Hardware's buses (I2c.cs, Spi.cs), serial ports,
-/// analog inputs and PWM outputs (Uart.cs, Adc.cs, Pwm.cs) and of the console's input (Console.cs) call. As for
-/// <see cref="Runtime"/>'s, in a program ChipSharp compiles a call to one of these methods is a call to the runtime
-/// function of the same name, e.g. <c>ChipSharp.Runtime.I2cWrite</c>, and the method's own body is left out. Unlike
-/// those, only a chip whose target has the hardware has them (the RP2040's rp2040_i2c.c, rp2040_spi.c, rp2040_uart.c,
-/// rp2040_adc.c and rp2040_pwm.c; the ATmega328P's atmega328p_i2c.c, ...), and <c>chipsharp check</c> refuses them on
-/// any other target; on .NET they throw, as ChipSharp.Hardware does.
+/// analog inputs and PWM outputs (Uart.cs, Adc.cs, Pwm.cs), of Wi-Fi (Wifi.cs) and of the console's input (Console.cs)
+/// call. As for <see cref="Runtime"/>'s, in a program ChipSharp compiles a call to one of these methods is a call to the
+/// runtime function of the same name, e.g. <c>ChipSharp.Runtime.I2cWrite</c>, and the method's own body is left out.
+/// Unlike those, only a target that has the hardware has them (the RP2040's rp2040_i2c.c, rp2040_spi.c, rp2040_uart.c,
+/// rp2040_adc.c and rp2040_pwm.c; the ATmega328P's atmega328p_i2c.c, ...; the PC's chipsharp_wifi.c), and
+/// <c>chipsharp check</c> refuses them on any other target; on .NET they throw, as ChipSharp.Hardware does.
 /// </summary>
 /// <remarks>
 /// A span arrives as a reference to its first byte and its number of bytes (an empty one as a reference to a local
@@ -91,6 +91,23 @@ internal static class ChipRuntime
 
     /// <summary>Pwm.Stop.</summary>
     public static void PwmStop(int pin) => throw ChipOnly("Pwm.Stop");
+
+    /// <summary>
+    /// Wifi.Connect: joins the network whose name is the <paramref name="nameCount"/> bytes of UTF-8 from
+    /// <paramref name="name"/> on, with the <paramref name="passwordCount"/> bytes from <paramref name="password"/> on,
+    /// and waits for an address, at most <paramref name="timeout"/> milliseconds (above 0). True once it has one.
+    /// </summary>
+    public static bool WifiConnect(in byte name, int nameCount, in byte password, int passwordCount, int timeout) =>
+        throw ChipOnly("Wifi.Connect");
+
+    /// <summary>Wifi.IsConnected: joined, with an address.</summary>
+    public static bool WifiConnected() => throw ChipOnly("Wifi.IsConnected");
+
+    /// <summary>Wifi.Address: the IPv4 address, the first byte in the highest 8 bits; 0 while not connected.</summary>
+    public static uint WifiAddress() => throw ChipOnly("Wifi.Address");
+
+    /// <summary>Wifi.Disconnect: leaves the network.</summary>
+    public static void WifiDisconnect() => throw ChipOnly("Wifi.Disconnect");
 
     private static PlatformNotSupportedException ChipOnly(string method) => new(
         $"ChipSharp.Hardware.{method} runs on a chip, not on .NET: build this program with ChipSharp for a target " +

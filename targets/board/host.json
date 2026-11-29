@@ -9,7 +9,8 @@
   "capabilities": {
     "heap": "256M",       // the memory of the program's heap (M3), taken from Windows at the start (its pages only when used)
     "console": true,      // Console.Write and Console.WriteLine go to standard output
-    "clock": true         // DateTime.Now from Windows' clock and time zone; Stopwatch from the performance counter
+    "clock": true,        // DateTime.Now from Windows' clock and time zone; Stopwatch from the performance counter
+    "wifi": true          // ChipSharp.Hardware.Wifi: the PC's own network connection and its IPv4 address (iphlpapi)
   },
   "clang": {
     // passed to clang after --target; -nostdlib: no C runtime, the windows-x64 runtime is all the program needs;
@@ -25,10 +26,13 @@
       // DLL -> the functions the program calls in it; the toolchain makes an import library from this list
       // (VirtualAlloc: the heap's memory, taken once at the start by a program that makes objects;
       // SetThreadStackGuarantee and AddVectoredExceptionHandler: a stack overflow ends the program as .NET ends it;
-      // the rest: the clock, DateTime.Now and Stopwatch)
+      // the clock, DateTime.Now and Stopwatch; Sleep and VirtualFree: Wifi.Connect's wait and its list of adapters.
+      // A program imports only the functions it calls, and a DLL only when it calls one: iphlpapi's GetAdaptersAddresses
+      // is Wifi's, the PC's network adapters and their addresses)
       "kernel32.dll": ["GetStdHandle", "WriteFile", "ExitProcess", "VirtualAlloc", "AddVectoredExceptionHandler",
         "SetThreadStackGuarantee", "GetSystemTimePreciseAsFileTime", "GetTimeZoneInformation", "QueryPerformanceCounter",
-        "QueryPerformanceFrequency", "GetTickCount64"]
+        "QueryPerformanceFrequency", "GetTickCount64", "Sleep", "VirtualFree"],
+      "iphlpapi.dll": ["GetAdaptersAddresses"]
     }
   }
 }

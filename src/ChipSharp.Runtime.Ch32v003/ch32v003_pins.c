@@ -15,6 +15,9 @@
 //   ChipSharp_Runtime_PinInputPull   the same with pull 1 (Pull.Up) or 2 (Pull.Down): CFGLR's input with a pull, OUTDR's
 //                                    bit choosing which; the chip has both (the target's "pullDown": true)
 //   ChipSharp_Runtime_PinWrite, PinToggle, PinRead
+//   ChipSharp_Runtime_PinLow         Pin.Low: as PinOutput; Pin.Release: an input with the pull-up (floating on the way,
+//   ChipSharp_Runtime_PinRelease     never pulled down nor driven high); Pin.PulseIn: INDR and SysTick's count, polled
+//   ChipSharp_Runtime_PinPulseIn
 //   ChipSharp_Runtime_PinWatch, ...  the pin event, on EXTI lines 0-7 (RM 6.4): line n watches pin n of one port, the one
 //                                    AFIO_EXTICR names, for the edges RTENR and FTENR say; its flag (INTFR), with INTENR,
 //                                    is the interrupt EXTI7_0 (vector 20). So the chip watches one pin of each number at
@@ -127,6 +130,85 @@ chipsharp_i32 ChipSharp_Runtime_PinRead(chipsharp_i32 pin)
     }
 
     return (chipsharp_i32)((CH32_INDR(pin) >> ((u32)pin & 7u)) & 1u);
+}
+
+// ---- Open drain and pulses ---------------------------------------------------------------------------------------
+
+// Pin.Low: as PinOutput (OUTDR's bit cleared first, then the pin a push-pull output: low).
+void ChipSharp_Runtime_PinLow(chipsharp_i32 pin)
+{
+    if (!CH32_IS_USABLE(pin))
+    {
+        return;
+    }
+
+    CH32_BCR(pin) = MASK(pin);
+    configure(pin, CH32_CFG_OUTPUT);
+}
+
+// Pin.Release: the pin a floating input first (it lets go), then OUTDR's bit set and the input pulled (up, as OUTDR
+// says), with interrupts off: an input with a pull and OUTDR's bit still clear would pull down for a moment, and an
+// output with the bit set would drive high.
+void ChipSharp_Runtime_PinRelease(chipsharp_i32 pin)
+{
+    if (!CH32_IS_USABLE(pin))
+    {
+        return;
+    }
+
+    u32 shift = 4u * ((u32)pin & 7u);
+    u32 enabled = ch32_interrupts_off();
+    u32 others = CH32_CFGLR(pin) & ~(0xfu << shift);
+    CH32_CFGLR(pin) = others | (CH32_CFG_FLOATING << shift);
+    CH32_BSHR(pin) = MASK(pin);
+    CH32_CFGLR(pin) = others | (CH32_CFG_PULL << shift);
+    ch32_interrupts_back(enabled);
+}
+
+// Pin.PulseIn: three waits on INDR's bit (the pin leaves the level, reaches it, leaves it again), each turn reading
+// SysTick's count (6 a microsecond) just before the pin, so both edges are timed alike; the counts since the call add up
+// in 64 bits, so any timeout fits.
+chipsharp_i32 ChipSharp_Runtime_PinPulseIn(chipsharp_i32 pin, chipsharp_i32 high, chipsharp_i32 timeout)
+{
+    if (!CH32_IS_USABLE(pin) || timeout <= 0)
+    {
+        return 0;
+    }
+
+    volatile u32 *in = &CH32_INDR(pin);
+    u32 mask = MASK(pin);
+    u32 level = high != 0 ? mask : 0u;
+    u64 limit = CH32_TIMES_6((u64)(u32)timeout);
+    u64 waited = 0;
+    u64 start = 0;
+    u32 last = PFIC_STK_CNTL;
+    for (u32 phase = 0; phase < 3u; phase++)
+    {
+        u32 wanted = phase == 1u ? level : level ^ mask;
+        for (;;)
+        {
+            u32 now = PFIC_STK_CNTL;
+            u32 seen = *in & mask;
+            waited += now - last;
+            last = now;
+            if (seen == wanted)
+            {
+                break;
+            }
+
+            if (waited >= limit)
+            {
+                return 0;
+            }
+        }
+
+        if (phase == 1u)
+        {
+            start = waited;
+        }
+    }
+
+    return (chipsharp_i32)ch32_microseconds(waited - start);
 }
 
 // ---- The pin event -----------------------------------------------------------------------------------------------

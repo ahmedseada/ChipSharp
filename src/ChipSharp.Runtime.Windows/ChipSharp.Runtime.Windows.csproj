@@ -20,6 +20,8 @@
     <EmbeddedResource Include="chipsharp_memory.c" LogicalName="chipsharp_memory.c" />
     <!-- the clock (DateTime.Now, Clock.Start) and the uptime (Stopwatch, Environment.TickCount) -->
     <EmbeddedResource Include="chipsharp_clock.c" LogicalName="chipsharp_clock.c" />
+    <!-- Wi-Fi: the PC's own network connection and its IPv4 address (a target with "wifi") -->
+    <EmbeddedResource Include="chipsharp_wifi.c" LogicalName="chipsharp_wifi.c" />
     <EmbeddedResource Include="chipsharp_chkstk.S" LogicalName="chipsharp_chkstk.S" />
     <!-- objects, the allocator and the garbage collector, shared with the other runtimes; and what they need from Windows -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_heap.c" LogicalName="chipsharp_heap.c" />

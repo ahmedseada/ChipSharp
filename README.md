@@ -2,26 +2,26 @@
 
 C# for microcontrollers. You write an ordinary C# program and build it with `dotnet build` as usual; ChipSharp then
 compiles it ahead of time, through LLVM, into native code: a small `.exe` for your PC, a `.uf2` file for a Raspberry
-Pi Pico, a `.bin` for an ESP32-C5, an ESP32, an ESP32-S3 or a WCH CH32V003, or a `.hex` file for an Arduino Uno, a
-Padauk PFS154 or an STM8S103 (these two through C and SDCC). On the chip there is no operating system, no .NET runtime
-and no interpreter: only your program, a small runtime written in C, and, when the program needs one, a heap with a
-garbage collector. (An [interpreter mode](#interpreter-mode-experimental), a VM that runs bytecode and takes uploads
-without flashing, is there as an experiment.)
+Pi Pico, a `.bin` for an ESP32-C5, an ESP32, an ESP32-S3 or a WCH CH32V003, or a `.hex` file for an Arduino Uno or
+Nano, a Padauk PFS154 or an STM8S103 (these two through C and SDCC). On the chip there is no operating system, no .NET
+runtime and no interpreter: only your program, a small runtime written in C, and, when the program needs one, a heap
+with a garbage collector. (An [interpreter mode](#interpreter-mode-experimental), a VM that runs bytecode and takes
+uploads without flashing, is there as an experiment.)
 
 ```
-C# --Roslyn--> IL --ChipSharp--> TIR --LLVM--> .exe (PC)   or   .elf --> .uf2 (Pico), .bin (ESP32-C5, ESP32, ESP32-S3, CH32V003), .hex (Arduino Uno)
+C# --Roslyn--> IL --ChipSharp--> TIR --LLVM--> .exe (PC)   or   .elf --> .uf2 (Pico), .bin (ESP32-C5, ESP32, ESP32-S3, CH32V003), .hex (Arduino Uno, Nano)
                                      \--C--SDCC--> .hex (Padauk PFS154, STM8S103)
 ```
 
 Where it stands: milestones M0 to M3, M4 (the ESP32-C5), M5 (the WCH CH32V003), Xtensa (the ESP32 and the ESP32-S3;
 these four chips simulated, not yet tried on a board), M6 (the Padauk PFS154 and the STM8S103, through C and SDCC) and
-M7 (the Arduino Uno) are done. Numbers, structs, arrays, spans, generics, text, interrupts, `Math`, `TimeSpan` and
-`DateTime` (with its text and a clock) work on every chip, even one without a heap, such as the Uno and the CH32V003
-with their 2 KB of RAM; on a chip with a heap (the Pico, the ESP32-C5, the ESP32, the ESP32-S3, the PC) so do classes,
-records, strings, interfaces, delegates and lambdas, boxing, exceptions you throw (not yet catch) and the collections
-(`List<T>`, `Dictionary<TKey, TValue>`, ...). Every sample prints exactly what .NET prints, on the PC and on a simulated
-Pico (and, when it makes no object, on a simulated Uno), and the tests compare programs, and thousands of library
-calls, with .NET's own results.
+M7 (the Arduino Uno, and the Arduino Nano, the Uno's chip on a smaller board) are done. Numbers, structs, arrays,
+spans, generics, text, interrupts, `Math`, `TimeSpan` and `DateTime` (with its text and a clock) work on every chip,
+even one without a heap, such as the Uno, the Nano and the CH32V003 with their 2 KB of RAM; on a chip with a heap (the
+Pico, the ESP32-C5, the ESP32, the ESP32-S3, the PC) so do classes, records, strings, interfaces, delegates and lambdas,
+boxing, exceptions you throw (not yet catch) and the collections (`List<T>`, `Dictionary<TKey, TValue>`, ...). Every
+sample prints exactly what .NET prints, on the PC and on a simulated Pico (and, when it makes no object, on a simulated
+Uno and Nano), and the tests compare programs, and thousands of library calls, with .NET's own results.
 
 **Contents:** [Quick start](#quick-start) · [Targets](#targets-what-a-chip-has) · [Arduino Uno](#arduino-uno) ·
 [Arduino Nano](#arduino-nano) · [PFS154 and STM8S103](#pfs154-and-stm8s103-through-c-and-sdcc) · [ESP32-C5](#esp32-c5) ·
@@ -40,13 +40,13 @@ calls, with .NET's own results.
 |---|---|
 | [.NET 10 SDK](https://dot.net) | Building ChipSharp and your programs |
 | [LLVM](https://github.com/llvm/llvm-project/releases) (clang and ld.lld; `winget install LLVM.LLVM`) | Turning the program into native code. ChipSharp finds it in `C:\Program Files\LLVM\bin` or on the PATH, or set `CHIPSHARP_LLVM_BIN` to its `bin` folder |
-| [Node.js](https://nodejs.org) 18 or later | Only for the simulators, once each: `cd tools\rp2040-sim; npm ci` (the Pico's), `cd tools\avr-sim; npm ci` (the Uno's) |
-| [Zig](https://ziglang.org/download/) 0.17 or later | Only for the Arduino Uno: its clang and ld.lld have the AVR code generator LLVM's Windows builds lack (see [Arduino Uno](#setting-up-for-the-uno)) |
-| avrdude (it comes with the [Arduino IDE](https://www.arduino.cc/en/software)) | Only for flashing a real Uno (`chipsharp flash -t uno`, [below](#build-simulate-and-flash)) |
+| [Node.js](https://nodejs.org) 18 or later | Only for the simulators, once each: `cd tools\rp2040-sim; npm ci` (the Pico's), `cd tools\avr-sim; npm ci` (the Uno's and the Nano's) |
+| [Zig](https://ziglang.org/download/) 0.17 or later | Only for the Arduino Uno and Nano: its clang and ld.lld have the AVR code generator LLVM's Windows builds lack (see [Arduino Uno](#setting-up-for-the-uno)) |
+| avrdude (it comes with the [Arduino IDE](https://www.arduino.cc/en/software)) | Only for flashing a real Uno or Nano (`chipsharp flash -t uno`, `-t nano`, [below](#build-simulate-and-flash)) |
 | [Espressif's LLVM](https://github.com/espressif/llvm-project/releases) (esp-clang, its esp-22.1.4 release) | Only for the ESP32 and the ESP32-S3: LLVM's own releases have no Xtensa (see [Setting up for the ESP32 and the ESP32-S3](#setting-up-for-the-esp32-and-the-esp32-s3)) |
 | [esptool](https://github.com/espressif/esptool) (`py -m pip install esptool`) | Only for flashing an ESP32-C5, ESP32 or ESP32-S3 board (`chipsharp flash -t esp32-devkitc`) |
 | [wlink](https://github.com/ch32-rs/wlink) and a WCH-LinkE | Only for flashing a CH32V003 board (`chipsharp flash -t ch32v003-evt`, see [Flashing the CH32V003](#flashing-the-ch32v003)) |
-| A Raspberry Pi Pico or an Arduino Uno | Optional: the simulators and [Wokwi](https://wokwi.com) run the same `.uf2` and `.hex` |
+| A Raspberry Pi Pico, an Arduino Uno or an Arduino Nano | Optional: the simulators and [Wokwi](https://wokwi.com) run the same `.uf2` and `.hex` |
 
 ChipSharp is developed and tested on Windows; the PC target (`host`) makes Windows x64 programs.
 
@@ -147,7 +147,9 @@ flash 1.2 KB of 31.5 KB (3.7%), RAM 17 bytes of 2 KB (stack 512 bytes reserved)
 Run it in the simulator (`node tools\avr-sim\run.mjs chipsharp-output\uno\UnoBlink.hex --ms 3000`), in
 [Wokwi](https://wokwi.com) (an Arduino Uno project, F1, "Upload Firmware and Start Simulation...", the `.hex`), or put it
 on a real Uno through its USB port: `chipsharp flash bin\Release\net10.0\UnoBlink.dll -t uno --port COM5`. Everything
-about the Uno, its pins and what runs on it: [Arduino Uno](#arduino-uno).
+about the Uno, its pins and what runs on it: [Arduino Uno](#arduino-uno). An Arduino Nano is the same chip: the same
+C# builds for it with `-t nano` (`examples\nano-blink` is this blink), and [Arduino Nano](#arduino-nano) says what
+differs.
 
 ## Targets: what a chip has
 
@@ -162,6 +164,8 @@ new board is a few lines of JSON:
 | `pico` | Raspberry Pi Pico: RP2040, 2 MB flash, LED on GPIO 25 (inherits `rp2040`, which inherits `armv6m`) |
 | `pico-w` | Pico W: like the Pico, but its LED is wired to the Wi-Fi chip |
 | `uno` | Arduino Uno: ATmega328P at 16 MHz, 32 KB flash, 2 KB RAM, LED on D13 (see [Arduino Uno](#arduino-uno); inherits `atmega328p`, which inherits `avr`) |
+| `nano` | Arduino Nano: the Uno's ATmega328P (in its TQFP) at 16 MHz, 30 KB of flash for the program, 2 KB RAM, LED on D13, and two more analog inputs, A6 and A7; avrdude uploads at 115200 baud, to optiboot (see [Arduino Nano](#arduino-nano); inherits `atmega328p`) |
+| `nano-old-bootloader` | A Nano with the old bootloader (ATmegaBOOT), as many clones have: the same, but avrdude uploads at 57600 baud (inherits `nano`) |
 | `stm8s103-board` | The blue STM8S103F3P6 board: STM8 at 16 MHz, 8 KB flash, 1 KB RAM, LED on PB5, through C and SDCC (see [The STM8S103 board](#the-stm8s103-board); inherits `stm8s103f3`, which inherits `stm8`) |
 | `pfs154-bare` | A Padauk PFS154 on its own at 2 MHz (IHRC / 8), through C and SDCC: 2K words of program memory, 128 bytes of RAM, LED on PA4 (see [The PFS154's runtime](#the-pfs154s-runtime); inherits `pfs154`, which inherits `pdk14`) |
 | `esp32c5-devkitc` | Espressif ESP32-C5-DevKitC-1: ESP32-C5 (RISC-V, RV32IMAC, up to 240 MHz), 384 KB of SRAM, an RGB LED on GPIO 27; builds to a flashable `.bin` (see [ESP32-C5](#esp32-c5); inherits `esp32c5`, which inherits `riscv32`) |
@@ -191,22 +195,22 @@ Target pico   (pico -> rp2040 -> armv6m)
 
 The `"capabilities"` decide what a program may use on the chip:
 
-| Capability | Meaning | `pico` | `esp32c5-devkitc` | `uno` | `pfs154-bare` | `stm8s103-board` | `ch32v003-evt` | `esp32-devkitc` | `esp32s3-devkitc` | `host` | `armv6m` (a new chip, until its file says) |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| `heap` | The most RAM the heap may take, or `false` for none. Objects, kept strings, boxes, delegates and collections need one (see [Memory](#memory)) | 224 KB | 224 KB | none | none | none | none | 128 KB | 256 KB | 256 MB | none |
-| `console` | Whether `Console.Write` has somewhere to go | UART0 | USB Serial/JTAG | USART0 | none | UART1 | USART1 | UART0 | USB Serial/JTAG and UART0 | standard output | none |
-| `consoleInput` | Whether `Console.Read` and `Console.ReadLine` have something to read | UART0 | USB Serial/JTAG | USART0 | none | UART1 | USART1 | UART0 | USB Serial/JTAG and UART0 | not yet | none |
-| `clock` | Whether a timer counts time for `DateTime.Now`, `Stopwatch`, `Environment.TickCount` and `Clock.Start` (see [Date and time](#date-and-time)) | the timer's microseconds | SYSTIMER's microseconds | Timer1's half microseconds | T16's microseconds | TIM1's microseconds | SysTick's sixths of a microsecond | TIMG0's microseconds | SYSTIMER's microseconds | Windows' clock | none |
-| `uart`, `adc`, `pwm` | How many serial ports, analog inputs and PWM outputs `ChipSharp.Hardware` can use (see [Hardware](#hardware)); `"pinFunctions"` lists their pins (and `"pinNames"`, the names check's messages give them: the Uno's D13, the STM8's and the CH32V003's PD1) | 2, 4, 16 | 1, 6, 6 | 1, 6, 5 | 0, 0, 2 | 1, 5, 3 | 1, 8, 7 (the board's pins: 6 and 6) | 3, 18, 16 (the board's analog inputs: 12) | 3, 20, 8 (the board's analog inputs: 18) | none | none |
-| `unalignedAccess` | Whether a word may be read at any address; without it `MemoryMarshal.Read` reads byte by byte and `MemoryMarshal.Cast` checks alignment | no | no | yes | yes | yes | no | yes | yes | yes | no |
-| `stackCheck` | The functions that can recurse check the stack, so a stack overflow says `Stack overflow.` instead of locking the core up | yes | yes | not yet | yes | yes | yes | yes | yes | (Windows' guard page) | yes |
-| `narrowing` | Arithmetic in 8 or 16 bits where the values provably fit and the result is C#'s (see [Narrowing](#narrowing)); when not given, on for a chip with 2-byte pointers (the AVR) only | no | no | yes | yes | yes | no | no | no | no | no |
-| `i2c`, `spi` | Whether `I2c` and `Spi` have buses (see [Hardware](#hardware)); the file's `"i2c"` and `"spi"` give each bus's pins and clocks | 2 each | 1 each | 1 each | none | 1 each | 1 each | 2 each | 2 each | none | none |
-| `adcTemperature` | `false` where the chip has no temperature sensor: `chipsharp check` refuses `Adc.Temperature`. Not given: it has one (with `"adc"`) | yes | yes | yes |  |  | no | no | yes |  |  |
-| `pullDown` | Whether the chip has pull-down resistors: `Pin.Input(pin, Pull.Down)` (see [Pins](#pins)); every chip has pull-ups, and `chipsharp check` refuses a constant `Pull.Down` where this is false | yes | yes | no | no | no | yes | yes (not GPIO 34-39) | yes | no | no |
-| `double64` | Whether the C a code generator writes has a 64-bit `double`; `false` where it is SDCC's (see [Limits of the two chips](#limits-of-the-two-chips)). Not given: true | yes | yes | yes | no | no | yes | yes | yes | yes | yes |
-| `vm` (not a capability: the engine `interpreter`'s settings) | The VM's stack (`"stack"`) for the program's frames, of the [interpreter mode](#interpreter-mode-experimental) (`--engine interpreter`, experimental); whether `--live-loader` builds a firmware for live upload (`chipsharp run --live`), and its heap (`"liveHeap"`) | 16 KB; live upload | 48 KB; live upload (in chipsim), a 96 KB heap | 1 KB; no live upload | no interpreter | 512 bytes; the loader, but a VM for any program does not fit | 1 KB; the loader, but a VM for any program does not fit | not tried | not tried | 4 MB (`host-vm`) | none |
-| `hwMultiply`, `hwDivide`, `fpu`, `atomics`, `romFloat` | Describe the chip; the code itself follows the file's `triple`, `cpu` and `clang` flags (soft float on `armv6m` and `avr`; the AVR's `mul` is 8 x 8 bits, so `hwMultiply` is false) |  |  |  |  |  |  |  |  |  |  |
+| Capability | Meaning | `pico` | `esp32c5-devkitc` | `uno` | `nano` | `pfs154-bare` | `stm8s103-board` | `ch32v003-evt` | `esp32-devkitc` | `esp32s3-devkitc` | `host` | `armv6m` (a new chip, until its file says) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `heap` | The most RAM the heap may take, or `false` for none. Objects, kept strings, boxes, delegates and collections need one (see [Memory](#memory)) | 224 KB | 224 KB | none | none | none | none | none | 128 KB | 256 KB | 256 MB | none |
+| `console` | Whether `Console.Write` has somewhere to go | UART0 | USB Serial/JTAG | USART0 | USART0 | none | UART1 | USART1 | UART0 | USB Serial/JTAG and UART0 | standard output | none |
+| `consoleInput` | Whether `Console.Read` and `Console.ReadLine` have something to read | UART0 | USB Serial/JTAG | USART0 | USART0 | none | UART1 | USART1 | UART0 | USB Serial/JTAG and UART0 | not yet | none |
+| `clock` | Whether a timer counts time for `DateTime.Now`, `Stopwatch`, `Environment.TickCount` and `Clock.Start` (see [Date and time](#date-and-time)) | the timer's microseconds | SYSTIMER's microseconds | Timer1's half microseconds | Timer1's half microseconds | T16's microseconds | TIM1's microseconds | SysTick's sixths of a microsecond | TIMG0's microseconds | SYSTIMER's microseconds | Windows' clock | none |
+| `uart`, `adc`, `pwm` | How many serial ports, analog inputs and PWM outputs `ChipSharp.Hardware` can use (see [Hardware](#hardware)); `"pinFunctions"` lists their pins (and `"pinNames"`, the names check's messages give them: the Uno's D13, the STM8's and the CH32V003's PD1) | 2, 4, 16 | 1, 6, 6 | 1, 6, 5 | 1, 8, 5 (A6 and A7: analog inputs only) | 0, 0, 2 | 1, 5, 3 | 1, 8, 7 (the board's pins: 6 and 6) | 3, 18, 16 (the board's analog inputs: 12) | 3, 20, 8 (the board's analog inputs: 18) | none | none |
+| `unalignedAccess` | Whether a word may be read at any address; without it `MemoryMarshal.Read` reads byte by byte and `MemoryMarshal.Cast` checks alignment | no | no | yes | yes | yes | yes | no | yes | yes | yes | no |
+| `stackCheck` | The functions that can recurse check the stack, so a stack overflow says `Stack overflow.` instead of locking the core up | yes | yes | not yet | not yet | yes | yes | yes | yes | yes | (Windows' guard page) | yes |
+| `narrowing` | Arithmetic in 8 or 16 bits where the values provably fit and the result is C#'s (see [Narrowing](#narrowing)); when not given, on for a chip with 2-byte pointers (the AVR) only | no | no | yes | yes | yes | yes | no | no | no | no | no |
+| `i2c`, `spi` | Whether `I2c` and `Spi` have buses (see [Hardware](#hardware)); the file's `"i2c"` and `"spi"` give each bus's pins and clocks | 2 each | 1 each | 1 each | 1 each | none | 1 each | 1 each | 2 each | 2 each | none | none |
+| `adcTemperature` | `false` where the chip has no temperature sensor: `chipsharp check` refuses `Adc.Temperature`. Not given: it has one (with `"adc"`) | yes | yes | yes | yes |  |  | no | no | yes |  |  |
+| `pullDown` | Whether the chip has pull-down resistors: `Pin.Input(pin, Pull.Down)` (see [Pins](#pins)); every chip has pull-ups, and `chipsharp check` refuses a constant `Pull.Down` where this is false | yes | yes | no | no | no | no | yes | yes (not GPIO 34-39) | yes | no | no |
+| `double64` | Whether the C a code generator writes has a 64-bit `double`; `false` where it is SDCC's (see [Limits of the two chips](#limits-of-the-two-chips)). Not given: true | yes | yes | yes | yes | no | no | yes | yes | yes | yes | yes |
+| `vm` (not a capability: the engine `interpreter`'s settings) | The VM's stack (`"stack"`) for the program's frames, of the [interpreter mode](#interpreter-mode-experimental) (`--engine interpreter`, experimental); whether `--live-loader` builds a firmware for live upload (`chipsharp run --live`), and its heap (`"liveHeap"`) | 16 KB; live upload | 48 KB; live upload (in chipsim), a 96 KB heap | 1 KB; no live upload | 1 KB; no live upload | no interpreter | 512 bytes; the loader, but a VM for any program does not fit | 1 KB; the loader, but a VM for any program does not fit | not tried | not tried | 4 MB (`host-vm`) | none |
+| `hwMultiply`, `hwDivide`, `fpu`, `atomics`, `romFloat` | Describe the chip; the code itself follows the file's `triple`, `cpu` and `clang` flags (soft float on `armv6m` and `avr`; the AVR's `mul` is 8 x 8 bits, so `hwMultiply` is false) |  |  |  |  |  |  |  |  |  |  |  |
 
 The file also gives the memory regions, the link layout (`"link.stack"`: 8 KB on the Pico), the interrupts each
 event uses (`"interrupts"` in `rp2040.json`), the clocks and speeds the chip makes (`"pwm.frequency"`, `"uart.baud"`,
@@ -484,6 +488,10 @@ and the corpora, through llvm and in the VM. What differs is in its two board fi
 | Analog inputs | A0 to A7: 14 to 21 | A0 to A7: 14 to 21 | A0 to A5: 14 to 19 |
 | USB serial chip | FTDI FT232RL (Arduino's), WCH CH340G (most clones) | the same | ATmega16U2 |
 
+- **The same pins as the Uno**: D0 to D13 are 0 to 13 and A0 to A5 14 to 19 on both, with the same jobs (the console
+  on D0 and D1, INT0 and INT1 on D2 and D3, PWM on D3, D5, D6, D9 and D11, SPI on D10 to D13, I2C on A4 and A5, the LED
+  "L" on D13), so a program for the Uno is a program for the Nano: the Uno's examples are the Nano's as they are
+  ([below](#examples-for-the-nano)).
 - **30 KB with either bootloader**: optiboot takes 512 bytes, but the Nano's fuses keep a 2 KB boot section (high
   fuse 0xDA) that the bootloader cannot write, so Arduino gives a Nano's program 30720 bytes with both
   (ArduinoCore-avr's pull request 546 says why it stays so). `chipsharp build -t nano` checks against that:
@@ -495,16 +503,70 @@ and the corpora, through llvm and in the VM. What differs is in its two board fi
   inputs and nothing else: in no port, so no digital input or output, no pull-up, no pin change interrupt.
   `Adc.Input(20)` and `Adc.Read(21)` read them, 0 to 1023 against 5 V as A0 to A5; `chipsharp check -t nano` refuses
   them for `Pin`, `Pin.Watch` and `Pwm` (`pin 20 (A6) cannot be a pin a program uses on the target 'nano'` ... `A pin a
-  program uses can be pins 0 to 19 (D0 to A5).`), and `-t uno`, whose DIP has neither, refuses 20 and 21 for all four.
-  The simulator sets them as the others: `--adc A6=1V` (which `Adc.Read(20)` reads as 204).
+  program uses can be pins 0 to 19 (D0 to A5).`), and `-t uno`, whose DIP has neither, refuses 20 and 21 for all four
+  (`GPIO 20 cannot be an analog input on the target 'uno'`). The simulator sets them as the others: `--adc A6=1V`
+  (which `Adc.Read(20)` reads as 204). `examples/nano-analog` reads both.
 - **Flashing**: `chipsharp flash ... -t nano` runs avrdude as for the Uno, at the bootloader's speed
   (`avrdude -c arduino -p atmega328p -P COM7 -b 115200 -D -U flash:w:...:i`; `-b 57600` for `-t nano-old-bootloader`).
   Without `--port` it finds the board by its USB serial chip, the FT232RL (USB 0403:6001) or the CH340G (1a86:7523),
-  as it finds an Uno; that chip's DTR line resets the ATmega328P into its bootloader, as on the Uno. A Nano that does not answer at
-  115200 baud (`did not answer as its bootloader should`) likely has the old bootloader: flash it with
-  `-t nano-old-bootloader`. On Windows a CH340G needs WCH's driver first.
-- **Wokwi** has the board as `wokwi-arduino-nano`, and loads the `.hex` as it does the Uno's. The Nano's own examples
-  and circuits are still to come.
+  as it finds an Uno; that chip's DTR line resets the ATmega328P into its bootloader, as on the Uno. On Windows a
+  CH340G needs WCH's driver first.
+- **Wokwi** has the board as `wokwi-arduino-nano`, and loads the `.hex` as it does the Uno's. Circuits for the Nano's
+  examples are still to come.
+
+### The two bootloaders
+
+A Nano's bootloader is what avrdude talks to through the USB serial chip, and the two speak at different speeds: the
+Nanos Arduino has made since it moved them to optiboot have optiboot (`-t nano`, 115200 baud); older ones, and many
+clones, ATmegaBOOT (`-t nano-old-bootloader`, 57600 baud). Nothing on the board says which; to tell, flash with
+`-t nano` first:
+
+```
+> chipsharp flash bin\Release\net10.0\NanoBlink.dll -t nano
+```
+
+When the bootloader does not answer at 115200 baud, `flash` says so (`did not answer as its bootloader should`) and
+shows avrdude's last lines; the Nano then likely has the old bootloader, and `-t nano-old-bootloader` uploads the same
+`.hex` at 57600 baud. A Nano that the Arduino IDE uploads to only with "Processor: ATmega328P (Old Bootloader)" has it
+too. The program is the same either way: the bootloader decides only avrdude's speed, and both leave it 30 KB. The
+console is the program's own, 115200 baud with either.
+
+### Examples for the Nano
+
+Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t nano` in their folders, or flashed with
+`chipsharp flash ... -t nano` (`-t nano-old-bootloader` for the old bootloader); each has a README (what it does, its
+wiring on the Nano's headers, the commands). What each takes of the flash and the RAM is to be measured.
+
+| Example | What it does | Nano |
+|---|---|---|
+| `nano-blink` | Blinks the LED "L" (D13) with a delay loop | to be measured |
+| `nano-timer-blink` | Blinks the LED "L" from the timer event (Timer1), while `Main` does nothing | to be measured |
+| `nano-button` | A button between D2 and GND toggles the LED "L" through the pin event (INT0, falling edges), D2's pull-up on | to be measured |
+| `nano-serial` | A count on the console (USART0, 115200 baud) every second, and what is typed into it sent straight back | to be measured |
+| `nano-traffic-light` | The Uno's traffic light: one signal (A0, A1, A2) for two lanes, the turn's countdown on a 7-segment display (D3, D4, D7 to D11), a 16x2 LCD on I2C, a button on D2 that cuts a green short, the LED "L" blinking from the timer event; over the serial port exactly what the Pico's traffic lights print, line for line | to be measured |
+| `nano-lcd-clock` | The date and the time on a 16x2 LCD, once a second, from a DS1307 read at start-up (`Clock.Start(Ds1307.Read())`) or a date it sets a halted one to; both on I2C (A4, A5), 5 V parts wired straight to the 5 V Nano | to be measured |
+| `nano-servo` | A servo on D9 follows a potentiometer on A0 (`Pwm.PulseMicroseconds` of 1 to 2 ms at 50 Hz), each change of 5 degrees on the console | to be measured |
+| `nano-analog` | The Nano's own: two potentiometers on A6 and A7, the analog inputs the Uno does not have, their readings and millivolts on the console each time one is turned; `-t uno` refuses it | to be measured |
+
+The first seven are the Uno's examples (`examples/uno-*`), their C# the Uno's line for line but for the board's name in
+the serial example's first line: a test compares them, and checks that each README's wiring table names the pins its
+program uses. A real LED or segment needs a resistor of 220 ohm in series.
+
+The owner's two-lane traffic light with an LCD as it is (`PicoTrafficLightLcd`, which the ESP32-C5, the ESP32 and the
+ESP32-S3 run unchanged as their `-lcd-traffic-light`) has no Nano example, as it has no Uno one: its `List<Lane>`, its
+classes and its iterator make objects, which need a heap, and the ATmega328P has none. `nano-traffic-light` is that
+traffic light written with no heap, the Uno's.
+
+### Limits on the Nano
+
+- **No heap**: 2 KB of RAM, 512 bytes of it the stack's, as on the Uno: classes, strings that are kept, boxes,
+  delegates and lambdas, collections, `throw` and `Console.ReadLine` are refused by `chipsharp check -t nano` and
+  `build`, place by place (see [Limits on the Uno](#limits-on-the-uno)).
+- **30 KB of flash**, 1.5 KB less than the Uno's 31.5, whichever bootloader the Nano has: a program too large is
+  refused by the memory report, with both sizes.
+- **A6 and A7 are analog inputs only**: `Adc` reads them; `Pin`, `Pin.Watch` and `Pwm` cannot use them.
+- The rest is the Uno's: no stack check yet, `nint` of 16 bits, structs with no padding, PWM on five pins, one serial
+  port (the console's, D0 and D1), one I2C bus and one SPI bus.
 
 ## PFS154 and STM8S103 (through C and SDCC)
 
@@ -2177,7 +2239,7 @@ PC have (the Uno, the CH32V003, the PFS154 and the STM8S103 have none). A progra
 | Type objects | `typeof(X)`, `typeof(T)`: `Name`, `FullName`, `Namespace`, `ToString()` as .NET 10 writes them, `==`, `IsValueType`, `IsArray`, `IsEnum`, `IsClass`, `IsInterface`, `IsPrimitive`, `IsGenericType` (constant objects in flash) |
 | Math | `Math` and `MathF`: trigonometry (`Sin`, `Cos`, `Tan`, `SinCos`, `Asin`, `Acos`, `Atan`, `Atan2`), hyperbolic functions and their inverses, `Exp`, `Log` (in any base), `Log2`, `Log10`, `Pow`, `Sqrt`, `Cbrt`; `Floor`, `Ceiling`, `Truncate`, `Round` (to digits, by every `MidpointRounding`), `Clamp`, `Sign`, `Abs`, `Min`, `Max`, `MinMagnitude`, `MaxMagnitude`, `CopySign`, `FusedMultiplyAdd`, `IEEERemainder`, `ScaleB`, `ILogB`, `BitIncrement`, `BitDecrement`, the reciprocal estimates, `E`, `PI`, `Tau`; for every whole-number type `Abs`, `Min`, `Max`, `Clamp`, `Sign`, `DivRem`, and `BigMul`; `double.Sin(x)` and the like, and generic math over float types (`T.Sqrt`, `T.Sin`, ...). The exact ones give .NET's bits; the transcendental ones the same bits on the PC and the Pico, and .NET's but for the last bit of a few results (see [differences](#where-a-program-behaves-differently)). A program links only the functions it calls (`Math.Sin`: 9 KB on the Pico) |
 | Library | `Console.Write` and `WriteLine`; `TimeSpan` (factories in any unit, parts, totals, arithmetic, comparisons); `DateTime`, `DateOnly` and `TimeOnly` (parts, arithmetic, comparisons, `TryFormat` into a span), `DateTime.Now`, `Stopwatch.GetTimestamp` and `GetElapsedTime`, `Environment.TickCount` (see [Date and time](#date-and-time)); `System.Array`: `Copy`, `ConstrainedCopy`, `CopyTo`, `Clear`, `Fill`, `IndexOf`, `LastIndexOf`, `Reverse`, and `Sort` and `BinarySearch` of numbers, bools and structs that implement `IComparable<T>` |
-| Hardware | `ChipSharp.Hardware`: `Pin` (`Output`, `Input`, `Write`, `Read`, `Toggle`, `Watch`, `WatchRising`, `WatchFalling`, `Unwatch`), `Timing` (`Delay(TimeSpan)`, `DelayMilliseconds`, `DelayMicroseconds`, `EveryMilliseconds`, `EveryMicroseconds`, `AfterMilliseconds`, `AfterMicroseconds`, `Stop`), `Registers.Read` and `Write`, `Clock.Start`, and `[Interrupt]` methods (see [Interrupts](#interrupts)); the serial ports and the console's input, the analog inputs, the PWM outputs and the I2C and SPI buses: `Uart` (and `Console.Read`), `Adc`, `Pwm`, `I2c` and `Spi`; and `ChipSharp.Components`, the parts connected to the chip: `Lcd`, `SevenSegment`, `Ds1307`, and the I2C sensors `Bme280`, `Mpu6050`, `Aht20`, `Sht31`, `Bh1750`, `Ina219` and `Ads1115` (see [Hardware](#hardware)) |
+| Hardware | `ChipSharp.Hardware`: `Pin` (`Output`, `Input`, `Write`, `Read`, `Toggle`, `Watch`, `WatchRising`, `WatchFalling`, `Unwatch`), `Timing` (`Delay(TimeSpan)`, `DelayMilliseconds`, `DelayMicroseconds`, `EveryMilliseconds`, `EveryMicroseconds`, `AfterMilliseconds`, `AfterMicroseconds`, `Stop`), `Registers.Read` and `Write`, `Clock.Start`, and `[Interrupt]` methods (see [Interrupts](#interrupts)); the serial ports and the console's input, the analog inputs, the PWM outputs and the I2C and SPI buses: `Uart` (and `Console.Read`), `Adc`, `Pwm`, `I2c` and `Spi`; and `ChipSharp.Components`, the parts connected to the chip: `Lcd`, `SevenSegment`, `Ds1307`, `SdCard` and `Fat`, the I2C sensors `Bme280`, `Mpu6050`, `Aht20`, `Sht31`, `Bh1750`, `Ina219` and `Ads1115`, the bus parts `Hc595`, `Hc165`, `Mcp3008`, `Ds3231`, `At24c`, `Pcf8574`, `Mcp23017` and `Pca9685`, the displays `Ssd1306` (with `Frame` and `Font5x7`), `Max7219`, `Tm1637` and `Tft`, and the pin, PWM and serial parts `Button`, `Encoder`, `Relay`, `Buzzer`, `Servo`, `Motor`, `Stepper`, `StepDir` and `Gps` (see [Hardware](#hardware)) |
 | Failures | Where .NET throws (an index outside an array, a whole number divided by zero, `int.MinValue / -1`, a `TimeSpan` too long, a field of null, a cast that fails, ...), the program stops with the message .NET prints: on standard error with exit code 1 on the PC, over the console's serial port (the Pico's UART0, the Uno's USART0) and then at a breakpoint on a chip |
 
 ### On the PFS154 and the STM8S103
@@ -2480,7 +2542,7 @@ only. `chipsharp check` enforces the rules, naming the place that breaks one:
 |---|---|
 | One `static void` method without parameters per event, and one for every event the program starts | The chip calls it with nothing to pass, and an event without a handler would stop the chip |
 | A static field shared with `Main` is `volatile`, and an `int`, `uint`, `bool`, ... (not a `long`, a `double` or a struct) | Otherwise `Main` may keep a copy and never see the change, or see half of it |
-| A handler does not wait (`Timing.Delay...`, `Console.Read`, `Console.ReadLine`) | The interrupt that ends the wait cannot come while a handler runs |
+| A handler does not wait (`Timing.Delay...`, `Console.Read`, `Console.ReadLine`, `Pin.PulseIn`) | The interrupt that ends the wait cannot come while a handler runs; a pulse's wait holds every other event back |
 | A handler makes no object (`new`, a box, text, a lambda, `+=` on an event) | The heap may be in the middle of an allocation or a collection |
 | A handler stores no object: no reference but `null` into a static field, an object, an array or through a `ref` | The collector may be half way through: an object moved to where it has already looked would be freed while in use. Read objects, store numbers and bools, keep references in locals |
 
@@ -2572,12 +2634,15 @@ double centimetres = Stopwatch.GetElapsedTime(rise).TotalMicroseconds / 58;
 Two libraries, as .NET IoT has System.Device.Gpio and Iot.Device.Bindings: **`ChipSharp.Hardware`** is what the chip
 has (pins, timing, the clock, registers, interrupts, serial ports, analog inputs, PWM, the I2C and SPI buses), which
 the chip's runtime does; **`ChipSharp.Components`** is the parts you connect to it (a character LCD, a 7-segment
-display, a real-time clock, I2C sensors, below),
+display, a real-time clock, I2C sensors, shift registers, an ADC, I/O expanders, an EEPROM, a servo board, an OLED,
+LED matrices, a 4-digit display, colour TFTs, an SD card and its FAT file system, a button, a rotary encoder, a relay,
+a buzzer, a servo, a DC motor, two kinds of stepper driver and a GPS receiver, below),
 drivers in plain C# over `ChipSharp.Hardware`, which ChipSharp compiles with the program like any class library it
 references (only what the program calls). A program references either or both.
 
 `ChipSharp.Hardware` is what a program references to use the chip: `Pin`, `Timing`, `Registers` and `[Interrupt]`
-(above), `Clock` (see [Date and time](#date-and-time)), and the serial ports, analog inputs, PWM outputs and buses below. Every method is static and takes numbers and
+(above), `Clock` (see [Date and time](#date-and-time)), `Interrupts` and the open-drain pins and pulses (see
+[below](#interrupts-off-open-drain-lines-and-pulses)), and the serial ports, analog inputs, PWM outputs and buses below. Every method is static and takes numbers and
 spans, so nothing allocates and a chip without a heap has them all; those that do not wait can be called from an
 interrupt handler. Each is set up before it is used, as a pin is with `Pin.Output`: `Uart.Open`, `Adc.Input`,
 `Pwm.Output`, a bus's `Open`. A port, pin, clock or mode the chip does not have is a mistake in the program:
@@ -2610,8 +2675,71 @@ STM8S103F3 have pull-ups only, and `chipsharp check` refuses a constant `Pull.Do
 `"pullDown"`: `Pin.Input(pin, Pull.Down) needs a pull-down, and the target 'uno' has none`). A program that never asks
 for a pull links no code for one. The pins a program may use are the board file's `"pinFunctions"`: on the
 ESP32-DevKitC GPIO 0-5, 12-19, 21-23, 25-27, 32-36 and 39, on the ESP32-S3-DevKitC-1 GPIO 0-18, 21, 38-42 and 45-48
-(see [ESP32 and ESP32-S3](#esp32-and-esp32-s3-xtensa)).
+(see [ESP32 and ESP32-S3](#esp32-and-esp32-s3-xtensa)), on the Uno and the Nano 0 to 19, D0 to A5 (the Nano's A6 and
+A7, 20 and 21, are analog inputs only: see [Arduino Nano](#arduino-nano)).
 
+
+### Interrupts off, open-drain lines and pulses
+
+Some parts answer in slots of a few microseconds: a 1-Wire bus (a DS18B20) samples a bit within 15 µs of the fall
+that starts it, a DHT sensor's bits differ by 40 µs, an HC-SR04's echo is a pulse to time. Three things in
+`ChipSharp.Hardware` are for them, each a few instructions in the chip's runtime:
+
+```csharp
+int state = Interrupts.Off();              // every interrupt held back: no handler can stretch the slot
+Pin.Low(4);                                // a 1-Wire read slot: the line pulled low,
+Pin.Release(4);                            // let go (the bus's 4.7 kOhm pulls it up unless the device holds it low),
+bool bit = Pin.Read(4);                    // and sampled
+Interrupts.Restore(state);                 // back as they were
+
+int echo = Pin.PulseIn(15, true, 30_000);  // an HC-SR04's echo: microseconds high, 0 after 30 ms with none
+```
+
+| Call | What it does |
+|---|---|
+| `Interrupts.Off()` | Turns every interrupt of the chip off and returns how they were: a number to give `Restore` as it is |
+| `Interrupts.Restore(state)` | Puts them back as `state` says: on only when they were on, so an `Off` inside another, or in a handler, leaves them off |
+| `Pin.Low(pin)` | The pin drives low: `Pin.Output` then `Pin.Write(pin, false)`, never high on the way, in a few instructions |
+| `Pin.Release(pin)` | The pin lets go: `Pin.Input(pin, Pull.Up)`, in a few instructions; the line's own resistor does the work (the chip's pull-up is weak) |
+| `Pin.PulseIn(pin, high, timeoutMicroseconds)` | Arduino's `pulseIn`: waits for a pulse at that level to start (first for one already going on to end), times it until the pin leaves the level, and returns its microseconds; 0 when the timeout, counted from the call, passes first (or is 0 or less) |
+
+While interrupts are off no `[Interrupt]` method runs, nor the runtime's own handlers: an event that comes meanwhile
+runs once they are back, several of one event as one. The delays, the clock and the console's output go on working
+(each polls its timer or its port while interrupts are off; the RP2040's delays stop sleeping then), not what waits for
+an interrupt (`Console.Read`); a handler may call `Off` and `Restore` too. Keep them off for microseconds, a
+millisecond at most: a serial port loses the bytes past its hardware FIFO (one every 87 µs at 115200 baud), the timer
+event comes late, and on the Uno the clock counts one missed round of Timer1 (32.768 ms) at most, on the STM8S103 one
+of TIM1 (65.536 ms). `Pin.PulseIn` waits, so a
+handler cannot call it (`chipsharp check`: `an interrupt handler cannot time a pulse (Pin.PulseIn)`); it runs with
+interrupts on unless the program turns them off around it, and a handler that runs during the pulse makes it longer.
+The pins are the board's, as `Pin`'s: `check` holds a constant pin to the target's `"pinFunctions.pin"`, and the
+runtime ignores a number no pin has.
+
+How each chip does them (a program that never calls one links none of it: each is a function in a section of its own,
+or, on the STM8S103 and the PFS154, whose linker takes a module whole, a module or a file of its own):
+
+| Chip | `Interrupts.Off` / `Restore` | `Pin.Low` / `Release` | `Pin.PulseIn` |
+|---|---|---|---|
+| RP2040 (Pico) | PRIMASK (`cpsid i`), and back | SIO's latch and output enable; the pad written whole, with the pull-up | SIO's input and the timer's microseconds, read each turn |
+| ATmega328P (Uno, Nano) | SREG's I bit (`cli`), and back | PORTx and DDRx, the pin's port and bit from a table in flash (so is `Pin.Read`'s now) | PINx and Timer1's count, read each turn |
+| CH32V003 | mstatus.MIE, and back | as `Pin.Output`; `Release` a floating input first, then OUTDR high and the pull | INDR and SysTick's count, read each turn |
+| ESP32-C5, ESP32-S3 | the chip's mstatus.MIE or PS.INTLEVEL 3 (the Espressif layer's own pair), and back | the GPIO block's latch and enable, the IO MUX with the pull-up | GPIO_IN read 16 times between looks at SYSTIMER, which is read again at each edge |
+| ESP32 | PS.INTLEVEL 3, and back | as `Pin.Output`; `Release` with the IO MUX's or RTCIO's pull-up | GPIO_IN read 16 times between looks at TIMG0's timer 0, read again at each edge |
+| STM8S103F3 | CC's I1:I0 (`sim`), and back | ODR, DDR and CR1, the pin's mask from a table (so is `Pin.Read`'s now) | IDR and TIM1's count, read each turn |
+| PFS154 | `disgint`, and the runtime's byte that keeps its other functions from turning them back on; `engint` when they were on | `Low` is `Pin.Output`; `Release` PAC/PBC then PAPH/PBPH | none: `check` refuses it (`"pulseIn": false`) |
+| PC (host) | nothing to do: a PC program has no interrupts of its own (`Off` returns 0) | none: the PC has no pins (as for `Pin`'s other calls, the build stops at the link) | none: `check` refuses it |
+
+`Pin.PulseIn` is refused where the runtime does not time pulses, the target file's `"pulseIn"` (true on every chip
+but the PFS154): `Pin.PulseIn needs the runtime's timing of a pulse, and the target 'pfs154-bare' has none`. The
+PFS154's runtime is PDK14 assembly at the board's 2 MHz, half a microsecond an instruction, where a loop of the pin,
+T16 and a 32-bit count would take microseconds a turn; there, time a pulse in C# with `Pin.Read` and
+`Stopwatch.GetTimestamp()`.
+
+**Timing: to be measured.** What a slot takes on each chip (fall to release and fall to sample of a 1-Wire read slot,
+the aim being under 12 µs on the Uno, within the 15 µs the DS18B20 gives), how close `Pin.PulseIn` comes to a pulse's
+length, and how long `Off` and `Restore` take, are to be measured in the simulators (avr8js, rp2040js, chipsim) and on
+the boards. The calls exist for the 8-bit chips first: there `Pin.Output` and `Pin.Input` work out the pin's port and
+bit with shifts (a loop on those chips) and change each register apart, which a 1-Wire slot cannot afford.
 
 ### Serial ports (UART)
 
@@ -2681,6 +2809,8 @@ peripherals](#the-esp32s-peripherals)). The ESP32-S3's are ADC1's GPIO 1-10 and 
 peripherals](#the-esp32-s3s-peripherals)).
 The Uno's are A0 to A5 (pins 14 to 19), read in its 10 bits: `Adc.Read(14)` is 0 to 1023 (5 V), `Adc.Volts` reading *
 5 / 1024, so the volts are the same on both chips and the readings each chip's own (see [Arduino Uno](#the-chips-timers-clock-and-buses)).
+The Nano's are A0 to A7 (pins 14 to 21), read as the Uno's: A6 and A7, which its TQFP has and the Uno's DIP has not,
+are analog inputs and nothing else (see [Arduino Nano](#arduino-nano), and `examples/nano-analog`).
 
 ### PWM outputs
 
@@ -2702,10 +2832,10 @@ output is in use, or a pin whose twin is a PWM output already, stops the program
 Unhandled exception. System.InvalidOperationException: GPIO 17 shares PWM slice 0 with GPIO 0, which runs at 1000 Hz, and a slice runs at one frequency. Give both the same frequency, stop GPIO 0 first, or use a pin of another slice.
 ```
 
-The Uno's PWM pins are D3, D5, D6 and D11, on two 8-bit timers at a few frequencies (the nearest is taken), and D9,
-whose edges Timer1's compare times to the half microsecond, the servo's pin: the same code runs there with `Pwm.Output(9,
-50)` (see [Arduino Uno](#the-chips-timers-clock-and-buses)). Its timers are shared as the Pico's slices: `Pin 6 shares Timer0
-with pin 5, which runs at 1000 Hz, ...`. The CH32V003's are TIM1's channels on PD2, PA1, PC3 and PC4 and TIM2's on PD4,
+The Uno's PWM pins, and the Nano's, are D3, D5, D6 and D11, on two 8-bit timers at a few frequencies (the nearest is
+taken), and D9, whose edges Timer1's compare times to the half microsecond, the servo's pin: the same code runs there
+with `Pwm.Output(9, 50)` (see [Arduino Uno](#the-chips-timers-clock-and-buses)). Its timers are shared as the Pico's
+slices: `Pin 6 shares Timer0 with pin 5, which runs at 1000 Hz, ...`. The CH32V003's are TIM1's channels on PD2, PA1, PC3 and PC4 and TIM2's on PD4,
 PD3 and PC0, one frequency a timer, 1 Hz to 24 MHz; `chipsharp check` refuses two constant frequencies on one timer
 (see [CH32V003](#ch32v003)). The ESP32's are any 16 pins that can drive, on the LEDC's 8 timers: 8 frequencies at
 once, 1 Hz to 1 MHz (see [The ESP32's peripherals](#the-esp32s-peripherals)). The ESP32-S3's are any 8 of the board's
@@ -2724,7 +2854,7 @@ if (I2c.WriteRead(0, 0x68, register, id)) Console.WriteLine($"0x{id[0]:X2}");   
 
 | Method | What it does |
 |---|---|
-| `I2c.Open(bus, sda, scl, frequency)` | Sets the bus up on its pins, with the chip's pull-ups on, its clock from 2 kHz to 1 MHz (100 kHz standard mode, 400 kHz fast mode, 1 MHz fast mode plus). The Pico's bus 0 (I2C0) has SDA on GPIO 0, 4, 8, ..., 28 and SCL on the pin after each; bus 1 (I2C1) SDA on GPIO 2, 6, 10, ..., 26 and SCL on the pin after. The Uno's one bus 0 has SDA on A4 (18) and SCL on A5 (19), 490 Hz to 400 kHz; the CH32V003's SDA on PC1 (17) and SCL on PC2 (18), 5861 Hz to 400 kHz, with no pull-ups of the chip's (the bus needs its resistors); the ESP32's two buses on any two pins that can drive, 1221 Hz to 1 MHz; the ESP32-S3's two buses (I2C0, I2C1) on any two of the board's pins, 200 Hz to 1 MHz |
+| `I2c.Open(bus, sda, scl, frequency)` | Sets the bus up on its pins, with the chip's pull-ups on, its clock from 2 kHz to 1 MHz (100 kHz standard mode, 400 kHz fast mode, 1 MHz fast mode plus). The Pico's bus 0 (I2C0) has SDA on GPIO 0, 4, 8, ..., 28 and SCL on the pin after each; bus 1 (I2C1) SDA on GPIO 2, 6, 10, ..., 26 and SCL on the pin after. The Uno's one bus 0, and the Nano's, has SDA on A4 (18) and SCL on A5 (19), 490 Hz to 400 kHz; the CH32V003's SDA on PC1 (17) and SCL on PC2 (18), 5861 Hz to 400 kHz, with no pull-ups of the chip's (the bus needs its resistors); the ESP32's two buses on any two pins that can drive, 1221 Hz to 1 MHz; the ESP32-S3's two buses (I2C0, I2C1) on any two of the board's pins, 200 Hz to 1 MHz |
 | `I2c.Write(bus, address, data)` | Sends the bytes of a `ReadOnlySpan<byte>` to the device at a 7-bit address (0 to 127) |
 | `I2c.Read(bus, address, data)` | Fills a `Span<byte>` from the device |
 | `I2c.WriteRead(bus, address, write, read)` | Both in one transfer, a repeated start between and no stop: how a device's register is read (its number, then its value) |
@@ -2748,7 +2878,7 @@ Pin.Write(17, true);
 
 | Method | What it does |
 |---|---|
-| `Spi.Open(bus, sck, tx, rx, frequency, mode)` | Sets the bus up as its controller: 8 bits, most significant first, the clock the nearest the chip makes at or below `frequency` (2 kHz to 62.5 MHz), SPI `mode` 0 to 3; -1 for no `rx` (a device that only listens) or no `tx`. The Pico's bus 0 (SPI0) has SCK on GPIO 2, 6, 18 or 22, TX on 3, 7, 19 or 23, RX on 0, 4, 16 or 20; bus 1 (SPI1) SCK on 10, 14 or 26, TX on 11, 15 or 27, RX on 8, 12, 24 or 28. The Uno's one bus 0 has SCK on D13, TX on D11, RX on D12, 125 kHz to 8 MHz (16 MHz / 2 to 128); the CH32V003's SCK on PC5 (21), TX on PC6 (22), RX on PC7 (23), 187.5 kHz to 24 MHz (48 MHz / 2 to 256); the ESP32's bus 0 (SPI2) and bus 1 (SPI3) to 40 MHz on their own pins (SPI2: SCK 14, TX 13, RX 12; SPI3: 18, 23, 19), to 13.3 MHz on any others (20 MHz with no `rx`); the ESP32-S3's bus 0 (GP-SPI2) and bus 1 (GP-SPI3) on any of the board's pins, 39063 Hz to 20 MHz (the crystal over 1024 to over 2) |
+| `Spi.Open(bus, sck, tx, rx, frequency, mode)` | Sets the bus up as its controller: 8 bits, most significant first, the clock the nearest the chip makes at or below `frequency` (2 kHz to 62.5 MHz), SPI `mode` 0 to 3; -1 for no `rx` (a device that only listens) or no `tx`. The Pico's bus 0 (SPI0) has SCK on GPIO 2, 6, 18 or 22, TX on 3, 7, 19 or 23, RX on 0, 4, 16 or 20; bus 1 (SPI1) SCK on 10, 14 or 26, TX on 11, 15 or 27, RX on 8, 12, 24 or 28. The Uno's one bus 0, and the Nano's, has SCK on D13, TX on D11, RX on D12, 125 kHz to 8 MHz (16 MHz / 2 to 128); the CH32V003's SCK on PC5 (21), TX on PC6 (22), RX on PC7 (23), 187.5 kHz to 24 MHz (48 MHz / 2 to 256); the ESP32's bus 0 (SPI2) and bus 1 (SPI3) to 40 MHz on their own pins (SPI2: SCK 14, TX 13, RX 12; SPI3: 18, 23, 19), to 13.3 MHz on any others (20 MHz with no `rx`); the ESP32-S3's bus 0 (GP-SPI2) and bus 1 (GP-SPI3) on any of the board's pins, 39063 Hz to 20 MHz (the crystal over 1024 to over 2) |
 | `Spi.Write(bus, data)` | Sends the bytes, and drops what comes back |
 | `Spi.Read(bus, data)` | Fills the span with what the device sends, sending zeros |
 | `Spi.Transfer(bus, write, read)` | Both at once, a byte back for each byte sent (the two spans may be one) |
@@ -2756,6 +2886,46 @@ Pin.Write(17, true);
 SPI has no answer to wait for, so these return nothing. Chip select is a `Pin` the program drives, so one bus serves
 several devices: low before the transfer, high after it; the methods return once the last bit has left. A 74HC595
 shift register takes its latch the same way (`examples/pico-spi-shift-register`).
+
+### Wi-Fi
+
+```csharp
+if (Wifi.Connect("MyNetwork", "password"))   // joins, and waits for an address: at most 30 seconds
+{
+    Console.WriteLine(Wifi.Address);          // 192.168.1.42
+}
+```
+
+| Member | What it does |
+|---|---|
+| `Wifi.Connect(network, password, timeoutMilliseconds = 30_000)` | Joins the network (`""` for an open one's password) and waits until it has an address from it, at most the timeout: `true` then; `false` when the time ran out first (no such network in reach, a wrong password, no address given), and then it is not connected and does not go on trying. A name of more than 32 bytes of UTF-8, a password of more than 64, null, or a timeout of 0 or less stops the program with an `ArgumentException`'s message |
+| `Wifi.IsConnected` | `true` from a `Connect` that returned `true` until `Disconnect`, or until the connection is lost (it is not joined again on its own) |
+| `Wifi.Address` | The address the network gave, an `IpAddress`; `0.0.0.0` (`IpAddress.None`) while not connected |
+| `Wifi.Disconnect()` | Leaves the network |
+
+Connect and address only: nothing sends or receives data over Wi-Fi yet. `IpAddress` is a struct of 4 bytes
+(`new IpAddress(192, 168, 1, 42)`, whose `Value` is `0xC0A8012A`): `Console.WriteLine(address)` and `$"{address}"`
+print its dotted form with no heap, `ToString()` makes it a string, `TryFormat` writes it into a span (an LCD's line).
+A program that never uses `Wifi` links none of it.
+
+**Where it runs: the PC only, today** (`"wifi": true` in `host.json`). There `Wifi` is the PC's own network
+connection, so a program that uses it runs and is tested on the PC. `Connect` joins nothing and ignores the name and
+password (it checks them as a chip would): it is `true` as soon as the PC has a working connection, a network adapter
+that is up with an IPv4 address and a default gateway, looked for every quarter of a second until the timeout.
+`Address` is the PC's primary IPv4 address, that of such an adapter with the lowest metric (the one Windows routes
+through), from Windows' `GetAdaptersAddresses` (iphlpapi.dll, which only a program that uses `Wifi` imports).
+`IsConnected` and `Address` look at the PC's connection again each time; `Disconnect` makes the program forget it and
+leaves the PC's network as it is.
+
+**Nothing joins a real Wi-Fi network from a chip yet.** Every chip's target file says `"wifi": false`, and
+`chipsharp check` refuses `Wifi` there: `ChipSharp.Hardware.Wifi needs Wi-Fi, and the target 'uno' has none`. The
+ESP32, the ESP32-S3, the ESP32-C5 and the Pico W have a radio (their files' `"wifi": { "radio": ... }`), which ChipSharp
+does not drive yet, and check says so: `ChipSharp.Hardware.Wifi needs Wi-Fi, and the target 'esp32-devkitc' has a radio
+(the chip's own 2.4 GHz radio, 802.11 b/g/n), but its radio is not supported yet`. Planned, behind the same four members:
+the ESP32, the ESP32-S3 and the ESP32-C5 through ESP-IDF's Wi-Fi driver, the Pico W through the CYW43 driver of the
+Pico SDK (its CYW43439 sits beside the RP2040, on SPI). A driver in `ChipSharp.Components` for an ESP-AT module on a
+serial port is to have the same `Connect`, `IsConnected`, `Address` and `Disconnect`, so that a program moves between a
+chip's own radio and such a module with a `using Wifi = ...;` alias, the rest of it as it is.
 
 ### LCD
 
@@ -2792,7 +2962,7 @@ methods do nothing; on a target without I2C, `chipsharp check` names its `I2c` c
 and 20 bytes of RAM, and nothing in a program that does not call it; `Open` and `Clear` wait, so an interrupt handler
 cannot call them. A real 1602 is a 5 V part: on VBUS its text has more contrast, but the backpack's pull-ups then take SDA and SCL
 to 5 V, more than the RP2040's pins stand (take them off, or use a 3.3 V display); `examples/pico-i2c-lcd1602` runs it
-on 3V3.
+on 3V3. The Uno and the Nano are 5 V boards: there it wires straight to 5V, A4 and A5.
 
 ### 7-segment display
 
@@ -2860,6 +3030,7 @@ answer, `Read` gives `default(DateTime)` (1 January 0001), as it does for regist
 2.5 KB of flash with the DateTime code it calls and 8 bytes of RAM; a transfer takes about 1 ms at 100 kHz. A real
 DS1307 is a 5 V part: it keeps time from its supply only at 4.5 V or more (VBUS), and its module's pull-ups then take
 SDA and SCL to 5 V: take them off, use a level shifter, or a DS3231, which runs on 3.3 V and has the same registers.
+On the 5 V Uno and Nano it wires straight on (`examples/uno-lcd-clock`, `examples/nano-lcd-clock`).
 
 ### I2C sensors
 
@@ -2986,6 +3157,129 @@ new Ads1115(bus, address = 0x48, range = 4096); Open(); Range;
 Read(channel) (8000 for 1 V at ±4.096 V), ReadDifferential(positive, negative), Millivolts(channel); Volts(channel)
 ```
 
+### 74HC595 shift register
+
+`Hc595` in `ChipSharp.Components`, a struct of 8 bytes: eight outputs (Q0 to Q7) over SPI (mode 0, up to 8 MHz) with a
+latch pin of the program's, or on any three pins with no SPI; up to four in a chain, the first byte sent ending in the
+farthest chip. It keeps what it sent, so one output changes alone; `SevenSegment.Pattern` is the byte for a display on
+Q0 to Q7.
+
+```csharp
+var leds = new Hc595(bus: 0, latch: 17, count: 1);  // or Hc595.Pins(data: 2, clock: 3, latch: 4, count: 1)
+leds.Write(0x81); leds.Write(3, true); leds.Write(bytes); uint q = leds.Outputs;   // bytes[0]: the nearest chip
+```
+
+Chips: every board with SPI, or any three pins. Size: to be measured. Proven on .NET
+(`tests/ChipSharp.Tests/Components/BusPartsLogicTests.cs`): a chain's bits and bytes against a model of the datasheet's
+function table, bit by bit; `chipsharp check` passes it with no heap in a program for the Uno. Builds and runs on each
+chip, in the simulators and on boards, come later.
+
+### 74HC165 shift register
+
+`Hc165`, a readonly struct of 4 bytes: eight inputs (A to H) over SPI (mode 0; a bus of its own, as its QH always
+drives) or on any three pins; up to four in a chain, the nearest chip's byte first. The load waits 1 us, so an interrupt
+handler cannot read it.
+
+```csharp
+var keys = new Hc165(bus: 1, load: 13, count: 1);   // or Hc165.Pins(data: 5, clock: 6, load: 7, count: 1)
+byte inputs = keys.Read(); keys.Read(bytes); uint all = keys.ReadAll(); bool h2 = Hc165.Bit(all, 15);
+```
+
+Chips: every board with SPI, or any three pins. Size: to be measured. Proven on .NET: a chain's bits (H first, the
+nearest chip first) against a model of the datasheet's function table, bit by bit; `chipsharp check` passes it with no
+heap for the Uno. Builds and runs on each chip, in the simulators and on boards, come later.
+
+### MCP3008 analog inputs
+
+`Mcp3008`, a readonly struct of 3 bytes: an MCP3008 (eight inputs, 10 bits) or an MCP3208 (12 bits) on SPI (mode 0, 1 MHz
+at 3.3 V, up to 3.6 MHz at 5 V) with a chip select of its own; single-ended inputs or differential pairs; -1 for an input
+it does not have.
+
+```csharp
+var adc = new Mcp3008(bus: 0, cs: 17, twelveBits: false);
+int raw = adc.Read(0); int pair = adc.ReadDifferential(1); int mv = adc.Millivolts(2, 3300);
+```
+
+Chips: every board with SPI. Size: to be measured. Proven on .NET: the frame for every input of both chips and the bits
+of the answer, against a model of the datasheets' figure 6-1, bit by bit; `chipsharp check` passes it with no heap for
+the Uno. Builds and runs on each chip, in the simulators and on boards, come later.
+
+### Real-time clock (DS3231)
+
+`Ds3231`, a static class as `Ds1307` (one clock at a time): the DS1307's more exact sibling at 0x68, on 3.3 V or 5 V,
+with the same seven time registers, the Century bit (2100 to 2199), OSF (`LostPower`: the time is not to be trusted;
+`Write` clears it), a daily alarm on INT/SQW and a thermometer in quarters of a degree.
+
+```csharp
+if (Ds3231.Open(1) && !Ds3231.LostPower) Clock.Start(Ds3231.Read()); else Ds3231.Write(new DateTime(2026, 11, 29, 12, 0, 0));
+Ds3231.Alarm(6, 30, 0); bool fired = Ds3231.AlarmFired(); int quarters = Ds3231.CelsiusQuarters; double c = Ds3231.Celsius;
+```
+
+Chips: every board with I2C but the STM8S103 (its `DateTime` code, as the DS1307's, does not fit 8 KB). Size: to be
+measured. Proven on .NET: the registers both ways (BCD, the 12-hour form, the Century bit), the alarm's mask bits and
+the temperature's two's complement, against the datasheet; `chipsharp check` passes it with no heap for the Uno. Builds
+and runs on each chip, in the simulators and on boards, come later.
+
+### EEPROM (AT24C)
+
+`At24c`, a readonly struct of 4 bytes: the AT24C01 to AT24C512 at 0x50 to 0x57, given their size in bytes; one address
+byte up to 2 KB (the block in the device address), two from 4 KB. Writes split at the pages and wait for each to be
+stored (5 ms at most), so an interrupt handler cannot call them; each byte takes about a million writes.
+
+```csharp
+var memory = new At24c(bus: 0, address: 0x57, size: 4096);   // the AT24C32 on a DS3231 module
+memory.Open(); memory.Write(0x0100, bytes); memory.Read(0x0100, bytes); memory.Write(0x10, 42); int b = memory.Read(0x10);
+```
+
+Chips: every board with I2C. Size: to be measured. Proven on .NET: the page splits for every page size and start, the
+24C04 to 24C16's device addresses and the address bytes, against the datasheets; `chipsharp check` passes it with no
+heap for the Uno. Builds and runs on each chip, in the simulators and on boards, come later.
+
+### I/O expander (PCF8574)
+
+`Pcf8574`, a struct of 3 bytes: eight quasi-bidirectional pins at 0x20 to 0x27 (the PCF8574A at 0x38 to 0x3F), a 1 an
+input or a weak high, a 0 driven low; it keeps the byte it wrote, so one pin changes alone. `Lcd` keeps its own code
+for the PCF8574 of an LCD's backpack.
+
+```csharp
+var port = new Pcf8574(bus: 0, address: 0x20);
+port.Open(); port.Write(0xF0); port.Write(0, false); int levels = port.Read(); bool p7 = port.Read(7);
+```
+
+Chips: every board with I2C, the STM8S103 too. Size: to be measured. Proven on .NET: each pin's bit in the byte, against
+the datasheet; `chipsharp check` passes it with no heap for the Uno. Builds and runs on each chip, in the simulators and
+on boards, come later.
+
+### I/O expander (MCP23017)
+
+`Mcp23017`, a struct of 8 bytes: sixteen pins (GPA0 to GPB7 as 0 to 15) at 0x20 to 0x27, each an input with or without
+its pull-up or a push-pull output, all sixteen at once (`WritePorts`, `ReadPorts`), and a change interrupt
+(`WatchChanges`, `Changed`); GPA7 and GPB7 are outputs only on today's chips, so `Input` refuses them.
+
+```csharp
+var pins = new Mcp23017(bus: 0, address: 0x20);
+pins.Open(); pins.Output(0); pins.Write(0, true); pins.Input(8, pullUp: true); bool level = pins.Read(8);
+```
+
+Chips: every board with I2C. Size: to be measured. Proven on .NET: each of the 16 pins' registers and bits, against the
+datasheet's table 3-3; `chipsharp check` passes it with no heap for the Uno. Builds and runs on each chip, in the
+simulators and on boards, come later.
+
+### PWM board (PCA9685)
+
+`Pca9685`, a struct of 6 bytes: sixteen 12-bit PWM outputs at one frequency (24 to 1526 Hz) at 0x40, the chip of the
+16-channel servo boards. `Open` waits 500 us for its oscillator, which can be given as measured (boards run at 23 to
+27 MHz), so an interrupt handler cannot call it.
+
+```csharp
+var servos = new Pca9685(bus: 0, address: 0x40);
+servos.Open(50); servos.Pulse(0, 1500); servos.Duty(15, 1024); servos.Off(0);   // Duty in 4096ths; 4096 always on
+```
+
+Chips: every board with I2C. Size: to be measured. Proven on .NET: the prescale (equation 1, for every frequency), a
+pulse's ticks and a channel's counts with the always-on and always-off bits, against the datasheet; `chipsharp check`
+passes it with no heap for the Uno. Builds and runs on each chip, in the simulators and on boards, come later.
+
 ### SD card
 
 An SD card (SD, SDHC or SDXC; a microSD is the same) on an SPI bus, in the cards' SPI mode: `SdCard` in
@@ -3065,10 +3359,428 @@ The SPI conversation itself is proven only by building it for each board above (
 the Pico's and the Uno's simulators with no card, by `Open` saying `false` once its bound has passed: no simulator here
 has an SD card, and the owner's board will be its first real run.
 
+### FAT file system
+
+The files on an SD card, as a PC, a camera or a phone formats it (FAT16, or FAT32 as cards up to 32 GB come): `Fat` in
+`ChipSharp.Components`, over any `IBlockDevice` (an `SdCard`) and a buffer of 512 bytes the program gives it. It opens,
+reads, writes, appends to, lists and deletes files and directories by their path, so a log the chip writes opens on the
+PC as it is, and a file the PC puts on the card the chip reads:
+
+```csharp
+var card = new SdCard(bus: 0, sck: 18, tx: 19, rx: 16, chipSelect: 17);   // the Pico's SPI0
+Span<byte> sector = stackalloc byte[512];                                   // the volume's one buffer
+if (card.Open())
+{
+    var disk = new Fat<SdCard>(card, sector);
+    disk.Time = Fat.Stamp(2026, 11, 29, 12, 0, 0);       // the files' time; 1 January 2000 when the program sets none
+    if (disk.Mount() && disk.Append("DATA/LOG.TXT", out var log))   // at its end; made, empty, when it is not there
+    {
+        disk.Write(ref log, "hello\r\n"u8);
+        disk.Close(ref log);                              // the line, the file's size and the FAT on the card
+    }
+}
+```
+
+| Member | What it does |
+|---|---|
+| `new Fat<TDevice>(device, sector)` | A volume on a device the program has opened, with 512 bytes of the program's as its buffer (`stackalloc byte[512]`, or a `static byte[]`); it reads nothing yet |
+| `Mount()` | Finds the volume: on block 0, for a card with no partition table, or in the first of the MBR's four partitions that holds a FAT boot sector, whatever its type byte says; checks its boot sector. `false` with `Error` `NoFileSystem` (a blank card), `Unsupported` (FAT12, which `Type` then says, exFAT, sectors of other than 512 bytes, a damaged boot sector) or `Device` |
+| `Open(path, out file)` | A file that is there, at its start, to read and write (a READ_ONLY one to read) |
+| `Create(path, out file)` | A file made empty: a new one, or one that is there cut to nothing, its clusters freed |
+| `Append(path, out file)` | A file at its end, to add to; made, empty, when it is not there |
+| `Read(ref file, data)`, `Write(ref file, data)` | From and to the file's `Position`, which moves on: the bytes read (0 at its end) or written; fewer than asked on a failure, with `Error` set (`Full`, `Device`, ...) |
+| `Seek(ref file, position)` | The file's `Position`, anywhere from 0 to its `Size` |
+| `Flush(ref file)`, `Close(ref file)` | Put the buffer's block, the file's size, first cluster and time, and FAT32's free count on the device; `Close` then closes the file (and leaves it open when that failed, to try again) |
+| `Find(path, out entry)` | A file's or a directory's entry: its `Name` (into a span of chars), `Size`, `Attributes`, `IsDirectory`, `FirstCluster` and `Modified` |
+| `OpenDirectory(path, out directory)`, `Next(ref directory, out entry)` | A directory ("" or "/" for the root), then its files and directories one at a time, in the order of their entries; `Next` says `false` at its end, with `Error` `None` |
+| `CreateDirectory(path)` | A directory: a zeroed cluster with its "." and ".." entries |
+| `Delete(path)` | A file, or a directory with nothing in it, deleted with its long name, its clusters freed |
+| `FreeClusters()` | The clusters free (times `ClusterBytes`: the bytes free): FAT32's count when it is in range, else counted in the FAT once, which reads all of it (seconds on a big card) |
+| `Flush()` | The buffer's block and FAT32's free count on the device |
+| `Type`, `Clusters`, `ClusterBytes`, `Error`, `Device` | `Fat16` or `Fat32` (`None` before `Mount`); the volume's size in clusters, and a cluster's in bytes; why the last call failed, `None` when it did not; the device as the volume holds it, a copy (an `SdCard`'s own `Error`) |
+| `Time`, `Fat.Stamp(year, month, day, hour, minute, second)` | The time a file or directory created or written gets, as FAT keeps one: the date in the top 16 bits, the time to 2 seconds in the low 16, the years 1980 to 2107 |
+| `Fat.ShortName(name, into)` | Whether a name is an 8.3 name, and its 11 bytes as an entry has them |
+
+A path is 8.3 names with '/' or '\' between them, in any case (`"data/logs/log1.txt"`, a '/' in front or none): a name
+of 1 to 8 chars, then a dot and up to 3 more for an extension, each an ASCII letter, a digit, a backtick or one of
+`$ % ' - _ @ ~ ! ( ) { } ^ # &`. Any other name, two separators in a row, or one at the end is `BadName`; a name that
+is not there is `NotFound`.
+
+What it does, as Microsoft's FAT specification (fatgen103, version 1.03) and ChaN's FatFs (R0.16) do it: the kind comes
+from the number of clusters alone (fewer than 4085 is FAT12, fewer than 65525 FAT16, else FAT32), never from the text
+in the boot sector or the partition's type; the boot sector is checked as FatFs checks it; clusters are taken as FatFs
+takes them (the one after a growing file's last when it is free, else the first free one after the last taken, which
+FAT32's FSInfo keeps); each change of the FAT goes to both FATs (to the one in use, when FAT32's mirroring is off), with
+the top four bits of a FAT32 entry kept; FAT32's free count is used when it is in range and kept right as clusters are
+taken and freed, so fsck.fat finds the volume clean (one that was wrong it writes as not known); a new directory's
+cluster is zeroed; a file is created with the ARCHIVE attribute, and a READ_ONLY one is read but not written, cut or
+deleted (`ReadOnly`).
+
+What it leaves out: **long names**: it writes 8.3 names only, in upper case, and reads directories that have long names
+without them, so a file with one is found by its 8.3 alias (`"LONGFI~1.TXT"`); a name the card keeps in lower case
+(Windows' `lower.txt`) `Name` shows so. **FAT12 and exFAT**: a card of 64 GB or more comes exFAT; format it FAT32.
+Sectors other than 512 bytes, GPT and the MBR's extended partitions; renaming and moving; cutting a file to any size
+but 0; a `Seek` past the end (`OutOfRange`); reading or writing several blocks in one command; FAT32's backup boot
+sector and the "clean" bits of the FAT, which it leaves as they are; the time of day, which is the program's to set in
+`Time`. A chain that ends before its file does, or points outside the volume, is `Damaged`: fsck.fat repairs that.
+
+**One buffer.** The 512 bytes the program gives it are the volume's only buffer: it holds one block of the device at a
+time, which it writes back (when it changed) before it reads another, and in `Flush` and `Close`. So:
+
+- A `FatFile` is 24 bytes of numbers and no buffer: a program has as many files open as it likes at no cost in RAM,
+  but reading or writing two of them by turns sends the buffer back and forth between their blocks, a read (and a
+  write, when it changed) at each turn. Writing a whole block, or past the file's end, writes it without reading it
+  first.
+- What a file wrote reaches the card when its block leaves the buffer, but its size and first cluster reach its
+  directory entry only in `Flush` or `Close`: if the power goes before, the clusters written are in no file (fsck.fat
+  finds them). A log that closes the file after each line, or flushes it, loses nothing.
+- A `FatFile` goes by `ref`: a copy is a second view of the file, which does not see what the first one writes. Open a
+  file once to write it.
+- The volume is a `ref struct` over the buffer: it lives in a method (`Main`), not in a field, and an interrupt handler
+  cannot use it. Two volumes, or two cards, need two buffers.
+
+Nothing allocates and nothing stops the program: each method says `false` (or -1, or fewer bytes than asked) and
+`Error` why. Nothing waits but the device. It costs no RAM of its own but the struct and
+the program's 512 bytes, and nothing in a program that does not use it; a program that only reads has none of the code
+that writes. Its flash on each chip is **to be measured**. The driver is plain C# over `IBlockDevice`, with no call of
+`ChipSharp.Hardware` (`src/ChipSharp.Components/Fat.cs`).
+
+**How far it is proven:** on .NET, against 16 disk images that mkfs.fat 4.2, mformat and mtools 4.0.50 made
+(`tests/ChipSharp.Tests/Pico/FatImages`, whose `make-images.sh` makes them again): FAT16 and FAT32, with no partition
+table and in an MBR, fragmented, nearly full, with a wrong or an unknown FSInfo, and four that hold no volume. It
+mounts each with the layout fsck.fat, 7-Zip and pyfatfs read in it, reads each file to the byte, lists each directory,
+and refuses the others, FAT12 and exFAT with the reason. What it writes (new files in pieces, appends past clusters,
+cuts, deletes with long names, directories in directories, a full volume, a full FAT16 root, a growing FAT32 root)
+passes the tests' own reading of the FAT (chains, FAT copies, FSInfo, "." and "..", long names) and, where the tools
+are installed, `check-image.sh`: fsck.fat 4.2 `-n` finds it clean, and mtools, 7-Zip and pyfatfs read back the tree it
+should hold. ChipSharp compiles it with no heap for a chip without one. It has not run on a chip or a card yet: the
+builds for each chip, and a card, come later.
+
+### 5x7 font
+
+`Font5x7` in `ChipSharp.Components` is the font the displays below write text in: ASCII `' '` to `'~'`, each a glyph
+of 5 by 7 dots drawn from the HD44780's character ROM A00 (Hitachi ADE-207-272, table 4: the font `Lcd` shows), with
+`'\'` and `'~'` drawn in its style where A00 has `¥` and `→`; any other char is `?`. A glyph is 5 column bytes, bit 0
+the top dot: the layout of an SSD1306's memory.
+
+```csharp
+ReadOnlySpan<byte> h = Font5x7.Glyph('H');   // 0x7F, 0x08, 0x08, 0x08, 0x7F
+byte bar = Font5x7.Column('H', 2);           // 0x08; 0 for columns 5 and up (the gap)
+```
+
+The table is 475 bytes of constant data (in flash, on an AVR too), and a program that writes no text has none of it.
+Proven by the PC tests, which compare every glyph with a drawing of it and check that each lands in the table as
+constant data.
+
+### OLED (SSD1306, SH1106)
+
+A monochrome OLED of 128x64 or 128x32 pixels on I2C at 0x3C (0x3D): an SSD1306, or the SH1106 of most 1.3-inch modules
+(`sh1106: true`): `Ssd1306` in `ChipSharp.Components`, a struct of 4 bytes, one for each panel. Text needs no buffer
+(21 chars on each of 8 rows, glyphs straight from flash to the panel); a picture is drawn with `Frame` on a buffer of
+the program's and sent with `Show`:
+
+```csharp
+I2c.Open(0, sda: 4, scl: 5, frequency: 400_000);
+var oled = new Ssd1306(bus: 0);                      // 128x64 at 0x3C; new Ssd1306(0, height: 32, sh1106: true)
+if (oled.Open())                                     // set up, cleared, on; false when nothing answers
+{
+    oled.Line(0, "Hello, OLED");                     // the whole row
+    oled.Write(0, 2, 42);                            // a string, a span or an int from a column of a row
+}
+
+Span<byte> frame = stackalloc byte[1024];            // 128 bytes a page: 1024 for 128x64, 512 for 128x32
+Frame.Line(frame, 128, 0, 0, 127, 63, on: true);
+Frame.Text(frame, 128, 10, 28, "Hello");             // at any pixel
+oled.Show(frame);
+```
+
+| Member | What it does |
+|---|---|
+| `new Ssd1306(bus, address = 0x3C, height = 64, sh1106 = false)` | The panel; sends nothing yet. Any height but 64 or 32 is no panel |
+| `Open()` | Sends Adafruit's set-up (`Ssd1306.Init`), clears the panel, then turns it on: `true` when it answered |
+| `Write(column, row, text)`, `Line(row, text)`, `Clear()` | Text as `Lcd` writes it: columns 0 to 20, rows 0 to 7 (0 to 3), cut off at the edge |
+| `Show(frame)`, `Contrast(value)`, `Invert(on)`, `On(on)` | A whole picture; the brightness (0 to 255); inverse; the panel on or off |
+| `Frame.Pixel`, `Get`, `Line`, `Rect`, `Text`, `Clear` | Drawing on a buffer, the page layout: bit y % 8 of byte (y / 8) × width + x; off-edge pixels are left alone |
+| `Ssd1306.Init(height, commands)`, `Ssd1306.Window(x0, x1, page0, page1, sh1106, commands)` | The bytes it sends, for the tests and for drivers of their own |
+
+Each I2C write is the address, 0x00 (commands) or 0x40 (data), then at most 32 bytes. The SH1106 has 132 columns
+(shown from column 2) and no horizontal addressing, so it is written a page at a time after B0 + page, 02, 10; the
+same set-up works on it, as U8g2's SH1106 driver relies on. On an Uno a 128x64 picture is half the RAM: use a 128x32
+panel there (512 bytes), or text. The modules have a 3.3 V regulator, so they run on 3.3 V and 5 V boards. Chips: any
+with I2C (not a goal on the STM8S103). Flash and RAM per chip: to be measured. Proven, for now, by the PC tests of its
+byte streams (both set-ups byte for byte, the windows of both chips, the glyphs) and of `Frame`'s pixels; runs in the
+simulators and on boards come later.
+
+### LED matrix and 8-digit display (MAX7219)
+
+A MAX7219 (or MAX7221) on SPI, or a chain of up to 8: the 8x8 matrix modules (the blue 4-in-1 "FC-16" boards; Parola
+ones, as Wokwi's `wokwi-max7219-matrix` is by default) and the 8-digit 7-segment modules: `Max7219` in
+`ChipSharp.Components`, a struct of 4 bytes:
+
+```csharp
+Spi.Open(0, sck: 18, tx: 19, rx: -1, frequency: 1_000_000, mode: 0);
+var matrix = new Max7219(bus: 0, cs: 17, count: 4);  // LOAD on GPIO 17; layout: Max7219Layout.Fc16 (or Parola)
+matrix.Open();                                       // test off, all digits, no decoding, brightness 7, blank, on
+matrix.Text("Hi!");                                  // a char on each 8x8, from the left
+var digits = new Max7219(bus: 0, cs: 16);
+digits.Open();
+digits.Number(-1234);                                // right-aligned on the 8 digits
+```
+
+| Member | What it does |
+|---|---|
+| `Open()`, `Clear()`, `Brightness(level)`, `On(on)` | Set up and on; every LED off; 0 to 15; shut down or on |
+| `Row(device, row, bits)`, `Char(device, c)`, `Text(text)`, `Show(rows)` | Matrices: a row (bit 7 on the left), a char, a char a device, a picture of 8 bytes a device from the left |
+| `Digit(position, value, point)`, `Write(position, segments)`, `Number(value)` | 7-segment (device 0, position 0 the rightmost): 0 to 15, raw `SevenSegment` bits, a number |
+| `Max7219.Frame`, `Bits`, `Dots`, `Segments` | The bytes it sends: a chain's transfer, a row for the layout, a char's row, the 7-segment bits |
+
+Each transfer is a 16-bit word for each chip, the first for the far end of the chain, no-ops (0x0000) for the chips
+not written, LOAD high after it (datasheet 19-4452). Device 0 is the first of the chain: the rightmost on a 4-in-1
+board, whose input is on its right. Digits use no decoding, so they show what `SevenSegment.Pattern` draws, hex letters
+too. The MAX7219 is a 5 V part: at 5 V its inputs want 3.5 V, so a 3.3 V board is out of its specification (it mostly
+works). Chips: any with SPI. Flash and RAM per chip: to be measured. Proven, for now, by the PC tests of its byte
+streams (transfers with their no-ops, the 7-segment bits of the datasheet's table 6, a char's rows on both layouts);
+runs in the simulators and on boards come later.
+
+### 4-digit display (TM1637)
+
+The TM1637 4-digit clock module, on two pins of its own, CLK and DIO (its own two-wire protocol, not I2C): `Tm1637` in
+`ChipSharp.Components`, a struct of 3 bytes (the pins and the brightness):
+
+```csharp
+var display = new Tm1637(clk: 2, dio: 3);
+display.Number(42);                                  // "  42"; Number(7, leadingZeros: true) is "0007"
+display.Time(12, 34);                                // "12:34", the colon on (colon: false to blink it)
+display.Brightness(2);                               // 0 to 7, or on: false
+```
+
+| Member | What it does |
+|---|---|
+| `Show(segments)`, `Number(value, leadingZeros)`, `Time(hours, minutes, colon)`, `Clear()` | Raw segments (bit 0 A to bit 6 G, bit 7 the colon on digit 1), a number, a time, blank: `true` when the chip answered |
+| `Brightness(level, on = true)` | Sent now and with each update after |
+| `Tm1637.Commands`, `Control`, `Digits` | The bytes it sends and the digits it works out |
+
+An update is three frames, 0x40, then 0xC0 and the digits, then 0x88 + brightness (TM1637Display's), each byte least
+significant bit first with an ACK clock. The lines are open drain: pulled low with `Pin.Output`, let go with
+`Pin.Input(pin, Pull.Up)`, never driven high, and never pulled low twice in a row where that would clock (the RP2040's
+`Pin.Output` lets a pin go for a moment). With 50 us waits an update takes about 10 ms, so an interrupt handler cannot
+call it. With no chip answering, each method says `false` and the frames go out all the same. A 6-digit module wires
+its digits 2, 1, 0, 5, 4, 3: give `Show` six bytes in that order. 3.3 V and 5 V both work. Chips: any with two free
+pins, the STM8S103 too. Flash and RAM per chip: to be measured. Proven, for now, by the PC tests of its bytes (the
+commands, brightness, numbers with blanks, zeros, minus and dashes, times with the colon); runs in the simulators and
+on boards come later.
+
+### Colour TFT (ST7735, ST7789, ILI9341)
+
+A colour TFT on SPI with chip select, DC and maybe reset: an ILI9341 (240x320), an ST7789 (240x320, 240x240, 135x240)
+or an ST7735 (128x160 red, black and green tabs, 128x128, 80x160): `Tft` in `ChipSharp.Components`, a struct of 12
+bytes that draws straight on the panel, with no picture in RAM:
+
+```csharp
+Spi.Open(0, sck: 18, tx: 19, rx: -1, frequency: 10_000_000, mode: 0);
+var tft = new Tft(bus: 0, cs: 17, dc: 20, reset: 21, panel: TftPanel.Ili9341, rotation: 1);   // 320x240
+tft.Open();                                          // reset, Adafruit's set-up table, the rotation
+tft.Fill(Tft.Black);
+tft.Rect(10, 10, 100, 50, Tft.Rgb565(255, 128, 0));
+tft.Write(10, 80, "Hello", Tft.White, Tft.Black, scale: 2);   // 6x8 cells times the scale (1 to 8)
+```
+
+| Member | What it does |
+|---|---|
+| `Open()`, `Width`, `Height` | Reset, set-up and rotation; the screen's size as the rotation turns it |
+| `Fill(color)`, `Rect(x, y, w, h, color)`, `Pixel(x, y, color)`, `Line(x0, y0, x1, y1, color)` | RGB565 colours; what is off the screen is not drawn |
+| `Write(x, y, text, color, background, scale = 1)` | A string, a span or an int, each char a cell of 6x8 pixels times the scale |
+| `Tft.Rgb565`, `InitTable`, `Window`, `MemoryAccessFor`, `TextRow`, `WidthOf`, `HeightOf` | The colour and the bytes it sends |
+
+`TftPanel` names the panels and carries their size, their offsets in the chip's memory (which change with the
+rotation), BGR and inversion, as Adafruit's drivers have them. Each command goes with DC low and its parameters with
+DC high; a drawing sets a window (CASET, RASET, RAMWR) and streams its pixels, 32 at a time from the stack. `Open`
+waits 0.2 to 0.8 s (the tables' waits). Filling 240x320 is 153,600 bytes: 0.15 s at 10 MHz, more than 0.2 s at an
+Uno's 8 MHz, where text and small rectangles suit. Most modules are 3.3 V logic with no level shifter: on an Uno put one
+in, or series resistors. A module with no CS pin (some 240x240 ST7789s) takes `cs: -1` and SPI mode 3. Chips: any with
+SPI and two or three free pins (not the STM8S103). Flash and RAM per chip: to be measured. Proven, for now, by the PC
+tests of its byte streams (each chip's table parsed back to Adafruit's commands and waits, the windows with each
+panel's offsets in each rotation, MADCTL, RGB565, a text row's pixels); runs in the simulators and on boards come later.
+
+### Pin, PWM and serial parts: what they share
+
+Nine parts in `ChipSharp.Components` below are each a struct, so a program has as many of each as it has pins, with
+no heap (the Uno and the CH32V003 too): `new` sets the pins up, a part made with `default` has no pins and does
+nothing, nothing allocates and nothing stops the program (a value out of range is the nearest end). Each is plain C#
+over `ChipSharp.Hardware` and whole numbers only, so none of them links floating-point code unless a program asks
+for a member that gives a `double` (`Gps.LatitudeDegrees`); every decision is in a `public static` method that runs on
+.NET too. Times come from `Stopwatch.GetTimestamp()` (microseconds on every chip, kept as its low 32 bits). None
+declares an `[Interrupt]` method: a program that wants one to run a part keeps the part in a static field its handler
+alone uses, made in the field's initializer, and shares what it finds in a `static volatile int` (a struct field cannot
+be volatile, and `chipsharp check` refuses one that a handler and `Main` share):
+
+```csharp
+static Encoder knob = new Encoder(a: 2, b: 3);   // made before Main, used by the handler alone
+static volatile int position;
+
+[Interrupt(Event.Pin)]
+static void Turned() => position += knob.Update();   // Main: Pin.Watch(2); Pin.Watch(3); then reads position
+```
+
+**How they are proven, so far:** by PC unit tests of their logic (`tests/ChipSharp.Tests/Components`: the debouncing,
+the quadrature table, the notes, the servo's angles, the motor drivers' truth tables, the stepper sequences, the
+ramp, the NMEA parser with u-blox's own example sentences) and by a PC test that checks and lowers all nine in one
+program as `chipsharp check` and `chipsharp build` do for the Uno and the CH32V003 (no heap, no floating-point code,
+their tables constant data). Builds for each chip, their sizes (**to be measured**), runs in the simulators and on a
+board come later; a real part on a board will be each one's first run.
+
+### Button
+
+A push button (or any switch) on a pin, debounced as Bounce2 does: a change counts once the pin has stayed at its
+new level for 10 ms (a contact bounces for a few ms; Ganssle measured most under 6). Active low by default: the
+button between the pin and GND, with the pin's own pull-up.
+
+```csharp
+var button = new Button(pin: 2);                 // (pin, activeLow = true, debounceMilliseconds = 10)
+button.Update();                                 // call it often: true when the debounced state changed
+if (button.Pressed) { ... }                      // Pressed, Released: at that Update; Down: the state
+```
+
+`Button.Step(state, down, now, ref since, debounce)` is the debouncing over whole numbers, for a program that keeps
+the state itself. `Update` does not wait. A struct of 12 bytes (11 on the Uno). Written for every chip with a pin; size
+to be measured.
+
+### Rotary encoder (KY-040)
+
+A knob with two contacts, A (CLK) and B (DT), to GND: `Position` counts its detents, up clockwise (A falls before
+B), decoded with Ben Buxton's full-step table, which counts a detent only after a whole valid cycle, so bounces, a jump
+of both at once and half a cycle and back count nothing. The knob's push switch (SW) is a `Button`.
+
+```csharp
+var knob = new Encoder(a: 2, b: 3);              // both inputs with their pull-ups
+var moved = knob.Update();                       // -1, 0 or +1; knob.Position moves by as much (settable)
+```
+
+`Encoder.Step(state, a, b, out delta)` is the table's step, for a program that keeps the state itself. `Update`
+must see every change: call it every millisecond or less, or from the pin event (above). On the CH32V003 A and B need
+pins of different numbers (PC3 and PD4, not PC3 and PD3): it watches one pin of each number. A struct of 8 bytes (7 on
+the Uno), its table 28 bytes of flash. Written for every chip with two pins; size to be measured.
+
+### Relay
+
+A relay module (or any load through a transistor, an active buzzer too) on a pin: off at `new`, then `On`, `Off`,
+`Set(on)`, `Toggle`, `IsOn`. Most modules are "low level trigger" (IN low is on), the default.
+
+```csharp
+var pump = new Relay(pin: 7);                    // (pin, activeLow = true): an output, off
+pump.On(); pump.Off(); pump.Toggle();            // Relay.Level(on, activeLow) is the pin's level
+```
+
+`Pin.Output` starts a pin low on every chip, so an active-low relay's IN is low for one `Pin.Write` at `new` (0.15 us
+on the Pico, 7.6 us on the Uno), far shorter than the 5 to 10 ms a relay takes to pull in. The coil's 5 V and 70 mA
+come from the module's supply; a 5 V module may not quite switch off at a 3.3 V board's high. A struct of 3 bytes. Written
+for every chip with a pin; size to be measured.
+
+### Buzzer
+
+A passive buzzer on a PWM pin: a square wave at the pitch, high half of each period, and `Note`'s pitches (C4 262 Hz to
+C6 1047 Hz, sharps as `Cs4`, `Rest` 0: equal temperament from A4 = 440 Hz, rounded as Arduino's pitches.h).
+
+```csharp
+var buzzer = new Buzzer(pin: 15);                // on the Uno: pin 9, the one that makes any frequency
+buzzer.Play(Note.A4, 200); buzzer.Tone(2000); buzzer.Off();   // Play waits; Tone and Off do not
+```
+
+The pulse is half the period to the microsecond (`Buzzer.HalfPeriod`: 1136 us at 440 Hz). On the Pico any GPIO plays,
+the two pins of a PWM slice at one frequency; on the Uno pins 3, 5, 6 and 11 make a few fixed frequencies only. `Off`
+leaves the pin a plain output, low. An active buzzer is a `Relay`. A struct of 8 bytes (5 on the Uno). Written for every
+chip with a PWM pin; size to be measured.
+
+### Servo
+
+A hobby servo on a PWM pin: a pulse every 20 ms, 1000 us at 0 degrees and 2000 at 180 by default (this repository's
+examples' range), or the servo's own (`minMicroseconds: 544, maxMicroseconds: 2400`, Arduino's Servo library's).
+
+```csharp
+var arm = new Servo(pin: 22);                    // (pin, minMicroseconds = 1000, maxMicroseconds = 2000): the middle
+arm.Angle(45); arm.Pulse(1500); arm.Stop();      // Servo.Microseconds(degrees, min, max) is the arithmetic
+```
+
+An angle outside 0 to 180, or a pulse outside the range, is the nearest end; a minimum above the maximum turns it the
+other way. `Angle` and `Pulse` do not restart the period; `Stop` ends the pulses (the servo stops holding), the next
+`Angle` starts them again. On the Uno use pin 9 (Timer1's exact pulses). A struct of 6 bytes. Written for every chip with a
+50 Hz PWM pin; size to be measured.
+
+### DC motor (L298N, TB6612FNG)
+
+One channel of an H-bridge: a PWM pin for the speed, IN1 and IN2 for the direction, and a TB6612FNG's STBY (set high).
+
+```csharp
+var motor = new Motor(pwm: 2, in1: 3, in2: 4);   // (pwm, in1, in2, standby = -1, frequency = 1000): free
+motor.Speed(60); motor.Speed(-100); motor.Brake(); motor.Coast();
+```
+
+`Motor.Drive(percent, brake, out in1, out in2)` is the truth table, the same for both chips: forward IN1 high, back
+IN2 high, 0 both low and the PWM low (free on the L298, outputs off on the TB6612FNG), a brake both high and the PWM
+high (a fast stop on the L298, a short brake on the TB6612FNG). The duty cycle is a pulse of whole microseconds of the
+period of the frequency asked for; on the Uno pin 9 makes 1000 Hz exactly, pins 5 and 6 977 Hz (ask 977 for exact
+shares). A struct of 8 bytes. Written for every chip with a PWM pin and two more; size to be measured.
+
+### Stepper motor (28BYJ-48 on a ULN2003)
+
+Four coils on IN1 to IN4, in half-steps (4096 a turn, as the datasheet counts them; 4076 by the gears' true ratio) or
+full steps, 500 half-steps a second by default.
+
+```csharp
+var motor = new Stepper(in1: 2, in2: 3, in3: 4, in4: 5);   // (in1, in2, in3, in4, halfStep = true): coils off
+motor.Step(Stepper.HalfStepsPerTurn / 4); motor.Release();  // or Move(steps, stepsPerSecond) + Update() + Moving
+```
+
+The half-step sequence is 1000, 1100, 0100, 0110, 0010, 0011, 0001, 1001 over IN1 to IN4 (`Stepper.Coils`); a
+positive count goes forward through it (which way the shaft turns depends on the wiring). `Step` waits; `Move` and
+`Update` do not. The steps are timed from the clock, each an interval after the one before. `Release` turns the coils
+off between moves (each draws about 250 mA). A struct of 24 bytes (21 on the Uno). Written for every chip with four pins;
+size to be measured.
+
+### Step/direction driver (A4988, DRV8825)
+
+A pulse on STEP for each (micro)step, DIR for the way, ENABLE (active low) maybe; DIR set and each pulse at least 2 us
+(both chips' timing), and a ramp at an acceleration: David Austin's intervals, as AccelStepper has them
+(`StepDir.FirstInterval`, `NextInterval`, `Ramp`), in whole numbers.
+
+```csharp
+var axis = new StepDir(step: 2, dir: 3, enable: 4);        // (step, dir, enable = -1): enabled
+axis.Step(3200, stepsPerSecond: 2000, acceleration: 4000);  // or Move(...) + Update() + Moving; Enable(false)
+```
+
+A ramped move speeds up evenly, holds its speed and slows down to end as it began; a move too short to reach its
+speed turns round half way. `StepDir.A4988Mode(divisor)` and `Drv8825Mode(divisor)` give the microstep pins' levels,
+`StepDir.Microsteps(pin0, pin1, pin2, mode)` sets them. Each step costs the calls and the clock reads (on the Uno some
+tens of microseconds), so the slow chips stay at a few thousand steps a second. A struct of 28 bytes. Written for every
+chip with two or three pins; size to be measured.
+
+### GPS receiver (NMEA, u-blox NEO-6M)
+
+The RMC and GGA sentences a GPS module sends on a serial port (9600 baud), parsed char by char with no line buffer:
+each field into whole numbers held aside, taken when the checksum is right (as TinyGPS++ does).
+
+```csharp
+Uart.Open(1, tx: 4, rx: 5, baud: 9600); var gps = new Gps();   // new Gps() and default are an empty parser
+if (gps.Update(1) > 0 && gps.Fix) Console.WriteLine(gps.Latitude);   // degrees x 10^7, negative south
+```
+
+| Member | What it gives |
+|---|---|
+| `Fix`, `Latitude`, `Longitude` | A fix (RMC A, GGA quality above 0); degrees x 10^7, negative south and west (`LatitudeDegrees`, `LongitudeDegrees`: doubles) |
+| `Satellites`, `Hdop100`, `AltitudeCentimeters` | From the GGA: 8, 101 for 1.01, 49960 for 499.6 m |
+| `SpeedKnots100`, `Course100` | From the RMC: hundredths of a knot, of a degree |
+| `Time`, `Date`, `When` | hhmmss and ddmmyy (UTC), and a `DateTime` of both (default until a date) |
+| `Sentences`, `BadChecksums`, `Feed(byte)`, `Gps.ChecksumOf(text)`, `Gps.Degrees(ddmm)` | The counts; one byte in; the arithmetic |
+
+A wrong checksum changes nothing (and counts), as does a sentence cut by a `$`, one longer than 82 chars or one with
+no checksum; empty fields (before a fix) leave the values as they were; the position counts only with a fix. On the
+Uno the module's TX goes to pin 0 and the console shares the port at 9600. A struct of about 100 bytes. Written for every
+chip with a UART; size to be measured.
+
 ### Buses in the simulator
 
 `tools/rp2040-sim/run.mjs` puts simulated devices on the buses (`tools/rp2040-sim/devices`; `devices/catalog.mjs` is
-what `tools/avr-sim/run.mjs` shares of them, for the Uno's bus 0: `--i2c 0:0x27=lcd1602`, `--spi 0=74hc595@D10`; chipsim
+what `tools/avr-sim/run.mjs` shares of them, for the Uno's and the Nano's bus 0: `--i2c 0:0x27=lcd1602`, `--spi 0=74hc595@D10`; chipsim
 has them in C#, for the STM8S103, the ESP32-C5, the CH32V003, the ESP32 and the ESP32-S3: `chipsim ch32v003 Name.bin
 --i2c 0:0x27=lcd1602 --spi 0=74hc595@PC4`), and prints what the buses do with the pin changes:
 
@@ -3191,7 +3903,7 @@ Limits:
 | Command | What it does |
 |---|---|
 | `chipsharp build <program.dll> [-t <target>] [-o <folder>] [--keep] [--verify-heap] [--no-cache] [--quiet-notes] [--emit bytecode] [--engine native\|interpreter] [--live-loader]` | Compiles the program for a target (default `host`) into `chipsharp-output\<target>\` (or `-o`): prints the file (`.exe`, `.uf2`) and what it takes of the chip. `--keep` also writes the TIR (`.tir`) and LLVM IR (`.ll`) there, and for a chip the `.elf`. `--emit bytecode` writes the program as ChipSharp bytecode for the target instead, `<program>.csbc` (with `--keep` its disassembly too), see [Bytecode](#bytecode). `--engine interpreter` (or a target's `"engine"`) builds the firmware the VM runs: the chip's runtime, the VM with the handlers of the program's opcodes only and the bytecode in flash; the report gives the VM's and the bytecode's bytes apart (`VM 2.1 KB, bytecode 126 bytes`). `--live-loader` with it: a firmware for live upload (`chipsharp run`): the chip's live loader and a VM for any program (every opcode, the runtime's functions by the stable lists' indexes); see [Interpreter mode](#interpreter-mode-experimental) |
-| `chipsharp flash <program.dll \| image> -t <board> [--port <port>]` | Puts the program onto a board with its target's flasher: a `.dll` is built first (as `build` does, with its options), an image (`.hex`, `.uf2`) is flashed as it is. The Uno: avrdude through its USB port (`--port COM5`, or the one serial port that looks like an Arduino's); the Pico: a copy to its `RPI-RP2` drive (or `--port E:\`); the PFS154: easypdkprog, in the Easy PDK programmer (`--port COM7`, or the one port with its USB ids); the STM8S103: stm8flash, through an ST-LINK (`--port` its serial number); the CH32V003: wlink, through a WCH-LinkE (`--port` its index or serial number); the ESP32-C5, the ESP32 and the ESP32-S3: esptool, the ROM-direct `Name.rom.bin` at the chip's boot offset (`0x2000`, `0x1000`, `0x0`), through the board's USB port (`--port COM6`, or the one with the chip's own USB Serial/JTAG or a USB-to-UART bridge's USB ids) |
+| `chipsharp flash <program.dll \| image> -t <board> [--port <port>]` | Puts the program onto a board with its target's flasher: a `.dll` is built first (as `build` does, with its options), an image (`.hex`, `.uf2`) is flashed as it is. The Uno: avrdude through its USB port (`--port COM5`, or the one serial port that looks like an Arduino's); the Nano: the same, at its bootloader's speed (`-t nano` 115200 baud, `-t nano-old-bootloader` 57600); the Pico: a copy to its `RPI-RP2` drive (or `--port E:\`); the PFS154: easypdkprog, in the Easy PDK programmer (`--port COM7`, or the one port with its USB ids); the STM8S103: stm8flash, through an ST-LINK (`--port` its serial number); the CH32V003: wlink, through a WCH-LinkE (`--port` its index or serial number); the ESP32-C5, the ESP32 and the ESP32-S3: esptool, the ROM-direct `Name.rom.bin` at the chip's boot offset (`0x2000`, `0x1000`, `0x0`), through the board's USB port (`--port COM6`, or the one with the chip's own USB Serial/JTAG or a USB-to-UART bridge's USB ids) |
 | `chipsharp run <program.dll \| program.csbc> -t <board> [--port <port>] [--live] [--always]` | Uploads the program's bytecode (a `.dll` is built to it first, as `build --emit bytecode` builds it) to a board with the interpreter firmware for live upload on it (`flash --engine interpreter --live-loader`), runs it and shows its console until Ctrl+C; `--live` uploads it again each time its file changes, `--always` even when the board runs it already. See [Interpreter mode](#interpreter-mode-experimental) |
 | `chipsharp check <program.dll> [-t <target>] [--details] [--quiet-notes]` | Whether ChipSharp compiles the program (for that target), and the methods it uses; if not, each feature it does not compile yet, where, and what to write instead. `--details`: every place on a line of its own, and every library method it can call |
 | `chipsharp tir <program.dll> [--method Type.Method] [-t <target>]` | The program in TIR, after the whole-program pass |
@@ -3206,8 +3918,8 @@ Limits:
 | `CHIPSHARP_TARGETS` | Another folder of target files (or `--targets <folder>`) |
 | `CHIPSHARP_CACHE` | Where the build cache lives (default: `%LOCALAPPDATA%\ChipSharp\cache`) |
 | `CHIPSHARP_NARROWING` | `on` or `off`: [narrowing](#narrowing) for every target, whatever its file says (to compare a program's results with and without it) |
-| `CHIPSHARP_ZIG` | Zig (`zig.exe` or its folder), for the Uno (default: `D:\Tools\zig\zig.exe`, then the PATH) |
-| `CHIPSHARP_AVRDUDE` | avrdude (`avrdude.exe` or its folder), for `flash -t uno` (default: the PATH, then the Arduino IDE's copy) |
+| `CHIPSHARP_ZIG` | Zig (`zig.exe` or its folder), for the Uno and the Nano (default: `D:\Tools\zig\zig.exe`, then the PATH) |
+| `CHIPSHARP_AVRDUDE` | avrdude (`avrdude.exe` or its folder), for `flash -t uno` and `-t nano` (default: the PATH, then the Arduino IDE's copy) |
 | `CHIPSHARP_SDCC` | SDCC (`sdcc.exe` or its folder), for the Padauk and STM8 chips (default: `C:\Program Files\SDCC\bin`, then the PATH) |
 | `CHIPSHARP_EASYPDKPROG` | easypdkprog (`easypdkprog.exe` or its folder), for `flash -t pfs154-bare` (default: the PATH, then `D:\Tools\easypdkprog` and the usual install folders) |
 | `CHIPSHARP_STM8FLASH` | stm8flash (`stm8flash.exe` or its folder), for `flash -t stm8s103-board` (default: the PATH, then `D:\Tools\stm8flash`, then sduino's copy) |
@@ -3246,11 +3958,12 @@ the Pico:
 | `Tuples` | A crossroads' readings as tuples: the busiest lane and a summary returned together, a light switched on `(light, waiting)`, a grid keyed by `(row, column)`, collection expressions of lanes and of their names | 28.1 KB + heap |
 | `GenericClasses`, `Delegates`, `ArrayMethods`, `Collections` | Generic classes; callbacks, closures and events; `Array.Copy`, `Sort`, `Resize`; `List`, `Dictionary`, `Queue`, `Stack` | 13.8 to 36.6 KB + heap |
 
-**`examples/`** holds projects for the Pico (`pico-*`), the Arduino Uno (`uno-*`), the Padauk PFS154 (`pfs154-*`),
-the STM8S103 board (`stm8-*`), the ESP32-C5 (`esp32c5-*`), the CH32V003 (`ch32v003-*`), the ESP32 (`esp32-*`) and the
-ESP32-S3 (`esp32s3-*`), each a `.csproj` that references `ChipSharp.Hardware`, built with `dotnet build -c Release` and
-then `chipsharp build bin\Release\net10.0\<Name>.dll -t pico` (or `-t uno`, `-t pfs154-bare`, `-t stm8s103-board`,
-`-t esp32c5-devkitc`, `-t ch32v003-evt`, `-t esp32-devkitc`, `-t esp32s3-devkitc`) in its folder. The Pico's:
+**`examples/`** holds projects for the Pico (`pico-*`), the Arduino Uno (`uno-*`), the Arduino Nano (`nano-*`), the
+Padauk PFS154 (`pfs154-*`), the STM8S103 board (`stm8-*`), the ESP32-C5 (`esp32c5-*`), the CH32V003 (`ch32v003-*`), the
+ESP32 (`esp32-*`) and the ESP32-S3 (`esp32s3-*`), each a `.csproj` that references `ChipSharp.Hardware`, built with
+`dotnet build -c Release` and then `chipsharp build bin\Release\net10.0\<Name>.dll -t pico` (or `-t uno`, `-t nano`,
+`-t pfs154-bare`, `-t stm8s103-board`, `-t esp32c5-devkitc`, `-t ch32v003-evt`, `-t esp32-devkitc`,
+`-t esp32s3-devkitc`) in its folder. The Pico's:
 
 | Example | What it does | Pico |
 |---|---|---|
@@ -3269,7 +3982,9 @@ then `chipsharp build bin\Release\net10.0\<Name>.dll -t pico` (or `-t uno`, `-t 
 | `pico-servo` | A servo on GPIO 22 sweeps from 0 to 180 degrees and back with 50 Hz pulses of 1 to 2 ms. No heap | 6.1 KB, 116 bytes of RAM |
 
 The Arduino Uno's examples (the blink, the button, the serial port, a traffic light with an LCD, a clock, a servo) are
-in [Examples for the Uno](#examples-for-the-uno), the Padauk PFS154's (`pfs154-*`: the blinks, the button, a PWM
+in [Examples for the Uno](#examples-for-the-uno), the Arduino Nano's eight (the Uno's seven, the same C#, and
+`nano-analog`, which reads A6 and A7) in
+[Examples for the Nano](#examples-for-the-nano), the Padauk PFS154's (`pfs154-*`: the blinks, the button, a PWM
 fade, a traffic light) in [Examples for the PFS154](#examples-for-the-pfs154), the STM8S103 board's (`stm8-*`: the
 blink, a serial prompt, a traffic light, an LCD, a PWM fade) in
 [Examples for the STM8S103 board](#examples-for-the-stm8s103-board). The ESP32-C5's eight (`esp32c5-*`: the blink, a button on the

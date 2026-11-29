@@ -112,6 +112,7 @@
     "console": true,          // Console.Write and Console.WriteLine go to the USB Serial/JTAG port and UART0 (GPIO 43 TX)
     "consoleInput": true,     // Console.Read and Console.ReadLine read both
     "clock": true,            // a clock for DateTime.Now and Stopwatch: SYSTIMER's 64-bit count, 16 ticks a microsecond
+    "pulseIn": true,          // Pin.PulseIn: GPIO_IN polled, SYSTIMER's count at each edge
     // serial ports for Uart: UART0 (GPIO 43 TX, 44 RX: the console's second port, shared with it), UART1 and UART2 (any
     // pin through the GPIO matrix); soc_caps.h SOC_UART_NUM 3
     "uart": 3,
@@ -119,8 +120,12 @@
     "adcTemperature": true,   // and the temperature sensor (SOC_TEMP_SENSOR_SUPPORTED): Adc.Temperature
     "pwm": 8,                 // PWM outputs: the LEDC's 8 channels on any pin, on up to 4 frequencies (its 4 timers)
     "i2c": true,              // ChipSharp.Hardware.I2c: I2C0 and I2C1, buses 0 and 1 ("i2c" below)
-    "spi": true               // ChipSharp.Hardware.Spi: GP-SPI2 (FSPI) bus 0 and GP-SPI3 bus 1 ("spi" below)
+    "spi": true,              // ChipSharp.Hardware.Spi: GP-SPI2 (FSPI) bus 0 and GP-SPI3 bus 1 ("spi" below)
+    "wifi": false             // not yet: the chip's radio ("wifi" below) has no driver in ChipSharp
   },
+  // The chip's own Wi-Fi radio (DS: 802.11 b/g/n, 2.4 GHz), which ChipSharp does not drive yet: chipsharp check refuses
+  // ChipSharp.Hardware.Wifi saying so ("wifi": false above). Planned: through ESP-IDF's Wi-Fi driver.
+  "wifi": { "radio": "the chip's own 2.4 GHz radio, 802.11 b/g/n" },
   "pinFunctions": {
     // the pins each peripheral can use: chipsharp check holds the pins a program gives as constants to these, and the
     // runtime every pin (the board file has the pins a program may use as plain pins and watch, and narrows these).

@@ -8,6 +8,9 @@
 //   chipsharp_console_write              where Console.Write and Console.WriteLine write: standard output (the
 //                                        text they write, with lines that end with "\r\n" like .NET's on Windows,
 //                                        comes from chipsharp_console.c)
+//   ChipSharp_Runtime_Interrupts...      ChipSharp.Hardware.Interrupts.Off and Restore: nothing to do, as a PC program
+//                                        has no interrupts of its own (Off returns 0), so a driver that turns them off
+//                                        around a slot builds here too; the PC has no pins (Pin is a chip's)
 // memcpy, memmove and memset (which LLVM calls to copy and clear large structs and arrays) are in chipsharp_memory.c.
 //
 // A stack overflow: the program's stack ends in Windows' guard page, which Windows turns into the exception
@@ -104,4 +107,15 @@ void chipsharp_console_write(const char *bytes, unsigned int count)
         bytes += written;
         count -= written;
     }
+}
+
+// Interrupts.Off and Restore: a PC program has no interrupts of its own to turn off.
+int ChipSharp_Runtime_InterruptsOff(void)
+{
+    return 0;
+}
+
+void ChipSharp_Runtime_InterruptsRestore(int state)
+{
+    (void)state;
 }
