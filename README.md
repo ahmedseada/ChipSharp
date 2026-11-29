@@ -1084,9 +1084,9 @@ pins the board leaves a program (the board's own LED is a WS2812, not a pin to s
 | `esp32c5-serial` | A command prompt on the USB console (`on`, `off`, `blink 200`, `status`) with `Console.ReadLine` and a `Dictionary<string, Action<string>>` | 21.4 KB, 22.8 KB + heap |
 | `esp32c5-timer-blink` | Blinks the LED from the timer event while `Main` prints the uptime from a `Stopwatch` and `DateTime.Now` | 13.3 KB, 13.7 KB + heap |
 | `esp32c5-classes` | A two-lane traffic light (6 LEDs, a button on GPIO 9 that cuts a green): `readonly record struct Lane`, a `Signal` class, an iterator over the steps, `List<Lane>`, status lines on the console | 13.9 KB, 15.2 KB + heap |
-| `esp32c5-lcd-traffic-light` | The `PicoTrafficLightLcd` traffic light as it is (only pins and the I2C bus differ): `List<Lane>`, `record struct`s, an iterator, a 16x2 LCD (I2C 0x27), a 7-segment turn countdown, a heartbeat on the timer event and a button on the pin event; same console and LCD text as on the Pico | 20.4 KB, 21.8 KB + heap |
-| `esp32c5-servo` | A servo on GPIO 6 sweeping 0 to 180 degrees with `Pwm.PulseMicroseconds` at 50 Hz | 7.2 KB, 7.5 KB |
-| `esp32c5-lcd-clock` | A DS1307 and a 16x2 LCD on I2C bus 0 (SDA 4, SCL 5) show the date and the time, with `DateTime` | 25.6 KB, 26.1 KB + heap |
+| `esp32c5-lcd-traffic-light` | The `PicoTrafficLightLcd` traffic light as it is (only pins and the I2C bus differ): `List<Lane>`, `record struct`s, an iterator, a 16x2 LCD (I2C 0x27), a 7-segment turn countdown, a heartbeat on the timer event and a button on the pin event; same console and LCD text as on the Pico | 20.5 KB, 21.9 KB + heap |
+| `esp32c5-servo` | A servo on GPIO 6 sweeping 0 to 180 degrees with `Pwm.PulseMicroseconds` at 50 Hz | 7.1 KB, 7.4 KB |
+| `esp32c5-lcd-clock` | A DS1307 and a 16x2 LCD on I2C bus 0 (SDA 4, SCL 5) show the date and the time, with `DateTime` | 25.8 KB, 26.2 KB + heap |
 
 Wokwi has a part for the board (`board-esp32-c5-devkitc-1`, beta), so each example has a `diagram.json`, wired directly;
 their circuits have not been tried in Wokwi (upload the example's `.bin`, see the Wokwi line of the ESP32-C5 chapter).
@@ -1337,8 +1337,8 @@ every function. The ESP32-C5's examples build for both boards unchanged where th
 | `esp32c5-timer-blink` | 13.3 KB, 13.7 KB + heap | 15.3 KB, 1.5 KB + heap | 17.6 KB, 17.7 KB + heap |
 | `esp32c5-serial` | 21.4 KB, 22.8 KB + heap | 20.8 KB, 6.5 KB + heap | 27.9 KB, 29.0 KB + heap |
 | `esp32c5-classes` | 13.9 KB, 15.2 KB + heap | refused: its button is GPIO 9, the ESP32's flash | 18.3 KB, 19.4 KB + heap |
-| `esp32c5-servo` | 7.2 KB, 7.5 KB | refused: GPIO 6, the ESP32's flash | 10.4 KB, 10.4 KB |
-| `esp32c5-lcd-clock` | 25.6 KB, 26.1 KB + heap | 28.1 KB, 4.4 KB + heap | 32.4 KB, 32.5 KB + heap |
+| `esp32c5-servo` | 7.1 KB, 7.4 KB | refused: GPIO 6, the ESP32's flash | 10.3 KB, 10.4 KB |
+| `esp32c5-lcd-clock` | 25.8 KB, 26.2 KB + heap | 28.1 KB, 4.4 KB + heap | 32.6 KB, 32.8 KB + heap |
 
 **Tests** (`tests/ChipSharp.Tests/Xtensa`, `EspImages`, `Qemu`): the target files and what they inherit; esp-clang's
 discovery; the linker scripts; the `.elf` of a program on both boards (the vectors at IRAM's start, the description the
@@ -1639,10 +1639,13 @@ depends on APB or the CPU's clock. None of it uses the PLL, the radio or a ROM f
 - **I2c**: buses 0 and 1 (I2C0, I2C1) on any two of the board's pins, open-drain with their pull-ups, 200 Hz to 1 MHz
   (100 and 400 kHz exact: the crystal undivided, 200 and 50 cycles a half period). Where the S3 differs from the C5:
   CTR's `SDA_FORCE_OUT` and `SCL_FORCE_OUT` are 1 for open-drain (0 on the C5: each SVD, and ESP-IDF's
-  `i2c_ll_enable_pins_open_drain`), the clock is the controller's own `I2C_CLK_CONF` (the C5's is PCR's), and `FSM_RST`
-  does not reset what a refused byte leaves (soc_caps.h: "FSM_RST only resets the FSM, not using it"), so a refused
-  address resets the controller instead, then sends a STOP; a held clock resets it and clears the bus with nine SCL
-  pulses (`SCL_SP_CONF`, `SOC_I2C_SUPPORT_HW_CLR_BUS`). The state machines' own time-outs stay as the reset leaves them.
+  `i2c_ll_enable_pins_open_drain`), and the clock is the controller's own `I2C_CLK_CONF` (the C5's is PCR's). On both, a
+  refused address or byte ends with the STOP the controller sends itself (the TRM: "the master will generate an
+  I2C_NACK_INT interrupt and a STOP condition"), which the runtime waits for (`BUS_BUSY`), as ESP-IDF does: nothing is
+  reset for it (ESP-IDF resets the controller only after a time-out or on a busy bus; the S3's `FSM_RST` would not do it
+  anyway, soc_caps.h: "FSM_RST only resets the FSM, not using it"). A held clock, or a bus that stays busy, resets the
+  controller and on the S3 clears the bus with nine SCL pulses (`SCL_SP_CONF`, `SOC_I2C_SUPPORT_HW_CLR_BUS`). The state
+  machines' own time-outs stay as the reset leaves them.
 - **Spi**: bus 0 is GP-SPI2 (FSPI), bus 1 GP-SPI3, on any of the board's pins through the GPIO matrix, modes 0-3,
   39063 Hz to 20 MHz (the crystal over 1024 to over 2, the highest at or below the one asked for), 64 bytes a
   transaction. SPI2's IO MUX pins (SCK 12, MOSI 11, MISO 13) are used through the matrix like any others: on the S3
@@ -1650,13 +1653,15 @@ depends on APB or the CPU's clock. None of it uses the PLL, the radio or a ROM f
   pins would add nothing at 20 MHz.
 - **Adc**: ADC1's channels on GPIO 1-10 and ADC2's on 11-20 (the board leaves 1-18), one at a time through their RTC
   controllers as ESP-IDF's `adc_oneshot_read` does, 12 bits at 12 dB: 0 to 4095, and 4095 is 3.1 V (ESP-IDF's ADC guide
-  for the S3: Vmax at 12 dB). ADC2 is the radio's too, which never runs here. Uncalibrated: ESP-IDF writes the SAR's
-  initial code over the analog I2C (through the ROM's regi2c functions) and fits the readings to eFuse values; this
-  runtime does neither, nor the SAR's reference (`ADC_SAR1_DREF`, 4), and no source says what those analog registers
-  hold as the chip starts: how far off a reading is, its offset above all (ESP-IDF's initial codes are about 1850 to 2020
-  of the 4095), is for a board to show. `Adc.Temperature` reads the chip's sensor with ESP-IDF's formula (0.4386 * raw -
-  20.52, the range of offset 0, `TSENS_DAC` 15, which ESP-IDF sets over the analog I2C and this runtime does not: a chip
-  that starts in another range reads about 28 C off a step of it, which no source rules out).
+  for the S3: Vmax at 12 dB). ADC2 is the radio's too, which never runs here. Before each reading, as ESP-IDF's
+  `adc_oneshot_read`, the SAR's reference (`ADC_SAR1_DREF` 4) and its initial code from the eFuses (ESP-IDF's
+  `esp_efuse_rtc_calib_get_init_code`, "ADC calib V1") are written over the chip's internal analog I2C bus, by the bus
+  master's registers as the S3's ROM writes them (its `rom_i2c_writeReg_Mask`, read from Espressif's ROM image: no ROM
+  call). Not done: a chip whose eFuses hold no calibration keeps its initial code (ESP-IDF self-calibrates it), and the
+  readings are not fitted to eFuse values (`adc_cali_curve_fitting.c`), so a reading may be some percent off the nominal.
+  `Adc.Temperature` sets the sensor's range over the same bus (`TSENS_DAC` 15, -10 to 80 C, offset 0, as ESP-IDF's
+  `temperature_sensor_ll_set_range`) and reads it with ESP-IDF's formula for that range (0.4386 * raw - 20.52), without
+  the eFuse's correction (`TEMP_CALIB`).
 - **Pwm**: the LEDC's 8 low-speed channels (the S3 has no high-speed ones) on any of the board's pins, on its 4 timers:
   4 frequencies at once, 5 Hz to 1 MHz from the crystal (`LEDC_CONF.APB_CLK_SEL` 3, XTAL; APB would be 40 MHz only while
   the CPU runs on the crystal, RC_FAST is about 17.5 MHz and not exact). A timer's resolution is the finest the
@@ -1664,8 +1669,11 @@ depends on APB or the CPU's clock. None of it uses the PLL, the radio or a ROM f
   broken at the widest resolution on the S3 (ESP-IDF's `ledc.c`: "due to a hardware bug, 100% duty cycle ... is not
   reachable when the binded timer selects the maximum duty resolution"; the ESP32 keeps to 19 of its 20 for the same
   bug). 13 bits at 50 Hz (a servo's pulse to 2.44 us), 5 at 1 MHz; 5 Hz is the lowest, as the divider's most (1024)
-  and 2^13 make 4.8 Hz. A new duty takes effect
-  at the next period (`DUTY_START` and `PARA_UP`, after a fade of one step in `CONF1`, as ESP-IDF's `ledc_set_duty`).
+  and 2^13 make 4.8 Hz. A timer is set up as ESP-IDF's `ledc_timer_config` does: its divider and resolution and
+  `PARA_UP` written while it is held in reset, then let go (a timer takes them at its next overflow otherwise, and one
+  that never ran never overflows). A new duty takes effect at the next period (`DUTY_START` and `PARA_UP`, after a fade
+  of one step in `CONF1`, as ESP-IDF's `ledc_set_duty`). `Pwm.Stop` turns the channel's signal off at its next period and
+  leaves the timer running, as `ledc_stop` does.
 - **What is not linked**: a program links a peripheral's code only when it uses it. One thing every S3 program has: the
   core's interrupt 12 is named by the dispatch, so its handler is a stub that calls through a pointer `Uart.Open` sets
   (as the ESP32's interrupt 13), 16 bytes of image; with `Console.Read`, the console's look at whether `Uart` has port 0
@@ -1682,7 +1690,13 @@ clock and the bus's recovery, I2C1 with transfers longer than the FIFO, ADC1 and
 `chipsharp check` refuses, and what each program links. `Esp32s3ComponentsTests`: the `Lcd` driver writing on a 1602
 on I2C0, the `Ds1307` read, set and started on I2C1, and `SevenSegment` to a 74HC595 over SPI3. chipsim runs the S3's
 LEDC, I2C and SPI on the C5's models with the S3's layout and clocks (the same IP), and the ADCs on a model of SENS
-(`EspS3Adc`).
+(`EspS3Adc`) with the analog I2C bus's SAR block and the eFuses' calibration (`EspS3AnalogI2c`). Those models are as
+strict as the TRMs where a lenient one would hide a board's failure (`Esp32s3StrictPeripheralTests`): the LEDC takes
+a timer's and a channel's fields only with `PARA_UP`, at the next overflow (or at once while a timer is held in
+reset), and 100% at 14 bits is not clean; the I2C controller takes its timing only with `CONF_UPGATE`, finishes no
+list with a command it does not have, and sends its own STOP after a NACK; GP-SPI takes its settings only with
+`CMD.UPDATE`; SYSTIMER stops while core 1, which never runs, is a core it is told to stall with; a conversion without
+the SAR's reference and initial code, or a sensor read outside ESP-IDF's ranges, is said.
 
 ### Examples for the ESP32-S3
 
@@ -1710,8 +1724,8 @@ The console is on both Micro-USB ports ([The ESP32-S3's runtime](#the-esp32-s3s-
 | `esp32s3-classes` | A two-lane traffic light (6 LEDs on GPIO 4-6 and 10-12, a button on GPIO 9 that cuts a green): `readonly record struct Lane`, a `Signal` class, an iterator over the steps, `List<Lane>`, status lines on the console | 15.0 KB, 19.4 KB + heap |
 | `esp32s3-traffic-light` | The CH32V003's traffic light with LEDs only (red, yellow, green on GPIO 4-6, a heartbeat on GPIO 7 from the timer event, a pedestrian button on GPIO 9), no heap; the same console lines as the Pico's, the Uno's, the CH32V003's and the ESP32-C5's LCD traffic lights | 7.6 KB, 8.3 KB |
 | `esp32s3-servo` | `esp32c5-servo` as it is: a servo on GPIO 6 sweeping 0 to 180 degrees with `Pwm.PulseMicroseconds` at 50 Hz (the LEDC, 13 bits from the crystal) | 8.8 KB, 10.4 KB |
-| `esp32s3-lcd-clock` | `esp32c5-lcd-clock` as it is: a DS1307 and a 16x2 LCD on I2C bus 0 (SDA 4, SCL 5) show the date and the time, with `DateTime` | 28.3 KB, 32.5 KB + heap |
-| `esp32s3-lcd-traffic-light` | The owner's `PicoTrafficLightLcd` as it is (only the pins and the I2C bus differ): `List<Lane>`, `record struct`s, an iterator, a 16x2 LCD (I2C 0x27 on 4 and 5), a 7-segment turn countdown, a heartbeat on the timer event and a button on the pin event; the same console and LCD text as on the Pico | 21.9 KB, 28.0 KB + heap |
+| `esp32s3-lcd-clock` | `esp32c5-lcd-clock` as it is: a DS1307 and a 16x2 LCD on I2C bus 0 (SDA 4, SCL 5) show the date and the time, with `DateTime` | 28.5 KB, 32.8 KB + heap |
+| `esp32s3-lcd-traffic-light` | The owner's `PicoTrafficLightLcd` as it is (only the pins and the I2C bus differ): `List<Lane>`, `record struct`s, an iterator, a 16x2 LCD (I2C 0x27 on 4 and 5), a 7-segment turn countdown, a heartbeat on the timer event and a button on the pin event; the same console and LCD text as on the Pico | 22.1 KB, 28.2 KB + heap |
 
 SRAM1 counts the code's bytes too; the heap is 256 KB beside it. Each is proved in chipsim's `esp32s3` by its test
 (`tests/ChipSharp.Tests/Xtensa/Esp32s3ExampleTests.cs`): the pins' times, the button's presses, the console's lines on
@@ -1789,8 +1803,8 @@ What the two chips do not do, and what has not been tried on a board. A limit a 
 | `Console.ReadLine` | Does not echo what is typed: turn on the terminal's local echo. On the ESP32, until `Uart.Open(0, 1, 3, 115_200)` gives UART0 its 256-byte buffer, UART0's 128-byte receive FIFO is all the input a busy program keeps (no flow control) |
 | UART0's input with the S3's UART port unplugged | The CP2102N bridge is then unpowered, and what its TX pin does to GPIO 44 is for a board to show (noise would reach `Console.Read`) |
 | The S3's USB console's PHY clock | As on the C5: the USB Serial/JTAG PHY runs from the PLL (ESP-IDF's `USB_SERIAL_JTAG_LL_PHY_DEPENDS_ON_BBPLL` for the S3); the ROM uses the port and the runtime never powers the PLL down, but that the ROM leaves it running for a ROM-direct image is for a board to show (UART0 has the console either way) |
-| The analog inputs | 12 bits at 12 dB on both. The ESP32's are calibrated by the eFuses' Vref alone (ESP-IDF's line without its offset, above), the datasheet's accurate range 150 to 2450 mV, and the first `Adc.Read` pulls GPIO 36 and 39 low for about 80 ns (errata GPIO-3.11). The S3's are uncalibrated: no initial code over the analog I2C (ESP-IDF writes it through the ROM's regi2c functions, which the runtime does not call), no eFuse curve and no SAR reference, and what those analog registers hold as the chip starts is not documented, so how far off a reading is (its offset above all) is for a board to show |
-| The temperature sensor | The ESP32 has none (the TRM documents none; ESP-IDF's driver does not support it): `check` refuses `Adc.Temperature`, and a call it cannot see stops the program with a `PlatformNotSupportedException`. The S3's is read with ESP-IDF's formula for offset 0's range, which ESP-IDF sets over the analog I2C and the runtime does not: within a few degrees from -10 to 80 C if the chip starts in that range, which no source says (another range reads about 28 C off a step) |
+| The analog inputs | 12 bits at 12 dB on both. The ESP32's are calibrated by the eFuses' Vref alone (ESP-IDF's line without its offset, above), the datasheet's accurate range 150 to 2450 mV, and the first `Adc.Read` pulls GPIO 36 and 39 low for about 80 ns (errata GPIO-3.11). The S3's SAR gets ESP-IDF's reference and the eFuses' initial code before each reading, over the analog I2C bus (by registers, as the ROM's `rom_i2c_writeReg_Mask`), but no eFuse curve fitting: a reading may be some percent off |
+| The temperature sensor | The ESP32 has none (the TRM documents none; ESP-IDF's driver does not support it): `check` refuses `Adc.Temperature`, and a call it cannot see stops the program with a `PlatformNotSupportedException`. The S3's range is set to offset 0's (`TSENS_DAC` 15 over the analog I2C bus, as ESP-IDF) and read with ESP-IDF's formula for it: within a few degrees from -10 to 80 C, without the eFuse's correction |
 | Frequencies | The ESP32: PWM 1 Hz to 1 MHz (16 outputs on up to 8 frequencies), I2C 1221 Hz to 1 MHz, SPI 77 Hz to 40 MHz on its IO MUX pins and 13.3 MHz on others (20 MHz with no rx pin), UART 39 to 5,000,000 baud. The S3: PWM 5 Hz to 1 MHz (8 outputs on up to 4 frequencies), I2C 200 Hz to 1 MHz, SPI 39,063 Hz to 20 MHz (the crystal over 2 is the top: the PLL's 80 MHz, CLK_GATE's MST_CLK_SEL 1, is not used), UART 100 to 2,500,000 baud. A constant outside is refused by `check`; one that only the running program knows, and a PWM frequency past the timers there are (the ESP32's ninth, the S3's fifth), stops the program with a message |
 | The buses | No DMA: the CPU moves SPI's bytes, 64 a transaction, and the bus pauses between them; no hardware chip select; I2C as a controller only, 7-bit addresses (I2C slave, 10-bit addresses and SPI as a device are not in the contract); UART 8N1 without flow control; PWM without fades. The ESP32's I2C pull-ups are weak: a bus wants its own resistors |
 | Espressif's QEMU | Models no GPIO, IO MUX or ADC on either chip, nor the S3's I2C, SPI, LEDC or USB Serial/JTAG: what needs them is proved in chipsim alone (see [What QEMU does not model](#espressifs-qemu-the-esp32-and-the-esp32-s3)) |
@@ -2163,7 +2177,7 @@ PC have (the Uno, the CH32V003, the PFS154 and the STM8S103 have none). A progra
 | Type objects | `typeof(X)`, `typeof(T)`: `Name`, `FullName`, `Namespace`, `ToString()` as .NET 10 writes them, `==`, `IsValueType`, `IsArray`, `IsEnum`, `IsClass`, `IsInterface`, `IsPrimitive`, `IsGenericType` (constant objects in flash) |
 | Math | `Math` and `MathF`: trigonometry (`Sin`, `Cos`, `Tan`, `SinCos`, `Asin`, `Acos`, `Atan`, `Atan2`), hyperbolic functions and their inverses, `Exp`, `Log` (in any base), `Log2`, `Log10`, `Pow`, `Sqrt`, `Cbrt`; `Floor`, `Ceiling`, `Truncate`, `Round` (to digits, by every `MidpointRounding`), `Clamp`, `Sign`, `Abs`, `Min`, `Max`, `MinMagnitude`, `MaxMagnitude`, `CopySign`, `FusedMultiplyAdd`, `IEEERemainder`, `ScaleB`, `ILogB`, `BitIncrement`, `BitDecrement`, the reciprocal estimates, `E`, `PI`, `Tau`; for every whole-number type `Abs`, `Min`, `Max`, `Clamp`, `Sign`, `DivRem`, and `BigMul`; `double.Sin(x)` and the like, and generic math over float types (`T.Sqrt`, `T.Sin`, ...). The exact ones give .NET's bits; the transcendental ones the same bits on the PC and the Pico, and .NET's but for the last bit of a few results (see [differences](#where-a-program-behaves-differently)). A program links only the functions it calls (`Math.Sin`: 9 KB on the Pico) |
 | Library | `Console.Write` and `WriteLine`; `TimeSpan` (factories in any unit, parts, totals, arithmetic, comparisons); `DateTime`, `DateOnly` and `TimeOnly` (parts, arithmetic, comparisons, `TryFormat` into a span), `DateTime.Now`, `Stopwatch.GetTimestamp` and `GetElapsedTime`, `Environment.TickCount` (see [Date and time](#date-and-time)); `System.Array`: `Copy`, `ConstrainedCopy`, `CopyTo`, `Clear`, `Fill`, `IndexOf`, `LastIndexOf`, `Reverse`, and `Sort` and `BinarySearch` of numbers, bools and structs that implement `IComparable<T>` |
-| Hardware | `ChipSharp.Hardware`: `Pin` (`Output`, `Input`, `Write`, `Read`, `Toggle`, `Watch`, `WatchRising`, `WatchFalling`, `Unwatch`), `Timing` (`Delay(TimeSpan)`, `DelayMilliseconds`, `DelayMicroseconds`, `EveryMilliseconds`, `EveryMicroseconds`, `AfterMilliseconds`, `AfterMicroseconds`, `Stop`), `Registers.Read` and `Write`, `Clock.Start`, and `[Interrupt]` methods (see [Interrupts](#interrupts)); the serial ports and the console's input, the analog inputs, the PWM outputs and the I2C and SPI buses: `Uart` (and `Console.Read`), `Adc`, `Pwm`, `I2c` and `Spi`; and `ChipSharp.Components`, the parts connected to the chip: `Lcd`, `SevenSegment` and `Ds1307` (see [Hardware](#hardware)) |
+| Hardware | `ChipSharp.Hardware`: `Pin` (`Output`, `Input`, `Write`, `Read`, `Toggle`, `Watch`, `WatchRising`, `WatchFalling`, `Unwatch`), `Timing` (`Delay(TimeSpan)`, `DelayMilliseconds`, `DelayMicroseconds`, `EveryMilliseconds`, `EveryMicroseconds`, `AfterMilliseconds`, `AfterMicroseconds`, `Stop`), `Registers.Read` and `Write`, `Clock.Start`, and `[Interrupt]` methods (see [Interrupts](#interrupts)); the serial ports and the console's input, the analog inputs, the PWM outputs and the I2C and SPI buses: `Uart` (and `Console.Read`), `Adc`, `Pwm`, `I2c` and `Spi`; and `ChipSharp.Components`, the parts connected to the chip: `Lcd`, `SevenSegment`, `Ds1307`, and the I2C sensors `Bme280`, `Mpu6050`, `Aht20`, `Sht31`, `Bh1750`, `Ina219` and `Ads1115` (see [Hardware](#hardware)) |
 | Failures | Where .NET throws (an index outside an array, a whole number divided by zero, `int.MinValue / -1`, a `TimeSpan` too long, a field of null, a cast that fails, ...), the program stops with the message .NET prints: on standard error with exit code 1 on the PC, over the console's serial port (the Pico's UART0, the Uno's USART0) and then at a breakpoint on a chip |
 
 ### On the PFS154 and the STM8S103
@@ -2358,12 +2372,13 @@ The full list, with the pins and ranges, is [The ESP32 and ESP32-S3 limits](#the
 - **UART0 is shared** between the console and `Uart` port 0 (GPIO 1 and 3 on the ESP32, 43 and 44 on the S3):
   `Uart.Open(0, ...)` sets the console's speed too, and from then on `Console.Read` reads the port's buffer, so a program
   that reads both gets each byte once.
-- **The S3's ADC is uncalibrated:** ESP-IDF's calibration writes the SAR's initial code over the analog I2C through the
-  ROM's regi2c functions, which the runtime does not call, and fits the readings to eFuse values; a reading may be some
-  percent off, with an offset near 0 V. The ESP32's is calibrated by its eFuses' Vref alone.
+- **The S3's ADC is not fitted to its eFuses:** the runtime writes the SAR's reference and the eFuses' initial code over
+  the analog I2C bus before each reading, as ESP-IDF does, but does not fit the readings to eFuse values (nor
+  self-calibrates a chip whose eFuses hold no calibration); a reading may be some percent off. The ESP32's is calibrated
+  by its eFuses' Vref alone.
 - **The ESP32 has no temperature sensor:** `chipsharp check` refuses `Adc.Temperature` (`"adcTemperature": false`), and a
-  call it cannot see stops the program with a `PlatformNotSupportedException`. The S3's has one, read in the range the
-  chip starts with (offset 0's: within a few degrees from -10 to 80 C).
+  call it cannot see stops the program with a `PlatformNotSupportedException`. The S3's has one, read in offset 0's
+  range, which the runtime sets (within a few degrees from -10 to 80 C).
 - **-0.0 to an unsigned integer:** a `float` becomes an unsigned integer through the FPU's UTRUNC.S, which the Xtensa ISA
   reference gives 0x80000000 for a negative input, while Espressif's QEMU and chipsim give 0 for -0.0, and what the
   chips' FPU does is not documented. The code generator makes -0.0 +0.0 before each such conversion on Xtensa (a
@@ -2557,8 +2572,8 @@ double centimetres = Stopwatch.GetElapsedTime(rise).TotalMicroseconds / 58;
 Two libraries, as .NET IoT has System.Device.Gpio and Iot.Device.Bindings: **`ChipSharp.Hardware`** is what the chip
 has (pins, timing, the clock, registers, interrupts, serial ports, analog inputs, PWM, the I2C and SPI buses), which
 the chip's runtime does; **`ChipSharp.Components`** is the parts you connect to it (a character LCD, a 7-segment
-display, a real-time clock, a button, a rotary encoder, a relay, a buzzer, a servo, a DC motor, two kinds of stepper
-driver and a GPS receiver, below),
+display, a real-time clock, I2C sensors, a button, a rotary encoder, a relay, a buzzer, a servo, a DC motor, two
+kinds of stepper driver and a GPS receiver, below),
 drivers in plain C# over `ChipSharp.Hardware`, which ChipSharp compiles with the program like any class library it
 references (only what the program calls). A program references either or both.
 
@@ -2846,6 +2861,210 @@ answer, `Read` gives `default(DateTime)` (1 January 0001), as it does for regist
 2.5 KB of flash with the DateTime code it calls and 8 bytes of RAM; a transfer takes about 1 ms at 100 kHz. A real
 DS1307 is a 5 V part: it keeps time from its supply only at 4.5 V or more (VBUS), and its module's pull-ups then take
 SDA and SCL to 5 V: take them off, use a level shifter, or a DS3231, which runs on 3.3 V and has the same registers.
+
+### I2C sensors
+
+Seven sensors in `ChipSharp.Components`, each a struct: make one with its bus (and its address, where the part has a
+choice), `Open` it once, then each `Read` measures (or takes the latest measurement) and keeps the results, which its
+properties give as integers in fixed point (hundredths of a degree, pascals, millivolts) and as `double`s worked out
+only when read, so a program that reads only the integers needs no floating point. The bus is the program's:
+`I2c.Open` it first.
+
+```csharp
+I2c.Open(1, sda: 26, scl: 27, frequency: 100_000);
+var weather = new Bme280(bus: 1);                    // 0x76; nothing is sent yet
+if (weather.Open() && weather.Read())                // false when nothing answers: nothing stops the program
+{
+    Console.WriteLine($"{weather.CelsiusHundredths} {weather.Pascals}");   // 2508 100656
+}
+```
+
+What they share: no heap, so several at once, on a chip without a heap too (two MPU-6050s at 0x68 and 0x69, four
+ADS1115s); keep each in a local or a static field that is not `readonly` (`Open` and `Read` change it, and a copy of a
+`readonly` field forgets what they read). `Open` and `Read` say `false` (an ADS1115's reading is `int.MinValue`) before
+`Open`, when nothing answers, when a CRC is wrong or a measurement was skipped, and a failed `Read` leaves the results
+as they were; no wait is without a bound. The waits are the datasheets' (an AHT20's measurement 80 ms, a BME280's
+about 10 ms), so an interrupt handler cannot call the parts that wait. Each part's logic (its commands, CRCs and
+decoding, the datasheets' formulas, the setup arithmetic) is public static methods that run on .NET too
+(`Bme280.CompensatePressure`, `Crc8.Sensirion`, `Ina219.Calibration`, ...).
+
+**How far they are proven:** their logic only, on .NET (`tests/ChipSharp.Tests/Components/SensorLogicTests.cs`),
+against the datasheets' worked examples (the BMP280's 25.08 °C and 100656 Pa, the SHT3x's CRC, the BH1750's 28067 lx)
+and their floating-point formulas, with the edges. The builds for each chip (and what each adds to a program's flash
+and RAM: to be measured), the runs in the simulators (which have a BMP280 and an MPU-6050) and the first runs on a
+board come later. The parts are 3.3 V chips: on the Uno use a module with a regulator and a level shifter; on the
+3.3 V boards, a module whose pull-ups go to 5 V needs them to 3.3 V instead.
+
+| Part | What it measures | Address |
+|---|---|---|
+| `Bme280` | Temperature and pressure (BMP280), and humidity (BME280) | 0x76, 0x77 |
+| `Mpu6050` | Acceleration, rotation and its own temperature | 0x68, 0x69 |
+| `Aht20` | Temperature and humidity | 0x38 |
+| `Sht31` | Temperature and humidity (SHT30, SHT35 too) | 0x44, 0x45 |
+| `Bh1750` | Light, in lux | 0x23, 0x5C |
+| `Ina219` | A load's current and power, and its bus voltage | 0x40 to 0x4F |
+| `Ads1115` | Four analog inputs, 16 bits (an ADS1015 too) | 0x48 to 0x4B |
+
+### BMP280 and BME280 (pressure, temperature, humidity)
+
+Bosch's BMP280 (temperature and pressure) and BME280 (and humidity), at 0x76 (SDO to GND, the purple GY-BMP280
+modules) or 0x77 (SDO high, Adafruit's): `Open` tells them apart by the chip id (0x58, 0x60: many boards sold as a
+"BME280" carry a BMP280), resets the chip and reads its trimming; each `Read` is one forced measurement (x1
+oversampling, about 9 ms, 12 ms on a BME280) read in one transfer and worked out by the datasheets' 32-bit integer code
+on every chip: no 64-bit arithmetic, and C#'s 32-bit integers give the same numbers on an Uno as on a Pico.
+
+```csharp
+new Bme280(bus, address = 0x76); Open(); Read(); HasHumidity;
+CelsiusHundredths (2508), Pascals (100656), HumidityHundredths (5499); Celsius, Hectopascals, Humidity (NaN on a BMP280)
+```
+
+### MPU-6050 (acceleration, rotation)
+
+InvenSense's MPU-6050 (the GY-521 modules), at 0x68 (AD0 low) or 0x69 (AD0 high: beside a DS1307, at 0x68 too):
+`Open` reads WHO_AM_I (any answer will do: clones answer 0x70, 0x71, 0x73 or 0x98, and `Id` keeps it), wakes the chip
+on its gyroscope's PLL and sets both ranges in one transfer; each `Read` takes the 14 bytes of one sample in one.
+
+```csharp
+new Mpu6050(bus, address = 0x68); Open(accelG = 2, gyroDegrees = 250); Read(); Id; AccelRange; GyroRange;
+AccelX..Z, GyroX..Z, Temperature (raw); MilliG(raw), MilliDegreesPerSecond(raw), CelsiusHundredths; G(raw), DegreesPerSecond(raw), Celsius
+```
+
+### AHT20 (temperature, humidity)
+
+Aosong's AHT20, at 0x38, which it cannot change (also on the "AHT20 + BMP280" boards, whose BMP280 is at 0x77): `Open`
+waits its 40 ms after power-up and initializes it when its status says it is not calibrated; each `Read` sends
+0xAC 0x33 0x00, waits 80 ms and reads the seven bytes (again while it is busy, up to five times), their CRC checked.
+
+```csharp
+new Aht20(bus); Open(); Read();
+CelsiusHundredths, HumidityHundredths; Celsius, Humidity
+```
+
+### SHT31 (temperature, humidity)
+
+Sensirion's SHT31 (an SHT30 or SHT35 too), at 0x44 (ADDR low) or 0x45: `Open` resets it and reads its status, its CRC
+checked; each `Read` is one measurement of high repeatability without clock stretching (0x24 0x00, 15 ms), six bytes,
+a CRC for each pair; `Heater` turns its heater on or off.
+
+```csharp
+new Sht31(bus, address = 0x44); Open(); Read(); Heater(on);
+CelsiusHundredths, HumidityHundredths; Celsius, Humidity
+```
+
+### BH1750 (light)
+
+ROHM's BH1750 (the GY-302 modules), at 0x23 (ADDR low or not wired) or 0x5C: `Open` powers it on and starts it
+measuring continuously at 1 lx, and waits the 180 ms of its first measurement; each `Read` takes the latest, in one
+transfer and with no wait.
+
+```csharp
+new Bh1750(bus, address = 0x23); Open(); Read();
+Lux (the count / 1.2, rounded: 0x8390 is 28067 lx, the datasheet's example), Count
+```
+
+### INA219 (current, power)
+
+TI's INA219, at 0x40 (A0 and A1 to GND; up to 0x4F; 0x40 is a PCA9685's address too), with a shunt resistor in the
+load's supply (100 mΩ on the common modules): `Open` writes the configuration (a 32 V bus, the smallest shunt range that
+holds the largest current, 12-bit conversions, continuous: 0x399F for 100 mΩ and 3.2 A) and the calibration (4096 for
+steps of 100 µA, as Adafruit's 32 V / 2 A setting); each `Read` writes the calibration again (a reset clears it) and
+reads the bus and shunt voltages, the current and the power.
+
+```csharp
+new Ina219(bus, address = 0x40, shuntMilliohms = 100, maxMilliamps = 3200); Open(); Read();
+BusMillivolts, ShuntMicrovolts, Milliamps, Milliwatts; Volts, Amps, Watts
+```
+
+### ADS1115 (analog inputs over I2C)
+
+TI's ADS1115 (16 bits, four inputs; an ADS1015 reads the same numbers, in steps of 16), at 0x48 (ADDR to GND), 0x49
+(VDD), 0x4A (SDA) or 0x4B (SCL): each reading is one single-shot conversion at 128 samples a second (about 10 ms), in
+the range the constructor chose (±6.144, 4.096, 2.048, 1.024, 0.512 or 0.256 V; an input must still stay between GND
+and VDD).
+
+```csharp
+new Ads1115(bus, address = 0x48, range = 4096); Open(); Range;
+Read(channel) (8000 for 1 V at ±4.096 V), ReadDifferential(positive, negative), Millivolts(channel); Volts(channel)
+```
+
+### SD card
+
+An SD card (SD, SDHC or SDXC; a microSD is the same) on an SPI bus, in the cards' SPI mode: `SdCard` in
+`ChipSharp.Components`, a struct that reads and writes the card's blocks of 512 bytes by their number. It is an
+`IBlockDevice`, the blocks a file system wants:
+
+```csharp
+var card = new SdCard(bus: 0, sck: 18, tx: 19, rx: 16, chipSelect: 17);   // the Pico's SPI0: CS made an output, high
+Span<byte> block = stackalloc byte[512];                                    // the program's own 512 bytes
+if (card.Open())                                       // wakes it at 400 kHz, then runs the bus at 4 MHz
+{
+    card.ReadBlock(0, block);                          // block 0: the partition table, on most cards
+    card.WriteBlock(card.BlockCount - 1, block);       // the last block
+}
+else
+{
+    var why = card.Error;                              // NoCard, Unusable, Timeout, ...
+}
+```
+
+| Member | What it does |
+|---|---|
+| `new SdCard(bus, sck, tx, rx, chipSelect, frequency = 4_000_000, crc = false)` | A card on an SPI bus's pins (`tx` to the card's DI, `rx` from its DO), with its chip select on `chipSelect`, which it makes an output and high; nothing on the bus yet. `frequency` is the bus's clock once the card is open (at most 25 MHz, the cards' default speed); `crc: true` has the card and the driver check every CRC |
+| `Open()` | Wakes the card up and finds what it is: `true` when it is ready; `false`, with `Error` saying why, when there is none (after 1 to 3 s), it does not start, or it is not one the driver takes. Opening it again starts it again |
+| `ReadBlock(block, data)` | Reads a block into 512 bytes: `true` when it did |
+| `WriteBlock(block, data)` | Writes 512 bytes to a block and waits until the card has written them: `true` once it has, and said so |
+| `Type`, `HighCapacity` | What `Open` found: `Sd1` (version 1, up to 2 GB), `Sdsc` (version 2, up to 2 GB) or `Sdhc` (SDHC or SDXC, up to 2 TB: `HighCapacity`); `None` before |
+| `BlockCount` | How many blocks the card has, from its CSD (a "16 GB" card about 30 million); 0 before `Open` |
+| `Error` | Why the last `Open`, `ReadBlock` or `WriteBlock` failed: `NotOpen`, `NoCard`, `Unusable` (a card that does not take 3.3 V, an MMC card, ...), `Timeout`, `Crc`, `Rejected`, `WriteError`, `OutOfRange` (past `BlockCount`), `BadLength` (not 512 bytes); `None` after one that did not |
+| `SdCard.Frame`, `Crc7`, `Crc16`, `Blocks`, `Response`, `Accepted`, `Kind`, `DataResponse`, `ErrorToken`, `Address` | The protocol's pieces, which run on .NET too: a command's 6 bytes and their CRC7, a block's CRC16, the size a CSD gives, what an R1, R7 or R3 answer, a data response or a read's token says, and a block's address |
+
+How it talks to the card, as the SD Association's Physical Layer Simplified Specification (version 9.10, chapter 7,
+"SPI Mode") has it, with what SdFat, Arduino's SD and ChaN's FatFs do where the specification leaves things open:
+`Open` runs the bus at 400 kHz in mode 0 (the chip makes the nearest at or below: 398 kHz on the Pico, 250 kHz on the
+Uno, 375 kHz on the CH32V003), sends 80 clocks with chip select high, then CMD0 until the card is idle (it now talks
+SPI), CMD8 (2.7-3.6 V and a pattern the card echoes; a version 1 card does not know it), ACMD41 until the card has
+started, CMD58 for its capacity, CMD16 for blocks of 512 bytes on a standard capacity card, and CMD9 for its size; then
+the bus runs at `frequency`. A read is CMD17; a write is CMD24, the card's data response, a wait while it writes, and
+CMD13 for how that went; one block at a time. Every command goes with its right CRC7; with `crc: true` the card checks
+them all, and the blocks carry a CRC16 both ways. Each wait is bounded, counted in `Timing` delays so that it lasts at
+least the specification's time: 1 s of CMD0, 2 s of ACMD41, 300 ms for the card to be ready and for a block to come,
+600 ms for a block to be written. Nothing allocates and nothing stops the program for a card that fails: the methods
+say `false` and `Error` why; a card made with `default` has no pins and touches nothing. Every method waits, so an
+interrupt handler cannot call them. A struct of 16 bytes: several cards, each with a chip select of its own, can share
+a bus. `Open` sets the bus up and the reads and writes do not again, so a program that runs another device on the bus at
+another clock or mode sets it back before the card's next read. The pins are checked when `Open` runs: a pin the bus
+cannot use, or a clock the chip does not make (the Uno makes up to 8 MHz, the ESP32-S3 up to 20 MHz), stops the
+program with `Spi.Open`'s message; `chipsharp check` sees only the constants given to `Spi.Open` itself.
+
+The wiring the tests build, each board's SPI pins as its pinout names them (the card's pins are CS, DI, DO, SCLK, VDD
+and VSS; a module's CS, MOSI, MISO, SCK, VCC and GND):
+
+| Board | Bus | SCK | MOSI (`tx`), to DI | MISO (`rx`), from DO | CS | Power |
+|---|---|---|---|---|---|---|
+| `pico` | 0 (SPI0) | GPIO18 | GPIO19 | GPIO16 | GPIO17 | 3V3 |
+| `uno`, `nano` | 0 | D13 | D11 | D12 | D10 | **a level-shifting module** (below), on 5V |
+| `ch32v003-evt` | 0 (SPI1) | PC5 (21) | PC6 (22) | PC7 (23) | PC4 (20) | 3V3; a level-shifting module when the board runs on 5 V |
+| `esp32c5-devkitc` | 0 (GP-SPI2) | GPIO6 | GPIO8 | GPIO9 | GPIO10 | 3V3 (none of the four is a strapping, JTAG or UART pin) |
+| `esp32-devkitc` | **1** (SPI3) | GPIO18 | GPIO23 | GPIO19 | GPIO5 | 3V3. Not bus 0, whose MISO GPIO12 is a strapping pin: a card's pull-up there at reset selects 1.8 V flash, and the board does not start |
+| `esp32s3-devkitc` | 0 (GP-SPI2) | GPIO12 | GPIO11 | GPIO13 | GPIO10 | 3V3 |
+
+**An SD card is a 3.3 V part** (2.7 to 3.6 V), and takes up to 100 mA while it writes. On a 3.3 V board (the Pico, the
+ESP32s, the CH32V003 on 3V3) a bare socket goes on 3V3 with its pins straight on the bus's; DO needs a pull-up (10 to
+100 kOhm to 3V3), which modules have. **On the Uno or the Nano, whose pins are 5 V, it needs a module with a 3.3 V
+regulator and a level shifter**, on 5V (Adafruit's MicroSD card breakout board+, Pololu's microSD breakout with 3.3 V
+regulator and level shifters, SparkFun's level shifting microSD breakout, or the common 6-pin "Micro SD Card Adapter"):
+the Uno's pins straight on a card drive it past what it stands. The 6-pin module's buffer (a 74LVC125A) keeps driving
+MISO while its CS is high, so no other device on the same bus can answer: with the card alone on the bus it works.
+
+It costs, over the bus's own runtime (which any SPI device takes): 1.9 KB of flash on the CH32V003, 1.9 KB of SRAM on
+the ESP32-C5, 2.2 KB of flash on the Pico, 2.5 KB of IRAM on the ESP32 and the ESP32-S3, and 4.1 KB of flash on the
+Uno; no RAM of its own but the struct and the program's 512 bytes, and nothing in a program that does not use it. It
+does not fit the STM8S103's 8 KB, and the build says so. The driver is plain C# over `Spi`, `Pin` and `Timing`
+(`src/ChipSharp.Components/SdCard.cs`). **How far it is proven:** the protocol's pieces are tested on .NET against the
+specification's own values (its CRC7s of CMD0, CMD8 and CMD17, its CRC16 of 512 bytes of 0xFF, CSDs of both versions).
+The SPI conversation itself is proven only by building it for each board above (it compiles, links and fits) and, in
+the Pico's and the Uno's simulators with no card, by `Open` saying `false` once its bound has passed: no simulator here
+has an SD card, and the owner's board will be its first real run.
 
 ### Pin, PWM and serial parts: what they share
 
@@ -3238,7 +3457,7 @@ servo and a DS1307 and LCD clock) are in [Examples for the ESP32-C5](#examples-f
 `-serial`, a prompt, `-timer-blink`, `-classes`, a traffic light with classes, `-traffic-light`, LEDs only and no heap,
 `-servo`, `-lcd-clock` with a DS1307 and `-lcd-traffic-light`, the Pico's LCD traffic light unchanged; 3.7 to 28.1 KB of
 IRAM) in [Examples for the ESP32](#examples-for-the-esp32), and the same nine for the ESP32-S3
-(`esp32s3-*`, on its pins and both its console ports; 3.8 to 28.3 KB of code) in
+(`esp32s3-*`, on its pins and both its console ports; 3.8 to 28.5 KB of code) in
 [Examples for the ESP32-S3](#examples-for-the-esp32-s3).
 
 The samples that need neither a heap nor a `double` also build for the PFS154 and the STM8S103 when they fit, and
@@ -3455,7 +3674,7 @@ interpreter's against them in
 | `src/ChipSharp.Image.Uf2`, `src/ChipSharp.Image.Hex`, `src/ChipSharp.Image.Bin`, `src/ChipSharp.Build`, `src/ChipSharp.Cli` | The `.uf2`, `.hex` and `.bin` (the raw flash, from its origin) images, the build pipeline, and the `chipsharp` command |
 | `src/ChipSharp.Flasher.*` | The flashers: `Avrdude` (the Uno), `Uf2Copy` (the Pico), `EasyPdkProg` (the PFS154), `Stm8Flash` (the STM8S103), `WchLink` (the CH32V003: wlink and minichlink, through a WCH-LinkE), and `Shared`, what those that run a programmer's tool share (finding and running it, the serial ports and USB devices plugged in, with their interfaces' drivers) |
 | `src/ChipSharp.Hardware` | The library programs reference for pins, timing, the clock, registers, interrupts, serial ports, analog inputs, PWM and the I2C and SPI buses |
-| `src/ChipSharp.Components` | Drivers of parts connected to a chip (the character LCD, the 7-segment display, the DS1307 real-time clock), plain C# that ChipSharp compiles with the program |
+| `src/ChipSharp.Components` | Drivers of parts connected to a chip (the character LCD, the 7-segment display, the DS1307 real-time clock, the I2C sensors), plain C# that ChipSharp compiles with the program |
 | `src/ChipSharp.Abstractions`, `src/ChipSharp.Targets` | The contracts (code generator, toolchain, image, runtime) and the target files' reader |
 | `targets/arch`, `chip`, `board` | Target files |
 | `samples`, `examples`, `tests`, `tools/rp2040-sim`, `tools/avr-sim` | See above |

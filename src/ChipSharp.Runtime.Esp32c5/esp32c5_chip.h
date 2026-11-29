@@ -168,14 +168,12 @@ static inline unsigned int c5_xtal_hz(void)
 
 // I2C: one controller for programs, I2C0 (the other, LP_I2C, is the low-power core's), its GPIO matrix signals
 // I2CEXT0_SCL 46 and I2CEXT0_SDA 47 (gpio_sig_map.h); CTR's SDA_FORCE_OUT and SCL_FORCE_OUT 0 for open-drain pins (the
-// SVD: "0: Open drain output"); FSM_RST resets the state machine (soc_caps.h SOC_I2C_SUPPORT_HW_FSM_RST); the bus is not
-// cleared after a time-out
+// SVD: "0: Open drain output"); the bus is not cleared after a time-out
 #define ESP_I2C_BUSES 1
 #define ESP_I2C_BASE(bus) I2C0_SCL_LOW_PERIOD_ADDRESS
 #define ESP_I2C_SIGNAL_SCL(bus) 46u
 #define ESP_I2C_SIGNAL_SDA(bus) 47u
 #define ESP_I2C_OPEN_DRAIN 0u
-#define ESP_I2C_FSM_RESET 1
 #define ESP_I2C_CLEAR_BUS 0
 #define ESP_I2C_BUSES_TEXT "bus 0 (I2C0)"
 #define ESP_I2C_NAME(n) "I2C0"

@@ -30,19 +30,37 @@
 // Attenuation and range. The input's attenuation is 12 dB (ADC_ATTEN_DB_12, the most the chip has), whose measurable range
 // is 0 to 3100 mV, and a reading converts as Vout = Dout * Vmax / Dmax, Vmax that range's top and Dmax 4095 (ESP-IDF
 // v4.4's ADC guide for the S3, "ADC Attenuation" and "ADC Conversion"): AdcReference() is that nominal scale.
-// Uncalibrated: ESP-IDF writes the SAR's initial code over the analog I2C, from the eFuses or a self-calibration
-// (adc_ll_calibration_init and adc_ll_set_calibration_param, through the ROM's regi2c functions, which this runtime does
-// not call), and corrects the readings by curve fitting against eFuse values (esp_adc's adc_cali_curve_fitting.c); this
-// runtime does neither, so a reading's scale may be some percent off the nominal, with an offset near 0 V. Not tried on
-// hardware.
+// Before every conversion, as ESP-IDF's adc_oneshot_read does (adc_hal_calibration_init, adc_set_hw_calibration_code),
+// the SAR's reference DREF is set to 4 and its initial code to the eFuses' for the unit at 12 dB, over the analog I2C bus
+// (below): ADC_SAR1_DREF (reg 2, bits 6:4) and ADC_SAR1_INITIAL_CODE_HIGH and _LOW (reg 1, bits 3:0, and reg 0), ADC2's
+// in regs 5, 4 and 3 (soc/esp32s3 regi2c_saradc.h); the code is esp_efuse_rtc_calib_get_init_code's for "ADC calib V1"
+// (BLOCK2's BLK_VERSION_MAJOR 1): ADC1's ADC1_INIT_CODE_ATTEN0 to 3 summed with 1850, 90 and 70, ADC2's with 2020. A chip
+// whose eFuses have no calibration (BLK_VERSION_MAJOR 0) keeps its initial code: ESP-IDF finds one by a self-calibration
+// there (adc_hal_self_calibration), which this runtime does not do. ESP-IDF also corrects the readings by curve fitting
+// against eFuse values (esp_adc's adc_cali_curve_fitting.c), which this runtime does not either, so a reading's scale may
+// be some percent off the nominal, with an offset near 0 V. Not tried on hardware.
 //
-// The temperature sensor (in SENS too: soc_caps.h SOC_TEMP_SENSOR_SUPPORTED): its clock and power on by software, then
-// its result dumped (TSENS_DUMP_OUT, then TSENS_READY) as hal/esp32s3 temperature_sensor_ll.h does, and the 8-bit raw
-// value gives celsius = 0.4386 * raw - 27.88 * offset - 20.52 (TEMPERATURE_SENSOR_LL_ADC_FACTOR, DAC_FACTOR,
-// OFFSET_FACTOR), with the offset of the range 0: ESP-IDF sets the sensor's range over the analog I2C (I2C_SARADC_TSENS_DAC,
-// 15 for the range -10 to 80 degrees Celsius of offset 0: soc/esp32s3 temperature_sensor_periph.c), which this runtime
-// leaves as the chip starts. Within a few degrees from -10 to 80 degrees Celsius, a degree or two above the air around
-// the chip, which warms the sensor too; not tried on hardware.
+// The temperature sensor (in SENS too: soc_caps.h SOC_TEMP_SENSOR_SUPPORTED): its clock and power on by software, its
+// range set over the analog I2C bus as ESP-IDF's temperature_sensor_ll_set_range does (I2C_SARADC_TSENS_DAC, reg 6, bits
+// 3:0: 15, the range -10 to 80 degrees Celsius, of offset 0: soc/esp32s3 temperature_sensor_periph.c), then its result
+// dumped (TSENS_DUMP_OUT, then TSENS_READY) as hal/esp32s3 temperature_sensor_ll.h does, and the 8-bit raw value gives
+// celsius = 0.4386 * raw - 27.88 * offset - 20.52 (TEMPERATURE_SENSOR_LL_ADC_FACTOR, DAC_FACTOR, OFFSET_FACTOR) with that
+// offset 0. Within a few degrees from -10 to 80 degrees Celsius, a degree or two above the air around the chip, which
+// warms the sensor too (ESP-IDF's eFuse correction, TEMP_CALIB, is not applied); not tried on hardware.
+//
+// The analog I2C bus. DREF, the initial codes and TSENS_DAC are registers of the SAR block (0x69) on the chip's internal
+// analog I2C bus, which ESP-IDF writes with REGI2C_WRITE_MASK, the ROM's rom_i2c_writeReg_Mask on the S3. This runtime
+// calls no ROM function: it writes the bus master's registers as that ROM function does, its machine code read from
+// Espressif's ROM image (esp32s3_rev0_rom.elf, esp-rom-elfs): rom_i2c_writeReg_Mask is rom_i2c_readReg (rom_chip_i2c_readReg
+// and _readReg_org) then rom_i2c_writeReg (rom_chip_i2c_writeReg). The host for the block (rom_get_i2c_hostid: host 0 for
+// 0x69, whose control register is 0x6000E000; 0x6000E004 is host 1's), which also sets ANA_CONFIG2's bits 4-16 to 0x1ff4
+// (the SAR's ANA_SAR_CFG2, bit 16, among them); for a read, ANA_CONFIG = ~ the block's mask (rom_get_i2c_read_mask: the
+// SAR's 1 << 18, I2C_SAR_M), then the command, the slave in bits 0-7, the register in 8-15 and bit 26 (which the ROM sets
+// in every command), BUSY (bit 25) until done, and the data in bits 16-23; for a write, BUSY waited out, the command with
+// the data in bits 16-23 and bit 24 (a write) too, and BUSY again. The same fields as ESP-IDF's own register-level
+// version for the ESP32-S2 (esp_rom_regi2c_esp32s2.c: I2C_RTC_CONFIG2 at 0x6000e000, SLAVE_ID, ADDR, DATA, WR_CNTL, BUSY),
+// whose ANA_CONFIG and ANA_CONFIG2 are the S3's, at the same addresses (regi2c_defs.h). RTC_CNTL_ANA_CONF's SAR_I2C_PU
+// (set after reset) is set first, as ESP-IDF's adc_ll_calibration_prepare does "before writing I2C registers".
 //
 // A pin that is not an analog input, or an input used before Adc.Input, stops the program with a message
 // (chipsharp_hardware_failure, espressif_failures.c).
@@ -58,11 +76,27 @@
 #define ATTENUATION_12_DB 3u
 
 // The analog I2C master's configuration registers, which the SVD does not have (ESP-IDF's soc/esp32s3 regi2c_defs.h:
-// ANA_CONFIG_REG 0x6000E044, I2C_SAR_M bit 18; ANA_CONFIG2_REG 0x6000E048, ANA_SAR_CFG2_M bit 16)
+// ANA_CONFIG_REG 0x6000E044, I2C_SAR_M bit 18; ANA_CONFIG2_REG 0x6000E048, ANA_SAR_CFG2_M bit 16), and its host 0's
+// control register with its fields (the ROM's, above)
 #define ANA_CONFIG (*(volatile uint32_t *)0x6000E044u)
 #define ANA_CONFIG_I2C_SAR (1u << 18)
 #define ANA_CONFIG2 (*(volatile uint32_t *)0x6000E048u)
 #define ANA_CONFIG2_SAR_CFG2 (1u << 16)
+#define ANA_CONFIG2_HOSTS_MASK 0x0001fff0u
+#define ANA_CONFIG2_HOSTS 0x0001ff40u
+#define REGI2C_CONTROL (*(volatile uint32_t *)0x6000E000u)
+#define REGI2C_WRITE (1u << 24)
+#define REGI2C_BUSY (1u << 25)
+#define REGI2C_COMMAND (1u << 26)
+#define SAR_BLOCK 0x69u
+
+// The SAR block's registers (regi2c_saradc.h): a unit's DREF, its initial code's high 4 bits and low 8, the sensor's range
+#define SAR_DREF(unit) ((unit) == 0 ? 2u : 5u)
+#define SAR_CODE_HIGH(unit) ((unit) == 0 ? 1u : 4u)
+#define SAR_CODE_LOW(unit) ((unit) == 0 ? 0u : 3u)
+#define SAR_TSENS_DAC 6u
+#define DREF_DEFAULT 4u
+#define TSENS_DAC_OFFSET_0 15u
 
 // ADC2's flag bits (adc_ll_rtc_output_data_t: 13 bits of data, a reserved one, two of flag)
 #define ADC2_FLAG_MASK 0xc000u
@@ -70,6 +104,7 @@
 
 static unsigned int powered;         // the ADCs are set up and powered
 static unsigned int inputs;          // bit n: GPIOn is an analog input
+static unsigned int initial_code[2]; // ADC1's and ADC2's initial code at 12 dB from the eFuses, or 0 when they have none
 
 static void spin_microseconds(unsigned int microseconds)
 {
@@ -102,15 +137,107 @@ void ChipSharp_Runtime_AdcInput(chipsharp_i32 pin)
     esp_interrupts_back(enabled);
 }
 
+// ---- The analog I2C bus ----------------------------------------------------------------------------------------
+
+// The SAR block's host chosen, as rom_get_i2c_hostid leaves ANA_CONFIG2.
+static void sar_host(void)
+{
+    ANA_CONFIG2 = (ANA_CONFIG2 & ~ANA_CONFIG2_HOSTS_MASK) | ANA_CONFIG2_HOSTS;
+}
+
+static void sar_wait(void)
+{
+    while ((REGI2C_CONTROL & REGI2C_BUSY) != 0)
+    {
+    }
+}
+
+// A register of the SAR block (rom_chip_i2c_readReg).
+static unsigned int sar_read(unsigned int reg)
+{
+    sar_host();
+    ANA_CONFIG = ~ANA_CONFIG_I2C_SAR;
+    REGI2C_CONTROL = SAR_BLOCK | (reg << 8) | REGI2C_COMMAND;
+    sar_wait();
+    return (REGI2C_CONTROL >> 16) & 0xffu;
+}
+
+// Bits msb to lsb of a register of the SAR block set to value, the others kept (rom_i2c_writeReg_Mask).
+static void sar_write_mask(unsigned int reg, unsigned int msb, unsigned int lsb, unsigned int value)
+{
+    unsigned int mask = ((1u << (msb - lsb + 1u)) - 1u) << lsb;
+    unsigned int data = (sar_read(reg) & ~mask) | ((value << lsb) & mask);
+    sar_host();
+    sar_wait();
+    REGI2C_CONTROL = SAR_BLOCK | (reg << 8) | (data << 16) | REGI2C_WRITE | REGI2C_COMMAND;
+    sar_wait();
+}
+
+// The SAR block's bus on (regi2c_ctrl_ll_i2c_sar_periph_enable), its power too (SAR_I2C_PU, set after reset).
+static void sar_bus_on(void)
+{
+    RTC_CNTL_ANA_CONF |= RTC_CNTL_ANA_CONF_SAR_I2C_PU_MASK;
+    ANA_CONFIG &= ~ANA_CONFIG_I2C_SAR;
+    ANA_CONFIG2 |= ANA_CONFIG2_SAR_CFG2;
+}
+
+// count bits (at most 8) of the eFuses' BLOCK2 from bit first (esp_efuse_table.csv's numbering: EFUSE_RD_SYS_PART1_DATA0's
+// bit 0 is bit 0).
+static unsigned int block2_bits(unsigned int first, unsigned int count)
+{
+    volatile uint32_t *words = &EFUSE_RD_SYS_PART1_DATA0;
+    unsigned int word = first / 32u, bit = first % 32u;
+    unsigned int value = words[word] >> bit;
+    if (bit + count > 32u)
+    {
+        value |= words[word + 1u] << (32u - bit);
+    }
+
+    return value & ((1u << count) - 1u);
+}
+
+// A unit's initial code at 12 dB from the eFuses (esp_efuse_rtc_calib_get_init_code, version 1), or 0 when they hold
+// no calibration (BLK_VERSION_MAJOR, BLOCK2's bits 128-129, not 1).
+static unsigned int efuse_initial_code(int unit)
+{
+    if (block2_bits(128, 2) != 1u)
+    {
+        return 0;
+    }
+
+    if (unit == 0)
+    {
+        return block2_bits(149, 8) + 1850u + block2_bits(157, 6) + 90u + block2_bits(163, 6) + block2_bits(169, 6) + 70u;
+    }
+
+    return block2_bits(175, 8) + 2020u + block2_bits(183, 6) + block2_bits(189, 6) + block2_bits(195, 6);
+}
+
+// What ESP-IDF writes before a reading: DREF 4, then the initial code (adc_ll_calibration_init, then
+// adc_ll_set_calibration_param: the high 4 bits, then the low 8).
+static void calibrate(int unit)
+{
+    sar_write_mask(SAR_DREF(unit), 6, 4, DREF_DEFAULT);
+    unsigned int code = initial_code[unit];
+    if (code != 0)
+    {
+        sar_write_mask(SAR_CODE_HIGH(unit), 3, 0, code >> 8);
+        sar_write_mask(SAR_CODE_LOW(unit), 7, 0, code & 0xffu);
+    }
+}
+
+// ---- The converters -----------------------------------------------------------------------------------------------
+
 // Powers the SAR ADCs and gives both to the RTC controllers, once (adc_oneshot_hal_setup and sar_periph_ctrl's
-// s_sar_power_acquire).
+// s_sar_power_acquire), and reads the initial codes from the eFuses.
 static void power_up(void)
 {
     SENS_SAR_PERI_CLK_GATE_CONF |= SENS_SAR_PERI_CLK_GATE_CONF_SARADC_CLK_EN_MASK;
     SENS_SAR_POWER_XPD_SAR = (SENS_SAR_POWER_XPD_SAR & ~SENS_SAR_POWER_XPD_SAR_FORCE_XPD_SAR_MASK)
         | SENS_SAR_POWER_XPD_SAR_FORCE_XPD_SAR(3);
-    ANA_CONFIG &= ~ANA_CONFIG_I2C_SAR;
-    ANA_CONFIG2 |= ANA_CONFIG2_SAR_CFG2;
+    sar_bus_on();
+    initial_code[0] = efuse_initial_code(0);
+    initial_code[1] = efuse_initial_code(1);
 
     SENS_SAR_READER1_CTRL = (SENS_SAR_READER1_CTRL & ~(SENS_SAR_READER1_CTRL_SAR_SAR1_CLK_DIV_MASK
             | SENS_SAR_READER1_CTRL_SAR_SAR1_DATA_INV_MASK))
@@ -139,12 +266,14 @@ static void wait_for(volatile uint32_t *reg, uint32_t bits, int want)
     }
 }
 
-// One conversion of ADC1's channel: its attenuation, its pad, the start low and then high, the result.
+// One conversion of ADC1's channel: its attenuation, its pad, the SAR's reference and initial code, the start low and
+// then high, the result.
 static unsigned int convert1(unsigned int channel)
 {
     SENS_SAR_ATTEN1 = (SENS_SAR_ATTEN1 & ~(3u << (2u * channel))) | (ATTENUATION_12_DB << (2u * channel));
     SENS_SAR_MEAS1_CTRL2 = (SENS_SAR_MEAS1_CTRL2 & ~SENS_SAR_MEAS1_CTRL2_SAR1_EN_PAD_MASK)
         | SENS_SAR_MEAS1_CTRL2_SAR1_EN_PAD(1u << channel);
+    calibrate(0);
     wait_for(&SENS_SAR_SLAVE_ADDR1, SENS_SAR_SLAVE_ADDR1_SAR_SARADC_MEAS_STATUS_MASK, 0);
     SENS_SAR_MEAS1_CTRL2 &= ~SENS_SAR_MEAS1_CTRL2_MEAS1_START_SAR_MASK;
     SENS_SAR_MEAS1_CTRL2 |= SENS_SAR_MEAS1_CTRL2_MEAS1_START_SAR_MASK;
@@ -158,6 +287,7 @@ static unsigned int convert2(unsigned int channel)
     SENS_SAR_ATTEN2 = (SENS_SAR_ATTEN2 & ~(3u << (2u * channel))) | (ATTENUATION_12_DB << (2u * channel));
     SENS_SAR_MEAS2_CTRL2 = (SENS_SAR_MEAS2_CTRL2 & ~SENS_SAR_MEAS2_CTRL2_SAR2_EN_PAD_MASK)
         | SENS_SAR_MEAS2_CTRL2_SAR2_EN_PAD(1u << channel);
+    calibrate(1);
     unsigned int raw = 0;
     for (int tries = 0; tries < ADC2_TRIES; tries++)
     {
@@ -213,14 +343,18 @@ chipsharp_f64 ChipSharp_Runtime_AdcTemperature(void)
     unsigned int enabled = esp_interrupts_off();
     if (!sensor_on)
     {
-        // its clock, a reset, then its power by software (temperature_sensor_ll_bus_clk_enable, _reset_module, _enable),
-        // and a moment for it to settle (ESP-IDF waits for its first reading)
+        // the SAR's bus on, its clock, a reset, then its power by software (temperature_sensor_power_acquire:
+        // regi2c_saradc_enable, temperature_sensor_ll_bus_clk_enable, _reset_module, _enable), its range
+        // (temperature_sensor_install's temperature_sensor_ll_set_range), and a moment for it to settle (ESP-IDF waits
+        // for its first reading)
+        sar_bus_on();
         SENS_SAR_PERI_CLK_GATE_CONF |= SENS_SAR_PERI_CLK_GATE_CONF_TSENS_CLK_EN_MASK;
         SENS_SAR_PERI_RESET_CONF |= SENS_SAR_PERI_RESET_CONF_SAR_TSENS_RESET_MASK;
         SENS_SAR_PERI_RESET_CONF &= ~SENS_SAR_PERI_RESET_CONF_SAR_TSENS_RESET_MASK;
         SENS_SAR_TSENS_CTRL |= SENS_SAR_TSENS_CTRL_SAR_TSENS_POWER_UP_FORCE_MASK;
         SENS_SAR_TSENS_CTRL2 |= SENS_SAR_TSENS_CTRL2_SAR_TSENS_XPD_FORCE_MASK;
         SENS_SAR_TSENS_CTRL |= SENS_SAR_TSENS_CTRL_SAR_TSENS_POWER_UP_MASK;
+        sar_write_mask(SAR_TSENS_DAC, 3, 0, TSENS_DAC_OFFSET_0);
         spin_microseconds(300);
         sensor_on = 1;
     }
@@ -231,5 +365,5 @@ chipsharp_f64 ChipSharp_Runtime_AdcTemperature(void)
     SENS_SAR_TSENS_CTRL &= ~SENS_SAR_TSENS_CTRL_SAR_TSENS_DUMP_OUT_MASK;
     unsigned int raw = SENS_SAR_TSENS_CTRL & SENS_SAR_TSENS_CTRL_SAR_TSENS_OUT_MASK;
     esp_interrupts_back(enabled);
-    return 0.4386 * (double)raw - 20.52;
+    return 0.4386 * (double)raw - 20.52; // the offset 0's: no 27.88 * offset
 }

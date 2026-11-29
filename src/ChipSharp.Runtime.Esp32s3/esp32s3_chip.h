@@ -202,15 +202,13 @@ static inline void s3_peripheral_on(volatile uint32_t *clock, volatile uint32_t 
 
 // I2C: I2C0 (0x60013000) and I2C1 (0x60027000), buses 0 and 1, their GPIO matrix signals I2CEXT0_SCL 89, I2CEXT0_SDA 90,
 // I2CEXT1_SCL 91, I2CEXT1_SDA 92 (gpio_sig_map.h); CTR's SDA_FORCE_OUT and SCL_FORCE_OUT 1 for open-drain pins (the SVD:
-// "1: open drain output"; ESP-IDF's i2c_ll_enable_pins_open_drain); FSM_RST does not reset what a refused byte leaves
-// (soc_caps.h: "FSM_RST only resets the FSM, not using it. So SOC_I2C_SUPPORT_HW_FSM_RST not defined"), so the
-// controller is reset instead; the bus cleared after a time-out (SOC_I2C_SUPPORT_HW_CLR_BUS)
+// "1: open drain output"; ESP-IDF's i2c_ll_enable_pins_open_drain); the bus cleared after a time-out
+// (SOC_I2C_SUPPORT_HW_CLR_BUS)
 #define ESP_I2C_BUSES 2
 #define ESP_I2C_BASE(bus) ((bus) == 0 ? I2C0_SCL_LOW_PERIOD_ADDRESS : I2C1_SCL_LOW_PERIOD_ADDRESS)
 #define ESP_I2C_SIGNAL_SCL(bus) (89u + 2u * (unsigned int)(bus))
 #define ESP_I2C_SIGNAL_SDA(bus) (90u + 2u * (unsigned int)(bus))
 #define ESP_I2C_OPEN_DRAIN (I2C0_CTR_SDA_FORCE_OUT_MASK | I2C0_CTR_SCL_FORCE_OUT_MASK)
-#define ESP_I2C_FSM_RESET 0
 #define ESP_I2C_CLEAR_BUS 1
 #define ESP_I2C_BUSES_TEXT "buses 0 and 1 (I2C0 and I2C1)"
 #define ESP_I2C_NAME(n) "I2C{" #n "}"
