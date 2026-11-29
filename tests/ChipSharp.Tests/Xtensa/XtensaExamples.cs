@@ -245,7 +245,7 @@ internal sealed partial record XtensaExamples(string Prefix, string Target, stri
             {
                 var name = end[4..];
                 var other = end == from ? to : from;
-                Assert.True(name.StartsWith("GND.", StringComparison.Ordinal) || name is "5V" or "3V3"
+                Assert.True(name.StartsWith("GND.", StringComparison.Ordinal) || name is "5V" or "3V3" or "3V3.1" or "3V3.2"
                     || (name == "TX" && other == "$serialMonitor:RX") || (name == "RX" && other == "$serialMonitor:TX")
                     || (name.All(char.IsAsciiDigit) && (SafePins.Contains(int.Parse(name, CultureInfo.InvariantCulture))
                         || SpecialPins.GetValueOrDefault(example, []).Contains(int.Parse(name, CultureInfo.InvariantCulture)))),

@@ -1,0 +1,232 @@
+{
+  "version": 1,
+  "author": "ChipSharp",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-s3-devkitc-1",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "red",
+      "top": 20,
+      "left": -90,
+      "attrs": {
+        "color": "red",
+        "label": "6"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "yellow",
+      "top": 70,
+      "left": -90,
+      "attrs": {
+        "color": "yellow",
+        "label": "8"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "green",
+      "top": 120,
+      "left": -90,
+      "attrs": {
+        "color": "green",
+        "label": "9"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "beat",
+      "top": 20,
+      "left": -150,
+      "attrs": {
+        "color": "blue",
+        "label": "7"
+      }
+    },
+    {
+      "type": "wokwi-7segment",
+      "id": "turn",
+      "top": 150,
+      "left": -170,
+      "attrs": {
+        "common": "cathode",
+        "digits": "1",
+        "color": "#00aaff"
+      }
+    },
+    {
+      "type": "wokwi-lcd1602",
+      "id": "lcd",
+      "top": -140,
+      "left": -330,
+      "attrs": {
+        "pins": "i2c"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn",
+      "top": 250,
+      "left": -130,
+      "attrs": {
+        "color": "blue",
+        "label": "end green",
+        "bounce": "0"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "esp:6",
+      "red:A",
+      "red",
+      []
+    ],
+    [
+      "red:C",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "esp:8",
+      "yellow:A",
+      "gold",
+      []
+    ],
+    [
+      "yellow:C",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "esp:9",
+      "green:A",
+      "green",
+      []
+    ],
+    [
+      "green:C",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "esp:7",
+      "beat:A",
+      "blue",
+      []
+    ],
+    [
+      "beat:C",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "esp:15",
+      "turn:A",
+      "cyan",
+      []
+    ],
+    [
+      "esp:16",
+      "turn:B",
+      "cyan",
+      []
+    ],
+    [
+      "esp:17",
+      "turn:C",
+      "cyan",
+      []
+    ],
+    [
+      "esp:18",
+      "turn:D",
+      "cyan",
+      []
+    ],
+    [
+      "esp:11",
+      "turn:E",
+      "cyan",
+      []
+    ],
+    [
+      "esp:12",
+      "turn:F",
+      "cyan",
+      []
+    ],
+    [
+      "esp:13",
+      "turn:G",
+      "cyan",
+      []
+    ],
+    [
+      "turn:COM.1",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "esp:4",
+      "lcd:SDA",
+      "magenta",
+      []
+    ],
+    [
+      "esp:5",
+      "lcd:SCL",
+      "purple",
+      []
+    ],
+    [
+      "esp:5V",
+      "lcd:VCC",
+      "red",
+      []
+    ],
+    [
+      "lcd:GND",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "esp:10",
+      "btn:2.r",
+      "blue",
+      []
+    ],
+    [
+      "btn:1.l",
+      "esp:3V3.1",
+      "red",
+      []
+    ],
+    [
+      "esp:TX",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "esp:RX",
+      "$serialMonitor:TX",
+      "",
+      []
+    ]
+  ],
+  "dependencies": {}
+}

@@ -1614,12 +1614,16 @@ LEDC, I2C and SPI on the C5's models with the S3's layout and clocks (the same I
 Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t esp32s3-devkitc` in their folders, or flashed with
 `chipsharp flash ... -t esp32s3-devkitc` (`Name.rom.bin` at `0x0`, through the USB-C port marked **USB** first, else the
 one marked **UART**; BOOT and RST if esptool cannot connect); each has a README with its wiring, why those pins, and a
-`chipsim esp32s3` command, which its test runs as written. They are the ESP32's six on the S3's pins, the same portable
-C# (`Pin`, `Timing`, `[Interrupt]`, `Console`). The board's own LED is an RGB LED (a WS2812 on GPIO 38, 48 on a v1.0
+`chipsim esp32s3` command, which its test runs as written. The first six are the ESP32's six on the S3's pins, the
+same portable C# (`Pin`, `Timing`, `[Interrupt]`, `Console`); the servo, the LCD clock and the LCD traffic light are the
+ESP32-C5's (`Pwm`, `I2c`, ChipSharp.Components' `Lcd`, `Ds1307` and `SevenSegment`): the servo's and the clock's C#
+unchanged, pins and all, the traffic light's with only some pin numbers changed. The board's own LED is an RGB LED (a WS2812 on GPIO 38, 48 on a v1.0
 board), not a pin to switch, so the LEDs are external ones, on pins nothing else on the board needs: no strapping pin
 (0, 3, 45, 46), not USB's 19 and 20, UART0's 43 and 44 (the console's), the module's flash and PSRAM (26-37, which
 `chipsharp check` refuses), JTAG's 39-42 or the RGB LED. The LED and the button are the ESP32-C5's examples' GPIO 4 and
-5, lane 1 and the button of the classes example the C5's 4, 5, 6 and 9, all on the header with `RST`. The console is on
+5, lane 1 and the button of the classes example the C5's 4, 5, 6 and 9, the servo the C5's 6, the LCD's I2C bus the
+C5's 4 and 5, all on the header with `RST`; the LCD traffic light's 14 pins are all plain ones there too (its lights,
+button and LCD on the C5's pins, the heartbeat on 7 and the segments on 15-18 and 11-13). The console is on
 both USB-C ports: what a program prints goes to the USB Serial/JTAG port and to UART0 at 115200 baud, and `Console.Read`
 takes whichever has a byte.
 
@@ -1631,14 +1635,20 @@ takes whichever has a byte.
 | `esp32s3-timer-blink` | Blinks the LED from the timer event while `Main` prints the uptime from a `Stopwatch` and `DateTime.Now` (SYSTIMER) | 16.4 KB, 17.7 KB + heap |
 | `esp32s3-classes` | A two-lane traffic light (6 LEDs on GPIO 4-6 and 10-12, a button on GPIO 9 that cuts a green): `readonly record struct Lane`, a `Signal` class, an iterator over the steps, `List<Lane>`, status lines on the console | 15.0 KB, 19.4 KB + heap |
 | `esp32s3-traffic-light` | The CH32V003's traffic light with LEDs only (red, yellow, green on GPIO 4-6, a heartbeat on GPIO 7 from the timer event, a pedestrian button on GPIO 9), no heap; the same console lines as the Pico's, the Uno's, the CH32V003's and the ESP32-C5's LCD traffic lights | 7.6 KB, 8.3 KB |
+| `esp32s3-servo` | `esp32c5-servo` as it is: a servo on GPIO 6 sweeping 0 to 180 degrees with `Pwm.PulseMicroseconds` at 50 Hz (the LEDC, 14 bits from the crystal) | 8.8 KB, 10.4 KB |
+| `esp32s3-lcd-clock` | `esp32c5-lcd-clock` as it is: a DS1307 and a 16x2 LCD on I2C bus 0 (SDA 4, SCL 5) show the date and the time, with `DateTime` | 28.3 KB, 32.5 KB + heap |
+| `esp32s3-lcd-traffic-light` | The owner's `PicoTrafficLightLcd` as it is (only the pins and the I2C bus differ): `List<Lane>`, `record struct`s, an iterator, a 16x2 LCD (I2C 0x27 on 4 and 5), a 7-segment turn countdown, a heartbeat on the timer event and a button on the pin event; the same console and LCD text as on the Pico | 21.9 KB, 28.0 KB + heap |
 
 SRAM1 counts the code's bytes too; the heap is 256 KB beside it. Each is proved in chipsim's `esp32s3` by its test
 (`tests/ChipSharp.Tests/Xtensa/Esp32s3ExampleTests.cs`): the pins' times, the button's presses, the console's lines on
-USB and the same on UART0, commands typed on each, and that the README's wiring table, the circuit and the pins the
-program sets up are the same. Wokwi has a part for the board (`board-esp32-s3-devkitc-1`), so each example has a
-`diagram.json`, wired directly, UART0 on the serial monitor; they have **not been tried in Wokwi** (it needs an
-account). Upload the example's `Name.bin`, which Wokwi runs behind ESP-IDF's bootloader at `0x10000`, as Espressif's
-QEMU does. The servo and LCD clock examples come with the S3's PWM and I2C.
+USB and the same on UART0, commands typed on each, the servo's pulse widths as measured on its pin, the LCD's text (the
+clock's from a running and a halted DS1307, and without an LCD; the traffic light's screens and lines those of the
+Pico's), and that the README's wiring table, the circuit and the pins the program sets up are the same; the servo's and
+the clock's C# are checked to be the C5's, and the LCD traffic light's the C5's line for line but for the pin numbers.
+Wokwi has a part for the board (`board-esp32-s3-devkitc-1`), so each example has a `diagram.json`, wired directly
+(the LCD a `wokwi-lcd1602` in I2C mode, the clock a `wokwi-ds1307`, the servo a `wokwi-servo`), UART0 on the serial
+monitor; they have **not been tried in Wokwi** (it needs an account). Upload the example's `Name.bin`, which Wokwi runs
+behind ESP-IDF's bootloader at `0x10000`, as Espressif's QEMU does.
 
 ## CH32V003
 
@@ -2913,8 +2923,8 @@ servo and a DS1307 and LCD clock) are in [Examples for the ESP32-C5](#examples-f
 [Examples for the CH32V003](#examples-for-the-ch32v003), the ESP32's nine (`esp32-blink`, `-button` on the pin event,
 `-serial`, a prompt, `-timer-blink`, `-classes`, a traffic light with classes, `-traffic-light`, LEDs only and no heap,
 `-servo`, `-lcd-clock` with a DS1307 and `-lcd-traffic-light`, the Pico's LCD traffic light unchanged; 3.7 to 28.1 KB of
-IRAM) in [Examples for the ESP32](#examples-for-the-esp32), and the first six for the ESP32-S3
-(`esp32s3-*`, on its pins and both its console ports; 3.8 to 22.6 KB of code) in
+IRAM) in [Examples for the ESP32](#examples-for-the-esp32), and the same nine for the ESP32-S3
+(`esp32s3-*`, on its pins and both its console ports; 3.8 to 28.3 KB of code) in
 [Examples for the ESP32-S3](#examples-for-the-esp32-s3).
 
 The samples that need neither a heap nor a `double` also build for the PFS154 and the STM8S103 when they fit, and
