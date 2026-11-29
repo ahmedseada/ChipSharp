@@ -298,7 +298,7 @@ internal static class LinkerScript
         line("  {");
         line($"    {BssStart} = .;");
         line("    *(.bss .bss.* .sbss .sbss.* COMMON)");
-        line("    /* the VM's stack (the engine \"interpreter\") last, next to the stack where no heap is between */");
+        line("    /* the VM's stack (the engine \"interpreter\") last, toward the stack's end of RAM */");
         line($"    *({VmStack})");
         line("    . = ALIGN(4);");
         line($"    {BssEnd} = .;");
