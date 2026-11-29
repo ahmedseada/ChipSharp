@@ -1561,8 +1561,9 @@ speed or frequency depends on APB or the CPU's clock. None of it uses the PLL, t
   pulses (`SCL_SP_CONF`, `SOC_I2C_SUPPORT_HW_CLR_BUS`). The state machines' own time-outs stay as the reset leaves them.
 - **Spi**: bus 0 is GP-SPI2 (FSPI), bus 1 GP-SPI3, on any of the board's pins through the GPIO matrix, modes 0-3,
   39063 Hz to 20 MHz (the crystal over 1024 to over 2, the highest at or below the one asked for), 64 bytes a
-  transaction. SPI2's IO MUX pins (SCK 12, MOSI 11, MISO 13) are used through the matrix like any others: 20 MHz is
-  below what the matrix takes, so the direct pins would add nothing at this clock.
+  transaction. SPI2's IO MUX pins (SCK 12, MOSI 11, MISO 13) are used through the matrix like any others: on the S3
+  the matrix behaves as the IO MUX pins do up to 80 MHz (ESP-IDF's SPI master guide for the S3), so the direct pins
+  would add nothing.
 - **Adc**: ADC1's channels on GPIO 1-10 and ADC2's on 11-20 (the board leaves 1-18), one at a time through their RTC
   controllers as ESP-IDF's `adc_oneshot_read` does, 12 bits at 12 dB: 0 to 4095, and 4095 is 3.1 V (ESP-IDF's ADC guide
   for the S3: Vmax at 12 dB). ADC2 is the radio's too, which never runs here. Uncalibrated: ESP-IDF writes the SAR's
@@ -1603,7 +1604,7 @@ LEDC, I2C and SPI on the C5's models with the S3's layout and clocks (the same I
 |---|---|
 | ADC calibration | None: no initial code over the analog I2C, no eFuse curve; a reading's scale and offset are the chip's |
 | The temperature sensor's range | As the chip starts (ESP-IDF sets offset 0's over the analog I2C); within a few degrees from -10 to 80 C |
-| SPI above 20 MHz | No: the crystal over 2 is the top (the IO MUX pins and the PLL's 80 MHz are not used) |
+| SPI above 20 MHz | No: the crystal over 2 is the top (the PLL's 80 MHz, CLK_GATE's MST_CLK_SEL 1, is not used) |
 | A Uart port 0 and the console | The same UART0, at the program's speed, and the same input buffer: a program that reads both gets each byte once |
 | I2C slave, 10-bit addresses, SPI as a device, DMA | Not in the contract |
 | **Not yet tried on a real board** | Every peripheral above |
