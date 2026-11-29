@@ -62,7 +62,7 @@
     { "paths": ["src/ChipSharp.Chips/**"], "tests": ["chips:", "simulators:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8", "xtensa"] },
 
     // the parts' drivers (LCD, DS1307, seven segments, ...)
-    { "paths": ["src/ChipSharp.Components/**"], "tests": ["components:", "BusCheckTests", "UnoComponentsSimulatorTests", "Ch32v003ComponentsTests",
+    { "paths": ["src/ChipSharp.Components/**"], "tests": ["components:", "SdCard", "BusCheckTests", "UnoComponentsSimulatorTests", "Ch32v003ComponentsTests",
         "Ch32v003ExampleTests", "Esp32c5ComponentsTests", "Esp32c5ExampleTests", "Esp32ExampleTests", "Esp32s3ExampleTests", "Esp32ComponentsTests", "ProgramLibraryTests", "Ds1307SimulatorTests", "LcdLibraryTests",
         "LcdSimulatorTests", "SevenSegment", "Stm8ExampleTests", "Stm8sComponentsTests", "ClockExampleTests", "BusExampleTests", "UnoExampleTests"] },
 

@@ -2861,6 +2861,85 @@ answer, `Read` gives `default(DateTime)` (1 January 0001), as it does for regist
 DS1307 is a 5 V part: it keeps time from its supply only at 4.5 V or more (VBUS), and its module's pull-ups then take
 SDA and SCL to 5 V: take them off, use a level shifter, or a DS3231, which runs on 3.3 V and has the same registers.
 
+### SD card
+
+An SD card (SD, SDHC or SDXC; a microSD is the same) on an SPI bus, in the cards' SPI mode: `SdCard` in
+`ChipSharp.Components`, a struct that reads and writes the card's blocks of 512 bytes by their number. It is an
+`IBlockDevice`, the blocks a file system wants:
+
+```csharp
+var card = new SdCard(bus: 0, sck: 18, tx: 19, rx: 16, chipSelect: 17);   // the Pico's SPI0: CS made an output, high
+Span<byte> block = stackalloc byte[512];                                    // the program's own 512 bytes
+if (card.Open())                                       // wakes it at 400 kHz, then runs the bus at 4 MHz
+{
+    card.ReadBlock(0, block);                          // block 0: the partition table, on most cards
+    card.WriteBlock(card.BlockCount - 1, block);       // the last block
+}
+else
+{
+    var why = card.Error;                              // NoCard, Unusable, Timeout, ...
+}
+```
+
+| Member | What it does |
+|---|---|
+| `new SdCard(bus, sck, tx, rx, chipSelect, frequency = 4_000_000, crc = false)` | A card on an SPI bus's pins (`tx` to the card's DI, `rx` from its DO), with its chip select on `chipSelect`, which it makes an output and high; nothing on the bus yet. `frequency` is the bus's clock once the card is open (at most 25 MHz, the cards' default speed); `crc: true` has the card and the driver check every CRC |
+| `Open()` | Wakes the card up and finds what it is: `true` when it is ready; `false`, with `Error` saying why, when there is none (after 1 to 3 s), it does not start, or it is not one the driver takes. Opening it again starts it again |
+| `ReadBlock(block, data)` | Reads a block into 512 bytes: `true` when it did |
+| `WriteBlock(block, data)` | Writes 512 bytes to a block and waits until the card has written them: `true` once it has, and said so |
+| `Type`, `HighCapacity` | What `Open` found: `Sd1` (version 1, up to 2 GB), `Sdsc` (version 2, up to 2 GB) or `Sdhc` (SDHC or SDXC, up to 2 TB: `HighCapacity`); `None` before |
+| `BlockCount` | How many blocks the card has, from its CSD (a "16 GB" card about 30 million); 0 before `Open` |
+| `Error` | Why the last `Open`, `ReadBlock` or `WriteBlock` failed: `NotOpen`, `NoCard`, `Unusable` (a card that does not take 3.3 V, an MMC card, ...), `Timeout`, `Crc`, `Rejected`, `WriteError`, `OutOfRange` (past `BlockCount`), `BadLength` (not 512 bytes); `None` after one that did not |
+| `SdCard.Frame`, `Crc7`, `Crc16`, `Blocks`, `Response`, `Accepted`, `Kind`, `DataResponse`, `ErrorToken`, `Address` | The protocol's pieces, which run on .NET too: a command's 6 bytes and their CRC7, a block's CRC16, the size a CSD gives, what an R1, R7 or R3 answer, a data response or a read's token says, and a block's address |
+
+How it talks to the card, as the SD Association's Physical Layer Simplified Specification (version 9.10, chapter 7,
+"SPI Mode") has it, with what SdFat, Arduino's SD and ChaN's FatFs do where the specification leaves things open:
+`Open` runs the bus at 400 kHz in mode 0 (the chip makes the nearest at or below: 398 kHz on the Pico, 250 kHz on the
+Uno, 375 kHz on the CH32V003), sends 80 clocks with chip select high, then CMD0 until the card is idle (it now talks
+SPI), CMD8 (2.7-3.6 V and a pattern the card echoes; a version 1 card does not know it), ACMD41 until the card has
+started, CMD58 for its capacity, CMD16 for blocks of 512 bytes on a standard capacity card, and CMD9 for its size; then
+the bus runs at `frequency`. A read is CMD17; a write is CMD24, the card's data response, a wait while it writes, and
+CMD13 for how that went; one block at a time. Every command goes with its right CRC7; with `crc: true` the card checks
+them all, and the blocks carry a CRC16 both ways. Each wait is bounded, counted in `Timing` delays so that it lasts at
+least the specification's time: 1 s of CMD0, 2 s of ACMD41, 300 ms for the card to be ready and for a block to come,
+600 ms for a block to be written. Nothing allocates and nothing stops the program for a card that fails: the methods
+say `false` and `Error` why; a card made with `default` has no pins and touches nothing. Every method waits, so an
+interrupt handler cannot call them. A struct of 16 bytes: several cards, each with a chip select of its own, can share
+a bus. `Open` sets the bus up and the reads and writes do not again, so a program that runs another device on the bus at
+another clock or mode sets it back before the card's next read. The pins are checked when `Open` runs: a pin the bus
+cannot use, or a clock the chip does not make (the Uno makes up to 8 MHz, the ESP32-S3 up to 20 MHz), stops the
+program with `Spi.Open`'s message; `chipsharp check` sees only the constants given to `Spi.Open` itself.
+
+The wiring the tests build, each board's SPI pins as its pinout names them (the card's pins are CS, DI, DO, SCLK, VDD
+and VSS; a module's CS, MOSI, MISO, SCK, VCC and GND):
+
+| Board | Bus | SCK | MOSI (`tx`), to DI | MISO (`rx`), from DO | CS | Power |
+|---|---|---|---|---|---|---|
+| `pico` | 0 (SPI0) | GPIO18 | GPIO19 | GPIO16 | GPIO17 | 3V3 |
+| `uno`, `nano` | 0 | D13 | D11 | D12 | D10 | **a level-shifting module** (below), on 5V |
+| `ch32v003-evt` | 0 (SPI1) | PC5 (21) | PC6 (22) | PC7 (23) | PC4 (20) | 3V3; a level-shifting module when the board runs on 5 V |
+| `esp32c5-devkitc` | 0 (GP-SPI2) | GPIO6 | GPIO8 | GPIO9 | GPIO10 | 3V3 (none of the four is a strapping, JTAG or UART pin) |
+| `esp32-devkitc` | **1** (SPI3) | GPIO18 | GPIO23 | GPIO19 | GPIO5 | 3V3. Not bus 0, whose MISO GPIO12 is a strapping pin: a card's pull-up there at reset selects 1.8 V flash, and the board does not start |
+| `esp32s3-devkitc` | 0 (GP-SPI2) | GPIO12 | GPIO11 | GPIO13 | GPIO10 | 3V3 |
+
+**An SD card is a 3.3 V part** (2.7 to 3.6 V), and takes up to 100 mA while it writes. On a 3.3 V board (the Pico, the
+ESP32s, the CH32V003 on 3V3) a bare socket goes on 3V3 with its pins straight on the bus's; DO needs a pull-up (10 to
+100 kOhm to 3V3), which modules have. **On the Uno or the Nano, whose pins are 5 V, it needs a module with a 3.3 V
+regulator and a level shifter**, on 5V (Adafruit's MicroSD card breakout board+, Pololu's microSD breakout with 3.3 V
+regulator and level shifters, SparkFun's level shifting microSD breakout, or the common 6-pin "Micro SD Card Adapter"):
+the Uno's pins straight on a card drive it past what it stands. The 6-pin module's buffer (a 74LVC125A) keeps driving
+MISO while its CS is high, so no other device on the same bus can answer: with the card alone on the bus it works.
+
+It costs, over the bus's own runtime (which any SPI device takes): 1.9 KB of flash on the CH32V003, 1.9 KB of SRAM on
+the ESP32-C5, 2.2 KB of flash on the Pico, 2.5 KB of IRAM on the ESP32 and the ESP32-S3, and 4.1 KB of flash on the
+Uno; no RAM of its own but the struct and the program's 512 bytes, and nothing in a program that does not use it. It
+does not fit the STM8S103's 8 KB, and the build says so. The driver is plain C# over `Spi`, `Pin` and `Timing`
+(`src/ChipSharp.Components/SdCard.cs`). **How far it is proven:** the protocol's pieces are tested on .NET against the
+specification's own values (its CRC7s of CMD0, CMD8 and CMD17, its CRC16 of 512 bytes of 0xFF, CSDs of both versions).
+The SPI conversation itself is proven only by building it for each board above (it compiles, links and fits) and, in
+the Pico's and the Uno's simulators with no card, by `Open` saying `false` once its bound has passed: no simulator here
+has an SD card, and the owner's board will be its first real run.
+
 ### Buses in the simulator
 
 `tools/rp2040-sim/run.mjs` puts simulated devices on the buses (`tools/rp2040-sim/devices`; `devices/catalog.mjs` is
