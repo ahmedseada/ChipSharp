@@ -18,8 +18,8 @@
 // Wiring on the ESP32-DevKitC (pins labelled by their GPIO number), both parts on I2C bus 0 (diagram.json has it for
 // Wokwi: a wokwi-lcd1602 with "pins": "i2c" and a wokwi-ds1307):
 //   SDA to 21, SCL to 22, VCC to 5V, GND to GND (the DS1307 module wants 5 V; a module's I2C lines are pulled up to its
-//   supply, which must not be 5 V for the ESP32's 3.3 V pins: take modules whose pull-ups go to 3V3, or power them from
-//   3V3 if they work on it)
+//   supply, which must not be 5 V for the ESP32's 3.3 V pins: put an I2C level shifter between them and the pins, or take
+//   modules whose pull-ups go to 3V3; the DS1307 itself needs 4.5 to 5.5 V, so it cannot simply run from 3V3)
 // 21 and 22 are the DevKitC's usual I2C pins (arduino-esp32's SDA and SCL), plain digital pads the I2C controller reaches
 // through the GPIO matrix. I2c.Open turns the pins' pull-ups on (weak: the modules' own resistors are the bus's).
 //

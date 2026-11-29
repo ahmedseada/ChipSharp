@@ -5,7 +5,7 @@
 // an LCD comes with I2C.
 //
 // Two lanes take turns. In each turn the lane goes green (4 s), yellow (1 s), red (2 s, both lanes red). The console
-// (both USB-C ports: "USB", the chip's USB Serial/JTAG, and "UART", UART0 at 115200 baud) says each second what the turn
+// (both Micro-USB ports: "USB", the chip's USB Serial/JTAG, and "UART", UART0 at 115200 baud) says each second what the turn
 // is and what the signal shows:
 //   turn 1   signal: green 4
 //   turn 1   signal: green 3

@@ -40,7 +40,7 @@ Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chip
 chipsim esp32 chipsharp-output\esp32-devkitc\Esp32Servo.rom.bin --ms 7600
 ```
 
-It prints the console lines, 600 ms apart, and the pulses as measured on the pin, `GPIO18 PWM 50.00 Hz, duty 5.00% (1000.06 us high)` up to `(2000.00 us high)` and down again, each time a period differs from the one before.
+It prints the console lines, 600 ms apart, and the pulses as measured on the pin, `GPIO18 PWM 50.00 Hz, duty 5.00% (1000.06 us high)` up to `(2000.12 us high)` and down again, each time a period differs from the one before.
 
 ## Wokwi
 

@@ -17,7 +17,7 @@ The program reads the DS1307 once, at start-up, and starts the chip's own clock 
 |---|---|
 | `4` | SDA of the LCD backpack (address 0x27) and of the DS1307 (0x68) |
 | `5` | SCL of both |
-| `5V` | VCC of both (the DS1307 module wants 5 V; see below) |
+| `5V` | VCC of both (the DS1307 needs 4.5 to 5.5 V), with the modules' I2C pull-ups not to 5 V: a level shifter, or pull-ups to `3V3` (see below) |
 | `GND` | GND of both |
 | the USB-C port marked **USB** | the PC, for the console lines |
 

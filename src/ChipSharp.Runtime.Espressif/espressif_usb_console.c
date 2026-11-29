@@ -1,8 +1,9 @@
 // ChipSharp runtime for Espressif's chips (the shared peripheral layer, espressif.h): the console, on the chip's USB
-// Serial/JTAG controller (the devkits' USB-C port marked "USB": the ESP32-C5's GPIO13 D- and GPIO14 D+, the ESP32-S3's
-// GPIO19 and GPIO20, which the controller owns from reset: no pin or clock to set up). The controller is one design on
-// both: EP1, EP1_CONF and the interrupt bits used here are the same registers and fields in both SVDs, and ESP-IDF's
-// usb_serial_jtag_ll.h is the same for both (txfifo_writable, rxfifo_data_available, txfifo_flush). A chip whose header
+// Serial/JTAG controller (the devkits' port marked "USB", USB-C on the C5's and Micro-USB on the S3's: the ESP32-C5's
+// GPIO13 D- and GPIO14 D+, the ESP32-S3's GPIO19 and GPIO20, which the controller owns from reset: no pin or clock to set
+// up). The controller is one design on both: EP1, EP1_CONF and the interrupt bits used here are the same registers and
+// fields in both SVDs, and ESP-IDF's usb_serial_jtag_ll.h is the same for both (txfifo_writable, rxfifo_data_available,
+// txfifo_flush). A chip whose header
 // says ESP_CONSOLE_UART has the console on its UART0 too (the ESP32-S3's): what is written goes to both ports, and
 // Console.Read reads whichever has a byte first.
 //

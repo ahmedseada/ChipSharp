@@ -1,8 +1,8 @@
-// ChipSharp runtime for the Espressif ESP32-S3: UART0 as the console's second port, the devkit's "UART" USB-C port (a
+// ChipSharp runtime for the Espressif ESP32-S3: UART0 as the console's second port, the devkit's "UART" Micro-USB port (a
 // CP2102N USB-to-UART bridge on GPIO43 TX and GPIO44 RX, through which esptool flashes the board).
 //
 // Freestanding, like the shared layer's files. The console writes to both ports, the USB Serial/JTAG one and this
-// (espressif_usb_console.c), and Console.Read reads whichever has a byte first: whichever USB-C port a PC is on, its
+// (espressif_usb_console.c), and Console.Read reads whichever has a byte first: whichever Micro-USB port a PC is on, its
 // terminal shows the program's text. It is what ESP-IDF does on the S3 by default (esp_system's Kconfig:
 // ESP_CONSOLE_UART_DEFAULT, UART0 at 115200 baud, the console; ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG, the USB port its
 // secondary output), and what the ROM does with its own messages. The C5's console is its USB port alone, as the C5 has
