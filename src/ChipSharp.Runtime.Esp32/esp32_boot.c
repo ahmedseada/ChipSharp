@@ -16,8 +16,8 @@
 //
 // The same steps serve behind ESP-IDF's second-stage bootloader, which has already switched off the flash boot
 // protection and may run the RTC watchdog itself (CONFIG_BOOTLOADER_WDT_ENABLE): step 1 stops it too. The CPU's clock
-// stays as it was found; the interrupts stay masked: the chip's runtime turns them on in chipsharp_chip_init. No ROM
-// function is called, here or later.
+// stays as it was found here: chipsharp_chip_init (esp32_runtime.c) puts it on the crystal; the interrupts stay masked
+// until it turns them on. No ROM function is called, here or later.
 
 #include "esp32_registers.h"
 

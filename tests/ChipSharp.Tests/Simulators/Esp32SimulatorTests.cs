@@ -35,6 +35,8 @@ public sealed class Esp32SimulatorTests : IDisposable
         #define OUT_PIN 4
         #define IN_PIN 15
         #define CPU_MHZ 80
+        /* the input's pull-up: IO MUX's FUN_WPU, as on every pad of the S3 */
+        static inline void in_pull_up(void) { REG(IO_MUX(IN_PIN)) |= 1u << 8; }
         #else
         #define GPIO_BASE 0x3FF44000
         #define PIN0 0x88
@@ -49,6 +51,8 @@ public sealed class Esp32SimulatorTests : IDisposable
         #define OUT_PIN 25
         #define IN_PIN 33
         #define CPU_MHZ 40
+        /* GPIO33 is an RTC pad: its pull-up is RTCIO XTAL_32K_PAD's X32N_RUE, not IO MUX's FUN_WPU (ESP32 errata GPIO-3.6) */
+        static inline void in_pull_up(void) { REG(0x3FF4848C) |= 1u << 27; }
         #endif
         static inline uint32_t ccount(void) { uint32_t v; __asm__ volatile ("rsr.ccount %0" : "=r"(v)); return v; }
         static inline void delay_us(uint32_t us) { uint32_t start = ccount(); while (ccount() - start < us * CPU_MHZ) {} }
@@ -184,7 +188,8 @@ public sealed class Esp32SimulatorTests : IDisposable
             void (*on_interrupt)(void) = interrupted;
             int main(void)
             {
-                REG(IO_MUX(IN_PIN)) = (REG(IO_MUX(IN_PIN)) & ~(7u << 12)) | (GPIO_FUNCTION << 12) | (1u << 9) | (1u << 8);
+                REG(IO_MUX(IN_PIN)) = (REG(IO_MUX(IN_PIN)) & ~(7u << 12)) | (GPIO_FUNCTION << 12) | (1u << 9);
+                in_pull_up();
                 REG(GPIO_BASE + PIN0 + 4 * IN_PIN) = (2u << 7) | INT_ENA_CPU;      /* falling edges, to the PRO CPU */
                 REG(INTR_MAP_BASE + 4 * SOURCE_GPIO) = 9;
                 intenable(1u << 9);

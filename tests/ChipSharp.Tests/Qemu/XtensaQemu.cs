@@ -80,6 +80,12 @@ internal sealed record QemuOptions
 
     /// <summary>Where the run's files go (the UARTs' bytes, QEMU's log, the flash image); a temporary folder by default.</summary>
     public string? Folder { get; init; }
+
+    /// <summary>
+    /// QEMU's trace events to log too, by name (e.g. memory_region_ops_write: every write of a peripheral's register, its
+    /// address and value), into QEMU's log, the folder's qemu.log.
+    /// </summary>
+    public IReadOnlyList<string> Trace { get; init; } = [];
 }
 
 /// <summary>What a run in QEMU did.</summary>
