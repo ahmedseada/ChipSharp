@@ -52,12 +52,13 @@ public struct OneWireSearch
 /// can stretch it, and back on between slots. Its short times (a slot's 1 us low at least, the read before 15 us) are
 /// made of calls of <see cref="Pin.Read"/>, not of <see cref="Timing.DelayMicroseconds"/>, which waits at least 4 to 16
 /// us on most chips: each <see cref="Reset"/> counts how many calls fit its 480 us low, and the slots then stretch the
-/// low to about 3 us and read about 6 us after the release with that many, which the fast chips need (a Pin call there
-/// is a tenth of a microsecond, a low of that a device may not see) and the slow ones do not (none, or a call or two,
-/// on the Uno and the STM8S103), and which adapts to a chip that runs faster than the simulators. So the slots are
-/// meant to meet the datasheet's times on every chip here but the PFS154: ChipSharp.Hardware's own probes sampled a
-/// plain read slot (<c>Low</c>, <c>Release</c>, <c>Read</c>) 5.5 to 6 us after its fall on the Uno and 9 to 10 us on
-/// the STM8S103, within the 15 us; the slots here are to be measured in the simulators and on the boards.
+/// low to about 3 us and read about 6 us after the release with that many, but no later than about 12 us after the fall
+/// with the slot's own three calls counted, which the fast chips need (a Pin call there is a tenth of a microsecond, a
+/// low of that a device may not see) and the slow ones do not (none on the Uno and the STM8S103, whose calls alone take
+/// that long), and which adapts to a chip that runs faster than the simulators. Measured in the simulators (the pin
+/// log, and a low driven at a known time after each fall that the read sees or not), a read slot is low 2 to 7 us and
+/// read 5 to 11 us after its fall on every chip here: the Pico, the Uno, the CH32V003, the ESP32-C5, the ESP32, the
+/// ESP32-S3 and the STM8S103 (the README's "1-Wire bus" has each chip's).
 /// </para>
 /// <para>
 /// The reset and its look for presence run with interrupts on (480 us each way, longer than they should be held back),
@@ -81,11 +82,13 @@ public struct OneWireSearch
 /// interrupt handler cannot call it. The DS18B20 takes 3.0 to 5.5 V: wire the pull-up to the board's logic voltage.
 /// </para>
 /// <para>
-/// How it is tested so far: on .NET, its CRC against the datasheet's and Application Note 27's values, and
-/// <see cref="Next"/> over a bus of simulated devices (several, two that differ only in their serial number's last bit,
-/// none, one that leaves the bus halfway, one with a wrong CRC); and a PC test that checks and lowers it in a program
-/// as <c>chipsharp check</c> and <c>build</c> do for the Uno and the CH32V003 (no heap, no floating point). The slots
-/// themselves run only on a chip: builds for each chip, runs in the simulators and on a board come later.
+/// How it is tested: on .NET, its CRC against the datasheet's and Application Note 27's values, and <see cref="Next"/>
+/// over a bus of simulated devices (several, two that differ only in their serial number's last bit, none, one that
+/// leaves the bus halfway, one with a wrong CRC); a PC test that checks and lowers it in a program as
+/// <c>chipsharp check</c> and <c>build</c> do for the Uno and the CH32V003 (no heap, no floating point); builds and sizes
+/// for each chip; and in the simulators of the seven chips, its reset, write and read slots timed from the pin log and a
+/// presence pulse driven on a schedule (<c>--input</c>) seen. No simulator has a 1-Wire device that answers each slot:
+/// a real bus on a board is the first run of a search and a device's data.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="Pin.Low"/>, <see cref="Pin.Release"/>, <see cref="Pin.Read"/>, <see cref="Interrupts"/>,
@@ -117,12 +120,12 @@ public struct OneWire : IOneWireBus
     private const int PresenceMicroseconds = 240;      // how long after the release it looks for a presence pulse
     private const int SlotMicroseconds = 60;           // a slot's length, at least, and a write 0's low
     private const int RecoveryMicroseconds = 5;        // between slots: at least 1 us
-    private const int LowMicroseconds = 3;             // a write 1's or a read slot's low: 1 to 15 us
-    private const int ReadMicroseconds = 6;            // a read slot's release to its read: by 15 us from its start
+    private const int ReadMicroseconds = 6;            // a read slot's release to its read (its low half of it, 1 to
+                                                       // 15 us; the read at the latest twice it from the fall, by 15 us)
 
     private readonly byte _pin;            // the pin + 1, so that 0 (default) is no pin
-    private byte _low;                     // calls of Pin.Read in about LowMicroseconds, as the last Reset counted them
-    private byte _read;                    // and in about ReadMicroseconds
+    private byte _low;                     // calls of Pin.Read in about 3 us, as the last Reset counted them
+    private byte _read;                    // and in about 6 us, no later than about 12 us from a slot's fall
 
     /// <summary>The bus on <paramref name="pin"/>: lets the line go (an input with the pull-up).</summary>
     public OneWire(int pin)
@@ -165,9 +168,15 @@ public struct OneWire : IOneWireBus
         }
         while ((calls & 15) != 0 || Stopwatch.GetTimestamp() - start < ResetMicroseconds);
 
+        // the counts while the line is still low, with one division (some hundred microseconds on the STM8S103, which
+        // after the release would pass a device's presence pulse by: it may end 75 us after it): calls in the 6 us from
+        // a slot's release to its read, in its 3 us of low (half), and in the 12 us from its fall to its read at the
+        // latest (twice, less the slot's own three calls: Low, Release, Read)
+        var read = calls / (ResetMicroseconds / ReadMicroseconds);
+        _low = Count(read >> 1);
+        var latest = 2 * read - 3 - _low;
+        _read = Count(read < latest ? read : latest);
         Pin.Release(pin);
-        _low = Scaled(calls, LowMicroseconds);
-        _read = Scaled(calls, ReadMicroseconds);
 
         // the presence pulse: a look after the line has risen, for 240 us; then the rest of the 480 us high
         Stretch(pin, _read);
@@ -199,7 +208,11 @@ public struct OneWire : IOneWireBus
         Pin.Low(pin);
         if (bit)
         {
-            Stretch(pin, _low);
+            if (_low != 0)
+            {
+                Stretch(pin, _low);
+            }
+
             Pin.Release(pin);
             Interrupts.Restore(state);
             Timing.DelayMicroseconds(SlotMicroseconds);
@@ -222,9 +235,19 @@ public struct OneWire : IOneWireBus
         var pin = _pin - 1;
         var state = Interrupts.Off();
         Pin.Low(pin);
-        Stretch(pin, _low);
+
+        // no call at all where the counts are 0 (the Uno, the STM8S103): a call costs microseconds there, of the 15
+        if (_low != 0)
+        {
+            Stretch(pin, _low);
+        }
+
         Pin.Release(pin);
-        Stretch(pin, _read);
+        if (_read != 0)
+        {
+            Stretch(pin, _read);
+        }
+
         var bit = Pin.Read(pin);
         Interrupts.Restore(state);
         Timing.DelayMicroseconds(SlotMicroseconds - RecoveryMicroseconds);
@@ -373,14 +396,8 @@ public struct OneWire : IOneWireBus
     /// <summary>The family of <paramref name="rom"/>, its byte 0: 0x28 for a DS18B20.</summary>
     public static int Family(ulong rom) => (int)(rom & 0xFF);
 
-    /// <summary>
-    /// Calls of Pin.Read in <paramref name="microseconds"/>, from those that fit the reset's 480 us: 255 at most.
-    /// </summary>
-    private static byte Scaled(int calls, int microseconds)
-    {
-        var scaled = calls * microseconds / ResetMicroseconds;
-        return scaled < 255 ? (byte)scaled : (byte)255;
-    }
+    /// <summary>A count of calls as a byte: 0 to 255.</summary>
+    private static byte Count(int calls) => calls <= 0 ? (byte)0 : calls < 255 ? (byte)calls : (byte)255;
 
     /// <summary>Spends the time of <paramref name="calls"/> calls of Pin.Read: a slot's short times.</summary>
     private static void Stretch(int pin, int calls)
