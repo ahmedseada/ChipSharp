@@ -319,7 +319,12 @@ public sealed class XtensaImageTests : IDisposable
         Assert.Contains(Check(Image(esp32, 0x3FFB0010, With(esp32, copied32)), esp32), m => m.Contains("entry point 0x3ffb0010", StringComparison.Ordinal));
         Assert.Contains("mismatch chip ID, expected 0, found 9", Check(Image(s3, 0x40080000, [.. good32.Segments]), esp32));
         var newer = new EspImage { ChipId = 0, Entry = 0x40080000, MinRevisionFull = 300, Segments = good32.Segments };
-        Assert.Contains(Check(newer, esp32), m => m.StartsWith("chip revision check failed: the image needs chip revision >= v3.0", StringComparison.Ordinal));
+        // in the bootloader's words, for each revision below it (XtensaBootloaderTests sees the real one say it)
+        Assert.Contains("chip revision check failed. Required >= v3.0, found v0.0.", Check(newer, esp32));
+        Assert.Contains("chip revision check failed. Required >= v3.0, found v2.0.", Check(newer, esp32));
+        Assert.DoesNotContain(Check(newer, esp32), m => m.Contains("found v3.0", StringComparison.Ordinal));
+        var older = new EspImage { ChipId = 0, Entry = 0x40080000, MaxRevisionFull = 99, Segments = good32.Segments };
+        Assert.Contains("chip revision check failed. Required <= v0.99, found v1.0.", Check(older, esp32));
     }
     [Fact]
     public void A_program_over_the_bootloaders_RAM_cannot_be_an_app_but_is_a_ROM_direct_image()
