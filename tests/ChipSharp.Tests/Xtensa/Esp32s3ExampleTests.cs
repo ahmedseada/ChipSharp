@@ -219,7 +219,7 @@ public sealed partial class Esp32s3ExampleTests(ITestOutputHelper output) : IDis
         var times = run.Times("USB: servo");
         Assert.InRange(times[2] - times[1], 299, 302);
 
-        // the pin's measured pulses: 50 Hz, from 1 ms up to 2 ms (14 bits: a count is 1.22 us)
+        // the pin's measured pulses: 50 Hz, from 1 ms up to 2 ms (13 bits: a count is 2.44 us)
         var pulses = run.After("GPIO6 PWM").Select(line => PulseLine().Match(line)).Where(m => m.Success).ToList();
         Assert.NotEmpty(pulses);
         Assert.All(pulses, m => Assert.InRange(double.Parse(m.Groups["hz"].Value, CultureInfo.InvariantCulture), 49.9, 50.2));

@@ -268,18 +268,21 @@ static inline void esp_spi_clock(int bus)
 }
 
 // The LEDC (0x60019000): 8 low-speed channels (SOC_LEDC_CHANNEL_NUM), their GPIO matrix signals LEDC_LS_SIG_OUT0-7, 73
-// to 80; a timer's resolution up to 14 bits (SOC_LEDC_TIMER_BIT_WIDTH), its CONF's fields (DUTY_RES 0-3, CLK_DIV 4-21,
-// PAUSE 22, RST 23, TICK_SEL 24, PARA_UP 25: the SVD). The timers' source is LEDC_CONF's APB_CLK_SEL (ledc_ll.h
+// to 80; a timer's counter has up to 14 bits (SOC_LEDC_TIMER_BIT_WIDTH), its CONF's fields (DUTY_RES 0-3, CLK_DIV 4-21,
+// PAUSE 22, RST 23, TICK_SEL 24, PARA_UP 25: the SVD). A duty of 100% (2^DUTY_RES) is broken at the widest resolution, 14
+// bits, on the S3 (ESP-IDF's ledc.c, ledc_set_duty_and_update: "due to a hardware bug, 100% duty cycle (i.e. 2**duty_res)
+// is not reachable when the binded timer selects the maximum duty resolution"; the ESP32's runtime keeps to 19 of its 20
+// bits for the same bug), so the runtime takes 13 at most. The timers' source is LEDC_CONF's APB_CLK_SEL (ledc_ll.h
 // ledc_ll_set_slow_clk_sel: 1 APB_CLK, 2 RC_FAST, 3 XTAL; a timer's TICK_SEL 0 takes it): the crystal, 40 MHz, as APB
-// would be 40 MHz only while the CPU runs on the crystal and RC_FAST is not exact (about 17.5 MHz). The crystal makes 3 Hz
-// (40 MHz over the divider's most, 1024, and 2^14, is 2.4 Hz; ESP-IDF's LEDC_TIMER_DIV_NUM_MAX 0x3FFFF) to 1 MHz (5 bits)
+// would be 40 MHz only while the CPU runs on the crystal and RC_FAST is not exact (about 17.5 MHz). The crystal makes 5 Hz
+// (40 MHz over the divider's most, 1024, and 2^13, is 4.8 Hz; ESP-IDF's LEDC_TIMER_DIV_NUM_MAX 0x3FFFF) to 1 MHz (5 bits)
 #define ESP_LEDC_CHANNELS 8
 #define ESP_LEDC_CHANNELS_TEXT "8"
 #define ESP_LEDC_SIGNAL0 73u
-#define ESP_LEDC_MAX_RESOLUTION 14u
-#define ESP_LEDC_FREQUENCY_MIN 3
+#define ESP_LEDC_MAX_RESOLUTION 13u
+#define ESP_LEDC_FREQUENCY_MIN 5
 #define ESP_LEDC_FREQUENCY_MAX 1000000
-#define ESP_LEDC_FREQUENCIES_TEXT "3 Hz to 1000000 Hz"
+#define ESP_LEDC_FREQUENCIES_TEXT "5 Hz to 1000000 Hz"
 #define ESP_LEDC_TIMER_DUTY_RES_POS LEDC_TIMER0_CONF_DUTY_RES_POS
 #define ESP_LEDC_TIMER_CLK_DIV_POS LEDC_TIMER0_CONF_CLK_DIV_POS
 #define ESP_LEDC_TIMER_PAUSE LEDC_TIMER0_CONF_PAUSE_MASK

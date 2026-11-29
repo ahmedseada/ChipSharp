@@ -48,7 +48,8 @@
 // the filter on and a threshold of 7, ESP-IDF's default glitch_ignore_cnt), so a half period of h cycles is LOW h - 1 and
 // HIGH h - 13 (i2c_ll_master_set_bus_timing); h is rounded up, so the clock is the nearest at or below the one asked for
 // (exact for 100000 and 400000: 200 and 50 cycles). SDA's hold and sample points half of h, the start and stop setups and
-// holds h. The SDA filter on too (the same threshold).
+// holds h, each at most 1023 cycles, as those registers have 10 bits (the stop hold 14). The SDA filter on too (the same
+// threshold).
 //
 // A bus, pin or frequency the chip does not have, an address of more than 7 bits, or a bus that is not open stop the
 // program with a message (chipsharp_hardware_failure, esp32_failures.c).
@@ -60,6 +61,7 @@
 #define BUS_COUNT 2
 #define FREQUENCY_MIN 1221           // a half period of 16383 APB cycles (14 bits)
 #define FREQUENCY_MAX 1000000
+#define TIMING_MAX 1023u             // the 10-bit setup, hold and sample fields' most (start_controller)
 #define HIGHEST_ADDRESS 127
 #define FIFO_SIZE 32u                // SOC_I2C_FIFO_LEN
 #define FILTER_THRESHOLD 7u          // i2c_master.c's default glitch_ignore_cnt
@@ -185,11 +187,15 @@ static void start_controller(chipsharp_i32 bus)
     I2C_REG(base, SDA_FILTER_CFG) = I2C0_SCL_FILTER_CFG_SCL_FILTER_EN_MASK | FILTER_THRESHOLD;
     I2C_REG(base, SCL_LOW_PERIOD) = half - 1u;
     I2C_REG(base, SCL_HIGH_PERIOD) = half - (6u + FILTER_THRESHOLD);
-    I2C_REG(base, SDA_HOLD) = half / 2u;
-    I2C_REG(base, SDA_SAMPLE) = half / 2u;
-    I2C_REG(base, SCL_RSTART_SETUP) = half;
-    I2C_REG(base, SCL_STOP_SETUP) = half;
-    I2C_REG(base, SCL_START_HOLD) = half;
+    // SDA_HOLD, SDA_SAMPLE, SCL_RSTART_SETUP, SCL_STOP_SETUP and SCL_START_HOLD have 10 bits (the SVD; ESP-IDF's
+    // i2c_struct.h for the ESP32, time:10), SCL_STOP_HOLD 14: below 19551 Hz half a clock is more than 1023 cycles, which
+    // those fields would wrap to a few, so they take 1023 (25.6 us, past I2C's 4.7 us setup and 4 us hold times at any
+    // speed, and inside the half clock, so SDA is still sampled while SCL is high)
+    I2C_REG(base, SDA_HOLD) = half / 2u > TIMING_MAX ? TIMING_MAX : half / 2u;
+    I2C_REG(base, SDA_SAMPLE) = half / 2u > TIMING_MAX ? TIMING_MAX : half / 2u;
+    I2C_REG(base, SCL_RSTART_SETUP) = half > TIMING_MAX ? TIMING_MAX : half;
+    I2C_REG(base, SCL_STOP_SETUP) = half > TIMING_MAX ? TIMING_MAX : half;
+    I2C_REG(base, SCL_START_HOLD) = half > TIMING_MAX ? TIMING_MAX : half;
     I2C_REG(base, SCL_STOP_HOLD) = half;
     I2C_REG(base, TO) = half * 20u; // ten bus clocks
     I2C_REG(base, FIFO_CONF) = I2C0_FIFO_CONF_TX_FIFO_RST_MASK | I2C0_FIFO_CONF_RX_FIFO_RST_MASK;

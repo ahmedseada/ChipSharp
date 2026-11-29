@@ -151,22 +151,58 @@ public sealed class Esp32s3PeripheralTests : IDisposable
         Assert.True(run.ExitCode == 3, run.ToString());
         Assert.Contains(run.After("GPIO1 PWM"), line => line.Contains("1000.00 Hz, duty 50.00%", StringComparison.Ordinal));
         Assert.Contains(run.After("GPIO5 PWM"), line => line.Contains("steady high", StringComparison.Ordinal));
-        // 50 Hz at 14 bits: a count is 1.2207 us, and 1500 us is 1229 of them, 1500.24 us
+        // 50 Hz at 13 bits (the most: 100% duty is broken at the counter's 14 on the S3): a count is 2.4414 us, and 1500 us
+        // is 614 of them, 1499.02 us
         var servo = run.After("GPIO9 PWM").First(line => line.Contains("50.00 Hz", StringComparison.Ordinal));
         var high = double.Parse(servo[(servo.IndexOf('(') + 1)..servo.IndexOf(" us high", StringComparison.Ordinal)],
             CultureInfo.InvariantCulture);
-        Assert.InRange(high, 1499.5, 1501);
+        Assert.InRange(high, 1498.5, 1499.5);
         Assert.StartsWith("Unhandled exception. System.InvalidOperationException: The ESP32-S3 has 8 PWM outputs (LEDC " +
             "channels), and all are in use: stop one with Pwm.Stop before starting GPIO 3.", Encoding.ASCII.GetString(run.SerialOf("USB")));
     }
 
+    /// <summary>
+    /// A duty of 100% (2^DUTY_RES) is broken on the S3's LEDC at the counter's widest resolution, 14 bits (ESP-IDF's
+    /// ledc.c, ledc_set_duty_and_update: "due to a hardware bug, 100% duty cycle (i.e. 2**duty_res) is not reachable when
+    /// the binded timer selects the maximum duty resolution"), so no timer takes more than 13: the lowest frequency, a
+    /// servo's 50 Hz and 1 kHz, each at 100%, as the program reads the timers' DUTY_RES and the channels' duty back.
+    /// </summary>
     [XtensaFact]
-    public void A_fifth_frequency_is_refused_and_3_Hz_is_the_lowest()
+    public void A_full_duty_never_runs_at_the_LEDCs_widest_resolution_whose_100_percent_is_broken()
+    {
+        var image = Build("PwmFull", """
+            using System;
+            using ChipSharp.Hardware;
+
+            int[] hertz = [5, 50, 1000];
+            for (var output = 0; output < hertz.Length; output++)
+            {
+                Pwm.Output(output + 1, hertz[output]);
+                Pwm.Duty(output + 1, 1.0);
+            }
+
+            for (var output = 0; output < hertz.Length; output++)
+            {
+                // LEDC_TIMERx_CONF (0x600190a0 + 8x): DUTY_RES, bits 0-3; LEDC_CHn_DUTY (0x60019008 + 0x14n): the duty << 4
+                var bits = Registers.Read(0x600190a0u + 8u * (uint)output) & 0xfu;
+                var duty = Registers.Read(0x60019008u + 0x14u * (uint)output) >> 4;
+                Console.WriteLine($"{hertz[output]} Hz: {bits} bits, duty {duty}");
+            }
+            """);
+
+        var run = Simulation.Run(new SimulationOptions { Chip = "esp32s3", Image = image, Milliseconds = 50 });
+
+        Assert.Equal("5 Hz: 13 bits, duty 8192\r\n50 Hz: 13 bits, duty 8192\r\n1000 Hz: 13 bits, duty 8192\r\n",
+            Encoding.ASCII.GetString(run.SerialOf("USB")));
+    }
+
+    [XtensaFact]
+    public void A_fifth_frequency_is_refused_and_5_Hz_is_the_lowest()
     {
         var image = Build("PwmFive", """
             using ChipSharp.Hardware;
 
-            Pwm.Output(1, 3);
+            Pwm.Output(1, 5);
             Pwm.PulseMicroseconds(1, 100000);
             Timing.DelayMilliseconds(700);
             Pwm.Output(2, 1000);
@@ -178,7 +214,7 @@ public sealed class Esp32s3PeripheralTests : IDisposable
         var run = Simulation.Run(new SimulationOptions { Chip = "esp32s3", Image = image, Milliseconds = 1000 });
 
         Assert.True(run.ExitCode == 3, run.ToString());
-        Assert.Contains(run.After("GPIO1 PWM"), line => line.Contains("3.00 Hz", StringComparison.Ordinal));
+        Assert.Contains(run.After("GPIO1 PWM"), line => line.Contains("5.00 Hz", StringComparison.Ordinal));
         Assert.StartsWith("Unhandled exception. System.InvalidOperationException: The ESP32-S3 has 4 PWM timers, one for each " +
             "frequency, and all are in use at other frequencies than 8000 Hz", Encoding.ASCII.GetString(run.SerialOf("USB")));
     }
@@ -331,12 +367,12 @@ public sealed class Esp32s3PeripheralTests : IDisposable
             Uart.Open(2, tx: 17, rx: 18, baud: 5_000_000);
             Adc.Input(21);                                         // no ADC channel
             Adc.Input(20);                                         // the USB port's D+
-            Pwm.Output(4, 2);
+            Pwm.Output(4, 4);
             Pwm.Output(35, 1000);                                  // the module's PSRAM
             """);
         foreach (var expected in (string[])["GPIO 19 is not an SDA pin of I2C bus 0", "I2C bus 2", "an SPI clock of 40000000 Hz",
             "SPI bus 2", "UART1's TX", "UART0's TX", "UART3", "5000000 baud", "21 cannot be an analog input",
-            "20 cannot be an analog input", "2 Hz", "35"])
+            "20 cannot be an analog input", "4 Hz", "35"])
         {
             Assert.True(refused.Contains(expected, StringComparison.Ordinal), $"no \"{expected}\" in:\n{refused}");
         }
@@ -353,7 +389,7 @@ public sealed class Esp32s3PeripheralTests : IDisposable
             Uart.Open(2, tx: 45, rx: 46, baud: 2_500_000);
             Adc.Input(1);
             Adc.Input(18);
-            Pwm.Output(48, 3);
+            Pwm.Output(48, 5);
             Pwm.Output(38, 1_000_000);
             var celsius = Adc.Temperature();
             """);

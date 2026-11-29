@@ -6,7 +6,7 @@
 //     status      says what the LED does, and how many commands have come
 //     anything else is answered with what was typed
 //
-// The console is on both USB-C ports: what the program writes goes to the chip's own USB Serial/JTAG port (the one
+// The console is on both Micro-USB ports: what the program writes goes to the chip's own USB Serial/JTAG port (the one
 // marked "USB") and to UART0 at 115200 baud (the one marked "UART", the board's USB-to-UART bridge), and Console.Read
 // takes the next byte of whichever has one. Each shows up as a serial port (COM6, /dev/ttyACM0 for USB; COM7,
 // /dev/ttyUSB0 for UART): open either in a terminal (on USB the baud rate does not matter, on UART it is 115200, 8N1).

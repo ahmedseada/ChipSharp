@@ -18,8 +18,8 @@
 // Wiring on the ESP32-C5-DevKitC-1 (pins labelled by their GPIO number), both parts on I2C bus 0 (diagram.json has it
 // for Wokwi: a wokwi-lcd1602 with "pins": "i2c" and a wokwi-ds1307):
 //   SDA to 4, SCL to 5, VCC to 5V, GND to GND (the DS1307 module wants 5 V; a module's I2C lines are pulled up to its
-//   supply, which must not be 5 V for the C5's 3.3 V pins: take modules whose pull-ups go to 3V3, or power them from
-//   3V3 if they work on it)
+//   supply, which must not be 5 V for the C5's 3.3 V pins: put an I2C level shifter between them and the pins, or take
+//   modules whose pull-ups go to 3V3; the DS1307 itself needs 4.5 to 5.5 V, so it cannot simply run from 3V3)
 // 4 and 5 are the JTAG pins MTCK and MTDO, free while JTAG is on USB (its default). I2c.Open turns the pins' pull-ups on.
 //
 // Build it with ChipSharp for the target "esp32c5-devkitc", then flash it through either USB-C port (see the README):

@@ -11,7 +11,7 @@
 // before the other lane's turn; one set of three lights shows the active lane's light, and the console says which lane
 // that is. A press of the button (a pedestrian asking to cross) ends the current green at once: the lane goes to
 // yellow, and the turn goes on with what is left of it. The heartbeat LED blinks once a second from the timer event,
-// whatever the main loop is doing. On the console (both USB-C ports: "USB", the chip's USB Serial/JTAG, and "UART",
+// whatever the main loop is doing. On the console (both Micro-USB ports: "USB", the chip's USB Serial/JTAG, and "UART",
 // UART0 at 115200 baud), every second:
 //   road : 1
 //       green 4

@@ -10,13 +10,13 @@
 //
 // One set of three lights shows the active lane's light (green, yellow, red, like a real traffic light: red on top);
 // the LCD and the console say which lane that is. The LCD shows the step's seconds, and one 7-segment display
-// counts the whole turn down (8 7 6 5 4 3 2 1). The button cuts a green short; the console is on both USB-C ports
+// counts the whole turn down (8 7 6 5 4 3 2 1). The button cuts a green short; the console is on both Micro-USB ports
 // ("USB", the chip's USB Serial/JTAG, and "UART", UART0 at 115200 baud). Without an LCD connected, Lcd.Open returns
 // false and the traffic light runs without it. The LCD (Lcd) and the 7-segment display (SevenSegment: no digit table in
 // this program) come from ChipSharp.Components, the parts you connect to a chip; Pin, Timing and I2c from
 // ChipSharp.Hardware.
 //
-// Wiring on the ESP32-S3-DevKitC-1 (pins labelled by their GPIO number). 14 pins are needed and the board leaves 20
+// Wiring on the ESP32-S3-DevKitC-1 (pins labelled by their GPIO number). 14 pins are needed and the board leaves 19
 // plain ones (1, 2, 4-18, 21 and 47), so every one is a plain pin, all on the header that starts with 3V3, 3V3, RST:
 //   lights      red 6, yellow 8, green 9 (each LED's anode through 220 ohm, the cathode to GND): the C5's pins
 //   button      between 10 and 3V3 (Pull.Down: the pin reads low until it is pressed): the C5's pin

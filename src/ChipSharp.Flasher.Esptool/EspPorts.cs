@@ -50,7 +50,7 @@ public sealed record EspBoard(string Chip, string Board, IReadOnlyList<(string N
     /// </summary>
     public static EspBoard Esp32s3 { get; } = new("esp32s3", "ESP32-S3-DevKitC-1",
         [("USB Serial/JTAG", UsbSerialJtag), ("USB-to-UART bridge", Bridges)],
-        "Plug the board in by USB: either USB-C port of the ESP32-S3-DevKitC-1 works, the one marked \"USB\" (the chip's " +
+        "Plug the board in by USB: either Micro-USB port of the ESP32-S3-DevKitC-1 works, the one marked \"USB\" (the chip's " +
         "own USB Serial/JTAG) or the one marked \"UART\" (a USB-to-UART bridge, which needs its driver: Silicon Labs' " +
         "CP210x)", "RST");
 

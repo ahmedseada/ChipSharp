@@ -151,7 +151,7 @@
   "uart": { "baud": [39, 5000000] },
   // the I2C and SPI controllers: the clocks they make from the APB's 40 MHz, lowest and highest, in hertz, and the pins
   // each bus can use through the GPIO matrix (bus 0 and bus 1 each: I2C0 and I2C1; SPI2 and SPI3, whose own IO MUX pins,
-  // SPI2's 14, 13 and 12 and SPI3's 18, 23 and 19, are the ones that run at 40 MHz: through the matrix 20 MHz is the most,
+  // SPI2's 14, 13 and 12 and SPI3's 18, 23 and 19, are the ones that run at 40 MHz: through the matrix 13.3 MHz is the most with an rx pin, 20 MHz without,
   // esp32_spi.c). The board's tables narrow the pins; chipsharp check holds the constants of I2c.Open and Spi.Open to them
   "i2c": {
     "frequency": [1221, 1000000],

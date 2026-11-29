@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using ChipSharp.Abstractions;
+using ChipSharp.Build;
 using ChipSharp.Image.Esp;
 using ChipSharp.Tests.Esp32c5;
 using ChipSharp.Tests.Support;
@@ -100,6 +101,92 @@ public sealed class XtensaBootloaderTests : IDisposable
         Assert.Equal(2, app.Segments.Count(s => test.Chip.IsMapped(s.Address)));
         var loaded = printed.IndexOf("boot: Loaded app from partition at offset 0x10000", StringComparison.Ordinal);
         Assert.True(loaded >= 0 && printed.IndexOf(message, StringComparison.Ordinal) > loaded, printed);
+    }
+
+    /// <summary>
+    /// A C# program as a board's build makes it: 16 KB blocks filling most of the heap (the S3's heap and stack are where
+    /// ESP-IDF's bootloader ran from: 0x3fcd8700-0x3fce9700), every byte checked, a deep recursion with a local array on
+    /// each level, a DateTime and its format string, a delay.
+    /// </summary>
+    private static string HeapProgram(int blocks) => $$"""
+        using System;
+        using ChipSharp.Hardware;
+
+        const int count = {{blocks}};
+        var blocks = new byte[count][];
+        for (var i = 0; i < count; i++)
+        {
+            var block = new byte[16 * 1024];
+            for (var j = 0; j < block.Length; j++)
+            {
+                block[j] = (byte)(i * 31 + j * 7);
+            }
+
+            blocks[i] = block;
+        }
+
+        var bad = 0;
+        for (var i = 0; i < count; i++)
+        {
+            for (var j = 0; j < blocks[i].Length; j++)
+            {
+                bad += blocks[i][j] == (byte)(i * 31 + j * 7) ? 0 : 1;
+            }
+        }
+
+        Timing.DelayMilliseconds(10);
+        Console.WriteLine($"heap: {count} blocks of 16 KB, {bad} bad bytes");
+        Console.WriteLine($"stack: {Deep(60)}");
+        Console.WriteLine(new DateTime(2026, 11, 29, 18, 5, 9).ToString("ddd dd MMM yyyy HH:mm:ss"));
+        Console.WriteLine("done");
+
+        static int Deep(int n)
+        {
+            Span<int> local = stackalloc int[32];
+            for (var i = 0; i < local.Length; i++)
+            {
+                local[i] = n + i;
+            }
+
+            return n == 0 ? local[5] : Deep(n - 1) + local[n % 32] - n;
+        }
+        """;
+
+    [XtensaBootloaderTheory]
+    [InlineData("esp32", "esp32-devkitc", 6)]
+    [InlineData("esp32s3", "esp32s3-devkitc", 14)]
+    public void A_board_builds_app_that_fills_its_heap_runs_behind_both_ESP_IDF_bootloaders_in_QEMU(string chip, string board, int blocks)
+    {
+        var test = XtensaTestChip.Named(chip);
+        var dll = Path.Combine(_scratch, "dll", "XtHeap.dll");
+        Directory.CreateDirectory(Path.GetDirectoryName(dll)!);
+        File.WriteAllBytes(dll, CSharpCompiler.Compile([HeapProgram(blocks)], [typeof(ChipSharp.Hardware.Pin).Assembly.Location], "XtHeap"));
+        var build = ChipSharpBuilder.Build(dll, new BuildOptions
+        {
+            Target = board,
+            TargetsFolder = Path.Combine(AppContext.BaseDirectory, "targets"),
+            OutputFolder = Path.Combine(_scratch, board),
+        });
+        Assert.Equal([], EspIdfBootloaderRules.Check(File.ReadAllBytes(build.OutputPath), test.Chip));
+        var expected = string.Join("\r\n", $"heap: {blocks} blocks of 16 KB, 0 bad bytes", "stack: 907", "Sun 29 Nov 2026 18:05:09",
+            "done");
+
+        foreach (var bootloader in IdfBootloader.All)
+        {
+            var flash = Path.Combine(_scratch, $"{chip}-{bootloader.Name}.bin");
+            var tool = EsptoolTheoryAttribute.Tool!;
+            var (exitCode, said) = XtensaImageTools.Run(tool.Path, [.. tool.Prefix, "--chip", chip, "merge-bin", "-o", flash,
+                "--pad-to-size", test.FlashSize, "--flash-mode", "dio", "--flash-freq", test.FlashFreq, "--flash-size", test.FlashSize,
+                EspChip.Offset(test.Chip.RomBootOffset), bootloader.File(chip), "0x8000", XtensaImageTools.PartitionTable,
+                "0x10000", build.OutputPath]);
+            Assert.True(exitCode == 0, $"esptool merge-bin: {said}");
+
+            var printed = XtensaImageTools.Boot(chip, flash, "done", "E (", "Unhandled");
+
+            // the bootloader refused nothing and started the program, which used all of that memory as it should
+            Assert.DoesNotContain("E (", printed, StringComparison.Ordinal);
+            Assert.True(printed.Contains(expected, StringComparison.Ordinal), $"{bootloader.Name}:\n{printed}");
+        }
     }
 
     [XtensaBootloaderTheory]

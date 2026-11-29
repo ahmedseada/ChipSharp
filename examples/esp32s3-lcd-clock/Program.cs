@@ -9,7 +9,7 @@
 // reads the DS1307 once, at start-up, and starts the chip's own clock from it (Clock.Start): from then on
 // DateTime.Now is that time plus what SYSTIMER has counted since, so the DS1307 is not read again. A DS1307 that does
 // not answer or does not run (a new one is halted) is set to a date to start from, and starts. On the console (both
-// USB-C ports: "USB", the chip's USB Serial/JTAG, and "UART", UART0 at 115200 baud) it says where the time came from.
+// Micro-USB ports: "USB", the chip's USB Serial/JTAG, and "UART", UART0 at 115200 baud) it says where the time came from.
 //
 // It is examples\esp32c5-lcd-clock as it is, pins and all, but for its comments: the S3 has a heap, so DateTime and its
 // format strings are used as on a PC (examples\uno-lcd-clock, the Uno's version, writes into a span instead). The
@@ -18,8 +18,8 @@
 // Wiring on the ESP32-S3-DevKitC-1 (pins labelled by their GPIO number), both parts on I2C bus 0 (diagram.json has it
 // for Wokwi: a wokwi-lcd1602 with "pins": "i2c" and a wokwi-ds1307):
 //   SDA to 4, SCL to 5, VCC to 5V, GND to GND (the DS1307 module wants 5 V; a module's I2C lines are pulled up to its
-//   supply, which must not be 5 V for the S3's 3.3 V pins: take modules whose pull-ups go to 3V3, or power them from
-//   3V3 if they work on it)
+//   supply, which must not be 5 V for the S3's 3.3 V pins: put an I2C level shifter between them and the pins, or take
+//   modules whose pull-ups go to 3V3; the DS1307 itself needs 4.5 to 5.5 V, so it cannot simply run from 3V3)
 // 4 and 5 are plain pins (the ESP32-C5's clock uses them too), which I2C0 reaches through the GPIO matrix. I2c.Open
 // turns the pins' pull-ups on (weak: the modules' own resistors are the bus's).
 //

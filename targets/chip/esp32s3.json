@@ -132,9 +132,10 @@
     "adc": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
     "pwm": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48]
   },
-  // the PWM frequencies the LEDC's timers make from the 40 MHz crystal (espressif_pwm.c with esp32s3_chip.h: 3 Hz, the
-  // crystal over the divider's most and 2^14, to 1 MHz); chipsharp check refuses a constant frequency outside them
-  "pwm": { "frequency": [3, 1000000] },
+  // the PWM frequencies the LEDC's timers make from the 40 MHz crystal (espressif_pwm.c with esp32s3_chip.h: 5 Hz, the
+  // crystal over the divider's most and 2^13, to 1 MHz: 13 bits at most, as 100% duty is broken at the counter's 14 on the
+  // S3); chipsharp check refuses a constant frequency outside them
+  "pwm": { "frequency": [5, 1000000] },
   // the speeds the UARTs make from the crystal (esp32s3_serial.c: BAUD_MIN to BAUD_MAX)
   "uart": { "baud": [100, 2500000] },
   // the I2C and SPI controllers: the clocks they make, lowest and highest, in hertz (from the 40 MHz crystal), and the pins

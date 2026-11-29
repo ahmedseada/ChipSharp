@@ -63,7 +63,7 @@ public sealed class EsptoolXtensaFlasherTests : IDisposable
         Assert.Equal("COM6", EspPorts.Choose([Bluetooth, Cp2102n, Jtag], EspBoard.Esp32s3));
         Assert.Equal("COM8", EspPorts.Choose([Bluetooth, Cp2102n], EspBoard.Esp32s3));
         Assert.StartsWith("None of the serial ports looks like an ESP32-S3 board's: COM3 (Standard Serial over Bluetooth link). Plug the " +
-            "board in by USB: either USB-C port of the ESP32-S3-DevKitC-1 works", Assert.Throws<ChipSharpException>(() =>
+            "board in by USB: either Micro-USB port of the ESP32-S3-DevKitC-1 works", Assert.Throws<ChipSharpException>(() =>
                 EspPorts.Choose([Bluetooth], EspBoard.Esp32s3)).Message);
         Assert.Same(EspBoard.Esp32s3, EspBoard.For("ESP32S3"));
         Assert.Equal(["RESET", "EN", "RST"], EspBoard.All.Select(b => b.ResetButton));
