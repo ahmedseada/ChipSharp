@@ -44,10 +44,11 @@ internal sealed record XtensaRun(byte[] Output, SimulationResult Simulation, IRe
 /// <summary>
 /// Builds C# for the Xtensa boards (esp32-devkitc, esp32s3-devkitc) the whole way to the .elf, as <c>chipsharp build</c>
 /// does: Roslyn (with ChipSharp.Hardware referenced), the whole-program pass, IL to TIR, the llvm code generator for
-/// xtensa, the chip's runtime on the runtime "xtensa", Espressif's clang and ld.lld. The ESP32's runtime has its console
-/// (UART0); for a chip whose runtime has none yet (the ESP32-S3's, until its wave 1), a program that prints is built with
-/// the shared Console.Write and Console.WriteLine (chipsharp_console.c, chipsharp_float_text.c) and
-/// <see cref="ConsoleSink"/>, which keeps the text in RAM, for a target with "console" (<see cref="WithConsole"/>).
+/// xtensa, the chip's runtime on the runtime "xtensa", Espressif's clang and ld.lld. Both chips' runtimes have their
+/// console (the ESP32's on UART0, the ESP32-S3's on UART0 and its USB Serial/JTAG port, wave 1); for a runtime without
+/// one, a program that prints is built with the shared Console.Write and Console.WriteLine (chipsharp_console.c,
+/// chipsharp_float_text.c) and <see cref="ConsoleSink"/>, which keeps the text in RAM, for a target with "console"
+/// (<see cref="WithConsole"/>).
 /// </summary>
 internal static class XtensaBuild
 {
@@ -117,7 +118,7 @@ internal static class XtensaBuild
 
     /// <summary>
     /// The tests' console on UART0, for a run in Espressif's QEMU (the backend suite's esp32-devkitc+qemu and
-    /// esp32s3-devkitc+qemu, until the chips' runtimes have their console) and in chipsim, the same .elf in both: each
+    /// esp32s3-devkitc+qemu, for a runtime without a console) and in chipsim, the same .elf in both: each
     /// byte goes to UART0's FIFO once it has room (UART0 as the ROM leaves it, 115200 baud), and the bytes it still holds
     /// go out before the program stops, at its end and at the failure stop (whose BREAK ends a simulator's run), through
     /// the wrappers <see cref="QemuLinkFlags"/> put in the runtime's way.
@@ -254,7 +255,7 @@ internal static class XtensaBuild
     /// </summary>
     public static string? Heap(string board) => Board(board).HeapSize is not null ? null : board == "esp32s3-devkitc" ? "256K" : "128K";
 
-    /// <summary>Whether the runtime of <paramref name="board"/> has its own console (the ESP32's, on UART0).</summary>
+    /// <summary>Whether the runtime of <paramref name="board"/> has its own console (the ESP32's and the S3's).</summary>
     public static bool RuntimeHasConsole(string board)
     {
         var target = WithConsole(board);
@@ -324,7 +325,7 @@ internal static class XtensaBuild
         return new XtensaRun(inRam ? [.. text] : run.SerialOf("UART0"), run, called);
     }
 
-    /// <summary>Whether the chip's runtime has its console: it ships the shared Console.Write (the ESP32's, on UART0).</summary>
+    /// <summary>Whether the chip's runtime has its console: it ships the shared Console.Write (the ESP32's and the S3's).</summary>
     public static bool HasOwnConsole(IEnumerable<GeneratedFile> runtime) =>
         runtime.Any(file => file.FileName == "chipsharp_console.c");
 

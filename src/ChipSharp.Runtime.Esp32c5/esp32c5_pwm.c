@@ -20,10 +20,11 @@
 // the number of fade ranges 1, then DUTY_START and PARA_UP, which the channel takes over at the end of the period.
 //
 // A pin the chip does not have, a frequency it cannot make, a seventh output or a fifth frequency, and a pin used before
-// Pwm.Output stop the program with a message (chipsharp_hardware_failure, esp32c5_failures.c).
+// Pwm.Output stop the program with a message (chipsharp_hardware_failure, espressif_failures.c).
 
 #include "chipsharp_hardware.h"
 #include "esp32c5_chip.h"
+#include "espressif.h"
 #include "esp32c5_bus.h"
 
 #define CHANNELS 6
@@ -57,7 +58,7 @@ static unsigned int timer_users[TIMERS];    // the channels on it
 
 static void check_pin(chipsharp_i32 pin)
 {
-    if (pin < 0 || pin >= C5_PIN_COUNT)
+    if (pin < 0 || pin >= ESP_PIN_COUNT)
     {
         chipsharp_hardware_failure("System.ArgumentOutOfRangeException: The ESP32-C5 has no GPIO {0}: its pins are GPIO0 "
             "to GPIO28. (Parameter 'pin')", pin, 0, 0, 0);
@@ -70,7 +71,7 @@ static int channel_of(chipsharp_i32 pin)
     check_pin(pin);
     for (int channel = 0; channel < CHANNELS; channel++)
     {
-        if (started && channel_pin[channel] == pin && C5_GPIO_OUT_SEL(pin) == (unsigned int)channel)
+        if (started && channel_pin[channel] == pin && ESP_GPIO_OUT_SEL(pin) == (unsigned int)channel)
         {
             return channel;
         }
@@ -158,7 +159,7 @@ void ChipSharp_Runtime_PwmStop(chipsharp_i32 pin)
             continue;
         }
 
-        unsigned int enabled = c5_interrupts_off();
+        unsigned int enabled = esp_interrupts_off();
         // the signal off, idle low (ESP-IDF's ledc_stop), the pin an input as Pin.Input leaves it
         CHANNEL_REG(channel, CONF0) = (CHANNEL_REG(channel, CONF0) & ~(LEDC_CH0_CONF0_SIG_OUT_EN_CH_MASK
             | LEDC_CH0_CONF0_IDLE_LV_CH_MASK)) | LEDC_CH0_CONF0_PARA_UP_CH_MASK;
@@ -170,7 +171,7 @@ void ChipSharp_Runtime_PwmStop(chipsharp_i32 pin)
             timer_hertz[timer] = 0;
         }
 
-        c5_interrupts_back(enabled);
+        esp_interrupts_back(enabled);
         ChipSharp_Runtime_PinInput(pin);
         return;
     }
@@ -186,7 +187,7 @@ void ChipSharp_Runtime_PwmOutput(chipsharp_i32 pin, chipsharp_i32 frequency)
     }
 
     ChipSharp_Runtime_PwmStop(pin); // an output on this pin before starts afresh
-    unsigned int enabled = c5_interrupts_off();
+    unsigned int enabled = esp_interrupts_off();
     if (!started)
     {
         start_ledc();
@@ -229,7 +230,7 @@ void ChipSharp_Runtime_PwmOutput(chipsharp_i32 pin, chipsharp_i32 frequency)
 
     if (timer < 0 || channel < 0)
     {
-        c5_interrupts_back(enabled);
+        esp_interrupts_back(enabled);
         if (channel < 0)
         {
             chipsharp_hardware_failure("System.InvalidOperationException: The ESP32-C5 has 6 PWM outputs (LEDC channels), "
@@ -251,20 +252,20 @@ void ChipSharp_Runtime_PwmOutput(chipsharp_i32 pin, chipsharp_i32 frequency)
     channel_timer[channel] = (unsigned char)timer;
     CHANNEL_REG(channel, CONF0) = (unsigned int)timer; // timer_sel, the signal off, idle low
     set_duty(channel, 0);
-    c5_pad(pin, 0);
-    c5_open_drain(pin, 0);
-    c5_connect_output(pin, (unsigned int)channel);
-    c5_interrupts_back(enabled);
+    esp_pad(pin, 0);
+    esp_open_drain(pin, 0);
+    esp_connect_output(pin, (unsigned int)channel);
+    esp_interrupts_back(enabled);
 }
 
 // Sets the duty of pin's output, in counts of its timer, from 0 to 2^bits.
 static void level(chipsharp_i32 pin, unsigned int counts)
 {
     int channel = channel_of(pin);
-    unsigned int enabled = c5_interrupts_off();
+    unsigned int enabled = esp_interrupts_off();
     unsigned int full = 1u << timer_bits[channel_timer[channel]];
     set_duty(channel, counts > full ? full : counts);
-    c5_interrupts_back(enabled);
+    esp_interrupts_back(enabled);
 }
 
 void ChipSharp_Runtime_PwmDuty(chipsharp_i32 pin, chipsharp_f64 duty)

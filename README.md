@@ -165,7 +165,7 @@ new board is a few lines of JSON:
 | `esp32c5-devkitc` | Espressif ESP32-C5-DevKitC-1: ESP32-C5 (RISC-V, RV32IMAC, up to 240 MHz), 384 KB of SRAM, an RGB LED on GPIO 27; builds to a flashable `.bin` (see [ESP32-C5](#esp32-c5); inherits `esp32c5`, which inherits `riscv32`) |
 | `ch32v003-evt` | WCH's CH32V003 evaluation board (CH32V003F4P6-R0-1v1): CH32V003 (RISC-V, RV32EC, 48 MHz), 16 KB flash, 2 KB SRAM, no heap; builds to a `.bin` of its flash, which wlink writes through a WCH-LinkE (see [CH32V003](#ch32v003); inherits `ch32v003`, which inherits `riscv32e`, which inherits `riscv32`) |
 | `esp32-devkitc` | Espressif ESP32-DevKitC V4: ESP32 (two Xtensa LX6 cores, the program on core 0, 40 MHz as the ROM leaves it), 128 KB of IRAM and 192 KB of DRAM for the program, 4 MB flash; the start-up and the images, its runtime to come (see [ESP32 and ESP32-S3](#esp32-and-esp32-s3-xtensa); inherits `esp32`, which inherits `xtensa`) |
-| `esp32s3-devkitc` | Espressif ESP32-S3-DevKitC-1: ESP32-S3 (two Xtensa LX7 cores, 40 MHz as the ROM leaves it), 389.75 KB of SRAM for the program, 8 MB flash, an RGB LED on GPIO 38; the start-up and the images, its runtime to come (inherits `esp32s3`, which inherits `xtensa`) |
+| `esp32s3-devkitc` | Espressif ESP32-S3-DevKitC-1: ESP32-S3 (two Xtensa LX7 cores, the program on core 0, 40 MHz as the ROM leaves it), 389.75 KB of SRAM for the program (a 256 KB heap), 8 MB flash, an RGB LED on GPIO 38; pins, events, timers, the clock and the console on both USB-C ports (see [The ESP32-S3's runtime](#the-esp32-s3s-runtime); inherits `esp32s3`, which inherits `xtensa`) |
 | `rp2040`, `atmega328p`, `pfs154`, `stm8s103f3`, `esp32c5`, `ch32v003`, `esp32`, `esp32s3`, `armv6m`, `avr`, `pdk14`, `stm8`, `riscv32`, `riscv32e`, `xtensa`, `x86_64` | Chips and architectures, for target files to inherit; not built for directly |
 
 ```
@@ -1105,8 +1105,8 @@ runtime for the architecture (`xtensa`) and one for each chip (`esp32`, `esp32s3
 sources, the registers from Espressif's SVDs, and the shared ESP images and esptool flasher. Wave 0 was the targets,
 the toolchain and the start-up: a program builds to a linked `.elf` and the ESP images, and its start-up runs in
 Espressif's QEMU on both chips. Wave 1 brings the chips' runtimes: on the ESP32 the pins, the clock, the delays, the
-events, the console and the heap are there ([The ESP32's runtime](#the-esp32s-runtime)); on the ESP32-S3 a program can
-compute but not yet print or blink until its runtime's turn (`chipsharp check` refuses what needs them).
+events, the console and the heap ([The ESP32's runtime](#the-esp32s-runtime)); on the ESP32-S3 the same, on a peripheral
+layer it shares with the ESP32-C5 ([The ESP32-S3's runtime](#the-esp32-s3s-runtime)).
 
 - **The toolchain.** LLVM's own releases have no Xtensa, so these targets build with Espressif's LLVM (esp-clang, its
   esp-22.1.4 release; the target's `"clang.llvm"`): the clang toolchain takes its clang from the build's ClangPath option, else
@@ -1304,6 +1304,123 @@ Wokwi has a part for the board (`board-esp32-devkit-c-v4`), so each example has 
 on the serial monitor; they have **not been tried in Wokwi** (it needs an account). Upload the example's `Name.bin`,
 which Wokwi runs behind ESP-IDF's bootloader at `0x10000`, as Espressif's QEMU does ([ESP32-C5](#esp32-c5), the images'
 table). The servo and LCD clock examples come with the ESP32's PWM and I2C.
+
+### The ESP32-S3's runtime
+
+Wave 1's runtime (`src/ChipSharp.Runtime.Esp32s3`, on the `xtensa` runtime and the Espressif layer it shares with the
+ESP32-C5) gives an ESP32-S3-DevKitC-1 program the hardware contract's chip half: `Pin` (with pulls both ways), the pin
+and timer events, the delays, the clock (`Stopwatch`, `DateTime.Now`, `Environment.TickCount64`, `Clock.Start`),
+`Registers`, the console (`Console.Write`, `WriteLine`, `Read`, `ReadLine`, and the failures' messages), and the heap and
+garbage collector. Serial ports, I2C, SPI, the ADC and PWM come with wave 2 (`chipsharp check` refuses them now). The
+ESP32-C5's examples are portable C#, and their pins are free on this board too:
+
+```powershell
+cd examples\esp32c5-timer-blink
+dotnet build -c Release
+chipsharp build bin\Release\net10.0\Esp32c5TimerBlink.dll -t esp32s3-devkitc   # Name.rom.bin (0x0) and Name.bin (0x10000)
+chipsharp flash bin\Release\net10.0\Esp32c5TimerBlink.dll -t esp32s3-devkitc   # esptool writes Name.rom.bin at 0x0
+chipsim esp32s3 chipsharp-output\esp32s3-devkitc\Esp32c5TimerBlink.rom.bin --ms 2600
+```
+
+- **The console is on both USB-C ports.** What a program writes goes to the chip's own USB Serial/JTAG port (the port
+  marked **USB**, GPIO 19 and 20) and to UART0 at 115200 baud (the port marked **UART**, a CP2102N on GPIO 43 TX and
+  44 RX); `Console.Read` takes the next byte of whichever has one. Whichever port the PC is on, its terminal shows the
+  program. That is ESP-IDF's own default on the S3 (UART0 the console, the USB Serial/JTAG port its secondary output:
+  esp_system's Kconfig) and what the ROM does with its messages. The ESP32-C5's console is its USB port alone, because
+  the C5 has one UART for programs and keeps it for `Uart`; the S3 has three, UART1 and UART2 on any pin through the
+  GPIO matrix, so the console keeps UART0 (how a program's `Uart` shares it is wave 2's to say). The USB half is the
+  C5's: packets, a zero-length packet after a full one, and a port with no PC dropped after 50 ms instead of waiting for
+  ever. UART0 is set up on its first use the same whoever started the program: its clock the crystal (`SCLK_SEL` 3, as
+  the ROM leaves it: `ESP_ROM_UART_CLK_IS_XTAL`), CLKDIV 347 3/16 (ESP-IDF's rounding, 115,212 baud), 8N1, the FIFOs
+  emptied once the ROM's last bytes are out. A long text waits for UART0's line (87 us a byte); input on UART0 waits in
+  its 128-byte FIFO until `Read` takes it.
+- **Pins**: GPIO 0-21 and 26-48 (ESP-IDF's `SOC_GPIO_VALID_GPIO_MASK`, in two banks: GPIO_OUT and GPIO_OUT1); another
+  number is ignored, as the contract says. Every pad has a pull-up and a pull-down. The board leaves a program GPIO 0-18,
+  21, 38-42 and 45-48 (its `"pinFunctions"`), the same rule for every DevKitC-1: 26-37 are never a program's (26-32 the
+  module's flash, 33-37 the octal PSRAM of the R8 modules, this board's N8R8 among them), 19-20 are the USB port and
+  43-44 UART0, the console's. GPIO 0, 3, 45 and 46 are strapping pins (0 is the Boot button; 45 high at reset makes the
+  flash's supply 1.8 V), 39-42 are JTAG's only when the eFuses say so, and 38 (48 on a v1.0 board) is the RGB LED's.
+- **Time** is SYSTIMER's (16 ticks a microsecond from the crystal), so it does not depend on the CPU's clock and is the
+  same however the program was started: by the ROM, which leaves the CPU on the 40 MHz crystal (SYSCLK_CONF's reset,
+  ESP-IDF's `CPU_CLK_FREQ_ROM`), or behind ESP-IDF's second-stage bootloader (`Name.bin`, Wokwi, a board's factory
+  bootloader), which leaves it on the PLL at 80 MHz (`CPU_CLK_FREQ_MHZ_BTLD`). The start-up puts the CPU on the
+  crystal, undivided, either way, as ESP-IDF's `rtc_clk_cpu_freq_to_xtal` does (`PRE_DIV_CNT` 0, then `SOC_CLK_SEL` 0),
+  so APB is 40 MHz too; raising it needs ESP-IDF's PLL and voltage sequence, untried, and the build takes
+  `"clockHz": 40000000` only. (The ROM never writes `SYSCLK_CONF`: its reset `PRE_DIV_CNT` of 1 is not applied while
+  `CLK_DIV_EN` is clear, which a write of the register sets; chipsim models that.) In chipsim, which models the CPU's clock, the same program's delays, clock and timer event are the same at 40,
+  80 and 240 MHz while its busy loop runs 2 and 6 times as fast; in QEMU, which does not model it (below), the same
+  program prints the same times booted by the ROM and behind both prebuilt ESP-IDF bootloaders, and a second of the
+  program's is a second on the PC's clock.
+- **Interrupts** go through the interrupt matrix (`INTERRUPT_CORE0`, a source's map register holding the core's
+  interrupt) to level-1, external, level-triggered interrupts of core 0, none that ESP-IDF keeps for the radio: 1 the
+  delays' alarm (SYSTIMER's alarm 0), 2 the timer event (alarm 1), 3 the pin event (the GPIO source), 8 UART0's input
+  and 9 the USB port's (each wakes `Console.Read`); 5, 12, 13, 17 and 18 are left for wave 2. Every other source is
+  mapped to interrupt 6, one of the core's own (its timer 0), which takes nothing from the matrix, as ESP-IDF does
+  (`INT_MUX_DISABLED_INTNO`) and the ESP32's runtime.
+  The waits sleep in `WAITI 0`, which lowers the level and waits in one instruction, so an interrupt that comes between
+  the check and the sleep is never lost.
+- **The heap** is 256 KB, between the variables and the 16 KB stack at the top of SRAM1: 117.75 KB stay for the code,
+  the constants and the variables (the largest program of the corpora needs 73 KB). A program that makes no object has
+  the heap's bytes for them too.
+
+**The Espressif layer** (`src/ChipSharp.Runtime.Espressif`, the class `EspressifRuntime`) is what the ESP32-C5 and the
+ESP32-S3 share, written once: `espressif_runtime.c` (the start-up, the pins, SYSTIMER's count, the delays, the clock,
+the registers), `espressif_events.c` (the timer and pin events), `espressif_usb_console.c` (the console on the USB
+Serial/JTAG port, `Console.Read`, and a second port where the chip has one) and `espressif_failures.c` (.NET's
+messages). The blocks were compared register by register in the two SVDs: SYSTIMER is the same (the C5 adds an ETM
+bit), the USB Serial/JTAG controller is the same (the C5 adds line-coding interrupts), and the GPIO block and the IO MUX
+have the same registers and fields by name at other offsets (the S3 has a second bank, its CPU's interrupt status is
+`GPIO_PCPU_INT` where the C5's is `GPIO_PROCPU_INT`, and its matrix-input bit is bit 7 where the C5's is bit 8); the
+UARTs (the C5's has the `_SYNC` registers and `REG_UPDATE`, its clock in PCR) and the clock and reset registers are not
+the same, and stay each chip's. The code uses the registers' names; each chip's header (`esp32c5_chip.h`,
+`esp32s3_chip.h`) has its data (its pins and banks, the interrupt sources and the lines they go to, which IO MUX
+function is the GPIO matrix) and the few helpers its core needs (interrupts off and on, routing, enabling, the wait for
+an interrupt), and the chip's runtime writes `espressif_chip.h`, which includes it. The layer also has the GPIO
+matrix's helpers for the buses (`esp_pad`, `esp_connect_output`, `esp_connect_input`, `esp_open_drain`), which the C5's
+I2C, SPI, ADC and PWM use now. The C5's programs are what they were, a little smaller: every program of the corpora and
+every example 28 to 72 bytes smaller (44 for most: the delay alarm's handler calls the wake instead of having it
+inlined), with the same output and the same cycles; its static RAM moves by 4 bytes either way, the `.bss` alignment
+after the smaller code.
+
+**How it was tried.** In chipsim's esp32s3: the conformance suite's 24 cases on `esp32s3-devkitc` (outputs, inputs,
+pulls, the pin and timer events, the delays, the clock, the console out and in, a failure, no pull code for a program
+that asks for none), the samples, the second bank's pins with pulls and edges, the times at three CPU clocks, and
+`Console.Read` from UART0 and from USB. In Espressif's QEMU (`qemu-system-xtensa -machine esp32s3`, through the tests'
+QEMU runner, [below](#espressifs-qemu-the-esp32-and-the-esp32-s3)): every program of the corpora, 159, printing on UART0
+what .NET prints (the backend suite's `esp32s3-devkitc+qemu`: the heap and the collector, classes, strings, collections,
+exceptions, generics, delegates, dates, floats, ...), the conformance suite's console cases, the same timing program
+loaded by QEMU, booted by the chip's ROM and behind espflash's and the arduino-esp32 core's ESP-IDF bootloaders,
+printing the same times under `-icount` (and, without it, SYSTIMER's seconds those of the PC's clock),
+`Console.ReadLine` and `Read` of UTF-8 sent to UART0, and an index out of range said as .NET says it. What QEMU's
+esp32s3 does not model, so what chipsim checks instead: the GPIO block (its model answers `GPIO_STRAP` alone:
+`GPIO_OUT`, `GPIO_ENABLE` and `GPIO_IN` read 0 whatever is written), the IO MUX (a stub), the USB Serial/JTAG controller
+(a stub that reads 0: the console's USB half finds no PC and drops its bytes after 50 ms), and the CPU's clock
+(`SYSCLK_CONF` reads the PLL at 80 MHz whoever boots, and ignores writes). Never a write to a board.
+
+| Example (the ESP32-C5's C#, `-t esp32s3-devkitc`) | Image (`Name.rom.bin`), SRAM1 |
+|---|---|
+| `esp32c5-blink` | 4.3 KB, 4.2 KB |
+| `esp32c5-button` | 4.2 KB, 4.2 KB |
+| `esp32c5-timer-blink` | 17.5 KB, 17.7 KB + heap |
+| `esp32c5-classes` | 18.3 KB, 19.3 KB + heap |
+| `esp32c5-serial` | 27.8 KB, 28.9 KB + heap |
+
+SRAM1 counts the code's bytes too (the instruction and the data bus see the same SRAM). The Xtensa code is larger than
+the C5's RISC-V code (the blink is 2.1 KB there): the vectors take 1 KB, the level-1 entry (which saves the FPU's
+registers and spills the register windows) half a kilobyte more, and the windowed ABI's calls and literal pools add to
+every function.
+
+| What | Where it stands |
+|---|---|
+| UART (for `Uart`), I2C, SPI, the ADC, PWM | Wave 2: refused by `chipsharp check` now |
+| The CPU's speed | 40 MHz (the crystal, where the ROM leaves it and the start-up puts it behind ESP-IDF's bootloader too): the runtime raises it to no PLL frequency, and the build refuses another `"clockHz"` |
+| Core 1, Wi-Fi, Bluetooth, the USB OTG controller | Not used: core 1 stays in reset |
+| The PSRAM and flash execute-in-place | Unused: the program and the heap live in SRAM1 |
+| The RGB LED (a WS2812 on GPIO 38) | No API yet |
+| `Console.ReadLine` | Does not echo what is typed: turn on the terminal's local echo |
+| UART0's input with the UART port unplugged | The CP2102N bridge is then unpowered, and what its TX pin does to GPIO 44 is for a board to show (noise would reach `Console.Read`) |
+| The USB console's PHY clock | As on the C5: the USB Serial/JTAG PHY runs from the PLL (ESP-IDF's `USB_SERIAL_JTAG_LL_PHY_DEPENDS_ON_BBPLL` for the S3); the ROM uses the port and the runtime never powers the PLL down, but that the ROM leaves it running for a ROM-direct image is for a board to show (UART0 has the console either way) |
+| **Not yet tried on a real board** | The start-up on silicon (the watchdogs, the interrupt matrix), both consoles, the boot behind the factory bootloader, flashing (`write-flash` never run) |
 
 ## CH32V003
 
@@ -1602,7 +1719,9 @@ What the CH32V003 does not do, and what has not been tried on a board. A limit a
 checks it) loads the image's segments where they go and starts the program as the ROM's loader leaves the chip when it
 calls the entry point, as measured on Espressif's QEMU with the chips' own ROMs: through `CALLX8` from a ROM frame (PS
 `WOE`, `CALLINC` 2, `UM`, level 0; WINDOWSTART holding only that frame; a1 the ROM's stack), VECBASE the ROM's vectors,
-INTENABLE 0, CPENABLE 0xFF; the ESP32 at XTAL's 40 MHz, the S3 at the PLL's 80 MHz; UART0 at 115200 baud; MWDT0 and the
+INTENABLE 0, CPENABLE 0xFF; both on XTAL's 40 MHz, APB too, as the ROM leaves them after a power-on reset (on the S3:
+SYSCLK_CONF resets to the crystal, and the ROM runs at ESP-IDF's `CPU_CLK_FREQ_ROM`, 40 MHz; Espressif's QEMU reads the
+PLL at 80 MHz instead, the reset value of its model of the SYSTEM block, which ignores writes to it); UART0 at 115200 baud; MWDT0 and the
 RTC watchdog in flash boot mode and the S3's super watchdog running (the program feeds or stops them, as ESP-IDF's
 start-up does). `src/ChipSharp.Simulators/Xtensa` is the core, `src/ChipSharp.Simulators/Esp32` the chips:
 
@@ -1626,7 +1745,9 @@ start-up does). `src/ChipSharp.Simulators/Xtensa` is the core, `src/ChipSharp.Si
   a pad whose MUX_SEL is set is the RTC's), UART0, TIMG0 and TIMG1 (their timers, alarms and MWDT), RTC_CNTL's watchdog (and
   the S3's super watchdog), the interrupt matrix, FROM_CPU, the CPU's clock (`CPU clock 240 MHz`), and on the S3
   SYSTIMER and the USB Serial/JTAG console (the ESP32-C5's models, the same IP). I2C, SPI, the ADC and LEDC come with the
-  runtimes (wave 1); the conformance suite has the slots `esp32-devkitc` and `esp32s3-devkitc`, skipped until then.
+  peripherals of the runtimes (wave 2). The conformance suite runs on `esp32s3-devkitc` (its pins, pulls, events,
+  delays, clock and console: 24 cases, the console the USB port), and has the slot `esp32-devkitc`, skipped until the
+  ESP32's runtime comes.
 - **Checked against Espressif's QEMU**, the independent reference (`tests/ChipSharp.Tests/Simulators`, Xtensa*): the
   decoder against LLVM's disassembler for every opcode and 12 000 random words; some 1 870 cases a chip of every
   instruction form, each on a random state (edge values, NaNs, subnormals, the rounding modes), printing what it changed,
@@ -1737,7 +1858,7 @@ make no object and fit print in `chipsim ch32v003` what .NET prints; 65 make obj
 of flash and one more stack than its 2 KB of SRAM (see [What runs on the CH32V003](#what-runs-on-the-ch32v003) and
 [The CH32V003 limits](#the-ch32v003-limits)).
 
-### On a chip with a heap (the Pico, the ESP32-C5 and the PC)
+### On a chip with a heap (the Pico, the ESP32-C5, the ESP32-S3 and the PC)
 
 The ESP32-C5 (no FPU: `float` and `double` in software, bit for bit like .NET; 224 KB of heap, 16 KB of stack that the stack
 check guards) takes every program of every corpus the differential tests compare with .NET, this table's included: the
@@ -2699,7 +2820,8 @@ test that runs in it). The tests' own programs are C built with esp-clang (`CHIP
 - **The console.** The three UARTs are sockets both ways (bytes sent reach the receiver at their simulated time); a
   breakpoint at the ELF's entry marks where the program's output starts, what UART0 said before being the ROM's
   (`rst:0x1 (POWERON_RESET),boot:0x12 ...`, `entry 0x...`). QEMU sends a byte at once, whatever the baud rate. The S3's
-  USB Serial/JTAG is a stub that reads 0 there: a console on it would wait for ever, so the S3's is UART0.
+  USB Serial/JTAG is a stub that reads 0 there: the S3's console writes UART0 too, and its USB half, finding no host,
+  drops its bytes after 50 ms.
 - **The stops**, as the hardware contract has them, through QEMU's gdbstub: breakpoints at the WAITIs of
   `chipsharp_halt` (found by decoding it, and what it calls, CALLn or L32R and CALLXn) end the run as finished when
   nothing can wake the CPU there: the WAITI masks the interrupts (level 5 or more), INTENABLE is 0, or, events running
@@ -2719,11 +2841,12 @@ test that runs in it). The tests' own programs are C built with esp-clang (`CHIP
   crypto blocks, TWAI and SD/MMC; on the ESP32 the FRC timers, I2C (a TMP105 at 0x48), SPI and LEDC's registers, on the
   S3 SYSTIMER and GDMA. Neither chip's SRAM buses alias in QEMU as they do on the chips. `QemuModelTests` checks the list.
 - **In the suites**: the conformance adapters `esp32-devkitc` and `esp32s3-devkitc` run the console's cases in QEMU
-  (the pin cases are chipsim's), skipped, saying why, until the board's runtime implements the hardware contract (the
-  ESP32's does, since its wave 1); the backend conformance suite runs the corpus on both boards in QEMU, the console
-  on UART0: the ESP32's runtime's own, the S3's the tests' own until its runtime has one (`XtensaBuild.QemuSink`).
-  Samples built from C# with the xtensa runtime and a console of the tests' own on UART0 run there from reset to the
-  runtime's halt, and print what .NET prints. The image tests boot ESP-IDF's bootloader and app through the same runner, without
+  (the pin cases are chipsim's), and the backend conformance suite runs the corpus on both boards in QEMU, the console
+  on UART0, each built as `chipsharp build` builds it with its runtime's own console (the S3's writes UART0 too: [The
+  ESP32-S3's runtime](#the-esp32-s3s-runtime)), keeping the `.elf` next to the images for the runner's entry and stops
+  (`XtensaBuild.QemuSink`, the tests' own console on UART0, is for a runtime without one). Samples built from C# with
+  the xtensa runtime and the chip's run there from reset to the runtime's halt, and print what .NET prints. The image
+  tests boot ESP-IDF's bootloader and app through the same runner, without
   an ELF, until UART0 says what they wait for.
 
 ### Measurements

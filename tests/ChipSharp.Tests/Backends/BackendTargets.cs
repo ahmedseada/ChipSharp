@@ -76,8 +76,8 @@ internal static class BackendTargets
         new("stm8s103-board+vm", "vm", "stm8s103") { Target = "stm8s103-board", Engine = "interpreter" },
 
         // the ESP32 and the ESP32-S3 (milestone Xtensa): the llvm code generator for xtensa, the xtensa runtime and the
-        // chip's, in chipsim's esp32 and esp32s3, with the tests' console (the text in RAM until the chips' runtimes have
-        // UART0) and the heap of XtensaBuild.Heap
+        // chip's, in chipsim's esp32 and esp32s3, with the runtimes' own consoles (the ESP32's UART0; the S3's UART0 and
+        // its USB port) and heaps (XtensaBuild.Heap for a board without one)
         new("esp32-devkitc", "llvm", "esp32"),
         new("esp32s3-devkitc", "llvm", "esp32s3"),
 

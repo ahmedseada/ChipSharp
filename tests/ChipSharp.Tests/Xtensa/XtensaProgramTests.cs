@@ -7,9 +7,9 @@ namespace ChipSharp.Tests.Xtensa;
 /// The samples and the test corpora (<see cref="ConformancePrograms"/>) for the ESP32 and the ESP32-S3, up to the linked
 /// .elf: every program compiles with the llvm code generator for xtensa, and links with the xtensa runtime and the
 /// chip's into IRAM and DRAM, with code alone in IRAM (its bus takes no byte loads: a constant there would stop the
-/// program): on the ESP32 with its runtime's console and heap; on the S3, whose runtime has neither yet, with the tests'
-/// console (<see cref="XtensaBuild.ConsoleSink"/>), and one that makes objects is refused, with the whole-program pass
-/// saying so place by place, then links with the heap of <see cref="XtensaBuild.Heap"/> (the shared allocator and
+/// program), with the runtime's console and heap (both chips', wave 1; for a runtime without them, the tests' console,
+/// <see cref="XtensaBuild.ConsoleSink"/>, and a program that makes objects refused, with the whole-program pass saying
+/// so place by place, then linked with the heap of <see cref="XtensaBuild.Heap"/>) (the shared allocator and
 /// collector, the scan that spills the register windows). The backend conformance suite runs them in chipsim's esp32 and
 /// esp32s3 and in QEMU against .NET (<see cref="BackendConformanceTests"/>).
 /// </summary>

@@ -7,8 +7,8 @@ namespace ChipSharp.Tests.Simulators;
 /// <summary>
 /// C# samples built for esp32-devkitc and esp32s3-devkitc the whole way, as <c>chipsharp build</c> builds them (the llvm
 /// code generator for xtensa, the runtime "xtensa" and its start-up, vectors and failures; <see cref="XtensaBuild"/>:
-/// the ESP32's console is its runtime's, UART0; the S3's the tests' console that keeps the text in RAM until its runtime
-/// has one), run on chipsim's ESP32 and ESP32-S3 from the ROM's hand-off: each finishes (the runtime's halt) and its
+/// each console is its runtime's, the ESP32's on UART0, the S3's on UART0 and its USB Serial/JTAG port), run on chipsim's
+/// ESP32 and ESP32-S3 from the ROM's hand-off: each finishes (the runtime's halt) and its
 /// console holds what dotnet prints.
 /// </summary>
 public sealed class Esp32SampleSimulatorTests : IDisposable

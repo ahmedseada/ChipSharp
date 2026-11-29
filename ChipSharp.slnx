@@ -79,6 +79,7 @@
     <Project Path="src/ChipSharp.Runtime.Esp32/ChipSharp.Runtime.Esp32.csproj" />
     <Project Path="src/ChipSharp.Runtime.Esp32c5/ChipSharp.Runtime.Esp32c5.csproj" />
     <Project Path="src/ChipSharp.Runtime.Esp32s3/ChipSharp.Runtime.Esp32s3.csproj" />
+    <Project Path="src/ChipSharp.Runtime.Espressif/ChipSharp.Runtime.Espressif.csproj" />
     <Project Path="src/ChipSharp.Runtime.Pdk14/ChipSharp.Runtime.Pdk14.csproj" />
     <Project Path="src/ChipSharp.Runtime.Pfs154/ChipSharp.Runtime.Pfs154.csproj" />
     <Project Path="src/ChipSharp.Runtime.Riscv32/ChipSharp.Runtime.Riscv32.csproj" />

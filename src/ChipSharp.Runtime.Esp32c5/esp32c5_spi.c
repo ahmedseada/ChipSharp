@@ -25,10 +25,11 @@
 // 48 MHz crystal).
 //
 // A bus, pin, frequency or mode the chip does not have, or a bus used before Spi.Open stops the program with a message
-// (chipsharp_hardware_failure, esp32c5_failures.c).
+// (chipsharp_hardware_failure, espressif_failures.c).
 
 #include "chipsharp_hardware.h"
 #include "esp32c5_chip.h"
+#include "espressif.h"
 #include "esp32c5_bus.h"
 
 #define BUS_COUNT 1
@@ -58,7 +59,7 @@ static void check_bus(chipsharp_i32 bus)
 
 static void check_pin(chipsharp_i32 pin, int role)
 {
-    if (pin >= -1 && pin < C5_PIN_COUNT && (pin >= 0 || role == 2))
+    if (pin >= -1 && pin < ESP_PIN_COUNT && (pin >= 0 || role == 2))
     {
         return;
     }
@@ -171,16 +172,16 @@ void ChipSharp_Runtime_SpiOpen(chipsharp_i32 bus, chipsharp_i32 sck, chipsharp_i
 
     // the pins: SCK and MOSI driven (push-pull), MISO read; the idle level of SCK is the mode's (the pin is low until the
     // controller drives it, which is the idle level for modes 0 and 1; modes 2 and 3 raise it at once)
-    c5_pad(sck, 0);
-    c5_open_drain(sck, 0);
-    c5_connect_output(sck, SIGNAL_SCK);
-    c5_pad(tx, 0);
-    c5_open_drain(tx, 0);
-    c5_connect_output(tx, SIGNAL_MOSI);
+    esp_pad(sck, 0);
+    esp_open_drain(sck, 0);
+    esp_connect_output(sck, SIGNAL_SCK);
+    esp_pad(tx, 0);
+    esp_open_drain(tx, 0);
+    esp_connect_output(tx, SIGNAL_MOSI);
     if (rx >= 0)
     {
-        c5_pad(rx, 0);
-        c5_connect_input(rx, SIGNAL_MISO);
+        esp_pad(rx, 0);
+        esp_connect_input(rx, SIGNAL_MISO);
     }
 }
 

@@ -31,9 +31,18 @@
   // Behind ESP-IDF's bootloader (an app at 0x10000) the same segments load too, up to where that bootloader is
   // (0x403cb700 as instructions, 0x3fcdb700 as data: bootloader.ld's iram_loader_seg; memory.ld.in SRAM_IRAM_END).
   //
-  // What the ROM leaves: the CPU on the 40 MHz crystal (bootloader_clock_configure: the ROM runs at 40 MHz after a
-  // power-on reset; the S3 takes a 40 MHz crystal only, SOC_XTAL_SUPPORT_40M), the runtime of wave 1 sets the clock
-  // itself as on the ESP32; the RTC watchdog's and timer group 0's flash boot protection (bootloader_config_wdt), and
+  // What the ROM leaves: the CPU on the 40 MHz crystal, undivided, APB at 40 MHz too (SYSTEM_SYSCLK_CONF as the reset
+  // leaves it, 0x1: SOC_CLK_SEL 0 XTAL_CLK, PRE_DIV_CNT 1 not applied while CLK_DIV_EN, read-only, is 0: ESP-IDF's
+  // system_reg.h; the ROM never writes SYSCLK_CONF or CPU_PER_CONF, as GDB watchpoints on QEMU's run of it show, its
+  // frequency function, 0x4004537c, returns the crystal's while SOC_CLK_SEL is 0 and CLK_DIV_EN clear, and it programs
+  // UART0's divider for 40 MHz; soc.h CPU_CLK_FREQ_ROM = APB_CLK_FREQ_ROM, 40 MHz; the S3 takes a 40 MHz crystal only,
+  // SOC_XTAL_SUPPORT_40M). ESP-IDF's second-stage bootloader puts the CPU on the PLL at 80 MHz (soc.h
+  // CPU_CLK_FREQ_MHZ_BTLD 80, rtc_clk_init) and leaves it there for the app. Espressif's QEMU reads the PLL at 80 MHz
+  // from the start, whoever boots: its clock model resets SYSCLK_CONF to the PLL and CPU_PER_CONF to 80 MHz and ignores
+  // writes to both (hw/xtensa esp32s3_clk.c, esp32s3_clock_reset), a model's choice, not what a ROM does. The start-up
+  // puts the CPU on the crystal, undivided, whoever started it (esp32s3_boot.c, as ESP-IDF's rtc_clk_cpu_freq_to_xtal:
+  // PRE_DIV_CNT 0, then SOC_CLK_SEL 0); the runtime's time is SYSTIMER's, from the crystal, either way. Also left:
+  // the RTC watchdog's and timer group 0's flash boot protection (bootloader_config_wdt), and
   // the super watchdog, which bootloader_esp32s3.c makes feed itself (bootloader_super_wdt_auto_feed). The start-up
   // stops them first thing (esp32s3_boot.c): the RTC watchdog (RTC_CNTL_WDTCONFIG0, 0x60008098) and both timer groups'
   // (TIMG0 0x6001f000, TIMG1 0x60020000, WDTCONFIG0 at +0x48): 0x50d83aa1 to WPROTECT, WDT_EN and WDT_FLASHBOOT_MOD_EN
@@ -44,7 +53,14 @@
   //
   // Interrupts: as on the ESP32, 32 a core at fixed levels (XCHAL_INTLEVEL1_MASK 0x000637ff, the NMI 14, debug level 6,
   // XCHAL_EXCM_LEVEL 3); the interrupt matrix routes the 99 sources (soc/interrupts.h, 0 to 98) to them, through
-  // INTERRUPT_CORE0's <SOURCE>_INTR_MAP registers for core 0.
+  // INTERRUPT_CORE0's <SOURCE>_INTR_MAP registers for core 0 (each holds the core's interrupt, 0-31; the reset value 16
+  // is one of the core's own, which takes nothing from the matrix).
+  //
+  // What the runtime has (src/ChipSharp.Runtime.Esp32s3 with the shared Espressif layer, src/ChipSharp.Runtime.Espressif:
+  // the C5's GPIO block, SYSTIMER and USB Serial/JTAG controller, register for register; wave 1): pins (GPIO 0-21 and
+  // 26-48) with pulls, the delays, the clock and the timer event on SYSTIMER, the pin event on GPIO's edge interrupts, the
+  // console on the USB Serial/JTAG port and UART0 both (ESP-IDF's default on the S3), the heap and garbage collector of
+  // the Xtensa runtime. The capabilities below say what is there; UART, I2C, SPI, the ADC and PWM come with wave 2.
   "name": "esp32s3",
   "inherits": "xtensa",
   "runtime": "esp32s3",
@@ -71,12 +87,25 @@
   "xtensa": {
     "level1Interrupts": "0x000637ff"
   },
+  "interrupts": {
+    // the events an [Interrupt] method can handle: the core's interrupt the runtime routes the event's source to through
+    // the interrupt matrix, level 1, external and level-triggered (src/ChipSharp.Runtime.Esp32s3/esp32s3_chip.h has them
+    // all: 1 the delays' alarm, 8 and 9 the console's input), and the runtime function that runs first, which clears the
+    // event (and arms a repeating timer's next time)
+    "timer": { "irq": 2, "clear": "chipsharp_clear_timer_event" },   // SYSTIMER's alarm 1 (SYSTIMER_TARGET1, source 58)
+    "pin": { "irq": 3, "clear": "chipsharp_clear_pin_event" }        // the GPIO source (16), the pins' edges
+  },
   "capabilities": {
     "fpu": true,              // single precision (coprocessor 0); double in software
     "unalignedAccess": true,  // core-isa.h XCHAL_UNALIGNED_LOAD_HW and _STORE_HW
-    "heap": false,            // the runtime's heap comes in wave 1
-    "console": false,         // UART0 (GPIO 43 TX, GPIO 44 RX) and the USB Serial/JTAG port: the runtime of wave 1
-    "clock": false
+    // the heap's budget: of the 389.75 KB of SRAM1 the program has, 16K is the stack (link.stack) and 256K the heap, which
+    // leaves 117.75 KB for code, constants and variables (the program's and the runtime's; the largest of the corpora needs
+    // 73 KB)
+    "heap": "256K",
+    "pullDown": true,         // every GPIO pad has a pull-up and a pull-down (IO_MUX FUN_WPU, FUN_WPD): PinInputPull
+    "console": true,          // Console.Write and Console.WriteLine go to the USB Serial/JTAG port and UART0 (GPIO 43 TX)
+    "consoleInput": true,     // Console.Read and Console.ReadLine read both
+    "clock": true             // a clock for DateTime.Now and Stopwatch: SYSTIMER's 64-bit count, 16 ticks a microsecond
   },
   // the image ("esp", esptool's esp32s3 target): chip id 9 (IMAGE_CHIP_ID), the revisions any, SPI flash dio at 80 MHz
   // (ESP-IDF's defaults for the ESP32-S3); the board gives the flash size

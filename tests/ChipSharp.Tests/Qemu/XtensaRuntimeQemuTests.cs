@@ -14,8 +14,9 @@ namespace ChipSharp.Tests.Qemu;
 
 /// <summary>
 /// The samples built from C# for both boards as the Xtensa tests build them (<see cref="XtensaBuild"/>: the llvm code
-/// generator for xtensa, the xtensa runtime and the chip's, the start-up, Espressif's clang), with the ESP32 runtime's
-/// console on UART0 and, for the S3, whose runtime has none yet, one of the tests' own, run in Espressif's QEMU from the start-up's reset to the runtime's
+/// generator for xtensa, the xtensa runtime and the chip's, the start-up, Espressif's clang), with the chip runtime's console
+/// on UART0 (the S3's on its USB port too, which QEMU does not model), run in Espressif's QEMU from the start-up's reset to
+/// the runtime's
 /// halt: what they print is what .NET prints (samples/Name.expected.txt), the same instructions every run. QEMU loads the
 /// .elf itself: the chips' RAM holds all of it.
 /// </summary>
@@ -94,7 +95,7 @@ public sealed class XtensaRuntimeQemuTests : IDisposable
             .. startup,
             .. runtime.InterruptEntry(target).Files,
             .. runtime.Atomics(target).Files,
-            // a runtime with its own console (the ESP32's, on UART0) has the shared one already
+            // a runtime with its own console (the ESP32's and the S3's, on UART0) has the shared one already
             .. XtensaBuild.HasOwnConsole(startup) ? [] : (GeneratedFile[])
             [
                 new GeneratedFile("chipsharp_console.c", File.ReadAllText(Path.Combine(shared, "chipsharp_console.c"))),
