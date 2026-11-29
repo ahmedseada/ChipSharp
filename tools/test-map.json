@@ -40,7 +40,7 @@
     // the RISC-V runtime's helpers are the Xtensa runtime's too
     { "paths": ["src/ChipSharp.Runtime.Riscv32/**"], "tests": ["esp32c5", "ch32v003", "riscv", "xtensa", "measurements:"] },
     { "paths": ["src/ChipSharp.Runtime.Xtensa/**", "src/ChipSharp.Runtime.Esp32/**", "src/ChipSharp.Runtime.Esp32s3/**"],
-      "tests": ["xtensa", "espimages:", "qemu", "esp32-devkitc", "esp32s3-devkitc"] },
+      "tests": ["xtensa", "espimages:", "qemu", "esp32-devkitc", "esp32s3-devkitc", "ESP32s runtime defines"] },
 
     // chipsim (the PFS154, the STM8S103, the ESP32-C5, the CH32V003, the ESP32 and ESP32-S3): by chip, its devices for every
     // chip it has
@@ -49,8 +49,9 @@
     { "paths": ["src/ChipSharp.Simulators/RiscV/**"], "tests": ["esp32c5", "ch32v003", "riscv", "qingke", "simulators:", "measurements:"] },
     { "paths": ["src/ChipSharp.Simulators/Pdk14/**"], "tests": ["padauk", "pfs154", "pdk14", "simulators:", "measurements:"] },
     { "paths": ["src/ChipSharp.Simulators/Stm8/**"], "tests": ["stm8", "simulators:", "measurements:"] },
+    // the ESP32's peripherals' models (wave 2) are those of the tests that run its peripherals in chipsim too
     { "paths": ["src/ChipSharp.Simulators/Xtensa/**", "src/ChipSharp.Simulators/Esp32/**"], "tests": ["simulators:", "esp32-devkitc",
-        "esp32s3-devkitc", "espimages:", "measurements:"] },
+        "esp32s3-devkitc", "espimages:", "measurements:", "Esp32PeripheralTests", "Esp32ComponentsTests", "Esp32RuntimeTests"] },
     { "paths": ["src/ChipSharp.Simulators/**"], "tests": ["simulators:", "live:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8", "sdcc", "cbackend:", "conformance:", "measurements:"] },
 
     // the chips' descriptions and the headers made of them
@@ -58,7 +59,7 @@
 
     // the parts' drivers (LCD, DS1307, seven segments, ...)
     { "paths": ["src/ChipSharp.Components/**"], "tests": ["components:", "BusCheckTests", "UnoComponentsSimulatorTests", "Ch32v003ComponentsTests",
-        "Ch32v003ExampleTests", "Esp32c5ComponentsTests", "Esp32c5ExampleTests", "ProgramLibraryTests", "Ds1307SimulatorTests", "LcdLibraryTests",
+        "Ch32v003ExampleTests", "Esp32c5ComponentsTests", "Esp32c5ExampleTests", "Esp32ComponentsTests", "ProgramLibraryTests", "Ds1307SimulatorTests", "LcdLibraryTests",
         "LcdSimulatorTests", "SevenSegment", "Stm8ExampleTests", "Stm8sComponentsTests", "ClockExampleTests", "BusExampleTests", "UnoExampleTests"] },
 
     // the interpreter engine (M8): the bytecode, the VM in C and its glue; their tests, the PC's and the chips' runs

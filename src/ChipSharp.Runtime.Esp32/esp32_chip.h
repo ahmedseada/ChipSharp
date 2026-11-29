@@ -21,8 +21,13 @@
 //       raises, and whose entry the handler of 9 calls
 //    9  GPIO (22): the pins' changes, which the runtime's handler turns into the pin event    esp32_interrupts.c
 //   12  UART0 (34): bytes came, which wakes Console.Read                                       esp32_console.c
+//   13  UART0-2 (34-36) once Uart.Open has opened them, and FROM_CPU_INTR0 (24) from the first   esp32_uart.c
+//       Uart.Watch: bytes into the ports' buffers, which the runtime's handler turns into the
+//       uart event
+//   18  the uart event, the program's: no source, never enabled; the handler of 13 calls its     esp32_uart.c
+//       entry
 //
-// 13, 17 and 18 are free. The handlers run one at a time (the entry runs them with PS.INTLEVEL 1), all at level 1.
+// 17 is free. The handlers run one at a time (the entry runs them with PS.INTLEVEL 1), all at level 1.
 //
 // Waiting. WAITI 0 lowers PS.INTLEVEL to 0 and stops the core until an interrupt, in one instruction (Xtensa ISA,
 // WAITI): with the interrupts masked while the code checks whether what it waits for has come, an interrupt that comes
@@ -46,6 +51,7 @@
 #define ESP32_CPU_TIMER_EVENT 3u
 #define ESP32_CPU_GPIO 9u
 #define ESP32_CPU_CONSOLE 12u
+#define ESP32_CPU_UART 13u
 
 // The CPU interrupt a source nothing uses is routed to: the core's timer 0, which the matrix cannot raise
 #define ESP32_CPU_NONE 6u
@@ -170,6 +176,10 @@ static inline void esp32_cpu_interrupt(unsigned int cpu, int on)
 
 // esp32_runtime.c: the handler of CPU interrupt 9, the GPIO's (esp32_interrupts.c sets it)
 extern void (*chipsharp_esp32_gpio_handler)(void);
+
+// esp32_console.c: where Console.Read takes UART0's bytes from once Uart.Open(0, ...) has taken its input into port 0's
+// buffer (esp32_uart.c sets it); null until then
+extern unsigned int (*chipsharp_esp32_console_input)(void);
 
 // esp32_runtime.c: the count of TIMG0's timer t, 8 ticks a microsecond, all 64 bits (timer 0 counts from start-up)
 unsigned long long chipsharp_esp32_count(unsigned int timer);
