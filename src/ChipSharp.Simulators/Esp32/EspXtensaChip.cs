@@ -29,8 +29,9 @@ namespace ChipSharp.Simulators.Esp32;
 /// Loading (<see cref="EspXtensaImage"/>): an ELF file or an ESP image; the CPU starts at its entry point as the ROM's
 /// loader leaves it when it calls the program (measured on Espressif's QEMU with the chips' ROMs): through CALLX8 from
 /// a ROM frame (PS.WOE 1, PS.CALLINC 2, PS.UM 1, PS.INTLEVEL 0; WINDOWSTART holding only that frame; a0 and a1 the
-/// frame's, a1 the ROM's stack), VECBASE the ROM's vectors (0x4000_0000), INTENABLE 0, CPENABLE 0xFF; the ESP32 at XTAL's
-/// 40 MHz, the S3 at the PLL's 80 MHz; UART0 at 115200 baud; MWDT0 and RWDT in flash boot mode and the S3's super watchdog
+/// frame's, a1 the ROM's stack), VECBASE the ROM's vectors (0x4000_0000), INTENABLE 0, CPENABLE 0xFF; both on XTAL's
+/// 40 MHz, APB too (as the ROM leaves the chips after a power-on reset: on the S3 the reset's SYSCLK_CONF, the crystal, and
+/// ESP-IDF's soc.h CPU_CLK_FREQ_ROM 40 MHz; QEMU's model reads the S3's PLL at 80 MHz instead); UART0 at 115200 baud; MWDT0 and RWDT in flash boot mode and the S3's super watchdog
 /// running (the program must feed or turn them off, as ESP-IDF's start-up does).
 /// </para>
 /// <para>
@@ -95,18 +96,18 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
         _cpu = new XtensaCpu(this, map.Core) { InterruptStateChanged = () => _checkInterrupts = true };
         _intMap = new uint[map.SourceCount];
         Array.Fill(_intMap, 16u);
+        // the ROM leaves the CPU on the crystal, divided by 1: 40 MHz, APB the same. On the S3 the reset is SYSCLK_CONF 0x1
+        // (SOC_CLK_SEL 0 XTAL_CLK, PRE_DIV_CNT 1) and CPU_PER_CONF 0xc (PLL_FREQ_SEL 480 MHz), and the ROM runs at 40 MHz
+        // (ESP-IDF's soc.h CPU_CLK_FREQ_ROM, bootloader_clock_configure: "on power on reset, when ROM bootloader is running
+        // at 40 MHz"); Espressif's QEMU reads the PLL at 80 MHz from the start instead, its SYSTEM model's reset values
+        // (hw/misc esp32s3_clk.c), which ignores writes to both
         if (map.IsS3)
         {
-            // the ROM leaves the CPU on the PLL (320 MHz) at 80 MHz
-            (_socClock, _cpuPeriod, _preDivider) = (1, 0, 1);
-            _cpuHertz = 80_000_000;
-            _apbHertz = EspXtensaMap.ApbPllHz;
+            (_socClock, _cpuPeriod, _preDivider) = (0, 0xC, 0);
         }
-        else
-        {
-            _cpuHertz = EspXtensaMap.XtalHz;
-            _apbHertz = EspXtensaMap.XtalHz;
-        }
+
+        _cpuHertz = EspXtensaMap.XtalHz;
+        _apbHertz = EspXtensaMap.XtalHz;
 
         _gpio = new EspGpio(this, map.GpioLayout) { Changed = () => _replan = true };
         _uart = new EspUart(this, "UART0", map.IsS3, () => _apbHertz) { Changed = () => _replan = true };

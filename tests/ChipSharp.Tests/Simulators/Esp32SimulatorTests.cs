@@ -34,7 +34,7 @@ public sealed class Esp32SimulatorTests : IDisposable
         #define TIMG_INT 0x70
         #define OUT_PIN 4
         #define IN_PIN 15
-        #define CPU_MHZ 80
+        #define CPU_MHZ 40
         #else
         #define GPIO_BASE 0x3FF44000
         #define PIN0 0x88
@@ -261,7 +261,7 @@ public sealed class Esp32SimulatorTests : IDisposable
             int main(void)
             {
                 gpio_output(OUT_PIN);
-                /* T0: counting up at APB over 40 (ESP32: 1 MHz) or 80 (S3: 1 MHz), autoreload, an alarm at 1000 */
+                /* T0: counting up at APB (40 MHz, as the ROM leaves both) over 40: 1 MHz, autoreload, an alarm at 1000 */
                 REG(TIMG0_BASE + 0x10) = 1000; REG(TIMG0_BASE + 0x14) = 0;
                 REG(TIMG0_BASE + 0x18) = 0; REG(TIMG0_BASE + 0x1C) = 0; REG(TIMG0_BASE + 0x20) = 1;
                 REG(TIMG0_BASE + TIMG_INT) = 1;
@@ -288,7 +288,7 @@ public sealed class Esp32SimulatorTests : IDisposable
 
     [XtensaTheory]
     [InlineData("esp32", "MWDT0", 650)]
-    [InlineData("esp32s3", "MWDT0", 325)]
+    [InlineData("esp32s3", "MWDT0", 650)]
     public async Task The_watchdog_the_ROM_leaves_running_resets_the_chip(string chip, string watchdog, double milliseconds)
     {
         var program = await BuildAsync(chip, """
