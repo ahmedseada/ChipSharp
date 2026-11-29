@@ -15,7 +15,11 @@ namespace ChipSharp.Simulators.Esp32;
 /// (fewer than TXFIFO_EMPTY_THRHD), RXFIFO_OVF, RXFIFO_TOUT (with RX_TOUT_EN, the RX line idle for RX_TOUT_THRHD bit
 /// times with bytes in the FIFO: the ESP32's CONF1, the S3's MEM_CONF) and TX_DONE; INT_ST is the interrupt source UART0.
 /// The baud rate is printed when a byte goes out or comes in at another than the last printed ("UART0 baud 115200"). The
-/// ROM leaves it at 115200 baud from its 40 MHz clock (CLKDIV 347, FRAG 3).
+/// ROM leaves it at 115200 baud from its 40 MHz clock (CLKDIV 347, FRAG 3). On the ESP32, RXFIFO_FULL is "more data than
+/// its threshold" and RX_TOUT_THRHD counts 8 bit times with the APB clock (TRM v5, 19.5: "the register counts by UART baud
+/// cycle multiplied by 8"); the S3's are as its TRM's. The ESP32's UART1 and UART2 (the same controller) reach the outside
+/// through the GPIO matrix only: a byte goes out only while <see cref="TxConnected"/> says a pin carries TX, and one comes
+/// in only while <see cref="RxConnected"/> says RX reads a pin (null: always, UART0 on its IO MUX pins).
 /// </summary>
 internal sealed class EspUart(SimulatedChip chip, string name, bool s3, Func<long> apbHertz) : ISerialInput
 {
@@ -36,6 +40,7 @@ internal sealed class EspUart(SimulatedChip chip, string name, bool s3, Func<lon
     private long _frameEnd = long.MaxValue;
     private long _timeoutAt = long.MaxValue;
     private int _printedBaud;
+    private bool _lostPrinted;
 
     public string Name { get; } = name;
 
@@ -44,6 +49,30 @@ internal sealed class EspUart(SimulatedChip chip, string name, bool s3, Func<lon
 
     /// <summary>Called when a byte arrived.</summary>
     public Action? Changed { get; set; }
+
+    /// <summary>Whether a pin carries the port's TX signal; null: always.</summary>
+    public Func<bool>? TxConnected { get; set; }
+
+    /// <summary>Whether the port's RX signal reads a pin; null: always.</summary>
+    public Func<bool>? RxConnected { get; set; }
+
+    /// <summary>The port's reset (DPORT_PERIP_RST_EN's bit): its FIFOs empty, its registers as after start-up.</summary>
+    public void Reset()
+    {
+        _tx.Clear();
+        _rx.Clear();
+        _other.Clear();
+        _clkdiv = 0x2B6;
+        _conf0 = s3 ? 0x1000_001Cu : 0x0800_001Cu;
+        _conf1 = s3 ? 0x0001_8060u : 0x0000_6060u;
+        _memConf = s3 ? 0x0014_0012u : 0x88u;
+        _raw = TxEmpty;
+        _enable = 0;
+        _shifting = false;
+        _frameEnd = long.MaxValue;
+        _timeoutAt = long.MaxValue;
+        UpdateLevels();
+    }
 
     /// <summary>The tick the last byte of the TX FIFO will have gone out, or long.MaxValue when nothing is going out.</summary>
     public long IdleTick => _shifting ? _frameEnd + (_tx.Count - 1) * FrameTicks() : long.MaxValue;
@@ -94,7 +123,7 @@ internal sealed class EspUart(SimulatedChip chip, string name, bool s3, Func<lon
 
     private bool TimeoutEnabled => s3 ? (_conf1 & (1u << 23)) != 0 : (_conf1 & (1u << 31)) != 0;
 
-    private uint TimeoutThreshold => s3 ? (_memConf >> 17) & 0x3FF : (_conf1 >> 24) & 0x7F;
+    private uint TimeoutThreshold => s3 ? (_memConf >> 17) & 0x3FF : ((_conf1 >> 24) & 0x7F) * 8;
 
     /// <summary>The bytes in the TX FIFO, the one going out not counted (it is in the shift register).</summary>
     private int TxFifoCount => _tx.Count - (_shifting ? 1 : 0);
@@ -114,6 +143,17 @@ internal sealed class EspUart(SimulatedChip chip, string name, bool s3, Func<lon
     /// <summary>A byte's stop bit has arrived on RX.</summary>
     public void Receive(byte value)
     {
+        if (RxConnected is { } connected && !connected())
+        {
+            if (!_lostPrinted)
+            {
+                chip.Print($"{Name} RX reads no pin: the bytes sent to it are lost");
+                _lostPrinted = true;
+            }
+
+            return;
+        }
+
         if (_rx.Count >= FifoSize)
         {
             _raw |= RxOverflow;
@@ -137,7 +177,11 @@ internal sealed class EspUart(SimulatedChip chip, string name, bool s3, Func<lon
         {
             var end = chip.Ticks;
             chip.SetTime(_frameEnd);
-            Output.Write(_tx.Dequeue());
+            var sent = _tx.Dequeue();
+            if (TxConnected is not { } carried || carried())
+            {
+                Output.Write(sent);
+            }
             chip.SetTime(end);
             _shifting = false;
             var finished = _frameEnd;
@@ -314,7 +358,7 @@ internal sealed class EspUart(SimulatedChip chip, string name, bool s3, Func<lon
 
     private void UpdateLevels()
     {
-        if (_rx.Count >= Math.Max(FullThreshold, 1))
+        if (s3 ? _rx.Count >= Math.Max(FullThreshold, 1) : _rx.Count > FullThreshold)
         {
             _raw |= RxFull;
         }

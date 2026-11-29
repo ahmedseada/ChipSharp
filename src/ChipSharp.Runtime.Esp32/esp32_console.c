@@ -11,7 +11,8 @@
 //                                      UART0's 128-byte TX FIFO once it has room, sent before the program goes on
 //   chipsharp_failure_write            the contract's failure output: the same place, so one terminal shows both
 //   ChipSharp_Runtime_ConsoleRead      Console.Read (and ReadLine, which reads with it): the next char of UART0's input,
-//                                      UTF-8 decoded as .NET decodes it; sleeps until a byte comes
+//                                      UTF-8 decoded as .NET decodes it; sleeps until a byte comes (once Uart.Open(0, ...)
+//                                      has taken UART0's input, from port 0's buffer: esp32_uart.c)
 //
 // Writing. The FIFO is written through its AHB address, 0x60000000, as ESP-IDF's uart_ll_write_txfifo does ("we use AHB
 // address"): consecutive writes of one DPORT address may be lost on the first revision (ESP32 errata CPU-3.3: "use the
@@ -89,6 +90,10 @@ void chipsharp_isr_irq12(void)
 // A byte read too far (not part of the char before it), which the next char starts with; -1 for none.
 static int console_next = -1;
 
+// Set by Uart.Open(0, ...) (esp32_uart.c): UART0's input goes to port 0's buffer from then on, and Console.Read takes
+// its bytes from there.
+unsigned int (*chipsharp_esp32_console_input)(void);
+
 // The second half (a low surrogate) of a char above U+FFFF, which the next Console.Read returns; 0 for none.
 static unsigned int console_low_surrogate;
 
@@ -101,6 +106,11 @@ static unsigned int console_byte(void)
         unsigned int value = (unsigned int)console_next;
         console_next = -1;
         return value;
+    }
+
+    if (chipsharp_esp32_console_input != 0)
+    {
+        return chipsharp_esp32_console_input();
     }
 
     if (!console_receiving)
