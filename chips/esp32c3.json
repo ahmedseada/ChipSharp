@@ -1,0 +1,83 @@
+{
+  // ChipSharp's description of the Espressif ESP32-C3 (src/ChipSharp.Chips reads it; the tests make its C headers,
+  // src/ChipSharp.Chips/Generated/esp32c3_*.h, from it). The peripherals, registers, fields and interrupt sources are
+  // Espressif's SVD file (svd/esp32c3.svd: Espressif's "ESP32-C3" SVD, version 18, Apache-2.0, from Espressif's own
+  // repository, github.com/espressif/svd, svd/esp32c3.svd, commit be20aa1); this file adds what the SVD does not say: the
+  // memory, the pins and their IO MUX functions, the GPIO port, and the constants the start-up and the runtime need. The
+  // C3's interrupt controller is in the SVD (INTERRUPT_CORE0's CPU_INT_ENABLE, CPU_INT_TYPE, CPU_INT_CLEAR, CPU_INT_PRI_n
+  // and CPU_INT_THRESH), unlike the C6's PLIC_MX. The facts and their sources are in the target file,
+  // targets/chip/esp32c3.json.
+  "name": "esp32c3",
+  "svd": "svd/esp32c3.svd",
+  "description": "ESP32-C3: RV32IMC at up to 160 MHz, 400 KB SRAM, Wi-Fi (2.4 GHz), Bluetooth LE",
+  "cpu": "rv32imc",
+  // the SVD's interrupts are the interrupt matrix's 62 sources (soc/interrupts.h, ETS_*_INTR_SOURCE, 0 to 61), each
+  // routed to one of the CPU's 31 interrupt lines (1-31) by its INTERRUPT_CORE0_<SOURCE>_INTR_MAP register, base + 4 *
+  // source (ESP-IDF's hal/interrupt_intc_ll.h, interrupt_intc_ll_route)
+  "interruptMatrix": true,
+  "memory": {
+    // soc.h (SOC_*_LOW/HIGH), esptool's MEMORY_MAP (esptool/targets/esp32c3.py), ESP-IDF's memory.ld.in and the
+    // bootloader's bootloader.memory.ld.in (the ROM's use of SRAM while it boots)
+    "rom": { "origin": "0x40000000", "size": "0x60000", "access": "rx", "description": "the boot ROM, instruction bus (SOC_IROM_MASK_LOW-HIGH)" },
+    "icache": { "origin": "0x4037C000", "size": "16K", "access": "rx",
+      "description": "SRAM0, the instruction cache's 16 KB (memory.ld.in ICACHE_SIZE: \"fixed to 16KB on ESP32-C3\"), not RAM for a program" },
+    "iram": { "origin": "0x40380000", "size": "384K", "access": "rwx",
+      "description": "SRAM1 on the instruction bus (SOC_DIRAM_IRAM_LOW-HIGH); the same bytes as dram, 0x700000 above" },
+    "dram": { "origin": "0x3FC80000", "size": "384K", "access": "rw",
+      "description": "SRAM1 on the data bus (SOC_DIRAM_DRAM_LOW-HIGH), byte-addressable; from 0x3fcdc710 the ROM's stack, .bss and .data while it boots" },
+    "rtc": { "origin": "0x50000000", "size": "8K", "access": "rwx", "description": "RTC slow memory (SOC_RTC_IRAM_LOW-HIGH)" },
+    "flash": { "origin": "0x42000000", "size": "8M", "access": "rx", "description": "flash through the cache and its MMU, instruction bus (not used)" }
+  },
+  // the GPIO matrix connects a peripheral to any GPIO; the IO MUX also gives each pin the functions below directly
+  // (ESP-IDF soc/esp32c3 register/soc/io_mux_reg.h, FUNC_*: function 1 is the plain GPIO, PIN_FUNC_GPIO), GPIO 18 and 19
+  // are the USB Serial/JTAG's D- and D+ (io_mux_reg.h USB_INT_PHY0_DM_GPIO_NUM, _DP_), and GPIO 12-17 the SPI flash's
+  // pins (SPIHD, SPIWP, SPICS0, SPICLK, SPID, SPIQ), which the in-package flash of the ESP32-C3FH4 takes. SOC_GPIO_PIN_COUNT
+  // 22: GPIO 0 to 21, bit n of the GPIO registers
+  "ports": {
+    "GPIO": {
+      "registers": {
+        "out": "GPIO_OUT", "set": "GPIO_OUT_W1TS", "clear": "GPIO_OUT_W1TC",
+        "direction": "GPIO_ENABLE", "directionSet": "GPIO_ENABLE_W1TS", "directionClear": "GPIO_ENABLE_W1TC",
+        "in": "GPIO_IN"
+      }
+    }
+  },
+  "pins": {
+    "GPIO0": { "number": 0, "port": "GPIO", "bit": 0, "functions": ["XTAL_32K_P"] },
+    "GPIO1": { "number": 1, "port": "GPIO", "bit": 1, "functions": ["XTAL_32K_N"] },
+    "GPIO2": { "number": 2, "port": "GPIO", "bit": 2, "functions": ["FSPIQ"] },
+    "GPIO3": { "number": 3, "port": "GPIO", "bit": 3 },
+    "GPIO4": { "number": 4, "port": "GPIO", "bit": 4, "functions": ["MTMS", "FSPIHD"] },
+    "GPIO5": { "number": 5, "port": "GPIO", "bit": 5, "functions": ["MTDI", "FSPIWP"] },
+    "GPIO6": { "number": 6, "port": "GPIO", "bit": 6, "functions": ["MTCK", "FSPICLK"] },
+    "GPIO7": { "number": 7, "port": "GPIO", "bit": 7, "functions": ["MTDO", "FSPID"] },
+    "GPIO8": { "number": 8, "port": "GPIO", "bit": 8 },
+    "GPIO9": { "number": 9, "port": "GPIO", "bit": 9 },
+    "GPIO10": { "number": 10, "port": "GPIO", "bit": 10, "functions": ["FSPICS0"] },
+    "GPIO11": { "number": 11, "port": "GPIO", "bit": 11, "functions": ["VDD_SPI"] },
+    "GPIO12": { "number": 12, "port": "GPIO", "bit": 12, "functions": ["SPIHD"] },
+    "GPIO13": { "number": 13, "port": "GPIO", "bit": 13, "functions": ["SPIWP"] },
+    "GPIO14": { "number": 14, "port": "GPIO", "bit": 14, "functions": ["SPICS0"] },
+    "GPIO15": { "number": 15, "port": "GPIO", "bit": 15, "functions": ["SPICLK"] },
+    "GPIO16": { "number": 16, "port": "GPIO", "bit": 16, "functions": ["SPID"] },
+    "GPIO17": { "number": 17, "port": "GPIO", "bit": 17, "functions": ["SPIQ"] },
+    "GPIO18": { "number": 18, "port": "GPIO", "bit": 18, "functions": ["USB_DM"] },
+    "GPIO19": { "number": 19, "port": "GPIO", "bit": 19, "functions": ["USB_DP"] },
+    "GPIO20": { "number": 20, "port": "GPIO", "bit": 20, "functions": ["U0RXD"] },
+    "GPIO21": { "number": 21, "port": "GPIO", "bit": 21, "functions": ["U0TXD"] }
+  },
+  "constants": {
+    // the watchdogs' write keys (ESP-IDF soc/esp32c3 rtc_cntl_reg.h RTC_CNTL_WDT_WKEY and RTC_CNTL_SWD_WKEY's reset
+    // values, hal mwdt_ll.h MWDT_LL_WKEY_VALUE; esptool's esp32c3.py RTC_CNTL_WDT_WKEY, RTC_CNTL_SWD_WKEY): their
+    // WPROTECT register takes this to let the others be written, and anything else to lock them again
+    "RTC_CNTL_WDT_WKEY_VALUE": { "value": "0x50D83AA1", "description": "RTC_CNTL_WDTWPROTECT's key" },
+    "RTC_CNTL_SWD_WKEY_VALUE": { "value": "0x8F1D312A", "description": "RTC_CNTL_SWD_WPROTECT's key" },
+    "TIMG_WDT_WKEY_VALUE": { "value": "0x50D83AA1", "description": "a timer group's WDTWPROTECT key" },
+    "CPU_INTERRUPT_LINES": { "value": 32, "description": "the CPU's interrupt lines (SOC_CPU_INTR_NUM), mcause 1-31; 0 is none" },
+    "INTERRUPT_SOURCES": { "value": 62, "description": "the interrupt matrix's sources (ETS_MAX_INTR_SOURCE)" },
+    "IRAM_DRAM_OFFSET": { "value": "0x700000", "description": "an SRAM1 byte's instruction-bus address less its data-bus one" },
+    "ROM_RESERVED_START": { "value": "0x3FCDC710", "description": "the ROM's stack, .bss and .data while it boots, from here (data bus)" },
+    "BOOTLOADER_FLASH_OFFSET": { "value": "0x0", "description": "where the ROM reads the image in flash (esptool)" },
+    "IMAGE_CHIP_ID": { "value": 5, "description": "the image header's chip id (esptool)" }
+  }
+}

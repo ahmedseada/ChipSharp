@@ -73,7 +73,17 @@ public sealed record EspBoard(string Chip, string Board, IReadOnlyList<(string N
         "Plug the board in by its USB-C port (the ESP32-C6's own USB Serial/JTAG, which needs no driver); if it does not show " +
         "up, hold BOOT while you plug it in, which starts the ROM's download mode", "RST");
 
-    public static IReadOnlyList<EspBoard> All { get; } = [Esp32c5, Esp32, Esp32s3, Esp8266, Esp32c6];
+    /// <summary>
+    /// The ESP32-C3 SuperMini: one USB-C port, the chip's own USB Serial/JTAG (GPIO18 and GPIO19), and no USB-to-UART bridge
+    /// (RandomNerdTutorials, getting-started-esp32-c3-super-mini: "USB-C, supports USB CDC"; arduino-esp32's
+    /// nologo_esp32c3_super_mini variant); its buttons are BOOT (GPIO9) and RST. Not yet tried on a real board.
+    /// </summary>
+    public static EspBoard Esp32c3 { get; } = new("esp32c3", "ESP32-C3 SuperMini",
+        [("USB Serial/JTAG", UsbSerialJtag)],
+        "Plug the board in by its USB-C port (the ESP32-C3's own USB Serial/JTAG, which needs no driver); if it does not show " +
+        "up, hold BOOT while you plug it in, which starts the ROM's download mode", "RST");
+
+    public static IReadOnlyList<EspBoard> All { get; } = [Esp32c5, Esp32, Esp32s3, Esp8266, Esp32c6, Esp32c3];
 
     /// <summary>The devkit of the chip esptool calls <paramref name="chip"/>; a board with the chip's USB Serial/JTAG and a bridge when ChipSharp has none.</summary>
     public static EspBoard For(string chip) =>

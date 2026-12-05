@@ -44,6 +44,14 @@
     <Project Path="examples/esp32-servo/Esp32Servo.csproj" />
     <Project Path="examples/esp32-timer-blink/Esp32TimerBlink.csproj" />
     <Project Path="examples/esp32-traffic-light/Esp32TrafficLight.csproj" />
+    <Project Path="examples/esp32c3-blink/Esp32c3Blink.csproj" />
+    <Project Path="examples/esp32c3-button/Esp32c3Button.csproj" />
+    <Project Path="examples/esp32c3-classes/Esp32c3Classes.csproj" />
+    <Project Path="examples/esp32c3-lcd-clock/Esp32c3LcdClock.csproj" />
+    <Project Path="examples/esp32c3-lcd-traffic-light/Esp32c3LcdTrafficLight.csproj" />
+    <Project Path="examples/esp32c3-serial/Esp32c3Serial.csproj" />
+    <Project Path="examples/esp32c3-servo/Esp32c3Servo.csproj" />
+    <Project Path="examples/esp32c3-timer-blink/Esp32c3TimerBlink.csproj" />
     <Project Path="examples/esp32c5-blink/Esp32c5Blink.csproj" />
     <Project Path="examples/esp32c5-button/Esp32c5Button.csproj" />
     <Project Path="examples/esp32c5-classes/Esp32c5Classes.csproj" />
@@ -161,6 +169,7 @@
     <Project Path="src/ChipSharp.Runtime.Avr/ChipSharp.Runtime.Avr.csproj" />
     <Project Path="src/ChipSharp.Runtime.Ch32v003/ChipSharp.Runtime.Ch32v003.csproj" />
     <Project Path="src/ChipSharp.Runtime.Esp32/ChipSharp.Runtime.Esp32.csproj" />
+    <Project Path="src/ChipSharp.Runtime.Esp32c3/ChipSharp.Runtime.Esp32c3.csproj" />
     <Project Path="src/ChipSharp.Runtime.Esp32c5/ChipSharp.Runtime.Esp32c5.csproj" />
     <Project Path="src/ChipSharp.Runtime.Esp32c6/ChipSharp.Runtime.Esp32c6.csproj" />
     <Project Path="src/ChipSharp.Runtime.Esp32s3/ChipSharp.Runtime.Esp32s3.csproj" />

@@ -37,7 +37,9 @@
 //   Waiting       esp_sleep(woken) and esp_wake(woken): the core asleep until an interrupt's handler sets the flag,
 //                 without the race of "check, then sleep" (the RISC-V and the Xtensa core each have their own way)
 //   The console   ESP_CONSOLE_UART: 1 when the console is on UART0 too (the ESP32-S3's), whose functions the chip
-//                 has then (chipsharp_esp_uart_console_..., below)
+//                 has then (chipsharp_esp_uart_console_..., below); ESP_CONSOLE_USB: 0 when the console is not on the
+//                 USB Serial/JTAG port at all (the ESP32-C3's "consolePort" "uart0": UART0 alone), 1 where the chip's
+//                 header does not say (every other chip)
 //   Messages      ESP_CHIP_NAME ("ESP32-C5"), ESP_PINS_TEXT (its GPIOs, "GPIO0 to GPIO28"), as the buses' and the
 //                 outputs' failures name them
 //   I2C           ESP_I2C_BUSES (how many), ESP_I2C_BASE(bus) (its controller's first register, I2C_SCL_LOW_PERIOD),
@@ -159,6 +161,15 @@ unsigned long long chipsharp_esp_ticks(void);
 #define ESP_HANDLER_NAME(line) chipsharp_isr_irq##line
 
 // ---- The console -------------------------------------------------------------------------------------------------
+
+// The console is on the USB Serial/JTAG port unless the chip's header says it is not (ESP_CONSOLE_USB 0, which takes
+// ESP_CONSOLE_UART 1: the console must be somewhere)
+#ifndef ESP_CONSOLE_USB
+#define ESP_CONSOLE_USB 1
+#endif
+#if !ESP_CONSOLE_USB && !ESP_CONSOLE_UART
+#error "The console is on neither the USB Serial/JTAG port nor UART0: set ESP_CONSOLE_USB or ESP_CONSOLE_UART."
+#endif
 
 // espressif_usb_console.c: the console's bytes on the USB Serial/JTAG port, sent in packets
 void chipsharp_esp_usb_write(const char *bytes, unsigned int count);

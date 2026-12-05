@@ -13,7 +13,7 @@
 
   // every group: the folders (and namespaces) of tests/ChipSharp.Tests, and the groups of the tests at its top
   "groups": ["Analysis", "Avr", "Backends", "Boxing", "Build", "Bytecode", "CBackend", "Ch32v003", "Chips", "Classes",
-    "Collections", "Components", "Conformance", "Contract", "Esp32c5", "Esp32c6", "Esp8266", "EspImages", "Flash", "Generics", "Heap", "Host", "Il",
+    "Collections", "Components", "Conformance", "Contract", "Esp32c3", "Esp32c5", "Esp32c6", "Esp8266", "EspImages", "Flash", "Generics", "Heap", "Host", "Il",
     "Lambdas", "Library", "Live", "Llvm", "Lowering", "Measurements", "Memory", "Narrowing", "Nrf52840", "Padauk", "Pico", "Qemu",
     "Records", "Renode", "Rp2350", "Runner", "Sdcc", "Simulators", "Stm32f103", "Stm32f411", "Stm8", "Strings", "Targets", "Tir", "Tuples", "Interpreter", "Xtensa"],
 
@@ -50,35 +50,38 @@
     { "paths": ["src/ChipSharp.Runtime.Stm8/**", "src/ChipSharp.Runtime.Stm8s103/**"], "tests": ["stm8", "measurements:"] },
     { "paths": ["src/ChipSharp.Runtime.Esp32c5/**"], "tests": ["esp32c5", "measurements:"] },
     { "paths": ["src/ChipSharp.Runtime.Esp32c6/**"], "tests": ["esp32c6"] },
+    { "paths": ["src/ChipSharp.Runtime.Esp32c3/**"], "tests": ["esp32c3"] },
     { "paths": ["src/ChipSharp.Runtime.Ch32v003/**"], "tests": ["ch32v003", "measurements:"] },
     // the ESP8266 (the D1 Mini): its group everywhere (its runtime, image, examples and simulator tests are Esp8266*), and its examples' runs
     { "paths": ["src/ChipSharp.Runtime.Esp8266/**"], "tests": ["esp8266", "d1mini"] },
     // the RISC-V runtime's helpers are the Xtensa runtime's too
-    { "paths": ["src/ChipSharp.Runtime.Riscv32/**"], "tests": ["esp32c5", "esp32c6", "ch32v003", "riscv", "xtensa", "measurements:"] },
+    { "paths": ["src/ChipSharp.Runtime.Riscv32/**"], "tests": ["esp32c5", "esp32c6", "esp32c3", "ch32v003", "riscv", "xtensa", "measurements:"] },
     // the Xtensa runtimes: their groups, and the corpus on both boards in chipsim and QEMU (the backend suite's cases)
     { "paths": ["src/ChipSharp.Runtime.Xtensa/**", "src/ChipSharp.Runtime.Esp32/**", "src/ChipSharp.Runtime.Esp32s3/**"],
       "tests": ["xtensa", "espimages:", "qemu", "esp32-devkitc", "esp32s3-devkitc", "ESP32_and_ESP32_S3", "contract:", "esp8266", "d1mini"] },
     // the peripheral layer the ESP32-C5 and the ESP32-S3 share: both chips' tests everywhere
-    { "paths": ["src/ChipSharp.Runtime.Espressif/**"], "tests": ["esp32c5", "esp32c6", "xtensa", "espimages:", "qemu", "esp32s3-devkitc",
+    { "paths": ["src/ChipSharp.Runtime.Espressif/**"], "tests": ["esp32c5", "esp32c6", "esp32c3", "xtensa", "espimages:", "qemu", "esp32s3-devkitc",
         "ESP32_and_ESP32_S3", "contract:", "measurements:"] },
 
     // chipsim (the PFS154, the STM8S103, the ESP32-C5, the CH32V003, the ESP32 and ESP32-S3): by chip, its devices for every
     // chip it has. The ESP32-C5's models of the LEDC, I2C, SPI and SYSTIMER are the ESP32-S3's too (EspS3Peripherals,
     // EspXtensaChip): the S3's cases (its board's) and its classes that run in chipsim
     // the ESP32-C6 (chipsim's esp32c6, on the C5's models): its tests and its conformance cases
-    { "paths": ["src/ChipSharp.Simulators/Esp32c6/**"], "tests": ["esp32c6", "simulators:"] },
-    { "paths": ["src/ChipSharp.Simulators/Esp32c5/**"], "tests": ["esp32c5", "esp32c6", "simulators:", "measurements:", "esp32s3-devkitc",
+    { "paths": ["src/ChipSharp.Simulators/Esp32c6/**"], "tests": ["esp32c6", "esp32c3", "simulators:"] },
+    // the ESP32-C3 (chipsim's esp32c3, on the C6's models): its tests and its conformance cases
+    { "paths": ["src/ChipSharp.Simulators/Esp32c3/**"], "tests": ["esp32c3", "simulators:"] },
+    { "paths": ["src/ChipSharp.Simulators/Esp32c5/**"], "tests": ["esp32c5", "esp32c6", "esp32c3", "simulators:", "measurements:", "esp32s3-devkitc",
         "Esp32s3ChipsimTests", "Esp32s3ComponentsTests", "Esp32s3ExampleTests", "Esp32s3PeripheralTests",
         "Esp32s3StrictPeripheralTests"] },
     { "paths": ["src/ChipSharp.Simulators/Ch32v003/**"], "tests": ["ch32v003", "qingke", "simulators:", "measurements:"] },
-    { "paths": ["src/ChipSharp.Simulators/RiscV/**"], "tests": ["esp32c5", "esp32c6", "ch32v003", "riscv", "qingke", "simulators:", "measurements:"] },
+    { "paths": ["src/ChipSharp.Simulators/RiscV/**"], "tests": ["esp32c5", "esp32c6", "esp32c3", "ch32v003", "riscv", "qingke", "simulators:", "measurements:"] },
     { "paths": ["src/ChipSharp.Simulators/Pdk14/**"], "tests": ["padauk", "pfs154", "pdk14", "simulators:", "measurements:"] },
     { "paths": ["src/ChipSharp.Simulators/Stm8/**"], "tests": ["stm8", "simulators:", "measurements:"] },
     // the ESP32's peripherals' models (wave 2) are those of the tests that run its peripherals in chipsim too
     // the ESP8266's model (the D1 Mini's chipsim): its tests
     { "paths": ["src/ChipSharp.Simulators/Esp8266/**"], "tests": ["esp8266", "d1mini", "simulators:"] },
     { "paths": ["src/ChipSharp.Simulators/Xtensa/**", "src/ChipSharp.Simulators/Esp32/**"], "tests": ["simulators:", "esp8266", "esp32-devkitc",
-        "esp32s3-devkitc", "esp32c6", "espimages:", "measurements:", "Esp32PeripheralTests", "Esp32ComponentsTests", "Esp32RuntimeTests"] },
+        "esp32s3-devkitc", "esp32c6", "esp32c3", "espimages:", "measurements:", "Esp32PeripheralTests", "Esp32ComponentsTests", "Esp32RuntimeTests"] },
     { "paths": ["src/ChipSharp.Simulators/**"], "tests": ["simulators:", "live:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8", "sdcc", "cbackend:", "conformance:", "measurements:"] },
 
     // the chips' descriptions and the headers made of them
@@ -109,7 +112,7 @@
     { "paths": ["src/ChipSharp.Flasher.Avrdude/**"], "tests": ["flash:", "avrdude", "live:"] },
     { "paths": ["src/ChipSharp.Flasher.EasyPdkProg/**"], "tests": ["flash:", "easypdkprog", "padauk:"] },
     { "paths": ["src/ChipSharp.Flasher.Micronucleus/**"], "tests": ["flash:", "micronucleus", "digispark"] },
-    { "paths": ["src/ChipSharp.Flasher.Esptool/**"], "tests": ["flash:", "esptool", "esp32c5:", "esp32c6:", "espimages:", "live:", "esp8266"] },
+    { "paths": ["src/ChipSharp.Flasher.Esptool/**"], "tests": ["flash:", "esptool", "esp32c5:", "esp32c6:", "esp32c3:", "espimages:", "live:", "esp8266"] },
     { "paths": ["src/ChipSharp.Flasher.Stm8Flash/**"], "tests": ["flash:", "stm8flash"] },
     { "paths": ["src/ChipSharp.Flasher.Uf2Copy/**"],
       "tests": ["flash:", "uf2", "Flashing_copies_the_uf2_onto_NICENANO"] },
@@ -118,7 +121,7 @@
 
     // the image writers
     { "paths": ["src/ChipSharp.Image.Bin/**"], "tests": ["build:", "simulators:", "BinImage", "ch32v003:"] },
-    { "paths": ["src/ChipSharp.Image.Esp/**"], "tests": ["esp32c5", "esp32c6", "espimages:", "flash:", "esptool", "esp8266"] },
+    { "paths": ["src/ChipSharp.Image.Esp/**"], "tests": ["esp32c5", "esp32c6", "esp32c3", "espimages:", "flash:", "esptool", "esp8266"] },
     { "paths": ["src/ChipSharp.Image.Hex/**"], "tests": ["IntelHex", "avr", "uno", "sdcc", "padauk", "pfs154", "stm8", "flash:"] },
     { "paths": ["src/ChipSharp.Image.Uf2/**"], "tests": ["uf2", "pico", "rp2040", "rp2350", "avr:", "build:", "ch32v003:", "conformance:", "contract:", "esp32c5:",
         "heap:", "library:", "llvm:", "memory:"] },
@@ -142,6 +145,7 @@
     { "paths": ["targets/chip/stm8s103f3.json", "targets/board/stm8s103-board.json", "targets/arch/stm8.json"], "tests": ["stm8", "targets:"] },
     { "paths": ["targets/chip/esp32c5.json", "targets/board/esp32c5-devkitc.json"], "tests": ["esp32c5", "targets:"] },
     { "paths": ["targets/chip/esp32c6.json", "targets/board/esp32c6-supermini.json"], "tests": ["esp32c6", "targets:"] },
+    { "paths": ["targets/chip/esp32c3.json", "targets/board/esp32c3-supermini.json"], "tests": ["esp32c3", "targets:"] },
     { "paths": ["targets/chip/ch32v003.json", "targets/board/ch32v003-evt.json", "targets/arch/riscv32e.json"], "tests": ["ch32v003", "targets:"] },
     { "paths": ["targets/arch/riscv32.json"], "tests": ["esp32c5", "ch32v003", "riscv", "targets:"] },
     // the ARMv7-M architecture: every ARMv7-M chip's tests
@@ -171,6 +175,7 @@
     // the chips' descriptions and SVD files
     { "paths": ["chips/esp32c5.json", "chips/svd/esp32c5.svd"], "tests": ["chips:", "esp32c5"] },
     { "paths": ["chips/esp32c6.json", "chips/svd/esp32c6.svd"], "tests": ["chips:", "esp32c6"] },
+    { "paths": ["chips/esp32c3.json", "chips/svd/esp32c3.svd"], "tests": ["chips:", "esp32c3"] },
     { "paths": ["chips/esp32.json", "chips/svd/esp32.svd", "chips/esp32s3.json", "chips/svd/esp32s3.svd"], "tests": ["chips:", "xtensa"] },
     { "paths": ["chips/ch32v003.json", "chips/svd/CH32V003xx.svd"], "tests": ["chips:", "ch32v003"] },
     { "paths": ["chips/stm32f103c8.json", "chips/svd/STM32F103xx.svd"], "tests": ["chips:", "stm32f103:", "bluepill"] },
@@ -200,6 +205,7 @@
     { "paths": ["examples/stm8-*/**"], "tests": ["Stm8ExampleTests"] },
     { "paths": ["examples/esp32c5-*/**"], "tests": ["Esp32c5ExampleTests"] },
     { "paths": ["examples/esp32c6-*/**"], "tests": ["Esp32c6ExampleTests"] },
+    { "paths": ["examples/esp32c3-*/**"], "tests": ["Esp32c3ExampleTests"] },
     { "paths": ["examples/esp32-*/**"], "tests": ["Esp32ExampleTests"] },
     { "paths": ["examples/esp32s3-*/**"], "tests": ["Esp32s3ExampleTests"] },
     { "paths": ["examples/ch32v003-*/**"], "tests": ["Ch32v003ExampleTests"] },
@@ -230,16 +236,17 @@
     { "paths": ["tests/ChipSharp.Tests/Support/**"], "full": true },
     // Espressif's QEMU, the ESP32's and the ESP32-S3's simulator: its own tests, and every test that runs in it (the
     // conformance and backend cases on the two boards, "QEMU" in their names, the images it boots)
-    { "paths": ["tests/ChipSharp.Tests/Qemu/**"], "tests": ["qemu", "esp32-devkitc", "esp32s3-devkitc", "esp32c6", "espimages:"] },
+    { "paths": ["tests/ChipSharp.Tests/Qemu/**"], "tests": ["qemu", "esp32-devkitc", "esp32s3-devkitc", "esp32c6", "esp32c3", "espimages:"] },
     // Renode, the Blue Pill's emulator (and the later ARMv7-M chips'): its own tests, and the conformance cases that run in it
     { "paths": ["tests/ChipSharp.Tests/Renode/**", "tests/ChipSharp.Tests/Conformance/RenodeChipSimulator.cs"],
       "tests": ["renode:", "\"bluepill\"", "\"blackpill-f411\"", "\"nrf52840-supermini\"", "ChipSimulatorTests"] },
     // the ESP32's and ESP32-S3's conformance adapters (chipsim's and QEMU's): the cases on those two boards (their names
     // carry the board, "+qemu" too) and the test of the simulators' list, not every chip's conformance cases
     { "paths": ["tests/ChipSharp.Tests/Conformance/EspXtensaChipSimulator*.cs", "tests/ChipSharp.Tests/Conformance/QemuChipSimulator.cs"],
-      "tests": ["esp32-devkitc", "esp32s3-devkitc", "esp32c6", "qemu", "ChipSimulatorTests"] },
+      "tests": ["esp32-devkitc", "esp32s3-devkitc", "esp32c6", "esp32c3", "qemu", "ChipSimulatorTests"] },
     { "paths": ["tests/ChipSharp.Tests/Conformance/Esp32c6ChipSimulator.cs"], "tests": ["esp32c6", "ChipSimulatorTests"] },
     { "paths": ["tests/ChipSharp.Tests/Conformance/Rp2350ChipSimulator.cs"], "tests": ["rp2350", "ChipSimulatorTests"] },
+    { "paths": ["tests/ChipSharp.Tests/Conformance/Esp32c3ChipSimulator.cs"], "tests": ["esp32c3", "ChipSimulatorTests"] },
     { "paths": ["tests/ChipSharp.Tests/*/**"], "tests": ["{1}:"], "users": true },
     { "paths": ["tests/ChipSharp.Tests/*Tests.cs"], "tests": ["targets:", "components:"] },
     { "paths": ["tests/**"], "full": true },

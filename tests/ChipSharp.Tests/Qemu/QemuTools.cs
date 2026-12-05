@@ -93,7 +93,26 @@ internal static class QemuTools
 
     /// <summary>Null when <paramref name="machine"/> runs here (its QEMU and its ROM images); otherwise why not.</summary>
     public static string? MissingFor(QemuMachine machine) =>
-        machine.Architecture == QemuArchitecture.RiscV32 ? MissingRiscvQemu.Value : MissingQemu.Value;
+        machine.Architecture == QemuArchitecture.RiscV32 ? MissingRiscvQemu.Value ?? MissingRiscvMachine(machine) : MissingQemu.Value;
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string?> RiscvMachines = new();
+
+    /// <summary>
+    /// Null when qemu-system-riscv32 (which <see cref="MissingRiscvQemu"/> found with its esp32c6 machine) has
+    /// <paramref name="machine"/> too, the ESP32-C3's, and its ROM images are in QEMU's data folder; otherwise why not.
+    /// </summary>
+    private static string? MissingRiscvMachine(QemuMachine machine) => RiscvMachines.GetOrAdd(machine.Name, _ =>
+    {
+        var qemu = RiscvQemu!;
+        if (!Capture(qemu, "-machine", "help").Contains(machine.Name, StringComparison.Ordinal))
+        {
+            return $"'{qemu}' has no {machine.Name} machine: ChipSharp needs Espressif's QEMU (github.com/espressif/qemu).";
+        }
+
+        var data = DataFolderOf(qemu);
+        var missing = machine.RomFiles.Where(rom => !File.Exists(Path.Combine(data, rom))).ToList();
+        return missing.Count == 0 ? null : $"QEMU's ROM images {string.Join(", ", missing)} are not in '{data}', where QEMU looks for them.";
+    });
 
     /// <summary>The data folder (the ROM images) of the QEMU program <paramref name="qemu"/>: share\qemu next to its bin folder.</summary>
     public static string DataFolderOf(string qemu) =>

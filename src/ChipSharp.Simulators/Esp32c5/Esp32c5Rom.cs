@@ -18,7 +18,8 @@ namespace ChipSharp.Simulators.Esp32c5;
 /// 256-byte page) and esp_rom_spiflash_read (the same), each returning 0 (ESP_ROM_SPIFLASH_RESULT_OK) or 1 (_ERR: an
 /// address past the flash, a sector erased or a write not unlocked first) and printing what it erased and wrote
 /// ("flash: erased 4096 bytes at 0x00100000"). Each returns to ra. A call of any other ROM address stops the run as a
-/// failure, saying which. The ESP32-C6's ROM has the same functions at its own addresses (<see cref="Esp32c6Functions"/>).
+/// failure, saying which. The ESP32-C6's ROM has the same functions at its own addresses (<see cref="Esp32c6Functions"/>),
+/// and the ESP32-C3's (<see cref="Esp32c3Functions"/>).
 /// </summary>
 /// <param name="functions">The ROM's functions by address: the C5's (<see cref="Names"/>) when null.</param>
 internal sealed class Esp32c5Rom(IEspRomChip chip, IReadOnlyDictionary<uint, string>? functions = null)
@@ -41,6 +42,25 @@ internal sealed class Esp32c5Rom(IEspRomChip chip, IReadOnlyDictionary<uint, str
         [0x4000_0128] = "esp_rom_spiflash_erase_sector", [0x4000_0130] = "esp_rom_spiflash_write",
         [0x4000_0134] = "esp_rom_spiflash_read", [0x4000_0154] = "esp_rom_spiflash_unlock", [0x4000_04A8] = "memset",
         [0x4000_04C8] = "strlen",
+    };
+
+    /// <summary>
+    /// The ESP32-C3's ROM functions, at their addresses in components/esp_rom/esp32c3/ld/esp32c3.rom.ld (v6.1.1):
+    /// rtc_get_reset_reason 0x18, ets_printf 0x40, ets_install_putc1 0x44, ets_install_uart_printf 0x48, ets_install_putc2
+    /// 0x4c, ets_delay_us 0x50, uart_tx_one_char 0x68, uart_tx_flush 0x80, software_reset 0x90, software_reset_cpu 0x94,
+    /// the SPI flash's esp_rom_spiflash_erase_sector 0x128, _write 0x12c, _read 0x130 and _unlock 0x140,
+    /// ets_get_cpu_frequency 0x584 and ets_update_cpu_frequency 0x588, and esp32c3.rom.libc.ld's memset 0x354 and strlen
+    /// 0x374. The C3's ROM has no ets_install_usb_printf.
+    /// </summary>
+    public static IReadOnlyDictionary<uint, string> Esp32c3Functions { get; } = new Dictionary<uint, string>
+    {
+        [0x4000_0018] = "rtc_get_reset_reason", [0x4000_0040] = "ets_printf", [0x4000_0044] = "ets_install_putc1",
+        [0x4000_0048] = "ets_install_uart_printf", [0x4000_004C] = "ets_install_putc2", [0x4000_0050] = "ets_delay_us",
+        [0x4000_0068] = "uart_tx_one_char", [0x4000_0080] = "uart_tx_flush", [0x4000_0090] = "software_reset",
+        [0x4000_0094] = "software_reset_cpu", [0x4000_0128] = "esp_rom_spiflash_erase_sector",
+        [0x4000_012C] = "esp_rom_spiflash_write", [0x4000_0130] = "esp_rom_spiflash_read",
+        [0x4000_0140] = "esp_rom_spiflash_unlock", [0x4000_0354] = "memset", [0x4000_0374] = "strlen",
+        [0x4000_0584] = "ets_get_cpu_frequency", [0x4000_0588] = "ets_update_cpu_frequency",
     };
 
     private readonly IReadOnlyDictionary<uint, string> _functions = functions ?? Functions;

@@ -24,6 +24,7 @@ internal sealed class EspRtcWatchdog
     private readonly Action<string> _reset;
     private readonly uint[] _config;
     private readonly uint _base;
+    private readonly uint _swdConf, _swdProtect;
     private readonly double _ticksPerSlowCycle;
     private uint _key = EspXtensaMap.WatchdogKey;
     private uint _swdConfig = 0x04B0_0000;
@@ -33,12 +34,18 @@ internal sealed class EspRtcWatchdog
     private long _swdFed;
     private bool _swdWarned;
 
-    public EspRtcWatchdog(SimulatedChip chip, bool s3, Action<string> reset)
+    /// <summary>
+    /// The watchdogs of <paramref name="chip"/>'s RTC_CNTL: the ESP32's, or with <paramref name="s3"/> the S3's (and its
+    /// super watchdog), WDTCONFIG0 at <paramref name="config0"/> when given (the ESP32-C3's, the S3's registers at 0x90:
+    /// WDTWPROTECT 0xA8, SWD_CONF 0xAC, SWD_WPROTECT 0xB0), else at the chip's own.
+    /// </summary>
+    public EspRtcWatchdog(SimulatedChip chip, bool s3, Action<string> reset, uint? config0 = null)
     {
         _chip = chip;
         _s3 = s3;
         _reset = reset;
-        _base = s3 ? 0x98u : 0x8Cu;
+        _base = config0 ?? (s3 ? 0x98u : 0x8Cu);
+        (_swdConf, _swdProtect) = (_base + 0x1C, _base + 0x20);
         _config = s3 ? [0x13214, 0x30D40, 0x13880, 0xFFF, 0xFFF] : [0x4C80, 0x1F400, 0x13880, 0xFFF, 0xFFF];
         _ticksPerSlowCycle = (double)SimulatedChip.TicksPerSecond / (s3 ? 136_000 : 150_000);
     }
@@ -47,7 +54,7 @@ internal sealed class EspRtcWatchdog
     public bool InterruptRaised { get; set; }
 
     /// <summary>Whether <paramref name="offset"/> in RTC_CNTL is one of the watchdogs' registers.</summary>
-    public bool Owns(uint offset) => offset - _base <= 0x18 || (_s3 && offset is 0xB4 or 0xB8);
+    public bool Owns(uint offset) => offset - _base <= 0x18 || (_s3 && (offset == _swdConf || offset == _swdProtect));
 
     private bool Flashboot => (_config[0] & (1u << (_s3 ? 12 : 10))) != 0;
 
@@ -116,9 +123,9 @@ internal sealed class EspRtcWatchdog
 
     public uint Read(uint offset)
     {
-        if (offset is 0xB4 or 0xB8 && _s3)
+        if ((offset == _swdConf || offset == _swdProtect) && _s3)
         {
-            return offset == 0xB4 ? _swdConfig & ~(1u << 29) : _swdKey;
+            return offset == _swdConf ? _swdConfig & ~(1u << 29) : _swdKey;
         }
 
         var index = (int)(offset - _base) / 4;
@@ -132,9 +139,9 @@ internal sealed class EspRtcWatchdog
 
     public void Write(uint offset, uint value)
     {
-        if (offset is 0xB4 or 0xB8 && _s3)
+        if ((offset == _swdConf || offset == _swdProtect) && _s3)
         {
-            if (offset == 0xB8)
+            if (offset == _swdProtect)
             {
                 _swdKey = value;
             }

@@ -30,10 +30,32 @@ internal sealed record QemuMachine(string Name, string Target, IReadOnlyList<str
     public string Program => Architecture == QemuArchitecture.RiscV32 ? "qemu-system-riscv32" : "qemu-system-xtensa";
 
     /// <summary>
-    /// The -serial port of the program's console: 0, UART0, on the Xtensa machines; the C6's is its USB Serial/JTAG
-    /// controller, which Espressif's QEMU puts on -serial 2 (UART0 and UART1 are 0 and 1), output only.
+    /// The -serial port of the program's console: 0, UART0, on the Xtensa machines and the C3 (built with its console there:
+    /// <see cref="BuildTarget"/>); the C6's is its USB Serial/JTAG controller, which Espressif's QEMU puts on -serial 2
+    /// (UART0 and UART1 are 0 and 1), output only.
     /// </summary>
     public int ConsoleSerial { get; init; }
+
+    /// <summary>
+    /// The board file QEMU's runs build for instead of <see cref="Target"/>, when the machine needs the console elsewhere
+    /// than the board has it: its name and its JSON, which inherits the board (the ESP32-C3's "consolePort": "uart0", as
+    /// QEMU's C3 USB Serial/JTAG controller is a stub that reads 0); null for the board itself.
+    /// </summary>
+    public (string Name, string Json)? QemuBoard { get; init; }
+
+    /// <summary>The target QEMU's runs build for: <see cref="QemuBoard"/>'s, else <see cref="Target"/>.</summary>
+    public string BuildTarget => QemuBoard?.Name ?? Target;
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Lazy<string>> TargetFolders = new();
+
+    /// <summary>
+    /// The targets folder QEMU's runs build from: the tests' own (the shipped files), or, for a machine with a
+    /// <see cref="QemuBoard"/>, a copy of it with that board's file written next to them (once a test run).
+    /// </summary>
+    public string TargetsFolder => QemuBoard is not { } board
+        ? Path.Combine(AppContext.BaseDirectory, "targets")
+        : TargetFolders.GetOrAdd(Name, _ => new Lazy<string>(() => ChipSharp.Tests.Build.TargetFiles.WithShipped(
+            Path.Combine(Path.GetTempPath(), "chipsharp-tests", $"qemu-targets-{Name}-{Environment.ProcessId}"), board))).Value;
 
     /// <summary>The GDB number of the PC in the core's register list: Xtensa's 0, RISC-V's 32 (after x0-x31).</summary>
     public int PcRegisterNumber => Architecture == QemuArchitecture.RiscV32 ? 32 : PcRegister;
@@ -91,13 +113,31 @@ internal sealed record QemuMachine(string Name, string Target, IReadOnlyList<str
         ConsoleSerial = 2,
     };
 
+    /// <summary>
+    /// The ESP32-C3 (RISC-V, RV32IMC, one core): the SuperMini's chip, not yet tried on a real board. Its RAM in QEMU: SRAM
+    /// from 0x4037C000 on the instruction bus (with the cache's 16 KB) and 0x3FC80000 on the data bus, the same memory
+    /// (QEMU's esp32c3.iram, at 0x4000 into it on the data bus), and the RTC memory. Espressif's QEMU
+    /// (esp-develop-9.2.2-20261109) models its UART0 and UART1, SYSTIMER, the timer groups and RTC_CNTL, the interrupt
+    /// matrix with INTC, and the USB Serial/JTAG controller as a stub that reads 0 (EP1_CONF never says the FIFO has room),
+    /// so its runs build the program with the console on UART0 (<see cref="QemuBoard"/>), -serial 0; no I2C, SPI, LEDC or
+    /// ADC. Its ROM boots an ESP image at flash 0x0.
+    /// </summary>
+    public static QemuMachine Esp32c3 { get; } = new("esp32c3", "esp32c3-supermini", ["esp32c3-rom.bin"], 0x0,
+        [(0x3FC80000, 0x3FCE0000), (0x4037C000, 0x403E0000), (0x50000000, 0x50002000)], IntEnableRegister: -1)
+    {
+        Architecture = QemuArchitecture.RiscV32,
+        ConsoleSerial = 0,
+        QemuBoard = ("esp32c3-supermini-uart0",
+            """{ "inherits": "esp32c3-supermini", "consolePort": "uart0" }"""),
+    };
+
     /// <summary>The Xtensa machines (esp32, esp32s3), which qemu-system-xtensa runs.</summary>
     public static IReadOnlyList<QemuMachine> All { get; } = [Esp32, Esp32s3];
 
-    /// <summary>Every machine the tests run: the Xtensa ones and the RISC-V esp32c6 (qemu-system-riscv32).</summary>
-    public static IReadOnlyList<QemuMachine> Every { get; } = [Esp32, Esp32s3, Esp32c6];
+    /// <summary>Every machine the tests run: the Xtensa ones and the RISC-V esp32c6 and esp32c3 (qemu-system-riscv32).</summary>
+    public static IReadOnlyList<QemuMachine> Every { get; } = [Esp32, Esp32s3, Esp32c6, Esp32c3];
 
-    /// <summary>The machine called <paramref name="name"/> (esp32, esp32s3, esp32c6).</summary>
+    /// <summary>The machine called <paramref name="name"/> (esp32, esp32s3, esp32c6, esp32c3).</summary>
     public static QemuMachine Get(string name) => Every.Single(machine => machine.Name == name);
 
     /// <summary>The sizes of flash QEMU takes for a full flash image (it picks the flash chip by the size).</summary>

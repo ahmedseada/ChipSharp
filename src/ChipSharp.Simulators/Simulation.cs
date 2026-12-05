@@ -26,7 +26,7 @@ public sealed record SerialSend(byte[] Bytes, double? AtMilliseconds, string? Po
 /// <summary>What to simulate: the chip, the image, for how long, and what comes from outside.</summary>
 public sealed partial class SimulationOptions
 {
-    /// <summary>The chip, as <see cref="Simulation.Chips"/> names it: "pfs154", "stm8s103", "esp32c5", "esp32c6", "ch32v003", "esp32", "esp32s3", "esp8266".</summary>
+    /// <summary>The chip, as <see cref="Simulation.Chips"/> names it: "pfs154", "stm8s103", "esp32c5", "esp32c6", "esp32c3", "ch32v003", "esp32", "esp32s3", "esp8266".</summary>
     public required string Chip { get; init; }
 
     /// <summary>
@@ -176,7 +176,7 @@ public sealed partial class SimulationOptions
             Chip = chip,
             Image = image ?? throw new UsageException(chip.ToLowerInvariant() switch
             {
-                "esp32c5" or "esp32c6" or "esp32" or "esp32s3" => "which image (.elf, or an ESP image)?",
+                "esp32c5" or "esp32c6" or "esp32c3" or "esp32" or "esp32s3" => "which image (.elf, or an ESP image)?",
                 "esp8266" => "which image (.elf, or the ESP8266 flash image chipsharp build writes, .bin)?",
                 "ch32v003" => "which image (.hex, .bin or .elf)?",
                 _ => "which .ihx image?",
@@ -333,6 +333,7 @@ public static partial class Simulation
             ["stm8s103"] = Stm8s103.Load,
             ["esp32c5"] = Esp32c5Chip.Load,
             ["esp32c6"] = Esp32c6Chip.Load,
+            ["esp32c3"] = Esp32c3.Esp32c3Chip.Load,
             ["ch32v003"] = Ch32v003Chip.Load,
             ["esp32"] = EspXtensaChip.LoadEsp32,
             ["esp32s3"] = EspXtensaChip.LoadEsp32s3,
@@ -341,7 +342,7 @@ public static partial class Simulation
 
     /// <summary>What the command line takes, and what it prints.</summary>
     public const string Usage = """
-        Usage: chipsim <pfs154|stm8s103|esp32c5|esp32c6|ch32v003|esp32|esp32s3|esp8266> <image> [--ms <simulated milliseconds, default 1000>]
+        Usage: chipsim <pfs154|stm8s103|esp32c5|esp32c6|esp32c3|ch32v003|esp32|esp32s3|esp8266> <image> [--ms <simulated milliseconds, default 1000>]
                                                                    [--uart0|--uart1|--usart1|--usb <file to write that port's bytes to>]
                                                                    [--input <pin>=<high|low>[@<simulated milliseconds>ms]]...
                                                                    [--send [<port>=]<text>[@<simulated milliseconds>ms]]...
@@ -354,8 +355,9 @@ public static partial class Simulation
         Runs an image on a simulated chip and prints what the program does, each with the simulated time: an Intel HEX
         image (as SDCC writes it: sdcc -mpdk14, sdcc -mstm8) on a Padauk PFS154 or an STM8S103, an ELF file (as ld.lld
         writes it for riscv32) or an ESP image on an Espressif ESP32-C5, started as its ROM's loader leaves it (its pins
-        GPIO0-GPIO28; UART0, the default serial port, and USB, the USB Serial/JTAG console) or ESP32-C6 (GPIO0-GPIO30, the
-        same ports; not yet tried on a real board), an Intel HEX file, a .bin
+        GPIO0-GPIO28; UART0, the default serial port, and USB, the USB Serial/JTAG console), ESP32-C6 (GPIO0-GPIO30, the
+        same ports; not yet tried on a real board) or ESP32-C3 (GPIO0-GPIO21, the same ports; not yet tried on a real
+        board), an Intel HEX file, a .bin
         (at 0x08000000) or an ELF file in the flash of a WCH CH32V003, started at 0 as reset leaves it (its pins PA1,
         PA2, PC0-PC7 and PD0-PD7; USART1 on PD5 and PD6, or where AFIO's remap puts it), an ELF file (as ld.lld writes
         it for xtensa) or an ESP image on an Espressif ESP32 (Xtensa LX6; GPIO0-19, 21-23, 25-27, 32-39; UART0) or

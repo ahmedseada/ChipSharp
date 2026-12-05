@@ -732,6 +732,8 @@ public sealed partial class RiscVCpu
                 return _mstatus;
             case Number.Misa:
                 return MisaValue;
+            case Number.Mie or Number.Mip when _plic && !Core.HasMie:
+                return null; // the ESP32-C3's core: no mie or mip (RiscVCore.HasMie)
             case Number.Mie when _plic:
                 if (write)
                 {

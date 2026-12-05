@@ -46,15 +46,17 @@ public sealed class XtensaImageTests : IDisposable
     public void Each_chip_has_its_id_its_ROMs_boot_offset_and_its_flash_ranges_as_esptool_and_ESP_IDF_give_them()
     {
         // esptool's targets: IMAGE_CHIP_ID and BOOTLOADER_FLASH_OFFSET
-        Assert.Equal([(23, 0x2000u, "esp32c5"), (0, 0x1000u, "esp32"), (9, 0x0u, "esp32s3"), (13, 0x0u, "esp32c6")],
+        Assert.Equal([(23, 0x2000u, "esp32c5"), (0, 0x1000u, "esp32"), (9, 0x0u, "esp32s3"), (13, 0x0u, "esp32c6"), (5, 0x0u, "esp32c3")],
             EspChip.All.Select(c => ((int)c.ChipId, c.RomBootOffset, c.Esptool)));
         Assert.Same(EspChip.Esp32, EspChip.ById(0));
         Assert.Same(EspChip.Esp32s3, EspChip.ById(9));
-        Assert.Null(EspChip.ById(5));
-        Assert.Equal(["0x2000", "0x1000", "0x0", "0x0"], EspChip.All.Select(c => EspChip.Offset(c.RomBootOffset)));
+        Assert.Same(EspChip.Esp32c3, EspChip.ById(5));
+        Assert.Null(EspChip.ById(16)); // the ESP32-H2's, which ChipSharp has not
+        Assert.Equal(["0x2000", "0x1000", "0x0", "0x0", "0x0"], EspChip.All.Select(c => EspChip.Offset(c.RomBootOffset)));
         // FLASH_FREQUENCY: the ESP32's (the S3 has the same), with 26 MHz; the C5's without
         Assert.Equal([("80m", 0xF), ("40m", 0x0), ("26m", 0x1), ("20m", 0x2)], EspChip.Esp32.FlashFrequencies.Select(f => (f.Key, (int)f.Value)));
         Assert.Same(EspChip.Esp32.FlashFrequencies, EspChip.Esp32s3.FlashFrequencies);
+        Assert.Same(EspChip.Esp32.FlashFrequencies, EspChip.Esp32c3.FlashFrequencies);
         Assert.False(EspChip.Esp32c5.FlashFrequencies.ContainsKey("26m"));
 
         // soc.h: SOC_DROM_LOW-HIGH and SOC_IROM_LOW-HIGH; the C5's are one range (SOC_MMU_DI_VADDR_SHARED)
@@ -62,7 +64,7 @@ public sealed class XtensaImageTests : IDisposable
             (EspChip.Esp32.Drom.Start, EspChip.Esp32.Drom.End, EspChip.Esp32.Irom.Start, EspChip.Esp32.Irom.End));
         Assert.Equal((0x3C000000u, 0x3E000000u, 0x42000000u, 0x44000000u),
             (EspChip.Esp32s3.Drom.Start, EspChip.Esp32s3.Drom.End, EspChip.Esp32s3.Irom.Start, EspChip.Esp32s3.Irom.End));
-        Assert.Equal([true, false, false, true], EspChip.All.Select(c => c.SharedFlashMapping));
+        Assert.Equal([true, false, false, true, false], EspChip.All.Select(c => c.SharedFlashMapping));
         Assert.True(EspChip.Esp32.IsMapped(0x3F400020) && EspChip.Esp32.IsMapped(0x400D0018) && !EspChip.Esp32.IsMapped(0x40080000));
         Assert.True(EspChip.Esp32s3.IsMapped(0x3C000020) && EspChip.Esp32s3.IsMapped(0x42000018) && !EspChip.Esp32s3.IsMapped(0x40378000));
 
@@ -385,8 +387,8 @@ public sealed class XtensaImageTests : IDisposable
             "calls \"esp32s3\".", Assert.Throws<ChipSharpException>(() =>
                 ChipSharp.Flasher.Esptool.EsptoolSettings.Read(Extra("wrong-chip",
                     """{ "inherits": "xt-esp32s3-test", "esptool": { "chip": "esp32" } }"""))).Message);
-        Assert.StartsWith("Target 'odd-id': 'esp.chipId' is 5, which is no chip ChipSharp makes ESP images for", Assert.Throws<ChipSharpException>(() =>
-            EspChip.For(Extra("odd-id", """{ "inherits": "xt-esp32-test", "esp": { "chipId": 5 } }"""))).Message);
+        Assert.StartsWith("Target 'odd-id': 'esp.chipId' is 16, which is no chip ChipSharp makes ESP images for", Assert.Throws<ChipSharpException>(() =>
+            EspChip.For(Extra("odd-id", """{ "inherits": "xt-esp32-test", "esp": { "chipId": 16 } }"""))).Message);
         Assert.Equal("Target 'slow-flash': 'esp.flashFreq' is \"60m\"; write one of 80m, 40m, 26m, 20m (the ESP32's).",
             Assert.Throws<ChipSharpException>(() => EspImageFormat.Make(EspImageTests.Elf(0x40080000, (0x40080000, new byte[4])),
                 Extra("slow-flash", """{ "inherits": "xt-esp32-test", "esp": { "flashFreq": "60m" } }"""), "x.elf")).Message);
