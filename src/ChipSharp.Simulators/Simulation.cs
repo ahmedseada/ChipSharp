@@ -25,7 +25,7 @@ public sealed record SerialSend(byte[] Bytes, double? AtMilliseconds, string? Po
 /// <summary>What to simulate: the chip, the image, for how long, and what comes from outside.</summary>
 public sealed partial class SimulationOptions
 {
-    /// <summary>The chip, as <see cref="Simulation.Chips"/> names it: "pfs154", "stm8s103", "esp32c5", "ch32v003", "esp32", "esp32s3".</summary>
+    /// <summary>The chip, as <see cref="Simulation.Chips"/> names it: "pfs154", "stm8s103", "esp32c5", "ch32v003", "esp32", "esp32s3", "esp8266".</summary>
     public required string Chip { get; init; }
 
     /// <summary>
@@ -176,6 +176,7 @@ public sealed partial class SimulationOptions
             Image = image ?? throw new UsageException(chip.ToLowerInvariant() switch
             {
                 "esp32c5" or "esp32" or "esp32s3" => "which image (.elf, or an ESP image)?",
+                "esp8266" => "which image (.elf, or the ESP8266 flash image chipsharp build writes, .bin)?",
                 "ch32v003" => "which image (.hex, .bin or .elf)?",
                 _ => "which .ihx image?",
             }),
@@ -333,11 +334,12 @@ public static partial class Simulation
             ["ch32v003"] = Ch32v003Chip.Load,
             ["esp32"] = EspXtensaChip.LoadEsp32,
             ["esp32s3"] = EspXtensaChip.LoadEsp32s3,
+            ["esp8266"] = Esp8266.Esp8266Chip.Load,
         };
 
     /// <summary>What the command line takes, and what it prints.</summary>
     public const string Usage = """
-        Usage: chipsim <pfs154|stm8s103|esp32c5|ch32v003|esp32|esp32s3> <image> [--ms <simulated milliseconds, default 1000>]
+        Usage: chipsim <pfs154|stm8s103|esp32c5|ch32v003|esp32|esp32s3|esp8266> <image> [--ms <simulated milliseconds, default 1000>]
                                                                    [--uart0|--uart1|--usart1|--usb <file to write that port's bytes to>]
                                                                    [--input <pin>=<high|low>[@<simulated milliseconds>ms]]...
                                                                    [--send [<port>=]<text>[@<simulated milliseconds>ms]]...

@@ -50,6 +50,12 @@ internal sealed class EspUart(SimulatedChip chip, string name, bool s3, Func<lon
     /// <summary>Called when a byte arrived.</summary>
     public Action? Changed { get; set; }
 
+    /// <summary>
+    /// Whether the UART always counts the bus's clock (the ESP8266's UART0: no REF_TICK, uart_register.h's CONF0 has no
+    /// TICK_REF_ALWAYS_ON), whatever CONF0's bit 27 says; the ESP32's picks APB or REF_TICK by it.
+    /// </summary>
+    public bool BusClockAlways { get; init; }
+
     /// <summary>Whether a pin carries the port's TX signal; null: always.</summary>
     public Func<bool>? TxConnected { get; set; }
 
@@ -96,7 +102,7 @@ internal sealed class EspUart(SimulatedChip chip, string name, bool s3, Func<lon
         {
             if (!s3)
             {
-                return (_conf0 & (1u << 27)) != 0 ? apbHertz() : 1_000_000;
+                return BusClockAlways || (_conf0 & (1u << 27)) != 0 ? apbHertz() : 1_000_000;
             }
 
             if ((_clkConf & (1u << 22)) == 0)

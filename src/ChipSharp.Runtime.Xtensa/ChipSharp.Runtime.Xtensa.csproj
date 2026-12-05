@@ -15,6 +15,12 @@
     <EmbeddedResource Include="xtensa_vectors.S" LogicalName="xtensa_vectors.S" />
     <EmbeddedResource Include="xtensa_runtime.c" LogicalName="xtensa_runtime.c" />
     <EmbeddedResource Include="xtensa_failures.c" LogicalName="xtensa_failures.c" />
+    <!-- the call0 runtime's own (XtensaCall0Runtime: the ESP8266's LX106, no register windows) -->
+    <EmbeddedResource Include="xtensa_call0_startup.S" LogicalName="xtensa_call0_startup.S" />
+    <EmbeddedResource Include="xtensa_call0_vectors.S" LogicalName="xtensa_call0_vectors.S" />
+    <EmbeddedResource Include="xtensa_call0_helpers.c" LogicalName="xtensa_call0_helpers.c" />
+    <EmbeddedResource Include="xtensa_call0_failures.c" LogicalName="xtensa_call0_failures.c" />
+    <EmbeddedResource Include="xtensa_call0_heap.c" LogicalName="xtensa_call0_heap.c" />
     <!-- 64-bit division and memcpy and friends: the RISC-V runtime's file, portable C with 32-bit division alone -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Riscv32\riscv32_helpers.c" LogicalName="riscv32_helpers.c" />
     <!-- objects, the allocator and the garbage collector, shared with the other runtimes; and what they need from the chip -->

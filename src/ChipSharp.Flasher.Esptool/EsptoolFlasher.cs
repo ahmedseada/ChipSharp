@@ -30,12 +30,15 @@ public sealed class EsptoolFlasher : IFlasher
     /// <summary>Where ChipSharp looks for esptool on Windows after the PATH, as for easypdkprog: D:\Tools\esptool\Scripts (a Python venv's).</summary>
     public const string ToolsFolder = @"D:\Tools\esptool\Scripts";
 
+    /// <summary>Where Espressif's standalone esptool (the release's esptool-*-windows-amd64.zip, unpacked under D:\Tools\esptool) is looked for after <see cref="ToolsFolder"/>.</summary>
+    public const string StandaloneFolder = @"D:\Tools\esptool\esptool-windows-amd64";
+
     private readonly EsptoolLocator _locator;
     private readonly Func<IReadOnlyList<SerialPortInfo>> _ports;
 
     public EsptoolFlasher()
         : this(Environment.GetEnvironmentVariable, SerialPorts.List, EsptoolLocator.Imports,
-            OperatingSystem.IsWindows() ? [ToolsFolder] : [])
+            OperatingSystem.IsWindows() ? [ToolsFolder, StandaloneFolder] : [])
     {
     }
 
@@ -95,6 +98,12 @@ public sealed class EsptoolFlasher : IFlasher
     internal static void CheckImage(string imagePath, EsptoolSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        if (string.Equals(settings.Chip, Esp8266Chip, StringComparison.OrdinalIgnoreCase))
+        {
+            CheckEsp8266Image(imagePath, settings);
+            return;
+        }
+
         var name = Path.GetFileName(imagePath);
         EspImage image;
         try
@@ -129,6 +138,42 @@ public sealed class EsptoolFlasher : IFlasher
                 $"bootloader: Wokwi, or a board that keeps its factory bootloader), not the image the {settings.Chip}'s ROM boots " +
                 $"at {settings.Offset}: flash '{rom}', the ROM-direct image chipsharp build wrote beside it, or the program's " +
                 ".dll (chipsharp flash builds it and writes the ROM-direct image).");
+        }
+    }
+
+    /// <summary>esptool's name of the ESP8266, whose image is the version 1 image (<see cref="Esp8266Image"/>), not an ESP32's.</summary>
+    public const string Esp8266Chip = "esp8266";
+
+    /// <summary>
+    /// Refuses a file the ESP8266's ROM does not boot at flash offset 0: one that is not its version 1 image (the ESP32s'
+    /// images start with the same 0xe9, then an extended header the ESP8266's ROM does not read: their segments would load
+    /// wrong), or whose segments are not in IRAM and DRAM (the ROM loads only RAM; the code for the flash is past the image,
+    /// at its own offset, in the file <c>chipsharp build</c> writes).
+    /// </summary>
+    private static void CheckEsp8266Image(string imagePath, EsptoolSettings settings)
+    {
+        var name = Path.GetFileName(imagePath);
+        Esp8266Image image;
+        try
+        {
+            image = Esp8266Image.Read(File.ReadAllBytes(imagePath));
+        }
+        catch (ChipSharpException e)
+        {
+            throw new ChipSharpException($"'{name}' cannot be written at {settings.Offset}, where the ESP8266's ROM boots an " +
+                $"image from: {e.Message} Flash the program's .dll, or the .bin chipsharp build wrote for an ESP8266 board.", e);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new ChipSharpException($"'{imagePath}' cannot be read: {e.Message}", e);
+        }
+
+        if (image.Segments.FirstOrDefault(s => !Esp8266ImageFormat.RomLoad.Any(r => s.Address >= r.Start && s.Address < r.End))
+            is { } stray)
+        {
+            throw new ChipSharpException($"'{name}' is not an image the ESP8266's ROM boots: it loads a segment at " +
+                $"0x{stray.Address:x8}, outside its IRAM and DRAM (an ESP32's image, or another chip's). Build the program for " +
+                "this board's target (-t), or flash the image with its own board's.");
         }
     }
 

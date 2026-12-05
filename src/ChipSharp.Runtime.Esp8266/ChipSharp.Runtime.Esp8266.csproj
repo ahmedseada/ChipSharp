@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The runtime of ESP8266 programs (the WEMOS D1 Mini): the chip's first steps (its watchdog stopped, the flash cache
+       on), pins, CCOUNT's delays, clock and timer event, the pin event, the console and Uart on UART0, I2C, SPI and PWM in
+       software; on top of the xtensa-call0 runtime -->
+  <ItemGroup>
+    <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
+    <ProjectReference Include="..\ChipSharp.Runtime.Xtensa\ChipSharp.Runtime.Xtensa.csproj" />
+    <!-- EmbeddedText, which the ARMv6-M runtime ships and the others share -->
+    <ProjectReference Include="..\ChipSharp.Runtime.ArmV6M\ChipSharp.Runtime.ArmV6M.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="esp8266_chip.h" LogicalName="esp8266_chip.h" />
+    <EmbeddedResource Include="esp8266_boot.S" LogicalName="esp8266_boot.S" />
+    <EmbeddedResource Include="esp8266_runtime.c" LogicalName="esp8266_runtime.c" />
+    <EmbeddedResource Include="esp8266_events.c" LogicalName="esp8266_events.c" />
+    <EmbeddedResource Include="esp8266_console.c" LogicalName="esp8266_console.c" />
+    <EmbeddedResource Include="esp8266_i2c.c" LogicalName="esp8266_i2c.c" />
+    <EmbeddedResource Include="esp8266_spi.c" LogicalName="esp8266_spi.c" />
+    <EmbeddedResource Include="esp8266_pwm.c" LogicalName="esp8266_pwm.c" />
+    <!-- what a program does where .NET throws, said on the console: the ESP32's file, which is the chip-free C of the
+         messages (the ESP32-C5's words, .NET's), written through chipsharp_failure_write -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Esp32\esp32_failures.c" LogicalName="esp32_failures.c" />
+    <!-- Console.Write and Console.WriteLine, and float and double as text, shared with the other runtimes -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_console.c" LogicalName="chipsharp_console.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_float_text.c" LogicalName="chipsharp_float_text.c" />
+  </ItemGroup>
+</Project>

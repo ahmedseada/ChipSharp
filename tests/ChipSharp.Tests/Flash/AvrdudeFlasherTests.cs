@@ -46,7 +46,8 @@ public sealed class AvrdudeFlasherTests : IDisposable
 
         var registry = DefaultComponents.CreateFlasherRegistry();
         Assert.IsType<AvrdudeFlasher>(registry.Get<IFlasher>("avrdude"));
-        Assert.Equal(["avrdude", "easypdkprog", "esptool", "minichlink", "stm8flash", "uf2-copy", "wlink"], registry.Names<IFlasher>());
+        Assert.Equal(["avrdude", "easypdkprog", "esptool", "minichlink", "probe-rs", "stm8flash", "uf2-copy", "wlink"],
+            registry.Names<IFlasher>());
     }
 
     [Fact]

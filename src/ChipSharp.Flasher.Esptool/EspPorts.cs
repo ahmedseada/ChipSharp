@@ -54,7 +54,16 @@ public sealed record EspBoard(string Chip, string Board, IReadOnlyList<(string N
         "own USB Serial/JTAG) or the one marked \"UART\" (a USB-to-UART bridge, which needs its driver: Silicon Labs' " +
         "CP210x)", "RST");
 
-    public static IReadOnlyList<EspBoard> All { get; } = [Esp32c5, Esp32, Esp32s3];
+    /// <summary>
+    /// The WEMOS D1 Mini (ESP8266): no USB of its own, its one USB port a CH340 bridge (1A86:7523) on UART0, whose DTR and
+    /// RTS reset the chip into the ROM's download mode; its button is marked RST (www.wemos.cc/en/latest/d1/d1_mini.html).
+    /// </summary>
+    public static EspBoard Esp8266 { get; } = new("esp8266", "D1 Mini",
+        [("USB-to-UART bridge", Bridges)],
+        "Plug the board in by its USB port (the D1 Mini's CH340 bridge, which needs WCH's CH340 driver on older Windows)",
+        "RST");
+
+    public static IReadOnlyList<EspBoard> All { get; } = [Esp32c5, Esp32, Esp32s3, Esp8266];
 
     /// <summary>The devkit of the chip esptool calls <paramref name="chip"/>; a board with the chip's USB Serial/JTAG and a bridge when ChipSharp has none.</summary>
     public static EspBoard For(string chip) =>
