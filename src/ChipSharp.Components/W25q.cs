@@ -76,8 +76,11 @@ namespace ChipSharp.Components;
 /// the datasheets have them, with pages that wrap, erases to FFh, BUSY, WEL and the protection bits): the JEDEC ID of
 /// each size and no chip, reads at any address and length, programs split at the pages, each erase and its bound, the
 /// status registers, protection on and off and a program it refuses, power-down. A PC test checks and lowers it in a
-/// program as <c>chipsharp check</c> and <c>build</c> do, for the Uno (no heap, no floating point). Runs in the
-/// simulators and on a board come later.
+/// program as <c>chipsharp check</c> and <c>build</c> do, for the Uno (no heap, no floating point). And end to end on
+/// the simulated Pico and Uno against the simulators' W25Q model (tools/rp2040-sim/devices/w25q.mjs, which takes each
+/// instruction at chip select's rising edge and runs it for the datasheets' typical times): the JEDEC ID, an erase and
+/// a program across page ends read back with both reads, protection refusing a program and an erase, a one-time bit
+/// refused, power-down and its release. A board will be its first real run.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="SpiDevice"/> (<see cref="Spi.Transfer"/>, <see cref="Pin.Write"/> and

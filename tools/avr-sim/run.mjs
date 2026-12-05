@@ -48,9 +48,11 @@
 // --i2c and --spi put the Pico simulator's devices (tools/rp2040-sim/devices: catalog.mjs lists them) on the Uno's
 // buses, I2C0 (the TWI, A4 and A5) and SPI0 (D13, D11, D12): --i2c 0:0x27=lcd1602 a 16x2 LCD on a PCF8574 backpack at
 // 0x27, --i2c 0:0x68=ds1307 a DS1307 real-time clock (ds1307@2026-11-27T18:00:00 from a date, ds1307@halted a new one),
-// --i2c 0:0x68=mpu6050, 0:0x76=bmp280, 0:0x50=stuck (holds the clock low), --spi 0=74hc595@D10 a 74HC595 shift
-// register with its latch on D10 (or 10: a pin by its name or number), --spi 0=loopback RX wired to TX (@<pin>: only
-// while that pin is low). An I2C address without a device does not answer.
+// --i2c 0:0x68=mpu6050, 0:0x76=bmp280, 0:0x50=stuck (holds the clock low), 0:0x36=as5600@1024 an AS5600 angle sensor
+// (its magnet at a raw angle, or @none, @weak, @strong), --spi 0=74hc595@D10 a 74HC595 shift register with its latch on
+// D10 (or 10: a pin by its name or number), --spi 0=loopback RX wired to TX (@<pin>: only while that pin is low),
+// --spi 0=w25q32@D10=flash.bin a W25Q32 flash with its chip select on D10, its bytes from the file and back to it at
+// the end (w25q16 to w25q128; the file is optional). An I2C address without a device does not answer.
 //
 // The ATmega328P has the Uno's 32 KB of flash, 2 KB of RAM (data addresses 0x100-0x8ff), ports B, C and D, the
 // timers 0, 1 and 2, USART0, the TWI (I2C), the SPI controller and the ADC. The image is loaded at address 0 (no
@@ -659,7 +661,7 @@ const spiDevices = makeSpiDevices(options.buses, 0, (text) => print(`SPI0 ${text
   const { port, bit } = placeOf(pin);
   const key = port * 8 + bit;
   latches.set(key, [...(latches.get(key) ?? []), latched]);
-});
+}, clock);
 const spi = new AVRSPI(cpu, spiConfig, CLOCK_HZ);
 let spiSettings = null;
 spi.onByte = (value) => {
@@ -752,6 +754,7 @@ while (cpu.cycles < end) {
 
 // what the devices have not printed yet (an LCD that has not settled)
 i2cDevices.forEach((device) => device.finish?.());
+spiDevices.forEach(({ device }) => device.finish?.());
 
 if (usartLine.length > 0) {
   print(`USART0: ${Buffer.from(usartLine).toString('latin1')} (no line ending)`);

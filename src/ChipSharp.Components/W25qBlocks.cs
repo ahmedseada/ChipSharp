@@ -73,7 +73,9 @@ namespace ChipSharp.Components;
 /// to the byte, writes files that read back after a remount; eight blocks of a sector cost one erase, a read between
 /// writes none, the same block twice none; copies share what is held; a protected chip makes the flush say false and a
 /// later one, unprotected, succeed. A PC test checks and lowers it in a program with <see cref="Fat{TDevice}"/>, for the
-/// Pico (no heap, the buffer a static array). Runs on a board come later.
+/// Pico (no heap, the buffer a static array). And on the simulated Pico, under <see cref="Fat{TDevice}"/> on the
+/// simulators' W25Q32 model holding an mkfs.fat volume: a file read, an AS5600's angle appended to a log, the flash's
+/// bytes whole after the run. A board will be its first real run.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="W25q"/>: ChipSharp compiles what a program calls of it with the program, and nothing of it

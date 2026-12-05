@@ -73,8 +73,11 @@ public enum As5600Magnet : byte
 /// How it is tested so far: on .NET, the 12-bit decoding (<see cref="FromRegisters"/>), the magnet's states from
 /// every STATUS byte (<see cref="ToMagnet"/>) and the angle in hundredths of a degree for every count
 /// (<see cref="ToCentidegrees"/>), against the datasheet; that no method of it loads the constant 0xFF, so none can
-/// write BURN; and a PC test that checks and lowers it in a program as <c>chipsharp check</c> and <c>build</c> do, for
-/// the Uno (no heap, no floating point). Runs in the simulators and on a board come later.
+/// write BURN; a PC test that checks and lowers it in a program as <c>chipsharp check</c> and <c>build</c> do, for
+/// the Uno (no heap, no floating point); and end to end on the simulated Pico and Uno, against the simulators' AS5600
+/// model (tools/rp2040-sim/devices/as5600.mjs): the raw angle, the magnet and its magnitude, a sensor with no magnet, the
+/// start position moved with ZPOS's upper four bits kept, and no write of BURN on the bus. A board will be its first
+/// real run.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="I2c.WriteRead"/>, <see cref="I2c.Write"/>, <see cref="I2c.Probe"/> and
