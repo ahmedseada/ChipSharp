@@ -31,6 +31,7 @@ using ChipSharp.Runtime.Pdk14;
 using ChipSharp.Runtime.Pfs154;
 using ChipSharp.Runtime.Riscv32;
 using ChipSharp.Runtime.Rp2040;
+using ChipSharp.Runtime.Rp2350;
 using ChipSharp.Runtime.Stm32f103;
 using ChipSharp.Runtime.Stm8;
 using ChipSharp.Runtime.Stm8s103;
@@ -88,6 +89,7 @@ public static class DefaultComponents
             .Register(new Rp2040Runtime())          // runtime "rp2040": Raspberry Pi Pico
             .Register(new ArmV7MRuntime())          // runtime "armv7m": any Cortex-M3/M4/M7 chip (and M33)
             .Register(new Stm32f103Runtime())       // runtime "stm32f103": the Blue Pill's STM32F103C8, on "armv7m"
+            .Register(new Rp2350Runtime())          // runtime "rp2350": the RP2350's Arm cores (the RP2350-Zero), on "armv7m"
             .Register(new AvrRuntime())             // runtime "avr": any AVR chip (ATmega328P: Arduino Uno)
             .Register(new Atmega328pRuntime())      // runtime "atmega328p": Arduino Uno, on the runtime "avr"
             .Register(new Atmega32u4Runtime())      // runtime "atmega32u4": the Pro Micro, on the runtime "avr"

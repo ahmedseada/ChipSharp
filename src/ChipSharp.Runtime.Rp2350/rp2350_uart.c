@@ -1,0 +1,457 @@
+// ChipSharp runtime for the Raspberry Pi RP2350: the serial ports UART0 and UART1 (ARM's PL011, the RP2040's, datasheet
+// 12.1), as the console (Console.Write and WriteLine, the failures' messages, Console.Read: UART0), ChipSharp.Hardware's
+// Uart and the uart event. rp2040_uart.c and the console of rp2040_runtime.c, at the RP2350's addresses and interrupts
+// (UART0_IRQ 33, UART1_IRQ 34), on the ARMv7-M base (BASEPRI's masking, armv7m_sleep's wait).
+//
+// 8 data bits, no parity, one stop bit; the FIFOs (32 bytes each way) on. The speed is clk_peri (150 MHz) / (16 * the
+// divisor), the divisor in 64ths, rounded as pico-sdk's uart_set_baudrate rounds it: 144 to 9375000 baud.
+//
+//   chipsharp_console_write            Console.Write's bytes (chipsharp_console.c makes them), once the send FIFO has
+//   chipsharp_failure_write            room for each: the failures' messages too; UART0 starts at 115200 baud on GPIO 0
+//                                      (TX) and 1 (RX) on the first, unless Uart.Open set it up, whose pins and speed the
+//                                      console then keeps
+//   ChipSharp_Runtime_UartOpen         Uart.Open: a port on two of its pins, at a speed; it receives from then on
+//   ChipSharp_Runtime_UartWriteByte    Uart.Write and WriteByte: one byte, once the send FIFO has room
+//   ChipSharp_Runtime_UartReadByte     Uart.Read and ReadByte: the next byte received, or -1; never waits
+//   ChipSharp_Runtime_UartAvailable    Uart.Available: how many bytes wait in the port's buffer
+//   ChipSharp_Runtime_UartWatch, ...   Uart.Watch and Unwatch: the uart event, the program's [Interrupt(Event.Uart)]
+//                                      method's entry chipsharp_isr_irq54 (rp2350.json's "interrupts.uart.irq")
+//   ChipSharp_Runtime_ConsoleRead      Console.Read: the next char of UART0's input, UTF-8 decoded as .NET decodes it;
+//                                      waits for it, the core asleep (WFI) until an interrupt comes
+//
+// Receiving: from Open (or the first Console.Read, which starts UART0 receiving at the console's speed), each port's
+// interrupt (on 16 bytes in the FIFO, or when the line has been quiet for 32 bits' time) moves the bytes from the FIFO
+// into the port's buffer of BUFFER_SIZE bytes, so bytes are not lost while the program is busy; when it is full, the
+// bytes that come after are dropped. After the bytes are in, a watched port runs the uart event's method, in the same
+// interrupt. The interrupts' handlers reach the receiving through a hook that Open puts in, so a program that only sends
+// links none of it (the vector table names the handlers, and keeps them, in every program).
+//
+// A port that does not exist, a pin it cannot use, a speed it cannot run at, or a port used before Open stop the program
+// (chipsharp_hardware_failure, armv7m_console_failures.c) with a message that says what to do.
+
+#include "rp2350_chip.h"
+
+#define UART_DR 0x00u
+#define UART_FR 0x18u
+#define UART_IBRD 0x24u
+#define UART_FBRD 0x28u
+#define UART_LCR_H 0x2cu
+#define UART_CR 0x30u
+#define UART_IMSC 0x38u
+#define UART_ICR 0x44u
+#define UART_FR_BUSY (1u << 3)
+#define UART_FR_RXFE (1u << 4)
+#define UART_FR_TXFF (1u << 5)
+#define UART_LCR_H_8_BITS (3u << 5)
+#define UART_LCR_H_FIFO_ENABLE (1u << 4)
+#define UART_CR_ENABLE ((1u << 0) | (1u << 8) | (1u << 9)) // UARTEN, TXE, RXE
+#define UART_RECEIVE_INTERRUPTS ((1u << 4) | (1u << 6))  // RXIM (the FIFO is half full), RTIM (the line is quiet)
+#define PORT_COUNT 2
+#define CONSOLE_BAUD 115200
+
+// The speeds the divisor makes from clk_peri: 16 * 65535 clocks a bit (with the fraction) down to 16.
+#define BAUD_MIN 144
+#define BAUD_MAX 9375000
+
+// Bytes received and not read yet, per port; a power of two.
+#define BUFFER_SIZE 256u
+
+struct port
+{
+    // Bytes received, counted since Open: the interrupt adds at head, the program takes at tail, each wrapping round the
+    // buffer; head - tail are waiting.
+    volatile u32 head;
+    volatile u32 tail;
+    volatile u32 watched;
+    u32 open;
+    chipsharp_i32 tx; // the pins, while it is open
+    chipsharp_i32 rx;
+    u8 bytes[BUFFER_SIZE];
+};
+
+static struct port ports[PORT_COUNT];
+
+volatile u8 rp2350_uart0_started;
+
+// The ports' interrupts reach the receiving through these, which Open puts in
+static void (*volatile receive_hook[PORT_COUNT])(chipsharp_i32 port);
+
+// ---- Starting and sending ------------------------------------------------------------------------------------------
+
+// The port through a reset, then set up at baud: the divisor in 1/128ths, rounded as pico-sdk's uart_set_baudrate does.
+static void start(chipsharp_i32 port, chipsharp_i32 baud)
+{
+    u32 base = RP2350_UART_BASE(port);
+    rp2350_reset(RESET_UART0 << port);
+    u32 divisor = 8u * RP2350_CLK_PERI_HZ / (u32)baud + 1u;
+    REG(base + UART_IBRD) = divisor >> 7;
+    REG(base + UART_FBRD) = (divisor & 0x7fu) >> 1;
+    REG(base + UART_LCR_H) = UART_LCR_H_8_BITS | UART_LCR_H_FIFO_ENABLE; // also latches the divisors
+    REG(base + UART_CR) = UART_CR_ENABLE;
+}
+
+static void send(chipsharp_i32 port, const char *bytes, chipsharp_count count)
+{
+    u32 base = RP2350_UART_BASE(port);
+    for (chipsharp_count i = 0; i < count; i++)
+    {
+        while ((REG(base + UART_FR) & UART_FR_TXFF) != 0)
+        {
+        }
+
+        REG(base + UART_DR) = (u8)bytes[i];
+    }
+}
+
+// UART0 as the console: at 115200 baud on GPIO 0 and 1, the first time it writes (unless Uart.Open set it up).
+static void start_console(void)
+{
+    u32 mask = armv7m_mask();
+    if (!rp2350_uart0_started)
+    {
+        start(0, CONSOLE_BAUD);
+        rp2350_select_function(0, FUNCTION_UART);
+        rp2350_select_function(1, FUNCTION_UART);
+        rp2350_uart0_started = 1;
+    }
+
+    armv7m_unmask(mask);
+}
+
+// Console.Write and Console.WriteLine (chipsharp_console.c) write here: text as the UTF-8 bytes of its literal.
+void chipsharp_console_write(const char *bytes, chipsharp_count count)
+{
+    start_console();
+    send(0, bytes, count);
+}
+
+// The hardware contract's failure output: the console's UART0, where armv7m_console_failures.c's messages go.
+void chipsharp_failure_write(const char *text, chipsharp_count count)
+{
+    start_console();
+    send(0, text, count);
+}
+
+// ---- Receiving -----------------------------------------------------------------------------------------------------
+
+// The entry of the program's [Interrupt(Event.Uart)] method; this empty one when it has none.
+__attribute__((weak)) void UART_EVENT(void)
+{
+}
+
+// The hook: the FIFO's bytes into the buffer (bits 8-11 of DR say what went wrong with one, if anything: it is kept as
+// it came), a wait (Console.Read) woken, and the method of a watched port with bytes waiting.
+static void received(chipsharp_i32 index)
+{
+    struct port *port = &ports[index];
+    u32 base = RP2350_UART_BASE(index);
+    while ((REG(base + UART_FR) & UART_FR_RXFE) == 0)
+    {
+        u32 value = REG(base + UART_DR) & 0xffu;
+        if (port->head - port->tail < BUFFER_SIZE)
+        {
+            port->bytes[port->head % BUFFER_SIZE] = (u8)value;
+            port->head++;
+        }
+    }
+
+    REG(base + UART_ICR) = UART_RECEIVE_INTERRUPTS; // write 1 to clear (an empty FIFO clears them too)
+    armv7m_wake();
+    if (port->watched && port->head != port->tail)
+    {
+        UART_EVENT();
+    }
+}
+
+// A port's interrupt: to the hook Open put in; one that comes without it (it cannot) is cleared, so that it does not
+// come again and again.
+static void interrupt(chipsharp_i32 port)
+{
+    void (*hook)(chipsharp_i32) = receive_hook[port];
+    if (hook != 0)
+    {
+        hook(port);
+    }
+    else
+    {
+        REG(RP2350_UART_BASE(port) + UART_IMSC) = 0;
+    }
+}
+
+void chipsharp_isr_irq33(void)
+{
+    interrupt(0);
+}
+
+void chipsharp_isr_irq34(void)
+{
+    interrupt(1);
+}
+
+// ---- Uart.Open ---------------------------------------------------------------------------------------------------
+
+// The UART a pin can be the TX (0) or RX (1) of, its function 2 (datasheet 9.4, Table 677, the RP2040's): GPIO 0-3 are
+// UART0's TX, RX, CTS and RTS, GPIO 4-7 UART1's, 8-11 UART1's, 12-15 UART0's, and so on in fours (16-19 UART0, 20-23 and
+// 24-27 UART1, 28-29 UART0).
+static int can_be(chipsharp_i32 pin, chipsharp_i32 port, u32 role)
+{
+    return RP2350_IS_PIN(pin) && ((u32)pin & 3u) == role && (chipsharp_i32)((((u32)pin + 4u) >> 3) & 1u) == port;
+}
+
+static void check_pin(chipsharp_i32 pin, chipsharp_i32 port, u32 role)
+{
+    if (can_be(pin, port, role))
+    {
+        return;
+    }
+
+    if (role == 0)
+    {
+        chipsharp_hardware_failure(port == 0
+            ? "System.ArgumentException: GPIO {0} cannot be UART0's TX: on the RP2350 it is GPIO 0, 12, 16 or 28. "
+              "(Parameter 'tx')"
+            : "System.ArgumentException: GPIO {0} cannot be UART1's TX: on the RP2350 it is GPIO 4, 8, 20 or 24. "
+              "(Parameter 'tx')", pin, 0, 0, 0);
+    }
+
+    chipsharp_hardware_failure(port == 0
+        ? "System.ArgumentException: GPIO {0} cannot be UART0's RX: on the RP2350 it is GPIO 1, 13, 17 or 29. "
+          "(Parameter 'rx')"
+        : "System.ArgumentException: GPIO {0} cannot be UART1's RX: on the RP2350 it is GPIO 5, 9, 21 or 25. "
+          "(Parameter 'rx')", pin, 0, 0, 0);
+}
+
+static void check_port(chipsharp_i32 port)
+{
+    if (port < 0 || port >= PORT_COUNT)
+    {
+        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: The RP2350 has UART0 and UART1; there is no "
+            "UART{0}. (Parameter 'port')", port, 0, 0, 0);
+    }
+}
+
+void ChipSharp_Runtime_UartOpen(chipsharp_i32 port, chipsharp_i32 tx, chipsharp_i32 rx, chipsharp_i32 baud)
+{
+    check_port(port);
+    check_pin(tx, port, 0);
+    check_pin(rx, port, 1);
+    if (baud < BAUD_MIN || baud > BAUD_MAX)
+    {
+        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: UART{0} cannot run at {1} baud: the RP2350's "
+            "UARTs run at 144 to 9375000 baud. (Parameter 'baud')", port, baud, 0, 0);
+    }
+
+    struct port *state = &ports[port];
+    u32 base = RP2350_UART_BASE(port);
+
+    // what the port is still sending goes out first, at the old speed; then the port starts afresh
+    if (state->open || (port == 0 && rp2350_uart0_started))
+    {
+        while ((REG(base + UART_FR) & UART_FR_BUSY) != 0)
+        {
+        }
+    }
+
+    u32 mask = armv7m_mask();
+
+    // the pins it was open on before, or the console's, are no longer the port's
+    if (state->open || (port == 0 && rp2350_uart0_started))
+    {
+        REG(IO_BANK0_GPIO_CTRL(state->open ? state->tx : 0)) = FUNCTION_NONE;
+        REG(IO_BANK0_GPIO_CTRL(state->open ? state->rx : 1)) = FUNCTION_NONE;
+    }
+
+    start(port, baud);
+    rp2350_select_function(tx, FUNCTION_UART);
+    rp2350_select_function(rx, FUNCTION_UART);
+    state->open = 1;
+    state->tx = tx;
+    state->rx = rx;
+    state->head = 0;
+    state->tail = 0;
+    receive_hook[port] = received;
+    REG(base + UART_IMSC) = UART_RECEIVE_INTERRUPTS;
+    armv7m_enable_irq(RP2350_IRQ_UART0_IRQ + (u32)port);
+    if (port == 0)
+    {
+        rp2350_uart0_started = 1;
+    }
+
+    armv7m_unmask(mask);
+}
+
+static struct port *open_port(chipsharp_i32 port)
+{
+    check_port(port);
+    if (!ports[port].open)
+    {
+        chipsharp_hardware_failure("System.InvalidOperationException: UART{0} is not open: call Uart.Open({0}, tx, rx, "
+            "baud) first.", port, 0, 0, 0);
+    }
+
+    return &ports[port];
+}
+
+// ---- Sending and reading -----------------------------------------------------------------------------------------
+
+void ChipSharp_Runtime_UartWriteByte(chipsharp_i32 port, chipsharp_i32 value)
+{
+    open_port(port);
+    char byte = (char)value;
+    send(port, &byte, 1);
+}
+
+// The next byte in the buffer, or -1. The runtime's interrupts are masked for the moment it takes, as the program's main
+// code and its [Interrupt(Event.Uart)] method may both read.
+static chipsharp_i32 take(struct port *port)
+{
+    u32 mask = armv7m_mask();
+    chipsharp_i32 value = -1;
+    if (port->head != port->tail)
+    {
+        value = port->bytes[port->tail % BUFFER_SIZE];
+        port->tail++;
+    }
+
+    armv7m_unmask(mask);
+    return value;
+}
+
+chipsharp_i32 ChipSharp_Runtime_UartReadByte(chipsharp_i32 port)
+{
+    return take(open_port(port));
+}
+
+chipsharp_i32 ChipSharp_Runtime_UartAvailable(chipsharp_i32 port)
+{
+    struct port *state = open_port(port);
+    return (chipsharp_i32)(state->head - state->tail);
+}
+
+// ---- The uart event ----------------------------------------------------------------------------------------------
+
+// Bytes already waiting run the method at once: the port's interrupt is made pending, as if a byte had come.
+void ChipSharp_Runtime_UartWatch(chipsharp_i32 port)
+{
+    struct port *state = open_port(port);
+    u32 mask = armv7m_mask();
+    state->watched = 1;
+    if (state->head != state->tail)
+    {
+        armv7m_pend_irq(RP2350_IRQ_UART0_IRQ + (u32)port);
+    }
+
+    armv7m_unmask(mask);
+}
+
+void ChipSharp_Runtime_UartUnwatch(chipsharp_i32 port)
+{
+    open_port(port)->watched = 0;
+}
+
+// ---- Console.Read ------------------------------------------------------------------------------------------------
+
+// A byte read too far (not part of the char before it), which the next char starts with: 0x100 | the byte; 0 for none.
+static unsigned short console_next;
+
+// The second half (a low surrogate) of a char above U+FFFF, which the next Console.Read returns; 0 for none.
+static unsigned short console_low_surrogate;
+
+// The next byte of UART0's input, waiting for it: asleep (WFI) until an interrupt comes, as one does when a byte
+// arrives (armv7m_sleep: one that comes between the look at the buffer and the WFI wakes it at once).
+static u8 console_byte(void)
+{
+    if (console_next != 0)
+    {
+        u8 value = (u8)console_next;
+        console_next = 0;
+        return value;
+    }
+
+    for (;;)
+    {
+        armv7m_woken = 0;
+        chipsharp_i32 value = take(&ports[0]);
+        if (value >= 0)
+        {
+            return (u8)value;
+        }
+
+        armv7m_sleep(&armv7m_woken);
+    }
+}
+
+// Console.Read: the next char of the console's input, as .NET reads UTF-8: a char of one to three bytes, or the two
+// halves of one of four bytes (a surrogate pair), and U+FFFD for each byte that is not part of a well-formed one. On the
+// first call, UART0 starts receiving where the console sends: on GPIO 0 and 1, at 115200 baud (unless the program opened
+// it with Uart.Open). It never ends: a serial line has no end of input.
+chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void)
+{
+    if (!ports[0].open)
+    {
+        ChipSharp_Runtime_UartOpen(0, 0, 1, CONSOLE_BAUD);
+    }
+
+    if (console_low_surrogate != 0)
+    {
+        unsigned short low = console_low_surrogate;
+        console_low_surrogate = 0;
+        return low;
+    }
+
+    u8 first = console_byte();
+    u32 count;
+    u32 value;
+    u8 low = 0x80u; // the range the next byte must be in (the second one's is narrower after some firsts)
+    u8 high = 0xbfu;
+    if (first < 0x80u)
+    {
+        return first;
+    }
+    else if (first >= 0xc2u && first <= 0xdfu)
+    {
+        count = 1;
+        value = first & 0x1fu;
+    }
+    else if (first >= 0xe0u && first <= 0xefu)
+    {
+        count = 2;
+        value = first & 0x0fu;
+        low = first == 0xe0u ? 0xa0u : low;   // not an overlong form
+        high = first == 0xedu ? 0x9fu : high; // not a surrogate
+    }
+    else if (first >= 0xf0u && first <= 0xf4u)
+    {
+        count = 3;
+        value = first & 0x07u;
+        low = first == 0xf0u ? 0x90u : low;   // not an overlong form
+        high = first == 0xf4u ? 0x8fu : high; // not above U+10FFFF
+    }
+    else
+    {
+        return 0xfffd;
+    }
+
+    for (u32 i = 0; i < count; i++)
+    {
+        u8 next = console_byte();
+        if (next < low || next > high)
+        {
+            console_next = (unsigned short)(0x100u | next);
+            return 0xfffd;
+        }
+
+        value = (value << 6) | (next & 0x3fu);
+        low = 0x80u;
+        high = 0xbfu;
+    }
+
+    if (value >= 0x10000u)
+    {
+        value -= 0x10000u;
+        console_low_surrogate = (unsigned short)(0xdc00u | (value & 0x3ffu));
+        return (chipsharp_i32)(0xd800u | (value >> 10));
+    }
+
+    return (chipsharp_i32)value;
+}

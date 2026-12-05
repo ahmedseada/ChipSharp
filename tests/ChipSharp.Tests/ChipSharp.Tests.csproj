@@ -60,6 +60,7 @@
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Pfs154\ChipSharp.Runtime.Pfs154.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Riscv32\ChipSharp.Runtime.Riscv32.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Rp2040\ChipSharp.Runtime.Rp2040.csproj" />
+    <ProjectReference Include="..\..\src\ChipSharp.Runtime.Rp2350\ChipSharp.Runtime.Rp2350.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Stm32f103\ChipSharp.Runtime.Stm32f103.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Stm8\ChipSharp.Runtime.Stm8.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Stm8s103\ChipSharp.Runtime.Stm8s103.csproj" />

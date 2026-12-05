@@ -1,0 +1,26 @@
+{
+  // The Waveshare RP2350-Zero: an RP2350A (QFN-60: GPIO 0-29) with 4 MB of flash (pico-sdk 2.2.0's board header
+  // boards/waveshare_rp2350_zero.h: PICO_RP2350A 1, PICO_FLASH_SIZE_BYTES 4 MB; CircuitPython's board files name the flash
+  // a P25Q32SH), a 12 MHz crystal, a USB-C port wired to the chip's own USB (no USB-serial chip), the BOOT and RESET
+  // buttons, and one LED: a WS2812 RGB LED on GPIO 16 (pico-sdk's PICO_DEFAULT_WS2812_PIN 16; CircuitPython's NEOPIXEL),
+  // which no header pin brings out. There is no plain LED: a program blinks one of its own on a header pin, through a
+  // resistor (the examples use GPIO 15). ChipSharp does not drive the WS2812 yet (docs/targets/rp2350.md says how it will).
+  //   - The console is UART0 on GPIO 0 (TX) and GPIO 1 (RX), the board's default UART (pico-sdk's PICO_DEFAULT_UART 0 on
+  //     GPIO 0 and 1), through a USB-UART adapter (its RX to GPIO 0, its TX to GPIO 1, GND to GND): the USB-C port is the
+  //     chip's own USB, which ChipSharp does not use yet (a USB CDC console is a later step)
+  //   - BOOTSEL: hold BOOT while plugging the board in (or while pressing RESET), and the bootrom shows the drive RP2350,
+  //     which chipsharp flash copies the .uf2 to
+  //   - Not yet tried on a real board: everything here has run in rp2350js only (docs/targets/rp2350.md)
+  "name": "rp2350-zero",
+  "inherits": "rp2350",
+  // the board as the runtime's messages name it
+  "boardName": "RP2350-Zero",
+  "clockHz": 150000000,
+  "memory": {
+    "flash": { "size": "4M" }
+  },
+  "pins": {
+    // the board's WS2812 RGB LED's data line (not a plain LED: Pin.Output and Pin.Toggle do not light it)
+    "WS2812": 16
+  }
+}
