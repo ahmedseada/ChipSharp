@@ -200,3 +200,92 @@ rectangle, a line, text at two scales, a number; the font's 475 bytes and the th
 No RAM of its own; on the Uno a program with text has `string`'s type information in RAM (46 bytes) and the compiler's
 table of the rotations' MADCTL is there too (4 bytes), and on the ESP32 the font and the tables are in DRAM (872
 bytes).
+
+## Addressable RGB LEDs (WS2812B, SK6812)
+
+A chain of WS2812B LEDs (NeoPixel strips and rings, and the one RGB LED on the ESP32-S3-DevKitC-1, the
+ESP32-C5-DevKitC-1 and the ESP32-C6 SuperMini), or of SK6812 and SK6812RGBW ones: `Ws2812` in `ChipSharp.Components`.
+It drives them through an SPI bus's TX pin, so only TX goes to the LEDs' DIN; the bus's SCK pin toggles, so leave it
+unconnected or give it a pin nothing else uses. The program owns the buffer: 12 bytes an LED (`Ws2812.BytesPerLed`),
+16 an RGBW one (`Ws2812.BytesPerRgbwLed`).
+
+```csharp
+Spi.Open(0, sck: 18, tx: 19, rx: -1, frequency: Ws2812.Frequency, mode: Ws2812.Mode); // DIN on GPIO 19
+Span<byte> bits = stackalloc byte[8 * Ws2812.BytesPerLed];                          // 8 LEDs: 96 bytes
+var strip = new Ws2812(bus: 0, bits);    // order: Ws2812Order.Grb; timing: Ws2812Timing.V5; every LED off
+strip.Brightness = 64;                   // a quarter, for the colours set from now on
+strip.Set(0, 255, 0, 0);                 // the first LED, nearest the board, red
+strip.Fill(0, 0, 255);                   // or every LED blue
+strip.Show();                            // sends the bits, then keeps the line low for 300 µs: the LEDs show them
+```
+
+| Member | What it does |
+|---|---|
+| `new Ws2812(bus, bits, order, timing)` | A chain as long as `bits` holds, every LED off. Sends nothing yet |
+| `Set(index, red, green, blue)`, `Set(index, red, green, blue, white)` | One LED, 0 to 255 a channel (clamped); an index outside the chain does nothing |
+| `Fill(red, green, blue)`, `Fill(..., white)`, `Clear()` | Every LED one colour; every LED off |
+| `Brightness` | 0 to 255 (255 at first): each channel set from now on becomes value × (brightness + 1) / 256 |
+| `Show()` | Sends the whole buffer with one `Spi.Write`, then waits `Ws2812.ResetMicroseconds` (300) |
+| `Count` | The LEDs in the chain |
+| `Ws2812.Frequency`, `Mode`, `BytesPerLed`, `BytesPerRgbwLed`, `BufferSize(count, order)` | The bus's clock (3,400,000 Hz) and mode (1); the buffer's size |
+| `Ws2812.Encode`, `Pixel`, `Scale`, `Channels` | The bytes it sends: a channel's, an LED's; the brightness scale; 3 or 4 channels |
+
+Colour orders (`Ws2812Order`): `Grb` (the WS2812B's and the SK6812's, by their datasheets), `Rgb`, `Brg`, `Bgr`, `Rbg`,
+`Gbr`, and for RGBW LEDs `Rgbw` (the SK6812RGBW's datasheet, section 13: red, green, blue, white) and `Grbw`. If red and
+green come out the other way round, the chain wants another order.
+
+**How it makes the bits.** Each LED bit is a high pulse and a low one; the length of the high says 0 or 1. C# cannot
+time a pin that finely, but an SPI controller times its TX pin to its clock, so the part sends 4 bus bits for each LED
+bit: `1000` for a 0 and `1100` for a 1, two LED bits in each byte. At a bus clock of 3.0 to 3.45 MHz that meets every
+time in the WS2812B-V5's table (Worldsemi WS2812B-V5/W, "Data Transfer Time": a 0 high 220 to 380 ns, low 580 ns to
+1 µs; a 1 high and low 580 ns to 1 µs; reset above 280 µs), and the SK6812's and SK6812RGBW's (0.3, 0.9, 0.6 and 0.6 µs,
+each ± 0.15 µs; reset 80 µs). The WS2812B before V5 has another table (a 0 high 0.4 µs and low 0.85 µs, a 1 high
+0.8 µs and low 0.45 µs, each ± 150 ns; reset above 50 µs): its 1 needs a low of 600 ns at most, which `1100` can't give
+along with a long enough high. For those LEDs, `Ws2812Timing.Classic` sends `1110` for a 1, which meets that table from
+3.15 to 3.33 MHz. Every byte starts high and ends low, so a pause between two bytes only makes a low longer, never a
+high.
+
+**Which chips can do it.** The bus clock is the one the chip makes for `Ws2812.Frequency` (3.4 MHz): the nearest at or
+below, as each runtime works it out. The PC tests work each one out the same way and check each LED bit's high and low
+against each table, for every value 0 to 255:
+
+| Chip | Bus clock | A bus bit | 0: high / low | 1 with `V5`: high / low | 1 with `Classic`: high / low | Tables met |
+|---|---|---|---|---|---|---|
+| RP2040 (Pico) | 3,289,473 Hz (125 MHz / 38) | 304 ns | 304 / 912 ns | 608 / 608 ns | 912 / 304 ns | WS2812B-V5, SK6812, earlier WS2812B |
+| ESP32, ESP32-S3, ESP32-C6 | 3,333,333 Hz (40 MHz / 12) | 300 ns | 300 / 900 ns | 600 / 600 ns | 900 / 300 ns | WS2812B-V5, SK6812, earlier WS2812B |
+| ESP32-C5 | 3,200,000 Hz (48 MHz / 15) | 312.5 ns | 312.5 / 937.5 ns | 625 / 625 ns | 937.5 / 312.5 ns | WS2812B-V5, SK6812, earlier WS2812B |
+| CH32V003 | 3,000,000 Hz (48 MHz / 16) | 333 ns | 333 / 1000 ns | 667 / 667 ns | 1000 / 333 ns | WS2812B-V5 and SK6812 by the clock alone (but see below) |
+| STM32F103 (Blue Pill) | 2,250,000 Hz (72 MHz / 32) | 444 ns | 444 / 1333 ns | | | none |
+| ATmega328P (Uno, Nano), ATmega32U4 (Pro Micro), STM8S103 | 2,000,000 Hz (16 MHz / 8) | 500 ns | 500 / 1500 ns | | | none |
+| ATtiny85 (Digispark), ESP8266 (D1 Mini) | none: their SPI stops at 500 kHz and 2 MHz, so `chipsharp check` refuses 3.4 MHz | | | | | none |
+
+What else matters, chip by chip:
+
+- **RP2040:** `Ws2812.Mode` is 1 because of this chip. In modes 1 and 3 its SPI controller keeps the frame signal low
+  from one byte to the next (RP2040 datasheet 4.4.3.11). In modes 0 and 2 it pulses the signal high between bytes
+  (4.4.3.10), a pause its figure 92 draws as about a bit and a half, enough to stretch a 0's low past 1 µs. When the
+  bus is idle the controller forces TX low ("the transmit data line SSPTXD is arbitrarily forced LOW"), which is the
+  reset `Show` waits for.
+- **ESP32, ESP32-S3, ESP32-C5, ESP32-C6:** the runtime sends 64 bytes per transaction (the controller's 16 data
+  registers). Within one transaction the bytes go back to back. Between two, the line stays low for the few
+  microseconds the runtime takes to load the next 64: longer than the datasheets' 1 µs limit for a low, but far shorter
+  than the reset. A chain of up to 5 LEDs (4 RGBW ones) fits in one transaction, and so does the board's own LED.
+- **CH32V003:** its clock gives a 0 a low of exactly 1 µs, the WS2812B-V5's limit. Its runtime sends a byte only after
+  the previous one has come back (it waits for RXNE), so every byte's last low is longer than that. Not by the
+  datasheet.
+- **The others** can't make a bus clock in the window. They need a pin output that the chip times itself: the
+  RP2040's PIO, the ESP32's RMT, or a loop counted in cycles on an AVR. That would be a second way out behind the same
+  `Set`, `Fill`, `Clear` and `Show`, with its own constructor taking a pin instead of a bus, and a buffer of the
+  colours themselves (3 bytes an LED). Not written yet. The same goes for the **RP2350-Zero**: its LED is on GP16,
+  which is SPI0's RX pin, not a TX, so no SPI bus reaches it.
+
+The boards' own LEDs: GPIO 38 on the ESP32-S3-DevKitC-1 v1.1 (GPIO 48 on v1.0), GPIO 27 on the ESP32-C5-DevKitC-1,
+GPIO 8 on the ESP32-C6 SuperMini: give that pin as `tx`, and any free pin as `sck`. A strip powered at 5 V wants a
+high on DIN of 0.7 × VDD, 3.5 V (the earlier WS2812B datasheet's VIH), so a 3.3 V board driving it is outside the
+datasheet: it often works, and a level shifter makes it sure.
+
+Proven by the PC tests (`Ws2812LogicTests`): every channel value's bytes with both timings, decoded back; each chip's
+bus clock, and the pulses at that clock against each table, as in the table above; every colour order, RGBW too; the
+brightness scale; a chain's buffer after `Set`, `Fill` and `Clear`. And by `Ws2812ProgramTests`: a program using every
+member passes `chipsharp check` for the Uno and the Pico and lowers with no heap and no floating point. Runs in the
+simulators and on a board come later: no logic analyser has looked at the pulses yet.
