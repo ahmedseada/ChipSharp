@@ -18,6 +18,7 @@
 //                                          the program holds that pin low
 //                                          w25q16|w25q32|w25q64|w25q128@<chip select pin>[=<file>]   a serial NOR
 //                                          flash (w25q.mjs), its bytes from the file and back to it at the end
+//                                          ws2812|sk6812rgbw   a chain of RGB (RGBW) LEDs on TX (ws2812.mjs)
 //
 // Every I2C address without a device leaves the controller without an answer (a NACK), as an empty bus does. What
 // the buses do is printed, like the pin changes, each line with its time:
@@ -30,6 +31,7 @@
 //     SPI0 mode 0, 992063 Hz             the mode and clock the program set, when a transfer first uses them
 //     SPI0 74HC595 Q3 high               a shift register's output changed (its latch went high)
 //     SPI0 W25Q32 erase sector 0x001000  a flash's erase, program or status write (w25q.mjs lists them all)
+//     SPI0 WS2812 ff0000 0000ff          the LEDs' colours after a frame, each LED's red, green and blue (ws2812.mjs)
 //     LCD 0x27: |count 12        |       a row of an LCD, each row on a line, when what it shows changes and settles
 //     LCD 0x27 backlight on              (lcd1602.mjs lists them all)
 
@@ -84,7 +86,8 @@ function attachSpi(mcu, bus, devices, log) {
     // less 1 (bits 15-8), after the prescale CPSDVSR
     const mode = (controller.control0 & 0x40 ? 2 : 0) + (controller.control0 & 0x80 ? 1 : 0);
     const divisor = controller.clockDivisor * (1 + ((controller.control0 >> 8) & 0xff));
-    const now = `mode ${mode}, ${divisor === 0 ? 0 : Math.round(mcu.clkPeri / divisor)} Hz`;
+    const hertz = divisor === 0 ? 0 : Math.round(mcu.clkPeri / divisor);
+    const now = `mode ${mode}, ${hertz} Hz`;
     if (now !== settings) {
       log(`SPI${bus} ${now}`);
       settings = now;
@@ -93,7 +96,7 @@ function attachSpi(mcu, bus, devices, log) {
     let answer = 0;
     for (const { device, select } of devices) {
       if (select === null || mcu.gpio[select].value === GPIOPinState.Low) {
-        answer = device.transfer(value, mode) ?? answer;
+        answer = device.transfer(value, mode, hertz) ?? answer;
       }
     }
 

@@ -53,7 +53,9 @@
 // (its magnet at a raw angle, or @none, @weak, @strong), --spi 0=74hc595@D10 a 74HC595 shift register with its latch on
 // D10 (or 10: a pin by its name or number), --spi 0=loopback RX wired to TX (@<pin>: only while that pin is low),
 // --spi 0=w25q32@D10=flash.bin a W25Q32 flash with its chip select on D10, its bytes from the file and back to it at
-// the end (w25q16 to w25q128; the file is optional). An I2C address without a device does not answer.
+// the end (w25q16 to w25q128; the file is optional), --spi 0=ws2812 a chain of WS2812B LEDs on D11 (sk6812rgbw: RGBW
+// ones), which prints each frame's colours and says when the bus's clock makes pulses outside the datasheet's times.
+// An I2C address without a device does not answer.
 //
 // The ATmega328P has the Uno's 32 KB of flash, 2 KB of RAM (data addresses 0x100-0x8ff), ports B, C and D, the
 // timers 0, 1 and 2, USART0, the TWI (I2C), the SPI controller and the ADC. The image is loaded at address 0 (no
@@ -82,6 +84,7 @@
 //     [    2.000 ms] I2C0 0x68 write 00, read 30 a transfer on the I2C bus (catalog.mjs lists the lines)
 //     [    3.000 ms] SPI0 mode 0, 1000000 Hz     the SPI bus's mode and clock, when a transfer first uses them
 //     [    3.000 ms] SPI0 74HC595 Q3 high        an output of a device on the SPI bus changed
+//     [    3.300 ms] SPI0 WS2812 ff0000 0000ff   the LEDs' colours after a frame (ws2812.mjs lists its lines)
 //     [   58.230 ms] LCD 0x27: |count 12        |  a row of an LCD, when what it shows changes and settles
 //     [ 1000.000 ms] stopped: <why>              the last line
 //
@@ -865,7 +868,8 @@ spi.onByte = (value) => {
   // SPCR: CPOL (bit 3), the clock's level when idle, and CPHA (bit 2), the edge data is read on
   const spcr = cpu.data[spiConfig.SPCR];
   const mode = (spcr & 0x08 ? 2 : 0) + (spcr & 0x04 ? 1 : 0);
-  const now = `mode ${mode}, ${Math.round(CLOCK_HZ / spi.clockDivider)} Hz`;
+  const hertz = Math.round(CLOCK_HZ / spi.clockDivider);
+  const now = `mode ${mode}, ${hertz} Hz`;
   if (now !== spiSettings) {
     print(`SPI0 ${now}`);
     spiSettings = now;
@@ -874,7 +878,7 @@ spi.onByte = (value) => {
   let answer = 0;
   for (const { device, select } of spiDevices) {
     if (select === null || pinState(select) === PinState.Low) {
-      answer = device.transfer(value, mode) ?? answer;
+      answer = device.transfer(value, mode, hertz) ?? answer;
     }
   }
 
