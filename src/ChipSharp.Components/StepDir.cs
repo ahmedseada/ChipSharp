@@ -61,8 +61,9 @@ namespace ChipSharp.Components;
 /// levels by PC unit tests (a ramp up, a hold, a ramp down that ends as it began, a short move that turns round half
 /// way, AccelStepper's first intervals, the A4988's and DRV8825's tables); the struct by a PC test that checks and
 /// lowers a program of it as chipsharp does for the Uno and the CH32V003 (no heap, no floating-point code); the long
-/// division against C#'s for every interval, step and acceleration tried. Its flash on each chip: the README's
-/// tables. Runs in the simulators and on a board come later: a real driver and motor on a board will be its first run.
+/// division against C#'s for every interval, step and acceleration tried. Its flash on each chip: the tables in
+/// docs/components/pin-pwm-serial-parts.md. Runs in the simulators and on a board come later: a real driver and motor
+/// on a board will be its first run.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="Pin.Output"/>, <see cref="Pin.Write"/>, <see cref="Stopwatch.GetTimestamp"/> and

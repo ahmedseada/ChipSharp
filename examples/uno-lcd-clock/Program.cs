@@ -19,7 +19,8 @@
 // I2C bus: SDA to A4, SCL to A5, VCC (5V on the DS1307) to 5V, GND to GND. I2c.Open turns the pins' pull-ups on. Both
 // are 5 V parts, as the Uno is: no level shifter is needed.
 //
-// Build it with ChipSharp for the target "uno", then flash the .hex through the Uno's USB port (see the README):
+// Build it with ChipSharp for the target "uno", then flash the .hex through the Uno's USB port (see
+// docs/targets/uno.md):
 //   dotnet build -c Release
 //   chipsharp build bin\Release\net10.0\UnoLcdClock.dll -t uno
 //   chipsharp flash bin\Release\net10.0\UnoLcdClock.dll -t uno

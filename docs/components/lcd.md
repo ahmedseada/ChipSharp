@@ -1,0 +1,36 @@
+# LCD
+
+A character LCD, an HD44780 (a 16x2 "1602", a 20x4 "2004") behind a PCF8574 I2C backpack, usually at address 0x27
+(0x3F for a PCF8574A), as Wokwi's `wokwi-lcd1602` with `"pins": "i2c"` is too: `Lcd` in `ChipSharp.Components`
+(`using ChipSharp.Components;`, and a reference to `src/ChipSharp.Components`, as `examples/pico-i2c-lcd1602` has):
+
+```csharp
+I2c.Open(1, sda: 26, scl: 27, frequency: 100_000);   // the backpack's bus first
+if (Lcd.Open(1, 0x27, columns: 16, rows: 2))         // false when nothing answers at 0x27
+{
+    Lcd.Line(0, "Hello, ChipSharp");                 // the whole row: what was there after the text goes
+    Lcd.Write(0, 1, "count");                        // from column 0 of row 1 on; the rest of the row stays
+    Lcd.Write(6, 1, 42);                             // a number, digit by digit: no string made
+}
+```
+
+| Method | What it does |
+|---|---|
+| `Lcd.Open(bus, address, columns, rows)` | Waits for the display to power up (40 ms), sets it up in 4-bit mode as the HD44780's datasheet does, clears it, turns it and the backlight on (no cursor). `true` when the backpack answered; `false` at once when nothing answers or the size is not one an HD44780 has (1 to 4 rows, at most 40 columns, 20 on more than two rows) |
+| `Lcd.Clear()` | Every character a space (it waits the 2 ms that takes) |
+| `Lcd.Write(column, row, text)` | Writes a string, a `ReadOnlySpan<char>`, a `char` or an `int` from the column on, columns and rows counting from 0 at the top left |
+| `Lcd.Line(row, text)` | Writes a string or a span as the whole row: from column 0, then spaces to its end, so nothing of what was there is left (a status line) |
+| `Lcd.Backlight(on)` | The backlight on or off; the text stays |
+
+Text that does not fit is cut off at the end of its row (it never runs on into another row), and a row or column
+outside the display shows nothing of it. The display shows ASCII from `' '` to `'~'` as its ROM (A00, the usual one)
+has it, but for `'\'` as `¥` and `'~'` as `→`; any other char (`é`, `°`, a line end) shows as `?`. The driver is
+plain C# over `I2c.Write` and `Timing` (`src/ChipSharp.Components/Lcd.cs`): the backpack's outputs are P0 RS, P1 RW,
+P2 E, P3 the backlight, P4 to P7 D4 to D7 (the common modules' and Wokwi's layout), each character is one transfer of
+five bytes followed by the HD44780's 50 us, so any bus clock works (a row of 16 takes about 10 ms at 100 kHz, 3 ms at
+400 kHz). Nothing allocates and nothing stops the program: before `Open` (or after one that said `false`) the other
+methods do nothing; on a target without I2C, `chipsharp check` names its `I2c` calls. It costs about 1.6 KB of flash
+and 20 bytes of RAM, and nothing in a program that does not call it; `Open` and `Clear` wait, so an interrupt handler
+cannot call them. A real 1602 is a 5 V part: on VBUS its text has more contrast, but the backpack's pull-ups then take SDA and SCL
+to 5 V, more than the RP2040's pins stand (take them off, or use a 3.3 V display); `examples/pico-i2c-lcd1602` runs it
+on 3V3. The Uno and the Nano are 5 V boards: there it wires straight to 5V, A4 and A5.

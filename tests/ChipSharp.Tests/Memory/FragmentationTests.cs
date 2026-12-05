@@ -176,7 +176,7 @@ public sealed class FragmentationTests(ITestOutputHelper output) : IDisposable
 
     /// <summary>
     /// The measurement: more and more slots in a 32 KB heap on the PC, until an allocation finds no free block big enough.
-    /// The README gives what it found.
+    /// docs/language/memory.md gives what it found.
     /// </summary>
     [HostFact]
     [RunsLong]

@@ -25,8 +25,8 @@ chipsharp flash bin\Release\net10.0\Pfs154Blink.dll -t pfs154-bare
 `build` makes `chipsharp-output\pfs154-bare\Pfs154Blink.hex`: **276 words** of the 2048 words of program memory and
 **9 bytes** of the 128 bytes of RAM. `flash` builds it, then writes it with the
 [Easy PDK programmer](https://github.com/free-pdk/easy-pdk-programmer-hardware) (`easypdkprog`, the chip in its
-socket), which also trims the chip's oscillator to the 2 MHz the program runs at; see the main README, "Flashing the
-PFS154 and the STM8S103".
+socket), which also trims the chip's oscillator to the 2 MHz the program runs at; see [Flashing the
+PFS154 and the STM8S103](../../docs/targets/pfs154-stm8s103.md#flashing-the-pfs154-and-the-stm8s103).
 
 Without a chip, run it in ChipSharp's simulator (`src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`):
 

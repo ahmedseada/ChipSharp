@@ -34,7 +34,8 @@
 // D0 and D1 are the serial port's, D13 the LED "L"'s; D5, D6, D12 and A3 are free. Without an LCD connected,
 // Lcd.Open returns false and the traffic light runs without it.
 //
-// Build it with ChipSharp for the target "uno", then flash the .hex through the Uno's USB port (see the README):
+// Build it with ChipSharp for the target "uno", then flash the .hex through the Uno's USB port (see
+// docs/targets/uno.md):
 //   dotnet build -c Release
 //   chipsharp build bin\Release\net10.0\UnoTrafficLight.dll -t uno
 //   chipsharp flash bin\Release\net10.0\UnoTrafficLight.dll -t uno

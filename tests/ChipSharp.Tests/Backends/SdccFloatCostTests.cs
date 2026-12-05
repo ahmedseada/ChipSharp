@@ -16,7 +16,7 @@ namespace ChipSharp.Tests.Backends;
 /// "sdcc" }</c>), each program built both ways: the flash of each operation on the STM8S103 (a program that does it
 /// once, less one that does none), and of every program of the corpora that uses floats; a program without floats
 /// takes the same both ways (the toolchain compiles no routine for it). On the PFS154 a float sum fits neither way.
-/// The numbers are in the README.
+/// The numbers are in docs/targets/pfs154-stm8s103.md, "Floats on the two chips".
 /// </summary>
 public sealed class SdccFloatCostTests(ITestOutputHelper output) : IDisposable
 {

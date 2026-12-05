@@ -40,7 +40,8 @@ internal sealed class VmOpcodeChecks
     /// <summary>What the program prints when every check passes.</summary>
     public string Expected => _expected.ToString();
 
-    /// <summary>Whether the i64 comparisons take extreme values too (not on the simulated Pico: see the README's Tests).</summary>
+    /// <summary>Whether the i64 comparisons take extreme values too (not on the simulated Pico: see
+    /// docs/contributing/tests.md).</summary>
     public bool ExtremeLongComparisons { get; set; } = true;
 
     public string Label() => "L" + (_labels++).ToString(CultureInfo.InvariantCulture);

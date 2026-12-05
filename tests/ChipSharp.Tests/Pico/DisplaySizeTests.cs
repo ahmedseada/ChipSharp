@@ -14,9 +14,9 @@ namespace ChipSharp.Tests.Pico;
 /// <see cref="ChipSharp.Hardware.Pin"/> and <see cref="ChipSharp.Hardware.Timing"/> with no part, a little above, flash
 /// and RAM (<see cref="PartSizes"/>): on the Pico, the Uno, the CH32V003, the ESP32-C5, the ESP32 and the ESP32-S3; the
 /// STM8S103 is not a goal for either. Each figure has the 475 bytes of <see cref="Components.Font5x7"/> in it (in DRAM
-/// on the ESP32, with the set-up tables). What each takes is in the test's output and in the README's "OLED" and
-/// "Colour TFT". (DisplayLogicTests checks their byte streams on .NET, <see cref="DisplaySimulatorTests"/> and
-/// UnoDisplayTests run them in the simulators.)
+/// on the ESP32, with the set-up tables). What each takes is in the test's output and in docs/components/displays.md,
+/// "OLED" and "Colour TFT". (DisplayLogicTests checks their byte streams on .NET, <see cref="DisplaySimulatorTests"/>
+/// and UnoDisplayTests run them in the simulators.)
 /// </summary>
 public sealed class DisplaySizeTests(ITestOutputHelper output) : IDisposable
 {

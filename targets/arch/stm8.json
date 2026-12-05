@@ -50,7 +50,7 @@
     "loops": "testFirst",
     // SDCC's own float routines do not round to nearest and lose NaN, infinity and subnormal numbers: ChipSharp's
     // IEEE 754 ones (the toolchain's sdcc_float.c), .NET's bits; "sdcc" keeps SDCC's, smaller in a program of a
-    // few float operations (see the README's "Floats on the two chips")
+    // few float operations (see docs/targets/pfs154-stm8s103.md, "Floats on the two chips")
     "floatRoutines": "ieee"
   },
   "sdcc": {

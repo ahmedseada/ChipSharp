@@ -7,8 +7,8 @@ using Xunit.Abstractions;
 namespace ChipSharp.Tests.Pico;
 
 /// <summary>
-/// The wiring of an SD card on a board, as the README's "SD card" has it: the SPI bus and its pins, the card's chip
-/// select, and a free pin for the program's result.
+/// The wiring of an SD card on a board, as docs/components/sd-card-fat.md, "SD card", has it: the SPI bus and its pins,
+/// the card's chip select, and a free pin for the program's result.
 /// </summary>
 internal sealed record SdCardWiring(string Target, int Bus, int Sck, int Tx, int Rx, int ChipSelect, int Led);
 

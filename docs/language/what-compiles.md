@@ -1,0 +1,109 @@
+# What C# compiles today
+
+The rule of thumb: what is a **value** (numbers, structs, enums, spans, fixed text, arrays that stay in their method)
+works on every chip, with no heap; what **makes objects while the program runs** (classes, strings that are kept,
+boxes, delegates, collections, exceptions) needs a heap, which the Pico, the ESP32-C5, the ESP32, the ESP32-S3 and the
+PC have (the Uno, the CH32V003, the PFS154 and the STM8S103 have none). A program that makes no object gets no heap at all, even on the Pico. `chipsharp check` tells you for your program, place by place.
+
+## On every chip, with no heap
+
+| C# | What works |
+|---|---|
+| Program structure | Static methods, top-level statements, local functions (also ones that capture variables: those are kept in a struct), recursion; static fields (`volatile` too) with field initializers and static constructors; a program split into class libraries of its own (project references, which `dotnet build` puts next to the program's `.dll`, and theirs): ChipSharp reads them with it and compiles their C# as the program's, only what it calls, by the same rules |
+| Values | `bool`, `char` (with `char.IsDigit`, `IsLetter`, `IsWhiteSpace`, `ToUpper`, ...), every whole number (`sbyte` to `ulong`, `nint`, `nuint`), `float` and `double`, computed and printed bit for bit like .NET (also on the Pico, which does float math in software); arithmetic wraps around like unchecked C# |
+| Code | `if`, `switch` (patterns, and on strings), `for`, `while`, `do`, `foreach` over arrays and spans, `&&`, `\|\|`, `?:`, `goto`; `try`/`finally` (with `return`, `break` and `continue` out of it), `using` of a struct |
+| Structs and enums | Fields, constructors, methods, properties and operators of structs; `readonly struct`; enums (`[Flags]` too); `ref`, `out` and `in` parameters and `ref` locals; primary constructors; `record struct` and `readonly record struct` (`==`, `with`, `Deconstruct`, `Equals`, `GetHashCode`; only their `ToString` needs a heap) |
+| Nullables | `int?`, `bool?`, nullable enums and structs: `HasValue`, `Value`, `GetValueOrDefault`, `??`, lifted arithmetic and comparisons, `is int n` |
+| Tuples | `(1, 2.5)`, `(int Min, int Max)`: `System.ValueTuple` of any number of elements, a struct of its elements as .NET lays it out. Named elements and `Item1`..., deconstruction into new and existing variables (`var (min, max) = Range(a);`, `(a, b) = (b, a)`, nested, with `_`), tuples as locals, parameters (`ref` too), return values, fields, static fields and array elements; `==` and `!=`, `Equals`, `CompareTo` and `GetHashCode` (element by element, as the default comparers compare them), `switch` on a tuple (`(light, waiting) switch { (Light.Red, > 3) => ... }`), `ValueTuple.Create`. Only `ToString()` (`(1, a)`) needs a heap |
+| Generics over values | Generic methods, structs and static classes over numbers, bools, enums and structs, with constraints; interfaces implemented by structs and called through a constraint (`static void Run<T>(ref T device) where T : struct, IDevice`, static abstract members too); generic math (`INumber<T>`: operators, `T.Zero`, `T.One`, `MinValue`, `MaxValue`). Each instance is compiled for its type, like a C++ template, so `Max<int>` costs what a hand-written `int` version costs |
+| Arrays | On the stack: a constant size, made in a method and passed down to the methods it calls. In static fields: `static readonly byte[] Digits = { 0x3F, ... };` is a constant table in flash when nothing writes it; `static int[] buffer = new int[16];` a fixed array in RAM; a table whose elements its initializer computes (`static readonly Step[] Steps = [new(Light.Green, 4), new(Light.Red, 2)];` of record structs, tuples, calls) a fixed array the program fills when it starts. `foreach`, `Length`, bounds checks |
+| Spans | `Span<T>` and `ReadOnlySpan<T>` of arrays, of `stackalloc` (a constant size), of constant data (`static ReadOnlySpan<byte> Table => new byte[] { ... };`, in flash) and of variables; indexer, `Slice`, ranges and indices (`s[2..5]`, `s[^1]`), `CopyTo`, `Fill`, `Clear`; `MemoryExtensions` (`IndexOf`, `SequenceEqual`, `StartsWith`, ...), `BinaryPrimitives`, `MemoryMarshal` (`Read`, `Write`, `Cast`, `AsBytes`) and `BitConverter` (`IsLittleEndian`, `SingleToInt32Bits` and the other bits of floats, `TryWriteBytes`, `ToInt32` and the others of a span or an array; `GetBytes` needs a heap), at any offset, also on a chip that faults on unaligned words; `BinaryPrimitives` give .NET's numbers on a big-endian chip too (the STM8), where `MemoryMarshal` and `BitConverter` have the chip's order, as .NET has on such a processor |
+| Fixed text | String literals anywhere a string may be: printed, compared, measured and searched (`Length`, `s[i]`, `==`, `IndexOf`, `StartsWith`, `switch`); each is a constant object in flash (8 bytes and 1 byte per char on the Pico) |
+| Printed text | Text built and printed straight away, with no string ever made (also in the body of a `foreach` over a collection or a `using`, where C# makes it otherwise): `Console.WriteLine($"road : {lane}")`, `Console.Write("lane " + lane + '!')`, `x.ToString()` printed, `Console.WriteLine("{0,4} {1:X2}", a, b)`. Holes of numbers, bools, chars, text, enums (by name, `[Flags]` combined), structs (their `ToString`) and nullables; alignments (`{x,5}`, `{x,-5}`); the formats `D`, `D<n>`, `X<n>`, `x<n>` and `G` of whole numbers, `G` and `R` of floats; dates with every format of theirs (`$"{now:HH:mm:ss}"`, `now.ToString("d")`, `Console.WriteLine(now)`, see [Date and time](date-and-time.md)) |
+| Type objects | `typeof(X)`, `typeof(T)`: `Name`, `FullName`, `Namespace`, `ToString()` as .NET 10 writes them, `==`, `IsValueType`, `IsArray`, `IsEnum`, `IsClass`, `IsInterface`, `IsPrimitive`, `IsGenericType` (constant objects in flash) |
+| Math | `Math` and `MathF`: trigonometry (`Sin`, `Cos`, `Tan`, `SinCos`, `Asin`, `Acos`, `Atan`, `Atan2`), hyperbolic functions and their inverses, `Exp`, `Log` (in any base), `Log2`, `Log10`, `Pow`, `Sqrt`, `Cbrt`; `Floor`, `Ceiling`, `Truncate`, `Round` (to digits, by every `MidpointRounding`), `Clamp`, `Sign`, `Abs`, `Min`, `Max`, `MinMagnitude`, `MaxMagnitude`, `CopySign`, `FusedMultiplyAdd`, `IEEERemainder`, `ScaleB`, `ILogB`, `BitIncrement`, `BitDecrement`, the reciprocal estimates, `E`, `PI`, `Tau`; for every whole-number type `Abs`, `Min`, `Max`, `Clamp`, `Sign`, `DivRem`, and `BigMul`; `double.Sin(x)` and the like, and generic math over float types (`T.Sqrt`, `T.Sin`, ...). The exact ones give .NET's bits; the transcendental ones the same bits on the PC and the Pico, and .NET's but for the last bit of a few results (see [differences](differences-and-gaps.md#where-a-program-behaves-differently)). A program links only the functions it calls (`Math.Sin`: 9 KB on the Pico) |
+| Library | `Console.Write` and `WriteLine`; `TimeSpan` (factories in any unit, parts, totals, arithmetic, comparisons); `DateTime`, `DateOnly` and `TimeOnly` (parts, arithmetic, comparisons, `TryFormat` into a span), `DateTime.Now`, `Stopwatch.GetTimestamp` and `GetElapsedTime`, `Environment.TickCount` (see [Date and time](date-and-time.md)); `System.Array`: `Copy`, `ConstrainedCopy`, `CopyTo`, `Clear`, `Fill`, `IndexOf`, `LastIndexOf`, `Reverse`, and `Sort` and `BinarySearch` of numbers, bools and structs that implement `IComparable<T>` |
+| Hardware | `ChipSharp.Hardware`: `Pin` (`Output`, `Input`, `Write`, `Read`, `Toggle`, `Watch`, `WatchRising`, `WatchFalling`, `Unwatch`), `Timing` (`Delay(TimeSpan)`, `DelayMilliseconds`, `DelayMicroseconds`, `EveryMilliseconds`, `EveryMicroseconds`, `AfterMilliseconds`, `AfterMicroseconds`, `Stop`), `Registers.Read` and `Write`, `Clock.Start`, and `[Interrupt]` methods (see [Interrupts](interrupts.md)); the serial ports and the console's input, the analog inputs, the PWM outputs and the I2C and SPI buses: `Uart` (and `Console.Read`), `Adc`, `Pwm`, `I2c` and `Spi`; and `ChipSharp.Components`, the parts connected to the chip: `Lcd`, `SevenSegment`, `Ds1307`, `SdCard` and `Fat`, the I2C sensors `Bme280`, `Mpu6050`, `Aht20`, `Sht31`, `Bh1750`, `Ina219` and `Ads1115`, the bus parts `Hc595`, `Hc165`, `Mcp3008`, `Ds3231`, `At24c`, `Pcf8574`, `Mcp23017` and `Pca9685`, the displays `Ssd1306` (with `Frame` and `Font5x7`), `Max7219`, `Tm1637` and `Tft`, and the pin, PWM and serial parts `Button`, `Encoder`, `Relay`, `Buzzer`, `Servo`, `Motor`, `Stepper`, `StepDir` and `Gps`, the radio parts `Rc522`, `Nrf24` and `EspAt`, and the timing-protocol parts `Ultrasonic`, `Dht`, `OneWire` and `Ds18b20`, `Hx711`, `IrNec` (and `NecDecoder`) and `Keypad` (see [Hardware](../hardware/index.md)) |
+| Failures | Where .NET throws (an index outside an array, a whole number divided by zero, `int.MinValue / -1`, a `TimeSpan` too long, a field of null, a cast that fails, ...), the program stops with the message .NET prints: on standard error with exit code 1 on the PC, over the console's serial port (the Pico's UART0, the Uno's USART0) and then at a breakpoint on a chip |
+
+## On the PFS154 and the STM8S103
+
+The first table holds on both chips, which have no heap, with these differences. There is no `double`: SDCC's has 32
+bits, so a program that uses one is refused (`chipsharp check` names each place); `float` and `MathF` work, bit for bit
+as .NET computes them: ChipSharp's IEEE 754 routines take the place of SDCC's own, which are not IEEE 754's (see
+[Floats on the two chips](../targets/pfs154-stm8s103.md#floats-on-the-two-chips)). A target may keep SDCC's own for their flash
+(`"c": { "floatRoutines": "sdcc" }`): they drop the bits a sum or product shifts out instead of rounding to nearest,
+flush subnormals to zero and do not carry NaN and infinity through (SDCC's `lib/src/_fsadd.c` and the others), so
+`65535f + 2147483648f` is 2.147549E+09 (.NET: 2.1475492E+09) and a value .NET makes NaN can come out as a number;
+`chipsharp check` notes each method that computes with floats there. `nint` and `nuint` have 16 bits. `Console` writes only on the STM8 (UART1). What runs is what the
+suites show: every program of every corpus the differential tests compare with .NET that needs neither a heap nor a
+`double` and fits the chip builds with the `c` code generator and SDCC, runs in chipsim and prints what .NET prints (the
+backend suite, with a list of what each chip skips and why), and the hardware suite's cases pass on the STM8 (16) and on
+the PFS154 (7, 2 skipped). The chips' limits are in [Limits of the two chips](../targets/pfs154-stm8s103.md#limits-of-the-two-chips) and
+[what does not fit](differences-and-gaps.md#what-does-not-fit-the-small-chips).
+
+## On the CH32V003
+
+The first table holds on the CH32V003 as it stands, as on the Uno: a 64-bit `double` and `float`, both in software and
+bit for bit like .NET, every whole number, `Math` and `MathF`, dates and their text, the hardware and
+`ChipSharp.Components`. What runs is what the backend conformance suite shows: of the corpora's programs, the 89 that
+make no object and fit print in `chipsim ch32v003` what .NET prints; 65 make objects, five need more than its 16 KB
+of flash and one more stack than its 2 KB of SRAM (see [What runs on the CH32V003](../targets/ch32v003.md#what-runs-on-the-ch32v003) and
+[The CH32V003 limits](../targets/ch32v003.md#the-ch32v003-limits)).
+
+## On a chip with a heap (the Pico, the ESP32-C5, the ESP32, the ESP32-S3 and the PC)
+
+The ESP32-C5 (no FPU: `float` and `double` in software, bit for bit like .NET; 224 KB of heap, 16 KB of stack that the stack
+check guards) takes every program of every corpus the differential tests compare with .NET, this table's included: the
+backend conformance suite runs them in `chipsim esp32c5` with none skipped. So do the ESP32 (a 128 KB heap) and the
+ESP32-S3 (256 KB), whose FPU computes `float` (`double` is in software), in `chipsim esp32` and `chipsim esp32s3` and
+in Espressif's QEMU, 159 of 159 on each (see [What runs on the ESP32 and the
+ESP32-S3](../targets/esp32-esp32s3.md#what-runs-on-the-esp32-and-the-esp32-s3)).
+
+| C# | What works |
+|---|---|
+| Classes | The program's classes, `sealed`, `abstract`, nested and derived from each other: `new`, fields (of objects too: lists, trees), field initializers, constructors (`this(...)`, `base(...)`), instance and static members, object initializers, `null`, `?.`, `??`, `??=`, `ReferenceEquals`; objects in locals, parameters, fields, arrays and static fields. The garbage collector frees what the program no longer reaches |
+| Records | `record` / `record class` (positional, with members of their own, derived, generic, `sealed`, `abstract`): `init` properties, `required` members, `with`, `Deconstruct`, `Equals`, `==`, `GetHashCode` and `ToString` as C# makes them (`Point { X = 1, Y = 2 }`) |
+| Virtual calls and interfaces | `virtual`, `override`, `abstract`, `sealed override`, `base.M()`, `new virtual`; interfaces (explicit implementations, default methods, properties, generic interfaces with `in`/`out` variance); `object`'s `Equals`, `GetHashCode` and `ToString`. A call only one method can answer is a plain call, and a method no object of the program can run is left out |
+| Type tests and casts | `is`, `as`, `(T)x`, `x is Square s`, property patterns, `switch` on types, against classes, interfaces, `object` and arrays; a failed cast stops with .NET's `InvalidCastException` message; `x.GetType()` |
+| Strings | Text built and kept (`string s = $"..."`, `+`, `+=`, `ToString()` with the formats printed text has, `string.Concat`, `string.Join` of an array, `string.Format` of a literal format), in fields, arrays and collections; `Substring`, `IndexOf`, `Replace`, `Trim`, `PadLeft`, `ToUpper`, `Split`, `Insert`, `Remove`, `ToCharArray`, `new string(...)`, `CompareOrdinal`, `CompareTo`, `IsNullOrEmpty`, `GetHashCode`, ...; `int.Parse` and `TryParse` (and those of the other whole numbers); spans of chars; the text of dates kept (`string s = now.ToString("D")`), and `Stopwatch` objects (`Stopwatch.StartNew()`, `Elapsed`, `Restart()`) |
+| StringBuilder | Its constructors, `Append` of every kind (also `Append($"...")` part by part), `AppendLine`, `AppendFormat` of a literal format, `AppendJoin` of an array, `Insert`, `Remove`, `Replace`, `Clear`, `Length`, `Capacity`, the indexer, `ToString`, with .NET's results and messages |
+| Boxing | Any value as an object or an interface (`object o = 5;`, `object[] { 1, "a", 2.5, Color.Red, point }`, `IComparable c = 4;`), named and compared as .NET does; unboxing (`(int)o`, `o is int n`, `switch` on values) with .NET's rules; objects in formatted text (`$"{shape}"`, `string.Format("{0}", o)`) |
+| Generics over classes | Generic classes (`class Stack<T>`, `class Derived<T> : Base<T>`), classes, interfaces, `object` and arrays as type arguments, constraints (`class`, a base class, an interface, `new()`), `default(T)`, `new T()`, generic virtual methods; `EqualityComparer<T>.Default` and `Comparer<T>.Default` |
+| Delegates, lambdas, events | `Action`, `Func<...>`, `Predicate<T>`, `Comparison<T>`, `EventHandler<T>` and your own delegate types; lambdas that capture variables, `this` and loop variables; static, instance, virtual, extension and library methods as delegates; `+=`, `-=`, multicast with .NET's order; field-like events and events with `add`/`remove`; `d?.Invoke(x)` |
+| Exceptions | `throw` of .NET's exceptions (`InvalidOperationException`, `ArgumentException` with its parameter name, `KeyNotFoundException`, ...) and of your own derived ones; `ArgumentNullException.ThrowIfNull` and the like. The program stops with what .NET prints for an exception nothing catches (catching comes later, see [gaps](differences-and-gaps.md)); an exception as a value (`Message`, `ToString()`, `InnerException`) |
+| Collections | `List<T>`, `Dictionary<TKey, TValue>`, `HashSet<T>`, `Queue<T>`, `Stack<T>`, `KeyValuePair<TKey, TValue>`: .NET 10's own code, so the same growth, order, checks and messages; `foreach`; collection initializers (`new List<int> { 1, 2 }`, `{ ["a"] = 1 }`) and collection expressions of values, text and objects into a list, an array, `IEnumerable<T>`, `IReadOnlyList<T>`, `IList<T>`, ... (`List<string> names = ["a", b];`, `Lane[] all = [north, .. others];`, `[.. names, "c"]`, `[.. Words()]`, `[]`); tuples as elements and as dictionary keys (`foreach (var ((row, column), value) in grid)`) and their text, `(3, three)`, boxed too; `List<T>`'s methods that take a delegate (`FindAll`, `ConvertAll`, `Exists`, `RemoveAll`, `Sort(Comparison)`, ...); arrays as `IEnumerable<T>`, `IList<T>`, `IReadOnlyList<T>`, ... |
+| Arrays on the heap | Arrays returned, kept in fields, of a size known only when the program runs (`new int[n]`), arrays of arrays, of strings and of objects (and spans of them: `Span<string> s = names;`), `null`; `Array.Resize`, `Clone` and the `Array` methods that take a delegate (`Find`, `FindAll`, `Exists`, `ForEach`, `ConvertAll`, `Sort` with a `Comparison`) |
+| Iterators | `yield return` and `yield break`, with `foreach`, `try`/`finally` and `using` inside (a `finally` runs when the `foreach` over it ends early), in generic methods and as a collection's `GetEnumerator()` |
+| Memory | `GC.Collect()`, `GC.GetTotalMemory(bool)`, `GC.KeepAlive(object)` |
+
+## When chipsharp check says no
+
+`chipsharp check` (and `build`) name each C# feature the program uses that ChipSharp does not compile, where, and what
+to write for now. On a chip without a heap, everything that needs one says so; here the M3 traffic light, checked for
+a Pico whose target file says `"heap": false` (first lines):
+
+```
+error: PicoTrafficLightM3.dll uses 10 C# features that ChipSharp does not compile yet (60 places):
+  generics over classes (a class, an interface, object or an array as a type argument) need a heap, and the target 'pico-no-heap' (264 KB RAM) has no heap: 31 places in the top-level statements (IL_0000, IL_0012 and IL_0024), ... Use numbers, bools, enums and structs as type arguments: ChipSharp makes the code once for each.
+  creating objects (new ...) needs a heap, and the target 'pico-no-heap' (264 KB RAM) has no heap: 5 places in the top-level statements (IL_000d, IL_001f, IL_002a and 2 more). Use structs and static methods.
+  ...
+For every place, run: chipsharp check PicoTrafficLightM3.dll -t pico-no-heap --details
+```
+
+A feature that is not there yet "arrives later" (`multi-dimensional arrays (int[,]) arrive later: ... For now, use a
+one-dimensional array and compute the index: row * width + column.`); a library method ChipSharp does not have "is not
+available yet", followed by the list of the library methods it can call (`--details` gives each with its parameters).
+The limits of the SDCC chips (`double`, `Pwm.Duty`, a console the PFS154 has not, a pin event on the PFS154's other
+pins) are found the same way, before SDCC runs: see [Limits of the two chips](../targets/pfs154-stm8s103.md#limits-of-the-two-chips). So are the
+CH32V003's (its debug and reset pins, two pins of one EXTI line both watched, two frequencies on one timer,
+`Adc.Temperature`), with the pins by their names:
+
+```
+error: Lights.dll uses 2 C# features that ChipSharp does not compile yet (2 places):
+  pin 27 (PD3) cannot be watched while pin 19 (PC3) is, on the target 'ch32v003-evt': 1 place in the top-level statements (IL_0019). Both are on EXTI line 3, which watches one pin at a time: watch pins of different lines, or Pin.Unwatch pin 19 (PC3) before watching pin 27 (PD3).
+  pin 28 (PD4) cannot run at 50 Hz (Pwm.Output's frequency) while pin 16 (PC0) runs at 1000 Hz, on the target 'ch32v003-evt': 1 place in the top-level statements (IL_002e). Both are TIM2's, whose outputs have one frequency: give both the same, use a pin of another timer, or Pwm.Stop pin 16 (PC0) first.
+For every place, run: chipsharp check Lights.dll -t ch32v003-evt --details
+```
+
+See [The CH32V003 limits](../targets/ch32v003.md#the-ch32v003-limits).

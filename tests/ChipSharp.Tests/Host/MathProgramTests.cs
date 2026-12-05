@@ -24,7 +24,7 @@ public sealed class MathProgramTests(ITestOutputHelper output) : IDisposable
 
     /// <summary>
     /// The program the PC test runs with <paramref name="random"/> random values of each kind; the Pico test runs it with
-    /// fewer, and whole numbers below 2^62 only (the simulator's SBCS fault, see the README's Tests).
+    /// fewer, and whole numbers below 2^62 only (the simulator's SBCS fault, see docs/contributing/tests.md).
     /// </summary>
     internal static MathProgram Program(int random, bool pico = false)
     {

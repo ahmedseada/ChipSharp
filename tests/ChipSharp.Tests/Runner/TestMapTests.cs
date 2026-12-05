@@ -25,7 +25,7 @@ public sealed class TestMapTests
         "targets/board/uno.json", "chips/ch32v003.json", "samples/Square.cs", "tools/avr-sim/run.mjs",
         "tests/ChipSharp.Tests/Tir/TirBuilderTests.cs", "tools/test-map.json", "tests/ChipSharp.Tests/Support/Runner/RunReport.cs",
         "tests/ChipSharp.Tests/Lowering/HostRun.cs", "src/ChipSharp.Simulators/Esp32c5/Esp32c5Ledc.cs",
-        "src/ChipSharp.Simulators/Esp32c5/Esp32c5Systimer.cs",
+        "src/ChipSharp.Simulators/Esp32c5/Esp32c5Systimer.cs", "docs/index.md", "docs/targets/uno.md", "docs/targets/board.png",
     ];
 
     /// <summary>What test.ps1 -Explain says of those, and of one file of each kind the repository has.</summary>
@@ -67,6 +67,11 @@ public sealed class TestMapTests
     {
         Assert.Equal([], (await Explain("README.md")).Texts);
         Assert.Equal([], (await Explain("THIRD-PARTY-NOTICES.txt")).Texts);
+
+        // the docs/ tree, its pages and anything else in it (a board's picture)
+        Assert.Equal([], (await Explain("docs/index.md")).Texts);
+        Assert.Equal([], (await Explain("docs/targets/uno.md")).Texts);
+        Assert.Equal([], (await Explain("docs/targets/board.png")).Texts);
     }
 
     [Fact]

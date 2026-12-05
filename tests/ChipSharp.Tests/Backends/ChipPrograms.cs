@@ -1,9 +1,10 @@
 namespace ChipSharp.Tests.Backends;
 
 /// <summary>
-/// Programs of what C# compiles with no heap (see the README's table) written for the small chips: no double, which
-/// SDCC's chips do not have, and little memory, so that they run on the STM8S103 (8 KB of flash, 1 KB of RAM) through C
-/// and SDCC, and the smallest on the PFS154, as on every other target (<see cref="ConformancePrograms"/>, "Chips/...").
+/// Programs of what C# compiles with no heap (see the table in docs/language/what-compiles.md) written for the small
+/// chips: no double, which SDCC's chips do not have, and little memory, so that they run on the STM8S103 (8 KB of
+/// flash, 1 KB of RAM) through C and SDCC, and the smallest on the PFS154, as on every other target
+/// (<see cref="ConformancePrograms"/>, "Chips/...").
 /// The other corpora print doubles nearly everywhere; these print the same features without one.
 /// </summary>
 internal static class ChipPrograms

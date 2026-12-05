@@ -8,7 +8,7 @@
 // math library, some in C and some in assembly that uses the processor's fused multiply-add; on Linux it calls glibc.
 // Their results are not always correctly rounded, so no implementation gives .NET's results bit for bit unless it
 // computes as they do. What each function here is, measured against .NET 10 on Windows x64 (MathAccuracyTests keeps
-// the numbers, the README lists them):
+// the numbers, docs/contributing/how-it-works.md, "Math", lists them):
 //
 //   - AMD's reference C (chipsharp_math_amd.c), which the UCRT has: Asin, Acos, Atan, Atan2, Sinh, Cosh, Tanh, and of
 //     MathF also Tan. Without the fused multiply-adds the UCRT's build of them has, they give .NET's result for 98

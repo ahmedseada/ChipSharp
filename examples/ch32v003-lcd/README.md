@@ -55,7 +55,7 @@ chipsharp flash bin\Release\net10.0\Ch32v003Lcd.dll -t ch32v003-evt
 
 It takes **6.0 KB** of the 16 KB of flash and **76 bytes** of the 2 KB of SRAM; `flash` writes it through a WCH-LinkE
 (its SWDIO to the board's SWIO, PD1, GND to GND, 3V3 to VCC), as the
-[README](../../README.md#flashing-the-ch32v003) says.
+[CH32V003 page](../../docs/targets/ch32v003.md#flashing-the-ch32v003) says.
 
 Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), with a simulated LCD at
 0x27, the knob at 0 V and at half way from 400 ms:

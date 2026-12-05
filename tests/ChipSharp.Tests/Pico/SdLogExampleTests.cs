@@ -12,10 +12,10 @@ namespace ChipSharp.Tests.Pico;
 /// <summary>
 /// examples/pico-sd-log, a reading appended to LOG.TXT on an SD card once a second (SdCard and Fat). No simulator here
 /// has an SD card, so it is proven by its wiring and its builds: the program's pins, its README's wiring table and its
-/// Wokwi circuit (a wokwi-microsd-card, not tried in Wokwi) are the SD card wiring the README's "SD card" gives the Pico
-/// (<see cref="SdCardPrograms.Pico"/>); it builds as its README says, to the size it gives; in rp2040js with no card it
-/// says so after Open's bound and blinks fast; and the same program on the Uno's and the CH32V003's SPI pins does not
-/// fit, by what its README's table says.
+/// Wokwi circuit (a wokwi-microsd-card, not tried in Wokwi) are the SD card wiring
+/// docs/components/sd-card-fat.md, "SD card", gives the Pico (<see cref="SdCardPrograms.Pico"/>); it builds as its
+/// README says, to the size it gives; in rp2040js with no card it says so after Open's bound and blinks fast; and the
+/// same program on the Uno's and the CH32V003's SPI pins does not fit, by what its README's table says.
 /// </summary>
 public sealed partial class SdLogExampleTests : IDisposable
 {
@@ -140,8 +140,9 @@ public sealed partial class SdLogExampleTests : IDisposable
     }
 
     /// <summary>
-    /// The example's program on the board's SPI pins (the README's "SD card"), its LED and knob on free pins, built with
-    /// dotnet build and for the board: the build refuses it, and the flash it needs is the README's table's.
+    /// The example's program on the board's SPI pins (docs/components/sd-card-fat.md, "SD card"), its LED and knob on
+    /// free pins, built with dotnet build and for the board: the build refuses it, and the flash it needs is the
+    /// README's table's.
     /// </summary>
     private async Task AssertDoesNotFitAsync(SdCardWiring wiring, int knob, string flash)
     {

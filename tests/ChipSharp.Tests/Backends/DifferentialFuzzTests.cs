@@ -46,7 +46,7 @@ public sealed class DifferentialFuzzTests : IDisposable
     /// out as an int constant and pushed for a 4-byte argument as 2 bytes: the C writes the constant), and 90 99 119 128
     /// 133 155 184 185, which go right with GCSE and generalized constant propagation off too (stm8.json's --nogcse
     /// --nogenconstprop; with the C's constants either alone still leaves some wrong). Seeds 1-500 of that shape were
-    /// explored so: see the README.
+    /// explored so: see docs/targets/pfs154-stm8s103.md.
     /// </summary>
     public static TheoryData<int> Stm8IntegerSeeds => Seeds(1, 60, 68, 81, 82, 90, 99, 119, 128, 133, 155, 184, 185);
 

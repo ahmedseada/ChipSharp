@@ -55,8 +55,8 @@ namespace ChipSharp.Components;
 /// for the Uno (on the PC too). The registers and the ticks go into each other with the driver's own whole-number date
 /// arithmetic (<see cref="FromRegisters"/> makes the DateTime from its ticks, <see cref="ToRegisters"/> takes two 64-bit
 /// divisions where DateTime's seven members take one each), so a program has none of DateTime's checks of a date and
-/// their messages: some 2 KB of the Arduino Uno's flash. Its flash on each chip: the README's table. Runs on each
-/// chip, in the simulators and on boards, come later.
+/// their messages: some 2 KB of the Arduino Uno's flash. Its flash on each chip: the table in
+/// docs/components/i2c-spi-parts.md. Runs on each chip, in the simulators and on boards, come later.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="I2c.WriteRead"/> and <see cref="I2c.Write"/>: ChipSharp compiles what a program calls of

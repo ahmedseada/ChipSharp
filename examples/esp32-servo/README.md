@@ -7,7 +7,7 @@ servo at 0 degrees: pulse 1000 us
 servo at 30 degrees: pulse 1166 us
 ```
 
-It is `examples/esp32c5-servo` with the pin changed, the same C#. On the ESP32 a step takes two of the PWM's periods, 40 ms, not the C5's 20: a new duty may only be set once the one before is taken, which the LEDC says by clearing DUTY_START a period or two after it is set (ESP-IDF's rule for the ESP32, the README's [ESP32 peripherals](../../README.md#the-esp32s-peripherals)), so `Pwm.PulseMicroseconds` waits for it, and the program's own 20 ms delay comes on top. A sweep from 0 to 180 and back takes 7.2 s.
+It is `examples/esp32c5-servo` with the pin changed, the same C#. On the ESP32 a step takes two of the PWM's periods, 40 ms, not the C5's 20: a new duty may only be set once the one before is taken, which the LEDC says by clearing DUTY_START a period or two after it is set (ESP-IDF's rule for the ESP32, the docs' [ESP32 peripherals](../../docs/targets/esp32.md#the-esp32s-peripherals)), so `Pwm.PulseMicroseconds` waits for it, and the program's own 20 ms delay comes on top. A sweep from 0 to 180 and back takes 7.2 s.
 
 ## Wiring
 
@@ -46,4 +46,4 @@ It prints the console lines, 600 ms apart, and the pulses as measured on the pin
 
 Wokwi has a part for this board (`board-esp32-devkit-c-v4`, its ESP32-DevKitC V4), and `diagram.json` here is the circuit, wired directly (Wokwi needs no resistors): a `wokwi-servo` on `18`, `5V` and `GND`, and UART0 (`esp:TX`, `esp:RX`) on Wokwi's serial monitor. It has **not been tried in Wokwi** (Wokwi needs an account, which these examples were written without): it was written from the parts' pin names (`esp:18`, `esp:5V`, `servo:PWM`: wokwi-boards' `esp32-devkit-c-v4/board.json` and Wokwi's part references) alone, so a wire may need nudging.
 
-To run the program in Wokwi, upload `Esp32Servo.bin` (not the `.rom.bin`; F1, "Upload Firmware and Start Simulation..."; nothing to merge): Wokwi puts a `.bin` that has no bootloader in it at `0x10000`, behind ESP-IDF's own bootloader, which accepts it (Espressif's QEMU boots `Name.bin` that way through two ESP-IDF bootloaders, and the runtime puts the CPU back on the crystal they leave on the PLL: see [the ESP32's runtime](../../README.md#the-esp32s-runtime)). `chipsim esp32` starts either image as the ROM's loader leaves the chip (it has no `--idf-bootloader` for the ESP32).
+To run the program in Wokwi, upload `Esp32Servo.bin` (not the `.rom.bin`; F1, "Upload Firmware and Start Simulation..."; nothing to merge): Wokwi puts a `.bin` that has no bootloader in it at `0x10000`, behind ESP-IDF's own bootloader, which accepts it (Espressif's QEMU boots `Name.bin` that way through two ESP-IDF bootloaders, and the runtime puts the CPU back on the crystal they leave on the PLL: see [the ESP32's runtime](../../docs/targets/esp32.md#the-esp32s-runtime)). `chipsim esp32` starts either image as the ROM's loader leaves the chip (it has no `--idf-bootloader` for the ESP32).

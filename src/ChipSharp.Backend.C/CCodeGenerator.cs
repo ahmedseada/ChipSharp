@@ -28,7 +28,8 @@ namespace ChipSharp.Backend.C;
 /// <see cref="CSettings.DoubleBits"/>), rather than computed with less precision. A target that asks for stack checks
 /// gets them (see <see cref="CStackChecks"/>). Constant data is <c>const</c>: in code memory with SDCC, read through
 /// ordinary (generic) pointers. A function that returns a struct gives it through a pointer
-/// (<see cref="CFunctionWriter.ResultName"/>), and the C steers around what SDCC 4.6 gets wrong (see the README).
+/// (<see cref="CFunctionWriter.ResultName"/>), and the C steers around what SDCC 4.6 gets wrong (see
+/// docs/targets/pfs154-stm8s103.md).
 /// </para>
 /// </summary>
 public sealed class CCodeGenerator : ICodeGenerator

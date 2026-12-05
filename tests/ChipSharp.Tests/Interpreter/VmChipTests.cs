@@ -36,7 +36,8 @@ public sealed class VmChipTests : IDisposable
     [SimulatorFact]
     public async Task The_checks_run_on_the_simulated_Pico()
     {
-        // rp2040js sets the overflow flag of SBCS wrong for comparisons of extreme longs (see the README's Tests)
+        // rp2040js sets the overflow flag of SBCS wrong for comparisons of extreme longs (see
+        // docs/contributing/tests.md)
         var (program, checks) = Checks(ChipChecks.NoExtremeLongComparisons);
         var target = Targets.Load("pico").WithoutHeap();
         var elf = Build(program, target, new Rp2040Runtime());

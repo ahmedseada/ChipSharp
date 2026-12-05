@@ -1,7 +1,7 @@
 // Blinks the Arduino Uno's LED "L": on for half a second, off for half a second, forever.
 //
 // This runs on the Uno, not on .NET: build it with ChipSharp for the target "uno", then flash the .hex through the
-// Uno's USB port with chipsharp flash (avrdude), or run it in Wokwi (see the README, "Arduino Uno"):
+// Uno's USB port with chipsharp flash (avrdude), or run it in Wokwi (see docs/targets/uno.md):
 //
 //     dotnet build -c Release
 //     chipsharp build bin\Release\net10.0\UnoBlink.dll -t uno         # chipsharp-output\uno\UnoBlink.hex

@@ -46,9 +46,9 @@ namespace ChipSharp.Components;
 /// How it is proven, for now: on .NET, <see cref="PageSize"/>, <see cref="Chunk"/>, <see cref="DeviceAddress"/> and
 /// <see cref="Header"/> (the page splits for every page size and start, the 24C04 to 24C16's device addresses, the
 /// address bytes) against the datasheets; and <c>chipsharp check</c> passes it, with no heap, in a program for the Uno
-/// (on the PC too). Its flash on each chip: the README's table (a byte read or written alone takes a path of its own,
-/// with no loop over pages: a program that does only that has a few dozen bytes of it). Runs on each chip, in the
-/// simulators and on boards, come later.
+/// (on the PC too). Its flash on each chip: the table in docs/components/i2c-spi-parts.md (a byte read or written alone
+/// takes a path of its own, with no loop over pages: a program that does only that has a few dozen bytes of it). Runs
+/// on each chip, in the simulators and on boards, come later.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="I2c.Write"/>, <see cref="I2c.WriteRead"/>, <see cref="I2c.Probe"/> and

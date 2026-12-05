@@ -36,7 +36,7 @@ public enum CDialect
 /// each function only one pin has (<c>STM8S103F3_UART1_TX_PIN</c>).</item>
 /// </list>
 /// The headers need only <c>&lt;stdint.h&gt;</c>, which every compiler has even freestanding. They are made by the tests
-/// from the repository's chips folder and kept next to the runtimes that use them (see the README).
+/// from the repository's chips folder and kept next to the runtimes that use them (see docs/contributing/new-chip.md).
 /// </summary>
 public static class ChipHeaders
 {

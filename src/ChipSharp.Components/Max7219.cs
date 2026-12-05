@@ -54,7 +54,7 @@ namespace ChipSharp.Components;
 /// How it is proven, for now: the PC tests check every byte stream it sends against the datasheet's tables and
 /// MD_MAX72XX's module types: <see cref="Frame"/> (a chain's transfer, with its no-ops), <see cref="Bits"/> (FC-16 and
 /// Parola rows), <see cref="Dots"/> (a char on an 8x8) and <see cref="Segments"/> (the 7-segment bits). Its flash on
-/// each chip: the README's table. Runs in the simulators and on boards come later.
+/// each chip: the table in docs/components/displays.md. Runs in the simulators and on boards come later.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="Spi.Write"/> and <see cref="Pin.Write"/>: ChipSharp compiles what a program calls of it

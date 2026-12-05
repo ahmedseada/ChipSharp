@@ -1,0 +1,40 @@
+# The chipsharp command
+
+| Command | What it does |
+|---|---|
+| `chipsharp build <program.dll> [-t <target>] [-o <folder>] [--keep] [--verify-heap] [--no-cache] [--quiet-notes] [--emit bytecode] [--engine native\|interpreter] [--live-loader]` | Compiles the program for a target (default `host`) into `chipsharp-output\<target>\` (or `-o`): prints the file (`.exe`, `.uf2`) and what it takes of the chip. `--keep` also writes the TIR (`.tir`) and LLVM IR (`.ll`) there, and for a chip the `.elf`. `--emit bytecode` writes the program as ChipSharp bytecode for the target instead, `<program>.csbc` (with `--keep` its disassembly too), see [Bytecode](../contributing/how-it-works.md#bytecode). `--engine interpreter` (or a target's `"engine"`) builds the firmware the VM runs: the chip's runtime, the VM with the handlers of the program's opcodes only and the bytecode in flash; the report gives the VM's and the bytecode's bytes apart (`VM 2.1 KB, bytecode 126 bytes`). `--live-loader` with it: a firmware for live upload (`chipsharp run`): the chip's live loader and a VM for any program (every opcode, the runtime's functions by the stable lists' indexes); see [Interpreter mode](interpreter-mode.md) |
+| `chipsharp flash <program.dll \| image> -t <board> [--port <port>]` | Puts the program onto a board with its target's flasher: a `.dll` is built first (as `build` does, with its options), an image (`.hex`, `.uf2`) is flashed as it is. The Uno: avrdude through its USB port (`--port COM5`, or the one serial port that looks like an Arduino's); the Nano: the same, at its bootloader's speed (`-t nano` 115200 baud, `-t nano-old-bootloader` 57600); the Pico: a copy to its `RPI-RP2` drive (or `--port E:\`); the PFS154: easypdkprog, in the Easy PDK programmer (`--port COM7`, or the one port with its USB ids); the STM8S103: stm8flash, through an ST-LINK (`--port` its serial number); the CH32V003: wlink, through a WCH-LinkE (`--port` its index or serial number); the ESP32-C5, the ESP32 and the ESP32-S3: esptool, the ROM-direct `Name.rom.bin` at the chip's boot offset (`0x2000`, `0x1000`, `0x0`), through the board's USB port (`--port COM6`, or the one with the chip's own USB Serial/JTAG or a USB-to-UART bridge's USB ids) |
+| `chipsharp run <program.dll \| program.csbc> -t <board> [--port <port>] [--live] [--always]` | Uploads the program's bytecode (a `.dll` is built to it first, as `build --emit bytecode` builds it) to a board with the interpreter firmware for live upload on it (`flash --engine interpreter --live-loader`), runs it and shows its console until Ctrl+C; `--live` uploads it again each time its file changes, `--always` even when the board runs it already. See [Interpreter mode](interpreter-mode.md) |
+| `chipsharp check <program.dll> [-t <target>] [--details] [--quiet-notes]` | Whether ChipSharp compiles the program (for that target), and the methods it uses; if not, each feature it does not compile yet, where, and what to write instead. `--details`: every place on a line of its own, and every library method it can call |
+| `chipsharp tir <program.dll> [--method Type.Method] [-t <target>]` | The program in TIR, after the whole-program pass |
+| `chipsharp il <program.dll> [--method Type.Method]` | The IL of each method, ildasm style |
+| `chipsharp disasm <program.csbc>` / `chipsharp run <program.csbc>` | A bytecode image as text: its tables, then each method's instructions; and an image for the PC run in the reference VM |
+| `chipsharp targets list` / `chipsharp targets show <name>` | The targets, and one target with everything it inherits merged in |
+
+| Environment variable | Meaning |
+|---|---|
+| `CHIPSHARP_LLVM_BIN` | The folder with clang, ld.lld and llvm-dlltool (default: `C:\Program Files\LLVM\bin`, then the PATH) |
+| `CHIPSHARP_CLANG` | clang itself |
+| `CHIPSHARP_TARGETS` | Another folder of target files (or `--targets <folder>`) |
+| `CHIPSHARP_CACHE` | Where the build cache lives (default: `%LOCALAPPDATA%\ChipSharp\cache`) |
+| `CHIPSHARP_NARROWING` | `on` or `off`: [narrowing](../contributing/how-it-works.md#narrowing) for every target, whatever its file says (to compare a program's results with and without it) |
+| `CHIPSHARP_ZIG` | Zig (`zig.exe` or its folder), for the Uno and the Nano (default: `D:\Tools\zig\zig.exe`, then the PATH) |
+| `CHIPSHARP_AVRDUDE` | avrdude (`avrdude.exe` or its folder), for `flash -t uno` and `-t nano` (default: the PATH, then the Arduino IDE's copy) |
+| `CHIPSHARP_SDCC` | SDCC (`sdcc.exe` or its folder), for the Padauk and STM8 chips (default: `C:\Program Files\SDCC\bin`, then the PATH) |
+| `CHIPSHARP_EASYPDKPROG` | easypdkprog (`easypdkprog.exe` or its folder), for `flash -t pfs154-bare` (default: the PATH, then `D:\Tools\easypdkprog` and the usual install folders) |
+| `CHIPSHARP_STM8FLASH` | stm8flash (`stm8flash.exe` or its folder), for `flash -t stm8s103-board` (default: the PATH, then `D:\Tools\stm8flash`, then sduino's copy) |
+| `CHIPSHARP_WLINK` | wlink (`wlink.exe` or its folder), for flashing a CH32V003 board (default: the PATH, then `D:\Tools\wlink`, then Cargo's bin) |
+| `CHIPSHARP_MINICHLINK` | minichlink (`minichlink.exe` or its folder), for a board file that names it (default: the PATH, then `D:\Tools\minichlink`) |
+| `CHIPSHARP_ESPTOOL` | esptool (the program or its folder), for flashing the ESP32-C5, the ESP32 and the ESP32-S3 (default: the PATH, then `D:\Tools\esptool\Scripts`, then `py -m esptool`) |
+| `CHIPSHARP_ESP_CLANG` | Espressif's clang (or its `bin` folder), for the ESP32 and the ESP32-S3, whose Xtensa the installed LLVM lacks (default: `D:\Tools\esp-clang\esp-clang\bin`) |
+
+**Notes.** `build` and `check` write a note on standard error (`note: ...`) where a program uses one of .NET's
+culture-sensitive text methods (`CompareTo`, `string.Compare(a, b)`, `StartsWith(string)`, `ToUpper()`, `Parse`,
+floats as text, ...), whose result in .NET depends on the PC's language settings while ChipSharp's does not (see
+Known differences); each note says what to write to get the same result everywhere. `--quiet-notes` leaves them out.
+
+**Build cache.** `build` compiles each source file (the runtime's C, the program's `.ll`) once for a given clang, its
+flags and its text, and keeps the object in `%LOCALAPPDATA%\ChipSharp\cache` (or `CHIPSHARP_CACHE`): the runtime is
+compiled once, and later builds only link it (a Pico blink: about 1.5 s before, 0.5 s with a warm cache). Parallel
+builds share it safely, and it trims itself past 512 MB. `--no-cache` compiles everything; deleting the folder is
+always safe.

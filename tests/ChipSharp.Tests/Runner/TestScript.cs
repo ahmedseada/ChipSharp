@@ -3,7 +3,8 @@ using ChipSharp.Tests.Pico;
 
 namespace ChipSharp.Tests.Runner;
 
-/// <summary>Runs tools/test.ps1 with Windows PowerShell, as the README says to, and gives what it wrote.</summary>
+/// <summary>Runs tools/test.ps1 with Windows PowerShell, as docs/contributing/tests.md says to, and gives what it
+/// wrote.</summary>
 internal static class TestScript
 {
     /// <summary>tools/test.ps1.</summary>
