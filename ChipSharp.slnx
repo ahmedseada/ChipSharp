@@ -3,6 +3,14 @@
     <Project Path="examples/attiny85-blink/Attiny85Blink.csproj" />
     <Project Path="examples/attiny85-button/Attiny85Button.csproj" />
     <Project Path="examples/attiny85-serial/Attiny85Serial.csproj" />
+    <Project Path="examples/blackpill-blink/BlackPillBlink.csproj" />
+    <Project Path="examples/blackpill-button/BlackPillButton.csproj" />
+    <Project Path="examples/blackpill-classes/BlackPillClasses.csproj" />
+    <Project Path="examples/blackpill-lcd-clock/BlackPillLcdClock.csproj" />
+    <Project Path="examples/blackpill-serial/BlackPillSerial.csproj" />
+    <Project Path="examples/blackpill-servo/BlackPillServo.csproj" />
+    <Project Path="examples/blackpill-timer-blink/BlackPillTimerBlink.csproj" />
+    <Project Path="examples/blackpill-traffic-light/BlackPillTrafficLight.csproj" />
     <Project Path="examples/bluepill-blink/BluePillBlink.csproj" />
     <Project Path="examples/bluepill-button/BluePillButton.csproj" />
     <Project Path="examples/bluepill-classes/BluePillClasses.csproj" />
@@ -141,6 +149,7 @@
     <Project Path="src/ChipSharp.Runtime.Riscv32/ChipSharp.Runtime.Riscv32.csproj" />
     <Project Path="src/ChipSharp.Runtime.Rp2040/ChipSharp.Runtime.Rp2040.csproj" />
     <Project Path="src/ChipSharp.Runtime.Stm32f103/ChipSharp.Runtime.Stm32f103.csproj" />
+    <Project Path="src/ChipSharp.Runtime.Stm32f411/ChipSharp.Runtime.Stm32f411.csproj" />
     <Project Path="src/ChipSharp.Runtime.Stm8/ChipSharp.Runtime.Stm8.csproj" />
     <Project Path="src/ChipSharp.Runtime.Stm8s103/ChipSharp.Runtime.Stm8s103.csproj" />
     <Project Path="src/ChipSharp.Runtime.Vm/ChipSharp.Runtime.Vm.csproj" />

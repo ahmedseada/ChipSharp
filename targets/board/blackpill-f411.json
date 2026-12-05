@@ -1,0 +1,42 @@
+{
+  // The "Black Pill" of WeAct Studio with an STM32F411CEU6 (WeActStudio.MiniSTM32F4x1, "MiniF4x1Cx" V3.1, its schematic
+  // Hardware/MiniF4x1Cx_V31 SchDoc.pdf; MicroPython's board file SDK/STM32F411CEU6/MicroPython/WeAct_F411CE/
+  // mpconfigboard.h, at commit 6a7f7d434a9d6361f91590d4cdd16b4a70ce7513): a 25 MHz crystal (HSE, Y2, on PH0 and PH1)
+  // and a 32.768 kHz one (LSE, Y1, on PC14 and PC15), the blue LED on PC13 (D2, to 3.3 V through R5, 1.5K: lit while
+  // PC13 is low, mpconfigboard.h's MICROPY_HW_LED_ON being mp_hal_pin_low), the KEY button on PA0 (through R1, 330R, to
+  // GND: it reads low when pressed with the pull-up on, MICROPY_HW_USRSW_PULL GPIO_PULLUP and MICROPY_HW_USRSW_PRESSED
+  // 0; the file's own comment, copied from the pyboard, says the other way), the BOOT0 and NRST buttons (BOOT1, PB2,
+  // pulled down by R3, 10K), a place for an SPI flash chip on PA4-PA7 (U3, not fitted: "buy and solder it yourself"),
+  // the USB-C port on PA11 (D-) and PA12 (D+), and the 4-pin SWD header (P3: 3.3 V, SWDIO PA13, SWCLK PA14, GND) for an
+  // ST-LINK. The USB port is the chip's own USB OTG FS, not a serial
+  // port, and ChipSharp does not use it (USB CDC is a later step); ST's ROM bootloader takes a program through it in DFU
+  // mode (docs/targets/blackpill.md). So the console is USART1 (PA9 TX, PA10 RX) through a USB-UART adapter (a CP2102,
+  // CH340G or PL2303 module: its RX to PA9, its TX to PA10, GND to GND).
+  //   - The chip has no PB11 on its package (UFQFPN48: VCAP_1 in its place, DS10314 Table 8), and neither has the board
+  //   - Not yet tried on a real board: everything here has run in Renode only (docs/targets/blackpill.md)
+  // So the board leaves a program every pin of the chip's but PC14 and PC15, wired to the 32.768 kHz crystal
+  // ("pinFunctions" below). The CPU runs at 96 MHz, the 25 MHz crystal through the PLL.
+  "name": "blackpill-f411",
+  "inherits": "stm32f411ce",
+  // the board as the runtime's messages name it
+  "boardName": "Black Pill",
+  "clockHz": 96000000,
+  "pins": {
+    "LED": 45,  // PC13: the blue LED, lit while low
+    "KEY": 0    // PA0: the KEY button, low while pressed (with Pull.Up)
+  },
+  "pinFunctions": {
+    // the chip's plain pins ("pinFunctions" of stm32f411ce.json: not PA13, PA14, PH0, PH1) but PC14 and PC15, the
+    // 32.768 kHz crystal's
+    "pin": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 28, 29, 30, 31, 45],
+    "pinEvent": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 28, 29, 30, 31,
+      45]
+  },
+  // chipsharp build writes the linked program (Name.elf), chipsharp flash writes it with probe-rs through an ST-LINK (or
+  // any probe probe-rs knows) on the SWD header, checking that the chip on the wire is an STM32F411CE (probe-rs 0.32's
+  // name for it: probe-rs chip list; "STM32F411CEUx" finds the same chip)
+  "flasher": "probe-rs",
+  "probeRs": {
+    "chip": "STM32F411CE"
+  }
+}

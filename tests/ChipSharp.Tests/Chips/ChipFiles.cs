@@ -19,10 +19,10 @@ internal static class ChipFiles
     /// <summary>
     /// The chips whose headers are generated and kept: the chip's target, built with SDCC (the PFS154, the STM8S103) or
     /// with clang (the ESP32-C5, the CH32V003, the ESP32, the ESP32-S3 and the ESP32-C6, whose descriptions take their
-    /// registers from Espressif's and WCH's SVD; the STM32F103C8, from ST's).
+    /// registers from Espressif's and WCH's SVD; the STM32F103C8 and the STM32F411CE, from ST's).
     /// </summary>
     public static IReadOnlyList<string> Generated { get; } =
-        ["pfs154", "stm8s103f3", "esp32c5", "ch32v003", "esp32", "esp32s3", "stm32f103c8", "esp32c6"];
+        ["pfs154", "stm8s103f3", "esp32c5", "ch32v003", "esp32", "esp32s3", "stm32f103c8", "esp32c6", "stm32f411ce"];
 
     public static string Folder => Path.Combine(Repository.Root, ChipCatalog.FolderName);
 

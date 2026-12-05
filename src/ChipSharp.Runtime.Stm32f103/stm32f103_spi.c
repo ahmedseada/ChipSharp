@@ -1,7 +1,7 @@
 // ChipSharp runtime for the STM32F103C8: ChipSharp.Hardware.Spi, the chip's SPI1 as bus 0: SCK on PA5 (pin 5), TX (MOSI)
 // on PA7 (7), RX (MISO) on PA6 (6), the pins of its default mapping (AFIO_MAPR's SPI1_REMAP 0: DS5319 Table 5), either of
 // TX and RX -1 for none (a 74HC595 sends nothing back). As controller, 8 bits a word, most significant bit first; modes 0
-// to 3; at 72 MHz / 4, 8, ..., 256 (18 MHz, the datasheet's most for SPI1, DS5319 Table 44, to 281.25 kHz: CR1's BR,
+// to 3; at 72 MHz / 4, 8, ..., 256 (18 MHz, the datasheet's most for SPI1, DS5319 Table 43, to 281.25 kHz: CR1's BR,
 // RM0008 25.5.1), the fastest at or below the frequency asked for. A chip select is the program's own pin: the
 // controller's NSS is managed in software (SSM, with SSI high), so PA4, its NSS pin, stays the program's.
 //

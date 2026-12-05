@@ -6,7 +6,8 @@ namespace ChipSharp.Tests.Conformance;
 /// <summary>
 /// A board in Renode (<see cref="RenodeRun"/>, Antmicro's emulator, which ChipSharp did not write), for the chips ChipSharp
 /// has no simulator of its own for: the Blue Pill (the STM32F103C8) on Renode's STM32F103 platform, its machine
-/// <see cref="RenodeMachine.BluePill"/>. The build's .elf runs as Renode loads it; the pins are the target's numbers, which
+/// <see cref="RenodeMachine.BluePill"/>, and the Black Pill (the STM32F411CE) on its STM32F412 with the F411's memory,
+/// <see cref="RenodeMachine.BlackPill"/>. The build's .elf runs as Renode loads it; the pins are the target's numbers, which
 /// the watch of the GPIO's registers reports; serial port 0 is the console. What the platform does not model (the Blue
 /// Pill's SPI and ADC: Renode has none; its I2C has no device of the suite's) is skipped, saying so
 /// (<see cref="RenodeMachine.Gaps"/>). A later chip adds its <see cref="RenodeMachine"/> and an adapter like this one.
@@ -27,6 +28,21 @@ internal sealed class RenodeChipSimulator(RenodeMachine machine, ChipPins pins) 
             Pwm = 8,
         });
 
+    /// <summary>
+    /// The Black Pill: the Blue Pill's pins, which the STM32F411CE has too: PB13, PB14, PB15 and PB5 the outputs (the pass
+    /// and fail pins too), PB12 the input; USART1 on PA9 and PA10, I2C1 on PB7 and PB6, SPI1 on PA5-PA7, ADC IN0 on PA0,
+    /// TIM1's channel 1 on PA8.
+    /// </summary>
+    public static RenodeChipSimulator BlackPill { get; } = new(RenodeMachine.BlackPill,
+        new ChipPins(Output: 29, Second: 30, Pass: 31, Fail: 21, Input: 28)
+        {
+            Uart0 = (9, 10),
+            I2c0 = (23, 22),
+            Spi0 = (5, 7, 6),
+            Adc = 0,
+            Pwm = 8,
+        });
+
     public RenodeMachine Machine { get; } = machine;
 
     public override ChipPins Pins { get; } = pins;
@@ -38,7 +54,8 @@ internal sealed class RenodeChipSimulator(RenodeMachine machine, ChipPins pins) 
     public override string? MissingFor(IReadOnlyList<string> needs) =>
         Missing ?? needs.Select(need => Machine.Gaps.TryGetValue(need, out var gap) ? gap : null).FirstOrDefault(gap => gap is not null);
 
-    // 72 MHz; the delays sleep until TIM4's compare, a microsecond's count; an event's entry a few dozen cycles
+    // 72 or 96 MHz; the delays sleep until TIM4's or TIM5's compare, a microsecond's count; an event's entry a few dozen
+    // cycles
     public override ChipTolerances Tolerances { get; } = new(DelaySlackMilliseconds: 0.050, LatencyMilliseconds: 0.020,
         ClockMilliseconds: 0.020)
     {

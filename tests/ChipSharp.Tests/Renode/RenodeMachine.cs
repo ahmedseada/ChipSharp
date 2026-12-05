@@ -90,8 +90,69 @@ internal sealed record RenodeMachine(
                 "and says nothing of the bus's transfers: the Blue Pill's I2C1 is built and linked, not run against a device.",
         });
 
+    /// <summary>
+    /// The Black Pill on Renode's STM32F412 (platforms/cpus/stm32f412.repl over stm32f4.repl: the Cortex-M4F with its
+    /// NVIC and SysTick, the STM32F4's RCC, PWR and flash interface, GPIO A-K with EXTI, USART1-6, TIM1-14, I2C1-3,
+    /// SPI1-5, DMA; no ADC), the STM32F411's closest: the same GPIO, EXTI, SYSCFG, USART, I2C, SPI and timers at the same
+    /// addresses. The overlay gives it the STM32F411CE's memory (512 KB of flash, 128 KB of SRAM, where the STM32F412 has
+    /// 2 MB and 256 KB), SysTick's 96 MHz (the platform says 72), and the clocks the start-up sets: TIM1-TIM5 count
+    /// 96 MHz (TIM1's PCLK2; TIM2-TIM5's PCLK1 * 2) and USART1 is clocked by PCLK2's 96 MHz (Renode's UART takes BRR's speed
+    /// from it). The platform has no SYSCFG (every port's pin n reaches EXTI's line n): the overlay puts plain memory where
+    /// it is, so that SYSCFG_EXTICR reads back the port the runtime wrote, which the pin event looks at.
+    /// </summary>
+    public static RenodeMachine BlackPill { get; } = new(
+        "blackpill-f411",
+        "platforms/cpus/stm32f412.repl",
+        """
+        sram:
+            size: 0x20000
+
+        flash:
+            size: 0x80000
+
+        nvic:
+            systickFrequency: 96000000
+
+        timer1:
+            frequency: 96000000
+
+        timer2:
+            frequency: 96000000
+
+        timer3:
+            frequency: 96000000
+
+        timer4:
+            frequency: 96000000
+
+        timer5:
+            frequency: 96000000
+
+        usart1:
+            frequency: 96000000
+
+        syscfg: Memory.ArrayMemory @ sysbus 0x40013800
+            size: 0x400
+        """,
+        "Stm32Gpio",
+        [
+            new("gpioPortA", 0x40020000, 0),
+            new("gpioPortB", 0x40020400, 16),
+            new("gpioPortC", 0x40020800, 32),
+        ],
+        [new(0, "usart1", 0x40011008, 96_000_000)],
+        0x08000000,
+        new Dictionary<string, string>
+        {
+            ["spi"] = "Renode's STM32F4 has SPI1 but no device of the suite's on it (the loopback) and says nothing of the " +
+                "bus's mode and clock: the Black Pill's SPI1 is built and linked, not run against a device.",
+            ["adc"] = "Renode's STM32F412 platform has no ADC: the Black Pill's ADC1 is built and linked, not run.",
+            ["i2c"] = "Renode's STM32F4 has the I2C controller but none of the simulators' shared devices (the MPU-6050), " +
+                "and says nothing of the bus's transfers: the Black Pill's I2C1 is built and linked, not run against a device.",
+        });
+
     /// <summary>The boards with a Renode machine.</summary>
-    public static IReadOnlyList<RenodeMachine> All { get; } = [BluePill];
+    public static IReadOnlyList<RenodeMachine> All { get; } = [BluePill, BlackPill];
 
     /// <summary>The platform file a run loads: Renode's, with the overlay over it (.repl's <c>using</c>, then updates).</summary>
     public string Description() => $"using \"{Platform}\"\n\n{Overlay.ReplaceLineEndings("\n")}\n";
