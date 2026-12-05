@@ -43,6 +43,9 @@
     <Project Path="examples/nano-servo/NanoServo.csproj" />
     <Project Path="examples/nano-timer-blink/NanoTimerBlink.csproj" />
     <Project Path="examples/nano-traffic-light/NanoTrafficLight.csproj" />
+    <Project Path="examples/promicro-blink/ProMicroBlink.csproj" />
+    <Project Path="examples/promicro-button/ProMicroButton.csproj" />
+    <Project Path="examples/promicro-serial/ProMicroSerial.csproj" />
     <Project Path="examples/pfs154-blink/Pfs154Blink.csproj" />
     <Project Path="examples/pfs154-button/Pfs154Button.csproj" />
     <Project Path="examples/pfs154-pwm-fade/Pfs154PwmFade.csproj" />
@@ -94,6 +97,7 @@
     <Project Path="src/ChipSharp.Live/ChipSharp.Live.csproj" />
     <Project Path="src/ChipSharp.Runtime.ArmV6M/ChipSharp.Runtime.ArmV6M.csproj" />
     <Project Path="src/ChipSharp.Runtime.Atmega328p/ChipSharp.Runtime.Atmega328p.csproj" />
+    <Project Path="src/ChipSharp.Runtime.Atmega32u4/ChipSharp.Runtime.Atmega32u4.csproj" />
     <Project Path="src/ChipSharp.Runtime.Avr/ChipSharp.Runtime.Avr.csproj" />
     <Project Path="src/ChipSharp.Runtime.Ch32v003/ChipSharp.Runtime.Ch32v003.csproj" />
     <Project Path="src/ChipSharp.Runtime.Esp32/ChipSharp.Runtime.Esp32.csproj" />

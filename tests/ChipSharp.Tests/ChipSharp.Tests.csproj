@@ -44,6 +44,7 @@
     <ProjectReference Include="..\..\src\ChipSharp.Image.Uf2\ChipSharp.Image.Uf2.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.ArmV6M\ChipSharp.Runtime.ArmV6M.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Atmega328p\ChipSharp.Runtime.Atmega328p.csproj" />
+    <ProjectReference Include="..\..\src\ChipSharp.Runtime.Atmega32u4\ChipSharp.Runtime.Atmega32u4.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Avr\ChipSharp.Runtime.Avr.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Ch32v003\ChipSharp.Runtime.Ch32v003.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Esp32\ChipSharp.Runtime.Esp32.csproj" />

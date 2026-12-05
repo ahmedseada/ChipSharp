@@ -15,6 +15,7 @@ using ChipSharp.Image.Hex;
 using ChipSharp.Image.Uf2;
 using ChipSharp.Runtime.ArmV6M;
 using ChipSharp.Runtime.Atmega328p;
+using ChipSharp.Runtime.Atmega32u4;
 using ChipSharp.Runtime.Avr;
 using ChipSharp.Runtime.Ch32v003;
 using ChipSharp.Runtime.Esp32;
@@ -80,6 +81,7 @@ public static class DefaultComponents
             .Register(new Rp2040Runtime())          // runtime "rp2040": Raspberry Pi Pico
             .Register(new AvrRuntime())             // runtime "avr": any AVR chip (ATmega328P: Arduino Uno)
             .Register(new Atmega328pRuntime())      // runtime "atmega328p": Arduino Uno, on the runtime "avr"
+            .Register(new Atmega32u4Runtime())      // runtime "atmega32u4": the Pro Micro, on the runtime "avr"
             .Register(new Riscv32Runtime())         // runtime "riscv32": any 32-bit RISC-V chip (RV32, machine mode)
             .Register(new Esp32c5Runtime())         // runtime "esp32c5": the ESP32-C5-DevKitC-1, on the runtime "riscv32"
             .Register(Riscv32Runtime.Embedded())    // runtime "riscv32e": any RV32E chip (16 registers, no M)

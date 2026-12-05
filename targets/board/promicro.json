@@ -1,0 +1,55 @@
+{
+  // Pro Micro, 5 V / 16 MHz: an ATmega32U4 at 16 MHz (a crystal) on SparkFun's Pro Micro layout, with its USB port (USB-C
+  // on the clones this file is written for) wired to the chip's own USB: the console is a CDC serial port the program
+  // makes (atmega32u4_usb.c), as the Leonardo's Serial is, and that port is the board's only link to the PC. Not yet
+  // tried on a real board: everything here is built and checked on the PC only.
+  //
+  // The pins, by Arduino's Leonardo numbers, which SparkFun's promicro variant keeps (sparkfun/Arduino_Boards,
+  // sparkfun/avr/variants/promicro/pins_arduino.h; arduino/ArduinoCore-avr, variants/leonardo/pins_arduino.h): on the
+  // headers D0 (RX, PD2), D1 (TX, PD3), D2 (SDA, PD1), D3 (SCL, PD0), D4 (PD4), D5 (PC6), D6 (PD7), D7 (PE6), D8 (PB4),
+  // D9 (PB5), D10 (PB6), D14 (MISO, PB3), D15 (SCK, PB1), D16 (MOSI, PB2), A0-A3 (D18-D21, PF7-PF4). Not on the
+  // headers: D11 (PB7), D12 (PD6), D13 (PC7: there is no LED on D13), A4 and A5 (PF1, PF0). The two LEDs are lit when
+  // their pin is low (pins_arduino.h: RXLED1 is PORTB &= ~(1<<0), TXLED1 PORTD &= ~(1<<5)): the RX LED on PB0 (D17,
+  // LED_BUILTIN_RX 17, also SPI's SS) and the TX LED on PD5 (D30, LED_BUILTIN_TX 30).
+  //
+  // The bootloader is Caterina (boards.txt: leonardo and SparkFun's promicro, upload.protocol=avr109,
+  // upload.speed=57600, upload.use_1200bps_touch=true, upload.wait_for_upload_port=true): 4 KB from 0x7000 (high fuse
+  // 0xD8, BOOTSZ 00: 2048 words; upload.maximum_size=28672), which comes up as a serial port of its own, under its own
+  // USB ids, for about 8 s after a reset it stays for. The program's console resets the chip into it when the PC opens
+  // it at 1200 baud and closes it (atmega32u4_usb.c); a double tap of RST to GND does it by hand. Wokwi has no
+  // ATmega32U4 board (docs.wokwi.com: its AVR parts are the Uno, the Nano, the Mega and the ATtiny85).
+  "name": "promicro",
+  "inherits": "atmega32u4",
+  // the board as the runtime's messages name it ("on the Pro Micro it is pin 1 (D1)")
+  "boardName": "Pro Micro",
+  "clockHz": 16000000,
+  "memory": {
+    // the program may use the flash up to Caterina: 28 KB of the chip's 32 (boards.txt: upload.maximum_size=28672)
+    "flash": { "size": "28672" }
+  },
+  "pins": {
+    "RX_LED": 17,                 // PB0, lit when low
+    "TX_LED": 30                  // PD5, lit when low
+  },
+  "capabilities": {
+    "adc": 9,                     // A0-A3 and D4, D6, D8, D9, D10 (ADC7-ADC4, ADC8, ADC10-ADC13): the headers'
+    "pwm": 3                      // D3, D5 and D9: D11 is not on the headers (D6, Timer4's OC4D, and D10 are no PWM pins)
+  },
+  "pinFunctions": {
+    // the pins on the headers, and the two LEDs (17, 30)
+    "pin": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 15, 16, 17, 18, 19, 20, 21, 30],
+    "pinEvent": [0, 1, 2, 3, 7, 8, 9, 10, 14, 15, 16, 17],
+    "adc": [4, 6, 8, 9, 10, 18, 19, 20, 21],
+    "pwm": [3, 5, 9]
+  },
+  // the pins' names on the Pro Micro, by number: the chip's, the LEDs by what they are
+  "pinNames": ["D0", "D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D11", "D12", "D13", "D14", "D15",
+    "D16", "RX LED", "A0", "A1", "A2", "A3", "A4", "A5", "", "", "", "", "", "", "TX LED"],
+  // the USB device the console is: the chip's test ids (1209:0001, pid.codes' Test PID, for testing only), this name
+  "usb": { "product": "ChipSharp Pro Micro" },
+  // chipsharp flash -t promicro: avrdude to Caterina (avr109, "butterfly", at 57600 baud), on the port it comes up as:
+  // the program's port is opened at 1200 baud and closed, which resets the chip into it, then avrdude takes the port
+  // that appears (Arduino's upload.use_1200bps_touch and wait_for_upload_port)
+  "flasher": "avrdude",
+  "avrdude": { "programmer": "avr109", "baud": 57600, "touch1200": true }
+}
