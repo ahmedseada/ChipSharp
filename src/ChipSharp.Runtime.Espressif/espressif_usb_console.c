@@ -5,7 +5,8 @@
 // fields in both SVDs, and ESP-IDF's usb_serial_jtag_ll.h is the same for both (txfifo_writable, rxfifo_data_available,
 // txfifo_flush). A chip whose header
 // says ESP_CONSOLE_UART has the console on its UART0 too (the ESP32-S3's): what is written goes to both ports, and
-// Console.Read reads whichever has a byte first.
+// Console.Read reads whichever has a byte first. A chip whose header says ESP_CONSOLE_USB 0 has the console on UART0
+// alone (the ESP32-C3's "consolePort" "uart0"): the USB port is then left as it is, never written nor waited for.
 //
 // A host that has the port open (a terminal on the serial port the devkit shows, 115200 or any speed: USB has none)
 // reads what the program writes and writes what Console.Read returns.
@@ -137,7 +138,9 @@ void chipsharp_console_write(const char *bytes, chipsharp_count count)
 #if ESP_CONSOLE_UART
     chipsharp_esp_uart_console_write(bytes, count);
 #endif
+#if ESP_CONSOLE_USB
     chipsharp_esp_usb_write(bytes, count);
+#endif
 }
 
 // The hardware contract's failure output: the console, where espressif_failures.c's messages go.
@@ -146,7 +149,9 @@ void chipsharp_failure_write(const char *text, chipsharp_count count)
 #if ESP_CONSOLE_UART
     chipsharp_esp_uart_console_write(text, count);
 #endif
+#if ESP_CONSOLE_USB
     chipsharp_esp_usb_write(text, count);
+#endif
 }
 
 // The program stops (it ended, or failed): what the FIFO holds goes out (or the zero-length packet a full one owes), and
@@ -157,6 +162,7 @@ void chipsharp_before_halt(void)
 #if ESP_CONSOLE_UART
     chipsharp_esp_uart_console_drain();
 #endif
+#if ESP_CONSOLE_USB
     usb_send();
     if (!usb_listening)
     {
@@ -167,6 +173,7 @@ void chipsharp_before_halt(void)
     while ((USB_DEVICE_INT_RAW & USB_DEVICE_INT_RAW_SERIAL_IN_EMPTY_INT_RAW_MASK) == 0 && chipsharp_esp_ticks() < end)
     {
     }
+#endif
 }
 
 // ---- Console.Read ------------------------------------------------------------------------------------------------
@@ -176,10 +183,12 @@ void chipsharp_before_halt(void)
 // (esp32c5_live.c), which reads the console's input for the host's frames.
 chipsharp_i32 chipsharp_console_receive(void)
 {
+#if ESP_CONSOLE_USB
     if ((USB_DEVICE_EP1_CONF & USB_DEVICE_EP1_CONF_SERIAL_OUT_EP_DATA_AVAIL_MASK) != 0)
     {
         return (chipsharp_i32)(USB_DEVICE_EP1 & 0xffu);
     }
+#endif
 
 #if ESP_CONSOLE_UART
     chipsharp_i32 received = chipsharp_esp_uart_console_receive();
@@ -189,12 +198,15 @@ chipsharp_i32 chipsharp_console_receive(void)
     }
 #endif
 
+#if ESP_CONSOLE_USB
     // what the program wrote waits for its host, who may be about to answer it
     usb_send();
+#endif
     return -1;
 }
 
 volatile unsigned int chipsharp_esp_console_woken;
+#if ESP_CONSOLE_USB
 static unsigned int usb_receiving; // the interrupt for a packet from the host is routed and enabled
 
 // A packet came from the host: the interrupt is cleared and the wait for it ends.
@@ -203,6 +215,7 @@ void ESP_HANDLER(ESP_LINE_USB_RECEIVE)(void)
     USB_DEVICE_INT_CLR = USB_DEVICE_INT_CLR_SERIAL_OUT_RECV_PKT_INT_CLR_MASK;
     esp_wake(&chipsharp_esp_console_woken);
 }
+#endif
 
 // A byte read too far (not part of the char before it), which the next char starts with; -1 for none.
 static int console_next = -1;
@@ -224,6 +237,7 @@ static unsigned int console_byte(void)
         return value;
     }
 
+#if ESP_CONSOLE_USB
     if (!usb_receiving)
     {
         esp_route(ESP_SOURCE_USB_SERIAL_JTAG, ESP_LINE_USB_RECEIVE);
@@ -232,6 +246,7 @@ static unsigned int console_byte(void)
         USB_DEVICE_INT_ENA |= USB_DEVICE_INT_ENA_SERIAL_OUT_RECV_PKT_INT_ENA_MASK;
         usb_receiving = 1;
     }
+#endif
 
     for (;;)
     {
@@ -245,10 +260,12 @@ static unsigned int console_byte(void)
                 return (unsigned int)value;
             }
         }
+#if ESP_CONSOLE_USB
         else if ((USB_DEVICE_EP1_CONF & USB_DEVICE_EP1_CONF_SERIAL_OUT_EP_DATA_AVAIL_MASK) != 0)
         {
             return USB_DEVICE_EP1 & 0xffu;
         }
+#endif
 #if ESP_CONSOLE_UART
         else
         {
@@ -267,8 +284,10 @@ static unsigned int console_byte(void)
         }
 #endif
 
+#if ESP_CONSOLE_USB
         // what the program wrote waits for its host, who may be about to answer it
         usb_send();
+#endif
         esp_sleep(&chipsharp_esp_console_woken);
     }
 }

@@ -7,14 +7,14 @@ namespace ChipSharp.Image.Esp;
 
 /// <summary>
 /// The "esp" image format: the ESP application image (<see cref="EspImage"/>) an Espressif chip's ROM loads from flash, for
-/// each chip <see cref="EspChip"/> has (the ESP32-C5, the ESP32, the ESP32-S3, the ESP32-C6), which the target's
+/// each chip <see cref="EspChip"/> has (the ESP32-C5, the ESP32, the ESP32-S3, the ESP32-C6, the ESP32-C3), which the target's
 /// <c>"esp.chipId"</c> names. The ROM reads it at its boot offset (<see cref="EspChip.RomBootOffset"/>: 0x2000 on the C5,
-/// 0x1000 on the ESP32, 0x0 on the S3 and the C6), where ESP-IDF's second-stage bootloader would be; ChipSharp's program is that image itself, so
+/// 0x1000 on the ESP32, 0x0 on the S3, the C6 and the C3), where ESP-IDF's second-stage bootloader would be; ChipSharp's program is that image itself, so
 /// every segment (one per ELF program header with file bytes, at its load address; segments that touch are one, as
 /// esptool's elf2image makes them) must lie in the RAM the program has (the target's "link.code" and "link.data"
 /// regions) and where the chip's ROM can load it (<see cref="EspChip.RomLoad"/>), and the entry is the .elf's, in RAM the
 /// CPU runs code from. The target's "esp" settings give the chip id ("esp.chipId": 23 for the C5, 0 for the ESP32, 9 for
-/// the S3, 13 for the C6, esptool's IMAGE_CHIP_ID), the revisions it runs on ("esp.minRevFull", "esp.maxRevFull", and the ESP32's legacy
+/// the S3, 13 for the C6, 5 for the C3, esptool's IMAGE_CHIP_ID), the revisions it runs on ("esp.minRevFull", "esp.maxRevFull", and the ESP32's legacy
 /// "esp.minRev") and the SPI flash's mode ("esp.flashMode": dio), size ("esp.flashSize") and frequency ("esp.flashFreq":
 /// one of the chip's), which esptool keeps when it writes the image. The file is <c>&lt;program&gt;.bin</c>
 /// (<see cref="Extension"/>), an app for ESP-IDF's second-stage bootloader at flash offset 0x10000 (<see cref="Make"/>

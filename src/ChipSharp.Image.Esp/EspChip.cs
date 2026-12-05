@@ -314,8 +314,60 @@ public sealed class EspChip
         ChecksEfuseBlockRevision = true,
     };
 
+    /// <summary>
+    /// The ESP32-C3: RISC-V, its SRAM1 on both buses at different addresses (0x700000 apart), as the S3's. esptool's
+    /// esp32c3.py (IMAGE_CHIP_ID 5, BOOTLOADER_FLASH_OFFSET 0x0, the ESP32's FLASH_FREQUENCY, MEMORY_MAP); ESP-IDF v6.1.1's
+    /// soc.h for the C3 (SOC_IRAM_LOW-HIGH 0x4037c000-0x403e0000, SOC_DRAM_LOW-HIGH 0x3fc80000-0x3fce0000, SOC_DIRAM_IRAM_LOW
+    /// 0x40380000, SOC_DROM 0x3c000000-0x3c800000, SOC_IROM 0x42000000-0x42800000, SOC_RTC_IRAM 0x50000000-0x50002000,
+    /// SOC_ROM_STACK_START 0x3fcde710) and the bootloader's bootloader.memory.ld.in for the C3 (bootloader_usable_dram_end
+    /// 0x3fcdc710, the end of the ROM's shared buffers; dram_seg 0x3fcd5710, iram_loader_seg 0x403ce710, iram_seg
+    /// 0x403cbf10); esp_image_format.c (STACK_LOAD_HEADROOM, 32 KB below the stack).
+    /// </summary>
+    public static EspChip Esp32c3 { get; } = new()
+    {
+        Name = "ESP32-C3",
+        Esptool = "esp32c3",
+        ChipId = 5,
+        RomBootOffset = 0x0,
+        FlashFrequencies = Esp32Frequencies,
+        MemoryMap =
+        [
+            new(0x00000000, 0x00010000, "PADDING"), new(0x3C000000, 0x3C800000, "DROM"), new(0x3FC80000, 0x3FCE0000, "DRAM"),
+            new(0x3FC88000, 0x3FD00000, "BYTE_ACCESSIBLE"), new(0x3FF00000, 0x3FF20000, "DROM_MASK"),
+            new(0x40000000, 0x40060000, "IROM_MASK"), new(0x42000000, 0x42800000, "IROM"), new(0x4037C000, 0x403E0000, "IRAM"),
+            new(0x50000000, 0x50002000, "RTC_IRAM"), new(0x50000000, 0x50002000, "RTC_DRAM"), new(0x600FE000, 0x60100000, "MEM_INTERNAL2"),
+        ],
+        // SRAM1 up to the end of the ROM's shared buffers (bootloader.memory.ld.in: "The 2nd stage bootloader can take
+        // space up to the end of ROM shared buffers area (0x3fcdc710)"), at its data and its instruction addresses
+        RomLoad = [new(0x3FC80000, 0x3FCDC710, "DRAM"), new(0x40380000, 0x403DC710, "IRAM")],
+        Executable = [new(0x4037C000, 0x403E0000, "IRAM"), new(0x50000000, 0x50002000, "RTC memory")],
+        Aliases = [new(new(0x3FC80000, 0x3FCE0000, "DRAM"), new(0x40380000, 0x403E0000, "IRAM"), Inverted: false)],
+        Drom = new(0x3C000000, 0x3C800000, "DROM"),
+        Irom = new(0x42000000, 0x42800000, "IROM"),
+        DromPage = 0x3C000000,
+        IromPage = 0x42010000,
+        // mmu_hal_map_region checks mmu_ll_check_valid_ext_vaddr_region(start, start + length - 1): an empty range at a
+        // page's start ends below it
+        AssertsEmptyMappedRange = true,
+        BootloaderLoad =
+        [
+            new(0x3FC80000, 0x3FCE0000, "DRAM"), new(0x4037C000, 0x403E0000, "IRAM"), new(0x50000000, 0x50002000, "RTC memory"),
+        ],
+        BootloaderRam =
+        [
+            new(0x403CE710, 0x403D5710, "loader IRAM (bootloader.memory.ld.in iram_loader_seg)"),
+            new(0x3FCCE710, 0x3FCD5710, "loader IRAM (bootloader.memory.ld.in iram_loader_seg, 0x403ce710 on the instruction bus)"),
+            new(0x3FCD5710, 0x3FCDA710, "data (bootloader.memory.ld.in dram_seg)"),
+            new(0x403D5710, 0x403DA710, "data (bootloader.memory.ld.in dram_seg, 0x3fcd5710 on the data bus)"),
+            new(0x3FCD4710, 0x3FCDE710, "stack (the ROM's PRO CPU stack from 0x3fcdc710 up to SOC_ROM_STACK_START 0x3fcde710, and the 32 KB esp_image_format.c keeps free below it)"),
+            new(0x403D4710, 0x403DE710, "stack (the ROM's PRO CPU stack, 0x3fcdc710-0x3fcde70f on the data bus, and the 32 KB below it)"),
+        ],
+        ReadsDescription = false,
+        ChecksEfuseBlockRevision = true,
+    };
+
     /// <summary>Every chip, by chip id.</summary>
-    public static IReadOnlyList<EspChip> All { get; } = [Esp32c5, Esp32, Esp32s3, Esp32c6];
+    public static IReadOnlyList<EspChip> All { get; } = [Esp32c5, Esp32, Esp32s3, Esp32c6, Esp32c3];
 
     /// <summary>The chip whose image header carries <paramref name="chipId"/>; null when ChipSharp has none.</summary>
     public static EspChip? ById(int chipId) => All.FirstOrDefault(chip => chip.ChipId == chipId);

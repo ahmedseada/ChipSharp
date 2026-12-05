@@ -1,0 +1,73 @@
+{
+  // The ESP32-C3 SuperMini (the "nologo" board and its clones), not yet tried on a real board: an ESP32-C3 with 4 MB of
+  // flash on a small board with one USB-C port, the chip's own USB Serial/JTAG (GPIO18 D-, GPIO19 D+), and no
+  // USB-to-UART bridge: esptool flashes the board through that port, the ROM's download mode entered by holding BOOT
+  // (GPIO9) at reset. Sources: arduino-esp32's variant (github.com/espressif/arduino-esp32,
+  // variants/nologo_esp32c3_super_mini/pins_arduino.h, commit da5c6ab: LED_BUILTIN 8, TX 21, RX 20, SDA 8, SCL 9, SS 7,
+  // MOSI 6, MISO 5, SCK 4, A0-A5 on GPIO0-GPIO5) and RandomNerdTutorials' "Getting Started with the ESP32-C3 Super Mini"
+  // (randomnerdtutorials.com/getting-started-esp32-c3-super-mini: its pinout, "4 MB (onboard SPI flash)", "1 x onboard
+  // LED (on GPIO8, active low)", "1 x Boot button (GPIO9)", the strapping pins GPIO 2, 8 and 9); the chip's facts are
+  // ESP-IDF's (v6.1.1) and esptool's.
+  "name": "esp32c3-supermini",
+  "inherits": "esp32c3",
+  // chipsharp build writes the ESP image (Name.bin, and Name.rom.bin, which chipsharp flash writes at 0x0 with esptool
+  // through the USB-C port); the flash is 4 MB
+  "image": "esp",
+  "flasher": "esptool",
+  "esp": { "flashSize": "4MB" },
+  // the CPU's clock: the 40 MHz crystal (the only one the C3 takes: soc_caps.h SOC_XTAL_SUPPORT_40M), which the runtime
+  // puts it on, undivided, whoever started it. The build takes no other value: the PLL's 80 and 160 MHz are refused until
+  // ESP-IDF's way to them (esp_hw_support's port/esp32c3/rtc_clk.c, rtc_clk_cpu_freq_set_config: the BBPLL enabled and
+  // configured, then the CPU's source) is done and tried on a board (Esp32c3Runtime.CheckClock says why)
+  "clockHz": 40000000,
+  "pinFunctions": {
+    // The pins a program may use as plain pins and watch: chipsharp check holds the pins a program gives as constants to
+    // these (the runtime takes any of GPIO0-GPIO21). The board brings out GPIO0-GPIO10, GPIO20 and GPIO21 (RandomNerd-
+    // Tutorials' pinout: 16 pins, with 5V, GND and 3V3).
+    //
+    // Left out, because the board does not bring them out or a program that used them would break the board:
+    //   GPIO11           VDD_SPI, the flash's supply pin (not on the board)
+    //   GPIO12-GPIO17    the SPI flash's pins (ESP-IDF's gpio/esp32c3.inc: "usually used for SPI flash and are not
+    //                    recommended for other uses"; not on the board)
+    //   GPIO18, GPIO19   USB D- and D+: the USB Serial/JTAG port, the console and the only way to flash (gpio/esp32c3.inc:
+    //                    "If they are reconfigured to operate as normal GPIOs, USB-JTAG functionality will be disabled")
+    // Everything else is free for plain I/O, with these caveats (a strapping pin is read at reset, so what is connected to
+    // it must not hold it at a level that picks another boot mode, or the program is not what starts):
+    //   GPIO0, GPIO1     XTAL_32K_P and _N: free unless a 32 kHz crystal is fitted (the board's sources show none)
+    //   GPIO2            strapping (RandomNerdTutorials: "a strapping to enter bootloader mode")
+    //   GPIO4-GPIO7      MTMS, MTDI, MTCK and MTDO: JTAG's pins when the eFuses pick them (JTAG is on USB by default)
+    //   GPIO8            strapping (download mode needs it high with GPIO9 low) and the board's blue LED, lit when the
+    //                    pin is low (see "pins" below): a program that drives it drives the LED
+    //   GPIO9            strapping (low at reset is download mode) and the board's BOOT button (to ground): read it
+    //                    freely, but an output would fight the button
+    //   GPIO20, GPIO21   U0RXD and U0TXD: UART0's own pins, free for plain I/O (the board has no bridge on them), and a
+    //                    program's Uart.Open(0, ...) takes them (the variant's RX and TX)
+    "pin": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 21],
+    "pinEvent": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 21],
+    // the analog inputs the board leaves a program: ADC1's channels, GPIO0-GPIO4 (all brought out; the variant's A5,
+    // GPIO5, is ADC2's, which the runtime does not read); and the PWM outputs: the same pins as plain pins, since the
+    // LEDC and the buses reach any pin through the GPIO matrix
+    "adc": [0, 1, 2, 3, 4],
+    "pwm": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 21]
+  },
+  // the buses on the pins the board leaves a program (bus 0 each, as the chip's table says); the variant's labels are SDA
+  // GPIO8, SCL GPIO9 (the LED's and BOOT's pins), MOSI GPIO6, MISO GPIO5, SCK GPIO4 and SS GPIO7, which the GPIO matrix
+  // does not require
+  "i2c": {
+    "buses": [ { "sda": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 21],
+                 "scl": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 21] } ]
+  },
+  "spi": {
+    "buses": [ { "sck": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 21],
+                 "tx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 21],
+                 "rx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 21] } ]
+  },
+  "pins": {
+    // the board's blue LED (the variant's LED_BUILTIN 8), between 3V3 and the pin: lit when the pin is low
+    // (RandomNerdTutorials: "on GPIO8, active low", "inverted logic"). GPIO8 is a strapping pin too. The board has no
+    // WS2812; "Plus" or "RGB" variants of it put one on GPIO8 instead
+    "LED": 8,
+    // the BOOT button, to ground (RandomNerdTutorials: "Boot button (GPIO9)"; the chip's weak pull-up holds it high)
+    "BOOT": 9
+  }
+}

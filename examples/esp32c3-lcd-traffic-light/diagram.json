@@ -1,0 +1,200 @@
+{
+  "version": 1,
+  "author": "ChipSharp",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-c3-devkitm-1",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {
+        "serialInterface": "USB_SERIAL_JTAG"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "red",
+      "top": 20,
+      "left": 200,
+      "attrs": {
+        "color": "red",
+        "label": "0"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "yellow",
+      "top": 60,
+      "left": 200,
+      "attrs": {
+        "color": "yellow",
+        "label": "1"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "green",
+      "top": 100,
+      "left": 200,
+      "attrs": {
+        "color": "green",
+        "label": "3"
+      }
+    },
+    {
+      "type": "wokwi-7segment",
+      "id": "turn",
+      "top": 150,
+      "left": 200,
+      "attrs": {
+        "common": "cathode",
+        "digits": "1",
+        "color": "#00aaff"
+      }
+    },
+    {
+      "type": "wokwi-lcd1602",
+      "id": "lcd",
+      "top": 0,
+      "left": 300,
+      "attrs": {
+        "pins": "i2c"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn",
+      "top": 250,
+      "left": 200,
+      "attrs": {
+        "color": "blue",
+        "label": "end green",
+        "bounce": "0"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "esp:0",
+      "red:A",
+      "green",
+      []
+    ],
+    [
+      "red:C",
+      "esp:GND.3",
+      "black",
+      []
+    ],
+    [
+      "esp:1",
+      "yellow:A",
+      "green",
+      []
+    ],
+    [
+      "yellow:C",
+      "esp:GND.3",
+      "black",
+      []
+    ],
+    [
+      "esp:3",
+      "green:A",
+      "green",
+      []
+    ],
+    [
+      "green:C",
+      "esp:GND.3",
+      "black",
+      []
+    ],
+    [
+      "esp:4",
+      "turn:A",
+      "green",
+      []
+    ],
+    [
+      "esp:5",
+      "turn:B",
+      "green",
+      []
+    ],
+    [
+      "esp:6",
+      "turn:C",
+      "green",
+      []
+    ],
+    [
+      "esp:7",
+      "turn:D",
+      "green",
+      []
+    ],
+    [
+      "esp:10",
+      "turn:E",
+      "green",
+      []
+    ],
+    [
+      "esp:RX",
+      "turn:F",
+      "green",
+      []
+    ],
+    [
+      "esp:TX",
+      "turn:G",
+      "green",
+      []
+    ],
+    [
+      "turn:COM.1",
+      "esp:GND.4",
+      "black",
+      []
+    ],
+    [
+      "esp:8",
+      "lcd:SDA",
+      "green",
+      []
+    ],
+    [
+      "esp:9",
+      "lcd:SCL",
+      "blue",
+      []
+    ],
+    [
+      "esp:5V.1",
+      "lcd:VCC",
+      "red",
+      []
+    ],
+    [
+      "lcd:GND",
+      "esp:GND.4",
+      "black",
+      []
+    ],
+    [
+      "esp:2",
+      "btn:2.r",
+      "green",
+      []
+    ],
+    [
+      "btn:1.l",
+      "esp:3V3.1",
+      "red",
+      []
+    ]
+  ],
+  "dependencies": {}
+}

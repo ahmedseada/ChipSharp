@@ -273,7 +273,8 @@ internal static class LinkerScript
             line(after is null ? "  .rodata : ALIGN(4)" : $"  .rodata {after} :");
             line("  {");
             line("    __chipsharp_constants_start = .;");
-            line("    *(.rodata .rodata.*)");
+            // a RISC-V chip's small constants with the others (the ESP32-C3's, on its data bus)
+            line(settings.IsRiscV ? "    *(.rodata .rodata.* .srodata .srodata.*)" : "    *(.rodata .rodata.*)");
             line("    . = ALIGN(4);");
             line($"  }} > {constants}");
             line("");

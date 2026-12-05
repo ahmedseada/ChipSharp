@@ -66,8 +66,8 @@ public sealed class EsptoolXtensaFlasherTests : IDisposable
             "board in by USB: either Micro-USB port of the ESP32-S3-DevKitC-1 works", Assert.Throws<ChipSharpException>(() =>
                 EspPorts.Choose([Bluetooth], EspBoard.Esp32s3)).Message);
         Assert.Same(EspBoard.Esp32s3, EspBoard.For("ESP32S3"));
-        // the C5's, the ESP32's, the S3's DevKitC's, the ESP8266's D1 Mini's and the C6 SuperMini's
-        Assert.Equal(["RESET", "EN", "RST", "RST", "RST"], EspBoard.All.Select(b => b.ResetButton));
+        // the C5's, the ESP32's, the S3's DevKitC's, the ESP8266's D1 Mini's, the C6 SuperMini's and the C3 SuperMini's
+        Assert.Equal(["RESET", "EN", "RST", "RST", "RST", "RST"], EspBoard.All.Select(b => b.ResetButton));
     }
 
     [Theory]
@@ -129,9 +129,9 @@ public sealed class EsptoolXtensaFlasherTests : IDisposable
             "build the program for this board's target (-t), or flash the image with its own board's.", await Refused(s3, "esp32"));
         Assert.Contains("is an image for the ESP32 (chip id 0 in its header), not for the ESP32-S3 (chip id 9)",
             await Refused(Write("Esp32.rom.bin", RomImage(esp32)), "esp32s3"));
-        Assert.Contains("is an image for another chip (chip id 5 in its header)", await Refused(Write("Odd.rom.bin", new EspImage
+        Assert.Contains("is an image for another chip (chip id 16 in its header)", await Refused(Write("Odd.rom.bin", new EspImage
         {
-            ChipId = 5, Entry = 0x40080000, Segments = [new(0x40080000, new byte[8])],
+            ChipId = 16, Entry = 0x40080000, Segments = [new(0x40080000, new byte[8])],
         }.Write()), "esp32"));
         Assert.Null(esptool.CommandLine);
     }

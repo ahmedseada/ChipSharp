@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The runtime of ESP32-C3 programs (the ESP32-C3 SuperMini): the chip's first steps (the watchdogs, the CPU on the
+       crystal, mtvec in vectored mode for INTC), UART0 (and the console on it, when the target says so), the ADC, and its
+       data for the shared Espressif layer (pins, SYSTIMER's delays, clock and events, the console on the USB Serial/JTAG
+       port, the failures, I2C, SPI and PWM); on top of the RISC-V runtime -->
+  <ItemGroup>
+    <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
+    <ProjectReference Include="..\ChipSharp.Runtime.Riscv32\ChipSharp.Runtime.Riscv32.csproj" />
+    <!-- the peripheral layer the ESP32-C3 shares with the ESP32-C5, the ESP32-S3 and the ESP32-C6 -->
+    <ProjectReference Include="..\ChipSharp.Runtime.Espressif\ChipSharp.Runtime.Espressif.csproj" />
+    <!-- EmbeddedText, which the ARMv6-M runtime ships and the others share -->
+    <ProjectReference Include="..\ChipSharp.Runtime.ArmV6M\ChipSharp.Runtime.ArmV6M.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="esp32c3_boot.c" LogicalName="esp32c3_boot.c" />
+    <EmbeddedResource Include="esp32c3_app_desc.c" LogicalName="esp32c3_app_desc.c" />
+    <EmbeddedResource Include="esp32c3_chip.h" LogicalName="esp32c3_chip.h" />
+    <EmbeddedResource Include="esp32c3_runtime.c" LogicalName="esp32c3_runtime.c" />
+    <EmbeddedResource Include="esp32c3_uart.c" LogicalName="esp32c3_uart.c" />
+    <EmbeddedResource Include="esp32c3_console.c" LogicalName="esp32c3_console.c" />
+    <EmbeddedResource Include="esp32c3_adc.c" LogicalName="esp32c3_adc.c" />
+    <!-- Console.Write and Console.WriteLine, and float and double as text, shared with the other runtimes -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_console.c" LogicalName="chipsharp_console.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_float_text.c" LogicalName="chipsharp_float_text.c" />
+    <!-- the chip's registers, interrupt sources and pins, as ChipSharp.Chips writes them from Espressif's SVD and
+         chips/esp32c3.json -->
+    <EmbeddedResource Include="..\ChipSharp.Chips\Generated\esp32c3_registers.h" LogicalName="esp32c3_registers.h" />
+    <EmbeddedResource Include="..\ChipSharp.Chips\Generated\esp32c3_interrupts.h" LogicalName="esp32c3_interrupts.h" />
+    <EmbeddedResource Include="..\ChipSharp.Chips\Generated\esp32c3_pins.h" LogicalName="esp32c3_pins.h" />
+  </ItemGroup>
+</Project>

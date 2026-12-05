@@ -12,7 +12,8 @@ its notice too. Each source file keeps its own copyright lines and license text 
   5. .NET runtime (dotnet/runtime): library code ported to C# in ChipSharp.Library (MIT)
   6. Espressif: the ESP32-C5's SVD file, and the headers made from it (Apache-2.0)
   7. WCH: the CH32V003's SVD file, as ch32fun keeps it, and the headers made from it (MIT)
-  8. Espressif: the ESP32's, the ESP32-S3's and the ESP32-C6's SVD files, and the headers made from them (Apache-2.0)
+  8. Espressif: the ESP32's, the ESP32-S3's, the ESP32-C6's and the ESP32-C3's SVD files, and the headers made from them
+     (Apache-2.0)
   9. ESP-IDF's Xtensa start-up code: the window spill and the alloca exception's handler (MIT; Apache-2.0)
  10. STMicroelectronics: the STM32F103's SVD file, and the headers made from it (ST's SVD license)
 
@@ -221,16 +222,16 @@ COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER I
 OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-8. Espressif: the ESP32's, the ESP32-S3's and the ESP32-C6's SVD files
------------------------------------------------------------------------
+8. Espressif: the ESP32's, the ESP32-S3's, the ESP32-C6's and the ESP32-C3's SVD files
+--------------------------------------------------------------------------------------
 
-Where: chips/svd/esp32.svd, chips/svd/esp32s3.svd and chips/svd/esp32c6.svd, Espressif's SVD files of the ESP32 ("ESP32",
-version 16), the ESP32-S3 ("ESP32-S3", version 21) and the ESP32-C6 ("ESP32-C6", version 11), unchanged, from Espressif's
-own repository (github.com/espressif/svd, svd/esp32.svd, svd/esp32s3.svd and svd/esp32c6.svd, commit
-be20aa12560889d6125d144cdb48cf615ac17628): the chips' peripherals, registers, fields and interrupt sources, which
-src/ChipSharp.Chips reads; and the headers the tests make from them with chips/esp32.json, chips/esp32s3.json and
-chips/esp32c6.json (src/ChipSharp.Chips/Generated/esp32_*, esp32s3_* and esp32c6_*), which the chips' runtimes are
-compiled with.
+Where: chips/svd/esp32.svd, chips/svd/esp32s3.svd, chips/svd/esp32c6.svd and chips/svd/esp32c3.svd, Espressif's SVD files
+of the ESP32 ("ESP32", version 16), the ESP32-S3 ("ESP32-S3", version 21), the ESP32-C6 ("ESP32-C6", version 11) and the
+ESP32-C3 ("ESP32-C3", version 18), unchanged, from Espressif's own repository (github.com/espressif/svd, svd/esp32.svd,
+svd/esp32s3.svd, svd/esp32c6.svd and svd/esp32c3.svd, commit be20aa12560889d6125d144cdb48cf615ac17628): the chips'
+peripherals, registers, fields and interrupt sources, which src/ChipSharp.Chips reads; and the headers the tests make
+from them with chips/esp32.json, chips/esp32s3.json, chips/esp32c6.json and chips/esp32c3.json
+(src/ChipSharp.Chips/Generated/esp32_*, esp32s3_*, esp32c6_* and esp32c3_*), which the chips' runtimes are compiled with.
 Each file carries its own copyright line and license text (its licenseText); the repository's LICENSE is the Apache
 License, Version 2.0.
 License: Apache License, Version 2.0 (SPDX: Apache-2.0).
