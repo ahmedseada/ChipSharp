@@ -61,6 +61,12 @@ namespace ChipSharp.Toolchain.Clang;
 /// loads the reset handler and the vectors, while the rest of the program runs from flash through the cache that the
 /// reset handler turns on. Null when the vectors and all the code are in the code region (every other chip).
 /// </param>
+/// <param name="Heap">
+/// "link.heap": the region of RAM the heap is in, when it is not the data region: the STM32H743's AXI SRAM (512 KB),
+/// while its variables and stack are in the DTCM (128 KB), the core's fastest RAM. The heap then takes the region's
+/// first "heap" capability's bytes, and the data region has the variables and the stack alone. Null when the heap is in
+/// the data region, between the variables and the stack (every other chip).
+/// </param>
 internal sealed record ChipSettings(
     string Triple,
     string? Cpu,
@@ -85,8 +91,12 @@ internal sealed record ChipSettings(
     NamedRegion? DataLoad = null,
     bool DataAfterCode = false,
     TargetLlvm? Llvm = null,
-    NamedRegion? RamCode = null)
+    NamedRegion? RamCode = null,
+    NamedRegion? Heap = null)
 {
+    /// <summary>The bytes of the data region the heap takes: <see cref="HeapSize"/>, or 0 when it is in a region of its own.</summary>
+    public ulong HeapInData => Heap is null ? HeapSize : 0;
+
     /// <summary>True for an AVR chip (the triple's processor is avr): the linker script lays it out as avr-gcc's does.</summary>
     public bool IsAvr => Triple.Split('-')[0].Equals("avr", StringComparison.OrdinalIgnoreCase);
 
@@ -338,7 +348,28 @@ internal sealed record ChipSettings(
         };
 
         var heap = target.HeapSize ?? 0;
-        if (heap > data.Region.Size - stack)
+
+        // the heap in a region of its own (link.heap), not the data region: a RAM, neither the code region nor the others
+        var heapRegion = OptionalRegion("heap");
+        if (heapRegion is not null && heapRegion.Name == data.Name)
+        {
+            heapRegion = null; // the data region: where the heap is anyway
+        }
+
+        if (heapRegion is not null && (heapRegion.Name == code.Name || heapRegion.Name == constants?.Name
+            || heapRegion.Name == ramCode?.Name))
+        {
+            throw Error($"'link.heap' is \"{heapRegion.Name}\"; it names the RAM the heap is in, which holds nothing else: not " +
+                $"the code region (\"{code.Name}\", link.code), the constants' or link.ramCode's.");
+        }
+
+        if (heapRegion is not null && heap > heapRegion.Region.Size)
+        {
+            throw Error($"the heap ('capabilities.heap', {MemorySize.Text(heap)}) needs more than the " +
+                $"{MemorySize.Text(heapRegion.Region.Size)} of {heapRegion.Name} ('link.heap') it is kept in.");
+        }
+
+        if (heapRegion is null && heap > data.Region.Size - stack)
         {
             throw Error($"the heap ('capabilities.heap', {MemorySize.Text(heap)}) and the stack ('link.stack', " +
                 $"{MemorySize.Text(stack)}) need more than the {MemorySize.Text(data.Region.Size)} of {data.Name} " +
@@ -369,7 +400,8 @@ internal sealed record ChipSettings(
             dataLoad,
             dataAfterCode,
             llvm,
-            ramCode);
+            ramCode,
+            heapRegion);
     }
 }
 

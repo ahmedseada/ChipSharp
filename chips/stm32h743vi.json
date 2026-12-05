@@ -1,0 +1,176 @@
+{
+  // ChipSharp's description of the STMicroelectronics STM32H743VI (src/ChipSharp.Chips reads it; the tests make its C
+  // headers, src/ChipSharp.Chips/Generated/stm32h743vi_*.h, from it). The peripherals, registers, fields and interrupts
+  // are ST's SVD file (svd/STM32H743x.svd: ST's "STM32H743x", version 1.0, as the cmsis-svd project keeps it,
+  // data/STMicro/STM32H743x.svd at commit c65f8551e57c770344d229dcaa0bf838fa29aff4, the commit of the STM32F103's; under
+  // ST's End User License Agreement for its SVD files, data/STMicro/License.html; THIRD-PARTY-NOTICES.txt). The SVD is the
+  // whole H743 family's, every package's: it has ports F, G, I, J and K, which the VI (LQFP100) does not bring out, and
+  // peripherals the runtime never touches. This file adds what the SVD does not say: the memory, the pins and their
+  // ports, and the start-up's constants. Sources, named where each is used: the reference manual (RM0433, "STM32H742,
+  // STM32H743/753 and STM32H750 Value line advanced Arm-based 32-bit MCUs"), the datasheet (DS12110 Rev 11,
+  // "STM32H742xI/G, STM32H743xI/G"), the Cortex-M7 programming manual (PM0253 Rev 6) and the errata sheet (ES0392 Rev 16),
+  // all ST's (st.com). The facts the build uses are in the target file, targets/chip/stm32h743vi.json.
+  "name": "stm32h743vi",
+  "svd": "svd/STM32H743x.svd",
+  "description": "STM32H743VI: Cortex-M7 with a double-precision FPU at up to 400 MHz (480 MHz on revision V), 2 MB flash, 1 MB SRAM",
+  "cpu": "cortex-m7",
+  "memory": {
+    // DS12110 3.3.1 and 3.3.2 (the memory map), AN4891 Table 6; probe-rs's STM32H743VITx lists the same regions
+    "flash": { "origin": "0x08000000", "size": "2M", "access": "rx",
+      "description": "Flash, two banks of 1 MB, each eight sectors of 128 KB (bank 2 at 0x08100000); the factory boot address (BOOT_ADD0 0x0800)" },
+    "itcm": { "origin": "0x00000000", "size": "64K", "access": "rwx",
+      "description": "ITCM-RAM: the core's instruction-tightly-coupled RAM, no wait state" },
+    "dtcm": { "origin": "0x20000000", "size": "128K", "access": "rwx",
+      "description": "DTCM-RAM: the core's data-tightly-coupled RAM, two banks of 64 KB, no wait state: the variables and the stack" },
+    "axisram": { "origin": "0x24000000", "size": "512K", "access": "rwx",
+      "description": "AXI SRAM (domain D1, 64-bit): the heap" },
+    "sram1": { "origin": "0x30000000", "size": "128K", "access": "rwx",
+      "description": "SRAM1 (domain D2): its clock is off after reset (RCC_AHB2ENR.SRAM1EN)" },
+    "sram2": { "origin": "0x30020000", "size": "128K", "access": "rwx",
+      "description": "SRAM2 (domain D2): its clock is off after reset (RCC_AHB2ENR.SRAM2EN)" },
+    "sram3": { "origin": "0x30040000", "size": "32K", "access": "rwx",
+      "description": "SRAM3 (domain D2): its clock is off after reset (RCC_AHB2ENR.SRAM3EN)" },
+    "sram4": { "origin": "0x38000000", "size": "64K", "access": "rwx", "description": "SRAM4 (domain D3)" },
+    "backup": { "origin": "0x38800000", "size": "4K", "access": "rwx",
+      "description": "Backup SRAM: its clock is off after reset (RCC_AHB4ENR.BKPRAMEN)" },
+    "system": { "origin": "0x1FF00000", "size": "128K", "access": "rx",
+      "description": "System memory: ST's bootloader (USART, USB DFU), at BOOT_ADD1 (0x1FF0) with BOOT0 high" }
+  },
+  // The GPIO ports (RM0433's GPIO chapter; DS12110 3.8): MODER two bits a pin (00 input, 01 output, 10 alternate
+  // function, 11 analog: after reset every pin is analog but the debug port's), OTYPER (push-pull or open-drain), OSPEEDR,
+  // PUPDR (00 none, 01 up, 10 down), IDR, ODR, BSRR (bits 0-15 set, 16-31 reset), LCKR, AFRL and AFRH (four bits a pin:
+  // its alternate function, AF0-AF15). The ports are 0x400 apart from GPIOA (0x58020000), A to K; the VI brings out ports
+  // A, B, C, D, E and two pins of H, PH0 and PH1 (the HSE crystal's)
+  "ports": {
+    "A": { "registers": { "mode": "GPIOA_MODER", "type": "GPIOA_OTYPER", "speed": "GPIOA_OSPEEDR", "pull": "GPIOA_PUPDR", "in": "GPIOA_IDR", "out": "GPIOA_ODR", "set": "GPIOA_BSRR", "alternate": "GPIOA_AFRL", "alternateHigh": "GPIOA_AFRH" } },
+    "B": { "registers": { "mode": "GPIOB_MODER", "type": "GPIOB_OTYPER", "speed": "GPIOB_OSPEEDR", "pull": "GPIOB_PUPDR", "in": "GPIOB_IDR", "out": "GPIOB_ODR", "set": "GPIOB_BSRR", "alternate": "GPIOB_AFRL", "alternateHigh": "GPIOB_AFRH" } },
+    "C": { "registers": { "mode": "GPIOC_MODER", "type": "GPIOC_OTYPER", "speed": "GPIOC_OSPEEDR", "pull": "GPIOC_PUPDR", "in": "GPIOC_IDR", "out": "GPIOC_ODR", "set": "GPIOC_BSRR", "alternate": "GPIOC_AFRL", "alternateHigh": "GPIOC_AFRH" } },
+    "D": { "registers": { "mode": "GPIOD_MODER", "type": "GPIOD_OTYPER", "speed": "GPIOD_OSPEEDR", "pull": "GPIOD_PUPDR", "in": "GPIOD_IDR", "out": "GPIOD_ODR", "set": "GPIOD_BSRR", "alternate": "GPIOD_AFRL", "alternateHigh": "GPIOD_AFRH" } },
+    "E": { "registers": { "mode": "GPIOE_MODER", "type": "GPIOE_OTYPER", "speed": "GPIOE_OSPEEDR", "pull": "GPIOE_PUPDR", "in": "GPIOE_IDR", "out": "GPIOE_ODR", "set": "GPIOE_BSRR", "alternate": "GPIOE_AFRL", "alternateHigh": "GPIOE_AFRH" } },
+    "H": { "registers": { "mode": "GPIOH_MODER", "type": "GPIOH_OTYPER", "speed": "GPIOH_OSPEEDR", "pull": "GPIOH_PUPDR", "in": "GPIOH_IDR", "out": "GPIOH_ODR", "set": "GPIOH_BSRR", "alternate": "GPIOH_AFRL", "alternateHigh": "GPIOH_AFRH" } }
+  },
+  // The VI's (LQFP100) 82 I/O pins (DS12110 Table 9, the LQFP100 column), each numbered 16 * its port's letter (A 0, B 1,
+  // C 2, D 3, E 4, H 7) + its bit, with the functions the runtime and the WeAct board use (the alternate function numbers
+  // are DS12110 Table 10's). PA13 and PA14 are the debug port's SWDIO and SWCLK, PA15, PB3 and PB4 its JTAG pins (all on
+  // after reset); PC14 and PC15 are OSC32_IN and OSC32_OUT (LSE), PH0 and PH1 OSC_IN and OSC_OUT (HSE). Pins 17 and 18
+  // are PC2_C and PC3_C, the analog pads of PC2 and PC3 (whose own pads this package does not bond): digital pins only
+  // while SYSCFG_PMCR's PC2SO and PC3SO close their switches (DS12110 Table 9, notes 3 and 4), at most 1 mA (ES0392
+  // 2.2.26)
+  "pins": {
+    "PA0": { "number": 0, "functions": ["WKUP1", "ADC1_INP16", "TIM2_CH1 (AF1)", "TIM5_CH1 (AF2)"] },
+    "PA1": { "number": 1, "functions": ["ADC1_INP17", "TIM2_CH2 (AF1)", "TIM5_CH2 (AF2)"] },
+    "PA2": { "number": 2, "functions": ["ADC12_INP14", "TIM2_CH3 (AF1)", "TIM5_CH3 (AF2)", "USART2_TX"] },
+    "PA3": { "number": 3, "functions": ["ADC12_INP15", "TIM2_CH4 (AF1)", "TIM5_CH4 (AF2)", "USART2_RX"] },
+    "PA4": { "number": 4, "functions": ["ADC12_INP18", "DAC1_OUT1", "SPI1_NSS"] },
+    "PA5": { "number": 5, "functions": ["ADC12_INP19", "DAC1_OUT2", "SPI1_SCK"] },
+    "PA6": { "number": 6, "functions": ["ADC12_INP3", "TIM3_CH1 (AF2)", "SPI1_MISO"] },
+    "PA7": { "number": 7, "functions": ["ADC12_INP7", "TIM3_CH2 (AF2)", "SPI1_MOSI"] },
+    "PA8": { "number": 8, "functions": ["TIM1_CH1", "MCO1"] },
+    "PA9": { "number": 9, "functions": ["USART1_TX (AF7)", "TIM1_CH2"] },
+    "PA10": { "number": 10, "functions": ["USART1_RX (AF7)", "TIM1_CH3"] },
+    "PA11": { "number": 11, "functions": ["OTG_FS_DM"] },
+    "PA12": { "number": 12, "functions": ["OTG_FS_DP"] },
+    "PA13": { "number": 13, "functions": ["JTMS", "SWDIO"] },
+    "PA14": { "number": 14, "functions": ["JTCK", "SWCLK"] },
+    "PA15": { "number": 15, "functions": ["JTDI"] },
+    "PB0": { "number": 16, "functions": ["ADC12_INP9", "TIM3_CH3 (AF2)"] },
+    "PB1": { "number": 17, "functions": ["ADC12_INP5", "TIM3_CH4 (AF2)"] },
+    "PB2": { "number": 18, "functions": ["QUADSPI_CLK (AF9)"] },
+    "PB3": { "number": 19, "functions": ["JTDO", "TRACESWO", "SPI1_SCK (AF5)"] },
+    "PB4": { "number": 20, "functions": ["NJTRST", "SPI1_MISO (AF5)"] },
+    "PB5": { "number": 21, "functions": ["SPI1_MOSI", "TIM3_CH2"] },
+    "PB6": { "number": 22, "functions": ["I2C1_SCL (AF4)", "QUADSPI_BK1_NCS (AF10)"] },
+    "PB7": { "number": 23, "functions": ["I2C1_SDA (AF4)"] },
+    "PB8": { "number": 24, "functions": ["I2C1_SCL", "TIM4_CH3"] },
+    "PB9": { "number": 25, "functions": ["I2C1_SDA", "TIM4_CH4"] },
+    "PB10": { "number": 26, "functions": ["I2C2_SCL", "USART3_TX", "TIM2_CH3"] },
+    "PB11": { "number": 27, "functions": ["I2C2_SDA", "USART3_RX", "TIM2_CH4"] },
+    "PB12": { "number": 28, "functions": ["SPI2_NSS"] },
+    "PB13": { "number": 29, "functions": ["SPI2_SCK", "TIM1_CH1N"] },
+    "PB14": { "number": 30, "functions": ["SPI2_MISO", "TIM1_CH2N"] },
+    "PB15": { "number": 31, "functions": ["SPI2_MOSI", "TIM1_CH3N"] },
+    "PC0": { "number": 32, "functions": ["ADC123_INP10"] },
+    "PC1": { "number": 33, "functions": ["ADC123_INP11"] },
+    "PC2": { "number": 34, "functions": ["PC2_C (LQFP100 pin 17)", "ADC3_INP0 (PC2SO open)"] },
+    "PC3": { "number": 35, "functions": ["PC3_C (LQFP100 pin 18)", "ADC3_INP1 (PC3SO open)"] },
+    "PC4": { "number": 36, "functions": ["ADC12_INP4"] },
+    "PC5": { "number": 37, "functions": ["ADC12_INP8"] },
+    "PC6": { "number": 38, "functions": ["TIM3_CH1", "TIM8_CH1", "USART6_TX"] },
+    "PC7": { "number": 39, "functions": ["TIM3_CH2", "TIM8_CH2", "USART6_RX"] },
+    "PC8": { "number": 40, "functions": ["SDMMC1_D0"] },
+    "PC9": { "number": 41, "functions": ["SDMMC1_D1"] },
+    "PC10": { "number": 42, "functions": ["SDMMC1_D2"] },
+    "PC11": { "number": 43, "functions": ["SDMMC1_D3"] },
+    "PC12": { "number": 44, "functions": ["SDMMC1_CK"] },
+    "PC13": { "number": 45, "functions": ["RTC_TAMP1", "WKUP2"] },
+    "PC14": { "number": 46, "functions": ["OSC32_IN"] },
+    "PC15": { "number": 47, "functions": ["OSC32_OUT"] },
+    "PD0": { "number": 48, "functions": ["FMC_D2"] },
+    "PD1": { "number": 49, "functions": ["FMC_D3"] },
+    "PD2": { "number": 50, "functions": ["SDMMC1_CMD"] },
+    "PD3": { "number": 51, "functions": ["FMC_CLK"] },
+    "PD4": { "number": 52, "functions": ["FMC_NOE"] },
+    "PD5": { "number": 53, "functions": ["USART2_TX", "FMC_NWE"] },
+    "PD6": { "number": 54, "functions": ["USART2_RX"] },
+    "PD7": { "number": 55, "functions": ["SPI1_MOSI (AF5)"] },
+    "PD8": { "number": 56, "functions": ["USART3_TX"] },
+    "PD9": { "number": 57, "functions": ["USART3_RX"] },
+    "PD10": { "number": 58, "functions": ["FMC_D15"] },
+    "PD11": { "number": 59, "functions": ["QUADSPI_BK1_IO0 (AF9)"] },
+    "PD12": { "number": 60, "functions": ["QUADSPI_BK1_IO1 (AF9)", "TIM4_CH1 (AF2)"] },
+    "PD13": { "number": 61, "functions": ["QUADSPI_BK1_IO3 (AF9)", "TIM4_CH2 (AF2)"] },
+    "PD14": { "number": 62, "functions": ["TIM4_CH3 (AF2)"] },
+    "PD15": { "number": 63, "functions": ["TIM4_CH4 (AF2)"] },
+    "PE0": { "number": 64, "functions": ["UART8_RX"] },
+    "PE1": { "number": 65, "functions": ["UART8_TX"] },
+    "PE2": { "number": 66, "functions": ["QUADSPI_BK1_IO2 (AF9)", "SPI4_SCK"] },
+    "PE3": { "number": 67, "functions": ["TRACED0"] },
+    "PE4": { "number": 68, "functions": ["TIM15_CH1N", "SPI4_NSS"] },
+    "PE5": { "number": 69, "functions": ["TIM15_CH1", "SPI4_MISO"] },
+    "PE6": { "number": 70, "functions": ["TIM15_CH2", "SPI4_MOSI"] },
+    "PE7": { "number": 71, "functions": ["TIM1_ETR", "UART7_RX"] },
+    "PE8": { "number": 72, "functions": ["TIM1_CH1N", "UART7_TX"] },
+    "PE9": { "number": 73, "functions": ["TIM1_CH1 (AF1)"] },
+    "PE10": { "number": 74, "functions": ["TIM1_CH2N (AF1)"] },
+    "PE11": { "number": 75, "functions": ["TIM1_CH2 (AF1)", "SPI4_NSS"] },
+    "PE12": { "number": 76, "functions": ["SPI4_SCK (AF5)", "TIM1_CH3N"] },
+    "PE13": { "number": 77, "functions": ["SPI4_MISO (AF5)", "TIM1_CH3 (AF1)"] },
+    "PE14": { "number": 78, "functions": ["SPI4_MOSI (AF5)", "TIM1_CH4 (AF1)"] },
+    "PE15": { "number": 79, "functions": ["TIM1_BKIN"] },
+    "PH0": { "number": 112, "functions": ["OSC_IN"] },
+    "PH1": { "number": 113, "functions": ["OSC_OUT"] }
+  },
+  "constants": {
+    // CMSIS's IRQn_Type (stm32h743xx.h; RM0433's vector table): IRQ 0 (WWDG) to 149 (WAKEUP_PIN)
+    "STM32H743_VECTORS": { "value": 150, "description": "the interrupts of the vector table, IRQ 0 (WWDG) to 149 (WAKEUP_PIN)" },
+    "STM32H743_PRIORITY_BITS": { "value": 4, "description": "the bits of priority the NVIC implements (CMSIS __NVIC_PRIO_BITS): 16 levels" },
+    // The supply and the voltage scale (RM0433 6.4.1, PWR_CR3 and PWR_D3CR; ST's HAL_PWREx_ConfigSupply, PWR_LDO_SUPPLY)
+    "STM32H743_SUPPLY_LDO": { "value": 2, "description": "PWR_CR3's low three bits for the LDO: LDOEN 1, BYPASS 0, SCUEN 0 (the write that locks them until a power-on reset)" },
+    "STM32H743_VOS_SCALE1": { "value": 3, "description": "PWR_D3CR.VOS 11: voltage scale 1 (VCORE 1.15-1.26 V), the CPU up to 400 MHz (DS12110 Table 112)" },
+    // The clock: the 25 MHz HSE / 5 (5 MHz, PLL1RGE 4-8 MHz) * 160 (an 800 MHz VCO, within revision Y's 192-836 MHz and
+    // revision V's 192-960, DS12110 Tables 40 and 137) / 2 = 400 MHz (pll1_p_ck, SYSCLK); / 8 = 100 MHz (pll1_q_ck, SPI1's
+    // kernel clock); / 2 (pll1_r_ck, unused)
+    "STM32H743_HSE_HZ": { "value": 25000000, "description": "the crystal PLL1 runs from (HSE, 4-48 MHz; the WeAct board's is 25 MHz)" },
+    "STM32H743_PLL_M": { "value": 5, "description": "RCC_PLLCKSELR.DIVM1: the HSE / 5, 5 MHz into PLL1 (written as the divider itself)" },
+    "STM32H743_PLL_N": { "value": 160, "description": "RCC_PLL1DIVR.DIVN1 + 1: the VCO at 5 MHz * 160, 800 MHz" },
+    "STM32H743_PLL_P": { "value": 2, "description": "RCC_PLL1DIVR.DIVP1 + 1: pll1_p_ck, the VCO / 2, 400 MHz: SYSCLK" },
+    "STM32H743_PLL_Q": { "value": 8, "description": "RCC_PLL1DIVR.DIVQ1 + 1: pll1_q_ck, the VCO / 8, 100 MHz: SPI1-SPI3's kernel clock" },
+    "STM32H743_PLL_R": { "value": 2, "description": "RCC_PLL1DIVR.DIVR1 + 1: pll1_r_ck, the VCO / 2 (unused)" },
+    "STM32H743_PLLRGE_4_8MHZ": { "value": 2, "description": "RCC_PLLCFGR.PLL1RGE 10: PLL1's input is 4-8 MHz" },
+    "STM32H743_PLLSRC_HSE": { "value": 2, "description": "RCC_PLLCKSELR.PLLSRC 10: the PLLs run from the HSE" },
+    "STM32H743_SW_PLL1": { "value": 3, "description": "RCC_CFGR.SW and SWS 011: PLL1 (pll1_p_ck) is the system clock" },
+    "STM32H743_SYSCLK_HZ": { "value": 400000000, "description": "SYSCLK and the CPU's clock (D1CPRE / 1): SysTick's" },
+    "STM32H743_HCLK_HZ": { "value": 200000000, "description": "HCLK (HPRE / 2): the AXI and AHB buses, the flash's clock" },
+    "STM32H743_PCLK_HZ": { "value": 100000000, "description": "APB1 to APB4 (each / 2): USART1, I2C1, SPI4's kernel clocks" },
+    "STM32H743_TIMER_HZ": { "value": 200000000, "description": "TIM1-TIM5's clock: twice their APB's, as the APB prescalers are / 2 (RCC_CFGR.TIMPRE 0)" },
+    "STM32H743_HPRE_DIV2": { "value": 8, "description": "RCC_D1CFGR.HPRE 1000: HCLK is SYSCLK / 2" },
+    "STM32H743_PPRE_DIV2": { "value": 4, "description": "RCC_D1CFGR.D1PPRE, RCC_D2CFGR.D2PPRE1 and D2PPRE2, RCC_D3CFGR.D3PPRE 100: an APB is HCLK / 2" },
+    // RM0433's "FLASH recommended number of wait states and programming delay" table: an AXI clock of 185-210 MHz at VOS1
+    "STM32H743_FLASH_LATENCY": { "value": 2, "description": "FLASH_ACR.LATENCY: two wait states for a 200 MHz AXI clock at voltage scale 1" },
+    "STM32H743_FLASH_WRHIGHFREQ": { "value": 2, "description": "FLASH_ACR.WRHIGHFREQ 10: the programming delay for a 185-225 MHz AXI clock" },
+    // ES0392 2.2.10: on revision Y, reads of the AXI SRAM may be corrupted unless the AXI's target 7 (the AXI SRAM) has its
+    // read issuing capability overridden; CMSIS's SystemInit writes AXI_TARG7_FN_MOD = 1 when DBGMCU_IDC's REV_ID is below 0x2000
+    "STM32H743_REV_ID_Y": { "value": "0x1003", "description": "DBGMCU_IDC.REV_ID of revision Y (V is 0x2003: ES0392 Table 2)" },
+    "STM32H743_REV_ID_V": { "value": "0x2003", "description": "DBGMCU_IDC.REV_ID of revision V (ES0392 Table 2)" }
+  }
+}

@@ -19,6 +19,7 @@ its notice too. Each source file keeps its own copyright lines and license text 
  10. STMicroelectronics: the STM32F103's SVD file, and the headers made from it (ST's SVD license)
  11. STMicroelectronics: the STM32F411's SVD file, and the headers made from it (ST's SVD license)
  12. Nordic Semiconductor: the nRF52840's SVD file, and the headers made from it (BSD-3-Clause)
+ 13. STMicroelectronics: the STM32H743's SVD file, and the headers made from it (ST's SVD license)
 
 
 1. LLVM compiler-rt
@@ -426,3 +427,15 @@ INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
 CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
 ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 POSSIBILITY OF SUCH DAMAGE.
+
+
+13. STMicroelectronics: the STM32H743's SVD file
+------------------------------------------------
+
+Where: chips/svd/STM32H743x.svd, ST's SVD file of the STM32H743 family ("STM32H743x", version 1.0), unchanged, as the
+cmsis-svd project keeps it (github.com/cmsis-svd/cmsis-svd-data, data/STMicro/STM32H743x.svd, commit
+c65f8551e57c770344d229dcaa0bf838fa29aff4, the commit of the STM32F103's): the chips' peripherals, registers, fields and
+interrupts, which src/ChipSharp.Chips reads; and the headers the tests make from it with chips/stm32h743vi.json
+(src/ChipSharp.Chips/Generated/stm32h743vi_*), which the STM32H743VI's runtime (the WeAct MiniSTM32H743's) is compiled
+with. ST distributes its SVD files under the End User License Agreement for STMicroelectronics (Version 1.0), whose
+text is in section 10 above (cmsis-svd-data's data/STMicro/License.html).

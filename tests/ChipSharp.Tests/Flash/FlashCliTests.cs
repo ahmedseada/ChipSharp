@@ -35,7 +35,7 @@ public sealed class FlashCliTests : IDisposable
             "(esptool), esp32c3-supermini (esptool), esp32c5-devkitc (esptool), esp32c6-supermini (esptool), " +
             "esp32s3-devkitc (esptool), nano (avrdude), nano-old-bootloader (avrdude), nrf52840-supermini " +
             "(uf2-copy), pfs154-bare (easypdkprog), pico (uf2-copy), pico-w (uf2-copy), promicro (avrdude), " +
-            "rp2350-zero (uf2-copy), stm8s103-board (stm8flash), uno (avrdude).";
+            "rp2350-zero (uf2-copy), stm8s103-board (stm8flash), uno (avrdude), weact-h743 (probe-rs).";
 
         Assert.Equal((1, $"error: chipsharp flash needs the board to flash, with -t (e.g. -t uno): {Boards}"),
             await Error("flash", hex));

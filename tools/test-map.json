@@ -15,7 +15,7 @@
   "groups": ["Analysis", "Avr", "Backends", "Boxing", "Build", "Bytecode", "CBackend", "Ch32v003", "Chips", "Classes",
     "Collections", "Components", "Conformance", "Contract", "Esp32c3", "Esp32c5", "Esp32c6", "Esp8266", "EspImages", "Flash", "Generics", "Heap", "Host", "Il",
     "Lambdas", "Library", "Live", "Llvm", "Lowering", "Measurements", "Memory", "Narrowing", "Nrf52840", "Padauk", "Pico", "Qemu",
-    "Records", "Renode", "Rp2350", "Runner", "Sdcc", "Simulators", "Stm32f103", "Stm32f411", "Stm8", "Strings", "Targets", "Tir", "Tuples", "Interpreter", "Xtensa"],
+    "Records", "Renode", "Rp2350", "Runner", "Sdcc", "Simulators", "Stm32f103", "Stm32f411", "Stm32h743", "Stm8", "Strings", "Targets", "Tir", "Tuples", "Interpreter", "Xtensa"],
 
   "rules": [
     // what every program goes through: the front end, the IR, the library, the build, the targets, the PC's toolchain
@@ -33,8 +33,9 @@
     { "paths": ["src/ChipSharp.Runtime.Rp2040/**"], "tests": ["pico", "rp2040", "analysis:", "build:", "heap:", "host:", "library:", "llvm:", "measurements:"] },
     { "paths": ["src/ChipSharp.Runtime.ArmV6M/**"], "tests": ["pico", "rp2040", "analysis:", "heap:", "host:", "measurements:", "stm32f103:", "bluepill",
         "stm32f411:", "blackpill", "rp2350"] },
-    // the ARMv7-M base: every ARMv7-M chip's tests (the Blue Pill's, the Black Pill's, the nRF52840's, the RP2350's)
-    { "paths": ["src/ChipSharp.Runtime.ArmV7M/**"], "tests": ["stm32f103:", "bluepill", "stm32f411:", "blackpill", "nrf52840", "rp2350"] },
+    // the ARMv7-M base: every ARMv7-M chip's tests (the Blue Pill's, the Black Pill's, the nRF52840's, the RP2350's, the H743's)
+    { "paths": ["src/ChipSharp.Runtime.ArmV7M/**"], "tests": ["stm32f103:", "bluepill", "stm32f411:", "blackpill", "nrf52840", "rp2350",
+        "stm32h743:", "h743"] },
     // the Blue Pill's STM32F103C8 (its own group, its conformance and backend cases, its examples)
     { "paths": ["src/ChipSharp.Runtime.Stm32f103/**"], "tests": ["stm32f103:", "bluepill"] },
     // the Black Pill's STM32F411CE (its own group, its conformance cases, its examples)
@@ -43,6 +44,8 @@
     { "paths": ["src/ChipSharp.Runtime.Nrf52840/**"], "tests": ["nrf52840"] },
     // the RP2350's Arm cores (the RP2350-Zero), on the ARMv7-M base: its group, its examples, its conformance cases
     { "paths": ["src/ChipSharp.Runtime.Rp2350/**"], "tests": ["rp2350"] },
+    // the WeAct MiniSTM32H743's STM32H743VI on the ARMv7-M base (its own group, its examples)
+    { "paths": ["src/ChipSharp.Runtime.Stm32h743/**"], "tests": ["stm32h743:", "h743"] },
     { "paths": ["src/ChipSharp.Runtime.Atmega328p/**", "src/ChipSharp.Runtime.Avr/**"], "tests": ["avr", "uno", "nano", "measurements:"] },
     { "paths": ["src/ChipSharp.Runtime.Atmega32u4/**"], "tests": ["promicro", "atmega32u4"] },
     { "paths": ["src/ChipSharp.Runtime.Attiny85/**"], "tests": ["attiny85", "digispark"] },
@@ -162,6 +165,8 @@
     // the RP2350 and the RP2350-Zero: their own tests, and the list of the boards with a flasher
     { "paths": ["targets/chip/rp2350.json", "targets/board/rp2350-zero.json"], "tests": ["rp2350", "targets:",
         "Flash_needs_a_board_whose_target_names_a_flasher"] },
+    { "paths": ["targets/chip/stm32h743vi.json", "targets/board/weact-h743.json"],
+      "tests": ["stm32h743:", "h743", "ProbeRsFlasherTests", "targets:", "Flash_needs_a_board_whose_target_names_a_flasher"] },
     { "paths": ["targets/arch/xtensa.json", "targets/chip/esp32.json", "targets/chip/esp32s3.json", "targets/board/esp32-devkitc.json",
         "targets/board/esp32s3-devkitc.json"], "tests": ["xtensa", "espimages:", "qemu", "esp32-devkitc", "esp32s3-devkitc", "ESP32_and_ESP32_S3",
         "targets:", "contract:"] },
@@ -181,6 +186,7 @@
     { "paths": ["chips/stm32f103c8.json", "chips/svd/STM32F103xx.svd"], "tests": ["chips:", "stm32f103:", "bluepill"] },
     { "paths": ["chips/stm32f411ce.json", "chips/svd/STM32F411.svd"], "tests": ["chips:", "stm32f411:", "blackpill"] },
     { "paths": ["chips/nrf52840.json", "chips/svd/nrf52840.svd"], "tests": ["chips:", "nrf52840"] },
+    { "paths": ["chips/stm32h743vi.json", "chips/svd/STM32H743x.svd"], "tests": ["chips:", "stm32h743:", "h743"] },
     { "paths": ["chips/pfs154.json"], "tests": ["chips:", "padauk", "pfs154"] },
     { "paths": ["chips/stm8s103f3.json"], "tests": ["chips:", "stm8"] },
     { "paths": ["chips/svd/RP2040.svd"], "tests": ["chips:", "pico", "rp2040"] },
@@ -212,6 +218,7 @@
     { "paths": ["examples/bluepill-*/**"], "tests": ["BluePillExampleTests", "BluePillRenodeTests"] },
     { "paths": ["examples/blackpill-*/**"], "tests": ["BlackPillExampleTests", "BlackPillRenodeTests"] },
     { "paths": ["examples/rp2350zero-*/**"], "tests": ["Rp2350ExampleTests", "Rp2350SimulatorTests"] },
+    { "paths": ["examples/h743-*/**"], "tests": ["H743ExampleTests", "H743RenodeTests"] },
     { "paths": ["examples/d1mini-*/**"], "tests": ["Esp8266ExampleTests"] },
     { "paths": ["examples/nrf52840-*/**"], "tests": ["Nrf52840ExampleTests", "Nrf52840RenodeTests"] },
 
@@ -237,9 +244,9 @@
     // Espressif's QEMU, the ESP32's and the ESP32-S3's simulator: its own tests, and every test that runs in it (the
     // conformance and backend cases on the two boards, "QEMU" in their names, the images it boots)
     { "paths": ["tests/ChipSharp.Tests/Qemu/**"], "tests": ["qemu", "esp32-devkitc", "esp32s3-devkitc", "esp32c6", "esp32c3", "espimages:"] },
-    // Renode, the Blue Pill's emulator (and the later ARMv7-M chips'): its own tests, and the conformance cases that run in it
+    // Renode, the ARMv7-M chips' emulator: its own tests, and the conformance cases that run in it
     { "paths": ["tests/ChipSharp.Tests/Renode/**", "tests/ChipSharp.Tests/Conformance/RenodeChipSimulator.cs"],
-      "tests": ["renode:", "\"bluepill\"", "\"blackpill-f411\"", "\"nrf52840-supermini\"", "ChipSimulatorTests"] },
+      "tests": ["renode:", "\"bluepill\"", "\"blackpill-f411\"", "\"nrf52840-supermini\"", "\"weact-h743\"", "ChipSimulatorTests"] },
     // the ESP32's and ESP32-S3's conformance adapters (chipsim's and QEMU's): the cases on those two boards (their names
     // carry the board, "+qemu" too) and the test of the simulators' list, not every chip's conformance cases
     { "paths": ["tests/ChipSharp.Tests/Conformance/EspXtensaChipSimulator*.cs", "tests/ChipSharp.Tests/Conformance/QemuChipSimulator.cs"],

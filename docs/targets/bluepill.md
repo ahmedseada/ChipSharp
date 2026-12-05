@@ -246,7 +246,8 @@ after the failure stop's BKPT (it failed), anywhere else (the time ran out). Wha
 Later chips add a machine (`RenodeMachine`: the platform, the overlay, the GPIO's model, the serial ports) and an
 adapter (`RenodeChipSimulator`): the STM32F411 on `stm32f412.repl` with its memory overridden, the nRF52840 on
 `nrf52840.repl`, the STM32H743 on `stm32h743.repl`. The GPIO model of the STM32F4 and H7 (`Stm32Gpio`: MODER, OTYPER,
-PUPDR, ODR, BSRR) is written already and has not run yet; the nRF52840's GPIO needs one of its own.
+PUPDR, ODR, BSRR) runs both the Black Pill's and the WeAct H743's pins; the nRF52840 has a GPIO model of its own
+(`NrfGpio`).
 
 ## The Blue Pill limits
 

@@ -14,12 +14,17 @@ internal sealed record RenodeInput(int Pin, bool High, double AtMilliseconds);
 /// <summary>Bytes a serial port receives at a time.</summary>
 internal sealed record RenodeSend(int Port, byte[] Bytes, double AtMilliseconds);
 
+/// <summary>The voltage on an analog input from a time on (milliseconds of virtual time): one of the machine's <see cref="RenodeAnalogInput"/>.</summary>
+internal sealed record RenodeVoltage(int Pin, double Volts, double AtMilliseconds);
+
 /// <summary>What a run is: the board, the program (an .elf), how long it runs at most, what the world does meanwhile.</summary>
 internal sealed record RenodeOptions(RenodeMachine Machine, string Elf, double Milliseconds)
 {
     public IReadOnlyList<RenodeInput> Inputs { get; init; } = [];
 
     public IReadOnlyList<RenodeSend> Sends { get; init; } = [];
+
+    public IReadOnlyList<RenodeVoltage> Voltages { get; init; } = [];
 }
 
 /// <summary>How a run ended: the program ended (chipsharp_halt), it failed (a fault or the failure stop), or the time ran out.</summary>
@@ -178,6 +183,7 @@ internal static partial class RenodeRun
             // the world's acts in time order, then the rest of the time
             var acts = options.Inputs.Select(input => (input.AtMilliseconds, Command: Drive(machine, input)))
                 .Concat(options.Sends.SelectMany(send => Send(machine, send).Select(command => (send.AtMilliseconds, Command: command))))
+                .Concat(options.Voltages.Select(voltage => (voltage.AtMilliseconds, Command: Voltage(machine, voltage))))
                 .OrderBy(act => act.AtMilliseconds).ToList();
             var now = 0.0;
             foreach (var (at, command) in acts)
@@ -252,6 +258,15 @@ internal static partial class RenodeRun
         return send.Bytes.Select(b => string.Create(CultureInfo.InvariantCulture, $"sysbus.{uart.Peripheral} WriteChar 0x{b:x2}"));
     }
 
+    /// <summary>The monitor's command that puts <paramref name="voltage"/> on its pin's ADC channel (SetVoltage, in microvolts).</summary>
+    private static string Voltage(RenodeMachine machine, RenodeVoltage voltage)
+    {
+        var input = machine.AnalogInputs.SingleOrDefault(a => a.Pin == voltage.Pin)
+            ?? throw new ArgumentException($"{machine.Target} has no analog input on pin {voltage.Pin} in Renode.");
+        var microvolts = (long)Math.Round(Math.Max(0, voltage.Volts) * 1_000_000);
+        return string.Create(CultureInfo.InvariantCulture, $"sysbus.{input.Peripheral} SetVoltage {microvolts} {input.Channel}");
+    }
+
     private static IReadOnlyList<RenodeEvent> ReadEvents(string path)
     {
         if (!File.Exists(path))
@@ -282,7 +297,8 @@ internal static partial class RenodeRun
     private static string Last(string answer) =>
         answer.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).LastOrDefault() ?? "";
 
-    private static string Slashes(string path) => Path.GetFullPath(path).Replace('\\', '/');
+    // a space escaped: the monitor's @path ends at a space (a user's temp folder, C:\Users\First Last\...), not at "\ "
+    private static string Slashes(string path) => Path.GetFullPath(path).Replace('\\', '/').Replace(" ", "\\ ", StringComparison.Ordinal);
 
     private static int FreePort()
     {

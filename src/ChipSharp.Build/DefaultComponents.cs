@@ -36,6 +36,7 @@ using ChipSharp.Runtime.Rp2040;
 using ChipSharp.Runtime.Rp2350;
 using ChipSharp.Runtime.Stm32f103;
 using ChipSharp.Runtime.Stm32f411;
+using ChipSharp.Runtime.Stm32h743;
 using ChipSharp.Runtime.Stm8;
 using ChipSharp.Runtime.Stm8s103;
 using ChipSharp.Runtime.Windows;
@@ -95,6 +96,7 @@ public static class DefaultComponents
             .Register(new Stm32f411Runtime())       // runtime "stm32f411": the Black Pill's STM32F411CE, on "armv7m"
             .Register(new Nrf52840Runtime())        // runtime "nrf52840": the nRF52840 SuperMini's nRF52840, on "armv7m"
             .Register(new Rp2350Runtime())          // runtime "rp2350": the RP2350's Arm cores (the RP2350-Zero), on "armv7m"
+            .Register(new Stm32h743Runtime())       // runtime "stm32h743": the WeAct MiniSTM32H743, on "armv7m"
             .Register(new AvrRuntime())             // runtime "avr": any AVR chip (ATmega328P: Arduino Uno)
             .Register(new Atmega328pRuntime())      // runtime "atmega328p": Arduino Uno, on the runtime "avr"
             .Register(new Atmega32u4Runtime())      // runtime "atmega32u4": the Pro Micro, on the runtime "avr"
