@@ -186,7 +186,7 @@
     { "paths": ["examples/esp32s3-*/**"], "tests": ["Esp32s3ExampleTests"] },
     { "paths": ["examples/ch32v003-*/**"], "tests": ["Ch32v003ExampleTests"] },
     { "paths": ["examples/bluepill-*/**"], "tests": ["BluePillExampleTests", "BluePillRenodeTests"] },
-    { "paths": ["examples/rp2350zero-*/**"], "tests": ["Rp2350ExampleTests"] },
+    { "paths": ["examples/rp2350zero-*/**"], "tests": ["Rp2350ExampleTests", "Rp2350SimulatorTests"] },
     { "paths": ["examples/d1mini-*/**"], "tests": ["Esp8266ExampleTests"] },
 
     // the sample programs: the cases that run that sample, and the tests that take every sample
@@ -196,8 +196,10 @@
 
     // the simulators run with node: the Uno's (avr8js), the Pico's (rp2040js, and the devices both share)
     { "paths": ["tools/avr-sim/**"], "tests": ["avr", "uno", "nano", "live:", "measurements:"] },
-    { "paths": ["tools/rp2040-sim/devices/**"], "tests": ["pico", "avr", "uno", "conformance:", "measurements:"] },
+    { "paths": ["tools/rp2040-sim/devices/**"], "tests": ["pico", "avr", "uno", "rp2350", "conformance:", "measurements:"] },
     { "paths": ["tools/rp2040-sim/**"], "tests": ["pico", "live:", "measurements:"] },
+    // the RP2350's (rp2350js at a pinned commit, the Pico's devices): its tests, its examples' and conformance cases' runs
+    { "paths": ["tools/rp2350-sim/**"], "tests": ["rp2350"] },
 
     // this map and its script
     { "paths": ["tools/test.ps1", "tools/test-map.json"], "tests": ["runner:"] },
@@ -217,6 +219,7 @@
     { "paths": ["tests/ChipSharp.Tests/Conformance/EspXtensaChipSimulator*.cs", "tests/ChipSharp.Tests/Conformance/QemuChipSimulator.cs"],
       "tests": ["esp32-devkitc", "esp32s3-devkitc", "esp32c6", "qemu", "ChipSimulatorTests"] },
     { "paths": ["tests/ChipSharp.Tests/Conformance/Esp32c6ChipSimulator.cs"], "tests": ["esp32c6", "ChipSimulatorTests"] },
+    { "paths": ["tests/ChipSharp.Tests/Conformance/Rp2350ChipSimulator.cs"], "tests": ["rp2350", "ChipSimulatorTests"] },
     { "paths": ["tests/ChipSharp.Tests/*/**"], "tests": ["{1}:"], "users": true },
     { "paths": ["tests/ChipSharp.Tests/*Tests.cs"], "tests": ["targets:", "components:"] },
     { "paths": ["tests/**"], "full": true },

@@ -1,0 +1,16 @@
+{
+  "name": "chipsharp-rp2350-sim",
+  "private": true,
+  "description": "Runs a ChipSharp .uf2 for the RP2350's Arm cores in the rp2350js simulator and prints GPIO changes and UART output",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "postinstall": "node setup.mjs"
+  },
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "uf2": "2.0.0"
+  }
+}

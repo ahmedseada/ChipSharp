@@ -23,7 +23,7 @@ namespace ChipSharp.Tests.Rp2350;
 /// FPU with the hard-float ABI; the linker script), the runtime's hand-written registers and interrupts against Raspberry
 /// Pi's SVD, and the image: the vector table at the start of flash with the IMAGE_DEF the bootrom looks for right after
 /// it, in the first 4 KB, the UF2 blocks of the RP2350's Arm Secure family, and the chip's first steps (the clocks at
-/// 150 MHz, TIMER0's ticks, SysTick, the stack's limit).
+/// 150 MHz, TIMER0's ticks, the time on TIMER0 rather than SysTick, the stack's limit).
 /// </summary>
 public sealed partial class Rp2350LinkTests : IDisposable
 {
@@ -179,7 +179,7 @@ public sealed partial class Rp2350LinkTests : IDisposable
     }
 
     [PicoFact]
-    public void The_code_is_ARMv8_M_Mainline_with_the_FPU_and_the_start_up_sets_the_clocks_TICKS_SysTick_and_MSPLIM()
+    public void The_code_is_ARMv8_M_Mainline_with_the_FPU_and_the_start_up_sets_the_clocks_TICKS_TIMER0_and_MSPLIM()
     {
         var program = Rp2350Build.Build(Computes, "Computes", _scratch);
 
@@ -200,9 +200,10 @@ public sealed partial class Rp2350LinkTests : IDisposable
         Assert.Contains("<chipsharp_chip_init>", Stm32f103Build.Function(code, "chipsharp_start"));
 
         // the chip's first steps: CLOCKS (0x40010000), XOSC (0x40048000), PLL_SYS (0x40050000), TICKS (0x40108000), RESETS
-        // (0x40020000), TIMER0 (0x400b0000); SysTick (the base's); MSPLIM, and interrupts on
+        // (0x40020000), TIMER0 (0x400b0000); MSPLIM, and interrupts on. No SysTick: the time is TIMER0's
         var init = Stm32f103Build.Function(code, "chipsharp_chip_init");
-        Assert.Contains("<armv7m_systick_start>", init);
+        Assert.DoesNotContain("<armv7m_systick_start>", init);
+        Assert.DoesNotContain("<armv7m_systick_start>", code);
         Assert.Contains("msplim", init);
         Assert.Contains("cpsie", init);
         Assert.All((string[])["0x4001", "0x4004", "0x4005", "0x4010", "0x4002", "0x400b"],
@@ -254,6 +255,9 @@ public sealed partial class Rp2350LinkTests : IDisposable
         Assert.Contains(ArmV7MRuntime.ConsoleFailuresFileName, files);
         Assert.Contains(Rp2350Runtime.ChipHeaderFileName, files);
         Assert.Contains(Rp2350Runtime.UartFileName, files);
+        // the time is TIMER0's (rp2350_runtime.c's armv7m_microseconds): the base's SysTick time is left out
+        Assert.Contains(ArmV7MRuntime.TimeFileName, files);
+        Assert.DoesNotContain(ArmV7MRuntime.SysTickFileName, files);
         Assert.DoesNotContain("rp2040_boot2.S", files);
         Assert.DoesNotContain("armv6m_helpers.c", files);
     }

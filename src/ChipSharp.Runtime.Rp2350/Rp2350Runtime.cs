@@ -7,8 +7,8 @@ namespace ChipSharp.Runtime.Rp2350;
 
 /// <summary>
 /// The runtime of RP2350 programs on its Arm cores (target "rp2350" and its boards, e.g. "rp2350-zero"): the ARMv7-M runtime
-/// (<see cref="ArmV7MRuntime"/>: the reset handler, the vector table, SysTick's microseconds and on them the delays, the
-/// clock and the timer event, the helpers, float math with the Cortex-M33's single-precision FPU, the failures and their
+/// (<see cref="ArmV7MRuntime"/>: the reset handler, the vector table, the delays, the clock and the timer event on the
+/// time this runtime gives it, the helpers, float math with the Cortex-M33's single-precision FPU, the failures and their
 /// messages, the heap), which ARMv8-M Mainline's Cortex-M33 runs as it is, plus what this chip needs, which implements the
 /// rest of the hardware contract (src/ChipSharp.Runtime.Shared/chipsharp_hardware.h):
 /// <list type="bullet">
@@ -17,8 +17,9 @@ namespace ChipSharp.Runtime.Rp2350;
 /// <item><see cref="ChipHeaderFileName"/>: the registers the runtime uses, by hand (as the RP2040 runtime's), from the
 /// datasheet and pico-sdk 2.2.0's hardware_regs; a test checks them against the SVD (chips/svd/RP2350.svd).</item>
 /// <item><see cref="SourceFileName"/>: start-up (the crystal, PLL_SYS at 150 MHz, the TICKS block for TIMER0's
-/// microseconds, SysTick), the base's alarm on TIMER0's alarm 0, the stack's limit (MSPLIM, ARMv8-M's), and what runs
-/// before the program stops.</item>
+/// microseconds), the base's time on TIMER0's 64-bit count (in place of the base's SysTick, <see
+/// cref="ArmV7MRuntime.SysTickFileName"/>, which the core's clock gating may stop in WFI) and its alarm on TIMER0's alarm 0,
+/// the stack's limit (MSPLIM, ARMv8-M's), and what runs before the program stops.</item>
 /// <item><see cref="PinsSourceFileName"/>: <c>ChipSharp_Runtime_Pin*</c> on GPIO 0-29 through SIO, the pads' pulls and
 /// isolation, and the pin event on IO_IRQ_BANK0.</item>
 /// <item><see cref="UartFileName"/>: UART0 and UART1, UART0 as the console both ways; Uart and the uart event;
@@ -93,8 +94,9 @@ public sealed class Rp2350Runtime : IArchRuntime
                 $"CPU at {ClockHertz} (PLL_SYS, 125 times a 12 MHz crystal / 10).");
         }
 
-        // with a heap, the ARMv7-M runtime has the text of floats already (strings need it)
-        var armv7m = _armv7m.Startup(target).Files;
+        // with a heap, the ARMv7-M runtime has the text of floats already (strings need it); its SysTick time is left out,
+        // as rp2350_runtime.c counts the time on TIMER0
+        var armv7m = _armv7m.Startup(target).Files.Where(file => file.FileName != ArmV7MRuntime.SysTickFileName).ToList();
         return new RuntimeSources(
         [
             .. armv7m,

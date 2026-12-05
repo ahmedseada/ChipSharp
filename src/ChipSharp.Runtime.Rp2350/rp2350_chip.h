@@ -5,7 +5,7 @@
 // files include this header; the hardware contract's functions are in rp2350_runtime.c (the clocks at 150 MHz, the
 // alarm on TIMER0, the stack's limit, what runs before the program stops), rp2350_pins.c (pins, pulls, the pin event),
 // rp2350_uart.c (UART0 and UART1: the console both ways, Uart, the uart event), rp2350_i2c.c, rp2350_spi.c,
-// rp2350_adc.c and rp2350_pwm.c, on the ARMv7-M base's (armv7m.h: the start-up, SysTick's microseconds, the delays, the
+// rp2350_adc.c and rp2350_pwm.c, on the ARMv7-M base's (armv7m.h: the start-up, the time's interface, the delays, the
 // clock, the timer event, the failures). The facts and their sources are in targets/chip/rp2350.json.
 //
 // What is the RP2040's and what is not. The peripherals the runtime uses are the RP2040's, register for register: the
@@ -18,7 +18,7 @@
 // IRQ 33, the RP2040's 20), the clock dividers (16.16 fixed point, CLK_REF_DIV's integer in bits 23-16), the timer's
 // tick (the TICKS block, not the watchdog's), the pads' isolation (ISO, set at reset: a pad keeps its reset state until it
 // is cleared, datasheet 9.7) and their input enable (IE, clear at reset), IO_BANK0's interrupt registers (six of them, at
-// 0x230), and the base the runtime stands on: ARMv8-M Mainline's Cortex-M33 (BASEPRI, the FPU, SysTick), the ARMv7-M
+// 0x230), and the base the runtime stands on: ARMv8-M Mainline's Cortex-M33 (BASEPRI, the FPU), the ARMv7-M
 // base's, where the RP2040's is ARMv6-M's (PRIMASK).
 //
 // Interrupts. Every one the runtime turns on has the lowest priority (the base's start-up), so none preempts another.
@@ -49,7 +49,7 @@
 // ---- The clocks the start-up sets (rp2350_runtime.c) -------------------------------------------------------------
 
 // The board's crystal (the RP2350-Zero's and the Pico 2's: 12 MHz, as the bootrom and pico-sdk assume), clk_ref (the
-// crystal: the TICKS block's reference), clk_sys (PLL_SYS: the cores, SysTick, I2C, PWM) and clk_peri (clk_sys: the UARTs
+// crystal: the TICKS block's reference), clk_sys (PLL_SYS: the cores, I2C, PWM) and clk_peri (clk_sys: the UARTs
 // and SPI), pico-sdk 2.2.0's defaults for the RP2350 (hardware_clocks/clocks.h: SYS_CLK_HZ 150 MHz, PLL_SYS_VCO_FREQ_HZ
 // 1500 MHz, PLL_SYS_POSTDIV1 5, POSTDIV2 2)
 #define RP2350_XOSC_HZ 12000000u
@@ -144,7 +144,7 @@ static inline void rp2350_reset(u32 blocks)
 
 #define TIMER0_ALARM0 0x400b0010u
 #define TIMER0_ARMED 0x400b0020u
-#define TIMER0_TIMERAWH 0x400b0024u
+#define TIMER0_TIMERAWH 0x400b0024u  // the count's high word, not latched
 #define TIMER0_TIMERAWL 0x400b0028u
 #define TIMER0_INTR 0x400b003cu
 #define TIMER0_INTE 0x400b0040u

@@ -14,10 +14,11 @@
   // FloatHardware.Single, as on a Cortex-M4F). The NVIC has 52 interrupts (IRQ 0-51) and 4 bits of priority (3.7.2,
   // "IRQ: 52 external interrupts", "IRQLVL: 4 exception priority bits"). It resets into Secure state (3.7.4.1.1) and the
   // bootrom enters a Secure image (the IMAGE_DEF below) in it: ChipSharp's program runs there, with no TrustZone set up.
-  // The ARMv7-M base runs it as it is: ARMv8-M Mainline keeps ARMv7-M's SCB, SysTick, NVIC, VTOR (still bits 31-7, the
-  // table aligned to its size), BASEPRI, CPACR and the vector table's first 16 entries (its entry 7, reserved on ARMv7-M,
-  // is ARMv8-M's SecureFault, which escalates to HardFault while SHCSR.SECUREFAULTENA is clear, as it is from reset). One
-  // thing more is ARMv8-M's: MSPLIM, the main stack's limit, which the runtime sets (rp2350_runtime.c).
+  // The ARMv7-M base runs it unchanged (its SysTick time aside, below): ARMv8-M Mainline keeps ARMv7-M's SCB, NVIC, VTOR
+  // (bits 31-7, the table aligned to its size), BASEPRI, CPACR and the vector table's first 16 entries (its entry 7,
+  // reserved on ARMv7-M, is ARMv8-M's SecureFault, which escalates to HardFault while SHCSR.SECUREFAULTENA is clear, as it
+  // is from reset). One thing more is ARMv8-M's: MSPLIM, the main stack's limit, which the runtime sets
+  // (rp2350_runtime.c).
   //
   // Booting (datasheet 5.2.7, 5.9.5): no boot2. The bootrom looks for a block loop with a valid IMAGE_DEF in the first
   // 4 KB of flash, setting up XIP in the first of 16 read modes and SCK divisors that read it (Table 463), and enters the
@@ -36,8 +37,9 @@
   // The clocks (datasheet 8.1, 8.2, 8.6; pico-sdk's runtime_init_clocks): the 12 MHz crystal (XOSC), PLL_SYS at 12 MHz *
   // 125 = 1500 MHz / 5 / 2 = 150 MHz (pico-sdk's PLL_SYS_VCO_FREQ_HZ, POSTDIV1, POSTDIV2 for the RP2350), clk_sys and
   // clk_peri 150 MHz, clk_ref 12 MHz. TIMER0 counts microseconds from the TICKS block, new on the RP2350 (8.5): its
-  // TIMER0 generator counts 12 cycles of clk_ref a tick (pico-sdk's tick_start). SysTick counts clk_sys, 150 a
-  // microsecond: the base's clock (armv7m_systick.c), a round 150 * 2^16 counts, 65.5 ms.
+  // TIMER0 generator counts 12 cycles of clk_ref a tick (pico-sdk's tick_start). TIMER0's 64-bit count is the base's
+  // time, not SysTick (the base's armv7m_systick.c, left out): the core gates its own clocks in WFI and WFE (datasheet
+  // 3.3, 3.7.2), where SysTick counting the core's clock may stand still, while TIMER0 counts on (8.5).
   //
   // What the runtime has (src/ChipSharp.Runtime.Rp2350, on the ARMv7-M base): the pins and their pulls, the delays, the
   // clock and the timer event (TIMER0's alarm 0, IRQ 0), the pin event (IO_IRQ_BANK0, IRQ 21), UART0 as the console and
@@ -104,7 +106,7 @@
     "pwm": 16,
     "i2c": true,          // ChipSharp.Hardware.I2c: two I2C controllers ("i2c" below)
     "spi": true,          // ChipSharp.Hardware.Spi: two SPI controllers ("spi" below)
-    "clock": true,        // a clock for DateTime.Now and Stopwatch: SysTick's rounds and counts, 150 a microsecond
+    "clock": true,        // a clock for DateTime.Now and Stopwatch: TIMER0's 64-bit count of microseconds
     "wifi": false,        // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
     "pulseIn": true       // Pin.PulseIn: SIO's input and TIMER0's microseconds, polled
   },

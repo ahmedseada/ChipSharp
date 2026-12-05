@@ -1,7 +1,14 @@
 // ChipSharp runtime for the Raspberry Pi RP2350 (its Arm cores, the Cortex-M33s): what this chip needs on top of the
-// ARMv7-M base, the part every program has: its clocks at 150 MHz, SysTick counting them, the alarm on TIMER0, the
-// stack's limit, and what runs before the program stops. The delays, the clock (DateTime.Now, Stopwatch) and the timer
-// event are the base's (armv7m_time.c), on SysTick's microseconds and this alarm.
+// ARMv7-M base, the part every program has: its clocks at 150 MHz, the time on TIMER0, its alarm, the stack's limit, and
+// what runs before the program stops. The delays, the clock (DateTime.Now, Stopwatch) and the timer event are the
+// base's (armv7m_time.c), on TIMER0's microseconds and this alarm.
+//
+// The time is TIMER0's, not SysTick's (the base's armv7m_systick.c, which this runtime leaves out, as the nRF52840's
+// does): SysTick is the core's, and "while in a WFE (or WFI) sleep state, the processor shuts off its internal clock
+// gates" (datasheet 3.3; 3.7.2: "architectural clock gating ... disabling the clock to parts of the processor core"),
+// so a SysTick counting the core's clock may stand still while the delays sleep. TIMER0 counts microseconds from the
+// TICKS block, which "should continue to count once per microsecond even as the system clock varies according to
+// processor demand" (8.5), in 64 bits: the clock needs no rounds, and the alarm compares the very count the time is.
 //
 // Freestanding: no C library, no pico-sdk, and no header but ChipSharp's hardware contract, the base's armv7m.h and
 // rp2350_chip.h (the registers, by hand). The facts and their sources are in targets/chip/rp2350.json.
@@ -13,13 +20,15 @@
 //                           touched, PLL_SYS at 12 MHz * 125 = 1500 MHz / 5 / 2 = 150 MHz, clk_ref the crystal, clk_sys
 //                           PLL_SYS through its aux mux, clk_peri clk_sys; TIMER0's tick generator (TICKS, new on the
 //                           RP2350) at 12 cycles of clk_ref, so TIMER0 counts microseconds; IO_BANK0, PADS_BANK0 and
-//                           TIMER0 out of reset; SysTick counting the core's 150 MHz (the base's microseconds); TIMER0's
+//                           TIMER0 through a reset, so that it counts from 0 now (the base's microseconds); TIMER0's
 //                           alarm 0 for the base's alarm; the stack's limit (MSPLIM); and the interrupts as the program
 //                           needs them, whatever the bootrom left: every one off and not pending in the NVIC, then
 //                           PRIMASK and BASEPRI clear
-//   chipsharp_alarm_set     the base's alarm: TIMER0's alarm 0, armed with the microsecond asked for in TIMER0's count, at
-//                           most 2^30 microseconds ahead; a time that has passed makes TIMER0_IRQ_0 pending, so that its
-//                           handler comes at once
+//   armv7m_microseconds     the base's time: TIMER0's 64-bit count of microseconds since start-up (in place of
+//                           armv7m_systick.c's)
+//   chipsharp_alarm_set     the base's alarm: TIMER0's alarm 0, armed with the microsecond asked for, at most 2^30
+//                           microseconds ahead; a time that has passed makes TIMER0_IRQ_0 pending, so that its handler
+//                           comes at once
 //   chipsharp_isr_irq0      TIMER0_IRQ_0: the alarm's flag cleared, then the base's armv7m_alarm (the timer event when
 //                           its time has come, a delay woken, the alarm armed again)
 //   chipsharp_isr_hardfault the stack's limit: ARMv8-M's MSPLIM (ARMv8-M ARM B3.6) holds the main stack above
@@ -129,8 +138,8 @@ void chipsharp_chip_init(void)
     }
 
     start_clocks();
-    rp2350_unreset(RESET_IO_BANK0 | RESET_PADS_BANK0 | RESET_TIMER0);
-    armv7m_systick_start(RP2350_CLK_SYS_HZ);
+    rp2350_unreset(RESET_IO_BANK0 | RESET_PADS_BANK0);
+    rp2350_reset(RESET_TIMER0); // the bootrom may have used it: from 0, the time since start-up
 
     REG(TIMER0_INTR) = TIMER_ALARM0_BIT; // write 1 to clear
     REG(TIMER0_INTE + ALIAS_SET) = TIMER_ALARM0_BIT;
@@ -147,11 +156,29 @@ void chipsharp_chip_init(void)
 
 // ---- The alarm ---------------------------------------------------------------------------------------------------
 
-// The runtime's interrupts are masked (the base calls this from its arm). TIMER0's count and the base's microseconds
-// both count the crystal (TIMER0 through its tick generator, SysTick through PLL_SYS), so the alarm comes when the
-// microseconds reach at, give or take one: one early, the base sees its time has not come and arms the alarm again.
-// Alarm 0 fires when TIMER0's low 32 bits equal ALARM0 (datasheet 12.8.3, 12.8.5): one armed for a time that has passed would
-// fire only when the count wraps, 71 minutes later, so that one is disarmed and its interrupt made pending instead.
+// TIMER0's count of microseconds, all 64 bits: the high word read again after the low one, until the low one did not wrap
+// in between (TIMERAWH and TIMERAWL read the count without latching it, so a handler may read it too; rp2040_runtime.c's
+// timer_microseconds).
+u64 armv7m_microseconds(void)
+{
+    u32 high = REG(TIMER0_TIMERAWH);
+    for (;;)
+    {
+        u32 low = REG(TIMER0_TIMERAWL);
+        u32 again = REG(TIMER0_TIMERAWH);
+        if (again == high)
+        {
+            return ((u64)high << 32) | low;
+        }
+
+        high = again;
+    }
+}
+
+// The runtime's interrupts are masked (the base calls this from its arm). Alarm 0 fires when TIMER0's low 32 bits, the
+// low word of the very count the base's time is, equal ALARM0 (datasheet 12.8.3, 12.8.5): one armed for a time that has
+// passed would fire only when the count wraps, 71 minutes later, so that one is disarmed and its interrupt made pending
+// instead.
 void chipsharp_alarm_set(u64 at)
 {
     if (at == ARMV7M_NEVER)
@@ -161,7 +188,6 @@ void chipsharp_alarm_set(u64 at)
     }
 
     u64 now = armv7m_microseconds();
-    u32 count = rp2350_timer_low();
     if (at <= now)
     {
         armv7m_pend_irq(RP2350_IRQ_TIMER0_IRQ_0);
@@ -169,7 +195,7 @@ void chipsharp_alarm_set(u64 at)
     }
 
     u64 ahead = at - now;
-    u32 target = count + (u32)(ahead > AHEAD_MAX ? AHEAD_MAX : ahead);
+    u32 target = (u32)now + (u32)(ahead > AHEAD_MAX ? AHEAD_MAX : ahead);
     REG(TIMER0_ALARM0) = target; // arms it
     if ((int)(rp2350_timer_low() - target) >= 0 && (REG(TIMER0_ARMED) & TIMER_ALARM0_BIT) != 0)
     {
