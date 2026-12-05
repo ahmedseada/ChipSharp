@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The flasher "probe-rs": a program (.elf) into an Arm chip (the Blue Pill's STM32F103C8) through a debug probe on its
+       SWD pins (an ST-LINK V2, a WCH-LinkE in its CMSIS-DAP mode), with probe-rs -->
+  <ItemGroup>
+    <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
+    <ProjectReference Include="..\ChipSharp.Flasher.Shared\ChipSharp.Flasher.Shared.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ChipSharp.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,226 @@
+# Blue Pill (STM32F103C8)
+
+The Blue Pill is STMicroelectronics' STM32F103C8 (`bluepill`, the cheap board of that name, the USB-C ones too): one
+Cortex-M3 (ARMv7-M: Thumb-2, the hardware divide, no FPU), 72 MHz from the board's 8 MHz crystal, 64 KB of flash and
+20 KB of SRAM, a heap of 12 KB. It is built through the `llvm` code generator (triple `thumbv7m-none-eabi`,
+`-mcpu=cortex-m3 -mfpu=none -mfloat-abi=soft`) and ld.lld, on **the ARMv7-M base** (the runtime `armv7m`, which the
+STM32F411, nRF52840, RP2350 and STM32H743 build on: [The ARMv7-M base](#the-armv7-m-base)), with the chip's facts as
+data (`targets/chip/stm32f103c8.json`, each with its source: ST's RM0008 Rev 21, DS5319 Rev 20 and PM0056 Rev 7) and
+its registers from ST's SVD (`chips/stm32f103c8.json` over `chips/svd/STM32F103xx.svd`, as the cmsis-svd project keeps
+it, through the shared generator into `stm32f103c8_registers.h`, `stm32f103c8_interrupts.h` and `stm32f103c8_pins.h`).
+On it run the whole language, with the heap and the garbage collector, and the whole hardware contract: the pins with
+pull-ups and pull-downs, the pin event on EXTI, the delays, the clock and the timer event, USART1 as the console both
+ways, serial port 0 and the uart event, I2C1, SPI1, ADC1's ten inputs and its temperature sensor, and PWM on TIM1-TIM3.
+The build writes the linked program, `Name.elf`, which `chipsharp flash` writes with probe-rs through an ST-LINK
+([Flashing the Blue Pill](#flashing-the-blue-pill)).
+
+**Not yet tried on a real board.** Everything here is built from ST's manuals and has not run on a Blue Pill yet (the
+owner's, a Type-C Blue Pill with an ST-LINK V2 clone, is on order). What the chip does not do is in
+[The Blue Pill limits](#the-blue-pill-limits).
+
+```powershell
+cd examples\bluepill-blink
+dotnet build -c Release
+chipsharp build bin\Release\net10.0\BluePillBlink.dll -t bluepill      # chipsharp-output\bluepill\BluePillBlink.elf
+chipsharp flash bin\Release\net10.0\BluePillBlink.dll -t bluepill      # builds, then probe-rs writes it through an ST-LINK
+```
+
+```
+...\chipsharp-output\bluepill\BluePillBlink.elf
+flash 2.4 KB of 64 KB (3.7%), SRAM 52 bytes of 20 KB (stack 4 KB reserved)
+```
+
+## What the chip has
+
+| | Blue Pill (`bluepill`) |
+|---|---|
+| The program's core | One Cortex-M3 r1p1 or r2p0 (ARMv7-M), no FPU: float and double are compiler-rt's, in software, exactly IEEE 754 |
+| CPU clock | 72 MHz: the start-up runs the PLL at 9 times the board's 8 MHz crystal (HSE), the flash at two wait states (RM0008 7.2, 3.3.3) |
+| Memory for the program | 64 KB of flash at 0x08000000, 20 KB of SRAM at 0x20000000 (many C8T6 parts hold 128 KB that ST tests for 64; ChipSharp uses 64) |
+| Heap, stack | 12 KB of heap, 4 KB of stack, 4 KB for the static fields; a program without objects is built without the heap |
+| Flash, the image | The .elf, which probe-rs writes into the flash through SWD and reads back |
+| USB, the console | The board's USB port is the chip's own USB, not used yet (USB CDC is a later step); the console is USART1 at 115200 baud on PA9 (TX) and PA10 (RX), through a USB-UART adapter (CP2102, CH340G, PL2303) |
+| Time | SysTick, counting the core's 72 MHz: the clock, 72 counts a microsecond; TIM4's compare, the alarm of the delays and the timer event |
+| Pins a program has | PA0-PA12, PA15, PB0-PB15, PC13 (the board's PC14 and PC15 are the 32.768 kHz crystal's; the chip's PA13 and PA14 are SWD's, PD0 and PD1 the 8 MHz crystal's) |
+| Serial ports | One: USART1 on PA9 and PA10, 1099 to 4.5 M baud (115200 is exact) |
+| I2C | I2C1 as bus 0, SDA PB7, SCL PB6 (5 V tolerant): 4396 Hz to 400 kHz |
+| SPI | SPI1 as bus 0, SCK PA5, MOSI PA7, MISO PA6: 281.25 kHz to 18 MHz |
+| Analog inputs | Ten, PA0-PA7, PB0, PB1: 12 bits against VDDA (3.3 V); the temperature sensor |
+| PWM | Twelve outputs: TIM1's channels on PA8-PA11, TIM2's on PA0-PA3, TIM3's on PA6, PA7, PB0, PB1; one frequency a timer, 1 Hz to 36 MHz |
+| The board's LED | PC13 (pin 45), lit while the pin is low |
+| Wokwi's part | None |
+
+## Setting up for the Blue Pill
+
+| What | Why, and where |
+|---|---|
+| LLVM (clang and ld.lld, 23.1) | The `llvm` code generator's toolchain, the Pico's and the ESP32-C5's too; its Arm target builds the Cortex-M3 |
+| [probe-rs](https://probe.rs) 0.32 | Only to flash a board: the portable `probe-rs-tools-x86_64-pc-windows-msvc.zip` from its releases, unpacked to `D:\Tools\probe-rs` (or anywhere: `CHIPSHARP_PROBE_RS` names it, or the PATH has it) |
+| An ST-LINK V2 (a clone will do) | probe-rs needs its firmware V2J26 or later (ST's [STSW-LINK007](https://www.st.com/en/development-tools/stsw-link007.html) updates a clone too) and, on Windows, ST's [STSW-LINK009](https://www.st.com/en/development-tools/stsw-link009.html) driver or WinUSB (with [Zadig](https://zadig.akeo.ie)). A WCH-LinkE works too, in its Arm mode (CMSIS-DAP: `wlink mode-switch --dap`) |
+| A USB-UART adapter | For the console: CP2102 (Silicon Labs' driver), CH340G (WCH's), PL2303 (Prolific's) |
+
+## Flashing the Blue Pill
+
+`chipsharp flash Name.dll -t bluepill` builds the program, then runs probe-rs twice:
+
+```
+probe-rs download --chip STM32F103C8 --verify --non-interactive --disable-progressbars Name.elf
+probe-rs reset --chip STM32F103C8 --non-interactive
+```
+
+Wire the ST-LINK to the board's 4-pin SWD header: `SWDIO` to `IO` (PA13), `SWCLK` to `CLK` (PA14), `GND` to `GND`, and
+`3.3V` to `3.3` unless the board has power from its USB port. `--port` picks the probe when more than one is plugged in,
+as probe-rs names it (`--port 0483:3748`, or `VID:PID:serial`). The runtime keeps SWD on (AFIO_MAPR's SWJ_CFG 010: only
+JTAG goes, so PA15, PB3 and PB4 are the program's) and HCLK running while the core sleeps (DBGMCU_CR's DBG_SLEEP), so
+that the ST-LINK reaches a running program without the reset pin, which the 4-pin header does not have. A chip that
+still does not answer (a program of another toolchain that turned SWD off) needs `"probeRs": { "connectUnderReset": true }`
+in a board file of your own and the ST-LINK's `RST` wired to the board's `R` pin, or the board's reset button held while
+probe-rs starts. When probe-rs fails, the flasher says what is likely wrong: no probe, the driver, the ST-LINK's
+firmware, a WCH-LinkE in its RISC-V mode, two probes, the wires, a locked chip, a clone.
+
+**Clones.** Many Blue Pills carry a clone of the STM32F103C8: a CKS32F103C8 answers SWD with the core ID 0x2BA01477
+(ST's is 0x1BA01477), which probe-rs writes as an STM32F103C8; a GigaDevice GD32F103C8 must be written as one, with
+`"probeRs": { "chip": "GD32F103C8" }` in a board file that inherits `bluepill`. Neither has been tried.
+
+## The Blue Pill's pins
+
+`Pin`, `Adc`, `Pwm`, `I2c`, `Spi` and `Uart` take port * 16 + bit: PA0-PA15 are 0-15, PB0-PB15 16-31, PC13 45.
+`chipsharp check -t bluepill` names them as ST does ("pin 13 (PA13)"), and refuses a pin the board does not give a
+program.
+
+| Pin | On the board | Besides `Pin` (input, output, `Watch`) |
+|---|---|---|
+| 0-3 | `A0`-`A3` | ADC IN0-IN3; TIM2's PWM channels 1-4 |
+| 4 | `A4` | ADC IN4 |
+| 5, 6, 7 | `A5`, `A6`, `A7` | SPI1's SCK, MISO, MOSI; ADC IN5-IN7; TIM3's PWM 1-2 on PA6, PA7 |
+| 8 | `A8` | TIM1's PWM channel 1 |
+| 9, 10 | `A9`, `A10` | USART1's TX and RX: the console; TIM1's PWM 2-3 |
+| 11, 12 | `A11`, `A12` | the USB port's D- and D+ (PA12 pulled up by the board); TIM1's PWM 4 on PA11 |
+| 15 | `A15` | (JTAG's JTDI after reset: the runtime frees it) |
+| 16, 17 | `B0`, `B1` | ADC IN8, IN9; TIM3's PWM 3-4 |
+| 18 | `B2` | BOOT1, on the board's jumper |
+| 19, 20 | `B3`, `B4` | (JTAG's JTDO and NJTRST after reset: the runtime frees them) |
+| 22, 23 | `B6`, `B7` | I2C1's SCL and SDA |
+| 21, 24-31 | `B5`, `B8`-`B15` | plain pins |
+| 45 | `C13` | the board's LED (lit low); 2 MHz and 3 mA at most |
+
+## The console
+
+`Console.Write` goes to USART1's TX, PA9, and `Console.Read` reads its RX, PA10, at 115200 baud, 8N1 (BRR 625: exact). A
+failure prints .NET's message there (`Unhandled exception. System.IndexOutOfRangeException: ...`), what the port still
+holds is sent, and the program stops at the failure stop (BKPT).
+
+## The Blue Pill's runtime
+
+`src/ChipSharp.Runtime.Stm32f103` on the ARMv7-M base:
+
+- **The clock.** HSE on, flash latency 2 and the prefetch buffer, AHB / 1, APB1 / 2 (36 MHz), APB2 / 1, ADC / 6
+  (12 MHz), the PLL from the HSE times 9, then SW = PLL: ST's SetSysClockTo72, register for register. SysTick counts
+  the core's 72 MHz down from 72 * 2^17 - 1, so a round is 2^17 microseconds exactly and the time is the rounds and the
+  round's counts / 72 (the base's `armv7m_systick.c`). TIM4 counts microseconds (72 MHz / 72) in 16 bits, its channel 1
+  the alarm, never armed more than 50 ms ahead.
+- **The events.** The timer event on TIM4's compare (IRQ 30); the pin event on EXTI's 16 lines, a pin of each number
+  at a time (AFIO_EXTICR), their interrupts EXTI0-4, EXTI9_5 and EXTI15_10; the uart event from USART1's receiving (IRQ
+  37). The events are numbered past the NVIC's 43 (43 timer, 44 pin, 45 uart): the runtime's handlers call the
+  program's methods.
+- **The buses.** I2C1 is ST's I2C of the STM32F1 (the one the CH32V003 and the STM8 have too), so its transfers are
+  the CH32V003 runtime's under ST's names; its bus reset also does ES096's sequence for a BUSY flag that stays set.
+  SPI1 the same, at 72 MHz / 4 to 256.
+- **The analog inputs and PWM.** ADC1 calibrated once (RSTCAL, CAL), 239.5 cycles a sample, started by SWSTART; the
+  temperature by DS5319 Table 50's typical V25 (1.43 V) and slope (4.3 mV/C). PWM mode 1 on TIM1-TIM3, the fewest
+  divider that holds the frequency, TIM1's outputs on with MOE.
+
+## The ARMv7-M base
+
+`src/ChipSharp.Runtime.ArmV7M` (the runtime `armv7m`, `targets/arch/armv7m.json`) is what every ARMv7-M chip shares,
+the Cortex-M3, M4 and M7, and the ARMv8-M Mainline cores that run the same code (the RP2350's Cortex-M33). Everything
+that differs from one core or chip to another is data, so a later chip's file says it and adds a runtime for its own
+peripherals; nothing of the base changes:
+
+| A chip's file says | The Blue Pill's (Cortex-M3) | An M4F (STM32F411, nRF52840) | An M7 (STM32H743) | What the base does with it |
+|---|---|---|---|---|
+| `triple`, `cpu` | `thumbv7m-none-eabi`, `cortex-m3` | `thumbv7em-none-eabihf`, `cortex-m4` | `thumbv7em-none-eabihf`, `cortex-m7` | clang's `--target` and `-mcpu` |
+| `mfpu`, `mfloatAbi` | `none`, `soft` | `fpv4-sp-d16`, `hard` | `fpv5-d16`, `hard` | clang's `-mfpu` and `-mfloat-abi`; the FPU turned on at reset; compiler-rt for what the FPU lacks |
+| `vectors` | 43 | the chip's IRQs | the chip's IRQs | the vector table's entries, `chipsharp_isr_irq0` to `vectors - 1` |
+| `nvicPriorityBits` | 4 | 4 (STM32), 3 (nRF52) | 4 | every interrupt at the lowest priority; BASEPRI masks them |
+| `link.vectorAlign` | 256 | the table's size, a power of two | the same | checked against `vectors` |
+| `interrupts.timer.irq` | 43 | past the chip's IRQs | the same | the timer event's entry the base calls |
+
+What the base does, file by file:
+
+- **The start-up** (`armv7m_startup.c`). The reset handler, in assembly so that nothing compiled comes first, turns the
+  FPU on when the code is built for one (`__ARM_FP`): CPACR's CP10 and CP11 (ARMv7-M ARM B3.2.20), then DSB and ISB.
+  Then `.data` and `.bss`, VTOR at the vector table (B3.2.5: the core found it through the chip's boot alias, which the
+  RP2350 and a chip with a bootloader do not have), every interrupt and SysTick, PendSV and SVCall at the lowest
+  priority, the chip's `chipsharp_chip_init`, the program, and `chipsharp_halt`: the chip's `chipsharp_before_halt`,
+  then PRIMASK, every NVIC enable and pending bit and SysTick off, and WFI forever.
+- **The vector table** (`armv7m_vectors.c`, written from `vectors`): the stack's top, the reset handler, NMI,
+  HardFault, MemManage, BusFault, UsageFault, SVCall, DebugMonitor, PendSV, SysTick, then the IRQs, each weak.
+- **Interrupts and masking** (`armv7m.h`). All of ChipSharp's interrupts share one priority, so no handler preempts
+  another, as on every chip of ChipSharp. Interrupts.Off, the heap's lock and the runtime's critical sections raise
+  BASEPRI to it (`msr basepri_max`), which leaves the faults, NMI and any interrupt a chip runtime gives a higher priority
+  alone (a later USB stack, say). A wait for an interrupt uses PRIMASK instead (`cpsid i`, the check, `wfi`, `cpsie i`),
+  as WFI wakes for an interrupt PRIMASK holds back but not for one BASEPRI masks (B1.5.19).
+- **Time** (`armv7m_systick.c`, `armv7m_time.c`). The microseconds since start-up on SysTick, a round being the core's
+  megahertz times the largest power of two that fits its 24 bits, so the time is exact; a position below the last one
+  read counts a round, so no look at SysTick's pending bit is needed. On it and the chip's alarm (`chipsharp_alarm_set`:
+  one of its timers' compares, whose interrupt calls `armv7m_alarm`), the delays (WFI until the alarm; polled when
+  masked), the clock, Stopwatch, the timer event, Interrupts.Off and the registers. A later chip gives its core clock
+  and its alarm, nothing more.
+- **The compiler's helpers** (`armv7m_helpers.c`). ARMv7-M divides 32-bit numbers itself (UDIV, SDIV), multiplies them
+  into 64 bits and shifts 64-bit ones in a few instructions, so ARMv6-M's helpers (`armv6m_helpers.c`,
+  `armv6m_divmod.S`) are not there: only the RTABI's 64-bit division (two steps of Knuth's algorithm D on UDIV for a
+  32-bit divisor, Hacker's Delight's udivdi3 for a larger one, with the RTABI's two entry points in a few lines of
+  assembly) and the memory functions.
+- **Float.** compiler-rt (the armv6m runtime's copy, llvmorg-23.1.6) for what the FPU does not do: everything on the
+  M3; on an fpv4-sp-d16 M4F the doubles, the conversions between float and double and to and from longs; on an
+  fpv5-d16 M7 the conversions to and from longs alone (`CompilerRt.Sources(FloatHardware, hardFloatAbi)`). With the
+  hard-float ABI the units define COMPILER_RT_ARMHF_TARGET and ARMv6-M's comparisons take `pcs("aapcs")`, so that the
+  `__aeabi_` functions keep the run-time ABI's integer-register convention. The clang flags have `-ffp-contract=off`,
+  so that the runtime's C never becomes a fused multiply-add on an FPU that has one (C# rounds twice).
+- **The heap, the failures.** The heap's needs (`armv7m_heap.c`: r4-r11 scanned, the lock on BASEPRI, IPSR's check),
+  ARMv6-M's failure stop and stack overflow (`armv6m_failures.c`), and for a chip with a console .NET's messages
+  (`armv7m_console_failures.c`, the CH32V003's and the ESP32-C5's, word for word).
+
+What a later chip adds: its target file (the facts above), its description and SVD under `chips/` (the headers come
+from the generator), and a runtime of its own with `chipsharp_chip_init` (its clock, then `armv7m_systick_start` with
+its core's hertz), `chipsharp_alarm_set` and its timer's interrupt, and its peripherals. The tests
+(`ArmV7MRuntimeTests`) build the Blue Pill's program with an M4F's and an M7's facts to show that the base takes them:
+the FPU on at reset, VFP instructions for what the FPU does, compiler-rt for the rest.
+
+## What runs on the Blue Pill
+
+The whole language: the Blue Pill has a heap, so objects, strings made at run time, the collections and the garbage
+collector, as on the Pico. What has run is said in [The Blue Pill in Renode](#the-blue-pill-in-renode).
+
+## Examples for the Blue Pill
+
+Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t bluepill` in their folders, or flashed with
+`chipsharp flash ... -t bluepill`; each has a `README.md` with its wiring.
+
+| Example | What it does | Blue Pill |
+|---|---|---|
+| `bluepill-blink` | blinks the board's LED (PC13) | 2.4 KB flash, 52 bytes SRAM |
+| `bluepill-button` | a button on PB12 toggles the LED through the pin event | 4.0 KB, 52 bytes |
+| `bluepill-timer-blink` | the timer event blinks the LED; Main prints the uptime | 12.0 KB, 244 bytes + heap |
+| `bluepill-serial` | a command prompt on the console: on, off, blink, status | 27.5 KB, 1.2 KB + heap |
+| `bluepill-traffic-light` | a traffic light, a pedestrian button, a heartbeat, no heap | 7.0 KB, 72 bytes |
+| `bluepill-classes` | the traffic light with records, classes, an iterator, a List | 18.2 KB, 1.1 KB + heap |
+| `bluepill-servo` | a servo sweeps on PA8 (TIM1's PWM) | 6.3 KB, 84 bytes |
+| `bluepill-lcd-clock` | a clock on an I2C LCD, its time from a DS1307 | 28.8 KB, 276 bytes + heap |
+
+## The Blue Pill in Renode
+
+ChipSharp has no simulator of its own for the STM32F103: the tests run its programs in Renode (see below).
+
+## The Blue Pill limits
+
+| What | Where it stands |
+|---|---|
+| The heap | 12 KB |
+| The flash | 64 KB (a part with 128 KB still gets 64) |
+| Pins | PA13 and PA14 (SWD) and PD0 and PD1 (the crystal) are the chip's to keep; PC14 and PC15 the board's crystal's |
+| USB | Not used: the console is USART1 through an adapter (USB CDC is a later step) |
+| Serial ports, buses | One of each: USART1, I2C1, SPI1 (USART2 and 3, I2C2 and SPI2 are not used) |
+| A crystal that does not start | The start-up waits for it, before the program |
+| **Not yet tried on a real board** | Everything; the clones (CKS32, GD32) too |

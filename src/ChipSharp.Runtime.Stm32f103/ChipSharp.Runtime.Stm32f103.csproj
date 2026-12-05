@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The runtime of STM32F103C8 programs (the Blue Pill): the clock at 72 MHz from the crystal, the alarm on TIM4, pins and
+       their pulls, the pin event (EXTI), USART1's console and serial port and the uart event, I2C1, SPI1, ADC1 and PWM on
+       TIM1-TIM3; on top of the ARMv7-M runtime (armv7m) -->
+  <ItemGroup>
+    <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
+    <ProjectReference Include="..\ChipSharp.Runtime.ArmV7M\ChipSharp.Runtime.ArmV7M.csproj" />
+    <!-- EmbeddedText, which the ARMv6-M runtime ships and the others share -->
+    <ProjectReference Include="..\ChipSharp.Runtime.ArmV6M\ChipSharp.Runtime.ArmV6M.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="stm32f103_chip.h" LogicalName="stm32f103_chip.h" />
+    <EmbeddedResource Include="stm32f103_runtime.c" LogicalName="stm32f103_runtime.c" />
+    <EmbeddedResource Include="stm32f103_pins.c" LogicalName="stm32f103_pins.c" />
+    <EmbeddedResource Include="stm32f103_usart.c" LogicalName="stm32f103_usart.c" />
+    <EmbeddedResource Include="stm32f103_i2c.c" LogicalName="stm32f103_i2c.c" />
+    <EmbeddedResource Include="stm32f103_spi.c" LogicalName="stm32f103_spi.c" />
+    <EmbeddedResource Include="stm32f103_adc.c" LogicalName="stm32f103_adc.c" />
+    <EmbeddedResource Include="stm32f103_pwm.c" LogicalName="stm32f103_pwm.c" />
+    <!-- Console.Write and Console.WriteLine, and float and double as text, shared with the other runtimes -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_console.c" LogicalName="chipsharp_console.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_float_text.c" LogicalName="chipsharp_float_text.c" />
+    <!-- the chip's registers, interrupts and pins, as ChipSharp.Chips writes them from ST's SVD and chips/stm32f103c8.json -->
+    <EmbeddedResource Include="..\ChipSharp.Chips\Generated\stm32f103c8_registers.h" LogicalName="stm32f103c8_registers.h" />
+    <EmbeddedResource Include="..\ChipSharp.Chips\Generated\stm32f103c8_interrupts.h" LogicalName="stm32f103c8_interrupts.h" />
+    <EmbeddedResource Include="..\ChipSharp.Chips\Generated\stm32f103c8_pins.h" LogicalName="stm32f103c8_pins.h" />
+  </ItemGroup>
+</Project>

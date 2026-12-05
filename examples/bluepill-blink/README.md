@@ -1,0 +1,21 @@
+# bluepill-blink
+
+Blinks the Blue Pill's own LED, on PC13: half a second on, half a second off, with a delay loop. The LED is wired from 3.3 V through a resistor to the pin, so it is lit while PC13 is low; toggling it does not care.
+
+## Wiring
+
+Nothing: the LED is the board's (marked `PC13`, next to the power LED).
+
+## Build and flash
+
+In this folder, after `dotnet build -c Release` of the repository:
+
+```
+dotnet build -c Release
+chipsharp build bin\Release\net10.0\BluePillBlink.dll -t bluepill
+chipsharp flash bin\Release\net10.0\BluePillBlink.dll -t bluepill
+```
+
+`build` writes `chipsharp-output\bluepill\BluePillBlink.elf` and says what it takes: **2.4 KB** of the 64 KB of flash and **52 bytes** of the 20 KB of SRAM. `flash` writes the .elf with probe-rs through an ST-LINK V2 (a clone will do) on the board's SWD header (`3.3`, `IO` to the ST-LINK's SWDIO, `CLK` to its SWCLK, `GND`), checks it, and resets the chip, which runs the program; [the Blue Pill's page](../../docs/targets/bluepill.md) says how to set the ST-LINK up.
+
+**Not yet tried on a real board**: the Blue Pill support is built from ST's manuals, and no Blue Pill has run it yet.

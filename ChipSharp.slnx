@@ -1,5 +1,13 @@
 <Solution>
   <Folder Name="/examples/">
+    <Project Path="examples/bluepill-blink/BluePillBlink.csproj" />
+    <Project Path="examples/bluepill-button/BluePillButton.csproj" />
+    <Project Path="examples/bluepill-classes/BluePillClasses.csproj" />
+    <Project Path="examples/bluepill-lcd-clock/BluePillLcdClock.csproj" />
+    <Project Path="examples/bluepill-serial/BluePillSerial.csproj" />
+    <Project Path="examples/bluepill-servo/BluePillServo.csproj" />
+    <Project Path="examples/bluepill-timer-blink/BluePillTimerBlink.csproj" />
+    <Project Path="examples/bluepill-traffic-light/BluePillTrafficLight.csproj" />
     <Project Path="examples/ch32v003-blink/Ch32v003Blink.csproj" />
     <Project Path="examples/ch32v003-button/Ch32v003Button.csproj" />
     <Project Path="examples/ch32v003-clock/Ch32v003Clock.csproj" />
@@ -78,6 +86,7 @@
     <Project Path="src/ChipSharp.Components/ChipSharp.Components.csproj" />
     <Project Path="src/ChipSharp.Flasher.Avrdude/ChipSharp.Flasher.Avrdude.csproj" />
     <Project Path="src/ChipSharp.Flasher.EasyPdkProg/ChipSharp.Flasher.EasyPdkProg.csproj" />
+    <Project Path="src/ChipSharp.Flasher.ProbeRs/ChipSharp.Flasher.ProbeRs.csproj" />
     <Project Path="src/ChipSharp.Flasher.Esptool/ChipSharp.Flasher.Esptool.csproj" />
     <Project Path="src/ChipSharp.Flasher.Shared/ChipSharp.Flasher.Shared.csproj" />
     <Project Path="src/ChipSharp.Flasher.Stm8Flash/ChipSharp.Flasher.Stm8Flash.csproj" />
@@ -93,6 +102,7 @@
     <Project Path="src/ChipSharp.Library/ChipSharp.Library.csproj" />
     <Project Path="src/ChipSharp.Live/ChipSharp.Live.csproj" />
     <Project Path="src/ChipSharp.Runtime.ArmV6M/ChipSharp.Runtime.ArmV6M.csproj" />
+    <Project Path="src/ChipSharp.Runtime.ArmV7M/ChipSharp.Runtime.ArmV7M.csproj" />
     <Project Path="src/ChipSharp.Runtime.Atmega328p/ChipSharp.Runtime.Atmega328p.csproj" />
     <Project Path="src/ChipSharp.Runtime.Avr/ChipSharp.Runtime.Avr.csproj" />
     <Project Path="src/ChipSharp.Runtime.Ch32v003/ChipSharp.Runtime.Ch32v003.csproj" />
@@ -104,6 +114,7 @@
     <Project Path="src/ChipSharp.Runtime.Pfs154/ChipSharp.Runtime.Pfs154.csproj" />
     <Project Path="src/ChipSharp.Runtime.Riscv32/ChipSharp.Runtime.Riscv32.csproj" />
     <Project Path="src/ChipSharp.Runtime.Rp2040/ChipSharp.Runtime.Rp2040.csproj" />
+    <Project Path="src/ChipSharp.Runtime.Stm32f103/ChipSharp.Runtime.Stm32f103.csproj" />
     <Project Path="src/ChipSharp.Runtime.Stm8/ChipSharp.Runtime.Stm8.csproj" />
     <Project Path="src/ChipSharp.Runtime.Stm8s103/ChipSharp.Runtime.Stm8s103.csproj" />
     <Project Path="src/ChipSharp.Runtime.Vm/ChipSharp.Runtime.Vm.csproj" />

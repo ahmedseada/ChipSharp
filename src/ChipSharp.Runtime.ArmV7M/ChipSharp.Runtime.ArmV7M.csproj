@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The runtime parts every ARMv7-M chip (Cortex-M3, M4, M7; ARMv8-M Mainline's M33) shares: the reset handler (the FPU
+       on, VTOR, the interrupts' priorities), the vector table for the target's "vectors", SysTick's microseconds and on
+       them the delays, the clock and the timer event, the 64-bit division and the memory functions, float math for what
+       the FPU does not do, the heap's needs, the failures -->
+  <ItemGroup>
+    <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
+    <!-- compiler-rt (CompilerRt), ARMv6-M's float comparisons and failures, and EmbeddedText, which the ARMv6-M runtime
+         ships and this one shares -->
+    <ProjectReference Include="..\ChipSharp.Runtime.ArmV6M\ChipSharp.Runtime.ArmV6M.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- the hardware contract, which every chip runtime's C includes (src/ChipSharp.Runtime.Shared) -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_hardware.h" LogicalName="chipsharp_hardware.h" />
+    <EmbeddedResource Include="armv7m.h" LogicalName="armv7m.h" />
+    <EmbeddedResource Include="armv7m_startup.c" LogicalName="armv7m_startup.c" />
+    <EmbeddedResource Include="armv7m_systick.c" LogicalName="armv7m_systick.c" />
+    <EmbeddedResource Include="armv7m_time.c" LogicalName="armv7m_time.c" />
+    <EmbeddedResource Include="armv7m_helpers.c" LogicalName="armv7m_helpers.c" />
+    <EmbeddedResource Include="armv7m_heap.c" LogicalName="armv7m_heap.c" />
+    <EmbeddedResource Include="armv7m_console_failures.c" LogicalName="armv7m_console_failures.c" />
+    <!-- ARMv6-M's, which hold here too: the float comparisons on compiler-rt's, and the weak failures and the stops -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.ArmV6M\armv6m_float_compare.c" LogicalName="armv6m_float_compare.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.ArmV6M\armv6m_failures.c" LogicalName="armv6m_failures.c" />
+    <!-- objects, the allocator and the garbage collector, strings, C#'s throw, fmod, the Math methods and floats as text,
+         shared with the other runtimes -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_heap.c" LogicalName="chipsharp_heap.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_string.c" LogicalName="chipsharp_string.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_string_heap.c" LogicalName="chipsharp_string_heap.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_float_text.c" LogicalName="chipsharp_float_text.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_exceptions.c" LogicalName="chipsharp_exceptions.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_float_math.c" LogicalName="chipsharp_float_math.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_math.c" LogicalName="chipsharp_math.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_math_musl.c" LogicalName="chipsharp_math_musl.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_math_amd.c" LogicalName="chipsharp_math_amd.c" />
+  </ItemGroup>
+</Project>

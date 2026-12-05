@@ -14,6 +14,7 @@ its notice too. Each source file keeps its own copyright lines and license text 
   7. WCH: the CH32V003's SVD file, as ch32fun keeps it, and the headers made from it (MIT)
   8. Espressif: the ESP32's and the ESP32-S3's SVD files, and the headers made from them (Apache-2.0)
   9. ESP-IDF's Xtensa start-up code: the window spill and the alloca exception's handler (MIT; Apache-2.0)
+ 10. STMicroelectronics: the STM32F103's SVD file, and the headers made from it (ST's SVD license)
 
 
 1. LLVM compiler-rt
@@ -271,3 +272,53 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
 COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
 OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+10. STMicroelectronics: the STM32F103's SVD file
+------------------------------------------------
+
+Where: chips/svd/STM32F103xx.svd, ST's SVD file of the STM32F103 family ("STM32F103xx", version 1.3), unchanged, as the
+cmsis-svd project keeps it (github.com/cmsis-svd/cmsis-svd-data, data/STMicro/STM32F103xx.svd, commit
+c65f8551e57c770344d229dcaa0bf838fa29aff4): the chips' peripherals, registers, fields and interrupts, which
+src/ChipSharp.Chips reads; and the headers the tests make from it with chips/stm32f103c8.json
+(src/ChipSharp.Chips/Generated/stm32f103c8_*), which the STM32F103C8's runtime (the Blue Pill's) is compiled with. ST
+distributes its SVD files under the license below (cmsis-svd-data's data/STMicro/License.html), which lets a development
+tool ship them and generate derivative representations of them to develop software for ST's devices.
+License: End User License Agreement for STMicroelectronics (Version 1.0).
+
+End User License Agreement for STMicroelectronics (Version 1.0)
+
+Licence Terms
+
+STMicroelectronics International N.V., ("LICENSOR") hereby grants and you ("LICENSEE") hereby accept a non transferable,
+non-exclusive licence to use and copy the deliverables ("Deliverables") solely for the purpose of; (i) developing
+LICENSEE's development tools and distributing such development tools to third parties; (ii) generating derivative
+representations of the Deliverables to develop and debug software for LICENSOR's targeted devices or device series
+identified within the Deliverables, (together the "Purpose") under the following terms and conditions:
+
+1. Ownership. The Deliverables are the property of LICENSOR. LICENSEE acquires no right, title or interest in the
+Deliverables other than the licence rights granted herein.
+
+2. Use. LICENSEE shall only be permitted to use the Deliverables for the Purpose. LICENSEE shall not reverse engineer,
+decompile or disassemble the Deliverables, in whole or in part.
+
+3. Copies. All copies of the Deliverables must bear the same notice(s) contained on the original copies of the
+Deliverables.
+
+4. No Warranty. THE DELIVERABLES ARE PROVIDED "AS IS" AND ANY EXPRESS, IMPLIED OR STATUTORY WARRANTIES, INCLUDING, BUT
+NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY, SATISFACTORY QUALITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED.
+
+IN NO EVENT SHALL LICENSOR BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THE DELIVERABLES, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+LICENSEE EXPRESSLY ASSUMES ALL LIABILITIES AND RISKS, FOR USE OR OPERATION OF THE DELIVERABLES.
+
+5. In the event that LICENSEE receives early access to the Deliverables, LICENSEE acknowledges and agrees that; (a)
+notwithstanding the licence grants above, LICENSEE shall only be permitted to use the Deliverables solely internally for
+evaluation and providing feedback to LICENSOR; (b) except with respect to the limited licence grants in 5(a), LICENSEE
+shall be subject to all of the terms and conditions set out above; and (c) the Deliverables are confidential information
+and LICENSEE shall maintain in confidence the Deliverables and apply security measures no less stringent than the
+measures that LICENSEE applies to its own like information, but not less than a reasonable degree of care, to prevent
+unauthorised disclosure and use of the Deliverables.

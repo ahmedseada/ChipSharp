@@ -8,6 +8,7 @@
     <ProjectReference Include="..\ChipSharp.Bytecode\ChipSharp.Bytecode.csproj" />
     <ProjectReference Include="..\ChipSharp.Flasher.Avrdude\ChipSharp.Flasher.Avrdude.csproj" />
     <ProjectReference Include="..\ChipSharp.Flasher.EasyPdkProg\ChipSharp.Flasher.EasyPdkProg.csproj" />
+    <ProjectReference Include="..\ChipSharp.Flasher.ProbeRs\ChipSharp.Flasher.ProbeRs.csproj" />
     <ProjectReference Include="..\ChipSharp.Flasher.Esptool\ChipSharp.Flasher.Esptool.csproj" />
     <ProjectReference Include="..\ChipSharp.Flasher.Stm8Flash\ChipSharp.Flasher.Stm8Flash.csproj" />
     <ProjectReference Include="..\ChipSharp.Flasher.Uf2Copy\ChipSharp.Flasher.Uf2Copy.csproj" />
@@ -18,6 +19,7 @@
     <ProjectReference Include="..\ChipSharp.Image.Hex\ChipSharp.Image.Hex.csproj" />
     <ProjectReference Include="..\ChipSharp.Image.Uf2\ChipSharp.Image.Uf2.csproj" />
     <ProjectReference Include="..\ChipSharp.Runtime.ArmV6M\ChipSharp.Runtime.ArmV6M.csproj" />
+    <ProjectReference Include="..\ChipSharp.Runtime.ArmV7M\ChipSharp.Runtime.ArmV7M.csproj" />
     <ProjectReference Include="..\ChipSharp.Runtime.Atmega328p\ChipSharp.Runtime.Atmega328p.csproj" />
     <ProjectReference Include="..\ChipSharp.Runtime.Avr\ChipSharp.Runtime.Avr.csproj" />
     <ProjectReference Include="..\ChipSharp.Runtime.Ch32v003\ChipSharp.Runtime.Ch32v003.csproj" />
@@ -28,6 +30,7 @@
     <ProjectReference Include="..\ChipSharp.Runtime.Pfs154\ChipSharp.Runtime.Pfs154.csproj" />
     <ProjectReference Include="..\ChipSharp.Runtime.Riscv32\ChipSharp.Runtime.Riscv32.csproj" />
     <ProjectReference Include="..\ChipSharp.Runtime.Rp2040\ChipSharp.Runtime.Rp2040.csproj" />
+    <ProjectReference Include="..\ChipSharp.Runtime.Stm32f103\ChipSharp.Runtime.Stm32f103.csproj" />
     <ProjectReference Include="..\ChipSharp.Runtime.Stm8\ChipSharp.Runtime.Stm8.csproj" />
     <ProjectReference Include="..\ChipSharp.Runtime.Stm8s103\ChipSharp.Runtime.Stm8s103.csproj" />
     <ProjectReference Include="..\ChipSharp.Runtime.Windows\ChipSharp.Runtime.Windows.csproj" />

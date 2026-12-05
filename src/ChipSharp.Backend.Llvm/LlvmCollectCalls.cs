@@ -36,7 +36,7 @@ internal static class LlvmCollectCalls
                 "\"~{rbx},~{rbp},~{rsi},~{rdi},~{r12},~{r13},~{r14},~{r15},~{eflags}\"()";
         }
 
-        if (triple.StartsWith("thumbv6m", StringComparison.Ordinal))
+        if (triple.StartsWith("thumbv", StringComparison.Ordinal))
         {
             return "call void asm sideeffect \"movs r4, #0\\0Amovs r5, #0\\0Amovs r6, #0\\0Amovs r7, #0\\0Amov r8, r4\\0A" +
                 "mov r9, r4\\0Amov r10, r4\\0Amov r11, r4\",\"~{r4},~{r5},~{r6},~{r7},~{r8},~{r9},~{r10},~{r11},~{cpsr}\"()";
