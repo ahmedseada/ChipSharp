@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The runtime of ATmega32U4 programs (the Pro Micro, the Leonardo's chip): the Leonardo's pins, Timer1's clock, delays
+       and timer event, pin interrupts, the USB console (a CDC serial port, with the 1200-baud reset into the bootloader),
+       USART1 as a serial port, the I2C and SPI buses, the analog inputs and the PWM outputs; on top of the AVR runtime.
+       Native only: no live loader. Not yet tried on a real board -->
+  <ItemGroup>
+    <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
+    <ProjectReference Include="..\ChipSharp.Runtime.Avr\ChipSharp.Runtime.Avr.csproj" />
+    <!-- EmbeddedText, which the ARMv6-M runtime ships and the others share -->
+    <ProjectReference Include="..\ChipSharp.Runtime.ArmV6M\ChipSharp.Runtime.ArmV6M.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="atmega32u4_runtime.c" LogicalName="atmega32u4_runtime.c" />
+    <EmbeddedResource Include="atmega32u4_usb.c" LogicalName="atmega32u4_usb.c" />
+    <EmbeddedResource Include="atmega32u4_uart.c" LogicalName="atmega32u4_uart.c" />
+    <EmbeddedResource Include="atmega32u4_interrupts.S" LogicalName="atmega32u4_interrupts.S" />
+    <EmbeddedResource Include="atmega32u4_events.c" LogicalName="atmega32u4_events.c" />
+    <EmbeddedResource Include="atmega32u4_i2c.c" LogicalName="atmega32u4_i2c.c" />
+    <EmbeddedResource Include="atmega32u4_spi.c" LogicalName="atmega32u4_spi.c" />
+    <EmbeddedResource Include="atmega32u4_adc.c" LogicalName="atmega32u4_adc.c" />
+    <EmbeddedResource Include="atmega32u4_pwm.c" LogicalName="atmega32u4_pwm.c" />
+    <EmbeddedResource Include="atmega32u4_failures.c" LogicalName="atmega32u4_failures.c" />
+    <!-- Console.Write and Console.WriteLine, shared with the other runtimes -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_console.c" LogicalName="chipsharp_console.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_float_text.c" LogicalName="chipsharp_float_text.c" />
+  </ItemGroup>
+</Project>

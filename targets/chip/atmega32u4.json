@@ -1,0 +1,96 @@
+{
+  // Microchip ATmega32U4: AVR (avr5), 32 KB flash, 2.5 KB RAM, 1 KB EEPROM, a full-speed USB device controller; the
+  // Arduino Leonardo's, Micro's and the Pro Micro's chip. The facts below come from Microchip's (Atmel's) datasheet,
+  // "ATmega16U4/32U4", Atmel-7766J-USB-ATmega16U4/32U4-Datasheet_04/2016 (DS): its register summary (31, pages 414-419)
+  // and its chapters named where each is used; avr-libc's iom32u4.h has the same addresses and vector numbers. Not yet
+  // tried on a real board: everything here is built and checked on the PC only.
+  //
+  // Memory (DS 5.1-5.3; iom32u4.h): flash 32 KB (FLASHEND 0x7fff), the boot loader's section at its end as the fuses
+  // say (the board's file takes it off); SRAM 2560 bytes at data addresses 0x100-0xaff (RAMSIZE 0xa00, RAMEND 0xaff);
+  // EEPROM 1 KB (E2END 0x3ff). The signature is 1E 95 87 (avrdude's "atmega32u4").
+  "name": "atmega32u4",
+  "inherits": "avr",
+  // the AVR runtime and this chip's (src/ChipSharp.Runtime.Atmega32u4), for a 16 MHz clock: pins by the Leonardo's
+  // numbers (Arduino's leonardo variant, pins_arduino.h: 0-23 and 30, below), Timer1 for the clock, the delays and the
+  // timer event (and D9's PWM), the USB device controller for the console (a CDC serial port, as the Leonardo's
+  // Serial), USART1 for Uart's port 0, Timer0 and Timer3 for the other PWM outputs. Native only: no interpreter (no
+  // "vm"), no live loader
+  "runtime": "atmega32u4",
+  "mmcu": "atmega32u4",           // the microcontroller, as avr-gcc and clang name it (-mmcu; with Zig, -mcpu too)
+  "vectors": 43,                  // the entries of the interrupt vector table, reset included (DS Table 9-1: 1 to 43)
+  "memory": {
+    "flash": { "origin": "0x0", "size": "32K" },
+    // RAM's data addresses: 0x000-0x0ff are the 32 registers and the I/O registers, RAM follows, 2560 bytes to RAMEND
+    // (0xaff). The last two, RAMEND - 1 and RAMEND (0xafe, 0xaff), are left out of the program's: the USB console's
+    // 1200-baud reset writes the bootloader's key there (a newer bootloader's), or keeps there what it wrote over at
+    // 0x0800 (Caterina's), as Arduino's CDC.cpp does; out of the program's RAM, nothing of the program is there (Arduino
+    // has main's return there). So the stack starts at 0xafd
+    "ram":   { "origin": "0x100", "size": "2558" }
+  },
+  "link": {
+    "stack": "512"                // of the RAM, the stack's, at its end
+  },
+  "interrupts": {
+    // the events an [Interrupt] method can handle. Not the chip's vectors (1-42, avr-libc's __vector_<n>): the runtime's
+    // handlers of those (atmega32u4_interrupts.S) find out whether the event happened, then call the method's entry, an
+    // ordinary function, chipsharp_isr_irq<n> by the numbers here, past the vector table (as the Uno's)
+    "pin": { "irq": 43 },         // INT0-INT3 (D3, D2, D0, D1), INT6 (D7), the pin changes of port B (PCINT0)
+    "timer": { "irq": 44 },       // Timer1's compare B, at the times Every and After give
+    "uart": { "irq": 45 }         // USART1_RX, once the bytes received are in the buffer of a watched port
+  },
+  "capabilities": {
+    "heap": false,                // 2.5 KB of RAM: structs, static fields and stack arrays, no objects
+    "pullDown": false,            // pull-ups only (PORTx on an input): chipsharp check refuses Pull.Down
+    "console": true,              // Console.Write and Console.WriteLine go to the USB port, a CDC serial port
+    "consoleInput": true,         // Console.Read reads it; ReadLine makes a string, which needs a heap
+    "uart": 1,                    // serial ports for Uart: port 0 is USART1 (TX D1, RX D0), free of the console
+    // analog inputs for Adc: A0-A5 (18-23), and D4, D6, D8, D9, D10 and D12 (ADC8-ADC13: the Leonardo's A6-A11), 0 to
+    // 1023 against AVcc (5 V). The temperature sensor wants the 2.56 V reference and a calibration the datasheet does
+    // not give (DS 24.6): not read
+    "adc": 12,
+    "adcTemperature": false,
+    "pwm": 4,                     // PWM outputs: D3 and D11 (Timer0's OC0B, OC0A), D5 (Timer3's OC3A), D9 (Timer1's OC1A)
+    "i2c": true,                  // ChipSharp.Hardware.I2c: the TWI, bus 0 on D2 (SDA) and D3 (SCL)
+    "spi": true,                  // ChipSharp.Hardware.Spi: bus 0 on D15 (SCK), D16 (MOSI) and D14 (MISO)
+    "clock": true,                // a clock for DateTime.Now and Stopwatch: Timer1's count of half microseconds
+    "wifi": false,                // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
+    "pulseIn": true               // Pin.PulseIn: PINx and Timer1's count, polled
+  },
+  "pinFunctions": {
+    // the pins each peripheral can use, by the Leonardo's numbers (pins_arduino.h: digital_pin_to_port_PGM and
+    // digital_pin_to_bit_mask_PGM): 0 PD2, 1 PD3, 2 PD1, 3 PD0, 4 PD4, 5 PC6, 6 PD7, 7 PE6, 8 PB4, 9 PB5, 10 PB6, 11 PB7,
+    // 12 PD6, 13 PC7, 14 PB3, 15 PB1, 16 PB2, 17 PB0, 18-21 PF7-PF4 (A0-A3), 22 PF1 (A4), 23 PF0 (A5), 30 PD5. 24-29 are
+    // the variant's second numbers of D4, D6, D8, D9, D10 and D12 (its A6-A11), not pins of their own here. USART1's TX
+    // is PD3 (D1), its RX PD2 (D0) (DS 1.1, Port D)
+    "uart0.tx": [1], "uart0.rx": [0],
+    "pin": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 30],
+    // the pins with an interrupt of their own (DS 11: INT0 PD0, INT1 PD1, INT2 PD2, INT3 PD3, INT6 PE6) and port B's,
+    // whose changes the one pin change interrupt has (PCINT0-7, PB0-PB7: DS 11.1.7); ports C, D (but INT0-3), E (but
+    // INT6) and F have none
+    "pinEvent": [0, 1, 2, 3, 7, 8, 9, 10, 11, 14, 15, 16, 17],
+    // the ADC's single-ended inputs by pin (DS Table 24-4; pins_arduino.h's analog_pin_to_channel_PGM): A0 ADC7, A1 ADC6,
+    // A2 ADC5, A3 ADC4, A4 ADC1, A5 ADC0, D4 ADC8, D6 ADC10, D8 ADC11, D9 ADC12, D10 ADC13, D12 ADC9
+    "adc": [4, 6, 8, 9, 10, 12, 18, 19, 20, 21, 22, 23],
+    "pwm": [3, 5, 9, 11]
+  },
+  // the pins' names, by number, for chipsharp check's messages ("pin 18 (A0)") and the runtime's
+  "pinNames": ["D0", "D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D11", "D12", "D13", "D14", "D15",
+    "D16", "D17", "A0", "A1", "A2", "A3", "A4", "A5", "", "", "", "", "", "", "D30"],
+  // the buses, as atmega328p.json gives them: I2C 16 MHz / (16 + 2 * TWBR * prescaler), the nearest at or below; SPI
+  // 16 MHz / 2 to 128, the nearest at or below. The TWI's SDA is PD1 (D2), its SCL PD0 (D3); SPI's SCK PB1 (D15), MOSI
+  // PB2 (D16), MISO PB3 (D14) (DS 1.1; pins_arduino.h's SDA, SCL, SCK, MOSI, MISO)
+  "i2c": {
+    "frequency": [490, 400000],
+    "buses": [ { "sda": [2], "scl": [3] } ]
+  },
+  "spi": {
+    "frequency": [125000, 8000000],
+    "buses": [ { "sck": [15], "tx": [16], "rx": [14] } ]
+  },
+  // the speeds USART1 makes, as the Uno's USART0 (atmega32u4_uart.c: BAUD_MIN to BAUD_MAX)
+  "uart": { "baud": [489, 2000000] },
+  // the USB device the console is (atmega32u4_usb.c): its ids and names, which a board's file may change. 1209:0001 is
+  // pid.codes' "Test PID", "reserved for use in private testing" (pid.codes/1209/0001): for testing only, not for a
+  // board given to others, which needs ids of its own. Not Arduino's (2341) or SparkFun's (1B4F)
+  "usb": { "vid": "0x1209", "pid": "0x0001", "manufacturer": "ChipSharp", "product": "ChipSharp ATmega32U4" }
+}
