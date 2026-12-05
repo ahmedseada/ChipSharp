@@ -15,7 +15,7 @@
   "groups": ["Analysis", "Avr", "Backends", "Boxing", "Build", "Bytecode", "CBackend", "Ch32v003", "Chips", "Classes",
     "Collections", "Components", "Conformance", "Contract", "Esp32c5", "Esp32c6", "Esp8266", "EspImages", "Flash", "Generics", "Heap", "Host", "Il",
     "Lambdas", "Library", "Live", "Llvm", "Lowering", "Measurements", "Memory", "Narrowing", "Nrf52840", "Padauk", "Pico", "Qemu",
-    "Records", "Renode", "Runner", "Sdcc", "Simulators", "Stm32f103", "Stm32f411", "Stm8", "Strings", "Targets", "Tir", "Tuples", "Interpreter", "Xtensa"],
+    "Records", "Renode", "Rp2350", "Runner", "Sdcc", "Simulators", "Stm32f103", "Stm32f411", "Stm8", "Strings", "Targets", "Tir", "Tuples", "Interpreter", "Xtensa"],
 
   "rules": [
     // what every program goes through: the front end, the IR, the library, the build, the targets, the PC's toolchain
@@ -32,16 +32,17 @@
     // the chips' runtimes: each chip's tests everywhere (its group, its conformance and backend cases, its examples)
     { "paths": ["src/ChipSharp.Runtime.Rp2040/**"], "tests": ["pico", "rp2040", "analysis:", "build:", "heap:", "host:", "library:", "llvm:", "measurements:"] },
     { "paths": ["src/ChipSharp.Runtime.ArmV6M/**"], "tests": ["pico", "rp2040", "analysis:", "heap:", "host:", "measurements:", "stm32f103:", "bluepill",
-        "stm32f411:", "blackpill"] },
-    // the ARMv7-M base: every ARMv7-M chip's tests (the Blue Pill's, the Black Pill's)
-    { "paths": ["src/ChipSharp.Runtime.ArmV7M/**"], "tests": ["stm32f103:", "bluepill", "stm32f411:", "blackpill"] },
+        "stm32f411:", "blackpill", "rp2350"] },
+    // the ARMv7-M base: every ARMv7-M chip's tests (the Blue Pill's, the Black Pill's, the nRF52840's, the RP2350's)
+    { "paths": ["src/ChipSharp.Runtime.ArmV7M/**"], "tests": ["stm32f103:", "bluepill", "stm32f411:", "blackpill", "nrf52840", "rp2350"] },
+    // the Blue Pill's STM32F103C8 (its own group, its conformance and backend cases, its examples)
+    { "paths": ["src/ChipSharp.Runtime.Stm32f103/**"], "tests": ["stm32f103:", "bluepill"] },
     // the Black Pill's STM32F411CE (its own group, its conformance cases, its examples)
     { "paths": ["src/ChipSharp.Runtime.Stm32f411/**"], "tests": ["stm32f411:", "blackpill"] },
-    // the ARMv7-M base and the Blue Pill's STM32F103C8 (its own group, its conformance and backend cases, its examples)
-    { "paths": ["src/ChipSharp.Runtime.ArmV7M/**", "src/ChipSharp.Runtime.Stm32f103/**"],
-      "tests": ["stm32f103:", "bluepill", "nrf52840"] },
     // the nRF52840 SuperMini's nRF52840, on the ARMv7-M base (its own group, its conformance cases, its examples)
     { "paths": ["src/ChipSharp.Runtime.Nrf52840/**"], "tests": ["nrf52840"] },
+    // the RP2350's Arm cores (the RP2350-Zero), on the ARMv7-M base: its group, its examples, its conformance cases
+    { "paths": ["src/ChipSharp.Runtime.Rp2350/**"], "tests": ["rp2350"] },
     { "paths": ["src/ChipSharp.Runtime.Atmega328p/**", "src/ChipSharp.Runtime.Avr/**"], "tests": ["avr", "uno", "nano", "measurements:"] },
     { "paths": ["src/ChipSharp.Runtime.Atmega32u4/**"], "tests": ["promicro", "atmega32u4"] },
     { "paths": ["src/ChipSharp.Runtime.Attiny85/**"], "tests": ["attiny85", "digispark"] },
@@ -119,7 +120,7 @@
     { "paths": ["src/ChipSharp.Image.Bin/**"], "tests": ["build:", "simulators:", "BinImage", "ch32v003:"] },
     { "paths": ["src/ChipSharp.Image.Esp/**"], "tests": ["esp32c5", "esp32c6", "espimages:", "flash:", "esptool", "esp8266"] },
     { "paths": ["src/ChipSharp.Image.Hex/**"], "tests": ["IntelHex", "avr", "uno", "sdcc", "padauk", "pfs154", "stm8", "flash:"] },
-    { "paths": ["src/ChipSharp.Image.Uf2/**"], "tests": ["uf2", "pico", "rp2040", "avr:", "build:", "ch32v003:", "conformance:", "contract:", "esp32c5:",
+    { "paths": ["src/ChipSharp.Image.Uf2/**"], "tests": ["uf2", "pico", "rp2040", "rp2350", "avr:", "build:", "ch32v003:", "conformance:", "contract:", "esp32c5:",
         "heap:", "library:", "llvm:", "memory:"] },
 
     // the target files: the chip's, board's or architecture's tests
@@ -150,10 +151,13 @@
     { "paths": ["targets/chip/stm32f411ce.json", "targets/board/blackpill-f411.json"], "tests": ["stm32f411:", "blackpill", "targets:",
         "Flash_needs_a_board_whose_target_names_a_flasher"] },
     { "paths": ["targets/arch/armv7m.json", "targets/chip/stm32f103c8.json", "targets/board/bluepill.json"],
-      "tests": ["stm32f103:", "bluepill", "ProbeRsFlasherTests", "targets:"] },
+      "tests": ["stm32f103:", "bluepill", "ProbeRsFlasherTests", "targets:", "rp2350"] },
     // the nRF52840's chip and board: their own tests, and the list of the boards with a flasher
     { "paths": ["targets/chip/nrf52840.json", "targets/board/nrf52840-supermini.json"],
       "tests": ["nrf52840", "targets:", "Flash_needs_a_board_whose_target_names_a_flasher"] },
+    // the RP2350 and the RP2350-Zero: their own tests, and the list of the boards with a flasher
+    { "paths": ["targets/chip/rp2350.json", "targets/board/rp2350-zero.json"], "tests": ["rp2350", "targets:",
+        "Flash_needs_a_board_whose_target_names_a_flasher"] },
     { "paths": ["targets/arch/xtensa.json", "targets/chip/esp32.json", "targets/chip/esp32s3.json", "targets/board/esp32-devkitc.json",
         "targets/board/esp32s3-devkitc.json"], "tests": ["xtensa", "espimages:", "qemu", "esp32-devkitc", "esp32s3-devkitc", "ESP32_and_ESP32_S3",
         "targets:", "contract:"] },
@@ -175,6 +179,7 @@
     { "paths": ["chips/pfs154.json"], "tests": ["chips:", "padauk", "pfs154"] },
     { "paths": ["chips/stm8s103f3.json"], "tests": ["chips:", "stm8"] },
     { "paths": ["chips/svd/RP2040.svd"], "tests": ["chips:", "pico", "rp2040"] },
+    { "paths": ["chips/svd/RP2350.svd"], "tests": ["rp2350"] },
 
     // the examples: their own tests (and, for the Pico's blink, the many tests that build its C#)
     { "paths": ["examples/pico-blink/**"], "tests": ["ExampleProjectTests", "InterruptCheckTests", "TargetRuleTests", "IntelHexTests", "BinImageFormatTests",
@@ -200,6 +205,7 @@
     { "paths": ["examples/ch32v003-*/**"], "tests": ["Ch32v003ExampleTests"] },
     { "paths": ["examples/bluepill-*/**"], "tests": ["BluePillExampleTests", "BluePillRenodeTests"] },
     { "paths": ["examples/blackpill-*/**"], "tests": ["BlackPillExampleTests", "BlackPillRenodeTests"] },
+    { "paths": ["examples/rp2350zero-*/**"], "tests": ["Rp2350ExampleTests", "Rp2350SimulatorTests"] },
     { "paths": ["examples/d1mini-*/**"], "tests": ["Esp8266ExampleTests"] },
     { "paths": ["examples/nrf52840-*/**"], "tests": ["Nrf52840ExampleTests", "Nrf52840RenodeTests"] },
 
@@ -210,8 +216,10 @@
 
     // the simulators run with node: the Uno's (avr8js), the Pico's (rp2040js, and the devices both share)
     { "paths": ["tools/avr-sim/**"], "tests": ["avr", "uno", "nano", "live:", "measurements:"] },
-    { "paths": ["tools/rp2040-sim/devices/**"], "tests": ["pico", "avr", "uno", "conformance:", "measurements:"] },
+    { "paths": ["tools/rp2040-sim/devices/**"], "tests": ["pico", "avr", "uno", "rp2350", "conformance:", "measurements:"] },
     { "paths": ["tools/rp2040-sim/**"], "tests": ["pico", "live:", "measurements:"] },
+    // the RP2350's (rp2350js at a pinned commit, the Pico's devices): its tests, its examples' and conformance cases' runs
+    { "paths": ["tools/rp2350-sim/**"], "tests": ["rp2350"] },
 
     // this map and its script
     { "paths": ["tools/test.ps1", "tools/test-map.json"], "tests": ["runner:"] },
@@ -231,6 +239,7 @@
     { "paths": ["tests/ChipSharp.Tests/Conformance/EspXtensaChipSimulator*.cs", "tests/ChipSharp.Tests/Conformance/QemuChipSimulator.cs"],
       "tests": ["esp32-devkitc", "esp32s3-devkitc", "esp32c6", "qemu", "ChipSimulatorTests"] },
     { "paths": ["tests/ChipSharp.Tests/Conformance/Esp32c6ChipSimulator.cs"], "tests": ["esp32c6", "ChipSimulatorTests"] },
+    { "paths": ["tests/ChipSharp.Tests/Conformance/Rp2350ChipSimulator.cs"], "tests": ["rp2350", "ChipSimulatorTests"] },
     { "paths": ["tests/ChipSharp.Tests/*/**"], "tests": ["{1}:"], "users": true },
     { "paths": ["tests/ChipSharp.Tests/*Tests.cs"], "tests": ["targets:", "components:"] },
     { "paths": ["tests/**"], "full": true },

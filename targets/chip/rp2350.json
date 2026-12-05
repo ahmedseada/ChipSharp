@@ -1,0 +1,144 @@
+{
+  // Raspberry Pi RP2350, its Arm cores: two Cortex-M33s (ARMv8-M Mainline) at 150 MHz, 520 KB of SRAM, the flash an
+  // external chip on the board. ChipSharp runs the program on core 0; core 1 stays asleep in the bootrom, as at reset; the
+  // chip's two Hazard3 RISC-V cores are another target (to come). The facts below are Raspberry Pi's RP2350 datasheet's
+  // (build f6dffdf503a8, 19 November 2026; "datasheet" with its section) and pico-sdk 2.2.0's (the registers of
+  // src/rp2350/hardware_regs, the defaults of src/rp2_common, the boot headers of src/common), named where each is used.
+  // The core's own registers (SCB, NVIC, SysTick, MSPLIM) are ARM's (the ARMv8-M Architecture Reference Manual, which
+  // keeps ARMv7-M's for everything the base uses). Its registers are the runtime's by hand (rp2350_chip.h), checked against
+  // Raspberry Pi's SVD (chips/svd/RP2350.svd, pico-sdk 2.2.0's).
+  //
+  // The processor: a Cortex-M33 (datasheet 3.7), ARMv8-M Mainline with the DSP, security (TrustZone) and FPU extensions
+  // (3.7.2); its FPU is the single-precision one (FPv5-SP-D16, 3.7.2.4), so floats are in hardware and doubles,
+  // conversions between them and conversions to and from longs are compiler-rt's in software (the ARMv7-M base's
+  // FloatHardware.Single, as on a Cortex-M4F). The NVIC has 52 interrupts (IRQ 0-51) and 4 bits of priority (3.7.2,
+  // "IRQ: 52 external interrupts", "IRQLVL: 4 exception priority bits"). It resets into Secure state (3.7.4.1.1) and the
+  // bootrom enters a Secure image (the IMAGE_DEF below) in it: ChipSharp's program runs there, with no TrustZone set up.
+  // The ARMv7-M base runs it unchanged (its SysTick time aside, below): ARMv8-M Mainline keeps ARMv7-M's SCB, NVIC, VTOR
+  // (bits 31-7, the table aligned to its size), BASEPRI, CPACR and the vector table's first 16 entries (its entry 7,
+  // reserved on ARMv7-M, is ARMv8-M's SecureFault, which escalates to HardFault while SHCSR.SECUREFAULTENA is clear, as it
+  // is from reset). One thing more is ARMv8-M's: MSPLIM, the main stack's limit, which the runtime sets
+  // (rp2350_runtime.c).
+  //
+  // Booting (datasheet 5.2.7, 5.9.5): no boot2. The bootrom looks for a block loop with a valid IMAGE_DEF in the first
+  // 4 KB of flash, setting up XIP in the first of 16 read modes and SCK divisors that read it (Table 463), and enters the
+  // image through the vector table at its start (the initial stack pointer and the reset handler): the runtime's
+  // rp2350_image_def.c is the minimum Arm IMAGE_DEF of Table 503 (5.9.5.1; pico-sdk's embedded_start_block.inc.S and
+  // picobin.h), 0xffffded3, 0x10210142, 0x000001ff, 0x00000000, 0xab123579, linked right after the vector table. Flash
+  // (XIP, cached) is at 0x10000000 (2.2.2), the program runs from it in the bootrom's mode (5.2.7: "a flash-resident
+  // program can continue executing in this state").
+  //
+  // Memory (datasheet 2.2.3): SRAM0-7, 512 KB at 0x20000000, striped over 8 banks, then SRAM8 and SRAM9, 4 KB each at
+  // 0x20080000 and 0x20081000 ("the scratch areas", non-striped): one region of 520 KB here. The stack is the last 8 KB,
+  // SRAM8 and SRAM9 exactly (pico-sdk puts the cores' stacks there too); the heap is the 480 KB below it, the variables
+  // the 32 KB at the start. The bootrom keeps nothing in SRAM once it has entered the image (its state is in boot RAM,
+  // 0x400e0000).
+  //
+  // The clocks (datasheet 8.1, 8.2, 8.6; pico-sdk's runtime_init_clocks): the 12 MHz crystal (XOSC), PLL_SYS at 12 MHz *
+  // 125 = 1500 MHz / 5 / 2 = 150 MHz (pico-sdk's PLL_SYS_VCO_FREQ_HZ, POSTDIV1, POSTDIV2 for the RP2350), clk_sys and
+  // clk_peri 150 MHz, clk_ref 12 MHz. TIMER0 counts microseconds from the TICKS block, new on the RP2350 (8.5): its
+  // TIMER0 generator counts 12 cycles of clk_ref a tick (pico-sdk's tick_start). TIMER0's 64-bit count is the base's
+  // time, not SysTick (the base's armv7m_systick.c, left out): the core gates its own clocks in WFI and WFE (datasheet
+  // 3.3, 3.7.2), where SysTick counting the core's clock may stand still, while TIMER0 counts on (8.5).
+  //
+  // What the runtime has (src/ChipSharp.Runtime.Rp2350, on the ARMv7-M base): the pins and their pulls, the delays, the
+  // clock and the timer event (TIMER0's alarm 0, IRQ 0), the pin event (IO_IRQ_BANK0, IRQ 21), UART0 as the console and
+  // UART0 and UART1 as serial ports 0 and 1 and their event (IRQ 33, 34), I2C0 and I2C1, SPI0 and SPI1, the four analog
+  // inputs and the temperature sensor, and PWM: the whole hardware contract, as the Pico's, from the RP2040's C (the
+  // peripherals are the RP2040's, register for register, at other addresses: rp2350_chip.h). Every pad is isolated at
+  // reset (PADS_BANK0's ISO, datasheet 9.7): the runtime clears it once it has set a pin up, as pico-sdk does.
+  "name": "rp2350",
+  "inherits": "armv7m",
+  "runtime": "rp2350",
+  // clang's ARMv8-M Mainline with the FPU, floats passed in its registers (the hard-float ABI)
+  "triple": "thumbv8m.main-none-eabihf",
+  "cpu": "cortex-m33",
+  "mfpu": "fpv5-sp-d16",
+  "mfloatAbi": "hard",
+  "memory": {
+    "flash": { "origin": "0x10000000" },   // the size comes from the board
+    "ram":   { "origin": "0x20000000", "size": "520K" }
+  },
+  "link": {
+    // of the 520 KB: 8 KB for the stack (the armv7m base's), 480 KB the heap's (capabilities.heap), 32 KB for the
+    // variables; a program without objects is built without the heap, and its stack has all the variables leave.
+    // The vector table: the core's 16 entries and the chip's 52 interrupts, 68 words, aligned to the next power of two,
+    // 128 words (VTOR's TBLOFF, bits 31-7: the ARMv7-M base's check, ARMv7-M ARM B3.2.5, which ARMv8-M keeps)
+    "vectorAlign": 512
+  },
+  // the NVIC's interrupts (datasheet 3.2, Table 95; pico-sdk's intctrl.h): IRQ 0 (TIMER0_IRQ_0) to 51 (SPARE_IRQ_5), the
+  // vector table's entries after the core's 16 (chipsharp_isr_irq0 to 51)
+  "vectors": 52,
+  // datasheet 3.7.2: 4 exception priority bits, 16 levels
+  "nvicPriorityBits": 4,
+  "interrupts": {
+    // the events an [Interrupt] method can handle, numbered past the NVIC's 52 (as the Blue Pill's): their interrupts are
+    // the runtime's, TIMER0_IRQ_0's (IRQ 0: alarm 0, shared with the delays), IO_IRQ_BANK0's (IRQ 21: a watched pin's
+    // edge) and UART0_IRQ's and UART1_IRQ's (IRQ 33, 34: which fill the buffers whether or not a program watches the
+    // port); the runtime's handlers find out whether the event happened, then call the method's entry, an ordinary
+    // function, chipsharp_isr_irq<n> by the numbers here
+    "timer": { "irq": 52 },   // TIMER0's alarm 0, at the times Every and After give
+    "pin": { "irq": 53 },     // GPIO 0-29's edges
+    "uart": { "irq": 54 }     // UART0 or UART1, once the bytes are in a watched port's buffer
+  },
+  "image": "uf2",
+  // pico-sdk's boot_uf2_headers/uf2.h: RP2350_ARM_S_FAMILY_ID, a Secure Arm image (datasheet 5.1.18, UF2 targeting); the
+  // RP2040's is 0xe48bff56, the RP2350's RISC-V cores' 0xe48bff5a
+  "uf2FamilyId": "0xe48bff59",
+  "flasher": "uf2-copy",
+  // the drive the bootrom shows when BOOTSEL is held at power-up or reset (datasheet 5.5.1: "a standard 128 MB flash
+  // drive named RP2350"; 5.7.4, its VOLUME_LABEL by default)
+  "uf2Drive": "RP2350",
+  "svd": "svd/RP2350.svd",
+  "capabilities": {
+    // the heap's budget: of the 520K of SRAM, 8K is the stack (link.stack) and 32K is left for static fields
+    "heap": "480K",
+    // Pin.Input(pin, Pull.Down): the pads have pull-downs as well as pull-ups (on an RP2350 A2, a pull-down cannot pull a
+    // pin with its input enabled back down from about 2.2 V: erratum RP2350-E9, datasheet D.5.1, fixed in A3)
+    "pullDown": true,
+    "console": true,      // Console.Write and Console.WriteLine go to UART0 (GPIO 0, 115200 baud)
+    "consoleInput": true, // Console.Read and Console.ReadLine read UART0 (GPIO 1, 115200 baud)
+    "uart": 2,            // serial ports for Uart: UART0 (also the console's) and UART1
+    "adc": 4,             // analog inputs for Adc: GPIO 26-29 (the RP2350A's; datasheet 12.4.2.1, Table 1171)
+    "adcTemperature": true, // and the temperature sensor, the ADC's input 4 (12.4.6)
+    // PWM outputs: on GPIO 0-29, 8 slices of 2 (GPIO n and n + 16 are the same output); the chip's slices 8-11 reach
+    // only the RP2350B's GPIO 32-47 (datasheet 9.4, Table 677)
+    "pwm": 16,
+    "i2c": true,          // ChipSharp.Hardware.I2c: two I2C controllers ("i2c" below)
+    "spi": true,          // ChipSharp.Hardware.Spi: two SPI controllers ("spi" below)
+    "clock": true,        // a clock for DateTime.Now and Stopwatch: TIMER0's 64-bit count of microseconds
+    "wifi": false,        // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
+    "pulseIn": true       // Pin.PulseIn: SIO's input and TIMER0's microseconds, polled
+  },
+  "pinFunctions": {
+    // the pins each peripheral can use (datasheet 9.4, Table 677: for GPIO 0-29 the RP2040's functions F1-F4):
+    // chipsharp check holds the pins a program gives as constants to these, and the runtime every pin
+    "uart0.tx": [0, 12, 16, 28], "uart0.rx": [1, 13, 17, 29],
+    "uart1.tx": [4, 8, 20, 24], "uart1.rx": [5, 9, 21, 25],
+    "adc": [26, 27, 28, 29],
+    "pwm": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29]
+  },
+  // the speeds the UARTs make from clk_peri (rp2350_uart.c: 150 MHz / (16 * the divisor), its integer part 1 to 65535)
+  "uart": { "baud": [144, 9375000] },
+  "pwm": {
+    // the PWM frequencies the slices make from clk_sys (rp2350_pwm.c), Hz
+    "frequency": [9, 75000000]
+  },
+  // the I2C and SPI controllers: the clocks they make, lowest and highest, in hertz, and the pins each (bus 0, bus 1)
+  // can use, GPIO function 3 for I2C and 1 for SPI; chipsharp check holds the constants of I2c.Open and Spi.Open to them.
+  // I2C from clk_sys, SPI from clk_peri / (2 to 254 * 1 to 256)
+  "i2c": {
+    "frequency": [2000, 1000000],
+    "buses": [
+      { "sda": [0, 4, 8, 12, 16, 20, 24, 28], "scl": [1, 5, 9, 13, 17, 21, 25, 29] },
+      { "sda": [2, 6, 10, 14, 18, 22, 26], "scl": [3, 7, 11, 15, 19, 23, 27] }
+    ]
+  },
+  "spi": {
+    "frequency": [2400, 75000000],
+    "buses": [
+      { "sck": [2, 6, 18, 22], "tx": [3, 7, 19, 23], "rx": [0, 4, 16, 20] },
+      { "sck": [10, 14, 26], "tx": [11, 15, 27], "rx": [8, 12, 24, 28] }
+    ]
+  }
+}

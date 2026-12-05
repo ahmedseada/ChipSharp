@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The runtime of RP2350 programs on its Arm cores (the Waveshare RP2350-Zero): the IMAGE_DEF the bootrom boots, the
+       clocks at 150 MHz from the crystal, the alarm on TIMER0 (its microseconds from the TICKS block), the stack's limit,
+       pins and their pulls, the pin event, UART0 and UART1 (the console, Uart, the uart event), I2C, SPI, the ADC and PWM;
+       on top of the ARMv7-M runtime (armv7m), which the Cortex-M33's code is -->
+  <ItemGroup>
+    <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
+    <ProjectReference Include="..\ChipSharp.Runtime.ArmV7M\ChipSharp.Runtime.ArmV7M.csproj" />
+    <!-- EmbeddedText, which the ARMv6-M runtime ships and the others share -->
+    <ProjectReference Include="..\ChipSharp.Runtime.ArmV6M\ChipSharp.Runtime.ArmV6M.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="rp2350_chip.h" LogicalName="rp2350_chip.h" />
+    <EmbeddedResource Include="rp2350_image_def.c" LogicalName="rp2350_image_def.c" />
+    <EmbeddedResource Include="rp2350_runtime.c" LogicalName="rp2350_runtime.c" />
+    <EmbeddedResource Include="rp2350_pins.c" LogicalName="rp2350_pins.c" />
+    <EmbeddedResource Include="rp2350_uart.c" LogicalName="rp2350_uart.c" />
+    <EmbeddedResource Include="rp2350_i2c.c" LogicalName="rp2350_i2c.c" />
+    <EmbeddedResource Include="rp2350_spi.c" LogicalName="rp2350_spi.c" />
+    <EmbeddedResource Include="rp2350_adc.c" LogicalName="rp2350_adc.c" />
+    <EmbeddedResource Include="rp2350_pwm.c" LogicalName="rp2350_pwm.c" />
+    <!-- Console.Write and Console.WriteLine, and float and double as text, shared with the other runtimes -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_console.c" LogicalName="chipsharp_console.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_float_text.c" LogicalName="chipsharp_float_text.c" />
+  </ItemGroup>
+</Project>

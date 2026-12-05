@@ -22,7 +22,7 @@ public sealed class ChipSimulatorTests : IDisposable
     {
         Assert.Equal(["pico", "uno", "nano", "pfs154-bare", "stm8s103-board", "esp32c5-devkitc", "ch32v003-evt",
             "esp32-devkitc", "esp32s3-devkitc", "esp32-devkitc+qemu", "esp32s3-devkitc+qemu", "bluepill", "esp32c6-supermini",
-            "esp32c6-supermini+qemu", "blackpill-f411", "nrf52840-supermini"],
+            "esp32c6-supermini+qemu", "blackpill-f411", "nrf52840-supermini", "rp2350-zero"],
             ChipSimulators.All.Select(chip => chip.CaseName));
         Assert.All(ChipSimulators.All.Where(chip => chip.TargetExists), chip =>
         {
