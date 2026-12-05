@@ -13,6 +13,7 @@ namespace ChipSharp.Flasher.Esptool;
 /// esptool --chip esp32c5 -p COM5 -b 460800 write-flash 0x2000 Blink.rom.bin
 /// esptool --chip esp32 -p COM7 -b 460800 write-flash 0x1000 Blink.rom.bin
 /// esptool --chip esp32s3 -p COM6 -b 460800 write-flash 0x0 Blink.rom.bin
+/// esptool --chip esp32c6 -p COM8 -b 460800 write-flash 0x0 Blink.rom.bin
 /// </code>
 /// The target's "esptool" settings give the chip (<c>--chip</c>), the flash offset the image goes to (where the chip's
 /// ROM looks for it: <see cref="EspChip.RomBootOffset"/>, which they must agree with) and the speed (<c>-b</c>). The image
@@ -91,7 +92,7 @@ public sealed class EsptoolFlasher : IFlasher
     /// Refuses a file the ROM does not boot at the offset: one that is not an ESP image, one for another chip (its header's
     /// chip id), and the ESP-IDF app (<c>Name.bin</c>), which is for flash offset 0x10000 behind ESP-IDF's second-stage
     /// bootloader: it has segments at flash-mapped addresses (the chip's DROM and IROM: <see cref="EspChip.IsMapped"/>),
-    /// which only that bootloader maps, and the ROM's offset (0x2000 on the C5, 0x1000 on the ESP32, 0x0 on the S3) is
+    /// which only that bootloader maps, and the ROM's offset (0x2000 on the C5, 0x1000 on the ESP32, 0x0 on the S3 and the C6) is
     /// where that bootloader would be. <c>chipsharp build</c> writes the ROM-direct image beside it, <c>Name.rom.bin</c>,
     /// whose segments are all in RAM; the error names it.
     /// </summary>

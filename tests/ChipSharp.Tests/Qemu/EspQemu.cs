@@ -52,7 +52,10 @@ internal sealed record QemuOptions
     /// </summary>
     public string? Symbols { get; init; }
 
-    /// <summary>Texts that end the run as soon as a whole line of UART0 has said one of them (<see cref="QemuStop.Said"/>).</summary>
+    /// <summary>
+    /// Texts that end the run as soon as a whole line of the console (UART0; the C6's USB Serial/JTAG port,
+    /// <see cref="QemuMachine.ConsoleSerial"/>) has said one of them (<see cref="QemuStop.Said"/>).
+    /// </summary>
     public IReadOnlyList<string> Until { get; init; } = [];
 
     /// <summary>How long the program may run, in simulated milliseconds from its entry.</summary>
@@ -115,7 +118,7 @@ internal sealed class QemuRun
     public double Milliseconds { get; init; }
 
     /// <summary>The stop instruction the CPU stopped at; null for the other ends.</summary>
-    public XtensaStop? At { get; init; }
+    public CpuStop? At { get; init; }
 
     /// <summary>The runner's notes, QEMU's log (-d guest_errors,unimp: what the program did that QEMU does not model) and its errors.</summary>
     public required string Log { get; init; }
@@ -132,24 +135,28 @@ internal sealed class QemuRun
     public string Text => Encoding.UTF8.GetString(Uart0);
 
     public override string ToString() =>
-        $"{Stop}: {Why}\n--- UART0 ---\n{Encoding.UTF8.GetString(Boot)}{Text}\n--- QEMU ---\n{Log}";
+        $"{Stop}: {Why}\n--- UART0 ---\n{Encoding.UTF8.GetString(Boot)}{Text}\n" +
+        string.Concat(Uarts.Where(uart => uart.Key != 0 && uart.Value.Length > 0)
+            .Select(uart => $"--- serial {uart.Key} ---\n{Encoding.UTF8.GetString(uart.Value)}\n")) +
+        $"--- QEMU ---\n{Log}";
 }
 
 /// <summary>
-/// Runs a program in Espressif's QEMU (qemu-system-xtensa -machine esp32 or esp32s3), the independent simulator of the
-/// Xtensa chips' CPU, ROM, boot and console: from an ELF it loads itself or from a flash image its ROM boots, with the
+/// Runs a program in Espressif's QEMU (qemu-system-xtensa -machine esp32 or esp32s3; qemu-system-riscv32 -machine esp32c6),
+/// the independent simulator of the chips' CPU, ROM, boot and console: from an ELF it loads itself or from a flash image its ROM boots, with the
 /// three UARTs on sockets (both ways; QEMU also logs what each sends to a file as it sends it), its gdbstub and its QMP on
 /// sockets too, all of them QEMU's connections to listeners of the runner's (no port to race for). The CPU starts stopped
 /// (-S); a breakpoint at the program's entry marks where its output starts (what UART0 sent before, the files' lengths
-/// then say, is the ROM's); then breakpoints at its stops (<see cref="XtensaStops"/>) end the run: Finished at a WAITI with
-/// nothing to wake the CPU (its level masks the interrupts, INTENABLE is 0, or the CPUs sleep there with no timer set),
-/// Failed at a BREAK the CPU takes (PS.INTLEVEL below the debug level), and the chip resetting itself
+/// then say, is the ROM's); then breakpoints at its stops (<see cref="XtensaStops"/>, <see cref="RiscVStops"/>) end the run:
+/// Finished at a WAITI with nothing to wake the CPU (its level masks the interrupts, INTENABLE is 0, or the CPUs sleep there
+/// with no timer set), or a RISC-V core asleep at its wfi with no timer set; Failed at a BREAK the CPU takes (PS.INTLEVEL
+/// below the debug level) or an ebreak, and the chip resetting itself
 /// ends QEMU (-no-reboot). The time is -icount's (see <see cref="QemuOptions.IcountShift"/>), read through QMP every 20 ms
 /// of the wall clock: the limit stops the CPU (GDB's interrupt) a little after it, and an instruction count that stands
 /// still (the CPUs in WAITI with no timer to wake them) ends the run at once. QEMU is quit, else killed, when the run is
 /// over, and is in a job that kills it should the tests' process end first (<see cref="KillOnClose"/>).
 /// </summary>
-internal static partial class XtensaQemu
+internal static partial class EspQemu
 {
     /// <summary>The UARTs each machine has: QEMU's -serial 0-2.</summary>
     public const int UartCount = 3;
@@ -178,7 +185,7 @@ internal static partial class XtensaQemu
 
     private static async Task<QemuRun> RunOneAsync(QemuOptions options)
     {
-        if (QemuTools.MissingQemu.Value is { } missing)
+        if (QemuTools.MissingFor(options.Machine) is { } missing)
         {
             throw new InvalidOperationException(missing);
         }

@@ -58,6 +58,47 @@ internal static class QemuTools
     /// <summary>QEMU's data folder (the ROM images): share\qemu next to its bin folder.</summary>
     public static string DataFolder => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Qemu ?? QemuFolder)!, "..", "share", "qemu"));
 
+    private static readonly Lazy<string?> FoundRiscvQemu = new(() => FindNextTo(QemuVariable, "qemu-system-riscv32", [QemuFolder]));
+
+    /// <summary>
+    /// qemu-system-riscv32, Espressif's (the esp32c6 machine); null when it is not here. CHIPSHARP_ESP_QEMU names it, or
+    /// the folder it is in, or qemu-system-xtensa next to it (Espressif's releases unpack into the same bin folder); else the
+    /// PATH, else <see cref="QemuFolder"/>.
+    /// </summary>
+    public static string? RiscvQemu => FoundRiscvQemu.Value;
+
+    /// <summary>Null when qemu-system-riscv32 runs the esp32c6 machine here; otherwise why not.</summary>
+    public static readonly Lazy<string?> MissingRiscvQemu = new(() =>
+    {
+        if (RiscvQemu is not { } qemu)
+        {
+            return $"Espressif's QEMU for RISC-V (qemu-system-riscv32) was not found ({QemuVariable}, the PATH, {QemuFolder}): " +
+                "get it from github.com/espressif/qemu/releases (qemu-riscv32-softmmu, for Windows x86_64-w64-mingw32) and " +
+                "unpack it there.";
+        }
+
+        if (!Capture(qemu, "-machine", "help").Contains("esp32c6", StringComparison.Ordinal))
+        {
+            return $"'{qemu}' has no esp32c6 machine: ChipSharp needs Espressif's QEMU (github.com/espressif/qemu).";
+        }
+
+        var data = DataFolderOf(qemu);
+        var missing = QemuMachine.Esp32c6.RomFiles.Where(rom => !File.Exists(Path.Combine(data, rom))).ToList();
+        return missing.Count == 0 ? null : $"QEMU's ROM images {string.Join(", ", missing)} are not in '{data}', where QEMU looks for them.";
+    });
+
+    /// <summary>The QEMU program of <paramref name="machine"/>; null when it is not here.</summary>
+    public static string? QemuFor(QemuMachine machine) =>
+        machine.Architecture == QemuArchitecture.RiscV32 ? RiscvQemu : Qemu;
+
+    /// <summary>Null when <paramref name="machine"/> runs here (its QEMU and its ROM images); otherwise why not.</summary>
+    public static string? MissingFor(QemuMachine machine) =>
+        machine.Architecture == QemuArchitecture.RiscV32 ? MissingRiscvQemu.Value : MissingQemu.Value;
+
+    /// <summary>The data folder (the ROM images) of the QEMU program <paramref name="qemu"/>: share\qemu next to its bin folder.</summary>
+    public static string DataFolderOf(string qemu) =>
+        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(qemu)!, "..", "share", "qemu"));
+
     /// <summary>A ROM image QEMU loads, in its data folder; null when it is not there.</summary>
     public static string? RomPath(string name) => File.Exists(Path.Combine(DataFolder, name)) ? Path.Combine(DataFolder, name) : null;
 
@@ -127,7 +168,7 @@ internal static class QemuTools
     private static string? Find(string variable, string name, IEnumerable<string> folders, bool path)
     {
         var file = Exe(name);
-        if (Environment.GetEnvironmentVariable(variable) is { Length: > 0 } set)
+        if (variable.Length > 0 && Environment.GetEnvironmentVariable(variable) is { Length: > 0 } set)
         {
             var given = Directory.Exists(set) ? Path.Combine(set, file) : set;
             return File.Exists(given) ? Path.GetFullPath(given) : null;
@@ -138,6 +179,22 @@ internal static class QemuTools
                 .Concat(folders)
             : folders;
         return candidates.Select(folder => Path.Combine(folder.Trim('"'), file)).FirstOrDefault(File.Exists);
+    }
+
+    /// <summary>
+    /// <paramref name="name"/> as <see cref="Find"/> looks for it, except that a <paramref name="variable"/> naming another
+    /// program (Espressif's QEMU for the other architecture) means the folder that program is in.
+    /// </summary>
+    private static string? FindNextTo(string variable, string name, IEnumerable<string> folders)
+    {
+        if (Environment.GetEnvironmentVariable(variable) is { Length: > 0 } set)
+        {
+            var folder = Directory.Exists(set) ? set : Path.GetDirectoryName(Path.GetFullPath(set));
+            var given = folder is null ? null : Path.Combine(folder, Exe(name));
+            return given is not null && File.Exists(given) ? Path.GetFullPath(given) : null;
+        }
+
+        return Find("", name, folders, true);
     }
 
     private static string Exe(string name) => OperatingSystem.IsWindows() ? name + ".exe" : name;
@@ -171,6 +228,36 @@ internal static class QemuTools
         catch (System.ComponentModel.Win32Exception e)
         {
             return e.Message;
+        }
+    }
+}
+
+/// <summary>
+/// A test that runs programs ChipSharp builds for the ESP32-C6 in Espressif's QEMU for RISC-V (qemu-system-riscv32, the
+/// esp32c6 machine): skipped, with the reason, without it or without LLVM (the programs are C#, built with clang for
+/// riscv32), once per case, each case in a collection of its own.
+/// </summary>
+[XunitTestCaseDiscoverer("ChipSharp.Tests.Support.OwnCollectionTheoryDiscoverer", "ChipSharp.Tests")]
+public sealed class RiscvQemuTheoryAttribute : TheoryAttribute
+{
+    public RiscvQemuTheoryAttribute()
+    {
+        if ((QemuTools.MissingRiscvQemu.Value ?? ChipSharp.Tests.Pico.PicoTools.MissingLlvm.Value) is { } reason)
+        {
+            Skip = reason;
+        }
+    }
+}
+
+/// <summary>Like <see cref="RiscvQemuTheoryAttribute"/>, for a test without cases.</summary>
+[XunitTestCaseDiscoverer("ChipSharp.Tests.Support.OwnCollectionFactDiscoverer", "ChipSharp.Tests")]
+public sealed class RiscvQemuFactAttribute : FactAttribute
+{
+    public RiscvQemuFactAttribute()
+    {
+        if ((QemuTools.MissingRiscvQemu.Value ?? ChipSharp.Tests.Pico.PicoTools.MissingLlvm.Value) is { } reason)
+        {
+            Skip = reason;
         }
     }
 }

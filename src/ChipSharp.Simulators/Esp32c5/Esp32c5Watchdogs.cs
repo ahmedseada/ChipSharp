@@ -18,6 +18,7 @@ internal sealed class Esp32c5Mwdt
     private readonly SimulatedChip _chip;
     private readonly int _group;
     private readonly Func<uint> _clockConfiguration;
+    private readonly Func<uint, double>? _sourceHertz;
     private readonly Action<string> _reset;
     private readonly uint[] _config = new uint[6];
     private readonly uint[] _active = new uint[6];
@@ -26,12 +27,18 @@ internal sealed class Esp32c5Mwdt
     private int _stage;
     private long _stageStart;
 
-    /// <summary>The watchdog of timer group <paramref name="group"/>, as the ROM leaves it: MWDT0 in flash boot mode, MWDT1 off.</summary>
-    public Esp32c5Mwdt(SimulatedChip chip, int group, Func<uint> clockConfiguration, Action<string> reset)
+    /// <summary>
+    /// The watchdog of timer group <paramref name="group"/>, as the ROM leaves it: MWDT0 in flash boot mode, MWDT1 off. Its
+    /// clock is PCR's choice (<paramref name="clockConfiguration"/>'s bits 21-20), the C5's (1 RC_FAST, 2 PLL_F80M, else
+    /// XTAL) unless <paramref name="sourceHertz"/> says (the C6's).
+    /// </summary>
+    public Esp32c5Mwdt(SimulatedChip chip, int group, Func<uint> clockConfiguration, Action<string> reset,
+        Func<uint, double>? sourceHertz = null)
     {
         _chip = chip;
         _group = group;
         _clockConfiguration = clockConfiguration;
+        _sourceHertz = sourceHertz;
         _reset = reset;
         uint[] resets = [group == 0 ? 0x4C000u : 0x48000u, 0x10000, 0x18CBA80, 0x7FFFFFF, 0xFFFFF, 0xFFFFF];
         resets.CopyTo(_config, 0);
@@ -59,7 +66,8 @@ internal sealed class Esp32c5Mwdt
     {
         get
         {
-            double clock = ((_clockConfiguration() >> 20) & 3) switch
+            var select = (_clockConfiguration() >> 20) & 3;
+            double clock = _sourceHertz is not null ? _sourceHertz(select) : select switch
             {
                 1 => Esp32c5Map.RcFastHz,
                 2 => Esp32c5Map.Pll80Hz,

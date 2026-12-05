@@ -7,7 +7,7 @@ namespace ChipSharp.Tests.Qemu;
 
 /// <summary>
 /// The ESP32's peripherals (src/ChipSharp.Runtime.Esp32, wave 2) in Espressif's QEMU, as the check that is not chipsim's:
-/// QEMU's esp32 machine models UART0-2 (its -serial 0-2: <see cref="XtensaQemu"/> puts each on a socket), I2C0 and I2C1
+/// QEMU's esp32 machine models UART0-2 (its -serial 0-2: <see cref="EspQemu"/> puts each on a socket), I2C0 and I2C1
 /// (with a TMP105 temperature sensor at 0x48 on I2C0: hw/xtensa/esp32.c), SPI0-3 (nothing on SPI2's and SPI3's buses: a
 /// transfer completes and reads zeros) and the LEDC's registers (no output: a channel's duty becomes the brightness of an
 /// LED of QEMU's, which its trace event led_set_intensity logs in percent of the timer's resolution). It does not model the
@@ -72,7 +72,7 @@ public sealed class Esp32PeripheralQemuTests : IDisposable
             }
             """);
 
-        var run = await XtensaQemu.RunAsync(XtensaQemu.OptionsFor(QemuMachine.Esp32, elf) with
+        var run = await EspQemu.RunAsync(EspQemu.OptionsFor(QemuMachine.Esp32, elf) with
         {
             Milliseconds = 2000,
             Sends = [new QemuSend(1, "abc"u8.ToArray(), 20), new QemuSend(2, "xyz"u8.ToArray(), 20)],
@@ -111,7 +111,7 @@ public sealed class Esp32PeripheralQemuTests : IDisposable
             """);
         var folder = Path.Combine(_scratch, "qemu");
 
-        var run = await XtensaQemu.RunAsync(XtensaQemu.OptionsFor(QemuMachine.Esp32, elf) with
+        var run = await EspQemu.RunAsync(EspQemu.OptionsFor(QemuMachine.Esp32, elf) with
         {
             Folder = folder,
             Trace = ["tmp105_write", "i2c_send"],
@@ -143,7 +143,7 @@ public sealed class Esp32PeripheralQemuTests : IDisposable
             """);
         var folder = Path.Combine(_scratch, "qemu");
 
-        var run = await XtensaQemu.RunAsync(XtensaQemu.OptionsFor(QemuMachine.Esp32, elf) with
+        var run = await EspQemu.RunAsync(EspQemu.OptionsFor(QemuMachine.Esp32, elf) with
         {
             Folder = folder,
             Trace = ["led_set_intensity"],
@@ -190,7 +190,7 @@ public sealed class Esp32PeripheralQemuTests : IDisposable
             """);
         var folder = Path.Combine(_scratch, "qemu");
 
-        var run = await XtensaQemu.RunAsync(XtensaQemu.OptionsFor(QemuMachine.Esp32, elf) with
+        var run = await EspQemu.RunAsync(EspQemu.OptionsFor(QemuMachine.Esp32, elf) with
         {
             Folder = folder,
             Trace = ["memory_region_ops_write"],

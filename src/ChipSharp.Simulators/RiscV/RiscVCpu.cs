@@ -112,7 +112,7 @@ public sealed partial class RiscVCpu
 
     private readonly IRiscVBus _bus;
     private readonly Dictionary<int, uint> _otherCsrs = [];
-    private readonly bool _embedded, _multiply, _atomic, _zcb, _zcmp, _zcmt, _xwchc, _misalignedTraps, _qingKe;
+    private readonly bool _embedded, _multiply, _atomic, _zcb, _zcmp, _zcmt, _xwchc, _misalignedTraps, _qingKe, _plic;
     private uint _mstatus;
     private uint _mtvec;
     private uint _mcauseFields;
@@ -131,7 +131,8 @@ public sealed partial class RiscVCpu
         (_embedded, _multiply, _atomic, _zcb, _zcmp, _zcmt, _xwchc, _misalignedTraps) = (Core.Embedded, Core.Multiply,
             Core.Atomic, Core.Zcb, Core.Zcmp, Core.Zcmt, Core.Xwchc, Core.MisalignedAccessTraps);
         _qingKe = Core.Traps == RiscVTrapModel.QingKeV2;
-        _mtvec = _qingKe ? 0 : 3u;
+        _plic = Core.Traps == RiscVTrapModel.Plic;
+        _mtvec = _qingKe ? 0 : _plic ? 1u : 3u;
         _mstatus = _qingKe ? MstatusMpp : 0;
     }
 
@@ -194,13 +195,20 @@ public sealed partial class RiscVCpu
 
     /// <summary>
     /// mtvec: the base of the trap handler (64-byte aligned) and the mode, hardwired to 3 (CLIC); on the QingKe V2, the
-    /// base (bits 31:2) and MODE1 and MODE0 as written.
+    /// base (bits 31:2) and MODE1 and MODE0 as written; on the PLIC model the vector table's base (256-byte aligned) and the
+    /// mode hardwired to 1 (vectored).
     /// </summary>
     public uint Mtvec
     {
         get => _mtvec;
-        set => _mtvec = _qingKe ? value : (value & ~0x3Fu) | 3;
+        set => _mtvec = _qingKe ? value : _plic ? (value & ~0xFFu) | 1 : (value & ~0x3Fu) | 3;
     }
+
+    /// <summary>mie on the PLIC model: the mask of the 32 interrupt lines, bit n for line n (0 elsewhere: hardwired).</summary>
+    public uint Mie { get; set; }
+
+    /// <summary>What mip reads on the PLIC model: the lines pending (the chip's controller); null reads 0.</summary>
+    public Func<uint>? PendingLines { get; set; }
 
     /// <summary>mtvt: the base of the CLIC's vector table, 64-byte aligned.</summary>
     public uint Mtvt { get; set; }
@@ -210,10 +218,10 @@ public sealed partial class RiscVCpu
     /// <summary>mcause: INT, MINHV, MPP and MPIE (mstatus's), MPIL, the code.</summary>
     public uint Mcause
     {
-        get => _qingKe ? _mcauseFields : _mcauseFields | ((_mstatus & MstatusMpp) << 17) | ((_mstatus & MstatusMpie) << 20);
+        get => _qingKe || _plic ? _mcauseFields : _mcauseFields | ((_mstatus & MstatusMpp) << 17) | ((_mstatus & MstatusMpie) << 20);
         set
         {
-            if (_qingKe)
+            if (_qingKe || _plic)
             {
                 _mcauseFields = value; // the interrupt bit and the code, nothing more
                 return;
@@ -317,6 +325,22 @@ public sealed partial class RiscVCpu
 
         Pc = handler & ~1u;
         return 4;
+    }
+
+    /// <summary>
+    /// Takes interrupt line <paramref name="line"/> on the PLIC model (the chip's controller chose it): mepc, mcause
+    /// (0x80000000 | the line), mstatus (MPIE, MPP; MIE off); the next instruction is the vector table's entry for the
+    /// line, mtvec's base + 4 * line. Returns the cycles it took.
+    /// </summary>
+    public int TakeVectoredInterrupt(int line)
+    {
+        Waiting = false;
+        _reserved = false;
+        Mepc = Pc;
+        _mcauseFields = 0x80000000u | (uint)(line & 0x1F);
+        EnterMachineMode();
+        Pc = HandlerBase(string.Create(CultureInfo.InvariantCulture, $"interrupt line {line}")) + 4 * (uint)line;
+        return 3;
     }
 
     /// <summary>Reads a CSR as csrr does (machine mode), e.g. for a test; throws for one the core does not have.</summary>
@@ -663,11 +687,11 @@ public sealed partial class RiscVCpu
             throw Illegal(i); // a read-only CSR
         }
 
-        if (csr == Number.Mnxti && !_qingKe)
+        if (csr == Number.Mnxti && !_qingKe && !_plic)
         {
             X[rd] = Mnxt(op, operand, writes);
         }
-        else if (csr is Number.Mscratchcsw or Number.Mscratchcswl && op == 1 && !_qingKe)
+        else if (csr is Number.Mscratchcsw or Number.Mscratchcswl && op == 1 && !_qingKe && !_plic)
         {
             X[rd] = ScratchSwap(csr, operand);
         }
@@ -708,6 +732,19 @@ public sealed partial class RiscVCpu
                 return _mstatus;
             case Number.Misa:
                 return MisaValue;
+            case Number.Mie when _plic:
+                if (write)
+                {
+                    Mie = value;
+                    InterruptStateChanged?.Invoke();
+                }
+
+                return Mie;
+            case Number.Mip when _plic:
+                return PendingLines?.Invoke() ?? 0; // read only: the controller's lines
+            case Number.Mtvt or Number.Mintthresh or Number.Mintstatus or Number.Mscratchcsw or Number.Mscratchcswl
+                or Number.Mclicbase or Number.Mnxti when _plic:
+                return null; // the CLIC's, which this core does not have
             case Number.Mideleg or Number.Mie or Number.Mip:
                 return 0; // hardwired: only the CLIC mode is there
             case Number.Mtvec:
@@ -892,7 +929,7 @@ public sealed partial class RiscVCpu
         var mpie = (_mstatus & MstatusMpie) != 0;
         Privilege = (_mstatus & MstatusMpp) != 0 ? RiscVPrivilege.Machine : RiscVPrivilege.User;
         _mstatus = (_mstatus & ~(MstatusMie | MstatusMpp)) | (mpie ? MstatusMie : 0) | MstatusMpie;
-        InterruptLevel = (int)(_mcauseFields >> 16) & 0xFF;
+        InterruptLevel = _plic ? 0 : (int)(_mcauseFields >> 16) & 0xFF;
         _reserved = false;
         InterruptStateChanged?.Invoke();
     }
@@ -917,7 +954,7 @@ public sealed partial class RiscVCpu
         _reserved = false;
         Mepc = pc;
         Mtval = value;
-        _mcauseFields = ((uint)(InterruptLevel & 0xFF) << 16) | (uint)cause; // MPIL: the level, which stays
+        _mcauseFields = _plic ? (uint)cause : ((uint)(InterruptLevel & 0xFF) << 16) | (uint)cause; // MPIL: the level, which stays
         EnterMachineMode();
         Pc = HandlerBase(LastException);
         return 3;
@@ -926,7 +963,7 @@ public sealed partial class RiscVCpu
     /// <summary>mtvec's base, where a trap goes; with none set up (0), the run stops with <paramref name="what"/>.</summary>
     private uint HandlerBase(string what)
     {
-        var handler = _mtvec & ~0x3Fu;
+        var handler = _mtvec & (_plic ? ~0xFFu : ~0x3Fu);
         return handler != 0
             ? handler
             : throw new ProgramFault($"the program caused {what}, and has no trap handler (mtvec 0x{_mtvec:x8})");

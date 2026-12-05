@@ -14,9 +14,13 @@ namespace ChipSharp.Simulators.Esp32c5;
 /// (the TX FIFO holds fewer than TXFIFO_EMPTY_THRHD), RXFIFO_OVF, RXFIFO_TOUT (with RX_TOUT_EN, the RX line idle for
 /// RX_TOUT_THRHD bit times with bytes in the FIFO) and TX_DONE; INT_ST is the interrupt source UART0 (47). The baud rate
 /// is printed when a byte goes out or comes in at another than the last printed ("UART0 baud 115200"). After reset (and the ROM, which prints at 115200) the
-/// clock is XTAL and the divider 416 + 11/16.
+/// clock is XTAL and the divider 416 + 11/16. The ESP32-C6's UART0 is the same, register for register (its SVD names the
+/// _SYNC registers without _SYNC, at the same offsets), but for its clock's choice (<paramref name="sourceHertz"/>: the C6's
+/// SCLK_SEL 1 PLL_F80M, 2 RC_FAST, 3 XTAL).
 /// </summary>
-internal sealed class Esp32c5Uart(SimulatedChip chip, string name, Func<uint> clockConfiguration) : ISerialInput
+/// <param name="sourceHertz">The function clock's source for PCR's SCLK_SEL (0-3); the C5's (0 XTAL, 1 RC_FAST, 2 PLL_F80M) when null.</param>
+internal sealed class Esp32c5Uart(SimulatedChip chip, string name, Func<uint> clockConfiguration, Func<uint, double>? sourceHertz = null)
+    : ISerialInput
 {
     private const int FifoSize = 128;
     private const uint RxFull = 1 << 0, TxEmpty = 1 << 1, RxOverflow = 1 << 4, RxTimeout = 1 << 8, TxDone = 1 << 14;
@@ -73,7 +77,8 @@ internal sealed class Esp32c5Uart(SimulatedChip chip, string name, Func<uint> cl
                 return 0;
             }
 
-            double source = ((conf >> 20) & 3) switch
+            var select = (conf >> 20) & 3;
+            double source = sourceHertz is not null ? sourceHertz(select) : select switch
             {
                 0 => Esp32c5Map.XtalHz,
                 1 => Esp32c5Map.RcFastHz,

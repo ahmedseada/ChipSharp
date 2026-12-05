@@ -9,7 +9,7 @@ using ChipSharp.Tests.Support;
 namespace ChipSharp.Tests.Qemu;
 
 /// <summary>
-/// The ESP32's runtime (src/ChipSharp.Runtime.Esp32) in Espressif's QEMU (<see cref="XtensaQemu"/>), whose esp32 machine
+/// The ESP32's runtime (src/ChipSharp.Runtime.Esp32) in Espressif's QEMU (<see cref="EspQemu"/>), whose esp32 machine
 /// boots the chip's own ROM: C# programs built for esp32-devkitc as <c>chipsharp build</c> builds them, their ROM-direct
 /// image (Name.rom.bin) at the ROM's 0x1000 or their app (Name.bin) at 0x10000 behind a prebuilt ESP-IDF bootloader, in
 /// the DevKitC's 4 MB of flash. QEMU models what the timing needs (the CPU's clock source in RTC_CNTL_CLK_CONF, which
@@ -79,7 +79,7 @@ public sealed class Esp32RuntimeQemuTests : IDisposable
 
         var program = Build(TimingProgram, "Timing");
         var folder = Path.Combine(_scratch, "qemu");
-        var run = await XtensaQemu.RunAsync(new QemuOptions
+        var run = await EspQemu.RunAsync(new QemuOptions
         {
             Machine = QemuMachine.Esp32,
             Flash = route == "rom" ? program.Rom : Flash(program.App, IdfBootloader.Named(route)),
@@ -141,7 +141,7 @@ public sealed class Esp32RuntimeQemuTests : IDisposable
         var program = Build(source, "Events");
 
         // the ROM boots it, as the board does; the line comes 50 ms after the start, while Console.ReadLine sleeps
-        var run = await XtensaQemu.RunAsync(new QemuOptions
+        var run = await EspQemu.RunAsync(new QemuOptions
         {
             Machine = QemuMachine.Esp32,
             Flash = program.Rom,
@@ -181,7 +181,7 @@ public sealed class Esp32RuntimeQemuTests : IDisposable
         var program = Build(source, "Pins");
         var folder = Path.Combine(_scratch, "qemu");
 
-        var run = await XtensaQemu.RunAsync(XtensaQemu.OptionsFor(QemuMachine.Esp32, program.Elf) with
+        var run = await EspQemu.RunAsync(EspQemu.OptionsFor(QemuMachine.Esp32, program.Elf) with
         {
             Folder = folder,
             Trace = ["memory_region_ops_write"],

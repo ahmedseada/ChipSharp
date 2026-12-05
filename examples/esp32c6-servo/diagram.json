@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "author": "ChipSharp",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-c6-devkitc-1",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {
+        "serialInterface": "USB_SERIAL_JTAG"
+      }
+    },
+    {
+      "type": "wokwi-servo",
+      "id": "servo",
+      "top": 60,
+      "left": 170,
+      "attrs": {}
+    }
+  ],
+  "connections": [
+    [
+      "esp:18",
+      "servo:PWM",
+      "orange",
+      []
+    ],
+    [
+      "esp:5V",
+      "servo:V+",
+      "red",
+      []
+    ],
+    [
+      "servo:GND",
+      "esp:GND.3",
+      "black",
+      []
+    ]
+  ],
+  "dependencies": {}
+}

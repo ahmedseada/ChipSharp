@@ -13,7 +13,7 @@ namespace ChipSharp.Tests.EspImages;
 /// The tools the tests of the ESP32's and the ESP32-S3's images use, as this machine has them (found as
 /// <see cref="QemuTools"/> finds them): Espressif's clang with the Xtensa target and its ld.lld, which build tiny test
 /// programs from assembly, and Espressif's QEMU, whose ESP32 and ESP32-S3 machines boot a whole flash image with the chips'
-/// own ROMs (<see cref="XtensaQemu"/> runs it). Each is null when missing, and the attributes below skip their tests then,
+/// own ROMs (<see cref="EspQemu"/> runs it). Each is null when missing, and the attributes below skip their tests then,
 /// with the reason.
 /// </summary>
 internal static class XtensaImageTools
@@ -46,12 +46,12 @@ internal static class XtensaImageTools
 
     /// <summary>
     /// Boots <paramref name="flash"/> in QEMU's machine for the chip (esp32, esp32s3) until UART0 has said one of
-    /// <paramref name="until"/> (30 s at most), and returns what it said: a run of <see cref="XtensaQemu"/> without an ELF
+    /// <paramref name="until"/> (30 s at most), and returns what it said: a run of <see cref="EspQemu"/> without an ELF
     /// (the ROM, ESP-IDF's bootloader and its app are all the program), on the wall clock's time as on the chip's.
     /// </summary>
     public static string Boot(string chip, string flash, params string[] until)
     {
-        var run = Task.Run(() => XtensaQemu.RunAsync(new QemuOptions
+        var run = Task.Run(() => EspQemu.RunAsync(new QemuOptions
         {
             Machine = QemuMachine.Get(chip),
             Flash = flash,

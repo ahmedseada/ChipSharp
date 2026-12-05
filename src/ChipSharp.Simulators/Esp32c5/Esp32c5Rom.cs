@@ -18,10 +18,33 @@ namespace ChipSharp.Simulators.Esp32c5;
 /// 256-byte page) and esp_rom_spiflash_read (the same), each returning 0 (ESP_ROM_SPIFLASH_RESULT_OK) or 1 (_ERR: an
 /// address past the flash, a sector erased or a write not unlocked first) and printing what it erased and wrote
 /// ("flash: erased 4096 bytes at 0x00100000"). Each returns to ra. A call of any other ROM address stops the run as a
-/// failure, saying which.
+/// failure, saying which. The ESP32-C6's ROM has the same functions at its own addresses (<see cref="Esp32c6Functions"/>).
 /// </summary>
-internal sealed class Esp32c5Rom(Esp32c5Chip chip)
+/// <param name="functions">The ROM's functions by address: the C5's (<see cref="Names"/>) when null.</param>
+internal sealed class Esp32c5Rom(IEspRomChip chip, IReadOnlyDictionary<uint, string>? functions = null)
 {
+    /// <summary>
+    /// The ESP32-C6's ROM functions, at their addresses in components/esp_rom/esp32c6/ld/esp32c6.rom.ld (v6.1.1):
+    /// rtc_get_reset_reason 0x18, ets_printf 0x28, ets_install_putc1 0x2c, ets_install_putc2 0x30,
+    /// ets_install_uart_printf 0x34, ets_install_usb_printf 0x38, ets_delay_us 0x40, ets_get_cpu_frequency 0x44,
+    /// ets_update_cpu_frequency 0x48, uart_tx_one_char 0x58, uart_tx_flush 0x74, software_reset 0x90, software_reset_cpu
+    /// 0x94, the SPI flash's _esp_rom_spiflash_erase_sector 0x128, _write 0x130, _read 0x134 (the ROM's internal ones,
+    /// which ESP-IDF wraps) and esp_rom_spiflash_unlock 0x154, and esp32c6.rom.libc.ld's memset 0x4a8 and strlen 0x4c8.
+    /// </summary>
+    public static IReadOnlyDictionary<uint, string> Esp32c6Functions { get; } = new Dictionary<uint, string>
+    {
+        [0x4000_0018] = "rtc_get_reset_reason", [0x4000_0028] = "ets_printf", [0x4000_002C] = "ets_install_putc1",
+        [0x4000_0030] = "ets_install_putc2", [0x4000_0034] = "ets_install_uart_printf",
+        [0x4000_0038] = "ets_install_usb_printf", [0x4000_0040] = "ets_delay_us", [0x4000_0044] = "ets_get_cpu_frequency",
+        [0x4000_0048] = "ets_update_cpu_frequency", [0x4000_0058] = "uart_tx_one_char", [0x4000_0074] = "uart_tx_flush",
+        [0x4000_0090] = "software_reset", [0x4000_0094] = "software_reset_cpu",
+        [0x4000_0128] = "esp_rom_spiflash_erase_sector", [0x4000_0130] = "esp_rom_spiflash_write",
+        [0x4000_0134] = "esp_rom_spiflash_read", [0x4000_0154] = "esp_rom_spiflash_unlock", [0x4000_04A8] = "memset",
+        [0x4000_04C8] = "strlen",
+    };
+
+    private readonly IReadOnlyDictionary<uint, string> _functions = functions ?? Functions;
+
     private static readonly Dictionary<uint, string> Functions = new()
     {
         [0x4000_0018] = "rtc_get_reset_reason", [0x4000_0024] = "ets_printf", [0x4000_0028] = "ets_install_putc1",
@@ -61,7 +84,7 @@ internal sealed class Esp32c5Rom(Esp32c5Chip chip)
     {
         var a0 = cpu.X[10];
         var cycles = 20;
-        switch (Functions.GetValueOrDefault(address))
+        switch (_functions.GetValueOrDefault(address))
         {
             case "rtc_get_reset_reason":
                 cpu.X[10] = 1;
@@ -106,7 +129,7 @@ internal sealed class Esp32c5Rom(Esp32c5Chip chip)
                 break;
             case "software_reset" or "software_reset_cpu":
                 throw new ProgramFault(string.Create(CultureInfo.InvariantCulture,
-                    $"the program reset the chip ({Functions[address]} in the ROM, called from 0x{cpu.X[1] - 4:x8}): it would start again"));
+                    $"the program reset the chip ({_functions[address]} in the ROM, called from 0x{cpu.X[1] - 4:x8}): it would start again"));
             case "memset":
                 for (uint i = 0; i < cpu.X[12]; i++)
                 {
@@ -131,7 +154,7 @@ internal sealed class Esp32c5Rom(Esp32c5Chip chip)
 
                 break;
             case "esp_rom_spiflash_write" or "esp_rom_spiflash_read":
-                cycles += SpiFlashTransfer(Functions[address] == "esp_rom_spiflash_write", a0, cpu.X[11], cpu.X[12], cpu);
+                cycles += SpiFlashTransfer(_functions[address] == "esp_rom_spiflash_write", a0, cpu.X[11], cpu.X[12], cpu);
                 break;
             case "strlen":
                 uint length = 0;
@@ -146,7 +169,7 @@ internal sealed class Esp32c5Rom(Esp32c5Chip chip)
             default:
                 throw new ProgramFault(string.Create(CultureInfo.InvariantCulture,
                     $"the program called the ROM at 0x{address:x8} (from 0x{cpu.X[1]:x8}), which the simulator does not " +
-                    $"have: it has {string.Join(", ", Functions.Values)}{(cpu.LastException is { } trap ? $"; before, it caused {trap}" : "")}"));
+                    $"have: it has {string.Join(", ", _functions.Values)}{(cpu.LastException is { } trap ? $"; before, it caused {trap}" : "")}"));
         }
 
         cpu.Pc = cpu.X[1] & ~1u;
@@ -261,4 +284,28 @@ internal sealed class Esp32c5Rom(Esp32c5Chip chip)
 
         return Encoding.Latin1.GetString([.. bytes]);
     }
+}
+
+/// <summary>What the ROM's functions (<see cref="Esp32c5Rom"/>) need of the chip they run on: the ESP32-C5's or the ESP32-C6's.</summary>
+internal interface IEspRomChip
+{
+    long Ticks { get; }
+
+    /// <summary>The CPU's clock, in hertz.</summary>
+    long CpuHertz { get; }
+
+    /// <summary>The tick UART0 will have sent what it holds, or long.MaxValue when it sends nothing.</summary>
+    long UartIdleTick { get; }
+
+    /// <summary>The ticks to the next event, at least 1: how long a wait in the ROM may last.</summary>
+    long TicksToDeadline { get; }
+
+    /// <summary>A byte the ROM's console functions write: to UART0's TX FIFO.</summary>
+    void RomPutChar(byte value);
+
+    uint Read(uint address, int size);
+
+    void Write(uint address, int size, uint value);
+
+    void Print(string text);
 }

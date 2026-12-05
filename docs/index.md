@@ -17,6 +17,7 @@ What ChipSharp is, the status of each chip and the quick start are in the [READM
 - [PFS154](targets/pfs154.md) (`pfs154-bare`): the runtime and the examples
 - [STM8S103](targets/stm8s103.md) (`stm8s103-board`): the board and the examples
 - [ESP32-C5](targets/esp32c5.md) (`esp32c5-devkitc`): the chip, its examples and limits
+- [ESP32-C6](targets/esp32c6.md) (`esp32c6-supermini`): the chip, its examples and limits; not yet tried on a real board
 - [ESP32 and ESP32-S3 (Xtensa)](targets/esp32-esp32s3.md): what the two chips share: setting up, build, simulate and flash, the two images, Xtensa, what runs, chipsim, limits
 - [ESP32](targets/esp32.md) (`esp32-devkitc`): the runtime, the peripherals and the examples
 - [ESP32-S3](targets/esp32s3.md) (`esp32s3-devkitc`): the runtime, the peripherals and the examples

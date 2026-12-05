@@ -99,7 +99,7 @@ allow for both. Its TWI takes no time on the bus: the I2C transfers' timing is t
 
 The Xtensa chips' CPU, ROM, boot and UARTs are checked in a simulator ChipSharp did not write: Espressif's QEMU
 (`qemu-system-xtensa`, machines `esp32` and `esp32s3`, with the chips' ROM images; `CHIPSHARP_ESP_QEMU`, the PATH or
-`D:\Tools\esp-qemu\qemu\bin`), run by `tests/ChipSharp.Tests/Qemu/XtensaQemu.cs` (`-Area qemu` runs its tests and every
+`D:\Tools\esp-qemu\qemu\bin`), run by `tests/ChipSharp.Tests/Qemu/EspQemu.cs` (`-Area qemu` runs its tests and every
 test that runs in it). The tests' own programs are C built with esp-clang (`CHIPSHARP_ESP_CLANG` or
 `D:\Tools\esp-clang\esp-clang\bin`); without QEMU or esp-clang they are skipped, saying why.
 

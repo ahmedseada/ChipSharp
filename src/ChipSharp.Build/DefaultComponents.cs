@@ -24,6 +24,7 @@ using ChipSharp.Runtime.Avr;
 using ChipSharp.Runtime.Ch32v003;
 using ChipSharp.Runtime.Esp32;
 using ChipSharp.Runtime.Esp32c5;
+using ChipSharp.Runtime.Esp32c6;
 using ChipSharp.Runtime.Esp32s3;
 using ChipSharp.Runtime.Esp8266;
 using ChipSharp.Runtime.Pdk14;
@@ -93,6 +94,7 @@ public static class DefaultComponents
             .Register(new Attiny85Runtime())        // runtime "attiny85": the ATtiny85 and the Digispark, on the runtime "avr"
             .Register(new Riscv32Runtime())         // runtime "riscv32": any 32-bit RISC-V chip (RV32, machine mode)
             .Register(new Esp32c5Runtime())         // runtime "esp32c5": the ESP32-C5-DevKitC-1, on the runtime "riscv32"
+            .Register(new Esp32c6Runtime())         // runtime "esp32c6": the ESP32-C6 SuperMini, on the runtime "riscv32"
             .Register(Riscv32Runtime.Embedded())    // runtime "riscv32e": any RV32E chip (16 registers, no M)
             .Register(new Ch32v003Runtime())        // runtime "ch32v003": WCH's CH32V003 evaluation board, on "riscv32e"
             .Register(new XtensaRuntime())          // runtime "xtensa": any Xtensa chip with the windowed ABI (LX6, LX7)

@@ -6,15 +6,16 @@ namespace ChipSharp.Tests.Conformance;
 
 /// <summary>
 /// The ESP32-DevKitC (esp32-devkitc) and the ESP32-S3-DevKitC-1 (esp32s3-devkitc) a second time, in Espressif's QEMU
-/// (<see cref="XtensaQemu"/>): the simulator of their CPU, ROM, boot and UARTs that ChipSharp did not write, next to
+/// (<see cref="EspQemu"/>): the simulator of their CPU, ROM, boot and UARTs that ChipSharp did not write, next to
 /// chipsim's (<see cref="EspXtensaChipSimulator"/>, whose pins and tolerances these are). Its cases are named
 /// "esp32-devkitc+qemu" and "esp32s3-devkitc+qemu", and are only those that see the console alone: QEMU models no GPIO (a
 /// pin's level reads 0, its changes are seen nowhere), nor the ADCs, PWM outputs or the devices the suite puts on the buses.
-/// The build's ELF runs as QEMU loads it, or its flash image as the ROM boots it (<see cref="XtensaQemu.OptionsFor"/>);
+/// The build's ELF runs as QEMU loads it, or its flash image as the ROM boots it (<see cref="EspQemu.OptionsFor"/>);
 /// UART0 is serial port 0 and the console, UART1 and UART2 ports 1 and 2. The S3's USB Serial/JTAG is a stub in QEMU that
 /// reads 0, but the S3's console is on UART0 too (wave 1: both of the board's Micro-USB ports), so QEMU runs its console cases
-/// there, as chipsim runs them on the USB port (its port 1). Skipped, saying why, until the board's runtime implements
-/// the hardware contract.
+/// there, as chipsim runs them on the USB port (its port 1). The ESP32-C6 SuperMini (esp32c6-supermini+qemu, Espressif's
+/// QEMU for RISC-V) has its console on its USB Serial/JTAG port, -serial 2, which QEMU models for output only: it runs the
+/// case that writes. Skipped, saying why, until the board's runtime implements the hardware contract.
 /// </summary>
 internal sealed class QemuChipSimulator(QemuMachine machine, ChipSimulator chipsim) : ChipSimulator(machine.Target)
 {
@@ -29,15 +30,22 @@ internal sealed class QemuChipSimulator(QemuMachine machine, ChipSimulator chips
 
     public override string CaseName => Target + "+qemu";
 
-    public override bool Runs(string test) => ConsoleCases.Contains(test);
+    public override bool Runs(string test) => Machine.Architecture == QemuArchitecture.RiscV32
+        ? test == nameof(SerialConformanceTests.Console_writes_text_numbers_chars_bools_and_floats_as_dotnet_with_its_line_endings)
+        : ConsoleCases.Contains(test);
 
-    public override string? Missing => XtensaTargets.Missing(Target);
+    public override string? Missing => Machine.Architecture == QemuArchitecture.RiscV32
+        ? QemuTools.MissingRiscvQemu.Value ?? chipsim.Missing
+        : XtensaTargets.Missing(Target);
 
     public override string? MissingFor(string test, IReadOnlyList<string> needs) =>
         Missing ?? (!Runs(test) ? $"QEMU models no GPIO, ADC, PWM or bus devices of the {Machine.Name}: this case is chipsim's." : null);
 
-    /// <summary>The console's port in QEMU: UART0 (the S3's console is on its USB port too, which QEMU does not model).</summary>
-    public override int ConsolePort => 0;
+    /// <summary>
+    /// The console's port in QEMU: UART0 (the S3's console is on its USB port too, which QEMU does not model); the C6's USB
+    /// Serial/JTAG port, -serial 2.
+    /// </summary>
+    public override int ConsolePort => Machine.ConsoleSerial;
 
     public override ChipPins Pins => chipsim.Pins;
 
@@ -65,7 +73,7 @@ internal sealed class QemuChipSimulator(QemuMachine machine, ChipSimulator chips
             throw new NotSupportedException("QEMU models no GPIO, ADC or bus devices: only serial input reaches its chips.");
         }
 
-        var run = await XtensaQemu.RunAsync(XtensaQemu.OptionsFor(Machine, image) with
+        var run = await EspQemu.RunAsync(EspQemu.OptionsFor(Machine, image) with
         {
             Milliseconds = stimulus.Milliseconds,
             Sends = [.. stimulus.Sends.Select(send => new QemuSend(send.Port, send.Bytes, send.AtMilliseconds))],
@@ -79,7 +87,7 @@ internal sealed class QemuChipSimulator(QemuMachine machine, ChipSimulator chips
                 _ => ChipStop.Failed,
             },
             Pins = [],
-            Serial = Enumerable.Range(0, XtensaQemu.UartCount).ToDictionary(uart => uart, run.UartOf),
+            Serial = Enumerable.Range(0, EspQemu.UartCount).ToDictionary(uart => uart, run.UartOf),
             BaudRates = new Dictionary<int, IReadOnlyList<int>>(),
             Bus = [],
             Pwm = [],

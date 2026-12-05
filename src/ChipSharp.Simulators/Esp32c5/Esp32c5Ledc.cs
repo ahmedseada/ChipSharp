@@ -15,6 +15,9 @@ internal sealed record LedcLayout(int Channels, uint BitsMask, int DividerShift,
     /// <summary>The ESP32-C5's LEDC.</summary>
     public static LedcLayout Esp32c5 { get; } = new(6, 0x1F, 5, 23, 24, 26, 0x1FFFFFF, 20, false, "ESP32-C5");
 
+    /// <summary>The ESP32-C6's LEDC: the C5's timers, channels and 20 bits (soc_caps.h SOC_LEDC_TIMER_BIT_WIDTH 20, 6 channels).</summary>
+    public static LedcLayout Esp32c6 { get; } = new(6, 0x1F, 5, 23, 24, 26, 0x1FFFFFF, 20, false, "ESP32-C6");
+
     /// <summary>The ESP32-S3's LEDC.</summary>
     public static LedcLayout Esp32s3 { get; } = new(8, 0xF, 4, 22, 23, 25, 0x7FFFF, 14, true, "ESP32-S3");
 }

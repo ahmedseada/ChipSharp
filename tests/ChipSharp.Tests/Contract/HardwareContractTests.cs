@@ -10,6 +10,7 @@ using ChipSharp.Runtime.Atmega328p;
 using ChipSharp.Runtime.Ch32v003;
 using ChipSharp.Runtime.Esp32;
 using ChipSharp.Runtime.Esp32c5;
+using ChipSharp.Runtime.Esp32c6;
 using ChipSharp.Runtime.Esp32s3;
 using ChipSharp.Runtime.Pfs154;
 using ChipSharp.Runtime.Rp2040;
@@ -164,7 +165,7 @@ public sealed partial class HardwareContractTests : IDisposable
         // Wi-Fi: no chip's (each says "wifi": false, the ESP32s' and the Pico W's radios too), the PC's only; the
         // interpreter has none of it (its stable list stays as it was)
         string[] chips = ["pico", "pico-w", "uno", "nano", "pfs154-bare", "stm8s103-board", "esp32c5-devkitc",
-            "esp32s3-devkitc", "esp32-devkitc", "ch32v003-evt"];
+            "esp32s3-devkitc", "esp32-devkitc", "ch32v003-evt", "esp32c6-supermini"];
         Assert.All(chips, name => Assert.DoesNotContain("Wi-Fi", Sections(Targets.Load(name))));
         var wifi = HardwareContract.For(Targets.Load("host")).Where(f => f.Section == "Wi-Fi").ToList();
         Assert.Equal(["ChipSharp_Runtime_WifiConnect", "ChipSharp_Runtime_WifiConnected", "ChipSharp_Runtime_WifiAddress",
@@ -182,6 +183,7 @@ public sealed partial class HardwareContractTests : IDisposable
     [InlineData("esp32s3-devkitc")]
     [InlineData("ch32v003-evt")]
     [InlineData("esp32-devkitc")]
+    [InlineData("esp32c6-supermini")]
     public void A_chip_runtime_ships_the_header_and_each_C_file_that_defines_a_function_of_the_contract_includes_it(
         string name)
     {
@@ -497,6 +499,7 @@ public sealed partial class HardwareContractTests : IDisposable
             "pfs154" => new Pfs154Runtime(),
             "stm8s103f3" => new Stm8s103Runtime(),
             "esp32c5" => new Esp32c5Runtime(),
+            "esp32c6" => new Esp32c6Runtime(),
             "esp32" => new Esp32Runtime(),
             "esp32s3" => new Esp32s3Runtime(),
             "ch32v003" => new Ch32v003Runtime(),

@@ -1,0 +1,107 @@
+{
+  // ChipSharp's description of the Espressif ESP32-C6 (src/ChipSharp.Chips reads it; the tests make its C headers,
+  // src/ChipSharp.Chips/Generated/esp32c6_*.h, from it). The peripherals, registers, fields and interrupt sources are
+  // Espressif's SVD file (svd/esp32c6.svd: Espressif's "ESP32-C6" SVD, version 11, Apache-2.0, from Espressif's own
+  // repository, github.com/espressif/svd, svd/esp32c6.svd, commit be20aa1); this file adds what the SVD does not say: the
+  // memory, PLIC_MX (the core's own interrupt controller, which the SVD leaves out), the pins and their IO MUX functions,
+  // the GPIO port, and the constants the start-up and the runtime need. The facts and their sources are in the target
+  // file, targets/chip/esp32c6.json.
+  "name": "esp32c6",
+  "svd": "svd/esp32c6.svd",
+  "description": "ESP32-C6: RV32IMAC at up to 160 MHz, 512 KB SRAM, Wi-Fi 6 (2.4 GHz), Bluetooth LE, 802.15.4",
+  "cpu": "rv32imac",
+  // the SVD's interrupts are the interrupt matrix's 77 sources (soc/interrupts.h, ETS_*_INTR_SOURCE, 0 to 76), each
+  // routed to one of the CPU's 32 interrupt lines by its INTERRUPT_CORE0_<SOURCE>_INTR_MAP register, base + 4 * source
+  // (ESP-IDF's interrupt_plic_ll_route; the SVD has them at those addresses, unlike the C5's)
+  "interruptMatrix": true,
+  "memory": {
+    // soc.h; ESP-IDF's bootloader.memory.ld.in for the ROM's part of SRAM while it boots
+    "rom": { "origin": "0x40000000", "size": "0x50000", "access": "rx", "description": "the boot ROM (SOC_IROM_MASK_LOW-HIGH)" },
+    "sram": { "origin": "0x40800000", "size": "512K", "access": "rwx",
+      "description": "HP SRAM, instructions and data at the same addresses; from 0x4087c610 on the ROM's stack, .bss and .data while it boots" },
+    "lpram": { "origin": "0x50000000", "size": "16K", "access": "rwx", "description": "LP SRAM" },
+    "flash": { "origin": "0x42000000", "size": "16M", "access": "rx", "description": "flash through the cache and its MMU, instructions and data at the same addresses (not used)" }
+  },
+  "peripherals": {
+    // ---- PLIC_MX (ESP-IDF soc/esp32c6/register/soc/plic_reg.h, reg_base.h DR_REG_PLIC_MX_BASE 0x20001000): Espressif's
+    // own per-line controller of the CPU's 32 interrupt lines in machine mode, not a standard RISC-V PLIC (no claim or
+    // complete). A line interrupts when its ENABLE bit is set and its priority is at least THRESH (interrupt_plic.h: "all
+    // interrupt priority levels strictly less than the threshold level are masked"), and mstatus.MIE is on. Lines 3, 4
+    // and 7 are the core's CLINT and 6 is "permanently disabled" (esp_cpu_intr.c for the C6), 0 is not a line
+    "PLIC_MX": {
+      "base": "0x20001000",
+      "description": "The CPU's interrupt lines in machine mode: enable, type, priority and threshold",
+      "width": 32,
+      "registers": {
+        "INT_ENABLE": { "offset": 0, "reset": 0, "description": "bit n: line n is enabled (PLIC_MXINT_ENABLE_REG)" },
+        "INT_TYPE": { "offset": 4, "reset": 0, "description": "bit n: line n is edge-triggered (1) or level (0) (PLIC_MXINT_TYPE_REG)" },
+        "INT_CLEAR": { "offset": 8, "reset": 0, "description": "bit n: clears line n's edge (PLIC_MXINT_CLEAR_REG)" },
+        "EIP_STATUS": { "offset": "0xc", "access": "read-only", "description": "bit n: line n is pending (PLIC_EMIP_STATUS_REG)" },
+        "INT_PRI%s": { "offset": "0x10", "dim": 32, "dimIncrement": 4, "reset": 0, "description": "line n's priority (PLIC_MXINTn_PRI_REG)", "fields": {
+          "PRI": { "bits": "3:0", "description": "the priority, 1 (lowest) to 15; 0 never interrupts" } } },
+        "INT_THRESH": { "offset": "0x90", "reset": 0, "description": "PLIC_MXINT_THRESH_REG", "fields": {
+          "THRESH": { "bits": "7:0", "description": "a line whose priority is below this does not interrupt" } } }
+      }
+    }
+  },
+  // the GPIO matrix connects a peripheral to any GPIO; the IO MUX also gives each pin the functions below directly
+  // (ESP-IDF soc/esp32c6 register/soc/io_mux_reg.h, FUNC_*: function 1 is the plain GPIO, PIN_FUNC_GPIO), and GPIO 12
+  // and 13 are the USB Serial/JTAG's D- and D+ (io_mux_reg.h USB_INT_PHY0_DM_GPIO_NUM, _DP_). SOC_GPIO_PIN_COUNT 31:
+  // GPIO 0 to 30, bit n of the GPIO registers (the QFN32 package of the C6FH4 brings out 22 of them: the datasheet's
+  // Table 2-2; the board's file has its pins)
+  "ports": {
+    "GPIO": {
+      "registers": {
+        "out": "GPIO_OUT", "set": "GPIO_OUT_W1TS", "clear": "GPIO_OUT_W1TC",
+        "direction": "GPIO_ENABLE", "directionSet": "GPIO_ENABLE_W1TS", "directionClear": "GPIO_ENABLE_W1TC",
+        "in": "GPIO_IN"
+      }
+    }
+  },
+  "pins": {
+    "GPIO0": { "number": 0, "port": "GPIO", "bit": 0, "functions": ["XTAL_32K_P"] },
+    "GPIO1": { "number": 1, "port": "GPIO", "bit": 1, "functions": ["XTAL_32K_N"] },
+    "GPIO2": { "number": 2, "port": "GPIO", "bit": 2, "functions": ["FSPIQ"] },
+    "GPIO3": { "number": 3, "port": "GPIO", "bit": 3 },
+    "GPIO4": { "number": 4, "port": "GPIO", "bit": 4, "functions": ["MTMS", "FSPIHD"] },
+    "GPIO5": { "number": 5, "port": "GPIO", "bit": 5, "functions": ["MTDI", "FSPIWP"] },
+    "GPIO6": { "number": 6, "port": "GPIO", "bit": 6, "functions": ["MTCK", "FSPICLK"] },
+    "GPIO7": { "number": 7, "port": "GPIO", "bit": 7, "functions": ["MTDO", "FSPID"] },
+    "GPIO8": { "number": 8, "port": "GPIO", "bit": 8 },
+    "GPIO9": { "number": 9, "port": "GPIO", "bit": 9 },
+    "GPIO10": { "number": 10, "port": "GPIO", "bit": 10 },
+    "GPIO11": { "number": 11, "port": "GPIO", "bit": 11 },
+    "GPIO12": { "number": 12, "port": "GPIO", "bit": 12, "functions": ["USB_DM"] },
+    "GPIO13": { "number": 13, "port": "GPIO", "bit": 13, "functions": ["USB_DP"] },
+    "GPIO14": { "number": 14, "port": "GPIO", "bit": 14 },
+    "GPIO15": { "number": 15, "port": "GPIO", "bit": 15 },
+    "GPIO16": { "number": 16, "port": "GPIO", "bit": 16, "functions": ["U0TXD", "FSPICS0"] },
+    "GPIO17": { "number": 17, "port": "GPIO", "bit": 17, "functions": ["U0RXD", "FSPICS1"] },
+    "GPIO18": { "number": 18, "port": "GPIO", "bit": 18, "functions": ["SDIO_CMD", "FSPICS2"] },
+    "GPIO19": { "number": 19, "port": "GPIO", "bit": 19, "functions": ["SDIO_CLK", "FSPICS3"] },
+    "GPIO20": { "number": 20, "port": "GPIO", "bit": 20, "functions": ["SDIO_DATA0", "FSPICS4"] },
+    "GPIO21": { "number": 21, "port": "GPIO", "bit": 21, "functions": ["SDIO_DATA1", "FSPICS5"] },
+    "GPIO22": { "number": 22, "port": "GPIO", "bit": 22, "functions": ["SDIO_DATA2"] },
+    "GPIO23": { "number": 23, "port": "GPIO", "bit": 23, "functions": ["SDIO_DATA3"] },
+    "GPIO24": { "number": 24, "port": "GPIO", "bit": 24, "functions": ["SPICS0"] },
+    "GPIO25": { "number": 25, "port": "GPIO", "bit": 25, "functions": ["SPIQ"] },
+    "GPIO26": { "number": 26, "port": "GPIO", "bit": 26, "functions": ["SPIWP"] },
+    "GPIO27": { "number": 27, "port": "GPIO", "bit": 27, "functions": ["VDD_SPI"] },
+    "GPIO28": { "number": 28, "port": "GPIO", "bit": 28, "functions": ["SPIHD"] },
+    "GPIO29": { "number": 29, "port": "GPIO", "bit": 29, "functions": ["SPICLK"] },
+    "GPIO30": { "number": 30, "port": "GPIO", "bit": 30, "functions": ["SPID"] }
+  },
+  "constants": {
+    // the watchdogs' write keys (ESP-IDF hal/lpwdt_ll.h LP_WDT_WKEY_VALUE, LP_WDT_SWD_WKEY_VALUE; hal/mwdt_ll.h; esptool's
+    // esp32c6.py RTC_CNTL_SWD_WKEY): their WPROTECT register takes this to let the others be written, and anything else
+    // to lock them again
+    "LP_WDT_WKEY_VALUE": { "value": "0x50D83AA1", "description": "LP_WDT_WDTWPROTECT's key" },
+    "LP_WDT_SWD_WKEY_VALUE": { "value": "0x50D83AA1", "description": "LP_WDT_SWD_WPROTECT's key" },
+    "TIMG_WDT_WKEY_VALUE": { "value": "0x50D83AA1", "description": "a timer group's WDTWPROTECT key" },
+    "CPU_INTERRUPT_LINES": { "value": 32, "description": "the CPU's interrupt lines, PLIC_MX's (SOC_CPU_INTR_NUM), mcause 0-31" },
+    "INTERRUPT_SOURCES": { "value": 77, "description": "the interrupt matrix's sources (ETS_MAX_INTR_SOURCE)" },
+    "ROM_RESERVED_START": { "value": "0x4087c610", "description": "the ROM's stack, .bss and .data while it boots, to SRAM's end" },
+    "BOOTLOADER_FLASH_OFFSET": { "value": "0x0", "description": "where the ROM reads the image in flash" },
+    "IMAGE_CHIP_ID": { "value": 13, "description": "the image header's chip id (esptool)" }
+  }
+}

@@ -8,7 +8,7 @@ namespace ChipSharp.Tests.Simulators;
 /// <summary>
 /// The tools the Xtensa simulator's tests build and check with: Espressif's clang (esp-clang: CHIPSHARP_ESP_CLANG, else
 /// D:\Tools\esp-clang\esp-clang\bin\clang.exe), its ld.lld and llvm-objdump next to it, and Espressif's QEMU, the
-/// independent reference, as <see cref="Qemu.QemuTools"/> finds it and <see cref="Qemu.XtensaQemu"/> runs it. Each says
+/// independent reference, as <see cref="Qemu.QemuTools"/> finds it and <see cref="Qemu.EspQemu"/> runs it. Each says
 /// why it is missing, for the tests to skip with.
 /// </summary>
 internal static class XtensaTools
@@ -386,14 +386,14 @@ internal sealed class XtensaProgram
         Simulation.Run(new SimulationOptions { Chip = Chip, Image = Elf, Milliseconds = milliseconds }, setUp: setUp);
 
     /// <summary>
-    /// Runs the program on Espressif's QEMU (<see cref="Qemu.XtensaQemu"/>: -machine esp32 or esp32s3, -kernel): UART0's
+    /// Runs the program on Espressif's QEMU (<see cref="Qemu.EspQemu"/>: -machine esp32 or esp32s3, -kernel): UART0's
     /// text and the exit code, 0 when main returned (the CPU at the WAITI after "finish"), 2 when an unexpected exception
     /// stopped it (at the BREAK of "unexpected"), -1 when <paramref name="seconds"/> of the wall clock ran out first. The
     /// start-up's SIMCALL is a NOP there, as on the chips, without -semihosting.
     /// </summary>
     public async Task<(int ExitCode, string Uart)> RunQemuAsync(int seconds = 60)
     {
-        var run = await Qemu.XtensaQemu.RunAsync(new Qemu.QemuOptions
+        var run = await Qemu.EspQemu.RunAsync(new Qemu.QemuOptions
         {
             Machine = Qemu.QemuMachine.Get(Chip),
             Kernel = Elf,

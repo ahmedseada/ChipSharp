@@ -42,7 +42,7 @@ public sealed class XtensaRuntimeEntryTests : IDisposable
         var machine = QemuMachine.All.Single(m => m.Target == board);
         var elf = Build(machine, Path.Combine(_scratch, board));
 
-        var qemu = await XtensaQemu.RunAsync(XtensaQemu.OptionsFor(machine, elf) with { Milliseconds = 20000 });
+        var qemu = await EspQemu.RunAsync(EspQemu.OptionsFor(machine, elf) with { Milliseconds = 20000 });
         Assert.True(qemu.Stop == QemuStop.Finished, qemu.ToString());
         Check(qemu.Text, "QEMU");
 

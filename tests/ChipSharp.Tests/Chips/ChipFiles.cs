@@ -18,10 +18,11 @@ internal static class ChipFiles
 
     /// <summary>
     /// The chips whose headers are generated and kept: the chip's target, built with SDCC (the PFS154, the STM8S103) or
-    /// with clang (the ESP32-C5, the CH32V003, the ESP32 and the ESP32-S3, whose descriptions take their registers from
-    /// Espressif's and WCH's SVD; the STM32F103C8, from ST's).
+    /// with clang (the ESP32-C5, the CH32V003, the ESP32, the ESP32-S3 and the ESP32-C6, whose descriptions take their
+    /// registers from Espressif's and WCH's SVD; the STM32F103C8, from ST's).
     /// </summary>
-    public static IReadOnlyList<string> Generated { get; } = ["pfs154", "stm8s103f3", "esp32c5", "ch32v003", "esp32", "esp32s3", "stm32f103c8"];
+    public static IReadOnlyList<string> Generated { get; } =
+        ["pfs154", "stm8s103f3", "esp32c5", "ch32v003", "esp32", "esp32s3", "stm32f103c8", "esp32c6"];
 
     public static string Folder => Path.Combine(Repository.Root, ChipCatalog.FolderName);
 
@@ -36,6 +37,9 @@ internal static class ChipFiles
     public static string Esp32Svd => Path.Combine(Folder, "svd", "esp32.svd");
 
     public static string Esp32s3Svd => Path.Combine(Folder, "svd", "esp32s3.svd");
+
+    /// <summary>Espressif's SVD file of the ESP32-C6, which chips/esp32c6.json takes the registers from.</summary>
+    public static string Esp32c6Svd => Path.Combine(Folder, "svd", "esp32c6.svd");
 
     /// <summary>WCH's SVD file of the CH32V003 (as ch32fun keeps it), which chips/ch32v003.json takes the registers from.</summary>
     public static string Ch32v003Svd => Path.Combine(Folder, "svd", "CH32V003xx.svd");

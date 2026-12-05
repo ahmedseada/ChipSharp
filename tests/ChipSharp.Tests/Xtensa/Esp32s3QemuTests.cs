@@ -10,7 +10,7 @@ using ChipSharp.Tests.Support;
 namespace ChipSharp.Tests.Xtensa;
 
 /// <summary>
-/// The ESP32-S3's runtime (wave 1) in Espressif's QEMU, through the QEMU runner (<see cref="XtensaQemu"/>): C# programs
+/// The ESP32-S3's runtime (wave 1) in Espressif's QEMU, through the QEMU runner (<see cref="EspQemu"/>): C# programs
 /// built for esp32s3-devkitc as <c>chipsharp build</c> builds them (<see cref="ChipSharpBuilder"/>: Name.bin, Name.rom.bin
 /// and the .elf), loaded by QEMU itself, booted by the chip's own ROM (Name.rom.bin at 0x0), or by ESP-IDF's second-stage
 /// bootloader (Name.bin at 0x10000 behind a prebuilt bootloader and the single-app partition table: esptool merge-bin),
@@ -126,7 +126,7 @@ public sealed partial class Esp32s3QemuTests : IDisposable
             routes["behind " + bootloader.Name] = new() { Machine = machine, Flash = AppFlash(build, bootloader), Symbols = Elf(build) };
         }
 
-        var runs = await Task.WhenAll(routes.Values.Select(options => XtensaQemu.RunAsync(options with { Milliseconds = 6000 })));
+        var runs = await Task.WhenAll(routes.Values.Select(options => EspQemu.RunAsync(options with { Milliseconds = 6000 })));
 
         // each starts the program (the ROM, the bootloader before it said what they say), which ends at its halt
         var texts = new Dictionary<string, string>();
@@ -163,7 +163,7 @@ public sealed partial class Esp32s3QemuTests : IDisposable
         // QEMU's own time, which is the PC's while the machine runs: the run's milliseconds are the wall clock's. Without
         // -icount the runner cannot tell that the halt's WAITI is for good (the timer event's interrupt is still enabled),
         // so the run ends with the program's last line
-        var run = await XtensaQemu.RunAsync(new QemuOptions
+        var run = await EspQemu.RunAsync(new QemuOptions
         {
             Machine = QemuMachine.Esp32s3, Kernel = Elf(build), IcountShift = null, Milliseconds = 20_000,
             WallClock = TimeSpan.FromSeconds(40), Until = ["3 s: "],
@@ -192,7 +192,7 @@ public sealed partial class Esp32s3QemuTests : IDisposable
             Console.WriteLine(numbers[second - 95]);
             """, "S3Console");
 
-        var run = await XtensaQemu.RunAsync(new QemuOptions
+        var run = await EspQemu.RunAsync(new QemuOptions
         {
             Machine = QemuMachine.Esp32s3, Kernel = Elf(build), Milliseconds = 2000,
             Sends = [new QemuSend(0, Encoding.UTF8.GetBytes(input), 200)],
