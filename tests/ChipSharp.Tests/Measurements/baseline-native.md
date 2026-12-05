@@ -1,7 +1,7 @@
 # Native baseline: what ChipSharp's programs take today
 
 Measured on 2026-11-28 with the compiler, runtimes and targets of main at 627a20b (M7 and M5 done), by the measurement
-command (see the README's [Measurements](../../../README.md#measurements)):
+command (see [Measurements](../../../docs/contributing/tests.md#measurements)):
 
 ```powershell
 dotnet tests\ChipSharp.Tests\bin\Release\net10.0\ChipSharp.Tests.dll measure --engines native,interpreter,hybrid

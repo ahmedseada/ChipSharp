@@ -1,0 +1,22 @@
+# I2C
+
+```csharp
+I2c.Open(0, sda: 4, scl: 5, frequency: 400_000);    // bus 0 (I2C0) on GPIO 4 and 5, 400 kHz
+Span<byte> register = stackalloc byte[1];
+Span<byte> id = stackalloc byte[1];
+register[0] = 0x75;                                  // the MPU-6050's WHO_AM_I
+if (I2c.WriteRead(0, 0x68, register, id)) Console.WriteLine($"0x{id[0]:X2}");   // 0x68
+```
+
+| Method | What it does |
+|---|---|
+| `I2c.Open(bus, sda, scl, frequency)` | Sets the bus up on its pins, with the chip's pull-ups on, its clock from 2 kHz to 1 MHz (100 kHz standard mode, 400 kHz fast mode, 1 MHz fast mode plus). The Pico's bus 0 (I2C0) has SDA on GPIO 0, 4, 8, ..., 28 and SCL on the pin after each; bus 1 (I2C1) SDA on GPIO 2, 6, 10, ..., 26 and SCL on the pin after. The Uno's one bus 0, and the Nano's, has SDA on A4 (18) and SCL on A5 (19), 490 Hz to 400 kHz; the CH32V003's SDA on PC1 (17) and SCL on PC2 (18), 5861 Hz to 400 kHz, with no pull-ups of the chip's (the bus needs its resistors); the ESP32's two buses on any two pins that can drive, 1221 Hz to 1 MHz; the ESP32-S3's two buses (I2C0, I2C1) on any two of the board's pins, 200 Hz to 1 MHz |
+| `I2c.Write(bus, address, data)` | Sends the bytes of a `ReadOnlySpan<byte>` to the device at a 7-bit address (0 to 127) |
+| `I2c.Read(bus, address, data)` | Fills a `Span<byte>` from the device |
+| `I2c.WriteRead(bus, address, write, read)` | Both in one transfer, a repeated start between and no stop: how a device's register is read (its number, then its value) |
+| `I2c.Probe(bus, address)` | Whether a device answers at the address (it reads one byte) |
+| `I2c.Scan(bus, addresses)` | Probes 0x08 to 0x77 and puts each address that answers into the span; returns how many |
+
+Write, Read and WriteRead say whether it worked: `true` when the device answered its address and took every byte,
+`false` when nothing answered, when the device refused a byte, or when the bus did not move for a byte's time limit (1 ms
+and 50 clock periods), as when a device holds the clock low: a missing or stuck device never hangs the program.

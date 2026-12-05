@@ -46,8 +46,8 @@ namespace ChipSharp.Components;
 /// How it is proven, so far: <see cref="Coils"/> and <see cref="Interval"/> by PC unit tests (the 8 half-steps and the
 /// 4 full steps, one coil change at a time, going round both ways); the struct by a PC test that checks and lowers a
 /// program of it as chipsharp does for the Uno and the CH32V003 (no heap, its table constant data). Its flash on each
-/// chip: the README's tables. Runs in the simulators and on a board come later: a real 28BYJ-48 on a board will be its
-/// first run.
+/// chip: the tables in docs/components/pin-pwm-serial-parts.md. Runs in the simulators and on a board come later: a
+/// real 28BYJ-48 on a board will be its first run.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="Pin.Output"/>, <see cref="Pin.Write"/>, <see cref="Stopwatch.GetTimestamp"/> and

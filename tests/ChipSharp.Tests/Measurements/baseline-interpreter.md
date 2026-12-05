@@ -1,8 +1,9 @@
 # The interpreter against native: what the VM costs
 
 Measured on 2026-11-29 with the compiler, runtimes and targets of m8/cleanup (the VM's 2-byte-pointer images fixed, the
-VM's stack last in RAM on the Uno and the CH32V003), by the measurement command (see the README's
-[Measurements](../../../README.md#measurements) and [Interpreter mode](../../../README.md#interpreter-mode-experimental)):
+VM's stack last in RAM on the Uno and the CH32V003), by the measurement command (see
+[Measurements](../../../docs/contributing/tests.md#measurements) and
+[Interpreter mode](../../../docs/tools/interpreter-mode.md)):
 
 ```powershell
 dotnet tests\ChipSharp.Tests\bin\Release\net10.0\ChipSharp.Tests.dll measure --engines native,interpreter --chips pico,uno,stm8,esp32c5,ch32v003

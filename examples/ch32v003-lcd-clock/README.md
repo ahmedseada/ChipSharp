@@ -56,7 +56,7 @@ chipsharp flash bin\Release\net10.0\Ch32v003LcdClock.dll -t ch32v003-evt
 
 It takes **11.1 KB** of the 16 KB of flash and **100 bytes** of the 2 KB of SRAM; `flash` writes it through a
 WCH-LinkE (its SWDIO to the board's SWIO, PD1, GND to GND, and 5V to VCC for the DS1307), as the
-[README](../../README.md#flashing-the-ch32v003) says.
+[CH32V003 page](../../docs/targets/ch32v003.md#flashing-the-ch32v003) says.
 
 Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`), with a simulated LCD and a
 simulated DS1307, from the PC's time (`ds1307`), from a date, or halted (`ds1307@halted`):

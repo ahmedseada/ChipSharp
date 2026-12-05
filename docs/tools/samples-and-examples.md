@@ -1,0 +1,84 @@
+# Samples and examples
+
+**`samples/`** holds small programs, one per feature, each with the output .NET gives (`<Name>.expected.txt`, made by
+`samples\update-expected.ps1`). The tests run each one on the PC and on the simulated Pico and compare. Flash and RAM on
+the Pico:
+
+| Sample | Shows | Pico |
+|---|---|---|
+| `Square`, `Arithmetic`, `BitOps`, `Comparisons`, `Unsigned`, `IfElse`, `ForLoops`, `WhileSum`, `ShortCircuit`, `Primes`, `Gcd`, `Fibonacci`, `FactorialLong` | The basics: arithmetic, loops, recursion | 1.6 to 3.6 KB, 16 bytes of RAM |
+| `FloatMath`, `Logit`, `Projectile` | `float` and `double` bit for bit like .NET; structs of floats with operators | 3.5 to 8.7 KB |
+| `MathFunctions` | `Math` and `MathF`: a projectile (trigonometry, `Pow`), a pendulum (`Sqrt`, `Exp`, `Log`), a thermistor (`Log`, `Pow`, `Clamp`), decibels (`Log10`) and a compass (`MathF.Atan2`), rounded for a display by every `MidpointRounding` | 43.6 KB, no heap |
+| `Structs`, `VendingMachine`, `StaticFields` | Structs, enums, `ref` and `out`; a state machine; static fields and constructors | 2.9 to 3.2 KB |
+| `Arrays`, `LookupTables`, `Spans` | Arrays on the stack; a 7-segment table in flash and a buffer in RAM; a sensor's packet read with spans, `BinaryPrimitives` and `MemoryMarshal` | 3.5 to 7.7 KB |
+| `TrafficLights`, `PrintedText`, `TimeSpans`, `Generics` | Fixed text; text built and printed with no string made; `TimeSpan`; generics over values and generic math | 4.6 to 8.5 KB, no heap |
+| `Classes`, `HeapArrays`, `Shapes` | Objects, a list and a tree; arrays on the heap; virtual methods, interfaces and type tests | 11.6 to 13.4 KB + heap |
+| `Text`, `Records`, `Boxing` | Commands read as text from a serial line; records and a `StringBuilder` report; values as objects | 17.5 to 23.4 KB + heap |
+| `Tuples` | A crossroads' readings as tuples: the busiest lane and a summary returned together, a light switched on `(light, waiting)`, a grid keyed by `(row, column)`, collection expressions of lanes and of their names | 28.1 KB + heap |
+| `GenericClasses`, `Delegates`, `ArrayMethods`, `Collections` | Generic classes; callbacks, closures and events; `Array.Copy`, `Sort`, `Resize`; `List`, `Dictionary`, `Queue`, `Stack` | 13.8 to 36.6 KB + heap |
+
+**`examples/`** holds projects for the Pico (`pico-*`), the Arduino Uno (`uno-*`), the Arduino Nano (`nano-*`), the
+Padauk PFS154 (`pfs154-*`), the STM8S103 board (`stm8-*`), the ESP32-C5 (`esp32c5-*`), the CH32V003 (`ch32v003-*`), the
+ESP32 (`esp32-*`) and the ESP32-S3 (`esp32s3-*`), each a `.csproj` that references `ChipSharp.Hardware`, built with
+`dotnet build -c Release` and then `chipsharp build bin\Release\net10.0\<Name>.dll -t pico` (or `-t uno`, `-t nano`,
+`-t pfs154-bare`, `-t stm8s103-board`, `-t esp32c5-devkitc`, `-t ch32v003-evt`, `-t esp32-devkitc`,
+`-t esp32s3-devkitc`) in its folder. The Pico's:
+
+| Example | What it does | Pico |
+|---|---|---|
+| `pico-blink` | Blinks the LED with a delay loop | 1.1 KB, 8 bytes of RAM |
+| `pico-timer-blink` | Blinks the LED from a timer interrupt, while `Main` does nothing | 1.3 KB, 16 bytes of RAM |
+| `pico-button` | A button on GPIO 15 toggles the LED through a pin interrupt | 1.3 KB, 8 bytes of RAM |
+| `pico-traffic-light` | Two lanes of traffic lights (GPIO 16 to 21), a step countdown on a 7-segment display (GPIO 2 to 8), the lane's turn on another (GPIO 9 to 15), and a button on GPIO 22 that cuts a green short; the countdown over UART0. No heap: static methods, arrays passed down, a `ref` parameter, a `volatile` flag set by the interrupt | 5.7 KB, 20 bytes of RAM |
+| `pico-traffic-light-m3` | The same lights, displays, button and output, written with classes (`Lane`, `SevenSegment`, `Crossing`), a `List<Lane>`, an enum, a table of steps and an event | 17.3 KB, 1.1 KB of RAM + heap |
+| `pico-i2c-mpu6050` | Reads an MPU-6050 accelerometer and gyroscope over I2C (GPIO 4 and 5): its `WHO_AM_I`, then its acceleration, rotation and temperature twice a second, taken apart with `BinaryPrimitives`, over UART0. No heap | 8.8 KB, 40 bytes of RAM |
+| `pico-spi-shift-register` | Counts on a 7-segment digit through a 74HC595 shift register over SPI: three pins (GPIO 17, 18, 19) for eight segments. No heap | 6.0 KB, 24 bytes of RAM |
+| `pico-i2c-lcd1602` | A title and a count, once a second, on a 16x2 character LCD on an I2C backpack (I2C1, GPIO 26 and 27) with `ChipSharp.Components`' `Lcd`. No heap | 7.6 KB, 60 bytes of RAM |
+| `pico-seven-segment` | Counts from 0 to 9, once a second, on a 7-segment display on GPIO 2 to 8 with `ChipSharp.Components`' `SevenSegment`, and over UART0. No heap | 3.4 KB, 16 bytes of RAM |
+| `pico-clock` | The date and the time on a 16x2 LCD, once a second, set from a DS1307 real-time clock at start-up (or from a date when there is none) and kept by the Pico's clock: `Clock.Start`, `DateTime.Now`, `TryFormat` into a span for `Lcd.Line`; both on I2C1 (GPIO 26 and 27). No heap | 18.7 KB, 88 bytes of RAM |
+| `pico-uart-echo` | A command prompt on the console: `led on`, `led off` and `status` read with `Console.ReadLine` and a `switch` on the line, anything else answered with what was typed | 16.3 KB, 1.2 KB of RAM + heap |
+| `pico-adc-pwm` | A potentiometer on GPIO 26 sets the brightness of an LED on GPIO 15 through 1 kHz PWM, and each change of 0.1 V goes to the console. No heap | 10.5 KB, 128 bytes of RAM |
+| `pico-servo` | A servo on GPIO 22 sweeps from 0 to 180 degrees and back with 50 Hz pulses of 1 to 2 ms. No heap | 6.1 KB, 116 bytes of RAM |
+| `pico-sd-log` | A data logger: once a second a potentiometer's reading on GPIO 26 appended to `LOG.TXT` on an SD card on SPI0 (GPIO 16 to 19) with `ChipSharp.Components`' `SdCard` and `Fat`, the file closed after each line; its README has the wiring, and its `diagram.json` a `wokwi-microsd-card`, not tried in Wokwi. No heap | 20.2 KB, 40 bytes of RAM |
+
+The Arduino Uno's examples (the blink, the button, the serial port, a traffic light with an LCD, a clock, a servo) are
+in [Examples for the Uno](../targets/uno.md#examples-for-the-uno), the Arduino Nano's eight (the Uno's seven, the same C#, and
+`nano-analog`, which reads A6 and A7) in
+[Examples for the Nano](../targets/nano.md#examples-for-the-nano), the Padauk PFS154's (`pfs154-*`: the blinks, the button, a PWM
+fade, a traffic light) in [Examples for the PFS154](../targets/pfs154.md#examples-for-the-pfs154), the STM8S103 board's (`stm8-*`: the
+blink, a serial prompt, a traffic light, an LCD, a PWM fade) in
+[Examples for the STM8S103 board](../targets/stm8s103.md#examples-for-the-stm8s103-board). The ESP32-C5's eight (`esp32c5-*`: the blink, a button on the
+pin event, a serial prompt, a timer blink, a traffic light with classes, the Pico's LCD traffic light unchanged, a
+servo and a DS1307 and LCD clock) are in [Examples for the ESP32-C5](../targets/esp32c5.md#examples-for-the-esp32-c5), the CH32V003's nine
+(`ch32v003-blink`, `-button` on the pin event, `-timer-blink`, `-serial`, a prompt, `-clock`, `-traffic-light`,
+`-lcd` with a knob, `-servo` and `-lcd-clock` with a DS1307; 1.7 to 11.1 KB of flash, 44 to 100 bytes of SRAM) in
+[Examples for the CH32V003](../targets/ch32v003.md#examples-for-the-ch32v003), the ESP32's nine (`esp32-blink`, `-button` on the pin event,
+`-serial`, a prompt, `-timer-blink`, `-classes`, a traffic light with classes, `-traffic-light`, LEDs only and no heap,
+`-servo`, `-lcd-clock` with a DS1307 and `-lcd-traffic-light`, the Pico's LCD traffic light unchanged; 3.7 to 28.1 KB of
+IRAM) in [Examples for the ESP32](../targets/esp32.md#examples-for-the-esp32), and the same nine for the ESP32-S3
+(`esp32s3-*`, on its pins and both its console ports; 3.8 to 28.5 KB of code) in
+[Examples for the ESP32-S3](../targets/esp32s3.md#examples-for-the-esp32-s3).
+
+The samples that need neither a heap nor a `double` also build for the PFS154 and the STM8S103 when they fit, and
+`chipsim` runs them (the backend conformance suite checks each against .NET's output); those that need no heap build
+for the CH32V003 too, but `samples/MathFunctions` (44.0 KB of its 16), and run in `chipsim ch32v003` the same way.
+
+The traffic lights, the bus examples, the 7-segment counter, the clock, the command prompt, the knob and the servo have a
+`diagram.json` for Wokwi with the whole circuit, wired directly (Wokwi needs no resistors): common-cathode displays,
+the button between GPIO 22 and 3V3, the potentiometer between 3V3 and GND, the servo on VBUS, the LCD in I2C mode and the DS1307 on
+3V3, UART0 on the serial monitor (where the prompt's commands are typed); so do the Uno's. With the button pressed at
+2.5 s, both traffic lights print, and so does the Uno's (`examples/uno-traffic-light`, line for line):
+
+```
+road : 1
+    green 4
+    green 3
+    green 2
+lane : 1 interrupted, move to lane 2
+    yellow 1
+    red 2
+    red 1
+road : 2
+    green 4
+    ...
+```

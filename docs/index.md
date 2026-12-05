@@ -1,0 +1,69 @@
+# ChipSharp documentation
+
+What ChipSharp is, the status of each chip and the quick start are in the [README](../README.md).
+
+## Start
+
+- [Quick start](../README.md#quick-start): what you need, building ChipSharp, a first program on the PC, a Pico and an Arduino Uno
+
+## Targets
+
+- [Targets: what a chip has](targets/index.md): the target files, every board and chip, and their capabilities
+- [Arduino Uno](targets/uno.md) (`uno`): setting up, build, simulate and flash, the pins, timers, clock and buses, what runs, limits, how it works on an AVR, examples
+- [Arduino Nano](targets/nano.md) (`nano`, `nano-old-bootloader`): what differs from the Uno, the two bootloaders, examples, limits
+- [PFS154 and STM8S103 (through C and SDCC)](targets/pfs154-stm8s103.md): what the two chips share: the C code generator, SDCC, floats, limits, flashing
+- [PFS154](targets/pfs154.md) (`pfs154-bare`): the runtime and the examples
+- [STM8S103](targets/stm8s103.md) (`stm8s103-board`): the board and the examples
+- [ESP32-C5](targets/esp32c5.md) (`esp32c5-devkitc`): the chip, its examples and limits
+- [ESP32 and ESP32-S3 (Xtensa)](targets/esp32-esp32s3.md): what the two chips share: setting up, build, simulate and flash, the two images, Xtensa, what runs, chipsim, limits
+- [ESP32](targets/esp32.md) (`esp32-devkitc`): the runtime, the peripherals and the examples
+- [ESP32-S3](targets/esp32s3.md) (`esp32s3-devkitc`): the runtime, the peripherals and the examples
+- [CH32V003](targets/ch32v003.md) (`ch32v003-evt`): what runs, examples, flashing, chipsim, limits
+- [A chip page's template](targets/_template.md): the headings a new chip's page starts from
+
+## Language
+
+- [What C# compiles today](language/what-compiles.md): on every chip, on the small chips, on a chip with a heap, and when `chipsharp check` says no
+- [Known differences from .NET and gaps](language/differences-and-gaps.md): where a program behaves differently, what does not compile yet, what does not fit, each chip's gaps
+- [Memory](language/memory.md)
+- [Interrupts](language/interrupts.md)
+- [Date and time](language/date-and-time.md)
+
+## Hardware
+
+- [Hardware](hardware/index.md): `ChipSharp.Hardware` and `ChipSharp.Components`, and what a program references
+- [Pins](hardware/pins.md)
+- [Interrupts off, open-drain lines and pulses](hardware/interrupts-open-drain-pulses.md)
+- [Serial ports (UART)](hardware/uart.md)
+- [Analog inputs (ADC)](hardware/adc.md)
+- [PWM outputs](hardware/pwm.md)
+- [I2C](hardware/i2c.md)
+- [SPI](hardware/spi.md)
+- [Wi-Fi](hardware/wifi.md)
+- [Hardware in the simulators](hardware/simulator.md): buses, serial ports, analog inputs and PWM in the simulator
+
+## Components
+
+- [LCD](components/lcd.md)
+- [7-segment display](components/seven-segment.md)
+- [Real-time clock (DS1307)](components/ds1307.md)
+- [I2C sensors](components/i2c-sensors.md): BMP280 and BME280, MPU-6050, AHT20, SHT31, BH1750, INA219, ADS1115
+- [I2C and SPI parts](components/i2c-spi-parts.md): what the parts take of the flash, 74HC595, 74HC165, MCP3008, DS3231, AT24C, PCF8574, MCP23017, PCA9685
+- [SD card and FAT file system](components/sd-card-fat.md)
+- [OLED, LED and TFT displays](components/displays.md): the 5x7 font, SSD1306 and SH1106, MAX7219, TM1637, ST7735, ST7789 and ILI9341
+- [Pin, PWM and serial parts](components/pin-pwm-serial-parts.md): button, rotary encoder, relay, buzzer, servo, DC motor, stepper motor, step/direction driver, GPS receiver
+- [Radio parts](components/radio-parts.md): RFID reader (RC522), 2.4 GHz radio (nRF24L01+), Wi-Fi modem (ESP-AT)
+- [Timing-protocol parts](components/timing-protocol-parts.md): HC-SR04, DHT22 and DHT11, 1-Wire and DS18B20, HX711, infrared remote (NEC), keypad
+
+## Tools
+
+- [The chipsharp command](tools/chipsharp-command.md)
+- [Interpreter mode (experimental)](tools/interpreter-mode.md)
+- [Samples and examples](tools/samples-and-examples.md)
+
+## Contributing
+
+- [A new chip: one contract, one suite, chips as data](contributing/new-chip.md)
+- [Tests](contributing/tests.md): `tools\test.ps1`, Espressif's QEMU, measurements
+- [How it works](contributing/how-it-works.md): the layout, the whole program, text, arrays and spans, math, narrowing, generics, objects, exceptions and collections, bytecode, the heap and the collector
+- [Roadmap](contributing/roadmap.md)

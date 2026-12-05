@@ -13,8 +13,8 @@ namespace ChipSharp.Tests.Pico;
 /// <see cref="ChipSharp.Hardware.I2c"/> and <see cref="ChipSharp.Hardware.Timing"/> with no part, a little above, flash
 /// and RAM (<see cref="PartSizes"/>): on the Pico, the Uno, the CH32V003, the ESP32-C5, the ESP32, the ESP32-S3 and the
 /// STM8S103. The 74HC165 on pins is measured over the pins' calls alone: its Read takes either way, so a program on pins
-/// links SPI's runtime too (and its few bytes of RAM). What each takes is in the test's output and in the README's
-/// sections of the parts.
+/// links SPI's runtime too (and its few bytes of RAM). What each takes is in the test's output and in
+/// docs/components/i2c-spi-parts.md.
 /// (<see cref="Components.BusPartsLogicTests"/> checks their logic on .NET, <see cref="BusPartsSimulatorTests"/> runs them
 /// on the simulated Pico.)
 /// </summary>

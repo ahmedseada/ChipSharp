@@ -1,0 +1,70 @@
+# Targets: what a chip has
+
+A target file says what a chip or board is and has. Files inherit from each other, board → chip → architecture, so a
+new board is a few lines of JSON:
+
+| Target | What it is |
+|---|---|
+| `host` | Your PC: a Windows x64 console program, with no C runtime (inherits `x86_64`) |
+| `host-c` | Your PC again, its programs written in C by the `c` code generator and compiled by clang: the C backend checked against .NET (inherits `host`) |
+| `host-vm` | Your PC again, its programs run by ChipSharp's VM (the engine `interpreter`: the bytecode and the VM in C, `src/ChipSharp.Runtime.Vm`, linked with the windows-x64 runtime): the interpreter checked against .NET (inherits `host`) |
+| `pico` | Raspberry Pi Pico: RP2040, 2 MB flash, LED on GPIO 25 (inherits `rp2040`, which inherits `armv6m`) |
+| `pico-w` | Pico W: like the Pico, but its LED is wired to the Wi-Fi chip |
+| `uno` | Arduino Uno: ATmega328P at 16 MHz, 32 KB flash, 2 KB RAM, LED on D13 (see [Arduino Uno](uno.md); inherits `atmega328p`, which inherits `avr`) |
+| `nano` | Arduino Nano: the Uno's ATmega328P (in its TQFP) at 16 MHz, 30 KB of flash for the program, 2 KB RAM, LED on D13, and two more analog inputs, A6 and A7; avrdude uploads at 115200 baud, to optiboot (see [Arduino Nano](nano.md); inherits `atmega328p`) |
+| `nano-old-bootloader` | A Nano with the old bootloader (ATmegaBOOT), as many clones have: the same, but avrdude uploads at 57600 baud (inherits `nano`) |
+| `stm8s103-board` | The blue STM8S103F3P6 board: STM8 at 16 MHz, 8 KB flash, 1 KB RAM, LED on PB5, through C and SDCC (see [The STM8S103 board](stm8s103.md#the-stm8s103-board); inherits `stm8s103f3`, which inherits `stm8`) |
+| `pfs154-bare` | A Padauk PFS154 on its own at 2 MHz (IHRC / 8), through C and SDCC: 2K words of program memory, 128 bytes of RAM, LED on PA4 (see [The PFS154's runtime](pfs154.md#the-pfs154s-runtime); inherits `pfs154`, which inherits `pdk14`) |
+| `esp32c5-devkitc` | Espressif ESP32-C5-DevKitC-1: ESP32-C5 (RISC-V, RV32IMAC, up to 240 MHz), 384 KB of SRAM, an RGB LED on GPIO 27; builds to a flashable `.bin` (see [ESP32-C5](esp32c5.md); inherits `esp32c5`, which inherits `riscv32`) |
+| `ch32v003-evt` | WCH's CH32V003 evaluation board (CH32V003F4P6-R0-1v1): CH32V003 (RISC-V, RV32EC, 48 MHz), 16 KB flash, 2 KB SRAM, no heap; builds to a `.bin` of its flash, which wlink writes through a WCH-LinkE (see [CH32V003](ch32v003.md); inherits `ch32v003`, which inherits `riscv32e`, which inherits `riscv32`) |
+| `esp32-devkitc` | Espressif ESP32-DevKitC V4: ESP32 (two Xtensa LX6 cores, the program on core 0, 40 MHz as the ROM leaves it), 128 KB of IRAM and 192 KB of DRAM for the program (a 128 KB heap), 4 MB flash, no LED a program can switch; pins, events, timers, the clock, the console on UART0, three serial ports, two I2C and two SPI buses, 18 analog inputs and 16 PWM outputs; builds to two ESP images, which esptool flashes (see [ESP32 and ESP32-S3](esp32-esp32s3.md); inherits `esp32`, which inherits `xtensa`) |
+| `esp32s3-devkitc` | Espressif ESP32-S3-DevKitC-1: ESP32-S3 (two Xtensa LX7 cores, the program on core 0, 40 MHz as the ROM leaves it), 389.75 KB of SRAM for the program (a 256 KB heap), 8 MB flash, an RGB LED on GPIO 38; pins, events, timers, the clock, the console on both Micro-USB ports, three serial ports, two I2C and two SPI buses, 20 analog inputs, the temperature sensor and 8 PWM outputs; builds to two ESP images, which esptool flashes (see [ESP32 and ESP32-S3](esp32-esp32s3.md); inherits `esp32s3`, which inherits `xtensa`) |
+| `rp2040`, `atmega328p`, `pfs154`, `stm8s103f3`, `esp32c5`, `ch32v003`, `esp32`, `esp32s3`, `armv6m`, `avr`, `pdk14`, `stm8`, `riscv32`, `riscv32e`, `xtensa`, `x86_64` | Chips and architectures, for target files to inherit; not built for directly |
+
+```
+> chipsharp targets show pico
+Target pico   (pico -> rp2040 -> armv6m)
+  backend      llvm
+  toolchain    clang
+  runtime      rp2040
+  triple       thumbv6m-none-eabi
+  cpu          cortex-m0plus
+  pointer size 4 bytes, little endian
+  image        uf2
+  flasher      uf2-copy
+  memory
+    flash      0x10000000  2 MB
+    ram        0x20000000  264 KB
+  capabilities hwMultiply=true, hwDivide=false, fpu=false, atomics=none, unalignedAccess=false, stackCheck=true, heap=224K, console=true, clock=true, romFloat=true, pullDown=true, consoleInput=true, uart=2, adc=4, pwm=16, i2c=true, spi=true
+  pins         LED=25
+  interrupts   timer=IRQ 1, pin=IRQ 13, uart=IRQ 26
+```
+
+The `"capabilities"` decide what a program may use on the chip:
+
+| Capability | Meaning | `pico` | `esp32c5-devkitc` | `uno` | `nano` | `pfs154-bare` | `stm8s103-board` | `ch32v003-evt` | `esp32-devkitc` | `esp32s3-devkitc` | `host` | `armv6m` (a new chip, until its file says) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `heap` | The most RAM the heap may take, or `false` for none. Objects, kept strings, boxes, delegates and collections need one (see [Memory](../language/memory.md)) | 224 KB | 224 KB | none | none | none | none | none | 128 KB | 256 KB | 256 MB | none |
+| `console` | Whether `Console.Write` has somewhere to go | UART0 | USB Serial/JTAG | USART0 | USART0 | none | UART1 | USART1 | UART0 | USB Serial/JTAG and UART0 | standard output | none |
+| `consoleInput` | Whether `Console.Read` and `Console.ReadLine` have something to read | UART0 | USB Serial/JTAG | USART0 | USART0 | none | UART1 | USART1 | UART0 | USB Serial/JTAG and UART0 | not yet | none |
+| `clock` | Whether a timer counts time for `DateTime.Now`, `Stopwatch`, `Environment.TickCount` and `Clock.Start` (see [Date and time](../language/date-and-time.md)) | the timer's microseconds | SYSTIMER's microseconds | Timer1's half microseconds | Timer1's half microseconds | T16's microseconds | TIM1's microseconds | SysTick's sixths of a microsecond | TIMG0's microseconds | SYSTIMER's microseconds | Windows' clock | none |
+| `uart`, `adc`, `pwm` | How many serial ports, analog inputs and PWM outputs `ChipSharp.Hardware` can use (see [Hardware](../hardware/index.md)); `"pinFunctions"` lists their pins (and `"pinNames"`, the names check's messages give them: the Uno's D13, the STM8's and the CH32V003's PD1) | 2, 4, 16 | 1, 6, 6 | 1, 6, 5 | 1, 8, 5 (A6 and A7: analog inputs only) | 0, 0, 2 | 1, 5, 3 | 1, 8, 7 (the board's pins: 6 and 6) | 3, 18, 16 (the board's analog inputs: 12) | 3, 20, 8 (the board's analog inputs: 18) | none | none |
+| `unalignedAccess` | Whether a word may be read at any address; without it `MemoryMarshal.Read` reads byte by byte and `MemoryMarshal.Cast` checks alignment | no | no | yes | yes | yes | yes | no | yes | yes | yes | no |
+| `stackCheck` | The functions that can recurse check the stack, so a stack overflow says `Stack overflow.` instead of locking the core up | yes | yes | not yet | not yet | yes | yes | yes | yes | yes | (Windows' guard page) | yes |
+| `narrowing` | Arithmetic in 8 or 16 bits where the values provably fit and the result is C#'s (see [Narrowing](../contributing/how-it-works.md#narrowing)); when not given, on for a chip with 2-byte pointers (the AVR) only | no | no | yes | yes | yes | yes | no | no | no | no | no |
+| `i2c`, `spi` | Whether `I2c` and `Spi` have buses (see [Hardware](../hardware/index.md)); the file's `"i2c"` and `"spi"` give each bus's pins and clocks | 2 each | 1 each | 1 each | 1 each | none | 1 each | 1 each | 2 each | 2 each | none | none |
+| `adcTemperature` | `false` where the chip has no temperature sensor: `chipsharp check` refuses `Adc.Temperature`. Not given: it has one (with `"adc"`) | yes | yes | yes | yes |  |  | no | no | yes |  |  |
+| `pullDown` | Whether the chip has pull-down resistors: `Pin.Input(pin, Pull.Down)` (see [Pins](../hardware/pins.md)); every chip has pull-ups, and `chipsharp check` refuses a constant `Pull.Down` where this is false | yes | yes | no | no | no | no | yes | yes (not GPIO 34-39) | yes | no | no |
+| `double64` | Whether the C a code generator writes has a 64-bit `double`; `false` where it is SDCC's (see [Limits of the two chips](pfs154-stm8s103.md#limits-of-the-two-chips)). Not given: true | yes | yes | yes | yes | no | no | yes | yes | yes | yes | yes |
+| `vm` (not a capability: the engine `interpreter`'s settings) | The VM's stack (`"stack"`) for the program's frames, of the [interpreter mode](../tools/interpreter-mode.md) (`--engine interpreter`, experimental); whether `--live-loader` builds a firmware for live upload (`chipsharp run --live`), and its heap (`"liveHeap"`) | 16 KB; live upload | 48 KB; live upload (in chipsim), a 96 KB heap | 1 KB; no live upload | 1 KB; no live upload | no interpreter | 512 bytes; the loader, but a VM for any program does not fit | 1 KB; the loader, but a VM for any program does not fit | not tried | not tried | 4 MB (`host-vm`) | none |
+| `hwMultiply`, `hwDivide`, `fpu`, `atomics`, `romFloat` | Describe the chip; the code itself follows the file's `triple`, `cpu` and `clang` flags (soft float on `armv6m` and `avr`; the AVR's `mul` is 8 x 8 bits, so `hwMultiply` is false) |  |  |  |  |  |  |  |  |  |  |  |
+
+The file also gives the memory regions, the link layout (`"link.stack"`: 8 KB on the Pico), the interrupts each
+event uses (`"interrupts"` in `rp2040.json`), the clocks and speeds the chip makes (`"pwm.frequency"`, `"uart.baud"`,
+the buses' `"frequency"`) and the pins that share a line of the pin event or a PWM timer (`"pinEvent.lines"`,
+`"pwm.timers"`: the CH32V003's), which `check` holds the program's constants to. `chipsharp check -t <target>` and
+`chipsharp build -t <target>` judge the program for that chip: on one without a heap or without a console, they name
+each place that needs it (see [below](../language/what-compiles.md#when-chipsharp-check-says-no)). A new chip of a known architecture is a JSON
+file plus its runtime; a CPU no code generator supported yet also needed a runtime for its architecture, as RISC-V did
+(`riscv32`, for the ESP32-C5, and its E variant `riscv32e`, for the CH32V003) and Xtensa did (`xtensa`, for the ESP32
+and the ESP32-S3, built with Espressif's LLVM, which the target's `"clang.llvm"` names).

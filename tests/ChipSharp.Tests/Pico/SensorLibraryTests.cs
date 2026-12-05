@@ -15,8 +15,9 @@ namespace ChipSharp.Tests.Pico;
 /// BH1750 on the STM8S103 (<see cref="PartSizes"/>). None of them has RAM of its own (the structs live on the stack; on the
 /// ESP32 the CRC's 16-byte table is in DRAM), and a program that reads only the integers links no floating point (no
 /// __adddf3, __divdf3), which one that reads the BME280's doubles does.
-/// What each takes is in the test's output and in the README's "I2C sensors". (<see cref="Components.SensorLogicTests"/>
-/// checks their logic on .NET, <see cref="SensorSimulatorTests"/> and its kin run them against the simulators' models.)
+/// What each takes is in the test's output and in docs/components/i2c-sensors.md.
+/// (<see cref="Components.SensorLogicTests"/> checks their logic on .NET, <see cref="SensorSimulatorTests"/> and its
+/// kin run them against the simulators' models.)
 /// </summary>
 public sealed class SensorLibraryTests(ITestOutputHelper output) : IDisposable
 {

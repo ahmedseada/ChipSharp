@@ -13,7 +13,8 @@ namespace ChipSharp.Frontend.Generics;
 /// T, makes a T[] and tests against T exactly as code written for Lane would. One copy shared by every reference type
 /// would need the type at run time wherever the code makes a Node&lt;T&gt; or a T[], casts or tests, and would save
 /// little: in the whole program LLVM inlines an instance's methods where they are called, so on the Pico an instance
-/// costs about its descriptor and name, some 100 bytes (README, Generics; GenericClassCheckTests).
+/// costs about its descriptor and name, some 100 bytes (docs/contributing/how-it-works.md, Generics;
+/// GenericClassCheckTests).
 /// </summary>
 /// <remarks>
 /// An instance over a reference type works on objects, so on a target without a heap every place that uses one is a

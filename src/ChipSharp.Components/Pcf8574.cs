@@ -35,7 +35,8 @@ namespace ChipSharp.Components;
 /// <para>
 /// How it is proven, for now: on .NET, <see cref="With"/> and <see cref="Bit"/> (each pin's bit in the byte) against
 /// the datasheet; and <c>chipsharp check</c> passes it, with no heap, in a program for the Uno (on the PC too). Its
-/// flash on each chip: the README's table. Runs on each chip, in the simulators and on boards, come later.
+/// flash on each chip: the table in docs/components/i2c-spi-parts.md. Runs on each chip, in the simulators and on
+/// boards, come later.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="I2c.Write"/> and <see cref="I2c.Read"/>: ChipSharp compiles what a program calls of it with

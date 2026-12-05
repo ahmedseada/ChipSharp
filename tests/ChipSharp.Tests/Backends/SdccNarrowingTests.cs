@@ -11,7 +11,7 @@ namespace ChipSharp.Tests.Backends;
 /// The narrowing pass on SDCC's chips, whose target files turn it on ("narrowing": true): each program of the corpora
 /// that a chip takes, built through C and SDCC with its arithmetic narrowed to 8 and 16 bits where that gives C#'s
 /// result and without, takes less program memory narrowed, all of them together; and what dates take of the STM8's
-/// flash does not grow. The numbers are in the target files and the README.
+/// flash does not grow. The numbers are in the target files and docs/targets/pfs154-stm8s103.md.
 /// </summary>
 public sealed class SdccNarrowingTests(ITestOutputHelper output) : IDisposable
 {

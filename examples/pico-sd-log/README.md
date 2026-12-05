@@ -27,7 +27,7 @@ The card's pins are CS, DI, DO, SCLK, VDD and VSS; a microSD module's CS, MOSI, 
 | `GND` | the card's GND (VSS), and the potentiometer's other end |
 | `GP0` (pin 1), UART0's TX | a 3.3 V USB-to-serial adapter's RX, for the console lines (**115200 baud**) |
 
-These are the Pico's pins in the SD card wiring of the repository's README ("SD card"), which the tests build `SdCard` on. An SD card is a 3.3 V part, as the Pico is: a bare socket goes on 3V3 with its pins straight on GPIO 16 to 19, but DO needs a pull-up (10 to 100 kOhm to 3V3), which a module has. A card takes up to 100 mA while it writes; the Pico's 3V3 gives 300 mA.
+These are the Pico's pins in the SD card wiring of the docs' [SD card](../../docs/components/sd-card-fat.md#sd-card), which the tests build `SdCard` on. An SD card is a 3.3 V part, as the Pico is: a bare socket goes on 3V3 with its pins straight on GPIO 16 to 19, but DO needs a pull-up (10 to 100 kOhm to 3V3), which a module has. A card takes up to 100 mA while it writes; the Pico's 3V3 gives 300 mA.
 
 ## Build, flash, simulate
 
@@ -53,7 +53,7 @@ It prints `SPI0 mode 0, 398089 Hz` (the card's 400 kHz, the nearest the Pico mak
 
 No simulator here has an SD card, so the example is proven by building it and by its wiring, not by a run with a card: the tests build it as this README says (and check the size it gives), check that the program's pins, the table above and `diagram.json` are the SD card wiring's for the Pico, run it in rp2040js with no card (`Open` says `false` with `NoCard` after its 1 s bound, and the LED blinks fast), and build its program on the Uno's and the CH32V003's SPI pins. `SdCard` and `Fat` are proven on their own: `Fat` on .NET against disk images that mkfs.fat and mtools made, and on each chip in the simulators over a RAM disk (a device in the program), where it prints what .NET prints; `SdCard`'s commands and CRCs on .NET against the SD specification's own values. The owner's card will be its first real run.
 
-The same program on other boards, its pins changed to their SPI buses (as the README's "SD card" wires them) and the LED and the knob to free pins, does not fit:
+The same program on other boards, its pins changed to their SPI buses (as the docs' [SD card](../../docs/components/sd-card-fat.md#sd-card) wires them) and the LED and the knob to free pins, does not fit:
 
 | Board | Flash | |
 |---|---|---|
@@ -61,7 +61,7 @@ The same program on other boards, its pins changed to their SPI buses (as the RE
 | `uno` | 32.2 KB of 31.5 KB | 724 bytes too many; with no console lines (and so no enum names) it takes 28.0 KB, which fits the Uno and the Nano's 30 KB |
 | `ch32v003-evt` | 19.8 KB of 16 KB | 3.8 KB too many; with no console lines, 16.8 KB, still 812 bytes too many |
 
-`Fat` itself is most of it: on the Uno a program that appends to a file takes 17.7 KB more than the same program without `Fat` (README, "FAT file system").
+`Fat` itself is most of it: on the Uno a program that appends to a file takes 17.7 KB more than the same program without `Fat` (the docs' [FAT file system](../../docs/components/sd-card-fat.md#fat-file-system)).
 
 ## Wokwi
 

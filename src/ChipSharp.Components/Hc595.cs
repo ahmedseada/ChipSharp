@@ -49,7 +49,7 @@ namespace ChipSharp.Components;
 /// How it is proven, for now: on .NET, <see cref="Shift"/>, <see cref="Set"/> and <see cref="Byte"/> (what a chain
 /// shows after each byte, which byte goes first) against a model of the datasheet's function table, bit by bit; and
 /// <c>chipsharp check</c> passes it, with no heap, in a program for the Uno (on the PC too). Its flash on each chip:
-/// the README's table. Runs on each chip, in the simulators and on boards, come later.
+/// the table in docs/components/i2c-spi-parts.md. Runs on each chip, in the simulators and on boards, come later.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="Spi.Write"/>, <see cref="Pin.Output"/> and <see cref="Pin.Write"/>: ChipSharp compiles what

@@ -58,7 +58,7 @@ public struct OneWireSearch
 /// that long), and which adapts to a chip that runs faster than the simulators. Measured in the simulators (the pin
 /// log, and a low driven at a known time after each fall that the read sees or not), a read slot is low 2 to 7 us and
 /// read 5 to 11 us after its fall on every chip here: the Pico, the Uno, the CH32V003, the ESP32-C5, the ESP32, the
-/// ESP32-S3 and the STM8S103 (the README's "1-Wire bus" has each chip's).
+/// ESP32-S3 and the STM8S103 (docs/components/timing-protocol-parts.md, "1-Wire bus", has each chip's).
 /// </para>
 /// <para>
 /// The reset and its look for presence run with interrupts on (480 us each way, longer than they should be held back),

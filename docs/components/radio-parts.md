@@ -1,0 +1,130 @@
+# Radio parts
+
+## Radio parts: what they share
+
+The RFID reader, the 2.4 GHz radio and the Wi-Fi modem below are each written in two layers. The protocol is a generic
+struct, its **core** (`Rc522Core<TDevice>`, `Nrf24Core<TDevice>`, `EspAtCore<TPort>`), over the chip reached through an
+interface: `ISpiDevice` (a transfer with chip select low around it, the chip's one pin of its own, a wait) or
+`ISerialPort` (a byte in, a byte out). The part the program uses is a thin layer over the core with the board's
+device: `SpiDevice` (`Spi.Transfer`, `Pin.Write`, `Timing.DelayMicroseconds`) or `UartPort` (`Uart.ReadByte`,
+`Uart.WriteByte`). ChipSharp compiles the core for that device as a template (`where TDevice : struct`), with no
+heap and no boxing, so all three run on the Uno and the CH32V003 too.
+
+**How they are proven:** on .NET the same cores run over models of the chips in the test project
+(`tests/ChipSharp.Tests/Components`: `Rc522Model`, an MFRC522 that decodes each SPI frame as its data sheet has it, with
+cards of 4-, 7- and 10-byte UIDs and MIFARE Classic blocks; `Nrf24Model`, the nRF24L01+'s commands, registers and FIFOs,
+with a radio on the other side that acknowledges or does not; `EspAtModem`, an ESP-AT modem answering each command
+line), and a PC test checks and lowers all three in one program as `chipsharp check` and `chipsharp build` do for the
+Uno and the CH32V003 (no heap, no floating-point code). Each is built for every chip with its bus, its sizes below
+(`*DriverSizeTests`). The ESP-AT modem runs end to end on the simulated Pico (rp2040js, `EspAtSimulatorTests`), its
+replies sent to UART1 on a schedule (`--send`), each a little after the command it answers, and the commands read from
+the simulator's UART1 lines: a first `AT` with no answer (the modem starting), `ready`, then the `OK` to the second 200
+ms later; `ATE0`, `AT+CWMODE=1`, `AT+CWQAP`; `AT+CWJAP="lab","se\"cret"` (the quote escaped), `WIFI CONNECTED`, `WIFI
+GOT IP`, `OK`, then `AT+CIFSR` and its `+CIFSR:STAIP`: connected, 192.168.1.42; a `WIFI DISCONNECT` from the modem ends
+it (and `Disconnect` then sends nothing); a join of a network that is not there says `+CWJAP:3` and `FAIL`: false,
+`Reason` 3. With no modem, `Open` says false after its timeout, having sent `AT` every 200 ms. The RC522 and the
+nRF24L01+ have no simulator model (no simulated SPI device answers as they do), so they are proven by their PC models
+only; a real module on a board will be their first run, and the ESP-AT modem's.
+
+What each takes, over the program's own calls of `Spi` or `Uart`:
+
+| Part | Pico | Uno | CH32V003 | ESP32-C5 | ESP32 | ESP32-S3 | STM8S103 |
+|---|---|---|---|---|---|---|---|
+| `Rc522` | 4508 | 5986 | 4244 | 4128 | 5392 (316) | 5336 (312) | does not fit |
+| `Nrf24` | 3464 | 3346 | 3452 | 3320 | 4332 (132) | 4336 (136) | does not fit |
+| `EspAt` | 3212 | 7240 (91) | 3880 (48) | 4204 | 4300 (484) | 4300 (484) | does not fit |
+
+Bytes of flash (of IRAM on the ESP32 and the ESP32-S3, of the SRAM the ESP32-C5 runs its code from), and in parentheses
+of RAM where the part adds any (on the ESP32 its constants, which sit in DRAM; on the ESP32-S3 what its DRAM grows by
+beyond the code), built as `chipsharp build -t` does on the board's own pins, over the same program's calls without the
+part; the tests hold each within about a tenth more. None of the three fits the STM8S103 (12.6 to 17.5 KB with the
+program's other calls), which the build says in its own words.
+
+## RFID reader (RC522)
+
+`Rc522`, a struct of 5 bytes: an RC522 module (NXP's MFRC522) on SPI (mode 0, up to 10 MHz), its SDA pin the chip
+select; ISO/IEC 14443 A cards and tags at 13.56 MHz, their UID (4, 7 or 10 bytes), and the blocks of MIFARE Classic
+cards (1K, 4K, Mini).
+
+```csharp
+var reader = new Rc522(bus: 0, cs: 17, reset: 20);   // reset: -1 when RST is tied high
+Span<byte> uid = stackalloc byte[10];
+if (reader.Open() && reader.Present() && reader.ReadUid(uid, out var length))
+{
+    Span<byte> key = stackalloc byte[6]; key.Fill(0xFF);           // a new card's key A
+    Span<byte> block = stackalloc byte[16];
+    if (reader.Authenticate(4, key, uid[..length]) && reader.Read(4, block)) { /* block 4's 16 bytes */ }
+    reader.Halt(); reader.StopCrypto();
+}
+```
+
+| Member | What it does |
+|---|---|
+| `Open()`, `Version` | Resets the chip and sets it up as the Arduino MFRC522 library's `PCD_Init` (25 ms timer, 100 % ASK, CRC preset 0x6363, the antenna on); `false` when nothing answered. `Version`: 0x91 or 0x92 for NXP's chips, 0x88, 0x12, 0xB2 for clones |
+| `Present(wake = false)` | A card answered REQA (WUPA with `wake`, which a halted card answers too) |
+| `ReadUid(uid, out length)`, `Sak` | The cascade levels (ANTICOLLISION and SELECT, 0x93, 0x95, 0x97) for a 4-, 7- or 10-byte UID; `false` for two cards at once or a wrong BCC or CRC_A. `Sak`: 0x08 a MIFARE Classic 1K, 0x18 a 4K, 0x00 an Ultralight |
+| `Authenticate(block, key, uid, keyB = false)` | MIFARE Classic's MFAuthent with key A or B; then `Read` and `Write` reach that sector |
+| `Read(block, data)`, `Write(block, data, trailer = false)` | 16 bytes, with their CRC_A; a sector trailer (3, 7, ...) is written only with `trailer: true` (wrong access bits lock it for good) |
+| `Halt()`, `StopCrypto()` | HLTA; MFCrypto1On off, for the next card |
+| `Rc522.CrcA(data)`, `Rc522.Bcc(bytes)`, `Rc522.IsTrailer(block)` | ISO/IEC 14443-3 annex B's CRC (a byte at a time, no table); the XOR of four UID bytes; a sector's last block |
+
+Every frame's CRC_A is computed in C# and every answer's checked. A card that does not answer costs the chip's 25 ms
+timer; `Open` waits about 100 ms. A 3.3 V chip: on the Uno the module needs a level shifter on SCK, MOSI, SDA and RST.
+Chips: every board with SPI; its size on each in the table above.
+
+## 2.4 GHz radio (nRF24L01+)
+
+`Nrf24`, a struct of 5 bytes: an nRF24L01+ (or the older nRF24L01) on SPI with its CSN and CE pins; packets of 1 to 32
+bytes, acknowledged and sent again by the radios themselves (Enhanced ShockBurst), with the Arduino RF24 library's
+defaults, so a node running RF24's `begin()` hears it.
+
+```csharp
+var radio = new Nrf24(bus: 0, cs: 17, ce: 20);
+radio.Open();                               // channel 76, 1 Mbps, 32-byte payloads, CRC16, 15 retries of 1500 us
+radio.Address("1Node"u8);                   // TX_ADDR and pipe 0 (for the acknowledgements), as openWritingPipe
+var acked = radio.Send("hello"u8);          // true: the other radio acknowledged it
+radio.Listen(1, "2Node"u8); radio.StartListening();
+Span<byte> packet = stackalloc byte[32];
+if (radio.Available(out var pipe)) { var n = radio.Receive(packet); }
+```
+
+| Member | What it does |
+|---|---|
+| `Open(channel = 76, rate = 1000, dynamic = false)`, `Plus` | RF24's settings, register by register; 2400 + channel MHz; 250, 1000 or 2000 kbps (250 on the + only); dynamic payloads (ACTIVATE on an nRF24L01); `false` when no radio answered. `Plus`: an nRF24L01+ |
+| `Address(five)`, `Listen(pipe, five)` | Where it sends (TX_ADDR and RX_ADDR_P0); pipes 1 to 5 to receive on (2 to 5 take the first byte, sharing pipe 1's other four) |
+| `Send(payload)` | W_TX_PAYLOAD (a static payload padded to 32), a 15 us pulse of CE, then TX_DS (`true`) or MAX_RT (`false`, the packet flushed); listening stops for it and starts again |
+| `StartListening()`, `StopListening()` | Receive mode with CE high (pipe 0 closed, as RF24 does); standby |
+| `Available(out pipe)`, `Receive(payload)`, `Status` | A packet waits, and on which pipe; takes it (its bytes; 0 for none, or a width over 32: the FIFO flushed); STATUS |
+
+1.9 to 3.6 V (the 3.3 V pin), its inputs 5 V tolerant, so the Uno drives it directly; most modules want a 10 uF
+capacitor across VCC and GND. Chips: every board with SPI; its size on each in the table above.
+
+## Wi-Fi modem (ESP-AT)
+
+`EspAt`: an ESP-01, or any ESP8266 or ESP32 with Espressif's AT firmware, on a serial port, with
+[Wi-Fi](../hardware/wifi.md)'s four members, signature for signature (`Connect`, `IsConnected`, `Address` as an `IpAddress`,
+`Disconnect`), so a program moves between a chip's own radio and the modem with one line, and the module's serial
+setup. Connect and address only, as `Wifi`: nothing sends or receives data over it yet.
+
+```csharp
+using Wifi = ChipSharp.Components.EspAt;   // the line that chooses the modem
+
+Uart.Open(1, tx: 4, rx: 5, baud: 115200);  // the Pico's UART1: the module's RX on GPIO 4, its TX on 5
+EspAt.Open(1);                             // AT until it answers, ATE0, AT+CWMODE=1, AT+CWQAP
+if (Wifi.Connect("MyNetwork", "password")) Console.WriteLine(Wifi.Address);   // AT+CWJAP, then AT+CIFSR
+```
+
+| Member | What it does |
+|---|---|
+| `EspAt.Open(port, timeoutMilliseconds = 3_000)` | Finds the modem on that UART (open at 115200 unless it was set otherwise); echo off, a station, on no network |
+| `Connect(network, password, timeoutMilliseconds = 30_000)` | `AT+CWJAP="<network>","<password>"` (UTF-8; `"`, `,` and `\` escaped), then `AT+CIFSR` until it has an address: as `Wifi.Connect`. Where `Wifi` stops the program (a name over 32 bytes, a password over 64, null, a timeout of 0 or less), `false` at once: a throw needs a heap |
+| `IsConnected`, `Address`, `Disconnect()` | As `Wifi`'s: a `WIFI DISCONNECT` from the modem ends the connection; `AT+CWQAP` |
+| `EspAt.Reason` | Why the last join failed (`+CWJAP:<n>`): 1 a timeout, 2 a wrong password, 3 no such network, 4 another |
+
+The replies are parsed byte by byte as they come, with no line buffer (`EspAtParser`, a table of the reply words that
+a data connection's `SEND OK` or `+IPD` will join); each command waits for its own `OK`, `ERROR` or `FAIL` with a
+`Stopwatch` deadline, and one the modem drops as `busy p...` is sent again when the command before has ended. A join
+whose time ran out is not connected; the modem goes on with it (it takes no command until then, about 15 s), and the
+next `Connect` or `Disconnect` leaves the network first. The module: 3.3 V with peaks of about 300 mA (a regulator of
+its own), CH_PD high. On the Pico UART1; on the CH32V003 and the Uno the one UART, which the console shares. Its size
+on each chip is in the table above.

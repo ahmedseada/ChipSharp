@@ -1,0 +1,197 @@
+# SD card and FAT file system
+
+## SD card
+
+An SD card (SD, SDHC or SDXC; a microSD is the same) on an SPI bus, in the cards' SPI mode: `SdCard` in
+`ChipSharp.Components`, a struct that reads and writes the card's blocks of 512 bytes by their number. It is an
+`IBlockDevice`, the blocks a file system wants:
+
+```csharp
+var card = new SdCard(bus: 0, sck: 18, tx: 19, rx: 16, chipSelect: 17);   // the Pico's SPI0: CS made an output, high
+Span<byte> block = stackalloc byte[512];                                    // the program's own 512 bytes
+if (card.Open())                                       // wakes it at 400 kHz, then runs the bus at 4 MHz
+{
+    card.ReadBlock(0, block);                          // block 0: the partition table, on most cards
+    card.WriteBlock(card.BlockCount - 1, block);       // the last block
+}
+else
+{
+    var why = card.Error;                              // NoCard, Unusable, Timeout, ...
+}
+```
+
+| Member | What it does |
+|---|---|
+| `new SdCard(bus, sck, tx, rx, chipSelect, frequency = 4_000_000, crc = false)` | A card on an SPI bus's pins (`tx` to the card's DI, `rx` from its DO), with its chip select on `chipSelect`, which it makes an output and high; nothing on the bus yet. `frequency` is the bus's clock once the card is open (at most 25 MHz, the cards' default speed); `crc: true` has the card and the driver check every CRC |
+| `Open()` | Wakes the card up and finds what it is: `true` when it is ready; `false`, with `Error` saying why, when there is none (after 1 to 3 s), it does not start, or it is not one the driver takes. Opening it again starts it again |
+| `ReadBlock(block, data)` | Reads a block into 512 bytes: `true` when it did |
+| `WriteBlock(block, data)` | Writes 512 bytes to a block and waits until the card has written them: `true` once it has, and said so |
+| `Type`, `HighCapacity` | What `Open` found: `Sd1` (version 1, up to 2 GB), `Sdsc` (version 2, up to 2 GB) or `Sdhc` (SDHC or SDXC, up to 2 TB: `HighCapacity`); `None` before |
+| `BlockCount` | How many blocks the card has, from its CSD (a "16 GB" card about 30 million); 0 before `Open` |
+| `Error` | Why the last `Open`, `ReadBlock` or `WriteBlock` failed: `NotOpen`, `NoCard`, `Unusable` (a card that does not take 3.3 V, an MMC card, ...), `Timeout`, `Crc`, `Rejected`, `WriteError`, `OutOfRange` (past `BlockCount`), `BadLength` (not 512 bytes); `None` after one that did not |
+| `SdCard.Frame`, `Crc7`, `Crc16`, `Blocks`, `Response`, `Accepted`, `Kind`, `DataResponse`, `ErrorToken`, `Address` | The protocol's pieces, which run on .NET too: a command's 6 bytes and their CRC7, a block's CRC16, the size a CSD gives, what an R1, R7 or R3 answer, a data response or a read's token says, and a block's address |
+
+How it talks to the card, as the SD Association's Physical Layer Simplified Specification (version 9.10, chapter 7,
+"SPI Mode") has it, with what SdFat, Arduino's SD and ChaN's FatFs do where the specification leaves things open:
+`Open` runs the bus at 400 kHz in mode 0 (the chip makes the nearest at or below: 398 kHz on the Pico, 250 kHz on the
+Uno, 375 kHz on the CH32V003), sends 80 clocks with chip select high, then CMD0 until the card is idle (it now talks
+SPI), CMD8 (2.7-3.6 V and a pattern the card echoes; a version 1 card does not know it), ACMD41 until the card has
+started, CMD58 for its capacity, CMD16 for blocks of 512 bytes on a standard capacity card, and CMD9 for its size; then
+the bus runs at `frequency`. A read is CMD17; a write is CMD24, the card's data response, a wait while it writes, and
+CMD13 for how that went; one block at a time. Every command goes with its right CRC7; with `crc: true` the card checks
+them all, and the blocks carry a CRC16 both ways. Each wait is bounded, counted in `Timing` delays so that it lasts at
+least the specification's time: 1 s of CMD0, 2 s of ACMD41, 300 ms for the card to be ready and for a block to come,
+600 ms for a block to be written. Nothing allocates and nothing stops the program for a card that fails: the methods
+say `false` and `Error` why; a card made with `default` has no pins and touches nothing. Every method waits, so an
+interrupt handler cannot call them. A struct of 16 bytes: several cards, each with a chip select of its own, can share
+a bus. `Open` sets the bus up and the reads and writes do not again, so a program that runs another device on the bus at
+another clock or mode sets it back before the card's next read. The pins are checked when `Open` runs: a pin the bus
+cannot use, or a clock the chip does not make (the Uno makes up to 8 MHz, the ESP32-S3 up to 20 MHz), stops the
+program with `Spi.Open`'s message; `chipsharp check` sees only the constants given to `Spi.Open` itself.
+
+The wiring the tests build, each board's SPI pins as its pinout names them (the card's pins are CS, DI, DO, SCLK, VDD
+and VSS; a module's CS, MOSI, MISO, SCK, VCC and GND):
+
+| Board | Bus | SCK | MOSI (`tx`), to DI | MISO (`rx`), from DO | CS | Power |
+|---|---|---|---|---|---|---|
+| `pico` | 0 (SPI0) | GPIO18 | GPIO19 | GPIO16 | GPIO17 | 3V3 |
+| `uno`, `nano` | 0 | D13 | D11 | D12 | D10 | **a level-shifting module** (below), on 5V |
+| `ch32v003-evt` | 0 (SPI1) | PC5 (21) | PC6 (22) | PC7 (23) | PC4 (20) | 3V3; a level-shifting module when the board runs on 5 V |
+| `esp32c5-devkitc` | 0 (GP-SPI2) | GPIO6 | GPIO8 | GPIO9 | GPIO10 | 3V3 (none of the four is a strapping, JTAG or UART pin) |
+| `esp32-devkitc` | **1** (SPI3) | GPIO18 | GPIO23 | GPIO19 | GPIO5 | 3V3. Not bus 0, whose MISO GPIO12 is a strapping pin: a card's pull-up there at reset selects 1.8 V flash, and the board does not start |
+| `esp32s3-devkitc` | 0 (GP-SPI2) | GPIO12 | GPIO11 | GPIO13 | GPIO10 | 3V3 |
+
+**An SD card is a 3.3 V part** (2.7 to 3.6 V), and takes up to 100 mA while it writes. On a 3.3 V board (the Pico, the
+ESP32s, the CH32V003 on 3V3) a bare socket goes on 3V3 with its pins straight on the bus's; DO needs a pull-up (10 to
+100 kOhm to 3V3), which modules have. **On the Uno or the Nano, whose pins are 5 V, it needs a module with a 3.3 V
+regulator and a level shifter**, on 5V (Adafruit's MicroSD card breakout board+, Pololu's microSD breakout with 3.3 V
+regulator and level shifters, SparkFun's level shifting microSD breakout, or the common 6-pin "Micro SD Card Adapter"):
+the Uno's pins straight on a card drive it past what it stands. The 6-pin module's buffer (a 74LVC125A) keeps driving
+MISO while its CS is high, so no other device on the same bus can answer: with the card alone on the bus it works.
+
+It costs, over the bus's own runtime (which any SPI device takes): 1.9 KB of flash on the CH32V003, 1.9 KB of SRAM on
+the ESP32-C5, 2.2 KB of flash on the Pico, 2.5 KB of IRAM on the ESP32 and the ESP32-S3, and 4.1 KB of flash on the
+Uno; no RAM of its own but the struct and the program's 512 bytes, and nothing in a program that does not use it. It
+does not fit the STM8S103's 8 KB, and the build says so. The driver is plain C# over `Spi`, `Pin` and `Timing`
+(`src/ChipSharp.Components/SdCard.cs`). **How far it is proven:** the protocol's pieces are tested on .NET against the
+specification's own values (its CRC7s of CMD0, CMD8 and CMD17, its CRC16 of 512 bytes of 0xFF, CSDs of both versions).
+The SPI conversation itself is proven only by building it for each board above (it compiles, links and fits) and, in
+the Pico's and the Uno's simulators with no card, by `Open` saying `false` once its bound has passed: no simulator here
+has an SD card, and the owner's board will be its first real run.
+
+## FAT file system
+
+The files on an SD card, as a PC, a camera or a phone formats it (FAT16, or FAT32 as cards up to 32 GB come): `Fat` in
+`ChipSharp.Components`, over any `IBlockDevice` (an `SdCard`) and a buffer of 512 bytes the program gives it. It opens,
+reads, writes, appends to, lists and deletes files and directories by their path, so a log the chip writes opens on the
+PC as it is, and a file the PC puts on the card the chip reads:
+
+```csharp
+var card = new SdCard(bus: 0, sck: 18, tx: 19, rx: 16, chipSelect: 17);   // the Pico's SPI0
+Span<byte> sector = stackalloc byte[512];                                   // the volume's one buffer
+if (card.Open())
+{
+    var disk = new Fat<SdCard>(card, sector);
+    disk.Time = Fat.Stamp(2026, 11, 29, 12, 0, 0);       // the files' time; 1 January 2000 when the program sets none
+    if (disk.Mount() && disk.Append("DATA/LOG.TXT", out var log))   // at its end; made, empty, when it is not there
+    {
+        disk.Write(ref log, "hello\r\n"u8);
+        disk.Close(ref log);                              // the line, the file's size and the FAT on the card
+    }
+}
+```
+
+| Member | What it does |
+|---|---|
+| `new Fat<TDevice>(device, sector)` | A volume on a device the program has opened, with 512 bytes of the program's as its buffer (`stackalloc byte[512]`, or a `static byte[]`); it reads nothing yet |
+| `Mount()` | Finds the volume: on block 0, for a card with no partition table, or in the first of the MBR's four partitions that holds a FAT boot sector, whatever its type byte says; checks its boot sector. `false` with `Error` `NoFileSystem` (a blank card), `Unsupported` (FAT12, which `Type` then says, exFAT, sectors of other than 512 bytes, a damaged boot sector) or `Device` |
+| `Open(path, out file)` | A file that is there, at its start, to read and write (a READ_ONLY one to read) |
+| `Create(path, out file)` | A file made empty: a new one, or one that is there cut to nothing, its clusters freed |
+| `Append(path, out file)` | A file at its end, to add to; made, empty, when it is not there |
+| `Read(ref file, data)`, `Write(ref file, data)` | From and to the file's `Position`, which moves on: the bytes read (0 at its end) or written; fewer than asked on a failure, with `Error` set (`Full`, `Device`, ...) |
+| `Seek(ref file, position)` | The file's `Position`, anywhere from 0 to its `Size` |
+| `Flush(ref file)`, `Close(ref file)` | Put the buffer's block, the file's size, first cluster and time, and FAT32's free count on the device; `Close` then closes the file (and leaves it open when that failed, to try again) |
+| `Find(path, out entry)` | A file's or a directory's entry: its `Name` (into a span of chars), `Size`, `Attributes`, `IsDirectory`, `FirstCluster` and `Modified` |
+| `OpenDirectory(path, out directory)`, `Next(ref directory, out entry)` | A directory ("" or "/" for the root), then its files and directories one at a time, in the order of their entries; `Next` says `false` at its end, with `Error` `None` |
+| `CreateDirectory(path)` | A directory: a zeroed cluster with its "." and ".." entries |
+| `Delete(path)` | A file, or a directory with nothing in it, deleted with its long name, its clusters freed |
+| `FreeClusters()` | The clusters free (times `ClusterBytes`: the bytes free): FAT32's count when it is in range, else counted in the FAT once, which reads all of it (seconds on a big card) |
+| `Flush()` | The buffer's block and FAT32's free count on the device |
+| `Type`, `Clusters`, `ClusterBytes`, `Error`, `Device` | `Fat16` or `Fat32` (`None` before `Mount`); the volume's size in clusters, and a cluster's in bytes; why the last call failed, `None` when it did not; the device as the volume holds it, a copy (an `SdCard`'s own `Error`) |
+| `Time`, `Fat.Stamp(year, month, day, hour, minute, second)` | The time a file or directory created or written gets, as FAT keeps one: the date in the top 16 bits, the time to 2 seconds in the low 16, the years 1980 to 2107 |
+| `Fat.ShortName(name, into)` | Whether a name is an 8.3 name, and its 11 bytes as an entry has them |
+
+A path is 8.3 names with '/' or '\' between them, in any case (`"data/logs/log1.txt"`, a '/' in front or none): a name
+of 1 to 8 chars, then a dot and up to 3 more for an extension, each an ASCII letter, a digit, a backtick or one of
+`$ % ' - _ @ ~ ! ( ) { } ^ # &`. Any other name, two separators in a row, or one at the end is `BadName`; a name that
+is not there is `NotFound`.
+
+What it does, as Microsoft's FAT specification (fatgen103, version 1.03) and ChaN's FatFs (R0.16) do it: the kind comes
+from the number of clusters alone (fewer than 4085 is FAT12, fewer than 65525 FAT16, else FAT32), never from the text
+in the boot sector or the partition's type; the boot sector is checked as FatFs checks it; clusters are taken as FatFs
+takes them (the one after a growing file's last when it is free, else the first free one after the last taken, which
+FAT32's FSInfo keeps); each change of the FAT goes to both FATs (to the one in use, when FAT32's mirroring is off), with
+the top four bits of a FAT32 entry kept; FAT32's free count is used when it is in range and kept right as clusters are
+taken and freed, so fsck.fat finds the volume clean (one that was wrong it writes as not known); a new directory's
+cluster is zeroed; a file is created with the ARCHIVE attribute, and a READ_ONLY one is read but not written, cut or
+deleted (`ReadOnly`).
+
+What it leaves out: **long names**: it writes 8.3 names only, in upper case, and reads directories that have long names
+without them, so a file with one is found by its 8.3 alias (`"LONGFI~1.TXT"`); a name the card keeps in lower case
+(Windows' `lower.txt`) `Name` shows so. **FAT12 and exFAT**: a card of 64 GB or more comes exFAT; format it FAT32.
+Sectors other than 512 bytes, GPT and the MBR's extended partitions; renaming and moving; cutting a file to any size
+but 0; a `Seek` past the end (`OutOfRange`); reading or writing several blocks in one command; FAT32's backup boot
+sector and the "clean" bits of the FAT, which it leaves as they are; the time of day, which is the program's to set in
+`Time`. A chain that ends before its file does, or points outside the volume, is `Damaged`: fsck.fat repairs that.
+
+**One buffer.** The 512 bytes the program gives it are the volume's only buffer: it holds one block of the device at a
+time, which it writes back (when it changed) before it reads another, and in `Flush` and `Close`. So:
+
+- A `FatFile` is 24 bytes of numbers and no buffer: a program has as many files open as it likes at no cost in RAM,
+  but reading or writing two of them by turns sends the buffer back and forth between their blocks, a read (and a
+  write, when it changed) at each turn. Writing a whole block, or past the file's end, writes it without reading it
+  first.
+- What a file wrote reaches the card when its block leaves the buffer, but its size and first cluster reach its
+  directory entry only in `Flush` or `Close`: if the power goes before, the clusters written are in no file (fsck.fat
+  finds them). A log that closes the file after each line, or flushes it, loses nothing.
+- A `FatFile` goes by `ref`: a copy is a second view of the file, which does not see what the first one writes. Open a
+  file once to write it.
+- The volume is a `ref struct` over the buffer: it lives in a method (`Main`), not in a field, and an interrupt handler
+  cannot use it. Two volumes, or two cards, need two buffers.
+
+Nothing allocates and nothing stops the program: each method says `false` (or -1, or fewer bytes than asked) and
+`Error` why. Nothing waits but the device. It costs no RAM of its own but the struct and
+the program's 512 bytes, and nothing in a program that does not use it; a program that only reads has none of the code
+that writes. The driver is plain C# over `IBlockDevice`, with no call of `ChipSharp.Hardware`
+(`src/ChipSharp.Components/Fat.cs`). What it takes of each chip, as `chipsharp build` measures it, over the same program
+without it (a RAM disk of the program's own, its two methods and the printing: `tests/ChipSharp.Tests/Pico/FatPrograms.cs`):
+
+| Board | Reading (`Mount`, `Open`, `Read`, `OpenDirectory`, `Next`) | Appending to a log (`Mount`, `Append`, `Write`, `Close`) | Every member |
+|---|---|---|---|
+| `pico` | 6.1 KB of flash | 8.8 KB | 12.6 KB |
+| `uno` (and the Nano, the same chip) | 12.6 KB of flash: 32-bit numbers on an 8-bit chip | 17.7 KB | 25.2 KB (the whole program 26.8 KB, of the Uno's 31.5 and the Nano's 30) |
+| `ch32v003-evt` | 6.7 KB of flash | 9.6 KB | does not fit: the whole program needs 16.3 KB of the chip's 16, and the build says so |
+| `esp32c5-devkitc` | 6.4 KB of SRAM (code and constants, which the chip runs from its SRAM) | 9.2 KB | 13.9 KB |
+| `esp32-devkitc`, `esp32s3-devkitc` | 6.9 KB of IRAM | 10.1 KB | 15.4 KB |
+
+Of RAM it takes no variable of its own: one byte of the library's (`BitConverter.IsLittleEndian`, which `BinaryPrimitives`'
+reads use), 4 or 8 with its alignment but on the Uno; on the ESP32 and the ESP32-S3, whose images load everything into
+RAM, 0.8 to 0.9 KB of DRAM more, of constants (the runtime's messages for a span used wrongly, which it never is) that
+the other chips keep in flash. The buffer, a `FatFile` and the volume are on the stack. A logger with a card
+(`SdCard` and `Fat`, as `examples/pico-sd-log`) takes 20.2 KB on the Pico; the same program does not fit the Uno
+(32.2 KB of 31.5; 28.0 KB without its console lines) nor the CH32V003 (19.8 KB of 16).
+
+**How far it is proven:** on .NET, against 16 disk images that mkfs.fat 4.2, mformat and mtools 4.0.50 made
+(`tests/ChipSharp.Tests/Pico/FatImages`, whose `make-images.sh` makes them again): FAT16 and FAT32, with no partition
+table and in an MBR, fragmented, nearly full, with a wrong or an unknown FSInfo, and four that hold no volume. It
+mounts each with the layout fsck.fat, 7-Zip and pyfatfs read in it, reads each file to the byte, lists each directory,
+and refuses the others, FAT12 and exFAT with the reason. What it writes (new files in pieces, appends past clusters,
+cuts, deletes with long names, directories in directories, a full volume, a full FAT16 root, a growing FAT32 root)
+passes the tests' own reading of the FAT (chains, FAT copies, FSInfo, "." and "..", long names) and, where the tools
+are installed, `check-image.sh`: fsck.fat 4.2 `-n` finds it clean, and mtools, 7-Zip and pyfatfs read back the tree it
+should hold. ChipSharp compiles it with no heap for a chip without one, and on each board in the table it runs in the simulators
+(rp2040js, avr8js, chipsim's ch32v003, esp32c5, esp32 and esp32s3) over that RAM disk, a FAT16 volume the program makes
+up block by block: it reads `HELLO.TXT` to the byte and lists the root, appends a line to `LOG.TXT`, and calls every
+member (but on the CH32V003, where that does not fit), printing exactly what the same program prints on .NET. It has
+not run on a card yet: no simulator here has an SD card, so `examples/pico-sd-log` is proven by building it and by its
+wiring, and the owner's card will be its first real run.

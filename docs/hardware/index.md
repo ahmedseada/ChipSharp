@@ -1,0 +1,32 @@
+# Hardware
+
+Two libraries, as .NET IoT has System.Device.Gpio and Iot.Device.Bindings: **`ChipSharp.Hardware`** is what the chip
+has (pins, timing, the clock, registers, interrupts, serial ports, analog inputs, PWM, the I2C and SPI buses), which
+the chip's runtime does; **`ChipSharp.Components`** is the parts you connect to it (a character LCD, a 7-segment
+display, a real-time clock, I2C sensors, shift registers, an ADC, I/O expanders, an EEPROM, a servo board, an OLED,
+LED matrices, a 4-digit display, colour TFTs, an SD card and its FAT file system, a button, a rotary encoder, a relay,
+a buzzer, a servo, a DC motor, two kinds of stepper driver, a GPS receiver, an RFID reader, a 2.4 GHz radio, a Wi-Fi modem, an ultrasonic distance
+sensor, DHT temperature and humidity sensors, a 1-Wire bus and its DS18B20 thermometers, a load-cell amplifier, an
+IR remote's receiver and a keypad, below),
+drivers in plain C# over `ChipSharp.Hardware`, which ChipSharp compiles with the program like any class library it
+references (only what the program calls). A program references either or both.
+
+`ChipSharp.Hardware` is what a program references to use the chip: `Pin`, `Timing`, `Registers` and `[Interrupt]`
+(above), `Clock` (see [Date and time](../language/date-and-time.md)), `Interrupts` and the open-drain pins and pulses (see
+[below](interrupts-open-drain-pulses.md)), and the serial ports, analog inputs, PWM outputs and buses below. Every method is static and takes numbers and
+spans, so nothing allocates and a chip without a heap has them all; those that do not wait can be called from an
+interrupt handler. Each is set up before it is used, as a pin is with `Pin.Output`: `Uart.Open`, `Adc.Input`,
+`Pwm.Output`, a bus's `Open`. A port, pin, clock or mode the chip does not have is a mistake in the program:
+`chipsharp check -t <target>` names it where the value is a constant (the target file's `"pinFunctions"`, `"i2c"` and
+`"spi"` list the pins and clocks), and on the chip the program stops with a message that says what is wrong
+(`GPIO 6 is not an SDA pin of I2C0: its SDA pins are GPIO 0, 4, 8, 12, 16, 20, 24 and 28.`):
+
+```
+GPIO 6 cannot be UART1's TX on the target 'pico': 1 place in the top-level statements (IL_0009). UART1's TX can be GPIO 4, 8, 20 or 24.
+```
+
+A target without the capability (`"uart"`, `"adc"`, `"pwm"`, `"consoleInput"`, `"i2c"`, `"spi"`; the PC has none of
+them) refuses the class altogether: `ChipSharp.Hardware.Adc needs analog inputs (an ADC), and the target 'host' has
+none`.
+
+See also: [What C# compiles today](../language/what-compiles.md) and [Interrupts](../language/interrupts.md) for `Pin`, `Timing`, `Registers` and `[Interrupt]`; each class of `ChipSharp.Hardware` and each part of `ChipSharp.Components` has a page, listed in [the index](../index.md#hardware).

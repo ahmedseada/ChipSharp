@@ -1,0 +1,37 @@
+# Interrupts
+
+A `static void` method with no parameters marked `[Interrupt(...)]` runs when its event happens, whatever `Main` is
+doing; nothing in the program calls it. Plain calls start the events:
+
+```csharp
+using ChipSharp.Hardware;
+
+Pin.Output(25);
+Timing.EveryMilliseconds(500);   // or EveryMicroseconds, AfterMilliseconds (once), AfterMicroseconds; Stop
+while (true)
+{
+}
+
+partial class Program
+{
+    [Interrupt(Event.Timer)]
+    static void Toggle() => Pin.Toggle(25);
+}
+```
+
+`Pin.Watch`, `WatchRising` and `WatchFalling` run the `[Interrupt(Event.Pin)]` method when a pin changes (`Pin.Unwatch`
+stops it), `Uart.Watch` the `[Interrupt(Event.Uart)]` method when bytes arrive on a serial port. The target file says which interrupt each event uses; a PC has none, so such a program builds for a chip
+only. `chipsharp check` enforces the rules, naming the place that breaks one:
+
+| Rule | Why |
+|---|---|
+| One `static void` method without parameters per event, and one for every event the program starts | The chip calls it with nothing to pass, and an event without a handler would stop the chip |
+| A static field shared with `Main` is `volatile`, and an `int`, `uint`, `bool`, ... (not a `long`, a `double` or a struct) | Otherwise `Main` may keep a copy and never see the change, or see half of it |
+| A handler does not wait (`Timing.Delay...`, `Console.Read`, `Console.ReadLine`, `Pin.PulseIn`) | The interrupt that ends the wait cannot come while a handler runs; a pulse's wait holds every other event back |
+| A handler makes no object (`new`, a box, text, a lambda, `+=` on an event) | The heap may be in the middle of an allocation or a collection |
+| A handler stores no object: no reference but `null` into a static field, an object, an array or through a `ref` | The collector may be half way through: an object moved to where it has already looked would be freed while in use. Read objects, store numbers and bools, keep references in locals |
+
+The rules hold for everything a handler runs: the methods it calls, virtual calls and the delegates it invokes. A chip
+may watch fewer pins than it has: the PFS154 only PA0 and PB0, and the CH32V003 one pin of each number at a time (PC3
+or PD3, its EXTI lines); `check` refuses the others given as constants (see [CH32V003](../targets/ch32v003.md)).
+`examples/pico-traffic-light-m3` shows the usual shape: the handler sets a `volatile bool`, and `Main` does the rest.

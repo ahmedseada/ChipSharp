@@ -48,7 +48,8 @@ namespace ChipSharp.Components;
 /// TM1637Display: <see cref="Commands"/>, <see cref="Control"/> and both <c>Digits</c> (numbers right-aligned, minus,
 /// leading zeros, what does not fit, times with the colon), and that <see cref="Number"/> and <see cref="Time"/>, which
 /// pack their 4 digits in a <c>uint</c> (no span, and 16-bit digits: what keeps them small on the 8-bit chips), send
-/// what those give. Its flash on each chip: the README's table. Runs in the simulators and on boards come later.
+/// what those give. Its flash on each chip: the table in docs/components/displays.md. Runs in the simulators and on
+/// boards come later.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="Pin"/> and <see cref="Timing.DelayMicroseconds"/>: ChipSharp compiles what a program calls
