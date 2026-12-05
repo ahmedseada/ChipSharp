@@ -1,0 +1,21 @@
+# h743-lcd
+
+Text and shapes on the WeAct H743's own 0.96-inch LCD (the H743-LCD variant): an ST7735 of 80x160 on SPI4, drawn through `Tft` (`TftPanel.St7735MiniPlugin`, turned to landscape: 160x80), with a count that goes up once a second.
+
+## Wiring
+
+Nothing: the LCD is the board's. SCK on PE12, MOSI on PE14, CS on PE11, D/C on PE13; its backlight on PE10, lit while PE10 is low (a P-MOSFET). It has no reset pin of its own: the chip's reset resets it.
+
+## Build and flash
+
+In this folder, after `dotnet build -c Release` of the repository:
+
+```
+dotnet build -c Release
+chipsharp build bin\Release\net10.0\H743Lcd.dll -t weact-h743
+chipsharp flash bin\Release\net10.0\H743Lcd.dll -t weact-h743
+```
+
+`build` writes `chipsharp-output\weact-h743\H743Lcd.elf` and says what it takes: **10.2 KB** of the 2 MB of flash and **64 bytes** of the DTCM's 128 KB. `flash` writes the .elf with probe-rs through an ST-LINK V2 (a clone will do) on the board's SWD header (`3V3`, `SWDIO` to the ST-LINK's SWDIO, `SWCLK` to its SWCLK, `GND`), checks it, and resets the chip, which runs the program; [the WeAct H743's page](../../docs/targets/h743.md) says how to set the ST-LINK up, and how to use the chip's own USB DFU instead (hold BOOT0, plug the USB-C port in).
+
+**Not yet tried on a real board**: the WeAct H743 support is built from ST's manuals and WeAct's sources, and no board has run it yet.

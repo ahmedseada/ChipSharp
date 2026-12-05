@@ -38,13 +38,20 @@ public sealed record MemoryReport(string FileName, ulong FileSize, RegionUse? Co
     /// <summary>The RAM the linked program keeps for the heap, between its variables and the stack; 0 for none (and on a PC).</summary>
     public ulong Heap { get; init; }
 
+    /// <summary>
+    /// The region the heap is in when it is a RAM of its own ("link.heap": the STM32H743's AXI SRAM, its variables and stack
+    /// in the DTCM), and that region's size; null when the heap is between the variables and the stack.
+    /// </summary>
+    public RegionUse? HeapRegion { get; init; }
+
     /// <summary>For a program the VM runs (engine "interpreter"): what of it is the VM and what the bytecode; else null.</summary>
     public InterpreterSizes? Interpreter { get; init; }
 
     /// <summary>
     /// "flash 6.2 KB of 2048 KB (0.3%), RAM 1.1 KB + heap 224 KB of 264 KB (stack 8 KB reserved)" for a chip (without
-    /// "+ heap" when it has none); "program 89 words of 2048 words (4.3%), RAM 14 bytes of 128 bytes (stack 16 bytes
-    /// reserved)" for a Padauk chip; "Square.exe: 5.5 KB" for a PC.
+    /// "+ heap" when it has none); with the heap in a RAM of its own, "flash 6.2 KB of 2048 KB (0.3%), dtcm 1.1 KB of 128 KB
+    /// (stack 16 KB reserved), heap 512 KB in axisram (512 KB)"; "program 89 words of 2048 words (4.3%), RAM 14 bytes of
+    /// 128 bytes (stack 16 bytes reserved)" for a Padauk chip; "Square.exe: 5.5 KB" for a PC.
     /// </summary>
     public string Text => Sizes + (Interpreter is null ? "" : $"; {Interpreter.Text}");
 
@@ -54,9 +61,12 @@ public sealed record MemoryReport(string FileName, ulong FileSize, RegionUse? Co
             ? SharedRegionText(Code, Data)
             : string.Create(CultureInfo.InvariantCulture,
             $"{Of(Code)} ({100.0 * Code.Used / Code.Size:0.0}%), {MemorySize.RegionName(Data.Region)} " +
-            $"{MemorySize.Text(Data.Used)}{(Heap > 0 ? $" + heap {MemorySize.Text(Heap)}" : "")} of " +
+            $"{MemorySize.Text(Data.Used)}{(Heap > 0 && HeapRegion is null ? $" + heap {MemorySize.Text(Heap)}" : "")} of " +
             $"{MemorySize.Text(Data.Size)}") +
-          (Stack > 0 ? $" (stack {MemorySize.Text(Stack)} reserved)" : "");
+          (Stack > 0 ? $" (stack {MemorySize.Text(Stack)} reserved)" : "") +
+          (Heap > 0 && HeapRegion is { } heapRegion
+            ? $", heap {MemorySize.Text(Heap)} in {MemorySize.RegionName(heapRegion.Region)} ({MemorySize.Text(heapRegion.Size)})"
+            : "");
 
     /// <summary>
     /// "SRAM 5.2 KB of 369.4 KB (1.4%) (stack 16 KB reserved)": a chip whose code and variables share one region (the
@@ -124,6 +134,10 @@ public sealed record MemoryReport(string FileName, ulong FileSize, RegionUse? Co
                 && elf.Symbols.TryGetValue("__chipsharp_heap_end", out var heapEnd) && heapEnd > heapStart
                     ? heapEnd - heapStart
                     : 0,
+            // the heap in a RAM of its own (link.heap), not the data region
+            HeapRegion = Region(target, "link.heap") is { } heap && heap.Name != data.Name
+                ? new RegionUse(heap.Name, 0, heap.Region.Size)
+                : null,
         };
     }
 

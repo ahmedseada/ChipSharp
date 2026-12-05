@@ -61,6 +61,13 @@
     <Project Path="examples/esp32s3-servo/Esp32s3Servo.csproj" />
     <Project Path="examples/esp32s3-timer-blink/Esp32s3TimerBlink.csproj" />
     <Project Path="examples/esp32s3-traffic-light/Esp32s3TrafficLight.csproj" />
+    <Project Path="examples/h743-blink/H743Blink.csproj" />
+    <Project Path="examples/h743-button/H743Button.csproj" />
+    <Project Path="examples/h743-classes/H743Classes.csproj" />
+    <Project Path="examples/h743-flash/H743Flash.csproj" />
+    <Project Path="examples/h743-lcd/H743Lcd.csproj" />
+    <Project Path="examples/h743-serial/H743Serial.csproj" />
+    <Project Path="examples/h743-timer-blink/H743TimerBlink.csproj" />
     <Project Path="examples/nano-analog/NanoAnalog.csproj" />
     <Project Path="examples/nano-blink/NanoBlink.csproj" />
     <Project Path="examples/nano-button/NanoButton.csproj" />
@@ -141,6 +148,7 @@
     <Project Path="src/ChipSharp.Runtime.Riscv32/ChipSharp.Runtime.Riscv32.csproj" />
     <Project Path="src/ChipSharp.Runtime.Rp2040/ChipSharp.Runtime.Rp2040.csproj" />
     <Project Path="src/ChipSharp.Runtime.Stm32f103/ChipSharp.Runtime.Stm32f103.csproj" />
+    <Project Path="src/ChipSharp.Runtime.Stm32h743/ChipSharp.Runtime.Stm32h743.csproj" />
     <Project Path="src/ChipSharp.Runtime.Stm8/ChipSharp.Runtime.Stm8.csproj" />
     <Project Path="src/ChipSharp.Runtime.Stm8s103/ChipSharp.Runtime.Stm8s103.csproj" />
     <Project Path="src/ChipSharp.Runtime.Vm/ChipSharp.Runtime.Vm.csproj" />

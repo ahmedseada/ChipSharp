@@ -15,7 +15,7 @@
   "groups": ["Analysis", "Avr", "Backends", "Boxing", "Build", "Bytecode", "CBackend", "Ch32v003", "Chips", "Classes",
     "Collections", "Components", "Conformance", "Contract", "Esp32c5", "Esp32c6", "Esp8266", "EspImages", "Flash", "Generics", "Heap", "Host", "Il",
     "Lambdas", "Library", "Live", "Llvm", "Lowering", "Measurements", "Memory", "Narrowing", "Padauk", "Pico", "Qemu",
-    "Records", "Renode", "Runner", "Sdcc", "Simulators", "Stm32f103", "Stm8", "Strings", "Targets", "Tir", "Tuples", "Interpreter", "Xtensa"],
+    "Records", "Renode", "Runner", "Sdcc", "Simulators", "Stm32f103", "Stm32h743", "Stm8", "Strings", "Targets", "Tir", "Tuples", "Interpreter", "Xtensa"],
 
   "rules": [
     // what every program goes through: the front end, the IR, the library, the build, the targets, the PC's toolchain
@@ -34,6 +34,8 @@
     { "paths": ["src/ChipSharp.Runtime.ArmV6M/**"], "tests": ["pico", "rp2040", "analysis:", "heap:", "host:", "measurements:", "stm32f103:", "bluepill"] },
     // the ARMv7-M base and the Blue Pill's STM32F103C8 (its own group, its conformance and backend cases, its examples)
     { "paths": ["src/ChipSharp.Runtime.ArmV7M/**", "src/ChipSharp.Runtime.Stm32f103/**"], "tests": ["stm32f103:", "bluepill"] },
+    // the WeAct MiniSTM32H743's STM32H743VI on the ARMv7-M base (its own group, its examples)
+    { "paths": ["src/ChipSharp.Runtime.ArmV7M/**", "src/ChipSharp.Runtime.Stm32h743/**"], "tests": ["stm32h743:", "h743"] },
     { "paths": ["src/ChipSharp.Runtime.Atmega328p/**", "src/ChipSharp.Runtime.Avr/**"], "tests": ["avr", "uno", "nano", "measurements:"] },
     { "paths": ["src/ChipSharp.Runtime.Atmega32u4/**"], "tests": ["promicro", "atmega32u4"] },
     { "paths": ["src/ChipSharp.Runtime.Attiny85/**"], "tests": ["attiny85", "digispark"] },
@@ -136,6 +138,8 @@
     { "paths": ["targets/arch/riscv32.json"], "tests": ["esp32c5", "ch32v003", "riscv", "targets:"] },
     { "paths": ["targets/arch/armv7m.json", "targets/chip/stm32f103c8.json", "targets/board/bluepill.json"],
       "tests": ["stm32f103:", "bluepill", "ProbeRsFlasherTests", "targets:"] },
+    { "paths": ["targets/chip/stm32h743vi.json", "targets/board/weact-h743.json"],
+      "tests": ["stm32h743:", "h743", "ProbeRsFlasherTests", "targets:"] },
     { "paths": ["targets/arch/xtensa.json", "targets/chip/esp32.json", "targets/chip/esp32s3.json", "targets/board/esp32-devkitc.json",
         "targets/board/esp32s3-devkitc.json"], "tests": ["xtensa", "espimages:", "qemu", "esp32-devkitc", "esp32s3-devkitc", "ESP32_and_ESP32_S3",
         "targets:", "contract:"] },
@@ -152,6 +156,7 @@
     { "paths": ["chips/esp32.json", "chips/svd/esp32.svd", "chips/esp32s3.json", "chips/svd/esp32s3.svd"], "tests": ["chips:", "xtensa"] },
     { "paths": ["chips/ch32v003.json", "chips/svd/CH32V003xx.svd"], "tests": ["chips:", "ch32v003"] },
     { "paths": ["chips/stm32f103c8.json", "chips/svd/STM32F103xx.svd"], "tests": ["chips:", "stm32f103:", "bluepill"] },
+    { "paths": ["chips/stm32h743vi.json", "chips/svd/STM32H743x.svd"], "tests": ["chips:", "stm32h743:", "h743"] },
     { "paths": ["chips/pfs154.json"], "tests": ["chips:", "padauk", "pfs154"] },
     { "paths": ["chips/stm8s103f3.json"], "tests": ["chips:", "stm8"] },
     { "paths": ["chips/svd/RP2040.svd"], "tests": ["chips:", "pico", "rp2040"] },
@@ -179,6 +184,7 @@
     { "paths": ["examples/esp32s3-*/**"], "tests": ["Esp32s3ExampleTests"] },
     { "paths": ["examples/ch32v003-*/**"], "tests": ["Ch32v003ExampleTests"] },
     { "paths": ["examples/bluepill-*/**"], "tests": ["BluePillExampleTests", "BluePillRenodeTests"] },
+    { "paths": ["examples/h743-*/**"], "tests": ["H743ExampleTests"] },
     { "paths": ["examples/d1mini-*/**"], "tests": ["Esp8266ExampleTests"] },
 
     // the sample programs: the cases that run that sample, and the tests that take every sample

@@ -48,8 +48,8 @@ internal static partial class MemoryOverflow
         {
             var what = code.Name == data.Name ? "its code, constants and variables" : "its variables";
             codeNeeded = code.Name == data.Name ? data.Region.Size + dataOver : codeNeeded;
-            var variables = data.Region.Size - settings.StackSize - settings.HeapSize + dataOver;
-            var heap = settings.HeapSize == 0 ? "" : $"the heap ({MemorySize.Text(settings.HeapSize)}, capabilities.heap)";
+            var variables = data.Region.Size - settings.StackSize - settings.HeapInData + dataOver;
+            var heap = settings.HeapInData == 0 ? "" : $"the heap ({MemorySize.Text(settings.HeapSize)}, capabilities.heap)";
             var stack = settings.StackSize == 0 ? "" : $"the stack ({MemorySize.Text(settings.StackSize)}, link.stack)";
             var kept = (heap, stack) switch
             {

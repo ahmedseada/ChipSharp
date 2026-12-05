@@ -1,0 +1,44 @@
+{
+  // WeAct Studio's MiniSTM32H743 (the "H743-LCD" variant, schematic V1.2; github.com/WeActStudio/MiniSTM32H7xx): an
+  // STM32H743VIT6 (LQFP100) with a 25 MHz crystal (HSE, PH0 and PH1) and a 32.768 kHz one (LSE, PC14 and PC15), the core
+  // supplied by the chip's LDO, a blue LED on PE3 (lit while high, through a transistor), the key K1 on PC13 (to 3.3 V
+  // through 330 ohm when pressed, no resistor holding it low: read it with Pull.Down), a reset key, BOOT0's key, a USB-C
+  // port on PA11 and PA12 (the chip's own USB: ChipSharp does not use it yet), a 4-pin SWD header (3V3, SWDIO PA13,
+  // SWCLK PA14, GND), a microSD slot (SDMMC1: PC8-PC12, PD2), a camera connector (DCMI), and:
+  //   - a 0.96-inch LCD, an ST7735 of 80x160 (IPS, BGR, inverted: Tft's TftPanel.St7735MiniPlugin), on SPI4: SCK PE12,
+  //     MOSI PE14, CS PE11, D/C PE13; no reset pin of its own (the chip's reset resets it); its backlight on PE10 through
+  //     a P-MOSFET, lit while PE10 is low (TIM1_CH2N for WeAct's dimming)
+  //   - a W25Q64 (8 MB) on QUADSPI (CLK PB2, NCS PB6, IO0-IO3 PD11, PD12, PE2, PD13): ChipSharp has no QUADSPI driver yet
+  //   - a second W25Q64 on SPI1: SCK PB3, MISO PB4, MOSI PD7, /CS PD6 (a plain pin, through solder bridge SB3): W25q,
+  //     and Fat through W25qBlocks, as it is
+  // The console is USART1 (PA9 TX, PA10 RX: also the ROM bootloader's UART) through a USB-UART adapter.
+  //   - Not yet tried on a real board: everything here has run in Renode only (docs/targets/h743.md)
+  // So the board leaves a program every pin of the chip's but PC14 and PC15, the 32.768 kHz crystal's ("pinFunctions"
+  // below). The CPU runs at 400 MHz, the 25 MHz crystal through PLL1.
+  "name": "weact-h743",
+  "inherits": "stm32h743vi",
+  // the board as the runtime's messages name it
+  "boardName": "WeAct MiniSTM32H743",
+  "clockHz": 400000000,
+  "pins": {
+    "LED": 67,   // PE3: lit while high
+    "KEY": 45    // PC13 (K1): high while pressed
+  },
+  "pinFunctions": {
+    // the chip's plain pins ("pinFunctions" of stm32h743vi.json: not PA13, PA14, PH0, PH1) but PC14 and PC15, the
+    // 32.768 kHz crystal's
+    "pin": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
+      32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62,
+      63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79],
+    "pinEvent": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
+      31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61,
+      62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79]
+  },
+  // chipsharp build writes the linked program (Name.elf), chipsharp flash writes it with probe-rs through an ST-LINK (or
+  // any probe probe-rs knows) on the SWD header, checking that the chip on the wire is an STM32H743VI. The ROM's USB DFU
+  // (hold BOOT0, plug the USB-C port in, then STM32CubeProgrammer or dfu-util) is the other way, by hand
+  "flasher": "probe-rs",
+  "probeRs": {
+    "chip": "STM32H743VITx"
+  }
+}

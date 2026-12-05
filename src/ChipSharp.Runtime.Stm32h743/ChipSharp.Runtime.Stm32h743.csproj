@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The runtime of STM32H743 programs (the WeAct MiniSTM32H743): the LDO and VOS1, the clock at 400 MHz from the 25 MHz
+       crystal, the I-cache, the alarm on TIM5, pins and their pulls, the pin event (EXTI), USART1's console and serial
+       port and the uart event, I2C1, SPI1 and SPI4, ADC1 and ADC3's temperature sensor, and PWM on TIM1-TIM4; on top of
+       the ARMv7-M runtime (armv7m) -->
+  <ItemGroup>
+    <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
+    <ProjectReference Include="..\ChipSharp.Runtime.ArmV7M\ChipSharp.Runtime.ArmV7M.csproj" />
+    <!-- EmbeddedText, which the ARMv6-M runtime ships and the others share -->
+    <ProjectReference Include="..\ChipSharp.Runtime.ArmV6M\ChipSharp.Runtime.ArmV6M.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="stm32h743_chip.h" LogicalName="stm32h743_chip.h" />
+    <EmbeddedResource Include="stm32h743_runtime.c" LogicalName="stm32h743_runtime.c" />
+    <EmbeddedResource Include="stm32h743_pins.c" LogicalName="stm32h743_pins.c" />
+    <EmbeddedResource Include="stm32h743_usart.c" LogicalName="stm32h743_usart.c" />
+    <EmbeddedResource Include="stm32h743_i2c.c" LogicalName="stm32h743_i2c.c" />
+    <EmbeddedResource Include="stm32h743_spi.c" LogicalName="stm32h743_spi.c" />
+    <EmbeddedResource Include="stm32h743_adc.c" LogicalName="stm32h743_adc.c" />
+    <EmbeddedResource Include="stm32h743_pwm.c" LogicalName="stm32h743_pwm.c" />
+    <!-- Console.Write and Console.WriteLine, and float and double as text, shared with the other runtimes -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_console.c" LogicalName="chipsharp_console.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_float_text.c" LogicalName="chipsharp_float_text.c" />
+    <!-- the chip's registers, interrupts and pins, as ChipSharp.Chips writes them from ST's SVD and chips/stm32h743vi.json -->
+    <EmbeddedResource Include="..\ChipSharp.Chips\Generated\stm32h743vi_registers.h" LogicalName="stm32h743vi_registers.h" />
+    <EmbeddedResource Include="..\ChipSharp.Chips\Generated\stm32h743vi_interrupts.h" LogicalName="stm32h743vi_interrupts.h" />
+    <EmbeddedResource Include="..\ChipSharp.Chips\Generated\stm32h743vi_pins.h" LogicalName="stm32h743vi_pins.h" />
+  </ItemGroup>
+</Project>

@@ -15,6 +15,7 @@ its notice too. Each source file keeps its own copyright lines and license text 
   8. Espressif: the ESP32's, the ESP32-S3's and the ESP32-C6's SVD files, and the headers made from them (Apache-2.0)
   9. ESP-IDF's Xtensa start-up code: the window spill and the alloca exception's handler (MIT; Apache-2.0)
  10. STMicroelectronics: the STM32F103's SVD file, and the headers made from it (ST's SVD license)
+ 11. STMicroelectronics: the STM32H743's SVD file, and the headers made from it (ST's SVD license)
 
 
 1. LLVM compiler-rt
@@ -324,3 +325,15 @@ shall be subject to all of the terms and conditions set out above; and (c) the D
 and LICENSEE shall maintain in confidence the Deliverables and apply security measures no less stringent than the
 measures that LICENSEE applies to its own like information, but not less than a reasonable degree of care, to prevent
 unauthorised disclosure and use of the Deliverables.
+
+
+11. STMicroelectronics: the STM32H743's SVD file
+-------------------------------------------------
+
+Where: chips/svd/STM32H743x.svd, ST's SVD file of the STM32H743 family ("STM32H743x", version 1.0), unchanged, as the
+cmsis-svd project keeps it (github.com/cmsis-svd/cmsis-svd-data, data/STMicro/STM32H743x.svd, commit
+c65f8551e57c770344d229dcaa0bf838fa29aff4, the commit of the STM32F103's): the chips' peripherals, registers, fields and
+interrupts, which src/ChipSharp.Chips reads; and the headers the tests make from it with chips/stm32h743vi.json
+(src/ChipSharp.Chips/Generated/stm32h743vi_*), which the STM32H743VI's runtime (the WeAct MiniSTM32H743's) is compiled
+with. ST distributes its SVD files under the End User License Agreement for STMicroelectronics (Version 1.0), whose
+text is in section 10 above (cmsis-svd-data's data/STMicro/License.html).

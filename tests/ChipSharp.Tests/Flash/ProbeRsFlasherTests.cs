@@ -64,6 +64,24 @@ public sealed class ProbeRsFlasherTests : IDisposable
     }
 
     [Fact]
+    public void The_WeAct_H743_is_flashed_as_probe_rs_names_its_chip_at_its_flashs_origin()
+    {
+        // probe-rs 0.32.0's STM32H7 targets: STM32H743VITx, a package of its STM32H743VI (flash algorithm stm32h7x_2048,
+        // the two 1 MB banks from 0x08000000)
+        var board = new TargetLoader(Path.Combine(AppContext.BaseDirectory, "targets")).Load("weact-h743");
+        var settings = ProbeRsSettings.Read(board);
+
+        Assert.Equal((null, "probe-rs"), (board.Image, board.Flasher));
+        Assert.Equal(new ProbeRsSettings("STM32H743VITx"), settings);
+        Assert.Equal(["download", "--chip", "STM32H743VITx", "--verify", "--non-interactive", "--disable-progressbars",
+            @"C:\Blink\Blink.elf"], ProbeRsFlasher.DownloadArguments(settings, @"C:\Blink\Blink.elf"));
+        Assert.Equal(["reset", "--chip", "STM32H743VITx", "--non-interactive"], ProbeRsFlasher.ResetArguments(settings));
+        Assert.Equal(["download", "--chip", "STM32H743VITx", "--verify", "--non-interactive", "--disable-progressbars",
+            "--binary-format", "bin", "--base-address", "0x08000000", "Blink.bin"],
+            ProbeRsFlasher.DownloadArguments(settings, "Blink.bin", binAddress: ProbeRsFlasher.FlashOrigin(board)));
+    }
+
+    [Fact]
     public void A_board_names_the_chip_as_probe_rs_does_and_may_hold_the_reset_pin()
     {
         var targets = new TargetLoader(TargetFiles.WithShipped(Path.Combine(_scratch, "targets"),

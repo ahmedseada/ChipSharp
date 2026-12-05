@@ -9,7 +9,9 @@ namespace ChipSharp.Toolchain.Clang;
 /// In the code region (flash): the "link.head" sections, the vector table (section .vectors), code and read-only
 /// data, and the initial values of .data. In the data region (RAM): .data, .bss, and the stack at the end, which the
 /// script makes a memory region of its own (<see cref="StackRegion"/>, "link.stack" bytes long), so that the variables
-/// cannot take its room. A target with a heap has the heap (<see cref="HeapRegion"/>, its "heap" capability's bytes)
+/// cannot take its room. A target whose heap is in a RAM of its own ("link.heap": the STM32H743's AXI SRAM, its variables
+/// and stack in the DTCM) has the heap at the start of that RAM, and the stack may go down to the variables. A target
+/// with a heap otherwise has the heap (<see cref="HeapRegion"/>, its "heap" capability's bytes)
 /// between the variables and the stack, a region of its own too.
 /// </summary>
 /// <remarks>
@@ -109,7 +111,8 @@ internal static class LinkerScript
     {
         var (code, data) = (settings.Code.Name, settings.Data.Name);
         var (stack, heap) = (settings.StackSize, settings.HeapSize);
-        var variables = settings.Data.Region.Size - stack - heap; // ChipSettings checks that the stack and the heap fit
+        var heapInData = settings.HeapInData; // the heap's bytes of the data region: 0 when it is in a region of its own
+        var variables = settings.Data.Region.Size - stack - heapInData; // ChipSettings checks that the stack and the heap fit
         var dataOrigin = settings.Data.Region.Origin + settings.DataOffset;
         var text = new StringBuilder();
         void Line(string line = "") => text.Append(line).Append('\n');
@@ -140,7 +143,12 @@ internal static class LinkerScript
             Line($"  {ram.Name} (rx) : ORIGIN = {Hex(ram.Region.Origin)}, LENGTH = {Hex(ram.Region.Size)}");
         }
 
-        if (heap > 0)
+        if (heap > 0 && settings.Heap is { } heapMemory)
+        {
+            Line($"  /* the heap (capabilities.heap), at the start of {heapMemory.Name} (link.heap) */");
+            Line($"  {HeapRegion} (rw) : ORIGIN = {Hex(heapMemory.Region.Origin)}, LENGTH = {Hex(heap)}");
+        }
+        else if (heap > 0)
         {
             Line($"  /* the heap (capabilities.heap), between the variables and the stack */");
             Line($"  {HeapRegion} (rw) : ORIGIN = {Hex(dataOrigin + variables)}, LENGTH = {Hex(heap)}");
@@ -149,7 +157,7 @@ internal static class LinkerScript
         if (stack > 0)
         {
             Line($"  /* the end of {data}, kept for the stack (link.stack) */");
-            Line($"  {StackRegion} (rw) : ORIGIN = {Hex(dataOrigin + variables + heap)}, LENGTH = {Hex(stack)}");
+            Line($"  {StackRegion} (rw) : ORIGIN = {Hex(dataOrigin + variables + heapInData)}, LENGTH = {Hex(stack)}");
         }
 
         Line("}");
@@ -188,7 +196,7 @@ internal static class LinkerScript
         Line($"  /* the stack grows down from the end of {data} */");
         var top = stack > 0 ? StackRegion : data;
         Line($"  {StackTop} = ORIGIN({top}) + LENGTH({top});");
-        Line(heap > 0 && stack > 0
+        Line(heapInData > 0 && stack > 0
             ? $"  /* down to its own region at most: the heap is below it */\n  {StackBottom} = ORIGIN({StackRegion});"
             : $"  /* down to the variables at most: the stack has all the RAM they leave */\n  {StackBottom} = {BssEnd};");
         Line($"  /* a function that checks the stack stops the program below this (see LlvmStackChecks) */");

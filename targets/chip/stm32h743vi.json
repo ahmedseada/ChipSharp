@@ -1,0 +1,218 @@
+{
+  // STMicroelectronics STM32H743VI: one Cortex-M7 (ARMv7E-M) with a double-precision FPU, at 400 MHz here (480 MHz on
+  // revision V silicon at voltage scale 0), 2 MB of flash, 1 MB of SRAM in several blocks, a heap of 512 KB. The facts
+  // below come from ST's documents (st.com), named where each is used: the reference manual (RM0433, "STM32H742,
+  // STM32H743/753 and STM32H750 Value line advanced Arm-based 32-bit MCUs"; its PDF is over 10 MB, so its sections were
+  // read in an HTML copy, and checked against ST's CMSIS header stm32h743xx.h and HAL drivers), the datasheet (DS12110
+  // Rev 11, STM32H742xI/G and STM32H743xI/G), the Cortex-M7 programming manual (PM0253 Rev 6) and the errata sheet
+  // (ES0392 Rev 16); the core's own registers (SCB, NVIC, SysTick, the caches) are PM0253's. Its registers are ST's SVD
+  // (chips/svd/STM32H743x.svd), its pins and the rest ChipSharp's description of the chip (chips/stm32h743vi.json), from
+  // which src/ChipSharp.Chips makes the runtime's headers (stm32h743vi_registers.h, ...).
+  //
+  // The processor: a Cortex-M7 r1p1 (CMSIS __CM7_REV), ARMv7E-M with Thumb-2, the DSP instructions, the hardware divide,
+  // and the FPv5 FPU with doubles (fpv5-d16): float and double arithmetic in hardware, compiler-rt only for the
+  // conversions to and from longs (the base's CompilerRt.Sources). 16 KB of I-cache and 16 KB of D-cache, which the
+  // start-up turns on (the I-cache) or leaves off (the D-cache: below). The NVIC has 4 bits of priority, 16 levels.
+  // Revisions: Y (DBGMCU_IDC.REV_ID 0x1003) and V (0x2003) (ES0392 Table 2); the WeAct board's part is either.
+  //
+  // Memory (DS12110 3.3; AN4891 Table 6): flash 2 MB at 0x08000000, two banks of 1 MB, each eight sectors of 128 KB; the
+  // core boots from the factory boot address, BOOT_ADD0 0x0800 (0x08000000), and the start-up points VTOR at it.
+  // ITCM-RAM 64 KB at 0x00000000; DTCM-RAM 128 KB at 0x20000000, the core's own RAM with no wait state: the variables
+  // and the stack; AXI SRAM 512 KB at 0x24000000: the heap ("link.heap"); SRAM1-SRAM3 (288 KB at 0x30000000, their
+  // clocks off after reset), SRAM4 (64 KB at 0x38000000) and the backup SRAM, which the runtime does not use.
+  //
+  // The supply (RM0433 6.4.1, PWR_CR3): the H743 has the LDO alone (no SMPS). PWR_CR3's LDOEN, BYPASS and SCUEN take one
+  // write after a power-on reset and then lock until the next one (a reset by NRST or a debugger does not unlock them);
+  // a supply configuration the board cannot give (BYPASS without an outside VCORE) locks a chip that does not start
+  // until its power is removed. So the start-up writes LDOEN 1, BYPASS 0, SCUEN 0, as ST's HAL_PWREx_ConfigSupply
+  // (PWR_LDO_SUPPLY) does, only while SCUEN is still 1, and waits for PWR_CSR1.ACTVOSRDY; it never sets BYPASS.
+  //
+  // The clock (RM0433 8.5, 8.7; DS12110 Table 112): after reset the CPU runs on the HSI (64 MHz) at voltage scale 3. The
+  // start-up raises the scale to 1 (PWR_D3CR.VOS 11, then VOSRDY), starts the HSE (the board's 25 MHz crystal: HSEON,
+  // then HSERDY), runs PLL1 from it (DIVM1 5: 5 MHz in, PLL1RGE 4-8 MHz, the wide VCO; DIVN1 160: 800 MHz, within both
+  // revisions' 192-836 MHz; DIVP1 2: 400 MHz; DIVQ1 8: 100 MHz, SPI1's kernel clock; DIVR1 2), gives the flash two wait
+  // states and the programming delay 10 for a 200 MHz AXI clock (FLASH_ACR 0x22, read back before the clock goes up:
+  // RM0433 4.3.8, Table 17), sets the dividers (D1CPRE / 1: the CPU at 400 MHz; HPRE / 2: HCLK 200 MHz, VOS1's most; the
+  // four APBs / 2: 100 MHz, their most), then switches to PLL1 (SW 011, then SWS). 480 MHz needs voltage scale 0
+  // (SYSCFG_PWRCR.ODEN), which revision Y does not have (ES0392 2.2.21): ChipSharp stays at VOS1 and 400 MHz on both.
+  //
+  // The caches and the MPU (PM0253 4.8.5): the start-up turns the I-cache on (ICIALLU, DSB, ISB, CCR.IC, DSB, ISB). The
+  // D-cache stays off: nothing in ChipSharp uses DMA, but the flash's region is write-through by the default memory map,
+  // where ES0392 2.1.1 corrupts data, and the TCM it would not speed up holds the variables anyway. The MPU stays off: the
+  // default memory map (PM0253 4.6.2).
+  //
+  // The errata the start-up handles (ES0392): 2.2.10, reads of the AXI SRAM (the heap) corrupted on revision Y unless
+  // AXI_TARG7_FN_MOD's READ_ISS_OVERRIDE is set (what CMSIS's SystemInit does there); 2.2.4, SysTick's external clock is
+  // the system clock on revision Y (the base uses the core's clock, CLKSOURCE 1, anyway).
+  //
+  // What runs at reset: the debug port (SWD on PA13 and PA14, JTAG's PA15, PB3 and PB4 too: the runtime gives PA15, PB3
+  // and PB4 to the program when it asks for them; PB3 and PB4 are SPI1's on the WeAct board). Neither watchdog runs
+  // unless the option bytes start the IWDG; ChipSharp neither reads nor changes them.
+  //
+  // What the runtime has (src/ChipSharp.Runtime.Stm32h743, on the ARMv7-M base src/ChipSharp.Runtime.ArmV7M): the supply,
+  // the clock at 400 MHz and the I-cache; pins and their pulls, the delays, the clock and the timer event, the pin event,
+  // USART1 as the console and serial port 0 and its event; I2C1, SPI1 and SPI4, ADC1 and ADC3's temperature sensor, and
+  // PWM on TIM1-TIM4: the whole hardware contract.
+  //
+  // How the runtime uses the chip (stm32h743_chip.h has the whole of it):
+  //   - SysTick (PM0253 4.4) counts the core's 400 MHz (CLKSOURCE 1), the base's microseconds, its round 2^15 us (the
+  //     most 2^n with 400 * 2^n under 2^24). While the core sleeps (CSleep, a WFI) the start-up keeps its clock running
+  //     (DBGMCU_CR's DBGSLEEP_D1, RM0433 60.5.8), so that SysTick goes on counting and a probe reaches a sleeping program
+  //     (RM0433 says the CPU's clock stops in CSleep, PM0253 that SysTick stops with it). TIM5 (32 bits) counts
+  //     microseconds (200 MHz / 200), its channel 1's compare the alarm, never armed more than 50 ms ahead (as the Blue
+  //     Pill's TIM4: Renode's SysTick misses a round otherwise). TIM5's pins (PA0-PA3) are TIM2's PWM pins.
+  //   - The pins by port * 16 + bit (PA0-PA15 0-15, PB0-PB15 16-31, PC0-PC15 32-47, PD0-PD15 48-63, PE0-PE15 64-79, PH0
+  //     and PH1 112 and 113). PA13 and PA14 are SWDIO and SWCLK and PH0 and PH1 the crystal's: the runtime leaves them
+  //     alone and chipsharp check refuses them ("pinFunctions"). PC2 and PC3 are pins 17 and 18, the analog pads PC2_C and
+  //     PC3_C, digital through the analog switches the start-up closes (SYSCFG_PMCR's PC2SO and PC3SO 0: DS12110 Table 9,
+  //     notes 3 and 4), 1 mA at most (ES0392 2.2.26).
+  //   - The pin event: EXTI's lines 0-15, line n for pin n of the port SYSCFG_EXTICR names, one pin of each number at a
+  //     time; their interrupts are EXTI0-EXTI4, EXTI9_5 and EXTI15_10 (IRQ 6-10, 23, 40).
+  //   - USART1 on PA9 (TX) and PA10 (RX) (AF7), 8N1 at 100 MHz / BRR (rcc_pclk2, USART16SEL's reset value): 1526 to 6250000
+  //     baud; 115200 is BRR 868 (115207 baud, 0.006% off): the console and serial port 0, with a 64-byte receive buffer
+  //     its interrupt (IRQ 37) fills.
+  //   - I2C1 as bus 0 on PB7 (SDA) and PB6 (SCL) (AF4), its kernel clock rcc_pclk1 (100 MHz), TIMINGR worked out for the
+  //     frequency asked for; the pins open-drain, the bus needing its resistors.
+  //   - SPI1 as bus 0 on PB3 (SCK), PD7 (MOSI) and PB4 (MISO) (AF5), and SPI4 as bus 1 on PE12, PE14 and PE13 (AF5): both
+  //     from a 100 MHz kernel clock (pll1_q_ck and rcc_pclk2) / 2 to 256, 50 MHz to 390625 Hz (CFG1.MBR).
+  //   - ADC1 (16 bits against VREF+, the board's 3.3 V) on its fourteen inputs this package has, and ADC3's temperature
+  //     sensor (channel 18, with TS_CAL1 and TS_CAL2), both from per_ck (the HSI, 64 MHz) / 4.
+  //   - PWM on TIM1 (PE9, PE11, PE13, PE14, AF1; its outputs need BDTR.MOE), TIM2 (PA0-PA3, AF1), TIM3 (PA6, PA7, PB0,
+  //     PB1, AF2) and TIM4 (PD12-PD15, AF2), each at one frequency, 200 MHz / (PSC + 1) / (ARR + 1).
+  //   - The program's end: what USART1 still sends goes out, then every interrupt off (PRIMASK and the NVIC's): the wfi
+  //     of the stop sleeps for good.
+  "name": "stm32h743vi",
+  "inherits": "armv7m",
+  "runtime": "stm32h743",
+  "triple": "thumbv7em-none-eabihf",
+  "cpu": "cortex-m7",
+  // the FPv5 FPU with doubles (clang's -mfpu=fpv5-d16) and the hard-float ABI: floats and doubles in its registers
+  "mfpu": "fpv5-d16",
+  "mfloatAbi": "hard",
+  "memory": {
+    // the flash, where the program is linked and runs (BOOT_ADD0); the DTCM, the variables' and the stack's; the AXI SRAM,
+    // the heap's. ITCM, SRAM1-SRAM4 and the backup SRAM are the chip's, unused by ChipSharp (chips/stm32h743vi.json)
+    "flash": { "origin": "0x08000000", "size": "2M" },
+    "dtcm": { "origin": "0x20000000", "size": "128K" },
+    "axisram": { "origin": "0x24000000", "size": "512K" }
+  },
+  "link": {
+    "code": "flash",
+    "data": "dtcm",
+    // the heap in the AXI SRAM, a RAM of its own: the DTCM keeps the variables and the stack
+    "heap": "axisram",
+    // of the DTCM's 128 KB: 16 KB for the stack, the rest for the variables (and the stack's when they leave it room)
+    "stack": "16K",
+    // the vector table: the core's 16 entries and the chip's 150 interrupts, 166 words, aligned to the next power of two,
+    // 256 words (PM0253 2.4.4, VTOR)
+    "vectorAlign": 1024
+  },
+  // the NVIC's interrupts (CMSIS's IRQn_Type): IRQ 0 (WWDG) to 149 (WAKEUP_PIN); the vector table's entries after the
+  // core's 16 (chipsharp_isr_irq0 to 149)
+  "vectors": 150,
+  // CMSIS's __NVIC_PRIO_BITS: 16 priority levels, the high 4 bits of each IPR byte
+  "nvicPriorityBits": 4,
+  "interrupts": {
+    // the events an [Interrupt] method can handle, numbered past the NVIC's 150 (as the Blue Pill's): their interrupts are
+    // the runtime's, TIM5's (IRQ 50: the alarm, shared with the delays), the EXTI lines' (IRQ 6-10, 23 and 40: a watched
+    // pin's edge) and USART1's (IRQ 37: which fills the buffer whether or not a program watches the port); the runtime's
+    // handlers find out whether the event happened, then call the method's entry, an ordinary function,
+    // chipsharp_isr_irq<n> by the numbers here
+    "timer": { "irq": 150 },   // TIM5's compare, at the times Every and After give
+    "pin": { "irq": 151 },     // EXTI lines 0-15, a pin each (SYSCFG_EXTICR)
+    "uart": { "irq": 152 }     // USART1, once the bytes are in a watched port's buffer
+  },
+  "capabilities": {
+    "heap": "512K",         // the AXI SRAM, all of it ("link.heap")
+    "pullDown": true,       // an input pulls up or down (PUPDR)
+    "console": true,        // Console.Write and Console.WriteLine go to USART1 (PA9, 115200 baud)
+    "consoleInput": true,   // Console.Read and ReadLine read USART1 (PA10, 115200 baud)
+    "uart": 1,              // serial ports for Uart: USART1 (TX PA9, RX PA10)
+    "clock": true,          // a clock for DateTime.Now and Stopwatch: SysTick's rounds and counts, 400 a microsecond
+    "pulseIn": true,        // Pin.PulseIn: IDR and SysTick's count, polled
+    "i2c": true,            // ChipSharp.Hardware.I2c: I2C1, bus 0 on PB7 (SDA) and PB6 (SCL) ("i2c" below)
+    "spi": true,            // ChipSharp.Hardware.Spi: SPI1 bus 0 (PB3, PD7, PB4), SPI4 bus 1 (PE12, PE14, PE13) ("spi" below)
+    "adc": 14,              // analog inputs for Adc: ADC1's, 0 to 65535 against VREF+
+    "adcTemperature": true, // and the temperature sensor, ADC3's channel 18
+    "pwm": 16,              // PWM outputs: TIM1's, TIM2's, TIM3's and TIM4's channels 1-4, at one frequency a timer
+    "wifi": false           // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
+  },
+  "pinFunctions": {
+    // the pins a program may use as plain pins and watch: all of the package's but PA13 and PA14 (SWDIO, SWCLK) and PH0
+    // and PH1 (the HSE crystal's), which chipsharp check refuses as constants (the runtime leaves them alone)
+    "pin": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
+      32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60,
+      61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79],
+    "pinEvent": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
+      31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59,
+      60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79],
+    // USART1's pins (AF7), ChipSharp's serial port 0
+    "uart0.tx": [9], "uart0.rx": [10],
+    // ADC1's inputs on this package (DS12110 Table 9): PA0 (INP16), PA1 (INP17), PA2 (INP14), PA3 (INP15), PA4 (INP18),
+    // PA5 (INP19), PA6 (INP3), PA7 (INP7), PB0 (INP9), PB1 (INP5), PC0 (INP10), PC1 (INP11), PC4 (INP4), PC5 (INP8)
+    "adc": [0, 1, 2, 3, 4, 5, 6, 7, 16, 17, 32, 33, 36, 37],
+    // TIM1's channels 1-4 (PE9, PE11, PE13, PE14), TIM2's (PA0-PA3), TIM3's (PA6, PA7, PB0, PB1) and TIM4's (PD12-PD15)
+    "pwm": [73, 75, 77, 78, 0, 1, 2, 3, 6, 7, 16, 17, 60, 61, 62, 63]
+  },
+  // the pins by number, as chipsharp check's messages name them ("pin 13 (PA13)"): port * 16 + bit
+  "pinNames": [
+    "PA0", "PA1", "PA2", "PA3", "PA4", "PA5", "PA6", "PA7", "PA8", "PA9", "PA10", "PA11", "PA12", "PA13", "PA14", "PA15",
+    "PB0", "PB1", "PB2", "PB3", "PB4", "PB5", "PB6", "PB7", "PB8", "PB9", "PB10", "PB11", "PB12", "PB13", "PB14", "PB15",
+    "PC0", "PC1", "PC2", "PC3", "PC4", "PC5", "PC6", "PC7", "PC8", "PC9", "PC10", "PC11", "PC12", "PC13", "PC14", "PC15",
+    "PD0", "PD1", "PD2", "PD3", "PD4", "PD5", "PD6", "PD7", "PD8", "PD9", "PD10", "PD11", "PD12", "PD13", "PD14", "PD15",
+    "PE0", "PE1", "PE2", "PE3", "PE4", "PE5", "PE6", "PE7", "PE8", "PE9", "PE10", "PE11", "PE12", "PE13", "PE14", "PE15",
+    "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
+    "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
+    "PH0", "PH1"
+  ],
+  // the pin event's EXTI lines 0-15 (SYSCFG_EXTICR): line n watches pin n of one port at a time, so chipsharp check
+  // refuses two pins of a line both watched (constants, in a program that never calls Pin.Unwatch)
+  "pinEvent": {
+    "lines": [
+      { "name": "EXTI line 0", "pins": [0, 16, 32, 48, 64] },
+      { "name": "EXTI line 1", "pins": [1, 17, 33, 49, 65] },
+      { "name": "EXTI line 2", "pins": [2, 18, 34, 50, 66] },
+      { "name": "EXTI line 3", "pins": [3, 19, 35, 51, 67] },
+      { "name": "EXTI line 4", "pins": [4, 20, 36, 52, 68] },
+      { "name": "EXTI line 5", "pins": [5, 21, 37, 53, 69] },
+      { "name": "EXTI line 6", "pins": [6, 22, 38, 54, 70] },
+      { "name": "EXTI line 7", "pins": [7, 23, 39, 55, 71] },
+      { "name": "EXTI line 8", "pins": [8, 24, 40, 56, 72] },
+      { "name": "EXTI line 9", "pins": [9, 25, 41, 57, 73] },
+      { "name": "EXTI line 10", "pins": [10, 26, 42, 58, 74] },
+      { "name": "EXTI line 11", "pins": [11, 27, 43, 59, 75] },
+      { "name": "EXTI line 12", "pins": [12, 28, 44, 60, 76] },
+      { "name": "EXTI line 13", "pins": [13, 29, 45, 61, 77] },
+      { "name": "EXTI line 14", "pins": [14, 30, 46, 62, 78] },
+      { "name": "EXTI line 15", "pins": [15, 31, 47, 63, 79] }
+    ]
+  },
+  // the speeds USART1 makes (stm32h743_usart.c: 100 MHz / BRR, BRR 16 to 65535), baud: chipsharp check refuses a
+  // constant outside them
+  "uart": { "baud": [1526, 6250000] },
+  "pwm": {
+    // the PWM frequencies the timers make (stm32h743_pwm.c), Hz: chipsharp check refuses a constant outside them
+    "frequency": [1, 100000000],
+    // each timer runs at one frequency, its channels': chipsharp check refuses two of a timer's pins at different
+    // frequencies (constants, in a program that never calls Pwm.Stop)
+    "timers": [
+      { "name": "TIM1", "pins": [73, 75, 77, 78] },
+      { "name": "TIM2", "pins": [0, 1, 2, 3] },
+      { "name": "TIM3", "pins": [6, 7, 16, 17] },
+      { "name": "TIM4", "pins": [60, 61, 62, 63] }
+    ]
+  },
+  // the buses: the clocks they make, lowest and highest, in hertz, and the pins of each bus. I2C: TIMINGR from its
+  // 100 MHz kernel clock, 20 kHz to 400 kHz (fast mode); SPI: a 100 MHz kernel clock / 2 to 256
+  "i2c": {
+    "frequency": [20000, 400000],
+    "buses": [ { "sda": [23], "scl": [22] } ]
+  },
+  "spi": {
+    "frequency": [390625, 50000000],
+    "buses": [
+      { "sck": [19], "tx": [55], "rx": [20] },
+      { "sck": [76], "tx": [78], "rx": [77] }
+    ]
+  }
+}
