@@ -25,6 +25,7 @@ What ChipSharp is, the status of each chip and the quick start are in the [READM
 - [CH32V003](targets/ch32v003.md) (`ch32v003-evt`): what runs, examples, flashing, chipsim, limits
 - [Blue Pill (STM32F103C8)](targets/bluepill.md) (`bluepill`): the ARMv7-M base, the runtime, flashing with probe-rs, Renode, examples, limits
 - [Black Pill (STM32F411CE)](targets/blackpill.md) (`blackpill-f411`): the Cortex-M4F on the ARMv7-M base, the runtime, flashing with probe-rs (and USB DFU by hand), Renode, examples, limits
+- [nRF52840 SuperMini (nRF52840)](targets/nrf52840.md) (`nrf52840-supermini`): the memory under the UF2 bootloader, the runtime (TIMER1's time, EasyDMA), flashing the .uf2, Renode, examples, limits
 - [A chip page's template](targets/_template.md): the headings a new chip's page starts from
 
 ## Language

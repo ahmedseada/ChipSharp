@@ -1,0 +1,171 @@
+{
+  // Nordic Semiconductor nRF52840: one Cortex-M4F (ARMv7E-M with the single-precision FPU) at 64 MHz, 1 MB of flash,
+  // 256 KB of RAM, a heap of 224 KB. The facts below come from Nordic's documents, named where each is used: the
+  // nRF52840 Product Specification ("PS", v1.11, docs.nordicsemi.com/bundle/ps_nrf52840) and the MDK of nrfx v4.7.1
+  // (github.com/nordicsemi/nrfx, bsp/stable/mdk: system_nrf52.c, nrf52_erratas.h, nrf52840.svd); the core's own
+  // registers (SCB, NVIC) are ARM's, the ARMv7-M Architecture Reference Manual's (DDI 0403E.e). Its registers are
+  // Nordic's SVD (chips/svd/nrf52840.svd), its pins and the rest ChipSharp's description of the chip
+  // (chips/nrf52840.json), from which src/ChipSharp.Chips makes the runtime's headers (nrf52840_registers.h, ...).
+  //
+  // The processor: a Cortex-M4 with the FPU at 64 MHz (PS "CPU", "CPU and support module configuration": the FPU, the
+  // NVIC's 48 vectors and 3 priority bits), built as thumbv7em-none-eabihf for -mcpu=cortex-m4 -mfpu=fpv4-sp-d16
+  // -mfloat-abi=hard: floats in the FPU, doubles in compiler-rt.
+  //
+  // Memory (PS "Memory": "1024 kB of flash memory and 256 kB of RAM"; the MDK's nrf52840_xxaa_memory.h: flash at
+  // 0x00000000, Data RAM at 0x20000000, the same RAM at 0x00800000 as Code RAM). The
+  // program does not own all of it: a board with Adafruit's nRF52 UF2 bootloader
+  // (targets/board/nrf52840-supermini.json) keeps Nordic's MBR at 0x0, the SoftDevice S140 6.1.1 at 0x1000-0x26000 and
+  // itself at 0xF4000, so the program is linked at 0x26000 and ends below the bootloader's application data (0xEA000),
+  // and its RAM starts after the 8 bytes the SoftDevice keeps while it is not enabled (Nordic's S140 SoftDevice
+  // Specification, "Memory resource requirements": 8 bytes of RAM, APP_RAM_BASE 0x20000008 at the least; as the nRF5
+  // SDK's examples built with the MBR alone link theirs, blinky_gcc_nrf52.ld's RAM ORIGIN 0x20000008). The regions here
+  // are that board's: a bare chip programmed through SWD has the same room and more. The start-up points VTOR at the
+  // program's vector table (0x26000, ARMv7-M ARM B3.2.5): the core starts with VTOR 0, the MBR's table, which forwards
+  // each interrupt to the SoftDevice, which forwards it to the program; with VTOR set, the program's handlers run
+  // directly, as Zephyr's do.
+  //
+  // The clock (PS "CLOCK"): the CPU always runs at 64 MHz; the peripherals' 16 MHz (HFCLK) comes from the internal RC
+  // oscillator (HFINT) until the start-up starts the 32 MHz crystal (HFXO: TASKS_HFCLKSTART, then EVENTS_HFCLKSTARTED),
+  // which the UARTE's baud rate and the clock's microseconds are accurate on. A board whose crystal does not start
+  // stays in that wait, before the program.
+  //
+  // What runs at reset, besides: the start-up applies the workarounds Nordic's SystemInit (system_nrf52.c) applies to
+  // this chip's revision, read from FICR as nrf52_erratas.h does (0x10000130 is 8 on an nRF52840, 0x10000134 its
+  // revision): anomaly 36 (CLOCK registers not reset), 66 (TEMP's linearity: FICR's calibration into TEMP), 136
+  // (RESETREAS bits set when they should not be) on every revision; 98, 103, 115 and 120 on the first (0); and, from
+  // revision 5 on, configuration 249, the APPROTECT register loaded from UICR (so that a chip whose UICR opens the
+  // debug port stays open). Neither the watchdog nor the radio runs unless a program starts it.
+  //
+  // What the runtime has (src/ChipSharp.Runtime.Nrf52840, on the ARMv7-M base src/ChipSharp.Runtime.ArmV7M): the
+  // clock, pins and their pulls, the delays, the clock and the timer event, the pin event, UARTE0 as the console and
+  // serial port 0 and its event; TWIM0, SPIM2, the SAADC, TEMP and PWM on PWM0-PWM3: the whole hardware contract.
+  //
+  // How the runtime uses the chip (nrf52840_chip.h has the whole of it):
+  //   - The time: TIMER1 (PS "TIMER") counts 16 MHz / 2^4, 1 MHz, in 32 bits, the microseconds since start-up, read
+  //     through its CAPTURE task; its CC[1] compare is the alarm of the delays and the timer event, CC[2] at 0 counts
+  //     its rounds (71.6 minutes each). Not SysTick, as the ARMv7-M base has it: the delays sleep (WFI), and on the
+  //     nRF52840 "The SysTick's clock will only tick when the CPU is running or when the system is in debug interface
+  //     mode" (PS "CPU"; Nordic on DevZone: "will only work when the CPU core is active (not in WFE/WFI)").
+  //   - The pins by port * 32 + bit (P0.00-P0.31 0-31, P1.00-P1.15 32-47), as nRF's own numbering (PS "GPIO"):
+  //     PIN_CNF's DIR, INPUT, PULL (up or down) and DRIVE, OUTSET, OUTCLR and IN. P0.18 is the reset pin when UICR's
+  //     PSELRESET says so, and P0.09 and P0.10 are the NFC antenna's while UICR's NFCPINS says so (PS "NFCT", "UICR"):
+  //     the runtime reads UICR and leaves those alone.
+  //   - The pin event: GPIOTE's eight channels (PS "GPIOTE"), each an IN event on one pin (any pin) for the edges its
+  //     POLARITY says, so eight pins watched at a time; its interrupt (IRQ 6) the runtime's.
+  //   - Serial port 0 and the console: UARTE0 (PS "UARTE", IRQ 2), on any two pins (the board says which), 8N1 at 1200
+  //     to 1000000 baud (BAUDRATE from the PS's table: 115200 is 0x01D60000, 115108 baud in fact), its bytes through
+  //     EasyDMA: received one at a time into RAM, sent from a RAM buffer (PS "EasyDMA": "EasyDMA is not able to access
+  //     flash").
+  //   - I2C bus 0: TWIM0 (PS "TWIM"), the controller, on any two pins: 100, 250 or 400 kHz (FREQUENCY's K100, K250,
+  //     K400), through EasyDMA; the pins open-drain (S0D1) with the chip's pull-ups on.
+  //   - SPI bus 0: SPIM2 (PS "SPIM"), the controller, on any three pins: 125 kHz to 8 MHz (FREQUENCY's K125 to M8),
+  //     modes 0-3, through EasyDMA.
+  //   - The SAADC (PS "SAADC"): AIN0-AIN7 on P0.02, P0.03, P0.04, P0.05, P0.28, P0.29, P0.30 and P0.31, 12 bits
+  //     against VDD (REFSEL VDD/4, GAIN 1/4), calibrated once (CALIBRATEOFFSET); TEMP for Adc.Temperature (0.25 C).
+  //   - PWM: PWM0-PWM3 (PS "PWM"), four channels each, sixteen outputs on any pins, one frequency an instance: 16 MHz /
+  //     2^PRESCALER counted up to COUNTERTOP (15 bits), from 4 Hz to 5.33 MHz.
+  //   - The program's end: what UARTE0 still sends goes out, then every interrupt off (PRIMASK and the NVIC's): the wfi
+  //     of the stop sleeps for good, and the program's events end with it.
+  "name": "nrf52840",
+  "inherits": "armv7m",
+  "runtime": "nrf52840",
+  // ARMv7E-M with the FPU: clang's thumbv7em, hard-float (the FPU's registers carry floats)
+  "triple": "thumbv7em-none-eabihf",
+  "cpu": "cortex-m4",
+  "mfpu": "fpv4-sp-d16",
+  "mfloatAbi": "hard",
+  "memory": {
+    // the flash the program has under Adafruit's UF2 bootloader: from the end of the SoftDevice S140 6.1.1 (0x26000) to
+    // the application data the bootloader keeps below itself (0xEA000: the bootloader at 0xF4000 less 10 pages, its
+    // DFU_APP_DATA_RESERVED for the nRF52840 since 0.6.1; 0.6.0 kept 7, 0xED000): 784 KB
+    "flash": { "origin": "0x26000", "size": "784K" },
+    // the Data RAM after the MBR's 8 bytes (the forward address of its interrupts): 256 KB less 8
+    "ram": { "origin": "0x20000008", "size": "0x3fff8" }
+  },
+  "link": {
+    "code": "flash",
+    "data": "ram",
+    // of the 256 KB: 8 KB for the stack, 224 KB the heap's (capabilities.heap), 24 KB for the variables; a program
+    // without objects is built without the heap, and its stack has all the variables leave
+    "stack": "8K",
+    // the vector table: the core's 16 entries and the chip's 48 interrupts, 64 words, aligned to its size, 256 bytes
+    // (ARMv7-M ARM B3.2.5)
+    "vectorAlign": 256,
+    // passed to ld.lld: drops every function and variable nothing uses; and 4-byte pages (as xtensa.json has them), so
+    // that ld.lld never maps the ELF's own headers into a loaded segment in the page below the lowest section: with its
+    // 64 KB pages for Arm, 0x26000 is mid-page, and the headers would load at 0x20000, over the SoftDevice
+    "flags": ["--gc-sections", "-z", "max-page-size=4"]
+  },
+  // the NVIC's interrupts (PS "CPU": 48 vectors; "Memory", Instantiation: a peripheral's ID is its IRQ, "the interrupt
+  // number follows the peripheral ID", PS "Peripheral interface"): IRQ 0 (CLOCK_POWER) to 47 (SPIM3); the vector
+  // table's entries after the core's 16 (chipsharp_isr_irq0 to 47)
+  "vectors": 48,
+  // PS "CPU" (and the SVD's nvicPrioBits): 3 priority bits, 8 levels, the high 3 bits of each IPR byte
+  "nvicPriorityBits": 3,
+  "interrupts": {
+    // the events an [Interrupt] method can handle, numbered past the NVIC's 48 (as the Blue Pill's): their interrupts
+    // are the runtime's, TIMER1's (IRQ 9: the alarm, shared with the delays), GPIOTE's (IRQ 6: a watched pin's edge)
+    // and UARTE0's (IRQ 2: which fills the buffer whether or not a program watches the port); the runtime's handlers
+    // find out whether the event happened, then call the method's entry, chipsharp_isr_irq<n> by the numbers here
+    "timer": { "irq": 48 },   // TIMER1's CC[1] compare, at the times Every and After give
+    "pin": { "irq": 49 },     // GPIOTE's IN events, a pin a channel
+    "uart": { "irq": 50 }     // UARTE0, once the bytes are in a watched port's buffer
+  },
+  "capabilities": {
+    "fpu": true,            // the FPU: float arithmetic in it (doubles in compiler-rt)
+    // the heap's budget: of the 256 KB of RAM, 8 KB is the stack (link.stack) and 24 KB is left for static fields
+    "heap": "224K",
+    "pullDown": true,       // an input pulls up or down (PIN_CNF's PULL)
+    "console": true,        // Console.Write and Console.WriteLine go to UARTE0 (115200 baud)
+    "consoleInput": true,   // Console.Read and ReadLine read UARTE0 (115200 baud)
+    "uart": 1,              // serial ports for Uart: UARTE0 (UARTE1 is not used)
+    "clock": true,          // a clock for DateTime.Now and Stopwatch: TIMER1's microseconds
+    "pulseIn": true,        // Pin.PulseIn: IN and the microseconds, polled
+    "i2c": true,            // ChipSharp.Hardware.I2c: TWIM0, bus 0 ("i2c" below)
+    "spi": true,            // ChipSharp.Hardware.Spi: SPIM2, bus 0 ("spi" below)
+    "adc": 8,               // analog inputs for Adc: the SAADC's AIN0-AIN7, 0 to 4095 against VDD
+    "adcTemperature": true, // and the TEMP peripheral, the die's temperature
+    "pwm": 16,              // PWM outputs: PWM0-PWM3's four channels each, at one frequency an instance
+    "wifi": false           // no Wi-Fi (the radio is Bluetooth LE and 802.15.4, which ChipSharp does not use)
+  },
+  "pinFunctions": {
+    // the pins a program may use as plain pins and watch, on a chip whose UICR is as it leaves the factory: every one
+    // but P0.09 and P0.10, the NFC antenna's until UICR's NFCPINS makes them GPIOs (P0.18 is a GPIO until PSELRESET
+    // makes it the reset pin). A board says what its bootloader set (targets/board/nrf52840-supermini.json)
+    "pin": [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
+      31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47],
+    "pinEvent": [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29,
+      30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47],
+    // the SAADC's AIN0-AIN7, in order (PS "Pin assignments")
+    "adc": [2, 3, 4, 5, 28, 29, 30, 31],
+    // PWM: any pin (PSEL.OUT routes a channel to any GPIO)
+    "pwm": [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
+      31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47]
+  },
+  // the pins by number, as chipsharp check's messages name them ("pin 15 (P0.15)"): port * 32 + bit
+  "pinNames": [
+    "P0.00", "P0.01", "P0.02", "P0.03", "P0.04", "P0.05", "P0.06", "P0.07", "P0.08", "P0.09", "P0.10", "P0.11", "P0.12",
+    "P0.13", "P0.14", "P0.15", "P0.16", "P0.17", "P0.18", "P0.19", "P0.20", "P0.21", "P0.22", "P0.23", "P0.24", "P0.25",
+    "P0.26", "P0.27", "P0.28", "P0.29", "P0.30", "P0.31",
+    "P1.00", "P1.01", "P1.02", "P1.03", "P1.04", "P1.05", "P1.06", "P1.07", "P1.08", "P1.09", "P1.10", "P1.11", "P1.12",
+    "P1.13", "P1.14", "P1.15"
+  ],
+  // the speeds UARTE0 makes (nrf52840_uarte.c: BAUDRATE = baud * 2^32 / 16 MHz, Nordic's steps), baud: chipsharp check
+  // refuses a constant outside them
+  "uart": { "baud": [1200, 1000000] },
+  "pwm": {
+    // the PWM frequencies the instances make (nrf52840_pwm.c: 16 MHz / 2^PRESCALER / COUNTERTOP, COUNTERTOP 3 to
+    // 32767), Hz: chipsharp check refuses a constant outside them
+    "frequency": [4, 5333333]
+  },
+  // the buses: the clocks they make, lowest and highest, in hertz; any pins (PSEL), so the chip's lists are empty and a
+  // board lists the pins it has. I2C: TWIM0's K100, K250, K400; SPI: SPIM2's K125 to M8
+  "i2c": {
+    "frequency": [100000, 400000],
+    "buses": [ { "sda": [], "scl": [] } ]
+  },
+  "spi": {
+    "frequency": [125000, 8000000],
+    "buses": [ { "sck": [], "tx": [], "rx": [] } ]
+  }
+}

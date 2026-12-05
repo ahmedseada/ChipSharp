@@ -1,0 +1,84 @@
+{
+  // The "nRF52840 SuperMini": an nRF52840 board in the Pro Micro's footprint, with the pinout of Nice Keyboards'
+  // nice!nano v2 (nicekeyboards.com/docs/nice-nano; joric's nrfmicro wiki, "Alternatives": "The pinout is the same as
+  // Nice!nano V2") and Adafruit's nRF52 UF2 bootloader in its nice!nano build
+  // (github.com/adafruit/Adafruit_nRF52_Bootloader, board nice_nano; Nice Keyboards ship it as
+  // nice_nano_bootloader-0.6.0_s140_6.1.1.hex), Nordic's SoftDevice S140 6.1.1 under it. What the board has:
+  //   - The bootloader: Nordic's MBR at 0x0, the SoftDevice at 0x1000-0x26000 (never enabled by ChipSharp), the
+  //     bootloader at 0xF4000 (its linker/nrf52840.ld), its application data below it (40 KB since 0.6.1, 28 KB in
+  //     0.6.0): the program from 0x26000 to 0xEA000 (targets/chip/nrf52840.json's memory), as Zephyr's and ZMK's builds
+  //     for these boards link theirs at 0x26000. A double tap of the reset button (RST to GND twice within half a
+  //     second: the bootloader's DFU_DBL_RESET_DELAY, 500 ms) starts the bootloader, which shows the USB drive NICENANO
+  //     (its board.h's UF2_VOLUME_LABEL); a .uf2 of family 0xADA52840 (its uf2cfg.h's CFG_UF2_FAMILY_APP_ID) copied
+  //     onto it is written block by block (blocks from USER_FLASH_START, 0x1000, the MBR's end, to USER_FLASH_END; one
+  //     below 0x26000 would overwrite the SoftDevice, so the image has none), then the board resets and runs it. The
+  //     bootloader's build sets UICR's PSELRESET (P0.18 the reset pin: CONFIG_GPIO_AS_PINRESET) and NFCPINS (P0.09 and
+  //     P0.10 GPIOs: CONFIG_NFCT_PINS_AS_GPIOS)
+  //   - The LED on P0.15, lit while the pin is high (the bootloader's src/boards/nice_nano/board.h: LED_PRIMARY_PIN
+  //     P0.15, LED_STATE_ON 1): blue on a nice!nano, red on many SuperMinis (Zephyr's promicro_nrf52840 board)
+  //   - P0.13: the switch of the VCC pin's 3.3 V, on while P0.13 is high, off while it is low (the nice!nano v2's
+  //     EXT_POWER; the SuperMini's wiki, wiki.icbbuy.com): the runtime leaves it as reset leaves it, an input
+  //   - The 32.768 kHz crystal on P0.00 and P0.01 (XL1, XL2; "32.768 kHz oscillator on board" on the nice!nano), which
+  //     ChipSharp does not use: those two pins are the crystal's
+  //   - USB: the chip's own, the bootloader's drive; ChipSharp has no USB device yet (USB CDC is a later step), so the
+  //     console is UARTE0 on P0.06 (TX, the header's "TX"/D1) and P0.08 (RX, "RX"/D0), through a USB-UART adapter at
+  //     3.3 V (its RX to P0.06, its TX to P0.08, GND to GND)
+  //   - Not yet tried on a real board: everything here has run in Renode only (docs/targets/nrf52840.md)
+  "name": "nrf52840-supermini",
+  "inherits": "nrf52840",
+  // the board as the runtime's messages name it
+  "boardName": "nRF52840 SuperMini",
+  "clockHz": 64000000,
+  "pins": {
+    "LED": 15,      // P0.15: lit while high
+    "VCC_ON": 13    // P0.13: the VCC pin's 3.3 V, on while high
+  },
+  "pinFunctions": {
+    // every pin but P0.00 and P0.01 (the 32.768 kHz crystal's) and P0.18 (the reset pin: UICR's PSELRESET, set by the
+    // bootloader); P0.09 and P0.10 are GPIOs (UICR's NFCPINS, set by the bootloader)
+    "pin": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
+      32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47],
+    "pinEvent": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
+      31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47],
+    "pwm": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
+      32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47],
+    // UARTE0 on any of them; the console's are P0.06 (TX) and P0.08 (RX), the header's TX and RX
+    "uart0.tx": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
+      31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47],
+    "uart0.rx": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
+      31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47]
+  },
+  // the buses on any of the board's pins (PSEL); bus 0's usual pins are I2C SDA P0.17 and SCL P0.20, the Pro Micro's D2
+  // and D3, and SPI SCK P1.13 (D15), MOSI P1.15 (D18) and MISO P1.11 (D14)
+  "i2c": {
+    "buses": [ {
+      "sda": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
+        31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47],
+      "scl": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
+        31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47]
+    } ]
+  },
+  "spi": {
+    "buses": [ {
+      "sck": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
+        31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47],
+      "tx": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
+        32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47],
+      "rx": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
+        32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47]
+    } ]
+  },
+  // chipsharp build writes the .uf2 the bootloader takes (the image "uf2": family 0xADA52840, the program at 0x26000
+  // and up, as linked); chipsharp flash copies it onto the bootloader's drive, NICENANO (double-tap the reset button to
+  // show it). probe-rs through SWD (the board's SWDIO and SWCLK pads) writes the .elf instead, with a board file of
+  // your own: { "inherits": "nrf52840-supermini", "image": null, "flasher": "probe-rs" } (docs/targets/nrf52840.md)
+  "image": "uf2",
+  "uf2FamilyId": "0xADA52840",
+  "flasher": "uf2-copy",
+  "uf2Drive": "NICENANO",
+  // how the bootloader's drive is shown, for the flasher's messages
+  "uf2Enter": "double-tap the board's reset button (RST to GND twice within half a second)",
+  "probeRs": {
+    "chip": "nRF52840_xxAA"
+  }
+}

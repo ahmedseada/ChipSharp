@@ -15,8 +15,8 @@ internal static class ChipSimulators
     /// boards in Espressif's QEMU, the simulator ChipSharp did not write, for the cases that see only the console
     /// ("esp32-devkitc+qemu", "esp32s3-devkitc+qemu"); the ESP32-C6 SuperMini in chipsim's esp32c6 and in Espressif's
     /// QEMU for RISC-V ("esp32c6-supermini+qemu", its console's output alone: QEMU's C6 USB port takes no input); and the
-    /// Blue Pill (the STM32F103C8) and the Black Pill (the STM32F411CE) in Renode, the emulator ChipSharp did not write
-    /// either, for the chips it has no simulator of its own for.
+    /// Blue Pill (the STM32F103C8), the Black Pill (the STM32F411CE) and the nRF52840 SuperMini in Renode, the emulator
+    /// ChipSharp did not write either, for the chips it has no simulator of its own for.
     /// </summary>
     public static IReadOnlyList<ChipSimulator> All { get; } =
     [
@@ -29,6 +29,7 @@ internal static class ChipSimulators
         new Esp32c6ChipSimulator(),
         new QemuChipSimulator(Qemu.QemuMachine.Esp32c6, new Esp32c6ChipSimulator()),
         RenodeChipSimulator.BlackPill,
+        RenodeChipSimulator.Nrf52840SuperMini,
     ];
 
     /// <summary>The adapter called <paramref name="name"/>: its target's name, or more (<see cref="ChipSimulator.CaseName"/>).</summary>

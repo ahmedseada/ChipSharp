@@ -14,7 +14,15 @@ internal sealed record RenodePort(string Peripheral, ulong Address, int FirstPin
 /// <param name="Peripheral">The UART's name in the platform, e.g. "usart1".</param>
 /// <param name="BaudRegister">The register the speed is set in (the STM32's BRR), which the run watches.</param>
 /// <param name="ClockHz">The UART's clock: the speed is it / BRR (the STM32's USARTDIV in sixteenths).</param>
-internal sealed record RenodeUart(int Port, string Peripheral, ulong BaudRegister, long ClockHz);
+internal sealed record RenodeUart(int Port, string Peripheral, ulong BaudRegister, long ClockHz)
+{
+    /// <summary>
+    /// The Python function of <see cref="RenodeScript"/> that watches the speed register: the STM32's clock / BRR
+    /// (<c>chipsharp_watch_baud</c>), or the nRF52840's BAUDRATE table (<c>chipsharp_watch_baud_nrf</c>, the
+    /// <see cref="RenodeScript.NrfGpio"/> model's).
+    /// </summary>
+    public string Watch { get; init; } = "chipsharp_watch_baud";
+}
 
 /// <summary>
 /// A board in Renode, as data: the platform Renode has for its chip and what ChipSharp adds over it (an overlay of the
@@ -151,8 +159,47 @@ internal sealed record RenodeMachine(
                 "and says nothing of the bus's transfers: the Black Pill's I2C1 is built and linked, not run against a device.",
         });
 
+    /// The nRF52840 SuperMini on Renode's nRF52840 (platforms/cpus/nrf52840.repl: the Cortex-M4 with its NVIC, UARTE0
+    /// and UARTE1 with EasyDMA, GPIO P0 and P1 with their pulls, GPIOTE, TIMER0-4, RTC0-2, the legacy TWI0 and TWI1,
+    /// SPIM2, CLOCK, PPI, the watchdog; no SAADC, no TEMP, no PWM, no TWIM). The overlay makes the CPU Renode's
+    /// "cortex-m4f", the M4 with the FPU, which the program's VFP instructions need (the platform says "cortex-m4"), and
+    /// replaces the platform's init (which would fetch an SVD file over the network to name what it does not model) with
+    /// its tags alone: FICR reads 0, so the start-up applies none of Nordic's workarounds, which are for a real chip's
+    /// revision; UICR's PSELRESET reads 0, so P0.18 is a GPIO there. The program's .elf is linked at 0x26000, where its vector table is: no MBR, SoftDevice or bootloader
+    /// runs before it.
+    /// </summary>
+    public static RenodeMachine Nrf52840SuperMini { get; } = new(
+        "nrf52840-supermini",
+        "platforms/cpus/nrf52840.repl",
+        """
+        cpu:
+            cpuType: "cortex-m4f"
+
+        sysbus:
+            init:
+                Tag <0x10000000, 0x10000FFF> "FICR"
+                Tag <0x10001200, 0x10001203> "PSELRESET"
+        """,
+        "NrfGpio",
+        [
+            new("gpio0", 0x50000000, 0, 32),
+            new("gpio1", 0x50000300, 32, 16),
+        ],
+        [new(0, "uart0", 0x40002524, 0) { Watch = "chipsharp_watch_baud_nrf" }],
+        0x26000,
+        new Dictionary<string, string>
+        {
+            ["spi"] = "Renode's nRF52840 has SPIM2 but nothing on its bus (no loopback): the SuperMini's SPI is built and " +
+                "linked, not run against a device.",
+            ["adc"] = "Renode's nRF52840 platform has no SAADC and no TEMP: the SuperMini's analog inputs are built and " +
+                "linked, not run.",
+            ["pwm"] = "Renode's nRF52840 platform has no PWM: the SuperMini's PWM0-PWM3 are built and linked, not run.",
+            ["i2c"] = "Renode's nRF52840 models the legacy TWI, not the TWIM with EasyDMA the runtime uses, and has no " +
+                "device of the suite's: the SuperMini's TWIM0 is built and linked, not run against a device.",
+        });
+
     /// <summary>The boards with a Renode machine.</summary>
-    public static IReadOnlyList<RenodeMachine> All { get; } = [BluePill, BlackPill];
+    public static IReadOnlyList<RenodeMachine> All { get; } = [BluePill, BlackPill, Nrf52840SuperMini];
 
     /// <summary>The platform file a run loads: Renode's, with the overlay over it (.repl's <c>using</c>, then updates).</summary>
     public string Description() => $"using \"{Platform}\"\n\n{Overlay.ReplaceLineEndings("\n")}\n";
@@ -178,7 +225,7 @@ internal sealed record RenodeMachine(
         foreach (var uart in Uarts)
         {
             text.Append(CultureInfo.InvariantCulture,
-                $"chipsharp_watch_baud({uart.Port}, 0x{uart.BaudRegister:x}, {uart.ClockHz})\n");
+                $"{uart.Watch}({uart.Port}, 0x{uart.BaudRegister:x}, {uart.ClockHz})\n");
         }
 
         return text.ToString();

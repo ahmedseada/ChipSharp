@@ -1,14 +1,16 @@
 using ChipSharp.Tests.Pico;
 using ChipSharp.Tests.Renode;
+using ChipSharp.Tests.Support;
 
 namespace ChipSharp.Tests.Conformance;
 
 /// <summary>
 /// A board in Renode (<see cref="RenodeRun"/>, Antmicro's emulator, which ChipSharp did not write), for the chips ChipSharp
 /// has no simulator of its own for: the Blue Pill (the STM32F103C8) on Renode's STM32F103 platform, its machine
-/// <see cref="RenodeMachine.BluePill"/>, and the Black Pill (the STM32F411CE) on its STM32F412 with the F411's memory,
-/// <see cref="RenodeMachine.BlackPill"/>. The build's .elf runs as Renode loads it; the pins are the target's numbers, which
-/// the watch of the GPIO's registers reports; serial port 0 is the console. What the platform does not model (the Blue
+/// <see cref="RenodeMachine.BluePill"/>; the Black Pill (the STM32F411CE) on its STM32F412 with the F411's memory,
+/// <see cref="RenodeMachine.BlackPill"/>; and the nRF52840 SuperMini on Renode's nRF52840,
+/// <see cref="RenodeMachine.Nrf52840SuperMini"/>. The build's .elf runs as Renode loads it; the pins are the target's
+/// numbers, which the watch of the GPIO's registers reports; serial port 0 is the console. What the platform does not model (the Blue
 /// Pill's SPI and ADC: Renode has none; its I2C has no device of the suite's) is skipped, saying so
 /// (<see cref="RenodeMachine.Gaps"/>). A later chip adds its <see cref="RenodeMachine"/> and an adapter like this one.
 /// </summary>
@@ -43,6 +45,19 @@ internal sealed class RenodeChipSimulator(RenodeMachine machine, ChipPins pins) 
             Pwm = 8,
         });
 
+    /// The nRF52840 SuperMini: P0.24, P1.00, P0.11 and P1.04 the outputs (the pass and fail pins too), P0.22 the input;
+    /// UARTE0 on P0.06 and P0.08, TWIM0 on P0.17 and P0.20, SPIM2 on P1.13, P1.15 and P1.11, AIN0 on P0.02, PWM on P1.06.
+    /// </summary>
+    public static RenodeChipSimulator Nrf52840SuperMini { get; } = new(RenodeMachine.Nrf52840SuperMini,
+        new ChipPins(Output: 24, Second: 32, Pass: 11, Fail: 36, Input: 22)
+        {
+            Uart0 = (6, 8),
+            I2c0 = (17, 20),
+            Spi0 = (45, 47, 43),
+            Adc = 2,
+            Pwm = 38,
+        });
+
     public RenodeMachine Machine { get; } = machine;
 
     public override ChipPins Pins { get; } = pins;
@@ -54,8 +69,8 @@ internal sealed class RenodeChipSimulator(RenodeMachine machine, ChipPins pins) 
     public override string? MissingFor(IReadOnlyList<string> needs) =>
         Missing ?? needs.Select(need => Machine.Gaps.TryGetValue(need, out var gap) ? gap : null).FirstOrDefault(gap => gap is not null);
 
-    // 72 or 96 MHz; the delays sleep until TIM4's or TIM5's compare, a microsecond's count; an event's entry a few dozen
-    // cycles
+    // the Blue Pill's 72 MHz, the Black Pill's 96, the nRF52840's 64: the delays sleep until a timer's compare in
+    // microseconds (TIM4's, TIM5's, TIMER1's); an event's entry a few dozen cycles
     public override ChipTolerances Tolerances { get; } = new(DelaySlackMilliseconds: 0.050, LatencyMilliseconds: 0.020,
         ClockMilliseconds: 0.020)
     {
@@ -63,6 +78,25 @@ internal sealed class RenodeChipSimulator(RenodeMachine machine, ChipPins pins) 
     };
 
     public override ChipAdc Adc { get; } = new(4096, 3.3);
+
+    /// <summary>
+    /// As every adapter builds, but the .elf is what Renode loads: a board whose build packages an image (the SuperMini's
+    /// .uf2) keeps the .elf it was made from beside it (BuildOptions.KeepIntermediates), and that is the run's.
+    /// </summary>
+    public override string Build(string source, string name, string folder)
+    {
+        Directory.CreateDirectory(folder);
+        var dll = Path.Combine(folder, name + ".dll");
+        File.WriteAllBytes(dll, CSharpCompiler.Compile([source], [typeof(ChipSharp.Hardware.Pin).Assembly.Location], name));
+        var output = ChipSharp.Build.ChipSharpBuilder.Build(dll, new ChipSharp.Build.BuildOptions
+        {
+            Target = Target,
+            TargetsFolder = TargetsFolderFor(folder),
+            OutputFolder = Path.Combine(folder, Target),
+            KeepIntermediates = Description.Image is not null,
+        }).OutputPath;
+        return Path.ChangeExtension(output, ".elf");
+    }
 
     public override async Task<ChipRun> RunAsync(string image, ChipStimulus stimulus)
     {

@@ -1,0 +1,119 @@
+using System.Globalization;
+using ChipSharp.Abstractions;
+using ChipSharp.Runtime.ArmV6M;
+using ChipSharp.Runtime.ArmV7M;
+
+namespace ChipSharp.Runtime.Nrf52840;
+
+/// <summary>
+/// The runtime of nRF52840 programs (target "nrf52840" and its boards, e.g. "nrf52840-supermini"): the ARMv7-M runtime
+/// (<see cref="ArmV7MRuntime"/>: the reset handler with the FPU on, the vector table, the delays, the clock and the
+//timer / event, the helpers, float math, the failures and their messages, the heap) but its SysTick time, plus what
+//this chip / needs, which implements the rest of the hardware contract
+//(src/ChipSharp.Runtime.Shared/chipsharp_hardware.h): / <list type="bullet">
+/// <item><see cref="RegistersFileName"/>, <see cref="InterruptsFileName"/>, <see cref="PinsFileName"/>: the chip's
+/// registers, interrupts and pins, as ChipSharp.Chips writes them from Nordic's SVD and chips/nrf52840.json
+/// (src/ChipSharp.Chips/Generated); <see cref="ChipHeaderFileName"/> has what the runtime's C files share.</item>
+/// <item><see cref="SourceFileName"/>: start-up (Nordic's workarounds for the chip's revision, the pins UICR leaves the
+/// program, the 32 MHz crystal, TIMER1), the microseconds since start-up on TIMER1, in place of the base's SysTick
+/// (<see cref="ArmV7MRuntime.SysTickFileName"/>, which is not built: SysTick does not count while the core sleeps on
+//the / nRF52840), the base's alarm on TIMER1's compare, and what runs before the program stops.</item>
+/// <item><see cref="PinsSourceFileName"/>: <c>ChipSharp_Runtime_Pin*</c> by port * 32 + bit (P0.00-P0.31, P1.00-P1.15),
+/// the pulls up and down, and the pin event on GPIOTE's eight channels.</item>
+/// <item><see cref="UarteFileName"/>: UARTE0 as the console (Console.Write, Console.Read, the failure messages),
+/// ChipSharp.Hardware's Uart port 0 with a 64-byte receive buffer, and the uart event, through EasyDMA;
+/// <see cref="ConsoleFileName"/> makes the text, shared with the other runtimes.</item>
+/// <item><see cref="TwimFileName"/>, <see cref="SpimFileName"/>, <see cref="SaadcFileName"/> and
+/// <see cref="PwmFileName"/>: ChipSharp.Hardware's I2c (TWIM0 as bus 0), Spi (SPIM2 as bus 0), Adc (the SAADC's
+//AIN0-AIN7, / 0 to 4095 against VDD, and TEMP) and Pwm (PWM0-PWM3, four channels each), all on any pins.</item>
+/// </list>
+/// targets/chip/nrf52840.json says what the chip is and why the start-up is as it is; docs/targets/nrf52840.md has the
+/// board, its bootloader and its memory.
+/// </summary>
+public sealed class Nrf52840Runtime : IArchRuntime
+{
+    /// <summary>The chip's registers (ChipSharp.Chips, from Nordic's SVD and chips/nrf52840.json).</summary>
+    public const string RegistersFileName = "nrf52840_registers.h";
+
+    /// <summary>The chip's interrupts: the NVIC's IRQ numbers.</summary>
+    public const string InterruptsFileName = "nrf52840_interrupts.h";
+
+    /// <summary>The chip's pins: P0.00-P0.31, P1.00-P1.15, their ports' registers.</summary>
+    public const string PinsFileName = "nrf52840_pins.h";
+
+    /// <summary>What the runtime's C files share: the pins' registers by number, EasyDMA's RAM, the events'
+    //entries.</summary>
+    public const string ChipHeaderFileName = "nrf52840_chip.h";
+
+    /// <summary>The C file with the start-up, the time and the alarm on TIMER1 and the program's end.</summary>
+    public const string SourceFileName = "nrf52840_runtime.c";
+
+    /// <summary>The C file with the pins, their pulls and the pin event.</summary>
+    public const string PinsSourceFileName = "nrf52840_pins.c";
+
+    /// <summary>The C file with UARTE0: the console both ways, Uart and the uart event.</summary>
+    public const string UarteFileName = "nrf52840_uarte.c";
+
+    /// <summary>The C file with TWIM0, ChipSharp.Hardware's I2C bus 0.</summary>
+    public const string TwimFileName = "nrf52840_twim.c";
+
+    /// <summary>The C file with SPIM2, ChipSharp.Hardware's SPI bus 0.</summary>
+    public const string SpimFileName = "nrf52840_spim.c";
+
+    /// <summary>The C file with the SAADC's analog inputs and TEMP's temperature.</summary>
+    public const string SaadcFileName = "nrf52840_saadc.c";
+
+    /// <summary>The C file with the PWM outputs on PWM0-PWM3.</summary>
+    public const string PwmFileName = "nrf52840_pwm.c";
+
+    /// <summary>The C file with Console.Write and Console.WriteLine, shared with the other runtimes
+    //(src/ChipSharp.Runtime.Shared).</summary>
+    public const string ConsoleFileName = "chipsharp_console.c";
+
+    /// <summary>The C file that writes floats and doubles as .NET does, shared with the other runtimes.</summary>
+    public const string FloatTextFileName = "chipsharp_float_text.c";
+
+    /// <summary>The CPU's clock: always 64 MHz on the nRF52840.</summary>
+    public const long ClockHertz = 64_000_000;
+
+    private readonly ArmV7MRuntime _armv7m = new();
+
+    public string Name => "nrf52840";
+
+    /// <summary>
+    /// The ARMv7-M start-up and helpers without its SysTick time, the chip's registers, interrupts and pins, its own
+    /// runtime functions (the time, the buses, the analog inputs and PWM among them), the console and the text of
+    //floats / (the linker leaves out of a program what it does not use). A board's "clockHz", when it says one, must be
+    //the / 64 MHz the CPU runs at.
+    /// </summary>
+    public RuntimeSources Startup(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        if (target.Setting("clockHz") is { } clock && clock != ClockHertz.ToString(CultureInfo.InvariantCulture))
+        {
+            throw new ChipSharpException($"Target '{target.Name}': 'clockHz' is \"{clock}\"; the nrf52840 runtime runs the " +
+                $"CPU at {ClockHertz}, the only clock it has.");
+        }
+
+        // the base's files but its SysTick time (this runtime's TIMER1 counts the microseconds); with a heap, the base
+        // has the text of floats already (strings need it)
+        var armv7m = _armv7m.Startup(target).Files.Where(file => file.FileName != ArmV7MRuntime.SysTickFileName).ToList();
+        return new RuntimeSources(
+        [
+            .. armv7m,
+            Source(RegistersFileName), Source(InterruptsFileName), Source(PinsFileName), Source(ChipHeaderFileName),
+            Source(SourceFileName), Source(PinsSourceFileName), Source(UarteFileName), Source(TwimFileName),
+            Source(SpimFileName), Source(SaadcFileName), Source(PwmFileName), Source(ConsoleFileName),
+            .. armv7m.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
+        ]);
+    }
+
+    /// <summary>The ARMv7-M vector table for the chip's 48 interrupts (the target's "vectors").</summary>
+    public RuntimeSources InterruptEntry(TargetDescription target) => _armv7m.InterruptEntry(target);
+
+    /// <summary>The ARMv7-M runtime's: nothing.</summary>
+    public RuntimeSources Atomics(TargetDescription target) => _armv7m.Atomics(target);
+
+    /// <summary>One of this runtime's source files by name, e.g. <see cref="SourceFileName"/>.</summary>
+    public static GeneratedFile Source(string fileName) => new(fileName, EmbeddedText.Read(typeof(Nrf52840Runtime), fileName));
+}

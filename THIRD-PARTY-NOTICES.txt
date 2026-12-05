@@ -16,6 +16,7 @@ its notice too. Each source file keeps its own copyright lines and license text 
   9. ESP-IDF's Xtensa start-up code: the window spill and the alloca exception's handler (MIT; Apache-2.0)
  10. STMicroelectronics: the STM32F103's SVD file, and the headers made from it (ST's SVD license)
  11. STMicroelectronics: the STM32F411's SVD file, and the headers made from it (ST's SVD license)
+ 12. Nordic Semiconductor: the nRF52840's SVD file, and the headers made from it (BSD-3-Clause)
 
 
 1. LLVM compiler-rt
@@ -376,3 +377,47 @@ shall be subject to all of the terms and conditions set out above; and (c) the D
 and LICENSEE shall maintain in confidence the Deliverables and apply security measures no less stringent than the
 measures that LICENSEE applies to its own like information, but not less than a reasonable degree of care, to prevent
 unauthorised disclosure and use of the Deliverables.
+
+
+12. Nordic Semiconductor: the nRF52840's SVD file
+-------------------------------------------------
+
+Where: chips/svd/nrf52840.svd, Nordic's SVD file of the nRF52840 ("nrf52840", from the nRF MDK as nrfx v4.7.1 ships it:
+github.com/nordicsemi/nrfx, bsp/stable/mdk/nrf52/nrf52840/nrf52840.svd, sha256
+36811b78ad002563d05f58c1467160e8dc4f7226b086c780583bc1a2204c485f), unchanged: the chip's peripherals, registers, fields
+and interrupts, which src/ChipSharp.Chips reads; and the headers the tests make from it with chips/nrf52840.json
+(src/ChipSharp.Chips/Generated/nrf52840_*), which the nRF52840's runtime (the nRF52840 SuperMini's) is compiled with. The
+file carries its license in its <licenseText>, the one below. The runtime's start-up also does what the MDK's
+system_nrf52.c and nrf52_erratas.h say for the nRF52840 (the same license), written anew from them in
+src/ChipSharp.Runtime.Nrf52840/nrf52840_runtime.c.
+License: BSD-3-Clause.
+
+Copyright (c) 2010 - 2026, Nordic Semiconductor ASA All rights reserved.
+
+SPDX-License-Identifier: BSD-3-Clause
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+
+3. Neither the name of Nordic Semiconductor ASA nor the names of its
+   contributors may be used to endorse or promote products derived from this
+   software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY, AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED. IN NO EVENT SHALL NORDIC SEMICONDUCTOR ASA OR CONTRIBUTORS BE
+LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGE.

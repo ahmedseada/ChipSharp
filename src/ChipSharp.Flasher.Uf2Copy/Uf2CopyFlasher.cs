@@ -10,8 +10,10 @@ public sealed record Uf2Drive(string Root, string? Label);
 /// The flasher "uf2-copy": copies a .uf2 onto the drive a board's UF2 boot loader shows, as one would by hand. The
 /// Raspberry Pi Pico's boot ROM shows the drive RPI-RP2 when BOOTSEL is held as the board is plugged in; the board
 /// writes each block into its flash as it arrives, then restarts and runs the program (and the drive goes away). The
-/// drive's name is the target's "uf2Drive" (rp2040.json); the drive is <see cref="FlashOptions.Port"/> (a drive or a
-/// folder), else the one drive of that name. A boot loader's drive has INFO_UF2.TXT, which is checked before the copy.
+/// drive's name is the target's "uf2Drive" (rp2040.json; NICENANO for the nRF52840 SuperMini's Adafruit bootloader); the
+/// drive is <see cref="FlashOptions.Port"/> (a drive or a folder), else the one drive of that name. A boot loader's drive
+/// has INFO_UF2.TXT, which is checked before the copy. The target's "uf2Enter", when it has one, says how the board shows
+/// its drive in the messages ("double-tap the board's reset button"); the Pico's BOOTSEL otherwise.
 /// </summary>
 public sealed class Uf2CopyFlasher : IFlasher
 {
@@ -42,8 +44,9 @@ public sealed class Uf2CopyFlasher : IFlasher
             : throw new ChipSharpException(
                 $"Target '{target.Name}' is flashed by copying its .uf2 to the boot loader's drive, but does not say " +
                 "that drive's name (\"uf2Drive\", e.g. \"RPI-RP2\" for a Pico).");
-        var folder = string.IsNullOrWhiteSpace(options.Port) ? FindDrive(label) : options.Port.Trim();
-        CheckDrive(folder, label);
+        var enter = target.Setting("uf2Enter");
+        var folder = string.IsNullOrWhiteSpace(options.Port) ? FindDrive(label, enter) : options.Port.Trim();
+        CheckDrive(folder, label, enter);
 
         var source = Path.GetFullPath(imagePath);
         var destination = Path.Combine(folder, Path.GetFileName(source));
@@ -55,17 +58,19 @@ public sealed class Uf2CopyFlasher : IFlasher
             $"{folder}: copied; the {target.Name} writes it into its flash, restarts and runs it", 1));
     }
 
-    /// <summary>The one drive named <paramref name="label"/>; otherwise an error that says how to get it, or which there are.</summary>
-    internal string FindDrive(string label)
+    /// <summary>
+    /// The one drive named <paramref name="label"/>; otherwise an error that says how to get it (<paramref name="enter"/>,
+    /// the target's "uf2Enter", or the Pico's BOOTSEL), or which there are.
+    /// </summary>
+    internal string FindDrive(string label, string? enter = null)
     {
         var drives = _drives().Where(drive => IsNamed(drive, label)).ToList();
         return drives.Count switch
         {
             1 => drives[0].Root,
             0 => throw new ChipSharpException(
-                $"No drive named {label} was found: hold the board's BOOTSEL button while plugging it in by USB (or " +
-                "while pressing its reset), and its boot loader shows as a drive of that name; or give the drive with " +
-                $"--port, e.g. --port {(OperatingSystem.IsWindows() ? @"E:\" : $"/media/{label}")}."),
+                $"No drive named {label} was found: {Enter(enter)}, and its boot loader shows as a drive of that name; " +
+                $"or give the drive with --port, e.g. --port {(OperatingSystem.IsWindows() ? @"E:\" : $"/media/{label}")}."),
             _ => throw new ChipSharpException(string.Create(CultureInfo.InvariantCulture,
                 $"{drives.Count} drives are named {label}: {string.Join(", ", drives.Select(d => d.Root))}. Say which " +
                 $"is the board's with --port, e.g. --port {drives[0].Root}.")),
@@ -77,21 +82,27 @@ public sealed class Uf2CopyFlasher : IFlasher
         string.Equals(drive.Label, label, StringComparison.OrdinalIgnoreCase)
         || string.Equals(Path.GetFileName(drive.Root.TrimEnd('/', '\\')), label, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>How the board shows its boot loader's drive: the target's "uf2Enter", else the Pico's BOOTSEL.</summary>
+    private static string Enter(string? enter) => string.IsNullOrWhiteSpace(enter)
+        ? "hold the board's BOOTSEL button while plugging it in by USB (or while pressing its reset)"
+        : enter.Trim();
+
     /// <summary>The folder must be a UF2 boot loader's drive: it has INFO_UF2.TXT.</summary>
-    private static void CheckDrive(string folder, string label)
+    private static void CheckDrive(string folder, string label, string? enter)
     {
+        var shows = string.IsNullOrWhiteSpace(enter)
+            ? "which shows when BOOTSEL is held while the board is plugged in"
+            : $"which shows when you {enter.Trim()}";
         if (!Directory.Exists(folder))
         {
             throw new ChipSharpException(
-                $"'{folder}' is not there: give the drive of the board's boot loader ({label}), which shows when " +
-                "BOOTSEL is held while the board is plugged in.");
+                $"'{folder}' is not there: give the drive of the board's boot loader ({label}), {shows}.");
         }
 
         if (!File.Exists(Path.Combine(folder, InfoFile)))
         {
             throw new ChipSharpException(
-                $"'{folder}' is not a UF2 boot loader's drive (it has no {InfoFile}): give the board's ({label}), " +
-                "which shows when BOOTSEL is held while the board is plugged in.");
+                $"'{folder}' is not a UF2 boot loader's drive (it has no {InfoFile}): give the board's ({label}), {shows}.");
         }
     }
 
