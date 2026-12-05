@@ -32,6 +32,16 @@ The first upload, or one after a program that has stopped answering USB: no port
 
 Windows 10 and 11 need no driver: the program's port and Caterina's are both USB CDC serial ports, which Windows' own `usbser.sys` takes.
 
+## Simulate
+
+Without a board (Node.js, and `npm ci` in `tools\avr-sim` once), in the ATmega32U4 simulator, which models the chip's USB controller and a PC on its port:
+
+```
+node ..\..\tools\avr-sim\run.mjs chipsharp-output\promicro\ProMicroBlink.hex --chip atmega32u4 --ms 1600
+```
+
+It prints `D17 low` (the LED lit) and `D17 high` as the program starts, then a change every 500 ms; meanwhile the PC enumerates the board (`USB device 1209:0001 ...`, `USB SET_CONFIGURATION 1`) and opens its port. With `--usb-touch 1000` it also closes the port at 1200 baud at 1 s, and the run ends with the watchdog's reset into the bootloader (`watchdog reset: ... 0x7777 at 0x0800 ...`), as `chipsharp flash` resets the board.
+
 ## Wokwi
 
 Wokwi has no ATmega32U4 board (its AVR boards are the Uno, the Nano, the Mega and the ATtiny85), so there is no `diagram.json` here.

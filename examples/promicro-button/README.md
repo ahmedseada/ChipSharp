@@ -27,6 +27,16 @@ chipsharp flash bin\Release\net10.0\ProMicroButton.dll -t promicro
 
 It takes **3.6 KB** of the Pro Micro's 28 KB of flash and **41 bytes** of its 2.5 KB of RAM (`build` says `flash 3.6 KB of 28 KB (13.0%), RAM 41 bytes of 2.5 KB (stack 512 bytes reserved)`). `flash` resets the board into its bootloader through its USB console (opened at 1200 baud and closed) and uploads with avrdude on the port the bootloader comes up as, as `examples/promicro-blink` says. When no port answers (the first upload), touch RST to GND twice within a second, and `flash` takes the bootloader's port as it appears.
 
+## Simulate
+
+Without a board (Node.js, and `npm ci` in `tools\avr-sim` once), the button pressed at 0.2 s and at 0.5 s, 100 ms each:
+
+```
+node ..\..\tools\avr-sim\run.mjs chipsharp-output\promicro\ProMicroButton.hex --chip atmega32u4 --ms 1000 --input D2=low@200ms --input D2=high@300ms --input D2=low@500ms --input D2=high@600ms
+```
+
+It prints `D17 low` (the LED lit) and `D2 input pull-up` as the program starts, then `D17 high` right after the first press and `D17 low` after the second.
+
 ## Wokwi
 
 Wokwi has no ATmega32U4 board (its AVR boards are the Uno, the Nano, the Mega and the ATtiny85), so there is no `diagram.json` here.

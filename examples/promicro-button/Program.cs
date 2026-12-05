@@ -9,7 +9,9 @@
 // the chip runs the [Interrupt(Event.Pin)] method each time the pin goes low, whatever Main is doing. (A real button
 // bounces, so one press may toggle the LED more than once.) The RX LED is on PB0 (pin 17), lit while the pin is low:
 // Pin.Output(17) lights it, as its latch is low from start-up, and each press toggles it. It is examples/nano-button's
-// program, with the Pro Micro's LED. Build and flash it as examples/promicro-blink says, with ProMicroButton.dll.
+// program, with the Pro Micro's LED. Build and flash it as examples/promicro-blink says, with ProMicroButton.dll;
+// simulate it with the button pressed at 0.2 s and at 0.5 s, 100 ms each:
+//   node ..\..\tools\avr-sim\run.mjs chipsharp-output\promicro\ProMicroButton.hex --chip atmega32u4 --ms 1000 --input D2=low@200ms --input D2=high@300ms --input D2=low@500ms --input D2=high@600ms
 
 using ChipSharp.Hardware;
 

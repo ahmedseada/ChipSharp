@@ -7,6 +7,7 @@
 //     dotnet build -c Release
 //     chipsharp build bin\Release\net10.0\ProMicroBlink.dll -t promicro       # chipsharp-output\promicro\ProMicroBlink.hex
 //     chipsharp flash bin\Release\net10.0\ProMicroBlink.dll -t promicro       # builds it, resets the board into Caterina, avrdude
+//     node ..\..\tools\avr-sim\run.mjs chipsharp-output\promicro\ProMicroBlink.hex --chip atmega32u4 --ms 1600
 //
 // The Pro Micro has no LED on D13 (the Leonardo's "L"): its two LEDs are the RX LED on PB0 (pin 17, the Leonardo's
 // LED_BUILTIN_RX) and the TX LED on PD5 (pin 30), each lit while its pin is low. Pin.Output(17) makes the pin drive

@@ -356,7 +356,9 @@ static u8 ep0_receive(u8 *bytes, u8 count)
 }
 
 // SET_CONFIGURATION: endpoints 1, 2 and 3 set up in order (DS 21.9: the memory is allocated from endpoint 0 up), as
-// Arduino's InitEndpoints, then reset (UERST), as it does.
+// Arduino's InitEndpoints, then reset (UERST), as it does. Each is disabled first, which resets its data toggle (DS
+// 22.6), as LUFA's Endpoint_ConfigureEndpoint does: a configuration starts every endpoint at DATA0 (USB 2.0 9.1.1.5),
+// also when the PC configures the device again without a bus reset (Arduino's leaves the toggles as they were).
 static void configure(void)
 {
     static const __flash u8 types[3] = {ACM_TYPE, RECEIVE_TYPE, SEND_TYPE};
@@ -364,6 +366,7 @@ static void configure(void)
     for (u8 i = 0; i < 3; i++)
     {
         REG(UENUM) = (u8)(i + 1);
+        REG(UECONX) = 0;
         REG(UECONX) = UECONX_EPEN;
         REG(UECFG0X) = types[i];
         REG(UECFG1X) = sizes[i];

@@ -35,7 +35,17 @@ chipsharp build bin\Release\net10.0\ProMicroSerial.dll -t promicro
 chipsharp flash bin\Release\net10.0\ProMicroSerial.dll -t promicro
 ```
 
-It takes **7.4 KB** of the Pro Micro's 28 KB of flash and **88 bytes** of its 2.5 KB of RAM (`build` says `flash 7.4 KB of 28 KB (26.5%), RAM 88 bytes of 2.5 KB (stack 512 bytes reserved)`). `flash` resets the board into its bootloader through this very port (opened at 1200 baud and closed) and uploads with avrdude on the port the bootloader comes up as, as `examples/promicro-blink` says; close the terminal first, as avrdude needs the bootloader's port and the reset needs the program's. When no port answers (the first upload, or a program that stopped answering USB), touch RST to GND twice within a second, and `flash` takes the bootloader's port as it appears.
+It takes **7.4 KB** of the Pro Micro's 28 KB of flash and **88 bytes** of its 2.5 KB of RAM (`build` says `flash 7.4 KB of 28 KB (26.6%), RAM 88 bytes of 2.5 KB (stack 512 bytes reserved)`). `flash` resets the board into its bootloader through this very port (opened at 1200 baud and closed) and uploads with avrdude on the port the bootloader comes up as, as `examples/promicro-blink` says; close the terminal first, as avrdude needs the bootloader's port and the reset needs the program's. When no port answers (the first upload, or a program that stopped answering USB), touch RST to GND twice within a second, and `flash` takes the bootloader's port as it appears.
+
+## Simulate
+
+Without a board (Node.js, and `npm ci` in `tools\avr-sim` once), in the ATmega32U4 simulator, whose PC opens the port, then types Enter, `on` and `status`:
+
+```
+node ..\..\tools\avr-sim\run.mjs chipsharp-output\promicro\ProMicroSerial.hex --chip atmega32u4 --ms 700 --usb-send "\r@300ms" --usb-send "on\r@400ms" --usb-send "status\r@500ms"
+```
+
+It prints the enumeration (`USB SET_CONFIGURATION 1`, `USB port opened: 115200 baud, DTR on`), then what the console writes, each line as `USB: ...`: the list after the first Enter, `> on`, `LED on` (and `D17 low`: the LED lit), `> status`, `LED on, 2 commands`.
 
 ## Wokwi
 

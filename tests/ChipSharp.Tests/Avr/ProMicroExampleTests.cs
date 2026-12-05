@@ -11,7 +11,7 @@ namespace ChipSharp.Tests.Avr;
 /// 1200-baud touch, and the double tap of RST by hand), gives the size its build prints, and says Wokwi has no board for
 /// it (no diagram.json). Each builds as its README says (dotnet build, then chipsharp build -t promicro), below Caterina.
 /// </summary>
-public sealed class ProMicroExampleTests : IDisposable
+public sealed partial class ProMicroExampleTests : IDisposable
 {
     private static readonly string[] Names = ["promicro-blink", "promicro-button", "promicro-serial"];
 

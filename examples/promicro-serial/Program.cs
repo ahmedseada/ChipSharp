@@ -16,7 +16,8 @@
 // It is examples/ch32v003-serial with the Pro Micro's LED: a line is read char by char into a span on the stack
 // (stackalloc), as Console.ReadLine would make a string, which needs a heap the chip's 2.5 KB of RAM has no room for.
 // The RX LED is on PB0 (pin 17), lit while the pin is low. Build and flash it as examples/promicro-blink says, with
-// ProMicroSerial.dll.
+// ProMicroSerial.dll; simulate it, the PC typing Enter, on and status:
+//   node ..\..\tools\avr-sim\run.mjs chipsharp-output\promicro\ProMicroSerial.hex --chip atmega32u4 --ms 700 --usb-send "\r@300ms" --usb-send "on\r@400ms" --usb-send "status\r@500ms"
 
 using System;
 using ChipSharp.Hardware;
