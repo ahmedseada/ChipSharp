@@ -1,0 +1,37 @@
+{
+  // The "Blue Pill": an STM32F103C8T6 board (no vendor of its own; the design the cheap boards copy, the USB-C ones too,
+  // e.g. "STM32F103C8T6 Blue Pill Type-C"): an 8 MHz crystal (HSE) and a 32.768 kHz one (LSE, on PC14 and PC15), the LED
+  // on PC13 (to 3.3 V through a resistor: lit while PC13 is low), the BOOT0 and BOOT1 jumpers (BOOT1 is PB2), a reset
+  // button, the USB port on PA11 (D-) and PA12 (D+, pulled up through R10, 10K on many boards where 1.5K is right), and
+  // the 4-pin SWD header (3.3 V, SWDIO PA13, SWCLK PA14, GND) for an ST-LINK. The USB port is no serial port: the board
+  // has no USB-serial chip, and the chip's USB device is not used by ChipSharp yet (USB CDC is a later step). So the
+  // console is USART1 (PA9 TX, PA10 RX) through a USB-UART adapter (a CP2102, CH340G or PL2303 module: its RX to PA9,
+  // its TX to PA10, GND to GND).
+  //   - Clones: GD32F103C8 and CKS32F103C8 parts are sold on Blue Pills as STM32F103C8T6. A CKS32 answers SWD with the core
+  //     ID 0x2BA01477 (ST's own: 0x1BA01477); a GD32 must be written as GD32F103C8 by probe-rs ("probeRs.chip" below)
+  //   - Not yet tried on a real board: everything here has run in Renode only (docs/targets/bluepill.md)
+  // So the board leaves a program every pin of the chip's but PC14 and PC15, wired to the 32.768 kHz crystal
+  // ("pinFunctions" below). The CPU runs at 72 MHz, the 8 MHz crystal through the PLL.
+  "name": "bluepill",
+  "inherits": "stm32f103c8",
+  // the board as the runtime's messages name it
+  "boardName": "Blue Pill",
+  "clockHz": 72000000,
+  "pins": {
+    "LED": 45   // PC13: lit while low
+  },
+  "pinFunctions": {
+    // the chip's plain pins ("pinFunctions" of stm32f103c8.json: not PA13, PA14, PD0, PD1) but PC14 and PC15, the
+    // 32.768 kHz crystal's
+    "pin": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
+      45],
+    "pinEvent": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
+      31, 45]
+  },
+  // chipsharp build writes the linked program (Name.elf), chipsharp flash writes it with probe-rs through an ST-LINK (or
+  // any probe probe-rs knows) on the SWD header, checking that the chip on the wire is an STM32F103C8
+  "flasher": "probe-rs",
+  "probeRs": {
+    "chip": "STM32F103C8"
+  }
+}

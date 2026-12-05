@@ -1,5 +1,6 @@
 // ChipSharp runtime for ARMv6-M chips (Cortex-M0 and M0+): what happens when a program does something .NET throws an
-// exception for, on a chip whose runtime does not say it another way.
+// exception for, on a chip whose runtime does not say it another way. The ARMv7-M runtime builds this file too: nothing
+// here is ARMv6-M's alone (BKPT, CPSID, and the stack moved with MOV, are Thumb's on both).
 //
 // ChipSharp has no exceptions yet, so the program stops the way a division by zero does (chipsharp_divide_by_zero):
 // at a breakpoint, so that a debugger stops there; without one the breakpoint becomes a HardFault, whose handler sleeps

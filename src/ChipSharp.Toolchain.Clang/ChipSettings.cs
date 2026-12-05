@@ -24,6 +24,14 @@ namespace ChipSharp.Toolchain.Clang;
 /// rv32imac_zicsr_zifencei; null elsewhere.
 /// </param>
 /// <param name="Mabi">The ABI, as clang's -mabi names it ("mabi"): RISC-V's ilp32 (no float registers); null elsewhere.</param>
+/// <param name="Mfpu">
+/// The float hardware, as clang's -mfpu names it ("mfpu"): an ARMv7-M chip's "none" (the Cortex-M3's), "fpv4-sp-d16" (a
+/// Cortex-M4F's), "fpv5-d16" (a Cortex-M7's with doubles); null where the target does not say.
+/// </param>
+/// <param name="MfloatAbi">
+/// How floats are passed, as clang's -mfloat-abi names it ("mfloatAbi"): "soft" (in the integer registers, every
+/// operation a call), "hard" (in the FPU's registers); null where the target does not say.
+/// </param>
 /// <param name="StackMargin">
 /// How far above the stack's bottom the functions that check the stack stop the program ("link.stackMargin"); when the
 /// target does not say, <see cref="LinkerScript.StackMargin"/> of "link.stack" (a quarter of it, at most 1 KB).
@@ -64,6 +72,8 @@ internal sealed record ChipSettings(
     ulong DataOffset = 0,
     string? March = null,
     string? Mabi = null,
+    string? Mfpu = null,
+    string? MfloatAbi = null,
     ulong? StackMargin = null,
     NamedRegion? Constants = null,
     NamedRegion? DataLoad = null,
@@ -75,7 +85,8 @@ internal sealed record ChipSettings(
 
     /// <summary>
     /// The flags that pick the processor, after --target: -mcpu (the target's "cpu"), for an AVR -mmcu (its "mmcu"), for a
-    /// RISC-V chip -march and -mabi (its "march" and "mabi": its extensions, as LLVM has no -mcpu for the ESP32-C5's core).
+    /// RISC-V chip -march and -mabi (its "march" and "mabi": its extensions, as LLVM has no -mcpu for the ESP32-C5's core),
+    /// for an ARMv7-M chip -mfpu and -mfloat-abi (its "mfpu" and "mfloatAbi": the FPU, and whether floats are passed in it).
     /// zig cc needs both for an AVR: it takes the processor from -mcpu alone (given only -mmcu, it builds for a generic
     /// avr2, without the multiply and the jmp and call instructions), and clang warns "no target microcontroller
     /// specified" without -mmcu. So with Zig an AVR's -mcpu is its "mmcu" when it gives no "cpu": LLVM names its AVR
@@ -103,6 +114,16 @@ internal sealed record ChipSettings(
         if (Mabi is not null)
         {
             flags.Add($"-mabi={Mabi}");
+        }
+
+        if (Mfpu is not null)
+        {
+            flags.Add($"-mfpu={Mfpu}");
+        }
+
+        if (MfloatAbi is not null)
+        {
+            flags.Add($"-mfloat-abi={MfloatAbi}");
         }
 
         return flags;
@@ -327,6 +348,8 @@ internal sealed record ChipSettings(
             dataOffset,
             OptionalText(target.Settings["march"], "march"),
             OptionalText(target.Settings["mabi"], "mabi"),
+            OptionalText(target.Settings["mfpu"], "mfpu"),
+            OptionalText(target.Settings["mfloatAbi"], "mfloatAbi"),
             stackMargin,
             constants,
             dataLoad,

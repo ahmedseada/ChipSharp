@@ -1,0 +1,66 @@
+{
+  // ARMv7-M: Cortex-M3, M4 and M7 (STM32F1/F4/H7, nRF52, ...), and the ARMv8-M Mainline cores that run its code
+  // (Cortex-M33: the RP2350). The facts are the ARMv7-M Architecture Reference Manual's (ARM DDI 0403E.e, "ARMv7-M ARM"),
+  // named where each is used. The runtime "armv7m" (src/ChipSharp.Runtime.ArmV7M) is everything a chip of it shares:
+  // the start-up (the FPU's CPACR, VTOR, the interrupts' priorities), the vector table for the chip's "vectors", the
+  // compiler's helpers and float math, the heap's needs, the failures; the base's design is in docs/targets/bluepill.md
+  // ("The ARMv7-M base"). What differs from one core to another is data, here and in the chip's file:
+  //   - "triple" and "cpu": thumbv7m-none-eabi and cortex-m3 here; an M4 or M7 chip says thumbv7em and its "cpu"
+  //   - "mfpu" and "mfloatAbi" (clang's -mfpu and -mfloat-abi, ChipSettings): "none" and "soft" here, the M3's all-
+  //     software float; an M4F says "fpv4-sp-d16" and "hard" (floats in hardware, doubles still compiler-rt's), an M7
+  //     "fpv5-d16" (doubles in hardware too). The runtime turns the FPU on at reset (CPACR's CP10 and CP11, ARMv7-M ARM
+  //     B3.2.20) before any float instruction runs, and builds compiler-rt for the float ABI: only what the FPU lacks
+  //   - "vectors": the chip's interrupts (IRQ 0 to vectors - 1), the vector table's entries after the core's 16
+  //   - "nvicPriorityBits": the bits of priority the chip's NVIC implements (B3.4.9: 3 to 8); the runtime puts every
+  //     interrupt at the lowest priority, so that no handler preempts another, and masks them with BASEPRI
+  "name": "armv7m",
+  "backend": "llvm",
+  "toolchain": "clang",
+  "runtime": "armv7m",
+  "triple": "thumbv7m-none-eabi",
+  "cpu": "cortex-m3",
+  // clang's -mfpu and -mfloat-abi (ChipSettings): no FPU, every float operation a call of compiler-rt's
+  "mfpu": "none",
+  "mfloatAbi": "soft",
+  "pointerSize": 4,
+  "endian": "little",
+  // "vectors" and "nvicPriorityBits" are the chip's to say (the runtime asks for them)
+  "capabilities": {
+    "hwMultiply": true,   // MUL, and UMULL and SMULL for a 64-bit product (ARMv7-M ARM A5.3.16)
+    "hwDivide": true,     // UDIV and SDIV on 32 bits (A7.7.127, A7.7.169); a 64-bit division calls __aeabi_uldivmod
+    "fpu": false,         // the chip's file says when it has one ("mfpu")
+    // LDREX and STREX (A3.4); nothing reads it yet: ChipSharp's few atomic steps, an event's add and remove, mask the
+    // interrupts around them (the heap's lock)
+    "atomics": "word",
+    // LDR and STR of a word or a half-word take any address (A3.2.1), but LDRD, STRD, LDM and STM fault at one not a
+    // multiple of 4 (a UsageFault, which ends as a HardFault): as on ARMv6-M, MemoryMarshal.Read and Write read byte by
+    // byte, MemoryMarshal.Cast checks its span, so that no LDRD of a long ever meets an odd address
+    "unalignedAccess": false,
+    // nothing stops a stack that runs into the variables or the heap (no MPU region is set up): the functions that can
+    // recurse check the stack pointer when they start (see LlvmStackChecks)
+    "stackCheck": true,
+    "heap": false,        // a chip's file says what it has (see armv6m.json)
+    "console": false,
+    "clock": false
+  },
+  "builtins": "compiler-rt:armv7m",
+  "clang": {
+    // passed to clang after --target, -mcpu, -mfpu and -mfloat-abi. No C library: the runtime provides what the compiler
+    // calls; -ffreestanding -fno-builtin keep its C from being turned into calls to memcpy and friends. -ffp-contract=off:
+    // C# rounds a * b + c twice, so the runtime's C must never become a fused multiply-add (an FPU's VFMA, M4F and M7)
+    "flags": [
+      "-O2", "-ffreestanding", "-fno-builtin", "-nostdlib", "-fuse-ld=lld", "-ffunction-sections", "-fdata-sections",
+      "-ffp-contract=off", "-fno-unwind-tables", "-fno-asynchronous-unwind-tables", "-Wno-override-module"
+    ]
+  },
+  "link": {
+    "entry": "chipsharp_reset",   // in the runtime: the reset handler
+    "code": "flash",              // the vector table, code, constants and .data's starting values
+    "data": "ram",                // variables and the stack, which starts at the end of the region
+    "stack": "8K",                // RAM the variables must leave for the stack
+    // the vector table's alignment: VTOR keeps address bits 31-7 (B3.2.5), and the table must be aligned to its size
+    // rounded up to a power of two, at least 128 bytes; a chip with more than 16 interrupts says more (the runtime checks)
+    "vectorAlign": 128,
+    "flags": ["--gc-sections"]    // passed to ld.lld: drops every function and variable nothing uses
+  }
+}

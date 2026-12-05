@@ -5,6 +5,7 @@ using ChipSharp.Backend.Vm;
 using ChipSharp.Bytecode;
 using ChipSharp.Flasher.Avrdude;
 using ChipSharp.Flasher.EasyPdkProg;
+using ChipSharp.Flasher.ProbeRs;
 using ChipSharp.Flasher.Esptool;
 using ChipSharp.Flasher.Stm8Flash;
 using ChipSharp.Flasher.Uf2Copy;
@@ -14,6 +15,7 @@ using ChipSharp.Image.Esp;
 using ChipSharp.Image.Hex;
 using ChipSharp.Image.Uf2;
 using ChipSharp.Runtime.ArmV6M;
+using ChipSharp.Runtime.ArmV7M;
 using ChipSharp.Runtime.Atmega328p;
 using ChipSharp.Runtime.Atmega32u4;
 using ChipSharp.Runtime.Avr;
@@ -25,6 +27,7 @@ using ChipSharp.Runtime.Pdk14;
 using ChipSharp.Runtime.Pfs154;
 using ChipSharp.Runtime.Riscv32;
 using ChipSharp.Runtime.Rp2040;
+using ChipSharp.Runtime.Stm32f103;
 using ChipSharp.Runtime.Stm8;
 using ChipSharp.Runtime.Stm8s103;
 using ChipSharp.Runtime.Windows;
@@ -79,6 +82,8 @@ public static class DefaultComponents
             .Register(new WindowsX64Runtime())      // runtime "windows-x64"
             .Register(new ArmV6MRuntime())          // runtime "armv6m": any Cortex-M0/M0+ chip
             .Register(new Rp2040Runtime())          // runtime "rp2040": Raspberry Pi Pico
+            .Register(new ArmV7MRuntime())          // runtime "armv7m": any Cortex-M3/M4/M7 chip (and M33)
+            .Register(new Stm32f103Runtime())       // runtime "stm32f103": the Blue Pill's STM32F103C8, on "armv7m"
             .Register(new AvrRuntime())             // runtime "avr": any AVR chip (ATmega328P: Arduino Uno)
             .Register(new Atmega328pRuntime())      // runtime "atmega328p": Arduino Uno, on the runtime "avr"
             .Register(new Atmega32u4Runtime())      // runtime "atmega32u4": the Pro Micro, on the runtime "avr"
@@ -129,5 +134,6 @@ public static class DefaultComponents
         .Register(new Stm8FlashFlasher())           // flasher "stm8flash": the .hex into an STM8 through an ST-LINK's SWIM
         .Register(new EsptoolFlasher())             // flasher "esptool": the .bin into an ESP32 board through its USB port
         .Register(new WlinkFlasher())               // flasher "wlink": the .bin into a CH32V003 through a WCH-LinkE's SWIO
-        .Register(new MinichlinkFlasher());         // flasher "minichlink": the same, with ch32v003fun's minichlink
+        .Register(new MinichlinkFlasher())          // flasher "minichlink": the same, with ch32v003fun's minichlink
+        .Register(new ProbeRsFlasher());            // flasher "probe-rs": the .elf into an Arm chip (the Blue Pill) through SWD
 }

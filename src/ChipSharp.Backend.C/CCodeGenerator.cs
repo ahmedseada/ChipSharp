@@ -226,7 +226,7 @@ public sealed class CCodeGenerator : ICodeGenerator
                 "xorl %%r15d, %%r15d\" : : : \"rbx\", \"rbp\", \"rsi\", \"rdi\", \"r12\", \"r13\", \"r14\", \"r15\", \"cc\");";
         }
 
-        if (triple.StartsWith("thumbv6m", StringComparison.Ordinal))
+        if (triple.StartsWith("thumbv", StringComparison.Ordinal))
         {
             return "__asm__ volatile(\"movs r4, #0\\n\\tmovs r5, #0\\n\\tmovs r6, #0\\n\\tmovs r7, #0\\n\\t" +
                 "mov r8, r4\\n\\tmov r9, r4\\n\\tmov r10, r4\\n\\tmov r11, r4\" : : : \"r4\", \"r5\", \"r6\", \"r7\", " +
