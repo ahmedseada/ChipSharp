@@ -1,0 +1,74 @@
+{
+  // The ESP32-C6 SuperMini (MakerGO's and its clones), not yet tried on a real board: an ESP32-C6FH4 (QFN32, 4 MB of flash
+  // in the package, on its SPI0/1 pins, which the package does not bring out: DS v1.6, sections 2.6 and Table 2-2) on a
+  // small board with one USB-C port, the chip's own USB Serial/JTAG (GPIO12 D-, GPIO13 D+), and no USB-to-UART bridge:
+  // esptool flashes the board through that port, the ROM's download mode entered by holding BOOT (GPIO9) at reset. Sources:
+  // arduino-esp32's variant (github.com/espressif/arduino-esp32, variants/makergo_c6_supermini/pins_arduino.h, commit
+  // e14cc9a: its pin table, LED_BUILTIN 15, PIN_RGB_LED 8, "BOOT" on GPIO9, TX 16, RX 17) and espboards.dev
+  // ("esp32-c6-super-mini": "no USB-to-serial converter chip", 22 GPIOs, GPIO12 and 13 "Dedicated to USB
+  // communication"); the chip's facts are the C6's datasheet (DS, v1.6).
+  "name": "esp32c6-supermini",
+  "inherits": "esp32c6",
+  // chipsharp build writes the ESP image (Name.bin, and Name.rom.bin, which chipsharp flash writes at 0x0 with esptool
+  // through the USB-C port); the flash in the package is 4 MB (the FH4 of the board's chip; esptool's get_chip_description
+  // tells it from the FH8 by its eFuse flash_cap)
+  "image": "esp",
+  "flasher": "esptool",
+  "esp": { "flashSize": "4MB" },
+  // the CPU's clock: the 40 MHz crystal (the only one the C6 takes: soc_caps.h SOC_XTAL_SUPPORT_40M), as the ROM leaves
+  // it and the runtime keeps it. The build takes no other value: the PLL's 160 MHz is refused until ESP-IDF's pmu_init,
+  // which comes before it raises the clock, is done and tried on a board (Esp32c6Runtime.CheckClock says why)
+  "clockHz": 40000000,
+  "pinFunctions": {
+    // The pins a program may use as plain pins and watch: chipsharp check holds the pins a program gives as constants to
+    // these (the runtime takes any of GPIO0-GPIO30). The package has GPIO0-GPIO9 and GPIO12-GPIO23 (DS Table 2-2, QFN32 Pin
+    // Overview: no GPIO10, GPIO11 or GPIO24-GPIO30), and the board brings out all 22 (the variant's pin table; GPIO12 and
+    // GPIO13 on pads under the board).
+    //
+    // Left out, because a program that used them would break the board:
+    //   GPIO12, GPIO13   USB_D- and USB_D+: the USB Serial/JTAG port, the console and the only way to flash (DS: "By default,
+    //                    the USB function is enabled for USB pins")
+    // Everything else is free for plain I/O, with these caveats (a strapping pin is read at reset, so what is connected to
+    // it must not hold it at a level that picks another boot mode, or the program is not what starts: DS section 3):
+    //   GPIO0, GPIO1     XTAL_32K_P and _N: free unless a 32 kHz crystal is fitted (the board's sources show none)
+    //   GPIO4, GPIO5     MTMS and MTDI: strapping (the SDIO clock edges, DS Table 3-4) and JTAG's pins when the eFuses and
+    //                    GPIO15 pick the pins for JTAG (it is on USB by default)
+    //   GPIO6, GPIO7     MTCK and MTDO: JTAG's, as above (MTCK has its pull-up on at reset, DS Table 2-2)
+    //   GPIO8            strapping (the boot mode with GPIO9, DS Table 3-3: download mode needs it high; and the ROM's
+    //                    messages on UART0) and the data pin of the board's WS2812 RGB LED, which reads what a program
+    //                    drives as colors (see "pins" below)
+    //   GPIO9            strapping (the boot mode: low at reset is download mode, DS Table 3-3) and the board's BOOT button
+    //                    (to ground): read it freely, but an output would fight the button
+    //   GPIO15           strapping (JTAG's signal source, DS section 3) and the board's status LED (see "pins" below)
+    //   GPIO16, GPIO17   U0TXD and U0RXD: UART0's own pins, free for plain I/O (the board has no bridge on them), and a
+    //                    program's Uart.Open(0, ...) takes them
+    "pin": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23],
+    "pinEvent": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23],
+    // the analog inputs the board leaves a program: ADC1's channels, GPIO0-GPIO6 (all brought out); and the PWM outputs: the
+    // same pins as plain pins, since the LEDC and the buses reach any pin through the GPIO matrix
+    "adc": [0, 1, 2, 3, 4, 5, 6],
+    "pwm": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+  },
+  // the buses on the pins the board leaves a program (bus 0 each, as the chip's table says); the variant's labels are SDA
+  // GPIO20, SCL GPIO19, MOSI GPIO5, MISO GPIO6, SCK GPIO7 and SS GPIO4, which the GPIO matrix does not require
+  "i2c": {
+    "buses": [ { "sda": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23],
+                 "scl": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23] } ]
+  },
+  "spi": {
+    "buses": [ { "sck": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23],
+                 "tx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23],
+                 "rx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23] } ]
+  },
+  "pins": {
+    // the board's status LED (the variant's LED_BUILTIN 15, "blue LED"). Probably lit when the pin is high (espboards.dev's
+    // examples drive it high to light it; neither source draws the circuit): medium confidence until a board shows it.
+    // GPIO15 is a strapping pin too (JTAG's signal source)
+    "LED": 15,
+    // the board's addressable RGB LED (a WS2812, the variant's PIN_RGB_LED 8, GRB order), not a pin an output turns on: a
+    // program sends it colors (24 bits, timed pulses), which ChipSharp has no driver for yet. GPIO8 is a strapping pin too
+    "RGB_LED": 8,
+    // the BOOT button, to ground (the variant's "BOOT" on GPIO9; the chip's weak pull-up holds it high, DS Table 3-1)
+    "BOOT": 9
+  }
+}

@@ -23,7 +23,8 @@
 //                 ESP_GPIO_BANKS (1: GPIO 0-31 in GPIO_OUT and its friends; 2: and GPIO 32 on in GPIO_OUT1 and theirs),
 //                 ESP_GPIO_CPU_INT (and ESP_GPIO_CPU_INT1): the register with the pins whose edge interrupt asks the
 //                 CPU, ESP_IO_MUX_GPIO (the IO MUX function that is the GPIO matrix), ESP_IN_SEL_MATRIX (the bit of
-//                 GPIO_FUNCn_IN_SEL_CFG that takes an input signal from the matrix)
+//                 GPIO_FUNCn_IN_SEL_CFG that takes an input signal from the matrix), and, where it is not 256,
+//                 ESP_SIMPLE_GPIO_OUTPUT (the output signal that is the pin's bit of GPIO_OUT: the C6's 128)
 //   Time          ESP_TICKS_PER_MICROSECOND (SYSTIMER's count, 16 on both: the crystal over 3 or over 2.5),
 //                 esp_systimer_clock_on() (SYSTIMER's clocks on, out of reset: the chip's clock and reset registers)
 //   Interrupts    the sources (ESP_SOURCE_SYSTIMER_TARGET0, _TARGET1, ESP_SOURCE_GPIO, ESP_SOURCE_USB_SERIAL_JTAG) and
@@ -88,8 +89,11 @@
 #define ESP_IN_SEL(signal) (*(volatile uint32_t *)(GPIO_FUNC0_IN_SEL_CFG_ADDRESS + 4u * (unsigned int)(signal)))
 
 // GPIO_FUNCn_OUT_SEL_CFG's selection of the simple GPIO output: bit n of GPIO_OUT, driven where GPIO_ENABLE's bit n is set
-// (SIG_GPIO_OUT_IDX, 256, on both: ESP-IDF's gpio_sig_map.h)
+// (SIG_GPIO_OUT_IDX, 256 on the C5 and the S3: ESP-IDF's gpio_sig_map.h); a chip whose matrix has fewer output signals
+// defines its own first (the C6's 128)
+#ifndef ESP_SIMPLE_GPIO_OUTPUT
 #define ESP_SIMPLE_GPIO_OUTPUT 256u
+#endif
 
 // ---- The GPIO matrix, for the buses and the analog parts ---------------------------------------------------------
 //

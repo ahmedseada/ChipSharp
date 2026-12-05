@@ -48,6 +48,7 @@
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Ch32v003\ChipSharp.Runtime.Ch32v003.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Esp32\ChipSharp.Runtime.Esp32.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Esp32c5\ChipSharp.Runtime.Esp32c5.csproj" />
+    <ProjectReference Include="..\..\src\ChipSharp.Runtime.Esp32c6\ChipSharp.Runtime.Esp32c6.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Esp32s3\ChipSharp.Runtime.Esp32s3.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Pdk14\ChipSharp.Runtime.Pdk14.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Pfs154\ChipSharp.Runtime.Pfs154.csproj" />

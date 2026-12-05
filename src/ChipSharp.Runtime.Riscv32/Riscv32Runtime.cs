@@ -89,6 +89,14 @@ public sealed class Riscv32Runtime : IArchRuntime
     /// <summary>The C file with the trap's dispatch, which <see cref="InterruptEntry"/> writes for the target.</summary>
     public const string VectorsFileName = "riscv32_vectors.c";
 
+    /// <summary>
+    /// The assembly file with the vector table of a core whose mtvec is in vectored mode (mtvec's mode 1: the ESP32-C6's,
+    /// whose PLIC_MX takes no other), <c>chipsharp_vector_table</c>: 32 entries, each a jump to the trap entry, 256-byte
+    /// aligned, in section .vectors. Not part of <see cref="InterruptEntry"/>: a chip runtime that needs it puts it before
+    /// <see cref="TrapFileName"/> (<see cref="VectoredInterruptEntry"/>) and writes mtvec itself.
+    /// </summary>
+    public const string VectorTableFileName = "riscv32_vectored.S";
+
     /// <summary>The C file with fmod and the Math methods (src/ChipSharp.Runtime.Shared).</summary>
     public const string FloatMathFileName = "chipsharp_float_math.c";
 
@@ -156,6 +164,16 @@ public sealed class Riscv32Runtime : IArchRuntime
         [
             Source(TrapFileName), new GeneratedFile(VectorsFileName, Vectors(target.Name, VectorCount(target))),
         ]);
+    }
+
+    /// <summary>
+    /// The interrupt entry of a core in vectored mode: <see cref="VectorTableFileName"/> first (the start of .vectors,
+    /// where the 256-byte alignment puts it), then <see cref="InterruptEntry"/>'s trap entry and dispatch.
+    /// </summary>
+    public RuntimeSources VectoredInterruptEntry(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return new RuntimeSources([Source(VectorTableFileName), .. InterruptEntry(target).Files]);
     }
 
     /// <summary>Nothing: ChipSharp's few atomic steps turn interrupts off around them (the heap's lock).</summary>

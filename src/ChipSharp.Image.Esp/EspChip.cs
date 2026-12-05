@@ -171,6 +171,47 @@ public sealed class EspChip
     };
 
     /// <summary>
+    /// The ESP32-C6: RISC-V, one SRAM at the same addresses on both buses, as the C5. esptool's esp32c6.py (IMAGE_CHIP_ID
+    /// 13, BOOTLOADER_FLASH_OFFSET 0x0, FLASH_FREQUENCY, whose "80m" is 0x0 too: "workaround for wrong mspi HS div value
+    /// in ROM", MEMORY_MAP); ESP-IDF v6.1.1's soc.h (SOC_IRAM_LOW-HIGH 0x40800000-0x40880000, SOC_IROM_LOW 0x42000000 and
+    /// 256 MMU pages of 64 KB, SOC_ROM_STACK_START 0x4087e610), soc_caps.h (SOC_MMU_DI_VADDR_SHARED,
+    /// SOC_MMU_PAGE_SIZE_CONFIGURABLE) and the bootloader's bootloader.memory.ld.in for the C6 (its iram_seg from
+    /// 0x4086b910: 0x4087c610 less 0x2000 of stack overhead, 0x5000 of data, 0x7000 of loader code and 0x2d00 of code).
+    /// </summary>
+    public static EspChip Esp32c6 { get; } = new()
+    {
+        Name = "ESP32-C6",
+        Esptool = "esp32c6",
+        ChipId = 13,
+        RomBootOffset = 0x0,
+        FlashFrequencies = new Dictionary<string, byte>(StringComparer.OrdinalIgnoreCase) { ["80m"] = 0x0, ["40m"] = 0x0, ["20m"] = 0x2 },
+        MemoryMap =
+        [
+            new(0x00000000, 0x00010000, "PADDING"), new(0x42000000, 0x43000000, "DROM"), new(0x40800000, 0x40880000, "DRAM"),
+            new(0x40800000, 0x40880000, "BYTE_ACCESSIBLE"), new(0x4004AC00, 0x40050000, "DROM_MASK"),
+            new(0x40000000, 0x4004AC00, "IROM_MASK"), new(0x42000000, 0x43000000, "IROM"), new(0x40800000, 0x40880000, "IRAM"),
+            new(0x50000000, 0x50004000, "RTC_IRAM"), new(0x50000000, 0x50004000, "RTC_DRAM"), new(0x600FE000, 0x60100000, "MEM_INTERNAL2"),
+        ],
+        // HP SRAM up to the ROM's shared buffers, stack, .bss and .data while it boots (bootloader.memory.ld.in: "The 2nd
+        // stage bootloader can take space up to the end of ROM shared buffers area (0x4087c610)")
+        RomLoad = [new(0x40800000, 0x4087c610, "SRAM")],
+        Executable = [new(0x40800000, 0x40880000, "SRAM")],
+        Drom = new(0x42000000, 0x43000000, "flash-mapped"),
+        Irom = new(0x42000000, 0x43000000, "flash-mapped"),
+        DromPage = 0x42000000,
+        IromPage = 0x42010000,
+        AssertsEmptyMappedRange = true,
+        BootloaderLoad = [new(0x40800000, 0x40880000, "SRAM"), new(0x50000000, 0x50004000, "LP memory")],
+        BootloaderRam =
+        [
+            new(0x4086b910, 0x4087e610,
+                "SRAM (bootloader.memory.ld.in: its code from bootloader_iram_seg_start 0x4086b910, its loader, its data, and the stack up to SOC_ROM_STACK_START 0x4087e610)"),
+        ],
+        ReadsDescription = true,
+        ChecksEfuseBlockRevision = true,
+    };
+
+    /// <summary>
     /// The ESP32 (Xtensa LX6, two cores): esptool's esp32.py; ESP-IDF's soc.h and ext_mem_defs.h for the ESP32, the
     /// bootloader's bootloader.ld (iram_loader_seg 0x40078000, 32 KB; iram_seg 0x40080400; dram_seg 0x3fff0000, 24 KB) and
     /// heap's memory_layout.c (the ROM's data at 0x3ffae000-0x3ffae6df, 0x3ffe0000-0x3ffe043f and 0x3ffe3f20-0x3ffe434f,
@@ -274,7 +315,7 @@ public sealed class EspChip
     };
 
     /// <summary>Every chip, by chip id.</summary>
-    public static IReadOnlyList<EspChip> All { get; } = [Esp32c5, Esp32, Esp32s3];
+    public static IReadOnlyList<EspChip> All { get; } = [Esp32c5, Esp32, Esp32s3, Esp32c6];
 
     /// <summary>The chip whose image header carries <paramref name="chipId"/>; null when ChipSharp has none.</summary>
     public static EspChip? ById(int chipId) => All.FirstOrDefault(chip => chip.ChipId == chipId);

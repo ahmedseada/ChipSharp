@@ -46,12 +46,12 @@ public sealed class XtensaImageTests : IDisposable
     public void Each_chip_has_its_id_its_ROMs_boot_offset_and_its_flash_ranges_as_esptool_and_ESP_IDF_give_them()
     {
         // esptool's targets: IMAGE_CHIP_ID and BOOTLOADER_FLASH_OFFSET
-        Assert.Equal([(23, 0x2000u, "esp32c5"), (0, 0x1000u, "esp32"), (9, 0x0u, "esp32s3")],
+        Assert.Equal([(23, 0x2000u, "esp32c5"), (0, 0x1000u, "esp32"), (9, 0x0u, "esp32s3"), (13, 0x0u, "esp32c6")],
             EspChip.All.Select(c => ((int)c.ChipId, c.RomBootOffset, c.Esptool)));
         Assert.Same(EspChip.Esp32, EspChip.ById(0));
         Assert.Same(EspChip.Esp32s3, EspChip.ById(9));
         Assert.Null(EspChip.ById(5));
-        Assert.Equal(["0x2000", "0x1000", "0x0"], EspChip.All.Select(c => EspChip.Offset(c.RomBootOffset)));
+        Assert.Equal(["0x2000", "0x1000", "0x0", "0x0"], EspChip.All.Select(c => EspChip.Offset(c.RomBootOffset)));
         // FLASH_FREQUENCY: the ESP32's (the S3 has the same), with 26 MHz; the C5's without
         Assert.Equal([("80m", 0xF), ("40m", 0x0), ("26m", 0x1), ("20m", 0x2)], EspChip.Esp32.FlashFrequencies.Select(f => (f.Key, (int)f.Value)));
         Assert.Same(EspChip.Esp32.FlashFrequencies, EspChip.Esp32s3.FlashFrequencies);
@@ -62,7 +62,7 @@ public sealed class XtensaImageTests : IDisposable
             (EspChip.Esp32.Drom.Start, EspChip.Esp32.Drom.End, EspChip.Esp32.Irom.Start, EspChip.Esp32.Irom.End));
         Assert.Equal((0x3C000000u, 0x3E000000u, 0x42000000u, 0x44000000u),
             (EspChip.Esp32s3.Drom.Start, EspChip.Esp32s3.Drom.End, EspChip.Esp32s3.Irom.Start, EspChip.Esp32s3.Irom.End));
-        Assert.Equal([true, false, false], EspChip.All.Select(c => c.SharedFlashMapping));
+        Assert.Equal([true, false, false, true], EspChip.All.Select(c => c.SharedFlashMapping));
         Assert.True(EspChip.Esp32.IsMapped(0x3F400020) && EspChip.Esp32.IsMapped(0x400D0018) && !EspChip.Esp32.IsMapped(0x40080000));
         Assert.True(EspChip.Esp32s3.IsMapped(0x3C000020) && EspChip.Esp32s3.IsMapped(0x42000018) && !EspChip.Esp32s3.IsMapped(0x40378000));
 

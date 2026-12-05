@@ -66,7 +66,7 @@ public sealed class EsptoolXtensaFlasherTests : IDisposable
             "board in by USB: either Micro-USB port of the ESP32-S3-DevKitC-1 works", Assert.Throws<ChipSharpException>(() =>
                 EspPorts.Choose([Bluetooth], EspBoard.Esp32s3)).Message);
         Assert.Same(EspBoard.Esp32s3, EspBoard.For("ESP32S3"));
-        Assert.Equal(["RESET", "EN", "RST"], EspBoard.All.Select(b => b.ResetButton));
+        Assert.Equal(["RESET", "EN", "RST", "RST"], EspBoard.All.Select(b => b.ResetButton));
     }
 
     [Theory]

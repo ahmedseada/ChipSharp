@@ -17,6 +17,8 @@
     <EmbeddedResource Include="riscv32e_arithmetic.c" LogicalName="riscv32e_arithmetic.c" />
     <EmbeddedResource Include="riscv32_failures.c" LogicalName="riscv32_failures.c" />
     <EmbeddedResource Include="riscv32_trap.S" LogicalName="riscv32_trap.S" />
+    <!-- the vector table of a core whose mtvec is in vectored mode (the ESP32-C6), each entry the trap entry -->
+    <EmbeddedResource Include="riscv32_vectored.S" LogicalName="riscv32_vectored.S" />
     <!-- objects, the allocator and the garbage collector, shared with the other runtimes; and what they need from the chip -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_heap.c" LogicalName="chipsharp_heap.c" />
     <EmbeddedResource Include="riscv32_heap.c" LogicalName="riscv32_heap.c" />

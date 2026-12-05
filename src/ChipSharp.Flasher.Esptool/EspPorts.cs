@@ -54,7 +54,17 @@ public sealed record EspBoard(string Chip, string Board, IReadOnlyList<(string N
         "own USB Serial/JTAG) or the one marked \"UART\" (a USB-to-UART bridge, which needs its driver: Silicon Labs' " +
         "CP210x)", "RST");
 
-    public static IReadOnlyList<EspBoard> All { get; } = [Esp32c5, Esp32, Esp32s3];
+    /// <summary>
+    /// The ESP32-C6 SuperMini: one USB-C port, the chip's own USB Serial/JTAG (GPIO12 and GPIO13), and no USB-to-UART bridge
+    /// (espboards.dev, esp32-c6-super-mini: "no USB-to-serial converter chip"); its buttons are BOOT (GPIO9) and RST. Not yet
+    /// tried on a real board.
+    /// </summary>
+    public static EspBoard Esp32c6 { get; } = new("esp32c6", "ESP32-C6 SuperMini",
+        [("USB Serial/JTAG", UsbSerialJtag)],
+        "Plug the board in by its USB-C port (the ESP32-C6's own USB Serial/JTAG, which needs no driver); if it does not show " +
+        "up, hold BOOT while you plug it in, which starts the ROM's download mode", "RST");
+
+    public static IReadOnlyList<EspBoard> All { get; } = [Esp32c5, Esp32, Esp32s3, Esp32c6];
 
     /// <summary>The devkit of the chip esptool calls <paramref name="chip"/>; a board with the chip's USB Serial/JTAG and a bridge when ChipSharp has none.</summary>
     public static EspBoard For(string chip) =>
