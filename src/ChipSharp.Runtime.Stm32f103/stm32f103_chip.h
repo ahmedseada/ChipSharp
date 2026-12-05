@@ -58,7 +58,7 @@
 // A pin's four bits of CRL or CRH (RM0008 9.1, Table 20): MODE (1:0) 00 input, 01 output at up to 10 MHz, 10 at 2 MHz,
 // 11 at 50 MHz; CNF (3:2) of an input 00 analog, 01 floating, 10 with a pull (ODR's bit: 1 up, 0 down), of an output 00
 // push-pull, 01 open-drain, 10 a peripheral's push-pull, 11 a peripheral's open-drain. PC13-PC15 switch at 2 MHz at most
-// (DS5319 Table 5, note 3): an output there is a 2 MHz one
+// (DS5319 Table 5, note 5): an output there is a 2 MHz one
 #define STM32_CFG_ANALOG 0x0u
 #define STM32_CFG_FLOATING 0x4u
 #define STM32_CFG_PULL 0x8u

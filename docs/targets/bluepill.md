@@ -34,7 +34,7 @@ flash 2.4 KB of 64 KB (3.7%), SRAM 52 bytes of 20 KB (stack 4 KB reserved)
 
 | | Blue Pill (`bluepill`) |
 |---|---|
-| The program's core | One Cortex-M3 r1p1 or r2p0 (ARMv7-M), no FPU: float and double are compiler-rt's, in software, exactly IEEE 754 |
+| The program's core | One Cortex-M3 r1p1 (ARMv7-M), no FPU: float and double are compiler-rt's, in software, exactly IEEE 754 |
 | CPU clock | 72 MHz: the start-up runs the PLL at 9 times the board's 8 MHz crystal (HSE), the flash at two wait states (RM0008 7.2, 3.3.3) |
 | Memory for the program | 64 KB of flash at 0x08000000, 20 KB of SRAM at 0x20000000 (many C8T6 parts hold 128 KB that ST tests for 64; ChipSharp uses 64) |
 | Heap, stack | 12 KB of heap, 4 KB of stack, 4 KB for the static fields; a program without objects is built without the heap |
@@ -128,7 +128,7 @@ holds is sent, and the program stops at the failure stop (BKPT).
   the CH32V003 runtime's under ST's names; its bus reset also does ES096's sequence for a BUSY flag that stays set.
   SPI1 the same, at 72 MHz / 4 to 256.
 - **The analog inputs and PWM.** ADC1 calibrated once (RSTCAL, CAL), 239.5 cycles a sample, started by SWSTART; the
-  temperature by DS5319 Table 50's typical V25 (1.43 V) and slope (4.3 mV/C). PWM mode 1 on TIM1-TIM3, the fewest
+  temperature by DS5319 Table 51's typical V25 (1.43 V) and slope (4.3 mV/C). PWM mode 1 on TIM1-TIM3, the fewest
   divider that holds the frequency, TIM1's outputs on with MOE.
 
 ## The ARMv7-M base

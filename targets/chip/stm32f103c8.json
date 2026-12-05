@@ -2,12 +2,12 @@
   // STMicroelectronics STM32F103C8: one Cortex-M3 (ARMv7-M, no FPU) at up to 72 MHz, 64 KB of flash, 20 KB of SRAM, a heap
   // of 12 KB. The facts below come from ST's documents (st.com), named where each is used: the reference manual (RM0008
   // Rev 21), the datasheet (DS5319 Rev 20, STM32F103x8/xB), the Cortex-M3 programming manual (PM0056 Rev 7) and the
-  // errata sheet (ES096 Rev 14, STM32F101x8/B, F102x8/B, F103x8/B); the core's own registers (SCB, NVIC, SysTick) are
+  // errata sheet (ES096 Rev 15, STM32F101x8/B, F102x8/B, F103x8/B); the core's own registers (SCB, NVIC, SysTick) are
   // ARM's, the ARMv7-M Architecture Reference Manual's (DDI 0403E.e). Its registers are ST's SVD
   // (chips/svd/STM32F103xx.svd), its pins and the rest ChipSharp's description of the chip (chips/stm32f103c8.json), from
   // which src/ChipSharp.Chips makes the runtime's headers (stm32f103c8_registers.h, ...).
   //
-  // The processor: a Cortex-M3 r1p1 or r2p0 (DS5319 2.3.1; the revision is in DBGMCU_IDCODE's REV_ID), ARMv7-M with
+  // The processor: a Cortex-M3 r1p1 (ES096 2.1; the core's revision is in SCB_CPUID, PM0056 4.4.2), ARMv7-M with
   // Thumb-2, the hardware divide (UDIV, SDIV) and the 32 x 32 -> 64 multiply, no FPU: float and double are compiler-rt's
   // in software, as on the Pico. The NVIC has 4 bits of priority, 16 levels (RM0008 10.1, PM0056 4.3.7). Clones: GD32F103
   // and CKS32F103 parts are sold as STM32F103C8 on Blue Pills; they run the same code (docs/targets/bluepill.md).
@@ -55,9 +55,9 @@
   //     by PCLK1, 36 MHz: standard mode 36 MHz / (2 * CCR), CCR 12 bits, from 4396 Hz to 100 kHz; fast mode 36 MHz /
   //     (3 * CCR) up to 400 kHz. The pins are open-drain with no pull-up of the chip's: the bus needs its resistors.
   //   - SPI1 as bus 0, the controller, on PA5 (SCK), PA7 (MOSI) and PA6 (MISO), its default pins: 72 MHz / 4 to 256
-  //     (CR1's BR, RM0008 25.5.1), 18 MHz (the datasheet's most for SPI1, DS5319 Table 44) to 281.25 kHz.
+  //     (CR1's BR, RM0008 25.5.1), 18 MHz (the datasheet's most for SPI1, DS5319 Table 43) to 281.25 kHz.
   //   - ADC1 (RM0008 11): 12 bits against VDDA (the Blue Pill's 3.3 V), its ten external channels IN0-IN9 on PA0-PA7, PB0
-  //     and PB1, and the temperature sensor (channel 16: Adc.Temperature, by DS5319 Table 50's V25 and Avg_Slope).
+  //     and PB1, and the temperature sensor (channel 16: Adc.Temperature, by DS5319 Table 51's V25 and Avg_Slope).
   //   - PWM on TIM1 (the advanced timer, whose outputs need BDTR's MOE), TIM2 and TIM3 at their default pins: TIM1's
   //     channels 1-4 on PA8-PA11, TIM2's on PA0-PA3, TIM3's on PA6, PA7, PB0, PB1; each timer at one frequency
   //     ("pwm.timers"), 72 MHz / (PSC + 1) / (ARR + 1), 1 Hz to 36 MHz ("pwm.frequency").

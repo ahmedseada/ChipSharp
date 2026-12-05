@@ -10,13 +10,13 @@
 //   ChipSharp_Runtime_AdcFullScale    4096
 //   ChipSharp_Runtime_AdcTemperature  the sensor's reading (channel 16, CR2's TSVREFE on: RM0008 11.10), as degrees
 //                                     Celsius by the datasheet's formula, (V25 - VSENSE) / Avg_Slope + 25, its typical
-//                                     V25 1.43 V and Avg_Slope 4.3 mV/C (DS5319 Table 50): a chip's own offset may be
+//                                     V25 1.43 V and Avg_Slope 4.3 mV/C (DS5319 Table 51): a chip's own offset may be
 //                                     45 degrees off (RM0008 11.10), so it tells changes better than the temperature
 //
 // As RM0008 11 has it: ADC1's clock PCLK2 / 6, 12 MHz (the start-up's ADCPRE, 14 MHz at most), one regular channel
 // converted when the software says (CR2's EXTSEL 111 and EXTTRIG, then SWSTART: RM0008 11.12.3), right aligned, every
 // channel sampled 239.5 ADC clocks (SMPR's 111; the sensor needs 17.1 us at least, RM0008 11.10: 20 us); powered up
-// (ADON, then tSTAB, 1 us, DS5319 Table 46), then its calibration reset (RSTCAL) and run (CAL: RM0008 11.4). A reading
+// (ADON, then tSTAB, 1 us, DS5319 Table 47), then its calibration reset (RSTCAL) and run (CAL: RM0008 11.4). A reading
 // takes 239.5 + 12.5 ADC clocks, 21 microseconds, with the runtime's interrupts masked, so that a handler never starts
 // one in the middle of another; reading DR clears EOC.
 
@@ -140,7 +140,7 @@ chipsharp_i32 ChipSharp_Runtime_AdcFullScale(void)
     return FULL_SCALE;
 }
 
-// The sensor on (TSVREFE, then its start-up time, 10 us at most: DS5319 Table 50), one conversion of channel 16, and the
+// The sensor on (TSVREFE, then its start-up time, 10 us at most: DS5319 Table 51), one conversion of channel 16, and the
 // datasheet's formula.
 chipsharp_f64 ChipSharp_Runtime_AdcTemperature(void)
 {

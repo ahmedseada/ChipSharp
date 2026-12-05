@@ -13966,7 +13966,7 @@
 #define STM32F103_PCLK1_HZ 0x2255100ul   // APB1 (HCLK / 2: 36 MHz at most, RM0008 7.2): I2C1; TIM2-TIM4 count twice it
 #define STM32F103_PCLK2_HZ 0x44aa200ul   // APB2 (HCLK): USART1, SPI1, TIM1, and the ADC's clock / 6
 #define STM32F103_TIMER_HZ 0x44aa200ul   // TIM1-TIM4's clock: PCLK2, and PCLK1 * 2 as APB1's prescaler is not 1 (RM0008 7.2)
-#define STM32F103_ADC_HZ 0xb71b00ul   // ADCCLK: PCLK2 / 6 (ADCPRE 10), 14 MHz at most (RM0008 7.2, DS5319 Table 46)
+#define STM32F103_ADC_HZ 0xb71b00ul   // ADCCLK: PCLK2 / 6 (ADCPRE 10), 14 MHz at most (RM0008 7.2, DS5319 Table 47)
 #define STM32F103_PLLMUL_9 0x7u   // RCC_CFGR.PLLMUL 0111: the PLL multiplies by 9
 #define STM32F103_SW_PLL 0x2u   // RCC_CFGR.SW and SWS 10: the PLL is the system clock
 #define STM32F103_PPRE_DIV2 0x4u   // RCC_CFGR.PPRE1 100: APB1 is HCLK / 2
