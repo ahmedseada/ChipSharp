@@ -13,8 +13,9 @@ internal static class ChipSimulators
     /// CH32V003's, whose simulator and target came with M5's wave 0, its runtime's hardware contract with wave 1; the
     /// ESP32's and the ESP32-S3's (chipsim's Xtensa core), skipped until their targets and runtimes come; and the same two
     /// boards in Espressif's QEMU, the simulator ChipSharp did not write, for the cases that see only the console
-    /// ("esp32-devkitc+qemu", "esp32s3-devkitc+qemu"); and the Blue Pill (the STM32F103C8) in Renode, the emulator
-    /// ChipSharp did not write either, for the chips it has no simulator of its own for.
+    /// ("esp32-devkitc+qemu", "esp32s3-devkitc+qemu"); and the Blue Pill (the STM32F103C8) and the Black Pill (the
+    /// STM32F411CE) in Renode, the emulator ChipSharp did not write either, for the chips it has no simulator of its own
+    /// for.
     /// </summary>
     public static IReadOnlyList<ChipSimulator> All { get; } =
     [
@@ -24,6 +25,7 @@ internal static class ChipSimulators
         new QemuChipSimulator(Qemu.QemuMachine.Esp32, EspXtensaChipSimulator.Esp32),
         new QemuChipSimulator(Qemu.QemuMachine.Esp32s3, EspXtensaChipSimulator.Esp32s3),
         RenodeChipSimulator.BluePill,
+        RenodeChipSimulator.BlackPill,
     ];
 
     /// <summary>The adapter called <paramref name="name"/>: its target's name, or more (<see cref="ChipSimulator.CaseName"/>).</summary>

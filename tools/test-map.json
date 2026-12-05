@@ -170,7 +170,7 @@
     { "paths": ["examples/esp32s3-*/**"], "tests": ["Esp32s3ExampleTests"] },
     { "paths": ["examples/ch32v003-*/**"], "tests": ["Ch32v003ExampleTests"] },
     { "paths": ["examples/bluepill-*/**"], "tests": ["BluePillExampleTests", "BluePillRenodeTests"] },
-    { "paths": ["examples/blackpill-*/**"], "tests": ["BlackPillExampleTests"] },
+    { "paths": ["examples/blackpill-*/**"], "tests": ["BlackPillExampleTests", "BlackPillRenodeTests"] },
 
     // the sample programs: the cases that run that sample, and the tests that take every sample
     { "paths": ["samples/*.cs", "samples/*.expected.txt"], "tests": ["\"{1}\"", "SampleFilesTests", "SampleProgramTests", "AvrZigTests", "ChipSharpBuilderTests",
@@ -194,7 +194,7 @@
     { "paths": ["tests/ChipSharp.Tests/Qemu/**"], "tests": ["qemu", "esp32-devkitc", "esp32s3-devkitc", "espimages:"] },
     // Renode, the Blue Pill's emulator (and the later ARMv7-M chips'): its own tests, and the conformance cases that run in it
     { "paths": ["tests/ChipSharp.Tests/Renode/**", "tests/ChipSharp.Tests/Conformance/RenodeChipSimulator.cs"],
-      "tests": ["renode:", "\"bluepill\"", "ChipSimulatorTests"] },
+      "tests": ["renode:", "\"bluepill\"", "\"blackpill-f411\"", "ChipSimulatorTests"] },
     // the ESP32's and ESP32-S3's conformance adapters (chipsim's and QEMU's): the cases on those two boards (their names
     // carry the board, "+qemu" too) and the test of the simulators' list, not every chip's conformance cases
     { "paths": ["tests/ChipSharp.Tests/Conformance/EspXtensaChipSimulator*.cs", "tests/ChipSharp.Tests/Conformance/QemuChipSimulator.cs"],

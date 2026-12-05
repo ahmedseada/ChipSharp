@@ -146,9 +146,10 @@ internal static class RenodeScript
     /// <summary>
     /// The GPIO of the STM32F2/F4/F7/H7 (RM0383 8.4 for the STM32F411, RM0433 11.4 for the STM32H743): MODER, two bits a
     /// pin (00 input, 01 output, 10 a peripheral's, 11 analog), OTYPER (1: open-drain), PUPDR (01 up, 10 down), ODR, BSRR
-    /// (set in bits 0-15, reset in 16-31, set first). For the STM32F411 and STM32H743 to come: written from their manuals,
-    /// not run yet (the Blue Pill's GPIO is the STM32F1's). The reset values differ by port (MODER's debug pins on port A
-    /// and B): the model starts from what the registers read when the run starts.
+    /// (set in bits 0-15, reset in 16-31, set first). The Black Pill's (the STM32F411CE's, in Renode's STM32F412): its
+    /// examples and the conformance cases run through it (BlackPillRenodeTests: the LED, the KEY's pull-up and presses, the
+    /// traffic lights, TIM1's PWM on PA8); the STM32H743's to come has the same GPIO. The reset values differ by port
+    /// (MODER's debug pins on port A and B): the model starts from what the registers read when the run starts.
     /// </summary>
     public const string Stm32Gpio = """
         class Stm32Gpio:

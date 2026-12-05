@@ -21,7 +21,8 @@ public sealed class ChipSimulatorTests : IDisposable
     public void Every_chips_pins_are_its_targets_and_each_is_used_once()
     {
         Assert.Equal(["pico", "uno", "nano", "pfs154-bare", "stm8s103-board", "esp32c5-devkitc", "ch32v003-evt",
-            "esp32-devkitc", "esp32s3-devkitc", "esp32-devkitc+qemu", "esp32s3-devkitc+qemu", "bluepill"],
+            "esp32-devkitc", "esp32s3-devkitc", "esp32-devkitc+qemu", "esp32s3-devkitc+qemu", "bluepill",
+            "blackpill-f411"],
             ChipSimulators.All.Select(chip => chip.CaseName));
         Assert.All(ChipSimulators.All.Where(chip => chip.TargetExists), chip =>
         {

@@ -15,9 +15,9 @@ port 0 and the uart event, I2C1, SPI1, ADC1's ten inputs and its temperature sen
 writes the linked program, `Name.elf`, which `chipsharp flash` writes with probe-rs through an ST-LINK
 ([Flashing the Black Pill](#flashing-the-black-pill)).
 
-**Not yet tried on a real board.** Everything here is built from ST's manuals and WeAct's schematic, and has been
-built and linked only, not run on a Black Pill yet (the owner's, a WeAct Black Pill STM32F411CEU6 with a 25 MHz
-crystal and an ST-LINK V2 clone, is on order). What the chip does not do is in
+**Not yet tried on a real board.** Everything here is built from ST's manuals and WeAct's schematic, and has run in
+Renode only ([The Black Pill in Renode](#the-black-pill-in-renode)), not on a Black Pill yet (the owner's, a WeAct
+Black Pill STM32F411CEU6 with a 25 MHz crystal and an ST-LINK V2 clone, is on order). What the chip does not do is in
 [The Black Pill limits](#the-black-pill-limits).
 
 ```powershell
@@ -135,7 +135,9 @@ baud, 0.04% fast). A failure prints .NET's message there (`Unhandled exception. 
   caches, APB1 / 2 (48 MHz), APB2 / 1 (96 MHz), SW = PLL: the steps of ST's SetSysClock for the STM32F411. Each clock
   turned on is read back before its peripheral is used (ES0287 2.2.7). SysTick counts the core's 96 MHz down from
   96 * 2^17 - 1, so a round is 2^17 microseconds exactly and the time is the rounds and the round's counts / 96 (the
-  base's `armv7m_systick.c`). TIM5, a 32-bit timer, counts microseconds (96 MHz / 96), its channel 1 the alarm.
+  base's `armv7m_systick.c`). TIM5, a 32-bit timer, counts microseconds (96 MHz / 96), its channel 1 the alarm, never
+  armed more than 50 ms ahead (as the Blue Pill's TIM4), so that while a deadline waits the clock is read at least
+  every 50 ms, well within SysTick's round.
 - **The events.** The timer event on TIM5's compare (IRQ 50); the pin event on EXTI's 16 lines, a pin of each number
   at a time (SYSCFG_EXTICR), their interrupts EXTI0-4, EXTI9_5 and EXTI15_10; the uart event from USART1's receiving
   (IRQ 37). The events are numbered past the NVIC's 86 (86 timer, 87 pin, 88 uart): the runtime's handlers call the
@@ -155,8 +157,10 @@ baud, 0.04% fast). A failure prints .NET's message there (`Unhandled exception. 
 
 The whole language: the Black Pill has a heap, so objects, strings made at run time, the collections and the garbage
 collector, as on the Blue Pill and the Pico; floats are the FPU's (`vadd.f32`, `vmul.f32`, `vdiv.f32`), doubles
-compiler-rt's. Every example is built and linked by the tests (`BlackPillExampleTests`), and the runtime's start-up,
-vector table and FPU by `Stm32f411LinkTests`; nothing has run yet.
+compiler-rt's. In Renode, 17 of the conformance suite's 20 cases run and pass, the Blue Pill's 17: the pins, their
+pulls and the pin event, the delays, the timer event, the clock, the console both ways, the serial port and its event,
+PWM, and a failure's stop and message; I2C, SPI and the analog input are built and linked but have nothing to run
+against there ([The Black Pill in Renode](#the-black-pill-in-renode)).
 
 ## Examples for the Black Pill
 
@@ -175,6 +179,37 @@ Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t blackpill-f411` in
 | `blackpill-servo` | a servo sweeps on PA8 (TIM1's PWM) | 6.5 KB, 96 bytes |
 | `blackpill-lcd-clock` | a clock on an I2C LCD, its time from a DS1307 | 28.9 KB, 280 bytes + heap |
 
+## The Black Pill in Renode
+
+ChipSharp has no simulator of its own for the STM32F411: the tests run its programs in [Renode](https://renode.io)
+(Antmicro's emulator, MIT) 1.17.1, as the Blue Pill's ([The Blue Pill in Renode](bluepill.md#the-blue-pill-in-renode)
+has the adapter, the portable release, and how a run is driven). Renode has no STM32F411 platform; its STM32F412
+(`platforms/cpus/stm32f412.repl` over `stm32f4.repl`) is the closest, with the F411's peripherals at the F411's
+addresses: the Cortex-M4F with its NVIC and SysTick, the STM32F4's RCC, PWR and flash interface (which answer the
+start-up's HSERDY, PLLRDY, VOSRDY, LATENCY and SWS as they are written), GPIO A-K with EXTI, USART1-6, TIM1-14, I2C1-3
+and SPI1-5; no ADC. The machine (`RenodeMachine.BlackPill`) is that platform with ChipSharp's overlay over it, and the
+GPIO's model `Stm32Gpio` (MODER, OTYPER, PUPDR, ODR, BSRR), which the Blue Pill's adapter had written for the STM32F4
+and which runs here first:
+
+| What the overlay adds | Why |
+|---|---|
+| `sram` 128 KB, `flash` 512 KB | the STM32F412's are 256 KB and 2 MB |
+| SysTick at 96 MHz | the platform says 72 MHz: the clock and the delays count SysTick's 96 a microsecond |
+| TIM1-TIM5 at 96 MHz, USART1 at 96 MHz | the platform's 10 and 50 MHz timers would make TIM5's microseconds and the PWM wrong, and Renode's UART takes BRR's speed from its clock |
+| Plain memory at SYSCFG (0x40013800) | the platform has no SYSCFG (every port's pin n reaches EXTI's line n): SYSCFG_EXTICR then reads back the port the runtime wrote, which the pin event looks at |
+
+| Runs in Renode | Does not |
+|---|---|
+| 17 of the conformance suite's cases (`"blackpill-f411"`): the pins, the pull-up and pull-down, the pin event, the delays, Every and After, the clock, `Console.Write` and `Console.Read`, the serial port and its event, PWM's frequency and pulses, a failure's stop and message | I2C against a device (the controller is there and answers an address nobody has with a NACK, as the LCD clock shows, but the platform has none of the suite's devices and says nothing of the bus), SPI (the controller is there, but no loopback device and nothing said of the bus's mode and clock), the ADC (not in the platform): built and linked only |
+| All eight examples (`BlackPillRenodeTests`): the blink, the KEY through the pin event, the timer blink, the serial prompt, the traffic light and the KEY, the classes' traffic light, the servo's pulses, the LCD clock with no LCD and its bus recovery on PB7 | A real board's timing to the cycle, the flash's wait states and the FPU's timing; the clock tree itself (the RCC answers, but Renode's clocks are the overlay's numbers) |
+
+Three of Renode's models differ from the chip, which the tests allow for: its GPIO keeps no OTYPER (it reads 0: a
+read-modify-write of it for one pin takes the open-drain bit off the others, so PB6 drives high a moment in the I2C
+bus recovery, in Renode only), its GPIO holds PB3 and PB4 in their JTAG alternate function and pull, and its SysTick
+interrupt finds the count not yet reloaded, so the base's handler counts no round (the next read of the clock counts
+it; a program that sleeps two rounds, 262 ms, with no deadline and nothing reading the clock, loses one in Renode: on
+the chip, SysTick has reloaded long before its handler reads it).
+
 ## The Black Pill limits
 
 | What | Where it stands |
@@ -187,4 +222,4 @@ Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t blackpill-f411` in
 | Serial ports, buses | One of each: USART1, I2C1, SPI1 (USART2 and USART6, I2C2 and I2C3, SPI2-SPI5 are not used) |
 | The clock | 96 MHz, not the chip's 100: USB's 48 MHz needs it, and a board's `clockHz` other than 96 MHz is refused |
 | A crystal that does not start | The start-up waits for it, before the program |
-| **Not yet tried on a real board** | Everything is built and linked only |
+| **Not yet tried on a real board** | Everything has run in Renode only; I2C, SPI and the ADC not at all |

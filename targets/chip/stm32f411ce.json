@@ -46,7 +46,8 @@
   //     a round is 2^17 microseconds exactly, so the time is the rounds (its interrupt counts them) and the round's
   //     counts / 96, the clock of DateTime.Now, Stopwatch and the delays (armv7m_systick.c, the base's). TIM5 (RM0383 13,
   //     a 32-bit timer) counts microseconds (96 MHz / 96), its channel 1's compare the alarm of the delays' ends and the
-  //     timer event's times. TIM1-TIM4 are PWM's; TIM5's pins (PA0-PA3, TIM2's too) are not used by it.
+  //     timer event's times, never armed more than 50 ms ahead (as the Blue Pill's TIM4: the clock is then read well
+  //     within each of SysTick's rounds). TIM1-TIM4 are PWM's; TIM5's pins (PA0-PA3, TIM2's too) are not used by it.
   //   - The pins by port * 16 + bit (PA0-PA15 0-15, PB0-PB15 16-31, PC13-PC15 45-47; PH0 and PH1 112, 113, port H being
   //     the eighth port of the memory map). PA13 and PA14 are SWDIO and SWCLK, which an ST-LINK programs the chip
   //     through, and PH0 and PH1 the crystal's: the runtime leaves them alone (as a pin the chip does not have) and

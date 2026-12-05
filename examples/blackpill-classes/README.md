@@ -25,4 +25,8 @@ chipsharp flash bin\Release\net10.0\BlackPillClasses.dll -t blackpill-f411
 
 `build` writes `chipsharp-output\blackpill-f411\BlackPillClasses.elf` and says what it takes: **18.2 KB** of flash and **1.1 KB** of SRAM, besides the heap's 96 KB. `flash` writes the .elf with probe-rs through an ST-LINK V2 (a clone will do) on the board's 4-pin SWD header (3.3 V, SWDIO, SWCLK and GND, each to the ST-LINK's pin of that name), checks it, and resets the chip, which runs the program; [the Black Pill's page](../../docs/targets/blackpill.md) says how to set the ST-LINK up.
 
+## In Renode
+
+The tests run it in Renode's STM32F412 with the STM32F411CE's memory (`BlackPillRenodeTests`; [the Black Pill in Renode](../../docs/targets/blackpill.md#the-black-pill-in-renode)): the console says each second what the turn is and what the signal shows, and a press of the KEY at 2.5 s cuts the green short.
+
 **Not yet tried on a real board**: the Black Pill support is built from ST's manuals, and no Black Pill has run it yet.

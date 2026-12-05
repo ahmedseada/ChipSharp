@@ -18,8 +18,8 @@
 //                           (DBGMCU_CR's DBG_SLEEP), so that the ST-LINK reaches a sleeping program; SysTick counting the
 //                           core's 96 MHz (the base's microseconds); TIM5 counting microseconds for the alarm
 //   chipsharp_alarm_set     the base's alarm: TIM5's channel 1 compares its count with the microsecond asked for, at most
-//                           AHEAD_MAX ahead (TIM5 counts 32 bits, 71.6 minutes a round); a time that has passed makes
-//                           TIM5's interrupt pending, so that its handler comes at once
+//                           50 ms ahead (AHEAD_MAX; TIM5 counts 32 bits, 71.6 minutes a round); a time that has passed
+//                           makes TIM5's interrupt pending, so that its handler comes at once
 //   chipsharp_isr_irq50     TIM5's interrupt: the compare's flag cleared, then the base's armv7m_alarm (the timer event
 //                           when its time has come, a delay woken, the alarm armed again)
 //   chipsharp_before_halt   what runs before the program stops (it ended, or failed): what USART1 still sends goes out;
@@ -36,9 +36,12 @@
 
 #include "stm32f411_chip.h"
 
-// The furthest ahead the alarm is armed, in microseconds: well under TIM5's 2^32, so that a compare is never a round
-// late; a longer wait wakes once a quarter of an hour, and the base arms it again
-#define AHEAD_MAX 900000000u
+// The furthest ahead the alarm is armed, in microseconds: 50 ms, as the Blue Pill's TIM4, though TIM5 counts 32 bits, so
+// that while a deadline waits the alarm's interrupt reads the clock at least every 50 ms, under SysTick's round of
+// 131 ms: the base counts a round when a read finds the count back in a round's start, and a SysTick interrupt that
+// reads the count before SysTick has reloaded it (Renode's does) counts none; a longer wait wakes every 50 ms, and the
+// base arms the alarm again
+#define AHEAD_MAX 50000u
 
 // RCC_PLLCFGR's fields (RM0383 6.3.2; the SVD splits them into bits, PLLM0-PLLM5 and so on: these are their values'
 // places), and the bits the register keeps as they were (bits 31:28 and 23, 21:18, 15 reserved: "must be kept at
