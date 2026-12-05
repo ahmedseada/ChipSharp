@@ -16,7 +16,10 @@
   // DR_REG_PLIC_MX_BASE 0x20001000), Espressif's own controller of the CPU's 32 interrupt lines in machine mode, not a
   // standard PLIC (no claim or complete): ENABLE +0x0 (a bit per line), TYPE +0x4 (edge 1, level 0), CLEAR +0x8 (an
   // edge's), the priority of line n at +0x10 + 4 * n (1-15; 0 never interrupts), THRESH +0x90 (a line whose priority is
-  // below it is masked: esp_private/interrupt_plic.h). The interrupt matrix (INTERRUPT_CORE0, 0x60010000) routes the 77
+  // below it is masked: esp_private/interrupt_plic.h); and mie, the core's own mask, bit n for line n, which the ROM
+  // clears as it boots (csrw mie, zero) and its esprv_intc_int_enable (esp32c6.rom.ld 0x40000720, what ESP-IDF calls)
+  // sets with PLIC_MX's enable: csrrs mie, mask (the ROM's code; Espressif's QEMU, which runs it, takes no interrupt
+  // without it). The interrupt matrix (INTERRUPT_CORE0, 0x60010000) routes the 77
   // peripheral sources (soc/interrupts.h, 0 to 76) to a line: each source's map register, base + 4 * source, holds the
   // line's number (hal/interrupt_plic_ll.h, interrupt_plic_ll_route); 0 is none. Lines 3, 4 and 7 are the core's CLINT
   // and 6 is "permanently disabled" (esp_hw_support/port/esp32c6/esp_cpu_intr.c), so the runtime uses 16 to 21.

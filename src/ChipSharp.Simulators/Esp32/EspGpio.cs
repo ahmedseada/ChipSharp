@@ -46,6 +46,38 @@ internal sealed record EspGpioLayout
         },
     };
 
+    /// <summary>
+    /// The ESP32-C6: GPIO0-30 in one bank, its registers where the S3 has them (the C3's layout: GPIO_PCPU_INT 0x5C,
+    /// GPIO_PIN0 0x74, FUNC0_IN_SEL_CFG 0x154, FUNC0_OUT_SEL_CFG 0x554; its SVD, ESP-IDF's soc/esp32c6 gpio_struct.h), each
+    /// pin's IO MUX register at 0x04 + 4n (io_mux_reg.h), PIN_FUNC_GPIO 1 and function 0 a GPIO on GPIO0-3, 8-15 and 27
+    /// (FUNC_..._GPIOn_0), INT_ENA's CPU bit 13 and NMI bit 14, an 8-bit OUT_SEL whose simple GPIO output is 128
+    /// (SIG_GPIO_OUT_IDX); GPIO_STRAP (0x38) reads 0 (the latch of the strapping pins is not modelled), GPIO_DATE the
+    /// SVD's reset value.
+    /// </summary>
+    public static EspGpioLayout Esp32c6 { get; } = new()
+    {
+        Pins = Mask(Enumerable.Range(0, 31)),
+        InputOnly = 0,
+        PcpuInt = 0x5C,
+        PcpuNmiInt = 0x60,
+        PcpuInt1 = 0x68,
+        PcpuNmiInt1 = 0x6C,
+        Pin0 = 0x74,
+        FuncIn0 = 0x154,
+        FuncOut0 = 0x554,
+        IoMux = Enumerable.Range(0, 31).ToDictionary(n => n, n => 0x04 + 4 * (uint)n),
+        GpioFunction = 1,
+        Function0Gpio = Mask([0, 1, 2, 3, 8, 9, 10, 11, 12, 13, 14, 15, 27]),
+        CpuInterruptBit = 13,
+        CpuNmiBit = 14,
+        PinCount = 31,
+        Strap = 0,
+        OutSelBits = 8,
+        SimpleOutput = 128,
+        DateOffset = 0x6FC,
+        Date = 0x0220_1120,
+    };
+
     /// <summary>The ESP32-S3: GPIO0-21 and 26-48 (26-32 the module's flash).</summary>
     public static EspGpioLayout Esp32s3 { get; } = new()
     {
@@ -119,6 +151,18 @@ internal sealed record EspGpioLayout
     /// </summary>
     public IReadOnlyDictionary<int, EspRtcPad> RtcPads { get; init; } = new Dictionary<int, EspRtcPad>();
 
+    /// <summary>
+    /// The width of GPIO_FUNCn_OUT_SEL_CFG's OUT_SEL, in bits: 9 on the ESP32 and the S3 (INV_SEL bit 9, OEN_SEL bit 10),
+    /// 8 on the C6 (INV_SEL bit 8, OEN_SEL bit 9; ESP-IDF's gpio_struct.h for each).
+    /// </summary>
+    public int OutSelBits { get; init; } = 9;
+
+    /// <summary>OUT_SEL's simple GPIO output, GPIO_OUT's bit (SIG_GPIO_OUT_IDX: 256 on the ESP32 and the S3, 128 on the C6), which it resets to.</summary>
+    public uint SimpleOutput { get; init; } = 256;
+
+    /// <summary>OUT_SEL's mask.</summary>
+    public uint OutSelMask => (1u << OutSelBits) - 1;
+
     /// <summary>GPIO's and IO_MUX's date registers (the S3's; the ESP32's GPIO has none).</summary>
     public int DateOffset { get; init; } = -1;
 
@@ -189,7 +233,7 @@ internal sealed class EspGpio
         _outSel = new uint[layout.PinCount];
         _driven = new bool[layout.PinCount];
         _drivenHigh = new bool[layout.PinCount];
-        Array.Fill(_outSel, 0x100u);
+        Array.Fill(_outSel, layout.SimpleOutput);
         _ports = [.. Enumerable.Range(0, 7).Select(p => new GpioPort(chip, (char)('A' + p), (byte)(layout.Pins >> (8 * p)), 8 * p))];
         for (var p = 0; p < _ports.Length; p++)
         {
@@ -230,7 +274,7 @@ internal sealed class EspGpio
     {
         for (var n = 0; n < _outSel.Length; n++)
         {
-            if (Has(n) && (_layout.InputOnly & (1UL << n)) == 0 && IsGpio(n) && !RtcOwned(n) && (_outSel[n] & 0x1FF) == signal)
+            if (Has(n) && (_layout.InputOnly & (1UL << n)) == 0 && IsGpio(n) && !RtcOwned(n) && (_outSel[n] & _layout.OutSelMask) == signal)
             {
                 return true;
             }
@@ -480,13 +524,14 @@ internal sealed class EspGpio
                 }
 
                 var mask = (byte)(1 << bit);
-                var outSel = n < _outSel.Length ? _outSel[n] : 0x100u;
+                var outSel = n < _outSel.Length ? _outSel[n] : _layout.SimpleOutput;
+                var inverted = ((outSel >> _layout.OutSelBits) & 1) != 0;
                 if (n < _outSel.Length && PeripheralDrive(n, outSel) is { } peripheral)
                 {
                     if (!peripheral.Released && peripheral.PwmPeriodTicks <= 0)
                     {
                         direction |= mask;
-                        if (peripheral.High != (((outSel >> 9) & 1) != 0))
+                        if (peripheral.High != inverted)
                         {
                             output |= mask;
                         }
@@ -494,13 +539,13 @@ internal sealed class EspGpio
                 }
                 else
                 {
-                    if (IsGpio(n) && !RtcOwned(n) && (outSel & 0x1FF) == 256 && (_enable & (1UL << n)) != 0
+                    if (IsGpio(n) && !RtcOwned(n) && (outSel & _layout.OutSelMask) == _layout.SimpleOutput && (_enable & (1UL << n)) != 0
                         && (_layout.InputOnly & (1UL << n)) == 0)
                     {
                         direction |= mask;
                     }
 
-                    if (((_out >> n) & 1) != ((outSel >> 9) & 1))
+                    if ((((_out >> n) & 1) != 0) != inverted)
                     {
                         output |= mask;
                     }
@@ -539,7 +584,7 @@ internal sealed class EspGpio
 
                 if (PeripheralDrive(n, _outSel[n]) is { PwmPeriodTicks: > 0 } pwm)
                 {
-                    var high = pwm.High != (((_outSel[n] >> 9) & 1) != 0);
+                    var high = pwm.High != (((_outSel[n] >> _layout.OutSelBits) & 1) != 0);
                     if (!_driven[n] || _drivenHigh[n] != high)
                     {
                         _driven[n] = true;
@@ -576,17 +621,17 @@ internal sealed class EspGpio
         }
 
         var function = (_ioMux.GetValueOrDefault(n) >> 12) & 7;
-        if (IsGpio(n) && (outSel & 0x1FF) == 256)
+        if (IsGpio(n) && (outSel & _layout.OutSelMask) == _layout.SimpleOutput)
         {
             return null;
         }
 
-        if (IsGpio(n) && (outSel & 0x400) != 0 && (_enable & (1UL << n)) == 0)
+        if (IsGpio(n) && ((outSel >> (_layout.OutSelBits + 1)) & 1) != 0 && (_enable & (1UL << n)) == 0)
         {
             return null;
         }
 
-        return Peripheral(n, IsGpio(n) ? _layout.GpioFunction : function, outSel & 0x1FF);
+        return Peripheral(n, IsGpio(n) ? _layout.GpioFunction : function, outSel & _layout.OutSelMask);
     }
 
     private void LevelChanged(int n, bool high)

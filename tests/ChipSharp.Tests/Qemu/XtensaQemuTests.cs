@@ -44,7 +44,7 @@ public sealed class XtensaQemuTests : IDisposable
         Assert.True(run.Stop == QemuStop.Finished, run.ToString());
         Assert.Equal($"Hello from the {machine}\r\n", run.Text);
         Assert.Empty(run.Boot);
-        Assert.Equal(new XtensaStop(program.Symbols["chipsharp_halt"] + 3, "waiti", 15, "chipsharp_halt"), run.At);
+        Assert.Equal(new CpuStop(program.Symbols["chipsharp_halt"] + 3, "waiti", 15, "chipsharp_halt"), run.At);
         Assert.InRange(run.Instructions!.Value, 100, 100_000);
         Assert.Contains("the program has finished: waiti 15", run.Why, StringComparison.Ordinal);
     }
@@ -76,7 +76,7 @@ public sealed class XtensaQemuTests : IDisposable
             }
             """);
 
-        var run = await XtensaQemu.RunAsync(new QemuOptions { Machine = program.Machine, Kernel = program.Elf, HaltFunction = "halt_on" });
+        var run = await EspQemu.RunAsync(new QemuOptions { Machine = program.Machine, Kernel = program.Elf, HaltFunction = "halt_on" });
 
         Assert.True(run.Stop == QemuStop.Finished, run.ToString());
         Assert.Equal("on\r\n", run.Text);
@@ -104,7 +104,7 @@ public sealed class XtensaQemuTests : IDisposable
 
         Assert.True(run.Stop == QemuStop.Failed, run.ToString());
         Assert.Equal("about to fail\r\n", run.Text);
-        Assert.Equal(new XtensaStop(program.Symbols["chipsharp_halt_failure"], "break", 0x1F, "chipsharp_halt_failure"), run.At);
+        Assert.Equal(new CpuStop(program.Symbols["chipsharp_halt_failure"], "break", 0x1F, "chipsharp_halt_failure"), run.At);
     }
 
     /// <summary>A BREAK while PS.INTLEVEL masks the debug level does nothing, on the chip and in QEMU: the program runs on.</summary>
@@ -317,7 +317,7 @@ public sealed class XtensaQemuTests : IDisposable
 
         foreach (var image in (string[])[program.FlashImage(), program.EspImage()])
         {
-            var run = await XtensaQemu.RunAsync(new QemuOptions
+            var run = await EspQemu.RunAsync(new QemuOptions
             {
                 Machine = program.Machine,
                 Flash = image,
@@ -348,7 +348,7 @@ public sealed class XtensaQemuTests : IDisposable
         var garbage = Path.Combine(program.Folder, "garbage.bin");
         await File.WriteAllBytesAsync(garbage, new byte[4 << 20]);
 
-        var run = await XtensaQemu.RunAsync(new QemuOptions
+        var run = await EspQemu.RunAsync(new QemuOptions
         {
             Machine = program.Machine,
             Flash = garbage,
@@ -394,7 +394,7 @@ public sealed class XtensaQemuTests : IDisposable
         var halt = Assert.Single(XtensaStops.Halts(elf, "my_halt"));
         Assert.Equal("sleep_forever", halt.Function);
 
-        var run = await XtensaQemu.RunAsync(new QemuOptions { Machine = program.Machine, Kernel = program.Elf, HaltFunction = "my_halt" });
+        var run = await EspQemu.RunAsync(new QemuOptions { Machine = program.Machine, Kernel = program.Elf, HaltFunction = "my_halt" });
 
         Assert.True(run.Stop == QemuStop.Finished, run.ToString());
         Assert.Equal("flushed\r\n", run.Text);

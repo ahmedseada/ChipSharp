@@ -141,7 +141,7 @@ public sealed class XtensaFailureTests : IDisposable
         var program = XtensaBuild.Build(CSharpCompiler.Compile(source, file), file, Path.Combine(_scratch, board), target,
             own ? null : XtensaBuild.QemuSink(board));
 
-        var qemu = await XtensaQemu.RunAsync(XtensaQemu.OptionsFor(QemuMachine.Get(XtensaBuild.Chip(board)), program.Elf) with
+        var qemu = await EspQemu.RunAsync(EspQemu.OptionsFor(QemuMachine.Get(XtensaBuild.Chip(board)), program.Elf) with
         {
             Milliseconds = 60_000,
         });

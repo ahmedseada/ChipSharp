@@ -32,8 +32,17 @@ public sealed class Esp32c5Image
     /// <summary>"ELF" or "ESP image".</summary>
     public required string Format { get; init; }
 
+    /// <summary>The ESP image's chip ID for the ESP32-C6 (esptool's IMAGE_CHIP_ID), whose images this reads too.</summary>
+    public const int Esp32c6ChipId = 13;
+
     /// <summary>Reads <paramref name="path"/>: an ELF file, or an ESP image (it starts with 0xE9).</summary>
-    public static Esp32c5Image Load(string path)
+    public static Esp32c5Image Load(string path) => Load(path, EspChipId, "ESP32-C5");
+
+    /// <summary>
+    /// Reads <paramref name="path"/> for a chip whose ESP images carry <paramref name="chipId"/> (the ESP32-C6's 13): an ELF
+    /// file, or an ESP image of that chip (<paramref name="chipName"/> names it in the error for another's).
+    /// </summary>
+    public static Esp32c5Image Load(string path, int chipId, string chipName)
     {
         byte[] bytes;
         try
@@ -75,7 +84,7 @@ public sealed class Esp32c5Image
 
         if (bytes.Length > 0 && bytes[0] == 0xE9)
         {
-            return FromEspImage(bytes, path);
+            return FromEspImage(bytes, path, chipId, chipName);
         }
 
         throw new ImageException($"'{path}' is neither an ELF file nor an ESP image (0xE9).");
@@ -119,7 +128,10 @@ public sealed class Esp32c5Image
     /// 0x4200_0000 on) are loaded alike. The image format's own reader (ChipSharp.Image.Esp's EspImage.Read, M4's wave
     /// 1) takes this one's place once it is in ChipSharp: this is the hook.
     /// </summary>
-    public static Esp32c5Image FromEspImage(byte[] bytes, string path)
+    public static Esp32c5Image FromEspImage(byte[] bytes, string path) => FromEspImage(bytes, path, EspChipId, "ESP32-C5");
+
+    /// <summary>An ESP image (<see cref="FromEspImage(byte[], string)"/>) of the chip whose ID is <paramref name="chipId"/>.</summary>
+    public static Esp32c5Image FromEspImage(byte[] bytes, string path, int chipId, string chipName)
     {
         ArgumentNullException.ThrowIfNull(bytes);
         if (bytes.Length < 24)
@@ -128,10 +140,10 @@ public sealed class Esp32c5Image
         }
 
         var chip = BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(12));
-        if (chip != EspChipId)
+        if (chip != chipId)
         {
             throw new ImageException(string.Create(CultureInfo.InvariantCulture,
-                $"'{path}' is an ESP image for chip ID {chip}, not the ESP32-C5's ({EspChipId})."));
+                $"'{path}' is an ESP image for chip ID {chip}, not the {chipName}'s ({chipId})."));
         }
 
         var count = bytes[1];

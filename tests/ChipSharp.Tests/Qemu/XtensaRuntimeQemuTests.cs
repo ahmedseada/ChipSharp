@@ -62,8 +62,8 @@ public sealed class XtensaRuntimeQemuTests : IDisposable
         var elf = Build(machine, File.ReadAllText(Path.Combine(Samples.Folder, sample + ".cs")), sample,
             Path.Combine(_scratch, board));
 
-        var options = XtensaQemu.OptionsFor(machine, elf);
-        var runs = await Task.WhenAll(XtensaQemu.RunAsync(options), XtensaQemu.RunAsync(options));
+        var options = EspQemu.OptionsFor(machine, elf);
+        var runs = await Task.WhenAll(EspQemu.RunAsync(options), EspQemu.RunAsync(options));
 
         Assert.Equal(elf, options.Kernel);
         var expected = File.ReadAllText(Path.Combine(Samples.Folder, sample + ".expected.txt"));

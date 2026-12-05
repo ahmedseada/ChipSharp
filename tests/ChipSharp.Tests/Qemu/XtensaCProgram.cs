@@ -248,7 +248,7 @@ internal sealed class XtensaCProgram
     /// <summary>Runs the ELF in QEMU (loaded by QEMU, the ROM left out).</summary>
     public Task<QemuRun> RunAsync(double milliseconds = 200, IReadOnlyList<QemuSend>? sends = null,
         int? shift = QemuOptions.DefaultShift, TimeSpan? wallClock = null) =>
-        XtensaQemu.RunAsync(new QemuOptions
+        EspQemu.RunAsync(new QemuOptions
         {
             Machine = Machine,
             Kernel = Elf,

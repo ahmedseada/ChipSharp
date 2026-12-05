@@ -14,7 +14,8 @@ namespace ChipSharp.Simulators.Esp32c5;
 /// until the program has powered it as ESP-IDF does (CTRL's XPD_SAR_FORCE 3: software power-on). The temperature sensor
 /// (TSENS_CTRL's TSENS_PU) reads the chip at 25 degrees Celsius, 104 counts (celsius = 0.4386 * count - 20.52).
 /// </summary>
-internal sealed class Esp32c5Adc(SimulatedChip chip, AnalogInputs inputs)
+/// <param name="pins">ADC1's channels' pins, in order: the C5's (<see cref="Pins"/>) when null; the C6's GPIO0-GPIO6.</param>
+internal sealed class Esp32c5Adc(SimulatedChip chip, AnalogInputs inputs, IReadOnlyList<string>? pins = null)
 {
     private const uint Ctrl = 0x00, OneTimeSample = 0x20, Sar1DataStatus = 0x2C, IntRaw = 0x44, IntClr = 0x4C, TsensCtrl = 0x58;
     private const uint Start = 1u << 29, Done = 1u << 31;
@@ -90,9 +91,10 @@ internal sealed class Esp32c5Adc(SimulatedChip chip, AnalogInputs inputs)
         var attenuation = (int)((sample >> 23) & 3);
         var powered = ((_registers.GetValueOrDefault(Ctrl) >> 27) & 3) == 3;
         _result = 0;
-        if (powered && channel < Pins.Count)
+        var channels = pins ?? Pins;
+        if (powered && channel < channels.Count)
         {
-            var volts = inputs.Volts(Pins[channel]);
+            var volts = inputs.Volts(channels[channel]);
             _result = (uint)Math.Clamp(Math.Floor(volts / FullScaleVolts[attenuation] * 4095), 0, 4095);
         }
 

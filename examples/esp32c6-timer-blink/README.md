@@ -31,7 +31,15 @@ chipsharp build bin\Release\net10.0\Esp32c6TimerBlink.dll -t esp32c6-supermini
 chipsharp flash bin\Release\net10.0\Esp32c6TimerBlink.dll -t esp32c6-supermini
 ```
 
-It takes **13.3 KB** of the 4 MB of flash (`build` says `SRAM 13.7 KB + heap 320 KB of 497.5 KB`). `build` writes two ESP images (the program runs from the chip's SRAM): `Esp32c6TimerBlink.bin`, the **ESP-IDF app** (what you upload to Wokwi, or flash at `0x10000` behind an ESP-IDF bootloader), and `Esp32c6TimerBlink.rom.bin`, the **ROM-direct image**, which `flash` writes at flash offset `0x0`, where the chip's ROM loads it with no bootloader, with esptool through the board's one USB-C port (the chip's own USB Serial/JTAG; the board has no USB-to-UART bridge). If esptool cannot connect, hold **BOOT**, press and release **RST**, release **BOOT** (or hold BOOT while plugging the board in), and flash again; the program starts at the next reset.
+It takes **13.4 KB** of the 4 MB of flash (`build` says `SRAM 13.8 KB + heap 320 KB of 497.5 KB`). `build` writes two ESP images (the program runs from the chip's SRAM): `Esp32c6TimerBlink.bin`, the **ESP-IDF app** (what you upload to Wokwi, or flash at `0x10000` behind an ESP-IDF bootloader), and `Esp32c6TimerBlink.rom.bin`, the **ROM-direct image**, which `flash` writes at flash offset `0x0`, where the chip's ROM loads it with no bootloader, with esptool through the board's one USB-C port (the chip's own USB Serial/JTAG; the board has no USB-to-UART bridge). If esptool cannot connect, hold **BOOT**, press and release **RST**, release **BOOT** (or hold BOOT while plugging the board in), and flash again; the program starts at the next reset.
+
+Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`; its ESP32-C6, like the board, has not been checked against a real chip):
+
+```
+chipsim esp32c6 chipsharp-output\esp32c6-supermini\Esp32c6TimerBlink.rom.bin --ms 2100
+```
+
+It prints the banner and `USB: uptime 1 s (Stopwatch), 1 s (DateTime), 2 toggles` each second, and GPIO 15 changing every 500 ms.
 
 ## Wokwi
 

@@ -128,9 +128,9 @@ public sealed class XtensaEsptoolTests : IDisposable
         Esptool("--chip", chip, "merge-bin", "-o", flash, "--pad-to-size", test.FlashSize, EspChip.Offset(test.Chip.RomBootOffset), rom);
         Assert.Equal(test.FlashSize == "4MB" ? 0x400000 : 0x800000, new FileInfo(flash).Length);
 
-        // the chip's ROM boots it in QEMU (XtensaQemu): what UART0 says up to the program's entry is the ROM's, the rest
+        // the chip's ROM boots it in QEMU (EspQemu): what UART0 says up to the program's entry is the ROM's, the rest
         // the program's; it loops for ever after its message, so its time runs out
-        var run = await XtensaQemu.RunAsync(new QemuOptions
+        var run = await EspQemu.RunAsync(new QemuOptions
         {
             Machine = QemuMachine.Get(chip),
             Flash = flash,

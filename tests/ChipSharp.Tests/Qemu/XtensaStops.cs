@@ -3,7 +3,7 @@ using ChipSharp.Image.Uf2;
 namespace ChipSharp.Tests.Qemu;
 
 /// <summary>A stop instruction of a program: where, which ("waiti", "break", "break.n"), its operands, the function it is in.</summary>
-internal sealed record XtensaStop(uint Address, string Instruction, int Operand, string Function)
+internal sealed record CpuStop(uint Address, string Instruction, int Operand, string Function)
 {
     public override string ToString() => $"{Instruction} {Operand} at 0x{Address:x8} ({Function})";
 }
@@ -23,16 +23,16 @@ internal static class XtensaStops
     private const int Longest = 4096;
 
     /// <summary>The WAITIs of <paramref name="function"/> (or of what it calls): where the program ends.</summary>
-    public static IReadOnlyList<XtensaStop> Halts(ElfFile elf, string function) =>
+    public static IReadOnlyList<CpuStop> Halts(ElfFile elf, string function) =>
         Find(elf, function, (bytes, address, name) => IsWaiti(bytes, out var level)
-            ? new XtensaStop(address, "waiti", level, name)
+            ? new CpuStop(address, "waiti", level, name)
             : null);
 
     /// <summary>The BREAKs and BREAK.Ns of <paramref name="function"/> (or of what it calls): where the program fails.</summary>
-    public static IReadOnlyList<XtensaStop> Failures(ElfFile elf, string function) =>
+    public static IReadOnlyList<CpuStop> Failures(ElfFile elf, string function) =>
         Find(elf, function, (bytes, address, name) => IsBreak(bytes, out var s, out var t)
-            ? new XtensaStop(address, "break", (s << 4) | t, name)
-            : IsBreakN(bytes, out var imm) ? new XtensaStop(address, "break.n", imm, name) : null);
+            ? new CpuStop(address, "break", (s << 4) | t, name)
+            : IsBreakN(bytes, out var imm) ? new CpuStop(address, "break.n", imm, name) : null);
 
     /// <summary>WAITI s: op0 0, t 0, s the level, r 7, op1 0, op2 0.</summary>
     public static bool IsWaiti(ReadOnlySpan<byte> bytes, out int level)
@@ -64,9 +64,9 @@ internal static class XtensaStops
         _ => 3,
     };
 
-    private static List<XtensaStop> Find(ElfFile elf, string function, Func<byte[], uint, string, XtensaStop?> stop)
+    private static List<CpuStop> Find(ElfFile elf, string function, Func<byte[], uint, string, CpuStop?> stop)
     {
-        var found = new List<XtensaStop>();
+        var found = new List<CpuStop>();
         if (!elf.Symbols.TryGetValue(function, out var start))
         {
             return found;

@@ -300,7 +300,7 @@ internal static class BackendRun
 
     /// <summary>
     /// The program built for the ESP32 or the ESP32-S3 as chipsharp build builds it (the llvm code generator for xtensa,
-    /// the chip's runtime, the images), and run in Espressif's QEMU (<see cref="Qemu.XtensaQemu.OptionsFor"/>: the ELF as
+    /// the chip's runtime, the images), and run in Espressif's QEMU (<see cref="Qemu.EspQemu.OptionsFor"/>: the ELF as
     /// QEMU loads it, or the ROM-direct image as the chip's ROM boots it): what it writes to UART0, the console, is what it
     /// prints; it ends at the runtime's halt. Until the chip's runtime implements the hardware contract (its console
     /// among it: <see cref="Qemu.XtensaTargets.Missing"/>), the program is built with the tests' console on UART0
@@ -342,7 +342,7 @@ internal static class BackendRun
         }
 
         var machine = Qemu.QemuMachine.Get(target.Chip!["qemu:".Length..]);
-        var run = await Qemu.XtensaQemu.RunAsync(Qemu.XtensaQemu.OptionsFor(machine, image) with
+        var run = await Qemu.EspQemu.RunAsync(Qemu.EspQemu.OptionsFor(machine, image) with
         {
             Milliseconds = ChipMilliseconds,
         });

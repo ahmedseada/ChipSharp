@@ -15,11 +15,23 @@ public enum RiscVTrapModel
     /// HPE (hardware prologue/epilogue) and nesting, and only the CSRs chapter 7 lists: no counters, no mtval, no user mode.
     /// </summary>
     QingKeV2,
+
+    /// <summary>
+    /// Espressif's cores with an interrupt controller of their own outside the core, PLIC_MX (the ESP32-C6, H2) or INTC
+    /// (the ESP32-C3), which <see cref="EspCpuInterrupts"/> models: mtvec's mode hardwired to 1 (vectored; ESP-IDF's
+    /// interrupt_plic.h and interrupt_intc.h, MTVEC_MODE_CSR 1), its base 256-byte aligned ("our CPU only uses the 24 MSBs
+    /// of the MTVEC", riscv/vectors_intc.S): an exception goes to the base, interrupt line n to base + 4 * n, mcause
+    /// 0x80000000 | n; mie a mask of the 32 lines (bit n for line n: the ROM's esprv_intc_int_enable sets it with the
+    /// controller's enable) and mip the lines pending; plain mcause (no MPIL), no CLIC CSRs (mtvt, mnxti, mintthresh,
+    /// mintstatus, the scratch swaps), the counters (<see cref="RiscVCpu"/>).
+    /// </summary>
+    Plic,
 }
 
 /// <summary>
 /// What a <see cref="RiscVCpu"/> is: its base ISA (RV32I, or RV32E with x0-x15), its extensions and its trap model.
-/// <see cref="Esp32c5"/> is the ESP32-C5's HP CPU, <see cref="QingKeV2A"/> the WCH CH32V003's core.
+/// <see cref="Esp32c5"/> is the ESP32-C5's HP CPU, <see cref="Esp32c6"/> the ESP32-C6's, <see cref="QingKeV2A"/> the WCH
+/// CH32V003's core.
 /// </summary>
 public sealed record RiscVCore
 {
@@ -28,6 +40,19 @@ public sealed record RiscVCore
     /// accesses; the CLIC.
     /// </summary>
     public static RiscVCore Esp32c5 { get; } = new();
+
+    /// <summary>
+    /// The ESP32-C6's HP CPU: RV32IMAC, Zicsr and Zifencei (ESP-IDF's -march for it, soc/project_include.cmake:
+    /// rv32imac_zicsr_zifencei_zaamo_zalrsc; no Zc extensions but C); misaligned loads and stores split in two accesses, as
+    /// the C5's; the PLIC trap model (<see cref="RiscVTrapModel.Plic"/>).
+    /// </summary>
+    public static RiscVCore Esp32c6 { get; } = new()
+    {
+        Zcb = false,
+        Zcmp = false,
+        Zcmt = false,
+        Traps = RiscVTrapModel.Plic,
+    };
 
     /// <summary>
     /// WCH's QingKe V2A (the CH32V003's; QingKeV2 Processor Manual V1.1, chapter 1): RV32EC with Zicsr and Zifencei

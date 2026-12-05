@@ -8,7 +8,8 @@
 // Interrupts. A peripheral's interrupt is a source of the interrupt matrix (esp32c6_interrupts.h, ESP-IDF's
 // soc/interrupts.h), whose map register (base + 4 * source) holds the CPU interrupt line to raise, 1 to 31 (0 is none;
 // hal/interrupt_plic_ll.h). PLIC_MX (ESP-IDF's soc/plic_reg.h; not the C5's CLIC) then takes the line when it is enabled,
-// its priority is at least the threshold, and interrupts are on (mstatus.MIE); the core jumps to the vector table's
+// its priority is at least the threshold, its bit of mie is set (the core's own mask: the ROM's esprv_intc_int_enable
+// sets it with PLIC_MX's, below) and interrupts are on (mstatus.MIE); the core jumps to the vector table's
 // entry for the line (mtvec in vectored mode: riscv32_vectored.S, each entry the one trap entry) and the trap entry's
 // dispatch (riscv32_vectors.c) runs chipsharp_isr_irq<line>, mcause's number. Every line the runtime uses is
 // level-triggered, priority 1 over a threshold of 1 (ESP-IDF's RVHAL_INTR_ENABLE_THRESH): the line stays high until the
@@ -123,24 +124,35 @@ static inline void esp_route(unsigned int source, unsigned int line)
     C6_MAP(source) = line;
 }
 
-// The CPU takes the line: level-triggered, priority 1, enabled. PLIC_MX's enable register is shared by every line, so
-// interrupts are off around its read and write.
+// The CPU takes the line: level-triggered, priority 1, enabled in PLIC_MX and in mie, the core's own mask, bit n for
+// line n. The ROM's esprv_intc_int_enable (esp32c6.rom.ld: 0x40000720, which ESP-IDF's PLIC chips call) sets both:
+// PLIC_MX_INT_ENABLE |= mask, then csrrs mie, mask; and the ROM clears mie as it boots (csrw mie, zero), so a line that
+// is only enabled in PLIC_MX never interrupts. PLIC_MX's enable register is shared by every line, so interrupts are off
+// around its read and write.
 static inline void esp_enable(unsigned int line)
 {
     unsigned int enabled = esp_interrupts_off();
     PLIC_MX_INT_TYPE &= ~(1u << line);
     *(volatile uint32_t *)(PLIC_MX_INT_PRI0_ADDRESS + 4u * line) = C6_PRIORITY;
     PLIC_MX_INT_ENABLE |= 1u << line;
+    __asm__ volatile("csrs mie, %0" : : "r"(1u << line) : "memory");
     esp_interrupts_back(enabled);
 }
 
-// Nothing the ROM left may interrupt before the runtime says so: no source routed, no line enabled, the lines level-
-// triggered and their edges cleared, the threshold 1, so that a line of priority 1 or more interrupts once enabled.
+// Nothing the ROM left may interrupt before the runtime says so: no source routed, no line enabled (in PLIC_MX nor in
+// mie), every line's priority 0, the lines level-triggered and their edges cleared, the threshold 1, so that a line of
+// priority 1 or more interrupts once enabled.
 static inline void esp_quiet_interrupts(void)
 {
     for (unsigned int source = 0; source < INTERRUPT_SOURCES; source++)
     {
         C6_MAP(source) = 0;
+    }
+
+    __asm__ volatile("csrw mie, zero" : : : "memory");
+    for (unsigned int line = 0; line < CPU_INTERRUPT_LINES; line++)
+    {
+        *(volatile uint32_t *)(PLIC_MX_INT_PRI0_ADDRESS + 4u * line) = 0;
     }
 
     PLIC_MX_INT_ENABLE = 0;

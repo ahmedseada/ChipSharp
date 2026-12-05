@@ -36,7 +36,7 @@ namespace ChipSharp.Simulators.Esp32c5;
 /// interrupt wakes the CPU and its handler runs, as the riscv32 runtime's chipsharp_halt expects (events run on).
 /// </para>
 /// </summary>
-public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus
+public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus, IEspRomChip
 {
     /// <summary>The ROM's stack, where the ROM leaves sp (soc.h's SOC_ROM_STACK_START).</summary>
     public const uint RomStack = 0x4085_E5A0;
@@ -341,6 +341,12 @@ public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus
 
     /// <summary>The tick UART0 will have sent what it holds, or long.MaxValue when it sends nothing.</summary>
     internal long UartIdleTick => _uart.IdleTick;
+
+    long IEspRomChip.UartIdleTick => UartIdleTick;
+
+    long IEspRomChip.TicksToDeadline => TicksToDeadline;
+
+    void IEspRomChip.RomPutChar(byte value) => RomPutChar(value);
 
     /// <summary>The ticks to the next event (of a peripheral, from outside, the run's end), at least 1: how long a wait in the ROM may last.</summary>
     internal long TicksToDeadline => Math.Max(1, Math.Min(_deadline, StepLimit) - Ticks);
