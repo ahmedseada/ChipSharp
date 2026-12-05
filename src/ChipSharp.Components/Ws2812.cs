@@ -84,8 +84,10 @@ namespace ChipSharp.Components;
 /// How it is tested so far: on .NET, the bits of each channel value (every value, both timings) decoded back with the
 /// datasheet's times at each chip's clock, every colour order and the RGBW one, the brightness scale, the buffer's size
 /// and a chain's bytes after <see cref="Set(int, int, int, int)"/>, <see cref="Fill(int, int, int)"/> and
-/// <see cref="Clear"/>; and a PC test that checks and lowers a program of it for the Uno and the Pico (no heap, no
-/// floating-point code, the runtime's SPI and wait functions only). Runs in the simulators and on a board come later.
+/// <see cref="Clear"/>; a PC test that checks and lowers a program of it for the Uno and the Pico (no heap, no
+/// floating-point code, the runtime's SPI and wait functions only); and runs in both simulators, whose WS2812 chain
+/// (tools/rp2040-sim/devices/ws2812.mjs) decodes the bus's bits back into colours and holds the bus's clock against the
+/// datasheet's times: the Pico's frames within them, the Uno's 2 MHz outside them. A board comes later.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="Spi.Write"/> and <see cref="Timing.DelayMicroseconds"/>: ChipSharp compiles what a program

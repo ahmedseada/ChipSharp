@@ -20,6 +20,8 @@
 //                                          the program holds that pin low
 //                                          w25q16|w25q32|w25q64|w25q128@<chip select pin>[=<file>]   a serial NOR
 //                                          flash (w25q.mjs), its bytes from the file and back to it at the end
+//                                          ws2812|sk6812rgbw   a chain of RGB (RGBW) LEDs on TX (ws2812.mjs): the
+//                                          colours of each frame, from the bus's bits
 //
 // Every I2C address without a device leaves the controller without an answer (a NACK), as an empty bus does. A device
 // is made with the simulation's clock ({ nanos, createAlarm(callback) }, whose alarms schedule(nanos) and cancel(), as
@@ -32,6 +34,7 @@ import { Lcd } from './lcd1602.mjs';
 import { Mpu6050 } from './mpu6050.mjs';
 import { Loopback, ShiftRegister } from './shift-register.mjs';
 import { W25q, W25Q_DEVICES } from './w25q.mjs';
+import { Ws2812 } from './ws2812.mjs';
 
 // A device that answers its address, then never lets the clock go: every transfer on its bus waits for it from then on.
 class Stuck {
@@ -63,7 +66,7 @@ const I2C_AT = {
 export function busUsage(buses) {
   const bus = buses.length === 1 ? `${buses[0]}` : '<bus>';
   return `[--i2c ${bus}:<address>=<mpu6050|bmp280|lcd1602|lcd2004|stuck|ds1307[@<date>]|as5600[@<angle>]>]... ` +
-    `[--spi ${bus}=<74hc595@<pin>|loopback[@<pin>]|w25q16..w25q128@<pin>[=<file>]>]...`;
+    `[--spi ${bus}=<74hc595@<pin>|loopback[@<pin>]|w25q16..w25q128@<pin>[=<file>]|ws2812|sk6812rgbw>]...`;
 }
 
 // "0 or 1", or "0".
@@ -94,14 +97,18 @@ export function parseI2cOption(value, buses) {
 // given; pinOf(text) is the chip's pin a name or number stands for (null when it has none), example a pin as the chip
 // names it. { error } when the value is not valid.
 export function parseSpiOption(value, buses, pinOf, example) {
-  const match = /^(\d+)=(74hc595|loopback|w25q16|w25q32|w25q64|w25q128)(?:@([A-Za-z]*\d+))?(?:=(.+))?$/.exec(value);
+  const match = /^(\d+)=(74hc595|loopback|w25q16|w25q32|w25q64|w25q128|ws2812|sk6812rgbw)(?:@([A-Za-z]*\d+))?(?:=(.+))?$/
+    .exec(value);
   const pin = match === null || match[3] === undefined ? null : pinOf(match[3]);
   const flash = match !== null && match[2] in W25Q_DEVICES;
+  const leds = match !== null && (match[2] === 'ws2812' || match[2] === 'sk6812rgbw');
   if (match === null || !buses.includes(Number(match[1])) || (match[3] !== undefined && pin === null) ||
-      ((match[2] === '74hc595' || flash) && pin === null) || (match[4] !== undefined && !flash)) {
+      ((match[2] === '74hc595' || flash) && pin === null) || (match[4] !== undefined && !flash) ||
+      (leds && match[3] !== undefined)) {
     return { error: `--spi takes a bus (${busList(buses)}) and a device: 74hc595@<its latch pin>, loopback, maybe ` +
-      `@<its chip select pin>, or w25q16, w25q32, w25q64 or w25q128@<its chip select pin>, maybe =<a file of its ` +
-      `bytes>, e.g. ${buses[0]}=74hc595@${example}, not '${value}'.` };
+      `@<its chip select pin>, w25q16, w25q32, w25q64 or w25q128@<its chip select pin>, maybe =<a file of its ` +
+      `bytes>, or ws2812 or sk6812rgbw (no pin: the LEDs take every byte), e.g. ${buses[0]}=74hc595@${example}, ` +
+      `not '${value}'.` };
   }
 
   return { kind: 'spi', bus: Number(match[1]), device: match[2], pin, file: match[4] ?? null };
@@ -120,12 +127,16 @@ export function makeI2cDevices(options, bus, clock, log) {
 // The SPI devices the options put on the bus: { device, select }, select the pin that must be low for the device to
 // answer (null: always). A shift register's latch, and a flash's chip select, are watched with watchLatch(pin,
 // latched), which calls latched when the pin goes high; report prints a line of the bus's (the shift register's
-// outputs, what the flash does); clock is the simulation's (the flash's busy times).
+// outputs, what the flash does, the LEDs' colours); clock is the simulation's (the flash's busy times, the LEDs'
+// reset). The simulator hands each device each byte with the bus's mode and, where it says it, its clock in hertz.
 export function makeSpiDevices(options, bus, report, watchLatch, clock) {
   const devices = [];
   for (const option of options.filter((o) => o.kind === 'spi' && o.bus === bus)) {
     if (option.device === 'loopback') {
       devices.push({ device: new Loopback(), select: option.pin });
+    } else if (option.device === 'ws2812' || option.device === 'sk6812rgbw') {
+      // the LEDs take every byte on TX, and show a frame once the line has been low for the reset time
+      devices.push({ device: new Ws2812(option.device === 'sk6812rgbw', clock, report), select: null });
     } else if (option.device in W25Q_DEVICES) {
       // the flash takes the bytes sent while its chip select is low and carries the instruction out when it goes high
       const flash = new W25q(W25Q_DEVICES[option.device], option.file, clock, report);

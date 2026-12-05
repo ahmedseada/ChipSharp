@@ -287,5 +287,10 @@ datasheet: it often works, and a level shifter makes it sure.
 Proven by the PC tests (`Ws2812LogicTests`): every channel value's bytes with both timings, decoded back; each chip's
 bus clock, and the pulses at that clock against each table, as in the table above; every colour order, RGBW too; the
 brightness scale; a chain's buffer after `Set`, `Fill` and `Clear`. And by `Ws2812ProgramTests`: a program using every
-member passes `chipsharp check` for the Uno and the Pico and lowers with no heap and no floating point. Runs in the
-simulators and on a board come later: no logic analyser has looked at the pulses yet.
+member passes `chipsharp check` for the Uno and the Pico and lowers with no heap and no floating point. Both
+simulators have a WS2812 chain (`--spi 0=ws2812`, or `sk6812rgbw`: tools/rp2040-sim/devices/ws2812.mjs). It decodes
+the bus's bits back into each LED's colour once the line has been low for 280 µs, and checks the bus's clock against
+the datasheet's times. On the simulated Pico (`Ws2812SimulatorTests`), an RGB chain on SPI0 and an RGBW one on SPI1
+show their colours at 3.29 MHz with every bit within the tables. On the simulated Uno (`UnoWs2812Tests`), the same
+program's bytes decode to the same colours, but at the Uno's 2 MHz the chain reports that a 0 is high for 500 ns,
+outside every table. No board has run it yet, and no logic analyser has looked at the pulses.
