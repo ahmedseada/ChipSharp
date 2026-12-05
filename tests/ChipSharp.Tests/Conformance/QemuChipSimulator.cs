@@ -15,7 +15,9 @@ namespace ChipSharp.Tests.Conformance;
 /// reads 0, but the S3's console is on UART0 too (wave 1: both of the board's Micro-USB ports), so QEMU runs its console cases
 /// there, as chipsim runs them on the USB port (its port 1). The ESP32-C6 SuperMini (esp32c6-supermini+qemu, Espressif's
 /// QEMU for RISC-V) has its console on its USB Serial/JTAG port, -serial 2, which QEMU models for output only: it runs the
-/// case that writes. Skipped, saying why, until the board's runtime implements the hardware contract.
+/// case that writes. The ESP32-C3 SuperMini (esp32c3-supermini+qemu) is built with its console on UART0 (its board's
+/// "consolePort": "uart0", <see cref="QemuMachine.QemuBoard"/>), as QEMU's C3 USB Serial/JTAG controller is a stub: it runs
+/// both console cases, as the S3 does. Skipped, saying why, until the board's runtime implements the hardware contract.
 /// </summary>
 internal sealed class QemuChipSimulator(QemuMachine machine, ChipSimulator chipsim) : ChipSimulator(machine.Target)
 {
@@ -30,12 +32,12 @@ internal sealed class QemuChipSimulator(QemuMachine machine, ChipSimulator chips
 
     public override string CaseName => Target + "+qemu";
 
-    public override bool Runs(string test) => Machine.Architecture == QemuArchitecture.RiscV32
+    public override bool Runs(string test) => Machine.Architecture == QemuArchitecture.RiscV32 && Machine.ConsoleSerial != 0
         ? test == nameof(SerialConformanceTests.Console_writes_text_numbers_chars_bools_and_floats_as_dotnet_with_its_line_endings)
         : ConsoleCases.Contains(test);
 
     public override string? Missing => Machine.Architecture == QemuArchitecture.RiscV32
-        ? QemuTools.MissingRiscvQemu.Value ?? chipsim.Missing
+        ? QemuTools.MissingFor(Machine) ?? chipsim.Missing
         : XtensaTargets.Missing(Target);
 
     public override string? MissingFor(string test, IReadOnlyList<string> needs) =>
@@ -49,7 +51,10 @@ internal sealed class QemuChipSimulator(QemuMachine machine, ChipSimulator chips
 
     public override ChipPins Pins => chipsim.Pins;
 
-    /// <summary>As the base builds it, with the .elf kept next to the images: QEMU's runs take their entry and stops from it.</summary>
+    /// <summary>
+    /// As the base builds it, with the .elf kept next to the images: QEMU's runs take their entry and stops from it; for the
+    /// machine's own board where it has one (<see cref="QemuMachine.BuildTarget"/>: the C3's, its console on UART0).
+    /// </summary>
     public override string Build(string source, string name, string folder)
     {
         Directory.CreateDirectory(folder);
@@ -57,8 +62,8 @@ internal sealed class QemuChipSimulator(QemuMachine machine, ChipSimulator chips
         File.WriteAllBytes(dll, CSharpCompiler.Compile([source], [typeof(ChipSharp.Hardware.Pin).Assembly.Location], name));
         return ChipSharpBuilder.Build(dll, new BuildOptions
         {
-            Target = Target,
-            TargetsFolder = Path.Combine(AppContext.BaseDirectory, "targets"),
+            Target = Machine.BuildTarget,
+            TargetsFolder = Machine.TargetsFolder,
             OutputFolder = Path.Combine(folder, Target),
             KeepIntermediates = true,
         }).OutputPath;

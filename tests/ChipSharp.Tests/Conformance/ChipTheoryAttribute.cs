@@ -14,9 +14,10 @@ internal static class ChipSimulators
     /// ESP32's and the ESP32-S3's (chipsim's Xtensa core), skipped until their targets and runtimes come; and the same two
     /// boards in Espressif's QEMU, the simulator ChipSharp did not write, for the cases that see only the console
     /// ("esp32-devkitc+qemu", "esp32s3-devkitc+qemu"); the ESP32-C6 SuperMini in chipsim's esp32c6 and in Espressif's
-    /// QEMU for RISC-V ("esp32c6-supermini+qemu", its console's output alone: QEMU's C6 USB port takes no input); and the
-    /// Blue Pill (the STM32F103C8) in Renode, the emulator ChipSharp did not write either, for the chips it has no simulator
-    /// of its own for.
+    /// QEMU for RISC-V ("esp32c6-supermini+qemu", its console's output alone: QEMU's C6 USB port takes no input); the Blue
+    /// Pill (the STM32F103C8) in Renode, the emulator ChipSharp did not write either, for the chips it has no simulator of
+    /// its own for; and the ESP32-C3 SuperMini in chipsim's esp32c3 and in Espressif's QEMU ("esp32c3-supermini+qemu", built
+    /// with its console on UART0, both ways: QEMU's C3 USB port is a stub).
     /// </summary>
     public static IReadOnlyList<ChipSimulator> All { get; } =
     [
@@ -28,6 +29,8 @@ internal static class ChipSimulators
         RenodeChipSimulator.BluePill,
         new Esp32c6ChipSimulator(),
         new QemuChipSimulator(Qemu.QemuMachine.Esp32c6, new Esp32c6ChipSimulator()),
+        new Esp32c3ChipSimulator(),
+        new QemuChipSimulator(Qemu.QemuMachine.Esp32c3, new Esp32c3ChipSimulator()),
     ];
 
     /// <summary>The adapter called <paramref name="name"/>: its target's name, or more (<see cref="ChipSimulator.CaseName"/>).</summary>

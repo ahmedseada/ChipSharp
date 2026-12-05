@@ -41,8 +41,29 @@ internal sealed class EspUart(SimulatedChip chip, string name, bool s3, Func<lon
     private long _timeoutAt = long.MaxValue;
     private int _printedBaud;
     private bool _lostPrinted;
+    private readonly bool _c3;
 
     public string Name { get; } = name;
+
+    /// <summary>
+    /// The ESP32-C3's UART (its SVD, chips/svd/esp32c3.svd): the S3's (construct it with s3), but CONF1's thresholds are
+    /// 9 bits each (RXFIFO_FULL_THRHD 0-8, TXFIFO_EMPTY_THRHD 9-17) and RX_TOUT_EN is its bit 21, MEM_CONF's RX_TOUT_THRHD
+    /// is at bits 16-25; CONF1 resets to 0xC060 and MEM_CONF to 0xA0012.
+    /// </summary>
+    public bool C3
+    {
+        get => _c3;
+        init
+        {
+            _c3 = value;
+            _conf1 = ResetConf1;
+            _memConf = ResetMemConf;
+        }
+    }
+
+    private uint ResetConf1 => _c3 ? 0x0000_C060u : s3 ? 0x0001_8060u : 0x0000_6060u;
+
+    private uint ResetMemConf => _c3 ? 0x000A_0012u : s3 ? 0x0014_0012u : 0x88u;
 
     /// <summary>What the port writes.</summary>
     public SerialMonitor Output { get; } = new(chip, name);
@@ -70,8 +91,8 @@ internal sealed class EspUart(SimulatedChip chip, string name, bool s3, Func<lon
         _other.Clear();
         _clkdiv = 0x2B6;
         _conf0 = s3 ? 0x1000_001Cu : 0x0800_001Cu;
-        _conf1 = s3 ? 0x0001_8060u : 0x0000_6060u;
-        _memConf = s3 ? 0x0014_0012u : 0x88u;
+        _conf1 = ResetConf1;
+        _memConf = ResetMemConf;
         _raw = TxEmpty;
         _enable = 0;
         _shifting = false;
@@ -123,13 +144,15 @@ internal sealed class EspUart(SimulatedChip chip, string name, bool s3, Func<lon
         }
     }
 
-    private uint FullThreshold => s3 ? _conf1 & 0x3FF : _conf1 & 0x7F;
+    private uint FullThreshold => _c3 ? _conf1 & 0x1FF : s3 ? _conf1 & 0x3FF : _conf1 & 0x7F;
 
-    private uint EmptyThreshold => s3 ? (_conf1 >> 10) & 0x3FF : (_conf1 >> 8) & 0x7F;
+    private uint EmptyThreshold => _c3 ? (_conf1 >> 9) & 0x1FF : s3 ? (_conf1 >> 10) & 0x3FF : (_conf1 >> 8) & 0x7F;
 
-    private bool TimeoutEnabled => s3 ? (_conf1 & (1u << 23)) != 0 : (_conf1 & (1u << 31)) != 0;
+    private bool TimeoutEnabled =>
+        _c3 ? (_conf1 & (1u << 21)) != 0 : s3 ? (_conf1 & (1u << 23)) != 0 : (_conf1 & (1u << 31)) != 0;
 
-    private uint TimeoutThreshold => s3 ? (_memConf >> 17) & 0x3FF : ((_conf1 >> 24) & 0x7F) * 8;
+    private uint TimeoutThreshold =>
+        _c3 ? (_memConf >> 16) & 0x3FF : s3 ? (_memConf >> 17) & 0x3FF : ((_conf1 >> 24) & 0x7F) * 8;
 
     /// <summary>The bytes in the TX FIFO, the one going out not counted (it is in the shift register).</summary>
     private int TxFifoCount => _tx.Count - (_shifting ? 1 : 0);

@@ -55,6 +55,24 @@ public sealed record RiscVCore
     };
 
     /// <summary>
+    /// The ESP32-C3's CPU: RV32IMC, Zicsr and Zifencei, no A (ESP-IDF's -march for it, soc/project_include.cmake:
+    /// rv32imc_zicsr_zifencei; the SVD's cpu "RV32IMC"), no Zc extensions but C; misaligned loads and stores split in two
+    /// accesses, as the C6's; the PLIC trap model (<see cref="RiscVTrapModel.Plic"/>, the C6's: INTC has PLIC_MX's
+    /// registers) without mie and mip (<see cref="HasMie"/>): neither the C3's ROM nor ESP-IDF ever names them (the ROM's
+    /// esprv_intc_int_enable sets INTC's CPU_INT_ENABLE and nothing more), so a line INTC takes interrupts with no mask of
+    /// the core's, and csrr or csrw of mie is an illegal instruction here, which a runtime that names it would hit.
+    /// </summary>
+    public static RiscVCore Esp32c3 { get; } = new()
+    {
+        Atomic = false,
+        Zcb = false,
+        Zcmp = false,
+        Zcmt = false,
+        Traps = RiscVTrapModel.Plic,
+        HasMie = false,
+    };
+
+    /// <summary>
     /// WCH's QingKe V2A (the CH32V003's; QingKeV2 Processor Manual V1.1, chapter 1): RV32EC with Zicsr and Zifencei
     /// (fence.i, which WCH's __disable_irq runs), and WCH's XW (LLVM's Xwchc: qk.c.lbu, qk.c.lhu, qk.c.sb, qk.c.sh and
     /// their sp forms); no M (mul and div are illegal: the compiler calls __mulsi3 and its kin), no A; a misaligned
@@ -103,6 +121,12 @@ public sealed record RiscVCore
 
     /// <summary>How the core takes traps, and its CSRs.</summary>
     public RiscVTrapModel Traps { get; init; }
+
+    /// <summary>
+    /// On the PLIC trap model: whether the core has mie and mip, its own mask of the 32 lines (the C6's, whose ROM clears
+    /// mie and whose esprv_intc_int_enable sets it), or not (the C3's: the controller's enable alone).
+    /// </summary>
+    public bool HasMie { get; init; } = true;
 }
 
 /// <summary>

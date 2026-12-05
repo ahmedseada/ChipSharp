@@ -20,6 +20,12 @@ internal sealed record LedcLayout(int Channels, uint BitsMask, int DividerShift,
 
     /// <summary>The ESP32-S3's LEDC.</summary>
     public static LedcLayout Esp32s3 { get; } = new(8, 0xF, 4, 22, 23, 25, 0x7FFFF, 14, true, "ESP32-S3");
+
+    /// <summary>
+    /// The ESP32-C3's LEDC: the S3's timers and fields with 6 channels (its SVD; soc_caps.h SOC_LEDC_CHANNEL_NUM 6,
+    /// SOC_LEDC_TIMER_BIT_WIDTH 14), and its 100% broken at 14 bits too (ESP-IDF's ledc.c names the C3).
+    /// </summary>
+    public static LedcLayout Esp32c3 { get; } = new(6, 0xF, 4, 22, 23, 25, 0x7FFFF, 14, true, "ESP32-C3");
 }
 
 /// <summary>

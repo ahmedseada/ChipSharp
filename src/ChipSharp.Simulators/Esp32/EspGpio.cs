@@ -78,6 +78,40 @@ internal sealed record EspGpioLayout
         Date = 0x0220_1120,
     };
 
+    /// <summary>
+    /// The ESP32-C3: GPIO0-21 in one bank, the C6's register layout (its SVD: GPIO_PCPU_INT 0x5C, GPIO_PIN0 0x74,
+    /// FUNC0_IN_SEL_CFG 0x154, FUNC0_OUT_SEL_CFG 0x554; ESP-IDF's soc/esp32c3 gpio_struct.h), each pin's IO MUX register at
+    /// 0x04 + 4n (io_mux_reg.h), PIN_FUNC_GPIO 1 and function 0 a GPIO on GPIO0-3, 8-11, 18 and 19 (FUNC_..._GPIOn_0), an
+    /// 8-bit OUT_SEL whose simple GPIO output is 128 (SIG_GPIO_OUT_IDX), and FUNCn_IN_SEL_CFG's 5-bit IN_SEL with the
+    /// matrix's bit SEL at bit 6 (the C6's are 6 bits and bit 7); its constant inputs are 0x1E and 0x1F
+    /// (GPIO_MATRIX_CONST_ONE_INPUT, _ZERO_INPUT); GPIO_STRAP reads 0, GPIO_DATE the SVD's reset value.
+    /// </summary>
+    public static EspGpioLayout Esp32c3 { get; } = new()
+    {
+        Pins = Mask(Enumerable.Range(0, 22)),
+        InputOnly = 0,
+        PcpuInt = 0x5C,
+        PcpuNmiInt = 0x60,
+        PcpuInt1 = 0x68,
+        PcpuNmiInt1 = 0x6C,
+        Pin0 = 0x74,
+        FuncIn0 = 0x154,
+        FuncOut0 = 0x554,
+        IoMux = Enumerable.Range(0, 22).ToDictionary(n => n, n => 0x04 + 4 * (uint)n),
+        GpioFunction = 1,
+        Function0Gpio = Mask([0, 1, 2, 3, 8, 9, 10, 11, 18, 19]),
+        CpuInterruptBit = 13,
+        CpuNmiBit = 14,
+        PinCount = 26,
+        Strap = 0,
+        OutSelBits = 8,
+        SimpleOutput = 128,
+        InSelMatrix = 0x40,
+        InSelPinMask = 0x1F,
+        DateOffset = 0x6FC,
+        Date = 0x0200_6130,
+    };
+
     /// <summary>The ESP32-S3: GPIO0-21 and 26-48 (26-32 the module's flash).</summary>
     public static EspGpioLayout Esp32s3 { get; } = new()
     {
@@ -162,6 +196,15 @@ internal sealed record EspGpioLayout
 
     /// <summary>OUT_SEL's mask.</summary>
     public uint OutSelMask => (1u << OutSelBits) - 1;
+
+    /// <summary>
+    /// GPIO_FUNCn_IN_SEL_CFG's bit that takes the signal from the matrix (SIG_IN_SEL, SEL): bit 7 on the ESP32, the S3 and
+    /// the C6, bit 6 on the C3.
+    /// </summary>
+    public uint InSelMatrix { get; init; } = 0x80;
+
+    /// <summary>GPIO_FUNCn_IN_SEL_CFG's IN_SEL, the pin: 6 bits on the ESP32, the S3 and the C6, 5 on the C3.</summary>
+    public uint InSelPinMask { get; init; } = 0x3F;
 
     /// <summary>GPIO's and IO_MUX's date registers (the S3's; the ESP32's GPIO has none).</summary>
     public int DateOffset { get; init; } = -1;
@@ -291,12 +334,12 @@ internal sealed class EspGpio
     public int InputPin(int signal)
     {
         var value = _other.GetValueOrDefault((uint)(_layout.FuncIn0 + 4 * signal));
-        if ((value & 0x80) == 0)
+        if ((value & _layout.InSelMatrix) == 0)
         {
             return -1;
         }
 
-        var pin = (int)(value & 0x3F);
+        var pin = (int)(value & _layout.InSelPinMask);
         return Has(pin) ? pin : -2;
     }
 

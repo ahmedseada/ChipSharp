@@ -36,7 +36,7 @@ Without a board (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chip
 chipsim esp32c3 chipsharp-output\esp32c3-supermini\Esp32c3Servo.rom.bin --ms 4000
 ```
 
-It prints the console lines and, for each pulse, `GPIO10 PWM 50.00 Hz, duty 5.00% (1000.00 us high)`, ... as measured on the pin.
+It prints the console lines and, for each pulse, `GPIO10 PWM 50.00 Hz, duty 5.00% (1001.00 us high)`, ... as measured on the pin.
 
 ## Wokwi
 
