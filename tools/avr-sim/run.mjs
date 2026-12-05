@@ -126,6 +126,10 @@
 //     [  400.000 ms] USB error: ...                    what the model sees go wrong (a register used as the datasheet
 //                                                      forbids, a transfer that fails): exit code 3
 //     [  520.000 ms] watchdog reset: ...               the watchdog reset the chip (the key's two places, MCUSR)
+//
+// --chip attiny85 runs an ATtiny85's image instead, the chip on its own's (8 MHz) or a Digispark's (16.5 MHz, --board
+// digispark), as `chipsharp build -t attiny85` or `-t digispark` writes it: tools/avr-sim/attiny85.mjs, with its own
+// options (it says which), its pins PB0-PB5 and the console's text, sent bit by bit on a pin, as "CONSOLE: ..." lines.
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import {
@@ -147,6 +151,14 @@ const CHIP = (() => {
   const at = process.argv.indexOf('--chip');
   return at < 0 ? 'atmega328p' : process.argv[at + 1];
 })();
+// --chip attiny85: the ATtiny85's model (attiny85.mjs) runs the image, with its own options; nothing below is its
+if (CHIP === 'attiny85') {
+  const { runAttiny85 } = await import('./attiny85.mjs');
+  const code = await runAttiny85(process.argv.slice(2));
+  await new Promise((resolve) => process.stdout.write('', resolve)); // what it printed goes out first
+  process.exit(code);
+}
+
 const U4 = CHIP === 'atmega32u4';
 const CHIP_NAME = U4 ? 'ATmega32U4' : 'ATmega328P';
 const FLASH_BYTES = 32 * 1024;

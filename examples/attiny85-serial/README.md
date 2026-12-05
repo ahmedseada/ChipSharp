@@ -37,6 +37,16 @@ chipsharp flash bin\Release\net10.0\Attiny85Serial.dll -t attiny85 --port COM5
 
 It takes **5.2 KB** of the ATtiny85's 8 KB of flash and **70 bytes** of its 512 bytes of RAM (`build` says `flash 5.2 KB of 8 KB (65.3%), RAM 70 bytes of 512 bytes (stack 256 bytes reserved)`). `flash` runs avrdude through the Uno as ISP, as `examples/attiny85-blink` says.
 
+## Simulate
+
+Without a chip (Node.js, and `npm ci` in `tools\avr-sim` once), in the ATtiny85's model (tools/avr-sim/attiny85.mjs, through run.mjs):
+
+```
+node ..\..\tools\avr-sim\run.mjs chipsharp-output\attiny85\Attiny85Serial.hex --chip attiny85 --ms 2100 --adc temp=25C
+```
+
+It prints the console's bits as measured on PB3, `CONSOLE 115942 baud, 8N1 on PB3 (bit 8.625 us = 69.00 cycles, 0.6% fast)`, then each line it sends as `CONSOLE: ...`: the first, and `count 0, 25 C` to `count 2, 25 C` a second apart (`--adc temp=30C` makes it 30). The model reads PB3 as the adapter would, and a byte whose bits are more than 2% off 115200 baud is an error.
+
 ## Wokwi
 
 Wokwi simulates the ATtiny85 (`wokwi-attiny85`), but its part's drawing is not among the [wokwi-elements](https://github.com/wokwi/wokwi-elements) whose pin positions the repository's circuits are checked against, so there is no `diagram.json` here.

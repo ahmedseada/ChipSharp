@@ -11,6 +11,8 @@
 // The LED is wired from PB4 (the chip's pin 3) through a 330 ohm resistor to GND: lit while the pin is high. PB4 is
 // free of the ISP lines (PB0-PB2, PB5), so the Uno can stay wired while the program runs. (Run on .NET, Pin.Output
 // throws.)
+// Simulate it:
+//   node ..\..\tools\avr-sim\run.mjs chipsharp-output\attiny85\Attiny85Blink.hex --chip attiny85 --ms 1600
 
 using ChipSharp.Hardware;
 

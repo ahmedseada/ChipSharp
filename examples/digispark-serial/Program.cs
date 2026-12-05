@@ -7,6 +7,8 @@
 // serial monitor, PuTTY). The Digispark's own USB plug is the bootloader's only: it is no serial port. The console has
 // no input on this chip (Console.Read is refused). Build and flash it as examples/digispark-blink says, with
 // DigisparkSerial.dll.
+// Simulate it:
+//   node ..\..\tools\avr-sim\run.mjs chipsharp-output\digispark\DigisparkSerial.hex --chip attiny85 --board digispark --ms 2100
 
 using ChipSharp.Hardware;
 

@@ -7,6 +7,8 @@
 // datasheet says; whole degrees, as the double arithmetic that would write tenths (an add, a multiply: 3 to 4 KB each
 // in software) would take most of the chip's 8 KB. Build and flash it as examples/attiny85-blink says, with
 // Attiny85Serial.dll.
+// Simulate it:
+//   node ..\..\tools\avr-sim\run.mjs chipsharp-output\attiny85\Attiny85Serial.hex --chip attiny85 --ms 2100 --adc temp=25C
 
 using ChipSharp.Hardware;
 

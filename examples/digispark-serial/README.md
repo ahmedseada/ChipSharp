@@ -37,6 +37,16 @@ It takes **4.9 KB** of the Digispark's 5.9 KB of flash and **70 bytes** of its 5
 
 `flash` runs micronucleus and asks for the board to be plugged in, as `examples/digispark-blink` says: unplug the Digispark, run `flash`, then plug it in within 60 s.
 
+## Simulate
+
+Without a board (Node.js, and `npm ci` in `tools\avr-sim` once), in the ATtiny85's model (tools/avr-sim/attiny85.mjs at the Digispark's 16.5 MHz, through run.mjs):
+
+```
+node ..\..\tools\avr-sim\run.mjs chipsharp-output\digispark\DigisparkSerial.hex --chip attiny85 --board digispark --ms 2100
+```
+
+It prints the console's bits as measured on P0 (PB0), `CONSOLE 115385 baud, 8N1 on PB0 (bit 8.667 us = 143.00 cycles, 0.2% fast)`, then each line it sends as `CONSOLE: ...`, a second apart, and the LED (`PB1`) with them. The model reads P0 as the adapter would, and a byte whose bits are more than 2% off 115200 baud is an error.
+
 ## Wokwi
 
 Wokwi simulates the ATtiny85 (`wokwi-attiny85`), but not the Digispark board, and its part's drawing is not among the [wokwi-elements](https://github.com/wokwi/wokwi-elements) whose pin positions the repository's circuits are checked against, so there is no `diagram.json` here.

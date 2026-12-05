@@ -30,6 +30,16 @@ It takes **1.5 KB** of the Digispark's 5.9 KB of flash and **21 bytes** of its 5
 
 On Windows the bootloader (USB 16d0:0753) needs the libusb driver once: Digistump's driver package ([DigistumpArduino releases](https://github.com/digistump/DigistumpArduino/releases), `Digistump.Drivers.zip`, Install Drivers), or [Zadig](https://zadig.akeo.ie) (plug the board in, and within its 6 s pick "Unknown Device" or "Digispark Bootloader", libusb-win32, Install Driver). Without it micronucleus never sees the board and stops after 60 s, and `flash` says so. A USB 3 port can miss the bootloader's low-speed USB: a USB 2 port or a hub is surer.
 
+## Simulate
+
+Without a board (Node.js, and `npm ci` in `tools\avr-sim` once), in the ATtiny85's model (tools/avr-sim/attiny85.mjs at the Digispark's 16.5 MHz, through run.mjs):
+
+```
+node ..\..\tools\avr-sim\run.mjs chipsharp-output\digispark\DigisparkBlink.hex --chip attiny85 --board digispark --ms 1600
+```
+
+It prints `PB1 low` and `PB1 high` as the program starts (P1 is PB1), then a change every 500 ms.
+
 ## Wokwi
 
 Wokwi simulates the ATtiny85 (`wokwi-attiny85`), but not the Digispark board, and its part's drawing is not among the [wokwi-elements](https://github.com/wokwi/wokwi-elements) whose pin positions the repository's circuits are checked against, so there is no `diagram.json` here.

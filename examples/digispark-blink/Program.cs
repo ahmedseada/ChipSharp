@@ -11,6 +11,8 @@
 // The LED is on P1 (PB1) on the Digispark's Model A, the common one, lit while the pin is high (on the Model B it is on
 // P0: change Led to 0). Pin.Output(1) makes the pin drive what its latch holds, low from start-up, so the LED starts
 // off; each Toggle turns it on or off. (Run on .NET, Pin.Output throws.)
+// Simulate it:
+//   node ..\..\tools\avr-sim\run.mjs chipsharp-output\digispark\DigisparkBlink.hex --chip attiny85 --board digispark --ms 1600
 
 using ChipSharp.Hardware;
 

@@ -1,9 +1,10 @@
 # ATtiny85
 
-**Not yet tried on a real chip or board**: built and checked on the PC only (December 2026).
+**Not yet tried on a real chip or board**: built and checked on the PC and in the simulator only (December 2026).
 
-The ATtiny85 (done in code) is Microchip's ATtiny85 on two targets: the chip on its own (`attiny85`, an ATtiny85-20PU
-in its DIP-8 on a breadboard, 8 MHz from its internal oscillator, flashed through an Arduino Uno as ISP) and the
+The ATtiny85 (done in code and in the simulator) is Microchip's ATtiny85 on two targets: the chip on its own
+(`attiny85`, an ATtiny85-20PU in its DIP-8 on a breadboard, 8 MHz from its internal oscillator, flashed through an
+Arduino Uno as ISP) and the
 Digispark (`digispark`, the chip soldered on a board with a USB plug and the micronucleus bootloader, 16.5 MHz). One AVR
 core of the small kind (avr25: no MUL, no JMP or CALL), 8 KB of flash (6012 bytes below micronucleus on the Digispark)
 and 512 bytes of RAM, so no heap. It is built through the `llvm` code generator (`--target=avr`, `-mmcu=attiny85`, the
@@ -134,6 +135,11 @@ in the socket, and the board is a `digispark`: micronucleus runs for some 6 s af
 
 - **Build.** `chipsharp build -t attiny85` or `-t digispark` writes the `.hex` and prints its flash and RAM against 8 KB
   (5.9 KB on the Digispark) and 512 bytes.
+- **In the simulator.** `node tools\avr-sim\run.mjs <Name>.hex --chip attiny85 [--board digispark] --ms 2000` runs it with
+  the chip's model ([below](#the-attiny85-in-the-simulator)): its pins, Timer0 and Timer1, INT0 and PCINT0, the ADC, the
+  USI with the simulator's I2C and SPI devices, the watchdog, and the console read from its pin as text, its bits
+  timed. Options: `--input PB2=low@200ms`, `--adc PB4=2.5V`, `--adc temp=30C`, `--i2c 0:0x68=ds1307`,
+  `--spi 0=loopback@PB4`, `--console <pin>[@<baud>]`, `--clock <hertz>`.
 - **In Wokwi.** Wokwi simulates the ATtiny85 (`wokwi-attiny85`, Timer0 but not Timer1, so the clock runs and PWM
   does not), but its part's drawing is not among the wokwi-elements whose pin positions the repository's circuits are
   checked against: the examples have no `diagram.json`.
@@ -230,6 +236,26 @@ flashed with `chipsharp flash`; each has a `README.md` with its wiring, and the 
 | `digispark-blink` | the Digispark's LED (P1) | 1.5 KB, 21 bytes |
 | `digispark-serial` | a count and the uptime on the console (P0), the LED blinking | 4.9 KB, 70 bytes |
 
+## The ATtiny85 in the simulator
+
+`node tools\avr-sim\run.mjs <Name>.hex --chip attiny85 [--board digispark] --ms 2000` runs the image in avr8js with the
+ATtiny85's model (`tools/avr-sim/attiny85.mjs`, which run.mjs hands `--chip attiny85` to; the Uno's, the Nano's and the
+Pro Micro's runs print what they did), from the datasheet (Atmel-2586Q):
+
+| Part | The model |
+|---|---|
+| Memory, the core | 8 KB of flash, the program counter wrapping round its 4K words (as RJMP and RCALL count on); 512 bytes of RAM at 0x60; 512 bytes of EEPROM. An instruction the avr25 core lacks (MUL, MULS, MULSU, FMUL, JMP, CALL, ELPM, EIJMP, EICALL), which avr8js would run, stops the run (exit code 3) |
+| Port B | PB0–PB5 (avr8js's port), printed as `PB0 high`; `--input PB2=low@200ms` (or `P2`) |
+| INT0, PCINT0 | the model's own on GIMSK, GIFR, MCUCR's ISC0 and PCMSK (avr8js's port takes an ATmega's registers) |
+| Timer0 | avr8js's 8-bit timer on this chip's registers, bits (TOV0 1, OCF0B 3, OCF0A 4 of TIFR) and vectors (5, 10, 11); TIFR written as the chip does, a one clearing that flag alone |
+| Timer1 | the model's own (avr8js's counts up and down in PWM mode, the chip up to OCR1C): CK / 2^(CS1 − 1), normal, CTC and PWM modes, OC1A on PB1 and OC1B on PB4 set at 0 and cleared at their compare, OCR1A and OCR1B taken at OCR1C, TOV1, the compare interrupts (vectors 3, 4, 9); its outputs measured as `PB1 PWM 1000.00 Hz, duty 25.20% (252.00 us high)`. Not the PLL's clock, the dead times or the complementary outputs |
+| The ADC | avr8js's, with this chip's ADMUX: ADC0–ADC3 (PB5, PB2, PB4, PB3), the temperature sensor, the band gap, GND; Vcc, 1.1 V and 2.56 V; `--adc PB4=2.5V`, `--adc temp=30C` (300 at 25 C, 1.12 a degree, the runtime's line) |
+| The USI | the model's own: two-wire (SDA PB0, SCL PB2, open drain, the bus's pull-ups, a device pulling SDA or holding SCL low, the start and stop detectors) with tools/rp2040-sim's I2C devices (`--i2c 0:0x68=ds1307`); three-wire (USCK PB2, DO PB1, DI PB0, modes 0 and 1) with its SPI devices (`--spi 0=loopback@PB4`); the 4-bit counter by strobes or USCK's edges, USIOIF, USIBR |
+| The watchdog, the clock prescaler | avr8js's, on WDTCR and CLKPR; a watchdog reset stops the run |
+| The console | the board's pin (PB3, or P0 with `--board digispark`; `--console <pin>[@<baud>]`, `--console none`) read as a USB-UART adapter's RX would, each byte decoded at its bits' middles: `CONSOLE: count 1` lines, the first byte's bit width as measured (`CONSOLE 115942 baud, 8N1 on PB3 (bit 8.625 us = 69.00 cycles, 0.6% fast)`), and an error (exit code 3) for a byte more than 2% off the speed, an edge more than 5% of a bit off its place, a framing error or a short stop bit; `--usart0 <file>` keeps its bytes |
+
+The examples' READMEs give each one's command; `Attiny85SimulatorTests` and `Attiny85ExampleTests` run them.
+
 ## The ATtiny85 limits
 
 What the ATtiny85 does not do, and what has not been tried. A limit a program can reach is refused by `chipsharp check`
@@ -245,4 +271,4 @@ or the build before the program runs, unless the row says otherwise.
 | I2C, SPI | one at a time (the USI); I2C needs the bus's pull-ups (the USI's two-wire mode has none); SPI modes 2 and 3 stop the program |
 | The console's pin | the console's once the program writes to it; not checked for `Pin` |
 | Timer0's PWM, the PLL's clock for Timer1, the 2.56 V reference, EEPROM, sleep | not used |
-| **Not yet tried on a real chip** | everything: the boards and chips are on order |
+| **Not yet tried on a real chip** | everything: the boards and chips are on order; it has run in the model of tools/avr-sim only |

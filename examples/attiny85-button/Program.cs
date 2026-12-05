@@ -9,6 +9,8 @@
 // chip runs the [Interrupt(Event.Pin)] method each time the pin goes low, whatever Main is doing. (A real button
 // bounces, so one press may toggle the LED more than once.) Build and flash it as examples/attiny85-blink says, with
 // Attiny85Button.dll.
+// Simulate it:
+//   node ..\..\tools\avr-sim\run.mjs chipsharp-output\attiny85\Attiny85Button.hex --chip attiny85 --ms 1000 --input PB2=low@200ms --input PB2=high@300ms --input PB2=low@500ms --input PB2=high@600ms
 
 using ChipSharp.Hardware;
 

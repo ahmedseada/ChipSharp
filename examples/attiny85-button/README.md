@@ -28,6 +28,16 @@ chipsharp flash bin\Release\net10.0\Attiny85Button.dll -t attiny85 --port COM5
 
 It takes **1.1 KB** of the ATtiny85's 8 KB of flash and **23 bytes** of its 512 bytes of RAM (`build` says `flash 1.1 KB of 8 KB (13.3%), RAM 23 bytes of 512 bytes (stack 256 bytes reserved)`). `flash` runs avrdude through the Uno as ISP, as `examples/attiny85-blink` says.
 
+## Simulate
+
+Without a chip (Node.js, and `npm ci` in `tools\avr-sim` once), in the ATtiny85's model (tools/avr-sim/attiny85.mjs, through run.mjs):
+
+```
+node ..\..\tools\avr-sim\run.mjs chipsharp-output\attiny85\Attiny85Button.hex --chip attiny85 --ms 1000 --input PB2=low@200ms --input PB2=high@300ms --input PB2=low@500ms --input PB2=high@600ms
+```
+
+The button is pressed at 0.2 s and at 0.5 s, 100 ms each. It prints `PB4 low` and `PB2 input pull-up` as the program starts, then `PB4 high` right after the first press and `PB4 low` after the second.
+
 ## Wokwi
 
 Wokwi simulates the ATtiny85 (`wokwi-attiny85`), but its part's drawing is not among the [wokwi-elements](https://github.com/wokwi/wokwi-elements) whose pin positions the repository's circuits are checked against, so there is no `diagram.json` here.

@@ -51,6 +51,16 @@ avrdude -c stk500v1 -p attiny85 -P COM5 -b 19200 -U lfuse:w:0xE2:m
 
 **Never write a high fuse with RSTDISBL programmed** (0x5D, 0x5F and the like: bit 7 clear). PB5 then stops being the reset, and no ISP programmer reaches the chip again: only a high-voltage programmer brings it back. The factory high fuse, 0xDF, is the safe one, and nothing here changes it.
 
+## Simulate
+
+Without a chip (Node.js, and `npm ci` in `tools\avr-sim` once), in the ATtiny85's model (tools/avr-sim/attiny85.mjs, through run.mjs):
+
+```
+node ..\..\tools\avr-sim\run.mjs chipsharp-output\attiny85\Attiny85Blink.hex --chip attiny85 --ms 1600
+```
+
+It prints `PB4 low` and `PB4 high` as the program starts, then a change every 500 ms.
+
 ## Wokwi
 
 Wokwi simulates the ATtiny85 (`wokwi-attiny85`), but its part's drawing is not among the [wokwi-elements](https://github.com/wokwi/wokwi-elements) whose pin positions the repository's circuits are checked against, so there is no `diagram.json` here.
