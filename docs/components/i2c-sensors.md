@@ -148,3 +148,26 @@ and VDD).
 new Ads1115(bus, address = 0x48, range = 4096); Open(); Range;
 Read(channel) (8000 for 1 V at ±4.096 V), ReadDifferential(positive, negative), Millivolts(channel); Volts(channel)
 ```
+
+## AS5600 (magnetic angle)
+
+ams's AS5600 (the "AS5600 encoder" modules), at 0x36, its only address: the angle of a diametrically magnetized magnet
+turning above the chip, 4096 steps a turn, with no contact. `Open` waits the 10 ms of its power-up and asks for it; each
+read is one transfer of a register pair, with no wait. `SetZeroPosition` and `SetMaxPosition` write ZPOS and MPOS,
+keeping the register's upper four bits as the datasheet asks, then wait 1 ms; they last until the power goes. Nothing
+writes the BURN register (0xFF): the permanent programming, which a chip takes three times at most, is left out on purpose.
+
+```csharp
+var knob = new As5600(bus: 0); knob.Open();
+RawAngle(), Angle() (from ZeroPosition on), Magnitude()        // 0 to 4095; -1 when it does not answer
+Magnet() (Good, Missing, TooWeak, TooStrong, Unknown), Status() (MD 0x20, ML 0x10, MH 0x08)
+SetZeroPosition(knob.RawAngle()), SetMaxPosition(position), ZeroPosition(), MaxPosition()
+As5600.ToCentidegrees(1024) (9000: 90.00 degrees), As5600.FromRegisters(high, low), As5600.ToMagnet(status)
+```
+
+Wiring: VCC to 3.3 V or 5 V (4.5 to 5.5 V in 5 V mode, 3.0 to 3.6 V in 3.3 V mode), GND, SDA, SCL (up to 1 MHz); DIR to
+GND for an angle that grows clockwise, to VCC for counterclockwise. A readonly struct of 2 bytes, no heap; chips: every
+board with I2C. Proven on .NET (the 12-bit decoding, the magnet from every STATUS byte, the hundredths of a degree for
+every count, no method loading 0xFF); `chipsharp check` passes it with no heap for the Uno; and end to end on the
+simulated Pico and Uno against the simulators' AS5600 model (`--i2c 0:0x36=as5600@1024`, or `@none`, `@weak`,
+`@strong`). A board will be its first real run.

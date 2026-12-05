@@ -47,9 +47,9 @@ What ChipSharp is, the status of each chip and the quick start are in the [READM
 - [LCD](components/lcd.md)
 - [7-segment display](components/seven-segment.md)
 - [Real-time clock (DS1307)](components/ds1307.md)
-- [I2C sensors](components/i2c-sensors.md): BMP280 and BME280, MPU-6050, AHT20, SHT31, BH1750, INA219, ADS1115
+- [I2C sensors](components/i2c-sensors.md): BMP280 and BME280, MPU-6050, AHT20, SHT31, BH1750, INA219, ADS1115, AS5600
 - [I2C and SPI parts](components/i2c-spi-parts.md): what the parts take of the flash, 74HC595, 74HC165, MCP3008, DS3231, AT24C, PCF8574, MCP23017, PCA9685
-- [SD card and FAT file system](components/sd-card-fat.md)
+- [SD card, W25Q flash and FAT file system](components/sd-card-fat.md)
 - [OLED, LED and TFT displays](components/displays.md): the 5x7 font, SSD1306 and SH1106, MAX7219, TM1637, ST7735, ST7789 and ILI9341
 - [Pin, PWM and serial parts](components/pin-pwm-serial-parts.md): button, rotary encoder, relay, buzzer, servo, DC motor, stepper motor, step/direction driver, GPS receiver
 - [Radio parts](components/radio-parts.md): RFID reader (RC522), 2.4 GHz radio (nRF24L01+), Wi-Fi modem (ESP-AT)

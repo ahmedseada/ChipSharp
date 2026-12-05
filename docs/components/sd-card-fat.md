@@ -1,4 +1,4 @@
-# SD card and FAT file system
+# SD card, W25Q flash and FAT file system
 
 ## SD card
 
@@ -78,6 +78,72 @@ specification's own values (its CRC7s of CMD0, CMD8 and CMD17, its CRC16 of 512 
 The SPI conversation itself is proven only by building it for each board above (it compiles, links and fits) and, in
 the Pico's and the Uno's simulators with no card, by `Open` saying `false` once its bound has passed: no simulator here
 has an SD card, and the owner's board will be its first real run.
+
+## W25Q flash (SPI NOR)
+
+`W25q`, a struct of 8 bytes: a Winbond W25Q16 to W25Q128 (2 to 16 MB, 3-byte addresses; not the W25Q256) on SPI, mode 0
+or 3, its /CS on any pin. 256-byte pages programmed (bits from 1 to 0 only: erase first), 4 KB sectors and 32 or 64 KB
+blocks erased to 0xFF, read from any address.
+
+```csharp
+Spi.Open(0, sck: 18, tx: 19, rx: 16, frequency: 8_000_000, mode: 0);
+var flash = new W25q(bus: 0, cs: 17);
+if (flash.Open())                                  // JedecId 0xEF4016, Size 4_194_304 on a W25Q32
+{
+    flash.EraseSector(0x1000);                     // 45 ms, at most 400
+    flash.Program(0x1000, "hello"u8);              // split at the 256-byte pages itself
+    flash.Read(0x1000, bytes);                     // FastRead for SPI above 50 MHz
+}
+```
+
+| Member | What it does |
+|---|---|
+| `Open()`, `JedecId`, `Size` | Release Power-down, then the JEDEC ID: true for a capacity byte of 15h to 18h; false for no chip or a busy one |
+| `Read(address, data)`, `FastRead(address, data)` | 03h (up to 50 MHz) or 0Bh, 256 bytes a transfer |
+| `Program(address, data)` | Page Program, a page at a time, each waited for (3 ms at most) |
+| `EraseSector`, `EraseBlock32`, `EraseBlock64`, `EraseChip()` | 20h, 52h, D8h, C7h, waited for at most 400 ms, 1.6 s, 2 s, 25 s per 2 MB |
+| `IsBusy()`, `ReadStatus(1..3)`, `WriteStatus(1..3, value)` | BUSY; the status registers; a write never sets the one-time LB1-LB3 or SRL, and is read back |
+| `Protect(on)` | BP2-BP0 111 with CMP 0 (all read-only) or 000 (none) |
+| `Sleep()` | Power-down; `Open` wakes it |
+
+Every program and erase sends Write Enable and checks WEL first, and waits on BUSY for the datasheet's maximum after; WEL
+still set after one means the chip refused it (a protected area): Write Disable, and false. Wiring: VCC 3.3 V (2.7 to
+3.6 V: on the Uno a level shifter on SCK, MOSI and CS), GND, CLK, DI (MOSI), DO (MISO), /CS; /WP and /HOLD high (the
+modules pull them up). A read or program takes 261 bytes of stack; no heap; about 100,000 erases a sector. Proven on
+.NET against a model of the chip, with `chipsharp check` for the Uno, and end to end on the simulated Pico and Uno
+(`--spi 0=w25q32@17`). A board will be its first real run.
+
+### As a FAT volume (W25qBlocks)
+
+`W25qBlocks` makes the flash 512-byte blocks for `Fat`. A block written is read, modified and written back as its 4 KB
+sector through one buffer: writes to the same sector are put together (a cluster's blocks cost one erase), a sector is
+erased, programmed and read back when another is written or on `Flush`, and reads never move the buffer.
+
+```csharp
+var blocks = new W25qBlocks(flash);                // an opened W25q
+var disk = new Fat<W25qBlocks>(blocks, stackalloc byte[512]);
+if (disk.Mount() && disk.Append("LOG.TXT", out var log))
+{
+    disk.Write(ref log, "hello\r\n"u8);
+    disk.Close(ref log);
+    blocks.Flush();                                // the last sector, still in RAM, to the flash
+}
+```
+
+- RAM: a 4 KB buffer (a static array of the program's) and about 0.5 KB of stack while it writes a sector: the RP2040,
+  the ESP32s or an STM32, not the Uno.
+- Wear: FAT on bare NOR has no wear levelling. Each new cluster erases its data's sector and the FAT's sector in each
+  FAT, so the FAT's sectors wear out first (about 100,000 erases each): for occasional writes, not a constant log. A
+  volume with one FAT (`mkfs.fat -f 1`) saves an erase a cluster.
+- `Fat` has no flush of the device's own: call `blocks.Flush()` after `Close`. Every copy of the blocks shares the buffer.
+- The volume: FAT16 needs 4085 clusters, so the W25Q32 and up (a W25Q16's 2 MB would be FAT12, which `Fat` does not
+  mount). Make it on a PC (`mkfs.fat -C -F 16 -S 512 -s 1 -f 1 flash.img 4096` for a W25Q32) and write it to the chip
+  with a programmer, or from a program over `W25q.Program`.
+
+Proven on .NET (`Fat` over a model of the chip holding an mkfs.fat volume: every file read to the byte, files written,
+appended and deleted read back after a remount; one erase for a sector's eight blocks; a protected chip's flush refused,
+then retried) and on the simulated Pico (`--spi 0=w25q32@17=flash.bin`: a file read, a log appended, the image whole
+after the run).
 
 ## FAT file system
 
