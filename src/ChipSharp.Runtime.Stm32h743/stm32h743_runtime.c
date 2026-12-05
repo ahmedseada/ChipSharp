@@ -17,9 +17,8 @@
 //                           (PM0253 4.8.5); SysTick counting the core's 400 MHz (the base's microseconds); TIM5 counting
 //                           microseconds for the alarm
 //   chipsharp_alarm_set     the base's alarm: TIM5's channel 1 compares its count with the microsecond asked for, at most
-//                           50 ms ahead (Renode's SysTick misses a round of the base's otherwise: TIM5 itself counts 32
-//                           bits, 71 minutes a round); a time that has passed makes TIM5's interrupt pending, so that its
-//                           handler comes at once
+//                           50 ms ahead, as the Blue Pill's TIM4 is (TIM5 itself counts 32 bits, 71 minutes a round); a
+//                           time that has passed makes TIM5's interrupt pending, so that its handler comes at once
 //   chipsharp_isr_irq50     TIM5's interrupt: the compare's flag cleared, then the base's armv7m_alarm (the timer event
 //                           when its time has come, a delay woken, the alarm armed again)
 //   chipsharp_before_halt   what runs before the program stops (it ended, or failed): what USART1 still sends goes out;

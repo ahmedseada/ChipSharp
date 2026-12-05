@@ -59,8 +59,8 @@
   //     most 2^n with 400 * 2^n under 2^24). While the core sleeps (CSleep, a WFI) the start-up keeps its clock running
   //     (DBGMCU_CR's DBGSLEEP_D1, RM0433 60.5.8), so that SysTick goes on counting and a probe reaches a sleeping program
   //     (RM0433 says the CPU's clock stops in CSleep, PM0253 that SysTick stops with it). TIM5 (32 bits) counts
-  //     microseconds (200 MHz / 200), its channel 1's compare the alarm, never armed more than 50 ms ahead (as the Blue
-  //     Pill's TIM4: Renode's SysTick misses a round otherwise). TIM5's pins (PA0-PA3) are TIM2's PWM pins.
+  //     microseconds (200 MHz / 200), its channel 1's compare the alarm, never armed more than 50 ms ahead, as the Blue
+  //     Pill's TIM4 (TIM5 itself counts 32 bits). TIM5's pins (PA0-PA3) are TIM2's PWM pins.
   //   - The pins by port * 16 + bit (PA0-PA15 0-15, PB0-PB15 16-31, PC0-PC15 32-47, PD0-PD15 48-63, PE0-PE15 64-79, PH0
   //     and PH1 112 and 113). PA13 and PA14 are SWDIO and SWCLK and PH0 and PH1 the crystal's: the runtime leaves them
   //     alone and chipsharp check refuses them ("pinFunctions"). PC2 and PC3 are pins 17 and 18, the analog pads PC2_C and

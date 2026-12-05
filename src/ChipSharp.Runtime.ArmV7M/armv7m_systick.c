@@ -6,14 +6,19 @@
 //                          interrupt at the end of each round; the chip runtime's chipsharp_chip_init calls it once the
 //                          core runs at its speed
 //   armv7m_microseconds    the microseconds since then, 64 bits
-//   chipsharp_isr_systick  SysTick's interrupt (exception 15): counts the round, by reading the time
+//   chipsharp_isr_systick  SysTick's interrupt (exception 15): counts the round that has just ended, unless a read of
+//                          the time since its last run counted it already
 //
 // A round is the core's megahertz times a power of two, 2^shift microseconds, as many as fit in SysTick's 24 bits (at
 // 72 MHz, 72 * 2^17 counts, 131 ms): the time is then the rounds, shifted, and the counts of this round divided by the
 // megahertz, exactly. The count goes down; its position in the round goes up, and a position below the last one read
-// means a round has passed: each read counts it, so the time needs no look at SysTick's pending bit, and its interrupt
-// only makes sure the count is read at least once a round (with the runtime's interrupts masked longer than a round,
-// and nothing reading the clock meanwhile, a round would be lost; the delays read it all the time they poll).
+// means a round has passed: each read counts it, so the time needs no look at SysTick's pending bit. The interrupt comes
+// once a round, as the count goes from 1 to 0 (ARMv7-M ARM B3.3.1), and counts that round when no read since its last
+// run has: its own read alone cannot tell, as it comes the same few cycles after the reload each round, so with nothing
+// else reading the clock between two runs (a program asleep in Console.Read, or a wait whose alarm is armed more than a
+// round ahead) its position is no lower than the one before, and the round would be lost. With the runtime's interrupts
+// masked longer than a round, and nothing reading the clock meanwhile, a round is still lost (the delays read it all the
+// time they poll).
 
 #include "armv7m.h"
 
@@ -22,6 +27,7 @@ static u32 shift;           // a round is 2^shift microseconds
 static u32 reload;          // the round's counts, less 1: SysTick's reload
 static u32 rounds;          // the rounds since start-up (2^32 of them are 17 years at 72 MHz)
 static u32 last;            // the position in the round when the count was last read
+static u32 counted;         // a read since the interrupt's last run counted a round: the one the next run is for
 
 void armv7m_systick_start(u32 core_hz)
 {
@@ -35,6 +41,7 @@ void armv7m_systick_start(u32 core_hz)
     reload = (per_microsecond << shift) - 1u;
     rounds = 0;
     last = 0;
+    counted = 0;
     ARMV7M_SYST_CSR = 0;
     ARMV7M_SYST_RVR = reload;
     ARMV7M_SYST_CVR = 0; // the count starts again at the reload, at the next tick
@@ -61,6 +68,7 @@ u64 armv7m_microseconds(void)
     if (position < last)
     {
         rounds++;
+        counted = 1;
     }
 
     last = position;
@@ -69,8 +77,20 @@ u64 armv7m_microseconds(void)
     return microseconds;
 }
 
-// SysTick's interrupt: the round counted, by a read of the time.
+// SysTick's interrupt: the round that has just ended counted, unless a read since the last run counted it already
+// (one that came after the reload, with this interrupt held back meanwhile). The count read here is at the new round's
+// start; one still at 0 (an emulator that runs the interrupt before the reload) is that start too, not the end of the
+// round just counted.
 void chipsharp_isr_systick(void)
 {
-    (void)armv7m_microseconds();
+    u32 mask = armv7m_mask();
+    u32 position = reload - ARMV7M_SYST_CVR;
+    if (counted == 0)
+    {
+        rounds++;
+    }
+
+    counted = 0;
+    last = position == reload ? 0 : position;
+    armv7m_unmask(mask);
 }

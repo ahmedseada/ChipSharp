@@ -16,6 +16,10 @@ chipsharp build bin\Release\net10.0\H743Lcd.dll -t weact-h743
 chipsharp flash bin\Release\net10.0\H743Lcd.dll -t weact-h743
 ```
 
-`build` writes `chipsharp-output\weact-h743\H743Lcd.elf` and says what it takes: **10.2 KB** of the 2 MB of flash and **64 bytes** of the DTCM's 128 KB. `flash` writes the .elf with probe-rs through an ST-LINK V2 (a clone will do) on the board's SWD header (`3V3`, `SWDIO` to the ST-LINK's SWDIO, `SWCLK` to its SWCLK, `GND`), checks it, and resets the chip, which runs the program; [the WeAct H743's page](../../docs/targets/h743.md) says how to set the ST-LINK up, and how to use the chip's own USB DFU instead (hold BOOT0, plug the USB-C port in).
+`build` writes `chipsharp-output\weact-h743\H743Lcd.elf` and says what it takes: **10.3 KB** of the 2 MB of flash and **68 bytes** of the DTCM's 128 KB. `flash` writes the .elf with probe-rs through an ST-LINK V2 (a clone will do) on the board's SWD header (`3V3`, `SWDIO` to the ST-LINK's SWDIO, `SWCLK` to its SWCLK, `GND`), checks it, and resets the chip, which runs the program; [the WeAct H743's page](../../docs/targets/h743.md) says how to set the ST-LINK up, and how to use the chip's own USB DFU instead (hold BOOT0, plug the USB-C port in).
+
+## In Renode
+
+The tests run it in Renode's STM32H743 (`H743RenodeTests`; [the STM32H743 in Renode](../../docs/targets/h743.md#the-stm32h743-in-renode)): the backlight is on (PE10 low), and the bytes SPI4 sends are read back by the D/C pin into the panel's commands and memory: the ST7735's set-up (SWRESET, 150 ms, SLPOUT, 500 ms, the rest), MADCTL for landscape and INVON, the screen filled black, then `ChipSharp`, the blue bar, `STM32H743 400 MHz`, the red line and `up 0 s`, the count's digit drawn again a second later. Renode's SPI takes no time of its own, so the bytes come as fast as the core writes them.
 
 **Not yet tried on a real board**: the WeAct H743 support is built from ST's manuals and WeAct's sources, and no board has run it yet.

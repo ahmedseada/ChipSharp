@@ -225,6 +225,21 @@ internal static class RenodeScript
 
         """;
 
+    /// <summary>
+    /// The watch of an SPI controller's transmit register (the H7's TXDR, which the runtime writes a byte at a time): each
+    /// byte the program sends, a line <c>spi 1 2a</c> (the bus, the byte in hex), in order with the pins' changes, so that
+    /// a chip select's and a D/C pin's levels say what each byte is. The bytes coming back are the controller's to make
+    /// (Renode's STM32H7_SPI with no device on it gives 0s back).
+    /// </summary>
+    public const string SpiWatch = """
+        def chipsharp_watch_spi(bus, address):
+            def written(cpu, at, width, value):
+                chipsharp_emit('spi %d %02x' % (bus, value & 0xFF))
+            chipsharp_bus.AddWatchpointHook(address, SysbusAccessWidth.Byte, Access.Write, written)
+
+
+        """;
+
     /// <summary>The Python of the GPIO model <paramref name="name"/>.</summary>
     public static string Model(string name) => name switch
     {

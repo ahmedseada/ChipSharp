@@ -20,6 +20,10 @@ chipsharp build bin\Release\net10.0\H743Flash.dll -t weact-h743
 chipsharp flash bin\Release\net10.0\H743Flash.dll -t weact-h743
 ```
 
-`build` writes `chipsharp-output\weact-h743\H743Flash.elf` and says what it takes: **29.4 KB** of the 2 MB of flash and **4.3 KB** of the DTCM's 128 KB, besides the heap's 512 KB in the AXI SRAM. `flash` writes the .elf with probe-rs through an ST-LINK V2 (a clone will do) on the board's SWD header (`3V3`, `SWDIO` to the ST-LINK's SWDIO, `SWCLK` to its SWCLK, `GND`), checks it, and resets the chip, which runs the program; [the WeAct H743's page](../../docs/targets/h743.md) says how to set the ST-LINK up, and how to use the chip's own USB DFU instead (hold BOOT0, plug the USB-C port in).
+`build` writes `chipsharp-output\weact-h743\H743Flash.elf` and says what it takes: **29.5 KB** of the 2 MB of flash and **4.3 KB** of the DTCM's 128 KB, besides the heap's 512 KB in the AXI SRAM. `flash` writes the .elf with probe-rs through an ST-LINK V2 (a clone will do) on the board's SWD header (`3V3`, `SWDIO` to the ST-LINK's SWDIO, `SWCLK` to its SWCLK, `GND`), checks it, and resets the chip, which runs the program; [the WeAct H743's page](../../docs/targets/h743.md) says how to set the ST-LINK up, and how to use the chip's own USB DFU instead (hold BOOT0, plug the USB-C port in).
+
+## In Renode
+
+The tests run it in Renode's STM32H743 (`H743RenodeTests`; [the STM32H743 in Renode](../../docs/targets/h743.md#the-stm32h743-in-renode)): Renode has no W25Q64, and SPI1 has nothing on it, so the chip's Release Power-down and Read JEDEC ID (with /CS low around each) get 0s back, and the program says `No W25Q answers on SPI1 (PB3, PD7, PB4, /CS PD6)` and ends: the log file and `Fat` are not run there.
 
 **Not yet tried on a real board**: the WeAct H743 support is built from ST's manuals and WeAct's sources, and no board has run it yet.
