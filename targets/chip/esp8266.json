@@ -124,9 +124,11 @@
     "hwDivide": false,        // no DIV32 (core-isa.h): __divsi3 and friends, in the xtensa-call0 runtime
     "fpu": false,             // no FPU (XCHAL_HAVE_FP 0): float and double in software, compiler-rt's
     "unalignedAccess": false, // aligned loads and stores only (an unaligned one is exception 9, LoadStoreAlignment)
-    // the heap's budget: of DRAM's 96 KB, 8K is the stack and 40K the heap, which leaves 48 KB for the constants and the
-    // variables (the program's and the runtime's), all below 0x3FFFC000 (the ROM's 16 KB while it loads the image)
-    "heap": "40K",
+    // the heap's budget: of DRAM's 96 KB, 8K is the stack and 56K the heap, which leaves 32 KB for the constants and the
+    // variables (the program's and the runtime's: the examples take at most 6.6 KB), all below 0x3FFFC000 (the ROM's
+    // 16 KB while it loads the image). The collector never moves an object, so a smaller heap fills with holes sooner:
+    // a list's growing array needs one free block as big as itself
+    "heap": "56K",
     "pullDown": false,        // GPIO0-15 have pull-ups only (pin_mux_register.h PERIPHS_IO_MUX_PULLUP; the RTOS SDK's
                               // gpio_pulldown_en takes GPIO16 alone): chipsharp check refuses Pull.Down
     "console": true,          // Console.Write and Console.WriteLine go to UART0 (GPIO1 TX, GPIO3 RX) at 115200 baud

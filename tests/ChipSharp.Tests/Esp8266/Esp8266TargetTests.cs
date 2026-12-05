@@ -39,7 +39,7 @@ public sealed class Esp8266TargetTests : IDisposable
         Assert.False(board.HasCapability("pullDown"));
         Assert.False(board.HasCapability("wifi"));
         Assert.True(board.HasConsole);
-        Assert.Equal(40UL << 10, board.HeapSize);
+        Assert.Equal(56UL << 10, board.HeapSize);
         Assert.Equal(("1", "0", "8", "true", "true"), (board.Capabilities["uart"], board.Capabilities["adc"], board.Capabilities["pwm"],
             board.Capabilities["i2c"], board.Capabilities["spi"]));
         Assert.Contains("libphy.a", board.Setting("adcRefused"));

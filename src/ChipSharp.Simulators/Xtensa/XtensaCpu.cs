@@ -185,7 +185,7 @@ public sealed partial class XtensaCpu
 
         for (var c = 0; c < 3; c++)
         {
-            _timerBits[c] = 1u << core.TimerInterrupts[c];
+            _timerBits[c] = c < core.TimerInterrupts.Count ? 1u << core.TimerInterrupts[c] : 0; // a core with fewer timers (the LX106's one) raises nothing for the others
         }
 
         UpdateWindowLimit();
@@ -360,7 +360,7 @@ public sealed partial class XtensaCpu
     public ulong CyclesToWakingCompare()
     {
         ulong best = ulong.MaxValue;
-        for (var c = 0; c < 3; c++)
+        for (var c = 0; c < Core.TimerInterrupts.Count; c++)
         {
             if (Wakes(Core.TimerInterrupts[c]))
             {
@@ -380,7 +380,7 @@ public sealed partial class XtensaCpu
             return 0;
         }
 
-        var offset = level == 1 ? (_ps & PsUm) != 0 ? XtensaCore.UserVector : XtensaCore.KernelVector : XtensaCore.LevelVector(level);
+        var offset = level == 1 ? (_ps & PsUm) != 0 ? Core.UserVectorOffset : Core.KernelVectorOffset : Core.LevelVectorOffset(level);
         RequireHandler(offset, string.Create(CultureInfo.InvariantCulture,
             $"a level-{level} interrupt{(level == 7 ? " (the NMI)" : "")} (INTERRUPT 0x{Interrupt:x8}, INTENABLE 0x{_intenable:x8})"));
         Waiting = false;
@@ -566,7 +566,7 @@ public sealed partial class XtensaCpu
     private void GeneralException(int cause, uint pc, uint? address = null, string? detail = null)
     {
         var what = Describe(cause, pc, address, detail);
-        var vector = (_ps & PsExcm) != 0 ? XtensaCore.DoubleVector : (_ps & PsUm) != 0 ? XtensaCore.UserVector : XtensaCore.KernelVector;
+        var vector = (_ps & PsExcm) != 0 ? Core.DoubleVectorOffset : (_ps & PsUm) != 0 ? Core.UserVectorOffset : Core.KernelVectorOffset;
         RequireHandler(vector, what, exception: true);
         LastException = what;
         if ((_ps & PsExcm) != 0)

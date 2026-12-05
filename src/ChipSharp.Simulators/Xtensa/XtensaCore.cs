@@ -103,4 +103,52 @@ public sealed record XtensaCore
 
     /// <summary>The kernel, user and double exception vectors' offsets.</summary>
     public const uint KernelVector = 0x300, UserVector = 0x340, DoubleVector = 0x3C0;
+
+    /// <summary>This configuration's kernel exception vector's offset from VECBASE (the ESP32s': <see cref="KernelVector"/>).</summary>
+    public uint KernelVectorOffset { get; init; } = KernelVector;
+
+    /// <summary>This configuration's user exception vector's offset (the ESP32s': <see cref="UserVector"/>).</summary>
+    public uint UserVectorOffset { get; init; } = UserVector;
+
+    /// <summary>This configuration's double exception vector's offset (the ESP32s': <see cref="DoubleVector"/>).</summary>
+    public uint DoubleVectorOffset { get; init; } = DoubleVector;
+
+    /// <summary>This configuration's level-n interrupt vectors' offsets, by level (null: the ESP32s', <see cref="LevelVector"/>).</summary>
+    public IReadOnlyDictionary<int, uint>? LevelVectorOffsets { get; init; }
+
+    /// <summary>The offset of the level-<paramref name="level"/> interrupt vector of this configuration.</summary>
+    public uint LevelVectorOffset(int level) => LevelVectorOffsets is { } offsets ? offsets[level] : LevelVector(level);
+
+    /// <summary>
+    /// The ESP8266's core (Tensilica's L106, an Xtensa LX106: QEMU's target/xtensa/core-lx106/core-isa.h; CONFIGID
+    /// 0xC28CDAFA, 0x1082B6F6): the call0 ABI (no windowed registers), <see cref="XtensaIsa.Lx106"/>; 15 interrupts, 0-13 at
+    /// level 1 (0-5 level-, 8-13 edge-triggered lines, 6 CCOMPARE0, the one timer, 7 software), 14 the NMI at level 3;
+    /// two interrupt levels and the debug level 2, XCHAL_EXCM_LEVEL 1; the vectors at VECBASE + 0x10 (debug, level 2), 0x20
+    /// (NMI, level 3), 0x30 (kernel), 0x50 (user), 0x70 (double). Interrupts 15-31 do not exist: never raised.
+    /// </summary>
+    public static XtensaCore Lx106 { get; } = new()
+    {
+        Name = "Xtensa LX106",
+        Isa = XtensaIsa.Lx106,
+        ConfigId0 = 0xC28C_DAFA,
+        ConfigId1 = 0x1082_B6F6,
+        Levels = [.. Enumerable.Range(0, 32).Select(n => n == 14 ? 3 : 1)],
+        Types = [.. Enumerable.Range(0, 32).Select(n => n switch
+        {
+            <= 5 => XtensaInterruptType.Level,
+            6 => XtensaInterruptType.Timer,
+            7 => XtensaInterruptType.Software,
+            <= 13 => XtensaInterruptType.Edge,
+            14 => XtensaInterruptType.Nmi,
+            _ => XtensaInterruptType.Profiling,
+        })],
+        TimerInterrupts = [6],
+        InterruptLevels = 2,
+        ExcmLevel = 1,
+        DebugLevel = 2,
+        KernelVectorOffset = 0x30,
+        UserVectorOffset = 0x50,
+        DoubleVectorOffset = 0x70,
+        LevelVectorOffsets = new Dictionary<int, uint> { [2] = 0x10, [3] = 0x20 },
+    };
 }

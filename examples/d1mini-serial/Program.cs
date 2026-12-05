@@ -11,7 +11,7 @@
 // shows what the program prints and sends what is typed (the chip's ROM writes a line of its own at 74880 baud first,
 // which shows as a few odd characters). Console.ReadLine waits for a line that ends with Enter and returns it without its
 // end. What is typed is not echoed back: turn on your terminal's local echo to see it. The lines are strings and the
-// commands a Dictionary of methods, so this program uses the heap (the ESP8266 has 40 KB of it).
+// commands a Dictionary of methods, so this program uses the heap (the ESP8266 has 56 KB of it).
 //
 // The LED is the board's own, on D4 (GPIO2). Nothing to wire.
 //

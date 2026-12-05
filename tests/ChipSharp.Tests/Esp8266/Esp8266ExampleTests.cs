@@ -119,8 +119,8 @@ public sealed partial class Esp8266ExampleTests(ITestOutputHelper output) : IDis
         Assert.True(process.ExitCode == 0, $"esptool {string.Join(' ', arguments)}: {printed}{errors.Result}");
     }
 
-    // "irom 4.1 KB of 960 KB (0.4%), dram 672 bytes of 96 KB (stack 8 KB reserved)", with "+ heap 40 KB" for a heap
-    [GeneratedRegex(@"^irom [\d.]+ (KB|bytes) of 960 KB \([\d.]+%\), dram [\d.]+ (KB|bytes)( \+ heap 40 KB)? of 96 KB \(stack 8 KB reserved\)$")]
+    // "irom 4.1 KB of 960 KB (0.4%), dram 672 bytes of 96 KB (stack 8 KB reserved)", with "+ heap 56 KB" for a heap
+    [GeneratedRegex(@"^irom [\d.]+ (KB|bytes) of 960 KB \([\d.]+%\), dram [\d.]+ (KB|bytes)( \+ heap 56 KB)? of 96 KB \(stack 8 KB reserved\)$")]
     private static partial Regex MemoryLine();
 
     [GeneratedRegex(@"chipsim (esp8266 [^\r\n]+)")]
