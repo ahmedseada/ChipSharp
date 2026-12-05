@@ -20,6 +20,7 @@ What ChipSharp is, the status of each chip and the quick start are in the [READM
 - [ESP32](targets/esp32.md) (`esp32-devkitc`): the runtime, the peripherals and the examples
 - [ESP32-S3](targets/esp32s3.md) (`esp32s3-devkitc`): the runtime, the peripherals and the examples
 - [CH32V003](targets/ch32v003.md) (`ch32v003-evt`): what runs, examples, flashing, chipsim, limits
+- [Blue Pill (STM32F103C8)](targets/bluepill.md) (`bluepill`): the ARMv7-M base, the runtime, flashing with probe-rs, Renode, examples, limits
 - [A chip page's template](targets/_template.md): the headings a new chip's page starts from
 
 ## Language
