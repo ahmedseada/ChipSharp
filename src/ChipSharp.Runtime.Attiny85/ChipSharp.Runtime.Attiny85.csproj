@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The runtime of ATtiny85 programs (the chip on its own at 8 MHz, the Digispark at 16.5 MHz): pins PB0-PB4, Timer0's
+       clock, delays and timer event, pin interrupts (INT0, PCINT0), a console sent bit by bit on a pin, the USI as I2C and
+       SPI, the ADC and Timer1's PWM outputs; on top of the AVR runtime (avr25: no MUL, no JMP or CALL). Native only: no
+       live loader. Not yet tried on a real chip -->
+  <ItemGroup>
+    <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
+    <ProjectReference Include="..\ChipSharp.Runtime.Avr\ChipSharp.Runtime.Avr.csproj" />
+    <!-- EmbeddedText, which the ARMv6-M runtime ships and the others share -->
+    <ProjectReference Include="..\ChipSharp.Runtime.ArmV6M\ChipSharp.Runtime.ArmV6M.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="attiny85_runtime.c" LogicalName="attiny85_runtime.c" />
+    <EmbeddedResource Include="attiny85_interrupts.S" LogicalName="attiny85_interrupts.S" />
+    <EmbeddedResource Include="attiny85_events.c" LogicalName="attiny85_events.c" />
+    <EmbeddedResource Include="attiny85_usi.c" LogicalName="attiny85_usi.c" />
+    <EmbeddedResource Include="attiny85_adc.c" LogicalName="attiny85_adc.c" />
+    <EmbeddedResource Include="attiny85_pwm.c" LogicalName="attiny85_pwm.c" />
+    <EmbeddedResource Include="attiny85_failures.c" LogicalName="attiny85_failures.c" />
+    <!-- Console.Write and Console.WriteLine, shared with the other runtimes -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_console.c" LogicalName="chipsharp_console.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_float_text.c" LogicalName="chipsharp_float_text.c" />
+  </ItemGroup>
+</Project>

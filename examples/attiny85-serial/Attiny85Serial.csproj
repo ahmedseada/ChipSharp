@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A count and the chip's temperature on an ATtiny85's console (PB3, 115200 baud, through a USB-UART adapter): build with ChipSharp for the target "attiny85", flash the .hex with chipsharp flash (avrdude, through an Arduino Uno as ISP) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ChipSharp.Hardware\ChipSharp.Hardware.csproj" />
+  </ItemGroup>
+</Project>

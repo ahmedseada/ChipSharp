@@ -24,6 +24,16 @@ namespace ChipSharp.Flasher.Avrdude;
 /// avrdude -c avr109 -p atmega32u4 -P COM9 -b 57600 -D -U flash:w:Blink.hex:i
 /// </code>
 /// </para>
+/// <para>
+/// A chip with no bootloader is flashed through an ISP programmer ("avrdude": { "isp": true }): the ATtiny85 through an
+/// Arduino Uno running Arduino's ArduinoISP sketch, an STK500 version 1 at 19200 baud. Its flash is erased first, as
+/// writing it through ISP needs (no <c>-D</c>), and the port is the programmer's, which the program must give
+/// (<see cref="FlashOptions.Port"/>): ChipSharp never guesses which serial port is a programmer. The fuses are never
+/// written:
+/// <code>
+/// avrdude -c stk500v1 -p attiny85 -P COM5 -b 19200 -U flash:w:Blink.hex:i
+/// </code>
+/// </para>
 /// </summary>
 public sealed class AvrdudeFlasher : IFlasher
 {
@@ -79,7 +89,9 @@ public sealed class AvrdudeFlasher : IFlasher
         var avrdude = FindAvrdude();
         var port = settings.Touch1200
             ? await _caterina.FindAsync(target, options.Port, progress, cancellationToken).ConfigureAwait(false)
-            : string.IsNullOrWhiteSpace(options.Port) ? ArduinoPorts.Choose(_ports()) : options.Port.Trim();
+            : !string.IsNullOrWhiteSpace(options.Port) ? options.Port.Trim()
+            : settings.Isp ? throw new ChipSharpException(IspPortMissing(settings, target))
+            : ArduinoPorts.Choose(_ports());
         var hex = Path.GetFullPath(imagePath);
         var arguments = Arguments(settings, port, hex, avrdude.ConfigFile);
 
@@ -96,8 +108,9 @@ public sealed class AvrdudeFlasher : IFlasher
 
     /// <summary>
     /// avrdude's arguments: the configuration file first when there is one to give (<c>-C</c>), then the programmer,
-    /// the chip, the port, the speed, <c>-D</c> (no chip erase: the bootloader erases what it writes) and the write of
-    /// the flash from the Intel HEX file (<c>-U flash:w:&lt;file&gt;:i</c>).
+    /// the chip, the port, the speed, <c>-D</c> (no chip erase: the bootloader erases what it writes; not through ISP,
+    /// which writes an erased flash only) and the write of the flash from the Intel HEX file
+    /// (<c>-U flash:w:&lt;file&gt;:i</c>).
     /// </summary>
     public static IReadOnlyList<string> Arguments(AvrdudeSettings settings, string port, string hexPath,
         string? configFile = null)
@@ -110,10 +123,23 @@ public sealed class AvrdudeFlasher : IFlasher
         arguments.AddRange(
         [
             "-c", settings.Programmer, "-p", settings.Part, "-P", port,
-            "-b", settings.Baud.ToString(CultureInfo.InvariantCulture), "-D", "-U", $"flash:w:{hexPath}:i",
+            "-b", settings.Baud.ToString(CultureInfo.InvariantCulture),
         ]);
+        if (!settings.Isp)
+        {
+            arguments.Add("-D");
+        }
+
+        arguments.AddRange(["-U", $"flash:w:{hexPath}:i"]);
         return arguments;
     }
+
+    /// <summary>What a flash through an ISP programmer says without --port.</summary>
+    private static string IspPortMissing(AvrdudeSettings settings, TargetDescription target) =>
+        $"chipsharp flash -t {target.Name} writes the chip through an ISP programmer ({settings.Programmer} at " +
+        $"{settings.Baud.ToString(CultureInfo.InvariantCulture)} baud: an Arduino Uno running the ArduinoISP sketch), " +
+        "whose serial port it must be given: add --port with the Uno's port (COM5, or /dev/ttyACM0), as the Arduino IDE " +
+        "shows it under Tools > Port.";
 
     /// <summary>The arguments as a command line shows them: those with a space in quotes.</summary>
     public static string CommandLine(IEnumerable<string> arguments) => ProgrammerTool.CommandLine(arguments);
@@ -138,6 +164,18 @@ public sealed class AvrdudeFlasher : IFlasher
         {
             return $"{port} could not be opened: check that it is the board's port (without --port, chipsharp flash takes " +
                 "the one serial port that looks like an Arduino's) and that nothing else has it open, such as a serial monitor.";
+        }
+
+        if (settings.Isp && Says("rc=-1", "initialization failed", "Device signature = 0x000000", "Device signature = 00 00 00",
+                "Device signature = 0xffffff", "Device signature = ff ff ff", "Invalid device signature",
+                "cannot read signature", "not responding"))
+        {
+            return $"The programmer on {port} did not reach the chip: check the ISP wiring (the Uno's D10 to the chip's " +
+                "RESET, pin 1; D11 to PB0, pin 5; D12 to PB1, pin 6; D13 to PB2, pin 7; 5 V to pin 8, GND to pin 4), that " +
+                "the Uno runs the ArduinoISP sketch (its heartbeat LED on D9 breathes), and that a 10 uF capacitor joins " +
+                "the Uno's RESET and GND (minus to GND), so that opening the port does not reset the Uno. A chip whose " +
+                "reset is disabled (high fuse with RSTDISBL programmed, such as 0x5D) answers no ISP programmer again: " +
+                "only a high-voltage programmer brings it back.";
         }
 
         if (Says("expected signature"))
@@ -178,7 +216,11 @@ public sealed class AvrdudeFlasher : IFlasher
 /// Whether the board is reset into its bootloader by a touch of its program's port at 1200 baud, and flashed on the port
 /// that then appears (boards.txt's use_1200bps_touch and wait_for_upload_port: an ATmega32U4's Caterina).
 /// </param>
-public sealed record AvrdudeSettings(string Programmer, string Part, int Baud, bool Touch1200 = false)
+/// <param name="Isp">
+/// Whether the chip is written through an ISP programmer (the ATtiny85, through an Arduino Uno as ISP) rather than a
+/// bootloader: its flash is erased first, and the programmer's port must be given.
+/// </param>
+public sealed record AvrdudeSettings(string Programmer, string Part, int Baud, bool Touch1200 = false, bool Isp = false)
 {
     /// <summary>
     /// The settings of <paramref name="target"/>: "avrdude.programmer" and "avrdude.baud" (the board's: they are its
@@ -201,15 +243,17 @@ public sealed record AvrdudeSettings(string Programmer, string Part, int Baud, b
             : Required("mmcu", "which chip it is (\"mmcu\", or \"avrdude\": { \"part\": \"atmega328p\" })");
         var baudText = Required("avrdude.baud",
             "the speed its bootloader listens at (\"avrdude\": { \"baud\": 115200 } for an Uno's)");
-        var touch = target.Setting("avrdude.touch1200") switch
+        bool Flag(string key) => target.Setting(key) switch
         {
             null or "false" => false,
             "true" => true,
             var other => throw new ChipSharpException(
-                $"Target '{target.Name}': \"avrdude.touch1200\" must be true or false, not '{other}'."),
+                $"Target '{target.Name}': \"{key}\" must be true or false, not '{other}'."),
         };
+        var touch = Flag("avrdude.touch1200");
+        var isp = Flag("avrdude.isp");
         return int.TryParse(baudText, NumberStyles.None, CultureInfo.InvariantCulture, out var baud) && baud > 0
-            ? new AvrdudeSettings(programmer, part, baud, touch)
+            ? new AvrdudeSettings(programmer, part, baud, touch, isp)
             : throw new ChipSharpException(
                 $"Target '{target.Name}': \"avrdude.baud\" must be a number of bits a second, e.g. 115200, not '{baudText}'.");
     }
