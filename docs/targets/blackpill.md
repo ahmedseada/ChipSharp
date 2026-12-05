@@ -1,0 +1,190 @@
+# Black Pill (STM32F411CE)
+
+The Black Pill is STMicroelectronics' STM32F411CE on WeAct Studio's board (`blackpill-f411`, the "MiniF4x1Cx" with a
+25 MHz crystal and a USB-C port): one Cortex-M4 with FPU (ARMv7E-M: Thumb-2, the hardware divide, the DSP instructions
+and a single-precision FPU), 96 MHz from the board's 25 MHz crystal, 512 KB of flash and 128 KB of SRAM, a heap of
+96 KB. It is built through the `llvm` code generator (triple `thumbv7em-none-eabihf`, `-mcpu=cortex-m4
+-mfpu=fpv4-sp-d16 -mfloat-abi=hard`) and ld.lld, on [the ARMv7-M base](bluepill.md#the-armv7-m-base) (the runtime
+`armv7m`, the Blue Pill's), with the chip's facts as data (`targets/chip/stm32f411ce.json`, each with its source: ST's
+RM0383 Rev 4, DS10314 Rev 8, PM0214 Rev 10 and ES0287 Rev 6) and its registers from ST's SVD (`chips/stm32f411ce.json`
+over `chips/svd/STM32F411.svd`, as the cmsis-svd project keeps it, through the shared generator into
+`stm32f411ce_registers.h`, `stm32f411ce_interrupts.h` and `stm32f411ce_pins.h`). On it run the whole language, with
+the heap and the garbage collector, floats in the FPU, and the whole hardware contract: the pins with pull-ups and
+pull-downs, the pin event on EXTI, the delays, the clock and the timer event, USART1 as the console both ways, serial
+port 0 and the uart event, I2C1, SPI1, ADC1's ten inputs and its temperature sensor, and PWM on TIM1-TIM4. The build
+writes the linked program, `Name.elf`, which `chipsharp flash` writes with probe-rs through an ST-LINK
+([Flashing the Black Pill](#flashing-the-black-pill)).
+
+**Not yet tried on a real board.** Everything here is built from ST's manuals and WeAct's schematic, and has been
+built and linked only, not run on a Black Pill yet (the owner's, a WeAct Black Pill STM32F411CEU6 with a 25 MHz
+crystal and an ST-LINK V2 clone, is on order). What the chip does not do is in
+[The Black Pill limits](#the-black-pill-limits).
+
+```powershell
+cd examples\blackpill-blink
+dotnet build -c Release
+chipsharp build bin\Release\net10.0\BlackPillBlink.dll -t blackpill-f411      # chipsharp-output\blackpill-f411\BlackPillBlink.elf
+chipsharp flash bin\Release\net10.0\BlackPillBlink.dll -t blackpill-f411      # builds, then probe-rs writes it through an ST-LINK
+```
+
+```
+...\chipsharp-output\blackpill-f411\BlackPillBlink.elf
+flash 2.8 KB of 512 KB (0.5%), SRAM 56 bytes of 128 KB (stack 8 KB reserved)
+```
+
+## What the chip has
+
+| | Black Pill (`blackpill-f411`) |
+|---|---|
+| The program's core | One Cortex-M4 with FPU (ARMv7E-M): float in the FPU (FPv4-SP), double compiler-rt's in software, exactly IEEE 754 |
+| CPU clock | 96 MHz: the start-up runs the PLL from the board's 25 MHz crystal (HSE / 25 * 192 / 2, its 48 MHz output USB's), the regulator at scale 1, the flash at three wait states with its prefetch and caches (RM0383 5.4.1, 6.3.2, 3.4.1) |
+| Memory for the program | 512 KB of flash at 0x08000000, 128 KB of SRAM at 0x20000000 |
+| Heap, stack | 96 KB of heap, 8 KB of stack, 24 KB for the static fields; a program without objects is built without the heap |
+| Flash, the image | The .elf, which probe-rs writes into the flash through SWD and reads back |
+| USB, the console | The board's USB-C port is the chip's own USB OTG FS, not used yet (USB CDC is a later step); the console is USART1 at 115200 baud on PA9 (TX) and PA10 (RX), through a USB-UART adapter (CP2102, CH340G, PL2303) |
+| Time | SysTick, counting the core's 96 MHz: the clock, 96 counts a microsecond; TIM5's compare (32 bits), the alarm of the delays and the timer event |
+| Pins a program has | PA0-PA12, PA15, PB0-PB10, PB12-PB15, PC13 (the chip's package has no PB11; the board's PC14 and PC15 are the 32.768 kHz crystal's; the chip's PA13 and PA14 are SWD's, PH0 and PH1 the 25 MHz crystal's) |
+| Serial ports | One: USART1 on PA9 and PA10, 1465 to 6 M baud (115200 is 0.04% fast) |
+| I2C | I2C1 as bus 0, SDA PB7, SCL PB6 (5 V tolerant): 5861 Hz to 400 kHz |
+| SPI | SPI1 as bus 0, SCK PA5, MOSI PA7, MISO PA6: 375 kHz to 48 MHz |
+| Analog inputs | Ten, PA0-PA7, PB0, PB1: 12 bits against VDDA (3.3 V); the temperature sensor, by the chip's own calibration |
+| PWM | Sixteen outputs: TIM1's channels on PA8-PA11, TIM2's on PA0-PA3, TIM3's on PA6, PA7, PB0, PB1, TIM4's on PB6-PB9; one frequency a timer, 1 Hz to 48 MHz |
+| The board's LED | PC13 (pin 45), the blue one, lit while the pin is low |
+| The board's button | KEY on PA0 (pin 0), to GND through 330 ohms: low while pressed, with `Pull.Up` |
+| Wokwi's part | None |
+
+## Setting up for the Black Pill
+
+| What | Why, and where |
+|---|---|
+| LLVM (clang and ld.lld, 23.1) | The `llvm` code generator's toolchain, the Pico's and the Blue Pill's too; its Arm target builds the Cortex-M4 and its FPU |
+| [probe-rs](https://probe.rs) 0.32 | Only to flash a board: the portable `probe-rs-tools-x86_64-pc-windows-msvc.zip` from its releases, unpacked to `D:\Tools\probe-rs` (or anywhere: `CHIPSHARP_PROBE_RS` names it, or the PATH has it) |
+| An ST-LINK V2 (a clone will do) | probe-rs needs its firmware V2J26 or later (ST's [STSW-LINK007](https://www.st.com/en/development-tools/stsw-link007.html) updates a clone too) and, on Windows, ST's [STSW-LINK009](https://www.st.com/en/development-tools/stsw-link009.html) driver or WinUSB (with [Zadig](https://zadig.akeo.ie)) |
+| A USB-UART adapter | For the console: CP2102 (Silicon Labs' driver), CH340G (WCH's), PL2303 (Prolific's) |
+
+## Flashing the Black Pill
+
+`chipsharp flash Name.dll -t blackpill-f411` builds the program, then runs probe-rs twice:
+
+```
+probe-rs download --chip STM32F411CE --verify --non-interactive --disable-progressbars Name.elf
+probe-rs reset --chip STM32F411CE --non-interactive
+```
+
+`STM32F411CE` is probe-rs 0.32's name for the chip (`probe-rs chip list`; `STM32F411CEUx` finds the same one). Wire the
+ST-LINK to the board's 4-pin SWD header: SWDIO to SWDIO (PA13), SWCLK to SWCLK (PA14), GND to GND, and 3.3 V to 3.3 V
+unless the board has power from its USB-C port. `--port` picks the probe when more than one is plugged in, as probe-rs
+names it (`--port 0483:3748`, or `VID:PID:serial`). The runtime keeps HCLK running while the core sleeps (DBGMCU_CR's
+DBG_SLEEP), so that the ST-LINK reaches a running program without the reset pin, which the 4-pin header does not have.
+A chip that still does not answer (a program of another toolchain that took PA13 and PA14) needs
+`"probeRs": { "connectUnderReset": true }` in a board file of your own and the ST-LINK's `RST` wired to the board's `R`
+pin, or the board's NRST button held while probe-rs starts. When probe-rs fails, the flasher says what is likely wrong:
+no probe, the driver, the ST-LINK's firmware, two probes, the wires, a locked chip.
+
+**Through USB, by hand.** The chip's ROM bootloader takes a program through the USB-C port in DFU mode, with no probe
+(RM0383 2.4: BOOT0 high, BOOT1 low, and an HSE of a whole number of MHz from 4 to 26, as the board's 25 MHz is; ST's
+AN2606): hold the board's BOOT0 button, press and let go of NRST, let go of
+BOOT0, and the board shows up as the ROM's USB DFU device. ChipSharp does not run this itself (dfu-util,
+the usual tool, publishes no sha256 of its Windows build, only MD5 sums), but the .elf converts and writes by hand:
+
+```
+llvm-objcopy -O binary chipsharp-output\blackpill-f411\Name.elf Name.bin
+dfu-util -a 0 -s 0x08000000:leave -D Name.bin
+```
+
+(On Windows the bootloader needs WinUSB, with Zadig, for dfu-util; ST's STM32CubeProgrammer writes the .elf through it
+too.)
+
+## The Black Pill's pins
+
+`Pin`, `Adc`, `Pwm`, `I2c`, `Spi` and `Uart` take port * 16 + bit: PA0-PA15 are 0-15, PB0-PB15 16-31, PC13 45.
+`chipsharp check -t blackpill-f411` names them as ST does ("pin 13 (PA13)"), and refuses a pin the board does not give
+a program.
+
+| Pin | On the board | Besides `Pin` (input, output, `Watch`) |
+|---|---|---|
+| 0 | `A0`, the KEY button | ADC IN0; TIM2's PWM channel 1; the KEY button to GND (`Pull.Up`: low while pressed) |
+| 1-3 | `A1`-`A3` | ADC IN1-IN3; TIM2's PWM channels 2-4 |
+| 4 | `A4` | ADC IN4 (an SPI flash chip's CS, when one is soldered on the board's back) |
+| 5, 6, 7 | `A5`, `A6`, `A7` | SPI1's SCK, MISO, MOSI; ADC IN5-IN7; TIM3's PWM 1-2 on PA6, PA7 |
+| 8 | `A8` | TIM1's PWM channel 1 |
+| 9, 10 | `A9`, `A10` | USART1's TX and RX: the console; TIM1's PWM 2-3 |
+| 11, 12 | `A11`, `A12` | the USB-C port's D- and D+; TIM1's PWM 4 on PA11 |
+| 15 | `A15` | (JTAG's JTDI after reset: a program's once it sets it) |
+| 16, 17 | `B0`, `B1` | ADC IN8, IN9; TIM3's PWM 3-4 |
+| 18 | `B2` | BOOT1, pulled down by the board (10K) |
+| 19, 20 | `B3`, `B4` | (JTAG's JTDO and JTRST after reset: a program's once it sets them) |
+| 22, 23 | `B6`, `B7` | I2C1's SCL and SDA; TIM4's PWM 1-2 |
+| 24, 25 | `B8`, `B9` | TIM4's PWM 3-4 |
+| 21, 26, 28-31 | `B5`, `B10`, `B12`-`B15` | plain pins |
+| 45 | `C13` | the board's LED (lit low); 2 MHz and 3 mA at most, and never a source of current |
+
+## The console
+
+`Console.Write` goes to USART1's TX, PA9, and `Console.Read` reads its RX, PA10, at 115200 baud, 8N1 (BRR 833: 115246
+baud, 0.04% fast). A failure prints .NET's message there (`Unhandled exception. System.IndexOutOfRangeException:
+...`), what the port still holds is sent, and the program stops at the failure stop (BKPT).
+
+## The Black Pill's runtime
+
+`src/ChipSharp.Runtime.Stm32f411` on [the ARMv7-M base](bluepill.md#the-armv7-m-base), which turns the FPU on at reset
+(CPACR) before anything else runs:
+
+- **The clock.** PWR's clock on and the regulator at scale 1 (VOS 11, while the PLL is off), the HSE on, the PLL from
+  it (PLLM 25, PLLN 192, PLLP 2, PLLQ 4), PLLON, then VOSRDY, the flash's three wait states with its prefetch and both
+  caches, APB1 / 2 (48 MHz), APB2 / 1 (96 MHz), SW = PLL: the steps of ST's SetSysClock for the STM32F411. Each clock
+  turned on is read back before its peripheral is used (ES0287 2.2.7). SysTick counts the core's 96 MHz down from
+  96 * 2^17 - 1, so a round is 2^17 microseconds exactly and the time is the rounds and the round's counts / 96 (the
+  base's `armv7m_systick.c`). TIM5, a 32-bit timer, counts microseconds (96 MHz / 96), its channel 1 the alarm.
+- **The events.** The timer event on TIM5's compare (IRQ 50); the pin event on EXTI's 16 lines, a pin of each number
+  at a time (SYSCFG_EXTICR), their interrupts EXTI0-4, EXTI9_5 and EXTI15_10; the uart event from USART1's receiving
+  (IRQ 37). The events are numbered past the NVIC's 86 (86 timer, 87 pin, 88 uart): the runtime's handlers call the
+  program's methods.
+- **The pins.** The STM32F4's GPIO: MODER, OTYPER, OSPEEDR, PUPDR, IDR, ODR, BSRR and AFRL/AFRH; a pull is PUPDR's,
+  apart from the output's level (the STM32F1's is ODR's bit); a peripheral's pin is its alternate function (AF1 TIM1
+  and TIM2, AF2 TIM3 and TIM4, AF4 I2C1, AF5 SPI1, AF7 USART1: DS10314 Table 9).
+- **The buses.** USART1, I2C1 and SPI1 are the STM32F1's peripherals (the same registers and flags), so their code is
+  the Blue Pill's with the F4's pins and clocks: I2C1 at 48 MHz / (2 or 3 * CCR), with the bus recovery when a device
+  holds it; SPI1 at 96 MHz / 2 to 256.
+- **The analog inputs and PWM.** ADC1 at 24 MHz (PCLK2 / 4), 480 cycles a sample, started by SWSTART, no calibration
+  to run (the F4's ADC has none); the temperature by the chip's own two readings at 30 and 110 degrees (DS10314 Table
+  72), a line through them. PWM mode 1 on TIM1-TIM4, the fewest divider that holds the frequency, TIM1's outputs on
+  with MOE.
+
+## What runs on the Black Pill
+
+The whole language: the Black Pill has a heap, so objects, strings made at run time, the collections and the garbage
+collector, as on the Blue Pill and the Pico; floats are the FPU's (`vadd.f32`, `vmul.f32`, `vdiv.f32`), doubles
+compiler-rt's. Every example is built and linked by the tests (`BlackPillExampleTests`), and the runtime's start-up,
+vector table and FPU by `Stm32f411LinkTests`; nothing has run yet.
+
+## Examples for the Black Pill
+
+The Blue Pill's eight, on the Black Pill: the same programs, the board's own KEY button in place of a button on PB12.
+Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t blackpill-f411` in their folders, or flashed with
+`chipsharp flash ... -t blackpill-f411`; each has a `README.md` with its wiring.
+
+| Example | What it does | Black Pill |
+|---|---|---|
+| `blackpill-blink` | blinks the board's LED (PC13) | 2.8 KB flash, 56 bytes SRAM |
+| `blackpill-button` | the board's KEY (PA0) toggles the LED through the pin event | 4.4 KB, 56 bytes |
+| `blackpill-timer-blink` | the timer event blinks the LED; Main prints the uptime | 13.6 KB, 248 bytes + heap |
+| `blackpill-serial` | a command prompt on the console: on, off, blink, status | 27.8 KB, 1.2 KB + heap |
+| `blackpill-traffic-light` | a traffic light, the KEY as the pedestrian button, a heartbeat, no heap | 7.1 KB, 76 bytes |
+| `blackpill-classes` | the traffic light with records, classes, an iterator, a List | 18.2 KB, 1.1 KB + heap |
+| `blackpill-servo` | a servo sweeps on PA8 (TIM1's PWM) | 6.5 KB, 96 bytes |
+| `blackpill-lcd-clock` | a clock on an I2C LCD, its time from a DS1307 | 28.9 KB, 280 bytes + heap |
+
+## The Black Pill limits
+
+| What | Where it stands |
+|---|---|
+| The heap | 96 KB |
+| The flash | 512 KB |
+| Pins | PA13 and PA14 (SWD) and PH0 and PH1 (the 25 MHz crystal) are the chip's to keep; PC14 and PC15 the board's 32.768 kHz crystal's; the package has no PB11 |
+| PC13 | The LED's pin sinks 3 mA at most and switches at 2 MHz at most (DS10314 Table 8); its toggling may disturb the 32.768 kHz crystal (ES0287 2.2.10), which ChipSharp does not use |
+| USB | Not used: the console is USART1 through an adapter (USB CDC is a later step); the ROM's DFU bootloader is a way to flash by hand |
+| Serial ports, buses | One of each: USART1, I2C1, SPI1 (USART2 and USART6, I2C2 and I2C3, SPI2-SPI5 are not used) |
+| The clock | 96 MHz, not the chip's 100: USB's 48 MHz needs it, and a board's `clockHz` other than 96 MHz is refused |
+| A crystal that does not start | The start-up waits for it, before the program |
+| **Not yet tried on a real board** | Everything is built and linked only |
