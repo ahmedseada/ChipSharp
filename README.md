@@ -15,7 +15,8 @@ C# --Roslyn--> IL --ChipSharp--> TIR --LLVM--> .exe (PC)   or   .elf --> .uf2 (P
 
 Where it stands: milestones M0 to M3, M4 (the ESP32-C5), M5 (the WCH CH32V003), Xtensa (the ESP32 and the ESP32-S3;
 these four chips simulated, not yet tried on a board), M6 (the Padauk PFS154 and the STM8S103, through C and SDCC) and
-M7 (the Arduino Uno, and the Arduino Nano, the Uno's chip on a smaller board) (the Uno tested on a real board with all its examples, the Nano partly) are done. Numbers, structs, arrays,
+M7 (the Arduino Uno, and the Arduino Nano, the Uno's chip on a smaller board; the Uno tested on a real board with all
+its examples, the Nano partly) are done. Numbers, structs, arrays,
 spans, generics, text, interrupts, `Math`, `TimeSpan` and `DateTime` (with its text and a clock) work on every chip,
 even one without a heap, such as the Uno, the Nano and the CH32V003 with their 2 KB of RAM; on a chip with a heap (the
 Pico, the ESP32-C5, the ESP32, the ESP32-S3, the PC) so do classes, records, strings, interfaces, delegates and lambdas,
