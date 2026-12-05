@@ -13,7 +13,7 @@
 
   // every group: the folders (and namespaces) of tests/ChipSharp.Tests, and the groups of the tests at its top
   "groups": ["Analysis", "Avr", "Backends", "Boxing", "Build", "Bytecode", "CBackend", "Ch32v003", "Chips", "Classes",
-    "Collections", "Components", "Conformance", "Contract", "Esp32c5", "EspImages", "Flash", "Generics", "Heap", "Host", "Il",
+    "Collections", "Components", "Conformance", "Contract", "Esp32c5", "Esp8266", "EspImages", "Flash", "Generics", "Heap", "Host", "Il",
     "Lambdas", "Library", "Live", "Llvm", "Lowering", "Measurements", "Memory", "Narrowing", "Padauk", "Pico", "Qemu",
     "Records", "Runner", "Sdcc", "Simulators", "Stm8", "Strings", "Targets", "Tir", "Tuples", "Interpreter", "Xtensa"],
 
@@ -38,11 +38,13 @@
     { "paths": ["src/ChipSharp.Runtime.Stm8/**", "src/ChipSharp.Runtime.Stm8s103/**"], "tests": ["stm8", "measurements:"] },
     { "paths": ["src/ChipSharp.Runtime.Esp32c5/**"], "tests": ["esp32c5", "measurements:"] },
     { "paths": ["src/ChipSharp.Runtime.Ch32v003/**"], "tests": ["ch32v003", "measurements:"] },
+    // the ESP8266 (the D1 Mini): its group everywhere (its runtime, image, examples and simulator tests are Esp8266*), and its examples' runs
+    { "paths": ["src/ChipSharp.Runtime.Esp8266/**"], "tests": ["esp8266", "d1mini"] },
     // the RISC-V runtime's helpers are the Xtensa runtime's too
     { "paths": ["src/ChipSharp.Runtime.Riscv32/**"], "tests": ["esp32c5", "ch32v003", "riscv", "xtensa", "measurements:"] },
     // the Xtensa runtimes: their groups, and the corpus on both boards in chipsim and QEMU (the backend suite's cases)
     { "paths": ["src/ChipSharp.Runtime.Xtensa/**", "src/ChipSharp.Runtime.Esp32/**", "src/ChipSharp.Runtime.Esp32s3/**"],
-      "tests": ["xtensa", "espimages:", "qemu", "esp32-devkitc", "esp32s3-devkitc", "ESP32_and_ESP32_S3", "contract:"] },
+      "tests": ["xtensa", "espimages:", "qemu", "esp32-devkitc", "esp32s3-devkitc", "ESP32_and_ESP32_S3", "contract:", "esp8266", "d1mini"] },
     // the peripheral layer the ESP32-C5 and the ESP32-S3 share: both chips' tests everywhere
     { "paths": ["src/ChipSharp.Runtime.Espressif/**"], "tests": ["esp32c5", "xtensa", "espimages:", "qemu", "esp32s3-devkitc",
         "ESP32_and_ESP32_S3", "contract:", "measurements:"] },
@@ -88,14 +90,14 @@
     { "paths": ["src/ChipSharp.Flasher.Shared/**"], "tests": ["flash:", "esptool", "live:"] },
     { "paths": ["src/ChipSharp.Flasher.Avrdude/**"], "tests": ["flash:", "avrdude", "live:"] },
     { "paths": ["src/ChipSharp.Flasher.EasyPdkProg/**"], "tests": ["flash:", "easypdkprog", "padauk:"] },
-    { "paths": ["src/ChipSharp.Flasher.Esptool/**"], "tests": ["flash:", "esptool", "esp32c5:", "espimages:", "live:"] },
+    { "paths": ["src/ChipSharp.Flasher.Esptool/**"], "tests": ["flash:", "esptool", "esp32c5:", "espimages:", "live:", "esp8266"] },
     { "paths": ["src/ChipSharp.Flasher.Stm8Flash/**"], "tests": ["flash:", "stm8flash"] },
     { "paths": ["src/ChipSharp.Flasher.Uf2Copy/**"], "tests": ["flash:", "uf2"] },
     { "paths": ["src/ChipSharp.Flasher.WchLink/**"], "tests": ["flash:", "WlinkFlasherTests", "MinichlinkFlasherTests", "ch32v003:", "live:"] },
 
     // the image writers
     { "paths": ["src/ChipSharp.Image.Bin/**"], "tests": ["build:", "simulators:", "BinImage", "ch32v003:"] },
-    { "paths": ["src/ChipSharp.Image.Esp/**"], "tests": ["esp32c5", "espimages:", "flash:", "esptool"] },
+    { "paths": ["src/ChipSharp.Image.Esp/**"], "tests": ["esp32c5", "espimages:", "flash:", "esptool", "esp8266"] },
     { "paths": ["src/ChipSharp.Image.Hex/**"], "tests": ["IntelHex", "avr", "uno", "sdcc", "padauk", "pfs154", "stm8", "flash:"] },
     { "paths": ["src/ChipSharp.Image.Uf2/**"], "tests": ["uf2", "pico", "rp2040", "avr:", "build:", "ch32v003:", "conformance:", "contract:", "esp32c5:",
         "heap:", "library:", "llvm:", "memory:"] },
@@ -119,6 +121,9 @@
     { "paths": ["targets/arch/xtensa.json", "targets/chip/esp32.json", "targets/chip/esp32s3.json", "targets/board/esp32-devkitc.json",
         "targets/board/esp32s3-devkitc.json"], "tests": ["xtensa", "espimages:", "qemu", "esp32-devkitc", "esp32s3-devkitc", "ESP32_and_ESP32_S3",
         "targets:", "contract:"] },
+    // the ESP8266's chip and board: their own tests, and the list of the boards with a flasher
+    { "paths": ["targets/chip/esp8266.json", "targets/board/d1-mini.json"], "tests": ["esp8266", "d1mini", "targets:",
+        "Flash_needs_a_board_whose_target_names_a_flasher", "WifiCheckTests"] },
     { "paths": ["targets/board/host-c.json"], "tests": ["host-c", "cbackend:", "targets:"] },
     // the PC's target (host.json, x86_64.json) and any other: every test
     { "paths": ["targets/**"], "full": true },
@@ -151,6 +156,7 @@
     { "paths": ["examples/esp32-*/**"], "tests": ["Esp32ExampleTests"] },
     { "paths": ["examples/esp32s3-*/**"], "tests": ["Esp32s3ExampleTests"] },
     { "paths": ["examples/ch32v003-*/**"], "tests": ["Ch32v003ExampleTests"] },
+    { "paths": ["examples/d1mini-*/**"], "tests": ["Esp8266ExampleTests"] },
 
     // the sample programs: the cases that run that sample, and the tests that take every sample
     { "paths": ["samples/*.cs", "samples/*.expected.txt"], "tests": ["\"{1}\"", "SampleFilesTests", "SampleProgramTests", "AvrZigTests", "ChipSharpBuilderTests",

@@ -21,6 +21,7 @@ using ChipSharp.Runtime.Ch32v003;
 using ChipSharp.Runtime.Esp32;
 using ChipSharp.Runtime.Esp32c5;
 using ChipSharp.Runtime.Esp32s3;
+using ChipSharp.Runtime.Esp8266;
 using ChipSharp.Runtime.Pdk14;
 using ChipSharp.Runtime.Pfs154;
 using ChipSharp.Runtime.Riscv32;
@@ -89,6 +90,8 @@ public static class DefaultComponents
             .Register(new XtensaRuntime())          // runtime "xtensa": any Xtensa chip with the windowed ABI (LX6, LX7)
             .Register(new Esp32Runtime())           // runtime "esp32": the ESP32-DevKitC, on the runtime "xtensa"
             .Register(new Esp32s3Runtime())         // runtime "esp32s3": the ESP32-S3-DevKitC-1, on the runtime "xtensa"
+            .Register(new XtensaCall0Runtime())     // runtime "xtensa-call0": any Xtensa chip with the call0 ABI (LX106)
+            .Register(new Esp8266Runtime())         // runtime "esp8266": the WEMOS D1 Mini, on the runtime "xtensa-call0"
             .Register(new Pdk14Runtime())           // runtime "pdk14": any Padauk PDK14 chip (PFS154), through SDCC
             .Register(new Pfs154Runtime())          // runtime "pfs154": a PFS154 on its own, on the runtime "pdk14"
             .Register(new Stm8Runtime())            // runtime "stm8": any STM8 chip, through SDCC
@@ -96,6 +99,7 @@ public static class DefaultComponents
             .Register(new Uf2ImageFormat())         // image "uf2"
             .Register(new IntelHexImageFormat())    // image "hex": Intel HEX (an AVR's flash; SDCC's .ihx)
             .Register(new EspImageFormat())         // image "esp": the ESP application image the ESP32-C5's ROM loads (.bin)
+            .Register(new Esp8266ImageFormat())     // image "esp8266": the ESP8266's flash image, its ROM's version 1 image and the code (.bin)
             .Register(new BinImageFormat()));       // image "bin": the raw bytes of the flash, from its origin (the CH32V003's)
     }
 
@@ -119,7 +123,7 @@ public static class DefaultComponents
 
     /// <summary>The file extension of the image format <paramref name="name"/> (without the dot): its name unless it says another.</summary>
     public static string ImageExtension(string name) =>
-        new IImageFormat[] { new Uf2ImageFormat(), new IntelHexImageFormat(), new EspImageFormat(), new BinImageFormat() }
+        new IImageFormat[] { new Uf2ImageFormat(), new IntelHexImageFormat(), new EspImageFormat(), new Esp8266ImageFormat(), new BinImageFormat() }
             .FirstOrDefault(format => string.Equals(format.Name, name, StringComparison.OrdinalIgnoreCase))?.Extension ?? name;
 
     private static ComponentRegistry RegisterFlashers(ComponentRegistry registry) => registry

@@ -19,6 +19,16 @@ internal sealed partial record Unsupported
     public static Unsupported NoHardware(string type, string needs, string target) =>
         Rule($"{type} needs {needs}, and the target '{target}' has none", ForAChip);
 
+    /// <summary>
+    /// ChipSharp.Hardware.Adc on a chip that has an ADC ChipSharp cannot drive, the target's "adcRefused" saying why (the
+    /// ESP8266's, read only through Espressif's closed PHY library): "... the target 'd1-mini' has none ChipSharp can
+    /// read: why".
+    /// </summary>
+    public static Unsupported AdcRefused(string type, string target, string why) =>
+        Rule($"{type} needs analog inputs (an ADC), and the target '{target}' has none ChipSharp can read: {why}",
+            "Read the voltage with an ADC on the I2C or SPI bus instead (an ADS1115, an MCP3008), or build the program " +
+            "for a chip whose ADC ChipSharp reads, e.g. with -t pico.");
+
     /// <summary>Console.Read or Console.ReadLine on a target whose console does not read.</summary>
     public static Unsupported NoConsoleInput(string target) => Rule(
         $"Console.Read and Console.ReadLine need a console that reads, and the target '{target}' has none",

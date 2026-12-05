@@ -1,0 +1,58 @@
+{
+  // WEMOS (LOLIN) D1 Mini, the USB-C board with a CH340 (www.wemos.cc/en/latest/d1/d1_mini.html, v4.0.0): an ESP-12F
+  // module (an ESP8266EX with a 26 MHz crystal and 4 MB of SPI flash on GPIO6-11, which are the module's and not the
+  // board's), the CH340 USB-to-UART bridge on UART0 (GPIO1 TX, GPIO3 RX), through which esptool flashes the board (it
+  // resets the chip into the ROM's download mode with the bridge's DTR and RTS: the board's auto-reset circuit), the RST
+  // button, and an LED on GPIO2 (D4), lit when the pin is low. Not yet tried on a real board: everything here is built and
+  // checked on the PC only.
+  //
+  // The pins, by GPIO number, as the board labels them (the page's pin table; the Arduino core's
+  // variants/d1_mini/pins_arduino.h has the same): D0 GPIO16, D1 GPIO5 (SCL), D2 GPIO4 (SDA), D3 GPIO0 (10k pull-up),
+  // D4 GPIO2 (10k pull-up, the LED), D5 GPIO14 (SCK), D6 GPIO12 (MISO), D7 GPIO13 (MOSI), D8 GPIO15 (10k pull-down, SS),
+  // TX GPIO1, RX GPIO3, A0 the ADC's input through a 220k/100k divider (3.2 V full scale), which ChipSharp cannot read
+  // (targets/chip/esp8266.json).
+  "name": "d1-mini",
+  "inherits": "esp8266",
+  "boardName": "D1 Mini",
+  // chipsharp build writes the flash image (Name.bin: from flash offset 0, the code for the flash at 0x10000 in it),
+  // chipsharp flash writes it with esptool through the CH340; the module's flash is 4 MB
+  "image": "esp8266",
+  "flasher": "esptool",
+  "esp8266": { "flashSize": "4MB" },
+  // the CPU's and the bus's clock: twice the ESP-12F's 26 MHz crystal, as the ROM leaves it (targets/chip/esp8266.json):
+  // the delays, the clock and UART0's speed count from it. The build takes no other value (Esp8266Runtime.CheckClock)
+  "clockHz": 52000000,
+  "pins": {
+    "LED": 2                      // D4, GPIO2, lit when low
+  },
+  "pinFunctions": {
+    // The pins a program may use as plain pins: chipsharp check holds the pins a program gives as constants to these.
+    // Left out: GPIO6-11, the module's flash (SD_CLK, SD_DATA0-3, SD_CMD: what drives them drives the flash's; the
+    // program runs from that flash). Everything else, with these caveats (a strapping pin is read at reset, so what is
+    // connected to it must leave it at its level, or the ROM does not boot the program):
+    //   GPIO0  (D3)  strapping: high at reset boots from the flash, low the download mode; the board pulls it up
+    //   GPIO2  (D4)  strapping: high at reset; the board pulls it up, and its LED is on it (lit when low)
+    //   GPIO15 (D8)  strapping: low at reset; the board pulls it down
+    //   GPIO1, GPIO3 (TX, RX)  UART0, the console's (the CH340's): Pin on them takes them from the console
+    //   GPIO16 (D0)  the RTC's pad: no pin event, no open drain, no pull-up (a pull-down only, which Pin does not offer)
+    "pin": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16],
+    "pinEvent": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15],
+    "pwm": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15]
+  },
+  // the software buses on the board's pins (the chip's lists without GPIO9 and 10, the module's flash): the D1 Mini's
+  // usual ones are I2C on D2 (SDA, GPIO4) and D1 (SCL, GPIO5), SPI on D5 (SCK, GPIO14), D7 (MOSI, GPIO13), D6 (MISO, GPIO12)
+  "i2c": {
+    "buses": [
+      { "sda": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15], "scl": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15] }
+    ]
+  },
+  "spi": {
+    "buses": [
+      { "sck": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16],
+        "tx": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16],
+        "rx": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16] }
+    ]
+  },
+  // the pins' names on the D1 Mini, by GPIO number (6-11 are not on the board)
+  "pinNames": ["D3", "TX", "D4", "RX", "D2", "D1", "", "", "", "", "", "", "D6", "D7", "D5", "D8", "D0"]
+}

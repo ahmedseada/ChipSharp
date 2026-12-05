@@ -57,7 +57,9 @@ namespace ChipSharp.Toolchain.Clang;
 /// bytes from their data bus alone, so their constants are in the data region ("link.constants") and .data is loaded
 /// where it runs, as the boot ROM loads every section there ("link.dataLoad" the data region). On the ESP32-S3 the two
 /// regions are one SRAM seen at two addresses ("link.dataAfterCode"): the constants, and so everything after them in the
-/// data region, start at the data-bus address of the code's end.
+/// data region, start at the data-bus address of the code's end. The ESP8266 runs its code from flash through a cache that
+/// its reset handler turns on, so the vectors and the code that must run before (sections .iram.text*) are in a region of
+/// RAM of their own ("link.ramCode", its IRAM), which the boot ROM loads.
 /// </para>
 /// </remarks>
 internal static class LinkerScript
@@ -132,6 +134,12 @@ internal static class LinkerScript
             Line($"  {data} (rwx) : ORIGIN = {Hex(dataOrigin)}, LENGTH = {Hex(variables)}");
         }
 
+        if (settings.RamCode is { } ram)
+        {
+            Line($"  /* RAM the vectors and the .iram.text code run from (link.ramCode) */");
+            Line($"  {ram.Name} (rx) : ORIGIN = {Hex(ram.Region.Origin)}, LENGTH = {Hex(ram.Region.Size)}");
+        }
+
         if (heap > 0)
         {
             Line($"  /* the heap (capabilities.heap), between the variables and the stack */");
@@ -203,11 +211,26 @@ internal static class LinkerScript
             : settings.IsXtensa
                 ? "  /* the vectors, which VECBASE points at: the window overflow and underflow handlers, then the interrupts' and the exceptions' */"
                 : "  /* the vector table: the initial stack pointer, the reset handler, then the other exception handlers */");
+        var vectors = settings.RamCode?.Name ?? code;
         line($"  .vectors : ALIGN({Hex(settings.VectorAlign)})");
         line("  {");
         line("    KEEP(*(.vectors))");
-        line($"  }} > {code}");
+        line($"  }} > {vectors}");
         line("");
+        if (settings.RamCode is { } ram)
+        {
+            // the code that runs from RAM (link.ramCode): what runs before the code region can be read (the ESP8266's reset
+            // handler, which turns its flash cache on) and the exceptions' entry; clang puts a function of section
+            // .iram.text.<name> and its literals in .iram.text.literal.<name>, which come first in each file
+            line($"  /* the code that runs from {ram.Name} (link.ramCode): each function's literals, then the function */");
+            line("  .iram.text :");
+            line("  {");
+            line("    *(.iram.literal .iram.literal.* .iram.text.literal .iram.text.literal.* .iram.text .iram.text.*)");
+            line("    . = ALIGN(4);");
+            line($"  }} > {ram.Name}");
+            line("");
+        }
+
         var constants = settings.ConstantsRegion.Name;
         line("  .text :");
         line("  {");

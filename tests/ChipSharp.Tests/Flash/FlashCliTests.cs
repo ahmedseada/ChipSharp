@@ -30,7 +30,7 @@ public sealed class FlashCliTests : IDisposable
     public async Task Flash_needs_a_board_whose_target_names_a_flasher_and_that_boards_image()
     {
         var hex = Write("Blink.hex", ":00000001FF\r\n");
-        const string Boards = "the boards with a flasher: ch32v003-evt (wlink), esp32-devkitc (esptool), esp32c5-devkitc (esptool), " +
+        const string Boards = "the boards with a flasher: ch32v003-evt (wlink), d1-mini (esptool), esp32-devkitc (esptool), esp32c5-devkitc (esptool), " +
             "esp32s3-devkitc (esptool), nano (avrdude), nano-old-bootloader (avrdude), pfs154-bare (easypdkprog), pico (uf2-copy), " +
             "pico-w (uf2-copy), promicro (avrdude), stm8s103-board (stm8flash), uno (avrdude).";
 

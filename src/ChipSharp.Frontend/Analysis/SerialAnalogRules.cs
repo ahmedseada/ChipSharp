@@ -256,7 +256,10 @@ internal static class SerialAnalogRules
                     : null;
 
             case Adc:
-                return Count(target, "adc") == 0 ? Unsupported.NoHardware(Adc, "analog inputs (an ADC)", target.Name)
+                return Count(target, "adc") == 0
+                    ? target.Setting("adcRefused") is { Length: > 0 } why
+                        ? Unsupported.AdcRefused(Adc, target.Name, why)
+                        : Unsupported.NoHardware(Adc, "analog inputs (an ADC)", target.Name)
                     : callee.Name == "Temperature" && IsFalse(target, "adcTemperature")
                         ? Unsupported.NoTemperatureSensor(target.Name)
                     : callee.ParameterTypes.Count == 1 ? PinProblem(target, "adc", constant(0), "an analog input")

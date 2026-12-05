@@ -1,0 +1,184 @@
+{
+  // Espressif ESP8266EX: one Tensilica L106 core (Xtensa LX106, 32 bits, the call0 ABI), Wi-Fi, no flash of its own (an
+  // external SPI flash, in the module), 17 GPIO pins (GPIO0-16). Not yet tried on a real board: everything here is built
+  // and checked on the PC only (chipsim's esp8266, QEMU's lx106 core). The facts below come from these sources, named
+  // where each is used:
+  //   esptool       github.com/espressif/esptool, esptool/targets/esp8266.py (MEMORY_MAP, BOOTLOADER_FLASH_OFFSET,
+  //                 FLASH_SIZES, FLASH_FREQUENCY, XTAL_CLK_DIVIDER) and esptool/bin_image.py (ESP8266ROMFirmwareImage,
+  //                 the "version 1" image the ROM loads)
+  //   core-isa.h    QEMU's configuration of the core, target/xtensa/core-lx106/core-isa.h (XCHAL_*), which is
+  //                 Tensilica's for the ESP8266, and LLVM's -mcpu=esp8266 (Espressif's esp-clang 22.1.4)
+  //   NONOS SDK     github.com/espressif/ESP8266_NONOS_SDK: ld/eagle.app.v6.ld (the memory the SDK's programs use),
+  //                 ld/eagle.rom.addr.v6.ld (the ROM's functions), include/ets_sys.h (the CPU interrupts' numbers),
+  //                 include/eagle_soc.h (the registers)
+  //   RTOS SDK      github.com/espressif/ESP8266_RTOS_SDK, components/esp8266: include/esp8266/eagle_soc.h,
+  //                 gpio_register.h, gpio_struct.h, pin_mux_register.h, uart_register.h, timer_register.h,
+  //                 timer_struct.h, include/rom/ets_sys.h; driver/gpio.c, driver/hw_timer.c, source/phy_init.c,
+  //                 ld/esp8266.ld, ld/esp8266.rom.ld
+  //   DS            the ESP8266EX datasheet (Espressif, v7.x): 17 GPIO pins, the ADC's 10 bits from 0 to 1.0 V, UART1
+  //                 transmit-only, I2C and PWM "implemented via software programming"
+  //
+  // The processor (core-isa.h): no windowed registers (XCHAL_HAVE_WINDOWED 0: the call0 ABI, a0 the return address, a1
+  // the stack pointer, a2-a7 the arguments, a12-a15 kept across calls), 16 address registers, the density (16-bit)
+  // instructions, NSA/NSAU, MUL16 and MUL32 (MULL) but no MUL32_HIGH (MULUH/MULSH), no DIV32 (QUOS/QUOU/REMS/REMU), no
+  // zero-overhead loops, MIN/MAX, SEXT, CLAMPS, booleans, S32C1I, THREADPTR or FPU. So clang calls __divsi3, __udivsi3,
+  // __modsi3 and __umodsi3 for a division, __muldi3 for a 64-bit product, and compiler-rt's float and double arithmetic
+  // for every float; the xtensa-call0 runtime has them all (src/ChipSharp.Runtime.Xtensa). Loads and stores must be
+  // aligned (no XCHAL_UNALIGNED_LOAD_HW: LoadStoreAlignment, exception 9). 15 interrupts (XCHAL_NUM_INTERRUPTS): 0-13 at
+  // level 1 (XCHAL_INTLEVEL1_MASK 0x3fff), 6 the timer CCOMPARE0 (XCHAL_TIMER0_INTERRUPT), 7 software, 0-5 level- and
+  // 8-13 edge-triggered external lines, 14 the NMI (level 3); the debug level 2, XCHAL_EXCM_LEVEL 1. The vectors at VECBASE
+  // + 0x10 (debug, level 2), 0x20 (NMI), 0x30 (kernel), 0x50 (user), 0x70 (double) (XCHAL_*_VECOFS).
+  //
+  // Memory (esptool's MEMORY_MAP; the NONOS SDK's eagle.app.v6.ld): IRAM 0x40100000-0x40107fff, 32 KB (iram1_0_seg; the
+  // next 32 KB, 0x40108000-0x4010ffff, is the flash cache's once it is on); DRAM 0x3FFE8000-0x3FFFFFFF, 96 KB (esptool's
+  // DRAM and the RTOS SDK's dram0_0_seg, "96KB"; the NONOS SDK leaves the last 16 KB, from 0x3FFFC000, to the ROM:
+  // dram0_0_seg len 0x14000); the flash mapped at 0x40200000 (the first megabyte: the RTOS SDK's FLASH_BASE and
+  // FLASH_SIZE, core-isa.h's XCHAL_INSTROM0 of 1 MB), read through the cache in whole words only (a byte load from it is
+  // an exception: the RTOS SDK's startup.c, "The data in flash cannot be accessed by byte"). So the program's code runs
+  // from the flash ("irom", 0x40210000: flash offset 0x10000, as the NONOS SDK's irom0_0_seg), its constants and
+  // variables are in DRAM, and the vectors and the reset handler, which run before the cache is on, in IRAM
+  // ("link.ramCode").
+  //
+  // Boot (the boot decision): the ROM boots from the flash (GPIO0 high and GPIO15 low at reset, GPIO2 high: the board's
+  // resistors), reads the image at flash offset 0x0 (esptool's BOOTLOADER_FLASH_OFFSET 0), a "version 1" image (magic
+  // 0xe9, no extended header, no SHA-256: esptool's ESP8266ROMFirmwareImage), loads its segments into IRAM and DRAM,
+  // checks its checksum and jumps to its entry point. ChipSharp's program is that image: its IRAM and DRAM segments,
+  // with the code for the flash beside it at flash offset 0x10000 (esptool's elf2image writes the two files
+  // <elf>-0x00000.bin and <elf>-0x10000.bin; ChipSharp's .bin is both in one, the gap 0xff). The reset handler (in IRAM:
+  // xtensa_call0_startup.S, esp8266_boot.S) masks the interrupts, points VECBASE at the program's vectors, stops the
+  // hardware watchdog the ROM leaves running (WDT_CTL's enable bit, 0x60000900 bit 0: the RTOS SDK's eagle_soc.h
+  // WDT_CTL_EN_MASK; esp-open-rtos's sdk_wdt_init clears it the same way) and turns the flash cache on with the ROM's
+  // Cache_Read_Enable(0, 0, 1) (0x40004678: the NONOS SDK's eagle.rom.addr.v6.ld and the RTOS SDK's esp8266.rom.ld;
+  // esp-open-rtos's app_main.c calls it with these arguments: the first megabyte of the flash, at 0x40200000), before any
+  // of the program's code in the flash runs.
+  //
+  // The clock: the ROM runs the CPU and the bus (APB, which the UARTs and the FRC timers count) at twice the crystal, 52
+  // MHz with the D1 Mini's 26 MHz one (esptool's XTAL_CLK_DIVIDER 2, the ROM's UART clock; the RTOS SDK's bootloader:
+  // BOOTLOADER_CONSOLE_CLK_FREQ (CONFIG_ESP8266_XTAL_FREQ * 2); the Arduino core's core_esp8266_main.cpp: "the UART clock
+  // rate is based on the precalibration rate", F_CRYSTAL * 2). That is why the ROM's messages come at 74880 baud: it sets
+  // UART0 for 115200 at 80 MHz. The SDKs raise the clock to 80 MHz in the PHY's closed library (the RTOS SDK's
+  // esp_phy_init_clk calls rtc_init_clk in libphy.a), which ChipSharp does not have: the runtime leaves the PLL as the ROM
+  // left it and counts time at the board's "clockHz", 52000000, which the build takes from the board. (A soft reset after
+  // firmware that calibrated the PLL would find it at 80 MHz; a power-on reset or the RST pin, which esptool's flash ends
+  // with, find it at 52.)
+  //
+  // What the runtime has (src/ChipSharp.Runtime.Esp8266): pins GPIO0-16 (16 through the RTC: RTC_GPIO_OUT, _ENABLE,
+  // _IN_DATA, PAD_XPD_DCDC_CONF), the delays, the clock and the timer event on the core's own CCOUNT and CCOMPARE0
+  // (interrupt 6), the pin event on the GPIO's interrupt (4), the console and Uart on UART0 (GPIO1 TX, GPIO3 RX, at 115200
+  // baud: interrupt 5), I2C and SPI driven by software on any GPIO0-15 (the DS: I2C "implemented via software"), PWM in
+  // software on FRC1's interrupt (9; the DS: PWM "implemented via software programming"), the heap and garbage collector.
+  // And no analog input: the ESP8266's ADC is read through the PHY's closed library (the SDKs' system_adc_read and
+  // adc_read call test_tout in libphy.a), and no register of it is documented, so chipsharp check refuses Adc ("adc": 0)
+  // rather than guess. Wi-Fi is not driven ("wifi": false).
+  "name": "esp8266",
+  "inherits": "xtensa",
+  "runtime": "esp8266",
+  "cpu": "esp8266",
+  "clang": {
+    // the architecture's flags (targets/arch/xtensa.json), and two for the LX106: esp-clang has no multilib for
+    // -mcpu=esp8266 (its own libraries are the ESP32s'; ChipSharp links none: -nostdlib), which it warns of, and without
+    // one its driver hands assembly to an external assembler it does not ship ("clang-as ... program not executable"):
+    // its own, integrated, assembles the runtime's .S files
+    "flags": [
+      "-O2", "-ffreestanding", "-fno-builtin", "-nostdlib", "-fuse-ld=lld", "-ffunction-sections", "-fdata-sections",
+      "-fno-unwind-tables", "-fno-asynchronous-unwind-tables", "-Wno-override-module", "-fintegrated-as",
+      "-Wno-missing-multilib"
+    ]
+  },
+  "memory": {
+    // IRAM: the vectors and the code that runs before the flash cache is on (link.ramCode), 32 KB
+    "iram": { "origin": "0x40100000", "size": "0x8000" },
+    // DRAM, 96 KB: the constants and variables (loaded by the ROM at its start), the heap and the stack (at its end)
+    "dram": { "origin": "0x3FFE8000", "size": "0x18000" },
+    // the flash through the cache, from flash offset 0x10000 to the end of the first megabyte the cache maps: 960 KB
+    "irom": { "origin": "0x40210000", "size": "0xF0000" }
+  },
+  "link": {
+    "code": "irom",
+    "data": "dram",
+    // the vectors (at VECBASE, which the start-up points at them) and the .iram.text code: in IRAM
+    "ramCode": "iram",
+    // the constants in DRAM, since the flash is read in words only; .data's starting values loaded there by the ROM
+    "constants": "dram",
+    "dataLoad": "dram",
+    "stack": "8K",
+    // VECBASE's alignment: kept 1 KB, as on the ESP32s; the table is first in IRAM, at 0x40100000, where the RTOS SDK's
+    // startup.c points VECBASE too, its last vector (the double exception's) at 0x70
+    "vectorAlign": 1024
+  },
+  "interrupts": {
+    // the events an [Interrupt] method can handle: a CPU interrupt number that nothing on the chip raises (10, 11 and 12
+    // are edge lines the runtime never enables), whose entry the runtime's own handlers call once they found the event:
+    // the timer event from CCOMPARE0's (6), the pin event from the GPIO's (4), the uart event from UART0's (5)
+    "timer": { "irq": 10, "clear": "chipsharp_clear_timer_event" },
+    "pin": { "irq": 11, "clear": "chipsharp_clear_pin_event" },
+    "uart": { "irq": 12 }
+  },
+  // the CPU's 15 interrupts, which the level-1 dispatch has a handler for each of (core-isa.h XCHAL_NUM_INTERRUPTS)
+  "vectors": 15,
+  "xtensa": {
+    // the level-1 interrupts, a bit each (core-isa.h XCHAL_INTLEVEL1_MASK): every one but the NMI
+    "level1Interrupts": "0x00003fff"
+  },
+  "capabilities": {
+    "hwDivide": false,        // no DIV32 (core-isa.h): __divsi3 and friends, in the xtensa-call0 runtime
+    "fpu": false,             // no FPU (XCHAL_HAVE_FP 0): float and double in software, compiler-rt's
+    "unalignedAccess": false, // aligned loads and stores only (an unaligned one is exception 9, LoadStoreAlignment)
+    // the heap's budget: of DRAM's 96 KB, 8K is the stack and 40K the heap, which leaves 48 KB for the constants and the
+    // variables (the program's and the runtime's), all below 0x3FFFC000 (the ROM's 16 KB while it loads the image)
+    "heap": "40K",
+    "pullDown": false,        // GPIO0-15 have pull-ups only (pin_mux_register.h PERIPHS_IO_MUX_PULLUP; the RTOS SDK's
+                              // gpio_pulldown_en takes GPIO16 alone): chipsharp check refuses Pull.Down
+    "console": true,          // Console.Write and Console.WriteLine go to UART0 (GPIO1 TX, GPIO3 RX) at 115200 baud
+    "consoleInput": true,     // Console.Read and Console.ReadLine read it
+    "clock": true,            // a clock for DateTime.Now and Stopwatch: CCOUNT, the core's cycle count, made 64 bits
+    "pulseIn": true,          // Pin.PulseIn: GPIO_IN polled, CCOUNT at each edge
+    "uart": 1,                // serial ports for Uart: UART0, the console's too (UART1 only transmits: the DS)
+    "i2c": true,              // ChipSharp.Hardware.I2c: bus 0, in software on any two of GPIO0-15 ("i2c" below)
+    "spi": true,              // ChipSharp.Hardware.Spi: bus 0, in software on any of GPIO0-16 ("spi" below)
+    "adc": 0,                 // no analog input: its registers are undocumented (above); chipsharp check refuses Adc
+    "adcTemperature": false,
+    "pwm": 8,                 // PWM outputs: up to 8 pins at once, in software on FRC1's interrupt (esp8266_pwm.c)
+    "wifi": false             // the chip's radio has no driver in ChipSharp: chipsharp check refuses ChipSharp.Hardware.Wifi
+  },
+  "pinFunctions": {
+    // UART0 on its IO MUX pins (U0TXD GPIO1, U0RXD GPIO3: pin_mux_register.h, FUNC_U0TXD and FUNC_U0RXD, function 0);
+    // PWM, I2C and SPI on any pin the runtime drives in software: GPIO0-5 and 9, 10, 12-15 (GPIO6-11 are the flash's
+    // on a module, the board leaves them out)
+    "uart0.tx": [1], "uart0.rx": [3],
+    "adc": [],
+    "pwm": [0, 1, 2, 3, 4, 5, 9, 10, 12, 13, 14, 15]
+  },
+  // why chipsharp check refuses Adc ("adc": 0 above), which its message quotes
+  "adcRefused": "the ESP8266's ADC (A0) is read only through Espressif's closed PHY library (the SDKs' system_adc_read and adc_read call test_tout in libphy.a), and its registers are not documented",
+  // the PWM frequencies the software PWM makes (esp8266_pwm.c: FREQUENCY_MIN to FREQUENCY_MAX, Hz): each period is two
+  // interrupts of FRC1 a pin, so a few kHz on 8 pins would take most of the CPU
+  "pwm": { "frequency": [1, 1000] },
+  // the speeds UART0 makes from APB's 52 MHz: its divider (UART_CLKDIV, 20 bits: uart_register.h UART_CLKDIV_CNT
+  // 0x000FFFFF) from 1048575 (49 baud) down to 13 (4 Mbaud, the fastest a CH340 takes is 2 Mbaud)
+  "uart": { "baud": [50, 4000000] },
+  // the buses the runtime drives in software, bus 0 each: I2C's open-drain lines on GPIO0-15 (GPIO_PINn's PAD_DRIVER, not
+  // GPIO16's RTC pad), at 1 kHz to 400 kHz; SPI on any pin, at 1 kHz to 2 MHz (esp8266_i2c.c, esp8266_spi.c: the
+  // half-periods are CCOUNT's cycles, so the clock is the frequency asked or the nearest below that the CPU makes)
+  "i2c": {
+    "frequency": [1000, 400000],
+    "buses": [
+      { "sda": [0, 1, 2, 3, 4, 5, 9, 10, 12, 13, 14, 15], "scl": [0, 1, 2, 3, 4, 5, 9, 10, 12, 13, 14, 15] }
+    ]
+  },
+  "spi": {
+    "frequency": [1000, 2000000],
+    "buses": [
+      { "sck": [0, 1, 2, 3, 4, 5, 9, 10, 12, 13, 14, 15, 16],
+        "tx": [0, 1, 2, 3, 4, 5, 9, 10, 12, 13, 14, 15, 16],
+        "rx": [0, 1, 2, 3, 4, 5, 9, 10, 12, 13, 14, 15, 16] }
+    ]
+  },
+  // the image ("esp8266": src/ChipSharp.Image.Esp, esptool's ESP8266ROMFirmwareImage): the SPI flash's mode, frequency
+  // and size in its header (esptool's FLASH_SIZES and FLASH_FREQUENCY, the mode's 0 qio, 1 qout, 2 dio, 3 dout); the
+  // board gives the flash size
+  "esp8266": { "flashMode": "dio", "flashFreq": "40m", "flashSize": "4MB" },
+  // the flasher ("esptool": src/ChipSharp.Flasher.Esptool): esptool --chip esp8266 -b 460800 write-flash 0x0 <image>,
+  // the whole of it from flash offset 0 (BOOTLOADER_FLASH_OFFSET), the code for the flash at 0x10000 in it
+  "esptool": { "chip": "esp8266", "offset": "0x0", "baud": 460800 }
+}

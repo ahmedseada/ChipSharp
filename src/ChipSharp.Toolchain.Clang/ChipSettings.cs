@@ -47,6 +47,12 @@ namespace ChipSharp.Toolchain.Clang;
 /// through its instruction and its data bus), so the data region's sections start past the code's bytes.
 /// </param>
 /// <param name="Llvm">The LLVM the target builds with instead of the installed one ("clang.llvm"); null for the installed one.</param>
+/// <param name="RamCode">
+/// "link.ramCode": a region of RAM the CPU runs code from, apart from the code region, for the vectors and the code that
+/// must not run from the code region (sections .iram.text*, with their literals): the ESP8266's IRAM, where its boot ROM
+/// loads the reset handler and the vectors, while the rest of the program runs from flash through the cache that the
+/// reset handler turns on. Null when the vectors and all the code are in the code region (every other chip).
+/// </param>
 internal sealed record ChipSettings(
     string Triple,
     string? Cpu,
@@ -68,7 +74,8 @@ internal sealed record ChipSettings(
     NamedRegion? Constants = null,
     NamedRegion? DataLoad = null,
     bool DataAfterCode = false,
-    TargetLlvm? Llvm = null)
+    TargetLlvm? Llvm = null,
+    NamedRegion? RamCode = null)
 {
     /// <summary>True for an AVR chip (the triple's processor is avr): the linker script lays it out as avr-gcc's does.</summary>
     public bool IsAvr => Triple.Split('-')[0].Equals("avr", StringComparison.OrdinalIgnoreCase);
@@ -254,6 +261,13 @@ internal sealed record ChipSettings(
                 "link.data), on a chip whose boot ROM loads every section where it runs.");
         }
 
+        var ramCode = OptionalRegion("ramCode");
+        if (ramCode is not null && (ramCode.Name == code.Name || ramCode.Name == data.Name))
+        {
+            throw Error($"'link.ramCode' is \"{ramCode.Name}\"; it names the RAM the vectors and the .iram.text code run from, " +
+                $"a region of its own, neither the code region (\"{code.Name}\", link.code) nor the data region (\"{data.Name}\", link.data).");
+        }
+
         var dataAfterCode = link["dataAfterCode"] switch
         {
             null => false,
@@ -331,7 +345,8 @@ internal sealed record ChipSettings(
             constants,
             dataLoad,
             dataAfterCode,
-            llvm);
+            llvm,
+            ramCode);
     }
 }
 
