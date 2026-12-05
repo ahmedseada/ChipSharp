@@ -20,4 +20,8 @@ chipsharp flash bin\Release\net10.0\Nrf52840TimerBlink.dll -t nrf52840-supermini
 
 `build` writes `chipsharp-output\nrf52840-supermini\Nrf52840TimerBlink.uf2` and says what it takes: **13.3 KB** of flash and **256 bytes** of RAM, besides the heap's 224 KB. `flash` builds it and copies the .uf2 onto the board's `NICENANO` drive: double-tap the board's reset button (`RST` to `GND` twice within half a second) and Adafruit's bootloader shows it; the board writes the program from 0x26000 on, after the SoftDevice, restarts and runs it. [The nRF52840's page](../../docs/targets/nrf52840.md) says more.
 
+## In Renode
+
+The tests run it in Renode's nRF52840 (`Nrf52840RenodeTests`; [the nRF52840 in Renode](../../docs/targets/nrf52840.md#the-nrf52840-in-renode)), from the .elf `chipsharp build --keep` writes beside the .uf2: the console says the uptime each second (`uptime 1 s (Stopwatch), 1 s (DateTime), 2 toggles`, ...), and the LED changes every 500 ms.
+
 **Not yet tried on a real board**: the nRF52840 support is built from Nordic's manuals, and no SuperMini has run it yet.

@@ -29,4 +29,8 @@ chipsharp flash bin\Release\net10.0\Nrf52840LcdClock.dll -t nrf52840-supermini
 
 `build` writes `chipsharp-output\nrf52840-supermini\Nrf52840LcdClock.uf2` and says what it takes: **28.2 KB** of flash and **540 bytes** of RAM, besides the heap's 224 KB. `flash` builds it and copies the .uf2 onto the board's `NICENANO` drive: double-tap the board's reset button (`RST` to `GND` twice within half a second) and Adafruit's bootloader shows it; the board writes the program from 0x26000 on, after the SoftDevice, restarts and runs it. [The nRF52840's page](../../docs/targets/nrf52840.md) says more.
 
+## In Renode
+
+The tests run it in Renode's nRF52840 (`Nrf52840RenodeTests`; [the nRF52840 in Renode](../../docs/targets/nrf52840.md#the-nrf52840-in-renode)), from the .elf `chipsharp build --keep` writes beside the .uf2: with nothing on its bus (Renode has no LCD or DS1307 to put there), TWIM0's address 0x27 is not acknowledged, and the program says `No LCD answers at 0x27: check its wiring.` and ends.
+
 **Not yet tried on a real board**: the nRF52840 support is built from Nordic's manuals, and no SuperMini has run it yet.
