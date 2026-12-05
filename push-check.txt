@@ -1,0 +1,2 @@
+A push check, at the owner's request: Claude pushes its own branch without asking. This file goes away in the
+branch's first real commit (the STM32H743 port).
