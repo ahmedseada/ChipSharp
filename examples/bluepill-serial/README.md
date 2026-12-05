@@ -20,4 +20,8 @@ chipsharp flash bin\Release\net10.0\BluePillSerial.dll -t bluepill
 
 `build` writes `chipsharp-output\bluepill\BluePillSerial.elf` and says what it takes: **27.5 KB** of flash and **1.2 KB** of SRAM, besides the heap's 12 KB. `flash` writes the .elf with probe-rs through an ST-LINK V2 (a clone will do) on the board's SWD header (`3.3`, `IO` to the ST-LINK's SWDIO, `CLK` to its SWCLK, `GND`), checks it, and resets the chip, which runs the program; [the Blue Pill's page](../../docs/targets/bluepill.md) says how to set the ST-LINK up.
 
+## In Renode
+
+The tests run it in Renode's STM32F103 (`BluePillRenodeTests`; [the Blue Pill in Renode](../../docs/targets/bluepill.md#the-blue-pill-in-renode)): the test types `on`, `blink 200`, `status`, `off`, `hello world` and `status`, and the console answers each as above.
+
 **Not yet tried on a real board**: the Blue Pill support is built from ST's manuals, and no Blue Pill has run it yet.

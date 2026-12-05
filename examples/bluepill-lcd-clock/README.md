@@ -29,4 +29,8 @@ chipsharp flash bin\Release\net10.0\BluePillLcdClock.dll -t bluepill
 
 `build` writes `chipsharp-output\bluepill\BluePillLcdClock.elf` and says what it takes: **28.8 KB** of flash and **276 bytes** of SRAM, besides the heap's 12 KB. `flash` writes the .elf with probe-rs through an ST-LINK V2 (a clone will do) on the board's SWD header (`3.3`, `IO` to the ST-LINK's SWDIO, `CLK` to its SWCLK, `GND`), checks it, and resets the chip, which runs the program; [the Blue Pill's page](../../docs/targets/bluepill.md) says how to set the ST-LINK up.
 
+## In Renode
+
+The tests run it in Renode's STM32F103 (`BluePillRenodeTests`; [the Blue Pill in Renode](../../docs/targets/bluepill.md#the-blue-pill-in-renode)): with nothing on its bus (Renode has no LCD or DS1307 to put there), I2C1's address byte to 0x27 is not acknowledged, and the program says `No LCD answers at 0x27: check its wiring.` and ends.
+
 **Not yet tried on a real board**: the Blue Pill support is built from ST's manuals, and no Blue Pill has run it yet.

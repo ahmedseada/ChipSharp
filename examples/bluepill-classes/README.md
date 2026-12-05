@@ -24,4 +24,8 @@ chipsharp flash bin\Release\net10.0\BluePillClasses.dll -t bluepill
 
 `build` writes `chipsharp-output\bluepill\BluePillClasses.elf` and says what it takes: **18.2 KB** of flash and **1.1 KB** of SRAM, besides the heap's 12 KB. `flash` writes the .elf with probe-rs through an ST-LINK V2 (a clone will do) on the board's SWD header (`3.3`, `IO` to the ST-LINK's SWDIO, `CLK` to its SWCLK, `GND`), checks it, and resets the chip, which runs the program; [the Blue Pill's page](../../docs/targets/bluepill.md) says how to set the ST-LINK up.
 
+## In Renode
+
+The tests run it in Renode's STM32F103 (`BluePillRenodeTests`; [the Blue Pill in Renode](../../docs/targets/bluepill.md#the-blue-pill-in-renode)): the console says each second what the turn is and what the signal shows, and a press of the button at 2.5 s cuts the green short.
+
 **Not yet tried on a real board**: the Blue Pill support is built from ST's manuals, and no Blue Pill has run it yet.

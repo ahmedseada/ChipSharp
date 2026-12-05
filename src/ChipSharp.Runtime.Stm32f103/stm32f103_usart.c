@@ -25,8 +25,8 @@
 // input at 115200 baud; a program that sends only links none of it (the interrupt reaches the receiving through a hook
 // its start puts in). After the bytes are in, a watched port runs the uart event's method, in the same interrupt.
 //
-// The port's registers are used only once its clock is on (RCC_APB2ENR.USART1EN, set when it starts): before, they
-// would read nothing.
+// The port's registers are used only once its clock is on (RCC_APB2ENR.USART1EN, set when it starts, and the runtime's
+// flag with it): before, they would read nothing.
 
 #include "stm32f103_chip.h"
 
@@ -46,6 +46,8 @@ static volatile u8 head;
 static volatile u8 tail;
 static volatile u8 watched;
 static u8 bytes[BUFFER_SIZE];
+
+volatile u8 stm32_usart_started;
 
 // USART1's interrupt reaches the receiving through this, which its start puts in
 static void (*volatile receive_hook)(void);
@@ -75,6 +77,8 @@ static void start(u32 brr, u32 receive)
         RCC_APB2ENR |= RCC_APB2ENR_USART1EN_MASK;
         armv7m_unmask(mask);
     }
+
+    stm32_usart_started = 1;
 
     USART1_CR2 = 0;
     USART1_CR3 = 0;

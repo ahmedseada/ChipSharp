@@ -20,4 +20,8 @@ chipsharp flash bin\Release\net10.0\BluePillTimerBlink.dll -t bluepill
 
 `build` writes `chipsharp-output\bluepill\BluePillTimerBlink.elf` and says what it takes: **12.0 KB** of flash and **244 bytes** of SRAM, besides the heap's 12 KB. `flash` writes the .elf with probe-rs through an ST-LINK V2 (a clone will do) on the board's SWD header (`3.3`, `IO` to the ST-LINK's SWDIO, `CLK` to its SWCLK, `GND`), checks it, and resets the chip, which runs the program; [the Blue Pill's page](../../docs/targets/bluepill.md) says how to set the ST-LINK up.
 
+## In Renode
+
+The tests run it in Renode's STM32F103 (`BluePillRenodeTests`; [the Blue Pill in Renode](../../docs/targets/bluepill.md#the-blue-pill-in-renode)): the console says `uptime 1 s (Stopwatch), 1 s (DateTime), 2 toggles` each second, and the LED changes every 500 ms.
+
 **Not yet tried on a real board**: the Blue Pill support is built from ST's manuals, and no Blue Pill has run it yet.

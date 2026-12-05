@@ -23,4 +23,8 @@ chipsharp flash bin\Release\net10.0\BluePillButton.dll -t bluepill
 
 `build` writes `chipsharp-output\bluepill\BluePillButton.elf` and says what it takes: **4.0 KB** of flash and **52 bytes** of SRAM. `flash` writes the .elf with probe-rs through an ST-LINK V2 (a clone will do) on the board's SWD header (`3.3`, `IO` to the ST-LINK's SWDIO, `CLK` to its SWCLK, `GND`), checks it, and resets the chip, which runs the program; [the Blue Pill's page](../../docs/targets/bluepill.md) says how to set the ST-LINK up.
 
+## In Renode
+
+The tests run it in Renode's STM32F103 (`BluePillRenodeTests`; [the Blue Pill in Renode](../../docs/targets/bluepill.md#the-blue-pill-in-renode)): each time the test takes PB12 low, the LED changes within a few microseconds: the pin event, through EXTI line 12.
+
 **Not yet tried on a real board**: the Blue Pill support is built from ST's manuals, and no Blue Pill has run it yet.

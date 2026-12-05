@@ -14,9 +14,9 @@ ways, serial port 0 and the uart event, I2C1, SPI1, ADC1's ten inputs and its te
 The build writes the linked program, `Name.elf`, which `chipsharp flash` writes with probe-rs through an ST-LINK
 ([Flashing the Blue Pill](#flashing-the-blue-pill)).
 
-**Not yet tried on a real board.** Everything here is built from ST's manuals and has not run on a Blue Pill yet (the
-owner's, a Type-C Blue Pill with an ST-LINK V2 clone, is on order). What the chip does not do is in
-[The Blue Pill limits](#the-blue-pill-limits).
+**Not yet tried on a real board.** Everything here is built from ST's manuals and has run in Renode only
+([The Blue Pill in Renode](#the-blue-pill-in-renode)), not on a Blue Pill yet (the owner's, a Type-C Blue Pill with an
+ST-LINK V2 clone, is on order). What the chip does not do is in [The Blue Pill limits](#the-blue-pill-limits).
 
 ```powershell
 cd examples\bluepill-blink
@@ -58,6 +58,7 @@ flash 2.4 KB of 64 KB (3.7%), SRAM 52 bytes of 20 KB (stack 4 KB reserved)
 | [probe-rs](https://probe.rs) 0.32 | Only to flash a board: the portable `probe-rs-tools-x86_64-pc-windows-msvc.zip` from its releases, unpacked to `D:\Tools\probe-rs` (or anywhere: `CHIPSHARP_PROBE_RS` names it, or the PATH has it) |
 | An ST-LINK V2 (a clone will do) | probe-rs needs its firmware V2J26 or later (ST's [STSW-LINK007](https://www.st.com/en/development-tools/stsw-link007.html) updates a clone too) and, on Windows, ST's [STSW-LINK009](https://www.st.com/en/development-tools/stsw-link009.html) driver or WinUSB (with [Zadig](https://zadig.akeo.ie)). A WCH-LinkE works too, in its Arm mode (CMSIS-DAP: `wlink mode-switch --dap`) |
 | A USB-UART adapter | For the console: CP2102 (Silicon Labs' driver), CH340G (WCH's), PL2303 (Prolific's) |
+| [Renode](https://github.com/renode/renode/releases) 1.17.1 | Only for the tests that run the Blue Pill's programs: the portable `renode-1.17.1.windows-portable.zip` (not the setup.exe), unpacked to `D:\Tools\renode` (or `CHIPSHARP_RENODE`, or the PATH) |
 
 ## Flashing the Blue Pill
 
@@ -191,7 +192,10 @@ the FPU on at reset, VFP instructions for what the FPU does, compiler-rt for the
 ## What runs on the Blue Pill
 
 The whole language: the Blue Pill has a heap, so objects, strings made at run time, the collections and the garbage
-collector, as on the Pico. What has run is said in [The Blue Pill in Renode](#the-blue-pill-in-renode).
+collector, as on the Pico. In Renode, 17 of the conformance suite's 20 cases run and pass: the pins, their pulls and the
+pin event, the delays, the timer event, the clock, the console both ways, the serial port and its event, PWM, and a
+failure's stop and message; I2C, SPI and the analog input are built and linked but have nothing to run against there
+([The Blue Pill in Renode](#the-blue-pill-in-renode)).
 
 ## Examples for the Blue Pill
 
@@ -211,7 +215,38 @@ Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t bluepill` in their
 
 ## The Blue Pill in Renode
 
-ChipSharp has no simulator of its own for the STM32F103: the tests run its programs in Renode (see below).
+ChipSharp has no simulator of its own for the STM32F103: the tests run its programs in [Renode](https://renode.io)
+(Antmicro's emulator, MIT), whose STM32F103 platform (`platforms/cpus/stm32f103.repl`) has the Cortex-M3 with its NVIC
+and SysTick, USART1-5, GPIO A-G with AFIO and EXTI, TIM1-14, I2C1-2 and DMA; no SPI, no ADC, and the RCC only as tags.
+Renode is the portable release, `renode-1.17.1.windows-portable.zip` (its sha256 checked against the one the release
+publishes), unpacked to `D:\Tools\renode`; `CHIPSHARP_RENODE` names another, or the PATH has it. The tests that need it
+are skipped, saying why, without it.
+
+The adapter (`tests/ChipSharp.Tests/Renode`) runs Renode headless (`--disable-gui`) and drives its monitor over a socket
+(`-P`): the platform with ChipSharp's overlay over it, the .elf (`sysbus LoadELF`, VTOR at 0x08000000), USART1 on a
+server socket terminal (`emulation CreateServerSocketTerminal`, `connector Connect sysbus.usart1`) which the run reads,
+then the virtual time in steps (`emulation RunFor`) to each time the world acts: a pin driven from outside, bytes typed
+(the UART's `WriteChar`). Time is virtual and skips ahead while the core sleeps (`emulation SetAdvanceImmediately`). The
+pins are seen through Python hooks on the writes to the GPIO's registers (CRL, CRH, ODR, BSRR, BRR), which keep a model
+of each pin and write each change with its virtual time; a peripheral's edges (PWM) come from the pin's line; USART1's
+speed from BRR. Where the run stops says how the program ended: `chipsharp_halt` (it ended), the HardFault's handler
+after the failure stop's BKPT (it failed), anywhere else (the time ran out). What the overlay adds to Renode's platform:
+
+| What | Why |
+|---|---|
+| `RCC_CR` and `RCC_CFGR` tags answering HSERDY, PLLRDY and SWS = PLL | the start-up waits for them; the platform's own init (an SVD fetched over the network to name what it does not model) is replaced |
+| TIM1-TIM4 at 72 MHz, USART1 at 72 MHz | the platform's 10 MHz timers and 8 MHz UART would make TIM4's microseconds and USART1's baud rate wrong (Renode sends and receives at BRR's speed of its clock) |
+| The pulls | Renode's GPIO has none: the hooks drive an input nothing outside drives to its pull's level, as the pad's resistor would |
+
+| Runs in Renode | Does not |
+|---|---|
+| 17 of the conformance suite's cases: the pins, the pull-up and pull-down, the pin event, the delays, Every and After, the clock, `Console.Write` and `Console.Read`, the serial port and its event, PWM's frequency and pulses, a failure's stop and message | I2C against a device (the controller is there and answers an address nobody has with a NACK, as the LCD clock shows, but the platform has none of the suite's devices and says nothing of the bus), SPI and the ADC (not in the platform): built and linked only |
+| All eight examples: the blink, the button through the pin event, the timer blink, the serial prompt, the traffic light and its button, the classes' traffic light, the servo's pulses, the LCD clock with no LCD | A real board's timing to the cycle (Renode's instructions take no time of their own beyond its MIPS), the flash's wait states, the clones |
+
+Later chips add a machine (`RenodeMachine`: the platform, the overlay, the GPIO's model, the serial ports) and an
+adapter (`RenodeChipSimulator`): the STM32F411 on `stm32f412.repl` with its memory overridden, the nRF52840 on
+`nrf52840.repl`, the STM32H743 on `stm32h743.repl`. The GPIO model of the STM32F4 and H7 (`Stm32Gpio`: MODER, OTYPER,
+PUPDR, ODR, BSRR) is written already and has not run yet; the nRF52840's GPIO needs one of its own.
 
 ## The Blue Pill limits
 
@@ -223,4 +258,4 @@ ChipSharp has no simulator of its own for the STM32F103: the tests run its progr
 | USB | Not used: the console is USART1 through an adapter (USB CDC is a later step) |
 | Serial ports, buses | One of each: USART1, I2C1, SPI1 (USART2 and 3, I2C2 and SPI2 are not used) |
 | A crystal that does not start | The start-up waits for it, before the program |
-| **Not yet tried on a real board** | Everything; the clones (CKS32, GD32) too |
+| **Not yet tried on a real board** | Everything has run in Renode only; the clones (CKS32, GD32) not at all |

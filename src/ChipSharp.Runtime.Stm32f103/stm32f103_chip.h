@@ -92,7 +92,9 @@ __attribute__((noreturn)) void chipsharp_hardware_failure(const char *text, int 
 
 // ---- In stm32f103_usart.c ----------------------------------------------------------------------------------------------
 
-// USART1's clock (RCC_APB2ENR.USART1EN) is on once the console, Uart.Open or Console.Read has started it
-#define STM32_USART_STARTED() ((RCC_APB2ENR & RCC_APB2ENR_USART1EN_MASK) != 0)
+// USART1 runs (its clock on, RCC_APB2ENR.USART1EN, and set up) once the console, Uart.Open or Console.Read has started
+// it: the runtime's own flag, not RCC_APB2ENR read back, so that what it does depends on nothing but what it wrote
+extern volatile u8 stm32_usart_started;
+#define STM32_USART_STARTED() (stm32_usart_started != 0)
 
 #endif
