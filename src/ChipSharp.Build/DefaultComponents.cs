@@ -23,6 +23,7 @@ using ChipSharp.Runtime.Ch32v003;
 using ChipSharp.Runtime.Esp32;
 using ChipSharp.Runtime.Esp32c5;
 using ChipSharp.Runtime.Esp32s3;
+using ChipSharp.Runtime.Nrf52840;
 using ChipSharp.Runtime.Pdk14;
 using ChipSharp.Runtime.Pfs154;
 using ChipSharp.Runtime.Riscv32;
@@ -84,6 +85,7 @@ public static class DefaultComponents
             .Register(new Rp2040Runtime())          // runtime "rp2040": Raspberry Pi Pico
             .Register(new ArmV7MRuntime())          // runtime "armv7m": any Cortex-M3/M4/M7 chip (and M33)
             .Register(new Stm32f103Runtime())       // runtime "stm32f103": the Blue Pill's STM32F103C8, on "armv7m"
+            .Register(new Nrf52840Runtime())        // runtime "nrf52840": the nRF52840 SuperMini's nRF52840, on "armv7m"
             .Register(new AvrRuntime())             // runtime "avr": any AVR chip (ATmega328P: Arduino Uno)
             .Register(new Atmega328pRuntime())      // runtime "atmega328p": Arduino Uno, on the runtime "avr"
             .Register(new Atmega32u4Runtime())      // runtime "atmega32u4": the Pro Micro, on the runtime "avr"
@@ -128,7 +130,7 @@ public static class DefaultComponents
             .FirstOrDefault(format => string.Equals(format.Name, name, StringComparison.OrdinalIgnoreCase))?.Extension ?? name;
 
     private static ComponentRegistry RegisterFlashers(ComponentRegistry registry) => registry
-        .Register(new Uf2CopyFlasher())             // flasher "uf2-copy": the .uf2 onto the Pico's RPI-RP2 drive
+        .Register(new Uf2CopyFlasher())             // flasher "uf2-copy": the .uf2 onto the Pico's RPI-RP2 drive (or a nice!nano's NICENANO)
         .Register(new AvrdudeFlasher())             // flasher "avrdude": the .hex through an Arduino's USB port
         .Register(new EasyPdkProgFlasher())         // flasher "easypdkprog": the .hex into a PFS154 in the Easy PDK programmer
         .Register(new Stm8FlashFlasher())           // flasher "stm8flash": the .hex into an STM8 through an ST-LINK's SWIM

@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The runtime of nRF52840 programs (the nRF52840 SuperMini): Nordic's start-up workarounds, the 32 MHz crystal, the
+       microseconds and the alarm on TIMER1, pins and their pulls, the pin event (GPIOTE), UARTE0's console and serial
+       port and the uart event, TWIM0, SPIM2, the SAADC and TEMP, and PWM on PWM0-PWM3; on top of the ARMv7-M runtime
+       (armv7m) -->
+  <ItemGroup>
+    <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
+    <ProjectReference Include="..\ChipSharp.Runtime.ArmV7M\ChipSharp.Runtime.ArmV7M.csproj" />
+    <!-- EmbeddedText, which the ARMv6-M runtime ships and the others share -->
+    <ProjectReference Include="..\ChipSharp.Runtime.ArmV6M\ChipSharp.Runtime.ArmV6M.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="nrf52840_chip.h" LogicalName="nrf52840_chip.h" />
+    <EmbeddedResource Include="nrf52840_runtime.c" LogicalName="nrf52840_runtime.c" />
+    <EmbeddedResource Include="nrf52840_pins.c" LogicalName="nrf52840_pins.c" />
+    <EmbeddedResource Include="nrf52840_uarte.c" LogicalName="nrf52840_uarte.c" />
+    <EmbeddedResource Include="nrf52840_twim.c" LogicalName="nrf52840_twim.c" />
+    <EmbeddedResource Include="nrf52840_spim.c" LogicalName="nrf52840_spim.c" />
+    <EmbeddedResource Include="nrf52840_saadc.c" LogicalName="nrf52840_saadc.c" />
+    <EmbeddedResource Include="nrf52840_pwm.c" LogicalName="nrf52840_pwm.c" />
+    <!-- Console.Write and Console.WriteLine, and float and double as text, shared with the other runtimes -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_console.c" LogicalName="chipsharp_console.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_float_text.c" LogicalName="chipsharp_float_text.c" />
+    <!-- the chip's registers, interrupts and pins, as ChipSharp.Chips writes them from Nordic's SVD and
+         chips/nrf52840.json -->
+    <EmbeddedResource Include="..\ChipSharp.Chips\Generated\nrf52840_registers.h" LogicalName="nrf52840_registers.h" />
+    <EmbeddedResource Include="..\ChipSharp.Chips\Generated\nrf52840_interrupts.h" LogicalName="nrf52840_interrupts.h" />
+    <EmbeddedResource Include="..\ChipSharp.Chips\Generated\nrf52840_pins.h" LogicalName="nrf52840_pins.h" />
+  </ItemGroup>
+</Project>

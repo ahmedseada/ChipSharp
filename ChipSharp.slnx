@@ -51,6 +51,14 @@
     <Project Path="examples/nano-servo/NanoServo.csproj" />
     <Project Path="examples/nano-timer-blink/NanoTimerBlink.csproj" />
     <Project Path="examples/nano-traffic-light/NanoTrafficLight.csproj" />
+    <Project Path="examples/nrf52840-blink/Nrf52840Blink.csproj" />
+    <Project Path="examples/nrf52840-button/Nrf52840Button.csproj" />
+    <Project Path="examples/nrf52840-classes/Nrf52840Classes.csproj" />
+    <Project Path="examples/nrf52840-lcd-clock/Nrf52840LcdClock.csproj" />
+    <Project Path="examples/nrf52840-serial/Nrf52840Serial.csproj" />
+    <Project Path="examples/nrf52840-servo/Nrf52840Servo.csproj" />
+    <Project Path="examples/nrf52840-timer-blink/Nrf52840TimerBlink.csproj" />
+    <Project Path="examples/nrf52840-traffic-light/Nrf52840TrafficLight.csproj" />
     <Project Path="examples/promicro-blink/ProMicroBlink.csproj" />
     <Project Path="examples/promicro-button/ProMicroButton.csproj" />
     <Project Path="examples/promicro-serial/ProMicroSerial.csproj" />
@@ -114,6 +122,7 @@
     <Project Path="src/ChipSharp.Runtime.Esp32c5/ChipSharp.Runtime.Esp32c5.csproj" />
     <Project Path="src/ChipSharp.Runtime.Esp32s3/ChipSharp.Runtime.Esp32s3.csproj" />
     <Project Path="src/ChipSharp.Runtime.Espressif/ChipSharp.Runtime.Espressif.csproj" />
+    <Project Path="src/ChipSharp.Runtime.Nrf52840/ChipSharp.Runtime.Nrf52840.csproj" />
     <Project Path="src/ChipSharp.Runtime.Pdk14/ChipSharp.Runtime.Pdk14.csproj" />
     <Project Path="src/ChipSharp.Runtime.Pfs154/ChipSharp.Runtime.Pfs154.csproj" />
     <Project Path="src/ChipSharp.Runtime.Riscv32/ChipSharp.Runtime.Riscv32.csproj" />
