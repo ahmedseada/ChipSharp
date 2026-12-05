@@ -50,7 +50,8 @@ public sealed class EsptoolFlasherTests : IDisposable
 
         var registry = DefaultComponents.CreateFlasherRegistry();
         Assert.IsType<EsptoolFlasher>(registry.Get<IFlasher>("esptool"));
-        Assert.Equal(["avrdude", "easypdkprog", "esptool", "minichlink", "probe-rs", "stm8flash", "uf2-copy", "wlink"],
+        Assert.Equal(["avrdude", "easypdkprog", "esptool", "micronucleus", "minichlink", "probe-rs", "stm8flash", "uf2-copy",
+            "wlink"],
             registry.Names<IFlasher>());
     }
 

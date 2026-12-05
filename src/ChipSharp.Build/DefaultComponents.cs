@@ -7,6 +7,7 @@ using ChipSharp.Flasher.Avrdude;
 using ChipSharp.Flasher.EasyPdkProg;
 using ChipSharp.Flasher.ProbeRs;
 using ChipSharp.Flasher.Esptool;
+using ChipSharp.Flasher.Micronucleus;
 using ChipSharp.Flasher.Stm8Flash;
 using ChipSharp.Flasher.Uf2Copy;
 using ChipSharp.Flasher.WchLink;
@@ -18,6 +19,7 @@ using ChipSharp.Runtime.ArmV6M;
 using ChipSharp.Runtime.ArmV7M;
 using ChipSharp.Runtime.Atmega328p;
 using ChipSharp.Runtime.Atmega32u4;
+using ChipSharp.Runtime.Attiny85;
 using ChipSharp.Runtime.Avr;
 using ChipSharp.Runtime.Ch32v003;
 using ChipSharp.Runtime.Esp32;
@@ -88,6 +90,7 @@ public static class DefaultComponents
             .Register(new AvrRuntime())             // runtime "avr": any AVR chip (ATmega328P: Arduino Uno)
             .Register(new Atmega328pRuntime())      // runtime "atmega328p": Arduino Uno, on the runtime "avr"
             .Register(new Atmega32u4Runtime())      // runtime "atmega32u4": the Pro Micro, on the runtime "avr"
+            .Register(new Attiny85Runtime())        // runtime "attiny85": the ATtiny85 and the Digispark, on the runtime "avr"
             .Register(new Riscv32Runtime())         // runtime "riscv32": any 32-bit RISC-V chip (RV32, machine mode)
             .Register(new Esp32c5Runtime())         // runtime "esp32c5": the ESP32-C5-DevKitC-1, on the runtime "riscv32"
             .Register(Riscv32Runtime.Embedded())    // runtime "riscv32e": any RV32E chip (16 registers, no M)
@@ -134,6 +137,7 @@ public static class DefaultComponents
     private static ComponentRegistry RegisterFlashers(ComponentRegistry registry) => registry
         .Register(new Uf2CopyFlasher())             // flasher "uf2-copy": the .uf2 onto the Pico's RPI-RP2 drive
         .Register(new AvrdudeFlasher())             // flasher "avrdude": the .hex through an Arduino's USB port
+        .Register(new MicronucleusFlasher())        // flasher "micronucleus": the .hex into a Digispark through its bootloader
         .Register(new EasyPdkProgFlasher())         // flasher "easypdkprog": the .hex into a PFS154 in the Easy PDK programmer
         .Register(new Stm8FlashFlasher())           // flasher "stm8flash": the .hex into an STM8 through an ST-LINK's SWIM
         .Register(new EsptoolFlasher())             // flasher "esptool": the .bin into an ESP32 board through its USB port

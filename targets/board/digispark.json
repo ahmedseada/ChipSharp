@@ -1,0 +1,54 @@
+{
+  // Digispark (Digistump's, and its many clones): an ATtiny85 soldered on a board with a USB plug (micro-USB on the clones
+  // this file is written for), a 5 V regulator and the micronucleus bootloader, which takes the program over USB. Also
+  // the "pluggable" boards with a DIP-8 socket in place of the chip, with an ATtiny85 that has micronucleus. Not yet tried
+  // on a real board: everything here is built and checked on the PC only.
+  //
+  // The clock: 16.5 MHz. The fuses (micronucleus's t85_default, firmware/configuration/t85_default/Makefile.inc: low
+  // 0xE1, high 0xDD, extended 0xFE) pick the PLL's 64 MHz divided by four, 16 MHz from the factory calibration (CKSEL
+  // 0001, DS 6.2.2); micronucleus tunes OSCCAL to the USB's frames for V-USB's 16.5 MHz (F_CPU = 16500000), saves that
+  // value in flash and loads it again after every reset (bootloaderconfig.h: OSCCAL_SAVE_CALIB 1), and leaves it for the
+  // program (OSCCAL_RESTORE_DEFAULT 0): "This value will be reloaded after reset and will also be used for the user
+  // program". The runtime never writes OSCCAL. Digistump's Arduino core builds for the same 16.5 MHz (boards.txt:
+  // digispark-tiny.build.f_cpu=16500000L).
+  //
+  // The pins, Digistump's P0-P5, are PB0-PB5: P0 (SDA, MOSI, DI), P1 (the LED on the Model A, MISO, DO, OC1A), P2 (SCL,
+  // SCK, INT0, ADC1), P3 (USB D-, with a 1.5 kOhm pull-up and a 3.6 V zener; ADC3), P4 (USB D+, with a zener; OC1B,
+  // ADC2), P5 (the reset, with micronucleus's high fuse 0xDD: no I/O pin). micronucleus's bootloaderconfig.h:
+  // USB_CFG_DMINUS_BIT 3, USB_CFG_DPLUS_BIT 4. P3 and P4 work as pins once the program runs, but the USB parts load them
+  // (P3 reads high through its pull-up), so the examples stay off them. The LED is on P1 on the Model A, the common one
+  // (Digistump's Start example: "LED on Model A"), on P0 on the Model B.
+  //
+  // micronucleus runs for some 6 s after the board is plugged in (AUTO_EXIT_MS 6000), and starts the program unless the
+  // PC sends one. It takes 1.5 KB at the end of the flash; the program has 6012 bytes (Digistump's boards.txt:
+  // digispark-tiny.upload.maximum_size=6012, which fits every micronucleus version's).
+  "name": "digispark",
+  "inherits": "attiny85",
+  // the board as the runtime's messages name it ("on the Digispark it is pin 0 (P0)")
+  "boardName": "Digispark",
+  "clockHz": 16500000,
+  "memory": {
+    // the program may use the flash up to the bootloader: 6012 bytes of the chip's 8 KB
+    "flash": { "size": "6012" }
+  },
+  "pins": {
+    "LED": 1                      // P1 (PB1) on the Model A, lit when high
+  },
+  // the pins' names on the Digispark, by number: Digistump's
+  "pinNames": ["P0", "P1", "P2", "P3", "P4", "P5"],
+  // the console: sent on P0, off the USB pins (P3, P4), the LED (P1) and P2's analog input, at 115200 baud, 8N1, each
+  // bit 143 cycles of 16.5 MHz (115385 baud, 0.2% fast). Read it with a USB-UART adapter: its RX on P0, GND to GND
+  "consoleTx": { "pin": 0, "baud": 115200 },
+  "pwm": {
+    // 16.5 MHz / (N * (OCR1C + 1)): N 1 to 16384, OCR1C + 1 from 16 to 256
+    "frequency": [4, 1031250]
+  },
+  "spi": {
+    "frequency": [1000, 1000000]
+  },
+  // chipsharp flash -t digispark: micronucleus, the bootloader's own tool: it waits for the board to be plugged in (60 s
+  // at most), writes the program and starts it (--run). On Windows the bootloader needs the libusb driver (Digistump's
+  // driver package, or Zadig)
+  "flasher": "micronucleus",
+  "micronucleus": { "timeout": 60 }
+}

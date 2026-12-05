@@ -36,6 +36,7 @@
     { "paths": ["src/ChipSharp.Runtime.ArmV7M/**", "src/ChipSharp.Runtime.Stm32f103/**"], "tests": ["stm32f103:", "bluepill"] },
     { "paths": ["src/ChipSharp.Runtime.Atmega328p/**", "src/ChipSharp.Runtime.Avr/**"], "tests": ["avr", "uno", "nano", "measurements:"] },
     { "paths": ["src/ChipSharp.Runtime.Atmega32u4/**"], "tests": ["promicro", "atmega32u4"] },
+    { "paths": ["src/ChipSharp.Runtime.Attiny85/**"], "tests": ["attiny85", "digispark"] },
     { "paths": ["src/ChipSharp.Runtime.Pfs154/**", "src/ChipSharp.Runtime.Pdk14/**"], "tests": ["padauk", "pfs154", "pdk14", "measurements:"] },
     { "paths": ["src/ChipSharp.Runtime.Stm8/**", "src/ChipSharp.Runtime.Stm8s103/**"], "tests": ["stm8", "measurements:"] },
     { "paths": ["src/ChipSharp.Runtime.Esp32c5/**"], "tests": ["esp32c5", "measurements:"] },
@@ -94,6 +95,7 @@
     { "paths": ["src/ChipSharp.Flasher.Shared/**"], "tests": ["flash:", "esptool", "live:"] },
     { "paths": ["src/ChipSharp.Flasher.Avrdude/**"], "tests": ["flash:", "avrdude", "live:"] },
     { "paths": ["src/ChipSharp.Flasher.EasyPdkProg/**"], "tests": ["flash:", "easypdkprog", "padauk:"] },
+    { "paths": ["src/ChipSharp.Flasher.Micronucleus/**"], "tests": ["flash:", "micronucleus", "digispark"] },
     { "paths": ["src/ChipSharp.Flasher.Esptool/**"], "tests": ["flash:", "esptool", "esp32c5:", "espimages:", "live:", "esp8266"] },
     { "paths": ["src/ChipSharp.Flasher.Stm8Flash/**"], "tests": ["flash:", "stm8flash"] },
     { "paths": ["src/ChipSharp.Flasher.Uf2Copy/**"], "tests": ["flash:", "uf2"] },
@@ -113,6 +115,10 @@
     // the Pro Micro's chip and board: their own tests, and the list of the boards with a flasher
     { "paths": ["targets/chip/atmega32u4.json", "targets/board/promicro.json"], "tests": ["promicro", "atmega32u4", "targets:",
         "CaterinaPortsTests", "Flash_needs_a_board_whose_target_names_a_flasher"] },
+    // the ATtiny85 and the Digispark: their own tests, the flashers' (ISP, micronucleus), the list of the boards with a
+    // flasher
+    { "paths": ["targets/chip/attiny85.json", "targets/board/digispark.json"], "tests": ["attiny85", "digispark", "targets:",
+        "AvrdudeIspTests", "MicronucleusFlasherTests", "Flash_needs_a_board_whose_target_names_a_flasher"] },
     // the Nano's boards: their tests everywhere (the Nano's own, its conformance and backend cases, its flasher's), and
     // the lists of the boards with a flasher and with the live loader
     { "paths": ["targets/board/nano.json", "targets/board/nano-old-bootloader.json"], "tests": ["nano", "targets:",
@@ -158,6 +164,7 @@
     { "paths": ["examples/uno-*/**"], "tests": ["UnoExampleTests", "NanoExampleTests"] },
     { "paths": ["examples/nano-*/**"], "tests": ["NanoExampleTests"] },
     { "paths": ["examples/promicro-*/**"], "tests": ["ProMicroExampleTests"] },
+    { "paths": ["examples/attiny85-*/**", "examples/digispark-*/**"], "tests": ["Attiny85ExampleTests"] },
     { "paths": ["examples/pfs154-*/**"], "tests": ["Pfs154ExampleTests"] },
     { "paths": ["examples/stm8-*/**"], "tests": ["Stm8ExampleTests"] },
     { "paths": ["examples/esp32c5-*/**"], "tests": ["Esp32c5ExampleTests"] },

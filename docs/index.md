@@ -12,6 +12,7 @@ What ChipSharp is, the status of each chip and the quick start are in the [READM
 - [Arduino Uno](targets/uno.md) (`uno`): setting up, build, simulate and flash, the pins, timers, clock and buses, what runs, limits, how it works on an AVR, examples
 - [Arduino Nano](targets/nano.md) (`nano`, `nano-old-bootloader`): what differs from the Uno, the two bootloaders, examples, limits
 - [ATmega32U4](targets/atmega32u4.md) (`promicro`): the Pro Micro, its USB console and 1200-baud reset, pins, the simulator's USB model, limits
+- [ATtiny85](targets/attiny85.md) (`attiny85`, `digispark`): the chip on its own through an Uno as ISP and the Digispark through micronucleus, the fuses and burning micronucleus, the console sent bit by bit, pins, the simulator's model, limits
 - [PFS154 and STM8S103 (through C and SDCC)](targets/pfs154-stm8s103.md): what the two chips share: the C code generator, SDCC, floats, limits, flashing
 - [PFS154](targets/pfs154.md) (`pfs154-bare`): the runtime and the examples
 - [STM8S103](targets/stm8s103.md) (`stm8s103-board`): the board and the examples

@@ -1,0 +1,114 @@
+{
+  // Microchip ATtiny85: AVR (avr25: no MUL, no JMP or CALL), 8 KB flash, 512 bytes of RAM, 512 bytes of EEPROM, six pins
+  // on port B (PB0-PB5, PB5 the reset), two 8-bit timers, a USI, a 10-bit ADC; no UART. The facts below come from
+  // Microchip's (Atmel's) datasheet "ATtiny25/45/85", Atmel-2586Q-AVR-08/2013 (DS), the chapters named where each is used,
+  // and avr-libc's iotn85.h and iotnx5.h, which have the same addresses, vector numbers and fuses. Not yet tried on a
+  // real chip: everything here is built and checked on the PC only.
+  //
+  // This file is also the board "attiny85": the chip on its own (a DIP-8 on a breadboard), at 8 MHz from its internal RC
+  // oscillator, flashed through ISP by an Arduino Uno running Arduino's ArduinoISP sketch. The Digispark is its board
+  // file (digispark.json: 16.5 MHz, micronucleus).
+  //
+  // Memory (DS 5.1-5.3; iotn85.h: FLASHEND 0x1fff, RAMSTART 0x60, RAMEND 0x25f, E2END 0x1ff): flash 8 KB, SRAM 512 bytes
+  // at data addresses 0x60-0x25f, EEPROM 512 bytes. The signature is 1E 93 0B (avrdude's "t85", "ATtiny85").
+  "name": "attiny85",
+  "inherits": "avr",
+  // the board as the runtime's messages name it ("on the ATtiny85 it is pin 3 (PB3)")
+  "boardName": "ATtiny85",
+  // the internal RC oscillator's 8 MHz (CKSEL 0010, DS 6.2.3). A new chip runs at 1 MHz (DS 6.2.7: CKSEL 0010, SUT 10 and
+  // CKDIV8 programmed, low fuse 0x62); the runtime sets the clock prescaler to 1 at start-up (CLKPR, DS 6.5.2), so the
+  // program runs at 8 MHz either way, and docs/targets/attiny85.md has the avrdude line that writes the low fuse 0xE2
+  // (CKDIV8 unprogrammed) once, for 8 MHz from reset on. The factory calibration is 10% at most (DS Table 21-2)
+  "clockHz": 8000000,
+  // the AVR runtime and this chip's (src/ChipSharp.Runtime.Attiny85): pins by their bit of port B (0-4 are PB0-PB4; PB5 is
+  // the reset and stays one), Timer0 for the clock, the delays and the timer event (its compare A), Timer1 for the PWM
+  // outputs (PB1, PB4), INT0 (PB2) and PCINT0 for the pin event, the USI for I2C and SPI, the ADC, the console sent bit by
+  // bit on a pin ("consoleTx"). Native only: no interpreter (no "vm"), no live loader
+  "runtime": "attiny85",
+  "mmcu": "attiny85",             // the microcontroller, as avr-gcc and clang name it (-mmcu; with Zig, -mcpu too)
+  "vectors": 15,                  // the entries of the interrupt vector table, reset included (DS Table 9-1: 1 to 15)
+  "memory": {
+    "flash": { "origin": "0x0", "size": "8K" },
+    // RAM's data addresses: 0x00-0x1f are the 32 registers, 0x20-0x5f the I/O registers, RAM follows, 512 bytes
+    "ram":   { "origin": "0x60", "size": "512" }
+  },
+  "link": {
+    "stack": "256"                // of the 512 bytes of RAM, the stack's, at its end (SP starts at 0x25f, RAMEND)
+  },
+  "interrupts": {
+    // the events an [Interrupt] method can handle. Not the chip's vectors (1-14, avr-libc's __vector_<n>): the runtime's
+    // handlers of those (attiny85_interrupts.S) find out whether the event happened, then call the method's entry, an
+    // ordinary function, chipsharp_isr_irq<n> by the numbers here, past the vector table (as the Uno's)
+    "pin": { "irq": 15 },         // INT0 (PB2), the pin changes of port B (PCINT0: every other pin)
+    "timer": { "irq": 16 }        // Timer0's compare A, at the times Every and After give
+  },
+  "capabilities": {
+    "heap": false,                // 512 bytes of RAM: structs, static fields and stack arrays, no objects
+    "pullDown": false,            // pull-ups only (PORTB on an input): chipsharp check refuses Pull.Down
+    "console": true,              // Console.Write and Console.WriteLine: 8N1 sent bit by bit on "consoleTx"'s pin
+    // no Console.Read: the chip has no UART, and receiving bit by bit at 115200 baud would need a start bit's edge seen
+    // within half a bit (4 microseconds) of its coming, which Timer0's interrupt (the clock's) can delay longer at 8 MHz
+    "consoleInput": false,
+    "uart": 0,                    // no UART: chipsharp check refuses ChipSharp.Hardware.Uart
+    // analog inputs for Adc: PB2 (ADC1), PB3 (ADC3) and PB4 (ADC2), 0 to 1023 against Vcc (5 V), and the temperature
+    // sensor (ADC4, against the internal 1.1 V). ADC0 is PB5, the reset: never read here
+    "adc": 3,
+    "adcTemperature": true,
+    "pwm": 2,                     // PWM outputs: PB1 and PB4 (Timer1's OC1A and OC1B, at one frequency)
+    "i2c": true,                  // ChipSharp.Hardware.I2c: the USI's two-wire mode, bus 0 on PB0 (SDA) and PB2 (SCL)
+    "spi": true,                  // ChipSharp.Hardware.Spi: the USI's three-wire mode, bus 0 on PB2 (SCK), PB1 (DO), PB0 (DI)
+    "clock": true,                // a clock for DateTime.Now and Stopwatch: Timer0's count, and its rounds
+    "wifi": false,                // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
+    "pulseIn": true               // Pin.PulseIn: PINB and Timer0's count, polled
+  },
+  "pinFunctions": {
+    // the pins each peripheral can use, by their bit of port B: 0 PB0 (DIP pin 5: MOSI, DI, SDA, OC0A, AIN0), 1 PB1 (pin
+    // 6: MISO, DO, OC0B, OC1A), 2 PB2 (pin 7: SCK, USCK, SCL, INT0, ADC1), 3 PB3 (pin 2: ADC3, XTAL1), 4 PB4 (pin 3: OC1B,
+    // ADC2, XTAL2) (DS 1, 10.3.1). PB5 (pin 1) is the reset: with RSTDISBL unprogrammed, as it must stay for ISP, it is no
+    // I/O pin, so never one here
+    "pin": [0, 1, 2, 3, 4],
+    // INT0 on PB2 (DS 9.2), the pin change interrupt on every other pin (PCINT0-4, DS 9.3)
+    "pinEvent": [0, 1, 2, 3, 4],
+    // the ADC's single-ended inputs by pin (DS Table 17-4): PB2 ADC1, PB3 ADC3, PB4 ADC2
+    "adc": [2, 3, 4],
+    // Timer1's compare outputs in PWM mode (DS 12.2.2): OC1A on PB1, OC1B on PB4. Timer0's (OC0A PB0, OC0B PB1) are no
+    // PWM outputs here: Timer0 is the clock's
+    "pwm": [1, 4]
+  },
+  // the pins' names, by number, for chipsharp check's messages ("pin 3 (PB3)") and the runtime's
+  "pinNames": ["PB0", "PB1", "PB2", "PB3", "PB4", "PB5"],
+  // the console: sent on PB3 (DIP pin 2), free of the ISP lines (PB0-PB2, PB5) and of the PWM outputs, at 115200 baud,
+  // 8N1, each bit timed by the instructions (69 cycles of 8 MHz: 115942 baud, 0.6% fast), interrupts off for a byte
+  // (87 us). The pin is the console's once the program writes to it. Read it with a USB-UART adapter (its RX on PB3, GND
+  // to GND)
+  "consoleTx": { "pin": 3, "baud": 115200 },
+  "pwm": {
+    // the frequencies Timer1 makes (attiny85_pwm.c): 8 MHz / (N * (OCR1C + 1)), N 1 to 16384, OCR1C + 1 at most 256 and at
+    // least 16 (16 steps of duty); chipsharp check refuses a constant outside
+    "frequency": [2, 500000],
+    // Timer1 runs at one frequency, its two outputs': chipsharp check refuses PB1 and PB4 at different frequencies
+    // (constants, in a program that never calls Pwm.Stop)
+    "timers": [
+      { "name": "Timer1", "pins": [1, 4] }
+    ]
+  },
+  // the buses, through the USI (DS 15), as rp2040.json gives them: the clocks, lowest and highest, in hertz, and the pins
+  // of bus 0. The USI shifts the bits; the clock is the runtime's, timed by the instructions, at or below the frequency
+  // asked for. I2C (two-wire mode, as Atmel's application note AVR310): SDA PB0, SCL PB2. SPI (three-wire mode, as AVR319,
+  // modes 0 and 1): USCK PB2, DO PB1, DI PB0. The two share the USI, PB0 and PB2: one of them at a time
+  "i2c": {
+    "frequency": [1000, 400000],
+    "buses": [ { "sda": [0], "scl": [2] } ]
+  },
+  "spi": {
+    "frequency": [1000, 500000],
+    "buses": [ { "sck": [2], "tx": [1], "rx": [0] } ]
+  },
+  // chipsharp flash -t attiny85: avrdude through an Arduino Uno running Arduino's ArduinoISP sketch (STK500 version 1,
+  // "stk500v1", at 19200 baud: the sketch's BAUDRATE), wired to the chip's RESET, MOSI, MISO and SCK (the Uno's D10, D11,
+  // D12, D13), with a 10 uF capacitor from the Uno's RESET to GND, so that opening its port does not reset it. "isp": the
+  // flash is erased first (no -D) and the port must be given (--port): ChipSharp never guesses which serial port is the
+  // programmer. The fuses are never written: docs/targets/attiny85.md has the avrdude lines
+  "flasher": "avrdude",
+  "avrdude": { "programmer": "stk500v1", "baud": 19200, "isp": true }
+}
