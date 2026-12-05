@@ -10,10 +10,14 @@
 //                                          stuck     a device that holds the clock low for ever once addressed
 //                                          ds1307[@<date>]  a real-time clock (ds1307.mjs), from the PC's time, or
 //                                                    from a date (2026-11-27T18:00:00), or halted (@halted)
+//                                          as5600[@<raw angle>|@none|@weak|@strong]  a magnetic angle sensor
+//                                                    (as5600.mjs)
 //     --spi <bus>=<device>[@<pin>]       a device on SPI0 or SPI1:
 //                                          74hc595@<latch pin>   a shift register (shift-register.mjs)
 //                                          loopback[@<chip select pin>]   RX wired to TX; with a pin, only while
 //                                          the program holds that pin low
+//                                          w25q16|w25q32|w25q64|w25q128@<chip select pin>[=<file>]   a serial NOR
+//                                          flash (w25q.mjs), its bytes from the file and back to it at the end
 //
 // Every I2C address without a device leaves the controller without an answer (a NACK), as an empty bus does. What
 // the buses do is printed, like the pin changes, each line with its time:
@@ -25,6 +29,7 @@
 //     I2C0 0x68 write 6b 00 (refused)    the device refused a byte
 //     SPI0 mode 0, 992063 Hz             the mode and clock the program set, when a transfer first uses them
 //     SPI0 74HC595 Q3 high               a shift register's output changed (its latch went high)
+//     SPI0 W25Q32 erase sector 0x001000  a flash's erase, program or status write (w25q.mjs lists them all)
 //     LCD 0x27: |count 12        |       a row of an LCD, each row on a line, when what it shows changes and settles
 //     LCD 0x27 backlight on              (lcd1602.mjs lists them all)
 
@@ -97,7 +102,8 @@ function attachSpi(mcu, bus, devices, log) {
 }
 
 // Puts the devices the options name on their buses; log prints a line with the simulated time. Returns what to call
-// when the run ends: the devices print what they have not printed yet (an LCD that has not settled).
+// when the run ends: the devices print what they have not printed yet (an LCD that has not settled), a flash writes its
+// file.
 export function attachBuses(mcu, options, log) {
   const all = [];
   for (const bus of BUSES) {
@@ -111,7 +117,8 @@ export function attachBuses(mcu, options, log) {
           latched();
         }
       });
-    });
+    }, mcu.clock);
+    all.push(...spiDevices.map(({ device }) => device));
     attachSpi(mcu, bus, spiDevices, log);
   }
 

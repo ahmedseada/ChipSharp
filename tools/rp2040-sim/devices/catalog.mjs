@@ -11,20 +11,27 @@
 //                                          stuck     a device that holds the clock low for ever once addressed
 //                                          ds1307[@<date>]  a real-time clock (ds1307.mjs), from the PC's time, or
 //                                                    from a date (2026-11-27T18:00:00), or halted (@halted)
+//                                          as5600[@<raw angle>|@none|@weak|@strong]  a magnetic angle sensor
+//                                                    (as5600.mjs): its magnet still at a raw angle (0 to 4095), or
+//                                                    missing, too weak, too strong
 //     --spi <bus>=<device>[@<pin>]       a device on an SPI bus:
 //                                          74hc595@<latch pin>   a shift register (shift-register.mjs)
 //                                          loopback[@<chip select pin>]   RX wired to TX; with a pin, only while
 //                                          the program holds that pin low
+//                                          w25q16|w25q32|w25q64|w25q128@<chip select pin>[=<file>]   a serial NOR
+//                                          flash (w25q.mjs), its bytes from the file and back to it at the end
 //
 // Every I2C address without a device leaves the controller without an answer (a NACK), as an empty bus does. A device
 // is made with the simulation's clock ({ nanos, createAlarm(callback) }, whose alarms schedule(nanos) and cancel(), as
 // rp2040js's clock has them) and the log, which prints a line with the simulated time.
 
+import { As5600, parseMagnet } from './as5600.mjs';
 import { Bmp280 } from './bmp280.mjs';
 import { Ds1307, parseStart } from './ds1307.mjs';
 import { Lcd } from './lcd1602.mjs';
 import { Mpu6050 } from './mpu6050.mjs';
 import { Loopback, ShiftRegister } from './shift-register.mjs';
+import { W25q, W25Q_DEVICES } from './w25q.mjs';
 
 // A device that answers its address, then never lets the clock go: every transfer on its bus waits for it from then on.
 class Stuck {
@@ -35,7 +42,7 @@ class Stuck {
 }
 
 // Each device made for its address, with the simulation's clock and the log (the LCDs print what they show), and
-// what the option says after '@' (the DS1307's date).
+// what the option says after '@' (the DS1307's date, the AS5600's magnet).
 const I2C_DEVICES = {
   mpu6050: () => new Mpu6050(),
   bmp280: () => new Bmp280(),
@@ -43,13 +50,20 @@ const I2C_DEVICES = {
   lcd2004: (address, clock, log) => new Lcd(address, 20, 4, clock, log),
   stuck: () => new Stuck(),
   ds1307: (address, clock, log, at) => new Ds1307(address, clock, log, at),
+  as5600: (address, clock, log, at) => new As5600(address, log, at),
+};
+
+// What may follow '@' for each device that takes it: true when the text is one of them.
+const I2C_AT = {
+  ds1307: (text) => parseStart(text) !== null,
+  as5600: (text) => parseMagnet(text) !== null,
 };
 
 // The usage of the two options, for a chip with the buses given (e.g. [0, 1]).
 export function busUsage(buses) {
   const bus = buses.length === 1 ? `${buses[0]}` : '<bus>';
-  return `[--i2c ${bus}:<address>=<mpu6050|bmp280|lcd1602|lcd2004|stuck|ds1307[@<date>]>]... ` +
-    `[--spi ${bus}=<74hc595@<pin>|loopback[@<pin>]>]...`;
+  return `[--i2c ${bus}:<address>=<mpu6050|bmp280|lcd1602|lcd2004|stuck|ds1307[@<date>]|as5600[@<angle>]>]... ` +
+    `[--spi ${bus}=<74hc595@<pin>|loopback[@<pin>]|w25q16..w25q128@<pin>[=<file>]>]...`;
 }
 
 // "0 or 1", or "0".
@@ -68,27 +82,29 @@ export function parseI2cOption(value, buses) {
       `(${Object.keys(I2C_DEVICES).join(', ')}), e.g. ${buses[0]}:0x68=mpu6050, not '${value}'.` };
   }
 
-  if (match[4] !== undefined && (match[3] !== 'ds1307' || parseStart(match[4]) === null)) {
-    return { error: `--i2c takes a date after '@' only for a ds1307, from 2000 to 2099 (2026-11-27T18:00:00, or ` +
-      `halted), not '${value}'.` };
+  if (match[4] !== undefined && !(I2C_AT[match[3]]?.(match[4]) ?? false)) {
+    return { error: `--i2c takes after '@' a date for a ds1307, from 2000 to 2099 (2026-11-27T18:00:00, or halted), ` +
+      `or a magnet for an as5600 (a raw angle from 0 to 4095, none, weak or strong), not '${value}'.` };
   }
 
   return { kind: 'i2c', bus: Number(match[1]), address, device: match[3], at: match[4] ?? null };
 }
 
-// The device an --spi value names, e.g. "0=74hc595@17", for a chip with the SPI buses given; pinOf(text) is the chip's
-// pin a name or number stands for (null when it has none), example a pin as the chip names it. { error } when the value
-// is not valid.
+// The device an --spi value names, e.g. "0=74hc595@17" or "0=w25q32@17=flash.bin", for a chip with the SPI buses
+// given; pinOf(text) is the chip's pin a name or number stands for (null when it has none), example a pin as the chip
+// names it. { error } when the value is not valid.
 export function parseSpiOption(value, buses, pinOf, example) {
-  const match = /^(\d+)=(74hc595|loopback)(?:@([A-Za-z]*\d+))?$/.exec(value);
+  const match = /^(\d+)=(74hc595|loopback|w25q16|w25q32|w25q64|w25q128)(?:@([A-Za-z]*\d+))?(?:=(.+))?$/.exec(value);
   const pin = match === null || match[3] === undefined ? null : pinOf(match[3]);
+  const flash = match !== null && match[2] in W25Q_DEVICES;
   if (match === null || !buses.includes(Number(match[1])) || (match[3] !== undefined && pin === null) ||
-      (match[2] === '74hc595' && pin === null)) {
-    return { error: `--spi takes a bus (${busList(buses)}) and a device: 74hc595@<its latch pin> or loopback, maybe ` +
-      `@<its chip select pin>, e.g. ${buses[0]}=74hc595@${example}, not '${value}'.` };
+      ((match[2] === '74hc595' || flash) && pin === null) || (match[4] !== undefined && !flash)) {
+    return { error: `--spi takes a bus (${busList(buses)}) and a device: 74hc595@<its latch pin>, loopback, maybe ` +
+      `@<its chip select pin>, or w25q16, w25q32, w25q64 or w25q128@<its chip select pin>, maybe =<a file of its ` +
+      `bytes>, e.g. ${buses[0]}=74hc595@${example}, not '${value}'.` };
   }
 
-  return { kind: 'spi', bus: Number(match[1]), device: match[2], pin };
+  return { kind: 'spi', bus: Number(match[1]), device: match[2], pin, file: match[4] ?? null };
 }
 
 // The I2C devices the options put on the bus, by address.
@@ -102,13 +118,19 @@ export function makeI2cDevices(options, bus, clock, log) {
 }
 
 // The SPI devices the options put on the bus: { device, select }, select the pin that must be low for the device to
-// answer (null: always). A shift register's latch is watched with watchLatch(pin, latched), which calls latched when the
-// pin goes high; report prints a line of the bus's (the shift register's outputs).
-export function makeSpiDevices(options, bus, report, watchLatch) {
+// answer (null: always). A shift register's latch, and a flash's chip select, are watched with watchLatch(pin,
+// latched), which calls latched when the pin goes high; report prints a line of the bus's (the shift register's
+// outputs, what the flash does); clock is the simulation's (the flash's busy times).
+export function makeSpiDevices(options, bus, report, watchLatch, clock) {
   const devices = [];
   for (const option of options.filter((o) => o.kind === 'spi' && o.bus === bus)) {
     if (option.device === 'loopback') {
       devices.push({ device: new Loopback(), select: option.pin });
+    } else if (option.device in W25Q_DEVICES) {
+      // the flash takes the bytes sent while its chip select is low and carries the instruction out when it goes high
+      const flash = new W25q(W25Q_DEVICES[option.device], option.file, clock, report);
+      watchLatch(option.pin, () => flash.deselect());
+      devices.push({ device: flash, select: option.pin });
     } else {
       // the shift register takes every byte; its latch pin shows them
       const register = new ShiftRegister(option.pin, report);
