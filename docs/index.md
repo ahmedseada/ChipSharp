@@ -1,14 +1,17 @@
 # ChipSharp documentation
 
-What ChipSharp is, the status of each chip and the quick start are in the [README](../README.md).
+What ChipSharp is, its chips and boards and the quick start are in the [README](../README.md); the status of each chip
+in full is in [Status by chip](targets/index.md#status-by-chip).
 
 ## Start
 
-- [Quick start](../README.md#quick-start): what you need, building ChipSharp, a first program on the PC, a Pico and an Arduino Uno
+- [Quick start](../README.md#quick-start): what you need, building ChipSharp, a first program on the PC, a Pico and an Arduino Uno or Nano
+- [Chips and boards](../README.md#chips-and-boards): every board target, by backend and architecture, with its status
+- [How it works, in short](../README.md#how-it-works): from C# to the image a board takes
 
 ## Targets
 
-- [Targets: what a chip has](targets/index.md): the target files, every board and chip, and their capabilities, and the Pico's console on its own USB port (`pico-usb`)
+- [Targets: what a chip has](targets/index.md): the target files, every board and chip, and their capabilities, the [status by chip](targets/index.md#status-by-chip), and the Pico's console on its own USB port (`pico-usb`)
 - [Raspberry Pi Pico and Pico W (RP2040)](targets/pico.md) (`pico`, `pico-w`): what the chip has, build, simulate and flash, the pins, the console, the runtime, the Pico W's Wi-Fi chip, limits
 - [Arduino Uno](targets/uno.md) (`uno`): setting up, build, simulate and flash, the pins, timers, clock and buses, what runs, limits, how it works on an AVR, examples
 - [Arduino Nano](targets/nano.md) (`nano`, `nano-old-bootloader`): what differs from the Uno, the two bootloaders, examples, limits
