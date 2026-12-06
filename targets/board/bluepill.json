@@ -31,6 +31,11 @@
   // chipsharp build writes the linked program (Name.elf), chipsharp flash writes it with probe-rs through an ST-LINK (or
   // any probe probe-rs knows) on the SWD header, checking that the chip on the wire is an STM32F103C8
   "flasher": "probe-rs",
+  // chipsharp setup -t bluepill: probe-rs, and the ST-LINK's driver
+  "tools": {
+    "flash": ["probe-rs"],
+    "drivers": ["ST-LINK V2, USB 0483:3748: ST's STSW-LINK009 driver, or WinUSB with Zadig"]
+  },
   "probeRs": {
     "chip": "STM32F103C8"
   }

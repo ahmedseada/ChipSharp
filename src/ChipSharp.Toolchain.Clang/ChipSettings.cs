@@ -407,14 +407,19 @@ internal sealed record ChipSettings(
 
 /// <summary>
 /// The LLVM a target builds with when the installed one lacks its processor, the target's "clang.llvm": its name, the
-/// environment variable that points at its clang (or at the folder with it) and the folder it is looked for in when the
-/// variable is not set; e.g. Espressif's (esp-clang) for Xtensa, which LLVM's own releases do not have.
+/// environment variable that points at its clang (or at the folder with it), the folder it is looked for in when the
+/// variable is not set, and its tool's id for <c>chipsharp setup</c>; e.g. Espressif's (esp-clang) for Xtensa, which
+/// LLVM's own releases do not have.
 /// </summary>
 /// <param name="Name">What it is, for the messages: "Espressif's LLVM (esp-clang)".</param>
 /// <param name="Variable">The environment variable that points at its clang or at its bin folder, e.g. CHIPSHARP_ESP_CLANG.</param>
 /// <param name="Folder">The folder its clang is looked for in when the variable is not set; null for none.</param>
 /// <param name="Download">Where to get it, for the message when it is missing; null when the target does not say.</param>
-public sealed record TargetLlvm(string Name, string Variable, string? Folder, string? Download)
+/// <param name="Tool">
+/// Its id in setup/tools.json ("esp-clang"): the clang <c>chipsharp setup</c> installed as that tool is looked for last;
+/// null when the target does not say.
+/// </param>
+public sealed record TargetLlvm(string Name, string Variable, string? Folder, string? Download, string? Tool = null)
 {
     /// <summary>The target's "clang.llvm", or null when it builds with the installed LLVM.</summary>
     public static TargetLlvm? Read(TargetDescription target)
@@ -442,7 +447,8 @@ public sealed record TargetLlvm(string Name, string Variable, string? Folder, st
             Text("name") ?? throw Error("'clang.llvm.name' is missing: what the LLVM is, for the messages."),
             Text("variable") ?? throw Error("'clang.llvm.variable' is missing: the environment variable that points at its clang."),
             Text("folder"),
-            Text("download"));
+            Text("download"),
+            Text("tool"));
     }
 }
 

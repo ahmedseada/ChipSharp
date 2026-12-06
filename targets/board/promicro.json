@@ -51,5 +51,6 @@
   // the program's port is opened at 1200 baud and closed, which resets the chip into it, then avrdude takes the port
   // that appears (Arduino's upload.use_1200bps_touch and wait_for_upload_port)
   "flasher": "avrdude",
+  "tools": { "flash": ["avrdude"] },  // chipsharp setup: no driver (Caterina and the console are CDC serial ports)
   "avrdude": { "programmer": "avr109", "baud": 57600, "touch1200": true }
 }

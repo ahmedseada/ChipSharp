@@ -8,8 +8,8 @@ namespace ChipSharp.Flasher.Shared;
 
 /// <summary>
 /// A programmer's own command-line tool, which a flasher runs (avrdude, easypdkprog, stm8flash): finding it (an
-/// environment variable, the PATH, the folders it is installed in), running it, and what a message shows of it (its
-/// command line, its last lines).
+/// environment variable, the PATH, the folders it is installed in, and last ChipSharp's tools folder, where
+/// <c>chipsharp setup</c> puts it), running it, and what a message shows of it (its command line, its last lines).
 /// </summary>
 public static partial class ProgrammerTool
 {
@@ -59,6 +59,20 @@ public static partial class ProgrammerTool
         return folders.Select(folder => Path.Combine(folder, FileName(tool))).Where(File.Exists)
             .Select(Path.GetFullPath).FirstOrDefault();
     }
+
+    /// <summary>
+    /// The tool in ChipSharp's tools folder, where <c>chipsharp setup</c> installs it as the tool <paramref name="id"/>
+    /// (<see cref="InstalledTools"/>), which a finder looks in last; null when it is not installed there.
+    /// </summary>
+    public static string? Installed(string id, string tool, Func<string, string?> environment) =>
+        InstalledTools.Program(id, FileName(tool), environment);
+
+    /// <summary>
+    /// The tools folder's place for <paramref name="id"/> as a "not found" message lists it, after the other folders:
+    /// "'C:\Users\me\AppData\Local\ChipSharp\tools\probe-rs-*' (chipsharp setup's)"; none when there is no tools folder.
+    /// </summary>
+    public static IEnumerable<string> InstalledPlace(string id, Func<string, string?> environment) =>
+        InstalledTools.Place(id, environment) is { } place ? [place] : [];
 
     /// <summary>
     /// The folders in <paramref name="folder"/>, one for each version of a tool (6.3.0-arduino17, 7.1-arduino.1,

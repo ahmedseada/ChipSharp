@@ -27,6 +27,9 @@ public sealed class MicronucleusFlasher : IFlasher
     /// <summary>Where ChipSharp looks for micronucleus on Windows after the PATH: D:\Tools\micronucleus.</summary>
     public const string ToolsFolder = @"D:\Tools\micronucleus";
 
+    /// <summary>Its id in setup/tools.json: <c>chipsharp setup</c> installs it as &lt;tools folder&gt;\micronucleus-&lt;version&gt;.</summary>
+    public const string ToolId = "micronucleus";
+
     /// <summary>How long micronucleus waits for the board to be plugged in, unless the target says another.</summary>
     public const int DefaultTimeout = 60;
 
@@ -71,8 +74,8 @@ public sealed class MicronucleusFlasher : IFlasher
 
     /// <summary>
     /// micronucleus: the environment variable CHIPSHARP_MICRONUCLEUS (which must hold it: the file, or its folder), else
-    /// micronucleus on the PATH, else on Windows D:\Tools\micronucleus; else an error that says where it looked and how to
-    /// get it.
+    /// micronucleus on the PATH, else on Windows D:\Tools\micronucleus, else the one <c>chipsharp setup</c> installed
+    /// (<see cref="InstalledTools"/>); else an error that says where it looked and how to get it.
     /// </summary>
     public string FindMicronucleus()
     {
@@ -82,13 +85,14 @@ public sealed class MicronucleusFlasher : IFlasher
         }
 
         string[] folders = OperatingSystem.IsWindows() ? [_toolsFolder] : [];
-        if ((ProgrammerTool.OnPath("micronucleus", _environment) ?? ProgrammerTool.InFolders("micronucleus", folders)) is
-            { } found)
+        if ((ProgrammerTool.OnPath("micronucleus", _environment) ?? ProgrammerTool.InFolders("micronucleus", folders)
+                ?? ProgrammerTool.Installed(ToolId, "micronucleus", _environment)) is { } found)
         {
             return found;
         }
 
-        var looked = folders.Length == 0 ? "" : $" and in {string.Join(", ", folders.Select(folder => $"'{folder}'"))}";
+        var places = folders.Select(folder => $"'{folder}'").Concat(ProgrammerTool.InstalledPlace(ToolId, _environment)).ToList();
+        var looked = places.Count == 0 ? "" : $" and in {string.Join(", ", places)}";
         throw new ChipSharpException($"micronucleus was not found (looked on the PATH{looked}). {Advice}");
     }
 

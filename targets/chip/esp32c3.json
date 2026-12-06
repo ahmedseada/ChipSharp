@@ -79,6 +79,8 @@
   "name": "esp32c3",
   "inherits": "riscv32",
   "runtime": "esp32c3",
+  // chipsharp setup --with-emulators: the QEMU tests run it in Espressif's QEMU (qemu-system-riscv32)
+  "tools": { "emulate": ["esp-qemu"] },
   "march": "rv32imc_zicsr_zifencei",
   "memory": {
     // SRAM1 up to the ROM's stack and data (above), 0x5c710 bytes, through the instruction bus (code) and the data bus

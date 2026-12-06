@@ -36,6 +36,11 @@
   // any probe probe-rs knows) on the SWD header, checking that the chip on the wire is an STM32F411CE (probe-rs 0.32's
   // name for it: probe-rs chip list; "STM32F411CEUx" finds the same chip)
   "flasher": "probe-rs",
+  // chipsharp setup -t blackpill-f411: probe-rs, and the ST-LINK's driver
+  "tools": {
+    "flash": ["probe-rs"],
+    "drivers": ["ST-LINK V2, USB 0483:3748: ST's STSW-LINK009 driver, or WinUSB with Zadig"]
+  },
   "probeRs": {
     "chip": "STM32F411CE"
   }

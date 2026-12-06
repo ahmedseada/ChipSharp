@@ -3,5 +3,7 @@
   // run in ChipSharp.Bytecode's reference VM: what the emitter writes, checked against .NET, as the host is
   "name": "host-bytecode",
   "inherits": "host",
-  "backend": "bytecode"
+  "backend": "bytecode",
+  // chipsharp setup: no tool, the bytecode is written by ChipSharp alone (the host's LLVM is not needed)
+  "tools": { "build": [] }
 }

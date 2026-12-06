@@ -5,8 +5,9 @@ namespace ChipSharp.Toolchain.Clang;
 /// <summary>
 /// Finds clang, llvm-dlltool and Zig. A place someone set (an option or an environment variable) must hold the tool;
 /// otherwise the tool is looked for next to clang, in LLVM's install folder and on the PATH (Zig: in
-/// <see cref="ClangToolchain.DefaultZigPath"/>, then on the PATH). A target whose processor the installed LLVM lacks
-/// names its own (<see cref="TargetLlvm"/>, Espressif's for Xtensa), whose clang is found another way (see
+/// <see cref="ClangToolchain.DefaultZigPath"/>, then on the PATH), and last in what <c>chipsharp setup</c> installed
+/// (<see cref="InstalledTools"/>: the tools "llvm" and "zig"). A target whose processor the installed LLVM lacks names its
+/// own (<see cref="TargetLlvm"/>, Espressif's for Xtensa), whose clang is found another way (see
 /// <see cref="Clang(TargetLlvm?)"/>).
 /// </summary>
 internal sealed class LlvmTools(ClangToolchainOptions options, Func<string, string?> environment)
@@ -17,9 +18,9 @@ internal sealed class LlvmTools(ClangToolchainOptions options, Func<string, stri
 
     /// <summary>
     /// The clang of <paramref name="llvm"/>, a target's own LLVM: the ClangPath option when it is given, else the
-    /// environment variable the target names (clang itself, or the folder it is in), else the target's folder; never
-    /// the installed LLVM's, which lacks the processor. Null <paramref name="llvm"/> is the installed LLVM's
-    /// (<see cref="Clang()"/>).
+    /// environment variable the target names (clang itself, or the folder it is in), else the target's folder, else the
+    /// one <c>chipsharp setup</c> installed as the target's tool (<see cref="TargetLlvm.Tool"/>); never the installed
+    /// LLVM's, which lacks the processor. Null <paramref name="llvm"/> is the installed LLVM's (<see cref="Clang()"/>).
     /// </summary>
     public string Clang(TargetLlvm? llvm)
     {
@@ -49,7 +50,24 @@ internal sealed class LlvmTools(ClangToolchainOptions options, Func<string, stri
             return Path.GetFullPath(Path.Combine(folder, file));
         }
 
-        var looked = llvm.Folder is null ? "" : $" (looked in '{llvm.Folder}')";
+        // last, the one chipsharp setup installed, when the target names its tool (esp-clang)
+        if (llvm.Tool is { } tool && InstalledTools.Program(tool, file, environment) is { } installed)
+        {
+            return installed;
+        }
+
+        var places = new List<string>();
+        if (llvm.Folder is not null)
+        {
+            places.Add($"'{llvm.Folder}'");
+        }
+
+        if (llvm.Tool is not null && InstalledTools.Place(llvm.Tool, environment) is { } place)
+        {
+            places.Add(place);
+        }
+
+        var looked = places.Count == 0 ? "" : $" (looked in {string.Join(", ", places)})";
         throw new ChipSharpException($"{llvm.Name} was not found{looked}. {LlvmAdvice(llvm)}");
     }
 
@@ -64,7 +82,7 @@ internal sealed class LlvmTools(ClangToolchainOptions options, Func<string, stri
 
     /// <summary>
     /// Zig: the ZigPath option, else the environment variable CHIPSHARP_ZIG (either must hold it), else
-    /// <see cref="ClangToolchain.DefaultZigPath"/>, else zig on the PATH.
+    /// <see cref="ClangToolchain.DefaultZigPath"/>, else zig on the PATH, else the one <c>chipsharp setup</c> installed.
     /// </summary>
     public string Zig()
     {
@@ -94,8 +112,14 @@ internal sealed class LlvmTools(ClangToolchainOptions options, Func<string, stri
             }
         }
 
+        if (InstalledTools.Program(ClangToolchain.ZigTool, file, environment) is { } installed)
+        {
+            return installed;
+        }
+
+        var setUp = InstalledTools.Place(ClangToolchain.ZigTool, environment) is { } place ? $", and in {place}" : "";
         throw new ChipSharpException(
-            $"Zig was not found (looked at '{ClangToolchain.DefaultZigPath}' and on the PATH). {ZigAdvice}");
+            $"Zig was not found (looked at '{ClangToolchain.DefaultZigPath}' and on the PATH{setUp}). {ZigAdvice}");
     }
 
     /// <summary>What to do when Zig is missing.</summary>
@@ -165,12 +189,19 @@ internal sealed class LlvmTools(ClangToolchainOptions options, Func<string, stri
             }
         }
 
+        // last, the LLVM chipsharp setup installed
+        if (InstalledTools.Program(ClangToolchain.LlvmTool, file, environment) is { } installed)
+        {
+            return installed;
+        }
+
         var clangHint = isClang ? $", {ClangToolchain.ClangVariable} to clang itself," : "";
+        var setUp = InstalledTools.Place(ClangToolchain.LlvmTool, environment) is { } place ? $", then {place}" : "";
         throw new ChipSharpException(
             $"{tool} was not found. Install LLVM (https://github.com/llvm/llvm-project/releases), or set " +
             $"{ClangToolchain.LlvmBinVariable} to the folder with LLVM's tools{clangHint} " +
             "or put that folder on the PATH. " +
-            $"Looked in: {string.Join(", ", folders.Select(f => $"'{f}'"))} and the PATH.");
+            $"Looked in: {string.Join(", ", folders.Select(f => $"'{f}'"))} and the PATH{setUp}.");
     }
 
     private string? Variable(string name) =>

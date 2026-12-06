@@ -38,6 +38,11 @@
   // any probe probe-rs knows) on the SWD header, checking that the chip on the wire is an STM32H743VI. The ROM's USB DFU
   // (hold BOOT0, plug the USB-C port in, then STM32CubeProgrammer or dfu-util) is the other way, by hand
   "flasher": "probe-rs",
+  // chipsharp setup -t weact-h743: probe-rs, and the ST-LINK's driver
+  "tools": {
+    "flash": ["probe-rs"],
+    "drivers": ["ST-LINK V2, USB 0483:3748: ST's STSW-LINK009 driver, or WinUSB with Zadig"]
+  },
   "probeRs": {
     "chip": "STM32H743VITx"
   }

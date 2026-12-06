@@ -1,0 +1,664 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Formats.Tar;
+using System.Globalization;
+using System.IO.Compression;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using ChipSharp.Abstractions;
+using ChipSharp.Flasher.Shared;
+
+namespace ChipSharp.Setup;
+
+/// <summary>
+/// Installs a tool of setup/tools.json into the tools folder (<see cref="InstalledTools"/>), as
+/// &lt;root&gt;\&lt;id&gt;-&lt;version&gt;:
+/// <list type="number">
+/// <item>downloads it, and its "also" downloads, into a work folder in the root (&lt;root&gt;\.setup\&lt;random&gt;),
+/// checking each one's size and SHA-256 against the list's before anything is unpacked: a download that differs is
+/// deleted, and the error names the tool, the SHA-256 the list has and the one the download has;</item>
+/// <item>unpacks each, in order, by its kind (<see cref="ArchiveKind"/>), leaving out its "exclude" paths: a zip and a
+/// tar.gz by .NET itself; a tar.xz's xz layer by the tool "7zr" and a tar.bz2's bzip2 layer by the tool "7zip"
+/// (<c>x -so</c>, the tar read by .NET as it comes); a 7z by 7zr and an NSIS installer by 7zip (<c>x</c>): <b>an
+/// installer is never run</b>, only unpacked. A "file" is the program itself, saved as the tool's "exe". 7zr and 7zip are
+/// installed first when a download needs them;</item>
+/// <item>takes each archive's "root" folder into the tool's folder, checks that its program ("exe") is there, moves the
+/// folder into place and writes <see cref="InstalledTools.InfoFile"/> (its id, version, SHA-256, the date, the program,
+/// the URL).</item>
+/// </list>
+/// Nothing else changes: no PATH, no registry, no installer, no administrator. A tool already installed with the list's
+/// version and SHA-256 is not downloaded again. A step that fails leaves nothing behind: the work folder goes, with the
+/// downloads.
+/// </summary>
+public sealed class ToolInstaller
+{
+    /// <summary>The work folders' folder in the root.</summary>
+    public const string WorkFolder = ".setup";
+
+    /// <summary>How long a download may stall (no byte read) before it fails.</summary>
+    public static readonly TimeSpan StallLimit = TimeSpan.FromMinutes(2);
+
+    private readonly ToolManifest _manifest;
+    private readonly IDownloadSource _source;
+
+    public ToolInstaller(string root, ToolManifest manifest, IDownloadSource source)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(root);
+        Root = Path.GetFullPath(root);
+        _manifest = manifest ?? throw new ArgumentNullException(nameof(manifest));
+        _source = source ?? throw new ArgumentNullException(nameof(source));
+    }
+
+    /// <summary>The tools folder.</summary>
+    public string Root { get; }
+
+    /// <summary>Gets each line of progress: what is downloaded, unpacked and installed.</summary>
+    public Action<string>? Line { get; init; }
+
+    /// <summary>Gets the bytes downloaded so far, and how many there are when known, as a download goes.</summary>
+    public Action<long, long?>? Downloaded { get; init; }
+
+    /// <summary>The folder a tool's version goes in: &lt;root&gt;\&lt;id&gt;-&lt;version&gt;.</summary>
+    public string FolderOf(ToolEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        return Path.Combine(Root, $"{entry.Id}-{entry.Version}");
+    }
+
+    /// <summary>The tool as installed in its folder, when it is the list's version and download; null otherwise.</summary>
+    public InstalledTool? Installed(ToolEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+
+        var folder = FolderOf(entry);
+        return Directory.Exists(folder) && InstalledTools.Read(folder) is { } tool
+            && string.Equals(tool.Id, entry.Id, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(tool.Version, entry.Version, StringComparison.Ordinal)
+            && (entry.Download is null || string.Equals(tool.Sha256, entry.Download.Sha256, StringComparison.OrdinalIgnoreCase))
+            ? tool
+            : null;
+    }
+
+    /// <summary>
+    /// The bytes installing <paramref name="entry"/> downloads: its downloads, and those of the 7-Zip tools its archives
+    /// need that are not installed yet; null when the list does not give every size.
+    /// </summary>
+    public long? DownloadSize(ToolEntry entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+
+        if (Installed(entry) is not null)
+        {
+            return 0;
+        }
+
+        long total = 0;
+        foreach (var tool in _manifest.UnpackersOf(entry).Where(tool => Installed(tool) is null))
+        {
+            if (DownloadSize(tool) is not { } size)
+            {
+                return null;
+            }
+
+            total += size;
+        }
+
+        return entry.Download?.TotalSize is { } own ? total + own : null;
+    }
+
+    /// <summary>
+    /// Installs <paramref name="entry"/> (and the 7-Zip tools first, when its downloads need them); returns it as
+    /// installed. One installed already, with the list's version and SHA-256, is returned at once.
+    /// </summary>
+    public async Task<InstalledTool> InstallAsync(ToolEntry entry, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+
+        if (Installed(entry) is { } already)
+        {
+            return already;
+        }
+
+        var download = entry.Download ?? throw new ChipSharpException(
+            $"{_manifest.Source} has no {ToolManifest.Platform} download of {entry.Name} ({entry.Id}): install it by hand" +
+            (entry.Homepage is null ? "." : $" ({entry.Homepage})."));
+
+        var unpackers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var tool in _manifest.UnpackersOf(entry))
+        {
+            unpackers[tool.Id] = (await InstallAsync(tool, cancellationToken).ConfigureAwait(false)).Program;
+        }
+
+        Directory.CreateDirectory(Root);
+        var work = Path.Combine(Root, WorkFolder, Path.GetRandomFileName());
+        Directory.CreateDirectory(work);
+        try
+        {
+            // every download first, each checked: nothing is unpacked unless all of them are the list's
+            var downloads = download.All;
+            var files = new List<string>();
+            for (var i = 0; i < downloads.Count; i++)
+            {
+                var file = Path.Combine(work, string.Create(CultureInfo.InvariantCulture, $"download{i}{Extension(downloads[i].Archive)}"));
+                var size = downloads[i].Size is { } known ? $" ({Sizes.Text(known)})" : "";
+                Line?.Invoke($"{entry.Id} {entry.Version}: downloading {downloads[i].Url}{size}");
+                await DownloadAsync(entry, downloads[i], file, cancellationToken).ConfigureAwait(false);
+                files.Add(file);
+            }
+
+            // then each unpacked in order, its root folder taken into the tool's folder
+            var staged = Path.Combine(work, "tool");
+            for (var i = 0; i < downloads.Count; i++)
+            {
+                var item = downloads[i];
+                var unpacker = ToolManifest.Unpacker(item.Archive) is { } id ? unpackers[id] : null;
+                var unpacked = Path.Combine(work, string.Create(CultureInfo.InvariantCulture, $"unpacked{i}"));
+                Directory.CreateDirectory(unpacked);
+                Line?.Invoke($"{entry.Id} {entry.Version}: SHA-256 checked ({item.HashSource}); unpacking the " +
+                    $"{Describe(item.Archive)}{(item.Exclude.Count == 0 ? "" : $", without {string.Join(", ", item.Exclude)}")}");
+                await UnpackAsync(entry, item, i == 0 ? entry.Exe : FileName(item.Url), files[i], unpacked, unpacker,
+                    cancellationToken).ConfigureAwait(false);
+                File.Delete(files[i]);
+
+                var source = item.Root.Length == 0 ? unpacked : Path.Combine(unpacked, item.Root);
+                if (!Directory.Exists(source))
+                {
+                    throw new ChipSharpException($"{entry.Name} ({entry.Id} {entry.Version}): the download {item.Url} has no " +
+                        $"folder '{item.Root}' (its \"root\" in {_manifest.Source}); it has {Listing(unpacked)}.");
+                }
+
+                Merge(source, staged);
+            }
+
+            if (!File.Exists(Path.Combine(staged, entry.Exe)))
+            {
+                throw new ChipSharpException($"{entry.Name} ({entry.Id} {entry.Version}): '{entry.Exe}' (its \"exe\" in " +
+                    $"{_manifest.Source}) is not in what was unpacked; the tool's folder has {Listing(staged)}.");
+            }
+
+            var folder = FolderOf(entry);
+            if (Directory.Exists(folder))
+            {
+                // a version left half there, or the list's same version with another download: replaced
+                Delete(folder);
+            }
+
+            Directory.Move(staged, folder);
+            WriteInfo(entry, download, folder);
+            var installed = InstalledTools.Read(folder)
+                ?? throw new ChipSharpException($"{entry.Name} ({entry.Id}): {folder} was installed but cannot be read back.");
+            Line?.Invoke($"{entry.Id} {entry.Version}: installed in {folder}");
+            return installed;
+        }
+        finally
+        {
+            Delete(work);
+            DeleteIfEmpty(Path.Combine(Root, WorkFolder));
+        }
+    }
+
+    /// <summary>Downloads into <paramref name="file"/>, then checks its size and SHA-256; a download that differs is deleted.</summary>
+    private async Task DownloadAsync(ToolEntry entry, ToolDownload download, string file, CancellationToken cancellationToken)
+    {
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        long count = 0;
+        var (content, length) = await _source.OpenAsync(download.Url, cancellationToken).ConfigureAwait(false);
+        await using (content.ConfigureAwait(false))
+        {
+            var output = new FileStream(file, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 16, useAsync: true);
+            await using (output.ConfigureAwait(false))
+            {
+                var buffer = new byte[1 << 16];
+                while (true)
+                {
+                    using var stall = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                    stall.CancelAfter(StallLimit);
+                    int read;
+                    try
+                    {
+                        read = await content.ReadAsync(buffer, stall.Token).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+                    {
+                        throw new ChipSharpException($"{entry.Name} ({entry.Id}): the download from {download.Url} stalled " +
+                            $"(nothing came for {StallLimit.TotalMinutes:0} minutes after {Sizes.Text(count)}).");
+                    }
+                    catch (IOException e)
+                    {
+                        throw new ChipSharpException($"{entry.Name} ({entry.Id}): the download from {download.Url} broke off " +
+                            $"after {Sizes.Text(count)}: {e.Message}", e);
+                    }
+
+                    if (read == 0)
+                    {
+                        break;
+                    }
+
+                    hash.AppendData(buffer, 0, read);
+                    await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
+                    count += read;
+                    Downloaded?.Invoke(count, length ?? download.Size);
+                }
+            }
+        }
+
+        var actual = Convert.ToHexStringLower(hash.GetHashAndReset());
+        var wrongSize = download.Size is { } size && size != count;
+        if (wrongSize || !string.Equals(actual, download.Sha256, StringComparison.Ordinal))
+        {
+            File.Delete(file);
+            var sizes = wrongSize
+                ? string.Create(CultureInfo.InvariantCulture, $" It is {count} bytes, not the {download.Size} the list says.")
+                : "";
+            throw new ChipSharpException(
+                $"The download of {entry.Name} {entry.Version} ({entry.Id}, {download.Url}) is not the file " +
+                $"{_manifest.Source} names: its SHA-256 is {actual}, and the list's is {download.Sha256}.{sizes} It was " +
+                "deleted, nothing was unpacked and nothing was installed. The file at that URL has changed, or the download " +
+                "was tampered with: do not use it until the list is checked.");
+        }
+    }
+
+    /// <summary>Unpacks <paramref name="file"/> into <paramref name="folder"/> by its kind, leaving out its "exclude" paths.</summary>
+    private static async Task UnpackAsync(ToolEntry entry, ToolDownload download, string fileName, string file, string folder,
+        string? unpacker, CancellationToken cancellationToken)
+    {
+        var skip = new Exclusions(download);
+        try
+        {
+            switch (download.Archive)
+            {
+                case ArchiveKind.Zip:
+                    ExtractZip(file, folder, skip);
+                    break;
+
+                case ArchiveKind.TarGz:
+                    var compressed = File.OpenRead(file);
+                    await using (compressed.ConfigureAwait(false))
+                    {
+                        var gzip = new GZipStream(compressed, CompressionMode.Decompress);
+                        await using (gzip.ConfigureAwait(false))
+                        {
+                            await ExtractTarAsync(gzip, folder, skip, cancellationToken).ConfigureAwait(false);
+                        }
+                    }
+
+                    break;
+
+                case ArchiveKind.TarXz or ArchiveKind.TarBz2:
+                    // 7zr (xz) or 7-Zip (bzip2) undoes the compression onto its standard output; the tar is read as it comes
+                    await StreamTarAsync(entry, unpacker!, file, folder, skip, cancellationToken).ConfigureAwait(false);
+                    break;
+
+                case ArchiveKind.SevenZip or ArchiveKind.Nsis:
+                    // 7-Zip reads an NSIS installer's files as it does a 7z's: the installer itself never runs
+                    List<string> arguments = ["x", "-y", "-o" + folder, .. skip.Switches, file];
+                    var name = Path.GetFileNameWithoutExtension(unpacker!);
+                    var (exitCode, output) = await ProgrammerTool.RunAsync(name, unpacker!, arguments, cancellationToken)
+                        .ConfigureAwait(false);
+                    if (exitCode != 0)
+                    {
+                        throw new ChipSharpException($"{entry.Name} ({entry.Id}) could not be unpacked: {name} ('{unpacker}') " +
+                            $"ended with exit code {exitCode}.{ProgrammerTool.Said(name, output)}");
+                    }
+
+                    skip.DeleteFrom(folder);
+                    break;
+
+                case ArchiveKind.File:
+                    var program = Path.Combine(folder, download.Root, fileName);
+                    Directory.CreateDirectory(Path.GetDirectoryName(program)!);
+                    File.Copy(file, program);
+                    break;
+
+                default:
+                    throw new ChipSharpException($"{entry.Name} ({entry.Id}): '{download.Archive}' downloads are not unpacked by " +
+                        "this chipsharp.");
+            }
+        }
+        catch (Exception e) when (e is InvalidDataException or FormatException or EndOfStreamException or IOException
+                                      or UnauthorizedAccessException)
+        {
+            throw new ChipSharpException(
+                $"{entry.Name} ({entry.Id}): its {ToolManifest.Kind(download.Archive)} from {download.Url} cannot be unpacked: {e.Message}", e);
+        }
+    }
+
+    /// <summary>A zip's entries into <paramref name="folder"/>, none outside it, those excluded left out.</summary>
+    private static void ExtractZip(string file, string folder, Exclusions skip)
+    {
+        using var zip = ZipFile.OpenRead(file);
+        foreach (var item in zip.Entries)
+        {
+            var name = item.FullName.Replace('\\', '/');
+            if (skip.Excludes(name))
+            {
+                continue;
+            }
+
+            var path = Inside(folder, name);
+            if (name.EndsWith('/'))
+            {
+                Directory.CreateDirectory(path);
+                continue;
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            item.ExtractToFile(path, overwrite: true);
+        }
+    }
+
+    /// <summary>
+    /// A tar's entries into <paramref name="folder"/>, none outside it, those excluded left out. A link (hard or symbolic)
+    /// becomes a copy of the file it names, as Windows makes a symbolic link for an administrator only.
+    /// </summary>
+    private static async Task ExtractTarAsync(Stream stream, string folder, Exclusions skip, CancellationToken cancellationToken)
+    {
+        var links = new List<(string Path, string Target)>();
+        var reader = new TarReader(stream, leaveOpen: true);
+        await using (reader.ConfigureAwait(false))
+        {
+            while (await reader.GetNextEntryAsync(copyData: false, cancellationToken).ConfigureAwait(false) is { } item)
+            {
+                var name = item.Name.Replace('\\', '/');
+                while (name.StartsWith("./", StringComparison.Ordinal))
+                {
+                    name = name[2..];
+                }
+
+                if (name.Length == 0 || skip.Excludes(name))
+                {
+                    continue;
+                }
+
+                var path = Inside(folder, name);
+                switch (item.EntryType)
+                {
+                    case TarEntryType.Directory:
+                        Directory.CreateDirectory(path);
+                        break;
+                    case TarEntryType.RegularFile or TarEntryType.V7RegularFile or TarEntryType.ContiguousFile:
+                        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                        await item.ExtractToFileAsync(path, overwrite: true, cancellationToken).ConfigureAwait(false);
+                        break;
+                    case TarEntryType.HardLink:
+                        // a hard link names its file from the archive's top
+                        links.Add((path, Inside(folder, item.LinkName.Replace('\\', '/'))));
+                        break;
+                    case TarEntryType.SymbolicLink:
+                        // a symbolic link names its file from the link's own folder
+                        links.Add((path, Inside(folder, Path.GetRelativePath(folder,
+                            Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path)!, item.LinkName))).Replace('\\', '/'))));
+                        break;
+                    default:
+                        // devices, FIFOs and the like: nothing a tool on Windows needs
+                        break;
+                }
+            }
+        }
+
+        // the links last, when what they name is there (a link to a link too, a pass later)
+        for (var pass = 0; links.Count > 0 && pass < 8; pass++)
+        {
+            foreach (var link in links.ToList())
+            {
+                if (File.Exists(link.Target))
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(link.Path)!);
+                    File.Copy(link.Target, link.Path, overwrite: true);
+                    links.Remove(link);
+                }
+                else if (Directory.Exists(link.Target))
+                {
+                    Merge(link.Target, link.Path, move: false);
+                    links.Remove(link);
+                }
+            }
+        }
+    }
+
+    /// <summary>Runs <c>&lt;7-Zip&gt; x -so &lt;file&gt;</c> and reads the tar it writes as it comes.</summary>
+    private static async Task StreamTarAsync(ToolEntry entry, string unpacker, string file, string folder, Exclusions skip,
+        CancellationToken cancellationToken)
+    {
+        var name = Path.GetFileNameWithoutExtension(unpacker);
+        var start = new ProcessStartInfo(unpacker)
+        {
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+        };
+        foreach (var argument in new[] { "x", "-so", file })
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        Process process;
+        try
+        {
+            process = Process.Start(start) ?? throw new ChipSharpException($"{name} ('{unpacker}') could not be started.");
+        }
+        catch (Win32Exception e)
+        {
+            throw new ChipSharpException($"{name} ('{unpacker}') could not be started: {e.Message}", e);
+        }
+
+        using (process)
+        {
+            var errors = process.StandardError.ReadToEndAsync(cancellationToken);
+            var output = process.StandardOutput.BaseStream;
+            try
+            {
+                await ExtractTarAsync(output, folder, skip, cancellationToken).ConfigureAwait(false);
+
+                // what follows the tar's end (7-Zip pads it), so that the program is not left writing into a full pipe
+                await output.CopyToAsync(Stream.Null, cancellationToken).ConfigureAwait(false);
+                await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception e) when (e is InvalidDataException or FormatException or EndOfStreamException or IOException
+                                          or OperationCanceledException)
+            {
+                if (!process.HasExited)
+                {
+                    process.Kill(entireProcessTree: true);
+                }
+
+                await process.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
+                if (e is OperationCanceledException)
+                {
+                    throw;
+                }
+
+                throw new ChipSharpException($"{entry.Name} ({entry.Id}) could not be unpacked: the tar {name} ('{unpacker}') " +
+                    $"wrote is broken ({e.Message}).{ProgrammerTool.Said(name, await errors.ConfigureAwait(false))}", e);
+            }
+
+            if (process.ExitCode != 0)
+            {
+                throw new ChipSharpException($"{entry.Name} ({entry.Id}) could not be unpacked: {name} ('{unpacker}') ended " +
+                    $"with exit code {process.ExitCode}.{ProgrammerTool.Said(name, await errors.ConfigureAwait(false))}");
+            }
+        }
+    }
+
+    /// <summary>The full path of <paramref name="name"/> in <paramref name="folder"/>; an error for one that would be outside it.</summary>
+    private static string Inside(string folder, string name)
+    {
+        var top = Path.GetFullPath(folder);
+        var path = Path.GetFullPath(Path.Combine(top, name));
+        var within = top.EndsWith(Path.DirectorySeparatorChar) ? top : top + Path.DirectorySeparatorChar;
+        return path.StartsWith(within, StringComparison.OrdinalIgnoreCase) || string.Equals(path, top, StringComparison.OrdinalIgnoreCase)
+            ? path
+            : throw new InvalidDataException($"'{name}' would be outside the folder it is unpacked into.");
+    }
+
+    /// <summary>
+    /// Moves (or copies) everything in <paramref name="source"/> into <paramref name="target"/>, which is made when it is not
+    /// there; a file both have is replaced by the source's.
+    /// </summary>
+    private static void Merge(string source, string target, bool move = true)
+    {
+        if (move && !Directory.Exists(target))
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            Directory.Move(source, target);
+            return;
+        }
+
+        Directory.CreateDirectory(target);
+        foreach (var file in Directory.GetFiles(source))
+        {
+            var to = Path.Combine(target, Path.GetFileName(file));
+            if (move)
+            {
+                File.Move(file, to, overwrite: true);
+            }
+            else
+            {
+                File.Copy(file, to, overwrite: true);
+            }
+        }
+
+        foreach (var folder in Directory.GetDirectories(source))
+        {
+            Merge(folder, Path.Combine(target, Path.GetFileName(folder)), move);
+        }
+    }
+
+    private static void WriteInfo(ToolEntry entry, ToolDownload download, string folder)
+    {
+        var info = new JsonObject
+        {
+            ["id"] = entry.Id,
+            ["version"] = entry.Version,
+            ["sha256"] = download.Sha256,
+            ["installed"] = DateTimeOffset.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture),
+            ["exe"] = entry.Exe,
+            ["url"] = download.Url.ToString(),
+        };
+        if (download.Also.Count > 0)
+        {
+            info["also"] = new JsonArray([.. download.Also.Select(also => (JsonNode)new JsonObject
+            {
+                ["url"] = also.Url.ToString(),
+                ["sha256"] = also.Sha256,
+            })]);
+        }
+
+        File.WriteAllText(Path.Combine(folder, InstalledTools.InfoFile),
+            info.ToJsonString(new JsonSerializerOptions { WriteIndented = true }) + Environment.NewLine);
+    }
+
+    /// <summary>"'bin', 'include', 'lib' and 3 files": what a folder has, for a message.</summary>
+    private static string Listing(string folder)
+    {
+        if (!Directory.Exists(folder))
+        {
+            return "nothing";
+        }
+
+        var folders = Directory.GetDirectories(folder).Select(Path.GetFileName).Order(StringComparer.OrdinalIgnoreCase).ToList();
+        var files = Directory.GetFiles(folder).Select(Path.GetFileName).Order(StringComparer.OrdinalIgnoreCase).ToList();
+        var parts = folders.Take(8).Select(name => $"'{name}'").Concat(files.Take(4).Select(name => $"'{name}'")).ToList();
+        if (folders.Count + files.Count > parts.Count)
+        {
+            parts.Add(string.Create(CultureInfo.InvariantCulture, $"{folders.Count + files.Count - parts.Count} more"));
+        }
+
+        return parts.Count == 0 ? "nothing" : string.Join(", ", parts);
+    }
+
+    /// <summary>The last part of a URL's path, for a "file" of "also": "tool.exe".</summary>
+    private static string FileName(Uri url) => Uri.UnescapeDataString(url.Segments[^1]).Trim('/') is { Length: > 0 } name
+        ? name
+        : "download";
+
+    private static string Extension(ArchiveKind kind) => kind switch
+    {
+        ArchiveKind.Zip => ".zip",
+        ArchiveKind.TarGz => ".tar.gz",
+        ArchiveKind.TarXz => ".tar.xz",
+        ArchiveKind.TarBz2 => ".tar.bz2",
+        ArchiveKind.SevenZip => ".7z",
+        ArchiveKind.Nsis => ".exe",
+        _ => ".download",
+    };
+
+    /// <summary>"tar.xz (7zr and .NET)": the kind and what unpacks it, for the progress line.</summary>
+    private static string Describe(ArchiveKind kind) => kind switch
+    {
+        ArchiveKind.Zip => "zip (.NET)",
+        ArchiveKind.TarGz => "tar.gz (.NET)",
+        ArchiveKind.TarXz => "tar.xz (7zr, then .NET)",
+        ArchiveKind.TarBz2 => "tar.bz2 (7-Zip, then .NET)",
+        ArchiveKind.SevenZip => "7z (7zr)",
+        ArchiveKind.Nsis => "NSIS installer (7-Zip; it is not run)",
+        _ => "file (copied)",
+    };
+
+    private static void Delete(string folder)
+    {
+        for (var attempt = 1; Directory.Exists(folder); attempt++)
+        {
+            try
+            {
+                Directory.Delete(folder, recursive: true);
+            }
+            catch (Exception e) when ((e is IOException or UnauthorizedAccessException) && attempt < 10)
+            {
+                // a virus scanner, or a program that has just ended, can hold a file for a moment
+                Thread.Sleep(TimeSpan.FromMilliseconds(100 * attempt));
+            }
+        }
+    }
+
+    private static void DeleteIfEmpty(string folder)
+    {
+        try
+        {
+            if (Directory.Exists(folder) && !Directory.EnumerateFileSystemEntries(folder).Any())
+            {
+                Directory.Delete(folder);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // another setup is using it
+        }
+    }
+
+    /// <summary>A download's "exclude": paths in the archive, below its "root", that are not unpacked.</summary>
+    private sealed class Exclusions(ToolDownload download)
+    {
+        private readonly List<string> _paths =
+            [.. download.Exclude.Select(path => download.Root.Length == 0 ? path : $"{download.Root}/{path}")];
+
+        /// <summary>7-Zip's switches that leave them out: -x!path (a folder with all in it).</summary>
+        public IEnumerable<string> Switches => _paths.Select(path => "-x!" + path.Replace('/', Path.DirectorySeparatorChar));
+
+        /// <summary>True for an entry (its path in the archive, / between its parts) that is one of them, or in one.</summary>
+        public bool Excludes(string name)
+        {
+            var path = name.TrimEnd('/');
+            return _paths.Any(excluded => string.Equals(path, excluded, StringComparison.OrdinalIgnoreCase)
+                || path.StartsWith(excluded + "/", StringComparison.OrdinalIgnoreCase));
+        }
+
+        /// <summary>Deletes them from what a program unpacked, should it have left one there.</summary>
+        public void DeleteFrom(string folder)
+        {
+            foreach (var path in _paths.Select(excluded => Path.Combine(folder, excluded.Replace('/', Path.DirectorySeparatorChar))))
+            {
+                if (Directory.Exists(path))
+                {
+                    Delete(path);
+                }
+                else if (File.Exists(path))
+                {
+                    File.Delete(path);
+                }
+            }
+        }
+    }
+}

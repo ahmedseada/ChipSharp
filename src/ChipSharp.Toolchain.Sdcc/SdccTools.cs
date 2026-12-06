@@ -5,7 +5,8 @@ namespace ChipSharp.Toolchain.Sdcc;
 /// <summary>
 /// Finds SDCC: the SdccPath option, else the environment variable CHIPSHARP_SDCC (either must hold it: sdcc.exe, or
 /// the folder it is in), else SDCC's install folder (Program Files\SDCC\bin, where its Windows installer puts it), else
-/// sdcc on the PATH. The assembler of a port (sdasstm8, sdaspdk14) is the one next to sdcc.
+/// sdcc on the PATH, else the one <c>chipsharp setup</c> installed (<see cref="InstalledTools"/>). The assembler of a port
+/// (sdasstm8, sdaspdk14) is the one next to sdcc.
 /// </summary>
 internal sealed class SdccTools(SdccToolchainOptions options, Func<string, string?> environment)
 {
@@ -52,8 +53,15 @@ internal sealed class SdccTools(SdccToolchainOptions options, Func<string, strin
             }
         }
 
+        // last, the SDCC chipsharp setup installed (unpacked from its installer, never run)
+        if (InstalledTools.Program(SdccToolchain.SdccTool, file, environment) is { } installed)
+        {
+            return installed;
+        }
+
+        var setUp = InstalledTools.Place(SdccToolchain.SdccTool, environment) is { } place ? $", then in {place}" : "";
         throw new ChipSharpException(
-            $"SDCC was not found (looked in {string.Join(", ", folders.Select(f => $"'{f}'"))} and on the PATH). {Advice}");
+            $"SDCC was not found (looked in {string.Join(", ", folders.Select(f => $"'{f}'"))} and on the PATH{setUp}). {Advice}");
     }
 
     /// <summary>The assembler of <paramref name="port"/> next to <paramref name="sdcc"/>, e.g. sdasstm8 for stm8.</summary>

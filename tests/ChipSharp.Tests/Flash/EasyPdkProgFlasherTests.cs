@@ -117,7 +117,8 @@ public sealed class EasyPdkProgFlasherTests : IDisposable
 
         Assert.StartsWith(
             $"easypdkprog was not found (looked on the PATH and in '{EasyPdkProgFlasher.ToolsFolder}', " +
-            $"'{Path.Combine(local, "Programs", "easypdkprog")}', '{Path.Combine(programFiles, "easypdkprog")}'). " +
+            $"'{Path.Combine(local, "Programs", "easypdkprog")}', '{Path.Combine(programFiles, "easypdkprog")}', " +
+            $"'{Path.Combine(local, "ChipSharp", "tools", "easypdkprog-*")}' (chipsharp setup's)). " +
             "easypdkprog writes a program into a Padauk chip in the socket of the Easy PDK programmer",
             error.Message);
         Assert.Contains("https://github.com/free-pdk/easy-pdk-programmer-software/releases", error.Message);

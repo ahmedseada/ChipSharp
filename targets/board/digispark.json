@@ -50,5 +50,12 @@
   // at most), writes the program and starts it (--run). On Windows the bootloader needs the libusb driver (Digistump's
   // driver package, or Zadig)
   "flasher": "micronucleus",
+  // chipsharp setup -t digispark: micronucleus, and the libusb driver its bootloader needs on Windows
+  "tools": {
+    "flash": ["micronucleus"],
+    "drivers": [
+      "libusb for micronucleus on Digispark Bootloader, USB 16d0:0753: libusb-win32 with Zadig, or Digistump's drivers"
+    ]
+  },
   "micronucleus": { "timeout": 60 }
 }

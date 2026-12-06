@@ -14,6 +14,7 @@
   // through the USB-C port); the flash is 4 MB
   "image": "esp",
   "flasher": "esptool",
+  "tools": { "flash": ["esptool"] },  // chipsharp setup: no driver (the chip's USB Serial/JTAG is Windows' own)
   "esp": { "flashSize": "4MB" },
   // the CPU's clock: the 40 MHz crystal (the only one the C3 takes: soc_caps.h SOC_XTAL_SUPPORT_40M), which the runtime
   // puts it on, undivided, whoever started it. The build takes no other value: the PLL's 80 and 160 MHz are refused until

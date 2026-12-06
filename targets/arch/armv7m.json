@@ -17,6 +17,9 @@
   "backend": "llvm",
   "toolchain": "clang",
   "runtime": "armv7m",
+  // chipsharp setup: the tools a build needs (setup/tools.json's ids); a chip or a board adds "flash" (its flasher's),
+  // "emulate" (the emulators', with --with-emulators) and "drivers" (hints: setup installs no driver)
+  "tools": { "build": ["llvm"] },
   "triple": "thumbv7m-none-eabi",
   "cpu": "cortex-m3",
   // clang's -mfpu and -mfloat-abi (ChipSettings): no FPU, every float operation a call of compiler-rt's

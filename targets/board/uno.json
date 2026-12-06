@@ -18,5 +18,11 @@
   // chipsharp flash -t uno: avrdude, through the USB port to optiboot, which speaks STK500 version 1 ("arduino") at
   // 115200 baud; the chip is the "mmcu"
   "flasher": "avrdude",
+  // chipsharp setup -t uno: avrdude to flash; the USB serial chip's driver is Windows' own on an Arduino-made Uno
+  // (its ATmega16U2), a clone's CH340 needs WCH's
+  "tools": {
+    "flash": ["avrdude"],
+    "drivers": ["CH340 USB-serial of a clone, USB 1a86:7523: WCH's driver, which Windows Update installs"]
+  },
   "avrdude": { "programmer": "arduino", "baud": 115200 }
 }

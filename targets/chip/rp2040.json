@@ -3,6 +3,9 @@
   "name": "rp2040",
   "inherits": "armv6m",
   "runtime": "rp2040",
+  // chipsharp setup: a flash needs no tool (a copy onto the boot drive); the simulator, tools/rp2040-sim, runs on
+  // Node.js
+  "tools": { "emulate": ["node"] },
   "cpu": "cortex-m0plus",
   "memory": {
     "flash": { "origin": "0x10000000" },   // size comes from the board

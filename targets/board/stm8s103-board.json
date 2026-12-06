@@ -14,5 +14,10 @@
   // chipsharp flash -t stm8s103-board: stm8flash writes the .hex through an ST-LINK V2 (-c stlinkv2: the clones too)
   // into the chip (-p, as stm8flash names it); another kind of ST-LINK, alone, is taken instead
   "flasher": "stm8flash",
+  // chipsharp setup -t stm8s103-board: stm8flash, and the ST-LINK's driver
+  "tools": {
+    "flash": ["stm8flash"],
+    "drivers": ["ST-LINK V2, USB 0483:3748: ST's STSW-LINK009 driver, or WinUSB with Zadig"]
+  },
   "stm8flash": { "programmer": "stlinkv2", "part": "stm8s103f3" }
 }

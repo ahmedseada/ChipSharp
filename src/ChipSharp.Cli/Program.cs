@@ -22,9 +22,17 @@
 //   chipsharp run <program.csbc>     runs a bytecode image of the PC (host) in ChipSharp's reference VM
 //   chipsharp targets list           every target
 //   chipsharp targets show <name>    one target, with everything it inherits merged in
+//   chipsharp setup -t <board> | --all
+//                                    installs the tools the board needs to build and flash (its target file's "tools":
+//                                    LLVM, Zig, avrdude, esptool, ...), each one that is not found where a build or a
+//                                    flash looks, from setup\tools.json (next to chipsharp.exe): downloaded over https,
+//                                    its SHA-256 checked, unpacked (never run) into the tools folder
+//                                    (%LOCALAPPDATA%\ChipSharp\tools), where build and flash find it last; no PATH, no
+//                                    registry, no installer; and says which drivers the board needs (setup installs none).
+//                                    With --check it only says where each tool is, or that it is missing (exit code 1)
 //   chipsharp --version              the version of chipsharp (its package's), and the commit it was built from
 //
-// Options: -t, --target <name>    with build: the target to build for (default: host); with flash: the board (needed);
+// Options: -t, --target <name>    with build: the target to build for (default: host); with flash and setup: the board (needed);
 //                                with check and tir: check the program for it: what it has (a heap, a console) and its
 //                                interrupts (with tir, put the handlers in them)
 //          --port <port>          with flash: where the board is, a serial port (COM5) for avrdude, the boot loader's
@@ -52,6 +60,13 @@
 //          --method <name>        with il and tir: only the methods with this display name, e.g. Program.Main
 //          --emit bytecode        with build: write the program as ChipSharp bytecode for the target (<program>.csbc),
 //                                 the interpreter engine's, instead of the target's program
+//          --all                  with setup: every board's tools
+//          --check                with setup: only say where each tool is, or that it is missing, and the drivers
+//          --with-emulators       with setup: the emulators' tools too (Node.js for the simulators, Espressif's QEMU,
+//                                 Renode)
+//          --tools-dir <folder>   with setup: where the tools go (default: $env:CHIPSHARP_TOOLS, then
+//                                 %LOCALAPPDATA%\ChipSharp\tools)
+//          --manifest <file>      with setup: the list of tools (default: setup\tools.json next to chipsharp.exe)
 //          --targets <folder>     (default: $env:CHIPSHARP_TARGETS, then the targets folder next to chipsharp.exe)
 
 using System.Globalization;
@@ -64,6 +79,7 @@ using ChipSharp.Frontend.Il;
 using ChipSharp.Flasher.Shared;
 using ChipSharp.Ir;
 using ChipSharp.Live;
+using ChipSharp.Setup;
 using ChipSharp.Targets;
 
 try
@@ -85,6 +101,11 @@ try
     var liveLoader = TakeFlag(rest, "--live-loader");
     var live = TakeFlag(rest, "--live");
     var always = TakeFlag(rest, "--always");
+    var everyBoard = TakeFlag(rest, "--all");
+    var checkOnly = TakeFlag(rest, "--check");
+    var withEmulators = TakeFlag(rest, "--with-emulators");
+    var toolsDir = TakeOption(rest, "--tools-dir");
+    var manifestPath = TakeOption(rest, "--manifest");
     var emit = TakeOption(rest, "--emit") switch
     {
         null or "native" => BuildEmit.Native,
@@ -270,6 +291,55 @@ try
             return 0;
         }
 
+        case ["setup"]:
+        {
+            var targets = new TargetLoader(folder);
+            if (target is null == !everyBoard)
+            {
+                throw new ChipSharpException(target is null
+                    ? "chipsharp setup needs the board to set up, with -t (e.g. -t uno), or --all for every board's tools " +
+                      "(chipsharp targets list names the boards)."
+                    : "chipsharp setup takes the board (-t) or --all, not both.");
+            }
+
+            List<TargetDescription> boards = everyBoard ? [.. targets.Names.Select(targets.Load)] : [targets.Load(target!)];
+            var defaultRoot = InstalledTools.Root(Environment.GetEnvironmentVariable);
+            var root = toolsDir is not null
+                ? Path.GetFullPath(toolsDir)
+                : defaultRoot ?? throw new ChipSharpException(
+                    $"There is no tools folder: LOCALAPPDATA is not set. Give one with --tools-dir, or set {InstalledTools.RootVariable}.");
+
+            // this run's finders look where the tools go (this process alone: nothing is set for any other)
+            Environment.SetEnvironmentVariable(InstalledTools.RootVariable, root);
+            var manifest = ToolManifest.Load(manifestPath ?? ToolManifest.DefaultPath(AppContext.BaseDirectory));
+            var command = (everyBoard ? "chipsharp setup --all" : $"chipsharp setup -t {boards[0].Name}") +
+                (withEmulators ? " --with-emulators" : "") + (toolsDir is null ? "" : $" --tools-dir {ChipSharpQuoted(root)}");
+            var request = new SetupRequest
+            {
+                What = everyBoard ? "every board" : boards[0].Name,
+                Command = command,
+                Targets = boards,
+                WithEmulators = withEmulators,
+                Manifest = manifest,
+                ToolsRoot = root,
+                DefaultRoot = defaultRoot,
+            };
+            if (checkOnly)
+            {
+                return ChipSharpSetup.Check(request, new ToolLocator(), new DriverCheck(), Console.Out);
+            }
+
+            using var cancel = new CancellationTokenSource();
+            Console.CancelKeyPress += (_, e) =>
+            {
+                e.Cancel = true;
+                cancel.Cancel();
+            };
+            using var downloads = new HttpsDownloadSource();
+            return await ChipSharpSetup.InstallAsync(request, new ToolLocator(), new DriverCheck(), downloads, Console.Out,
+                DownloadProgress(), cancel.Token);
+        }
+
         case ["--version"]:
         {
             Console.WriteLine($"chipsharp {ChipSharpVersion()}");
@@ -339,12 +409,15 @@ try
                   chipsharp il <assembly.dll> [--method <name>]
                   chipsharp targets list
                   chipsharp targets show <name>
+                  chipsharp setup -t|--target <board> | --all [--check] [--with-emulators] [--tools-dir <folder>]
+                                  [--manifest <file>]
                   chipsharp disasm <program.csbc>
                   chipsharp run <program.csbc>
                   chipsharp --version
                 options:
                   -t, --target <name>     build: the target to build for (default: host); flash: the board; check,
-                                          tir: the target to check the program for: its heap, console and interrupts
+                                          tir: the target to check the program for: its heap, console and interrupts;
+                                          setup: the board whose tools to install
                   --port <port>           flash: the board's serial port (avrdude: COM5) or boot drive (uf2-copy:
                                           E:\), the programmer's port (easypdkprog: COM7), the ST-LINK's serial
                                           number (stm8flash), the WCH-LinkE's index or serial number (wlink); by
@@ -367,7 +440,18 @@ try
                                           feature, and every library method it can call; every note too
                   --method <name>         tir, il: only the methods with this display name, e.g. Program.Main
                   --emit bytecode         build: write ChipSharp bytecode for the target (<program>.csbc) instead
+                  --all                   setup: every board's tools
+                  --check                 setup: only say where each tool is, or that it is missing (exit code 1),
+                                          and the drivers the board needs
+                  --with-emulators        setup: the emulators' tools too (Node.js, Espressif's QEMU, Renode)
+                  --tools-dir <folder>    setup: where the tools go (default: %LOCALAPPDATA%\ChipSharp\tools, or set
+                                          CHIPSHARP_TOOLS, which build and flash read too)
+                  --manifest <file>       setup: the list of tools to download (default: setup\tools.json next to
+                                          chipsharp.exe)
                   --targets <folder>      where the target files are (or set CHIPSHARP_TARGETS)
+                chipsharp setup -t <board> installs what the board needs to build and flash (LLVM, Zig, avrdude, ...)
+                into the tools folder, its SHA-256 checked, nothing run: build and flash look there after every other
+                place below.
                 build finds LLVM's clang in its install folder or on the PATH, or set CHIPSHARP_LLVM_BIN to its bin folder.
                 For an AVR (the Arduino Uno: -t uno) it runs the clang inside Zig: set CHIPSHARP_ZIG to zig.exe.
                 flash -t uno runs avrdude: from the PATH, the Arduino IDE's, or set CHIPSHARP_AVRDUDE to avrdude.exe.
@@ -408,6 +492,38 @@ static string LiveBoards(TargetLoader targets)
     }
 
     return boards.Count == 0 ? "no board has one" : $"the boards with the live loader: {string.Join(", ", boards)}";
+}
+
+// A path as a command line writes it: in quotes when it has a space.
+static string ChipSharpQuoted(string path) => path.Contains(' ', StringComparison.Ordinal) ? $"\"{path}\"" : path;
+
+// setup's download progress on a terminal: the share done, on one line written over (none when the output is redirected)
+static Action<long, long?>? DownloadProgress()
+{
+    if (Console.IsOutputRedirected)
+    {
+        return null;
+    }
+
+    var shown = -1L;
+    return (done, total) =>
+    {
+        var step = total is > 0 ? done * 100 / total.Value : done >> 20;
+        if (step == shown)
+        {
+            return;
+        }
+
+        shown = step;
+        var text = total is > 0
+            ? string.Create(CultureInfo.InvariantCulture, $"    {step}% of {Sizes.Text(total.Value)}")
+            : $"    {Sizes.Text(done)}";
+        Console.Write($"\r{text,-40}");
+        if (total is > 0 && done >= total.Value)
+        {
+            Console.Write($"\r{new string(' ', 40)}\r");
+        }
+    };
 }
 
 // The version of this chipsharp, its package's (0.1.0, or 0.1.0-dev.2612061200 for a local pack), and the

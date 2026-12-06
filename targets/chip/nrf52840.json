@@ -69,6 +69,8 @@
   "name": "nrf52840",
   "inherits": "armv7m",
   "runtime": "nrf52840",
+  // chipsharp setup --with-emulators: its programs run in Renode
+  "tools": { "emulate": ["renode"] },
   // ARMv7E-M with the FPU: clang's thumbv7em, hard-float (the FPU's registers carry floats)
   "triple": "thumbv7em-none-eabihf",
   "cpu": "cortex-m4",

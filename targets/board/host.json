@@ -5,6 +5,8 @@
   "inherits": "x86_64",
   "toolchain": "clang",
   "runtime": "windows-x64",
+  // chipsharp setup -t host: LLVM (clang, ld.lld and llvm-dlltool), which builds the PC's programs; nothing to flash
+  "tools": { "build": ["llvm"] },
   "triple": "x86_64-pc-windows-msvc",
   "capabilities": {
     "heap": "256M",       // the memory of the program's heap (M3), taken from Windows at the start (its pages only when used)

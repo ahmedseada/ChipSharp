@@ -86,8 +86,10 @@ internal static class PicoTools
             : $"The simulator's packages are not installed: run 'npm ci' in '{Repository.Simulator}' once.";
     });
 
-    /// <summary>node on the PATH, or null.</summary>
-    public static string? Node { get; } = OnPath(OperatingSystem.IsWindows() ? "node.exe" : "node");
+    /// <summary>node on the PATH, else the one chipsharp setup installed (--with-emulators), or null.</summary>
+    public static string? Node { get; } = OnPath(OperatingSystem.IsWindows() ? "node.exe" : "node")
+        ?? ChipSharp.Abstractions.InstalledTools.Program("node", OperatingSystem.IsWindows() ? "node.exe" : "node",
+            Environment.GetEnvironmentVariable);
 
     /// <summary>An LLVM tool next to clang, e.g. llvm-objdump.</summary>
     public static string LlvmTool(string name)

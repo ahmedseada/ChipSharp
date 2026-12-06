@@ -15,7 +15,7 @@
   "groups": ["Analysis", "Avr", "Backends", "Boxing", "Build", "Bytecode", "CBackend", "Catch", "Ch32v003", "Chips", "Classes",
     "Collections", "Components", "Conformance", "Contract", "Esp32c3", "Esp32c5", "Esp32c6", "Esp8266", "EspImages", "Flash", "Generics", "Heap", "Host", "Il",
     "Lambdas", "Library", "Live", "Llvm", "Lowering", "Measurements", "Memory", "Narrowing", "Nrf52840", "Padauk", "Pico", "Qemu",
-    "Records", "Renode", "Rp2350", "Runner", "Sdcc", "Simulators", "Stm32f103", "Stm32f411", "Stm32h743", "Stm8", "Strings", "Targets", "Tir", "Tuples", "Interpreter", "Xtensa"],
+    "Records", "Renode", "Rp2350", "Runner", "Sdcc", "Setup", "Simulators", "Stm32f103", "Stm32f411", "Stm32h743", "Stm8", "Strings", "Targets", "Tir", "Tuples", "Interpreter", "Xtensa"],
 
   "rules": [
     // the packages' pages on nuget.org (README.md next to each packed project): no test reads them, though the rules
@@ -115,6 +115,10 @@
 
     // the chipsharp command
     { "paths": ["src/ChipSharp.Cli/**"], "tests": ["build:", "flash:", "live:", "analysis:", "Chipsharp_", "ChipsimCommandTests"] },
+
+    // chipsharp setup (src/ChipSharp.Setup) and the list of the tools it downloads (setup/tools.json): its own tests, and
+    // the chipsharp command's
+    { "paths": ["src/ChipSharp.Setup/**", "setup/**"], "tests": ["setup:", "Chipsharp_"] },
 
     // the live loader's host (chipsharp run --live), and the bytecode the interpreter runs
     { "paths": ["src/ChipSharp.Live/**"], "tests": ["live:"] },
