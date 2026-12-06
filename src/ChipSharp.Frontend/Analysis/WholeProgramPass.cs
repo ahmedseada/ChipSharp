@@ -39,7 +39,15 @@ public static partial class WholeProgramPass
     /// instead, and the rest for any target.
     /// </summary>
     /// <exception cref="ChipSharpException">The assembly has no entry point, or the target's "interrupts" are not well formed.</exception>
-    public static AnalysisResult Check(IlAssembly assembly, TargetDescription? target)
+    public static AnalysisResult Check(IlAssembly assembly, TargetDescription? target) => Check(assembly, target, null);
+
+    /// <summary>
+    /// Like <see cref="Check(IlAssembly, TargetDescription?)"/>, for a build of <paramref name="target"/> with the engine
+    /// <paramref name="engine"/> ("native" or "interpreter"; null for the target's own): a catch compiles for the native
+    /// code generators only (see <see cref="ExceptionFrames.Compiles"/>).
+    /// </summary>
+    /// <exception cref="ChipSharpException">The assembly has no entry point, or the target's "interrupts" are not well formed.</exception>
+    public static AnalysisResult Check(IlAssembly assembly, TargetDescription? target, string? engine)
     {
         ArgumentNullException.ThrowIfNull(assembly);
 
@@ -49,6 +57,25 @@ public static partial class WholeProgramPass
         var handlers = FindHandlers(assembly, target, interruptProblems);
         var methods = FindReachableMethods(entryPoint, handlers.Select(handler => handler.Method));
 
+        // a program with a catch is checked and translated in catch mode (ExceptionFrames): its methods again, as that
+        // folds them, with the makers of the runtime's failures its catches can take; on a target without a heap, which
+        // cannot make an exception, its try blocks are each the one problem that a catch needs a heap
+        var compiles = ExceptionFrames.Compiles(target, engine) && methods.Any(ExceptionFrames.HasCatch);
+        var catches = compiles && (target?.HasHeap ?? true);
+        using var mode = ExceptionFrames.Enter(catches);
+        IReadOnlyList<(int Kind, IlMethod Maker)> failures = [];
+        if (catches)
+        {
+            methods = FindReachableMethods(entryPoint, handlers.Select(handler => handler.Method));
+            failures = [.. ExceptionFrames.CaughtFailures(methods)
+                .Select(kind => (kind, Exceptions.Failure(ExceptionFrames.FailureTypes[kind].Name)))];
+            if (failures.Count > 0)
+            {
+                methods = FindReachableMethods(entryPoint,
+                    [.. handlers.Select(handler => handler.Method), .. failures.Select(f => f.Maker)]);
+            }
+        }
+
         var problems = new List<Problem>();
         var statics = StaticArrays.Find(methods);
         var heap = HeapArrays.Find(methods, statics);
@@ -56,6 +83,17 @@ public static partial class WholeProgramPass
         foreach (var method in methods)
         {
             CheckMethod(method, problems, statics, heap, heapArrays);
+        }
+
+        if (compiles && !catches)
+        {
+            for (var i = 0; i < problems.Count; i++)
+            {
+                if (problems[i] is { Unsupported: var unsupported, Offset: { } tryOffset } problem && unsupported == Unsupported.TryCatch)
+                {
+                    problems[i] = Problem.AtTry(problem.Method, tryOffset, Unsupported.Catching);
+                }
+            }
         }
 
         var forTarget = TargetRules.Apply(target, methods, problems);
@@ -72,6 +110,8 @@ public static partial class WholeProgramPass
             UnalignedAccess = target?.HasCapability("unalignedAccess") ?? true,
             Narrowing = TargetNarrowing.For(target),
             Notes = [.. CultureNotes.Find(assembly, methods), .. FloatNotes.Find(target, assembly, methods)],
+            Catches = catches,
+            Failures = failures,
         };
     }
 
@@ -226,6 +266,13 @@ public static partial class WholeProgramPass
         foreach (var tryOffset in body.ExceptionRegions.Select(region => region.TryOffset).Distinct().Order())
         {
             problems.Add(Problem.AtTry(method, tryOffset, ForTry(method, tryOffset)));
+        }
+
+        // in catch mode the regions are frames by now: one that catches needs a heap (a heap use)
+        foreach (var tryOffset in body.Frames.List.Where(frame => frame.Catches is not null)
+            .Select(frame => frame.TryOffset).Distinct().Order())
+        {
+            problems.Add(Problem.AtTry(method, tryOffset, Unsupported.Catching));
         }
 
         // the verdict of printed text comes first for the instructions it is about, then the arrays' rule's (a problem;

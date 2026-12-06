@@ -214,6 +214,7 @@ internal static class LibrarySubstitutes
     {
         IlPrimitiveType { Kind: IlPrimitiveKind.Bool or IlPrimitiveKind.Char } => TirType.I32,
         IlPrimitiveType { Kind: IlPrimitiveKind.String } => TirType.Ref,
+        IlPrimitiveType { Kind: IlPrimitiveKind.Object } => TirType.Ref, // an object (Runtime.Raise's exception)
         IlByRefType reference when RuntimeFunctionType(reference.ElementType) is not null => TirType.Ptr,
         _ => SupportedSubset.TryMapType(type, out var mapped) ? mapped : null,
     };

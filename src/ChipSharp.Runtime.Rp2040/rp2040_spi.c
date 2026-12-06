@@ -70,6 +70,15 @@
 // In rp2040_runtime.c: Console.WriteLine's output, UART0.
 void chipsharp_uart0_write(const char *bytes, unsigned int count);
 
+#if __has_include("chipsharp_catch.h")
+// A program that catches exceptions (only its build has chipsharp_catch.h, the declarations of chipsharp_catch.c): what a
+// failure writes is kept, and thrown as .NET's exception when a catch of the try blocks running takes it
+#define CHIPSHARP_CATCHES 1
+void chipsharp_catch_write(void (*write)(const char *bytes, unsigned int count), const char *bytes, unsigned int count);
+void chipsharp_catch_failed(void (*write)(const char *bytes, unsigned int count));
+#define chipsharp_uart0_write(bytes, count) chipsharp_catch_write(chipsharp_uart0_write, bytes, count)
+#endif
+
 // Whether each bus is open.
 static unsigned int is_open[BUS_COUNT];
 
@@ -119,6 +128,9 @@ static void begin(const char *exception)
 
 __attribute__((noreturn)) static void stop(void)
 {
+#if defined(CHIPSHARP_CATCHES)
+    chipsharp_catch_failed(chipsharp_uart0_write);
+#endif
     for (;;)
     {
         __asm__ volatile("bkpt #0\n\twfi");

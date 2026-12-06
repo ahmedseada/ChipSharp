@@ -54,6 +54,15 @@
 
 #include "chipsharp_hardware.h"
 
+#if __has_include("chipsharp_catch.h")
+// A program that catches exceptions (only its build has chipsharp_catch.h, the declarations of chipsharp_catch.c): what a
+// failure writes is kept, and thrown as .NET's exception when a catch of the try blocks running takes it
+#define CHIPSHARP_CATCHES 1
+void chipsharp_catch_write(void (*write)(const char *bytes, unsigned int count), const char *bytes, unsigned int count);
+void chipsharp_catch_failed(void (*write)(const char *bytes, unsigned int count));
+#define chipsharp_failure_write(text, count) chipsharp_catch_write(chipsharp_failure_write, text, count)
+#endif
+
 #define UNHANDLED "Unhandled exception. "
 #define TIMESPAN_TOO_LONG "TimeSpan overflowed because the duration is too long."
 #define TIMESPAN_NAN "TimeSpan does not accept floating point Not-a-Number values."
@@ -61,6 +70,9 @@
 __attribute__((noreturn)) static void fail(const char *message, unsigned int count)
 {
     chipsharp_failure_write(message, count);
+#if defined(CHIPSHARP_CATCHES)
+    chipsharp_catch_failed(chipsharp_failure_write);
+#endif
     chipsharp_halt_failure();
 }
 

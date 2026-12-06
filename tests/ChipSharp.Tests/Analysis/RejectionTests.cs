@@ -1,3 +1,6 @@
+using ChipSharp.Frontend.Il;
+using ChipSharp.Targets;
+using ChipSharp.Tests.Support;
 using static ChipSharp.Tests.Analysis.WholeProgram;
 
 namespace ChipSharp.Tests.Analysis;
@@ -223,11 +226,12 @@ public sealed class RejectionTests
     }
 
     [Fact]
-    public void Catching_exceptions_is_rejected_while_throw_and_try_finally_compile()
+    public void Catching_exceptions_is_rejected_for_the_interpreter_while_throw_and_try_finally_compile()
     {
-        // throw and try/finally compile (TryFinally, Exceptions); a method that catches keeps its regions, and each of
-        // its leaves and its rethrow is part of exceptions, which arrive later
-        var problems = Problems("""
+        // throw and try/finally compile (TryFinally, Exceptions), and so does a catch for the native code generators
+        // (ExceptionFrames); for the interpreter's bytecode a method that catches keeps its regions, and each of its leaves
+        // and its rethrow is part of exceptions, which arrive later
+        const string Catching = """
             using System;
 
             class Program
@@ -261,7 +265,12 @@ public sealed class RejectionTests
                     }
                 }
             }
-            """);
+            """;
+        Assert.True(WholeProgram.Check(Catching).IsSupported);
+        var interpreted = ChipSharp.Frontend.Analysis.WholeProgramPass.Check(IlAssembly.Load(CSharpCompiler.Compile(Catching), "Test.dll"),
+            new TargetLoader(Path.Combine(AppContext.BaseDirectory, "targets")).Load("host-vm"));
+        Assert.False(interpreted.IsSupported);
+        var problems = interpreted.Problems.Select(problem => problem.Line).ToArray();
 
         const string Exceptions = "exceptions arrive later. For now, report failures through return values.";
         Assert.Equal(

@@ -51,6 +51,12 @@ public sealed class AnalysisResult
     /// <summary>The narrowing the target asks for (see <see cref="IlProgram.Narrowing"/>).</summary>
     internal Ir.Optimizations.TirNarrowingOptions? Narrowing { get; init; }
 
+    /// <summary>True when the program catches exceptions (see <see cref="IlProgram.Catches"/>).</summary>
+    public bool Catches { get; internal init; }
+
+    /// <summary>The makers of the runtime's failures a catch can take (see <see cref="IlProgram.Failures"/>).</summary>
+    internal IReadOnlyList<(int Kind, IlMethod Maker)> Failures { get; init; } = [];
+
     /// <summary>The problems by feature, in the order each feature first appears in <see cref="Problems"/>.</summary>
     public IReadOnlyList<ProblemGroup> Groups { get; }
 
@@ -103,6 +109,7 @@ public sealed class AnalysisResult
         ? new IlProgram(Assembly, Methods)
         {
             InterruptHandlers = InterruptHandlers, UnalignedAccess = UnalignedAccess, Narrowing = Narrowing,
+            Catches = Catches, Failures = Failures,
         }
         : throw new ChipSharpException(Summary);
 

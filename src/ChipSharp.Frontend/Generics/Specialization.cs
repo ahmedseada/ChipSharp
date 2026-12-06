@@ -45,8 +45,17 @@ internal static partial class Specialization
                 region with { CatchType = region.CatchType is { } type ? substitution.Apply(type) : null }),
         ];
 
+        // a program that catches: the frames' catch types with the type arguments too (ExceptionFrames)
+        var frames = body.Frames.Count == 0 ? null : body.Frames with
+        {
+            List = [.. body.Frames.List.Select(frame => frame with
+            {
+                Catches = frame.Catches?.Select(type => type is null ? null : substitution.Apply(type)).ToList(),
+            })],
+        };
         Rewrite(owner, instructions, instance);
-        return new IlMethodBody(instance, body.MaxStack, body.InitLocals, body.CodeSize, locals, instructions, regions);
+        return new IlMethodBody(instance, body.MaxStack, body.InitLocals, body.CodeSize, locals, instructions, regions,
+            frames);
     }
 
     private static IlOperand? Operand(IlOperand? operand, Substitution substitution, IlAssembly owner) => operand switch

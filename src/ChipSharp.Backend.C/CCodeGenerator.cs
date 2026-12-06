@@ -203,7 +203,12 @@ public sealed class CCodeGenerator : ICodeGenerator
         needs.WriteHelpers(text);
         text.Append(data);
         text.Append(functions);
-        return new GeneratedCode([new GeneratedFile(FileName(module.Name), text.ToString())]);
+        // a program that catches exceptions: the runtime's part for that (see CatchRuntime)
+        return new GeneratedCode(
+            [
+                new GeneratedFile(FileName(module.Name), text.ToString()),
+                .. module.CatchesExceptions ? CatchRuntime.Files : Array.Empty<GeneratedFile>(),
+            ]);
     }
 
     /// <summary>True for a call of the runtime function <paramref name="symbol"/> that may collect now.</summary>

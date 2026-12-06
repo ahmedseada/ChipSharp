@@ -38,6 +38,9 @@ public class Exception
     /// <summary>Null: ChipSharp keeps no stack trace.</summary>
     public virtual string? StackTrace => null;
 
+    /// <summary>The exception's type, as object's: .NET's Exception has a GetType of its own, which C# calls on one.</summary>
+    public new System.Type GetType() => base.GetType();
+
     /// <summary>The innermost exception of the chain of inner exceptions (this one when it has none).</summary>
     public virtual Exception GetBaseException()
     {
@@ -385,6 +388,69 @@ public class DivideByZeroException : ArithmeticException
     }
 
     public DivideByZeroException(string? message, Exception? innerException)
+        : base(message ?? Default, innerException)
+    {
+    }
+}
+
+[Substitute(typeof(System.OutOfMemoryException))]
+public class OutOfMemoryException : SystemException
+{
+    private const string Default = "Insufficient memory to continue the execution of the program.";
+
+    public OutOfMemoryException()
+        : base(Default)
+    {
+    }
+
+    public OutOfMemoryException(string? message)
+        : base(message ?? Default)
+    {
+    }
+
+    public OutOfMemoryException(string? message, Exception? innerException)
+        : base(message ?? Default, innerException)
+    {
+    }
+}
+
+[Substitute(typeof(System.DataMisalignedException))]
+public sealed class DataMisalignedException : SystemException
+{
+    private const string Default = "A datatype misalignment was detected in a load or store instruction.";
+
+    public DataMisalignedException()
+        : base(Default)
+    {
+    }
+
+    public DataMisalignedException(string? message)
+        : base(message ?? Default)
+    {
+    }
+
+    public DataMisalignedException(string? message, Exception? innerException)
+        : base(message ?? Default, innerException)
+    {
+    }
+}
+
+[Substitute(typeof(System.PlatformNotSupportedException))]
+public class PlatformNotSupportedException : NotSupportedException
+{
+    private const string Default = "Operation is not supported on this platform.";
+
+    public PlatformNotSupportedException()
+        : base(Default)
+    {
+    }
+
+    public PlatformNotSupportedException(string? message)
+        : base(message ?? Default)
+    {
+    }
+
+    public PlatformNotSupportedException(string? message, Exception? innerException)
         : base(message ?? Default, innerException)
     {
     }

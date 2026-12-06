@@ -3,4 +3,9 @@
   <ItemGroup>
     <ProjectReference Include="..\ChipSharp.Ir\ChipSharp.Ir.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- the runtime's part for a program that catches exceptions, which the code generators add to its code (CatchRuntime) -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_catch.c" LogicalName="chipsharp_catch.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_catch.h" LogicalName="chipsharp_catch.h" />
+  </ItemGroup>
 </Project>

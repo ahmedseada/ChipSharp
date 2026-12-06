@@ -74,6 +74,15 @@ public sealed class TirFunction
     public bool MakesObjects { get; set; }
 
     /// <summary>
+    /// True for an external function that returns twice, as C's setjmp does: once when it is called, and again later,
+    /// from somewhere deeper, when an exception arrives at the try block whose handler frame it set up (the runtime's
+    /// <c>chipsharp_try_enter</c>, see src/ChipSharp.Runtime.Shared/chipsharp_catch.c). Printed as
+    /// <c>returns_twice</c>; the code generators tell the compiler, which then keeps nothing a second return would find
+    /// wrong (the function's slots written in the try block are <see cref="TirSlot.IsVolatile"/>).
+    /// </summary>
+    public bool ReturnsTwice { get; set; }
+
+    /// <summary>
     /// The symbol a defined function is exported under, so that the runtime can call it, e.g. <c>chipsharp_isr_irq1</c>
     /// for an interrupt handler the vector table names; it is printed as <c>export chipsharp_isr_irq1</c>. Null (the
     /// default) for a function only the program calls, whose symbol the code generator makes from <see cref="Name"/>.
@@ -138,7 +147,7 @@ public sealed class TirFunction
             throw new TirException($"Slot {slot} is not a slot of function '{Name}'.");
         }
 
-        var replacement = new TirSlot(this, slot.Index, slot.Name, type);
+        var replacement = new TirSlot(this, slot.Index, slot.Name, type) { IsVolatile = slot.IsVolatile };
         _slots[slot.Index] = replacement;
         return replacement;
     }
@@ -210,6 +219,14 @@ public sealed class TirSlot
     public string Name { get; }
 
     public TirType Type { get; }
+
+    /// <summary>
+    /// True for a slot that a try block of the function writes while an exception may come back to the function's
+    /// <see cref="TirFunction.ReturnsTwice"/> call (C# catches it there): it lives in memory and every load and store of
+    /// it happens as written, so that the handler reads what the try block last stored, not what a register held when
+    /// the try block started (a C <c>volatile</c> local next to setjmp). Printed after its type: <c>$x: i32 volatile</c>.
+    /// </summary>
+    public bool IsVolatile { get; set; }
 
     public override string ToString() => $"${Name}";
 }

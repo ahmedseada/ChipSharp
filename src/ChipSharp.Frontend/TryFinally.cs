@@ -57,7 +57,7 @@ internal static class TryFinally
     /// <summary>The finally of region <paramref name="Region"/>, then <paramref name="Then"/>.</summary>
     private sealed record Through(int Region, Continuation Then) : Continuation;
 
-    private sealed class Folding(IlMethodBody body)
+    internal sealed class Folding(IlMethodBody body)
     {
         private const int LdcI4Size = 5;
         private const int StlocSize = 4;
@@ -200,11 +200,11 @@ internal static class TryFinally
                 case IlOpCode.Callvirt when index > 0 && instructions[index - 1] is
                     {
                         OpCode: IlOpCode.Constrained, Operand: IlTypeOperand { Type: var type },
-                    } && IsDispose(instruction) && StructDispose(type, instruction) is { } dispose:
+                    } && IsDispose(instruction) && StructDispose(body, type, instruction) is { } dispose:
                     return new IlInstruction(instruction.Offset, IlOpCode.Call, new IlMethodOperand(dispose), instruction.Size);
 
                 case IlOpCode.Constrained when index + 1 < instructions.Count && IsDispose(instructions[index + 1])
-                    && StructDispose(((IlTypeOperand)instruction.Operand!).Type, instructions[index + 1]) is not null:
+                    && StructDispose(body, ((IlTypeOperand)instruction.Operand!).Type, instructions[index + 1]) is not null:
                     return new IlInstruction(instruction.Offset, IlOpCode.Nop, null, instruction.Size);
 
                 default:
@@ -237,7 +237,7 @@ internal static class TryFinally
 
         private static int SwitchSize(int cases) => 1 + 4 + (4 * cases);
 
-        private static bool IsDispose(IlInstruction instruction) => instruction is
+        internal static bool IsDispose(IlInstruction instruction) => instruction is
         {
             OpCode: IlOpCode.Callvirt,
             Operand: IlMethodOperand
@@ -254,7 +254,7 @@ internal static class TryFinally
         /// The Dispose of the struct <paramref name="type"/> (closed: not a T) that <paramref name="call"/>, a callvirt of
         /// IDisposable.Dispose, runs on it, as a reference; null when it is none.
         /// </summary>
-        private IlMethodReference? StructDispose(IlType type, IlInstruction call)
+        internal static IlMethodReference? StructDispose(IlMethodBody body, IlType type, IlInstruction call)
         {
             var owner = body.Method.Assembly;
             if (Generics.Substitution.IsOpen(type)

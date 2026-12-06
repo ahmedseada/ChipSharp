@@ -11,7 +11,7 @@ PC have (the Uno, the CH32V003, the PFS154 and the STM8S103 have none). A progra
 |---|---|
 | Program structure | Static methods, top-level statements, local functions (also ones that capture variables: those are kept in a struct), recursion; static fields (`volatile` too) with field initializers and static constructors; a program split into class libraries of its own (project references, which `dotnet build` puts next to the program's `.dll`, and theirs): ChipSharp reads them with it and compiles their C# as the program's, only what it calls, by the same rules |
 | Values | `bool`, `char` (with `char.IsDigit`, `IsLetter`, `IsWhiteSpace`, `ToUpper`, ...), every whole number (`sbyte` to `ulong`, `nint`, `nuint`), `float` and `double`, computed and printed bit for bit like .NET (also on the Pico, which does float math in software); arithmetic wraps around like unchecked C# |
-| Code | `if`, `switch` (patterns, and on strings), `for`, `while`, `do`, `foreach` over arrays and spans, `&&`, `\|\|`, `?:`, `goto`; `try`/`finally` (with `return`, `break` and `continue` out of it), `using` of a struct |
+| Code | `if`, `switch` (patterns, and on strings), `for`, `while`, `do`, `foreach` over arrays and spans, `&&`, `\|\|`, `?:`, `goto`; `try`/`finally` (with `return`, `break` and `continue` out of it), `using` of a struct; `try`/`catch` needs a heap (see [Catching exceptions](#catching-exceptions)) |
 | Structs and enums | Fields, constructors, methods, properties and operators of structs; `readonly struct`; enums (`[Flags]` too); `ref`, `out` and `in` parameters and `ref` locals; primary constructors; `record struct` and `readonly record struct` (`==`, `with`, `Deconstruct`, `Equals`, `GetHashCode`; only their `ToString` needs a heap) |
 | Nullables | `int?`, `bool?`, nullable enums and structs: `HasValue`, `Value`, `GetValueOrDefault`, `??`, lifted arithmetic and comparisons, `is int n` |
 | Tuples | `(1, 2.5)`, `(int Min, int Max)`: `System.ValueTuple` of any number of elements, a struct of its elements as .NET lays it out. Named elements and `Item1`..., deconstruction into new and existing variables (`var (min, max) = Range(a);`, `(a, b) = (b, a)`, nested, with `_`), tuples as locals, parameters (`ref` too), return values, fields, static fields and array elements; `==` and `!=`, `Equals`, `CompareTo` and `GetHashCode` (element by element, as the default comparers compare them), `switch` on a tuple (`(light, waiting) switch { (Light.Red, > 3) => ... }`), `ValueTuple.Create`. Only `ToString()` (`(1, a)`) needs a heap |
@@ -24,7 +24,7 @@ PC have (the Uno, the CH32V003, the PFS154 and the STM8S103 have none). A progra
 | Math | `Math` and `MathF`: trigonometry (`Sin`, `Cos`, `Tan`, `SinCos`, `Asin`, `Acos`, `Atan`, `Atan2`), hyperbolic functions and their inverses, `Exp`, `Log` (in any base), `Log2`, `Log10`, `Pow`, `Sqrt`, `Cbrt`; `Floor`, `Ceiling`, `Truncate`, `Round` (to digits, by every `MidpointRounding`), `Clamp`, `Sign`, `Abs`, `Min`, `Max`, `MinMagnitude`, `MaxMagnitude`, `CopySign`, `FusedMultiplyAdd`, `IEEERemainder`, `ScaleB`, `ILogB`, `BitIncrement`, `BitDecrement`, the reciprocal estimates, `E`, `PI`, `Tau`; for every whole-number type `Abs`, `Min`, `Max`, `Clamp`, `Sign`, `DivRem`, and `BigMul`; `double.Sin(x)` and the like, and generic math over float types (`T.Sqrt`, `T.Sin`, ...). The exact ones give .NET's bits; the transcendental ones the same bits on the PC and the Pico, and .NET's but for the last bit of a few results (see [differences](differences-and-gaps.md#where-a-program-behaves-differently)). A program links only the functions it calls (`Math.Sin`: 9 KB on the Pico) |
 | Library | `Console.Write` and `WriteLine`; `TimeSpan` (factories in any unit, parts, totals, arithmetic, comparisons); `DateTime`, `DateOnly` and `TimeOnly` (parts, arithmetic, comparisons, `TryFormat` into a span), `DateTime.Now`, `Stopwatch.GetTimestamp` and `GetElapsedTime`, `Environment.TickCount` (see [Date and time](date-and-time.md)); `System.Array`: `Copy`, `ConstrainedCopy`, `CopyTo`, `Clear`, `Fill`, `IndexOf`, `LastIndexOf`, `Reverse`, and `Sort` and `BinarySearch` of numbers, bools and structs that implement `IComparable<T>` |
 | Hardware | `ChipSharp.Hardware`: `Pin` (`Output`, `Input`, `Write`, `Read`, `Toggle`, `Watch`, `WatchRising`, `WatchFalling`, `Unwatch`), `Timing` (`Delay(TimeSpan)`, `DelayMilliseconds`, `DelayMicroseconds`, `EveryMilliseconds`, `EveryMicroseconds`, `AfterMilliseconds`, `AfterMicroseconds`, `Stop`), `Registers.Read` and `Write`, `Clock.Start`, and `[Interrupt]` methods (see [Interrupts](interrupts.md)); the serial ports and the console's input, the analog inputs, the PWM outputs and the I2C and SPI buses: `Uart` (and `Console.Read`), `Adc`, `Pwm`, `I2c` and `Spi`; and `ChipSharp.Components`, the parts connected to the chip: `Lcd`, `SevenSegment`, `Ds1307`, `SdCard` and `Fat`, the I2C sensors `Bme280`, `Mpu6050`, `Aht20`, `Sht31`, `Bh1750`, `Ina219` and `Ads1115`, the bus parts `Hc595`, `Hc165`, `Mcp3008`, `Ds3231`, `At24c`, `Pcf8574`, `Mcp23017` and `Pca9685`, the displays `Ssd1306` (with `Frame` and `Font5x7`), `Max7219`, `Tm1637` and `Tft`, and the pin, PWM and serial parts `Button`, `Encoder`, `Relay`, `Buzzer`, `Servo`, `Motor`, `Stepper`, `StepDir` and `Gps`, the radio parts `Rc522`, `Nrf24` and `EspAt`, and the timing-protocol parts `Ultrasonic`, `Dht`, `OneWire` and `Ds18b20`, `Hx711`, `IrNec` (and `NecDecoder`) and `Keypad` (see [Hardware](../hardware/index.md)) |
-| Failures | Where .NET throws (an index outside an array, a whole number divided by zero, `int.MinValue / -1`, a `TimeSpan` too long, a field of null, a cast that fails, ...), the program stops with the message .NET prints: on standard error with exit code 1 on the PC, over the console's serial port (the Pico's UART0, the Uno's USART0) and then at a breakpoint on a chip |
+| Failures | Where .NET throws (an index outside an array, a whole number divided by zero, `int.MinValue / -1`, a `TimeSpan` too long, a field of null, a cast that fails, ...), the program stops with the message .NET prints: on standard error with exit code 1 on the PC, over the console's serial port (the Pico's UART0, the Uno's USART0) and then at a breakpoint on a chip; on the PC and a chip with a heap a `catch` can take it instead, as the exception .NET throws there (see [Catching exceptions](#catching-exceptions)) |
 
 ## On the PFS154 and the STM8S103
 
@@ -71,11 +71,89 @@ ESP32-S3](../targets/esp32-esp32s3.md#what-runs-on-the-esp32-and-the-esp32-s3)).
 | Boxing | Any value as an object or an interface (`object o = 5;`, `object[] { 1, "a", 2.5, Color.Red, point }`, `IComparable c = 4;`), named and compared as .NET does; unboxing (`(int)o`, `o is int n`, `switch` on values) with .NET's rules; objects in formatted text (`$"{shape}"`, `string.Format("{0}", o)`) |
 | Generics over classes | Generic classes (`class Stack<T>`, `class Derived<T> : Base<T>`), classes, interfaces, `object` and arrays as type arguments, constraints (`class`, a base class, an interface, `new()`), `default(T)`, `new T()`, generic virtual methods; `EqualityComparer<T>.Default` and `Comparer<T>.Default` |
 | Delegates, lambdas, events | `Action`, `Func<...>`, `Predicate<T>`, `Comparison<T>`, `EventHandler<T>` and your own delegate types; lambdas that capture variables, `this` and loop variables; static, instance, virtual, extension and library methods as delegates; `+=`, `-=`, multicast with .NET's order; field-like events and events with `add`/`remove`; `d?.Invoke(x)` |
-| Exceptions | `throw` of .NET's exceptions (`InvalidOperationException`, `ArgumentException` with its parameter name, `KeyNotFoundException`, ...) and of your own derived ones; `ArgumentNullException.ThrowIfNull` and the like. The program stops with what .NET prints for an exception nothing catches (catching comes later, see [gaps](differences-and-gaps.md)); an exception as a value (`Message`, `ToString()`, `InnerException`) |
+| Exceptions | `throw` of .NET's exceptions (`InvalidOperationException`, `ArgumentException` with its parameter name, `KeyNotFoundException`, ...) and of your own derived ones; `ArgumentNullException.ThrowIfNull` and the like; `try`/`catch` and every way of it C# has (see [Catching exceptions](#catching-exceptions)); an exception as a value (`Message`, `GetType()`, `ToString()`, `InnerException`, `GetBaseException()`, `ParamName`, your own properties). An exception nothing catches stops the program with what .NET prints for it |
 | Collections | `List<T>`, `Dictionary<TKey, TValue>`, `HashSet<T>`, `Queue<T>`, `Stack<T>`, `KeyValuePair<TKey, TValue>`: .NET 10's own code, so the same growth, order, checks and messages; `foreach`; collection initializers (`new List<int> { 1, 2 }`, `{ ["a"] = 1 }`) and collection expressions of values, text and objects into a list, an array, `IEnumerable<T>`, `IReadOnlyList<T>`, `IList<T>`, ... (`List<string> names = ["a", b];`, `Lane[] all = [north, .. others];`, `[.. names, "c"]`, `[.. Words()]`, `[]`); tuples as elements and as dictionary keys (`foreach (var ((row, column), value) in grid)`) and their text, `(3, three)`, boxed too; `List<T>`'s methods that take a delegate (`FindAll`, `ConvertAll`, `Exists`, `RemoveAll`, `Sort(Comparison)`, ...); arrays as `IEnumerable<T>`, `IList<T>`, `IReadOnlyList<T>`, ... |
 | Arrays on the heap | Arrays returned, kept in fields, of a size known only when the program runs (`new int[n]`), arrays of arrays, of strings and of objects (and spans of them: `Span<string> s = names;`), `null`; `Array.Resize`, `Clone` and the `Array` methods that take a delegate (`Find`, `FindAll`, `Exists`, `ForEach`, `ConvertAll`, `Sort` with a `Comparison`) |
 | Iterators | `yield return` and `yield break`, with `foreach`, `try`/`finally` and `using` inside (a `finally` runs when the `foreach` over it ends early), in generic methods and as a collection's `GetEnumerator()` |
 | Memory | `GC.Collect()`, `GC.GetTotalMemory(bool)`, `GC.KeepAlive(object)` |
+
+## Catching exceptions
+
+A program catches an exception and goes on, as on .NET, on the PC and on every chip with a heap:
+
+```csharp
+for (var i = 0; i < 4; i++)
+{
+    try
+    {
+        Console.WriteLine(100 / readings[i]);
+    }
+    catch (DivideByZeroException)
+    {
+        Console.WriteLine("no reading");
+    }
+    catch (IndexOutOfRangeException e) when (i > 0)
+    {
+        Console.WriteLine($"{e.GetType().Name}: {e.Message}");
+    }
+    finally
+    {
+        count++;
+    }
+}
+```
+
+| C# | What works |
+|---|---|
+| Catch clauses | `catch (T)` and `catch (T e)`, several on one `try` in their order (derived types before their bases), a catch of anything (`catch`, `catch (Exception)`), `when` filters, a catch of a type parameter (`catch (T e)` with `where T : Exception`) |
+| Throwing on | `throw;` (the exception caught), `throw e;`, a new exception with the caught one as its `InnerException`, a throw in a catch or in a finally (which replaces the exception on its way, as in .NET) |
+| Nesting | try blocks inside try blocks, catches and finally blocks; in loops, with `break`, `continue`, `return` and `goto` out of them; in recursion, through delegates and virtual calls |
+| On the way | every `finally` between the throw and the catch runs, innermost first, and so do the `Dispose` of `using` and `foreach` and an iterator's own `finally` blocks; a variable the try block changes has its last value in the catch, the finally and after |
+| ChipSharp's own checks | caught as the exception .NET throws there, of its type, with its message and `ParamName`: `IndexOutOfRangeException`, `NullReferenceException`, `DivideByZeroException`, `OverflowException` (`int.MinValue / -1`, `Parse`, `TimeSpan`), `ArithmeticException`, `InvalidCastException`, `FormatException` (`int.Parse`), `ArgumentException`, `ArgumentNullException` and `ArgumentOutOfRangeException` (spans, `Substring`, `Array`'s methods, `Math.Round`, a pin, a serial port or a bus the chip has not), `InvalidOperationException`, `OutOfMemoryException` (while the heap has room for it), `DataMisalignedException`, `PlatformNotSupportedException`; and what the library throws in C# (`KeyNotFoundException`, a list's index, ...) |
+| An exception nothing catches | stops the program with what it always printed, the same as in a program without a `catch`, and runs no `finally` (.NET 10 runs them after it prints): see [the differences](differences-and-gaps.md#where-a-program-behaves-differently). A stack overflow stops the program as before: .NET does not let a program catch one either |
+
+| Target | `try`/`catch` |
+|---|---|
+| The PC: `host` (llvm) and `host-c` (the C code generator) | Yes |
+| The Pico (RP2040, ARMv6-M), the RP2350-Zero (ARMv8-M with its FPU), the Blue Pill (Cortex-M3), the Black Pill and the nRF52840 (Cortex-M4F) | Yes |
+| The ESP32-C3, ESP32-C5 and ESP32-C6 (RV32) | Yes |
+| The ESP32 and the ESP32-S3 (Xtensa, register windows), the ESP8266 (Xtensa, call0) | Yes |
+| The Uno, the Nano, the Pro Micro, the ATtiny85, the CH32V003, the PFS154, the STM8S103 | No heap: `chipsharp check` refuses a catch where its `try` starts: "catching exceptions (try/catch) needs a heap, and the target 'uno' (2 KB RAM) has no heap: ... Report failures through return values instead". A `throw` was refused there already, and a failure still stops the program |
+| The interpreter (`--engine interpreter`, `host-vm`, `host-bytecode`) | Not yet: `check` says a catch arrives later, as before |
+
+**What it costs.** A program without a `catch` is built exactly as before, to the byte: its `try`/`finally`, `using`,
+`foreach` and `throw` too. One with a `catch` pays for it alone:
+
+- **Flash.** A small program that catches an index outside its array, and makes no other object: 2.4 KB without the
+  `try`/`catch`, 13.3 KB with it on the Pico; 3.1 and 14.6 KB on the Blue Pill; on the ESP32-C3 1.9 and 9.4 KB of IRAM, 2.7 and
+  13.2 KB of DRAM. Most of that is the heap and its collector (about 5 KB), which an exception, an object, needs, and the text
+  of an exception nothing catches (about 2 KB). In a program that makes objects and throws already (a list of readings, a
+  `throw`), a `catch` of a division by zero and of a list's index adds 3.1 KB on the Pico (14.6 to 17.7 KB), 3.3 KB on the
+  Blue Pill, 2.0 KB of IRAM and 3.1 KB of DRAM on the ESP32-C3: the frames' code, the catch runtime and the makers of the
+  runtime's exceptions that the program's catches can take, only those.
+- **RAM.** A frame of 34 pointers on the stack, 136 bytes on a chip (272 on the PC), for each depth of try blocks a method
+  has while it runs (try blocks one after another share one); 512 bytes (1 KB on the PC) that keep a failure's text while a
+  catch may take it; and the 900 bytes any program that prints an exception's text has.
+- **Time.** Entering a try block keeps the registers a function keeps for its caller (10 to 30 stores; on the ESP32 and
+  the ESP32-S3 it first spills the register windows to the stack, as a collection does); leaving it is one store; a throw
+  looks through the try blocks running for a catch of its type before it goes anywhere.
+
+**How it works.** A try block with a catch sets up a handler frame where it starts, setjmp's way: the runtime keeps the
+stack pointer, the return address and the registers the function keeps for its caller, and links the frame in front of
+the chain of those running (`chipsharp_try_enter`, a few instructions of assembly for each processor:
+src/ChipSharp.Runtime.Shared/chipsharp_catch.c). A throw, or a failure of ChipSharp's own checks made the exception .NET
+throws, looks for a frame whose catches take it, then goes back into the innermost frame's `chipsharp_try_enter`, which
+returns a second time: the function tests the exception's type in the order of its catches, runs a filter's code, or runs
+a `finally` (a `using`'s `Dispose`, a `foreach`'s) and throws it on to the next frame. A finally that does nothing (a
+`List<T>` enumerator's `Dispose`) needs no frame. The variables a try block changes are kept in memory (C's `volatile`
+next to setjmp), so the catch reads what was last written; the frames live in the functions' stack frames, so a frame
+left behind is never read again, and the collector, which reads the stack from where it is now, sees no stale roots, while
+the exception itself stays in a local of the catching function. The frontend makes the regions plain IL and frames
+(src/ChipSharp.Frontend/ExceptionFrames.cs) before anything else reads a method, and the same TIR serves both code
+generators. The other ways were dearer for these chips: LLVM's zero-cost exceptions need unwind tables for every function
+that an exception may pass through, an unwinder and a personality routine (tens of KB of flash, before the tables), which
+LLVM does not have for the AVR or for Xtensa's windowed calls and C (SDCC) has not at all; and an error code checked after
+every call costs flash and time in every function of every program, a catch or not.
 
 ## When chipsharp check says no
 

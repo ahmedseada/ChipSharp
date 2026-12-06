@@ -37,6 +37,22 @@ internal sealed class IlBlock
     /// </summary>
     public List<TirBlock> SwitchCases { get; } = [];
 
+    /// <summary>
+    /// In a program that catches: the handler frames whose try blocks start where this block does, the outermost
+    /// first (see <see cref="ExceptionFrames"/>); empty for any other block.
+    /// </summary>
+    public IReadOnlyList<IlFrame> Frames { get; set; } = [];
+
+    /// <summary>
+    /// For a block that starts try blocks (<see cref="Frames"/>): the TIR blocks control enters it through, by how many
+    /// of its frames the way in is inside already: <see cref="Tir"/> first (from outside them all: it sets up the first
+    /// frame), then one after each frame is set up; the last is where the block's own code is. Null for any other block.
+    /// </summary>
+    public IReadOnlyList<TirBlock>? Entries { get; set; }
+
+    /// <summary>The TIR block the block's own code goes in: the last of <see cref="Entries"/>, else <see cref="Tir"/>.</summary>
+    public TirBlock Code => Entries?[^1] ?? Tir;
+
     /// <summary>The types on the evaluation stack where it starts, bottom first; null until a way in is seen.</summary>
     public IReadOnlyList<TirType>? EntryStack { get; set; }
 
@@ -48,13 +64,18 @@ internal sealed class IlBlock
 
     /// <summary>
     /// Cuts a body into blocks, in order of offset: a block starts at offset 0, at every branch and switch target,
-    /// and after every branch, switch and ret.
+    /// where a try block with a handler frame starts, and after every branch, switch and ret.
     /// </summary>
     public static IReadOnlyList<IlBlock> Split(IlMethodBody body)
     {
         var instructions = body.Instructions;
         var starts = new bool[instructions.Count];
         starts[0] = true;
+        foreach (var frame in body.Frames.List)
+        {
+            starts[body.IndexOf(frame.TryOffset)] = true;
+        }
+
         for (var i = 0; i < instructions.Count; i++)
         {
             foreach (var target in Targets(instructions[i]))

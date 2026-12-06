@@ -34,7 +34,14 @@ internal sealed partial class ProgramFunctions
                 ir.Call(External(new ExternalFunction(clear, TirType.Void, [], $"the {handler.Event} event's {clear}")));
             }
 
+            // in a program that catches, the frames of the code the interrupt stopped are put aside meanwhile
+            var aside = FramesAside is var (isolate, _) ? ir.Call(isolate) : null;
             ir.Call(Get(handler.Method).Function);
+            if (FramesAside is var (_, restore))
+            {
+                ir.Call(restore, aside!);
+            }
+
             ir.Return();
         }
     }

@@ -7,7 +7,8 @@ namespace ChipSharp.Frontend.Il;
 public sealed class IlMethodBody
 {
     internal IlMethodBody(IlMethod method, int maxStack, bool initLocals, int codeSize, IReadOnlyList<IlLocal> locals,
-        IReadOnlyList<IlInstruction> instructions, IReadOnlyList<IlExceptionRegion> exceptionRegions)
+        IReadOnlyList<IlInstruction> instructions, IReadOnlyList<IlExceptionRegion> exceptionRegions,
+        IlFrames? frames = null)
     {
         Method = method;
         MaxStack = maxStack;
@@ -16,7 +17,15 @@ public sealed class IlMethodBody
         Locals = locals;
         Instructions = instructions;
         ExceptionRegions = exceptionRegions;
+        Frames = frames ?? IlFrames.None;
     }
+
+    /// <summary>
+    /// In a program that catches exceptions, the handler frames of the method's try blocks, once
+    /// <see cref="ExceptionFrames"/> has made its exception regions plain IL (then <see cref="ExceptionRegions"/> is
+    /// empty); none in any other body.
+    /// </summary>
+    public IlFrames Frames { get; }
 
     public IlMethod Method { get; }
 
@@ -103,4 +112,42 @@ public sealed record IlExceptionRegion(
     public int TryEnd => TryOffset + TryLength;
 
     public int HandlerEnd => HandlerOffset + HandlerLength;
+}
+
+/// <summary>
+/// A try block's handler frame in a program that catches exceptions (see <see cref="ExceptionFrames"/>): where control
+/// enters it, the frame is set up (the runtime's <c>chipsharp_try_enter</c>), and an exception that a catch of it may
+/// take comes back to that place, then goes on at <paramref name="Landing"/> with the exception in the local
+/// <paramref name="ExceptionLocal"/>.
+/// </summary>
+/// <param name="Index">Its number among the method's frames.</param>
+/// <param name="TryOffset">Where the try block starts: its first instruction, which sets the frame up.</param>
+/// <param name="TryEnd">Where it ends (exclusive): an instruction from TryOffset up to here is inside it.</param>
+/// <param name="Landing">The IL that goes on when an exception came: the tests of the catch clauses, or the finally.</param>
+/// <param name="ExceptionLocal">The local (an object) the exception is put in when it comes.</param>
+/// <param name="Catches">
+/// The types its catch clauses take, for the runtime's search of a frame that takes an exception: null for a frame
+/// that takes none (a finally, a fault: the exception passes through it); a null type for anything (a catch with no type
+/// or of Exception, a filter).
+/// </param>
+public sealed record IlFrame(int Index, int TryOffset, int TryEnd, int Landing, int ExceptionLocal,
+    IReadOnlyList<IlType?>? Catches)
+{
+    /// <summary>True when an instruction at <paramref name="offset"/> is inside the try block.</summary>
+    public bool Contains(int offset) => offset >= TryOffset && offset < TryEnd;
+}
+
+/// <summary>
+/// The handler frames of a body (see <see cref="IlMethodBody.Frames"/>), and what its instructions added after its IL
+/// do for them: <paramref name="Pops"/>, the frames each takes off the chain before it goes on (a leave out of their try
+/// blocks), and <paramref name="Origins"/>, the instruction of the method's own IL that one of them stands for, whose try
+/// blocks it is in.
+/// </summary>
+public sealed record IlFrames(IReadOnlyList<IlFrame> List, IReadOnlyDictionary<int, IReadOnlyList<int>> Pops,
+    IReadOnlyDictionary<int, int> Origins)
+{
+    /// <summary>A body with no frames.</summary>
+    public static IlFrames None { get; } = new([], new Dictionary<int, IReadOnlyList<int>>(), new Dictionary<int, int>());
+
+    public int Count => List.Count;
 }
