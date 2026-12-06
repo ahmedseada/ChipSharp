@@ -40,6 +40,14 @@ public sealed class TirModule
         instruction is TirNewObject or TirNewArray or TirCall { Callee.MakesObjects: true })));
 
     /// <summary>
+    /// True when the program catches exceptions: its try blocks with a catch set up handler frames
+    /// (<see cref="TirFunction.ReturnsTwice"/>), its throws and the runtime's failures look for them. The code generators
+    /// then build it with the runtime's part for that (src/ChipSharp.Runtime.Shared/chipsharp_catch.c). False (the
+    /// default) for a program without a catch, whose throw stops it.
+    /// </summary>
+    public bool CatchesExceptions { get; set; }
+
+    /// <summary>
     /// Adds a function with a body; add its blocks with <see cref="TirFunction.AddBlock"/>.
     /// The function exists before its body, so calls to it (even from itself) can be built first.
     /// </summary>

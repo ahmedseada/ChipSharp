@@ -116,7 +116,7 @@ public sealed class TupleCheckTests : IDisposable
     /// exceptions.
     /// </summary>
     [Fact]
-    public void An_iterator_with_a_foreach_inside_compiles_and_one_that_catches_is_rejected()
+    public void An_iterator_with_a_foreach_inside_compiles_and_so_does_one_that_catches_but_for_the_interpreter()
     {
         const string Source = """
             using System;
@@ -145,7 +145,9 @@ public sealed class TupleCheckTests : IDisposable
             "yield return item * 2; try { Console.WriteLine(item); } catch { }", StringComparison.Ordinal);
 
         Assert.True(Check(Source, null).IsSupported, string.Join("\n", Check(Source, null).Problems.Select(p => p.Line)));
-        Assert.Contains(Problems(catching, null), line => line.Contains("catching exceptions (try/catch) arrives later.",
+        Assert.True(Check(catching, null).IsSupported, string.Join("\n", Check(catching, null).Problems.Select(p => p.Line)));
+        var hostVm = new ChipSharp.Targets.TargetLoader(Path.Combine(AppContext.BaseDirectory, "targets")).Load("host-vm");
+        Assert.Contains(Problems(catching, hostVm), line => line.Contains("catching exceptions (try/catch) arrives later.",
             StringComparison.Ordinal));
     }
 

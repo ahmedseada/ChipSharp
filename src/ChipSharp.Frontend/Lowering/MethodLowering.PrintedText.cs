@@ -75,7 +75,7 @@ internal sealed partial class MethodLowering
             PopValue();
             var (target, next) = (Target(), Next());
             Leave(target, next);
-            _ir.Jump(instruction.OpCode is IlOpCode.Brtrue or IlOpCode.Brtrue_S ? target.Tir : next.Tir);
+            _ir.Jump(instruction.OpCode is IlOpCode.Brtrue or IlOpCode.Brtrue_S ? TirOf(target) : TirOf(next));
             return true;
         }
 

@@ -243,7 +243,8 @@ public sealed class TirRangeAnalysis
             var addressed = instructions.OfType<TirSlotAddress>().Select(address => address.Slot).ToHashSet();
             _bits =
             [
-                .. function.Slots.Select(slot => addressed.Contains(slot) ? 0 : TirRange.BitsOf(slot.Type)),
+                // a volatile slot may hold, where an exception comes back to the function, what a later store wrote
+                .. function.Slots.Select(slot => addressed.Contains(slot) || slot.IsVolatile ? 0 : TirRange.BitsOf(slot.Type)),
                 .. function.Parameters.Select(parameter => TirRange.BitsOf(parameter.Type)),
             ];
             _thresholds = Thresholds(instructions, options);

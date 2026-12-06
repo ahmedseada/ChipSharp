@@ -63,6 +63,19 @@ public sealed class IlProgram
     public Ir.Optimizations.TirNarrowingOptions? Narrowing { get; init; }
 
     /// <summary>
+    /// True when the program catches exceptions (it has a catch, and its target's code generator compiles one): its
+    /// methods are those of catch mode (see <see cref="ExceptionFrames"/>), which the translation keeps to.
+    /// </summary>
+    public bool Catches { get; init; }
+
+    /// <summary>
+    /// In a program that catches, the runtime's failures its catches can take: each one's place in
+    /// <see cref="ExceptionFrames.FailureTypes"/> and the library method that makes its exception, among
+    /// <see cref="Methods"/>.
+    /// </summary>
+    internal IReadOnlyList<(int Kind, IlMethod Maker)> Failures { get; init; } = [];
+
+    /// <summary>
     /// The type initializers among <see cref="Methods"/> (static field initializers and static constructors), in the
     /// order the program runs them when it starts, before the entry point (see <see cref="StaticInitialization"/>):
     /// those of the types the entry point uses, then those of the types only the interrupt handlers use.

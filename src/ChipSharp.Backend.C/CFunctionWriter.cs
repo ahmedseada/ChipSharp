@@ -152,7 +152,8 @@ internal sealed class CFunctionWriter
         var parameters = list.Count == 0 ? "void" : string.Join(", ", list);
         var linkage = function.Kind == TirFunctionKind.Defined && function.ExportName is null ? "static " : "";
         return linkage + CTypes.Declare(resultPointer ? "void" : types.Of(function.ReturnType), $"{symbol}({parameters})") +
-            (reentrant ? " " + CCodeGenerator.ReentrantMacro : "");
+            (reentrant ? " " + CCodeGenerator.ReentrantMacro : "") +
+            (function.ReturnsTwice ? " __attribute__((returns_twice))" : "");
     }
 
     public void Write(StringBuilder text)
@@ -208,7 +209,10 @@ internal sealed class CFunctionWriter
             // every slot starts at zero, like the locals of IL's ".locals init", but one the function stores to before
             // anything reads it or takes its address (a parameter's copy): SDCC 4.6 puts such a local where the
             // parameter it is a copy of is, and so its zero would be written over the parameter before the copy
-            text.Append("    ").Append(_types.Declare(slot.Type, _slots[slot])).Append(storedFirst.Contains(slot)
+            // a slot a try block writes is volatile (see TirSlot.IsVolatile): what the handler reads after setjmp's way
+            // back, as C wants of a local next to setjmp
+            var declarator = slot.IsVolatile ? "volatile " + _slots[slot] : _slots[slot];
+            text.Append("    ").Append(_types.Declare(slot.Type, declarator)).Append(storedFirst.Contains(slot)
                 ? ";\n"
                 : slot.Type.IsAggregate ? $" = {CTypes.ZeroInitializer(slot.Type)};\n" : $" = {Zero(slot.Type).Text};\n");
         }

@@ -169,10 +169,11 @@ public static class TirPrinter
         }
 
         var export = function.ExportName is { } symbol ? $" export {symbol}" : "";
-        text.Append($"function {function.ReturnType} {function.Name}({parameters}){export}\n");
+        var twice = function.ReturnsTwice ? " returns_twice" : "";
+        text.Append($"function {function.ReturnType} {function.Name}({parameters}){twice}{export}\n");
         foreach (var slot in function.Slots)
         {
-            text.Append($"  {slot}: {slot.Type}\n");
+            text.Append($"  {slot}: {slot.Type}{(slot.IsVolatile ? " volatile" : "")}\n");
         }
 
         foreach (var block in function.Blocks)

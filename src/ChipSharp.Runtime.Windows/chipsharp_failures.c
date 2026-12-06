@@ -70,10 +70,29 @@ static void write_error(const char *text, DWORD count)
     }
 }
 
+#if __has_include("chipsharp_catch.h")
+// A program that catches exceptions (only its build has chipsharp_catch.h, the declarations of chipsharp_catch.c): what a
+// failure writes is kept, and thrown as .NET's exception when a catch of the try blocks running takes it
+#define CHIPSHARP_CATCHES 1
+void chipsharp_catch_write(void (*write)(const char *bytes, unsigned int count), const char *bytes, unsigned int count);
+void chipsharp_catch_failed(void (*write)(const char *bytes, unsigned int count));
+
+// write_error, as chipsharp_catch_write writes: its count is a DWORD
+static void write_error_text(const char *text, unsigned int count)
+{
+    write_error(text, count);
+}
+
+#define write_error(text, count) chipsharp_catch_write(write_error_text, text, count)
+#endif
+
 // Writes the message to standard error (as much of it as can be written), then ends the program.
 __declspec(noreturn) static void fail(const char *message, DWORD count)
 {
     write_error(message, count);
+#if defined(CHIPSHARP_CATCHES)
+    chipsharp_catch_failed(write_error_text);
+#endif
     ExitProcess(1);
 }
 
@@ -560,5 +579,8 @@ __declspec(noreturn) void chipsharp_fatal(const char *message)
 {
     write_error(message, length(message));
     write_error("\r\n", 2);
+#if defined(CHIPSHARP_CATCHES)
+    chipsharp_catch_failed(write_error_text);
+#endif
     ExitProcess(0x80131506u);
 }

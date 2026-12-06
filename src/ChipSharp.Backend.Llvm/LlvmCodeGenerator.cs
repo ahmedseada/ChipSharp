@@ -136,7 +136,7 @@ public sealed class LlvmCodeGenerator : ICodeGenerator
         {
             var parameters = string.Join(", ", function.Parameters.Select(p => types.Of(p.Type)));
             text.Append($"declare {types.Of(function.ReturnType)} @{symbols[function]}({parameters}) nounwind" +
-                $"{flash.DeclarationAttributes(symbols[function])}\n");
+                $"{(function.ReturnsTwice ? " returns_twice" : "")}{flash.DeclarationAttributes(symbols[function])}\n");
         }
 
         var intrinsics = new SortedSet<string>(StringComparer.Ordinal);
@@ -194,7 +194,12 @@ public sealed class LlvmCodeGenerator : ICodeGenerator
             text.Append(declaration).Append('\n');
         }
 
-        return new GeneratedCode([new GeneratedFile(FileName(module.Name), text.ToString())]);
+        // a program that catches exceptions: the runtime's part for that (see CatchRuntime)
+        return new GeneratedCode(
+            [
+                new GeneratedFile(FileName(module.Name), text.ToString()),
+                .. module.CatchesExceptions ? CatchRuntime.Files : Array.Empty<GeneratedFile>(),
+            ]);
     }
 
     /// <summary>

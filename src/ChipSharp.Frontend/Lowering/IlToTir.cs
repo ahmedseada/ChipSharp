@@ -59,13 +59,16 @@ public static class IlToTir
     {
         ArgumentNullException.ThrowIfNull(program);
 
-        var module = new TirModule(program.Assembly.Name);
+        // a program that catches is translated in catch mode, as the whole-program pass checked it (ExceptionFrames)
+        using var mode = ExceptionFrames.Enter(program.Catches);
+        var module = new TirModule(program.Assembly.Name) { CatchesExceptions = program.Catches };
         var functions = new ProgramFunctions(module)
         {
             StaticArrays = program.StaticArrays,
             HeapArrays = program.HeapArrays,
             UnalignedAccess = program.UnalignedAccess,
             Program = program.Assembly,
+            Catches = program.Catches,
         };
 
         // a type initializer that only sets fields to constants becomes their globals' initial values, not code
@@ -88,6 +91,11 @@ public static class IlToTir
         functions.FillTypeObjects();
 
         functions.AddInterruptEntries(program);
+        if (program.Catches)
+        {
+            functions.AddFailureExceptions(program);
+        }
+
         module.EntryPoint = functions.Start(program);
 
         // on an 8-bit chip, arithmetic in 8 or 16 bits where the values fit (Ir.Optimizations.TirNarrowing); for a

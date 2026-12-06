@@ -43,8 +43,8 @@ internal static class WholeProgram
           ArgumentException: ThrowIfNullOrEmpty, ThrowIfNullOrWhiteSpace, its constructors and properties
           ArgumentNullException: ThrowIfNull, its constructors
           ArgumentOutOfRangeException and ObjectDisposedException: its constructors and properties
-          Exception: GetBaseException, ToString, its constructors and properties
-          SystemException, ApplicationException, InvalidOperationException, NotSupportedException, NotImplementedException, IndexOutOfRangeException, FormatException, NullReferenceException, InvalidCastException, TimeoutException, ArithmeticException, OverflowException and DivideByZeroException: its constructors
+          Exception: GetType, GetBaseException, ToString, its constructors and properties
+          SystemException, ApplicationException, InvalidOperationException, NotSupportedException, NotImplementedException, IndexOutOfRangeException, FormatException, NullReferenceException, InvalidCastException, TimeoutException, ArithmeticException, OverflowException, DivideByZeroException, OutOfMemoryException, DataMisalignedException and PlatformNotSupportedException: its constructors
           Span<T>: Slice, CopyTo, TryCopyTo, Fill, Clear, its constructors, properties and operators
           ReadOnlySpan<T>: Slice, CopyTo, TryCopyTo, its constructors, properties and operators
           String: Equals, CompareOrdinal, Compare, CompareTo, IsNullOrEmpty, IsNullOrWhiteSpace, IndexOf, LastIndexOf, Contains, StartsWith, EndsWith, ToString, Substring, Replace, Trim, TrimStart, TrimEnd, PadLeft, PadRight, ToUpper, ... (29 in all), its constructors, properties and operators
@@ -110,7 +110,7 @@ internal static class WholeProgram
           System.ArgumentException: new ArgumentException(), new ArgumentException(string), new ArgumentException(string, System.Exception), new ArgumentException(string, string, System.Exception), new ArgumentException(string, string), Message, ParamName, ThrowIfNullOrEmpty(string, string), ThrowIfNullOrWhiteSpace(string, string)
           System.ArgumentNullException: new ArgumentNullException(), new ArgumentNullException(string), new ArgumentNullException(string, System.Exception), new ArgumentNullException(string, string), ThrowIfNull(object, string)
           System.ArgumentOutOfRangeException: new ArgumentOutOfRangeException(), new ArgumentOutOfRangeException(string), new ArgumentOutOfRangeException(string, string), new ArgumentOutOfRangeException(string, System.Exception), new ArgumentOutOfRangeException(string, object, string), ActualValue, Message
-          System.Exception: new Exception(), new Exception(string), new Exception(string, System.Exception), Message, InnerException, StackTrace, GetBaseException(), ToString()
+          System.Exception: new Exception(), new Exception(string), new Exception(string, System.Exception), Message, InnerException, StackTrace, GetType(), GetBaseException(), ToString()
           System.SystemException: new SystemException(), new SystemException(string), new SystemException(string, System.Exception)
           System.ApplicationException: new ApplicationException(), new ApplicationException(string), new ApplicationException(string, System.Exception)
           System.InvalidOperationException: new InvalidOperationException(), new InvalidOperationException(string), new InvalidOperationException(string, System.Exception)
@@ -126,6 +126,9 @@ internal static class WholeProgram
           System.ArithmeticException: new ArithmeticException(), new ArithmeticException(string), new ArithmeticException(string, System.Exception)
           System.OverflowException: new OverflowException(), new OverflowException(string), new OverflowException(string, System.Exception)
           System.DivideByZeroException: new DivideByZeroException(), new DivideByZeroException(string), new DivideByZeroException(string, System.Exception)
+          System.OutOfMemoryException: new OutOfMemoryException(), new OutOfMemoryException(string), new OutOfMemoryException(string, System.Exception)
+          System.DataMisalignedException: new DataMisalignedException(), new DataMisalignedException(string), new DataMisalignedException(string, System.Exception)
+          System.PlatformNotSupportedException: new PlatformNotSupportedException(), new PlatformNotSupportedException(string), new PlatformNotSupportedException(string, System.Exception)
           System.Collections.Generic.KeyValuePair<TKey, TValue>: new KeyValuePair(TKey, TValue), Key, Value, ToString(), Deconstruct(ref TKey, ref TValue)
           System.Collections.Generic.KeyValuePair: Create(TKey, TValue)
           System.Runtime.InteropServices.CollectionsMarshal: AsSpan(System.Collections.Generic.List<T>), SetCount(System.Collections.Generic.List<T>, int)

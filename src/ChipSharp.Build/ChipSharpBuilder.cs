@@ -62,7 +62,8 @@ public static class ChipSharpBuilder
             || string.Equals(target.Backend, "bytecode", StringComparison.OrdinalIgnoreCase);
         var parts = bytecode ? null : Parts.Find(registry, target, engine);
 
-        var analysis = WholeProgramPass.Check(assembly, target);
+        // a catch compiles for the native code generators (the bytecode's stays one that arrives later)
+        var analysis = WholeProgramPass.Check(assembly, target, bytecode ? Engines.Interpreter : engine);
         var module = IlToTir.Lower(analysis.ToProgram());
         var kept = new List<string>();
         if (options.KeepIntermediates)

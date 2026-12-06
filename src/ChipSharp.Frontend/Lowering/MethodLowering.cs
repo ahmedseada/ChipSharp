@@ -84,6 +84,8 @@ internal sealed partial class MethodLowering
             }
         }
 
+        SetUpFrames(); // see MethodLowering.Frames.cs
+
         _ir = new TirBuilder(entry ?? _blocks[0].Tir);
         for (var i = 0; i < _arguments.Count; i++)
         {
@@ -107,6 +109,12 @@ internal sealed partial class MethodLowering
         {
             _block = block;
             _ir.Block = block.Tir;
+            if (block.Entries is not null)
+            {
+                _instruction = instructions[block.First];
+                EnterFrames(block);
+            }
+
             StartObjectsOfBlock();
 
             if (block.EntryStack is null)
@@ -125,6 +133,7 @@ internal sealed partial class MethodLowering
             for (var i = block.First; i < block.End; i++)
             {
                 _instruction = instructions[i];
+                PopFrames(_instruction.Offset);
                 if (!IsFoldedStaticArray(i) && !LowerStaticArrayMadeAtStart(i))
                 {
                     Lower(_instruction);
@@ -135,7 +144,7 @@ internal sealed partial class MethodLowering
             {
                 var next = Next();
                 Leave(next);
-                _ir.Jump(next.Tir);
+                _ir.Jump(TirOf(next));
             }
         }
     }
@@ -307,7 +316,7 @@ internal sealed partial class MethodLowering
             case IlOpCode.Br_S or IlOpCode.Br:
                 var target = Target();
                 Leave(target);
-                _ir.Jump(target.Tir);
+                _ir.Jump(TirOf(target));
                 break;
 
             case IlOpCode.Brtrue_S or IlOpCode.Brtrue:
@@ -528,7 +537,7 @@ internal sealed partial class MethodLowering
     {
         var (target, next) = (Target(), Next());
         Leave(target, next);
-        _ir.Branch(condition, toTarget ? target.Tir : next.Tir, toTarget ? next.Tir : target.Tir);
+        _ir.Branch(condition, toTarget ? TirOf(target) : TirOf(next), toTarget ? TirOf(next) : TirOf(target));
     }
 
     /// <summary>
@@ -543,7 +552,7 @@ internal sealed partial class MethodLowering
         Leave([.. targets, next]);
         if (targets.Count == 0)
         {
-            _ir.Jump(next.Tir);
+            _ir.Jump(TirOf(next));
             return;
         }
 
@@ -563,7 +572,7 @@ internal sealed partial class MethodLowering
             }
 
             var matches = _ir.Compare(TirCompareOp.Eq, value, _ir.Const(value.Type, i));
-            _ir.Branch(matches, targets[i].Tir, i + 1 < targets.Count ? _block.SwitchCases[i] : next.Tir);
+            _ir.Branch(matches, TirOf(targets[i]), i + 1 < targets.Count ? _block.SwitchCases[i] : TirOf(next));
         }
     }
 

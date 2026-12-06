@@ -141,6 +141,14 @@ internal sealed class LlvmFunctionWriter
             Line($"store {_types.Of(slot.Type)} {LlvmText.Zero(slot.Type)}, {Address(slot)}");
         }
 
+        // a slot a try block writes (see TirSlot.IsVolatile) stays in memory: its address goes where LLVM cannot follow
+        // it, so that no store to it, through its address too, is kept in a register or dropped, and every load after
+        // an exception came back to the function reads it
+        foreach (var slot in _function.Slots.Where(slot => slot.IsVolatile))
+        {
+            Line($"call void asm sideeffect \"\", \"r,~{{memory}}\"(ptr {_slots[slot]})");
+        }
+
         if (HasFrame)
         {
             foreach (var line in LlvmAvrCalls.FrameLines("%" + Unique("avr.frame")))
@@ -241,11 +249,11 @@ internal sealed class LlvmFunctionWriter
                 break;
 
             case TirLoad load:
-                Define(load, $"load {_types.Of(load.Type)}, {Address(load.Slot)}");
+                Define(load, $"load {Volatile(load.Slot.IsVolatile)}{_types.Of(load.Type)}, {Address(load.Slot)}");
                 break;
 
             case TirStore store:
-                Line($"store {Typed(store.Value)}, {Address(store.Slot)}");
+                Line($"store {Volatile(store.Slot.IsVolatile)}{Typed(store.Value)}, {Address(store.Slot)}");
                 break;
 
             case TirZero zero:
@@ -394,7 +402,8 @@ internal sealed class LlvmFunctionWriter
                 // TODO: no signext/zeroext on arguments yet. Calls between ChipSharp functions do not need them,
                 // and the runtime's functions take i32 and i64 only; a C function taking a bool, i8 or i16 would.
                 var arguments = string.Join(", ", call.Arguments.Select(Typed));
-                var callText = $"call {_types.Of(call.Type)} @{_symbols[call.Callee]}({arguments})";
+                var callText = $"call {_types.Of(call.Type)} @{_symbols[call.Callee]}({arguments})" +
+                    (call.Callee.ReturnsTwice ? " returns_twice" : "");
                 if (ForgetRegisters is { } forget && call.Callee.Kind == TirFunctionKind.External
                     && LlvmCollectCalls.Collects(_symbols[call.Callee]))
                 {

@@ -49,7 +49,7 @@ internal static class DefaultComparers
 
         return folded is null ? body
             : new IlMethodBody(body.Method, body.MaxStack, body.InitLocals, body.CodeSize, body.Locals, folded,
-                body.ExceptionRegions);
+                body.ExceptionRegions, body.Frames);
     }
 
     /// <summary>The T of <c>call EqualityComparer&lt;T&gt;::get_Default()</c>; null for any other instruction.</summary>

@@ -82,6 +82,7 @@ public sealed class IlTypeDefinition
 public sealed class IlMethod
 {
     private readonly Lazy<IlMethodBody?> _body;
+    private readonly Lazy<IlMethodBody?> _framed;
     private readonly Lazy<IlMethodBody?> _read;
     private readonly IlAssembly? _context;
 
@@ -100,6 +101,7 @@ public sealed class IlMethod
         HasBody = relativeVirtualAddress != 0;
         _read = new Lazy<IlMethodBody?>(() => HasBody ? declaringType.Assembly.ReadBody(this, relativeVirtualAddress) : null);
         _body = new Lazy<IlMethodBody?>(() => _read.Value is { } read ? TryFinally.Fold(read) : null);
+        _framed = new Lazy<IlMethodBody?>(() => _read.Value is { } read ? ExceptionFrames.Fold(read) ?? _body.Value : null);
     }
 
     /// <summary>
@@ -127,6 +129,7 @@ public sealed class IlMethod
         MethodArguments = methodArguments;
         HasBody = generic.HasBody;
         _body = new Lazy<IlMethodBody?>(() => HasBody ? body(this) : null);
+        _framed = new Lazy<IlMethodBody?>(() => HasBody ? body(this) : null); // from its definition's, in catch mode
         _read = _body;
     }
 
@@ -181,10 +184,12 @@ public sealed class IlMethod
 
     /// <summary>
     /// The IL ChipSharp compiles, or null when <see cref="HasBody"/> is false: <see cref="BodyAsRead"/>, with its
-    /// try/finally regions made plain branches (<see cref="TryFinally"/>). Decoded on first use; malformed IL throws a
+    /// try/finally regions made plain branches (<see cref="TryFinally"/>), or in a program that catches exceptions
+    /// (<see cref="ExceptionFrames.Catches"/>) every region made plain IL and handler frames
+    /// (<see cref="ExceptionFrames.Fold"/>). Decoded on first use; malformed IL throws a
     /// <see cref="ChipSharp.Abstractions.ChipSharpException"/> that names the file, the method and the offset.
     /// </summary>
-    public IlMethodBody? Body => _body.Value;
+    public IlMethodBody? Body => ExceptionFrames.Catches ? _framed.Value : _body.Value;
 
     /// <summary>The decoded IL as the assembly has it, exception regions and all (what <c>chipsharp il</c> prints).</summary>
     public IlMethodBody? BodyAsRead => _read.Value;

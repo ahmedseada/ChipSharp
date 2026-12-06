@@ -191,9 +191,10 @@ public sealed class CollectionCheckTests : IDisposable
     }
 
     [Fact]
-    public void Catching_an_exception_is_still_rejected_where_the_try_starts()
+    public void Catching_an_exception_compiles_and_the_interpreter_still_rejects_it_where_the_try_starts()
     {
-        var analysis = WholeProgram.Check("""
+        var hostVm = new TargetLoader(Path.Combine(AppContext.BaseDirectory, "targets")).Load("host-vm");
+        var analysis = WholeProgramPass.Check(IlAssembly.Load(CSharpCompiler.Compile("""
             using System;
 
             class Program
@@ -210,8 +211,9 @@ public sealed class CollectionCheckTests : IDisposable
                     }
                 }
             }
-            """);
+            """), "Test.dll"), hostVm);
 
+        Assert.True(WholeProgramPass.Check(analysis.Assembly).IsSupported);
         var problem = Assert.Single(analysis.Problems, problem => problem.Unsupported == Unsupported.TryCatch);
         Assert.Equal("Program.Main() at IL_0000: catching exceptions (try/catch) arrives later. For now, report failures " +
             "through return values: a throw stops the program, as an exception nothing catches does.", problem.Line);

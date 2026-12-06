@@ -1,4 +1,5 @@
 using System.Reflection;
+using ChipSharp.Abstractions;
 using ChipSharp.Backend.Llvm;
 using ChipSharp.Frontend;
 using ChipSharp.Frontend.Analysis;
@@ -62,6 +63,7 @@ public sealed class LibrarySubstituteTests
                 "ChipSharp.Library.Exceptions.ArgumentNullException for System.ArgumentNullException",
                 "ChipSharp.Library.Exceptions.ArgumentOutOfRangeException for System.ArgumentOutOfRangeException",
                 "ChipSharp.Library.Exceptions.ArithmeticException for System.ArithmeticException",
+                "ChipSharp.Library.Exceptions.DataMisalignedException for System.DataMisalignedException",
                 "ChipSharp.Library.Exceptions.DivideByZeroException for System.DivideByZeroException",
                 "ChipSharp.Library.Exceptions.Exception for System.Exception",
                 "ChipSharp.Library.Exceptions.FormatException for System.FormatException",
@@ -73,7 +75,9 @@ public sealed class LibrarySubstituteTests
                 "ChipSharp.Library.Exceptions.NotSupportedException for System.NotSupportedException",
                 "ChipSharp.Library.Exceptions.NullReferenceException for System.NullReferenceException",
                 "ChipSharp.Library.Exceptions.ObjectDisposedException for System.ObjectDisposedException",
+                "ChipSharp.Library.Exceptions.OutOfMemoryException for System.OutOfMemoryException",
                 "ChipSharp.Library.Exceptions.OverflowException for System.OverflowException",
+                "ChipSharp.Library.Exceptions.PlatformNotSupportedException for System.PlatformNotSupportedException",
                 "ChipSharp.Library.Exceptions.SystemException for System.SystemException",
                 "ChipSharp.Library.Exceptions.TimeoutException for System.TimeoutException",
                 "ChipSharp.Library.I2c for ChipSharp.Hardware.I2c",
@@ -352,7 +356,13 @@ public sealed class LibrarySubstituteTests
         static bool Returns(IlMethod method) => method.Name.StartsWith("Clock", StringComparison.Ordinal)
             || method.Name is "LocalUtcOffset" or "WriteChars";
 
-        Assert.Equal(46, functions.Count);
+        // a throw's in a program that catches (Exceptions.Thrown.Throw) are the catch runtime's, chipsharp_catch.c
+        var catching = CatchRuntime.Files.Single(file => file.FileName == CatchRuntime.SourceFileName).Content;
+        Assert.Contains("void ChipSharp_Runtime_Raise(void *exception)", catching);
+        Assert.Contains("void ChipSharp_Runtime_Uncaught(void)", catching);
+        functions.RemoveAll(method => method.Name is "Raise" or "Uncaught");
+
+        Assert.Equal(47, functions.Count);
         Assert.All(functions.Where(Thrown), method =>
             Assert.Contains($"NORETURN void {LlvmCodeGenerator.SymbolName($"ChipSharp.Runtime.{method.Name}")}(",
                 exceptions));
@@ -384,7 +394,7 @@ public sealed class LibrarySubstituteTests
         // (but the clock's, the offset of local time and WriteChars, which give what .NET's do, and do not throw)
         var thrown = typeof(global::ChipSharp.Library.Runtime).GetMethods(BindingFlags.Public | BindingFlags.Static)
             .Where(method => !(method.Name.StartsWith("Clock", StringComparison.Ordinal) && method.Name != "ClockStart")
-                && method.Name is not ("LocalUtcOffset" or "WriteChars"))
+                && method.Name is not ("LocalUtcOffset" or "WriteChars" or "Raise" or "Uncaught"))
             .OrderBy(method => method.Name)
             .Select(method => Assert.Throws<TargetInvocationException>(() => method.Invoke(null,
                 [.. method.GetParameters().Select(Argument)])).InnerException!)
@@ -421,6 +431,7 @@ public sealed class LibrarySubstituteTests
                 "OverflowException: Negating the minimum value of a twos complement number is invalid.",
                 "ArgumentOutOfRangeException: Non-negative number required. (Parameter 'index')",
                 "ArgumentOutOfRangeException: Non-negative number required. (Parameter 'length')",
+                "NullReferenceException: Object reference not set to an instance of an object.",
                 "OutOfMemoryException: Insufficient memory to continue the execution of the program.",
                 "ArgumentOutOfRangeException: Rounding digits must be between 0 and -1, inclusive. " +
                     "(Parameter 'digits')",
