@@ -21,6 +21,9 @@
 //     dotnet build -c Release
 //     chipsharp build bin\Release\net10.0\PicoUsbSerial.dll -t pico-usb
 //     chipsharp flash bin\Release\net10.0\PicoUsbSerial.dll -t pico-usb
+//
+// and simulate it, the PC typing Enter, on and status:
+//   node ..\..\tools\rp2040-sim\run.mjs chipsharp-output\pico-usb\PicoUsbSerial.uf2 --ms 700 --usb-send "\r@300ms" --usb-send "on\r@400ms" --usb-send "status\r@500ms"
 
 using System;
 using ChipSharp.Hardware;

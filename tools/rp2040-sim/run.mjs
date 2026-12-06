@@ -17,6 +17,7 @@
 //                                              [--adc <pin|temp>=<volts>V|<celsius>C|<reading>[@<...>ms]]...
 //                                              [--i2c <bus>:<address>=<device>]... [--spi <bus>=<device>[@<pin>]]...
 //                                              [--profile <file> [--profile-from <address>] [--profile-waits <file>]]
+//                                              [the USB console's options, below]
 //
 // --input drives a pin from outside, as a button or another chip would; the program reads it with Pin.Read, and
 // Pin.Watch... sees it change. Without a time it is the level from the start; with one, e.g. --input 15=high@100ms,
@@ -44,6 +45,20 @@
 // file: read from it (when it is there) before the image is loaded over it, and written to it after the run, so a second
 // run with the same file starts with what the first left in flash (a program the live loader stored), as a board does
 // after a reset.
+//
+// The USB port (a program whose console is the chip's own USB port: the board "pico-usb"): a USB host on the USB
+// controller (usb-host.mjs says what it does and checks) enumerates the device, opens its CDC serial port (115200 baud,
+// DTR on) and prints what the console writes; tools/avr-sim's options for the ATmega32U4's:
+//
+//     [--usb-send <text>[@<ms>ms]]...      text typed into the USB console (as --send's: \r, \n, \t, \\, \xHH)
+//     [--usb-file <file>]                  the console's bytes, read from its bulk IN endpoint
+//     [--usb-open <ms>]                    the port opened at that time, not once the device is configured
+//     [--usb-port <baud>:<on|off>@<ms>ms]  SET_LINE_CODING and SET_CONTROL_LINE_STATE (DTR and RTS) at a time
+//     [--usb-touch <ms>]                   the 1200-baud touch at a time: the port at 1200 baud with DTR on, then off
+//     [--no-usb-host]                      no host on the USB port
+//
+// The touch reboots the chip into BOOTSEL through the boot ROM's reset_usb_boot ('UB'), which the stand-in ROM has
+// too: the run stops there, as the chip would restart as the drive RPI-RP2.
 //
 // --profile writes where the cycles went to a file when the run stops (profile.mjs says how): the cycles of each
 // instruction address from the first time the program reaches --profile-from's address, those of the waits
@@ -89,6 +104,14 @@
 //     [    3.000 ms] SPI0 74HC595 Q3 high        an output of a device on an SPI bus changed
 //     [   58.230 ms] LCD 0x27: |count 12        |  a row of an LCD (each row a line), when what it shows changes and
 //                                                settles; also "LCD 0x27 backlight on" (devices/lcd1602.mjs)
+//     [    0.400 ms] USB attached, full speed    the program's pull-up on D+; then the enumeration's steps ("USB bus
+//                                                reset", "USB SET_ADDRESS 5", "USB device 1209:0001, ...", "USB
+//                                                configuration: ...", "USB strings: ...", "USB SET_CONFIGURATION 1"),
+//                                                and "USB port opened: 115200 baud, DTR on"
+//     [  200.000 ms] USB: count 3                a line the USB console wrote, read over the bulk IN endpoint
+//     [  300.000 ms] input: USB "on\r"           a --usb-send starts going out over the bulk OUT endpoint
+//     [  400.000 ms] USB error: ...              what the host sees go wrong (usb-host.mjs): exit code 3
+//     [  500.000 ms] reboot: reset_usb_boot(...) the program called the boot ROM's reboot into BOOTSEL: the run stops
 //     [ 1000.000 ms] stopped: <why>              the last line
 //
 // Exit code: 0 when the program ran (to its end or for the whole time), 1 when the image is not valid, 2 for
@@ -99,6 +122,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { ConsoleLogger, GPIOPinState, LogLevel, RP2040 } from 'rp2040js';
 import { attachBuses, parseBusOption, USAGE as BUS_USAGE } from './devices/buses.mjs';
 import { createProfile, parseProfileOption, PROFILE_OPTIONS } from './profile.mjs';
+import { parseUsbOption, UsbHost, USB_OPTIONS, USB_USAGE, usbOptions } from './usb-host.mjs';
 
 const UF2_MAGIC_START0 = 0x0a324655;
 const UF2_MAGIC_START1 = 0x9e5d5157;
@@ -122,7 +146,8 @@ function usage(message) {
   console.error(`run.mjs: ${message}`);
   console.error('Usage: node run.mjs <image.uf2> [--ms <simulated milliseconds>] [--uart0 <output file>] ' +
     `[--input <pin>=<high|low>[@<milliseconds>ms]]... ${BUS_USAGE} ` +
-    '[--send <uart>=<text>[@<milliseconds>ms]]... [--send-file <uart>=<file>[@<milliseconds>ms]]... [--flash-file <file>] [--adc <pin|temp>=<volts>V|<celsius>C|<reading>[@<milliseconds>ms]]...');
+    '[--send <uart>=<text>[@<milliseconds>ms]]... [--send-file <uart>=<file>[@<milliseconds>ms]]... [--flash-file <file>] [--adc <pin|temp>=<volts>V|<celsius>C|<reading>[@<milliseconds>ms]]... ' +
+    USB_USAGE);
   process.exit(2);
 }
 
@@ -134,7 +159,7 @@ function fail(message) {
 function parseArguments(args) {
   const options = {
     image: null, ms: 1000, uart0: null, flashFile: null, inputs: [], buses: [], sends: [], adc: [], profile: null,
-    profileFrom: null, profileWaits: null,
+    profileFrom: null, profileWaits: null, usb: usbOptions(),
   };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
@@ -145,6 +170,11 @@ function parseArguments(args) {
       }
     } else if (SERIAL_ANALOG_OPTIONS.has(arg)) {
       parseSerialAnalogOption(arg, args[++i], options);
+    } else if (USB_OPTIONS.has(arg)) {
+      const error = parseUsbOption(arg, arg === '--no-usb-host' ? undefined : args[++i], options, unescape, escaped);
+      if (error !== null) {
+        usage(error);
+      }
     } else if (arg === '--ms' || arg === '--uart0' || arg === '--input' || arg === '--flash-file') {
       const value = args[++i];
       if (value === undefined) {
@@ -419,7 +449,7 @@ function startSerialAnalog(options) {
 // ---- The stand-in boot ROM's flash functions -------------------------------------------------------------------
 
 // The functions, by their ROM codes, in the order of their bkpts (ROM_BKPT + their index).
-const ROM_FUNCTIONS = ['IF', 'EX', 'RE', 'RP', 'FC', 'CX'];
+const ROM_FUNCTIONS = ['IF', 'EX', 'RE', 'RP', 'FC', 'CX', 'UB'];
 const ROM_FUNCTION_TABLE = 0x100;
 const ROM_DATA_TABLE = 0x140;
 const ROM_LOOKUP = 0x200;
@@ -456,6 +486,9 @@ function installRom() {
     .forEach((op, i) => half(ROM_LOOKUP + 2 * i, op));
 }
 
+// reset_usb_boot ('UB') was called: its arguments (the activity LED's pins, the interfaces left out), and the run stops.
+let bootsel = null;
+
 // XIP is off from connect_internal_flash or flash_exit_xip until flash_flush_cache or flash_enter_cmd_xip (the
 // boot2 run after them, from RAM, sets up the fast mode again).
 let xipOff = false;
@@ -471,6 +504,11 @@ function romFunction(index) {
     case 'FC':
     case 'CX':
       xipOff = false;
+      return null;
+    case 'UB':
+      bootsel = { pins: r0, interfaces: r1 };
+      console.log(`${milliseconds(clock.nanos)} reboot: reset_usb_boot(${hex(r0)}, ${hex(r1)}): the chip restarts in ` +
+        'BOOTSEL mode, as the drive RPI-RP2');
       return null;
     case 'RE':
       if (r0 % SECTOR !== 0 || r1 % SECTOR !== 0 || r0 + r1 > mcu.flash.length) {
@@ -610,6 +648,17 @@ mcu.uart[0].onByte = (value) => {
 };
 mcu.uart[0].onBaudRateChange = (baud) => console.log(`${milliseconds(clock.nanos)} UART0 baud ${baud}`);
 
+// the USB host on the USB controller (usb-host.mjs): a program whose console is the USB port meets it once its pull-up is
+// on; any other never does
+const usbHost = new UsbHost({
+  usb: mcu.usbCtrl,
+  dpram: mcu.usbDPRAMView,
+  now: () => clock.nanos,
+  alarm: (callback) => clock.createAlarm(callback),
+  deliver: (endpoint, bytes) => mcu.usbCtrl.endpointReadDone(endpoint, Uint8Array.from(bytes)),
+  print: (text) => console.log(`${milliseconds(clock.nanos)} ${text}`),
+}, options.usb);
+
 // the simulated devices on the I2C and SPI buses (--i2c, --spi), and what the buses do
 const finishBuses = attachBuses(mcu, options.buses, (text) => console.log(`${milliseconds(clock.nanos)} ${text}`));
 
@@ -701,6 +750,11 @@ while (clock.nanos < end) {
       break;
     }
 
+    if (bootsel !== null) {
+      reason = 'the program rebooted the chip into BOOTSEL (the boot ROM\'s reset_usb_boot), as the 1200-baud touch asks';
+      break;
+    }
+
     if (xipOff && core.PC >= FLASH_START && core.PC < 0x20000000) {
       reason = `the program ran code in flash (pc ${hex(core.PC)}, after ${hex(pc)}) while XIP was off: the code that ` +
         'writes flash must run from RAM, with interrupts off';
@@ -708,6 +762,24 @@ while (clock.nanos < end) {
       break;
     }
   }
+}
+
+// what the USB controller had already sent when the run stopped (the model hands an IN packet to the host 10
+// microseconds after the program makes it AVAILABLE), for a program whose USB port is attached
+if (usbHost.attached) {
+  const settled = clock.nanos + 100e3;
+  while (clock.nextAlarm !== null && clock.nanos + clock.nanosToNextAlarm <= settled) {
+    clock.tick(clock.nanosToNextAlarm);
+  }
+}
+
+usbHost.finish();
+if (options.usb.file !== null) {
+  writeFileSync(options.usb.file, Buffer.from(usbHost.consoleBytes));
+}
+
+if (usbHost.errors > 0 && exitCode === 0) {
+  exitCode = 3;
 }
 
 // what the devices have not printed yet (an LCD that has not settled)

@@ -22,6 +22,9 @@
 //     dotnet build -c Release
 //     chipsharp build bin\Release\net10.0\Rp2350ZeroUsbSerial.dll -t rp2350-zero-usb
 //     chipsharp flash bin\Release\net10.0\Rp2350ZeroUsbSerial.dll -t rp2350-zero-usb
+//
+// and simulate it, the PC typing Enter, on and status:
+//   node ..\..\tools\rp2350-sim\run.mjs chipsharp-output\rp2350-zero-usb\Rp2350ZeroUsbSerial.uf2 --ms 700 --usb-send "\r@300ms" --usb-send "on\r@400ms" --usb-send "status\r@500ms"
 
 using System;
 using ChipSharp.Hardware;

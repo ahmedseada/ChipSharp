@@ -228,6 +228,7 @@
     { "paths": ["examples/ch32v003-*/**"], "tests": ["Ch32v003ExampleTests"] },
     { "paths": ["examples/bluepill-*/**"], "tests": ["BluePillExampleTests", "BluePillRenodeTests"] },
     { "paths": ["examples/blackpill-*/**"], "tests": ["BlackPillExampleTests", "BlackPillRenodeTests"] },
+    { "paths": ["examples/rp2350zero-usb-serial/**"], "tests": ["Rp2350ExampleTests", "Rp2350UsbConsoleTests", "Rp2350UsbSimulatorTests"] },
     { "paths": ["examples/rp2350zero-*/**"], "tests": ["Rp2350ExampleTests", "Rp2350SimulatorTests"] },
     { "paths": ["examples/h743-*/**"], "tests": ["H743ExampleTests", "H743RenodeTests"] },
     { "paths": ["examples/d1mini-*/**"], "tests": ["Esp8266ExampleTests"] },
@@ -241,6 +242,8 @@
     // the simulators run with node: the Uno's (avr8js), the Pico's (rp2040js, and the devices both share)
     { "paths": ["tools/avr-sim/**"], "tests": ["avr", "uno", "nano", "live:", "measurements:"] },
     { "paths": ["tools/rp2040-sim/devices/**"], "tests": ["pico", "avr", "uno", "rp2350", "conformance:", "measurements:"] },
+    // the USB host both simulators run (on every program: it watches the USB controller's registers)
+    { "paths": ["tools/rp2040-sim/usb-host.mjs"], "tests": ["pico", "rp2350", "live:", "measurements:"] },
     { "paths": ["tools/rp2040-sim/**"], "tests": ["pico", "live:", "measurements:"] },
     // the RP2350's (rp2350js at a pinned commit, the Pico's devices): its tests, its examples' and conformance cases' runs
     { "paths": ["tools/rp2350-sim/**"], "tests": ["rp2350"] },

@@ -49,3 +49,10 @@ period differs from the one before, rather than edge by edge:
 [    2.033 ms] GPIO15 PWM 1000.00 Hz, duty 25.00% (250.00 us high)
 [  302.532 ms] GPIO15 PWM steady low
 ```
+
+A program whose console is the chip's own USB port (the boards `pico-usb` and `rp2350-zero-usb`) meets a USB host on
+the USB controller, in both the Pico's and the RP2350's simulator (`tools/rp2040-sim/usb-host.mjs`), with the ATmega32U4
+simulator's options: it enumerates the device, opens its CDC serial port (115200 baud, DTR on) and prints each line the
+console writes as `USB: ...`; `--usb-send "on\r@400ms"` types into it, `--usb-open 300` opens the port then instead,
+`--usb-port 1200:off@500ms` sets the line coding and DTR, `--usb-touch 600` does the 1200-baud touch (the run stops at
+the reboot into BOOTSEL), `--usb-file` keeps the console's bytes and `--no-usb-host` leaves the port alone.

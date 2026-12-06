@@ -39,3 +39,13 @@ chipsharp flash bin\Release\net10.0\Rp2350ZeroUsbSerial.dll -t rp2350-zero-usb
 ```
 
 It takes **10.1 KB** of the board's 4 MB of flash and **640 bytes** of its 520 KB of SRAM (`build` says `flash 10.1 KB of 4096 KB (0.2%), RAM 640 bytes of 520 KB (stack 8 KB reserved)`). `flash` reboots the board into BOOTSEL through this very port (opened at 1200 baud and closed), waits for the `RP2350` drive and copies the .uf2 there; close the terminal first. When no port answers (the first upload, or a program that does not answer USB), hold BOOT while plugging the board in (or while pressing RESET), and `flash` takes the drive as it appears. [The RP2350's page](../../docs/targets/rp2350.md#the-console-on-usb) has the rest.
+
+## In the simulator
+
+rp2350js runs it through the RP2350's own bootrom (tools/rp2350-sim: `npm ci` there once), with the Pico simulator's USB host on its USB controller, which enumerates the device, opens the port, then types Enter, `on` and `status`:
+
+```
+node ..\..\tools\rp2350-sim\run.mjs chipsharp-output\rp2350-zero-usb\Rp2350ZeroUsbSerial.uf2 --ms 700 --usb-send "\r@300ms" --usb-send "on\r@400ms" --usb-send "status\r@500ms"
+```
+
+It prints the enumeration (`USB device 1209:0001, ...`, `USB port opened: 115200 baud, DTR on`), then each line the console writes as `USB: ...`, and GPIO 15 follows `on`. `--usb-touch 600` does the 1200-baud touch: the program reboots the chip through the bootrom's `reboot` into BOOTSEL, and the run stops there (`Rp2350UsbSimulatorTests`).

@@ -109,3 +109,9 @@ chipsharp flash bin\Release\net10.0\PicoUsbSerial.dll -t pico-usb     # the touc
 - **Its cost**: 4.3 KB of flash and 588 bytes of RAM in a program that writes nothing (the blink: 5,564 bytes and 596
   against 1,204 and 8); 1.7 KB more flash and 356 bytes less RAM than the UART0 console in one that uses both ways (the
   serial example: 8,836 bytes and 608 against 7,132 and 964).
+- **In the simulator.** rp2040js has a model of the USB controller; `tools/rp2040-sim/run.mjs` puts a USB host on it
+  (`usb-host.mjs`, the ATmega32U4 simulator's options and lines: Windows' enumeration, the port opened with DTR, each
+  line as `USB: ...`, `--usb-send`, `--usb-open`, `--usb-touch`), and the stand-in boot ROM has `reset_usb_boot`, where
+  the run stops. The host checks what the model does not: the address, the data toggles, each buffer made AVAILABLE in a
+  write of its own, the STALLs, nothing sent before the port opens (`PicoUsbSimulatorTests`). rp2040js's own `USBCDC`
+  helper (Wokwi's, for MicroPython) is not used: it neither sets the line coding nor waits to open the port.
