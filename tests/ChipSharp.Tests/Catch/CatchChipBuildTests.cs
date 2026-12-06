@@ -22,7 +22,7 @@ public sealed class CatchChipBuildTests : IDisposable
     public static TheoryData<string> Boards => new()
     {
         "pico", "rp2350-zero", "bluepill", "blackpill-f411", "nrf52840-supermini", "esp32c3-supermini", "esp32c5-devkitc",
-        "esp32c6-supermini", "esp32-devkitc", "esp32s3-devkitc", "d1-mini",
+        "esp32c6-supermini", "esp32-devkitc", "esp32s3-devkitc", "d1-mini", "weact-h743",
     };
 
     [Theory]

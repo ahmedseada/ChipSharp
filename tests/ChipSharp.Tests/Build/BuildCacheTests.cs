@@ -90,8 +90,11 @@ public sealed class BuildCacheTests : IDisposable
         // the same program, byte for byte (its header's timestamp is a hash of it, not the time)
         Assert.Equal(File.ReadAllBytes(compiled), File.ReadAllBytes(program));
         Assert.Equal(kept, Directory.GetFiles(cache));
-        Assert.Single(kept, path => path.EndsWith(".lib", StringComparison.Ordinal));
+        // one import library for each DLL host.json's "link.imports" names (kernel32, and iphlpapi for Wifi), whether the
+        // program calls into it or not: the linker imports a DLL only when the program calls one of its functions
+        Assert.Equal(2, kept.Count(path => path.EndsWith(".lib", StringComparison.Ordinal)));
         Assert.True(File.Exists(Path.Combine(_scratch, "second", "kernel32.lib")));
+        Assert.True(File.Exists(Path.Combine(_scratch, "second", "iphlpapi.lib")));
         var run = await HostRun.RunAsync(program, [], _scratch);
         Assert.Equal(Samples.ExpectedOutput("Primes"), run.Output);
     }

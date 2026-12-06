@@ -20,7 +20,8 @@ its examples, the Nano partly) are done. Numbers, structs, arrays,
 spans, generics, text, interrupts, `Math`, `TimeSpan` and `DateTime` (with its text and a clock) work on every chip,
 even one without a heap, such as the Uno, the Nano and the CH32V003 with their 2 KB of RAM; on a chip with a heap (the
 Pico, the ESP32-C5, the ESP32, the ESP32-S3, the PC) so do classes, records, strings, interfaces, delegates and lambdas,
-boxing, exceptions you throw (not yet catch) and the collections (`List<T>`, `Dictionary<TKey, TValue>`, ...). Every
+boxing, exceptions you throw and catch (`try`/`catch`, `when` filters, `finally`; ChipSharp's own checks caught as
+.NET's exceptions) and the collections (`List<T>`, `Dictionary<TKey, TValue>`, ...). Every
 sample prints exactly what .NET prints, on the PC and on a simulated Pico (and, when it makes no object, on a simulated
 Uno and Nano), and the tests compare programs, and thousands of library calls, with .NET's own results.
 

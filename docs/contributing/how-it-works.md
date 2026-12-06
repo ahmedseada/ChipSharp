@@ -195,16 +195,21 @@ it compiles as the program's own code, with ChipSharp's `StringBuilder` for its 
 
 ## try/finally, throw and collections
 
-ChipSharp has no exceptions to catch yet: before anything reads a method's IL, its `finally` regions become plain
-branches (`src/ChipSharp.Frontend/TryFinally.cs`), so a `finally` runs when its `try` block is left normally. A `throw`
-calls the library's `Exceptions.Thrown.Unhandled`, which prints `Unhandled exception. ` and the exception's
-`ToString()` and stops the program. The exceptions are library substitutes with .NET 10's messages, and so are `List<T>`,
+In a program without a `catch`, before anything reads a method's IL its `finally` regions become plain branches
+(`src/ChipSharp.Frontend/TryFinally.cs`), so a `finally` runs when its `try` block is left normally, and a `throw` calls
+the library's `Exceptions.Thrown.Unhandled`, which prints `Unhandled exception. ` and the exception's `ToString()` and
+stops the program. A program with a `catch` (or a `when` filter) on a target with a heap is compiled in catch mode
+(`src/ChipSharp.Frontend/ExceptionFrames.cs`): try blocks set up handler frames with the runtime's `chipsharp_try_enter`
+(`src/ChipSharp.Runtime.Shared/chipsharp_catch.c`), a `throw` calls `Exceptions.Thrown.Throw`, and the runtime's own
+failures become .NET's exceptions through `Exceptions.Failures`; fault handlers run on an exception's way to its catch.
+A program without a `catch` builds to the same bytes as before catch mode existed. The exceptions are library substitutes with .NET 10's messages, and so are `List<T>`,
 `Dictionary<TKey, TValue>`, `HashSet<T>`, `Queue<T>` and `Stack<T>` (`src/ChipSharp.Library/Collections`), which
 enumerate in .NET's order whatever the hash codes are. A `T[]` is an `IList<T>` and the rest through the library's
 `SzArray<T>`, .NET's SZArrayHelper, with the array as `this`. `Comparer<T>.Default` of a class that is not comparable
 is .NET's ObjectComparer: two such objects stop the program with its `ArgumentException`, which a sort wraps in .NET's
-`InvalidOperationException`, as .NET does. A fault handler (C# puts one around an iterator's body, to dispose it when an
-exception leaves it) never runs, as an exception stops the program: no `leave` goes through it.
+`InvalidOperationException`, as .NET does. In a program without a `catch`, a fault
+handler (C# puts one around an iterator's body, to dispose it when an exception leaves it) never runs, as an exception
+stops the program: no `leave` goes through it.
 
 A **tuple** is a `System.ValueTuple<...>`, whose library substitute (`src/ChipSharp.Library/ValueTuple.cs`) is a generic
 struct laid out as .NET's: its elements are public fields, which C# reads and writes itself, so naming, deconstructing,
