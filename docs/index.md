@@ -9,6 +9,7 @@ What ChipSharp is, the status of each chip and the quick start are in the [READM
 ## Targets
 
 - [Targets: what a chip has](targets/index.md): the target files, every board and chip, and their capabilities
+- [Raspberry Pi Pico and Pico W (RP2040)](targets/pico.md) (`pico`, `pico-w`): what the chip has, build, simulate and flash, the pins, the console, the runtime, the Pico W's Wi-Fi chip, limits
 - [Arduino Uno](targets/uno.md) (`uno`): setting up, build, simulate and flash, the pins, timers, clock and buses, what runs, limits, how it works on an AVR, examples
 - [Arduino Nano](targets/nano.md) (`nano`, `nano-old-bootloader`): what differs from the Uno, the two bootloaders, examples, limits
 - [ATmega32U4](targets/atmega32u4.md) (`promicro`): the Pro Micro, its USB console and 1200-baud reset, pins, the simulator's USB model, limits
