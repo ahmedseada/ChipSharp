@@ -84,6 +84,8 @@
   "name": "stm32h743vi",
   "inherits": "armv7m",
   "runtime": "stm32h743",
+  // chipsharp setup --with-emulators: its programs run in Renode
+  "tools": { "emulate": ["renode"] },
   "triple": "thumbv7em-none-eabihf",
   "cpu": "cortex-m7",
   // the FPv5 FPU with doubles (clang's -mfpu=fpv5-d16) and the hard-float ABI: floats and doubles in its registers

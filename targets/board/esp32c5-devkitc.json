@@ -12,6 +12,7 @@
   // the module's flash is 8 MB (N8R8)
   "image": "esp",
   "flasher": "esptool",
+  "tools": { "flash": ["esptool"] },  // chipsharp setup: no driver (the chip's USB Serial/JTAG is Windows' own)
   "esp": { "flashSize": "8MB" },
   // the CPU's clock: the crystal's 48 MHz, as the ROM leaves it and the runtime keeps it (behind ESP-IDF's bootloader the
   // CPU stays at that bootloader's 80 MHz). The build takes no other value: 160000000 is refused until ESP-IDF's pmu_init,

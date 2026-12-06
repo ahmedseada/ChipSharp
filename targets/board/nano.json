@@ -46,5 +46,12 @@
   // chipsharp flash -t nano: avrdude, through the USB serial chip to optiboot, which speaks STK500 version 1
   // ("arduino") at 115200 baud (boards.txt: upload.protocol=arduino, upload.speed=115200); the chip is the "mmcu"
   "flasher": "avrdude",
+  // chipsharp setup -t nano: avrdude to flash, and the USB serial chip's driver: an FT232RL on Arduino's own, a
+  // CH340G on most clones
+  "tools": {
+    "flash": ["avrdude"],
+    "drivers": ["CH340G USB-serial of most clones, USB 1a86:7523: WCH's driver, which Windows Update installs",
+      "FT232RL USB-serial of Arduino's own, USB 0403:6001: FTDI's driver, which Windows Update installs"]
+  },
   "avrdude": { "programmer": "arduino", "baud": 115200 }
 }

@@ -51,6 +51,9 @@
   "name": "rp2350",
   "inherits": "armv7m",
   "runtime": "rp2350",
+  // chipsharp setup: a flash needs no tool (a copy onto the boot drive); the simulator, tools/rp2350-sim, runs on
+  // Node.js
+  "tools": { "emulate": ["node"] },
   // clang's ARMv8-M Mainline with the FPU, floats passed in its registers (the hard-float ABI)
   "triple": "thumbv8m.main-none-eabihf",
   "cpu": "cortex-m33",

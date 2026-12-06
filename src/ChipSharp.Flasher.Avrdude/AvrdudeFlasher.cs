@@ -40,6 +40,9 @@ public sealed class AvrdudeFlasher : IFlasher
     /// <summary>The environment variable that points at avrdude (avrdude.exe, or its folder).</summary>
     public const string AvrdudeVariable = "CHIPSHARP_AVRDUDE";
 
+    /// <summary>Its id in setup/tools.json: <c>chipsharp setup</c> installs it as &lt;tools folder&gt;\avrdude-&lt;version&gt;.</summary>
+    public const string ToolId = "avrdude";
+
     private readonly AvrdudeLocator _locator;
     private readonly Func<IReadOnlyList<SerialPortInfo>> _ports;
     private readonly CaterinaPorts _caterina;
@@ -74,7 +77,8 @@ public sealed class AvrdudeFlasher : IFlasher
     /// <summary>
     /// avrdude, and the configuration file to give it when it would not find its own: the environment variable
     /// CHIPSHARP_AVRDUDE (which must hold it), else avrdude on the PATH, else the copy the Arduino IDE installed (the
-    /// newest), else an error that says where it looked and how to get avrdude.
+    /// newest), else the one <c>chipsharp setup</c> installed, else an error that says where it looked and how to get
+    /// avrdude.
     /// </summary>
     public AvrdudeTool FindAvrdude() => _locator.Find();
 

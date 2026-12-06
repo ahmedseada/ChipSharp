@@ -198,6 +198,7 @@
     <Project Path="src/ChipSharp.Runtime.Vm/ChipSharp.Runtime.Vm.csproj" />
     <Project Path="src/ChipSharp.Runtime.Xtensa/ChipSharp.Runtime.Xtensa.csproj" />
     <Project Path="src/ChipSharp.Runtime.Windows/ChipSharp.Runtime.Windows.csproj" />
+    <Project Path="src/ChipSharp.Setup/ChipSharp.Setup.csproj" />
     <Project Path="src/ChipSharp.Simulators/ChipSharp.Simulators.csproj" />
     <Project Path="src/ChipSharp.Targets/ChipSharp.Targets.csproj" />
     <Project Path="src/ChipSharp.Toolchain.Clang/ChipSharp.Toolchain.Clang.csproj" />

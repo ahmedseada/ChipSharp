@@ -32,6 +32,9 @@ public sealed class ProbeRsFlasher : IFlasher
     /// <summary>The tool's name, as its program file is called (probe-rs.exe on Windows).</summary>
     public const string ToolName = "probe-rs";
 
+    /// <summary>Its id in setup/tools.json: <c>chipsharp setup</c> installs it as &lt;tools folder&gt;\probe-rs-&lt;version&gt;.</summary>
+    public const string ToolId = "probe-rs";
+
     /// <summary>What an ST-LINK V2 needs on Windows for probe-rs, for messages.</summary>
     internal const string StLinkDriver =
         "ST's ST-LINK driver (STSW-LINK009, https://www.st.com/en/development-tools/stsw-link009.html) or WinUSB (with " +
@@ -80,7 +83,8 @@ public sealed class ProbeRsFlasher : IFlasher
 
     /// <summary>
     /// probe-rs: the environment variable CHIPSHARP_PROBE_RS (which must hold it: the file, or its folder), else probe-rs
-    /// on the PATH, else on Windows D:\Tools\probe-rs; else an error that says where it looked and how to get it.
+    /// on the PATH, else on Windows D:\Tools\probe-rs, else the one <c>chipsharp setup</c> installed
+    /// (<see cref="InstalledTools"/>); else an error that says where it looked and how to get it.
     /// </summary>
     public string FindProbeRs()
     {
@@ -90,12 +94,14 @@ public sealed class ProbeRsFlasher : IFlasher
         }
 
         var folders = OperatingSystem.IsWindows() ? new[] { _toolsFolder } : [];
-        if ((ProgrammerTool.OnPath(ToolName, _environment) ?? ProgrammerTool.InFolders(ToolName, folders)) is { } found)
+        if ((ProgrammerTool.OnPath(ToolName, _environment) ?? ProgrammerTool.InFolders(ToolName, folders)
+                ?? ProgrammerTool.Installed(ToolId, ToolName, _environment)) is { } found)
         {
             return found;
         }
 
-        var looked = folders.Length == 0 ? "" : $" and in {string.Join(", ", folders.Select(folder => $"'{folder}'"))}";
+        var places = folders.Select(folder => $"'{folder}'").Concat(ProgrammerTool.InstalledPlace(ToolId, _environment)).ToList();
+        var looked = places.Count == 0 ? "" : $" and in {string.Join(", ", places)}";
         throw new ChipSharpException($"probe-rs was not found (looked on the PATH{looked}). {Advice}");
     }
 

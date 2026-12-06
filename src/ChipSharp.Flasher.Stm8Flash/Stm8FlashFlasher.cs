@@ -32,6 +32,9 @@ public sealed class Stm8FlashFlasher : IFlasher
     /// <summary>Where ChipSharp looks for stm8flash on Windows after the PATH, as for Zig: D:\Tools\stm8flash.</summary>
     public const string ToolsFolder = @"D:\Tools\stm8flash";
 
+    /// <summary>Its id in setup/tools.json: <c>chipsharp setup</c> installs it as &lt;tools folder&gt;\stm8flash-&lt;version&gt;.</summary>
+    public const string ToolId = "stm8flash";
+
     private readonly Func<string, string?> _environment;
     private readonly Func<IReadOnlyList<UsbDeviceInfo>?> _devices;
 
@@ -64,8 +67,9 @@ public sealed class Stm8FlashFlasher : IFlasher
     /// <summary>
     /// stm8flash: the environment variable CHIPSHARP_STM8FLASH (which must hold it: the file, or its folder), else
     /// stm8flash on the PATH, else on Windows D:\Tools\stm8flash, else the copy the sduino core installed (the
-    /// Arduino IDE's Arduino15\packages\sduino\tools\STM8Tools\&lt;version&gt;\win, the newest first); else an error
-    /// that says where it looked and how to get it.
+    /// Arduino IDE's Arduino15\packages\sduino\tools\STM8Tools\&lt;version&gt;\win, the newest first), else the one
+    /// <c>chipsharp setup</c> installed (<see cref="InstalledTools"/>); else an error that says where it looked and how
+    /// to get it.
     /// </summary>
     public string FindStm8Flash()
     {
@@ -78,14 +82,20 @@ public sealed class Stm8FlashFlasher : IFlasher
         var copies = sduino is null
             ? []
             : ProgrammerTool.Versions(sduino).SelectMany(version => new[] { Path.Combine(version, "win"), Path.Combine(version, "tools", "win") });
-        if ((ProgrammerTool.OnPath("stm8flash", _environment) ?? ProgrammerTool.InFolders("stm8flash", folders.Concat(copies)))
-            is { } found)
+        if ((ProgrammerTool.OnPath("stm8flash", _environment) ?? ProgrammerTool.InFolders("stm8flash", folders.Concat(copies))
+                ?? ProgrammerTool.Installed(ToolId, "stm8flash", _environment)) is { } found)
         {
             return found;
         }
 
-        var places = sduino is null ? folders : [.. folders, sduino];
-        var looked = places.Count == 0 ? "" : $" and in {string.Join(", ", places.Select(folder => $"'{folder}'"))}";
+        var places = folders.Select(folder => $"'{folder}'").ToList();
+        if (sduino is not null)
+        {
+            places.Add($"'{sduino}'");
+        }
+
+        places.AddRange(ProgrammerTool.InstalledPlace(ToolId, _environment));
+        var looked = places.Count == 0 ? "" : $" and in {string.Join(", ", places)}";
         throw new ChipSharpException($"stm8flash was not found (looked on the PATH{looked}). {Advice}");
     }
 

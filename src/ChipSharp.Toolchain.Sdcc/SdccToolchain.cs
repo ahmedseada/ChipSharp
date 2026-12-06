@@ -42,6 +42,9 @@ public sealed partial class SdccToolchain : IToolchain
     /// <summary>The environment variable that points at SDCC: sdcc.exe, or the folder it is in.</summary>
     public const string SdccVariable = "CHIPSHARP_SDCC";
 
+    /// <summary>SDCC's id in setup/tools.json: <c>chipsharp setup</c> installs it as &lt;tools folder&gt;\sdcc-&lt;version&gt;.</summary>
+    public const string SdccTool = "sdcc";
+
     private static readonly HashSet<string> CSources = new(StringComparer.OrdinalIgnoreCase) { ".c" };
     private static readonly HashSet<string> AssemblySources = new(StringComparer.OrdinalIgnoreCase) { ".s", ".asm" };
 

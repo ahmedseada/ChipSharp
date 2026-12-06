@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- chipsharp setup: the tools each board needs (its target file's "tools"), downloaded from the list in
+       setup/tools.json, checked by their SHA-256, unpacked into ChipSharp's tools folder; and where each one is found, by
+       the same code that finds it for a build and a flash -->
+  <ItemGroup>
+    <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
+    <ProjectReference Include="..\ChipSharp.Flasher.Avrdude\ChipSharp.Flasher.Avrdude.csproj" />
+    <ProjectReference Include="..\ChipSharp.Flasher.EasyPdkProg\ChipSharp.Flasher.EasyPdkProg.csproj" />
+    <ProjectReference Include="..\ChipSharp.Flasher.Esptool\ChipSharp.Flasher.Esptool.csproj" />
+    <ProjectReference Include="..\ChipSharp.Flasher.Micronucleus\ChipSharp.Flasher.Micronucleus.csproj" />
+    <ProjectReference Include="..\ChipSharp.Flasher.ProbeRs\ChipSharp.Flasher.ProbeRs.csproj" />
+    <ProjectReference Include="..\ChipSharp.Flasher.Shared\ChipSharp.Flasher.Shared.csproj" />
+    <ProjectReference Include="..\ChipSharp.Flasher.Stm8Flash\ChipSharp.Flasher.Stm8Flash.csproj" />
+    <ProjectReference Include="..\ChipSharp.Flasher.WchLink\ChipSharp.Flasher.WchLink.csproj" />
+    <ProjectReference Include="..\ChipSharp.Toolchain.Clang\ChipSharp.Toolchain.Clang.csproj" />
+    <ProjectReference Include="..\ChipSharp.Toolchain.Sdcc\ChipSharp.Toolchain.Sdcc.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ChipSharp.Tests" />
+  </ItemGroup>
+</Project>

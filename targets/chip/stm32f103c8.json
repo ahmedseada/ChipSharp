@@ -66,6 +66,8 @@
   "name": "stm32f103c8",
   "inherits": "armv7m",
   "runtime": "stm32f103",
+  // chipsharp setup --with-emulators: its programs run in Renode
+  "tools": { "emulate": ["renode"] },
   "cpu": "cortex-m3",
   "memory": {
     // the flash, where the program is linked and runs (the core finds its vector table at the alias, 0x00000000); the

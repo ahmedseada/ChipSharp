@@ -16,8 +16,9 @@ public sealed record EsptoolTool(string Path, IReadOnlyList<string> Prefix, stri
 
 /// <summary>
 /// Finds esptool: the environment variable CHIPSHARP_ESPTOOL (esptool, esptool.exe or esptool.py, or the folder that
-/// has one), else <c>esptool</c> (esptool.exe), then <c>esptool.py</c>, on the PATH, else Python's module
-/// (<c>py -m esptool</c>, <c>python -m esptool</c>, <c>python3 -m esptool</c>) when that Python can import it.
+/// has one), else <c>esptool</c> (esptool.exe), then <c>esptool.py</c>, on the PATH, else the tools folders (on Windows
+/// D:\Tools\esptool's), else Python's module (<c>py -m esptool</c>, <c>python -m esptool</c>, <c>python3 -m esptool</c>)
+/// when that Python can import it, else the one <c>chipsharp setup</c> installed (<see cref="InstalledTools"/>).
 /// </summary>
 internal sealed class EsptoolLocator(Func<string, string?> environment, Func<string, bool> canImportEsptool,
     IReadOnlyList<string> toolsFolders)
@@ -55,8 +56,15 @@ internal sealed class EsptoolLocator(Func<string, string?> environment, Func<str
             }
         }
 
+        if (ProgrammerTool.Installed(EsptoolFlasher.ToolId, "esptool", environment) is { } setUp)
+        {
+            return Tool(setUp);
+        }
+
         var folders = toolsFolders.Count == 0 ? "" : $" and in {string.Join(", ", toolsFolders.Select(f => $"'{f}'"))}";
-        throw new ChipSharpException($"esptool was not found (looked on the PATH{folders}, and for a Python that has it). {Advice}");
+        var setUpPlace = ProgrammerTool.InstalledPlace(EsptoolFlasher.ToolId, environment).Select(place => $", then in {place}");
+        throw new ChipSharpException(
+            $"esptool was not found (looked on the PATH{folders}, and for a Python that has it{string.Concat(setUpPlace)}). {Advice}");
     }
 
     private EsptoolTool FromVariable(string set)

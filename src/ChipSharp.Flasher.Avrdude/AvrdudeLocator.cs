@@ -10,8 +10,9 @@ public sealed record AvrdudeTool(string Path, string? ConfigFile);
 /// Finds avrdude: the environment variable CHIPSHARP_AVRDUDE (avrdude.exe or its folder, which must hold it), else
 /// avrdude on the PATH, else the copy an Arduino IDE installed: the IDE 2's (and the 1.8 boards manager's) in
 /// Arduino15\packages\arduino\tools\avrdude\&lt;version&gt;\bin, the newest version first; the Microsoft Store IDE's in
-/// Documents\ArduinoData; the IDE 1.8's own in Arduino\hardware\tools\avr\bin under Program Files. Those copies keep
-/// avrdude.conf in the etc folder next to bin, where some avrdude versions do not look: then it is given with -C.
+/// Documents\ArduinoData; the IDE 1.8's own in Arduino\hardware\tools\avr\bin under Program Files; else the one
+/// <c>chipsharp setup</c> installed (<see cref="InstalledTools"/>). The IDE's copies keep avrdude.conf in the etc folder
+/// next to bin, where some avrdude versions do not look: then it is given with -C.
 /// </summary>
 internal sealed class AvrdudeLocator(Func<string, string?> environment)
 {
@@ -35,14 +36,16 @@ internal sealed class AvrdudeLocator(Func<string, string?> environment)
         var file = ProgrammerTool.FileName("avrdude");
         var places = ArduinoPlaces();
         if ((ProgrammerTool.OnPath("avrdude", environment)
-                ?? places.SelectMany(place => Copies(place, file)).Where(File.Exists).Select(Path.GetFullPath).FirstOrDefault())
+                ?? places.SelectMany(place => Copies(place, file)).Where(File.Exists).Select(Path.GetFullPath).FirstOrDefault()
+                ?? ProgrammerTool.Installed(AvrdudeFlasher.ToolId, "avrdude", environment))
             is { } found)
         {
             return Tool(found);
         }
 
         var looked = places.Count == 0 ? "" : $" and in the Arduino IDE's folders ({string.Join(", ", places.Select(p => $"'{p.Folder}'"))})";
-        throw new ChipSharpException($"avrdude was not found (looked on the PATH{looked}). {Advice}");
+        var installed = ProgrammerTool.InstalledPlace(AvrdudeFlasher.ToolId, environment).Select(place => $" and in {place}");
+        throw new ChipSharpException($"avrdude was not found (looked on the PATH{looked}{string.Concat(installed)}). {Advice}");
     }
 
     /// <summary>

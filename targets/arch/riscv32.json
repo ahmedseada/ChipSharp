@@ -8,6 +8,9 @@
   "backend": "llvm",
   "toolchain": "clang",
   "runtime": "riscv32",
+  // chipsharp setup: the tools a build needs (setup/tools.json's ids); a chip or a board adds "flash" (its flasher's),
+  // "emulate" (the emulators', with --with-emulators) and "drivers" (hints: setup installs no driver)
+  "tools": { "build": ["llvm"] },
   "triple": "riscv32-unknown-elf",
   // clang's -march and -mabi (ChipSettings): the instruction set every RV32 chip here has, the integer ABI (ilp32: int,
   // long and pointers 32 bits, long long and double 64 bits and 8-byte aligned, no float registers); a chip's file names

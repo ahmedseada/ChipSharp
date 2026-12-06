@@ -22,6 +22,13 @@
   // WCH-LinkE on the debug header (SWIO, PD1), checking that the chip on the wire is a CH32V003
   "image": "bin",
   "flasher": "wlink",
+  // chipsharp setup -t ch32v003-evt: wlink, and the WCH-LinkE's driver
+  "tools": {
+    "flash": ["wlink"],
+    "drivers": [
+      "WCH-LinkE, USB 1a86:8010: WCH's driver (WCH-LinkUtility installs it), or WinUSB with Zadig on its interface 0"
+    ]
+  },
   "wlink": { "chip": "CH32V003" },
   "clockHz": 48000000,
   "pinFunctions": {

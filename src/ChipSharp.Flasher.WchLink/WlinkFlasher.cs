@@ -28,6 +28,9 @@ public sealed class WlinkFlasher : IFlasher
     /// <summary>Where ChipSharp looks for wlink on Windows after the PATH, as for stm8flash: D:\Tools\wlink.</summary>
     public const string ToolsFolder = @"D:\Tools\wlink";
 
+    /// <summary>Its id in setup/tools.json: <c>chipsharp setup</c> installs it as &lt;tools folder&gt;\wlink-&lt;version&gt;.</summary>
+    public const string ToolId = "wlink";
+
     /// <summary>On Windows, the driver the WCH-LinkE's interface 0 needs for wlink, for messages.</summary>
     internal const string Driver =
         "WCH's driver for its interface 0 (WCH-LinkUtility, https://www.wch-ic.com/downloads/WCH-LinkUtility_ZIP.html, " +
@@ -75,7 +78,8 @@ public sealed class WlinkFlasher : IFlasher
     /// <summary>
     /// wlink: the environment variable CHIPSHARP_WLINK (which must hold it: the file, or its folder), else wlink on the
     /// PATH, else on Windows D:\Tools\wlink, else the one Rust's <c>cargo install</c> put in Cargo's bin folder
-    /// (%CARGO_HOME%\bin, else .cargo\bin in the user's folder); else an error that says where it looked and how to get it.
+    /// (%CARGO_HOME%\bin, else .cargo\bin in the user's folder), else the one <c>chipsharp setup</c> installed
+    /// (<see cref="InstalledTools"/>); else an error that says where it looked and how to get it.
     /// </summary>
     public string FindWlink()
     {
@@ -85,12 +89,14 @@ public sealed class WlinkFlasher : IFlasher
         }
 
         var folders = Folders();
-        if ((ProgrammerTool.OnPath("wlink", _environment) ?? ProgrammerTool.InFolders("wlink", folders)) is { } found)
+        if ((ProgrammerTool.OnPath("wlink", _environment) ?? ProgrammerTool.InFolders("wlink", folders)
+                ?? ProgrammerTool.Installed(ToolId, "wlink", _environment)) is { } found)
         {
             return found;
         }
 
-        var looked = folders.Count == 0 ? "" : $" and in {string.Join(", ", folders.Select(folder => $"'{folder}'"))}";
+        var places = folders.Select(folder => $"'{folder}'").Concat(ProgrammerTool.InstalledPlace(ToolId, _environment)).ToList();
+        var looked = places.Count == 0 ? "" : $" and in {string.Join(", ", places)}";
         throw new ChipSharpException($"wlink was not found (looked on the PATH{looked}). {Advice}");
     }
 

@@ -20,6 +20,10 @@
   "backend": "llvm",
   "toolchain": "clang",
   "runtime": "xtensa",
+  // chipsharp setup: the tools a build needs (setup/tools.json's ids); a chip or a board adds "flash" (its flasher's),
+  // "emulate" (the emulators', with --with-emulators) and "drivers" (hints: setup installs no driver)
+  // Espressif's LLVM ("clang.llvm" below), not LLVM's own; the Xtensa chips run in Espressif's QEMU
+  "tools": { "build": ["esp-clang"], "emulate": ["esp-qemu"] },
   // clang's name (Espressif's toolchain-clang-esp32.cmake gives --target=xtensa-esp-elf, which clang normalizes to this);
   // a chip's file names its "cpu" (esp32, esp32s3): clang's -mcpu, which picks the core's options, the windowed ABI first
   "triple": "xtensa-esp-unknown-elf",
@@ -42,12 +46,14 @@
   "clang": {
     // The LLVM that has Xtensa: Espressif's (esp-clang, github.com/espressif/llvm-project, its esp-22.1.4 release or
     // later), which this target's builds run instead of the installed LLVM: the ClangPath option if one is given, else
-    // the variable below (clang itself or its bin folder), else the folder below; its ld.lld is next to its clang
+    // the variable below (clang itself or its bin folder), else the folder below, else the tool below as chipsharp
+    // setup installed it (setup/tools.json's id); its ld.lld is next to its clang
     "llvm": {
       "name": "Espressif's LLVM (esp-clang)",
       "variable": "CHIPSHARP_ESP_CLANG",
       "folder": "D:\\Tools\\esp-clang\\esp-clang\\bin",
-      "download": "https://github.com/espressif/llvm-project/releases (clang-esp-22.1.4_...-x86_64-w64-mingw32.tar.xz)"
+      "download": "https://github.com/espressif/llvm-project/releases (clang-esp-22.1.4_...-x86_64-w64-mingw32.tar.xz)",
+      "tool": "esp-clang"
     },
     // passed to clang after --target and -mcpu. No C library: the runtime provides what the compiler calls;
     // -ffreestanding -fno-builtin keep its C from being turned into calls to memcpy and friends; no unwind tables

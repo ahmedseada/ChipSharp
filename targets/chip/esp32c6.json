@@ -58,6 +58,8 @@
   "name": "esp32c6",
   "inherits": "riscv32",
   "runtime": "esp32c6",
+  // chipsharp setup --with-emulators: the QEMU tests run it in Espressif's QEMU (qemu-system-riscv32)
+  "tools": { "emulate": ["esp-qemu"] },
   "march": "rv32imac_zicsr_zifencei",
   "memory": {
     // HP SRAM is 512 KB, 0x40800000-0x4087ffff, on the instruction and the data bus at the same addresses (soc.h:

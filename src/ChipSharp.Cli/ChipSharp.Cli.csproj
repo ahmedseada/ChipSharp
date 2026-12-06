@@ -19,10 +19,13 @@
     <ProjectReference Include="..\ChipSharp.Build\ChipSharp.Build.csproj" />
     <ProjectReference Include="..\ChipSharp.Frontend\ChipSharp.Frontend.csproj" />
     <ProjectReference Include="..\ChipSharp.Live\ChipSharp.Live.csproj" />
+    <ProjectReference Include="..\ChipSharp.Setup\ChipSharp.Setup.csproj" />
     <ProjectReference Include="..\ChipSharp.Targets\ChipSharp.Targets.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- ship the target files next to chipsharp.exe -->
     <None Include="..\..\targets\**\*.json" LinkBase="targets" CopyToOutputDirectory="PreserveNewest" />
+    <!-- and the list of the tools chipsharp setup downloads (setup\tools.json next to chipsharp.exe), the same way -->
+    <None Include="..\..\setup\*.json" LinkBase="setup" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -26,9 +26,9 @@ internal static class QemuTools
 
     public const string EspLldFolder = @"D:\Tools\esp-clang\esp-lld\bin";
 
-    private static readonly Lazy<string?> FoundQemu = new(() => Find(QemuVariable, "qemu-system-xtensa", [QemuFolder], true));
+    private static readonly Lazy<string?> FoundQemu = new(() => Find(QemuVariable, "qemu-system-xtensa", [QemuFolder], true, "esp-qemu"));
 
-    private static readonly Lazy<string?> FoundClang = new(() => Find(EspClangVariable, "clang", [EspClangFolder], false));
+    private static readonly Lazy<string?> FoundClang = new(() => Find(EspClangVariable, "clang", [EspClangFolder], false, "esp-clang"));
 
     /// <summary>qemu-system-xtensa; null when it is not here.</summary>
     public static string? Qemu => FoundQemu.Value;
@@ -184,7 +184,9 @@ internal static class QemuTools
         return output + errors.Result;
     }
 
-    private static string? Find(string variable, string name, IEnumerable<string> folders, bool path)
+    // the program: the variable, else the PATH (when path is true) and the folders, else, last, the one chipsharp setup
+    // installed as the tool "tool" (ChipSharp.Abstractions.InstalledTools)
+    private static string? Find(string variable, string name, IEnumerable<string> folders, bool path, string tool)
     {
         var file = Exe(name);
         if (variable.Length > 0 && Environment.GetEnvironmentVariable(variable) is { Length: > 0 } set)
@@ -197,7 +199,8 @@ internal static class QemuTools
             ? (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
                 .Concat(folders)
             : folders;
-        return candidates.Select(folder => Path.Combine(folder.Trim('"'), file)).FirstOrDefault(File.Exists);
+        return candidates.Select(folder => Path.Combine(folder.Trim('"'), file)).FirstOrDefault(File.Exists)
+            ?? InstalledTools.Program(tool, file, Environment.GetEnvironmentVariable);
     }
 
     /// <summary>
@@ -213,7 +216,7 @@ internal static class QemuTools
             return given is not null && File.Exists(given) ? Path.GetFullPath(given) : null;
         }
 
-        return Find("", name, folders, true);
+        return Find("", name, folders, true, "esp-qemu");
     }
 
     private static string Exe(string name) => OperatingSystem.IsWindows() ? name + ".exe" : name;

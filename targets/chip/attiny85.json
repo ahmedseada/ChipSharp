@@ -110,5 +110,6 @@
   // flash is erased first (no -D) and the port must be given (--port): ChipSharp never guesses which serial port is the
   // programmer. The fuses are never written: docs/targets/attiny85.md has the avrdude lines
   "flasher": "avrdude",
+  "tools": { "flash": ["avrdude"] },  // chipsharp setup: the ISP programmer's tool (the Digispark's is micronucleus)
   "avrdude": { "programmer": "stk500v1", "baud": 19200, "isp": true }
 }

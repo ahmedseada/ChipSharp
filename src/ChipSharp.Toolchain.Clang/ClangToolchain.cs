@@ -50,6 +50,12 @@ public sealed class ClangToolchain : IToolchain
     /// <summary>Where Zig is looked for when neither the ZigPath option nor <see cref="ZigVariable"/> says, before the PATH.</summary>
     public const string DefaultZigPath = @"D:\Tools\zig\zig.exe";
 
+    /// <summary>LLVM's id in setup/tools.json: <c>chipsharp setup</c> installs it as &lt;tools folder&gt;\llvm-&lt;version&gt;.</summary>
+    public const string LlvmTool = "llvm";
+
+    /// <summary>Zig's id in setup/tools.json: <c>chipsharp setup</c> installs it as &lt;tools folder&gt;\zig-&lt;version&gt;.</summary>
+    public const string ZigTool = "zig";
+
     /// <summary>
     /// Quiets clang about the target's flags a step does not use (the linker's when it compiles, the compiler's when it
     /// links): the target gives one list for both.

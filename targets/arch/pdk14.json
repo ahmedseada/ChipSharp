@@ -7,6 +7,9 @@
   "backend": "c",
   "toolchain": "sdcc",
   "runtime": "pdk14",
+  // chipsharp setup: the tools a build needs (setup/tools.json's ids); a chip or a board adds "flash" (its flasher's),
+  // "emulate" (the emulators', with --with-emulators) and "drivers" (hints: setup installs no driver)
+  "tools": { "build": ["sdcc"] },
   // SDCC's generic pointer: 2 bytes, bit 15 set for program memory (a constant there is read with "ret k"
   // instructions); a pointer to RAM alone (__near) is 1 byte. C#'s nint follows the generic pointer; int stays 32 bits
   "pointerSize": 2,

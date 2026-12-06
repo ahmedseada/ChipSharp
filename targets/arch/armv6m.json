@@ -4,6 +4,9 @@
   "backend": "llvm",
   "toolchain": "clang",
   "runtime": "armv6m",
+  // chipsharp setup: the tools a build needs (setup/tools.json's ids); a chip or a board adds "flash" (its flasher's),
+  // "emulate" (the emulators', with --with-emulators) and "drivers" (hints: setup installs no driver)
+  "tools": { "build": ["llvm"] },
   "triple": "thumbv6m-none-eabi",
   "pointerSize": 4,
   "endian": "little",

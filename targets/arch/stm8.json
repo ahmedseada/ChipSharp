@@ -8,6 +8,9 @@
   "backend": "c",
   "toolchain": "sdcc",
   "runtime": "stm8",
+  // chipsharp setup: the tools a build needs (setup/tools.json's ids); a chip or a board adds "flash" (its flasher's),
+  // "emulate" (the emulators', with --with-emulators) and "drivers" (hints: setup installs no driver)
+  "tools": { "build": ["sdcc"] },
   "pointerSize": 2,       // data and code addresses are 16 bits (the medium model); C#'s int stays 32 bits
   "endian": "big",        // the STM8 keeps the high byte of a 16-bit value first (ldw, the vectors), and SDCC too
   "capabilities": {

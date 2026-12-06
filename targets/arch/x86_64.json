@@ -2,6 +2,9 @@
   // x86-64 (AMD64): the 64-bit PC processor; milestone M0 runs programs here first and compares them with .NET
   "name": "x86_64",
   "backend": "llvm",
+  // chipsharp setup: the tools a build needs (setup/tools.json's ids); a chip or a board adds "flash" (its flasher's),
+  // "emulate" (the emulators', with --with-emulators) and "drivers" (hints: setup installs no driver)
+  "tools": { "build": ["llvm"] },
   "pointerSize": 8,
   "endian": "little",
   "capabilities": {

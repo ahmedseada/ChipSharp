@@ -47,8 +47,9 @@ internal static class RenodeTools
             return onPath;
         }
 
+        // then the development machines' folder; last, the one chipsharp setup installed (--with-emulators)
         var tools = Path.Combine(ToolsFolder, file);
-        return File.Exists(tools) ? tools : null;
+        return File.Exists(tools) ? tools : ChipSharp.Abstractions.InstalledTools.Program("renode", file, Environment.GetEnvironmentVariable);
     }
 }
 

@@ -9,6 +9,10 @@
   // Zig is found by $env:CHIPSHARP_ZIG, then D:\Tools\zig\zig.exe, then the PATH
   "toolchain": "zig",
   "runtime": "avr",
+  // chipsharp setup: the tools a build needs (setup/tools.json's ids); a chip or a board adds "flash" (its flasher's),
+  // "emulate" (the emulators', with --with-emulators) and "drivers" (hints: setup installs no driver)
+  // Zig, not LLVM: the toolchain "zig" runs Zig's own clang and ld.lld; every AVR chip runs in tools/avr-sim (Node.js)
+  "tools": { "build": ["zig"], "emulate": ["node"] },
   "triple": "avr",
   "zig": { "target": "avr-freestanding-none" },   // zig cc's name of the target (--target)
   "pointerSize": 2,       // data addresses (RAM) are 16 bits; C#'s int stays 32 bits, double 64

@@ -29,6 +29,9 @@ public sealed class EsptoolFlasher : IFlasher
     /// <summary>The environment variable that points at esptool (esptool.exe, esptool.py, or their folder).</summary>
     public const string EsptoolVariable = "CHIPSHARP_ESPTOOL";
 
+    /// <summary>Its id in setup/tools.json: <c>chipsharp setup</c> installs it as &lt;tools folder&gt;\esptool-&lt;version&gt;.</summary>
+    public const string ToolId = "esptool";
+
     /// <summary>Where ChipSharp looks for esptool on Windows after the PATH, as for easypdkprog: D:\Tools\esptool\Scripts (a Python venv's).</summary>
     public const string ToolsFolder = @"D:\Tools\esptool\Scripts";
 
@@ -57,7 +60,7 @@ public sealed class EsptoolFlasher : IFlasher
 
     public string Name => "esptool";
 
-    /// <summary>esptool: the variable CHIPSHARP_ESPTOOL, else the PATH, else <see cref="ToolsFolder"/>, else a Python that has it; else an error that says how to get it.</summary>
+    /// <summary>esptool: the variable CHIPSHARP_ESPTOOL, else the PATH, else <see cref="ToolsFolder"/>, else a Python that has it, else the one <c>chipsharp setup</c> installed; else an error that says how to get it.</summary>
     public EsptoolTool FindEsptool() => _locator.Find();
 
     public async Task FlashAsync(string imagePath, TargetDescription target, FlashOptions options,

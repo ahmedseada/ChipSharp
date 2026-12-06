@@ -12,6 +12,13 @@
   // Micro-USB port; the module's flash is 8 MB (N8R8)
   "image": "esp",
   "flasher": "esptool",
+  // chipsharp setup -t esp32s3-devkitc: esptool; the port marked UART is a CP2102N, the one marked USB needs no driver
+  "tools": {
+    "flash": ["esptool"],
+    "drivers": [
+      "CP2102N USB-UART bridge (the port marked UART), USB 10c4:ea60: Silicon Labs' driver, which Windows Update installs"
+    ]
+  },
   "esp": { "flashSize": "8MB" },
   // the CPU's clock: the crystal's 40 MHz, as the ROM leaves it after a power-on reset and the start-up sets it whoever
   // started the program (ESP-IDF's bootloader leaves the PLL's 80 MHz: targets/chip/esp32s3.json). The build takes no

@@ -51,6 +51,9 @@ public sealed partial class EasyPdkProgFlasher : IFlasher
     /// <summary>Where ChipSharp looks for easypdkprog on Windows after the PATH, as for Zig: D:\Tools\easypdkprog.</summary>
     public const string ToolsFolder = @"D:\Tools\easypdkprog";
 
+    /// <summary>Its id in setup/tools.json: <c>chipsharp setup</c> installs it as &lt;tools folder&gt;\easypdkprog-&lt;version&gt;.</summary>
+    public const string ToolId = "easypdkprog";
+
     private readonly Func<string, string?> _environment;
     private readonly Func<IReadOnlyList<SerialPortInfo>> _ports;
 
@@ -82,7 +85,8 @@ public sealed partial class EasyPdkProgFlasher : IFlasher
     /// easypdkprog: the environment variable CHIPSHARP_EASYPDKPROG (which must hold it: the file, or its folder), else
     /// easypdkprog on the PATH, else on Windows where its zip is usually unpacked: D:\Tools\easypdkprog,
     /// %LOCALAPPDATA%\Programs\easypdkprog, Program Files\easypdkprog (each also with the zip's own EASYPDKPROG folder
-    /// in it); else an error that says where it looked and how to get it.
+    /// in it), else the one <c>chipsharp setup</c> installed (<see cref="InstalledTools"/>); else an error that says where
+    /// it looked and how to get it.
     /// </summary>
     public string FindEasyPdkProg()
     {
@@ -93,13 +97,14 @@ public sealed partial class EasyPdkProgFlasher : IFlasher
 
         var folders = Folders();
         var unpacked = folders.SelectMany(folder => new[] { folder, Path.Combine(folder, "EASYPDKPROG") });
-        if ((ProgrammerTool.OnPath("easypdkprog", _environment) ?? ProgrammerTool.InFolders("easypdkprog", unpacked))
-            is { } found)
+        if ((ProgrammerTool.OnPath("easypdkprog", _environment) ?? ProgrammerTool.InFolders("easypdkprog", unpacked)
+                ?? ProgrammerTool.Installed(ToolId, "easypdkprog", _environment)) is { } found)
         {
             return found;
         }
 
-        var looked = folders.Count == 0 ? "" : $" and in {string.Join(", ", folders.Select(folder => $"'{folder}'"))}";
+        var places = folders.Select(folder => $"'{folder}'").Concat(ProgrammerTool.InstalledPlace(ToolId, _environment)).ToList();
+        var looked = places.Count == 0 ? "" : $" and in {string.Join(", ", places)}";
         throw new ChipSharpException($"easypdkprog was not found (looked on the PATH{looked}). {Advice}");
     }
 

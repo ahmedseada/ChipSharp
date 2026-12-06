@@ -18,6 +18,11 @@
   // chipsharp flash writes it with esptool through the CH340; the module's flash is 4 MB
   "image": "esp8266",
   "flasher": "esptool",
+  // chipsharp setup -t d1-mini: esptool, and the CH340's driver
+  "tools": {
+    "flash": ["esptool"],
+    "drivers": ["CH340 USB-serial, USB 1a86:7523: WCH's driver, which Windows Update installs"]
+  },
   "esp8266": { "flashSize": "4MB" },
   // the CPU's and the bus's clock: twice the ESP-12F's 26 MHz crystal, as the ROM leaves it (targets/chip/esp8266.json):
   // the delays, the clock and UART0's speed count from it. The build takes no other value (Esp8266Runtime.CheckClock)
