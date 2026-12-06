@@ -6,8 +6,9 @@
 >    (`esp32c6.md`, `stm32f103c8.md`, `nrf52840.md`, `atmega32u4.md`).
 > 2. Replace every `{...}` and fill the tables from the chip's target files and its manuals. Keep the headings and
 >    their order, so every chip's page reads the same; leave a section out only when the chip has nothing for it.
-> 3. Link the page: a line in [the documentation's index](../index.md#targets), a row in the README's
->    [status table](../../README.md#status-by-chip), and the boards in the tables of [Targets: what a chip has](index.md).
+> 3. Link the page: a line in [the documentation's index](../index.md#targets), the boards in the README's
+>    [chip tree](../../README.md#chips-and-boards), a row in [Status by chip](index.md#status-by-chip), and the boards in
+>    the tables of [Targets: what a chip has](index.md).
 > 4. Two chips that share most of what is said of them (as the ESP32 and the ESP32-S3 do) keep a page each for what is
 >    their own and a shared page for the rest, as [ESP32 and ESP32-S3 (Xtensa)](esp32-esp32s3.md) does.
 >
