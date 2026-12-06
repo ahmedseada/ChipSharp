@@ -1,9 +1,10 @@
 ChipSharp third-party notices
 =============================
 
-ChipSharp ships code that others wrote, under the licenses below. The runtime's C and assembly is compiled into every
-program ChipSharp builds (only the functions a program uses are linked), so a program that contains a piece carries
-its notice too. Each source file keeps its own copyright lines and license text as well.
+ChipSharp itself is licensed under the Apache License 2.0 (LICENSE). It ships code that others wrote, under the licenses
+below. The runtime's C and assembly is compiled into every program ChipSharp builds (only the functions a program uses
+are linked), so a program that contains a piece carries its notice too. Each source file keeps its own copyright lines
+and license text as well.
 
   1. LLVM compiler-rt: soft-float arithmetic (Apache-2.0 WITH LLVM-exception)
   2. Raspberry Pi Pico SDK: the RP2040's second-stage bootloaders, boot2, and its SVD file; the RP2350's SVD file

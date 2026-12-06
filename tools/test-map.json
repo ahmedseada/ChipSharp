@@ -281,7 +281,7 @@
         "NuGet.config"], "full": true },
 
     // what no test reads: the documents (all of docs/, its pictures too), the notices, git's and the tool installer
-    { "paths": ["*.md", "**/*.md", "docs/**", "THIRD-PARTY-NOTICES.txt", ".gitignore", ".gitattributes", "**/.gitignore",
+    { "paths": ["*.md", "**/*.md", "docs/**", "THIRD-PARTY-NOTICES.txt", "LICENSE", "NOTICE", ".gitignore", ".gitattributes", "**/.gitignore",
         "**/.gitattributes", "tools/install-tool.ps1"], "tests": [] }
   ]
 }

@@ -185,3 +185,9 @@ differs.
 ## Documentation
 
 The rest of the documentation is in [docs/index.md](docs/index.md): a page for each target, the language, the hardware and the parts, the tools, and how ChipSharp is built and tested.
+
+## License
+
+ChipSharp is copyright 2026 Ahmed Seada ([NOTICE](NOTICE)) and licensed under the [Apache License 2.0](LICENSE). The
+parts it ships that others wrote (the runtime pieces compiled into every program among them) keep their own licenses:
+see [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
