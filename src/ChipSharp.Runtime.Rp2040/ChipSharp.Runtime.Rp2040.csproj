@@ -18,6 +18,8 @@
     <EmbeddedResource Include="rp2040_uart.c" LogicalName="rp2040_uart.c" />
     <EmbeddedResource Include="rp2040_adc.c" LogicalName="rp2040_adc.c" />
     <EmbeddedResource Include="rp2040_pwm.c" LogicalName="rp2040_pwm.c" />
+    <!-- the bit streams: pins PIO times (Bitstream) -->
+    <EmbeddedResource Include="rp2040_bitstream.c" LogicalName="rp2040_bitstream.c" />
     <!-- the live loader (chipsharp run with live), shared with the other runtimes, and its hooks on this chip -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_live.h" LogicalName="chipsharp_live.h" />
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_live.c" LogicalName="chipsharp_live.c" />

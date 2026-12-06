@@ -52,7 +52,7 @@ namespace ChipSharp.Components;
 /// once the one before has come back (RXNE), and that pause makes it longer. The others' SPI clocks miss the window,
 /// so their buses cannot draw the bits: the ATmega328P and ATmega32U4 (16 MHz / 2, 4, 8, ...: 4 or 2 MHz), the
 /// STM8S103 (likewise), the STM32F103 (72 MHz / 16 or 32: 4.5 or 2.25 MHz), the ATtiny85 (its USI, 500 kHz at most)
-/// and the ESP8266 (its SPI in software, 2 MHz at most). A pin output timed by the chip itself would drive them (below).
+/// and the ESP8266 (its SPI in software, 2 MHz at most). A pin output timed by the chip itself drives them (below).
 /// </para>
 /// <para>
 /// How the bytes go out: the RP2040's controller sends them from its FIFO, which the runtime keeps filled, and in
@@ -74,11 +74,12 @@ namespace ChipSharp.Components;
 /// SK6812RGBW by its datasheet; a chain whose red and green come out the other way round takes another.
 /// </para>
 /// <para>
-/// Another way out, later: a chip whose bus cannot draw the bits needs a pin output it times itself (the RP2040's PIO,
-/// the ESP32's RMT, a loop counted in cycles on an AVR). It would take the colours themselves, 3 bytes for an LED, from
-/// the same kind of buffer and behind the same <see cref="Set(int, int, int, int)"/>, <see cref="Fill(int, int, int)"/>,
-/// <see cref="Clear"/> and <see cref="Show"/>: a constructor of its own, with a pin for a bus, would pick it. The
-/// RP2350-Zero's LED is on GP16, which is SPI0's RX, not a TX: only such a pin output reaches it.
+/// The other way out: a pin the chip times itself, a bit stream (ChipSharp.Hardware's Bitstream: the RP2040's and the
+/// RP2350's PIO), which <see cref="Ws2812Pin"/> drives with the same members over the colours themselves, 3 bytes for an
+/// LED, on any pin; the RP2350-Zero's LED, on GP16 (SPI0's RX, not a TX), only so. A struct of its own rather than a
+/// constructor of this one: ChipSharp compiles what a program's calls reach, and one <see cref="Show"/> for both would
+/// reach the bit stream on every chip, which every chip without one refuses. The ESP32's RMT and a loop counted in
+/// cycles on an AVR would be more such ways, not written yet.
 /// </para>
 /// <para>
 /// How it is tested so far: on .NET, the bits of each channel value (every value, both timings) decoded back with the
@@ -320,15 +321,22 @@ public enum Ws2812Order : byte
     Rgbw = 7,
 }
 
-/// <summary>Which datasheet's times the bits meet: what the bus sends for a 1.</summary>
+/// <summary>
+/// Which datasheet's times the bits meet: what the bus sends for a 1 (<see cref="Ws2812"/>), or the times a pin's bits
+/// are asked for (<see cref="Ws2812Pin"/>: <see cref="Ws2812Pin.ZeroHigh"/>, <see cref="Ws2812Pin.OneHigh"/>,
+/// <see cref="Ws2812Pin.Period"/>).
+/// </summary>
 public enum Ws2812Timing : byte
 {
     /// <summary>
     /// 1100 for a 1: the WS2812B-V5's times at a bus clock of 3.0 to 3.45 MHz, the SK6812's and the SK6812RGBW's at
-    /// 2.86 to 4.0 MHz.
+    /// 2.86 to 4.0 MHz. On a pin, a 0 high 300 ns, a 1 high 625 ns, 1250 a bit: the middle of both tables.
     /// </summary>
     V5 = 0,
 
-    /// <summary>1110 for a 1: the earlier WS2812B datasheet's times (a 1's low 600 ns at most) at 3.15 to 3.33 MHz.</summary>
+    /// <summary>
+    /// 1110 for a 1: the earlier WS2812B datasheet's times (a 1's low 600 ns at most) at 3.15 to 3.33 MHz. On a pin, its
+    /// own 400 and 800 ns of 1250.
+    /// </summary>
     Classic = 1,
 }

@@ -101,6 +101,7 @@ public static partial class WholeProgramPass
         forTarget |= DoubleRules.Apply(target, methods, problems);
         forTarget |= ApplyClock(target, methods, problems);
         forTarget |= WifiRules.Apply(target, methods, problems);
+        forTarget |= BitstreamRules.Apply(target, methods, problems);
         CheckHandlers(entryPoint, methods, handlers, interruptProblems, heapArrays);
         problems.AddRange(interruptProblems);
         return new AnalysisResult(assembly, methods, problems)

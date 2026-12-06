@@ -12,7 +12,8 @@ namespace ChipSharp.Tests.Rp2350;
 /// rp2350-zero</c> of its .dll), and what each takes of the board's 4 MB of flash and 520 KB of SRAM, in the test's
 /// output. They use the portable API alone (Pin, Timing, [Interrupt], Console, Adc, Pwm, I2c, Spi, Clock and
 /// ChipSharp.Components' parts): nothing of the RP2350's own. The board's only LED is a WS2812 on GPIO 16, which a plain
-/// pin cannot light, so the LED of an example is one of the reader's own, on GPIO 15.
+/// pin cannot light, so the LED of an example is one of the reader's own, on GPIO 15; rp2350zero-rgb-led lights the
+/// WS2812 itself, through Ws2812Pin (a bit stream on PIO), and has no Pico twin, as pico-ws2812 has no RP2350-Zero one.
 /// </summary>
 public sealed partial class Rp2350ExampleTests(ITestOutputHelper output) : IDisposable
 {
@@ -23,13 +24,21 @@ public sealed partial class Rp2350ExampleTests(ITestOutputHelper output) : IDisp
         Scratch.Delete(_scratch);
     }
 
+    /// <summary>
+    /// The examples of WS2812 RGB LEDs on a pin timed by PIO, which have no twin: the Pico's strip on a GPIO of its own,
+    /// and the RP2350-Zero's own LED on GPIO 16.
+    /// </summary>
+    private static readonly string[] Ws2812Examples = ["pico-ws2812", "rp2350zero-rgb-led"];
+
     [Fact]
     public void The_RP2350_Zero_has_the_Picos_examples_each_with_a_README_and_the_portable_API_alone()
     {
-        // every Pico example has its twin, by name
-        var pico = Directory.GetDirectories(Repository.Examples, "pico-*").Select(folder => Path.GetFileName(folder)[5..])
-            .Order(StringComparer.Ordinal);
-        Assert.Equal(pico, Examples().Select(example => example["rp2350zero-".Length..]).Order(StringComparer.Ordinal));
+        // every Pico example has its twin, by name (but the WS2812 ones, each its board's own)
+        var pico = Directory.GetDirectories(Repository.Examples, "pico-*").Select(folder => Path.GetFileName(folder))
+            .Where(example => !Ws2812Examples.Contains(example)).Select(example => example[5..]).Order(StringComparer.Ordinal);
+        Assert.Equal(pico, Examples().Where(example => !Ws2812Examples.Contains(example))
+            .Select(example => example["rp2350zero-".Length..]).Order(StringComparer.Ordinal));
+        Assert.All(Ws2812Examples, example => Assert.True(Directory.Exists(Path.Combine(Repository.Examples, example)), example));
         foreach (var example in Examples())
         {
             var folder = Path.Combine(Repository.Examples, example);
@@ -42,9 +51,18 @@ public sealed partial class Rp2350ExampleTests(ITestOutputHelper output) : IDisp
             var program = File.ReadAllText(Path.Combine(folder, "Program.cs"));
             Assert.DoesNotMatch(@"Registers\.\w+\(", program);
             Assert.Contains("rp2350-zero", program, StringComparison.Ordinal);
-            // GPIO 16 is the WS2812's, and not on the board's pins: no pin of an example is 16
-            Assert.DoesNotMatch(@"Pin\.\w+\(16\b|const int \w+ = 16\b|(red|yellow|green|sck|tx|rx|chipSelect|sda|scl): 16\b",
-                program);
+            // GPIO 16 is the WS2812's, and not on the board's pins: no pin of an example is 16, but the LED's own example's,
+            // which drives the WS2812 through Ws2812Pin
+            if (example == "rp2350zero-rgb-led")
+            {
+                Assert.Contains("const int LedPin = 16;", program, StringComparison.Ordinal);
+                Assert.Contains("new Ws2812Pin(LedPin, colour)", program, StringComparison.Ordinal);
+            }
+            else
+            {
+                Assert.DoesNotMatch(@"Pin\.\w+\(16\b|const int \w+ = 16\b|(red|yellow|green|sck|tx|rx|chipSelect|sda|scl): 16\b",
+                    program);
+            }
             Assert.Contains(@"..\..\src\ChipSharp.Hardware\ChipSharp.Hardware.csproj",
                 File.ReadAllText(ExampleProjects.Project(example)), StringComparison.Ordinal);
         }

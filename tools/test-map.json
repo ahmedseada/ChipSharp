@@ -203,6 +203,9 @@
     { "paths": ["examples/pico-seven-segment/**"], "tests": ["SevenSegmentExampleTests"] },
     { "paths": ["examples/pico-traffic-light*/**"], "tests": ["TrafficLightExampleTests"] },
     { "paths": ["examples/pico-sd-log/**"], "tests": ["SdLogExampleTests"] },
+    // the WS2812 strip on PIO: the lists of the Pico's examples it is left out of (no RP2350-Zero twin; the native code's
+    // alone, so not the interpreter's)
+    { "paths": ["examples/pico-ws2812/**"], "tests": ["Rp2350ExampleTests", "BytecodeEmitterTests", "LiveExampleTests"] },
     { "paths": ["examples/uno-*/**"], "tests": ["UnoExampleTests", "NanoExampleTests"] },
     { "paths": ["examples/nano-*/**"], "tests": ["NanoExampleTests"] },
     { "paths": ["examples/promicro-*/**"], "tests": ["ProMicroExampleTests"] },

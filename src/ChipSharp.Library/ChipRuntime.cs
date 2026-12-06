@@ -2,12 +2,13 @@ namespace ChipSharp.Library;
 
 /// <summary>
 /// The functions of a chip's runtime that the substitutes of ChipSharp.Hardware's buses (I2c.cs, Spi.cs), serial ports,
-/// analog inputs and PWM outputs (Uart.cs, Adc.cs, Pwm.cs), of Wi-Fi (Wifi.cs) and of the console's input (Console.cs)
-/// call. As for <see cref="Runtime"/>'s, in a program ChipSharp compiles a call to one of these methods is a call to the
-/// runtime function of the same name, e.g. <c>ChipSharp.Runtime.I2cWrite</c>, and the method's own body is left out.
-/// Unlike those, only a target that has the hardware has them (the RP2040's rp2040_i2c.c, rp2040_spi.c, rp2040_uart.c,
-/// rp2040_adc.c and rp2040_pwm.c; the ATmega328P's atmega328p_i2c.c, ...; the PC's chipsharp_wifi.c), and
-/// <c>chipsharp check</c> refuses them on any other target; on .NET they throw, as ChipSharp.Hardware does.
+/// analog inputs and PWM outputs (Uart.cs, Adc.cs, Pwm.cs), of bit streams (Bitstream.cs), of Wi-Fi (Wifi.cs) and of
+/// the console's input (Console.cs) call. As for <see cref="Runtime"/>'s, in a program ChipSharp compiles a call to one
+/// of these methods is a call to the runtime function of the same name, e.g. <c>ChipSharp.Runtime.I2cWrite</c>, and the
+/// method's own body is left out. Unlike those, only a target that has the hardware has them (the RP2040's
+/// rp2040_i2c.c, rp2040_spi.c, rp2040_uart.c, rp2040_adc.c, rp2040_pwm.c and rp2040_bitstream.c; the ATmega328P's
+/// atmega328p_i2c.c, ...; the PC's chipsharp_wifi.c), and <c>chipsharp check</c> refuses them on any other target; on
+/// .NET they throw, as ChipSharp.Hardware does.
 /// </summary>
 /// <remarks>
 /// A span arrives as a reference to its first byte and its number of bytes (an empty one as a reference to a local
@@ -91,6 +92,20 @@ internal static class ChipRuntime
 
     /// <summary>Pwm.Stop.</summary>
     public static void PwmStop(int pin) => throw ChipOnly("Pwm.Stop");
+
+    /// <summary>
+    /// Bitstream.Open: a pin a bit stream output, low, its bits <paramref name="period"/> nanoseconds each, high for
+    /// <paramref name="zeroHigh"/> of them for a 0 and <paramref name="oneHigh"/> for a 1; low for
+    /// <paramref name="reset"/> nanoseconds after the last bit of a write.
+    /// </summary>
+    public static void BitstreamOpen(int pin, int zeroHigh, int oneHigh, int period, int reset) =>
+        throw ChipOnly("Bitstream.Open");
+
+    /// <summary>
+    /// Bitstream.Write: sends <paramref name="count"/> bytes from <paramref name="data"/> on, the most significant bit
+    /// first, and returns once the line has been low for the reset time after the last.
+    /// </summary>
+    public static void BitstreamWrite(int pin, in byte data, int count) => throw ChipOnly("Bitstream.Write");
 
     /// <summary>
     /// Wifi.Connect: joins the network whose name is the <paramref name="nameCount"/> bytes of UTF-8 from

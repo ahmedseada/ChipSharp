@@ -4,7 +4,7 @@ A command prompt on the console (UART0, 115200 baud): `led on`, `led off`, `stat
 
 ## Wiring
 
-An LED of your own on GPIO 15: GPIO 15 to a 220 ohm to 1 kohm resistor, the resistor to the LED's anode (its long leg), the LED's cathode to GND. The board's own LED, a WS2812 RGB LED on GPIO 16, takes timed pulses that a plain pin cannot give; ChipSharp does not drive it yet.
+An LED of your own on GPIO 15: GPIO 15 to a 220 ohm to 1 kohm resistor, the resistor to the LED's anode (its long leg), the LED's cathode to GND. The board's own LED, a WS2812 RGB LED on GPIO 16, takes timed pulses that a plain pin cannot give; `rp2350zero-rgb-led` lights it through PIO.
 
 A USB-UART adapter (CP2102, CH340G, FT232) for the console: its RX to GPIO 0, its TX to GPIO 1, GND to GND. The board's USB-C port is the RP2350's own USB, which ChipSharp does not use yet.
 

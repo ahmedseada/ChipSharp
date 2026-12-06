@@ -343,6 +343,24 @@ void ChipSharp_Runtime_PwmPulse(chipsharp_i32 pin, chipsharp_i32 microseconds) C
 // Pwm.Stop: the pin no longer driven, as after start-up (an input); its timer is free again once nothing uses it.
 void ChipSharp_Runtime_PwmStop(chipsharp_i32 pin) CHIPSHARP_REENTRANT;
 
+// ---- Bit streams: ChipSharp.Hardware.Bitstream (bitstream) ----------------------------------------------------------
+//
+// A pin the chip times itself, bit by bit, for parts that take their data as pulses on one wire (WS2812, SK6812 and
+// their kin: "NRZ"): each bit a high then a low, period nanoseconds in all, high for zero_high of them for a 0 and
+// one_high for a 1, the most significant bit of each byte first; the line low between bits streams. Only a chip with
+// hardware that times a pin by its own clock has these (the RP2040's and RP2350's PIO); a program that never uses
+// Bitstream links none of it. Write waits, so a handler never calls it.
+
+// Bitstream.Open: makes the pin a bit stream output, low, at the times given (0 < zero_high < one_high < period, in
+// nanoseconds, the nearest the chip makes), which Write keeps the line low for reset nanoseconds after the last bit of;
+// the same pin and times again change nothing (another reset is taken). A pin or times the chip cannot make, or no
+// output left, stops the program with a message.
+void ChipSharp_Runtime_BitstreamOpen(chipsharp_i32 pin, chipsharp_i32 zero_high, chipsharp_i32 one_high, chipsharp_i32 period, chipsharp_i32 reset) CHIPSHARP_REENTRANT;
+
+// Bitstream.Write: sends count bytes from data on, then returns once the last bit has left and the line has been low
+// for the reset time of BitstreamOpen (none at all for no bytes). A pin that is not open stops the program.
+void ChipSharp_Runtime_BitstreamWrite(chipsharp_i32 pin, const chipsharp_u8 *data, chipsharp_i32 count);
+
 // ---- Wi-Fi: ChipSharp.Hardware.Wifi (wifi) --------------------------------------------------------------------------
 //
 // The target's radio as a station: it joins a network (open, or with a password) and gets an IPv4 address from its

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The RP2350-Zero's own WS2812 RGB LED (GPIO 16) cycles colours, timed by PIO: build with ChipSharp for the target "rp2350-zero" (see Program.cs) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Timing: the RP2350's hardware from C#; Ws2812Pin: the LED, on ChipSharp.Hardware's Bitstream, which ChipSharp
+         compiles with the program -->
+    <ProjectReference Include="..\..\src\ChipSharp.Hardware\ChipSharp.Hardware.csproj" />
+    <ProjectReference Include="..\..\src\ChipSharp.Components\ChipSharp.Components.csproj" />
+  </ItemGroup>
+</Project>

@@ -376,6 +376,11 @@ public sealed class BytecodeEmitterTests
                 foreach (var folder in Directory.GetDirectories(Repository.Examples, prefix + "*"))
                 {
                     var example = Path.GetFileName(folder);
+                    if (Live.LiveExamples.NativeOnly.Contains(example))
+                    {
+                        continue; // the native code's alone (Bitstream): never the interpreter's
+                    }
+
                     var assembly = IlAssembly.Load(Live.LiveExamples.Compile(example, Path.Combine(scratch, example)));
                     var module = IlToTir.Lower(WholeProgramPass.Check(assembly, target).ToProgram());
                     Take(BytecodeEmitter.Emit(module, module.UsesHeap ? target : target.WithoutHeap()), example);
