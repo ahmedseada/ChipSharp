@@ -23,7 +23,7 @@ dotnet add package ChipSharp.Hardware
 The project file then has:
 
 ```xml
-<PackageReference Include="ChipSharp.Hardware" Version="0.1.0" />
+<PackageReference Include="ChipSharp.Hardware" Version="0.2.0" />
 ```
 
 ```powershell

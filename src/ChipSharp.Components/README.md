@@ -25,7 +25,7 @@ dotnet add package ChipSharp.Components
 The project file then has (ChipSharp.Hardware comes with it):
 
 ```xml
-<PackageReference Include="ChipSharp.Components" Version="0.1.0" />
+<PackageReference Include="ChipSharp.Components" Version="0.2.0" />
 ```
 
 ```powershell

@@ -205,7 +205,7 @@ dotnet add package ChipSharp.Hardware       # or ChipSharp.Components
 ```
 
 ```xml
-<PackageReference Include="ChipSharp.Hardware" Version="0.1.0" />
+<PackageReference Include="ChipSharp.Hardware" Version="0.2.0" />
 ```
 
 ### Or build it from source
