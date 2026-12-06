@@ -56,6 +56,9 @@ chipsim {chip} chipsharp-output\{board-target}\{Name}.{bin | hex | elf} --ms 160
 
 ## Setting up for the {Chip}
 
+From ChipSharp 0.2.0, `chipsharp setup -t {board}` installs {the tools its target file's `"tools"` names}:
+[Setting up the tools](../tools/setup.md).
+
 | What | Why, and where |
 |---|---|
 | {The toolchain} | {why this chip needs it; where ChipSharp looks for it (`CHIPSHARP_...`, `D:\Tools\...`, the PATH); the tests that need it are skipped, saying why, without it} |

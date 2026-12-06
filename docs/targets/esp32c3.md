@@ -47,6 +47,9 @@ iram 1.7 KB of 369.8 KB (0.5%), dram 2.4 KB of 369.8 KB (stack 16 KB reserved)
 
 ## Setting up for the ESP32-C3
 
+From ChipSharp 0.2.0, `chipsharp setup -t esp32c3-supermini` installs LLVM and esptool, and with `--with-emulators`
+Espressif's QEMU: [Setting up the tools](../tools/setup.md).
+
 | What | Why, and where |
 |---|---|
 | LLVM (clang, ld.lld) | Builds the `llvm` code generator's output, as for the ESP32-C6 and the Pico |

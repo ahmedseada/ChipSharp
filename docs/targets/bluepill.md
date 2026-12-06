@@ -52,6 +52,9 @@ flash 2.4 KB of 64 KB (3.7%), SRAM 52 bytes of 20 KB (stack 4 KB reserved)
 
 ## Setting up for the Blue Pill
 
+From ChipSharp 0.2.0, `chipsharp setup -t bluepill` installs LLVM and probe-rs, and with `--with-emulators` Renode:
+[Setting up the tools](../tools/setup.md).
+
 | What | Why, and where |
 |---|---|
 | LLVM (clang and ld.lld, 23.1) | The `llvm` code generator's toolchain, the Pico's and the ESP32-C5's too; its Arm target builds the Cortex-M3 |

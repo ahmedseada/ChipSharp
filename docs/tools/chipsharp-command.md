@@ -10,7 +10,8 @@
 | `chipsharp il <program.dll> [--method Type.Method]` | The IL of each method, ildasm style |
 | `chipsharp disasm <program.csbc>` / `chipsharp run <program.csbc>` | A bytecode image as text: its tables, then each method's instructions; and an image for the PC run in the reference VM |
 | `chipsharp targets list` / `chipsharp targets show <name>` | The targets, and one target with everything it inherits merged in |
-| `chipsharp --version` | The version of the installed `chipsharp` (its package's, e.g. `0.1.0`, or `0.1.0-dev.<time>` for a local pack) and the commit it was built from: `chipsharp 0.1.0 (commit 945006a)` |
+| `chipsharp setup -t <board> \| --all [--check] [--with-emulators] [--tools-dir <folder>] [--manifest <file>]` | From 0.2.0. Installs the tools the board needs to build and flash (its target file's `"tools"`: LLVM, Zig, avrdude, esptool, ...), each one ChipSharp does not find already, into `%LOCALAPPDATA%\ChipSharp\tools` (or `CHIPSHARP_TOOLS`, or `--tools-dir`), where `build` and `flash` look last: downloaded over https, its SHA-256 checked before it is unpacked, an installer unpacked by 7-Zip and never run; no PATH change, no administrator. It names the drivers the board needs, which it does not install. `--check` only says where each tool is, or that it is missing (exit code 1), and what the missing ones would download; `--all` sets up every board; `--with-emulators` adds Node.js, Espressif's QEMU and Renode; `--manifest` takes another list than the `setup\tools.json` next to `chipsharp.exe`. See [Setting up the tools](setup.md) |
+| `chipsharp --version` | The version of the installed `chipsharp` (its package's, e.g. `0.1.0`, or `0.2.0-dev.<time>` for a local pack) and the commit it was built from: `chipsharp 0.1.0 (commit 945006a)` |
 
 | Environment variable | Meaning |
 |---|---|
@@ -28,6 +29,9 @@
 | `CHIPSHARP_MINICHLINK` | minichlink (`minichlink.exe` or its folder), for a board file that names it (default: the PATH, then `D:\Tools\minichlink`) |
 | `CHIPSHARP_ESPTOOL` | esptool (the program or its folder), for flashing the ESP32-C5, the ESP32 and the ESP32-S3 (default: the PATH, then `D:\Tools\esptool\Scripts`, then `py -m esptool`) |
 | `CHIPSHARP_ESP_CLANG` | Espressif's clang (or its `bin` folder), for the ESP32 and the ESP32-S3, whose Xtensa the installed LLVM lacks (default: `D:\Tools\esp-clang\esp-clang\bin`) |
+| `CHIPSHARP_PROBE_RS` | probe-rs (`probe-rs.exe` or its folder), for flashing the STM32 boards (default: the PATH, then `D:\Tools\probe-rs`) |
+| `CHIPSHARP_MICRONUCLEUS` | micronucleus (`micronucleus.exe` or its folder), for `flash -t digispark` (default: the PATH, then `D:\Tools\micronucleus`) |
+| `CHIPSHARP_TOOLS` | The tools folder `chipsharp setup` installs into, where the finders of the tools above (all but minichlink) look last, after their defaults (default: `%LOCALAPPDATA%\ChipSharp\tools`); see [Setting up the tools](setup.md#how-chipsharp-finds-a-tool) |
 
 **Notes.** `build` and `check` write a note on standard error (`note: ...`) where a program uses one of .NET's
 culture-sensitive text methods (`CompareTo`, `string.Compare(a, b)`, `StartsWith(string)`, `ToUpper()`, `Parse`,

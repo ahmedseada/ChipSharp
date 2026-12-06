@@ -78,7 +78,7 @@ The [quick start](#quick-start) sets up the tools and runs a program on the PC, 
     [Clock (DS1307)](docs/components/ds1307.md) · [SD card and FAT](docs/components/sd-card-fat.md) ·
     [Pin, PWM and serial parts](docs/components/pin-pwm-serial-parts.md) · [Radio parts](docs/components/radio-parts.md) ·
     [Timing-protocol parts](docs/components/timing-protocol-parts.md)
-  - **Tools:** [The chipsharp command](docs/tools/chipsharp-command.md) ·
+  - **Tools:** [The chipsharp command](docs/tools/chipsharp-command.md) · [Setting up the tools](docs/tools/setup.md) ·
     [Samples and examples](docs/tools/samples-and-examples.md) · [Interpreter mode](docs/tools/interpreter-mode.md)
   - **Contributing:** [How it works](docs/contributing/how-it-works.md) · [Tests](docs/contributing/tests.md) ·
     [A new chip](docs/contributing/new-chip.md) · [Roadmap](docs/contributing/roadmap.md) ·
@@ -143,6 +143,28 @@ An [interpreter mode](docs/tools/interpreter-mode.md) (`--engine interpreter`; o
 
 ### What you need
 
+The [.NET 10 SDK](https://dot.net), ChipSharp itself ([below](#install-chipsharp)), and the compilers and flashers of
+the board you build for, which ChipSharp runs but does not carry. **`chipsharp setup -t <board>` installs those**, the
+recommended way:
+
+```powershell
+chipsharp setup -t uno            # Zig and avrdude, for the Arduino Uno
+chipsharp setup -t pico --check   # only says which of the Pico's tools are there, and what the rest would download
+```
+
+It downloads each tool the board needs from its publisher, checks its SHA-256 before unpacking it, and unpacks it into
+`%LOCALAPPDATA%\ChipSharp\tools`, where `chipsharp build` and `chipsharp flash` find it. A tool ChipSharp already finds
+is left alone, no installer runs and the PATH is not changed. It names the USB drivers a board needs, which it does not
+install. [Setting up the tools](docs/tools/setup.md) says what each board needs, how much it downloads (LLVM, which the
+Arm and RISC-V boards and the PC share, is the big one: 859.5 MB) and how to use your own copies instead.
+
+> [!NOTE]
+> `chipsharp setup` comes with ChipSharp **0.2.0**, not yet released. 0.1.0, the version on nuget.org now, does not
+> have it: with 0.1.0, install the tools by hand, from the table below. A build from source
+> ([below](#or-build-it-from-source)) has it.
+
+**By hand**, or with 0.1.0:
+
 | Tool | What for |
 |---|---|
 | [.NET 10 SDK](https://dot.net) | Building ChipSharp and your programs |
@@ -202,7 +224,7 @@ chipsharp targets list
 ```
 
 The script packs `src\ChipSharp.Cli` into `artifacts\nupkg\ChipSharp.<version>.nupkg` (a local version,
-`0.1.0-dev.<time>`), with the target files and the library inside, and installs that version with
+`0.2.0-dev.<time>`), with the target files and the library inside, and installs that version with
 `dotnet tool install --global`.
 
 - Run it again after changing ChipSharp, to replace the installed one; `dotnet tool uninstall --global ChipSharp`

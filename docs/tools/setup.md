@@ -1,0 +1,224 @@
+# Setting up the tools: `chipsharp setup`
+
+ChipSharp turns a program into native code with tools it does not carry: LLVM's clang and ld.lld for the Arm and
+RISC-V boards and the PC, Zig for the AVR boards, Espressif's LLVM for the Xtensa chips, SDCC for the Padauk and STM8
+chips, and each board's flasher (avrdude, esptool, probe-rs, ...). `chipsharp setup -t <board>` downloads the ones a
+board needs from their publishers and unpacks them into a folder of ChipSharp's own, where `chipsharp build` and
+`chipsharp flash` find them. It runs no installer, changes no PATH and needs no administrator.
+
+> [!NOTE]
+> `chipsharp setup` comes with ChipSharp **0.2.0**, not yet released; a build from source has it
+> ([Or build it from source](../../README.md#or-build-it-from-source)). ChipSharp 0.1.0, the version on nuget.org now,
+> does not: with it, install the tools by hand, as [What you need](../../README.md#what-you-need) and each board's page
+> say.
+
+## A new PC in three steps
+
+1. Install the [.NET 10 SDK](https://dot.net).
+2. Install ChipSharp: `dotnet tool install -g ChipSharp` (a new terminal may be needed the first time, for the .NET
+   tools folder to be on the PATH).
+3. Install what your board needs: `chipsharp setup -t <board>`, the board's name as `chipsharp targets list` and
+   [the chip tree](../../README.md#chips-and-boards) give it.
+
+```powershell
+dotnet tool install -g ChipSharp
+chipsharp setup -t uno
+```
+
+Then `chipsharp build` and `chipsharp flash` work for that board. A board whose USB chip or programmer needs a driver
+needs it too: setup names it but does not install it
+([The drivers setup does not install](#the-drivers-setup-does-not-install)).
+
+## Usage
+
+```
+chipsharp setup -t <board>                     installs what the board needs to build and flash
+chipsharp setup -t <board> --check             only says where each tool is, or that it is missing
+chipsharp setup --all                          every board's tools
+chipsharp setup -t <board> --with-emulators    the emulators' tools too
+chipsharp setup -t <board> --tools-dir <dir>   installs into another folder
+```
+
+| Option | What it does |
+|---|---|
+| `-t <board>`, `--target <board>` | The board whose tools to install: any target name (`uno`, `pico`, `esp32-devkitc`, the chip `attiny85`, the PC's `host`). One of `-t` and `--all` is needed, not both |
+| `--all` | Every target's tools together |
+| `--check` | Downloads nothing and changes nothing: says where each tool is, or that it is missing, and what installing the missing ones would download ([Checking first](#checking-first)). Exit code 0 when every tool is there, 1 when one is missing |
+| `--with-emulators` | Also the tools the repository's simulators and emulators run on: Node.js (the simulators in `tools\*-sim`), Espressif's QEMU and Renode, for the boards that use them ([What each board needs](#what-each-board-needs-and-downloads)) |
+| `--tools-dir <folder>` | Installs into that folder instead of the [tools folder](#where-the-tools-go). `build` and `flash` look there only when `CHIPSHARP_TOOLS` names it; setup says so when it differs |
+| `--manifest <file>` | The list of tools to download, instead of `setup\tools.json` next to `chipsharp.exe`: for trying a changed list |
+
+For each tool the board needs, in turn:
+
+1. **Installed by setup already**, the list's version from the list's download? Then it is not downloaded again.
+2. **Found elsewhere?** Where `chipsharp build` or `chipsharp flash` would take it (its `CHIPSHARP_*` variable, the
+   PATH, the folders it is usually in: [How ChipSharp finds a tool](#how-chipsharp-finds-a-tool)), it is left as it
+   is, and setup says where. A copy found there is taken whatever its version.
+3. **Otherwise** it is downloaded, checked and unpacked into the tools folder
+   ([How a download is checked](#how-a-download-is-checked)), and setup checks that ChipSharp now finds it.
+
+Then it lists the drivers the board's USB devices need. Run it again at any time: what is there is skipped. Ctrl+C
+stops it, and what was half done is deleted. The exit code is 0 when every tool is there at the end, 1 when one is not.
+
+Only Windows x64 so far: the list has Windows downloads only.
+
+## Checking first
+
+`chipsharp setup -t <board> --check` downloads nothing and changes nothing. For each tool the board needs it says:
+
+- **found**, and where: the program ChipSharp would run, marked as setup's (with its version) when it is in the tools
+  folder, or with the variable that named it;
+- **missing**, and why: where ChipSharp looked.
+
+Then it says which tools `--with-emulators` would add, lists the drivers the board needs with what Windows says of
+each, and, when a tool is missing, how much installing the missing ones would download, in all and tool by tool. The
+exit code is 0 when every tool is there and 1 when one is missing, so a script can test it. `--check --all` checks
+every board's tools at once.
+
+## Where the tools go
+
+Into **`%LOCALAPPDATA%\ChipSharp\tools`** (`C:\Users\<you>\AppData\Local\ChipSharp\tools`), or the folder the
+environment variable `CHIPSHARP_TOOLS` names, which `build` and `flash` read too; `--tools-dir` overrides both, for
+setup alone.
+
+- **Each tool in a folder of its own,** `<id>-<version>`: `llvm-23.1.6`, `zig-0.17.1`, `avrdude-8.3`. Its
+  `installed.json` says what is there: the tool's id and version, the SHA-256 of its download, when it was installed,
+  its program and the URL.
+- **A newer version** (a newer ChipSharp lists one) goes into a folder of its own next to the old one, and ChipSharp
+  takes the newer. Delete the old folder when you like.
+- **While it installs**, a tool's downloads are kept in `.setup` inside the tools folder, and deleted once unpacked or
+  when a step fails.
+- **To remove a tool**, delete its folder; to remove them all, the tools folder. Nothing else on the PC refers to them:
+  no PATH entry, no registry key, no uninstaller.
+
+## How a download is checked
+
+- **https only.** An http, file or any other URL is refused before anything is read, and a redirect from https to
+  http is not followed.
+- **The SHA-256 is checked before anything is unpacked.** Each download's size and SHA-256 must be the ones the list
+  gives; a download that differs is deleted, nothing is unpacked or installed, and the error gives both hashes. A tool
+  made of two downloads (Espressif's QEMU) has both checked before either is unpacked. Each hash is the publisher's own
+  where one is published, and pinned from one download where none is (micronucleus and easypdkprog):
+  [The tools `chipsharp setup` installs](setup-tools.md) gives the source of each.
+- **What unpacks what.** zip and tar.gz: .NET itself. tar.xz and 7z: 7-Zip's `7zr.exe`, a single program setup
+  downloads first when a board's tools need it (LLVM, Espressif's LLVM, Espressif's QEMU). tar.bz2 and NSIS installers:
+  the full 7-Zip, which setup unpacks from 7-Zip's own installer with `7zr` (for SDCC and stm8flash).
+- **Installers are never run.** SDCC comes as an NSIS installer and 7-Zip as a self-extracting one: 7-Zip reads their
+  files out, and neither runs. One reason: SDCC's installer once replaced a user's whole PATH.
+- **Nothing else changes.** No PATH, no registry, no administrator. Every file stays inside the tool's folder, and a
+  link in a tar becomes a copy (Windows makes symbolic links for administrators only).
+- **A stalled download** (nothing for 2 minutes) fails, saying so, and leaves nothing behind.
+
+## The drivers setup does not install
+
+A driver is not a set of files setup can unpack, so it names the ones a board needs instead. With each that has a USB
+id, setup and `--check` say whether Windows has a driver package installed for that device (an `oem*.inf` in
+`%SystemRoot%\INF` that names it). This is a best guess: a device Windows drives with its own driver (a CDC serial
+port, or WinUSB through the device's own descriptors) has no such file.
+
+| Device | Boards | What to do |
+|---|---|---|
+| CH340 / CH340G USB-serial (USB `1a86:7523`) | A clone of the Uno or the Nano (`uno`, `nano`, `nano-old-bootloader`), the D1 Mini (`d1-mini`) | WCH's driver, which Windows Update installs when the board is plugged in |
+| CH9102 USB-UART (USB `1a86:55d4`) | Later ESP32-DevKitC boards (`esp32-devkitc`) | WCH's driver, from Windows Update |
+| CP2102 / CP2102N USB-UART (USB `10c4:ea60`) | The ESP32-DevKitC (`esp32-devkitc`), the ESP32-S3-DevKitC's port marked UART (`esp32s3-devkitc`) | Silicon Labs' CP210x driver, from Windows Update |
+| FT232RL USB-serial (USB `0403:6001`) | An Arduino-made Nano (`nano`, `nano-old-bootloader`) | FTDI's driver, from Windows Update |
+| ST-LINK V2 (USB `0483:3748`) | `bluepill`, `blackpill-f411`, `weact-h743`, `stm8s103-board` | ST's [STSW-LINK009](https://www.st.com/en/development-tools/stsw-link009.html) driver, or WinUSB with [Zadig](https://zadig.akeo.ie) |
+| WCH-LinkE (USB `1a86:8010`) | `ch32v003-evt` | WCH's driver (WCH-LinkUtility installs it), or WinUSB with Zadig on its interface 0 ([Flashing the CH32V003](../targets/ch32v003.md#flashing-the-ch32v003)) |
+| The Digispark's bootloader (USB `16d0:0753`) | `digispark` | libusb-win32 with Zadig, within the 6 s the bootloader runs after a plug-in, or Digistump's drivers ([Setting up for the ATtiny85](../targets/attiny85.md#setting-up-for-the-attiny85)) |
+
+The other boards need none: the Pico, the RP2350-Zero and the nRF52840 SuperMini are flashed by a copy onto the drive
+they show; the ESP32-C3, -C5 and -C6 boards' USB Serial/JTAG, the Pro Micro's ports, an Arduino-made Uno's
+ATmega16U2 and the Easy PDK programmer are serial ports Windows drives itself.
+
+## What each board needs and downloads
+
+Each board's tools come from its target file's `"tools"` (`"build"`, `"flash"`, `"emulate"` and `"drivers"`),
+inherited from the architecture to the chip and the board as the other settings are: the architecture names what its
+builds run, the chip or the board its flasher. `chipsharp targets show <board>` shows them.
+
+The download is what setup fetches for a board on a PC with none of its tools, 7-Zip included where an archive needs
+it; in brackets, with `--with-emulators`. Sizes are as setup writes them, in units of 1024 bytes: LLVM's 901,284,676
+bytes are 859.5 MB here, and 901 MB where they are counted in millions.
+
+| Boards (`-t`) | Build | Flash | `--with-emulators` adds | Download |
+|---|---|---|---|---|
+| `pico`, `pico-w`, `pico-usb`, `rp2350-zero`, `rp2350-zero-usb` | LLVM | Nothing: a copy onto the board's drive | Node.js | 860.1 MB (896.2 MB) |
+| `nrf52840-supermini` | LLVM | Nothing: a copy onto the board's drive | Renode | 860.1 MB (971.4 MB) |
+| `bluepill`, `blackpill-f411`, `weact-h743` | LLVM | probe-rs | Renode | 871.1 MB (982.4 MB) |
+| `esp32c3-supermini`, `esp32c6-supermini` | LLVM | esptool | Espressif's QEMU | 922.0 MB (994.6 MB) |
+| `esp32c5-devkitc` | LLVM | esptool | Nothing | 922.0 MB |
+| `ch32v003-evt` | LLVM | wlink | Nothing | 860.7 MB |
+| `host`, `host-c`, `host-vm` | LLVM | Nothing: the program runs on the PC | Nothing | 860.1 MB |
+| `esp32-devkitc`, `esp32s3-devkitc`, `d1-mini` | Espressif's LLVM | esptool | Espressif's QEMU | 497.1 MB (569.8 MB) |
+| `uno`, `nano`, `nano-old-bootloader`, `promicro`, `attiny85` | Zig | avrdude | Node.js | 103.0 MB (139.1 MB) |
+| `digispark` | Zig | micronucleus | Node.js | 95.9 MB (132.0 MB) |
+| `stm8s103-board` | SDCC | stm8flash | Nothing | 12.0 MB |
+| `pfs154-bare` | SDCC | easypdkprog | Nothing | 11.8 MB |
+| `host-bytecode` | Nothing: ChipSharp writes the bytecode itself | Nothing | Nothing | Nothing |
+| `--all` | All of the above | All of the above | Node.js, Espressif's QEMU, Renode | 1.4 GB (1.7 GB) |
+
+- **LLVM is the big one**: an 859.5 MB download, about 4.0 GB once unpacked, shared by every Arm and RISC-V board and
+  the PC. While it installs it needs room for both, about 4.8 GB. Espressif's LLVM is a 434.7 MB download, about
+  2.8 GB unpacked (each the size of the tar inside its archive).
+- **The tools are shared**: what one board installed, the next finds. Setting up `bluepill` after `pico` downloads
+  probe-rs alone.
+- **Not installed for any board:** the simulators' own packages (`npm ci` in `tools\avr-sim`, `tools\rp2040-sim` and
+  `tools\rp2350-sim`, once each; the RP2350's also needs git), probe-rs for the RP2350-Zero or the nRF52840 through
+  SWD, which their `flash` does not use, and minichlink, for a CH32V003 board file that names it.
+
+| id | Tool | Version | Download | Unpacked |
+|---|---|---|---|---|
+| `llvm` | LLVM (clang, ld.lld, llvm-dlltool) | 23.1.6 | 859.5 MB | about 4.0 GB |
+| `esp-clang` | Espressif's LLVM (clang and ld.lld with Xtensa) | esp-22.1.4_20260825 | 434.7 MB | about 2.8 GB |
+| `zig` | Zig (its clang and ld.lld have AVR) | 0.17.1 | 95.7 MB | |
+| `sdcc` | SDCC | 4.6.0 | 9.5 MB | |
+| `esptool` | esptool, its standalone build (no Python needed) | 5.7.0 | 61.9 MB | |
+| `avrdude` | avrdude | 8.3 | 7.3 MB | |
+| `probe-rs` | probe-rs | 0.32.0 | 11.0 MB | |
+| `wlink` | wlink | 0.1.3 | 581 KB | |
+| `micronucleus` | micronucleus | 2.6 | 255 KB | |
+| `stm8flash` | stm8flash 1.1, sduino's build | 2019.02.05 | 408 KB | |
+| `easypdkprog` | easypdkprog | 1.3 | 125 KB | |
+| `7zr` | 7-Zip's 7zr.exe | 26.06 | 586 KB | |
+| `7zip` | 7-Zip | 26.06 | 1.6 MB | |
+| `node` (emulators) | Node.js | 24.23.0 | 36.1 MB | |
+| `esp-qemu` (emulators) | Espressif's QEMU, xtensa and riscv32, two archives | esp-develop-9.2.2-20261109 | 72.7 MB | |
+| `renode` (emulators) | Renode, portable | 1.17.1 | 111.3 MB | |
+
+Where each comes from, its hash and where the hash comes from, and how to update the list:
+[The tools `chipsharp setup` installs](setup-tools.md).
+
+## How ChipSharp finds a tool
+
+Every place ChipSharp looks for a tool keeps its order, and the tools folder comes last. A tool you installed yourself
+is taken first; setup's copy is used when no other is found. So:
+
+- **To use your own copy**, set its variable, or put it on the PATH or in its usual folder: setup then finds it and
+  installs nothing for it, and `build` and `flash` take it.
+- **To use setup's copy instead**, unset the variable and take the other copy off the PATH, then run setup again.
+- **A variable that is set must hold the tool:** ChipSharp does not look further, so a `CHIPSHARP_*` variable that
+  names a missing file is an error even when setup has installed the tool; setup says so after installing it.
+
+| Tool | Variable (the program or its folder) | Where ChipSharp looks, in order |
+|---|---|---|
+| LLVM | `CHIPSHARP_LLVM_BIN` (its `bin` folder), or `CHIPSHARP_CLANG` (clang itself) | The variable, `C:\Program Files\LLVM\bin`, the PATH, the tools folder |
+| Zig | `CHIPSHARP_ZIG` | The variable, `D:\Tools\zig\zig.exe`, the PATH, the tools folder |
+| Espressif's LLVM | `CHIPSHARP_ESP_CLANG` (clang or its `bin` folder) | The variable, `D:\Tools\esp-clang\esp-clang\bin`, the tools folder; never the PATH, which is LLVM's |
+| SDCC | `CHIPSHARP_SDCC` | The variable, `C:\Program Files\SDCC\bin`, the PATH, the tools folder |
+| avrdude | `CHIPSHARP_AVRDUDE` | The variable, the PATH, the Arduino IDE's copy, the tools folder |
+| esptool | `CHIPSHARP_ESPTOOL` | The variable, the PATH, `D:\Tools\esptool\Scripts` and `D:\Tools\esptool\esptool-windows-amd64`, Python's module (`py -m esptool`), the tools folder |
+| probe-rs | `CHIPSHARP_PROBE_RS` | The variable, the PATH, `D:\Tools\probe-rs`, the tools folder |
+| wlink | `CHIPSHARP_WLINK` | The variable, the PATH, `D:\Tools\wlink`, Cargo's `bin`, the tools folder |
+| micronucleus | `CHIPSHARP_MICRONUCLEUS` | The variable, the PATH, `D:\Tools\micronucleus`, the tools folder |
+| stm8flash | `CHIPSHARP_STM8FLASH` | The variable, the PATH, `D:\Tools\stm8flash`, sduino's copy, the tools folder |
+| easypdkprog | `CHIPSHARP_EASYPDKPROG` | The variable, the PATH, `D:\Tools\easypdkprog` and its usual install folders, the tools folder |
+
+The tests find Node.js, Espressif's QEMU (`CHIPSHARP_ESP_QEMU`) and Renode (`CHIPSHARP_RENODE`) the same way, the tools
+folder last. Running a simulator by hand is another matter: setup puts no Node.js on the PATH, so for `npm ci` and
+`node tools\rp2040-sim\run.mjs ...` put setup's on the PATH of that terminal alone:
+
+```powershell
+$env:PATH = "$env:LOCALAPPDATA\ChipSharp\tools\node-24.23.0;$env:PATH"
+```
+
+The other variables `chipsharp` reads are in [The chipsharp command](chipsharp-command.md).

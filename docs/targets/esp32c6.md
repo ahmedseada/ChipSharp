@@ -45,6 +45,9 @@ SRAM 2.4 KB of 497.5 KB (0.5%) (stack 16 KB reserved)
 
 ## Setting up for the ESP32-C6
 
+From ChipSharp 0.2.0, `chipsharp setup -t esp32c6-supermini` installs LLVM and esptool, and with `--with-emulators`
+Espressif's QEMU: [Setting up the tools](../tools/setup.md).
+
 | What | Why, and where |
 |---|---|
 | LLVM (clang, ld.lld) | Builds the `llvm` code generator's output, as for the ESP32-C5 and the Pico |

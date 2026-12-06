@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.0 (unreleased)
+
+**The chipsharp command**
+
+- `chipsharp setup -t <board>` (new): installs the tools a board needs to build and flash (its target file's
+  `"tools"`: LLVM, Zig, Espressif's LLVM, SDCC, avrdude, esptool, probe-rs, wlink, micronucleus, stm8flash,
+  easypdkprog), each one ChipSharp does not find already, into `%LOCALAPPDATA%\ChipSharp\tools` (or `CHIPSHARP_TOOLS`,
+  or `--tools-dir`), each tool in `<id>-<version>`. Every download over https, its SHA-256 checked before anything is
+  unpacked (one that differs is deleted, and nothing is installed); installers are unpacked by 7-Zip, never run; no
+  PATH change, no administrator. It names the drivers a board needs (a USB-serial chip's, the ST-LINK's, the
+  WCH-LinkE's, the Digispark's libusb), which it does not install. `--check` only says where each tool is or that it
+  is missing (exit code 1), and what the missing ones would download; `--all` sets up every board; `--with-emulators`
+  adds Node.js, Espressif's QEMU and Renode. The tools and their hashes are listed in `setup/tools.json`
+  (docs/tools/setup-tools.md); docs/tools/setup.md says the rest.
+- Every place ChipSharp looks for a tool keeps its order (the `CHIPSHARP_*` variable, the PATH, the usual folders) and
+  looks in the tools folder last, so a tool you installed yourself is still taken first.
+
 ## 0.1.0 (2026-12-06)
 
 The first release on nuget.org: the `chipsharp` tool (`dotnet tool install -g ChipSharp`), and the

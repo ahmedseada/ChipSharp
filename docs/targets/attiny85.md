@@ -52,6 +52,9 @@ flash 1.5 KB of 5.9 KB (25.7%), RAM 21 bytes of 512 bytes (stack 256 bytes reser
 
 ## Setting up for the ATtiny85
 
+From ChipSharp 0.2.0, `chipsharp setup -t attiny85` installs Zig and avrdude, `-t digispark` Zig and micronucleus, and
+with `--with-emulators` Node.js for both: [Setting up the tools](../tools/setup.md).
+
 | What | Why, and where |
 |---|---|
 | Zig 0.17 or later | the AVR code generator, as for the Uno (`CHIPSHARP_ZIG`, `D:\Tools\zig\zig.exe`, the PATH) |
