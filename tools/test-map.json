@@ -18,6 +18,10 @@
     "Records", "Renode", "Rp2350", "Runner", "Sdcc", "Simulators", "Stm32f103", "Stm32f411", "Stm32h743", "Stm8", "Strings", "Targets", "Tir", "Tuples", "Interpreter", "Xtensa"],
 
   "rules": [
+    // the packages' pages on nuget.org (README.md next to each packed project): no test reads them, though the rules
+    // below would run every test for one in src/ChipSharp.Hardware
+    { "paths": ["src/ChipSharp.Cli/README.md", "src/ChipSharp.Hardware/README.md", "src/ChipSharp.Components/README.md"], "tests": [] },
+
     // the USB console of the RP2040 and the RP2350 (built in only for a board whose "consolePort" is "usb"), and the
     // descriptors the ATmega32U4's console shares: their tests, the Pro Micro's board's
     { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_usb_cdc.c", "src/ChipSharp.Runtime.Shared/chipsharp_rp2_usb.c",
@@ -280,8 +284,10 @@
     { "paths": ["ChipSharp.slnx", "Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props", "global.json",
         "NuGet.config"], "full": true },
 
-    // what no test reads: the documents (all of docs/, its pictures too), the notices, git's and the tool installer
+    // what no test reads: the documents (all of docs/, its pictures too), the notices, git's, the tool installer, and the
+    // release's scripts and workflow (tools/pack.ps1 checks the packages itself)
     { "paths": ["*.md", "**/*.md", "docs/**", "THIRD-PARTY-NOTICES.txt", "LICENSE", "NOTICE", ".gitignore", ".gitattributes", "**/.gitignore",
-        "**/.gitattributes", "tools/install-tool.ps1"], "tests": [] }
+        "**/.gitattributes", "tools/install-tool.ps1", "tools/pack.ps1", "tools/publish.ps1", "tools/github-release.ps1",
+        ".github/**"], "tests": [] }
   ]
 }

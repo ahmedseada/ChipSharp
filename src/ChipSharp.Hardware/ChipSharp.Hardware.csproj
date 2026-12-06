@@ -2,5 +2,7 @@
   <!-- What a ChipSharp program references to use the chip: pins, delays, registers. Runs only on a chip. -->
   <PropertyGroup>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- the package ChipSharp.Hardware on nuget.org (the rest of its details: Directory.Build.props) -->
+    <Description>What a ChipSharp program references to use the chip: pins, delays, timers and interrupts, serial ports, I2C, SPI, analog inputs, PWM and bit streams.</Description>
   </PropertyGroup>
 </Project>

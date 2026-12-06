@@ -6,6 +6,8 @@
   -->
   <PropertyGroup>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- the package ChipSharp.Components on nuget.org, which depends on ChipSharp.Hardware's (Directory.Build.props) -->
+    <Description>Drivers in plain C# for the parts a ChipSharp program connects to a chip: LCDs and other displays, sensors, clocks, flash memory and SD cards, motors, WS2812 LEDs and more.</Description>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\ChipSharp.Hardware\ChipSharp.Hardware.csproj" />
