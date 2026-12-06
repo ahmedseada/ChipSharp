@@ -20,9 +20,12 @@ internal static class LiveExamples
 
     /// <summary>
     /// The examples the interpreter does not run: they call functions of the native code alone (ChipSharp.Hardware's
-    /// Bitstream, PIO's: the hardware contract's Interpreter false), which no firmware of the interpreter has.
+    /// Bitstream, PIO's: the hardware contract's Interpreter false), or ones the interpreter's stable list, frozen since
+    /// ABI 3, never had (pico-sd-log's SD card reads and writes through SpiTransfer), which no firmware of the interpreter
+    /// has.
     /// </summary>
-    public static IReadOnlySet<string> NativeOnly { get; } = new HashSet<string>(StringComparer.Ordinal) { "pico-ws2812" };
+    public static IReadOnlySet<string> NativeOnly { get; } =
+        new HashSet<string>(StringComparer.Ordinal) { "pico-ws2812", "pico-sd-log" };
 
     /// <summary>The examples of <paramref name="board"/>: examples/&lt;prefix&gt;*, by name, but the <see cref="NativeOnly"/> ones.</summary>
     public static IReadOnlyList<string> Of(string board) =>

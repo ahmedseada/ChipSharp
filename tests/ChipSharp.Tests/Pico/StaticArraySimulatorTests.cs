@@ -192,7 +192,8 @@ public sealed class StaticArraySimulatorTests : IDisposable
         var failures = ArmV6MRuntime.Source(ArmV6MRuntime.FailuresFileName).Content;
         var functions = LibrarySubstitutes.Assembly.FindType(LibrarySubstitutes.RuntimeType)!.Methods
             .Where(method => method.IsStatic && method.Name != ".cctor" && method.Parameters.Count == 0
-                && method.ReturnType == ChipSharp.Frontend.Il.IlType.Void) // (not the clock's, which give a time)
+                && method.ReturnType == ChipSharp.Frontend.Il.IlType.Void // (not the clock's, which give a time)
+                && method.Name != "Uncaught") // (a catch build's, which returns: chipsharp_catch.c has it, not a failure)
             .Select(method => $"ChipSharp.Runtime.{method.Name}");
 
         Assert.Contains(ArmV6MRuntime.FailuresFileName, new ArmV6MRuntime().Startup(TinyTarget()).Files.Select(f => f.FileName));
