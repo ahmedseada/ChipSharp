@@ -25,6 +25,7 @@ namespace ChipSharp.Runtime.Rp2040;
 /// <item><see cref="UartFileName"/>, <see cref="AdcFileName"/> and <see cref="PwmFileName"/>: the serial ports and the
 /// console's input, the analog inputs and the PWM outputs (ChipSharp.Hardware's Uart, Adc and Pwm, and
 /// Console.Read).</item>
+/// <item><see cref="BitstreamFileName"/>: the bit streams (ChipSharp.Hardware.Bitstream), pins PIO times.</item>
 /// </list>
 /// </summary>
 public sealed class Rp2040Runtime : IArchRuntime, ILiveLoaderRuntime
@@ -85,6 +86,9 @@ public sealed class Rp2040Runtime : IArchRuntime, ILiveLoaderRuntime
     /// <summary>The C file with the PWM outputs (Pwm): 8 slices of two outputs.</summary>
     public const string PwmFileName = "rp2040_pwm.c";
 
+    /// <summary>The C file with the bit streams (Bitstream): pins timed by PIO0's and PIO1's state machines.</summary>
+    public const string BitstreamFileName = "rp2040_bitstream.c";
+
     /// <summary>The second-stage bootloaders this runtime ships, as a target's "boot.stage2" names them.</summary>
     public static IReadOnlyList<string> Boot2Names { get; } = ["boot2_w25q080.bin", "boot2_generic_03h.bin"];
 
@@ -113,6 +117,7 @@ public sealed class Rp2040Runtime : IArchRuntime, ILiveLoaderRuntime
             Source(I2cFileName),
             Source(SpiFileName),
             Source(UartFileName), Source(AdcFileName), Source(PwmFileName),
+            Source(BitstreamFileName),
         ]);
     }
 

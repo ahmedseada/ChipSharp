@@ -1,0 +1,54 @@
+namespace ChipSharp.Hardware;
+
+/// <summary>
+/// A bit stream: a pin the chip times itself, bit by bit, for parts that take their data as pulses on one wire, each bit
+/// a high and then a low whose length says 0 or 1 (WS2812 and SK6812 LEDs and their kin, which their datasheets call
+/// NRZ). <see cref="Open"/> sets the pin up with the times, in nanoseconds: every bit lasts <c>period</c>, high for
+/// <c>zeroHigh</c> of it for a 0 and <c>oneHigh</c> for a 1; <see cref="Write"/> sends bytes, each from its most
+/// significant bit, and returns once the line has been low for <c>reset</c> after the last:
+/// <code>
+/// Bitstream.Open(16, zeroHigh: 300, oneHigh: 625, period: 1250, reset: 300_000);   // a WS2812B-V5's times
+/// Span&lt;byte&gt; grb = stackalloc byte[3];                                          // green, red, blue
+/// grb[1] = 255;                                                                    // red
+/// Bitstream.Write(16, grb);
+/// </code>
+/// ChipSharp.Components' <c>Ws2812Pin</c> does this for a chain of LEDs.
+/// </summary>
+/// <remarks>
+/// <para>
+/// C# cannot time a pin to a tenth of a microsecond; a chip with hardware that runs its own small program on a pin by
+/// its own clock can, and only such a chip has a bit stream: its target file says <c>"bitstream": true</c>, and
+/// <c>chipsharp check</c> refuses Bitstream on every other. Today the Raspberry Pi Pico's RP2040 and the RP2350
+/// (RP2350-Zero) have it, through PIO: a state machine runs a program of four instructions (pico-sdk's ws2812.pio), its
+/// clock divided from the chip's (125 or 150 MHz) so that each part of a bit is a whole number of its cycles. The times
+/// are made as nearly as the chip's clock divides (the RP2040 to 8 ns, the RP2350 to 6.7 ns): the high of a 0, the rest
+/// of the high of a 1 and the low after it are each 1 to 16 cycles of the state machine. Eight pins at once (two PIOs of
+/// four state machines).
+/// </para>
+/// <para>
+/// The line rests low between writes. The chip times every bit itself, so an interrupt during <see cref="Write"/> does not
+/// change a bit; one longer than 8 bytes' bits (the chip's queue) only makes the low between two bytes longer.
+/// </para>
+/// <para>
+/// These methods run on a chip, in a program built with ChipSharp. On .NET itself they throw
+/// <see cref="PlatformNotSupportedException"/>.
+/// </para>
+/// </remarks>
+public static class Bitstream
+{
+    /// <summary>
+    /// Makes <paramref name="pin"/> a bit stream output, low: each bit <paramref name="period"/> nanoseconds, high for
+    /// <paramref name="zeroHigh"/> of them for a 0 and <paramref name="oneHigh"/> for a 1 (0 &lt; zeroHigh &lt; oneHigh
+    /// &lt; period, up to 1 ms), and low for <paramref name="reset"/> nanoseconds after the last bit of each
+    /// <see cref="Write"/>. The same pin and times again change nothing (but the reset). A pin or times the chip cannot
+    /// make stop the program, saying why.
+    /// </summary>
+    public static void Open(int pin, int zeroHigh, int oneHigh, int period, int reset) => throw ChipOnly.Method("Bitstream.Open");
+
+    /// <summary>
+    /// Sends <paramref name="data"/> on <paramref name="pin"/>, which <see cref="Open"/> has set up, each byte from its
+    /// most significant bit, and returns once the last bit has left and the line has been low for the reset time (at
+    /// once for no bytes).
+    /// </summary>
+    public static void Write(int pin, ReadOnlySpan<byte> data) => throw ChipOnly.Method("Bitstream.Write");
+}

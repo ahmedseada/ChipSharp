@@ -246,6 +246,28 @@ public sealed class Rp2350SimulatorTests : IDisposable
         Assert.Equal("high", Levels(plain, 17)[^1].State); // lane 1's red, on the pads underneath
     }
 
+    /// <summary>
+    /// The board's own LED, the WS2812 on GPIO 16, cycles its six colours through PIO: rp2350js's PIO drives the pin, and
+    /// the simulator's WS2812 decodes its pulses, each within the WS2812B-V5's and the SK6812's times.
+    /// </summary>
+    [Rp2350SimulatorFact]
+    [RunsLong]
+    public async Task The_boards_own_LED_cycles_its_colours_through_PIO_on_GPIO_16()
+    {
+        var run = await Rp2350Simulator.RunAsync(await BuildAsync("rp2350zero-rgb-led"), 3200, "--pin", "16=ws2812");
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        // red, yellow, green, cyan, blue, magenta and red again, at an eighth: 255 shows as 32, 0x20
+        Assert.Equal(["200000", "202000", "002000", "002020", "000020", "200020", "200000"],
+            Ws2812PinSimulatorTests.Frames(run, 16).Select(frame => frame["WS2812 GPIO16 ".Length..]));
+        var times = Ws2812PinSimulatorTests.FrameTimes(run, 16);
+        Assert.All(times.Zip(times.Skip(1)), pair => Assert.InRange(pair.Second - pair.First, 500.2, 501));
+        // the RP2350's 320 and 640 ns of a 1280 ns bit
+        Assert.Equal("WS2812 GPIO16 bits: 0 is 320/960 ns, 1 is 640/640 ns", Ws2812PinSimulatorTests.After(run, "WS2812 GPIO16 bits")[0]);
+        Assert.DoesNotContain(" wants ", run.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain(run.Pins, pin => pin.Pin == 16 && pin.State is "low" or "high"); // the edges are the chain's
+    }
+
     private async Task<string> BuildAsync(string example) => (await Rp2350ExampleTests.BuildAsync(example, _scratch)).Uf2;
 
     private static List<PinChange> Levels(SimulatorRun run, int pin)

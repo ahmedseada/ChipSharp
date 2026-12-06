@@ -44,9 +44,10 @@
   // What the runtime has (src/ChipSharp.Runtime.Rp2350, on the ARMv7-M base): the pins and their pulls, the delays, the
   // clock and the timer event (TIMER0's alarm 0, IRQ 0), the pin event (IO_IRQ_BANK0, IRQ 21), UART0 as the console and
   // UART0 and UART1 as serial ports 0 and 1 and their event (IRQ 33, 34), I2C0 and I2C1, SPI0 and SPI1, the four analog
-  // inputs and the temperature sensor, and PWM: the whole hardware contract, as the Pico's, from the RP2040's C (the
-  // peripherals are the RP2040's, register for register, at other addresses: rp2350_chip.h). Every pad is isolated at
-  // reset (PADS_BANK0's ISO, datasheet 9.7): the runtime clears it once it has set a pin up, as pico-sdk does.
+  // inputs and the temperature sensor, PWM, and bit streams on PIO0 and PIO1: the whole hardware contract, as the Pico's,
+  // from the RP2040's C (the peripherals are the RP2040's, register for register, at other addresses: rp2350_chip.h).
+  // Every pad is isolated at reset (PADS_BANK0's ISO, datasheet 9.7): the runtime clears it once it has set a pin up, as
+  // pico-sdk does.
   "name": "rp2350",
   "inherits": "armv7m",
   "runtime": "rp2350",
@@ -108,7 +109,9 @@
     "spi": true,          // ChipSharp.Hardware.Spi: two SPI controllers ("spi" below)
     "clock": true,        // a clock for DateTime.Now and Stopwatch: TIMER0's 64-bit count of microseconds
     "wifi": false,        // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
-    "pulseIn": true       // Pin.PulseIn: SIO's input and TIMER0's microseconds, polled
+    "pulseIn": true,      // Pin.PulseIn: SIO's input and TIMER0's microseconds, polled
+    // Bitstream: a pin timed by PIO0's or PIO1's state machines, up to 8 pins (rp2350_bitstream.c; datasheet 11)
+    "bitstream": true
   },
   "pinFunctions": {
     // the pins each peripheral can use (datasheet 9.4, Table 677: for GPIO 0-29 the RP2040's functions F1-F4):

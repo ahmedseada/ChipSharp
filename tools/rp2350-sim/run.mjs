@@ -16,9 +16,11 @@
 //                                              [--send <uart>=<text>[@<simulated milliseconds>ms]]...
 //                                              [--adc <pin|temp>=<volts>V|<celsius>C|<reading>[@<...>ms]]...
 //                                              [--i2c <bus>:<address>=<device>]... [--spi <bus>=<device>[@<pin>]]...
+//                                              [--pin <pin>=<device>]...
 //
 // The options are tools/rp2040-sim/run.mjs's (it says what each does), and so are the devices on the buses
-// (tools/rp2040-sim/devices/catalog.mjs, which this script imports as it is). Output lines:
+// (tools/rp2040-sim/devices/catalog.mjs, which this script imports as it is) and on the pins
+// (tools/rp2040-sim/devices/ws2812-pin.mjs: --pin 16=ws2812, the RP2350-Zero's own LED). Output lines:
 //
 //     [    0.252 ms] booted: the bootrom entered the image at 0x100002c4    the bootrom found the IMAGE_DEF
 //     [    0.253 ms] GPIO15 high                  a pin changed: low or high when driven, else input, input pull-up or
@@ -28,6 +30,7 @@
 //     [    1.234 ms] UART0: Hello                a line written to UART0 (without its line ending); UART1's alike
 //     [   12.000 ms] GPIO15 PWM 1000.00 Hz, duty 25.00% (250.00 us high)   a PWM output, as rp2040-sim measures it
 //     [    2.000 ms] I2C0 0x68 write 75, read 68 a transfer on an I2C bus (catalog.mjs lists them all)
+//     [    0.700 ms] WS2812 GPIO16 ff0000         the LEDs of a --pin chain, after a frame (ws2812-pin.mjs)
 //     [ 1000.000 ms] stopped: <why>              the last line
 //
 // Booting: unlike rp2040-sim, which does the RP2040's boot ROM's part itself, rp2350js runs Raspberry Pi's RP2350 A2
@@ -43,6 +46,10 @@
 //     rp2350js wakes only for one it takes)
 //   - (in setup.mjs, before it bundles: SBC's carry, VMOV between core registers and a double register, PKHBT and
 //     PKHTB, UMAAL)
+//   - PIO in time to the cycle: rp2350js steps its state machines on clk_sys's cycles (with their dividers and delays),
+//     all of an instruction's cycles before the clock moves on; while one has bits to send, the harness has rp2350js
+//     step one cycle at a time, so that each edge has its cycle's time, and keeps stepping it while the core sleeps
+//     (rp2350js would move the clock to the next alarm at once)
 //
 // The run stops after the simulated time, or earlier when the program has finished: when the core sleeps and nothing
 // can wake it (no interrupt enabled, SysTick off, as chipsharp_halt leaves the chip). Exit code: 0 when the program ran
@@ -55,6 +62,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { busUsage, I2cBus, makeI2cDevices, makeSpiDevices, parseI2cOption, parseSpiOption } from
   '../rp2040-sim/devices/catalog.mjs';
+import { parsePinOption, PIN_USAGE, Ws2812PinChain } from '../rp2040-sim/devices/ws2812-pin.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const bundle = join(here, 'dist', 'rp2350js.mjs');
@@ -88,7 +96,7 @@ const PIN_STATES = {
 function usage(message) {
   console.error(`run.mjs: ${message}`);
   console.error('Usage: node run.mjs <image.uf2> [--ms <simulated milliseconds>] [--uart0 <output file>] ' +
-    `[--input <pin>=<high|low>[@<milliseconds>ms]]... ${busUsage(BUSES)} ` +
+    `[--input <pin>=<high|low>[@<milliseconds>ms]]... ${busUsage(BUSES)} ${PIN_USAGE} ` +
     '[--send <uart>=<text>[@<milliseconds>ms]]... [--adc <pin|temp>=<volts>V|<celsius>C|<reading>[@<milliseconds>ms]]...');
   process.exit(2);
 }
@@ -136,7 +144,7 @@ const ADC_REFERENCE = 3.3; // the board's 3.3 V
 const ADC_TEMPERATURE = 4; // the RP2350A's temperature sensor: the ADC's input 4 (0.706 V at 27 C, 1.721 mV less a degree)
 
 function parseArguments(args) {
-  const options = { image: null, ms: 1000, uart0: null, inputs: [], buses: [], sends: [], adc: [] };
+  const options = { image: null, ms: 1000, uart0: null, inputs: [], buses: [], sends: [], adc: [], pins: [] };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     const value = () => {
@@ -203,6 +211,13 @@ function parseArguments(args) {
       }
 
       options.buses.push(device);
+    } else if (arg === '--pin') {
+      const device = parsePinOption(value(), PIN_COUNT);
+      if (device.error !== undefined) {
+        usage(device.error);
+      }
+
+      options.pins.push(device);
     } else if (arg.startsWith('--')) {
       usage(`unknown option '${arg}'.`);
     } else if (options.image === null) {
@@ -357,6 +372,41 @@ function wakeForMaskedInterrupt(mcu, core) {
   }
 
   return pending;
+}
+
+// ---- PIO in time to the cycle ---------------------------------------------------------------------------------------
+
+const WAIT_TX_FIFO = 3; // rp2350js's WaitType.txFIFO: a PULL stalled
+const WAIT_OUT = 5; // WaitType.Out: an OUT with autopull stalled
+
+// True while a state machine runs and has something to do: not one stalled on an empty TX FIFO with no delay left,
+// which does nothing until the program writes it.
+function pioBusy(mcu) {
+  for (let i = 0; i < mcu.pioActiveSmCount; i++) {
+    const machine = mcu.pioActiveSms[i];
+    if (!(machine.waiting && (machine.waitType === WAIT_OUT || machine.waitType === WAIT_TX_FIFO)
+      && machine.txFIFO.empty && machine.remainingDelay === 0)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+// rp2350js's stepThings, one cycle at a time while a PIO is busy: its state machines' cycle, then the clock's, so that
+// a pin a state machine drives changes at its cycle's time, not at the instruction's start.
+function stepPiosByTheCycle(mcu) {
+  const stepThings = mcu.stepThings.bind(mcu);
+  mcu.stepThings = (cycles) => {
+    if (!pioBusy(mcu)) {
+      stepThings(cycles);
+      return;
+    }
+
+    for (let cycle = 0; cycle < cycles; cycle++) {
+      stepThings(1);
+    }
+  };
 }
 
 // True when nothing can wake the sleeping core: no interrupt enabled in the NVIC, SysTick's interrupt off (as
@@ -558,6 +608,7 @@ mcu.logger = new ConsoleLogger(LOG_ERRORS_ONLY, true);
 const blocks = loadUf2(options.image, mcu.flash);
 installAnswers(mcu);
 fixSystemRegisters(mcu);
+stepPiosByTheCycle(mcu);
 mcu.reset(); // the bootrom runs from here, and finds the image in flash
 
 console.log(`booting ${options.image} (${blocks} UF2 blocks), running ${options.ms} ms of simulated time`);
@@ -565,6 +616,10 @@ console.log(`booting ${options.image} (${blocks} UF2 blocks), running ${options.
 const { clock } = mcu;
 const core = mcu.core[0];
 let booted = false;
+
+// the devices on pins (--pin): each takes its pin's highs and lows, which are not printed
+const pinDevices = new Map(options.pins.map(({ pin, device }) => [pin,
+  new Ws2812PinChain(device, pin, deviceClock(clock), (text) => console.log(`${milliseconds(clock.nanos)} ${text}`))]));
 
 // the pins: printed from the boot on; an --input drives a pin, the others follow their pad's pull
 const driven = new Set();
@@ -577,6 +632,11 @@ mcu.gpio.slice(0, PIN_COUNT).forEach((pin, index) => {
 
     if (!booted || pwmEdge(mcu, index, state)) {
       return;
+    }
+
+    if (pinDevices.has(index) && (state === GPIOPinState.High || state === GPIOPinState.Low)) {
+      pinDevices.get(index).level(state === GPIOPinState.High);
+      return; // a device's pin: its edges are the device's
     }
 
     console.log(`${milliseconds(clock.nanos)} GPIO${index} ${PIN_STATES[state] ?? `state ${state}`}`);
@@ -633,6 +693,15 @@ const end = options.ms * 1e6;
 let reason = `${options.ms} ms of simulated time have passed`;
 let exitCode = 0;
 while (clock.nanos < end) {
+  if (core.waiting && pioBusy(mcu)) {
+    // asleep while a PIO has bits to send: its cycles, one at a time, until it rests or the core wakes
+    const until = Math.min(clock.nanos + Math.max(clock.nanosToNextAlarm, 0), end);
+    do {
+      mcu.stepThings(1);
+    } while (clock.nanos < until && core.waiting && pioBusy(mcu));
+    continue;
+  }
+
   if (core.waiting) {
     if (wakeForMaskedInterrupt(mcu, core)) {
       continue;
@@ -685,6 +754,7 @@ if (!booted && exitCode === 0) {
 }
 
 finishBuses();
+pinDevices.forEach((device) => device.finish());
 for (const port of [0, 1]) {
   if (lines[port].length > 0) {
     console.log(`${milliseconds(clock.nanos)} UART${port}: ${Buffer.from(lines[port]).toString('latin1')} (no line ending)`);

@@ -4,7 +4,8 @@
   // a P25Q32SH), a 12 MHz crystal, a USB-C port wired to the chip's own USB (no USB-serial chip), the BOOT and RESET
   // buttons, and one LED: a WS2812 RGB LED on GPIO 16 (pico-sdk's PICO_DEFAULT_WS2812_PIN 16; CircuitPython's NEOPIXEL),
   // which no header pin brings out. There is no plain LED: a program blinks one of its own on a header pin, through a
-  // resistor (the examples use GPIO 15). ChipSharp does not drive the WS2812 yet (docs/targets/rp2350.md says how it will).
+  // resistor (the examples use GPIO 15), or lights the WS2812 with ChipSharp.Components' Ws2812Pin, a bit stream on PIO
+  // (examples/rp2350zero-rgb-led; docs/targets/rp2350.md, "The WS2812 on GPIO 16").
   //   - The console is UART0 on GPIO 0 (TX) and GPIO 1 (RX), the board's default UART (pico-sdk's PICO_DEFAULT_UART 0 on
   //     GPIO 0 and 1), through a USB-UART adapter (its RX to GPIO 0, its TX to GPIO 1, GND to GND): the USB-C port is the
   //     chip's own USB, which ChipSharp does not use yet (a USB CDC console is a later step)
@@ -20,7 +21,7 @@
     "flash": { "size": "4M" }
   },
   "pins": {
-    // the board's WS2812 RGB LED's data line (not a plain LED: Pin.Output and Pin.Toggle do not light it)
+    // the board's WS2812 RGB LED's data line (not a plain LED: Pin.Output and Pin.Toggle do not light it; Ws2812Pin does)
     "WS2812": 16
   }
 }

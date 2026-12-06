@@ -18,11 +18,17 @@ internal static class LiveExamples
         ("esp32c5-devkitc", "esp32c5-"),
     ];
 
-    /// <summary>The examples of <paramref name="board"/>: examples/&lt;prefix&gt;*, by name.</summary>
+    /// <summary>
+    /// The examples the interpreter does not run: they call functions of the native code alone (ChipSharp.Hardware's
+    /// Bitstream, PIO's: the hardware contract's Interpreter false), which no firmware of the interpreter has.
+    /// </summary>
+    public static IReadOnlySet<string> NativeOnly { get; } = new HashSet<string>(StringComparer.Ordinal) { "pico-ws2812" };
+
+    /// <summary>The examples of <paramref name="board"/>: examples/&lt;prefix&gt;*, by name, but the <see cref="NativeOnly"/> ones.</summary>
     public static IReadOnlyList<string> Of(string board) =>
     [
         .. Directory.GetDirectories(Repository.Examples, Boards.Single(b => b.Board == board).Prefix + "*")
-            .Select(Path.GetFileName).Order(StringComparer.Ordinal)!,
+            .Select(Path.GetFileName).Where(name => !NativeOnly.Contains(name!)).Order(StringComparer.Ordinal)!,
     ];
 
     /// <summary>

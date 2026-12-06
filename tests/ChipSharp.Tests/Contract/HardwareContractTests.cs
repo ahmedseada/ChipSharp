@@ -58,7 +58,7 @@ public sealed partial class HardwareContractTests : IDisposable
                 (header.Name, header.Returns, header.Section, header.Guard, header.Reentrant, header.NoReturn));
             Assert.Equal(function.Parameters, header.Parameters);
         });
-        Assert.Equal(67, declared.Count);
+        Assert.Equal(69, declared.Count);
     }
 
     [Fact]
@@ -98,13 +98,14 @@ public sealed partial class HardwareContractTests : IDisposable
     [Fact]
     public void Every_runtime_function_of_the_librarys_hardware_and_clock_is_a_function_of_the_contract_and_back()
     {
-        // ChipRuntime: the buses, serial ports, analog inputs, PWM, Wi-Fi and the console's input; Runtime: the clock
+        // ChipRuntime: the buses, serial ports, analog inputs, PWM, bit streams, Wi-Fi and the console's input; Runtime:
+        // the clock
         var chip = PublicStatic(LibrarySubstitutes.ChipRuntimeType);
         var clock = PublicStatic(LibrarySubstitutes.RuntimeType)
             .Where(m => m.Name.StartsWith("Clock", StringComparison.Ordinal) || m.Name == "LocalUtcOffset");
         List<IlMethod> methods = [.. chip, .. clock];
 
-        Assert.Equal(27, chip.Count);
+        Assert.Equal(29, chip.Count);
         Assert.All(methods, method =>
         {
             var csharp = $"{method.DeclaringType.Type.FullName}.{method.Name}";
@@ -141,11 +142,12 @@ public sealed partial class HardwareContractTests : IDisposable
             [
                 "Start-up and the program", "Pins", "Open drain", "Pulses", "Delays", "Registers", "Interrupts off",
                 "The timer event", "The pin event", "The clock", "Time zones", "The console", "The console's input",
-                "Serial ports", "The I2C buses", "The SPI buses", "Analog inputs", "PWM outputs",
+                "Serial ports", "The I2C buses", "The SPI buses", "Analog inputs", "PWM outputs", "Bit streams",
                 "Failure output and the stops",
             ],
             Sections(Targets.Load("pico")));
-        Assert.Equal(Sections(Targets.Load("pico")), Sections(Targets.Load("uno")));
+        // the Uno: the Pico's but the bit streams, which only the RP2040's and the RP2350's PIO make
+        Assert.Equal(Sections(Targets.Load("pico")).Where(section => section != "Bit streams"), Sections(Targets.Load("uno")));
 
         // the SDCC chips, as their files say today: the PFS154 its events, its clock and PWM (and no pulse timing:
         // "pulseIn": false), the STM8S103 all the Pico's and the Uno's sections; neither has a 64-bit double
@@ -158,7 +160,7 @@ public sealed partial class HardwareContractTests : IDisposable
         Assert.DoesNotContain(HardwareContract.For(Targets.Load("pfs154-bare")), f => f.NeedsDouble64);
         Assert.All(every, section => Assert.Contains(section, Sections(Targets.Load("pfs154-bare"))));
         var stm8 = HardwareContract.For(Targets.Load("stm8s103-board"));
-        Assert.Equal(Sections(Targets.Load("pico")), stm8.Select(f => f.Section).Distinct());
+        Assert.Equal(Sections(Targets.Load("uno")), stm8.Select(f => f.Section).Distinct());
         Assert.DoesNotContain(stm8, f => f.NeedsDouble64);
         Assert.Contains(HardwareContract.For(Targets.Load("uno")), f => f.NeedsDouble64);
         Assert.DoesNotContain(HardwareContract.For(Targets.Load("pico")), f => f.Kind == HardwareFunctionKind.Program);
@@ -173,6 +175,15 @@ public sealed partial class HardwareContractTests : IDisposable
             "ChipSharp_Runtime_WifiDisconnect"], wifi.Select(f => f.Name));
         Assert.All(wifi, f => Assert.False(f.Interpreter));
         Assert.Equal([false, true, true, false], wifi.Select(f => f.Reentrant));
+
+        // the bit streams: the RP2040's and the RP2350's ("bitstream": true), the native code's only; Write waits
+        var bitstream = HardwareContract.For(Targets.Load("pico")).Where(f => f.Section == "Bit streams").ToList();
+        Assert.Equal(["ChipSharp_Runtime_BitstreamOpen", "ChipSharp_Runtime_BitstreamWrite"], bitstream.Select(f => f.Name));
+        Assert.Equal(bitstream, HardwareContract.For(Targets.Load("rp2350-zero")).Where(f => f.Section == "Bit streams"));
+        Assert.All(bitstream, f => Assert.Equal(("bitstream", false), (f.Guard, f.Interpreter)));
+        Assert.Equal([true, false], bitstream.Select(f => f.Reentrant));
+        Assert.All(chips.Where(name => !name.StartsWith("pico", StringComparison.Ordinal)),
+            name => Assert.DoesNotContain("Bit streams", Sections(Targets.Load(name))));
     }
 
     [Theory]

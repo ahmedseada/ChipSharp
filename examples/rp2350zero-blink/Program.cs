@@ -1,8 +1,8 @@
 // Blinks an LED on the Waveshare RP2350-Zero: on for half a second, off for half a second, forever.
 //
 // The board's only LED is a WS2812 RGB LED on GPIO 16, which a plain pin cannot light (it takes a stream of timed
-// pulses; ChipSharp does not drive it yet). So the LED is your own: GPIO 15 through a resistor (220 to 1k ohm) to the
-// LED's anode, its cathode to GND. It is examples\pico-blink with the board's pin. This runs on the RP2350, not on .NET:
+// pulses, which examples\rp2350zero-rgb-led makes with PIO). So the LED here is your own: GPIO 15 through a resistor
+// (220 to 1k ohm) to the LED's anode, its cathode to GND. It is examples\pico-blink with the board's pin. This runs on the RP2350, not on .NET:
 // build it with ChipSharp for the target "rp2350-zero", hold BOOT while plugging the board in, and copy the .uf2 to the
 // drive RP2350 (chipsharp flash does that; see README.md):
 //

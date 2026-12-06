@@ -97,7 +97,7 @@
         "SensorLibraryTests", "SensorSimulatorTests", "UnoSensorTests", "Esp32c5SensorTests", "Esp32SensorTests", "BusPartsSimulatorTests", "BusPartSizeTests", "DisplaySizeTests", "DisplaySimulatorTests", "UnoDisplayTests",
         "PinPartsSimulatorTests", "UnoPinPartsTests", "Esp32c5PinPartsTests", "TimingSimulatorTests", "UnoTimingTests", "Esp32c5TimingTests",
         "Ch32v003TimingTests", "Stm8sTimingTests", "XtensaTimingTests", "EspAtSimulatorTests", "DriverSizeTests",
-        "Ws2812SimulatorTests", "UnoWs2812Tests"] },
+        "Ws2812SimulatorTests", "UnoWs2812Tests", "Ws2812PinSimulatorTests", "Rp2350Ws2812Tests"] },
 
     // the interpreter engine (M8): the bytecode, the VM in C and its glue; their tests, the PC's and the chips' runs
     { "paths": ["src/ChipSharp.Bytecode/**"], "tests": ["bytecode:", "interpreter:", "host-vm", "+vm", "measurements:"] },
@@ -203,6 +203,10 @@
     { "paths": ["examples/pico-seven-segment/**"], "tests": ["SevenSegmentExampleTests"] },
     { "paths": ["examples/pico-traffic-light*/**"], "tests": ["TrafficLightExampleTests"] },
     { "paths": ["examples/pico-sd-log/**"], "tests": ["SdLogExampleTests"] },
+    // the WS2812 strip on PIO: its run, and the lists of the Pico's examples it is left out of (no RP2350-Zero twin; the
+    // native code's alone, so not the interpreter's)
+    { "paths": ["examples/pico-ws2812/**"], "tests": ["Ws2812PinSimulatorTests", "Rp2350ExampleTests", "BytecodeEmitterTests",
+        "LiveExampleTests"] },
     { "paths": ["examples/uno-*/**"], "tests": ["UnoExampleTests", "NanoExampleTests"] },
     { "paths": ["examples/nano-*/**"], "tests": ["NanoExampleTests"] },
     { "paths": ["examples/promicro-*/**"], "tests": ["ProMicroExampleTests"] },

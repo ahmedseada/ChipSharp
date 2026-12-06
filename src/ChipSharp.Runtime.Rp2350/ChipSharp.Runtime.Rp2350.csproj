@@ -19,6 +19,7 @@
     <EmbeddedResource Include="rp2350_spi.c" LogicalName="rp2350_spi.c" />
     <EmbeddedResource Include="rp2350_adc.c" LogicalName="rp2350_adc.c" />
     <EmbeddedResource Include="rp2350_pwm.c" LogicalName="rp2350_pwm.c" />
+    <EmbeddedResource Include="rp2350_bitstream.c" LogicalName="rp2350_bitstream.c" />
     <!-- Console.Write and Console.WriteLine, and float and double as text, shared with the other runtimes -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_console.c" LogicalName="chipsharp_console.c" />
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_float_text.c" LogicalName="chipsharp_float_text.c" />

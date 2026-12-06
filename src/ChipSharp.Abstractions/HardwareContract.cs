@@ -253,6 +253,13 @@ public static class HardwareContract
         Call("PWM outputs", "pwm", "PwmPulse", $"{ChipRuntime}.PwmPulse", Void, ("pin", I32), ("microseconds", I32)),
         Call("PWM outputs", "pwm", "PwmStop", $"{ChipRuntime}.PwmStop", Void, ("pin", I32)),
 
+        // ChipSharp.Hardware.Bitstream: a pin the chip times itself (the RP2040's and RP2350's PIO); Write waits; the
+        // native code's only (see Interpreter)
+        Call("Bit streams", "bitstream", "BitstreamOpen", $"{ChipRuntime}.BitstreamOpen", Void, ("pin", I32),
+            ("zero_high", I32), ("one_high", I32), ("period", I32), ("reset", I32)) with { Interpreter = false },
+        Wait("Bit streams", "bitstream", "BitstreamWrite", $"{ChipRuntime}.BitstreamWrite", Void, ("pin", I32),
+            ("data", HardwareType.Bytes), ("count", I32)) with { Interpreter = false },
+
         // ChipSharp.Hardware.Wifi (ChipSharp.Library's ChipRuntime.Wifi...): Connect and Disconnect wait; the native
         // code's only (see Interpreter)
         Wait("Wi-Fi", "wifi", "WifiConnect", $"{ChipRuntime}.WifiConnect", I32, ("name", HardwareType.Bytes),

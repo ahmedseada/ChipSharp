@@ -26,6 +26,7 @@ namespace ChipSharp.Runtime.Rp2350;
 /// <see cref="ConsoleFileName"/> makes the text, shared with the other runtimes.</item>
 /// <item><see cref="I2cFileName"/>, <see cref="SpiFileName"/>, <see cref="AdcFileName"/> and <see cref="PwmFileName"/>: the
 /// RP2040's I2C, SPI, ADC and PWM, at the RP2350's addresses and clocks.</item>
+/// <item><see cref="BitstreamFileName"/>: the RP2040's bit streams (ChipSharp.Hardware.Bitstream), on the same PIO.</item>
 /// </list>
 /// The RP2040's C (src/ChipSharp.Runtime.Rp2040) is where these files come from: the peripherals are the RP2040's, register
 /// for register, at other addresses, resets and interrupts; rp2350_chip.h says what differs. No live loader: the RP2350's
@@ -60,6 +61,9 @@ public sealed class Rp2350Runtime : IArchRuntime
 
     /// <summary>The C file with the PWM outputs.</summary>
     public const string PwmFileName = "rp2350_pwm.c";
+
+    /// <summary>The C file with the bit streams: pins timed by PIO0's and PIO1's state machines.</summary>
+    public const string BitstreamFileName = "rp2350_bitstream.c";
 
     /// <summary>The C file with Console.Write and Console.WriteLine, shared with the other runtimes (src/ChipSharp.Runtime.Shared).</summary>
     public const string ConsoleFileName = "chipsharp_console.c";
@@ -103,6 +107,7 @@ public sealed class Rp2350Runtime : IArchRuntime
             Source(ChipHeaderFileName), Source(SourceFileName), Source(PinsSourceFileName), Source(UartFileName),
             Source(I2cFileName), Source(SpiFileName), Source(AdcFileName), Source(PwmFileName), Source(ConsoleFileName),
             .. armv7m.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
+            Source(BitstreamFileName),
         ]);
     }
 
