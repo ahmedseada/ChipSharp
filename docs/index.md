@@ -5,7 +5,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 
 ## Start
 
-- [Quick start](../README.md#quick-start): what you need, building ChipSharp, a first program on the PC, a Pico and an Arduino Uno or Nano
+- [Quick start](../README.md#quick-start): what you need, installing ChipSharp from nuget.org (or building it), a first program on the PC, a Pico and an Arduino Uno or Nano
 - [Chips and boards](../README.md#chips-and-boards): every board target, by backend and architecture, with its status
 - [How it works, in short](../README.md#how-it-works): from C# to the image a board takes
 
@@ -82,3 +82,4 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [Tests](contributing/tests.md): `tools\test.ps1`, Espressif's QEMU, measurements
 - [How it works](contributing/how-it-works.md): the layout, the whole program, text, arrays and spans, math, narrowing, generics, objects, exceptions and collections, bytecode, the heap and the collector
 - [Roadmap](contributing/roadmap.md)
+- [Releasing](contributing/releasing.md): the version, the three NuGet packages, publishing them from a PC or through GitHub; and [the changes](../CHANGELOG.md) of each version

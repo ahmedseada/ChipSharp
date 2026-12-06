@@ -1,0 +1,66 @@
+name: Release
+
+# Run by hand only (Actions > Release > Run workflow, with a version such as 0.4.0-preview.1): it checks out the tag
+# v<version>, builds everything, packs the three packages with that version (tools/pack.ps1, which checks them),
+# publishes them to nuget.org and makes the GitHub release with the version's CHANGELOG.md section. Pushing a tag
+# publishes nothing.
+#
+# Publishing uses nuget.org Trusted Publishing (no stored API key): nuget.org > your name > Trusted Publishing has a
+# policy for owner ahmedseada, repository ChipSharp, workflow release.yml; the repository secret NUGET_USER holds the
+# nuget.org user name (not the e-mail address). The login step trades GitHub's token for a key that lasts one hour.
+#
+# No tests run here: every test that compiles a program needs LLVM (clang, ld.lld), and most need Zig, Node.js and its
+# simulators, Espressif's LLVM and QEMU, Renode or SDCC, which a GitHub runner does not have. The build below compiles
+# every project, example and test with warnings as errors; the tests are run on the release's commit before it is
+# tagged (tools\test.ps1 -Full, docs/contributing/releasing.md).
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'The version to publish, without the v (the tag v<version> must exist), e.g. 0.4.0-preview.1'
+        required: true
+
+jobs:
+  publish:
+    # Windows, as ChipSharp is developed and tested on it: the same paths, PowerShell and tools\pack.ps1
+    runs-on: windows-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v${{ inputs.version }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Version from the input
+        shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: echo "VERSION=${INPUT_VERSION#v}" >> "$GITHUB_ENV"
+      - name: Build everything (warnings are errors)
+        run: dotnet build ChipSharp.slnx -c Release -p:Version=${{ env.VERSION }}
+      - name: Pack and check the three packages
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools\pack.ps1 -Version $env:VERSION
+      - name: Log in to nuget.org (Trusted Publishing)
+        id: nuget
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+      - name: Publish to nuget.org (ChipSharp.Hardware, then ChipSharp.Components, then the tool)
+        shell: bash
+        env:
+          NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
+        run: |
+          for id in ChipSharp.Hardware ChipSharp.Components ChipSharp; do
+            dotnet nuget push "artifacts/nupkg/$id.$VERSION.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+          done
+      - name: GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=""; case "$VERSION" in *-*) prerelease="--prerelease";; esac
+          gh release create "v$VERSION" artifacts/nupkg/*.nupkg --verify-tag $prerelease --title "ChipSharp $VERSION" --notes "$(powershell -NoProfile -ExecutionPolicy Bypass -File tools/github-release.ps1 -Version "$VERSION" -NotesOnly)"
