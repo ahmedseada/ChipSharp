@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.IO.Ports;
 using ChipSharp.Abstractions;
 using ChipSharp.Flasher.Shared;
 
@@ -178,34 +177,10 @@ public sealed class CaterinaPorts
 
     /// <summary>
     /// The 1200-baud touch, as PlatformIO's and the Arduino IDE's: the port opened at 1200 baud with DTR on, DTR off, and
-    /// closed, so that the board sees the line coding 1200 and DTR fall (CDC.cpp, atmega32u4_usb.c). True when the port
-    /// opened.
+    /// closed, so that the board sees the line coding 1200 and DTR fall (CDC.cpp, atmega32u4_usb.c): the flashers'
+    /// shared one, <see cref="SerialTouch.Touch1200"/>. True when the port opened.
     /// </summary>
-    public static bool Touch(string port)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(port);
-        try
-        {
-            using var serial = new SerialPort(port, 1200) { DtrEnable = true };
-            serial.Open();
-            serial.DtrEnable = false;
-            try
-            {
-                serial.Close();
-            }
-            catch (IOException)
-            {
-                // the board may reset (and its port go) before the port is closed
-            }
-
-            return true;
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException
-                                      or InvalidOperationException)
-        {
-            return false;
-        }
-    }
+    public static bool Touch(string port) => SerialTouch.Touch1200(port);
 
     private static Func<TimeSpan> Stopwatch()
     {

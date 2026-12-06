@@ -10,6 +10,7 @@ new board is a few lines of JSON:
 | `host-vm` | Your PC again, its programs run by ChipSharp's VM (the engine `interpreter`: the bytecode and the VM in C, `src/ChipSharp.Runtime.Vm`, linked with the windows-x64 runtime): the interpreter checked against .NET (inherits `host`) |
 | `pico` | Raspberry Pi Pico: RP2040, 2 MB flash, LED on GPIO 25 (see [Raspberry Pi Pico and Pico W](pico.md); inherits `rp2040`, which inherits `armv6m`) |
 | `pico-w` | Pico W: like the Pico, but its LED is wired to the Wi-Fi chip (see [Raspberry Pi Pico and Pico W](pico.md); inherits `pico`) |
+| `pico-usb` | The Pico with its console on its own USB port, a CDC serial port instead of UART0 (`"consolePort": "usb"`; [below](#the-console-on-the-picos-own-usb-port)); not yet tried on a real board (inherits `pico`) |
 | `uno` | Arduino Uno: ATmega328P at 16 MHz, 32 KB flash, 2 KB RAM, LED on D13 (see [Arduino Uno](uno.md); inherits `atmega328p`, which inherits `avr`) |
 | `nano` | Arduino Nano: the Uno's ATmega328P (in its TQFP) at 16 MHz, 30 KB of flash for the program, 2 KB RAM, LED on D13, and two more analog inputs, A6 and A7; avrdude uploads at 115200 baud, to optiboot (see [Arduino Nano](nano.md); inherits `atmega328p`) |
 | `nano-old-bootloader` | A Nano with the old bootloader (ATmegaBOOT), as many clones have: the same, but avrdude uploads at 57600 baud (inherits `nano`) |
@@ -26,6 +27,7 @@ new board is a few lines of JSON:
 | `blackpill-f411` | WeAct Studio's "Black Pill" with an STM32F411CEU6: STM32F411CE (one Cortex-M4 with FPU, ARMv7E-M) at 96 MHz from the 25 MHz crystal, 512 KB flash, 128 KB SRAM (a 96 KB heap), LED on PC13 (lit while low), the KEY button on PA0; the console on USART1 (PA9, PA10) through a USB-UART adapter; builds to the linked `.elf`, which probe-rs writes through an ST-LINK on the SWD header (see [Black Pill](blackpill.md); inherits `stm32f411ce`, which inherits `armv7m`) |
 | `nrf52840-supermini` | nRF52840 SuperMini, with the nice!nano v2's pinout and Adafruit's UF2 bootloader: nRF52840 (one Cortex-M4F) at 64 MHz, 784 KB of flash for the program (from 0x26000, above Nordic's MBR and SoftDevice S140), 256 KB RAM (a 224 KB heap), LED on P0.15 (lit while high); the console on UARTE0 (P0.06 TX, P0.08 RX) through a USB-UART adapter; builds to a `.uf2`, which `chipsharp flash` copies to the bootloader's drive `NICENANO` (see [nRF52840](nrf52840.md); inherits `nrf52840`, which inherits `armv7m`) |
 | `rp2350-zero` | Waveshare RP2350-Zero: RP2350A, its Arm cores (Cortex-M33, ARMv8-M Mainline; the program on core 0) at 150 MHz, 4 MB flash, 520 KB SRAM (a 480 KB heap); no plain LED: a WS2812 RGB LED on GPIO 16; the console on UART0 (GPIO 0, 1) through a USB-UART adapter; builds to a `.uf2`, which `chipsharp flash` copies to the bootrom's drive `RP2350` (see [RP2350](rp2350.md); inherits `rp2350`, which inherits `armv7m`) |
+| `rp2350-zero-usb` | The RP2350-Zero with its console on its own USB-C port, a CDC serial port instead of UART0 (`"consolePort": "usb"`); not yet tried on a real board (inherits `rp2350-zero`) |
 | `weact-h743` | WeAct Studio's MiniSTM32H743 (the H743-LCD): STM32H743VI (one Cortex-M7 with a double-precision FPU) at 400 MHz from the 25 MHz crystal, 2 MB flash, 128 KB of DTCM for the variables and the stack, a 512 KB heap in the AXI SRAM, LED on PE3 (lit while high), the key K1 on PC13, an ST7735 LCD on SPI4 and a W25Q64 on SPI1; the console on USART1 (PA9, PA10) through a USB-UART adapter; builds to the linked `.elf`, which probe-rs writes through an ST-LINK on the SWD header (see [WeAct H743](h743.md); inherits `stm32h743vi`, which inherits `armv7m`) |
 | `esp32c6-supermini` | ESP32-C6 SuperMini: ESP32-C6FH4 (RISC-V, RV32IMAC, the HP core; 40 MHz, the crystal, as the ROM leaves it), 4 MB flash in the package, 497.5 KB of SRAM for the program (a 320 KB heap), LED on GPIO 15 (probably lit when high), a WS2812 RGB LED on GPIO 8; the console on the chip's own USB Serial/JTAG; builds to two ESP images, which esptool flashes through that port (see [ESP32-C6](esp32c6.md); inherits `esp32c6`, which inherits `riscv32`) |
 | `esp32c3-supermini` | ESP32-C3 SuperMini: ESP32-C3 (RISC-V, RV32IMC; 40 MHz, the crystal, undivided), 4 MB flash, 369.77 KB of SRAM for the program (a 256 KB heap), a blue LED on GPIO 8 (lit when low); the console on the chip's own USB Serial/JTAG (or UART0: `"consolePort"`); builds to two ESP images, which esptool flashes through that port (see [ESP32-C3](esp32c3.md); inherits `esp32c3`, which inherits `riscv32`) |
@@ -56,8 +58,8 @@ The `"capabilities"` decide what a program may use on the chip:
 | Capability | Meaning | `pico` | `esp32c5-devkitc` | `uno` | `nano` | `pfs154-bare` | `stm8s103-board` | `ch32v003-evt` | `esp32-devkitc` | `esp32s3-devkitc` | `promicro` | `attiny85` | `digispark` | `bluepill` | `blackpill-f411` | `nrf52840-supermini` | `rp2350-zero` | `weact-h743` | `esp32c6-supermini` | `esp32c3-supermini` | `d1-mini` | `host` | `armv6m` (a new chip, until its file says) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | `heap` | The most RAM the heap may take, or `false` for none. Objects, kept strings, boxes, delegates and collections need one (see [Memory](../language/memory.md)) | 224 KB | 224 KB | none | none | none | none | none | 128 KB | 256 KB | none | none | none | 12 KB | 96 KB | 224 KB | 480 KB | 512 KB (the AXI SRAM) | 320 KB | 256 KB | 56 KB | 256 MB | none |
-| `console` | Whether `Console.Write` has somewhere to go | UART0 | USB Serial/JTAG | USART0 | USART0 | none | UART1 | USART1 | UART0 | USB Serial/JTAG and UART0 | the chip's own USB (a CDC serial port) | PB3, sent bit by bit | P0, sent bit by bit | USART1 | USART1 | UARTE0 | UART0 | USART1 | USB Serial/JTAG | USB Serial/JTAG (or UART0) | UART0 | standard output | none |
-| `consoleInput` | Whether `Console.Read` and `Console.ReadLine` have something to read | UART0 | USB Serial/JTAG | USART0 | USART0 | none | UART1 | USART1 | UART0 | USB Serial/JTAG and UART0 | the chip's own USB | none | none | USART1 | USART1 | UARTE0 | UART0 | USART1 | USB Serial/JTAG | USB Serial/JTAG (or UART0) | UART0 | not yet | none |
+| `console` | Whether `Console.Write` has somewhere to go | UART0 (`pico-usb`: its USB port) | USB Serial/JTAG | USART0 | USART0 | none | UART1 | USART1 | UART0 | USB Serial/JTAG and UART0 | the chip's own USB (a CDC serial port) | PB3, sent bit by bit | P0, sent bit by bit | USART1 | USART1 | UARTE0 | UART0 (`rp2350-zero-usb`: its USB port) | USART1 | USB Serial/JTAG | USB Serial/JTAG (or UART0) | UART0 | standard output | none |
+| `consoleInput` | Whether `Console.Read` and `Console.ReadLine` have something to read | UART0 (`pico-usb`: its USB port) | USB Serial/JTAG | USART0 | USART0 | none | UART1 | USART1 | UART0 | USB Serial/JTAG and UART0 | the chip's own USB | none | none | USART1 | USART1 | UARTE0 | UART0 (`rp2350-zero-usb`: its USB port) | USART1 | USB Serial/JTAG | USB Serial/JTAG (or UART0) | UART0 | not yet | none |
 | `clock` | Whether a timer counts time for `DateTime.Now`, `Stopwatch`, `Environment.TickCount` and `Clock.Start` (see [Date and time](../language/date-and-time.md)) | the timer's microseconds | SYSTIMER's microseconds | Timer1's half microseconds | Timer1's half microseconds | T16's microseconds | TIM1's microseconds | SysTick's sixths of a microsecond | TIMG0's microseconds | SYSTIMER's microseconds | Timer1's half microseconds | Timer0's counts of 8 microseconds | Timer0's counts of 128/33 microseconds | SysTick's 72nds of a microsecond | SysTick's 96ths of a microsecond | TIMER1's microseconds | TIMER0's microseconds | SysTick's 400ths of a microsecond | SYSTIMER's microseconds | SYSTIMER's microseconds | CCOUNT's 52nds of a microsecond | Windows' clock | none |
 | `uart`, `adc`, `pwm` | How many serial ports, analog inputs and PWM outputs `ChipSharp.Hardware` can use (see [Hardware](../hardware/index.md)); `"pinFunctions"` lists their pins (and `"pinNames"`, the names check's messages give them: the Uno's D13, the STM8's and the CH32V003's PD1) | 2, 4, 16 | 1, 6, 6 | 1, 6, 5 | 1, 8, 5 (A6 and A7: analog inputs only) | 0, 0, 2 | 1, 5, 3 | 1, 8, 7 (the board's pins: 6 and 6) | 3, 18, 16 (the board's analog inputs: 12) | 3, 20, 8 (the board's analog inputs: 18) | 1, 9, 3 (the headers'; the chip has 12 and 4) | 0, 3, 2 | 0, 3, 2 | 1, 10, 12 | 1, 10, 16 | 1, 8, 16 (the serial port and PWM on any pins) | 2, 4, 16 | 1, 14, 16 | 1, 7, 6 | 1, 5, 6 | 1, 0, 8 (`Adc` refused; PWM in software) | none | none |
 | `unalignedAccess` | Whether a word may be read at any address; without it `MemoryMarshal.Read` reads byte by byte and `MemoryMarshal.Cast` checks alignment | no | no | yes | yes | yes | yes | no | yes | yes | yes | yes | yes | no | no | no | no | no | no | no | no | yes | no |
@@ -79,3 +81,49 @@ each place that needs it (see [below](../language/what-compiles.md#when-chipshar
 file plus its runtime; a CPU no code generator supported yet also needed a runtime for its architecture, as RISC-V did
 (`riscv32`, for the ESP32-C5, and its E variant `riscv32e`, for the CH32V003) and Xtensa did (`xtensa`, for the ESP32
 and the ESP32-S3, built with Espressif's LLVM, which the target's `"clang.llvm"` names).
+
+## The console on the Pico's own USB port
+
+The RP2040's and the RP2350's target files say where the console is: `"consolePort": "uart0"` (the default, and every
+board's before these two), UART0 on GPIO 0 (TX) and GPIO 1 (RX) at 115200 baud through a USB-UART adapter; or `"usb"`,
+the chip's own USB port as a USB CDC ACM serial port, a "USB Serial Device" that Windows 10 and 11 bind their own
+`usbser.sys` to, no driver to install. Two boards have it: `pico-usb` (the Pico's micro-USB port) and `rp2350-zero-usb`
+(the RP2350-Zero's USB-C port: [RP2350](rp2350.md#the-console-on-usb)); a board file of one's own does the same with
+`{ "inherits": "pico-w", "consolePort": "usb" }`. **Not yet tried on a real board.**
+
+```powershell
+cd examples\pico-usb-serial
+dotnet build -c Release
+chipsharp build bin\Release\net10.0\PicoUsbSerial.dll -t pico-usb     # chipsharp-output\pico-usb\PicoUsbSerial.uf2
+chipsharp flash bin\Release\net10.0\PicoUsbSerial.dll -t pico-usb     # the touch, then the copy to RPI-RP2
+```
+
+- **The device.** The Pro Micro's console, on the RP2040's USB controller: Arduino's CDC function as its descriptors
+  (`UsbCdcConsole.Descriptors`, which `atmega32u4_usb.c` uses too), pid.codes' test ids **1209:0001** ("for testing
+  only": a board given away needs ids of its own, in its file's `"usb"`), the product name "ChipSharp Pico". The chip
+  starts it with the program, so the PC sees the port whatever the program does. The CDC function (the requests, the
+  line state, the touch, the console's buffers) is `chipsharp_usb_cdc.c`, the USB controller (USBCTRL, the same block on
+  the RP2040 and the RP2350) `chipsharp_rp2_usb.c`, both in `src/ChipSharp.Runtime.Shared`; `rp2040_usb.c` has what is
+  the RP2040's: PLL_USB at 48 MHz (12 MHz * 100 / 5 / 5, pico-sdk 2.2.0's), clk_usb, USBCTRL_IRQ (IRQ 5), the reboot.
+- **Output before the port is open is dropped**, as the Pro Micro's and Arduino's `Serial` do: the PC opens it with DTR
+  or RTS on (PuTTY and the Arduino IDE's serial monitor do; a .NET `SerialPort` needs `DtrEnable = true`). Bytes wait
+  in a 256-byte buffer; when the PC takes nothing for 100 ms they are dropped until it takes some. `Console.Read` waits
+  for the next char, and what the PC sends waits in a 256-byte buffer (the PC is told to wait while it is full).
+- **The 1200-baud touch.** Opening the port at 1200 baud and closing it (DTR falls while the line coding is 1200 baud,
+  Arduino's rule) reboots the chip into BOOTSEL through the boot ROM's `reset_usb_boot` (code 'UB'), as Arduino's IDE
+  does with a Pico; it works after the program has ended and after a failure too. `chipsharp flash -t pico-usb` does
+  it: the drive `RPI-RP2` there already is taken at once; else the port with the board's USB ids (never a Bluetooth
+  port, nor another board's) is opened at 1200 baud and closed, and the drive that comes within 10 s is taken; else it
+  asks for BOOTSEL held while the board is plugged in, and waits 30 s more. `--port` gives the drive, or the program's
+  port when it is no folder.
+- **UART0 and UART1** are the program's serial ports alone (`Uart.Open(0, 0, 1, 115200)`). A firmware with the live
+  loader (`chipsharp run --live`) keeps the loader, and its console, on UART0 exactly as on the Pico.
+- **Its cost**: 4.3 KB of flash and 588 bytes of RAM in a program that writes nothing (the blink: 5,564 bytes and 596
+  against 1,204 and 8); 1.7 KB more flash and 356 bytes less RAM than the UART0 console in one that uses both ways (the
+  serial example: 8,836 bytes and 608 against 7,132 and 964).
+- **In the simulator.** rp2040js has a model of the USB controller; `tools/rp2040-sim/run.mjs` puts a USB host on it
+  (`usb-host.mjs`, the ATmega32U4 simulator's options and lines: Windows' enumeration, the port opened with DTR, each
+  line as `USB: ...`, `--usb-send`, `--usb-open`, `--usb-touch`), and the stand-in boot ROM has `reset_usb_boot`, where
+  the run stops. The host checks what the model does not: the address, the data toggles, each buffer made AVAILABLE in a
+  write of its own, the STALLs, nothing sent before the port opens (`PicoUsbSimulatorTests`). rp2040js's own `USBCDC`
+  helper (Wokwi's, for MicroPython) is not used: it neither sets the line coding nor waits to open the port.

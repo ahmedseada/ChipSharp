@@ -38,8 +38,8 @@ Uno and Nano), and the tests compare programs, and thousands of library calls, w
 
 | Chip | Board (target) | Backend and engine | Heap | What runs | Status | Page |
 |---|---|---|---|---|---|---|
-| RP2040 | Raspberry Pi Pico (`pico`), Pico W (`pico-w`) | `llvm`; the interpreter, with live upload | 224 KB | The whole language, with the heap and the garbage collector; the console on UART0, 2 serial ports, 4 analog inputs, 16 PWM outputs, 2 I2C and 2 SPI buses, bit streams on PIO (WS2812 strips on any pin) | M1 to M3 (done; M1 in the simulator) | [Pico and Pico W](docs/targets/pico.md), [Quick start](#the-same-program-on-a-pico) |
-| RP2350 (Arm) | Waveshare RP2350-Zero (`rp2350-zero`) | `llvm`; no interpreter | 480 KB | The whole language, with the heap and the garbage collector, and the whole hardware contract: pins with pulls, the pin event, the delays, the clock and the timer event, UART0 as the console, 2 serial ports, 2 I2C and 2 SPI buses, 4 analog inputs and the temperature sensor, 16 PWM outputs, and bit streams on PIO (the board's own WS2812 LED); on the ARMv7-M base (Cortex-M33; its time on TIMER0) | Done in code and in rp2350js (through the chip's own bootrom; all 20 conformance cases), not yet tried on a real board | [RP2350](docs/targets/rp2350.md) |
+| RP2040 | Raspberry Pi Pico (`pico`, `pico-usb`), Pico W (`pico-w`) | `llvm`; the interpreter, with live upload | 224 KB | The whole language, with the heap and the garbage collector; the console on UART0, or the chip's own USB with `pico-usb` (a CDC serial port with the 1200-baud reset into BOOTSEL; not yet tried on a board), 2 serial ports, 4 analog inputs, 16 PWM outputs, 2 I2C and 2 SPI buses, bit streams on PIO (WS2812 strips on any pin) | M1 to M3 (done; M1 in the simulator) | [Pico and Pico W](docs/targets/pico.md), [Quick start](#the-same-program-on-a-pico) |
+| RP2350 (Arm) | Waveshare RP2350-Zero (`rp2350-zero`, `rp2350-zero-usb`) | `llvm`; no interpreter | 480 KB | The whole language, with the heap and the garbage collector, and the whole hardware contract: pins with pulls, the pin event, the delays, the clock and the timer event, UART0 as the console, or the board's USB-C port with `rp2350-zero-usb`, 2 serial ports, 2 I2C and 2 SPI buses, 4 analog inputs and the temperature sensor, 16 PWM outputs, and bit streams on PIO (the board's own WS2812 LED); on the ARMv7-M base (Cortex-M33; its time on TIMER0) | Done in code and in rp2350js (through the chip's own bootrom; all 20 conformance cases), not yet tried on a real board | [RP2350](docs/targets/rp2350.md) |
 | ATmega328P | Arduino Uno (`uno`) | `llvm`, with the clang and ld.lld inside Zig; the interpreter, no live upload | none | What needs no heap: numbers, floats, structs, enums, arrays and spans, generics over values, text, `Math`, `TimeSpan`, `DateTime`, interrupts, all of `ChipSharp.Hardware` and the parts of `ChipSharp.Components` | M7 (done). Tested on a real board: all seven examples ran on a real Arduino Uno (December 2026). | [Arduino Uno](docs/targets/uno.md) |
 | ATmega328P | Arduino Nano (`nano`, `nano-old-bootloader`) | As the Uno | none | What runs on the Uno; 30 KB of flash for the program, and A6 and A7 | M7 (done). Partly tested on a real board: most of its eight examples ran on a real Nano, none failed; the rest not yet run (December 2026). | [Arduino Nano](docs/targets/nano.md) |
 | ATmega32U4 | Pro Micro, 5 V / 16 MHz (`promicro`) | `llvm`, with the clang and ld.lld inside Zig; no interpreter | none | What needs no heap, as on the Uno; the console on the chip's own USB (a CDC serial port, with the 1200-baud reset into Caterina), USART1 as a serial port, 9 analog inputs, 3 PWM outputs, I2C, SPI | Done in code and in the simulator (avr-sim, with a USB model); not yet tried on a real board | [ATmega32U4](docs/targets/atmega32u4.md) |
@@ -122,7 +122,9 @@ chipsharp build bin\Release\net10.0\Hello.dll -t pico
 flash 2.0 KB of 2048 KB (0.1%), RAM 16 bytes of 264 KB (stack 8 KB reserved)
 ```
 
-On the Pico, `Console.Write` and `Console.WriteLine` go to UART0: GPIO 0 (TX), 115200 baud. To use the pins, a
+On the Pico, `Console.Write` and `Console.WriteLine` go to UART0: GPIO 0 (TX), 115200 baud. With `-t pico-usb` they go
+to the Pico's own USB port instead, a serial port Windows 10 and 11 need no driver for
+([Targets](docs/targets/index.md#the-console-on-the-picos-own-usb-port)). To use the pins, a
 project references `src/ChipSharp.Hardware`, as the projects in `examples` do:
 
 ```csharp
@@ -154,8 +156,9 @@ chipsharp build bin\Release\net10.0\PicoBlink.dll -t pico      # chipsharp-outpu
 - **On a real Pico**: hold the BOOTSEL button while plugging it into USB, and copy the `.uf2` onto the `RPI-RP2` drive
   that appears; the Pico restarts and runs it. `chipsharp flash bin\Release\net10.0\PicoBlink.dll -t pico` does both
   steps: it builds the program, then copies the `.uf2` to the drive named `RPI-RP2` (or the one `--port E:\` gives). To
-  see `Console` output, connect a 3.3 V USB-to-serial adapter (its RX to GPIO 0, GND to GND) at 115200 baud: the Pico's
-  own USB port does not carry it.
+  see `Console` output, connect a 3.3 V USB-to-serial adapter (its RX to GPIO 0, GND to GND) at 115200 baud, or build
+  for `pico-usb`, whose console is the Pico's own USB port; `chipsharp flash -t pico-usb` then reboots a running program
+  into BOOTSEL through that port, so BOOTSEL is needed only the first time (not yet tried on a real Pico).
 
 ### On an Arduino Uno
 

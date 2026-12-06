@@ -13,7 +13,9 @@ public sealed record Uf2Drive(string Root, string? Label);
 /// drive's name is the target's "uf2Drive" (rp2040.json; NICENANO for the nRF52840 SuperMini's Adafruit bootloader); the
 /// drive is <see cref="FlashOptions.Port"/> (a drive or a folder), else the one drive of that name. A boot loader's drive
 /// has INFO_UF2.TXT, which is checked before the copy. The target's "uf2Enter", when it has one, says how the board shows
-/// its drive in the messages ("double-tap the board's reset button"); the Pico's BOOTSEL otherwise.
+/// its drive in the messages ("double-tap the board's reset button"); the Pico's BOOTSEL otherwise. A board whose
+/// console is its chip's own USB port ("consolePort": "usb") is rebooted into BOOTSEL through that port first, unless
+/// its drive is there already (<see cref="Uf2Touch"/>); --port is then the drive, or the program's serial port.
 /// </summary>
 public sealed class Uf2CopyFlasher : IFlasher
 {
@@ -21,6 +23,7 @@ public sealed class Uf2CopyFlasher : IFlasher
     public const string InfoFile = "INFO_UF2.TXT";
 
     private readonly Func<IEnumerable<Uf2Drive>> _drives;
+    private readonly Uf2Touch _touch;
 
     public Uf2CopyFlasher()
         : this(SystemDrives)
@@ -28,7 +31,17 @@ public sealed class Uf2CopyFlasher : IFlasher
     }
 
     /// <summary>For tests: the drives there are, from <paramref name="drives"/>.</summary>
-    internal Uf2CopyFlasher(Func<IEnumerable<Uf2Drive>> drives) => _drives = drives;
+    internal Uf2CopyFlasher(Func<IEnumerable<Uf2Drive>> drives)
+        : this(drives, new Uf2Touch(drives))
+    {
+    }
+
+    /// <summary>For tests: the drives there are, from <paramref name="drives"/>, and the touch's stand-ins.</summary>
+    internal Uf2CopyFlasher(Func<IEnumerable<Uf2Drive>> drives, Uf2Touch touch)
+    {
+        _drives = drives;
+        _touch = touch;
+    }
 
     public string Name => "uf2-copy";
 
@@ -45,7 +58,12 @@ public sealed class Uf2CopyFlasher : IFlasher
                 $"Target '{target.Name}' is flashed by copying its .uf2 to the boot loader's drive, but does not say " +
                 "that drive's name (\"uf2Drive\", e.g. \"RPI-RP2\" for a Pico).");
         var enter = target.Setting("uf2Enter");
-        var folder = string.IsNullOrWhiteSpace(options.Port) ? FindDrive(label, enter) : options.Port.Trim();
+        var given = string.IsNullOrWhiteSpace(options.Port) ? null : options.Port.Trim();
+        var folder = !Uf2Touch.ConsoleOnUsb(target)
+            ? given ?? FindDrive(label, enter)
+            : given is not null && Directory.Exists(given)
+                ? given
+                : await _touch.FindDriveAsync(target, label, given, enter, progress, cancellationToken).ConfigureAwait(false);
         CheckDrive(folder, label, enter);
 
         var source = Path.GetFullPath(imagePath);
@@ -78,12 +96,12 @@ public sealed class Uf2CopyFlasher : IFlasher
     }
 
     /// <summary>A drive of that name, by its label or (where drives are folders, on Linux and macOS) its folder's name.</summary>
-    private static bool IsNamed(Uf2Drive drive, string label) =>
+    internal static bool IsNamed(Uf2Drive drive, string label) =>
         string.Equals(drive.Label, label, StringComparison.OrdinalIgnoreCase)
         || string.Equals(Path.GetFileName(drive.Root.TrimEnd('/', '\\')), label, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>How the board shows its boot loader's drive: the target's "uf2Enter", else the Pico's BOOTSEL.</summary>
-    private static string Enter(string? enter) => string.IsNullOrWhiteSpace(enter)
+    internal static string Enter(string? enter) => string.IsNullOrWhiteSpace(enter)
         ? "hold the board's BOOTSEL button while plugging it in by USB (or while pressing its reset)"
         : enter.Trim();
 

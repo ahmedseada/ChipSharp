@@ -95,8 +95,10 @@ Every GPIO is a PWM output: GPIO 2n and 2n + 1 are slice n's, and from GPIO 16 o
 ## The console
 
 `Console.Write` and `Console.WriteLine` go to UART0 (GPIO 0, 115200 baud), and `Console.Read` and `Console.ReadLine`
-read UART0 (GPIO 1, 115200 baud): 8N1, set up on the first write. The Pico's own USB port does not carry it: a 3.3 V
-USB-to-serial adapter does (the README's [Run it](../../README.md#run-it)). A failure prints the message .NET prints
+read UART0 (GPIO 1, 115200 baud): 8N1, set up on the first write; a 3.3 V USB-to-serial adapter carries it (the
+README's [Run it](../../README.md#run-it)). The board `pico-usb` puts the console on the Pico's own USB port instead, a
+CDC serial port with the 1200-baud reset into BOOTSEL ([The console on the Pico's own USB port](index.md#the-console-on-the-picos-own-usb-port));
+not yet tried on a real Pico. A failure prints the message .NET prints
 there, then the program stops at a breakpoint (see [What C# compiles today](../language/what-compiles.md)).
 
 ## The RP2040's runtime

@@ -31,6 +31,11 @@
 
 #include "rp2350_chip.h"
 
+#if __has_include("rp2350_usb_console.h")
+// the board's console is its USB port ("consolePort": "usb", rp2350_usb.c): no console here, the two ports the program's
+#define RP2350_USB_CONSOLE 1 // the build's marker of the USB console (Rp2350Runtime adds it for such a board alone)
+#endif
+
 #define UART_DR 0x00u
 #define UART_FR 0x18u
 #define UART_IBRD 0x24u
@@ -103,6 +108,7 @@ static void send(chipsharp_i32 port, const char *bytes, chipsharp_count count)
     }
 }
 
+#if !defined(RP2350_USB_CONSOLE)
 // UART0 as the console: at 115200 baud on GPIO 0 and 1, the first time it writes (unless Uart.Open set it up).
 static void start_console(void)
 {
@@ -131,6 +137,7 @@ void chipsharp_failure_write(const char *text, chipsharp_count count)
     start_console();
     send(0, text, count);
 }
+#endif
 
 // ---- Receiving -----------------------------------------------------------------------------------------------------
 
@@ -351,6 +358,8 @@ void ChipSharp_Runtime_UartUnwatch(chipsharp_i32 port)
 
 // ---- Console.Read ------------------------------------------------------------------------------------------------
 
+#if !defined(RP2350_USB_CONSOLE)
+
 // A byte read too far (not part of the char before it), which the next char starts with: 0x100 | the byte; 0 for none.
 static unsigned short console_next;
 
@@ -455,3 +464,4 @@ chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void)
 
     return (chipsharp_i32)value;
 }
+#endif

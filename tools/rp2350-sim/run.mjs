@@ -17,6 +17,8 @@
 //                                              [--adc <pin|temp>=<volts>V|<celsius>C|<reading>[@<...>ms]]...
 //                                              [--i2c <bus>:<address>=<device>]... [--spi <bus>=<device>[@<pin>]]...
 //                                              [--pin <pin>=<device>]...
+//                                              [--usb-send <text>[@<ms>ms]]... [--usb-file <file>] [--usb-open <ms>]
+//                                              [--usb-port <baud>:<on|off>@<ms>ms]... [--usb-touch <ms>] [--no-usb-host]
 //
 // The options are tools/rp2040-sim/run.mjs's (it says what each does), and so are the devices on the buses
 // (tools/rp2040-sim/devices/catalog.mjs, which this script imports as it is) and on the pins
@@ -31,6 +33,12 @@
 //     [   12.000 ms] GPIO15 PWM 1000.00 Hz, duty 25.00% (250.00 us high)   a PWM output, as rp2040-sim measures it
 //     [    2.000 ms] I2C0 0x68 write 75, read 68 a transfer on an I2C bus (catalog.mjs lists them all)
 //     [    0.700 ms] WS2812 GPIO16 ff0000         the LEDs of a --pin chain, after a frame (ws2812-pin.mjs)
+//     [  122.458 ms] USB port opened: ...       the USB console (a program for the board "rp2350-zero-usb"): rp2040-sim's
+//                                                USB host (tools/rp2040-sim/usb-host.mjs) on rp2350js's USB controller,
+//                                                the same model: the enumeration's lines, "USB: ..." for the console's,
+//                                                "USB error: ..." for what it finds wrong (exit code 3)
+//     [  403.068 ms] reboot: rom_reboot(...)     the program called the bootrom's reboot (the 1200-baud touch's), which
+//                                                the run stops at: the chip would restart in BOOTSEL as the drive RP2350
 //     [ 1000.000 ms] stopped: <why>              the last line
 //
 // Booting: unlike rp2040-sim, which does the RP2040's boot ROM's part itself, rp2350js runs Raspberry Pi's RP2350 A2
@@ -63,6 +71,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { busUsage, I2cBus, makeI2cDevices, makeSpiDevices, parseI2cOption, parseSpiOption } from
   '../rp2040-sim/devices/catalog.mjs';
 import { parsePinOption, PIN_USAGE, Ws2812PinChain } from '../rp2040-sim/devices/ws2812-pin.mjs';
+import { parseUsbOption, UsbHost, USB_OPTIONS, USB_USAGE, usbOptions } from '../rp2040-sim/usb-host.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const bundle = join(here, 'dist', 'rp2350js.mjs');
@@ -97,7 +106,8 @@ function usage(message) {
   console.error(`run.mjs: ${message}`);
   console.error('Usage: node run.mjs <image.uf2> [--ms <simulated milliseconds>] [--uart0 <output file>] ' +
     `[--input <pin>=<high|low>[@<milliseconds>ms]]... ${busUsage(BUSES)} ${PIN_USAGE} ` +
-    '[--send <uart>=<text>[@<milliseconds>ms]]... [--adc <pin|temp>=<volts>V|<celsius>C|<reading>[@<milliseconds>ms]]...');
+    '[--send <uart>=<text>[@<milliseconds>ms]]... [--adc <pin|temp>=<volts>V|<celsius>C|<reading>[@<milliseconds>ms]]... ' +
+    USB_USAGE);
   process.exit(2);
 }
 
@@ -144,7 +154,7 @@ const ADC_REFERENCE = 3.3; // the board's 3.3 V
 const ADC_TEMPERATURE = 4; // the RP2350A's temperature sensor: the ADC's input 4 (0.706 V at 27 C, 1.721 mV less a degree)
 
 function parseArguments(args) {
-  const options = { image: null, ms: 1000, uart0: null, inputs: [], buses: [], sends: [], adc: [], pins: [] };
+  const options = { image: null, ms: 1000, uart0: null, inputs: [], buses: [], sends: [], adc: [], pins: [], usb: usbOptions() };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     const value = () => {
@@ -218,6 +228,11 @@ function parseArguments(args) {
       }
 
       options.pins.push(device);
+    } else if (USB_OPTIONS.has(arg)) {
+      const error = parseUsbOption(arg, arg === '--no-usb-host' ? undefined : args[++i], options, unescape, escaped);
+      if (error !== null) {
+        usage(error);
+      }
     } else if (arg.startsWith('--')) {
       usage(`unknown option '${arg}'.`);
     } else if (options.image === null) {
@@ -667,6 +682,38 @@ for (const port of [0, 1]) {
 
 const finishBuses = attachBuses(mcu, options.buses, (text) => console.log(`${milliseconds(clock.nanos)} ${text}`));
 
+// the USB host on the USB controller (tools/rp2040-sim/usb-host.mjs): a program whose console is the USB port meets it
+// once its pull-up is on; any other never does
+const usbHost = new UsbHost({
+  usb: mcu.usbCtrl,
+  dpram: mcu.usbDPRAMView,
+  now: () => clock.nanos,
+  alarm: (callback) => clock.createAlarm({ fire: callback }),
+  deliver: (endpoint, bytes) => mcu.usbCtrl.endpointReadDone(endpoint, Uint8Array.from(bytes), bytes.length),
+  print: (text) => console.log(`${milliseconds(clock.nanos)} ${text}`),
+}, options.usb);
+
+// The bootrom's reboot into BOOTSEL, as the program finds it (pico-sdk's rom_func_lookup: rom_table_lookup, its 16-bit
+// pointer at 0x16, called with the code 'RB' and RT_FLAG_FUNC_ARM_SEC): the lookup's answer is caught as it returns, the
+// call of that address as it starts; the run stops there, with the arguments
+const ROM_TABLE_LOOKUP = mcu.readUint16(0x16) & ~1;
+const ROM_REBOOT = 'R'.charCodeAt(0) | ('B'.charCodeAt(0) << 8);
+const rom = { watching: false, lookupReturn: null, reboot: null, called: null };
+function watchRom() {
+  const pc = core.PC >>> 0;
+  const r = core.regs.r;
+  if (pc === ROM_TABLE_LOOKUP && (r[0] >>> 0) === ROM_REBOOT) {
+    rom.lookupReturn = (r[14] & ~1) >>> 0;
+  } else if (rom.lookupReturn !== null && pc === rom.lookupReturn) {
+    rom.reboot = (r[0] & ~1) >>> 0;
+    rom.lookupReturn = null;
+  } else if (rom.reboot !== null && pc === rom.reboot) {
+    rom.called = [r[0] >>> 0, r[1] >>> 0, r[2] >>> 0, r[3] >>> 0];
+    console.log(`${milliseconds(clock.nanos)} reboot: rom_reboot(${rom.called.map(hex).join(', ')}): ` +
+      `${(rom.called[0] & 0xf) === 2 ? 'the chip restarts in BOOTSEL mode, as the drive RP2350' : 'not into BOOTSEL'}`);
+  }
+}
+
 for (const { pin, high, at } of options.inputs) {
   if (at === null) {
     driven.add(pin);
@@ -736,6 +783,15 @@ while (clock.nanos < end) {
     break;
   }
 
+  rom.watching ||= usbHost.attached;
+  if (rom.watching) {
+    watchRom();
+    if (rom.called !== null) {
+      reason = "the program rebooted the chip through the bootrom's reboot, as the 1200-baud touch asks";
+      break;
+    }
+  }
+
   if (!booted && core.PC >>> 0 >= FLASH_START && core.PC >>> 0 < FLASH_END) {
     booted = true;
     console.log(`${milliseconds(clock.nanos)} booted: the bootrom entered the image at ${hex(core.PC)}`);
@@ -751,6 +807,24 @@ while (clock.nanos < end) {
 if (!booted && exitCode === 0) {
   reason = 'the bootrom did not start the image: it found no valid IMAGE_DEF in the first 4 KB of flash';
   exitCode = 1;
+}
+
+// what the USB controller had already sent when the run stopped (the model hands an IN packet to the host 10
+// microseconds after the program makes it AVAILABLE), for a program whose USB port is attached
+if (usbHost.attached) {
+  const settled = clock.nanos + 100e3;
+  while (clock.nanosToNextAlarm > 0 && clock.nanos + clock.nanosToNextAlarm <= settled) {
+    clock.tick(clock.nanosToNextAlarm);
+  }
+}
+
+usbHost.finish();
+if (options.usb.file !== null) {
+  writeFileSync(options.usb.file, Buffer.from(usbHost.consoleBytes));
+}
+
+if (usbHost.errors > 0 && exitCode === 0) {
+  exitCode = 3;
 }
 
 finishBuses();

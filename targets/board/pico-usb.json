@@ -1,0 +1,17 @@
+{
+  // The Raspberry Pi Pico with its console on its own USB port: the board "pico", the same chip, flash and pins, with
+  // Console.Write and Console.Read on a CDC serial port the program makes on the Pico's micro-USB port (a "USB Serial
+  // Device" on Windows 10 and 11, no driver to install), so that the cable the board is powered and flashed through is
+  // the console too: no USB-UART adapter on GPIO 0 and 1, which stay free for Uart.Open(0, ...). Not yet tried on a real
+  // board: everything here has run in rp2040js only (docs/targets/index.md).
+  //   - what is written before a terminal opens the port (DTR or RTS on) is dropped, as on the Pro Micro
+  //   - a terminal that opens the port at 1200 baud and closes it reboots the chip into BOOTSEL (the drive RPI-RP2):
+  //     chipsharp flash does that first, then copies the .uf2; for the first flash, or a program that no longer answers
+  //     USB, hold BOOTSEL while plugging the board in
+  //   - the USB ids are the chip's file's (1209:0001, pid.codes' Test PID, for testing only), the name this one
+  //   - a firmware with the live loader (chipsharp run --live) keeps it, and its console, on UART0, as the Pico's
+  "name": "pico-usb",
+  "inherits": "pico",
+  "consolePort": "usb",
+  "usb": { "product": "ChipSharp Pico" }
+}

@@ -8,7 +8,7 @@ What ChipSharp is, the status of each chip and the quick start are in the [READM
 
 ## Targets
 
-- [Targets: what a chip has](targets/index.md): the target files, every board and chip, and their capabilities
+- [Targets: what a chip has](targets/index.md): the target files, every board and chip, and their capabilities, and the Pico's console on its own USB port (`pico-usb`)
 - [Raspberry Pi Pico and Pico W (RP2040)](targets/pico.md) (`pico`, `pico-w`): what the chip has, build, simulate and flash, the pins, the console, the runtime, the Pico W's Wi-Fi chip, limits
 - [Arduino Uno](targets/uno.md) (`uno`): setting up, build, simulate and flash, the pins, timers, clock and buses, what runs, limits, how it works on an AVR, examples
 - [Arduino Nano](targets/nano.md) (`nano`, `nano-old-bootloader`): what differs from the Uno, the two bootloaders, examples, limits
@@ -28,7 +28,7 @@ What ChipSharp is, the status of each chip and the quick start are in the [READM
 - [Blue Pill (STM32F103C8)](targets/bluepill.md) (`bluepill`): the ARMv7-M base, the runtime, flashing with probe-rs, Renode, examples, limits
 - [Black Pill (STM32F411CE)](targets/blackpill.md) (`blackpill-f411`): the Cortex-M4F on the ARMv7-M base, the runtime, flashing with probe-rs (and USB DFU by hand), Renode, examples, limits
 - [nRF52840 SuperMini (nRF52840)](targets/nrf52840.md) (`nrf52840-supermini`): the memory under the UF2 bootloader, the runtime (TIMER1's time, EasyDMA), flashing the .uf2, Renode, examples, limits
-- [RP2350 (Arm)](targets/rp2350.md) (`rp2350-zero`): the IMAGE_DEF boot, the runtime on the ARMv7-M base with its time on TIMER0, UF2 to the RP2350 drive, rp2350js and what the harness answers, the WS2812 on GPIO 16, examples, limits
+- [RP2350 (Arm)](targets/rp2350.md) (`rp2350-zero`): the IMAGE_DEF boot, the runtime on the ARMv7-M base with its time on TIMER0, UF2 to the RP2350 drive, rp2350js and what the harness answers, the WS2812 on GPIO 16, the console on USB (`rp2350-zero-usb`), examples, limits
 - [WeAct MiniSTM32H743 (STM32H743)](targets/h743.md) (`weact-h743`): the Cortex-M7 on the ARMv7-M base, the LDO and 400 MHz, the heap in the AXI SRAM, flashing with probe-rs, Renode, examples, limits
 - [A chip page's template](targets/_template.md): the headings a new chip's page starts from
 

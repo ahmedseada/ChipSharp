@@ -18,6 +18,12 @@
     "Records", "Renode", "Rp2350", "Runner", "Sdcc", "Simulators", "Stm32f103", "Stm32f411", "Stm32h743", "Stm8", "Strings", "Targets", "Tir", "Tuples", "Interpreter", "Xtensa"],
 
   "rules": [
+    // the USB console of the RP2040 and the RP2350 (built in only for a board whose "consolePort" is "usb"), and the
+    // descriptors the ATmega32U4's console shares: their tests, the Pro Micro's board's
+    { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_usb_cdc.c", "src/ChipSharp.Runtime.Shared/chipsharp_rp2_usb.c",
+        "src/ChipSharp.Runtime.ArmV6M/UsbCdcConsole.cs"], "tests": ["UsbConsoleTests", "UsbSimulatorTests", "ProMicroBoardTests",
+        "promicro", "atmega32u4"] },
+
     // what every program goes through: the front end, the IR, the library, the build, the targets, the PC's toolchain
     // and runtime, the llvm code generator (the PC, the Pico, the Uno, the ESP32-C5, the CH32V003): every test
     { "paths": ["src/ChipSharp.Abstractions/**", "src/ChipSharp.Frontend/**", "src/ChipSharp.Ir/**",
@@ -144,6 +150,9 @@
     { "paths": ["targets/board/nano.json", "targets/board/nano-old-bootloader.json"], "tests": ["nano", "targets:",
         "Flash_needs_a_board_whose_target_names_a_flasher", "Run_needs_a_board"] },
     { "paths": ["targets/chip/rp2040.json", "targets/board/pico.json", "targets/board/pico-w.json", "targets/arch/armv6m.json"], "tests": ["pico", "rp2040", "targets:"] },
+    // the Pico with its console on USB: its tests, and the lists of the boards with a flasher and with the live loader
+    { "paths": ["targets/board/pico-usb.json"], "tests": ["UsbConsoleTests", "UsbSimulatorTests", "Uf2CopyFlasherTests", "targets:",
+        "Flash_needs_a_board_whose_target_names_a_flasher", "Run_needs_a_board"] },
     { "paths": ["targets/chip/pfs154.json", "targets/board/pfs154-bare.json", "targets/arch/pdk14.json"], "tests": ["padauk", "pfs154", "pdk14", "targets:"] },
     { "paths": ["targets/chip/stm8s103f3.json", "targets/board/stm8s103-board.json", "targets/arch/stm8.json"], "tests": ["stm8", "targets:"] },
     { "paths": ["targets/chip/esp32c5.json", "targets/board/esp32c5-devkitc.json"], "tests": ["esp32c5", "targets:"] },
@@ -163,8 +172,8 @@
     { "paths": ["targets/chip/nrf52840.json", "targets/board/nrf52840-supermini.json"],
       "tests": ["nrf52840", "targets:", "Flash_needs_a_board_whose_target_names_a_flasher"] },
     // the RP2350 and the RP2350-Zero: their own tests, and the list of the boards with a flasher
-    { "paths": ["targets/chip/rp2350.json", "targets/board/rp2350-zero.json"], "tests": ["rp2350", "targets:",
-        "Flash_needs_a_board_whose_target_names_a_flasher"] },
+    { "paths": ["targets/chip/rp2350.json", "targets/board/rp2350-zero.json", "targets/board/rp2350-zero-usb.json"],
+      "tests": ["rp2350", "targets:", "Flash_needs_a_board_whose_target_names_a_flasher", "PicoUsbConsoleTests", "Uf2CopyFlasherTests"] },
     { "paths": ["targets/chip/stm32h743vi.json", "targets/board/weact-h743.json"],
       "tests": ["stm32h743:", "h743", "ProbeRsFlasherTests", "targets:", "Flash_needs_a_board_whose_target_names_a_flasher"] },
     { "paths": ["targets/arch/xtensa.json", "targets/chip/esp32.json", "targets/chip/esp32s3.json", "targets/board/esp32-devkitc.json",
@@ -207,6 +216,8 @@
     // native code's alone, so not the interpreter's)
     { "paths": ["examples/pico-ws2812/**"], "tests": ["Ws2812PinSimulatorTests", "Rp2350ExampleTests", "BytecodeEmitterTests",
         "LiveExampleTests"] },
+    { "paths": ["examples/pico-usb-serial/**"], "tests": ["PicoUsbConsoleTests", "PicoUsbSimulatorTests", "Rp2350ExampleTests",
+        "BytecodeEmitterTests", "LiveExampleTests"] },
     { "paths": ["examples/uno-*/**"], "tests": ["UnoExampleTests", "NanoExampleTests"] },
     { "paths": ["examples/nano-*/**"], "tests": ["NanoExampleTests"] },
     { "paths": ["examples/promicro-*/**"], "tests": ["ProMicroExampleTests"] },
@@ -221,6 +232,7 @@
     { "paths": ["examples/ch32v003-*/**"], "tests": ["Ch32v003ExampleTests"] },
     { "paths": ["examples/bluepill-*/**"], "tests": ["BluePillExampleTests", "BluePillRenodeTests"] },
     { "paths": ["examples/blackpill-*/**"], "tests": ["BlackPillExampleTests", "BlackPillRenodeTests"] },
+    { "paths": ["examples/rp2350zero-usb-serial/**"], "tests": ["Rp2350ExampleTests", "Rp2350UsbConsoleTests", "Rp2350UsbSimulatorTests"] },
     { "paths": ["examples/rp2350zero-*/**"], "tests": ["Rp2350ExampleTests", "Rp2350SimulatorTests"] },
     { "paths": ["examples/h743-*/**"], "tests": ["H743ExampleTests", "H743RenodeTests"] },
     { "paths": ["examples/d1mini-*/**"], "tests": ["Esp8266ExampleTests"] },
@@ -234,6 +246,8 @@
     // the simulators run with node: the Uno's (avr8js), the Pico's (rp2040js, and the devices both share)
     { "paths": ["tools/avr-sim/**"], "tests": ["avr", "uno", "nano", "live:", "measurements:"] },
     { "paths": ["tools/rp2040-sim/devices/**"], "tests": ["pico", "avr", "uno", "rp2350", "conformance:", "measurements:"] },
+    // the USB host both simulators run (on every program: it watches the USB controller's registers)
+    { "paths": ["tools/rp2040-sim/usb-host.mjs"], "tests": ["pico", "rp2350", "live:", "measurements:"] },
     { "paths": ["tools/rp2040-sim/**"], "tests": ["pico", "live:", "measurements:"] },
     // the RP2350's (rp2350js at a pinned commit, the Pico's devices): its tests, its examples' and conformance cases' runs
     { "paths": ["tools/rp2350-sim/**"], "tests": ["rp2350"] },
