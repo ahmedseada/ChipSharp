@@ -16,16 +16,16 @@ datasheets and in the simulators; each driver's page says how far it has been tr
 ## Install and use
 
 ```powershell
-dotnet tool install -g ChipSharp --prerelease        # the chipsharp command
+dotnet tool install -g ChipSharp        # the chipsharp command
 dotnet new console -n Counter
 cd Counter
-dotnet add package ChipSharp.Components --prerelease
+dotnet add package ChipSharp.Components
 ```
 
 The project file then has (ChipSharp.Hardware comes with it):
 
 ```xml
-<PackageReference Include="ChipSharp.Components" Version="0.4.0-preview.1" />
+<PackageReference Include="ChipSharp.Components" Version="0.1.0" />
 ```
 
 ```powershell

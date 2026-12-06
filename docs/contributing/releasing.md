@@ -20,20 +20,20 @@ workflow, with nuget.org's Trusted Publishing). Both pack with `tools\pack.ps1`.
 
 ## The version
 
-- **`VersionPrefix` in `Directory.Build.props`** (`0.4.0`) is the next release's numbers: the one line a new version
+- **`VersionPrefix` in `Directory.Build.props`** (`0.1.0`) is the next release's numbers: the one line a new version
   changes.
-- **A build** of the repository is `0.4.0-dev`. **A local pack** (`tools\pack.ps1` without `-Version`,
-  `tools\install-tool.ps1`) is `0.4.0-dev.<yyMMddHHmm>`, the time in UTC, so the newer pack is always the newer
+- **A build** of the repository is `0.1.0-dev`. **A local pack** (`tools\pack.ps1` without `-Version`,
+  `tools\install-tool.ps1`) is `0.1.0-dev.<yyMMddHHmm>`, the time in UTC, so the newer pack is always the newer
   prerelease. The time is put in by the scripts rather than in every build: a version that changed every minute would
   rebuild every project each time.
-- **A release** gives its version: `tools\pack.ps1 -Version 0.4.0-preview.1`, `tools\publish.ps1 -Version ...`, or the
-  Release workflow's input; its tag is `v0.4.0-preview.1`. The packages' version never has a `+...` part.
-- **`chipsharp --version`** prints it, with the commit the tool was built from: `chipsharp 0.4.0-preview.1 (commit
+- **A release** gives its version: `tools\pack.ps1 -Version 0.1.0`, `tools\publish.ps1 -Version ...`, or the
+  Release workflow's input; its tag is `v0.1.0`. The packages' version never has a `+...` part.
+- **`chipsharp --version`** prints it, with the commit the tool was built from: `chipsharp 0.1.0 (commit
   945006a)`. The commit comes from the assembly's informational version, which Source Link fills in.
-- **Previews first.** While the boards other than the Uno and the Nano have run in simulators and emulators only, a
-  release is a prerelease (`0.4.0-preview.1`, `-preview.2`, ...), which `dotnet tool install` and `dotnet add package`
-  take only with `--prerelease`. `0.4.0` itself when the owner calls it done.
-- **After a release**, raise `VersionPrefix` to the next one (`0.4.1`, or `0.5.0`), so later local packs sort above it.
+- **Prereleases.** A version with a suffix (`0.2.0-preview.1`) is a prerelease, which `dotnet tool install` and
+  `dotnet add package` take only with `--prerelease`. ChipSharp's releases so far are plain versions: under 1.0 the
+  version itself says it is early, and the README says which boards have run on real hardware.
+- **After a release**, raise `VersionPrefix` to the next one (`0.1.1`, or `0.2.0`), so later local packs sort above it.
 
 ## Before a release
 
@@ -46,14 +46,14 @@ workflow, with nuget.org's Trusted Publishing). Both pack with `tools\pack.ps1`.
    version.
 3. **The tests**: `tools\test.ps1 -Full` passes on the commit to release ([Tests](tests.md)). The Release workflow
    runs none (below).
-4. **The tag**: the commit on `main`, tagged `v<version>` and pushed (`git tag v0.4.0-preview.1`,
-   `git push origin v0.4.0-preview.1`).
+4. **The tag**: the commit on `main`, tagged `v<version>` and pushed (`git tag v0.1.0`,
+   `git push origin v0.1.0`).
 
 ## Pack: `tools\pack.ps1`
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools\pack.ps1                            # 0.4.0-dev.<time>
-powershell -ExecutionPolicy Bypass -File tools\pack.ps1 -Version 0.4.0-preview.1   # a release's packages
+powershell -ExecutionPolicy Bypass -File tools\pack.ps1                            # 0.1.0-dev.<time>
+powershell -ExecutionPolicy Bypass -File tools\pack.ps1 -Version 0.1.0   # a release's packages
 ```
 
 It empties `artifacts\nupkg` (or `-Output <folder>`), runs `dotnet pack -c Release` for `ChipSharp.Hardware`,
@@ -67,12 +67,12 @@ ends with their sizes. A failed check fails the run.
 To try the packages before publishing them, install the tool from the folder and build a new project against it:
 
 ```powershell
-dotnet tool install ChipSharp --tool-path D:\try\tools --version 0.4.0-preview.1 --add-source artifacts\nupkg
-dotnet add package ChipSharp.Hardware --version 0.4.0-preview.1 --source <the repository>\artifacts\nupkg
+dotnet tool install ChipSharp --tool-path D:\try\tools --version 0.1.0 --add-source artifacts\nupkg
+dotnet add package ChipSharp.Hardware --version 0.1.0 --source <the repository>\artifacts\nupkg
 ```
 
 Set `NUGET_PACKAGES` to a folder of its own while doing so: NuGet keeps every package it restores in its cache by id
-and version, and a local `0.4.0-preview.1` kept there would be used later in place of the one on nuget.org.
+and version, and a local `0.1.0` kept there would be used later in place of the one on nuget.org.
 
 ## From a PC, with an API key: `tools\publish.ps1`
 
@@ -81,8 +81,8 @@ Once: on nuget.org, your name > **API Keys** > **Create**, with the scope **Push
 limit since August 2026): make one when releasing, not before. Never write it into a file, a script or a command line.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools\publish.ps1 -Version 0.4.0-preview.1 -WhatIf   # see what it would do
-powershell -ExecutionPolicy Bypass -File tools\publish.ps1 -Version 0.4.0-preview.1           # publish
+powershell -ExecutionPolicy Bypass -File tools\publish.ps1 -Version 0.1.0 -WhatIf   # see what it would do
+powershell -ExecutionPolicy Bypass -File tools\publish.ps1 -Version 0.1.0           # publish
 ```
 
 - It runs `tools\pack.ps1 -Version ...` first (`-SkipPack` pushes what `artifacts\nupkg` holds), refuses a local
@@ -101,7 +101,7 @@ Then make the GitHub release, with the version's CHANGELOG section as its notes 
 CLI, `gh auth login` once):
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools\github-release.ps1 -Version 0.4.0-preview.1 -Packages artifacts\nupkg
+powershell -ExecutionPolicy Bypass -File tools\github-release.ps1 -Version 0.1.0 -Packages artifacts\nupkg
 ```
 
 ## Through GitHub: the Release workflow

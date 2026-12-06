@@ -410,8 +410,8 @@ static string LiveBoards(TargetLoader targets)
     return boards.Count == 0 ? "no board has one" : $"the boards with the live loader: {string.Join(", ", boards)}";
 }
 
-// The version of this chipsharp, its package's (0.4.0-preview.1, or 0.4.0-dev.2612061200 for a local pack), and the
-// commit it was built from when the build knew it: "0.4.0-preview.1 (commit 945006a)".
+// The version of this chipsharp, its package's (0.1.0, or 0.1.0-dev.2612061200 for a local pack), and the
+// commit it was built from when the build knew it: "0.1.0 (commit 945006a)".
 static string ChipSharpVersion()
 {
     var version = typeof(LinesProgress).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion

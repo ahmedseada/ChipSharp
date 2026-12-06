@@ -14,16 +14,16 @@ own; every other board has so far run in simulators and emulators only
 ## Install and use
 
 ```powershell
-dotnet tool install -g ChipSharp --prerelease        # the chipsharp command
+dotnet tool install -g ChipSharp        # the chipsharp command
 dotnet new console -n Blink
 cd Blink
-dotnet add package ChipSharp.Hardware --prerelease
+dotnet add package ChipSharp.Hardware
 ```
 
 The project file then has:
 
 ```xml
-<PackageReference Include="ChipSharp.Hardware" Version="0.4.0-preview.1" />
+<PackageReference Include="ChipSharp.Hardware" Version="0.1.0" />
 ```
 
 ```powershell

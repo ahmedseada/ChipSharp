@@ -10,7 +10,7 @@
 | `chipsharp il <program.dll> [--method Type.Method]` | The IL of each method, ildasm style |
 | `chipsharp disasm <program.csbc>` / `chipsharp run <program.csbc>` | A bytecode image as text: its tables, then each method's instructions; and an image for the PC run in the reference VM |
 | `chipsharp targets list` / `chipsharp targets show <name>` | The targets, and one target with everything it inherits merged in |
-| `chipsharp --version` | The version of the installed `chipsharp` (its package's, e.g. `0.4.0-preview.1`, or `0.4.0-dev.<time>` for a local pack) and the commit it was built from: `chipsharp 0.4.0-preview.1 (commit 945006a)` |
+| `chipsharp --version` | The version of the installed `chipsharp` (its package's, e.g. `0.1.0`, or `0.1.0-dev.<time>` for a local pack) and the commit it was built from: `chipsharp 0.1.0 (commit 945006a)` |
 
 | Environment variable | Meaning |
 |---|---|

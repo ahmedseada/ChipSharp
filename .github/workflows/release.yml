@@ -1,6 +1,6 @@
 name: Release
 
-# Run by hand only (Actions > Release > Run workflow, with a version such as 0.4.0-preview.1): it checks out the tag
+# Run by hand only (Actions > Release > Run workflow, with a version such as 0.1.0): it checks out the tag
 # v<version>, builds everything, packs the three packages with that version (tools/pack.ps1, which checks them),
 # publishes them to nuget.org and makes the GitHub release with the version's CHANGELOG.md section. Pushing a tag
 # publishes nothing.
@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'The version to publish, without the v (the tag v<version> must exist), e.g. 0.4.0-preview.1'
+        description: 'The version to publish, without the v (the tag v<version> must exist), e.g. 0.1.0'
         required: true
 
 jobs:

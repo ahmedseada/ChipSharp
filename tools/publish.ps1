@@ -3,8 +3,8 @@
 # shows what it will push, asks for the key, pushes each package with its symbols, stops at the first failure and
 # prints the packages' pages.
 #
-#   powershell -ExecutionPolicy Bypass -File tools\publish.ps1 -Version 0.4.0-preview.1           pack, then push
-#   powershell -ExecutionPolicy Bypass -File tools\publish.ps1 -Version 0.4.0-preview.1 -WhatIf   pack, show the pushes
+#   powershell -ExecutionPolicy Bypass -File tools\publish.ps1 -Version 0.1.0           pack, then push
+#   powershell -ExecutionPolicy Bypass -File tools\publish.ps1 -Version 0.1.0 -WhatIf   pack, show the pushes
 #                                                                                     with the key masked, push nothing
 #   ... -SkipPack                 push what artifacts\nupkg holds (tools\pack.ps1 -Version ... made it); -Version may
 #                                 then be left out, the packages' own is taken
@@ -28,8 +28,8 @@ $order = @('ChipSharp.Hardware', 'ChipSharp.Components', 'ChipSharp')     # a pa
 
 # --- the packages: packed now, or found
 if (-not $SkipPack) {
-    if (-not $Version) { throw 'Give the version to publish: -Version 0.4.0-preview.1 (or -SkipPack to push what is packed).' }
-    if ($Version -match '-dev\.') { throw "$Version is a local pack's version; publish a release's, e.g. 0.4.0-preview.1." }
+    if (-not $Version) { throw 'Give the version to publish: -Version 0.1.0 (or -SkipPack to push what is packed).' }
+    if ($Version -match '-dev\.') { throw "$Version is a local pack's version; publish a release's, e.g. 0.1.0." }
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'pack.ps1') -Version $Version
     if ($LASTEXITCODE -ne 0) { throw "tools\pack.ps1 failed ($LASTEXITCODE): nothing was pushed." }
 }
@@ -109,4 +109,4 @@ Write-Host ""
 Write-Host "Published ChipSharp $Version. nuget.org validates and indexes each package, which takes a few minutes:"
 foreach ($id in $order) { Write-Host "  https://www.nuget.org/packages/$id/$Version" }
 Write-Host ""
-Write-Host "Then: dotnet tool install -g ChipSharp --prerelease   (or --version $Version)"
+Write-Host "Then: dotnet tool install -g ChipSharp$(if ($Version.Contains('-')) { ' --prerelease' })   (or --version $Version)"

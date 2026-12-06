@@ -18,7 +18,7 @@ own; every other board has so far run in simulators and emulators only
 ## Install
 
 ```powershell
-dotnet tool install -g ChipSharp --prerelease
+dotnet tool install -g ChipSharp
 chipsharp --version
 ```
 
@@ -32,7 +32,7 @@ below says.
 ```powershell
 dotnet new console -n Blink
 cd Blink
-dotnet add package ChipSharp.Hardware --prerelease
+dotnet add package ChipSharp.Hardware
 ```
 
 Write `Program.cs`:

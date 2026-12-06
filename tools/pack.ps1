@@ -2,8 +2,8 @@
 # and ChipSharp (the chipsharp tool). Each package's contents, its version, icon, readme, license and NOTICE, and the
 # sizes are shown; a package that misses one fails the run.
 #
-#   powershell -ExecutionPolicy Bypass -File tools\pack.ps1                            a local pack: 0.4.0-dev.yyMMddHHmm
-#   powershell -ExecutionPolicy Bypass -File tools\pack.ps1 -Version 0.4.0-preview.1   a release's packages
+#   powershell -ExecutionPolicy Bypass -File tools\pack.ps1                            a local pack: 0.1.0-dev.yyMMddHHmm
+#   powershell -ExecutionPolicy Bypass -File tools\pack.ps1 -Version 0.1.0   a release's packages
 #   ... -Output D:\feed                                                                 another folder (it is emptied first)
 #
 # The version: -Version, else Directory.Build.props' VersionPrefix with "-dev." and the time (UTC), so the newer of two
@@ -31,7 +31,7 @@ if (-not $Version) {
     $Version = "$prefix-dev.$((Get-Date).ToUniversalTime().ToString('yyMMddHHmm'))"
 }
 if ($Version -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z]+(\.[0-9A-Za-z-]+)*)?$') {
-    throw "'$Version' is not a package version such as 0.4.0 or 0.4.0-preview.1 (no 'v', no '+...')."
+    throw "'$Version' is not a package version such as 0.1.0 or 0.2.0-preview.1 (no 'v', no '+...')."
 }
 
 # --- clean, then pack

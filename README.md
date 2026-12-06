@@ -163,27 +163,27 @@ ChipSharp is developed and tested on Windows; the PC target (`host`) makes Windo
 ChipSharp is on nuget.org as three packages: [`ChipSharp`](https://www.nuget.org/packages/ChipSharp), the `chipsharp`
 command, a .NET tool; [`ChipSharp.Hardware`](https://www.nuget.org/packages/ChipSharp.Hardware), which a program
 references for the pins, timers and buses; and [`ChipSharp.Components`](https://www.nuget.org/packages/ChipSharp.Components),
-the drivers of the parts. They are previews for now, hence `--prerelease`:
+the drivers of the parts:
 
 ```powershell
-dotnet tool install -g ChipSharp --prerelease
+dotnet tool install -g ChipSharp
 chipsharp --version
 ```
 
 The tool has everything `chipsharp build` needs of its own inside (the target files, the chips' runtimes, the library
 substitutes); the compilers and flashers of [What you need](#what-you-need) are installed apart. A new terminal may be
-needed the first time, for the .NET tools folder to be on the PATH. `dotnet tool update -g ChipSharp --prerelease`
+needed the first time, for the .NET tools folder to be on the PATH. `dotnet tool update -g ChipSharp`
 takes a newer version; `dotnet tool uninstall -g ChipSharp` removes it.
 
 A program that uses the chip's pins, timers or buses references the `ChipSharp.Hardware` package, and one that drives
 parts (an LCD, a sensor, a servo) `ChipSharp.Components`, which brings `ChipSharp.Hardware` with it:
 
 ```powershell
-dotnet add package ChipSharp.Hardware --prerelease       # or ChipSharp.Components
+dotnet add package ChipSharp.Hardware       # or ChipSharp.Components
 ```
 
 ```xml
-<PackageReference Include="ChipSharp.Hardware" Version="0.4.0-preview.1" />
+<PackageReference Include="ChipSharp.Hardware" Version="0.1.0" />
 ```
 
 ### Or build it from source
@@ -202,7 +202,7 @@ chipsharp targets list
 ```
 
 The script packs `src\ChipSharp.Cli` into `artifacts\nupkg\ChipSharp.<version>.nupkg` (a local version,
-`0.4.0-dev.<time>`), with the target files and the library inside, and installs that version with
+`0.1.0-dev.<time>`), with the target files and the library inside, and installs that version with
 `dotnet tool install --global`.
 
 - Run it again after changing ChipSharp, to replace the installed one; `dotnet tool uninstall --global ChipSharp`
@@ -239,8 +239,7 @@ On the Pico, `Console.Write` and `Console.WriteLine` go to UART0: GPIO 0 (TX), 1
 to the Pico's own USB port instead, a serial port Windows 10 and 11 need no driver for
 ([Targets](docs/targets/index.md#the-console-on-the-picos-own-usb-port)).
 
-To use the pins, a project references the `ChipSharp.Hardware` package (`dotnet add package ChipSharp.Hardware
---prerelease`), or, in this repository, `src/ChipSharp.Hardware`, as the projects in `examples` do:
+To use the pins, a project references the `ChipSharp.Hardware` package (`dotnet add package ChipSharp.Hardware`), or, in this repository, `src/ChipSharp.Hardware`, as the projects in `examples` do:
 
 ```csharp
 using ChipSharp.Hardware;

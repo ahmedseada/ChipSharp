@@ -2,7 +2,7 @@
 # Run it again after changing ChipSharp: it packs the current code and replaces the installed tool.
 # Usage:  powershell -ExecutionPolicy Bypass -File .\tools\install-tool.ps1
 # Remove: dotnet tool uninstall --global ChipSharp
-# (The released tool comes from nuget.org instead: dotnet tool install -g ChipSharp --prerelease.)
+# (The released tool comes from nuget.org instead: dotnet tool install -g ChipSharp.)
 $ErrorActionPreference = "Stop"
 $repo = Split-Path $PSScriptRoot -Parent
 $packages = Join-Path $repo "artifacts\nupkg"

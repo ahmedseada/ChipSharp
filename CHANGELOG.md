@@ -1,9 +1,9 @@
 # Changelog
 
-## 0.4.0-preview.1 (2026-12-06)
+## 0.1.0 (2026-12-06)
 
-The first release on nuget.org: the `chipsharp` tool (`dotnet tool install -g ChipSharp --prerelease`), and the
-libraries a program references, `ChipSharp.Hardware` and `ChipSharp.Components`. It is a preview: only the Arduino Uno
+The first release on nuget.org: the `chipsharp` tool (`dotnet tool install -g ChipSharp`), and the
+libraries a program references, `ChipSharp.Hardware` and `ChipSharp.Components`. It is an early version: only the Arduino Uno
 has run every example on a real board, and the Arduino Nano most of its own. Every other board has run in simulators
 and emulators only, so expect a first run on a real board to find things.
 

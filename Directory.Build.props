@@ -10,13 +10,13 @@
 
   <!-- NuGet: three projects are packages, ChipSharp (the chipsharp tool, src/ChipSharp.Cli), ChipSharp.Hardware and
        ChipSharp.Components; every other project, example and test is not. A release sets Version (tools\pack.ps1
-       -Version 0.4.0-preview.1, or the Release workflow's input); any other build is 0.4.0-dev, and tools\pack.ps1 without
-       -Version stamps its packages 0.4.0-dev.yyMMddHHmm (UTC), so a newer local pack is always the newer prerelease. The
+       -Version 0.1.0, or the Release workflow's input); any other build is 0.1.0-dev, and tools\pack.ps1 without
+       -Version stamps its packages 0.1.0-dev.yyMMddHHmm (UTC), so a newer local pack is always the newer prerelease. The
        time is in the packs only, not in every build: a version that changed every minute would rebuild every project
        each time. See docs/contributing/releasing.md. -->
   <PropertyGroup>
     <IsPackable Condition="'$(MSBuildProjectName)' != 'ChipSharp.Cli' and '$(MSBuildProjectName)' != 'ChipSharp.Hardware' and '$(MSBuildProjectName)' != 'ChipSharp.Components'">false</IsPackable>
-    <VersionPrefix>0.4.0</VersionPrefix>
+    <VersionPrefix>0.1.0</VersionPrefix>
     <VersionSuffix Condition="'$(Version)' == '' and '$(VersionSuffix)' == ''">dev</VersionSuffix>
     <Authors>Ahmed Seada</Authors>
     <Copyright>Copyright 2026 Ahmed Seada</Copyright>

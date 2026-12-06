@@ -2,13 +2,13 @@
 # section as the notes, and the packages attached when given. The Release workflow (.github/workflows/release.yml)
 # runs it for its notes; run it yourself after publishing from this PC (tools\publish.ps1), or to backfill a release:
 #
-#   powershell -ExecutionPolicy Bypass -File tools\github-release.ps1 -Version 0.4.0-preview.1                 (no files attached)
-#   powershell -ExecutionPolicy Bypass -File tools\github-release.ps1 -Version 0.4.0-preview.1 -Packages artifacts\nupkg
+#   powershell -ExecutionPolicy Bypass -File tools\github-release.ps1 -Version 0.1.0                 (no files attached)
+#   powershell -ExecutionPolicy Bypass -File tools\github-release.ps1 -Version 0.1.0 -Packages artifacts\nupkg
 #                                                                         (and the .nupkg files)
 #   ... -NotesOnly                                                        (print the release text and stop, to check it)
 #
 # Needs the GitHub CLI (winget install GitHub.cli; gh auth login) and the tag v<Version> pushed. A release that exists
-# already is left as it is. A version with a hyphen (0.4.0-preview.1) is marked a prerelease on GitHub.
+# already is left as it is. A version with a hyphen (0.2.0-preview.1) is marked a prerelease on GitHub.
 param(
     [Parameter(Mandatory)][string]$Version,
     [string]$Packages,
