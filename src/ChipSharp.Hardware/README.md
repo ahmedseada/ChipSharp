@@ -7,7 +7,7 @@ native code for microcontrollers (Arduino, Raspberry Pi Pico, ESP32, STM32 and m
 board you name, and each call here becomes the chip's own code. On .NET itself the members throw
 `PlatformNotSupportedException`: they run on a chip, or in its simulator.
 
-**Status: a preview.** Only the Arduino Uno has run every example on a real board, and the Arduino Nano most of its
+**Status: early.** Only the Arduino Uno has run every example on a real board, and the Arduino Nano most of its
 own; every other board has so far run in simulators and emulators only
 ([status by chip](https://github.com/ahmedseada/ChipSharp/blob/main/docs/targets/index.md#status-by-chip)).
 

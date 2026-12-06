@@ -11,7 +11,7 @@ This package is the `chipsharp` command, a .NET tool. Your program references
 analog inputs and PWM, and [ChipSharp.Components](https://www.nuget.org/packages/ChipSharp.Components) for the parts
 (LCDs, sensors, motors, ...).
 
-**Status: a preview.** Only the Arduino Uno has run every example on a real board, and the Arduino Nano most of its
+**Status: early.** Only the Arduino Uno has run every example on a real board, and the Arduino Nano most of its
 own; every other board has so far run in simulators and emulators only
 ([status by chip](https://github.com/ahmedseada/ChipSharp/blob/main/docs/targets/index.md#status-by-chip)).
 
@@ -20,12 +20,16 @@ own; every other board has so far run in simulators and emulators only
 ```powershell
 dotnet tool install -g ChipSharp
 chipsharp --version
+chipsharp setup -t uno          # the compilers and flashers that board needs (from 0.2.0)
 ```
 
 It needs the [.NET 10 SDK](https://dot.net). ChipSharp is developed and tested on Windows, and its PC target (`host`)
 makes Windows x64 programs. Everything `chipsharp build` needs of its own is inside this package: the target files,
-the chips' runtimes and the library substitutes. The compilers and flashers it runs are installed apart, as the table
-below says.
+the chips' runtimes and the library substitutes. The compilers and flashers it runs are installed apart:
+`chipsharp setup -t <board>` (from 0.2.0) downloads the ones that board needs into `%LOCALAPPDATA%\ChipSharp\tools`,
+each checked by its SHA-256, nothing run and no PATH changed, and `chipsharp setup -t <board> --check` says what is
+there and what is missing ([chipsharp setup](https://github.com/ahmedseada/ChipSharp/blob/main/docs/tools/setup.md)).
+The table below is the same, by hand.
 
 ## Use
 
@@ -66,9 +70,9 @@ chipsharp flash bin\Release\net10.0\Blink.dll -t uno --port COM5   # builds, the
 
 | For | Install |
 |---|---|
-| Every board, and the PC | [LLVM](https://github.com/llvm/llvm-project/releases) (clang and ld.lld; ChipSharp is tested with 23.1): `winget install LLVM.LLVM`. Found in `C:\Program Files\LLVM\bin`, on the PATH, or where `CHIPSHARP_LLVM_BIN` says |
-| The AVR boards: `uno`, `nano`, `promicro`, `attiny85`, `digispark` | [Zig](https://ziglang.org/download/) 0.17 or later, whose clang has the AVR code generator LLVM's Windows builds lack: [setting up for the Uno](https://github.com/ahmedseada/ChipSharp/blob/main/docs/targets/uno.md#setting-up-for-the-uno) (`CHIPSHARP_ZIG`) |
-| The Xtensa boards: `esp32-devkitc`, `esp32s3-devkitc`, `d1-mini` | [Espressif's LLVM](https://github.com/espressif/llvm-project/releases) (esp-clang, esp-22.1.4): [setting up for the ESP32 and the ESP32-S3](https://github.com/ahmedseada/ChipSharp/blob/main/docs/targets/esp32-esp32s3.md#setting-up-for-the-esp32-and-the-esp32-s3) (`CHIPSHARP_ESP_CLANG`) |
+| The Arm and RISC-V boards (`pico`, `rp2350-zero`, `bluepill`, `blackpill-f411`, `weact-h743`, `nrf52840-supermini`, `ch32v003-evt`, `esp32c3-supermini`, `esp32c5-devkitc`, `esp32c6-supermini`), and the PC | [LLVM](https://github.com/llvm/llvm-project/releases) (clang and ld.lld; ChipSharp is tested with 23.1): `winget install LLVM.LLVM`. Found in `C:\Program Files\LLVM\bin`, on the PATH, or where `CHIPSHARP_LLVM_BIN` says |
+| The AVR boards: `uno`, `nano`, `promicro`, `attiny85`, `digispark` | [Zig](https://ziglang.org/download/) 0.17 or later alone (no LLVM needed), whose clang has the AVR code generator LLVM's Windows builds lack: [setting up for the Uno](https://github.com/ahmedseada/ChipSharp/blob/main/docs/targets/uno.md#setting-up-for-the-uno) (`CHIPSHARP_ZIG`) |
+| The Xtensa boards: `esp32-devkitc`, `esp32s3-devkitc`, `d1-mini` | [Espressif's LLVM](https://github.com/espressif/llvm-project/releases) (esp-clang, esp-22.1.4) alone (no LLVM needed): [setting up for the ESP32 and the ESP32-S3](https://github.com/ahmedseada/ChipSharp/blob/main/docs/targets/esp32-esp32s3.md#setting-up-for-the-esp32-and-the-esp32-s3) (`CHIPSHARP_ESP_CLANG`) |
 | `pfs154-bare`, `stm8s103-board` | [SDCC](https://sdcc.sourceforge.net/) 4.6: [PFS154 and STM8S103](https://github.com/ahmedseada/ChipSharp/blob/main/docs/targets/pfs154-stm8s103.md) (`CHIPSHARP_SDCC`) |
 | Flashing an Uno, a Nano, a Pro Micro or an ATtiny85 | avrdude, which comes with the [Arduino IDE](https://www.arduino.cc/en/software): [build, simulate and flash](https://github.com/ahmedseada/ChipSharp/blob/main/docs/targets/uno.md#build-simulate-and-flash) |
 | Flashing a Pico, an RP2350-Zero or an nRF52840 SuperMini | Nothing: `chipsharp flash` copies the `.uf2` onto the board's boot drive |

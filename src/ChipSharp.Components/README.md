@@ -8,7 +8,7 @@ with the program, and nothing of those it does not use. The drivers are written 
 [ChipSharp.Hardware](https://www.nuget.org/packages/ChipSharp.Hardware), which this package brings with it. Most are
 structs that make nothing on a heap, so they run on the smallest chips too.
 
-**Status: a preview.** Only the Arduino Uno has run every example on a real board, and the Arduino Nano most of its
+**Status: early.** Only the Arduino Uno has run every example on a real board, and the Arduino Nano most of its
 own; every other board has so far run in simulators and emulators only. Most drivers are checked against their
 datasheets and in the simulators; each driver's page says how far it has been tried
 ([status by chip](https://github.com/ahmedseada/ChipSharp/blob/main/docs/targets/index.md#status-by-chip)).
