@@ -7,4 +7,48 @@
     <LangVersion>latest</LangVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
+
+  <!-- NuGet: three projects are packages, ChipSharp (the chipsharp tool, src/ChipSharp.Cli), ChipSharp.Hardware and
+       ChipSharp.Components; every other project, example and test is not. A release sets Version (tools\pack.ps1
+       -Version 0.4.0-preview.1, or the Release workflow's input); any other build is 0.4.0-dev, and tools\pack.ps1 without
+       -Version stamps its packages 0.4.0-dev.yyMMddHHmm (UTC), so a newer local pack is always the newer prerelease. The
+       time is in the packs only, not in every build: a version that changed every minute would rebuild every project
+       each time. See docs/contributing/releasing.md. -->
+  <PropertyGroup>
+    <IsPackable Condition="'$(MSBuildProjectName)' != 'ChipSharp.Cli' and '$(MSBuildProjectName)' != 'ChipSharp.Hardware' and '$(MSBuildProjectName)' != 'ChipSharp.Components'">false</IsPackable>
+    <VersionPrefix>0.4.0</VersionPrefix>
+    <VersionSuffix Condition="'$(Version)' == '' and '$(VersionSuffix)' == ''">dev</VersionSuffix>
+    <Authors>Ahmed Seada</Authors>
+    <Copyright>Copyright 2026 Ahmed Seada</Copyright>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/ahmedseada/ChipSharp</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/ahmedseada/ChipSharp</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>csharp;dotnet;microcontroller;embedded;firmware;compiler;aot;arduino;raspberry-pi-pico;esp32;stm32;risc-v;avr</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
+    <PackageReleaseNotes>https://github.com/ahmedseada/ChipSharp/blob/main/CHANGELOG.md</PackageReleaseNotes>
+    <!-- Source Link (built into the SDK): debuggers step into the exact sources of a release -->
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
+    <EnablePackageValidation>true</EnablePackageValidation>
+    <PackageOutputPath>$(MSBuildThisFileDirectory)artifacts\nupkg</PackageOutputPath>
+  </PropertyGroup>
+
+  <!-- each package's page on nuget.org: the README.md next to its project -->
+  <ItemGroup Condition="'$(IsPackable)' != 'false' and Exists('$(MSBuildProjectDirectory)/README.md')">
+    <None Include="$(MSBuildProjectDirectory)/README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(IsPackable)' != 'false'">
+    <None Include="$(MSBuildThisFileDirectory)docs/assets/chipsharp-icon-128.png" Pack="true" PackagePath="/icon.png" Visible="false" />
+    <!-- Apache 2.0, section 4(d): the NOTICE file travels with every distribution; and the licenses of the code others
+         wrote that ChipSharp ships (the runtime's pieces compiled into every program among them) -->
+    <None Include="$(MSBuildThisFileDirectory)NOTICE" Pack="true" PackagePath="/" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath="/" Visible="false" />
+  </ItemGroup>
 </Project>

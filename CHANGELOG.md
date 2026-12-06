@@ -1,0 +1,71 @@
+# Changelog
+
+## 0.4.0-preview.1 (2026-12-06)
+
+The first release on nuget.org: the `chipsharp` tool (`dotnet tool install -g ChipSharp --prerelease`), and the
+libraries a program references, `ChipSharp.Hardware` and `ChipSharp.Components`. It is a preview: only the Arduino Uno
+has run every example on a real board, and the Arduino Nano most of its own. Every other board has run in simulators
+and emulators only, so expect a first run on a real board to find things.
+
+**The compiler**
+
+- A C# program built with `dotnet build` is compiled ahead of time from its IL: the whole program, only the methods
+  it uses, through ChipSharp's typed IR into LLVM IR (`llvm`) or C (`c`, compiled by SDCC or clang). No .NET runtime,
+  VM or operating system on the chip: the program, a small runtime in C, and a heap when the program needs one.
+- On every chip, a heap or not: numbers, `float` and `double` bit for bit as .NET, structs, enums, `ref`/`out`/`in`,
+  arrays on the stack, spans, generics, static fields and constructors, text printed with no string made, `Math`,
+  `TimeSpan`, `DateTime`, `try`/`finally`, and interrupts (the timer, pin and serial events).
+- On a chip with a heap: classes, interfaces and virtual methods, delegates, lambdas and events, iterators, boxing,
+  records, strings, `List<T>`, `Dictionary<TKey, TValue>`, `HashSet<T>`, `Queue<T>` and `Stack<T>` (.NET 10's own
+  code), and a garbage collector.
+- Exceptions: `throw` on every chip, and `try`/`catch` (filters, rethrow, nesting, `finally` on the way) on every chip
+  with a heap, ChipSharp's own checks caught as the exceptions .NET throws there.
+- `chipsharp check` says what does not compile yet, where, and what to write instead; it refuses what a chip cannot do
+  (a `catch` without a heap, `double` on the SDCC chips) before the build.
+
+**Chips and boards** (`chipsharp targets list`)
+
+- Tested on a real board: the Arduino Uno (`uno`), all seven examples. Partly: the Arduino Nano (`nano`,
+  `nano-old-bootloader`), most of its eight.
+- In simulators and emulators, not yet tried on a real board: the Raspberry Pi Pico (`pico`, `pico-w`, `pico-usb`),
+  the RP2350-Zero (`rp2350-zero`, `rp2350-zero-usb`), the Pro Micro (`promicro`), the ATtiny85 and the Digispark
+  (`attiny85`, `digispark`), the ESP32-C5, ESP32-C6 and ESP32-C3 (`esp32c5-devkitc`, `esp32c6-supermini`,
+  `esp32c3-supermini`), the ESP32 and ESP32-S3 (`esp32-devkitc`, `esp32s3-devkitc`), the ESP8266 (`d1-mini`), the
+  CH32V003 (`ch32v003-evt`), the Blue Pill, the Black Pill, the WeAct H743 (`bluepill`, `blackpill-f411`,
+  `weact-h743`), the nRF52840 SuperMini (`nrf52840-supermini`) and the STM8S103 (`stm8s103-board`).
+- In ChipSharp's simulator only, with no board planned: the Padauk PFS154 (`pfs154-bare`).
+- The PC: `host`, a small Windows x64 program, and `host-c`, through C; both checked against .NET.
+
+**ChipSharp.Hardware**
+
+- Pins with pulls, open-drain lines and pulses, delays, the timer and pin events, the clock, serial ports (the console
+  and more), I2C, SPI, analog inputs, PWM, bit streams timed by the chip (WS2812 LEDs on the RP2040's and the RP2350's
+  PIO). The console on the chip's own USB port on the Pico, the RP2350-Zero and the Pro Micro. `Wifi` (connect, and
+  the address) runs on the PC only so far; a chip joins Wi-Fi through an ESP-AT module (`EspAt`, in the components).
+
+**ChipSharp.Components**
+
+- Displays: character LCDs, 7-segment displays, SSD1306 and SH1106, MAX7219, TM1637, ST7735, ST7789 and ILI9341,
+  WS2812B and SK6812 LEDs.
+- Sensors: BMP280 and BME280, MPU-6050, AHT20, SHT31, BH1750, INA219, ADS1115, AS5600, HC-SR04, DHT22 and DHT11,
+  DS18B20 on 1-Wire, HX711.
+- Clocks, memory and buses: DS1307 and DS3231, AT24C, W25Q flash, SD cards with a FAT file system, 74HC595 and
+  74HC165, MCP3008, PCF8574, MCP23017, PCA9685.
+- Input, motion and radio: a debounced button, a rotary encoder, a keypad, NEC infrared remotes, relays, a buzzer,
+  servos, DC and stepper motors, step/direction drivers, GPS receivers, the RC522 RFID reader, the nRF24L01+ radio and
+  ESP-AT Wi-Fi modems.
+
+**The chipsharp command**
+
+- `build` (an `.exe`, `.uf2`, `.bin`, `.hex` or `.elf`, and how much of the chip's flash and RAM it takes), `flash`
+  (avrdude, a copy to the UF2 drive, esptool, wlink and minichlink, probe-rs, stm8flash, easypdkprog, micronucleus),
+  `check`, `il`, `tir`, `targets list` and `targets show`; a build cache shared by parallel builds.
+- `chipsharp --version` (new): the version, and the commit it was built from.
+- An interpreter mode (`--engine interpreter`, `chipsharp run --live`) is experimental and frozen.
+
+**Packages** (new)
+
+- `ChipSharp` (the tool, with the target files, the runtimes' C and the library substitutes inside: no checkout of the
+  repository is needed), `ChipSharp.Hardware` and `ChipSharp.Components`, one version for all three, with symbols
+  and Source Link for the libraries. `tools\pack.ps1` packs and checks them; `tools\publish.ps1` and the Release
+  workflow publish them (see docs/contributing/releasing.md).

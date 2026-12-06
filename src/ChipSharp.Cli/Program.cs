@@ -22,6 +22,7 @@
 //   chipsharp run <program.csbc>     runs a bytecode image of the PC (host) in ChipSharp's reference VM
 //   chipsharp targets list           every target
 //   chipsharp targets show <name>    one target, with everything it inherits merged in
+//   chipsharp --version              the version of chipsharp (its package's), and the commit it was built from
 //
 // Options: -t, --target <name>    with build: the target to build for (default: host); with flash: the board (needed);
 //                                with check and tir: check the program for it: what it has (a heap, a console) and its
@@ -54,6 +55,7 @@
 //          --targets <folder>     (default: $env:CHIPSHARP_TARGETS, then the targets folder next to chipsharp.exe)
 
 using System.Globalization;
+using System.Reflection;
 using ChipSharp.Abstractions;
 using ChipSharp.Build;
 using ChipSharp.Frontend;
@@ -268,6 +270,12 @@ try
             return 0;
         }
 
+        case ["--version"]:
+        {
+            Console.WriteLine($"chipsharp {ChipSharpVersion()}");
+            return 0;
+        }
+
         case ["il", var path]:
         {
             var assembly = IlAssembly.Load(path);
@@ -333,6 +341,7 @@ try
                   chipsharp targets show <name>
                   chipsharp disasm <program.csbc>
                   chipsharp run <program.csbc>
+                  chipsharp --version
                 options:
                   -t, --target <name>     build: the target to build for (default: host); flash: the board; check,
                                           tir: the target to check the program for: its heap, console and interrupts
@@ -399,6 +408,22 @@ static string LiveBoards(TargetLoader targets)
     }
 
     return boards.Count == 0 ? "no board has one" : $"the boards with the live loader: {string.Join(", ", boards)}";
+}
+
+// The version of this chipsharp, its package's (0.4.0-preview.1, or 0.4.0-dev.2612061200 for a local pack), and the
+// commit it was built from when the build knew it: "0.4.0-preview.1 (commit 945006a)".
+static string ChipSharpVersion()
+{
+    var version = typeof(LinesProgress).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
+        ?? "unknown";
+    var plus = version.IndexOf('+', StringComparison.Ordinal);
+    if (plus < 0)
+    {
+        return version;
+    }
+
+    var commit = version[(plus + 1)..];
+    return $"{version[..plus]} (commit {commit[..Math.Min(7, commit.Length)]})";
 }
 
 // Writes notes to standard error, as errors are: "note: " and the note, one a line. Notes do not stop anything.

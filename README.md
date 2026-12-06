@@ -3,6 +3,7 @@
 <p align="center">
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
   <a href="https://dot.net"><img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-512BD4"></a>
+  <a href="https://www.nuget.org/packages/ChipSharp"><img alt="NuGet: ChipSharp" src="https://img.shields.io/nuget/vpre/ChipSharp?label=nuget"></a>
 </p>
 
 **ChipSharp lets you program microcontrollers in C#.** You write an ordinary C# program and build it with
@@ -56,7 +57,8 @@ The [quick start](#quick-start) sets up the tools and runs a program on the PC, 
 
 - [Chips and boards](#chips-and-boards): every board, its backend and how far it has been tried
 - [Quick start](#quick-start)
-  - [What you need](#what-you-need) · [Build ChipSharp](#build-chipsharp)
+  - [What you need](#what-you-need) · [Install ChipSharp](#install-chipsharp) ·
+    [Or build it from source](#or-build-it-from-source)
   - [Your first program, on the PC](#your-first-program-on-the-pc) · [The same program, on a Pico](#the-same-program-on-a-pico) ·
     [Run it](#run-it) · [On an Arduino Uno or Nano](#on-an-arduino-uno-or-nano)
 - [How it works](#how-it-works)
@@ -79,7 +81,8 @@ The [quick start](#quick-start) sets up the tools and runs a program on the PC, 
   - **Tools:** [The chipsharp command](docs/tools/chipsharp-command.md) ·
     [Samples and examples](docs/tools/samples-and-examples.md) · [Interpreter mode](docs/tools/interpreter-mode.md)
   - **Contributing:** [How it works](docs/contributing/how-it-works.md) · [Tests](docs/contributing/tests.md) ·
-    [A new chip](docs/contributing/new-chip.md) · [Roadmap](docs/contributing/roadmap.md)
+    [A new chip](docs/contributing/new-chip.md) · [Roadmap](docs/contributing/roadmap.md) ·
+    [Releasing](docs/contributing/releasing.md) · [Changes](CHANGELOG.md)
 - [License](#license)
 
 ## Chips and boards
@@ -155,7 +158,35 @@ An [interpreter mode](docs/tools/interpreter-mode.md) (`--engine interpreter`; o
 
 ChipSharp is developed and tested on Windows; the PC target (`host`) makes Windows x64 programs.
 
-### Build ChipSharp
+### Install ChipSharp
+
+ChipSharp is on nuget.org as three packages: [`ChipSharp`](https://www.nuget.org/packages/ChipSharp), the `chipsharp`
+command, a .NET tool; [`ChipSharp.Hardware`](https://www.nuget.org/packages/ChipSharp.Hardware), which a program
+references for the pins, timers and buses; and [`ChipSharp.Components`](https://www.nuget.org/packages/ChipSharp.Components),
+the drivers of the parts. They are previews for now, hence `--prerelease`:
+
+```powershell
+dotnet tool install -g ChipSharp --prerelease
+chipsharp --version
+```
+
+The tool has everything `chipsharp build` needs of its own inside (the target files, the chips' runtimes, the library
+substitutes); the compilers and flashers of [What you need](#what-you-need) are installed apart. A new terminal may be
+needed the first time, for the .NET tools folder to be on the PATH. `dotnet tool update -g ChipSharp --prerelease`
+takes a newer version; `dotnet tool uninstall -g ChipSharp` removes it.
+
+A program that uses the chip's pins, timers or buses references the `ChipSharp.Hardware` package, and one that drives
+parts (an LCD, a sensor, a servo) `ChipSharp.Components`, which brings `ChipSharp.Hardware` with it:
+
+```powershell
+dotnet add package ChipSharp.Hardware --prerelease       # or ChipSharp.Components
+```
+
+```xml
+<PackageReference Include="ChipSharp.Hardware" Version="0.4.0-preview.1" />
+```
+
+### Or build it from source
 
 ```powershell
 git clone https://github.com/ahmedseada/ChipSharp
@@ -170,13 +201,16 @@ powershell -ExecutionPolicy Bypass -File .\tools\install-tool.ps1
 chipsharp targets list
 ```
 
-The script packs `src\ChipSharp.Cli` into `artifacts\nupkg\ChipSharp.<version>.nupkg`, with the target files and the
-library inside, and installs it with `dotnet tool install --global`.
+The script packs `src\ChipSharp.Cli` into `artifacts\nupkg\ChipSharp.<version>.nupkg` (a local version,
+`0.4.0-dev.<time>`), with the target files and the library inside, and installs that version with
+`dotnet tool install --global`.
 
 - Run it again after changing ChipSharp, to replace the installed one; `dotnet tool uninstall --global ChipSharp`
   removes it.
-- A new terminal may be needed the first time, for the .NET tools folder to be on the PATH.
 - Without installing, the command is `src\ChipSharp.Cli\bin\Release\net10.0\chipsharp.exe`.
+- The projects in `examples` reference `src\ChipSharp.Hardware` (and `src\ChipSharp.Components`) as project
+  references, so they build with the libraries of the checkout; [Releasing](docs/contributing/releasing.md) says how
+  the packages are made and published.
 
 ### Your first program, on the PC
 
@@ -205,7 +239,8 @@ On the Pico, `Console.Write` and `Console.WriteLine` go to UART0: GPIO 0 (TX), 1
 to the Pico's own USB port instead, a serial port Windows 10 and 11 need no driver for
 ([Targets](docs/targets/index.md#the-console-on-the-picos-own-usb-port)).
 
-To use the pins, a project references `src/ChipSharp.Hardware`, as the projects in `examples` do:
+To use the pins, a project references the `ChipSharp.Hardware` package (`dotnet add package ChipSharp.Hardware
+--prerelease`), or, in this repository, `src/ChipSharp.Hardware`, as the projects in `examples` do:
 
 ```csharp
 using ChipSharp.Hardware;

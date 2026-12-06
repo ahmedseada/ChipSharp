@@ -7,15 +7,13 @@
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>chipsharp</ToolCommandName>
 
-    <!-- the .NET tool: dotnet pack puts ChipSharp.<version>.nupkg in artifacts\nupkg; see README, "Build ChipSharp" -->
+    <!-- the .NET tool ChipSharp on nuget.org: tools\pack.ps1 packs it with ChipSharp.Hardware and ChipSharp.Components;
+         the version, the license and the rest of the package's details are in Directory.Build.props -->
     <PackageId>ChipSharp</PackageId>
-    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
-    <Authors>Ahmed Seada</Authors>
-    <Copyright>Copyright 2026 Ahmed Seada</Copyright>
-    <RepositoryUrl>https://github.com/ahmedseada/ChipSharp</RepositoryUrl>
-    <Version>0.3.0</Version>
-    <Description>ChipSharp: C# compiled ahead of time for microcontrollers (a PC .exe or a Raspberry Pi Pico .uf2).</Description>
-    <PackageOutputPath>$(MSBuildThisFileDirectory)..\..\artifacts\nupkg</PackageOutputPath>
+    <Description>The chipsharp command: compiles a C# program ahead of time into native code for a microcontroller (Arduino, Raspberry Pi Pico, ESP32, STM32 and more) and flashes it onto the board.</Description>
+    <!-- no symbol package: a tool's package keeps its .pdb files next to its .dll files already (its stack traces have
+         lines, and Source Link finds the sources), so a .snupkg would only repeat them -->
+    <IncludeSymbols>false</IncludeSymbols>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\ChipSharp.Build\ChipSharp.Build.csproj" />
@@ -26,7 +24,5 @@
   <ItemGroup>
     <!-- ship the target files next to chipsharp.exe -->
     <None Include="..\..\targets\**\*.json" LinkBase="targets" CopyToOutputDirectory="PreserveNewest" />
-    <!-- the licenses of the third-party code the runtime compiles into every program -->
-    <None Include="..\..\THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath="\" />
   </ItemGroup>
 </Project>
