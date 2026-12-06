@@ -1,0 +1,325 @@
+// The external tools `chipsharp setup -t <board>` downloads and unpacks, as portable files, for a board to build and
+// flash; a target file names the ones it needs by id ("tools": ["llvm", "zig", "avrdude"]). Where each entry comes from,
+// where its hash was taken from and how to update it: docs/tools/setup-tools.md.
+//
+// Each tool: "name", "version", "homepage", "license"; "optional": true for a tool only the repository's tests and
+// simulators use; then one object per host ("windows-x64", the only one so far) with the download:
+//   "url"        the publisher's own download, https only
+//   "sha256"     its hash, 64 lowercase hex digits
+//   "hashSource" "published": the publisher's checksum (a .sha256 file, a SHASUMS file, the GitHub release API's asset
+//                digest, an index file), not one computed from a download; "pinned": none is published, so the file was
+//                downloaded once and its hash fixed here ("note" says where from)
+//   "archive"    "zip" | "tar.xz" | "tar.gz" | "tar.bz2" | "7z" | "nsis" (an installer unpacked by 7-Zip, never run) |
+//                "file" (a single program, saved under the name "exe" gives)
+//   "root"       the folder inside the archive taken as the tool's folder ("" for the top)
+//   "size"       the download's size in bytes
+//   "exclude"    optional: paths inside the archive, relative to "root", left out when unpacking (a folder with all in it)
+//   "also"       optional: more downloads unpacked into the same tool folder after the first, in order, each with the
+//                fields above
+//   "note"       optional: what the installer must know
+// and, for the tool: "exe", a file relative to the tool's folder that proves it is installed; "env", the override
+// variable ChipSharp already reads for it, if any; "envPoints", what that variable names, relative to the tool's folder
+// (a folder or the program).
+//
+// What reads each archive kind: "zip" and "tar.gz" .NET itself; "7z" and the xz layer of "tar.xz" the tool "7zr" (a single
+// program); "nsis" and "tar.bz2" only the tool "7zip" (7-Zip's 7z.exe and 7z.dll), which "7zr" unpacks.
+// Only whole-line comments.
+{
+  "tools": {
+    "7zr": {
+      "name": "7-Zip's 7zr.exe (7z and xz archives only)",
+      "version": "26.06",
+      "homepage": "https://www.7-zip.org",
+      "license": "LGPL-2.1-or-later",
+      "windows-x64": {
+        "url": "https://github.com/ip7z/7zip/releases/download/26.06/7zr.exe",
+        "sha256": "e80db2dad715a6c5adabe292d31ed54e11f4e9b99ca349827b50573b175891bc",
+        "hashSource": "published",
+        "archive": "file",
+        "root": "",
+        "size": 600064,
+        "note": "The first tool to fetch: it needs nothing to unpack. An x86 program that reads 7z, xz and lzma only (7zr i): enough for the 7z entries and the xz layer of tar.xz, not for nsis, zip, tar, gzip or bzip2. 7-zip.org's download page links this release asset."
+      },
+      "exe": "7zr.exe"
+    },
+    "7zip": {
+      "name": "7-Zip (7z.exe and 7z.dll, every format)",
+      "version": "26.06",
+      "homepage": "https://www.7-zip.org",
+      "license": "LGPL-2.1-or-later (7z.dll also BSD-3-Clause, BSD-2-Clause and the unRAR restriction)",
+      "windows-x64": {
+        "url": "https://github.com/ip7z/7zip/releases/download/26.06/7z2606-x64.exe",
+        "sha256": "9b697f65ecc2d9b0152f5ee96d72dde522a7827690349d9307935dacf40f42ec",
+        "hashSource": "published",
+        "archive": "7z",
+        "root": "",
+        "size": 1659704,
+        "note": "7-Zip's installer, a 7z self-extracting archive (7-Zip lists it as type 7z at offset 45568): unpacked with 7zr (7zr x), never run. It is what reads nsis and tar.bz2."
+      },
+      "exe": "7z.exe"
+    },
+    "llvm": {
+      "name": "LLVM (clang, ld.lld and llvm-dlltool)",
+      "version": "23.1.6",
+      "homepage": "https://llvm.org",
+      "license": "Apache-2.0 WITH LLVM-exception",
+      "windows-x64": {
+        "url": "https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.6/clang%2Bllvm-23.1.6-x86_64-pc-windows-msvc.tar.xz",
+        "sha256": "16af05919cf36958dfb4ddaa4fc4d9d4ff577f5daeb76bc112ea49cd8ced82b2",
+        "hashSource": "published",
+        "archive": "tar.xz",
+        "root": "clang+llvm-23.1.6-x86_64-pc-windows-msvc",
+        "size": 901284676,
+        "note": "About 4.3 GB unpacked (a 4283111424-byte tar). bin holds clang.exe, ld.lld.exe and llvm-dlltool.exe (the host target's)."
+      },
+      "exe": "bin/clang.exe",
+      "env": "CHIPSHARP_LLVM_BIN",
+      "envPoints": "bin"
+    },
+    "zig": {
+      "name": "Zig (its clang and ld.lld, which have AVR)",
+      "version": "0.17.1",
+      "homepage": "https://ziglang.org",
+      "license": "MIT",
+      "windows-x64": {
+        "url": "https://ziglang.org/download/0.17.1/zig-x86_64-windows-0.17.1.zip",
+        "sha256": "b03f477a1943673e02aca0f570e8030dffd536ce1f45cbc4d3326ec31159562e",
+        "hashSource": "published",
+        "archive": "zip",
+        "root": "zig-x86_64-windows-0.17.1",
+        "size": 100343666
+      },
+      "exe": "zig.exe",
+      "env": "CHIPSHARP_ZIG",
+      "envPoints": "zig.exe"
+    },
+    "esp-clang": {
+      "name": "Espressif's LLVM (esp-clang: clang and ld.lld with Xtensa)",
+      "version": "esp-22.1.4_20260825",
+      "homepage": "https://github.com/espressif/llvm-project",
+      "license": "Apache-2.0 WITH LLVM-exception",
+      "windows-x64": {
+        "url": "https://github.com/espressif/llvm-project/releases/download/esp-22.1.4_20260825/clang-esp-22.1.4_20260825-x86_64-w64-mingw32.tar.xz",
+        "sha256": "c0f6ac1109273f6634ba5d067c993ab4589e94efe2e080b40f60662afa7bf9f9",
+        "hashSource": "published",
+        "archive": "tar.xz",
+        "root": "esp-clang",
+        "size": 455828696,
+        "note": "About 3.0 GB unpacked (a 2998435840-byte tar). Its bin has ld.lld.exe next to clang.exe, which the Xtensa targets need (-fuse-ld=lld): the release's separate lld-esp archive is not needed."
+      },
+      "exe": "bin/clang.exe",
+      "env": "CHIPSHARP_ESP_CLANG",
+      "envPoints": "bin"
+    },
+    "esptool": {
+      "name": "esptool (Espressif's flasher, its standalone build)",
+      "version": "5.7.0",
+      "homepage": "https://github.com/espressif/esptool",
+      "license": "GPL-2.0-or-later",
+      "windows-x64": {
+        "url": "https://github.com/espressif/esptool/releases/download/v5.7.0/esptool-v5.7.0-windows-amd64.zip",
+        "sha256": "c97911246149141eab535b3a6dd5367cd3c16ba17098bce27ac6af780708c9e9",
+        "hashSource": "published",
+        "archive": "zip",
+        "root": "esptool-windows-amd64",
+        "size": 64863105,
+        "note": "Needs no Python: each program is self-contained (esptool.exe, espefuse.exe, espsecure.exe, esp_rfc2217_server.exe)."
+      },
+      "exe": "esptool.exe",
+      "env": "CHIPSHARP_ESPTOOL",
+      "envPoints": "esptool.exe"
+    },
+    "avrdude": {
+      "name": "avrdude",
+      "version": "8.3",
+      "homepage": "https://github.com/avrdudes/avrdude",
+      "license": "GPL-2.0-or-later",
+      "windows-x64": {
+        "url": "https://github.com/avrdudes/avrdude/releases/download/v8.3/avrdude-v8.3-windows-x64.zip",
+        "sha256": "8630c7d8bb9682a1685aaa9ad42550ae1131c9d13528f0d20975368ba615e9b0",
+        "hashSource": "published",
+        "archive": "zip",
+        "root": "",
+        "size": 7657431,
+        "note": "No top folder in the zip: avrdude.exe, avrdude.conf (next to it, where avrdude looks) and avrdude.pdb."
+      },
+      "exe": "avrdude.exe",
+      "env": "CHIPSHARP_AVRDUDE",
+      "envPoints": "avrdude.exe"
+    },
+    "probe-rs": {
+      "name": "probe-rs",
+      "version": "0.32.0",
+      "homepage": "https://probe.rs",
+      "license": "MIT OR Apache-2.0",
+      "windows-x64": {
+        "url": "https://github.com/probe-rs/probe-rs/releases/download/v0.32.0/probe-rs-tools-x86_64-pc-windows-msvc.zip",
+        "sha256": "56fc0564cc23d604b27dc2d57606194159c49f951999f3e47bd2cbffcba64103",
+        "hashSource": "published",
+        "archive": "zip",
+        "root": "",
+        "size": 11502414,
+        "note": "No top folder in the zip: probe-rs.exe, cargo-flash.exe, cargo-embed.exe."
+      },
+      "exe": "probe-rs.exe",
+      "env": "CHIPSHARP_PROBE_RS",
+      "envPoints": "probe-rs.exe"
+    },
+    "wlink": {
+      "name": "wlink (the CH32V003 through a WCH-LinkE)",
+      "version": "0.1.3",
+      "homepage": "https://github.com/ch32-rs/wlink",
+      "license": "MIT OR Apache-2.0",
+      "windows-x64": {
+        "url": "https://github.com/ch32-rs/wlink/releases/download/v0.1.3/wlink-v0.1.3-win-x64.zip",
+        "sha256": "b5a7d34bb64287d6383650dd2e0637c2fa488601783a8e04185a7275f2294c78",
+        "hashSource": "published",
+        "archive": "zip",
+        "root": "wlink-win-x64",
+        "size": 595733
+      },
+      "exe": "wlink.exe",
+      "env": "CHIPSHARP_WLINK",
+      "envPoints": "wlink.exe"
+    },
+    "sdcc": {
+      "name": "SDCC (the Padauk and STM8 chips' C compiler)",
+      "version": "4.6.0",
+      "homepage": "https://sdcc.sourceforge.net",
+      "license": "GPL-2.0-or-later AND GPL-3.0-or-later",
+      "windows-x64": {
+        "url": "https://downloads.sourceforge.net/project/sdcc/sdcc-win64/4.6.0/sdcc-4.6.0-x64-setup.exe",
+        "sha256": "0a165e155a052fcf7c29ea703ee77d5a8eb578eba58279e79e885618dc4b2e1a",
+        "hashSource": "published",
+        "archive": "nsis",
+        "root": "",
+        "size": 9949266,
+        "exclude": ["$PLUGINSDIR", "uninstall.exe", "non-free"],
+        "note": "An NSIS installer (NSIS-3 Unicode): unpacked with 7-Zip (the tool 7zip), never run; this installer once replaced a user's whole PATH. Left out: the installer's own $PLUGINSDIR and uninstall.exe, and non-free (Microchip's PIC headers and libraries, under a non-free licence; ChipSharp uses the stm8 and pdk14 ports). The URL redirects to a SourceForge mirror, over https. The hash is the one SourceForge shows for the file on SDCC's files page (with its md5 and sha1)."
+      },
+      "exe": "bin/sdcc.exe",
+      "env": "CHIPSHARP_SDCC",
+      "envPoints": "bin"
+    },
+    "micronucleus": {
+      "name": "micronucleus (the Digispark's bootloader, through USB)",
+      "version": "2.6",
+      "homepage": "https://github.com/micronucleus/micronucleus",
+      "license": "GPL-2.0-only OR GPL-3.0-only",
+      "windows-x64": {
+        "url": "https://github.com/micronucleus/micronucleus/releases/download/v2.6/micronucleus-cli-master-882e7b4a-x86_64-MINGW64_NT-10.0-17763.zip",
+        "sha256": "96dbf48e786dac7236516347e06beb8c36c754443afdcba782084f203a7b67d8",
+        "hashSource": "pinned",
+        "archive": "zip",
+        "root": "micronucleus-cli-master-882e7b4a",
+        "size": 261374,
+        "note": "Pinned: the release publishes no checksum and the GitHub API gives this 2021 asset no digest. Downloaded on 2026-12-06 from this URL; its size is the one the release API gives; it holds micronucleus.exe, libusb0.dll and BUILD_INFO (built 2021-11-04 from master 882e7b4a); the program calls itself micronucleus-cli 2.5; not signed. The Digispark's bootloader needs the libusb-win32 driver, which setup does not install."
+      },
+      "exe": "micronucleus.exe",
+      "env": "CHIPSHARP_MICRONUCLEUS",
+      "envPoints": "micronucleus.exe"
+    },
+    "stm8flash": {
+      "name": "stm8flash (STM8 through an ST-LINK; the sduino core's Windows build)",
+      "version": "2019.02.05",
+      "homepage": "https://github.com/vdudouyt/stm8flash",
+      "license": "GPL-2.0-or-later",
+      "windows-x64": {
+        "url": "https://github.com/tenbaht/sduino/releases/download/v0.5/sduino-tools_mingw32-2019.02.05.tar.bz2",
+        "sha256": "35d76fb968ac7998ec798502be597d7b234ceddb5c2bcb439d8f24711bd34064",
+        "hashSource": "published",
+        "archive": "tar.bz2",
+        "root": "tools/win",
+        "size": 418464,
+        "note": "stm8flash publishes no binaries; this is the build the sduino core installs through the Arduino IDE (its STM8Tools 2019.02.05 for i686-mingw32), and the hash is the one sduino's package index gives. stm8flash 1.1 (20170616), a 32-bit program, with its libusb-1.0.dll (LGPL-2.1-or-later); tools/win also holds stm8gal.exe and busybox.exe. The ST-LINK needs the WinUSB driver, which setup does not install."
+      },
+      "exe": "stm8flash.exe",
+      "env": "CHIPSHARP_STM8FLASH",
+      "envPoints": "stm8flash.exe"
+    },
+    "easypdkprog": {
+      "name": "easypdkprog (Padauk chips through the Easy PDK programmer)",
+      "version": "1.3",
+      "homepage": "https://free-pdk.github.io",
+      "license": "GPL-3.0-or-later",
+      "windows-x64": {
+        "url": "https://github.com/free-pdk/easy-pdk-programmer-software/releases/download/1.3/EASYPDKPROG_WIN_20200713_1.3.zip",
+        "sha256": "d907384d08152fe452cc65f51a0c2751d39f3e3a832632bfadacc8fd349be840",
+        "hashSource": "pinned",
+        "archive": "zip",
+        "root": "EASYPDKPROG",
+        "size": 128163,
+        "note": "Pinned: the release publishes no checksum and the GitHub API gives this 2020 asset no digest. Downloaded on 2026-12-06 from this URL; its size is the one the release API gives; it holds easypdkprog.exe (which calls itself easypdkprog 1.3), the programmer's firmware, examples and the STM32 virtual COM port driver's .inf; not signed. Not tried on a board: there is no PFS154 board here."
+      },
+      "exe": "easypdkprog.exe",
+      "env": "CHIPSHARP_EASYPDKPROG",
+      "envPoints": "easypdkprog.exe"
+    },
+    "node": {
+      "name": "Node.js (the repository's simulators)",
+      "version": "24.23.0",
+      "homepage": "https://nodejs.org",
+      "license": "MIT",
+      "optional": true,
+      "windows-x64": {
+        "url": "https://nodejs.org/dist/v24.23.0/node-v24.23.0-win-x64.zip",
+        "sha256": "7f8cb5585b380e593928948c25f94dedea987f5f5a8d51fbbf3b2a1511cc8772",
+        "hashSource": "published",
+        "archive": "zip",
+        "root": "node-v24.23.0-win-x64",
+        "size": 37837704,
+        "note": "Only for the simulators in tools/avr-sim, tools/rp2040-sim and tools/rp2350-sim (npm ci once in each). The tests find node on the PATH only: no variable."
+      },
+      "exe": "node.exe"
+    },
+    "esp-qemu": {
+      "name": "Espressif's QEMU (qemu-system-xtensa and qemu-system-riscv32, with the chips' ROMs)",
+      "version": "esp-develop-9.2.2-20261109",
+      "homepage": "https://github.com/espressif/qemu",
+      "license": "GPL-2.0-only",
+      "optional": true,
+      "windows-x64": {
+        "url": "https://github.com/espressif/qemu/releases/download/esp-develop-9.2.2-20261109/qemu-xtensa-softmmu-esp_develop_9.2.2_20261109-x86_64-w64-mingw32.tar.xz",
+        "sha256": "1ffa852b5f80ac6d51cdfac463658323c27a22b94c0d7e74b58065b00b2bf25f",
+        "hashSource": "published",
+        "archive": "tar.xz",
+        "root": "qemu",
+        "size": 36362200,
+        "also": [
+          {
+            "url": "https://github.com/espressif/qemu/releases/download/esp-develop-9.2.2-20261109/qemu-riscv32-softmmu-esp_develop_9.2.2_20261109-x86_64-w64-mingw32.tar.xz",
+            "sha256": "2ad104a99f4db4ec16faf016910562738522b0b63d9ab485358e8f6f95604708",
+            "hashSource": "published",
+            "archive": "tar.xz",
+            "root": "qemu",
+            "size": 39817984,
+            "note": "bin/qemu-system-riscv32.exe, for the ESP32-C3 and ESP32-C6 tests; its share/qemu has the same ROM files as the xtensa archive's."
+          }
+        ],
+        "note": "Two archives, one folder: the tests take qemu-system-riscv32 from the folder CHIPSHARP_ESP_QEMU names (or the one the program it names is in), and each program its ROMs from share/qemu next to bin."
+      },
+      "exe": "bin/qemu-system-xtensa.exe",
+      "env": "CHIPSHARP_ESP_QEMU",
+      "envPoints": "bin"
+    },
+    "renode": {
+      "name": "Renode (the ARMv7-M boards' emulator)",
+      "version": "1.17.1",
+      "homepage": "https://renode.io",
+      "license": "MIT",
+      "optional": true,
+      "windows-x64": {
+        "url": "https://github.com/renode/renode/releases/download/v1.17.1/renode-1.17.1.windows-portable.zip",
+        "sha256": "226e7f984e9532847733ef3befe11063a225991e6ad7e7c1423d1f59edf2e744",
+        "hashSource": "published",
+        "archive": "zip",
+        "root": "renode_1.17.1-portable",
+        "size": 116693370,
+        "note": "The portable release, not the setup.exe: renode.exe with its own .NET runtime, libraries and platforms (platforms/cpus/*.repl) in the same folder."
+      },
+      "exe": "renode.exe",
+      "env": "CHIPSHARP_RENODE",
+      "envPoints": "renode.exe"
+    }
+  }
+}
