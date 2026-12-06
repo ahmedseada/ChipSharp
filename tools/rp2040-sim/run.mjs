@@ -16,6 +16,7 @@
 //                                              [--flash-file <file to keep the flash in>]
 //                                              [--adc <pin|temp>=<volts>V|<celsius>C|<reading>[@<...>ms]]...
 //                                              [--i2c <bus>:<address>=<device>]... [--spi <bus>=<device>[@<pin>]]...
+//                                              [--pin <pin>=<device>]...
 //                                              [--profile <file> [--profile-from <address>] [--profile-waits <file>]]
 //
 // --input drives a pin from outside, as a button or another chip would; the program reads it with Pin.Read, and
@@ -38,6 +39,14 @@
 // sensor with its magnet at a raw angle (or @none, @weak, @strong), --spi 0=w25q32@17=flash.bin a W25Q32 flash with
 // its chip select on GPIO 17, its bytes from the file and back to it at the end (w25q16 to w25q128; the file is
 // optional). An I2C address without a device does not answer.
+//
+// --pin puts a simulated device on a pin, which watches the pin's edges with their times: --pin 16=ws2812 a chain of
+// WS2812B LEDs whose DIN is GPIO 16 (ws2812-classic: earlier WS2812Bs; sk6812rgbw: RGBW ones), which a program drives
+// with ChipSharp.Hardware's Bitstream on PIO (devices/ws2812-pin.mjs: the colours of each frame, and any bit outside
+// the datasheets' times). The pin's highs and lows go to the device instead of being printed.
+//
+// PIO: rp2040js runs PIO's state machines outside the simulated time and without their clock dividers; this script runs
+// them itself, cycle by cycle of clk_sys, on rp2040js's own state machines (pio.mjs says how).
 //
 // --send-file is --send with the bytes of a file, e.g. --send-file 0=upload.bin@100ms: binary, as the live loader's
 // frames are (chipsharp run --live's upload), which a command line could not hold. --flash-file keeps the flash in a
@@ -89,6 +98,7 @@
 //     [    3.000 ms] SPI0 74HC595 Q3 high        an output of a device on an SPI bus changed
 //     [   58.230 ms] LCD 0x27: |count 12        |  a row of an LCD (each row a line), when what it shows changes and
 //                                                settles; also "LCD 0x27 backlight on" (devices/lcd1602.mjs)
+//     [    0.420 ms] WS2812 GPIO16 ff0000 0000ff  the LEDs of a --pin chain, after a frame (devices/ws2812-pin.mjs)
 //     [ 1000.000 ms] stopped: <why>              the last line
 //
 // Exit code: 0 when the program ran (to its end or for the whole time), 1 when the image is not valid, 2 for
@@ -98,6 +108,8 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { ConsoleLogger, GPIOPinState, LogLevel, RP2040 } from 'rp2040js';
 import { attachBuses, parseBusOption, USAGE as BUS_USAGE } from './devices/buses.mjs';
+import { parsePinOption, PIN_USAGE, Ws2812PinChain } from './devices/ws2812-pin.mjs';
+import { createPio } from './pio.mjs';
 import { createProfile, parseProfileOption, PROFILE_OPTIONS } from './profile.mjs';
 
 const UF2_MAGIC_START0 = 0x0a324655;
@@ -121,7 +133,7 @@ const PIN_STATES = {
 function usage(message) {
   console.error(`run.mjs: ${message}`);
   console.error('Usage: node run.mjs <image.uf2> [--ms <simulated milliseconds>] [--uart0 <output file>] ' +
-    `[--input <pin>=<high|low>[@<milliseconds>ms]]... ${BUS_USAGE} ` +
+    `[--input <pin>=<high|low>[@<milliseconds>ms]]... ${BUS_USAGE} ${PIN_USAGE} ` +
     '[--send <uart>=<text>[@<milliseconds>ms]]... [--send-file <uart>=<file>[@<milliseconds>ms]]... [--flash-file <file>] [--adc <pin|temp>=<volts>V|<celsius>C|<reading>[@<milliseconds>ms]]...');
   process.exit(2);
 }
@@ -133,7 +145,7 @@ function fail(message) {
 
 function parseArguments(args) {
   const options = {
-    image: null, ms: 1000, uart0: null, flashFile: null, inputs: [], buses: [], sends: [], adc: [], profile: null,
+    image: null, ms: 1000, uart0: null, flashFile: null, inputs: [], buses: [], sends: [], adc: [], pins: [], profile: null,
     profileFrom: null, profileWaits: null,
   };
   for (let i = 0; i < args.length; i++) {
@@ -178,6 +190,14 @@ function parseArguments(args) {
       }
 
       options.buses.push(device);
+    } else if (arg === '--pin') {
+      // a simulated device on a pin (devices/ws2812-pin.mjs)
+      const device = parsePinOption(args[++i], 30);
+      if (device.error !== undefined) {
+        usage(device.error);
+      }
+
+      options.pins.push(device);
     } else if (arg.startsWith('--')) {
       usage(`unknown option '${arg}'.`);
     } else if (options.image === null) {
@@ -566,6 +586,8 @@ if (options.flashFile !== null && existsSync(options.flashFile)) {
 }
 
 const blocks = loadUf2(options.image, mcu.flash);
+// the PIOs, run in simulated time (pio.mjs)
+const pio = createPio(mcu);
 
 const boot2 = mcu.flash.subarray(0, BOOT2_SIZE);
 const expected = new DataView(boot2.buffer, boot2.byteOffset + 252, 4).getUint32(0, true);
@@ -578,6 +600,9 @@ if (actual !== expected) {
 console.log(`booting ${options.image} (${blocks} UF2 blocks), running ${options.ms} ms of simulated time`);
 
 const { clock, core } = mcu;
+// the devices on pins (--pin): each takes its pin's highs and lows, which are not printed
+const pinDevices = new Map(options.pins.map(({ pin, device }) =>
+  [pin, new Ws2812PinChain(device, pin, clock, (text) => console.log(`${milliseconds(clock.nanos)} ${text}`))]));
 // the pins an --input drives (from its time on): the others follow their pad's pull, as the chip's pads do (a pin with
 // a pull-up and nothing attached reads high, with a pull-down or none low; rp2040js leaves an undriven input low)
 const driven = new Set();
@@ -590,6 +615,11 @@ mcu.gpio.forEach((pin, index) => {
 
     if (pwmEdge(index, state)) {
       return; // a PWM output: measured below, not printed edge by edge
+    }
+
+    if (pinDevices.has(index) && (state === GPIOPinState.High || state === GPIOPinState.Low)) {
+      pinDevices.get(index).level(state === GPIOPinState.High);
+      return; // a device's pin: its edges are the device's
     }
 
     console.log(`${milliseconds(clock.nanos)} GPIO${index} ${PIN_STATES[state] ?? `state ${state}`}`);
@@ -657,8 +687,16 @@ const profile = options.profile === null ? null : createProfile(options.profileF
 const end = options.ms * 1e6;
 let reason = `${options.ms} ms of simulated time have passed`;
 let exitCode = 0;
+const cycleNanos = 1e9 / mcu.clkSys;
 while (clock.nanos < end) {
-  if (core.waiting) {
+  if (core.waiting && pio.busy()) {
+    // asleep while a PIO has bits to send: its cycles until the next alarm (or the end), or until it rests
+    const until = Math.min(clock.nextAlarm === null ? end : clock.nanos + clock.nanosToNextAlarm, end);
+    do {
+      pio.cycle();
+      clock.tick(cycleNanos);
+    } while (clock.nanos < until && core.waiting && pio.busy());
+  } else if (core.waiting) {
     if (clock.nextAlarm === null) {
       if (core.IPSR === 0) {
         reason = 'the program has finished: the core sleeps and nothing is scheduled to wake it';
@@ -681,7 +719,15 @@ while (clock.nanos < end) {
       const entered = profile === null ? 0 : core.SP;
       const cycles = core.executeInstruction();
       profile?.executed(pc, cycles, core.SP, nanos, entered);
-      clock.tick((cycles * 1e9) / mcu.clkSys);
+      if (pio.busy()) {
+        // a PIO with bits to send: cycle by cycle, so each edge has its cycle's time
+        for (let cycle = 0; cycle < cycles; cycle++) {
+          pio.cycle();
+          clock.tick(cycleNanos);
+        }
+      } else {
+        clock.tick((cycles * 1e9) / mcu.clkSys);
+      }
     } catch (e) {
       reason = `the simulator stopped at pc ${hex(pc)}: ${e.message}`;
       exitCode = 3;
@@ -710,8 +756,9 @@ while (clock.nanos < end) {
   }
 }
 
-// what the devices have not printed yet (an LCD that has not settled)
+// what the devices have not printed yet (an LCD that has not settled, a frame of LEDs)
 finishBuses();
+pinDevices.forEach((device) => device.finish());
 
 if (uartLine.length > 0) {
   console.log(`${milliseconds(clock.nanos)} UART0: ${Buffer.from(uartLine).toString('latin1')} (no line ending)`);

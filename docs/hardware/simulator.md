@@ -49,3 +49,48 @@ period differs from the one before, rather than edge by edge:
 [    2.033 ms] GPIO15 PWM 1000.00 Hz, duty 25.00% (250.00 us high)
 [  302.532 ms] GPIO15 PWM steady low
 ```
+
+## Pins in the simulator
+
+`--pin <pin>=<device>` puts a device on a pin, in both `tools/rp2040-sim/run.mjs` and `tools/rp2350-sim/run.mjs`
+(`tools/rp2040-sim/devices/ws2812-pin.mjs`): it watches the pin's edges with their simulated times, and the pin's highs
+and lows go to it instead of being printed. The devices are chains of LEDs on a [bit stream](bitstream.md), which a
+program drives with `Bitstream` or `Ws2812Pin` on PIO:
+
+| Option | Device |
+|---|---|
+| `--pin 16=ws2812` | WS2812B LEDs, 24 bits each (green, red, blue), held to the WS2812B-V5's table and the SK6812's |
+| `--pin 4=ws2812-classic` | The earlier WS2812B's, held to its table (a 1's low 600 ns at most) |
+| `--pin 3=sk6812rgbw` | SK6812RGBW LEDs, 32 bits each (red, green, blue, white) |
+
+A bit is read by its high, as the LED does (longer than the middle between the longest 0 and the shortest 1: a 1); a
+low longer than the table's reset ends the frame, and the colours of the LEDs, the first first, are a line. With each
+frame whose bits differ from the frame before's, a line gives their highs and lows (each low but the last, the reset's),
+and a bit outside a table is a line once a shape and table. The RP2350-Zero's example, `--pin 16=ws2812`:
+
+```
+[     0.687 ms] WS2812 GPIO16 bits: 0 is 320/960 ns, 1 is 640/640 ns
+[     0.687 ms] WS2812 GPIO16 200000
+[   501.023 ms] WS2812 GPIO16 202000
+```
+
+and a Pico's bit stream at 200, 1100 and 2000 ns (`Bitstream.Open(7, 200, 1100, 2000, 300_000)`), outside both tables:
+
+```
+[     0.377 ms] WS2812 GPIO7 a 1 is high 1088 ns: a WS2812B-V5 wants high 580 to 1000 ns
+[     0.377 ms] WS2812 GPIO7 a 1 is high 1088 ns: a SK6812 wants high 450 to 750 ns
+[     0.378 ms] WS2812 GPIO7 a 1 is low 896 ns: a SK6812 wants low 450 to 750 ns
+[     0.384 ms] WS2812 GPIO7 a 0 is high 192 ns: a WS2812B-V5 wants high 220 to 380 ns
+[     0.386 ms] WS2812 GPIO7 a 0 is low 1792 ns: a WS2812B-V5 wants low 580 to 1000 ns
+[     0.386 ms] WS2812 GPIO7 a 0 is low 1792 ns: a SK6812 wants low 750 to 1050 ns
+[     0.702 ms] WS2812 GPIO7 bits: 0 is 192/1792 ns, 1 is 1088/896 ns
+[     0.702 ms] WS2812 GPIO7 00f0ff
+```
+
+PIO in time to the cycle: rp2040js (1.4.1) models PIO's instructions, FIFOs, side-set and pins, but runs its state
+machines from `setTimeout`, outside the simulated time, one instruction a step whatever its delay, without their
+clock dividers; `tools/rp2040-sim/pio.mjs` runs them instead on rp2040js's own state machines, cycle by cycle of
+clk_sys through each divider, an instruction's delay after it (after its stall when it stalls), while one has bits to
+send. rp2350js (at its pinned commit) steps its own state machines with their dividers and delays; while one has bits to
+send, `tools/rp2350-sim/run.mjs` has it step one cycle at a time, so that each edge has its cycle's time, and keeps it
+stepping while the core sleeps. A PIO at rest (stalled on an empty TX FIFO) costs a run nothing.
