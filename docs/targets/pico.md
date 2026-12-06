@@ -1,0 +1,152 @@
+# Raspberry Pi Pico and Pico W (RP2040)
+
+Milestones M1 to M3 (done; M1 in the simulator) are Raspberry Pi's RP2040 on the Raspberry Pi Pico (`pico`) and the
+Pico W (`pico-w`): two Cortex-M0+ cores (ARMv6-M), 125 MHz, 2 MB of flash and 264 KB of RAM, a heap of 224 KB. It is
+built through the `llvm` code generator (triple `thumbv6m-none-eabi`, CPU `cortex-m0plus`; clang and ld.lld), with the
+chip's facts as data (`targets/chip/rp2040.json`, `targets/board/pico.json`, `targets/board/pico-w.json`) and its
+registers by hand in its runtime, from the RP2040 datasheet (`src/ChipSharp.Runtime.Rp2040`; the chip's file names
+Raspberry Pi's SVD, `chips/svd/RP2040.svd`). On it run the whole language, with the heap and the garbage collector; the
+console on UART0, 2 serial ports, 4 analog inputs, 16 PWM outputs, 2 I2C and 2 SPI buses; and the interpreter, with
+live upload. The Pico W is like the Pico, but its LED is wired to the Wi-Fi chip (CYW43), not a GPIO. What the chip
+does not do is in [The RP2040 limits](#the-rp2040-limits).
+
+The first program on a Pico, from `dotnet new console` to the board, is the README's quick start:
+[The same program, on a Pico](../../README.md#the-same-program-on-a-pico) and [Run it](../../README.md#run-it).
+
+```powershell
+cd examples\pico-blink
+dotnet build -c Release
+chipsharp build bin\Release\net10.0\PicoBlink.dll -t pico      # chipsharp-output\pico\PicoBlink.uf2
+chipsharp flash bin\Release\net10.0\PicoBlink.dll -t pico      # builds, then copies the .uf2 to the RPI-RP2 drive
+node ..\..\tools\rp2040-sim\run.mjs chipsharp-output\pico\PicoBlink.uf2 --ms 3000   # or run it in the simulator
+```
+
+`chipsharp build` prints what the program takes; for the README's `Hello`:
+
+```
+...\chipsharp-output\pico\Hello.uf2
+flash 2.0 KB of 2048 KB (0.1%), RAM 16 bytes of 264 KB (stack 8 KB reserved)
+```
+
+## What the chip has
+
+| | Raspberry Pi Pico (`pico`), Pico W (`pico-w`) |
+|---|---|
+| The program's core | A Cortex-M0+ (ARMv6-M): a 32-bit multiply (`muls`), no divide instruction, no FPU, so float math calls compiler-rt's routines. The boot ROM's fast float routines are not used: they treat subnormal numbers as zero, so results would differ from .NET's |
+| CPU clock | 125 MHz: the start-up runs the system PLL from the 12 MHz crystal (clk_sys = clk_peri = 125 MHz, clk_ref = 12 MHz), as pico-sdk's `clocks_init` does |
+| Memory for the program | 2 MB of flash at 0x10000000 (an external chip on the board); 264 KB of RAM at 0x20000000. boot2, a 256-byte second-stage bootloader (`boot2_w25q080.bin`), fills the first 256 bytes of flash, so the vector table lands at 0x10000100, where boot2 jumps |
+| Heap, stack | 224 KB of heap, 8 KB of stack, 32 KB left for the static fields; a program that makes no object gets no heap at all |
+| Flash, the image | A UF2 file (family 0xe48bff56), copied to the `RPI-RP2` drive the boot ROM shows when BOOTSEL is held at power-up |
+| USB, the console | The Pico's own USB port does not carry the console: it is UART0 at 115200 baud, GPIO 0 (TX) and GPIO 1 (RX), through a 3.3 V USB-to-serial adapter |
+| Time | The timer's 64-bit count of microseconds: the clock; its alarm 0 the delays', its alarm 1 the timer event's |
+| Pins a program has | GPIO 0-29; `Pin` ignores any other number ([The RP2040's pins](#the-rp2040s-pins)) |
+| Serial ports | Two: UART0 (TX GPIO 0, 12, 16 or 28; RX 1, 13, 17 or 29) and UART1 (TX 4, 8, 20 or 24; RX 5, 9, 21 or 25), 120 to 7,812,500 baud |
+| I2C | Two: I2C0 (SDA GPIO 0, 4, 8, ..., 28; SCL the pin after each) and I2C1 (SDA 2, 6, 10, ..., 26; SCL the pin after), with the chip's pull-ups on: 2 kHz to 1 MHz |
+| SPI | Two: SPI0 (SCK 2, 6, 18 or 22; TX 3, 7, 19 or 23; RX 0, 4, 16 or 20) and SPI1 (SCK 10, 14 or 26; TX 11, 15 or 27; RX 8, 12, 24 or 28): 2 kHz to 62.5 MHz |
+| Analog inputs | Four, GPIO 26-29 (29 measures a third of VSYS): 0 to 4095 for 0 to 3.3 V; the temperature sensor, not calibrated (a few degrees off) |
+| PWM | 16 outputs, on every GPIO: 8 slices of 2 (GPIO n and n + 16 are the same output), one frequency a slice, 8 Hz to 62.5 MHz |
+| The board's LED | The Pico's on GPIO 25; the Pico W's is wired to the Wi-Fi chip (CYW43), not a GPIO (`"LED": "cyw43:0"`) |
+| Wi-Fi | The Pico has none. The Pico W has Infineon's CYW43439 (802.11n, 2.4 GHz) beside the RP2040, on its own SPI (GPIO 23, 24, 25 and 29), which ChipSharp does not drive yet ([Wi-Fi](../hardware/wifi.md)) |
+| Wokwi's part | The Raspberry Pi Pico: a new Raspberry Pi Pico project ([Run it](../../README.md#run-it)) |
+
+## Setting up for the RP2040
+
+| What | Why, and where |
+|---|---|
+| LLVM (clang and ld.lld) | The `llvm` code generator's toolchain; where ChipSharp finds it is in the README's [What you need](../../README.md#what-you-need) |
+| Nothing to flash with | `chipsharp flash` copies the `.uf2` to the Pico's `RPI-RP2` drive (or the one `--port E:\` gives) |
+| A 3.3 V USB-to-serial adapter | For the console: its RX to GPIO 0, GND to GND, at 115200 baud |
+| [Node.js](https://nodejs.org) 18 or later | Only for the simulator: `cd tools\rp2040-sim; npm ci`, once |
+
+## Build, simulate and flash
+
+- **Build.** `chipsharp build -t pico` writes `chipsharp-output\pico\<Name>.uf2` and prints what the program takes of
+  the flash and the RAM ([The same program, on a Pico](../../README.md#the-same-program-on-a-pico)).
+- **In the simulator.** `node tools\rp2040-sim\run.mjs <Name>.uf2 --ms 3000` runs it in rp2040js; the README's
+  [Run it](../../README.md#run-it) has what it prints and its options for the pins and the serial ports, and
+  [Hardware in the simulators](../hardware/simulator.md) its devices on the buses (`--i2c`, `--spi`), its serial ports,
+  analog inputs and PWM.
+- **In Wokwi.** A Raspberry Pi Pico project, an example's `diagram.json` and the `.uf2`: the README's
+  [Run it](../../README.md#run-it).
+- **On a board.** `chipsharp flash <Name>.dll -t pico` builds the program and copies the `.uf2` to the `RPI-RP2` drive
+  the Pico shows when BOOTSEL is held while it is plugged into USB: the README's [Run it](../../README.md#run-it).
+
+## The RP2040's pins
+
+`Pin`, `Adc`, `Pwm`, `I2c`, `Spi` and `Uart` take GPIO numbers, 0-29; `Pin` ignores any other number.
+`chipsharp check -t pico` holds the pins a program gives as constants to the chip's `"pinFunctions"`, `"i2c"` and
+`"spi"`, and names a pin a peripheral cannot use: `GPIO 6 cannot be UART1's TX on the target 'pico': ...` (see
+[Hardware](../hardware/index.md)).
+
+| Pin | On the board | Besides `Pin` (input, output, `Watch`) |
+|---|---|---|
+| 0, 1 | GP0, GP1 | UART0's TX and RX: the console; I2C0 SDA, SCL; SPI0 RX (0) |
+| 2-7 | GP2-GP7 | I2C1 and I2C0 by pairs; SPI0 (SCK 2 and 6, TX 3 and 7, RX 4); UART1 TX 4, RX 5 |
+| 8-15 | GP8-GP15 | SPI1 (RX 8 and 12, SCK 10 and 14, TX 11 and 15); UART1 TX 8, RX 9; UART0 TX 12, RX 13; I2C by pairs |
+| 16-22 | GP16-GP22 | SPI0 (RX 16 and 20, SCK 18 and 22, TX 19); UART0 TX 16, RX 17; UART1 TX 20, RX 21; I2C by pairs |
+| 23, 24 | on the Pico W, the CYW43439's SPI | SPI0 TX 23; SPI1 RX 24; UART1 TX 24; I2C1 SCL 23, I2C0 SDA 24 |
+| 25 | the Pico's LED; on the Pico W, the CYW43439's SPI | UART1 RX 25; I2C0 SCL 25 |
+| 26-28 | GP26-GP28 | analog inputs; I2C1 SDA 26, SCL 27; I2C0 SDA 28; SPI1 SCK 26, TX 27, RX 28; UART0 TX 28 |
+| 29 | a third of VSYS, an analog input; on the Pico W, the CYW43439's SPI | I2C0 SCL 29; UART0 RX 29 |
+
+Every GPIO is a PWM output: GPIO 2n and 2n + 1 are slice n's, and from GPIO 16 on the slices come round again (see
+[PWM outputs](../hardware/pwm.md)).
+
+## The console
+
+`Console.Write` and `Console.WriteLine` go to UART0 (GPIO 0, 115200 baud), and `Console.Read` and `Console.ReadLine`
+read UART0 (GPIO 1, 115200 baud): 8N1, set up on the first write. The Pico's own USB port does not carry it: a 3.3 V
+USB-to-serial adapter does (the README's [Run it](../../README.md#run-it)). A failure prints the message .NET prints
+there, then the program stops at a breakpoint (see [What C# compiles today](../language/what-compiles.md)).
+
+## The RP2040's runtime
+
+`src/ChipSharp.Runtime.Rp2040`, on `src/ChipSharp.Runtime.ArmV6M` (the runtimes `rp2040` and `armv6m`). Register
+addresses and bits are from the RP2040 datasheet; the clock set-up follows pico-sdk's `clocks_init`.
+
+- **The start-up.** boot2, the Pico SDK's, in the first 256 bytes of flash; then the crystal, the system PLL (125 MHz),
+  the watchdog's tick generator (the timer counts microseconds), and GPIO and the timer out of reset.
+- **The clock.** The timer's 64-bit count of microseconds: `DateTime.Now`, `Clock.Start`, `Stopwatch`,
+  `Environment.TickCount`; the delays sleep on its alarm 0 (TIMER_IRQ_0, IRQ 0).
+- **The events.** The timer event on alarm 1 (TIMER_IRQ_1, IRQ 1); the pin event on IO_IRQ_BANK0 (IRQ 13), GPIO 0-29's
+  edges; the uart event on IRQ 26, which has no peripheral (a "user IRQ"): the UARTs' own interrupts (20 and 21), which
+  fill the receive buffers, make it pending.
+- **The buses.** Two I2C controllers (GPIO function 3) and two SPI controllers (GPIO function 1).
+- **The analog inputs and PWM.** The ADC on GPIO 26-29 and the temperature sensor, a reading 2 microseconds with
+  interrupts off; PWM on 8 slices of 2. `Interrupts.Off` is PRIMASK (`cpsid i`), `Pin.PulseIn` SIO's input and the
+  timer's microseconds (see [Interrupts off, open-drain lines and pulses](../hardware/interrupts-open-drain-pulses.md)).
+
+## What runs on the RP2040
+
+The whole language, with the heap and the garbage collector (see [What C# compiles today](../language/what-compiles.md)).
+Every sample prints exactly what .NET prints, on the PC and on a simulated Pico: the tests run each one on both and
+compare (see [Samples and examples](../tools/samples-and-examples.md) and [Tests](../contributing/tests.md)). The
+interpreter runs every sample too, and live upload (`chipsharp run --live`) runs on the Pico, in rp2040js (see
+[Interpreter mode](../tools/interpreter-mode.md)).
+
+## Examples for the RP2040
+
+The Pico's examples (`examples/pico-*`), what each does and what it takes of the flash and RAM, are listed in
+[Samples and examples](../tools/samples-and-examples.md). `pico-sd-log` has a README with its wiring:
+[examples/pico-sd-log](../../examples/pico-sd-log/README.md).
+
+## The RP2040 in rp2040js
+
+`tools/rp2040-sim/run.mjs` runs a `.uf2` in rp2040js, in Node.js: see the README's [Run it](../../README.md#run-it), and
+[Hardware in the simulators](../hardware/simulator.md) for its devices on the buses, serial ports, analog inputs and PWM.
+rp2040js 1.4.1 has one known fault, the overflow flag of `SBCS` (see [Tests](../contributing/tests.md)); how it times
+interrupts and pulses is in [Interrupts off, open-drain lines and pulses](../hardware/interrupts-open-drain-pulses.md).
+
+## The RP2040 limits
+
+What the RP2040 does not do. A limit a program can reach is refused by `chipsharp check` or the build before the
+program runs, unless the row says otherwise.
+
+| What | Where it stands |
+|---|---|
+| The heap | 224 KB of the 264 KB of RAM |
+| The flash | 2 MB, the board's; boot2 has the first 256 bytes |
+| Wi-Fi | The Pico W's CYW43439 is not driven yet: `chipsharp check` refuses `ChipSharp.Hardware.Wifi`, saying so. Planned: through the CYW43 driver of the Pico SDK (see [Wi-Fi](../hardware/wifi.md)) |
+| The temperature sensor | Not calibrated: a few degrees off (not refused) |
+| The boot ROM's float routines | Not used: they treat subnormal numbers as zero (compiler-rt's exact ones instead) |
+| **A real board** | M1, blinking the Pico's LED, is done in the simulator (see the [Roadmap](../contributing/roadmap.md)) |
