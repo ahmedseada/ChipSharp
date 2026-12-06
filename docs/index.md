@@ -73,6 +73,8 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 ## Tools
 
 - [The chipsharp command](tools/chipsharp-command.md)
+- [Setting up the tools: `chipsharp setup`](tools/setup.md): a new PC in three steps, the options, `--check`, where the tools go, how each download is checked, the drivers it does not install, what each board needs and downloads, and how ChipSharp finds a tool (your own copies first)
+- [The tools `chipsharp setup` installs](tools/setup-tools.md): each tool's version, download and SHA-256, where each hash comes from, the list's format, and how to update an entry
 - [Interpreter mode (experimental)](tools/interpreter-mode.md)
 - [Samples and examples](tools/samples-and-examples.md)
 

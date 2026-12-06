@@ -12,6 +12,9 @@ A program that makes objects is refused, place by place (see [What runs on the U
 
 ## Setting up for the Uno
 
+From ChipSharp 0.2.0, `chipsharp setup -t uno` installs Zig and avrdude, and with `--with-emulators` Node.js:
+[Setting up the tools](../tools/setup.md).
+
 | What | Why, and where |
 |---|---|
 | [Zig](https://ziglang.org/download/) 0.17 or later | LLVM's release builds for Windows have no AVR code generator, so the target's toolchain, `zig`, runs the clang and ld.lld inside Zig (its LLVM 22 has one). Download the Windows zip and unpack it anywhere, e.g. `D:\Tools\zig`. ChipSharp finds `zig.exe` through `CHIPSHARP_ZIG` (the file or its folder), then `D:\Tools\zig\zig.exe`, then the PATH. The tests that need it are skipped, saying why, without it |

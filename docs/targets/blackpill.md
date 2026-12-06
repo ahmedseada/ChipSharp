@@ -55,6 +55,9 @@ flash 2.8 KB of 512 KB (0.5%), SRAM 56 bytes of 128 KB (stack 8 KB reserved)
 
 ## Setting up for the Black Pill
 
+From ChipSharp 0.2.0, `chipsharp setup -t blackpill-f411` installs LLVM and probe-rs, and with `--with-emulators`
+Renode: [Setting up the tools](../tools/setup.md).
+
 | What | Why, and where |
 |---|---|
 | LLVM (clang and ld.lld, 23.1) | The `llvm` code generator's toolchain, the Pico's and the Blue Pill's too; its Arm target builds the Cortex-M4 and its FPU |

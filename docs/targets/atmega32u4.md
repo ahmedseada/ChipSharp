@@ -45,6 +45,9 @@ flash 3.3 KB of 28 KB (11.9%), RAM 30 bytes of 2.5 KB (stack 512 bytes reserved)
 
 ## Setting up for the ATmega32U4
 
+From ChipSharp 0.2.0, `chipsharp setup -t promicro` installs Zig and avrdude, and with `--with-emulators` Node.js:
+[Setting up the tools](../tools/setup.md).
+
 | What | Why, and where |
 |---|---|
 | Zig 0.17 or later | the AVR code generator, as for the Uno (`CHIPSHARP_ZIG`, `D:\Tools\zig\zig.exe`, the PATH) |

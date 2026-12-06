@@ -53,6 +53,9 @@ code's bytes too). The two boards, from their target files (`targets/chip/esp32.
 
 ## Setting up for the ESP32 and the ESP32-S3
 
+From ChipSharp 0.2.0, `chipsharp setup -t esp32-devkitc` (or `-t esp32s3-devkitc`) installs Espressif's LLVM and
+esptool, and with `--with-emulators` Espressif's QEMU: [Setting up the tools](../tools/setup.md).
+
 | What | Why, and where |
 |---|---|
 | Espressif's LLVM (esp-clang, its esp-22.1.4 release or later) | LLVM's own releases have no Xtensa, so these targets build with Espressif's (the target's `"clang.llvm"`). Download `clang-esp-22.1.4_...-x86_64-w64-mingw32.tar.xz` from [its releases](https://github.com/espressif/llvm-project/releases) and unpack it so that its clang is `D:\Tools\esp-clang\esp-clang\bin\clang.exe`, or anywhere with `CHIPSHARP_ESP_CLANG` set to its clang or its `bin` folder. The build takes clang from the build's ClangPath option, else `CHIPSHARP_ESP_CLANG`, else that folder, never from `CHIPSHARP_CLANG` or the PATH, which are the installed LLVM's; its ld.lld is next to it. The tests that need it are skipped, saying why, without it |
