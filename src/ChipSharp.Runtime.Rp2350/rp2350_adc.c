@@ -20,6 +20,11 @@
 
 #include "rp2350_chip.h"
 
+#if __has_include("rp2350_usb_console.h")
+#define RP2350_USB_CONSOLE 1 // the build's marker of the USB console (Rp2350Runtime adds it for such a board alone)
+void rp2350_usb_pll_start(void);
+#endif
+
 #define ADC_CS_EN (1u << 0)
 #define ADC_CS_TS_EN (1u << 1)
 #define ADC_CS_START_ONCE (1u << 2)
@@ -41,6 +46,9 @@ static void start_adc(void)
         return;
     }
 
+#if defined(RP2350_USB_CONSOLE)
+    rp2350_usb_pll_start(); // the USB console's 48 MHz (rp2350_usb.c), which must not go through a reset under it
+#else
     rp2350_reset(RESET_PLL_USB);
     REG(PLL_USB_CS) = 1u;          // REFDIV
     REG(PLL_USB_FBDIV_INT) = 40u;  // 12 MHz * 40 = 480 MHz
@@ -51,6 +59,7 @@ static void start_adc(void)
 
     REG(PLL_USB_PRIM) = PLL_POSTDIVS(5u, 2u); // 480 MHz / 10 = 48 MHz
     REG(PLL_USB_PWR + ALIAS_CLEAR) = PLL_PWR_POSTDIVPD;
+#endif
 
     REG(CLOCKS_CLK_ADC_CTRL) = 0; // stopped while its source changes
     REG(CLOCKS_CLK_ADC_DIV) = CLK_DIV_1;

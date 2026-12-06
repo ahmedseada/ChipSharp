@@ -19,6 +19,12 @@
     <EmbeddedResource Include="rp2350_spi.c" LogicalName="rp2350_spi.c" />
     <EmbeddedResource Include="rp2350_adc.c" LogicalName="rp2350_adc.c" />
     <EmbeddedResource Include="rp2350_pwm.c" LogicalName="rp2350_pwm.c" />
+    <!-- the console on the USB port, for a board whose "consolePort" is "usb": this chip's part, and the USB device and
+         controller shared with the RP2040 -->
+    <EmbeddedResource Include="rp2350_usb.c" LogicalName="rp2350_usb.c" />
+    <EmbeddedResource Include="rp2350_usb_console.h" LogicalName="rp2350_usb_console.h" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_usb_cdc.c" LogicalName="chipsharp_usb_cdc.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_rp2_usb.c" LogicalName="chipsharp_rp2_usb.c" />
     <!-- Console.Write and Console.WriteLine, and float and double as text, shared with the other runtimes -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_console.c" LogicalName="chipsharp_console.c" />
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_float_text.c" LogicalName="chipsharp_float_text.c" />

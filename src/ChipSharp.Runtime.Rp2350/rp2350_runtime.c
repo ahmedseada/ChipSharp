@@ -51,6 +51,17 @@
 
 #include "rp2350_chip.h"
 
+#if __has_include("rp2350_usb_console.h")
+// the board's console is its USB port ("consolePort": "usb", rp2350_usb.c): started with the chip, and answering the PC
+// after the program's end and its faults, so that the PC can always reboot the chip into BOOTSEL
+#define RP2350_USB_CONSOLE 1 // the build's marker of the USB console (Rp2350Runtime adds it for such a board alone)
+void rp2350_usb_start(void);
+void rp2350_usb_before_halt(void);
+#define RP2350_FAULT_STOP "rp2350_usb_fault"
+#else
+#define RP2350_FAULT_STOP "chipsharp_unhandled_exception"
+#endif
+
 // The furthest ahead the alarm is armed, in microseconds: under half of TIMER0's 32 bits, so that a time compares by the
 // sign of its difference
 #define AHEAD_MAX 0x40000000u
@@ -152,6 +163,9 @@ void chipsharp_chip_init(void)
 
     // interrupts on, nothing masked (the bootrom may enter the image with PRIMASK set)
     __asm__ volatile("msr basepri, %0\n\tcpsie i" : : "r"(0u) : "memory");
+#if defined(RP2350_USB_CONSOLE)
+    rp2350_usb_start(); // the console on the USB port: the PC sees the device from now on
+#endif
 }
 
 // ---- The alarm ---------------------------------------------------------------------------------------------------
@@ -231,7 +245,7 @@ __attribute__((naked)) void chipsharp_isr_hardfault(void)
         "msr msplim, r0\n\t"
         "b chipsharp_stack_overflow\n"
         "1:\n\t"
-        "b chipsharp_unhandled_exception");
+        "b " RP2350_FAULT_STOP);
 }
 
 // ---- The program's end -------------------------------------------------------------------------------------------
@@ -240,6 +254,9 @@ __attribute__((naked)) void chipsharp_isr_hardfault(void)
 // only once it runs (it reads nothing in reset).
 void chipsharp_before_halt(void)
 {
+#if defined(RP2350_USB_CONSOLE)
+    rp2350_usb_before_halt(); // returns only when the USB port never started
+#endif
     if (rp2350_uart0_started)
     {
         while ((REG(UART0_UARTDR + 0x18u) & (1u << 3)) != 0) // UARTFR.BUSY

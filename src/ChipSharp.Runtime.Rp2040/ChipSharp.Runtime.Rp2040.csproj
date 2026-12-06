@@ -18,6 +18,12 @@
     <EmbeddedResource Include="rp2040_uart.c" LogicalName="rp2040_uart.c" />
     <EmbeddedResource Include="rp2040_adc.c" LogicalName="rp2040_adc.c" />
     <EmbeddedResource Include="rp2040_pwm.c" LogicalName="rp2040_pwm.c" />
+    <!-- the console on the USB port, for a board whose "consolePort" is "usb": this chip's part, and the USB device and
+         controller shared with the RP2350 -->
+    <EmbeddedResource Include="rp2040_usb.c" LogicalName="rp2040_usb.c" />
+    <EmbeddedResource Include="rp2040_usb_console.h" LogicalName="rp2040_usb_console.h" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_usb_cdc.c" LogicalName="chipsharp_usb_cdc.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_rp2_usb.c" LogicalName="chipsharp_rp2_usb.c" />
     <!-- the live loader (chipsharp run with live), shared with the other runtimes, and its hooks on this chip -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_live.h" LogicalName="chipsharp_live.h" />
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_live.c" LogicalName="chipsharp_live.c" />

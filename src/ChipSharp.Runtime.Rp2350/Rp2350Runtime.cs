@@ -26,6 +26,10 @@ namespace ChipSharp.Runtime.Rp2350;
 /// <see cref="ConsoleFileName"/> makes the text, shared with the other runtimes.</item>
 /// <item><see cref="I2cFileName"/>, <see cref="SpiFileName"/>, <see cref="AdcFileName"/> and <see cref="PwmFileName"/>: the
 /// RP2040's I2C, SPI, ADC and PWM, at the RP2350's addresses and clocks.</item>
+/// <item>For a board whose "consolePort" is "usb" (<see cref="ConsoleOnUsb"/>: the board "rp2350-zero-usb"), and only
+/// then, the console on the chip's own USB port, a CDC serial port: <see cref="UsbFileName"/>,
+/// <see cref="UsbConsoleHeaderFileName"/>, and the files the RP2040 shares (<see cref="UsbCdcConsole"/>); UART0 and UART1
+/// are then the program's serial ports alone. Not yet tried on a real board.</item>
 /// </list>
 /// The RP2040's C (src/ChipSharp.Runtime.Rp2040) is where these files come from: the peripherals are the RP2040's, register
 /// for register, at other addresses, resets and interrupts; rp2350_chip.h says what differs. No live loader: the RP2350's
@@ -60,6 +64,15 @@ public sealed class Rp2350Runtime : IArchRuntime
 
     /// <summary>The C file with the PWM outputs.</summary>
     public const string PwmFileName = "rp2350_pwm.c";
+
+    /// <summary>
+    /// The C file with the console on the USB port (the clocks, the reset, the interrupt and the reboot into BOOTSEL of
+    /// the shared USB code, the console's functions, the program's end), for a board whose console is there.
+    /// </summary>
+    public const string UsbFileName = "rp2350_usb.c";
+
+    /// <summary>The header that tells the runtime's other files the console is on the USB port (only in such a build).</summary>
+    public const string UsbConsoleHeaderFileName = "rp2350_usb_console.h";
 
     /// <summary>The C file with Console.Write and Console.WriteLine, shared with the other runtimes (src/ChipSharp.Runtime.Shared).</summary>
     public const string ConsoleFileName = "chipsharp_console.c";
@@ -103,8 +116,24 @@ public sealed class Rp2350Runtime : IArchRuntime
             Source(ChipHeaderFileName), Source(SourceFileName), Source(PinsSourceFileName), Source(UartFileName),
             Source(I2cFileName), Source(SpiFileName), Source(AdcFileName), Source(PwmFileName), Source(ConsoleFileName),
             .. armv7m.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
+            .. ConsoleOnUsb(target) ? UsbSources(target) : [],
         ]);
     }
+
+    /// <summary>
+    /// True when <paramref name="target"/>'s console is the chip's USB port ("consolePort": "usb"); UART0 (GPIO 0 and 1,
+    /// 115200 baud) when it does not say.
+    /// </summary>
+    /// <exception cref="ChipSharpException">The setting is neither "uart0" nor "usb".</exception>
+    public static bool ConsoleOnUsb(TargetDescription target) =>
+        UsbCdcConsole.ConsolePort(target, "RP2350", "UART0, GPIO 0 TX and GPIO 1 RX, at 115200 baud") == UsbCdcConsole.OnUsb;
+
+    /// <summary>The USB console's files: the header, the descriptors, the CDC function, the controller, this chip's part.</summary>
+    private static GeneratedFile[] UsbSources(TargetDescription target) =>
+    [
+        Source(UsbConsoleHeaderFileName), UsbCdcConsole.DescriptorsFile(target), Source(UsbCdcConsole.CdcFileName),
+        Source(UsbCdcConsole.Rp2ControllerFileName), Source(UsbFileName),
+    ];
 
     /// <summary>
     /// The ARMv7-M vector table for the chip's 52 interrupts (the target's "vectors"), then the IMAGE_DEF block: both in

@@ -19,6 +19,11 @@
 
 #include "chipsharp_hardware.h"
 
+#if __has_include("rp2040_usb_console.h")
+#define RP2040_USB_CONSOLE 1 // the build's marker of the USB console (Rp2040Runtime adds it for such a board alone)
+void rp2040_usb_pll_start(void);
+#endif
+
 #define REG(address) (*(volatile unsigned int *)(address))
 
 #define ALIAS_SET 0x2000u
@@ -85,6 +90,9 @@ static void start_adc(void)
         return;
     }
 
+#if defined(RP2040_USB_CONSOLE)
+    rp2040_usb_pll_start(); // the USB console's 48 MHz (rp2040_usb.c), which must not go through a reset under it
+#else
     REG(RESETS_RESET + ALIAS_SET) = RESET_PLL_USB;
     unreset(RESET_PLL_USB);
     REG(PLL_USB_CS) = 1;          // REFDIV
@@ -96,6 +104,7 @@ static void start_adc(void)
 
     REG(PLL_USB_PRIM) = (5u << 16) | (2u << 12); // POSTDIV1, POSTDIV2: 480 MHz / 10 = 48 MHz
     REG(PLL_USB_PWR + ALIAS_CLEAR) = PLL_PWR_POSTDIVPD;
+#endif
 
     REG(CLK_ADC_CTRL) = 0;        // stopped while its source changes
     REG(CLK_ADC_DIV) = CLK_DIV_1;

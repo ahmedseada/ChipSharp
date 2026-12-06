@@ -26,8 +26,17 @@
 //   chipsharp_failure_write            the contract's failure output, for code shared with the other chips: UART0 too
 //                                      (rp2040_failures.c writes there itself; UART0 sends what its FIFO holds on its
 //                                      own, so the ARMv6-M runtime's empty chipsharp_before_halt does)
+//
+// On a board whose "consolePort" is "usb" (rp2040_usb_console.h is there), the console is the chip's USB port
+// (rp2040_usb.c), which chipsharp_chip_init starts; UART0's console below is then rp2040_uart0_console_write, for a
+// firmware with the live loader, whose link stays UART0.
 
 #include "chipsharp_hardware.h"
+
+#if __has_include("rp2040_usb_console.h")
+#define RP2040_USB_CONSOLE 1 // the build's marker of the USB console (Rp2040Runtime adds it for such a board alone)
+void rp2040_usb_start(void);
+#endif
 
 #define REG(address) (*(volatile unsigned int *)(address))
 
@@ -209,6 +218,9 @@ void chipsharp_chip_init(void)
     REG(WATCHDOG_TICK) = (XOSC_HZ / 1000000u) | WATCHDOG_TICK_ENABLE;
     start_clocks();
     unreset(RESET_IO_BANK0 | RESET_PADS_BANK0 | RESET_TIMER);
+#if defined(RP2040_USB_CONSOLE)
+    rp2040_usb_start(); // the console on the USB port: the PC sees the device from now on
+#endif
     __asm__ volatile("cpsie i");
 }
 
@@ -589,6 +601,7 @@ static void write_bytes(const char *bytes, unsigned int count)
     }
 }
 
+#if !defined(RP2040_USB_CONSOLE)
 // Console.Write and Console.WriteLine (chipsharp_console.c) write here: text as the UTF-8 bytes of its literal.
 void chipsharp_console_write(const char *bytes, unsigned int count)
 {
@@ -606,3 +619,11 @@ void chipsharp_failure_write(const char *text, unsigned int count)
 {
     write_bytes(text, count);
 }
+#else
+// The console is the USB port (rp2040_usb.c, which has the three functions above); UART0's output stays for a firmware
+// with the live loader, whose console is UART0
+void rp2040_uart0_console_write(const char *bytes, unsigned int count)
+{
+    write_bytes(bytes, count);
+}
+#endif

@@ -5,6 +5,11 @@
     <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- the serial port itself, for the 1200-baud touch of a board whose console is its USB port (SerialTouch): .NET's
+         own (MIT, the .NET Foundation; part of dotnet/runtime), as ChipSharp.Live has it -->
+    <PackageReference Include="System.IO.Ports" Version="11.0.0" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="ChipSharp.Tests" />
   </ItemGroup>
 </Project>

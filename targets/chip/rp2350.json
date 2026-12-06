@@ -89,6 +89,15 @@
   // the drive the bootrom shows when BOOTSEL is held at power-up or reset (datasheet 5.5.1: "a standard 128 MB flash
   // drive named RP2350"; 5.7.4, its VOLUME_LABEL by default)
   "uf2Drive": "RP2350",
+  // Where the console is: "uart0", UART0 on GPIO 0 (TX) and GPIO 1 (RX) at 115200 baud, through a USB-UART adapter; or
+  // "usb", the chip's own USB port as a CDC serial port (a "USB Serial Device" on Windows 10 and 11, no driver to
+  // install: rp2350_usb.c, src/ChipSharp.Runtime.Shared/chipsharp_usb_cdc.c and chipsharp_rp2_usb.c, the RP2040's), which
+  // a 1200-baud touch reboots into BOOTSEL, as the board "rp2350-zero-usb" has it. Not yet tried on a real board
+  "consolePort": "uart0",
+  // the USB device that console is: its ids and names, which a board's file may change. 1209:0001 is pid.codes' Test
+  // PID, "reserved for use in private testing" (pid.codes/1209/0001), the Pro Micro's too: a board given away needs ids
+  // of its own
+  "usb": { "vid": "0x1209", "pid": "0x0001", "manufacturer": "ChipSharp", "product": "ChipSharp RP2350" },
   "svd": "svd/RP2350.svd",
   "capabilities": {
     // the heap's budget: of the 520K of SRAM, 8K is the stack (link.stack) and 32K is left for static fields
@@ -96,8 +105,8 @@
     // Pin.Input(pin, Pull.Down): the pads have pull-downs as well as pull-ups (on an RP2350 A2, a pull-down cannot pull a
     // pin with its input enabled back down from about 2.2 V: erratum RP2350-E9, datasheet D.5.1, fixed in A3)
     "pullDown": true,
-    "console": true,      // Console.Write and Console.WriteLine go to UART0 (GPIO 0, 115200 baud)
-    "consoleInput": true, // Console.Read and Console.ReadLine read UART0 (GPIO 1, 115200 baud)
+    "console": true,      // Console.Write and Console.WriteLine go to UART0 (GPIO 0, 115200 baud), or the USB port
+    "consoleInput": true, // Console.Read and Console.ReadLine read UART0 (GPIO 1, 115200 baud), or the USB port
     "uart": 2,            // serial ports for Uart: UART0 (also the console's) and UART1
     "adc": 4,             // analog inputs for Adc: GPIO 26-29 (the RP2350A's; datasheet 12.4.2.1, Table 1171)
     "adcTemperature": true, // and the temperature sensor, the ADC's input 4 (12.4.6)

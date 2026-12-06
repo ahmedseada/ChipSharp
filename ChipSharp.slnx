@@ -113,6 +113,7 @@
     <Project Path="examples/pico-timer-blink/PicoTimerBlink.csproj" />
     <Project Path="examples/pico-traffic-light/PicoTrafficLight.csproj" />
     <Project Path="examples/pico-traffic-light-m3/PicoTrafficLightM3.csproj" />
+    <Project Path="examples/pico-usb-serial/PicoUsbSerial.csproj" />
     <Project Path="examples/rp2350zero-adc-pwm/Rp2350ZeroAdcPwm.csproj" />
     <Project Path="examples/rp2350zero-blink/Rp2350ZeroBlink.csproj" />
     <Project Path="examples/rp2350zero-button/Rp2350ZeroButton.csproj" />
@@ -127,6 +128,7 @@
     <Project Path="examples/rp2350zero-traffic-light/Rp2350ZeroTrafficLight.csproj" />
     <Project Path="examples/rp2350zero-traffic-light-m3/Rp2350ZeroTrafficLightM3.csproj" />
     <Project Path="examples/rp2350zero-uart-echo/Rp2350ZeroUartEcho.csproj" />
+    <Project Path="examples/rp2350zero-usb-serial/Rp2350ZeroUsbSerial.csproj" />
     <Project Path="examples/stm8-blink/Stm8Blink.csproj" />
     <Project Path="examples/stm8-lcd/Stm8Lcd.csproj" />
     <Project Path="examples/stm8-pwm-fade/Stm8PwmFade.csproj" />

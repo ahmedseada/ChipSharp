@@ -173,79 +173,14 @@ public sealed class Atmega32u4Runtime : IArchRuntime
     }
 
     /// <summary>pid.codes' test vendor id, 0x1209, and its Test PID, 0x0001: "reserved for use in private testing".</summary>
-    public const int TestVendorId = 0x1209, TestProductId = 0x0001;
+    public const int TestVendorId = UsbCdcConsole.TestVendorId, TestProductId = UsbCdcConsole.TestProductId;
 
     /// <summary>
-    /// The USB device the console is, as bytes (USB 2.0 chapter 9.6, CDC 1.1 chapter 5): Arduino's CDC function
-    /// (ArduinoCore-avr's USBCore.cpp and CDC.cpp: USB_DeviceDescriptorIAD and _cdcInterface), with the target's ids and
-    /// names ("usb.vid", "usb.pid", "usb.manufacturer", "usb.product"), no serial number string, and the configuration's
-    /// attributes bus-powered without remote wake-up (0x80: the runtime has none; Arduino's says 0xA0), 500 mA.
+    /// The USB device the console is, as bytes: the runtimes' shared CDC function (<see cref="UsbCdcConsole.Descriptors"/>:
+    /// Arduino's, with the target's ids and names), which the RP2040's and the RP2350's USB consoles are too.
     /// </summary>
     /// <exception cref="ChipSharpException">An id that is not 16 bits, or a name that is empty, not printable ASCII or too long.</exception>
-    public static UsbDescriptorSet UsbDescriptors(TargetDescription target)
-    {
-        ArgumentNullException.ThrowIfNull(target);
-        var vendor = UsbId(target, "usb.vid");
-        var product = UsbId(target, "usb.pid");
-        byte[] device =
-        [
-            18, 1,                      // bLength, bDescriptorType DEVICE
-            0x00, 0x02,                 // bcdUSB 2.00 (Arduino's USB_VERSION)
-            0xef, 0x02, 0x01,           // class, subclass, protocol: an interface association (Arduino's, with CDC on)
-            64,                         // bMaxPacketSize0
-            (byte)vendor, (byte)(vendor >> 8), (byte)product, (byte)(product >> 8),
-            0x00, 0x01,                 // bcdDevice 1.00
-            1, 2, 0,                    // iManufacturer, iProduct, iSerialNumber (none)
-            1,                          // bNumConfigurations
-        ];
-        byte[] functions =
-        [
-            8, 11, 0, 2, 0x02, 0x02, 0x00, 0,       // the interface association: interfaces 0-1, CDC ACM (D_IAD)
-            9, 4, 0, 0, 1, 0x02, 0x02, 0x00, 0,     // interface 0: communications, ACM, 1 endpoint
-            5, 0x24, 0x00, 0x10, 0x01,              // header functional descriptor: CDC 1.10
-            5, 0x24, 0x01, 0x01, 0x01,              // call management: bmCapabilities 1, data interface 1 (Arduino's)
-            4, 0x24, 0x02, 0x06,                    // ACM: line coding and serial state, send break
-            5, 0x24, 0x06, 0x00, 0x01,              // union: interface 0 controls interface 1
-            7, 5, 0x81, 0x03, 0x10, 0x00, 0x40,     // endpoint 1 IN, interrupt, 16 bytes, every 64 ms
-            9, 4, 1, 0, 2, 0x0a, 0x00, 0x00, 0,     // interface 1: data, 2 endpoints
-            7, 5, 0x02, 0x02, 0x40, 0x00, 0x00,     // endpoint 2 OUT, bulk, 64 bytes
-            7, 5, 0x83, 0x02, 0x40, 0x00, 0x00,     // endpoint 3 IN, bulk, 64 bytes
-        ];
-        var total = 9 + functions.Length;
-        byte[] configuration =
-        [
-            9, 2, (byte)total, (byte)(total >> 8),  // bLength, CONFIGURATION, wTotalLength
-            2, 1, 0,                                // bNumInterfaces, bConfigurationValue, iConfiguration
-            0x80, 250,                              // bmAttributes: bus-powered; bMaxPower: 500 mA (in 2 mA)
-            .. functions,
-        ];
-        return new UsbDescriptorSet(vendor, product, device, configuration, [4, 3, 0x09, 0x04],
-            UsbString(target, "usb.manufacturer"), UsbString(target, "usb.product"));
-    }
-
-    private static int UsbId(TargetDescription target, string key)
-    {
-        var text = target.Setting(key);
-        return text is { Length: > 2 } && text.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
-            && int.TryParse(text.AsSpan(2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var id)
-            && id is >= 0 and <= 0xffff
-            ? id
-            : throw new ChipSharpException($"Target '{target.Name}': \"{key}\" must be a USB id of 16 bits in hex, e.g. " +
-                $"\"0x1209\", not {(text is null ? "none" : $"'{text}'")}.");
-    }
-
-    /// <summary>A string descriptor: its length, STRING (3), the text as UTF-16, little-endian.</summary>
-    private static byte[] UsbString(TargetDescription target, string key)
-    {
-        var text = target.Setting(key);
-        if (text is not { Length: > 0 and <= 126 } || !text.All(c => c is >= ' ' and <= '~'))
-        {
-            throw new ChipSharpException($"Target '{target.Name}': \"{key}\" must be a name of 1 to 126 printable ASCII " +
-                $"characters, not {(text is null ? "none" : $"'{text}'")}.");
-        }
-
-        return [(byte)(2 + 2 * text.Length), 3, .. text.SelectMany(c => new[] { (byte)c, (byte)0 })];
-    }
+    public static UsbDescriptorSet UsbDescriptors(TargetDescription target) => UsbCdcConsole.Descriptors(target);
 
     /// <summary>The target's pins for a peripheral ("pinFunctions.adc", ...), each one the runtime has.</summary>
     private static List<int> PinList(TargetDescription target, string key, IEnumerable<int> possible, string what)
@@ -327,14 +262,3 @@ public sealed class Atmega32u4Runtime : IArchRuntime
     public static GeneratedFile Source(string fileName) =>
         new(fileName, EmbeddedText.Read(typeof(Atmega32u4Runtime), fileName));
 }
-
-/// <summary>The USB descriptors of the console's device (<see cref="Atmega32u4Runtime.UsbDescriptors"/>).</summary>
-/// <param name="VendorId">idVendor.</param>
-/// <param name="ProductId">idProduct.</param>
-/// <param name="Device">The device descriptor, 18 bytes.</param>
-/// <param name="Configuration">The configuration descriptor with its interfaces and endpoints, 75 bytes.</param>
-/// <param name="Languages">String descriptor 0: the languages, US English (0x0409).</param>
-/// <param name="Manufacturer">String descriptor 1.</param>
-/// <param name="Product">String descriptor 2.</param>
-public sealed record UsbDescriptorSet(int VendorId, int ProductId, byte[] Device, byte[] Configuration, byte[] Languages,
-    byte[] Manufacturer, byte[] Product);

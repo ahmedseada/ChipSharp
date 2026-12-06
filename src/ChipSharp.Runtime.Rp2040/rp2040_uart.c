@@ -29,6 +29,10 @@
 
 #include "chipsharp_hardware.h"
 
+#if __has_include("rp2040_usb_console.h")
+#define RP2040_USB_CONSOLE 1 // the build's marker of the USB console (Rp2040Runtime adds it for such a board alone)
+#endif
+
 #define REG(address) (*(volatile unsigned int *)(address))
 
 // Every peripheral register has aliases that change only some bits in one write (datasheet 2.1.2).
@@ -408,6 +412,10 @@ static unsigned int console_byte(void)
 // halves of one of four bytes (a surrogate pair), and U+FFFD for each byte that is not part of a well-formed one. On
 // the first call, UART0 starts receiving where the console sends: on GPIO 0 and 1, at 115200 baud (unless the program
 // opened it with Uart.Open). It never ends: a serial line has no end of input.
+#if defined(RP2040_USB_CONSOLE)
+// On a board with the USB console, Console.Read is rp2040_usb.c's; this is UART0's for a firmware with the live loader
+#define ChipSharp_Runtime_ConsoleRead rp2040_uart0_console_read
+#endif
 int ChipSharp_Runtime_ConsoleRead(void)
 {
     if (!ports[0].open)
