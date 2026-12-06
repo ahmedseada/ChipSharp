@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-labelledby="title">
+  <title id="title">ChipSharp: C# compiled ahead of time for microcontrollers</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#120A2A"/>
+      <stop offset="1" stop-color="#25124F"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7B4DFF"/>
+      <stop offset="1" stop-color="#4318C9"/>
+    </linearGradient>
+    <linearGradient id="bolt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFE66B"/>
+      <stop offset="1" stop-color="#FFB300"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="5" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <!-- faint circuit traces -->
+  <g stroke="#7B4DFF" stroke-opacity="0.18" stroke-width="3" fill="none">
+    <path d="M0 120 H180 L230 170 H420"/><path d="M0 520 H140 L200 460 H430"/>
+    <path d="M1280 90 H1080 L1030 140 H860"/><path d="M1280 560 H1110 L1050 500 H880"/>
+  </g>
+  <g fill="#7B4DFF" fill-opacity="0.35">
+    <circle cx="420" cy="170" r="7"/><circle cx="430" cy="460" r="7"/><circle cx="860" cy="140" r="7"/><circle cx="880" cy="500" r="7"/>
+  </g>
+  <!-- the logo, 256 units at 1.3 -->
+  <g transform="translate(50 152) scale(1.3)">
+    <g fill="#B9BFCB">
+      <rect x="80" y="38" width="12" height="26" rx="3"/><rect x="108" y="38" width="12" height="26" rx="3"/>
+      <rect x="136" y="38" width="12" height="26" rx="3"/><rect x="164" y="38" width="12" height="26" rx="3"/>
+      <rect x="80" y="192" width="12" height="26" rx="3"/><rect x="108" y="192" width="12" height="26" rx="3"/>
+      <rect x="136" y="192" width="12" height="26" rx="3"/><rect x="164" y="192" width="12" height="26" rx="3"/>
+      <rect x="38" y="80" width="26" height="12" rx="3"/><rect x="38" y="108" width="26" height="12" rx="3"/>
+      <rect x="38" y="136" width="26" height="12" rx="3"/><rect x="38" y="164" width="26" height="12" rx="3"/>
+      <rect x="192" y="80" width="26" height="12" rx="3"/><rect x="192" y="108" width="26" height="12" rx="3"/>
+      <rect x="192" y="136" width="26" height="12" rx="3"/><rect x="192" y="164" width="26" height="12" rx="3"/>
+    </g>
+    <rect x="58" y="58" width="140" height="140" rx="22" fill="url(#body)" stroke="#2E0F96" stroke-width="4"/>
+    <g stroke="#FFFFFF" stroke-opacity="0.13" stroke-width="7" stroke-linecap="round">
+      <line x1="108" y1="78" x2="100" y2="178"/><line x1="156" y1="78" x2="148" y2="178"/>
+      <line x1="80" y1="110" x2="178" y2="110"/><line x1="78" y1="146" x2="176" y2="146"/>
+    </g>
+    <path d="M138 66 L172 66 L146 116 L176 116 L110 196 L126 136 L96 136 Z"
+          fill="url(#bolt)" stroke="#7A4A00" stroke-width="4" stroke-linejoin="round" filter="url(#glow)"/>
+    <circle cx="78" cy="78" r="6" fill="#FFFFFF" fill-opacity="0.55"/>
+  </g>
+  <!-- the name and what it is -->
+  <text x="410" y="300" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="116" font-weight="700" fill="#FFFFFF">Chip<tspan fill="#FFC83D">Sharp</tspan></text>
+  <text x="414" y="368" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="36" fill="#D6CCFF">C# compiled ahead of time for microcontrollers</text>
+  <text x="416" y="436" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="24" fill="#9C93BF">Arduino · Pico · RP2350 · ESP32 · STM32 · nRF52840 · CH32V003 · ATtiny85</text>
+</svg>
