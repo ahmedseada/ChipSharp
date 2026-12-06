@@ -117,7 +117,8 @@ public sealed class Stm8FlashFlasherTests : IDisposable
 
         Assert.StartsWith(
             $"stm8flash was not found (looked on the PATH and in '{Stm8FlashFlasher.ToolsFolder}', " +
-            $"'{Path.Combine(local, "Arduino15", "packages", "sduino", "tools", "STM8Tools")}'). stm8flash writes a program " +
+            $"'{Path.Combine(local, "Arduino15", "packages", "sduino", "tools", "STM8Tools")}', " +
+            $"'{Path.Combine(local, "ChipSharp", "tools", "stm8flash-*")}' (chipsharp setup's)). stm8flash writes a program " +
             "into an STM8 chip through an ST-LINK V2",
             error.Message);
         Assert.Contains("https://github.com/vdudouyt/stm8flash", error.Message);

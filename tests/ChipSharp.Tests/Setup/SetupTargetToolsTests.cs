@@ -1,0 +1,137 @@
+using ChipSharp.Abstractions;
+using ChipSharp.Setup;
+using ChipSharp.Targets;
+using ChipSharp.Tests.Pico;
+using ChipSharp.Toolchain.Clang;
+
+namespace ChipSharp.Tests.Setup;
+
+/// <summary>
+/// The target files' "tools", inherited arch -> chip -> board: the build's from the architecture (or the chip), the flash's
+/// and the drivers' from the board; every id one of setup/tools.json's; and each list what the target's toolchain and
+/// flasher run.
+/// </summary>
+public sealed class SetupTargetToolsTests
+{
+    /// <summary>The tools of setup/tools.json (and nothing else may a target name).</summary>
+    private static readonly string[] ToolIds =
+    [
+        "llvm", "zig", "esp-clang", "esptool", "avrdude", "probe-rs", "wlink", "sdcc", "7zr", "7zip", "micronucleus", "stm8flash",
+        "easypdkprog", "node", "esp-qemu", "renode",
+    ];
+
+    private static readonly TargetLoader Shipped = new(Path.Combine(AppContext.BaseDirectory, "targets"));
+
+    [Fact]
+    public void The_Uno_builds_with_Zig_from_avr_flashes_with_avrdude_and_names_its_clones_driver()
+    {
+        var uno = TargetTools.Read(Shipped.Load("uno"));
+
+        Assert.Equal(["zig"], uno.Build);
+        Assert.Equal(["avrdude"], uno.Flash);
+        Assert.Equal(["node"], uno.Emulate);
+        Assert.Equal(["CH340 USB-serial of a clone, USB 1a86:7523: WCH's driver, which Windows Update installs"], uno.Drivers);
+        Assert.Equal(["zig", "avrdude"], uno.Needed(withEmulators: false));
+        Assert.Equal(["zig", "avrdude", "node"], uno.Needed(withEmulators: true));
+
+        // avr's own file names only the build's; the Digispark's flash replaces the ATtiny85's
+        var avr = TargetTools.Read(Shipped.Load("avr"));
+        Assert.Equal(["zig"], avr.Build);
+        Assert.Empty(avr.Flash);
+        Assert.Equal(["node"], avr.Emulate);
+        Assert.Equal(["avrdude"], TargetTools.Read(Shipped.Load("attiny85")).Flash);
+        Assert.Equal(["micronucleus"], TargetTools.Read(Shipped.Load("digispark")).Flash);
+    }
+
+    [Fact]
+    public void The_Pico_builds_with_LLVM_and_needs_nothing_to_flash()
+    {
+        var pico = TargetTools.Read(Shipped.Load("pico"));
+
+        Assert.Equal(["llvm"], pico.Build);
+        Assert.Empty(pico.Flash);
+        Assert.Equal(["node"], pico.Emulate);
+        Assert.Empty(pico.Drivers);
+    }
+
+    [Fact]
+    public void The_ESP32_builds_with_esp_clang_flashes_with_esptool_and_runs_in_QEMU()
+    {
+        var esp32 = TargetTools.Read(Shipped.Load("esp32-devkitc"));
+
+        Assert.Equal(["esp-clang"], esp32.Build);
+        Assert.Equal(["esptool"], esp32.Flash);
+        Assert.Equal(["esp-qemu"], esp32.Emulate);
+        Assert.Equal(2, esp32.Drivers.Count);
+        Assert.Equal([("10C4", "EA60")], DriverCheck.UsbIds(esp32.Drivers[0]));
+        Assert.Equal("esp-clang", TargetLlvm.Read(Shipped.Load("esp32-devkitc"))!.Tool);
+    }
+
+    [Fact]
+    public void The_Blue_Pill_flashes_with_probe_rs_through_an_ST_LINK_and_runs_in_Renode()
+    {
+        var bluepill = TargetTools.Read(Shipped.Load("bluepill"));
+
+        Assert.Equal(["llvm"], bluepill.Build);
+        Assert.Equal(["probe-rs"], bluepill.Flash);
+        Assert.Equal(["renode"], bluepill.Emulate);
+        Assert.Equal(["ST-LINK V2, USB 0483:3748: ST's STSW-LINK009 driver, or WinUSB with Zadig"], bluepill.Drivers);
+    }
+
+    [Fact]
+    public void Every_targets_tools_are_tools_of_setup_tools_json()
+    {
+        var shipped = Path.Combine(Repository.Root, "setup", "tools.json");
+        var ids = File.Exists(shipped) ? ToolManifest.Load(shipped).Tools.Keys.ToHashSet() : ToolIds.ToHashSet();
+        Assert.Subset(ToolIds.ToHashSet(), ids);
+
+        foreach (var name in Shipped.Names)
+        {
+            var tools = TargetTools.Read(Shipped.Load(name));
+            Assert.All(tools.Build.Concat(tools.Flash).Concat(tools.Emulate), id =>
+                Assert.True(ids.Contains(id), $"Target '{name}' names the tool '{id}', which setup/tools.json does not have."));
+            Assert.All(tools.Drivers, hint => Assert.False(string.IsNullOrWhiteSpace(hint)));
+        }
+    }
+
+    [Fact]
+    public void Each_target_names_what_its_toolchain_and_its_flasher_run()
+    {
+        foreach (var name in Shipped.Names)
+        {
+            var target = Shipped.Load(name);
+            var tools = TargetTools.Read(target);
+            string[] build = target.Backend == "bytecode" ? [] : target.Toolchain switch
+            {
+                "zig" => ["zig"],
+                "sdcc" => ["sdcc"],
+                "clang" => [TargetLlvm.Read(target)?.Tool ?? "llvm"],
+                _ => [],
+            };
+            string[] flash = target.Flasher switch
+            {
+                null or "uf2-copy" => [],
+                var flasher => [flasher],
+            };
+
+            Assert.True(build.SequenceEqual(tools.Build), $"Target '{name}': \"tools.build\" is [{string.Join(", ", tools.Build)}].");
+            Assert.True(flash.SequenceEqual(tools.Flash), $"Target '{name}': \"tools.flash\" is [{string.Join(", ", tools.Flash)}].");
+        }
+    }
+
+    [Fact]
+    public void A_wrong_tools_object_says_so()
+    {
+        var target = Shipped.Load("uno");
+        var settings = target.Settings.DeepClone().AsObject();
+        settings["tools"] = new System.Text.Json.Nodes.JsonObject { ["flash"] = "avrdude" };
+        var wrong = new TargetDescription
+        {
+            Name = "wrong", InheritanceChain = ["wrong"], Backend = "llvm", PointerSize = 2, Endian = Endianness.Little,
+            Settings = settings,
+        };
+
+        Assert.Equal("Target 'wrong': \"tools.flash\" must be a list of texts, e.g. [\"llvm\"].",
+            Assert.Throws<ChipSharpException>(() => TargetTools.Read(wrong)).Message);
+    }
+}

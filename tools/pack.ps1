@@ -103,6 +103,7 @@ foreach ($package in $packages) {
             Test-That ($names -contains "${tool}DotnetToolSettings.xml" -and $names -contains "${tool}chipsharp.dll") 'the command, chipsharp'
             $targets = @($names | Where-Object { $_ -like "${tool}targets/*.json" }).Count
             Test-That ($targets -eq $targetFiles) "the target files: $targets of the repository's $targetFiles"
+            Test-That ($names -contains "${tool}setup/tools.json") 'the list of the tools chipsharp setup installs, setup/tools.json'
             foreach ($assembly in 'ChipSharp.Library.dll', 'ChipSharp.Hardware.dll', 'ChipSharp.Build.dll', 'System.IO.Ports.dll') {
                 Test-That ($names -contains "$tool$assembly") $assembly
             }

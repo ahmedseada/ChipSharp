@@ -32,7 +32,7 @@
 //                                    With --check it only says where each tool is, or that it is missing (exit code 1)
 //   chipsharp --version              the version of chipsharp (its package's), and the commit it was built from
 //
-// Options: -t, --target <name>    with build: the target to build for (default: host); with flash: the board (needed);
+// Options: -t, --target <name>    with build: the target to build for (default: host); with flash and setup: the board (needed);
 //                                with check and tir: check the program for it: what it has (a heap, a console) and its
 //                                interrupts (with tir, put the handlers in them)
 //          --port <port>          with flash: where the board is, a serial port (COM5) for avrdude, the boot loader's
@@ -416,7 +416,8 @@ try
                   chipsharp --version
                 options:
                   -t, --target <name>     build: the target to build for (default: host); flash: the board; check,
-                                          tir: the target to check the program for: its heap, console and interrupts
+                                          tir: the target to check the program for: its heap, console and interrupts;
+                                          setup: the board whose tools to install
                   --port <port>           flash: the board's serial port (avrdude: COM5) or boot drive (uf2-copy:
                                           E:\), the programmer's port (easypdkprog: COM7), the ST-LINK's serial
                                           number (stm8flash), the WCH-LinkE's index or serial number (wlink); by
