@@ -118,6 +118,9 @@
   boards with warnings: `esp32-devkitc` (the strapping pins 0, 2, 5, 12 and 15), `esp32-cam` (its strapping pins and
   the microSD slot's 2, 4 and 12-15), `esp32c3-supermini` (2, 8 and 9: the LED and BOOT) and `esp32c6-supermini` (4, 5,
   8, 9 and 15). No image changes (docs/targets/index.md, "A board's pins").
+- `esp32s3-devkitc`: the docs and the board file say where the RGB LED (a WS2812) is on each board: GPIO 38 on a
+  DevKitC-1 v1.1 (its `RGB_LED`), 48 on a v1.0 and on the USB-C N16R8 clones (`esp32s3-n16r8`'s `RGB_LED`). Both pins
+  are a program's on either board. No behaviour change (docs/targets/esp32s3.md, "Pins").
 - `pico-w`: `chipsharp check` refuses GPIO 23, 24, 25 and 29, the CYW43439 radio's power switch and SPI, for every
   function: `Pin`, `Watch`, `Adc`, `Pwm`, `PulseCounter`, the serial ports and the I2C and SPI buses. Each refusal
   says what the pin is (`GPIO 25 is the CYW43 radio's SPI chip select (WL_CS), not an LED: the Pico W's LED is on the
