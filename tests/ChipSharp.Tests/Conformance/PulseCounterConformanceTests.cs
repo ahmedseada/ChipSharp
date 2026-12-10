@@ -7,7 +7,7 @@ namespace ChipSharp.Tests.Conformance;
 /// The conformance suite's pulse counters (ChipSharp.Hardware.PulseCounter), on every chip whose target has
 /// "pulseCounter": the edges of a square wave the simulator drives on the counter's pin, counted and measured at 100 kHz
 /// and 1 MHz; Gate against a part in a Padauk chip's calibration loop (chipsim's --loop and the RP2 harnesses'), which
-/// counts the passes that see the gate's output high, on a 2 MHz and an 8 MHz part clock; and the stop when the signal
+/// counts the passes that see the gate's output high, on part clocks of 2 to 8 MHz; and the stop when the signal
 /// stops and when a pin is used before Open.
 /// </summary>
 public sealed class PulseCounterConformanceTests : ConformanceTests
@@ -70,6 +70,45 @@ public sealed class PulseCounterConformanceTests : ConformanceTests
         Assert.True(run.Stop == ChipStop.Finished, run.ToString());
         AssertChecks(chip, run, 7);
         Assert.Equal([1, 16, 160, 16, 160], run.LoopPasses);
+        Assert.Equal("low", run.Levels(gate)[^1].State);
+    }
+
+    // A gate of 1 period ends one period of the signal after it starts: 875 ns on an 8 MHz part, whose sample comes
+    // 625 ns after the falling edge. Each clock's gates start once a measure finds its signal (2 MHz: 286 edges a
+    // millisecond, 4 MHz: 571, 6 MHz: 857, 8 MHz: 1143); a gate of 1 period right after the wait, then another.
+    [ChipTheory("pulseCounter")]
+    public async Task Gate_of_1_2_and_16_periods_is_exact_on_a_2_4_6_and_8_MHz_part(string target)
+    {
+        var chip = ChipSimulators.Get(target);
+        var (counter, gate) = chip.Pins.Counter!.Value;
+
+        var run = await RunAsync(chip, "PulseCounterGateClocks", """
+            Check.Start();
+            PulseCounter.Open(CounterPin);
+            for (var clock = 0; clock < 4; clock++)
+            {
+                while (PulseCounter.Measure(CounterPin, 1_000) < clock * 300 + 100)
+                {
+                }
+
+                Check.That(PulseCounter.Gate(CounterPin, GatePin, 1, 1_000));
+                Check.That(PulseCounter.Gate(CounterPin, GatePin, 1, 1_000));
+                Check.That(PulseCounter.Gate(CounterPin, GatePin, 2, 1_000));
+                Check.That(PulseCounter.Gate(CounterPin, GatePin, 16, 1_000));
+            }
+            """, new ChipStimulus(200)
+            {
+                Loops =
+                [
+                    new(counter, gate, 2_000_000), new(counter, gate, 4_000_000, 10), new(counter, gate, 6_000_000, 20),
+                    new(counter, gate, 8_000_000, 30), new(counter, gate, 0, 40),
+                ],
+            });
+
+        Assert.True(run.Stop == ChipStop.Finished, run.ToString());
+        AssertChecks(chip, run, 16);
+        Assert.Equal("1 1 2 16, 1 1 2 16, 1 1 2 16, 1 1 2 16",
+            string.Join(", ", run.LoopPasses.Chunk(4).Select(clock => string.Join(' ', clock))));
         Assert.Equal("low", run.Levels(gate)[^1].State);
     }
 

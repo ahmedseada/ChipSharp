@@ -131,6 +131,13 @@ public sealed class PulseCounterCheckTests : IDisposable
 
         Assert.Equal(["esp32", "esp32-cam", "esp32-devkitc", "esp32c6", "esp32c6-supermini", "esp32s3", "esp32s3-devkitc",
             "esp32s3-n16r8", "pico", "pico-usb", "pico-w", "rp2040", "rp2350", "rp2350-zero", "rp2350-zero-usb"], boards);
+
+        // a board that inherits another keeps its pins: the N16R8 the DevKitC's, without the flash's and the octal
+        // PSRAM's (GPIO 26-37)
+        static int[] Counted(string target) => [.. Targets.Load(target).Settings["pinFunctions"]!["pulseCounter"]!
+            .AsArray().Select(pin => pin!.GetValue<int>())];
+        Assert.Equal(Counted("esp32s3-devkitc"), Counted("esp32s3-n16r8"));
+        Assert.DoesNotContain(Counted("esp32s3-n16r8"), pin => pin is >= 26 and <= 37);
     }
 
     [Fact]
