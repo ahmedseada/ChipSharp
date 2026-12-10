@@ -92,6 +92,43 @@
 
 **Chips and boards**
 
+- `"pinUses"` (new board-file key): what a pin is on the board, an object of texts by pin number (`"26": "the
+  camera's SIOD"`). When `chipsharp check` refuses the pin (by `"pinFunctions"` or a bus's pins), it gives the text as
+  the reason: `GPIO 26 cannot be a pin a program uses on the target 'esp32-cam'. GPIO 26 is the camera's SIOD. A pin a
+  program uses can be GPIO 0 to 4, 12 to 15 or 33.` `"pinNames"` stays the labels the board prints (the Uno's `D13`).
+  The ESP32-CAM's and the ESP32-S3 N16R8's pin roles moved from `"pinNames"` to `"pinUses"`, so their messages say
+  `GPIO 26`, not `pin 26 (camera SIOD)`. A board that inherits the file keeps its uses and takes one back with `null`.
+  A function with no pin at all on the board now says `No pin of the target can be a DAC output.` (was `It has none.`).
+  No image changes (docs/targets/index.md, "A board's pins").
+- `chipsharp flash` names each ESP board's own ports and buttons (new board-file keys in `"esptool"`: `"ports"`,
+  `"buttons"`, `"board"`, `"connector"`). The port it takes is one of the board's kinds (the C5 Mini's, C3's and C6's
+  SuperMinis' chip USB only; the ESP32-CAM's MB's CH340; the N16R8's USB, then COM), what to plug in names its ports
+  (`Plug the ESP32-S3 N16R8 board in by USB: either USB-C port works, the one marked "USB" (...) or the one marked
+  "COM" (...)`), and when esptool cannot connect it names its buttons: `hold the IO0 button, press and release RST,
+  then release IO0` on the ESP32-CAM (was BOOT and EN), BOOT and RST on the SuperMinis, the C5 Mini and the N16R8,
+  BOOT and EN on the ESP32 boards, and on the D1 Mini, which has no boot button, `wire GPIO 0 (D3) to GND, press and
+  release RST, then take the wire off`. A file that names none keeps its chip's devkit's. `chipsharp run` finds the
+  console's port by the board's ports too. No image changes (docs/targets/index.md, "Flashing an ESP board").
+- `"pinWarnings"` (new board-file key): the pins a program may use, but with a caveat, an object of texts by pin
+  number as `"pinUses"` is. Where a program gives such a pin to `ChipSharp.Hardware` as a constant, `chipsharp check`
+  and `chipsharp build` print a warning on standard error, one line a pin with its places, after the notes: `warning:
+  GPIO 2 has a caveat on the target 'esp32-devkitc': 1 place in ... GPIO 2 is a strapping pin: held high at reset, it
+  keeps the ROM from its download mode, so esptool cannot flash the board.` A warning does not fail. `--quiet-warnings`
+  (new, for `build` and `check`) leaves them out; a board file that inherits the board drops one with `null`. A pin
+  used as the board means it gets none: an entry may be `{ "text": ..., "except": ["input"] }`, the uses that are the
+  board's own (the LED driven, the BOOT button read, the board's SDA and SCL labels as I2C); any other use is warned
+  of (`Pwm.Output(9, ...)` on BOOT). The boards with warnings: `esp32-devkitc` (the strapping pins 0, 2, 5, 12 and 15),
+  `esp32-cam` (its strapping pins and the microSD slot's 2, 4 and 12-15), `esp32c3-supermini` (2, 8 and 9: the LED and
+  BOOT) and `esp32c6-supermini` (4, 5, 8, 9 and 15); their shipped examples build without a warning. No image changes
+  (docs/targets/index.md, "A board's pins").
+- `esp32s3-devkitc`: the docs and the board file say where the RGB LED (a WS2812) is on each board: GPIO 38 on a
+  DevKitC-1 v1.1 (its `RGB_LED`), 48 on a v1.0 and on the USB-C N16R8 clones (`esp32s3-n16r8`'s `RGB_LED`). Both pins
+  are a program's on either board. No behaviour change (docs/targets/esp32s3.md, "Pins").
+- `pico-w`: `chipsharp check` refuses GPIO 23, 24, 25 and 29, the CYW43439 radio's power switch and SPI, for every
+  function: `Pin`, `Watch`, `Adc`, `Pwm`, `PulseCounter`, the serial ports and the I2C and SPI buses. Each refusal
+  says what the pin is (`GPIO 25 is the CYW43 radio's SPI chip select (WL_CS), not an LED: the Pico W's LED is on the
+  radio.`). A program has GPIO 0-22 and 26-28; the analog inputs are 26-28. The Pico keeps all of GPIO 0-29. No image
+  changes (docs/targets/pico.md, "The RP2040's pins").
 - Bigger heaps: the heap takes RAM that nothing used (docs/language/memory.md):
   - `esp32-devkitc`: 256 KB (was 128 KB). The ESP32's DRAM is now SRAM2 from 0x3FFB0000 and all of SRAM1 (320 KB),
     the stack at the top of SRAM1; what the image loads stays clear of the ROM's data and stack while it boots.
@@ -115,8 +152,8 @@
 - `esp32-cam` (new): the AI-Thinker ESP32-CAM on its ESP32-CAM-MB USB board, the ESP32 of `esp32-devkitc`. Its board
   file has the MB's CH340 for `chipsharp setup` and `flash`, the red LED (GPIO 33, lit when low) and the flash LED
   (GPIO 4). `chipsharp check` leaves a program the headers' GPIO 0-4 and 12-15 and the red LED's 33; it refuses the
-  flash's 6-11, the PSRAM's 16 and 17 and the camera's pins, and its messages name each pin's use (`pin 16 (PSRAM
-  CS)`). No camera or microSD driver yet. One example, `esp32cam-blink`, checked in chipsim and in Espressif's QEMU.
+  flash's 6-11, the PSRAM's 16 and 17 and the camera's pins, and its messages give each pin's use as the reason
+  (`GPIO 16 is the PSRAM's CS`). No camera or microSD driver yet. One example, `esp32cam-blink`, checked in chipsim and in Espressif's QEMU.
   Not yet tried on a real board (docs/targets/esp32-cam.md).
 - `esp32-cam`: the heap is the board's 4 MB of PSRAM, not 128 KB of DRAM. A program that makes objects brings the
   PSRAM up before its first one (CS on GPIO16, CLK on GPIO17, 40 MHz, quad) and the PRO CPU's cache maps it at
@@ -140,8 +177,8 @@
   objects never touches it. When the PSRAM does not answer, is smaller than the heap or does not keep what is written,
   the program stops with a fatal error that says so. No new key: the board file sets `memory.psram`, `link.heap` and
   `capabilities.heap`, as the ESP32-CAM does, and `chipsharp build` reports `heap 8192 KB in psram`. `chipsharp setup`
-  names the COM port's CH343P; the RGB LED is on GPIO 48; `chipsharp check` names the flash's and the PSRAM's pins
-  (`pin 26 (PSRAM CS)`). Checked in Espressif's QEMU with 8 MB of octal PSRAM: 2 MB of arrays kept and 8 MB of
+  names the COM port's CH343P; the RGB LED is on GPIO 48; `chipsharp check` says what the flash's and the PSRAM's
+  pins are when it refuses them (`GPIO 26 is the octal PSRAM's CS`). Checked in Espressif's QEMU with 8 MB of octal PSRAM: 2 MB of arrays kept and 8 MB of
   garbage collected, booted by the ROM from 16 MB of flash and behind two ESP-IDF bootloaders, and the fatal errors
   without PSRAM and with 4 MB. `esp32s3-devkitc` and every other board build to the same bytes as before. Not yet
   tried on a real board (docs/targets/esp32-esp32s3.md, "The ESP32-S3 N16R8").

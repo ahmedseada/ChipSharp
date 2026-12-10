@@ -120,11 +120,12 @@ internal sealed partial record Unsupported
     /// <summary>
     /// A pin, given as a constant, that cannot be <paramref name="role"/> on the target: "GPIO 6 cannot be UART1's TX
     /// on the target 'pico'" ("pin 4 (D4) cannot be UART0's TX on the target 'uno'": see <see cref="PinNames"/>), with
-    /// the pins that can.
+    /// what the pin is on the board, where its file says ("GPIO 26 is the camera's SIOD.", its "pinUses"), and the pins
+    /// that can.
     /// </summary>
     public static Unsupported WrongPin(TargetDescription target, int pin, string role, IReadOnlyList<int> pins) => Rule(
         $"{PinNames.Of(target, pin)} cannot be {role} on the target '{target.Name}'",
-        pins.Count == 0
-            ? "It has none."
-            : $"{char.ToUpperInvariant(role[0])}{role[1..]} can be {PinNames.List(target, pins, "or")}.");
+        PinNames.Why(target, pin) + (pins.Count == 0
+            ? $"No pin of the target can be {role}."
+            : $"{char.ToUpperInvariant(role[0])}{role[1..]} can be {PinNames.List(target, pins, "or")}."));
 }

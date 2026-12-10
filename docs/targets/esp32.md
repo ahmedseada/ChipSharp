@@ -74,7 +74,9 @@ which models the pins, takes an RTC pad's pulls from RTCIO as the chip does.
 each fact with its source in the TRM (v5), the errata or ESP-IDF (v5.5). ChipSharp.Components' drivers run on the
 DevKitC as they are, only the pins changed: the I2C LCD, the DS1307, `SevenSegment` to a 74HC595 over SPI. Most of the
 peripherals reach their pins through the GPIO matrix, so they go on nearly any pin; the board's `pinFunctions` are the
-ones `chipsharp check` takes (never the flash's GPIO 6-11; 34-39 only as inputs).
+ones `chipsharp check` takes (never the flash's GPIO 6-11; 34-39 only as inputs). It warns where a program uses one
+of the strapping pins, GPIO 0, 2, 5, 12 and 15, and says what to mind (`esp32-devkitc`'s `"pinWarnings"`); GPIO 0
+read as an input, the Boot button's use, gets no warning.
 
 ```csharp
 Uart.Open(1, tx: 27, rx: 26, baud: 115_200);                           // UART1, through the GPIO matrix

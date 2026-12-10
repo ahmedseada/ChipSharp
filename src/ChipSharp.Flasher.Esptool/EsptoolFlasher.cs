@@ -21,8 +21,9 @@ namespace ChipSharp.Flasher.Esptool;
 /// is the ROM-direct one (<c>Name.rom.bin</c>); the ESP-IDF app (<c>Name.bin</c>) and an image for another chip are
 /// refused (<see cref="CheckImage"/>). esptool 5 spells the command <c>write-flash</c>, esptool 4 <c>write_flash</c>;
 /// <c>version</c> says which it is. The port is <see cref="FlashOptions.Port"/>, else the one that looks like the
-/// board's (<see cref="EspPorts.Choose(IReadOnlyList{SerialPortInfo}, EspBoard)"/>, by the USB ids of the chip's devkit:
-/// <see cref="EspBoard"/>). esptool itself is found by <see cref="FindEsptool"/>.
+/// board's (<see cref="EspPorts.Choose(IReadOnlyList{SerialPortInfo}, EspBoard)"/>, by the USB ids of the board's ports:
+/// <see cref="EspBoard.For(TargetDescription)"/>, its file's or its chip's devkit's), and the messages name the board's
+/// ports and buttons. esptool itself is found by <see cref="FindEsptool"/>.
 /// </summary>
 public sealed class EsptoolFlasher : IFlasher
 {
@@ -71,10 +72,11 @@ public sealed class EsptoolFlasher : IFlasher
         ArgumentNullException.ThrowIfNull(options);
 
         var settings = EsptoolSettings.Read(target);
+        var board = EspBoard.For(target);
         var image = Path.GetFullPath(imagePath);
         CheckImage(image, settings);
         var esptool = FindEsptool();
-        var port = string.IsNullOrWhiteSpace(options.Port) ? EspPorts.Choose(_ports(), EspBoard.For(settings.Chip)) : options.Port.Trim();
+        var port = string.IsNullOrWhiteSpace(options.Port) ? EspPorts.Choose(_ports(), board) : options.Port.Trim();
 
         var (_, said) = await ProgrammerTool.RunAsync("esptool", esptool.Path, [.. esptool.Prefix, "version"], cancellationToken)
             .ConfigureAwait(false);
@@ -86,7 +88,7 @@ public sealed class EsptoolFlasher : IFlasher
             cancellationToken).ConfigureAwait(false);
         if (exitCode != 0)
         {
-            throw new ChipSharpException(Failure(settings, port, image, exitCode, output));
+            throw new ChipSharpException(Failure(settings, board, port, image, exitCode, output));
         }
 
         progress?.Report(new FlashProgress($"{port}: written and verified; the {target.Name} runs it", 1));
@@ -210,16 +212,20 @@ public sealed class EsptoolFlasher : IFlasher
     /// <summary>The arguments as a command line shows them: those with a space in quotes.</summary>
     public static string CommandLine(IEnumerable<string> arguments) => ProgrammerTool.CommandLine(arguments);
 
-    /// <summary>What a failed esptool says: which file and port, the exit code, what is likely wrong, and esptool's last lines.</summary>
-    internal static string Failure(EsptoolSettings settings, string port, string imagePath, int exitCode, string output)
+    /// <summary>
+    /// What a failed esptool says: which file and port, the exit code, what is likely wrong (with <paramref name="board"/>'s
+    /// buttons), and esptool's last lines.
+    /// </summary>
+    internal static string Failure(EsptoolSettings settings, EspBoard board, string port, string imagePath, int exitCode,
+        string output)
     {
-        var hint = Hint(settings, port, output);
+        var hint = Hint(settings, board, port, output);
         return string.Create(CultureInfo.InvariantCulture,
             $"esptool could not flash '{Path.GetFileName(imagePath)}' to the board on {port} (exit code {exitCode}).") +
             (hint is null ? "" : " " + hint) + ProgrammerTool.Said("esptool", output);
     }
 
-    private static string? Hint(EsptoolSettings settings, string port, string output)
+    private static string? Hint(EsptoolSettings settings, EspBoard board, string port, string output)
     {
         bool Says(params string[] texts) => ProgrammerTool.Says(output, texts);
 
@@ -242,9 +248,9 @@ public sealed class EsptoolFlasher : IFlasher
         if (Says("failed to connect", "wrong boot mode", "no serial data received", "timed out waiting for packet header",
                 "write timeout", "serial exception"))
         {
-            return $"The chip on {port} is not in download mode: hold the BOOT button, press and release {EspBoard.For(settings.Chip).ResetButton}, then release " +
-                "BOOT, and flash again (esptool normally does this by itself through the USB port's reset lines); check that " +
-                "it is the board's port and the cable carries data.";
+            return $"The chip on {port} is not in download mode: {board.DownloadMode}, and flash again (esptool normally " +
+                "does this by itself through the USB port's reset lines); check that it is the board's port and the cable " +
+                "carries data.";
         }
 
         if (Says("md5", "verification failed", "hash of data verified failed"))

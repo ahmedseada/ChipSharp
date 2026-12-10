@@ -19,6 +19,14 @@
       "CH9102 USB-UART bridge of later boards, USB 1a86:55d4: WCH's driver, which Windows Update installs",
       "CH340 USB-UART bridge of DevKit V1-type clones, USB 1a86:7523: WCH's driver, which Windows Update installs"]
   },
+  // the board's USB ports and buttons, as chipsharp flash's messages name them (src/ChipSharp.Flasher.Esptool, EspBoard):
+  // the ports, the one to take first first ("usb": the chip's own USB Serial/JTAG; "bridge": a USB-to-UART bridge on
+  // UART0), the boot and reset buttons; what the chip's file says ("chip", "offset", "baud") stays
+  "esptool": {
+    "board": "ESP32-DevKitC (or DevKit V1-type board)",
+    "ports": [ { "kind": "bridge", "bridge": "Silicon Labs' CP2102N, or WCH's CH340 or CH9102 on other boards, each with its driver" } ],
+    "buttons": { "boot": "BOOT", "reset": "EN" }
+  },
   "esp": { "flashSize": "4MB" },
   // the CPU's clock: the crystal's 40 MHz, as the ROM leaves it after a power-on reset and the runtime's start-up puts it
   // (behind ESP-IDF's bootloader too, which leaves it on the PLL at 80 MHz: targets/chip/esp32.json). The build takes no
@@ -85,5 +93,19 @@
         "tx": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33],
         "rx": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 39] }
     ]
+  },
+  // The pins a program may use, but with a caveat chipsharp check warns of where a program gives one to ChipSharp.Hardware
+  // as a constant ("warning: GPIO 2 has a caveat on the target 'esp32-devkitc': ... GPIO 2 is a strapping pin: ..."):
+  // the ESP32's strapping pins (ESP32 datasheet, "Strapping Pins": GPIO0 and GPIO2 the boot mode, MTDI (GPIO12) the
+  // flash's voltage, MTDO (GPIO15) the ROM's messages and with GPIO5 the SDIO slave's timing), read at reset. The texts
+  // complete "GPIO 2 is ...". An entry may be { "text": ..., "except": [...] }: the uses the board means the pin for
+  // (the Boot button's GPIO 0 read as an input), which get no warning. A board file of one's own that inherits this one
+  // drops a warning with null
+  "pinWarnings": {
+    "0": { "text": "a strapping pin and the board's Boot button (to GND): held low at reset, it starts the ROM's download mode instead of the program, and an output on it fights the button", "except": ["input"] },
+    "2": "a strapping pin: held high at reset, it keeps the ROM from its download mode, so esptool cannot flash the board",
+    "5": "a strapping pin (the SDIO slave's timing, with GPIO 15): the chip reads it at reset, so what is wired to it should not hold it low then",
+    "12": "a strapping pin (MTDI): held high at reset, it sets the flash's voltage to 1.8 V, and the WROOM-32's 3.3 V flash does not start",
+    "15": "a strapping pin (MTDO): held low at reset, it silences the ROM's messages on UART0"
   }
 }
