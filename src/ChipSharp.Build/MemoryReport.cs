@@ -50,6 +50,13 @@ public sealed record MemoryReport(string FileName, ulong FileSize, RegionUse? Co
     /// </summary>
     public IReadOnlyList<RegionUse> MoreHeap { get; init; } = [];
 
+    /// <summary>
+    /// For a program too big for the SRAM of an ESP32 chip, which runs its code from the flash through the cache
+    /// (CodeInFlashRuntime): its code and its constants there, each with its window's size ("link.flash.code",
+    /// "link.flash.constants"); empty for every other program.
+    /// </summary>
+    public IReadOnlyList<RegionUse> Flash { get; init; } = [];
+
     /// <summary>For a program the VM runs (engine "interpreter"): what of it is the VM and what the bytecode; else null.</summary>
     public InterpreterSizes? Interpreter { get; init; }
 
@@ -61,7 +68,12 @@ public sealed record MemoryReport(string FileName, ulong FileSize, RegionUse? Co
     /// 864 KB in all"; "program 89 words of 2048 words (4.3%), RAM 14 bytes of 128 bytes (stack 16 bytes reserved)" for a
     /// Padauk chip; "Square.exe: 5.5 KB" for a PC.
     /// </summary>
-    public string Text => Sizes + MoreHeapText + (Interpreter is null ? "" : $"; {Interpreter.Text}");
+    public string Text => Sizes + MoreHeapText + FlashText + (Interpreter is null ? "" : $"; {Interpreter.Text}");
+
+    /// <summary>"; code in flash 1.2 MB of 3264 KB, constants in flash 300 KB of 4096 KB" for a program that runs its code from the flash; "" otherwise.</summary>
+    private string FlashText => Flash.Count == 0
+        ? ""
+        : "; " + string.Join(", ", Flash.Select((use, i) => $"{(i == 0 ? "code" : "constants")} in flash {MemorySize.Text(use.Used)} of {MemorySize.Text(use.Size)}"));
 
     /// <summary>The heap's bytes in all its regions.</summary>
     public ulong HeapInAll => Heap + MoreHeap.Aggregate(0UL, (sum, more) => sum + more.Used);
@@ -164,7 +176,25 @@ public sealed record MemoryReport(string FileName, ulong FileSize, RegionUse? Co
                     ? new RegionUse(more.Name, end - start, more.Region.Size)
                     : null)
                 .OfType<RegionUse>()],
+            Flash = CodeInFlashRuntime.IsOn(target) ? [.. FlashUse(target, elf.Symbols)] : [],
         };
+    }
+
+    /// <summary>
+    /// The program's code and constants in the flash (a program that runs its code from there): their bytes, from the
+    /// linker script's symbols (__chipsharp_flash_code_start and _end, ..._constants_...), and the windows' sizes.
+    /// </summary>
+    private static IEnumerable<RegionUse> FlashUse(TargetDescription target, IReadOnlyDictionary<string, uint> symbols)
+    {
+        foreach (var (key, what) in new[] { ("link.flash.code", "code"), ("link.flash.constants", "constants") })
+        {
+            var size = Region(target, key) is { } window ? window.Region.Size : 0;
+            var used = symbols.TryGetValue($"__chipsharp_flash_{what}_start", out var start)
+                && symbols.TryGetValue($"__chipsharp_flash_{what}_end", out var end) && end > start
+                    ? end - start
+                    : 0u;
+            yield return new RegionUse(Region(target, key)?.Name ?? what, used, size);
+        }
     }
 
     /// <summary>The memory regions "link.heap" names, in its order (see <see cref="TargetDescription.HeapRegions"/>).</summary>

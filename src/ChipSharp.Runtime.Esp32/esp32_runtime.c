@@ -98,9 +98,17 @@ static void start_clock(void)
     esp32_cpu_interrupt(ESP32_CPU_DELAY, 1);
 }
 
+#if __has_include("chipsharp_code_in_flash.h")
+// esp32_flash.c: a program too big for the SRAM has its code and constants in the flash, mapped through the cache here
+void esp32_flash_start(void);
+#endif
+
 void chipsharp_chip_init(void)
 {
     crystal_clock();
+#if __has_include("chipsharp_code_in_flash.h")
+    esp32_flash_start();
+#endif
     quiet_interrupts();
     start_clock();
     unsigned int ps;

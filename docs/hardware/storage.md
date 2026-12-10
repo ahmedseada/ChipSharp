@@ -146,6 +146,13 @@ On the ESP32:
   ROM's `SPIWrite`. `SPIWrite` fills SPI1's buffer before it enables the write. Behind ESP-IDF's bootloader (an app at
   0x10000, a 40 or 80 MHz flash) the ROM then reads the flash's status through that buffer, and the first 4 bytes of
   every 32 would be written as the status. ESP-IDF's own copy enables the write first, and so does Storage.
+- Before each of the ROM's calls, Storage sets the ROM's extra dummy cycles for SPI1's reads
+  (`g_rom_spiflash_dummy_len_plus[1]`, which pad a DIO read for the data's way through the GPIO matrix) for the clock SPI1
+  runs at then: 0 up to 26 MHz, 1 at 40, 2 at 80, as ESP-IDF's tables have them. ESP-IDF's bootloader sets 1 for its
+  40 MHz, but ChipSharp runs the APB at the crystal's 40 MHz, which halves SPI1's clock to 20 MHz, so a read would
+  have sampled the data one clock late on a real board. Espressif's QEMU does not model those cycles (it reads right
+  with 0, 1 or 3 of them), so this is checked only in that the reads still work there, from the ROM and behind the
+  bootloader.
 - The ROM functions Storage calls (`SPIEraseSector`, `SPIRead`, those two) and everything they call read only the
   ROM's flash data in SRAM2 (`g_rom_flashchip` at 0x3FFAE270, its dummy lengths at 0x3FFAE290), never the PRO CPU's
   ROM data at 0x3FFE0000-0x3FFE0440, which the heap now takes.

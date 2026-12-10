@@ -76,6 +76,11 @@ extern char __chipsharp_heap_end[];
 // esp32_failures.c: a fatal error's whole line on the console, then the failure stop
 __attribute__((noreturn)) void chipsharp_fatal(const char *message);
 
+#if __has_include("chipsharp_code_in_flash.h")
+// esp32_flash.c (a program whose code runs from the flash): SPI0's dummy cycles for the clock it has
+void esp32_flash_timing(void);
+#endif
+
 // The external RAM's window and its MMU's 32 KB pages; the PRO CPU's entries for PID 0 and 1, from entry 1152 of its
 // table at 0x3ff10000 (TRM Table 4.3-18), bit 8 set for an entry that maps nothing
 #define WINDOW 0x3f800000u
@@ -408,6 +413,11 @@ static unsigned int bring_up(uint32_t heap_bytes, uint32_t *detail)
     }
 
     DPORT_PRO_CACHE_CTRL &= ~DPORT_PRO_CACHE_CTRL_PRO_CACHE_FLUSH_ENA_MASK;
+#if __has_include("chipsharp_code_in_flash.h")
+    // a program whose code runs from the flash: SPI0's dummy cycles for its flash reads at the 40 MHz of step 2
+    // (esp32_flash.c), before the cache reads the flash again
+    esp32_flash_timing();
+#endif
     DPORT_PRO_CACHE_CTRL |= DPORT_PRO_CACHE_CTRL_PRO_CACHE_ENABLE_MASK;
 
     // 7. four words 16 KB apart, through the PSRAM and back

@@ -134,7 +134,11 @@ public sealed partial class Esp32s3N16r8Tests(ITestOutputHelper output) : IDispo
         var devkitc = XtensaBuild.Board(DevKitC);
 
         Assert.Equal(new MemoryRegion(0x3C00_0000, 0x80_0000), board.Memory["psram"]);
-        Assert.Equal(devkitc.Memory.Append(new("psram", new MemoryRegion(0x3C00_0000, 0x80_0000))).ToHashSet(), board.Memory.ToHashSet());
+        // and the flash's windows of a program too big for SRAM1 after the PSRAM's 128 pages of the MMU (link.flash)
+        Assert.Equal(devkitc.Memory.Where(region => region.Key is not ("irom" or "drom"))
+            .Append(new("psram", new MemoryRegion(0x3C00_0000, 0x80_0000)))
+            .Append(new("irom", new MemoryRegion(0x4280_0020, 0x17F_FFE0)))
+            .Append(new("drom", new MemoryRegion(0x3C80_0020, 0x17F_FFE0))).ToHashSet(), board.Memory.ToHashSet());
         // the board's "link.heap" takes the place of the chip's list (SRAM1's 256 KB, the ROM's boot stacks and half of
         // SRAM2: 309 KB, the DevKitC's): the heap is the PSRAM alone
         Assert.Equal("psram", board.Setting("link.heap"));

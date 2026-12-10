@@ -103,6 +103,12 @@ public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime
     public const string PsramFileName = "esp32_psram.c";
 
     /// <summary>
+    /// The C file of a program too big for the SRAM, whose code and constants are read from the flash through the cache
+    /// (<see cref="CodeInFlashRuntime"/>): the start-up maps them (and sets SPI0's reads) before the program runs.
+    /// </summary>
+    public const string FlashFileName = "esp32_flash.c";
+
+    /// <summary>
     /// Where the ESP32's cache maps external RAM on the data bus, and how much of it: 0x3f800000, 4 MB (TRM v5.9, Table
     /// 3.3-4, "External SRAM"). A board's heap is in its PSRAM when "link.heap" names a memory region that starts there.
     /// </summary>
@@ -147,19 +153,25 @@ public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime
     public RuntimeSources Storage(TargetDescription target)
     {
         ArgumentNullException.ThrowIfNull(target);
-        return EspressifRuntime.Storage(new EspStorageRom("ESP32", "esp32/ld/esp32.rom.ld", ImageOffset: 0x1000u,
-            EraseSector: 0x40062CCCu, Write: 0x40062D50u, Read: 0x40062ED8u, Unlock: 0u, LegacyData: 0x3FFAE270u,
-            ConfigReadMode: 0u)
-        {
-            FlashChipIsStruct = true,
-            WriteEnable = 0x40062320u,
-            WaitIdle = 0x400622C0u,
-            // a heap in the PSRAM: DPORT_PRO_CACHE_CTRL's PRO_CACHE_ENABLE, DPORT_PRO_DCACHE_DBUG0's PRO_CACHE_STATE (bits
-            // 7-18, 1 when idle), the PSRAM's window 0x3F800000-0x3FBFFFFF (esp32_psram.c)
-            Cache = 2, CacheCtrl = 0x3FF00040u, CacheEnable = 0x8u, CacheState = 0x3FF003F0u, CacheStateMask = 0x0007FF80u,
-            CacheStateIdle = 0x00000080u, PsramWindow = 0x3F800000u, PsramWindowEnd = 0x3FC00000u,
-        });
+        return EspressifRuntime.Storage(Rom);
     }
+
+    /// <summary>The ESP32's ROM, as the Espressif layer's storage and code-in-flash files call it (<see cref="Storage"/>).</summary>
+    private static EspStorageRom Rom { get; } = new("ESP32", "esp32/ld/esp32.rom.ld", ImageOffset: 0x1000u,
+        EraseSector: 0x40062CCCu, Write: 0x40062D50u, Read: 0x40062ED8u, Unlock: 0u, LegacyData: 0x3FFAE270u,
+        ConfigReadMode: 0u)
+    {
+        FlashChipIsStruct = true,
+        WriteEnable = 0x40062320u,
+        WaitIdle = 0x400622C0u,
+        // the ROM's extra dummy cycles (esp32.rom.ld: g_rom_spiflash_dummy_len_plus), set by Storage for SPI1's clock at
+        // the APB's 40 MHz (espressif_storage.c), and SPI1's CLOCK register
+        DummyLenPlus = 0x3FFAE290u, Spi1Clock = 0x3FF42018u, ApbHertz = (uint)CrystalHertz,
+        // a heap in the PSRAM: DPORT_PRO_CACHE_CTRL's PRO_CACHE_ENABLE, DPORT_PRO_DCACHE_DBUG0's PRO_CACHE_STATE (bits
+        // 7-18, 1 when idle), the PSRAM's window 0x3F800000-0x3FBFFFFF (esp32_psram.c)
+        Cache = 2, CacheCtrl = 0x3FF00040u, CacheEnable = 0x8u, CacheState = 0x3FF003F0u, CacheStateMask = 0x0007FF80u,
+        CacheStateIdle = 0x00000080u, PsramWindow = 0x3F800000u, PsramWindowEnd = 0x3FC00000u,
+    };
 
     /// <summary>
     /// The Xtensa start-up and helpers (with the heap, for a target with one), the chip's first steps and its headers, its
@@ -185,6 +197,8 @@ public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime
             Source(PwmFileName), Source(PulseCounterFileName),
             .. xtensa.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
             .. psram ? new[] { Source(PsramFileName), XtensaRuntime.HeapMemoryHeader } : [],
+            // a program too big for the SRAM: its code and constants mapped from the flash at start-up
+            .. CodeInFlashRuntime.IsOn(target) ? [.. EspressifRuntime.CodeInFlash(Rom).Files, Source(FlashFileName)] : Array.Empty<GeneratedFile>(),
         ]);
     }
 

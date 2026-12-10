@@ -102,24 +102,27 @@ public static class ChipSharpBuilder
             throw new InvalidOperationException("A native build has no parts.");
         }
 
-        var code = Generate(parts.CodeGenerator, module, linked);
+        GeneratedCode code;
+        LinkedBinary binary;
+        try
+        {
+            (code, binary) = Native(parts, module, linked, loader);
+        }
+        catch (ChipSharpException e) when (e.Data.Contains(CodeInFlashRuntime.DoesNotFit) && loader is null
+            && CodeInFlashRuntime.Available(linked) && !CodeInFlashRuntime.IsOn(linked))
+        {
+            // too big for the SRAM of a chip whose boot ROM loads the whole program there (the ESP32 family): the program's
+            // code and constants in the flash, through the cache, the runtime in the SRAM as before (every program that
+            // fits is built as it always was)
+            linked = CodeInFlashRuntime.On(linked);
+            (code, binary) = Native(parts, module, linked, loader);
+        }
+
         if (options.KeepIntermediates)
         {
             kept.AddRange(code.Files.Select(file => WriteText(outputFolder, file.FileName, file.Content)));
         }
 
-        var binary = parts.Toolchain.Build(new GeneratedCode(
-        [
-            .. code.Files,
-            .. loader?.LiveLoader(linked).Files ?? [],
-            .. parts.Runtime.Startup(linked).Files,
-            .. parts.Runtime.InterruptEntry(linked).Files,
-            .. parts.Runtime.Atomics(linked).Files,
-            // a program that uses Storage: the chip's storage files (only then: every other program is as before)
-            .. StorageRuntime.Files(parts.Runtime, module, linked),
-            // a program that uses ExternalFlash: the chip's external flash files (only then, as Storage's)
-            .. ExternalFlashRuntime.Files(parts.Runtime, module, linked),
-        ]), linked);
         var memory = MemoryReport.Read(binary, linked);
         if (code.BytecodeBytes is { } bytecodeBytes)
         {
@@ -172,6 +175,29 @@ public static class ChipSharpBuilder
         ArgumentException.ThrowIfNullOrWhiteSpace(assemblyPath);
         var assembly = IlAssembly.Load(assemblyPath);
         return IlToTir.Lower(target is null ? WholeProgramPass.Analyze(assembly) : WholeProgramPass.Analyze(assembly, target));
+    }
+
+    /// <summary>
+    /// The program's code generated for <paramref name="linked"/> and linked with the runtime's files for it: its start-up,
+    /// interrupt entry and atomics, a firmware's live loader, and (for a program that uses Storage) the chip's storage files.
+    /// </summary>
+    private static (GeneratedCode Code, LinkedBinary Binary) Native(Parts parts, TirModule module, TargetDescription linked,
+        ILiveLoaderRuntime? loader)
+    {
+        var code = Generate(parts.CodeGenerator, module, linked);
+        var binary = parts.Toolchain.Build(new GeneratedCode(
+        [
+            .. code.Files,
+            .. loader?.LiveLoader(linked).Files ?? [],
+            .. parts.Runtime.Startup(linked).Files,
+            .. parts.Runtime.InterruptEntry(linked).Files,
+            .. parts.Runtime.Atomics(linked).Files,
+            // a program that uses Storage: the chip's storage files (only then: every other program is as before)
+            .. StorageRuntime.Files(parts.Runtime, module, linked),
+            // a program that uses ExternalFlash: the chip's external flash files (only then, as Storage's)
+            .. ExternalFlashRuntime.Files(parts.Runtime, module, linked),
+        ]), linked);
+        return (code, binary);
     }
 
     /// <summary>The live loader of the target's runtime, for a firmware for live upload (the engine "interpreter").</summary>

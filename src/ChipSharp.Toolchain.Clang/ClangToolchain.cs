@@ -198,6 +198,15 @@ public sealed class ClangToolchain : IToolchain
             .. LinkerScript.HeapRegionsFlags(settings),
         ];
         var objects = Compile(compiler, flags, code, sources, folder);
+        if (settings.Flash is not null)
+        {
+            // the program's code and constants to the flash: its own object's sections (those of the .ll files) renamed
+            // .flash..., which the linker script puts in the flash's windows; the runtime's stay in RAM
+            objects = zig
+                ? throw new ChipSharpException($"Target '{target.Name}': the toolchain \"zig\" does not run code from the flash ('link.flash').")
+                : FlashObjects(compiler, sources, objects, folder);
+        }
+
         List<string> arguments = zig
             ?
             [
@@ -225,8 +234,38 @@ public sealed class ClangToolchain : IToolchain
         catch (ChipSharpException e) when (MemoryOverflow.Message(e.Message, name, target, settings,
             LinkerMap.ReadFunctions(Path.Combine(folder, name + ".map"))) is { } message)
         {
-            throw new ChipSharpException(message, e);
+            // marked, so that the build can try again with the code in the flash (CodeInFlashRuntime) where the chip can
+            throw new ChipSharpException(message, e) { Data = { [CodeInFlashRuntime.DoesNotFit] = true } };
         }
+    }
+
+    /// <summary>
+    /// The objects of a build whose program runs its code from the flash: those compiled from the program's .ll files as
+    /// copies (&lt;file&gt;.flash.o in <paramref name="folder"/>) whose sections are renamed with
+    /// <see cref="LinkerScript.FlashPrefix"/> by the llvm-objcopy beside <paramref name="clang"/>; the runtime's as they are.
+    /// </summary>
+    private static List<string> FlashObjects(string clang, IReadOnlyList<string> sources, List<string> objects, string folder)
+    {
+        var objcopy = Path.Combine(Path.GetDirectoryName(clang) ?? "", OperatingSystem.IsWindows() ? "llvm-objcopy.exe" : "llvm-objcopy");
+        if (!File.Exists(objcopy))
+        {
+            throw new ChipSharpException($"A program that runs its code from the flash needs llvm-objcopy, which is not beside " +
+                $"'{clang}' (it comes with LLVM).");
+        }
+
+        var result = new List<string>(objects);
+        for (var i = 0; i < sources.Count; i++)
+        {
+            if (sources[i].EndsWith(".ll", StringComparison.OrdinalIgnoreCase))
+            {
+                var renamed = sources[i] + ".flash.o";
+                Run(objcopy, [$"--prefix-alloc-sections={LinkerScript.FlashPrefix}", Path.GetFullPath(Path.Combine(folder, objects[i])), renamed],
+                    folder);
+                result[i] = renamed;
+            }
+        }
+
+        return result;
     }
 
     /// <summary>The files clang compiles; checks the names of all of them first.</summary>

@@ -78,10 +78,11 @@
   and warns when a program grew into the area of the build before. `chipsharp check` refuses it on a target without
   it and in an interrupt handler. Every program that does not use it is built as before, byte for byte. The chips: the
   RP2040 and RP2350 (the boot ROM's flash functions), the ESP32, S3, C3, C5 and C6 (the ROM's; the cache stopped around
-  each call where the heap is in PSRAM), the nRF52840 (NVMC), the STM32F103, F411 and H743 (their flash interfaces), the
-  CH32V003, and the data EEPROM of the Uno, Nano, Pro Micro, ATtiny85 and STM8S103. Checked in each chip's simulator
-  (rp2040js, rp2350js, chipsim, Espressif's QEMU, avr8js, Renode); not yet tried on a real board
-  (docs/hardware/storage.md).
+  each call where the heap is in PSRAM; on the ESP32 the ROM's extra dummy cycles for SPI1's clock, which ESP-IDF's
+  bootloader leaves set for twice the clock ChipSharp runs SPI1 at), the nRF52840 (NVMC), the STM32F103, F411 and
+  H743 (their flash interfaces), the CH32V003, and the data EEPROM of the Uno, Nano, Pro Micro, ATtiny85 and
+  STM8S103. Checked in each chip's simulator (rp2040js, rp2350js, chipsim, Espressif's QEMU, avr8js, Renode); not
+  yet tried on a real board (docs/hardware/storage.md).
 
 **ChipSharp.Components**
 
@@ -92,6 +93,31 @@
 
 **Chips and boards**
 
+- Code in the flash on the ESP chips: a program too big for the SRAM (the ESP32's IRAM and DRAM, the S3's, C3's, C5's
+  and C6's SRAM, which their ROMs load the whole program into) runs its own code from the flash and reads its constants
+  from there, through the cache (docs/language/memory.md, "Code in the flash on the ESP chips"):
+  - The build links every program as before first; only one that does not fit is built again with its code and
+    constants in the flash. Every program that fits builds to the same bytes as before (all 44 ESP examples: their
+    .elf, app and ROM-direct image).
+  - What goes to the flash: every function ChipSharp compiles from C# (the program, the library, the components) and its
+    constants. The runtime stays in SRAM: the start-up, the interrupt entry and handlers, the heap, Storage, the PSRAM's
+    bring-up, the delays and timing loops.
+  - How much: the ESP32 up to 3.2 MB of code (IROM) and 4 MB of constants (DROM); the S3 32 MB of windows (24 MB on the
+    N16R8, after its PSRAM's pages), the C3 8 MB, the C5 32 MB, the C6 16 MB; all within the board's flash. Before: the
+    ESP32 128 KB of code and 48 KB of constants and variables, the S3 about 118 KB for all three, the C3 98 KB, the C5
+    129 KB, the C6 161 KB.
+  - The images: the app carries the code and constants as segments ESP-IDF's bootloader maps; the ROM-direct image has
+    them after its RAM segments as esptool's `elf2image --ram-only-header` writes them (checked against esptool: the
+    same bytes but for the SHA-256 of the RAM part, which ours appends so that the C6's ROM, which checks it, finds
+    it), and the start-up maps them itself as ESP-IDF's bootloader does. `chipsharp build` reports `code in flash ...
+    constants in flash ...`.
+  - While Storage erases or writes the flash, the cache is off and the interrupts wait (an [Interrupt] method is in the
+    flash too). Storage's area starts after the image's code and constants.
+  - A board file asks for it whatever the size with `"link": { "flash": { "use": "always" } }`.
+  - Checked in Espressif's QEMU: a program of about 170 KB of code and 64 KB of constants on the ESP32, the S3, the C3
+    and the C6, booted by the ROM (and behind two ESP-IDF bootloaders on the ESP32 and the S3); timer events, a read
+    line and Storage with the code in the flash, on the S3 N16R8 and the ESP32-CAM with their heaps in the PSRAM too.
+    The C5 by its images only (QEMU has no C5). Not yet tried on a real board.
 - `"pinUses"` (new board-file key): what a pin is on the board, an object of texts by pin number (`"26": "the
   camera's SIOD"`). When `chipsharp check` refuses the pin (by `"pinFunctions"` or a bus's pins), it gives the text as
   the reason: `GPIO 26 cannot be a pin a program uses on the target 'esp32-cam'. GPIO 26 is the camera's SIOD. A pin a
