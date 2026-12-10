@@ -14,7 +14,7 @@ namespace ChipSharp.Tests.Xtensa;
 
 /// <summary>
 /// The example projects of one Xtensa board (examples/esp32-* for the ESP32-DevKitC, examples/esp32s3-* for the
-/// ESP32-S3-DevKitC-1), as their READMEs build and run
+/// ESP32-S3-DevKitC-1, examples/esp32cam-* for the ESP32-CAM), as their READMEs build and run
 /// them: <c>dotnet build</c> of the project, <c>chipsharp build -t &lt;board&gt;</c> of its .dll, and the README's own
 /// <c>chipsim</c> command (its options, taken from the README, on the image the build wrote). And what each example's
 /// folder must have: a README with the build, flash and chipsim commands (the chipsim one the same as the program's
@@ -60,6 +60,14 @@ internal sealed partial record XtensaExamples(string Prefix, string Target, stri
     public static XtensaExamples Esp32s3 { get; } = new("esp32s3-", "esp32s3-devkitc", "esp32s3", EspChip.Esp32s3,
         "board-esp32-s3-devkitc-1", "USB", "UART0", [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 21, 47], [43, 44],
         Esp32s3MemoryReport(), new Dictionary<string, int[]>());
+
+    /// <summary>
+    /// The AI-Thinker ESP32-CAM (targets/board/esp32-cam.json), the ESP32's chip: its example wires nothing (its LED, the
+    /// red one on GPIO 33, is on the board, on no header), as every header pin is a strapping pin, UART0's, the microSD
+    /// slot's or the PSRAM's; the console is UART0, which Wokwi's serial monitor takes from the part's TX and RX.
+    /// </summary>
+    public static XtensaExamples Esp32Cam { get; } = new("esp32cam-", "esp32-cam", "esp32", EspChip.Esp32, "board-esp32-cam",
+        "UART0", null, [33], [], Esp32MemoryReport(), new Dictionary<string, int[]>());
 
     /// <summary>What a build of an example printed: its two images, and what it takes of the chip.</summary>
     public sealed record Built(string Name, string Bin, string Rom, string Size, long Bytes)

@@ -1,0 +1,133 @@
+# AI-Thinker ESP32-CAM
+
+Not yet tried on a real board: built and checked on the PC only, in chipsim and Espressif's QEMU (December 2026).
+
+The AI-Thinker ESP32-CAM is an ESP32 board with a camera and a microSD slot. It plugs into the ESP32-CAM-MB, a small
+USB board. What [ESP32](esp32.md) and [ESP32 and ESP32-S3 (Xtensa)](esp32-esp32s3.md) say holds for it: the runtime,
+the clock, the heap, the console, the peripherals, the two images and the boot. What differs is in its board file,
+`targets/board/esp32-cam.json`, from AI-Thinker's schematic (ESP32_CAM_V1.6) and Espressif's camera pins for this board
+(arduino-esp32's `camera_pins.h`, `CAMERA_MODEL_AI_THINKER`):
+
+| | `esp32-cam` | `esp32-devkitc`, beside it |
+|---|---|---|
+| Module | ESP32-S (ESP32-D0WDQ6, 40 MHz crystal, 4 MB of flash) | ESP32-WROOM-32 (the same chip, crystal and flash) |
+| PSRAM | 4 MB on the board, not used by ChipSharp yet | none |
+| USB | None on the board: the ESP32-CAM-MB's CH340 (`1A86:7523`) on UART0 | A USB-to-UART bridge on UART0 (CP2102N, CH340 or CH9102) |
+| Buttons | RST on the ESP32-CAM; IO0 and RST on the MB | EN and Boot |
+| LEDs a program can switch | The red LED on GPIO 33 (lit when low); the flash LED on GPIO 4 (lit when high) | None |
+| Pins a program has | GPIO 0-4, 12-15 (the headers) and 33 (the red LED) | GPIO 0-5, 12-19, 21-23, 25-27, 32-36 and 39 |
+| Analog inputs | GPIO 13 and 14 | 12: GPIO 32-36, 39, 4, 13, 14 and 25-27 |
+| On the board | An OV2640 camera, a microSD slot: no driver yet | Nothing |
+| Wokwi's part | `board-esp32-cam` | `board-esp32-devkit-c-v4` |
+
+```powershell
+cd examples\esp32cam-blink
+dotnet build -c Release
+chipsharp build bin\Release\net10.0\Esp32CamBlink.dll -t esp32-cam      # Esp32CamBlink.rom.bin (ROM-direct) and Esp32CamBlink.bin (the ESP-IDF app)
+chipsharp flash bin\Release\net10.0\Esp32CamBlink.dll -t esp32-cam      # builds, then esptool writes Esp32CamBlink.rom.bin at 0x1000
+chipsim esp32 chipsharp-output\esp32-cam\Esp32CamBlink.rom.bin --ms 1600  # or run it in the simulator
+```
+
+```
+...\chipsharp-output\esp32-cam\Esp32CamBlink.rom.bin
+iram 3.7 KB of 128 KB (2.9%), dram 568 bytes of 192 KB (stack 16 KB reserved)
+Esp32CamBlink.bin: the ESP-IDF app: upload it to Wokwi, or flash it at 0x10000 behind ESP-IDF's bootloader; Esp32CamBlink.rom.bin: the ROM-direct image: chipsharp flash writes it at 0x1000, no bootloader
+```
+
+## Setting up for the ESP32-CAM
+
+`chipsharp setup -t esp32-cam` installs what the ESP32-DevKitC needs: Espressif's LLVM and esptool, and with
+`--with-emulators` Espressif's QEMU ([Setting up the tools](../tools/setup.md)). It names one driver: the CH340's on the
+MB (USB `1a86:7523`), WCH's, which Windows Update installs when the MB is plugged in.
+
+## Flashing through the ESP32-CAM-MB
+
+Plug the ESP32-CAM into the MB, and the MB into the PC by USB.
+
+- `chipsharp flash Name.dll -t esp32-cam` builds, then runs `esptool --chip esp32 -p <port> -b 460800 write-flash
+  0x1000 Name.rom.bin`, as for the DevKitC.
+- It finds the port by the CH340's USB ids; `--port COM7` says which when there is more than one.
+- esptool puts the chip into the ROM's download mode through the MB's DTR and RTS lines, and resets it when it is done:
+  the program starts then.
+- If esptool cannot connect: hold the MB's **IO0** button, press and release **RST**, release **IO0**, and flash
+  again. (`flash`'s own message says **BOOT** and **EN**, the DevKitC's names for the same two buttons.)
+- **Without the MB**: a 3.3 V USB-serial adapter on `U0R` (GPIO 3) and `U0T` (GPIO 1), the board powered from `5V`.
+  Wire `IO0` to `GND`, press **RST**, flash, then take the wire off and press **RST** again. GPIO 0 must be low at
+  reset for the download mode, and nothing but the MB pulls it low by itself.
+
+The console is UART0 at 115200 baud, through the same CH340: `Console.Write` and `Console.Read` as on the DevKitC.
+
+## The ESP32-CAM's pins
+
+`Pin`, `Pwm`, `Adc`, `I2c`, `Spi` and `Uart` take GPIO numbers. The headers are `5V`, `GND`, `IO12`, `IO13`, `IO15`,
+`IO14`, `IO2`, `IO4` on one side, and `3V3`, `IO16`, `IO0`, `GND`, `VCC`, `U0R`, `U0T`, `GND` on the other.
+`chipsharp check -t esp32-cam` leaves a program GPIO 0-4, 12-15 and 33, and refuses the rest. Its messages name a pin
+by its use on this board:
+
+```
+pin 26 (camera SIOD) cannot be a pin a program uses on the target 'esp32-cam'. A pin a program uses can be pins 0 to 4, 12 to 15 or 33 (red LED).
+pin 16 (PSRAM CS) cannot be a pin a program uses on the target 'esp32-cam'. ...
+```
+
+| GPIO | On the board | What `chipsharp check` does |
+|---|---|---|
+| 0 | `IO0`; the camera's XCLK; a 10 kOhm pull-up; the MB's IO0 button | Allowed. Strapping: low at reset starts the download mode |
+| 1, 3 | `U0T`, `U0R`: UART0, the console (the MB's CH340) | Allowed. `Pin` on them takes them from the console |
+| 2 | `IO2`; the microSD slot's D0; a 47 kOhm pull-up | Allowed. Strapping (low with GPIO 0 for the download mode) |
+| 4 | `IO4`; the flash LED (high lights it, through a transistor); the slot's D1; a 47 kOhm pull-up | Allowed, also for PWM (it dims the flash LED). Not an analog input: a voltage on it lights the LED |
+| 12 | `IO12`; the slot's D2, no pull-up | Allowed. Strapping: high at reset sets the flash's voltage to 1.8 V, and the board does not start |
+| 13 | `IO13`; the slot's D3; a 47 kOhm pull-up | Allowed, also as an analog input |
+| 14 | `IO14`; the slot's CLK | Allowed, also as an analog input |
+| 15 | `IO15`; the slot's CMD; a 47 kOhm pull-up | Allowed. Strapping: low at reset silences the ROM's messages |
+| 33 | The red LED, from 3V3 through 1 kOhm: lit when low. On no header | Allowed for `Pin` and PWM. Not for the buses or serial ports |
+| 6-11 | The module's flash (and the PSRAM's data lines) | Refused (`flash CLK`, `flash D0`, ...) |
+| 16, 17 | The PSRAM's CS (`IO16` on the header) and its clock | Refused (`PSRAM CS`, `PSRAM CLK`) |
+| 5, 18, 19, 21, 36, 39, 34, 35 | The camera's D0-D7 | Refused (`camera D0` ... `camera D7`) |
+| 22, 23, 25 | The camera's PCLK, HREF, VSYNC | Refused |
+| 26, 27 | The camera's SIOD and SIOC (its I2C-like bus) | Refused |
+| 32 | The camera's power: low powers it (esp32-camera calls it PWDN) | Refused (`camera power`) |
+| 37, 38 | Not brought out by the module | Refused |
+
+- **Analog inputs**: GPIO 13 and 14 only (ADC2). ADC2's other header pins are strapping pins or the flash LED's; ADC1's
+  pins are the camera's.
+- **Serial ports, I2C and SPI**: UART1 and UART2, both I2C buses and both SPI buses on the headers' pins (0-4, 12-15),
+  through the GPIO matrix. SPI2's own pins, 14 (SCK), 13 (MOSI) and 12 (MISO), are on the headers, for 40 MHz.
+- **The microSD slot's pins** are allowed, as they are most of the headers. A card in the slot is on them.
+
+## The camera, the microSD slot and the PSRAM
+
+- **The camera** (OV2640): no driver yet. Its pins are refused (above), so a program cannot fight its outputs.
+- **The microSD slot**: no driver for the slot yet. It is wired for the SD bus (CLK 14, CMD 15, D0 2, D1 4, D2 12,
+  D3 13).
+- **The PSRAM** (4 MB): ChipSharp's ESP32 runtime does not use PSRAM. The program's heap is the chip's internal SRAM,
+  as on the DevKitC: 128 KB of DRAM's 192 KB. The PSRAM's pins (16, 17) are refused, and its 4 MB stay unused.
+
+## Examples for the ESP32-CAM
+
+Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t esp32-cam` in its folder, or flashed with
+`chipsharp flash ... -t esp32-cam`. Its README has the commands and a `chipsim esp32` command, which its test runs as
+written.
+
+| Example | What it does | IRAM (code), DRAM |
+|---|---|---|
+| `esp32cam-blink` | Blinks the board's red LED (GPIO 33, lit when low) with a delay loop. Nothing to wire | 3.7 KB, 568 bytes |
+
+How it is checked (`tests/ChipSharp.Tests/Xtensa/Esp32CamTests.cs`):
+
+- **In chipsim's `esp32`**: GPIO 33 low at the start, high at once, then a change every 500 ms.
+- **In Espressif's QEMU**: the ROM boots `Esp32CamBlink.rom.bin` from flash, and the program starts. QEMU models no
+  GPIO, so the test reads QEMU's memory trace: GPIO 33 set up as an output, a write of `GPIO_OUT1` for each toggle,
+  and between two toggles one alarm of TIMG0's timer, 500 ms after the one before.
+- `diagram.json` is the board alone, on Wokwi's `board-esp32-cam`; not tried in Wokwi.
+
+## Limits on the ESP32-CAM
+
+| What | Where it stands |
+|---|---|
+| The camera | No driver: its pins are refused |
+| The microSD slot | No driver for the slot |
+| The PSRAM | Not used: the heap is 128 KB of the chip's own SRAM |
+| Pins | GPIO 0-4, 12-15 and 33 only; most are strapping pins or the slot's. GPIO 16 is on a header but is the PSRAM's |
+| `chipsharp flash`'s messages | Name the DevKitC's **BOOT** and **EN** buttons; on the MB they are **IO0** and **RST** |
+| The rest | The ESP32's: see [The ESP32 and ESP32-S3 limits](esp32-esp32s3.md#the-esp32-and-esp32-s3-limits) |
+| **Not yet tried on a real board** | Everything here runs in chipsim and Espressif's QEMU only: the boot from the module's flash, flashing through the MB (esptool never run against the board), the LEDs |

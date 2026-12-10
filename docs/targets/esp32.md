@@ -1,6 +1,6 @@
 # ESP32
 
-See also: [ESP32 and ESP32-S3 (Xtensa)](esp32-esp32s3.md), what the two chips share: setting up, building and flashing, the two images, Xtensa, chipsim and the limits.
+See also: [ESP32 and ESP32-S3 (Xtensa)](esp32-esp32s3.md), what the two chips share: setting up, building and flashing, the two images, Xtensa, chipsim and the limits; and [AI-Thinker ESP32-CAM](esp32-cam.md), the ESP32's second board (`esp32-cam`).
 
 ## The ESP32's runtime
 

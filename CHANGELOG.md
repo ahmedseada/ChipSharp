@@ -2,6 +2,16 @@
 
 ## 0.3.0 (unreleased)
 
+**Chips and boards**
+
+- `esp32-cam` (new): the AI-Thinker ESP32-CAM on its ESP32-CAM-MB USB board, the ESP32 of `esp32-devkitc`. Its board
+  file has the MB's CH340 for `chipsharp setup` and `flash`, the red LED (GPIO 33, lit when low) and the flash LED
+  (GPIO 4). `chipsharp check` leaves a program the headers' GPIO 0-4 and 12-15 and the red LED's 33; it refuses the
+  flash's 6-11, the PSRAM's 16 and 17 and the camera's pins, and its messages name each pin's use (`pin 16 (PSRAM
+  CS)`). No camera or microSD driver yet; the 4 MB of PSRAM are not used (the heap is the chip's own SRAM). One
+  example, `esp32cam-blink`, checked in chipsim and in Espressif's QEMU. Not yet tried on a real board
+  (docs/targets/esp32-cam.md).
+
 ## 0.2.0 (2026-12-06)
 
 **The chipsharp command**

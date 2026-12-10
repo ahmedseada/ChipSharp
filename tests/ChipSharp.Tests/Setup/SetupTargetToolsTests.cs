@@ -68,6 +68,17 @@ public sealed class SetupTargetToolsTests
     }
 
     [Fact]
+    public void The_ESP32_CAM_builds_as_the_ESP32_and_names_its_MBs_CH340_driver()
+    {
+        var cam = TargetTools.Read(Shipped.Load("esp32-cam"));
+
+        Assert.Equal(["esp-clang"], cam.Build);
+        Assert.Equal(["esptool"], cam.Flash);
+        Assert.Equal(["esp-qemu"], cam.Emulate);
+        Assert.Equal([("1A86", "7523")], DriverCheck.UsbIds(Assert.Single(cam.Drivers)));
+    }
+
+    [Fact]
     public void The_Blue_Pill_flashes_with_probe_rs_through_an_ST_LINK_and_runs_in_Renode()
     {
         var bluepill = TargetTools.Read(Shipped.Load("bluepill"));
