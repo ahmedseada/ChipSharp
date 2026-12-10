@@ -30,7 +30,8 @@ public static class ChipSharpBuilder
     /// <item>Load the target; it must be complete.</item>
     /// <item>Read the assembly, and find the parts the target names in the registry.</item>
     /// <item>Check the program (the whole-program pass) and translate it into TIR; the notes the pass gives (see
-    /// <see cref="AnalysisResult.Notes"/>) come back with the result.</item>
+    /// <see cref="AnalysisResult.Notes"/>) and its warnings (<see cref="AnalysisResult.Warnings"/>)
+    /// come back with the result.</item>
     /// <item>Generate code, add the runtime's startup, interrupt entry and atomics files, and link it all with the
     /// toolchain; then see how much of the target's memory the program takes (<see cref="MemoryReport"/>).</item>
     /// <item>When the target names an image format, package the linked program into the output folder as
@@ -153,6 +154,7 @@ public static class ChipSharpBuilder
         {
             Storage = storage,
             Notes = analysis.Notes, NoteGroups = analysis.NoteGroups, Variants = variants,
+            Warnings = analysis.Warnings, WarningGroups = analysis.WarningGroups,
             MainMeaning = parts.Image?.MainMeaningFor(target) ?? "",
         };
     }
@@ -304,7 +306,8 @@ public static class ChipSharpBuilder
         return new BuildResult(path, kept, target, new MemoryReport(Path.GetFileName(path), (ulong)program.Image.Length, null,
             null, 0))
         {
-            Notes = analysis.Notes, NoteGroups = analysis.NoteGroups,
+            Notes = analysis.Notes, NoteGroups = analysis.NoteGroups, Warnings = analysis.Warnings,
+            WarningGroups = analysis.WarningGroups,
         };
     }
 

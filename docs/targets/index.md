@@ -86,9 +86,9 @@ file plus its runtime; a CPU no code generator supported yet also needed a runti
 (`riscv32`, for the ESP32-C5, and its E variant `riscv32e`, for the CH32V003) and Xtensa did (`xtensa`, for the ESP32
 and the ESP32-S3, built with Espressif's LLVM, which the target's `"clang.llvm"` names).
 
-## A board's pins: labels and uses
+## A board's pins: labels, uses and warnings
 
-Besides `"pinFunctions"` (the pins each function may use), two keys say how `chipsharp check` talks about a board's
+Besides `"pinFunctions"` (the pins each function may use), three keys say how `chipsharp check` talks about a board's
 pins:
 
 - `"pinNames"`: the labels the board prints, a list by pin number (`["D0", "D1", ..., "A5"]` on the Uno). A message
@@ -111,6 +111,24 @@ pins:
 
   A board that inherits the file keeps its uses, adds its own, and takes one back with `null`. The ESP32-CAM, the
   ESP32-S3 N16R8 and the Pico W have them.
+- `"pinWarnings"`: the pins a program may use, but with a caveat: a strapping pin, a microSD slot's line, a BOOT
+  button. The same shape as `"pinUses"`, each text completing "GPIO 2 is ...". Where a program gives such a pin to
+  `ChipSharp.Hardware` as a constant (`Pin`, `Adc`, `Pwm`, `Dac`, `PulseCounter`, `Bitstream`, or the pins of
+  `Uart.Open`, `I2c.Open` and `Spi.Open`), `chipsharp check` and `chipsharp build` print a warning on standard error,
+  one line a pin, after the notes. A warning does not fail: the program builds as it would without it.
+
+  ```
+  warning: GPIO 2 has a caveat on the target 'esp32-devkitc': 2 places in the top-level statements (IL_0001 and IL_0012). GPIO 2 is a strapping pin: held high at reset, it keeps the ROM from its download mode, so esptool cannot flash the board.
+  ```
+
+  - `--details` (with `check`) lists every place.
+  - `--quiet-warnings` leaves them all out.
+  - To drop one pin's warning for good, write a board file of your own that inherits the board and sets it to `null`:
+    `{ "inherits": "esp32-devkitc", "pinWarnings": { "2": null } }`.
+
+  The boards with warnings: `esp32-devkitc` (the ESP32's strapping pins 0, 2, 5, 12 and 15), `esp32-cam` (its
+  strapping pins and the microSD slot's 2, 4 and 12-15), `esp32c3-supermini` (2, 8 and 9) and `esp32c6-supermini` (4,
+  5, 8, 9 and 15).
 
 ## Status by chip
 

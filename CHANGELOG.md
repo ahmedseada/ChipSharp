@@ -100,6 +100,15 @@
   `GPIO 26`, not `pin 26 (camera SIOD)`. A board that inherits the file keeps its uses and takes one back with `null`.
   A function with no pin at all on the board now says `No pin of the target can be a DAC output.` (was `It has none.`).
   No image changes (docs/targets/index.md, "A board's pins").
+- `"pinWarnings"` (new board-file key): the pins a program may use, but with a caveat, an object of texts by pin
+  number as `"pinUses"` is. Where a program gives such a pin to `ChipSharp.Hardware` as a constant, `chipsharp check`
+  and `chipsharp build` print a warning on standard error, one line a pin with its places, after the notes: `warning:
+  GPIO 2 has a caveat on the target 'esp32-devkitc': 1 place in ... GPIO 2 is a strapping pin: held high at reset, it
+  keeps the ROM from its download mode, so esptool cannot flash the board.` A warning does not fail. `--quiet-warnings`
+  (new, for `build` and `check`) leaves them out; a board file that inherits the board drops one with `null`. The
+  boards with warnings: `esp32-devkitc` (the strapping pins 0, 2, 5, 12 and 15), `esp32-cam` (its strapping pins and
+  the microSD slot's 2, 4 and 12-15), `esp32c3-supermini` (2, 8 and 9: the LED and BOOT) and `esp32c6-supermini` (4, 5,
+  8, 9 and 15). No image changes (docs/targets/index.md, "A board's pins").
 - `pico-w`: `chipsharp check` refuses GPIO 23, 24, 25 and 29, the CYW43439 radio's power switch and SPI, for every
   function: `Pin`, `Watch`, `Adc`, `Pwm`, `PulseCounter`, the serial ports and the I2C and SPI buses. Each refusal
   says what the pin is (`GPIO 25 is the CYW43 radio's SPI chip select (WL_CS), not an LED: the Pico W's LED is on the

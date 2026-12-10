@@ -98,6 +98,8 @@ GPIO 4 cannot be an analog input on the target 'esp32-cam'. GPIO 4 is the flash 
 - **Serial ports, I2C and SPI**: UART1 and UART2, both I2C buses and both SPI buses on the headers' pins (0-4, 12-15),
   through the GPIO matrix. SPI2's own pins, 14 (SCK), 13 (MOSI) and 12 (MISO), are on the headers, for 40 MHz.
 - **The microSD slot's pins** are allowed, as they are most of the headers. A card in the slot is on them.
+  `chipsharp check` and `build` warn where a program uses one, or a strapping pin (GPIO 0, 2, 4 and 12-15: the board
+  file's `"pinWarnings"`); `--quiet-warnings` leaves the warnings out.
 
 ## The heap in the PSRAM
 

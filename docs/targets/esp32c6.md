@@ -95,7 +95,8 @@ program to GPIO 0-9 and 14-23, and to GPIO 0-6 for `Adc`.
 | 18-23 | 18-23 | 19 and 20 are the board's SCL and SDA labels |
 
 Inputs have `Pull.Up` and `Pull.Down`, and every pin a program has gets pin events. I2C, SPI and PWM reach any of
-them through the GPIO matrix.
+them through the GPIO matrix. `chipsharp check` and `build` warn where a program uses a strapping pin (4, 5, 8, 9 and 15: the
+board file's `"pinWarnings"`), and say what to mind; `--quiet-warnings` leaves the warnings out.
 
 ## The console
 

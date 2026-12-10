@@ -162,5 +162,19 @@
     "37": "not brought out by the ESP32-S module",
     "38": "not brought out by the ESP32-S module",
     "39": "the camera's D5"
+  },
+  // The pins a program may use, but with a caveat chipsharp check warns of where a program gives one to ChipSharp.Hardware
+  // as a constant ("warning: GPIO 13 has a caveat on the target 'esp32-cam': ... GPIO 13 is the microSD slot's D3: ..."):
+  // the headers' strapping pins (GPIO 0, 2, 12 and 15, read at reset) and the microSD slot's lines (GPIO 2, 4 and 12-15),
+  // which a card in the slot is on. The texts complete "GPIO 2 is ..."; a board file that inherits this one drops a
+  // warning with null
+  "pinWarnings": {
+    "0": "a strapping pin and the camera's XCLK: held low at reset (the MB's IO0 button), it starts the ROM's download mode instead of the program",
+    "2": "the microSD slot's D0 and a strapping pin: a card in the slot is on it, and held high at reset it keeps the ROM from its download mode, so esptool cannot flash the board",
+    "4": "the microSD slot's D1 and the flash LED's switch: a card in the slot is on it, and high lights the bright flash LED",
+    "12": "the microSD slot's D2 and a strapping pin (MTDI): a card in the slot is on it, and held high at reset it sets the flash's voltage to 1.8 V, and the board does not start",
+    "13": "the microSD slot's D3: a card in the slot is on it",
+    "14": "the microSD slot's CLK: a card in the slot is on it",
+    "15": "the microSD slot's CMD and a strapping pin (MTDO): a card in the slot is on it, and held low at reset it silences the ROM's messages"
   }
 }

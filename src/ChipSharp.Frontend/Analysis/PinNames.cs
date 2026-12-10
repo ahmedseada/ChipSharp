@@ -29,22 +29,35 @@ internal static class PinNames
     /// file of a board that inherits it takes it back with null or "").
     /// </summary>
     /// <exception cref="ChipSharpException">"pinUses" is not an object of texts by pin number.</exception>
-    public static string? Use(TargetDescription target, int pin)
+    public static string? Use(TargetDescription target, int pin) =>
+        PinText(target, "pinUses", "\"26\": \"the camera's SIOD\"", pin);
+
+    /// <summary>
+    /// What to mind when a program uses <paramref name="pin"/>, a pin it may use (the text that completes "GPIO 2 is
+    /// ...": "a strapping pin: ..."), from the target's <c>"pinWarnings"</c>, shaped as "pinUses"; null when it says
+    /// nothing of the pin (or a board that inherits the file takes it back with null or "").
+    /// </summary>
+    /// <exception cref="ChipSharpException">"pinWarnings" is not an object of texts by pin number.</exception>
+    public static string? Warning(TargetDescription target, int pin) =>
+        PinText(target, "pinWarnings", "\"2\": \"a strapping pin: ...\"", pin);
+
+    /// <summary>The text the target's "<paramref name="key"/>" gives <paramref name="pin"/>; null when none.</summary>
+    private static string? PinText(TargetDescription target, string key, string example, int pin)
     {
-        if (target.Settings["pinUses"] is not { } node)
+        if (target.Settings[key] is not { } node)
         {
             return null;
         }
 
-        if (node is not JsonObject uses || uses.Any(entry => !int.TryParse(entry.Key, NumberStyles.None,
+        if (node is not JsonObject texts || texts.Any(entry => !int.TryParse(entry.Key, NumberStyles.None,
                 CultureInfo.InvariantCulture, out _)
             || entry.Value is not (null or JsonValue) || (entry.Value is JsonValue value && !value.TryGetValue(out string? _))))
         {
-            throw new ChipSharpException($"Target '{target.Name}': 'pinUses' must be an object of texts by pin number, " +
-                "each completing \"GPIO 26 is ...\", e.g. { \"26\": \"the camera's SIOD\" }.");
+            throw new ChipSharpException($"Target '{target.Name}': '{key}' must be an object of texts by pin number, " +
+                $"each completing \"GPIO 26 is ...\", e.g. {{ {example} }}.");
         }
 
-        return uses[Text(pin)] is JsonValue text && text.TryGetValue(out string? use) && use.Length > 0 ? use : null;
+        return texts[Text(pin)] is JsonValue text && text.TryGetValue(out string? said) && said.Length > 0 ? said : null;
     }
 
     /// <summary>
