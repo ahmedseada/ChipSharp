@@ -13,6 +13,14 @@
 
 **ChipSharp.Hardware**
 
+- `ConsolePort` (new): the console's own port as raw bytes, every value both ways as it is (`Open`, `Write`,
+  `WriteByte`, `Read`, `ReadByte`, `Available`, `Flush`, `Connected`), on every target with a console: the UART behind
+  the board's USB bridge, the ESP32-S3's, C3's, C5's and C6's USB Serial/JTAG port, ChipSharp's USB CDC port on
+  pico-usb, rp2350-zero-usb and promicro, the PC's standard output and input. On USB the PC waits while the receive
+  buffer is full, so no byte is lost. A program that uses it owns the port: the runtime writes none of its own text
+  there (its failure messages go nowhere), and `chipsharp check` refuses Console in the same program, `ConsolePort` on
+  the PFS154 (no console) and in a build for the interpreter. Every program that does not use it is built as before,
+  byte for byte. Checked in the simulators; not yet tried on a real board (docs/hardware/console-port.md).
 - `PulseCounter` (new): a pin's rising edges counted in hardware. `Open`, `Read` (a `uint`, no wait), `Clear`, `Close`;
   `Measure(pin, microseconds)`, the edges in exactly that time, timed by the chip's own clock; `Gate(pin, output,
   periods, timeoutMicroseconds)`, `output` high from a falling edge of `pin` until `periods` more, for a part clocked by
@@ -28,9 +36,34 @@
   file has the MB's CH340 for `chipsharp setup` and `flash`, the red LED (GPIO 33, lit when low) and the flash LED
   (GPIO 4). `chipsharp check` leaves a program the headers' GPIO 0-4 and 12-15 and the red LED's 33; it refuses the
   flash's 6-11, the PSRAM's 16 and 17 and the camera's pins, and its messages name each pin's use (`pin 16 (PSRAM
-  CS)`). No camera or microSD driver yet; the 4 MB of PSRAM are not used (the heap is the chip's own SRAM). One
-  example, `esp32cam-blink`, checked in chipsim and in Espressif's QEMU. Not yet tried on a real board
-  (docs/targets/esp32-cam.md).
+  CS)`). No camera or microSD driver yet. One example, `esp32cam-blink`, checked in chipsim and in Espressif's QEMU.
+  Not yet tried on a real board (docs/targets/esp32-cam.md).
+- `esp32-cam`: the heap is the board's 4 MB of PSRAM, not 128 KB of DRAM. A program that makes objects brings the
+  PSRAM up before its first one (CS on GPIO16, CLK on GPIO17, 40 MHz, quad) and the PRO CPU's cache maps it at
+  0x3F800000; a program without objects never touches it. When the PSRAM does not answer, the program stops with a
+  fatal error that says so. The board builds its code with esp-clang's `-mfix-esp32-psram-cache-issue`, so the PSRAM is
+  safe on ESP32 revisions 0 to 2 too (many ESP32-CAMs carry revision 1). No new key: the board file sets
+  `memory.psram`, `link.heap` and `capabilities.heap`, as the H743 does for its AXI SRAM, and `chipsharp build` reports
+  `heap 4096 KB in psram`. DMA is not affected: ChipSharp's ESP32 runtime uses none. Checked in Espressif's QEMU with
+  4 MB of PSRAM (`-m 4M`): 1 MB of arrays kept and 3 MB of garbage collected, booted by the ROM and behind ESP-IDF's
+  bootloader. Every other board's images are unchanged, byte for byte. Not yet tried on a real board
+  (docs/targets/esp32-cam.md, "The heap in the PSRAM").
+- `esp32c5-mini` (new): the small ESP32-C5 Mini (an ESP32-C5HF4, 4 MB of flash, one USB-C port, a red LED on GPIO 23),
+  from its schematic; not yet tried on a real board. `chipsharp setup -t esp32-devkitc` and `-t esp32s3-devkitc` also
+  name the clones' USB-UART bridges: the CH340 of DevKit V1-type ESP32 boards, the CH343P of the USB-C ESP32-S3 boards.
+
+**ChipSharp.Hardware**
+
+- `Dac` (new): analog outputs, on the chips with a DAC: the ESP32's two 8-bit DACs (GPIO 25 and 26, `esp32-devkitc`)
+  and the STM32H743's two 12-bit ones (PA4 and PA5, `weact-h743`). `Output` makes a pin a DAC output at 0 V (the step
+  is set before the DAC is switched on), `Write` sets a step (0-255, 0-4095; outside stops the program), `Volts` the
+  step nearest a voltage against 3.3 V (a half step up; below 0 V step 0, above the top the highest step; NaN stops
+  the program), and `Stop` holds 0 V for 10 microseconds, then switches the DAC off and lets go of the pin. A new value
+  is one register write: the output never dips on the way. `chipsharp check` refuses `Dac` on every other chip (the
+  ESP32-CAM's DAC pins are its camera's: refused too), a constant pin that is not a DAC pin and a constant step
+  outside the DAC's. Native code only (no interpreter). Checked in chipsim's ESP32, which models the DACs now, and in
+  Renode's STM32H743 with a model of DAC1 in ChipSharp's overlay; Espressif's QEMU has no DAC. Not yet tried on a real
+  board (docs/hardware/dac.md). A program that does not use `Dac` is byte for byte as it was.
 
 ## 0.2.0 (2026-12-06)
 

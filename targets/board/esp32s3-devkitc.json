@@ -12,11 +12,14 @@
   // Micro-USB port; the module's flash is 8 MB (N8R8)
   "image": "esp",
   "flasher": "esptool",
-  // chipsharp setup -t esp32s3-devkitc: esptool; the port marked UART is a CP2102N, the one marked USB needs no driver
+  // chipsharp setup -t esp32s3-devkitc: esptool; the port marked UART is a CP2102N (a CH343P on the USB-C N16R8 clones,
+  // whose pins are this board's: docs/targets/esp32-esp32s3.md, "Other boards with these chips"), the one marked USB
+  // needs no driver
   "tools": {
     "flash": ["esptool"],
     "drivers": [
-      "CP2102N USB-UART bridge (the port marked UART), USB 10c4:ea60: Silicon Labs' driver, which Windows Update installs"
+      "CP2102N USB-UART bridge (the port marked UART), USB 10c4:ea60: Silicon Labs' driver, which Windows Update installs",
+      "CH343P USB-UART bridge (the USB-C clones' port marked COM), USB 1a86:55d3: WCH's driver, which Windows Update installs"
     ]
   },
   "esp": { "flashSize": "8MB" },

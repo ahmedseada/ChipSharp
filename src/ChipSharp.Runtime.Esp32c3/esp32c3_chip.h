@@ -88,6 +88,9 @@ static inline int esp_is_pin(int pin)
 #if C3_CONSOLE_UART0
 #define ESP_CONSOLE_UART 1
 #define ESP_CONSOLE_USB 0
+// UART0's pins, Uart's port 0's too (espressif_usb_console.c's ConsolePort opens the port on them)
+#define ESP_CONSOLE_UART_TX ESP32C3_U0TXD_PIN
+#define ESP_CONSOLE_UART_RX ESP32C3_U0RXD_PIN
 #else
 #define ESP_CONSOLE_UART 0
 #define ESP_CONSOLE_USB 1

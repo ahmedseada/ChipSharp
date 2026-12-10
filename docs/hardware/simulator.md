@@ -57,6 +57,33 @@ console writes as `USB: ...`; `--usb-send "on\r@400ms"` types into it, `--usb-op
 `--usb-port 1200:off@500ms` sets the line coding and DTR, `--usb-touch 600` does the 1200-baud touch (the run stops at
 the reboot into BOOTSEL), `--usb-file` keeps the console's bytes and `--no-usb-host` leaves the port alone.
 
+chipsim's USB Serial/JTAG port (the ESP32-S3's, C3's, C5's and C6's console) has a host that takes each packet 50
+microseconds after it is ready, and sends its bytes while the OUT FIFO has room (64 bytes: it waits, as a PC's USB
+does, while the FIFO is full). Its start of frame comes every millisecond: INT_RAW's SOF bit is set by the first frame
+after a clear, which is how `ConsolePort.Connected()` and `ConsolePort.Write` tell that a PC is there
+([The console's port](console-port.md)).
+
+## DAC outputs in the simulators
+
+chipsim's `esp32` models the ESP32's two DACs (`src/ChipSharp.Simulators/Esp32/EspDac.cs`): a channel is on while its
+RTCIO register has both power bits, its voltage 3.3 V * step / 255, and each change of a pin's voltage is printed:
+
+```
+[    0.412 ms] GPIO25 DAC 0.000 V (step 0)
+[    5.437 ms] GPIO25 DAC 1.294 V (step 100)
+[   10.468 ms] GPIO25 DAC off
+```
+
+A channel whose source is the cosine generator (as after reset) or DMA says so instead of a voltage: neither is
+modelled. Neither are the buffer's limits near 0 V and 3.3 V, its output impedance and its settling: the voltage is the
+formula's, at once. Espressif's QEMU has no DAC (nor GPIO), so the ESP32's `Dac` runs in chipsim only.
+
+Renode's STM32H743 platform has only a placeholder where DAC1 is. ChipSharp's overlay (`RenodeMachine.H743`, in the
+tests) puts a small Python model there, which keeps what is written and gives the output registers the steps; the run
+watches the control, mode and data registers and writes each change of a channel's output to its events (`dac 4
+1.650000 2048`, `dac 4 off`), as VREF+ (3.3 V) * step / 4096. The buffer's limits (0.2 V to VREF+ - 0.2 V), its wake-up
+and settling, the triggers, waves, DMA and sample-and-hold are not modelled.
+
 ## Signals on pins
 
 For the [pulse counters](pulse-counter.md), chipsim, `tools/rp2040-sim/run.mjs` and `tools/rp2350-sim/run.mjs` drive

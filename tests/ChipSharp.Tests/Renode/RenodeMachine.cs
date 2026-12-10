@@ -36,6 +36,12 @@ internal sealed record RenodeSpi(int Bus, string Peripheral, ulong TransmitRegis
 /// <param name="Channel">The pin's channel on that ADC (the STM32H743's PA0 is ADC1's INP16: 16).</param>
 internal sealed record RenodeAnalogInput(int Pin, string Peripheral, int Channel);
 
+/// <summary>A DAC of a Renode machine whose outputs the run watches (<see cref="RenodeScript.DacWatch"/>).</summary>
+/// <param name="Address">Its registers' base address (the STM32H743's DAC1: 0x40007400).</param>
+/// <param name="Pins">The target's pin of channel 1, then of channel 2 (PA4 and PA5: 4 and 5).</param>
+/// <param name="ReferenceVolts">The volts 4096 steps are (VREF+: the WeAct board's 3.3 V).</param>
+internal sealed record RenodeDac(ulong Address, IReadOnlyList<int> Pins, double ReferenceVolts);
+
 /// <summary>
 /// A board in Renode, as data: the platform Renode has for its chip and what ChipSharp adds over it (an overlay of the
 /// same .repl syntax), the GPIO ports and the model of their registers the run watches the pins through, the serial
@@ -226,6 +232,11 @@ internal sealed record RenodeMachine(
     /// a PWM pulse short)</item>
     /// <item>SPI1, the board's second W25Q64's bus, as the H7's SPI model at 0x40013000 (the platform has only a tag
     /// there, which reads 0: a transfer would wait for TXP for ever): no device on it, as a board without the flash</item>
+    /// <item>DAC1 at 0x40007400 as a Python peripheral that keeps what is written (the platform has only a tag there,
+    /// which reads 0, so a read-modify-write of DAC_CR would lose the other channel's bits): DOR1 and DOR2 read the
+    /// steps DHR12R1 and DHR12R2 (or DHR12RD) hold, as the DAC moves them over without a trigger, at once here; the
+    /// other holding registers (left-aligned, 8-bit), the triggers, waves, DMA and the calibration are not modelled.
+    /// The run watches its outputs (<see cref="Dac"/>)</item>
     /// </list>
     /// The pins are the Stm32Gpio model's, on ports A-E (pins 0-79); SPI4's bytes (the LCD's bus) and SPI1's are watched;
     /// ADC1's inputs take the voltages a run gives them (its SetVoltage, in microvolts, by channel). DBGMCU_IDC reads 0
@@ -261,6 +272,32 @@ internal sealed record RenodeMachine(
                 sysbus 0x40013000;
                 rcc RegistrationPeripheralAlias.SPI1
             }
+
+        dac1: Python.PythonPeripheral @ sysbus 0x40007400
+            size: 0x400
+            initable: true
+            script: '''
+        if request.IsInit:
+            regs = {}
+            steps = [0, 0]
+        elif request.IsWrite:
+            regs[request.Offset] = request.Value
+            if request.Offset == 0x08:
+                steps[0] = request.Value & 0xFFF
+            elif request.Offset == 0x14:
+                steps[1] = request.Value & 0xFFF
+            elif request.Offset == 0x20:
+                steps[0] = request.Value & 0xFFF
+                steps[1] = (request.Value >> 16) & 0xFFF
+        elif request.Offset in (0x08, 0x2C):
+            request.Value = steps[0]
+        elif request.Offset in (0x14, 0x30):
+            request.Value = steps[1]
+        elif request.Offset in (0x48, 0x4C):
+            request.Value = regs.get(request.Offset, 0x00010001)
+        else:
+            request.Value = regs.get(request.Offset, 0)
+        '''
         """,
         "Stm32Gpio",
         [
@@ -283,6 +320,7 @@ internal sealed record RenodeMachine(
         })
     {
         Spis = [new(0, "spi1", 0x40013020), new(1, "spi4", 0x40013420)],
+        Dac = new(0x40007400, [4, 5], 3.3),
         AnalogInputs =
         [
             new(0, "adcM1S2", 16), new(1, "adcM1S2", 17), new(2, "adcM1S2", 14), new(3, "adcM1S2", 15),
@@ -297,6 +335,9 @@ internal sealed record RenodeMachine(
 
     /// <summary>The analog inputs a run can give voltages to (<see cref="RenodeVoltage"/>); none by default.</summary>
     public IReadOnlyList<RenodeAnalogInput> AnalogInputs { get; init; } = [];
+
+    /// <summary>The DAC whose outputs the run watches (<see cref="RenodeScript.DacWatch"/>); null for none.</summary>
+    public RenodeDac? Dac { get; init; }
 
     /// <summary>The boards with a Renode machine.</summary>
     public static IReadOnlyList<RenodeMachine> All { get; } = [BluePill, BlackPill, Nrf52840SuperMini, H743];
@@ -336,6 +377,13 @@ internal sealed record RenodeMachine(
         foreach (var spi in Spis)
         {
             text.Append(CultureInfo.InvariantCulture, $"chipsharp_watch_spi({spi.Bus}, 0x{spi.TransmitRegister:x})\n");
+        }
+
+        if (Dac is { } dac)
+        {
+            text.Append(RenodeScript.DacWatch);
+            text.Append(CultureInfo.InvariantCulture,
+                $"chipsharp_dac = ChipSharpDac(0x{dac.Address:x}, {dac.Pins[0]}, {dac.Pins[1]}, {dac.ReferenceVolts})\n");
         }
 
         return text.ToString();

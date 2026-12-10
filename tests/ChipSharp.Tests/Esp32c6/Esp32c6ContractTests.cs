@@ -43,6 +43,7 @@ public sealed class Esp32c6ContractTests : IDisposable
         var code = new GeneratedCode(
         [
             .. runtime.Startup(target).Files, .. runtime.InterruptEntry(target).Files, .. runtime.Atomics(target).Files,
+            .. ConsolePortRuntime.Files, // a program that calls ConsolePort has the runtime's sign of it
             new GeneratedFile("contract.c", program),
         ]);
 

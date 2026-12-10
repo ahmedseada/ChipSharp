@@ -1,5 +1,8 @@
 // ChipSharp runtime for the Espressif ESP32: analog inputs, ChipSharp.Hardware.Adc, on the SAR ADCs' RTC controllers, one
-// conversion at a time (ESP-IDF's adc_oneshot on the ESP32).
+// conversion at a time (ESP-IDF's adc_oneshot on the ESP32); and analog outputs, ChipSharp.Hardware.Dac, on its two
+// 8-bit DACs (the second part of the file, below). The DACs are here rather than in a file of their own so that a
+// program that uses neither links exactly what it did before they came: a C file more adds its name to every
+// program's ELF symbol table, and the ESP image holds the ELF's SHA-256 (esp_app_desc_t's app_elf_sha256).
 //
 // Freestanding, like esp32_runtime.c. The ESP32 has two 12-bit SAR ADCs (TRM v5, 31.3; soc/esp32 adc_channel.h):
 //   ADC1, 8 channels: GPIO36 (SENSOR_VP, channel 0), 37, 38, 39 (SENSOR_VN, 3), 32, 33, 34, 35 (7)
@@ -218,4 +221,155 @@ chipsharp_f64 ChipSharp_Runtime_AdcTemperature(void)
 {
     chipsharp_hardware_failure("System.PlatformNotSupportedException: The ESP32 has no documented temperature sensor (its "
         "TRM gives none, and ESP-IDF's temperature sensor driver does not support the ESP32).", 0, 0, 0, 0);
+}
+
+// ---- Analog outputs: ChipSharp.Hardware.Dac, on the two 8-bit DACs --------------------------------------------------
+//
+// The ESP32 has two DAC channels, a resistor string and a buffer each, 8 bits (TRM v5.9, 31.4; soc/esp32
+// dac_channel.h): DAC1 on GPIO25 and DAC2 on GPIO26 (ESP-IDF v5's DAC_CHAN_0 and DAC_CHAN_1). Its reference is the
+// supply, VDD3P3_RTC (31.4.3): DACn_OUT = VDD3P3_RTC * PDACn_DAC / 255, so step 0 is 0 V and step 255 the supply, 3.3 V
+// on the DevKitC (the TRM gives no figures for how near the ends the buffer gets, nor its output impedance). Each
+// channel's register is in RTCIO, RTC_IO_PAD_DAC1 and RTC_IO_PAD_DAC2 (the TRM's Registers 6.49 and 6.50; the SVD has
+// both fields at the same bits): PDACn_DAC (bits 19-26) the step, PDACn_XPD_DAC (18) and PDACn_DAC_XPD_FORCE (10) the
+// channel on.
+//
+//   ChipSharp_Runtime_DacOutput   Dac.Output: the pin a DAC output at step 0
+//   ChipSharp_Runtime_DacWrite    Dac.Write: the step, 0 to 255
+//   ChipSharp_Runtime_DacVolts    Dac.Volts: the step nearest volts * 255 / 3.3
+//   ChipSharp_Runtime_DacStop     Dac.Stop: step 0 for 10 us, then the channel off and the pin an input
+//
+// Output, as ESP-IDF v6.1's dac_priv_channel_enable does it (esp_driver_dac/dac_common.c, hal/esp32 dac_ll.h): the pad
+// an analog pin (gpio_config_as_analog: not driven, no pull, its IO MUX function the GPIO with FUN_IE off, MUX_SEL
+// clear, what Adc.Input does too; the TRM: "PDAC1 needs to be tristated if we power on the DAC, i.e. IE=0, OE=0, RDE=0,
+// RUE=0"); the channel's step from its register, not the cosine generator (SENS_SAR_DAC_CTRL2's DAC_CW_ENn, which reset
+// SET: Register 31.23) nor DMA (SENS_SAR_DAC_CTRL1's DAC_DIG_FORCE, dac_ll_pad_set_data_source); SENS_SAR_MEAS_CTRL2's
+// SAR1_DAC_XPD_FSM 0 (dac_ll_sync_by_adc(false): ESP-IDF says that with it at its reset value, 3, a conversion of
+// ADC1's RTC controller makes the DAC put out a voltage; the TRM's Register 31.24 reads 0 as "power up DAC by FSM",
+// which ESP-IDF contradicts: ChipSharp does what ESP-IDF does); then the channel on (dac_ll_pad_power_on: DAC_XPD_FORCE
+// and XPD_DAC). The step is set to 0 in the register first, by a write of its own, while the channel is still off, so
+// the first voltage the pin shows is 0 V: never the step a program before left there.
+//
+// A new step is one write of the register (its other fields as they read), with the interrupts masked: the channel is
+// never off, and the step goes from the old value to the new one at once (ESP-IDF's dac_ll_pad_set_output_code). Stop
+// sets step 0, waits 10 us with the channel still driving the pin (a load's capacitance discharged through the buffer
+// rather than through whatever holds the pin once it floats; the TRM gives no settling time: 10 us is a margin), then
+// switches the channel off (dac_ll_pad_power_down) and makes the pin an input as Pin.Input does, as after start-up.
+//
+// A pin that is not a DAC pin, a step outside 0-255, a volts that is not a number, and a pin used before Dac.Output
+// stop the program with a message (chipsharp_hardware_failure, esp32_failures.c).
+
+#define DAC_FIRST_PIN 25  // GPIO25, DAC1; GPIO26 is DAC2
+#define DAC_HIGHEST 255   // the highest step: 8 bits
+#define DAC_REFERENCE 3.3 // VDD3P3_RTC, the board's 3.3 V: the volts step 255 is
+#define DAC_HOLD_US 10u   // how long Stop holds step 0 before the channel goes off
+
+// The fields of RTC_IO_PAD_DACn (DAC2's at the same bits as DAC1's)
+#define DAC_STEP_MASK RTC_IO_PAD_DAC1_PDAC1_DAC_MASK
+#define DAC_POWER (RTC_IO_PAD_DAC1_PDAC1_XPD_DAC_MASK | RTC_IO_PAD_DAC1_PDAC1_DAC_XPD_FORCE_MASK)
+
+static unsigned int dac_outputs; // bit c: channel c (0 DAC1, 1 DAC2) is an output
+
+static volatile uint32_t *dac_pad(unsigned int channel)
+{
+    return channel == 0 ? &RTC_IO_PAD_DAC1 : &RTC_IO_PAD_DAC2;
+}
+
+// The channel of a DAC pin, 0 or 1.
+static unsigned int dac_channel_of(chipsharp_i32 pin)
+{
+    if (pin != DAC_FIRST_PIN && pin != DAC_FIRST_PIN + 1)
+    {
+        chipsharp_hardware_failure("System.ArgumentException: GPIO {0} is not a DAC output: on the ESP32 they are "
+            "GPIO 25 (DAC1) and GPIO 26 (DAC2). (Parameter 'pin')", pin, 0, 0, 0);
+    }
+
+    return (unsigned int)(pin - DAC_FIRST_PIN);
+}
+
+// The channel of a DAC output, after checking that Dac.Output made it one.
+static unsigned int dac_output_of(chipsharp_i32 pin)
+{
+    unsigned int channel = dac_channel_of(pin);
+    if ((dac_outputs & (1u << channel)) == 0)
+    {
+        chipsharp_hardware_failure("System.InvalidOperationException: GPIO {0} is not a DAC output yet: call "
+            "Dac.Output({0}) first.", pin, 0, 0, 0);
+    }
+
+    return channel;
+}
+
+// The channel's step: one write of its register, the rest of it as it reads.
+static void dac_set_step(unsigned int channel, unsigned int step)
+{
+    unsigned int ps = esp32_interrupts_off();
+    volatile uint32_t *pad = dac_pad(channel);
+    *pad = (*pad & ~DAC_STEP_MASK) | RTC_IO_PAD_DAC1_PDAC1_DAC(step);
+    esp32_interrupts_back(ps);
+}
+
+void ChipSharp_Runtime_DacOutput(chipsharp_i32 pin)
+{
+    unsigned int channel = dac_channel_of(pin);
+    unsigned int ps = esp32_interrupts_off();
+    volatile uint32_t *pad = dac_pad(channel);
+    if ((dac_outputs & (1u << channel)) == 0)
+    {
+        ChipSharp_Runtime_PinInput(pin); // not driven, no pull, the GPIO's pad (MUX_SEL clear)
+        ESP32_IO_MUX(chipsharp_esp32_pad(pin)->iomux) &= ~IO_MUX_GPIO0_FUN_IE_MASK;
+        *pad &= ~(DAC_STEP_MASK | DAC_POWER); // step 0 while the channel is off
+        SENS_SAR_DAC_CTRL2 &= ~(channel == 0 ? SENS_SAR_DAC_CTRL2_DAC_CW_EN1_MASK : SENS_SAR_DAC_CTRL2_DAC_CW_EN2_MASK);
+        SENS_SAR_DAC_CTRL1 &= ~SENS_SAR_DAC_CTRL1_DAC_DIG_FORCE_MASK;
+        SENS_SAR_MEAS_CTRL2 &= ~SENS_SAR_MEAS_CTRL2_SAR1_DAC_XPD_FSM_MASK;
+        *pad |= DAC_POWER;
+        dac_outputs |= 1u << channel;
+    }
+    else
+    {
+        *pad &= ~DAC_STEP_MASK; // an output already: back to 0 V
+    }
+
+    esp32_interrupts_back(ps);
+}
+
+void ChipSharp_Runtime_DacWrite(chipsharp_i32 pin, chipsharp_i32 value)
+{
+    unsigned int channel = dac_output_of(pin);
+    if (value < 0 || value > DAC_HIGHEST)
+    {
+        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: The ESP32's DAC has no step {0}: its steps are "
+            "0 (0 V) to 255 (3.3 V). (Parameter 'value')", value, 0, 0, 0);
+    }
+
+    dac_set_step(channel, (unsigned int)value);
+}
+
+// The step nearest volts, a half step up: volts * 255 / 3.3 + 0.5, its whole part, 0 below 0 V and 255 above the top.
+void ChipSharp_Runtime_DacVolts(chipsharp_i32 pin, chipsharp_f64 volts)
+{
+    unsigned int channel = dac_output_of(pin);
+    if (volts != volts)
+    {
+        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: A voltage is a number of volts, not NaN. "
+            "(Parameter 'volts')", 0, 0, 0, 0);
+    }
+
+    double step = volts * DAC_HIGHEST / DAC_REFERENCE + 0.5;
+    dac_set_step(channel, step <= 0.0 ? 0u : step >= DAC_HIGHEST ? (unsigned int)DAC_HIGHEST : (unsigned int)step);
+}
+
+void ChipSharp_Runtime_DacStop(chipsharp_i32 pin)
+{
+    unsigned int channel = dac_channel_of(pin);
+    if ((dac_outputs & (1u << channel)) != 0)
+    {
+        dac_set_step(channel, 0);
+        esp32_spin_microseconds(DAC_HOLD_US);
+    }
+
+    unsigned int ps = esp32_interrupts_off();
+    *dac_pad(channel) &= ~DAC_POWER;
+    dac_outputs &= ~(1u << channel);
+    ChipSharp_Runtime_PinInput(pin);
+    esp32_interrupts_back(ps);
 }

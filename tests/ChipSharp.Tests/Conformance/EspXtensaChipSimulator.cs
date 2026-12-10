@@ -15,8 +15,9 @@ namespace ChipSharp.Tests.Conformance;
 /// numbers, those the boards leave free (not the strapping pins, the module's flash and PSRAM pins, UART0's and USB's).
 /// The ESP32: outputs GPIO25, 26, 27 and 32, the input GPIO33, UART0 on GPIO1 (TX) and 3 (RX), the console; I2C0 on
 /// GPIO21 (SDA) and 22 (SCL), SPI0 (SPI2) through the GPIO matrix on GPIO18 (SCK), 23 (MOSI) and 19 (MISO), the analog
-/// input GPIO34 (ADC1's channel 6, 12 bits at 12 dB), the PWM output GPIO4 (an LEDC channel) and the pulse counter's
-/// input GPIO16 (a PCNT unit), its Gate's output GPIO17. The ESP32-S3: outputs
+/// input GPIO34 (ADC1's channel 6, 12 bits at 12 dB), the PWM output GPIO4 (an LEDC channel), the DAC output GPIO25
+/// (DAC1; the plain output's pin, which the DAC's case does not use otherwise) and the pulse counter's input GPIO16 (a
+/// PCNT unit), its Gate's output GPIO17. The ESP32-S3: outputs
 /// GPIO4-7, the input GPIO15, UART0 on GPIO43 and 44 (port 0, which the console shares) and the USB Serial/JTAG console
 /// (port 1); I2C0 on GPIO8 (SDA) and 9 (SCL), SPI0 (GP-SPI2) through the GPIO matrix on GPIO12 (SCK), 11 (MOSI) and 13
 /// (MISO), the analog input GPIO2 (ADC1's channel 1, 12 bits at 12 dB: 3.1 V is 4095), the PWM output GPIO17 (an LEDC
@@ -44,6 +45,7 @@ internal sealed partial class EspXtensaChipSimulator : ChipSimulator
             Spi0 = (18, 23, 19),
             Adc = 34,
             Pwm = 4,
+            Dac = 25,
             Counter = (16, 17),
         }, consolePort: 0);
 
@@ -81,6 +83,9 @@ internal sealed partial class EspXtensaChipSimulator : ChipSimulator
     // line, adc1_vref_atten_scale[3] 196602 / 65536: esp32_adc.c); on the S3 4095 is 3.1 V (ESP-IDF's ADC guide for the
     // S3: Vmax at 12 dB; esp32s3_adc.c)
     public override ChipAdc Adc => _chip == "esp32" ? new(4096, 1.1 * 196602 / 65536) : new(4096, 3.1 * 4096 / 4095);
+
+    // the ESP32's two 8-bit DACs: VDD3P3_RTC (the DevKitC's 3.3 V) * step / 255 (esp32_adc.c); the S3 has none
+    public override ChipDac? Dac => _chip == "esp32" ? new(255, 3.3, 255) : null;
 
     // up to 240 MHz, a peripheral access a few cycles more
     public override ChipTolerances Tolerances { get; } = new(DelaySlackMilliseconds: 0.020, LatencyMilliseconds: 0.010,
@@ -162,6 +167,11 @@ internal sealed partial class EspXtensaChipSimulator : ChipSimulator
                         int.Parse(m.Groups["pin"].Value, CultureInfo.InvariantCulture),
                         m.Groups["hz"].Success ? double.Parse(m.Groups["hz"].Value, CultureInfo.InvariantCulture) : 0,
                         m.Groups["high"].Success ? double.Parse(m.Groups["high"].Value, CultureInfo.InvariantCulture) : 0))],
+                Dac = [.. result.Lines.Select(line => DacLine().Match(line)).Where(m => m.Success)
+                    .Select(m => new ChipDacLevel(double.Parse(m.Groups["ms"].Value, CultureInfo.InvariantCulture),
+                        int.Parse(m.Groups["pin"].Value, CultureInfo.InvariantCulture),
+                        m.Groups["v"].Success ? double.Parse(m.Groups["v"].Value, CultureInfo.InvariantCulture)
+                            : m.Groups["state"].Value == "off" ? null : double.NaN))],
                 Output = result.ToString(),
             };
         });
@@ -174,6 +184,10 @@ internal sealed partial class EspXtensaChipSimulator : ChipSimulator
 
     [GeneratedRegex(@"^\[\s*(?<ms>[0-9.]+) ms\] GPIO(?<pin>\d+) PWM (?:(?<hz>[0-9.]+) Hz, duty [0-9.]+% \((?<high>[0-9.]+) us high\)|steady \w+)$")]
     private static partial Regex PwmLine();
+
+    // "GPIO25 DAC 1.294 V (step 100)", "GPIO25 DAC off", or a source chipsim does not model (NaN volts)
+    [GeneratedRegex(@"^\[\s*(?<ms>[0-9.]+) ms\] GPIO(?<pin>\d+) DAC (?:(?<v>[0-9.]+) V \(step \d+\)|(?<state>.+))$")]
+    private static partial Regex DacLine();
 
     [GeneratedRegex(@"\bChipSharp_Runtime_PinOutput\s*\([^;{]*\)\s*\{")]
     private static partial Regex PinOutputDefinition();

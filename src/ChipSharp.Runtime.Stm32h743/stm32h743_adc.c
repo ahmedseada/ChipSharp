@@ -9,6 +9,10 @@
 // are INP16 and INP17; their analog twins PA0_C and PA1_C are not on the LQFP100 (Table 9), so SYSCFG_PMCR's PA0SO and
 // PA1SO (their reset value on this package NOT CONFIRMED) change nothing here.
 //
+// And ChipSharp.Hardware.Dac, on DAC1: the second part of the file, below, here rather than in a file of its own so
+// that a program that uses neither links exactly what it did before the DAC came, its ELF's symbol table too, which a
+// C file more adds its name to.
+//
 //   ChipSharp_Runtime_AdcInput        Adc.Input: the pin an analog input (MODER 11, no pull: its digital input and
 //                                     output off); the first powers ADC1 up and calibrates it
 //   ChipSharp_Runtime_AdcRead         Adc.Read: one conversion of the pin's channel
@@ -306,4 +310,165 @@ chipsharp_f64 ChipSharp_Runtime_AdcTemperature(void)
     chipsharp_f64 cal2 = TS_CAL2;
     chipsharp_f64 data = reading * (REFERENCE / TS_CAL_VOLTS);
     return (hot - TS_CAL1_CELSIUS) / (cal2 - cal1) * (data - cal1) + TS_CAL1_CELSIUS;
+}
+
+// ---- Analog outputs: ChipSharp.Hardware.Dac, on DAC1 ----------------------------------------------------------------
+//
+// DAC1's two 12-bit channels: OUT1 on PA4 (pin 4) and OUT2 on PA5 (pin 5) (DS12110 3.20 and Table 9; both TT pins: 4 V
+// at most on them).
+//
+//   ChipSharp_Runtime_DacOutput   Dac.Output: the pin a DAC output at step 0
+//   ChipSharp_Runtime_DacWrite    Dac.Write: the step, 0 to 4095
+//   ChipSharp_Runtime_DacVolts    Dac.Volts: the step nearest volts * 4096 / 3.3
+//   ChipSharp_Runtime_DacStop     Dac.Stop: step 0 for 10 us, then the channel off and the pin analog, as after reset
+//
+// The output is VREF+ * DOR / 4096 (RM0433's DAC chapter, "DAC output voltage"; ST's HAL __HAL_DAC_DIGITAL_SCALE),
+// VREF+ the WeAct board's 3.3 V, as the ADC's reference (stm32h743_adc.c). Each channel runs in normal mode with its
+// output buffer, on its pin (DAC_MCR's MODEx 000, its reset value, written while the channel is off, the only time the
+// DAC takes it), as ST's HAL sets a channel up by default (DAC_OUTPUTBUFFER_ENABLE, DAC_CHIPCONNECT_EXTERNAL): it
+// drives a load of 5 kOhm or more (DS12110 Table 79's RL). With the buffer the output follows the steps from 0.2 V to
+// VREF+ - 0.2 V (Table 79's VDAC_OUT; how near 0 V and 3.3 V it gets outside that is not given); without it the output
+// would go from 0 to VREF+ but through 16 kOhm. The chip's offset trimming is left as it is (DAC_CCR; no calibration:
+// ST's HAL_DACEx_SelfCalibrate is not run). No trigger (DAC_CR's TENx 0), no wave, no DMA: a value written to the
+// 12-bit right-aligned holding register (DAC_DHR12Rx) reaches the output register (DAC_DORx) one APB1 cycle later, in
+// one step.
+//
+// Output: the bus clock on (RCC_APB1LENR's DAC12EN, read back), the pin analog with no pull (RM0433: the pin "should
+// first be configured to analog" before the channel is on), step 0 written while the channel is off, its mode, then
+// DAC_CR's ENx; then 10 us, for the channel's start (t_WAKEUP, 7.5 us at most, Table 79), so the pin is at step 0 when
+// Output returns. Table 79's note 3: "In buffered mode, the output can overshoot above the final value for low input
+// code (starting from the minimum value)": by how much is not given. A new step is one write of DHR12Rx: the channel is
+// never off on the way. Stop writes step 0, waits 10 us with the channel still on (t_SETTLING, a full-scale change, is
+// 2 us at most, Table 79), then turns the channel off (ENx 0) and leaves the pin analog with no pull, as the chip's
+// reset leaves it (not driven, its input off: it reads 0 until Pin.Input).
+//
+// A pin that is not a DAC pin, a step outside 0-4095, a volts that is not a number, and a pin used before Dac.Output
+// stop the program with a message (chipsharp_hardware_failure).
+
+#define DAC_FIRST_PIN STM32H743VI_PIN_PA4 // OUT1; PA5 is OUT2
+#define DAC_HIGHEST 4095                  // the highest step: 12 bits
+#define DAC_STEPS 4096                    // the steps VREF+ is
+#define DAC_REFERENCE 3.3                 // VREF+, the board's 3.3 V
+#define DAC_HOLD_US 10u                   // Output's wait for the start, Stop's at step 0
+
+// A channel's half of DAC_CR and DAC_MCR: channel 1's in bits 0-15, channel 2's in 16-31 (the same fields)
+#define DAC_HALF(channel) ((channel) == 0 ? 0u : 16u)
+#define DAC_CR_HALF 0xffffu
+
+static u8 dac_started;  // the DAC's bus clock is on
+static u32 dac_outputs; // bit c: channel c (0 OUT1, 1 OUT2) is an output
+
+static volatile u32 *dac_holding(u32 channel)
+{
+    return channel == 0 ? &DAC_DHR12R1 : &DAC_DHR12R2;
+}
+
+// The channel of a DAC pin, 0 or 1.
+static u32 dac_channel_of(chipsharp_i32 pin)
+{
+    if (pin != DAC_FIRST_PIN && pin != DAC_FIRST_PIN + 1)
+    {
+        chipsharp_hardware_failure("System.ArgumentException: Pin {0} is not a DAC output: on the STM32H743VI they are "
+            "4 (PA4, DAC1_OUT1) and 5 (PA5, DAC1_OUT2). (Parameter 'pin')", pin, 0, 0, 0);
+    }
+
+    return (u32)(pin - DAC_FIRST_PIN);
+}
+
+// The channel of a DAC output, after checking that Dac.Output made it one.
+static u32 dac_output_of(chipsharp_i32 pin)
+{
+    u32 channel = dac_channel_of(pin);
+    if ((dac_outputs & (1u << channel)) == 0)
+    {
+        chipsharp_hardware_failure("System.InvalidOperationException: Pin {0} is not a DAC output yet: call "
+            "Dac.Output({0}) first.", pin, 0, 0, 0);
+    }
+
+    return channel;
+}
+
+// Waits at least a few microseconds (the base's clock).
+static void dac_pause(u32 microseconds)
+{
+    u64 end = armv7m_microseconds() + microseconds + 1u;
+    while (armv7m_microseconds() < end)
+    {
+    }
+}
+
+void ChipSharp_Runtime_DacOutput(chipsharp_i32 pin)
+{
+    u32 channel = dac_channel_of(pin);
+    u32 mask = armv7m_mask();
+    if (!dac_started)
+    {
+        RCC_APB1LENR |= RCC_APB1LENR_DAC12EN_MASK;
+        (void)RCC_APB1LENR;
+        dac_started = 1;
+    }
+
+    if ((dac_outputs & (1u << channel)) != 0)
+    {
+        *dac_holding(channel) = 0; // an output already: back to 0 V
+        armv7m_unmask(mask);
+        return;
+    }
+
+    u32 half = DAC_HALF(channel);
+    DAC_CR &= ~(DAC_CR_HALF << half); // the channel off (as reset leaves it), so its mode can be written
+    armv7m_unmask(mask);
+    stm32_pull(pin, STM32_PULL_NONE);
+    stm32_mode(pin, STM32_MODE_ANALOG);
+
+    mask = armv7m_mask();
+    *dac_holding(channel) = 0;
+    DAC_MCR &= ~(DAC_MCR_MODE1_MASK << half); // normal mode, the buffer on, the pin's
+    DAC_CR |= DAC_CR_EN1_MASK << half;
+    dac_outputs |= 1u << channel;
+    armv7m_unmask(mask);
+    dac_pause(DAC_HOLD_US);
+}
+
+void ChipSharp_Runtime_DacWrite(chipsharp_i32 pin, chipsharp_i32 value)
+{
+    u32 channel = dac_output_of(pin);
+    if (value < 0 || value > DAC_HIGHEST)
+    {
+        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: The STM32H743VI's DAC has no step {0}: its "
+            "steps are 0 (0 V) to 4095 (3.3 V). (Parameter 'value')", value, 0, 0, 0);
+    }
+
+    *dac_holding(channel) = (u32)value;
+}
+
+// The step nearest volts, a half step up: volts * 4096 / 3.3 + 0.5, its whole part, 0 below 0 V and 4095 above the top.
+void ChipSharp_Runtime_DacVolts(chipsharp_i32 pin, chipsharp_f64 volts)
+{
+    u32 channel = dac_output_of(pin);
+    if (volts != volts)
+    {
+        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: A voltage is a number of volts, not NaN. "
+            "(Parameter 'volts')", 0, 0, 0, 0);
+    }
+
+    double step = volts * DAC_STEPS / DAC_REFERENCE + 0.5;
+    *dac_holding(channel) = step <= 0.0 ? 0u : step >= DAC_HIGHEST ? (u32)DAC_HIGHEST : (u32)step;
+}
+
+void ChipSharp_Runtime_DacStop(chipsharp_i32 pin)
+{
+    u32 channel = dac_channel_of(pin);
+    if ((dac_outputs & (1u << channel)) != 0)
+    {
+        *dac_holding(channel) = 0;
+        dac_pause(DAC_HOLD_US);
+        u32 mask = armv7m_mask();
+        DAC_CR &= ~(DAC_CR_HALF << DAC_HALF(channel));
+        dac_outputs &= ~(1u << channel);
+        armv7m_unmask(mask);
+    }
+
+    stm32_pull(pin, STM32_PULL_NONE);
+    stm32_mode(pin, STM32_MODE_ANALOG);
 }

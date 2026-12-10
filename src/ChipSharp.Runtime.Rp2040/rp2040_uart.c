@@ -486,3 +486,130 @@ int ChipSharp_Runtime_ConsoleRead(void)
 
     return (int)value;
 }
+
+// ---- The console's port as raw bytes (ChipSharp.Hardware.ConsolePort) -----------------------------------------------
+//
+// Only the build of a program that uses it has this part (the build has chipsharp_console_port.h,
+// ChipSharp.Abstractions' ConsolePortRuntime): every other program is compiled without it, to the byte. The port is
+// where the board's console is. A program that calls these owns the port: its build has chipsharp_console_port.h, and
+// rp2040_runtime.c's chipsharp_failure_write and chipsharp_uart0_write (rp2040_usb.c's on the USB port) write nothing
+// then.
+//
+// On UART0 (GPIO 0 TX, GPIO 1 RX, 115200 baud: every board but pico-usb) it is Uart's port 0: Open opens it as
+// Uart.Open(0, 0, 1, 115200) does, and the bytes go through port 0's functions, its buffer of 256 bytes filled by its
+// interrupt (those that come while it is full are lost: a UART has no flow control here), so the two are one port (a
+// later Uart.Open(0, ...) moves it or changes its speed). Flush waits until FR's BUSY is clear: the FIFO empty and the
+// last byte's stop bit sent. Connected is always 1: a UART cannot tell whether a PC is at the other end.
+//
+// On the USB port (pico-usb, "consolePort": "usb": the build has rp2040_usb_console.h) it is the CDC serial port's
+// buffers (chipsharp_usb_cdc.c's chipsharp_usb_port_...): a write waits for room while the PC has the port open (DTR or
+// RTS on) and drops its bytes while it is closed; a read takes what has come; the PC's packets wait (NAK) while the
+// receive buffer is full, so none is lost; Flush waits until the PC has taken the last packet (and the empty one after
+// a full one); Connected is the port open. The 1200-baud touch still reboots the chip into BOOTSEL: a PC that opens the
+// port at 1200 baud and closes it.
+
+#if __has_include("chipsharp_console_port.h")
+#if defined(RP2040_USB_CONSOLE)
+// chipsharp_usb_cdc.c's
+void chipsharp_usb_port_write(const unsigned char *bytes, unsigned int count);
+unsigned int chipsharp_usb_port_read(unsigned char *to, unsigned int count);
+unsigned int chipsharp_usb_port_available(void);
+void chipsharp_usb_port_flush(void);
+int chipsharp_usb_open(void);
+
+void ChipSharp_Runtime_ConsolePortOpen(void)
+{
+}
+
+void ChipSharp_Runtime_ConsolePortWrite(const chipsharp_u8 *data, chipsharp_i32 count)
+{
+    if (count > 0)
+    {
+        chipsharp_usb_port_write(data, (unsigned int)count);
+    }
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsolePortRead(chipsharp_u8 *data, chipsharp_i32 count)
+{
+    return count > 0 ? (chipsharp_i32)chipsharp_usb_port_read(data, (unsigned int)count) : 0;
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsolePortAvailable(void)
+{
+    return (chipsharp_i32)chipsharp_usb_port_available();
+}
+
+void ChipSharp_Runtime_ConsolePortFlush(void)
+{
+    chipsharp_usb_port_flush();
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsolePortConnected(void)
+{
+    return chipsharp_usb_open();
+}
+#else
+
+static unsigned char console_port_opened;
+
+static void console_port_ready(void)
+{
+    if (!console_port_opened)
+    {
+        console_port_opened = 1;
+        ChipSharp_Runtime_UartOpen(0, 0, 1, 115200);
+    }
+}
+
+void ChipSharp_Runtime_ConsolePortOpen(void)
+{
+    console_port_ready();
+}
+
+void ChipSharp_Runtime_ConsolePortWrite(const chipsharp_u8 *data, chipsharp_i32 count)
+{
+    console_port_ready();
+    for (chipsharp_i32 i = 0; i < count; i++)
+    {
+        ChipSharp_Runtime_UartWriteByte(0, data[i]);
+    }
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsolePortRead(chipsharp_u8 *data, chipsharp_i32 count)
+{
+    console_port_ready();
+    chipsharp_i32 moved = 0;
+    while (moved < count)
+    {
+        chipsharp_i32 value = ChipSharp_Runtime_UartReadByte(0);
+        if (value < 0)
+        {
+            break;
+        }
+
+        data[moved++] = (chipsharp_u8)value;
+    }
+
+    return moved;
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsolePortAvailable(void)
+{
+    console_port_ready();
+    return ChipSharp_Runtime_UartAvailable(0);
+}
+
+void ChipSharp_Runtime_ConsolePortFlush(void)
+{
+    console_port_ready();
+    while ((REG(0x40034018u) & UART_FR_BUSY) != 0)
+    {
+    }
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsolePortConnected(void)
+{
+    return 1;
+}
+#endif
+#endif

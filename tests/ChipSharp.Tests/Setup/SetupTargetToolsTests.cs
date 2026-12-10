@@ -62,8 +62,9 @@ public sealed class SetupTargetToolsTests
         Assert.Equal(["esp-clang"], esp32.Build);
         Assert.Equal(["esptool"], esp32.Flash);
         Assert.Equal(["esp-qemu"], esp32.Emulate);
-        Assert.Equal(2, esp32.Drivers.Count);
-        Assert.Equal([("10C4", "EA60")], DriverCheck.UsbIds(esp32.Drivers[0]));
+        // the DevKitC's CP2102 and CH9102, and the CH340 of the DevKit V1-type clones
+        Assert.Equal([("10C4", "EA60"), ("1A86", "55D4"), ("1A86", "7523")],
+            esp32.Drivers.Select(hint => DriverCheck.UsbIds(hint).Single()));
         Assert.Equal("esp-clang", TargetLlvm.Read(Shipped.Load("esp32-devkitc"))!.Tool);
     }
 
@@ -76,6 +77,14 @@ public sealed class SetupTargetToolsTests
         Assert.Equal(["esptool"], cam.Flash);
         Assert.Equal(["esp-qemu"], cam.Emulate);
         Assert.Equal([("1A86", "7523")], DriverCheck.UsbIds(Assert.Single(cam.Drivers)));
+    }
+
+    [Fact]
+    public void The_ESP32_S3_boards_drivers_are_the_DevKitC_1s_CP2102N_and_the_USB_C_clones_CH343P()
+    {
+        var esp32s3 = TargetTools.Read(Shipped.Load("esp32s3-devkitc"));
+
+        Assert.Equal([("10C4", "EA60"), ("1A86", "55D3")], esp32s3.Drivers.Select(hint => DriverCheck.UsbIds(hint).Single()));
     }
 
     [Fact]

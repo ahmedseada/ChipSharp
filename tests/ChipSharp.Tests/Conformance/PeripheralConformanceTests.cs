@@ -8,7 +8,7 @@ namespace ChipSharp.Tests.Conformance;
 /// <summary>
 /// The conformance suite's peripherals, with the simulators' shared devices: I2C to an MPU-6050 and to an address
 /// nothing answers, SPI through a loopback, an analog input's readings of the voltages given, a PWM output's frequency
-/// and pulses; and how a program that fails stops.
+/// and pulses, a DAC output's voltages; and how a program that fails stops.
 /// </summary>
 public sealed class PeripheralConformanceTests : ConformanceTests
 {
@@ -120,6 +120,59 @@ public sealed class PeripheralConformanceTests : ConformanceTests
         var stopped = run.Pins.Last(change => change.Pin == pin);
         Assert.True(stopped.State.StartsWith("input", StringComparison.Ordinal), $"the pin is still driven after Stop\n{run}");
         Assert.DoesNotContain(periods, period => period.Milliseconds > stopped.Milliseconds);
+    }
+
+    [ChipTheory("dac")]
+    public async Task A_DAC_output_starts_at_0_V_and_holds_each_voltage_asked_for_until_Stop(string target)
+    {
+        var chip = ChipSimulators.Get(target);
+        var dac = chip.Dac!;
+        var pin = chip.Pins.Dac!.Value;
+        var quarter = (dac.Highest + 1) / 4;
+
+        var run = await RunAsync(chip, "DacLevels", $$"""
+            Dac.Output(DacPin);
+            Timing.DelayMilliseconds(5);
+            Dac.Write(DacPin, {{quarter}});
+            Timing.DelayMilliseconds(5);
+            Dac.Volts(DacPin, 2.0);
+            Timing.DelayMilliseconds(5);
+            Dac.Volts(DacPin, 5.0);
+            Timing.DelayMilliseconds(5);
+            Dac.Volts(DacPin, -1.0);
+            Timing.DelayMilliseconds(5);
+            Dac.Write(DacPin, {{dac.Highest}});
+            Timing.DelayMilliseconds(5);
+            Dac.Stop(DacPin);
+            Timing.DelayMilliseconds(5);
+            """, new ChipStimulus(200));
+
+        Assert.True(run.Stop == ChipStop.Finished, run.ToString());
+        // 0 V first (no other voltage before it), each step in turn with nothing between, 5 V the highest step, -1 V step 0,
+        // and Stop: 0 V, then off
+        double?[] expected =
+        [
+            0, dac.Volts(quarter), dac.Volts(dac.Step(2.0)), dac.Volts(dac.Highest), 0, dac.Volts(dac.Highest), 0, null,
+        ];
+        var levels = run.Dac.Where(level => level.Pin == pin).ToList();
+        Assert.True(levels.Select(level => level.Volts).SequenceEqual(expected, new VoltsComparer()),
+            $"DAC levels {string.Join(", ", levels.Select(level => level.Volts?.ToString("0.000", CultureInfo.InvariantCulture) ?? "off"))}, " +
+            $"not {string.Join(", ", expected.Select(volts => volts?.ToString("0.000", CultureInfo.InvariantCulture) ?? "off"))}\n{run}");
+        // each held its 5 ms; Stop's 0 V held its 10 us or more before the DAC went off
+        for (var i = 1; i < 7; i++)
+        {
+            AssertIn(levels[i].Milliseconds - levels[i - 1].Milliseconds, 5 - Printed, 5 + 1, "a level's time", run);
+        }
+
+        AssertIn(levels[7].Milliseconds - levels[6].Milliseconds, 0.010 - Printed, 1, "Stop's 0 V before off", run);
+    }
+
+    /// <summary>Volts the same to a thousandth (what chipsim prints), and off the same as off.</summary>
+    private sealed class VoltsComparer : IEqualityComparer<double?>
+    {
+        public bool Equals(double? x, double? y) => x is null || y is null ? x == y : Math.Abs(x.Value - y.Value) < 0.0006;
+
+        public int GetHashCode(double? obj) => 0;
     }
 
     [ChipTheory("chip")]

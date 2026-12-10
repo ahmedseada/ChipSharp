@@ -26,7 +26,7 @@ chipsharp build bin\Release\net10.0\Esp32CamBlink.dll -t esp32-cam
 chipsharp flash bin\Release\net10.0\Esp32CamBlink.dll -t esp32-cam
 ```
 
-It takes **3.7 KB** of IRAM, where the code runs, and **568 bytes** of DRAM (`build` says `iram 3.7 KB of 128 KB (2.9%), dram 568 bytes of 192 KB (stack 16 KB reserved)`); the image is 4.3 KB of the module's 4 MB of flash. `build` writes two ESP images (the program runs from the chip's SRAM): `Esp32CamBlink.bin`, the **ESP-IDF app** (what you upload to Wokwi, or flash at `0x10000` behind an ESP-IDF bootloader), and `Esp32CamBlink.rom.bin`, the **ROM-direct image**, which `flash` writes at flash offset `0x1000`, where the chip's ROM loads it with no bootloader (`esptool --chip esp32 -b 460800 write-flash 0x1000 Esp32CamBlink.rom.bin`).
+It takes **3.8 KB** of IRAM, where the code runs, and **568 bytes** of DRAM (`build` says `iram 3.8 KB of 128 KB (2.9%), dram 568 bytes of 192 KB (stack 16 KB reserved)`); the image is 4.4 KB of the module's 4 MB of flash. It makes no object, so it does not use the board's PSRAM, where the heap is. `build` writes two ESP images (the program runs from the chip's SRAM): `Esp32CamBlink.bin`, the **ESP-IDF app** (what you upload to Wokwi, or flash at `0x10000` behind an ESP-IDF bootloader), and `Esp32CamBlink.rom.bin`, the **ROM-direct image**, which `flash` writes at flash offset `0x1000`, where the chip's ROM loads it with no bootloader (`esptool --chip esp32 -b 460800 write-flash 0x1000 Esp32CamBlink.rom.bin`).
 
 To flash, plug the ESP32-CAM into its ESP32-CAM-MB board and the MB into the PC by USB:
 

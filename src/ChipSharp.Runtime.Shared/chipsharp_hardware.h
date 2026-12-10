@@ -247,6 +247,36 @@ void chipsharp_console_write(const char *bytes, chipsharp_count count) CHIPSHARP
 // The next char of the console's input (UTF-8 in, UTF-16 out, as .NET's), waiting for it; -1 never comes.
 chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void);
 
+// ---- The console's port: ChipSharp.Hardware.ConsolePort (console) --------------------------------------------------
+//
+// The console's own port as raw bytes, both ways, every value 0 to 255 as it is (none of chipsharp_console.c's UTF-8 or
+// line endings): the UART the console writes to (at 115200 baud, 8N1), the chip's USB port (a CDC serial port, the ESP32
+// family's USB Serial/JTAG), the PC's standard output and input. Each function sets the port up first when Open has not.
+// A program that calls them owns the port: its build has chipsharp_console_port.h (ChipSharp.Abstractions'
+// ConsolePortRuntime), and the runtime writes none of its own text on the console then (chipsharp_failure_write writes
+// nothing). Received bytes wait in a buffer: on a USB port the PC is told to wait (NAK) while it is full, so none is
+// lost; on a UART those that come while it is full are dropped.
+
+// ConsolePort.Open: the port set up for bytes: a UART's pins at 115200 baud, receiving into the buffer from now on.
+void ChipSharp_Runtime_ConsolePortOpen(void) CHIPSHARP_REENTRANT;
+
+// Sends count bytes from data on as they are, waiting while the port has no room: a UART until its FIFO takes each, a
+// USB port while a PC is there to take them (with none, they are dropped).
+void ChipSharp_Runtime_ConsolePortWrite(const chipsharp_u8 *data, chipsharp_i32 count) CHIPSHARP_REENTRANT;
+
+// Moves the bytes received, at most count, into data on; how many (0 when none). Never waits.
+chipsharp_i32 ChipSharp_Runtime_ConsolePortRead(chipsharp_u8 *data, chipsharp_i32 count) CHIPSHARP_REENTRANT;
+
+// How many bytes received wait.
+chipsharp_i32 ChipSharp_Runtime_ConsolePortAvailable(void) CHIPSHARP_REENTRANT;
+
+// Waits until what was written has left the chip: a UART's last stop bit; a USB port's last packet taken by the PC, the
+// transfer ended (a zero-length packet after a full one). At once when no PC is there.
+void ChipSharp_Runtime_ConsolePortFlush(void);
+
+// 1 while a PC is at the other end: a CDC port open (DTR or RTS on), USB Serial/JTAG's frames coming; a UART always.
+chipsharp_i32 ChipSharp_Runtime_ConsolePortConnected(void) CHIPSHARP_REENTRANT;
+
 // ---- Serial ports: ChipSharp.Hardware.Uart (uart) -------------------------------------------------------------------
 //
 // Ports by number from 0 (the target's "uart" is how many); port 0 may be the console's too. Received bytes go to a
@@ -342,6 +372,30 @@ void ChipSharp_Runtime_PwmPulse(chipsharp_i32 pin, chipsharp_i32 microseconds) C
 
 // Pwm.Stop: the pin no longer driven, as after start-up (an input); its timer is free again once nothing uses it.
 void ChipSharp_Runtime_PwmStop(chipsharp_i32 pin) CHIPSHARP_REENTRANT;
+
+// ---- Analog outputs: ChipSharp.Hardware.Dac (dac) -------------------------------------------------------------------
+//
+// The pins of the target's "pinFunctions" dac, each a DAC channel of its own. A value is a step of the DAC, 0 to its
+// highest (255 for 8 bits, 4095 for 12); a new one takes the output straight from the old voltage to the new one, the
+// DAC never off or at 0 on the way. Only a chip with a DAC has these (the ESP32's, the STM32H743's); a program that
+// never uses Dac links none of it. A pin that is not a DAC pin, a value outside the steps, or a pin not yet an output
+// stops the program with a message.
+
+// Dac.Output: the pin a DAC output at step 0 (0 V), set before the DAC is switched on; on an output already, back to 0.
+void ChipSharp_Runtime_DacOutput(chipsharp_i32 pin) CHIPSHARP_REENTRANT;
+
+// Dac.Write: the output's step, 0 to the DAC's highest, in one write.
+void ChipSharp_Runtime_DacWrite(chipsharp_i32 pin, chipsharp_i32 value) CHIPSHARP_REENTRANT;
+
+#if CHIPSHARP_DOUBLE64
+// Dac.Volts: the step nearest volts against the DAC's reference, a half step up; below 0 V step 0, above the highest
+// step's voltage the highest; NaN stops the program.
+void ChipSharp_Runtime_DacVolts(chipsharp_i32 pin, chipsharp_f64 volts) CHIPSHARP_REENTRANT;
+#endif
+
+// Dac.Stop: the output to step 0, held there a few microseconds, then the DAC off and the pin an input, as after
+// start-up (not driven, no pull); a DAC pin that is not an output is made an input all the same.
+void ChipSharp_Runtime_DacStop(chipsharp_i32 pin) CHIPSHARP_REENTRANT;
 
 // ---- Bit streams: ChipSharp.Hardware.Bitstream (bitstream) ----------------------------------------------------------
 //

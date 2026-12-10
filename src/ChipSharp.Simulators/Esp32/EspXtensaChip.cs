@@ -26,8 +26,9 @@ namespace ChipSharp.Simulators.Esp32;
 /// ChipSharp.Hardware's serial ports, buses and outputs, each through the GPIO matrix (<see cref="EspGpio"/>'s peripheral
 /// side) or its IO MUX pins: UART1 and UART2 (<see cref="EspUart"/>, the sources UART1 and UART2), the LEDC
 /// (<see cref="EspLedc"/>), I2C0 and I2C1 (<see cref="EspI2c"/>, buses I2C0 and I2C1), SPI2 and SPI3 (<see cref="EspSpi"/>,
-/// buses SPI0 and SPI1, as ChipSharp numbers them), the SAR ADCs (<see cref="EspSarAdc"/>), the pulse counter
-/// (<see cref="EspPcnt"/>: its 8 units count the edges of the pins the GPIO matrix gives them), and DPORT_PERIP_CLK_EN and
+/// buses SPI0 and SPI1, as ChipSharp numbers them), the SAR ADCs (<see cref="EspSarAdc"/>), the DACs
+/// (<see cref="EspDac"/>: GPIO25 and GPIO26's voltages, printed), the pulse counter (<see cref="EspPcnt"/>: its 8 units
+/// count the edges of the pins the GPIO matrix gives them), and DPORT_PERIP_CLK_EN and
 /// DPORT_PERIP_RST_EN for them (TRM v5, 5.3): a peripheral whose clock bit is clear reads 0 and takes no write (the
 /// register resets to 0xF9C1E06F: UART1, UART2, SPI2 and SPI3 clocked, the LEDC and the I2C controllers not), and a
 /// write of its reset bit resets it. The other peripheral registers only keep what is written. An access of any other address is a bus error: the load/store PIF address error exception (an
@@ -78,6 +79,7 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
     private readonly EspI2c[] _i2c = [];
     private readonly EspSpi[] _spi = [];
     private readonly EspSarAdc? _adc;
+    private readonly EspDac? _dac;
     private readonly AnalogInputs? _analog;
     private readonly EspS3Peripherals? _s3;
     private uint _periphClock = 0xF9C1_E06F;
@@ -191,6 +193,9 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
             PinLevelChanged += (port, bit, high) => _pcnt.Edge(port.FirstGpio!.Value + bit, high);
             _analog = new AnalogInputs(EspSarAdc.Pins, EspSarAdc.ReferenceVolts, 4096);
             _adc = new EspSarAdc(this, _analog, () => _registers.GetValueOrDefault(map.ApbCtrl + 0x10));
+            // SENS_SAR_DAC_CTRL2 resets with the cosine generator as both DACs' source
+            _registers[map.Sens + EspDac.DacCtrl2] = EspDac.DacCtrl2Reset;
+            _dac = new EspDac(this, _gpio.ReadRtcIo, offset => _registers.GetValueOrDefault(map.Sens + offset));
             _gpio.Peripheral = PeripheralOnPin;
         }
 
@@ -960,6 +965,11 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
         if (InBlock(address, m.RtcIo, 0x400))
         {
             _gpio.WriteRtcIo(address - m.RtcIo, value);
+            if (_dac is not null && EspDac.OwnsRtcIo(address - m.RtcIo))
+            {
+                _dac.Update();
+            }
+
             return;
         }
 
@@ -1031,6 +1041,10 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
         }
 
         _registers[address] = value;
+        if (_dac is not null && (address == m.Sens + EspDac.DacCtrl1 || address == m.Sens + EspDac.DacCtrl2))
+        {
+            _dac.Update();
+        }
     }
 
     private uint ReadRtc(uint offset)

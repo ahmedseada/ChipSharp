@@ -128,8 +128,11 @@
     // and no temperature sensor: the ESP32's TRM documents none and ESP-IDF's driver does not support one on the ESP32
     // (soc_caps.h has no SOC_TEMP_SENSOR_SUPPORTED): chipsharp check refuses Adc.Temperature, and the runtime's stops
     "adcTemperature": false,
+    // analog outputs for Dac: the two 8-bit DACs, DAC1 on GPIO25 and DAC2 on GPIO26, from 0 V to the supply, VDD3P3_RTC
+    // (TRM v5.9, 31.4; esp32_adc.c)
+    "dac": 2,
     "pwm": 16,                // PWM outputs: the LEDC's 8 high-speed and 8 low-speed channels, on up to 8 frequencies (esp32_pwm.c)
-    "pulseCounter": 8,        // pulse counters: the PCNT's 8 units, each a pin's rising edges (esp32_pulse_counter.c; TRM v5, chapter 23)
+    "pulseCounter": 8,        // pulse counters: the PCNT's 8 units, each a pin's rising edges (esp32_pulse_counter.h; TRM v5, chapter 23)
     "wifi": false             // not yet: the chip's radio ("wifi" below) has no driver in ChipSharp
   },
   // The chip's own Wi-Fi radio (DS: 802.11 b/g/n, 2.4 GHz), which ChipSharp does not drive yet: chipsharp check refuses
@@ -147,6 +150,8 @@
     "uart2.tx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33],
     "uart2.rx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 37, 38, 39],
     "adc": [36, 37, 38, 39, 32, 33, 34, 35, 4, 0, 2, 15, 13, 12, 14, 27, 25, 26],
+    // the DACs' pins, DAC1's and DAC2's (soc/esp32 dac_channel.h)
+    "dac": [25, 26],
     "pwm": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33],
     // a PCNT unit's signal input reads any pin through the GPIO matrix (gpio_sig_map.h PCNT_SIG_CH0_IN0-7)
     "pulseCounter": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 37, 38, 39]
@@ -154,6 +159,8 @@
   // the PWM frequencies the LEDC's timers make (esp32_pwm.c: FREQUENCY_MIN to FREQUENCY_MAX, Hz); chipsharp check refuses a
   // constant frequency outside them
   "pwm": { "frequency": [1, 1000000] },
+  // the DACs' steps (esp32_adc.c: 8 bits, 255 the supply): chipsharp check refuses a constant Dac.Write value outside
+  "dac": { "value": [0, 255] },
   // the speeds the UARTs make from the APB's 40 MHz (esp32_uart.c: BAUD_MIN, the slowest whose divider fits its 20 bits,
   // to BAUD_MAX, soc_caps.h SOC_UART_BITRATE_MAX)
   "uart": { "baud": [39, 5000000] },

@@ -4,17 +4,18 @@ Not yet tried on a real board: built and checked on the PC only, in chipsim and 
 
 The AI-Thinker ESP32-CAM is an ESP32 board with a camera and a microSD slot. It plugs into the ESP32-CAM-MB, a small
 USB board. What [ESP32](esp32.md) and [ESP32 and ESP32-S3 (Xtensa)](esp32-esp32s3.md) say holds for it: the runtime,
-the clock, the heap, the console, the peripherals, the two images and the boot. What differs is in its board file,
-`targets/board/esp32-cam.json`, from AI-Thinker's schematic (ESP32_CAM_V1.6) and Espressif's camera pins for this board
-(arduino-esp32's `camera_pins.h`, `CAMERA_MODEL_AI_THINKER`):
+the clock, the console, the peripherals, the two images and the boot. The heap differs: it is the board's PSRAM. What
+differs is in its board file, `targets/board/esp32-cam.json`, from AI-Thinker's schematic (ESP32_CAM_V1.6) and
+Espressif's camera pins for this board (arduino-esp32's `camera_pins.h`, `CAMERA_MODEL_AI_THINKER`):
 
 | | `esp32-cam` | `esp32-devkitc`, beside it |
 |---|---|---|
 | Module | ESP32-S (ESP32-D0WDQ6, 40 MHz crystal, 4 MB of flash) | ESP32-WROOM-32 (the same chip, crystal and flash) |
-| PSRAM | 4 MB on the board, not used by ChipSharp yet | none |
+| PSRAM | 4 MB on the board: the program's heap, all of it ([The heap in the PSRAM](#the-heap-in-the-psram)) | none |
 | USB | None on the board: the ESP32-CAM-MB's CH340 (`1A86:7523`) on UART0 | A USB-to-UART bridge on UART0 (CP2102N, CH340 or CH9102) |
 | Buttons | RST on the ESP32-CAM; IO0 and RST on the MB | EN and Boot |
 | LEDs a program can switch | The red LED on GPIO 33 (lit when low); the flash LED on GPIO 4 (lit when high) | None |
+| Heap | 4 MB, the PSRAM; DRAM keeps the static fields and the stack | 128 KB of DRAM's 192 KB |
 | Pins a program has | GPIO 0-4, 12-15 (the headers) and 33 (the red LED) | GPIO 0-5, 12-19, 21-23, 25-27, 32-36 and 39 |
 | Analog inputs | GPIO 13 and 14 | 12: GPIO 32-36, 39, 4, 13, 14 and 25-27 |
 | On the board | An OV2640 camera, a microSD slot: no driver yet | Nothing |
@@ -30,7 +31,7 @@ chipsim esp32 chipsharp-output\esp32-cam\Esp32CamBlink.rom.bin --ms 1600  # or r
 
 ```
 ...\chipsharp-output\esp32-cam\Esp32CamBlink.rom.bin
-iram 3.7 KB of 128 KB (2.9%), dram 568 bytes of 192 KB (stack 16 KB reserved)
+iram 3.8 KB of 128 KB (2.9%), dram 568 bytes of 192 KB (stack 16 KB reserved)
 Esp32CamBlink.bin: the ESP-IDF app: upload it to Wokwi, or flash it at 0x10000 behind ESP-IDF's bootloader; Esp32CamBlink.rom.bin: the ROM-direct image: chipsharp flash writes it at 0x1000, no bootloader
 ```
 
@@ -81,7 +82,7 @@ pin 16 (PSRAM CS) cannot be a pin a program uses on the target 'esp32-cam'. ...
 | 15 | `IO15`; the slot's CMD; a 47 kOhm pull-up | Allowed. Strapping: low at reset silences the ROM's messages |
 | 33 | The red LED, from 3V3 through 1 kOhm: lit when low. On no header | Allowed for `Pin` and PWM. Not for the buses or serial ports |
 | 6-11 | The module's flash (and the PSRAM's data lines) | Refused (`flash CLK`, `flash D0`, ...) |
-| 16, 17 | The PSRAM's CS (`IO16` on the header) and its clock | Refused (`PSRAM CS`, `PSRAM CLK`) |
+| 16, 17 | The PSRAM's CS (`IO16` on the header) and its clock: the runtime's, for the heap | Refused (`PSRAM CS`, `PSRAM CLK`) |
 | 5, 18, 19, 21, 36, 39, 34, 35 | The camera's D0-D7 | Refused (`camera D0` ... `camera D7`) |
 | 22, 23, 25 | The camera's PCLK, HREF, VSYNC | Refused |
 | 26, 27 | The camera's SIOD and SIOC (its I2C-like bus) | Refused |
@@ -90,17 +91,63 @@ pin 16 (PSRAM CS) cannot be a pin a program uses on the target 'esp32-cam'. ...
 
 - **Analog inputs**: GPIO 13 and 14 only (ADC2). ADC2's other header pins are strapping pins or the flash LED's; ADC1's
   pins are the camera's.
+- **Analog outputs**: none. The ESP32's DACs are on GPIO 25 and 26, the camera's VSYNC and SIOD: `chipsharp check`
+  refuses `Dac` on them (see [Analog outputs](../hardware/dac.md)).
 - **Serial ports, I2C and SPI**: UART1 and UART2, both I2C buses and both SPI buses on the headers' pins (0-4, 12-15),
   through the GPIO matrix. SPI2's own pins, 14 (SCK), 13 (MOSI) and 12 (MISO), are on the headers, for 40 MHz.
 - **The microSD slot's pins** are allowed, as they are most of the headers. A card in the slot is on them.
 
-## The camera, the microSD slot and the PSRAM
+## The heap in the PSRAM
+
+The board's 4 MB of PSRAM is the program's heap. Every object, array and string a program makes is there. DRAM keeps
+the static fields and the stack, and has all of its 192 KB for them.
+
+- **How much.** A 4 MB heap. The garbage collector's marks take 1/32 of it (128 KB), so about 3.9 MB is for objects.
+  `chipsharp build` says where the heap is:
+  ```
+  iram 12.5 KB of 128 KB (9.8%), dram 2.3 KB of 192 KB (stack 16 KB reserved), heap 4096 KB in psram (4096 KB)
+  ```
+- **The board file.** No key of its own, the same keys as the H743's heap in its AXI SRAM:
+  - `memory.psram`: the window the cache maps the PSRAM to, `0x3F800000`, 4 MB.
+  - `link.heap`: `"psram"`, the heap in that region, not in DRAM.
+  - `capabilities.heap`: `"4M"`, all of it.
+  - `clang.flags`: the architecture's flags and `-mfix-esp32-psram-cache-issue` (older chips, below). The build stops
+    when a board's heap is in the PSRAM without it, or in a region the ESP32 cannot map.
+- **At start.** A program that makes objects brings the PSRAM up before its first object (`esp32_psram.c`), the way
+  ESP-IDF's driver does it:
+  - CS on GPIO16 and the clock on GPIO17, the data on the flash's lines (GPIO 7-10), all through the GPIO matrix;
+  - SPI1 sends the PSRAM's commands at 40 MHz: out of QPI mode (`0xF5`), the ID (`0x9F`), into QPI mode (`0x35`);
+  - SPI0, the cache's controller, reads with `0xEB` and writes with `0x38`, on four lines;
+  - the PRO CPU's cache maps the PSRAM at `0x3F800000` (its MMU's entries 1152-1279, 32 KB pages);
+  - four words are written and read back through the PSRAM.
+
+  A program with no object never touches the PSRAM.
+- **When the PSRAM does not answer**, the program stops before it runs, with a fatal error on the console:
+  ```
+  Fatal error. The heap is in the board's PSRAM, but the PSRAM did not answer: its ID read 0x000000 (a PSRAM's is its maker, 0x5d, then its size). Is there one, CS on GPIO16 and CLK on GPIO17?
+  ```
+  It does not carry on without the PSRAM: on this board the heap is the PSRAM alone, and the program was built for
+  4 MB of it. It stops the same way, saying why, on a chip that is not an ESP32-D0WD, with the flash on other pins
+  (eFuse), with a PSRAM smaller than the heap, or with one that does not keep what is written to it.
+- **Older chips.** ESP32 revisions 0 to 2 can lose a store to the PSRAM when an interrupt comes at the wrong time.
+  Many ESP32-CAMs carry revision 1 chips. Espressif's LLVM has the fix ESP-IDF builds with for those revisions,
+  `-mfix-esp32-psram-cache-issue`: a `memw` after each store that a load follows. The board builds all its code with
+  it, so the PSRAM works on every revision. It costs code and a little speed: 64 bytes in the blink, about 1.1 KB in
+  a program of 9 KB that makes arrays.
+- **Speed.** The PSRAM is read and written through the CPU's 32 KB cache. A miss reads 32 bytes on four lines at
+  40 MHz, so code that walks a big array is slower than in SRAM. A collection reads the whole heap: it takes longer
+  with 4 MB than with 128 KB.
+- **DMA.** DMA cannot reach the PSRAM. ChipSharp's ESP32 runtime uses no DMA (SPI, the UARTs and I2C move their bytes
+  with the CPU), so nothing changes there. A program that sets up DMA itself through `Registers` must not give it an
+  array: on this board arrays are in the PSRAM.
+- **Not done.** 80 MHz (the CPU runs on the 40 MHz crystal); the upper 4 MB of an 8 MB PSRAM (the cache maps 4 MB);
+  more heap from DRAM besides the PSRAM.
+
+## The camera and the microSD slot
 
 - **The camera** (OV2640): no driver yet. Its pins are refused (above), so a program cannot fight its outputs.
 - **The microSD slot**: no driver for the slot yet. It is wired for the SD bus (CLK 14, CMD 15, D0 2, D1 4, D2 12,
   D3 13).
-- **The PSRAM** (4 MB): ChipSharp's ESP32 runtime does not use PSRAM. The program's heap is the chip's internal SRAM,
-  as on the DevKitC: 128 KB of DRAM's 192 KB. The PSRAM's pins (16, 17) are refused, and its 4 MB stay unused.
 
 ## Examples for the ESP32-CAM
 
@@ -110,7 +157,7 @@ written.
 
 | Example | What it does | IRAM (code), DRAM |
 |---|---|---|
-| `esp32cam-blink` | Blinks the board's red LED (GPIO 33, lit when low) with a delay loop. Nothing to wire | 3.7 KB, 568 bytes |
+| `esp32cam-blink` | Blinks the board's red LED (GPIO 33, lit when low) with a delay loop. Nothing to wire | 3.8 KB, 568 bytes |
 
 How it is checked (`tests/ChipSharp.Tests/Xtensa/Esp32CamTests.cs`):
 
@@ -120,14 +167,26 @@ How it is checked (`tests/ChipSharp.Tests/Xtensa/Esp32CamTests.cs`):
   and between two toggles one alarm of TIMG0's timer, 500 ms after the one before.
 - `diagram.json` is the board alone, on Wokwi's `board-esp32-cam`; not tried in Wokwi.
 
+The heap in the PSRAM (`tests/ChipSharp.Tests/Xtensa/Esp32CamTests.Psram.cs`):
+
+- **In Espressif's QEMU with 4 MB of PSRAM** (`-m 4M`: QEMU's `esp32` machine answers the PSRAM's commands on SPI1's CS1
+  and maps it at `0x3F800000` once the cache is on): a program makes 1 MB of arrays (16 of 16384 ints) and checks
+  them, then 3 MB more, each round garbage once checked, so the collector makes room; every value comes back as
+  written. It runs booted by the ROM, and as an app behind ESP-IDF's bootloader, which leaves the cache on.
+- **QEMU's memory trace** has the bring-up's writes: the pins, the PSRAM's commands, SPI0's read and write commands,
+  the 128 MMU entries, the cache's modes. QEMU maps the PSRAM whatever the MMU's entries say, so the trace is how
+  they are checked.
+- **In QEMU without PSRAM** the program stops with the fatal error above.
+- chipsim's `esp32` has no PSRAM: the blink (no objects) runs there, a program with objects for this board does not.
+
 ## Limits on the ESP32-CAM
 
 | What | Where it stands |
 |---|---|
 | The camera | No driver: its pins are refused |
 | The microSD slot | No driver for the slot |
-| The PSRAM | Not used: the heap is 128 KB of the chip's own SRAM |
+| The PSRAM | The heap, all 4 MB, at 40 MHz, through the PRO CPU's cache; a program stops when it does not answer. Not 80 MHz, not an 8 MB part's upper half; chipsim has no PSRAM |
 | Pins | GPIO 0-4, 12-15 and 33 only; most are strapping pins or the slot's. GPIO 16 is on a header but is the PSRAM's |
 | `chipsharp flash`'s messages | Name the DevKitC's **BOOT** and **EN** buttons; on the MB they are **IO0** and **RST** |
 | The rest | The ESP32's: see [The ESP32 and ESP32-S3 limits](esp32-esp32s3.md#the-esp32-and-esp32-s3-limits) |
-| **Not yet tried on a real board** | Everything here runs in chipsim and Espressif's QEMU only: the boot from the module's flash, flashing through the MB (esptool never run against the board), the LEDs |
+| **Not yet tried on a real board** | Everything here runs in chipsim and Espressif's QEMU only: the boot from the module's flash, flashing through the MB (esptool never run against the board), the LEDs, the PSRAM |

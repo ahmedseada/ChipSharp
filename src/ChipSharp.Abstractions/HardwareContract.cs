@@ -213,6 +213,21 @@ public static class HardwareContract
             "The console", "console", null, HardwareFunctionKind.Hook, true, false),
         Wait("The console's input", "consoleInput", "ConsoleRead", $"{ChipRuntime}.ConsoleRead", I32),
 
+        // ChipSharp.Hardware.ConsolePort (ChipSharp.Library's ChipRuntime.ConsolePort...): the console's port as raw
+        // bytes, on every chip with a console; Flush waits; the native code's only (see Interpreter)
+        Call("The console's port", "console", "ConsolePortOpen", $"{ChipRuntime}.ConsolePortOpen", Void)
+            with { Interpreter = false },
+        Call("The console's port", "console", "ConsolePortWrite", $"{ChipRuntime}.ConsolePortWrite", Void,
+            ("data", HardwareType.Bytes), ("count", I32)) with { Interpreter = false },
+        Call("The console's port", "console", "ConsolePortRead", $"{ChipRuntime}.ConsolePortRead", I32,
+            ("data", HardwareType.WritableBytes), ("count", I32)) with { Interpreter = false },
+        Call("The console's port", "console", "ConsolePortAvailable", $"{ChipRuntime}.ConsolePortAvailable", I32)
+            with { Interpreter = false },
+        Wait("The console's port", "console", "ConsolePortFlush", $"{ChipRuntime}.ConsolePortFlush", Void)
+            with { Interpreter = false },
+        Call("The console's port", "console", "ConsolePortConnected", $"{ChipRuntime}.ConsolePortConnected", I32)
+            with { Interpreter = false },
+
         // ChipSharp.Hardware.Uart (ChipSharp.Library's ChipRuntime.Uart...)
         Call("Serial ports", "uart", "UartOpen", $"{ChipRuntime}.UartOpen", Void, ("port", I32), ("tx", I32), ("rx", I32),
             ("baud", I32)),
@@ -252,6 +267,17 @@ public static class HardwareContract
         Call("PWM outputs", "pwm", "PwmDuty", $"{ChipRuntime}.PwmDuty", Void, ("pin", I32), ("duty", F64)),
         Call("PWM outputs", "pwm", "PwmPulse", $"{ChipRuntime}.PwmPulse", Void, ("pin", I32), ("microseconds", I32)),
         Call("PWM outputs", "pwm", "PwmStop", $"{ChipRuntime}.PwmStop", Void, ("pin", I32)),
+
+        // ChipSharp.Hardware.Dac: the chip's DAC outputs (the ESP32's, the STM32H743's); the native code's only (see
+        // Interpreter)
+        Call("Analog outputs", "dac", "DacOutput", $"{ChipRuntime}.DacOutput", Void, ("pin", I32))
+            with { Interpreter = false },
+        Call("Analog outputs", "dac", "DacWrite", $"{ChipRuntime}.DacWrite", Void, ("pin", I32), ("value", I32))
+            with { Interpreter = false },
+        Call("Analog outputs", "dac", "DacVolts", $"{ChipRuntime}.DacVolts", Void, ("pin", I32), ("volts", F64))
+            with { Interpreter = false },
+        Call("Analog outputs", "dac", "DacStop", $"{ChipRuntime}.DacStop", Void, ("pin", I32))
+            with { Interpreter = false },
 
         // ChipSharp.Hardware.Bitstream: a pin the chip times itself (the RP2040's and RP2350's PIO); Write waits; the
         // native code's only (see Interpreter)

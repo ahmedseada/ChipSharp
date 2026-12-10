@@ -1,7 +1,7 @@
 {
   // AI-Thinker ESP32-CAM, not yet tried on a real board, plugged into its ESP32-CAM-MB USB board. The ESP32-CAM: an
   // ESP32-S module (an ESP32-D0WDQ6, a 40 MHz crystal and 4 MB of SPI flash on GPIO 6-11, which are the module's and not
-  // the board's), 4 MB of PSRAM (its CS on GPIO16, its clock on GPIO17, its data on the flash's lines), an OV2640 camera
+  // the board's), 4 MB of PSRAM, the heap (its CS on GPIO16, its clock on GPIO17, its data on the flash's lines), an OV2640 camera
   // on a 24-pin connector, a microSD slot, a white flash LED on GPIO4, a small red LED on GPIO33, a reset button and two
   // 8-pin headers. The board has no USB of its own: the ESP32-CAM-MB has a CH340 USB-serial chip (USB 1a86:7523) on
   // UART0 (GPIO1 TX, GPIO3 RX), through which esptool flashes the board (the MB's DTR and RTS reset the chip into the
@@ -40,6 +40,28 @@
   // the CPU's clock: the ESP32-S module's 40 MHz crystal, as the ROM leaves it and the runtime's start-up puts it
   // (targets/chip/esp32.json). The build takes no other value (Esp32Runtime.CheckClock)
   "clockHz": 40000000,
+  // The heap in the board's 4 MB of PSRAM, not in DRAM: the window the cache maps external RAM to (TRM Table 3.3-4,
+  // 0x3f800000-0x3fbfffff) is a memory region, and the heap is all of it ("link.heap", the way the STM32H743's heap is
+  // in its AXI SRAM). The DRAM keeps the variables and the stack, which have all of its 192 KB. A program that makes
+  // objects brings the PSRAM up first (src/ChipSharp.Runtime.Esp32/esp32_psram.c: CS on GPIO16, CLK on GPIO17, 40 MHz,
+  // quad, then mapped by the PRO CPU's cache), and stops with a fatal error when it does not answer. The garbage
+  // collector's marks take 1/32 of the heap, the rest is for objects
+  "memory": {
+    "psram": { "origin": "0x3F800000", "size": "0x400000" }
+  },
+  "link": { "heap": "psram" },
+  "capabilities": { "heap": "4M" },
+  "clang": {
+    // the architecture's flags (targets/arch/xtensa.json; a list replaces the one it inherits, so this is all of them),
+    // and esp-clang's fix for the PSRAM cache bug of ESP32 revisions 0 to 2 (a store to the PSRAM lost when an interrupt
+    // comes at the wrong time; ESP32-CAMs carry chips of revision 1 as well as 3): a MEMW after each store that a load
+    // follows, as ESP-IDF builds for those revisions (CONFIG_SPIRAM_CACHE_WORKAROUND). Esp32Runtime refuses a heap in
+    // PSRAM without it
+    "flags": [
+      "-O2", "-ffreestanding", "-fno-builtin", "-nostdlib", "-fuse-ld=lld", "-ffunction-sections", "-fdata-sections",
+      "-fno-unwind-tables", "-fno-asynchronous-unwind-tables", "-Wno-override-module", "-mfix-esp32-psram-cache-issue"
+    ]
+  },
   "pins": {
     "LED": 33,        // the small red LED, lit when the pin is low
     "FLASH_LED": 4    // the white flash LED, through a transistor: lit when the pin is high (the microSD slot's D1 too)
@@ -50,8 +72,8 @@
     //
     // Left out, because the board does not bring them out or a program that used them would break the board:
     //   GPIO6-GPIO11     the module's SPI flash (SD_CLK, SD_DATA0-3, SD_CMD), whose data lines the PSRAM shares
-    //   GPIO16, GPIO17   the PSRAM's CS and clock (GPIO16 is on a header, but it is the PSRAM's chip select). ChipSharp
-    //                    does not use the PSRAM yet, but what drives these pins drives the PSRAM's
+    //   GPIO16, GPIO17   the PSRAM's CS and clock (GPIO16 is on a header, but it is the PSRAM's chip select): the
+    //                    runtime drives them for the heap, which is in the PSRAM
     //   the camera's     GPIO 5, 18, 19, 21-23, 25-27, 32 and 34-36, 39: on the camera's connector alone, not on the
     //                    headers; D0-D7, PCLK, HREF and VSYNC are the camera's outputs, which an output would fight.
     //                    ChipSharp has no camera driver yet
@@ -77,6 +99,8 @@
     // voltage on them at reset can pick another boot mode or the flash's 1.8 V) nor GPIO4 (a voltage on it switches the
     // flash LED's transistor on). ADC1's pins are the camera's. GPIO13 has the microSD slot's 47k pull-up
     "adc": [13, 14],
+    // no DAC output: the DACs' GPIO25 and GPIO26 are the camera's VSYNC and SIOD, on no header
+    "dac": [],
     // the PWM outputs: the headers' pins and the red LED (the LEDC reaches any pin through the GPIO matrix); on GPIO4 PWM
     // dims the flash LED
     "pwm": [0, 1, 2, 3, 4, 12, 13, 14, 15, 33],

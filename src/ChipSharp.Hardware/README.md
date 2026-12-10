@@ -1,8 +1,8 @@
 # ChipSharp.Hardware
 
 What a [ChipSharp](https://github.com/ahmedseada/ChipSharp) program references to use the chip: pins, delays, timers
-and interrupts, serial ports, I2C, SPI, analog inputs, PWM and bit streams. ChipSharp compiles C# ahead of time into
-native code for microcontrollers (Arduino, Raspberry Pi Pico, ESP32, STM32 and more); the
+and interrupts, serial ports, I2C, SPI, analog inputs and outputs, PWM and bit streams. ChipSharp compiles C# ahead of
+time into native code for microcontrollers (Arduino, Raspberry Pi Pico, ESP32, STM32 and more); the
 [`chipsharp` tool](https://www.nuget.org/packages/ChipSharp) builds a program that references this package for the
 board you name, and each call here becomes the chip's own code. On .NET itself the members throw
 `PlatformNotSupportedException`: they run on a chip, or in its simulator.
@@ -45,8 +45,10 @@ boards, Espressif's LLVM); `chipsharp flash` runs the board's flasher (avrdude, 
 | `Timing`, `Clock` | Delays, the timer event (`EveryMilliseconds`), and the date and time (`Clock.Start`, `DateTime.Now`) | [Interrupts](https://github.com/ahmedseada/ChipSharp/blob/main/docs/language/interrupts.md), [date and time](https://github.com/ahmedseada/ChipSharp/blob/main/docs/language/date-and-time.md) |
 | `[Interrupt(Event...)]`, `Interrupts` | A method the chip runs on a timer, pin or serial event; interrupts off around shared data | [Interrupts](https://github.com/ahmedseada/ChipSharp/blob/main/docs/language/interrupts.md) |
 | `Uart` | Serial ports (the console is `Console`) | [Serial ports](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/uart.md) |
+| `ConsolePort` | The console's own port as raw bytes, for a binary link with a PC, with no runtime text on it | [The console's port](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/console-port.md) |
 | `I2c`, `Spi` | The buses | [I2C](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/i2c.md), [SPI](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/spi.md) |
 | `Adc`, `Pwm` | Analog inputs and PWM outputs | [ADC](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/adc.md), [PWM](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/pwm.md) |
+| `Dac` | Analog outputs, where the chip has a DAC (the ESP32's, the STM32H743's) | [Analog outputs](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/dac.md) |
 | `Bitstream` | Pins the chip times itself, for WS2812 LEDs (the RP2040's and the RP2350's PIO) | [Bit streams](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/bitstream.md) |
 | `PulseCounter` | A pin's edges counted in hardware, a frequency measured, a pin held high for an exact number of periods | [Pulse counters](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/pulse-counter.md) |
 | `Registers` | A chip's registers, read and written directly | [Hardware](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/index.md) |

@@ -95,6 +95,23 @@ From ChipSharp 0.2.0, `chipsharp setup -t pico` (or `-t pico-w`, `-t pico-usb`) 
 Every GPIO is a PWM output: GPIO 2n and 2n + 1 are slice n's, and from GPIO 16 on the slices come round again (see
 [PWM outputs](../hardware/pwm.md)).
 
+## Pico clones with USB-C
+
+Boards sold as "RP2040 Pico" with a USB-C port, often with 4 or 16 MB of flash, build and flash with `-t pico`. Several
+boards are sold under that name. What the common ones share with the Pico, and what some add:
+
+- The RP2040, the 12 MHz crystal, GPIO 0-29, the LED on GPIO 25 and BOOTSEL are the Pico's, so `-t pico` fits.
+  `chipsharp flash` copies the `.uf2` to the `RPI-RP2` drive as on a Pico.
+- More flash than the Pico's 2 MB does no harm: a program has the first 2 MB.
+- VCC-GND's YD-RP2040 and boards like it add a **USR** button on GPIO 24 (to GND, no pull-up on the board:
+  `Pin.Input(24, Pull.Up)`), a **RESET** button, and a WS2812 RGB LED on GPIO 23, which `Ws2812Pin` lights once the
+  pads marked R68 (or RGB) are bridged. There GPIO 23 and 24 are free pins, not the Pico's power-save and VBUS-sense
+  pins. Their ADC has a VREF pin of its own: if the pads marked VREF are open, close them (or give VREF a reference)
+  before reading `Adc`.
+- The flash chip may not be a Winbond one. `boot2_w25q080.bin` starts most; if nothing runs after the copy, a board file
+  of your own that inherits `pico` and says `"boot": { "stage2": "boot2_generic_03h.bin" }` starts any, more slowly.
+- Not yet tried on a real board.
+
 ## The console
 
 `Console.Write` and `Console.WriteLine` go to UART0 (GPIO 0, 115200 baud), and `Console.Read` and `Console.ReadLine`

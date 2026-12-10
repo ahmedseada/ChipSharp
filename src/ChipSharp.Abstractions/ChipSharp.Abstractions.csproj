@@ -7,5 +7,7 @@
     <!-- the runtime's part for a program that catches exceptions, which the code generators add to its code (CatchRuntime) -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_catch.c" LogicalName="chipsharp_catch.c" />
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_catch.h" LogicalName="chipsharp_catch.h" />
+    <!-- the sign that a program owns the console's port, which the code generators add to its code (ConsolePortRuntime) -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_console_port.h" LogicalName="chipsharp_console_port.h" />
   </ItemGroup>
 </Project>

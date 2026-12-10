@@ -18,6 +18,8 @@
 //   chipsharp_usb_write           the console's output (Console.Write): into the send buffer while the port is open
 //   chipsharp_usb_flush           ... and out of it, for a failure's message (sent before the chip stops)
 //   chipsharp_usb_read            Console.Read: the next char of the receive buffer, UTF-8 decoded as .NET decodes it
+//   chipsharp_usb_port_...        ChipSharp.Hardware.ConsolePort: the same buffers as raw bytes (write, read,
+//                                 available, flush), the write waiting for room while the port is open, no time limit
 //   chipsharp_usb_tx_take, ...    the buffers' other ends, for the controller driver
 //
 // The descriptors are the target's: chipsharp_usb_descriptors.c, which the runtime writes for it (the device, Arduino's
@@ -578,3 +580,116 @@ int chipsharp_usb_read(void)
 
     return (int)value;
 }
+
+// ---- The console's port as raw bytes (ChipSharp.Hardware.ConsolePort) ---------------------------------------------
+//
+// The same buffers, for a program that owns the port: no UTF-8, no line endings, and no time limit. A write waits for
+// room for as long as the PC has the port open (its driver takes the packets as its program reads), and drops its bytes
+// only while the port is closed; a read takes what the receive buffer holds and never waits. The PC's packets wait
+// (NAK) while the receive buffer has no room for one, so no byte it sends is lost however long the program takes. Only
+// the build of a program that uses it has this part (the build has chipsharp_console_port.h, ChipSharp.Abstractions'
+// ConsolePortRuntime): every other program is compiled without it, to the byte.
+
+#if __has_include("chipsharp_console_port.h")
+
+// ConsolePort.Write: count bytes into the send buffer, as they are, waiting for room while the port is open (the
+// driver's events handled while it polls, as in chipsharp_usb_write).
+void chipsharp_usb_port_write(const u8 *bytes, u32 count)
+{
+    u32 i = 0;
+    while (i < count)
+    {
+        chipsharp_usb_wait_prepare();
+        u32 state = chipsharp_usb_mask();
+        if (!chipsharp_usb_open())
+        {
+            chipsharp_usb_unmask(state);
+            return;
+        }
+
+        if (send_head - send_tail == SEND_SIZE)
+        {
+            chipsharp_usb_poll();
+        }
+
+        u32 moved = 0;
+        while (i < count && send_head - send_tail < SEND_SIZE)
+        {
+            send_buffer[send_head % SEND_SIZE] = bytes[i++];
+            send_head++;
+            moved++;
+        }
+
+        if (moved != 0)
+        {
+            chipsharp_usb_send_ready();
+        }
+
+        chipsharp_usb_unmask(state);
+        if (moved == 0)
+        {
+            chipsharp_usb_wait();
+        }
+    }
+}
+
+// ConsolePort.Read: at most count bytes of the receive buffer into to; how many. The OUT endpoint takes the PC's next
+// packet once there is room for it.
+u32 chipsharp_usb_port_read(u8 *to, u32 count)
+{
+    u32 state = chipsharp_usb_mask();
+    if (receive_head == receive_tail)
+    {
+        chipsharp_usb_poll();
+    }
+
+    u32 moved = 0;
+    while (moved < count && receive_head != receive_tail)
+    {
+        to[moved++] = receive_buffer[receive_tail % RECEIVE_SIZE];
+        receive_tail++;
+    }
+
+    if (moved != 0)
+    {
+        chipsharp_usb_receive_ready();
+    }
+
+    chipsharp_usb_unmask(state);
+    return moved;
+}
+
+// ConsolePort.Available: how many bytes the receive buffer holds.
+u32 chipsharp_usb_port_available(void)
+{
+    u32 state = chipsharp_usb_mask();
+    if (receive_head == receive_tail)
+    {
+        chipsharp_usb_poll();
+    }
+
+    u32 count = receive_head - receive_tail;
+    chipsharp_usb_unmask(state);
+    return count;
+}
+
+// ConsolePort.Flush: waits until the PC has taken what the send buffer held, and the transfer has ended (the driver
+// sends an empty packet after a full one that empties the buffer), for as long as the port is open.
+void chipsharp_usb_port_flush(void)
+{
+    for (;;)
+    {
+        chipsharp_usb_wait_prepare();
+        u32 state = chipsharp_usb_mask();
+        chipsharp_usb_poll();
+        int busy = chipsharp_usb_open() && (send_head != send_tail || chipsharp_usb_sending());
+        chipsharp_usb_unmask(state);
+        if (!busy)
+        {
+            return;
+        }
+
+        chipsharp_usb_wait();
+    }
+}
+#endif

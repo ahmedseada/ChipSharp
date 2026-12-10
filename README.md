@@ -69,7 +69,8 @@ The [quick start](#quick-start) sets up the tools and runs a program on the PC, 
     [Differences from .NET and gaps](docs/language/differences-and-gaps.md) · [Memory](docs/language/memory.md) ·
     [Interrupts](docs/language/interrupts.md) · [Date and time](docs/language/date-and-time.md)
   - **Hardware** ([`ChipSharp.Hardware`](docs/hardware/index.md)): [Pins](docs/hardware/pins.md) ·
-    [Serial ports](docs/hardware/uart.md) · [Analog inputs](docs/hardware/adc.md) · [PWM](docs/hardware/pwm.md) ·
+    [Serial ports](docs/hardware/uart.md) · [The console's port](docs/hardware/console-port.md) ·
+    [Analog inputs](docs/hardware/adc.md) · [PWM](docs/hardware/pwm.md) · [Analog outputs](docs/hardware/dac.md) ·
     [I2C](docs/hardware/i2c.md) · [SPI](docs/hardware/spi.md) · [Bit streams](docs/hardware/bitstream.md) ·
     [Wi-Fi](docs/hardware/wifi.md) · [In the simulators](docs/hardware/simulator.md)
   - **Components** ([`ChipSharp.Components`](docs/index.md#components)): [Displays](docs/components/displays.md) ·
@@ -119,12 +120,13 @@ tried on a real board · 🖥️ simulator only, no board planned · 🏠 the PC
       - 🧪 `digispark` Digispark: 16.5 MHz, a USB plug and the micronucleus bootloader
   - **RISC-V**
     - 🧪 `esp32c5-devkitc` ESP32-C5-DevKitC-1 ([ESP32-C5](docs/targets/esp32c5.md)): up to 240 MHz, a 224 KB heap
+    - 🧪 `esp32c5-mini` ESP32-C5 Mini ([ESP32-C5](docs/targets/esp32c5.md)): 4 MB of flash, one USB-C port, a red LED on GPIO 23
     - 🧪 `esp32c6-supermini` ESP32-C6 SuperMini ([ESP32-C6](docs/targets/esp32c6.md)): a 320 KB heap, the console on USB
     - 🧪 `esp32c3-supermini` ESP32-C3 SuperMini ([ESP32-C3](docs/targets/esp32c3.md)): a 256 KB heap, the console on USB
     - 🧪 `ch32v003-evt` WCH's evaluation board ([CH32V003](docs/targets/ch32v003.md)): 16 KB of flash, 2 KB of RAM
   - **Xtensa**, through [Espressif's LLVM](docs/targets/esp32-esp32s3.md#setting-up-for-the-esp32-and-the-esp32-s3)
     - 🧪 `esp32-devkitc` ESP32-DevKitC V4 ([ESP32](docs/targets/esp32.md)): two LX6 cores; no LED a program can switch
-    - 🧪 `esp32-cam` AI-Thinker ESP32-CAM ([ESP32](docs/targets/esp32-cam.md)): a red LED on GPIO 33; no camera or SD driver yet, the PSRAM unused
+    - 🧪 `esp32-cam` AI-Thinker ESP32-CAM ([ESP32](docs/targets/esp32-cam.md)): a red LED on GPIO 33; the heap is its 4 MB of PSRAM; no camera or SD driver yet
     - 🧪 `esp32s3-devkitc` ESP32-S3-DevKitC-1 ([ESP32-S3](docs/targets/esp32s3.md)): two LX7 cores, the console on both USB ports
     - 🧪 `d1-mini` WEMOS D1 Mini ([ESP8266](docs/targets/esp8266.md)): a 56 KB heap; no analog input, no Wi-Fi
   - **x86-64**

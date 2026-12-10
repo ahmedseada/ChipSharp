@@ -15,6 +15,16 @@ one), and the stack (`"link.stack"`) at its end. For the PC, `build` gives the s
 not fit says so with both sizes: `PicoBlink does not fit in target 'tiny-flash': its code, constants and the starting
 values of its variables need 1.1 KB of flash, 664 bytes more than the target's 512 bytes.`
 
+**A heap in a RAM of its own.** A board file can put the heap in another memory than the static fields and the stack:
+`"link.heap"` names a region of `"memory"`, and `"capabilities.heap"` says how much of it the heap takes. The H743's heap
+is its 512 KB AXI SRAM; the [ESP32-CAM](../targets/esp32-cam.md)'s is its 4 MB of PSRAM (a `"psram"` region at
+`0x3F800000`, the window the ESP32's cache maps it to), which the runtime brings up before the first object. The RAM of
+the variables then keeps them and the stack alone, and `build` says where the heap is:
+
+```
+iram 12.5 KB of 128 KB (9.8%), dram 2.3 KB of 192 KB (stack 16 KB reserved), heap 4096 KB in psram (4096 KB)
+```
+
 **What things take on the Pico:** a string literal 8 bytes and 1 byte per char (in flash); an object its header (4
 bytes) and its fields, rounded up to 8 (a list node with an `int` and a reference: 16 bytes); a boxed `int` 8 bytes, a
 boxed `double` 16; a delegate 16; a string on the heap 8 bytes and its chars (1 byte each when all are below U+0100,

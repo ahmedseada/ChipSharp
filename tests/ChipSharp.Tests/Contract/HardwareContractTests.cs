@@ -58,7 +58,7 @@ public sealed partial class HardwareContractTests : IDisposable
                 (header.Name, header.Returns, header.Section, header.Guard, header.Reentrant, header.NoReturn));
             Assert.Equal(function.Parameters, header.Parameters);
         });
-        Assert.Equal(75, declared.Count);
+        Assert.Equal(85, declared.Count);
     }
 
     [Fact]
@@ -67,7 +67,8 @@ public sealed partial class HardwareContractTests : IDisposable
         var text = HardwareHeader.Text.ReplaceLineEndings("\n");
         var doubles = HardwareContract.Functions.Where(f => f.NeedsDouble64).Select(f => f.Name).ToList();
 
-        Assert.Equal(["ChipSharp_Runtime_AdcTemperature", "ChipSharp_Runtime_AdcReference", "ChipSharp_Runtime_PwmDuty"], doubles);
+        Assert.Equal(["ChipSharp_Runtime_AdcTemperature", "ChipSharp_Runtime_AdcReference", "ChipSharp_Runtime_PwmDuty",
+            "ChipSharp_Runtime_DacVolts"], doubles);
         var guarded = Regex.Matches(text, @"#if CHIPSHARP_DOUBLE64\n(?<body>.*?)#endif", RegexOptions.Singleline)
             .SelectMany(m => HardwareHeader.Functions("// ---- Doubles (chip) ----\n" + m.Groups["body"].Value))
             .Select(f => f.Name);
@@ -98,14 +99,15 @@ public sealed partial class HardwareContractTests : IDisposable
     [Fact]
     public void Every_runtime_function_of_the_librarys_hardware_and_clock_is_a_function_of_the_contract_and_back()
     {
-        // ChipRuntime: the buses, serial ports, analog inputs, PWM, bit streams, pulse counters, Wi-Fi and the console's
-        // input; Runtime: the clock
+        // ChipRuntime: the buses, serial ports, analog inputs and outputs, PWM, bit streams, pulse counters, Wi-Fi, the
+        // console's port and its input;
+        // Runtime: the clock
         var chip = PublicStatic(LibrarySubstitutes.ChipRuntimeType);
         var clock = PublicStatic(LibrarySubstitutes.RuntimeType)
             .Where(m => m.Name.StartsWith("Clock", StringComparison.Ordinal) || m.Name == "LocalUtcOffset");
         List<IlMethod> methods = [.. chip, .. clock];
 
-        Assert.Equal(35, chip.Count);
+        Assert.Equal(45, chip.Count);
         Assert.All(methods, method =>
         {
             var csharp = $"{method.DeclaringType.Type.FullName}.{method.Name}";
@@ -142,7 +144,7 @@ public sealed partial class HardwareContractTests : IDisposable
             [
                 "Start-up and the program", "Pins", "Open drain", "Pulses", "Delays", "Registers", "Interrupts off",
                 "The timer event", "The pin event", "The clock", "Time zones", "The console", "The console's input",
-                "Serial ports", "The I2C buses", "The SPI buses", "Analog inputs", "PWM outputs", "Bit streams",
+                "The console's port", "Serial ports", "The I2C buses", "The SPI buses", "Analog inputs", "PWM outputs", "Bit streams",
                 "Pulse counters", "Failure output and the stops",
             ],
             Sections(Targets.Load("pico")));
@@ -185,6 +187,30 @@ public sealed partial class HardwareContractTests : IDisposable
         Assert.Equal([true, false], bitstream.Select(f => f.Reentrant));
         Assert.All(chips.Where(name => !name.StartsWith("pico", StringComparison.Ordinal)),
             name => Assert.DoesNotContain("Bit streams", Sections(Targets.Load(name))));
+
+        // the analog outputs: the ESP32's and the STM32H743's ("dac": 2), after PWM; the native code's only, and a handler
+        // may call each
+        var dac = HardwareContract.For(Targets.Load("esp32-devkitc")).Where(f => f.Section == "Analog outputs").ToList();
+        Assert.Equal(["ChipSharp_Runtime_DacOutput", "ChipSharp_Runtime_DacWrite", "ChipSharp_Runtime_DacVolts",
+            "ChipSharp_Runtime_DacStop"], dac.Select(f => f.Name));
+        Assert.Equal(dac, HardwareContract.For(Targets.Load("weact-h743")).Where(f => f.Section == "Analog outputs"));
+        Assert.All(dac, f => Assert.Equal(("dac", false, true), (f.Guard, f.Interpreter, f.Reentrant)));
+        var esp32 = Sections(Targets.Load("esp32-devkitc"));
+        Assert.Equal(esp32.IndexOf("PWM outputs") + 1, esp32.IndexOf("Analog outputs"));
+        Assert.All(chips.Where(name => name != "esp32-devkitc"),
+            name => Assert.DoesNotContain("Analog outputs", Sections(Targets.Load(name))));
+
+        // the console's port: every target with a console ("console": true, the PFS154 has none), the PC's too; the
+        // native code's only; Flush waits
+        var port = HardwareContract.For(Targets.Load("pico")).Where(f => f.Section == "The console's port").ToList();
+        Assert.Equal(["ChipSharp_Runtime_ConsolePortOpen", "ChipSharp_Runtime_ConsolePortWrite", "ChipSharp_Runtime_ConsolePortRead",
+            "ChipSharp_Runtime_ConsolePortAvailable", "ChipSharp_Runtime_ConsolePortFlush", "ChipSharp_Runtime_ConsolePortConnected"],
+            port.Select(f => f.Name));
+        Assert.All(port, f => Assert.Equal(("console", false), (f.Guard, f.Interpreter)));
+        Assert.Equal([true, true, true, true, false, true], port.Select(f => f.Reentrant));
+        Assert.All(chips.Where(name => name != "pfs154-bare").Append("host"),
+            name => Assert.Contains("The console's port", Sections(Targets.Load(name))));
+        Assert.DoesNotContain("The console's port", Sections(Targets.Load("pfs154-bare")));
     }
 
     [Theory]
@@ -288,6 +314,22 @@ public sealed partial class HardwareContractTests : IDisposable
 
         var symbols = ElfFile.Read(elf).Symbols;
         Assert.All(Referenced(esp32), name => Assert.True(symbols.ContainsKey(name), $"{name} is not in the program"));
+    }
+
+    [PicoFact]
+    public void The_STM32H743s_runtime_defines_every_function_its_target_has_with_the_contracts_types()
+    {
+        // the analog outputs among them (DAC1, in stm32h743_adc.c)
+        var h743 = Targets.Load("weact-h743").WithoutHeap();
+        Assert.Contains("ChipSharp_Runtime_DacVolts", Referenced(h743));
+
+        var elf = Link(h743, new ClangToolchain(new ClangToolchainOptions
+        {
+            OutputFolder = _scratch, ProgramName = "Contract", UseCache = false,
+        }));
+
+        var symbols = ElfFile.Read(elf).Symbols;
+        Assert.All(Referenced(h743), name => Assert.True(symbols.ContainsKey(name), $"{name} is not in the program"));
     }
 
     /// <summary>The shipped target files, copied into the scratch folder, with a board file of the test's.</summary>
@@ -492,7 +534,14 @@ public sealed partial class HardwareContractTests : IDisposable
             .Append("    for (unsigned int i = 0; i < sizeof used / sizeof used[0]; i++)\n    {\n")
             .Append("        count += used[i] != 0;\n    }\n\n    return count;\n}\n")
             .ToString();
-        var code = new GeneratedCode([.. RuntimeFiles(target), new GeneratedFile("contract.c", program)]);
+        // a program that calls ConsolePort's functions has the runtime's sign of it, which the chips compile them with
+        // (ConsolePortRuntime: without it, they are left out)
+        var code = new GeneratedCode(
+        [
+            .. RuntimeFiles(target),
+            .. HardwareContract.Has(target, "console") ? ConsolePortRuntime.Files : Array.Empty<GeneratedFile>(),
+            new GeneratedFile("contract.c", program),
+        ]);
         return toolchain.Build(code, target).Path;
     }
 
@@ -518,6 +567,7 @@ public sealed partial class HardwareContractTests : IDisposable
             "esp32" => new Esp32Runtime(),
             "esp32s3" => new Esp32s3Runtime(),
             "ch32v003" => new Ch32v003Runtime(),
+            "stm32h743" => new ChipSharp.Runtime.Stm32h743.Stm32h743Runtime(),
             _ => throw new InvalidOperationException(target.Runtime),
         };
         return [.. runtime.Startup(target).Files, .. runtime.InterruptEntry(target).Files, .. runtime.Atomics(target).Files];

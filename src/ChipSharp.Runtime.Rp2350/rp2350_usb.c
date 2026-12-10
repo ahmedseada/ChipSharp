@@ -166,10 +166,17 @@ void chipsharp_console_write(const char *bytes, chipsharp_count count)
     chipsharp_usb_write(bytes, count);
 }
 
+// Nowhere in a program that owns the console's port (ChipSharp.Hardware.ConsolePort, rp2350_uart.c: its build has
+// chipsharp_console_port.h).
 void chipsharp_failure_write(const char *text, chipsharp_count count)
 {
+#if __has_include("chipsharp_console_port.h")
+    (void)text;
+    (void)count;
+#else
     chipsharp_usb_write(text, count);
     chipsharp_usb_flush();
+#endif
 }
 
 chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void)

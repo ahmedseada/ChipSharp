@@ -1,0 +1,75 @@
+{
+  // The "ESP32-C5 Mini" (NiceMCU's design, sold by MakerGO and other AliExpress shops as "Mini ESP32-C5 Development
+  // Board", variant "ESP32-C5-Mini"; not Espressif's ESP32-C5-MINI-1 module nor Waveshare's ESP32-C5-MINI-KIT), not yet
+  // tried on a real board: an ESP32-C5HF4 (QFN48, 4 MB of flash in the package, no PSRAM) on a 28 x 18 mm board with one
+  // USB-C port, the chip's own USB Serial/JTAG (GPIO13 D-, GPIO14 D+), and no USB-to-UART bridge: esptool flashes the
+  // board through that port, the ROM's download mode entered by holding BOOT (GPIO28) at reset. Sources: the board's
+  // schematic and pinout, as CNX Software (cnx-software.com/2026/04/28/esp32-c5-mini-usb-c-board-offers-dual-band-wifi-6-
+  // and-up-to-14x-gpio-pins-for-iot-projects: "ESP32-C5HF4", "4MB SPI flash", "lacks PSRAM", "User LED on IO23", Reset
+  // and Boot buttons, two 9-pin headers) and the ICBbuy wiki (wiki.icbbuy.com/doku.php?id=developmentboard:esp32-c5mini:
+  // the pin table, "TX U0TXD, GPIO11", "RX U0RXD, GPIO12") publish them. The schematic: the USB-C port's D- and D+ through
+  // 22 ohm to GPIO13 and GPIO14; a 48 MHz crystal; RST to EN; BOOT from GPIO28 to GND, with 10K to 3V3; the user LED
+  // from 3V3 through 1K to GPIO23; a power LED on 5V; header J1 5V, GND, 3V3, EN, IO4, IO3, IO2, IO1, IO0, header J2
+  // IO5-IO10, RXD (GPIO12), TXD (GPIO11), IO15. The pinout picture labels TX "IO14": a slip (GPIO14 is USB D+; the
+  // schematic and the wiki's table say GPIO11). The chip's facts are the ESP32-C5 datasheet's (v1.5: Table 1-1, the
+  // ESP32-C5HF4 has 4 MB of in-package flash and no PSRAM; Figure 2-2, its pins; Table 2-1, note 6: "For ESP32-C5HF4,
+  // the SPICS0, SPIQ, SPIWP, VDD_SPI, SPIHD, SPICLK, and SPID pins are not connected (NC)").
+  "name": "esp32c5-mini",
+  "inherits": "esp32c5",
+  // chipsharp build writes the ESP images (Name.bin, Name.rom.bin), chipsharp flash writes Name.rom.bin with esptool
+  // through the USB-C port; the flash in the package is 4 MB
+  "image": "esp",
+  "flasher": "esptool",
+  "tools": { "flash": ["esptool"] },  // chipsharp setup: no driver (the chip's USB Serial/JTAG is Windows' own)
+  "esp": { "flashSize": "4MB" },
+  // the CPU's clock: the 48 MHz crystal (the schematic's), as the ROM leaves it and the runtime keeps it, as on the
+  // ESP32-C5-DevKitC-1 (esp32c5-devkitc.json says why the build takes no other value)
+  "clockHz": 48000000,
+  "pinFunctions": {
+    // The pins a program may use as plain pins and watch: chipsharp check holds the pins a program gives as constants to
+    // these (the runtime takes any of GPIO0-GPIO28). The board brings out GPIO0-GPIO12 and GPIO15 (14 pins, with 5V, 3V3,
+    // GND and EN), and has its LED on GPIO23 and BOOT on GPIO28.
+    //
+    // Left out, because the board does not bring them out or a program that used them would break the board:
+    //   GPIO13, GPIO14   USB_D- and USB_D+: the USB Serial/JTAG port, the console and the only way to flash
+    //   GPIO16-GPIO22    not connected in the ESP32-C5HF4 (its flash is inside: datasheet, Table 2-1 note 6)
+    //   GPIO24-GPIO27    not brought out: in the schematic they go nowhere (GPIO24 to a net label no other part has)
+    // Everything else is free for plain I/O, with these caveats (a strapping pin is read at reset, so what is connected to
+    // it must not hold it at a level that picks another boot mode, or the program is not what starts):
+    //   GPIO0, GPIO1     XTAL_32K_P and _N: free (the board has no 32 kHz crystal)
+    //   GPIO2, 3, 4, 5   MTMS, MTDI, MTCK, MTDO: JTAG's pins only when the eFuses pick them (JTAG is on USB by default);
+    //                    GPIO2 and GPIO3 are also strapping pins (MTDI with GPIO25 chooses the SDIO clock edges)
+    //   GPIO7            strapping (the JTAG signal source); no internal pull resistors, so it floats at reset unless
+    //                    something drives it
+    //   GPIO11, GPIO12   U0TXD and U0RXD, the header's TX and RX: free for plain I/O (no bridge is on them), and a
+    //                    program's Uart.Open(0, 11, 12, ...) takes them
+    //   GPIO15           SPICS1, the chip select of a PSRAM, which this chip and board do not have: a plain pin here
+    //   GPIO23           the board's red LED, lit when the pin is low (see "pins" below)
+    //   GPIO28           strapping (the boot mode: low at reset is download mode) and the BOOT button (to GND, with
+    //                    10K to 3V3; also a test pad, JP12): read it freely, but an output would fight the button
+    "pin": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 23, 28],
+    "pinEvent": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 23, 28],
+    // the analog inputs the board leaves a program: ADC1's channels, GPIO1-GPIO6 (all brought out; GPIO2 and GPIO3 are
+    // strapping pins), and the PWM outputs: the same pins as plain pins, since the LEDC and the buses reach any pin through
+    // the GPIO matrix
+    "adc": [1, 2, 3, 4, 5, 6],
+    "pwm": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 23, 28]
+  },
+  // the buses on the pins the board leaves a program (bus 0 each, as the chip's table says)
+  "i2c": {
+    "buses": [ { "sda": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 23, 28],
+                 "scl": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 23, 28] } ]
+  },
+  "spi": {
+    "buses": [ { "sck": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 23, 28],
+                 "tx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 23, 28],
+                 "rx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 23, 28] } ]
+  },
+  "pins": {
+    // the board's red LED, from 3V3 through 1K to the pin (the schematic): lit when the pin is low. Not brought out to the
+    // headers
+    "LED": 23,
+    // the BOOT button, to GND, with 10K to 3V3 (the schematic)
+    "BOOT": 28
+  }
+}

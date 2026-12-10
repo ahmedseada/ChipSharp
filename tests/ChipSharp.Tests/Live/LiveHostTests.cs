@@ -192,14 +192,23 @@ public sealed class LiveHostTests : IDisposable
         var board = new FakeLoader();
         var output = new StringWriter();
         var status = new StringWriter();
+        var statusLines = TextWriter.Synchronized(status);
         using var cancel = new CancellationTokenSource(TimeSpan.FromSeconds(30));
 
-        var running = Task.Run(() => Run(program, board, watch: true, cancel.Token, output, status));
+        var running = Task.Run(() => Run(program, board, watch: true, cancel.Token, output, statusLines));
         await Until(() => board.Program is not null, cancel.Token);
         board.Print("first runs\r\n");
         var second = LiveImages.Text("second");
         File.WriteAllBytes(program, second);
         await Until(() => board.Program is { } p && p.SequenceEqual(second), cancel.Token);
+        // the board has the second program before the runner has its answer: stop only once the runner says so
+        await Until(() =>
+        {
+            lock (statusLines)
+            {
+                return status.ToString().Contains("uploaded: 56 bytes", StringComparison.Ordinal);
+            }
+        }, cancel.Token);
         await cancel.CancelAsync();
         await running;
 
@@ -267,7 +276,7 @@ public sealed class LiveHostTests : IDisposable
 
         Assert.Equal(1, noBoard.ExitCode);
         Assert.Equal("error: chipsharp run needs the board the interpreter firmware is on, with -t (e.g. -t pico): the boards " +
-            "with the live loader: ch32v003-evt, esp32c5-devkitc, nano, nano-old-bootloader, pico, pico-usb, pico-w, stm8s103-board, " +
+            "with the live loader: ch32v003-evt, esp32c5-devkitc, esp32c5-mini, nano, nano-old-bootloader, pico, pico-usb, pico-w, stm8s103-board, " +
             "uno.",
             noBoard.Error.Trim());
         Assert.StartsWith("error: Target 'pfs154-bare' has no live loader (its runtime, pfs154, has none)", noLoader.Error,
