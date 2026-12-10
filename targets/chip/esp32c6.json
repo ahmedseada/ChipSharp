@@ -34,8 +34,11 @@
   // ChipSharp's program is that image itself: every segment in SRAM (no flash cache or MMU to set up), the entry
   // chipsharp_reset. The ROM's own shared buffers, stack, .bss and .data are SRAM from 0x4087c610 while it loads the
   // image (bootloader.memory.ld.in for the C6: "The 2nd stage bootloader can take space up to the end of ROM shared
-  // buffers area (0x4087c610)"): the program has the 0x7c610 bytes before them ("sram" below), its loaded segments
-  // first, then .bss and the stack. The start-up calls no ROM function.
+  // buffers area (0x4087c610)"): its loaded segments stay in the 0x7c610 bytes before them. Once the ROM has jumped to the
+  // program, its stack and the memory its start-up alone uses (to 0x4087f564, bootloader.memory.ld.in's map: "can be freed
+  // when IDF runs"; ESP-IDF's heap takes them) are free: "sram" goes on to 0x4087f210, its loaded segments first, then
+  // .bss, the heap and the stack. The ROM's data its functions use while a program runs (0x4087f564-0x40880000:
+  // rom_spiflash_legacy_data, ...) stays out. The start-up calls no ROM function.
   //
   // The image the ROM loads is esptool's firmware image format, as the C5's (esptool's ESP32C6FirmwareImage is
   // ESP32FirmwareImage, with the MMU page sizes 8, 16, 32 and 64 KB): one segment per ELF program header with file
@@ -64,9 +67,10 @@
   "memory": {
     // HP SRAM is 512 KB, 0x40800000-0x4087ffff, on the instruction and the data bus at the same addresses (soc.h:
     // SOC_IRAM_LOW/SOC_DRAM_LOW 0x40800000, SOC_IRAM_HIGH/SOC_DRAM_HIGH 0x40880000): code and variables in one region.
-    // The program has its first 0x7c610 bytes (497.5 KB), up to the ROM's buffers, stack and data (above). Not used: ROM
-    // 0x40000000, LP SRAM (16 KB at 0x50000000), the flash the cache maps at 0x42000000
-    "sram": { "origin": "0x40800000", "size": "0x7c610" }
+    // The program has its first 0x7f210 bytes (508.5 KB), up to the ROM's data its functions use (above; what it loads
+    // stays below 0x4087c610). Not used: ROM 0x40000000, LP SRAM (16 KB at 0x50000000: the LP core's and what a deep
+    // sleep keeps), the flash the cache maps at 0x42000000
+    "sram": { "origin": "0x40800000", "size": "0x7f210" }
   },
   "link": {
     "code": "sram",
@@ -92,9 +96,10 @@
     "uart": { "irq": 19, "clear": "chipsharp_clear_uart_event" }
   },
   "capabilities": {
-    // the heap's budget: of the 497.5 KB of SRAM the program has, 16K is the stack (link.stack) and 320K the heap, which
-    // leaves 161.5 KB for code, constants and variables (the program's and the runtime's)
-    "heap": "320K",
+    // the heap's budget: of the 508.5 KB of SRAM the program has, 16K is the stack (link.stack) and 331K the heap, which
+    // leaves 161.5 KB for code, constants and variables (the program's and the runtime's), as before the heap took the
+    // ROM's stack and start-up memory too
+    "heap": "331K",
     "pullDown": true,     // the GPIO pads have pull-ups and pull-downs (IO_MUX FUN_WPU, FUN_WPD): PinInputPull
     "console": true,      // Console.Write and Console.WriteLine go to the USB Serial/JTAG port (GPIO12 D-, GPIO13 D+)
     "consoleInput": true, // Console.Read and Console.ReadLine read it

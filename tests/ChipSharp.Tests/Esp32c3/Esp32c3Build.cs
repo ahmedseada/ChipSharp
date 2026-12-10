@@ -31,9 +31,15 @@ internal static class Esp32c3Build
 
     /// <summary>
     /// SRAM1 on the instruction bus (the code) and on the data bus (the rest), 0x700000 apart, and where the ROM's stack and
-    /// data start on each: the end of what the program may load, and (on the data bus) the top of its stack.
+    /// data start on each: the end of what the program may load.
     /// </summary>
     public const uint IramStart = 0x40380000, IramEnd = 0x403dc710, DramStart = 0x3fc80000, DramEnd = 0x3fcdc710;
+
+    /// <summary>
+    /// The top of the stack: the end of the ROM's stack and start-up memory, free once the ROM has jumped to the program
+    /// (the ROM's data its functions use is above).
+    /// </summary>
+    public const uint StackTop = 0x3fcdef10;
 
     /// <summary>The instruction bus's address less the data bus's of an SRAM1 byte.</summary>
     public const uint IramDramOffset = 0x700000;

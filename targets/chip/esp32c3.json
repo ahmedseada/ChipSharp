@@ -23,7 +23,11 @@
   // (link.dataAfterCode). While the ROM boots it uses SRAM1 from 0x3fcdc710 up (bootloader.memory.ld.in: the shared
   // buffers 0x3fccae00-0x3fcdc710, of the download modes only; the PRO CPU's stack 0x3fcdc710-0x3fcde710; the ROM's .bss
   // and .data to 0x3fce0000: "The 2nd stage bootloader can take space up to the end of ROM shared buffers area
-  // (0x3fcdc710)"): the program has SRAM1 up to 0x3fcdc710, 0x5c710 bytes (369.77 KB).
+  // (0x3fcdc710)"): what the image loads stays below 0x3fcdc710. Once the ROM has jumped to the program, its stack and
+  // the memory its start-up alone uses (to 0x3fcdf060, bootloader.memory.ld.in's map: "can be freed when IDF runs";
+  // ESP-IDF's heap takes them) are free, and nothing loads there: "dram" goes on to 0x3fcdef10 for the heap and the
+  // stack. The ROM's data its functions use while a program runs (0x3fcdf060-0x3fce0000: rom_spiflash_legacy_data, ...)
+  // stays out, for a runtime that calls them.
   //
   // Interrupts: INTC, not the C6's PLIC_MX nor the C5's CLIC (soc_caps.h: neither SOC_INT_PLIC_SUPPORTED nor
   // SOC_INT_CLIC_SUPPORTED, so ESP-IDF builds riscv/interrupt_intc.c and vectors_intc.S). Its registers are
@@ -83,10 +87,11 @@
   "tools": { "emulate": ["esp-qemu"] },
   "march": "rv32imc_zicsr_zifencei",
   "memory": {
-    // SRAM1 up to the ROM's stack and data (above), 0x5c710 bytes, through the instruction bus (code) and the data bus
-    // (the rest): the same memory, so link.dataAfterCode puts the data region's sections after the code's bytes
+    // SRAM1 through the instruction bus (code: up to the ROM's stack, 0x5c710 bytes) and the data bus (the rest, 10 KB
+    // more: the ROM's stack and start-up memory, above): the same memory, so link.dataAfterCode puts the data region's
+    // sections after the code's bytes
     "iram": { "origin": "0x40380000", "size": "0x5c710" },
-    "dram": { "origin": "0x3FC80000", "size": "0x5c710" }
+    "dram": { "origin": "0x3FC80000", "size": "0x5ef10" }
   },
   "link": {
     "code": "iram",
@@ -127,9 +132,10 @@
   // Espressif's QEMU, whose USB Serial/JTAG is a stub), which the program's Uart port 0 then shares, as on the S3
   "consolePort": "usb",
   "capabilities": {
-    // the heap's budget: of the 369.77 KB of SRAM1 the program has, 16K is the stack (link.stack) and 256K the heap, which
-    // leaves 97.77 KB for code, constants and variables (the program's and the runtime's)
-    "heap": "256K",
+    // the heap's budget: of the 379.77 KB of SRAM1 the program has, 16K is the stack (link.stack) and 266K the heap, which
+    // leaves 97.77 KB for code, constants and variables (the program's and the runtime's), as before the heap took the
+    // ROM's stack and start-up memory too
+    "heap": "266K",
     "atomics": "none",    // no A: ChipSharp's few atomic steps turn interrupts off around them (riscv32e.json says the same)
     "pullDown": true,     // the GPIO pads have pull-ups and pull-downs (IO_MUX FUN_WPU, FUN_WPD): PinInputPull
     "console": true,      // Console.Write and Console.WriteLine go to the USB Serial/JTAG port (or UART0: "consolePort")
