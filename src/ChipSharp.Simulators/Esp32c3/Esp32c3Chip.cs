@@ -19,6 +19,8 @@ namespace ChipSharp.Simulators.Esp32c3;
 /// chips': the S3's generation with the C3's numbers, UART0 (<see cref="EspUart"/>, its clock its own CLK_CONF: 1 APB,
 /// 2 RC_FAST, 3 XTAL; CONF1 and MEM_CONF the C3's: <see cref="EspUart.C3"/>), I2C0 and GP-SPI2 (their clocks their own
 /// CLK_CONF and CLK_GATE), the LEDC (6 channels, its CONF at 0xD0, its fades in CONF1; <see cref="LedcLayout.Esp32c3"/>),
+/// the RMT's 2 TX channels (<see cref="EspRmt2"/>, <see cref="EspRmt2Layout.Esp32c3"/>: its clock RMT_SYS_CONF's, 1 APB,
+/// 2 RC_FAST, 3 XTAL; what it does not model stops the run),
 /// the RTC watchdog and the super watchdog in RTC_CNTL
 /// (<see cref="EspRtcWatchdog"/>, WDTCONFIG0 at 0x90), SYSTEM's peripheral clocks and resets (PERIP_CLK_EN0/1,
 /// PERIP_RST_EN0/1: a peripheral whose clock bit is clear reads 0 and takes no write; a reset bit written resets it), its
@@ -27,7 +29,8 @@ namespace ChipSharp.Simulators.Esp32c3;
 /// when it changes); and the C5's and C6's generation, SYSTIMER, the USB Serial/JTAG controller, the timer groups'
 /// watchdogs (with WDT_CONF_UPDATE_EN) and the SAR ADC1 (one-shot through APB_SARADC, the C6's offsets; channel n on
 /// GPIOn, GPIO0-GPIO4). The GPIO block has the C6's register layout with 22 pins (<see cref="EspGpioLayout.Esp32c3"/>: an
-/// 8-bit OUT_SEL whose simple output is 128, IN_SEL's matrix bit 6), the LEDC's signals 45-50, UART0's TX 6, the I2C lines
+/// 8-bit OUT_SEL whose simple output is 128, IN_SEL's matrix bit 6), the LEDC's signals 45-50, the RMT's 51 and 52 (a
+/// level, not measured as PWM), UART0's TX 6, the I2C lines
 /// (53, 54: open-drain) and SPI's clock (63) and MOSI (65) on the pins through the matrix; the interrupt matrix (62
 /// sources; a source's map register at 4 × the source holds its CPU line, 1-31, or 0; INTR_STATUS_0 and _1 at 0xF8 the
 /// sources asserting). The other registers of the peripheral space (0x6000_0000-0x600F_FFFF) only keep what is written. An
@@ -61,7 +64,8 @@ public sealed class Esp32c3Chip : SimulatedChip, IRiscVBus, IEspRomChip
     // SYSTEM's registers (its SVD) and their bits for the peripherals modelled (PERIP_CLK_EN0 and PERIP_RST_EN0 alike)
     private const uint SysPerConf = 0x08, SysClkEn0 = 0x10, SysClkEn1 = 0x14, SysRstEn0 = 0x18, SysRstEn1 = 0x1C,
         SysFromCpu0 = 0x28, SysSysclk = 0x58;
-    private const uint Uart0Bit = 1 << 2, Spi2Bit = 1 << 6, I2c0Bit = 1 << 7, LedcBit = 1 << 11, ApbSaradcBit = 1 << 28;
+    private const uint Uart0Bit = 1 << 2, Spi2Bit = 1 << 6, I2c0Bit = 1 << 7, RmtBit = 1 << 9, LedcBit = 1 << 11,
+        ApbSaradcBit = 1 << 28;
 
     // LEDC_CONF (APB_CLK_SEL: 1 APB, 2 RC_FAST, 3 XTAL)
     private const uint LedcConf = 0xD0;
@@ -70,7 +74,7 @@ public sealed class Esp32c3Chip : SimulatedChip, IRiscVBus, IEspRomChip
     private const uint RtcWdtConfig0 = 0x90;
 
     // The GPIO matrix's signals (soc/esp32c3 gpio_sig_map.h)
-    private const int LedcSignal0 = 45, Uart0TxSignal = 6, I2cSclSignal = 53, I2cSdaSignal = 54, SpiClockSignal = 63,
+    private const int LedcSignal0 = 45, RmtSignal0 = 51, Uart0TxSignal = 6, I2cSclSignal = 53, I2cSdaSignal = 54, SpiClockSignal = 63,
         SpiMisoSignal = 64, SpiMosiSignal = 65;
 
     private readonly RiscVCpu _cpu;
@@ -88,6 +92,7 @@ public sealed class Esp32c3Chip : SimulatedChip, IRiscVBus, IEspRomChip
     private readonly Esp32c5Spi _spi;
     private readonly Esp32c5Adc _adc;
     private readonly Esp32c5Ledc _ledc;
+    private readonly EspRmt2 _rmt;
     private readonly AnalogInputs _analog = new(AdcPins, 3.3, 4096);
     private readonly Esp32c5Mwdt _mwdt0;
     private readonly Esp32c5Mwdt _mwdt1;
@@ -151,6 +156,19 @@ public sealed class Esp32c3Chip : SimulatedChip, IRiscVBus, IEspRomChip
             2 => Esp32c3Map.RcFastHz,
             3 => Esp32c3Map.XtalHz,
             _ => 0,
+        };
+        _rmt = new EspRmt2(this, EspRmt2Layout.Esp32c3)
+        {
+            Changed = _ => _gpio.SignalChanged(),
+            Unmodeled = Fail,
+            ApbHertz = () => ApbHertz(),
+            SclkHertz = sysConf => EspRmt2.SysConfSclk(sysConf, source => source switch
+            {
+                1 => ApbHertz(),
+                2 => Esp32c3Map.RcFastHz,
+                3 => Esp32c3Map.XtalHz,
+                _ => 0,
+            }),
         };
         _gpio.Peripheral = PeripheralOnPin;
         // the timer groups' watchdogs count APB (WDTCONFIG0's WDT_USE_XTAL picks the crystal instead: 40 MHz either way
@@ -245,7 +263,7 @@ public sealed class Esp32c3Chip : SimulatedChip, IRiscVBus, IEspRomChip
 
     /// <summary>
     /// What a peripheral does with a pin it has: through the GPIO matrix (function 1, the GPIO) an LEDC channel's PWM
-    /// (signals 45-50), UART0's TX (6, idle high), the I2C lines (53, 54: open-drain, let go), SPI's clock (63, at its idle
+    /// (signals 45-50), an RMT TX channel's level (51, 52), UART0's TX (6, idle high), the I2C lines (53, 54: open-drain, let go), SPI's clock (63, at its idle
     /// level) and MOSI (65, low between transfers); U0TXD, IO MUX function 0 of GPIO21, idle high. Null for any other.
     /// </summary>
     private EspDrive? PeripheralOnPin(int pin, uint function, uint signal)
@@ -259,6 +277,7 @@ public sealed class Esp32c3Chip : SimulatedChip, IRiscVBus, IEspRomChip
         {
             >= LedcSignal0 and < LedcSignal0 + 6 =>
                 new EspDrive(_ledc.Level((int)signal - LedcSignal0), _ledc.PeriodTicks((int)signal - LedcSignal0)),
+            >= RmtSignal0 and < RmtSignal0 + 2 => new EspDrive(_rmt.Level((int)signal - RmtSignal0)),
             Uart0TxSignal => new EspDrive(true),
             I2cSclSignal or I2cSdaSignal => new EspDrive(true, Released: true),
             SpiClockSignal => new EspDrive(_spi.ClockIdleHigh),
@@ -755,6 +774,11 @@ public sealed class Esp32c3Chip : SimulatedChip, IRiscVBus, IEspRomChip
             return (_clock0 & LedcBit) != 0 ? _ledc.Read(offset) : 0;
         }
 
+        if (In(address, Esp32c3Map.Rmt, 0x1000, out offset))
+        {
+            return (_clock0 & RmtBit) != 0 ? _rmt.Read(offset) : 0;
+        }
+
         if (In(address, Esp32c3Map.Spi2, 0x1000, out offset))
         {
             return (_clock0 & Spi2Bit) != 0 ? _spi.Read(offset) : 0;
@@ -861,6 +885,16 @@ public sealed class Esp32c3Chip : SimulatedChip, IRiscVBus, IEspRomChip
             if ((_clock0 & LedcBit) != 0)
             {
                 _ledc.Write(offset, value);
+            }
+
+            return;
+        }
+
+        if (In(address, Esp32c3Map.Rmt, 0x1000, out offset))
+        {
+            if ((_clock0 & RmtBit) != 0)
+            {
+                _rmt.Write(offset, value);
             }
 
             return;
@@ -1029,6 +1063,11 @@ public sealed class Esp32c3Chip : SimulatedChip, IRiscVBus, IEspRomChip
         if ((bits & LedcBit) != 0)
         {
             _ledc.Reset();
+        }
+
+        if ((bits & RmtBit) != 0)
+        {
+            _rmt.Reset();
         }
 
         if ((bits & I2c0Bit) != 0)

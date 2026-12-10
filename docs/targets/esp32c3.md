@@ -42,6 +42,7 @@ iram 1.7 KB of 369.8 KB (0.5%), dram 2.4 KB of 379.8 KB (stack 16 KB reserved)
 | SPI | Bus 0 (GP-SPI2) on any of the pins, 39,062 Hz to 20 MHz |
 | Analog inputs | 5: ADC1 on GPIO 0-4, 12 bits, read one-shot. The temperature sensor is there too. ADC2 (GPIO 5) is not read: ESP-IDF refuses it on the C3 |
 | PWM | 6 outputs (the LEDC) on any of the pins, 5 Hz to 1 MHz |
+| Bit streams | 2 pins at once (the RMT's 2 TX channels) on any of the pins, 25 ns ticks of the crystal: `Bitstream` and `Ws2812Pin` for WS2812 LEDs ([Bit streams](../hardware/bitstream.md#the-esp32-s3-c3-c5-and-c6)). Not yet tried on a real board |
 | Storage | The SPI flash after the program's image (at 0x0, or at 0x10000 behind ESP-IDF's bootloader), from its first free 4 KB sector to the end of the flash: 4 MB less the image. Erased 4 KB, written a byte at a time, through the ROM's flash functions; the code and the interrupts run on meanwhile ([Storage](../hardware/storage.md)) |
 | The board's LED | GPIO 8, a blue LED lit when the pin is **low**. The standard board has no WS2812 ("Plus" and "RGB" variants put one on GPIO 8) |
 | Wokwi's part | None for the SuperMini. The examples' circuits use `board-esp32-c3-devkitm-1` and have not been tried in Wokwi |
@@ -142,6 +143,9 @@ core and its trap model are the C6's, its peripherals the S3's generation (no PC
 - **The analog inputs and PWM.** ADC1 one-shot through APB_SARADC, its digital controller on APB (40 MHz: the CPU's
   clock); uncalibrated. PWM is the LEDC's six channels on its four timers, from the crystal (`LEDC_CONF`'s APB_CLK_SEL 3),
   13 bits at most (100% duty is broken at 14 on the C3).
+- **Bit streams.** The RMT's 2 TX channels (`espressif_bitstream.h`, shared with the S3, C5 and C6), clocked from the
+  crystal (`RMT_SYS_CONF`'s SCLK_SEL 3), each bit one word of the channel's RAM block, refilled as it sends with
+  interrupts held off (about 30 us an LED).
 
 ## What runs on the ESP32-C3
 
@@ -182,7 +186,7 @@ Espressif's SVD and `esp32c3.rom.ld`.
 - **The memory.** SRAM1 at `0x40380000` and `0x3fc80000`, one array: a fetch from the data bus's addresses and a byte
   through the instruction bus's are bus errors; the RTC memory; the flash's two mapped ranges.
 - **The peripherals.** The S3's generation: UART0 (`EspUart`, with the C3's CONF1 and MEM_CONF fields), I2C0, GP-SPI2, the LEDC (`LedcLayout.Esp32c3`, 6
-  channels), RTC_CNTL's watchdogs (`EspRtcWatchdog` with WDTCONFIG0 at `0x90`), SYSTEM's peripheral clocks and resets
+  channels), the RMT's TX channels (`EspRmt2`, `EspRmt2Layout.Esp32c3`), RTC_CNTL's watchdogs (`EspRtcWatchdog` with WDTCONFIG0 at `0x90`), SYSTEM's peripheral clocks and resets
   (a peripheral whose clock is off reads 0) and the CPU's clock. The C5's and C6's: SYSTIMER, the USB Serial/JTAG port,
   the timer groups' watchdogs, the SAR ADC1. The GPIO block has the C6's layout with 22 pins and IN_SEL's matrix bit 6
   (`EspGpioLayout.Esp32c3`). The ROM's function table is the C3's (`Esp32c5Rom.Esp32c3Functions`).
@@ -196,7 +200,8 @@ Espressif's SVD and `esp32c3.rom.ld`.
 Espressif's QEMU (`esp32c3` machine) is the second opinion. It runs the chip's real ROM, INTC and SYSTIMER, and UART0
 both ways; its CPU takes INTC's lines with no `mie` too. Its USB Serial/JTAG controller is a stub that reads 0, its
 GPIO block keeps no output selection (so the servo example stops at its first pulse there), its clock model keeps the
-CPU on the PLL whatever is written, and it has no I2C, SPI, LEDC or ADC.
+CPU on the PLL whatever is written, and it has no I2C, SPI, LEDC, RMT or ADC (its source, `hw/riscv/esp32c3.c`, has no
+RMT device; this laptop has no riscv32 QEMU to run).
 
 ## The ESP32-C3 limits
 

@@ -164,6 +164,7 @@ Espressif's QEMU has no RMT.
 | Chip | Boards | TX channels | Ticks |
 |---|---|---|---|
 | ESP32-S3 | `esp32s3-devkitc`, `esp32s3-n16r8` | 4 (channels 0-3) | 25 ns (the 40 MHz crystal) |
+| ESP32-C3 | `esp32c3-supermini` | 2 (channels 0-1) | 25 ns (the 40 MHz crystal) |
 
 **How the RMT makes it** (`espressif_bitstream.h`, shared by the four chips; each chip's numbers are in its chip
 header):
@@ -208,10 +209,11 @@ is 6.7 KB of code on the N16R8 board.
   the ticks of each timing at each crystal, inside the datasheets' tables (`EspressifBitstreamRuntimeTests`).
 - In chipsim (`--pin GPIO48=ws2812`): one chain on each TX channel at once, a strip of 30 LEDs (720 bits, refilled 29
   times), an SK6812RGBW chain, the earlier WS2812B's timing, `Bitstream` itself, every bit within the tables; the
-  example `esp32s3n16r8-rgb-led`; and each message (`Esp32s3Ws2812Tests`).
+  example `esp32s3n16r8-rgb-led`; and each message (`Esp32s3Ws2812Tests`, `Esp32c3Ws2812Tests`).
 - chipsim's RMT model is strict: a channel takes its settings only at `CONF_UPDATE`, and what it does not model (the
   carrier, loop mode, FIFO access, the RX channels, the RMT's interrupt) stops the run, saying so.
-- Espressif's QEMU (9.2.2) has no RMT: on the S3 its registers are an unimplemented device.
+- Espressif's QEMU (9.2.2) has no RMT: on the S3 its registers are an unimplemented device, and its C3 machine has
+  none (`hw/riscv/esp32c3.c`).
 
 Sources: ESP-IDF v6.1.1 (`rmt_ll.h`, `rmt_struct.h`, `soc_caps.h`, `gpio_sig_map.h`, `rmt_tx.c`), the ESP32-C3 TRM v1.4
 chapter 33 and the ESP32-S3 TRM pre-release v0.5 chapter 33.

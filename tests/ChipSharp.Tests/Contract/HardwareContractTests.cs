@@ -181,17 +181,18 @@ public sealed partial class HardwareContractTests : IDisposable
         Assert.All(wifi, f => Assert.False(f.Interpreter));
         Assert.Equal([false, true, true, false], wifi.Select(f => f.Reentrant));
 
-        // the bit streams: the RP2040's and the RP2350's, the ESP32's and the ESP32-S3's ("bitstream": true), the native
-        // code's only; Write waits
+        // the bit streams: the RP2040's and the RP2350's, the ESP32's, the ESP32-S3's and C3's ("bitstream": true), the
+        // native code's only; Write waits
         var bitstream = HardwareContract.For(Targets.Load("pico")).Where(f => f.Section == "Bit streams").ToList();
         Assert.Equal(["ChipSharp_Runtime_BitstreamOpen", "ChipSharp_Runtime_BitstreamWrite"], bitstream.Select(f => f.Name));
         Assert.Equal(bitstream, HardwareContract.For(Targets.Load("rp2350-zero")).Where(f => f.Section == "Bit streams"));
         Assert.Equal(bitstream, HardwareContract.For(Targets.Load("esp32-devkitc")).Where(f => f.Section == "Bit streams"));
         Assert.Equal(bitstream, HardwareContract.For(Targets.Load("esp32s3-devkitc")).Where(f => f.Section == "Bit streams"));
+        Assert.Equal(bitstream, HardwareContract.For(Targets.Load("esp32c3-supermini")).Where(f => f.Section == "Bit streams"));
         Assert.All(bitstream, f => Assert.Equal(("bitstream", false), (f.Guard, f.Interpreter)));
         Assert.Equal([true, false], bitstream.Select(f => f.Reentrant));
         Assert.All(chips.Where(name => !name.StartsWith("pico", StringComparison.Ordinal)
-                && name is not ("esp32-devkitc" or "esp32s3-devkitc")),
+                && name is not ("esp32-devkitc" or "esp32s3-devkitc" or "esp32c3-supermini")),
             name => Assert.DoesNotContain("Bit streams", Sections(Targets.Load(name))));
 
         // the analog outputs: the ESP32's and the STM32H743's ("dac": 2), after PWM; the native code's only, and a handler

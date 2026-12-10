@@ -44,7 +44,7 @@ public sealed partial class EspressifBitstreamRuntimeTests
         foreach (var (files, header, channels) in new[]
         {
             (new Esp32s3Runtime().Startup(Targets.Load("esp32s3-devkitc")).Files, Esp32s3Runtime.ChipHeaderFileName, 4),
-            (new Esp32c3Runtime().Startup(Targets.Load("esp32c3-supermini")).Files, Esp32c3Runtime.ChipHeaderFileName, 0),
+            (new Esp32c3Runtime().Startup(Targets.Load("esp32c3-supermini")).Files, Esp32c3Runtime.ChipHeaderFileName, 2),
             (new Esp32c5Runtime().Startup(Targets.Load("esp32c5-devkitc")).Files, Esp32c5Runtime.ChipHeaderFileName, 0),
             (new Esp32c6Runtime().Startup(Targets.Load("esp32c6-supermini")).Files, Esp32c6Runtime.ChipHeaderFileName, 0),
         })
@@ -65,6 +65,7 @@ public sealed partial class EspressifBitstreamRuntimeTests
     public static TheoryData<string, ulong, string, string, string, string, string> Chips => new()
     {
         { "esp32s3", 0x6001_6000UL, "RMT_CH0_TX_CONF0", "RMT_CH3_TX_CONF0", "", "RMT_CH4_RX_CONF0", "RMT_CH0_TX_STATUS" },
+        { "esp32c3", 0x6001_6000UL, "RMT_CH0_TX_CONF0", "RMT_CH1_TX_CONF0", "", "RMT_CH2_RX_CONF0", "RMT_CH0_TX_STATUS" },
     };
 
     private static EspRmt2Layout Layout(string chip) => chip switch

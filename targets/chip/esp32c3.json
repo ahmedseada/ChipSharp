@@ -154,6 +154,10 @@
     // no pulse counter: the C3 has no PCNT (its TRM has none; ESP-IDF's soc_caps.h no SOC_PCNT_SUPPORTED), so chipsharp
     // check refuses ChipSharp.Hardware.PulseCounter
     "pulseCounter": false,
+    // Bitstream: a pin timed by one of the RMT's 2 TX channels, 2 pins at once (espressif_bitstream.h; TRM v1.4, chapter
+    // 33; ESP-IDF v6.1.1's rmt_ll.h RMT_LL_TX_CANDIDATES_PER_INST 2), 25 ns a tick of the crystal. Not yet tried on a
+    // real board: chipsim's RMT model runs it
+    "bitstream": true,
     // Storage: the SPI flash after the image, to "esp.flashSize" ("storage" below; espressif_storage.c)
     "storage": true
   },
@@ -172,7 +176,9 @@
     // ADC1's channels 0 to 4 on GPIO0 to GPIO4 (soc/adc_channel.h: ADC1_GPIOn_CHANNEL n). The LEDC puts a PWM output on any
     // pin through the GPIO matrix
     "adc": [0, 1, 2, 3, 4],
-    "pwm": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
+    "pwm": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21],
+    // a TX channel's output reaches any pin through the GPIO matrix (gpio_sig_map.h RMT_SIG_OUT0_IDX, 51, and 52)
+    "bitstream": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
   },
   // the PWM frequencies the LEDC's timers make from the 40 MHz crystal (espressif_pwm.c with esp32c3_chip.h: 5 Hz, the
   // crystal over the divider's most and 2^13, to 1 MHz: 13 bits at most, as 100% duty is broken at the counter's 14 on the

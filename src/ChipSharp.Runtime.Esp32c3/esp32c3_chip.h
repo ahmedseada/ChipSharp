@@ -325,6 +325,31 @@ static inline void esp_ledc_one_step(int channel)
         | LEDC_CH0_CONF1_DUTY_NUM(1) | LEDC_CH0_CONF1_DUTY_CYCLE(1);
 }
 
+// Bit streams (espressif_bitstream.h, which espressif_pwm.c compiles where this is defined): the RMT's 2 TX channels, 0
+// and 1 (TRM v1.4, 33.1: "Channels 0 ~ 1 (TX channels) are dedicated to transmit signals"; ESP-IDF v6.1.1's
+// esp_hal_rmt/esp32c3/include/hal/rmt_ll.h, RMT_LL_TX_CANDIDATES_PER_INST 2), at 0x60016000 (soc/esp32c3 reg_base.h
+// DR_REG_RMT_BASE), channel 0's CH0_TX_CONF0 at 0x60016010 (the SVD); channel n's output the GPIO matrix's signal
+// RMT_SIG_OUT0_IDX + n, 51 and 52 (gpio_sig_map.h); the RAM at 0x60016400 (ld/esp32c3.peripherals.ld RMTMEM; TRM
+// 33.3.2: "RMT base address + 0x400"), 4 blocks of 48 words (soc_caps.h SOC_RMT_MEM_WORDS_PER_CHANNEL 48), the TX
+// channels' the first 2. Its clock SYSTEM_PERIP_CLK_EN0's RMT_CLK_EN (bit 9) and its reset SYSTEM_PERIP_RST_EN0's RMT_RST
+// (bit 9: rmt_ll_enable_bus_clock, rmt_ll_reset_register); the channels' clock RMT_SYS_CONF's: SCLK_SEL 3, the crystal
+// (rmt_ll_set_group_clock_src: 1 APB, 2 RC_FAST, 3 XTAL; TRM 33.3.3), undivided (SCLK_DIV_NUM 0, DIV_A 0, DIV_B 1, as
+// ESP-IDF sets a divider of 1), SCLK_ACTIVE: 40 MHz, 25 ns a tick
+#define ESP_RMT_TX_CHANNELS 2
+#define ESP_RMT_TX_CHANNELS_TEXT "2"
+#define ESP_RMT_SIGNAL0 51u
+#define ESP_RMT_TX_CONF0_ADDRESS RMT_CH0_TX_CONF0_ADDRESS
+#define ESP_RMT_RAM 0x60016400u
+#define ESP_RMT_SOURCE_MHZ 40u
+#define ESP_RMT_CLOCK_TEXT "40 MHz (25 ns a tick)"
+#define ESP_RMT_SHORTEST_TEXT "11 cycles of the crystal, 275 ns"
+
+static inline void esp_rmt_start(void)
+{
+    c3_peripheral_on(&SYSTEM_PERIP_CLK_EN0, &SYSTEM_PERIP_RST_EN0, SYSTEM_PERIP_CLK_EN0_RMT_CLK_EN_MASK);
+    RMT_SYS_CONF = RMT_SYS_CONF_SCLK_SEL(3) | RMT_SYS_CONF_SCLK_DIV_B(1) | RMT_SYS_CONF_SCLK_ACTIVE_MASK;
+}
+
 // esp32c3_runtime.c: waiting for an interrupt without the race of "check, then wfi" (the interrupt comes in between and
 // the core sleeps for one that may never come). chipsharp_c3_sleep returns at once when *woken is not 0, else sleeps
 // (wfi) until an interrupt. A handler that ends the wait calls chipsharp_c3_wake on the same flag: it sets it, and when

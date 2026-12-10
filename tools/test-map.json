@@ -80,7 +80,7 @@
     // the bit streams on the RMT the ESP32-S3, C3, C5 and C6 share (compiled in espressif_pwm.c's object): their tests,
     // the WS2812 chains in chipsim on each chip, the checks and the lists of the boards with a bit stream
     { "paths": ["src/ChipSharp.Runtime.Espressif/espressif_bitstream.h"], "tests": ["EspressifBitstreamRuntimeTests",
-        "Esp32s3Ws2812Tests", "BitstreamPinCheckTests", "Ws2812PinProgramTests", "contract:"] },
+        "Esp32s3Ws2812Tests", "Esp32c3Ws2812Tests", "BitstreamPinCheckTests", "Ws2812PinProgramTests", "contract:"] },
     // the peripheral layer the ESP32-C5 and the ESP32-S3 share: both chips' tests everywhere
     { "paths": ["src/ChipSharp.Runtime.Espressif/**"], "tests": ["esp32c5", "esp32c6", "esp32c3", "xtensa", "espimages:", "qemu", "esp32s3-devkitc",
         "ESP32_and_ESP32_S3", "contract:", "measurements:"] },
@@ -98,8 +98,8 @@
     { "paths": ["src/ChipSharp.Simulators/Ch32v003/**"], "tests": ["ch32v003", "qingke", "simulators:", "measurements:"] },
     // the second RMT design's model (EspRmt2: the ESP32-S3's, C3's, C5's and C6's TX channels): the WS2812 chains on each
     // chip, the registers' tests, and the S3's strict peripherals
-    { "paths": ["src/ChipSharp.Simulators/Esp32/EspRmt2.cs"], "tests": ["Esp32s3Ws2812Tests", "EspressifBitstreamRuntimeTests",
-        "Esp32s3StrictPeripheralTests", "simulators:"] },
+    { "paths": ["src/ChipSharp.Simulators/Esp32/EspRmt2.cs"], "tests": ["Esp32s3Ws2812Tests", "Esp32c3Ws2812Tests",
+        "EspressifBitstreamRuntimeTests", "Esp32s3StrictPeripheralTests", "simulators:"] },
     { "paths": ["src/ChipSharp.Simulators/RiscV/**"], "tests": ["esp32c5", "esp32c6", "esp32c3", "ch32v003", "riscv", "qingke", "simulators:", "measurements:"] },
     { "paths": ["src/ChipSharp.Simulators/Pdk14/**"], "tests": ["padauk", "pfs154", "pdk14", "simulators:", "measurements:"] },
     { "paths": ["src/ChipSharp.Simulators/Stm8/**"], "tests": ["stm8", "simulators:", "measurements:"] },
