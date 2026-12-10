@@ -256,6 +256,30 @@ public sealed partial class Esp32ExampleTests(ITestOutputHelper output) : IDispo
     }
 
     /// <summary>
+    /// The triangle on GPIO 25 (DAC1): from 0 V, a step every 2 ms up to 255 (3.3 V) and down to 0, the console counting
+    /// the cycles, each 510 steps.
+    /// </summary>
+    [XtensaExampleFact]
+    [RunsLong]
+    public async Task The_triangle_climbs_and_falls_on_DAC1_a_step_every_2_ms()
+    {
+        var example = await Board.BuildAsync("esp32-dac-triangle", _scratch, output);
+
+        var run = Board.RunReadme(example);
+
+        Assert.Equal("a triangle on GPIO 25: 0 V to 3.3 V and back, 2 ms a step\r\ncycle 1\r\ncycle 2\r\n", Board.Text(run));
+        var steps = run.After("GPIO25 DAC ").Select(line => DacStep().Match(line)).Where(m => m.Success)
+            .Select(m => int.Parse(m.Groups["step"].Value, CultureInfo.InvariantCulture)).ToList();
+        int[] cycle = [.. Enumerable.Range(1, 255), .. Enumerable.Range(0, 255).Reverse()];
+        Assert.Equal([0, .. cycle, .. cycle], steps.Take(1 + 2 * cycle.Length));
+        Assert.Contains(run.After("GPIO25 DAC "), line => line.EndsWith("GPIO25 DAC 3.300 V (step 255)", StringComparison.Ordinal));
+        var times = run.Times("GPIO25 DAC ");
+        Assert.InRange(times[100] - times[99], 2.0, 2.05);
+        var cycles = run.Times("UART0: cycle");
+        Assert.InRange(cycles[1] - cycles[0], 1020, 1030);
+    }
+
+    /// <summary>
     /// The clock reads the DS1307's date (halted: the program sets one), shows the date and the time on the LCD and counts
     /// the seconds from its own clock; without an LCD it says so.
     /// </summary>
@@ -368,7 +392,8 @@ public sealed partial class Esp32ExampleTests(ITestOutputHelper output) : IDispo
     [Fact]
     public void Each_example_has_a_README_a_circuit_and_a_program_of_the_portable_API_on_safe_pins()
     {
-        Assert.Equal(["esp32-blink", "esp32-button", "esp32-classes", "esp32-lcd-clock", "esp32-lcd-traffic-light", "esp32-serial",
+        Assert.Equal(["esp32-blink", "esp32-button", "esp32-classes", "esp32-dac-triangle", "esp32-lcd-clock", "esp32-lcd-traffic-light",
+                "esp32-serial",
                 "esp32-servo", "esp32-timer-blink", "esp32-traffic-light"],
             Board.Examples());
         foreach (var example in Board.Examples())
@@ -383,4 +408,7 @@ public sealed partial class Esp32ExampleTests(ITestOutputHelper output) : IDispo
 
     [GeneratedRegex(@"\d+")]
     private static partial Regex Digits();
+
+    [GeneratedRegex(@"DAC [0-9.]+ V \(step (?<step>\d+)\)$")]
+    private static partial Regex DacStep();
 }

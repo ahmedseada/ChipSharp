@@ -94,7 +94,8 @@
     // the ESP8266's model (the D1 Mini's chipsim): its tests
     { "paths": ["src/ChipSharp.Simulators/Esp8266/**"], "tests": ["esp8266", "d1mini", "simulators:"] },
     { "paths": ["src/ChipSharp.Simulators/Xtensa/**", "src/ChipSharp.Simulators/Esp32/**"], "tests": ["simulators:", "esp8266", "esp32-devkitc",
-        "esp32s3-devkitc", "esp32c6", "esp32c3", "espimages:", "measurements:", "Esp32PeripheralTests", "Esp32ComponentsTests", "Esp32RuntimeTests"] },
+        "esp32s3-devkitc", "esp32c6", "esp32c3", "espimages:", "measurements:", "Esp32PeripheralTests", "Esp32ComponentsTests", "Esp32RuntimeTests",
+        "Esp32DacTests"] },
     { "paths": ["src/ChipSharp.Simulators/**"], "tests": ["simulators:", "live:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8", "sdcc", "cbackend:", "conformance:", "measurements:"] },
 
     // the chips' descriptions and the headers made of them

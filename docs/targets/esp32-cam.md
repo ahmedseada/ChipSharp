@@ -90,6 +90,8 @@ pin 16 (PSRAM CS) cannot be a pin a program uses on the target 'esp32-cam'. ...
 
 - **Analog inputs**: GPIO 13 and 14 only (ADC2). ADC2's other header pins are strapping pins or the flash LED's; ADC1's
   pins are the camera's.
+- **Analog outputs**: none. The ESP32's DACs are on GPIO 25 and 26, the camera's VSYNC and SIOD: `chipsharp check`
+  refuses `Dac` on them (see [Analog outputs](../hardware/dac.md)).
 - **Serial ports, I2C and SPI**: UART1 and UART2, both I2C buses and both SPI buses on the headers' pins (0-4, 12-15),
   through the GPIO matrix. SPI2's own pins, 14 (SCK), 13 (MOSI) and 12 (MISO), are on the headers, for 40 MHz.
 - **The microSD slot's pins** are allowed, as they are most of the headers. A card in the slot is on them.

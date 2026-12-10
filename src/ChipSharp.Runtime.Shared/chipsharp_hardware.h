@@ -343,6 +343,30 @@ void ChipSharp_Runtime_PwmPulse(chipsharp_i32 pin, chipsharp_i32 microseconds) C
 // Pwm.Stop: the pin no longer driven, as after start-up (an input); its timer is free again once nothing uses it.
 void ChipSharp_Runtime_PwmStop(chipsharp_i32 pin) CHIPSHARP_REENTRANT;
 
+// ---- Analog outputs: ChipSharp.Hardware.Dac (dac) -------------------------------------------------------------------
+//
+// The pins of the target's "pinFunctions" dac, each a DAC channel of its own. A value is a step of the DAC, 0 to its
+// highest (255 for 8 bits, 4095 for 12); a new one takes the output straight from the old voltage to the new one, the
+// DAC never off or at 0 on the way. Only a chip with a DAC has these (the ESP32's, the STM32H743's); a program that
+// never uses Dac links none of it. A pin that is not a DAC pin, a value outside the steps, or a pin not yet an output
+// stops the program with a message.
+
+// Dac.Output: the pin a DAC output at step 0 (0 V), set before the DAC is switched on; on an output already, back to 0.
+void ChipSharp_Runtime_DacOutput(chipsharp_i32 pin) CHIPSHARP_REENTRANT;
+
+// Dac.Write: the output's step, 0 to the DAC's highest, in one write.
+void ChipSharp_Runtime_DacWrite(chipsharp_i32 pin, chipsharp_i32 value) CHIPSHARP_REENTRANT;
+
+#if CHIPSHARP_DOUBLE64
+// Dac.Volts: the step nearest volts against the DAC's reference, a half step up; below 0 V step 0, above the highest
+// step's voltage the highest; NaN stops the program.
+void ChipSharp_Runtime_DacVolts(chipsharp_i32 pin, chipsharp_f64 volts) CHIPSHARP_REENTRANT;
+#endif
+
+// Dac.Stop: the output to step 0, held there a few microseconds, then the DAC off and the pin an input, as after
+// start-up (not driven, no pull); a DAC pin that is not an output is made an input all the same.
+void ChipSharp_Runtime_DacStop(chipsharp_i32 pin) CHIPSHARP_REENTRANT;
+
 // ---- Bit streams: ChipSharp.Hardware.Bitstream (bitstream) ----------------------------------------------------------
 //
 // A pin the chip times itself, bit by bit, for parts that take their data as pulses on one wire (WS2812, SK6812 and

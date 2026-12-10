@@ -2,13 +2,13 @@ namespace ChipSharp.Library;
 
 /// <summary>
 /// The functions of a chip's runtime that the substitutes of ChipSharp.Hardware's buses (I2c.cs, Spi.cs), serial ports,
-/// analog inputs and PWM outputs (Uart.cs, Adc.cs, Pwm.cs), of bit streams (Bitstream.cs), of Wi-Fi (Wifi.cs) and of
-/// the console's input (Console.cs) call. As for <see cref="Runtime"/>'s, in a program ChipSharp compiles a call to one
-/// of these methods is a call to the runtime function of the same name, e.g. <c>ChipSharp.Runtime.I2cWrite</c>, and the
-/// method's own body is left out. Unlike those, only a target that has the hardware has them (the RP2040's
-/// rp2040_i2c.c, rp2040_spi.c, rp2040_uart.c, rp2040_adc.c, rp2040_pwm.c and rp2040_bitstream.c; the ATmega328P's
-/// atmega328p_i2c.c, ...; the PC's chipsharp_wifi.c), and <c>chipsharp check</c> refuses them on any other target; on
-/// .NET they throw, as ChipSharp.Hardware does.
+/// analog inputs and PWM outputs (Uart.cs, Adc.cs, Pwm.cs), analog outputs (Dac.cs), of bit streams (Bitstream.cs), of
+/// Wi-Fi (Wifi.cs) and of the console's input (Console.cs) call. As for <see cref="Runtime"/>'s, in a program ChipSharp
+/// compiles a call to one of these methods is a call to the runtime function of the same name, e.g.
+/// <c>ChipSharp.Runtime.I2cWrite</c>, and the method's own body is left out. Unlike those, only a target that has the
+/// hardware has them (the RP2040's rp2040_i2c.c, rp2040_spi.c, rp2040_uart.c, rp2040_adc.c, rp2040_pwm.c and
+/// rp2040_bitstream.c; the ATmega328P's atmega328p_i2c.c, ...; the ESP32's esp32_adc.c for its DACs; the PC's chipsharp_wifi.c), and
+/// <c>chipsharp check</c> refuses them on any other target; on .NET they throw, as ChipSharp.Hardware does.
 /// </summary>
 /// <remarks>
 /// A span arrives as a reference to its first byte and its number of bytes (an empty one as a reference to a local
@@ -92,6 +92,18 @@ internal static class ChipRuntime
 
     /// <summary>Pwm.Stop.</summary>
     public static void PwmStop(int pin) => throw ChipOnly("Pwm.Stop");
+
+    /// <summary>Dac.Output: a pin a DAC output, at 0 V.</summary>
+    public static void DacOutput(int pin) => throw ChipOnly("Dac.Output");
+
+    /// <summary>A DAC output's step, 0 to the DAC's highest: 255 on the ESP32, 4095 on the STM32H743.</summary>
+    public static void DacWrite(int pin, int value) => throw ChipOnly("Dac.Write");
+
+    /// <summary>A DAC output's step nearest a voltage, against the DAC's reference.</summary>
+    public static void DacVolts(int pin, double volts) => throw ChipOnly("Dac.Volts");
+
+    /// <summary>Dac.Stop: the output to 0 V, then the DAC off and the pin an input.</summary>
+    public static void DacStop(int pin) => throw ChipOnly("Dac.Stop");
 
     /// <summary>
     /// Bitstream.Open: a pin a bit stream output, low, its bits <paramref name="period"/> nanoseconds each, high for

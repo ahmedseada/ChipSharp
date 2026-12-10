@@ -25,6 +25,12 @@ internal sealed record ChipPinChange(double Milliseconds, int Pin, string State)
 /// <summary>A PWM output's period as the simulator measured it from its edges: when, which pin, its frequency, its high time.</summary>
 internal sealed record ChipPwmPeriod(double Milliseconds, int Pin, double Hertz, double HighMicroseconds);
 
+/// <summary>
+/// A DAC output's new voltage as the simulator saw it, when (simulated milliseconds), which pin: its volts, or null once
+/// the DAC is off.
+/// </summary>
+internal sealed record ChipDacLevel(double Milliseconds, int Pin, double? Volts);
+
 /// <summary>A pin driven from outside, as a button would: from the start, or from a time on.</summary>
 internal sealed record ChipInput(int Pin, bool High, double? AtMilliseconds = null);
 
@@ -73,6 +79,9 @@ internal sealed class ChipRun
     /// <summary>Each PWM period printed (each that differs from the one before), and <c>steady</c> ones as 0 Hz.</summary>
     public required IReadOnlyList<ChipPwmPeriod> Pwm { get; init; }
 
+    /// <summary>Each change of a DAC output's voltage, in order; none from a simulator without a DAC.</summary>
+    public IReadOnlyList<ChipDacLevel> Dac { get; init; } = [];
+
     /// <summary>Everything the simulator printed, for messages.</summary>
     public required string Output { get; init; }
 
@@ -111,6 +120,9 @@ internal sealed record ChipPins(int Output, int Second, int Pass, int Fail, int 
     /// <summary>A PWM output.</summary>
     public int? Pwm { get; init; }
 
+    /// <summary>A DAC output (on the ESP32 a plain output's pin too: the DAC's case uses no other pin).</summary>
+    public int? Dac { get; init; }
+
     /// <summary>Serial port 0's TX and RX pins.</summary>
     public (int Tx, int Rx)? Uart0 { get; init; }
 
@@ -136,6 +148,23 @@ internal sealed record ChipTolerances(double DelaySlackMilliseconds, double Late
 
 /// <summary>An analog input's range: the reading the reference voltage would be (one more than the highest), and the reference.</summary>
 internal sealed record ChipAdc(int FullScale, double ReferenceVolts);
+
+/// <summary>
+/// A DAC's steps: the highest, and the volts a step is, the reference over <paramref name="Divisor"/> (the ESP32's 255,
+/// the STM32H743's 4096).
+/// </summary>
+internal sealed record ChipDac(int Highest, double ReferenceVolts, int Divisor)
+{
+    /// <summary>The volts of <paramref name="step"/>.</summary>
+    public double Volts(int step) => ReferenceVolts * step / Divisor;
+
+    /// <summary>The step nearest <paramref name="volts"/>, as Dac.Volts takes it: a half step up, 0 to the highest.</summary>
+    public int Step(double volts)
+    {
+        var step = volts * Divisor / ReferenceVolts + 0.5;
+        return step <= 0 ? 0 : step >= Highest ? Highest : (int)step;
+    }
+}
 
 /// <summary>
 /// The simulator adapter: what the conformance suite needs of a chip to run the same C# on every target and see what
@@ -207,6 +236,9 @@ internal abstract class ChipSimulator
 
     /// <summary>The analog inputs' range; null for a chip without them.</summary>
     public virtual ChipAdc? Adc => null;
+
+    /// <summary>The DAC's steps; null for a chip without one.</summary>
+    public virtual ChipDac? Dac => null;
 
     /// <summary>The serial port Console.Write writes to.</summary>
     public virtual int ConsolePort => 0;

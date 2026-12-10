@@ -126,9 +126,12 @@ internal sealed partial record XtensaExamples(string Prefix, string Target, stri
     {
         var run = Run(example, ReadmeOptions(example.Name));
 
-        // the pins it set up: those it drove or read, and those a PWM output drives (measured, not listed as changes)
+        // the pins it set up: those it drove or read, and those a PWM output or a DAC drives (measured, not listed as
+        // changes)
         var set = run.Pins.Select(pin => Gpio(pin.Pin))
             .Concat(run.Lines.Select(line => PwmPin().Match(line)).Where(m => m.Success)
+                .Select(m => int.Parse(m.Groups["gpio"].Value, CultureInfo.InvariantCulture)))
+            .Concat(run.Lines.Select(line => DacPin().Match(line)).Where(m => m.Success)
                 .Select(m => int.Parse(m.Groups["gpio"].Value, CultureInfo.InvariantCulture)))
             .Where(gpio => !ConsolePins.Contains(gpio)).ToHashSet();
         Assert.Equal(ReadmePins(example.Name).Order(), set.Order());
@@ -319,6 +322,9 @@ internal sealed partial record XtensaExamples(string Prefix, string Target, stri
 
     [GeneratedRegex(@"^\[\s*[0-9.]+ ms\] GPIO(?<gpio>\d+) PWM ")]
     private static partial Regex PwmPin();
+
+    [GeneratedRegex(@"^\[\s*[0-9.]+ ms\] GPIO(?<gpio>\d+) DAC ")]
+    private static partial Regex DacPin();
 
     [GeneratedRegex(@"`(\d+)`")]
     private static partial Regex BackQuotedNumber();
