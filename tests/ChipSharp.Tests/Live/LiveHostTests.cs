@@ -192,14 +192,23 @@ public sealed class LiveHostTests : IDisposable
         var board = new FakeLoader();
         var output = new StringWriter();
         var status = new StringWriter();
+        var statusLines = TextWriter.Synchronized(status);
         using var cancel = new CancellationTokenSource(TimeSpan.FromSeconds(30));
 
-        var running = Task.Run(() => Run(program, board, watch: true, cancel.Token, output, status));
+        var running = Task.Run(() => Run(program, board, watch: true, cancel.Token, output, statusLines));
         await Until(() => board.Program is not null, cancel.Token);
         board.Print("first runs\r\n");
         var second = LiveImages.Text("second");
         File.WriteAllBytes(program, second);
         await Until(() => board.Program is { } p && p.SequenceEqual(second), cancel.Token);
+        // the board has the second program before the runner has its answer: stop only once the runner says so
+        await Until(() =>
+        {
+            lock (statusLines)
+            {
+                return status.ToString().Contains("uploaded: 56 bytes", StringComparison.Ordinal);
+            }
+        }, cancel.Token);
         await cancel.CancelAsync();
         await running;
 
