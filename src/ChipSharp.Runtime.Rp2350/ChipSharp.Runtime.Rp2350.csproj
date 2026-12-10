@@ -23,6 +23,9 @@
     <EmbeddedResource Include="rp2350_pulse_counter.c" LogicalName="rp2350_pulse_counter.c" />
     <!-- the storage area (Storage), for a program that uses it -->
     <EmbeddedResource Include="rp2350_storage.c" LogicalName="rp2350_storage.c" />
+    <!-- the heap in a PSRAM on the QMI's chip select 1 (the Pico Plus 2), for a program that has a heap on such a board -->
+    <EmbeddedResource Include="rp2350_psram.c" LogicalName="rp2350_psram.c" />
+    <EmbeddedResource Include="rp2350_psram.h" LogicalName="rp2350_psram.h" />
     <!-- the console on the USB port, for a board whose "consolePort" is "usb": this chip's part, and the USB device and
          controller shared with the RP2040 -->
     <EmbeddedResource Include="rp2350_usb.c" LogicalName="rp2350_usb.c" />

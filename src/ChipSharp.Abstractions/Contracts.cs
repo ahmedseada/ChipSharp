@@ -110,3 +110,15 @@ public interface IStorageRuntime
     /// <summary>The storage files, for <paramref name="target"/>.</summary>
     RuntimeSources Storage(TargetDescription target);
 }
+
+/// <summary>
+/// A chip runtime that has ChipSharp.Hardware.ExternalFlash (its target's <c>"externalFlash"</c>): the files a program
+/// that calls ExternalFlash adds to the runtime's (<see cref="IArchRuntime.Startup"/>), which define chipsharp_hardware.h's
+/// ChipSharp_Runtime_ExternalFlash... functions. Only such a program has them (<see cref="ExternalFlashRuntime.UsedBy"/>),
+/// so a program without ExternalFlash is built from the same files as before.
+/// </summary>
+public interface IExternalFlashRuntime
+{
+    /// <summary>The external flash's files, for <paramref name="target"/>.</summary>
+    RuntimeSources ExternalFlash(TargetDescription target);
+}

@@ -40,6 +40,8 @@ whose heap is in one region builds exactly as before. The chips that use it:
 - ESP32-S3 (`esp32s3-devkitc`): 256 KB between the variables and the stack, then the ROM's boot stacks (21 KB, free
   once the program runs) and the first half of SRAM2 (32 KB; the other half is the data cache's): 309 KB.
 - ESP32-CAM (`esp32-cam`): the 4 MB of PSRAM, then SRAM1 (128 KB of internal RAM, faster than the PSRAM): 4224 KB.
+- Pimoroni Pico Plus 2 (`pico-plus2`): the 8 MB of PSRAM on the RP2350's QMI chip select 1, then 480 KB of SRAM:
+  8672 KB ([The heap in the PSRAM](../targets/pico-plus2.md#the-heap-in-the-psram)).
 
 `build` gives each region:
 

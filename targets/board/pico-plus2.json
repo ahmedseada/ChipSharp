@@ -1,0 +1,72 @@
+{
+  // Pimoroni Pico Plus 2 (PIM724), not yet tried on a real board: an RP2350B (the QFN-80 RP2350: GPIO 0-47) on a board of
+  // the Pico's shape, with 16 MB of flash and 8 MB of PSRAM, the heap (below). Sources: Pimoroni's schematic "Pimoroni
+  // Pico Plus 2 (PIM724)" (3 sheets, generated 29/08/2024; "schematic"), pico-sdk 2.2.0's board header
+  // boards/pimoroni_pico_plus2_rp2350.h ("the header": PICO_RP2350A 0, PIMORONI_PICO_PLUS2_PSRAM_CS_PIN 47,
+  // PICO_FLASH_SIZE_BYTES 16 MB, PICO_DEFAULT_LED_PIN 25), CircuitPython 10.0.0's boards/pimoroni_pico_plus2 (CHIP_PACKAGE
+  // B, CIRCUITPY_PSRAM_CHIP_SELECT GPIO47, the pins it names) and the RP2350 datasheet (build f6dffdf503a8, as the chip's
+  // file). The chip's facts are targets/chip/rp2350.json's; this file inherits them and changes what the B and this
+  // board change. From the schematic:
+  //   the chip         RP2350B (sheet 1, MCU2), its 12 MHz crystal (sheet 2; the header sets no other XOSC_HZ than
+  //                    pico-sdk's 12 MHz), clk_sys 150 MHz as the runtime sets it
+  //   the flash        16 MB, a W25Q128JVPIQ on the QSPI pins and their chip select (sheet 2, U2, "16MB")
+  //   the PSRAM        8 MB, an APS6404L-3SQR-ZR (sheet 2, U1, "PSRAM 8MB"), on the flash's QSPI data lines and clock,
+  //                    its chip select on GPIO47 (sheet 1, GPIO47/ADC7 PSRAM_CS; "PSRAM_CS can be GP0, GP8, GP19 or
+  //                    GP47", the pins with the QMI's CS1n, datasheet 9.4 Table 677) with a 100k pull-up (R12)
+  //   the headers      the Pico's 40 pins: GP0-GP22 and GP26-GP28 (sheet 3); GP4 and GP5 also on the Qw/ST connector
+  //                    (I2C0's SDA and SCL, the header's default I2C); GP26-GP28 also reach GPIO40-42 (the B's ADC0-2)
+  //                    through 1k each
+  //   GPIO24, GPIO25   VBUS sense (the header's PICO_VBUS_PIN) and the green user LED (LED_GP25: lit when high)
+  //   GPIO32-36        the SP/CE connector (the header's SPCE_* pins: SPI0 on 32-35, 36 its backlight)
+  //   GPIO43, 45, 47   VSYS sense (ADC3 on the B), the user switch (the BOOT button, also on GPIO45), the PSRAM's CS
+  //   USB-C            the RP2350's own USB (sheet 2), which the bootrom's drive RP2350 is on; no USB-serial chip
+  // The console is UART0 on GPIO 0 (TX) and GPIO 1 (RX), the header's default UART, through a USB-UART adapter, as on the
+  // RP2350-Zero. BOOTSEL: hold BOOT while plugging the board in (or while pressing RESET).
+  "name": "pico-plus2",
+  "inherits": "rp2350",
+  // the board as the runtime's messages name it
+  "boardName": "Pico Plus 2",
+  "clockHz": 150000000,
+  // The heap in the board's 8 MB of PSRAM, then in 480 KB of SRAM: the QMI's window for chip select 1 (datasheet 12.14.1:
+  // "chip select 1 ... starts from 0x11000000", 16 MB; 4.4.1: the 0x10... mirror is the cached one) is a memory region,
+  // the heap's first ("link.heap", as the ESP32-CAM's heap is first in its PSRAM), and SRAM0-SRAM7 but their last 32 KB
+  // are its second. The variables and the stack keep the last 40 KB of SRAM: 32 KB for the variables, as the chip's file
+  // gives them, and the 8 KB stack in SRAM8 and SRAM9, where the chip's file has it; the chip's 480 KB heap in SRAM stays
+  // the heap's, the PSRAM's 8 MB before it. A program that makes objects brings the PSRAM up first
+  // (src/ChipSharp.Runtime.Rp2350/rp2350_psram.c: GPIO47 as the QMI's CS1, the PSRAM reset and its ID read, QPI, window
+  // 1's 0xEB reads and 0x38 writes at 75 MHz, writes allowed), and stops with a fatal error when it does not answer. The
+  // garbage collector's marks take 1/32 of the heap, in the PSRAM. A program without objects has the 40 KB alone.
+  "memory": {
+    "flash": { "size": "16M" },
+    "ram": { "origin": "0x20078000", "size": "40K" },
+    "sram": { "origin": "0x20000000", "size": "480K" },
+    "psram": { "origin": "0x11000000", "size": "8M" }
+  },
+  "link": { "heap": ["psram", "sram"] },
+  "capabilities": {
+    // the PSRAM's 8192 KB and SRAM's 480 KB
+    "heap": "8672K",
+    // no analog inputs: the B's ADC inputs are GPIO 40-47 and its temperature sensor is input 8 (datasheet 12.4.2.1,
+    // Table 1172; the header's PICO_RP2350A 0, pico-sdk's ADC_BASE_PIN 40 for it), which the runtime, made for the A's
+    // GPIO 26-29 and input 4, does not reach: chipsharp check refuses Adc and Adc.Temperature
+    "adc": 0,
+    "adcTemperature": false
+  },
+  "pins": {
+    "LED": 25   // the green user LED, lit when the pin is high
+  },
+  "pinFunctions": {
+    // The pins a program may use as plain pins and watch: the runtime's GPIO 0-29 (rp2350_chip.h's RP2350_PIN_COUNT, the
+    // A's; the B's GPIO 30-47, datasheet 9.4: "GPIOs 30 through 47 are QFN-80 only", are not the runtime's yet), so
+    // chipsharp check refuses a constant pin past 29: the SP/CE connector's, the VSYS sense, the user switch and above all
+    // GPIO47, the PSRAM's chip select, which the runtime gives the QMI. GPIO23 and GPIO29 reach no pin of the board
+    "pin": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29],
+    "pinEvent": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+      29],
+    "adc": []
+  },
+  // the names chipsharp check's messages give the pins past 29, by GPIO number (the schematic's and the header's)
+  "pinNames": ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
+    "VBUS sense", "LED", "", "", "", "", "", "", "SP/CE MISO", "SP/CE CS", "SP/CE SCK", "SP/CE MOSI", "SP/CE BL", "", "",
+    "", "GP26 ADC", "GP27 ADC", "GP28 ADC", "VSYS sense", "", "user switch", "", "PSRAM CS"]
+}

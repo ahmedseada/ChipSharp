@@ -1,7 +1,11 @@
 // ChipSharp runtime for ARMv7-M chips: what the heap (chipsharp_heap.c) needs from the chip.
 //
 //   chipsharp_heap_memory         the heap region of the linker script (__chipsharp_heap_start to _end), the
-//                                 target's "heap" bytes between the variables and the stack
+//                                 target's "heap" bytes between the variables and the stack (or, with "link.heap", in
+//                                 a RAM of its own). Left out of a build that has armv7m_heap_memory.h, which a chip
+//                                 runtime adds when it gives the function itself: the RP2350's for a heap in the board's
+//                                 PSRAM (rp2350_psram.c), which brings the PSRAM up first and then gives the same region.
+//                                 No other build has the header, so their objects are what they were
 //   chipsharp_scan_stack          stores the callee-saved registers (r4-r11) on the stack, then scans from there to the
 //                                 top of the stack (__chipsharp_stack_top): the program runs on the main stack. An FPU's
 //                                 s16-s31 hold floats, never a reference
@@ -25,11 +29,13 @@ extern uintptr_t __chipsharp_stack_top[];
 
 __attribute__((noreturn)) void ChipSharp_Runtime_HeapInInterrupt(void);
 
+#if !__has_include("armv7m_heap_memory.h")
 void chipsharp_heap_memory(char **start, char **end)
 {
     *start = __chipsharp_heap_start;
     *end = __chipsharp_heap_end;
 }
+#endif
 
 void chipsharp_scan_stack(void (*scan)(uintptr_t *from, uintptr_t *to))
 {

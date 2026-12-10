@@ -145,6 +145,19 @@
   garbage collected, booted by the ROM from 16 MB of flash and behind two ESP-IDF bootloaders, and the fatal errors
   without PSRAM and with 4 MB. `esp32s3-devkitc` and every other board build to the same bytes as before. Not yet
   tried on a real board (docs/targets/esp32-esp32s3.md, "The ESP32-S3 N16R8").
+- `pico-plus2` (new): the Pimoroni Pico Plus 2, an RP2350B with 16 MB of flash and 8 MB of PSRAM (an APS6404L) on the
+  QMI's chip select 1 (GPIO 47), from Pimoroni's schematic and pico-sdk's board header. Its heap is the PSRAM and 480 KB
+  of SRAM, 8672 KB in all; the static fields and the stack keep the last 40 KB of SRAM. A program that makes objects
+  brings the PSRAM up before its first one (`rp2350_psram.c`, from RAM: the PSRAM reset, its ID, QPI; window 1 at
+  0x11000000, cached, reading 0xEB and writing 0x38 on four lines at 75 MHz, CS1 low at most 7.25 us and high at least
+  20 ns; writes allowed); a program without objects never touches it. When the PSRAM does not answer, is smaller than
+  the heap or does not keep what is written, the program stops with a fatal error that says so. `Storage` cleans the
+  XIP cache and keeps window 1 around each flash write on this board. No new key: the board file sets `memory.psram`,
+  `link.heap` and `capabilities.heap`, as the ESP32-CAM does. The runtime's pins stay GPIO 0-29: `chipsharp check`
+  refuses the B's GPIO 30-47 (`pin 47 (PSRAM CS)`) and the analog inputs, which are GPIO 40-47 on the B. Checked in
+  rp2350js with a PSRAM model that answers only a right bring-up (`run.mjs --psram`, `--no-psram`): 1 MB of arrays kept
+  and 8 MB of garbage collected, Storage from and into arrays in the PSRAM, the fatal error without one. The RP2350-Zero's
+  and the Pico's programs build to the same bytes as before. Not yet tried on a real board (docs/targets/pico-plus2.md).
 
 **ChipSharp.Hardware**
 
@@ -181,6 +194,25 @@
   The readings without it stay at 128 a second, and a program that uses only them is built byte for byte as before
   (the struct stays 4 bytes). Checked on .NET and on the simulated Pico; not yet tried on a real board
   (docs/components/i2c-sensors.md).
+
+**ChipSharp.Hardware**
+
+- `ExternalFlash` (new): the board's own flash chip, which the chip maps into memory: on the WeAct MiniSTM32H743
+  (`weact-h743`) the 8 MB W25Q64 on the STM32H743's QUADSPI, at 0x90000000. `Size` (from the flash's ID; 0 when none
+  answers), `EraseSize` (4096), `WriteSize` (1), `Address`, `Read`, `Write`, `Erase`, with `Storage`'s rules. Between
+  calls the flash reads at `Address` like memory, `Registers.Read` too; writes and erases run in indirect mode with
+  interrupts on, and the mapped mode comes back after each. The first call brings the flash up (its pins, ST's
+  sequence for erratum ES0392 2.7.4, the flash out of QPI and continuous read mode, its ID, QE set for quad reads),
+  and every call stops the program when a pin of the flash was put to another use (I2C bus 0's SCL is PB6). Code can
+  run from the window, but ChipSharp puts none there. `chipsharp check` refuses it on every other target and in an
+  interrupt handler. A board says it has one with `"externalFlash": true`. Native code only. Every program that does
+  not use it is built as before, byte for byte. Checked in Renode's STM32H743 with a W25Q64 model behind its QUADSPI;
+  not yet tried on a real board (docs/hardware/external-flash.md; the example `h743-external-flash`).
+
+**ChipSharp.Components**
+
+- `ExternalFlashArea` (new): `ExternalFlash` as an `IStorageArea`, so `StorageBlocksCore` puts a FAT volume there and
+  `SettingsCore` keeps values at its end. Checked in Renode (a FAT12 volume, a file and a setting in the W25Q64).
 
 ## 0.2.0 (2026-12-06)
 

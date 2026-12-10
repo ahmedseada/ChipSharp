@@ -26,7 +26,8 @@ public sealed partial class H743ExampleTests(ITestOutputHelper output) : IDispos
     public void There_are_examples_for_the_WeAct_H743_each_with_a_README_and_the_portable_API_alone()
     {
         Assert.Equal(
-            ["h743-blink", "h743-button", "h743-classes", "h743-flash", "h743-lcd", "h743-serial", "h743-timer-blink"],
+            ["h743-blink", "h743-button", "h743-classes", "h743-external-flash", "h743-flash", "h743-lcd", "h743-serial",
+                "h743-timer-blink"],
             Examples());
         foreach (var example in Examples())
         {
@@ -65,7 +66,7 @@ public sealed partial class H743ExampleTests(ITestOutputHelper output) : IDispos
         // the programs with objects (strings made at run time, lists, records) have the heap, in the AXI SRAM, SRAM1-SRAM3
         // and SRAM4; the others
         // none, and the smallest
-        string[] withHeap = ["h743-classes", "h743-flash", "h743-serial", "h743-timer-blink"];
+        string[] withHeap = ["h743-classes", "h743-external-flash", "h743-flash", "h743-serial", "h743-timer-blink"];
         Assert.All(built, example => Assert.Equal(withHeap.Contains(example.Name),
             example.Size.EndsWith(", heap 512 KB in axisram (512 KB) + 288 KB in sram123 + 64 KB in sram4: 864 KB in all",
                 StringComparison.Ordinal)));

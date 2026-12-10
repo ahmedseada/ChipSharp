@@ -14,8 +14,10 @@
 // the QMI is in direct mode an XIP access is a bus fault: so that part runs from RAM (flash_op, in .data, which the
 // start-up copies there), with the functions looked up before, the bytes to program in RAM (page: the program's bytes
 // may be constants in flash), and interrupts off (PRIMASK: every handler is in flash). ChipSharp never starts core 1.
-// No PSRAM is on CS1 on the RP2350-Zero; a board with one would need its M1 set-up saved and restored around the
-// operation (pico-sdk's flash_rp2350_save_qmi_cs1).
+// No PSRAM is on CS1 on the RP2350-Zero. On a board whose heap is in a PSRAM there (the Pico Plus 2), a program with a
+// heap has rp2350_psram.h, and flash_op then cleans the XIP cache before the bootrom's functions (whose flush would drop
+// the PSRAM's writes the cache holds) and keeps the QMI's window 1 (which flash_exit_xip sets to a 03h read): see that
+// header, and pico-sdk's flash_rp2350_save_qmi_cs1. Every other program is built as before.
 //
 // Write checks first that every byte it writes reads 0xFF, programs whole pages padded with 0xFF (which leaves the
 // other bytes as they are), and reads them all back; Erase erases one sector at a time and reads it back.
@@ -32,6 +34,13 @@
 //   ChipSharp_Runtime_StorageErase       sector by sector through the bootrom, then read back
 
 #include "rp2350_chip.h"
+
+#if __has_include("rp2350_psram.h")
+// the heap in the board's PSRAM on the QMI's CS1, in a program with a heap: the build's marker (Rp2350Runtime adds the
+// header to such a program alone)
+#include "rp2350_psram.h"
+#define RP2350_STORAGE_PSRAM 1
+#endif
 
 #define XIP_BASE 0x10000000u
 #define SECTOR 4096u
@@ -97,6 +106,10 @@ static void *rom_function(u32 code)
 __attribute__((noinline, section(".data.chipsharp_storage_flash"))) static void flash_op(u32 offset,
     const unsigned char *data, u32 count)
 {
+#if defined(RP2350_STORAGE_PSRAM)
+    rp2350_psram_window window;
+    rp2350_psram_before_flash(&window); // the PSRAM's writes out of the cache, window 1 kept
+#endif
     rom.connect();
     rom.exit_xip();
     if (data == 0)
@@ -110,6 +123,9 @@ __attribute__((noinline, section(".data.chipsharp_storage_flash"))) static void 
 
     rom.flush();
     ((rom_void)((u32)xip_setup + 1u))();
+#if defined(RP2350_STORAGE_PSRAM)
+    rp2350_psram_after_flash(&window); // window 1 as it was: the PSRAM, still in QPI, reads and writes as before
+#endif
 }
 
 // flash_op at an address in XIP's window, with the bootrom's functions found and the XIP setup function copied the

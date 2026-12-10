@@ -116,6 +116,8 @@ public static class ChipSharpBuilder
             .. parts.Runtime.Atomics(linked).Files,
             // a program that uses Storage: the chip's storage files (only then: every other program is as before)
             .. StorageRuntime.Files(parts.Runtime, module, linked),
+            // a program that uses ExternalFlash: the chip's external flash files (only then, as Storage's)
+            .. ExternalFlashRuntime.Files(parts.Runtime, module, linked),
         ]), linked);
         var memory = MemoryReport.Read(binary, linked);
         if (code.BytecodeBytes is { } bytecodeBytes)

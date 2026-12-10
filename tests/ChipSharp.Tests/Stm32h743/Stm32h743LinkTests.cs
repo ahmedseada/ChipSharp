@@ -146,14 +146,14 @@ public sealed partial class Stm32h743LinkTests : IDisposable
     public void Every_other_chip_keeps_its_heap_between_its_variables_and_its_stack()
     {
         // a heap in a RAM of its own (link.heap's first region not the data region) is the H743's and the PSRAM boards'
-        // alone (the ESP32-CAM, the ESP32-S3 N16R8): every other target with a heap has it in its data region, as before
-        // (the ESP32-S3's first region is its data region, its others its heap's whole: Esp32HeapTests)
+        // alone (the ESP32-CAM, the ESP32-S3 N16R8, the Pico Plus 2): every other target with a heap has it in its data
+        // region, as before (the ESP32-S3's first region is its data region, its others its heap's whole: Esp32HeapTests)
         var root = Path.Combine(AppContext.BaseDirectory, "targets");
         var heaps = 0;
         foreach (var file in Directory.GetFiles(root, "*.json", SearchOption.AllDirectories))
         {
             var name = Path.GetFileNameWithoutExtension(file);
-            if (name is "stm32h743vi" or "weact-h743" or "esp32-cam" or "esp32s3-n16r8")
+            if (name is "stm32h743vi" or "weact-h743" or "esp32-cam" or "esp32s3-n16r8" or "pico-plus2")
             {
                 continue;
             }

@@ -129,7 +129,7 @@ public sealed class Ws2812PinProgramTests
 
         var with = boards.Where(board => Shipped.Load(board!).HasCapability("bitstream")).ToList();
 
-        Assert.Equal(["pico", "pico-usb", "pico-w", "rp2350-zero", "rp2350-zero-usb"], with);
+        Assert.Equal(["pico", "pico-plus2", "pico-usb", "pico-w", "rp2350-zero", "rp2350-zero-usb"], with);
         Assert.All(with, board => Assert.Contains(Shipped.Load(board!).Runtime, (string[])["rp2040", "rp2350"]));
     }
 

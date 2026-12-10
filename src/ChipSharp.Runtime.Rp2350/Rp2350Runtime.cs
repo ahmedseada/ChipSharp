@@ -31,6 +31,12 @@ namespace ChipSharp.Runtime.Rp2350;
 /// by PIO2's state machines.</item>
 /// <item><see cref="StorageFileName"/>, for a program that uses ChipSharp.Hardware.Storage only (<see cref="Storage"/>):
 /// the flash after the program.</item>
+/// <item><see cref="PsramFileName"/> and <see cref="PsramHeaderFileName"/>, for a board whose heap is in a PSRAM on the
+/// QMI's chip select 1 (<see cref="HeapInPsram"/>: the Pico Plus 2's "link.heap", a memory region at
+/// <see cref="PsramWindow"/>) and a program that uses the heap: the PSRAM brought up before the heap starts
+/// (<c>chipsharp_heap_memory</c>, in place of the ARMv7-M base's, which the header
+/// <see cref="ArmV7MRuntime.HeapMemoryHeader"/> leaves out), and the storage area's flash writes made to keep it. Not
+/// yet tried on a real board.</item>
 /// <item>For a board whose "consolePort" is "usb" (<see cref="ConsoleOnUsb"/>: the board "rp2350-zero-usb"), and only
 /// then, the console on the chip's own USB port, a CDC serial port: <see cref="UsbFileName"/>,
 /// <see cref="UsbConsoleHeaderFileName"/>, and the files the RP2040 shares (<see cref="UsbCdcConsole"/>); UART0 and UART1
@@ -91,6 +97,59 @@ public sealed class Rp2350Runtime : IArchRuntime, IStorageRuntime
     /// </summary>
     public const string StorageFileName = "rp2350_storage.c";
 
+    /// <summary>
+    /// The C file with the heap in the board's PSRAM on the QMI's chip select 1: its bring-up (GPIO47 as CS1, the PSRAM's
+    /// reset, ID and QPI, window 1's timing and formats, writes allowed) and chipsharp_heap_memory.
+    /// </summary>
+    public const string PsramFileName = "rp2350_psram.c";
+
+    /// <summary>
+    /// The header of the PSRAM's registers and what a flash write keeps of it, with <see cref="PsramFileName"/> only: the
+    /// build's marker, which the storage area's file looks for.
+    /// </summary>
+    public const string PsramHeaderFileName = "rp2350_psram.h";
+
+    /// <summary>
+    /// Where the QMI's chip select 1 is in the cached XIP mirror, and how much: 0x11000000, 16 MB (datasheet 12.14.1: "chip
+    /// select 1 ... starts from 0x11000000"; each chip select "corresponds to a 16 MB AHB address window"). A board's heap
+    /// is in its PSRAM when "link.heap" names first a memory region that starts there.
+    /// </summary>
+    public const ulong PsramWindow = 0x1100_0000;
+
+    /// <inheritdoc cref="PsramWindow"/>
+    public const ulong PsramWindowSize = 0x100_0000;
+
+    /// <summary>The XIP space, 0x10000000-0x1fffffff: the flash and the PSRAM, cached and not, and the cache's maintenance.</summary>
+    private const ulong XipStart = 0x1000_0000, XipEnd = 0x2000_0000;
+
+    /// <summary>
+    /// True when <paramref name="target"/>'s heap is in a PSRAM on the QMI's chip select 1: its "link.heap" names first a
+    /// memory region other than "link.data"'s that starts at <see cref="PsramWindow"/> (the Pico Plus 2's "psram"), which
+    /// the runtime then brings up before the heap starts (<see cref="PsramFileName"/>). False for a heap in SRAM. Stops the
+    /// build when that first region is elsewhere in the XIP space (the flash's window, the uncached mirror), or longer than
+    /// chip select 1's 16 MB.
+    /// </summary>
+    public static bool HeapInPsram(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        var name = target.HeapRegions.FirstOrDefault();
+        if (name is null || name == target.Setting("link.data") || !target.Memory.TryGetValue(name, out var region)
+            || region.Origin < XipStart || region.Origin >= XipEnd)
+        {
+            return false; // the heap in SRAM (a region that is missing: ChipSettings says so)
+        }
+
+        if (region.Origin != PsramWindow || region.Size == 0 || region.Size > PsramWindowSize)
+        {
+            throw new ChipSharpException($"Target '{target.Name}': 'link.heap' is \"{name}\", at 0x{region.Origin:x8}, " +
+                $"{region.Size} bytes; on the RP2350 a heap in the XIP space is in a PSRAM on the QMI's chip select 1, the " +
+                $"16 MB the cache maps at 0x{PsramWindow:x8}: a region that starts there and is 16 MB at most, e.g. \"psram\": " +
+                "{ \"origin\": \"0x11000000\", \"size\": \"8M\" }. Without one the heap is in SRAM.");
+        }
+
+        return true;
+    }
+
     /// <summary>The storage area's file (<see cref="IStorageRuntime"/>), for a program that uses Storage.</summary>
     public RuntimeSources Storage(TargetDescription target)
     {
@@ -134,6 +193,7 @@ public sealed class Rp2350Runtime : IArchRuntime, IStorageRuntime
         // with a heap, the ARMv7-M runtime has the text of floats already (strings need it); its SysTick time is left out,
         // as rp2350_runtime.c counts the time on TIMER0
         var armv7m = _armv7m.Startup(target).Files.Where(file => file.FileName != ArmV7MRuntime.SysTickFileName).ToList();
+        var psram = HeapInPsram(target) && target.HasHeap;
         return new RuntimeSources(
         [
             .. armv7m,
@@ -142,6 +202,7 @@ public sealed class Rp2350Runtime : IArchRuntime, IStorageRuntime
             .. armv7m.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
             Source(BitstreamFileName), Source(PulseCounterFileName),
             .. ConsoleOnUsb(target) ? UsbSources(target) : [],
+            .. psram ? new[] { Source(PsramHeaderFileName), Source(PsramFileName), ArmV7MRuntime.HeapMemoryHeader } : [],
         ]);
     }
 
