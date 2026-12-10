@@ -19,15 +19,21 @@ namespace ChipSharp.Simulators.Esp32c5;
 /// the OUT FIFO (64 bytes) is full: USB loses none. The PHY runs on the PLL's 48 MHz (TRM 37.2): while
 /// <paramref name="phyClocked"/> says the PLL is down (<see cref="Esp32c5Chip.PllRunning"/>) the host takes no packet
 /// and sends no byte ("If this PLL is disabled, the USB communication will cease to function", 37.5), until it runs again.
-/// The ESP32-S3's USB Serial/JTAG controller is the same IP: <paramref name="date"/> is what its DATE register reads.
+/// The host's USB sends a start of frame every millisecond (<see cref="FrameTicks"/>) while the PHY is clocked: INT_RAW's
+/// SOF bit is set by the first frame after INT_CLR cleared it (a raw bit only: no interrupt is taken on it here), which is
+/// how a program tells that a PC is there (ChipSharp.Hardware.ConsolePort). The ESP32-S3's USB Serial/JTAG controller is
+/// the same IP: <paramref name="date"/> is what its DATE register reads.
 /// </summary>
 internal sealed class Esp32c5UsbSerialJtag(SimulatedChip chip, Func<bool> phyClocked, uint date = 0x0231_1240) : ISerialInput
 {
     private const int FifoSize = 64;
-    private const uint OutReceived = 1 << 2, InEmpty = 1 << 3;
+    private const uint Sof = 1 << 1, OutReceived = 1 << 2, InEmpty = 1 << 3;
 
     /// <summary>How long the host takes to fetch a packet: 50 microseconds.</summary>
     public const long PacketTicks = SimulatedChip.TicksPerSecond / 20_000;
+
+    /// <summary>How often the host sends a start of frame: every millisecond, a full-speed bus's frame.</summary>
+    public const long FrameTicks = SimulatedChip.TicksPerSecond / 1_000;
 
     private readonly List<byte> _in = [];
     private readonly List<byte> _transfer = [];
@@ -38,6 +44,7 @@ internal sealed class Esp32c5UsbSerialJtag(SimulatedChip chip, Func<bool> phyClo
     private long _sendAt = long.MaxValue; // when the host takes it (long.MaxValue while the PHY has no clock)
     private uint _raw = InEmpty;
     private uint _enable;
+    private long _sofCleared = -FrameTicks; // when INT_CLR last cleared SOF (none yet): a frame since sets it again
 
     public string Name => "USB";
 
@@ -119,7 +126,7 @@ internal sealed class Esp32c5UsbSerialJtag(SimulatedChip chip, Func<bool> phyClo
             case 0x04:
                 return (InFree ? 2u : 0) | (_out.Count > 0 ? 4u : 0);
             case 0x08:
-                return _raw;
+                return _raw | (FrameSinceClear ? Sof : 0);
             case 0x0C:
                 return _raw & _enable;
             case 0x10:
@@ -157,19 +164,27 @@ internal sealed class Esp32c5UsbSerialJtag(SimulatedChip chip, Func<bool> phyClo
 
                 break;
             case 0x08:
-                _raw = value & 0xFFFF;
+                _raw = value & 0xFFFF & ~Sof;
                 break;
             case 0x10:
                 _enable = value & 0xFFFF;
                 break;
             case 0x14:
                 _raw &= ~value;
+                if ((value & Sof) != 0)
+                {
+                    _sofCleared = chip.Ticks;
+                }
+
                 break;
             default:
                 _other[offset] = value;
                 break;
         }
     }
+
+    /// <summary>A start of frame has come since INT_CLR last cleared SOF: a frame boundary after it, the PHY clocked.</summary>
+    private bool FrameSinceClear => phyClocked() && chip.Ticks / FrameTicks > _sofCleared / FrameTicks;
 
     private void Send()
     {

@@ -238,8 +238,14 @@ void chipsharp_console_write(const char *bytes, chipsharp_count count)
     }
 }
 
+// The failures' messages; nowhere in a program that owns the console's port (ChipSharp.Hardware.ConsolePort,
+// rp2040_uart.c: its build has chipsharp_console_port.h).
 static void failure_write(const char *bytes, unsigned int count)
 {
+#if __has_include("chipsharp_console_port.h")
+    (void)bytes;
+    (void)count;
+#else
     if (LIVE)
     {
         rp2040_uart0_console_write(bytes, count);
@@ -249,6 +255,7 @@ static void failure_write(const char *bytes, unsigned int count)
         chipsharp_usb_write(bytes, count);
         chipsharp_usb_flush();
     }
+#endif
 }
 
 void chipsharp_uart0_write(const char *bytes, unsigned int count)

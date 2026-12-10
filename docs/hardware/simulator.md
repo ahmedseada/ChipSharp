@@ -57,6 +57,12 @@ console writes as `USB: ...`; `--usb-send "on\r@400ms"` types into it, `--usb-op
 `--usb-port 1200:off@500ms` sets the line coding and DTR, `--usb-touch 600` does the 1200-baud touch (the run stops at
 the reboot into BOOTSEL), `--usb-file` keeps the console's bytes and `--no-usb-host` leaves the port alone.
 
+chipsim's USB Serial/JTAG port (the ESP32-S3's, C3's, C5's and C6's console) has a host that takes each packet 50
+microseconds after it is ready, and sends its bytes while the OUT FIFO has room (64 bytes: it waits, as a PC's USB
+does, while the FIFO is full). Its start of frame comes every millisecond: INT_RAW's SOF bit is set by the first frame
+after a clear, which is how `ConsolePort.Connected()` and `ConsolePort.Write` tell that a PC is there
+([The console's port](console-port.md)).
+
 ## Pins in the simulator
 
 `--pin <pin>=<device>` puts a device on a pin, in both `tools/rp2040-sim/run.mjs` and `tools/rp2350-sim/run.mjs`

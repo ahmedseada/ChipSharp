@@ -9,7 +9,8 @@
 //   chipsharp_console_write            where Console.Write and Console.WriteLine write (the text, with lines that end with
 //                                      "\r\n" like .NET's on Windows, comes from chipsharp_console.c): each byte into
 //                                      UART0's 128-byte TX FIFO once it has room, sent before the program goes on
-//   chipsharp_failure_write            the contract's failure output: the same place, so one terminal shows both
+//   chipsharp_failure_write            the contract's failure output: the same place, so one terminal shows both (none
+//                                      in a program that owns the port with ChipSharp.Hardware.ConsolePort)
 //   ChipSharp_Runtime_ConsoleRead      Console.Read (and ReadLine, which reads with it): the next char of UART0's input,
 //                                      UTF-8 decoded as .NET decodes it; sleeps until a byte comes (once Uart.Open(0, ...)
 //                                      has taken UART0's input, from port 0's buffer: esp32_uart.c)
@@ -67,10 +68,17 @@ void chipsharp_console_write(const char *bytes, chipsharp_count count)
     uart0_write(bytes, count);
 }
 
-// The hardware contract's failure output: the console, where esp32_failures.c's messages go.
+// The hardware contract's failure output: the console, where esp32_failures.c's messages go; nowhere in a program that
+// owns the console's port (ChipSharp.Hardware.ConsolePort, the end of this file: its build has
+// chipsharp_console_port.h).
 void chipsharp_failure_write(const char *text, chipsharp_count count)
 {
+#if __has_include("chipsharp_console_port.h")
+    (void)text;
+    (void)count;
+#else
     uart0_write(text, count);
+#endif
 }
 
 // ---- Console.Read ------------------------------------------------------------------------------------------------
@@ -210,3 +218,102 @@ chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void)
 
     return (chipsharp_i32)value;
 }
+
+// ---- The console's port as raw bytes (ChipSharp.Hardware.ConsolePort) -----------------------------------------------
+//
+// Only the build of a program that uses it has this part (the build has chipsharp_console_port.h,
+// ChipSharp.Abstractions' ConsolePortRuntime): every other program is compiled without it, to the byte. The port is
+// UART0 (GPIO1 TX, GPIO3 RX, the DevKitC's USB-to-UART bridge), which is Uart's port 0 too (esp32_uart.c): Open opens
+// it as Uart.Open(0, 1, 3, 115200) does, and the bytes go through port 0's functions, so the two are one port (a later
+// Uart.Open(0, 1, 3, baud) changes its speed). A program that calls these owns the port: its build has
+// chipsharp_console_port.h, and this file's chipsharp_failure_write writes nothing then.
+//
+//   ChipSharp_Runtime_ConsolePortOpen       UART0 at 115200 baud, 8N1, receiving into port 0's buffer (256 bytes,
+//                                           filled by its interrupt; bytes that come while it is full are lost: the
+//                                           bridge has no flow control on the DevKitC)
+//   ChipSharp_Runtime_ConsolePortWrite      each byte into the TX FIFO once it has room
+//   ChipSharp_Runtime_ConsolePortRead       what port 0's buffer holds, at most count bytes; never waits
+//   ChipSharp_Runtime_ConsolePortAvailable  how many bytes wait there
+//   ChipSharp_Runtime_ConsolePortFlush      waits until the TX FIFO is empty and its last byte's stop bit has gone
+//   ChipSharp_Runtime_ConsolePortConnected  1: a UART cannot tell whether a PC is at the other end
+//
+// Not the runtime's, and not silenced: the ROM's boot messages, which it sends on UART0 at 115200 baud at every reset
+// unless GPIO15 (MTDO) is held low as the chip comes out of reset (the datasheet's strapping pins).
+
+#if __has_include("chipsharp_console_port.h")
+#define CONSOLE_PORT 0
+#define CONSOLE_TX 1
+#define CONSOLE_RX 3
+#define CONSOLE_BAUD 115200
+
+static unsigned char console_port_opened;
+
+static void console_port_ready(void)
+{
+    if (!console_port_opened)
+    {
+        console_port_opened = 1;
+        ChipSharp_Runtime_UartOpen(CONSOLE_PORT, CONSOLE_TX, CONSOLE_RX, CONSOLE_BAUD);
+    }
+}
+
+void ChipSharp_Runtime_ConsolePortOpen(void)
+{
+    console_port_ready();
+}
+
+void ChipSharp_Runtime_ConsolePortWrite(const chipsharp_u8 *data, chipsharp_i32 count)
+{
+    console_port_ready();
+    for (chipsharp_i32 i = 0; i < count; i++)
+    {
+        ChipSharp_Runtime_UartWriteByte(CONSOLE_PORT, data[i]);
+    }
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsolePortRead(chipsharp_u8 *data, chipsharp_i32 count)
+{
+    console_port_ready();
+    chipsharp_i32 moved = 0;
+    while (moved < count)
+    {
+        chipsharp_i32 value = ChipSharp_Runtime_UartReadByte(CONSOLE_PORT);
+        if (value < 0)
+        {
+            break;
+        }
+
+        data[moved++] = (chipsharp_u8)value;
+    }
+
+    return moved;
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsolePortAvailable(void)
+{
+    console_port_ready();
+    return ChipSharp_Runtime_UartAvailable(CONSOLE_PORT);
+}
+
+// STATUS's TXFIFO_CNT and ST_UTX_OUT (the transmitter's state, 0 when idle) both 0, read with interrupts masked as
+// esp32_uart.c reads them (errata UART-3.17)
+void ChipSharp_Runtime_ConsolePortFlush(void)
+{
+    console_port_ready();
+    for (;;)
+    {
+        unsigned int ps = esp32_interrupts_off();
+        unsigned int busy = UART0_STATUS & (UART0_STATUS_TXFIFO_CNT_MASK | UART0_STATUS_ST_UTX_OUT_MASK);
+        esp32_interrupts_back(ps);
+        if (busy == 0)
+        {
+            return;
+        }
+    }
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsolePortConnected(void)
+{
+    return 1;
+}
+#endif
