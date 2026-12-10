@@ -39,7 +39,8 @@
 // time (ds1307@2026-11-27T18:00:00 from a date, ds1307@halted a new one), --i2c 0:0x36=as5600@1024 an AS5600 angle
 // sensor with its magnet at a raw angle (or @none, @weak, @strong), --spi 0=w25q32@17=flash.bin a W25Q32 flash with
 // its chip select on GPIO 17, its bytes from the file and back to it at the end (w25q16 to w25q128; the file is
-// optional). An I2C address without a device does not answer.
+// optional), --spi 0=23lc1024@17 a memory chip with its chip select on GPIO 17 (devices/spi-memory.mjs lists them).
+// An I2C address without a device does not answer.
 //
 // --pin puts a simulated device on a pin, which watches the pin's edges with their times: --pin 16=ws2812 a chain of
 // WS2812B LEDs whose DIN is GPIO 16 (ws2812-classic: earlier WS2812Bs; sk6812rgbw: RGBW ones), which a program drives

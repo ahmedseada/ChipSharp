@@ -22,6 +22,13 @@
   the PFS154 (no console) and in a build for the interpreter. Every program that does not use it is built as before,
   byte for byte. Checked in the simulators; not yet tried on a real board (docs/hardware/console-port.md).
 
+**ChipSharp.Components**
+
+- `Sram23` (new): Microchip's 23-series SPI SRAM, the 23K640, 23K256, 23LC512 and 23LC1024 (8 to 128 KB): `Open`
+  (sequential mode, read back), `Read`, `Write`, `Size`. Not memory-mapped, so not heap: a program keeps big buffers or
+  tables there and copies them in and out. Checked against a model of the chips and in the simulated Pico and Uno; not
+  yet tried on a real board (docs/components/external-memory.md).
+
 **Chips and boards**
 
 - `esp32-cam` (new): the AI-Thinker ESP32-CAM on its ESP32-CAM-MB USB board, the ESP32 of `esp32-devkitc`. Its board

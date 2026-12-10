@@ -54,7 +54,8 @@
 // D10 (or 10: a pin by its name or number), --spi 0=loopback RX wired to TX (@<pin>: only while that pin is low),
 // --spi 0=w25q32@D10=flash.bin a W25Q32 flash with its chip select on D10, its bytes from the file and back to it at
 // the end (w25q16 to w25q128; the file is optional), --spi 0=ws2812 a chain of WS2812B LEDs on D11 (sk6812rgbw: RGBW
-// ones), which prints each frame's colours and says when the bus's clock makes pulses outside the datasheet's times.
+// ones), which prints each frame's colours and says when the bus's clock makes pulses outside the datasheet's times,
+// --spi 0=23lc1024@D10 a memory chip (spi-memory.mjs lists them).
 // An I2C address without a device does not answer.
 //
 // The ATmega328P has the Uno's 32 KB of flash, 2 KB of RAM (data addresses 0x100-0x8ff), ports B, C and D, the
