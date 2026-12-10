@@ -10,6 +10,7 @@ namespace ChipSharp.Frontend.Analysis;
 /// <list type="bullet">
 /// <item>the capability "pullDown" (true when the chip has pull-down resistors): Pin.Input(pin, Pull.Down) is a problem on a chip without;</item>
 /// <item>the capability "pulseIn" (true when the chip's runtime times pulses): Pin.PulseIn is a problem on a target without (the PFS154's, the PC);</item>
+/// <item>the capability "uartControl" (true when the chip's runtime has Uart.Close and Uart.DetectBaud): either is a problem on a target with serial ports but without it;</item>
 /// <item>the capability "pulseCounter" (how many pins count edges in hardware at once): PulseCounter is a problem on a
 /// target without, and a constant pin "pinFunctions.pulseCounter" does not list (Gate's output: "pin"'s);</item>
 /// <item>the capabilities "uart" (how many serial ports), "adc" (how many analog inputs), "pwm" (how many PWM
@@ -242,6 +243,11 @@ internal static class SerialAnalogRules
                 if (ports == 0)
                 {
                     return Unsupported.NoHardware(Uart, "a serial port (UART)", target.Name);
+                }
+
+                if (callee.Name is "Close" or "DetectBaud" && !target.HasCapability("uartControl"))
+                {
+                    return Unsupported.NoUartControl(target.Name, callee.Name);
                 }
 
                 if (constant(0) is not { } port)

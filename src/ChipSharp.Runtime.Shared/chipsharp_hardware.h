@@ -300,6 +300,24 @@ void ChipSharp_Runtime_UartWatch(chipsharp_i32 port) CHIPSHARP_REENTRANT;
 
 void ChipSharp_Runtime_UartUnwatch(chipsharp_i32 port) CHIPSHARP_REENTRANT;
 
+// ---- Serial port control: ChipSharp.Hardware.Uart's Close and DetectBaud (uartControl) ------------------------------
+//
+// A chip whose runtime has them says "uartControl": true. Only the build of a program that calls one has them (its
+// build has chipsharp_uart_control.h, ChipSharp.Abstractions' UartControlRuntime); every other program is compiled
+// without them.
+
+// Uart.Close: an open port stopped: what it was sending goes out first, then its interrupt off, its buffer emptied, no
+// longer watched, the UART off, its TX and RX pins inputs with no pull (as PinInput leaves a pin); the port is not open
+// then (as before UartOpen), and a console on it starts it again as at start-up. A port that is not open is left as it is.
+void ChipSharp_Runtime_UartClose(chipsharp_i32 port) CHIPSHARP_REENTRANT;
+
+// Uart.DetectBaud: on an open port, waits for its RX line to go low (a start bit), times the character's edges (or lets
+// the UART's own autobaud hardware do it), and sets the port to the speed measured as soon as the character has ended,
+// its buffer emptied (the character's garbage dropped); returns the speed, the standard one when it is within 3 percent
+// (chipsharp_uart_control.h's chipsharp_uart_standard), else as measured. 0 when timeout microseconds pass first (or it
+// is 0 or less): the port keeps its speed then.
+chipsharp_i32 ChipSharp_Runtime_UartDetectBaud(chipsharp_i32 port, chipsharp_i32 timeout);
+
 // ---- The I2C buses: ChipSharp.Hardware.I2c (i2c) --------------------------------------------------------------------
 //
 // Buses by number from 0, on the pins and clocks of the target's "i2c" table. A transfer gives up (and returns 0)

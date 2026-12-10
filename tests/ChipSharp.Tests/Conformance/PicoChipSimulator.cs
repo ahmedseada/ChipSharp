@@ -12,12 +12,14 @@ internal sealed partial class PicoChipSimulator() : ChipSimulator("pico")
 {
     public override string? Missing => PicoTools.MissingSimulator.Value;
 
-    // GPIO 0 and 1: UART0; 4 and 5: I2C0; 16, 18 and 19: SPI0; 26: ADC0; 20: a pulse counter's input, 21 its gate
+    // GPIO 0 and 1: UART0; 8 and 9: UART1; 4 and 5: I2C0; 16, 18 and 19: SPI0; 26: ADC0; 20: a pulse counter's input, 21
+    // its gate
     public override ChipPins Pins { get; } = new(Output: 10, Second: 11, Pass: 12, Fail: 13, Input: 14)
     {
         Adc = 26,
         Pwm = 15,
         Uart0 = (0, 1),
+        OtherUart = (1, 8, 9),
         I2c0 = (4, 5),
         Spi0 = (18, 19, 16),
         Counter = (20, 21),

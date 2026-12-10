@@ -225,6 +225,7 @@ public sealed partial class PicoUsbConsoleTests : IDisposable
         [
             .. runtime.Startup(target).Files, .. runtime.InterruptEntry(target).Files, .. runtime.Atomics(target).Files,
             .. ConsolePortRuntime.Files, // a program that calls ConsolePort has the runtime's sign of it
+            .. UartControlRuntime.Files, // one that calls Uart.Close or DetectBaud has their part
             new GeneratedFile("contract.c", program),
         ]);
         var elf = new ClangToolchain(new ClangToolchainOptions { OutputFolder = folder, ProgramName = "Contract", UseCache = false })

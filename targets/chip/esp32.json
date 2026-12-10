@@ -122,6 +122,7 @@
     "clock": true,            // a clock for DateTime.Now and Stopwatch: TIMG0's timer 0, 8 ticks a microsecond
     "pulseIn": true,          // Pin.PulseIn: GPIO_IN polled, timer 0's count at each edge
     "uart": 3,                // serial ports for Uart: UART0 (the console's too), UART1 and UART2 (esp32_uart.c)
+    "uartControl": true,      // Uart.Close and Uart.DetectBaud (the UART's autobaud: TRM v5, 19.3.4; esp32_uart.c)
     "i2c": true,              // ChipSharp.Hardware.I2c: I2C0 and I2C1, buses 0 and 1 ("i2c" below, esp32_i2c.c)
     "spi": true,              // ChipSharp.Hardware.Spi: SPI2 (HSPI) and SPI3 (VSPI), buses 0 and 1 ("spi" below, esp32_spi.c)
     "adc": 18,                // analog inputs for Adc: ADC1's 8 channels and ADC2's 10, 12 bits at 12 dB (esp32_adc.c)

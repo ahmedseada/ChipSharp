@@ -28,6 +28,11 @@
         "src/ChipSharp.Runtime.ArmV6M/UsbCdcConsole.cs"], "tests": ["UsbConsoleTests", "UsbSimulatorTests", "ProMicroBoardTests",
         "promicro", "atmega32u4"] },
 
+    // Uart.Close's and DetectBaud's part of the runtime (built in only for a program that calls them): their tests, the
+    // contract's links
+    { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_uart_control.h", "src/ChipSharp.Abstractions/UartControlRuntime.cs"],
+        "tests": ["UartControl", "contract:"] },
+
     // what every program goes through: the front end, the IR, the library, the build, the targets, the PC's toolchain
     // and runtime, the llvm code generator (the PC, the Pico, the Uno, the ESP32-C5, the CH32V003): every test
     { "paths": ["src/ChipSharp.Abstractions/**", "src/ChipSharp.Frontend/**", "src/ChipSharp.Ir/**",

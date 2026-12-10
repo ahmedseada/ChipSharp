@@ -50,6 +50,14 @@ period differs from the one before, rather than edge by edge:
 [  302.532 ms] GPIO15 PWM steady low
 ```
 
+`--send` puts bytes in a port's receiver; a character as a line carries it, for `Uart.DetectBaud`, is `--input`s on the
+RX pin, one at each edge, at times to the nanosecond (`--input 1=low@10ms --input 1=high@10.008681ms ...`: a 'U' at
+115200 baud). The runtime reads the pin and times the edges on SysTick, which rp2040js and rp2350js count at clk_sys
+(rp2350js has SysTick's registers 0x10 above the architecture's addresses: `tools/rp2350-sim/run.mjs` moves the
+program's accesses there). chipsim's ESP32 models the UARTs' autobaud registers: with AUTOBAUD's EN set, each change of
+the pin a port's RX reads (an `--input`) counts in RXD_CNT, and the pulse it ends is kept in LOWPULSE, HIGHPULSE,
+POSPULSE or NEGPULSE when it is the shortest, in APB cycles less one.
+
 A program whose console is the chip's own USB port (the boards `pico-usb` and `rp2350-zero-usb`) meets a USB host on
 the USB controller, in both the Pico's and the RP2350's simulator (`tools/rp2040-sim/usb-host.mjs`), with the ATmega32U4
 simulator's options: it enumerates the device, opens its CDC serial port (115200 baud, DTR on) and prints each line the

@@ -70,6 +70,16 @@ internal sealed partial record Unsupported
         "Time the pulse in C#: loop on Pin.Read until each edge, take Stopwatch.GetTimestamp() there, and give up after a " +
         "while; or build the program for a chip that has it, e.g. with -t uno.");
 
+    /// <summary>
+    /// Uart.Close or Uart.DetectBaud (<paramref name="method"/>) on a target with serial ports whose runtime does not have
+    /// them yet (no "uartControl": true).
+    /// </summary>
+    public static Unsupported NoUartControl(string target, string method) => Rule(
+        $"Uart.{method} is not in the runtime of the target '{target}' yet (no \"uartControl\": true in its file)",
+        "The Raspberry Pi Pico's and the RP2350's runtimes have Uart.Close and Uart.DetectBaud, and the ESP32's; on this " +
+        "one, time a 'U''s bit on the RX pin with Pin.PulseIn and open the port at that speed, and let the pins go with " +
+        "Pin.Input.");
+
     /// <summary>A constant PWM frequency (Pwm.Output) outside what the target's timers make ("pwm.frequency").</summary>
     public static Unsupported PwmFrequency(string target, int hertz, int lowest, int highest) => Rule(
         $"a PWM frequency of {hertz} Hz (Pwm.Output's frequency) is not one the target '{target}' makes",

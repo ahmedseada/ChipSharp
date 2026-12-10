@@ -170,7 +170,7 @@ internal static class WholeProgram
           ChipSharp.Hardware.PulseCounter: Open(int), Read(int), Clear(int), Measure(int, int), Gate(int, int, int, int), Close(int)
           ChipSharp.Hardware.Pwm: Output(int, int), Duty(int, double), PulseMicroseconds(int, int), Stop(int)
           ChipSharp.Hardware.Spi: Open(int, int, int, int, int, int), Write(int, System.ReadOnlySpan<byte>), Read(int, System.Span<byte>), Transfer(int, System.ReadOnlySpan<byte>, System.Span<byte>)
-          ChipSharp.Hardware.Uart: Open(int, int, int, int), Write(int, System.ReadOnlySpan<byte>), WriteByte(int, byte), Read(int, System.Span<byte>), ReadByte(int), Available(int), Watch(int), Unwatch(int)
+          ChipSharp.Hardware.Uart: Open(int, int, int, int), Write(int, System.ReadOnlySpan<byte>), WriteByte(int, byte), Read(int, System.Span<byte>), ReadByte(int), Available(int), Watch(int), Unwatch(int), Close(int), DetectBaud(int, int)
           ChipSharp.Hardware.Wifi: Connect(string, string, int), IsConnected, Address, Disconnect()
         """.ReplaceLineEndings("\n");
 

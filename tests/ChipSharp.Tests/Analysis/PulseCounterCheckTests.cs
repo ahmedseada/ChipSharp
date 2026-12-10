@@ -129,8 +129,8 @@ public sealed class PulseCounterCheckTests : IDisposable
         var boards = Targets.Names.Select(Targets.Load).Where(target => HardwareContract.Has(target, "pulseCounter"))
             .Select(target => target.Name).Order(StringComparer.Ordinal);
 
-        Assert.Equal(["esp32", "esp32-cam", "esp32-devkitc", "esp32c6", "esp32c6-supermini", "esp32s3", "esp32s3-devkitc", "pico",
-            "pico-usb", "pico-w", "rp2040", "rp2350", "rp2350-zero", "rp2350-zero-usb"], boards);
+        Assert.Equal(["esp32", "esp32-cam", "esp32-devkitc", "esp32c6", "esp32c6-supermini", "esp32s3", "esp32s3-devkitc",
+            "esp32s3-n16r8", "pico", "pico-usb", "pico-w", "rp2040", "rp2350", "rp2350-zero", "rp2350-zero-usb"], boards);
     }
 
     [Fact]

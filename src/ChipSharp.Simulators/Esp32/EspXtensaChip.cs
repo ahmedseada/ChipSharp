@@ -199,9 +199,34 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
             _registers[map.Sens + EspSarAdc.MeasCtrl2] = EspSarAdc.MeasCtrl2Reset;
             _dac = new EspDac(this, _gpio.ReadRtcIo, offset => _registers.GetValueOrDefault(map.Sens + offset));
             _gpio.Peripheral = PeripheralOnPin;
+            _gpio.PinLevelChanged = RxLevelChanged;
         }
 
         StartAsRomLeavesIt();
+    }
+
+    /// <summary>
+    /// A pin's level changed: each UART whose RX reads it sees the edge (its baud rate detection, <see cref="EspUart.RxLevel"/>).
+    /// UART0's RX is GPIO3's IO MUX function 0 (U0RXD) unless the matrix gives the signal another pin; UART1's and UART2's
+    /// are the matrix's.
+    /// </summary>
+    private void RxLevelChanged(int pin, bool high)
+    {
+        var uart0 = _gpio.InputPin(Uart0Signal);
+        if (uart0 == pin || (uart0 == -1 && pin == 3 && _gpio.Function(3) == 0))
+        {
+            _uart.RxLevel(high);
+        }
+
+        if (_uart1 is not null && Clocked(Uart1Clock) && _gpio.InputPin(Uart1Signal) == pin)
+        {
+            _uart1.RxLevel(high);
+        }
+
+        if (_uart2 is not null && Clocked(Uart2Clock) && _gpio.InputPin(Uart2Signal) == pin)
+        {
+            _uart2.RxLevel(high);
+        }
     }
 
     /// <summary>Loads an ELF file or an ESP image into a new ESP32.</summary>
@@ -244,7 +269,7 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
 
     // The ESP32's peripherals' GPIO matrix signals (soc/esp32 gpio_sig_map.h) and DPORT_PERIP_CLK_EN's (and _RST_EN's)
     // bits (dport_reg.h)
-    private const int Uart1Signal = 17, Uart2Signal = 198;
+    private const int Uart0Signal = 14, Uart1Signal = 17, Uart2Signal = 198;
     private const uint Uart1Clock = 1 << 5, Uart2Clock = 1 << 23, LedcClock = 1 << 11, I2c0Clock = 1 << 7,
         I2c1Clock = 1 << 18, Spi2Clock = 1 << 6, Spi3Clock = 1 << 16, PcntClock = 1 << 10;
 

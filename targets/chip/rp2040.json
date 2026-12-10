@@ -52,6 +52,7 @@
     "console": true,      // Console.Write and Console.WriteLine go to UART0 (GPIO 0, 115200 baud), or the USB port
     "consoleInput": true, // Console.Read and Console.ReadLine read UART0 (GPIO 1, 115200 baud), or the USB port
     "uart": 2,            // serial ports for Uart: UART0 (also the console's) and UART1
+    "uartControl": true,  // Uart.Close and Uart.DetectBaud (the edges timed on SysTick: rp2040_uart.c)
     "adc": 4,             // analog inputs for Adc: GPIO 26-29, and the temperature sensor
     "pwm": 16,            // PWM outputs: 8 slices of 2, on every GPIO (GPIO n and n + 16 are the same output)
     "i2c": true,          // ChipSharp.Hardware.I2c: two I2C controllers ("i2c" below)

@@ -82,7 +82,8 @@ public sealed class SerialAnalogCheckTests : IDisposable
                 "Adc.Input(Int32 pin)", "Adc.Read(Int32 pin)", "Adc.Temperature()", "Adc.Volts(Int32 pin)",
                 "Pwm.Duty(Int32 pin, Double duty)", "Pwm.Output(Int32 pin, Int32 frequency)",
                 "Pwm.PulseMicroseconds(Int32 pin, Int32 microseconds)", "Pwm.Stop(Int32 pin)",
-                "Uart.Available(Int32 port)", "Uart.Open(Int32 port, Int32 tx, Int32 rx, Int32 baud)",
+                "Uart.Available(Int32 port)", "Uart.Close(Int32 port)",
+                "Uart.DetectBaud(Int32 port, Int32 timeoutMicroseconds)", "Uart.Open(Int32 port, Int32 tx, Int32 rx, Int32 baud)",
                 "Uart.Read(Int32 port, Span`1 buffer)", "Uart.ReadByte(Int32 port)", "Uart.Unwatch(Int32 port)",
                 "Uart.Watch(Int32 port)", "Uart.Write(Int32 port, ReadOnlySpan`1 bytes)",
                 "Uart.WriteByte(Int32 port, Byte value)",
@@ -106,6 +107,8 @@ public sealed class SerialAnalogCheckTests : IDisposable
             ("Uart.Available", () => Uart.Available(1)),
             ("Uart.Watch", () => Uart.Watch(1)),
             ("Uart.Unwatch", () => Uart.Unwatch(1)),
+            ("Uart.Close", () => Uart.Close(1)),
+            ("Uart.DetectBaud", () => Uart.DetectBaud(1, 1000)),
             ("Adc.Input", () => Adc.Input(26)),
             ("Adc.Read", () => Adc.Read(26)),
             ("Adc.Volts", () => Adc.Volts(26)),
@@ -129,7 +132,7 @@ public sealed class SerialAnalogCheckTests : IDisposable
             .Select(f => f.Content));
         var windows = string.Concat(new WindowsX64Runtime().Startup(Targets.Load("host")).Files.Select(f => f.Content));
 
-        Assert.Equal(16, RuntimeFunctions.Count);
+        Assert.Equal(18, RuntimeFunctions.Count);
         Assert.All(RuntimeFunctions, method =>
         {
             var symbol = LlvmCodeGenerator.SymbolName($"ChipSharp.Runtime.{method.Name}");

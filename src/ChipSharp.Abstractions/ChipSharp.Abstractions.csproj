@@ -11,5 +11,7 @@
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_console_port.h" LogicalName="chipsharp_console_port.h" />
     <!-- the sign that a program drives PWM or DAC outputs, which go off when it fails (OutputsOffRuntime) -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_outputs_off.h" LogicalName="chipsharp_outputs_off.h" />
+    <!-- the part for a program that closes a serial port or finds its speed, which the code generators add to its code (UartControlRuntime) -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_uart_control.h" LogicalName="chipsharp_uart_control.h" />
   </ItemGroup>
 </Project>

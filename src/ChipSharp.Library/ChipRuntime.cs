@@ -64,6 +64,15 @@ internal static class ChipRuntime
     /// <summary>Stops the uart event for the port.</summary>
     public static void UartUnwatch(int port) => throw ChipOnly("Uart.Unwatch");
 
+    /// <summary>Uart.Close: the port off, its pins inputs, not open any more.</summary>
+    public static void UartClose(int port) => throw ChipOnly("Uart.Close");
+
+    /// <summary>
+    /// Uart.DetectBaud: the speed of the next character on the open port's RX line, which the port then runs at; 0 when
+    /// none comes within <paramref name="timeout"/> microseconds.
+    /// </summary>
+    public static int UartDetectBaud(int port, int timeout) => throw ChipOnly("Uart.DetectBaud");
+
     /// <summary>The next char of the console's input, waiting for it (see Interrupts: it waits).</summary>
     public static int ConsoleRead() => throw ChipOnly("Console.Read");
 

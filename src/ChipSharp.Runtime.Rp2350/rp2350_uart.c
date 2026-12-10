@@ -598,3 +598,196 @@ chipsharp_i32 ChipSharp_Runtime_ConsolePortConnected(void)
 }
 #endif
 #endif
+
+// ---- Uart.Close and Uart.DetectBaud ----------------------------------------------------------------------------------
+//
+// Only the build of a program that calls one has this part (the build has chipsharp_uart_control.h, ChipSharp.Abstractions'
+// UartControlRuntime): every other program is compiled without it, to the byte. rp2040_uart.c's, at the RP2350's
+// addresses, with the base's masking (BASEPRI, the runtime's interrupts) and SysTick at clk_sys's 150 MHz (clk_peri too),
+// which this runtime does not use otherwise (its time is TIMER0's).
+//
+//   ChipSharp_Runtime_UartClose       what the port sends goes out (FR's BUSY clear), then its interrupt off, the UART
+//                                     held in reset (as at start-up), its buffer emptied, not watched, its pins SIO's
+//                                     inputs with no pull (Pin.Input); UART0's console starts it again on its next text
+//   ChipSharp_Runtime_UartDetectBaud  times the next character's edges on the open port's RX pin (SIO's GPIO_IN) on
+//                                     SysTick, the runtime's interrupts masked from the start bit's fall to the
+//                                     character's end, then the port through a reset at that bit time (the divisor's
+//                                     1/128ths are 8 * clk_peri / baud: 8 * span / bits, SysTick counting clk_peri)
+//
+// The steps and the limits are rp2040_uart.c's: 300 baud to about 1 Mbaud; the port at its new speed about 4 us after
+// the character's last edge (the M33 divides in hardware), so a character sent right after, with no gap, is received up
+// to 115200 baud.
+
+#if __has_include("chipsharp_uart_control.h")
+#include "chipsharp_uart_control.h"
+
+#define SYST_ON (ARMV7M_SYST_CSR_ENABLE | ARMV7M_SYST_CSR_CLKSOURCE)
+#define TICKS_MASK 0xffffffu
+#define TICKS_HZ RP2350_CLK_SYS_HZ
+#define TICKS() (~ARMV7M_SYST_CVR)
+
+// A character at the slowest speed, ten bits: past it with no edge, the line is held low, not a character.
+#define SLOWEST_CHARACTER (10u * (TICKS_HZ / CHIPSHARP_UART_SLOWEST_BAUD))
+
+void ChipSharp_Runtime_UartClose(chipsharp_i32 port)
+{
+    check_port(port);
+    struct port *state = &ports[port];
+    if (!state->open)
+    {
+        return;
+    }
+
+    u32 base = RP2350_UART_BASE(port);
+    while ((REG(base + UART_FR) & UART_FR_BUSY) != 0)
+    {
+    }
+
+    u32 irq = RP2350_IRQ_UART0_IRQ + (u32)port;
+    u32 mask = armv7m_mask();
+    armv7m_disable_irq(irq);
+    REG(base + UART_IMSC) = 0;
+    REG(RESETS_RESET + ALIAS_SET) = RESET_UART0 << port;
+    ARMV7M_NVIC_ICPR[irq >> 5] = 1u << (irq & 31u);
+    receive_hook[port] = 0;
+    state->open = 0;
+    state->watched = 0;
+    state->head = 0;
+    state->tail = 0;
+    if (port == 0)
+    {
+        rp2350_uart0_started = 0; // the console starts UART0 again, on GPIO 0 and 1 at 115200 baud
+    }
+
+    armv7m_unmask(mask);
+    ChipSharp_Runtime_PinInput(state->tx);
+    ChipSharp_Runtime_PinInput(state->rx);
+}
+
+// The edges of the character whose fall SysTick counted at fall, into times (ticks since the fall), until the rules of
+// chipsharp_uart_control.h end it; how many. The runtime's interrupts are masked.
+static u8 capture(u32 pin_mask, u32 fall, chipsharp_u32 *times)
+{
+    u8 count = 1;
+    u32 level = 0; // the line after the last edge: low after the fall
+    u32 shortest = TICKS_MASK;
+    u32 limit = SLOWEST_CHARACTER;
+    times[0] = 0;
+    for (;;)
+    {
+        u32 t = (TICKS() - fall) & TICKS_MASK;
+        u32 high = REG(SIO_GPIO_IN) & pin_mask;
+        if (high != level)
+        {
+            u32 between = t - times[count - 1];
+            u32 w = between < shortest ? between : shortest;
+            if (chipsharp_uart_past(t, w))
+            {
+                return count;
+            }
+
+            times[count++] = t;
+            level = high;
+            shortest = w;
+            if (count == CHIPSHARP_UART_EDGES || chipsharp_uart_last(t, w))
+            {
+                return count;
+            }
+
+            limit = 19u * w / 2u < SLOWEST_CHARACTER ? 19u * w / 2u : SLOWEST_CHARACTER;
+        }
+        else if (t >= limit)
+        {
+            return count;
+        }
+    }
+}
+
+chipsharp_i32 ChipSharp_Runtime_UartDetectBaud(chipsharp_i32 port, chipsharp_i32 timeout)
+{
+    struct port *state = open_port(port);
+    if (timeout <= 0)
+    {
+        return 0;
+    }
+
+    u32 base = RP2350_UART_BASE(port);
+    u32 pin_mask = 1u << state->rx;
+    u32 begun = rp2350_timer_low();
+    while ((REG(base + UART_FR) & UART_FR_BUSY) != 0)
+    {
+    }
+
+    u32 csr = ARMV7M_SYST_CSR;
+    u32 rvr = ARMV7M_SYST_RVR;
+    ARMV7M_SYST_RVR = TICKS_MASK;
+    ARMV7M_SYST_CVR = 0;
+    ARMV7M_SYST_CSR = SYST_ON;
+    chipsharp_i32 found = 0;
+    for (;;)
+    {
+        // the line idle (high), then its fall: the count read just before the look that saw it low, and the one before
+        while ((REG(SIO_GPIO_IN) & pin_mask) == 0)
+        {
+            if (rp2350_timer_low() - begun >= (u32)timeout)
+            {
+                goto done;
+            }
+        }
+
+        u32 mask;
+        u32 before = TICKS();
+        u32 fall;
+        for (;;)
+        {
+            mask = armv7m_mask();
+            fall = TICKS();
+            if ((REG(SIO_GPIO_IN) & pin_mask) == 0)
+            {
+                break;
+            }
+
+            armv7m_unmask(mask);
+            if (rp2350_timer_low() - begun >= (u32)timeout)
+            {
+                goto done;
+            }
+
+            before = fall;
+        }
+
+        chipsharp_u32 times[CHIPSHARP_UART_EDGES];
+        u8 count = capture(pin_mask, fall, times);
+        chipsharp_u32 span;
+        u8 bits = chipsharp_uart_bits(times, count, &span);
+        u32 look = (fall - before) & TICKS_MASK;
+        if (bits != 0 && 4u * look * bits <= span)
+        {
+            // the port at once at that bit time, through a reset (which drops what the UART had of the character)
+            u32 divisor = 8u * span / bits + 1u;
+            if ((divisor >> 7) >= 1u && (divisor >> 7) <= 0xffffu)
+            {
+                rp2350_reset(RESET_UART0 << port);
+                REG(base + UART_IBRD) = divisor >> 7;
+                REG(base + UART_FBRD) = (divisor & 0x7fu) >> 1;
+                REG(base + UART_LCR_H) = UART_LCR_H_8_BITS | UART_LCR_H_FIFO_ENABLE; // also latches the divisors
+                REG(base + UART_CR) = UART_CR_ENABLE;
+                REG(base + UART_IMSC) = UART_RECEIVE_INTERRUPTS;
+                state->head = 0;
+                state->tail = 0;
+            }
+
+            armv7m_unmask(mask);
+            found = chipsharp_uart_standard(chipsharp_uart_baud(span, bits, TICKS_HZ));
+            break;
+        }
+
+        armv7m_unmask(mask);
+    }
+
+done:
+    ARMV7M_SYST_CSR = csr;
+    ARMV7M_SYST_RVR = rvr;
+    return found;
+}
+#endif

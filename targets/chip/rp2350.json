@@ -112,6 +112,7 @@
     "console": true,      // Console.Write and Console.WriteLine go to UART0 (GPIO 0, 115200 baud), or the USB port
     "consoleInput": true, // Console.Read and Console.ReadLine read UART0 (GPIO 1, 115200 baud), or the USB port
     "uart": 2,            // serial ports for Uart: UART0 (also the console's) and UART1
+    "uartControl": true,  // Uart.Close and Uart.DetectBaud (the edges timed on SysTick: rp2350_uart.c)
     "adc": 4,             // analog inputs for Adc: GPIO 26-29 (the RP2350A's; datasheet 12.4.2.1, Table 1171)
     "adcTemperature": true, // and the temperature sensor, the ADC's input 4 (12.4.6)
     // PWM outputs: on GPIO 0-29, 8 slices of 2 (GPIO n and n + 16 are the same output); the chip's slices 8-11 reach
