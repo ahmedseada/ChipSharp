@@ -84,6 +84,24 @@ watches the control, mode and data registers and writes each change of a channel
 1.650000 2048`, `dac 4 off`), as VREF+ (3.3 V) * step / 4096. The buffer's limits (0.2 V to VREF+ - 0.2 V), its wake-up
 and settling, the triggers, waves, DMA and sample-and-hold are not modelled.
 
+## Signals on pins
+
+For the [pulse counters](pulse-counter.md), chipsim, `tools/rp2040-sim/run.mjs` and `tools/rp2350-sim/run.mjs` drive
+signals on a chip's pins from outside (the RP2 harnesses take GPIO numbers: `--wave 20=100000`, `--loop 20,21=2000000`):
+
+| Option | What it does |
+|---|---|
+| `--wave GPIO16=100000` | A square wave on the pin, half high and half low, from the start (or `@10ms`, from a time on, a rising edge then). `0` stops it, the pin low. Up to 8 MHz |
+| `--loop GPIO16,GPIO17=2000000` | A part in a Padauk chip's calibration loop on a 2 MHz clock: each pass of 7 cycles drives the first pin high for 4 and low for 3 (a 285714 Hz signal), and reads the second pin 2 cycles after the rising edge. Each run of passes that saw it high is a line once it ends. `0` stops it |
+
+Their edges are not printed, and a program that has finished stops the run while a wave goes on. In the RP2
+harnesses a PIO state machine that waits for a pin's level rests until the pin changes, so a counter that waits for its
+next edge costs a run little. A `--loop` prints:
+
+```
+[     7.123 ms] loop: GPIO17 high in 16 passes
+```
+
 ## Pins in the simulator
 
 `--pin <pin>=<device>` puts a device on a pin, in both `tools/rp2040-sim/run.mjs` and `tools/rp2350-sim/run.mjs`

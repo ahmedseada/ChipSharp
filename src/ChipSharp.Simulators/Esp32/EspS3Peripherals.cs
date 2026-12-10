@@ -26,13 +26,13 @@ namespace ChipSharp.Simulators.Esp32;
 internal sealed class EspS3Peripherals
 {
     private const uint Uart1Base = 0x6001_0000, Uart2Base = 0x6002_E000, LedcBase = 0x6001_9000, I2c0Base = 0x6001_3000,
-        I2c1Base = 0x6002_7000, Spi2Base = 0x6002_4000, Spi3Base = 0x6002_5000, SensBase = 0x6000_8800;
+        I2c1Base = 0x6002_7000, Spi2Base = 0x6002_4000, Spi3Base = 0x6002_5000, SensBase = 0x6000_8800, PcntBase = 0x6001_7000;
     private const uint ClkEn0 = 0x600C_0018, ClkEn1 = 0x600C_001C, RstEn0 = 0x600C_0020, RstEn1 = 0x600C_0024;
     private const uint LedcConf = 0xD0;
 
     // SYSTEM_PERIP_CLK_EN0's (and RST_EN0's) bits, and CLK_EN1's UART2 (system_reg.h)
     private const uint Uart1Bit = 1 << 5, Spi2Bit = 1 << 6, I2c0Bit = 1 << 7, LedcBit = 1 << 11, Spi3Bit = 1 << 16,
-        I2c1Bit = 1 << 18, Uart2Bit = 1 << 9;
+        I2c1Bit = 1 << 18, Uart2Bit = 1 << 9, PcntBit = 1 << 10;
 
     // The GPIO matrix's signals (soc/esp32s3 gpio_sig_map.h)
     private const int LedcSignal0 = 73, Uart1Signal = 15, Uart2Signal = 18, Spi2Clock = 101, Spi2Miso = 102, Spi2Mosi = 103,
@@ -86,6 +86,13 @@ internal sealed class EspS3Peripherals
             new Esp32c5Spi(chip, new SpiBus("SPI1", chip.Print), SpiSourceHertz, () => gpio.InputPin(Spi3Miso) >= 0),
         ];
         Analog = new AnalogInputs(EspS3Adc.Pins, EspS3Adc.ReferenceVolts, 4096);
+        Pcnt = new EspPcnt(chip, EspPcntLayout.Esp32s3, gpio.InputPin,
+            pin => ((gpio.Ports[pin >> 3].Levels >> (pin & 7)) & 1) != 0, apbHertz)
+        {
+            Changed = replan,
+            ClockOn = () => (_clock0 & PcntBit) != 0,
+        };
+        chip.PinLevelChanged += (port, bit, high) => Pcnt.Edge(port.FirstGpio!.Value + bit, high);
         _analogI2c = new EspS3AnalogI2c(chip);
         _adc = new EspS3Adc(chip, Analog, _analogI2c);
     }
@@ -100,6 +107,9 @@ internal sealed class EspS3Peripherals
     public IReadOnlyList<SpiBus> SpiBuses => [.. _spi.Select(controller => controller.Bus)];
 
     public AnalogInputs Analog { get; }
+
+    /// <summary>The pulse counter (PCNT, 0x6001_7000: its 4 units; SYSTEM_PERIP_CLK_EN0's and RST_EN0's bit 10).</summary>
+    public EspPcnt Pcnt { get; }
 
     /// <summary>An I2C controller's clock from its CLK_CONF: SCLK_SEL (bit 20) XTAL or RC_FAST, over SCLK_DIV_NUM (bits 0-7) + 1.</summary>
     private static double I2cSourceHertz(uint configuration) =>
@@ -179,6 +189,12 @@ internal sealed class EspS3Peripherals
         if (In(address, Spi3Base, 0x1000, out offset))
         {
             value = (_clock0 & Spi3Bit) != 0 ? _spi[1].Read(offset) : 0;
+            return true;
+        }
+
+        if (In(address, PcntBase, 0x1000, out offset))
+        {
+            value = (_clock0 & PcntBit) != 0 ? Pcnt.Read(offset) : 0;
             return true;
         }
 
@@ -290,6 +306,16 @@ internal sealed class EspS3Peripherals
             return true;
         }
 
+        if (In(address, PcntBase, 0x1000, out offset))
+        {
+            if ((_clock0 & PcntBit) != 0)
+            {
+                Pcnt.Write(offset, value);
+            }
+
+            return true;
+        }
+
         if (In(address, SensBase, 0x200, out offset) && EspS3Adc.Owns(offset))
         {
             _adc.Write(offset, value);
@@ -321,6 +347,11 @@ internal sealed class EspS3Peripherals
         if ((bits0 & LedcBit) != 0)
         {
             _ledc.Reset();
+        }
+
+        if ((bits0 & PcntBit) != 0)
+        {
+            Pcnt.Reset();
         }
 
         if ((bits0 & I2c0Bit) != 0)

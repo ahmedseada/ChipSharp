@@ -286,6 +286,21 @@ public static class HardwareContract
         Wait("Bit streams", "bitstream", "BitstreamWrite", $"{ChipRuntime}.BitstreamWrite", Void, ("pin", I32),
             ("data", HardwareType.Bytes), ("count", I32)) with { Interpreter = false },
 
+        // ChipSharp.Hardware.PulseCounter: a pin's rising edges counted in hardware (the ESP32s' PCNT, the RP2040's and
+        // RP2350's PIO); Measure and Gate wait; the native code's only (see Interpreter)
+        Call("Pulse counters", "pulseCounter", "PulseCounterOpen", $"{ChipRuntime}.PulseCounterOpen", Void, ("pin", I32))
+            with { Interpreter = false },
+        Call("Pulse counters", "pulseCounter", "PulseCounterRead", $"{ChipRuntime}.PulseCounterRead", U32, ("pin", I32))
+            with { Interpreter = false },
+        Call("Pulse counters", "pulseCounter", "PulseCounterClear", $"{ChipRuntime}.PulseCounterClear", Void, ("pin", I32))
+            with { Interpreter = false },
+        Wait("Pulse counters", "pulseCounter", "PulseCounterMeasure", $"{ChipRuntime}.PulseCounterMeasure", I32,
+            ("pin", I32), ("microseconds", I32)) with { Interpreter = false },
+        Wait("Pulse counters", "pulseCounter", "PulseCounterGate", $"{ChipRuntime}.PulseCounterGate", I32, ("pin", I32),
+            ("output", I32), ("periods", I32), ("timeout", I32)) with { Interpreter = false },
+        Call("Pulse counters", "pulseCounter", "PulseCounterClose", $"{ChipRuntime}.PulseCounterClose", Void, ("pin", I32))
+            with { Interpreter = false },
+
         // ChipSharp.Hardware.Wifi (ChipSharp.Library's ChipRuntime.Wifi...): Connect and Disconnect wait; the native
         // code's only (see Interpreter)
         Wait("Wi-Fi", "wifi", "WifiConnect", $"{ChipRuntime}.WifiConnect", I32, ("name", HardwareType.Bytes),

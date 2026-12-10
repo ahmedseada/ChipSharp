@@ -415,6 +415,36 @@ void ChipSharp_Runtime_BitstreamOpen(chipsharp_i32 pin, chipsharp_i32 zero_high,
 // for the reset time of BitstreamOpen (none at all for no bytes). A pin that is not open stops the program.
 void ChipSharp_Runtime_BitstreamWrite(chipsharp_i32 pin, const chipsharp_u8 *data, chipsharp_i32 count);
 
+// ---- Pulse counters: ChipSharp.Hardware.PulseCounter (pulseCounter) -------------------------------------------------
+//
+// The rising edges of a signal on a pin, counted by the chip's hardware while the program runs (the ESP32s' PCNT, the
+// RP2040's and RP2350's PIO), on the pins of the target's "pinFunctions" pulseCounter, as many at once as its
+// capability "pulseCounter" says. Only a chip that counts edges in hardware has these; a program that never uses
+// PulseCounter links none of it. Measure and Gate wait, so a handler never calls them. A pin that is not open, a pin
+// or number the chip cannot take, or no counter left stops the program with a message.
+
+// PulseCounter.Open: the pin an input (its pull as it was), its rising edges counted from 0 (again from 0 when it counts
+// already).
+void ChipSharp_Runtime_PulseCounterOpen(chipsharp_i32 pin) CHIPSHARP_REENTRANT;
+
+// PulseCounter.Read: the rising edges since Open or Clear, modulo 2^32; it does not wait.
+chipsharp_u32 ChipSharp_Runtime_PulseCounterRead(chipsharp_i32 pin) CHIPSHARP_REENTRANT;
+
+// PulseCounter.Clear: the count back to 0.
+void ChipSharp_Runtime_PulseCounterClear(chipsharp_i32 pin) CHIPSHARP_REENTRANT;
+
+// PulseCounter.Measure: waits microseconds (above 0) and returns the rising edges in exactly that time, the window timed
+// by the chip's own timer; Read's count goes on meanwhile.
+chipsharp_i32 ChipSharp_Runtime_PulseCounterMeasure(chipsharp_i32 pin, chipsharp_i32 microseconds);
+
+// PulseCounter.Gate: makes output a plain output, low; waits for a falling edge of pin, drives output high, and low again
+// right after periods (above 0) more falling edges; 1 then. 0, output low, when pin had no edge for timeout microseconds
+// (above 0).
+chipsharp_i32 ChipSharp_Runtime_PulseCounterGate(chipsharp_i32 pin, chipsharp_i32 output, chipsharp_i32 periods, chipsharp_i32 timeout);
+
+// PulseCounter.Close: the pin's counter free again, the pin an input; nothing for a pin that does not count.
+void ChipSharp_Runtime_PulseCounterClose(chipsharp_i32 pin) CHIPSHARP_REENTRANT;
+
 // ---- Wi-Fi: ChipSharp.Hardware.Wifi (wifi) --------------------------------------------------------------------------
 //
 // The target's radio as a station: it joins a network (open, or with a password) and gets an IPv4 address from its

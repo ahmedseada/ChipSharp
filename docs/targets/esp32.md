@@ -119,6 +119,10 @@ Pwm.Output(4, 50);                                                     // the LE
 - **Analog outputs**: the two 8-bit DACs, `Dac` on GPIO 25 (DAC1) and 26 (DAC2), 3.3 V * step / 255. `Output` starts at
   0 V, a new step is one register write, `Stop` holds 0 V for 10 microseconds before the DAC goes off (see
   [Analog outputs](../hardware/dac.md)). In chipsim only: Espressif's QEMU has no DAC model.
+- **Pulse counters**: the PCNT's 8 units, each a pin's rising edges, on any input through the GPIO matrix, up to about
+  10 MHz; the 16-bit counters made 32 bits by each call (call at least once every 32767 edges); `Measure` timed by
+  CCOUNT; `Gate` by a second unit that counts falling edges, polled with interrupts masked, in step with an 8 MHz
+  Padauk part's calibration loop in chipsim ([Pulse counters](../hardware/pulse-counter.md)).
 
 Sizes, from `chipsharp build -t esp32-devkitc` of short programs that use one peripheral each:
 

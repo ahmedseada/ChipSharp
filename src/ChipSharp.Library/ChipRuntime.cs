@@ -3,13 +3,13 @@ namespace ChipSharp.Library;
 /// <summary>
 /// The functions of a chip's runtime that the substitutes of ChipSharp.Hardware's buses (I2c.cs, Spi.cs), serial ports,
 /// analog inputs and PWM outputs (Uart.cs, Adc.cs, Pwm.cs), analog outputs (Dac.cs), of bit streams (Bitstream.cs), of
-/// Wi-Fi (Wifi.cs), of the console's port (ConsolePort.cs) and of the console's input (Console.cs) call. As for
-/// <see cref="Runtime"/>'s, in a program ChipSharp compiles a call to one of these methods is a call to the runtime
-/// function of the same name, e.g. <c>ChipSharp.Runtime.I2cWrite</c>, and the method's own body is left out. Unlike
-/// those, only a target that has the hardware has them (the RP2040's rp2040_i2c.c, rp2040_spi.c, rp2040_uart.c,
-/// rp2040_adc.c, rp2040_pwm.c and rp2040_bitstream.c; the ATmega328P's atmega328p_i2c.c, ...; the ESP32's esp32_adc.c
-/// for its DACs; the PC's chipsharp_wifi.c), and <c>chipsharp check</c> refuses them on any other target; on .NET they
-/// throw, as ChipSharp.Hardware does.
+/// pulse counters (PulseCounter.cs), of Wi-Fi (Wifi.cs), of the console's port (ConsolePort.cs) and of the console's
+/// input (Console.cs) call. As for <see cref="Runtime"/>'s, in a program ChipSharp compiles a call to one of these
+/// methods is a call to the runtime function of the same name, e.g. <c>ChipSharp.Runtime.I2cWrite</c>, and the method's
+/// own body is left out. Unlike those, only a target that has the hardware has them (the RP2040's rp2040_i2c.c,
+/// rp2040_spi.c, rp2040_uart.c, rp2040_adc.c, rp2040_pwm.c and rp2040_bitstream.c; the ATmega328P's atmega328p_i2c.c,
+/// ...; the ESP32's esp32_adc.c for its DACs; the PC's chipsharp_wifi.c), and <c>chipsharp check</c> refuses them on any
+/// other target; on .NET they throw, as ChipSharp.Hardware does.
 /// </summary>
 /// <remarks>
 /// A span arrives as a reference to its first byte and its number of bytes (an empty one as a reference to a local
@@ -143,6 +143,27 @@ internal static class ChipRuntime
     /// first, and returns once the line has been low for the reset time after the last.
     /// </summary>
     public static void BitstreamWrite(int pin, in byte data, int count) => throw ChipOnly("Bitstream.Write");
+
+    /// <summary>PulseCounter.Open: a pin an input, its rising edges counted from 0.</summary>
+    public static void PulseCounterOpen(int pin) => throw ChipOnly("PulseCounter.Open");
+
+    /// <summary>PulseCounter.Read: the rising edges counted since Open or Clear, as a uint.</summary>
+    public static uint PulseCounterRead(int pin) => throw ChipOnly("PulseCounter.Read");
+
+    /// <summary>PulseCounter.Clear: the count back to 0.</summary>
+    public static void PulseCounterClear(int pin) => throw ChipOnly("PulseCounter.Clear");
+
+    /// <summary>PulseCounter.Measure: the rising edges in exactly <paramref name="microseconds"/>, which it waits.</summary>
+    public static int PulseCounterMeasure(int pin, int microseconds) => throw ChipOnly("PulseCounter.Measure");
+
+    /// <summary>
+    /// PulseCounter.Gate: <paramref name="output"/> high from a falling edge of <paramref name="pin"/> until
+    /// <paramref name="periods"/> more; false when the signal stops for <paramref name="timeout"/> microseconds.
+    /// </summary>
+    public static bool PulseCounterGate(int pin, int output, int periods, int timeout) => throw ChipOnly("PulseCounter.Gate");
+
+    /// <summary>PulseCounter.Close: the pin's counter free again.</summary>
+    public static void PulseCounterClose(int pin) => throw ChipOnly("PulseCounter.Close");
 
     /// <summary>
     /// Wifi.Connect: joins the network whose name is the <paramref name="nameCount"/> bytes of UTF-8 from

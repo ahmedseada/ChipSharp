@@ -13,10 +13,13 @@
 //   - the pins change when an instruction drives them (OUT, SET, MOV, side-set), and the GPIOs see it in that cycle
 //
 // A state machine that waits for its TX FIFO with nothing in it (an OUT with autopull, or a PULL, stalled) does nothing
-// until the program writes it, so run.mjs runs the PIOs cycle by cycle only while one has something to do (busy()), and
-// ticks the clock in one step otherwise, so that a program with no PIO, or a PIO at rest, runs as fast as before.
+// until the program writes it, and one whose WAIT waits for a pin's level the pin does not have does nothing until the
+// pin changes (rp2040js's setInputValue then completes the WAIT itself, in that moment: a pulse counter's state machine,
+// waiting for its pin's next edge); so run.mjs runs the PIOs cycle by cycle only while one has something to do (busy()),
+// and ticks the clock in one step otherwise, so that a program with no PIO, or a PIO at rest, runs as fast as before.
 
-const WAIT_TX_FIFO = 3; // rp2040js's WaitType.txFIFO: a PULL stalled
+const WAIT_PIN = 1; // rp2040js's WaitType.Pin: a WAIT on a pin or a GPIO stalled
+const WAIT_TX_FIFO = 3; // WaitType.txFIFO: a PULL stalled
 const WAIT_OUT = 5; // WaitType.Out: an OUT with autopull stalled
 
 export function createPio(mcu) {
@@ -95,8 +98,10 @@ export function createPio(mcu) {
 
       for (const state of machines) {
         const { machine } = state;
-        if (machine.enabled && !(machine.waiting && (machine.waitType === WAIT_OUT || machine.waitType === WAIT_TX_FIFO)
-          && machine.txFIFO.empty && state.delay === 0 && state.stalled !== null)) {
+        const resting = machine.waiting && state.delay === 0 && state.stalled !== null
+          && (((machine.waitType === WAIT_OUT || machine.waitType === WAIT_TX_FIFO) && machine.txFIFO.empty)
+            || (machine.waitType === WAIT_PIN && mcu.gpio[machine.waitIndex]?.inputValue !== machine.waitPolarity));
+        if (machine.enabled && !resting) {
           return true;
         }
       }

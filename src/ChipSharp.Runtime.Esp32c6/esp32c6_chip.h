@@ -310,4 +310,18 @@ void chipsharp_c6_wake(volatile unsigned int *woken);
 #define esp_sleep chipsharp_c6_sleep
 #define esp_wake chipsharp_c6_wake
 
+// Pulse counters (espressif_pulse_counter.h, which espressif_pwm.c compiles where this is defined): the PCNT's 4 units
+// (TRM v1.2, chapter 31; 0x60012000), unit u's channel 0 the GPIO matrix's signal PCNT_SIG_CH0_IN<u>, 101 + 4u
+// (gpio_sig_map.h), the matrix's constant low input 0x3c (ESP-IDF's GPIO_MATRIX_CONST_ZERO_INPUT), its clock and reset
+// PCR_PCNT_CONF's CLK_EN and RST_EN (ESP-IDF's pcnt_ll_enable_bus_clock and pcnt_ll_reset_register for the C6)
+#define ESP_PCNT_UNITS 4
+#define ESP_PCNT_SIGNAL0 101u
+#define ESP_PCNT_INPUT_LOW 0x3cu
+
+static inline void esp_pcnt_clock(void)
+{
+    PCR_PCNT_CONF = PCR_PCNT_CONF_PCNT_CLK_EN_MASK | PCR_PCNT_CONF_PCNT_RST_EN_MASK;
+    PCR_PCNT_CONF = PCR_PCNT_CONF_PCNT_CLK_EN_MASK;
+}
+
 #endif

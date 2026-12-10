@@ -145,6 +145,9 @@ depends on APB or the CPU's clock. None of it uses the PLL, the radio or a ROM f
   that never ran never overflows). A new duty takes effect at the next period (`DUTY_START` and `PARA_UP`, after a fade
   of one step in `CONF1`, as ESP-IDF's `ledc_set_duty`). `Pwm.Stop` turns the channel's signal off at its next period and
   leaves the timer running, as `ledc_stop` does.
+- **PulseCounter**: the PCNT's 4 units, each a pin's rising edges, on any of the board's pins through the GPIO matrix,
+  up to about 10 MHz; `Measure` timed by SYSTIMER; `Gate` by a second unit that counts falling edges, polled with
+  interrupts masked (`espressif_pulse_counter.h`, shared with the C6: [Pulse counters](../hardware/pulse-counter.md)).
 - **What is not linked**: a program links a peripheral's code only when it uses it. One thing every S3 program has: the
   core's interrupt 12 is named by the dispatch, so its handler is a stub that calls through a pointer `Uart.Open` sets
   (as the ESP32's interrupt 13), 16 bytes of image; with `Console.Read`, the console's look at whether `Uart` has port 0

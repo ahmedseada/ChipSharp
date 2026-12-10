@@ -17,6 +17,8 @@
 //                                              [--adc <pin|temp>=<volts>V|<celsius>C|<reading>[@<...>ms]]...
 //                                              [--i2c <bus>:<address>=<device>]... [--spi <bus>=<device>[@<pin>]]...
 //                                              [--pin <pin>=<device>]...
+//                                              [--wave <pin>=<hertz>[@<simulated milliseconds>ms]]...
+//                                              [--loop <pin>,<pin>=<hertz>[@<simulated milliseconds>ms]]...
 //                                              [--profile <file> [--profile-from <address>] [--profile-waits <file>]]
 //                                              [the USB console's options, below]
 //
@@ -45,6 +47,13 @@
 // WS2812B LEDs whose DIN is GPIO 16 (ws2812-classic: earlier WS2812Bs; sk6812rgbw: RGBW ones), which a program drives
 // with ChipSharp.Hardware's Bitstream on PIO (devices/ws2812-pin.mjs: the colours of each frame, and any bit outside
 // the datasheets' times). The pin's highs and lows go to the device instead of being printed.
+//
+// --wave 16=286000 drives a square wave on a pin, half high and half low, from the start (or @10ms, from a time on); 0
+// stops it, the pin low. --loop 16,17=2000000 runs a part on two pins as a Padauk chip runs its calibration loop on a
+// 2 MHz clock: each pass of 7 cycles drives GPIO 16 high for 4 and low for 3, and reads GPIO 17 2 cycles after the
+// rising edge; each run of passes that saw it high is printed once it ends ("loop: GPIO17 high in 16 passes"). They
+// are what a program's pulse counters count (ChipSharp.Hardware.PulseCounter; devices/pin-waves.mjs), and their edges
+// are not printed.
 //
 // PIO: rp2040js runs PIO's state machines outside the simulated time and without their clock dividers; this script runs
 // them itself, cycle by cycle of clk_sys, on rp2040js's own state machines (pio.mjs says how).
@@ -132,6 +141,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { ConsoleLogger, GPIOPinState, LogLevel, RP2040 } from 'rp2040js';
 import { attachBuses, parseBusOption, USAGE as BUS_USAGE } from './devices/buses.mjs';
 import { parsePinOption, PIN_USAGE, Ws2812PinChain } from './devices/ws2812-pin.mjs';
+import { onlySignals, parseLoopOption, parseWaveOption, startWaves, WAVE_USAGE } from './devices/pin-waves.mjs';
 import { createPio } from './pio.mjs';
 import { createProfile, parseProfileOption, PROFILE_OPTIONS } from './profile.mjs';
 import { parseUsbOption, UsbHost, USB_OPTIONS, USB_USAGE, usbOptions } from './usb-host.mjs';
@@ -157,7 +167,7 @@ const PIN_STATES = {
 function usage(message) {
   console.error(`run.mjs: ${message}`);
   console.error('Usage: node run.mjs <image.uf2> [--ms <simulated milliseconds>] [--uart0 <output file>] ' +
-    `[--input <pin>=<high|low>[@<milliseconds>ms]]... ${BUS_USAGE} ${PIN_USAGE} ` +
+    `[--input <pin>=<high|low>[@<milliseconds>ms]]... ${BUS_USAGE} ${PIN_USAGE} ${WAVE_USAGE} ` +
     '[--send <uart>=<text>[@<milliseconds>ms]]... [--send-file <uart>=<file>[@<milliseconds>ms]]... [--flash-file <file>] [--adc <pin|temp>=<volts>V|<celsius>C|<reading>[@<milliseconds>ms]]... ' +
     USB_USAGE);
   process.exit(2);
@@ -170,7 +180,8 @@ function fail(message) {
 
 function parseArguments(args) {
   const options = {
-    image: null, ms: 1000, uart0: null, flashFile: null, inputs: [], buses: [], sends: [], adc: [], pins: [], profile: null,
+    image: null, ms: 1000, uart0: null, flashFile: null, inputs: [], buses: [], sends: [], adc: [], pins: [], waves: [],
+    loops: [], profile: null,
     profileFrom: null, profileWaits: null, usb: usbOptions(),
   };
   for (let i = 0; i < args.length; i++) {
@@ -228,6 +239,14 @@ function parseArguments(args) {
       }
 
       options.pins.push(device);
+    } else if (arg === '--wave' || arg === '--loop') {
+      // a signal driven on pins (devices/pin-waves.mjs)
+      const signal = arg === '--wave' ? parseWaveOption(args[++i], 30) : parseLoopOption(args[++i], 30);
+      if (signal.error !== undefined) {
+        usage(signal.error);
+      }
+
+      (arg === '--wave' ? options.waves : options.loops).push(signal);
     } else if (arg.startsWith('--')) {
       usage(`unknown option '${arg}'.`);
     } else if (options.image === null) {
@@ -709,6 +728,13 @@ for (const { pin, high, at } of options.inputs) {
 
 startSerialAnalog(options);
 
+// the waves and loops on pins (--wave, --loop): their pins driven as an --input drives them, their edges not printed
+startWaves({ now: () => clock.nanos, alarm: (callback) => clock.createAlarm(callback) }, options.waves, options.loops,
+  (pin, high) => {
+    driven.add(pin);
+    mcu.gpio[pin].setInputValue(high);
+  }, (pin) => mcu.gpio[pin].value === GPIOPinState.High, (text) => console.log(`${milliseconds(clock.nanos)} ${text}`));
+
 // the boot ROM's part: boot2 copied to the top of RAM and run from there, as if called with lr = 0
 mcu.sram.set(boot2, BOOT2_RAM_ADDRESS - 0x20000000);
 core.SP = ROM_STACK_TOP;
@@ -746,7 +772,7 @@ while (clock.nanos < end) {
       clock.tick(cycleNanos);
     } while (clock.nanos < until && core.waiting && pio.busy());
   } else if (core.waiting) {
-    if (clock.nextAlarm === null) {
+    if (clock.nextAlarm === null || onlySignals(clock)) {
       if (core.IPSR === 0) {
         reason = 'the program has finished: the core sleeps and nothing is scheduled to wake it';
       } else {

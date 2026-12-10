@@ -300,3 +300,9 @@ void ChipSharp_Runtime_PwmPulse(chipsharp_i32 pin, chipsharp_i32 microseconds)
 
     level(pin, (unsigned int)(((unsigned long long)(unsigned int)microseconds * hertz * full + 500000ull) / 1000000ull));
 }
+
+// The pulse counters (PulseCounter, on the PCNT), in this file's object, on a chip whose header has them (the S3, the
+// C6): espressif_pulse_counter.h says why.
+#ifdef ESP_PCNT_UNITS
+#include "espressif_pulse_counter.h"
+#endif
