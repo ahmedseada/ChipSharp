@@ -159,15 +159,22 @@ public sealed class EsptoolBoardTests : IDisposable
     }
 
     [Fact]
-    public void A_board_file_that_names_only_its_buttons_keeps_its_chips_ports()
+    public void A_board_file_that_names_only_its_buttons_keeps_its_chips_ports_and_a_board_without_BOOT_names_the_chips_pin()
     {
-        var target = new TargetLoader(TargetFiles.WithShipped(Path.Combine(_scratch, "targets"),
-            ("my-s3", """{ "inherits": "esp32s3-devkitc", "esptool": { "buttons": { "boot": "IO0", "reset": "RESET" } } }""")))
-            .Load("my-s3");
+        var targets = new TargetLoader(TargetFiles.WithShipped(Path.Combine(_scratch, "targets"),
+            ("my-s3", """{ "inherits": "esp32s3-devkitc", "esptool": { "buttons": { "boot": "IO0", "reset": "RESET" } } }"""),
+            ("bare-c3", """{ "inherits": "esp32c3-supermini", "esptool": { "buttons": { "boot": null } } }"""),
+            ("bare-c5", """{ "inherits": "esp32c5-devkitc", "esptool": { "buttons": { "boot": null } } }""")));
 
-        var board = EspBoard.For(target);
+        var board = EspBoard.For(targets.Load("my-s3"));
 
         Assert.Equal(EspBoard.Esp32s3 with { BootButton = "IO0", ResetButton = "RESET" }, board);
         Assert.Equal("hold the IO0 button, press and release RESET, then release IO0", board.DownloadMode);
+
+        // the download mode's pin is the chip's: GPIO 9 on the C3, 28 on the C5 (0 on the ESP32, the S3 and the ESP8266)
+        Assert.Equal("wire GPIO 9 to GND, press and release RST, then take the wire off", EspBoard.For(targets.Load("bare-c3")).DownloadMode);
+        Assert.Equal("wire GPIO 28 to GND, press and release RESET, then take the wire off",
+            EspBoard.For(targets.Load("bare-c5")).DownloadMode);
+        Assert.DoesNotContain("hold", EspBoard.For(targets.Load("bare-c3")).PlugIn, StringComparison.Ordinal);
     }
 }

@@ -19,12 +19,18 @@ namespace ChipSharp.Flasher.Esptool;
 /// <param name="ResetButton">The button that resets the chip, as the board labels it: RESET, EN, RST.</param>
 /// <param name="BootButton">
 /// The button that holds GPIO 0 (or the chip's other boot pin) low, as the board labels it: BOOT, IO0; null on a board
-/// that has none (the D1 Mini), where a wire from <paramref name="BootPin"/> to GND does it.
+/// that has none (the D1 Mini), where a wire from <see cref="BootPin"/> to GND does it.
 /// </param>
-/// <param name="BootPin">The pin the download mode needs low at reset, for a board without a boot button: "GPIO 0 (D3)".</param>
+/// <param name="BootGpio">The chip's pin the download mode needs low at reset: GPIO 0 (the ESP32's, the S3's, the ESP8266's), 9 (the C3's, the C6's), 28 (the C5's).</param>
+/// <param name="BootLabel">What the board prints by that pin, when it labels it: the D1 Mini's "D3"; else null.</param>
 public sealed record EspBoard(string Chip, string Board, IReadOnlyList<(string Name, (int Vendor, int Product)[] Ids)> Kinds,
-    string PlugIn, string ResetButton, string? BootButton = "BOOT", string BootPin = "GPIO 0")
+    string PlugIn, string ResetButton, string? BootButton = "BOOT", int BootGpio = 0, string? BootLabel = null)
 {
+    /// <summary>The pin the download mode needs low at reset, as messages name it: "GPIO 0 (D3)", "GPIO 9".</summary>
+    public string BootPin => BootLabel is { } label
+        ? string.Create(CultureInfo.InvariantCulture, $"GPIO {BootGpio} ({label})")
+        : string.Create(CultureInfo.InvariantCulture, $"GPIO {BootGpio}");
+
     /// <summary>A port kind of a board file's "esptool.ports": the chip's own USB Serial/JTAG.</summary>
     public const string UsbKind = "usb";
 
@@ -45,7 +51,7 @@ public sealed record EspBoard(string Chip, string Board, IReadOnlyList<(string N
         [("USB Serial/JTAG", UsbSerialJtag), ("USB-to-UART bridge", Bridges)],
         "Plug the board in by USB: either USB-C port of the ESP32-C5-DevKitC-1 works, the one marked \"USB\" (the chip's " +
         "own USB Serial/JTAG) or the one marked \"UART\" (a USB-to-UART bridge, which needs its driver: Silicon Labs' " +
-        "CP210x)", "RESET");
+        "CP210x)", "RESET", BootGpio: 28);
 
     /// <summary>
     /// The ESP32-DevKitC: the ESP32 has no USB of its own, so the board's one USB port is its USB-to-UART bridge on UART0,
@@ -75,7 +81,7 @@ public sealed record EspBoard(string Chip, string Board, IReadOnlyList<(string N
     public static EspBoard Esp8266 { get; } = new("esp8266", "D1 Mini",
         [("USB-to-UART bridge", Bridges)],
         "Plug the board in by its USB port (the D1 Mini's CH340 bridge, which needs WCH's CH340 driver on older Windows)",
-        "RST", BootButton: null, BootPin: "GPIO 0 (D3)");
+        "RST", BootButton: null, BootLabel: "D3");
 
     /// <summary>
     /// The ESP32-C6 SuperMini: one USB-C port, the chip's own USB Serial/JTAG (GPIO12 and GPIO13), and no USB-to-UART bridge
@@ -85,7 +91,7 @@ public sealed record EspBoard(string Chip, string Board, IReadOnlyList<(string N
     public static EspBoard Esp32c6 { get; } = new("esp32c6", "ESP32-C6 SuperMini",
         [("USB Serial/JTAG", UsbSerialJtag)],
         "Plug the board in by its USB-C port (the ESP32-C6's own USB Serial/JTAG, which needs no driver); if it does not show " +
-        "up, hold BOOT while you plug it in, which starts the ROM's download mode", "RST");
+        "up, hold BOOT while you plug it in, which starts the ROM's download mode", "RST", BootGpio: 9);
 
     /// <summary>
     /// The ESP32-C3 SuperMini: one USB-C port, the chip's own USB Serial/JTAG (GPIO18 and GPIO19), and no USB-to-UART bridge
@@ -95,7 +101,7 @@ public sealed record EspBoard(string Chip, string Board, IReadOnlyList<(string N
     public static EspBoard Esp32c3 { get; } = new("esp32c3", "ESP32-C3 SuperMini",
         [("USB Serial/JTAG", UsbSerialJtag)],
         "Plug the board in by its USB-C port (the ESP32-C3's own USB Serial/JTAG, which needs no driver); if it does not show " +
-        "up, hold BOOT while you plug it in, which starts the ROM's download mode", "RST");
+        "up, hold BOOT while you plug it in, which starts the ROM's download mode", "RST", BootGpio: 9);
 
     public static IReadOnlyList<EspBoard> All { get; } = [Esp32c5, Esp32, Esp32s3, Esp8266, Esp32c6, Esp32c3];
 
@@ -146,13 +152,13 @@ public sealed record EspBoard(string Chip, string Board, IReadOnlyList<(string N
         };
         var reset = Text(buttons?["reset"], "buttons.reset") ?? devkit.ResetButton;
         var boot = buttons is not null && buttons.ContainsKey("boot") ? Text(buttons["boot"], "buttons.boot") : devkit.BootButton;
-        var bootPin = target.Settings["pinNames"] is JsonArray { Count: > 0 } labels && labels[0] is JsonValue first
-            && first.TryGetValue(out string? label) && label.Length > 0
-                ? $"GPIO 0 ({label})"
-                : devkit.BootPin;
+        var bootLabel = target.Settings["pinNames"] is JsonArray labels && devkit.BootGpio < labels.Count
+            && labels[devkit.BootGpio] is JsonValue printed && printed.TryGetValue(out string? label) && label.Length > 0
+                ? label
+                : devkit.BootLabel;
         if (esptool["ports"] is not { } portsNode)
         {
-            return devkit with { ResetButton = reset, BootButton = boot, BootPin = bootPin };
+            return devkit with { ResetButton = reset, BootButton = boot, BootLabel = bootLabel };
         }
 
         const string Shape = "\"esptool.ports\" must list the board's USB ports, the one to take first first, each " +
@@ -194,7 +200,7 @@ public sealed record EspBoard(string Chip, string Board, IReadOnlyList<(string N
         return new EspBoard(chip, board, [.. ports.Select(port => port.Kind == UsbKind
                 ? ("USB Serial/JTAG", UsbSerialJtag)
                 : ("USB-to-UART bridge", Bridges))],
-            plugIn, reset, boot, bootPin);
+            plugIn, reset, boot, devkit.BootGpio, bootLabel);
     }
 
     /// <summary>
