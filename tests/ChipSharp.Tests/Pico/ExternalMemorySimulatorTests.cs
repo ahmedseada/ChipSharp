@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using ChipSharp.Abstractions;
@@ -67,6 +68,46 @@ public sealed partial class ExternalMemorySimulatorTests : IDisposable
             After(run, "SPI0 23"));
     }
 
+    [SimulatorFact]
+    public async Task Aps6404_resets_reads_its_ID_and_keeps_every_transfer_within_its_page_and_tCEM_at_33_and_62_5_MHz()
+    {
+        var program = Build("""
+            using System;
+            using ChipSharp.Components;
+            using ChipSharp.Hardware;
+
+            Spi.Open(0, sck: 18, tx: 19, rx: 16, frequency: 33_000_000, mode: 0);
+            var ram = new Aps6404(bus: 0, cs: 17, frequency: 33_000_000);
+            var fast = new Aps6404(bus: 0, cs: 17, frequency: 62_500_000);
+            Console.WriteLine($"{ram.Open()} {ram.Id:X6} {ram.Size} {fast.Open()}");
+            """ + Fill.Replace("LENGTH", "600", StringComparison.Ordinal) + """
+            Console.WriteLine($"{ram.Write(0x7FFB00, data)} {ram.Read(0x7FFB00, back)} {back.SequenceEqual(data)}");
+            Console.WriteLine($"{ram.Read(0x7FFFFF, back.Slice(0, 2))} {ram.Write(-1, data.Slice(0, 1))}");
+
+            Spi.Open(0, sck: 18, tx: 19, rx: 16, frequency: 62_500_000, mode: 0);
+            back.Clear();
+            Console.WriteLine($"{fast.Read(0x7FFB00, back)} {back.SequenceEqual(data)} {fast.Write(0x10, data)} {fast.Read(0x10, back)} {back.SequenceEqual(data)}");
+            """, "Aps6404Sim");
+
+        var run = await Rp2040Simulator.RunAsync(program.Uf2, 300, "--spi", "0=aps6404@17");
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        Assert.Equal("True 0D5D40 8388608 True\r\nTrue True True\r\nFalse False\r\nTrue True True True True\r\n",
+            Encoding.UTF8.GetString(run.Uart0));
+        var lines = After(run, "SPI0 APS6404L");
+        Assert.Equal(["SPI0 APS6404L reset", "SPI0 APS6404L reset"], lines.Take(2));
+        Assert.DoesNotContain(lines, line => line.Contains("crossed", StringComparison.Ordinal)
+            || line.Contains("tCEM", StringComparison.Ordinal) || line.Contains("before the reset", StringComparison.Ordinal)
+            || line.Contains("not modelled", StringComparison.Ordinal) || line.Contains("above its", StringComparison.Ordinal));
+
+        // the summary: chip select low for less than tCEM, the processor's time per byte and the pin writes included
+        var summary = Assert.Single(lines, line => line.Contains("at most", StringComparison.Ordinal));
+        var longest = double.Parse(LowAtMost().Match(summary).Groups[1].Value, CultureInfo.InvariantCulture);
+        Assert.InRange(longest, 1.0, 7.0);
+        Assert.Contains(Lines(run), line => line.StartsWith("SPI0 mode 0, 31250000 Hz", StringComparison.Ordinal));
+        Assert.Contains(Lines(run), line => line.StartsWith("SPI0 mode 0, 62500000 Hz", StringComparison.Ordinal));
+    }
+
     private static List<string> Lines(SimulatorRun run) =>
         [.. run.Output.Split('\n').Select(line => TimedLine().Match(line.TrimEnd('\r'))).Where(m => m.Success).Select(m => m.Groups[1].Value)];
 
@@ -76,6 +117,9 @@ public sealed partial class ExternalMemorySimulatorTests : IDisposable
 
     [GeneratedRegex(@"^\[\s*[0-9.]+ ms\] (.+)$")]
     private static partial Regex TimedLine();
+
+    [GeneratedRegex(@"low ([0-9.]+) us at most")]
+    private static partial Regex LowAtMost();
 
     private PicoProgram Build(string source, string name) =>
         PicoBuild.Build(source, name, _scratch, NoHeap, [PicoBuild.ComponentsAssembly]);

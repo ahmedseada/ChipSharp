@@ -1,17 +1,27 @@
-// Memory chips on an SPI bus besides the W25Q flash (w25q.mjs): Microchip's 23-series serial SRAMs, as their
-// datasheets describe them. Each instruction is the bytes sent while its chip select is low: a read answers byte by
-// byte, and a write (and every other instruction) is carried out when chip select goes high (deselect):
+// Memory chips on an SPI bus besides the W25Q flash (w25q.mjs): Microchip's 23-series serial SRAMs and the APS6404L
+// SPI PSRAM, each as its datasheet describes it. Each instruction is the bytes sent while its chip select is low: a
+// read answers byte by byte, and a write (and every other instruction) is carried out when chip select goes high
+// (deselect):
 //
 //     23k640, 23k256, 23lc512, 23lc1024   SRAM, 8 KB to 128 KB (DS22100C, DS20005142C): READ 03h, WRITE 02h with a
 //                         16-bit address (24-bit on the 23LC1024), RDSR/RDMR 05h, WRSR/WRMR 01h; the mode in bits 7-6:
 //                         byte (00, how the 23K parts start: one byte a read or write), page (10, 32 bytes, wrapping),
 //                         sequential (01, how the 23LC parts start: on through the array, rolling over at its end)
+//     aps6404             PSRAM, 8 MB (APS6404L-3SQR rev. 2.3): Reset Enable 66h then Reset 99h, Read ID 9Fh (three
+//                         address bytes, then 0Dh, KGD 5Dh, EID 40h), Read 03h (up to 33 MHz), Fast Read 0Bh (a dummy
+//                         byte), Write 02h, 24-bit addresses; 1 KB pages, which a burst crosses (linear burst) but should
+//                         not, and chip select low for at most tCEM, 8 us, or the chip cannot refresh
 //
 // What each does is printed with the bus's name before it:
 //
 //     SPI0 23LC1024 mode sequential           a mode written
 //     SPI0 23LC1024 write 0x01ff00, 128 bytes a write
 //     SPI0 23K256 byte mode: a read or write of more than a byte takes the first only
+//     SPI0 APS6404L reset                     the reset (66h then 99h)
+//     SPI0 APS6404L read crossed a 1 KB page at 0x000400   (write too) a burst across a page
+//     SPI0 APS6404L chip select low 9.6 us (40 bytes at 33333333 Hz): longer than tCEM, 8 us
+//     SPI0 APS6404L read before the reset    a read or write before the power-up's reset
+//     SPI0 APS6404L 12 writes, 14 reads, chip select low 5.8 us at most   at the end of the run
 //     SPI0 ... instruction 9fh is not modelled
 //
 // A device is made with the simulation's clock ({ nanos }) and report, which prints a line of the bus's. The simulator
@@ -145,10 +155,139 @@ class Sram23 extends SpiMemory {
   }
 }
 
+// The APS6404L (ESP-PSRAM64H, LY68L6400) in SPI mode.
+const TCEM_NS = 8000;
+const PAGE = 1024;
+
+class Aps6404 extends SpiMemory {
+  constructor(clock, report) {
+    super('APS6404L', 8 << 20, clock, report);
+    this.resetEnabled = false;
+    this.ready = false; // the power-up's reset done
+    this.started = 0; // when this instruction's first byte came
+    this.hertz = 0;
+    this.writes = 0;
+    this.reads = 0;
+    this.longest = 0; // the longest chip select low, nanoseconds
+  }
+
+  transfer(value, mode, hertz) {
+    const index = this.bytes.length;
+    if (index === 0) {
+      this.started = this.clock.nanos;
+    }
+
+    if (mode !== 0) {
+      this.once(`SPI mode ${mode}: the chip takes mode 0`);
+    }
+
+    this.hertz = hertz ?? 0;
+    this.bytes.push(value & 0xff);
+    const instruction = this.bytes[0];
+    switch (instruction) {
+      case 0x9f:
+        return [0x0d, 0x5d, 0x40][index - 4] ?? (index >= 7 ? 0x00 : 0xff);
+      case 0x03:
+        if (this.hertz > 33e6) {
+          this.once(`Read (03h) at ${this.hertz} Hz, above its 33 MHz`);
+        }
+
+        return index >= 4 ? this.memory[(this.address() + index - 4) % this.size] : 0xff;
+      case 0x0b:
+        return index >= 5 ? this.memory[(this.address() + index - 5) % this.size] : 0xff;
+      default:
+        return 0xff;
+    }
+  }
+
+  deselect() {
+    const sent = this.take();
+    if (sent.length === 0) {
+      return;
+    }
+
+    // chip select's time low: what the simulation took, or the bits at the bus's clock, whichever is longer
+    const bus = this.hertz > 0 ? (sent.length * 8 * 1e9) / this.hertz : 0;
+    const low = Math.max(this.clock.nanos - this.started, bus);
+    this.longest = Math.max(this.longest, low);
+    if (low > TCEM_NS) {
+      this.report(`${this.name} chip select low ${(low / 1000).toFixed(1)} us (${sent.length} bytes at ${this.hertz} ` +
+        `Hz): longer than tCEM, 8 us`);
+    }
+
+    const instruction = sent[0];
+    const resetEnabled = this.resetEnabled;
+    this.resetEnabled = false;
+    switch (instruction) {
+      case 0x66:
+        this.resetEnabled = sent.length === 1;
+        break;
+      case 0x99:
+        if (sent.length === 1 && resetEnabled) {
+          this.ready = true;
+          this.report(`${this.name} reset`);
+        }
+
+        break;
+      case 0x9f:
+        break;
+      case 0x03:
+      case 0x0b: {
+        const header = instruction === 0x03 ? 4 : 5;
+        if (sent.length > header) {
+          this.reads++;
+          this.check('read', sent, header);
+        }
+
+        break;
+      }
+
+      case 0x02:
+        if (sent.length > 4) {
+          this.writes++;
+          this.check('write', sent, 4);
+          const address = this.address(sent);
+          for (let index = 4; index < sent.length; index++) {
+            this.memory[(address + index - 4) % this.size] = sent[index];
+          }
+        }
+
+        break;
+      default:
+        this.report(`${this.name} instruction ${hex(instruction)}h is not modelled`);
+    }
+  }
+
+  // A read or write before the reset, or across a page.
+  check(what, sent, header) {
+    if (!this.ready) {
+      this.once(`${what} before the reset`);
+    }
+
+    const first = this.address(sent);
+    const last = first + sent.length - header - 1;
+    if (Math.floor(first / PAGE) !== Math.floor(last / PAGE)) {
+      this.report(`${this.name} ${what} crossed a 1 KB page at 0x${hex((Math.floor(first / PAGE) + 1) * PAGE, 6)}`);
+    }
+  }
+
+  address(sent = this.bytes) {
+    return (sent[1] << 16) | (sent[2] << 8) | sent[3];
+  }
+
+  finish() {
+    if (this.writes + this.reads > 0) {
+      this.report(`${this.name} ${this.writes} writes, ${this.reads} reads, chip select low ` +
+        `${(this.longest / 1000).toFixed(1)} us at most`);
+    }
+  }
+}
+
 // Each device an --spi option names: what makes it, with the simulation's clock and report.
 const SRAMS = { '23k640': 8192, '23k256': 32768, '23lc512': 65536, '23lc1024': 131072 };
 
 export const SPI_MEMORIES = {
   ...Object.fromEntries(Object.entries(SRAMS).map(([name, size]) =>
     [name, (clock, report) => new Sram23(name.toUpperCase(), size, clock, report)])),
+  aps6404: (clock, report) => new Aps6404(clock, report),
 };
