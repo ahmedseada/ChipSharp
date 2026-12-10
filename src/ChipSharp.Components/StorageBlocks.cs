@@ -32,8 +32,8 @@ namespace ChipSharp.Components;
 /// nRF52840, 1 KB on the Blue Pill; a static field of 4 KB, so not for the AVRs nor the CH32V003, whose RAM is smaller):
 /// a block written is put in its unit, read into the buffer, and the unit is erased and written back when a block of
 /// another unit is written or <see cref="Flush"/> is called, then read back. FAT on flash has no wear levelling: for
-/// files written now and then. The volume is made on a PC (mkfs.fat) and written to the area by a program of the chip's,
-/// or by <see cref="Fat{TDevice}"/> itself where it can make one.
+/// files written now and then. <see cref="Fat{TDevice}.Format"/> makes an empty volume there (FAT12 up to 2 MB); one made
+/// on a PC (mkfs.fat) and written into the area mounts too.
 /// </para>
 /// <para>
 /// Nothing allocates and nothing stops the program: a block past the end or a span that is not 512 bytes make the methods

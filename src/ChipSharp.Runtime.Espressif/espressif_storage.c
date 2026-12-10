@@ -34,8 +34,8 @@
 // What runs meanwhile: the program's code and data are all in SRAM and nothing is mapped from the flash, so the code and
 // the interrupts go on while the ROM waits for the flash (a 4 KB sector's erase: 45 ms typical for a W25Q-class part,
 // 400 ms at most; a 256-byte page's write 0.4 ms); only the program, which waits in the call, is held up. But on a board
-// whose heap is in PSRAM (the heap's start in the data cache's window, ESP_PSRAM_WINDOW: the ESP32-S3 N16R8, the
-// ESP32-CAM), the PSRAM and the flash share the SPI lines: around each of the ROM's calls the interrupts are masked (a
+// whose heap is in PSRAM (one of the heap's regions in the data cache's window, ESP_PSRAM_WINDOW: the ESP32-S3 N16R8,
+// the ESP32-CAM), the PSRAM and the flash share the SPI lines: around each of the ROM's calls the interrupts are masked (a
 // handler could read an object) and the cache is stopped, then started again: the S3's data cache suspended (the ROM's
 // Cache_Suspend_DCache, then a wait for it to be idle, as ESP-IDF does; it keeps its lines, dirty ones too), the ESP32's
 // PRO CPU cache switched off once idle (DPORT's PRO_CACHE_CTRL, as ESP-IDF's spi_flash_disable_cache does; the APP CPU
@@ -95,19 +95,38 @@ static unsigned char looked;
 static unsigned char unlocked;
 
 #if ESP_STORAGE_CACHE
-// The heap's start, from the linker script; a program without a heap has none (0 here).
+// Where the heap's regions start, from the linker script: the first, and those "link.heap" lists after it (up to eight
+// in all); a program without a heap, or with fewer regions, has none of the others (0 here).
 extern char __chipsharp_heap_start[] __attribute__((weak));
+extern char __chipsharp_heap1_start[] __attribute__((weak));
+extern char __chipsharp_heap2_start[] __attribute__((weak));
+extern char __chipsharp_heap3_start[] __attribute__((weak));
+extern char __chipsharp_heap4_start[] __attribute__((weak));
+extern char __chipsharp_heap5_start[] __attribute__((weak));
+extern char __chipsharp_heap6_start[] __attribute__((weak));
+extern char __chipsharp_heap7_start[] __attribute__((weak));
 
 #define CACHE_STATE (*(volatile unsigned int *)ESP_CACHE_STATE)
 
 static unsigned int quiet_interrupts;
 static unsigned int quiet_autoload;
 
-// True when the heap is in PSRAM, behind the cache.
+// True when a region of the heap is in PSRAM, behind the cache: the ESP32-CAM's first (then SRAM1), the S3 N16R8's.
 static int heap_in_psram(void)
 {
-    unsigned int start = (unsigned int)__chipsharp_heap_start;
-    return start >= ESP_PSRAM_WINDOW && start < ESP_PSRAM_WINDOW_END;
+    const char *const starts[] = {__chipsharp_heap_start, __chipsharp_heap1_start, __chipsharp_heap2_start,
+        __chipsharp_heap3_start, __chipsharp_heap4_start, __chipsharp_heap5_start, __chipsharp_heap6_start,
+        __chipsharp_heap7_start};
+    for (unsigned int i = 0; i < sizeof starts / sizeof starts[0]; i++)
+    {
+        unsigned int start = (unsigned int)starts[i];
+        if (start >= ESP_PSRAM_WINDOW && start < ESP_PSRAM_WINDOW_END)
+        {
+            return 1;
+        }
+    }
+
+    return 0;
 }
 #endif
 

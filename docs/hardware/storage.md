@@ -109,8 +109,8 @@ the area starts at the first erase unit after the program.
 | `rp2350-zero`, `rp2350-zero-usb` (RP2350) | The same, to the end of the 4 MB | 4 MB less the program | 4096 | 1 | As the RP2040: interrupts off for each sector's erase and each page's write. The bootrom's flash functions, then its XIP setup function from boot RAM |
 | `esp32c3-supermini` (ESP32-C3), `esp32c6-supermini` (ESP32-C6) | The SPI flash after the image (at 0x0), to the end of the 4 MB | 4 MB less the image | 4096 | 1 | Nothing stops: the code runs from SRAM and the ROM waits for the flash (a sector's erase: 45 ms typical for a W25Q-class part) |
 | `esp32c5-mini`, `esp32c5-devkitc` (ESP32-C5) | The same, after the image at 0x2000 | 4 MB (the Mini) or 8 MB (the DevKitC-1) less the image | 4096 | 1 | As the C3 |
-| `esp32s3-devkitc` (ESP32-S3) | The same, after the image at 0x0, to `esp.flashSize` (8 MB) | 8 MB less the image | 4096 | 1 | As the C3. With the heap in the octal PSRAM (an N16R8 board): interrupts masked and the data cache suspended for each of the ROM's calls |
-| `esp32-devkitc`, `esp32-cam` (ESP32) | The same, after the image at 0x1000 | 4 MB less the image | 4096 | 1 | As the C3. With the heap in the PSRAM (`esp32-cam`): interrupts masked and the PRO CPU's cache off for each of the ROM's calls |
+| `esp32s3-devkitc`, `esp32s3-n16r8` (ESP32-S3) | The same, after the image at 0x0, to `esp.flashSize` | 8 MB (the DevKitC) or 16 MB (the N16R8) less the image | 4096 | 1 | As the C3. With the heap in the octal PSRAM (`esp32s3-n16r8`, a program that makes objects): interrupts masked and the data cache suspended for each of the ROM's calls |
+| `esp32-devkitc`, `esp32-cam` (ESP32) | The same, after the image at 0x1000 | 4 MB less the image | 4096 | 1 | As the C3. With a region of the heap in the PSRAM (`esp32-cam`: the PSRAM, then SRAM1): interrupts masked and the PRO CPU's cache off for each of the ROM's calls |
 | `nrf52840-supermini` (nRF52840) | The flash after the program, to 0xF4000: past the program's region (0xEA000), the 40 KB the UF2 bootloader keeps for an application's data | 784 KB + 40 KB less the program | 4096 | 4 | The CPU halts while the NVMC works (the code is in this flash): up to 85 ms for a page's erase, 41 us for a word |
 | `bluepill` (STM32F103C8) | The flash after the program, to the end of the 64 KB | 64 KB less the program | 1024 | 2 | The code runs from this one bank and waits: 20 to 40 ms for each page erased, 52.5 us (70 at most) for each half-word |
 | `blackpill-f411` (STM32F411CE) | The 128 KB sectors after the program (sectors 5-7: never below 0x08020000) | 384 KB (less any 128 KB sector the program reaches into) | 131072 | 1 | The code runs from this one bank and waits: 1 s (2 s at most) for a sector's erase, 16 us a byte. Serial bytes that arrive meanwhile are lost |
@@ -136,8 +136,12 @@ the image's last byte (its SHA-256 included) and ends at the flash size the imag
 `esp.flashSize`). The runtime tells the ROM's flash functions that size first: after a ROM-direct boot they take 2 MB.
 Behind ESP-IDF's bootloader, other partitions after the app (a partition table of your own) would be inside the area.
 
-A board whose flash is bigger than its file says (an N16R8 module on `esp32s3-devkitc`, 8 MB) has the rest unused: give it
-a board file with the real `esp.flashSize`.
+A board whose flash is bigger than its file says has the rest unused: build for a board file with the real
+`esp.flashSize` (an N16R8 module: `esp32s3-n16r8`, 16 MB, not `esp32s3-devkitc`'s 8 MB).
+
+On the ESP32, the three ROM functions Storage calls (SPIEraseSector, SPIWrite, SPIRead) and everything they call read
+only the ROM's flash data in SRAM2 (`g_rom_flashchip` at 0x3FFAE270, its dummy lengths at 0x3FFAE290), never the PRO
+CPU's ROM data at 0x3FFE0000-0x3FFE0440, which the heap now takes.
 
 ## The interpreter's live loader
 
@@ -212,5 +216,6 @@ if (disk.Mount() && disk.Append("LOG.TXT", out var log))
 - It holds one erase unit in a 4 KB buffer in RAM. So it works where the erase unit is 4 KB or less (the RP2040, the
   RP2350, the ESP32s, the nRF52840, the Blue Pill), not on the STM32F411 and the H743 (128 KB), nor on an EEPROM:
   `BlockCount` is 0 there. The AVRs and the CH32V003 have too little RAM.
-- Make the volume on a PC (`mkfs.fat`) and write it into the area, as for a W25Q. FAT on flash has no wear levelling:
-  for files written now and then.
+- `disk.Format()` makes an empty volume there the first time (FAT12 up to 2 MB: 100 blocks on the Blue Pill, about
+  4000 on a Pico); a volume made on a PC (`mkfs.fat`) and written into the area mounts too. FAT on flash has no wear
+  levelling: for files written now and then.

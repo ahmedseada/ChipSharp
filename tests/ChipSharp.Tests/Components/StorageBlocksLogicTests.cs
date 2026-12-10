@@ -9,8 +9,8 @@ namespace ChipSharp.Tests.Components;
 /// <summary>
 /// ChipSharp.Components' StorageBlocks on .NET: its logic, StorageBlocksCore, over a model of a storage area
 /// (<see cref="StorageAreaModel"/>). The volume is the area's last blocks before Settings' two units, so both work
-/// together; Fat mounts an mkfs.fat volume put there and reads each file to the byte; files written read back after the
-/// flush and a remount; the blocks of one 4 KB unit cost one erase; an area of 128 KB erase units or an EEPROM has no
+/// together; Fat mounts an mkfs.fat volume put there and reads each file to the byte, or formats one there (FAT12 on the
+/// Blue Pill's 55 KB, a Pico's 2 MB, the nRF52840's words); files written read back after the flush and a remount; the blocks of one 4 KB unit cost one erase; an area of 128 KB erase units or an EEPROM has no
 /// blocks.
 /// </summary>
 public sealed class StorageBlocksLogicTests
@@ -105,6 +105,40 @@ public sealed class StorageBlocksLogicTests
         var again = new Fat<StorageBlocksCore<FakeArea>>(new StorageBlocksCore<FakeArea>(area, blocks.BlockCount), new byte[512]);
         Assert.True(again.Mount());
         Assert.Equal(data, ReadAll(ref again, "NEW.BIN"));
+    }
+
+    [Theory]
+    [InlineData(55 * 1024, 1024, 2, 100u)]        // the Blue Pill's area after a 9 KB program: FAT12, 1 KB pages
+    [InlineData(2036 * 1024, 4096, 1, 4000u)]     // a Pico's: FAT12 in about 2 MB, 4 KB sectors
+    [InlineData(812 * 1024, 4096, 4, 1600u)]      // the nRF52840's: 4-byte words
+    public void Fat_formats_a_volume_in_the_area_writes_files_and_reads_them_back_after_a_remount(int size, int erase,
+        int write, uint count)
+    {
+        var model = new StorageAreaModel(size, erase, write);
+        var area = new FakeArea(model);
+        var blocks = new StorageBlocksCore<FakeArea>(area, count);
+        Assert.Equal(count, blocks.BlockCount);
+        var settings = new SettingsCore<FakeArea>(area);
+        Assert.True(settings.SetInt(1, 42));
+
+        var disk = new Fat<StorageBlocksCore<FakeArea>>(blocks, new byte[512]);
+        Assert.True(disk.Format(), disk.Error.ToString());
+        Assert.Equal(FatType.Fat12, disk.Type);
+        var data = Enumerable.Range(0, 3000).Select(i => (byte)(i * 13)).ToArray();
+        Assert.True(disk.Create("LOG.BIN", out var file));
+        Assert.Equal(data.Length, disk.Write(ref file, data));
+        Assert.True(disk.Close(ref file));
+        Assert.True(disk.Append("NOTE.TXT", out var note));
+        Assert.Equal(5, disk.Write(ref note, "hello"u8));
+        Assert.True(disk.Close(ref note));
+        Assert.True(blocks.Flush());
+
+        var again = new Fat<StorageBlocksCore<FakeArea>>(new StorageBlocksCore<FakeArea>(area, count), new byte[512]);
+        Assert.True(again.Mount(), again.Error.ToString());
+        Assert.Equal(data, ReadAll(ref again, "LOG.BIN"));
+        Assert.Equal("hello"u8.ToArray(), ReadAll(ref again, "NOTE.TXT"));
+        // Settings' units, after the volume, untouched
+        Assert.Equal(42, settings.GetInt(1));
     }
 
     [Theory]
