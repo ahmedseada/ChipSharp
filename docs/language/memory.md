@@ -108,8 +108,8 @@ What it changes for a program that runs from the flash:
   bootloader would. Its RAM part ends with its SHA-256, which the C6's ROM checks (esptool's leaves it out).
 
 A board file can ask for it whatever the size (a test's board does): `"link": { "flash": { "use": "always" } }`.
-Checked in Espressif's QEMU (the ESP32, the S3, the C3 and the C6; the C5's images by their layout); not yet tried on a
-real board.
+Checked in Espressif's QEMU (the ESP32, the S3, the C3 and the C6, the ESP32-CAM and the S3 N16R8 with their heaps in
+the PSRAM; the C5's images by their layout); not yet tried on a real board.
 
 **What things take on the Pico:** a string literal 8 bytes and 1 byte per char (in flash); an object its header (4
 bytes) and its fields, rounded up to 8 (a list node with an `int` and a reference: 16 bytes); a boxed `int` 8 bytes, a

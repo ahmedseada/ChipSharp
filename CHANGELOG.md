@@ -114,8 +114,8 @@
   - A board file asks for it whatever the size with `"link": { "flash": { "use": "always" } }`.
   - Checked in Espressif's QEMU: a program of about 170 KB of code and 64 KB of constants on the ESP32, the S3, the C3
     and the C6, booted by the ROM (and behind two ESP-IDF bootloaders on the ESP32 and the S3); timer events, a read
-    line and Storage with the code in the flash, on the S3 N16R8 with its heap in the PSRAM too. The C5 by its images
-    only (QEMU has no C5). Not yet tried on a real board.
+    line and Storage with the code in the flash, on the S3 N16R8 and the ESP32-CAM with their heaps in the PSRAM too.
+    The C5 by its images only (QEMU has no C5). Not yet tried on a real board.
 - Bigger heaps: the heap takes RAM that nothing used (docs/language/memory.md):
   - `esp32-devkitc`: 256 KB (was 128 KB). The ESP32's DRAM is now SRAM2 from 0x3FFB0000 and all of SRAM1 (320 KB),
     the stack at the top of SRAM1; what the image loads stays clear of the ROM's data and stack while it boots.
