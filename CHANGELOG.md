@@ -2,6 +2,15 @@
 
 ## 0.3.0 (unreleased)
 
+**The chipsharp command**
+
+- `chipsharp flash -t pfs154-bare` works with any Easy PDK-compatible programmer, not only Free-PDK's: without
+  `--port` it takes the one serial port with ST's USB ids (0483:5740), as before; when none has them, it asks each USB
+  serial port that could be one (an ESP32's own USB, a CP210x, CH340, CH9102 or FTDI bridge, a Raspberry Pi board, a
+  ChipSharp board's USB console) for its version, as easypdkprog does, at 115200 baud with DTR and RTS set once and
+  never toggled, and takes the one that answers. Several that answer, or none, is an error that says what each port
+  answered. `--port` always wins, and easypdkprog still does the writing.
+
 ## 0.2.0 (2026-12-06)
 
 **The chipsharp command**

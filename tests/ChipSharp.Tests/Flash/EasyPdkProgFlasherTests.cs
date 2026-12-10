@@ -11,8 +11,9 @@ namespace ChipSharp.Tests.Flash;
 /// <summary>
 /// The flasher "easypdkprog", for the PFS154 (pfs154-bare) in the Easy PDK programmer: the command line it runs, where it
 /// finds easypdkprog (CHIPSHARP_EASYPDKPROG, the PATH, the folders its zip is unpacked to) and what it says when there
-/// is none, which serial port it takes (the programmer's USB ids, from the registry's), the calibrations it shows, and a
-/// flash with a stand-in for easypdkprog (<see cref="FakeTool"/>), which works and which fails.
+/// is none, which serial port it takes (the programmer's USB ids, from the registry's, else the port that answers the
+/// version request, each port's answer given by a stand-in: no port is opened), the calibrations it shows, and a flash
+/// with a stand-in for easypdkprog (<see cref="FakeTool"/>), which works and which fails.
 /// </summary>
 public sealed class EasyPdkProgFlasherTests : IDisposable
 {
@@ -26,6 +27,21 @@ public sealed class EasyPdkProgFlasherTests : IDisposable
     private static readonly SerialPortInfo Uno = new("COM5", "Arduino Uno", 0x2341, 0x0043);
 
     private static readonly SerialPortInfo Bluetooth = new("COM3", "Standard Serial over Bluetooth link");
+
+    /// <summary>Ports an Easy PDK-compatible programmer may be on: an ESP32 board's CP2102 and a Nano clone's CH340 ...</summary>
+    private static readonly SerialPortInfo Esp32 = new("COM9", "Silicon Labs CP210x USB to UART Bridge", 0x10c4, 0xea60);
+
+    private static readonly SerialPortInfo Ch340 = new("COM10", "USB-SERIAL CH340", 0x1a86, 0x7523);
+
+    /// <summary>... ChipSharp's own USB console (rp2350-zero-usb), pico-sdk's, an ESP32-C3's USB Serial/JTAG.</summary>
+    private static readonly SerialPortInfo Rp2350 = new("COM11", "ChipSharp RP2350-Zero", 0x1209, 0x0001);
+
+    private static readonly SerialPortInfo PicoSdk = new("COM12", "USB Serial Device", 0x2e8a, 0x000a);
+
+    private static readonly SerialPortInfo Esp32c3 = new("COM13", "USB Serial Device", 0x303a, 0x1001);
+
+    /// <summary>What the Easy PDK programmer's firmware answers 'I' with (fpdkusb.c: HW 1.2, SW 1.3, protocol 1.3).</summary>
+    private const string Version = "FREE-PDK EASY PROG - HW:1.2 SW:1.3 PROTO:1.3\n";
 
     private readonly string _scratch = Path.Combine(Path.GetTempPath(), "chipsharp-tests", Guid.NewGuid().ToString("N"));
 
@@ -84,7 +100,7 @@ public sealed class EasyPdkProgFlasherTests : IDisposable
         var unpacked = File(Path.Combine(local, "Programs", "easypdkprog", "EASYPDKPROG", "easypdkprog.exe"));
         var installed = File(Path.Combine(programFiles, "easypdkprog", "easypdkprog.exe"));
         string Find(params (string Name, string Value)[] variables) =>
-            new EasyPdkProgFlasher(name => variables.FirstOrDefault(v => v.Name == name).Value, () => []).FindEasyPdkProg();
+            new EasyPdkProgFlasher(name => variables.FirstOrDefault(v => v.Name == name).Value, () => [], NeverAsked).FindEasyPdkProg();
 
         // the variable must hold it: a file, or the folder it is in
         Assert.Equal(own, Find(("CHIPSHARP_EASYPDKPROG", own), ("PATH", Path.GetDirectoryName(onPath)!)));
@@ -111,7 +127,7 @@ public sealed class EasyPdkProgFlasherTests : IDisposable
             "ProgramFiles" => programFiles,
             "PATH" => Path.Combine(_scratch, "empty"),
             _ => null,
-        }, () => throw new InvalidOperationException("The ports are not listed before easypdkprog is found."));
+        }, () => throw new InvalidOperationException("The ports are not listed before easypdkprog is found."), NeverAsked);
 
         var error = Assert.Throws<ChipSharpException>(flasher.FindEasyPdkProg);
 
@@ -132,23 +148,139 @@ public sealed class EasyPdkProgFlasherTests : IDisposable
     {
         SerialPortInfo blackPill = new("COM9", "USB Serial Device", 0x0483, 0x5740);
 
-        Assert.Equal("COM7", ProgrammerPorts.Choose([Bluetooth, Uno, Programmer]));
+        // ST's ids win: no port is asked, not even one that could be a programmer
+        Assert.Equal("COM7", ProgrammerPorts.Choose([Bluetooth, Uno, Esp32, Programmer], NeverAsked));
         Assert.True(Programmer.IsUsb(ProgrammerPorts.VendorId, ProgrammerPorts.ProductId));
         Assert.False(Uno.IsUsb(ProgrammerPorts.VendorId, ProgrammerPorts.ProductId));
         // where no port's ids are known (macOS names them only), easypdkprog asks each port itself
-        Assert.Null(ProgrammerPorts.Choose([new SerialPortInfo("/dev/cu.usbmodem1234567855AA1")]));
+        Assert.Null(ProgrammerPorts.Choose([new SerialPortInfo("/dev/cu.usbmodem1234567855AA1")], NeverAsked));
 
         Assert.Equal(
             "2 serial ports have the Easy PDK programmer's USB ids (0483:5740, ST's virtual COM port's, which other STM32 " +
             "boards have too): COM7 (USB Serial Device), COM9 (USB Serial Device). Say which is the programmer's with " +
             "--port, e.g. --port COM7.",
-            Assert.Throws<ChipSharpException>(() => ProgrammerPorts.Choose([Programmer, blackPill])).Message);
+            Assert.Throws<ChipSharpException>(() => ProgrammerPorts.Choose([Programmer, blackPill, Esp32], NeverAsked)).Message);
+
+        // no port could be a programmer (the Uno's and a Bluetooth link are never asked): the error says how one is found
         Assert.Equal(
-            "None of the serial ports is the Easy PDK programmer's (USB 0483:5740): COM3 (Standard Serial over " +
-            "Bluetooth link), COM5 (Arduino Uno). Plug it in by USB, or give its port with --port, e.g. --port COM5.",
-            Assert.Throws<ChipSharpException>(() => ProgrammerPorts.Choose([Bluetooth, Uno])).Message);
+            "None of the serial ports is an Easy PDK programmer: COM3 (Standard Serial over Bluetooth link), COM5 (Arduino " +
+            "Uno). Free-PDK's Easy PDK programmer is found by its USB ids (ST's, 0483:5740); any Easy PDK-compatible " +
+            "programmer works too, found by asking the USB serial ports (an ESP32's, a USB-to-UART bridge's, a Raspberry " +
+            "Pi board's, a ChipSharp board's own) for its version. Plug it in by USB, or give its port with --port, e.g. " +
+            "--port COM5.",
+            Assert.Throws<ChipSharpException>(() => ProgrammerPorts.Choose([Bluetooth, Uno], NeverAsked)).Message);
         Assert.StartsWith("No serial port was found: plug the Easy PDK programmer in by USB, or give its port with --port",
-            Assert.Throws<ChipSharpException>(() => ProgrammerPorts.Choose([])).Message);
+            Assert.Throws<ChipSharpException>(() => ProgrammerPorts.Choose([], NeverAsked)).Message);
+    }
+
+    [Fact]
+    public void Without_STs_ids_the_programmer_is_the_port_that_answers_the_version_request()
+    {
+        var asked = new List<(string Port, SerialQuestion Question)>();
+        var stages = new List<FlashProgress>();
+
+        Assert.Equal("COM9", ProgrammerPorts.Choose([Bluetooth, Uno, Esp32],
+            Answers(asked, (Esp32.Name, Frame('A', Version))), new Stages(stages)));
+
+        // only the port that could be one is asked: 'I' with no payload, at 115200 baud, DTR and RTS off, for 500 ms
+        var (port, question) = Assert.Single(asked);
+        Assert.Equal("COM9", port);
+        Assert.Equal([(byte)'I', 0], question.Bytes);
+        Assert.Equal(115200, question.Baud);
+        Assert.Equal(TimeSpan.FromMilliseconds(500), question.Timeout);
+        Assert.False(question.LinesOn);
+        Assert.Equal(
+            [
+                new FlashProgress("COM9 (Silicon Labs CP210x USB to UART Bridge): the Easy PDK programmer: no port has " +
+                    "ST's USB ids (0483:5740), and this one answered the version request with \"FREE-PDK EASY PROG - " +
+                    "HW:1.2 SW:1.3 PROTO:1.3\"", 0),
+            ],
+            stages);
+
+        // a USB console that sends only while the port is open (ChipSharp's, pico-sdk's) is asked with DTR and RTS on; an
+        // ESP32's own USB Serial/JTAG with them off; every port that could be one is asked, and the one that answers taken
+        asked.Clear();
+        Assert.Equal("COM13", ProgrammerPorts.Choose([Rp2350, PicoSdk, Esp32c3],
+            Answers(asked, (Rp2350.Name, new SerialReply([])), (PicoSdk.Name, new SerialReply([])),
+                (Esp32c3.Name, Frame('A', Version)))));
+        Assert.Equal([("COM11", true), ("COM12", true), ("COM13", false)],
+            asked.Select(entry => (entry.Port, entry.Question.LinesOn)));
+
+        // never at 1200 baud, which resets a board with a USB console into its boot loader (refused before any port opens)
+        Assert.Throws<ArgumentException>(() => SerialQuery.Ask("COM11", question with { Baud = 1200 }));
+    }
+
+    [Fact]
+    public void A_port_that_answers_otherwise_or_not_at_all_is_not_the_programmer_and_the_error_says_what_each_did()
+    {
+        SerialPortInfo ch9102 = new("COM14", "USB-Enhanced-SERIAL CH9102", 0x1a86, 0x55d4);
+        SerialPortInfo ftdi = new("COM15", "USB Serial Port", 0x0403, 0x6001);
+        var asked = new List<(string Port, SerialQuestion Question)>();
+
+        var error = Assert.Throws<ChipSharpException>(() => ProgrammerPorts.Choose([Bluetooth, Esp32, Ch340, Rp2350, ch9102, ftdi],
+            Answers(asked,
+                (Esp32.Name, Frame('A', "Hello from the ESP32\r\n")),
+                (Ch340.Name, Frame('E', "")),
+                (Rp2350.Name, new SerialReply([0x3f, 0x0d, 0x0a])),
+                (ch9102.Name, new SerialReply([])),
+                (ftdi.Name, new SerialReply([], "busy: another program has it open, such as a serial monitor or chipsharp run"))))).Message;
+
+        Assert.Equal(
+            "None of the serial ports is an Easy PDK programmer: COM3 (Standard Serial over Bluetooth link), COM9 (Silicon " +
+            "Labs CP210x USB to UART Bridge), COM10 (USB-SERIAL CH340), COM11 (ChipSharp RP2350-Zero), COM14 " +
+            "(USB-Enhanced-SERIAL CH9102), COM15 (USB Serial Port). Asked for its version: COM9 answered \"Hello from the " +
+            "ESP32\", not the Easy PDK programmer's version; COM10 answered with an error frame ('E'); COM11 answered bytes " +
+            "that are no Easy PDK frame (3f 0d 0a); COM14 did not answer within 500 ms; COM15 did not open (busy: another " +
+            "program has it open, such as a serial monitor or chipsharp run). Free-PDK's Easy PDK programmer is found by " +
+            "its USB ids (ST's, 0483:5740); any Easy PDK-compatible programmer works too, found by asking the USB serial " +
+            "ports (an ESP32's, a USB-to-UART bridge's, a Raspberry Pi board's, a ChipSharp board's own) for its version. " +
+            "Plug it in by USB, or give its port with --port, e.g. --port COM15.",
+            error);
+        Assert.Equal(["COM9", "COM10", "COM11", "COM14", "COM15"], asked.Select(entry => entry.Port));
+    }
+
+    [Fact]
+    public void Two_ports_that_answer_the_version_request_are_an_error_that_asks_for_the_port()
+    {
+        Assert.Equal(
+            "2 serial ports answered the Easy PDK programmer's version request: COM9 (Silicon Labs CP210x USB to UART " +
+            "Bridge) (\"FREE-PDK EASY PROG - HW:1.2 SW:1.3 PROTO:1.3\"), COM11 (ChipSharp RP2350-Zero) (\"FREE-PDK EASY " +
+            "PROG - HW:1.0 SW:0.1 PROTO:1.3\"). Say which is the programmer's with --port, e.g. --port COM9.",
+            Assert.Throws<ChipSharpException>(() => ProgrammerPorts.Choose([Esp32, Ch340, Rp2350], Answers([],
+                (Esp32.Name, Frame('A', Version)), (Ch340.Name, new SerialReply([])),
+                (Rp2350.Name, Frame('A', "FREE-PDK EASY PROG - HW:1.0 SW:0.1 PROTO:1.3\n"))))).Message);
+    }
+
+    [Fact]
+    public void The_version_is_read_as_easypdkprog_reads_it()
+    {
+        static ProgrammerAnswer Read(SerialReply reply) => ProgrammerPorts.Read(reply.Bytes);
+
+        Assert.Equal(new ProgrammerAnswer("FREE-PDK EASY PROG - HW:1.2 SW:1.3 PROTO:1.3", "answered as an Easy PDK programmer"),
+            Read(Frame('A', Version)));
+        // sscanf's: the format's newline and spaces match any white space or none, what follows the numbers is not read;
+        // any protocol (easypdkprog itself says when it is not its own)
+        Assert.Equal("FREE-PDK EASY PROG - HW:1.2 SW:1.3 PROTO:1.3", Read(Frame('A', "FREE-PDK EASY PROG - HW:1.2 SW:1.3 PROTO:1.3")).Version);
+        Assert.Equal("FREE-PDK EASY PROG - HW:2.0 SW:2.1 PROTO:1.4 ESP32",
+            Read(Frame('A', "FREE-PDK EASY PROG - HW:2.0 SW:2.1 PROTO:1.4 ESP32\0junk")).Version);
+        Assert.Null(Read(Frame('A', "FREE-PDK EASY PROG - HW:1.x SW:1.3 PROTO:1.3\n")).Version);
+        Assert.Null(Read(Frame('A', " FREE-PDK EASY PROG - HW:1.2 SW:1.3 PROTO:1.3\n")).Version);
+
+        Assert.Equal("sent the running chip's data ('D') instead of its version", Read(Frame('D', "abc")).Said);
+        Assert.Equal("answered part of a frame within 500 ms (41 2d 00 46 52 45 45 2d ...)",
+            Read(new SerialReply([.. Frame('A', Version).Bytes.Take(12)])).Said);
+        Assert.Equal("answered part of a frame within 500 ms (41)", Read(new SerialReply([(byte)'A'])).Said);
+        Assert.Equal("answered a version of 129 bytes, more than the 128 easypdkprog reads",
+            Read(Frame('A', new string('x', 129))).Said);
+
+        // the answer is whole when its frame is, or when it cannot be one (no wait for the time to run out)
+        Assert.False(ProgrammerPorts.IsWhole([]));
+        Assert.False(ProgrammerPorts.IsWhole([(byte)'A', 5]));
+        Assert.False(ProgrammerPorts.IsWhole([(byte)'A', 5, 0, 1, 2, 3, 4]));
+        Assert.True(ProgrammerPorts.IsWhole([(byte)'A', 5, 0, 1, 2, 3, 4, 5]));
+        Assert.True(ProgrammerPorts.IsWhole([(byte)'E', 0, 0]));
+        Assert.True(ProgrammerPorts.IsWhole([(byte)'?']));
+        Assert.True(ProgrammerPorts.IsWhole([(byte)'A', 0x81, 0]));
     }
 
     [Fact]
@@ -199,7 +331,7 @@ public sealed class EasyPdkProgFlasherTests : IDisposable
             "Erasing IC... done.", "Writing IC (174 words)... done.", "Calibrating IC",
             "* IHRC SYSCLK=2000000Hz @ 5.00V ... calibration result: 2001250Hz (0x84)  done.");
         var flasher = new EasyPdkProgFlasher(name => name == "CHIPSHARP_EASYPDKPROG" ? easypdkprog.Path : null,
-            () => [Bluetooth, Programmer]);
+            () => [Bluetooth, Programmer], NeverAsked);
         var hex = Hex();
         var stages = new List<FlashProgress>();
 
@@ -216,16 +348,26 @@ public sealed class EasyPdkProgFlasherTests : IDisposable
             ],
             stages);
 
-        // a port given is taken as it is, without listing the ports
+        // a port given is taken as it is, without listing the ports or asking any
         var given = new EasyPdkProgFlasher(name => name == "CHIPSHARP_EASYPDKPROG" ? easypdkprog.Path : null,
-            () => throw new InvalidOperationException("A port was given."));
+            () => throw new InvalidOperationException("A port was given."), NeverAsked);
         await given.FlashAsync(hex, Shipped.Load("pfs154-bare"), new FlashOptions(" COM12 "), null, CancellationToken.None);
         Assert.Equal($@"-n PFS154 -p \\.\COM12 write {hex}", easypdkprog.CommandLine);
+
+        // no port with ST's ids: the one that answered the version request, and why it was taken
+        stages.Clear();
+        var compatible = new EasyPdkProgFlasher(name => name == "CHIPSHARP_EASYPDKPROG" ? easypdkprog.Path : null,
+            () => [Bluetooth, Esp32], Answers([], (Esp32.Name, Frame('A', Version))));
+        await compatible.FlashAsync(hex, Shipped.Load("pfs154-bare"), new FlashOptions(), new Stages(stages), CancellationToken.None);
+        Assert.Equal($"-n PFS154 -p COM9 write {hex}", easypdkprog.CommandLine);
+        Assert.StartsWith("COM9 (Silicon Labs CP210x USB to UART Bridge): the Easy PDK programmer: no port has ST's USB ids",
+            stages[0].Stage);
+        Assert.Equal($"COM9: easypdkprog -n PFS154 -p COM9 write {hex}", stages[1].Stage);
 
         // no port's ids known: easypdkprog searches, and the stages say the programmer
         stages.Clear();
         var searched = new EasyPdkProgFlasher(name => name == "CHIPSHARP_EASYPDKPROG" ? easypdkprog.Path : null,
-            () => [new SerialPortInfo("/dev/cu.usbmodem1234567855AA1")]);
+            () => [new SerialPortInfo("/dev/cu.usbmodem1234567855AA1")], NeverAsked);
         await searched.FlashAsync(hex, Shipped.Load("pfs154-bare"), new FlashOptions(), new Stages(stages), CancellationToken.None);
         Assert.Equal($"-n PFS154 write {hex}", easypdkprog.CommandLine);
         Assert.Equal($"the Easy PDK programmer: easypdkprog -n PFS154 write {hex}", stages[0].Stage);
@@ -240,7 +382,7 @@ public sealed class EasyPdkProgFlasherTests : IDisposable
         {
             var easypdkprog = new FakeTool(Path.Combine(_scratch, Guid.NewGuid().ToString("N")), "easypdkprog", exitCode, said);
             var flasher = new EasyPdkProgFlasher(name => name == "CHIPSHARP_EASYPDKPROG" ? easypdkprog.Path : null,
-                () => [new SerialPortInfo("/dev/cu.usbmodem1")]);
+                () => [new SerialPortInfo("/dev/cu.usbmodem1")], NeverAsked);
             return (await Assert.ThrowsAsync<ChipSharpException>(() =>
                 flasher.FlashAsync(hex, Shipped.Load("pfs154-bare"), new FlashOptions(port), null, CancellationToken.None))).Message;
         }
@@ -274,6 +416,23 @@ public sealed class EasyPdkProgFlasherTests : IDisposable
         Assert.StartsWith("easypdkprog could not write 'Blink.hex' into the PFS154 in the Easy PDK programmer on COM7 (exit code 0).",
             await Failure("COM7", 0, "Nothing to write"));
     }
+
+    /// <summary>The stand-in for asking a port where none may be asked: ST's ids win, a port was given, or none could be one.</summary>
+    private static SerialReply NeverAsked(string port, SerialQuestion question) =>
+        throw new InvalidOperationException($"{port} was asked for the programmer's version.");
+
+    /// <summary>The stand-in for asking a port: each port's reply, and every question kept in <paramref name="asked"/>.</summary>
+    private static Func<string, SerialQuestion, SerialReply> Answers(List<(string Port, SerialQuestion Question)> asked,
+        params (string Port, SerialReply Reply)[] replies) =>
+        (port, question) =>
+        {
+            asked.Add((port, question));
+            return replies.Single(reply => reply.Port == port).Reply;
+        };
+
+    /// <summary>A frame from the programmer: [type][length low][length high][payload] (fpdkusb.c).</summary>
+    private static SerialReply Frame(char type, string payload) =>
+        new([(byte)type, (byte)payload.Length, (byte)(payload.Length >> 8), .. payload.Select(c => (byte)c)]);
 
     /// <summary>An image to flash: its contents do not matter to a stand-in easypdkprog.</summary>
     private string Hex() => File(Path.Combine(_scratch, "program", "Blink.hex"), ":00000001FF\r\n");

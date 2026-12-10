@@ -456,8 +456,10 @@ try
                 For an AVR (the Arduino Uno: -t uno) it runs the clang inside Zig: set CHIPSHARP_ZIG to zig.exe.
                 flash -t uno runs avrdude: from the PATH, the Arduino IDE's, or set CHIPSHARP_AVRDUDE to avrdude.exe.
                 flash -t pfs154-bare runs easypdkprog (the Easy PDK programmer's): from the PATH, D:\Tools\easypdkprog,
-                or set CHIPSHARP_EASYPDKPROG; flash -t stm8s103-board runs stm8flash (through an ST-LINK V2): from the
-                PATH, D:\Tools\stm8flash, sduino's, or set CHIPSHARP_STM8FLASH. A CH32V003 board's flash runs wlink
+                or set CHIPSHARP_EASYPDKPROG; any Easy PDK-compatible programmer works: without --port, the port with
+                ST's USB ids (0483:5740), else the USB serial port that answers its version request. flash -t
+                stm8s103-board runs stm8flash (through an ST-LINK V2): from the PATH, D:\Tools\stm8flash, sduino's, or
+                set CHIPSHARP_STM8FLASH. A CH32V003 board's flash runs wlink
                 (through a WCH-LinkE): from the PATH, D:\Tools\wlink, Cargo's bin, or set CHIPSHARP_WLINK (minichlink,
                 for a board file that names it: CHIPSHARP_MINICHLINK).
                 """);
