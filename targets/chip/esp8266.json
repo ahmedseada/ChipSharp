@@ -141,8 +141,17 @@
     "adc": 0,                 // no analog input: its registers are undocumented (above); chipsharp check refuses Adc
     "adcTemperature": false,
     "pwm": 8,                 // PWM outputs: up to 8 pins at once, in software on FRC1's interrupt (esp8266_pwm.c)
-    "wifi": false             // the chip's radio has no driver in ChipSharp: chipsharp check refuses ChipSharp.Hardware.Wifi
+    "wifi": false,            // the chip's radio has no driver in ChipSharp: chipsharp check refuses ChipSharp.Hardware.Wifi
+    // Storage: the SPI flash after the image, to the flash size in its header ("storage" below; esp8266_storage.c)
+    "storage": true
   },
+  // ChipSharp.Hardware.Storage's area: the module's SPI flash from the first 4 KB sector after the program's code (its
+  // part for the flash, at 0x10000: __chipsharp_storage_start) to the end of the flash (the image header's size, the
+  // board's "esp8266.flashSize": the D1 Mini's 4 MB, so the 3 MB above the cache's first megabyte too), through the ROM's
+  // SPIEraseSector, SPIWrite and SPIRead (the NONOS SDK's eagle.rom.addr.v6.ld; checked in the ROM's code), which run
+  // with the flash's cache off: the code that calls them is in IRAM, with the interrupts masked. Erased a sector at a
+  // time, written a byte at a time (whole words padded with 0xFF)
+  "storage": { "memory": "espFlash", "erase": 4096, "write": 1 },
   "pinFunctions": {
     // UART0 on its IO MUX pins (U0TXD GPIO1, U0RXD GPIO3: pin_mux_register.h, FUNC_U0TXD and FUNC_U0RXD, function 0);
     // PWM, I2C and SPI on any pin the runtime drives in software: GPIO0-5 and 9, 10, 12-15 (GPIO6-11 are the flash's

@@ -285,6 +285,14 @@ internal static partial class EspQemu
                 arguments.AddRange(["-global", "driver=ssi_psram,property=is_octal,value=true"]);
             }
 
+            if (options.Efuse is { } efuse)
+            {
+                var efuseFile = Path.Combine(folder, "efuse.bin");
+                File.WriteAllBytes(efuseFile, efuse);
+                arguments.AddRange(["-drive", $"file={Option(efuseFile)},if=none,format=raw,id=efuse",
+                    "-global", "driver=nvram.esp32.efuse,property=drive,value=efuse"]);
+            }
+
             if (options.IcountShift is { } shift)
             {
                 arguments.AddRange(["-icount", string.Create(CultureInfo.InvariantCulture, $"shift={shift},align=off,sleep=off")]);

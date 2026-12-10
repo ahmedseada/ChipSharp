@@ -28,6 +28,21 @@
     "buttons": { "boot": "BOOT", "reset": "EN" }
   },
   "esp": { "flashSize": "4MB" },
+  // The heap: the chip's 256 KB of DRAM, and the module's PSRAM when it has one. A DevKitC comes with a WROOM-32 (no
+  // PSRAM) or a WROVER (4 or 8 MB of quad PSRAM: CS on GPIO16, CLK on GPIO17, its data on the flash's lines), so the
+  // PSRAM is listed after DRAM: a region the heap takes only when the PSRAM answers at the start (esp32_psram.c's
+  // chipsharp_heap_optional: the size its ID says, up to the region's), the 4 MB window the cache maps external RAM to
+  // (TRM Table 3.3-4, 0x3f800000; an 8 MB PSRAM's upper half is out of reach), and only on an ESP32 of revision 3 (the
+  // ESP32-D0WD-V3 of a WROVER-E): the older revisions' PSRAM cache bug needs code built with
+  // -mfix-esp32-psram-cache-issue, which would change every image of this board. Found, it comes first and keeps the
+  // garbage collector's marks (1/32 of it); not found, the program runs on DRAM, without an error. With the PSRAM in the
+  // heap, GPIO16 and 17 are its own: a program with objects on a WROVER board leaves them alone. "capabilities.heap" is
+  // the 256 KB and the 4 MB
+  "memory": {
+    "psram": { "origin": "0x3F800000", "size": "0x400000" }
+  },
+  "link": { "heap": ["dram", "psram"] },
+  "capabilities": { "heap": "4352K" },
   // the CPU's clock: the crystal's 40 MHz, as the ROM leaves it after a power-on reset and the runtime's start-up puts it
   // (behind ESP-IDF's bootloader too, which leaves it on the PLL at 80 MHz: targets/chip/esp32.json). The build takes no
   // other value (Esp32Runtime.CheckClock)

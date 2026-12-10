@@ -35,7 +35,9 @@ namespace ChipSharp.Toolchain.Clang;
 /// region is the same memory ("link.dataAfterCode")</description></item>
 /// <item><term>__chipsharp_storage_start, __chipsharp_storage_end</term><description>ChipSharp.Hardware.Storage's area,
 /// on a chip whose "storage" is in the code region (<see cref="StorageLayout"/>): from the first erase unit after the
-/// image to the end of the flash; with PROVIDE, so only a program that uses Storage has them</description></item>
+/// image to the end of the flash; with PROVIDE, so only a program that uses Storage has them. On the ESP8266 (its code
+/// runs from the SPI flash's map, "link.ramCode" holding what must not) the start alone: the first erase unit after the
+/// code, an address in that map</description></item>
 /// </list>
 /// The link fails, saying why, when a head section is not exactly its size; when the program does not fit, ld.lld says
 /// by how much each region overflowed (see <see cref="MemoryOverflow"/>).
@@ -452,6 +454,17 @@ internal static class LinkerScript
             line($"  PROVIDE({StorageLayout.StartSymbol} = " +
                 (storage.From is { } from ? $"MAX({Hex(from)}, {start})" : start) + ");");
             line($"  PROVIDE({StorageLayout.EndSymbol} = {Hex(end)});");
+            line("");
+        }
+        else if (settings.RamCode is not null && StorageLayout.Read(target) is { Memory: StorageLayout.EspFlash } espFlash)
+        {
+            // the ESP8266's (its code runs from the SPI flash through the cache; link.ramCode holds what must not): the
+            // storage area starts at the first erase unit after the code, the image's last bytes, an address in the
+            // cache's map of the flash; the runtime takes the end from the image's header. PROVIDE: only a program that
+            // uses Storage has it
+            line($"  /* the storage area's start (ChipSharp.Hardware.Storage): the first {espFlash.EraseSize}-byte erase unit " +
+                $"after the code in {code}, defined for a program that uses Storage only */");
+            line($"  PROVIDE({StorageLayout.StartSymbol} = ALIGN(ADDR(.text) + SIZEOF(.text), {Hex(espFlash.EraseSize)}));");
             line("");
         }
     }

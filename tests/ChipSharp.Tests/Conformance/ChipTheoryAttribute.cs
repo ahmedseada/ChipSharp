@@ -18,8 +18,8 @@ internal static class ChipSimulators
     /// ESP32-C3 SuperMini in chipsim's esp32c3 and in Espressif's QEMU ("esp32c3-supermini+qemu", built with its console on
     /// UART0, both ways: QEMU's C3 USB port is a stub); the Blue Pill (the STM32F103C8), the Black Pill (the STM32F411CE),
     /// the nRF52840 SuperMini and the WeAct MiniSTM32H743 (the STM32H743VI) in Renode, the emulator ChipSharp did not write
-    /// either, for the chips it has no simulator of its own for; and the RP2350-Zero (the RP2350's Arm cores) in rp2350js,
-    /// which runs the chip's own bootrom.
+    /// either, for the chips it has no simulator of its own for; the RP2350-Zero (the RP2350's Arm cores) in rp2350js,
+    /// which runs the chip's own bootrom; and the D1 Mini (the ESP8266) in chipsim's esp8266, for the storage case.
     /// </summary>
     public static IReadOnlyList<ChipSimulator> All { get; } =
     [
@@ -37,6 +37,7 @@ internal static class ChipSimulators
         new Esp32c3ChipSimulator(),
         new QemuChipSimulator(Qemu.QemuMachine.Esp32c3, new Esp32c3ChipSimulator()),
         RenodeChipSimulator.WeactH743,
+        new Esp8266ChipSimulator(),
     ];
 
     /// <summary>The adapter called <paramref name="name"/>: its target's name, or more (<see cref="ChipSimulator.CaseName"/>).</summary>

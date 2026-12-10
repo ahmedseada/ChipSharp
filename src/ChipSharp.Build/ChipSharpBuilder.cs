@@ -123,7 +123,9 @@ public static class ChipSharpBuilder
             kept.AddRange(code.Files.Select(file => WriteText(outputFolder, file.FileName, file.Content)));
         }
 
-        var memory = MemoryReport.Read(binary, linked);
+        // a region of the heap the board may not have (a PSRAM some of its modules carry) is reported as such
+        var memory = MemoryReport.Read(binary, linked,
+            parts.Runtime is IOptionalHeapRuntime optional && linked.HasHeap ? optional.OptionalHeapRegion(linked) : null);
         if (code.BytecodeBytes is { } bytecodeBytes)
         {
             memory = memory with { Interpreter = InterpreterSizes.Read(binary, bytecodeBytes) };
@@ -150,9 +152,11 @@ public static class ChipSharpBuilder
             }
         }
 
-        // a program that uses Storage: where its area is, compared with the build before's
+        // a program that uses Storage: where its area is, compared with the build before's (from the image flashed: the
+        // ESP32s' ROM-direct variant, the ESP8266's image itself)
         var storage = StorageRuntime.UsedBy(module)
-            ? StorageReport.Read(binary, linked, variants.FirstOrDefault(v => v.Variant.Flashed).Path, outputFolder, programName)
+            ? StorageReport.Read(binary, linked, variants.FirstOrDefault(v => v.Variant.Flashed).Path
+                ?? (parts.Image is null ? null : output), outputFolder, programName)
             : null;
         DeleteFolder(workFolder);
         return new BuildResult(output, kept, target, memory)

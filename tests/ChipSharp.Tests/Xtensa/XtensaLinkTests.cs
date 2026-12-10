@@ -104,13 +104,16 @@ public sealed class XtensaLinkTests : IDisposable
         }
 
         Assert.Equal(("esp32", "esp32s3"), (esp32.Runtime, s3.Runtime));
-        Assert.Equal(256UL * 1024, esp32.HeapSize);
+        // 256 KB of DRAM, and the 4 MB of PSRAM a WROVER module has (optional: OptionalPsramTests)
+        Assert.Equal(4352UL * 1024, esp32.HeapSize);
         Assert.True(esp32.HasCapability("consoleInput") && esp32.HasCapability("clock") && esp32.HasCapability("pullDown"));
         Assert.Equal(("3", "chipsharp_clear_timer_event", "7", "chipsharp_clear_pin_event"), (esp32.Setting("interrupts.timer.irq"),
             esp32.Setting("interrupts.timer.clear"), esp32.Setting("interrupts.pin.irq"), esp32.Setting("interrupts.pin.clear")));
         // the S3's: the heap, the console on USB and UART0, its input, the clock, pulls both ways, the timer and pin
         // events on the core's level-1 interrupts 2 and 3
-        Assert.Equal(309UL * 1024, s3.HeapSize); // 256 KB of SRAM1, 21 KB of the ROM's stacks, 32 KB of SRAM2
+        // 256 KB of SRAM1, 21 KB of the ROM's stacks, 32 KB of SRAM2, and the first 16 MB of the window, for the PSRAM an R8 or R16 module has
+        // (optional: OptionalPsramTests)
+        Assert.Equal(16693UL * 1024, s3.HeapSize);
         Assert.All((string[])["consoleInput", "clock", "pullDown"], capability => Assert.True(s3.HasCapability(capability), capability));
         Assert.Equal(("2", "chipsharp_clear_timer_event", "3", "chipsharp_clear_pin_event"), (s3.Setting("interrupts.timer.irq"),
             s3.Setting("interrupts.timer.clear"), s3.Setting("interrupts.pin.irq"), s3.Setting("interrupts.pin.clear")));

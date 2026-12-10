@@ -112,6 +112,17 @@ public interface IStorageRuntime
 }
 
 /// <summary>
+/// A chip runtime whose heap can have a region the board may not have: a PSRAM that some of the board's modules carry
+/// (the ESP32-S3-DevKitC-1's, the ESP32-DevKitC's), listed in "link.heap" after the first. The runtime brings it up when
+/// the heap starts and the heap takes it only when found; <c>chipsharp build</c> reports it as such.
+/// </summary>
+public interface IOptionalHeapRuntime
+{
+    /// <summary>The place in <paramref name="target"/>'s "link.heap" (1 or more) of the region it may not have; null for none.</summary>
+    int? OptionalHeapRegion(TargetDescription target);
+}
+
+/// <summary>
 /// A chip runtime that has ChipSharp.Hardware.ExternalFlash (its target's <c>"externalFlash"</c>): the files a program
 /// that calls ExternalFlash adds to the runtime's (<see cref="IArchRuntime.Startup"/>), which define chipsharp_hardware.h's
 /// ChipSharp_Runtime_ExternalFlash... functions. Only such a program has them (<see cref="ExternalFlashRuntime.UsedBy"/>),

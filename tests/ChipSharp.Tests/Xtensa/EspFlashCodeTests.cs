@@ -162,7 +162,11 @@ public sealed class EspFlashCodeTests : IDisposable
     }
 
     /// <summary>The board's flash (<paramref name="megabytes"/>, erased) with ESP-IDF's bootloader at its offset, its partition table and the app at 0x10000.</summary>
-    internal string AppFlash(string app, IdfBootloader bootloader, string chip, int megabytes)
+    internal string AppFlash(string app, IdfBootloader bootloader, string chip, int megabytes) =>
+        AppFlash(_scratch, app, bootloader, chip, megabytes);
+
+    /// <summary>The same flash, its file in <paramref name="folder"/>.</summary>
+    internal static string AppFlash(string folder, string app, IdfBootloader bootloader, string chip, int megabytes)
     {
         var flash = new byte[megabytes * 1024 * 1024];
         Array.Fill(flash, (byte)0xff);
@@ -172,7 +176,7 @@ public sealed class EspFlashCodeTests : IDisposable
             File.ReadAllBytes(file).CopyTo(flash, offset);
         }
 
-        var path = Path.Combine(_scratch, $"flash-{bootloader.Name}.bin");
+        var path = Path.Combine(folder, $"flash-{bootloader.Name}.bin");
         File.WriteAllBytes(path, flash);
         return path;
     }

@@ -68,6 +68,28 @@ internal sealed record QemuOptions
     public bool PsramOctal { get; init; }
 
     /// <summary>
+    /// The chip's eFuses (the esp32 machine's nvram.esp32.efuse, from a file given with -drive): null for QEMU's own, all
+    /// zero, which with APB_CTRL_DATE's bit 31 set makes an ESP32 of revision 0 (ESP-IDF's efuse_hal_get_major_chip_version);
+    /// <see cref="Esp32Revision3Efuse"/> for revision 3.
+    /// </summary>
+    public byte[]? Efuse { get; init; }
+
+    /// <summary>
+    /// The ESP32's 124 bytes of eFuses (block 0's seven words, then blocks 1-3's eight each) with CHIP_VER_REV1 (word 3, bit
+    /// 15) and CHIP_VER_REV2 (word 5, bit 20) set: with APB_CTRL_DATE's bit 31, revision 3, the ESP32-D0WD-V3's.
+    /// </summary>
+    public static byte[] Esp32Revision3Efuse
+    {
+        get
+        {
+            var efuse = new byte[124];
+            efuse[3 * 4 + 1] = 0x80;
+            efuse[5 * 4 + 2] = 0x10;
+            return efuse;
+        }
+    }
+
+    /// <summary>
     /// Texts that end the run as soon as a whole line of the console (UART0; the C6's USB Serial/JTAG port,
     /// <see cref="QemuMachine.ConsoleSerial"/>) has said one of them (<see cref="QemuStop.Said"/>).
     /// </summary>
@@ -267,8 +289,10 @@ internal static partial class EspQemu
     /// <summary>
     /// How to run what a build made for <paramref name="machine"/> (<paramref name="image"/>: the .elf, or an image next to
     /// it): its ELF loaded by QEMU itself when every segment is in the chip's internal RAM, which is quick (no ROM: the
-    /// ESP32's waits about 300 ms of QEMU's time, slowly under -icount); else the ROM boots the flash, the ROM-direct ESP
-    /// image (Name.rom.bin) at its boot offset, or <paramref name="image"/> itself when it is a flash image.
+    /// ESP32's waits about 300 ms of QEMU's time, slowly under -icount); else, or when the program calls the ROM
+    /// (<see cref="CallsRom"/>: QEMU loads no ROM with -kernel), the ROM boots the flash, the ROM-direct ESP image
+    /// (Name.rom.bin, or one made from the ELF) at its boot offset, or <paramref name="image"/> itself when it is a flash
+    /// image.
     /// </summary>
     public static QemuOptions OptionsFor(QemuMachine machine, string image)
     {
@@ -278,17 +302,38 @@ internal static partial class EspQemu
             throw new ArgumentException($"'{image}' has no ELF next to it ('{elf}'): QEMU's runs need its entry and its stops.");
         }
 
-        if (ElfFile.Read(elf).Segments.All(segment => machine.InRam(segment.VirtualAddress,
+        var file = ElfFile.Read(elf);
+        var callsRom = CallsRom(machine, file);
+        if (!callsRom && file.Segments.All(segment => machine.InRam(segment.VirtualAddress,
             segment.VirtualAddress + (uint)Math.Max(segment.Data.Length, segment.MemorySize))))
         {
             return new QemuOptions { Machine = machine, Kernel = elf };
         }
 
         var rom = Path.ChangeExtension(elf, ".rom.bin");
+        if (callsRom && !File.Exists(rom))
+        {
+            // an ELF the tests linked themselves: its ROM-direct image, as chipsharp build writes it
+            var target = new ChipSharp.Targets.TargetLoader(machine.TargetsFolder).Load(machine.BuildTarget);
+            rom = Path.ChangeExtension(elf, ".qemu-rom.bin");
+            File.WriteAllBytes(rom, ChipSharp.Image.Esp.EspImageFormat.Make(file, target, elf, app: false).Write());
+        }
+
         var flash = File.Exists(rom) ? rom
             : image.EndsWith(".elf", StringComparison.OrdinalIgnoreCase) ? Path.ChangeExtension(elf, ".bin")
             : image;
         return new QemuOptions { Machine = machine, Flash = flash, Symbols = elf };
+    }
+
+    /// <summary>
+    /// Whether the program calls the chip's ROM, which QEMU does not load when it loads an ELF itself (-kernel), so the ROM
+    /// must boot it: on the ESP32-S3, a program with objects for a board whose module may have an octal PSRAM (the DevKitC's
+    /// probe, chipsharp_heap_optional, calls the ROM's cache and octal SPI functions). The ESP32's probe calls none.
+    /// </summary>
+    public static bool CallsRom(QemuMachine machine, ElfFile elf)
+    {
+        ArgumentNullException.ThrowIfNull(elf);
+        return machine == QemuMachine.Esp32s3 && elf.Symbols.ContainsKey("chipsharp_heap_optional");
     }
 
     /// <summary>A path in one of QEMU's options, its commas doubled.</summary>

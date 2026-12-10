@@ -43,13 +43,16 @@ namespace ChipSharp.Runtime.Esp32s3;
 /// <item><see cref="PsramFileName"/>, for a board whose heap is in its octal PSRAM (<see cref="HeapInPsram"/>: the N16R8's
 /// "link.heap", a memory region at <see cref="PsramWindow"/>) and a program that uses the heap: the PSRAM brought up and
 /// mapped by the data cache before the heap starts (<c>chipsharp_heap_memory</c>, in place of the Xtensa runtime's, which
-/// the header <see cref="XtensaRuntime.HeapMemoryHeader"/> leaves out).</item>
+/// the header <see cref="XtensaRuntime.HeapMemoryHeader"/> leaves out). For a board whose PSRAM some of its modules carry
+/// and others do not (<see cref="OptionalPsram"/>: the DevKitC-1's "link.heap" lists it after its SRAM), the same file
+/// gives <c>chipsharp_heap_optional</c> instead: the PSRAM joins the heap when it answers, else the program runs on the
+/// SRAM (the header <see cref="XtensaRuntime.HeapOptionalHeader"/> says so).</item>
 /// </list>
 /// The program runs from SRAM1, where the ROM loads it (the code at its instruction-bus addresses, the rest at its
 /// data-bus ones): the image at flash offset 0x0, every segment loaded where it runs, its entry <c>chipsharp_reset</c>
 /// (targets/chip/esp32s3.json says how and why).
 /// </summary>
-public sealed class Esp32s3Runtime : IArchRuntime, IStorageRuntime
+public sealed class Esp32s3Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapRuntime
 {
     /// <summary>The C file with the chip's first steps, chipsharp_chip_boot.</summary>
     public const string BootFileName = "esp32s3_boot.c";
@@ -154,6 +157,8 @@ public sealed class Esp32s3Runtime : IArchRuntime, IStorageRuntime
         ArgumentNullException.ThrowIfNull(target);
         CheckClock(target);
         var psram = HeapInPsram(target) && target.HasHeap;
+        // a PSRAM the board may not have: the same file, its bring-up the heap's optional region's
+        var optional = target.HasHeap ? OptionalPsram(target) : null;
         // with a heap, the Xtensa runtime has the text of floats already (strings need it)
         var xtensa = _xtensa.Startup(target).Files;
         return new RuntimeSources(
@@ -166,12 +171,51 @@ public sealed class Esp32s3Runtime : IArchRuntime, IStorageRuntime
             EspressifRuntime.Source(EspressifRuntime.PulseCounterFileName),
             .. xtensa.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
             .. psram ? new[] { Source(PsramFileName), XtensaRuntime.HeapMemoryHeader } : [],
+            .. optional is { } region ? new[] { Source(PsramFileName), XtensaRuntime.HeapOptionalHeader(region) } : [],
             // a program too big for the SRAM: the caches set up and its code and constants mapped from the flash at start-up
             .. CodeInFlashRuntime.IsOn(target)
                 ? [.. EspressifRuntime.CodeInFlash(Rom, FlashRomDefines).Files, Source(FlashFileName)]
                 : Array.Empty<GeneratedFile>(),
         ]);
     }
+
+    /// <summary>
+    /// The place in <paramref name="target"/>'s "link.heap" (1 or more) of the octal PSRAM that some of the board's modules
+    /// carry and others do not: a memory region that starts at <see cref="PsramWindow"/>, listed after the first (the
+    /// ESP32-S3-DevKitC-1's: "dram", "romstack", "sram2", then "psram"). The runtime then brings the PSRAM up when the heap
+    /// starts (<see cref="PsramFileName"/>'s <c>chipsharp_heap_optional</c>): it joins the heap, as much of it as the
+    /// PSRAM has, when it answers, and stays out when it does not, without an error. Null when there is none: a heap in
+    /// SRAM, or in a PSRAM listed first, which the board must have (<see cref="HeapInPsram"/>). Stops the build when a
+    /// region listed after the first is in the window but does not start there, is past its 32 MB or not whole 64 KB pages.
+    /// </summary>
+    public static int? OptionalPsram(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        var names = target.HeapRegions;
+        for (var i = 1; i < names.Count; i++)
+        {
+            if (!target.Memory.TryGetValue(names[i], out var region) || region.End <= PsramWindow
+                || region.Origin >= PsramWindow + PsramWindowSize)
+            {
+                continue;
+            }
+
+            if (region.Origin != PsramWindow || region.Size == 0 || region.Size > PsramWindowSize || region.Size % PsramPage != 0)
+            {
+                throw new ChipSharpException($"Target '{target.Name}': 'link.heap' lists \"{names[i]}\", at 0x{region.Origin:x8}, " +
+                    $"{region.Size} bytes, in the window the data cache maps the PSRAM at; a PSRAM the heap may take starts at " +
+                    $"0x{PsramWindow:x8}, is 32 MB at most and whole 64 KB pages of the MMU, e.g. \"psram\": {{ \"origin\": " +
+                    "\"0x3C000000\", \"size\": \"0x800000\" }.");
+            }
+
+            return i;
+        }
+
+        return null;
+    }
+
+    /// <summary><see cref="OptionalPsram"/>, for <c>chipsharp build</c>'s report (<see cref="IOptionalHeapRuntime"/>).</summary>
+    public int? OptionalHeapRegion(TargetDescription target) => OptionalPsram(target);
 
     /// <summary>
     /// True when <paramref name="target"/>'s heap is in its octal PSRAM: its "link.heap" names (first, when it lists several:

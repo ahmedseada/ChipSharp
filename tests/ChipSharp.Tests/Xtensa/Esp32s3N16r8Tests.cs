@@ -133,20 +133,25 @@ public sealed partial class Esp32s3N16r8Tests(ITestOutputHelper output) : IDispo
         var board = XtensaBuild.Board(Target);
         var devkitc = XtensaBuild.Board(DevKitC);
 
+        // the DevKitC's "psram" (16 MB, MMU entries 0-255, which its heap takes only when an R8 or R16 module's PSRAM
+        // answers: OptionalPsramTests) made the module's 8 MB, and the flash's windows of a program too big for SRAM1 after
+        // the PSRAM's 128 pages of the MMU (link.flash), not after the DevKitC's 256
         Assert.Equal(new MemoryRegion(0x3C00_0000, 0x80_0000), board.Memory["psram"]);
-        // and the flash's windows of a program too big for SRAM1 after the PSRAM's 128 pages of the MMU (link.flash)
-        Assert.Equal(devkitc.Memory.Where(region => region.Key is not ("irom" or "drom"))
+        Assert.Equal(new MemoryRegion(0x3C00_0000, 0x100_0000), devkitc.Memory["psram"]);
+        Assert.Equal(devkitc.Memory.Where(region => region.Key is not ("psram" or "irom" or "drom"))
             .Append(new("psram", new MemoryRegion(0x3C00_0000, 0x80_0000)))
             .Append(new("irom", new MemoryRegion(0x4280_0020, 0x17F_FFE0)))
             .Append(new("drom", new MemoryRegion(0x3C80_0020, 0x17F_FFE0))).ToHashSet(), board.Memory.ToHashSet());
-        // the board's "link.heap" takes the place of the chip's list (SRAM1's 256 KB, the ROM's boot stacks and half of
-        // SRAM2: 309 KB, the DevKitC's): the heap is the PSRAM alone
+        // the board's "link.heap" takes the place of the DevKitC's list (SRAM1's 256 KB, the ROM's boot stacks and half of
+        // SRAM2: 309 KB, then the PSRAM if found): the heap is the PSRAM alone, which the board must have
         Assert.Equal("psram", board.Setting("link.heap"));
         Assert.Equal(["psram"], board.HeapRegions);
-        Assert.Equal(["dram", "romstack", "sram2"], devkitc.HeapRegions);
-        Assert.Equal((8UL << 20, 309UL << 10), (board.HeapSize, devkitc.HeapSize));
+        Assert.Equal(["dram", "romstack", "sram2", "psram"], devkitc.HeapRegions);
+        Assert.Equal((8UL << 20, (309UL << 10) + (16UL << 20)), (board.HeapSize, devkitc.HeapSize));
         Assert.True(Esp32s3Runtime.HeapInPsram(board));
         Assert.False(Esp32s3Runtime.HeapInPsram(devkitc));
+        Assert.Null(Esp32s3Runtime.OptionalPsram(board));
+        Assert.Equal(3, Esp32s3Runtime.OptionalPsram(devkitc));
 
         // the heap the first 8 MB of the window; SRAM1's 389.75 KB the code's, the variables' and the stack's 16 KB, with no
         // heap between them: 373.75 KB for the code, the constants and the variables, 117.75 KB on the DevKitC
@@ -216,16 +221,19 @@ public sealed partial class Esp32s3N16r8Tests(ITestOutputHelper output) : IDispo
         Assert.Contains(Esp32s3Runtime.PsramFileName, Files(board));
         Assert.Contains(XtensaRuntime.HeapMemoryHeaderFileName, Files(board));
         Assert.Contains(XtensaRuntime.HeapChipFileName, Files(board));
-        foreach (var other in new[] { board.WithoutHeap(), XtensaBuild.Board(DevKitC) })
+        Assert.DoesNotContain(XtensaRuntime.HeapOptionalHeaderFileName, Files(board));
+        foreach (var other in new[] { board.WithoutHeap(), XtensaBuild.Board(DevKitC).WithoutHeap() })
         {
             Assert.DoesNotContain(Esp32s3Runtime.PsramFileName, Files(other));
             Assert.DoesNotContain(XtensaRuntime.HeapMemoryHeaderFileName, Files(other));
         }
 
-        // the board's file and the DevKitC's give the runtime the same files but these two (so a program without objects
-        // builds as on the DevKitC, but for the image's flash size)
-        Assert.Equal(Files(XtensaBuild.Board(DevKitC)), [.. Files(board).Where(file => file != Esp32s3Runtime.PsramFileName
-            && file != XtensaRuntime.HeapMemoryHeaderFileName)]);
+        // the board's file and the DevKitC's give the runtime the same files but the header (the DevKitC's PSRAM, which its
+        // modules may not have, is the heap's optional region: OptionalPsramTests), so a program without objects builds as on
+        // the DevKitC, but for the image's flash size
+        Assert.Equal([.. Files(XtensaBuild.Board(DevKitC)).Where(file => file != XtensaRuntime.HeapOptionalHeaderFileName)],
+            [.. Files(board).Where(file => file != XtensaRuntime.HeapMemoryHeaderFileName)]);
+        Assert.Equal(Files(XtensaBuild.Board(DevKitC).WithoutHeap()), Files(board.WithoutHeap()));
         Assert.Contains("void chipsharp_heap_memory(char **start, char **end)",
             Esp32s3Runtime.Source(Esp32s3Runtime.PsramFileName).Content);
     }

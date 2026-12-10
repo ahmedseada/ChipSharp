@@ -11,7 +11,8 @@
 // cache's MMU, 512 entries, entry n mapping page n of both windows (ESP-IDF's ext_mem_defs.h, mmu_ll.h: an entry holds
 // the flash's 64 KB page number, bit 14 set for one that maps nothing, bit 15 for the PSRAM's), so the two may not share
 // a page. On the esp32s3-n16r8, whose 8 MB of PSRAM are the first 128 pages (esp32s3_psram.c), the code starts at
-// 0x42800020 and the constants after it, from entry 128. The runtime, every interrupt's entry and handler among it, stays
+// 0x42800020 and the constants after it, from entry 128; on the esp32s3-devkitc, whose PSRAM, when the module has one,
+// may take the first 256 (16 MB), at 0x43000020, from entry 256. The runtime, every interrupt's entry and handler among it, stays
 // in SRAM1, its variables and constants too; what runs while the caches are off or suspended (here, Storage's flash
 // calls, the PSRAM's bring-up) is the runtime's alone.
 //

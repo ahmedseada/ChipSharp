@@ -46,7 +46,7 @@ namespace ChipSharp.Runtime.Esp32;
 /// it runs, its entry <c>chipsharp_reset</c> (targets/chip/esp32.json says how and why); behind ESP-IDF's bootloader the
 /// same image as an app at 0x10000. The linker leaves out of a program what it does not use.
 /// </summary>
-public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime
+public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapRuntime
 {
     /// <summary>The C file with the chip's first steps, chipsharp_chip_boot.</summary>
     public const string BootFileName = "esp32_boot.c";
@@ -185,6 +185,9 @@ public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime
         ArgumentNullException.ThrowIfNull(target);
         CheckClock(target);
         var psram = HeapInPsram(target) && target.HasHeap;
+        // a PSRAM the board may not have: the same file, its bring-up the heap's optional region's, which on revisions 0 to
+        // 2 it leaves out unless the board builds with the cache bug's fix
+        var optional = target.HasHeap ? OptionalPsram(target) : null;
         // with a heap, the Xtensa runtime has the text of floats already (strings need it)
         var xtensa = _xtensa.Startup(target).Files;
         return new RuntimeSources(
@@ -197,10 +200,62 @@ public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime
             Source(PwmFileName), Source(PulseCounterFileName),
             .. xtensa.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
             .. psram ? new[] { Source(PsramFileName), XtensaRuntime.HeapMemoryHeader } : [],
+            .. optional is { } region
+                ? new[]
+                {
+                    Source(PsramFileName),
+                    XtensaRuntime.HeapOptionalHeader(region, ("CHIPSHARP_PSRAM_ANY_REVISION", HasCacheFix(target) ? 1 : 0)),
+                }
+                : [],
             // a program too big for the SRAM: its code and constants mapped from the flash at start-up
             .. CodeInFlashRuntime.IsOn(target) ? [.. EspressifRuntime.CodeInFlash(Rom).Files, Source(FlashFileName)] : Array.Empty<GeneratedFile>(),
         ]);
     }
+
+    /// <summary>
+    /// The place in <paramref name="target"/>'s "link.heap" (1 or more) of the PSRAM that some of the board's modules carry
+    /// and others do not: a memory region that starts at <see cref="PsramWindow"/>, listed after the first (the
+    /// ESP32-DevKitC's: "dram", then "psram": a WROVER has 4 or 8 MB, a WROOM-32 none). The runtime then brings the PSRAM
+    /// up when the heap starts (<see cref="PsramFileName"/>'s <c>chipsharp_heap_optional</c>): it joins the heap, as much
+    /// of it as the PSRAM has, when it answers, and stays out when it does not, without an error. On revisions 0 to 2 of the
+    /// chip it stays out too, unless the board builds with <see cref="PsramCacheFixFlag"/>: a board whose every image
+    /// would change with the flag (the DevKitC) takes the PSRAM on revision 3 alone. Null when there is none: a heap in
+    /// DRAM, or in a PSRAM listed first, which the board must have (<see cref="HeapInPsram"/>). Stops the build when a
+    /// region listed after the first is in the window but does not start there, or is past its 4 MB.
+    /// </summary>
+    public static int? OptionalPsram(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        var names = target.HeapRegions;
+        for (var i = 1; i < names.Count; i++)
+        {
+            if (!target.Memory.TryGetValue(names[i], out var region) || region.End <= PsramWindow
+                || region.Origin >= PsramWindow + PsramWindowSize)
+            {
+                continue;
+            }
+
+            if (region.Origin != PsramWindow || region.Size == 0 || region.Size > PsramWindowSize)
+            {
+                throw new ChipSharpException($"Target '{target.Name}': 'link.heap' lists \"{names[i]}\", at 0x{region.Origin:x8}, " +
+                    $"{region.Size} bytes, in the 4 MB the cache maps the PSRAM at; a PSRAM the heap may take starts at " +
+                    $"0x{PsramWindow:x8} and is 4 MB at most, e.g. \"psram\": {{ \"origin\": \"0x3F800000\", \"size\": " +
+                    "\"0x400000\" }.");
+            }
+
+            return i;
+        }
+
+        return null;
+    }
+
+    /// <summary><see cref="OptionalPsram"/>, for <c>chipsharp build</c>'s report (<see cref="IOptionalHeapRuntime"/>).</summary>
+    public int? OptionalHeapRegion(TargetDescription target) => OptionalPsram(target);
+
+    /// <summary>True when <paramref name="target"/>'s "clang.flags" have <see cref="PsramCacheFixFlag"/>.</summary>
+    private static bool HasCacheFix(TargetDescription target) =>
+        target.Settings["clang"]?["flags"] is JsonArray flags
+        && flags.Any(flag => flag?.GetValueKind() == JsonValueKind.String && (string?)flag == PsramCacheFixFlag);
 
     /// <summary>
     /// True when <paramref name="target"/>'s heap is in its PSRAM: its "link.heap" names (first, when it lists several: the

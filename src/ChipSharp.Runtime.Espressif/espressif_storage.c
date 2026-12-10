@@ -127,9 +127,22 @@ static unsigned int quiet_autoload;
 static unsigned int quiet_icache;
 #endif
 
+#if __has_include("chipsharp_heap_optional.h")
+// a PSRAM the board's module may not have (the S3 DevKitC-1's, the ESP32-DevKitC's): in the heap only when it answered
+// at the heap's start (the chip's psram file says)
+extern volatile unsigned char chipsharp_psram_joined;
+#endif
+
 // True when a region of the heap is in PSRAM, behind the cache: the ESP32-CAM's first (then SRAM1), the S3 N16R8's.
 static int heap_in_psram(void)
 {
+#if __has_include("chipsharp_heap_optional.h")
+    if (!chipsharp_psram_joined)
+    {
+        return 0;
+    }
+#endif
+
     const char *const starts[] = {__chipsharp_heap_start, __chipsharp_heap1_start, __chipsharp_heap2_start,
         __chipsharp_heap3_start, __chipsharp_heap4_start, __chipsharp_heap5_start, __chipsharp_heap6_start,
         __chipsharp_heap7_start};

@@ -5,7 +5,7 @@ namespace ChipSharp.Tests.Analysis;
 
 /// <summary>
 /// ChipSharp.Hardware's <c>Storage</c> in the whole-program pass: only a target whose file says <c>"storage": true</c>
-/// lets a program call it; <c>chipsharp check</c> refuses it on the others (the PFS154, the ESP8266 for now, the PC), and
+/// lets a program call it; <c>chipsharp check</c> refuses it on the others (the PFS154, the PC), and
 /// in an interrupt handler on every target, as its Read, Write and Erase wait.
 /// </summary>
 public sealed class StorageCheckTests
@@ -35,7 +35,6 @@ public sealed class StorageCheckTests
 
     [Theory]
     [InlineData("pfs154-bare")]
-    [InlineData("d1-mini")]
     [InlineData("host")]
     public void A_target_without_storage_refuses_Storage_at_each_place_that_calls_it(string target)
     {

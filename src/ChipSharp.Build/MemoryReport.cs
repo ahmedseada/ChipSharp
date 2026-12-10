@@ -17,6 +17,12 @@ public sealed record RegionUse(string Region, ulong Used, ulong Size)
     /// 14-bit words take two bytes of the .ihx each ("program 812 words of 2048 words"); 1, in bytes, elsewhere.
     /// </summary>
     public ulong WordSize { get; init; } = 1;
+
+    /// <summary>
+    /// True for a region of the heap the board may not have (a PSRAM some of its modules carry, <see cref="IOptionalHeapRuntime"/>):
+    /// the heap takes it, up to <see cref="Used"/>, only when it answers at the start.
+    /// </summary>
+    public bool Optional { get; init; }
 }
 
 /// <summary>
@@ -75,15 +81,21 @@ public sealed record MemoryReport(string FileName, ulong FileSize, RegionUse? Co
         ? ""
         : "; " + string.Join(", ", Flash.Select((use, i) => $"{(i == 0 ? "code" : "constants")} in flash {MemorySize.Text(use.Used)} of {MemorySize.Text(use.Size)}"));
 
-    /// <summary>The heap's bytes in all its regions.</summary>
-    public ulong HeapInAll => Heap + MoreHeap.Aggregate(0UL, (sum, more) => sum + more.Used);
+    /// <summary>The heap's bytes in all its regions (a region the board may not have, <see cref="RegionUse.Optional"/>, left out).</summary>
+    public ulong HeapInAll => Heap + MoreHeap.Where(more => !more.Optional).Aggregate(0UL, (sum, more) => sum + more.Used);
 
-    /// <summary>" + 288 KB in sram123 + 64 KB in sram4: 864 KB in all" for a heap in several regions; "" otherwise.</summary>
+    /// <summary>
+    /// " + 288 KB in sram123 + 64 KB in sram4: 864 KB in all" for a heap in several regions; a region the board may not have
+    /// after the whole: "...: 309 KB in all, and up to 16384 KB in psram when it answers"; "" otherwise.
+    /// </summary>
     private string MoreHeapText => Heap == 0 || MoreHeap.Count == 0
         ? ""
         : (HeapRegion is null ? $", heap {MemorySize.Text(Heap)} in {MemorySize.RegionName(Data!.Region)}" : "") +
-            string.Concat(MoreHeap.Select(more => $" + {MemorySize.Text(more.Used)} in {MemorySize.RegionName(more.Region)}")) +
-            $": {MemorySize.Text(HeapInAll)} in all";
+            string.Concat(MoreHeap.Where(more => !more.Optional)
+                .Select(more => $" + {MemorySize.Text(more.Used)} in {MemorySize.RegionName(more.Region)}")) +
+            $": {MemorySize.Text(HeapInAll)} in all" +
+            string.Concat(MoreHeap.Where(more => more.Optional)
+                .Select(more => $", and up to {MemorySize.Text(more.Used)} in {MemorySize.RegionName(more.Region)} when it answers"));
 
     private string Sizes => Code is null || Data is null
         ? $"{FileName}: {MemorySize.Text(FileSize)}"
@@ -116,8 +128,14 @@ public sealed record MemoryReport(string FileName, ulong FileSize, RegionUse? Co
     /// it (an .ihx with a .map), from its .elf when the target's "link.code" and "link.data" name memory regions of it (a
     /// chip), else from the size of its file.
     /// </summary>
+    /// <param name="binary">The linked program.</param>
+    /// <param name="target">The target it was linked for.</param>
+    /// <param name="optionalRegion">
+    /// The place in "link.heap" (1 or more) of a region of the heap the board may not have (<see cref="IOptionalHeapRuntime"/>);
+    /// null for none.
+    /// </param>
     /// <exception cref="ChipSharpException">The program cannot be read, or the target's "link.stack" is not a size.</exception>
-    public static MemoryReport Read(LinkedBinary binary, TargetDescription target)
+    public static MemoryReport Read(LinkedBinary binary, TargetDescription target, int? optionalRegion = null)
     {
         ArgumentNullException.ThrowIfNull(binary);
         ArgumentNullException.ThrowIfNull(target);
@@ -173,7 +191,7 @@ public sealed record MemoryReport(string FileName, ulong FileSize, RegionUse? Co
             MoreHeap = [.. HeapRegions(target).Skip(1).Select((more, i) =>
                 elf.Symbols.TryGetValue($"__chipsharp_heap{i + 1}_start", out var start)
                     && elf.Symbols.TryGetValue($"__chipsharp_heap{i + 1}_end", out var end) && end > start
-                    ? new RegionUse(more.Name, end - start, more.Region.Size)
+                    ? new RegionUse(more.Name, end - start, more.Region.Size) { Optional = optionalRegion == i + 1 }
                     : null)
                 .OfType<RegionUse>()],
             Flash = CodeInFlashRuntime.IsOn(target) ? [.. FlashUse(target, elf.Symbols)] : [],

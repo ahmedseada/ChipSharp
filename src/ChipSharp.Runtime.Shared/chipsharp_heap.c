@@ -124,6 +124,14 @@
 //     (mostly it is: objects that refer to each other were mostly made one after another), else one a region. A
 //     region's bits are found from it, once for both the test and the change of a mark. On the ESP32-S3 in chipsim, a
 //     collection of 8000 live objects took 28.7 ms in its three regions (309 KB), 30.4 ms in the one of 256 KB before.
+//   - A region a board may not have (a PSRAM some modules of the board carry and others do not: the ESP32-S3-DevKitC-1's,
+//     the ESP32-DevKitC's with a WROVER) is optional: the chip's runtime then adds chipsharp_heap_optional.h to the build
+//     (which this file looks for, and does not include), and gives chipsharp_heap_optional_region, its place in
+//     "link.heap" (1 or more), and chipsharp_heap_optional(start, end), which brings that RAM up and says where what it
+//     found ends (start for none).
+//     Found, the region comes first, so that the bitmaps of every region are in it (they take 1/32 of it, more than the
+//     others could hold); not found, it is left out, and the heap is the other regions, as without it. Only such a build
+//     compiles this (__has_include), so every other heap of several regions is what it was.
 //
 // ---- What it does not do (yet) --------------------------------------------------------------------------------------
 //
@@ -226,6 +234,13 @@ extern char __chipsharp_heap1_start[], __chipsharp_heap1_end[], __chipsharp_heap
 extern char __chipsharp_heap3_start[], __chipsharp_heap3_end[], __chipsharp_heap4_start[], __chipsharp_heap4_end[];
 extern char __chipsharp_heap5_start[], __chipsharp_heap5_end[], __chipsharp_heap6_start[], __chipsharp_heap6_end[];
 extern char __chipsharp_heap7_start[], __chipsharp_heap7_end[];
+#if __has_include("chipsharp_heap_optional.h")
+// a region the board may not have (see the top of this file): the chip's, which says its place in "link.heap" and brings
+// it up (the header is the chip runtime's sign of it; this file includes nothing)
+#define CHIPSHARP_HEAP_OPTIONAL
+extern const unsigned char chipsharp_heap_optional_region;
+char *chipsharp_heap_optional(char *start, char *end);
+#endif
 #endif
 
 #ifndef CHIPSHARP_HEAP_REGIONS
@@ -995,6 +1010,25 @@ void chipsharp_heap_initialize(const chipsharp_root *roots, uintptr_t count)
     // linker script has them, once the chip has turned them on; each from its first 8 bytes to its last
     char *bounds[2 * CHIPSHARP_HEAP_REGIONS] = { 0, 0, CHIPSHARP_HEAP_MORE };
     chipsharp_heap_memory(&bounds[0], &bounds[1]);
+#ifdef CHIPSHARP_HEAP_OPTIONAL
+    // the region the board may not have: first, as far as the chip found it; else left out
+    unsigned int optional = chipsharp_heap_optional_region;
+    char *found = chipsharp_heap_optional(bounds[2 * optional], bounds[2 * optional + 1]);
+    if (found > bounds[2 * optional])
+    {
+        char *first_start = bounds[0];
+        char *first_end = bounds[1];
+        bounds[0] = bounds[2 * optional];
+        bounds[1] = found;
+        bounds[2 * optional] = first_start;
+        bounds[2 * optional + 1] = first_end;
+    }
+    else
+    {
+        bounds[2 * optional] = 0;
+        bounds[2 * optional + 1] = 0;
+    }
+#endif
     chipsharp_heap_regions_on();
     uintptr_t total = 0;
     uintptr_t words = 0; // the bitmaps' words of the regions after the first: whole words each

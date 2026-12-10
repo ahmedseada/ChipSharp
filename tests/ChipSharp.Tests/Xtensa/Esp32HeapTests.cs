@@ -100,8 +100,9 @@ public sealed class Esp32HeapTests(ITestOutputHelper output) : IDisposable
     {
         var board = XtensaBuild.Board("esp32-devkitc");
         Assert.Equal(new MemoryRegion(0x3FFB_0000, 0x5_0000), board.Memory["dram"]);
-        Assert.Equal(256UL << 10, board.HeapSize);
-        Assert.Empty(board.HeapRegions);
+        // 256 KB of DRAM, then the PSRAM a WROVER module has, which the heap takes only when it answers (OptionalPsramTests)
+        Assert.Equal((256UL << 10) + (4UL << 20), board.HeapSize);
+        Assert.Equal(["dram", "psram"], board.HeapRegions);
 
         // the variables' 48 KB first (what the image loads, below SRAM1 and the ROM's data and stack), then the heap, then
         // the stack's 16 KB, which ends at the top of SRAM1
@@ -109,7 +110,8 @@ public sealed class Esp32HeapTests(ITestOutputHelper output) : IDisposable
         Assert.Contains("dram (rwx) : ORIGIN = 0x3ffb0000, LENGTH = 0xc000", script);
         Assert.Contains("heap (rw) : ORIGIN = 0x3ffbc000, LENGTH = 0x40000", script);
         Assert.Contains("stack (rw) : ORIGIN = 0x3fffc000, LENGTH = 0x4000", script);
-        Assert.DoesNotContain("heap1", script);
+        Assert.Contains("heap1 (rw) : ORIGIN = 0x3f800000, LENGTH = 0x400000", script);
+        Assert.DoesNotContain("heap2", script);
 
         // the ESP32-CAM, whose heap is its PSRAM: the variables and the stack in SRAM2's 192 KB, as before
         var cam = XtensaBuild.Board("esp32-cam");
@@ -121,8 +123,9 @@ public sealed class Esp32HeapTests(ITestOutputHelper output) : IDisposable
     public void The_S3s_heap_is_256_KB_of_SRAM1_then_the_ROMs_boot_stacks_and_half_of_SRAM2_309_KB_in_three_regions()
     {
         var board = XtensaBuild.Board("esp32s3-devkitc");
-        Assert.Equal(["dram", "romstack", "sram2"], board.HeapRegions);
-        Assert.Equal(309UL << 10, board.HeapSize);
+        // and the PSRAM an R8 module has, which the heap takes only when it answers (OptionalPsramTests)
+        Assert.Equal(["dram", "romstack", "sram2", "psram"], board.HeapRegions);
+        Assert.Equal((309UL << 10) + (16UL << 20), board.HeapSize);
         // the ROM's stacks and start-up memory up to its data that its functions use (0x3fceee34 on); SRAM2's first half,
         // the data cache's second
         Assert.Equal(new MemoryRegion(0x3FCE_9700, 21 << 10), board.Memory["romstack"]);
@@ -138,6 +141,7 @@ public sealed class Esp32HeapTests(ITestOutputHelper output) : IDisposable
         Assert.Contains("stack (rw) : ORIGIN = 0x3fce5700, LENGTH = 0x4000", script);
         Assert.Contains("heap1 (rw) : ORIGIN = 0x3fce9700, LENGTH = 0x5400", script);
         Assert.Contains("heap2 (rw) : ORIGIN = 0x3fcf0000, LENGTH = 0x8000", script);
+        Assert.Contains("heap3 (rw) : ORIGIN = 0x3c000000, LENGTH = 0x1000000", script);
     }
 
     [XtensaTheory]
@@ -203,17 +207,20 @@ public sealed class Esp32HeapTests(ITestOutputHelper output) : IDisposable
     [XtensaFact]
     public void Chipsharp_build_reports_each_boards_heap()
     {
+        // and each the PSRAM a module may have, when it answers (OptionalPsramTests)
         var esp32 = Build("esp32-devkitc", FillOf("esp32-devkitc")).Memory;
-        Assert.Equal(256UL << 10, esp32.Heap);
+        Assert.Equal((256UL << 10, 256UL << 10), (esp32.Heap, esp32.HeapInAll));
         Assert.Null(esp32.HeapRegion);
-        Assert.Empty(esp32.MoreHeap);
-        Assert.Contains(" + heap 256 KB of 320 KB (stack 16 KB reserved)", esp32.Text);
+        Assert.Equal([new RegionUse("psram", 4 << 20, 4 << 20) { Optional = true }], esp32.MoreHeap);
+        Assert.Contains(" + heap 256 KB of 320 KB (stack 16 KB reserved), heap 256 KB in dram: 256 KB in all, and up to " +
+            "4096 KB in psram when it answers", esp32.Text);
 
         var s3 = Build("esp32s3-devkitc", FillOf("esp32s3-devkitc")).Memory;
         Assert.Equal((256UL << 10, 309UL << 10), (s3.Heap, s3.HeapInAll));
-        Assert.Equal([new RegionUse("romstack", 21 << 10, 21 << 10), new RegionUse("sram2", 32 << 10, 32 << 10)], s3.MoreHeap);
+        Assert.Equal([new RegionUse("romstack", 21 << 10, 21 << 10), new RegionUse("sram2", 32 << 10, 32 << 10),
+            new RegionUse("psram", 16 << 20, 16 << 20) { Optional = true }], s3.MoreHeap);
         Assert.EndsWith(" + heap 256 KB of 389.8 KB (stack 16 KB reserved), heap 256 KB in dram + 21 KB in romstack + " +
-            "32 KB in sram2: 309 KB in all", s3.Text);
+            "32 KB in sram2: 309 KB in all, and up to 16384 KB in psram when it answers", s3.Text);
     }
 
     /// <summary>
@@ -240,6 +247,7 @@ public sealed class Esp32HeapTests(ITestOutputHelper output) : IDisposable
         File.WriteAllText(Path.Combine(targets, "board", "esp32s3-small-heap.json"), """
             { "name": "esp32s3-small-heap", "inherits": "esp32s3-devkitc",
               "memory": { "romstack": { "origin": "0x3FCE9700", "size": "4K" }, "sram2": { "origin": "0x3FCF0000", "size": "6K" } },
+              "link": { "heap": ["dram", "romstack", "sram2"] },
               "capabilities": { "heap": "18K" } }
             """);
         var folder = Path.Combine(_scratch, "mixed");

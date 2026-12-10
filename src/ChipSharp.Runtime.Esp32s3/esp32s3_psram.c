@@ -11,6 +11,9 @@
 //                           it first thing in a program that makes objects, after chipsharp_chip_init has started the
 //                           console. The garbage collector's mark stack and bitmaps and all the objects are then in the
 //                           PSRAM; the static fields and the stack stay in SRAM1.
+//   chipsharp_heap_optional in its place, for a board whose modules may have no PSRAM (the DevKitC-1, its "link.heap"
+//                           the SRAM's regions, then the PSRAM's): the same bring-up, and the PSRAM joins the heap only
+//                           when it answers (at the end of this file).
 //
 // Sources: ESP-IDF (release v6.1), whose steps are taken here again in this runtime's words: the octal PSRAM driver
 // (esp_psram/esp32s3/esp_psram_impl_octal.c: esp_psram_impl_enable, s_init_psram_pins, s_set_psram_cs_timing,
@@ -338,6 +341,41 @@ static unsigned int bring_up(uint32_t heap_bytes, uint32_t *detail)
     return PSRAM_READY;
 }
 
+#if __has_include("chipsharp_heap_optional.h")
+// A board whose modules may have no PSRAM (the ESP32-S3-DevKitC-1: N8 none, N8R2 a quad one, N8R8, N16R8 and N32R8 an
+// octal one): its "link.heap" lists the PSRAM after the SRAM, Esp32s3Runtime adds chipsharp_heap_optional.h, and the heap
+// (chipsharp_heap.c) calls this for that region, start to end, in the window. The same bring-up (above), and what it
+// found decides, without an error: a PSRAM that answers joins the heap, as much of it as the region takes (a smaller one,
+// MR2's size less than the region: the bring-up again for that size); none, one of a size the runtime does not know, or
+// one that does not keep what is written, and the heap is the SRAM alone. A quad PSRAM (the N8R2's) does not answer the
+// octal commands: it is not used. What the bring-up set that a program could see is put back (SPI1, which the ROM's flash
+// functions use; the data cache, resumed); the pins it gave the MSPI (GPIO 26 and 33-37) are never a program's on these
+// boards. chipsharp_psram_joined says which, for the flash storage (espressif_storage.c), which then stops the cache
+// around the ROM's calls only when the PSRAM is in the heap.
+#include "chipsharp_heap_optional.h"
+
+volatile unsigned char chipsharp_psram_joined;
+
+// the PSRAM's place in "link.heap", for the heap (chipsharp_heap.c)
+const unsigned char chipsharp_heap_optional_region = CHIPSHARP_HEAP_OPTIONAL;
+
+char *chipsharp_heap_optional(char *start, char *end)
+{
+    uint32_t bytes = (uint32_t)(end - start);
+    uint32_t detail = 0;
+    unsigned int ps = esp_interrupts_off();
+    unsigned int outcome = bring_up(bytes, &detail);
+    if (outcome == PSRAM_TOO_SMALL)
+    {
+        bytes = detail;
+        outcome = bring_up(bytes, &detail);
+    }
+
+    esp_interrupts_back(ps);
+    chipsharp_psram_joined = outcome == PSRAM_READY;
+    return outcome == PSRAM_READY ? start + bytes : start;
+}
+#else
 // Stops the program with a fatal error: before, number (in hex with digits digits, else in decimal), after, on one line
 // (chipsharp_fatal: the console, then the failure stop)
 __attribute__((noreturn)) static void fail(const char *before, uint32_t number, unsigned int digits, const char *after)
@@ -410,3 +448,4 @@ void chipsharp_heap_memory(char **start, char **end)
     *start = __chipsharp_heap_start;
     *end = __chipsharp_heap_end;
 }
+#endif
