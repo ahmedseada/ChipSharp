@@ -31,8 +31,8 @@ namespace ChipSharp.Runtime.Esp32;
 /// GPIO matrix, the peripherals' clocks, the FIFOs' AHB addresses) serves: <see cref="UartFileName"/> (<c>Uart</c> on UART0,
 /// the console's, and UART1 and UART2 through the GPIO matrix, and the uart event), <see cref="I2cFileName"/> (<c>I2c</c> on
 /// I2C0 and I2C1), <see cref="SpiFileName"/> (<c>Spi</c> on SPI2 and SPI3, on their IO MUX pins or through the matrix),
-/// <see cref="AdcFileName"/> (<c>Adc</c> on the SAR ADCs' RTC controllers) and <see cref="PwmFileName"/> (<c>Pwm</c> on the
-/// LEDC's 16 channels).</item>
+/// <see cref="AdcFileName"/> (<c>Adc</c> on the SAR ADCs' RTC controllers), <see cref="PwmFileName"/> (<c>Pwm</c> on the
+/// LEDC's 16 channels) and <see cref="PulseCounterFileName"/> (<c>PulseCounter</c> on the PCNT's 8 units).</item>
 /// </list>
 /// The program runs from IRAM and DRAM, where the ROM loads it: the image at flash offset 0x1000, every segment loaded where
 /// it runs, its entry <c>chipsharp_reset</c> (targets/chip/esp32.json says how and why); behind ESP-IDF's bootloader the
@@ -88,6 +88,9 @@ public sealed class Esp32Runtime : IArchRuntime
     /// <summary>The C file with the PWM outputs (the LEDC).</summary>
     public const string PwmFileName = "esp32_pwm.c";
 
+    /// <summary>The pulse counters (the PCNT), which <see cref="PwmFileName"/> includes: compiled in its object.</summary>
+    public const string PulseCounterFileName = "esp32_pulse_counter.h";
+
     /// <summary>The C file with Console.Write and Console.WriteLine, shared with the other runtimes (src/ChipSharp.Runtime.Shared).</summary>
     public const string ConsoleFileName = "chipsharp_console.c";
 
@@ -120,7 +123,7 @@ public sealed class Esp32Runtime : IArchRuntime
             Source(BootFileName), Source(AppDescFileName), Source(SourceFileName), Source(InterruptsSourceFileName),
             Source(ConsoleSourceFileName), Source(FailuresFileName), Source(ConsoleFileName),
             Source(BusHeaderFileName), Source(UartFileName), Source(I2cFileName), Source(SpiFileName), Source(AdcFileName),
-            Source(PwmFileName),
+            Source(PwmFileName), Source(PulseCounterFileName),
             .. xtensa.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
         ]);
     }

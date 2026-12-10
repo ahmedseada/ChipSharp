@@ -397,3 +397,6 @@ void ChipSharp_Runtime_PwmPulse(chipsharp_i32 pin, chipsharp_i32 microseconds)
         + divider / 2u) / divider;
     level(channel, counts > 0xffffffffull ? 0xffffffffu : (unsigned int)counts);
 }
+
+// The pulse counters (PulseCounter, on the PCNT), in this file's object: esp32_pulse_counter.h says why.
+#include "esp32_pulse_counter.h"

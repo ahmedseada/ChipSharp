@@ -105,6 +105,11 @@ public sealed class ChipsimCommandTests : IDisposable
     [InlineData(new[] { "stm8s103", "IMAGE", "--adc", "PD3=5V" }, "--adc: PD3 reads 0 to 3.3 V, 0 to 1023.")]
     [InlineData(new[] { "pfs154", "PDK", "--adc", "PA4=1V" }, "the PFS154 has no analog inputs for --adc.")]
     [InlineData(new[] { "pfs154", "PDK", "--i2c", "0:0x27=lcd1602" }, "the PFS154 has no I2C bus for --i2c.")]
+    [InlineData(new[] { "stm8s103", "IMAGE", "--wave", "PD3=fast" }, "--wave takes a pin, a frequency in hertz up to 8000000")]
+    [InlineData(new[] { "stm8s103", "IMAGE", "--wave", "PD3=9000000" }, "--wave takes a pin, a frequency in hertz up to 8000000")]
+    [InlineData(new[] { "stm8s103", "IMAGE", "--wave", "PA0=1000" }, "the STM8S103 has no pin PA0")]
+    [InlineData(new[] { "stm8s103", "IMAGE", "--loop", "PD3=2000000" }, "--loop takes the clock pin, the sample pin")]
+    [InlineData(new[] { "stm8s103", "IMAGE", "--loop", "PD3,PA0=2000000" }, "the STM8S103 has no pin PA0")]
     public void Wrong_arguments_exit_with_2(string[] arguments, string message)
     {
         var (stm8, pdk) = (Stm8Hello(), PfsStop());

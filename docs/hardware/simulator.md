@@ -57,6 +57,21 @@ console writes as `USB: ...`; `--usb-send "on\r@400ms"` types into it, `--usb-op
 `--usb-port 1200:off@500ms` sets the line coding and DTR, `--usb-touch 600` does the 1200-baud touch (the run stops at
 the reboot into BOOTSEL), `--usb-file` keeps the console's bytes and `--no-usb-host` leaves the port alone.
 
+## Signals on pins
+
+For the [pulse counters](pulse-counter.md), chipsim drives signals on a chip's pins from outside:
+
+| Option | What it does |
+|---|---|
+| `--wave GPIO16=100000` | A square wave on the pin, half high and half low, from the start (or `@10ms`, from a time on, a rising edge then). `0` stops it, the pin low. Up to 8 MHz |
+| `--loop GPIO16,GPIO17=2000000` | A part in a Padauk chip's calibration loop on a 2 MHz clock: each pass of 7 cycles drives the first pin high for 4 and low for 3 (a 285714 Hz signal), and reads the second pin 2 cycles after the rising edge. Each run of passes that saw it high is a line once it ends. `0` stops it |
+
+Their edges are not printed, and a program that has finished stops the run while a wave goes on. A `--loop` prints:
+
+```
+[     7.123 ms] loop: GPIO17 high in 16 passes
+```
+
 ## Pins in the simulator
 
 `--pin <pin>=<device>` puts a device on a pin, in both `tools/rp2040-sim/run.mjs` and `tools/rp2350-sim/run.mjs`

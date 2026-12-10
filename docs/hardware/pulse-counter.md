@@ -29,8 +29,13 @@ pin high for an exact number of the chip's passes, in step with them. Each chang
 falling edge of `pin`, before the next rising edge.
 
 **Which chips have it.** A target whose file says `"pulseCounter"` (how many pins count at once) among its
-capabilities, and lists the pins in `"pinFunctions"."pulseCounter"`. On every other target `chipsharp check` refuses
-the class:
+capabilities, and lists the pins in `"pinFunctions"."pulseCounter"`:
+
+| Chip (boards) | Counter | Pins | Highest rate | `Measure`'s window | `Gate` |
+|---|---|---|---|---|---|
+| ESP32 (`esp32-devkitc`, `esp32-cam`) | PCNT, 8 units of 16 bits | any input (GPIO 0-19, 21-23, 25-27, 32-39), through the GPIO matrix | about 10 MHz (20 MHz in theory) | CCOUNT, the CPU's cycles (25 ns) | polls a second unit that counts falling edges, interrupts masked |
+
+On every other target `chipsharp check` refuses the class:
 
 ```
 ChipSharp.Hardware.PulseCounter needs a counter of a pin's edges in hardware, and the target 'uno' has none (no "pulseCounter" in its file): 3 places in the top-level statements (IL_0001, IL_000c and IL_0018). Build the program for a chip that has one (docs/hardware/pulse-counter.md lists them). A slow signal, a few kHz, can be counted in C# instead: Pin.WatchRising and an [Interrupt(Event.Pin)] method that adds 1.
@@ -39,3 +44,47 @@ ChipSharp.Hardware.PulseCounter needs a counter of a pin's edges in hardware, an
 It also refuses a constant pin the target does not list, and a constant `Gate` output that is not one of the board's
 pins. No other chip's runtime has any code for it, and a program that never uses `PulseCounter` links none of it. The
 interpreter (`--engine interpreter`) has none either: the pulse counter is the native code's alone.
+
+## The ESP32
+
+The ESP32's pulse counter (PCNT; TRM chapter 23) has 8 units. `Open` gives the pin a unit: its channel 0 adds 1 at each
+rising edge, whatever its control input says. The GPIO matrix connects any pin to a unit, so every pin the board leaves
+a program can count, the input-only GPIO 34-39 too.
+
+- **Rate.** The unit's input filter is off: at its reset value it drops every pulse shorter than 16 APB cycles (400 ns
+  at ChipSharp's 40 MHz), so a signal above 1.25 MHz would not count. Without it the unit samples the pin at the
+  APB's 40 MHz. A high or a low shorter than one APB cycle (25 ns) can be missed: 20 MHz in theory, about 10 MHz with
+  each half at least two cycles long. (The TRM's 40 MHz is at an APB of 80 MHz.)
+- **32 bits from 16.** A unit's counter has 16 bits. It goes from 0 to 32766, and the 32767th edge puts it back to 0 and
+  sets a flag. Each call for the pin adds 32767 to the count when it finds the flag. The flag remembers one wrap, not
+  two: **call `PulseCounter` for the pin at least once every 32767 edges** (at 1 MHz every 32 ms; at 1 kHz every 32 s),
+  or the count misses 32767. `Measure` and `Gate` look often enough themselves. No interrupt does it: an interrupt
+  handler would be in every ESP32 program, counting or not.
+- **`Measure`** reads the count right after the CPU's cycle counter (CCOUNT, 40 MHz, the crystal) reaches each end of
+  the window, with interrupts masked. In between it sleeps with interrupts on, and wakes every millisecond to look at
+  the wrap. So the window is exact to a few cycles.
+- **`Gate`** takes a second unit for the time it runs, which counts the pin's falling edges, and polls it with
+  interrupts masked. It sets the output at the first falling edge it sees and clears it once `periods` more are counted.
+  A counter never misses an edge, whatever the loop's speed. The cost of polling is the time from a falling edge to the
+  output's change: in chipsim, 190 to 440 ns. A Padauk chip's calibration loop samples the line 5 of its cycles after
+  the falling edge, so the gate keeps step with a part at 2 MHz (2.5 us, by far) and at 8 MHz (625 ns). Because of the
+  second unit, `Gate` stops the program when all 8 units count pins: 7 pins at most may count while it runs.
+- **What it costs**: a blink that also opens a pin, measures, gates, reads, clears and closes it is 7.5 KB of IRAM and
+  1.6 KB of DRAM (the blink alone: 3.9 KB and 568 bytes); much of it is the runtime's failure output, which the
+  messages bring with them. A program that never uses `PulseCounter` is byte for byte as it was. The code is compiled in the PWM file's object, not one of its own: an ESP
+  image carries the SHA-256 of the whole ELF file, and an object more adds its file's name to the ELF's symbols.
+- **Mistakes** stop the program with a message: a pin the chip does not have (`GPIO 20 cannot be a pulse counter's
+  input: the ESP32's are GPIO 0-19, 21-23, 25-27 and 32-39.`), a ninth pin, a use before `Open` (`GPIO 16 does not
+  count: call PulseCounter.Open(16) first.`), a `Measure` time, `Gate` periods or timeout at or below 0, and a `Gate`
+  output that cannot drive (GPIO 34-39) or is the counted pin.
+
+## How it is tested
+
+Not yet on a real board. In chipsim (`--wave`, `--loop`: [Hardware in the simulators](simulator.md#signals-on-pins)):
+
+- the conformance cases on every chip that has it (`tests/ChipSharp.Tests/Conformance/PulseCounterConformanceTests.cs`):
+  a 100 kHz and a 1 MHz square wave counted and measured to the edge, `Clear`, a stopped signal; `Gate` against a part
+  in a Padauk chip's calibration loop at 2 MHz and 8 MHz, 1, 16 and 160 passes each, which the part counts, and the
+  timeout; and the stop when a pin is used before `Open`;
+- on the ESP32, 40 gates at phases from 13 to 52 us apart, at part clocks of 2, 4, 6 and 8 MHz: every one 16 passes;
+- `chipsharp check`'s refusals and pins (`tests/ChipSharp.Tests/Analysis/PulseCounterCheckTests.cs`).

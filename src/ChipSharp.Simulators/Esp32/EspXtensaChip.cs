@@ -26,7 +26,8 @@ namespace ChipSharp.Simulators.Esp32;
 /// ChipSharp.Hardware's serial ports, buses and outputs, each through the GPIO matrix (<see cref="EspGpio"/>'s peripheral
 /// side) or its IO MUX pins: UART1 and UART2 (<see cref="EspUart"/>, the sources UART1 and UART2), the LEDC
 /// (<see cref="EspLedc"/>), I2C0 and I2C1 (<see cref="EspI2c"/>, buses I2C0 and I2C1), SPI2 and SPI3 (<see cref="EspSpi"/>,
-/// buses SPI0 and SPI1, as ChipSharp numbers them), the SAR ADCs (<see cref="EspSarAdc"/>), and DPORT_PERIP_CLK_EN and
+/// buses SPI0 and SPI1, as ChipSharp numbers them), the SAR ADCs (<see cref="EspSarAdc"/>), the pulse counter
+/// (<see cref="EspPcnt"/>: its 8 units count the edges of the pins the GPIO matrix gives them), and DPORT_PERIP_CLK_EN and
 /// DPORT_PERIP_RST_EN for them (TRM v5, 5.3): a peripheral whose clock bit is clear reads 0 and takes no write (the
 /// register resets to 0xF9C1E06F: UART1, UART2, SPI2 and SPI3 clocked, the LEDC and the I2C controllers not), and a
 /// write of its reset bit resets it. The other peripheral registers only keep what is written. An access of any other address is a bus error: the load/store PIF address error exception (an
@@ -73,6 +74,7 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
     private readonly EspUart? _uart1;
     private readonly EspUart? _uart2;
     private readonly EspLedc? _ledc;
+    private readonly EspPcnt? _pcnt;
     private readonly EspI2c[] _i2c = [];
     private readonly EspSpi[] _spi = [];
     private readonly EspSarAdc? _adc;
@@ -181,6 +183,12 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
                     OutputsConnected = () => SpiOutputs(63, 65, 18, 23), MisoConnected = () => SpiMiso(64, 19),
                 },
             ];
+            _pcnt = new EspPcnt(this, EspPcntLayout.Esp32, _gpio.InputPin, PinLevel, () => _apbHertz)
+            {
+                Changed = () => _replan = true,
+                ClockOn = () => Clocked(PcntClock),
+            };
+            PinLevelChanged += (port, bit, high) => _pcnt.Edge(port.FirstGpio!.Value + bit, high);
             _analog = new AnalogInputs(EspSarAdc.Pins, EspSarAdc.ReferenceVolts, 4096);
             _adc = new EspSarAdc(this, _analog, () => _registers.GetValueOrDefault(map.ApbCtrl + 0x10));
             _gpio.Peripheral = PeripheralOnPin;
@@ -231,7 +239,10 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
     // bits (dport_reg.h)
     private const int Uart1Signal = 17, Uart2Signal = 198;
     private const uint Uart1Clock = 1 << 5, Uart2Clock = 1 << 23, LedcClock = 1 << 11, I2c0Clock = 1 << 7,
-        I2c1Clock = 1 << 18, Spi2Clock = 1 << 6, Spi3Clock = 1 << 16;
+        I2c1Clock = 1 << 18, Spi2Clock = 1 << 6, Spi3Clock = 1 << 16, PcntClock = 1 << 10;
+
+    /// <summary>A pin's level, as the GPIO's ports have it.</summary>
+    private bool PinLevel(int pin) => ((_gpio.Ports[pin >> 3].Levels >> (pin & 7)) & 1) != 0;
 
     /// <summary>Whether an I2C controller's SCL and SDA output signals reach pins and its input signals read them.</summary>
     private bool I2cConnected(int scl, int sda) => _gpio.OutputRouted(scl) && _gpio.OutputRouted(sda) &&
@@ -308,6 +319,11 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
         if ((value & LedcClock) != 0)
         {
             _ledc?.Reset();
+        }
+
+        if ((value & PcntClock) != 0)
+        {
+            _pcnt?.Reset();
         }
 
         if ((value & I2c0Clock) != 0 && _i2c.Length > 0)
@@ -685,6 +701,11 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
             return Clocked(LedcClock) ? _ledc.Read(address - m.Ledc) : 0;
         }
 
+        if (_pcnt is not null && InBlock(address, m.Pcnt, 0x1000))
+        {
+            return Clocked(PcntClock) ? _pcnt.Read(address - m.Pcnt) : 0;
+        }
+
         if (_i2c.Length > 0 && InBlock(address, m.I2c0, 0x1000))
         {
             return Clocked(I2c0Clock) ? _i2c[0].Read(address - m.I2c0) : 0;
@@ -851,6 +872,16 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
             if (Clocked(LedcClock))
             {
                 _ledc.Write(address - m.Ledc, value);
+            }
+
+            return;
+        }
+
+        if (_pcnt is not null && InBlock(address, m.Pcnt, 0x1000))
+        {
+            if (Clocked(PcntClock))
+            {
+                _pcnt.Write(address - m.Pcnt, value);
             }
 
             return;
@@ -1398,6 +1429,7 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
         Set(EspSource.Uart0, _uart.InterruptPending);
         Set(EspSource.Uart1, _uart1?.InterruptPending ?? false);
         Set(EspSource.Uart2, _uart2?.InterruptPending ?? false);
+        Set(EspSource.Pcnt, _pcnt?.InterruptPending ?? false);
         Set(EspSource.Tg0T0, _timg0.TimerPending(0));
         Set(EspSource.Tg0T1, _timg0.TimerPending(1));
         Set(EspSource.Tg0Wdt, _timg0.WatchdogPending);

@@ -113,6 +113,10 @@ Pwm.Output(4, 50);                                                     // the LE
   0.305 µs: 1500 µs is 1499.94). A low-speed timer and channel take new settings on their PARA_UP; on the ESP32 a duty must
   be taken before the next is set (DUTY_START clears), so a second within a period waits for it. No fades (so errata
   LEDC-3.12's decremental fade cannot happen).
+- **Pulse counters**: the PCNT's 8 units, each a pin's rising edges, on any input through the GPIO matrix, up to about
+  10 MHz; the 16-bit counters made 32 bits by each call (call at least once every 32767 edges); `Measure` timed by
+  CCOUNT; `Gate` by a second unit that counts falling edges, polled with interrupts masked, in step with an 8 MHz
+  Padauk part's calibration loop in chipsim ([Pulse counters](../hardware/pulse-counter.md)).
 
 Sizes, from `chipsharp build -t esp32-devkitc` of short programs that use one peripheral each:
 

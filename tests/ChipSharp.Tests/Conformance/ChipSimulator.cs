@@ -34,6 +34,16 @@ internal sealed record ChipSend(int Port, byte[] Bytes, double? AtMilliseconds =
 /// <summary>The voltage on an analog input: from the start, or from a time on.</summary>
 internal sealed record ChipAnalog(int Pin, double Volts, double? AtMilliseconds = null);
 
+/// <summary>A square wave on a pin from outside, half high and half low (chipsim's --wave): from the start or from a time on; 0 Hz stops it.</summary>
+internal sealed record ChipWave(int Pin, double Hertz, double? AtMilliseconds = null);
+
+/// <summary>
+/// A part in a Padauk chip's calibration loop on two pins (chipsim's --loop): on a clock of <paramref name="Hertz"/>,
+/// each pass of 7 cycles drives <paramref name="Clock"/> high for 4 and low for 3 and reads <paramref name="Sample"/> 2
+/// cycles after the rising edge; from the start or from a time on; 0 Hz stops it.
+/// </summary>
+internal sealed record ChipLoop(int Clock, int Sample, double Hertz, double? AtMilliseconds = null);
+
 /// <summary>
 /// A device of the simulators' shared catalog (tools/rp2040-sim/devices/catalog.mjs) on a bus: an I2C device at an
 /// address (<c>mpu6050</c>, <c>bmp280</c>, <c>ds1307</c>, ...), or on an SPI bus (<c>loopback</c>, <c>74hc595</c>, with its
@@ -51,6 +61,10 @@ internal sealed record ChipStimulus(int Milliseconds)
     public IReadOnlyList<ChipAnalog> Analog { get; init; } = [];
 
     public IReadOnlyList<ChipDevice> Devices { get; init; } = [];
+
+    public IReadOnlyList<ChipWave> Waves { get; init; } = [];
+
+    public IReadOnlyList<ChipLoop> Loops { get; init; } = [];
 }
 
 /// <summary>What a simulator saw a program do, in the same words for every chip.</summary>
@@ -91,6 +105,16 @@ internal sealed class ChipRun
         return levels;
     }
 
+    /// <summary>
+    /// Each run of a calibration loop's passes that saw its sample pin high (<see cref="ChipLoop"/>), as the simulators
+    /// print it: "loop: GPIO21 high in 16 passes".
+    /// </summary>
+    public IReadOnlyList<int> LoopPasses =>
+    [
+        .. Output.Split('\n').Select(line => System.Text.RegularExpressions.Regex.Match(line, @"loop: \S+ high in (\d+) pass"))
+            .Where(match => match.Success).Select(match => int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture)),
+    ];
+
     /// <summary>The bytes a serial port sent; none when it sent nothing.</summary>
     public byte[] SerialOf(int port) => Serial.TryGetValue(port, out var bytes) ? bytes : [];
 
@@ -119,6 +143,9 @@ internal sealed record ChipPins(int Output, int Second, int Pass, int Fail, int 
 
     /// <summary>SPI bus 0's SCK, TX (MOSI) and RX (MISO) pins.</summary>
     public (int Sck, int Tx, int Rx)? Spi0 { get; init; }
+
+    /// <summary>A pulse counter's input, and the output its Gate drives (a pin a program uses).</summary>
+    public (int Input, int Gate)? Counter { get; init; }
 }
 
 /// <summary>How far a chip's runtime, as its simulator measures it, may be from the exact times and values.</summary>
@@ -132,6 +159,12 @@ internal sealed record ChipTolerances(double DelaySlackMilliseconds, double Late
 
     /// <summary>How many microseconds a PWM output's high time may be off (the timer's resolution, the simulator's).</summary>
     public double PwmMicroseconds { get; init; } = 4;
+
+    /// <summary>
+    /// The fastest clock of a part in a calibration loop (<see cref="ChipLoop"/>) whose passes PulseCounter.Gate keeps
+    /// step with: 8 MHz, the fastest a Padauk chip's system clock runs, on the chips that do it in hardware or fast enough.
+    /// </summary>
+    public double GateHertz { get; init; } = 8_000_000;
 }
 
 /// <summary>An analog input's range: the reading the reference voltage would be (one more than the highest), and the reference.</summary>

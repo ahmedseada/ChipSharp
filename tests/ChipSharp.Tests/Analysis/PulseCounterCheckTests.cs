@@ -122,6 +122,37 @@ public sealed class PulseCounterCheckTests : IDisposable
     }
 
     [Fact]
+    public void The_targets_with_a_pulse_counter_are_the_chips_whose_runtime_has_one_and_their_boards()
+    {
+        var boards = Targets.Names.Select(Targets.Load).Where(target => HardwareContract.Has(target, "pulseCounter"))
+            .Select(target => target.Name).Order(StringComparer.Ordinal);
+
+        Assert.Equal(["esp32", "esp32-cam", "esp32-devkitc"], boards);
+    }
+
+    [Fact]
+    public void On_the_ESP32_DevKitC_a_pin_the_board_keeps_cannot_count_and_an_input_only_pin_can()
+    {
+        var analysis = WholeProgramPass.Check(InterruptCheckTests.Load("""
+            using ChipSharp.Hardware;
+
+            class Program
+            {
+                static void Main()
+                {
+                    PulseCounter.Open(34);
+                    PulseCounter.Open(7);
+                    PulseCounter.Gate(34, 18, 16, 1000);
+                }
+            }
+            """), Targets.Load("esp32-devkitc"));
+
+        var problem = Assert.Single(analysis.Problems);
+        Assert.StartsWith("Program.Main() at IL_0008 (call): GPIO 7 cannot be a pulse counter's input on the target " +
+            "'esp32-devkitc'. A pulse counter's input can be GPIO 0 to 5, 12 to 19,", problem.Line);
+    }
+
+    [Fact]
     public void The_functions_are_the_contracts_section_the_native_codes_only_and_Measure_and_Gate_wait()
     {
         var section = HardwareContract.Functions.Where(f => f.Section == "Pulse counters").ToList();
