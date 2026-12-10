@@ -1,6 +1,6 @@
 {
   // STMicroelectronics STM32H743VI: one Cortex-M7 (ARMv7E-M) with a double-precision FPU, at 400 MHz here (480 MHz on
-  // revision V silicon at voltage scale 0), 2 MB of flash, 1 MB of SRAM in several blocks, a heap of 512 KB. The facts
+  // revision V silicon at voltage scale 0), 2 MB of flash, 1 MB of SRAM in several blocks, a heap of 864 KB. The facts
   // below come from ST's documents (st.com), named where each is used: the reference manual (RM0433, "STM32H742,
   // STM32H743/753 and STM32H750 Value line advanced Arm-based 32-bit MCUs"; its PDF is over 10 MB, so its sections were
   // read in an HTML copy, and checked against ST's CMSIS header stm32h743xx.h and HAL drivers), the datasheet (DS12110
@@ -18,8 +18,14 @@
   // Memory (DS12110 3.3; AN4891 Table 6): flash 2 MB at 0x08000000, two banks of 1 MB, each eight sectors of 128 KB; the
   // core boots from the factory boot address, BOOT_ADD0 0x0800 (0x08000000), and the start-up points VTOR at it.
   // ITCM-RAM 64 KB at 0x00000000; DTCM-RAM 128 KB at 0x20000000, the core's own RAM with no wait state: the variables
-  // and the stack; AXI SRAM 512 KB at 0x24000000: the heap ("link.heap"); SRAM1-SRAM3 (288 KB at 0x30000000, their
-  // clocks off after reset), SRAM4 (64 KB at 0x38000000) and the backup SRAM, which the runtime does not use.
+  // and the stack; the heap ("link.heap", 864 KB in three regions): AXI SRAM 512 KB at 0x24000000 (first: the collector's
+  // marks are there), SRAM1-SRAM3 (288 KB at 0x30000000, one run of addresses in the D2 domain, their clocks off after
+  // reset: the runtime turns them on before the heap uses them, stm32h743_runtime.c) and SRAM4 (64 KB at 0x38000000, the
+  // D3 domain's). All three are reachable by the MDMA and DMA1/DMA2 (the BDMA reaches SRAM4 alone; nothing in ChipSharp
+  // uses a DMA). Left out: ITCM-RAM, which is for code (the core fetches from it with no wait state), and whose addresses
+  // 0x00000000-0x0000ffff are those of null and small numbers, which the collector's reading of the stack would take for
+  // references into it; and the 4 KB backup SRAM (0x38800000), which keeps its bytes in Standby and on VBAT for a program
+  // that saves something there, its clock and write access behind RCC_AHB4ENR's BKPRAMEN and PWR_CR1's DBP.
   //
   // The supply (RM0433 6.4.1, PWR_CR3): the H743 has the LDO alone (no SMPS). PWR_CR3's LDOEN, BYPASS and SCUEN take one
   // write after a power-on reset and then lock until the next one (a reset by NRST or a debugger does not unlock them);
@@ -93,16 +99,20 @@
   "mfloatAbi": "hard",
   "memory": {
     // the flash, where the program is linked and runs (BOOT_ADD0); the DTCM, the variables' and the stack's; the AXI SRAM,
-    // the heap's. ITCM, SRAM1-SRAM4 and the backup SRAM are the chip's, unused by ChipSharp (chips/stm32h743vi.json)
+    // SRAM1-SRAM3 (SRAM1 and SRAM2 128 KB each, SRAM3 32 KB, one after another) and SRAM4, the heap's. ITCM and the backup
+    // SRAM are the chip's, unused by ChipSharp (above)
     "flash": { "origin": "0x08000000", "size": "2M" },
     "dtcm": { "origin": "0x20000000", "size": "128K" },
-    "axisram": { "origin": "0x24000000", "size": "512K" }
+    "axisram": { "origin": "0x24000000", "size": "512K" },
+    "sram123": { "origin": "0x30000000", "size": "288K" },
+    "sram4": { "origin": "0x38000000", "size": "64K" }
   },
   "link": {
     "code": "flash",
     "data": "dtcm",
-    // the heap in the AXI SRAM, a RAM of its own: the DTCM keeps the variables and the stack
-    "heap": "axisram",
+    // the heap in the AXI SRAM, then all of SRAM1-SRAM3 and SRAM4, RAM of their own: the DTCM keeps the variables and the
+    // stack
+    "heap": ["axisram", "sram123", "sram4"],
     // of the DTCM's 128 KB: 16 KB for the stack, the rest for the variables (and the stack's when they leave it room)
     "stack": "16K",
     // the vector table: the core's 16 entries and the chip's 150 interrupts, 166 words, aligned to the next power of two,
@@ -125,7 +135,7 @@
     "uart": { "irq": 152 }     // USART1, once the bytes are in a watched port's buffer
   },
   "capabilities": {
-    "heap": "512K",         // the AXI SRAM, all of it ("link.heap")
+    "heap": "864K",         // the AXI SRAM's 512 KB, SRAM1-SRAM3's 288 KB and SRAM4's 64 KB, all of them ("link.heap")
     "pullDown": true,       // an input pulls up or down (PUPDR)
     "console": true,        // Console.Write and Console.WriteLine go to USART1 (PA9, 115200 baud)
     "consoleInput": true,   // Console.Read and ReadLine read USART1 (PA10, 115200 baud)

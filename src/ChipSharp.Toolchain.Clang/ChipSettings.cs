@@ -64,8 +64,14 @@ namespace ChipSharp.Toolchain.Clang;
 /// <param name="Heap">
 /// "link.heap": the region of RAM the heap is in, when it is not the data region: the STM32H743's AXI SRAM (512 KB),
 /// while its variables and stack are in the DTCM (128 KB), the core's fastest RAM. The heap then takes the region's
-/// first "heap" capability's bytes, and the data region has the variables and the stack alone. Null when the heap is in
-/// the data region, between the variables and the stack (every other chip).
+/// first <see cref="HeapSize"/> bytes, and the data region has the variables and the stack alone. Null when the heap is in
+/// the data region, between the variables and the stack (every other chip). With a list, its first region.
+/// </param>
+/// <param name="MoreHeap">
+/// The regions "link.heap" lists after the first: RAM the heap takes whole, beside the first region's
+/// <see cref="HeapSize"/> bytes (the STM32H743's SRAM1-SRAM3 and SRAM4 after its AXI SRAM). The linker script gives each
+/// to the runtime (__chipsharp_heap1_start and _end, ...), and the build adds the header that tells the heap
+/// (<see cref="LinkerScript.HeapRegionsFlags"/>). Empty for a heap in one region, and for a target without a heap.
 /// </param>
 internal sealed record ChipSettings(
     string Triple,
@@ -92,8 +98,12 @@ internal sealed record ChipSettings(
     bool DataAfterCode = false,
     TargetLlvm? Llvm = null,
     NamedRegion? RamCode = null,
-    NamedRegion? Heap = null)
+    NamedRegion? Heap = null,
+    IReadOnlyList<NamedRegion>? MoreHeap = null)
 {
+    /// <summary>The heap's other regions (<see cref="MoreHeap"/>): none when it has one.</summary>
+    public IReadOnlyList<NamedRegion> MoreHeapRegions => MoreHeap ?? [];
+
     /// <summary>The bytes of the data region the heap takes: <see cref="HeapSize"/>, or 0 when it is in a region of its own.</summary>
     public ulong HeapInData => Heap is null ? HeapSize : 0;
 
@@ -349,11 +359,58 @@ internal sealed record ChipSettings(
 
         var heap = target.HeapSize ?? 0;
 
+        // the heap's regions (link.heap): one name, or a list whose first is where the heap starts and whose others it
+        // takes whole (a heap in several RAMs: the STM32H743's SRAM1-SRAM3 and SRAM4 after its AXI SRAM)
+        IReadOnlyList<string> heapNames = link["heap"] switch
+        {
+            null => [],
+            JsonValue v when v.TryGetValue(out string? s) && !string.IsNullOrWhiteSpace(s) => [s],
+            JsonArray list when list.Count > 0 => TextList(list, "link.heap"),
+            _ => throw Error("'link.heap' must be the name of a memory region, or a list of them (e.g. [\"axisram\", " +
+                "\"sram123\"]: the heap starts in the first and takes the others whole)."),
+        };
+        var heapRegions = heapNames.Select(name => target.Memory.TryGetValue(name, out var region)
+            ? new NamedRegion(name, region)
+            : throw Error($"'link.heap' names \"{name}\", but the target has no memory region of that name (it has: " +
+                $"{string.Join(", ", target.Memory.Keys)}).")).ToList();
+
         // the heap in a region of its own (link.heap), not the data region: a RAM, neither the code region nor the others
-        var heapRegion = OptionalRegion("heap");
+        var heapRegion = heapRegions.FirstOrDefault();
         if (heapRegion is not null && heapRegion.Name == data.Name)
         {
             heapRegion = null; // the data region: where the heap is anyway
+        }
+
+        // the heap's other regions: RAM of their own, each once, none overlapping another region the program has
+        if (heapRegions.Count > LinkerScript.MostHeapRegions)
+        {
+            throw Error($"'link.heap' lists {heapRegions.Count} regions; a heap is in {LinkerScript.MostHeapRegions} at most.");
+        }
+
+        var moreHeap = heapRegions.Skip(1).ToList();
+        foreach (var (more, i) in moreHeap.Select((more, i) => (more, i)))
+        {
+            NamedRegion?[] taken = [code, data, constants, dataLoad, ramCode, heapRegions[0], .. moreHeap.Take(i)];
+            if (taken.FirstOrDefault(other => other is not null && (other.Name == more.Name
+                || (more.Region.Origin < other.Region.End && other.Region.Origin < more.Region.End))) is { } clash)
+            {
+                throw Error($"'link.heap' lists \"{more.Name}\" after \"{heapNames[0]}\": a region the heap takes whole, which " +
+                    $"holds nothing else, but it is or overlaps \"{clash.Name}\", which the program has already.");
+            }
+        }
+
+        var moreBytes = moreHeap.Aggregate(0UL, (sum, more) => sum + more.Region.Size);
+        if (heap > 0 && moreHeap.Count > 0)
+        {
+            heap = heap > moreBytes
+                ? heap - moreBytes // what the first region has of the heap
+                : throw Error($"the heap ('capabilities.heap', {MemorySize.Text(heap)}) is no more than the " +
+                    $"{MemorySize.Text(moreBytes)} of its regions after the first ('link.heap'): it is the heap's bytes in " +
+                    "all of them.");
+        }
+        else
+        {
+            moreHeap = []; // no heap: none of its regions
         }
 
         if (heapRegion is not null && (heapRegion.Name == code.Name || heapRegion.Name == constants?.Name
@@ -401,7 +458,8 @@ internal sealed record ChipSettings(
             dataAfterCode,
             llvm,
             ramCode,
-            heapRegion);
+            heapRegion,
+            moreHeap);
     }
 }
 

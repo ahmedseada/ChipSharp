@@ -110,7 +110,7 @@ public sealed class XtensaLinkTests : IDisposable
             esp32.Setting("interrupts.timer.clear"), esp32.Setting("interrupts.pin.irq"), esp32.Setting("interrupts.pin.clear")));
         // the S3's: the heap, the console on USB and UART0, its input, the clock, pulls both ways, the timer and pin
         // events on the core's level-1 interrupts 2 and 3
-        Assert.Equal(256UL * 1024, s3.HeapSize);
+        Assert.Equal(309UL * 1024, s3.HeapSize); // 256 KB of SRAM1, 21 KB of the ROM's stacks, 32 KB of SRAM2
         Assert.All((string[])["consoleInput", "clock", "pullDown"], capability => Assert.True(s3.HasCapability(capability), capability));
         Assert.Equal(("2", "chipsharp_clear_timer_event", "3", "chipsharp_clear_pin_event"), (s3.Setting("interrupts.timer.irq"),
             s3.Setting("interrupts.timer.clear"), s3.Setting("interrupts.pin.irq"), s3.Setting("interrupts.pin.clear")));

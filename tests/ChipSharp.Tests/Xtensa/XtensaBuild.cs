@@ -172,8 +172,9 @@ internal static class XtensaBuild
     public static IReadOnlyList<string> QemuLinkFlags { get; } = ["--wrap=chipsharp_entry", "--wrap=chipsharp_before_halt"];
 
     /// <summary>
-    /// The board with "console": true (and the "heap" given, else its own), and <paramref name="linkFlags"/> for the
-    /// linker: its runtime's console, or <see cref="ConsoleSink"/> (or <see cref="QemuSink"/>) for a runtime without one.
+    /// The board with "console": true (and the "heap" given, else its own: a heap of that size in the first of its regions
+    /// alone, when "link.heap" lists several, as the ESP32-S3's), and <paramref name="linkFlags"/> for the linker: its
+    /// runtime's console, or <see cref="ConsoleSink"/> (or <see cref="QemuSink"/>) for a runtime without one.
     /// </summary>
     public static TargetDescription WithConsole(string board, string? heap = null, IEnumerable<string>? linkFlags = null)
     {
@@ -183,6 +184,10 @@ internal static class XtensaBuild
         if (heap is not null)
         {
             settings["capabilities"]!["heap"] = heap;
+            if (target.HeapRegions.Count > 1)
+            {
+                settings["link"]!["heap"] = target.HeapRegions[0];
+            }
         }
 
         foreach (var flag in linkFlags ?? [])

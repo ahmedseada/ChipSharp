@@ -59,6 +59,19 @@ public sealed class TargetDescription
     /// <summary>True when the target has a heap (see <see cref="HeapSize"/>).</summary>
     public bool HasHeap => HeapSize is not null;
 
+    /// <summary>
+    /// The memory regions "link.heap" names, in its order: none when it is not given (the heap is between the variables and
+    /// the stack); one for a heap in a RAM of its own (the STM32H743's AXI SRAM, the ESP32-CAM's PSRAM); several for a heap
+    /// in several RAMs, the first where it starts (or the data region, between the variables and the stack) and the others
+    /// whole (the STM32H743's SRAM1-SRAM3 and SRAM4). <see cref="HeapSize"/> is the heap's bytes in all of them.
+    /// </summary>
+    public IReadOnlyList<string> HeapRegions => Settings["link"]?["heap"] switch
+    {
+        JsonValue value when value.TryGetValue(out string? name) => [name],
+        JsonArray names => [.. names.Select(name => name is JsonValue value && value.TryGetValue(out string? text) ? text : "")],
+        _ => [],
+    };
+
     /// <summary>True when Console.Write and Console.WriteLine have somewhere to go: the capability "console" is true.</summary>
     public bool HasConsole => HasCapability("console");
 

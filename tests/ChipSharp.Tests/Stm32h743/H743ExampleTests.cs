@@ -62,11 +62,13 @@ public sealed partial class H743ExampleTests(ITestOutputHelper output) : IDispos
             Assert.InRange(example.Flash, 1024, 96 * 1024);
         }
 
-        // the programs with objects (strings made at run time, lists, records) have the heap, in the AXI SRAM; the others
+        // the programs with objects (strings made at run time, lists, records) have the heap, in the AXI SRAM, SRAM1-SRAM3
+        // and SRAM4; the others
         // none, and the smallest
         string[] withHeap = ["h743-classes", "h743-flash", "h743-serial", "h743-timer-blink"];
         Assert.All(built, example => Assert.Equal(withHeap.Contains(example.Name),
-            example.Size.EndsWith(", heap 512 KB in axisram (512 KB)", StringComparison.Ordinal)));
+            example.Size.EndsWith(", heap 512 KB in axisram (512 KB) + 288 KB in sram123 + 64 KB in sram4: 864 KB in all",
+                StringComparison.Ordinal)));
         Assert.InRange(built.Single(e => e.Name == "h743-blink").Flash, 1024, 8 * 1024);
     }
 
@@ -107,6 +109,6 @@ public sealed partial class H743ExampleTests(ITestOutputHelper output) : IDispos
         .. Directory.GetDirectories(Repository.Examples, "h743-*").Select(folder => Path.GetFileName(folder)).Order(),
     ];
 
-    [GeneratedRegex(@"^flash (?<flash>\d+(\.\d)?) (?<unit>bytes|KB) of 2048 KB \(\d+\.\d%\), dtcm \d+(\.\d)? (bytes|KB) of 128 KB \(stack 16 KB reserved\)(, heap 512 KB in axisram \(512 KB\))?$")]
+    [GeneratedRegex(@"^flash (?<flash>\d+(\.\d)?) (?<unit>bytes|KB) of 2048 KB \(\d+\.\d%\), dtcm \d+(\.\d)? (bytes|KB) of 128 KB \(stack 16 KB reserved\)(, heap 512 KB in axisram \(512 KB\) \+ 288 KB in sram123 \+ 64 KB in sram4: 864 KB in all)?$")]
     private static partial Regex MemoryReport();
 }

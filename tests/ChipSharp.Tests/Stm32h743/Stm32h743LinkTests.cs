@@ -81,13 +81,16 @@ public sealed partial class Stm32h743LinkTests : IDisposable
         Assert.Equal(new MemoryRegion(0x08000000, 2 * 1024 * 1024), board.Memory["flash"]);
         Assert.Equal(new MemoryRegion(0x20000000, 128 * 1024), board.Memory["dtcm"]);
         Assert.Equal(new MemoryRegion(0x24000000, 512 * 1024), board.Memory["axisram"]);
-        Assert.Equal(("flash", "dtcm", "axisram", "16K", "1024"), (board.Setting("link.code"), board.Setting("link.data"),
-            board.Setting("link.heap"), board.Setting("link.stack"), board.Setting("link.vectorAlign")));
+        Assert.Equal(new MemoryRegion(0x30000000, 288 * 1024), board.Memory["sram123"]);
+        Assert.Equal(new MemoryRegion(0x38000000, 64 * 1024), board.Memory["sram4"]);
+        Assert.Equal(("flash", "dtcm", "16K", "1024"), (board.Setting("link.code"), board.Setting("link.data"),
+            board.Setting("link.stack"), board.Setting("link.vectorAlign")));
+        Assert.Equal(["axisram", "sram123", "sram4"], board.HeapRegions);
         Assert.Equal(("150", "4"), (board.Setting("vectors"), board.Setting("nvicPriorityBits")));
         // the events past the NVIC's 150: the runtime's handlers call their methods
         Assert.Equal(("150", "151", "152"),
             (board.Setting("interrupts.timer.irq"), board.Setting("interrupts.pin.irq"), board.Setting("interrupts.uart.irq")));
-        Assert.Equal(512UL * 1024, board.HeapSize);
+        Assert.Equal(864UL * 1024, board.HeapSize); // the AXI SRAM's 512 KB, SRAM1-SRAM3's 288 KB, SRAM4's 64 KB
         Assert.True(board.HasConsole && board.HasCapability("consoleInput") && board.HasCapability("clock"));
         Assert.True(board.HasCapability("pullDown") && board.HasCapability("i2c") && board.HasCapability("spi"));
         Assert.Equal(("1", "14", "16", "true"),
@@ -142,13 +145,15 @@ public sealed partial class Stm32h743LinkTests : IDisposable
     [Fact]
     public void Every_other_chip_keeps_its_heap_between_its_variables_and_its_stack()
     {
-        // link.heap is the H743's alone: every other target with a heap has it in its data region, as before
+        // a heap in a RAM of its own (link.heap's first region not the data region) is the H743's and the ESP32-CAM's alone:
+        // every other target with a heap has it in its data region, as before (the ESP32-S3's first region is its data
+        // region, its others its heap's whole: Esp32HeapTests)
         var root = Path.Combine(AppContext.BaseDirectory, "targets");
         var heaps = 0;
         foreach (var file in Directory.GetFiles(root, "*.json", SearchOption.AllDirectories))
         {
             var name = Path.GetFileNameWithoutExtension(file);
-            if (name is "stm32h743vi" or "weact-h743")
+            if (name is "stm32h743vi" or "weact-h743" or "esp32-cam")
             {
                 continue;
             }
