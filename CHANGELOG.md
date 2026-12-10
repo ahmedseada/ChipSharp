@@ -11,6 +11,12 @@
   never toggled, and takes the one that answers. Several that answer, or none, is an error that says what each port
   answered. `--port` always wins, and easypdkprog still does the writing.
 
+**Chips and boards**
+
+- `esp32c5-mini` (new): the small ESP32-C5 Mini (an ESP32-C5HF4, 4 MB of flash, one USB-C port, a red LED on GPIO 23),
+  from its schematic; not yet tried on a real board. `chipsharp setup -t esp32-devkitc` and `-t esp32s3-devkitc` also
+  name the clones' USB-UART bridges: the CH340 of DevKit V1-type ESP32 boards, the CH343P of the USB-C ESP32-S3 boards.
+
 ## 0.2.0 (2026-12-06)
 
 **The chipsharp command**

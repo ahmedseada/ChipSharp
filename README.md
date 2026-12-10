@@ -119,6 +119,7 @@ tried on a real board · 🖥️ simulator only, no board planned · 🏠 the PC
       - 🧪 `digispark` Digispark: 16.5 MHz, a USB plug and the micronucleus bootloader
   - **RISC-V**
     - 🧪 `esp32c5-devkitc` ESP32-C5-DevKitC-1 ([ESP32-C5](docs/targets/esp32c5.md)): up to 240 MHz, a 224 KB heap
+    - 🧪 `esp32c5-mini` ESP32-C5 Mini ([ESP32-C5](docs/targets/esp32c5.md)): 4 MB of flash, one USB-C port, a red LED on GPIO 23
     - 🧪 `esp32c6-supermini` ESP32-C6 SuperMini ([ESP32-C6](docs/targets/esp32c6.md)): a 320 KB heap, the console on USB
     - 🧪 `esp32c3-supermini` ESP32-C3 SuperMini ([ESP32-C3](docs/targets/esp32c3.md)): a 256 KB heap, the console on USB
     - 🧪 `ch32v003-evt` WCH's evaluation board ([CH32V003](docs/targets/ch32v003.md)): 16 KB of flash, 2 KB of RAM
