@@ -40,20 +40,23 @@
   // the CPU's clock: the ESP32-S module's 40 MHz crystal, as the ROM leaves it and the runtime's start-up puts it
   // (targets/chip/esp32.json). The build takes no other value (Esp32Runtime.CheckClock)
   "clockHz": 40000000,
-  // The heap in the board's 4 MB of PSRAM, not in DRAM: the window the cache maps external RAM to (TRM Table 3.3-4,
-  // 0x3f800000-0x3fbfffff) is a memory region, and the heap is all of it ("link.heap", the way the STM32H743's heap is
-  // in its AXI SRAM). The DRAM keeps the variables and the stack, which have all of its 192 KB: SRAM2's from 0x3ffb0000,
-  // as before the chip's "dram" took SRAM1 too for its heap (targets/chip/esp32.json), so that what the image loads stays
-  // clear of the ROM's data and stack in SRAM1 however big the variables are. A program that makes
-  // objects brings the PSRAM up first (src/ChipSharp.Runtime.Esp32/esp32_psram.c: CS on GPIO16, CLK on GPIO17, 40 MHz,
-  // quad, then mapped by the PRO CPU's cache), and stops with a fatal error when it does not answer. The garbage
-  // collector's marks take 1/32 of the heap, the rest is for objects
+  // The heap in the board's 4 MB of PSRAM and the chip's SRAM1, not between the variables and the stack: the window the
+  // cache maps external RAM to (TRM Table 3.3-4, 0x3f800000-0x3fbfffff) is a memory region, the heap's first ("link.heap",
+  // the way the STM32H743's heap starts in its AXI SRAM), and SRAM1 (128 KB of internal RAM, 0x3ffe0000-0x3fffffff) is
+  // all of it too: 4224 KB in two regions. An object that fits in SRAM1's free room goes there first (the allocator takes
+  // the smallest free block that holds it), where it is faster than in the PSRAM and readable while the cache is off. The
+  // DRAM keeps the variables and the stack, which have all of its 192 KB: SRAM2's from 0x3ffb0000, so that what the image
+  // loads stays clear of the ROM's data and stack in SRAM1 however big the variables are. A program that makes objects
+  // brings the PSRAM up first (src/ChipSharp.Runtime.Esp32/esp32_psram.c: CS on GPIO16, CLK on GPIO17, 40 MHz, quad,
+  // then mapped by the PRO CPU's cache), and stops with a fatal error when it does not answer. The garbage collector's
+  // marks take 1/32 of the heap, in the PSRAM; the rest is for objects
   "memory": {
     "dram": { "origin": "0x3FFB0000", "size": "0x30000" },
-    "psram": { "origin": "0x3F800000", "size": "0x400000" }
+    "psram": { "origin": "0x3F800000", "size": "0x400000" },
+    "sram1": { "origin": "0x3FFE0000", "size": "128K" }
   },
-  "link": { "heap": "psram" },
-  "capabilities": { "heap": "4M" },
+  "link": { "heap": ["psram", "sram1"] },
+  "capabilities": { "heap": "4224K" },
   "clang": {
     // the architecture's flags (targets/arch/xtensa.json; a list replaces the one it inherits, so this is all of them),
     // and esp-clang's fix for the PSRAM cache bug of ESP32 revisions 0 to 2 (a store to the PSRAM lost when an interrupt

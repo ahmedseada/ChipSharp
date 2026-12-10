@@ -335,8 +335,8 @@ internal sealed partial record XtensaExamples(string Prefix, string Target, stri
     [GeneratedRegex(@"^iram \d+(\.\d)? (KB|bytes) of 128 KB \(\d+\.\d%\), dram \d+(\.\d)? (KB|bytes)( \+ heap 256 KB)? of 320 KB \(stack 16 KB reserved\)$")]
     private static partial Regex Esp32MemoryReport();
 
-    // the ESP32-CAM's DRAM is SRAM2's 192 KB (its heap is its PSRAM)
-    [GeneratedRegex(@"^iram \d+(\.\d)? (KB|bytes) of 128 KB \(\d+\.\d%\), dram \d+(\.\d)? (KB|bytes) of 192 KB \(stack 16 KB reserved\)(, heap 4096 KB in psram \(4096 KB\))?$")]
+    // the ESP32-CAM's DRAM is SRAM2's 192 KB (its heap is its PSRAM and SRAM1)
+    [GeneratedRegex(@"^iram \d+(\.\d)? (KB|bytes) of 128 KB \(\d+\.\d%\), dram \d+(\.\d)? (KB|bytes) of 192 KB \(stack 16 KB reserved\)(, heap 4096 KB in psram \(4096 KB\) \+ 128 KB in sram1: 4224 KB in all)?$")]
     private static partial Regex Esp32CamMemoryReport();
 
     // the S3's code and data share SRAM1: "dram" counts the code's bytes too

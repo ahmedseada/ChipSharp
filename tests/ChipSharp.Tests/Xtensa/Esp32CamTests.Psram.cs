@@ -14,9 +14,9 @@ using ChipSharp.Toolchain.Clang;
 namespace ChipSharp.Tests.Xtensa;
 
 /// <summary>
-/// The ESP32-CAM's heap in its 4 MB of PSRAM: the board's settings (a "psram" region at 0x3f800000, "link.heap", a 4 MB
-/// heap, the cache-bug fix in "clang.flags": no key of its own), the layout they make (the heap the whole window, DRAM
-/// the variables and the stack), the runtime's files (esp32_psram.c and the header that leaves xtensa_heap.c's
+/// The ESP32-CAM's heap in its 4 MB of PSRAM and the chip's SRAM1: the board's settings (a "psram" region at 0x3f800000
+/// and "sram1", "link.heap" both, a 4224 KB heap, the cache-bug fix in "clang.flags": no key of its own), the layout they
+/// make (the heap the whole window and all of SRAM1, DRAM the variables and the stack), the runtime's files (esp32_psram.c and the header that leaves xtensa_heap.c's
 /// chipsharp_heap_memory out, only for a program with objects on a board whose heap is there), the build's refusals,
 /// and a program with 1 MB of arrays and 3 MB of garbage booted by the ROM in Espressif's QEMU with 4 MB of PSRAM (-m 4M,
 /// which QEMU's esp32 machine answers on SPI1's CS1 and maps at 0x3f800000 once the cache is on); without PSRAM it stops
@@ -80,14 +80,15 @@ public sealed partial class Esp32CamTests
         """;
 
     [Fact]
-    public void The_heap_is_the_boards_4_MB_of_PSRAM_and_DRAM_keeps_the_variables_and_the_stack()
+    public void The_heap_is_the_boards_4_MB_of_PSRAM_and_SRAM1_and_DRAM_keeps_the_variables_and_the_stack()
     {
         var board = XtensaBuild.Board(Target);
         var devkitc = XtensaBuild.Board("esp32-devkitc");
 
         Assert.Equal(new MemoryRegion(0x3F80_0000, 0x40_0000), board.Memory["psram"]);
-        Assert.Equal("psram", board.Setting("link.heap"));
-        Assert.Equal(4UL << 20, board.HeapSize);
+        Assert.Equal(new MemoryRegion(0x3FFE_0000, 0x2_0000), board.Memory["sram1"]);
+        Assert.Equal(["psram", "sram1"], board.HeapRegions);
+        Assert.Equal(4224UL << 10, board.HeapSize); // the PSRAM's 4 MB and SRAM1's 128 KB
         Assert.True(Esp32Runtime.HeapInPsram(board));
         Assert.False(Esp32Runtime.HeapInPsram(devkitc));
 
@@ -99,6 +100,7 @@ public sealed partial class Esp32CamTests
         // the heap the whole window; DRAM the variables and the stack's 16 KB, with no heap between them
         var script = LinkerScript.Write(board, ChipSettings.Read(board));
         Assert.Contains("heap (rw) : ORIGIN = 0x3f800000, LENGTH = 0x400000", script);
+        Assert.Contains("heap1 (rw) : ORIGIN = 0x3ffe0000, LENGTH = 0x20000", script);
         Assert.Contains("dram (rwx) : ORIGIN = 0x3ffb0000, LENGTH = 0x2c000", script);
         Assert.Contains("stack (rw) : ORIGIN = 0x3ffdc000, LENGTH = 0x4000", script);
         Assert.Contains("__chipsharp_heap_start = ORIGIN(heap);", script);
@@ -169,7 +171,8 @@ public sealed partial class Esp32CamTests
         Assert.DoesNotContain("the PSRAM did not answer", System.Text.Encoding.ASCII.GetString(File.ReadAllBytes(devkitc.Rom)));
         Assert.Equal(4UL << 20, cam.Memory.Heap);
         Assert.Equal(new RegionUse("psram", 0, 4UL << 20), cam.Memory.HeapRegion);
-        Assert.Contains("heap 4096 KB in psram (4096 KB)", cam.Memory.Text);
+        Assert.EndsWith("heap 4096 KB in psram (4096 KB) + 128 KB in sram1: 4224 KB in all", cam.Memory.Text);
+        Assert.Equal((0x3FFE_0000u, 0x4000_0000u), (elf.Symbols["__chipsharp_heap1_start"], elf.Symbols["__chipsharp_heap1_end"]));
 
         static int Memws(string elf) => XtensaBuild.Tool("llvm-objdump", "-d", "--no-show-raw-insn", "--mcpu=esp32", elf)
             .Split('\n').Count(line => line.Contains("\tmemw", StringComparison.Ordinal));
