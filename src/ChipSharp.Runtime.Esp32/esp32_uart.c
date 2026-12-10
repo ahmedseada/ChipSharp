@@ -457,3 +457,252 @@ void ChipSharp_Runtime_UartUnwatch(chipsharp_i32 port)
 {
     open_port(port)->watched = 0;
 }
+
+// ---- Uart.Close and Uart.DetectBaud ----------------------------------------------------------------------------------
+//
+// Only the build of a program that calls one has this part (the build has chipsharp_uart_control.h, ChipSharp.Abstractions'
+// UartControlRuntime): every other program is compiled without it, to the byte.
+//
+//   ChipSharp_Runtime_UartClose       what the port sends goes out first, then its interrupt source unrouted, its
+//                                     interrupts off, its buffer emptied, not watched. UART1 and UART2: their pins
+//                                     taken back from the matrix as inputs with no pull (Pin.Input), the UART held in
+//                                     reset with its clock off, as at start-up. UART0 is the console's: it goes back to
+//                                     the console as the ROM left it (115200 baud on GPIO1 and GPIO3, which stay its IO
+//                                     MUX pins; its interrupt routed to the console's CPU interrupt 12, Console.Read
+//                                     reading its FIFO again).
+//   ChipSharp_Runtime_UartDetectBaud  the UART's own autobaud hardware (TRM v5, 19.3.4 "Baud Rate Detection"; ESP-IDF 6's
+//                                     uart_detect_bitrate_start and _stop): with AUTOBAUD's EN set it counts the RX
+//                                     line's edges (RXD_CNT) and keeps the shortest low pulse (LOWPULSE) and high pulse
+//                                     (HIGHPULSE) in APB cycles, less one (ESP-IDF adds the one back), whatever the
+//                                     port's own speed. EN off clears them. The runtime waits for the line high, sets
+//                                     EN, waits for the first edge (the fall), then for the character's end: its tenth
+//                                     edge (a 'U': the stop bit's rise) or 9.5 bits after the fall, the bit from the
+//                                     registers once a lone bit has passed (CHIPSHARP_UART_SLOWEST_BAUD's character
+//                                     time without one: no character, it waits for the next). The bit: a lone low and a
+//                                     lone high pulse within a quarter of each other, their mean (as ESP-IDF's
+//                                     2 * clock / (low + high), which a slow edge does not tilt); else the shorter. The
+//                                     port then runs at it at once: CLKDIV's sixteenths are 16 bits' cycles, so 8 *
+//                                     (low + high). UART1 and UART2 go through a reset for it (which drops what the
+//                                     receiver had of the character) and are set up again as Open does; UART0, which is
+//                                     never reset, waits up to 12 bits for its receiver to be idle, then its FIFO is read
+//                                     empty. The CPU's interrupts stay on while it waits (the hardware times the edges);
+//                                     the port's own receive interrupts are held, so what the UART makes of the character
+//                                     at the old speed never reaches the buffer. Its accuracy: a cycle of APB's
+//                                     40 MHz a pulse, 0.3% at 115200 baud; 39 baud (20-bit counts) to 5 Mbaud (GLITCH_FILT
+//                                     4: pulses under 0.1 us are not counted).
+
+#if __has_include("chipsharp_uart_control.h")
+#include "chipsharp_uart_control.h"
+
+#define AUTOBAUD 0x18u
+#define LOWPULSE 0x28u
+#define HIGHPULSE 0x2cu
+#define RXD_CNT 0x30u
+#define PULSE_NONE UART0_LOWPULSE_MIN_CNT_MASK // a count's reset value: no pulse yet
+#define AUTOBAUD_ON (UART0_AUTOBAUD_EN_MASK | UART0_AUTOBAUD_GLITCH_FILT(4))
+#define CYCLES_PER_TICK (ESP32_APB_HZ / (ESP32_TICKS_PER_MICROSECOND * 1000000u))
+
+// A character at the slowest speed, ten bits, in APB cycles
+#define SLOWEST_CHARACTER (10u * (ESP32_APB_HZ / CHIPSHARP_UART_SLOWEST_BAUD))
+
+// UART0's divider for the console's 115200 baud, and its CONF1 for Console.Read (esp32_console.c's)
+#define UART0_115200 (UART0_CLKDIV_CLKDIV(347) | UART0_CLKDIV_FRAG(3))
+#define CONSOLE_CONF1 (UART0_CONF1_RXFIFO_FULL_THRHD(1) | UART0_CONF1_TXFIFO_EMPTY_THRHD(0x60u) \
+    | UART0_CONF1_RX_TOUT_THRHD(RECEIVE_TIMEOUT) | UART0_CONF1_RX_TOUT_EN_MASK)
+
+// Waits until what the port was sending has gone out (its clock is on: it is open).
+static void sent(uint32_t base)
+{
+    for (;;)
+    {
+        unsigned int ps = esp32_interrupts_off();
+        unsigned int busy = UART_REG(base, STATUS) & (UART0_STATUS_TXFIFO_CNT_MASK | UART0_STATUS_ST_UTX_OUT_MASK);
+        esp32_interrupts_back(ps);
+        if (busy == 0)
+        {
+            return;
+        }
+    }
+}
+
+void ChipSharp_Runtime_UartClose(chipsharp_i32 port)
+{
+    check_port(port);
+    struct port *state = &ports[port];
+    if (!state->open)
+    {
+        return;
+    }
+
+    const struct uart *uart = &uarts[port];
+    uint32_t base = uart->base;
+    sent(base);
+    unsigned int ps = esp32_interrupts_off();
+    UART_REG(base, INT_ENA) = 0;
+    UART_REG(base, INT_CLR) = 0xffffffffu;
+    if (port == 0)
+    {
+        UART_REG(base, AUTOBAUD) = 0;
+        UART_REG(base, CLKDIV) = UART0_115200;
+        UART_REG(base, CONF1) = CONSOLE_CONF1;
+        esp32_route(uart->source, ESP32_CPU_CONSOLE);
+        chipsharp_esp32_console_input = 0;
+    }
+    else
+    {
+        // the pins: TX's driver off before the simple GPIO output is selected on it (Pin.Input's order: no low glitch
+        // on the line), RX no longer the signal's
+        esp32_route(uart->source, ESP32_CPU_NONE);
+        ESP32_IN_SEL(uart->signal) = 0;
+        ChipSharp_Runtime_PinInput(state->tx);
+        ChipSharp_Runtime_PinInput(state->rx);
+        DPORT_PERIP_RST_EN |= uart->clock;
+        DPORT_PERIP_CLK_EN &= ~uart->clock;
+    }
+
+    state->open = 0;
+    state->watched = 0;
+    state->head = 0;
+    state->tail = 0;
+    esp32_interrupts_back(ps);
+}
+
+// Twice the bit, in APB cycles, from the autobaud counts; 0 before a lone bit has passed.
+static unsigned int bit_halves(uint32_t base)
+{
+    unsigned int low = UART_REG(base, LOWPULSE) & PULSE_NONE;
+    unsigned int high = UART_REG(base, HIGHPULSE) & PULSE_NONE;
+    if (low == PULSE_NONE && high == PULSE_NONE)
+    {
+        return 0;
+    }
+
+    if (low != PULSE_NONE && high != PULSE_NONE && 4u * (low + 1u) <= 5u * (high + 1u) && 4u * (high + 1u) <= 5u * (low + 1u))
+    {
+        return low + high + 2u;
+    }
+
+    return 2u * ((low < high ? low : high) + 1u);
+}
+
+// The port at a speed of sixteenths of an APB cycle a bit, the character's bytes dropped. Interrupts are masked.
+static void restart(chipsharp_i32 port, unsigned int sixteenths)
+{
+    const struct uart *uart = &uarts[port];
+    uint32_t base = uart->base;
+    unsigned int clkdiv = UART0_CLKDIV_CLKDIV(sixteenths >> 4) | UART0_CLKDIV_FRAG(sixteenths & 15u);
+    if (port == 0)
+    {
+        // UART0 is never reset (the console's): its receiver idle at the new speed (12 bits at most), then its FIFO read empty
+        UART_REG(base, AUTOBAUD) = 0;
+        UART_REG(base, CLKDIV) = clkdiv;
+        unsigned long long until = esp32_ticks() + (unsigned long long)(12u * sixteenths / 16u / CYCLES_PER_TICK) + 1u;
+        while ((UART_REG(base, STATUS) & UART0_STATUS_ST_URX_OUT_MASK) != 0 && esp32_ticks() < until)
+        {
+        }
+    }
+    else
+    {
+        esp32_peripheral_reset(uart->clock);
+        UART_REG(base, INT_ENA) = 0;
+        UART_REG(base, CLKDIV) = clkdiv;
+        UART_REG(base, CONF0) = CONF0_8N1_APB;
+        UART_REG(base, CONF1) = UART0_CONF1_RXFIFO_FULL_THRHD(RECEIVE_THRESHOLD) | UART0_CONF1_TXFIFO_EMPTY_THRHD(0x60u)
+            | UART0_CONF1_RX_TOUT_THRHD(RECEIVE_TIMEOUT) | UART0_CONF1_RX_TOUT_EN_MASK;
+    }
+
+    while (rx_count(base) != 0)
+    {
+        (void)UART_REG(base, FIFO);
+    }
+
+    UART_REG(base, INT_CLR) = 0xffffffffu;
+    UART_REG(base, INT_ENA) = RECEIVE_INTERRUPTS;
+    ports[port].head = 0;
+    ports[port].tail = 0;
+}
+
+chipsharp_i32 ChipSharp_Runtime_UartDetectBaud(chipsharp_i32 port, chipsharp_i32 timeout)
+{
+    struct port *state = open_port(port);
+    if (timeout <= 0)
+    {
+        return 0;
+    }
+
+    uint32_t base = uarts[port].base;
+    unsigned int bank = ESP32_BANK(state->rx);
+    unsigned int bit = ESP32_BIT(state->rx);
+    unsigned long long limit = esp32_ticks() + (unsigned long long)(unsigned int)timeout * ESP32_TICKS_PER_MICROSECOND;
+    sent(base);
+
+    // the port's receive interrupts held meanwhile: what the UART makes of the character at the old speed is never the
+    // buffer's (nor a watched port's event); at the timeout they are on again
+    UART_REG(base, INT_ENA) = 0;
+    for (;;)
+    {
+        // the line idle (high), then the counts from zero (EN off clears them) and on, then the fall: the first edge
+        while ((ESP32_GPIO_IN(bank) & bit) == 0)
+        {
+            if (esp32_ticks() >= limit)
+            {
+                UART_REG(base, INT_ENA) = RECEIVE_INTERRUPTS;
+                return 0;
+            }
+        }
+
+        UART_REG(base, AUTOBAUD) = UART0_AUTOBAUD_GLITCH_FILT(4);
+        UART_REG(base, AUTOBAUD) = AUTOBAUD_ON;
+        unsigned long long fall;
+        for (;;)
+        {
+            fall = esp32_ticks();
+            if ((UART_REG(base, RXD_CNT) & UART0_RXD_CNT_RXD_EDGE_CNT_MASK) != 0)
+            {
+                break;
+            }
+
+            if (fall >= limit)
+            {
+                UART_REG(base, AUTOBAUD) = 0;
+                UART_REG(base, INT_ENA) = RECEIVE_INTERRUPTS;
+                return 0;
+            }
+        }
+
+        // the character's end: its tenth edge, or 9.5 bits after the fall
+        unsigned int halves;
+        for (;;)
+        {
+            unsigned int edges = UART_REG(base, RXD_CNT) & UART0_RXD_CNT_RXD_EDGE_CNT_MASK;
+            halves = bit_halves(base);
+            unsigned long long cycles = (esp32_ticks() - fall) * CYCLES_PER_TICK;
+            if (edges >= CHIPSHARP_UART_EDGES || (halves != 0 && 4u * cycles >= 19u * (unsigned long long)halves))
+            {
+                break;
+            }
+
+            if (halves == 0 && cycles >= SLOWEST_CHARACTER)
+            {
+                break;
+            }
+        }
+
+        unsigned int sixteenths = 8u * halves;
+        if (halves != 0 && sixteenths >= 16u * (ESP32_APB_HZ / BAUD_MAX) && (sixteenths >> 4) <= 0xfffffu)
+        {
+            unsigned int ps = esp32_interrupts_off();
+            restart(port, sixteenths);
+            esp32_interrupts_back(ps);
+            return chipsharp_uart_standard((2u * ESP32_APB_HZ + halves / 2u) / halves);
+        }
+
+        UART_REG(base, AUTOBAUD) = 0;
+        if (halves != 0)
+        {
+            UART_REG(base, INT_ENA) = RECEIVE_INTERRUPTS;
+            return chipsharp_uart_standard((2u * ESP32_APB_HZ + halves / 2u) / halves); // a speed the port cannot run at
+        }
+    }
+}
+#endif

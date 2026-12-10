@@ -81,8 +81,10 @@ public sealed class Atmega328pRuntimeTests : IDisposable
         var hardware = KnownExternals.All.Where(f => f.LibraryMethod.StartsWith("ChipSharp.Hardware.", StringComparison.Ordinal))
             .Select(f => f.DisplayName).ToList();
         var clock = Methods(LibrarySubstitutes.RuntimeType).Where(name => name.StartsWith("Clock", StringComparison.Ordinal));
+        // (not Uart.Close's and DetectBaud's, which a runtime has with "uartControl": true, the Uno's not yet)
         var serial = Methods(LibrarySubstitutes.ChipRuntimeType)
-            .Where(name => name.StartsWith("Uart", StringComparison.Ordinal) || name == "ConsoleRead");
+            .Where(name => (name.StartsWith("Uart", StringComparison.Ordinal) || name == "ConsoleRead")
+                && HardwareContract.Find(HardwareContract.RuntimePrefix + name)?.Guard != "uartControl");
         List<string> all = [.. hardware, .. clock.Concat(serial).Select(name => "ChipSharp.Runtime." + name)];
 
         Assert.Equal(7, clock.Count());

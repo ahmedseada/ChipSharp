@@ -60,6 +60,14 @@ internal sealed record QemuOptions
     public int? PsramMegabytes { get; init; }
 
     /// <summary>
+    /// Whether that PSRAM is octal (QEMU's ssi_psram device's is_octal, set with -global): it then answers the ESP32-S3R8's
+    /// 16-bit commands on SPI1's CS1 (its mode registers 0x4040 and 0xC0C0, its memory 0x0000 and 0x8080) and has their
+    /// mode registers (MR2's density from -m), and the esp32s3 machine maps it through the MMU's PSRAM entries; quad
+    /// otherwise, as on the esp32 machine.
+    /// </summary>
+    public bool PsramOctal { get; init; }
+
+    /// <summary>
     /// Texts that end the run as soon as a whole line of the console (UART0; the C6's USB Serial/JTAG port,
     /// <see cref="QemuMachine.ConsoleSerial"/>) has said one of them (<see cref="QemuStop.Said"/>).
     /// </summary>

@@ -22,6 +22,15 @@ namespace ChipSharp.Simulators.Esp32;
 /// </summary>
 internal sealed class EspSarAdc(SimulatedChip chip, AnalogInputs inputs, Func<uint> apbSaradcCtrl)
 {
+    /// <summary>
+    /// SENS_SAR_MEAS_CTRL2's offset from SENS's base, and its reset value: SAR1_DAC_XPD_FSM (bits 0-3) 3 (the SVD). ESP-IDF
+    /// says that with it at its reset value a conversion of ADC1's RTC controller makes the DACs put out a voltage
+    /// (v6.1's hal/esp32 dac_ll.h, dac_ll_sync_by_adc; adc_oneshot_hal.c's s_disable_dac), and clears it, as ChipSharp's
+    /// runtime does: an ADC1 conversion with it set is printed once, <c>ADC1 converts with SAR1_DAC_XPD_FSM 3: ...</c>.
+    /// The voltage itself is not modelled.
+    /// </summary>
+    public const uint MeasCtrl2 = 0xA0, MeasCtrl2Reset = 0x3;
+
     private const uint ReadCtrl = 0x00, MeasWait2 = 0x0C, Atten1 = 0x34, Atten2 = 0x38, MeasStart1 = 0x54, ReadCtrl2 = 0x90,
         MeasStart2 = 0x94;
     private const uint Done = 1u << 16, StartSar = 1u << 17, StartForce = 1u << 18, EnPadForce = 1u << 31;
@@ -32,6 +41,7 @@ internal sealed class EspSarAdc(SimulatedChip chip, AnalogInputs inputs, Func<ui
 
     private readonly Dictionary<uint, uint> _registers = [];
     private readonly Unit[] _units = [new(), new()];
+    private bool _dacSyncShown; // an ADC1 conversion with SAR1_DAC_XPD_FSM set was printed
 
     /// <summary>The analog inputs' pins by name: ADC1's channels 0-7, then ADC2's 0-9.</summary>
     public static IReadOnlyList<string> Pins { get; } =
@@ -81,6 +91,14 @@ internal sealed class EspSarAdc(SimulatedChip chip, AnalogInputs inputs, Func<ui
         {
             state.DoneAt = long.MaxValue; // not the RTC controller's: it never ends
             return;
+        }
+
+        var dacSync = sens(MeasCtrl2) & 0xFu;
+        if (unit == 0 && dacSync != 0 && !_dacSyncShown)
+        {
+            chip.Print($"ADC1 converts with SAR1_DAC_XPD_FSM {dacSync}: the DACs' power follows ADC1's controller " +
+                "(ESP-IDF: GPIO25 and GPIO26 then put out a voltage; not modelled)");
+            _dacSyncShown = true;
         }
 
         var pads = (start >> 19) & (unit == 0 ? 0xFFu : 0x3FFu);

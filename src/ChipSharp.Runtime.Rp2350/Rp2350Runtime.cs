@@ -27,6 +27,8 @@ namespace ChipSharp.Runtime.Rp2350;
 /// <item><see cref="I2cFileName"/>, <see cref="SpiFileName"/>, <see cref="AdcFileName"/> and <see cref="PwmFileName"/>: the
 /// RP2040's I2C, SPI, ADC and PWM, at the RP2350's addresses and clocks.</item>
 /// <item><see cref="BitstreamFileName"/>: the RP2040's bit streams (ChipSharp.Hardware.Bitstream), on the same PIO.</item>
+/// <item><see cref="PulseCounterFileName"/>: the pulse counters (ChipSharp.Hardware.PulseCounter), a pin's edges counted
+/// by PIO2's state machines.</item>
 /// <item><see cref="StorageFileName"/>, for a program that uses ChipSharp.Hardware.Storage only (<see cref="Storage"/>):
 /// the flash after the program.</item>
 /// <item>For a board whose "consolePort" is "usb" (<see cref="ConsoleOnUsb"/>: the board "rp2350-zero-usb"), and only
@@ -70,6 +72,9 @@ public sealed class Rp2350Runtime : IArchRuntime, IStorageRuntime
 
     /// <summary>The C file with the bit streams: pins timed by PIO0's and PIO1's state machines.</summary>
     public const string BitstreamFileName = "rp2350_bitstream.c";
+
+    /// <summary>The C file with the pulse counters (PulseCounter): PIO2's state machines counting a pin's edges.</summary>
+    public const string PulseCounterFileName = "rp2350_pulse_counter.c";
 
     /// <summary>
     /// The C file with the console on the USB port (the clocks, the reset, the interrupt and the reboot into BOOTSEL of
@@ -135,7 +140,7 @@ public sealed class Rp2350Runtime : IArchRuntime, IStorageRuntime
             Source(ChipHeaderFileName), Source(SourceFileName), Source(PinsSourceFileName), Source(UartFileName),
             Source(I2cFileName), Source(SpiFileName), Source(AdcFileName), Source(PwmFileName), Source(ConsoleFileName),
             .. armv7m.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
-            Source(BitstreamFileName),
+            Source(BitstreamFileName), Source(PulseCounterFileName),
             .. ConsoleOnUsb(target) ? UsbSources(target) : [],
         ]);
     }

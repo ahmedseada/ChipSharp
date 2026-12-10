@@ -40,6 +40,10 @@ namespace ChipSharp.Runtime.Esp32s3;
 /// GP-SPI3, the LEDC's 8 channels, with this chip's data in <see cref="ChipHeaderFileName"/>.</item>
 /// <item><see cref="AdcFileName"/>: ChipSharp.Hardware's Adc: ADC1 and ADC2 one at a time through their RTC controllers,
 /// and the temperature sensor.</item>
+/// <item><see cref="PsramFileName"/>, for a board whose heap is in its octal PSRAM (<see cref="HeapInPsram"/>: the N16R8's
+/// "link.heap", a memory region at <see cref="PsramWindow"/>) and a program that uses the heap: the PSRAM brought up and
+/// mapped by the data cache before the heap starts (<c>chipsharp_heap_memory</c>, in place of the Xtensa runtime's, which
+/// the header <see cref="XtensaRuntime.HeapMemoryHeader"/> leaves out).</item>
 /// </list>
 /// The program runs from SRAM1, where the ROM loads it (the code at its instruction-bus addresses, the rest at its
 /// data-bus ones): the image at flash offset 0x0, every segment loaded where it runs, its entry <c>chipsharp_reset</c>
@@ -73,6 +77,22 @@ public sealed class Esp32s3Runtime : IArchRuntime, IStorageRuntime
 
     /// <summary>The C file with the SAR ADCs and the temperature sensor (Adc).</summary>
     public const string AdcFileName = "esp32s3_adc.c";
+
+    /// <summary>The C file with the heap in the board's octal PSRAM: its bring-up, the data cache's mapping and chipsharp_heap_memory.</summary>
+    public const string PsramFileName = "esp32s3_psram.c";
+
+    /// <summary>
+    /// Where the ESP32-S3's data cache maps external memory, and how much of it: 0x3c000000, 32 MB in 512 pages of
+    /// <see cref="PsramPage"/> (ESP-IDF's soc/esp32s3 ext_mem_defs.h: SOC_DRAM0_CACHE_ADDRESS_LOW and _HIGH,
+    /// SOC_MMU_ENTRY_NUM). A board's heap is in its PSRAM when "link.heap" names a memory region that starts there.
+    /// </summary>
+    public const ulong PsramWindow = 0x3C00_0000;
+
+    /// <inheritdoc cref="PsramWindow"/>
+    public const ulong PsramWindowSize = 0x200_0000;
+
+    /// <summary>The MMU's page, 64 KB: a heap in the PSRAM is whole pages (mmu_ll.h, MMU_PAGE_64KB).</summary>
+    public const ulong PsramPage = 0x1_0000;
 
     /// <summary>The C file with Console.Write and Console.WriteLine, shared with the other runtimes (src/ChipSharp.Runtime.Shared).</summary>
     public const string ConsoleFileName = "chipsharp_console.c";
@@ -113,6 +133,7 @@ public sealed class Esp32s3Runtime : IArchRuntime, IStorageRuntime
     {
         ArgumentNullException.ThrowIfNull(target);
         CheckClock(target);
+        var psram = HeapInPsram(target) && target.HasHeap;
         // with a heap, the Xtensa runtime has the text of floats already (strings need it)
         var xtensa = _xtensa.Startup(target).Files;
         return new RuntimeSources(
@@ -122,8 +143,38 @@ public sealed class Esp32s3Runtime : IArchRuntime, IStorageRuntime
             .. EspressifRuntime.Sources(ChipHeaderFileName),
             Source(BootFileName), Source(AppDescFileName), Source(UartFileName), Source(ConsoleFileName),
             Source(SerialFileName), Source(AdcFileName), .. EspressifRuntime.BusFileNames.Select(EspressifRuntime.Source),
+            EspressifRuntime.Source(EspressifRuntime.PulseCounterFileName),
             .. xtensa.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
+            .. psram ? new[] { Source(PsramFileName), XtensaRuntime.HeapMemoryHeader } : [],
         ]);
+    }
+
+    /// <summary>
+    /// True when <paramref name="target"/>'s heap is in its octal PSRAM: its "link.heap" names (first, when it lists several:
+    /// the chip's own list starts with "dram", the heap between the variables and the stack) a memory region other than
+    /// "link.data"'s that starts at <see cref="PsramWindow"/> (the ESP32-S3 N16R8's "psram"), which the runtime then brings
+    /// up and maps before the heap starts (<see cref="PsramFileName"/>). Stops the build when "link.heap" names a region the
+    /// ESP32-S3 cannot have its heap in: anywhere else, past the window's 32 MB, or not whole 64 KB pages of the MMU.
+    /// </summary>
+    public static bool HeapInPsram(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        var name = target.HeapRegions.FirstOrDefault();
+        if (name is null || name == target.Setting("link.data") || !target.Memory.TryGetValue(name, out var region))
+        {
+            return false; // the heap in SRAM1, between the variables and the stack (a region that is missing: ChipSettings says so)
+        }
+
+        if (region.Origin != PsramWindow || region.Size == 0 || region.Size > PsramWindowSize || region.Size % PsramPage != 0)
+        {
+            throw new ChipSharpException($"Target '{target.Name}': 'link.heap' is \"{name}\", at 0x{region.Origin:x8}, " +
+                $"{region.Size} bytes; on the ESP32-S3 a heap of its own is in the PSRAM, in the window the data cache maps " +
+                $"at 0x{PsramWindow:x8}: a region that starts there, 32 MB at most and whole 64 KB pages of the MMU, e.g. " +
+                "\"psram\": { \"origin\": \"0x3C000000\", \"size\": \"0x800000\" }. Without one the heap is in SRAM1 (no " +
+                "'link.heap').");
+        }
+
+        return true;
     }
 
     /// <summary>The Xtensa runtime's level-1 interrupt dispatch (the core's 32 interrupts, the target's "vectors").</summary>

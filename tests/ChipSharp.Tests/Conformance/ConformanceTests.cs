@@ -23,8 +23,8 @@ public abstract class ConformanceTests : IDisposable
     /// <summary>
     /// <paramref name="statements"/> (top-level statements) and <paramref name="members"/> (of <c>partial class
     /// Program</c>), with the pins of <paramref name="chip"/> as Program's constants (Output, Second, Pass, Fail,
-    /// Input, and AdcPin, PwmPin, DacPin, UartTx, UartRx, Sda, Scl, Sck, Mosi, Miso when the chip has them) and the class
-    /// Check, built for the chip and run with <paramref name="stimulus"/>.
+    /// Input, and AdcPin, PwmPin, DacPin, UartTx, UartRx, Sda, Scl, Sck, Mosi, Miso, CounterPin, GatePin when the chip
+    /// has them) and the class Check, built for the chip and run with <paramref name="stimulus"/>.
     /// </summary>
     internal async Task<ChipRun> RunAsync(ChipSimulator chip, string name, string statements, ChipStimulus stimulus,
         string members = "")
@@ -61,6 +61,11 @@ public abstract class ConformanceTests : IDisposable
         if (pins.Spi0 is { } spi)
         {
             constants.Append($"    internal const int Sck = {spi.Sck}, Mosi = {spi.Tx}, Miso = {spi.Rx};\n");
+        }
+
+        if (pins.Counter is { } counter)
+        {
+            constants.Append($"    internal const int CounterPin = {counter.Input}, GatePin = {counter.Gate};\n");
         }
 
         var source = $$"""

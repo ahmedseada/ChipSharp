@@ -21,6 +21,55 @@
   there (its failure messages go nowhere), and `chipsharp check` refuses Console in the same program, `ConsolePort` on
   the PFS154 (no console) and in a build for the interpreter. Every program that does not use it is built as before,
   byte for byte. Checked in the simulators; not yet tried on a real board (docs/hardware/console-port.md).
+- `Uart.Close(port)` and `Uart.DetectBaud(port, timeoutMicroseconds)` (new). `Close` stops a port: what it was sending
+  goes out, the UART is off, its buffer is dropped and its pins are inputs with no pull; a later `Open` starts it again.
+  `DetectBaud` finds the speed of the next character on an open port (a 'U' is best), runs the port at it from the
+  character's end and returns it: the standard speed when it is within 3%, else the speed measured; 0 at the timeout.
+  On the Pico and the RP2350 the runtime times the edges on SysTick; on the ESP32 the UART's own autobaud hardware does.
+  Other chips come next: until then `chipsharp check` refuses both there (a target says it has them with
+  `"uartControl": true`). Every program that does not call them is built as before, byte for byte. Checked in rp2040js,
+  rp2350js and chipsim; not yet tried on a real board (docs/hardware/uart.md).
+- `PulseCounter` (new): a pin's rising edges counted in hardware. `Open`, `Read` (a `uint`, no wait), `Clear`, `Close`;
+  `Measure(pin, microseconds)`, the edges in exactly that time, timed by the chip's own clock; `Gate(pin, output,
+  periods, timeoutMicroseconds)`, `output` high from a falling edge of `pin` until `periods` more, for a part clocked by
+  that signal (a Padauk chip's calibration loop). On the ESP32, the ESP32-S3 and the ESP32-C6 (the PCNT), the RP2040
+  and the RP2350 (PIO; `Gate` in hardware there); not on the ESP32-C3 (no PCNT) nor yet the C5. A target without one
+  (capability `"pulseCounter"`) refuses it in `chipsharp check`, and so does a constant pin its
+  `"pinFunctions"."pulseCounter"` does not list. Native code only. chipsim and the RP2 harnesses drive signals for it:
+  `--wave` and `--loop`. Not yet tried on a real board (docs/hardware/pulse-counter.md).
+
+**ChipSharp.Components**
+
+- `Sram23` (new): Microchip's 23-series SPI SRAM, the 23K640, 23K256, 23LC512 and 23LC1024 (8 to 128 KB): `Open`
+  (sequential mode, read back), `Read`, `Write`, `Size`. Not memory-mapped, so not heap: a program keeps big buffers or
+  tables there and copies them in and out. Checked against a model of the chips and in the simulated Pico and Uno; not
+  yet tried on a real board (docs/components/external-memory.md).
+- `Aps6404` (new): the 8 MB SPI PSRAM sold as the APS6404L, ESP-PSRAM64H and LY68L6400: `Open` (reset, then the ID),
+  `Read`, `Write`, `Size`, `Id`. Given the bus's clock, it keeps every transfer within the chip's chip-select limit
+  (tCEM, 8 us) and inside its 1 KB pages, and reads with Fast Read above 33 MHz. Not heap, as `Sram23`. Checked against a
+  model of the chip and in the simulated Pico at 33 and 62.5 MHz; not yet tried on a real board.
+- `Mb85rs` (new): SPI FRAM, Fujitsu's MB85RS and the Cypress and Infineon FM25 and CY15B parts (512 bytes to 2 MB):
+  `Open`, `Read`, `Write` (no wait, no wear to speak of), `Size`. Fujitsu's I2C FRAMs (MB85RC) work with `At24c`, as the
+  docs show, the MB85RC1MT as two of 64 KB. Checked against a model of the chips and in the simulated Pico and Uno; not
+  yet tried on a real board.
+- `Eeprom25` (new): SPI EEPROM, Microchip's 25AA and 25LC, Atmel's AT25 and ST's M95 (128 bytes to 512 KB): `Open`,
+  `Read`, `Write` (split at the pages, each waited for and read back), `Size`, `PageSize`. Checked against a model of the
+  chips and in the simulated Pico and Uno; not yet tried on a real board. The docs page has a short "which memory chip
+  for what". Every program that does not use these is built as before, byte for byte.
+- `Fat` reads and writes FAT12 volumes, the kind of fewer than 4085 clusters (floppies, small memories): its 12-bit
+  entries, two in three bytes, and those across a FAT's block boundary. FAT16 and FAT32 are as before. `Fat.Format()`
+  (new) makes an empty volume over a whole device and mounts it, for a device no PC can format: FAT12 up to 2 MB, FAT16
+  above, up to about 2 GB, with one FAT, a root of 16 entries per 64 KB and the smallest cluster that fits (32 KB holds
+  61 clusters of 512 bytes, 2 MB 4051). The tests' FAT reader, three new FAT12 images made by mkfs.fat and mformat, and
+  fsck.fat, mtools, 7-Zip and pyfatfs check what it reads and writes (docs/components/sd-card-fat.md#format). Programs
+  that use `Fat` grow by 0.2 to 0.5 KB (1.1 KB on the Uno); every other program is built as before, byte for byte.
+- `Mb85rsBlocks`, `Eeprom25Blocks`, `At24cBlocks` (new): an SPI FRAM, an SPI EEPROM and an I2C EEPROM or FRAM as
+  512-byte blocks for `Fat`, so files live on them. The EEPROMs' blocks are read first and only the bytes that changed
+  are written (a log line costs two page writes, not sixteen). Their shared logic is `MemoryBlocks<TMemory>` over the new
+  `IByteMemory`, which `At24c` and the cores of `Mb85rs` and `Eeprom25` implement. Checked against models of the chips
+  and in the simulated Pico (an MB85RS256, a 25LC256 and an MB85RC256V formatted, written and read back); not yet tried
+  on a real board (docs/components/external-memory.md#files-on-fram-and-eeprom). The simulators' SPI memories take a
+  file of their bytes, as the W25Q does (`--spi 0=mb85rs256@17=fram.bin`).
 
 - `Storage` (new): data that stays without power, in the chip's own memory (`Size`, `EraseSize`, `WriteSize`, `Read`,
   `Write`, `Erase`). The area is every byte of flash the program leaves free, from the first erase unit after it to the
@@ -43,6 +92,26 @@
 
 **Chips and boards**
 
+- Bigger heaps: the heap takes RAM that nothing used (docs/language/memory.md):
+  - `esp32-devkitc`: 256 KB (was 128 KB). The ESP32's DRAM is now SRAM2 from 0x3FFB0000 and all of SRAM1 (320 KB),
+    the stack at the top of SRAM1; what the image loads stays clear of the ROM's data and stack while it boots.
+  - `weact-h743`: 864 KB (was 512 KB): the AXI SRAM, then SRAM1-SRAM3 (288 KB; the runtime turns their clocks on) and
+    SRAM4 (64 KB). Not the ITCM (for code; its addresses are null's and small numbers') nor the 4 KB backup SRAM.
+  - `esp32s3-devkitc`: 309 KB (was 256 KB): the ROM's boot stacks (21 KB) and the first half of SRAM2 (32 KB) too.
+  - `esp32c3-supermini`: 266 KB (was 256 KB) and `esp32c6-supermini`: 331 KB (was 320 KB): the ROM's stack and start-up
+    memory after their SRAM, free once the ROM has jumped to the program.
+  - `esp32-cam`: 4224 KB: SRAM1's 128 KB beside the 4 MB of PSRAM; small objects fill SRAM1 first.
+  - The ESP ROMs' data that their functions use while a program runs stays out (the ESP32's SPI flash functions' in
+    SRAM2); the ESP32's UART, delay and interrupt functions' data at the start of SRAM1 is heap now, as ChipSharp calls
+    none of them. The ESP32-C5 keeps its heap (its interpreter firmware is built from the same chip file).
+- A heap in several RAMs: `"link.heap"` may list memory regions; the heap starts in the first (a RAM of its own, or
+  between the variables and the stack) and takes the others whole, and `"capabilities.heap"` is its bytes in all of
+  them. The collector's marks stay in the first region; an object never spans two. Collections take no longer: on the
+  ESP32-S3 in chipsim, 8000 live objects took 28.7 ms in three regions (309 KB), 30.4 ms in one of 256 KB before.
+  `chipsharp build` reports each region: `heap 512 KB in axisram (512 KB) + 288 KB in sram123 + 64 KB in sram4:
+  864 KB in all`. A target whose heap is in one region builds byte for byte as before; every board not named above
+  does, the interpreter's firmware too. Checked in chipsim, Espressif's QEMU (booted by the ROM and behind ESP-IDF's
+  bootloader) and Renode, with `--verify-heap` across the regions. Not yet tried on a real board.
 - `esp32-cam` (new): the AI-Thinker ESP32-CAM on its ESP32-CAM-MB USB board, the ESP32 of `esp32-devkitc`. Its board
   file has the MB's CH340 for `chipsharp setup` and `flash`, the red LED (GPIO 33, lit when low) and the flash LED
   (GPIO 4). `chipsharp check` leaves a program the headers' GPIO 0-4 and 12-15 and the red LED's 33; it refuses the
@@ -62,6 +131,20 @@
 - `esp32c5-mini` (new): the small ESP32-C5 Mini (an ESP32-C5HF4, 4 MB of flash, one USB-C port, a red LED on GPIO 23),
   from its schematic; not yet tried on a real board. `chipsharp setup -t esp32-devkitc` and `-t esp32s3-devkitc` also
   name the clones' USB-UART bridges: the CH340 of DevKit V1-type ESP32 boards, the CH343P of the USB-C ESP32-S3 boards.
+- `esp32s3-n16r8` (new): the USB-C ESP32-S3 N16R8 boards (the DevKitC-1 clones with 2 x 22 pins), the DevKitC-1's
+  pins with the module's whole memory. Its images say 16 MB of flash. Its heap is the module's 8 MB of octal PSRAM,
+  not 256 KB of SRAM, so SRAM1 keeps 373.75 KB for the code, the constants and the variables (117.75 KB on the
+  DevKitC). A program that makes objects brings the PSRAM up before its first one (`esp32s3_psram.c`, ESP-IDF's octal
+  driver's steps: CS1 on GPIO26, the mode registers through the ROM's OPI command function, octal DDR at 20 MHz, the
+  crystal's 40 MHz over 2, which needs no timing tuning) and the data cache maps it at 0x3C000000; a program without
+  objects never touches it. When the PSRAM does not answer, is smaller than the heap or does not keep what is written,
+  the program stops with a fatal error that says so. No new key: the board file sets `memory.psram`, `link.heap` and
+  `capabilities.heap`, as the ESP32-CAM does, and `chipsharp build` reports `heap 8192 KB in psram`. `chipsharp setup`
+  names the COM port's CH343P; the RGB LED is on GPIO 48; `chipsharp check` names the flash's and the PSRAM's pins
+  (`pin 26 (PSRAM CS)`). Checked in Espressif's QEMU with 8 MB of octal PSRAM: 2 MB of arrays kept and 8 MB of
+  garbage collected, booted by the ROM from 16 MB of flash and behind two ESP-IDF bootloaders, and the fatal errors
+  without PSRAM and with 4 MB. `esp32s3-devkitc` and every other board build to the same bytes as before. Not yet
+  tried on a real board (docs/targets/esp32-esp32s3.md, "The ESP32-S3 N16R8").
 
 **ChipSharp.Hardware**
 
@@ -75,6 +158,29 @@
   outside the DAC's. Native code only (no interpreter). Checked in chipsim's ESP32, which models the DACs now, and in
   Renode's STM32H743 with a model of DAC1 in ChipSharp's overlay; Espressif's QEMU has no DAC. Not yet tried on a real
   board (docs/hardware/dac.md). A program that does not use `Dac` is byte for byte as it was.
+- `Pwm` and `Dac` at a fatal stop: when a program fails for good (an exception nothing catches, a hardware failure
+  message, a stack overflow, a CPU fault the runtime traps, an interrupt nothing handles), the runtime turns its
+  interrupts off, takes every PWM output low (the pin its port's output, driven low, the timer stopped) and every DAC
+  output to 0 V and off (as `Dac.Stop`), then stops. A program that ends, and an exception a `catch` takes, leave them as
+  before; so does the interpreter. On every chip with PWM but the PFS154, whose failure stop is a reset already. Only a
+  program that calls `Pwm.Output` or `Dac.Output` has the code: every other program is byte for byte as it was. Checked
+  in the simulators (rp2040js, rp2350js, avr8js, chipsim, Renode); not yet tried on a real board (docs/hardware/pwm.md,
+  dac.md, "At a fatal stop").
+- `Adc` on the ESP32: the first `Adc.Read` takes the DACs' power from ADC1's controller (`SENS_SAR_MEAS_CTRL2`'s
+  `SAR1_DAC_XPD_FSM` 0, as ESP-IDF v6.1's `adc_oneshot` does: at its reset value an ADC1 conversion makes GPIO 25 and 26
+  put out a voltage, `Dac` or not). The note that a program with both calls `Dac.Output` before its first `Adc.Read`
+  is gone: they start in any order. Every ESP32 program that uses `Adc` changes; the others are byte for byte as they
+  were. chipsim's ESP32 now prints an ADC1 conversion made with the field set (docs/hardware/adc.md, dac.md).
+
+**ChipSharp.Components**
+
+- `Ads1115`: a data rate for a reading: `Read(channel, samplesPerSecond)`, `ReadDifferential(positive, negative,
+  samplesPerSecond)` and `Millivolts(channel, samplesPerSecond)` convert at one of the chip's 8, 16, 32, 64, 128, 250,
+  475 or 860 samples a second (another number: the slowest of them that is as fast, `Ads1115.DataRate`) and wait that
+  conversion and a tenth more (`Ads1115.ConversionMicroseconds`: 1.28 ms at 860, 137.5 ms at 8) before they look at OS.
+  The readings without it stay at 128 a second, and a program that uses only them is built byte for byte as before
+  (the struct stays 4 bytes). Checked on .NET and on the simulated Pico; not yet tried on a real board
+  (docs/components/i2c-sensors.md).
 
 ## 0.2.0 (2026-12-06)
 

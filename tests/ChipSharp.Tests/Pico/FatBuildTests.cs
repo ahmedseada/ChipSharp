@@ -91,8 +91,8 @@ internal static class FatBuilds
 }
 
 /// <summary>
-/// Fat on the Pico: its programs built, within a budget of flash over the baseline (measured: a reader 6.1 KB, a logger
-/// 8.8 KB, every member 12.6 KB) and no RAM of their own but the library's one byte (BitConverter.IsLittleEndian, which
+/// Fat on the Pico: its programs built, within a budget of flash over the baseline (measured: a reader 6.3 KB, a logger
+/// 9.2 KB, every member 13.0 KB) and no RAM of their own but the library's one byte (BitConverter.IsLittleEndian, which
 /// BinaryPrimitives' reads use), 4 with its alignment; and run in rp2040js, each printing what .NET prints: the RAM
 /// disk's HELLO.TXT read to the byte and its root listed, a line appended to LOG.TXT and the blocks written for it,
 /// every member called.

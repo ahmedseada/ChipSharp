@@ -52,6 +52,7 @@
     "console": true,      // Console.Write and Console.WriteLine go to UART0 (GPIO 0, 115200 baud), or the USB port
     "consoleInput": true, // Console.Read and Console.ReadLine read UART0 (GPIO 1, 115200 baud), or the USB port
     "uart": 2,            // serial ports for Uart: UART0 (also the console's) and UART1
+    "uartControl": true,  // Uart.Close and Uart.DetectBaud (the edges timed on SysTick: rp2040_uart.c)
     "adc": 4,             // analog inputs for Adc: GPIO 26-29, and the temperature sensor
     "pwm": 16,            // PWM outputs: 8 slices of 2, on every GPIO (GPIO n and n + 16 are the same output)
     "i2c": true,          // ChipSharp.Hardware.I2c: two I2C controllers ("i2c" below)
@@ -63,6 +64,9 @@
     "pulseIn": true,      // Pin.PulseIn: SIO's input and the timer's microseconds, polled
     // Bitstream: a pin timed by PIO0's or PIO1's state machines, up to 8 pins (rp2040_bitstream.c; datasheet 3)
     "bitstream": true,
+    // PulseCounter: a pin's rising edges counted by one of PIO1's 4 state machines (rp2040_pulse_counter.c; datasheet
+    // 3.4): fewer while Bitstream's 5th to 8th pins run on PIO1, and Gate takes one more while it runs
+    "pulseCounter": 4,
     // Storage: the flash after the program ("storage" below; rp2040_storage.c, the boot ROM's flash functions)
     "storage": true
   },
@@ -75,7 +79,9 @@
     "uart0.tx": [0, 12, 16, 28], "uart0.rx": [1, 13, 17, 29],
     "uart1.tx": [4, 8, 20, 24], "uart1.rx": [5, 9, 21, 25],
     "adc": [26, 27, 28, 29],
-    "pwm": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29]
+    "pwm": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29],
+    // a state machine's WAIT reads any GPIO's input
+    "pulseCounter": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29]
   },
   // the I2C and SPI controllers: the clocks they make, lowest and highest, in hertz, and the pins each (bus 0, bus 1)
   // can use, GPIO function 3 for I2C and 1 for SPI; chipsharp check holds the constants of I2c.Open and Spi.Open to them

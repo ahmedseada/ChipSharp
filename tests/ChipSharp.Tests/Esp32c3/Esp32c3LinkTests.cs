@@ -111,7 +111,8 @@ public sealed partial class Esp32c3LinkTests : IDisposable
         Assert.Equal("rv32imc_zicsr_zifencei", board.Setting("march"));
         Assert.Equal("none", board.Capabilities["atomics"]);
         Assert.Equal(new MemoryRegion(0x40380000, 0x5c710), board.Memory["iram"]);
-        Assert.Equal(new MemoryRegion(0x3fc80000, 0x5c710), board.Memory["dram"]);
+        Assert.Equal(new MemoryRegion(0x3fc80000, 0x5ef10), board.Memory["dram"]);
+        Assert.Equal(266UL << 10, board.HeapSize);
         Assert.Equal(("iram", "dram", "dram", "dram", "true"), (board.Setting("link.code"), board.Setting("link.data"),
             board.Setting("link.constants"), board.Setting("link.dataLoad"), board.Setting("link.dataAfterCode")));
         Assert.Equal("16K", board.Setting("link.stack"));
@@ -119,7 +120,7 @@ public sealed partial class Esp32c3LinkTests : IDisposable
         Assert.Equal("32", board.Setting("vectors"));
         Assert.Equal(("17", "18", "19"), (board.Setting("interrupts.timer.irq"), board.Setting("interrupts.pin.irq"),
             board.Setting("interrupts.uart.irq")));
-        Assert.Equal("256K", board.Capabilities["heap"]);
+        Assert.Equal("266K", board.Capabilities["heap"]);
         Assert.Equal("usb", board.Setting(Esp32c3Runtime.ConsolePortSetting));
         Assert.True(board.HasConsole);
         Assert.Equal(("esp", "esptool"), (board.Image, board.Flasher));
@@ -152,7 +153,9 @@ public sealed partial class Esp32c3LinkTests : IDisposable
         Assert.Equal((0x40380000ul, 384ul * 1024, 0x3fc80000ul, 384ul * 1024), (iram.Origin, iram.Size, dram.Origin, dram.Size));
         Assert.Equal(Constant("IRAM_DRAM_OFFSET"), iram.Origin - dram.Origin);
         Assert.Equal((iram.Origin, dram.Origin), (target.Memory["iram"].Origin, target.Memory["dram"].Origin));
-        Assert.Equal(Constant("ROM_RESERVED_START"), target.Memory["dram"].End);
+        // the data region goes 10 KB past where the ROM's stack starts while it boots: its stack and start-up memory, free
+        // once it has jumped to the program, for the heap and the stack (EspRiscvHeapTests); the code region stops there
+        Assert.Equal(Constant("ROM_RESERVED_START") + 10 * 1024, target.Memory["dram"].End);
         Assert.Equal(Constant("ROM_RESERVED_START") + Constant("IRAM_DRAM_OFFSET"), target.Memory["iram"].End);
         Assert.Equal(Constant("CPU_INTERRUPT_LINES").ToString(System.Globalization.CultureInfo.InvariantCulture), target.Setting("vectors"));
         Assert.Equal(62ul, Constant("INTERRUPT_SOURCES"));
@@ -220,10 +223,11 @@ public sealed partial class Esp32c3LinkTests : IDisposable
         var script = LinkerScript.Write(board, settings);
 
         // the code through the instruction bus, the rest through the data bus, after the code's bytes there; the stack the
-        // data region's last 16 KB: everything ends at 0x3fcdc710, where the ROM's stack is
+        // data region's last 16 KB: the code ends at 0x403dc710, where the ROM's stack is while it boots; the data region at
+        // 0x3fcdef10, where the ROM's data its functions use is (what is loaded stays below 0x3fcdc710: the image's check)
         Assert.Contains("iram (rx) : ORIGIN = 0x40380000, LENGTH = 0x5c710", script);
-        Assert.Contains("dram (rwx) : ORIGIN = 0x3fc80000, LENGTH = 0x58710", script);
-        Assert.Contains("stack (rw) : ORIGIN = 0x3fcd8710, LENGTH = 0x4000", script);
+        Assert.Contains("dram (rwx) : ORIGIN = 0x3fc80000, LENGTH = 0x5af10", script);
+        Assert.Contains("stack (rw) : ORIGIN = 0x3fcdaf10, LENGTH = 0x4000", script);
         Assert.Contains(".vectors : ALIGN(0x100)", script);
         Assert.Contains("__chipsharp_code_end = .;", script);
         Assert.Contains(".esp_app_desc ALIGN(ORIGIN(dram) + (__chipsharp_code_end - ORIGIN(iram)), 16) :", script);
@@ -262,7 +266,7 @@ public sealed partial class Esp32c3LinkTests : IDisposable
         Assert.InRange(code.PhysicalAddress + (uint)code.Data.Length, Esp32c3Build.IramStart, codeEnd);
         Assert.InRange(data.PhysicalAddress, codeEnd - Esp32c3Build.IramDramOffset, Esp32c3Build.DramEnd);
         Assert.InRange(data.PhysicalAddress + (uint)data.Data.Length, Esp32c3Build.DramStart, Esp32c3Build.DramEnd);
-        Assert.Equal(Esp32c3Build.DramEnd, elf.Symbols["__chipsharp_stack_top"]);
+        Assert.Equal(Esp32c3Build.StackTop, elf.Symbols["__chipsharp_stack_top"]);
         Assert.Contains("chipsharp_chip_boot", elf.Symbols.Keys);
         Assert.Contains("chipsharp_trap_dispatch", elf.Symbols.Keys);
         Assert.Contains(LlvmCodeGenerator.EntrySymbol, elf.Symbols.Keys);

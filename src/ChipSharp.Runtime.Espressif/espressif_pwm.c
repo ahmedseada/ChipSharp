@@ -12,6 +12,9 @@
 //   ChipSharp_Runtime_PwmDuty      Pwm.Duty: the part of each period the output is high, 0 to 1
 //   ChipSharp_Runtime_PwmPulse     Pwm.PulseMicroseconds: how long the output is high each period
 //   ChipSharp_Runtime_PwmStop      Pwm.Stop: the pin an input again, the channel and (when it was the last) the timer free
+//   chipsharp_outputs_off          the program has failed (only in the build of a program that uses Pwm, whose failure
+//                                  stop calls it with interrupts off): every PWM pin the simple GPIO output driven low,
+//                                  its channel's signal off
 //
 // A timer counts its clock source (the crystal on both: the C5's PCR_LEDC_SCLK_CONF XTAL, 48 MHz; the S3's LEDC_CONF
 // APB_CLK_SEL 3, XTAL_CLK, 40 MHz) divided by CLK_DIV (a fraction: 10 bits and 8 fractional bits, ESP-IDF's
@@ -173,6 +176,34 @@ void ChipSharp_Runtime_PwmStop(chipsharp_i32 pin)
     }
 }
 
+#if __has_include("chipsharp_outputs_off.h")
+// The program has failed (the failure stop calls this, with interrupts off, in the build of a program that uses Pwm: only
+// it has chipsharp_outputs_off.h). Each PWM pin is driven low by the GPIO block from now on: its GPIO_OUT bit cleared and
+// its GPIO_ENABLE bit set first, then the simple GPIO output selected in the matrix in place of the channel's signal,
+// which takes the pin at once, mid-pulse too; then the channel's signal off, idle low. A second call finds nothing left
+// on.
+void chipsharp_outputs_off(void)
+{
+    for (int channel = 0; started && channel < CHANNELS; channel++)
+    {
+        int pin = channel_pin[channel];
+        if (pin < 0)
+        {
+            continue;
+        }
+
+        ESP_GPIO(GPIO_OUT_W1TC, GPIO_OUT1_W1TC, pin) = ESP_GPIO_BIT(pin);
+        ESP_GPIO(GPIO_ENABLE_W1TS, GPIO_ENABLE1_W1TS, pin) = ESP_GPIO_BIT(pin);
+        ESP_GPIO_OUT_SEL(pin) = ESP_SIMPLE_GPIO_OUTPUT;
+        CHANNEL_REG(channel, CONF0) = (CHANNEL_REG(channel, CONF0) & ~(ESP_LEDC_SIG_OUT_EN | ESP_LEDC_IDLE_LV))
+            | ESP_LEDC_PARA_UP;
+        channel_pin[channel] = -1;
+        timer_users[channel_timer[channel]] = 0;
+        timer_hertz[channel_timer[channel]] = 0;
+    }
+}
+#endif
+
 void ChipSharp_Runtime_PwmOutput(chipsharp_i32 pin, chipsharp_i32 frequency)
 {
     check_pin(pin);
@@ -300,3 +331,9 @@ void ChipSharp_Runtime_PwmPulse(chipsharp_i32 pin, chipsharp_i32 microseconds)
 
     level(pin, (unsigned int)(((unsigned long long)(unsigned int)microseconds * hertz * full + 500000ull) / 1000000ull));
 }
+
+// The pulse counters (PulseCounter, on the PCNT), in this file's object, on a chip whose header has them (the S3, the
+// C6): espressif_pulse_counter.h says why.
+#ifdef ESP_PCNT_UNITS
+#include "espressif_pulse_counter.h"
+#endif

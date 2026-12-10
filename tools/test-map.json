@@ -28,6 +28,11 @@
         "src/ChipSharp.Runtime.ArmV6M/UsbCdcConsole.cs"], "tests": ["UsbConsoleTests", "UsbSimulatorTests", "ProMicroBoardTests",
         "promicro", "atmega32u4"] },
 
+    // Uart.Close's and DetectBaud's part of the runtime (built in only for a program that calls them): their tests, the
+    // contract's links
+    { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_uart_control.h", "src/ChipSharp.Abstractions/UartControlRuntime.cs"],
+        "tests": ["UartControl", "contract:"] },
+
     // what every program goes through: the front end, the IR, the library, the build, the targets, the PC's toolchain
     // and runtime, the llvm code generator (the PC, the Pico, the Uno, the ESP32-C5, the CH32V003): every test
     { "paths": ["src/ChipSharp.Abstractions/**", "src/ChipSharp.Frontend/**", "src/ChipSharp.Ir/**",
@@ -108,7 +113,8 @@
         "SensorLibraryTests", "SensorSimulatorTests", "UnoSensorTests", "Esp32c5SensorTests", "Esp32SensorTests", "BusPartsSimulatorTests", "BusPartSizeTests", "DisplaySizeTests", "DisplaySimulatorTests", "UnoDisplayTests",
         "PinPartsSimulatorTests", "UnoPinPartsTests", "Esp32c5PinPartsTests", "TimingSimulatorTests", "UnoTimingTests", "Esp32c5TimingTests",
         "Ch32v003TimingTests", "Stm8sTimingTests", "XtensaTimingTests", "EspAtSimulatorTests", "DriverSizeTests",
-        "Ws2812SimulatorTests", "UnoWs2812Tests", "Ws2812PinSimulatorTests", "Rp2350Ws2812Tests"] },
+        "Ws2812SimulatorTests", "UnoWs2812Tests", "Ws2812PinSimulatorTests", "Rp2350Ws2812Tests",
+        "ExternalMemorySimulatorTests", "UnoExternalMemoryTests", "Fat12Tests", "Fat12ToolTests", "MemoryBlocksSimulatorTests"] },
 
     // the interpreter engine (M8): the bytecode, the VM in C and its glue; their tests, the PC's and the chips' runs
     { "paths": ["src/ChipSharp.Bytecode/**"], "tests": ["bytecode:", "interpreter:", "host-vm", "+vm", "measurements:"] },
@@ -194,6 +200,10 @@
     // the ESP32-CAM's board (the ESP32's chip): its tests, the list of the boards with a flasher and setup's tools
     { "paths": ["targets/board/esp32-cam.json"], "tests": ["Esp32CamTests", "targets:", "Flash_needs_a_board_whose_target_names_a_flasher",
         "SetupTargetToolsTests"] },
+    // the ESP32-S3 N16R8's board (the DevKitC-1's, with its 16 MB of flash and its heap in the octal PSRAM): its tests, the
+    // list of the boards with a flasher
+    { "paths": ["targets/board/esp32s3-n16r8.json"], "tests": ["Esp32s3N16r8Tests", "targets:",
+        "Flash_needs_a_board_whose_target_names_a_flasher"] },
     // the ESP8266's chip and board: their own tests, and the list of the boards with a flasher
     { "paths": ["targets/chip/esp8266.json", "targets/board/d1-mini.json"], "tests": ["esp8266", "d1mini", "targets:",
         "Flash_needs_a_board_whose_target_names_a_flasher", "WifiCheckTests"] },

@@ -111,6 +111,39 @@ internal static class LinkerScript
     /// <summary>The end of the code in the code region (the vectors, the head sections and .text).</summary>
     public const string CodeEnd = "__chipsharp_code_end";
 
+    /// <summary>The most regions a heap can be in (src/ChipSharp.Runtime.Shared/chipsharp_heap.c).</summary>
+    public const int MostHeapRegions = 8;
+
+    /// <summary>Where the heap's region <paramref name="n"/> (1 for the one after the first) starts: __chipsharp_heap1_start.</summary>
+    public static string MoreHeapStart(int n) => $"__chipsharp_heap{n}_start";
+
+    /// <summary>Where the heap's region <paramref name="n"/> ends: __chipsharp_heap1_end.</summary>
+    public static string MoreHeapEnd(int n) => $"__chipsharp_heap{n}_end";
+
+    /// <summary>
+    /// The flags a build whose heap is in several regions compiles with (the regions "link.heap" lists after the first,
+    /// <see cref="ChipSettings.MoreHeap"/>): how many there are, CHIPSHARP_HEAP_REGIONS, and where the ones after the first
+    /// are, CHIPSHARP_HEAP_MORE (this script's symbols). src/ChipSharp.Runtime.Shared/chipsharp_heap.c compiles the heap of
+    /// several regions with them, and the one it always did without (every other build: none for a heap in one region, or
+    /// none). No other file uses them.
+    /// </summary>
+    public static IReadOnlyList<string> HeapRegionsFlags(ChipSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        var more = MoreHeap(settings).ToList();
+        return more.Count == 0
+            ? []
+            :
+            [
+                $"-DCHIPSHARP_HEAP_REGIONS={more.Count + 1}",
+                $"-DCHIPSHARP_HEAP_MORE={string.Join(",", more.Select(m => $"{MoreHeapStart(m.N)},{MoreHeapEnd(m.N)}"))}",
+            ];
+    }
+
+    /// <summary>The heap's regions after the first, numbered from 1, for a target with a heap; none otherwise.</summary>
+    private static IEnumerable<(NamedRegion Region, int N)> MoreHeap(ChipSettings settings) =>
+        settings.HeapSize == 0 ? [] : settings.MoreHeapRegions.Select((region, i) => (region, i + 1));
+
     public static string Write(TargetDescription target, ChipSettings settings)
     {
         var (code, data) = (settings.Code.Name, settings.Data.Name);
@@ -158,6 +191,12 @@ internal static class LinkerScript
             Line($"  {HeapRegion} (rw) : ORIGIN = {Hex(dataOrigin + variables)}, LENGTH = {Hex(heap)}");
         }
 
+        foreach (var (more, n) in MoreHeap(settings))
+        {
+            Line($"  /* more of the heap (link.heap): all of {more.Name} */");
+            Line($"  {HeapRegion}{n} (rw) : ORIGIN = {Hex(more.Region.Origin)}, LENGTH = {Hex(more.Region.Size)}");
+        }
+
         if (stack > 0)
         {
             Line($"  /* the end of {data}, kept for the stack (link.stack) */");
@@ -194,6 +233,13 @@ internal static class LinkerScript
             Line($"  /* the heap: the objects the program makes, and the garbage collector's marks */");
             Line($"  {HeapStart} = ORIGIN({HeapRegion});");
             Line($"  {HeapEnd} = ORIGIN({HeapRegion}) + LENGTH({HeapRegion});");
+            foreach (var (more, n) in MoreHeap(settings))
+            {
+                Line($"  /* and {more.Name}, all of it (CHIPSHARP_HEAP_MORE gives the heap these) */");
+                Line($"  {MoreHeapStart(n)} = ORIGIN({HeapRegion}{n});");
+                Line($"  {MoreHeapEnd(n)} = ORIGIN({HeapRegion}{n}) + LENGTH({HeapRegion}{n});");
+            }
+
             Line();
         }
 

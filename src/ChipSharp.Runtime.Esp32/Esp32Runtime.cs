@@ -35,7 +35,8 @@ namespace ChipSharp.Runtime.Esp32;
 /// the console's, and UART1 and UART2 through the GPIO matrix, and the uart event), <see cref="I2cFileName"/> (<c>I2c</c> on
 /// I2C0 and I2C1), <see cref="SpiFileName"/> (<c>Spi</c> on SPI2 and SPI3, on their IO MUX pins or through the matrix),
 /// <see cref="AdcFileName"/> (<c>Adc</c> on the SAR ADCs' RTC controllers, and <c>Dac</c> on the two 8-bit DACs, GPIO 25
-/// and 26) and <see cref="PwmFileName"/> (<c>Pwm</c> on the LEDC's 16 channels).</item>
+/// and 26), <see cref="PwmFileName"/> (<c>Pwm</c> on the LEDC's 16 channels) and <see cref="PulseCounterFileName"/>
+/// (<c>PulseCounter</c> on the PCNT's 8 units).</item>
 /// <item><see cref="PsramFileName"/>, for a board whose heap is in its PSRAM (<see cref="HeapInPsram"/>: the ESP32-CAM's
 /// "link.heap", a memory region at <see cref="PsramWindow"/>) and a program that uses the heap: the PSRAM brought up and
 /// mapped by the cache before the heap starts (<c>chipsharp_heap_memory</c>, in place of the Xtensa runtime's, which the
@@ -94,6 +95,9 @@ public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime
 
     /// <summary>The C file with the PWM outputs (the LEDC).</summary>
     public const string PwmFileName = "esp32_pwm.c";
+
+    /// <summary>The pulse counters (the PCNT), which <see cref="PwmFileName"/> includes: compiled in its object.</summary>
+    public const string PulseCounterFileName = "esp32_pulse_counter.h";
 
     /// <summary>The C file with the heap in the board's PSRAM: its bring-up, the cache's mapping and chipsharp_heap_memory.</summary>
     public const string PsramFileName = "esp32_psram.c";
@@ -172,15 +176,16 @@ public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime
             Source(BootFileName), Source(AppDescFileName), Source(SourceFileName), Source(InterruptsSourceFileName),
             Source(ConsoleSourceFileName), Source(FailuresFileName), Source(ConsoleFileName),
             Source(BusHeaderFileName), Source(UartFileName), Source(I2cFileName), Source(SpiFileName), Source(AdcFileName),
-            Source(PwmFileName),
+            Source(PwmFileName), Source(PulseCounterFileName),
             .. xtensa.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
             .. psram ? new[] { Source(PsramFileName), XtensaRuntime.HeapMemoryHeader } : [],
         ]);
     }
 
     /// <summary>
-    /// True when <paramref name="target"/>'s heap is in its PSRAM: its "link.heap" names a memory region other than
-    /// "link.data"'s that starts at <see cref="PsramWindow"/> (the AI-Thinker ESP32-CAM's "psram"), which the runtime then
+    /// True when <paramref name="target"/>'s heap is in its PSRAM: its "link.heap" names (first, when it lists several: the
+    /// ESP32-CAM's heap is its PSRAM and SRAM1) a memory region other than "link.data"'s that starts at
+    /// <see cref="PsramWindow"/> (the AI-Thinker ESP32-CAM's "psram"), which the runtime then
     /// brings up and maps before the heap starts (<see cref="PsramFileName"/>). Stops the build when "link.heap" names a
     /// region the ESP32 cannot have its heap in (anywhere else, or past the window's 4 MB), or when the board does not
     /// build with <see cref="PsramCacheFixFlag"/> ("clang.flags"): the code of a heap in PSRAM must keep clear of the
@@ -189,7 +194,7 @@ public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime
     public static bool HeapInPsram(TargetDescription target)
     {
         ArgumentNullException.ThrowIfNull(target);
-        var name = target.Setting("link.heap");
+        var name = target.HeapRegions.FirstOrDefault();
         if (name is null || name == target.Setting("link.data") || !target.Memory.TryGetValue(name, out var region))
         {
             return false; // the heap in DRAM, between the variables and the stack (a region that is missing: ChipSettings says so)

@@ -7,7 +7,7 @@ namespace ChipSharp.Tests.Avr;
 
 /// <summary>
 /// Fat on the Arduino Uno: its programs built (<see cref="FatBuilds"/>), within a budget of flash over the baseline
-/// (measured: a reader 12.6 KB, a logger 17.7 KB, every member 25.2 KB: 32-bit numbers on an 8-bit chip) and no RAM of
+/// (measured: a reader 13.1 KB, a logger 18.8 KB, every member 26.2 KB: 32-bit numbers on an 8-bit chip) and no RAM of
 /// their own but the library's one byte; and run in avr8js, each printing what .NET prints, the 512-byte buffer on the
 /// stack of a chip with 2 KB of RAM. The Nano's chip is the Uno's: the same code, the same sizes.
 /// </summary>

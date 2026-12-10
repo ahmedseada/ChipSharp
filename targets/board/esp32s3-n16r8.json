@@ -1,0 +1,51 @@
+{
+  // A USB-C ESP32-S3 N16R8 board, not yet tried on a real board: the DevKitC-1 clones with 2 x 22 pins (VCC-GND's
+  // YD-ESP32-S3 and the many like it), built on an ESP32-S3-WROOM-1 N16R8 module: 16 MB of quad SPI flash on GPIO 26-32
+  // and 8 MB of octal PSRAM (an ESP32-S3R8, the PSRAM in the chip's package), which also takes GPIO 33-37 (SPIIO4-SPIIO7,
+  // SPIDQS); none of them is the board's. The pins are the ESP32-S3-DevKitC-1's (esp32s3-devkitc.json, which this file
+  // inherits, has them and their sources). What differs from Espressif's board:
+  //   the USB-C ports   "COM", a CH343P USB-UART bridge (USB 1a86:55d3) on UART0 (GPIO 43 TX, GPIO 44 RX), through
+  //                     which esptool flashes the board; and "USB", the chip's own USB Serial/JTAG (GPIO 19 D-, GPIO 20
+  //                     D+), which flashes it too and which chipsharp flash takes first
+  //   the RGB LED       a WS2812 on GPIO 48 (the DevKitC-1 v1.0's pin; v1.1 moved it to 38). On some boards it lights only
+  //                     once the pads marked RGB are bridged
+  //   the flash         16 MB, not 8: the image's header says so (esp.flashSize below)
+  //   the PSRAM         8 MB, the heap (below)
+  // The pads marked IN-OUT and USB-OTG are left as they come. Sources: Espressif's ESP32-S3-WROOM-1 datasheet (the N16R8
+  // variant: 16 MB quad flash, 8 MB octal PSRAM; "pins IO35, IO36, and IO37 connect to the Octal SPI PSRAM"), the
+  // ESP32-S3 datasheet (the pins), and the clones' silkscreen (COM, USB, RGB on 48).
+  "name": "esp32s3-n16r8",
+  "inherits": "esp32s3-devkitc",
+  // chipsharp setup -t esp32s3-n16r8: esptool, and the CH343P's driver (the port marked USB needs none)
+  "tools": {
+    "flash": ["esptool"],
+    "drivers": [
+      "CH343P USB-UART bridge (the port marked COM), USB 1a86:55d3: WCH's driver, which Windows Update installs"
+    ]
+  },
+  // the module's flash: 16 MB, the size both images' header says (ESP-IDF's bootloader gives it to the ROM's flash
+  // driver; the ROM alone keeps its default of 2 MB, as Espressif's QEMU shows running the chip's ROM). The program runs
+  // from SRAM, where the ROM loads it, so the size changes nothing a program does today; code that writes the flash
+  // takes the size from here and sets the ROM's chip_size to it first
+  "esp": { "flashSize": "16MB" },
+  // The heap in the module's 8 MB of octal PSRAM, not in SRAM1: the start of the window the data cache maps external
+  // memory to (0x3c000000-0x3dffffff, 32 MB in 64 KB pages: ESP-IDF's soc/esp32s3 ext_mem_defs.h) is a memory region, and
+  // the heap is the first 8 MB of it ("link.heap", as the ESP32-CAM's heap is in its PSRAM and the STM32H743's in its AXI
+  // SRAM). SRAM1 keeps the code, the constants, the variables and the 16 KB stack: its 389.75 KB less the stack,
+  // 373.75 KB, are theirs (117.75 KB on the DevKitC, whose heap is in SRAM1). A program that makes objects brings the
+  // PSRAM up first (src/ChipSharp.Runtime.Esp32s3/esp32s3_psram.c: CS1 on GPIO26, octal DDR, the clock 20 MHz, then
+  // mapped by the data cache), and stops with a fatal error when it does not answer. The garbage collector's marks take
+  // 1/32 of the heap
+  "memory": {
+    "psram": { "origin": "0x3C000000", "size": "0x800000" }
+  },
+  "link": { "heap": "psram" },
+  "capabilities": { "heap": "8M" },
+  "pins": {
+    "RGB_LED": 48   // the board's addressable RGB LED (a WS2812): a program sends it colors, it is not a pin to turn on
+  },
+  // what chipsharp check's messages call the pins a program may not use, by number (GPIO 0-48)
+  "pinNames": ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "USB D-", "USB D+", "", "", "",
+    "", "", "PSRAM CS", "flash HD", "flash WP", "flash CS", "flash CLK", "flash Q", "flash D", "PSRAM IO4", "PSRAM IO5",
+    "PSRAM IO6", "PSRAM IO7", "PSRAM DQS", "", "", "", "", "", "UART0 TX", "UART0 RX", "", "", "", "RGB LED"]
+}

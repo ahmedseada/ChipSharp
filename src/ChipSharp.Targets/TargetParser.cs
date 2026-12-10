@@ -121,14 +121,39 @@ internal static class TargetParser
         var link = json["link"] as JsonObject;
         var dataName = link?["data"] is JsonValue data && data.TryGetValue(out string? name) ? name : "ram";
 
-        // the heap in a RAM of its own ("link.heap", not the data region: the STM32H743's AXI SRAM): it fits in that
-        if (link?["heap"] is JsonValue heapValue && heapValue.TryGetValue(out string? heapName)
-            && !string.Equals(heapName, dataName, StringComparison.OrdinalIgnoreCase))
+        // a heap in several RAMs ("link.heap" a list: the STM32H743's AXI SRAM, SRAM1-SRAM3 and SRAM4): the regions after
+        // the first are the heap's whole, and the first has the rest of the budget
+        string? heapName = null;
+        var first = budget.Value;
+        switch (link?["heap"])
         {
-            return !memory.TryGetValue(heapName, out var heapRam) || budget.Value <= heapRam.Size
+            case JsonValue heapValue when heapValue.TryGetValue(out string? one):
+                heapName = one;
+                break;
+            case JsonArray heapNames when heapNames.Count > 0:
+                heapName = heapNames[0] is JsonValue firstName && firstName.TryGetValue(out string? text) ? text : null;
+                var others = heapNames.Skip(1).Sum(other =>
+                    other is JsonValue value && value.TryGetValue(out string? otherName)
+                        && memory.TryGetValue(otherName, out var region) ? (decimal)region.Size : 0);
+                if (budget.Value <= others)
+                {
+                    throw error($"'{Key}' is {MemorySize.Text(budget.Value)}, no more than the {MemorySize.Text((ulong)others)} " +
+                        $"of the heap's regions after {heapName} (link.heap): it is the heap's bytes in all of them, those " +
+                        $"regions whole and some of {heapName}.");
+                }
+
+                first = budget.Value - (ulong)others;
+                break;
+        }
+
+        // the heap in a RAM of its own ("link.heap", not the data region: the STM32H743's AXI SRAM): it fits in that
+        if (heapName is not null && !string.Equals(heapName, dataName, StringComparison.OrdinalIgnoreCase))
+        {
+            return !memory.TryGetValue(heapName, out var heapRam) || first <= heapRam.Size
                 ? budget
                 : throw error($"'{Key}' is {MemorySize.Text(budget.Value)}, more than the {MemorySize.Text(heapRam.Size)} " +
-                    $"of {heapName} (link.heap) it is kept in: make the heap smaller.");
+                    $"of {heapName} (link.heap) it is kept in{(first == budget.Value ? "" : " and the regions after it")}: " +
+                    "make the heap smaller.");
         }
 
         if (!memory.TryGetValue(dataName, out var ram))
@@ -137,11 +162,11 @@ internal static class TargetParser
         }
 
         var stack = link?["stack"] is { } stackNode ? Size(stackNode, "link.stack", [], error) ?? 0 : 0;
-        return budget.Value + stack < ram.Size
+        return first + stack < ram.Size
             ? budget
             : throw error($"'{Key}' is {MemorySize.Text(budget.Value)}, and with the stack ({MemorySize.Text(stack)}, " +
                 $"link.stack) that leaves nothing of the {MemorySize.Text(ram.Size)} of {dataName} for the static " +
-                "fields: make the heap smaller.");
+                $"fields{(first == budget.Value ? "" : " (the heap's other regions taken whole)")}: make the heap smaller.");
     }
 
     private static ulong? Size(JsonNode? node, string path, List<string> missing,

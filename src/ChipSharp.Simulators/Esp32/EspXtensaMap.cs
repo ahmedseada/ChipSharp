@@ -74,6 +74,7 @@ internal sealed record EspXtensaMap
         Uart1 = 0x3FF5_0000,
         Uart2 = 0x3FF6_E000,
         Ledc = 0x3FF5_9000,
+        Pcnt = 0x3FF5_7000,
         I2c0 = 0x3FF5_3000,
         I2c1 = 0x3FF6_7000,
         Spi2 = 0x3FF6_4000,
@@ -90,7 +91,7 @@ internal sealed record EspXtensaMap
             [EspSource.Gpio] = 22, [EspSource.GpioNmi] = 23, [EspSource.FromCpu0] = 24, [EspSource.Uart0] = 34,
             [EspSource.Tg0T0] = 14, [EspSource.Tg0T1] = 15, [EspSource.Tg0Wdt] = 16, [EspSource.Tg1T0] = 18,
             [EspSource.Tg1T1] = 19, [EspSource.Tg1Wdt] = 20, [EspSource.RtcCore] = 46, [EspSource.Uart1] = 35,
-            [EspSource.Uart2] = 36,
+            [EspSource.Uart2] = 36, [EspSource.Pcnt] = 48,
         },
         GpioLayout = EspGpioLayout.Esp32,
         RtcIntEna = 0x3C,
@@ -142,7 +143,7 @@ internal sealed record EspXtensaMap
             [EspSource.Gpio] = 16, [EspSource.GpioNmi] = 17, [EspSource.FromCpu0] = 79, [EspSource.Uart0] = 27,
             [EspSource.Tg0T0] = 50, [EspSource.Tg0T1] = 51, [EspSource.Tg0Wdt] = 52, [EspSource.Tg1T0] = 53,
             [EspSource.Tg1T1] = 54, [EspSource.Tg1Wdt] = 55, [EspSource.RtcCore] = 39, [EspSource.SystimerTarget0] = 57,
-            [EspSource.UsbSerialJtag] = 96, [EspSource.Uart1] = 28, [EspSource.Uart2] = 29,
+            [EspSource.UsbSerialJtag] = 96, [EspSource.Uart1] = 28, [EspSource.Uart2] = 29, [EspSource.Pcnt] = 41,
         },
         GpioLayout = EspGpioLayout.Esp32s3,
         RtcIntEna = 0x40,
@@ -202,6 +203,9 @@ internal sealed record EspXtensaMap
     public uint Uart2 { get; init; }
 
     public uint Ledc { get; init; }
+
+    /// <summary>The ESP32's pulse counter (PCNT); 0 on the S3, whose peripherals model their own.</summary>
+    public uint Pcnt { get; init; }
 
     public uint I2c0 { get; init; }
 
@@ -267,4 +271,5 @@ internal enum EspSource
     UsbSerialJtag,
     Uart1,
     Uart2,
+    Pcnt,
 }

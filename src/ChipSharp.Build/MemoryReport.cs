@@ -44,16 +44,34 @@ public sealed record MemoryReport(string FileName, ulong FileSize, RegionUse? Co
     /// </summary>
     public RegionUse? HeapRegion { get; init; }
 
+    /// <summary>
+    /// The heap's other regions, when "link.heap" lists several (the STM32H743's SRAM1-SRAM3 and SRAM4 after its AXI SRAM):
+    /// the bytes of the heap in each (all of it) and its size; empty for a heap in one region.
+    /// </summary>
+    public IReadOnlyList<RegionUse> MoreHeap { get; init; } = [];
+
     /// <summary>For a program the VM runs (engine "interpreter"): what of it is the VM and what the bytecode; else null.</summary>
     public InterpreterSizes? Interpreter { get; init; }
 
     /// <summary>
     /// "flash 6.2 KB of 2048 KB (0.3%), RAM 1.1 KB + heap 224 KB of 264 KB (stack 8 KB reserved)" for a chip (without
     /// "+ heap" when it has none); with the heap in a RAM of its own, "flash 6.2 KB of 2048 KB (0.3%), dtcm 1.1 KB of 128 KB
-    /// (stack 16 KB reserved), heap 512 KB in axisram (512 KB)"; "program 89 words of 2048 words (4.3%), RAM 14 bytes of
-    /// 128 bytes (stack 16 bytes reserved)" for a Padauk chip; "Square.exe: 5.5 KB" for a PC.
+    /// (stack 16 KB reserved), heap 512 KB in axisram (512 KB)"; with the heap in several regions, the first as above,
+    /// then each of the others and the whole: "..., heap 512 KB in axisram (512 KB) + 288 KB in sram123 + 64 KB in sram4:
+    /// 864 KB in all"; "program 89 words of 2048 words (4.3%), RAM 14 bytes of 128 bytes (stack 16 bytes reserved)" for a
+    /// Padauk chip; "Square.exe: 5.5 KB" for a PC.
     /// </summary>
-    public string Text => Sizes + (Interpreter is null ? "" : $"; {Interpreter.Text}");
+    public string Text => Sizes + MoreHeapText + (Interpreter is null ? "" : $"; {Interpreter.Text}");
+
+    /// <summary>The heap's bytes in all its regions.</summary>
+    public ulong HeapInAll => Heap + MoreHeap.Aggregate(0UL, (sum, more) => sum + more.Used);
+
+    /// <summary>" + 288 KB in sram123 + 64 KB in sram4: 864 KB in all" for a heap in several regions; "" otherwise.</summary>
+    private string MoreHeapText => Heap == 0 || MoreHeap.Count == 0
+        ? ""
+        : (HeapRegion is null ? $", heap {MemorySize.Text(Heap)} in {MemorySize.RegionName(Data!.Region)}" : "") +
+            string.Concat(MoreHeap.Select(more => $" + {MemorySize.Text(more.Used)} in {MemorySize.RegionName(more.Region)}")) +
+            $": {MemorySize.Text(HeapInAll)} in all";
 
     private string Sizes => Code is null || Data is null
         ? $"{FileName}: {MemorySize.Text(FileSize)}"
@@ -134,12 +152,24 @@ public sealed record MemoryReport(string FileName, ulong FileSize, RegionUse? Co
                 && elf.Symbols.TryGetValue("__chipsharp_heap_end", out var heapEnd) && heapEnd > heapStart
                     ? heapEnd - heapStart
                     : 0,
-            // the heap in a RAM of its own (link.heap), not the data region
-            HeapRegion = Region(target, "link.heap") is { } heap && heap.Name != data.Name
+            // the heap in a RAM of its own (link.heap, or its list's first), not the data region
+            HeapRegion = HeapRegions(target).Take(1).Select(heap => ((string Name, MemoryRegion Region)?)heap).FirstOrDefault() is { } heap
+                && heap.Name != data.Name
                 ? new RegionUse(heap.Name, 0, heap.Region.Size)
                 : null,
+            // and its other regions, whole: as the linker script gives them to the runtime (__chipsharp_heap1_start, ...)
+            MoreHeap = [.. HeapRegions(target).Skip(1).Select((more, i) =>
+                elf.Symbols.TryGetValue($"__chipsharp_heap{i + 1}_start", out var start)
+                    && elf.Symbols.TryGetValue($"__chipsharp_heap{i + 1}_end", out var end) && end > start
+                    ? new RegionUse(more.Name, end - start, more.Region.Size)
+                    : null)
+                .OfType<RegionUse>()],
         };
     }
+
+    /// <summary>The memory regions "link.heap" names, in its order (see <see cref="TargetDescription.HeapRegions"/>).</summary>
+    private static IEnumerable<(string Name, MemoryRegion Region)> HeapRegions(TargetDescription target) =>
+        target.HeapRegions.Where(target.Memory.ContainsKey).Select(name => (name, target.Memory[name]));
 
     /// <summary>"flash 6.2 KB of 2048 KB", "RAM 8 bytes of 264 KB", "program 812 words of 2048 words".</summary>
     private static string Of(RegionUse use) =>

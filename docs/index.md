@@ -26,7 +26,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [ESP32 and ESP32-S3 (Xtensa)](targets/esp32-esp32s3.md): what the two chips share: setting up, build, simulate and flash, the two images, Xtensa, what runs, chipsim, limits
 - [ESP32](targets/esp32.md) (`esp32-devkitc`): the runtime, the peripherals and the examples
 - [AI-Thinker ESP32-CAM](targets/esp32-cam.md) (`esp32-cam`): the ESP32 board with a camera and a microSD slot, its pins and its example; not yet tried on a real board
-- [ESP32-S3](targets/esp32s3.md) (`esp32s3-devkitc`): the runtime, the peripherals and the examples
+- [ESP32-S3](targets/esp32s3.md) (`esp32s3-devkitc`, `esp32s3-n16r8`): the runtime, the peripherals and the examples; the N16R8's heap in its octal PSRAM
 - [ESP8266](targets/esp8266.md) (`d1-mini`): the D1 Mini, the call0 runtime, the flash image, the 52 MHz clock, the pins, what runs in QEMU's LX106 and chipsim, limits
 - [CH32V003](targets/ch32v003.md) (`ch32v003-evt`): what runs, examples, flashing, chipsim, limits
 - [Blue Pill (STM32F103C8)](targets/bluepill.md) (`bluepill`): the ARMv7-M base, the runtime, flashing with probe-rs, Renode, examples, limits
@@ -56,6 +56,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [Analog outputs (DAC)](hardware/dac.md): the ESP32's and the STM32H743's DACs
 - [Bit streams](hardware/bitstream.md): pins the chip times itself, for WS2812 LEDs (the RP2040's and the RP2350's PIO)
 - [Storage](hardware/storage.md): the flash the program leaves free, or the data EEPROM, for data that stays without power
+- [Pulse counters](hardware/pulse-counter.md): a pin's edges counted in hardware, a frequency measured, a pin held high for an exact number of periods
 - [I2C](hardware/i2c.md)
 - [SPI](hardware/spi.md)
 - [Wi-Fi](hardware/wifi.md)
@@ -69,6 +70,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [I2C sensors](components/i2c-sensors.md): BMP280 and BME280, MPU-6050, AHT20, SHT31, BH1750, INA219, ADS1115, AS5600
 - [I2C and SPI parts](components/i2c-spi-parts.md): what the parts take of the flash, 74HC595, 74HC165, MCP3008, DS3231, AT24C, PCF8574, MCP23017, PCA9685
 - [SD card, W25Q flash and FAT file system](components/sd-card-fat.md)
+- [External memory](components/external-memory.md): which memory chip for what, SPI SRAM (23K256, 23LC1024), SPI PSRAM (APS6404L), FRAM (MB85RS, MB85RC), SPI EEPROM (25LC), files on FRAM and EEPROM
 - [OLED, LED and TFT displays](components/displays.md): the 5x7 font, SSD1306 and SH1106, MAX7219, TM1637, ST7735, ST7789 and ILI9341, WS2812B and SK6812 RGB LEDs, over SPI or on a pin timed by PIO
 - [Pin, PWM and serial parts](components/pin-pwm-serial-parts.md): button, rotary encoder, relay, buzzer, servo, DC motor, stepper motor, step/direction driver, GPS receiver
 - [Radio parts](components/radio-parts.md): RFID reader (RC522), 2.4 GHz radio (nRF24L01+), Wi-Fi modem (ESP-AT)

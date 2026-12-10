@@ -236,6 +236,12 @@ public static class HardwareContract
         Call("Serial ports", "uart", "UartAvailable", $"{ChipRuntime}.UartAvailable", I32, ("port", I32)),
         Call("Serial ports", "uart", "UartWatch", $"{ChipRuntime}.UartWatch", Void, ("port", I32)),
         Call("Serial ports", "uart", "UartUnwatch", $"{ChipRuntime}.UartUnwatch", Void, ("port", I32)),
+        // Uart.Close, and Uart.DetectBaud, which waits: a chip whose runtime has them ("uartControl": true) compiles them
+        // for a program that calls them (UartControlRuntime); the native code's only (see Interpreter)
+        Call("Serial port control", "uartControl", "UartClose", $"{ChipRuntime}.UartClose", Void, ("port", I32))
+            with { Interpreter = false },
+        Wait("Serial port control", "uartControl", "UartDetectBaud", $"{ChipRuntime}.UartDetectBaud", I32, ("port", I32),
+            ("timeout", I32)) with { Interpreter = false },
 
         // ChipSharp.Hardware.I2c
         Call("The I2C buses", "i2c", "I2cOpen", $"{ChipRuntime}.I2cOpen", Void, ("bus", I32), ("sda", I32), ("scl", I32),
@@ -285,6 +291,21 @@ public static class HardwareContract
             ("zero_high", I32), ("one_high", I32), ("period", I32), ("reset", I32)) with { Interpreter = false },
         Wait("Bit streams", "bitstream", "BitstreamWrite", $"{ChipRuntime}.BitstreamWrite", Void, ("pin", I32),
             ("data", HardwareType.Bytes), ("count", I32)) with { Interpreter = false },
+
+        // ChipSharp.Hardware.PulseCounter: a pin's rising edges counted in hardware (the ESP32s' PCNT, the RP2040's and
+        // RP2350's PIO); Measure and Gate wait; the native code's only (see Interpreter)
+        Call("Pulse counters", "pulseCounter", "PulseCounterOpen", $"{ChipRuntime}.PulseCounterOpen", Void, ("pin", I32))
+            with { Interpreter = false },
+        Call("Pulse counters", "pulseCounter", "PulseCounterRead", $"{ChipRuntime}.PulseCounterRead", U32, ("pin", I32))
+            with { Interpreter = false },
+        Call("Pulse counters", "pulseCounter", "PulseCounterClear", $"{ChipRuntime}.PulseCounterClear", Void, ("pin", I32))
+            with { Interpreter = false },
+        Wait("Pulse counters", "pulseCounter", "PulseCounterMeasure", $"{ChipRuntime}.PulseCounterMeasure", I32,
+            ("pin", I32), ("microseconds", I32)) with { Interpreter = false },
+        Wait("Pulse counters", "pulseCounter", "PulseCounterGate", $"{ChipRuntime}.PulseCounterGate", I32, ("pin", I32),
+            ("output", I32), ("periods", I32), ("timeout", I32)) with { Interpreter = false },
+        Call("Pulse counters", "pulseCounter", "PulseCounterClose", $"{ChipRuntime}.PulseCounterClose", Void, ("pin", I32))
+            with { Interpreter = false },
 
         // ChipSharp.Hardware.Wifi (ChipSharp.Library's ChipRuntime.Wifi...): Connect and Disconnect wait; the native
         // code's only (see Interpreter)

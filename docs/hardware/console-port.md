@@ -70,7 +70,7 @@ console, and `chipsharp check` refuses `ConsolePort` there.
 | Board (target) | The port | Receive buffer | When the buffer is full | `Connected()` |
 |---|---|---|---|---|
 | ESP32-DevKitC (`esp32-devkitc`), ESP32-CAM (`esp32-cam`) | UART0 (GPIO 1 TX, GPIO 3 RX), the board's USB bridge | 256 bytes (+ the 128-byte FIFO) | new bytes are lost | always true |
-| ESP32-S3-DevKitC (`esp32s3-devkitc`) | both the USB Serial/JTAG port and UART0 (GPIO 43/44, the "UART" port), as the console: writes go to both, reads take from either | USB: 256 bytes + the 64-byte FIFO; UART0: 256 bytes | USB: the PC waits (NAK), nothing lost; UART0: lost | a PC runs the USB port |
+| ESP32-S3-DevKitC (`esp32s3-devkitc`), ESP32-S3 N16R8 (`esp32s3-n16r8`) | both the USB Serial/JTAG port and UART0 (GPIO 43/44, the "UART" port), as the console: writes go to both, reads take from either | USB: 256 bytes + the 64-byte FIFO; UART0: 256 bytes | USB: the PC waits (NAK), nothing lost; UART0: lost | a PC runs the USB port |
 | ESP32-C3 SuperMini (`esp32c3-supermini`) | the USB Serial/JTAG port; UART0 (GPIO 21/20) with `"consolePort": "uart0"` | as the S3's | as the S3's | a PC runs the USB port; always true on UART0 |
 | ESP32-C5 (`esp32c5-devkitc`), ESP32-C6 (`esp32c6-supermini`) | the USB Serial/JTAG port | 256 bytes + the 64-byte FIFO | the PC waits (NAK), nothing lost | a PC runs the USB port |
 | Pico (`pico-usb`), RP2350-Zero (`rp2350-zero-usb`) | ChipSharp's USB CDC serial port | 256 bytes | the PC waits (NAK), nothing lost | a program on the PC has the port open (DTR or RTS) |

@@ -62,6 +62,12 @@ public static class EspressifRuntime
     public const string PwmFileName = "espressif_pwm.c";
 
     /// <summary>
+    /// The pulse counters (PulseCounter) on the PCNT, which <see cref="PwmFileName"/> compiles in its object on a chip
+    /// whose header has them (the S3, the C6); the chip's runtime ships it.
+    /// </summary>
+    public const string PulseCounterFileName = "espressif_pulse_counter.h";
+
+    /// <summary>
     /// The layer's files a chip's runtime starts with, in the order a build takes them: the header, the start-up, pins and
     /// time, the events, the console and the failures.
     /// </summary>

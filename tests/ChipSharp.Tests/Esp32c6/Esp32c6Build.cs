@@ -29,8 +29,14 @@ internal static class Esp32c6Build
     /// <summary>The board, as its target files say.</summary>
     public static TargetDescription Board => Targets.Load("esp32c6-supermini");
 
-    /// <summary>Where the ROM's stack and data start: the end of what the program may load, and the top of its stack.</summary>
+    /// <summary>Where the ROM's stack and data start: the end of what the program may load.</summary>
     public const uint SramStart = 0x40800000, LoadEnd = 0x4087c610;
+
+    /// <summary>
+    /// The top of the stack: the end of the ROM's stack and start-up memory, free once the ROM has jumped to the program
+    /// (the ROM's data its functions use is above).
+    /// </summary>
+    public const uint StackTop = 0x4087f210;
 
     /// <summary>The board, with the "heap" given (the board's own when null).</summary>
     public static TargetDescription WithHeap(string? heap = null)

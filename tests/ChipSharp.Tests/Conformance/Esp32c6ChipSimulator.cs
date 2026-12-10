@@ -15,7 +15,9 @@ namespace ChipSharp.Tests.Conformance;
 /// 15) or the USB port's (12, 13); UART0 (GPIO16 TX, GPIO17 RX) is serial port 0 and the USB Serial/JTAG port, the
 /// console, is port 1 here (<see cref="ConsolePort"/>). The buses are I2C0 (SDA GPIO20, SCL GPIO19, the board's labels) and
 /// SPI0 (SCK GPIO7, MOSI GPIO6, MISO GPIO1), the analog input GPIO2 (ADC1's channel 2, 12 bits, 4.4 V at 12 dB) and the
-/// PWM output GPIO3 (a LEDC channel); chipsim puts the shared devices on the buses and the voltages on the input.
+/// PWM output GPIO3 (a LEDC channel), the pulse counter's input GPIO0 and its Gate's output GPIO4 (a strapping pin, a
+/// plain pin once the chip runs); chipsim puts the shared devices on the buses, the voltages on the input and the
+/// signals on the counter's pins.
 /// </summary>
 internal sealed partial class Esp32c6ChipSimulator() : ChipSimulator("esp32c6-supermini")
 {
@@ -69,6 +71,7 @@ internal sealed partial class Esp32c6ChipSimulator() : ChipSimulator("esp32c6-su
         Spi0 = (7, 6, 1),
         Adc = 2,
         Pwm = 3,
+        Counter = (0, 4),
     };
 
     // ADC1 in 12 bits, 12 dB attenuation: 4095 is 4.4 V (the TRM's Vref 1.1 V over k 25%), so 4096 counts a 4095th more
@@ -102,6 +105,9 @@ internal sealed partial class Esp32c6ChipSimulator() : ChipSimulator("esp32c6-su
                     : new BusDevice("spi", device.Number, device.Device, Pin: device.Pin is { } pin ? Name(pin) : null))],
                 Analog = [.. stimulus.Analog.Select(input => new AnalogInput(Name(input.Pin), input.Volts, null,
                     input.AtMilliseconds))],
+                Waves = [.. stimulus.Waves.Select(wave => new PinWave(Name(wave.Pin), wave.Hertz, wave.AtMilliseconds))],
+                Loops = [.. stimulus.Loops.Select(loop => new PinLoop(Name(loop.Clock), Name(loop.Sample), loop.Hertz,
+                    loop.AtMilliseconds))],
             });
             return new ChipRun
             {

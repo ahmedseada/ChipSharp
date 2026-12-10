@@ -194,6 +194,8 @@ public sealed class ClangToolchain : IToolchain
             .. settings.ProcessorFlags(Options.Driver),
             .. settings.ClangFlags,
             .. Options.ExtraFlags,
+            // a heap in several regions: where they are, for the heap's C (only such a build has these)
+            .. LinkerScript.HeapRegionsFlags(settings),
         ];
         var objects = Compile(compiler, flags, code, sources, folder);
         List<string> arguments = zig

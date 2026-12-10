@@ -52,7 +52,8 @@ public sealed class Esp32c6Chip : SimulatedChip, IRiscVBus, IEspRomChip
 
     // PCR's registers (the C6's offsets: its SVD)
     private const uint PcrUart0Sclk = 0x004, PcrI2cSclk = 0x024, PcrLedcConf = 0x034, PcrLedcSclk = 0x038,
-        PcrTg0WdtClk = 0x044, PcrTg1WdtClk = 0x050, PcrSpi2Clkm = 0x0C4, PcrSysclk = 0x110, PcrCpuFreq = 0x118;
+        PcrTg0WdtClk = 0x044, PcrTg1WdtClk = 0x050, PcrPcntConf = 0x094, PcrSpi2Clkm = 0x0C4, PcrSysclk = 0x110,
+        PcrCpuFreq = 0x118;
 
     // The GPIO matrix's signals (soc/esp32c6 gpio_sig_map.h)
     private const int LedcSignal0 = 0, Uart0TxSignal = 6, I2cSclSignal = 45, I2cSdaSignal = 46, SpiClockSignal = 63,
@@ -63,7 +64,7 @@ public sealed class Esp32c6Chip : SimulatedChip, IRiscVBus, IEspRomChip
         [0x000] = 0x1, [PcrUart0Sclk] = 0x70_0000, [0x00C] = 0x1, [0x010] = 0x70_0000, [0x020] = 0x1,
         [PcrI2cSclk] = 0x40_0000, [PcrLedcConf] = 0x1, [PcrLedcSclk] = 0x40_0000, [0x03C] = 0x1, [0x040] = 0x40_0000,
         [PcrTg0WdtClk] = 0x40_0000, [0x048] = 0x1, [0x04C] = 0x40_0000, [PcrTg1WdtClk] = 0x40_0000, [0x054] = 0x1,
-        [0x058] = 0x40_0000, [0x0C0] = 0x1, [PcrSpi2Clkm] = 0x40_0000, [PcrSysclk] = 0x2800_0200,
+        [0x058] = 0x40_0000, [PcrPcntConf] = 0x1, [0x0C0] = 0x1, [PcrSpi2Clkm] = 0x40_0000, [PcrSysclk] = 0x2800_0200,
     };
 
     private readonly RiscVCpu _cpu;
@@ -80,6 +81,7 @@ public sealed class Esp32c6Chip : SimulatedChip, IRiscVBus, IEspRomChip
     private readonly Esp32c5Spi _spi;
     private readonly Esp32c5Adc _adc;
     private readonly Esp32c5Ledc _ledc;
+    private readonly EspPcnt _pcnt;
     private readonly AnalogInputs _analog = new(AdcPins, 3.3, 4096);
     private readonly Esp32c5Mwdt _mwdt0;
     private readonly Esp32c5Mwdt _mwdt1;
@@ -141,6 +143,13 @@ public sealed class Esp32c6Chip : SimulatedChip, IRiscVBus, IEspRomChip
             Changed = _ => _gpio.SignalChanged(),
         };
         _gpio.Peripheral = PeripheralOnPin;
+        _pcnt = new EspPcnt(this, EspPcntLayout.Esp32c6, _gpio.InputPin,
+            pin => ((_gpio.Ports[pin >> 3].Levels >> (pin & 7)) & 1) != 0, () => Esp32c6Map.XtalHz)
+        {
+            Changed = () => _replan = true,
+            ClockOn = () => (_pcr.GetValueOrDefault(PcrPcntConf) & 1) != 0,
+        };
+        PinLevelChanged += (port, bit, high) => _pcnt.Edge(port.FirstGpio!.Value + bit, high);
         _mwdt0 = new Esp32c5Mwdt(this, 0, () => _pcr[PcrTg0WdtClk], Fail, WatchdogSource);
         _mwdt1 = new Esp32c5Mwdt(this, 1, () => _pcr[PcrTg1WdtClk], Fail, WatchdogSource);
         _lpWdt = new Esp32c5LpWdt(this, Fail);
@@ -561,6 +570,7 @@ public sealed class Esp32c6Chip : SimulatedChip, IRiscVBus, IEspRomChip
         Set(Esp32c6Map.UsbSerialJtagSource, _usb.InterruptPending);
         Set(Esp32c6Map.Tg0WdtSource, _mwdt0.InterruptPending);
         Set(Esp32c6Map.Tg1WdtSource, _mwdt1.InterruptPending);
+        Set(Esp32c6Map.PcntSource, _pcnt.InterruptPending);
         var systimer = _systimer.Status;
         for (var c = 0; c < 3; c++)
         {
@@ -714,6 +724,8 @@ public sealed class Esp32c6Chip : SimulatedChip, IRiscVBus, IEspRomChip
                 return _i2c.Read(address - Esp32c6Map.I2c0);
             case >= Esp32c6Map.Ledc and < Esp32c6Map.Ledc + 0x1000:
                 return _ledc.Read(address - Esp32c6Map.Ledc);
+            case >= Esp32c6Map.Pcnt and < Esp32c6Map.Pcnt + 0x1000:
+                return (_pcr.GetValueOrDefault(PcrPcntConf) & 1) != 0 ? _pcnt.Read(address - Esp32c6Map.Pcnt) : 0;
             case >= Esp32c6Map.ApbSaradc and < Esp32c6Map.ApbSaradc + 0x1000:
                 return _adc.Read(address - Esp32c6Map.ApbSaradc);
             case >= Esp32c6Map.Spi2 and < Esp32c6Map.Spi2 + 0x1000:
@@ -763,6 +775,13 @@ public sealed class Esp32c6Chip : SimulatedChip, IRiscVBus, IEspRomChip
                 return;
             case >= Esp32c6Map.I2c0 and < Esp32c6Map.I2c0 + 0x1000:
                 _i2c.Write(address - Esp32c6Map.I2c0, value);
+                return;
+            case >= Esp32c6Map.Pcnt and < Esp32c6Map.Pcnt + 0x1000:
+                if ((_pcr.GetValueOrDefault(PcrPcntConf) & 1) != 0)
+                {
+                    _pcnt.Write(address - Esp32c6Map.Pcnt, value);
+                }
+
                 return;
             case >= Esp32c6Map.Ledc and < Esp32c6Map.Ledc + 0x1000:
                 _ledc.Write(address - Esp32c6Map.Ledc, value);
@@ -843,6 +862,14 @@ public sealed class Esp32c6Chip : SimulatedChip, IRiscVBus, IEspRomChip
             case PcrLedcConf or PcrLedcSclk:
                 _pcr[offset] = value;
                 _ledc.ClocksChanged();
+                return;
+            case PcrPcntConf: // CLK_EN (bit 0), RST_EN (bit 1: the PCNT held in reset while set)
+                _pcr[offset] = value;
+                if ((value & 2) != 0)
+                {
+                    _pcnt.Reset();
+                }
+
                 return;
             default:
                 _pcr[offset] = value;

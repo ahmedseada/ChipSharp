@@ -48,7 +48,9 @@
     // the analog inputs the board leaves a program: ADC1's channels, GPIO0-GPIO6 (all brought out); and the PWM outputs: the
     // same pins as plain pins, since the LEDC and the buses reach any pin through the GPIO matrix
     "adc": [0, 1, 2, 3, 4, 5, 6],
-    "pwm": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+    "pwm": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23],
+    // the pulse counters' inputs: the plain pins (the PCNT reads any pin through the GPIO matrix)
+    "pulseCounter": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
   },
   // the buses on the pins the board leaves a program (bus 0 each, as the chip's table says); the variant's labels are SDA
   // GPIO20, SCL GPIO19, MOSI GPIO5, MISO GPIO6, SCK GPIO7 and SS GPIO4, which the GPIO matrix does not require

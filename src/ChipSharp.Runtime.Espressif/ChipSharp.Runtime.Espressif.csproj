@@ -18,6 +18,7 @@
     <EmbeddedResource Include="espressif_i2c.c" LogicalName="espressif_i2c.c" />
     <EmbeddedResource Include="espressif_spi.c" LogicalName="espressif_spi.c" />
     <EmbeddedResource Include="espressif_pwm.c" LogicalName="espressif_pwm.c" />
+    <EmbeddedResource Include="espressif_pulse_counter.h" LogicalName="espressif_pulse_counter.h" />
     <!-- the storage area in the SPI flash (Storage), for a program that uses it -->
     <EmbeddedResource Include="espressif_storage.c" LogicalName="espressif_storage.c" />
   </ItemGroup>

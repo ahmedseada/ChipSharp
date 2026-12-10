@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""fatimg.py - build and check helpers for FAT16/FAT32 test images.
+"""fatimg.py - build and check helpers for FAT12/FAT16/FAT32 test images.
 
 Independent of mtools/dosfstools: it parses the MBR, BPB, FSInfo, FAT and
 directories itself (stdlib only).  The 'manifest' and 'pyfat' commands also use
@@ -886,6 +886,9 @@ SPEC = {
     "fat32-full.img": {"fat_type": "FAT32", "mbr": False, "desc": "FAT32 superfloppy nearly full (FILL.BIN), fewer than 10 free clusters, FSInfo free count correct", "formatter": "mkfs.fat 4.2"},
     "fat16-frag.img": {"fat_type": "FAT16", "mbr": False, "desc": "FAT16: FRAG.BIN is fragmented (A.BIN, B.BIN, C.BIN written, B.BIN deleted, FRAG.BIN bigger than the gap)", "formatter": "mkfs.fat 4.2"},
     "fat32-frag.img": {"fat_type": "FAT32", "mbr": False, "desc": "FAT32: fragmented FRAG.BIN and a root directory whose cluster chain is not contiguous (40 extra root files)", "formatter": "mkfs.fat 4.2"},
+    "fat12-floppy.img": {"fat_type": "FAT12", "mbr": False, "desc": "FAT12 1.44 MB floppy: 2 FATs of 9 sectors, 224 root entries, 512 B clusters, media 0xF0, formatted by mtools", "formatter": "mformat 4.0.50"},
+    "fat12-mkfs.img": {"fat_type": "FAT12", "mbr": False, "desc": "FAT12 superfloppy, 2 KiB clusters", "formatter": "mkfs.fat 4.2"},
+    "fat12-frag.img": {"fat_type": "FAT12", "mbr": False, "desc": "FAT12: BIG.BIN's chain across both of the FAT's sector boundaries (the entries of clusters 341 and 682 have a byte in each sector), fragmented FRAG.BIN", "formatter": "mkfs.fat 4.2"},
     "fat32-fsinfo-unknown.img": {"fat_type": "FAT32", "mbr": False, "desc": "fat32-super with FSInfo Free_Count and Nxt_Free = 0xFFFFFFFF (unknown)", "formatter": "mkfs.fat 4.2 + Python patch"},
     "fat32-fsinfo-bad.img": {"fat_type": "FAT32", "mbr": False, "desc": "fat32-super with out-of-range FSInfo: Free_Count > cluster count, Nxt_Free > max cluster (driver must range-check)", "formatter": "mkfs.fat 4.2 + Python patch"},
 }

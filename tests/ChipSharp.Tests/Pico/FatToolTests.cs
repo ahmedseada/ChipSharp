@@ -30,6 +30,8 @@ public sealed class FatToolTests(ITestOutputHelper output) : IDisposable
     [InlineData("fat32-mbr.img")]
     [InlineData("fat32-frag.img")]
     [InlineData("fat32-fsinfo-bad.img")]
+    [InlineData("fat12-floppy.img")]
+    [InlineData("fat12-frag.img")]
     public void An_image_Fat_wrote_passes_fsck_fat_and_mtools_7zip_and_pyfatfs_read_the_tree_it_should_hold(string name)
     {
         Directory.CreateDirectory(_scratch);

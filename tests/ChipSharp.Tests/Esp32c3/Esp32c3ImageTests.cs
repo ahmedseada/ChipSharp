@@ -97,7 +97,8 @@ public sealed class Esp32c3ImageTests : IDisposable
         var over = Assert.Throws<ChipSharpException>(() =>
             EspImageFormat.Make(Esp32c5.EspImageTests.Elf(0x40380000, (0x3fcdc70d, [1, 2, 3, 4])), board, "big.elf"));
         Assert.Contains("0x3fcdc70d-0x3fcdc710", over.Message);
-        Assert.Contains("dram 0x3fc80000-0x3fcdc70f", over.Message);
+        // the ROM's own limit: the target's "dram" goes on past it, for what nothing loads (the heap and the stack)
+        Assert.Contains("DRAM 0x3fc80000-0x3fcdc70f", over.Message);
         // the instruction cache's 16 KB below SRAM1 is not RAM the ROM loads
         Assert.Throws<ChipSharpException>(() =>
             EspImageFormat.Make(Esp32c5.EspImageTests.Elf(0x4037c000, (0x4037c000, [1, 2, 3, 4])), board, "cache.elf"));

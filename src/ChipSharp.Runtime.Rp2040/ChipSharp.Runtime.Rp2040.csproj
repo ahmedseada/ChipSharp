@@ -20,6 +20,8 @@
     <EmbeddedResource Include="rp2040_pwm.c" LogicalName="rp2040_pwm.c" />
     <!-- the bit streams: pins PIO times (Bitstream) -->
     <EmbeddedResource Include="rp2040_bitstream.c" LogicalName="rp2040_bitstream.c" />
+    <!-- the pulse counters: a pin's edges counted by PIO1 (PulseCounter) -->
+    <EmbeddedResource Include="rp2040_pulse_counter.c" LogicalName="rp2040_pulse_counter.c" />
     <!-- the storage area (Storage), for a program that uses it -->
     <EmbeddedResource Include="rp2040_storage.c" LogicalName="rp2040_storage.c" />
     <!-- the console on the USB port, for a board whose "consolePort" is "usb": this chip's part, and the USB device and

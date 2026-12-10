@@ -16,13 +16,20 @@
   //
   // Memory (soc.h, esptool's MEMORY_MAP, memory.ld.in, bootloader.ld): SRAM1, 416 KB, is on both buses, the same byte at
   // 0x40378000 + n as instructions and 0x3fc88000 + n as data (bootloader.ld: iram_dram_offset = 0x6f0000); SRAM0
-  // (0x40370000-0x40377fff) is instruction-only and may be the instruction cache's, SRAM2 (0x3fcf0000-0x3fcfffff)
-  // data-only and may be the data cache's: neither is used. Instructions are fetched from the instruction bus, and the
-  // byte-accessible memory is the data bus's (SOC_BYTE_ACCESSIBLE_LOW-HIGH), so the code is in "iram" and the constants,
-  // variables and stack in "dram", the same SRAM1 bytes: the variables start where the code ends (link.dataAfterCode).
+  // (0x40370000-0x40377fff) is instruction-only and may be the instruction cache's (not used: the heap's objects need
+  // byte loads), SRAM2 (0x3fcf0000-0x3fcfffff) data-only, its second half the data cache's (DBANK1: the ROM's
+  // Cache_Occupy_DCache_MEMORY, ESP-IDF's memory.ld.in "D cache use the memory from high address"; all of it only for a
+  // 64 KB data cache, which nothing here sets up: the N16R8's PSRAM takes a 32 KB one, esp32s3_psram.c): its first half
+  // is more of the heap ("sram2" below). Instructions are fetched from the instruction bus, and the byte-accessible
+  // memory is the data bus's (SOC_BYTE_ACCESSIBLE_LOW-HIGH), so the code is in "iram" and the constants, variables and
+  // stack in "dram", the same SRAM1 bytes: the variables start where the code ends (link.dataAfterCode).
   // While the ROM boots it uses SRAM1 from 0x3fce9710 up (bootloader.ld: the shared buffers 0x3fcd7e00-0x3fce9704, of the
   // download mode only; the PRO CPU's stack 0x3fce9710-0x3fceb710, the APP CPU's to 0x3fced710, the ROM's .bss and
-  // .data to 0x3fcf0000): the program has SRAM1 up to 0x3fce9700 (bootloader_usable_dram_end), 389.75 KB.
+  // .data to 0x3fcf0000): the program has SRAM1 up to 0x3fce9700 (bootloader_usable_dram_end), 389.75 KB. Once the ROM
+  // has jumped to the program, its stacks (0x3fce9710-0x3fced710) and the memory its start-up alone uses (to
+  // 0x3fceee34) are free (bootloader.memory.ld.in's map: "can be reclaimed as heap"; ESP-IDF's heap takes them): the
+  // heap takes 0x3fce9700-0x3fceeb00 ("romstack" below). The ROM's data its functions use while a program runs
+  // (0x3fceee34-0x3fcf0000: rom_spiflash_legacy_data, ets_ops_table_ptr, ...) stays out, for a runtime that calls them.
   //
   // Boot: the ROM boots from flash (GPIO0 high at reset), reads the image at flash offset 0x0 (esptool's
   // BOOTLOADER_FLASH_OFFSET), checks its header (magic 0xe9, chip id 9: esptool's IMAGE_CHIP_ID) and checksum, loads its
@@ -71,7 +78,11 @@
     // SRAM1 up to the ROM's stacks and data (above), 0x61700 bytes, through the instruction bus (code) and the data bus
     // (the rest): the same memory, so link.dataAfterCode puts the data region's sections after the code's bytes
     "iram": { "origin": "0x40378000", "size": "0x61700" },
-    "dram": { "origin": "0x3FC88000", "size": "0x61700" }
+    "dram": { "origin": "0x3FC88000", "size": "0x61700" },
+    // more of the heap ("link.heap"), each all of it: the ROM's stacks and start-up memory, 21 KB on from where "dram"
+    // ends; SRAM2's first half, 32 KB, data only (above). Nothing is loaded into either
+    "romstack": { "origin": "0x3FCE9700", "size": "21K" },
+    "sram2": { "origin": "0x3FCF0000", "size": "32K" }
   },
   "link": {
     "code": "iram",
@@ -82,6 +93,8 @@
     "dataLoad": "dram",
     "dataAfterCode": true,
     "stack": "16K",
+    // the heap between the variables and the stack, then all of "romstack" and "sram2": 309 KB in three regions
+    "heap": ["dram", "romstack", "sram2"],
     // ESP-IDF's application description, 256 bytes (esp32_app_desc.c): first in DRAM, after the code's bytes, which on the
     // data bus are the lowest addresses the image loads
     "head": [ { "section": ".esp_app_desc", "size": 256, "region": "dram" } ]
@@ -104,10 +117,10 @@
   "capabilities": {
     "fpu": true,              // single precision (coprocessor 0); double in software
     "unalignedAccess": true,  // core-isa.h XCHAL_UNALIGNED_LOAD_HW and _STORE_HW
-    // the heap's budget: of the 389.75 KB of SRAM1 the program has, 16K is the stack (link.stack) and 256K the heap, which
-    // leaves 117.75 KB for code, constants and variables (the program's and the runtime's; the largest of the corpora needs
-    // 73 KB)
-    "heap": "256K",
+    // the heap's budget: 256K of the 389.75 KB of SRAM1 the program has (with the stack's 16K (link.stack) that leaves
+    // 117.75 KB for code, constants and variables, the program's and the runtime's; the largest of the corpora needs 73 KB),
+    // and the 21K and 32K of "romstack" and "sram2" ("link.heap")
+    "heap": "309K",
     "pullDown": true,         // every GPIO pad has a pull-up and a pull-down (IO_MUX FUN_WPU, FUN_WPD): PinInputPull
     "console": true,          // Console.Write and Console.WriteLine go to the USB Serial/JTAG port and UART0 (GPIO 43 TX)
     "consoleInput": true,     // Console.Read and Console.ReadLine read both
@@ -122,6 +135,7 @@
     "i2c": true,              // ChipSharp.Hardware.I2c: I2C0 and I2C1, buses 0 and 1 ("i2c" below)
     "spi": true,              // ChipSharp.Hardware.Spi: GP-SPI2 (FSPI) bus 0 and GP-SPI3 bus 1 ("spi" below)
     "wifi": false,            // not yet: the chip's radio ("wifi" below) has no driver in ChipSharp
+    "pulseCounter": 4,        // pulse counters: the PCNT's 4 units, each a pin's rising edges (espressif_pulse_counter.h; TRM chapter 38)
     // Storage: the SPI flash after the image, to "esp.flashSize" ("storage" below; espressif_storage.c)
     "storage": true
   },
@@ -141,7 +155,9 @@
     "uart1.tx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48], "uart1.rx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48],
     "uart2.tx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48], "uart2.rx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48],
     "adc": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
-    "pwm": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48]
+    "pwm": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48],
+    // a PCNT unit's signal input reads any pin through the GPIO matrix (gpio_sig_map.h PCNT_SIG_CH0_IN0-3)
+    "pulseCounter": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48]
   },
   // the PWM frequencies the LEDC's timers make from the 40 MHz crystal (espressif_pwm.c with esp32s3_chip.h: 5 Hz, the
   // crystal over the divider's most and 2^13, to 1 MHz: 13 bits at most, as 100% duty is broken at the counter's 14 on the

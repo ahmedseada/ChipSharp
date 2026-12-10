@@ -16,6 +16,11 @@
 //                           DBGSLEEP_D1: SysTick goes on counting, a probe reaches a sleeping program); the I-cache
 //                           (PM0253 4.8.5); SysTick counting the core's 400 MHz (the base's microseconds); TIM5 counting
 //                           microseconds for the alarm
+//   chipsharp_heap_regions_on  the heap's regions after the AXI SRAM turned on (chipsharp_heap.c, a heap in several
+//                           regions): SRAM1-SRAM3's clocks (RCC_AHB2ENR's SRAM1EN, SRAM2EN, SRAM3EN, off after a reset:
+//                           RM0433 8.7.42; 8.5, "Memory handling": to use the D2 domain's SRAM1-SRAM3 the CPU "has to
+//                           enable them"); SRAM4, like the AXI SRAM, is the CPU's with no enable bit (the same). Only a
+//                           program with objects has it (the linker drops it otherwise)
 //   chipsharp_alarm_set     the base's alarm: TIM5's channel 1 compares its count with the microsecond asked for, at most
 //                           50 ms ahead, as the Blue Pill's TIM4 is (TIM5 itself counts 32 bits, 71 minutes a round); a
 //                           time that has passed makes TIM5's interrupt pending, so that its handler comes at once
@@ -155,6 +160,16 @@ void chipsharp_chip_init(void)
     TIM5_SR = 0;
     TIM5_CR1 = TIM5_CR1_CEN_MASK;
     armv7m_enable_irq(STM32H743VI_IRQ_TIM5);
+}
+
+// ---- The heap's other regions ------------------------------------------------------------------------------------
+
+// SRAM1-SRAM3, in the D2 domain, before the heap uses them: their clocks on, read back so that they are on before the
+// first access
+void chipsharp_heap_regions_on(void)
+{
+    RCC_AHB2ENR |= RCC_AHB2ENR_SRAM1EN_MASK | RCC_AHB2ENR_SRAM2EN_MASK | RCC_AHB2ENR_SRAM3EN_MASK;
+    (void)RCC_AHB2ENR;
 }
 
 // ---- The alarm ---------------------------------------------------------------------------------------------------

@@ -121,13 +121,14 @@ tried on a real board · 🖥️ simulator only, no board planned · 🏠 the PC
   - **RISC-V**
     - 🧪 `esp32c5-devkitc` ESP32-C5-DevKitC-1 ([ESP32-C5](docs/targets/esp32c5.md)): up to 240 MHz, a 224 KB heap
     - 🧪 `esp32c5-mini` ESP32-C5 Mini ([ESP32-C5](docs/targets/esp32c5.md)): 4 MB of flash, one USB-C port, a red LED on GPIO 23
-    - 🧪 `esp32c6-supermini` ESP32-C6 SuperMini ([ESP32-C6](docs/targets/esp32c6.md)): a 320 KB heap, the console on USB
-    - 🧪 `esp32c3-supermini` ESP32-C3 SuperMini ([ESP32-C3](docs/targets/esp32c3.md)): a 256 KB heap, the console on USB
+    - 🧪 `esp32c6-supermini` ESP32-C6 SuperMini ([ESP32-C6](docs/targets/esp32c6.md)): a 331 KB heap, the console on USB
+    - 🧪 `esp32c3-supermini` ESP32-C3 SuperMini ([ESP32-C3](docs/targets/esp32c3.md)): a 266 KB heap, the console on USB
     - 🧪 `ch32v003-evt` WCH's evaluation board ([CH32V003](docs/targets/ch32v003.md)): 16 KB of flash, 2 KB of RAM
   - **Xtensa**, through [Espressif's LLVM](docs/targets/esp32-esp32s3.md#setting-up-for-the-esp32-and-the-esp32-s3)
     - 🧪 `esp32-devkitc` ESP32-DevKitC V4 ([ESP32](docs/targets/esp32.md)): two LX6 cores; no LED a program can switch
-    - 🧪 `esp32-cam` AI-Thinker ESP32-CAM ([ESP32](docs/targets/esp32-cam.md)): a red LED on GPIO 33; the heap is its 4 MB of PSRAM; no camera or SD driver yet
+    - 🧪 `esp32-cam` AI-Thinker ESP32-CAM ([ESP32](docs/targets/esp32-cam.md)): a red LED on GPIO 33; the heap is its 4 MB of PSRAM and SRAM1; no camera or SD driver yet
     - 🧪 `esp32s3-devkitc` ESP32-S3-DevKitC-1 ([ESP32-S3](docs/targets/esp32s3.md)): two LX7 cores, the console on both USB ports
+    - 🧪 `esp32s3-n16r8` USB-C ESP32-S3 N16R8 board ([ESP32-S3](docs/targets/esp32-esp32s3.md#the-esp32-s3-n16r8-esp32s3-n16r8-16-mb-of-flash-and-the-heap-in-the-psram)): 16 MB of flash; the heap is its 8 MB of octal PSRAM
     - 🧪 `d1-mini` WEMOS D1 Mini ([ESP8266](docs/targets/esp8266.md)): a 56 KB heap; no analog input, no Wi-Fi
   - **x86-64**
     - 🏠 `host` your PC: a small Windows x64 program, checked against .NET

@@ -66,13 +66,13 @@ public sealed class Esp32c6LinkTests : IDisposable
         // from esp32c6
         Assert.Equal("esp32c6", board.Runtime);
         Assert.Equal("rv32imac_zicsr_zifencei", board.Setting("march"));
-        Assert.Equal(new MemoryRegion(0x40800000, 0x7c610), board.Memory["sram"]);
+        Assert.Equal(new MemoryRegion(0x40800000, 0x7f210), board.Memory["sram"]);
         Assert.Equal(("sram", "sram", "16K"), (board.Setting("link.code"), board.Setting("link.data"), board.Setting("link.stack")));
         Assert.Equal("256", board.Setting("link.vectorAlign")); // vectored mode: the table 256-byte aligned
         Assert.Equal("32", board.Setting("vectors"));
         Assert.Equal(("17", "18", "19"), (board.Setting("interrupts.timer.irq"), board.Setting("interrupts.pin.irq"),
             board.Setting("interrupts.uart.irq")));
-        Assert.Equal("320K", board.Capabilities["heap"]);
+        Assert.Equal("331K", board.Capabilities["heap"]);
         Assert.True(board.HasConsole);
         Assert.Equal(("esp", "esptool"), (board.Image, board.Flasher));
         Assert.Equal(("13", "0x0", "esp32c6"), (board.Setting("esp.chipId"), board.Setting("esptool.offset"), board.Setting("esptool.chip")));
@@ -101,7 +101,9 @@ public sealed class Esp32c6LinkTests : IDisposable
         var sram = chip.Memory.Single(m => m.Name == "sram");
         Assert.Equal((0x40800000ul, 512ul * 1024), (sram.Origin, sram.Size));
         Assert.Equal(sram.Origin, target.Memory["sram"].Origin);
-        Assert.Equal(Constant("ROM_RESERVED_START"), target.Memory["sram"].End);
+        // SRAM goes 11 KB past where the ROM's stack starts while it boots: its stack and start-up memory, free once it has
+        // jumped to the program, for the heap and the stack (EspRiscvHeapTests); what is loaded stays below
+        Assert.Equal(Constant("ROM_RESERVED_START") + 11 * 1024, target.Memory["sram"].End);
         Assert.Equal(Constant("CPU_INTERRUPT_LINES").ToString(System.Globalization.CultureInfo.InvariantCulture), target.Setting("vectors"));
         Assert.Equal(77ul, Constant("INTERRUPT_SOURCES"));
         Assert.Equal(13ul, Constant("IMAGE_CHIP_ID"));
@@ -142,9 +144,10 @@ public sealed class Esp32c6LinkTests : IDisposable
         Assert.Equal(["-march=rv32imac_zicsr_zifencei", "-mabi=ilp32"], settings.ProcessorFlags(ClangDriver.Clang));
         var script = LinkerScript.Write(board, settings);
 
-        // code and variables in one region, the stack its last 16 KB: everything ends at 0x4087c610, where the ROM's are
-        Assert.Contains("sram (rwx) : ORIGIN = 0x40800000, LENGTH = 0x78610", script);
-        Assert.Contains("stack (rw) : ORIGIN = 0x40878610, LENGTH = 0x4000", script);
+        // code and variables in one region, the stack its last 16 KB: everything ends at 0x4087f210, where the ROM's data its
+        // functions use is (what is loaded stays below 0x4087c610, the ROM's stack while it boots: the image's check)
+        Assert.Contains("sram (rwx) : ORIGIN = 0x40800000, LENGTH = 0x7b210", script);
+        Assert.Contains("stack (rw) : ORIGIN = 0x4087b210, LENGTH = 0x4000", script);
         Assert.Contains(".vectors : ALIGN(0x100)", script);
         Assert.Contains("__chipsharp_stack_top = ORIGIN(stack) + LENGTH(stack);", script);
     }
@@ -177,7 +180,7 @@ public sealed class Esp32c6LinkTests : IDisposable
             Assert.Equal(segment.VirtualAddress, segment.PhysicalAddress);
             Assert.InRange(segment.PhysicalAddress + (uint)segment.Data.Length, Esp32c6Build.SramStart, Esp32c6Build.LoadEnd);
         });
-        Assert.Equal(Esp32c6Build.LoadEnd, elf.Symbols["__chipsharp_stack_top"]);
+        Assert.Equal(Esp32c6Build.StackTop, elf.Symbols["__chipsharp_stack_top"]);
         Assert.Contains("chipsharp_chip_boot", elf.Symbols.Keys);
         Assert.Contains("chipsharp_trap_dispatch", elf.Symbols.Keys);
         Assert.Contains(LlvmCodeGenerator.EntrySymbol, elf.Symbols.Keys);

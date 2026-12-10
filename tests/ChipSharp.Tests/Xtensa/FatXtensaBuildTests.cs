@@ -8,7 +8,7 @@ namespace ChipSharp.Tests.Xtensa;
 
 /// <summary>
 /// Fat on the ESP32-DevKitC and the ESP32-S3-DevKitC-1: its programs built (<see cref="FatBuilds"/>), within a budget of
-/// IRAM over the baseline (measured, the same on both: a reader 6.9 KB, a logger 10.1 KB, every member 15.4 KB) and,
+/// IRAM over the baseline (measured, the same on both: a reader 7.1 KB, a logger 10.5 KB, every member 15.8 KB) and,
 /// in DRAM, under 1 KB of constants (the runtime's messages for a span used wrongly, which Fat never does) and the
 /// library's one byte, no variable of their own; the ESP32-S3's report counts the SRAM the two share, so its DRAM grows
 /// by the code too. And run in chipsim, each printing on UART0 what .NET prints.

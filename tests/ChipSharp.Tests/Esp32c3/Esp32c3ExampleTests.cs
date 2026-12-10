@@ -158,7 +158,7 @@ public sealed partial class Esp32c3ExampleTests(ITestOutputHelper output) : IDis
         .. ProjectReference().Matches(File.ReadAllText(project)).Select(match => match.Groups["name"].Value),
     ];
 
-    [GeneratedRegex(@"^iram \d+(\.\d)? (KB|bytes) of 369\.8 KB \(\d+\.\d%\), dram \d+(\.\d)? (KB|bytes)( \+ heap 256 KB)? of 369\.8 KB \(stack 16 KB reserved\)$")]
+    [GeneratedRegex(@"^iram \d+(\.\d)? (KB|bytes) of 369\.8 KB \(\d+\.\d%\), dram \d+(\.\d)? (KB|bytes)( \+ heap 266 KB)? of 379\.8 KB \(stack 16 KB reserved\)$")]
     private static partial Regex MemoryReport();
 
     [GeneratedRegex(@"<ProjectReference Include=""[^""]*\\(?<name>[^\\""]+)\.csproj""")]

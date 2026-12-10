@@ -11,6 +11,9 @@
 //   ChipSharp_Runtime_PwmDuty          Pwm.Duty: the output's level, as a part of the period (0 to 1)
 //   ChipSharp_Runtime_PwmPulse         Pwm.PulseMicroseconds: the output's level, as a time
 //   ChipSharp_Runtime_PwmStop          Pwm.Stop: the pin no longer driven; the slice stopped once neither output is used
+//   chipsharp_outputs_off              the program has failed (only in the build of a program that uses Pwm, whose
+//                                      failure stop and fault handlers call it with interrupts off): every PWM output
+//                                      low, SIO's output in place of the PWM's, and every slice stopped
 //
 // A frequency is made with the most counts per period that fit (TOP + 1 up to 65535, so that a level of TOP + 1, high
 // all the time, fits CC's 16 bits too) and the smallest divider: the finest duty cycle. Levels change at the end of a
@@ -200,3 +203,34 @@ void ChipSharp_Runtime_PwmStop(chipsharp_i32 pin)
         slice_frequency[slice] = 0;
     }
 }
+
+#if __has_include("chipsharp_outputs_off.h")
+// The program has failed (the failure stop and the fault handlers call this, with interrupts off, in the build of a
+// program that uses Pwm: only it has chipsharp_outputs_off.h). Each pin that is still a PWM output is driven low by SIO
+// from now on: its GPIO_OUT bit cleared and its output enabled first, then the pin SIO's, which takes it from the PWM at
+// once, mid-pulse too. Then every slice stops. A second call finds nothing left on.
+void chipsharp_outputs_off(void)
+{
+    for (chipsharp_i32 output = 0; output < SLICE_COUNT * 2; output++)
+    {
+        chipsharp_i32 pin = output_pin[output] - 1;
+        if (pin >= 0 && drives(pin))
+        {
+            REG(SIO_GPIO_OUT_CLR) = 1u << pin;
+            REG(SIO_GPIO_OE_SET) = 1u << pin;
+            REG(IO_BANK0_GPIO_CTRL(pin)) = FUNCTION_SIO;
+        }
+
+        output_pin[output] = 0;
+    }
+
+    for (chipsharp_i32 slice = 0; slice < SLICE_COUNT; slice++)
+    {
+        if (slice_frequency[slice] != 0)
+        {
+            REG(PWM_SLICE(slice) + PWM_CSR) = 0;
+            slice_frequency[slice] = 0;
+        }
+    }
+}
+#endif

@@ -22,7 +22,7 @@ chipsharp build bin\Release\net10.0\H743Classes.dll -t weact-h743
 chipsharp flash bin\Release\net10.0\H743Classes.dll -t weact-h743
 ```
 
-`build` writes `chipsharp-output\weact-h743\H743Classes.elf` and says what it takes: **17.3 KB** of the 2 MB of flash and **1.1 KB** of the DTCM's 128 KB, besides the heap's 512 KB in the AXI SRAM. `flash` writes the .elf with probe-rs through an ST-LINK V2 (a clone will do) on the board's SWD header (`3V3`, `SWDIO` to the ST-LINK's SWDIO, `SWCLK` to its SWCLK, `GND`), checks it, and resets the chip, which runs the program; [the WeAct H743's page](../../docs/targets/h743.md) says how to set the ST-LINK up, and how to use the chip's own USB DFU instead (hold BOOT0, plug the USB-C port in).
+`build` writes `chipsharp-output\weact-h743\H743Classes.elf` and says what it takes: **18.6 KB** of the 2 MB of flash and **1.2 KB** of the DTCM's 128 KB, besides the heap's 864 KB in the AXI SRAM, SRAM1-SRAM3 and SRAM4. `flash` writes the .elf with probe-rs through an ST-LINK V2 (a clone will do) on the board's SWD header (`3V3`, `SWDIO` to the ST-LINK's SWDIO, `SWCLK` to its SWCLK, `GND`), checks it, and resets the chip, which runs the program; [the WeAct H743's page](../../docs/targets/h743.md) says how to set the ST-LINK up, and how to use the chip's own USB DFU instead (hold BOOT0, plug the USB-C port in).
 
 ## In Renode
 
