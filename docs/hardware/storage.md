@@ -8,7 +8,7 @@
 ```csharp
 using ChipSharp.Hardware;
 
-Span<byte> boots = stackalloc byte[1];
+Span<byte> boots = stackalloc byte[32];        // 32: a multiple of every chip's WriteSize
 var last = Storage.Size - Storage.EraseSize;   // the area's last erase unit
 Storage.Read(last, boots);                     // 0xFF: never written
 var count = boots[0] == 0xFF ? 1 : boots[0] + 1;
@@ -47,7 +47,7 @@ So `Size` depends on the program. A bigger program makes the area smaller, and i
 
 **Data that must survive a bigger program goes at the end of the area.** Count its offset back from `Size`:
 `Storage.Size - 2 * Storage.EraseSize`. A bigger program takes the bytes at the start of the area, never those at the
-end. `Settings` keeps its data in the last two erase units for this reason.
+end. `Settings` keeps its data in the area's last two units for this reason.
 
 `chipsharp build` says where the area is, for a program that uses Storage:
 
@@ -111,12 +111,21 @@ the area starts at the first erase unit after the program.
 | `esp32c5-mini`, `esp32c5-devkitc` (ESP32-C5) | The same, after the image at 0x2000 | 4 MB (the Mini) or 8 MB (the DevKitC-1) less the image | 4096 | 1 | As the C3 |
 | `esp32s3-devkitc` (ESP32-S3) | The same, after the image at 0x0, to `esp.flashSize` (8 MB) | 8 MB less the image | 4096 | 1 | As the C3. With the heap in the octal PSRAM (an N16R8 board): interrupts masked and the data cache suspended for each of the ROM's calls |
 | `esp32-devkitc`, `esp32-cam` (ESP32) | The same, after the image at 0x1000 | 4 MB less the image | 4096 | 1 | As the C3. With the heap in the PSRAM (`esp32-cam`): interrupts masked and the PRO CPU's cache off for each of the ROM's calls |
+| `nrf52840-supermini` (nRF52840) | The flash after the program, to 0xF4000: past the program's region (0xEA000), the 40 KB the UF2 bootloader keeps for an application's data | 784 KB + 40 KB less the program | 4096 | 4 | The CPU halts while the NVMC works (the code is in this flash): up to 85 ms for a page's erase, 41 us for a word |
+| `bluepill` (STM32F103C8) | The flash after the program, to the end of the 64 KB | 64 KB less the program | 1024 | 2 | The code runs from this one bank and waits: 20 to 40 ms for each page erased, 52.5 us (70 at most) for each half-word |
+| `blackpill-f411` (STM32F411CE) | The 128 KB sectors after the program (sectors 5-7: never below 0x08020000) | 384 KB (less any 128 KB sector the program reaches into) | 131072 | 1 | The code runs from this one bank and waits: 1 s (2 s at most) for a sector's erase, 16 us a byte. Serial bytes that arrive meanwhile are lost |
+| `weact-h743` (STM32H743VI) | The 128 KB sectors after the program, to the end of the 2 MB: all of bank 2 while the program is under 1 MB | 2 MB less the program, in 128 KB | 131072 | 32 | In bank 2 the code goes on (read-while-write between the banks); in bank 1 it waits: 1.1 s (2.2 s at most) for a sector's erase, 130 us for a 32-byte flash word |
 | `ch32v003-evt` (CH32V003) | The flash after the program, to the end of the 16 KB | 16 KB less the program | 64 | 2 | The code runs from this flash and waits while it is busy, its interrupts too: 2.4 ms typical (3.1 ms at most) for each page erased and each half-word written (a whole erased page written at once: one fast page programming) |
 | `uno`, `nano`, `nano-old-bootloader` (ATmega328P), `promicro` (ATmega32U4) | The data EEPROM | 1 KB | 1 | 1 | The program waits 3.4 ms for each byte written (the bytes that already hold their value are skipped); interrupts are off for two instructions a byte only |
 | `attiny85`, `digispark` (ATtiny85) | The data EEPROM | 512 bytes | 1 | 1 | As the Uno |
 | `stm8s103-board` (STM8S103F3) | The data EEPROM at 0x4000 | 640 bytes | 1 | 1 | Each byte, or each whole word of four from a multiple of 4, takes 6 ms, and the CPU (code in flash, no read-while-write) and its interrupts wait meanwhile |
 
-Targets without it: the PFS154 (its program memory cannot be written by the chip) and the PC.
+Targets without it, which `chipsharp check` refuses Storage on:
+
+- the PFS154: the chip cannot write its program memory, and has no EEPROM;
+- the ESP8266 (`d1-mini`): not yet. Its code runs from the flash through a cache, so the code that writes the flash
+  must run from IRAM with the cache off, and its ROM's flash functions keep their data inside ChipSharp's RAM;
+- the PC (`host`): a program for the PC keeps its data in files.
 
 ### The ESP32 family's flash
 
@@ -146,5 +155,59 @@ the area when you switch a board from one to the other.
 
 ## Settings and StorageBlocks
 
-(Planned on this branch: `Settings`, a log of numbered values in the last two erase units, and `StorageBlocks`, an
-`IBlockDevice` over the area for `Fat`.)
+`ChipSharp.Components` builds two things on the area.
+
+**`Settings`** keeps values under numbers (keys) of the program's choice:
+
+```csharp
+using ChipSharp.Components;
+
+const int Boots = 1, Name = 2;
+var boots = Settings.GetInt(Boots) + 1;      // 0 the first time
+Settings.SetInt(Boots, boots);
+Span<byte> name = stackalloc byte[16];
+if (Settings.Get(Name, name) < 0)            // -1: never set
+{
+    Settings.Set(Name, "kitchen"u8);
+}
+```
+
+| Member | What it does |
+|---|---|
+| `int Get(int key, Span<byte> value)` | Copies the key's last value (as much as fits) and gives its length; -1 when it has none |
+| `bool Set(int key, ReadOnlySpan<byte> value)` | Keeps 0 to 64 bytes (`Settings.MaxLength`) for the key; false when they do not fit or the memory failed |
+| `bool Remove(int key)` | True when the key had a value and has none now |
+| `int GetInt(int key, int fallback = 0)` | The int `SetInt` kept; the fallback when there is none |
+| `bool SetInt(int key, int value)` | Keeps an int (4 bytes, the lowest first) |
+
+- It uses the last two units of the area: on flash the fewest whole erase units of at least 256 bytes (4 KB each on
+  the RP2040, RP2350, ESP32s and nRF52840; 1 KB on the Blue Pill; 256 bytes on the CH32V003; 128 KB on the STM32F411 and
+  the H743), on an EEPROM its two halves. A bigger program never reaches them.
+- Each `Set` adds a record after the last one; `Get` finds the key's last record. Setting a value it has already writes
+  nothing. When a unit is full, the last value of each key moves to the other unit, whose header is written last.
+- A power cut in the middle loses nothing that was set before: the old unit stays in use until the new one has its
+  header, and a record cut short (its CRC is wrong) ends the log there.
+- The keys' last values together must fit one unit: a few hundred in 4 KB.
+
+**`StorageBlocks`** is the area as an `IBlockDevice` of 512-byte blocks, so `Fat` works on internal flash, as
+`W25qBlocks` does on a W25Q:
+
+```csharp
+var blocks = new StorageBlocks(blocks: 1024);    // 512 KB: the area's last blocks before Settings' units
+Span<byte> sector = stackalloc byte[512];
+var disk = new Fat<StorageBlocks>(blocks, sector);
+if (disk.Mount() && disk.Append("LOG.TXT", out var log))
+{
+    disk.Write(ref log, "hello\r\n"u8);
+    disk.Close(ref log);
+    blocks.Flush();                              // the last unit held in RAM to the flash
+}
+```
+
+- The volume is the last `blocks` blocks before Settings' units, so the two work together, and a bigger program leaves
+  the volume where it is.
+- It holds one erase unit in a 4 KB buffer in RAM. So it works where the erase unit is 4 KB or less (the RP2040, the
+  RP2350, the ESP32s, the nRF52840, the Blue Pill), not on the STM32F411 and the H743 (128 KB), nor on an EEPROM:
+  `BlockCount` is 0 there. The AVRs and the CH32V003 have too little RAM.
+- Make the volume on a PC (`mkfs.fat`) and write it into the area, as for a W25Q. FAT on flash has no wear levelling:
+  for files written now and then.

@@ -4,7 +4,8 @@ Two libraries, as .NET IoT has System.Device.Gpio and Iot.Device.Bindings: **`Ch
 has (pins, timing, the clock, registers, interrupts, serial ports, analog inputs, PWM, the I2C and SPI buses), which
 the chip's runtime does; **`ChipSharp.Components`** is the parts you connect to it (a character LCD, a 7-segment
 display, a real-time clock, I2C sensors, shift registers, an ADC, I/O expanders, an EEPROM, a servo board, an OLED,
-LED matrices, a 4-digit display, colour TFTs, an SD card and its FAT file system, a button, a rotary encoder, a relay,
+LED matrices, a 4-digit display, colour TFTs, an SD card and its FAT file system, settings and a FAT volume in the chip's
+own flash (`Settings`, `StorageBlocks`: [Storage](storage.md#settings-and-storageblocks)), a button, a rotary encoder, a relay,
 a buzzer, a servo, a DC motor, two kinds of stepper driver, a GPS receiver, an RFID reader, a 2.4 GHz radio, a Wi-Fi modem, an ultrasonic distance
 sensor, DHT temperature and humidity sensors, a 1-Wire bus and its DS18B20 thermometers, a load-cell amplifier, an
 IR remote's receiver and a keypad, below),

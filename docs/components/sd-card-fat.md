@@ -1,5 +1,8 @@
 # SD card, W25Q flash and FAT file system
 
+The same `Fat` also mounts a volume in the chip's own flash, through `StorageBlocks`: see
+[Storage](../hardware/storage.md#settings-and-storageblocks).
+
 ## SD card
 
 An SD card (SD, SDHC or SDXC; a microSD is the same) on an SPI bus, in the cards' SPI mode: `SdCard` in

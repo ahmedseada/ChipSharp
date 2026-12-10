@@ -27,8 +27,19 @@
   end of the flash, or the whole data EEPROM on the AVRs and the STM8S103. Flash is erased before it is written; a
   mistake in the arguments stops the program, and false means the memory failed. `chipsharp build` reports the area,
   and warns when a program grew into the area of the build before. `chipsharp check` refuses it on a target without
-  it and in an interrupt handler. Every program that does not use it is built as before, byte for byte
+  it and in an interrupt handler. Every program that does not use it is built as before, byte for byte. The chips: the
+  RP2040 and RP2350 (the boot ROM's flash functions), the ESP32, S3, C3, C5 and C6 (the ROM's; the cache stopped around
+  each call where the heap is in PSRAM), the nRF52840 (NVMC), the STM32F103, F411 and H743 (their flash interfaces), the
+  CH32V003, and the data EEPROM of the Uno, Nano, Pro Micro, ATtiny85 and STM8S103. Checked in each chip's simulator
+  (rp2040js, rp2350js, chipsim, Espressif's QEMU, avr8js, Renode); not yet tried on a real board
   (docs/hardware/storage.md).
+
+**ChipSharp.Components**
+
+- `Settings` (new): values kept under int keys in the storage area's last two units (`Get`, `Set`, `Remove`, `GetInt`,
+  `SetInt`; 0 to 64 bytes a value), as a log that survives a power cut in the middle, so a bigger program never reaches
+  them. `StorageBlocks` (new): the storage area as an `IBlockDevice`, so `Fat` mounts a volume in the internal flash,
+  where the erase unit is 4 KB or less. Their logic runs on .NET in the tests (`SettingsCore`, `StorageBlocksCore`).
 
 **Chips and boards**
 
