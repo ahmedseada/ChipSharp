@@ -14,7 +14,9 @@ namespace ChipSharp.Targets;
 /// given) to the region's end (or <c>"to"</c>); the linker script gives a program that uses Storage the two addresses
 /// (<see cref="StartSymbol"/>, <see cref="EndSymbol"/>). Another region (the data EEPROM, <c>"eeprom"</c>): all of it.
 /// <see cref="EspFlash"/>: the SPI flash an ESP32's ROM loads the image from, which is not in the address map: the flash
-/// after the image to the board's "esp.flashSize", which the runtime finds from the image's own header.</item>
+/// after the image to the board's "esp.flashSize", which the runtime finds from the image's own header. The ESP8266's is
+/// the same, to its "esp8266.flashSize": its code runs from the flash's map, and the linker script gives the area's start
+/// (<see cref="StartSymbol"/>, the first erase unit after the code, an address in that map).</item>
 /// <item><c>"erase"</c> and <c>"write"</c>: the bytes an erase and a write work in, powers of two (1 and 1 for an
 /// EEPROM).</item>
 /// <item><c>"from"</c>: the lowest address the area may start at (the STM32F411's first 128 KB sector, 0x08020000: its

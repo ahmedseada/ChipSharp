@@ -82,6 +82,14 @@
   CH32V003, and the data EEPROM of the Uno, Nano, Pro Micro, ATtiny85 and STM8S103. Checked in each chip's simulator
   (rp2040js, rp2350js, chipsim, Espressif's QEMU, avr8js, Renode); not yet tried on a real board
   (docs/hardware/storage.md).
+- `Storage` on the ESP8266 (`d1-mini`): the flash after the program's code to the end of the 4 MB, so the 3 MB above
+  the cache's first megabyte too (about 4020 KB for a small program). The runtime calls the ROM's `SPIRead`, `SPIWrite`
+  and `SPIEraseSector` (their addresses checked in the ROM's code) from IRAM, with the cache off and the interrupts held
+  off: 45 ms for each 4 KB erased (400 ms at most), about 1 ms for each 256 bytes written. The ROM reads the flash's sizes
+  through a pointer in ChipSharp's RAM (0x3FFFC714, the heap's top): the runtime points it at its own copy for each
+  call and puts the program's word back after. `Settings` works there too. chipsim's ESP8266 has the 4 MB flash and runs
+  these ROM functions as the ROM's code does them, with the conformance suite's storage case. Every program that does
+  not use Storage is built as before, byte for byte. Not yet tried on a real board.
 
 **ChipSharp.Components**
 

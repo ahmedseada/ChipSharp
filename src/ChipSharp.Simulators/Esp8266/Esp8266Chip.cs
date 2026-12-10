@@ -14,13 +14,18 @@ namespace ChipSharp.Simulators.Esp8266;
 /// on <see cref="XtensaCore.Lx106"/>: the call0 ABI, 15 interrupts, CCOUNT and CCOMPARE0), its memories and the peripherals
 /// a runtime needs:
 /// <list type="bullet">
-/// <item>IRAM 0x40100000-0x40107FFF (the next 32 KB the flash cache's) and DRAM 0x3FFE8000-0x3FFFFFFF; the flash mapped at
-/// 0x40200000-0x402FFFFF once the cache is on (the image's bytes from flash offset 0), read in whole words only (a byte or
-/// halfword load there, or in IRAM, is a load/store error, EXCCAUSE 3, as on the chip; a store to the flash too); an
-/// unaligned access a load/store alignment error (9: the LX106 has no unaligned access); a fetch from the flash before the
-/// cache is on stops the run. Any other address is a bus error.</item>
-/// <item>The ROM: its function Cache_Read_Enable (0x40004678, the SDKs' ROM linker scripts) turns the flash's cache on
-/// and returns; a call of any other ROM function stops the run (the simulator does not have the ROM).</item>
+/// <item>IRAM 0x40100000-0x40107FFF (the next 32 KB the flash cache's) and DRAM 0x3FFE8000-0x3FFFFFFF; the module's 4 MB
+/// of SPI flash (<see cref="Flash"/>, erased but for the image's bytes from offset 0), its first megabyte mapped at
+/// 0x40200000-0x402FFFFF while the cache is on, read in whole words only (a byte or halfword load there, or in IRAM, is a
+/// load/store error, EXCCAUSE 3, as on the chip; a store to the flash too); an unaligned access a load/store alignment
+/// error (9: the LX106 has no unaligned access); a fetch from the flash while the cache is off stops the run. Any other
+/// address is a bus error.</item>
+/// <item>The ROM: a few of its functions, at their addresses (the NONOS SDK's eagle.rom.addr.v6.ld), as its code does
+/// them: Cache_Read_Enable (0x40004678) and Cache_Read_Disable (0x400047F0) turn the flash's cache on and off; SPIRead
+/// (0x40004B1C), SPIWrite (0x40004A4C), SPIEraseSector (0x40004A00), SPI_read_status (0x400043C8) and SPIUnlock
+/// (0x40004878) work on the flash (<see cref="CallRom"/>: through the flash chip's struct the pointer at 0x3FFFC714 points
+/// at, with the cache off, taking a W25Q32-class part's times). A call of any other ROM function stops the run (the
+/// simulator does not have the ROM).</item>
 /// <item>GPIO, the IO MUX and GPIO16 (<see cref="Esp8266Gpio"/>: interrupt 4), UART0 (<see cref="EspUart"/>, the same
 /// register layout as the ESP32's UART0 (uart_register.h): FIFO, INT_*, CLKDIV, STATUS, CONF0, CONF1; its clock the bus's,
 /// 52 MHz: interrupt 5), FRC1 (timer_register.h: LOAD, COUNT, CTRL, INT; counting down at the bus's clock over 1, 16 or 256,
@@ -48,6 +53,37 @@ public sealed class Esp8266Chip : SimulatedChip, IXtensaBus
 
     /// <summary>The ROM's Cache_Read_Enable (eagle.rom.addr.v6.ld, esp8266.rom.ld).</summary>
     public const uint CacheReadEnable = 0x4000_4678;
+
+    /// <summary>The ROM's Cache_Read_Disable.</summary>
+    public const uint CacheReadDisable = 0x4000_47F0;
+
+    /// <summary>The ROM's SPIRead(address, words, length): 0 when read.</summary>
+    public const uint SpiRead = 0x4000_4B1C;
+
+    /// <summary>The ROM's SPIWrite(address, words, length): 0 when written.</summary>
+    public const uint SpiWrite = 0x4000_4A4C;
+
+    /// <summary>The ROM's SPIEraseSector(sector): 0 when erased.</summary>
+    public const uint SpiEraseSector = 0x4000_4A00;
+
+    /// <summary>The ROM's SPI_read_status(chip, status): the flash's status register into *status once it is idle.</summary>
+    public const uint SpiReadStatus = 0x4000_43C8;
+
+    /// <summary>The ROM's SPIUnlock(): the flash's status register written 0.</summary>
+    public const uint SpiUnlock = 0x4000_4878;
+
+    /// <summary>
+    /// The ROM's "flashchip" (eagle.rom.addr.v6.ld): a pointer to the flash chip's struct (device_id, chip_size, block_size,
+    /// sector_size, page_size, status_mask), which the ROM's flash functions load first (their code: L32R of 0x3fffc714, then
+    /// L32I of what it points to).
+    /// </summary>
+    public const uint FlashChipPointer = 0x3FFF_C714;
+
+    /// <summary>The module's flash: the D1 Mini's ESP-12F has 4 MB.</summary>
+    public const int FlashBytes = 0x40_0000;
+
+    /// <summary>A 4 KB sector's erase, a W25Q32-class part's typical time (its datasheet's tSE: 45 ms, 400 ms at most).</summary>
+    public const double SectorEraseMilliseconds = 45;
 
     private const uint IramStart = 0x4010_0000, IramEnd = 0x4010_8000, IramCacheEnd = 0x4011_0000;
     private const uint DramStart = 0x3FFE_8000, DramEnd = 0x4000_0000;
@@ -111,7 +147,7 @@ public sealed class Esp8266Chip : SimulatedChip, IXtensaBus
                 throw new ImageException($"'{path}' is not an Xtensa ELF file (e_machine {elf.Machine}).");
             }
 
-            _flash = new byte[FlashEnd - FlashStart];
+            _flash = new byte[FlashBytes];
             Array.Fill(_flash, (byte)0xFF);
             foreach (var segment in elf.Segments.Where(s => s.Data.Length > 0))
             {
@@ -125,7 +161,7 @@ public sealed class Esp8266Chip : SimulatedChip, IXtensaBus
         else if (bytes.Length > 0 && bytes[0] == 0xE9)
         {
             // the flash from offset 0: the version 1 image the ROM loads, the rest mapped by the cache
-            _flash = new byte[FlashEnd - FlashStart];
+            _flash = new byte[FlashBytes];
             Array.Fill(_flash, (byte)0xFF);
             bytes.AsSpan(0, Math.Min(bytes.Length, _flash.Length)).CopyTo(_flash);
             Entry = LoadVersion1(path, bytes);
@@ -171,8 +207,11 @@ public sealed class Esp8266Chip : SimulatedChip, IXtensaBus
     /// <summary>The CPU: its registers.</summary>
     public XtensaCpu Cpu => _cpu;
 
-    /// <summary>Whether the flash's cache is on (the ROM's Cache_Read_Enable has run).</summary>
+    /// <summary>Whether the flash's cache is on (the ROM's Cache_Read_Enable has run, and Cache_Read_Disable not since).</summary>
     public bool CacheOn => _cacheOn;
+
+    /// <summary>The module's SPI flash, <see cref="FlashBytes"/> from offset 0: what the ROM's flash functions wrote is in it.</summary>
+    public byte[] Flash => _flash;
 
     public override IReadOnlyList<GpioPort> Ports => _gpio.Ports;
 
@@ -539,35 +578,30 @@ public sealed class Esp8266Chip : SimulatedChip, IXtensaBus
             var pc = _cpu.Pc;
             if (pc >= RomStart && pc < RomEnd)
             {
-                if (pc != CacheReadEnable)
+                // a ROM function: done at once, its time counted, back to a0
+                if (!CallRom(pc))
                 {
-                    Fail(string.Create(CultureInfo.InvariantCulture,
-                        $"the program called the ROM at 0x{pc:x8}: a ROM function the simulator does not have"));
                     return;
                 }
-
-                // Cache_Read_Enable(0, 0, 1): the first megabyte of the flash mapped at 0x40200000; back to a0
-                _cacheOn = true;
-                _cpu.Pc = _cpu.A[0];
-                AddCycles(60);
-                continue;
             }
-
-            if (hooks)
+            else
             {
-                RunHook((int)pc);
-            }
+                if (hooks)
+                {
+                    RunHook((int)pc);
+                }
 
-            var stackPointer = _cpu.A[1];
-            var cycles = _cpu.Step();
-            profiler?.Executed((int)pc, cycles, (int)stackPointer);
-            AddCycles(cycles);
-            if (_cpu.BreakHit)
-            {
-                var (s, t) = _cpu.BreakOperands;
-                Fail(string.Create(CultureInfo.InvariantCulture,
-                    $"the program hit a breakpoint (BREAK {s}, {t}) at pc 0x{pc:x8}, as a runtime does on a fatal error"));
-                return;
+                var stackPointer = _cpu.A[1];
+                var cycles = _cpu.Step();
+                profiler?.Executed((int)pc, cycles, (int)stackPointer);
+                AddCycles(cycles);
+                if (_cpu.BreakHit)
+                {
+                    var (s, t) = _cpu.BreakOperands;
+                    Fail(string.Create(CultureInfo.InvariantCulture,
+                        $"the program hit a breakpoint (BREAK {s}, {t}) at pc 0x{pc:x8}, as a runtime does on a fatal error"));
+                    return;
+                }
             }
 
             if (StopReason is not null)
@@ -591,6 +625,226 @@ public sealed class Esp8266Chip : SimulatedChip, IXtensaBus
         {
             AdvancePeripherals();
         }
+    }
+
+    // ---- the ROM's functions
+
+    /// <summary>
+    /// The ROM function at <paramref name="pc"/>, done as the ROM's code does it (call0: the arguments in a2-a4, the result
+    /// in a2, back to a0), its time passing as the CPU's cycles (CCOUNT counts on, the interrupts wait); false when the run
+    /// stopped: a function the simulator does not have, or one called as it would not work on the chip.
+    /// </summary>
+    private bool CallRom(uint pc)
+    {
+        uint result;
+        double microseconds;
+        switch (pc)
+        {
+            case CacheReadEnable:
+                // Cache_Read_Enable(0, 0, 1): the first megabyte of the flash mapped at 0x40200000
+                _cacheOn = true;
+                _cpu.Pc = _cpu.A[0];
+                RomCycles(60);
+                return true;
+            case CacheReadDisable:
+                _cacheOn = false;
+                _cpu.Pc = _cpu.A[0];
+                RomCycles(60);
+                return true;
+            case SpiRead or SpiWrite or SpiEraseSector or SpiReadStatus or SpiUnlock:
+                if (!FlashCall(pc, out result, out microseconds))
+                {
+                    return false;
+                }
+
+                break;
+            default:
+                Fail(string.Create(CultureInfo.InvariantCulture,
+                    $"the program called the ROM at 0x{pc:x8}: a ROM function the simulator does not have"));
+                return false;
+        }
+
+        _cpu.A[2] = result;
+        _cpu.Pc = _cpu.A[0];
+        RomCycles((long)Math.Round(microseconds * _cpuHertz / 1_000_000));
+        return true;
+    }
+
+    /// <summary>
+    /// One of the ROM's flash functions (<see cref="SpiRead"/> and the others), as its code does it: the cache must be off
+    /// (SPI0 is the cache's; the SDKs turn it off first), and the flash chip's sizes come from the struct the pointer at
+    /// <see cref="FlashChipPointer"/> points to (SPI_read_status: from the struct a2 points to), which must be in RAM.
+    /// Each refuses (1) an address past chip_size, SPIEraseSector a sector past chip_size / sector_size, SPIWrite a length
+    /// not a whole number of words (SPI_page_program's check); the words are read from and written to 4-byte aligned RAM.
+    /// The flash's times (a W25Q32-class part's, typical): a sector's erase <see cref="SectorEraseMilliseconds"/>, a page
+    /// program command (32 bytes at most: SPI_page_program's) 30 us and 2.5 us a byte, a read 0.1 us a byte, the status
+    /// register's write 10 ms.
+    /// </summary>
+    private bool FlashCall(uint pc, out uint result, out double microseconds)
+    {
+        result = 1;
+        microseconds = 1;
+        var name = pc switch
+        {
+            SpiRead => "SPIRead",
+            SpiWrite => "SPIWrite",
+            SpiEraseSector => "SPIEraseSector",
+            SpiReadStatus => "SPI_read_status",
+            _ => "SPIUnlock",
+        };
+        if (_cacheOn)
+        {
+            Fail($"the program called the ROM's {name} with the flash's cache on: the cache reads the flash through SPI0, " +
+                "which the ROM's flash functions drive (the SDKs call Cache_Read_Disable first)");
+            return false;
+        }
+
+        var chipAddress = pc == SpiReadStatus ? _cpu.A[2] : DramWord(FlashChipPointer);
+        if (!InRam(chipAddress, 24))
+        {
+            Fail(pc == SpiReadStatus
+                ? string.Create(CultureInfo.InvariantCulture,
+                    $"the ROM's {name} got 0x{chipAddress:x8} for the flash chip's struct, which is not 24 bytes of RAM")
+                : string.Create(CultureInfo.InvariantCulture,
+                    $"the ROM's {name} found 0x{chipAddress:x8} at 0x{FlashChipPointer:x8} (its flashchip), not a pointer to the flash chip's struct in RAM"));
+            return false;
+        }
+
+        var chipSize = RamWord(chipAddress + 4);
+        var sectorSize = RamWord(chipAddress + 12);
+        var pageSize = RamWord(chipAddress + 16);
+        var (a2, a3, a4) = (_cpu.A[2], _cpu.A[3], _cpu.A[4]);
+        switch (pc)
+        {
+            case SpiRead:
+                if ((ulong)a2 + a4 <= chipSize)
+                {
+                    var words = (a4 + 3) / 4;
+                    if (!RamWords(name, a3, words))
+                    {
+                        return false;
+                    }
+
+                    for (var i = 0u; i < words; i++)
+                    {
+                        var word = 0u;
+                        for (var b = 0; b < 4; b++)
+                        {
+                            word |= (uint)_flash[(a2 + 4 * i + b) % FlashBytes] << (8 * b);
+                        }
+
+                        SetRamWord(a3 + 4 * i, word);
+                    }
+
+                    result = 0;
+                    microseconds = 1 + 0.1 * a4;
+                }
+
+                break;
+            case SpiWrite:
+                if ((ulong)a2 + a4 <= chipSize && (a4 & 3) == 0)
+                {
+                    if (pageSize == 0)
+                    {
+                        Fail($"the ROM's {name} divides by the flash chip's page_size, which is 0");
+                        return false;
+                    }
+
+                    if (!RamWords(name, a3, a4 / 4))
+                    {
+                        return false;
+                    }
+
+                    microseconds = 0;
+                    for (var done = 0u; done < a4;)
+                    {
+                        var at = a2 + done;
+                        var take = Math.Min(Math.Min(32u, pageSize - at % pageSize), a4 - done);
+                        for (var i = 0u; i < take; i++)
+                        {
+                            var word = RamWord(a3 + ((done + i) & ~3u));
+                            _flash[(at + i) % FlashBytes] &= (byte)(word >> (int)(8 * ((done + i) & 3)));
+                        }
+
+                        microseconds += 30 + 2.5 * take;
+                        done += take;
+                    }
+
+                    result = 0;
+                }
+
+                break;
+            case SpiEraseSector:
+                if (sectorSize == 0)
+                {
+                    Fail($"the ROM's {name} divides by the flash chip's sector_size, which is 0");
+                    return false;
+                }
+
+                if (a2 < chipSize / sectorSize && (a2 * sectorSize & 0xFFF) == 0)
+                {
+                    var at = (int)(a2 * sectorSize % FlashBytes);
+                    _flash.AsSpan(at, 4096).Fill(0xFF);
+                    result = 0;
+                    microseconds = SectorEraseMilliseconds * 1000;
+                }
+
+                break;
+            case SpiReadStatus:
+                // nothing protected, not busy
+                if (!RamWords(name, a3, 1))
+                {
+                    return false;
+                }
+
+                SetRamWord(a3, 0);
+                result = 0;
+                microseconds = 2;
+                break;
+            default:
+                // SPIUnlock: the status register written 0
+                result = 0;
+                microseconds = 10_000;
+                break;
+        }
+
+        return true;
+    }
+
+    /// <summary>The ROM's time: CCOUNT counts the cycles, and the simulated time passes.</summary>
+    private void RomCycles(long cycles)
+    {
+        _cpu.Idle((ulong)cycles);
+        AddCycles((int)cycles);
+        _checkInterrupts = true;
+    }
+
+    private static bool InRam(uint address, uint bytes) => (address & 3) == 0 &&
+        ((address >= DramStart && (ulong)address + bytes <= DramEnd) || (address >= IramStart && (ulong)address + bytes <= IramEnd));
+
+    /// <summary>True when <paramref name="words"/> words at <paramref name="address"/> are aligned RAM; else the run stops.</summary>
+    private bool RamWords(string function, uint address, uint words)
+    {
+        if (InRam(address, 4 * words))
+        {
+            return true;
+        }
+
+        Fail(string.Create(CultureInfo.InvariantCulture,
+            $"the ROM's {function} got 0x{address:x8} for {4 * words} bytes of words, which are not 4-byte aligned RAM"));
+        return false;
+    }
+
+    private uint DramWord(uint address) => BinaryPrimitives.ReadUInt32LittleEndian(_dram.AsSpan((int)(address - DramStart)));
+
+    private uint RamWord(uint address) => address >= DramStart
+        ? DramWord(address)
+        : BinaryPrimitives.ReadUInt32LittleEndian(_iram.AsSpan((int)(address - IramStart)));
+
+    private void SetRamWord(uint address, uint value)
+    {
+        var to = address >= DramStart ? _dram.AsSpan((int)(address - DramStart)) : _iram.AsSpan((int)(address - IramStart));
+        BinaryPrimitives.WriteUInt32LittleEndian(to, value);
     }
 
     private void AddCycles(int cycles)

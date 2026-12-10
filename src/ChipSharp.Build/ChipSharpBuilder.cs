@@ -144,9 +144,11 @@ public static class ChipSharpBuilder
             }
         }
 
-        // a program that uses Storage: where its area is, compared with the build before's
+        // a program that uses Storage: where its area is, compared with the build before's (from the image flashed: the
+        // ESP32s' ROM-direct variant, the ESP8266's image itself)
         var storage = StorageRuntime.UsedBy(module)
-            ? StorageReport.Read(binary, linked, variants.FirstOrDefault(v => v.Variant.Flashed).Path, outputFolder, programName)
+            ? StorageReport.Read(binary, linked, variants.FirstOrDefault(v => v.Variant.Flashed).Path
+                ?? (parts.Image is null ? null : output), outputFolder, programName)
             : null;
         DeleteFolder(workFolder);
         return new BuildResult(output, kept, target, memory)

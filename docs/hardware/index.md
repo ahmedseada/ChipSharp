@@ -37,7 +37,7 @@ none`. So does one without `"bitstream"`, which only the RP2040 and the RP2350 h
 needs a pin the chip times itself, and the target 'uno' has none`; one without `"dac"`, which only the ESP32 and the
 STM32H743 have: `ChipSharp.Hardware.Dac needs analog outputs (a DAC), and the target 'pico' has none`; one without
 `"pulseCounter"`: `ChipSharp.Hardware.PulseCounter needs a counter of a pin's edges in hardware, and the target 'uno'
-has none`; one without a console (the PFS154) refuses `ConsolePort`; and one without `"storage"` (the PFS154, the
-ESP8266, the PC) refuses `Storage`.
+has none`; one without a console (the PFS154) refuses `ConsolePort`; and one without `"storage"` (the PFS154, the PC)
+refuses `Storage`.
 
 See also: [What C# compiles today](../language/what-compiles.md) and [Interrupts](../language/interrupts.md) for `Pin`, `Timing`, `Registers` and `[Interrupt]`; each class of `ChipSharp.Hardware` and each part of `ChipSharp.Components` has a page, listed in [the index](../index.md#hardware).
