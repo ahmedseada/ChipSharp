@@ -23,8 +23,19 @@ void chipsharp_halt(void)
     }
 }
 
+#if __has_include("chipsharp_outputs_off.h")
+// A program that drives PWM outputs (only its build has chipsharp_outputs_off.h): the failure stop turns interrupts off
+// and the outputs low first (stm8s103f3_pwm.c), before chipsharp_before_halt: halt stops TIM2's clock, which would hold
+// each output at the level it had
+void chipsharp_outputs_off(void);
+#endif
+
 void chipsharp_halt_failure(void)
 {
+#if __has_include("chipsharp_outputs_off.h")
+    __asm__("sim");
+    chipsharp_outputs_off();
+#endif
     chipsharp_before_halt();
     __asm__("sim");
     __asm__("break");

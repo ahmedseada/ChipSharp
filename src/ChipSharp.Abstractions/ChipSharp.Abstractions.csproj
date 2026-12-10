@@ -9,5 +9,7 @@
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_catch.h" LogicalName="chipsharp_catch.h" />
     <!-- the sign that a program owns the console's port, which the code generators add to its code (ConsolePortRuntime) -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_console_port.h" LogicalName="chipsharp_console_port.h" />
+    <!-- the sign that a program drives PWM or DAC outputs, which go off when it fails (OutputsOffRuntime) -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_outputs_off.h" LogicalName="chipsharp_outputs_off.h" />
   </ItemGroup>
 </Project>

@@ -40,6 +40,8 @@
 //   ChipSharp_Runtime_PwmDuty          Pwm.Duty: the part of each period high, 0 to 1
 //   ChipSharp_Runtime_PwmPulse         Pwm.PulseMicroseconds: the time high, from the start of each period
 //   ChipSharp_Runtime_PwmStop          Pwm.Stop: the pin no longer driven; the timer stopped once neither output is used
+//   chipsharp_outputs_off              the program has failed (only in the build of a program that uses Pwm, whose
+//                                      failure stop calls it with interrupts off): every PWM pin its port's output, low
 //
 // A pin that is not a PWM pin, a frequency the pin's timer cannot make, a second frequency on a timer whose other
 // output is in use, D11 while the SPI bus has it, and a pin used before Pwm.Output stop the program
@@ -753,3 +755,38 @@ void ChipSharp_Runtime_PwmStop(i32 pin)
         timer_stop(output);
     }
 }
+
+#if __has_include("chipsharp_outputs_off.h")
+// The program has failed (avr_runtime.c's failure stop calls this, with interrupts off, in the build of a program that
+// uses Pwm: only it has chipsharp_outputs_off.h). Each PWM pin is driven low by its port from now on: PORTx's bit cleared
+// first and the pin an output (both unseen while the compare output drives it), then the compare output off, which gives
+// the pin to the port at once, mid-pulse too; Timer0 and Timer2 stop. D9's edges are its interrupt's, off with the rest:
+// the compare output off too, or the last edge set would hold D9 high. A second call finds nothing left on.
+void chipsharp_outputs_off(void)
+{
+    for (u8 output = 0; output < 4u; output++)
+    {
+        if ((chipsharp_pwm_outputs & (1u << output)) != 0)
+        {
+            const __flash struct output *o = &outputs[output];
+            u8 timer = timer_of(output);
+            REG(o->port + PORT_REGISTER) &= (u8)~o->mask;
+            REG(o->port + DDR_REGISTER) |= o->mask;
+            REG(timer) &= (u8)~(o->compare | o->compare >> 1);
+            REG(timer + TCCRB) = 0;
+            settings[output >> 1] = 0;
+        }
+    }
+
+    if ((chipsharp_pwm_outputs & (1u << D9)) != 0)
+    {
+        REG(TIMSK1) &= (u8)~OCIE1A;
+        d9_running = 0;
+        REG(PORT_B + PORT_REGISTER) &= (u8)~D9_BIT;
+        REG(PORT_B + DDR_REGISTER) |= D9_BIT;
+        REG(TCCR1A) = 0;
+    }
+
+    chipsharp_pwm_outputs = 0;
+}
+#endif

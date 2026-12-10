@@ -56,6 +56,14 @@
   outside the DAC's. Native code only (no interpreter). Checked in chipsim's ESP32, which models the DACs now, and in
   Renode's STM32H743 with a model of DAC1 in ChipSharp's overlay; Espressif's QEMU has no DAC. Not yet tried on a real
   board (docs/hardware/dac.md). A program that does not use `Dac` is byte for byte as it was.
+- `Pwm` and `Dac` at a fatal stop: when a program fails for good (an exception nothing catches, a hardware failure
+  message, a stack overflow, a CPU fault the runtime traps, an interrupt nothing handles), the runtime turns its
+  interrupts off, takes every PWM output low (the pin its port's output, driven low, the timer stopped) and every DAC
+  output to 0 V and off (as `Dac.Stop`), then stops. A program that ends, and an exception a `catch` takes, leave them as
+  before; so does the interpreter. On every chip with PWM but the PFS154, whose failure stop is a reset already. Only a
+  program that calls `Pwm.Output` or `Dac.Output` has the code: every other program is byte for byte as it was. Checked
+  in the simulators (rp2040js, rp2350js, avr8js, chipsim, Renode); not yet tried on a real board (docs/hardware/pwm.md,
+  dac.md, "At a fatal stop").
 
 ## 0.2.0 (2026-12-06)
 

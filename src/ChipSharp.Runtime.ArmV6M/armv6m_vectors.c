@@ -11,8 +11,19 @@ void chipsharp_reset(void);
 // The top of the stack: the end of RAM, from the linker script.
 extern unsigned int __chipsharp_stack_top[];
 
+#if __has_include("chipsharp_outputs_off.h")
+// A program that drives PWM or DAC outputs (only its build has chipsharp_outputs_off.h): a fault, or an interrupt nobody
+// handles, stops it for good, so its outputs go off first (the chip runtime's: PWM low, DAC at 0 V and off)
+#define CHIPSHARP_OUTPUTS_OFF 1
+void chipsharp_outputs_off(void);
+#endif
+
 void chipsharp_unhandled_exception(void)
 {
+#if defined(CHIPSHARP_OUTPUTS_OFF)
+    __asm__ volatile("cpsid i" ::: "memory");
+    chipsharp_outputs_off();
+#endif
     for (;;)
     {
         __asm__ volatile("wfi");

@@ -161,8 +161,20 @@ __attribute__((weak)) void chipsharp_failure_write(const char *text, unsigned in
 // sleeps for good (xtensa_call0_vectors.S): the loop is for a debugger that goes on. The interrupts are masked up to
 // XCHAL_EXCM_LEVEL (1 on the LX106: every level-1 interrupt), below the debug level (2, XCHAL_DEBUGLEVEL), so that the
 // core takes BREAK (a debug exception is taken only while PS.INTLEVEL is below the debug level).
+#if __has_include("chipsharp_outputs_off.h")
+// A program that drives PWM outputs (only its build has chipsharp_outputs_off.h): the failure stop masks the interrupts
+// (the software PWM's FRC1 among them) and takes the outputs low first (esp8266_pwm.c), before chipsharp_before_halt
+void chipsharp_outputs_off(void);
+#endif
+
 __attribute__((noreturn)) void chipsharp_halt_failure(void)
 {
+#if __has_include("chipsharp_outputs_off.h")
+    unsigned int masked;
+    __asm__ volatile("rsil %0, 1" : "=r"(masked) : : "memory");
+    (void)masked;
+    chipsharp_outputs_off();
+#endif
     chipsharp_before_halt();
     unsigned int ps;
     __asm__ volatile("rsil %0, 1" : "=r"(ps) : : "memory");

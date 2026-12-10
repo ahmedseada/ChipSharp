@@ -197,7 +197,8 @@ public sealed class ArmV7MRuntime : IArchRuntime
     /// MemManage, BusFault, UsageFault, SVCall, DebugMonitor, PendSV, SysTick: ARMv7-M ARM B1.5.2), then
     /// <c>chipsharp_isr_irq0</c> to <c>chipsharp_isr_irq&lt;count - 1&gt;</c>. Each handler is weak: a chip runtime, or a
     /// program's [Interrupt] method, defines it; every one nobody defines sleeps forever with nothing masked, so that a
-    /// debugger (or the simulator) finds the core stopped in that exception.
+    /// debugger (or the simulator) finds the core stopped in that exception (in a program with PWM or DAC outputs, whose
+    /// build has chipsharp_outputs_off.h, after it masked interrupts and turned the outputs off).
     /// </summary>
     public static string Vectors(string target, int count)
     {
@@ -221,8 +222,20 @@ public sealed class ArmV7MRuntime : IArchRuntime
                 // The top of the stack: the end of RAM, from the linker script.
                 extern unsigned int __chipsharp_stack_top[];
 
+                #if __has_include("chipsharp_outputs_off.h")
+                // A program that drives PWM or DAC outputs (only its build has chipsharp_outputs_off.h): a fault, or an
+                // interrupt nobody handles, stops it for good, so its outputs go off first (the chip runtime's: PWM low,
+                // DAC at 0 V and off)
+                #define CHIPSHARP_OUTPUTS_OFF 1
+                void chipsharp_outputs_off(void);
+                #endif
+
                 void chipsharp_unhandled_exception(void)
                 {
+                #if defined(CHIPSHARP_OUTPUTS_OFF)
+                    __asm__ volatile("cpsid i" ::: "memory");
+                    chipsharp_outputs_off();
+                #endif
                     for (;;)
                     {
                         __asm__ volatile("wfi");

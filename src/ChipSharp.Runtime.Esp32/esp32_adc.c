@@ -237,6 +237,9 @@ chipsharp_f64 ChipSharp_Runtime_AdcTemperature(void)
 //   ChipSharp_Runtime_DacWrite    Dac.Write: the step, 0 to 255
 //   ChipSharp_Runtime_DacVolts    Dac.Volts: the step nearest volts * 255 / 3.3
 //   ChipSharp_Runtime_DacStop     Dac.Stop: step 0 for 10 us, then the channel off and the pin an input
+//   chipsharp_outputs_off         the program has failed (only in the build of a program that uses Pwm or Dac, whose
+//                                 failure stop calls it with interrupts masked): the PWM outputs low (esp32_pwm.c), then
+//                                 every DAC output as Stop leaves it
 //
 // Output, as ESP-IDF v6.1's dac_priv_channel_enable does it (esp_driver_dac/dac_common.c, hal/esp32 dac_ll.h): the pad
 // an analog pin (gpio_config_as_analog: not driven, no pull, its IO MUX function the GPIO with FUN_IE off, MUX_SEL
@@ -373,3 +376,41 @@ void ChipSharp_Runtime_DacStop(chipsharp_i32 pin)
     ChipSharp_Runtime_PinInput(pin);
     esp32_interrupts_back(ps);
 }
+
+#if __has_include("chipsharp_outputs_off.h")
+void esp32_pwm_off(void);
+
+// The program has failed (the failure stop calls this, with interrupts masked, in the build of a program that uses Pwm
+// or Dac: only it has chipsharp_outputs_off.h): the PWM outputs low first (esp32_pwm.c), then each DAC output as Stop
+// leaves it: step 0 on both channels at once, held 10 us, then the channels off and their pins inputs as Pin.Input makes
+// them. A second call finds nothing left on.
+void chipsharp_outputs_off(void)
+{
+    esp32_pwm_off();
+    unsigned int outputs = dac_outputs;
+    if (outputs == 0)
+    {
+        return;
+    }
+
+    for (unsigned int channel = 0; channel < 2u; channel++)
+    {
+        if ((outputs & (1u << channel)) != 0)
+        {
+            *dac_pad(channel) &= ~DAC_STEP_MASK;
+        }
+    }
+
+    esp32_spin_microseconds(DAC_HOLD_US);
+    for (unsigned int channel = 0; channel < 2u; channel++)
+    {
+        if ((outputs & (1u << channel)) != 0)
+        {
+            *dac_pad(channel) &= ~DAC_POWER;
+            ChipSharp_Runtime_PinInput(DAC_FIRST_PIN + (chipsharp_i32)channel);
+        }
+    }
+
+    dac_outputs = 0;
+}
+#endif

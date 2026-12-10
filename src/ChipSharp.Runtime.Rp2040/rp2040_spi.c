@@ -79,6 +79,13 @@ void chipsharp_catch_failed(void (*write)(const char *bytes, unsigned int count)
 #define chipsharp_uart0_write(bytes, count) chipsharp_catch_write(chipsharp_uart0_write, bytes, count)
 #endif
 
+#if __has_include("chipsharp_outputs_off.h")
+// A program that drives PWM outputs (only its build has chipsharp_outputs_off.h): once nothing catches the failure, the
+// interrupts go off and every PWM output low (rp2040_pwm.c), before the breakpoint
+#define CHIPSHARP_OUTPUTS_OFF 1
+void chipsharp_outputs_off(void);
+#endif
+
 // Whether each bus is open.
 static unsigned int is_open[BUS_COUNT];
 
@@ -130,6 +137,10 @@ __attribute__((noreturn)) static void stop(void)
 {
 #if defined(CHIPSHARP_CATCHES)
     chipsharp_catch_failed(chipsharp_uart0_write);
+#endif
+#if defined(CHIPSHARP_OUTPUTS_OFF)
+    __asm__ volatile("cpsid i" ::: "memory");
+    chipsharp_outputs_off();
 #endif
     for (;;)
     {

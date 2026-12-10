@@ -195,12 +195,13 @@ public sealed class LlvmCodeGenerator : ICodeGenerator
         }
 
         // a program that catches exceptions: the runtime's part for that (see CatchRuntime); one that owns the console's
-        // port: the sign of it (see ConsolePortRuntime)
+        // port, or drives PWM or DAC outputs: the sign of it (see ConsolePortRuntime, OutputsOffRuntime)
         return new GeneratedCode(
             [
                 new GeneratedFile(FileName(module.Name), text.ToString()),
                 .. module.CatchesExceptions ? CatchRuntime.Files : Array.Empty<GeneratedFile>(),
                 .. ConsolePortRuntime.UsedBy(module) ? ConsolePortRuntime.Files : Array.Empty<GeneratedFile>(),
+                .. OutputsOffRuntime.UsedBy(module) ? OutputsOffRuntime.Files : Array.Empty<GeneratedFile>(),
             ]);
     }
 

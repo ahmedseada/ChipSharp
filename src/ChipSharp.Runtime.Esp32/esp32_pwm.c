@@ -12,6 +12,9 @@
 //   ChipSharp_Runtime_PwmDuty      Pwm.Duty: the part of each period the output is high, 0 to 1
 //   ChipSharp_Runtime_PwmPulse     Pwm.PulseMicroseconds: how long the output is high each period (a servo's pulse)
 //   ChipSharp_Runtime_PwmStop      Pwm.Stop: the pin an input again, the channel and (when it was the last) the timer free
+//   esp32_pwm_off                  the program has failed (esp32_adc.c's chipsharp_outputs_off, only in the build of a
+//                                  program that uses Pwm or Dac, with interrupts masked): every PWM pin the simple GPIO
+//                                  output driven low, its channel's signal off
 //
 // The clock. Every timer counts APB (40 MHz here): a high-speed timer with TICK_SEL 1 (APB_CLK; 0 is REF_TICK), a
 // low-speed one with TICK_SEL 1 (SLOW_CLK) and LEDC_CONF's APB_CLK_SEL 1, which makes SLOW_CLK the APB too (else the 8 MHz
@@ -255,6 +258,34 @@ void ChipSharp_Runtime_PwmStop(chipsharp_i32 pin)
         return;
     }
 }
+
+#if __has_include("chipsharp_outputs_off.h")
+// The program has failed (esp32_adc.c's chipsharp_outputs_off calls this, with interrupts masked, in the build of a
+// program that uses Pwm or Dac: only it has chipsharp_outputs_off.h). Each PWM pin is driven low by the GPIO from now on:
+// its GPIO_OUT bit cleared first, then the simple GPIO output selected in the matrix in place of the channel's signal
+// (GPIO_ENABLE's bit is set already: esp32_connect_output), which takes the pin at once, mid-pulse too; then the
+// channel's signal off, idle low, without waiting for a duty still being taken. A second call finds nothing left on.
+void esp32_pwm_off(void)
+{
+    for (int channel = 0; started && channel < CHANNELS; channel++)
+    {
+        int pin = channel_pin[channel];
+        if (pin < 0)
+        {
+            continue;
+        }
+
+        ESP32_GPIO_OUT_CLEAR(ESP32_BANK(pin)) = ESP32_BIT(pin);
+        ESP32_GPIO_OUT_SEL(pin) = ESP32_SIMPLE_GPIO_OUTPUT;
+        ESP32_GPIO_ENABLE_SET(ESP32_BANK(pin)) = ESP32_BIT(pin);
+        uint32_t conf0 = CHANNEL_REG(channel, CONF0) & ~(SIG_OUT_EN | IDLE_LV);
+        CHANNEL_REG(channel, CONF0) = conf0 | (low_speed(channel) ? CHANNEL_PARA_UP : 0u);
+        channel_pin[channel] = -1;
+        timer_users[channel_timer[channel]] = 0;
+        timer_divider[channel_timer[channel]] = 0;
+    }
+}
+#endif
 
 // A timer of the group from first to first + GROUP_SIZE_TIMERS that runs the divider and resolution and has a free
 // channel in its group, else a free timer of the group with a free channel; -1 when none. *channel is the channel.
