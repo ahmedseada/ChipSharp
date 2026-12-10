@@ -45,13 +45,15 @@ public sealed class StorageBlocksRenodeTests : IDisposable
             var count = again.Mount() && again.Open("LOG.TXT", out var file) ? again.Read(ref file, text) : -1;
             Console.WriteLine($"read {count} {Settings.GetInt(1)}");
             """;
-        // built as the adapter builds, with ChipSharp.Components referenced too; Renode runs the .elf
+        // built as the adapter builds, with ChipSharp.Components referenced too and copied next to the program, where the
+        // build finds it, as a project's output folder has it; Renode runs the .elf
         var folder = Path.Combine(_scratch, "StorageFat");
         Directory.CreateDirectory(folder);
         var dll = Path.Combine(folder, "StorageFat.dll");
-        File.WriteAllBytes(dll, CSharpCompiler.Compile([Source],
-            [typeof(ChipSharp.Hardware.Pin).Assembly.Location, typeof(ChipSharp.Components.Settings).Assembly.Location],
+        var components = typeof(ChipSharp.Components.Settings).Assembly.Location;
+        File.WriteAllBytes(dll, CSharpCompiler.Compile([Source], [typeof(ChipSharp.Hardware.Pin).Assembly.Location, components],
             "StorageFat"));
+        File.Copy(components, Path.Combine(folder, Path.GetFileName(components)));
         var output = ChipSharp.Build.ChipSharpBuilder.Build(dll, new ChipSharp.Build.BuildOptions
         {
             Target = chip.Target,

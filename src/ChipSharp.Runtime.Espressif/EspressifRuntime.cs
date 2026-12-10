@@ -148,6 +148,8 @@ public static class EspressifRuntime
                 #define ESP_ROM_SPIFLASH_LEGACY_DATA {{Hex(rom.LegacyData)}}       // rom_spiflash_legacy_data (a pointer), or g_rom_flashchip
                 #define ESP_ROM_FLASHCHIP_IS_STRUCT {{(rom.FlashChipIsStruct ? 1 : 0)}}                // 1: the flash chip itself is there (the ESP32's)
                 #define ESP_ROM_SPIFLASH_CONFIG_READMODE {{Hex(rom.ConfigReadMode)}}   // esp_rom_spiflash_config_readmode (0: left as it is)
+                #define ESP_ROM_SPI_WRITE_ENABLE {{Hex(rom.WriteEnable)}}           // SPI_write_enable (0: the write above writes)
+                #define ESP_ROM_SPI_WAIT_IDLE {{Hex(rom.WaitIdle)}}              // Wait_SPI_Idle
 
                 // a heap in PSRAM: the cache stopped around each flash call (0: the chip has no PSRAM; 1: the ESP32-S3's
                 // data cache suspended through the ROM; 2: the ESP32's PRO CPU cache switched off)
@@ -194,6 +196,16 @@ public sealed record EspStorageRom(string Chip, string LinkerScript, uint ImageO
 {
     /// <summary>True when <see cref="LegacyData"/> is the ROM's flash chip itself (the ESP32's g_rom_flashchip).</summary>
     public bool FlashChipIsStruct { get; init; }
+
+    /// <summary>
+    /// The ROM's SPI_write_enable, for a chip whose <see cref="Write"/> must not be called (the ESP32's SPIWrite fills
+    /// SPI1's buffer before the write enable, whose status reads can go through the buffer): espressif_storage.c then
+    /// writes each piece itself, the write enable first, as ESP-IDF's own copy does; 0 to call <see cref="Write"/>.
+    /// </summary>
+    public uint WriteEnable { get; init; }
+
+    /// <summary>The ROM's Wait_SPI_Idle, which the pieces <see cref="WriteEnable"/> says are written wait in.</summary>
+    public uint WaitIdle { get; init; }
 
     /// <summary>
     /// How the cache is stopped around a flash call when the heap is in PSRAM: 0, no PSRAM; 1, the ESP32-S3's data cache

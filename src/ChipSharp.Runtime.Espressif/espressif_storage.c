@@ -26,10 +26,11 @@
 // The flash is erased, written and read with the ROM's functions (ESP-IDF's esp_rom/<chip>/ld/<chip>.rom.ld;
 // esp_rom_spiflash.h says what they take: a sector's number; a 4-byte aligned address, length and buffer; 0 for OK),
 // after esp_rom_spiflash_unlock (the status register's write protection off), as the ESP32-C5's live loader
-// (esp32c5_live.c) and esptool's flasher stub write flash. Every byte goes through a buffer of words in SRAM: the ROM
-// takes whole aligned words, and a write of a few bytes is words of 0xFF with those bytes in them (programming 0xFF
-// leaves a NOR flash's bit as it is). Write reads its bytes first (each must be 0xFF) and reads them back after; Erase
-// erases one sector at a time and reads them back.
+// (esp32c5_live.c) and esptool's flasher stub write flash; the ESP32's pages are written here, through two of its ROM's
+// functions, as its SPIWrite would spoil them behind ESP-IDF's bootloader (write_pages below). Every byte goes through
+// a buffer of words in SRAM: the ROM takes whole aligned words, and a write of a few bytes is words of 0xFF with those
+// bytes in them (programming 0xFF leaves a NOR flash's bit as it is). Write reads its bytes first (each must be 0xFF)
+// and reads them back after; Erase erases one sector at a time and reads them back.
 //
 // What runs meanwhile: the program's code and data are all in SRAM and nothing is mapped from the flash, so the code and
 // the interrupts go on while the ROM waits for the flash (a 4 KB sector's erase: 45 ms typical for a W25Q-class part,
@@ -139,6 +140,71 @@ typedef void (*rom_resume_dcache)(unsigned int autoload);
 #elif ESP_STORAGE_CACHE == 2
 // the ESP32: its PRO CPU's cache, DPORT_PRO_CACHE_CTRL's PRO_CACHE_ENABLE
 #define CACHE_CTRL (*(volatile unsigned int *)ESP_CACHE_CTRL)
+#endif
+
+#if ESP_ROM_SPI_WRITE_ENABLE
+// The ESP32's writes (write_pages), in place of its ROM's SPIWrite. SPIWrite puts each 32 bytes in SPI1's W0-W7 and
+// only then calls SPI_write_enable, whose status reads (the flash's WEL bit, then idle) are user commands that read
+// into W0 once the ROM's dummy length for SPI1 is not 0 (g_rom_spiflash_dummy_len_plus[1], which ESP-IDF's bootloader
+// sets for a 40 or 80 MHz flash: an app behind it, Wokwi, the factory bootloader): the first word of every 32 bytes
+// would be written as the status, 0x00000002. ESP-IDF's own copy (esp_rom_spiflash_program_page_internal) enables the
+// write first; so does this: for each piece of at most 32 bytes inside a 256-byte page, SPI_write_enable, the address
+// and length, the words, the page program command (SPI_FLASH_PP), then Wait_SPI_Idle; with SPI1 set as SPIWrite sets it
+// first (no dummy phase, 24-bit addresses). The ROM's two functions take its flash chip (g_rom_flashchip) and return 0
+// for OK.
+typedef int (*rom_chip_call)(void *chip);
+#define ROM_WRITE_ENABLE ((rom_chip_call)ESP_ROM_SPI_WRITE_ENABLE)
+#define ROM_WAIT_IDLE ((rom_chip_call)ESP_ROM_SPI_WAIT_IDLE)
+#define SPI1_CMD (*(volatile unsigned int *)0x3FF42000u)
+#define SPI1_ADDR (*(volatile unsigned int *)0x3FF42004u)
+#define SPI1_USER (*(volatile unsigned int *)0x3FF4201Cu)
+#define SPI1_USER1 (*(volatile unsigned int *)0x3FF42020u)
+#define SPI1_W ((volatile unsigned int *)0x3FF42080u)
+#define SPI_FLASH_PP (1u << 25)
+#define SPI_USR_DUMMY (1u << 29)
+#define SPI_ADDR_BITS_24 (23u << 26) // USER1's USR_ADDR_BITLEN
+
+static int write_pages(unsigned int address, const unsigned int *source, int length)
+{
+    void *chip = (void *)ESP_ROM_SPIFLASH_LEGACY_DATA;
+    SPI1_USER &= ~SPI_USR_DUMMY;
+    SPI1_USER1 = (SPI1_USER1 & 0x03FFFFFFu) | SPI_ADDR_BITS_24;
+    unsigned int left = (unsigned int)length;
+    while (left > 0)
+    {
+        unsigned int room = 256u - (address & 255u);
+        unsigned int take = left < 32u ? left : 32u;
+        take = take < room ? take : room;
+        if (ROM_WRITE_ENABLE(chip) != 0)
+        {
+            return 1;
+        }
+
+        SPI1_ADDR = (address & 0xFFFFFFu) | (take << 24);
+        for (unsigned int i = 0; i < (take + 3u) / 4u; i++)
+        {
+            SPI1_W[i] = source[i];
+        }
+
+        SPI1_CMD = SPI_FLASH_PP;
+        while (SPI1_CMD != 0)
+        {
+        }
+
+        if (ROM_WAIT_IDLE(chip) != 0)
+        {
+            return 1;
+        }
+
+        address += take;
+        source += take / 4u;
+        left -= take;
+    }
+
+    return 0;
+}
+#else
+#define write_pages ROM_WRITE
 #endif
 
 // Before one of the ROM's flash calls: with the heap in PSRAM, the interrupts masked (level 3 and below, as the Xtensa
@@ -388,7 +454,7 @@ chipsharp_i32 ChipSharp_Runtime_StorageWrite(chipsharp_i32 offset, const chipsha
         }
 
         quiet();
-        int result = ROM_WRITE(start, buffer, (int)length);
+        int result = write_pages(start, buffer, (int)length);
         loud();
         if (result != 0)
         {

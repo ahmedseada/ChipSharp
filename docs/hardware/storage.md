@@ -139,9 +139,15 @@ Behind ESP-IDF's bootloader, other partitions after the app (a partition table o
 A board whose flash is bigger than its file says has the rest unused: build for a board file with the real
 `esp.flashSize` (an N16R8 module: `esp32s3-n16r8`, 16 MB, not `esp32s3-devkitc`'s 8 MB).
 
-On the ESP32, the three ROM functions Storage calls (SPIEraseSector, SPIWrite, SPIRead) and everything they call read
-only the ROM's flash data in SRAM2 (`g_rom_flashchip` at 0x3FFAE270, its dummy lengths at 0x3FFAE290), never the PRO
-CPU's ROM data at 0x3FFE0000-0x3FFE0440, which the heap now takes.
+On the ESP32:
+
+- Storage writes each page itself, with two of the ROM's functions (`SPI_write_enable`, `Wait_SPI_Idle`), not with the
+  ROM's `SPIWrite`. `SPIWrite` fills SPI1's buffer before it enables the write. Behind ESP-IDF's bootloader (an app at
+  0x10000, a 40 or 80 MHz flash) the ROM then reads the flash's status through that buffer, and the first 4 bytes of
+  every 32 would be written as the status. ESP-IDF's own copy enables the write first, and so does Storage.
+- The ROM functions Storage calls (`SPIEraseSector`, `SPIRead`, those two) and everything they call read only the
+  ROM's flash data in SRAM2 (`g_rom_flashchip` at 0x3FFAE270, its dummy lengths at 0x3FFAE290), never the PRO CPU's
+  ROM data at 0x3FFE0000-0x3FFE0440, which the heap now takes.
 
 ## The interpreter's live loader
 
