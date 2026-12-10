@@ -85,6 +85,9 @@ public static class Interrupts
         // Storage waits for the flash or the EEPROM, often with interrupts held off, and is not written for a handler
         // that comes in the middle of it
         "ChipSharp.Runtime.StorageRead", "ChipSharp.Runtime.StorageWrite", "ChipSharp.Runtime.StorageErase",
+        // ExternalFlash waits too: its first call brings the flash up, and Write and Erase wait for the flash
+        "ChipSharp.Runtime.ExternalFlashSize", "ChipSharp.Runtime.ExternalFlashAddress", "ChipSharp.Runtime.ExternalFlashRead",
+        "ChipSharp.Runtime.ExternalFlashWrite", "ChipSharp.Runtime.ExternalFlashErase",
     };
 
     /// <summary>

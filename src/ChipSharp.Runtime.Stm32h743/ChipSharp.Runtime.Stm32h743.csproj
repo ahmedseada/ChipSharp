@@ -20,6 +20,7 @@
     <EmbeddedResource Include="stm32h743_pwm.c" LogicalName="stm32h743_pwm.c" />
     <!-- the storage area (Storage), for a program that uses it -->
     <EmbeddedResource Include="stm32h743_storage.c" LogicalName="stm32h743_storage.c" />
+    <EmbeddedResource Include="stm32h743_external_flash.c" LogicalName="stm32h743_external_flash.c" />
     <!-- Console.Write and Console.WriteLine, and float and double as text, shared with the other runtimes -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_console.c" LogicalName="chipsharp_console.c" />
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_float_text.c" LogicalName="chipsharp_float_text.c" />

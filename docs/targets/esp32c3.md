@@ -104,7 +104,9 @@ program to GPIO 0-10, 20 and 21, and to GPIO 0-4 for `Adc`.
 | 20, 21 | RX, TX | UART0 |
 
 Inputs have `Pull.Up` and `Pull.Down`, and every pin a program has gets pin events. I2C, SPI and PWM reach any of
-them through the GPIO matrix.
+them through the GPIO matrix. `chipsharp check` and `build` warn where a program uses a strapping pin (2, 8 and 9: the
+board file's `"pinWarnings"`), and say what to mind, but not for the uses the board means: the LED (8) driven, BOOT (9)
+read, 8 and 9 as I2C's SDA and SCL, and 2 as an input. `--quiet-warnings` leaves the warnings out.
 
 ## The console
 

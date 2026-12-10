@@ -109,11 +109,15 @@ public sealed partial class Esp32s3N16r8Tests(ITestOutputHelper output) : IDispo
         Assert.Equal("48", board.Pins["RGB_LED"]);
 
         // the DevKitC-1's pins (GPIO 26-37 the flash's and the PSRAM's, 19-20 USB, 43-44 UART0: none a program's), buses,
-        // capabilities but the heap, and esptool's settings
-        foreach (var key in new[] { "pinFunctions", "i2c", "spi", "esptool" })
+        // capabilities but the heap, and esptool's settings; but its own USB-C ports, "USB" and "COM", for flash's messages
+        foreach (var key in new[] { "pinFunctions", "i2c", "spi" })
         {
             Assert.Equal(devkitc.Settings[key]!.ToJsonString(), board.Settings[key]!.ToJsonString());
         }
+
+        Assert.All(new[] { "esptool.chip", "esptool.offset", "esptool.baud" }, key => Assert.Equal(devkitc.Setting(key), board.Setting(key)));
+        Assert.Equal(("USB-C", "USB", "COM"), (board.Setting("esptool.connector"), board.Settings["esptool"]!["ports"]![0]!["label"]!
+            .GetValue<string>(), board.Settings["esptool"]!["ports"]![1]!["label"]!.GetValue<string>()));
 
         Assert.Equal(devkitc.Capabilities.Where(c => c.Key != "heap").ToHashSet(), board.Capabilities.Where(c => c.Key != "heap").ToHashSet());
 
@@ -190,14 +194,16 @@ public sealed partial class Esp32s3N16r8Tests(ITestOutputHelper output) : IDispo
             Pin.Output(43);
             """));
         output.WriteLine(problems);
-        Assert.Contains($"pin 26 (PSRAM CS) cannot be a pin a program uses on the target '{Target}'", problems);
-        Assert.Contains("pin 30 (flash CLK) cannot be a pin a program uses", problems);
-        Assert.Contains("pin 33 (PSRAM IO4) cannot be a pin a program uses", problems);
-        Assert.Contains("pin 35 (PSRAM IO6) cannot be a pin a program uses", problems);
-        Assert.Contains("pin 37 (PSRAM DQS) cannot be a pin a program uses", problems);
-        Assert.Contains("pin 19 (USB D-) cannot be a pin a program uses", problems);
-        Assert.Contains("pin 43 (UART0 TX) cannot be a pin a program uses", problems);
-        Assert.Contains("A pin a program uses can be pins 0 to 18, 21, 38 to 42 or 45 to 48.", problems);
+        // the board's "pinUses" give each refusal its reason
+        Assert.Contains($"GPIO 26 cannot be a pin a program uses on the target '{Target}'. GPIO 26 is the octal PSRAM's CS. " +
+            "A pin a program uses can be GPIO 0 to 18, 21, 38 to 42 or 45 to 48.", problems);
+        Assert.Contains("GPIO 30 is the module's SPI flash (its CLK).", problems);
+        Assert.Contains("GPIO 33 is the octal PSRAM's IO4.", problems);
+        Assert.Contains("GPIO 35 is the octal PSRAM's IO6.", problems);
+        Assert.Contains("GPIO 37 is the octal PSRAM's DQS.", problems);
+        Assert.Contains("GPIO 19 is the USB D- of the port marked USB (the chip's USB Serial/JTAG).", problems);
+        Assert.Contains("GPIO 43 is UART0's TX, to the CH343P on the port marked COM: the console's.", problems);
+        Assert.Equal(7, problems.Split('\n').Length);
     }
 
     [Fact]

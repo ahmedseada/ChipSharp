@@ -107,6 +107,7 @@ the area starts at the first erase unit after the program.
 |---|---|---|---|---|---|
 | `pico`, `pico-w`, `pico-usb` (RP2040) | The flash after the program, to the end of the board's flash (`memory.flash.size`) | 2 MB less the program | 4096 | 1 | Interrupts off for each 4 KB sector's erase (W25Q16JV: 45 ms typical, 400 ms at most) and each 256-byte page's write (0.4 ms typical, 3 ms at most). The boot ROM's flash functions, run from RAM with XIP off |
 | `rp2350-zero`, `rp2350-zero-usb` (RP2350) | The same, to the end of the 4 MB | 4 MB less the program | 4096 | 1 | As the RP2040: interrupts off for each sector's erase and each page's write. The bootrom's flash functions, then its XIP setup function from boot RAM |
+| `pico-plus2` (RP2350B) | The same, to the end of the 16 MB | 16 MB less the program | 4096 | 1 | As the RP2350-Zero. With the heap in the PSRAM (a program that makes objects): the XIP cache cleaned first, so the bootrom's flush keeps the PSRAM's writes, and the QMI's window 1 (the PSRAM's) put back after each call, as the bootrom sets it to a slow serial read |
 | `esp32c3-supermini` (ESP32-C3), `esp32c6-supermini` (ESP32-C6) | The SPI flash after the image (at 0x0), to the end of the 4 MB | 4 MB less the image | 4096 | 1 | Nothing stops: the code runs from SRAM and the ROM waits for the flash (a sector's erase: 45 ms typical for a W25Q-class part) |
 | `esp32c5-mini`, `esp32c5-devkitc` (ESP32-C5) | The same, after the image at 0x2000 | 4 MB (the Mini) or 8 MB (the DevKitC-1) less the image | 4096 | 1 | As the C3 |
 | `esp32s3-devkitc`, `esp32s3-n16r8` (ESP32-S3) | The same, after the image at 0x0, to `esp.flashSize` | 8 MB (the DevKitC) or 16 MB (the N16R8) less the image | 4096 | 1 | As the C3. With the heap in the octal PSRAM (`esp32s3-n16r8`, a program that makes objects): interrupts masked and the data cache suspended for each of the ROM's calls |
@@ -172,7 +173,8 @@ the area when you switch a board from one to the other.
 
 ## Settings and StorageBlocks
 
-`ChipSharp.Components` builds two things on the area.
+`ChipSharp.Components` builds two things on the area. Their cores (`SettingsCore`, `StorageBlocksCore`) work on the
+board's external flash the same way, through `ExternalFlashArea` ([External flash](external-flash.md)).
 
 **`Settings`** keeps values under numbers (keys) of the program's choice:
 

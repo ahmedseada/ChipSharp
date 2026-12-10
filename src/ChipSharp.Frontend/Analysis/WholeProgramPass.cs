@@ -104,6 +104,7 @@ public static partial class WholeProgramPass
         forTarget |= BitstreamRules.Apply(target, methods, problems);
         forTarget |= ConsolePortRules.Apply(target, engine, methods, problems);
         forTarget |= StorageRules.Apply(target, methods, problems);
+        forTarget |= ExternalFlashRules.Apply(target, methods, problems);
         CheckHandlers(entryPoint, methods, handlers, interruptProblems, heapArrays);
         problems.AddRange(interruptProblems);
         return new AnalysisResult(assembly, methods, problems)
@@ -113,6 +114,7 @@ public static partial class WholeProgramPass
             UnalignedAccess = target?.HasCapability("unalignedAccess") ?? true,
             Narrowing = TargetNarrowing.For(target),
             Notes = [.. CultureNotes.Find(assembly, methods), .. FloatNotes.Find(target, assembly, methods)],
+            Warnings = PinWarnings.Find(target, methods),
             Catches = catches,
             Failures = failures,
         };

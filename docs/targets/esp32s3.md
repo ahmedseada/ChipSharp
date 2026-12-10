@@ -27,7 +27,11 @@ collector; its peripherals are [below](#the-esp32-s3s-peripherals).
   21, 38-42 and 45-48 (its `"pinFunctions"`), the same rule for every DevKitC-1: 26-37 are never a program's (26-32 the
   module's flash, 33-37 the octal PSRAM of the R8 modules, this board's N8R8 among them), 19-20 are the USB port and
   43-44 UART0, the console's. GPIO 0, 3, 45 and 46 are strapping pins (0 is the Boot button; 45 high at reset makes the
-  flash's supply 1.8 V), 39-42 are JTAG's only when the eFuses say so, and 38 (48 on a v1.0 board) is the RGB LED's.
+  flash's supply 1.8 V), 39-42 are JTAG's only when the eFuses say so, and the RGB LED's data pin is 38 or 48:
+  - 38 on a DevKitC-1 v1.1, the board file's `RGB_LED` (Espressif's user guide's pin layout);
+  - 48 on a DevKitC-1 v1.0 and on the USB-C N16R8 clones, whose own target (`esp32s3-n16r8`) says 48.
+
+  Both are a program's pins on either board, so a program for the other version only changes the pin it writes.
 - **Time** is SYSTIMER's (16 ticks a microsecond from the crystal), so it does not depend on the CPU's clock and is the
   same however the program was started: by the ROM, which leaves the CPU on the 40 MHz crystal (SYSCLK_CONF's reset,
   ESP-IDF's `CPU_CLK_FREQ_ROM`), or behind ESP-IDF's second-stage bootloader (`Name.bin`, Wokwi, a board's factory

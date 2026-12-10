@@ -23,6 +23,18 @@
       "CH343P USB-UART bridge (the port marked COM), USB 1a86:55d3: WCH's driver, which Windows Update installs"
     ]
   },
+  // the board's USB ports and buttons, as chipsharp flash's messages name them (src/ChipSharp.Flasher.Esptool, EspBoard):
+  // the ports, the one to take first first ("usb": the chip's own USB Serial/JTAG; "bridge": a USB-to-UART bridge on
+  // UART0), the boot and reset buttons; what the chip's file says ("chip", "offset", "baud") stays
+  "esptool": {
+    "board": "ESP32-S3 N16R8 board",
+    "connector": "USB-C",
+    "ports": [
+      { "kind": "usb", "label": "USB" },
+      { "kind": "bridge", "label": "COM", "bridge": "WCH's CH343P, whose driver Windows Update installs" }
+    ],
+    "buttons": { "boot": "BOOT", "reset": "RST" }
+  },
   // the module's flash: 16 MB, the size both images' header says (ESP-IDF's bootloader gives it to the ROM's flash
   // driver; the ROM alone keeps its default of 2 MB, as Espressif's QEMU shows running the chip's ROM). The program runs
   // from SRAM, where the ROM loads it, so the size changes nothing a program does today; code that writes the flash
@@ -48,8 +60,25 @@
   "pins": {
     "RGB_LED": 48   // the board's addressable RGB LED (a WS2812): a program sends it colors, it is not a pin to turn on
   },
-  // what chipsharp check's messages call the pins a program may not use, by number (GPIO 0-48)
-  "pinNames": ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "USB D-", "USB D+", "", "", "",
-    "", "", "PSRAM CS", "flash HD", "flash WP", "flash CS", "flash CLK", "flash Q", "flash D", "PSRAM IO4", "PSRAM IO5",
-    "PSRAM IO6", "PSRAM IO7", "PSRAM DQS", "", "", "", "", "", "UART0 TX", "UART0 RX", "", "", "", "RGB LED"]
+  // What a pin a program may not use is on this board, by GPIO number: the reason chipsharp check's refusal gives ("GPIO
+  // 26 is the octal PSRAM's CS."). No "pinNames": the board labels its pins by their numbers
+  "pinUses": {
+    "19": "the USB D- of the port marked USB (the chip's USB Serial/JTAG)",
+    "20": "the USB D+ of the port marked USB (the chip's USB Serial/JTAG)",
+    "26": "the octal PSRAM's CS",
+    "27": "the module's SPI flash (its HD)",
+    "28": "the module's SPI flash (its WP)",
+    "29": "the module's SPI flash (its CS)",
+    "30": "the module's SPI flash (its CLK)",
+    "31": "the module's SPI flash (its Q)",
+    "32": "the module's SPI flash (its D)",
+    "33": "the octal PSRAM's IO4",
+    "34": "the octal PSRAM's IO5",
+    "35": "the octal PSRAM's IO6",
+    "36": "the octal PSRAM's IO7",
+    "37": "the octal PSRAM's DQS",
+    "43": "UART0's TX, to the CH343P on the port marked COM: the console's",
+    "44": "UART0's RX, from the CH343P on the port marked COM: the console's",
+    "48": "the RGB LED's data line (a WS2812)"
+  }
 }

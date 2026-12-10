@@ -80,7 +80,8 @@
   },
   "pins": {
     // the board's one LED is an addressable RGB LED, not a pin an output turns on: a program sends it colors (24 bits,
-    // timed pulses); GPIO 38 on v1.1 of the board (the user guide's pin layout), GPIO 48 on v1.0
+    // timed pulses); GPIO 38 on v1.1 of the board (the user guide's pin layout), GPIO 48 on v1.0 and on the USB-C N16R8
+    // clones (esp32s3-n16r8.json says 48). Both are in "pin" above, so either board's LED is a program's
     "RGB_LED": 38
   }
 }

@@ -58,7 +58,7 @@ public sealed partial class HardwareContractTests : IDisposable
                 (header.Name, header.Returns, header.Section, header.Guard, header.Reentrant, header.NoReturn));
             Assert.Equal(function.Parameters, header.Parameters);
         });
-        Assert.Equal(93, declared.Count);
+        Assert.Equal(98, declared.Count);
     }
 
     [Fact]
@@ -100,14 +100,14 @@ public sealed partial class HardwareContractTests : IDisposable
     public void Every_runtime_function_of_the_librarys_hardware_and_clock_is_a_function_of_the_contract_and_back()
     {
         // ChipRuntime: the buses, serial ports, analog inputs and outputs, PWM, bit streams, pulse counters, Wi-Fi, the
-        // console's port and its input, the storage area;
+        // console's port and its input, the storage area, the external flash;
         // Runtime: the clock
         var chip = PublicStatic(LibrarySubstitutes.ChipRuntimeType);
         var clock = PublicStatic(LibrarySubstitutes.RuntimeType)
             .Where(m => m.Name.StartsWith("Clock", StringComparison.Ordinal) || m.Name == "LocalUtcOffset");
         List<IlMethod> methods = [.. chip, .. clock];
 
-        Assert.Equal(53, chip.Count);
+        Assert.Equal(58, chip.Count);
         Assert.All(methods, method =>
         {
             var csharp = $"{method.DeclaringType.Type.FullName}.{method.Name}";
@@ -239,6 +239,18 @@ public sealed partial class HardwareContractTests : IDisposable
         Assert.All(chips.Where(name => name != "pfs154-bare"), name => Assert.Contains("Storage", Sections(Targets.Load(name))));
         Assert.DoesNotContain("Storage", Sections(Targets.Load("pfs154-bare")));
         Assert.DoesNotContain("Storage", Sections(Targets.Load("host")));
+
+        // the external flash: the WeAct H743's alone ("externalFlash": true in the board's file, not the chip's); the
+        // native code's only; every function waits (the first call brings the flash up)
+        var flash = HardwareContract.For(Targets.Load("weact-h743")).Where(f => f.Section == "External flash").ToList();
+        Assert.Equal(["ChipSharp_Runtime_ExternalFlashSize", "ChipSharp_Runtime_ExternalFlashAddress",
+            "ChipSharp_Runtime_ExternalFlashRead", "ChipSharp_Runtime_ExternalFlashWrite", "ChipSharp_Runtime_ExternalFlashErase"],
+            flash.Select(f => f.Name));
+        Assert.All(flash, f => Assert.Equal(("externalFlash", false, false), (f.Guard, f.Interpreter, f.Reentrant)));
+        Assert.Equal(Sections(Targets.Load("weact-h743")).IndexOf("Storage") + 1,
+            Sections(Targets.Load("weact-h743")).IndexOf("External flash"));
+        Assert.All([.. chips, "stm32h743vi", "host"],
+            name => Assert.DoesNotContain("External flash", Sections(Targets.Load(name))));
     }
 
     [Theory]
@@ -600,11 +612,14 @@ public sealed partial class HardwareContractTests : IDisposable
             "stm32h743" => new ChipSharp.Runtime.Stm32h743.Stm32h743Runtime(),
             _ => throw new InvalidOperationException(target.Runtime),
         };
-        // and the storage files, which a build adds for a program that uses Storage (IStorageRuntime)
+        // and the storage files, which a build adds for a program that uses Storage (IStorageRuntime), and the external
+        // flash's, for one that uses ExternalFlash (IExternalFlashRuntime)
         return
         [
             .. runtime.Startup(target).Files, .. runtime.InterruptEntry(target).Files, .. runtime.Atomics(target).Files,
             .. runtime is IStorageRuntime storage && HardwareContract.Has(target, "storage") ? storage.Storage(target).Files : [],
+            .. runtime is IExternalFlashRuntime flash && HardwareContract.Has(target, "externalFlash")
+                ? flash.ExternalFlash(target).Files : [],
         ];
     }
 

@@ -9,7 +9,7 @@ new board is a few lines of JSON:
 | `host-c` | Your PC again, its programs written in C by the `c` code generator and compiled by clang: the C backend checked against .NET (inherits `host`) |
 | `host-vm` | Your PC again, its programs run by ChipSharp's VM (the engine `interpreter`: the bytecode and the VM in C, `src/ChipSharp.Runtime.Vm`, linked with the windows-x64 runtime): the interpreter checked against .NET (inherits `host`) |
 | `pico` | Raspberry Pi Pico: RP2040, 2 MB flash, LED on GPIO 25 (see [Raspberry Pi Pico and Pico W](pico.md); inherits `rp2040`, which inherits `armv6m`) |
-| `pico-w` | Pico W: like the Pico, but its LED is wired to the Wi-Fi chip (see [Raspberry Pi Pico and Pico W](pico.md); inherits `pico`) |
+| `pico-w` | Pico W: like the Pico, but its LED is wired to the Wi-Fi chip, and the chip's GPIO 23, 24, 25 and 29 are refused (see [Raspberry Pi Pico and Pico W](pico.md); inherits `pico`) |
 | `pico-usb` | The Pico with its console on its own USB port, a CDC serial port instead of UART0 (`"consolePort": "usb"`; [below](#the-console-on-the-picos-own-usb-port)); not yet tried on a real board (inherits `pico`) |
 | `uno` | Arduino Uno: ATmega328P at 16 MHz, 32 KB flash, 2 KB RAM, LED on D13 (see [Arduino Uno](uno.md); inherits `atmega328p`, which inherits `avr`) |
 | `nano` | Arduino Nano: the Uno's ATmega328P (in its TQFP) at 16 MHz, 30 KB of flash for the program, 2 KB RAM, LED on D13, and two more analog inputs, A6 and A7; avrdude uploads at 115200 baud, to optiboot (see [Arduino Nano](nano.md); inherits `atmega328p`) |
@@ -21,7 +21,7 @@ new board is a few lines of JSON:
 | `ch32v003-evt` | WCH's CH32V003 evaluation board (CH32V003F4P6-R0-1v1): CH32V003 (RISC-V, RV32EC, 48 MHz), 16 KB flash, 2 KB SRAM, no heap; builds to a `.bin` of its flash, which wlink writes through a WCH-LinkE (see [CH32V003](ch32v003.md); inherits `ch32v003`, which inherits `riscv32e`, which inherits `riscv32`) |
 | `esp32-devkitc` | Espressif ESP32-DevKitC V4: ESP32 (two Xtensa LX6 cores, the program on core 0, 40 MHz as the ROM leaves it), 128 KB of IRAM and 320 KB of DRAM for the program (a 256 KB heap), 4 MB flash, no LED a program can switch; pins, events, timers, the clock, the console on UART0, three serial ports, two I2C and two SPI buses, 18 analog inputs and 16 PWM outputs; builds to two ESP images, which esptool flashes (see [ESP32 and ESP32-S3](esp32-esp32s3.md); inherits `esp32`, which inherits `xtensa`) |
 | `esp32-cam` | AI-Thinker ESP32-CAM, on its ESP32-CAM-MB USB board: the ESP32 of `esp32-devkitc` (an ESP32-S module, 4 MB flash) with an OV2640 camera and a microSD slot (no driver for either yet) and 4 MB of PSRAM (the heap: all 4 MB, and SRAM1's 128 KB), a red LED on GPIO 33 (lit when low) and a flash LED on GPIO 4; GPIO 0-4, 12-15 and 33 for a program; the console on UART0 through the MB's CH340, which esptool flashes through; not yet tried on a real board (see [AI-Thinker ESP32-CAM](esp32-cam.md); inherits `esp32`) |
-| `esp32s3-devkitc` | Espressif ESP32-S3-DevKitC-1: ESP32-S3 (two Xtensa LX7 cores, the program on core 0, 40 MHz as the ROM leaves it), 389.75 KB of SRAM for the program and 53 KB more for the heap (309 KB in all), 8 MB flash, an RGB LED on GPIO 38; pins, events, timers, the clock, the console on both Micro-USB ports, three serial ports, two I2C and two SPI buses, 20 analog inputs, the temperature sensor and 8 PWM outputs; builds to two ESP images, which esptool flashes (see [ESP32 and ESP32-S3](esp32-esp32s3.md); inherits `esp32s3`, which inherits `xtensa`) |
+| `esp32s3-devkitc` | Espressif ESP32-S3-DevKitC-1: ESP32-S3 (two Xtensa LX7 cores, the program on core 0, 40 MHz as the ROM leaves it), 389.75 KB of SRAM for the program and 53 KB more for the heap (309 KB in all), 8 MB flash, an RGB LED on GPIO 38 (48 on a v1.0 board and on the N16R8 clones); pins, events, timers, the clock, the console on both Micro-USB ports, three serial ports, two I2C and two SPI buses, 20 analog inputs, the temperature sensor and 8 PWM outputs; builds to two ESP images, which esptool flashes (see [ESP32 and ESP32-S3](esp32-esp32s3.md); inherits `esp32s3`, which inherits `xtensa`) |
 | `esp32s3-n16r8` | A USB-C ESP32-S3 N16R8 board (the DevKitC-1 clones with 2 x 22 pins, such as VCC-GND's YD-ESP32-S3): the ESP32-S3 of `esp32s3-devkitc` and its pins, with an ESP32-S3-WROOM-1 N16R8: 16 MB of flash (the images say so) and 8 MB of octal PSRAM, the heap (all 8 MB, brought up before the first object), so SRAM1 keeps 373.75 KB for the code and the variables; the ports COM (a CH343P on UART0) and USB, the RGB LED on GPIO 48; not yet tried on a real board (see [The ESP32-S3 N16R8](esp32-esp32s3.md#the-esp32-s3-n16r8-esp32s3-n16r8-16-mb-of-flash-and-the-heap-in-the-psram); inherits `esp32s3-devkitc`) |
 | `promicro` | Pro Micro, 5 V / 16 MHz: ATmega32U4 at 16 MHz, 28 KB of flash for the program (the Caterina bootloader keeps the last 4 KB), 2.5 KB RAM, no heap, no LED on D13 (the RX LED on 17 and the TX LED on 30, lit when low); the console is the chip's own USB, a CDC serial port; avrdude uploads to Caterina at 57600 baud, after the 1200-baud reset into it (see [ATmega32U4](atmega32u4.md); inherits `atmega32u4`, which inherits `avr`) |
 | `attiny85` | The ATtiny85 on its own (a DIP-8 on a breadboard): AVR (avr25) at 8 MHz from its internal RC oscillator, 8 KB flash, 512 bytes RAM, no heap, no LED (the examples put one on PB4); the console sent bit by bit on PB3 at 115200 baud, no input; avrdude writes it through an Arduino Uno running ArduinoISP (see [ATtiny85](attiny85.md); the chip's own file is this target, and it inherits `avr`) |
@@ -31,6 +31,7 @@ new board is a few lines of JSON:
 | `nrf52840-supermini` | nRF52840 SuperMini, with the nice!nano v2's pinout and Adafruit's UF2 bootloader: nRF52840 (one Cortex-M4F) at 64 MHz, 784 KB of flash for the program (from 0x26000, above Nordic's MBR and SoftDevice S140), 256 KB RAM (a 224 KB heap), LED on P0.15 (lit while high); the console on UARTE0 (P0.06 TX, P0.08 RX) through a USB-UART adapter; builds to a `.uf2`, which `chipsharp flash` copies to the bootloader's drive `NICENANO` (see [nRF52840](nrf52840.md); inherits `nrf52840`, which inherits `armv7m`) |
 | `rp2350-zero` | Waveshare RP2350-Zero: RP2350A, its Arm cores (Cortex-M33, ARMv8-M Mainline; the program on core 0) at 150 MHz, 4 MB flash, 520 KB SRAM (a 480 KB heap); no plain LED: a WS2812 RGB LED on GPIO 16; the console on UART0 (GPIO 0, 1) through a USB-UART adapter; builds to a `.uf2`, which `chipsharp flash` copies to the bootrom's drive `RP2350` (see [RP2350](rp2350.md); inherits `rp2350`, which inherits `armv7m`) |
 | `rp2350-zero-usb` | The RP2350-Zero with its console on its own USB-C port, a CDC serial port instead of UART0 (`"consolePort": "usb"`); not yet tried on a real board (inherits `rp2350-zero`) |
+| `pico-plus2` | Pimoroni Pico Plus 2: an RP2350B (the runtime's GPIO 0-29 for a program) at 150 MHz, 16 MB flash, 8 MB of PSRAM on the QMI's chip select 1 (GPIO 47): the heap, with 480 KB of SRAM (8672 KB), brought up before the first object; no analog inputs yet (the B's are GPIO 40-47); LED on GPIO 25 (lit while high); the console on UART0 (GPIO 0, 1) through a USB-UART adapter; builds to a `.uf2` for the drive `RP2350`; not yet tried on a real board (see [Pimoroni Pico Plus 2](pico-plus2.md); inherits `rp2350`) |
 | `weact-h743` | WeAct Studio's MiniSTM32H743 (the H743-LCD): STM32H743VI (one Cortex-M7 with a double-precision FPU) at 400 MHz from the 25 MHz crystal, 2 MB flash, 128 KB of DTCM for the variables and the stack, an 864 KB heap in the AXI SRAM, SRAM1-SRAM3 and SRAM4, LED on PE3 (lit while high), the key K1 on PC13, an ST7735 LCD on SPI4 and a W25Q64 on SPI1; the console on USART1 (PA9, PA10) through a USB-UART adapter; builds to the linked `.elf`, which probe-rs writes through an ST-LINK on the SWD header (see [WeAct H743](h743.md); inherits `stm32h743vi`, which inherits `armv7m`) |
 | `esp32c6-supermini` | ESP32-C6 SuperMini: ESP32-C6FH4 (RISC-V, RV32IMAC, the HP core; 40 MHz, the crystal, as the ROM leaves it), 4 MB flash in the package, 508.5 KB of SRAM for the program (a 331 KB heap), LED on GPIO 15 (probably lit when high), a WS2812 RGB LED on GPIO 8; the console on the chip's own USB Serial/JTAG; builds to two ESP images, which esptool flashes through that port (see [ESP32-C6](esp32c6.md); inherits `esp32c6`, which inherits `riscv32`) |
 | `esp32c3-supermini` | ESP32-C3 SuperMini: ESP32-C3 (RISC-V, RV32IMC; 40 MHz, the crystal, undivided), 4 MB flash, 379.77 KB of SRAM for the program (a 266 KB heap), a blue LED on GPIO 8 (lit when low); the console on the chip's own USB Serial/JTAG (or UART0: `"consolePort"`); builds to two ESP images, which esptool flashes through that port (see [ESP32-C3](esp32c3.md); inherits `esp32c3`, which inherits `riscv32`) |
@@ -85,6 +86,100 @@ each place that needs it (see [below](../language/what-compiles.md#when-chipshar
 file plus its runtime; a CPU no code generator supported yet also needed a runtime for its architecture, as RISC-V did
 (`riscv32`, for the ESP32-C5, and its E variant `riscv32e`, for the CH32V003) and Xtensa did (`xtensa`, for the ESP32
 and the ESP32-S3, built with Espressif's LLVM, which the target's `"clang.llvm"` names).
+
+## A board's pins: labels, uses and warnings
+
+Besides `"pinFunctions"` (the pins each function may use), three keys say how `chipsharp check` talks about a board's
+pins:
+
+- `"pinNames"`: the labels the board prints, a list by pin number (`["D0", "D1", ..., "A5"]` on the Uno). A message
+  names a pin by its number and its label: `pin 18 (A4)`. Without it, a pin is `GPIO 18`.
+- `"pinUses"`: what a pin is on the board, where that is why `check` refuses it. An object of texts by pin number,
+  each text completing "GPIO 26 is ...":
+
+  ```json
+  "pinUses": {
+    "16": "the PSRAM's CS (IO16 on the header): the runtime's, for the heap",
+    "26": "the camera's SIOD"
+  }
+  ```
+
+  A refusal of the pin, by `"pinFunctions"` or by a bus's pins, gives it as its reason, before the pins that can:
+
+  ```
+  GPIO 26 cannot be a pin a program uses on the target 'esp32-cam'. GPIO 26 is the camera's SIOD. A pin a program uses can be GPIO 0 to 4, 12 to 15 or 33.
+  ```
+
+  A board that inherits the file keeps its uses, adds its own, and takes one back with `null`. The ESP32-CAM, the
+  ESP32-S3 N16R8 and the Pico W have them.
+- `"pinWarnings"`: the pins a program may use, but with a caveat: a strapping pin, a microSD slot's line, a BOOT
+  button. The same shape as `"pinUses"`, each text completing "GPIO 2 is ...". Where a program gives such a pin to
+  `ChipSharp.Hardware` as a constant (`Pin`, `Adc`, `Pwm`, `Dac`, `PulseCounter`, `Bitstream`, or the pins of
+  `Uart.Open`, `I2c.Open` and `Spi.Open`), `chipsharp check` and `chipsharp build` print a warning on standard error,
+  one line a pin, after the notes. A warning does not fail: the program builds as it would without it.
+
+  A pin the board has a use for (its LED, its BOOT button, its SDA and SCL labels) gets no warning when the program uses
+  it that way. Its entry is an object, `"except"` naming those uses:
+
+  ```json
+  "9": { "text": "the BOOT button (to GND) and a strapping pin: ...", "except": ["input", "i2c"] }
+  ```
+
+  The uses: `"output"` (`Pin.Output`, `Write`, `Toggle`, `Low`, `Release`), `"input"` (`Pin.Input`, the `Watch` calls,
+  `Unwatch`, `PulseIn`; `Pin.Read` counts as either), `"pwm"`, `"adc"`, `"dac"`, `"pulseCounter"`, `"bitstream"`,
+  `"uart"`, `"i2c"` and `"spi"`. Any other use of the pin is still warned of: `Pwm.Output(9, ...)` on the BOOT button.
+
+  ```
+  warning: GPIO 2 has a caveat on the target 'esp32-devkitc': 2 places in the top-level statements (IL_0001 and IL_0012). GPIO 2 is a strapping pin: held high at reset, it keeps the ROM from its download mode, so esptool cannot flash the board.
+  ```
+
+  - `--details` (with `check`) lists every place.
+  - `--quiet-warnings` leaves them all out.
+  - To drop one pin's warning for good, write a board file of your own that inherits the board and sets it to `null`:
+    `{ "inherits": "esp32-devkitc", "pinWarnings": { "2": null } }`.
+
+  The boards with warnings, and the uses that get none:
+
+  | Board | Warned pins | No warning for |
+  |---|---|---|
+  | `esp32-devkitc` | The ESP32's strapping pins 0, 2, 5, 12 and 15 | GPIO 0 (the Boot button) as an input |
+  | `esp32-cam` | The strapping pins and the microSD slot's 2, 4 and 12-15 | GPIO 0 (the MB's IO0 button) as an input; GPIO 4 (the flash LED) as an output or PWM |
+  | `esp32c3-supermini` | 2, 8 and 9 | GPIO 2 as an input (a button to 3V3 leaves it as the board holds it at reset; an LED to GND can hold it low); GPIO 8 (the LED) as an output or PWM; GPIO 9 (BOOT) as an input; 8 and 9 as I2C (the board's SDA and SCL labels, whose pull-ups hold them high at reset) |
+  | `esp32c6-supermini` | 4, 5, 8, 9 and 15 | GPIO 8 (the RGB LED's data) as an output; GPIO 9 (BOOT) as an input; GPIO 15 (the status LED) as an output or PWM |
+
+  The shipped examples of these boards build without a warning.
+
+## Flashing an ESP board: its ports and buttons
+
+`chipsharp flash` finds an ESP board's serial port by its USB ids, and its messages say what to plug in and how to
+start the ROM's download mode by hand. Each board file names its own in its `"esptool"` settings, beside the chip's
+`"chip"`, `"offset"` and `"baud"`:
+
+```json
+"esptool": {
+  "board": "ESP32-S3 N16R8 board",
+  "connector": "USB-C",
+  "ports": [
+    { "kind": "usb", "label": "USB" },
+    { "kind": "bridge", "label": "COM", "bridge": "WCH's CH343P, whose driver Windows Update installs" }
+  ],
+  "buttons": { "boot": "BOOT", "reset": "RST" }
+}
+```
+
+- `"ports"`: the board's USB ports, the one to take first first. `"usb"` is the chip's own USB Serial/JTAG, `"bridge"`
+  a USB-to-UART bridge on UART0 (`"bridge"` says which, and its driver). `"label"` is what the board prints by the port;
+  each needs one when there are several. A port of another kind is not the board's.
+- `"board"` (else `"boardName"`) and `"connector"` go into what to plug in: `Plug the ESP32-S3 N16R8 board in by USB:
+  either USB-C port works, the one marked "USB" (...) or the one marked "COM" (...)`.
+- `"buttons"`: the boot and reset buttons, as the board prints them. When esptool cannot connect: `hold the IO0 button,
+  press and release RST, then release IO0` (the ESP32-CAM-MB's). A board without a boot button says `"boot": null`:
+  then `wire GPIO 0 (D3) to GND, press and release RST, then take the wire off` (the D1 Mini's, the label from its
+  `"pinNames"`).
+- `chipsharp run` finds the console's port the same way.
+
+What a file leaves out is the chip's devkit's: the ESP32-DevKitC's, the ESP32-S3-DevKitC-1's, the ESP32-C5-DevKitC-1's,
+the C3 and C6 SuperMinis', the D1 Mini's. Every shipped ESP board but the two DevKitC-1s names its own.
 
 ## Status by chip
 

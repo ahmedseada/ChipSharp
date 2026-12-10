@@ -48,6 +48,18 @@ public sealed class ArmV7MRuntime : IArchRuntime
     public const string HelpersFileName = "armv7m_helpers.c";
     public const string HeapChipFileName = "armv7m_heap.c";
 
+    /// <summary>
+    /// The header a chip runtime adds to a build when it gives <c>chipsharp_heap_memory</c> itself (the RP2350's, for a heap
+    /// in the board's PSRAM, which it brings up first): <see cref="HeapChipFileName"/> then leaves its own out
+    /// (<c>__has_include</c>). <see cref="HeapMemoryHeader"/> is the file.
+    /// </summary>
+    public const string HeapMemoryHeaderFileName = "armv7m_heap_memory.h";
+
+    /// <summary>The file <see cref="HeapMemoryHeaderFileName"/>: a comment that says why it is there; nothing includes it.</summary>
+    public static GeneratedFile HeapMemoryHeader { get; } = new(HeapMemoryHeaderFileName,
+        "// ChipSharp runtime for ARMv7-M chips: this build's chip runtime gives chipsharp_heap_memory itself (the RP2350's\n" +
+        "// rp2350_psram.c, for a heap in the board's PSRAM), so armv7m_heap.c, which looks for this header, leaves its own out.\n");
+
     /// <summary>The failures said on the console (.NET's messages), for a chip runtime whose target has one.</summary>
     public const string ConsoleFailuresFileName = "armv7m_console_failures.c";
 

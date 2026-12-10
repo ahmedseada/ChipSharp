@@ -4,7 +4,7 @@ namespace ChipSharp.Library;
 /// The functions of a chip's runtime that the substitutes of ChipSharp.Hardware's buses (I2c.cs, Spi.cs), serial ports,
 /// analog inputs and PWM outputs (Uart.cs, Adc.cs, Pwm.cs), analog outputs (Dac.cs), of bit streams (Bitstream.cs), of
 /// pulse counters (PulseCounter.cs), of Wi-Fi (Wifi.cs), of the console's port (ConsolePort.cs), of the storage area
-/// (Storage.cs) and of the console's input (Console.cs) call. As for <see cref="Runtime"/>'s, in a program ChipSharp compiles a call to one of these
+/// (Storage.cs), of the board's external flash (ExternalFlash.cs) and of the console's input (Console.cs) call. As for <see cref="Runtime"/>'s, in a program ChipSharp compiles a call to one of these
 /// methods is a call to the runtime function of the same name, e.g. <c>ChipSharp.Runtime.I2cWrite</c>, and the method's
 /// own body is left out. Unlike those, only a target that has the hardware has them (the RP2040's rp2040_i2c.c,
 /// rp2040_spi.c, rp2040_uart.c, rp2040_adc.c, rp2040_pwm.c and rp2040_bitstream.c; the ATmega328P's atmega328p_i2c.c,
@@ -218,6 +218,30 @@ internal static class ChipRuntime
     /// 0xFF; false when a byte did not read 0xFF after.
     /// </summary>
     public static bool StorageErase(int offset, int length) => throw ChipOnly("Storage.Erase");
+
+    /// <summary>ExternalFlash.Size: the board's flash's bytes, as its ID says; 0 when no flash answers.</summary>
+    public static int ExternalFlashSize() => throw ChipOnly("ExternalFlash.Size");
+
+    /// <summary>ExternalFlash.Address: where the flash reads like memory between calls; 0 when no flash answers.</summary>
+    public static uint ExternalFlashAddress() => throw ChipOnly("ExternalFlash.Address");
+
+    /// <summary>
+    /// Copies <paramref name="count"/> bytes of the board's flash at <paramref name="offset"/> into
+    /// <paramref name="data"/> on (ExternalFlash checked the range); false when no flash answers.
+    /// </summary>
+    public static bool ExternalFlashRead(int offset, ref byte data, int count) => throw ChipOnly("ExternalFlash.Read");
+
+    /// <summary>
+    /// Writes <paramref name="count"/> bytes from <paramref name="data"/> on at <paramref name="offset"/>, only where
+    /// every byte reads 0xFF, and reads them back; false when it wrote nothing for that or a byte did not read back.
+    /// </summary>
+    public static bool ExternalFlashWrite(int offset, in byte data, int count) => throw ChipOnly("ExternalFlash.Write");
+
+    /// <summary>
+    /// Erases <paramref name="length"/> bytes at <paramref name="offset"/> (whole sectors: ExternalFlash checked them)
+    /// to 0xFF; false when a byte did not read 0xFF after.
+    /// </summary>
+    public static bool ExternalFlashErase(int offset, int length) => throw ChipOnly("ExternalFlash.Erase");
 
     private static PlatformNotSupportedException ChipOnly(string method) => new(
         $"ChipSharp.Hardware.{method} runs on a chip, not on .NET: build this program with ChipSharp for a target " +

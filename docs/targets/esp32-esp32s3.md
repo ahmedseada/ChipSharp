@@ -49,7 +49,7 @@ code's bytes too). The two boards, from their target files (`targets/chip/esp32.
 | SPI | Bus 0 (SPI2) and bus 1 (SPI3): 77 Hz to 40 MHz on their own IO MUX pins, to 13.3 MHz on any others (20 MHz with no rx pin) | Bus 0 (GP-SPI2) and bus 1 (GP-SPI3) on any pins, 39,063 Hz to 20 MHz |
 | Analog inputs | 18 (ADC1's 8 and ADC2's 10; the board leaves 12), 12 bits; no temperature sensor | 20 (ADC1's 10 and ADC2's 10; the board leaves 18), 12 bits; the temperature sensor |
 | PWM | 16 outputs (the LEDC's 8 high-speed and 8 low-speed channels) on up to 8 frequencies, 1 Hz to 1 MHz | 8 outputs on up to 4 frequencies, 5 Hz to 1 MHz |
-| The board's LED | None a program can switch (its one LED is the power LED) | An RGB LED (a WS2812) on GPIO 38 (48 on a v1.0 board), no API yet |
+| The board's LED | None a program can switch (its one LED is the power LED) | An RGB LED (a WS2812), no API yet: GPIO 38 on a v1.1 board (`RGB_LED`), 48 on a v1.0 board and on the USB-C N16R8 clones (`esp32s3-n16r8`'s `RGB_LED`) |
 | Wokwi's part | `board-esp32-devkit-c-v4` | `board-esp32-s3-devkitc-1` |
 
 ## Setting up for the ESP32 and the ESP32-S3
@@ -118,7 +118,8 @@ USB-UART bridge or LED. They build and flash with the devkit's target. Neither k
 - **A USB-C ESP32-S3 N16R8 board** (the DevKitC-1 clones with 2 x 22 pins, such as VCC-GND's YD-ESP32-S3): use
   `-t esp32s3-n16r8`, a board of its own (it inherits `esp32s3-devkitc`). Its ESP32-S3-WROOM-1 N16R8 has 16 MB of flash
   and 8 MB of octal PSRAM. The PSRAM takes GPIO 33-37, as on the N8R8, so `chipsharp check` refuses them (and GPIO
-  26-32, the flash's), naming each pin's use (`pin 26 (PSRAM CS)`). What differs from the DevKitC-1:
+  26-32, the flash's), giving each pin's use as the reason (`GPIO 26 is the octal PSRAM's CS.`, from the board file's
+  `"pinUses"`). What differs from the DevKitC-1:
   - The heap is the 8 MB of PSRAM, and the images say 16 MB of flash: see
     [The ESP32-S3 N16R8](#the-esp32-s3-n16r8-esp32s3-n16r8-16-mb-of-flash-and-the-heap-in-the-psram).
   - The USB-C ports are **USB** (the chip's own USB Serial/JTAG) and **COM** (a CH343P bridge, `1A86:55D3`, on
@@ -399,7 +400,7 @@ What the two chips do not do, and what has not been tried on a board. A limit a 
 | The CPU's speed | 40 MHz, the crystal (where the ROM leaves it, and where the start-up puts it behind ESP-IDF's bootloader too): the runtime raises it to no PLL frequency (ESP-IDF's sequence for the ESP32's 240 MHz takes the voltage from the eFuses; the S3's needs its PLL and voltage sequence, untried), and the build refuses another `"clockHz"` |
 | The PSRAM | The [ESP32-CAM](esp32-cam.md)'s 4 MB is its heap, all of it, with SRAM1's 128 KB (40 MHz, quad, through the PRO CPU's cache; the code built with the cache-bug fix of revisions 0-2; the program stops with a fatal error when the PSRAM does not answer). The ESP32-DevKitC has none. The [S3 N16R8](#the-esp32-s3-n16r8-esp32s3-n16r8-16-mb-of-flash-and-the-heap-in-the-psram)'s 8 MB of octal PSRAM is its heap (`esp32s3-n16r8`: 20 MHz, octal DDR, through the data cache; a fatal error when the PSRAM does not answer); with `esp32s3-devkitc` the PSRAM is unused and the heap lives in SRAM1, the ROM's boot stacks and half of SRAM2 |
 | Flash execute-in-place | Not used: the program lives in SRAM (the ESP32's 128 KB of IRAM and 320 KB of DRAM, the S3's 389.75 KB of SRAM1) |
-| The RGB LED (the S3's WS2812 on GPIO 38) | No API yet. The ESP32-DevKitC has no LED a program can switch |
+| The RGB LED (the S3's WS2812: GPIO 38 on a v1.1 board, 48 on a v1.0 board and the N16R8 clones) | No API yet. The ESP32-DevKitC has no LED a program can switch |
 | Pins | The ESP32: GPIO 6-11 (the module's flash) and 37-38 (not brought out) are not a program's; 34-39 are inputs without pulls (`Pin.Output` and a pull do nothing there); UART0 only on GPIO 1 and 3. The S3: GPIO 19-20 (USB), 26-37 (the flash and the octal PSRAM) and 43-44 (UART0) are not a program's as plain pins; UART0 only on 43 and 44. Strapping pins are read at reset (the runtime sections above) |
 | Storage | The SPI flash after the program's image (the ESP32's at 0x1000, the S3's at 0x0, or at 0x10000 behind ESP-IDF's bootloader), from its first free 4 KB sector to the end of the flash (`esp.flashSize`): 4 MB or 8 MB less the image. Erased 4 KB, written a byte at a time, through the ROM's flash functions. With the heap in PSRAM (the ESP32-CAM, an S3 board with PSRAM) the interrupts are masked and the cache stopped for each of the ROM's calls (a sector's erase: 45 ms typical); otherwise the code and the interrupts run on ([Storage](../hardware/storage.md)) |
 | UART0 and `Uart` port 0 | The same UART0 as the console on both chips: `Uart.Open(0, ...)` sets the console's speed too, and from then on `Console.Read` reads the port's buffer, so a program that reads both gets each byte once |
