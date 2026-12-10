@@ -4,18 +4,19 @@ Not yet tried on a real board: built and checked on the PC only, in chipsim and 
 
 The AI-Thinker ESP32-CAM is an ESP32 board with a camera and a microSD slot. It plugs into the ESP32-CAM-MB, a small
 USB board. What [ESP32](esp32.md) and [ESP32 and ESP32-S3 (Xtensa)](esp32-esp32s3.md) say holds for it: the runtime,
-the clock, the console, the peripherals, the two images and the boot. The heap differs: it is the board's PSRAM. What
+the clock, the console, the peripherals, the two images and the boot. The heap differs: it is the board's PSRAM and the
+chip's SRAM1. What
 differs is in its board file, `targets/board/esp32-cam.json`, from AI-Thinker's schematic (ESP32_CAM_V1.6) and
 Espressif's camera pins for this board (arduino-esp32's `camera_pins.h`, `CAMERA_MODEL_AI_THINKER`):
 
 | | `esp32-cam` | `esp32-devkitc`, beside it |
 |---|---|---|
 | Module | ESP32-S (ESP32-D0WDQ6, 40 MHz crystal, 4 MB of flash) | ESP32-WROOM-32 (the same chip, crystal and flash) |
-| PSRAM | 4 MB on the board: the program's heap, all of it ([The heap in the PSRAM](#the-heap-in-the-psram)) | none |
+| PSRAM | 4 MB on the board: the program's heap, all of it, with SRAM1 ([The heap in the PSRAM](#the-heap-in-the-psram)) | none |
 | USB | None on the board: the ESP32-CAM-MB's CH340 (`1A86:7523`) on UART0 | A USB-to-UART bridge on UART0 (CP2102N, CH340 or CH9102) |
 | Buttons | RST on the ESP32-CAM; IO0 and RST on the MB | EN and Boot |
 | LEDs a program can switch | The red LED on GPIO 33 (lit when low); the flash LED on GPIO 4 (lit when high) | None |
-| Heap | 4 MB, the PSRAM; DRAM keeps the static fields and the stack | 128 KB of DRAM's 192 KB |
+| Heap | 4224 KB: the PSRAM (4 MB) and SRAM1 (128 KB); DRAM (SRAM2's 192 KB) keeps the static fields and the stack | 256 KB of DRAM's 320 KB (SRAM2's 192 KB and SRAM1) |
 | Pins a program has | GPIO 0-4, 12-15 (the headers) and 33 (the red LED) | GPIO 0-5, 12-19, 21-23, 25-27, 32-36 and 39 |
 | Analog inputs | GPIO 13 and 14 | 12: GPIO 32-36, 39, 4, 13, 14 and 25-27 |
 | On the board | An OV2640 camera, a microSD slot: no driver yet | Nothing |
@@ -99,18 +100,22 @@ pin 16 (PSRAM CS) cannot be a pin a program uses on the target 'esp32-cam'. ...
 
 ## The heap in the PSRAM
 
-The board's 4 MB of PSRAM is the program's heap. Every object, array and string a program makes is there. DRAM keeps
-the static fields and the stack, and has all of its 192 KB for them.
+The board's 4 MB of PSRAM and the chip's SRAM1 (128 KB of internal RAM) are the program's heap, two regions of one heap
+(see [Memory](../language/memory.md)). Every object, array and string a program makes is in one of them. DRAM keeps the
+static fields and the stack, and has all of SRAM2's 192 KB for them.
 
-- **How much.** A 4 MB heap. The garbage collector's marks take 1/32 of it (128 KB), so about 3.9 MB is for objects.
-  `chipsharp build` says where the heap is:
+- **How much.** A heap of 4224 KB. The garbage collector's marks take 1/32 of it (132 KB, in the PSRAM), so about
+  4 MB is for objects. An object goes into the smallest free block that holds it: small objects fill SRAM1 first,
+  where they are faster than in the PSRAM and readable while the cache is off. `chipsharp build` says where the heap is:
   ```
-  iram 12.5 KB of 128 KB (9.8%), dram 2.3 KB of 192 KB (stack 16 KB reserved), heap 4096 KB in psram (4096 KB)
+  iram 12.5 KB of 128 KB (9.8%), dram 2.3 KB of 192 KB (stack 16 KB reserved), heap 4096 KB in psram (4096 KB) + 128 KB in sram1: 4224 KB in all
   ```
-- **The board file.** No key of its own, the same keys as the H743's heap in its AXI SRAM:
+- **The board file.** No key of its own, the same keys as the H743's heap in its AXI SRAM and SRAM1-SRAM4:
   - `memory.psram`: the window the cache maps the PSRAM to, `0x3F800000`, 4 MB.
-  - `link.heap`: `"psram"`, the heap in that region, not in DRAM.
-  - `capabilities.heap`: `"4M"`, all of it.
+  - `memory.sram1`: SRAM1 on the data bus, `0x3FFE0000`, 128 KB.
+  - `memory.dram`: SRAM2's 192 KB from `0x3FFB0000`, the chip's DRAM without SRAM1.
+  - `link.heap`: `["psram", "sram1"]`, the heap in those regions, not in DRAM.
+  - `capabilities.heap`: `"4224K"`, all of both.
   - `clang.flags`: the architecture's flags and `-mfix-esp32-psram-cache-issue` (older chips, below). The build stops
     when a board's heap is in the PSRAM without it, or in a region the ESP32 cannot map.
 - **At start.** A program that makes objects brings the PSRAM up before its first object (`esp32_psram.c`), the way
@@ -126,8 +131,8 @@ the static fields and the stack, and has all of its 192 KB for them.
   ```
   Fatal error. The heap is in the board's PSRAM, but the PSRAM did not answer: its ID read 0x000000 (a PSRAM's is its maker, 0x5d, then its size). Is there one, CS on GPIO16 and CLK on GPIO17?
   ```
-  It does not carry on without the PSRAM: on this board the heap is the PSRAM alone, and the program was built for
-  4 MB of it. It stops the same way, saying why, on a chip that is not an ESP32-D0WD, with the flash on other pins
+  It does not carry on without the PSRAM: on this board the heap starts in the PSRAM (the collector's marks are there),
+  and the program was built for 4 MB of it. It stops the same way, saying why, on a chip that is not an ESP32-D0WD, with the flash on other pins
   (eFuse), with a PSRAM smaller than the heap, or with one that does not keep what is written to it.
 - **Older chips.** ESP32 revisions 0 to 2 can lose a store to the PSRAM when an interrupt comes at the wrong time.
   Many ESP32-CAMs carry revision 1 chips. Espressif's LLVM has the fix ESP-IDF builds with for those revisions,
@@ -139,9 +144,8 @@ the static fields and the stack, and has all of its 192 KB for them.
   with 4 MB than with 128 KB.
 - **DMA.** DMA cannot reach the PSRAM. ChipSharp's ESP32 runtime uses no DMA (SPI, the UARTs and I2C move their bytes
   with the CPU), so nothing changes there. A program that sets up DMA itself through `Registers` must not give it an
-  array: on this board arrays are in the PSRAM.
-- **Not done.** 80 MHz (the CPU runs on the 40 MHz crystal); the upper 4 MB of an 8 MB PSRAM (the cache maps 4 MB);
-  more heap from DRAM besides the PSRAM.
+  array: on this board an array may be in the PSRAM.
+- **Not done.** 80 MHz (the CPU runs on the 40 MHz crystal); the upper 4 MB of an 8 MB PSRAM (the cache maps 4 MB).
 
 ## The camera and the microSD slot
 

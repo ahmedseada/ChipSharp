@@ -24,6 +24,26 @@
 
 **Chips and boards**
 
+- Bigger heaps: the heap takes RAM that nothing used (docs/language/memory.md):
+  - `esp32-devkitc`: 256 KB (was 128 KB). The ESP32's DRAM is now SRAM2 from 0x3FFB0000 and all of SRAM1 (320 KB),
+    the stack at the top of SRAM1; what the image loads stays clear of the ROM's data and stack while it boots.
+  - `weact-h743`: 864 KB (was 512 KB): the AXI SRAM, then SRAM1-SRAM3 (288 KB; the runtime turns their clocks on) and
+    SRAM4 (64 KB). Not the ITCM (for code; its addresses are null's and small numbers') nor the 4 KB backup SRAM.
+  - `esp32s3-devkitc`: 309 KB (was 256 KB): the ROM's boot stacks (21 KB) and the first half of SRAM2 (32 KB) too.
+  - `esp32c3-supermini`: 266 KB (was 256 KB) and `esp32c6-supermini`: 331 KB (was 320 KB): the ROM's stack and start-up
+    memory after their SRAM, free once the ROM has jumped to the program.
+  - `esp32-cam`: 4224 KB: SRAM1's 128 KB beside the 4 MB of PSRAM; small objects fill SRAM1 first.
+  - The ESP ROMs' data that their functions use while a program runs stays out (the ESP32's SPI flash functions' in
+    SRAM2); the ESP32's UART, delay and interrupt functions' data at the start of SRAM1 is heap now, as ChipSharp calls
+    none of them. The ESP32-C5 keeps its heap (its interpreter firmware is built from the same chip file).
+- A heap in several RAMs: `"link.heap"` may list memory regions; the heap starts in the first (a RAM of its own, or
+  between the variables and the stack) and takes the others whole, and `"capabilities.heap"` is its bytes in all of
+  them. The collector's marks stay in the first region; an object never spans two. Collections take no longer: on the
+  ESP32-S3 in chipsim, 8000 live objects took 28.7 ms in three regions (309 KB), 30.4 ms in one of 256 KB before.
+  `chipsharp build` reports each region: `heap 512 KB in axisram (512 KB) + 288 KB in sram123 + 64 KB in sram4:
+  864 KB in all`. A target whose heap is in one region builds byte for byte as before; every board not named above
+  does, the interpreter's firmware too. Checked in chipsim, Espressif's QEMU (booted by the ROM and behind ESP-IDF's
+  bootloader) and Renode, with `--verify-heap` across the regions. Not yet tried on a real board.
 - `esp32-cam` (new): the AI-Thinker ESP32-CAM on its ESP32-CAM-MB USB board, the ESP32 of `esp32-devkitc`. Its board
   file has the MB's CH340 for `chipsharp setup` and `flash`, the red LED (GPIO 33, lit when low) and the flash LED
   (GPIO 4). `chipsharp check` leaves a program the headers' GPIO 0-4 and 12-15 and the red LED's 33; it refuses the

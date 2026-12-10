@@ -16,14 +16,48 @@ not fit says so with both sizes: `PicoBlink does not fit in target 'tiny-flash':
 values of its variables need 1.1 KB of flash, 664 bytes more than the target's 512 bytes.`
 
 **A heap in a RAM of its own.** A board file can put the heap in another memory than the static fields and the stack:
-`"link.heap"` names a region of `"memory"`, and `"capabilities.heap"` says how much of it the heap takes. The H743's heap
-is its 512 KB AXI SRAM; the [ESP32-CAM](../targets/esp32-cam.md)'s is its 4 MB of PSRAM (a `"psram"` region at
-`0x3F800000`, the window the ESP32's cache maps it to), which the runtime brings up before the first object. The RAM of
-the variables then keeps them and the stack alone, and `build` says where the heap is:
+`"link.heap"` names a region of `"memory"`, and `"capabilities.heap"` says how much of it the heap takes. The RAM of
+the variables then keeps them and the stack alone, and `build` says where the heap is.
+
+**A heap in several RAMs.** `"link.heap"` can also list several regions of `"memory"`:
+
+- the heap starts in the first: a RAM of its own, or the data region (between the variables and the stack, as without
+  `"link.heap"`);
+- it takes each of the others whole;
+- `"capabilities.heap"` is its bytes in all of them, so the first has what the others leave of it.
+
+The collector keeps its marks in the first region. A block never spans two regions, so an object is never bigger than
+the biggest one; a new object goes into the smallest free block that holds it, whichever region that is. Finding the
+region of an address is a compare or two, so collections take no longer: on the ESP32-S3 in chipsim, a collection of
+8000 live objects took 28.7 ms in its three regions (309 KB), 30.4 ms in its one region of 256 KB before. A target
+whose heap is in one region builds exactly as before. The chips that use it:
+
+- STM32H743 (`weact-h743`): the AXI SRAM's 512 KB, then SRAM1-SRAM3 (288 KB, whose clocks the runtime turns on) and
+  SRAM4 (64 KB): 864 KB.
+- ESP32-S3 (`esp32s3-devkitc`): 256 KB between the variables and the stack, then the ROM's boot stacks (21 KB, free
+  once the program runs) and the first half of SRAM2 (32 KB; the other half is the data cache's): 309 KB.
+- ESP32-CAM (`esp32-cam`): the 4 MB of PSRAM, then SRAM1 (128 KB of internal RAM, faster than the PSRAM): 4224 KB.
+
+`build` gives each region:
 
 ```
-iram 12.5 KB of 128 KB (9.8%), dram 2.3 KB of 192 KB (stack 16 KB reserved), heap 4096 KB in psram (4096 KB)
+flash 16.8 KB of 2048 KB (0.8%), dtcm 1.2 KB of 128 KB (stack 16 KB reserved), heap 512 KB in axisram (512 KB) + 288 KB in sram123 + 64 KB in sram4: 864 KB in all
+iram 13.4 KB of 389.8 KB (3.4%), dram 15.8 KB + heap 256 KB of 389.8 KB (stack 16 KB reserved), heap 256 KB in dram + 21 KB in romstack + 32 KB in sram2: 309 KB in all
 ```
+
+**The ESP chips' heaps take the RAM their ROMs leave.** The ROM of an ESP chip uses some of the SRAM while it boots (its
+stack and data). Once it has jumped to the program, ChipSharp's heap takes what nothing needs any more:
+
+- the ESP32: all of SRAM1 (128 KB): its DRAM is now 320 KB, the heap 256 KB (it was 128 KB);
+- the ESP32-S3: the ROM's boot stacks (21 KB) and half of SRAM2 (32 KB), as regions of their own;
+- the ESP32-C3 and C6: the ROM's stack and start-up memory (10 KB and 11 KB) after their SRAM: 266 KB and 331 KB of
+  heap (256 KB and 320 KB before).
+
+What the image loads stays where it was, clear of the ROM's memory while it boots. The ROM's data that its functions use
+while a program runs stays out of the heap on the S3, C3 and C6, and so does the ESP32's for its SPI flash functions
+(in SRAM2), for a runtime that calls them. The ESP32's UART, delay and interrupt functions keep theirs at the start of
+SRAM1 (0x3FFE0000-0x3FFE0440), which is now heap: ChipSharp calls none of them. The ESP32-C5 keeps its heap: its
+interpreter firmware is built from the same chip file and stays as it is.
 
 **What things take on the Pico:** a string literal 8 bytes and 1 byte per char (in flash); an object its header (4
 bytes) and its fields, rounded up to 8 (a list node with an `int` and a reference: 16 bytes); a boxed `int` 8 bytes, a

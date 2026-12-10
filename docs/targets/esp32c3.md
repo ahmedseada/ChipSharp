@@ -3,8 +3,8 @@
 The ESP32-C3 is Espressif's ESP32-C3 (`esp32c3-supermini`, the ESP32-C3 SuperMini). **It has not yet been tried on a
 real board**: the board is on order, and everything below has run only in ChipSharp's simulator and in Espressif's QEMU.
 The chip has one RISC-V core, RV32IMC with Zicsr and Zifencei: no atomics (no A) and no float hardware. It runs at the
-40 MHz crystal and has 4 MB of flash and 400 KB of SRAM, of which the program has 369.8 KB (SRAM1 below the ROM's stack,
-the instruction cache's 16 KB apart): a heap of 256 KB. It is built through the `llvm` code generator, as the ESP32-C6
+40 MHz crystal and has 4 MB of flash and 400 KB of SRAM, of which the program has 379.8 KB (SRAM1 below the ROM's data
+its functions use, the instruction cache's 16 KB apart): a heap of 266 KB. It is built through the `llvm` code generator, as the ESP32-C6
 is: `riscv32-unknown-elf` with the ilp32 ABI, clang with `-march=rv32imc_zicsr_zifencei`, ld.lld. Its SRAM is one memory
 on two buses, as the ESP32-S3's is: the code runs from its instruction-bus addresses (`0x40380000` on) and the constants,
 variables, heap and stack are at its data-bus addresses after the code's bytes (`0x3fc80000` on, 0x700000 lower). The
@@ -22,7 +22,7 @@ chipsim esp32c3 chipsharp-output\esp32c3-supermini\Esp32c3Blink.rom.bin --ms 160
 ```
 
 ```
-iram 1.7 KB of 369.8 KB (0.5%), dram 2.4 KB of 369.8 KB (stack 16 KB reserved)
+iram 1.7 KB of 369.8 KB (0.5%), dram 2.4 KB of 379.8 KB (stack 16 KB reserved)
 ```
 
 ## What the chip has
@@ -31,8 +31,8 @@ iram 1.7 KB of 369.8 KB (0.5%), dram 2.4 KB of 369.8 KB (stack 16 KB reserved)
 |---|---|
 | The program's core | RV32IMC, Zicsr, Zifencei, machine mode only; no A, no FPU |
 | CPU clock | 40 MHz, the crystal, undivided: the start-up puts it there whoever started the program. The build refuses any other `clockHz` (the PLL's 80 and 160 MHz are not done yet) |
-| Memory for the program | SRAM1, `0x40380000`-`0x403dc710` as instructions and `0x3fc80000`-`0x3fcdc710` as data, the same 369.8 KB: the code, then the constants, variables, heap and stack. The ROM keeps its stack and data above that while it boots |
-| Heap, stack | 256 KB of heap, 16 KB of stack |
+| Memory for the program | SRAM1, `0x40380000`-`0x403dc710` as instructions and `0x3fc80000`-`0x3fcdef10` as data (379.8 KB): the code, then the constants, variables, heap and stack. What the image loads stays below `0x3fcdc710`, where the ROM keeps its stack while it boots; the ROM's stack and the memory its start-up alone uses (10 KB) are the heap's and the stack's once it has jumped to the program. The ROM's data its functions use (`0x3fcdf060` on) stays out |
+| Heap, stack | 266 KB of heap (256 KB before the ROM's stack joined it), 16 KB of stack |
 | Flash, the image | 4 MB. `Name.rom.bin` is an ESP image (chip id 5) that `chipsharp flash` writes at `0x0`, where the ROM loads it. `Name.bin` is the same program as an ESP-IDF app, for `0x10000` behind ESP-IDF's bootloader (Wokwi) |
 | USB, the console | One USB-C port, the chip's own USB Serial/JTAG (GPIO 18 D-, GPIO 19 D+, `303A:1001`). There is no USB-to-UART bridge. The console is on that port, so the baud rate does not matter; a board file of one's own can put it on UART0 (`"consolePort": "uart0"`, below) |
 | Time | SYSTIMER, 16 ticks a microsecond |
@@ -207,8 +207,8 @@ What the ESP32-C3 does not do, and what has not been tried on a board. A limit a
 | **Not yet tried on a real board** | Everything here has run only in chipsim and in Espressif's QEMU: the boot at `0x0`, the watchdog stop, INTC without `mie`, the USB console, the pins, the buses, the ADC and PWM |
 | Wokwi | No SuperMini part. The examples' circuits on `board-esp32-c3-devkitm-1` have not been tried |
 | The clock | 40 MHz only: the PLL's 80 and 160 MHz are refused until ESP-IDF's switch to them is done and tried |
-| The heap | 256 KB. A program that makes no object gets none |
-| SRAM | The program runs from SRAM1: up to 369.8 KB with the stack, less the heap when there is one. Behind ESP-IDF's bootloader, the program must load below `0x403ce710` (`0x3fcce710` on the data bus), or the build fails |
+| The heap | 266 KB. A program that makes no object gets none |
+| SRAM | The program runs from SRAM1: up to 379.8 KB with the stack, less the heap when there is one; what it loads (code, constants, the starting values of its variables) stays below `0x3fcdc710`, or the build fails. Behind ESP-IDF's bootloader, the program must load below `0x403ce710` (`0x3fcce710` on the data bus), or the build fails |
 | Pins | GPIO 18 and 19 (USB) and 11-17 (the flash's, not on the board) are refused |
 | ADC2 | GPIO 5's channel is not read: ESP-IDF refuses ADC2 on the C3 |
 | The ADC's calibration | Not done: a reading's scale may be some percent off the nominal |

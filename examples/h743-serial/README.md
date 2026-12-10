@@ -1,6 +1,6 @@
 # h743-serial
 
-A command prompt on the WeAct H743's console: `on`, `off`, `blink 200` (the LED blinks from the timer event while the prompt waits) and `status`; anything else is answered with what was typed. The lines are strings and the commands a `Dictionary` of methods, in the heap (the AXI SRAM's 512 KB).
+A command prompt on the WeAct H743's console: `on`, `off`, `blink 200` (the LED blinks from the timer event while the prompt waits) and `status`; anything else is answered with what was typed. The lines are strings and the commands a `Dictionary` of methods, in the heap (864 KB: the AXI SRAM, SRAM1-SRAM3 and SRAM4).
 
 ## Wiring
 
@@ -16,7 +16,7 @@ chipsharp build bin\Release\net10.0\H743Serial.dll -t weact-h743
 chipsharp flash bin\Release\net10.0\H743Serial.dll -t weact-h743
 ```
 
-`build` writes `chipsharp-output\weact-h743\H743Serial.elf` and says what it takes: **25.1 KB** of the 2 MB of flash and **1.2 KB** of the DTCM's 128 KB, besides the heap's 512 KB in the AXI SRAM. `flash` writes the .elf with probe-rs through an ST-LINK V2 (a clone will do) on the board's SWD header (`3V3`, `SWDIO` to the ST-LINK's SWDIO, `SWCLK` to its SWCLK, `GND`), checks it, and resets the chip, which runs the program; [the WeAct H743's page](../../docs/targets/h743.md) says how to set the ST-LINK up, and how to use the chip's own USB DFU instead (hold BOOT0, plug the USB-C port in).
+`build` writes `chipsharp-output\weact-h743\H743Serial.elf` and says what it takes: **25.1 KB** of the 2 MB of flash and **1.2 KB** of the DTCM's 128 KB, besides the heap's 864 KB in the AXI SRAM, SRAM1-SRAM3 and SRAM4. `flash` writes the .elf with probe-rs through an ST-LINK V2 (a clone will do) on the board's SWD header (`3V3`, `SWDIO` to the ST-LINK's SWDIO, `SWCLK` to its SWCLK, `GND`), checks it, and resets the chip, which runs the program; [the WeAct H743's page](../../docs/targets/h743.md) says how to set the ST-LINK up, and how to use the chip's own USB DFU instead (hold BOOT0, plug the USB-C port in).
 
 ## In Renode
 

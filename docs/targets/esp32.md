@@ -37,11 +37,21 @@ comes (freestanding C on the registers of Espressif's SVD, every fact with its s
 - **The console** on UART0 (GPIO 1 TX, GPIO 3 RX), the DevKitC's USB port, at 115200 baud, both ways: writes through the
   FIFO's AHB address (errata CPU-3.3), reads with the interrupts masked (CPU-3.21, UART-3.17), `Console.Read` asleep
   until UART0's interrupt (RXFIFO_FULL or the line's timeout); .NET's messages for a failure, then the failure stop.
-- **The heap**: 128 KB of DRAM's 192 KB (16 KB of stack, 48 KB for the constants and variables, of which the corpus
-  needs 14 KB at most; the code is in IRAM's 128 KB), the shared allocator and collector. On a board whose heap is in
-  its PSRAM (the [ESP32-CAM](esp32-cam.md)'s 4 MB: `link.heap`), the heap is the PSRAM instead, which the runtime
-  brings up and maps through the cache before the program's first object (`esp32_psram.c`); DRAM then keeps only the
-  constants, the variables and the stack.
+- **The heap**: 256 KB of DRAM's 320 KB, the shared allocator and collector. DRAM is SRAM2 from `0x3FFB0000` (192 KB)
+  and all of SRAM1 (128 KB, `0x3FFE0000`-`0x3FFFFFFF`), one run of addresses on the data bus:
+  - the constants and variables first (48 KB, of which the corpus needs 14 KB at most), the only part the image loads,
+    so it stays clear of the ROM's data and stack in SRAM1 while the ROM boots;
+  - then the heap (256 KB; it was 128 KB before SRAM1 joined it);
+  - then the stack (16 KB) at the top of SRAM1;
+  - the code is in IRAM's 128 KB.
+
+  Once the ROM has jumped to the program, its stack and data in SRAM1 are free: ChipSharp calls none of the ROM's UART,
+  delay or interrupt functions, whose data is at `0x3FFE0000`-`0x3FFE0440`. The ROM's SPI flash functions keep theirs
+  in SRAM2's first bytes (`0x3FFAE000`), which DRAM leaves out. Left out too: SRAM0's first 64 KB (the flash caches,
+  instructions only) and the RTC memories (8 KB each). On a board whose heap is in its PSRAM (the
+  [ESP32-CAM](esp32-cam.md)'s 4 MB: `link.heap`), the heap is the PSRAM and SRAM1 instead, which the runtime brings up
+  and maps through the cache before the program's first object (`esp32_psram.c`); DRAM then keeps only the constants,
+  the variables and the stack, in SRAM2's 192 KB.
 
 Each part is only in a program that uses it (the GPIO's interrupt handler, too, through a pointer the first `Pin.Watch`
 sets, and the serial ports' through one the first `Uart.Open` sets: a program that uses no peripheral carries that
@@ -131,7 +141,7 @@ Sizes, from `chipsharp build -t esp32-devkitc` of short programs that use one pe
 | A servo (`Pwm.Output` at 50 Hz, `PulseMicroseconds`) | 8.0 KB | 1.7 KB |
 | The I2C LCD (`Lcd.Line`, `Lcd.Write` of a number) | 8.3 KB | 1.7 KB |
 | The DS1307 read, its seconds printed | 9.3 KB | 2.0 KB |
-| `esp32c5-lcd-clock`, built for the DevKitC unchanged | 28.1 KB | 4.4 KB + 128 KB heap |
+| `esp32c5-lcd-clock`, built for the DevKitC unchanged | 28.1 KB | 4.4 KB + 256 KB heap |
 
 **How it was proved.** In chipsim's `esp32`, which models the ESP32's UART1 and UART2, LEDC, I2C, SPI2 and SPI3 and SAR
 ADC and the GPIO matrix's peripheral signals (`src/ChipSharp.Simulators/Esp32`): the conformance suite's peripheral and
@@ -175,7 +185,7 @@ so three of its segments go on 2 and 12 (strapping pins pulled down at reset, wh
 | `esp32-lcd-clock` | A DS1307 and a 16x2 LCD on I2C bus 0 (SDA 21, SCL 22) show the date and the time, with `DateTime` | 28.1 KB, 4.4 KB + heap |
 | `esp32-lcd-traffic-light` | The owner's `PicoTrafficLightLcd` as it is (only the pins and the I2C bus differ): `List<Lane>`, `record struct`s, an iterator, a 16x2 LCD (I2C 0x27 on 21 and 22), a 7-segment turn countdown, a heartbeat on the timer event and a button on the pin event; the same console and LCD text as on the Pico | 22.6 KB, 6.2 KB + heap |
 
-The heap is 128 KB of DRAM beside what the table says. Each is proved in chipsim's `esp32` by its test
+The heap is 256 KB of DRAM beside what the table says. Each is proved in chipsim's `esp32` by its test
 (`tests/ChipSharp.Tests/Xtensa/Esp32ExampleTests.cs`): the pins' times, the button's presses, the console's lines and
 what is typed on it, the servo's pulse widths as measured on its pin, the LCD's text (the clock's from a running and a
 halted DS1307, and without an LCD; the traffic light's screens and lines those of the Pico's), and that the README's
