@@ -11,6 +11,17 @@
   never toggled, and takes the one that answers. Several that answer, or none, is an error that says what each port
   answered. `--port` always wins, and easypdkprog still does the writing.
 
+**ChipSharp.Hardware**
+
+- `ConsolePort` (new): the console's own port as raw bytes, every value both ways as it is (`Open`, `Write`,
+  `WriteByte`, `Read`, `ReadByte`, `Available`, `Flush`, `Connected`), on every target with a console: the UART behind
+  the board's USB bridge, the ESP32-S3's, C3's, C5's and C6's USB Serial/JTAG port, ChipSharp's USB CDC port on
+  pico-usb, rp2350-zero-usb and promicro, the PC's standard output and input. On USB the PC waits while the receive
+  buffer is full, so no byte is lost. A program that uses it owns the port: the runtime writes none of its own text
+  there (its failure messages go nowhere), and `chipsharp check` refuses Console in the same program, `ConsolePort` on
+  the PFS154 (no console) and in a build for the interpreter. Every program that does not use it is built as before,
+  byte for byte. Checked in the simulators; not yet tried on a real board (docs/hardware/console-port.md).
+
 **Chips and boards**
 
 - `esp32-cam` (new): the AI-Thinker ESP32-CAM on its ESP32-CAM-MB USB board, the ESP32 of `esp32-devkitc`. Its board

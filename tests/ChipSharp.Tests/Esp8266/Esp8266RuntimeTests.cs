@@ -67,7 +67,8 @@ public sealed class Esp8266RuntimeTests : IDisposable
             .Append("    for (unsigned int i = 0; i < sizeof used / sizeof used[0]; i++)\n    {\n")
             .Append("        count += used[i] != 0;\n    }\n\n    return count;\n}\n")
             .ToString();
-        var code = new GeneratedCode([.. RuntimeFiles(target), new GeneratedFile("contract.c", program)]);
+        // a program that calls ConsolePort's functions has the runtime's sign of it (ConsolePortRuntime)
+        var code = new GeneratedCode([.. RuntimeFiles(target), .. ConsolePortRuntime.Files, new GeneratedFile("contract.c", program)]);
 
         var elf = new ClangToolchain(new ClangToolchainOptions { OutputFolder = _scratch, ProgramName = "Contract", UseCache = false })
             .Build(code, target).Path;

@@ -58,7 +58,7 @@ public sealed partial class HardwareContractTests : IDisposable
                 (header.Name, header.Returns, header.Section, header.Guard, header.Reentrant, header.NoReturn));
             Assert.Equal(function.Parameters, header.Parameters);
         });
-        Assert.Equal(69, declared.Count);
+        Assert.Equal(75, declared.Count);
     }
 
     [Fact]
@@ -98,14 +98,14 @@ public sealed partial class HardwareContractTests : IDisposable
     [Fact]
     public void Every_runtime_function_of_the_librarys_hardware_and_clock_is_a_function_of_the_contract_and_back()
     {
-        // ChipRuntime: the buses, serial ports, analog inputs, PWM, bit streams, Wi-Fi and the console's input; Runtime:
-        // the clock
+        // ChipRuntime: the buses, serial ports, analog inputs, PWM, bit streams, Wi-Fi, the console's port and its input;
+        // Runtime: the clock
         var chip = PublicStatic(LibrarySubstitutes.ChipRuntimeType);
         var clock = PublicStatic(LibrarySubstitutes.RuntimeType)
             .Where(m => m.Name.StartsWith("Clock", StringComparison.Ordinal) || m.Name == "LocalUtcOffset");
         List<IlMethod> methods = [.. chip, .. clock];
 
-        Assert.Equal(29, chip.Count);
+        Assert.Equal(35, chip.Count);
         Assert.All(methods, method =>
         {
             var csharp = $"{method.DeclaringType.Type.FullName}.{method.Name}";
@@ -142,7 +142,7 @@ public sealed partial class HardwareContractTests : IDisposable
             [
                 "Start-up and the program", "Pins", "Open drain", "Pulses", "Delays", "Registers", "Interrupts off",
                 "The timer event", "The pin event", "The clock", "Time zones", "The console", "The console's input",
-                "Serial ports", "The I2C buses", "The SPI buses", "Analog inputs", "PWM outputs", "Bit streams",
+                "The console's port", "Serial ports", "The I2C buses", "The SPI buses", "Analog inputs", "PWM outputs", "Bit streams",
                 "Failure output and the stops",
             ],
             Sections(Targets.Load("pico")));
@@ -184,6 +184,17 @@ public sealed partial class HardwareContractTests : IDisposable
         Assert.Equal([true, false], bitstream.Select(f => f.Reentrant));
         Assert.All(chips.Where(name => !name.StartsWith("pico", StringComparison.Ordinal)),
             name => Assert.DoesNotContain("Bit streams", Sections(Targets.Load(name))));
+        // the console's port: every target with a console ("console": true, the PFS154 has none), the PC's too; the
+        // native code's only; Flush waits
+        var port = HardwareContract.For(Targets.Load("pico")).Where(f => f.Section == "The console's port").ToList();
+        Assert.Equal(["ChipSharp_Runtime_ConsolePortOpen", "ChipSharp_Runtime_ConsolePortWrite", "ChipSharp_Runtime_ConsolePortRead",
+            "ChipSharp_Runtime_ConsolePortAvailable", "ChipSharp_Runtime_ConsolePortFlush", "ChipSharp_Runtime_ConsolePortConnected"],
+            port.Select(f => f.Name));
+        Assert.All(port, f => Assert.Equal(("console", false), (f.Guard, f.Interpreter)));
+        Assert.Equal([true, true, true, true, false, true], port.Select(f => f.Reentrant));
+        Assert.All(chips.Where(name => name != "pfs154-bare").Append("host"),
+            name => Assert.Contains("The console's port", Sections(Targets.Load(name))));
+        Assert.DoesNotContain("The console's port", Sections(Targets.Load("pfs154-bare")));
     }
 
     [Theory]
@@ -491,7 +502,14 @@ public sealed partial class HardwareContractTests : IDisposable
             .Append("    for (unsigned int i = 0; i < sizeof used / sizeof used[0]; i++)\n    {\n")
             .Append("        count += used[i] != 0;\n    }\n\n    return count;\n}\n")
             .ToString();
-        var code = new GeneratedCode([.. RuntimeFiles(target), new GeneratedFile("contract.c", program)]);
+        // a program that calls ConsolePort's functions has the runtime's sign of it, which the chips compile them with
+        // (ConsolePortRuntime: without it, they are left out)
+        var code = new GeneratedCode(
+        [
+            .. RuntimeFiles(target),
+            .. HardwareContract.Has(target, "console") ? ConsolePortRuntime.Files : Array.Empty<GeneratedFile>(),
+            new GeneratedFile("contract.c", program),
+        ]);
         return toolchain.Build(code, target).Path;
     }
 

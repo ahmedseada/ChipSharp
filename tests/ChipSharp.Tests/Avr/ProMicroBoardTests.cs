@@ -293,6 +293,7 @@ public sealed class ProMicroBoardTests : IDisposable
         var code = new GeneratedCode(
         [
             .. runtime.Startup(board).Files, .. runtime.InterruptEntry(board).Files, .. runtime.Atomics(board).Files,
+            .. ConsolePortRuntime.Files, // a program that calls ConsolePort has the runtime's sign of it
             new GeneratedFile("contract.c", program),
         ]);
 
