@@ -50,7 +50,11 @@ public sealed partial class Esp32CamTests(ITestOutputHelper output) : IDisposabl
             .Append(new("psram", new MemoryRegion(0x3F80_0000, 0x40_0000))).Append(new("sram1", new MemoryRegion(0x3FFE_0000, 0x2_0000)))
             .ToHashSet(), board.Memory.ToHashSet());
         Assert.Equal(chip.Capabilities.Where(c => c.Key != "heap").ToHashSet(), board.Capabilities.Where(c => c.Key != "heap").ToHashSet());
-        Assert.Equal(chip.Settings["esptool"]!.ToJsonString(), board.Settings["esptool"]!.ToJsonString());
+        Assert.All(new[] { "esptool.chip", "esptool.offset", "esptool.baud" }, key => Assert.Equal(chip.Setting(key), board.Setting(key)));
+
+        // but its buttons and port, the MB's IO0 and the ESP32-CAM's RST, the MB's CH340 (chipsharp flash's messages)
+        Assert.Equal(("IO0", "RST", "micro-USB"),
+            (board.Setting("esptool.buttons.boot"), board.Setting("esptool.buttons.reset"), board.Setting("esptool.connector")));
     }
 
     [Fact]

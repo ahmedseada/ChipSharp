@@ -191,8 +191,9 @@ on a real board.**
 - **The LED.** It is wired from 3V3 to GPIO 23: `Pin.Write(23, false)` lights it, `true` puts it out. `Pin.Toggle`
   blinks it either way.
 - **Flashing.** `chipsharp flash Name.dll -t esp32c5-mini` writes `Name.rom.bin` at `0x2000` through the USB-C port.
-  If esptool cannot connect, hold **BOOT**, press and release **RST**, release **BOOT**, and flash again. When no port
-  is found, the message names the DevKitC's two ports: the Mini has only the one.
+  If esptool cannot connect, hold **BOOT**, press and release **RST**, release **BOOT**, and flash again. The messages
+  name the Mini's own buttons and its one USB-C port, and only the chip's USB Serial/JTAG is taken as the board's port
+  (a USB-to-UART bridge is another board's).
 - **The examples.** The ESP32-C5 examples below build for `-t esp32c5-mini` as they are, and run in chipsim as on the
   DevKitC. In `esp32c5-lcd-traffic-light` the heartbeat on GPIO 23 is the Mini's own LED (lit when low). To blink the
   Mini's LED instead of one on GPIO 4, set `Led` to 23 in `esp32c5-blink`. `esp32c5-classes` has lane 2's green on

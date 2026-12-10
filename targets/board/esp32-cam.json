@@ -36,6 +36,16 @@
     "flash": ["esptool"],
     "drivers": ["CH340 USB-serial on the ESP32-CAM-MB, USB 1a86:7523: WCH's driver, which Windows Update installs"]
   },
+  // the board's USB ports and buttons, as chipsharp flash's messages name them (src/ChipSharp.Flasher.Esptool, EspBoard):
+  // the ports, the one to take first first ("usb": the chip's own USB Serial/JTAG; "bridge": a USB-to-UART bridge on
+  // UART0), the boot and reset buttons (IO0 on the MB, RST on the ESP32-CAM); what the chip's file says ("chip",
+  // "offset", "baud") stays
+  "esptool": {
+    "board": "ESP32-CAM-MB, the ESP32-CAM on it,",
+    "connector": "micro-USB",
+    "ports": [ { "kind": "bridge", "bridge": "the MB's CH340, whose driver Windows Update installs" } ],
+    "buttons": { "boot": "IO0", "reset": "RST" }
+  },
   "esp": { "flashSize": "4MB" },
   // the CPU's clock: the ESP32-S module's 40 MHz crystal, as the ROM leaves it and the runtime's start-up puts it
   // (targets/chip/esp32.json). The build takes no other value (Esp32Runtime.CheckClock)

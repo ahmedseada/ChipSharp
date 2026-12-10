@@ -52,7 +52,8 @@ Plug the ESP32-CAM into the MB, and the MB into the PC by USB.
 - esptool puts the chip into the ROM's download mode through the MB's DTR and RTS lines, and resets it when it is done:
   the program starts then.
 - If esptool cannot connect: hold the MB's **IO0** button, press and release **RST**, release **IO0**, and flash
-  again. (`flash`'s own message says **BOOT** and **EN**, the DevKitC's names for the same two buttons.)
+  again. `flash`'s own messages say so too, and name the MB's micro-USB port (the board file's `"esptool"` settings:
+  [Flashing an ESP board](index.md#flashing-an-esp-board-its-ports-and-buttons)).
 - **Without the MB**: a 3.3 V USB-serial adapter on `U0R` (GPIO 3) and `U0T` (GPIO 1), the board powered from `5V`.
   Wire `IO0` to `GND`, press **RST**, flash, then take the wire off and press **RST** again. GPIO 0 must be low at
   reset for the download mode, and nothing but the MB pulls it low by itself.
@@ -195,6 +196,5 @@ The heap in the PSRAM (`tests/ChipSharp.Tests/Xtensa/Esp32CamTests.Psram.cs`):
 | The PSRAM | The heap, all 4 MB, at 40 MHz, through the PRO CPU's cache; a program stops when it does not answer. Not 80 MHz, not an 8 MB part's upper half; chipsim has no PSRAM |
 | Pins | GPIO 0-4, 12-15 and 33 only; most are strapping pins or the slot's. GPIO 16 is on a header but is the PSRAM's |
 | Storage | The flash after the program's image (at 0x1000), to the end of its 4 MB. With the heap in the PSRAM, each of the ROM's flash calls masks the interrupts and switches the PRO CPU's cache off (a 4 KB sector's erase: 45 ms typical), as the PSRAM and the flash share the SPI lines; the program's bytes go through a buffer in internal RAM ([Storage](../hardware/storage.md)) |
-| `chipsharp flash`'s messages | Name the DevKitC's **BOOT** and **EN** buttons; on the MB they are **IO0** and **RST** |
 | The rest | The ESP32's: see [The ESP32 and ESP32-S3 limits](esp32-esp32s3.md#the-esp32-and-esp32-s3-limits) |
 | **Not yet tried on a real board** | Everything here runs in chipsim and Espressif's QEMU only: the boot from the module's flash, flashing through the MB (esptool never run against the board), the LEDs, the PSRAM |

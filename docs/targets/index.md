@@ -130,6 +130,38 @@ pins:
   strapping pins and the microSD slot's 2, 4 and 12-15), `esp32c3-supermini` (2, 8 and 9) and `esp32c6-supermini` (4,
   5, 8, 9 and 15).
 
+## Flashing an ESP board: its ports and buttons
+
+`chipsharp flash` finds an ESP board's serial port by its USB ids, and its messages say what to plug in and how to
+start the ROM's download mode by hand. Each board file names its own in its `"esptool"` settings, beside the chip's
+`"chip"`, `"offset"` and `"baud"`:
+
+```json
+"esptool": {
+  "board": "ESP32-S3 N16R8 board",
+  "connector": "USB-C",
+  "ports": [
+    { "kind": "usb", "label": "USB" },
+    { "kind": "bridge", "label": "COM", "bridge": "WCH's CH343P, whose driver Windows Update installs" }
+  ],
+  "buttons": { "boot": "BOOT", "reset": "RST" }
+}
+```
+
+- `"ports"`: the board's USB ports, the one to take first first. `"usb"` is the chip's own USB Serial/JTAG, `"bridge"`
+  a USB-to-UART bridge on UART0 (`"bridge"` says which, and its driver). `"label"` is what the board prints by the port;
+  each needs one when there are several. A port of another kind is not the board's.
+- `"board"` (else `"boardName"`) and `"connector"` go into what to plug in: `Plug the ESP32-S3 N16R8 board in by USB:
+  either USB-C port works, the one marked "USB" (...) or the one marked "COM" (...)`.
+- `"buttons"`: the boot and reset buttons, as the board prints them. When esptool cannot connect: `hold the IO0 button,
+  press and release RST, then release IO0` (the ESP32-CAM-MB's). A board without a boot button says `"boot": null`:
+  then `wire GPIO 0 (D3) to GND, press and release RST, then take the wire off` (the D1 Mini's, the label from its
+  `"pinNames"`).
+- `chipsharp run` finds the console's port the same way.
+
+What a file leaves out is the chip's devkit's: the ESP32-DevKitC's, the ESP32-S3-DevKitC-1's, the ESP32-C5-DevKitC-1's,
+the C3 and C6 SuperMinis', the D1 Mini's. Every shipped ESP board but the two DevKitC-1s names its own.
+
 ## Status by chip
 
 One row per chip: its boards (the targets), the backend and engine, the heap, what runs and how far it has been tried.

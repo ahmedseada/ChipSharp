@@ -15,6 +15,15 @@
   "image": "esp",
   "flasher": "esptool",
   "tools": { "flash": ["esptool"] },  // chipsharp setup: no driver (the chip's USB Serial/JTAG is Windows' own)
+  // the board's USB ports and buttons, as chipsharp flash's messages name them (src/ChipSharp.Flasher.Esptool, EspBoard):
+  // the ports, the one to take first first ("usb": the chip's own USB Serial/JTAG; "bridge": a USB-to-UART bridge on
+  // UART0), the boot and reset buttons; what the chip's file says ("chip", "offset", "baud") stays
+  "esptool": {
+    "board": "ESP32-C3 SuperMini",
+    "connector": "USB-C",
+    "ports": [ { "kind": "usb" } ],
+    "buttons": { "boot": "BOOT", "reset": "RST" }
+  },
   "esp": { "flashSize": "4MB" },
   // the CPU's clock: the 40 MHz crystal (the only one the C3 takes: soc_caps.h SOC_XTAL_SUPPORT_40M), which the runtime
   // puts it on, undivided, whoever started it. The build takes no other value: the PLL's 80 and 160 MHz are refused until

@@ -23,6 +23,18 @@
       "CH343P USB-UART bridge (the port marked COM), USB 1a86:55d3: WCH's driver, which Windows Update installs"
     ]
   },
+  // the board's USB ports and buttons, as chipsharp flash's messages name them (src/ChipSharp.Flasher.Esptool, EspBoard):
+  // the ports, the one to take first first ("usb": the chip's own USB Serial/JTAG; "bridge": a USB-to-UART bridge on
+  // UART0), the boot and reset buttons; what the chip's file says ("chip", "offset", "baud") stays
+  "esptool": {
+    "board": "ESP32-S3 N16R8 board",
+    "connector": "USB-C",
+    "ports": [
+      { "kind": "usb", "label": "USB" },
+      { "kind": "bridge", "label": "COM", "bridge": "WCH's CH343P, whose driver Windows Update installs" }
+    ],
+    "buttons": { "boot": "BOOT", "reset": "RST" }
+  },
   // the module's flash: 16 MB, the size both images' header says (ESP-IDF's bootloader gives it to the ROM's flash
   // driver; the ROM alone keeps its default of 2 MB, as Espressif's QEMU shows running the chip's ROM). The program runs
   // from SRAM, where the ROM loads it, so the size changes nothing a program does today; code that writes the flash

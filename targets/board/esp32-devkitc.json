@@ -19,6 +19,14 @@
       "CH9102 USB-UART bridge of later boards, USB 1a86:55d4: WCH's driver, which Windows Update installs",
       "CH340 USB-UART bridge of DevKit V1-type clones, USB 1a86:7523: WCH's driver, which Windows Update installs"]
   },
+  // the board's USB ports and buttons, as chipsharp flash's messages name them (src/ChipSharp.Flasher.Esptool, EspBoard):
+  // the ports, the one to take first first ("usb": the chip's own USB Serial/JTAG; "bridge": a USB-to-UART bridge on
+  // UART0), the boot and reset buttons; what the chip's file says ("chip", "offset", "baud") stays
+  "esptool": {
+    "board": "ESP32-DevKitC (or DevKit V1-type board)",
+    "ports": [ { "kind": "bridge", "bridge": "Silicon Labs' CP2102N, or WCH's CH340 or CH9102 on other boards, each with its driver" } ],
+    "buttons": { "boot": "BOOT", "reset": "EN" }
+  },
   "esp": { "flashSize": "4MB" },
   // the CPU's clock: the crystal's 40 MHz, as the ROM leaves it after a power-on reset and the runtime's start-up puts it
   // (behind ESP-IDF's bootloader too, which leaves it on the PLL at 80 MHz: targets/chip/esp32.json). The build takes no

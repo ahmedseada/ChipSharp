@@ -109,11 +109,15 @@ public sealed partial class Esp32s3N16r8Tests(ITestOutputHelper output) : IDispo
         Assert.Equal("48", board.Pins["RGB_LED"]);
 
         // the DevKitC-1's pins (GPIO 26-37 the flash's and the PSRAM's, 19-20 USB, 43-44 UART0: none a program's), buses,
-        // capabilities but the heap, and esptool's settings
-        foreach (var key in new[] { "pinFunctions", "i2c", "spi", "esptool" })
+        // capabilities but the heap, and esptool's settings; but its own USB-C ports, "USB" and "COM", for flash's messages
+        foreach (var key in new[] { "pinFunctions", "i2c", "spi" })
         {
             Assert.Equal(devkitc.Settings[key]!.ToJsonString(), board.Settings[key]!.ToJsonString());
         }
+
+        Assert.All(new[] { "esptool.chip", "esptool.offset", "esptool.baud" }, key => Assert.Equal(devkitc.Setting(key), board.Setting(key)));
+        Assert.Equal(("USB-C", "USB", "COM"), (board.Setting("esptool.connector"), board.Settings["esptool"]!["ports"]![0]!["label"]!
+            .GetValue<string>(), board.Settings["esptool"]!["ports"]![1]!["label"]!.GetValue<string>()));
 
         Assert.Equal(devkitc.Capabilities.Where(c => c.Key != "heap").ToHashSet(), board.Capabilities.Where(c => c.Key != "heap").ToHashSet());
 

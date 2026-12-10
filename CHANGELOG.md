@@ -100,6 +100,15 @@
   `GPIO 26`, not `pin 26 (camera SIOD)`. A board that inherits the file keeps its uses and takes one back with `null`.
   A function with no pin at all on the board now says `No pin of the target can be a DAC output.` (was `It has none.`).
   No image changes (docs/targets/index.md, "A board's pins").
+- `chipsharp flash` names each ESP board's own ports and buttons (new board-file keys in `"esptool"`: `"ports"`,
+  `"buttons"`, `"board"`, `"connector"`). The port it takes is one of the board's kinds (the C5 Mini's, C3's and C6's
+  SuperMinis' chip USB only; the ESP32-CAM's MB's CH340; the N16R8's USB, then COM), what to plug in names its ports
+  (`Plug the ESP32-S3 N16R8 board in by USB: either USB-C port works, the one marked "USB" (...) or the one marked
+  "COM" (...)`), and when esptool cannot connect it names its buttons: `hold the IO0 button, press and release RST,
+  then release IO0` on the ESP32-CAM (was BOOT and EN), BOOT and RST on the SuperMinis, the C5 Mini and the N16R8,
+  BOOT and EN on the ESP32 boards, and on the D1 Mini, which has no boot button, `wire GPIO 0 (D3) to GND, press and
+  release RST, then take the wire off`. A file that names none keeps its chip's devkit's. `chipsharp run` finds the
+  console's port by the board's ports too. No image changes (docs/targets/index.md, "Flashing an ESP board").
 - `"pinWarnings"` (new board-file key): the pins a program may use, but with a caveat, an object of texts by pin
   number as `"pinUses"` is. Where a program gives such a pin to `ChipSharp.Hardware` as a constant, `chipsharp check`
   and `chipsharp build` print a warning on standard error, one line a pin with its places, after the notes: `warning:
