@@ -145,6 +145,19 @@
   garbage collected, booted by the ROM from 16 MB of flash and behind two ESP-IDF bootloaders, and the fatal errors
   without PSRAM and with 4 MB. `esp32s3-devkitc` and every other board build to the same bytes as before. Not yet
   tried on a real board (docs/targets/esp32-esp32s3.md, "The ESP32-S3 N16R8").
+- `pico-plus2` (new): the Pimoroni Pico Plus 2, an RP2350B with 16 MB of flash and 8 MB of PSRAM (an APS6404L) on the
+  QMI's chip select 1 (GPIO 47), from Pimoroni's schematic and pico-sdk's board header. Its heap is the PSRAM and 480 KB
+  of SRAM, 8672 KB in all; the static fields and the stack keep the last 40 KB of SRAM. A program that makes objects
+  brings the PSRAM up before its first one (`rp2350_psram.c`, from RAM: the PSRAM reset, its ID, QPI; window 1 at
+  0x11000000, cached, reading 0xEB and writing 0x38 on four lines at 75 MHz, CS1 low at most 7.25 us and high at least
+  20 ns; writes allowed); a program without objects never touches it. When the PSRAM does not answer, is smaller than
+  the heap or does not keep what is written, the program stops with a fatal error that says so. `Storage` cleans the
+  XIP cache and keeps window 1 around each flash write on this board. No new key: the board file sets `memory.psram`,
+  `link.heap` and `capabilities.heap`, as the ESP32-CAM does. The runtime's pins stay GPIO 0-29: `chipsharp check`
+  refuses the B's GPIO 30-47 (`pin 47 (PSRAM CS)`) and the analog inputs, which are GPIO 40-47 on the B. Checked in
+  rp2350js with a PSRAM model that answers only a right bring-up (`run.mjs --psram`, `--no-psram`): 1 MB of arrays kept
+  and 8 MB of garbage collected, Storage from and into arrays in the PSRAM, the fatal error without one. The RP2350-Zero's
+  and the Pico's programs build to the same bytes as before. Not yet tried on a real board (docs/targets/pico-plus2.md).
 
 **ChipSharp.Hardware**
 

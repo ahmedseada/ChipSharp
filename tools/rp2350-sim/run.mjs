@@ -22,6 +22,7 @@
 //                                              [--usb-send <text>[@<ms>ms]]... [--usb-file <file>] [--usb-open <ms>]
 //                                              [--usb-port <baud>:<on|off>@<ms>ms]... [--usb-touch <ms>] [--no-usb-host]
 //                                              [--flash-file <file to keep the flash in>]
+//                                              [--psram | --no-psram]
 //
 // The options are tools/rp2040-sim/run.mjs's (it says what each does), and so are the devices on the buses
 // (tools/rp2040-sim/devices/catalog.mjs, which this script imports as it is) and on the pins
@@ -43,7 +44,13 @@
 //                                                "USB error: ..." for what it finds wrong (exit code 3)
 //     [  403.068 ms] reboot: rom_reboot(...)     the program called the bootrom's reboot (the 1200-baud touch's), which
 //                                                the run stops at: the chip would restart in BOOTSEL as the drive RP2350
+//     [    0.300 ms] PSRAM: QPI, window 1 ...    the PSRAM on CS1 (--psram, a board like the Pico Plus 2): its window's
+//                                                settings at the first access, which psram.mjs checks
 //     [ 1000.000 ms] stopped: <why>              the last line
+//
+// --psram: the board's 8 MB PSRAM on the QMI's chip select 1 (GPIO47), checked (psram.mjs): its window answers only once
+// the program has brought it up as the APS6404L needs, and a flash write must keep it (the run stops, saying what is
+// wrong, exit code 3). --no-psram: nothing on chip select 1. Without either, rp2350js's own PSRAM, unchecked.
 //
 // Booting: unlike rp2040-sim, which does the RP2040's boot ROM's part itself, rp2350js runs Raspberry Pi's RP2350 A2
 // bootrom: it scans the first 4 KB of flash for the IMAGE_DEF and enters the image through its vector table, as the
@@ -77,6 +84,7 @@ import { busUsage, I2cBus, makeI2cDevices, makeSpiDevices, parseI2cOption, parse
 import { parsePinOption, PIN_USAGE, Ws2812PinChain } from '../rp2040-sim/devices/ws2812-pin.mjs';
 import { parseLoopOption, parseWaveOption, startWaves, WAVE_USAGE } from '../rp2040-sim/devices/pin-waves.mjs';
 import { parseUsbOption, UsbHost, USB_OPTIONS, USB_USAGE, usbOptions } from '../rp2040-sim/usb-host.mjs';
+import { PSRAM_USAGE, QmiPsram } from './psram.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const bundle = join(here, 'dist', 'rp2350js.mjs');
@@ -112,7 +120,7 @@ function usage(message) {
   console.error('Usage: node run.mjs <image.uf2> [--ms <simulated milliseconds>] [--uart0 <output file>] ' +
     `[--input <pin>=<high|low>[@<milliseconds>ms]]... ${busUsage(BUSES)} ${PIN_USAGE} ${WAVE_USAGE} ` +
     '[--send <uart>=<text>[@<milliseconds>ms]]... [--adc <pin|temp>=<volts>V|<celsius>C|<reading>[@<milliseconds>ms]]... ' +
-    `${USB_USAGE} [--flash-file <file>]`);
+    `${USB_USAGE} [--flash-file <file>] ${PSRAM_USAGE}`);
   process.exit(2);
 }
 
@@ -161,7 +169,7 @@ const ADC_TEMPERATURE = 4; // the RP2350A's temperature sensor: the ADC's input 
 function parseArguments(args) {
   const options = {
     image: null, ms: 1000, uart0: null, flashFile: null, inputs: [], buses: [], sends: [], adc: [], pins: [], waves: [], loops: [],
-    usb: usbOptions(),
+    usb: usbOptions(), psram: null,
   };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
@@ -184,6 +192,9 @@ function parseArguments(args) {
     } else if (arg === '--flash-file') {
       // the flash kept in a file, as rp2040-sim's: read before the image is loaded over it, written after the run
       options.flashFile = value();
+    } else if (arg === '--psram' || arg === '--no-psram') {
+      // the PSRAM on chip select 1, checked (psram.mjs), or nothing there
+      options.psram = arg === '--psram';
     } else if (arg === '--input') {
       const text = value();
       const match = /^(\d+)=(high|low)(?:@(\d+(?:\.\d+)?)ms)?$/.exec(text);
@@ -655,6 +666,9 @@ const blocks = loadUf2(options.image, mcu.flash);
 installAnswers(mcu);
 fixSystemRegisters(mcu);
 stepPiosByTheCycle(mcu);
+if (options.psram !== null) {
+  new QmiPsram(mcu, options.psram, (text) => console.log(`${milliseconds(mcu.clock.nanos)} ${text}`)).install();
+}
 mcu.reset(); // the bootrom runs from here, and finds the image in flash
 
 console.log(`booting ${options.image} (${blocks} UF2 blocks), running ${options.ms} ms of simulated time`);
