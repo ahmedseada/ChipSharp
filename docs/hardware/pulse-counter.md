@@ -34,9 +34,12 @@ capabilities, and lists the pins in `"pinFunctions"."pulseCounter"`:
 | Chip (boards) | Counter | Pins | Highest rate | `Measure`'s window | `Gate` |
 |---|---|---|---|---|---|
 | ESP32 (`esp32-devkitc`, `esp32-cam`) | PCNT, 8 units of 16 bits | any input (GPIO 0-19, 21-23, 25-27, 32-39), through the GPIO matrix | about 10 MHz (20 MHz in theory) | CCOUNT, the CPU's cycles (25 ns) | polls a second unit that counts falling edges, interrupts masked |
+| ESP32-S3 (`esp32s3-devkitc`), ESP32-C6 (`esp32c6-supermini`) | PCNT, 4 units of 16 bits | any GPIO, through the GPIO matrix | about 10 MHz (20 MHz in theory) | SYSTIMER, 16 MHz | as the ESP32's, the time looked at between edges only |
 | RP2040 (`pico`, `pico-w`, `pico-usb`) | PIO1's 4 state machines, 32 bits | GPIO 0-29 | about 30 MHz in theory (each half 2 cycles of 125 MHz) | TIMER, 1 MHz | in hardware: a PIO program on a free state machine |
 | RP2350 (`rp2350-zero`, `rp2350-zero-usb`) | PIO2's 4 state machines, 32 bits | GPIO 0-29 | about 37 MHz in theory (2 cycles of 150 MHz) | TIMER0, 1 MHz | in hardware: a PIO program on a free state machine |
 
+The ESP32-C3 has no pulse counter (no PCNT). The ESP32-C5 has one (4 units, up to half its APB clock: 24 MHz at its
+48 MHz) with its registers laid out another way, which ChipSharp does not drive yet: both say `"pulseCounter": false`.
 On every other target `chipsharp check` refuses the class:
 
 ```
@@ -69,16 +72,37 @@ a program can count, the input-only GPIO 34-39 too.
   interrupts masked. It sets the output at the first falling edge it sees and clears it once `periods` more are counted.
   A counter never misses an edge, whatever the loop's speed. The cost of polling is the time from a falling edge to the
   output's change: in chipsim, 190 to 440 ns. A Padauk chip's calibration loop samples the line 5 of its cycles after
-  the falling edge, so the gate keeps step with a part at 2 MHz (2.5 us, by far) and at 8 MHz (625 ns). Because of the
-  second unit, `Gate` stops the program when all 8 units count pins: 7 pins at most may count while it runs.
+  the falling edge, so in chipsim the gate keeps step with a part at 2 MHz (2.5 us, by far) and at 8 MHz (625 ns). A
+  real chip's bus timing may differ from chipsim's (a peripheral read 4 cycles more): 8 MHz is the case to watch
+  first on a board. Because of the second unit, `Gate` stops the program when all 8 units count pins: 7 pins at most
+  may count while it runs.
 - **What it costs**: a blink that also opens a pin, measures, gates, reads, clears and closes it is 7.5 KB of IRAM and
   1.6 KB of DRAM (the blink alone: 3.9 KB and 568 bytes); much of it is the runtime's failure output, which the
-  messages bring with them. A program that never uses `PulseCounter` is byte for byte as it was. The code is compiled in the PWM file's object, not one of its own: an ESP
-  image carries the SHA-256 of the whole ELF file, and an object more adds its file's name to the ELF's symbols.
+  messages bring with them. A program that never uses `PulseCounter` is byte for byte as it was. The code is compiled
+  in the PWM file's object, not one of its own: an ESP image carries the SHA-256 of the whole ELF file, and an object
+  more adds its file's name to the ELF's symbols.
 - **Mistakes** stop the program with a message: a pin the chip does not have (`GPIO 20 cannot be a pulse counter's
   input: the ESP32's are GPIO 0-19, 21-23, 25-27 and 32-39.`), a ninth pin, a use before `Open` (`GPIO 16 does not
   count: call PulseCounter.Open(16) first.`), a `Measure` time, `Gate` periods or timeout at or below 0, and a `Gate`
   output that cannot drive (GPIO 34-39) or is the counted pin.
+
+## The ESP32-S3 and the ESP32-C6
+
+Their PCNT is one design, register for register, and so is the code (`espressif_pulse_counter.h`, in the Espressif
+layer): the ESP32's with 4 units (the S3's TRM chapter 38, the C6's chapter 31). Each chip's header gives its data: the
+units' GPIO matrix signals (the S3's from 33, the C6's from 101) and the clock (the S3's SYSTEM register, the C6's PCR).
+
+- **Rate**: the TRMs give 40 MHz at an APB of 80 MHz (the S3) and half the APB clock (the C6). ChipSharp runs both on
+  the crystal's 40 MHz: 20 MHz in theory, about 10 MHz with each half at least two cycles long.
+- **32 bits from 16**, as on the ESP32: **call `PulseCounter` for the pin at least once every 32767 edges**.
+- **`Measure`** reads the count right after a read of SYSTIMER (16 ticks a microsecond) finds each end of the window,
+  with interrupts masked: the window is exact to one read of SYSTIMER, a fraction of a microsecond.
+- **`Gate`**, as on the ESP32: a second unit counts the falling edges, polled with interrupts masked. SYSTIMER is slow to
+  read, so the gate looks at the time only after a round of 64 looks with no edge: never between a running signal's
+  edges. In chipsim both chips keep step with a Padauk part at 2, 4 and 8 MHz (40 gates at varied phases, 16 passes
+  each). `Gate` needs a free unit: 3 pins at most may count while it runs.
+- **What it costs**: compiled in the shared PWM file's object, where the chip's header has the PCNT (the S3, the C6); a
+  program that never uses `PulseCounter` is byte for byte as it was, on the C3 and the C5 too.
 
 ## The RP2040 and the RP2350
 
@@ -135,6 +159,6 @@ Not yet on a real board. In chipsim, rp2040js and rp2350js (`--wave`, `--loop`:
   a 100 kHz and a 1 MHz square wave counted and measured to the edge, `Clear`, a stopped signal; `Gate` against a part
   in a Padauk chip's calibration loop at 2 MHz and 8 MHz, 1, 16 and 160 passes each, which the part counts, and the
   timeout; and the stop when a pin is used before `Open`;
-- 40 gates at phases from 13 to 52 us apart, at part clocks of 2, 4, 6 and 8 MHz on the ESP32, 2 and 8 MHz on the
-  RP2040 and the RP2350: every one 16 passes;
+- 40 gates at phases from 13 to 52 us apart, at part clocks of 2, 4, 6 and 8 MHz on the ESP32, 2, 4 and 8 MHz on the
+  ESP32-S3 and the ESP32-C6, 2 and 8 MHz on the RP2040 and the RP2350: every one 16 passes;
 - `chipsharp check`'s refusals and pins (`tests/ChipSharp.Tests/Analysis/PulseCounterCheckTests.cs`).

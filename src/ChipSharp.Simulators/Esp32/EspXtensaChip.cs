@@ -1429,7 +1429,7 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
         Set(EspSource.Uart0, _uart.InterruptPending);
         Set(EspSource.Uart1, _uart1?.InterruptPending ?? false);
         Set(EspSource.Uart2, _uart2?.InterruptPending ?? false);
-        Set(EspSource.Pcnt, _pcnt?.InterruptPending ?? false);
+        Set(EspSource.Pcnt, (_pcnt ?? _s3?.Pcnt)?.InterruptPending ?? false);
         Set(EspSource.Tg0T0, _timg0.TimerPending(0));
         Set(EspSource.Tg0T1, _timg0.TimerPending(1));
         Set(EspSource.Tg0Wdt, _timg0.WatchdogPending);

@@ -2,6 +2,11 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using ChipSharp.Chips;
 using ChipSharp.Runtime.Esp32;
+using ChipSharp.Runtime.Esp32c3;
+using ChipSharp.Runtime.Esp32c5;
+using ChipSharp.Runtime.Esp32c6;
+using ChipSharp.Runtime.Esp32s3;
+using ChipSharp.Runtime.Espressif;
 using ChipSharp.Runtime.Rp2040;
 using ChipSharp.Runtime.Rp2350;
 using ChipSharp.Targets;
@@ -63,6 +68,55 @@ public sealed partial class PulseCounterRuntimeTests
         Assert.Equal((10ul, 12ul, 16ul, 18ul), (Value("PCNT_U0_CONF0_FILTER_EN_POS"), Value("PCNT_U0_CONF0_THR_H_LIM_EN_POS"),
             Value("PCNT_U0_CONF0_CH0_NEG_MODE_POS"), Value("PCNT_U0_CONF0_CH0_POS_MODE_POS")));
         Assert.Equal(0x400ul, Value("DPORT_PERIP_CLK_EN_PCNT_CLK_EN_MASK"));
+    }
+
+    [Fact]
+    public void The_S3_and_the_C6_compile_the_shared_pulse_counters_in_the_PWM_files_object_and_the_C3_and_the_C5_none()
+    {
+        var shared = EspressifRuntime.Source(EspressifRuntime.PulseCounterFileName).Content.ReplaceLineEndings("\n");
+        Assert.All(Functions, function => Assert.Contains("\n" + function, shared, StringComparison.Ordinal));
+        Assert.Contains($"#ifdef ESP_PCNT_UNITS\n#include \"{EspressifRuntime.PulseCounterFileName}\"\n#endif",
+            EspressifRuntime.Source(EspressifRuntime.PwmFileName).Content.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+
+        foreach (var (files, header, counts) in new[]
+        {
+            (new Esp32s3Runtime().Startup(Targets.Load("esp32s3-devkitc")).Files, Esp32s3Runtime.ChipHeaderFileName, true),
+            (new Esp32c6Runtime().Startup(Targets.Load("esp32c6-supermini")).Files, Esp32c6Runtime.ChipHeaderFileName, true),
+            (new Esp32c3Runtime().Startup(Targets.Load("esp32c3-supermini")).Files, Esp32c3Runtime.ChipHeaderFileName, false),
+            (new Esp32c5Runtime().Startup(Targets.Load("esp32c5-devkitc")).Files, Esp32c5Runtime.ChipHeaderFileName, false),
+        })
+        {
+            var chip = Assert.Single(files, f => f.FileName == header).Content;
+            Assert.Equal(counts, chip.Contains("#define ESP_PCNT_UNITS 4", StringComparison.Ordinal));
+            Assert.Equal(counts, files.Any(f => f.FileName == EspressifRuntime.PulseCounterFileName));
+            Assert.DoesNotContain(files, f => f.FileName.EndsWith("pulse_counter.c", StringComparison.Ordinal));
+        }
+    }
+
+    [Theory]
+    [InlineData("esp32s3", 0x6001_7000UL)]
+    [InlineData("esp32c6", 0x6001_2000UL)]
+    public void The_S3s_and_the_C6s_PCNT_registers_are_where_the_shared_C_counts_on_them_being(string chip, ulong pcnt)
+    {
+        var registers = File.ReadAllText(Path.Combine(Repository.Root, "src", "ChipSharp.Chips", "Generated",
+            chip + "_registers.h"));
+        ulong Value(string name) => Define(registers, name);
+
+        Assert.Equal(pcnt, Value("PCNT_U0_CONF0_ADDRESS"));
+        for (var unit = 0; unit < 4; unit++)
+        {
+            Assert.Equal(pcnt + 0xCu * (ulong)unit, Value($"PCNT_U{unit}_CONF0_ADDRESS"));
+            Assert.Equal(pcnt + 0xCu * (ulong)unit + 8, Value($"PCNT_U{unit}_CONF2_ADDRESS"));
+            Assert.Equal(Value("PCNT_U0_CNT_ADDRESS") + 4u * (ulong)unit, Value($"PCNT_U{unit}_CNT_ADDRESS"));
+            Assert.Equal(2ul * (ulong)unit, Value($"PCNT_CTRL_CNT_RST_U{unit}_POS"));
+            Assert.Equal(2ul * (ulong)unit + 1, Value($"PCNT_CTRL_CNT_PAUSE_U{unit}_POS"));
+        }
+
+        Assert.Equal((pcnt + 0x30, pcnt + 0x40, pcnt + 0x60), (Value("PCNT_U0_CNT_ADDRESS"), Value("PCNT_INT_RAW_ADDRESS"),
+            Value("PCNT_CTRL_ADDRESS")));
+        Assert.Equal(16ul, Value("PCNT_CTRL_CLK_EN_POS"));
+        Assert.Equal((12ul, 16ul, 18ul), (Value("PCNT_U0_CONF0_THR_H_LIM_EN_POS"), Value("PCNT_U0_CONF0_CH0_NEG_MODE_POS"),
+            Value("PCNT_U0_CONF0_CH0_POS_MODE_POS")));
     }
 
     [Fact]

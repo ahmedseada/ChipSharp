@@ -120,6 +120,8 @@ shares with the other Espressif chips (`src/ChipSharp.Runtime.Espressif`).
 - **The buses.** I2C0 and GP-SPI2 through the GPIO matrix, clocked from the crystal.
 - **The analog inputs and PWM.** ADC1 one-shot through APB_SARADC. PWM is the LEDC's six channels on its four timers,
   with its configuration register at the C6's `0x1F0`.
+- **The pulse counters.** The PCNT's 4 units through the GPIO matrix (PCR_PCNT_CONF's clock): the S3's code
+  (`espressif_pulse_counter.h`), `Measure` timed by SYSTIMER ([Pulse counters](../hardware/pulse-counter.md)).
 
 ## What runs on the ESP32-C6
 

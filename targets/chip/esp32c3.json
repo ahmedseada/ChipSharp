@@ -144,7 +144,10 @@
     "pwm": 6,             // PWM outputs: the LEDC's 6 channels on any pin, on up to 4 frequencies (its 4 timers)
     "i2c": true,          // ChipSharp.Hardware.I2c: I2C0, bus 0 ("i2c" below)
     "spi": true,          // ChipSharp.Hardware.Spi: the general-purpose SPI controller, GP-SPI2, bus 0 ("spi" below)
-    "wifi": false         // not yet: the chip's radio has no driver in ChipSharp
+    "wifi": false,        // not yet: the chip's radio has no driver in ChipSharp
+    // no pulse counter: the C3 has no PCNT (its TRM has none; ESP-IDF's soc_caps.h no SOC_PCNT_SUPPORTED), so chipsharp
+    // check refuses ChipSharp.Hardware.PulseCounter
+    "pulseCounter": false
   },
   // The chip's own Wi-Fi radio (802.11 b/g/n, 2.4 GHz), which ChipSharp does not drive: chipsharp check refuses
   // ChipSharp.Hardware.Wifi saying so ("wifi": false above)

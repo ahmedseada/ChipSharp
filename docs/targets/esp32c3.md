@@ -213,5 +213,6 @@ What the ESP32-C3 does not do, and what has not been tried on a board. A limit a
 | ADC2 | GPIO 5's channel is not read: ESP-IDF refuses ADC2 on the C3 |
 | The ADC's calibration | Not done: a reading's scale may be some percent off the nominal |
 | Wi-Fi, Bluetooth | Not supported |
+| `PulseCounter` | The C3 has no pulse counter (no PCNT): `chipsharp check` refuses it |
 | The interpreter, the live loader | Not on the C3: the target has no interpreter engine and no live loader (the interpreter is frozen at the chips it has) |
 | Deep sleep | Not used |

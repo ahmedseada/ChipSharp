@@ -16,12 +16,11 @@
 - `PulseCounter` (new): a pin's rising edges counted in hardware. `Open`, `Read` (a `uint`, no wait), `Clear`, `Close`;
   `Measure(pin, microseconds)`, the edges in exactly that time, timed by the chip's own clock; `Gate(pin, output,
   periods, timeoutMicroseconds)`, `output` high from a falling edge of `pin` until `periods` more, for a part clocked by
-  that signal (a Padauk chip's calibration loop). On the ESP32 (the PCNT), the RP2040 and the RP2350 (PIO; `Gate` in
-  hardware there). A target without one (capability
-  `"pulseCounter"`) refuses it in `chipsharp check`, and so does a constant pin its `"pinFunctions"."pulseCounter"`
-  does not list. Native code only. chipsim and the RP2 harnesses drive signals for it: `--wave` and `--loop`. Not yet
-  tried on a real board
-  (docs/hardware/pulse-counter.md).
+  that signal (a Padauk chip's calibration loop). On the ESP32, the ESP32-S3 and the ESP32-C6 (the PCNT), the RP2040
+  and the RP2350 (PIO; `Gate` in hardware there); not on the ESP32-C3 (no PCNT) nor yet the C5. A target without one
+  (capability `"pulseCounter"`) refuses it in `chipsharp check`, and so does a constant pin its
+  `"pinFunctions"."pulseCounter"` does not list. Native code only. chipsim and the RP2 harnesses drive signals for it:
+  `--wave` and `--loop`. Not yet tried on a real board (docs/hardware/pulse-counter.md).
 
 **Chips and boards**
 

@@ -19,8 +19,8 @@ namespace ChipSharp.Tests.Conformance;
 /// input GPIO16 (a PCNT unit), its Gate's output GPIO17. The ESP32-S3: outputs
 /// GPIO4-7, the input GPIO15, UART0 on GPIO43 and 44 (port 0, which the console shares) and the USB Serial/JTAG console
 /// (port 1); I2C0 on GPIO8 (SDA) and 9 (SCL), SPI0 (GP-SPI2) through the GPIO matrix on GPIO12 (SCK), 11 (MOSI) and 13
-/// (MISO), the analog input GPIO2 (ADC1's channel 1, 12 bits at 12 dB: 3.1 V is 4095) and the PWM output GPIO17 (an LEDC
-/// channel). A board's cases are skipped, saying why, until its runtime implements the hardware contract.
+/// (MISO), the analog input GPIO2 (ADC1's channel 1, 12 bits at 12 dB: 3.1 V is 4095), the PWM output GPIO17 (an LEDC
+/// channel) and the pulse counter's input GPIO16, its Gate's output GPIO18. A board's cases are skipped, saying why, until its runtime implements the hardware contract.
 /// </summary>
 internal sealed partial class EspXtensaChipSimulator : ChipSimulator
 {
@@ -56,6 +56,7 @@ internal sealed partial class EspXtensaChipSimulator : ChipSimulator
             Spi0 = (12, 11, 13),
             Adc = 2,
             Pwm = 17,
+            Counter = (16, 18),
         }, consolePort: 1);
 
     public override string? Missing

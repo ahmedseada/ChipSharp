@@ -107,7 +107,11 @@
     "pwm": 6,             // PWM outputs: the LEDC's 6 channels on any pin, on up to 4 frequencies (its 4 timers)
     "i2c": true,          // ChipSharp.Hardware.I2c: the one I2C controller, bus 0 ("i2c" below)
     "spi": true,          // ChipSharp.Hardware.Spi: the general-purpose SPI controller, GP-SPI2, bus 0 ("spi" below)
-    "wifi": false         // not yet: the chip's radio ("wifi" below) has no driver in ChipSharp
+    "wifi": false,        // not yet: the chip's radio ("wifi" below) has no driver in ChipSharp
+    // not yet: the chip has a PCNT (TRM v1.1, chapter 36: 4 units, up to f_APB / 2, step thresholds, a clear input from a
+    // pin), its registers laid out other than the S3's and the C6's; ChipSharp has no driver for it, and chipsharp check
+    // refuses ChipSharp.Hardware.PulseCounter
+    "pulseCounter": false
   },
   // The chip's own Wi-Fi radio (DS: Wi-Fi 6, 802.11 ax, 2.4 and 5 GHz), which ChipSharp does not drive yet: chipsharp
   // check refuses ChipSharp.Hardware.Wifi saying so ("wifi": false above). Planned: through ESP-IDF's Wi-Fi driver.
