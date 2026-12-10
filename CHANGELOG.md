@@ -30,6 +30,25 @@
   `"pinFunctions"."pulseCounter"` does not list. Native code only. chipsim and the RP2 harnesses drive signals for it:
   `--wave` and `--loop`. Not yet tried on a real board (docs/hardware/pulse-counter.md).
 
+**ChipSharp.Components**
+
+- `Sram23` (new): Microchip's 23-series SPI SRAM, the 23K640, 23K256, 23LC512 and 23LC1024 (8 to 128 KB): `Open`
+  (sequential mode, read back), `Read`, `Write`, `Size`. Not memory-mapped, so not heap: a program keeps big buffers or
+  tables there and copies them in and out. Checked against a model of the chips and in the simulated Pico and Uno; not
+  yet tried on a real board (docs/components/external-memory.md).
+- `Aps6404` (new): the 8 MB SPI PSRAM sold as the APS6404L, ESP-PSRAM64H and LY68L6400: `Open` (reset, then the ID),
+  `Read`, `Write`, `Size`, `Id`. Given the bus's clock, it keeps every transfer within the chip's chip-select limit
+  (tCEM, 8 us) and inside its 1 KB pages, and reads with Fast Read above 33 MHz. Not heap, as `Sram23`. Checked against a
+  model of the chip and in the simulated Pico at 33 and 62.5 MHz; not yet tried on a real board.
+- `Mb85rs` (new): SPI FRAM, Fujitsu's MB85RS and the Cypress and Infineon FM25 and CY15B parts (512 bytes to 2 MB):
+  `Open`, `Read`, `Write` (no wait, no wear to speak of), `Size`. Fujitsu's I2C FRAMs (MB85RC) work with `At24c`, as the
+  docs show, the MB85RC1MT as two of 64 KB. Checked against a model of the chips and in the simulated Pico and Uno; not
+  yet tried on a real board.
+- `Eeprom25` (new): SPI EEPROM, Microchip's 25AA and 25LC, Atmel's AT25 and ST's M95 (128 bytes to 512 KB): `Open`,
+  `Read`, `Write` (split at the pages, each waited for and read back), `Size`, `PageSize`. Checked against a model of the
+  chips and in the simulated Pico and Uno; not yet tried on a real board. The docs page has a short "which memory chip
+  for what". Every program that does not use these is built as before, byte for byte.
+
 **Chips and boards**
 
 - `esp32-cam` (new): the AI-Thinker ESP32-CAM on its ESP32-CAM-MB USB board, the ESP32 of `esp32-devkitc`. Its board
