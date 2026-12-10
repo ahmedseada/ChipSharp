@@ -171,6 +171,67 @@ public static class EspressifRuntime
         ]);
     }
 
+    /// <summary>
+    /// The header that finds a program's code and constants in the flash (a program too big for the SRAM, which runs its
+    /// code from there: <see cref="CodeInFlashRuntime"/>), for the chip's start-up file that maps them and for Storage.
+    /// </summary>
+    public const string FlashImageFileName = "espressif_flash_image.h";
+
+    /// <summary>
+    /// The layer's files of a build whose program runs its code from the flash: <see cref="CodeInFlashRuntime.HeaderFileName"/>,
+    /// written from <paramref name="rom"/> (the ROM's read, its flash chip, the ROM's boot offset), which the runtime's C
+    /// files look for (with <paramref name="chipDefines"/>, the chip's own lines: its ROM's cache functions), and
+    /// <see cref="FlashImageFileName"/>. The chip's runtime adds its own file, which maps them.
+    /// </summary>
+    public static RuntimeSources CodeInFlash(EspStorageRom rom, string chipDefines = "")
+    {
+        ArgumentNullException.ThrowIfNull(rom);
+        ArgumentNullException.ThrowIfNull(chipDefines);
+        static string Hex(uint value) => "0x" + value.ToString("x8", System.Globalization.CultureInfo.InvariantCulture) + "u";
+        return new RuntimeSources(
+        [
+            new GeneratedFile(CodeInFlashRuntime.HeaderFileName, $$"""
+                // ChipSharp runtime for Espressif's chips: this build's program runs its code from the flash, through the cache
+                // (it is too big for the SRAM: src/ChipSharp.Abstractions/CodeInFlashRuntime.cs). The runtime's C files look for
+                // this header (__has_include); the {{rom.Chip}}'s runtime writes it (EspressifRuntime.CodeInFlash), from ESP-IDF
+                // v6.1.1's components/esp_rom/{{rom.LinkerScript}}.
+                #ifndef CHIPSHARP_CODE_IN_FLASH_H
+                #define CHIPSHARP_CODE_IN_FLASH_H
+
+                #define ESP_FLASH_IMAGE_OFFSET {{Hex(rom.ImageOffset)}}      // where the ROM boots the image from
+                #define ESP_FLASH_ROM_READ {{Hex(rom.Read)}}          // esp_rom_spiflash_read
+                #define ESP_FLASH_ROM_CHIP {{Hex(rom.LegacyData)}}          // rom_spiflash_legacy_data (a pointer), or g_rom_flashchip
+                #define ESP_FLASH_ROM_CHIP_IS_STRUCT {{(rom.FlashChipIsStruct ? 1 : 0)}}                // 1: the flash chip itself is there (the ESP32's)
+                {{chipDefines}}
+
+                // The image's end in the flash, found at start-up when the ROM loaded the program (0 behind ESP-IDF's
+                // bootloader): Storage's area starts after it.
+                extern unsigned int chipsharp_flash_image_end;
+
+                #endif
+
+                """.ReplaceLineEndings("\n")),
+            Source(FlashImageFileName),
+        ]);
+    }
+
+    /// <summary>
+    /// The RISC-V chips' (the C3's, C5's, C6's) start-up file of a program whose code runs from the flash: the cache
+    /// and its MMU set up from the defines the chip puts in <see cref="CodeInFlashRuntime.HeaderFileName"/>.
+    /// </summary>
+    public const string FlashFileName = "espressif_flash.c";
+
+    /// <summary>
+    /// A RISC-V chip's files of a build whose program runs its code from the flash (<see cref="CodeInFlashRuntime.IsOn"/>):
+    /// <see cref="CodeInFlash"/>'s with the chip's <paramref name="chipDefines"/> (its ROM's cache functions, its bus
+    /// register, its MMU) and <see cref="FlashFileName"/>; none for every other build.
+    /// </summary>
+    public static IReadOnlyList<GeneratedFile> RiscvCodeInFlash(TargetDescription target, EspStorageRom rom, string chipDefines)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return CodeInFlashRuntime.IsOn(target) ? [.. CodeInFlash(rom, chipDefines).Files, Source(FlashFileName)] : [];
+    }
+
     /// <summary>One of the layer's files by name, e.g. <see cref="RuntimeFileName"/>.</summary>
     public static GeneratedFile Source(string fileName) => new(fileName, EmbeddedText.Read(typeof(EspressifRuntime), fileName));
 }

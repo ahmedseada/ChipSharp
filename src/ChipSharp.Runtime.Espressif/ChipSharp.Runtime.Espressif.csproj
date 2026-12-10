@@ -21,5 +21,8 @@
     <EmbeddedResource Include="espressif_pulse_counter.h" LogicalName="espressif_pulse_counter.h" />
     <!-- the storage area in the SPI flash (Storage), for a program that uses it -->
     <EmbeddedResource Include="espressif_storage.c" LogicalName="espressif_storage.c" />
+    <!-- where a program too big for the SRAM has its code and constants in the flash (only such a build) -->
+    <EmbeddedResource Include="espressif_flash_image.h" LogicalName="espressif_flash_image.h" />
+    <EmbeddedResource Include="espressif_flash.c" LogicalName="espressif_flash.c" />
   </ItemGroup>
 </Project>

@@ -17,8 +17,13 @@ public sealed record EspSegment(uint Address, byte[] Data);
 /// 24  each segment: load address (4) | length (4, a multiple of 4) | its bytes
 ///     zeros up to a position that is 15 mod 16, then the checksum byte (0xEF xor every segment byte)
 ///     the SHA-256 of everything before it (32 bytes), when the header says it is appended
+///     segments the header does not count (<see cref="Hidden"/>), each as above
 /// </code>
-/// All numbers are little endian. <see cref="Write"/> makes the bytes, <see cref="Read"/> parses and verifies them.
+/// All numbers are little endian. <see cref="Write"/> makes the bytes, <see cref="Read"/> parses and verifies them. The
+/// segments after the checksum are esptool's <c>elf2image --ram-only-header</c>'s: the ROM loads the segments the header
+/// counts (the RAM's) and never sees the others, the flash-mapped code and constants with a padding segment (address 0)
+/// before each, which the program maps itself (a ROM-direct image whose code runs from the flash); such an image has no
+/// SHA-256, as esptool's has none.
 /// </summary>
 public sealed class EspImage
 {
@@ -59,6 +64,12 @@ public sealed class EspImage
     public bool DigestAppended { get; init; } = true;
 
     public required IReadOnlyList<EspSegment> Segments { get; init; }
+
+    /// <summary>
+    /// The segments after the checksum, which the header does not count and the ROM does not load (esptool's
+    /// --ram-only-header): padding segments (address 0) and the flash-mapped segments after them; none in most images.
+    /// </summary>
+    public IReadOnlyList<EspSegment> Hidden { get; init; } = [];
 
     /// <summary>The checksum byte of the segments' bytes, as the ROM checks it.</summary>
     public static byte Checksum(IEnumerable<EspSegment> segments)
@@ -127,10 +138,37 @@ public sealed class EspImage
         stream.WriteByte(Checksum(padded));
         if (DigestAppended)
         {
+            if (Hidden.Count > 0)
+            {
+                throw new ChipSharpException("An ESP image with segments its header does not count has no SHA-256 (as esptool's " +
+                    "--ram-only-header writes it).");
+            }
+
             stream.Write(SHA256.HashData(stream.ToArray()));
         }
 
+        foreach (var segment in Hidden.Select(s => new EspSegment(s.Address, Padded(s.Data))))
+        {
+            BinaryPrimitives.WriteUInt32LittleEndian(word, segment.Address);
+            stream.Write(word);
+            BinaryPrimitives.WriteUInt32LittleEndian(word, (uint)segment.Data.Length);
+            stream.Write(word);
+            stream.Write(segment.Data);
+        }
+
         return stream.ToArray();
+    }
+
+    /// <summary>
+    /// Where the next segment's header goes in an image whose header counts <paramref name="counted"/>: after them and,
+    /// when <paramref name="hidden"/>, the checksum (and the SHA-256 when <paramref name="digest"/>), as <see cref="Write"/>
+    /// puts them.
+    /// </summary>
+    public static uint NextHeader(IEnumerable<EspSegment> counted, bool hidden, bool digest)
+    {
+        ArgumentNullException.ThrowIfNull(counted);
+        var position = (uint)(HeaderSize + ExtendedHeaderSize) + (uint)counted.Sum(s => SegmentHeaderSize + (s.Data.Length + 3) / 4 * 4);
+        return hidden ? (position + 1 + 15) / 16 * 16 + (digest ? (uint)DigestSize : 0) : position;
     }
 
     /// <summary>Parses an image and verifies its checksum and, when appended, its SHA-256.</summary>
@@ -199,6 +237,23 @@ public sealed class EspImage
             throw new ChipSharpException("The ESP image's SHA-256 does not match its bytes.");
         }
 
+        // the segments after the checksum, which the header does not count (esptool's --ram-only-header): as long as they
+        // are whole (what follows an image in a flash dump, erased or another file's, ends them)
+        var hidden = new List<EspSegment>();
+        var next = position + 1 + (digestAppended ? DigestSize : 0);
+        while (next + SegmentHeaderSize <= bytes.Length)
+        {
+            var address = BinaryPrimitives.ReadUInt32LittleEndian(bytes[next..]);
+            var length = BinaryPrimitives.ReadUInt32LittleEndian(bytes[(next + 4)..]);
+            if (length % 4 != 0 || length > (uint)(bytes.Length - next - SegmentHeaderSize) || address == uint.MaxValue)
+            {
+                break;
+            }
+
+            hidden.Add(new EspSegment(address, bytes.Slice(next + SegmentHeaderSize, (int)length).ToArray()));
+            next += SegmentHeaderSize + (int)length;
+        }
+
         return new EspImage
         {
             FlashMode = bytes[2],
@@ -212,6 +267,7 @@ public sealed class EspImage
             MaxRevisionFull = BinaryPrimitives.ReadUInt16LittleEndian(extended[9..]),
             DigestAppended = digestAppended,
             Segments = segments,
+            Hidden = hidden,
         };
     }
 

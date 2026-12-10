@@ -63,6 +63,21 @@ internal static partial class MemoryOverflow
                 : $"{what} ({MemorySize.Text(variables)}){kept} need {Needs(data, data.Region.Size + dataOver, dataOver)}");
         }
 
+        // a program that runs its code from the flash (link.flash): its windows there
+        if (settings.Flash is { } flash)
+        {
+            var windows = flash.Code.Name == flash.Constants.Name
+                ? new[] { (flash.Code, "its code and constants in the flash") }
+                : [(flash.Code, "its code in the flash"), (flash.Constants, "its constants in the flash")];
+            foreach (var (window, what) in windows)
+            {
+                if (overflows.TryGetValue(window.Name, out var over))
+                {
+                    needs.Add($"{what} need {Needs(window, window.Region.Size + over, over)}");
+                }
+            }
+        }
+
         return needs.Count == 0
             ? null
             : $"{program} does not fit in target '{target.Name}': {string.Join("; ", needs)}. " +

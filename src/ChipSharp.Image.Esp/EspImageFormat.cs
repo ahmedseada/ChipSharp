@@ -122,13 +122,22 @@ public sealed class EspImageFormat : IImageFormat
         var size = Choice(target, "esp.flashSize", Sizes, null);
         var frequency = Choice(target, "esp.flashFreq", chip.FlashFrequencies, chip);
         var regions = Regions(target);
+        var windows = FlashWindows(target);
 
-        // each segment with the number of the .elf's bytes in it (the rest is padding)
+        // each segment with the number of the .elf's bytes in it (the rest is padding); the program's code and constants in
+        // the flash's windows (a program too big for the SRAM: link.flash) apart, as the cache maps them, the ROM loads none
         var loaded = new List<(EspSegment Segment, int Bytes)>();
+        var mapped = new List<EspSegment>();
         foreach (var segment in elf.Segments.Where(s => s.Data.Length > 0 && s.PhysicalAddress != 0))
         {
             var start = (ulong)segment.PhysicalAddress;
             var end = start + (ulong)segment.Data.Length;
+            if (windows.Any(r => start >= r.Region.Origin && end <= r.Region.End) && chip.IsMapped(segment.PhysicalAddress))
+            {
+                mapped.Add(new EspSegment(segment.PhysicalAddress, Padded(segment.Data)));
+                continue;
+            }
+
             if (!regions.Any(r => start >= r.Region.Origin && end <= r.Region.End))
             {
                 throw new ChipSharpException(
@@ -180,7 +189,13 @@ public sealed class EspImageFormat : IImageFormat
 
         if (EspAppDescription.IsPresent(segments[0].Data))
         {
-            segments = IdfApp(segments, chip, path, projectName, elfSha256, app);
+            segments = IdfApp(segments, chip, path, projectName, elfSha256, app, placeholders: mapped.Count == 0);
+        }
+
+        IReadOnlyList<EspSegment> hidden = [];
+        if (mapped.Count > 0)
+        {
+            (segments, hidden) = Mapped(segments, mapped, chip, target, path, app);
         }
 
         return new EspImage
@@ -193,7 +208,99 @@ public sealed class EspImageFormat : IImageFormat
             MinRevisionFull = (ushort)Number(target, "esp.minRevFull", ushort.MaxValue),
             MaxRevisionFull = target.Setting("esp.maxRevFull") is null ? ushort.MaxValue : (ushort)Number(target, "esp.maxRevFull", ushort.MaxValue),
             Segments = segments,
+            Hidden = hidden,
+            // esptool's --ram-only-header leaves the SHA-256 out (it would cover only what the ROM loads)
+            DigestAppended = app || hidden.Count == 0,
         };
+    }
+
+    /// <summary>
+    /// The flash-mapped segments placed in an image whose loaded segments are <paramref name="ram"/>: each (from the
+    /// highest address down, as esptool's elf2image --ram-only-header writes them) after a padding segment (address 0)
+    /// that puts its bytes at a flash offset whose remainder in the MMU's 64 KB page is its address' (what the cache maps
+    /// and ESP-IDF's bootloader checks: verify_segment_header), with the image at the flash offset it is written to (the
+    /// ROM's boot offset, or 0x10000 for the app). In the app (<paramref name="app"/>) they are segments the header counts:
+    /// ESP-IDF's bootloader checks them with the others and maps them (unpack_load_app; a kind of the two the program has
+    /// none of is mapped as a segment of no bytes, as an app's are without code in the flash). In the ROM-direct image they
+    /// come after the checksum, the header counting the RAM's only (<see cref="EspImage.Hidden"/>): the ROM loads those
+    /// and jumps to the program, whose start-up maps the others itself. The image must fit in the board's flash
+    /// ("esp.flashSize").
+    /// </summary>
+    private static (List<EspSegment> Counted, IReadOnlyList<EspSegment> Hidden) Mapped(List<EspSegment> ram,
+        List<EspSegment> mapped, EspChip chip, TargetDescription target, string path, bool app)
+    {
+        var flash = new List<EspSegment>(mapped);
+        if (app)
+        {
+            // ESP-IDF's bootloader maps a DROM and an IROM segment (two in the one range of the C5 and the C6)
+            var kinds = chip.SharedFlashMapping
+                ? new[] { (chip.DromPage, flash.Count == 0), (chip.IromPage, flash.Count < 2) }
+                : new[] { (chip.DromPage, !flash.Any(s => chip.Drom.Contains(s.Address))), (chip.IromPage, !flash.Any(s => chip.Irom.Contains(s.Address))) };
+            foreach (var (kindPage, _) in kinds.Where(kind => kind.Item2))
+            {
+                flash.Add(new EspSegment(kindPage + EmptyMappedOffset, []));
+            }
+        }
+
+        flash = [.. flash.OrderByDescending(s => s.Address)];
+        var page = chip.MmuPageSize;
+        var imageOffset = app ? AppOffset : RomBase(target, chip);
+        var counted = new List<EspSegment>(ram);
+        var hidden = new List<EspSegment>();
+        var position = EspImage.NextHeader(ram, hidden: !app, digest: false);
+        foreach (var segment in flash)
+        {
+            // the padding segment's header and bytes, then the segment's header: its bytes at the address' place in the page
+            var padding = (uint)((segment.Address - imageOffset - position - 2u * EspImage.SegmentHeaderSize) % page);
+            (app ? counted : hidden).Add(new EspSegment(0, new byte[padding]));
+            (app ? counted : hidden).Add(segment);
+            position += 2u * EspImage.SegmentHeaderSize + padding + (uint)segment.Data.Length;
+        }
+
+        if (counted.Count > EspImage.MaxSegments)
+        {
+            throw new ChipSharpException($"'{path}' has {counted.Count} segments with the flash-mapped ones and their padding, " +
+                $"more than the {EspImage.MaxSegments} an image may have.");
+        }
+
+        var text = target.Setting("esp.flashSize") ?? "";
+        var flashSize = Sizes.TryGetValue(text, out var code)
+            ? 0x100000UL << (code >> 4)
+            : ulong.MaxValue;
+        var end = imageOffset + (ulong)position + (app ? 16UL + EspImage.DigestSize : 0UL);
+        return end <= flashSize
+            ? (counted, hidden)
+            : throw new ChipSharpException($"'{path}' does not fit in the {target.Name}'s {text} of flash ('esp.flashSize'): its " +
+                $"{(app ? "app" : "ROM-direct image")} at 0x{imageOffset:x} runs to 0x{end:x}, with its code and constants in the " +
+                "flash.");
+    }
+
+    /// <summary>Where ESP-IDF's bootloader starts an app: the single-app partition table's factory app.</summary>
+    private const uint AppOffset = 0x10000;
+
+    /// <summary>Where in its page a flash-mapped segment of no bytes goes (ESP-IDF's first DROM and IROM byte: 0x20).</summary>
+    private const uint EmptyMappedOffset = 0x20;
+
+    /// <summary>Where the ROM-direct image is written: the target's "esptool.offset", else its chip's boot offset.</summary>
+    private static uint RomBase(TargetDescription target, EspChip chip) =>
+        target.Setting("esptool.offset") is { } text ? Number(target, "esptool.offset", uint.MaxValue) : chip.RomBootOffset;
+
+    /// <summary>
+    /// The windows the cache shows the flash at, where the program's code and constants are when it runs them from there:
+    /// the target's "link.flash.code" and "link.flash.constants" regions; none for a target without "link.flash".
+    /// </summary>
+    private static List<(string Name, MemoryRegion Region)> FlashWindows(TargetDescription target)
+    {
+        var windows = new List<(string Name, MemoryRegion Region)>();
+        foreach (var key in new[] { "link.flash.code", "link.flash.constants" })
+        {
+            if (target.Setting(key) is { } name && target.Memory.TryGetValue(name, out var region))
+            {
+                windows.Add((name, region));
+            }
+        }
+
+        return windows;
     }
 
     /// <summary>The target's regions the image's segments may load into: "link.code"'s and, when another, "link.data"'s.</summary>
@@ -262,7 +369,8 @@ public sealed class EspImageFormat : IImageFormat
     /// The segments of an app for ESP-IDF's bootloader: the description filled in, the copied segments checked against the
     /// bootloader's own RAM, and the two mapped segments its unpack_load_app needs (EspIdfBootloaderRules).
     /// </summary>
-    private static List<EspSegment> IdfApp(List<EspSegment> segments, EspChip chip, string path, string? projectName, byte[]? elfSha256, bool app)
+    private static List<EspSegment> IdfApp(List<EspSegment> segments, EspChip chip, string path, string? projectName, byte[]? elfSha256, bool app,
+        bool placeholders = true)
     {
         var result = segments.Select(s => new EspSegment(s.Address, s.Data)).ToList();
         result[0] = new EspSegment(result[0].Address, EspAppDescription.Fill(result[0].Data, projectName, elfSha256));
@@ -286,6 +394,11 @@ public sealed class EspImageFormat : IImageFormat
                       $"0x{reserved.End - 1:x8}: {Behind} the image may not load there (it would overwrite the bootloader as it copies " +
                       "the image). Such a program cannot be an ESP-IDF app (the build makes both images).");
             }
+        }
+
+        if (!placeholders)
+        {
+            return result; // the program's own code and constants in the flash are the mapped segments (Mapped)
         }
 
         // each mapped segment's data sits at an offset in its 64 KB flash page that is its address' offset in the MMU
