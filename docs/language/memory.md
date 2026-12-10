@@ -62,6 +62,55 @@ while a program runs stays out of the heap on the S3, C3 and C6, and so does the
 SRAM1 (0x3FFE0000-0x3FFE0440), which is now heap: ChipSharp calls none of them. The ESP32-C5 keeps its heap: its
 interpreter firmware is built from the same chip file and stays as it is.
 
+**Code in the flash on the ESP chips.** On the Pico, the STM32s and the other chips that run their code from flash, the
+flash is the limit. The ESP32 family's ROM, though, loads the whole program into SRAM, so there the SRAM is the limit
+(the ESP32's IRAM has 128 KB for the code and its DRAM 48 KB for the constants and variables; the S3's SRAM1 about
+118 KB for all three, the C3's 98 KB, the C5's 129 KB, the C6's 161 KB), while the boards have 4 to 16 MB of flash. A
+program too big for the SRAM now runs its code from the flash instead, through the chip's cache (XIP):
+
+- The build links every program as before first. Only when it does not fit does it build it again with the program's
+  own code (every function ChipSharp compiles from C#: the program, the library, the components) and its constants
+  (string literals, tables, type descriptors) in the flash. So a program that fits is built exactly as before, byte for
+  byte.
+- The runtime stays in SRAM: the start-up, the interrupt entry and the runtime's interrupt handlers, the heap and the
+  collector, Storage, the PSRAM's bring-up, the delays and the timing loops (`PulseCounter.Gate`, `Bitstream`). What
+  must run while the cache is off, or at an exact time, is all there.
+- `chipsharp build` says how much is in the flash:
+
+```
+iram 5.5 KB of 128 KB (4.3%), dram 636 bytes of 320 KB (stack 16 KB reserved); code in flash 132.1 KB of 3264.0 KB, constants in flash 62.5 KB of 4096.0 KB
+```
+
+How much a program can have then (the windows the cache shows the flash in, and the board's flash, which also holds
+the image's RAM part and Storage's area):
+
+| Chip | Code and constants in the SRAM | In the flash |
+|---|---|---|
+| ESP32 | code 128 KB (IRAM), constants and variables 48 KB (DRAM) | code up to 3.2 MB (IROM, `0x400D0020`), constants up to 4 MB (DROM, `0x3F400020`), within the 4 MB flash |
+| ESP32-S3 | about 118 KB for code, constants and variables (373.75 KB on the N16R8, whose heap is in the PSRAM) | 32 MB of windows (24 MB on the N16R8, after the PSRAM's pages), within the 8 or 16 MB flash |
+| ESP32-C3 | about 98 KB | 8 MB of windows, within the 4 MB flash |
+| ESP32-C5 | about 129 KB | 32 MB, within the 4 or 8 MB flash |
+| ESP32-C6 | about 161 KB | 16 MB, within the 4 MB flash |
+
+The variables, the heap and the stack stay in SRAM, so a program whose static fields do not fit still does not fit.
+
+What it changes for a program that runs from the flash:
+
+- Code from the flash runs as fast as from SRAM while it is in the cache; a miss waits while the cache reads a line
+  from the flash: a 32-byte line in DIO at a 20 MHz flash clock takes about 8 µs, some 300 cycles of a CPU at 40 MHz
+  (an estimate from the read's clocks, not measured). The runtime's own timing does not depend on it.
+- While Storage erases or writes the flash, the cache is off: the interrupts wait until the ROM's call is done (an
+  [Interrupt] method is in the flash too), up to 400 ms for a 4 KB sector's erase on a slow flash. A byte that comes
+  to a UART meanwhile waits in its FIFO (128 bytes). Storage's area starts after the image's code and constants.
+- The image: the app (`Name.bin`, behind ESP-IDF's bootloader) carries the code and the constants as segments the
+  bootloader maps; the ROM-direct image (`Name.rom.bin`) has them after its RAM segments, which the ROM loads, as
+  esptool's `elf2image --ram-only-header` writes them, and the program's start-up maps them itself, as ESP-IDF's
+  bootloader would. Its RAM part ends with its SHA-256, which the C6's ROM checks (esptool's leaves it out).
+
+A board file can ask for it whatever the size (a test's board does): `"link": { "flash": { "use": "always" } }`.
+Checked in Espressif's QEMU (the ESP32, the S3, the C3 and the C6; the C5's images by their layout); not yet tried on a
+real board.
+
 **What things take on the Pico:** a string literal 8 bytes and 1 byte per char (in flash); an object its header (4
 bytes) and its fields, rounded up to 8 (a list node with an `int` and a reference: 16 bytes); a boxed `int` 8 bytes, a
 boxed `double` 16; a delegate 16; a string on the heap 8 bytes and its chars (1 byte each when all are below U+0100,

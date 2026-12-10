@@ -212,7 +212,10 @@ The console is on both Micro-USB ports ([The ESP32-S3's runtime](#the-esp32-s3s-
 | `esp32s3-lcd-clock` | `esp32c5-lcd-clock` as it is: a DS1307 and a 16x2 LCD on I2C bus 0 (SDA 4, SCL 5) show the date and the time, with `DateTime` | 28.7 KB, 32.8 KB + heap |
 | `esp32s3-lcd-traffic-light` | The owner's `PicoTrafficLightLcd` as it is (only the pins and the I2C bus differ): `List<Lane>`, `record struct`s, an iterator, a 16x2 LCD (I2C 0x27 on 4 and 5), a 7-segment turn countdown, a heartbeat on the timer event and a button on the pin event; the same console and LCD text as on the Pico | 22.6 KB, 28.7 KB + heap |
 
-SRAM1 counts the code's bytes too; the heap is 256 KB beside it, and 53 KB more in its two other regions. Each is
+SRAM1 counts the code's bytes too; the heap is 256 KB beside it, and 53 KB more in its two other regions. A program too big
+for SRAM1 (about 118 KB for its code, constants and variables) runs its own code from the flash and keeps its constants
+there instead, read through the two caches, the runtime in SRAM1 ([Memory](../language/memory.md); the windows are in
+[ESP32 and ESP32-S3](esp32-esp32s3.md)'s table). Each is
 proved in chipsim's `esp32s3` by its test (`tests/ChipSharp.Tests/Xtensa/Esp32s3ExampleTests.cs`): the pins' times, the button's presses, the console's lines on
 USB and the same on UART0, commands typed on each, the servo's pulse widths as measured on its pin, the LCD's text (the
 clock's from a running and a halted DS1307, and without an LCD; the traffic light's screens and lines those of the

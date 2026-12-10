@@ -43,7 +43,10 @@ comes (freestanding C on the registers of Espressif's SVD, every fact with its s
     so it stays clear of the ROM's data and stack in SRAM1 while the ROM boots;
   - then the heap (256 KB; it was 128 KB before SRAM1 joined it);
   - then the stack (16 KB) at the top of SRAM1;
-  - the code is in IRAM's 128 KB.
+  - the code is in IRAM's 128 KB. A program too big for IRAM and DRAM runs its own code from the flash instead
+    (IROM, up to 3.2 MB from `0x400D0020`) and keeps its constants there (DROM, up to 4 MB from `0x3F400020`), read
+    through the PRO CPU's cache; the runtime stays in IRAM and DRAM (see [Memory](../language/memory.md)'s
+    "Code in the flash on the ESP chips"). A program that fits is built as before.
 
   Once the ROM has jumped to the program, its stack and data in SRAM1 are free: ChipSharp calls none of the ROM's UART,
   delay or interrupt functions, whose data is at `0x3FFE0000`-`0x3FFE0440`. The ROM's SPI flash functions keep theirs
