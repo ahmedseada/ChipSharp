@@ -613,3 +613,212 @@ chipsharp_i32 ChipSharp_Runtime_ConsolePortConnected(void)
 }
 #endif
 #endif
+
+// ---- Uart.Close and Uart.DetectBaud ----------------------------------------------------------------------------------
+//
+// Only the build of a program that calls one has this part (the build has chipsharp_uart_control.h, ChipSharp.Abstractions'
+// UartControlRuntime): every other program is compiled without it, to the byte.
+//
+//   ChipSharp_Runtime_UartClose       what the port sends goes out (FR's BUSY clear), then its interrupt off, the UART
+//                                     held in reset (as at start-up), its buffer emptied, not watched, its pins SIO's
+//                                     inputs with no pull (Pin.Input); UART0's console starts it again on its next text
+//   ChipSharp_Runtime_UartDetectBaud  times the next character's edges on the open port's RX pin (SIO's GPIO_IN) on
+//                                     SysTick, which counts clk_sys (125 MHz, clk_peri too) and which the runtime does not
+//                                     use otherwise; then the port through a reset at that bit time
+//
+// DetectBaud, step by step (chipsharp_uart_control.h has the rules it shares): the line high first, then its fall, each
+// look with the interrupts off (PRIMASK); from the fall on the interrupts stay off while capture() keeps each edge's
+// SysTick count, read just before the pin, a turn of its loop a few dozen cycles; then the port at once at the bit time
+// found, in the divisor's 1/128ths (8 * clk_peri / baud, as Open: with SysTick counting clk_peri, 8 * span / bits); the
+// interrupts back on. A fall seen after a look that took more than a quarter of a bit (an interrupt's handler ran in
+// between), or edges that do not make a character, and it waits for the next character. A character ends at the latest
+// 9.5 bits after its fall (a 'U' at its ninth edge, the stop bit's rise); the sums and the reset then take about 22 us
+// (the M0+ divides in software), so a character sent right after, with no gap, is received up to 38400 baud. The speeds
+// it finds: 300 baud (CHIPSHARP_UART_SLOWEST_BAUD) to about 1 Mbaud, within a few cycles of 125 MHz an edge.
+
+#if __has_include("chipsharp_uart_control.h")
+#include "chipsharp_uart_control.h"
+
+#define NVIC_ICER 0xe000e180u
+#define NVIC_ICPR 0xe000e280u
+#define SIO_GPIO_IN 0xd0000004u
+#define TIMER_TIMERAWL 0x40054028u
+
+// SysTick (ARMv6-M ARM B3.3): CSR's ENABLE and CLKSOURCE (the processor's clock), the reload, the count (24 bits, down)
+#define SYST_CSR 0xe000e010u
+#define SYST_RVR 0xe000e014u
+#define SYST_CVR 0xe000e018u
+#define SYST_ON 5u
+#define TICKS_MASK 0xffffffu
+#define TICKS_HZ 125000000u
+#define TICKS() (~REG(SYST_CVR))
+
+// A character at the slowest speed, ten bits: past it with no edge, the line is held low, not a character.
+#define SLOWEST_CHARACTER (10u * (TICKS_HZ / CHIPSHARP_UART_SLOWEST_BAUD))
+
+void ChipSharp_Runtime_UartClose(int port)
+{
+    check_port(port);
+    struct port *state = &ports[port];
+    if (!state->open)
+    {
+        return;
+    }
+
+    unsigned int base = UART_BASE(port);
+    while (REG(base + UART_FR) & UART_FR_BUSY)
+    {
+    }
+
+    unsigned int primask = interrupts_off();
+    REG(NVIC_ICER) = 1u << UART_IRQ(port);
+    REG(base + UART_IMSC) = 0;
+    REG(RESETS_RESET + ALIAS_SET) = RESET_UART0 << port;
+    REG(NVIC_ICPR) = 1u << UART_IRQ(port);
+    state->open = 0;
+    state->watched = 0;
+    state->head = 0;
+    state->tail = 0;
+    if (port == 0)
+    {
+        chipsharp_uart0_started = 0; // the console starts UART0 again, on GPIO 0 and 1 at 115200 baud
+    }
+
+    interrupts_back(primask);
+    ChipSharp_Runtime_PinInput(state->tx);
+    ChipSharp_Runtime_PinInput(state->rx);
+}
+
+// The edges of the character whose fall SysTick counted at fall, into times (ticks since the fall), until the rules of
+// chipsharp_uart_control.h end it; how many. The interrupts are off.
+static unsigned char capture(unsigned int mask, unsigned int fall, chipsharp_u32 *times)
+{
+    unsigned char count = 1;
+    unsigned int level = 0; // the line after the last edge: low after the fall
+    unsigned int shortest = TICKS_MASK;
+    unsigned int limit = SLOWEST_CHARACTER;
+    times[0] = 0;
+    for (;;)
+    {
+        unsigned int t = (TICKS() - fall) & TICKS_MASK;
+        unsigned int high = REG(SIO_GPIO_IN) & mask;
+        if (high != level)
+        {
+            unsigned int between = t - times[count - 1];
+            unsigned int w = between < shortest ? between : shortest;
+            if (chipsharp_uart_past(t, w))
+            {
+                return count;
+            }
+
+            times[count++] = t;
+            level = high;
+            shortest = w;
+            if (count == CHIPSHARP_UART_EDGES || chipsharp_uart_last(t, w))
+            {
+                return count;
+            }
+
+            limit = 19u * w / 2u < SLOWEST_CHARACTER ? 19u * w / 2u : SLOWEST_CHARACTER;
+        }
+        else if (t >= limit)
+        {
+            return count;
+        }
+    }
+}
+
+int ChipSharp_Runtime_UartDetectBaud(int port, int timeout)
+{
+    struct port *state = open_port(port);
+    if (timeout <= 0)
+    {
+        return 0;
+    }
+
+    unsigned int base = UART_BASE(port);
+    unsigned int mask = 1u << state->rx;
+    unsigned int begun = REG(TIMER_TIMERAWL);
+    while (REG(base + UART_FR) & UART_FR_BUSY)
+    {
+    }
+
+    unsigned int csr = REG(SYST_CSR);
+    unsigned int rvr = REG(SYST_RVR);
+    REG(SYST_RVR) = TICKS_MASK;
+    REG(SYST_CVR) = 0;
+    REG(SYST_CSR) = SYST_ON;
+    int found = 0;
+    for (;;)
+    {
+        // the line idle (high), then its fall: the count read just before the look that saw it low, and the one before
+        while ((REG(SIO_GPIO_IN) & mask) == 0)
+        {
+            if (REG(TIMER_TIMERAWL) - begun >= (unsigned int)timeout)
+            {
+                goto done;
+            }
+        }
+
+        unsigned int primask;
+        unsigned int before = TICKS();
+        unsigned int fall;
+        for (;;)
+        {
+            primask = interrupts_off();
+            fall = TICKS();
+            if ((REG(SIO_GPIO_IN) & mask) == 0)
+            {
+                break;
+            }
+
+            interrupts_back(primask);
+            if (REG(TIMER_TIMERAWL) - begun >= (unsigned int)timeout)
+            {
+                goto done;
+            }
+
+            before = fall;
+        }
+
+        chipsharp_u32 times[CHIPSHARP_UART_EDGES];
+        unsigned char count = capture(mask, fall, times);
+        chipsharp_u32 span;
+        unsigned char bits = chipsharp_uart_bits(times, count, &span);
+        unsigned int look = (fall - before) & TICKS_MASK;
+        if (bits != 0 && 4u * look * bits <= span)
+        {
+            // the port at once at that bit time, through a reset (which drops what the UART had of the character)
+            unsigned int divisor = 8u * span / bits + 1u;
+            if ((divisor >> 7) >= 1u && (divisor >> 7) <= 0xffffu)
+            {
+                unsigned int reset = RESET_UART0 << port;
+                REG(RESETS_RESET + ALIAS_SET) = reset;
+                REG(RESETS_RESET + ALIAS_CLEAR) = reset;
+                while ((REG(RESETS_RESET_DONE) & reset) == 0)
+                {
+                }
+
+                REG(base + UART_IBRD) = divisor >> 7;
+                REG(base + UART_FBRD) = (divisor & 0x7fu) >> 1;
+                REG(base + UART_LCR_H) = UART_LCR_H_8_BITS | UART_LCR_H_FIFO_ENABLE; // also latches the divisors
+                REG(base + UART_CR) = UART_CR_ENABLE;
+                REG(base + UART_IMSC) = UART_RECEIVE_INTERRUPTS;
+                state->head = 0;
+                state->tail = 0;
+            }
+
+            interrupts_back(primask);
+            found = chipsharp_uart_standard(chipsharp_uart_baud(span, bits, TICKS_HZ));
+            break;
+        }
+
+        interrupts_back(primask);
+    }
+
+done:
+    REG(SYST_CSR) = csr;
+    REG(SYST_RVR) = rvr;
+    return found;
+}
+#endif

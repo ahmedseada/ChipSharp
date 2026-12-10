@@ -50,6 +50,14 @@ period differs from the one before, rather than edge by edge:
 [  302.532 ms] GPIO15 PWM steady low
 ```
 
+`--send` puts bytes in a port's receiver; a character as a line carries it, for `Uart.DetectBaud`, is `--input`s on the
+RX pin, one at each edge, at times to the nanosecond (`--input 1=low@10ms --input 1=high@10.008681ms ...`: a 'U' at
+115200 baud). The runtime reads the pin and times the edges on SysTick, which rp2040js and rp2350js count at clk_sys
+(rp2350js has SysTick's registers 0x10 above the architecture's addresses: `tools/rp2350-sim/run.mjs` moves the
+program's accesses there). chipsim's ESP32 models the UARTs' autobaud registers: with AUTOBAUD's EN set, each change of
+the pin a port's RX reads (an `--input`) counts in RXD_CNT, and the pulse it ends is kept in LOWPULSE, HIGHPULSE,
+POSPULSE or NEGPULSE when it is the shortest, in APB cycles less one.
+
 A program whose console is the chip's own USB port (the boards `pico-usb` and `rp2350-zero-usb`) meets a USB host on
 the USB controller, in both the Pico's and the RP2350's simulator (`tools/rp2040-sim/usb-host.mjs`), with the ATmega32U4
 simulator's options: it enumerates the device, opens its CDC serial port (115200 baud, DTR on) and prints each line the
@@ -78,11 +86,39 @@ A channel whose source is the cosine generator (as after reset) or DMA says so i
 modelled. Neither are the buffer's limits near 0 V and 3.3 V, its output impedance and its settling: the voltage is the
 formula's, at once. Espressif's QEMU has no DAC (nor GPIO), so the ESP32's `Dac` runs in chipsim only.
 
+An ADC1 conversion while `SENS_SAR_MEAS_CTRL2`'s `SAR1_DAC_XPD_FSM` has its reset value (3), which ESP-IDF says makes
+the DACs put out a voltage, is printed once, the voltage itself not modelled:
+
+```
+[     0.039 ms] ADC1 converts with SAR1_DAC_XPD_FSM 3: the DACs' power follows ADC1's controller (ESP-IDF: ...)
+```
+
+ChipSharp's `Adc` clears it before its first conversion, so no program of ChipSharp's prints it; the ESP32's ADC test
+checks that it does not.
+
 Renode's STM32H743 platform has only a placeholder where DAC1 is. ChipSharp's overlay (`RenodeMachine.H743`, in the
 tests) puts a small Python model there, which keeps what is written and gives the output registers the steps; the run
 watches the control, mode and data registers and writes each change of a channel's output to its events (`dac 4
 1.650000 2048`, `dac 4 off`), as VREF+ (3.3 V) * step / 4096. The buffer's limits (0.2 V to VREF+ - 0.2 V), its wake-up
 and settling, the triggers, waves, DMA and sample-and-hold are not modelled.
+
+## Signals on pins
+
+For the [pulse counters](pulse-counter.md), chipsim, `tools/rp2040-sim/run.mjs` and `tools/rp2350-sim/run.mjs` drive
+signals on a chip's pins from outside (the RP2 harnesses take GPIO numbers: `--wave 20=100000`, `--loop 20,21=2000000`):
+
+| Option | What it does |
+|---|---|
+| `--wave GPIO16=100000` | A square wave on the pin, half high and half low, from the start (or `@10ms`, from a time on, a rising edge then). `0` stops it, the pin low. Up to 8 MHz |
+| `--loop GPIO16,GPIO17=2000000` | A part in a Padauk chip's calibration loop on a 2 MHz clock: each pass of 7 cycles drives the first pin high for 4 and low for 3 (a 285714 Hz signal), and reads the second pin 2 cycles after the rising edge. Each run of passes that saw it high is a line once it ends. `0` stops it |
+
+Their edges are not printed, and a program that has finished stops the run while a wave goes on. In the RP2
+harnesses a PIO state machine that waits for a pin's level rests until the pin changes, so a counter that waits for its
+next edge costs a run little. A `--loop` prints:
+
+```
+[     7.123 ms] loop: GPIO17 high in 16 passes
+```
 
 ## Pins in the simulator
 

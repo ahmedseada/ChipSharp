@@ -36,11 +36,24 @@
 //
 //   chipsharp_failure_write              where a failure's message goes: nowhere here (weak; the RP2040's is UART0)
 //   chipsharp_halt_failure               the failure stop: chipsharp_before_halt, then the breakpoint
+//
+// In a program that drives PWM or DAC outputs (only its build has chipsharp_outputs_off.h) both stops turn interrupts
+// off and the outputs off first (the chip runtime's chipsharp_outputs_off: PWM low, DAC at 0 V and off), before
+// chipsharp_before_halt, which on some boards never returns (a USB console that answers the PC for ever).
 
 #include "chipsharp_hardware.h"
 
+#if __has_include("chipsharp_outputs_off.h")
+#define CHIPSHARP_OUTPUTS_OFF 1
+void chipsharp_outputs_off(void);
+#endif
+
 __attribute__((noreturn)) static void fail(void)
 {
+#if defined(CHIPSHARP_OUTPUTS_OFF)
+    __asm__ volatile("cpsid i" ::: "memory"); // no handler of the program's starts an output again
+    chipsharp_outputs_off();                  // a second time after chipsharp_halt_failure's: nothing is left on
+#endif
     for (;;)
     {
         __asm__ volatile("bkpt #0\n\twfi");
@@ -172,6 +185,10 @@ __attribute__((weak)) void chipsharp_failure_write(const char *text, unsigned in
 
 __attribute__((noreturn)) void chipsharp_halt_failure(void)
 {
+#if defined(CHIPSHARP_OUTPUTS_OFF)
+    __asm__ volatile("cpsid i" ::: "memory");
+    chipsharp_outputs_off();
+#endif
     chipsharp_before_halt();
     fail();
 }

@@ -15,12 +15,13 @@ namespace ChipSharp.Tests.Conformance;
 /// numbers, those the boards leave free (not the strapping pins, the module's flash and PSRAM pins, UART0's and USB's).
 /// The ESP32: outputs GPIO25, 26, 27 and 32, the input GPIO33, UART0 on GPIO1 (TX) and 3 (RX), the console; I2C0 on
 /// GPIO21 (SDA) and 22 (SCL), SPI0 (SPI2) through the GPIO matrix on GPIO18 (SCK), 23 (MOSI) and 19 (MISO), the analog
-/// input GPIO34 (ADC1's channel 6, 12 bits at 12 dB), the PWM output GPIO4 (an LEDC channel) and the DAC output GPIO25
-/// (DAC1; the plain output's pin, which the DAC's case does not use otherwise). The ESP32-S3: outputs
+/// input GPIO34 (ADC1's channel 6, 12 bits at 12 dB), the PWM output GPIO4 (an LEDC channel), the DAC output GPIO25
+/// (DAC1; the plain output's pin, which the DAC's case does not use otherwise) and the pulse counter's input GPIO16 (a
+/// PCNT unit), its Gate's output GPIO17. The ESP32-S3: outputs
 /// GPIO4-7, the input GPIO15, UART0 on GPIO43 and 44 (port 0, which the console shares) and the USB Serial/JTAG console
 /// (port 1); I2C0 on GPIO8 (SDA) and 9 (SCL), SPI0 (GP-SPI2) through the GPIO matrix on GPIO12 (SCK), 11 (MOSI) and 13
-/// (MISO), the analog input GPIO2 (ADC1's channel 1, 12 bits at 12 dB: 3.1 V is 4095) and the PWM output GPIO17 (an LEDC
-/// channel). A board's cases are skipped, saying why, until its runtime implements the hardware contract.
+/// (MISO), the analog input GPIO2 (ADC1's channel 1, 12 bits at 12 dB: 3.1 V is 4095), the PWM output GPIO17 (an LEDC
+/// channel) and the pulse counter's input GPIO16, its Gate's output GPIO18. A board's cases are skipped, saying why, until its runtime implements the hardware contract.
 /// </summary>
 internal sealed partial class EspXtensaChipSimulator : ChipSimulator
 {
@@ -40,11 +41,13 @@ internal sealed partial class EspXtensaChipSimulator : ChipSimulator
         new ChipPins(Output: 25, Second: 26, Pass: 27, Fail: 32, Input: 33)
         {
             Uart0 = (1, 3),
+            OtherUart = (2, 13, 14),
             I2c0 = (21, 22),
             Spi0 = (18, 23, 19),
             Adc = 34,
             Pwm = 4,
             Dac = 25,
+            Counter = (16, 17),
         }, consolePort: 0);
 
     /// <summary>The ESP32-S3-DevKitC-1.</summary>
@@ -56,6 +59,7 @@ internal sealed partial class EspXtensaChipSimulator : ChipSimulator
             Spi0 = (12, 11, 13),
             Adc = 2,
             Pwm = 17,
+            Counter = (16, 18),
         }, consolePort: 1);
 
     public override string? Missing
@@ -134,6 +138,7 @@ internal sealed partial class EspXtensaChipSimulator : ChipSimulator
                 {
                     0 => new SerialSend(send.Bytes, send.AtMilliseconds, "UART0"),
                     1 when _chip == "esp32s3" => new SerialSend(send.Bytes, send.AtMilliseconds, "USB"),
+                    2 when _chip == "esp32" => new SerialSend(send.Bytes, send.AtMilliseconds, "UART2"),
                     _ => throw new NotSupportedException($"the {_chip}'s adapter has no serial port {send.Port}."),
                 })],
                 Devices = [.. stimulus.Devices.Select(device => device.Bus == "i2c"
@@ -141,6 +146,9 @@ internal sealed partial class EspXtensaChipSimulator : ChipSimulator
                     : new BusDevice("spi", device.Number, device.Device, Pin: device.Pin is { } pin ? Name(pin) : null))],
                 Analog = [.. stimulus.Analog.Select(input => new AnalogInput(Name(input.Pin), input.Volts, null,
                     input.AtMilliseconds))],
+                Waves = [.. stimulus.Waves.Select(wave => new PinWave(Name(wave.Pin), wave.Hertz, wave.AtMilliseconds))],
+                Loops = [.. stimulus.Loops.Select(loop => new PinLoop(Name(loop.Clock), Name(loop.Sample), loop.Hertz,
+                    loop.AtMilliseconds))],
             });
             return new ChipRun
             {

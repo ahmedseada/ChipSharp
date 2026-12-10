@@ -13,6 +13,8 @@
 //   ChipSharp_Runtime_PwmPulse         Pwm.PulseMicroseconds: the time high, from the start of each period, in counts
 //                                      (N / clock each: 128 us for a servo's 50 Hz at 8 MHz, 124 us at 16.5 MHz)
 //   ChipSharp_Runtime_PwmStop          Pwm.Stop: the pin no longer driven; Timer1 stopped once neither output is used
+//   chipsharp_outputs_off              the program has failed (only in the build of a program that uses Pwm, whose
+//                                      failure stop calls it with interrupts off): every PWM pin PORTB's output, low
 //
 // A new duty cycle takes effect at the next period: Timer1 takes OCR1A and OCR1B from their buffers when it starts one
 // (DS 12.2.2). A duty of 0 or of the whole period is the pin's plain level (PORTB, the compare output off), switched to
@@ -329,3 +331,26 @@ void ChipSharp_Runtime_PwmStop(i32 pin)
 
     interrupts_back(sreg);
 }
+
+#if __has_include("chipsharp_outputs_off.h")
+// The program has failed (avr_runtime.c's failure stop calls this, with interrupts off, in the build of a program that
+// uses Pwm: only it has chipsharp_outputs_off.h). Each PWM pin is driven low by PORTB from now on: its bit cleared first
+// (the pin is an output already, unseen while the compare output drives it), then both compare outputs off and Timer1
+// stopped (TCCR1 and GTCCR 0), which gives the pins to PORTB at once, mid-pulse too. A second call finds nothing left on.
+void chipsharp_outputs_off(void)
+{
+    if (outputs == 0)
+    {
+        return;
+    }
+
+    REG(PORTB) &= (u8)~outputs;
+    REG(DDRB) |= outputs;
+    REG(TCCR1) = 0;
+    REG(GTCCR) = 0;
+    outputs = 0;
+    running = 0;
+    timer_select = 0;
+    timer_top = 0;
+}
+#endif

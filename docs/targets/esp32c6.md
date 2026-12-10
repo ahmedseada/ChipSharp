@@ -120,6 +120,8 @@ shares with the other Espressif chips (`src/ChipSharp.Runtime.Espressif`).
 - **The buses.** I2C0 and GP-SPI2 through the GPIO matrix, clocked from the crystal.
 - **The analog inputs and PWM.** ADC1 one-shot through APB_SARADC. PWM is the LEDC's six channels on its four timers,
   with its configuration register at the C6's `0x1F0`.
+- **The pulse counters.** The PCNT's 4 units through the GPIO matrix (PCR_PCNT_CONF's clock): the S3's code
+  (`espressif_pulse_counter.h`), `Measure` timed by SYSTIMER ([Pulse counters](../hardware/pulse-counter.md)).
 
 ## What runs on the ESP32-C6
 
@@ -141,7 +143,7 @@ Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t esp32c6-supermini`
 | `esp32c6-timer-blink` | The LED from the timer event, the uptime on the console | 13.4 KB, 13.8 KB + heap |
 | `esp32c6-serial` | A command prompt on the USB console | 21.6 KB, 22.9 KB + heap |
 | `esp32c6-classes` | A two-lane traffic light with classes and a list (GPIO 0-3, 18, 19; BOOT) | 14.0 KB, 15.3 KB + heap |
-| `esp32c6-servo` | A servo on GPIO 18, 1-2 ms pulses at 50 Hz (the LEDC) | 7.0 KB, 7.3 KB |
+| `esp32c6-servo` | A servo on GPIO 18, 1-2 ms pulses at 50 Hz (the LEDC) | 7.2 KB, 7.5 KB |
 | `esp32c6-lcd-clock` | A DS1307's time on a 16x2 LCD (I2C SDA 20, SCL 19) | 25.2 KB, 25.6 KB + heap |
 | `esp32c6-lcd-traffic-light` | The Pico's LCD traffic light (lights 21-23, button 18, 7-segment turn display) | 20.6 KB, 22.0 KB + heap |
 

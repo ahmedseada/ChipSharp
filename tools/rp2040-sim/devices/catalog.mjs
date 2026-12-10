@@ -14,6 +14,8 @@
 //                                          as5600[@<raw angle>|@none|@weak|@strong]  a magnetic angle sensor
 //                                                    (as5600.mjs): its magnet still at a raw angle (0 to 4095), or
 //                                                    missing, too weak, too strong
+//                                          mb85rc04|mb85rc16|mb85rc64|mb85rc256|mb85rc512|mb85rc1m  an I2C FRAM
+//                                                    (mb85rc.mjs), at its base address
 //     --spi <bus>=<device>[@<pin>]       a device on an SPI bus:
 //                                          74hc595@<latch pin>   a shift register (shift-register.mjs)
 //                                          loopback[@<chip select pin>]   RX wired to TX; with a pin, only while
@@ -22,6 +24,7 @@
 //                                          flash (w25q.mjs), its bytes from the file and back to it at the end
 //                                          ws2812|sk6812rgbw   a chain of RGB (RGBW) LEDs on TX (ws2812.mjs): the
 //                                          colours of each frame, from the bus's bits
+//                                          <memory>@<chip select pin>   a memory chip (spi-memory.mjs lists them)
 //
 // Every I2C address without a device leaves the controller without an answer (a NACK), as an empty bus does. A device
 // is made with the simulation's clock ({ nanos, createAlarm(callback) }, whose alarms schedule(nanos) and cancel(), as
@@ -32,7 +35,9 @@ import { Bmp280 } from './bmp280.mjs';
 import { Ds1307, parseStart } from './ds1307.mjs';
 import { Lcd } from './lcd1602.mjs';
 import { Mpu6050 } from './mpu6050.mjs';
+import { Mb85rc, MB85RC_SIZES } from './mb85rc.mjs';
 import { Loopback, ShiftRegister } from './shift-register.mjs';
+import { SPI_MEMORIES } from './spi-memory.mjs';
 import { W25q, W25Q_DEVICES } from './w25q.mjs';
 import { Ws2812 } from './ws2812.mjs';
 
@@ -54,6 +59,7 @@ const I2C_DEVICES = {
   stuck: () => new Stuck(),
   ds1307: (address, clock, log, at) => new Ds1307(address, clock, log, at),
   as5600: (address, clock, log, at) => new As5600(address, log, at),
+  ...Object.fromEntries(Object.entries(MB85RC_SIZES).map(([name, size]) => [name, (address) => new Mb85rc(name, address, size)])),
 };
 
 // What may follow '@' for each device that takes it: true when the text is one of them.
@@ -65,8 +71,8 @@ const I2C_AT = {
 // The usage of the two options, for a chip with the buses given (e.g. [0, 1]).
 export function busUsage(buses) {
   const bus = buses.length === 1 ? `${buses[0]}` : '<bus>';
-  return `[--i2c ${bus}:<address>=<mpu6050|bmp280|lcd1602|lcd2004|stuck|ds1307[@<date>]|as5600[@<angle>]>]... ` +
-    `[--spi ${bus}=<74hc595@<pin>|loopback[@<pin>]|w25q16..w25q128@<pin>[=<file>]|ws2812|sk6812rgbw>]...`;
+  return `[--i2c ${bus}:<address>=<mpu6050|bmp280|lcd1602|lcd2004|stuck|ds1307[@<date>]|as5600[@<angle>]|mb85rc04..mb85rc1m>]... ` +
+    `[--spi ${bus}=<74hc595@<pin>|loopback[@<pin>]|w25q16..w25q128@<pin>[=<file>]|ws2812|sk6812rgbw|<memory>@<pin>>]...`;
 }
 
 // "0 or 1", or "0".
@@ -97,18 +103,20 @@ export function parseI2cOption(value, buses) {
 // given; pinOf(text) is the chip's pin a name or number stands for (null when it has none), example a pin as the chip
 // names it. { error } when the value is not valid.
 export function parseSpiOption(value, buses, pinOf, example) {
-  const match = /^(\d+)=(74hc595|loopback|w25q16|w25q32|w25q64|w25q128|ws2812|sk6812rgbw)(?:@([A-Za-z]*\d+))?(?:=(.+))?$/
-    .exec(value);
+  const names = ['74hc595', 'loopback', 'w25q16', 'w25q32', 'w25q64', 'w25q128', 'ws2812', 'sk6812rgbw',
+    ...Object.keys(SPI_MEMORIES)];
+  const match = new RegExp(`^(\\d+)=(${names.join('|')})(?:@([A-Za-z]*\\d+))?(?:=(.+))?$`).exec(value);
   const pin = match === null || match[3] === undefined ? null : pinOf(match[3]);
   const flash = match !== null && match[2] in W25Q_DEVICES;
+  const memory = match !== null && match[2] in SPI_MEMORIES;
   const leds = match !== null && (match[2] === 'ws2812' || match[2] === 'sk6812rgbw');
   if (match === null || !buses.includes(Number(match[1])) || (match[3] !== undefined && pin === null) ||
-      ((match[2] === '74hc595' || flash) && pin === null) || (match[4] !== undefined && !flash) ||
+      ((match[2] === '74hc595' || flash || memory) && pin === null) || (match[4] !== undefined && !flash) ||
       (leds && match[3] !== undefined)) {
     return { error: `--spi takes a bus (${busList(buses)}) and a device: 74hc595@<its latch pin>, loopback, maybe ` +
       `@<its chip select pin>, w25q16, w25q32, w25q64 or w25q128@<its chip select pin>, maybe =<a file of its ` +
-      `bytes>, or ws2812 or sk6812rgbw (no pin: the LEDs take every byte), e.g. ${buses[0]}=74hc595@${example}, ` +
-      `not '${value}'.` };
+      `bytes>, a memory@<its chip select pin> (${Object.keys(SPI_MEMORIES).join(', ')}), or ws2812 or sk6812rgbw ` +
+      `(no pin: the LEDs take every byte), e.g. ${buses[0]}=74hc595@${example}, not '${value}'.` };
   }
 
   return { kind: 'spi', bus: Number(match[1]), device: match[2], pin, file: match[4] ?? null };
@@ -118,7 +126,11 @@ export function parseSpiOption(value, buses, pinOf, example) {
 export function makeI2cDevices(options, bus, clock, log) {
   const devices = new Map();
   for (const option of options.filter((o) => o.kind === 'i2c' && o.bus === bus)) {
-    devices.set(option.address, I2C_DEVICES[option.device](option.address, clock, log, option.at));
+    // a device that answers several addresses (an I2C FRAM's upper address bits) gives a view for each
+    const device = I2C_DEVICES[option.device](option.address, clock, log, option.at);
+    for (const [address, view] of device.views ?? [[option.address, device]]) {
+      devices.set(address, view);
+    }
   }
 
   return devices;
@@ -137,6 +149,11 @@ export function makeSpiDevices(options, bus, report, watchLatch, clock) {
     } else if (option.device === 'ws2812' || option.device === 'sk6812rgbw') {
       // the LEDs take every byte on TX, and show a frame once the line has been low for the reset time
       devices.push({ device: new Ws2812(option.device === 'sk6812rgbw', clock, report), select: null });
+    } else if (option.device in SPI_MEMORIES) {
+      // a memory takes the bytes sent while its chip select is low and carries out a write when it goes high
+      const memory = SPI_MEMORIES[option.device](clock, report);
+      watchLatch(option.pin, () => memory.deselect());
+      devices.push({ device: memory, select: option.pin });
     } else if (option.device in W25Q_DEVICES) {
       // the flash takes the bytes sent while its chip select is low and carries the instruction out when it goes high
       const flash = new W25q(W25Q_DEVICES[option.device], option.file, clock, report);

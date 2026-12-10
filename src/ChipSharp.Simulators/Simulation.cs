@@ -57,6 +57,12 @@ public sealed partial class SimulationOptions
     /// <summary>The voltages on its analog inputs (--adc).</summary>
     public IReadOnlyList<AnalogInput> Analog { get; init; } = [];
 
+    /// <summary>The square waves on its pins (--wave).</summary>
+    public IReadOnlyList<PinWave> Waves { get; init; } = [];
+
+    /// <summary>The calibration loops on its pins (--loop).</summary>
+    public IReadOnlyList<PinLoop> Loops { get; init; } = [];
+
     /// <summary>
     /// The ESP32-C5 program is an ESP image started as ESP-IDF's second-stage bootloader starts an app (--idf-bootloader): the
     /// image must pass the bootloader's checks, and the chip is left as the bootloader leaves it (PLL, watchdog).
@@ -78,6 +84,8 @@ public sealed partial class SimulationOptions
         var sends = new List<SerialSend>();
         var devices = new List<BusDevice>();
         var analog = new List<AnalogInput>();
+        var waves = new List<PinWave>();
+        var loops = new List<PinLoop>();
         var idfBootloader = false;
         string? flashFile = null;
         for (var i = 0; i < arguments.Count; i++)
@@ -95,7 +103,7 @@ public sealed partial class SimulationOptions
             }
 
             if (argument is not ("--ms" or "--uart0" or "--uart1" or "--usart1" or "--usb" or "--input" or "--send" or "--i2c"
-                or "--spi" or "--adc" or "--idf-bootloader" or "--send-file" or "--flash-file"))
+                or "--spi" or "--adc" or "--idf-bootloader" or "--send-file" or "--flash-file" or "--wave" or "--loop"))
             {
                 throw new UsageException($"unknown option '{argument}'.");
             }
@@ -152,6 +160,12 @@ public sealed partial class SimulationOptions
                 case "--adc":
                     analog.Add(DeviceCatalog.ParseAnalog(value));
                     break;
+                case "--wave":
+                    waves.Add(PinWaves.ParseWave(value));
+                    break;
+                case "--loop":
+                    loops.Add(PinWaves.ParseLoop(value));
+                    break;
                 case "--input":
                     var input = InputPattern().Match(value);
                     if (!input.Success)
@@ -187,6 +201,8 @@ public sealed partial class SimulationOptions
             Sends = sends,
             Devices = devices,
             Analog = analog,
+            Waves = waves,
+            Loops = loops,
             IdfBootloader = idfBootloader,
             FlashFile = flashFile,
         };
@@ -348,6 +364,8 @@ public static partial class Simulation
                                                                    [--send [<port>=]<text>[@<simulated milliseconds>ms]]...
                                                                    [--i2c 0:<address>=<device>]... [--spi 0=<device>[@<pin>]]...
                                                                    [--adc <pin>=<volts>V|<reading>[@<simulated milliseconds>ms]]...
+                                                                   [--wave <pin>=<hertz>[@<simulated milliseconds>ms]]...
+                                                                   [--loop <pin>,<pin>=<hertz>[@<simulated milliseconds>ms]]...
                                                                    [--send-file [<port>=]<file>[@<simulated milliseconds>ms]]...
                                                                    [--flash-file <file to keep the chip's flash or EEPROM in>]
                                                                    [--idf-bootloader]
@@ -392,6 +410,13 @@ public static partial class Simulation
         (PA2, PA1, PC4, PD2, PD3, PD5, PD6, PD4: 0 to 3.3 V, 10 bits, 1.65V reads 512); TIM1's and TIM2's channels are
         measured as PWM on their pins.
 
+        --wave drives a square wave on a pin, half high and half low, from the start or from a time on (a rising edge
+        then), e.g. --wave GPIO18=286000 or --wave PA3=1000@10ms; 0 stops it, the pin low. --loop runs a part on two pins
+        as a Padauk chip runs its calibration loop on a clock of that many hertz: each pass of 7 cycles drives the first
+        pin high for 4 and low for 3, and reads the second 2 cycles after the rising edge, e.g. --loop GPIO18,GPIO21=2000000
+        (a 285714 Hz signal); 0 stops it. Their edges are not printed; a loop prints each run of passes that saw its
+        second pin high once it ends.
+
         Output lines:
 
             [    0.123 ms] PA3 high                  a pin changed: low or high when driven, else input or input pull-up
@@ -414,6 +439,8 @@ public static partial class Simulation
                                                      a pin a timer drives, measured from its edges: printed when a period
                                                      differs from the one before, instead of every edge
             [   15.000 ms] PB4 PWM steady low        a timer's pin with no edge for 2.5 periods
+            [   20.000 ms] loop: GPIO21 high in 16 passes
+                                                     a --loop's passes that saw its second pin high, once they end
             [ 1000.000 ms] stopped: <why>            the last line
 
         The run stops after the simulated time, or earlier: when the program has finished (it sleeps with nothing left
@@ -521,6 +548,7 @@ public static partial class Simulation
         }
 
         DeviceCatalog.Attach(chip, options.Devices, options.Analog, name => Pin(chip, name));
+        PinWaves.Attach(chip, options.Waves, options.Loops, name => Pin(chip, name));
         chip.Run(Tick(options.Milliseconds));
         foreach (var bus in chip.I2cBuses)
         {

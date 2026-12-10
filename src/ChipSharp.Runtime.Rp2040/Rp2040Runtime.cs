@@ -26,6 +26,8 @@ namespace ChipSharp.Runtime.Rp2040;
 /// console's input, the analog inputs and the PWM outputs (ChipSharp.Hardware's Uart, Adc and Pwm, and
 /// Console.Read).</item>
 /// <item><see cref="BitstreamFileName"/>: the bit streams (ChipSharp.Hardware.Bitstream), pins PIO times.</item>
+/// <item><see cref="PulseCounterFileName"/>: the pulse counters (ChipSharp.Hardware.PulseCounter), a pin's edges counted
+/// by PIO1's state machines.</item>
 /// <item>For a board whose "consolePort" is "usb" (<see cref="ConsoleOnUsb"/>: the board "pico-usb"), and only then, the
 /// console on the chip's own USB port, a CDC serial port: <see cref="UsbFileName"/>, <see cref="UsbConsoleHeaderFileName"/>,
 /// and the files the RP2350 shares (<see cref="UsbCdcConsole"/>). Not yet tried on a real board.</item>
@@ -92,6 +94,9 @@ public sealed class Rp2040Runtime : IArchRuntime, ILiveLoaderRuntime
     /// <summary>The C file with the bit streams (Bitstream): pins timed by PIO0's and PIO1's state machines.</summary>
     public const string BitstreamFileName = "rp2040_bitstream.c";
 
+    /// <summary>The C file with the pulse counters (PulseCounter): PIO1's state machines counting a pin's edges.</summary>
+    public const string PulseCounterFileName = "rp2040_pulse_counter.c";
+
     /// <summary>
     /// The C file with the console on the USB port (the clocks, the reset, the interrupt and the reboot into BOOTSEL of
     /// the shared USB code, and the console's functions), for a board whose console is there.
@@ -129,7 +134,7 @@ public sealed class Rp2040Runtime : IArchRuntime, ILiveLoaderRuntime
             Source(I2cFileName),
             Source(SpiFileName),
             Source(UartFileName), Source(AdcFileName), Source(PwmFileName),
-            Source(BitstreamFileName),
+            Source(BitstreamFileName), Source(PulseCounterFileName),
             .. ConsoleOnUsb(target) ? UsbSources(target) : [],
         ]);
     }

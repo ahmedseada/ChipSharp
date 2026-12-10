@@ -165,8 +165,8 @@ Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t esp32c3-supermini`
 | `esp32c3-timer-blink` | The LED from the timer event, the uptime on the console | 13.4 KB; 12.3 KB, 13.9 KB + heap |
 | `esp32c3-serial` | A command prompt on the USB console | 21.6 KB; 16.3 KB, 23.0 KB + heap |
 | `esp32c3-classes` | A two-lane traffic light with classes and a list (GPIO 0, 1, 3-6; BOOT) | 14.0 KB; 10.8 KB, 15.3 KB + heap |
-| `esp32c3-servo` | A servo on GPIO 10, 1-2 ms pulses at 50 Hz (the LEDC) | 7.1 KB; 5.6 KB, 7.4 KB |
-| `esp32c3-lcd-clock` | A DS1307's time on a 16x2 LCD (I2C SDA 8, SCL 9) | 25.3 KB; 21.7 KB, 25.7 KB + heap |
+| `esp32c3-servo` | A servo on GPIO 10, 1-2 ms pulses at 50 Hz (the LEDC) | 7.2 KB; 5.7 KB, 7.5 KB |
+| `esp32c3-lcd-clock` | A DS1307's time on a 16x2 LCD (I2C SDA 8, SCL 9) | 25.2 KB; 21.7 KB, 25.7 KB + heap |
 | `esp32c3-lcd-traffic-light` | The Pico's LCD traffic light without its heartbeat (lights 0, 1, 3, button 2, 7-segment turn display): it takes all 13 pins | 20.3 KB; 15.4 KB, 21.6 KB + heap |
 
 ## The ESP32-C3 in chipsim
@@ -213,5 +213,6 @@ What the ESP32-C3 does not do, and what has not been tried on a board. A limit a
 | ADC2 | GPIO 5's channel is not read: ESP-IDF refuses ADC2 on the C3 |
 | The ADC's calibration | Not done: a reading's scale may be some percent off the nominal |
 | Wi-Fi, Bluetooth | Not supported |
+| `PulseCounter` | The C3 has no pulse counter (no PCNT): `chipsharp check` refuses it |
 | The interpreter, the live loader | Not on the C3: the target has no interpreter engine and no live loader (the interpreter is frozen at the chips it has) |
 | Deep sleep | Not used |

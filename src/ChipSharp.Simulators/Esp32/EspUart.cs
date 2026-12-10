@@ -20,11 +20,21 @@ namespace ChipSharp.Simulators.Esp32;
 /// cycle multiplied by 8"); the S3's are as its TRM's. The ESP32's UART1 and UART2 (the same controller) reach the outside
 /// through the GPIO matrix only: a byte goes out only while <see cref="TxConnected"/> says a pin carries TX, and one comes
 /// in only while <see cref="RxConnected"/> says RX reads a pin (null: always, UART0 on its IO MUX pins).
+/// <para>
+/// The ESP32's baud rate detection (TRM v5, 19.3.4; ESP-IDF 6's uart_detect_bitrate_start and _stop): with AUTOBAUD's EN
+/// (0x18, bit 0) set, each change of the RX line (<see cref="RxLevel"/>: the pin the port's RX reads, its level from an
+/// --input) counts in RXD_CNT (0x30, 10 bits), and the pulse it ends is kept when it is the shortest so far, in APB
+/// cycles less one (ESP-IDF adds the one back): a low pulse (ended by a rise) in LOWPULSE (0x28), a high one in
+/// HIGHPULSE (0x2C), the time from the rise before in POSPULSE (0x68), from the fall before in NEGPULSE (0x6C); each
+/// 0xFFFFF before its first. A pulse shorter than GLITCH_FILT (bits 8-15) cycles is not counted. A write with EN clear
+/// clears them all, as does the port's reset. The bytes the line carries still come only from --send.
+/// </para>
 /// </summary>
 internal sealed class EspUart(SimulatedChip chip, string name, bool s3, Func<long> apbHertz) : ISerialInput
 {
     private const int FifoSize = 128;
     private const uint RxFull = 1 << 0, TxEmpty = 1 << 1, RxOverflow = 1 << 4, RxTimeout = 1 << 8, TxDone = 1 << 14;
+    private const uint PulseNone = 0xF_FFFF;
 
     private readonly Queue<byte> _tx = new();
     private readonly Queue<byte> _rx = new();
@@ -42,6 +52,9 @@ internal sealed class EspUart(SimulatedChip chip, string name, bool s3, Func<lon
     private int _printedBaud;
     private bool _lostPrinted;
     private readonly bool _c3;
+    private uint _autobaud = 0x1000;
+    private uint _lowPulse = PulseNone, _highPulse = PulseNone, _posPulse = PulseNone, _negPulse = PulseNone, _edges;
+    private long _lastEdge = -1, _lastRise = -1, _lastFall = -1;
 
     public string Name { get; } = name;
 
@@ -98,7 +111,68 @@ internal sealed class EspUart(SimulatedChip chip, string name, bool s3, Func<lon
         _shifting = false;
         _frameEnd = long.MaxValue;
         _timeoutAt = long.MaxValue;
+        _autobaud = 0x1000;
+        ClearAutobaud();
         UpdateLevels();
+    }
+
+    /// <summary>Whether the port has the ESP32's baud rate detection registers (not the S3's or the C3's layout).</summary>
+    private bool Autobaud => !s3 && !_c3;
+
+    /// <summary>
+    /// The RX line changed to <paramref name="high"/> now (an --input on the pin the port's RX reads): with AUTOBAUD's EN
+    /// set, an edge counted and the pulse it ends measured.
+    /// </summary>
+    public void RxLevel(bool high)
+    {
+        if (!Autobaud || (_autobaud & 1) == 0)
+        {
+            return;
+        }
+
+        var now = chip.Ticks;
+        if (_lastEdge >= 0 && Cycles(now - _lastEdge) < ((_autobaud >> 8) & 0xFF))
+        {
+            return; // a glitch: not counted
+        }
+
+        _edges = (_edges + 1) & 0x3FF;
+        if (_lastEdge >= 0)
+        {
+            var pulse = Cycles(now - _lastEdge) - 1;
+            if (high)
+            {
+                _lowPulse = Math.Min(_lowPulse, pulse);
+            }
+            else
+            {
+                _highPulse = Math.Min(_highPulse, pulse);
+            }
+        }
+
+        if (high)
+        {
+            _posPulse = _lastRise >= 0 ? Math.Min(_posPulse, Cycles(now - _lastRise) - 1) : _posPulse;
+            _lastRise = now;
+        }
+        else
+        {
+            _negPulse = _lastFall >= 0 ? Math.Min(_negPulse, Cycles(now - _lastFall) - 1) : _negPulse;
+            _lastFall = now;
+        }
+
+        _lastEdge = now;
+    }
+
+    /// <summary>A time in the chip's ticks as APB cycles, rounded, at most a count's 20 bits.</summary>
+    private uint Cycles(long ticks) =>
+        (uint)Math.Clamp(Math.Round(ticks * (double)apbHertz() / SimulatedChip.TicksPerSecond), 1, PulseNone);
+
+    private void ClearAutobaud()
+    {
+        _lowPulse = _highPulse = _posPulse = _negPulse = PulseNone;
+        _edges = 0;
+        _lastEdge = _lastRise = _lastFall = -1;
     }
 
     /// <summary>The tick the last byte of the TX FIFO will have gone out, or long.MaxValue when nothing is going out.</summary>
@@ -280,6 +354,18 @@ internal sealed class EspUart(SimulatedChip chip, string name, bool s3, Func<lon
                 return 0x500;
             case 0x80 when s3:
                 return _other.GetValueOrDefault(offset, 0x4000_0500u) & 0x7FFF_FFFF; // REG_UPDATE clears itself
+            case 0x18 when Autobaud:
+                return _autobaud;
+            case 0x28 when Autobaud:
+                return _lowPulse;
+            case 0x2C when Autobaud:
+                return _highPulse;
+            case 0x30 when Autobaud:
+                return _edges;
+            case 0x68 when Autobaud:
+                return _posPulse;
+            case 0x6C when Autobaud:
+                return _negPulse;
             default:
                 return _other.GetValueOrDefault(offset);
         }
@@ -336,6 +422,14 @@ internal sealed class EspUart(SimulatedChip chip, string name, bool s3, Func<lon
                 break;
             case 0x78 when s3:
                 _clkConf = value;
+                break;
+            case 0x18 when Autobaud:
+                if ((value & 1) == 0 || (_autobaud & 1) == 0)
+                {
+                    ClearAutobaud(); // EN off clears the counts; EN on starts from them cleared
+                }
+
+                _autobaud = value & 0xFF01;
                 break;
             default:
                 _other[offset] = value;

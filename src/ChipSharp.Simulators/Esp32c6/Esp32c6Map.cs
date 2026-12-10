@@ -31,11 +31,11 @@ public static class Esp32c6Map
     public const uint Uart0 = 0x6000_0000, Timg0 = 0x6000_8000, Timg1 = 0x6000_9000, Systimer = 0x6000_A000,
         UsbSerialJtag = 0x6000_F000, InterruptMatrix = 0x6001_0000, IoMux = 0x6009_0000, Gpio = 0x6009_1000,
         Pcr = 0x6009_6000, LpWdt = 0x600B_1C00, Intpri = 0x600C_5000, I2c0 = 0x6000_4000, Ledc = 0x6000_7000,
-        ApbSaradc = 0x6000_E000, Spi2 = 0x6008_1000;
+        ApbSaradc = 0x6000_E000, Spi2 = 0x6008_1000, Pcnt = 0x6001_2000;
 
     /// <summary>The interrupt sources the simulator raises (ETS_..._SOURCE), by ESP-IDF's names.</summary>
     public const int LpWdtSource = 18, FromCpu0Source = 22, GpioSource = 30, GpioNmiSource = 31, Uart0Source = 43,
-        UsbSerialJtagSource = 48, Tg0WdtSource = 53, Tg1WdtSource = 56, SystimerTarget0Source = 57;
+        UsbSerialJtagSource = 48, Tg0WdtSource = 53, Tg1WdtSource = 56, SystimerTarget0Source = 57, PcntSource = 62;
 
     /// <summary>The interrupt matrix's sources (ETS_MAX_INTR_SOURCE).</summary>
     public const int SourceCount = 77;
@@ -61,7 +61,7 @@ public static class Esp32c6Map
     {
         ["UART0"] = Uart0, ["TIMG0"] = Timg0, ["TIMG1"] = Timg1, ["SYSTIMER"] = Systimer, ["USB_DEVICE"] = UsbSerialJtag,
         ["INTERRUPT_CORE0"] = InterruptMatrix, ["IO_MUX"] = IoMux, ["GPIO"] = Gpio, ["PCR"] = Pcr, ["LP_WDT"] = LpWdt,
-        ["INTPRI"] = Intpri, ["I2C0"] = I2c0, ["LEDC"] = Ledc, ["APB_SARADC"] = ApbSaradc, ["SPI2"] = Spi2,
+        ["INTPRI"] = Intpri, ["I2C0"] = I2c0, ["LEDC"] = Ledc, ["APB_SARADC"] = ApbSaradc, ["SPI2"] = Spi2, ["PCNT"] = Pcnt,
     };
 
     /// <summary>The interrupt sources the simulator raises, by the SVD's names of its &lt;interrupt&gt;s.</summary>
@@ -72,5 +72,6 @@ public static class Esp32c6Map
         ["GPIO_NMI"] = GpioNmiSource, ["UART0"] = Uart0Source, ["USB_DEVICE"] = UsbSerialJtagSource,
         ["TG0_WDT_LEVEL"] = Tg0WdtSource, ["TG1_WDT_LEVEL"] = Tg1WdtSource, ["SYSTIMER_TARGET0"] = SystimerTarget0Source,
         ["SYSTIMER_TARGET1"] = SystimerTarget0Source + 1, ["SYSTIMER_TARGET2"] = SystimerTarget0Source + 2,
+        ["PCNT"] = PcntSource,
     };
 }

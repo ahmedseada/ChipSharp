@@ -338,4 +338,18 @@ static inline void esp_wake(volatile unsigned int *woken)
     *woken = 1;
 }
 
+// Pulse counters (espressif_pulse_counter.h, which espressif_pwm.c compiles where this is defined): the PCNT's 4 units
+// (TRM v1.8, chapter 38; 0x60017000), unit u's channel 0 the GPIO matrix's signal PCNT_SIG_CH0_IN<u>, 33 + 4u
+// (gpio_sig_map.h), the matrix's constant low input 0x3c (ESP-IDF's GPIO_MATRIX_CONST_ZERO_INPUT), its clock
+// SYSTEM_PERIP_CLK_EN0's PCNT_CLK_EN (bit 10) and its reset SYSTEM_PERIP_RST_EN0's PCNT_RST (bit 10: ESP-IDF's
+// pcnt_ll_enable_bus_clock and pcnt_ll_reset_register for the S3)
+#define ESP_PCNT_UNITS 4
+#define ESP_PCNT_SIGNAL0 33u
+#define ESP_PCNT_INPUT_LOW 0x3cu
+
+static inline void esp_pcnt_clock(void)
+{
+    s3_peripheral_on(&SYSTEM_PERIP_CLK_EN0, &SYSTEM_PERIP_RST_EN0, SYSTEM_PERIP_CLK_EN0_PCNT_CLK_EN_MASK);
+}
+
 #endif

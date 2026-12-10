@@ -109,7 +109,9 @@
     "dac": [],
     // the PWM outputs: the headers' pins and the red LED (the LEDC reaches any pin through the GPIO matrix); on GPIO4 PWM
     // dims the flash LED
-    "pwm": [0, 1, 2, 3, 4, 12, 13, 14, 15, 33]
+    "pwm": [0, 1, 2, 3, 4, 12, 13, 14, 15, 33],
+    // the pulse counters' inputs: the headers' pins (the PCNT reads any pin through the GPIO matrix)
+    "pulseCounter": [0, 1, 2, 3, 4, 12, 13, 14, 15]
   },
   // the buses on the headers' pins (I2C0 and I2C1; SPI2 and SPI3, through the GPIO matrix, but SPI2's own IO MUX pins,
   // 14 (SCK), 13 (MOSI) and 12 (MISO), which run at 40 MHz, are on the headers too). The camera's SCCB (SIOD 26, SIOC 27)

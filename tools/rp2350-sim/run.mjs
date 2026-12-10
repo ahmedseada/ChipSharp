@@ -17,12 +17,15 @@
 //                                              [--adc <pin|temp>=<volts>V|<celsius>C|<reading>[@<...>ms]]...
 //                                              [--i2c <bus>:<address>=<device>]... [--spi <bus>=<device>[@<pin>]]...
 //                                              [--pin <pin>=<device>]...
+//                                              [--wave <pin>=<hertz>[@<simulated milliseconds>ms]]...
+//                                              [--loop <pin>,<pin>=<hertz>[@<simulated milliseconds>ms]]...
 //                                              [--usb-send <text>[@<ms>ms]]... [--usb-file <file>] [--usb-open <ms>]
 //                                              [--usb-port <baud>:<on|off>@<ms>ms]... [--usb-touch <ms>] [--no-usb-host]
 //
 // The options are tools/rp2040-sim/run.mjs's (it says what each does), and so are the devices on the buses
 // (tools/rp2040-sim/devices/catalog.mjs, which this script imports as it is) and on the pins
-// (tools/rp2040-sim/devices/ws2812-pin.mjs: --pin 16=ws2812, the RP2350-Zero's own LED). Output lines:
+// (tools/rp2040-sim/devices/ws2812-pin.mjs: --pin 16=ws2812, the RP2350-Zero's own LED), and --wave and --loop, the
+// signals a program's pulse counters count (tools/rp2040-sim/devices/pin-waves.mjs, as rp2040-sim's). Output lines:
 //
 //     [    0.252 ms] booted: the bootrom entered the image at 0x100002c4    the bootrom found the IMAGE_DEF
 //     [    0.253 ms] GPIO15 high                  a pin changed: low or high when driven, else input, input pull-up or
@@ -71,6 +74,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { busUsage, I2cBus, makeI2cDevices, makeSpiDevices, parseI2cOption, parseSpiOption } from
   '../rp2040-sim/devices/catalog.mjs';
 import { parsePinOption, PIN_USAGE, Ws2812PinChain } from '../rp2040-sim/devices/ws2812-pin.mjs';
+import { parseLoopOption, parseWaveOption, startWaves, WAVE_USAGE } from '../rp2040-sim/devices/pin-waves.mjs';
 import { parseUsbOption, UsbHost, USB_OPTIONS, USB_USAGE, usbOptions } from '../rp2040-sim/usb-host.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -105,7 +109,7 @@ const PIN_STATES = {
 function usage(message) {
   console.error(`run.mjs: ${message}`);
   console.error('Usage: node run.mjs <image.uf2> [--ms <simulated milliseconds>] [--uart0 <output file>] ' +
-    `[--input <pin>=<high|low>[@<milliseconds>ms]]... ${busUsage(BUSES)} ${PIN_USAGE} ` +
+    `[--input <pin>=<high|low>[@<milliseconds>ms]]... ${busUsage(BUSES)} ${PIN_USAGE} ${WAVE_USAGE} ` +
     '[--send <uart>=<text>[@<milliseconds>ms]]... [--adc <pin|temp>=<volts>V|<celsius>C|<reading>[@<milliseconds>ms]]... ' +
     USB_USAGE);
   process.exit(2);
@@ -154,7 +158,10 @@ const ADC_REFERENCE = 3.3; // the board's 3.3 V
 const ADC_TEMPERATURE = 4; // the RP2350A's temperature sensor: the ADC's input 4 (0.706 V at 27 C, 1.721 mV less a degree)
 
 function parseArguments(args) {
-  const options = { image: null, ms: 1000, uart0: null, inputs: [], buses: [], sends: [], adc: [], pins: [], usb: usbOptions() };
+  const options = {
+    image: null, ms: 1000, uart0: null, inputs: [], buses: [], sends: [], adc: [], pins: [], waves: [], loops: [],
+    usb: usbOptions(),
+  };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     const value = () => {
@@ -228,6 +235,14 @@ function parseArguments(args) {
       }
 
       options.pins.push(device);
+    } else if (arg === '--wave' || arg === '--loop') {
+      // a signal driven on pins (tools/rp2040-sim/devices/pin-waves.mjs)
+      const signal = arg === '--wave' ? parseWaveOption(value(), PIN_COUNT) : parseLoopOption(value(), PIN_COUNT);
+      if (signal.error !== undefined) {
+        usage(signal.error);
+      }
+
+      (arg === '--wave' ? options.waves : options.loops).push(signal);
     } else if (USB_OPTIONS.has(arg)) {
       const error = parseUsbOption(arg, arg === '--no-usb-host' ? undefined : args[++i], options, unescape, escaped);
       if (error !== null) {
@@ -352,13 +367,15 @@ function installAnswers(mcu) {
 // rp2350js's PPB has NVIC_IPR at 0xe500-0xe53f (its NVIC_BASE 0xe100 plus an offset, 0x400, that already counts from
 // 0xe000): the program's accesses at the architecture's addresses (NVIC_IPR0-12, 0xE000E400-0xE000E430, as on
 // ARMv7-M: its ARM's B3.4.9) are moved there, so that the interrupts' priorities are the ones the start-up gives them
-// and BASEPRI masks them. (Its SysTick registers are 0x10 too far on in the same way; ChipSharp's RP2350 runtime does
-// not use SysTick.)
+// and BASEPRI masks them. Its SysTick registers are 0x10 too far on in the same way (its SYSTICK_BASE 0xe010 plus
+// offsets 0x10-0x1c): SYST_CSR, RVR, CVR and CALIB (0xE000E010-0xE000E01C) are moved there too, for Uart.DetectBaud,
+// which times a character's edges on SysTick.
 function fixSystemRegisters(mcu) {
   const ppb = mcu.ppb;
   const read = ppb.readUint32ViaCore.bind(ppb);
   const write = ppb.writeUint32ViaCore.bind(ppb);
-  const moved = (offset) => (offset >= 0xe400 && offset <= 0xe43f ? offset + 0x100 : offset);
+  const moved = (offset) => (offset >= 0xe400 && offset <= 0xe43f ? offset + 0x100
+    : offset >= 0xe010 && offset <= 0xe01f ? offset + 0x10 : offset);
   ppb.readUint32ViaCore = (offset, core) => read(moved(offset), core);
   ppb.writeUint32ViaCore = (offset, value, core) => write(moved(offset), value, core);
 }
@@ -391,16 +408,22 @@ function wakeForMaskedInterrupt(mcu, core) {
 
 // ---- PIO in time to the cycle ---------------------------------------------------------------------------------------
 
-const WAIT_TX_FIFO = 3; // rp2350js's WaitType.txFIFO: a PULL stalled
+const WAIT_PIN = 1; // rp2350js's WaitType.Pin: a WAIT on a pin or a GPIO stalled
+const WAIT_TX_FIFO = 3; // WaitType.txFIFO: a PULL stalled
 const WAIT_OUT = 5; // WaitType.Out: an OUT with autopull stalled
 
 // True while a state machine runs and has something to do: not one stalled on an empty TX FIFO with no delay left,
-// which does nothing until the program writes it.
+// which does nothing until the program writes it, nor one whose WAIT waits for a level its pin does not have, which does
+// nothing until the pin changes (rp2350js's gpioInputValueHasBeenSet then completes the WAIT itself: a pulse counter's
+// state machine, waiting for its pin's next edge).
 function pioBusy(mcu) {
   for (let i = 0; i < mcu.pioActiveSmCount; i++) {
     const machine = mcu.pioActiveSms[i];
-    if (!(machine.waiting && (machine.waitType === WAIT_OUT || machine.waitType === WAIT_TX_FIFO)
-      && machine.txFIFO.empty && machine.remainingDelay === 0)) {
+    const resting = machine.waiting && machine.remainingDelay === 0
+      && (((machine.waitType === WAIT_OUT || machine.waitType === WAIT_TX_FIFO) && machine.txFIFO.empty)
+        || (machine.waitType === WAIT_PIN
+          && mcu.gpio[machine.waitIndex + machine.pio.gpiobase]?.inputValue !== machine.waitPolarity));
+    if (!resting) {
       return true;
     }
   }
@@ -730,6 +753,13 @@ for (const { pin, high, at } of options.inputs) {
 }
 
 startSerialAnalog(mcu, options);
+
+// the waves and loops on pins (--wave, --loop): their pins driven as an --input drives them, their edges not printed
+startWaves({ now: () => clock.nanos, alarm: (callback) => clock.createAlarm({ fire: callback }) }, options.waves,
+  options.loops, (pin, high) => {
+    driven.add(pin);
+    mcu.gpio[pin].setInputValue(high);
+  }, (pin) => mcu.gpio[pin].value === GPIOPinState.High, (text) => console.log(`${milliseconds(clock.nanos)} ${text}`));
 
 let breakpoint = null;
 core.onBreak = (code) => {

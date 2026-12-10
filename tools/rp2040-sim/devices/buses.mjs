@@ -19,6 +19,7 @@
 //                                          w25q16|w25q32|w25q64|w25q128@<chip select pin>[=<file>]   a serial NOR
 //                                          flash (w25q.mjs), its bytes from the file and back to it at the end
 //                                          ws2812|sk6812rgbw   a chain of RGB (RGBW) LEDs on TX (ws2812.mjs)
+//                                          <memory>@<chip select pin>   a memory chip (spi-memory.mjs lists them)
 //
 // Every I2C address without a device leaves the controller without an answer (a NACK), as an empty bus does. What
 // the buses do is printed, like the pin changes, each line with its time:

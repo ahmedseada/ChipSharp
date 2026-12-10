@@ -137,6 +137,9 @@ addresses and bits are from the RP2040 datasheet; the clock set-up follows pico-
 - **The analog inputs and PWM.** The ADC on GPIO 26-29 and the temperature sensor, a reading 2 microseconds with
   interrupts off; PWM on 8 slices of 2. `Interrupts.Off` is PRIMASK (`cpsid i`), `Pin.PulseIn` SIO's input and the
   timer's microseconds (see [Interrupts off, open-drain lines and pulses](../hardware/interrupts-open-drain-pulses.md)).
+- **The pulse counters.** `rp2040_pulse_counter.c`: PIO1's state machines count a pin's rising edges in X (32 bits),
+  any GPIO 0-29; `Gate` is a PIO program on a free state machine, in step with the signal to the cycle. PIO1 is
+  `Bitstream`'s from its 5th pin on: open the bit streams first ([Pulse counters](../hardware/pulse-counter.md)).
 
 ## What runs on the RP2040
 

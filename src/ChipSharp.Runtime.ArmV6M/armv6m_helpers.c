@@ -24,10 +24,20 @@ typedef int s32;
 typedef unsigned long long u64;
 typedef __SIZE_TYPE__ size_t;
 
+#if defined(__arm__) && __has_include("chipsharp_outputs_off.h")
+// A program that drives PWM or DAC outputs (only its build has chipsharp_outputs_off.h): they go off at this stop too
+#define CHIPSHARP_OUTPUTS_OFF 1
+void chipsharp_outputs_off(void);
+#endif
+
 // What a division by zero does. C# would throw DivideByZeroException; until exceptions arrive the program stops.
 __attribute__((noreturn, noinline)) void chipsharp_divide_by_zero(void)
 {
 #if defined(__arm__)
+#if defined(CHIPSHARP_OUTPUTS_OFF)
+    __asm__ volatile("cpsid i" ::: "memory");
+    chipsharp_outputs_off();
+#endif
     for (;;)
     {
         __asm__ volatile("bkpt #0\n\twfi");
