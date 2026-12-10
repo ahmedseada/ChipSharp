@@ -57,7 +57,7 @@ namespace ChipSharp.Components;
 /// the rest reaches ChipSharp.Hardware, which throws <see cref="PlatformNotSupportedException"/> there.
 /// </para>
 /// </remarks>
-public readonly struct At24c
+public readonly struct At24c : IByteMemory
 {
     // the largest page (the 24C512's) and the two address bytes before it
     private const int Largest = 128 + 2;

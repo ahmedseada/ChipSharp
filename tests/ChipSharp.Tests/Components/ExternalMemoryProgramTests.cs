@@ -92,6 +92,61 @@ public sealed class ExternalMemoryProgramTests
     }
 
     [Fact]
+    public void Fat_over_each_memorys_blocks_formats_and_writes_with_no_heap_for_the_Uno_calling_each_directly()
+    {
+        var assembly = Load("""
+            using System;
+            using ChipSharp.Components;
+            using ChipSharp.Hardware;
+
+            class Program
+            {
+                static void Main()
+                {
+                    Spi.Open(0, sck: 13, tx: 11, rx: 12, frequency: 4_000_000, mode: 0);
+                    I2c.Open(0, sda: 18, scl: 19, frequency: 400_000);
+                    Pin.Output(2);
+                    Span<byte> sector = stackalloc byte[512];
+                    var fram = new Mb85rs(bus: 0, cs: 10, size: 8192);
+                    var eeprom = new Eeprom25(bus: 0, cs: 9, size: 32768);
+                    var i2c = new At24c(bus: 0, address: 0x50, size: 4096);
+                    var good = fram.Open() && eeprom.Open() && i2c.Open();
+
+                    var one = new Fat<Mb85rsBlocks>(new Mb85rsBlocks(fram), sector);
+                    good &= (one.Mount() || one.Format()) && one.Append("LOG.TXT", out var a) && one.Write(ref a, "x"u8) == 1
+                        && one.Close(ref a);
+                    var two = new Fat<Eeprom25Blocks>(new Eeprom25Blocks(eeprom), sector);
+                    good &= (two.Mount() || two.Format()) && two.Append("LOG.TXT", out var b) && two.Write(ref b, "x"u8) == 1
+                        && two.Close(ref b);
+                    var three = new Fat<At24cBlocks>(new At24cBlocks(i2c), sector);
+                    good &= (three.Mount() || three.Format()) && three.Append("LOG.TXT", out var c) && three.Write(ref c, "x"u8) == 1
+                        && three.Close(ref c);
+                    Pin.Write(2, good);
+                }
+            }
+            """);
+        var target = Shipped.Load("uno");
+
+        var check = WholeProgramPass.Check(assembly, target);
+        Assert.True(check.Problems.Count == 0, string.Join("\n", check.Problems));
+        var program = WholeProgramPass.Analyze(assembly, target);
+        var module = IlToTir.Lower(program);
+        Assert.False(module.UsesHeap);
+        var types = program.Methods.Select(m => m.DeclaringType.FullName).ToHashSet();
+        foreach (var part in new[] { "Mb85rsBlocks", "Eeprom25Blocks", "At24cBlocks", "MemoryBlocks", "Mb85rsCore", "Eeprom25Core" })
+        {
+            Assert.Contains(types, name => name.StartsWith("ChipSharp.Components." + part, StringComparison.Ordinal));
+        }
+
+        Assert.Contains(program.Methods, m => m.DeclaringType.FullName.StartsWith("ChipSharp.Components.Fat<", StringComparison.Ordinal)
+            && m.Name == "Format");
+        Assert.DoesNotContain(module.Functions.Where(f => f.Kind == TirFunctionKind.External).Select(f => f.Name),
+            name => name.Contains("Components", StringComparison.Ordinal));
+        Assert.DoesNotContain(module.Globals, global => global.Name.Contains("ChipSharp.Components", StringComparison.Ordinal)
+            && !global.IsConstant);
+    }
+
+    [Fact]
     public void A_program_that_uses_none_has_nothing_of_them()
     {
         var program = WholeProgramPass.Analyze(Load("""

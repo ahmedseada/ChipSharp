@@ -8,7 +8,7 @@ namespace ChipSharp.Tests.Esp32c5;
 
 /// <summary>
 /// Fat on the ESP32-C5-DevKitC-1: its programs built (<see cref="FatBuilds"/>), within a budget over the baseline
-/// (measured: a reader 6.4 KB, a logger 9.2 KB, every member 13.9 KB), all of it code and constants, which the chip runs
+/// (measured: a reader 6.6 KB, a logger 9.6 KB, every member 14.3 KB), all of it code and constants, which the chip runs
 /// from the SRAM its variables are in, and of variables the library's one byte, 8 with its alignment; and run in
 /// chipsim's esp32c5, each printing on the USB console what .NET prints.
 /// </summary>

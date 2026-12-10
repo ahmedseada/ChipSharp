@@ -136,9 +136,9 @@ if (disk.Mount() && disk.Append("LOG.TXT", out var log))
   FAT, so the FAT's sectors wear out first (about 100,000 erases each): for occasional writes, not a constant log. A
   volume with one FAT (`mkfs.fat -f 1`) saves an erase a cluster.
 - `Fat` has no flush of the device's own: call `blocks.Flush()` after `Close`. Every copy of the blocks shares the buffer.
-- The volume: FAT16 needs 4085 clusters, so the W25Q32 and up (a W25Q16's 2 MB would be FAT12, which `Fat` does not
-  mount). Make it on a PC (`mkfs.fat -C -F 16 -S 512 -s 1 -f 1 flash.img 4096` for a W25Q32) and write it to the chip
-  with a programmer, or from a program over `W25q.Program`.
+- The volume: a W25Q16's 2 MB is FAT12, a W25Q32's and up FAT16. Make it on a PC (`mkfs.fat -C -F 16 -S 512 -s 1 -f 1
+  flash.img 4096` for a W25Q32) and write it to the chip with a programmer, or let the program make it: `disk.Format()`,
+  then `blocks.Flush()` ([Format](#format), one FAT and clusters of 512 bytes).
 
 Proven on .NET (`Fat` over a model of the chip holding an mkfs.fat volume: every file read to the byte, files written,
 appended and deleted read back after a remount; one erase for a sector's eight blocks; a protected chip's flush refused,
@@ -147,8 +147,9 @@ after the run).
 
 ## FAT file system
 
-The files on an SD card, as a PC, a camera or a phone formats it (FAT16, or FAT32 as cards up to 32 GB come): `Fat` in
-`ChipSharp.Components`, over any `IBlockDevice` (an `SdCard`) and a buffer of 512 bytes the program gives it. It opens,
+The files on an SD card, as a PC, a camera or a phone formats it (FAT16, or FAT32 as cards up to 32 GB come), or on a
+small memory the program formats itself (FAT12: an FRAM, an EEPROM, [external memory](external-memory.md#files-on-fram-and-eeprom)):
+`Fat` in `ChipSharp.Components`, over any `IBlockDevice` (an `SdCard`) and a buffer of 512 bytes the program gives it. It opens,
 reads, writes, appends to, lists and deletes files and directories by their path, so a log the chip writes opens on the
 PC as it is, and a file the PC puts on the card the chip reads:
 
@@ -170,7 +171,8 @@ if (card.Open())
 | Member | What it does |
 |---|---|
 | `new Fat<TDevice>(device, sector)` | A volume on a device the program has opened, with 512 bytes of the program's as its buffer (`stackalloc byte[512]`, or a `static byte[]`); it reads nothing yet |
-| `Mount()` | Finds the volume: on block 0, for a card with no partition table, or in the first of the MBR's four partitions that holds a FAT boot sector, whatever its type byte says; checks its boot sector. `false` with `Error` `NoFileSystem` (a blank card), `Unsupported` (FAT12, which `Type` then says, exFAT, sectors of other than 512 bytes, a damaged boot sector) or `Device` |
+| `Mount()` | Finds the volume: on block 0, for a card with no partition table, or in the first of the MBR's four partitions that holds a FAT boot sector, whatever its type byte says; checks its boot sector. FAT12, FAT16 or FAT32. `false` with `Error` `NoFileSystem` (a blank card, a new memory chip), `Unsupported` (exFAT, sectors of other than 512 bytes, a damaged boot sector) or `Device` |
+| `Format()` | A new, empty volume over the whole device, then mounted: FAT12 up to 2 MB, FAT16 above, up to about 2 GB ([Format](#format)). What the device held is gone. `false` with `Unsupported` (fewer than 4 blocks, or more than about 2 GB) or `Device` |
 | `Open(path, out file)` | A file that is there, at its start, to read and write (a READ_ONLY one to read) |
 | `Create(path, out file)` | A file made empty: a new one, or one that is there cut to nothing, its clusters freed |
 | `Append(path, out file)` | A file at its end, to add to; made, empty, when it is not there |
@@ -183,7 +185,7 @@ if (card.Open())
 | `Delete(path)` | A file, or a directory with nothing in it, deleted with its long name, its clusters freed |
 | `FreeClusters()` | The clusters free (times `ClusterBytes`: the bytes free): FAT32's count when it is in range, else counted in the FAT once, which reads all of it (seconds on a big card) |
 | `Flush()` | The buffer's block and FAT32's free count on the device |
-| `Type`, `Clusters`, `ClusterBytes`, `Error`, `Device` | `Fat16` or `Fat32` (`None` before `Mount`); the volume's size in clusters, and a cluster's in bytes; why the last call failed, `None` when it did not; the device as the volume holds it, a copy (an `SdCard`'s own `Error`) |
+| `Type`, `Clusters`, `ClusterBytes`, `Error`, `Device` | `Fat12`, `Fat16` or `Fat32` (`None` before `Mount`); the volume's size in clusters, and a cluster's in bytes; why the last call failed, `None` when it did not; the device as the volume holds it, a copy (an `SdCard`'s own `Error`) |
 | `Time`, `Fat.Stamp(year, month, day, hour, minute, second)` | The time a file or directory created or written gets, as FAT keeps one: the date in the top 16 bits, the time to 2 seconds in the low 16, the years 1980 to 2107 |
 | `Fat.ShortName(name, into)` | Whether a name is an 8.3 name, and its 11 bytes as an entry has them |
 
@@ -194,7 +196,9 @@ is not there is `NotFound`.
 
 What it does, as Microsoft's FAT specification (fatgen103, version 1.03) and ChaN's FatFs (R0.16) do it: the kind comes
 from the number of clusters alone (fewer than 4085 is FAT12, fewer than 65525 FAT16, else FAT32), never from the text
-in the boot sector or the partition's type; the boot sector is checked as FatFs checks it; clusters are taken as FatFs
+in the boot sector or the partition's type; a FAT12 entry is 12 bits, two entries in three bytes (an even cluster's the low
+12 bits of its two bytes, an odd one's the high 12, the other entry's 4 bits in a shared byte kept when one is written),
+so one entry in three where a FAT's block ends has a byte in each block, and it reads and writes both; the boot sector is checked as FatFs checks it; clusters are taken as FatFs
 takes them (the one after a growing file's last when it is free, else the first free one after the last taken, which
 FAT32's FSInfo keeps); each change of the FAT goes to both FATs (to the one in use, when FAT32's mirroring is off), with
 the top four bits of a FAT32 entry kept; FAT32's free count is used when it is in range and kept right as clusters are
@@ -204,8 +208,8 @@ deleted (`ReadOnly`).
 
 What it leaves out: **long names**: it writes 8.3 names only, in upper case, and reads directories that have long names
 without them, so a file with one is found by its 8.3 alias (`"LONGFI~1.TXT"`); a name the card keeps in lower case
-(Windows' `lower.txt`) `Name` shows so. **FAT12 and exFAT**: a card of 64 GB or more comes exFAT; format it FAT32.
-Sectors other than 512 bytes, GPT and the MBR's extended partitions; renaming and moving; cutting a file to any size
+(Windows' `lower.txt`) `Name` shows so. **exFAT**: a card of 64 GB or more comes exFAT; format it FAT32. **A FAT32
+format**: `Format` makes FAT12 and FAT16 only, up to about 2 GB; format a bigger card FAT32 on a PC. Sectors other than 512 bytes, GPT and the MBR's extended partitions; renaming and moving; cutting a file to any size
 but 0; a `Seek` past the end (`OutOfRange`); reading or writing several blocks in one command; FAT32's backup boot
 sector and the "clean" bits of the FAT, which it leaves as they are; the time of day, which is the program's to set in
 `Time`. A chain that ends before its file does, or points outside the volume, is `Damaged`: fsck.fat repairs that.
@@ -234,30 +238,85 @@ without it (a RAM disk of the program's own, its two methods and the printing: `
 
 | Board | Reading (`Mount`, `Open`, `Read`, `OpenDirectory`, `Next`) | Appending to a log (`Mount`, `Append`, `Write`, `Close`) | Every member |
 |---|---|---|---|
-| `pico` | 6.1 KB of flash | 8.8 KB | 12.6 KB |
-| `uno` (and the Nano, the same chip) | 12.6 KB of flash: 32-bit numbers on an 8-bit chip | 17.7 KB | 25.2 KB (the whole program 26.8 KB, of the Uno's 31.5 and the Nano's 30) |
-| `ch32v003-evt` | 6.7 KB of flash | 9.6 KB | does not fit: the whole program needs 16.3 KB of the chip's 16, and the build says so |
-| `esp32c5-devkitc` | 6.4 KB of SRAM (code and constants, which the chip runs from its SRAM) | 9.2 KB | 13.9 KB |
-| `esp32-devkitc`, `esp32s3-devkitc` | 6.9 KB of IRAM | 10.1 KB | 15.4 KB |
+| `pico` | 6.3 KB of flash | 9.2 KB | 13.0 KB |
+| `uno` (and the Nano, the same chip) | 13.1 KB of flash: 32-bit numbers on an 8-bit chip | 18.8 KB | 26.2 KB (the whole program 27.9 KB, of the Uno's 31.5 and the Nano's 30) |
+| `ch32v003-evt` | 7.0 KB of flash | 10.0 KB | does not fit: the whole program needs 16.7 KB of the chip's 16, and the build says so |
+| `esp32c5-devkitc` | 6.6 KB of SRAM (code and constants, which the chip runs from its SRAM) | 9.6 KB | 14.3 KB |
+| `esp32-devkitc`, `esp32s3-devkitc` | 7.1 KB of IRAM | 10.5 KB | 15.8 KB |
+
+FAT12 added 0.2 to 0.5 KB to each of these (1.1 KB on the Uno), its 12-bit entries and the checks that take it;
+`Format` is in a program only when it calls it.
 
 Of RAM it takes no variable of its own: one byte of the library's (`BitConverter.IsLittleEndian`, which `BinaryPrimitives`'
 reads use), 4 or 8 with its alignment but on the Uno; on the ESP32 and the ESP32-S3, whose images load everything into
 RAM, 0.8 to 0.9 KB of DRAM more, of constants (the runtime's messages for a span used wrongly, which it never is) that
 the other chips keep in flash. The buffer, a `FatFile` and the volume are on the stack. A logger with a card
-(`SdCard` and `Fat`, as `examples/pico-sd-log`) takes 20.2 KB on the Pico; the same program does not fit the Uno
-(32.2 KB of 31.5; 28.0 KB without its console lines) nor the CH32V003 (19.8 KB of 16).
+(`SdCard` and `Fat`, as `examples/pico-sd-log`) takes 20.6 KB on the Pico; the same program does not fit the Uno
+(about 33 KB of 31.5) nor the CH32V003 (about 20 KB of 16).
 
-**How far it is proven:** on .NET, against 16 disk images that mkfs.fat 4.2, mformat and mtools 4.0.50 made
-(`tests/ChipSharp.Tests/Pico/FatImages`, whose `make-images.sh` makes them again): FAT16 and FAT32, with no partition
+**How far it is proven:** on .NET, against 19 disk images that mkfs.fat 4.2, mformat and mtools 4.0.50 made
+(`tests/ChipSharp.Tests/Pico/FatImages`, whose `make-images.sh` makes them again): FAT12 (a 1.44 MB floppy's shape, one
+of 2 KB clusters, one whose file's chain crosses both of its FAT's block boundaries), FAT16 and FAT32, with no partition
 table and in an MBR, fragmented, nearly full, with a wrong or an unknown FSInfo, and four that hold no volume. It
 mounts each with the layout fsck.fat, 7-Zip and pyfatfs read in it, reads each file to the byte, lists each directory,
-and refuses the others, FAT12 and exFAT with the reason. What it writes (new files in pieces, appends past clusters,
+and refuses the others, exFAT with the reason. What it writes (new files in pieces, appends past clusters,
 cuts, deletes with long names, directories in directories, a full volume, a full FAT16 root, a growing FAT32 root)
 passes the tests' own reading of the FAT (chains, FAT copies, FSInfo, "." and "..", long names) and, where the tools
 are installed, `check-image.sh`: fsck.fat 4.2 `-n` finds it clean, and mtools, 7-Zip and pyfatfs read back the tree it
-should hold. ChipSharp compiles it with no heap for a chip without one, and on each board in the table it runs in the simulators
+should hold. So do the volumes `Format` makes (FAT12 of 8 KB, 32 KB, 512 KB and 2 MB, FAT16 of 4 MB) with files written
+to them, and a FAT12 volume mkfs.fat made with files mtools put there, which `Fat` reads to the byte and writes to. On FAT12
+alone: two files' chains interleaved, a cluster each by turns, so that every byte two entries share holds half of each,
+then one file deleted and the other's every entry whole; a full volume; a full root of 16 entries. ChipSharp compiles it with no heap for a chip without one, and on each board in the table it runs in the simulators
 (rp2040js, avr8js, chipsim's ch32v003, esp32c5, esp32 and esp32s3) over that RAM disk, a FAT16 volume the program makes
 up block by block: it reads `HELLO.TXT` to the byte and lists the root, appends a line to `LOG.TXT`, and calls every
 member (but on the CH32V003, where that does not fit), printing exactly what the same program prints on .NET. It has
 not run on a card yet: no simulator here has an SD card, so `examples/pico-sd-log` is proven by building it and by its
 wiring, and the owner's card will be its first real run.
+
+### Format
+
+`disk.Format()` makes a new, empty volume over the whole device, for a device nobody can format on a PC: a memory chip
+on the board (an FRAM, an EEPROM: [files on FRAM and EEPROM](external-memory.md#files-on-fram-and-eeprom)), or a piece of
+the chip's own flash. It writes no partition table, and the volume is mounted when it returns `true`. A new chip holds no
+volume, so a program formats it once, the first time `Mount` finds nothing:
+
+```csharp
+var disk = new Fat<Mb85rsBlocks>(new Mb85rsBlocks(fram), stackalloc byte[512]);
+var mounted = disk.Mount() || (disk.Error == FatError.NoFileSystem && disk.Format());
+```
+
+The shape is the smallest that fits, so the most of a small device holds files:
+
+- One reserved block (the boot sector) and one FAT. A second FAT is a copy that this driver never reads; on a small
+  memory it would take room, and every change of the FAT would be written twice (twice the wear on an EEPROM).
+  fsck.fat, mtools, 7-Zip and pyfatfs read a volume with one FAT.
+- A root directory of 16 entries (one block) for each 64 KB of the device, from 16 to 512. A subdirectory has no limit.
+- Clusters of one block (512 bytes): FAT12 while that makes at most 4084 clusters (a device of up to 2 MB), FAT16 from
+  4087 (up to 32 MB). Some drivers count 4085 and 4086 clusters as FAT12, so `Format`, like mkfs.fat, makes neither: a
+  device just above 2 MB gets FAT12 with clusters of two blocks. Above 32 MB the clusters grow (two blocks to 64 MB, ...,
+  64 blocks, 32 KB, up to about 2 GB).
+- The FAT, then the root directory, then the boot sector last, so that a power cut while it formats leaves no boot
+  sector over a half-made volume. The volume ID is `Time`, the label "NO NAME".
+
+| Device | Blocks | Kind | Root entries | FAT blocks | Clusters of 512 bytes (for files) |
+|---|---|---|---|---|---|
+| 2 KB (MB85RS16, MB85RC16, 24C16) | 4 | FAT12 | 16 | 1 | 1 (512 bytes) |
+| 4 KB (AT24C32) | 8 | FAT12 | 16 | 1 | 5 (2.5 KB) |
+| 8 KB (MB85RS64, AT24C64) | 16 | FAT12 | 16 | 1 | 13 (6.5 KB) |
+| 16 KB (AT24C128) | 32 | FAT12 | 16 | 1 | 29 (14.5 KB) |
+| 32 KB (25LC256, MB85RS256, MB85RC256V, AT24C256) | 64 | FAT12 | 16 | 1 | 61 (30.5 KB) |
+| 64 KB (24C512, MB85RC512T) | 128 | FAT12 | 16 | 1 | 125 (62.5 KB) |
+| 128 KB (25LC1024, MB85RS1MT) | 256 | FAT12 | 32 | 1 | 252 (126 KB) |
+| 256 KB (MB85RS2MT) | 512 | FAT12 | 64 | 2 | 505 (252.5 KB) |
+| 512 KB (MB85RS4MT, a 512 KB 25-series part) | 1024 | FAT12 | 128 | 3 | 1012 (506 KB) |
+| 1 MB (CY15B108QN) | 2048 | FAT12 | 256 | 6 | 2025 (1012.5 KB) |
+| 2 MB (CY15B116QN, W25Q16) | 4096 | FAT12 | 512 | 12 | 4051 (2025.5 KB) |
+| 4 MB (W25Q32) | 8192 | FAT16 | 512 | 32 | 8127 |
+
+mkfs.fat makes nothing under 64 KB, and on 64 KB to 2 MB it takes two FATs, 512 root entries (32 blocks) and clusters
+of 2 KB: 23 clusters of a 64 KB device, against `Format`'s 125. `Format` refuses (`Unsupported`) a device of fewer than
+4 blocks, or of more than about 2 GB (4,193,826 blocks), which wants FAT32. It writes the boot sector, the FAT and the root
+directory, nothing else: 3 blocks on 32 KB, 45 on 2 MB; on an EEPROM through `Eeprom25Blocks` or `At24cBlocks` only the
+bytes that change. Proven on .NET for every size in the table and more (up to 2 GB, over a device that keeps only the blocks
+written), the volumes checked by fsck.fat, mtools, 7-Zip and pyfatfs as above, and on the simulated Pico on an
+MB85RS256 FRAM, a 25LC256 EEPROM and an MB85RC256V FRAM.

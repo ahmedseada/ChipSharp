@@ -114,7 +114,7 @@
         "PinPartsSimulatorTests", "UnoPinPartsTests", "Esp32c5PinPartsTests", "TimingSimulatorTests", "UnoTimingTests", "Esp32c5TimingTests",
         "Ch32v003TimingTests", "Stm8sTimingTests", "XtensaTimingTests", "EspAtSimulatorTests", "DriverSizeTests",
         "Ws2812SimulatorTests", "UnoWs2812Tests", "Ws2812PinSimulatorTests", "Rp2350Ws2812Tests",
-        "ExternalMemorySimulatorTests", "UnoExternalMemoryTests"] },
+        "ExternalMemorySimulatorTests", "UnoExternalMemoryTests", "Fat12Tests", "Fat12ToolTests", "MemoryBlocksSimulatorTests"] },
 
     // the interpreter engine (M8): the bytecode, the VM in C and its glue; their tests, the PC's and the chips' runs
     { "paths": ["src/ChipSharp.Bytecode/**"], "tests": ["bytecode:", "interpreter:", "host-vm", "+vm", "measurements:"] },

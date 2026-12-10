@@ -4,7 +4,7 @@ using System.Text;
 namespace ChipSharp.Tests.Pico;
 
 /// <summary>
-/// A FAT16/FAT32 volume in an image, read by a parser of its own (not <see cref="ChipSharp.Components.Fat{TDevice}"/>'s
+/// A FAT12, FAT16 or FAT32 volume in an image, read by a parser of its own (not <see cref="ChipSharp.Components.Fat{TDevice}"/>'s
 /// code), to check what the driver wrote: <see cref="Problems"/> is what fsck.fat looks for (broken, cross-linked and
 /// lost chains, a file's size against its chain, FATs that differ, FSInfo's free count, "." and "..", long names whose
 /// short entry is gone, 8.3 names with bytes they may not have).
@@ -42,6 +42,7 @@ internal sealed class FatImageView
         int rootSectors = (_rootEntries * 32 + 511) / 512;
         Clusters = (total - _reserved - _fats * _fatSize - rootSectors) / _perCluster;
         Fat32 = Clusters >= 65525;
+        Fat12 = Clusters < 4085;
         ClusterBytes = _perCluster * 512;
         RootCluster = Fat32 ? U32(44) : 0;
         _active = Fat32 && (U16(40) & 0x80) != 0 ? U16(40) & 15 : -1;
@@ -52,6 +53,9 @@ internal sealed class FatImageView
     public int Clusters { get; }
 
     public bool Fat32 { get; }
+
+    /// <summary>Whether its entries are 12 bits, two in three bytes: fewer than 4085 clusters.</summary>
+    public bool Fat12 { get; }
 
     public int ClusterBytes { get; }
 
@@ -70,16 +74,32 @@ internal sealed class FatImageView
     public (uint Free, uint Next) Info =>
         (U32(FsInfo * 512 + 488), U32(FsInfo * 512 + 492));
 
-    /// <summary>The raw FAT entry of <paramref name="cluster"/> in FAT <paramref name="copy"/> (FAT32's 32 bits, unmasked).</summary>
-    public uint RawEntry(int copy, uint cluster) => Fat32
-        ? BinaryPrimitives.ReadUInt32LittleEndian(_image.AsSpan(FatStart(copy) + (int)cluster * 4))
-        : BinaryPrimitives.ReadUInt16LittleEndian(_image.AsSpan(FatStart(copy) + (int)cluster * 2));
+    /// <summary>
+    /// The raw FAT entry of <paramref name="cluster"/> in FAT <paramref name="copy"/> (FAT32's 32 bits, unmasked; FAT12's
+    /// 12: the low 12 bits of the two bytes at cluster * 1.5 for an even cluster, the high 12 for an odd one).
+    /// </summary>
+    public uint RawEntry(int copy, uint cluster)
+    {
+        if (Fat12)
+        {
+            int pair = BinaryPrimitives.ReadUInt16LittleEndian(_image.AsSpan(FatStart(copy) + (int)(cluster + cluster / 2)));
+            return (uint)((cluster & 1) != 0 ? pair >> 4 : pair & 0xFFF);
+        }
 
-    /// <summary>The entry of <paramref name="cluster"/> in the FAT in use, masked, FAT16's widened (0xFFF8 and up as 0x0FFFFFF8 and up).</summary>
+        return Fat32
+            ? BinaryPrimitives.ReadUInt32LittleEndian(_image.AsSpan(FatStart(copy) + (int)cluster * 4))
+            : BinaryPrimitives.ReadUInt16LittleEndian(_image.AsSpan(FatStart(copy) + (int)cluster * 2));
+    }
+
+    /// <summary>
+    /// The entry of <paramref name="cluster"/> in the FAT in use, masked, FAT16's and FAT12's widened (0xFFF8 and 0xFF8 and
+    /// up as 0x0FFFFFF8 and up).
+    /// </summary>
     public uint Link(uint cluster)
     {
         uint value = RawEntry(Math.Max(_active, 0), cluster);
-        return Fat32 ? value & 0x0FFFFFFF : value >= 0xFFF7 ? value | 0x0FFF0000 : value;
+        return Fat32 ? value & 0x0FFFFFFF : Fat12 ? (value >= 0xFF7 ? value | 0x0FFFF000 : value)
+            : value >= 0xFFF7 ? value | 0x0FFF0000 : value;
     }
 
     /// <summary>The clusters whose FAT entry is 0.</summary>
@@ -193,7 +213,7 @@ internal sealed class FatImageView
         {
             for (int copy = 1; copy < _fats; copy++)
             {
-                int bytes = entries * (Fat32 ? 4 : 2);
+                int bytes = Fat12 ? (entries * 3 + 1) / 2 : entries * (Fat32 ? 4 : 2);
                 if (!_image.AsSpan(FatStart(0), bytes).SequenceEqual(_image.AsSpan(FatStart(copy), bytes)))
                 {
                     problems.Add($"FAT {copy + 1} differs from FAT 1");

@@ -18,13 +18,12 @@ flash and SD cards are on [their own page](sd-card-fat.md), the AT24C I2C EEPROM
 - Settings, counters, calibration: EEPROM is cheap and enough when they change now and then.
 - Data that changes all the time and must survive a power cut (an odometer, a log, a state machine's state): FRAM. It
   writes as fast as the bus and does not wear out in practice.
-- Files and big data that is mostly read: W25Q flash, with `Fat` on it, or an SD card.
+- Files and big data that is mostly read: W25Q flash, with `Fat` on it, or an SD card. Files on a small chip: an FRAM
+  or an EEPROM with `Fat` on it ([below](#files-on-fram-and-eeprom)).
 - None of them is memory-mapped: the chip is outside the processor's address space, so it is not heap and no C# object
   or array lives there. A program keeps big buffers or tables there and copies the part it needs in and out through a
   span on the stack. (The PSRAM an ESP32 board has on its flash's bus is different: the cache maps it, and the runtime
   makes it the board's heap.)
-- `Fat` mounts FAT16 and FAT32 volumes only, which need about 2 MB at least, so it cannot use the FRAMs and EEPROMs (all
-  2 MB or less): there is no block-device adapter for them yet.
 
 ## SRAM (23K256, 23LC1024)
 
@@ -194,3 +193,61 @@ if (memory.Open())
 - Proven on .NET against a model of the chips (WEL and WIP, pages that wrap, the protection, the write cycle, the four
   ways of addressing), with `chipsharp check` for the Uno, and in the simulators: a 25LC256 and a 25LC040A on the
   Pico, a 25LC256 on the Uno (`--spi 0=25lc256@17`). A board will be its first real run.
+
+## Files on FRAM and EEPROM
+
+`Fat` reads and writes files by their path on any device of 512-byte blocks, and three structs make these memories one:
+block n is the chip's 512 bytes from n * 512. A new chip holds no volume: `Format` makes one, FAT12 on all of these
+(the shapes: [Format](sd-card-fat.md#format)), and the program formats once, the first time `Mount` finds nothing.
+
+```csharp
+Spi.Open(0, sck: 18, tx: 19, rx: 16, frequency: 8_000_000, mode: 0);
+var fram = new Mb85rs(bus: 0, cs: 17, size: 32768);             // an MB85RS256B
+if (fram.Open())                                                // open it before the blocks copy it
+{
+    Span<byte> sector = stackalloc byte[512];
+    var disk = new Fat<Mb85rsBlocks>(new Mb85rsBlocks(fram), sector);
+    var mounted = disk.Mount() || (disk.Error == FatError.NoFileSystem && disk.Format());
+    if (mounted && disk.Append("LOG.TXT", out var log))
+    {
+        disk.Write(ref log, "hello\r\n"u8);
+        disk.Close(ref log);                                    // on the chip: nothing is left in RAM
+    }
+}
+```
+
+| Struct | Over | What a block written costs |
+|---|---|---|
+| `Mb85rsBlocks(fram)` | an opened `Mb85rs` (SPI FRAM) | the block, written whole as it comes: 0.6 ms at 8 MHz, no wear |
+| `Eeprom25Blocks(eeprom)` | an opened `Eeprom25` (SPI EEPROM) | the block read first; only its bytes from the first that changed to the last written, a page at a time (5 ms each); nothing when none changed |
+| `At24cBlocks(memory)` | an `At24c` (I2C EEPROM, or an MB85RC I2C FRAM) | as `Eeprom25Blocks`; on an FRAM the read costs time only (about 12 ms a block at 400 kHz) |
+
+- Sizes: 2 KB (4 blocks, one cluster of 512 bytes for files) to 2 MB (4096 blocks, 4051 clusters); an EEPROM of 128 to
+  1024 bytes is less than the smallest volume. 32 KB, a 25LC256's or an MB85RS256's, holds 61 clusters, 30.5 KB of
+  files; 8 KB, an MB85RS64's, 13. An MB85RC1MT is two `At24c` of 64 KB: two volumes.
+- Why EEPROMs compare: FAT writes whole blocks to change a few bytes (a file's directory entry, an entry of the FAT),
+  and an EEPROM's page takes 5 ms and wears. Appending a line to a log and closing the file writes two pages (the line's
+  and the entry's size), not 16; a block written as it is, none. In the simulated Pico a format and three lines appended
+  to a new file were 17 page writes, against 88 for the blocks written whole.
+- Wear (EEPROM, about a million writes a byte): the pages that change most are a log's directory entry (each `Close` or
+  flush that wrote) and the FAT's (each new cluster). A log closed after every line wears its entry's page after a
+  million lines: close it less often, or use an FRAM, which does not wear in practice.
+- Power cuts: an FRAM holds every byte written; an EEPROM may lose the page being written. As with any FAT volume, a
+  file's size reaches its entry only at `Close` or a flush.
+- No flush of their own: the memory has no erase, so nothing is held in RAM; a block is on the chip when the write
+  returns (unlike `W25qBlocks`, which keeps a 4 KB sector). RAM: the volume's 512-byte buffer and, on an EEPROM, 64
+  bytes of stack to compare; no heap. On the Uno too: a program with `Fat` over all three passes `chipsharp check` with
+  no heap.
+- Structs of 16 bytes (`Mb85rsBlocks`, `Eeprom25Blocks`) and 5 (`At24cBlocks`). Make them from an opened driver: they
+  keep a copy.
+- `MemoryBlocks<TMemory>` is the logic they share, over any `IByteMemory` (a struct with `Size`, `Read(address, data)`
+  and `Write(address, data)`): `At24c` and the cores of `Mb85rs` and `Eeprom25` are ones, and a program's own memory can
+  be one too (`new MemoryBlocks<MyMemory>(memory, compare: true)`).
+
+Proven on .NET over the test project's models of the chips (`Fat` finds no volume on a new chip, formats it, writes
+files that read back after a remount, the chip's bytes whole by the tests' own FAT reader; on the 25LC256 the exact
+pages written), and on the simulated Pico (`--spi 0=mb85rs256@17=fram.bin`, `--spi 0=25lc256@17`,
+`--i2c 0:0x50=mb85rc256`): an MB85RS256 formatted and a file of 1500 bytes written across clusters and read back after
+a remount, the FRAM's bytes whole after the run; a 25LC256 and an MB85RC256V as two volumes at once, a log appended to
+on each and read back. The volumes `Format` makes pass fsck.fat, and mtools, 7-Zip and pyfatfs read their files. A
+board will be their first real run.

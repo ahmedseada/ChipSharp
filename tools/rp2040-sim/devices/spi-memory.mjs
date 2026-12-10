@@ -38,7 +38,11 @@
 //     SPI0 ... instruction 9fh is not modelled, SPI0 ... ignored: write in progress
 //
 // A device is made with the simulation's clock ({ nanos }) and report, which prints a line of the bus's. The simulator
-// hands each device each byte with the bus's mode and, where it says it, its clock in hertz.
+// hands each device each byte with the bus's mode and, where it says it, its clock in hertz. With a file (--spi
+// 0=mb85rs256@17=fram.bin), a memory starts with the file's bytes (the rest zeros) and they are written back to it when
+// the run ends, so that a test can put a volume on it, or read the one the program made, after.
+
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 function hex(value, digits = 2) {
   return value.toString(16).padStart(digits, '0');
@@ -66,14 +70,26 @@ function addressOf(bytes, size) {
 }
 
 class SpiMemory {
-  constructor(name, size, clock, report) {
+  constructor(name, size, clock, report, file = null) {
     this.name = name;
     this.size = size;
     this.clock = clock;
     this.report = report;
+    this.file = file;
     this.memory = new Uint8Array(size);
+    if (file && existsSync(file)) {
+      this.memory.set(readFileSync(file).subarray(0, size));
+    }
+
     this.bytes = []; // what was sent since chip select went low
     this.said = new Set();
+  }
+
+  // The run ends: the array back to its file, if it has one.
+  finish() {
+    if (this.file) {
+      writeFileSync(this.file, this.memory);
+    }
   }
 
   // A line said once.
@@ -94,8 +110,8 @@ class SpiMemory {
 
 // A 23-series serial SRAM.
 class Sram23 extends SpiMemory {
-  constructor(name, size, clock, report) {
-    super(name, size, clock, report);
+  constructor(name, size, clock, report, file) {
+    super(name, size, clock, report, file);
     this.header = 1 + addressBytes(size);
     this.hold = size <= 32768; // the 23K parts' HOLD bit (0)
     this.mode = size <= 32768 ? 0x00 : 0x40;
@@ -173,8 +189,8 @@ const TCEM_NS = 8000;
 const PAGE = 1024;
 
 class Aps6404 extends SpiMemory {
-  constructor(clock, report) {
-    super('APS6404L', 8 << 20, clock, report);
+  constructor(clock, report, file) {
+    super('APS6404L', 8 << 20, clock, report, file);
     this.resetEnabled = false;
     this.ready = false; // the power-up's reset done
     this.started = 0; // when this instruction's first byte came
@@ -289,6 +305,7 @@ class Aps6404 extends SpiMemory {
   }
 
   finish() {
+    super.finish();
     if (this.writes + this.reads > 0) {
       this.report(`${this.name} ${this.writes} writes, ${this.reads} reads, chip select low ` +
         `${(this.longest / 1000).toFixed(1)} us at most`);
@@ -298,8 +315,8 @@ class Aps6404 extends SpiMemory {
 
 // What the FRAMs and the EEPROMs share: WREN, WRDI, RDSR, READ, the status register's WPEN and BP1-BP0, WEL.
 class Serial25 extends SpiMemory {
-  constructor(name, size, clock, report) {
-    super(name, size, clock, report);
+  constructor(name, size, clock, report, file) {
+    super(name, size, clock, report, file);
     this.header = 1 + addressBytes(size);
     this.status = 0; // WPEN, BP1, BP0
     this.wel = false;
@@ -401,8 +418,8 @@ class Fram extends Serial25 {
 const TWC_NS = 5e6;
 
 class Eeprom25 extends Serial25 {
-  constructor(name, size, page, clock, report) {
-    super(name, size, clock, report);
+  constructor(name, size, page, clock, report, file) {
+    super(name, size, clock, report, file);
     this.page = page;
     this.busyUntil = 0; // when the write cycle ends (nanoseconds); 0: none runs
   }
@@ -495,7 +512,8 @@ class Eeprom25 extends Serial25 {
   }
 }
 
-// Each device an --spi option names: what makes it, with the simulation's clock and report.
+// Each device an --spi option names: what makes it, with the simulation's clock and report, and the file of its bytes
+// (null for none).
 const SRAMS = { '23k640': 8192, '23k256': 32768, '23lc512': 65536, '23lc1024': 131072 };
 const FRAMS = {
   fm25l04: 512, mb85rs16: 2048, mb85rs64: 8192, mb85rs256: 32768, mb85rs512: 65536, mb85rs1m: 131072,
@@ -508,10 +526,10 @@ const EEPROMS = {
 
 export const SPI_MEMORIES = {
   ...Object.fromEntries(Object.entries(SRAMS).map(([name, size]) =>
-    [name, (clock, report) => new Sram23(name.toUpperCase(), size, clock, report)])),
-  aps6404: (clock, report) => new Aps6404(clock, report),
+    [name, (clock, report, file) => new Sram23(name.toUpperCase(), size, clock, report, file)])),
+  aps6404: (clock, report, file) => new Aps6404(clock, report, file),
   ...Object.fromEntries(Object.entries(FRAMS).map(([name, size]) =>
-    [name, (clock, report) => new Fram(name.toUpperCase(), size, clock, report)])),
+    [name, (clock, report, file) => new Fram(name.toUpperCase(), size, clock, report, file)])),
   ...Object.fromEntries(Object.entries(EEPROMS).map(([name, [size, page]]) =>
-    [name, (clock, report) => new Eeprom25(name.toUpperCase(), size, page, clock, report)])),
+    [name, (clock, report, file) => new Eeprom25(name.toUpperCase(), size, page, clock, report, file)])),
 };

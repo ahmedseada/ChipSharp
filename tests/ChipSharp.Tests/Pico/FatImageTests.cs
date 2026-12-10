@@ -8,7 +8,7 @@ namespace ChipSharp.Tests.Pico;
 
 /// <summary>
 /// ChipSharp.Components' Fat on .NET over the disk images in FatImages, which mkfs.fat 4.2, mformat 4.0.50 and mtools
-/// made (FAT16 and FAT32, superfloppy and MBR, fragmented, nearly full, with a wrong or unknown FSInfo, and four that
+/// made (FAT12, FAT16 and FAT32, superfloppy and MBR, fragmented, nearly full, with a wrong or unknown FSInfo, and four that
 /// hold no volume): it mounts each with the layout fsck.fat, 7-Zip and pyfatfs read in it (manifest.json), reads each
 /// file to the byte, lists each directory, refuses what it does not read with the reason; then writes (new files,
 /// appends, cuts, deletes, directories, a full volume, a full root) and each image it wrote is whole by
@@ -86,7 +86,7 @@ public sealed class FatImageTests
     }
 
     [Fact]
-    public void The_kind_comes_from_the_count_of_clusters_alone_and_FAT12_exFAT_and_other_sector_sizes_are_refused()
+    public void The_kind_comes_from_the_count_of_clusters_alone_and_exFAT_and_other_sector_sizes_are_refused()
     {
         // fat16-super: 4 reserved sectors, 2 FATs of 20, 32 of root directory (76 before the data), 4 sectors a cluster
         static FatType Kind(uint clusters, out FatError error, out uint counted)
@@ -100,8 +100,9 @@ public sealed class FatImageTests
             return disk.Type;
         }
 
+        // 4084 clusters: FAT12, which the FAT of 20 blocks holds (6129 bytes of 12-bit entries)
         Assert.Equal(FatType.Fat12, Kind(4084, out var error, out uint counted));
-        Assert.Equal((FatError.Unsupported, 4084u), (error, counted));
+        Assert.Equal((FatError.None, 4084u), (error, counted));
         Assert.Equal(FatType.Fat16, Kind(4085, out error, out counted));
         Assert.Equal((FatError.None, 4085u), (error, counted));
 
@@ -316,6 +317,9 @@ public sealed class FatImageTests
     [InlineData("fat32-mbr.img")]
     [InlineData("fat32-mbr-mkfs.img")]
     [InlineData("fat32-frag.img")]
+    [InlineData("fat12-floppy.img")]
+    [InlineData("fat12-mkfs.img")]
+    [InlineData("fat12-frag.img")]
     public void A_new_file_written_in_pieces_reads_back_and_takes_the_clusters_it_needs_and_no_more(string name)
     {
         var device = FatImageDevice.Of(name);
@@ -426,6 +430,7 @@ public sealed class FatImageTests
     [Theory]
     [InlineData("fat16-super.img")]
     [InlineData("fat32-mbr-mkfs.img")]
+    [InlineData("fat12-floppy.img")]
     public void Delete_frees_a_files_clusters_and_deletes_its_long_name_and_takes_only_an_empty_directory(string name)
     {
         var device = FatImageDevice.Of(name);
@@ -466,6 +471,7 @@ public sealed class FatImageTests
     [Theory]
     [InlineData("fat16-mbr.img")]
     [InlineData("fat32-super.img")]
+    [InlineData("fat12-mkfs.img")]
     public void CreateDirectory_makes_a_zeroed_cluster_with_dot_and_dot_dot_and_files_go_in_it(string name)
     {
         var device = FatImageDevice.Of(name);

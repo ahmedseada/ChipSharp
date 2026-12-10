@@ -6,9 +6,10 @@
 // and its /CS on PD6 (54), a plain pin the program drives (through the board's solder bridge SB3). SPI1 runs at 25 MHz
 // (its 100 MHz clock / 4), under the W25Q64's 50 MHz for a plain read.
 //
-// The volume must be there first: Fat finds and uses one, it does not make one. Make it on a PC with mkfs.fat
+// The volume must be there first: this program finds and uses one, it does not make one. Make it on a PC with mkfs.fat
 // (mkfs.fat -C -F 16 -S 512 -s 1 -f 1 flash.img 8192, a FAT16 of 8 MB with one FAT) and write flash.img to the chip with
-// a programmer, or from a program over W25q.Program. Without one, the program says so. The console is USART1 at 115200
+// a programmer, or from a program over W25q.Program or with Fat's Format (then blocks.Flush()). Without one, the program
+// says so. The console is USART1 at 115200
 // baud on PA9 (TX), through a USB-UART adapter (see README.md).
 //
 // Build (after dotnet build -c Release of the repository), in this folder:

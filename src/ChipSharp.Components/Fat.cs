@@ -3,9 +3,10 @@ using System.Buffers.Binary;
 namespace ChipSharp.Components;
 
 /// <summary>
-/// A FAT16 or FAT32 file system on a block device: an SD card's, as a PC, a camera or a phone formats it, so a log the
-/// chip writes opens on the PC, and a file the PC puts there the chip reads. Make one over the device and a buffer of
-/// 512 bytes, <see cref="Mount"/> it, then open, read, write, list and delete files and directories by their path:
+/// A FAT12, FAT16 or FAT32 file system on a block device: an SD card's, as a PC, a camera or a phone formats it, so a
+/// log the chip writes opens on the PC, and a file the PC puts there the chip reads; or a small memory's (an FRAM, an
+/// EEPROM, a piece of flash), which <see cref="Format"/> makes. Make one over the device and a buffer of 512 bytes,
+/// <see cref="Mount"/> it, then open, read, write, list and delete files and directories by their path:
 /// <code>
 /// Span&lt;byte&gt; sector = stackalloc byte[512];           // the volume's one sector buffer
 /// var disk = new Fat&lt;SdCard&gt;(card, sector);
@@ -24,8 +25,10 @@ namespace ChipSharp.Components;
 /// sectors, a power-of-two cluster of at most 128 sectors, one or two FATs, each big enough for every cluster, the
 /// numbers adding up within the partition and the device), and its kind comes from its number of clusters alone, as
 /// Microsoft's FAT specification (fatgen103, version 1.03, "FAT Type Determination") says: below 4085 clusters FAT12,
-/// which it reports and does not mount, below 65525 FAT16, else FAT32. exFAT (what SDXC cards of 64 GB and more come
-/// formatted with) it does not read: <see cref="FatError.Unsupported"/>; format such a card FAT32.
+/// below 65525 FAT16, else FAT32. A FAT12 entry is 12 bits, two entries in three bytes (an even cluster's the low 12
+/// bits of its two bytes, an odd one's the high 12), so one entry in three of a FAT's block boundaries has a byte in
+/// each block: it reads and writes those as two blocks. exFAT (what SDXC cards of 64 GB and more come formatted with)
+/// it does not read: <see cref="FatError.Unsupported"/>; format such a card FAT32.
 /// </para>
 /// <para>
 /// Paths are 8.3 names separated by '/' or '\' ("DATA/LOGS/LOG1.TXT", a '/' in front or none), compared without case
@@ -33,6 +36,11 @@ namespace ChipSharp.Components;
 /// reads directories with long names, whose files it finds by their 8.3 alias ("LONGFI~1.TXT"), and deletes a file's
 /// long name with it. A file is created with the ARCHIVE attribute and <see cref="Time"/> as its time; a READ_ONLY one
 /// is read but not written, cut or deleted.
+/// </para>
+/// <para>
+/// <see cref="Format"/> makes a volume on a device nobody can format on a PC (a memory chip soldered to the board, a
+/// piece of the chip's own flash): FAT12 up to 2 MB, FAT16 above, up to 2 GB, with no partition table, one FAT and the
+/// smallest cluster that fits, so the most of a small device holds files (<see cref="Format"/> lists the shapes).
 /// </para>
 /// <para>
 /// Allocation is FatFs's: a growing file takes the cluster after its last one when that is free, else the search goes
@@ -66,9 +74,9 @@ namespace ChipSharp.Components;
 /// <typeparam name="TDevice">The device's type: <see cref="SdCard"/>, or a test's own.</typeparam>
 public ref struct Fat<TDevice> where TDevice : struct, IBlockDevice
 {
-    // a FAT entry as Link gives it, FAT16's widened to FAT32's: 0 is free, 2 to Clusters + 1 the next cluster
+    // a FAT entry as Link gives it, FAT12's and FAT16's widened to FAT32's: 0 is free, 2 to Clusters + 1 the next cluster
     private const uint End = 0x0FFFFFF8;        // and up: the chain's end (0x0FFFFFF7 marks a bad cluster)
-    private const uint Last = 0x0FFFFFFF;       // the end a chain is given (FAT16's 0xFFFF)
+    private const uint Last = 0x0FFFFFFF;       // the end a chain is given (FAT16's 0xFFFF, FAT12's 0xFFF)
     private const uint Fault = 1;               // what Link gives when the FAT cannot be read
     private const uint None = uint.MaxValue;    // no block in the buffer; FSInfo's "not known"
 
@@ -84,12 +92,12 @@ public ref struct Fat<TDevice> where TDevice : struct, IBlockDevice
     private uint _fat;                          // the first block of the FAT it reads (the first, or FAT32's active one)
     private uint _fatSize;                      // the blocks of one FAT
     private uint _data;                         // the first block of cluster 2
-    private uint _root;                         // FAT16: the root directory's first block; FAT32: its first cluster
+    private uint _root;                         // FAT12, FAT16: the root directory's first block; FAT32: its first cluster
     private uint _clusters;                     // CountofClusters: the clusters are 2 to _clusters + 1
     private uint _info;                         // FAT32: the FSInfo block; 0 for none
     private uint _free;                         // the free clusters; None while not known
     private uint _next;                         // the last cluster taken: where the search for a free one goes on
-    private ushort _entries;                    // FAT16: the root directory's entries
+    private ushort _entries;                    // FAT12 and FAT16: the root directory's entries
     private byte _shift;                        // the blocks of a cluster are 1 << _shift
     private byte _copies;                       // the FATs written: NumFATs, or FAT32's active one alone
     private bool _dirty;                        // _sector differs from its block on the device
@@ -110,7 +118,7 @@ public ref struct Fat<TDevice> where TDevice : struct, IBlockDevice
         Time = 0x28210000;                      // Fat.Stamp(2000, 1, 1, 0, 0, 0)
     }
 
-    /// <summary>The volume's kind: <see cref="FatType.None"/> until <see cref="Mount"/> succeeds (or finds FAT12).</summary>
+    /// <summary>The volume's kind: <see cref="FatType.None"/> until <see cref="Mount"/> succeeds.</summary>
     public readonly FatType Type => _type;
 
     /// <summary>Why the last call failed; <see cref="FatError.None"/> when it did not.</summary>
@@ -134,8 +142,8 @@ public ref struct Fat<TDevice> where TDevice : struct, IBlockDevice
 
     /// <summary>
     /// Finds the volume (block 0, or the first of the MBR's partitions that holds a FAT boot sector), checks its boot
-    /// sector and reads FAT32's FSInfo. True when it is FAT16 or FAT32; false with <see cref="FatError.NoFileSystem"/>,
-    /// <see cref="FatError.Unsupported"/> (FAT12, which <see cref="Type"/> then says, exFAT, a damaged boot sector) or
+    /// sector and reads FAT32's FSInfo. True when it is FAT12, FAT16 or FAT32; false with
+    /// <see cref="FatError.NoFileSystem"/>, <see cref="FatError.Unsupported"/> (exFAT, a damaged boot sector) or
     /// <see cref="FatError.Device"/>. It forgets what it had in its buffer: flush first when remounting.
     /// </summary>
     public bool Mount()
@@ -196,6 +204,134 @@ public ref struct Fat<TDevice> where TDevice : struct, IBlockDevice
         }
 
         return Layout(start, size);
+    }
+
+    /// <summary>
+    /// Writes a new, empty volume over the whole device (its <see cref="IBlockDevice.BlockCount"/> blocks from block 0,
+    /// with no partition table), then mounts it: true when it is mounted. What the device held is gone. The shape is the
+    /// smallest that fits: one reserved block (the boot sector), one FAT, a root directory of 16 entries for each 64 KB of
+    /// the device (one block; 16 to 512 entries), and clusters of one block: FAT12 when that makes at most 4084 clusters
+    /// (a device of up to 2 MB), else FAT16 from 4087 clusters (some drivers count 4085 and 4086 as FAT12, so mkfs.fat
+    /// makes neither), a larger cluster only where those do not fit (above 32 MB, up to 2 GB). Of the memory chips: 2 KB
+    /// leaves 1 cluster of 512 bytes, 4 KB 5, 8 KB 13, 32 KB 61, 64 KB 125, 128 KB 252, 512 KB 1012, 1 MB 2025, 2 MB 4051
+    /// (FAT12); 4 MB 8127 (FAT16). The boot sector is written last, and its volume ID is <see cref="Time"/>. False with
+    /// <see cref="FatError.Unsupported"/> for a device of fewer than 4 blocks (or none, as one not open says), or more
+    /// than about 2 GB (FAT32: format such a card on a PC); <see cref="FatError.Device"/> when a write failed (or the
+    /// volume, made with <c>default</c>, has no buffer).
+    /// </summary>
+    public bool Format()
+    {
+        _type = FatType.None;
+        _clusters = 0;
+        _fatSize = 0;                           // no block is a FAT's yet: each is written once
+        _cached = None;
+        _dirty = false;
+        _infoChanged = false;
+        _error = FatError.None;
+        if (_sector.Length != 512)
+        {
+            _error = FatError.Device;           // no buffer (a volume made with default): the device would refuse it
+            return false;
+        }
+
+        // the shape: clusters of 1, 2, 4 ... 64 blocks, FAT12 (1 to 4084 clusters) then FAT16 (4087 to 65524) with each,
+        // the first that fits; its FAT the fewest blocks that hold an entry for each cluster the rest leaves
+        uint total = _device.BlockCount;
+        uint root = total >> 7;
+        root = root == 0 ? 1 : root > 32 ? 32 : root;
+        uint fat = 0;
+        byte shift = 0;
+        bool fat12 = false, found = false;
+        for (uint shape = 0; shape < 14 && !found; shape++)
+        {
+            shift = (byte)(shape >> 1);
+            fat12 = (shape & 1) == 0;
+            uint clusters;
+            fat = 1;
+            while (true)
+            {
+                uint system = 1 + root + fat;
+                clusters = system < total ? (total - system) >> shift : 0;
+                if (clusters > 70000)
+                {
+                    break;                      // more than either takes, whatever its FAT (257 blocks at most)
+                }
+
+                // the bytes of the entries, the two reserved ones too: 1.5 each (FAT12) or 2 (FAT16)
+                uint bytes = clusters + 2;
+                bytes = fat12 ? bytes + ((bytes + 1) >> 1) : bytes << 1;
+                if ((bytes + 511) >> 9 <= fat)
+                {
+                    break;
+                }
+
+                fat++;
+            }
+
+            found = fat12 ? clusters - 1 < 4084 : clusters - 4087 < 65525 - 4087;
+        }
+
+        if (!found)
+        {
+            _error = FatError.Unsupported;
+            return false;
+        }
+
+        // the FAT, its first two entries the media byte (0xF8) and an end of chain, and the root directory, zeroed
+        uint first = 1 + fat + root;
+        for (uint block = 1; block < first; block++)
+        {
+            if (!Fresh(block))
+            {
+                return false;
+            }
+
+            if (block == 1)
+            {
+                Put32(0, fat12 ? 0x00FFFFF8u : 0xFFFFFFF8u);
+            }
+        }
+
+        // the boot sector (fatgen103 "Boot Sector and BPB"), last
+        if (!Fresh(0))
+        {
+            return false;
+        }
+
+        _sector[0] = 0xEB;                      // a jump, as every boot sector starts
+        _sector[1] = 0x3C;
+        _sector[2] = 0x90;
+        "CHIPSHRP"u8.CopyTo(_sector.Slice(3));
+        Put16(11, 512);
+        _sector[13] = (byte)(1 << shift);
+        Put16(14, 1);
+        _sector[16] = 1;
+        Put16(17, root << 4);
+        if (total < 65536)
+        {
+            Put16(19, total);
+        }
+        else
+        {
+            Put32(32, total);
+        }
+
+        _sector[21] = 0xF8;                     // a fixed disk
+        Put16(22, fat);
+        Put16(24, 16);                          // sectors a track and heads, as mkfs.fat gives a small device: unused
+        Put16(26, 2);
+        _sector[36] = 0x80;                     // a hard disk's drive number
+        _sector[38] = 0x29;                     // the serial number, label and kind follow
+        Put32(39, Time);
+        "NO NAME    FAT12   "u8.CopyTo(_sector.Slice(43));
+        if (!fat12)
+        {
+            _sector[58] = (byte)'6';
+        }
+
+        _sector[510] = 0x55;
+        _sector[511] = 0xAA;
+        return Store() && Mount();
     }
 
     /// <summary>
@@ -741,7 +877,7 @@ public ref struct Fat<TDevice> where TDevice : struct, IBlockDevice
     /// <summary>
     /// Takes the boot sector in the buffer, at block <paramref name="start"/> of a partition of
     /// <paramref name="size"/> blocks (0: the whole device), as the volume: true when its numbers add up (FatFs's
-    /// mount_volume) and it is FAT16 or FAT32.
+    /// mount_volume).
     /// </summary>
     private bool Layout(uint start, uint size)
     {
@@ -766,7 +902,7 @@ public ref struct Fat<TDevice> where TDevice : struct, IBlockDevice
             fatSize = U32(36);
         }
 
-        // the blocks before the data: reserved, the FATs, FAT16's root directory (32 bytes an entry)
+        // the blocks before the data: reserved, the FATs, FAT12's and FAT16's root directory (32 bytes an entry)
         uint system = reserved + (entries >> 4);
         uint clusters = 0;
         if ((entries & 15) == 0 && fatSize <= total >> 1 && system <= total && fats * fatSize <= total - system)
@@ -782,17 +918,12 @@ public ref struct Fat<TDevice> where TDevice : struct, IBlockDevice
         bool single = fat32 && (U16(40) & 0x80) != 0;
         uint active = single ? U16(40) & 15u : 0;
         uint device = _device.BlockCount;
-        if (clusters == 0 || _type == FatType.Fat12)
-        {
-            // FAT12 is said, not mounted
-            _clusters = clusters;
-            if (clusters == 0)
-            {
-                _type = FatType.None;
-            }
-        }
-        else if ((fat32 ? entries == 0 && U16(42) == 0 && clusters <= 0x0FFFFFF5 && U32(44) - 2 < clusters : entries != 0)
-            && fatSize >= (((clusters + 2) << (fat32 ? 2 : 1)) + 511) >> 9   // a FAT entry for each cluster
+        // the bytes of a FAT entry for each cluster and the two reserved ones: 1.5 each (FAT12), 2 (FAT16) or 4 (FAT32)
+        uint needed = clusters + 2;
+        needed = _type == FatType.Fat12 ? needed + ((needed + 1) >> 1) : needed << (fat32 ? 2 : 1);
+        if (clusters != 0
+            && (fat32 ? entries == 0 && U16(42) == 0 && clusters <= 0x0FFFFFF5 && U32(44) - 2 < clusters : entries != 0)
+            && fatSize >= (needed + 511) >> 9
             && (size == 0 || total <= size) && (device == 0 || start + total <= device) && active < fats)
         {
             _clusters = clusters;
@@ -834,11 +965,8 @@ public ref struct Fat<TDevice> where TDevice : struct, IBlockDevice
 
             return true;
         }
-        else
-        {
-            _type = FatType.None;
-        }
 
+        _type = FatType.None;
         _error = FatError.Unsupported;
         return false;
     }
@@ -846,7 +974,7 @@ public ref struct Fat<TDevice> where TDevice : struct, IBlockDevice
     /// <summary>True when a volume is mounted; else false with <see cref="FatError.NotMounted"/>. Sets <see cref="Error"/>.</summary>
     private bool Begin()
     {
-        _error = _type >= FatType.Fat16 ? FatError.None : FatError.NotMounted;
+        _error = _type != FatType.None ? FatError.None : FatError.NotMounted;
         return _error == FatError.None;
     }
 
@@ -955,11 +1083,33 @@ public ref struct Fat<TDevice> where TDevice : struct, IBlockDevice
     private readonly uint Block(uint cluster) => _data + ((cluster - 2) << _shift);
 
     /// <summary>
-    /// The FAT's entry for <paramref name="cluster"/>, FAT32's 28 bits, FAT16's 0xFFF7 and up widened to 0x0FFFFFF7
-    /// and up; <see cref="Fault"/> when the FAT cannot be read.
+    /// The FAT's entry for <paramref name="cluster"/>, FAT32's 28 bits, FAT16's 0xFFF7 and up and FAT12's 0xFF7 and up
+    /// widened to 0x0FFFFFF7 and up; <see cref="Fault"/> when the FAT cannot be read.
     /// </summary>
     private uint Link(uint cluster)
     {
+        if (_type == FatType.Fat12)
+        {
+            // fatgen103: the entry's two bytes at cluster * 1.5, the second maybe in the next block; an odd cluster's
+            // the high 12 bits of them, an even one's the low 12
+            uint place = cluster + (cluster >> 1);
+            if (!Load(_fat + (place >> 9)))
+            {
+                return Fault;
+            }
+
+            uint pair = _sector[(int)(place & 511)];
+            place++;
+            if (!Load(_fat + (place >> 9)))
+            {
+                return Fault;
+            }
+
+            pair |= (uint)_sector[(int)(place & 511)] << 8;
+            pair = (cluster & 1) != 0 ? pair >> 4 : pair & 0xFFF;
+            return pair >= 0xFF7 ? pair | 0x0FFFF000 : pair;
+        }
+
         bool fat32 = _type == FatType.Fat32;
         uint offset = cluster << (fat32 ? 2 : 1);
         if (!Load(_fat + (offset >> 9)))
@@ -977,9 +1127,38 @@ public ref struct Fat<TDevice> where TDevice : struct, IBlockDevice
         return value >= 0xFFF7 ? value | 0x0FFF0000 : value;
     }
 
-    /// <summary>Sets the FAT's entry for <paramref name="cluster"/>, FAT32's top 4 bits kept (fatgen103).</summary>
+    /// <summary>
+    /// Sets the FAT's entry for <paramref name="cluster"/>, FAT32's top 4 bits kept, and the 4 bits of the FAT12 entry
+    /// that shares a byte with it (fatgen103).
+    /// </summary>
     private bool SetLink(uint cluster, uint value)
     {
+        if (_type == FatType.Fat12)
+        {
+            // the entry's two bytes, as Link reads them; across two blocks, the first is written back when the second
+            // is read
+            uint place = cluster + (cluster >> 1);
+            bool odd = (cluster & 1) != 0;
+            if (!Load(_fat + (place >> 9)))
+            {
+                return false;
+            }
+
+            int low = (int)(place & 511);
+            _sector[low] = (byte)(odd ? (_sector[low] & 0x0Fu) | (value << 4) : value);
+            _dirty = true;
+            place++;
+            if (!Load(_fat + (place >> 9)))
+            {
+                return false;
+            }
+
+            int high = (int)(place & 511);
+            _sector[high] = (byte)(odd ? value >> 4 : (_sector[high] & 0xF0u) | ((value >> 8) & 0x0F));
+            _dirty = true;
+            return true;
+        }
+
         bool fat32 = _type == FatType.Fat32;
         uint offset = cluster << (fat32 ? 2 : 1);
         if (!Load(_fat + (offset >> 9)))
@@ -1252,7 +1431,7 @@ public ref struct Fat<TDevice> where TDevice : struct, IBlockDevice
 
     /// <summary>
     /// Moves <paramref name="directory"/> on to its next entry: true; false at its end (<see cref="Error"/> none: its
-    /// last entry, FAT16's root's last, or the 65536th) or on a failure.
+    /// last entry, FAT12's or FAT16's root's last, or the 65536th) or on a failure.
     /// </summary>
     private bool Step(ref FatDirectory directory)
     {
@@ -1262,7 +1441,7 @@ public ref struct Fat<TDevice> where TDevice : struct, IBlockDevice
             return false;
         }
 
-        if (directory.Start == 0 && _type == FatType.Fat16)
+        if (directory.Start == 0 && _type != FatType.Fat32)
         {
             if (index >= _entries)
             {
@@ -1299,7 +1478,7 @@ public ref struct Fat<TDevice> where TDevice : struct, IBlockDevice
     private int At(in FatDirectory directory)
     {
         uint index = directory.Seen - 1;
-        uint block = directory.Start == 0 && _type == FatType.Fat16
+        uint block = directory.Start == 0 && _type != FatType.Fat32
             ? _root + (index >> 4)
             : Block(directory.Cluster) + ((index >> 4) & ((1u << _shift) - 1));
         return Load(block) ? (int)(index & 15) << 5 : -1;
@@ -1442,7 +1621,7 @@ public ref struct Fat<TDevice> where TDevice : struct, IBlockDevice
             return -1;
         }
 
-        if ((directory.Start == 0 && _type == FatType.Fat16) || directory.Seen >= 65536)
+        if ((directory.Start == 0 && _type != FatType.Fat32) || directory.Seen >= 65536)
         {
             _error = FatError.DirectoryFull;
             return -1;

@@ -53,11 +53,10 @@ namespace ChipSharp.Components;
 /// share the one buffer too: a write to another's sector flushes the sector it held first.
 /// </para>
 /// <para>
-/// The volume: FAT16 or FAT32 as <see cref="Fat{TDevice}"/> reads them, which a PC makes (<c>mkfs.fat -C -F 16 -S 512
-/// -s 1 -f 1 flash.img 4096</c> for a W25Q32's 4096 KB) and something writes to the chip: a flash programmer, or a
-/// program of the chip's own over <see cref="W25q.Program"/>. FAT16 needs 4085 clusters at least, so the W25Q32 (4 MB)
-/// and larger: a W25Q16's 2 MB leaves fewer than 4085 clusters of 512 bytes, which is FAT12, which
-/// <see cref="Fat{TDevice}"/> does not mount.
+/// The volume: FAT12 on a W25Q16's 2 MB, FAT16 from the W25Q32 on, which a PC makes (<c>mkfs.fat -C -F 16 -S 512 -s 1
+/// -f 1 flash.img 4096</c> for a W25Q32's 4096 KB) and something writes to the chip, a flash programmer or a program of
+/// the chip's own over <see cref="W25q.Program"/>; or the program makes it, with <see cref="Fat{TDevice}.Format"/> (one
+/// FAT, clusters of 512 bytes), then <see cref="Flush"/>.
 /// </para>
 /// <para>
 /// A struct of 12 bytes (the flash's 8 and a number that ties its copies to the buffer) besides the buffer, and no heap.
