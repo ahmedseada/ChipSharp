@@ -20,6 +20,8 @@
     <EmbeddedResource Include="rp2040_pwm.c" LogicalName="rp2040_pwm.c" />
     <!-- the bit streams: pins PIO times (Bitstream) -->
     <EmbeddedResource Include="rp2040_bitstream.c" LogicalName="rp2040_bitstream.c" />
+    <!-- the pulse counters: a pin's edges counted by PIO1 (PulseCounter) -->
+    <EmbeddedResource Include="rp2040_pulse_counter.c" LogicalName="rp2040_pulse_counter.c" />
     <!-- the console on the USB port, for a board whose "consolePort" is "usb": this chip's part, and the USB device and
          controller shared with the RP2350 -->
     <EmbeddedResource Include="rp2040_usb.c" LogicalName="rp2040_usb.c" />

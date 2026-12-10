@@ -34,6 +34,8 @@ capabilities, and lists the pins in `"pinFunctions"."pulseCounter"`:
 | Chip (boards) | Counter | Pins | Highest rate | `Measure`'s window | `Gate` |
 |---|---|---|---|---|---|
 | ESP32 (`esp32-devkitc`, `esp32-cam`) | PCNT, 8 units of 16 bits | any input (GPIO 0-19, 21-23, 25-27, 32-39), through the GPIO matrix | about 10 MHz (20 MHz in theory) | CCOUNT, the CPU's cycles (25 ns) | polls a second unit that counts falling edges, interrupts masked |
+| RP2040 (`pico`, `pico-w`, `pico-usb`) | PIO1's 4 state machines, 32 bits | GPIO 0-29 | about 30 MHz in theory (each half 2 cycles of 125 MHz) | TIMER, 1 MHz | in hardware: a PIO program on a free state machine |
+| RP2350 (`rp2350-zero`, `rp2350-zero-usb`) | PIO2's 4 state machines, 32 bits | GPIO 0-29 | about 37 MHz in theory (2 cycles of 150 MHz) | TIMER0, 1 MHz | in hardware: a PIO program on a free state machine |
 
 On every other target `chipsharp check` refuses the class:
 
@@ -78,13 +80,61 @@ a program can count, the input-only GPIO 34-39 too.
   count: call PulseCounter.Open(16) first.`), a `Measure` time, `Gate` periods or timeout at or below 0, and a `Gate`
   output that cannot drive (GPIO 34-39) or is the counted pin.
 
+## The RP2040 and the RP2350
+
+A counter is a PIO state machine (RP2040 datasheet 3.4, RP2350 datasheet 11.4) that runs three instructions:
+
+```
+wait 0 pin 0      ; the pin low
+wait 1 pin 0      ; then high: a rising edge
+jmp x--, 0        ; X less 1, and again
+```
+
+- **Count.** X starts at 0, so the count is 0 - X: 32 bits, no interrupt, no limit. `Read` writes `in x, 32` to the
+  state machine's INSTR register, which runs it at once and goes on waiting; with autopush the value comes out of the
+  RX FIFO. `Clear` forces `set x, 0`. Any GPIO 0-29 can count.
+- **Rate.** An edge takes three cycles of the chip's clock: each half of the signal must last about two cycles. That is
+  about 30 MHz on the RP2040 (125 MHz) and 37 MHz on the RP2350 (150 MHz), in theory.
+- **`Measure`** reads the count right after the timer (1 MHz, the crystal's) ticks over at each end of the window, with
+  interrupts masked. In between it sleeps.
+- **`Gate`** runs a second program on a state machine no pin counts with, for the time it runs:
+
+  ```
+  pull block        ; periods - 1, from the TX FIFO
+  mov y, osr
+  wait 1 pin 0      ; the pin high, then
+  wait 0 pin 0      ; low: a falling edge
+  set pins, 1       ; the output high
+  wait 1 pin 0
+  wait 0 pin 0      ; each falling edge after it
+  jmp y--, 5        ; periods of them
+  set pins, 0       ; the output low
+  push block        ; done
+  ```
+
+  The output changes a few cycles (8 ns, 6.7 ns each) after each falling edge, on the PIO's own clock, whatever the
+  program or an interrupt does meanwhile. The program waits for the push and watches the count of the counted pin:
+  when it stands still for the timeout, it stops the state machine and forces the output low.
+- **Which PIO.** The RP2350 uses PIO2, which nothing else of ChipSharp uses. The RP2040 has only PIO0 and PIO1, and
+  `Bitstream` takes PIO0 first, then PIO1 from its 5th pin on, putting PIO1 through a reset when it first does. So on the
+  RP2040 a program that uses both should open its bit streams first, or keep to 4 of them. The counters take PIO1's
+  state machines from 3 down and skip any that runs. `Gate` needs a free state machine: 3 pins at most may count
+  while it runs.
+- **What it costs**: the blink of the ESP32's numbers above is 5.7 KB of the Pico's flash and 20 bytes of RAM (the
+  blink alone: 1.3 KB and 8 bytes), 6.9 KB and 48 bytes on the RP2350-Zero (2.9 KB and 40 bytes); much of it the
+  failure output. A program that never uses `PulseCounter` is byte for byte as it was.
+- **Mistakes** stop the program with a message, as on the ESP32; a fifth pin: `GPIO 9 cannot count: the RP2040's
+  counters are PIO1's 4 state machines, and none is free`.
+
 ## How it is tested
 
-Not yet on a real board. In chipsim (`--wave`, `--loop`: [Hardware in the simulators](simulator.md#signals-on-pins)):
+Not yet on a real board. In chipsim, rp2040js and rp2350js (`--wave`, `--loop`:
+[Hardware in the simulators](simulator.md#signals-on-pins)):
 
 - the conformance cases on every chip that has it (`tests/ChipSharp.Tests/Conformance/PulseCounterConformanceTests.cs`):
   a 100 kHz and a 1 MHz square wave counted and measured to the edge, `Clear`, a stopped signal; `Gate` against a part
   in a Padauk chip's calibration loop at 2 MHz and 8 MHz, 1, 16 and 160 passes each, which the part counts, and the
   timeout; and the stop when a pin is used before `Open`;
-- on the ESP32, 40 gates at phases from 13 to 52 us apart, at part clocks of 2, 4, 6 and 8 MHz: every one 16 passes;
+- 40 gates at phases from 13 to 52 us apart, at part clocks of 2, 4, 6 and 8 MHz on the ESP32, 2 and 8 MHz on the
+  RP2040 and the RP2350: every one 16 passes;
 - `chipsharp check`'s refusals and pins (`tests/ChipSharp.Tests/Analysis/PulseCounterCheckTests.cs`).
