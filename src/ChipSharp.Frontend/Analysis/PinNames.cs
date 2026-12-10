@@ -6,13 +6,46 @@ namespace ChipSharp.Frontend.Analysis;
 
 /// <summary>
 /// How the target rules' messages name a target's pins: by number as "GPIO 6" (the Pico's), or, on a target whose file
-/// names them (<c>"pinNames": ["D0", ..., "A5"]</c>, the Uno's, by the numbers programs use), as "pin 18 (A4)".
+/// names them (<c>"pinNames": ["D0", ..., "A5"]</c>, the Uno's, by the numbers programs use: the labels the board prints),
+/// as "pin 18 (A4)"; and what a pin is on the board, where its file says (<c>"pinUses": { "26": "the camera's SIOD" }</c>,
+/// the ESP32-CAM's), which a refusal adds as its reason: "GPIO 26 is the camera's SIOD."
 /// </summary>
 internal static class PinNames
 {
     /// <summary>"GPIO 6", or "pin 18 (A4)".</summary>
     public static string Of(TargetDescription target, int pin) =>
         Name(Names(target), pin) is { } name ? $"pin {Text(pin)} ({name})" : $"GPIO {Text(pin)}";
+
+    /// <summary>
+    /// What <paramref name="pin"/> is on the board, as a sentence a refusal's hint starts with ("GPIO 26 is the camera's
+    /// SIOD. "), from the target's "pinUses"; empty when the file says nothing of the pin.
+    /// </summary>
+    public static string Why(TargetDescription target, int pin) =>
+        Use(target, pin) is { } use ? $"{Of(target, pin)} is {use}. " : "";
+
+    /// <summary>
+    /// What <paramref name="pin"/> is on the board (the text that completes "GPIO 26 is ...": "the camera's SIOD"), from
+    /// the target's <c>"pinUses"</c>, an object of texts by pin number; null when it says nothing of the pin (or the
+    /// file of a board that inherits it takes it back with null or "").
+    /// </summary>
+    /// <exception cref="ChipSharpException">"pinUses" is not an object of texts by pin number.</exception>
+    public static string? Use(TargetDescription target, int pin)
+    {
+        if (target.Settings["pinUses"] is not { } node)
+        {
+            return null;
+        }
+
+        if (node is not JsonObject uses || uses.Any(entry => !int.TryParse(entry.Key, NumberStyles.None,
+                CultureInfo.InvariantCulture, out _)
+            || entry.Value is not (null or JsonValue) || (entry.Value is JsonValue value && !value.TryGetValue(out string? _))))
+        {
+            throw new ChipSharpException($"Target '{target.Name}': 'pinUses' must be an object of texts by pin number, " +
+                "each completing \"GPIO 26 is ...\", e.g. { \"26\": \"the camera's SIOD\" }.");
+        }
+
+        return uses[Text(pin)] is JsonValue text && text.TryGetValue(out string? use) && use.Length > 0 ? use : null;
+    }
 
     /// <summary>
     /// The pins, in order, a run of three or more as one, and <paramref name="last"/> ("or", "and") before the last

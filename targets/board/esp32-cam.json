@@ -128,11 +128,39 @@
       { "sck": [0, 1, 2, 3, 4, 12, 13, 14, 15], "tx": [0, 1, 2, 3, 4, 12, 13, 14, 15], "rx": [0, 1, 2, 3, 4, 12, 13, 14, 15] }
     ]
   },
-  // the names chipsharp check's messages give the pins, by GPIO number, where a pin has a use on this board that says why
-  // a program may not have it ("pin 26 (camera SIOD) cannot be a pin a program uses"), and the two LEDs; the headers'
-  // other pins are named by their numbers, as the board labels them (IO12, U0T)
-  "pinNames": ["", "", "", "", "flash LED", "camera D0", "flash CLK", "flash D0", "flash D1", "flash D2", "flash D3",
-    "flash CMD", "", "", "", "", "PSRAM CS", "PSRAM CLK", "camera D1", "camera D2", "", "camera D3", "camera PCLK",
-    "camera HREF", "", "camera VSYNC", "camera SIOD", "camera SIOC", "", "", "", "", "camera power", "red LED",
-    "camera D6", "camera D7", "camera D4", "", "", "camera D5"]
+  // What a pin is on this board, by GPIO number, where that is why chipsharp check refuses it for something: the text a
+  // refusal gives as its reason ("GPIO 26 cannot be a pin a program uses on the target 'esp32-cam'. GPIO 26 is the
+  // camera's SIOD. ..."). No "pinNames": the headers label the pins by their numbers (IO12; U0T and U0R are GPIO 1 and 3)
+  "pinUses": {
+    "0": "the camera's XCLK and a strapping pin (low at reset: the ROM's download mode, the MB's IO0 button)",
+    "2": "the microSD slot's D0 and a strapping pin (low with GPIO 0 at reset: the download mode)",
+    "4": "the flash LED's switch (high lights it) and the microSD slot's D1",
+    "5": "the camera's D0",
+    "6": "the module's SPI flash (its CLK)",
+    "7": "the module's SPI flash (its D0, the PSRAM's too)",
+    "8": "the module's SPI flash (its D1, the PSRAM's too)",
+    "9": "the module's SPI flash (its D2, the PSRAM's too)",
+    "10": "the module's SPI flash (its D3, the PSRAM's too)",
+    "11": "the module's SPI flash (its CMD)",
+    "12": "the microSD slot's D2 and a strapping pin (high at reset: the flash at 1.8 V, which this module's does not start at)",
+    "15": "the microSD slot's CMD and a strapping pin (low at reset silences the ROM's messages)",
+    "16": "the PSRAM's CS (IO16 on the header): the runtime's, for the heap",
+    "17": "the PSRAM's clock: the runtime's, for the heap",
+    "18": "the camera's D1",
+    "19": "the camera's D2",
+    "21": "the camera's D3",
+    "22": "the camera's PCLK",
+    "23": "the camera's HREF",
+    "25": "the camera's VSYNC",
+    "26": "the camera's SIOD",
+    "27": "the camera's SIOC",
+    "32": "the camera's power switch (low powers the camera)",
+    "33": "the red LED (lit when low), on no header",
+    "34": "the camera's D6",
+    "35": "the camera's D7",
+    "36": "the camera's D4",
+    "37": "not brought out by the ESP32-S module",
+    "38": "not brought out by the ESP32-S module",
+    "39": "the camera's D5"
+  }
 }

@@ -86,6 +86,32 @@ file plus its runtime; a CPU no code generator supported yet also needed a runti
 (`riscv32`, for the ESP32-C5, and its E variant `riscv32e`, for the CH32V003) and Xtensa did (`xtensa`, for the ESP32
 and the ESP32-S3, built with Espressif's LLVM, which the target's `"clang.llvm"` names).
 
+## A board's pins: labels and uses
+
+Besides `"pinFunctions"` (the pins each function may use), two keys say how `chipsharp check` talks about a board's
+pins:
+
+- `"pinNames"`: the labels the board prints, a list by pin number (`["D0", "D1", ..., "A5"]` on the Uno). A message
+  names a pin by its number and its label: `pin 18 (A4)`. Without it, a pin is `GPIO 18`.
+- `"pinUses"`: what a pin is on the board, where that is why `check` refuses it. An object of texts by pin number,
+  each text completing "GPIO 26 is ...":
+
+  ```json
+  "pinUses": {
+    "16": "the PSRAM's CS (IO16 on the header): the runtime's, for the heap",
+    "26": "the camera's SIOD"
+  }
+  ```
+
+  A refusal of the pin, by `"pinFunctions"` or by a bus's pins, gives it as its reason, before the pins that can:
+
+  ```
+  GPIO 26 cannot be a pin a program uses on the target 'esp32-cam'. GPIO 26 is the camera's SIOD. A pin a program uses can be GPIO 0 to 4, 12 to 15 or 33.
+  ```
+
+  A board that inherits the file keeps its uses, adds its own, and takes one back with `null`. The ESP32-CAM, the
+  ESP32-S3 N16R8 and the Pico W have them.
+
 ## Status by chip
 
 One row per chip: its boards (the targets), the backend and engine, the heap, what runs and how far it has been tried.

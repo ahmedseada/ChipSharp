@@ -117,7 +117,8 @@ USB-UART bridge or LED. They build and flash with the devkit's target. Neither k
 - **A USB-C ESP32-S3 N16R8 board** (the DevKitC-1 clones with 2 x 22 pins, such as VCC-GND's YD-ESP32-S3): use
   `-t esp32s3-n16r8`, a board of its own (it inherits `esp32s3-devkitc`). Its ESP32-S3-WROOM-1 N16R8 has 16 MB of flash
   and 8 MB of octal PSRAM. The PSRAM takes GPIO 33-37, as on the N8R8, so `chipsharp check` refuses them (and GPIO
-  26-32, the flash's), naming each pin's use (`pin 26 (PSRAM CS)`). What differs from the DevKitC-1:
+  26-32, the flash's), giving each pin's use as the reason (`GPIO 26 is the octal PSRAM's CS.`, from the board file's
+  `"pinUses"`). What differs from the DevKitC-1:
   - The heap is the 8 MB of PSRAM, and the images say 16 MB of flash: see
     [The ESP32-S3 N16R8](#the-esp32-s3-n16r8-esp32s3-n16r8-16-mb-of-flash-and-the-heap-in-the-psram).
   - The USB-C ports are **USB** (the chip's own USB Serial/JTAG) and **COM** (a CH343P bridge, `1A86:55D3`, on

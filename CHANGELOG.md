@@ -92,6 +92,14 @@
 
 **Chips and boards**
 
+- `"pinUses"` (new board-file key): what a pin is on the board, an object of texts by pin number (`"26": "the
+  camera's SIOD"`). When `chipsharp check` refuses the pin (by `"pinFunctions"` or a bus's pins), it gives the text as
+  the reason: `GPIO 26 cannot be a pin a program uses on the target 'esp32-cam'. GPIO 26 is the camera's SIOD. A pin a
+  program uses can be GPIO 0 to 4, 12 to 15 or 33.` `"pinNames"` stays the labels the board prints (the Uno's `D13`).
+  The ESP32-CAM's and the ESP32-S3 N16R8's pin roles moved from `"pinNames"` to `"pinUses"`, so their messages say
+  `GPIO 26`, not `pin 26 (camera SIOD)`. A board that inherits the file keeps its uses and takes one back with `null`.
+  A function with no pin at all on the board now says `No pin of the target can be a DAC output.` (was `It has none.`).
+  No image changes (docs/targets/index.md, "A board's pins").
 - Bigger heaps: the heap takes RAM that nothing used (docs/language/memory.md):
   - `esp32-devkitc`: 256 KB (was 128 KB). The ESP32's DRAM is now SRAM2 from 0x3FFB0000 and all of SRAM1 (320 KB),
     the stack at the top of SRAM1; what the image loads stays clear of the ROM's data and stack while it boots.
@@ -115,8 +123,8 @@
 - `esp32-cam` (new): the AI-Thinker ESP32-CAM on its ESP32-CAM-MB USB board, the ESP32 of `esp32-devkitc`. Its board
   file has the MB's CH340 for `chipsharp setup` and `flash`, the red LED (GPIO 33, lit when low) and the flash LED
   (GPIO 4). `chipsharp check` leaves a program the headers' GPIO 0-4 and 12-15 and the red LED's 33; it refuses the
-  flash's 6-11, the PSRAM's 16 and 17 and the camera's pins, and its messages name each pin's use (`pin 16 (PSRAM
-  CS)`). No camera or microSD driver yet. One example, `esp32cam-blink`, checked in chipsim and in Espressif's QEMU.
+  flash's 6-11, the PSRAM's 16 and 17 and the camera's pins, and its messages give each pin's use as the reason
+  (`GPIO 16 is the PSRAM's CS`). No camera or microSD driver yet. One example, `esp32cam-blink`, checked in chipsim and in Espressif's QEMU.
   Not yet tried on a real board (docs/targets/esp32-cam.md).
 - `esp32-cam`: the heap is the board's 4 MB of PSRAM, not 128 KB of DRAM. A program that makes objects brings the
   PSRAM up before its first one (CS on GPIO16, CLK on GPIO17, 40 MHz, quad) and the PRO CPU's cache maps it at
@@ -140,8 +148,8 @@
   objects never touches it. When the PSRAM does not answer, is smaller than the heap or does not keep what is written,
   the program stops with a fatal error that says so. No new key: the board file sets `memory.psram`, `link.heap` and
   `capabilities.heap`, as the ESP32-CAM does, and `chipsharp build` reports `heap 8192 KB in psram`. `chipsharp setup`
-  names the COM port's CH343P; the RGB LED is on GPIO 48; `chipsharp check` names the flash's and the PSRAM's pins
-  (`pin 26 (PSRAM CS)`). Checked in Espressif's QEMU with 8 MB of octal PSRAM: 2 MB of arrays kept and 8 MB of
+  names the COM port's CH343P; the RGB LED is on GPIO 48; `chipsharp check` says what the flash's and the PSRAM's
+  pins are when it refuses them (`GPIO 26 is the octal PSRAM's CS`). Checked in Espressif's QEMU with 8 MB of octal PSRAM: 2 MB of arrays kept and 8 MB of
   garbage collected, booted by the ROM from 16 MB of flash and behind two ESP-IDF bootloaders, and the fatal errors
   without PSRAM and with 4 MB. `esp32s3-devkitc` and every other board build to the same bytes as before. Not yet
   tried on a real board (docs/targets/esp32-esp32s3.md, "The ESP32-S3 N16R8").

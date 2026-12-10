@@ -63,12 +63,13 @@ The console is UART0 at 115200 baud, through the same CH340: `Console.Write` and
 
 `Pin`, `Pwm`, `Adc`, `I2c`, `Spi` and `Uart` take GPIO numbers. The headers are `5V`, `GND`, `IO12`, `IO13`, `IO15`,
 `IO14`, `IO2`, `IO4` on one side, and `3V3`, `IO16`, `IO0`, `GND`, `VCC`, `U0R`, `U0T`, `GND` on the other.
-`chipsharp check -t esp32-cam` leaves a program GPIO 0-4, 12-15 and 33, and refuses the rest. Its messages name a pin
-by its use on this board:
+`chipsharp check -t esp32-cam` leaves a program GPIO 0-4, 12-15 and 33, and refuses the rest. Each refusal gives the
+pin's use on this board as its reason (the board file's `"pinUses"`):
 
 ```
-pin 26 (camera SIOD) cannot be a pin a program uses on the target 'esp32-cam'. A pin a program uses can be pins 0 to 4, 12 to 15 or 33 (red LED).
-pin 16 (PSRAM CS) cannot be a pin a program uses on the target 'esp32-cam'. ...
+GPIO 26 cannot be a pin a program uses on the target 'esp32-cam'. GPIO 26 is the camera's SIOD. A pin a program uses can be GPIO 0 to 4, 12 to 15 or 33.
+GPIO 16 cannot be a pin a program uses on the target 'esp32-cam'. GPIO 16 is the PSRAM's CS (IO16 on the header): the runtime's, for the heap. ...
+GPIO 4 cannot be an analog input on the target 'esp32-cam'. GPIO 4 is the flash LED's switch (high lights it) and the microSD slot's D1. ...
 ```
 
 | GPIO | On the board | What `chipsharp check` does |
@@ -82,12 +83,12 @@ pin 16 (PSRAM CS) cannot be a pin a program uses on the target 'esp32-cam'. ...
 | 14 | `IO14`; the slot's CLK | Allowed, also as an analog input |
 | 15 | `IO15`; the slot's CMD; a 47 kOhm pull-up | Allowed. Strapping: low at reset silences the ROM's messages |
 | 33 | The red LED, from 3V3 through 1 kOhm: lit when low. On no header | Allowed for `Pin` and PWM. Not for the buses or serial ports |
-| 6-11 | The module's flash (and the PSRAM's data lines) | Refused (`flash CLK`, `flash D0`, ...) |
-| 16, 17 | The PSRAM's CS (`IO16` on the header) and its clock: the runtime's, for the heap | Refused (`PSRAM CS`, `PSRAM CLK`) |
-| 5, 18, 19, 21, 36, 39, 34, 35 | The camera's D0-D7 | Refused (`camera D0` ... `camera D7`) |
+| 6-11 | The module's flash (and the PSRAM's data lines) | Refused (`the module's SPI flash (its CLK)`, ...) |
+| 16, 17 | The PSRAM's CS (`IO16` on the header) and its clock: the runtime's, for the heap | Refused |
+| 5, 18, 19, 21, 36, 39, 34, 35 | The camera's D0-D7 | Refused (`the camera's D0` ... `the camera's D7`) |
 | 22, 23, 25 | The camera's PCLK, HREF, VSYNC | Refused |
 | 26, 27 | The camera's SIOD and SIOC (its I2C-like bus) | Refused |
-| 32 | The camera's power: low powers it (esp32-camera calls it PWDN) | Refused (`camera power`) |
+| 32 | The camera's power: low powers it (esp32-camera calls it PWDN) | Refused |
 | 37, 38 | Not brought out by the module | Refused |
 
 - **Analog inputs**: GPIO 13 and 14 only (ADC2). ADC2's other header pins are strapping pins or the flash LED's; ADC1's

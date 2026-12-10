@@ -143,9 +143,9 @@ public sealed class DacCheckTests
             var analysis = WholeProgramPass.Check(InterruptCheckTests.Load(EveryCall(pin)), target);
             Assert.False(analysis.IsSupported);
             var line = Assert.Single(analysis.Groups).Line;
-            Assert.StartsWith($"pin {pin} (camera {(pin == 25 ? "VSYNC" : "SIOD")}) cannot be a DAC output on the target 'esp32-cam'",
-                line);
-            Assert.EndsWith("It has none.", line);
+            Assert.StartsWith($"GPIO {pin} cannot be a DAC output on the target 'esp32-cam'", line);
+            Assert.EndsWith($"GPIO {pin} is the camera's {(pin == 25 ? "VSYNC" : "SIOD")}. No pin of the target can be a DAC " +
+                "output.", line);
         }
     }
 }
