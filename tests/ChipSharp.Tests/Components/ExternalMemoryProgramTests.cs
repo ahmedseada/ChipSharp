@@ -18,7 +18,7 @@ namespace ChipSharp.Tests.Components;
 /// </summary>
 public sealed class ExternalMemoryProgramTests
 {
-    /// <summary>Every member of each part: a 23LC1024 and an APS6404L, their chip selects on D10 and D9.</summary>
+    /// <summary>Every member of each part: a 23LC1024, an APS6404L and an MB85RS64V, their chip selects on D10 to D8.</summary>
     private const string EveryPart = """
         using System;
         using ChipSharp.Components;
@@ -39,6 +39,10 @@ public sealed class ExternalMemoryProgramTests
                 var psram = new Aps6404(bus: 0, cs: 9, frequency: 4_000_000);
                 good &= psram.Open() && psram.Size == Aps6404.SizeOf(psram.Id) && Aps6404.Burst(4_000_000) == 2;
                 good &= psram.Write(0x700000, bytes) && psram.Read(0x700000, bytes);
+
+                var fram = new Mb85rs(bus: 0, cs: 8, size: 8192);
+                good &= fram.Open() && fram.Size == Mb85rs.SizeOf(8192);
+                good &= fram.Write(0x0100, bytes) && fram.Read(0x0100, bytes);
 
                 Pin.Write(2, good);
             }
@@ -69,7 +73,7 @@ public sealed class ExternalMemoryProgramTests
         Assert.DoesNotContain(externals, name => name.Contains("Components", StringComparison.Ordinal));
 
         var types = program.Methods.Select(m => m.DeclaringType.FullName).ToHashSet();
-        foreach (var core in new[] { "Sram23Core", "Aps6404Core" })
+        foreach (var core in new[] { "Sram23Core", "Aps6404Core", "Mb85rsCore" })
         {
             Assert.Contains(types, name => name.StartsWith("ChipSharp.Components." + core, StringComparison.Ordinal));
         }

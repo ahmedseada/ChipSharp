@@ -32,6 +32,10 @@
   `Read`, `Write`, `Size`, `Id`. Given the bus's clock, it keeps every transfer within the chip's chip-select limit
   (tCEM, 8 us) and inside its 1 KB pages, and reads with Fast Read above 33 MHz. Not heap, as `Sram23`. Checked against a
   model of the chip and in the simulated Pico at 33 and 62.5 MHz; not yet tried on a real board.
+- `Mb85rs` (new): SPI FRAM, Fujitsu's MB85RS and the Cypress and Infineon FM25 and CY15B parts (512 bytes to 2 MB):
+  `Open`, `Read`, `Write` (no wait, no wear to speak of), `Size`. Fujitsu's I2C FRAMs (MB85RC) work with `At24c`, as the
+  docs show, the MB85RC1MT as two of 64 KB. Checked against a model of the chips and in the simulated Pico and Uno; not
+  yet tried on a real board.
 
 **Chips and boards**
 

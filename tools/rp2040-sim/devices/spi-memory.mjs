@@ -1,7 +1,7 @@
-// Memory chips on an SPI bus besides the W25Q flash (w25q.mjs): Microchip's 23-series serial SRAMs and the APS6404L
-// SPI PSRAM, each as its datasheet describes it. Each instruction is the bytes sent while its chip select is low: a
-// read answers byte by byte, and a write (and every other instruction) is carried out when chip select goes high
-// (deselect):
+// Memory chips on an SPI bus besides the W25Q flash (w25q.mjs): Microchip's 23-series serial SRAMs, the APS6404L SPI
+// PSRAM and SPI FRAMs (Fujitsu's MB85RS, Cypress's FM25), each as its datasheet describes it. Each instruction is
+// the bytes sent while its chip select is low: a read answers byte by byte, and a write (and every other
+// instruction) is carried out when chip select goes high (deselect):
 //
 //     23k640, 23k256, 23lc512, 23lc1024   SRAM, 8 KB to 128 KB (DS22100C, DS20005142C): READ 03h, WRITE 02h with a
 //                         16-bit address (24-bit on the 23LC1024), RDSR/RDMR 05h, WRSR/WRMR 01h; the mode in bits 7-6:
@@ -11,6 +11,11 @@
 //                         address bytes, then 0Dh, KGD 5Dh, EID 40h), Read 03h (up to 33 MHz), Fast Read 0Bh (a dummy
 //                         byte), Write 02h, 24-bit addresses; 1 KB pages, which a burst crosses (linear burst) but should
 //                         not, and chip select low for at most tCEM, 8 us, or the chip cannot refresh
+//     fm25l04, mb85rs16, mb85rs64, mb85rs256, mb85rs512, mb85rs1m, mb85rs2m, mb85rs4m   FRAM, 512 bytes to 512 KB
+//                         (MB85RS64, DS501-00012-7v2-E): WREN 06h, WRDI 04h, RDSR 05h, WRSR 01h, READ 03h, WRITE 02h;
+//                         the address in one byte with A8 in the op-code's bit 3 (512 bytes), two (to 64 KB) or three; a
+//                         WRITE needs WEL, is stored at once, and clears WEL; BP1-BP0 protect the upper quarter, half
+//                         or all of the array
 //
 // What each does is printed with the bus's name before it:
 //
@@ -22,6 +27,7 @@
 //     SPI0 APS6404L chip select low 9.6 us (40 bytes at 33333333 Hz): longer than tCEM, 8 us
 //     SPI0 APS6404L read before the reset    a read or write before the power-up's reset
 //     SPI0 APS6404L 12 writes, 14 reads, chip select low 5.8 us at most   at the end of the run
+//     SPI0 MB85RS64 write 0x0100, 20 bytes    a write stored (refused: WEL clear, refused: protected)
 //     SPI0 ... instruction 9fh is not modelled
 //
 // A device is made with the simulation's clock ({ nanos }) and report, which prints a line of the bus's. The simulator
@@ -283,11 +289,118 @@ class Aps6404 extends SpiMemory {
   }
 }
 
+// What the FRAMs and the EEPROMs share: WREN, WRDI, RDSR, READ, the status register's WPEN and BP1-BP0, WEL.
+class Serial25 extends SpiMemory {
+  constructor(name, size, clock, report) {
+    super(name, size, clock, report);
+    this.header = 1 + addressBytes(size);
+    this.status = 0; // WPEN, BP1, BP0
+    this.wel = false;
+  }
+
+  // The instruction with the 512-byte parts' A8 (bit 3) taken out.
+  instruction(sent = this.bytes) {
+    return this.size === 512 && (sent[0] & 0xf7) <= 0x03 ? sent[0] & 0xf7 : sent[0];
+  }
+
+  read(index) {
+    return index >= this.header ? this.memory[(addressOf(this.bytes, this.size) + index - this.header) % this.size] : 0xff;
+  }
+
+  // Whether BP1-BP0 protect the address: 01 the upper quarter, 10 the upper half, 11 all.
+  protects(address) {
+    const bp = (this.status >> 2) & 3;
+    return bp === 3 || (bp === 2 && address >= this.size / 2) || (bp === 1 && address >= (this.size / 4) * 3);
+  }
+
+  where(address) {
+    return `0x${hex(address, this.size > 65536 ? 6 : 4)}`;
+  }
+}
+
+// An SPI FRAM: a WRITE is stored as it comes, and clears WEL.
+class Fram extends Serial25 {
+  transfer(value) {
+    const index = this.bytes.length;
+    this.bytes.push(value & 0xff);
+    if (index === 0) {
+      return 0xff;
+    }
+
+    switch (this.instruction()) {
+      case 0x05:
+        return this.status | (this.wel ? 0x02 : 0);
+      case 0x03:
+        return this.read(index);
+      default:
+        return 0xff;
+    }
+  }
+
+  deselect() {
+    const sent = this.take();
+    if (sent.length === 0) {
+      return;
+    }
+
+    const instruction = this.instruction(sent);
+    switch (instruction) {
+      case 0x06:
+        this.wel = sent.length === 1 || this.wel;
+        break;
+      case 0x04:
+        this.wel = sent.length === 1 ? false : this.wel;
+        break;
+      case 0x01:
+        if (sent.length === 2 && this.wel) {
+          this.status = sent[1] & 0xfc;
+          this.report(`${this.name} status = ${hex(this.status)}`);
+        }
+
+        this.wel = false;
+        break;
+      case 0x02: {
+        if (sent.length <= this.header) {
+          break;
+        }
+
+        const address = addressOf(sent, this.size);
+        if (!this.wel) {
+          this.report(`${this.name} write ${this.where(address)} refused: WEL clear`);
+        } else if (this.protects(address)) {
+          this.report(`${this.name} write ${this.where(address)} refused: protected`);
+        } else {
+          for (let index = this.header; index < sent.length; index++) {
+            this.memory[(address + index - this.header) % this.size] = sent[index];
+          }
+
+          this.report(`${this.name} write ${this.where(address)}, ${sent.length - this.header} bytes`);
+        }
+
+        this.wel = false; // at chip select's rise after a WRITE, stored or not
+        break;
+      }
+
+      case 0x03:
+      case 0x05:
+        break;
+      default:
+        this.report(`${this.name} instruction ${hex(sent[0])}h is not modelled`);
+    }
+  }
+}
+
 // Each device an --spi option names: what makes it, with the simulation's clock and report.
 const SRAMS = { '23k640': 8192, '23k256': 32768, '23lc512': 65536, '23lc1024': 131072 };
+const FRAMS = {
+  fm25l04: 512, mb85rs16: 2048, mb85rs64: 8192, mb85rs256: 32768, mb85rs512: 65536, mb85rs1m: 131072,
+  mb85rs2m: 262144, mb85rs4m: 524288,
+};
 
 export const SPI_MEMORIES = {
   ...Object.fromEntries(Object.entries(SRAMS).map(([name, size]) =>
     [name, (clock, report) => new Sram23(name.toUpperCase(), size, clock, report)])),
   aps6404: (clock, report) => new Aps6404(clock, report),
+  ...Object.fromEntries(Object.entries(FRAMS).map(([name, size]) =>
+    [name, (clock, report) => new Fram(name.toUpperCase(), size, clock, report)])),
 };

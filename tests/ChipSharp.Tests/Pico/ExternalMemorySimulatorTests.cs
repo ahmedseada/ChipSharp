@@ -108,6 +108,81 @@ public sealed partial class ExternalMemorySimulatorTests : IDisposable
         Assert.Contains(Lines(run), line => line.StartsWith("SPI0 mode 0, 62500000 Hz", StringComparison.Ordinal));
     }
 
+    [SimulatorFact]
+    public async Task Mb85rs_on_an_MB85RS64_and_an_MB85RS2MTA_writes_after_WREN_and_reads_back()
+    {
+        var program = Build("""
+            using System;
+            using ChipSharp.Components;
+            using ChipSharp.Hardware;
+
+            Spi.Open(0, sck: 18, tx: 19, rx: 16, frequency: 8_000_000, mode: 0);
+            var small = new Mb85rs(bus: 0, cs: 17, size: 8192);
+            var big = new Mb85rs(bus: 0, cs: 20, size: 262_144);
+            var none = new Mb85rs(bus: 0, cs: 21, size: 8192);
+            Console.WriteLine($"{small.Open()} {big.Open()} {none.Open()}");
+            """ + Fill.Replace("LENGTH", "200", StringComparison.Ordinal) + """
+            Console.WriteLine($"{small.Write(0x1F00, data)} {small.Read(0x1F00, back)} {back.SequenceEqual(data)}");
+            back.Clear();
+            Console.WriteLine($"{big.Write(0x3FF00, data)} {big.Read(0x3FF00, back)} {back.SequenceEqual(data)} {none.Write(0, data)}");
+            """, "Mb85rsSim");
+
+        var run = await Rp2040Simulator.RunAsync(program.Uf2, 200, "--spi", "0=mb85rs64@17", "--spi", "0=mb85rs2m@20");
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        Assert.Equal("True True False\r\nTrue True True\r\nTrue True True False\r\n", Encoding.UTF8.GetString(run.Uart0));
+        Assert.Equal(
+            [
+                "SPI0 MB85RS64 write 0x1f00, 128 bytes",
+                "SPI0 MB85RS64 write 0x1f80, 72 bytes",
+                "SPI0 MB85RS2M write 0x03ff00, 128 bytes",
+                "SPI0 MB85RS2M write 0x03ff80, 72 bytes",
+            ],
+            After(run, "SPI0 MB85RS"));
+    }
+
+    [SimulatorFact]
+    public async Task At24c_drives_Fujitsus_I2C_FRAMs_the_MB85RC256V_both_halves_of_the_MB85RC1MT_and_the_MB85RC16()
+    {
+        var program = Build("""
+            using System;
+            using ChipSharp.Components;
+            using ChipSharp.Hardware;
+
+            I2c.Open(0, sda: 4, scl: 5, frequency: 400_000);
+            var fram = new At24c(bus: 0, address: 0x50, size: 32768);           // an MB85RC256V
+            var low = new At24c(bus: 0, address: 0x52, size: 65536);            // an MB85RC1MT (A2 A1 = 0 1): its lower 64 KB
+            var high = new At24c(bus: 0, address: 0x53, size: 65536);           // and its upper 64 KB, A16 in the address
+            Console.WriteLine($"{fram.Open()} {low.Open()} {high.Open()}");
+            """ + Fill.Replace("LENGTH", "100", StringComparison.Ordinal) + """
+            Console.WriteLine($"{fram.Write(0x7F00, data)} {fram.Read(0x7F00, back)} {back.SequenceEqual(data)}");
+            Console.WriteLine($"{low.Write(0xFFF0, data.Slice(0, 16))} {high.Write(0, data.Slice(16, 16))} {high.Read(0, back.Slice(0, 16))} {back.Slice(0, 16).SequenceEqual(data.Slice(16, 16))} {low.Read(0xFFF0, back.Slice(0, 16))} {back.Slice(0, 16).SequenceEqual(data.Slice(0, 16))}");
+
+            I2c.Open(1, sda: 26, scl: 27, frequency: 400_000);
+            var small = new At24c(bus: 1, address: 0x50, size: 2048);           // an MB85RC16: A10-A8 in the address
+            Console.WriteLine($"{small.Open()} {small.Write(0x5F0, data.Slice(0, 32))} {small.Read(0x5F0, back.Slice(0, 32))} {back.Slice(0, 32).SequenceEqual(data.Slice(0, 32))}");
+            """, "FramI2cSim");
+
+        var run = await Rp2040Simulator.RunAsync(program.Uf2, 300,
+            "--i2c", "0:0x50=mb85rc256", "--i2c", "0:0x52=mb85rc1m", "--i2c", "1:0x50=mb85rc16");
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        Assert.Equal("True True True\r\nTrue True True\r\nTrue True True True True True\r\nTrue True True True\r\n",
+            Encoding.UTF8.GetString(run.Uart0));
+
+        // each page written (the AT24C256's 64 bytes) is followed by one probe (a read of a byte), answered at once: no write
+        // cycle to wait for
+        var fram = After(run, "I2C0 0x50");
+        Assert.Equal(
+            ["read", "write 7f 00", "read", "write 7f 40", "read", "write 7f 00, read"],
+            fram.Select(line => Shape().Match(line).Value));
+        Assert.Contains(After(run, "I2C0 0x53"), line => line.StartsWith("I2C0 0x53 write 00 00 ", StringComparison.Ordinal));
+
+        // the MB85RC16's 2 KB as eight blocks of 256: 0x5F0 at 0x55, 0x600 at 0x56
+        Assert.Contains(After(run, "I2C1 0x55"), line => line.StartsWith("I2C1 0x55 write f0 ", StringComparison.Ordinal));
+        Assert.Contains(After(run, "I2C1 0x56"), line => line.StartsWith("I2C1 0x56 write 00 ", StringComparison.Ordinal));
+    }
+
     private static List<string> Lines(SimulatorRun run) =>
         [.. run.Output.Split('\n').Select(line => TimedLine().Match(line.TrimEnd('\r'))).Where(m => m.Success).Select(m => m.Groups[1].Value)];
 
@@ -120,6 +195,10 @@ public sealed partial class ExternalMemorySimulatorTests : IDisposable
 
     [GeneratedRegex(@"low ([0-9.]+) us at most")]
     private static partial Regex LowAtMost();
+
+    // a transfer's kind and its first two bytes: "write 7f 00", "read" (a probe), "write 7f 00, read"
+    [GeneratedRegex(@"(?<=0x[0-9a-f]{2} )(?:read|write(?: [0-9a-f]{2} [0-9a-f]{2})?(?:.*, read)?)")]
+    private static partial Regex Shape();
 
     private PicoProgram Build(string source, string name) =>
         PicoBuild.Build(source, name, _scratch, NoHeap, [PicoBuild.ComponentsAssembly]);

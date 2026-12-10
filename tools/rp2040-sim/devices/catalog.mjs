@@ -14,6 +14,8 @@
 //                                          as5600[@<raw angle>|@none|@weak|@strong]  a magnetic angle sensor
 //                                                    (as5600.mjs): its magnet still at a raw angle (0 to 4095), or
 //                                                    missing, too weak, too strong
+//                                          mb85rc04|mb85rc16|mb85rc64|mb85rc256|mb85rc512|mb85rc1m  an I2C FRAM
+//                                                    (mb85rc.mjs), at its base address
 //     --spi <bus>=<device>[@<pin>]       a device on an SPI bus:
 //                                          74hc595@<latch pin>   a shift register (shift-register.mjs)
 //                                          loopback[@<chip select pin>]   RX wired to TX; with a pin, only while
@@ -33,6 +35,7 @@ import { Bmp280 } from './bmp280.mjs';
 import { Ds1307, parseStart } from './ds1307.mjs';
 import { Lcd } from './lcd1602.mjs';
 import { Mpu6050 } from './mpu6050.mjs';
+import { Mb85rc, MB85RC_SIZES } from './mb85rc.mjs';
 import { Loopback, ShiftRegister } from './shift-register.mjs';
 import { SPI_MEMORIES } from './spi-memory.mjs';
 import { W25q, W25Q_DEVICES } from './w25q.mjs';
@@ -56,6 +59,7 @@ const I2C_DEVICES = {
   stuck: () => new Stuck(),
   ds1307: (address, clock, log, at) => new Ds1307(address, clock, log, at),
   as5600: (address, clock, log, at) => new As5600(address, log, at),
+  ...Object.fromEntries(Object.entries(MB85RC_SIZES).map(([name, size]) => [name, (address) => new Mb85rc(name, address, size)])),
 };
 
 // What may follow '@' for each device that takes it: true when the text is one of them.
@@ -67,7 +71,7 @@ const I2C_AT = {
 // The usage of the two options, for a chip with the buses given (e.g. [0, 1]).
 export function busUsage(buses) {
   const bus = buses.length === 1 ? `${buses[0]}` : '<bus>';
-  return `[--i2c ${bus}:<address>=<mpu6050|bmp280|lcd1602|lcd2004|stuck|ds1307[@<date>]|as5600[@<angle>]>]... ` +
+  return `[--i2c ${bus}:<address>=<mpu6050|bmp280|lcd1602|lcd2004|stuck|ds1307[@<date>]|as5600[@<angle>]|mb85rc04..mb85rc1m>]... ` +
     `[--spi ${bus}=<74hc595@<pin>|loopback[@<pin>]|w25q16..w25q128@<pin>[=<file>]|ws2812|sk6812rgbw|<memory>@<pin>>]...`;
 }
 
@@ -122,7 +126,11 @@ export function parseSpiOption(value, buses, pinOf, example) {
 export function makeI2cDevices(options, bus, clock, log) {
   const devices = new Map();
   for (const option of options.filter((o) => o.kind === 'i2c' && o.bus === bus)) {
-    devices.set(option.address, I2C_DEVICES[option.device](option.address, clock, log, option.at));
+    // a device that answers several addresses (an I2C FRAM's upper address bits) gives a view for each
+    const device = I2C_DEVICES[option.device](option.address, clock, log, option.at);
+    for (const [address, view] of device.views ?? [[option.address, device]]) {
+      devices.set(address, view);
+    }
   }
 
   return devices;

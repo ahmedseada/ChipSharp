@@ -149,6 +149,9 @@ every page size and start, the 24C04 to 24C16's device addresses and the address
 and 4), each followed by the probe that waits for it to be stored, and read back as written; and the bus log of a 4 KB
 part's two address bytes. A board will be its first real run.
 
+Fujitsu's MB85RC I2C FRAMs work with `At24c` too, given their size, and wait for nothing: [External
+memory](external-memory.md#i2c-fram-mb85rc-fm24-with-at24c) has their sizes and addresses.
+
 ## I/O expander (PCF8574)
 
 `Pcf8574`, a struct of 3 bytes: eight quasi-bidirectional pins at 0x20 to 0x27 (the PCF8574A at 0x38 to 0x3F), a 1 an

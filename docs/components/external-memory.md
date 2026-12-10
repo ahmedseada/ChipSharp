@@ -74,3 +74,62 @@ Proven on .NET against a model of the chip (the reset, the ID, the pages, tCEM a
 check` for the Uno, and in the simulated Pico (`--spi 0=aps6404@17`, which says when a transfer crosses a page or keeps
 chip select low longer than tCEM): at 31.25 MHz and 62.5 MHz chip select was low 5.6 us at most. A board will be its
 first real run.
+
+## SPI FRAM (MB85RS, FM25)
+
+`Mb85rs`, a struct of 12 bytes: Fujitsu's (now RAMXEED's) MB85RS16 to MB85RS4MT and the Cypress and Infineon FM25 and
+CY15B parts with the same instructions. Give its size, a power of two from 512 to 2_097_152: 8192 for an MB85RS64V,
+32768 for an MB85RS256B, 262144 for an MB85RS2MTA.
+
+```csharp
+Spi.Open(0, sck: 18, tx: 19, rx: 16, frequency: 8_000_000, mode: 0);
+var memory = new Mb85rs(bus: 0, cs: 17, size: 8192);      // an MB85RS64V
+if (memory.Open())
+{
+    memory.Read(0x0100, counter);
+    counter[0]++;
+    memory.Write(0x0100, counter);                        // stored at once
+}
+```
+
+| Member | What it does |
+|---|---|
+| `Open()` | WREN, the status register (WEL set), WRDI, the status register (WEL clear): false for no chip |
+| `Read(address, data)` | READ 03h, 128 bytes a transfer |
+| `Write(address, data)` | WREN and a status read (WEL set), then WRITE 02h, 128 bytes a transfer, no wait |
+| `Size`, `SizeOf(size)` | The size given, 0 for one that is not a power of two from 512 to 2 MB |
+
+- Addresses: two bytes up to 64 KB, three from 128 KB on; the 512-byte parts (FM25L04B) take one, with the address's
+  bit 8 in the op-code.
+- The driver leaves the block protection (BP1, BP0) as the factory set it, none. A write into a protected block is not
+  stored and the chip does not say so: a program that protects blocks reads back what matters.
+- Wiring: VCC (2.7 to 3.6 V for the MB85RS64, 3.0 to 5.5 V for the MB85RS64V, so the Uno directly), GND, SCK, SI, SO,
+  CS; WP and HOLD to VCC. SPI mode 0 or 3, up to 20 MHz on the MB85RS64 (more on larger parts).
+- 10^12 writes a byte, kept 10 years at 85 °C (the MB85RS64). 132 bytes of stack. Nothing waits.
+- Proven on .NET against a model of the chips (WEL, the block protection, one, two and three address bytes), with
+  `chipsharp check` for the Uno, and in the simulators: an MB85RS64 and an MB85RS2MTA on the Pico, an MB85RS64 on the
+  Uno (`--spi 0=mb85rs64@17`). A board will be its first real run.
+
+## I2C FRAM (MB85RC, FM24): with At24c
+
+Fujitsu's MB85RC I2C FRAMs answer as an AT24C EEPROM does, so [`At24c`](i2c-spi-parts.md#eeprom-at24c) drives them:
+give the FRAM's size. Its writes are stored at once, so each page's probe is answered straight away: nothing waits. The
+page splits `At24c` makes cost a little time and nothing else (an FRAM has no pages).
+
+```csharp
+var fram = new At24c(bus: 0, address: 0x50, size: 32768);     // an MB85RC256V (the Adafruit board)
+```
+
+| FRAM | `size` | `address` |
+|---|---|---|
+| MB85RC04V (512 bytes) | 512 | 0x50 + A2, A1 pins (the address's bit 8 is the device address's bit 0) |
+| MB85RC16, MB85RC16V (2 KB) | 2048 | 0x50 (the address's bits 8 to 10 are the device address's bits 0 to 2) |
+| MB85RC64TA, MB85RC64V, MB85RC128A, MB85RC256V, MB85RC512T | 8192, 16384, 32768, 65536 | 0x50 + A2, A1, A0 pins |
+| MB85RC1MT (128 KB) | 65536, twice | two: 0x50 + A2, A1 pins for the lower 64 KB, one more for the upper (A16 is the device address's bit 0) |
+
+The MB85RC1MT is two `At24c` of 64 KB each: `new At24c(bus: 0, address: 0x50, size: 65536)` and
+`new At24c(bus: 0, address: 0x51, size: 65536)`; a write does not run from one into the other. Cypress's FM24 FRAMs
+of the same sizes take the same addresses.
+
+Proven in the simulated Pico against a model of the MB85RC (`--i2c 0:0x50=mb85rc256`): an MB85RC256V, both halves of
+an MB85RC1MT and an MB85RC16, each page's probe answered at once. A board will be its first real run.
