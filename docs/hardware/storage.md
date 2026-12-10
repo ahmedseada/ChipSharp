@@ -188,6 +188,9 @@ if (Settings.Get(Name, name) < 0)            // -1: never set
 - A power cut in the middle loses nothing that was set before: the old unit stays in use until the new one has its
   header, and a record cut short (its CRC is wrong) ends the log there.
 - The keys' last values together must fit one unit: a few hundred in 4 KB.
+- It runs on every chip with Storage but the STM8S103: with SDCC its code alone is more than the chip's 8 KB of flash.
+  Use `Storage` there. Checked in the simulators on the Uno (EEPROM, no heap), the Pico and the CH32V003 (256-byte
+  units of four pages).
 
 **`StorageBlocks`** is the area as an `IBlockDevice` of 512-byte blocks, so `Fat` works on internal flash, as
 `W25qBlocks` does on a W25Q:
