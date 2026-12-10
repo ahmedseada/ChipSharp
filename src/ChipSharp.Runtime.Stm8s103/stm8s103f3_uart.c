@@ -295,3 +295,85 @@ chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void)
 
     return (chipsharp_i32)value;
 }
+
+// ---- The console's port as raw bytes (ChipSharp.Hardware.ConsolePort) -----------------------------------------------
+//
+// Only the build of a program that uses it has this part (the build has chipsharp_console_port.h,
+// ChipSharp.Abstractions' ConsolePortRuntime): every other program is compiled without it, to the byte. The port is
+// UART1 (PD5 TX, pin 29; PD6 RX, pin 30), which is Uart's port 0 too (above): Open opens it as Uart.Open(0, 29, 30,
+// 115200) does, and the bytes go through port 0's functions, so the two are one port (a later Uart.Open(0, 29, 30,
+// baud) changes its speed). The bytes that arrive wait in port 0's buffer (32 bytes, filled by its receive interrupt);
+// those that come while it is full are lost: no flow control. A program that calls these owns the port: its build has
+// chipsharp_console_port.h, and stm8s103f3_console.c's chipsharp_failure_write writes nothing then.
+//
+//   ChipSharp_Runtime_ConsolePortOpen       UART1 at 115200 baud, 8N1, receiving into port 0's buffer
+//   ChipSharp_Runtime_ConsolePortWrite      each byte, once UART1 has room
+//   ChipSharp_Runtime_ConsolePortRead       what the buffer holds, at most count bytes; never waits
+//   ChipSharp_Runtime_ConsolePortAvailable  how many bytes wait there
+//   ChipSharp_Runtime_ConsolePortFlush      waits until SR's TC says the last byte's stop bit has gone
+//   ChipSharp_Runtime_ConsolePortConnected  1: a UART cannot tell whether a PC is at the other end
+
+#if __has_include("chipsharp_console_port.h")
+static u8 console_port_opened;
+
+static void console_port_ready(void)
+{
+    if (!console_port_opened)
+    {
+        console_port_opened = 1;
+        ChipSharp_Runtime_UartOpen(0, STM8S103F3_UART1_TX_PIN, STM8S103F3_UART1_RX_PIN, 115200);
+    }
+}
+
+void ChipSharp_Runtime_ConsolePortOpen(void)
+{
+    console_port_ready();
+}
+
+void ChipSharp_Runtime_ConsolePortWrite(const chipsharp_u8 *data, chipsharp_i32 count)
+{
+    console_port_ready();
+    for (chipsharp_i32 i = 0; i < count; i++)
+    {
+        ChipSharp_Runtime_UartWriteByte(0, data[i]);
+    }
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsolePortRead(chipsharp_u8 *data, chipsharp_i32 count)
+{
+    console_port_ready();
+    chipsharp_i32 moved = 0;
+    while (moved < count)
+    {
+        chipsharp_i32 value = ChipSharp_Runtime_UartReadByte(0);
+        if (value < 0)
+        {
+            break;
+        }
+
+        data[moved++] = (chipsharp_u8)value;
+    }
+
+    return moved;
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsolePortAvailable(void)
+{
+    console_port_ready();
+    return ChipSharp_Runtime_UartAvailable(0);
+}
+
+// TC is set from reset on, cleared by each byte written and set again once the last has gone.
+void ChipSharp_Runtime_ConsolePortFlush(void)
+{
+    console_port_ready();
+    while ((UART1_SR & UART1_SR_TC_MASK) == 0)
+    {
+    }
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsolePortConnected(void)
+{
+    return 1;
+}
+#endif

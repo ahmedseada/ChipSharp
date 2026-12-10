@@ -119,3 +119,132 @@ void ChipSharp_Runtime_InterruptsRestore(int state)
 {
     (void)state;
 }
+
+// ---- The console's port as raw bytes (ChipSharp.Hardware.ConsolePort) -----------------------------------------------
+//
+// Only the build of a program that uses it has this part (the build has chipsharp_console_port.h,
+// ChipSharp.Abstractions' ConsolePortRuntime): every other program is compiled without it, to the byte. The port is
+// standard output and standard input, byte for byte, as another program on the PC talks to it through a pipe (or a file
+// of input).
+//
+// The runtime's own text never goes to standard output on the PC: a failure's message goes to standard error
+// (chipsharp_failures.c), so a program that owns the port gets only its own bytes there as it is.
+//
+//   ChipSharp_Runtime_ConsolePortOpen       nothing to set up
+//   ChipSharp_Runtime_ConsolePortWrite      the bytes to standard output (this file's chipsharp_console_write,
+//                                           which WriteFile's them as they are: no C runtime turns "\n" into "\r\n")
+//   ChipSharp_Runtime_ConsolePortRead       what standard input has, at most count bytes; never waits: from a pipe, what
+//                                           PeekNamedPipe says is there; from a file, the next bytes (none at its end);
+//                                           a console window's keys are not read (nothing arrives)
+//   ChipSharp_Runtime_ConsolePortAvailable  how many bytes have been taken from standard input and wait (up to
+//                                           RECEIVE_SIZE)
+//   ChipSharp_Runtime_ConsolePortFlush      nothing to wait for: Windows has the bytes when WriteFile returns
+//   ChipSharp_Runtime_ConsolePortConnected  1
+
+#if __has_include("chipsharp_console_port.h")
+#define STD_INPUT_HANDLE ((DWORD)-10)
+#define FILE_TYPE_DISK 1u
+#define FILE_TYPE_PIPE 3u
+
+#define RECEIVE_SIZE 4096u
+
+__declspec(dllimport) DWORD __stdcall GetFileType(HANDLE hFile);
+__declspec(dllimport) BOOL __stdcall PeekNamedPipe(HANDLE hNamedPipe, void *lpBuffer, DWORD nBufferSize,
+                                                   DWORD *lpBytesRead, DWORD *lpTotalBytesAvail,
+                                                   DWORD *lpBytesLeftThisMessage);
+__declspec(dllimport) BOOL __stdcall ReadFile(HANDLE hFile, void *lpBuffer, DWORD nNumberOfBytesToRead,
+                                              DWORD *lpNumberOfBytesRead, void *lpOverlapped);
+
+static unsigned char received[RECEIVE_SIZE];
+static DWORD received_at;    // the next byte to read
+static DWORD received_count; // bytes from received_at on that wait
+static int input_ended;      // standard input is at its end (or broken): nothing more comes
+
+// When nothing waits: what standard input has now, without waiting for more.
+static void take_in(void)
+{
+    if (received_count != 0 || input_ended)
+    {
+        return;
+    }
+
+    HANDLE input = GetStdHandle(STD_INPUT_HANDLE);
+    DWORD type = GetFileType(input);
+    DWORD wanted = RECEIVE_SIZE;
+    if (type == FILE_TYPE_PIPE)
+    {
+        DWORD available = 0;
+        if (!PeekNamedPipe(input, 0, 0, 0, &available, 0))
+        {
+            input_ended = 1; // the writer has closed its end
+            return;
+        }
+
+        if (available == 0)
+        {
+            return;
+        }
+
+        wanted = available < wanted ? available : wanted;
+    }
+    else if (type != FILE_TYPE_DISK)
+    {
+        return; // a console window, or no input: nothing is read
+    }
+
+    DWORD got = 0;
+    if (!ReadFile(input, received, wanted, &got, 0) || got == 0)
+    {
+        input_ended = type == FILE_TYPE_DISK;
+        return;
+    }
+
+    received_at = 0;
+    received_count = got;
+}
+
+void ChipSharp_Runtime_ConsolePortOpen(void)
+{
+}
+
+void ChipSharp_Runtime_ConsolePortWrite(const unsigned char *data, int count)
+{
+    if (count > 0)
+    {
+        chipsharp_console_write((const char *)data, (unsigned int)count);
+    }
+}
+
+int ChipSharp_Runtime_ConsolePortRead(unsigned char *data, int count)
+{
+    int moved = 0;
+    while (moved < count)
+    {
+        take_in();
+        if (received_count == 0)
+        {
+            break;
+        }
+
+        data[moved++] = received[received_at++];
+        received_count--;
+    }
+
+    return moved;
+}
+
+int ChipSharp_Runtime_ConsolePortAvailable(void)
+{
+    take_in();
+    return (int)received_count;
+}
+
+void ChipSharp_Runtime_ConsolePortFlush(void)
+{
+}
+
+int ChipSharp_Runtime_ConsolePortConnected(void)
+{
+    return 1;
+}
+#endif

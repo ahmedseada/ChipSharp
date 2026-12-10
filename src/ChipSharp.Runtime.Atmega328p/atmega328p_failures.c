@@ -23,9 +23,15 @@ void chipsharp_usart0_write(const char *bytes, unsigned int count);
 // In avr_runtime.c: stops the program as a failure (after chipsharp_before_halt, which sends what is still going out).
 __attribute__((noreturn)) void chipsharp_halt_failure(void);
 
+// Nowhere in a program that owns the console's port (ChipSharp.Hardware.ConsolePort, atmega328p_uart.c: its build has
+// chipsharp_console_port.h).
 static void write_char(char c)
 {
+#if __has_include("chipsharp_console_port.h")
+    (void)c;
+#else
     chipsharp_usart0_write(&c, 1);
+#endif
 }
 
 // A whole number as .NET writes it, a '-' first when negative, with no division.

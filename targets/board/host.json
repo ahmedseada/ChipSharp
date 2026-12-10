@@ -28,12 +28,14 @@
       // DLL -> the functions the program calls in it; the toolchain makes an import library from this list
       // (VirtualAlloc: the heap's memory, taken once at the start by a program that makes objects;
       // SetThreadStackGuarantee and AddVectoredExceptionHandler: a stack overflow ends the program as .NET ends it;
-      // the clock, DateTime.Now and Stopwatch; Sleep and VirtualFree: Wifi.Connect's wait and its list of adapters.
+      // the clock, DateTime.Now and Stopwatch; Sleep and VirtualFree: Wifi.Connect's wait and its list of adapters;
+      // GetFileType, PeekNamedPipe and ReadFile: ConsolePort's standard input, read without waiting.
       // A program imports only the functions it calls, and a DLL only when it calls one: iphlpapi's GetAdaptersAddresses
       // is Wifi's, the PC's network adapters and their addresses)
       "kernel32.dll": ["GetStdHandle", "WriteFile", "ExitProcess", "VirtualAlloc", "AddVectoredExceptionHandler",
         "SetThreadStackGuarantee", "GetSystemTimePreciseAsFileTime", "GetTimeZoneInformation", "QueryPerformanceCounter",
-        "QueryPerformanceFrequency", "GetTickCount64", "Sleep", "VirtualFree"],
+        "QueryPerformanceFrequency", "GetTickCount64", "Sleep", "VirtualFree", "GetFileType", "PeekNamedPipe",
+        "ReadFile"],
       "iphlpapi.dll": ["GetAdaptersAddresses"]
     }
   }

@@ -187,9 +187,16 @@ void chipsharp_console_write(const char *text, chipsharp_count count)
     send(text, count);
 }
 
+// Nowhere in a program that owns the console's port (ChipSharp.Hardware.ConsolePort, the end of this file: its build
+// has chipsharp_console_port.h).
 void chipsharp_failure_write(const char *text, chipsharp_count count)
 {
+#if __has_include("chipsharp_console_port.h")
+    (void)text;
+    (void)count;
+#else
     send(text, count);
+#endif
 }
 
 // The last piece is in the transmitter at its ENDTX: two bytes' time at the port's speed (10 bits each) after it, and it
@@ -526,3 +533,84 @@ chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void)
 
     return (chipsharp_i32)value;
 }
+
+// ---- The console's port as raw bytes (ChipSharp.Hardware.ConsolePort) -----------------------------------------------
+//
+// Only the build of a program that uses it has this part (the build has chipsharp_console_port.h,
+// ChipSharp.Abstractions' ConsolePortRuntime): every other program is compiled without it, to the byte. The port is
+// UARTE0 (P0.06 TX, P0.08 RX, the SuperMini's TX and RX), which is Uart's port 0 too (above): Open opens it as
+// Uart.Open(0, tx, rx, 115200) does on the console's pins, and the bytes go through port 0's functions, so the two are
+// one port (a later Uart.Open(0, ...) changes its speed or pins). The bytes that arrive wait in port 0's buffer (64
+// bytes, filled by its interrupt); those that come while it is full are lost: a UART has no flow control here. A
+// program that calls these owns the port: its build has chipsharp_console_port.h, and this file's
+// chipsharp_failure_write writes nothing then.
+//
+//   ChipSharp_Runtime_ConsolePortOpen       the port at 115200 baud, 8N1, receiving into port 0's buffer
+//   ChipSharp_Runtime_ConsolePortWrite      each byte, once the port has room for it
+//   ChipSharp_Runtime_ConsolePortRead       what the buffer holds, at most count bytes; never waits
+//   ChipSharp_Runtime_ConsolePortAvailable  how many bytes wait there
+//   ChipSharp_Runtime_ConsolePortFlush      waits until the transmitter has sent the last byte (nrf_uarte_finish:
+//                                           ENDTX, then two bytes' time)
+//   ChipSharp_Runtime_ConsolePortConnected  1: a UART cannot tell whether a PC is at the other end
+
+#if __has_include("chipsharp_console_port.h")
+static unsigned char console_port_opened;
+
+static void console_port_ready(void)
+{
+    if (!console_port_opened)
+    {
+        console_port_opened = 1;
+        ChipSharp_Runtime_UartOpen(0, NRF52840_PIN_P0_06, NRF52840_PIN_P0_08, 115200);
+    }
+}
+
+void ChipSharp_Runtime_ConsolePortOpen(void)
+{
+    console_port_ready();
+}
+
+void ChipSharp_Runtime_ConsolePortWrite(const chipsharp_u8 *data, chipsharp_i32 count)
+{
+    console_port_ready();
+    for (chipsharp_i32 i = 0; i < count; i++)
+    {
+        ChipSharp_Runtime_UartWriteByte(0, data[i]);
+    }
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsolePortRead(chipsharp_u8 *data, chipsharp_i32 count)
+{
+    console_port_ready();
+    chipsharp_i32 moved = 0;
+    while (moved < count)
+    {
+        chipsharp_i32 value = ChipSharp_Runtime_UartReadByte(0);
+        if (value < 0)
+        {
+            break;
+        }
+
+        data[moved++] = (chipsharp_u8)value;
+    }
+
+    return moved;
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsolePortAvailable(void)
+{
+    console_port_ready();
+    return ChipSharp_Runtime_UartAvailable(0);
+}
+
+void ChipSharp_Runtime_ConsolePortFlush(void)
+{
+    console_port_ready();
+    nrf_uarte_finish();
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsolePortConnected(void)
+{
+    return 1;
+}
+#endif
