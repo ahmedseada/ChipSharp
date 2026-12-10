@@ -9,7 +9,9 @@ namespace ChipSharp.Frontend.Analysis;
 /// slot's lines, a SuperMini's BOOT button): "GPIO 2 has a caveat on the target 'esp32-devkitc'", then what the file
 /// says of it. A warning is no problem: the program compiles. They are notes of their own (see <see cref="Note"/>), one
 /// group a pin, which <c>chipsharp check</c> and <c>build</c> print as "warning: ..." unless told
-/// <c>--quiet-warnings</c>; a board file that inherits the target's takes one back with null.
+/// <c>--quiet-warnings</c>; a board file that inherits the target's takes one back with null. A pin used as the board
+/// means it, a use its entry's <c>"except"</c> names (the LED's pin as an output, the BOOT button's as an input, the
+/// board's SDA label's for I2C), gets no warning: only its other uses do (see <see cref="PinNames.WarningUses"/>).
 /// </summary>
 /// <remarks>
 /// The pins are the constant arguments the target's rules check too (<see cref="SerialAnalogRules"/>,
@@ -30,7 +32,7 @@ internal static class PinWarnings
         }
 
         var warnings = new List<Note>();
-        var differences = new Dictionary<int, Difference?>();
+        var differences = new Dictionary<int, (Difference, IReadOnlyList<string>)?>();
         foreach (var method in methods.Where(method => !LibrarySubstitutes.Defines(method)))
         {
             var instructions = method.Body?.Instructions ?? [];
@@ -46,12 +48,14 @@ internal static class PinWarnings
                 }
 
                 targets ??= SerialAnalogRules.BranchTargets(instructions);
-                foreach (var argument in arguments)
+                foreach (var (argument, use) in arguments)
                 {
                     if (SerialAnalogRules.ConstantArgument(method, instructions, i, argument, targets) is { } pin
-                        && Warning(target, pin, differences) is { } difference)
+                        && Warning(target, pin, differences) is { } warning
+                        && !(warning.Except.Contains(use)
+                            || use == Read && (warning.Except.Contains("input") || warning.Except.Contains("output"))))
                     {
-                        warnings.Add(new Note(method, instructions[i], difference));
+                        warnings.Add(new Note(method, instructions[i], warning.Difference));
                     }
                 }
             }
@@ -60,31 +64,48 @@ internal static class PinWarnings
         return warnings;
     }
 
-    /// <summary>The warning of <paramref name="pin"/> on the target, made once a pin; null when its file has none.</summary>
-    private static Difference? Warning(TargetDescription target, int pin, Dictionary<int, Difference?> made)
+    /// <summary>
+    /// The warning of <paramref name="pin"/> on the target and the uses it leaves out, made once a pin; null when its
+    /// file has none.
+    /// </summary>
+    private static (Difference Difference, IReadOnlyList<string> Except)? Warning(TargetDescription target, int pin,
+        Dictionary<int, (Difference, IReadOnlyList<string>)?> made)
     {
-        if (!made.TryGetValue(pin, out var difference))
+        if (!made.TryGetValue(pin, out var warning))
         {
             var name = PinNames.Of(target, pin);
-            difference = made[pin] = PinNames.Warning(target, pin) is { } caveat
-                ? new Difference(name, $"{name} has a caveat on the target '{target.Name}'", $"{name} is {caveat}.")
+            warning = made[pin] = PinNames.Warning(target, pin) is { } caveat
+                ? (new Difference(name, $"{name} has a caveat on the target '{target.Name}'", $"{name} is {caveat.Text}."),
+                    caveat.Except)
                 : null;
         }
 
-        return difference;
+        return warning;
     }
 
+    /// <summary>Pin.Read's use: an input's or an output's, which a warning leaves out when it leaves out either.</summary>
+    private const string Read = "read";
+
     /// <summary>
-    /// The arguments of a call of ChipSharp.Hardware's <paramref name="type"/> that are pins: the first of the pins'
-    /// classes (and Gate's output, the second), the pins of Uart's, I2c's and Spi's Open; none for the others.
+    /// The arguments of a call of ChipSharp.Hardware's <paramref name="type"/> that are pins, each with its use (see
+    /// <see cref="PinNames.WarningUses"/>): the first of the pins' classes (and Gate's output, the second), the pins of
+    /// Uart's, I2c's and Spi's Open; none for the others.
     /// </summary>
-    private static int[] PinArguments(string type, IlMethodReference callee) =>
+    private static (int Argument, string Use)[] PinArguments(string type, IlMethodReference callee) =>
         (type, callee.Name, callee.ParameterTypes.Count) switch
         {
-            ("PulseCounter", "Gate", 4) => [0, 1],
-            ("Pin" or "Adc" or "Pwm" or "Dac" or "PulseCounter" or "Bitstream", _, >= 1) => [0],
-            ("Uart" or "I2c", "Open", 4) => [1, 2],
-            ("Spi", "Open", 6) => [1, 2, 3],
+            ("Pin", "Output" or "Write" or "Toggle" or "Low" or "Release", >= 1) => [(0, "output")],
+            ("Pin", "Read", 1) => [(0, Read)],
+            ("Pin", _, >= 1) => [(0, "input")],
+            ("PulseCounter", "Gate", 4) => [(0, "pulseCounter"), (1, "output")],
+            ("PulseCounter", _, >= 1) => [(0, "pulseCounter")],
+            ("Adc", _, >= 1) => [(0, "adc")],
+            ("Pwm", _, >= 1) => [(0, "pwm")],
+            ("Dac", _, >= 1) => [(0, "dac")],
+            ("Bitstream", _, >= 1) => [(0, "bitstream")],
+            ("Uart", "Open", 4) => [(1, "uart"), (2, "uart")],
+            ("I2c", "Open", 4) => [(1, "i2c"), (2, "i2c")],
+            ("Spi", "Open", 6) => [(1, "spi"), (2, "spi"), (3, "spi")],
             _ => [],
         };
 }

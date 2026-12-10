@@ -10,9 +10,11 @@ namespace ChipSharp.Tests.Analysis;
 /// <summary>
 /// A board file's <c>"pinWarnings"</c>, the pins a program may use but with a caveat, by pin number (the ESP32's
 /// strapping pins, the ESP32-CAM's microSD slot's lines, the C3 and C6 SuperMinis' BOOT button and LED pins): each pin a
-/// ChipSharp.Hardware call is given as a constant, by any function, is a warning, no problem (the program compiles),
-/// one group a pin with its places, which <c>chipsharp check</c> and <c>build</c> print on standard error as
-/// "warning: ...", and <c>--quiet-warnings</c> leaves out. A board file that inherits the target's drops one with null.
+/// ChipSharp.Hardware call is given as a constant is a warning, no problem (the program compiles), one group a pin with
+/// its places, which <c>chipsharp check</c> and <c>build</c> print on standard error as "warning: ...", and
+/// <c>--quiet-warnings</c> leaves out; but not a use the board means the pin for, its entry's <c>"except"</c> (the LED
+/// driven, the BOOT button read, the board's SDA and SCL labels as I2C), so the shipped examples get none. A board file
+/// that inherits the target's drops one with null.
 /// </summary>
 public sealed class PinWarningCheckTests : IDisposable
 {
@@ -31,10 +33,11 @@ public sealed class PinWarningCheckTests : IDisposable
     [Fact]
     public void The_ESP32s_strapping_pins_are_warnings_one_a_pin_with_their_places_and_the_program_compiles()
     {
+        // GPIO 0, the Boot button, read is the board's own use; as a serial port's pin it is warned of
         var analysis = PinUseCheckTests.Check(Shipped.Load("esp32-devkitc"), """
             Pin.Output(2);
             Pin.Input(0, Pull.Up);
-            Uart.Open(1, 12, 13, 9600);
+            Uart.Open(1, 0, 12, 9600);
             Pwm.Output(25, 1000);
             I2c.Open(0, 21, 22, 100_000);
             var pin = Pin.Read(0) ? 4 : 5;
@@ -48,6 +51,7 @@ public sealed class PinWarningCheckTests : IDisposable
         Assert.True(analysis.IsSupported, string.Join("\n", analysis.Problems));
         Assert.Empty(analysis.Notes);
         Assert.Equal(["GPIO 2", "GPIO 0", "GPIO 12"], analysis.WarningGroups.Select(group => group.Api));
+        Assert.Contains(": 1 place in", analysis.WarningGroups[1].Line, StringComparison.Ordinal);   // Uart.Open's, not Input's or Read's
         var lines = analysis.WarningGroups.Select(group => group.Line).ToList();
         Assert.Matches(@"^GPIO 2 has a caveat on the target 'esp32-devkitc': 2 places in the top-level statements " +
             @"\(IL_[0-9a-f]{4} and IL_[0-9a-f]{4}\)\. " + Regex(Strapping2) + "$", lines[0]);
@@ -63,11 +67,14 @@ public sealed class PinWarningCheckTests : IDisposable
     [Fact]
     public void The_ESP32_CAMs_microSD_lines_and_each_function_s_pins_are_warnings_and_the_Pico_has_none()
     {
+        // the flash LED's GPIO 4 driven or dimmed is the board's own use; counted, it is warned of
         const string Program = """
             Spi.Open(0, 14, 13, 12, 1_000_000, 0);
             Adc.Input(13);
             PulseCounter.Open(15);
             Pwm.Output(4, 1000);
+            Pin.Write(4, true);
+            PulseCounter.Open(4);
             Pin.Output(33);
             """;
 
@@ -77,27 +84,87 @@ public sealed class PinWarningCheckTests : IDisposable
         Assert.Equal(["GPIO 14", "GPIO 13", "GPIO 12", "GPIO 15", "GPIO 4"], analysis.WarningGroups.Select(group => group.Api));
         Assert.Contains("2 places", analysis.WarningGroups[1].Line, StringComparison.Ordinal);
         Assert.EndsWith("GPIO 13 is the microSD slot's D3: a card in the slot is on it.", analysis.WarningGroups[1].Line);
+        Assert.StartsWith("GPIO 4 has a caveat on the target 'esp32-cam': 1 place in", analysis.WarningGroups[4].Line);
         Assert.EndsWith("GPIO 4 is the microSD slot's D1 and the flash LED's switch: a card in the slot is on it, and high " +
             "lights the bright flash LED.", analysis.WarningGroups[4].Line);
         Assert.Empty(PinUseCheckTests.Check(Shipped.Load("pico"), Program).Warnings);
     }
 
     [Theory]
-    [InlineData("esp32c3-supermini", "GPIO 8 is the board's blue LED (lit when low) and a strapping pin")]
-    [InlineData("esp32c6-supermini", "GPIO 8 is the RGB LED's data pin (a WS2812, which takes what a program drives as colors)")]
-    public void The_SuperMinis_BOOT_and_LED_pins_are_warnings(string board, string led)
+    [InlineData("esp32c3-supermini", 8, "GPIO 8 is the board's blue LED (lit when low) and a strapping pin")]
+    [InlineData("esp32c6-supermini", 15, "GPIO 15 is the board's status LED and a strapping pin")]
+    public void The_SuperMinis_LED_driven_and_BOOT_read_are_not_warned_of_and_any_other_use_of_them_is(string board, int led,
+        string ledWarning)
     {
-        var analysis = PinUseCheckTests.Check(Shipped.Load(board), """
+        var meant = PinUseCheckTests.Check(Shipped.Load(board), $$"""
+            Pin.Output({{led}});
+            Pin.Write({{led}}, false);
+            Pwm.Output({{led}}, 1000);
             Pin.Input(9, Pull.Up);
-            Pin.Output(8);
-            Pin.Output(3);
+            Pin.WatchFalling(9);
+            var pressed = !Pin.Read(9);
+            Pin.Toggle({{led}});
+
+            [Interrupt(Event.Pin)]
+            static void Pressed() => Pin.Toggle({{led}});
+            """);
+        var other = PinUseCheckTests.Check(Shipped.Load(board), $$"""
+            Pwm.Output(9, 1000);
+            Pin.Output(9);
+            Spi.Open(0, {{led}}, 3, -1, 1_000_000, 0);
+            """);
+
+        Assert.True(meant.IsSupported && other.IsSupported, string.Join("\n", meant.Problems.Concat(other.Problems)));
+        Assert.Empty(meant.Warnings);
+        Assert.Equal(["GPIO 9", $"GPIO {led}"], other.WarningGroups.Select(group => group.Api));
+        Assert.Contains("2 places", other.WarningGroups[0].Line, StringComparison.Ordinal);
+        Assert.EndsWith("GPIO 9 is the BOOT button (to GND) and a strapping pin: held low at reset, it starts the ROM's " +
+            "download mode instead of the program, and an output on it fights the button.", other.WarningGroups[0].Line);
+        Assert.Contains(ledWarning, other.WarningGroups[1].Line, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_C3_SuperMinis_SDA_and_SCL_labels_on_I2C_and_GPIO_2_as_an_input_are_not_warned_of_but_driven_it_is()
+    {
+        var analysis = PinUseCheckTests.Check(Shipped.Load("esp32c3-supermini"), """
+            I2c.Open(0, 8, 9, 100_000);
+            Pin.Input(2, Pull.Down);
+            Pin.WatchRising(2);
+            Pin.Output(2);
+            Spi.Open(0, 8, 9, -1, 1_000_000, 0);
+
+            [Interrupt(Event.Pin)]
+            static void Pressed() { }
             """);
 
         Assert.True(analysis.IsSupported, string.Join("\n", analysis.Problems));
-        Assert.Equal(["GPIO 9", "GPIO 8"], analysis.WarningGroups.Select(group => group.Api));
-        Assert.EndsWith("GPIO 9 is the BOOT button (to GND) and a strapping pin: held low at reset, it starts the ROM's " +
-            "download mode instead of the program, and an output on it fights the button.", analysis.WarningGroups[0].Line);
-        Assert.Contains(led, analysis.WarningGroups[1].Line, StringComparison.Ordinal);
+        Assert.Equal(["GPIO 2", "GPIO 8", "GPIO 9"], analysis.WarningGroups.Select(group => group.Api));
+        Assert.All(analysis.WarningGroups, group => Assert.Contains(": 1 place in", group.Line, StringComparison.Ordinal));
+    }
+
+    /// <summary>The boards with "pinWarnings" and the prefix of their examples' folders.</summary>
+    public static TheoryData<string, string> WarnedBoards => new()
+    {
+        { "esp32-devkitc", "esp32-" }, { "esp32-cam", "esp32cam-" }, { "esp32c3-supermini", "esp32c3-" },
+        { "esp32c6-supermini", "esp32c6-" },
+    };
+
+    [Theory]
+    [MemberData(nameof(WarnedBoards))]
+    public void Every_shipped_example_of_a_board_with_warnings_checks_without_one(string board, string prefix)
+    {
+        var target = Shipped.Load(board);
+        var examples = Directory.GetDirectories(Repository.Examples, prefix + "*").Select(Path.GetFileName).Order(StringComparer.Ordinal)
+            .ToList();
+        Assert.NotEmpty(examples);
+
+        foreach (var example in examples)
+        {
+            var dll = Live.LiveExamples.Compile(example!, Path.Combine(_scratch, example!));
+            var analysis = WholeProgramPass.Check(ChipSharp.Frontend.Il.IlAssembly.Load(dll), target);
+            Assert.True(analysis.IsSupported, $"{example}: {string.Join("\n", analysis.Problems)}");
+            Assert.True(analysis.Warnings.Count == 0, $"{example}: {string.Join("\n", analysis.WarningGroups)}");
+        }
     }
 
     [Fact]
@@ -110,8 +177,14 @@ public sealed class PinWarningCheckTests : IDisposable
 
         Assert.Equal(["GPIO 15"], PinUseCheckTests.Check(targets.Load("my-esp32"), Program).WarningGroups.Select(group => group.Api));
         var error = Assert.Throws<ChipSharpException>(() => PinUseCheckTests.Check(targets.Load("odd-esp32"), Program));
-        Assert.Equal("Target 'odd-esp32': 'pinWarnings' must be an object of texts by pin number, each completing \"GPIO 26 " +
-            "is ...\", e.g. { \"2\": \"a strapping pin: ...\" }.", error.Message);
+        Assert.Equal("Target 'odd-esp32': 'pinWarnings' must be an object by pin number of texts, each completing \"GPIO 2 " +
+            "is ...\", or of { \"text\": ..., \"except\": [...] }, the uses the board means the pin for named in \"except\" " +
+            "(\"output\", \"input\", \"pwm\", \"adc\", \"dac\", \"pulseCounter\", \"bitstream\", \"uart\", \"i2c\", \"spi\"), e.g. " +
+            "{ \"2\": \"a strapping pin: ...\", \"9\": { \"text\": \"the BOOT button ...\", \"except\": [\"input\"] } }.", error.Message);
+        var unknown = new TargetLoader(TargetFiles.WithShipped(Path.Combine(_scratch, "targets2"),
+            ("odd-use", """{ "inherits": "esp32-devkitc", "pinWarnings": { "0": { "text": "BOOT", "except": ["led"] } } }""")));
+        Assert.Contains("'pinWarnings' must be", Assert.Throws<ChipSharpException>(() =>
+            PinUseCheckTests.Check(unknown.Load("odd-use"), Program)).Message, StringComparison.Ordinal);
     }
 
     [Fact]

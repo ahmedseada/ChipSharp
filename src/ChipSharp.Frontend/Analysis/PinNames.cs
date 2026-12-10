@@ -33,13 +33,59 @@ internal static class PinNames
         PinText(target, "pinUses", "\"26\": \"the camera's SIOD\"", pin);
 
     /// <summary>
-    /// What to mind when a program uses <paramref name="pin"/>, a pin it may use (the text that completes "GPIO 2 is
-    /// ...": "a strapping pin: ..."), from the target's <c>"pinWarnings"</c>, shaped as "pinUses"; null when it says
-    /// nothing of the pin (or a board that inherits the file takes it back with null or "").
+    /// The uses of a pin a "pinWarnings" entry may name in its <c>"except"</c>, the uses the board means the pin for
+    /// (its LED's "output", its button's "input", its bus labels' "i2c"): Pin's outputs (Output, Write, Toggle, Low,
+    /// Release, PulseCounter.Gate's output) and inputs (Input, the Watch calls, Unwatch, PulseIn; Read is either),
+    /// and the pin of each other class.
     /// </summary>
-    /// <exception cref="ChipSharpException">"pinWarnings" is not an object of texts by pin number.</exception>
-    public static string? Warning(TargetDescription target, int pin) =>
-        PinText(target, "pinWarnings", "\"2\": \"a strapping pin: ...\"", pin);
+    public static IReadOnlyList<string> WarningUses { get; } =
+        ["output", "input", "pwm", "adc", "dac", "pulseCounter", "bitstream", "uart", "i2c", "spi"];
+
+    /// <summary>
+    /// What to mind when a program uses <paramref name="pin"/>, a pin it may use (the text that completes "GPIO 2 is
+    /// ...": "a strapping pin: ..."), and the uses that need no warning, the ones the board means the pin for, from the
+    /// target's <c>"pinWarnings"</c>: by pin number, a text, or <c>{ "text": "...", "except": ["input"] }</c>; null when
+    /// it says nothing of the pin (or a board that inherits the file takes it back with null or "").
+    /// </summary>
+    /// <exception cref="ChipSharpException">"pinWarnings" is not shaped so.</exception>
+    public static (string Text, IReadOnlyList<string> Except)? Warning(TargetDescription target, int pin)
+    {
+        if (target.Settings["pinWarnings"] is not { } node)
+        {
+            return null;
+        }
+
+        if (node is not JsonObject warnings || warnings.Any(entry => !IsPinNumber(entry.Key) || !IsWarning(entry.Value)))
+        {
+            throw new ChipSharpException($"Target '{target.Name}': 'pinWarnings' must be an object by pin number of texts, " +
+                "each completing \"GPIO 2 is ...\", or of { \"text\": ..., \"except\": [...] }, the uses the board means the " +
+                $"pin for named in \"except\" ({string.Join(", ", WarningUses.Select(use => $"\"{use}\""))}), e.g. " +
+                "{ \"2\": \"a strapping pin: ...\", \"9\": { \"text\": \"the BOOT button ...\", \"except\": [\"input\"] } }.");
+        }
+
+        return warnings[Text(pin)] switch
+        {
+            JsonValue value when value.TryGetValue(out string? text) && text.Length > 0 => (text, []),
+            JsonObject entry when entry["text"] is JsonValue value && value.TryGetValue(out string? text) && text.Length > 0 =>
+                (text, entry["except"] is JsonArray uses ? [.. uses.Select(use => use!.GetValue<string>())] : []),
+            _ => null,
+        };
+    }
+
+    /// <summary>A "pinWarnings" entry: null, a text, or an object with a text and the uses it leaves out.</summary>
+    private static bool IsWarning(JsonNode? value) => value switch
+    {
+        null => true,
+        JsonValue text => text.TryGetValue(out string? _),
+        JsonObject entry => entry.All(field => field.Key is "text" or "except")
+            && entry["text"] is JsonValue text && text.TryGetValue(out string? _)
+            && entry["except"] is null or JsonArray
+            && (entry["except"] as JsonArray ?? []).All(use => use is JsonValue name && name.TryGetValue(out string? used)
+                && WarningUses.Contains(used)),
+        _ => false,
+    };
+
+    private static bool IsPinNumber(string key) => int.TryParse(key, NumberStyles.None, CultureInfo.InvariantCulture, out _);
 
     /// <summary>The text the target's "<paramref name="key"/>" gives <paramref name="pin"/>; null when none.</summary>
     private static string? PinText(TargetDescription target, string key, string example, int pin)
@@ -49,8 +95,7 @@ internal static class PinNames
             return null;
         }
 
-        if (node is not JsonObject texts || texts.Any(entry => !int.TryParse(entry.Key, NumberStyles.None,
-                CultureInfo.InvariantCulture, out _)
+        if (node is not JsonObject texts || texts.Any(entry => !IsPinNumber(entry.Key)
             || entry.Value is not (null or JsonValue) || (entry.Value is JsonValue value && !value.TryGetValue(out string? _))))
         {
             throw new ChipSharpException($"Target '{target.Name}': '{key}' must be an object of texts by pin number, " +

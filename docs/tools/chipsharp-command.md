@@ -41,7 +41,8 @@ Known differences); each note says what to write to get the same result everywhe
 **Warnings.** With a target (`-t`), `build` and `check` write a warning on standard error (`warning: ...`, after the
 notes) where a program gives `ChipSharp.Hardware` a constant pin the board allows with a caveat, its file's
 `"pinWarnings"`: an ESP32's strapping pins, the ESP32-CAM's microSD slot's lines, a SuperMini's BOOT button. One line a
-pin, with its places (`check --details`: one line a place) and what to mind. A warning does not fail the build.
+pin, with its places (`check --details`: one line a place) and what to mind. A pin used as the board means it (its LED
+driven, its BOOT button read) gets none. A warning does not fail the build.
 `--quiet-warnings` leaves them out; a board file of your own that inherits the board drops one pin's for good
 (`"pinWarnings": { "2": null }`). See [A board's pins](../targets/index.md#a-boards-pins-labels-uses-and-warnings).
 

@@ -87,13 +87,14 @@
   // as a constant ("warning: GPIO 9 has a caveat on the target 'esp32c6-supermini': ... GPIO 9 is the BOOT button ..."):
   // the ESP32-C6's strapping pins, read at reset (DS section 3: GPIO4 and GPIO5 the SDIO clock edges, GPIO8 and GPIO9
   // the boot mode, GPIO15 JTAG's signal source), three of them the board's RGB LED, BOOT button and status LED (see
-  // "pinFunctions" above). The texts complete "GPIO 9 is ..."; a board file that inherits this one drops a warning with
-  // null
+  // "pinFunctions" above). The texts complete "GPIO 9 is ..."; "except" names the uses the board means a pin for, which
+  // get no warning (the RGB LED's data and the status LED driven, BOOT read); a board file that inherits this one drops a
+  // warning with null
   "pinWarnings": {
     "4": "a strapping pin (MTMS: the SDIO slave's clock edges): the chip reads it at reset, so what is wired to it should leave it at its pull's level then",
     "5": "a strapping pin (MTDI: the SDIO slave's clock edges): the chip reads it at reset, so what is wired to it should leave it at its pull's level then",
-    "8": "the RGB LED's data pin (a WS2812, which takes what a program drives as colors) and a strapping pin: the ROM's download mode (BOOT held at reset) needs it high then",
-    "9": "the BOOT button (to GND) and a strapping pin: held low at reset, it starts the ROM's download mode instead of the program, and an output on it fights the button",
-    "15": "the board's status LED and a strapping pin: the chip reads it at reset, with the eFuses, to pick JTAG's pins"
+    "8": { "text": "the RGB LED's data pin (a WS2812, which takes what a program drives as colors) and a strapping pin: the ROM's download mode (BOOT held at reset) needs it high then", "except": ["output"] },
+    "9": { "text": "the BOOT button (to GND) and a strapping pin: held low at reset, it starts the ROM's download mode instead of the program, and an output on it fights the button", "except": ["input"] },
+    "15": { "text": "the board's status LED and a strapping pin: the chip reads it at reset, with the eFuses, to pick JTAG's pins", "except": ["output", "pwm"] }
   }
 }

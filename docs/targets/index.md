@@ -117,6 +117,17 @@ pins:
   `Uart.Open`, `I2c.Open` and `Spi.Open`), `chipsharp check` and `chipsharp build` print a warning on standard error,
   one line a pin, after the notes. A warning does not fail: the program builds as it would without it.
 
+  A pin the board has a use for (its LED, its BOOT button, its SDA and SCL labels) gets no warning when the program uses
+  it that way. Its entry is an object, `"except"` naming those uses:
+
+  ```json
+  "9": { "text": "the BOOT button (to GND) and a strapping pin: ...", "except": ["input", "i2c"] }
+  ```
+
+  The uses: `"output"` (`Pin.Output`, `Write`, `Toggle`, `Low`, `Release`), `"input"` (`Pin.Input`, the `Watch` calls,
+  `Unwatch`, `PulseIn`; `Pin.Read` counts as either), `"pwm"`, `"adc"`, `"dac"`, `"pulseCounter"`, `"bitstream"`,
+  `"uart"`, `"i2c"` and `"spi"`. Any other use of the pin is still warned of: `Pwm.Output(9, ...)` on the BOOT button.
+
   ```
   warning: GPIO 2 has a caveat on the target 'esp32-devkitc': 2 places in the top-level statements (IL_0001 and IL_0012). GPIO 2 is a strapping pin: held high at reset, it keeps the ROM from its download mode, so esptool cannot flash the board.
   ```
@@ -126,9 +137,16 @@ pins:
   - To drop one pin's warning for good, write a board file of your own that inherits the board and sets it to `null`:
     `{ "inherits": "esp32-devkitc", "pinWarnings": { "2": null } }`.
 
-  The boards with warnings: `esp32-devkitc` (the ESP32's strapping pins 0, 2, 5, 12 and 15), `esp32-cam` (its
-  strapping pins and the microSD slot's 2, 4 and 12-15), `esp32c3-supermini` (2, 8 and 9) and `esp32c6-supermini` (4,
-  5, 8, 9 and 15).
+  The boards with warnings, and the uses that get none:
+
+  | Board | Warned pins | No warning for |
+  |---|---|---|
+  | `esp32-devkitc` | The ESP32's strapping pins 0, 2, 5, 12 and 15 | GPIO 0 (the Boot button) as an input |
+  | `esp32-cam` | The strapping pins and the microSD slot's 2, 4 and 12-15 | GPIO 0 (the MB's IO0 button) as an input; GPIO 4 (the flash LED) as an output or PWM |
+  | `esp32c3-supermini` | 2, 8 and 9 | GPIO 2 as an input (a button to 3V3 leaves it as the board holds it at reset; an LED to GND can hold it low); GPIO 8 (the LED) as an output or PWM; GPIO 9 (BOOT) as an input; 8 and 9 as I2C (the board's SDA and SCL labels, whose pull-ups hold them high at reset) |
+  | `esp32c6-supermini` | 4, 5, 8, 9 and 15 | GPIO 8 (the RGB LED's data) as an output; GPIO 9 (BOOT) as an input; GPIO 15 (the status LED) as an output or PWM |
+
+  The shipped examples of these boards build without a warning.
 
 ## Flashing an ESP board: its ports and buttons
 

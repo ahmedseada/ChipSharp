@@ -98,9 +98,11 @@
   // as a constant ("warning: GPIO 2 has a caveat on the target 'esp32-devkitc': ... GPIO 2 is a strapping pin: ..."):
   // the ESP32's strapping pins (ESP32 datasheet, "Strapping Pins": GPIO0 and GPIO2 the boot mode, MTDI (GPIO12) the
   // flash's voltage, MTDO (GPIO15) the ROM's messages and with GPIO5 the SDIO slave's timing), read at reset. The texts
-  // complete "GPIO 2 is ...". A board file of one's own that inherits this one drops a warning with null
+  // complete "GPIO 2 is ...". An entry may be { "text": ..., "except": [...] }: the uses the board means the pin for
+  // (the Boot button's GPIO 0 read as an input), which get no warning. A board file of one's own that inherits this one
+  // drops a warning with null
   "pinWarnings": {
-    "0": "a strapping pin and the board's Boot button (to GND): held low at reset, it starts the ROM's download mode instead of the program, and an output on it fights the button",
+    "0": { "text": "a strapping pin and the board's Boot button (to GND): held low at reset, it starts the ROM's download mode instead of the program, and an output on it fights the button", "except": ["input"] },
     "2": "a strapping pin: held high at reset, it keeps the ROM from its download mode, so esptool cannot flash the board",
     "5": "a strapping pin (the SDIO slave's timing, with GPIO 15): the chip reads it at reset, so what is wired to it should not hold it low then",
     "12": "a strapping pin (MTDI): held high at reset, it sets the flash's voltage to 1.8 V, and the WROOM-32's 3.3 V flash does not start",

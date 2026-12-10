@@ -83,11 +83,14 @@
   // The pins a program may use, but with a caveat chipsharp check warns of where a program gives one to ChipSharp.Hardware
   // as a constant ("warning: GPIO 9 has a caveat on the target 'esp32c3-supermini': ... GPIO 9 is the BOOT button ..."):
   // the ESP32-C3's strapping pins, read at reset (GPIO2, GPIO8 and GPIO9: the boot mode), two of them the board's LED and
-  // BOOT button (see "pinFunctions" above). The texts complete "GPIO 9 is ..."; a board file that inherits this one drops
-  // a warning with null
+  // BOOT button (see "pinFunctions" above). The texts complete "GPIO 9 is ..."; "except" names the uses the board means
+  // a pin for, which get no warning: the LED's GPIO 8 driven or dimmed, BOOT's GPIO 9 read, the two as I2C's SDA and SCL
+  // (the variant's labels: the bus's pull-ups hold them high at reset, as booting the program needs), and GPIO 2 as an
+  // input (a button to 3V3 leaves it as the board holds it at reset; a part driven from it, an LED to GND, can hold it
+  // low). A board file that inherits this one drops a warning with null
   "pinWarnings": {
-    "2": "a strapping pin: the chip reads it at reset to pick its boot mode and needs it high then, so what is wired to it should not hold it low",
-    "8": "the board's blue LED (lit when low) and a strapping pin: the ROM's download mode (BOOT held at reset) needs it high then, so what is wired to it should not hold it low",
-    "9": "the BOOT button (to GND) and a strapping pin: held low at reset, it starts the ROM's download mode instead of the program, and an output on it fights the button"
+    "2": { "text": "a strapping pin: the chip reads it at reset to pick its boot mode and needs it high then, so what is wired to it should not hold it low", "except": ["input"] },
+    "8": { "text": "the board's blue LED (lit when low) and a strapping pin: the ROM's download mode (BOOT held at reset) needs it high then, so what is wired to it should not hold it low", "except": ["output", "pwm", "i2c"] },
+    "9": { "text": "the BOOT button (to GND) and a strapping pin: held low at reset, it starts the ROM's download mode instead of the program, and an output on it fights the button", "except": ["input", "i2c"] }
   }
 }
