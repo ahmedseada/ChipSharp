@@ -10,7 +10,8 @@ namespace ChipSharp.Tests.Analysis;
 /// A board file's <c>"pinUses"</c>, what a pin is on the board (the text that completes "GPIO 26 is ..."), by pin number:
 /// every refusal of the pin, by its "pinFunctions" or by a bus's pins, gives it as its reason, after the heading and
 /// before the pins that can; <c>"pinNames"</c> stays the labels the board prints, as "pin 18 (A4)". A board that inherits
-/// the file keeps its uses and may take one back (null).
+/// the file keeps its uses and may take one back (null). The Pico W refuses its radio's pins (GPIO 23, 24, 25 and 29)
+/// for every function, saying what each is.
 /// </summary>
 public sealed class PinUseCheckTests : IDisposable
 {
@@ -70,6 +71,69 @@ public sealed class PinUseCheckTests : IDisposable
             Messages(Check(targets.Load("uno-fewer"), "Pin.Output(13);")));
         Assert.Equal("the console's RX", PinNames.Use(targets.Load("uno-fewer"), 0));
         Assert.Null(PinNames.Use(targets.Load("uno"), 13));
+    }
+
+    [Fact]
+    public void The_Pico_W_refuses_its_radios_pins_for_every_function_saying_what_each_is_and_the_Pico_has_them()
+    {
+        var targets = new TargetLoader(Path.Combine(AppContext.BaseDirectory, "targets"));
+        const string Program = """
+            Pin.Output(25);
+            Pin.Input(23);
+            Pin.Watch(24);
+            Adc.Input(29);
+            Pwm.Output(29, 1000);
+            PulseCounter.Open(24);
+            Uart.Open(1, 24, 25, 9600);
+            Uart.Open(0, 0, 29, 9600);
+            I2c.Open(0, 24, 25, 100_000);
+            Spi.Open(0, 22, 23, 20, 1_000_000, 0);
+
+            [Interrupt(Event.Pin)]
+            static void Changed() => Pin.Toggle(22);
+            """;
+
+        var messages = Messages(Check(targets.Load("pico-w"), Program));
+
+        const string Cs = "GPIO 25 is the CYW43 radio's SPI chip select (WL_CS), not an LED: the Pico W's LED is on the radio.";
+        const string Clk = "GPIO 29 is the CYW43 radio's SPI clock (WL_CLK); its VSYS/3 input reads only while the radio is idle.";
+        const string Data = "GPIO 24 is the CYW43 radio's SPI data and interrupt line (WL_D).";
+        Assert.Equal(
+            [
+                $"GPIO 24 is not an SDA pin of I2C bus 0 (I2c.Open's sda) on target 'pico-w'. {Data} Its SDA pins are GPIO 0, " +
+                    "4, 8, 12, 16, 20 and 28.",
+                $"GPIO 25 is not an SCL pin of I2C bus 0 (I2c.Open's scl) on target 'pico-w'. {Cs} Its SCL pins are GPIO 1, 5, " +
+                    "9, 13, 17 and 21.",
+                "GPIO 23 is not a TX pin of SPI bus 0 (Spi.Open's tx) on target 'pico-w'. GPIO 23 is the CYW43 radio's power " +
+                    "switch (WL_ON). Its TX pins are GPIO 3, 7 and 19 (-1 for none).",
+                $"GPIO 25 cannot be a pin a program uses on the target 'pico-w'. {Cs} A pin a program uses can be GPIO 0 to 22 " +
+                    "or 26 to 28.",
+                "GPIO 23 cannot be a pin a program uses on the target 'pico-w'. GPIO 23 is the CYW43 radio's power switch " +
+                    "(WL_ON). A pin a program uses can be GPIO 0 to 22 or 26 to 28.",
+                $"GPIO 24 cannot be watched (the pin event) on the target 'pico-w'. {Data} Watched (the pin event) can be GPIO " +
+                    "0 to 22 or 26 to 28.",
+                $"GPIO 29 cannot be an analog input on the target 'pico-w'. {Clk} An analog input can be GPIO 26 to 28.",
+                $"GPIO 29 cannot be a PWM output on the target 'pico-w'. {Clk} A PWM output can be GPIO 0 to 22 or 26 to 28.",
+                $"GPIO 24 cannot be a pulse counter's input on the target 'pico-w'. {Data} A pulse counter's input can be " +
+                    "GPIO 0 to 22 or 26 to 28.",
+                $"GPIO 24 cannot be UART1's TX on the target 'pico-w'. {Data} UART1's TX can be GPIO 4, 8 or 20.",
+                $"GPIO 29 cannot be UART0's RX on the target 'pico-w'. {Clk} UART0's RX can be GPIO 1, 13 or 17.",
+            ],
+            messages);
+
+        // the Pico's own pins 23-29 stay a program's (its LED on 25), and the Pico W's others are
+        Assert.True(Check(targets.Load("pico"), Program).IsSupported);
+        Assert.True(Check(targets.Load("pico-w"), """
+            Pin.Output(22);
+            Pin.Watch(26);
+            Adc.Input(28);
+            Uart.Open(1, 20, 21, 9600);
+            I2c.Open(1, 26, 27, 100_000);
+            Spi.Open(1, 26, 27, 28, 1_000_000, 0);
+
+            [Interrupt(Event.Pin)]
+            static void Changed() => Pin.Toggle(22);
+            """).IsSupported);
     }
 
     [Theory]

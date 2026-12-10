@@ -9,7 +9,7 @@ new board is a few lines of JSON:
 | `host-c` | Your PC again, its programs written in C by the `c` code generator and compiled by clang: the C backend checked against .NET (inherits `host`) |
 | `host-vm` | Your PC again, its programs run by ChipSharp's VM (the engine `interpreter`: the bytecode and the VM in C, `src/ChipSharp.Runtime.Vm`, linked with the windows-x64 runtime): the interpreter checked against .NET (inherits `host`) |
 | `pico` | Raspberry Pi Pico: RP2040, 2 MB flash, LED on GPIO 25 (see [Raspberry Pi Pico and Pico W](pico.md); inherits `rp2040`, which inherits `armv6m`) |
-| `pico-w` | Pico W: like the Pico, but its LED is wired to the Wi-Fi chip (see [Raspberry Pi Pico and Pico W](pico.md); inherits `pico`) |
+| `pico-w` | Pico W: like the Pico, but its LED is wired to the Wi-Fi chip, and the chip's GPIO 23, 24, 25 and 29 are refused (see [Raspberry Pi Pico and Pico W](pico.md); inherits `pico`) |
 | `pico-usb` | The Pico with its console on its own USB port, a CDC serial port instead of UART0 (`"consolePort": "usb"`; [below](#the-console-on-the-picos-own-usb-port)); not yet tried on a real board (inherits `pico`) |
 | `uno` | Arduino Uno: ATmega328P at 16 MHz, 32 KB flash, 2 KB RAM, LED on D13 (see [Arduino Uno](uno.md); inherits `atmega328p`, which inherits `avr`) |
 | `nano` | Arduino Nano: the Uno's ATmega328P (in its TQFP) at 16 MHz, 30 KB of flash for the program, 2 KB RAM, LED on D13, and two more analog inputs, A6 and A7; avrdude uploads at 115200 baud, to optiboot (see [Arduino Nano](nano.md); inherits `atmega328p`) |

@@ -100,6 +100,11 @@
   `GPIO 26`, not `pin 26 (camera SIOD)`. A board that inherits the file keeps its uses and takes one back with `null`.
   A function with no pin at all on the board now says `No pin of the target can be a DAC output.` (was `It has none.`).
   No image changes (docs/targets/index.md, "A board's pins").
+- `pico-w`: `chipsharp check` refuses GPIO 23, 24, 25 and 29, the CYW43439 radio's power switch and SPI, for every
+  function: `Pin`, `Watch`, `Adc`, `Pwm`, `PulseCounter`, the serial ports and the I2C and SPI buses. Each refusal
+  says what the pin is (`GPIO 25 is the CYW43 radio's SPI chip select (WL_CS), not an LED: the Pico W's LED is on the
+  radio.`). A program has GPIO 0-22 and 26-28; the analog inputs are 26-28. The Pico keeps all of GPIO 0-29. No image
+  changes (docs/targets/pico.md, "The RP2040's pins").
 - Bigger heaps: the heap takes RAM that nothing used (docs/language/memory.md):
   - `esp32-devkitc`: 256 KB (was 128 KB). The ESP32's DRAM is now SRAM2 from 0x3FFB0000 and all of SRAM1 (320 KB),
     the stack at the top of SRAM1; what the image loads stays clear of the ROM's data and stack while it boots.
