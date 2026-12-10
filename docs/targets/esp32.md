@@ -53,6 +53,13 @@ comes (freestanding C on the registers of Espressif's SVD, every fact with its s
   and maps through the cache before the program's first object (`esp32_psram.c`); DRAM then keeps only the constants,
   the variables and the stack, in SRAM2's 192 KB.
 
+  On the ESP32-DevKitC the heap also takes the module's PSRAM when it has one (a WROVER: 4 MB in the cache's window;
+  not a WROOM-32). The board file lists it after DRAM. A program that makes objects brings it up when its heap starts;
+  it joins the heap when it answers and the chip is of revision 3 (the ESP32-D0WD-V3 of a WROVER-E), and otherwise the
+  program runs on DRAM without an error. Revisions 0 to 2 need code built with the PSRAM cache bug's fix, which would
+  change every image of the board. With the PSRAM in the heap, GPIO16 and 17 are its own: leave them alone in a program
+  that makes objects (see [Memory](../language/memory.md)).
+
 Each part is only in a program that uses it (the GPIO's interrupt handler, too, through a pointer the first `Pin.Watch`
 sets, and the serial ports' through one the first `Uart.Open` sets: a program that uses no peripheral carries that
 pointer and the 15-byte stub that calls it, and nothing else of them).

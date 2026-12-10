@@ -44,9 +44,11 @@ public sealed partial class Esp32CamTests(ITestOutputHelper output) : IDisposabl
         // the chip's: the memories, the esptool settings (0x1000), the capabilities; but the heap, which is the board's 4 MB
         var chip = XtensaBuild.Board("esp32-devkitc");
         // of PSRAM and SRAM1, memory regions of their own (Esp32CamTests.Psram.cs), and DRAM, SRAM2's 192 KB for the
-        // variables and the stack (the chip's takes SRAM1 too, for its heap)
-        Assert.Equal((256UL << 10, 4224UL << 10), (chip.HeapSize, board.HeapSize));
-        Assert.Equal(chip.Memory.Where(region => region.Key != "dram").Append(new("dram", new MemoryRegion(0x3FFB_0000, 0x3_0000)))
+        // variables and the stack (the chip's takes SRAM1 too, for its heap; the DevKitC's then a WROVER's PSRAM, when it
+        // answers: OptionalPsramTests)
+        Assert.Equal(((256UL << 10) + (4UL << 20), 4224UL << 10), (chip.HeapSize, board.HeapSize));
+        Assert.Equal(chip.Memory.Where(region => region.Key is not "dram" and not "psram")
+            .Append(new("dram", new MemoryRegion(0x3FFB_0000, 0x3_0000)))
             .Append(new("psram", new MemoryRegion(0x3F80_0000, 0x40_0000))).Append(new("sram1", new MemoryRegion(0x3FFE_0000, 0x2_0000)))
             .ToHashSet(), board.Memory.ToHashSet());
         Assert.Equal(chip.Capabilities.Where(c => c.Key != "heap").ToHashSet(), board.Capabilities.Where(c => c.Key != "heap").ToHashSet());

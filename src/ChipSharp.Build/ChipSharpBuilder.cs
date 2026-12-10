@@ -117,7 +117,9 @@ public static class ChipSharpBuilder
             // a program that uses Storage: the chip's storage files (only then: every other program is as before)
             .. StorageRuntime.Files(parts.Runtime, module, linked),
         ]), linked);
-        var memory = MemoryReport.Read(binary, linked);
+        // a region of the heap the board may not have (a PSRAM some of its modules carry) is reported as such
+        var memory = MemoryReport.Read(binary, linked,
+            parts.Runtime is IOptionalHeapRuntime optional && linked.HasHeap ? optional.OptionalHeapRegion(linked) : null);
         if (code.BytecodeBytes is { } bytecodeBytes)
         {
             memory = memory with { Interpreter = InterpreterSizes.Read(binary, bytecodeBytes) };

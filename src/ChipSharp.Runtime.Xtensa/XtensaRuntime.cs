@@ -100,6 +100,37 @@ public sealed class XtensaRuntime : IArchRuntime
         "// ChipSharp runtime for Xtensa chips: this build's chip runtime gives chipsharp_heap_memory itself (the ESP32's\n" +
         "// esp32_psram.c, for a heap in the board's PSRAM), so xtensa_heap.c, which looks for this header, leaves its own out.\n");
 
+    /// <summary>
+    /// The header a chip runtime adds to a build whose heap has a region the board may not have (a PSRAM that some of the
+    /// board's modules carry: "link.heap" lists it after the first), with the chip's file that brings it up: that file
+    /// includes it and gives <c>chipsharp_heap_optional_region</c> (the region's place) and <c>chipsharp_heap_optional</c>;
+    /// src/ChipSharp.Runtime.Shared/chipsharp_heap.c looks for it (<c>__has_include</c>, no include) and takes the region
+    /// only when found. <see cref="HeapOptionalHeader"/> writes it.
+    /// </summary>
+    public const string HeapOptionalHeaderFileName = "chipsharp_heap_optional.h";
+
+    /// <summary>
+    /// <see cref="HeapOptionalHeaderFileName"/> for the region <paramref name="region"/> of "link.heap" (1 or more: its place
+    /// in the list), CHIPSHARP_HEAP_OPTIONAL; with <paramref name="defines"/> after it, the chip runtime's own (name, value).
+    /// </summary>
+    public static GeneratedFile HeapOptionalHeader(int region, params (string Name, int Value)[] defines)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(region, 1);
+        ArgumentNullException.ThrowIfNull(defines);
+        var text = new System.Text.StringBuilder()
+            .Append("// ChipSharp runtime: this build's heap has a region the board may not have, \"link.heap\"'s region ")
+            .Append(region.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append(" (from 0): the chip's runtime\n")
+            .Append("// brings it up (chipsharp_heap_optional) and chipsharp_heap.c takes it only when it is found.\n")
+            .Append("#ifndef CHIPSHARP_HEAP_OPTIONAL_H\n#define CHIPSHARP_HEAP_OPTIONAL_H\n\n")
+            .Append("#define CHIPSHARP_HEAP_OPTIONAL ").Append(region.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append('\n');
+        foreach (var (name, value) in defines)
+        {
+            text.Append("#define ").Append(name).Append(' ').Append(value.ToString(System.Globalization.CultureInfo.InvariantCulture)).Append('\n');
+        }
+
+        return new GeneratedFile(HeapOptionalHeaderFileName, text.Append("\n#endif\n").ToString());
+    }
+
     /// <summary>What makes strings (src/ChipSharp.Runtime.Shared), for a target with a heap.</summary>
     public const string StringHeapFileName = "chipsharp_string_heap.c";
 

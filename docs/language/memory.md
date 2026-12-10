@@ -38,8 +38,37 @@ whose heap is in one region builds exactly as before. The chips that use it:
 - STM32H743 (`weact-h743`): the AXI SRAM's 512 KB, then SRAM1-SRAM3 (288 KB, whose clocks the runtime turns on) and
   SRAM4 (64 KB): 864 KB.
 - ESP32-S3 (`esp32s3-devkitc`): 256 KB between the variables and the stack, then the ROM's boot stacks (21 KB, free
-  once the program runs) and the first half of SRAM2 (32 KB; the other half is the data cache's): 309 KB.
+  once the program runs) and the first half of SRAM2 (32 KB; the other half is the data cache's): 309 KB. Then the
+  module's PSRAM, when it has one (below).
 - ESP32-CAM (`esp32-cam`): the 4 MB of PSRAM, then SRAM1 (128 KB of internal RAM, faster than the PSRAM): 4224 KB.
+- ESP32 (`esp32-devkitc`): 256 KB of DRAM, then the module's PSRAM, when it has one (below).
+
+**A PSRAM the module may not have.** Some boards come with different modules: the ESP32-S3-DevKitC-1 with an N8 (no
+PSRAM), N8R2, N8R8, N16R8 or N32R8; the ESP32-DevKitC with a WROOM-32 (no PSRAM) or a WROVER (4 or 8 MB). Their board
+files list the PSRAM in `"link.heap"` after the SRAM's regions. No new key: a region in the chip's PSRAM window listed
+after the first is the PSRAM the board may not have.
+
+- A program that makes objects brings the PSRAM up when its heap starts.
+- When the PSRAM answers, it joins the heap: as much of it as it has, up to the region's size. It becomes the heap's
+  first region, so it keeps the collector's marks (1/32 of it).
+- When it does not answer, the heap is the SRAM's regions, as without it. There is no error.
+- A PSRAM listed first (the ESP32-CAM's, the S3 N16R8's) is still required: the program stops with a fatal error when
+  it does not answer.
+
+The S3 DevKitC's region is the data cache's whole window (32 MB), so an 8 MB or a 16 MB octal PSRAM is used whole. The
+N8R2's quad PSRAM does not answer the octal commands: it is not used. The ESP32 DevKitC's region is the cache's 4 MB
+window (an 8 MB PSRAM's upper half is out of reach), and the PSRAM joins only on an ESP32 of revision 3 (the ESP32-D0WD-V3
+of a WROVER-E): older revisions have a PSRAM cache bug that needs code built with `-mfix-esp32-psram-cache-issue`, which
+would change every image of the board. On a WROVER, GPIO16 and 17 are then the PSRAM's: leave them alone in a program
+that makes objects. `build` says the PSRAM is optional:
+
+```
+iram 16.1 KB of 389.8 KB (4.1%), dram 20.1 KB + heap 256 KB of 389.8 KB (stack 16 KB reserved), heap 256 KB in dram + 21 KB in romstack + 32 KB in sram2: 309 KB in all, and up to 32768 KB in psram when it answers
+iram 16.6 KB of 128 KB (13.0%), dram 4.5 KB + heap 256 KB of 320 KB (stack 16 KB reserved), heap 256 KB in dram: 256 KB in all, and up to 4096 KB in psram when it answers
+```
+
+A program that makes no object builds as before, byte for byte. Checked in Espressif's QEMU with and without PSRAM
+(and, for the ESP32, with revision 3's eFuses and without).
 
 `build` gives each region:
 

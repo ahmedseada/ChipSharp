@@ -116,6 +116,22 @@
   between the variables and the stack) and takes the others whole, and `"capabilities.heap"` is its bytes in all of
   them. The collector's marks stay in the first region; an object never spans two. Collections take no longer: on the
   ESP32-S3 in chipsim, 8000 live objects took 28.7 ms in three regions (309 KB), 30.4 ms in one of 256 KB before.
+- A PSRAM the module may not have joins the heap when it answers (docs/language/memory.md). No new key: a region in the
+  chip's PSRAM window that `"link.heap"` lists after the first is optional. A program that makes objects brings it up
+  when its heap starts; found, it becomes the heap's first region (its marks in it), as much of it as the PSRAM has;
+  not found, the program runs on the SRAM, without an error. A PSRAM listed first (`esp32-cam`, `esp32s3-n16r8`) is
+  still required. `chipsharp build` reports it: `309 KB in all, and up to 32768 KB in psram when it answers`.
+  - `esp32s3-devkitc`: the octal PSRAM of an N8R8, N16R8 or N32R8 module, up to the data cache's whole 32 MB window
+    (its size from its MR2 register). An N8 has none; an N8R2's quad PSRAM does not answer the octal commands and is
+    not used.
+  - `esp32-devkitc`: a WROVER's quad PSRAM (GPIO16 and 17), up to the cache's 4 MB window, on an ESP32 of revision 3
+    alone (the WROVER-E's ESP32-D0WD-V3): older revisions need code built with the PSRAM cache bug's fix, which would
+    change every image of the board. When nothing answers, the pins and SPI controllers the probe used are put back.
+  - Programs without objects on both boards build as before, byte for byte; programs with objects there change (the
+    probe and the heap's code for the optional region). The ESP32-CAM, the S3 N16R8 and every other board build as
+    before, byte for byte. chipsim's ESP32-S3 runs the probe as a module without PSRAM. Checked in Espressif's QEMU
+    with 8, 4 and 2 MB of PSRAM (octal and quad on the S3) and without, on the ESP32 with revision 3's eFuses and
+    without; Storage with the PSRAM in the heap and without. Not yet tried on a real board.
   `chipsharp build` reports each region: `heap 512 KB in axisram (512 KB) + 288 KB in sram123 + 64 KB in sram4:
   864 KB in all`. A target whose heap is in one region builds byte for byte as before; every board not named above
   does, the interpreter's firmware too. Checked in chipsim, Espressif's QEMU (booted by the ROM and behind ESP-IDF's

@@ -57,6 +57,12 @@ collector; its peripherals are [below](#the-esp32-s3s-peripherals).
   A program that makes no object has the 256 KB for its variables and stack too. Left out: SRAM0 (32 KB, instructions
   only, partly the instruction cache's) and the RTC memories (8 KB each).
 
+  Then the module's octal PSRAM, when it has one (an N8R8, N16R8 or N32R8; not an N8): the board file lists it after
+  the three regions, the data cache's whole 32 MB window. A program that makes objects brings it up when its heap
+  starts (`esp32s3_psram.c`); when it answers, the heap takes as much of it as the PSRAM has, and when it does not, the
+  program runs on the 309 KB without an error. An N8R2's quad PSRAM does not answer the octal commands and is not used
+  (see [Memory](../language/memory.md)).
+
   On the USB-C N16R8 boards (`esp32s3-n16r8`) the heap is the module's 8 MB of octal PSRAM instead (its board file's
   `link.heap` is `"psram"` alone), which `esp32s3_psram.c` brings up before the first object, and SRAM1 keeps 373.75 KB
   for the code, the constants and the variables (see

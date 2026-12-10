@@ -23,6 +23,19 @@
     ]
   },
   "esp": { "flashSize": "8MB" },
+  // The heap: the chip's (SRAM1's 256 KB between the variables and the stack, the ROM's boot stacks and half of SRAM2:
+  // 309 KB), and the module's octal PSRAM when it has one. The DevKitC-1 comes with an N8 (no PSRAM), N8R2 (2 MB of quad
+  // PSRAM), N8R8, N16R8 or N32R8 (8 MB of octal PSRAM) module, so the PSRAM is listed after the SRAM's regions: a region
+  // the heap takes only when the PSRAM answers at the start (esp32s3_psram.c's chipsharp_heap_optional: the octal
+  // bring-up, the size its MR2 register says, up to the region's), the window the data cache maps external memory to,
+  // all of it (0x3c000000, 32 MB: ESP-IDF's soc/esp32s3 ext_mem_defs.h). Found, it comes first and keeps the garbage
+  // collector's marks (1/32 of it); not found, the program runs on the 309 KB, without an error. The R2's quad PSRAM does
+  // not answer the octal commands: not used. "capabilities.heap" is 309 KB and the 32 MB
+  "memory": {
+    "psram": { "origin": "0x3C000000", "size": "0x2000000" }
+  },
+  "link": { "heap": ["dram", "romstack", "sram2", "psram"] },
+  "capabilities": { "heap": "33077K" },
   // the CPU's clock: the crystal's 40 MHz, as the ROM leaves it after a power-on reset and the start-up sets it whoever
   // started the program (ESP-IDF's bootloader leaves the PLL's 80 MHz: targets/chip/esp32s3.json). The build takes no
   // other value: the runtime raises the CPU to no PLL frequency

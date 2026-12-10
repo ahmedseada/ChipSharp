@@ -118,11 +118,15 @@ public sealed partial class Esp32CamTests
         Assert.Contains(Esp32Runtime.PsramFileName, Files(cam));
         Assert.Contains(XtensaRuntime.HeapMemoryHeaderFileName, Files(cam));
         Assert.Contains(XtensaRuntime.HeapChipFileName, Files(cam));
-        foreach (var other in new[] { cam.WithoutHeap(), XtensaBuild.Board("esp32-devkitc") })
+        foreach (var other in new[] { cam.WithoutHeap(), XtensaBuild.Board("esp32-devkitc").WithoutHeap() })
         {
             Assert.DoesNotContain(Esp32Runtime.PsramFileName, Files(other));
             Assert.DoesNotContain(XtensaRuntime.HeapMemoryHeaderFileName, Files(other));
         }
+
+        // the DevKitC's PSRAM, which a WROOM-32 does not have: the same file, the probe's header, not this one
+        // (OptionalPsramTests)
+        Assert.DoesNotContain(XtensaRuntime.HeapMemoryHeaderFileName, Files(XtensaBuild.Board("esp32-devkitc")));
 
         // xtensa_heap.c leaves its own out where the header is, and only there (so every other build's object is as it was)
         var heap = XtensaRuntime.Source(XtensaRuntime.HeapChipFileName).Content.ReplaceLineEndings("\n");

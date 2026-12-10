@@ -10,6 +10,9 @@
 //                           it first thing in a program that makes objects, after chipsharp_chip_init has put the CPU and
 //                           APB on the 40 MHz crystal and the console on UART0. The garbage collector's mark stack and
 //                           bitmaps and all the objects are then in the PSRAM; the static fields and the stack stay in DRAM.
+//   chipsharp_heap_optional in its place, for a board whose module may have no PSRAM (the ESP32-DevKitC, its "link.heap"
+//                           DRAM, then the PSRAM): the same bring-up, and the PSRAM joins the heap only when it answers
+//                           (at the end of this file).
 //
 // Sources: the ESP32 TRM (v5.9: 3.3.4 Cache; 4.3.2, the MMU's External RAM, Tables 4.3-14 to 4.3-18; the SPI and DPORT
 // registers), ESP-IDF's quad PSRAM driver and its mapping (release v6.1: esp_psram/esp32/esp_psram_impl_quad.c,
@@ -429,6 +432,153 @@ static unsigned int bring_up(uint32_t heap_bytes, uint32_t *detail)
     return PSRAM_READY;
 }
 
+#if __has_include("chipsharp_heap_optional.h")
+// A board whose module may have no PSRAM (the ESP32-DevKitC: a WROOM-32 has none, a WROVER 4 or 8 MB on GPIO16 and 17):
+// its "link.heap" lists the PSRAM after DRAM, Esp32Runtime adds chipsharp_heap_optional.h, and the heap (chipsharp_heap.c)
+// calls this for that region, start to end, in the window. The PSRAM joins the heap when it answers, as much of it as
+// the region takes (a 2 MB one, its ID's size less than the region: the bring-up again for that size); else the heap is
+// DRAM alone, without an error. Before the bring-up:
+//   - the chip's revision (ESP-IDF's efuse_hal_get_major_chip_version: eFuse CHIP_VER_REV1, CHIP_VER_REV2 and
+//     APB_CTRL_DATE's bit 31, all three set for revision 3): revisions 0 to 2 have the PSRAM cache bug, which only code
+//     built with -mfix-esp32-psram-cache-issue keeps clear of. A board that builds without it (the DevKitC: every image
+//     of it would change) takes the PSRAM on revision 3 alone (the ESP32-D0WD-V3 of the WROVER-E): CHIPSHARP_PSRAM_ANY_REVISION
+//     0 in the header; 1 when the board builds with the fix;
+//   - every register the bring-up changes before it knows (SPI0's and SPI1's, the GPIO matrix's selections and enables,
+//     the IO MUX of the flash's pins and of GPIO16 and 17, the PRO CPU's cache): kept, and put back as they were when no
+//     PSRAM joins, so that the flash is on its own pins again for the ROM's flash functions and GPIO16 and 17 are free.
+// chipsharp_psram_joined says which, for the flash storage (espressif_storage.c), which then switches the cache off
+// around the ROM's calls only when the PSRAM is in the heap.
+#include "chipsharp_heap_optional.h"
+
+volatile unsigned char chipsharp_psram_joined;
+
+// the PSRAM's place in "link.heap", for the heap (chipsharp_heap.c)
+const unsigned char chipsharp_heap_optional_region = CHIPSHARP_HEAP_OPTIONAL;
+
+// the registers kept, and their values
+static volatile uint32_t *kept_at[56];
+static uint32_t kept[56];
+static unsigned int kept_count;
+
+static void keep(volatile uint32_t *reg)
+{
+    kept_at[kept_count] = reg;
+    kept[kept_count] = *reg;
+    kept_count++;
+}
+
+static void keep_pad(int pin)
+{
+    keep(&ESP32_IO_MUX(chipsharp_esp32_pad(pin)->iomux));
+}
+
+static void keep_all(void)
+{
+    static const unsigned char outputs[] = {FLASH_Q, FLASH_D, FLASH_HD, FLASH_WP, FLASH_CS, PSRAM_CS, PSRAM_CLK, LOOP_A,
+        LOOP_B};
+    static const unsigned char inputs[] = {SIGNAL_SPIQ, SIGNAL_SPID, SIGNAL_SPIHD, SIGNAL_SPIWP, SIGNAL_LOOP_A,
+        SIGNAL_LOOP_B};
+    static const unsigned char pads[] = {FLASH_CLK, FLASH_Q, FLASH_D, FLASH_HD, FLASH_WP, FLASH_CS, PSRAM_CS, PSRAM_CLK};
+    kept_count = 0;
+    keep(&SPI0_EXT3);
+    keep(&SPI0_CLOCK);
+    keep(&SPI0_DATE);
+    keep(&SPI0_USER);
+    keep(&SPI0_CTRL2);
+    keep(&SPI0_PIN);
+    keep(&SPI0_CACHE_SCTRL);
+    keep(&SPI0_SRAM_DRD_CMD);
+    keep(&SPI0_SRAM_DWR_CMD);
+    keep(&SPI1_SLAVE);
+    keep(&SPI1_PIN);
+    keep(&SPI1_USER);
+    keep(&SPI1_USER1);
+    keep(&SPI1_USER2);
+    keep(&SPI1_CTRL);
+    keep(&SPI1_CTRL2);
+    keep(&SPI1_CLOCK);
+    keep(&SPI1_ADDR);
+    keep(&SPI1_W0);
+    keep(&SPI1_MOSI_DLEN);
+    keep(&SPI1_MISO_DLEN);
+    keep(&GPIO_ENABLE);
+    for (unsigned int i = 0; i < sizeof outputs; i++)
+    {
+        keep(&ESP32_GPIO_OUT_SEL(outputs[i]));
+    }
+
+    for (unsigned int i = 0; i < sizeof inputs; i++)
+    {
+        keep(&ESP32_IN_SEL(inputs[i]));
+    }
+
+    for (unsigned int i = 0; i < sizeof pads; i++)
+    {
+        keep_pad(pads[i]);
+    }
+
+    keep(&DPORT_PRO_CACHE_CTRL1);
+    keep(&DPORT_PRO_CACHE_CTRL);
+}
+
+// Every register kept back as it was, the last kept first (the cache's), the cache idle first if the bring-up had it on
+static void put_back(void)
+{
+    if ((DPORT_PRO_CACHE_CTRL & DPORT_PRO_CACHE_CTRL_PRO_CACHE_ENABLE_MASK) != 0)
+    {
+        while (((DPORT_PRO_DCACHE_DBUG0 & DPORT_PRO_DCACHE_DBUG0_PRO_CACHE_STATE_MASK)
+            >> DPORT_PRO_DCACHE_DBUG0_PRO_CACHE_STATE_POS) != 1u)
+        {
+        }
+    }
+
+    for (unsigned int i = kept_count; i-- > 0;)
+    {
+        *kept_at[i] = kept[i];
+    }
+}
+
+#if !CHIPSHARP_PSRAM_ANY_REVISION
+// The chip's major revision: 0 to 3 (efuse_hal_get_major_chip_version; any other combination 0)
+static unsigned int revision(void)
+{
+    unsigned int bits = ((EFUSE_BLK0_RDATA3 & EFUSE_BLK0_RDATA3_RD_CHIP_VER_REV1_MASK) != 0 ? 1u : 0u)
+        | ((EFUSE_BLK0_RDATA5 & EFUSE_BLK0_RDATA5_RD_CHIP_VER_REV2_MASK) != 0 ? 2u : 0u)
+        | ((APB_CTRL_DATE >> 31) != 0 ? 4u : 0u);
+    return bits == 7u ? 3u : bits == 3u ? 2u : bits == 1u ? 1u : 0u;
+}
+#endif
+
+char *chipsharp_heap_optional(char *start, char *end)
+{
+#if !CHIPSHARP_PSRAM_ANY_REVISION
+    if (revision() < 3u)
+    {
+        return start;
+    }
+#endif
+
+    uint32_t bytes = (uint32_t)(end - start);
+    uint32_t detail = 0;
+    unsigned int ps = esp32_interrupts_off();
+    keep_all();
+    unsigned int outcome = bring_up(bytes, &detail);
+    if (outcome == PSRAM_TOO_SMALL)
+    {
+        bytes = detail;
+        outcome = bring_up(bytes, &detail);
+    }
+
+    if (outcome != PSRAM_READY)
+    {
+        put_back();
+    }
+
+    esp32_interrupts_back(ps);
+    chipsharp_psram_joined = outcome == PSRAM_READY;
+    return outcome == PSRAM_READY ? start + bytes : start;
+}
+#else
 // Stops the program with a fatal error: before, number (in hex with digits digits, else in decimal), after, on one line
 // (chipsharp_fatal: the console, then the failure stop)
 __attribute__((noreturn)) static void fail(const char *before, uint32_t number, unsigned int digits, const char *after)
@@ -505,3 +655,4 @@ void chipsharp_heap_memory(char **start, char **end)
     *start = __chipsharp_heap_start;
     *end = __chipsharp_heap_end;
 }
+#endif
