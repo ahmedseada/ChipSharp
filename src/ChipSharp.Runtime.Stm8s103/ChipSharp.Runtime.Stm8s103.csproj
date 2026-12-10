@@ -35,5 +35,7 @@
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_live.h" LogicalName="chipsharp_live.h" />
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_live.c" LogicalName="chipsharp_live.c" />
     <EmbeddedResource Include="stm8s103f3_live.c" LogicalName="stm8s103f3_live.c" />
+    <!-- the storage area in the data EEPROM (Storage), for a program that uses it -->
+    <EmbeddedResource Include="stm8s103f3_storage.c" LogicalName="stm8s103f3_storage.c" />
   </ItemGroup>
 </Project>

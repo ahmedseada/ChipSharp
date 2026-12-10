@@ -11,6 +11,8 @@
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_hardware.h" LogicalName="chipsharp_hardware.h" />
     <EmbeddedResource Include="avr_startup.S" LogicalName="avr_startup.S" />
     <EmbeddedResource Include="avr_runtime.c" LogicalName="avr_runtime.c" />
+    <!-- the storage area in the data EEPROM (Storage), for a program that uses it -->
+    <EmbeddedResource Include="avr_storage.c" LogicalName="avr_storage.c" />
     <EmbeddedResource Include="avr_multiply.S" LogicalName="avr_multiply.S" />
     <EmbeddedResource Include="avr_divide.S" LogicalName="avr_divide.S" />
     <EmbeddedResource Include="avr_memory.S" LogicalName="avr_memory.S" />

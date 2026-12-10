@@ -25,7 +25,8 @@
     // 1200-baud reset writes the bootloader's key there (a newer bootloader's), or keeps there what it wrote over at
     // 0x0800 (Caterina's), as Arduino's CDC.cpp does; out of the program's RAM, nothing of the program is there (Arduino
     // has main's return there). So the stack starts at 0xafd
-    "ram":   { "origin": "0x100", "size": "2558" }
+    "ram":   { "origin": "0x100", "size": "2558" },
+    "eeprom": { "origin": "0x0", "size": "1K" }   // the data EEPROM, its own address space (Storage)
   },
   "link": {
     "stack": "512"                // of the RAM, the stack's, at its end
@@ -54,8 +55,12 @@
     "spi": true,                  // ChipSharp.Hardware.Spi: bus 0 on D15 (SCK), D16 (MOSI) and D14 (MISO)
     "clock": true,                // a clock for DateTime.Now and Stopwatch: Timer1's count of half microseconds
     "wifi": false,                // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
-    "pulseIn": true               // Pin.PulseIn: PINx and Timer1's count, polled
+    "pulseIn": true,              // Pin.PulseIn: PINx and Timer1's count, polled
+    // Storage: the data EEPROM ("storage" below; avr_storage.c)
+    "storage": true
   },
+  // ChipSharp.Hardware.Storage's area: the whole data EEPROM ("memory.eeprom"), a byte at a time, no erase needed
+  "storage": { "memory": "eeprom", "erase": 1, "write": 1 },
   "pinFunctions": {
     // the pins each peripheral can use, by the Leonardo's numbers (pins_arduino.h: digital_pin_to_port_PGM and
     // digital_pin_to_bit_mask_PGM): 0 PD2, 1 PD3, 2 PD1, 3 PD0, 4 PD4, 5 PC6, 6 PD7, 7 PE6, 8 PB4, 9 PB5, 10 PB6, 11 PB7,

@@ -318,6 +318,7 @@ public sealed class Attiny85BoardTests : IDisposable
             [
                 .. runtime.Startup(board).Files, .. runtime.InterruptEntry(board).Files, .. runtime.Atomics(board).Files,
                 .. ConsolePortRuntime.Files, // a program that calls ConsolePort has the runtime's sign of it
+                .. runtime.Storage(board).Files, // and one that uses Storage the EEPROM's files
                 new GeneratedFile("contract.c", program),
             ]);
 

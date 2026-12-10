@@ -197,4 +197,33 @@ public sealed class AvrRuntime : IArchRuntime
 
     /// <summary>One of this runtime's source files by name, e.g. <see cref="DivideFileName"/>.</summary>
     public static GeneratedFile Source(string fileName) => new(fileName, EmbeddedText.Read(typeof(AvrRuntime), fileName));
+
+    /// <summary>The C file of the storage area in the data EEPROM (Storage), for a program that uses it.</summary>
+    public const string StorageFileName = "avr_storage.c";
+
+    /// <summary>The header <see cref="StorageFileName"/> takes the chip's EEPROM from, which <see cref="Storage"/> writes.</summary>
+    public const string StorageChipFileName = "avr_storage_chip.h";
+
+    /// <summary>
+    /// The storage area's files for an AVR chip (a program that uses ChipSharp.Hardware.Storage has them, through the chip
+    /// runtime's IStorageRuntime): <see cref="StorageChipFileName"/>, with EECR's data address <paramref name="eecr"/>
+    /// (EEDR, EEARL and EEARH follow it) and the EEPROM's <paramref name="size"/> in bytes, and <see cref="StorageFileName"/>.
+    /// </summary>
+    public static RuntimeSources Storage(string chip, int eecr, int size)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(chip);
+        var text = string.Create(CultureInfo.InvariantCulture, $$"""
+            // ChipSharp runtime for the AVRs: the {{chip}}'s data EEPROM for avr_storage.c, written by the chip's runtime
+            // (AvrRuntime.Storage).
+            #ifndef AVR_STORAGE_CHIP_H
+            #define AVR_STORAGE_CHIP_H
+
+            #define AVR_EECR 0x{{eecr:x2}}         // EECR's data address; EEDR, EEARL and EEARH follow it
+            #define AVR_EEPROM_SIZE {{size}}    // the EEPROM's bytes
+
+            #endif
+
+            """).ReplaceLineEndings("\n");
+        return new RuntimeSources([new GeneratedFile(StorageChipFileName, text), Source(StorageFileName)]);
+    }
 }

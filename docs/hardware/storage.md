@@ -111,6 +111,10 @@ the area starts at the first erase unit after the program.
 | `esp32c5-mini`, `esp32c5-devkitc` (ESP32-C5) | The same, after the image at 0x2000 | 4 MB (the Mini) or 8 MB (the DevKitC-1) less the image | 4096 | 1 | As the C3 |
 | `esp32s3-devkitc` (ESP32-S3) | The same, after the image at 0x0, to `esp.flashSize` (8 MB) | 8 MB less the image | 4096 | 1 | As the C3. With the heap in the octal PSRAM (an N16R8 board): interrupts masked and the data cache suspended for each of the ROM's calls |
 | `esp32-devkitc`, `esp32-cam` (ESP32) | The same, after the image at 0x1000 | 4 MB less the image | 4096 | 1 | As the C3. With the heap in the PSRAM (`esp32-cam`): interrupts masked and the PRO CPU's cache off for each of the ROM's calls |
+| `ch32v003-evt` (CH32V003) | The flash after the program, to the end of the 16 KB | 16 KB less the program | 64 | 2 | The code runs from this flash and waits while it is busy, its interrupts too: 2.4 ms typical (3.1 ms at most) for each page erased and each half-word written (a whole erased page written at once: one fast page programming) |
+| `uno`, `nano`, `nano-old-bootloader` (ATmega328P), `promicro` (ATmega32U4) | The data EEPROM | 1 KB | 1 | 1 | The program waits 3.4 ms for each byte written (the bytes that already hold their value are skipped); interrupts are off for two instructions a byte only |
+| `attiny85`, `digispark` (ATtiny85) | The data EEPROM | 512 bytes | 1 | 1 | As the Uno |
+| `stm8s103-board` (STM8S103F3) | The data EEPROM at 0x4000 | 640 bytes | 1 | 1 | Each byte, or each whole word of four from a multiple of 4, takes 6 ms, and the CPU (code in flash, no read-while-write) and its interrupts wait meanwhile |
 
 Targets without it: the PFS154 (its program memory cannot be written by the chip) and the PC.
 

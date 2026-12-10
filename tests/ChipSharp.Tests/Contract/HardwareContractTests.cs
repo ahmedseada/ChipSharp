@@ -149,8 +149,7 @@ public sealed partial class HardwareContractTests : IDisposable
             ],
             Sections(Targets.Load("pico")));
         // the Uno: the Pico's but the bit streams, which only the RP2040's and the RP2350's PIO make
-        Assert.Equal(Sections(Targets.Load("pico")).Where(section => section != "Bit streams" && section != "Storage"),
-            Sections(Targets.Load("uno")));
+        Assert.Equal(Sections(Targets.Load("pico")).Where(section => section != "Bit streams"), Sections(Targets.Load("uno")));
 
         // the SDCC chips, as their files say today: the PFS154 its events, its clock and PWM (and no pulse timing:
         // "pulseIn": false), the STM8S103 all the Pico's and the Uno's sections; neither has a 64-bit double

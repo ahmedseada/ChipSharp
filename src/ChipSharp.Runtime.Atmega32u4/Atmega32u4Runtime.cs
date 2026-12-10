@@ -32,7 +32,7 @@ namespace ChipSharp.Runtime.Atmega32u4;
 /// </list>
 /// Native only: no live loader (<c>ILiveLoaderRuntime</c>) and no interpreter's VM settings in the chip's file.
 /// </summary>
-public sealed class Atmega32u4Runtime : IArchRuntime
+public sealed class Atmega32u4Runtime : IArchRuntime, IStorageRuntime
 {
     /// <summary>The C file with the chip's start-up and runtime functions.</summary>
     public const string SourceFileName = "atmega32u4_runtime.c";
@@ -90,6 +90,16 @@ public sealed class Atmega32u4Runtime : IArchRuntime
     private readonly AvrRuntime _avr = new();
 
     public string Name => "atmega32u4";
+
+    /// <summary>
+    /// The storage area's files (<see cref="IStorageRuntime"/>), for a program that uses ChipSharp.Hardware.Storage: the
+    /// ATmega32U4's 1024-byte data EEPROM (EECR at 0x3F), through avr_storage.c.
+    /// </summary>
+    public RuntimeSources Storage(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return AvrRuntime.Storage("ATmega32U4", eecr: 0x3F, size: 1024);
+    }
 
     /// <summary>
     /// The AVR start-up and helpers, the chip's own start-up and runtime functions, the USB console, the console output,

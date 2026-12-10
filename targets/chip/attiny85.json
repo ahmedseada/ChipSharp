@@ -30,7 +30,8 @@
   "memory": {
     "flash": { "origin": "0x0", "size": "8K" },
     // RAM's data addresses: 0x00-0x1f are the 32 registers, 0x20-0x5f the I/O registers, RAM follows, 512 bytes
-    "ram":   { "origin": "0x60", "size": "512" }
+    "ram":   { "origin": "0x60", "size": "512" },
+    "eeprom": { "origin": "0x0", "size": "512" }   // the data EEPROM, its own address space (Storage)
   },
   "link": {
     "stack": "256"                // of the 512 bytes of RAM, the stack's, at its end (SP starts at 0x25f, RAMEND)
@@ -59,8 +60,12 @@
     "spi": true,                  // ChipSharp.Hardware.Spi: the USI's three-wire mode, bus 0 on PB2 (SCK), PB1 (DO), PB0 (DI)
     "clock": true,                // a clock for DateTime.Now and Stopwatch: Timer0's count, and its rounds
     "wifi": false,                // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
-    "pulseIn": true               // Pin.PulseIn: PINB and Timer0's count, polled
+    "pulseIn": true,              // Pin.PulseIn: PINB and Timer0's count, polled
+    // Storage: the data EEPROM ("storage" below; avr_storage.c)
+    "storage": true
   },
+  // ChipSharp.Hardware.Storage's area: the whole data EEPROM ("memory.eeprom"), a byte at a time, no erase needed
+  "storage": { "memory": "eeprom", "erase": 1, "write": 1 },
   "pinFunctions": {
     // the pins each peripheral can use, by their bit of port B: 0 PB0 (DIP pin 5: MOSI, DI, SDA, OC0A, AIN0), 1 PB1 (pin
     // 6: MISO, DO, OC0B, OC1A), 2 PB2 (pin 7: SCK, USCK, SCL, INT0, ADC1), 3 PB3 (pin 2: ADC3, XTAL1), 4 PB4 (pin 3: OC1B,

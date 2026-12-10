@@ -31,7 +31,7 @@ namespace ChipSharp.Runtime.Stm8s103;
 /// (TIM2's channels on PD4, PD3 and PA3).</item>
 /// </list>
 /// </summary>
-public sealed class Stm8s103Runtime : IArchRuntime, ILiveLoaderRuntime
+public sealed class Stm8s103Runtime : IArchRuntime, ILiveLoaderRuntime, IStorageRuntime
 {
     /// <summary>The live loader's hooks on this chip: the 640-byte data EEPROM, two 320-byte slots.</summary>
     public const string LiveHooksFileName = "stm8s103f3_live.c";
@@ -54,6 +54,19 @@ public sealed class Stm8s103Runtime : IArchRuntime, ILiveLoaderRuntime
             .. Stm8Runtime.Modules(Source("chipsharp_live.c")),
             .. Stm8Runtime.Modules(Source(LiveHooksFileName)),
         ]);
+    }
+
+    /// <summary>
+    /// The C file of the storage area (ChipSharp.Hardware.Storage): the 640-byte data EEPROM; only a program that uses
+    /// Storage has it.
+    /// </summary>
+    public const string StorageFileName = "stm8s103f3_storage.c";
+
+    /// <summary>The storage area's file (<see cref="IStorageRuntime"/>), a module of the program's library.</summary>
+    public RuntimeSources Storage(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return new RuntimeSources([.. Stm8Runtime.Modules(Source(StorageFileName))]);
     }
 
     /// <summary>The C file every program has: start-up, the clock's timer, the runtime's interrupts.</summary>
