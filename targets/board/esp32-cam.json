@@ -1,0 +1,106 @@
+{
+  // AI-Thinker ESP32-CAM, not yet tried on a real board, plugged into its ESP32-CAM-MB USB board. The ESP32-CAM: an
+  // ESP32-S module (an ESP32-D0WDQ6, a 40 MHz crystal and 4 MB of SPI flash on GPIO 6-11, which are the module's and not
+  // the board's), 4 MB of PSRAM (its CS on GPIO16, its clock on GPIO17, its data on the flash's lines), an OV2640 camera
+  // on a 24-pin connector, a microSD slot, a white flash LED on GPIO4, a small red LED on GPIO33, a reset button and two
+  // 8-pin headers. The board has no USB of its own: the ESP32-CAM-MB has a CH340 USB-serial chip (USB 1a86:7523) on
+  // UART0 (GPIO1 TX, GPIO3 RX), through which esptool flashes the board (the MB's DTR and RTS reset the chip into the
+  // ROM's download mode) and an IO0 button (GPIO0 to GND). Without the MB, any USB-serial adapter on U0R and U0T works,
+  // with GPIO0 wired to GND at reset for the download mode.
+  //
+  // Sources: AI-Thinker's schematic ESP32_CAM_V1.6 (2018-01-30, as SeeedDocument's forum_doc keeps it,
+  // reg/ESP32_CAM_V1.6.pdf), and Espressif's camera pins for this board (arduino-esp32's CameraWebServer example,
+  // camera_pins.h, CAMERA_MODEL_AI_THINKER: PWDN 32, XCLK 0, SIOD 26, SIOC 27, Y9-Y2 (D7-D0) 35, 34, 39, 36, 21, 19, 18
+  // and 5, VSYNC 25, HREF 23, PCLK 22, LED 4). The chip's facts are targets/chip/esp32.json's. From the schematic:
+  //   the headers      one is 5V, GND, IO12, IO13, IO15, IO14, IO2, IO4; the other 3V3, IO16, IO0, GND, VCC (3.3 V or
+  //                    5 V out, by a 0-ohm link), U0R (GPIO3), U0T (GPIO1), GND: GPIO 0-4 and 12-16 are brought out
+  //   GPIO0            the camera's XCLK (CSI_MCLK), a 10k pull-up, the strapping pin of the download mode
+  //   GPIO2, 4, 12-15  the microSD slot (HS2_*): CLK 14, CMD 15, D0 2, D1 4, D2 12, D3 13; 47k pull-ups to 3V3 on CMD,
+  //                    D0, D1 and D3; D2's (R7) is not fitted, so GPIO12 (MTDI) stays low at reset and the module's
+  //                    3.3 V flash gets 3.3 V
+  //   GPIO4            also the flash LED: the pin drives an S8050 transistor's base through 1k (10k to GND), the LED
+  //                    on its collector: high lights it
+  //   GPIO16, GPIO17   the PSRAM's CS# (a 10k pull-up; the header's IO16 too) and SCLK
+  //   GPIO32           the camera's power (CAM_PWR): a P-MOSFET's gate with a 10k pull-up, low powers the camera
+  //                    (esp32-camera calls it PWDN; the camera's own PWDN pin is tied low)
+  //   GPIO33           the red LED, from 3V3 through 1k: lit when the pin is low
+  //   the camera       D0-D7 on 5, 18, 19, 21, 36, 39, 34, 35; PCLK 22, HREF 23, VSYNC 25, SIOD 26, SIOC 27
+  "name": "esp32-cam",
+  "inherits": "esp32",
+  // chipsharp build writes the ESP images (Name.bin, Name.rom.bin), chipsharp flash writes one with esptool through the
+  // MB's CH340; the module's flash is 4 MB
+  "image": "esp",
+  "flasher": "esptool",
+  // chipsharp setup -t esp32-cam: esptool, and the CH340's driver
+  "tools": {
+    "flash": ["esptool"],
+    "drivers": ["CH340 USB-serial on the ESP32-CAM-MB, USB 1a86:7523: WCH's driver, which Windows Update installs"]
+  },
+  "esp": { "flashSize": "4MB" },
+  // the CPU's clock: the ESP32-S module's 40 MHz crystal, as the ROM leaves it and the runtime's start-up puts it
+  // (targets/chip/esp32.json). The build takes no other value (Esp32Runtime.CheckClock)
+  "clockHz": 40000000,
+  "pins": {
+    "LED": 33,        // the small red LED, lit when the pin is low
+    "FLASH_LED": 4    // the white flash LED, through a transistor: lit when the pin is high (the microSD slot's D1 too)
+  },
+  "pinFunctions": {
+    // The pins a program may use as plain pins and watch: chipsharp check holds the pins a program gives as constants to
+    // these (the runtime takes any GPIO the chip has). They are the headers' GPIOs and the red LED's.
+    //
+    // Left out, because the board does not bring them out or a program that used them would break the board:
+    //   GPIO6-GPIO11     the module's SPI flash (SD_CLK, SD_DATA0-3, SD_CMD), whose data lines the PSRAM shares
+    //   GPIO16, GPIO17   the PSRAM's CS and clock (GPIO16 is on a header, but it is the PSRAM's chip select). ChipSharp
+    //                    does not use the PSRAM yet, but what drives these pins drives the PSRAM's
+    //   the camera's     GPIO 5, 18, 19, 21-23, 25-27, 32 and 34-36, 39: on the camera's connector alone, not on the
+    //                    headers; D0-D7, PCLK, HREF and VSYNC are the camera's outputs, which an output would fight.
+    //                    ChipSharp has no camera driver yet
+    //   GPIO37, GPIO38   not brought out by the ESP32-S module
+    // The pins left, with these caveats (a strapping pin is read at reset, so what is connected to it must not hold it at
+    // a level that picks another boot mode, or the program is not what starts):
+    //   GPIO0            strapping (low at reset: the ROM's download mode; the MB's IO0 button) and the camera's XCLK:
+    //                    read it freely
+    //   GPIO1, GPIO3     U0TXD and U0RXD, the console's (the MB's CH340): Pin on them takes them from the console
+    //   GPIO2, 4, 12-15  the microSD slot's lines (above): a card in the slot is on them. GPIO2 and GPIO15 are strapping
+    //                    pins (GPIO2 low with GPIO0 for the download mode; GPIO15 low silences the ROM's messages), and
+    //                    GPIO12 (MTDI) high at reset makes the flash's voltage 1.8 V, which the module's flash does not
+    //                    start with. GPIO4 lights the flash LED when high; GPIO12-15 are JTAG's too
+    //   GPIO33           the red LED (lit when low), on no header
+    "pin": [0, 1, 2, 3, 4, 12, 13, 14, 15, 33],
+    "pinEvent": [0, 1, 2, 3, 4, 12, 13, 14, 15, 33],
+    // UART1's and UART2's TX and RX, through the GPIO matrix: the headers' pins above (UART0 is the chip's GPIO1 and 3)
+    "uart1.tx": [0, 1, 2, 3, 4, 12, 13, 14, 15],
+    "uart1.rx": [0, 1, 2, 3, 4, 12, 13, 14, 15],
+    "uart2.tx": [0, 1, 2, 3, 4, 12, 13, 14, 15],
+    "uart2.rx": [0, 1, 2, 3, 4, 12, 13, 14, 15],
+    // the analog inputs: of the headers' pins, ADC2's GPIO13 and GPIO14; not its strapping pins (GPIO0, 2, 12 and 15: a
+    // voltage on them at reset can pick another boot mode or the flash's 1.8 V) nor GPIO4 (a voltage on it switches the
+    // flash LED's transistor on). ADC1's pins are the camera's. GPIO13 has the microSD slot's 47k pull-up
+    "adc": [13, 14],
+    // the PWM outputs: the headers' pins and the red LED (the LEDC reaches any pin through the GPIO matrix); on GPIO4 PWM
+    // dims the flash LED
+    "pwm": [0, 1, 2, 3, 4, 12, 13, 14, 15, 33]
+  },
+  // the buses on the headers' pins (I2C0 and I2C1; SPI2 and SPI3, through the GPIO matrix, but SPI2's own IO MUX pins,
+  // 14 (SCK), 13 (MOSI) and 12 (MISO), which run at 40 MHz, are on the headers too). The camera's SCCB (SIOD 26, SIOC 27)
+  // is not on them: no camera driver yet
+  "i2c": {
+    "buses": [
+      { "sda": [0, 1, 2, 3, 4, 12, 13, 14, 15], "scl": [0, 1, 2, 3, 4, 12, 13, 14, 15] },
+      { "sda": [0, 1, 2, 3, 4, 12, 13, 14, 15], "scl": [0, 1, 2, 3, 4, 12, 13, 14, 15] }
+    ]
+  },
+  "spi": {
+    "buses": [
+      { "sck": [0, 1, 2, 3, 4, 12, 13, 14, 15], "tx": [0, 1, 2, 3, 4, 12, 13, 14, 15], "rx": [0, 1, 2, 3, 4, 12, 13, 14, 15] },
+      { "sck": [0, 1, 2, 3, 4, 12, 13, 14, 15], "tx": [0, 1, 2, 3, 4, 12, 13, 14, 15], "rx": [0, 1, 2, 3, 4, 12, 13, 14, 15] }
+    ]
+  },
+  // the names chipsharp check's messages give the pins, by GPIO number, where a pin has a use on this board that says why
+  // a program may not have it ("pin 26 (camera SIOD) cannot be a pin a program uses"), and the two LEDs; the headers'
+  // other pins are named by their numbers, as the board labels them (IO12, U0T)
+  "pinNames": ["", "", "", "", "flash LED", "camera D0", "flash CLK", "flash D0", "flash D1", "flash D2", "flash D3",
+    "flash CMD", "", "", "", "", "PSRAM CS", "PSRAM CLK", "camera D1", "camera D2", "", "camera D3", "camera PCLK",
+    "camera HREF", "", "camera VSYNC", "camera SIOD", "camera SIOC", "", "", "", "", "camera power", "red LED",
+    "camera D6", "camera D7", "camera D4", "", "", "camera D5"]
+}
