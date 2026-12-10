@@ -147,7 +147,7 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
             _usb = new Esp32c5UsbSerialJtag(this, () => true, 0x0210_1200) { Changed = () => _replan = true };
             // the S3's UART1 and UART2 run as UART0 does (events, interrupts, monitors); their registers, and the LEDC's,
             // the I2C and SPI controllers', the ADCs' and their clocks', are the S3 peripherals'
-            _s3 = new EspS3Peripherals(this, _gpio, () => _apbHertz, () => _replan = true);
+            _s3 = new EspS3Peripherals(this, _gpio, () => _apbHertz, () => _replan = true) { Stop = Fail };
             _uart1 = _s3.Uart1;
             _uart2 = _s3.Uart2;
             _gpio.Peripheral = _s3.PeripheralOnPin;

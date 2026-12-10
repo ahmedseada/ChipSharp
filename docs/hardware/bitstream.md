@@ -152,3 +152,66 @@ blink: 3.7 KB and 568 bytes). The example `pico-ws2812`, built for `esp32-devkit
 - chipsim's time is in ticks of 62.5 ns, so its chains print the 300 ns high as 313 (`bits: 0 is 313/938 ns, 1 is
   625/625 ns`). The RMT's own times are the table's.
 - No logic analyser has looked at an ESP32's pin yet.
+
+## The ESP32-S3, C3, C5 and C6
+
+These chips' RMT is a later design than the ESP32's: its TX channels are separate from its RX channels, and each TX
+channel has its own 48 words of RAM. Not yet tried on a real board: chipsim's model of it (`EspRmt2`) runs it, and
+Espressif's QEMU has no RMT.
+
+**Which chips, and how many pins.** One pin for each TX channel of the RMT:
+
+| Chip | Boards | TX channels | Ticks |
+|---|---|---|---|
+| ESP32-S3 | `esp32s3-devkitc`, `esp32s3-n16r8` | 4 (channels 0-3) | 25 ns (the 40 MHz crystal) |
+
+**How the RMT makes it** (`espressif_bitstream.h`, shared by the four chips; each chip's numbers are in its chip
+header):
+
+- Each bit is one word of the RMT's RAM: a high for its ticks, then a low for the rest of the bit.
+- The channels count the crystal, not APB, so the times do not change with the CPU's clock.
+- A time is the nearest whole number of ticks. A WS2812's 300, 625 and 1250 ns are exact at 40 MHz.
+- A part longer than an entry holds (15 bits, 819 us at 40 MHz) takes a larger divider: 50 ns ticks for the 1 ms bits.
+- Each part must be longer than 11 cycles of the crystal (275 ns at 40 MHz): the TRM's shortest entry, 5 APB cycles
+  and 6 of the RMT's clock.
+- Each TX channel has its own block of 48 words. The RX channels' blocks are left alone.
+- A frame longer than 48 bits is sent from the block in a loop, refilled as it goes: the block filled first, then half
+  of it again each time the RMT says it has sent 24 words (its TX threshold event), as ESP-IDF's driver does.
+- The event is polled, not an interrupt: a handler would be in every program.
+- The end of the frame is a word of 0, the RMT's end-marker. The line then idles low for the reset time.
+
+**Interrupts.** A refill must come within 24 bits (30 us at 1.25 us a bit). So `Write` holds interrupts off while the
+RMT sends: about 30 us for each LED, 1.8 ms for 60 LEDs. The reset time after the frame is slept with interrupts on.
+A pin event or a timer event that comes meanwhile runs once the frame is out.
+
+**Mistakes** stop the program with a message, as on the RP chips:
+
+- a pin the chip does not have (`GPIO 22 does not exist: a bit stream's pin on the ESP32-S3 is GPIO0 to GPIO21 and
+  GPIO26 to GPIO48.`);
+- times out of order (the same message as the RP chips');
+- times the RMT cannot make (`The ESP32-S3's RMT cannot make bits of 2000 ns high for 200 or 1100 ns: at 40 MHz (25 ns
+  a tick) each part (a 0's and a 1's high and low) must be longer than 11 cycles of the crystal, 275 ns, and a 0's high
+  a tick shorter than a 1's.`);
+- one pin more than the TX channels (`GPIO 5 cannot be a bit stream: the ESP32-S3's RMT has 4 TX channels, and they
+  drive 4 other pins already.`);
+- a `Write` before `Open` (the RP chips' message).
+
+`chipsharp check` also refuses a constant pin the board keeps for itself (its `"pinFunctions"."bitstream"`): the flash's,
+the PSRAM's, USB's and UART0's.
+
+**What it costs.** A program that does not use `Bitstream` is byte for byte as it was. `examples/esp32s3n16r8-rgb-led`
+is 6.7 KB of code on the N16R8 board.
+
+**How it is tested**, not yet on a real board:
+
+- On the PC: the registers and bits the C uses against each chip's SVD, the chip's RMT data against ESP-IDF v6.1.1, and
+  the ticks of each timing at each crystal, inside the datasheets' tables (`EspressifBitstreamRuntimeTests`).
+- In chipsim (`--pin GPIO48=ws2812`): one chain on each TX channel at once, a strip of 30 LEDs (720 bits, refilled 29
+  times), an SK6812RGBW chain, the earlier WS2812B's timing, `Bitstream` itself, every bit within the tables; the
+  example `esp32s3n16r8-rgb-led`; and each message (`Esp32s3Ws2812Tests`).
+- chipsim's RMT model is strict: a channel takes its settings only at `CONF_UPDATE`, and what it does not model (the
+  carrier, loop mode, FIFO access, the RX channels, the RMT's interrupt) stops the run, saying so.
+- Espressif's QEMU (9.2.2) has no RMT: on the S3 its registers are an unimplemented device.
+
+Sources: ESP-IDF v6.1.1 (`rmt_ll.h`, `rmt_struct.h`, `soc_caps.h`, `gpio_sig_map.h`, `rmt_tx.c`), the ESP32-C3 TRM v1.4
+chapter 33 and the ESP32-S3 TRM pre-release v0.5 chapter 33.

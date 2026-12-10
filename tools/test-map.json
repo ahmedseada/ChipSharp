@@ -77,6 +77,10 @@
     // the Xtensa runtimes: their groups, and the corpus on both boards in chipsim and QEMU (the backend suite's cases)
     { "paths": ["src/ChipSharp.Runtime.Xtensa/**", "src/ChipSharp.Runtime.Esp32/**", "src/ChipSharp.Runtime.Esp32s3/**"],
       "tests": ["xtensa", "espimages:", "qemu", "esp32-devkitc", "esp32s3-devkitc", "ESP32_and_ESP32_S3", "contract:", "esp8266", "d1mini"] },
+    // the bit streams on the RMT the ESP32-S3, C3, C5 and C6 share (compiled in espressif_pwm.c's object): their tests,
+    // the WS2812 chains in chipsim on each chip, the checks and the lists of the boards with a bit stream
+    { "paths": ["src/ChipSharp.Runtime.Espressif/espressif_bitstream.h"], "tests": ["EspressifBitstreamRuntimeTests",
+        "Esp32s3Ws2812Tests", "BitstreamPinCheckTests", "Ws2812PinProgramTests", "contract:"] },
     // the peripheral layer the ESP32-C5 and the ESP32-S3 share: both chips' tests everywhere
     { "paths": ["src/ChipSharp.Runtime.Espressif/**"], "tests": ["esp32c5", "esp32c6", "esp32c3", "xtensa", "espimages:", "qemu", "esp32s3-devkitc",
         "ESP32_and_ESP32_S3", "contract:", "measurements:"] },
@@ -92,6 +96,10 @@
         "Esp32s3ChipsimTests", "Esp32s3ComponentsTests", "Esp32s3ExampleTests", "Esp32s3PeripheralTests",
         "Esp32s3StrictPeripheralTests"] },
     { "paths": ["src/ChipSharp.Simulators/Ch32v003/**"], "tests": ["ch32v003", "qingke", "simulators:", "measurements:"] },
+    // the second RMT design's model (EspRmt2: the ESP32-S3's, C3's, C5's and C6's TX channels): the WS2812 chains on each
+    // chip, the registers' tests, and the S3's strict peripherals
+    { "paths": ["src/ChipSharp.Simulators/Esp32/EspRmt2.cs"], "tests": ["Esp32s3Ws2812Tests", "EspressifBitstreamRuntimeTests",
+        "Esp32s3StrictPeripheralTests", "simulators:"] },
     { "paths": ["src/ChipSharp.Simulators/RiscV/**"], "tests": ["esp32c5", "esp32c6", "esp32c3", "ch32v003", "riscv", "qingke", "simulators:", "measurements:"] },
     { "paths": ["src/ChipSharp.Simulators/Pdk14/**"], "tests": ["padauk", "pfs154", "pdk14", "simulators:", "measurements:"] },
     { "paths": ["src/ChipSharp.Simulators/Stm8/**"], "tests": ["stm8", "simulators:", "measurements:"] },
@@ -263,6 +271,8 @@
     { "paths": ["examples/esp32c3-*/**"], "tests": ["Esp32c3ExampleTests"] },
     { "paths": ["examples/esp32-*/**"], "tests": ["Esp32ExampleTests"] },
     { "paths": ["examples/esp32s3-*/**"], "tests": ["Esp32s3ExampleTests"] },
+    // the ESP32-S3 N16R8's own WS2812 on its RMT: its run and its folder's check
+    { "paths": ["examples/esp32s3n16r8-*/**"], "tests": ["Esp32s3Ws2812Tests"] },
     { "paths": ["examples/esp32cam-*/**"], "tests": ["Esp32CamTests"] },
     { "paths": ["examples/ch32v003-*/**"], "tests": ["Ch32v003ExampleTests"] },
     { "paths": ["examples/bluepill-*/**"], "tests": ["BluePillExampleTests", "BluePillRenodeTests"] },
