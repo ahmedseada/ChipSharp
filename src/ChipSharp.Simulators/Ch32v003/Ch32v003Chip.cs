@@ -29,7 +29,8 @@ namespace ChipSharp.Simulators.Ch32v003;
 /// ("CPU clock 48 MHz"). FLASH: ACTLR's LATENCY, which must be 1 for SYSCLK above 24 MHz (RM 16.3.1): a run at 48 MHz
 /// with 0 stops, as the chip would misread its flash; KEYR's keys unlock CTLR, MODEKEYR's then fast programming: a 64-byte
 /// page erased (FTER) and programmed from its buffer (FTPG, BUFRST, BUFLOAD), 3 ms each, with a line printed ("flash: erased
-/// 64 bytes at 0x08003000"); the standard erase and programming (PG, PER, MER) and the option bytes' stop the run; OBR
+/// 64 bytes at 0x08003000"); the standard programming of a half-word (PG, 3 ms); the standard erase (PER, MER) and the
+/// option bytes' stop the run; OBR
 /// and WPR give the option bytes.
 /// </para>
 /// <para>
@@ -50,9 +51,10 @@ public sealed class Ch32v003Chip : SimulatedChip, IRiscVBus
     private const uint Apb1Tim2 = 1, Apb1Wwdg = 1 << 11, Apb1I2c1 = 1 << 21, Apb1Pwr = 1 << 28;
     private const uint FlashKey1 = 0x4567_0123, FlashKey2 = 0xCDEF_89AB;
 
-    // FLASH_CTLR's bits (RM 16.5.5): STRT, LOCK, FLOCK (fast programming locked), FTPG, FTER, BUFLOAD, BUFRST; STATR's BSY.
-    private const uint FlashStart = 1 << 6, FlashLock = 1 << 7, FlashFastLock = 1 << 15, FlashPagePg = 1 << 16,
-        FlashPageEr = 1 << 17, FlashBufLoad = 1 << 18, FlashBufReset = 1 << 19, FlashBusy = 1;
+    // FLASH_CTLR's bits (RM 16.5.5): PG, STRT, LOCK, FLOCK (fast programming locked), FTPG, FTER, BUFLOAD, BUFRST; STATR's
+    // BSY.
+    private const uint FlashProgram = 1 << 0, FlashStart = 1 << 6, FlashLock = 1 << 7, FlashFastLock = 1 << 15,
+        FlashPagePg = 1 << 16, FlashPageEr = 1 << 17, FlashBufLoad = 1 << 18, FlashBufReset = 1 << 19, FlashBusy = 1;
 
     /// <summary>A fast-programming page: 64 bytes.</summary>
     private const uint FlashPageSize = 64;
@@ -645,6 +647,24 @@ public sealed class Ch32v003Chip : SimulatedChip, IRiscVBus
         }
 
         var flash = FlashOffset(address);
+        if (flash < Ch32v003Map.FlashSize && size == 2 && (address & 1) == 0 && (_flashCtlr & FlashProgram) != 0)
+        {
+            // standard programming: a half-word at once (RM 16.4.3), into a half-word that is erased (the chip would keep
+            // what both have: the run stops, as for a page)
+            if (_flash[flash] != 0xFF || _flash[flash + 1] != 0xFF)
+            {
+                Fail($"the program programmed the flash half-word at 0x{Ch32v003Map.FlashStart + flash:x8}, which was not erased");
+                return;
+            }
+
+            _flash[flash] = (byte)value;
+            _flash[flash + 1] = (byte)(value >> 8);
+            _flashBusyUntil = Ticks + 3 * TicksPerSecond / 1000;
+            _flashStatr |= 0x20; // EOP
+            Print($"flash: programmed 2 bytes at 0x{Ch32v003Map.FlashStart + flash:x8}");
+            return;
+        }
+
         if (flash < Ch32v003Map.FlashSize && size == 4 && (_flashCtlr & FlashPagePg) != 0 && (_flashCtlr & FlashFastLock) == 0)
         {
             // fast programming: a word written into the page's buffer, at its place in the page (RM 16.4.6)
@@ -1162,9 +1182,10 @@ public sealed class Ch32v003Chip : SimulatedChip, IRiscVBus
     /// FLASH_CTLR (RM 16.5.5): LOCK and FLOCK set again lock it (they are cleared only by the keys); with it unlocked, fast
     /// page erasing (FTER, then FTER | STRT at ADDR: 64 bytes, 3 ms) and fast page programming (FTPG | BUFRST empties the
     /// page's buffer, each word written to the page goes into it, FTPG | BUFLOAD takes it, FTPG | STRT programs the page at
-    /// ADDR from it: 3 ms), as ch32v003fun's examples/flashtest does them. The standard ones (PG, PER, MER) and the option
-    /// bytes' are not simulated: they stop the run. Programming a page that is not erased stops the run too (the chip
-    /// would keep what both have: a page is erased first).
+    /// ADDR from it: 3 ms), as ch32v003fun's examples/flashtest does them; and standard programming (PG: the half-words
+    /// stored into the flash then, 3 ms each, the storage area's writes). The standard erases (PER, MER) and the option
+    /// bytes' are not simulated: they stop the run. Programming a page or half-word that is not erased stops the run too
+    /// (the chip would keep what both have: a page is erased first).
     /// </summary>
     private void WriteFlashControl(uint value)
     {
@@ -1175,10 +1196,24 @@ public sealed class Ch32v003Chip : SimulatedChip, IRiscVBus
             _flashModeKeys = 0;
         }
 
-        if ((value & 0x0000_0037) != 0) // PG, PER, MER, OPTPG, OPTER
+        if ((value & 0x0000_0036) != 0) // PER, MER, OPTPG, OPTER
         {
-            Fail("the program started a standard erase or program of the flash (FLASH_CTLR's PG, PER, MER, OPTPG or OPTER), " +
-                "which the simulator does not simulate: it simulates fast page erasing and programming (FTER, FTPG)");
+            Fail("the program started a standard erase of the flash or a program of its option bytes (FLASH_CTLR's PER, MER, " +
+                "OPTPG or OPTER), which the simulator does not simulate: it simulates fast page erasing and programming (FTER, " +
+                "FTPG) and the standard programming of a half-word (PG)");
+            return;
+        }
+
+        if ((value & FlashProgram) != 0)
+        {
+            // standard programming (PG): the half-words the program stores into the flash next are programmed
+            if ((_flashCtlr & FlashLock) != 0)
+            {
+                _flashStatr |= 0x10; // WRPRTERR: locked
+                return;
+            }
+
+            _flashCtlr = (_flashCtlr & (FlashLock | FlashFastLock)) | FlashProgram;
             return;
         }
 

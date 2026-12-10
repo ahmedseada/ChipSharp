@@ -117,6 +117,128 @@ public static class EspressifRuntime
             """.ReplaceLineEndings("\n"));
     }
 
+    /// <summary>The C file with the storage area in the SPI flash (Storage), for a program that uses it.</summary>
+    public const string StorageFileName = "espressif_storage.c";
+
+    /// <summary>The header <see cref="StorageFileName"/> takes the chip's ROM from, which <see cref="Storage"/> writes.</summary>
+    public const string StorageRomFileName = "espressif_storage_rom.h";
+
+    /// <summary>
+    /// The storage area's files for a chip (a program that uses ChipSharp.Hardware.Storage has them, through the chip
+    /// runtime's IStorageRuntime): <see cref="StorageRomFileName"/>, written from <paramref name="rom"/>, and
+    /// <see cref="StorageFileName"/>.
+    /// </summary>
+    public static RuntimeSources Storage(EspStorageRom rom)
+    {
+        ArgumentNullException.ThrowIfNull(rom);
+        static string Hex(uint value) => "0x" + value.ToString("x8", System.Globalization.CultureInfo.InvariantCulture) + "u";
+        return new RuntimeSources(
+        [
+            new GeneratedFile(StorageRomFileName, $$"""
+                // ChipSharp runtime for Espressif's chips: the {{rom.Chip}}'s ROM for espressif_storage.c, written by the chip's
+                // runtime (EspressifRuntime.Storage), from ESP-IDF v6.1.1's components/esp_rom/{{rom.LinkerScript}}.
+                #ifndef ESPRESSIF_STORAGE_ROM_H
+                #define ESPRESSIF_STORAGE_ROM_H
+
+                #define ESP_IMAGE_ROM_OFFSET {{Hex(rom.ImageOffset)}}               // where the ROM boots the image from
+                #define ESP_ROM_SPIFLASH_ERASE_SECTOR {{Hex(rom.EraseSector)}}      // esp_rom_spiflash_erase_sector
+                #define ESP_ROM_SPIFLASH_WRITE {{Hex(rom.Write)}}             // esp_rom_spiflash_write
+                #define ESP_ROM_SPIFLASH_READ {{Hex(rom.Read)}}              // esp_rom_spiflash_read
+                #define ESP_ROM_SPIFLASH_UNLOCK {{Hex(rom.Unlock)}}            // esp_rom_spiflash_unlock (0: none called)
+                #define ESP_ROM_SPIFLASH_LEGACY_DATA {{Hex(rom.LegacyData)}}       // rom_spiflash_legacy_data (a pointer), or g_rom_flashchip
+                #define ESP_ROM_FLASHCHIP_IS_STRUCT {{(rom.FlashChipIsStruct ? 1 : 0)}}                // 1: the flash chip itself is there (the ESP32's)
+                #define ESP_ROM_SPIFLASH_CONFIG_READMODE {{Hex(rom.ConfigReadMode)}}   // esp_rom_spiflash_config_readmode (0: left as it is)
+                #define ESP_ROM_SPI_WRITE_ENABLE {{Hex(rom.WriteEnable)}}           // SPI_write_enable (0: the write above writes)
+                #define ESP_ROM_SPI_WAIT_IDLE {{Hex(rom.WaitIdle)}}              // Wait_SPI_Idle
+
+                // a heap in PSRAM: the cache stopped around each flash call (0: the chip has no PSRAM; 1: the ESP32-S3's
+                // data cache suspended through the ROM; 2: the ESP32's PRO CPU cache switched off)
+                #define ESP_STORAGE_CACHE {{rom.Cache}}
+                #define ESP_ROM_SUSPEND_DCACHE {{Hex(rom.SuspendDCache)}}             // rom_Cache_Suspend_DCache (1)
+                #define ESP_ROM_RESUME_DCACHE {{Hex(rom.ResumeDCache)}}              // Cache_Resume_DCache (1)
+                #define ESP_CACHE_CTRL {{Hex(rom.CacheCtrl)}}                     // DPORT_PRO_CACHE_CTRL (2)
+                #define ESP_CACHE_ENABLE {{Hex(rom.CacheEnable)}}                   // its PRO_CACHE_ENABLE (2)
+                #define ESP_CACHE_STATE {{Hex(rom.CacheState)}}                    // the cache's state register
+                #define ESP_CACHE_STATE_MASK {{Hex(rom.CacheStateMask)}}               // its state field
+                #define ESP_CACHE_STATE_IDLE {{Hex(rom.CacheStateIdle)}}               // the field once idle
+                #define ESP_PSRAM_WINDOW {{Hex(rom.PsramWindow)}}                   // the data cache's window
+                #define ESP_PSRAM_WINDOW_END {{Hex(rom.PsramWindowEnd)}}
+
+                #endif
+
+                """.ReplaceLineEndings("\n")),
+            Source(StorageFileName),
+        ]);
+    }
+
     /// <summary>One of the layer's files by name, e.g. <see cref="RuntimeFileName"/>.</summary>
     public static GeneratedFile Source(string fileName) => new(fileName, EmbeddedText.Read(typeof(EspressifRuntime), fileName));
+}
+
+/// <summary>
+/// A chip's ROM, as espressif_storage.c calls it: where the ROM boots the image from, and the addresses of its SPI flash
+/// functions and of its flash chip's data (ESP-IDF's components/esp_rom/&lt;chip&gt;/ld/&lt;chip&gt;.rom.ld).
+/// </summary>
+/// <param name="Chip">The chip's name, for the header's comment: "ESP32-C5".</param>
+/// <param name="LinkerScript">The ROM's linker script in ESP-IDF's esp_rom, for the comment: "esp32c5/ld/esp32c5.rom.ld".</param>
+/// <param name="ImageOffset">The flash offset the ROM boots the image from: 0x0, the C5's 0x2000.</param>
+/// <param name="EraseSector">esp_rom_spiflash_erase_sector.</param>
+/// <param name="Write">esp_rom_spiflash_write.</param>
+/// <param name="Read">esp_rom_spiflash_read.</param>
+/// <param name="Unlock">esp_rom_spiflash_unlock.</param>
+/// <param name="LegacyData">rom_spiflash_legacy_data: where the pointer to the ROM's flash chip is.</param>
+/// <param name="ConfigReadMode">
+/// esp_rom_spiflash_config_readmode, which sets the ROM's reads to 03h before the first; 0 to leave them as the boot left
+/// them.
+/// </param>
+public sealed record EspStorageRom(string Chip, string LinkerScript, uint ImageOffset, uint EraseSector, uint Write, uint Read,
+    uint Unlock, uint LegacyData, uint ConfigReadMode)
+{
+    /// <summary>True when <see cref="LegacyData"/> is the ROM's flash chip itself (the ESP32's g_rom_flashchip).</summary>
+    public bool FlashChipIsStruct { get; init; }
+
+    /// <summary>
+    /// The ROM's SPI_write_enable, for a chip whose <see cref="Write"/> must not be called (the ESP32's SPIWrite fills
+    /// SPI1's buffer before the write enable, whose status reads can go through the buffer): espressif_storage.c then
+    /// writes each piece itself, the write enable first, as ESP-IDF's own copy does; 0 to call <see cref="Write"/>.
+    /// </summary>
+    public uint WriteEnable { get; init; }
+
+    /// <summary>The ROM's Wait_SPI_Idle, which the pieces <see cref="WriteEnable"/> says are written wait in.</summary>
+    public uint WaitIdle { get; init; }
+
+    /// <summary>
+    /// How the cache is stopped around a flash call when the heap is in PSRAM: 0, no PSRAM; 1, the ESP32-S3's data cache
+    /// suspended through the ROM (<see cref="SuspendDCache"/>, <see cref="ResumeDCache"/>); 2, the ESP32's PRO CPU cache
+    /// switched off (<see cref="CacheCtrl"/>, <see cref="CacheEnable"/>). Either waits for the cache's state register to
+    /// say idle, and takes the PSRAM's window.
+    /// </summary>
+    public int Cache { get; init; }
+
+    /// <summary>rom_Cache_Suspend_DCache.</summary>
+    public uint SuspendDCache { get; init; }
+
+    /// <summary>DPORT_PRO_CACHE_CTRL.</summary>
+    public uint CacheCtrl { get; init; }
+
+    /// <summary>Its PRO_CACHE_ENABLE bit.</summary>
+    public uint CacheEnable { get; init; }
+
+    /// <summary>Cache_Resume_DCache.</summary>
+    public uint ResumeDCache { get; init; }
+
+    /// <summary>The cache's state register: the S3's EXTMEM_CACHE_STATE, the ESP32's DPORT_PRO_DCACHE_DBUG0.</summary>
+    public uint CacheState { get; init; }
+
+    /// <summary>Its state field: DCACHE_STATE, PRO_CACHE_STATE.</summary>
+    public uint CacheStateMask { get; init; }
+
+    /// <summary>The field once the cache is idle.</summary>
+    public uint CacheStateIdle { get; init; }
+
+    /// <summary>The data cache's window, where a heap in PSRAM is.</summary>
+    public uint PsramWindow { get; init; }
+
+    /// <summary>The window's end.</summary>
+    public uint PsramWindowEnd { get; init; }
 }

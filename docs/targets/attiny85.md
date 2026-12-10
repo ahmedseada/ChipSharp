@@ -47,6 +47,7 @@ flash 1.5 KB of 5.9 KB (25.7%), RAM 21 bytes of 512 bytes (stack 256 bytes reser
 | SPI | the USI, three-wire: bus 0, SCK PB2, DO PB1, DI PB0, modes 0 and 1, 1 kHz to 500 kHz | the same, to 1 MHz |
 | Analog inputs | 3: PB2 (ADC1), PB3 (ADC3), PB4 (ADC2), 10 bits against Vcc (5 V); the temperature sensor against 1.1 V | P2, P3, P4 (P3 reads high through USB's pull-up) |
 | PWM | 2: PB1 (OC1A) and PB4 (OC1B) on Timer1, at one frequency, 2 Hz to 500 kHz | P1 and P4, 4 Hz to 1.03 MHz |
+| Storage | The 512-byte data EEPROM, a byte at a time (3.4 ms each), no erase needed. An ISP chip erase erases it too unless the EESAVE fuse is set ([Storage](../hardware/storage.md)) | The same |
 | The board's LED | none: the examples put one on PB4 | P1 (PB1) on the Model A, lit when high (P0 on the Model B) |
 | Wokwi's part | `wokwi-attiny85`, not among wokwi-elements: no `diagram.json` | none |
 

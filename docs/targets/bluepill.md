@@ -47,6 +47,7 @@ flash 2.4 KB of 64 KB (3.7%), SRAM 52 bytes of 20 KB (stack 4 KB reserved)
 | SPI | SPI1 as bus 0, SCK PA5, MOSI PA7, MISO PA6: 281.25 kHz to 18 MHz |
 | Analog inputs | Ten, PA0-PA7, PB0, PB1: 12 bits against VDDA (3.3 V); the temperature sensor |
 | PWM | Twelve outputs: TIM1's channels on PA8-PA11, TIM2's on PA0-PA3, TIM3's on PA6, PA7, PB0, PB1; one frequency a timer, 1 Hz to 36 MHz |
+| Storage | The flash after the program, to the end of the 64 KB. Erased 1 KB, written 2 bytes at a time; the code waits 20-40 ms an erase ([Storage](../hardware/storage.md)) |
 | The board's LED | PC13 (pin 45), lit while the pin is low |
 | Wokwi's part | None |
 

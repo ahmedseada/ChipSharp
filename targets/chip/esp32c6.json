@@ -111,8 +111,14 @@
     "i2c": true,          // ChipSharp.Hardware.I2c: the HP I2C controller, I2C0, bus 0 ("i2c" below)
     "spi": true,          // ChipSharp.Hardware.Spi: the general-purpose SPI controller, GP-SPI2, bus 0 ("spi" below)
     "wifi": false,        // not yet: the chip's radio has no driver in ChipSharp
-    "pulseCounter": 4     // pulse counters: the PCNT's 4 units, each a pin's rising edges (espressif_pulse_counter.h; TRM chapter 31)
+    "pulseCounter": 4,    // pulse counters: the PCNT's 4 units, each a pin's rising edges (espressif_pulse_counter.h; TRM chapter 31)
+    // Storage: the SPI flash after the image, to "esp.flashSize" ("storage" below; espressif_storage.c)
+    "storage": true
   },
+  // ChipSharp.Hardware.Storage's area: the module's SPI flash from the first 4 KB sector after the program's image (at
+  // the ROM's boot offset, or at 0x10000 behind ESP-IDF's bootloader) to the end of the flash, through the ROM's
+  // esp_rom_spiflash functions: erased a sector at a time, written a byte at a time (whole words padded with 0xFF)
+  "storage": { "memory": "espFlash", "erase": 4096, "write": 1 },
   // The chip's own Wi-Fi radio (DS: Wi-Fi 6, 802.11ax, 2.4 GHz), which ChipSharp does not drive: chipsharp check refuses
   // ChipSharp.Hardware.Wifi saying so ("wifi": false above)
   "wifi": { "radio": "the chip's own Wi-Fi 6 radio, 2.4 GHz" },

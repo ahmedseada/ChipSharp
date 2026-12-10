@@ -120,6 +120,10 @@ public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus, IEspRomChip
         };
         _cpu.X[2] = RomStack;
         _rom = new Esp32c5Rom(this);
+        // the flash as esptool leaves it, the image at the ROM's boot offset (0x2000u) or an app's 0x10000, and the ROM's
+        // flash data (rom_spiflash_legacy_data at 0x4085FFECu, esp_rom/esp32c5/ld/esp32c5.rom.ld): what the storage
+        // area's runtime reads (espressif_storage.c)
+        _rom.PlaceImage(image.EspBytes, 0x2000u, 0x4085FFECu, image.IsApp);
         _clint = new Esp32c5Clint(this);
         _cpu.TimeSource = () => _clint.Time;
         _clic.Changed = () => _checkInterrupts = true;

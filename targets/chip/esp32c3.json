@@ -153,8 +153,14 @@
     "wifi": false,        // not yet: the chip's radio has no driver in ChipSharp
     // no pulse counter: the C3 has no PCNT (its TRM has none; ESP-IDF's soc_caps.h no SOC_PCNT_SUPPORTED), so chipsharp
     // check refuses ChipSharp.Hardware.PulseCounter
-    "pulseCounter": false
+    "pulseCounter": false,
+    // Storage: the SPI flash after the image, to "esp.flashSize" ("storage" below; espressif_storage.c)
+    "storage": true
   },
+  // ChipSharp.Hardware.Storage's area: the module's SPI flash from the first 4 KB sector after the program's image (at
+  // the ROM's boot offset, or at 0x10000 behind ESP-IDF's bootloader) to the end of the flash, through the ROM's
+  // esp_rom_spiflash functions: erased a sector at a time, written a byte at a time (whole words padded with 0xFF)
+  "storage": { "memory": "espFlash", "erase": 4096, "write": 1 },
   // The chip's own Wi-Fi radio (802.11 b/g/n, 2.4 GHz), which ChipSharp does not drive: chipsharp check refuses
   // ChipSharp.Hardware.Wifi saying so ("wifi": false above)
   "wifi": { "radio": "the chip's own 2.4 GHz radio, 802.11 b/g/n" },

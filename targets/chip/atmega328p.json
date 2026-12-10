@@ -13,7 +13,8 @@
   "memory": {
     "flash": { "origin": "0x0", "size": "32K" },
     // RAM's data addresses: 0x000-0x0ff are the 32 registers and the I/O registers, RAM follows
-    "ram":   { "origin": "0x100", "size": "2K" }
+    "ram":   { "origin": "0x100", "size": "2K" },
+    "eeprom": { "origin": "0x0", "size": "1K" }   // the data EEPROM, its own address space (Storage)
   },
   "link": {
     "stack": "512"                // of the 2 KB of RAM, the stack's, at its end (SP starts at 0x8ff, RAMEND)
@@ -42,8 +43,12 @@
     "spi": true,                  // ChipSharp.Hardware.Spi: bus 0 on D13, D11 and D12 ("spi" below)
     "clock": true,                // a clock for DateTime.Now and Stopwatch: Timer1's count of half microseconds
     "wifi": false,                 // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
-    "pulseIn": true               // Pin.PulseIn: PINx and Timer1's count, polled
+    "pulseIn": true,              // Pin.PulseIn: PINx and Timer1's count, polled
+    // Storage: the data EEPROM ("storage" below; avr_storage.c)
+    "storage": true
   },
+  // ChipSharp.Hardware.Storage's area: the whole data EEPROM ("memory.eeprom"), a byte at a time, no erase needed
+  "storage": { "memory": "eeprom", "erase": 1, "write": 1 },
   "pinFunctions": {
     // the pins each peripheral can use: chipsharp check holds the pins a program gives as constants to these, and the
     // runtime every pin. D10 is no PWM output: its timer output, OC1B, is Timer1's compare B, the timer event's

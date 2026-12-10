@@ -39,7 +39,7 @@ namespace ChipSharp.Runtime.Esp32c3;
 /// addresses and the rest at the data bus's, its entry <c>chipsharp_reset</c> (targets/chip/esp32c3.json says how and
 /// why). The interpreter engine and its live loader are not here: the interpreter is frozen at the chips it has.
 /// </summary>
-public sealed class Esp32c3Runtime : IArchRuntime
+public sealed class Esp32c3Runtime : IArchRuntime, IStorageRuntime
 {
     /// <summary>The C file with the chip's first steps, chipsharp_chip_boot.</summary>
     public const string BootFileName = "esp32c3_boot.c";
@@ -98,6 +98,19 @@ public sealed class Esp32c3Runtime : IArchRuntime
     private readonly Riscv32Runtime _riscv32 = new();
 
     public string Name => "esp32c3";
+
+    /// <summary>
+    /// The storage area's files (<see cref="IStorageRuntime"/>), for a program that uses ChipSharp.Hardware.Storage: the
+    /// shared layer's espressif_storage.c (the SPI flash after the image, through the ROM's functions) with the ESP32-C3's
+    /// ROM (esp32c3/ld/esp32c3.rom.ld).
+    /// </summary>
+    public RuntimeSources Storage(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return EspressifRuntime.Storage(new EspStorageRom("ESP32-C3", "esp32c3/ld/esp32c3.rom.ld", ImageOffset: 0x0u,
+            EraseSector: 0x40000128u, Write: 0x4000012Cu, Read: 0x40000130u, Unlock: 0x40000140u,
+            LegacyData: 0x3FCDFFF0u, ConfigReadMode: 0x40000154u));
+    }
 
     /// <summary>
     /// The RISC-V start-up and helpers (with the heap, for a target with one), the chip's first steps, its headers and its

@@ -146,6 +146,15 @@ try
         }
 
         Console.WriteLine(result.Memory.Text);
+        if (result.Storage is { } storage)
+        {
+            Console.WriteLine(storage.Text);
+            if (storage.Warning is { } warning)
+            {
+                Console.Error.WriteLine($"warning: {warning}");
+            }
+        }
+
         if (result.ImagesLine is { } images)
         {
             Console.WriteLine(images);

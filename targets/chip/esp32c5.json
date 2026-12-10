@@ -111,8 +111,14 @@
     // not yet: the chip has a PCNT (TRM v1.1, chapter 36: 4 units, up to f_APB / 2, step thresholds, a clear input from a
     // pin), its registers laid out other than the S3's and the C6's; ChipSharp has no driver for it, and chipsharp check
     // refuses ChipSharp.Hardware.PulseCounter
-    "pulseCounter": false
+    "pulseCounter": false,
+    // Storage: the SPI flash after the image, to "esp.flashSize" ("storage" below; espressif_storage.c)
+    "storage": true
   },
+  // ChipSharp.Hardware.Storage's area: the module's SPI flash from the first 4 KB sector after the program's image (at
+  // the ROM's boot offset, or at 0x10000 behind ESP-IDF's bootloader) to the end of the flash, through the ROM's
+  // esp_rom_spiflash functions: erased a sector at a time, written a byte at a time (whole words padded with 0xFF)
+  "storage": { "memory": "espFlash", "erase": 4096, "write": 1 },
   // The chip's own Wi-Fi radio (DS: Wi-Fi 6, 802.11 ax, 2.4 and 5 GHz), which ChipSharp does not drive yet: chipsharp
   // check refuses ChipSharp.Hardware.Wifi saying so ("wifi": false above). Planned: through ESP-IDF's Wi-Fi driver.
   "wifi": { "radio": "the chip's own Wi-Fi 6 radio, 2.4 and 5 GHz" },

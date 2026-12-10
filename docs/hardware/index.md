@@ -4,7 +4,8 @@ Two libraries, as .NET IoT has System.Device.Gpio and Iot.Device.Bindings: **`Ch
 has (pins, timing, the clock, registers, interrupts, serial ports, analog inputs, PWM, the I2C and SPI buses), which
 the chip's runtime does; **`ChipSharp.Components`** is the parts you connect to it (a character LCD, a 7-segment
 display, a real-time clock, I2C sensors, shift registers, an ADC, I/O expanders, an EEPROM, a servo board, an OLED,
-LED matrices, a 4-digit display, colour TFTs, an SD card and its FAT file system, a button, a rotary encoder, a relay,
+LED matrices, a 4-digit display, colour TFTs, an SD card and its FAT file system, settings and a FAT volume in the chip's
+own flash (`Settings`, `StorageBlocks`: [Storage](storage.md#settings-and-storageblocks)), a button, a rotary encoder, a relay,
 a buzzer, a servo, a DC motor, two kinds of stepper driver, a GPS receiver, an RFID reader, a 2.4 GHz radio, a Wi-Fi modem, an ultrasonic distance
 sensor, DHT temperature and humidity sensors, a 1-Wire bus and its DS18B20 thermometers, a load-cell amplifier, an
 IR remote's receiver and a keypad, below),
@@ -16,8 +17,9 @@ references (only what the program calls). A program references either or both.
 [below](interrupts-open-drain-pulses.md)), the serial ports, analog inputs, PWM outputs and buses below, the analog
 outputs of the chips with a DAC (`Dac`: [Analog outputs](dac.md)), the bit streams, pins the chip times itself
 (`Bitstream`, for WS2812 LEDs: [Bit streams](bitstream.md)), the pulse counters, a pin's edges counted in hardware
-(`PulseCounter`: [Pulse counters](pulse-counter.md)), and the console's own port as raw bytes (`ConsolePort`, for a
-binary link with a PC: [The console's port](console-port.md)). Every method is static and takes numbers and
+(`PulseCounter`: [Pulse counters](pulse-counter.md)), the console's own port as raw bytes (`ConsolePort`, for a
+binary link with a PC: [The console's port](console-port.md)), and the flash the program leaves free or the data
+EEPROM, for data that stays without power (`Storage`: [Storage](storage.md)). Every method is static and takes numbers and
 spans, so nothing allocates and a chip without a heap has them all; those that do not wait can be called from an
 interrupt handler. Each is set up before it is used, as a pin is with `Pin.Output`: `Uart.Open`, `Adc.Input`,
 `Pwm.Output`, a bus's `Open`. A port, pin, clock or mode the chip does not have is a mistake in the program:
@@ -35,6 +37,7 @@ none`. So does one without `"bitstream"`, which only the RP2040 and the RP2350 h
 needs a pin the chip times itself, and the target 'uno' has none`; one without `"dac"`, which only the ESP32 and the
 STM32H743 have: `ChipSharp.Hardware.Dac needs analog outputs (a DAC), and the target 'pico' has none`; one without
 `"pulseCounter"`: `ChipSharp.Hardware.PulseCounter needs a counter of a pin's edges in hardware, and the target 'uno'
-has none`; and one without a console (the PFS154) refuses `ConsolePort`.
+has none`; one without a console (the PFS154) refuses `ConsolePort`; and one without `"storage"` (the PFS154, the
+ESP8266, the PC) refuses `Storage`.
 
 See also: [What C# compiles today](../language/what-compiles.md) and [Interrupts](../language/interrupts.md) for `Pin`, `Timing`, `Registers` and `[Interrupt]`; each class of `ChipSharp.Hardware` and each part of `ChipSharp.Components` has a page, listed in [the index](../index.md#hardware).

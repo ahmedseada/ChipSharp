@@ -36,7 +36,7 @@ namespace ChipSharp.Runtime.Atmega328p;
 /// of the target's "interrupts" table.</item>
 /// </list>
 /// </summary>
-public sealed class Atmega328pRuntime : IArchRuntime, ILiveLoaderRuntime
+public sealed class Atmega328pRuntime : IArchRuntime, ILiveLoaderRuntime, IStorageRuntime
 {
     /// <summary>The live loader's hooks on this chip: the 1 KB EEPROM, two 512-byte slots, the program copied to RAM.</summary>
     public const string LiveHooksFileName = "atmega328p_live.c";
@@ -104,6 +104,16 @@ public sealed class Atmega328pRuntime : IArchRuntime, ILiveLoaderRuntime
     private readonly AvrRuntime _avr = new();
 
     public string Name => "atmega328p";
+
+    /// <summary>
+    /// The storage area's files (<see cref="IStorageRuntime"/>), for a program that uses ChipSharp.Hardware.Storage: the
+    /// ATmega328P's 1024-byte data EEPROM (EECR at 0x3F), through avr_storage.c.
+    /// </summary>
+    public RuntimeSources Storage(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return AvrRuntime.Storage("ATmega328P", eecr: 0x3F, size: 1024);
+    }
 
     /// <summary>
     /// The AVR start-up and helpers, the chip's own start-up and runtime functions, the console output, the serial port

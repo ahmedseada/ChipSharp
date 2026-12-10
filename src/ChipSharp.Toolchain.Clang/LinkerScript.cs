@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using ChipSharp.Abstractions;
+using ChipSharp.Targets;
 
 namespace ChipSharp.Toolchain.Clang;
 
@@ -32,6 +33,9 @@ namespace ChipSharp.Toolchain.Clang;
 /// the small variables (.sdata), as RISC-V's ABI has it</description></item>
 /// <item><term>__chipsharp_code_end</term><description>the end of the code in the code region, on a chip whose data
 /// region is the same memory ("link.dataAfterCode")</description></item>
+/// <item><term>__chipsharp_storage_start, __chipsharp_storage_end</term><description>ChipSharp.Hardware.Storage's area,
+/// on a chip whose "storage" is in the code region (<see cref="StorageLayout"/>): from the first erase unit after the
+/// image to the end of the flash; with PROVIDE, so only a program that uses Storage has them</description></item>
 /// </list>
 /// The link fails, saying why, when a head section is not exactly its size; when the program does not fit, ld.lld says
 /// by how much each region overflowed (see <see cref="MemoryOverflow"/>).
@@ -393,6 +397,21 @@ internal static class LinkerScript
             line($"  }} > {code}");
             line($"  ASSERT(SIZEOF({LiveStore}) == 0 || ADDR({LiveStore}) >= {DataLoad} + SIZEOF(.data), \"The live " +
                 "loader's store overlaps the starting values of .data.\")");
+            line("");
+        }
+
+        if (code != data && !loadedInPlace && StorageLayout.Read(target) is { } storage && storage.AfterProgram(target))
+        {
+            // ChipSharp.Hardware.Storage's area: the flash after the image (whose last bytes are .data's starting values),
+            // from the next erase unit on; PROVIDE defines a symbol only for a program that refers to it (one that uses
+            // Storage), so every other program's .elf is as it was
+            var end = storage.To ?? settings.Code.Region.End;
+            var start = $"ALIGN(LOADADDR(.data) + SIZEOF(.data), {Hex(storage.EraseSize)})";
+            line($"  /* the storage area (ChipSharp.Hardware.Storage): the rest of {code}, from the first {storage.EraseSize}-byte " +
+                "erase unit after the image, defined for a program that uses Storage only */");
+            line($"  PROVIDE({StorageLayout.StartSymbol} = " +
+                (storage.From is { } from ? $"MAX({Hex(from)}, {start})" : start) + ");");
+            line($"  PROVIDE({StorageLayout.EndSymbol} = {Hex(end)});");
             line("");
         }
     }

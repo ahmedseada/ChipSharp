@@ -32,7 +32,7 @@ namespace ChipSharp.Runtime.Attiny85;
 /// Console.Read). Native only: no live loader (<c>ILiveLoaderRuntime</c>) and no interpreter's VM settings in the chip's
 /// file.
 /// </summary>
-public sealed class Attiny85Runtime : IArchRuntime
+public sealed class Attiny85Runtime : IArchRuntime, IStorageRuntime
 {
     /// <summary>The C file with the chip's start-up, runtime functions and the console.</summary>
     public const string SourceFileName = "attiny85_runtime.c";
@@ -79,6 +79,16 @@ public sealed class Attiny85Runtime : IArchRuntime
     private readonly AvrRuntime _avr = new();
 
     public string Name => "attiny85";
+
+    /// <summary>
+    /// The storage area's files (<see cref="IStorageRuntime"/>), for a program that uses ChipSharp.Hardware.Storage: the
+    /// ATtiny85's 512-byte data EEPROM (EECR at 0x3C), through avr_storage.c.
+    /// </summary>
+    public RuntimeSources Storage(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return AvrRuntime.Storage("ATtiny85", eecr: 0x3C, size: 512);
+    }
 
     /// <summary>
     /// The AVR start-up and helpers, the chip's own start-up and runtime functions, the console output, the buses, analog

@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using ChipSharp.Abstractions;
 using ChipSharp.Runtime.ArmV6M;
+using ChipSharp.Runtime.Espressif;
 using ChipSharp.Runtime.Xtensa;
 
 namespace ChipSharp.Runtime.Esp32;
@@ -45,7 +46,7 @@ namespace ChipSharp.Runtime.Esp32;
 /// it runs, its entry <c>chipsharp_reset</c> (targets/chip/esp32.json says how and why); behind ESP-IDF's bootloader the
 /// same image as an app at 0x10000. The linker leaves out of a program what it does not use.
 /// </summary>
-public sealed class Esp32Runtime : IArchRuntime
+public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime
 {
     /// <summary>The C file with the chip's first steps, chipsharp_chip_boot.</summary>
     public const string BootFileName = "esp32_boot.c";
@@ -129,6 +130,36 @@ public sealed class Esp32Runtime : IArchRuntime
     private readonly XtensaRuntime _xtensa = new();
 
     public string Name => "esp32";
+
+    /// <summary>
+    /// The storage area's files (<see cref="IStorageRuntime"/>), for a program that uses ChipSharp.Hardware.Storage: the
+    /// Espressif layer's espressif_storage.c (the SPI flash after the image at 0x1000, through the ROM's functions) with
+    /// the ESP32's ROM: SPIEraseSector, SPIWrite and SPIRead (ESP-IDF names its own copies esp_rom_spiflash_*, so its
+    /// esp32.rom.ld lists the ROM's no more: 0x40062CCC, 0x40062D50 and 0x40062ED8, each an ENTRY instruction in the
+    /// ROM, as in ESP-IDF's earlier esp32.rom.spiflash.ld), no SPIUnlock (ESP-IDF replaces it: its status register write
+    /// does not suit every flash), g_rom_flashchip (the flash chip itself), no read-mode function; SPIWrite's pages
+    /// written by the runtime itself, through the ROM's SPI_write_enable and Wait_SPI_Idle (0x40062320 and 0x400622C0,
+    /// as esp32.rom.spiflash.ld named them): SPIWrite puts the 32 bytes in SPI1's W0-W7 before its write enable, whose
+    /// status reads go through W0 once ESP-IDF's bootloader has set g_rom_spiflash_dummy_len_plus[1] (a 40 or 80 MHz
+    /// flash), so the first word of every 32 bytes would be written as the status; with the heap in the PSRAM (the
+    /// ESP32-CAM), the PRO CPU's cache off around each call.
+    /// </summary>
+    public RuntimeSources Storage(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return EspressifRuntime.Storage(new EspStorageRom("ESP32", "esp32/ld/esp32.rom.ld", ImageOffset: 0x1000u,
+            EraseSector: 0x40062CCCu, Write: 0x40062D50u, Read: 0x40062ED8u, Unlock: 0u, LegacyData: 0x3FFAE270u,
+            ConfigReadMode: 0u)
+        {
+            FlashChipIsStruct = true,
+            WriteEnable = 0x40062320u,
+            WaitIdle = 0x400622C0u,
+            // a heap in the PSRAM: DPORT_PRO_CACHE_CTRL's PRO_CACHE_ENABLE, DPORT_PRO_DCACHE_DBUG0's PRO_CACHE_STATE (bits
+            // 7-18, 1 when idle), the PSRAM's window 0x3F800000-0x3FBFFFFF (esp32_psram.c)
+            Cache = 2, CacheCtrl = 0x3FF00040u, CacheEnable = 0x8u, CacheState = 0x3FF003F0u, CacheStateMask = 0x0007FF80u,
+            CacheStateIdle = 0x00000080u, PsramWindow = 0x3F800000u, PsramWindowEnd = 0x3FC00000u,
+        });
+    }
 
     /// <summary>
     /// The Xtensa start-up and helpers (with the heap, for a target with one), the chip's first steps and its headers, its

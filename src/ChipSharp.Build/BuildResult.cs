@@ -37,6 +37,9 @@ public sealed record BuildResult(string OutputPath, IReadOnlyList<string> Interm
     /// <summary>What the main image is for, when there are extra ones.</summary>
     public string MainMeaning { get; init; } = "";
 
+    /// <summary>For a program that uses ChipSharp.Hardware.Storage: where its area is; else null.</summary>
+    public StorageReport? Storage { get; init; }
+
     /// <summary>The <see cref="Notes"/> by difference, as <c>chipsharp build</c> prints them.</summary>
     public IReadOnlyList<NoteGroup> NoteGroups { get; init; } = [];
 }

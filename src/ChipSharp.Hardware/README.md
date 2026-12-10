@@ -1,7 +1,7 @@
 # ChipSharp.Hardware
 
 What a [ChipSharp](https://github.com/ahmedseada/ChipSharp) program references to use the chip: pins, delays, timers
-and interrupts, serial ports, I2C, SPI, analog inputs and outputs, PWM and bit streams. ChipSharp compiles C# ahead of
+and interrupts, serial ports, I2C, SPI, analog inputs and outputs, PWM, bit streams and storage. ChipSharp compiles C# ahead of
 time into native code for microcontrollers (Arduino, Raspberry Pi Pico, ESP32, STM32 and more); the
 [`chipsharp` tool](https://www.nuget.org/packages/ChipSharp) builds a program that references this package for the
 board you name, and each call here becomes the chip's own code. On .NET itself the members throw
@@ -51,6 +51,7 @@ boards, Espressif's LLVM); `chipsharp flash` runs the board's flasher (avrdude, 
 | `Dac` | Analog outputs, where the chip has a DAC (the ESP32's, the STM32H743's) | [Analog outputs](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/dac.md) |
 | `Bitstream` | Pins the chip times itself, for WS2812 LEDs (the RP2040's and the RP2350's PIO) | [Bit streams](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/bitstream.md) |
 | `PulseCounter` | A pin's edges counted in hardware, a frequency measured, a pin held high for an exact number of periods | [Pulse counters](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/pulse-counter.md) |
+| `Storage` | The flash the program leaves free, or the data EEPROM: bytes that stay without power | [Storage](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/storage.md) |
 | `Registers` | A chip's registers, read and written directly | [Hardware](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/index.md) |
 
 Drivers for parts (LCDs, sensors, motors, ...) are in

@@ -40,7 +40,7 @@ namespace ChipSharp.Runtime.Ch32v003;
 /// timer event's and the receiving's code and variables through hooks their modules put in, so that a program that
 /// blinks has none of them. targets/chip/ch32v003.json says what the chip is and why the start-up is as it is.
 /// </summary>
-public sealed class Ch32v003Runtime : IArchRuntime, ILiveLoaderRuntime
+public sealed class Ch32v003Runtime : IArchRuntime, ILiveLoaderRuntime, IStorageRuntime
 {
     /// <summary>The live loader's hooks on this chip: two 1 KB slots of flash after the firmware, in 64-byte pages.</summary>
     public const string LiveHooksFileName = "ch32v003_live.c";
@@ -117,6 +117,19 @@ public sealed class Ch32v003Runtime : IArchRuntime, ILiveLoaderRuntime
     private readonly Riscv32Runtime _riscv32e = Riscv32Runtime.Embedded();
 
     public string Name => "ch32v003";
+
+    /// <summary>
+    /// The C file of the storage area (ChipSharp.Hardware.Storage): the flash after the program, 64-byte pages, written a
+    /// half-word at a time; only a program that uses Storage has it.
+    /// </summary>
+    public const string StorageFileName = "ch32v003_storage.c";
+
+    /// <summary>The storage area's file (<see cref="IStorageRuntime"/>), for a program that uses Storage.</summary>
+    public RuntimeSources Storage(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return new RuntimeSources([Source(StorageFileName)]);
+    }
 
     /// <summary>
     /// The RISC-V start-up and helpers (riscv32e's), the chip's registers, interrupts and pins, its vector table and its

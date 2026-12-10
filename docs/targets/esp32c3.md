@@ -42,6 +42,7 @@ iram 1.7 KB of 369.8 KB (0.5%), dram 2.4 KB of 379.8 KB (stack 16 KB reserved)
 | SPI | Bus 0 (GP-SPI2) on any of the pins, 39,062 Hz to 20 MHz |
 | Analog inputs | 5: ADC1 on GPIO 0-4, 12 bits, read one-shot. The temperature sensor is there too. ADC2 (GPIO 5) is not read: ESP-IDF refuses it on the C3 |
 | PWM | 6 outputs (the LEDC) on any of the pins, 5 Hz to 1 MHz |
+| Storage | The SPI flash after the program's image (at 0x0, or at 0x10000 behind ESP-IDF's bootloader), from its first free 4 KB sector to the end of the flash: 4 MB less the image. Erased 4 KB, written a byte at a time, through the ROM's flash functions; the code and the interrupts run on meanwhile ([Storage](../hardware/storage.md)) |
 | The board's LED | GPIO 8, a blue LED lit when the pin is **low**. The standard board has no WS2812 ("Plus" and "RGB" variants put one on GPIO 8) |
 | Wokwi's part | None for the SuperMini. The examples' circuits use `board-esp32-c3-devkitm-1` and have not been tried in Wokwi |
 

@@ -12,8 +12,10 @@ namespace ChipSharp.Simulators.Esp32c5;
 /// ROM's ticks a microsecond), uart_tx_one_char (to UART0), uart_tx_flush (waits for UART0 to send what it holds),
 /// ets_install_putc1, ets_install_putc2, ets_install_uart_printf and ets_install_usb_printf (nothing to do),
 /// software_reset and software_reset_cpu (they stop the run: the chip would start again), memset and strlen; and the SPI
-/// flash's, on a 2 MB flash of their own (<see cref="SpiFlash"/>, erased, the module's flash past the image the ROM
-/// loaded): esp_rom_spiflash_unlock, esp_rom_spiflash_erase_sector (4 KB, 30 ms), esp_rom_spiflash_write (an address,
+/// flash's, on a flash of their own (<see cref="SpiFlash"/>: the ESP image at its place and the rest erased, as big as
+/// its header says, <see cref="PlaceImage"/>; an ELF file's, 2 MB erased), bounded by the ROM's flash chip's chip_size
+/// in SRAM as the ROM leaves it (2 MB until the program writes another): esp_rom_spiflash_config_readmode (the simulated
+/// flash reads alike in every mode), esp_rom_spiflash_unlock, esp_rom_spiflash_erase_sector (4 KB, 30 ms), esp_rom_spiflash_write (an address,
 /// length and buffer that are multiples of 4, as the ROM takes them; a NOR flash's write, which only clears bits; 0.5 ms a
 /// 256-byte page) and esp_rom_spiflash_read (the same), each returning 0 (ESP_ROM_SPIFLASH_RESULT_OK) or 1 (_ERR: an
 /// address past the flash, a sector erased or a write not unlocked first) and printing what it erased and wrote
@@ -30,7 +32,8 @@ internal sealed class Esp32c5Rom(IEspRomChip chip, IReadOnlyDictionary<uint, str
     /// ets_install_uart_printf 0x34, ets_install_usb_printf 0x38, ets_delay_us 0x40, ets_get_cpu_frequency 0x44,
     /// ets_update_cpu_frequency 0x48, uart_tx_one_char 0x58, uart_tx_flush 0x74, software_reset 0x90, software_reset_cpu
     /// 0x94, the SPI flash's _esp_rom_spiflash_erase_sector 0x128, _write 0x130, _read 0x134 (the ROM's internal ones,
-    /// which ESP-IDF wraps) and esp_rom_spiflash_unlock 0x154, and esp32c6.rom.libc.ld's memset 0x4a8 and strlen 0x4c8.
+    /// which ESP-IDF wraps), the public esp_rom_spiflash_erase_sector 0x144, _write 0x14c and _read 0x150 (the storage
+    /// area's), esp_rom_spiflash_unlock 0x154, and esp32c6.rom.libc.ld's memset 0x4a8 and strlen 0x4c8.
     /// </summary>
     public static IReadOnlyDictionary<uint, string> Esp32c6Functions { get; } = new Dictionary<uint, string>
     {
@@ -41,6 +44,8 @@ internal sealed class Esp32c5Rom(IEspRomChip chip, IReadOnlyDictionary<uint, str
         [0x4000_0090] = "software_reset", [0x4000_0094] = "software_reset_cpu",
         [0x4000_0128] = "esp_rom_spiflash_erase_sector", [0x4000_0130] = "esp_rom_spiflash_write",
         [0x4000_0134] = "esp_rom_spiflash_read", [0x4000_0154] = "esp_rom_spiflash_unlock", [0x4000_04A8] = "memset",
+        [0x4000_0144] = "esp_rom_spiflash_erase_sector", [0x4000_014C] = "esp_rom_spiflash_write",
+        [0x4000_0150] = "esp_rom_spiflash_read", [0x4000_017C] = "esp_rom_spiflash_config_readmode",
         [0x4000_04C8] = "strlen",
     };
 
@@ -61,6 +66,7 @@ internal sealed class Esp32c5Rom(IEspRomChip chip, IReadOnlyDictionary<uint, str
         [0x4000_012C] = "esp_rom_spiflash_write", [0x4000_0130] = "esp_rom_spiflash_read",
         [0x4000_0140] = "esp_rom_spiflash_unlock", [0x4000_0354] = "memset", [0x4000_0374] = "strlen",
         [0x4000_0584] = "ets_get_cpu_frequency", [0x4000_0588] = "ets_update_cpu_frequency",
+        [0x4000_0154] = "esp_rom_spiflash_config_readmode",
     };
 
     private readonly IReadOnlyDictionary<uint, string> _functions = functions ?? Functions;
@@ -74,24 +80,68 @@ internal sealed class Esp32c5Rom(IEspRomChip chip, IReadOnlyDictionary<uint, str
         [0x4000_0094] = "software_reset", [0x4000_0098] = "software_reset_cpu", [0x4000_04B8] = "memset",
         [0x4000_04D8] = "strlen", [0x4000_0154] = "esp_rom_spiflash_erase_sector",
         [0x4000_015C] = "esp_rom_spiflash_write", [0x4000_0160] = "esp_rom_spiflash_read",
-        [0x4000_0164] = "esp_rom_spiflash_unlock",
+        [0x4000_0164] = "esp_rom_spiflash_unlock", [0x4000_018C] = "esp_rom_spiflash_config_readmode",
     };
 
-    /// <summary>The SPI flash's size: 2 MB, the least the modules have.</summary>
+    /// <summary>
+    /// The SPI flash's size when no image says another: 2 MB, the least the modules have, and the size the ROM's flash
+    /// functions take until a program tells them the board's (<see cref="PlaceImage"/>).
+    /// </summary>
     public const int SpiFlashSize = 2 * 1024 * 1024;
 
     private byte[]? _spiFlash;
+    private int _spiFlashSize = SpiFlashSize;
     private bool _unlocked;
+    private uint _chipData;
 
     /// <summary>The SPI flash the esp_rom_spiflash functions erase, write and read; erased (0xFF) until they do.</summary>
-    public byte[] SpiFlash => _spiFlash ??= Erased();
+    public byte[] SpiFlash => _spiFlash ??= Erased(_spiFlashSize);
 
-    private static byte[] Erased()
+    private static byte[] Erased(int size)
     {
-        var flash = new byte[SpiFlashSize];
+        var flash = new byte[size];
         Array.Fill(flash, (byte)0xFF);
         return flash;
     }
+
+    /// <summary>
+    /// The flash as the chip's would be after esptool wrote <paramref name="image"/> (an ESP image's bytes): the image at
+    /// <paramref name="romOffset"/>, the ROM's boot offset, or at 0x10000 for an app (ESP-IDF's bootloader starts it
+    /// there: an app has the bootloader's zero-length segments, a ROM-direct image none), the rest erased, the flash as
+    /// big as the header says (its byte 3's high nibble: 1 MB times 2 to its power, at most 16 MB). And the ROM's flash
+    /// data as the ROM leaves it in SRAM: the pointer at <paramref name="legacyData"/> (rom_spiflash_legacy_data) to its
+    /// flash chip (esp_rom_spiflash_chip_t) 64 bytes below, whose chip_size, 2 MB, bounds the flash functions until a
+    /// program writes the board's (as ESP-IDF's bootloader_flash_update_size does). A flash file restored after this
+    /// (--flash-file) takes the image's place. Without an image (an ELF file) the flash is erased, 2 MB.
+    /// </summary>
+    public void PlaceImage(byte[]? image, uint romOffset, uint legacyData, bool app)
+    {
+        if (image is { Length: >= 24 } && image[0] == 0xE9)
+        {
+            _spiFlashSize = Math.Min(16 << 20, (1 << 20) << Math.Min(4, image[3] >> 4));
+            _spiFlash = null;
+            var offset = app ? 0x10000 : (int)romOffset;
+            if (offset + image.Length <= SpiFlash.Length)
+            {
+                image.CopyTo(SpiFlash, offset);
+            }
+        }
+
+        _chipData = legacyData - 64;
+        chip.Write(legacyData, 4, _chipData);
+        chip.Write(_chipData, 4, 0x0016_40EF);          // device_id: a W25Q-class part's JEDEC id
+        chip.Write(_chipData + 4, 4, SpiFlashSize);      // chip_size
+        chip.Write(_chipData + 8, 4, 64 * 1024);         // block_size
+        chip.Write(_chipData + 12, 4, 4096);             // sector_size
+        chip.Write(_chipData + 16, 4, 256);              // page_size
+        chip.Write(_chipData + 20, 4, 0xFFFF);           // status_mask
+    }
+
+    /// <summary>
+    /// The size the ROM's flash functions take: their flash chip's chip_size (<see cref="PlaceImage"/>), never more than
+    /// the flash has; the flash's own size without one.
+    /// </summary>
+    private long RomChipSize => _chipData == 0 ? SpiFlash.Length : Math.Min(SpiFlash.Length, chip.Read(_chipData + 4, 4));
 
     private uint _ticksPerMicrosecond = 48;
     private long? _waitUntil;
@@ -158,13 +208,17 @@ internal sealed class Esp32c5Rom(IEspRomChip chip, IReadOnlyDictionary<uint, str
 
                 cycles += (int)(cpu.X[12] / 4);
                 break;
+            case "esp_rom_spiflash_config_readmode":
+                // the read mode: the simulated flash reads alike in every mode
+                cpu.X[10] = 0;
+                break;
             case "esp_rom_spiflash_unlock":
                 _unlocked = true;
                 cpu.X[10] = 0;
                 break;
             case "esp_rom_spiflash_erase_sector":
                 cpu.X[10] = 1;
-                if (_unlocked && a0 < SpiFlashSize / 4096)
+                if (_unlocked && a0 < RomChipSize / 4096)
                 {
                     Array.Fill(SpiFlash, (byte)0xFF, (int)a0 * 4096, 4096);
                     chip.Print(string.Create(CultureInfo.InvariantCulture, $"flash: erased 4096 bytes at 0x{a0 * 4096:x8}"));
@@ -204,7 +258,7 @@ internal sealed class Esp32c5Rom(IEspRomChip chip, IReadOnlyDictionary<uint, str
     private int SpiFlashTransfer(bool write, uint flash, uint memory, uint length, RiscVCpu cpu)
     {
         cpu.X[10] = 1;
-        if (flash % 4 != 0 || memory % 4 != 0 || length % 4 != 0 || (ulong)flash + length > SpiFlashSize || (write && !_unlocked))
+        if (flash % 4 != 0 || memory % 4 != 0 || length % 4 != 0 || (long)flash + length > RomChipSize || (write && !_unlocked))
         {
             return 20;
         }

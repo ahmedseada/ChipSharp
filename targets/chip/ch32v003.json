@@ -151,8 +151,13 @@
     "adc": 8,               // analog inputs for Adc: ADC1's A0-A7, 0 to 1023 against VDD
     "adcTemperature": false, // and no temperature sensor: chipsharp check refuses Adc.Temperature
     "pwm": 7,               // PWM outputs: TIM1's channels 1-4 and TIM2's 1-3, at one frequency a timer
-    "wifi": false           // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
+    "wifi": false,          // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
+    // Storage: the flash after the program ("storage" below; ch32v003_storage.c)
+    "storage": true
   },
+  // ChipSharp.Hardware.Storage's area: the flash from the first 64-byte page after the program to its end, erased a page
+  // at a time (fast erase), written a half-word at a time (standard programming)
+  "storage": { "memory": "flash", "erase": 64, "write": 2 },
   "pinFunctions": {
     // the pins a program may use as plain pins and watch: all but PD1 (SWIO) and PD7 (NRST), which chipsharp check
     // refuses as constants (the runtime leaves them alone, whatever the number)

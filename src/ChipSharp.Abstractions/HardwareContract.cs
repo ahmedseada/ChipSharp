@@ -316,6 +316,19 @@ public static class HardwareContract
         Call("Wi-Fi", "wifi", "WifiAddress", $"{ChipRuntime}.WifiAddress", U32) with { Interpreter = false },
         Wait("Wi-Fi", "wifi", "WifiDisconnect", $"{ChipRuntime}.WifiDisconnect", Void) with { Interpreter = false },
 
+        // ChipSharp.Hardware.Storage (ChipSharp.Library's ChipRuntime.Storage...): the flash the program leaves free, or
+        // the data EEPROM; Read, Write and Erase wait (an erase takes milliseconds); the native code's only (see
+        // Interpreter)
+        Call("Storage", "storage", "StorageSize", $"{ChipRuntime}.StorageSize", I32) with { Interpreter = false },
+        Call("Storage", "storage", "StorageEraseSize", $"{ChipRuntime}.StorageEraseSize", I32) with { Interpreter = false },
+        Call("Storage", "storage", "StorageWriteSize", $"{ChipRuntime}.StorageWriteSize", I32) with { Interpreter = false },
+        Wait("Storage", "storage", "StorageRead", $"{ChipRuntime}.StorageRead", I32, ("offset", I32),
+            ("data", HardwareType.WritableBytes), ("count", I32)) with { Interpreter = false },
+        Wait("Storage", "storage", "StorageWrite", $"{ChipRuntime}.StorageWrite", I32, ("offset", I32),
+            ("data", HardwareType.Bytes), ("count", I32)) with { Interpreter = false },
+        Wait("Storage", "storage", "StorageErase", $"{ChipRuntime}.StorageErase", I32, ("offset", I32), ("length", I32))
+            with { Interpreter = false },
+
         // the failure output and the stops, which the architecture's failures and start-up call
         new("chipsharp_failure_write", Void, [new("text", HardwareType.Text), new("count", HardwareType.Count)],
             "Failure output and the stops", null, null, HardwareFunctionKind.Hook, false, false),

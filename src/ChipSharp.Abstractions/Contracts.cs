@@ -98,3 +98,15 @@ public interface ILiveLoaderRuntime
     /// </summary>
     string LiveStore { get; }
 }
+
+/// <summary>
+/// A chip runtime that has ChipSharp.Hardware.Storage (its target's <c>"storage"</c>): the files a program that calls
+/// Storage adds to the runtime's (<see cref="IArchRuntime.Startup"/>), which define chipsharp_hardware.h's
+/// ChipSharp_Runtime_Storage... functions. Only such a program has them (<see cref="StorageRuntime.UsedBy"/>), so a
+/// program without Storage is built from the same files as before.
+/// </summary>
+public interface IStorageRuntime
+{
+    /// <summary>The storage files, for <paramref name="target"/>.</summary>
+    RuntimeSources Storage(TargetDescription target);
+}

@@ -58,7 +58,7 @@ public sealed partial class HardwareContractTests : IDisposable
                 (header.Name, header.Returns, header.Section, header.Guard, header.Reentrant, header.NoReturn));
             Assert.Equal(function.Parameters, header.Parameters);
         });
-        Assert.Equal(87, declared.Count);
+        Assert.Equal(93, declared.Count);
     }
 
     [Fact]
@@ -100,14 +100,14 @@ public sealed partial class HardwareContractTests : IDisposable
     public void Every_runtime_function_of_the_librarys_hardware_and_clock_is_a_function_of_the_contract_and_back()
     {
         // ChipRuntime: the buses, serial ports, analog inputs and outputs, PWM, bit streams, pulse counters, Wi-Fi, the
-        // console's port and its input;
+        // console's port and its input, the storage area;
         // Runtime: the clock
         var chip = PublicStatic(LibrarySubstitutes.ChipRuntimeType);
         var clock = PublicStatic(LibrarySubstitutes.RuntimeType)
             .Where(m => m.Name.StartsWith("Clock", StringComparison.Ordinal) || m.Name == "LocalUtcOffset");
         List<IlMethod> methods = [.. chip, .. clock];
 
-        Assert.Equal(47, chip.Count);
+        Assert.Equal(53, chip.Count);
         Assert.All(methods, method =>
         {
             var csharp = $"{method.DeclaringType.Type.FullName}.{method.Name}";
@@ -145,7 +145,7 @@ public sealed partial class HardwareContractTests : IDisposable
                 "Start-up and the program", "Pins", "Open drain", "Pulses", "Delays", "Registers", "Interrupts off",
                 "The timer event", "The pin event", "The clock", "Time zones", "The console", "The console's input",
                 "The console's port", "Serial ports", "Serial port control", "The I2C buses", "The SPI buses", "Analog inputs",
-                "PWM outputs", "Bit streams", "Pulse counters", "Failure output and the stops",
+                "PWM outputs", "Bit streams", "Pulse counters", "Storage", "Failure output and the stops",
             ],
             Sections(Targets.Load("pico")));
         // the Uno: the Pico's but the bit streams and the pulse counters, which the RP2040's and the RP2350's PIO make, and
@@ -227,6 +227,18 @@ public sealed partial class HardwareContractTests : IDisposable
             Assert.Equal(sections.IndexOf("Serial ports") + 1, sections.IndexOf("Serial port control"));
         });
         Assert.All(chips.Except(control), name => Assert.DoesNotContain("Serial port control", Sections(Targets.Load(name))));
+
+        // the storage area: every chip's but the PFS154's ("storage": true), not the PC's; the native code's only; Read,
+        // Write and Erase wait
+        var storage = HardwareContract.For(Targets.Load("pico")).Where(f => f.Section == "Storage").ToList();
+        Assert.Equal(["ChipSharp_Runtime_StorageSize", "ChipSharp_Runtime_StorageEraseSize", "ChipSharp_Runtime_StorageWriteSize",
+            "ChipSharp_Runtime_StorageRead", "ChipSharp_Runtime_StorageWrite", "ChipSharp_Runtime_StorageErase"],
+            storage.Select(f => f.Name));
+        Assert.All(storage, f => Assert.Equal(("storage", false), (f.Guard, f.Interpreter)));
+        Assert.Equal([true, true, true, false, false, false], storage.Select(f => f.Reentrant));
+        Assert.All(chips.Where(name => name != "pfs154-bare"), name => Assert.Contains("Storage", Sections(Targets.Load(name))));
+        Assert.DoesNotContain("Storage", Sections(Targets.Load("pfs154-bare")));
+        Assert.DoesNotContain("Storage", Sections(Targets.Load("host")));
     }
 
     [Theory]
@@ -588,7 +600,12 @@ public sealed partial class HardwareContractTests : IDisposable
             "stm32h743" => new ChipSharp.Runtime.Stm32h743.Stm32h743Runtime(),
             _ => throw new InvalidOperationException(target.Runtime),
         };
-        return [.. runtime.Startup(target).Files, .. runtime.InterruptEntry(target).Files, .. runtime.Atomics(target).Files];
+        // and the storage files, which a build adds for a program that uses Storage (IStorageRuntime)
+        return
+        [
+            .. runtime.Startup(target).Files, .. runtime.InterruptEntry(target).Files, .. runtime.Atomics(target).Files,
+            .. runtime is IStorageRuntime storage && HardwareContract.Has(target, "storage") ? storage.Storage(target).Files : [],
+        ];
     }
 
     /// <summary>Runs a tool in <paramref name="folder"/>: its exit code, and what it wrote.</summary>

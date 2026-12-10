@@ -85,8 +85,12 @@
     "timers": 3,                  // TIM1, TIM2, TIM4
     "clock": true,                // a clock for DateTime.Now and Stopwatch: TIM1's count of microseconds
     "wifi": false,                 // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
-    "pulseIn": true               // Pin.PulseIn: IDR and TIM1's count, polled
+    "pulseIn": true,              // Pin.PulseIn: IDR and TIM1's count, polled
+    // Storage: the data EEPROM ("storage" below; stm8s103f3_storage.c)
+    "storage": true
   },
+  // ChipSharp.Hardware.Storage's area: the whole data EEPROM ("memory.eeprom"), a byte at a time, no erase needed
+  "storage": { "memory": "eeprom", "erase": 1, "write": 1 },
   "pinFunctions": {
     // the pins each peripheral can use without remapping (the option byte AFR): chipsharp check holds the pins a
     // program gives as constants to these. The chip's UART1 is ChipSharp's port 0
