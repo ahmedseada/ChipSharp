@@ -124,7 +124,7 @@ tried on a real board · 🖥️ simulator only, no board planned · 🏠 the PC
     - 🧪 `ch32v003-evt` WCH's evaluation board ([CH32V003](docs/targets/ch32v003.md)): 16 KB of flash, 2 KB of RAM
   - **Xtensa**, through [Espressif's LLVM](docs/targets/esp32-esp32s3.md#setting-up-for-the-esp32-and-the-esp32-s3)
     - 🧪 `esp32-devkitc` ESP32-DevKitC V4 ([ESP32](docs/targets/esp32.md)): two LX6 cores; no LED a program can switch
-    - 🧪 `esp32-cam` AI-Thinker ESP32-CAM ([ESP32](docs/targets/esp32-cam.md)): a red LED on GPIO 33; no camera or SD driver yet, the PSRAM unused
+    - 🧪 `esp32-cam` AI-Thinker ESP32-CAM ([ESP32](docs/targets/esp32-cam.md)): a red LED on GPIO 33; the heap is its 4 MB of PSRAM; no camera or SD driver yet
     - 🧪 `esp32s3-devkitc` ESP32-S3-DevKitC-1 ([ESP32-S3](docs/targets/esp32s3.md)): two LX7 cores, the console on both USB ports
     - 🧪 `d1-mini` WEMOS D1 Mini ([ESP8266](docs/targets/esp8266.md)): a 56 KB heap; no analog input, no Wi-Fi
   - **x86-64**

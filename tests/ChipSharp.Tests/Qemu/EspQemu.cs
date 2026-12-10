@@ -53,6 +53,13 @@ internal sealed record QemuOptions
     public string? Symbols { get; init; }
 
     /// <summary>
+    /// The PSRAM the machine has, in megabytes (QEMU's -m: 2 or 4 on the esp32 machine, which then answers the ESP32's
+    /// quad PSRAM commands on SPI1's CS1 and maps it at 0x3f800000 once the cache is on with DRAM1 unmasked); null for
+    /// none, as on a board without one.
+    /// </summary>
+    public int? PsramMegabytes { get; init; }
+
+    /// <summary>
     /// Texts that end the run as soon as a whole line of the console (UART0; the C6's USB Serial/JTAG port,
     /// <see cref="QemuMachine.ConsoleSerial"/>) has said one of them (<see cref="QemuStop.Said"/>).
     /// </summary>

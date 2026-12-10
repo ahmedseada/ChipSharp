@@ -17,9 +17,18 @@
   file has the MB's CH340 for `chipsharp setup` and `flash`, the red LED (GPIO 33, lit when low) and the flash LED
   (GPIO 4). `chipsharp check` leaves a program the headers' GPIO 0-4 and 12-15 and the red LED's 33; it refuses the
   flash's 6-11, the PSRAM's 16 and 17 and the camera's pins, and its messages name each pin's use (`pin 16 (PSRAM
-  CS)`). No camera or microSD driver yet; the 4 MB of PSRAM are not used (the heap is the chip's own SRAM). One
-  example, `esp32cam-blink`, checked in chipsim and in Espressif's QEMU. Not yet tried on a real board
-  (docs/targets/esp32-cam.md).
+  CS)`). No camera or microSD driver yet. One example, `esp32cam-blink`, checked in chipsim and in Espressif's QEMU.
+  Not yet tried on a real board (docs/targets/esp32-cam.md).
+- `esp32-cam`: the heap is the board's 4 MB of PSRAM, not 128 KB of DRAM. A program that makes objects brings the
+  PSRAM up before its first one (CS on GPIO16, CLK on GPIO17, 40 MHz, quad) and the PRO CPU's cache maps it at
+  0x3F800000; a program without objects never touches it. When the PSRAM does not answer, the program stops with a
+  fatal error that says so. The board builds its code with esp-clang's `-mfix-esp32-psram-cache-issue`, so the PSRAM is
+  safe on ESP32 revisions 0 to 2 too (many ESP32-CAMs carry revision 1). No new key: the board file sets
+  `memory.psram`, `link.heap` and `capabilities.heap`, as the H743 does for its AXI SRAM, and `chipsharp build` reports
+  `heap 4096 KB in psram`. DMA is not affected: ChipSharp's ESP32 runtime uses none. Checked in Espressif's QEMU with
+  4 MB of PSRAM (`-m 4M`): 1 MB of arrays kept and 3 MB of garbage collected, booted by the ROM and behind ESP-IDF's
+  bootloader. Every other board's images are unchanged, byte for byte. Not yet tried on a real board
+  (docs/targets/esp32-cam.md, "The heap in the PSRAM").
 
 ## 0.2.0 (2026-12-06)
 

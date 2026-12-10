@@ -2,7 +2,11 @@
 // the chip, for a target with a heap (its "heap" capability).
 //
 //   chipsharp_heap_memory         the heap region of the linker script (__chipsharp_heap_start to _end), the
-//                                 target's "heap" bytes between the variables and the stack
+//                                 target's "heap" bytes between the variables and the stack (or, with "link.heap", a
+//                                 RAM of its own). Left out of a build that has xtensa_heap_memory.h, which a chip
+//                                 runtime adds when it gives the function itself: the ESP32's for a heap in the board's
+//                                 PSRAM (esp32_psram.c), which brings the PSRAM up first and then gives the same region.
+//                                 No other build has the header, so their objects are what they were
 //   chipsharp_scan_stack          spills the register windows to the stack first (chipsharp_spill_registers,
 //                                 xtensa_startup.S: a caller's values live in its window of the register file until
 //                                 something spills them, so the stack alone does not have them), then scans from this
@@ -34,11 +38,13 @@ void chipsharp_spill_registers(void);
 
 __attribute__((noreturn)) void ChipSharp_Runtime_HeapInInterrupt(void);
 
+#if !__has_include("xtensa_heap_memory.h")
 void chipsharp_heap_memory(char **start, char **end)
 {
     *start = __chipsharp_heap_start;
     *end = __chipsharp_heap_end;
 }
+#endif
 
 __attribute__((noinline)) void chipsharp_scan_stack(void (*scan)(uintptr_t *from, uintptr_t *to))
 {

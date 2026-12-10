@@ -275,6 +275,11 @@ internal static partial class EspQemu
                 arguments.AddRange(["-L", QemuTools.DataFolderOf(program)]);
             }
 
+            if (options.PsramMegabytes is { } psram)
+            {
+                arguments.AddRange(["-m", string.Create(CultureInfo.InvariantCulture, $"{psram}M")]);
+            }
+
             if (options.IcountShift is { } shift)
             {
                 arguments.AddRange(["-icount", string.Create(CultureInfo.InvariantCulture, $"shift={shift},align=off,sleep=off")]);
