@@ -60,7 +60,7 @@ esptool, and with `--with-emulators` Espressif's QEMU: [Setting up the tools](..
 |---|---|
 | Espressif's LLVM (esp-clang, its esp-22.1.4 release or later) | LLVM's own releases have no Xtensa, so these targets build with Espressif's (the target's `"clang.llvm"`). Download `clang-esp-22.1.4_...-x86_64-w64-mingw32.tar.xz` from [its releases](https://github.com/espressif/llvm-project/releases) and unpack it so that its clang is `D:\Tools\esp-clang\esp-clang\bin\clang.exe`, or anywhere with `CHIPSHARP_ESP_CLANG` set to its clang or its `bin` folder. The build takes clang from the build's ClangPath option, else `CHIPSHARP_ESP_CLANG`, else that folder, never from `CHIPSHARP_CLANG` or the PATH, which are the installed LLVM's; its ld.lld is next to it. The tests that need it are skipped, saying why, without it |
 | [esptool](https://github.com/espressif/esptool) | Only to flash a board: `py -m pip install esptool`. ChipSharp finds it through `CHIPSHARP_ESPTOOL` (the file or its folder), the PATH (`esptool`, `esptool.py`), `D:\Tools\esptool\Scripts`, then Python's module (`py -m esptool`); esptool 4 and 5 both work (`write_flash` for 4, `write-flash` for 5: `esptool version` says which) |
-| The USB-to-UART bridge's driver | The DevKitC's bridge is a CP2102N (Silicon Labs' CP210x driver); other ESP32 boards have a CH340 or CH9102 (WCH's). The S3's port marked **UART** is a CP2102N too |
+| The USB-to-UART bridge's driver | The DevKitC's bridge is a CP2102N (Silicon Labs' CP210x driver); other ESP32 boards have a CH340 or CH9102 (WCH's). The S3's port marked **UART** is a CP2102N too (on the USB-C clones, the port marked **COM** is a CH343P: [Other boards with these chips](#other-boards-with-these-chips)) |
 | [Espressif's QEMU](https://github.com/espressif/qemu/releases) | Only for the tests that run in it (`qemu-system-xtensa`, with the chips' ROMs): `CHIPSHARP_ESP_QEMU`, the PATH or `D:\Tools\esp-qemu\qemu\bin` (see [Espressif's QEMU](../contributing/tests.md#espressifs-qemu-the-esp32-and-the-esp32-s3)) |
 
 ## Build, simulate and flash on the two boards
@@ -100,6 +100,29 @@ esptool, and with `--with-emulators` Espressif's QEMU: [Setting up the tools](..
   merge): Wokwi runs a `.bin` as an app at `0x10000` behind ESP-IDF's own bootloader, as Espressif's QEMU does in the
   tests. Wokwi has a part for each board, and every example has a `diagram.json`; they have **not been tried in Wokwi**
   (it needs an account).
+
+## Other boards with these chips
+
+Many ESP32 and ESP32-S3 boards are clones of Espressif's two devkits: the same module, so the same pins, with another
+USB-UART bridge or LED. They build and flash with the devkit's target. Neither kind has been tried on a real board.
+
+- **A DevKit V1-type ESP32 board** (DOIT's ESP32 DevKit V1 and its clones, often in starter kits): use
+  `-t esp32-devkitc`. Its ESP32-WROOM-32 and 4 MB of flash are the DevKitC's, and so are its pins. What differs:
+  - A blue LED on GPIO 2, lit when the pin is high: `Pin.Output(2)` and `Pin.Toggle(2)` blink it. GPIO 2 is a strapping
+    pin (see the board file's caveats).
+  - The bridge is a CP2102 (`10C4:EA60`) or a CH340 (`1A86:7523`). `chipsharp flash` finds either, and
+    `chipsharp setup -t esp32-devkitc` names both drivers.
+  - The 30-pin board has no header pin for GPIO 0 (its BOOT button) nor for GPIO 6-11. A 38-pin board brings out GPIO
+    6-11: they are the module's flash, refused as on the DevKitC.
+- **A USB-C ESP32-S3 N16R8 board** (the DevKitC-1 clones with 2 x 22 pins, such as VCC-GND's YD-ESP32-S3): use
+  `-t esp32s3-devkitc`. Its ESP32-S3-WROOM-1 N16R8 has 16 MB of flash and 8 MB of octal PSRAM. The PSRAM takes GPIO
+  35-37, as on the N8R8, so `chipsharp check` refuses them (and GPIO 26-34). What differs:
+  - The USB-C ports are **USB** (the chip's own USB Serial/JTAG) and **COM** (a CH343P bridge, `1A86:55D3`, on
+    UART0). `chipsharp flash` finds either and takes USB first. `chipsharp setup` names the CH343P's driver.
+  - The RGB LED (a WS2812) is on GPIO 48, as on the DevKitC-1 v1.0, not 38. On some boards it lights only once the
+    pads marked RGB are bridged. ChipSharp has no WS2812 driver on the ESP32-S3 yet.
+  - The image says 8 MB of flash. A 16 MB flash boots it the same: the program runs from SRAM.
+  - Leave the pads marked IN-OUT and USB-OTG as they come.
 
 ## The two images and the boot
 

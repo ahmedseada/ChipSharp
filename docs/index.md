@@ -20,7 +20,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [PFS154 and STM8S103 (through C and SDCC)](targets/pfs154-stm8s103.md): what the two chips share: the C code generator, SDCC, floats, limits, flashing
 - [PFS154](targets/pfs154.md) (`pfs154-bare`): the runtime and the examples
 - [STM8S103](targets/stm8s103.md) (`stm8s103-board`): the board and the examples
-- [ESP32-C5](targets/esp32c5.md) (`esp32c5-devkitc`): the chip, its examples and limits
+- [ESP32-C5](targets/esp32c5.md) (`esp32c5-devkitc`, `esp32c5-mini`): the chip, its examples and limits
 - [ESP32-C6](targets/esp32c6.md) (`esp32c6-supermini`): the chip, its examples and limits; not yet tried on a real board
 - [ESP32-C3](targets/esp32c3.md) (`esp32c3-supermini`): the chip, its examples and limits; not yet tried on a real board
 - [ESP32 and ESP32-S3 (Xtensa)](targets/esp32-esp32s3.md): what the two chips share: setting up, build, simulate and flash, the two images, Xtensa, what runs, chipsim, limits

@@ -9,6 +9,7 @@ ESP-IDF's own: the core's Zcmp is faulty and not used), and ld.lld links. It bui
 the garbage collector, and `ChipSharp.Hardware`'s pins with pulls, events, timers, the clock, the console, a serial
 port, I2C, SPI, the ADC and PWM; every program of the backend conformance suite prints what .NET prints on the simulated
 chip. What is not there, and what has not been tried on a real board, is listed in [The ESP32-C5 limits](#the-esp32-c5-limits).
+A second board, the small ESP32-C5 Mini (`esp32c5-mini`), has [its own section](#the-esp32-c5-mini-esp32c5-mini).
 
 ```powershell
 cd examples\esp32c5-blink
@@ -162,6 +163,42 @@ chipsim esp32c5 chipsharp-output\esp32c5-devkitc\Esp32c5Blink.bin --ms 1600  # o
   MISO GPIO24; ADC GPIO3; PWM GPIO7), and `Lcd`, `Ds1307` and `SevenSegment` run unchanged. `chipsharp check` refuses
   a constant frequency outside these ranges (PWM 1 to 1,000,000 Hz, I2C 200 to 1,000,000, SPI 46,875 to 26,000,000).
 
+## The ESP32-C5 Mini (`esp32c5-mini`)
+
+`esp32c5-mini` is the small "ESP32-C5 Mini" board: NiceMCU's design, sold by MakerGO and other shops as "Mini ESP32-C5
+Development Board". It is not Espressif's ESP32-C5-MINI-1 module, nor Waveshare's ESP32-C5-MINI-KIT. The chip and the
+runtime are the DevKitC's; the board file (`targets/board/esp32c5-mini.json`) comes from the board's schematic and
+pinout, as [CNX Software](https://www.cnx-software.com/2026/04/28/esp32-c5-mini-usb-c-board-offers-dual-band-wifi-6-and-up-to-14x-gpio-pins-for-iot-projects/)
+and the [ICBbuy wiki](https://wiki.icbbuy.com/doku.php?id=developmentboard:esp32-c5mini) publish them. **Not yet tried
+on a real board.**
+
+| | ESP32-C5-DevKitC-1 (`esp32c5-devkitc`) | ESP32-C5 Mini (`esp32c5-mini`) |
+|---|---|---|
+| The chip | In an ESP32-C5-WROOM-1 module (N8R8: 8 MB of flash, 8 MB of PSRAM) | An ESP32-C5HF4 on the board: 4 MB of flash in the chip, no PSRAM |
+| USB | Two USB-C ports: **USB** (the chip's USB Serial/JTAG) and **UART** (a CP2102N on UART0) | One USB-C port: the chip's USB Serial/JTAG (`303A:1001`), the console and the way to flash; no driver |
+| The LED | An RGB LED (a WS2812) on GPIO 27 | A red LED on GPIO 23, lit when the pin is **low**; a power LED |
+| Buttons | BOOT (GPIO 28) and RESET | BOOT (GPIO 28, with 10K to 3V3) and RST |
+| Pins a program has | GPIO 0-12 and 23-28 | GPIO 0-12 and 15 (the headers), 23 (the LED) and 28 (BOOT) |
+| The image's flash size | 8 MB | 4 MB |
+
+- **The headers.** Two rows of 9: `IO0`-`IO4`, `RST`, `3v3`, `GND`, `vin` (5 V) on one side; `IO5`-`IO10`, `RX`
+  (GPIO 12), `TX` (GPIO 11) and `IO15` on the other. The seller's pinout picture labels TX "IO14": it is GPIO 11
+  (U0TXD), as the schematic and the wiki's table say. GPIO 14 is USB's D+.
+- **The pins.** `chipsharp check -t esp32c5-mini` refuses GPIO 13 and 14 (USB), 16-22 (not connected in the C5HF4,
+  whose flash is inside) and 24-27 (not brought out). GPIO 15 is a plain pin: it is a PSRAM's chip select only on a
+  module with PSRAM. The strapping pins are the DevKitC's: GPIO 2, 3 and 7 on the headers, and BOOT's GPIO 28. GPIO 11
+  and 12 are UART0's, free when no adapter is on them: `Uart.Open(0, 11, 12, baud)`.
+- **The LED.** It is wired from 3V3 to GPIO 23: `Pin.Write(23, false)` lights it, `true` puts it out. `Pin.Toggle`
+  blinks it either way.
+- **Flashing.** `chipsharp flash Name.dll -t esp32c5-mini` writes `Name.rom.bin` at `0x2000` through the USB-C port.
+  If esptool cannot connect, hold **BOOT**, press and release **RST**, release **BOOT**, and flash again. When no port
+  is found, the message names the DevKitC's two ports: the Mini has only the one.
+- **The examples.** The ESP32-C5 examples below build for `-t esp32c5-mini` as they are, and run in chipsim as on the
+  DevKitC. In `esp32c5-lcd-traffic-light` the heartbeat on GPIO 23 is the Mini's own LED (lit when low). To blink the
+  Mini's LED instead of one on GPIO 4, set `Led` to 23 in `esp32c5-blink`. `esp32c5-classes` has lane 2's green on
+  GPIO 24, which the Mini does not bring out: on a real Mini, change it to 15. (`check` does not refuse it, because
+  that pin comes from a list, not a constant.)
+
 ## Examples for the ESP32-C5
 
 Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t esp32c5-devkitc` in their folders, or flashed with
@@ -203,4 +240,5 @@ What the ESP32-C5 does not do, and what has not been tried on a board. A limit a
 | Frequencies | PWM 1 Hz to 1 MHz (6 outputs on up to 4 different frequencies), I2C 200 Hz to 1 MHz, SPI 46,875 Hz to 26 MHz, UART0 100 to 3,000,000 baud. A constant outside is refused by `check`; one that only the running program knows stops it with a message |
 | Memory | A program that does not fit the SRAM stops the build, saying how much it needs, and, when its code is most of what it needs, naming its three biggest functions (from ld.lld's map), as the SDCC chips' message does |
 | The USB console's PHY clock | The USB Serial/JTAG PHY runs on a 48 MHz clock from the BBPLL, and stops when the PLL does (TRM v1.1, 37.2 and 37.5; ESP-IDF's `USB_SERIAL_JTAG_LL_PHY_DEPENDS_ON_BBPLL` for the C5). From the sources: the ROM prints its boot messages on that port by default (TRM 10.2.4), so the PLL runs while it boots, and the TRM has the port work after boot-up with no setup; behind ESP-IDF's bootloader the CPU itself runs on the PLL. The runtime never powers the PLL down (ESP-IDF keeps it on for the port: `rtc_clk_bbpll_add_consumer`). Not from the sources, so for a board to show: that the ROM leaves the PLL running when it jumps to `Name.rom.bin` (an eFuse can turn its USB messages off). If the USB port stays silent after a ROM-direct flash, write `Name.bin` at `0x10000` behind ESP-IDF's bootloader instead, which runs the CPU on the PLL |
+| The ESP32-C5 Mini | Its board file is from the seller's schematic and pinout only: nothing of it has run on a real board |
 | **Not yet tried on a real board** | The start-up on silicon (the ROM loading the image, the watchdog stops, the CLIC), the USB console after a ROM-direct boot (see the USB PHY row), flashing (tested against a stand-in esptool; `write-flash` never run), the ADC's power-up (the modem front end and PWDET registers, as ESP-IDF's sources say), the I2C recovery after a NACK, and the Wokwi diagrams |

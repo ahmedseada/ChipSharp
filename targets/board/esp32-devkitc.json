@@ -11,11 +11,13 @@
   // bridge; the module's flash is 4 MB
   "image": "esp",
   "flasher": "esptool",
-  // chipsharp setup -t esp32-devkitc: esptool, and the USB-to-UART bridge's driver
+  // chipsharp setup -t esp32-devkitc: esptool, and the USB-to-UART bridge's driver (the clones' too: the same module and
+  // pins, docs/targets/esp32-esp32s3.md, "Other boards with these chips")
   "tools": {
     "flash": ["esptool"],
     "drivers": ["CP2102 USB-UART bridge, USB 10c4:ea60: Silicon Labs' CP210x driver, which Windows Update installs",
-      "CH9102 USB-UART bridge of later boards, USB 1a86:55d4: WCH's driver, which Windows Update installs"]
+      "CH9102 USB-UART bridge of later boards, USB 1a86:55d4: WCH's driver, which Windows Update installs",
+      "CH340 USB-UART bridge of DevKit V1-type clones, USB 1a86:7523: WCH's driver, which Windows Update installs"]
   },
   "esp": { "flashSize": "4MB" },
   // the CPU's clock: the crystal's 40 MHz, as the ROM leaves it after a power-on reset and the runtime's start-up puts it
