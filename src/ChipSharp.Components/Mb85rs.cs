@@ -70,6 +70,9 @@ public struct Mb85rs
     /// </summary>
     public Mb85rs(int bus, int cs, int size) => _core = new Mb85rsCore<SpiDevice>(new SpiDevice(bus, cs), size);
 
+    /// <summary>The logic, for <see cref="Mb85rsBlocks"/>.</summary>
+    internal readonly Mb85rsCore<SpiDevice> Core => _core;
+
     /// <summary>The memory's bytes, as given; 0 for a size that is not a power of two from 512 to 2 MB, or one made with <c>default</c>.</summary>
     public readonly int Size => _core.Size;
 
@@ -108,7 +111,7 @@ public struct Mb85rs
 /// A struct of the device, the size and whether it is open; ChipSharp compiles it for each device type as a template, with
 /// no heap and no boxing (<c>where TDevice : struct</c>).
 /// </remarks>
-public struct Mb85rsCore<TDevice> where TDevice : struct, ISpiDevice
+public struct Mb85rsCore<TDevice> : IByteMemory where TDevice : struct, ISpiDevice
 {
     // the op-codes
     private const int WriteEnable = 0x06;

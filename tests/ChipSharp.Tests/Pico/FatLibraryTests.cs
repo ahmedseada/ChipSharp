@@ -23,7 +23,7 @@ public sealed class FatLibraryTests : IDisposable
 {
     /// <summary>The methods of Fat that write: none of them is in a program that only reads.</summary>
     private static readonly string[] Writing =
-        ["Write", "Create", "Append", "Make", "Delete", "CreateDirectory", "Allocate", "SetLink", "Release", "Fresh", "Fill",
+        ["Write", "Create", "Append", "Make", "Delete", "CreateDirectory", "Allocate", "SetLink", "Release", "Fresh", "Fill", "Format",
          "Update", "Vacant", "Zero", "Put16", "Put32", "Flush"];
 
     private readonly string _scratch = Path.Combine(Path.GetTempPath(), "chipsharp-tests", Guid.NewGuid().ToString("N"));
@@ -49,7 +49,7 @@ public sealed class FatLibraryTests : IDisposable
             [
                 "Boolean Append(ReadOnlySpan`1, FatFile&)", "Boolean Close(FatFile&)", "Boolean Create(ReadOnlySpan`1, FatFile&)",
                 "Boolean CreateDirectory(ReadOnlySpan`1)", "Boolean Delete(ReadOnlySpan`1)", "Boolean Find(ReadOnlySpan`1, FatEntry&)",
-                "Boolean Flush()", "Boolean Flush(FatFile&)", "Boolean Mount()", "Boolean Next(FatDirectory&, FatEntry&)",
+                "Boolean Flush()", "Boolean Flush(FatFile&)", "Boolean Format()", "Boolean Mount()", "Boolean Next(FatDirectory&, FatEntry&)",
                 "Boolean Open(ReadOnlySpan`1, FatFile&)", "Boolean OpenDirectory(ReadOnlySpan`1, FatDirectory&)",
                 "Boolean Seek(FatFile&, UInt32)", "Int32 Read(FatFile&, Span`1)", "Int32 Write(FatFile&, ReadOnlySpan`1)",
                 "UInt32 FreeClusters()",

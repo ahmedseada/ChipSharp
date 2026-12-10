@@ -82,6 +82,9 @@ public struct Eeprom25
     public Eeprom25(int bus, int cs, int size, int page = 0) =>
         _core = new Eeprom25Core<SpiDevice>(new SpiDevice(bus, cs), size, page);
 
+    /// <summary>The logic, for <see cref="Eeprom25Blocks"/>.</summary>
+    internal readonly Eeprom25Core<SpiDevice> Core => _core;
+
     /// <summary>The memory's bytes, as given; 0 for a size or page that is not one of a 25-series EEPROM, or one made with <c>default</c>.</summary>
     public readonly int Size => _core.Size;
 
@@ -131,7 +134,7 @@ public struct Eeprom25
 /// A struct of the device, the size, the page and whether it is open; ChipSharp compiles it for each device type as a
 /// template, with no heap and no boxing (<c>where TDevice : struct</c>).
 /// </remarks>
-public struct Eeprom25Core<TDevice> where TDevice : struct, ISpiDevice
+public struct Eeprom25Core<TDevice> : IByteMemory where TDevice : struct, ISpiDevice
 {
     // the instructions (Table 3-1)
     private const int WriteEnable = 0x06;

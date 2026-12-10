@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# make-images.sh - rebuild every FAT test image from nothing (Git Bash on Windows).
+# make-images.sh - rebuild every FAT test image from nothing (Git Bash on Windows): FAT12, FAT16 and FAT32.
 #
 #   bash make-images.sh [OUTDIR]        (default OUTDIR = directory of this script)
 #
@@ -140,6 +140,24 @@ for i in $(seq -w 0 39); do
   mt mcopy -i fat32-frag.img "content/fat32-frag/F$i.BIN" "::/F$i.BIN"
 done
 fragment fat32-frag.img fat32-frag 512 fat32
+
+echo "== fat12-floppy.img: FAT12 1.44 MB floppy (mformat -f 1440): 2 FATs of 9 sectors, 224 root entries, 512 B clusters"
+content fat12-floppy 512
+mt mformat -i fat12-floppy.img -C -f 1440 -v CHIPSHARP -N C5A71201 ::
+populate fat12-floppy.img fat12-floppy
+
+echo "== fat12-mkfs.img: FAT12 superfloppy 4 MiB, 2 KiB clusters (mkfs.fat)"
+content fat12-mkfs 2048
+mkfsfat -C -F 12 -S 512 -s 4 -n CHIPSHARP --invariant -i C5A71202 fat12-mkfs.img 4096
+populate fat12-mkfs.img fat12-mkfs
+
+echo "== fat12-frag.img: FAT12 superfloppy 1 MiB, 512 B clusters, BIG.BIN across the FAT's sector boundaries, fragmented FRAG.BIN"
+content fat12-frag 512
+mkfsfat -C -F 12 -S 512 -s 1 -n CHIPSHARP --invariant -i C5A71203 fat12-frag.img 1024
+populate fat12-frag.img fat12-frag
+fat gen content/fat12-frag/BIG.BIN $(( 700 * 512 + 100 )) --seed 6
+mt mcopy -i fat12-frag.img content/fat12-frag/BIG.BIN ::/BIG.BIN
+fragment fat12-frag.img fat12-frag 512
 
 echo "== fat32-fsinfo-unknown.img / fat32-fsinfo-bad.img (copies of fat32-super with patched FSInfo)"
 for n in fat32-fsinfo-unknown fat32-fsinfo-bad; do cp fat32-super.img $n.img; cp -r content/fat32-super content/$n; done

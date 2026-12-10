@@ -48,6 +48,20 @@
   `Read`, `Write` (split at the pages, each waited for and read back), `Size`, `PageSize`. Checked against a model of the
   chips and in the simulated Pico and Uno; not yet tried on a real board. The docs page has a short "which memory chip
   for what". Every program that does not use these is built as before, byte for byte.
+- `Fat` reads and writes FAT12 volumes, the kind of fewer than 4085 clusters (floppies, small memories): its 12-bit
+  entries, two in three bytes, and those across a FAT's block boundary. FAT16 and FAT32 are as before. `Fat.Format()`
+  (new) makes an empty volume over a whole device and mounts it, for a device no PC can format: FAT12 up to 2 MB, FAT16
+  above, up to about 2 GB, with one FAT, a root of 16 entries per 64 KB and the smallest cluster that fits (32 KB holds
+  61 clusters of 512 bytes, 2 MB 4051). The tests' FAT reader, three new FAT12 images made by mkfs.fat and mformat, and
+  fsck.fat, mtools, 7-Zip and pyfatfs check what it reads and writes (docs/components/sd-card-fat.md#format). Programs
+  that use `Fat` grow by 0.2 to 0.5 KB (1.1 KB on the Uno); every other program is built as before, byte for byte.
+- `Mb85rsBlocks`, `Eeprom25Blocks`, `At24cBlocks` (new): an SPI FRAM, an SPI EEPROM and an I2C EEPROM or FRAM as
+  512-byte blocks for `Fat`, so files live on them. The EEPROMs' blocks are read first and only the bytes that changed
+  are written (a log line costs two page writes, not sixteen). Their shared logic is `MemoryBlocks<TMemory>` over the new
+  `IByteMemory`, which `At24c` and the cores of `Mb85rs` and `Eeprom25` implement. Checked against models of the chips
+  and in the simulated Pico (an MB85RS256, a 25LC256 and an MB85RC256V formatted, written and read back); not yet tried
+  on a real board (docs/components/external-memory.md#files-on-fram-and-eeprom). The simulators' SPI memories take a
+  file of their bytes, as the W25Q does (`--spi 0=mb85rs256@17=fram.bin`).
 
 **Chips and boards**
 

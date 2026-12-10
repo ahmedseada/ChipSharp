@@ -9,7 +9,10 @@ public enum FatType : byte
     /// <summary>Not mounted.</summary>
     None = 0,
 
-    /// <summary>A FAT12 volume (a floppy's, or a card under 2 MB): reported, never mounted.</summary>
+    /// <summary>
+    /// A FAT12 volume: fewer than 4085 clusters (a floppy's, a small memory's, as <see cref="Fat{TDevice}.Format"/> makes
+    /// one up to 2 MB), its entries 12 bits, its root directory a fixed number of entries.
+    /// </summary>
     Fat12 = 12,
 
     /// <summary>A FAT16 volume: 4085 to 65524 clusters, its root directory a fixed number of entries.</summary>
@@ -32,8 +35,9 @@ public enum FatError : byte
     NoFileSystem,
 
     /// <summary>
-    /// A volume it does not read: FAT12, exFAT, sectors of other than 512 bytes, or a boot sector whose numbers do not
-    /// add up (a damaged one).
+    /// A volume it does not read: exFAT, sectors of other than 512 bytes, or a boot sector whose numbers do not add up (a
+    /// damaged one); a device <see cref="Fat{TDevice}.Format"/> does not make one on (fewer than 4 blocks, more than about
+    /// 2 GB).
     /// </summary>
     Unsupported,
 
@@ -58,7 +62,7 @@ public enum FatError : byte
     /// <summary>No cluster is free: the volume is full.</summary>
     Full,
 
-    /// <summary>No entry is free in the directory: FAT16's root, which has a fixed number, or one of 65536 entries.</summary>
+    /// <summary>No entry is free in the directory: FAT12's or FAT16's root, which has a fixed number, or one of 65536 entries.</summary>
     DirectoryFull,
 
     /// <summary><see cref="Fat{TDevice}.Delete"/> of a directory that has entries.</summary>

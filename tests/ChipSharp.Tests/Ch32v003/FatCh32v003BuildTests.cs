@@ -9,10 +9,10 @@ namespace ChipSharp.Tests.Ch32v003;
 
 /// <summary>
 /// Fat on WCH's CH32V003 evaluation board: a program that reads and one that appends to a log built
-/// (<see cref="FatBuilds"/>), within a budget of flash over the baseline (measured: a reader 6.7 KB, a logger 9.6 KB)
+/// (<see cref="FatBuilds"/>), within a budget of flash over the baseline (measured: a reader 7.0 KB, a logger 10.0 KB)
 /// and no RAM of their own but the library's one byte, 8 with its alignment; and run in chipsim's ch32v003, each
 /// printing on USART1 what .NET prints, the 512-byte buffer on the stack of a chip with 2 KB of SRAM. A program that
-/// calls every member does not fit the chip's 16 KB (16.3 KB: 264 bytes too many), and the build says so.
+/// calls every member does not fit the chip's 16 KB (16.7 KB: 728 bytes too many), and the build says so.
 /// </summary>
 public sealed class FatCh32v003BuildTests(ITestOutputHelper output) : IDisposable
 {
