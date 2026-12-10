@@ -232,6 +232,7 @@ public sealed class EspFlashCodeTests : IDisposable
     [QemuTheory]
     [RunsLong]
     [InlineData("esp32-devkitc")]
+    [InlineData("esp32s3-devkitc")]
     public async Task A_program_too_big_for_its_SRAM_runs_its_code_and_constants_from_the_flash_in_QEMU(string target)
     {
         if (XtensaImageTools.MissingBootloaders is { } missing)
@@ -335,6 +336,8 @@ public sealed class EspFlashCodeTests : IDisposable
     [QemuTheory]
     [RunsLong]
     [InlineData("esp32-devkitc")]
+    [InlineData("esp32s3-devkitc")]
+    [InlineData("esp32s3-n16r8")]
     public async Task With_its_code_in_the_flash_timer_events_a_read_line_and_Storage_work_in_QEMU(string target)
     {
         if (XtensaImageTools.MissingBootloaders is { } missing)
@@ -381,6 +384,7 @@ public sealed class EspFlashCodeTests : IDisposable
     /// </summary>
     [XtensaEsptoolTheory]
     [InlineData("esp32", "esp32-devkitc", "40m", "4MB")]
+    [InlineData("esp32s3", "esp32s3-devkitc", "80m", "8MB")]
     public void The_real_esptools_ram_only_header_image_of_a_flash_build_is_its_ROM_direct_image(string chip, string target,
         string frequency, string size)
     {

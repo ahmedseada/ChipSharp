@@ -37,7 +37,11 @@
   // mapped by the data cache), and stops with a fatal error when it does not answer. The garbage collector's marks take
   // 1/32 of the heap
   "memory": {
-    "psram": { "origin": "0x3C000000", "size": "0x800000" }
+    "psram": { "origin": "0x3C000000", "size": "0x800000" },
+    // a program too big for the SRAM runs its code from the flash (the chip's "link.flash"): here after the PSRAM's 128
+    // pages of the MMU the two windows share, from entry 128 on (0x42800000 and 0x3c800000), 24 MB of each
+    "irom": { "origin": "0x42800020", "size": "0x17FFFE0" },
+    "drom": { "origin": "0x3C800020", "size": "0x17FFFE0" }
   },
   "link": { "heap": "psram" },
   "capabilities": { "heap": "8M" },
