@@ -16,7 +16,7 @@
        each time. See docs/contributing/releasing.md. -->
   <PropertyGroup>
     <IsPackable Condition="'$(MSBuildProjectName)' != 'ChipSharp.Cli' and '$(MSBuildProjectName)' != 'ChipSharp.Hardware' and '$(MSBuildProjectName)' != 'ChipSharp.Components'">false</IsPackable>
-    <VersionPrefix>0.2.0</VersionPrefix>
+    <VersionPrefix>0.3.0</VersionPrefix>
     <VersionSuffix Condition="'$(Version)' == '' and '$(VersionSuffix)' == ''">dev</VersionSuffix>
     <Authors>Ahmed Seada</Authors>
     <Copyright>Copyright 2026 Ahmed Seada</Copyright>
