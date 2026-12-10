@@ -128,6 +128,7 @@ tried on a real board · 🖥️ simulator only, no board planned · 🏠 the PC
     - 🧪 `esp32-devkitc` ESP32-DevKitC V4 ([ESP32](docs/targets/esp32.md)): two LX6 cores; no LED a program can switch
     - 🧪 `esp32-cam` AI-Thinker ESP32-CAM ([ESP32](docs/targets/esp32-cam.md)): a red LED on GPIO 33; the heap is its 4 MB of PSRAM; no camera or SD driver yet
     - 🧪 `esp32s3-devkitc` ESP32-S3-DevKitC-1 ([ESP32-S3](docs/targets/esp32s3.md)): two LX7 cores, the console on both USB ports
+    - 🧪 `esp32s3-n16r8` USB-C ESP32-S3 N16R8 board ([ESP32-S3](docs/targets/esp32-esp32s3.md#the-esp32-s3-n16r8-esp32s3-n16r8-16-mb-of-flash-and-the-heap-in-the-psram)): 16 MB of flash; the heap is its 8 MB of octal PSRAM
     - 🧪 `d1-mini` WEMOS D1 Mini ([ESP8266](docs/targets/esp8266.md)): a 56 KB heap; no analog input, no Wi-Fi
   - **x86-64**
     - 🏠 `host` your PC: a small Windows x64 program, checked against .NET

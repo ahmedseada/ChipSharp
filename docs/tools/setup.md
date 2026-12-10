@@ -120,7 +120,7 @@ port, or WinUSB through the device's own descriptors) has no such file.
 |---|---|---|
 | CH340 / CH340G USB-serial (USB `1a86:7523`) | A clone of the Uno or the Nano (`uno`, `nano`, `nano-old-bootloader`), the D1 Mini (`d1-mini`), the ESP32-CAM's ESP32-CAM-MB (`esp32-cam`), a DevKit V1-type ESP32 board (`esp32-devkitc`) | WCH's driver, which Windows Update installs when the board is plugged in |
 | CH9102 USB-UART (USB `1a86:55d4`) | Later ESP32-DevKitC boards (`esp32-devkitc`) | WCH's driver, from Windows Update |
-| CH343P USB-UART (USB `1a86:55d3`) | The USB-C ESP32-S3 N16R8 clones' port marked COM (`esp32s3-devkitc`) | WCH's driver, from Windows Update |
+| CH343P USB-UART (USB `1a86:55d3`) | The USB-C ESP32-S3 N16R8 boards' port marked COM (`esp32s3-n16r8`, `esp32s3-devkitc`) | WCH's driver, from Windows Update |
 | CP2102 / CP2102N USB-UART (USB `10c4:ea60`) | The ESP32-DevKitC (`esp32-devkitc`), the ESP32-S3-DevKitC's port marked UART (`esp32s3-devkitc`) | Silicon Labs' CP210x driver, from Windows Update |
 | FT232RL USB-serial (USB `0403:6001`) | An Arduino-made Nano (`nano`, `nano-old-bootloader`) | FTDI's driver, from Windows Update |
 | ST-LINK V2 (USB `0483:3748`) | `bluepill`, `blackpill-f411`, `weact-h743`, `stm8s103-board` | ST's [STSW-LINK009](https://www.st.com/en/development-tools/stsw-link009.html) driver, or WinUSB with [Zadig](https://zadig.akeo.ie) |
@@ -150,7 +150,7 @@ bytes are 859.5 MB here, and 901 MB where they are counted in millions.
 | `esp32c5-devkitc`, `esp32c5-mini` | LLVM | esptool | Nothing | 922.0 MB |
 | `ch32v003-evt` | LLVM | wlink | Nothing | 860.7 MB |
 | `host`, `host-c`, `host-vm` | LLVM | Nothing: the program runs on the PC | Nothing | 860.1 MB |
-| `esp32-devkitc`, `esp32-cam`, `esp32s3-devkitc`, `d1-mini` | Espressif's LLVM | esptool | Espressif's QEMU | 497.1 MB (569.8 MB) |
+| `esp32-devkitc`, `esp32-cam`, `esp32s3-devkitc`, `esp32s3-n16r8`, `d1-mini` | Espressif's LLVM | esptool | Espressif's QEMU | 497.1 MB (569.8 MB) |
 | `uno`, `nano`, `nano-old-bootloader`, `promicro`, `attiny85` | Zig | avrdude | Node.js | 103.0 MB (139.1 MB) |
 | `digispark` | Zig | micronucleus | Node.js | 95.9 MB (132.0 MB) |
 | `stm8s103-board` | SDCC | stm8flash | Nothing | 12.0 MB |

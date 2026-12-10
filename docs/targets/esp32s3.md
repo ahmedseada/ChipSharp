@@ -1,6 +1,6 @@
 # ESP32-S3
 
-See also: [ESP32 and ESP32-S3 (Xtensa)](esp32-esp32s3.md), what the two chips share: setting up, building and flashing, the two images, Xtensa, chipsim and the limits.
+See also: [ESP32 and ESP32-S3 (Xtensa)](esp32-esp32s3.md), what the two chips share: setting up, building and flashing, the two images, Xtensa, chipsim and the limits; and its [ESP32-S3 N16R8](esp32-esp32s3.md#the-esp32-s3-n16r8-esp32s3-n16r8-16-mb-of-flash-and-the-heap-in-the-psram) section, the USB-C boards with 16 MB of flash and the heap in 8 MB of octal PSRAM (`esp32s3-n16r8`).
 
 ## The ESP32-S3's runtime
 
@@ -49,7 +49,10 @@ collector; its peripherals are [below](#the-esp32-s3s-peripherals).
   sleep is never lost.
 - **The heap** is 256 KB, between the variables and the 16 KB stack at the top of SRAM1: 117.75 KB stay for the code,
   the constants and the variables (the largest program of the corpora needs 73 KB). A program that makes no object has
-  the heap's bytes for them too.
+  the heap's bytes for them too. On the USB-C N16R8 boards (`esp32s3-n16r8`) the heap is the module's 8 MB of octal
+  PSRAM instead, which `esp32s3_psram.c` brings up before the first object, and SRAM1 keeps 373.75 KB for the code, the
+  constants and the variables (see
+  [The ESP32-S3 N16R8](esp32-esp32s3.md#the-esp32-s3-n16r8-esp32s3-n16r8-16-mb-of-flash-and-the-heap-in-the-psram)).
 
 **The Espressif layer** (`src/ChipSharp.Runtime.Espressif`, the class `EspressifRuntime`) is what the ESP32-C5 and the
 ESP32-S3 share, written once: `espressif_runtime.c` (the start-up, the pins, SYSTIMER's count, the delays, the clock,
