@@ -12,12 +12,13 @@ namespace ChipSharp.Flasher.EasyPdkProg;
 /// easypdkprog -n PFS154 -p COM7 write Blink.hex
 /// </code>
 /// The programmer is an STM32F072 on USB, a serial port to the computer (ST's virtual COM port ids, 0483:5740, its
-/// product "Easy PDK Programmer"). easypdkprog erases the chip (the PFS154 is flash, MTP), checks it is blank, writes the
-/// program, reads it back, runs the program's calibrations and writes the fuse word when the program has one. The IC is
-/// the target's "easypdkprog.ic" (<c>-n</c>, as <c>easypdkprog list</c> names it). The port is
-/// <see cref="FlashOptions.Port"/>, else the one serial port with the programmer's USB ids, else, when no port's ids are
-/// known (macOS), easypdkprog's own search (<see cref="ProgrammerPorts.Choose"/>). easypdkprog itself is found by
-/// <see cref="FindEasyPdkProg"/>.
+/// product "Easy PDK Programmer"); any Easy PDK-compatible programmer works too, one that speaks its protocol on a serial
+/// port at 115200 baud (on an ESP32, an RP2350, ...). easypdkprog erases the chip (the PFS154 is flash, MTP), checks it is
+/// blank, writes the program, reads it back, runs the program's calibrations and writes the fuse word when the program
+/// has one. The IC is the target's "easypdkprog.ic" (<c>-n</c>, as <c>easypdkprog list</c> names it). The port is
+/// <see cref="FlashOptions.Port"/>, else the one serial port with ST's USB ids, else the one USB serial port that answers
+/// the programmer's version request, else, when no port's ids are known (macOS), easypdkprog's own search
+/// (<see cref="ProgrammerPorts.Choose"/>). easypdkprog itself is found by <see cref="FindEasyPdkProg"/>.
 /// <para>
 /// Calibration: the PFS154's internal oscillator (IHRC, 16 MHz) is trimmed by its register IHRCR (I/O 0x0b). easypdkprog
 /// trims it for the program, after writing it, when the program asks with a marker: Free-PDK's
@@ -56,20 +57,24 @@ public sealed partial class EasyPdkProgFlasher : IFlasher
 
     private readonly Func<string, string?> _environment;
     private readonly Func<IReadOnlyList<SerialPortInfo>> _ports;
+    private readonly Func<string, SerialQuestion, SerialReply> _ask;
 
     public EasyPdkProgFlasher()
-        : this(Environment.GetEnvironmentVariable, SerialPorts.List)
+        : this(Environment.GetEnvironmentVariable, SerialPorts.List, SerialQuery.Ask)
     {
     }
 
     /// <summary>
     /// For tests: reads environment variables (CHIPSHARP_EASYPDKPROG, PATH, LOCALAPPDATA, ProgramFiles) through
-    /// <paramref name="environment"/>, and lists the serial ports with <paramref name="ports"/>.
+    /// <paramref name="environment"/>, lists the serial ports with <paramref name="ports"/>, and asks a port for the
+    /// programmer's version with <paramref name="ask"/>.
     /// </summary>
-    internal EasyPdkProgFlasher(Func<string, string?> environment, Func<IReadOnlyList<SerialPortInfo>> ports)
+    internal EasyPdkProgFlasher(Func<string, string?> environment, Func<IReadOnlyList<SerialPortInfo>> ports,
+        Func<string, SerialQuestion, SerialReply> ask)
     {
         _environment = environment;
         _ports = ports;
+        _ask = ask;
     }
 
     public string Name => "easypdkprog";
@@ -117,7 +122,9 @@ public sealed partial class EasyPdkProgFlasher : IFlasher
 
         var settings = EasyPdkProgSettings.Read(target);
         var easypdkprog = FindEasyPdkProg();
-        var port = string.IsNullOrWhiteSpace(options.Port) ? ProgrammerPorts.Choose(_ports()) : options.Port.Trim();
+        var port = string.IsNullOrWhiteSpace(options.Port)
+            ? ProgrammerPorts.Choose(_ports(), _ask, progress)
+            : options.Port.Trim();
         var hex = Path.GetFullPath(imagePath);
         var arguments = Arguments(settings, port, hex);
         var where = port ?? "the Easy PDK programmer";
@@ -246,8 +253,9 @@ public sealed partial class EasyPdkProgFlasher : IFlasher
         if (Says("connecting to programmer on port"))
         {
             return $"The programmer did not answer on {port}: check that it is the Easy PDK programmer's port (without " +
-                "--port, chipsharp flash takes the one serial port with its USB ids, 0483:5740) and that nothing else " +
-                "has it open, such as a serial monitor or easypdkprog start.";
+                "--port, chipsharp flash takes the one serial port with ST's USB ids, 0483:5740, else the one USB serial " +
+                "port that answers the programmer's version request) and that nothing else has it open, such as a serial " +
+                "monitor or easypdkprog start.";
         }
 
         if (Says("Unknown IC NAME"))
@@ -348,8 +356,12 @@ public sealed record EasyPdkProgSettings(string Ic)
     }
 }
 
-/// <summary>Which of this computer's serial ports (<see cref="SerialPorts.List"/>) the Easy PDK programmer is on.</summary>
-public static class ProgrammerPorts
+/// <summary>
+/// Which of this computer's serial ports (<see cref="SerialPorts.List"/>) the Easy PDK programmer is on: Free-PDK's own,
+/// found by its USB ids, or any Easy PDK-compatible one (its protocol on a serial port, on another board), found by
+/// asking each USB serial port that could be one for its version, as easypdkprog does.
+/// </summary>
+public static partial class ProgrammerPorts
 {
     /// <summary>
     /// The programmer's USB ids: its firmware's (an STM32F072's) are ST's virtual COM port's, which other STM32 boards
@@ -357,14 +369,46 @@ public static class ProgrammerPorts
     /// </summary>
     public const int VendorId = 0x0483, ProductId = 0x5740;
 
+    /// <summary>The speed easypdkprog opens the programmer's port at (serialcom.c), which the version request is sent at.</summary>
+    public const int Baud = 115200;
+
+    /// <summary>How long a port is given to answer the version request (easypdkprog gives it 50 ms).</summary>
+    public static readonly TimeSpan AskTimeout = TimeSpan.FromMilliseconds(500);
+
     /// <summary>
-    /// The one port of <paramref name="ports"/> with the programmer's USB ids. Null when no port's ids are known (macOS
-    /// names them only): easypdkprog then tries the ports itself, asking each for its version. Otherwise an error that
-    /// lists the ports and says what to do: plug the programmer in, or name its port with --port.
+    /// The USB-to-UART bridges and the ESP32s' own USB Serial/JTAG that may carry an Easy PDK-compatible programmer, asked
+    /// with DTR and RTS off: Espressif's USB Serial/JTAG (303A:1001), Silicon Labs' CP210x (10C4:EA60), WCH's CH340
+    /// (1A86:7523) and CH9102 (1A86:55D4), FTDI's FT232R (0403:6001).
     /// </summary>
-    public static string? Choose(IReadOnlyList<SerialPortInfo> ports)
+    public static IReadOnlyList<(int Vendor, int Product)> Bridges { get; } =
+        [(0x303a, 0x1001), (0x10c4, 0xea60), (0x1a86, 0x7523), (0x1a86, 0x55d4), (0x0403, 0x6001)];
+
+    /// <summary>
+    /// The USB ids of ChipSharp's own USB console (the targets' "usb": pid.codes' test id, on the RP2040, the RP2350 and
+    /// the ATmega32U4: pico-usb, rp2350-zero-usb, promicro), asked with DTR and RTS on, as is every Raspberry Pi device
+    /// (vendor 2E8A: pico-sdk's USB console, the Debug Probe): their consoles send only while the PC has the port open.
+    /// </summary>
+    public const int ChipSharpVendorId = 0x1209, ChipSharpProductId = 0x0001, RaspberryPiVendorId = 0x2e8a;
+
+    /// <summary>Free-PDK's GETVERINFO: the command 'I' with no payload (fpdkproto.h), [command][payload length][payload].</summary>
+    internal static byte[] VersionRequest => [(byte)'I', 0];
+
+    /// <summary>The longest version easypdkprog reads (FPDKCOM_GetVersion's buffer: a 3-byte header and 128 bytes).</summary>
+    internal const int VersionLimit = 128;
+
+    /// <summary>
+    /// The port the programmer is on, of <paramref name="ports"/>: the one with its USB ids (ST's, 0483:5740); else, when
+    /// none has them, the one that answers the version request (<see cref="Ask"/>) of those that could be a programmer
+    /// (<see cref="Bridges"/>, ChipSharp's and Raspberry Pi's USB consoles), each asked with <paramref name="ask"/>; the
+    /// port taken that way, and why, is reported to <paramref name="progress"/>. Null when no port's ids are known (macOS
+    /// names them only): easypdkprog then asks every port itself. Otherwise an error that lists the ports, what each port
+    /// that was asked answered, and what to do: plug the programmer in, or name its port with --port.
+    /// </summary>
+    public static string? Choose(IReadOnlyList<SerialPortInfo> ports, Func<string, SerialQuestion, SerialReply> ask,
+        IProgress<FlashProgress>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(ports);
+        ArgumentNullException.ThrowIfNull(ask);
 
         var programmers = ports.Where(port => port.IsUsb(VendorId, ProductId)).ToList();
         if (programmers.Count == 1)
@@ -372,22 +416,152 @@ public static class ProgrammerPorts
             return programmers[0].Name;
         }
 
-        if (programmers.Count == 0 && ports.Count > 0 && ports.All(port => port.VendorId is null))
+        static string Listed(IEnumerable<SerialPortInfo> list) => string.Join(", ", list);
+        if (programmers.Count > 1)
+        {
+            throw new ChipSharpException(string.Create(CultureInfo.InvariantCulture,
+                $"{programmers.Count} serial ports have the Easy PDK programmer's USB ids (0483:5740, ST's virtual COM " +
+                $"port's, which other STM32 boards have too): {Listed(programmers)}. Say which is the programmer's with " +
+                $"--port, e.g. --port {programmers[0].Name}."));
+        }
+
+        if (ports.Count > 0 && ports.All(port => port.VendorId is null))
         {
             return null;
         }
 
-        static string Listed(IEnumerable<SerialPortInfo> list) => string.Join(", ", list);
-        throw new ChipSharpException(programmers.Count > 1
-            ? string.Create(CultureInfo.InvariantCulture,
-                $"{programmers.Count} serial ports have the Easy PDK programmer's USB ids (0483:5740, ST's virtual COM " +
-                $"port's, which other STM32 boards have too): {Listed(programmers)}. Say which is the programmer's with " +
-                $"--port, e.g. --port {programmers[0].Name}.")
-            : ports.Count == 0
-                ? "No serial port was found: plug the Easy PDK programmer in by USB, or give its port with --port (e.g. " +
-                  $"--port {SerialPorts.Example}). On Windows its port shows in Device Manager, under \"Ports (COM & LPT)\", " +
-                  "as a USB serial device."
-                : $"None of the serial ports is the Easy PDK programmer's (USB 0483:5740): {Listed(ports)}. Plug it in by " +
-                  $"USB, or give its port with --port, e.g. --port {ports[^1].Name}.");
+        var answers = new List<(SerialPortInfo Port, ProgrammerAnswer Answer)>();
+        foreach (var port in ports)
+        {
+            if (LinesOn(port) is { } linesOn)
+            {
+                answers.Add((port, Ask(port.Name, linesOn, ask)));
+            }
+        }
+
+        var found = answers.Where(answer => answer.Answer.Version is not null).ToList();
+        if (found.Count == 1)
+        {
+            progress?.Report(new FlashProgress($"{found[0].Port}: the Easy PDK programmer: no port has ST's USB ids " +
+                $"(0483:5740), and this one answered the version request with \"{found[0].Answer.Version}\"", 0));
+            return found[0].Port.Name;
+        }
+
+        if (found.Count > 1)
+        {
+            throw new ChipSharpException(string.Create(CultureInfo.InvariantCulture,
+                $"{found.Count} serial ports answered the Easy PDK programmer's version request: " +
+                $"{string.Join(", ", found.Select(answer => $"{answer.Port} (\"{answer.Answer.Version}\")"))}. Say which " +
+                $"is the programmer's with --port, e.g. --port {found[0].Port.Name}."));
+        }
+
+        const string Compatible = "Free-PDK's Easy PDK programmer is found by its USB ids (ST's, 0483:5740); any Easy " +
+            "PDK-compatible programmer works too, found by asking the USB serial ports (an ESP32's, a USB-to-UART " +
+            "bridge's, a Raspberry Pi board's, a ChipSharp board's own) for its version.";
+        var asked = answers.Count == 0
+            ? ""
+            : $" Asked for its version: {string.Join("; ", answers.Select(answer => $"{answer.Port.Name} {answer.Answer.Said}"))}.";
+        throw new ChipSharpException(ports.Count == 0
+            ? "No serial port was found: plug the Easy PDK programmer in by USB, or give its port with --port (e.g. " +
+              $"--port {SerialPorts.Example}). {Compatible} On Windows its port shows in Device Manager, under \"Ports " +
+              "(COM & LPT)\", as a USB serial device."
+            : $"None of the serial ports is an Easy PDK programmer: {Listed(ports)}.{asked} {Compatible} Plug it in by USB, " +
+              $"or give its port with --port, e.g. --port {ports[^1].Name}.");
     }
+
+    /// <summary>
+    /// How a port is asked for the programmer's version: false (DTR and RTS off) for a bridge's, true (on) for a USB
+    /// console's, null for a port that is never asked (another kind, or one whose ids are not known).
+    /// </summary>
+    internal static bool? LinesOn(SerialPortInfo port) => (port.VendorId, port.ProductId) switch
+    {
+        ({ } vendor, { } product) when Bridges.Contains((vendor, product)) => false,
+        (ChipSharpVendorId, ChipSharpProductId) or (RaspberryPiVendorId, not null) => true,
+        _ => null,
+    };
+
+    /// <summary>
+    /// Asks <paramref name="port"/> for the programmer's version (<see cref="VersionRequest"/>, at <see cref="Baud"/>,
+    /// within <see cref="AskTimeout"/>) and reads the answer as easypdkprog does (<see cref="Read"/>).
+    /// </summary>
+    internal static ProgrammerAnswer Ask(string port, bool linesOn, Func<string, SerialQuestion, SerialReply> ask)
+    {
+        var reply = ask(port, new SerialQuestion(VersionRequest, Baud, AskTimeout, IsWhole, linesOn));
+        return reply.Failed is { } failed ? new ProgrammerAnswer(null, $"did not open ({failed})") : Read(reply.Bytes);
+    }
+
+    /// <summary>
+    /// True when <paramref name="bytes"/> hold the programmer's whole answer, a frame [type][length low][length high]
+    /// [payload] (fpdkcom.c, the programmer's fpdkusb.c): its header and its payload's bytes have come, or the first byte
+    /// is no frame's type ('A', 'E', 'D'), or the length is more than easypdkprog reads.
+    /// </summary>
+    internal static bool IsWhole(IReadOnlyList<byte> bytes) =>
+        bytes.Count > 0 && (!IsFrameType(bytes[0])
+            || (bytes.Count >= 3 && (bytes.Count >= 3 + Length(bytes) || Length(bytes) > VersionLimit)));
+
+    /// <summary>
+    /// What the answer to the version request says, as easypdkprog reads it (FPDKCOM_GetVersion): the first frame must be
+    /// an ack, 'A', of at most 128 bytes, whose payload sscanf reads as
+    /// <c>"FREE-PDK EASY PROG - HW:%u.%u SW:%u.%u PROTO:%u.%u\n"</c> (a space or the newline of the format matches any
+    /// white space, or none; what follows the six numbers does not matter). The version when it is the programmer's
+    /// (any protocol: easypdkprog itself says when the firmware's is not its own); else what came instead.
+    /// </summary>
+    internal static ProgrammerAnswer Read(IReadOnlyList<byte> bytes)
+    {
+        var milliseconds = AskTimeout.TotalMilliseconds.ToString(CultureInfo.InvariantCulture);
+        if (bytes.Count == 0)
+        {
+            return new ProgrammerAnswer(null, $"did not answer within {milliseconds} ms");
+        }
+
+        if (!IsFrameType(bytes[0]))
+        {
+            return new ProgrammerAnswer(null, $"answered bytes that are no Easy PDK frame ({Hex(bytes)})");
+        }
+
+        if (bytes.Count < 3 || (Length(bytes) <= VersionLimit && bytes.Count < 3 + Length(bytes)))
+        {
+            return new ProgrammerAnswer(null, $"answered part of a frame within {milliseconds} ms ({Hex(bytes)})");
+        }
+
+        if (bytes[0] != (byte)'A')
+        {
+            return new ProgrammerAnswer(null, bytes[0] == (byte)'E'
+                ? "answered with an error frame ('E')"
+                : "sent the running chip's data ('D') instead of its version");
+        }
+
+        if (Length(bytes) > VersionLimit)
+        {
+            return new ProgrammerAnswer(null,
+                $"answered a version of {Length(bytes)} bytes, more than the {VersionLimit} easypdkprog reads");
+        }
+
+        var text = new string([.. bytes.Skip(3).Take(Length(bytes)).TakeWhile(b => b != 0).Select(b => (char)b)]);
+        return VersionText().IsMatch(text)
+            ? new ProgrammerAnswer(text.TrimEnd(), "answered as an Easy PDK programmer")
+            : new ProgrammerAnswer(null, $"answered \"{Printable(text)}\", not the Easy PDK programmer's version");
+    }
+
+    private static bool IsFrameType(byte type) => type is (byte)'A' or (byte)'E' or (byte)'D';
+
+    private static int Length(IReadOnlyList<byte> bytes) => bytes[1] | bytes[2] << 8;
+
+    private static string Hex(IReadOnlyList<byte> bytes) =>
+        string.Join(' ', bytes.Take(8).Select(b => b.ToString("x2", CultureInfo.InvariantCulture))) + (bytes.Count > 8 ? " ..." : "");
+
+    private static string Printable(string text)
+    {
+        var printable = new string([.. text.Select(c => c is >= ' ' and <= '~' ? c : ' ')]).Trim();
+        return printable.Length > 60 ? printable[..60] + "..." : printable;
+    }
+
+    [GeneratedRegex(@"^FREE-PDK\s*EASY\s*PROG\s*-\s*HW:\s*\d+\.\s*\d+\s*SW:\s*\d+\.\s*\d+\s*PROTO:\s*\d+\.\s*\d+")]
+    private static partial Regex VersionText();
 }
+
+/// <summary>
+/// What a port answered the Easy PDK programmer's version request: <paramref name="Version"/> when it is a programmer
+/// ("FREE-PDK EASY PROG - HW:1.2 SW:1.3 PROTO:1.3"), else null; <paramref name="Said"/> says what came, for messages.
+/// </summary>
+public sealed record ProgrammerAnswer(string? Version, string Said);

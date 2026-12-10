@@ -64,7 +64,8 @@ what their circuits would give them: the traffic lights with the button pressed,
 DS1307, the servo with a knob turned; and their Wokwi circuits are checked, wire by wire.
 `chipsharp flash` runs no real tool in the tests: avrdude, easypdkprog, stm8flash, esptool, wlink and minichlink are
 batch files that keep the command line they were given and print what the real ones print (their failures included),
-the serial ports, ST-LINKs and WCH-LinkEs are records as the registry would give them, and the Pico's drive a folder.
+the serial ports, ST-LINKs and WCH-LinkEs are records as the registry would give them, the answers to the Easy PDK
+programmer's version request are bytes a stand-in gives (no port is opened), and the Pico's drive a folder.
 The SDCC chips' tests build hand-written C and assembly for the PFS154 and the STM8S103 with SDCC (skipped without it)
 and compare the `.hex` and the memory report with SDCC's own map; the PFS154's runtime tests build C# for it and run it
 in `chipsim` (a blink, a button, the timer event, PWM, the clock). The hardware contract's tests keep its header, its

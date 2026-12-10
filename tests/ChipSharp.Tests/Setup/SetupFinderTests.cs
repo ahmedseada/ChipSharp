@@ -102,7 +102,7 @@ public sealed class SetupFinderTests : IDisposable
             new Stm8FlashFlasher(Environment, () => []).FindStm8Flash());
         var ownEasyPdkProg = Path.Combine(EasyPdkProgFlasher.ToolsFolder, "easypdkprog" + Exe);
         Assert.Equal(OperatingSystem.IsWindows() && File.Exists(ownEasyPdkProg) ? ownEasyPdkProg : easypdkprog,
-            new EasyPdkProgFlasher(Environment, () => []).FindEasyPdkProg());
+            new EasyPdkProgFlasher(Environment, () => [], (port, _) => throw new InvalidOperationException($"{port} was asked.")).FindEasyPdkProg());
     }
 
     [Fact]
