@@ -260,6 +260,7 @@
     { "paths": ["examples/blackpill-*/**"], "tests": ["BlackPillExampleTests", "BlackPillRenodeTests"] },
     { "paths": ["examples/rp2350zero-usb-serial/**"], "tests": ["Rp2350ExampleTests", "Rp2350UsbConsoleTests", "Rp2350UsbSimulatorTests"] },
     { "paths": ["examples/rp2350zero-*/**"], "tests": ["Rp2350ExampleTests", "Rp2350SimulatorTests"] },
+    { "paths": ["examples/h743-external-flash/**"], "tests": ["H743ExampleTests", "H743ExternalFlashRenodeTests"] },
     { "paths": ["examples/h743-*/**"], "tests": ["H743ExampleTests", "H743RenodeTests"] },
     { "paths": ["examples/d1mini-*/**"], "tests": ["Esp8266ExampleTests"] },
     { "paths": ["examples/nrf52840-*/**"], "tests": ["Nrf52840ExampleTests", "Nrf52840RenodeTests"] },

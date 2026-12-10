@@ -329,6 +329,19 @@ public static class HardwareContract
         Wait("Storage", "storage", "StorageErase", $"{ChipRuntime}.StorageErase", I32, ("offset", I32), ("length", I32))
             with { Interpreter = false },
 
+        // ChipSharp.Hardware.ExternalFlash (ChipSharp.Library's ChipRuntime.ExternalFlash...): the board's flash chip,
+        // mapped into memory; every function may wait (the first call brings the flash up); the native code's only
+        Wait("External flash", "externalFlash", "ExternalFlashSize", $"{ChipRuntime}.ExternalFlashSize", I32)
+            with { Interpreter = false },
+        Wait("External flash", "externalFlash", "ExternalFlashAddress", $"{ChipRuntime}.ExternalFlashAddress", U32)
+            with { Interpreter = false },
+        Wait("External flash", "externalFlash", "ExternalFlashRead", $"{ChipRuntime}.ExternalFlashRead", I32,
+            ("offset", I32), ("data", HardwareType.WritableBytes), ("count", I32)) with { Interpreter = false },
+        Wait("External flash", "externalFlash", "ExternalFlashWrite", $"{ChipRuntime}.ExternalFlashWrite", I32,
+            ("offset", I32), ("data", HardwareType.Bytes), ("count", I32)) with { Interpreter = false },
+        Wait("External flash", "externalFlash", "ExternalFlashErase", $"{ChipRuntime}.ExternalFlashErase", I32,
+            ("offset", I32), ("length", I32)) with { Interpreter = false },
+
         // the failure output and the stops, which the architecture's failures and start-up call
         new("chipsharp_failure_write", Void, [new("text", HardwareType.Text), new("count", HardwareType.Count)],
             "Failure output and the stops", null, null, HardwareFunctionKind.Hook, false, false),

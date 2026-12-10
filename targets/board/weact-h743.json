@@ -8,7 +8,8 @@
   //   - a 0.96-inch LCD, an ST7735 of 80x160 (IPS, BGR, inverted: Tft's TftPanel.St7735MiniPlugin), on SPI4: SCK PE12,
   //     MOSI PE14, CS PE11, D/C PE13; no reset pin of its own (the chip's reset resets it); its backlight on PE10 through
   //     a P-MOSFET, lit while PE10 is low (TIM1_CH2N for WeAct's dimming)
-  //   - a W25Q64 (8 MB) on QUADSPI (CLK PB2, NCS PB6, IO0-IO3 PD11, PD12, PE2, PD13): ChipSharp has no QUADSPI driver yet
+  //   - a W25Q64 (8 MB) on QUADSPI bank 1 (CLK PB2, NCS PB6, IO0-IO3 PD11, PD12, PE2, PD13): ChipSharp.Hardware's
+  //     ExternalFlash, mapped at 0x90000000 ("externalFlash" below)
   //   - a second W25Q64 on SPI1: SCK PB3, MISO PB4, MOSI PD7, /CS PD6 (a plain pin, through solder bridge SB3): W25q,
   //     and Fat through W25qBlocks, as it is
   // The console is USART1 (PA9 TX, PA10 RX: also the ROM bootloader's UART) through a USB-UART adapter.
@@ -23,6 +24,12 @@
   "pins": {
     "LED": 67,   // PE3: lit while high
     "KEY": 45    // PC13 (K1): high while pressed
+  },
+  "capabilities": {
+    // ChipSharp.Hardware.ExternalFlash: the W25Q64 on QUADSPI (schematic V1.2, its "QSPI" part; WeAct's example
+    // SDK/HAL/STM32H743/06-SPIFlash_Test drives it on these pins), brought up by stm32h743_external_flash.c on a
+    // program's first call; its pins are then the flash's alone (no I2C bus 0, whose SCL is PB6; no PWM on PD12, PD13)
+    "externalFlash": true
   },
   "pinFunctions": {
     // the chip's plain pins ("pinFunctions" of stm32h743vi.json: not PA13, PA14, PH0, PH1) but PC14 and PC15, the

@@ -296,6 +296,11 @@ internal sealed record RenodeMachine(
     /// steps DHR12R1 and DHR12R2 (or DHR12RD) hold, as the DAC moves them over without a trigger, at once here; the
     /// other holding registers (left-aligned, 8-bit), the triggers, waves, DMA and the calibration are not modelled.
     /// The run watches its outputs (<see cref="Dac"/>)</item>
+    /// <item>the board's W25Q64 on QUADSPI (the platform has the H7's QUADSPI model, nothing behind it): Renode's
+    /// GenericSpiFlash with the W25Q64's JEDEC ID (EFh 40h 17h, 8 MB), its memory at 0x90000000, where the QUADSPI's
+    /// memory-mapped mode reads (the model maps no memory itself: its flash's memory is the window). It runs the
+    /// commands ExternalFlash sends in indirect mode (06h, 05h, 9Fh, 02h, 20h, D8h); it has no second status register
+    /// (35h and 31h fail to decode and read 0), so the runtime finds QE clear and maps the flash with one-line reads</item>
     /// </list>
     /// The pins are the Stm32Gpio model's, on ports A-E (pins 0-79); SPI4's bytes (the LCD's bus) and SPI1's are watched;
     /// ADC1's inputs take the voltages a run gives them (its SetVoltage, in microvolts, by channel). DBGMCU_IDC reads 0
@@ -357,6 +362,15 @@ internal sealed record RenodeMachine(
         else:
             request.Value = regs.get(request.Offset, 0)
         '''
+
+        qspiFlashMemory: Memory.MappedMemory @ sysbus 0x90000000
+            size: 0x800000
+
+        qspiFlash: SPI.GenericSpiFlash @ qspi
+            underlyingMemory: qspiFlashMemory
+            manufacturerId: 0xEF
+            memoryType: 0x40
+            capacityCode: 0x17
         """,
         "Stm32Gpio",
         [

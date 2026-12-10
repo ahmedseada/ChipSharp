@@ -519,6 +519,33 @@ chipsharp_i32 ChipSharp_Runtime_StorageWrite(chipsharp_i32 offset, const chipsha
 // reads 0xFF; 0 otherwise.
 chipsharp_i32 ChipSharp_Runtime_StorageErase(chipsharp_i32 offset, chipsharp_i32 length);
 
+// ---- External flash: ChipSharp.Hardware.ExternalFlash (externalFlash) -----------------------------------------------
+//
+// The board's own flash chip beside the microcontroller, mapped into the address map (the WeAct MiniSTM32H743's W25Q64 on
+// QUADSPI, at 0x90000000). Offsets count from its start; it erases in 4096-byte sectors and writes any byte that reads
+// 0xFF. ChipSharp.Library checks every argument first (the range inside the flash, an erase's offset and length in whole
+// sectors, a count above 0), so these only do the work. The first call of any of them brings the flash up (its pins,
+// the controller, its ID), and between calls the flash reads at its address like memory. Only a program that uses
+// ExternalFlash has them: its build adds the chip's file (IExternalFlashRuntime), and a program without them is built as
+// before. All of them may wait (the first brings the flash up; Write and Erase wait for it), so a handler never calls them.
+
+// ExternalFlash.Size: the flash's bytes, as its ID says; 0 when no flash answers.
+chipsharp_i32 ChipSharp_Runtime_ExternalFlashSize(void);
+
+// ExternalFlash.Address: where the flash reads like memory between calls; 0 when no flash answers.
+chipsharp_u32 ChipSharp_Runtime_ExternalFlashAddress(void);
+
+// ExternalFlash.Read: count bytes of the flash from offset into data on. 1; 0 when no flash answers.
+chipsharp_i32 ChipSharp_Runtime_ExternalFlashRead(chipsharp_i32 offset, chipsharp_u8 *data, chipsharp_i32 count);
+
+// ExternalFlash.Write: count bytes from data on into the flash at offset, then read back. Every byte there must read 0xFF
+// first: when one does not, it writes nothing and gives 0. 1 when every byte reads back as written; 0 otherwise.
+chipsharp_i32 ChipSharp_Runtime_ExternalFlashWrite(chipsharp_i32 offset, const chipsharp_u8 *data, chipsharp_i32 count);
+
+// ExternalFlash.Erase: length bytes from offset to 0xFF, whole 4096-byte sectors, then read back. 1 when every byte reads
+// 0xFF; 0 otherwise.
+chipsharp_i32 ChipSharp_Runtime_ExternalFlashErase(chipsharp_i32 offset, chipsharp_i32 length);
+
 // ---- Failure output and the stops (chip) ----------------------------------------------------------------------------
 //
 // A program that does what .NET throws an exception for says so (the architecture's failures file has .NET's

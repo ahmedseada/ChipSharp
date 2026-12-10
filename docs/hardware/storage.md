@@ -165,7 +165,8 @@ the area when you switch a board from one to the other.
 
 ## Settings and StorageBlocks
 
-`ChipSharp.Components` builds two things on the area.
+`ChipSharp.Components` builds two things on the area. Their cores (`SettingsCore`, `StorageBlocksCore`) work on the
+board's external flash the same way, through `ExternalFlashArea` ([External flash](external-flash.md)).
 
 **`Settings`** keeps values under numbers (keys) of the program's choice:
 

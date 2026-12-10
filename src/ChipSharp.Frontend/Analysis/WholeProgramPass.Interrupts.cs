@@ -130,6 +130,8 @@ public static partial class WholeProgramPass
 
             foreach (var instruction in method.Body?.Instructions ?? [])
             {
+                // ExternalFlash's Read, Write and Erase call its Size too (the library's range check): one problem a place
+                var flashInHandler = false;
                 foreach (var external in RuntimeCalls(instruction))
                 {
                     if (Interrupts.Starters.TryGetValue(external.DisplayName, out var started) && !handled.Contains(started))
@@ -139,6 +141,17 @@ public static partial class WholeProgramPass
 
                     if (inHandlers.Contains(method) && Interrupts.Waits.Contains(external.DisplayName))
                     {
+                        if (external.DisplayName.StartsWith("ChipSharp.Runtime.ExternalFlash", StringComparison.Ordinal))
+                        {
+                            if (!flashInHandler)
+                            {
+                                problems.Add(Problem.At(method, instruction, Unsupported.ExternalFlashInHandler));
+                                flashInHandler = true;
+                            }
+
+                            continue;
+                        }
+
                         problems.Add(Problem.At(method, instruction, external.DisplayName == Interrupts.PulseIn
                             ? Unsupported.PulseInInHandler
                             : external.DisplayName.StartsWith("ChipSharp.Runtime.Storage", StringComparison.Ordinal)

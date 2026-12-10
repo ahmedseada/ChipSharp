@@ -182,6 +182,25 @@
   (the struct stays 4 bytes). Checked on .NET and on the simulated Pico; not yet tried on a real board
   (docs/components/i2c-sensors.md).
 
+**ChipSharp.Hardware**
+
+- `ExternalFlash` (new): the board's own flash chip, which the chip maps into memory: on the WeAct MiniSTM32H743
+  (`weact-h743`) the 8 MB W25Q64 on the STM32H743's QUADSPI, at 0x90000000. `Size` (from the flash's ID; 0 when none
+  answers), `EraseSize` (4096), `WriteSize` (1), `Address`, `Read`, `Write`, `Erase`, with `Storage`'s rules. Between
+  calls the flash reads at `Address` like memory, `Registers.Read` too; writes and erases run in indirect mode with
+  interrupts on, and the mapped mode comes back after each. The first call brings the flash up (its pins, ST's
+  sequence for erratum ES0392 2.7.4, the flash out of QPI and continuous read mode, its ID, QE set for quad reads),
+  and every call stops the program when a pin of the flash was put to another use (I2C bus 0's SCL is PB6). Code can
+  run from the window, but ChipSharp puts none there. `chipsharp check` refuses it on every other target and in an
+  interrupt handler. A board says it has one with `"externalFlash": true`. Native code only. Every program that does
+  not use it is built as before, byte for byte. Checked in Renode's STM32H743 with a W25Q64 model behind its QUADSPI;
+  not yet tried on a real board (docs/hardware/external-flash.md; the example `h743-external-flash`).
+
+**ChipSharp.Components**
+
+- `ExternalFlashArea` (new): `ExternalFlash` as an `IStorageArea`, so `StorageBlocksCore` puts a FAT volume there and
+  `SettingsCore` keeps values at its end. Checked in Renode (a FAT12 volume, a file and a setting in the W25Q64).
+
 ## 0.2.0 (2026-12-06)
 
 **The chipsharp command**

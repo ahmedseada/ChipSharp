@@ -30,7 +30,7 @@ namespace ChipSharp.Runtime.Stm32h743;
 /// targets/chip/stm32h743vi.json says what the chip is and why the start-up is as it is; docs/targets/h743.md has the
 /// rest, and docs/targets/bluepill.md the ARMv7-M base's design.
 /// </summary>
-public sealed class Stm32h743Runtime : IArchRuntime, IStorageRuntime
+public sealed class Stm32h743Runtime : IArchRuntime, IStorageRuntime, IExternalFlashRuntime
 {
     /// <summary>The chip's registers (ChipSharp.Chips, from ST's SVD and chips/stm32h743vi.json).</summary>
     public const string RegistersFileName = "stm32h743vi_registers.h";
@@ -88,6 +88,20 @@ public sealed class Stm32h743Runtime : IArchRuntime, IStorageRuntime
     {
         ArgumentNullException.ThrowIfNull(target);
         return new RuntimeSources([Source(StorageFileName)]);
+    }
+
+    /// <summary>
+    /// The C file of the board's external flash (ChipSharp.Hardware.ExternalFlash): QUADSPI bank 1 on PB2, PB6, PD11-PD13
+    /// and PE2, the flash mapped at 0x90000000, written and erased in indirect mode; only a program that uses
+    /// ExternalFlash has it.
+    /// </summary>
+    public const string ExternalFlashFileName = "stm32h743_external_flash.c";
+
+    /// <summary>The external flash's file (<see cref="IExternalFlashRuntime"/>), for a program that uses ExternalFlash.</summary>
+    public RuntimeSources ExternalFlash(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return new RuntimeSources([Source(ExternalFlashFileName)]);
     }
 
     /// <summary>
