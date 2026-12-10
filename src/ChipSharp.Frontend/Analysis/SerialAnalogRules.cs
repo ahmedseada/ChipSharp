@@ -10,6 +10,8 @@ namespace ChipSharp.Frontend.Analysis;
 /// <list type="bullet">
 /// <item>the capability "pullDown" (true when the chip has pull-down resistors): Pin.Input(pin, Pull.Down) is a problem on a chip without;</item>
 /// <item>the capability "pulseIn" (true when the chip's runtime times pulses): Pin.PulseIn is a problem on a target without (the PFS154's, the PC);</item>
+/// <item>the capability "pulseCounter" (how many pins count edges in hardware at once): PulseCounter is a problem on a
+/// target without, and a constant pin "pinFunctions.pulseCounter" does not list (Gate's output: "pin"'s);</item>
 /// <item>the capabilities "uart" (how many serial ports), "adc" (how many analog inputs), "pwm" (how many PWM
 /// outputs) and "consoleInput" (true when the console reads too): a call of a class the target has none of is a
 /// problem, and so is Console.ReadLine, which makes a string, on a target without a heap; Adc.Temperature on a chip
@@ -35,6 +37,7 @@ internal static class SerialAnalogRules
     private const string Uart = "ChipSharp.Hardware.Uart";
     private const string Adc = "ChipSharp.Hardware.Adc";
     private const string Pwm = "ChipSharp.Hardware.Pwm";
+    private const string PulseCounter = "ChipSharp.Hardware.PulseCounter";
     private const string PinType = "ChipSharp.Hardware.Pin";
     private const int PullDown = 2; // ChipSharp.Hardware.Pull.Down
 
@@ -271,6 +274,12 @@ internal static class SerialAnalogRules
                     : PinProblem(target, "pwm", constant(0), "a PWM output")
                         ?? (callee.Name == "Output" && callee.ParameterTypes.Count == 2
                             ? FrequencyProblem(target, constant(1)) : null);
+
+            case PulseCounter:
+                return Count(target, "pulseCounter") == 0 ? Unsupported.NoPulseCounter(target.Name)
+                    : PinProblem(target, "pulseCounter", constant(0), "a pulse counter's input")
+                        ?? (callee.Name == "Gate" && callee.ParameterTypes.Count == 4
+                            ? PinProblem(target, "pin", constant(1), "a pin a program uses") : null);
 
             case PinType when callee.Name == "PulseIn" && callee.ParameterTypes.Count == 3:
                 return !target.HasCapability("pulseIn") ? Unsupported.NoPulseIn(target.Name)

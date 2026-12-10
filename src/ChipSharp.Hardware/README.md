@@ -48,6 +48,7 @@ boards, Espressif's LLVM); `chipsharp flash` runs the board's flasher (avrdude, 
 | `I2c`, `Spi` | The buses | [I2C](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/i2c.md), [SPI](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/spi.md) |
 | `Adc`, `Pwm` | Analog inputs and PWM outputs | [ADC](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/adc.md), [PWM](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/pwm.md) |
 | `Bitstream` | Pins the chip times itself, for WS2812 LEDs (the RP2040's and the RP2350's PIO) | [Bit streams](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/bitstream.md) |
+| `PulseCounter` | A pin's edges counted in hardware, a frequency measured, a pin held high for an exact number of periods | [Pulse counters](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/pulse-counter.md) |
 | `Registers` | A chip's registers, read and written directly | [Hardware](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/index.md) |
 
 Drivers for parts (LCDs, sensors, motors, ...) are in

@@ -53,6 +53,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [Analog inputs (ADC)](hardware/adc.md)
 - [PWM outputs](hardware/pwm.md)
 - [Bit streams](hardware/bitstream.md): pins the chip times itself, for WS2812 LEDs (the RP2040's and the RP2350's PIO)
+- [Pulse counters](hardware/pulse-counter.md): a pin's edges counted in hardware, a frequency measured, a pin held high for an exact number of periods
 - [I2C](hardware/i2c.md)
 - [SPI](hardware/spi.md)
 - [Wi-Fi](hardware/wifi.md)
