@@ -608,16 +608,28 @@ void chipsharp_console_write(const char *bytes, unsigned int count)
     write_bytes(bytes, count);
 }
 
-// The same output for the runtime's other files (rp2040_failures.c).
+// The same output for the runtime's other files (rp2040_failures.c); nowhere in a program that owns the console's port
+// (ChipSharp.Hardware.ConsolePort, rp2040_uart.c: its build has chipsharp_console_port.h).
 void chipsharp_uart0_write(const char *bytes, unsigned int count)
 {
+#if __has_include("chipsharp_console_port.h")
+    (void)bytes;
+    (void)count;
+#else
     write_bytes(bytes, count);
+#endif
 }
 
-// The hardware contract's failure output: UART0, where rp2040_failures.c's messages go.
+// The hardware contract's failure output: UART0, where rp2040_failures.c's messages go; nowhere in a program that owns
+// the console's port, as above.
 void chipsharp_failure_write(const char *text, unsigned int count)
 {
+#if __has_include("chipsharp_console_port.h")
+    (void)text;
+    (void)count;
+#else
     write_bytes(text, count);
+#endif
 }
 #else
 // The console is the USB port (rp2040_usb.c, which has the three functions above); UART0's output stays for a firmware

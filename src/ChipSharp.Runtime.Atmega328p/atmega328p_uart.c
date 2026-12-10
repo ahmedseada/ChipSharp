@@ -116,8 +116,14 @@ static void write_flash(flash_char *text)
 }
 
 // "Unhandled exception. " and text, with number in place of its {0}, as .NET's exception would say it; then the stop.
+// The stop alone in a program that owns the console's port (ChipSharp.Hardware.ConsolePort, the end of this file: its
+// build has chipsharp_console_port.h).
 __attribute__((noreturn)) static void fail(flash_char *text, i32 number)
 {
+#if __has_include("chipsharp_console_port.h")
+    (void)text;
+    (void)number;
+#else
     write_flash(FLASH("Unhandled exception. "));
     for (char c = *text; c != 0; c = *++text)
     {
@@ -159,6 +165,7 @@ __attribute__((noreturn)) static void fail(flash_char *text, i32 number)
 
     write_char('\r');
     write_char('\n');
+#endif
     chipsharp_halt_failure();
 }
 
@@ -433,3 +440,100 @@ i32 ChipSharp_Runtime_ConsoleRead(void)
 
     return (i32)value;
 }
+
+// ---- The console's port as raw bytes (ChipSharp.Hardware.ConsolePort) -----------------------------------------------
+//
+// Only the build of a program that uses it has this part (the build has chipsharp_console_port.h,
+// ChipSharp.Abstractions' ConsolePortRuntime): every other program is compiled without it, to the byte. The port is
+// USART0 (D1 TX, D0 RX, the Uno's and the Nano's USB-to-serial chip), which is Uart's port 0 too (above): Open opens it
+// as Uart.Open(0, 1, 0, 115200) does, and the bytes go through port 0's functions, so the two are one port (a later
+// Uart.Open(0, 1, 0, baud) changes its speed). The bytes that arrive wait in port 0's buffer (64 bytes, filled by its
+// receive interrupt); those that come while it is full are lost: no flow control. A program that calls these owns the
+// port: its build has chipsharp_console_port.h, and the runtime's failure messages (atmega328p_runtime.c's
+// chipsharp_failure_write, atmega328p_failures.c's and this file's own) are not written then: the program stops without
+// a word.
+//
+//   ChipSharp_Runtime_ConsolePortOpen       USART0 at 115200 baud, 8N1, receiving into port 0's buffer
+//   ChipSharp_Runtime_ConsolePortWrite      each byte, once USART0 has room (the bytes may be in flash: an address
+//                                           with bit 15 set, the program's constants)
+//   ChipSharp_Runtime_ConsolePortRead       what the buffer holds, at most count bytes; never waits
+//   ChipSharp_Runtime_ConsolePortAvailable  how many bytes wait there
+//   ChipSharp_Runtime_ConsolePortFlush      waits until TXC0 says the last byte's stop bit has gone
+//   ChipSharp_Runtime_ConsolePortConnected  1: a UART cannot tell whether a PC is at the other end
+//
+// Not silenced, and not the runtime's: the reset. The Uno's and the Nano's USB-to-serial chip resets the ATmega328P
+// through a capacitor on DTR, so a PC that opens the port (raising DTR) restarts the program, and the bootloader runs
+// for a moment first.
+
+#if __has_include("chipsharp_console_port.h")
+#define UCSR0A_TXC0 0x40u
+
+static u8 console_port_opened;
+static u8 console_port_wrote; // a byte has gone to USART0 through here: TXC0 says when the last has left
+
+static void console_port_ready(void)
+{
+    if (!console_port_opened)
+    {
+        console_port_opened = 1;
+        ChipSharp_Runtime_UartOpen(0, 1, 0, 115200);
+    }
+}
+
+void ChipSharp_Runtime_ConsolePortOpen(void)
+{
+    console_port_ready();
+}
+
+void ChipSharp_Runtime_ConsolePortWrite(const chipsharp_u8 *data, chipsharp_i32 count)
+{
+    console_port_ready();
+    for (chipsharp_i32 i = 0; i < count; i++)
+    {
+        u16 bits = (u16)(data + i);
+        ChipSharp_Runtime_UartWriteByte(0, (bits & 0x8000u) != 0 ? *(const __flash u8 *)(bits & 0x7fffu) : data[i]);
+        console_port_wrote = 1;
+    }
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsolePortRead(chipsharp_u8 *data, chipsharp_i32 count)
+{
+    console_port_ready();
+    chipsharp_i32 moved = 0;
+    while (moved < count)
+    {
+        chipsharp_i32 value = ChipSharp_Runtime_UartReadByte(0);
+        if (value < 0)
+        {
+            break;
+        }
+
+        data[moved++] = (chipsharp_u8)value;
+    }
+
+    return moved;
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsolePortAvailable(void)
+{
+    console_port_ready();
+    return ChipSharp_Runtime_UartAvailable(0);
+}
+
+// TXC0 is cleared with each byte sent (atmega328p_runtime.c's send), and set once the last has gone with nothing after.
+void ChipSharp_Runtime_ConsolePortFlush(void)
+{
+    console_port_ready();
+    if (console_port_wrote)
+    {
+        while ((REG(UCSR0A) & UCSR0A_TXC0) == 0)
+        {
+        }
+    }
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsolePortConnected(void)
+{
+    return 1;
+}
+#endif

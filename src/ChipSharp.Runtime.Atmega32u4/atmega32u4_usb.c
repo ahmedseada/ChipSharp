@@ -19,6 +19,7 @@
 //   chipsharp_usb_write          the console's output: into endpoint 3 (bulk IN), while the port is open
 //   ChipSharp_Runtime_ConsoleRead Console.Read: the next char from endpoint 2 (bulk OUT), UTF-8 decoded
 //   chipsharp_usb_before_halt    the program's end: the bytes held go out, and the USB port stays on, answering the PC
+//   ChipSharp_Runtime_ConsolePort...  ChipSharp.Hardware.ConsolePort: the same endpoints as raw bytes (at the end)
 //
 // The device (its descriptors are in atmega32u4_board.h, which the runtime writes from the target: Atmega32u4Runtime's
 // UsbDescriptors): Arduino's CDC function, the same interfaces and endpoints, with an interface association (device class
@@ -921,3 +922,165 @@ void chipsharp_usb_before_halt(void)
         __asm__ volatile("sei\n\tsleep\n\tcli" ::: "memory");
     }
 }
+
+// ---- The console's port as raw bytes (ChipSharp.Hardware.ConsolePort) --------------------------------------------
+//
+// The same endpoints, for a program that owns the port (its build has chipsharp_console_port.h, and
+// atmega32u4_runtime.c's chipsharp_failure_write writes nothing then): no UTF-8, no line endings, no time limit. A write
+// waits for a bank with room for as long as the PC has the port open (DTR or RTS on), and drops its bytes only while it
+// is closed; a part-filled bank goes at the next start of frame, as the console's. A read never waits: the bytes of
+// endpoint 2's banks are moved into a buffer of PORT_RECEIVE_SIZE bytes (only while it has room: the rest stay in the
+// banks, and the PC is told to wait while both are full), so no byte is lost however long the program takes, and
+// Available counts what the buffer holds. The bytes written may be in flash (an address with bit 15 set, the program's
+// constants), as Console.Write's. The 1200-baud touch still resets the chip into its bootloader. Only the build of a
+// program that uses it has this part: every other program is compiled without it, to the byte.
+
+#if __has_include("chipsharp_console_port.h")
+
+#define UESTA0X 0xee
+#define NBUSYBK 0x03u // the banks of the selected endpoint that hold a packet
+
+#define PORT_RECEIVE_SIZE 64u // a power of two
+static u8 port_buffer[PORT_RECEIVE_SIZE];
+static u8 port_head; // bytes put in, wrapping at 256; port_head - port_tail wait
+static u8 port_tail;
+
+// Endpoint 2's bytes into the buffer while it has room, with interrupts off (they select endpoints of their own).
+static void port_take_in(void)
+{
+    if (!started || configuration == 0)
+    {
+        return;
+    }
+
+    REG(UENUM) = EP_RECEIVE;
+    while ((u8)(port_head - port_tail) < PORT_RECEIVE_SIZE && (REG(UEINTX) & RXOUTI) != 0)
+    {
+        if (REG(UEBCLX) != 0)
+        {
+            port_buffer[port_head % PORT_RECEIVE_SIZE] = REG(UEDATX);
+            port_head++;
+        }
+
+        if (REG(UEBCLX) == 0)
+        {
+            REG(UEINTX) = OUT_RELEASE; // the bank free for the PC's next packet
+        }
+    }
+}
+
+void ChipSharp_Runtime_ConsolePortOpen(void)
+{
+}
+
+void ChipSharp_Runtime_ConsolePortWrite(const chipsharp_u8 *data, chipsharp_i32 count)
+{
+    chipsharp_i32 i = 0;
+    while (i < count)
+    {
+        u8 sreg = interrupts_off();
+        if (!started || configuration == 0 || line_state == 0)
+        {
+            interrupts_back(sreg);
+            return; // the port is closed: dropped
+        }
+
+        REG(UENUM) = EP_SEND;
+        if ((REG(UEINTX) & RWAL) != 0)
+        {
+            do
+            {
+                u16 bits = (u16)(data + i);
+                REG(UEDATX) = (bits & 0x8000u) != 0 ? *(const __flash u8 *)(bits & 0x7fffu) : data[i];
+                i++;
+            } while (i < count && (REG(UEINTX) & RWAL) != 0);
+
+            if ((REG(UEINTX) & RWAL) == 0)
+            {
+                REG(UEINTX) = IN_RELEASE; // full: sent now; it owes an empty packet if nothing follows
+                send_pending = SEND_EMPTY;
+            }
+            else
+            {
+                send_pending = SEND_PART;
+            }
+
+            REG(UDIEN) |= UDIEN_SOFE;
+            send_stuck = 0;
+        }
+
+        interrupts_back(sreg);
+    }
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsolePortRead(chipsharp_u8 *data, chipsharp_i32 count)
+{
+    chipsharp_i32 moved = 0;
+    u8 sreg = interrupts_off();
+    port_take_in();
+    while (moved < count && port_head != port_tail)
+    {
+        data[moved++] = port_buffer[port_tail % PORT_RECEIVE_SIZE];
+        port_tail++;
+        port_take_in();
+    }
+
+    interrupts_back(sreg);
+    return moved;
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsolePortAvailable(void)
+{
+    u8 sreg = interrupts_off();
+    port_take_in();
+    u8 count = (u8)(port_head - port_tail);
+    interrupts_back(sreg);
+    return count;
+}
+
+// Waits while the port is open until what was written has gone: a part-filled bank sent, the empty packet a full one
+// owes sent, and no bank of endpoint 3 holding a packet the PC has not taken.
+void ChipSharp_Runtime_ConsolePortFlush(void)
+{
+    for (;;)
+    {
+        u8 sreg = interrupts_off();
+        if (!started || configuration == 0 || line_state == 0)
+        {
+            interrupts_back(sreg);
+            return;
+        }
+
+        REG(UENUM) = EP_SEND;
+        if ((send_pending & SEND_PART) != 0)
+        {
+            if (REG(UEBCLX) != 0)
+            {
+                REG(UEINTX) = IN_RELEASE; // the part-filled bank, now: a short packet, which ends the transfer
+            }
+
+            send_pending = 0;
+        }
+        else if ((send_pending & SEND_EMPTY) != 0)
+        {
+            if ((REG(UEINTX) & RWAL) != 0)
+            {
+                REG(UEINTX) = IN_RELEASE; // the empty packet that ends the transfer
+                send_pending = 0;
+            }
+        }
+        else if ((REG(UESTA0X) & NBUSYBK) == 0)
+        {
+            interrupts_back(sreg);
+            return; // the PC has taken every packet
+        }
+
+        interrupts_back(sreg);
+    }
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsolePortConnected(void)
+{
+    return started && configuration != 0 && line_state != 0;
+}
+#endif

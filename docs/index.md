@@ -50,6 +50,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [Pins](hardware/pins.md)
 - [Interrupts off, open-drain lines and pulses](hardware/interrupts-open-drain-pulses.md)
 - [Serial ports (UART)](hardware/uart.md)
+- [The console's port](hardware/console-port.md): the console's own port as raw bytes, for a binary link with a PC, with no runtime text on it
 - [Analog inputs (ADC)](hardware/adc.md)
 - [PWM outputs](hardware/pwm.md)
 - [Analog outputs (DAC)](hardware/dac.md): the ESP32's and the STM32H743's DACs

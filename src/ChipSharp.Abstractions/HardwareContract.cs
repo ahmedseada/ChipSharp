@@ -213,6 +213,21 @@ public static class HardwareContract
             "The console", "console", null, HardwareFunctionKind.Hook, true, false),
         Wait("The console's input", "consoleInput", "ConsoleRead", $"{ChipRuntime}.ConsoleRead", I32),
 
+        // ChipSharp.Hardware.ConsolePort (ChipSharp.Library's ChipRuntime.ConsolePort...): the console's port as raw
+        // bytes, on every chip with a console; Flush waits; the native code's only (see Interpreter)
+        Call("The console's port", "console", "ConsolePortOpen", $"{ChipRuntime}.ConsolePortOpen", Void)
+            with { Interpreter = false },
+        Call("The console's port", "console", "ConsolePortWrite", $"{ChipRuntime}.ConsolePortWrite", Void,
+            ("data", HardwareType.Bytes), ("count", I32)) with { Interpreter = false },
+        Call("The console's port", "console", "ConsolePortRead", $"{ChipRuntime}.ConsolePortRead", I32,
+            ("data", HardwareType.WritableBytes), ("count", I32)) with { Interpreter = false },
+        Call("The console's port", "console", "ConsolePortAvailable", $"{ChipRuntime}.ConsolePortAvailable", I32)
+            with { Interpreter = false },
+        Wait("The console's port", "console", "ConsolePortFlush", $"{ChipRuntime}.ConsolePortFlush", Void)
+            with { Interpreter = false },
+        Call("The console's port", "console", "ConsolePortConnected", $"{ChipRuntime}.ConsolePortConnected", I32)
+            with { Interpreter = false },
+
         // ChipSharp.Hardware.Uart (ChipSharp.Library's ChipRuntime.Uart...)
         Call("Serial ports", "uart", "UartOpen", $"{ChipRuntime}.UartOpen", Void, ("port", I32), ("tx", I32), ("rx", I32),
             ("baud", I32)),

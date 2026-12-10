@@ -93,6 +93,10 @@ static inline int esp_is_pin(int pin)
 // The console is on UART0 too (esp32s3_uart.c): the devkit's "UART" port, ESP-IDF's console on the S3 by default
 #define ESP_CONSOLE_UART 1
 
+// UART0's pins, Uart's port 0's too (espressif_usb_console.c's ConsolePort opens the port on them)
+#define ESP_CONSOLE_UART_TX 43
+#define ESP_CONSOLE_UART_RX 44
+
 // The S3's own: UART0's interrupt for the console, the uart event's and the Uart ports' receive interrupts
 // (esp32s3_serial.c), and the interrupt that takes nothing (a core's internal one)
 #define S3_LINE_UART0 8

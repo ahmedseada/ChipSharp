@@ -15,7 +15,8 @@
 //                                      "\r\n" like .NET's on Windows, comes from chipsharp_console.c): the bytes go into
 //                                      EP1's 64-byte IN FIFO, which WR_DONE sends as a packet when the write is over
 //                                      (and a zero-length packet after a full one, below)
-//   chipsharp_failure_write            the contract's failure output: the same place, so one terminal shows both
+//   chipsharp_failure_write            the contract's failure output: the same place, so one terminal shows both (none
+//                                      in a program that owns the port with ChipSharp.Hardware.ConsolePort)
 //   chipsharp_before_halt              what runs before the program stops: sends what the FIFO still holds
 //   ChipSharp_Runtime_ConsoleRead      Console.Read (and ReadLine, which reads with it): the next char of the host's
 //                                      input, UTF-8 decoded as .NET decodes it; sleeps until a packet comes
@@ -143,14 +144,21 @@ void chipsharp_console_write(const char *bytes, chipsharp_count count)
 #endif
 }
 
-// The hardware contract's failure output: the console, where espressif_failures.c's messages go.
+// The hardware contract's failure output: the console, where espressif_failures.c's messages go; nowhere in a program
+// that owns the console's port (ChipSharp.Hardware.ConsolePort, the end of this file: its build has
+// chipsharp_console_port.h).
 void chipsharp_failure_write(const char *text, chipsharp_count count)
 {
+#if __has_include("chipsharp_console_port.h")
+    (void)text;
+    (void)count;
+#else
 #if ESP_CONSOLE_UART
     chipsharp_esp_uart_console_write(text, count);
 #endif
 #if ESP_CONSOLE_USB
     chipsharp_esp_usb_write(text, count);
+#endif
 #endif
 }
 
@@ -360,3 +368,237 @@ chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void)
 
     return (chipsharp_i32)value;
 }
+
+// ---- The console's port as raw bytes (ChipSharp.Hardware.ConsolePort) -----------------------------------------------
+//
+// Only the build of a program that uses it has this part (the build has chipsharp_console_port.h,
+// ChipSharp.Abstractions' ConsolePortRuntime): every other program is compiled without it, to the byte. The port is
+// wherever the chip's console is: the USB Serial/JTAG port (the ESP32-S3's, C3's, C5's and C6's "USB" port), and UART0
+// too where the chip's header says ESP_CONSOLE_UART (the ESP32-S3's "UART" port; the C3's alone with "consolePort":
+// "uart0"). As the console does (above), what is written goes to both ports, and what arrives on either is read. A
+// program that calls these owns the port: its build has chipsharp_console_port.h, and this file's
+// chipsharp_failure_write writes nothing then.
+//
+//   ChipSharp_Runtime_ConsolePortOpen       UART0 opened as Uart's port 0 at 115200 baud (where the console is on
+//                                           it); the USB port is up from reset
+//   ChipSharp_Runtime_ConsolePortWrite      the bytes as they are; on USB, the transfer ended after them (below)
+//   ChipSharp_Runtime_ConsolePortRead       what has arrived, at most count bytes; never waits
+//   ChipSharp_Runtime_ConsolePortAvailable  how many bytes have arrived
+//   ChipSharp_Runtime_ConsolePortFlush      waits until the PC has taken the last packet, and UART0 has sent its
+//                                           last byte
+//   ChipSharp_Runtime_ConsolePortConnected  1 while a PC runs the USB port (its frames come); 1 on UART0 alone
+//
+// A PC at the other end. The controller says nothing of the CDC lines on the S3 and the C3 (no DTR or RTS a program can
+// read; the C5's and C6's CHIP_RST bits are documented as reset flags, not the lines), but the PC's USB sends a start
+// of frame (SOF) every millisecond to a device it runs, and SOF_INT_RAW records it. So a PC is there while SOFs come
+// (HOST_GONE microseconds at most between two): the board is plugged into a PC that has enumerated it, whether or not a
+// program on the PC has the port open. While a PC is there, a write waits for room as long as it takes (the PC's driver
+// takes each packet as its program reads); with none (on a charger, the PC asleep), the bytes are dropped at once.
+//
+// Writing to USB. EP1 takes a byte at a time while SERIAL_IN_EP_DATA_FREE is set; a full FIFO (64 bytes) goes out by
+// itself. At the end of each write what the FIFO holds goes out as a short packet (WR_DONE), or, after a full packet, a
+// zero-length one once the PC has taken it: a CDC driver keeps the bytes of a transfer from the program that reads the
+// port until a packet shorter than 64 bytes ends it (as in espressif_usb_console.c). So every write reaches the PC's
+// program, and a write of a few bytes takes a USB packet of its own: a reply goes out faster as one Write than byte by
+// byte.
+//
+// Reading from USB. A packet from the PC fills EP1's OUT FIFO (64 bytes), and the PC's next packet waits (NAK) until
+// the FIFO is empty: no byte is lost however long the program takes. Read and Available move the FIFO's bytes into a
+// buffer of RECEIVE_SIZE bytes (only while it has room: the rest stay in the FIFO), and take them from there; no
+// interrupt is used. On UART0, the bytes go into Uart's port 0 buffer (256 bytes, its interrupt's), and those that come
+// while it is full are lost (no flow control on the board's bridge).
+//
+// Not the runtime's, and not silenced: the ROM's boot messages, which every one of these chips prints at reset on UART0
+// and on the USB Serial/JTAG port unless an eFuse (and a strapping pin) says not to.
+
+#if __has_include("chipsharp_console_port.h")
+#define PORT_RECEIVE_SIZE 256u // a power of two
+#define PORT_HOST_GONE 3000u   // microseconds without a SOF: no PC
+
+#if ESP_CONSOLE_USB
+static unsigned char port_buffer[PORT_RECEIVE_SIZE];
+static unsigned int port_head; // bytes put in since start-up; port_head - port_tail wait
+static unsigned int port_tail;
+static unsigned int port_full_sent;    // the last packet sent was a full one: the transfer is not ended yet
+static unsigned int port_sof_seen;     // a SOF has come since start-up
+static unsigned long long port_sof_at; // when the last one was seen, in SYSTIMER's ticks
+
+// True while a PC runs the port: a SOF since the last look (cleared, its time kept), or one less than PORT_HOST_GONE ago.
+static int port_host_there(void)
+{
+    unsigned long long now = chipsharp_esp_ticks();
+    if ((USB_DEVICE_INT_RAW & USB_DEVICE_INT_RAW_SOF_INT_RAW_MASK) != 0)
+    {
+        USB_DEVICE_INT_CLR = USB_DEVICE_INT_CLR_SOF_INT_CLR_MASK;
+        port_sof_seen = 1;
+        port_sof_at = now;
+        return 1;
+    }
+
+    return port_sof_seen && now - port_sof_at < (unsigned long long)PORT_HOST_GONE * ESP_TICKS_PER_MICROSECOND;
+}
+
+static int port_in_free(void)
+{
+    return (USB_DEVICE_EP1_CONF & USB_DEVICE_EP1_CONF_SERIAL_IN_EP_DATA_FREE_MASK) != 0;
+}
+
+// Waits for room in the IN FIFO while a PC is there: true when there is room.
+static int port_room(void)
+{
+    while (!port_in_free())
+    {
+        if (!port_host_there())
+        {
+            return 0;
+        }
+    }
+
+    return 1;
+}
+
+static void port_write_done(void)
+{
+    USB_DEVICE_INT_CLR = USB_DEVICE_INT_CLR_SERIAL_IN_EMPTY_INT_CLR_MASK;
+    USB_DEVICE_EP1_CONF = USB_DEVICE_EP1_CONF_WR_DONE_MASK;
+}
+
+static void port_usb_write(const chipsharp_u8 *data, chipsharp_i32 count)
+{
+    unsigned int pending = 0; // bytes in the FIFO that no packet has taken yet
+    for (chipsharp_i32 i = 0; i < count; i++)
+    {
+        if (!port_room())
+        {
+            return; // no PC: the rest is dropped, and nothing is owed
+        }
+
+        USB_DEVICE_EP1 = data[i];
+        port_full_sent = 0;
+        if (++pending == PACKET_BYTES)
+        {
+            pending = 0; // the controller sends a full FIFO itself
+            port_full_sent = 1;
+        }
+    }
+
+    if (pending != 0)
+    {
+        port_write_done();
+    }
+    else if (port_full_sent && port_room())
+    {
+        port_write_done(); // the zero-length packet that ends the transfer
+        port_full_sent = 0;
+    }
+}
+
+// The OUT FIFO's bytes into the buffer, while it has room.
+static void port_take_in(void)
+{
+    while (port_head - port_tail < PORT_RECEIVE_SIZE
+        && (USB_DEVICE_EP1_CONF & USB_DEVICE_EP1_CONF_SERIAL_OUT_EP_DATA_AVAIL_MASK) != 0)
+    {
+        port_buffer[port_head % PORT_RECEIVE_SIZE] = (unsigned char)(USB_DEVICE_EP1 & 0xffu);
+        port_head++;
+    }
+}
+#endif
+
+#if ESP_CONSOLE_UART
+static unsigned char console_port_opened;
+#endif
+
+void ChipSharp_Runtime_ConsolePortOpen(void)
+{
+#if ESP_CONSOLE_UART
+    if (!console_port_opened)
+    {
+        console_port_opened = 1;
+        ChipSharp_Runtime_UartOpen(0, ESP_CONSOLE_UART_TX, ESP_CONSOLE_UART_RX, 115200);
+    }
+#endif
+}
+
+void ChipSharp_Runtime_ConsolePortWrite(const chipsharp_u8 *data, chipsharp_i32 count)
+{
+    ChipSharp_Runtime_ConsolePortOpen();
+#if ESP_CONSOLE_UART
+    chipsharp_esp_uart_console_write((const char *)data, (unsigned int)count);
+#endif
+#if ESP_CONSOLE_USB
+    port_usb_write(data, count);
+#endif
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsolePortRead(chipsharp_u8 *data, chipsharp_i32 count)
+{
+    ChipSharp_Runtime_ConsolePortOpen();
+    chipsharp_i32 moved = 0;
+#if ESP_CONSOLE_USB
+    unsigned int enabled = esp_interrupts_off();
+    port_take_in();
+    while (moved < count && port_head != port_tail)
+    {
+        data[moved++] = port_buffer[port_tail % PORT_RECEIVE_SIZE];
+        port_tail++;
+        port_take_in();
+    }
+
+    esp_interrupts_back(enabled);
+#endif
+#if ESP_CONSOLE_UART
+    while (moved < count)
+    {
+        chipsharp_i32 value = ChipSharp_Runtime_UartReadByte(0);
+        if (value < 0)
+        {
+            break;
+        }
+
+        data[moved++] = (chipsharp_u8)value;
+    }
+#endif
+    return moved;
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsolePortAvailable(void)
+{
+    ChipSharp_Runtime_ConsolePortOpen();
+    chipsharp_i32 count = 0;
+#if ESP_CONSOLE_USB
+    unsigned int enabled = esp_interrupts_off();
+    port_take_in();
+    count = (chipsharp_i32)(port_head - port_tail);
+    esp_interrupts_back(enabled);
+#endif
+#if ESP_CONSOLE_UART
+    count += ChipSharp_Runtime_UartAvailable(0);
+#endif
+    return count;
+}
+
+void ChipSharp_Runtime_ConsolePortFlush(void)
+{
+    ChipSharp_Runtime_ConsolePortOpen();
+#if ESP_CONSOLE_UART
+    chipsharp_esp_uart_console_drain();
+#endif
+#if ESP_CONSOLE_USB
+    // every write ended its transfer: the FIFO is free again once the PC has taken the last packet
+    port_room();
+#endif
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsolePortConnected(void)
+{
+#if ESP_CONSOLE_USB
+    unsigned int enabled = esp_interrupts_off();
+    int there = port_host_there();
+    esp_interrupts_back(enabled);
+    return there;
+#else
+    return 1;
+#endif
+}
+#endif

@@ -528,10 +528,17 @@ void chipsharp_console_write(const char *bytes, unsigned int count)
 }
 
 // The AVR runtime's failure messages (avr_failures.c), and the peripherals' (atmega32u4_failures.c), come here a piece
-// at a time, in RAM; then chipsharp_halt_failure stops the program, after chipsharp_before_halt.
+// at a time, in RAM; then chipsharp_halt_failure stops the program, after chipsharp_before_halt. Nowhere in a program
+// that owns the console's port (ChipSharp.Hardware.ConsolePort, atmega32u4_usb.c: its build has
+// chipsharp_console_port.h).
 void chipsharp_failure_write(const char *text, unsigned int count)
 {
+#if __has_include("chipsharp_console_port.h")
+    (void)text;
+    (void)count;
+#else
     chipsharp_usb_write(text, count, 0);
+#endif
 }
 
 // Before the program stops (it ended, or failed): what USART1 is still sending goes out, then the USB console's

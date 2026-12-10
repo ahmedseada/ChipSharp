@@ -26,6 +26,7 @@ internal sealed class QemuChipSimulator(QemuMachine machine, ChipSimulator chips
     [
         nameof(SerialConformanceTests.Console_writes_text_numbers_chars_bools_and_floats_as_dotnet_with_its_line_endings),
         nameof(SerialConformanceTests.Console_Read_waits_for_each_char_of_the_input),
+        nameof(ConsolePortConformanceTests.ConsolePort_echoes_every_byte_value_as_it_is),
     ];
 
     public QemuMachine Machine { get; } = machine;

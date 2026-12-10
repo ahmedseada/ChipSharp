@@ -644,16 +644,22 @@ void chipsharp_console_write(const char *bytes, unsigned int count)
     }
 }
 
-// The AVR runtime's failure messages (avr_failures.c), and the peripherals' (attiny85_failures.c), come here a piece
-// at a time, in RAM; then chipsharp_halt_failure stops the program. Each byte has gone out when this returns: nothing
-// is left for chipsharp_before_halt to send.
+// The AVR runtime's failure messages (avr_failures.c), and the peripherals' (attiny85_failures.c), come here a piece at
+// a time, in RAM; then chipsharp_halt_failure stops the program. Each byte has gone out when this returns: nothing is
+// left for chipsharp_before_halt to send. Nowhere in a program that owns the console's port
+// (ChipSharp.Hardware.ConsolePort, the end of this file: its build has chipsharp_console_port.h).
 void chipsharp_failure_write(const char *text, unsigned int count)
 {
+#if __has_include("chipsharp_console_port.h")
+    (void)text;
+    (void)count;
+#else
     console_start();
     for (unsigned int i = 0; i < count; i++)
     {
         console_byte((u8)text[i]);
     }
+#endif
 }
 
 // ---- The runtime's interrupts ------------------------------------------------------------------------------------
@@ -674,3 +680,56 @@ void chipsharp_interrupt(u8 source)
         hook(source);
     }
 }
+
+// ---- The console's port as raw bytes (ChipSharp.Hardware.ConsolePort) -----------------------------------------------
+//
+// Only the build of a program that uses it has this part (the build has chipsharp_console_port.h,
+// ChipSharp.Abstractions' ConsolePortRuntime): every other program is compiled without it, to the byte. The ATtiny85's
+// console only sends: a pin driven bit by bit, 8N1 (the target's "consoleTx", this file's chipsharp_console_write), and
+// there is nothing that receives. So Write sends the bytes as they are on that pin, each gone when it returns, and Read
+// finds nothing. A program that calls these owns the pin: its build has chipsharp_console_port.h, and this file's
+// chipsharp_failure_write writes nothing then.
+//
+//   ChipSharp_Runtime_ConsolePortOpen       the console's pin high (the line idle), as before the first write
+//   ChipSharp_Runtime_ConsolePortWrite      the bytes, bit by bit, as they are (in RAM or in flash: an address with bit
+//                                           15 set, the program's constants)
+//   ChipSharp_Runtime_ConsolePortRead       0: no byte ever arrives
+//   ChipSharp_Runtime_ConsolePortAvailable  0
+//   ChipSharp_Runtime_ConsolePortFlush      nothing to wait for: each byte has gone when Write returns
+//   ChipSharp_Runtime_ConsolePortConnected  1: the pin cannot tell whether anything listens
+
+#if __has_include("chipsharp_console_port.h")
+void ChipSharp_Runtime_ConsolePortOpen(void)
+{
+    chipsharp_console_write(0, 0); // the pin set up, nothing sent
+}
+
+void ChipSharp_Runtime_ConsolePortWrite(const chipsharp_u8 *data, chipsharp_i32 count)
+{
+    if (count > 0)
+    {
+        chipsharp_console_write((const char *)data, (chipsharp_count)count);
+    }
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsolePortRead(chipsharp_u8 *data, chipsharp_i32 count)
+{
+    (void)data;
+    (void)count;
+    return 0;
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsolePortAvailable(void)
+{
+    return 0;
+}
+
+void ChipSharp_Runtime_ConsolePortFlush(void)
+{
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsolePortConnected(void)
+{
+    return 1;
+}
+#endif

@@ -46,7 +46,8 @@ public sealed class HostTargetTests
         Assert.Equal(["kernel32.dll", "iphlpapi.dll"], dlls.Select(d => d.Key));
         Assert.Equal(["GetStdHandle", "WriteFile", "ExitProcess", "VirtualAlloc", "AddVectoredExceptionHandler",
                 "SetThreadStackGuarantee", "GetSystemTimePreciseAsFileTime", "GetTimeZoneInformation",
-                "QueryPerformanceCounter", "QueryPerformanceFrequency", "GetTickCount64", "Sleep", "VirtualFree"],
+                "QueryPerformanceCounter", "QueryPerformanceFrequency", "GetTickCount64", "Sleep", "VirtualFree", "GetFileType",
+                "PeekNamedPipe", "ReadFile"],
             dlls["kernel32.dll"]!.AsArray().Select(f => f!.GetValue<string>()));
         Assert.Equal(["GetAdaptersAddresses"], dlls["iphlpapi.dll"]!.AsArray().Select(f => f!.GetValue<string>()));
         Assert.True(host.HasCapability("wifi"));

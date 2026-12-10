@@ -45,6 +45,7 @@ boards, Espressif's LLVM); `chipsharp flash` runs the board's flasher (avrdude, 
 | `Timing`, `Clock` | Delays, the timer event (`EveryMilliseconds`), and the date and time (`Clock.Start`, `DateTime.Now`) | [Interrupts](https://github.com/ahmedseada/ChipSharp/blob/main/docs/language/interrupts.md), [date and time](https://github.com/ahmedseada/ChipSharp/blob/main/docs/language/date-and-time.md) |
 | `[Interrupt(Event...)]`, `Interrupts` | A method the chip runs on a timer, pin or serial event; interrupts off around shared data | [Interrupts](https://github.com/ahmedseada/ChipSharp/blob/main/docs/language/interrupts.md) |
 | `Uart` | Serial ports (the console is `Console`) | [Serial ports](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/uart.md) |
+| `ConsolePort` | The console's own port as raw bytes, for a binary link with a PC, with no runtime text on it | [The console's port](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/console-port.md) |
 | `I2c`, `Spi` | The buses | [I2C](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/i2c.md), [SPI](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/spi.md) |
 | `Adc`, `Pwm` | Analog inputs and PWM outputs | [ADC](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/adc.md), [PWM](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/pwm.md) |
 | `Dac` | Analog outputs, where the chip has a DAC (the ESP32's, the STM32H743's) | [Analog outputs](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/dac.md) |
