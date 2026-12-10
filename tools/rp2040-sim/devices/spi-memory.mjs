@@ -1,7 +1,7 @@
 // Memory chips on an SPI bus besides the W25Q flash (w25q.mjs): Microchip's 23-series serial SRAMs, the APS6404L SPI
-// PSRAM and SPI FRAMs (Fujitsu's MB85RS, Cypress's FM25), each as its datasheet describes it. Each instruction is
-// the bytes sent while its chip select is low: a read answers byte by byte, and a write (and every other
-// instruction) is carried out when chip select goes high (deselect):
+// PSRAM, SPI FRAMs (Fujitsu's MB85RS, Cypress's FM25) and 25-series EEPROMs (Microchip's 25LC), each as its datasheet
+// describes it. Each instruction is the bytes sent while its chip select is low: a read answers byte by byte, and a
+// write (and every other instruction) is carried out when chip select goes high (deselect):
 //
 //     23k640, 23k256, 23lc512, 23lc1024   SRAM, 8 KB to 128 KB (DS22100C, DS20005142C): READ 03h, WRITE 02h with a
 //                         16-bit address (24-bit on the 23LC1024), RDSR/RDMR 05h, WRSR/WRMR 01h; the mode in bits 7-6:
@@ -16,6 +16,11 @@
 //                         the address in one byte with A8 in the op-code's bit 3 (512 bytes), two (to 64 KB) or three; a
 //                         WRITE needs WEL, is stored at once, and clears WEL; BP1-BP0 protect the upper quarter, half
 //                         or all of the array
+//     25lc010, 25lc040, 25lc160, 25lc256, 25lc512, 25lc1024   EEPROM, 128 bytes to 128 KB (DS20002131D), pages of
+//                         16, 16, 16, 64, 128 and 256 bytes: the FRAM's instructions, and RDSR's WIP (bit 0); a WRITE
+//                         needs WEL, stores its bytes within the address's page (wrapping past its end), then runs for
+//                         5 ms (tWC; the datasheet's most is 5 or 6), WIP set and every instruction but RDSR ignored,
+//                         then clears WEL and WIP; a write the protection refuses leaves WEL set (the model's choice)
 //
 // What each does is printed with the bus's name before it:
 //
@@ -28,7 +33,9 @@
 //     SPI0 APS6404L read before the reset    a read or write before the power-up's reset
 //     SPI0 APS6404L 12 writes, 14 reads, chip select low 5.8 us at most   at the end of the run
 //     SPI0 MB85RS64 write 0x0100, 20 bytes    a write stored (refused: WEL clear, refused: protected)
-//     SPI0 ... instruction 9fh is not modelled
+//     SPI0 25LC256 write 0x0100, 64 bytes     a write stored (wrapped within its page; refused: protected)
+//     SPI0 25LC256 status = 08                a status register written
+//     SPI0 ... instruction 9fh is not modelled, SPI0 ... ignored: write in progress
 //
 // A device is made with the simulation's clock ({ nanos }) and report, which prints a line of the bus's. The simulator
 // hands each device each byte with the bus's mode and, where it says it, its clock in hertz.
@@ -390,11 +397,113 @@ class Fram extends Serial25 {
   }
 }
 
+// A 25-series EEPROM: a WRITE within its page, then the write cycle.
+const TWC_NS = 5e6;
+
+class Eeprom25 extends Serial25 {
+  constructor(name, size, page, clock, report) {
+    super(name, size, clock, report);
+    this.page = page;
+    this.busyUntil = 0; // when the write cycle ends (nanoseconds); 0: none runs
+  }
+
+  busy() {
+    if (this.busyUntil !== 0 && this.clock.nanos >= this.busyUntil) {
+      this.busyUntil = 0;
+      this.wel = false;
+    }
+
+    return this.busyUntil !== 0;
+  }
+
+  transfer(value) {
+    const index = this.bytes.length;
+    this.bytes.push(value & 0xff);
+    if (index === 0) {
+      return 0xff;
+    }
+
+    const instruction = this.instruction();
+    if (instruction === 0x05) {
+      const busy = this.busy(); // first: a write cycle that has ended clears WEL
+      return this.status | (this.wel ? 0x02 : 0) | (busy ? 0x01 : 0);
+    }
+
+    return instruction === 0x03 && !this.busy() ? this.read(index) : 0xff;
+  }
+
+  deselect() {
+    const sent = this.take();
+    if (sent.length === 0) {
+      return;
+    }
+
+    const instruction = this.instruction(sent);
+    if (this.busy()) {
+      if (instruction !== 0x05) {
+        this.report(`${this.name} instruction ${hex(sent[0])}h ignored: write in progress`);
+      }
+
+      return;
+    }
+
+    switch (instruction) {
+      case 0x06:
+        this.wel = sent.length === 1 || this.wel;
+        break;
+      case 0x04:
+        this.wel = sent.length === 1 ? false : this.wel;
+        break;
+      case 0x01:
+        if (sent.length === 2 && this.wel) {
+          this.status = sent[1] & 0x8c;
+          this.report(`${this.name} status = ${hex(this.status)}`);
+          this.busyUntil = this.clock.nanos + TWC_NS;
+        }
+
+        break;
+      case 0x02: {
+        if (sent.length <= this.header || !this.wel) {
+          break;
+        }
+
+        const address = addressOf(sent, this.size);
+        if (this.protects(address)) {
+          this.report(`${this.name} write ${this.where(address)} refused: protected`);
+          break;
+        }
+
+        // within the page: past its end the address wraps to the page's start
+        const start = address & ~(this.page - 1);
+        const count = sent.length - this.header;
+        for (let index = 0; index < count; index++) {
+          this.memory[start + ((address + index) & (this.page - 1))] = sent[this.header + index];
+        }
+
+        const wrapped = (address & (this.page - 1)) + count > this.page ? ' (wrapped within its page)' : '';
+        this.report(`${this.name} write ${this.where(address)}, ${count} bytes${wrapped}`);
+        this.busyUntil = this.clock.nanos + TWC_NS;
+        break;
+      }
+
+      case 0x03:
+      case 0x05:
+        break;
+      default:
+        this.report(`${this.name} instruction ${hex(sent[0])}h is not modelled`);
+    }
+  }
+}
+
 // Each device an --spi option names: what makes it, with the simulation's clock and report.
 const SRAMS = { '23k640': 8192, '23k256': 32768, '23lc512': 65536, '23lc1024': 131072 };
 const FRAMS = {
   fm25l04: 512, mb85rs16: 2048, mb85rs64: 8192, mb85rs256: 32768, mb85rs512: 65536, mb85rs1m: 131072,
   mb85rs2m: 262144, mb85rs4m: 524288,
+};
+const EEPROMS = {
+  '25lc010': [128, 16], '25lc040': [512, 16], '25lc160': [2048, 16], '25lc256': [32768, 64], '25lc512': [65536, 128],
+  '25lc1024': [131072, 256],
 };
 
 export const SPI_MEMORIES = {
@@ -403,4 +512,6 @@ export const SPI_MEMORIES = {
   aps6404: (clock, report) => new Aps6404(clock, report),
   ...Object.fromEntries(Object.entries(FRAMS).map(([name, size]) =>
     [name, (clock, report) => new Fram(name.toUpperCase(), size, clock, report)])),
+  ...Object.fromEntries(Object.entries(EEPROMS).map(([name, [size, page]]) =>
+    [name, (clock, report) => new Eeprom25(name.toUpperCase(), size, page, clock, report)])),
 };

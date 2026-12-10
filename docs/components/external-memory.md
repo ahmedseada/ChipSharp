@@ -4,6 +4,28 @@ Memory chips any board with SPI or I2C can add, for more RAM than the chip has o
 goes. Each driver is a struct in `ChipSharp.Components` with no heap, so it runs on every chip, the Uno too. The W25Q
 flash and SD cards are on [their own page](sd-card-fat.md), the AT24C I2C EEPROM [with the I2C parts](i2c-spi-parts.md#eeprom-at24c).
 
+## Which memory chip for what
+
+| Kind | Parts (driver) | Size | Writes | Wears out after | Power cut |
+|---|---|---|---|---|---|
+| SRAM | 23K256, 23LC1024 (`Sram23`) | 8 to 128 KB | at bus speed (20 MHz) | never | loses everything (the 23LCV1024 keeps it on its battery) |
+| PSRAM | APS6404L, ESP-PSRAM64H, LY68L6400 (`Aps6404`) | 8 MB | at bus speed, in short bursts | never | loses everything |
+| FRAM | MB85RS on SPI (`Mb85rs`), MB85RC on I2C (`At24c`) | 512 bytes to 2 MB | at bus speed, no wait | 10^12 writes a byte or more | keeps every byte written |
+| EEPROM | 25LC on SPI (`Eeprom25`), AT24C on I2C (`At24c`) | 128 bytes to 512 KB | a page (8 to 256 bytes) in 5 to 6 ms | about 1,000,000 writes a byte | keeps it; a page being written may be lost |
+| NOR flash | W25Q (`W25q`) | 2 to 16 MB | erase a 4 KB sector (45 ms), then program 256-byte pages | about 100,000 erases a sector | keeps it; a sector being erased or written is lost |
+
+- More RAM: SRAM for up to 128 KB, simple and fast; PSRAM for megabytes. Both forget at power off.
+- Settings, counters, calibration: EEPROM is cheap and enough when they change now and then.
+- Data that changes all the time and must survive a power cut (an odometer, a log, a state machine's state): FRAM. It
+  writes as fast as the bus and does not wear out in practice.
+- Files and big data that is mostly read: W25Q flash, with `Fat` on it, or an SD card.
+- None of them is memory-mapped: the chip is outside the processor's address space, so it is not heap and no C# object
+  or array lives there. A program keeps big buffers or tables there and copies the part it needs in and out through a
+  span on the stack. (The PSRAM an ESP32 board has on its flash's bus is different: the cache maps it, and the runtime
+  makes it the board's heap.)
+- `Fat` mounts FAT16 and FAT32 volumes only, which need about 2 MB at least, so it cannot use the FRAMs and EEPROMs (all
+  2 MB or less): there is no block-device adapter for them yet.
+
 ## SRAM (23K256, 23LC1024)
 
 `Sram23`, a struct of 12 bytes: Microchip's 23-series serial SRAM. Give its size: 8192 (23K640), 32768 (23K256, 23A256),
@@ -133,3 +155,42 @@ of the same sizes take the same addresses.
 
 Proven in the simulated Pico against a model of the MB85RC (`--i2c 0:0x50=mb85rc256`): an MB85RC256V, both halves of
 an MB85RC1MT and an MB85RC16, each page's probe answered at once. A board will be its first real run.
+
+## SPI EEPROM (25LC, AT25, M95)
+
+`Eeprom25`, a struct of 12 bytes: Microchip's 25AA and 25LC, Atmel's AT25 and ST's M95 EEPROMs. Give its size, a power
+of two from 128 to 524_288 (32768 for a 25LC256), and its page if you know it.
+
+```csharp
+Spi.Open(0, sck: 18, tx: 19, rx: 16, frequency: 4_000_000, mode: 0);
+var memory = new Eeprom25(bus: 0, cs: 17, size: 32768);         // a 25LC256: pages of 64 bytes
+if (memory.Open())
+{
+    memory.Write(0x0100, settings);                              // a page at a time, each waited for
+    memory.Read(0x0100, settings);
+}
+```
+
+| Member | What it does |
+|---|---|
+| `Open()` | WREN, the status register (WEL set, WIP clear), WRDI, the status register: false for no chip or one still busy |
+| `Read(address, data)` | READ 03h, 128 bytes a transfer, across the pages |
+| `Write(address, data)` | A page at a time: WREN, WRITE 02h, the status register every 100 us until WIP clears (20 ms at most), then the page read back |
+| `Size`, `PageSize(size)` | The size given; the smallest page any 25-series part of a size has |
+
+- Pages: a write runs to its page's end and wraps to its start, so the driver splits at the pages. They differ between
+  makers and versions of the same size (the 25LC080C's are 16 bytes, the 25LC080D's 32): without `page` the driver
+  takes the smallest any part of that size has (8 bytes up to 512, 16 for 1 and 2 KB, 32 for 4 and 8 KB, 64 for 16 and
+  32 KB, 128 for 64 KB, 256 above), which is right for all of them. The part's own page makes fewer write cycles:
+  `new Eeprom25(bus: 0, cs: 17, size: 512, page: 16)` for a 25LC040A. Pages above 128 bytes go 128 bytes a cycle.
+- Each page waits for the chip (6 ms at most on the 25LC256), so an interrupt handler cannot call `Write`. A page that
+  does not read back as written (a protected block, a worn-out byte) makes it say false.
+- Addresses: one byte up to 256 bytes, one with the address's bit 8 in the instruction on the 512-byte parts, two up to
+  64 KB, three above.
+- Wiring: VCC (2.5 to 5.5 V for the 25LC parts, so the Uno directly), GND, SCK, SI, SO, CS; WP and HOLD to VCC. SPI mode
+  0 or 3, up to 5 MHz on the 25LC080C to 25LC256 (more on some parts).
+- About a million writes a byte, kept 200 years (the 25LC256): write a byte when it has changed, not in a loop. 132 bytes
+  of stack.
+- Proven on .NET against a model of the chips (WEL and WIP, pages that wrap, the protection, the write cycle, the four
+  ways of addressing), with `chipsharp check` for the Uno, and in the simulators: a 25LC256 and a 25LC040A on the
+  Pico, a 25LC256 on the Uno (`--spi 0=25lc256@17`). A board will be its first real run.

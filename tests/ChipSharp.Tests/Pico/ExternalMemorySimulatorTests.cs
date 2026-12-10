@@ -142,6 +142,39 @@ public sealed partial class ExternalMemorySimulatorTests : IDisposable
     }
 
     [SimulatorFact]
+    public async Task Eeprom25_on_a_25LC256_and_a_25LC040A_splits_at_the_pages_and_waits_for_each()
+    {
+        var program = Build("""
+            using System;
+            using ChipSharp.Components;
+            using ChipSharp.Hardware;
+
+            Spi.Open(0, sck: 18, tx: 19, rx: 16, frequency: 4_000_000, mode: 0);
+            var big = new Eeprom25(bus: 0, cs: 17, size: 32_768);
+            var small = new Eeprom25(bus: 0, cs: 20, size: 512, page: 16);
+            Console.WriteLine($"{big.Open()} {small.Open()}");
+            """ + Fill.Replace("LENGTH", "100", StringComparison.Ordinal) + """
+            Console.WriteLine($"{big.Write(0x10F0, data)} {big.Read(0x10F0, back)} {back.SequenceEqual(data)}");
+            back.Clear();
+            Console.WriteLine($"{small.Write(0xF8, data.Slice(0, 20))} {small.Read(0xF8, back.Slice(0, 20))} {back.Slice(0, 20).SequenceEqual(data.Slice(0, 20))}");
+            """, "Eeprom25Sim");
+
+        var run = await Rp2040Simulator.RunAsync(program.Uf2, 300, "--spi", "0=25lc256@17", "--spi", "0=25lc040@20");
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        Assert.Equal("True True\r\nTrue True True\r\nTrue True True\r\n", Encoding.UTF8.GetString(run.Uart0));
+        Assert.Equal(
+            [
+                "SPI0 25LC256 write 0x10f0, 16 bytes",
+                "SPI0 25LC256 write 0x1100, 64 bytes",
+                "SPI0 25LC256 write 0x1140, 20 bytes",
+                "SPI0 25LC040 write 0x00f8, 8 bytes",
+                "SPI0 25LC040 write 0x0100, 12 bytes",
+            ],
+            After(run, "SPI0 25LC"));
+    }
+
+    [SimulatorFact]
     public async Task At24c_drives_Fujitsus_I2C_FRAMs_the_MB85RC256V_both_halves_of_the_MB85RC1MT_and_the_MB85RC16()
     {
         var program = Build("""

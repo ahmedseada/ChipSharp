@@ -36,6 +36,10 @@
   `Open`, `Read`, `Write` (no wait, no wear to speak of), `Size`. Fujitsu's I2C FRAMs (MB85RC) work with `At24c`, as the
   docs show, the MB85RC1MT as two of 64 KB. Checked against a model of the chips and in the simulated Pico and Uno; not
   yet tried on a real board.
+- `Eeprom25` (new): SPI EEPROM, Microchip's 25AA and 25LC, Atmel's AT25 and ST's M95 (128 bytes to 512 KB): `Open`,
+  `Read`, `Write` (split at the pages, each waited for and read back), `Size`, `PageSize`. Checked against a model of the
+  chips and in the simulated Pico and Uno; not yet tried on a real board. The docs page has a short "which memory chip
+  for what". Every program that does not use these is built as before, byte for byte.
 
 **Chips and boards**
 
