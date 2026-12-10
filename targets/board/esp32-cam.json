@@ -110,6 +110,9 @@
     // the PWM outputs: the headers' pins and the red LED (the LEDC reaches any pin through the GPIO matrix); on GPIO4 PWM
     // dims the flash LED
     "pwm": [0, 1, 2, 3, 4, 12, 13, 14, 15, 33],
+    // the bit streams' pins: the headers' pins and the red LED, as PWM's (an RMT channel reaches any pin through the
+    // GPIO matrix); not the camera's, the flash's or the PSRAM's
+    "bitstream": [0, 1, 2, 3, 4, 12, 13, 14, 15, 33],
     // the pulse counters' inputs: the headers' pins (the PCNT reads any pin through the GPIO matrix)
     "pulseCounter": [0, 1, 2, 3, 4, 12, 13, 14, 15]
   },

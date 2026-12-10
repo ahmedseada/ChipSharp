@@ -80,3 +80,75 @@ a pin's edges (`--pin 2=ws2812`: [Pins in the simulator](simulator.md#pins-in-th
 PIO, run by the harness in simulated time) and the RP2350-Zero (rp2350js's own PIO), five chains at once, the fifth on
 PIO1, every bit within the tables, and the examples `pico-ws2812` and `rp2350zero-rgb-led`. No logic analyser has looked
 at a chip's pin yet.
+
+## The ESP32
+
+Not yet tried on a real board. chipsim's model of the RMT is all it has run on: Espressif's QEMU has none (its
+`esp32.rmt` is an unimplemented device).
+
+**How the ESP32 makes it.** The RMT, the remote control peripheral (TRM v5.9, chapter 30), has 8 channels:
+
+- Each pin is a channel's, 0 to 7 in the order the pins open: 8 pins at once.
+- A channel's output reaches any pin that can drive through the GPIO matrix (signals 87 to 94). GPIO 34-39 cannot drive.
+- A channel counts the APB, 40 MHz in ChipSharp: a tick is 25 ns. A part longer than 819 us takes ticks of 50 ns.
+- Each bit is one word of the RMT's memory: the high for its ticks, then the low for the rest. A word of 0 after the last
+  bit ends the write. The line stays low between writes.
+- Each time is the nearest tick: the 0's high, the 1's high and the bit, each rounded on its own; the lows are what is
+  left.
+
+What it makes of a WS2812's times (a 0's high and low, a 1's high and low, in nanoseconds): all three exactly.
+
+| Asked for | ESP32, ticks of 25 ns |
+|---|---|
+| 300 / 950, 625 / 625 (`Ws2812Timing.V5`) | 300 / 950, 625 / 625 (12, 38; 25, 25 ticks) |
+| 400 / 850, 800 / 450 (`Ws2812Timing.Classic`) | 400 / 850, 800 / 450 (16, 34; 32, 18) |
+| 375 / 875, 750 / 500 (pico-sdk's) | 375 / 875, 750 / 500 (15, 35; 30, 20) |
+
+**The memory.** The RMT has 512 words, 8 blocks of 64. A write runs alone, so its channel takes every block from its
+own to the last:
+
+- the first pin opened (channel 0) has 512 words: 63 bytes at once, 21 LEDs;
+- the eighth (channel 7) has 64 words: 7 bytes, 2 LEDs.
+
+A longer write is refilled while the RMT sends it, as ESP-IDF does: one half of the memory while the RMT sends the
+other half. The RMT's threshold event says when a half is sent; `Write` polls it. There is no interrupt handler: one
+would be in every program.
+
+**Interrupts.** While halves are still to be refilled, interrupts wait. A late refill would send old bits. For WS2812
+LEDs this is about 30 us for each LED past what the memory holds (21 LEDs on the first pin). A write that fits in the
+memory makes interrupts wait for nothing. In chipsim the refills keep up with bits of about 350 ns and longer; a long
+write of shorter bits stops the program, saying how many bytes fit at once.
+
+**Mistakes** stop the program with a message, as on the RP2040:
+
+- a pin that cannot drive, or that the chip does not have: `GPIO 34 cannot be a bit stream: the ESP32's outputs are
+  GPIO 0-19, 21-23, 25-27, 32 and 33 (34-39 are inputs only).`;
+- times out of order, as on the RP2040;
+- times the RMT cannot make: `The ESP32's RMT cannot make bits of 1250 ns high for 300 or 310 ns: ...` (the 0's and the
+  1's high in the same tick);
+- a ninth pin: `GPIO 32 cannot be a bit stream: the RMT's 8 channels drive 8 other pins already.`;
+- a `Write` before `Open`, as on the RP2040;
+- a refill too late: `GPIO 18's bits of 75 ns went out faster than the CPU could write the next ones into the RMT's
+  memory: write 63 bytes at most at once with bits so short.`
+
+**Pins.** `chipsharp check` holds a constant pin to the board's list (`"pinFunctions"."bitstream"`):
+
+- the DevKitC: every pin that can drive but the module's flash, GPIO 6-11;
+- the ESP32-CAM: PWM's pins, GPIO 0-4, 12-15 and 33. Not the camera's, the flash's or the PSRAM's.
+
+**What it costs.** `Open` and `Write` are 1.8 KB of IRAM and 225 bytes of RAM (the 8 channels' table), with the
+runtime's failure output. The snippet at the top of this page is 5.9 KB of IRAM and 1.9 KB of DRAM on the DevKitC (a
+blink: 3.7 KB and 568 bytes). The example `pico-ws2812`, built for `esp32-devkitc` unchanged (GPIO 2), is 6.9 KB and
+2.2 KB. A program that does not use it is byte for byte as it was: the code is in the PWM file's object
+(`esp32_bitstream.h`, included by `esp32_pwm.c`), as the pulse counters are.
+
+**How it is tested**, not yet on a real board:
+
+- On the PC: the RMT's registers and bits against Espressif's SVD; `chipsharp check` on the DevKitC and the ESP32-CAM.
+- In chipsim, whose RMT model sends each word at its own tick and refills as the chip would (`--pin GPIO18=ws2812`):
+  a chain frame by frame; five chains at once (RGB, SK6812RGBW, the earlier WS2812B's timing, and two on `Bitstream`
+  itself); a 30-LED frame on the eighth pin and a 40-LED one on the first, each refilled as it goes; every bit within
+  the tables; the words the runtime writes for each timing; every message.
+- chipsim's time is in ticks of 62.5 ns, so its chains print the 300 ns high as 313 (`bits: 0 is 313/938 ns, 1 is
+  625/625 ns`). The RMT's own times are the table's.
+- No logic analyser has looked at an ESP32's pin yet.

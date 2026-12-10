@@ -28,7 +28,8 @@ namespace ChipSharp.Simulators.Esp32;
 /// (<see cref="EspLedc"/>), I2C0 and I2C1 (<see cref="EspI2c"/>, buses I2C0 and I2C1), SPI2 and SPI3 (<see cref="EspSpi"/>,
 /// buses SPI0 and SPI1, as ChipSharp numbers them), the SAR ADCs (<see cref="EspSarAdc"/>), the DACs
 /// (<see cref="EspDac"/>: GPIO25 and GPIO26's voltages, printed), the pulse counter (<see cref="EspPcnt"/>: its 8 units
-/// count the edges of the pins the GPIO matrix gives them), and DPORT_PERIP_CLK_EN and
+/// count the edges of the pins the GPIO matrix gives them), the RMT's transmitters (<see cref="EspRmt"/>: the bit
+/// streams' pins), and DPORT_PERIP_CLK_EN and
 /// DPORT_PERIP_RST_EN for them (TRM v5, 5.3): a peripheral whose clock bit is clear reads 0 and takes no write (the
 /// register resets to 0xF9C1E06F: UART1, UART2, SPI2 and SPI3 clocked, the LEDC and the I2C controllers not), and a
 /// write of its reset bit resets it. The other peripheral registers only keep what is written. An access of any other address is a bus error: the load/store PIF address error exception (an
@@ -76,6 +77,7 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
     private readonly EspUart? _uart2;
     private readonly EspLedc? _ledc;
     private readonly EspPcnt? _pcnt;
+    private readonly EspRmt? _rmt;
     private readonly EspI2c[] _i2c = [];
     private readonly EspSpi[] _spi = [];
     private readonly EspSarAdc? _adc;
@@ -191,6 +193,7 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
                 ClockOn = () => Clocked(PcntClock),
             };
             PinLevelChanged += (port, bit, high) => _pcnt.Edge(port.FirstGpio!.Value + bit, high);
+            _rmt = new EspRmt(this, () => _apbHertz, Fail) { Changed = _gpio.SignalChanged };
             _analog = new AnalogInputs(EspSarAdc.Pins, EspSarAdc.ReferenceVolts, 4096);
             _adc = new EspSarAdc(this, _analog, () => _registers.GetValueOrDefault(map.ApbCtrl + 0x10));
             // SENS_SAR_DAC_CTRL2 resets with the cosine generator as both DACs' source, SENS_SAR_MEAS_CTRL2 with the DACs'
@@ -271,7 +274,7 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
     // bits (dport_reg.h)
     private const int Uart0Signal = 14, Uart1Signal = 17, Uart2Signal = 198;
     private const uint Uart1Clock = 1 << 5, Uart2Clock = 1 << 23, LedcClock = 1 << 11, I2c0Clock = 1 << 7,
-        I2c1Clock = 1 << 18, Spi2Clock = 1 << 6, Spi3Clock = 1 << 16, PcntClock = 1 << 10;
+        I2c1Clock = 1 << 18, Spi2Clock = 1 << 6, Spi3Clock = 1 << 16, PcntClock = 1 << 10, RmtClock = 1 << 9;
 
     /// <summary>A pin's level, as the GPIO's ports have it.</summary>
     private bool PinLevel(int pin) => ((_gpio.Ports[pin >> 3].Levels >> (pin & 7)) & 1) != 0;
@@ -295,9 +298,10 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
 
     /// <summary>
     /// What the ESP32's peripherals do with a pin whose output they have (<see cref="EspGpio.Peripheral"/>): through the GPIO
-    /// matrix (function 2) an LEDC channel's PWM, UART1's and UART2's TX (idle high), the I2C lines (open-drain, let go),
-    /// SPI2's and SPI3's clock (at its idle level) and MOSI (low between transfers); in the IO MUX's function 1 the SPI
-    /// buses' own clock and MOSI pins (and their MISO pins, inputs). Null for any other.
+    /// matrix (function 2) an LEDC channel's PWM, an RMT channel's level (or nothing while it idles without IDLE_OUT_EN),
+    /// UART1's and UART2's TX (idle high), the I2C lines (open-drain, let go), SPI2's and SPI3's clock (at its idle level)
+    /// and MOSI (low between transfers); in the IO MUX's function 1 the SPI buses' own clock and MOSI pins (and their MISO
+    /// pins, inputs). Null for any other.
     /// </summary>
     private EspDrive? PeripheralOnPin(int pin, uint function, uint signal)
     {
@@ -307,6 +311,8 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
             {
                 >= EspLedc.FirstSignal and < EspLedc.FirstSignal + EspLedc.Channels when _ledc is not null =>
                     new EspDrive(_ledc.Level((int)signal - EspLedc.FirstSignal), _ledc.PeriodTicks((int)signal - EspLedc.FirstSignal)),
+                >= EspRmt.FirstSignal and < EspRmt.FirstSignal + EspRmt.Channels when _rmt is not null =>
+                    _rmt.Drive((int)signal - EspRmt.FirstSignal),
                 Uart1Signal or Uart2Signal => new EspDrive(true),
                 29 or 30 or 95 or 96 => new EspDrive(true, Released: true),
                 8 => new EspDrive(_spi[0].ClockIdleHigh),
@@ -356,6 +362,11 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
         if ((value & PcntClock) != 0)
         {
             _pcnt?.Reset();
+        }
+
+        if ((value & RmtClock) != 0)
+        {
+            _rmt?.Reset();
         }
 
         if ((value & I2c0Clock) != 0 && _i2c.Length > 0)
@@ -738,6 +749,11 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
             return Clocked(PcntClock) ? _pcnt.Read(address - m.Pcnt) : 0;
         }
 
+        if (_rmt is not null && InBlock(address, EspRmt.Base, 0x1000))
+        {
+            return Clocked(RmtClock) ? _rmt.Read(address - EspRmt.Base) : 0;
+        }
+
         if (_i2c.Length > 0 && InBlock(address, m.I2c0, 0x1000))
         {
             return Clocked(I2c0Clock) ? _i2c[0].Read(address - m.I2c0) : 0;
@@ -914,6 +930,16 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
             if (Clocked(PcntClock))
             {
                 _pcnt.Write(address - m.Pcnt, value);
+            }
+
+            return;
+        }
+
+        if (_rmt is not null && InBlock(address, EspRmt.Base, 0x1000))
+        {
+            if (Clocked(RmtClock))
+            {
+                _rmt.Write(address - EspRmt.Base, value);
             }
 
             return;

@@ -431,3 +431,6 @@ void ChipSharp_Runtime_PwmPulse(chipsharp_i32 pin, chipsharp_i32 microseconds)
 
 // The pulse counters (PulseCounter, on the PCNT), in this file's object: esp32_pulse_counter.h says why.
 #include "esp32_pulse_counter.h"
+
+// The bit streams (Bitstream, on the RMT), in this file's object too: esp32_bitstream.h says why.
+#include "esp32_bitstream.h"

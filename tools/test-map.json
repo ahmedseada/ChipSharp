@@ -98,6 +98,9 @@
     // the ESP32's peripherals' models (wave 2) are those of the tests that run its peripherals in chipsim too
     // the ESP8266's model (the D1 Mini's chipsim): its tests
     { "paths": ["src/ChipSharp.Simulators/Esp8266/**"], "tests": ["esp8266", "d1mini", "simulators:"] },
+    // the ESP32's RMT (the bit streams' transmitters): the bit streams' tests, and the ESP32's peripherals' in chipsim
+    { "paths": ["src/ChipSharp.Simulators/Esp32/EspRmt.cs"], "tests": ["Esp32BitstreamTests", "simulators:", "Esp32PeripheralTests",
+        "Esp32StrictPeripheralTests"] },
     { "paths": ["src/ChipSharp.Simulators/Xtensa/**", "src/ChipSharp.Simulators/Esp32/**"], "tests": ["simulators:", "esp8266", "esp32-devkitc",
         "esp32s3-devkitc", "esp32c6", "esp32c3", "espimages:", "measurements:", "Esp32PeripheralTests", "Esp32ComponentsTests", "Esp32RuntimeTests",
         "Esp32DacTests"] },
@@ -201,10 +204,11 @@
       "tests": ["stm32h743:", "h743", "ProbeRsFlasherTests", "targets:", "Flash_needs_a_board_whose_target_names_a_flasher"] },
     { "paths": ["targets/arch/xtensa.json", "targets/chip/esp32.json", "targets/chip/esp32s3.json", "targets/board/esp32-devkitc.json",
         "targets/board/esp32s3-devkitc.json"], "tests": ["xtensa", "espimages:", "qemu", "esp32-devkitc", "esp32s3-devkitc", "ESP32_and_ESP32_S3",
-        "targets:", "contract:"] },
-    // the ESP32-CAM's board (the ESP32's chip): its tests, the list of the boards with a flasher and setup's tools
+        "targets:", "contract:", "Ws2812PinProgramTests"] },
+    // the ESP32-CAM's board (the ESP32's chip): its tests, the list of the boards with a flasher and setup's tools, and
+    // the boards with a bit stream and its pins
     { "paths": ["targets/board/esp32-cam.json"], "tests": ["Esp32CamTests", "targets:", "Flash_needs_a_board_whose_target_names_a_flasher",
-        "SetupTargetToolsTests"] },
+        "SetupTargetToolsTests", "Ws2812PinProgramTests", "Esp32BitstreamTests"] },
     // the ESP32-S3 N16R8's board (the DevKitC-1's, with its 16 MB of flash and its heap in the octal PSRAM): its tests, the
     // list of the boards with a flasher
     { "paths": ["targets/board/esp32s3-n16r8.json"], "tests": ["Esp32s3N16r8Tests", "targets:",

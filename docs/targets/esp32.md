@@ -135,6 +135,9 @@ Pwm.Output(4, 50);                                                     // the LE
   10 MHz; the 16-bit counters made 32 bits by each call (call at least once every 32767 edges); `Measure` timed by
   CCOUNT; `Gate` by a second unit that counts falling edges, polled with interrupts masked, in step with an 8 MHz
   Padauk part's calibration loop in chipsim ([Pulse counters](../hardware/pulse-counter.md)).
+- **Bit streams**: `Bitstream` (and so `Ws2812Pin`'s WS2812 LEDs) on the RMT's 8 channels, a pin each, any pin that can
+  drive through the GPIO matrix; times in ticks of 25 ns. Not yet tried on a real board: chipsim's model of the RMT only
+  ([Bit streams](../hardware/bitstream.md#the-esp32)).
 
 Sizes, from `chipsharp build -t esp32-devkitc` of short programs that use one peripheral each:
 

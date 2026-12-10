@@ -92,6 +92,8 @@ pin 16 (PSRAM CS) cannot be a pin a program uses on the target 'esp32-cam'. ...
 
 - **Analog inputs**: GPIO 13 and 14 only (ADC2). ADC2's other header pins are strapping pins or the flash LED's; ADC1's
   pins are the camera's.
+- **Bit streams** (`Bitstream`, `Ws2812Pin`): PWM's pins, GPIO 0-4, 12-15 and 33; `chipsharp check` refuses the
+  camera's, the flash's and the PSRAM's (see [Bit streams](../hardware/bitstream.md#the-esp32)).
 - **Analog outputs**: none. The ESP32's DACs are on GPIO 25 and 26, the camera's VSYNC and SIOD: `chipsharp check`
   refuses `Dac` on them (see [Analog outputs](../hardware/dac.md)).
 - **Serial ports, I2C and SPI**: UART1 and UART2, both I2C buses and both SPI buses on the headers' pins (0-4, 12-15),

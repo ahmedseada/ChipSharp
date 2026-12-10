@@ -62,6 +62,8 @@
     // and 15: a voltage on them at reset can pick another boot mode or the flash's 1.8 V) nor 37 and 38 (above)
     "adc": [36, 39, 32, 33, 34, 35, 4, 13, 14, 27, 25, 26],
     "pwm": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33],
+    // the bit streams' pins: the outputs above (an RMT channel reaches any pin that can drive through the GPIO matrix)
+    "bitstream": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33],
     // the pulse counters' inputs: the inputs above (the PCNT reads any pin through the GPIO matrix)
     "pulseCounter": [0, 1, 2, 3, 4, 5, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 25, 26, 27, 32, 33, 34, 35, 36, 39]
   },

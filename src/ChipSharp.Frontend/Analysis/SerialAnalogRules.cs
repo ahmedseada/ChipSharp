@@ -13,6 +13,9 @@ namespace ChipSharp.Frontend.Analysis;
 /// <item>the capability "uartControl" (true when the chip's runtime has Uart.Close and Uart.DetectBaud): either is a problem on a target with serial ports but without it;</item>
 /// <item>the capability "pulseCounter" (how many pins count edges in hardware at once): PulseCounter is a problem on a
 /// target without, and a constant pin "pinFunctions.pulseCounter" does not list (Gate's output: "pin"'s);</item>
+/// <item>"pinFunctions.bitstream" on a target with a bit stream ("bitstream": true, which <see cref="BitstreamRules"/>
+/// checks): a constant pin of Bitstream.Open or Write it does not list (the ESP32-CAM's camera's pins), where a target
+/// lists them;</item>
 /// <item>the capabilities "uart" (how many serial ports), "adc" (how many analog inputs), "pwm" (how many PWM
 /// outputs) and "consoleInput" (true when the console reads too): a call of a class the target has none of is a
 /// problem, and so is Console.ReadLine, which makes a string, on a target without a heap; Adc.Temperature on a chip
@@ -42,6 +45,7 @@ internal static class SerialAnalogRules
     private const string Pwm = "ChipSharp.Hardware.Pwm";
     private const string Dac = "ChipSharp.Hardware.Dac";
     private const string PulseCounter = "ChipSharp.Hardware.PulseCounter";
+    private const string Bitstream = "ChipSharp.Hardware.Bitstream";
     private const string PinType = "ChipSharp.Hardware.Pin";
     private const int PullDown = 2; // ChipSharp.Hardware.Pull.Down
 
@@ -296,6 +300,9 @@ internal static class SerialAnalogRules
                     : PinProblem(target, "pulseCounter", constant(0), "a pulse counter's input")
                         ?? (callee.Name == "Gate" && callee.ParameterTypes.Count == 4
                             ? PinProblem(target, "pin", constant(1), "a pin a program uses") : null);
+
+            case Bitstream when target.HasCapability("bitstream"):
+                return PinProblem(target, "bitstream", constant(0), "a bit stream");
 
             case PinType when callee.Name == "PulseIn" && callee.ParameterTypes.Count == 3:
                 return !target.HasCapability("pulseIn") ? Unsupported.NoPulseIn(target.Name)
