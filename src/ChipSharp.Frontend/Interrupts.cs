@@ -82,6 +82,9 @@ public static class Interrupts
         "ChipSharp.Runtime.DelayMilliseconds", "ChipSharp.Runtime.DelayMicroseconds",
         "ChipSharp.Runtime.ConsoleRead", // Console.Read and ReadLine wait for the input's interrupt
         PulseIn, // Pin.PulseIn waits for a pulse, up to its timeout, with every other event held back
+        // Storage waits for the flash or the EEPROM, often with interrupts held off, and is not written for a handler
+        // that comes in the middle of it
+        "ChipSharp.Runtime.StorageRead", "ChipSharp.Runtime.StorageWrite", "ChipSharp.Runtime.StorageErase",
     };
 
     /// <summary>

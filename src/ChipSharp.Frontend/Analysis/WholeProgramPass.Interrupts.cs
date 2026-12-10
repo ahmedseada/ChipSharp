@@ -140,7 +140,10 @@ public static partial class WholeProgramPass
                     if (inHandlers.Contains(method) && Interrupts.Waits.Contains(external.DisplayName))
                     {
                         problems.Add(Problem.At(method, instruction, external.DisplayName == Interrupts.PulseIn
-                            ? Unsupported.PulseInInHandler : Unsupported.WaitInHandler));
+                            ? Unsupported.PulseInInHandler
+                            : external.DisplayName.StartsWith("ChipSharp.Runtime.Storage", StringComparison.Ordinal)
+                                ? Unsupported.StorageInHandler
+                                : Unsupported.WaitInHandler));
                     }
                 }
 

@@ -3,7 +3,8 @@ namespace ChipSharp.Library;
 /// <summary>
 /// The functions of a chip's runtime that the substitutes of ChipSharp.Hardware's buses (I2c.cs, Spi.cs), serial ports,
 /// analog inputs and PWM outputs (Uart.cs, Adc.cs, Pwm.cs), analog outputs (Dac.cs), of bit streams (Bitstream.cs), of
-/// Wi-Fi (Wifi.cs), of the console's port (ConsolePort.cs) and of the console's input (Console.cs) call. As for
+/// Wi-Fi (Wifi.cs), of the console's port (ConsolePort.cs), of the storage area (Storage.cs) and of the console's input
+/// (Console.cs) call. As for
 /// <see cref="Runtime"/>'s, in a program ChipSharp compiles a call to one of these methods is a call to the runtime
 /// function of the same name, e.g. <c>ChipSharp.Runtime.I2cWrite</c>, and the method's own body is left out. Unlike
 /// those, only a target that has the hardware has them (the RP2040's rp2040_i2c.c, rp2040_spi.c, rp2040_uart.c,
@@ -160,6 +161,34 @@ internal static class ChipRuntime
 
     /// <summary>Wifi.Disconnect: leaves the network.</summary>
     public static void WifiDisconnect() => throw ChipOnly("Wifi.Disconnect");
+
+    /// <summary>Storage.Size: the bytes of the storage area, a multiple of its erase size.</summary>
+    public static int StorageSize() => throw ChipOnly("Storage.Size");
+
+    /// <summary>Storage.EraseSize: the bytes an erase works in, a power of two (1 on an EEPROM).</summary>
+    public static int StorageEraseSize() => throw ChipOnly("Storage.EraseSize");
+
+    /// <summary>Storage.WriteSize: the bytes a write works in, a power of two.</summary>
+    public static int StorageWriteSize() => throw ChipOnly("Storage.WriteSize");
+
+    /// <summary>
+    /// Copies <paramref name="count"/> bytes from the storage area at <paramref name="offset"/> into
+    /// <paramref name="data"/> on (Storage checked the range); false when the memory did not answer.
+    /// </summary>
+    public static bool StorageRead(int offset, ref byte data, int count) => throw ChipOnly("Storage.Read");
+
+    /// <summary>
+    /// Writes <paramref name="count"/> bytes from <paramref name="data"/> on at <paramref name="offset"/> (whole write
+    /// units: Storage checked them), on flash only where every byte reads 0xFF, and reads them back; false when it wrote
+    /// nothing for that or a byte did not read back.
+    /// </summary>
+    public static bool StorageWrite(int offset, in byte data, int count) => throw ChipOnly("Storage.Write");
+
+    /// <summary>
+    /// Erases <paramref name="length"/> bytes at <paramref name="offset"/> (whole erase units: Storage checked them) to
+    /// 0xFF; false when a byte did not read 0xFF after.
+    /// </summary>
+    public static bool StorageErase(int offset, int length) => throw ChipOnly("Storage.Erase");
 
     private static PlatformNotSupportedException ChipOnly(string method) => new(
         $"ChipSharp.Hardware.{method} runs on a chip, not on .NET: build this program with ChipSharp for a target " +

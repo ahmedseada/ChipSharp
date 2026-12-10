@@ -26,6 +26,11 @@ internal sealed partial record Unsupported
         "It waits for the pulse, up to its timeout, and every other event waits with it: call it in Main, or time the " +
         "pulse's edges in the [Interrupt(Event.Pin)] method with Stopwatch.GetTimestamp().");
 
+    public static readonly Unsupported StorageInHandler = Rule(
+        "an interrupt handler cannot read, write or erase the storage area (Storage.Read, Storage.Write, Storage.Erase)",
+        "They wait for the flash or the EEPROM, often with interrupts held off: set a static volatile field in the " +
+        "handler and use Storage in Main.");
+
     /// <summary>True for a rule of interrupt handlers: <see cref="Heading"/> is <see cref="What"/> itself.</summary>
     public bool IsRule { get; private init; }
 

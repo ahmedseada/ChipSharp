@@ -114,6 +114,8 @@ public static class ChipSharpBuilder
             .. parts.Runtime.Startup(linked).Files,
             .. parts.Runtime.InterruptEntry(linked).Files,
             .. parts.Runtime.Atomics(linked).Files,
+            // a program that uses Storage: the chip's storage files (only then: every other program is as before)
+            .. StorageRuntime.Files(parts.Runtime, module, linked),
         ]), linked);
         var memory = MemoryReport.Read(binary, linked);
         if (code.BytecodeBytes is { } bytecodeBytes)
@@ -142,9 +144,14 @@ public static class ChipSharpBuilder
             }
         }
 
+        // a program that uses Storage: where its area is, compared with the build before's
+        var storage = StorageRuntime.UsedBy(module)
+            ? StorageReport.Read(binary, linked, variants.FirstOrDefault(v => v.Variant.Flashed).Path, outputFolder, programName)
+            : null;
         DeleteFolder(workFolder);
         return new BuildResult(output, kept, target, memory)
         {
+            Storage = storage,
             Notes = analysis.Notes, NoteGroups = analysis.NoteGroups, Variants = variants,
             MainMeaning = parts.Image?.MainMeaningFor(target) ?? "",
         };

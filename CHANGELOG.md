@@ -22,6 +22,14 @@
   the PFS154 (no console) and in a build for the interpreter. Every program that does not use it is built as before,
   byte for byte. Checked in the simulators; not yet tried on a real board (docs/hardware/console-port.md).
 
+- `Storage` (new): data that stays without power, in the chip's own memory (`Size`, `EraseSize`, `WriteSize`, `Read`,
+  `Write`, `Erase`). The area is every byte of flash the program leaves free, from the first erase unit after it to the
+  end of the flash, or the whole data EEPROM on the AVRs and the STM8S103. Flash is erased before it is written; a
+  mistake in the arguments stops the program, and false means the memory failed. `chipsharp build` reports the area,
+  and warns when a program grew into the area of the build before. `chipsharp check` refuses it on a target without
+  it and in an interrupt handler. Every program that does not use it is built as before, byte for byte
+  (docs/hardware/storage.md).
+
 **Chips and boards**
 
 - `esp32-cam` (new): the AI-Thinker ESP32-CAM on its ESP32-CAM-MB USB board, the ESP32 of `esp32-devkitc`. Its board

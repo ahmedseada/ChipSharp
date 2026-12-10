@@ -439,6 +439,38 @@ chipsharp_u32 ChipSharp_Runtime_WifiAddress(void) CHIPSHARP_REENTRANT;
 // Wifi.Disconnect: leaves the network; nothing when not connected.
 void ChipSharp_Runtime_WifiDisconnect(void);
 
+// ---- Storage: ChipSharp.Hardware.Storage (storage) ------------------------------------------------------------------
+//
+// The chip's own memory that keeps its bytes without power: the flash after the program, from the first erase unit it
+// leaves free to the end of the chip's flash (the linker script's __chipsharp_storage_start and _end where the flash is
+// in the address map; the ESP32 family's runtime finds its image in its SPI flash), or the whole data EEPROM (the AVRs,
+// the STM8S103). Offsets count from the area's start. ChipSharp.Library checks every argument first (the range inside
+// the area, a write's offset and count in whole write units, an erase's in whole erase units, a count above 0), so these
+// only do the work. Only a program that uses Storage has them: its build adds the chip's storage file (IStorageRuntime),
+// and a program without them is built as before. Read, Write and Erase wait, so a handler never calls them; each
+// chip's file says what runs meanwhile (interrupts held off, code stalled) and for how long.
+
+// Storage.Size: the area's bytes, a multiple of the erase size; 0 when there is none (the program fills the flash).
+chipsharp_i32 ChipSharp_Runtime_StorageSize(void) CHIPSHARP_REENTRANT;
+
+// Storage.EraseSize: the bytes an erase works in, a power of two: 4096 for an SPI flash; 1 for an EEPROM.
+chipsharp_i32 ChipSharp_Runtime_StorageEraseSize(void) CHIPSHARP_REENTRANT;
+
+// Storage.WriteSize: the bytes a write works in, a power of two: 1 for an SPI flash or an EEPROM.
+chipsharp_i32 ChipSharp_Runtime_StorageWriteSize(void) CHIPSHARP_REENTRANT;
+
+// Storage.Read: count bytes of the area from offset into data on. 1; 0 only when the memory did not answer.
+chipsharp_i32 ChipSharp_Runtime_StorageRead(chipsharp_i32 offset, chipsharp_u8 *data, chipsharp_i32 count);
+
+// Storage.Write: count bytes from data on (in RAM or in flash) into the area at offset, then read back. On flash every
+// byte there must read 0xFF first: when one does not, it writes nothing and gives 0. 1 when every byte reads back as
+// written; 0 otherwise. On an EEPROM a byte that already holds its value is not written again.
+chipsharp_i32 ChipSharp_Runtime_StorageWrite(chipsharp_i32 offset, const chipsharp_u8 *data, chipsharp_i32 count);
+
+// Storage.Erase: length bytes of the area from offset to 0xFF, whole erase units, then read back. 1 when every byte
+// reads 0xFF; 0 otherwise.
+chipsharp_i32 ChipSharp_Runtime_StorageErase(chipsharp_i32 offset, chipsharp_i32 length);
+
 // ---- Failure output and the stops (chip) ----------------------------------------------------------------------------
 //
 // A program that does what .NET throws an exception for says so (the architecture's failures file has .NET's

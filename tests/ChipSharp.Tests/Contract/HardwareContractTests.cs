@@ -58,7 +58,7 @@ public sealed partial class HardwareContractTests : IDisposable
                 (header.Name, header.Returns, header.Section, header.Guard, header.Reentrant, header.NoReturn));
             Assert.Equal(function.Parameters, header.Parameters);
         });
-        Assert.Equal(79, declared.Count);
+        Assert.Equal(85, declared.Count);
     }
 
     [Fact]
@@ -100,14 +100,14 @@ public sealed partial class HardwareContractTests : IDisposable
     public void Every_runtime_function_of_the_librarys_hardware_and_clock_is_a_function_of_the_contract_and_back()
     {
         // ChipRuntime: the buses, serial ports, analog inputs and outputs, PWM, bit streams, Wi-Fi, the console's port and
-        // its input;
+        // its input, the storage area;
         // Runtime: the clock
         var chip = PublicStatic(LibrarySubstitutes.ChipRuntimeType);
         var clock = PublicStatic(LibrarySubstitutes.RuntimeType)
             .Where(m => m.Name.StartsWith("Clock", StringComparison.Ordinal) || m.Name == "LocalUtcOffset");
         List<IlMethod> methods = [.. chip, .. clock];
 
-        Assert.Equal(39, chip.Count);
+        Assert.Equal(45, chip.Count);
         Assert.All(methods, method =>
         {
             var csharp = $"{method.DeclaringType.Type.FullName}.{method.Name}";

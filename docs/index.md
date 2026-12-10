@@ -55,6 +55,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [PWM outputs](hardware/pwm.md)
 - [Analog outputs (DAC)](hardware/dac.md): the ESP32's and the STM32H743's DACs
 - [Bit streams](hardware/bitstream.md): pins the chip times itself, for WS2812 LEDs (the RP2040's and the RP2350's PIO)
+- [Storage](hardware/storage.md): the flash the program leaves free, or the data EEPROM, for data that stays without power
 - [I2C](hardware/i2c.md)
 - [SPI](hardware/spi.md)
 - [Wi-Fi](hardware/wifi.md)
