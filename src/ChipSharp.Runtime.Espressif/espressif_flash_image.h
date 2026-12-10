@@ -4,8 +4,8 @@
 // Only such a build has this header, with the chip's chipsharp_code_in_flash.h, which the chip's runtime writes.
 //
 // The ROM-direct image (Name.rom.bin, at the ROM's boot offset, ESP_FLASH_IMAGE_OFFSET) is esptool's elf2image
-// --ram-only-header's: its header counts the segments the ROM loads into the SRAM, whose checksum follows them (no
-// SHA-256); after it, for each of the program's two flash segments (the code, the constants), a padding segment
+// --ram-only-header's layout: its header counts the segments the ROM loads into the SRAM, whose checksum and SHA-256
+// follow them; after those, for each of the program's two flash segments (the code, the constants), a padding segment
 // (address 0) and the segment, its bytes at a flash offset whose remainder in the MMU's 64 KB page is its address'
 // (src/ChipSharp.Image.Esp/EspImageFormat.cs). The ROM never sees those two, so the start-up finds them: the image at
 // ESP_FLASH_IMAGE_OFFSET is the program's when its header's entry is chipsharp_reset (else ESP-IDF's bootloader is

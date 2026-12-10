@@ -22,8 +22,10 @@ public sealed record EspSegment(uint Address, byte[] Data);
 /// All numbers are little endian. <see cref="Write"/> makes the bytes, <see cref="Read"/> parses and verifies them. The
 /// segments after the checksum are esptool's <c>elf2image --ram-only-header</c>'s: the ROM loads the segments the header
 /// counts (the RAM's) and never sees the others, the flash-mapped code and constants with a padding segment (address 0)
-/// before each, which the program maps itself (a ROM-direct image whose code runs from the flash); such an image has no
-/// SHA-256, as esptool's has none.
+/// before each, which the program maps itself (a ROM-direct image whose code runs from the flash). Its SHA-256 (of what
+/// the ROM loads: up to the checksum) comes right after the checksum, where the ROM looks for it: the C6's checks it
+/// whatever the header's byte says (in Espressif's QEMU, which runs the chip's ROM, esptool's image, which has none,
+/// boots after "SHA-256 comparison failed").
 /// </summary>
 public sealed class EspImage
 {
@@ -138,12 +140,6 @@ public sealed class EspImage
         stream.WriteByte(Checksum(padded));
         if (DigestAppended)
         {
-            if (Hidden.Count > 0)
-            {
-                throw new ChipSharpException("An ESP image with segments its header does not count has no SHA-256 (as esptool's " +
-                    "--ram-only-header writes it).");
-            }
-
             stream.Write(SHA256.HashData(stream.ToArray()));
         }
 

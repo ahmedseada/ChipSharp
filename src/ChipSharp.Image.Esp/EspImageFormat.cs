@@ -209,8 +209,6 @@ public sealed class EspImageFormat : IImageFormat
             MaxRevisionFull = target.Setting("esp.maxRevFull") is null ? ushort.MaxValue : (ushort)Number(target, "esp.maxRevFull", ushort.MaxValue),
             Segments = segments,
             Hidden = hidden,
-            // esptool's --ram-only-header leaves the SHA-256 out (it would cover only what the ROM loads)
-            DigestAppended = app || hidden.Count == 0,
         };
     }
 
@@ -222,8 +220,10 @@ public sealed class EspImageFormat : IImageFormat
     /// ROM's boot offset, or 0x10000 for the app). In the app (<paramref name="app"/>) they are segments the header counts:
     /// ESP-IDF's bootloader checks them with the others and maps them (unpack_load_app; a kind of the two the program has
     /// none of is mapped as a segment of no bytes, as an app's are without code in the flash). In the ROM-direct image they
-    /// come after the checksum, the header counting the RAM's only (<see cref="EspImage.Hidden"/>): the ROM loads those
-    /// and jumps to the program, whose start-up maps the others itself. The image must fit in the board's flash
+    /// come after the checksum and the SHA-256 of what the ROM loads, the header counting the RAM's only
+    /// (<see cref="EspImage.Hidden"/>): the ROM loads those, checks them and jumps to the program, whose start-up maps
+    /// the others itself (esptool's --ram-only-header leaves the SHA-256 out, which the C6's ROM then calls a failed
+    /// comparison, booting anyway). The image must fit in the board's flash
     /// ("esp.flashSize").
     /// </summary>
     private static (List<EspSegment> Counted, IReadOnlyList<EspSegment> Hidden) Mapped(List<EspSegment> ram,
@@ -247,7 +247,7 @@ public sealed class EspImageFormat : IImageFormat
         var imageOffset = app ? AppOffset : RomBase(target, chip);
         var counted = new List<EspSegment>(ram);
         var hidden = new List<EspSegment>();
-        var position = EspImage.NextHeader(ram, hidden: !app, digest: false);
+        var position = EspImage.NextHeader(ram, hidden: !app, digest: !app);
         foreach (var segment in flash)
         {
             // the padding segment's header and bytes, then the segment's header: its bytes at the address' place in the page

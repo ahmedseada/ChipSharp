@@ -91,7 +91,12 @@
     // more: the ROM's stack and start-up memory, above): the same memory, so link.dataAfterCode puts the data region's
     // sections after the code's bytes
     "iram": { "origin": "0x40380000", "size": "0x5c710" },
-    "dram": { "origin": "0x3FC80000", "size": "0x5ef10" }
+    "dram": { "origin": "0x3FC80000", "size": "0x5ef10" },
+    // the flash through the cache, for a program too big for the SRAM ("link.flash"): its code on the instruction bus
+    // (0x42000000-0x427fffff) and its constants on the data bus (0x3c000000-0x3c7fffff), the 128 entries of the MMU the two
+    // share (ext_mem_defs.h), from 0x20 into the first 64 KB page as ESP-IDF's irom_seg and drom_seg (memory.ld.in)
+    "irom": { "origin": "0x42000020", "size": "0x7FFFE0" },
+    "drom": { "origin": "0x3C000020", "size": "0x7FFFE0" }
   },
   "link": {
     "code": "iram",
@@ -111,7 +116,12 @@
     "vectorAlign": 256,
     // ESP-IDF's application description, 256 bytes (esp32c3_app_desc.c): first in DRAM, after the code's bytes, which on
     // the data bus are the lowest addresses the image loads, so it opens the image's first segment
-    "head": [ { "section": ".esp_app_desc", "size": 256, "region": "dram" } ]
+    "head": [ { "section": ".esp_app_desc", "size": 256, "region": "dram" } ],
+    // a program too big for the SRAM (the build tries the SRAM first): its own code in "irom" and its constants in "drom",
+    // from the first 64 KB page after the code's (one MMU entry maps a page of both windows), read from the flash
+    // through the cache; the runtime stays in SRAM1 (src/ChipSharp.Abstractions/CodeInFlashRuntime.cs; the Espressif
+    // layer's espressif_flash.c maps them at start-up)
+    "flash": { "code": "irom", "constants": "drom", "sharedPages": true }
   },
   // the entries of the trap entry's dispatch (riscv32 runtime): the CPU's 32 interrupt lines, chipsharp_isr_irq0 to 31
   "vectors": 32,
