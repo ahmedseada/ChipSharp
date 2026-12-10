@@ -65,6 +65,16 @@
   in the simulators (rp2040js, rp2350js, avr8js, chipsim, Renode); not yet tried on a real board (docs/hardware/pwm.md,
   dac.md, "At a fatal stop").
 
+**ChipSharp.Components**
+
+- `Ads1115`: a data rate for a reading: `Read(channel, samplesPerSecond)`, `ReadDifferential(positive, negative,
+  samplesPerSecond)` and `Millivolts(channel, samplesPerSecond)` convert at one of the chip's 8, 16, 32, 64, 128, 250,
+  475 or 860 samples a second (another number: the slowest of them that is as fast, `Ads1115.DataRate`) and wait that
+  conversion and a tenth more (`Ads1115.ConversionMicroseconds`: 1.28 ms at 860, 137.5 ms at 8) before they look at OS.
+  The readings without it stay at 128 a second, and a program that uses only them is built byte for byte as before
+  (the struct stays 4 bytes). Checked on .NET and on the simulated Pico; not yet tried on a real board
+  (docs/components/i2c-sensors.md).
+
 ## 0.2.0 (2026-12-06)
 
 **The chipsharp command**

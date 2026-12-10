@@ -172,6 +172,50 @@ public sealed class SensorSimulatorTests : IDisposable
     }
 
     [SimulatorFact]
+    public async Task Ads1115_writes_the_data_rate_given_and_waits_that_conversion_before_it_reads_OS()
+    {
+        var program = Build("""
+            using System;
+            using ChipSharp.Components;
+            using ChipSharp.Hardware;
+
+            I2c.Open(1, sda: 26, scl: 27, frequency: 400_000);
+            var adc = new Ads1115(1);                   // ±4.096 V
+            Console.WriteLine($"{adc.Open()} {adc.Read(0, 860)} {adc.ReadDifferential(2, 3, 8)} {adc.Millivolts(1, 250)}");
+            """, "Ads1115RatesPico");
+
+        // the BMP280's model as a plain register device: it reads back what was written
+        var run = await Rp2040Simulator.RunAsync(program.Uf2, 500, "--i2c", "1:0x48=bmp280");
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        Assert.Equal($"True 195 179 {Ads1115.ToMillivolts(0xd3, 4096)}\r\n", Encoding.UTF8.GetString(run.Uart0));
+        // DR 111 (860 a second), 000 (8), 101 (250): each configuration, then OS read back after its conversion's wait
+        Assert.Equal(
+            [
+                "I2C1 0x48 write 01, read 00 00",
+                "I2C1 0x48 write 01 c3 e3",
+                "I2C1 0x48 write 01, read c3 e3",
+                "I2C1 0x48 write 00, read 00 c3",
+                "I2C1 0x48 write 01 b3 03",
+                "I2C1 0x48 write 01, read b3 03",
+                "I2C1 0x48 write 00, read 00 b3",
+                "I2C1 0x48 write 01 d3 a3",
+                "I2C1 0x48 write 01, read d3 a3",
+                "I2C1 0x48 write 00, read 00 d3",
+            ],
+            Lines(run, "I2C1 0x48"));
+        var times = run.Output.Split('\n')
+            .Where(line => line.Contains("I2C1 0x48 write 01", StringComparison.Ordinal))
+            .Select(line => double.Parse(line[(line.IndexOf('[') + 1)..line.IndexOf(" ms]", StringComparison.Ordinal)],
+                System.Globalization.CultureInfo.InvariantCulture))
+            .ToList();
+        // write, then OS read: at least 1.28 ms (860 a second), 137.5 ms (8), 4.4 ms (250), and not a 128's 9 ms more
+        Assert.InRange(times[2] - times[1], 1.28, 2.5);
+        Assert.InRange(times[4] - times[3], 137.5, 139);
+        Assert.InRange(times[6] - times[5], 4.4, 5.5);
+    }
+
+    [SimulatorFact]
     public async Task Every_part_says_false_with_nothing_on_the_bus_and_with_a_stuck_device_and_none_waits_for_ever()
     {
         var program = Build("""
