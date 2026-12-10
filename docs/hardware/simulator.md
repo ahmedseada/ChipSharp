@@ -84,6 +84,22 @@ watches the control, mode and data registers and writes each change of a channel
 1.650000 2048`, `dac 4 off`), as VREF+ (3.3 V) * step / 4096. The buffer's limits (0.2 V to VREF+ - 0.2 V), its wake-up
 and settling, the triggers, waves, DMA and sample-and-hold are not modelled.
 
+## Storage in the simulators
+
+Where each simulator keeps what `Storage` writes, and how to keep it from one run to the next (a reset, as a board
+keeps its flash):
+
+- **rp2040-sim** (the Pico): its stand-in boot ROM's flash functions erase and program `rp2040js`'s flash, and stop a run
+  that reads flash while XIP is off. `--flash-file <file>` keeps the flash.
+- **rp2350-sim** (the RP2350-Zero): Raspberry Pi's bootrom erases and programs it through `rp2350js`'s QMI flash model.
+  `--flash-file <file>` keeps the flash.
+- **chipsim** (the ESP32-C3, C5, C6): its ROM model's flash holds the ESP image, at the ROM's boot offset (a ROM-direct
+  image) or at 0x10000 (an app), and is as big as the image's header says; the ROM's flash chip data is in SRAM, as the
+  ROM leaves it. `--flash-file <file>` keeps the flash. chipsim's ESP32 and ESP32-S3 have no ROM functions: run those in
+  Espressif's QEMU.
+- **Espressif's QEMU** (the ESP32, S3, C3, C6): the chips' own ROMs on QEMU's flash (`-drive file=flash.bin,if=mtd`),
+  which QEMU writes back to the file. Make the file the board's flash size, with the image at its offset.
+
 ## Pins in the simulator
 
 `--pin <pin>=<device>` puts a device on a pin, in both `tools/rp2040-sim/run.mjs` and `tools/rp2350-sim/run.mjs`

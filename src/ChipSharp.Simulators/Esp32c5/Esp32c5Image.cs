@@ -32,6 +32,15 @@ public sealed class Esp32c5Image
     /// <summary>"ELF" or "ESP image".</summary>
     public required string Format { get; init; }
 
+    /// <summary>The ESP image's own bytes, as the flash holds them; null for an ELF file.</summary>
+    public byte[]? EspBytes { get; init; }
+
+    /// <summary>
+    /// True for an ESP-IDF app (ESP-IDF's bootloader starts it from flash offset 0x10000): it has the bootloader's
+    /// zero-length mapped segments, which a ROM-direct image never has.
+    /// </summary>
+    public bool IsApp => Segments.Any(segment => segment.Bytes.Length == 0);
+
     /// <summary>The ESP image's chip ID for the ESP32-C6 (esptool's IMAGE_CHIP_ID), whose images this reads too.</summary>
     public const int Esp32c6ChipId = 13;
 
@@ -190,6 +199,6 @@ public sealed class Esp32c5Image
             }
         }
 
-        return new Esp32c5Image { Segments = segments, Entry = entry, Format = "ESP image" };
+        return new Esp32c5Image { Segments = segments, Entry = entry, Format = "ESP image", EspBytes = bytes };
     }
 }

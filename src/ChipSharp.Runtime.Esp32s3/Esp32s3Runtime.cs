@@ -45,7 +45,7 @@ namespace ChipSharp.Runtime.Esp32s3;
 /// data-bus ones): the image at flash offset 0x0, every segment loaded where it runs, its entry <c>chipsharp_reset</c>
 /// (targets/chip/esp32s3.json says how and why).
 /// </summary>
-public sealed class Esp32s3Runtime : IArchRuntime
+public sealed class Esp32s3Runtime : IArchRuntime, IStorageRuntime
 {
     /// <summary>The C file with the chip's first steps, chipsharp_chip_boot.</summary>
     public const string BootFileName = "esp32s3_boot.c";
@@ -83,6 +83,25 @@ public sealed class Esp32s3Runtime : IArchRuntime
     private readonly XtensaRuntime _xtensa = new();
 
     public string Name => "esp32s3";
+
+    /// <summary>
+    /// The storage area's files (<see cref="IStorageRuntime"/>), for a program that uses ChipSharp.Hardware.Storage: the
+    /// shared layer's espressif_storage.c (the SPI flash after the image, through the ROM's functions) with the ESP32-S3's
+    /// ROM (esp32s3/ld/esp32s3.rom.ld).
+    /// </summary>
+    public RuntimeSources Storage(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return EspressifRuntime.Storage(new EspStorageRom("ESP32-S3", "esp32s3/ld/esp32s3.rom.ld", ImageOffset: 0x0u,
+            EraseSector: 0x400009FCu, Write: 0x40000A14u, Read: 0x40000A20u, Unlock: 0x40000A2Cu,
+            LegacyData: 0x3FCEFFE4u, ConfigReadMode: 0x40000AA4u)
+        {
+            // a heap in the octal PSRAM (the board esp32s3-n16r8): the ROM's data cache functions (esp32s3.rom.ld),
+            // EXTMEM_CACHE_STATE's DCACHE_STATE (bits 12-23, 1 when idle), the data bus's window 0x3C000000-0x3DFFFFFF
+            Cache = 1, SuspendDCache = 0x400018B4u, ResumeDCache = 0x400018C0u, CacheState = 0x600C4130u, CacheStateMask = 0x00FFF000u,
+            CacheStateIdle = 0x00001000u, PsramWindow = 0x3C000000u, PsramWindowEnd = 0x3E000000u,
+        });
+    }
 
     /// <summary>
     /// The Xtensa start-up and helpers (with the heap, for a target with one), the chip's first steps and its headers, the

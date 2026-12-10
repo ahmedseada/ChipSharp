@@ -40,6 +40,7 @@ SRAM 2.4 KB of 497.5 KB (0.5%) (stack 16 KB reserved)
 | SPI | Bus 0 (GP-SPI2) on any of the pins, 39,062 Hz to 20 MHz |
 | Analog inputs | 7: ADC1 on GPIO 0-6, 12 bits, read one-shot. The temperature sensor is there too |
 | PWM | 6 outputs (the LEDC) on any of the pins, 1 Hz to 1 MHz |
+| Storage | The SPI flash after the program's image (at 0x0, or at 0x10000 behind ESP-IDF's bootloader), from its first free 4 KB sector to the end of the flash: 4 MB less the image. Erased 4 KB, written a byte at a time, through the ROM's flash functions; the code and the interrupts run on meanwhile ([Storage](../hardware/storage.md)) |
 | The board's LED | GPIO 15, probably lit when high (medium confidence: the board's sources show it only by example). There is also a WS2812 RGB LED on GPIO 8, which ChipSharp does not drive |
 | Wokwi's part | None for the SuperMini. The examples' circuits use `board-esp32-c6-devkitc-1` and have not been tried in Wokwi |
 

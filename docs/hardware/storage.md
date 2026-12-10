@@ -107,8 +107,24 @@ the area starts at the first erase unit after the program.
 |---|---|---|---|---|---|
 | `pico`, `pico-w`, `pico-usb` (RP2040) | The flash after the program, to the end of the board's flash (`memory.flash.size`) | 2 MB less the program | 4096 | 1 | Interrupts off for each 4 KB sector's erase (W25Q16JV: 45 ms typical, 400 ms at most) and each 256-byte page's write (0.4 ms typical, 3 ms at most). The boot ROM's flash functions, run from RAM with XIP off |
 | `rp2350-zero`, `rp2350-zero-usb` (RP2350) | The same, to the end of the 4 MB | 4 MB less the program | 4096 | 1 | As the RP2040: interrupts off for each sector's erase and each page's write. The bootrom's flash functions, then its XIP setup function from boot RAM |
+| `esp32c3-supermini` (ESP32-C3), `esp32c6-supermini` (ESP32-C6) | The SPI flash after the image (at 0x0), to the end of the 4 MB | 4 MB less the image | 4096 | 1 | Nothing stops: the code runs from SRAM and the ROM waits for the flash (a sector's erase: 45 ms typical for a W25Q-class part) |
+| `esp32c5-mini`, `esp32c5-devkitc` (ESP32-C5) | The same, after the image at 0x2000 | 4 MB (the Mini) or 8 MB (the DevKitC-1) less the image | 4096 | 1 | As the C3 |
+| `esp32s3-devkitc` (ESP32-S3) | The same, after the image at 0x0, to `esp.flashSize` (8 MB) | 8 MB less the image | 4096 | 1 | As the C3. With the heap in the octal PSRAM (an N16R8 board): interrupts masked and the data cache suspended for each of the ROM's calls |
+| `esp32-devkitc`, `esp32-cam` (ESP32) | The same, after the image at 0x1000 | 4 MB less the image | 4096 | 1 | As the C3. With the heap in the PSRAM (`esp32-cam`): interrupts masked and the PRO CPU's cache off for each of the ROM's calls |
 
 Targets without it: the PFS154 (its program memory cannot be written by the chip) and the PC.
+
+### The ESP32 family's flash
+
+These chips map no flash for the program: the ROM loads the whole image into SRAM. So the runtime finds its own image
+in the flash, by its header: at the ROM's boot offset (where `chipsharp flash` writes the ROM-direct image), or at
+0x10000 (an ESP-IDF app behind ESP-IDF's bootloader, as Wokwi runs it). The area starts at the first 4 KB sector after
+the image's last byte (its SHA-256 included) and ends at the flash size the image's header says (the board's
+`esp.flashSize`). The runtime tells the ROM's flash functions that size first: after a ROM-direct boot they take 2 MB.
+Behind ESP-IDF's bootloader, other partitions after the app (a partition table of your own) would be inside the area.
+
+A board whose flash is bigger than its file says (an N16R8 module on `esp32s3-devkitc`, 8 MB) has the rest unused: give it
+a board file with the real `esp.flashSize`.
 
 ## The interpreter's live loader
 

@@ -41,7 +41,7 @@ namespace ChipSharp.Runtime.Esp32c5;
 /// The program runs from SRAM, where the ROM loads it: the image at flash offset 0x2000, every segment in SRAM, its entry
 /// <c>chipsharp_reset</c> (targets/chip/esp32c5.json says how and why).
 /// </summary>
-public sealed class Esp32c5Runtime : IArchRuntime, ILiveLoaderRuntime
+public sealed class Esp32c5Runtime : IArchRuntime, ILiveLoaderRuntime, IStorageRuntime
 {
     /// <summary>The live loader's hooks on this chip: two 32 KB slots of the SPI flash at 1 MB, through the ROM's functions.</summary>
     public const string LiveHooksFileName = "esp32c5_live.c";
@@ -94,6 +94,19 @@ public sealed class Esp32c5Runtime : IArchRuntime, ILiveLoaderRuntime
     private readonly Riscv32Runtime _riscv32 = new();
 
     public string Name => "esp32c5";
+
+    /// <summary>
+    /// The storage area's files (<see cref="IStorageRuntime"/>), for a program that uses ChipSharp.Hardware.Storage: the
+    /// shared layer's espressif_storage.c (the SPI flash after the image, through the ROM's functions) with the ESP32-C5's
+    /// ROM (esp32c5/ld/esp32c5.rom.ld).
+    /// </summary>
+    public RuntimeSources Storage(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return EspressifRuntime.Storage(new EspStorageRom("ESP32-C5", "esp32c5/ld/esp32c5.rom.ld", ImageOffset: 0x2000u,
+            EraseSector: 0x40000154u, Write: 0x4000015Cu, Read: 0x40000160u, Unlock: 0x40000164u,
+            LegacyData: 0x4085FFECu, ConfigReadMode: 0x4000018Cu));
+    }
 
     /// <summary>
     /// The RISC-V start-up and helpers (with the heap, for a target with one), the chip's first steps and its registers, the

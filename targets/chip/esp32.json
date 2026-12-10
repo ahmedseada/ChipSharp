@@ -132,8 +132,14 @@
     // (TRM v5.9, 31.4; esp32_adc.c)
     "dac": 2,
     "pwm": 16,                // PWM outputs: the LEDC's 8 high-speed and 8 low-speed channels, on up to 8 frequencies (esp32_pwm.c)
-    "wifi": false             // not yet: the chip's radio ("wifi" below) has no driver in ChipSharp
+    "wifi": false,            // not yet: the chip's radio ("wifi" below) has no driver in ChipSharp
+    // Storage: the SPI flash after the image, to "esp.flashSize" ("storage" below; espressif_storage.c)
+    "storage": true
   },
+  // ChipSharp.Hardware.Storage's area: the module's SPI flash from the first 4 KB sector after the program's image (at
+  // 0x1000, or at 0x10000 behind ESP-IDF's bootloader) to the end of the flash, through the ROM's SPIEraseSector, SPIWrite
+  // and SPIRead: erased a sector at a time, written a byte at a time (whole words padded with 0xFF)
+  "storage": { "memory": "espFlash", "erase": 4096, "write": 1 },
   // The chip's own Wi-Fi radio (DS: 802.11 b/g/n, 2.4 GHz), which ChipSharp does not drive yet: chipsharp check refuses
   // ChipSharp.Hardware.Wifi saying so ("wifi": false above). Planned: through ESP-IDF's Wi-Fi driver.
   "wifi": { "radio": "the chip's own 2.4 GHz radio, 802.11 b/g/n" },

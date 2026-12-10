@@ -122,6 +122,10 @@ public sealed class Esp32c6Chip : SimulatedChip, IRiscVBus, IEspRomChip
         _cpu.X[2] = Esp32c6Map.RomStack;
         _plic.Changed = () => _checkInterrupts = true;
         _rom = new Esp32c5Rom(this, Esp32c5Rom.Esp32c6Functions);
+        // the flash as esptool leaves it, the image at the ROM's boot offset (0x0u) or an app's 0x10000, and the ROM's
+        // flash data (rom_spiflash_legacy_data at 0x4087FFECu, esp_rom/esp32c6/ld/esp32c6.rom.ld): what the storage
+        // area's runtime reads (espressif_storage.c)
+        _rom.PlaceImage(image.EspBytes, 0x0u, 0x4087FFECu, image.IsApp);
         _systimer = new Esp32c5Systimer(this);
         _uart = new Esp32c5Uart(this, "UART0", () => _pcr[PcrUart0Sclk], ClockSource) { Changed = () => _replan = true };
         _usb = new Esp32c5UsbSerialJtag(this, () => true, 0x0210_9220) { Changed = () => _replan = true };
