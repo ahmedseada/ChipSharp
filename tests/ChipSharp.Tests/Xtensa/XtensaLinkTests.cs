@@ -57,11 +57,13 @@ public sealed class XtensaLinkTests : IDisposable
         """;
 
     /// <summary>The boards, the regions the ROM loads them into and where its own memory starts.</summary>
-    public static TheoryData<string, uint, uint, uint, uint> Layouts => new()
+    public static TheoryData<string, uint, uint, uint, uint, uint> Layouts => new()
     {
-        // board, IRAM's start and end, DRAM's start and the end of what the ROM leaves a program
-        { "esp32-devkitc", 0x40080000, 0x400a0000, 0x3ffb0000, 0x3ffe0000 },
-        { "esp32s3-devkitc", 0x40378000, 0x403d9700, 0x3fc88000, 0x3fce9700 },
+        // board, IRAM's start and end, DRAM's start, the end of what the ROM loads a program into while it uses the rest,
+        // and the top of the stack: on the ESP32 the top of SRAM1, which the ROM's data and stack leave free once it has
+        // jumped to the program
+        { "esp32-devkitc", 0x40080000, 0x400a0000, 0x3ffb0000, 0x3ffe0000, 0x40000000 },
+        { "esp32s3-devkitc", 0x40378000, 0x403d9700, 0x3fc88000, 0x3fce9700, 0x3fce9700 },
     };
 
     [Fact]
@@ -102,7 +104,7 @@ public sealed class XtensaLinkTests : IDisposable
         }
 
         Assert.Equal(("esp32", "esp32s3"), (esp32.Runtime, s3.Runtime));
-        Assert.Equal(128UL * 1024, esp32.HeapSize);
+        Assert.Equal(256UL * 1024, esp32.HeapSize);
         Assert.True(esp32.HasCapability("consoleInput") && esp32.HasCapability("clock") && esp32.HasCapability("pullDown"));
         Assert.Equal(("3", "chipsharp_clear_timer_event", "7", "chipsharp_clear_pin_event"), (esp32.Setting("interrupts.timer.irq"),
             esp32.Setting("interrupts.timer.clear"), esp32.Setting("interrupts.pin.irq"), esp32.Setting("interrupts.pin.clear")));
@@ -117,7 +119,7 @@ public sealed class XtensaLinkTests : IDisposable
         Assert.Equal(("9", "0x0", "esp32s3", "8MB"), (s3.Setting("esp.chipId"), s3.Setting("esptool.offset"),
             s3.Setting("esptool.chip"), s3.Setting("esp.flashSize")));
         Assert.Equal(new MemoryRegion(0x40080000, 0x20000), esp32.Memory["iram"]);
-        Assert.Equal(new MemoryRegion(0x3ffb0000, 0x30000), esp32.Memory["dram"]);
+        Assert.Equal(new MemoryRegion(0x3ffb0000, 0x50000), esp32.Memory["dram"]);
         Assert.Null(esp32.Setting("link.dataAfterCode"));
         // the S3's SRAM1, through both buses: the same bytes 0x6f0000 apart
         Assert.Equal(new MemoryRegion(0x40378000, 0x61700), s3.Memory["iram"]);
@@ -184,8 +186,8 @@ public sealed class XtensaLinkTests : IDisposable
 
         var script = LinkerScript.Write(esp32, settings);
         Assert.Contains("iram (rx) : ORIGIN = 0x40080000, LENGTH = 0x20000", script);
-        Assert.Contains("dram (rwx) : ORIGIN = 0x3ffb0000, LENGTH = 0x2c000", script);
-        Assert.Contains("stack (rw) : ORIGIN = 0x3ffdc000, LENGTH = 0x4000", script);
+        Assert.Contains("dram (rwx) : ORIGIN = 0x3ffb0000, LENGTH = 0x4c000", script);
+        Assert.Contains("stack (rw) : ORIGIN = 0x3fffc000, LENGTH = 0x4000", script);
         Assert.Contains(".vectors : ALIGN(0x400)", script);
         Assert.Contains("*(.literal .literal.* .text .text.*)", script);
         // the application description opens DRAM, then the constants
@@ -231,7 +233,7 @@ public sealed class XtensaLinkTests : IDisposable
     [XtensaTheory]
     [MemberData(nameof(Layouts))]
     public void A_program_links_with_the_vectors_first_in_IRAM_the_rest_in_DRAM_and_its_entry_point_the_reset_handler(
-        string board, uint iramStart, uint iramEnd, uint dramStart, uint loadEnd)
+        string board, uint iramStart, uint iramEnd, uint dramStart, uint loadEnd, uint stackTop)
     {
         var program = XtensaBuild.Build(Computes, "Computes", _scratch, Targets.Load(board));
         var elf = program.File;
@@ -263,7 +265,7 @@ public sealed class XtensaLinkTests : IDisposable
             Assert.True(segment.PhysicalAddress >= iramStart && end <= iramEnd || segment.PhysicalAddress >= dramStart && end <= loadEnd,
                 $"a segment at 0x{segment.PhysicalAddress:x} to 0x{end:x}");
         });
-        Assert.Equal(loadEnd, elf.Symbols["__chipsharp_stack_top"]);
+        Assert.Equal(stackTop, elf.Symbols["__chipsharp_stack_top"]);
 
         // nothing loads the ELF's own headers (ld.lld puts them in the page below the lowest section unless the pages are
         // small: link.flags' max-page-size)

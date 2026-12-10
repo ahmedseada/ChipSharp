@@ -42,10 +42,12 @@ public sealed partial class Esp32CamTests(ITestOutputHelper output) : IDisposabl
         Assert.Equal(("33", "4"), (board.Pins["LED"], board.Pins["FLASH_LED"]));
 
         // the chip's: the memories, the esptool settings (0x1000), the capabilities; but the heap, which is the board's 4 MB
-        // of PSRAM, a memory region of its own (Esp32CamTests.Psram.cs)
         var chip = XtensaBuild.Board("esp32-devkitc");
-        Assert.Equal((128UL << 10, 4UL << 20), (chip.HeapSize, board.HeapSize));
-        Assert.Equal(chip.Memory.Append(new("psram", new MemoryRegion(0x3F80_0000, 0x40_0000))).ToHashSet(), board.Memory.ToHashSet());
+        // of PSRAM, a memory region of its own (Esp32CamTests.Psram.cs), and DRAM, SRAM2's 192 KB for the variables and the
+        // stack (the chip's takes SRAM1 too, for its heap)
+        Assert.Equal((256UL << 10, 4UL << 20), (chip.HeapSize, board.HeapSize));
+        Assert.Equal(chip.Memory.Where(region => region.Key != "dram").Append(new("dram", new MemoryRegion(0x3FFB_0000, 0x3_0000)))
+            .Append(new("psram", new MemoryRegion(0x3F80_0000, 0x40_0000))).ToHashSet(), board.Memory.ToHashSet());
         Assert.Equal(chip.Capabilities.Where(c => c.Key != "heap").ToHashSet(), board.Capabilities.Where(c => c.Key != "heap").ToHashSet());
         Assert.Equal(chip.Settings["esptool"]!.ToJsonString(), board.Settings["esptool"]!.ToJsonString());
     }

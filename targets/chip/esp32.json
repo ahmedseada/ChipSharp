@@ -26,8 +26,15 @@
   // SOC_BYTE_ACCESSIBLE_LOW-HIGH: the data bus), so the program's code is in "iram" (SRAM0 past the caches) and its
   // constants, variables and stack in "dram" (link.constants), each loaded where it runs (link.dataLoad).
   // While the ROM boots it uses the data bus's 0x3ffae000-0x3ffae6e0 (rom_data), 0x3ffe0000-0x3ffe0440 (the PRO CPU's
-  // data), 0x3ffe3f20-0x3ffe4350 (the APP CPU's) and its stack below 0x3ffe3f20 (SOC_ROM_STACK_START): "dram" is
-  // 0x3ffb0000-0x3ffdffff (ESP-IDF's dram0_0_seg starts there too), clear of all of them; SRAM1 is not used.
+  // data), 0x3ffe3f20-0x3ffe4350 (the APP CPU's) and its stack below 0x3ffe3f20 (SOC_ROM_STACK_START). "dram" is
+  // 0x3ffb0000-0x3fffffff: SRAM2 from where ESP-IDF's dram0_0_seg starts, then all of SRAM1. What the image loads (the
+  // constants and .data) is in its first 48 KB, the variables' room, clear of the ROM's data and stack while it loads;
+  // SRAM1 holds only what nothing loads, the heap and the stack (ESP-IDF's heap takes SRAM1 too, memory_layout.c). Once
+  // the ROM has jumped to the program, its stack and data in SRAM1 are free: the start-up and the runtime call no ROM
+  // function (the ROM's UART, delay and interrupt functions keep their data at 0x3ffe0000-0x3ffe0760, so a later runtime
+  // that calls them takes those bytes out of the heap; the ROM's SPI flash functions keep theirs in rom_data, which
+  // "dram" leaves out). SRAM0's first 64 KB are the flash caches' (instructions only), and nothing in ChipSharp uses
+  // the radio, whose ESP-IDF driver needs its own RAM.
   //
   // Boot (the boot decision, for the image and flasher of wave 1): the ROM boots from flash (GPIO0 high at reset), reads
   // the image at flash offset 0x1000 (esptool's BOOTLOADER_FLASH_OFFSET; ESP-IDF's second-stage bootloader is there),
@@ -76,9 +83,10 @@
   "cpu": "esp32",
   "memory": {
     // SRAM0 past the caches: 128 KB of IRAM, 0x40080000-0x4009ffff (SOC_IRAM_LOW, SOC_DIRAM_IRAM_LOW), where the vectors
-    // and the code go; and SRAM2 from 0x3ffb0000 up to SRAM1, 192 KB of DRAM, below the ROM's data and stack (above)
+    // and the code go; and 320 KB of DRAM: SRAM2 from 0x3ffb0000 (192 KB), then SRAM1 (128 KB, 0x3ffe0000-0x3fffffff),
+    // one run of addresses on the data bus (above)
     "iram": { "origin": "0x40080000", "size": "0x20000" },
-    "dram": { "origin": "0x3FFB0000", "size": "0x30000" }
+    "dram": { "origin": "0x3FFB0000", "size": "0x50000" }
   },
   "link": {
     "code": "iram",
@@ -113,9 +121,10 @@
   "capabilities": {
     "fpu": true,              // single precision (coprocessor 0); double in software
     "unalignedAccess": true,  // core-isa.h XCHAL_UNALIGNED_LOAD_HW and _STORE_HW: a word at any address, no exception
-    // the heap's budget: of DRAM's 192 KB, 16K is the stack (link.stack) and 128K the heap, which leaves 48 KB for the
-    // constants and variables (the program's and the runtime's); the code is in IRAM's 128 KB
-    "heap": "128K",
+    // the heap's budget: of DRAM's 320 KB, 16K is the stack (link.stack, at the top of SRAM1) and 256K the heap (the
+    // last 144 KB of SRAM2's and SRAM1's 112 KB below the stack), which leaves 48 KB for the constants and variables (the
+    // program's and the runtime's); the code is in IRAM's 128 KB
+    "heap": "256K",
     "pullDown": true,         // the pads but GPIO 34-39 have pull-ups and pull-downs (IO_MUX FUN_WPU/WPD, the RTC pads' RTCIO RUE/RDE)
     "console": true,          // Console.Write and Console.WriteLine go to UART0 (GPIO 1 TX, GPIO 3 RX), the DevKitC's USB port
     "consoleInput": true,     // Console.Read and Console.ReadLine read it

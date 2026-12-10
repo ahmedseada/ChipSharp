@@ -250,7 +250,7 @@ internal static class XtensaBuild
 
     /// <summary>
     /// The heap a program that makes objects is built with for <paramref name="board"/>: null for a board whose target has
-    /// one (the ESP32's, 128 KB), else the one its runtime is to have (the ESP32-S3: 256 KB, which leaves 117.75 KB of
+    /// one (the ESP32's, 256 KB), else the one its runtime is to have (the ESP32-S3: 256 KB, which leaves 117.75 KB of
     /// SRAM1 for the code, the constants and the variables).
     /// </summary>
     public static string? Heap(string board) => Board(board).HeapSize is not null ? null : board == "esp32s3-devkitc" ? "256K" : "128K";

@@ -67,7 +67,7 @@ internal sealed partial record XtensaExamples(string Prefix, string Target, stri
     /// slot's or the PSRAM's; the console is UART0, which Wokwi's serial monitor takes from the part's TX and RX.
     /// </summary>
     public static XtensaExamples Esp32Cam { get; } = new("esp32cam-", "esp32-cam", "esp32", EspChip.Esp32, "board-esp32-cam",
-        "UART0", null, [33], [], Esp32MemoryReport(), new Dictionary<string, int[]>());
+        "UART0", null, [33], [], Esp32CamMemoryReport(), new Dictionary<string, int[]>());
 
     /// <summary>What a build of an example printed: its two images, and what it takes of the chip.</summary>
     public sealed record Built(string Name, string Bin, string Rom, string Size, long Bytes)
@@ -332,8 +332,12 @@ internal sealed partial record XtensaExamples(string Prefix, string Target, stri
     [GeneratedRegex(@"<ProjectReference Include=""[^""]*\\(?<name>[^\\""]+)\.csproj""")]
     private static partial Regex ProjectReference();
 
-    [GeneratedRegex(@"^iram \d+(\.\d)? (KB|bytes) of 128 KB \(\d+\.\d%\), dram \d+(\.\d)? (KB|bytes)( \+ heap 128 KB)? of 192 KB \(stack 16 KB reserved\)$")]
+    [GeneratedRegex(@"^iram \d+(\.\d)? (KB|bytes) of 128 KB \(\d+\.\d%\), dram \d+(\.\d)? (KB|bytes)( \+ heap 256 KB)? of 320 KB \(stack 16 KB reserved\)$")]
     private static partial Regex Esp32MemoryReport();
+
+    // the ESP32-CAM's DRAM is SRAM2's 192 KB (its heap is its PSRAM)
+    [GeneratedRegex(@"^iram \d+(\.\d)? (KB|bytes) of 128 KB \(\d+\.\d%\), dram \d+(\.\d)? (KB|bytes) of 192 KB \(stack 16 KB reserved\)(, heap 4096 KB in psram \(4096 KB\))?$")]
+    private static partial Regex Esp32CamMemoryReport();
 
     // the S3's code and data share SRAM1: "dram" counts the code's bytes too
     [GeneratedRegex(@"^iram \d+(\.\d)? (KB|bytes) of 389\.8 KB \(\d+\.\d%\), dram \d+(\.\d)? (KB|bytes)( \+ heap 256 KB)? of 389\.8 KB \(stack 16 KB reserved\)$")]
