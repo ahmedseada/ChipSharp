@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using ChipSharp.Abstractions;
 using ChipSharp.Runtime.ArmV6M;
 using ChipSharp.Runtime.Xtensa;
@@ -33,6 +35,10 @@ namespace ChipSharp.Runtime.Esp32;
 /// I2C0 and I2C1), <see cref="SpiFileName"/> (<c>Spi</c> on SPI2 and SPI3, on their IO MUX pins or through the matrix),
 /// <see cref="AdcFileName"/> (<c>Adc</c> on the SAR ADCs' RTC controllers) and <see cref="PwmFileName"/> (<c>Pwm</c> on the
 /// LEDC's 16 channels).</item>
+/// <item><see cref="PsramFileName"/>, for a board whose heap is in its PSRAM (<see cref="HeapInPsram"/>: the ESP32-CAM's
+/// "link.heap", a memory region at <see cref="PsramWindow"/>) and a program that uses the heap: the PSRAM brought up and
+/// mapped by the cache before the heap starts (<c>chipsharp_heap_memory</c>, in place of the Xtensa runtime's, which the
+/// header <see cref="XtensaRuntime.HeapMemoryHeader"/> leaves out).</item>
 /// </list>
 /// The program runs from IRAM and DRAM, where the ROM loads it: the image at flash offset 0x1000, every segment loaded where
 /// it runs, its entry <c>chipsharp_reset</c> (targets/chip/esp32.json says how and why); behind ESP-IDF's bootloader the
@@ -88,6 +94,25 @@ public sealed class Esp32Runtime : IArchRuntime
     /// <summary>The C file with the PWM outputs (the LEDC).</summary>
     public const string PwmFileName = "esp32_pwm.c";
 
+    /// <summary>The C file with the heap in the board's PSRAM: its bring-up, the cache's mapping and chipsharp_heap_memory.</summary>
+    public const string PsramFileName = "esp32_psram.c";
+
+    /// <summary>
+    /// Where the ESP32's cache maps external RAM on the data bus, and how much of it: 0x3f800000, 4 MB (TRM v5.9, Table
+    /// 3.3-4, "External SRAM"). A board's heap is in its PSRAM when "link.heap" names a memory region that starts there.
+    /// </summary>
+    public const ulong PsramWindow = 0x3F80_0000;
+
+    /// <inheritdoc cref="PsramWindow"/>
+    public const ulong PsramWindowSize = 0x40_0000;
+
+    /// <summary>
+    /// The clang flag of a board whose heap is in its PSRAM: Espressif's LLVM keeps the code clear of the PSRAM cache bug
+    /// of ESP32 revisions 0 to 2 (a store to the PSRAM lost when an interrupt comes at the wrong time) with a MEMW after
+    /// each store that a load follows, as GCC's flag of the same name does for ESP-IDF (CONFIG_SPIRAM_CACHE_WORKAROUND).
+    /// </summary>
+    public const string PsramCacheFixFlag = "-mfix-esp32-psram-cache-issue";
+
     /// <summary>The C file with Console.Write and Console.WriteLine, shared with the other runtimes (src/ChipSharp.Runtime.Shared).</summary>
     public const string ConsoleFileName = "chipsharp_console.c";
 
@@ -105,12 +130,14 @@ public sealed class Esp32Runtime : IArchRuntime
     /// The Xtensa start-up and helpers (with the heap, for a target with one), the chip's first steps and its headers, its
     /// own start-up and runtime functions, the events', the console, the text of floats, the failures and the peripherals (the linker
     /// leaves out of a program what it does not use; the runtime's own interrupt handlers, which the dispatch names, are
-    /// a few instructions each).
+    /// a few instructions each); and for a program that uses the heap on a board whose heap is in its PSRAM, the PSRAM's
+    /// bring-up (<see cref="PsramFileName"/>).
     /// </summary>
     public RuntimeSources Startup(TargetDescription target)
     {
         ArgumentNullException.ThrowIfNull(target);
         CheckClock(target);
+        var psram = HeapInPsram(target) && target.HasHeap;
         // with a heap, the Xtensa runtime has the text of floats already (strings need it)
         var xtensa = _xtensa.Startup(target).Files;
         return new RuntimeSources(
@@ -122,7 +149,46 @@ public sealed class Esp32Runtime : IArchRuntime
             Source(BusHeaderFileName), Source(UartFileName), Source(I2cFileName), Source(SpiFileName), Source(AdcFileName),
             Source(PwmFileName),
             .. xtensa.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
+            .. psram ? new[] { Source(PsramFileName), XtensaRuntime.HeapMemoryHeader } : [],
         ]);
+    }
+
+    /// <summary>
+    /// True when <paramref name="target"/>'s heap is in its PSRAM: its "link.heap" names a memory region other than
+    /// "link.data"'s that starts at <see cref="PsramWindow"/> (the AI-Thinker ESP32-CAM's "psram"), which the runtime then
+    /// brings up and maps before the heap starts (<see cref="PsramFileName"/>). Stops the build when "link.heap" names a
+    /// region the ESP32 cannot have its heap in (anywhere else, or past the window's 4 MB), or when the board does not
+    /// build with <see cref="PsramCacheFixFlag"/> ("clang.flags"): the code of a heap in PSRAM must keep clear of the
+    /// cache bug of revisions 0 to 2, which the ESP32-CAMs' chips may be.
+    /// </summary>
+    public static bool HeapInPsram(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        var name = target.Setting("link.heap");
+        if (name is null || name == target.Setting("link.data") || !target.Memory.TryGetValue(name, out var region))
+        {
+            return false; // the heap in DRAM, between the variables and the stack (a region that is missing: ChipSettings says so)
+        }
+
+        if (region.Origin != PsramWindow || region.Size == 0 || region.Size > PsramWindowSize)
+        {
+            throw new ChipSharpException($"Target '{target.Name}': 'link.heap' is \"{name}\", at 0x{region.Origin:x8}, " +
+                $"{region.Size} bytes; on the ESP32 a heap of its own is in the PSRAM, the 4 MB the cache maps at " +
+                $"0x{PsramWindow:x8}: a region that starts there and is 4 MB at most, e.g. \"psram\": {{ \"origin\": " +
+                "\"0x3F800000\", \"size\": \"0x400000\" }. Without one the heap is in DRAM (no 'link.heap').");
+        }
+
+        var flags = target.Settings["clang"]?["flags"] as JsonArray;
+        if (flags is null || !flags.Any(flag => flag?.GetValueKind() == JsonValueKind.String
+            && (string?)flag == PsramCacheFixFlag))
+        {
+            throw new ChipSharpException($"Target '{target.Name}': its heap is in the PSRAM ('link.heap' \"{name}\"), so " +
+                $"its 'clang.flags' must have \"{PsramCacheFixFlag}\": ESP32 revisions 0 to 2 can lose a store to the " +
+                "PSRAM when an interrupt comes at the wrong time, which code built with it does not do (ESP-IDF's " +
+                "CONFIG_SPIRAM_CACHE_WORKAROUND). The list replaces the one it inherits: give all of them.");
+        }
+
+        return true;
     }
 
     /// <summary>

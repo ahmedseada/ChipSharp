@@ -88,6 +88,18 @@ public sealed class XtensaRuntime : IArchRuntime
     /// <summary>What the heap needs from an Xtensa chip.</summary>
     public const string HeapChipFileName = "xtensa_heap.c";
 
+    /// <summary>
+    /// The header a chip runtime adds to a build when it gives <c>chipsharp_heap_memory</c> itself (the ESP32's, for a heap
+    /// in the board's PSRAM, which it brings up first): <see cref="HeapChipFileName"/> then leaves its own out
+    /// (<c>__has_include</c>). <see cref="HeapMemoryHeader"/> is the file.
+    /// </summary>
+    public const string HeapMemoryHeaderFileName = "xtensa_heap_memory.h";
+
+    /// <summary>The file <see cref="HeapMemoryHeaderFileName"/>: a comment that says why it is there; nothing includes it.</summary>
+    public static GeneratedFile HeapMemoryHeader { get; } = new(HeapMemoryHeaderFileName,
+        "// ChipSharp runtime for Xtensa chips: this build's chip runtime gives chipsharp_heap_memory itself (the ESP32's\n" +
+        "// esp32_psram.c, for a heap in the board's PSRAM), so xtensa_heap.c, which looks for this header, leaves its own out.\n");
+
     /// <summary>What makes strings (src/ChipSharp.Runtime.Shared), for a target with a heap.</summary>
     public const string StringHeapFileName = "chipsharp_string_heap.c";
 

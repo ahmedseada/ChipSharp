@@ -38,7 +38,10 @@ comes (freestanding C on the registers of Espressif's SVD, every fact with its s
   FIFO's AHB address (errata CPU-3.3), reads with the interrupts masked (CPU-3.21, UART-3.17), `Console.Read` asleep
   until UART0's interrupt (RXFIFO_FULL or the line's timeout); .NET's messages for a failure, then the failure stop.
 - **The heap**: 128 KB of DRAM's 192 KB (16 KB of stack, 48 KB for the constants and variables, of which the corpus
-  needs 14 KB at most; the code is in IRAM's 128 KB), the shared allocator and collector.
+  needs 14 KB at most; the code is in IRAM's 128 KB), the shared allocator and collector. On a board whose heap is in
+  its PSRAM (the [ESP32-CAM](esp32-cam.md)'s 4 MB: `link.heap`), the heap is the PSRAM instead, which the runtime
+  brings up and maps through the cache before the program's first object (`esp32_psram.c`); DRAM then keeps only the
+  constants, the variables and the stack.
 
 Each part is only in a program that uses it (the GPIO's interrupt handler, too, through a pointer the first `Pin.Watch`
 sets, and the serial ports' through one the first `Uart.Open` sets: a program that uses no peripheral carries that

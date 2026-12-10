@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using ChipSharp.Abstractions;
 using ChipSharp.Build;
 using ChipSharp.Frontend.Analysis;
 using ChipSharp.Tests.Pico;
@@ -40,11 +41,12 @@ public sealed partial class Esp32CamTests(ITestOutputHelper output) : IDisposabl
         Assert.Equal("40000000", board.Setting("clockHz"));
         Assert.Equal(("33", "4"), (board.Pins["LED"], board.Pins["FLASH_LED"]));
 
-        // the chip's: the heap, the memories, the esptool settings (0x1000), the capabilities
+        // the chip's: the memories, the esptool settings (0x1000), the capabilities; but the heap, which is the board's 4 MB
+        // of PSRAM, a memory region of its own (Esp32CamTests.Psram.cs)
         var chip = XtensaBuild.Board("esp32-devkitc");
-        Assert.Equal(chip.HeapSize, board.HeapSize);
-        Assert.Equal(chip.Memory, board.Memory);
-        Assert.Equal(chip.Capabilities, board.Capabilities);
+        Assert.Equal((128UL << 10, 4UL << 20), (chip.HeapSize, board.HeapSize));
+        Assert.Equal(chip.Memory.Append(new("psram", new MemoryRegion(0x3F80_0000, 0x40_0000))).ToHashSet(), board.Memory.ToHashSet());
+        Assert.Equal(chip.Capabilities.Where(c => c.Key != "heap").ToHashSet(), board.Capabilities.Where(c => c.Key != "heap").ToHashSet());
         Assert.Equal(chip.Settings["esptool"]!.ToJsonString(), board.Settings["esptool"]!.ToJsonString());
     }
 
