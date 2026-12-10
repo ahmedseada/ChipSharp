@@ -113,7 +113,8 @@ byte.
 the channel's step from its register rather than the cosine generator (which is its source after reset) or DMA, the
 ADC1 controller's hold on the DAC's power off (`SENS_SAR_MEAS_CTRL2`, as ESP-IDF's `dac_ll_sync_by_adc(false)`), then
 the channel on. ESP-IDF says that with that hold at its reset value a conversion of ADC1 makes the DAC put out a
-voltage, and `Adc` does not change it: a program that uses both calls `Dac.Output` first, before its first `Adc.Read`.
+voltage. `Adc` turns the hold off too, before its first conversion, so `Dac` and `Adc` can come in any order, and a
+program that reads ADC1 without a DAC leaves GPIO 25 and 26 alone.
 The TRM gives no figures for how near 0 V and 3.3 V the buffer gets, for its output impedance or for its settling time;
 measure the output (an analog input on a divider, for one) where the exact voltage matters.
 

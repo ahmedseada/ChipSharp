@@ -100,7 +100,12 @@ void ChipSharp_Runtime_AdcInput(chipsharp_i32 pin)
     esp32_interrupts_back(ps);
 }
 
-// The SAR powered and the parts it would share off, once (interrupts are masked).
+// The SAR powered and the parts it would share off, once (interrupts are masked); then, as ESP-IDF v6.1's
+// adc_oneshot_hal_setup does after the hall sensor and the amplifier (its s_disable_dac, "Workaround: Disable the
+// synchronization operation function of ADC1 and DAC"), ADC1's controller's hold on the DACs' power off:
+// SENS_SAR_MEAS_CTRL2's SAR1_DAC_XPD_FSM 0, as dac_ll_sync_by_adc(false) writes it. At its reset value, 3, a conversion of
+// ADC1's RTC controller makes the DACs put out a voltage on GPIO25 and GPIO26 ("If enabled (default), ADC RTC controller
+// sampling will cause the DAC channel output voltage"), a program's DAC or not. Dac.Output clears it too.
 static void power_up(void)
 {
     SENS_SAR_MEAS_WAIT2 = (SENS_SAR_MEAS_WAIT2 & ~(SENS_SAR_MEAS_WAIT2_FORCE_XPD_SAR_MASK
@@ -111,6 +116,7 @@ static void power_up(void)
     SENS_SAR_MEAS_WAIT1 = SENS_SAR_MEAS_WAIT1_SAR_AMP_WAIT1(1) | SENS_SAR_MEAS_WAIT1_SAR_AMP_WAIT2(1);
     RTC_IO_HALL_SENS &= ~(RTC_IO_HALL_SENS_XPD_HALL_MASK | RTC_IO_HALL_SENS_HALL_PHASE_MASK);
     SENS_SAR_TOUCH_CTRL1 |= SENS_SAR_TOUCH_CTRL1_XPD_HALL_FORCE_MASK | SENS_SAR_TOUCH_CTRL1_HALL_PHASE_FORCE_MASK;
+    SENS_SAR_MEAS_CTRL2 &= ~SENS_SAR_MEAS_CTRL2_SAR1_DAC_XPD_FSM_MASK;
     powered = 1;
 }
 

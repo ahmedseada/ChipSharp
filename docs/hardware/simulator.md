@@ -78,6 +78,16 @@ A channel whose source is the cosine generator (as after reset) or DMA says so i
 modelled. Neither are the buffer's limits near 0 V and 3.3 V, its output impedance and its settling: the voltage is the
 formula's, at once. Espressif's QEMU has no DAC (nor GPIO), so the ESP32's `Dac` runs in chipsim only.
 
+An ADC1 conversion while `SENS_SAR_MEAS_CTRL2`'s `SAR1_DAC_XPD_FSM` has its reset value (3), which ESP-IDF says makes
+the DACs put out a voltage, is printed once, the voltage itself not modelled:
+
+```
+[     0.039 ms] ADC1 converts with SAR1_DAC_XPD_FSM 3: the DACs' power follows ADC1's controller (ESP-IDF: ...)
+```
+
+ChipSharp's `Adc` clears it before its first conversion, so no program of ChipSharp's prints it; the ESP32's ADC test
+checks that it does not.
+
 Renode's STM32H743 platform has only a placeholder where DAC1 is. ChipSharp's overlay (`RenodeMachine.H743`, in the
 tests) puts a small Python model there, which keeps what is written and gives the output registers the steps; the run
 watches the control, mode and data registers and writes each change of a channel's output to its events (`dac 4

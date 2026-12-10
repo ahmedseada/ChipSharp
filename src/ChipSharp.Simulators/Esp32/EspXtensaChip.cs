@@ -185,8 +185,10 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
             ];
             _analog = new AnalogInputs(EspSarAdc.Pins, EspSarAdc.ReferenceVolts, 4096);
             _adc = new EspSarAdc(this, _analog, () => _registers.GetValueOrDefault(map.ApbCtrl + 0x10));
-            // SENS_SAR_DAC_CTRL2 resets with the cosine generator as both DACs' source
+            // SENS_SAR_DAC_CTRL2 resets with the cosine generator as both DACs' source, SENS_SAR_MEAS_CTRL2 with the DACs'
+            // power following ADC1's controller (SAR1_DAC_XPD_FSM 3)
             _registers[map.Sens + EspDac.DacCtrl2] = EspDac.DacCtrl2Reset;
+            _registers[map.Sens + EspSarAdc.MeasCtrl2] = EspSarAdc.MeasCtrl2Reset;
             _dac = new EspDac(this, _gpio.ReadRtcIo, offset => _registers.GetValueOrDefault(map.Sens + offset));
             _gpio.Peripheral = PeripheralOnPin;
         }

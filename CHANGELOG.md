@@ -64,6 +64,11 @@
   program that calls `Pwm.Output` or `Dac.Output` has the code: every other program is byte for byte as it was. Checked
   in the simulators (rp2040js, rp2350js, avr8js, chipsim, Renode); not yet tried on a real board (docs/hardware/pwm.md,
   dac.md, "At a fatal stop").
+- `Adc` on the ESP32: the first `Adc.Read` takes the DACs' power from ADC1's controller (`SENS_SAR_MEAS_CTRL2`'s
+  `SAR1_DAC_XPD_FSM` 0, as ESP-IDF v6.1's `adc_oneshot` does: at its reset value an ADC1 conversion makes GPIO 25 and 26
+  put out a voltage, `Dac` or not). The note that a program with both calls `Dac.Output` before its first `Adc.Read`
+  is gone: they start in any order. Every ESP32 program that uses `Adc` changes; the others are byte for byte as they
+  were. chipsim's ESP32 now prints an ADC1 conversion made with the field set (docs/hardware/adc.md, dac.md).
 
 **ChipSharp.Components**
 
