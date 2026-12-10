@@ -132,6 +132,12 @@ public static class EspressifRuntime
     {
         ArgumentNullException.ThrowIfNull(rom);
         static string Hex(uint value) => "0x" + value.ToString("x8", System.Globalization.CultureInfo.InvariantCulture) + "u";
+        // the ESP32's extra dummy cycles (on the line before, so that no other chip's header changes)
+        var dummy = rom.DummyLenPlus == 0
+            ? ""
+            : $"\n#define ESP_ROM_SPIFLASH_DUMMY_LEN_PLUS {Hex(rom.DummyLenPlus)} // g_rom_spiflash_dummy_len_plus: SPI0's, SPI1's" +
+              $"\n#define ESP_SPI1_CLOCK {Hex(rom.Spi1Clock)}                 // SPI1's CLOCK register" +
+              $"\n#define ESP_APB_HZ {rom.ApbHertz}u                      // the APB the runtime runs at";
         return new RuntimeSources(
         [
             new GeneratedFile(StorageRomFileName, $$"""
@@ -149,7 +155,7 @@ public static class EspressifRuntime
                 #define ESP_ROM_FLASHCHIP_IS_STRUCT {{(rom.FlashChipIsStruct ? 1 : 0)}}                // 1: the flash chip itself is there (the ESP32's)
                 #define ESP_ROM_SPIFLASH_CONFIG_READMODE {{Hex(rom.ConfigReadMode)}}   // esp_rom_spiflash_config_readmode (0: left as it is)
                 #define ESP_ROM_SPI_WRITE_ENABLE {{Hex(rom.WriteEnable)}}           // SPI_write_enable (0: the write above writes)
-                #define ESP_ROM_SPI_WAIT_IDLE {{Hex(rom.WaitIdle)}}              // Wait_SPI_Idle
+                #define ESP_ROM_SPI_WAIT_IDLE {{Hex(rom.WaitIdle)}}              // Wait_SPI_Idle{{dummy}}
 
                 // a heap in PSRAM: the cache stopped around each flash call (0: the chip has no PSRAM; 1: the ESP32-S3's
                 // data cache suspended through the ROM; 2: the ESP32's PRO CPU cache switched off)
@@ -267,6 +273,19 @@ public sealed record EspStorageRom(string Chip, string LinkerScript, uint ImageO
 
     /// <summary>The ROM's Wait_SPI_Idle, which the pieces <see cref="WriteEnable"/> says are written wait in.</summary>
     public uint WaitIdle { get; init; }
+
+    /// <summary>
+    /// g_rom_spiflash_dummy_len_plus, the ROM's extra dummy cycles for SPI0's and SPI1's reads (the ESP32's): Storage sets
+    /// SPI1's for the clock SPI1 runs at (<see cref="Spi1Clock"/>, <see cref="ApbHertz"/>) before its first call, as
+    /// ESP-IDF's bootloader sets it for the clock it ran SPI1 at; 0 for a chip whose runtime leaves the clock as it was.
+    /// </summary>
+    public uint DummyLenPlus { get; init; }
+
+    /// <summary>SPI1's CLOCK register (CLK_EQU_SYSCLK, CLKDIV_PRE, CLKCNT_N), with <see cref="DummyLenPlus"/>.</summary>
+    public uint Spi1Clock { get; init; }
+
+    /// <summary>The APB's frequency the runtime runs at, which SPI1's clock divides, with <see cref="DummyLenPlus"/>.</summary>
+    public uint ApbHertz { get; init; }
 
     /// <summary>
     /// How the cache is stopped around a flash call when the heap is in PSRAM: 0, no PSRAM; 1, the ESP32-S3's data cache

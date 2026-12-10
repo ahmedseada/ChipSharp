@@ -242,10 +242,34 @@ static void flash_loud(void)
 }
 #endif
 
+#ifdef ESP_ROM_SPIFLASH_DUMMY_LEN_PLUS
+// The ESP32's ROM reads (and its status reads in write_pages' SPI_write_enable and Wait_SPI_Idle) add the dummy cycles
+// of g_rom_spiflash_dummy_len_plus[1] to SPI1's commands: in DIO mode its read has a dummy phase of exactly that many
+// clocks (ESP-IDF's copy, esp_rom_spiflash_read_data). They make up for the time the data take through the GPIO matrix
+// at SPI1's clock: 0 up to 26 MHz, 1 at 40, 2 at 80 (ESP_ROM_SPIFLASH_DUMMY_LEN_PLUS_*). ESP-IDF's bootloader sets
+// them for the header's speed with the APB at 80 MHz (bootloader_flash_dummy_config: 1 for the ESP32's "40m", SPI1 at
+// 40 MHz); this runtime then runs the APB at the crystal's 40 MHz (esp32_runtime.c), which halves SPI1's clock (its
+// divider counts the APB's cycles: SPI_CLOCK), so a read behind that bootloader would sample one clock late. So before
+// each of Storage's calls (quiet) they are set for the clock SPI1 has then: the APB, or the APB over (CLKDIV_PRE + 1) *
+// (CLKCNT_N + 1); the ESP32-CAM's PSRAM bring-up runs SPI1 at the APB's 40 MHz. After the ROM's own boot they are 0
+// and SPI1 runs at 20 MHz: nothing changes.
+static void dummy_for_clock(void)
+{
+    unsigned int clock = *(volatile unsigned int *)ESP_SPI1_CLOCK;
+    unsigned int hz = (clock & 0x80000000u) != 0
+        ? ESP_APB_HZ
+        : ESP_APB_HZ / (((clock >> 18) & 0x1fffu) + 1u) / (((clock >> 12) & 0x3fu) + 1u);
+    ((volatile unsigned char *)ESP_ROM_SPIFLASH_DUMMY_LEN_PLUS)[1] = hz >= 80000000u ? 2u : hz >= 40000000u ? 1u : 0u;
+}
+#endif
+
 // Before one of the ROM's flash calls: with the heap in PSRAM, the interrupts masked (level 3 and below, as the Xtensa
-// runtime masks them) and the cache stopped.
+// runtime masks them) and the cache stopped; on the ESP32, the ROM's dummy cycles for SPI1's clock.
 static void quiet(void)
 {
+#ifdef ESP_ROM_SPIFLASH_DUMMY_LEN_PLUS
+    dummy_for_clock();
+#endif
 #if ESP_STORAGE_CACHE
     if (CACHE_IN_USE())
     {

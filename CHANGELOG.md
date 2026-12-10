@@ -78,10 +78,11 @@
   and warns when a program grew into the area of the build before. `chipsharp check` refuses it on a target without
   it and in an interrupt handler. Every program that does not use it is built as before, byte for byte. The chips: the
   RP2040 and RP2350 (the boot ROM's flash functions), the ESP32, S3, C3, C5 and C6 (the ROM's; the cache stopped around
-  each call where the heap is in PSRAM), the nRF52840 (NVMC), the STM32F103, F411 and H743 (their flash interfaces), the
-  CH32V003, and the data EEPROM of the Uno, Nano, Pro Micro, ATtiny85 and STM8S103. Checked in each chip's simulator
-  (rp2040js, rp2350js, chipsim, Espressif's QEMU, avr8js, Renode); not yet tried on a real board
-  (docs/hardware/storage.md).
+  each call where the heap is in PSRAM; on the ESP32 the ROM's extra dummy cycles for SPI1's clock, which ESP-IDF's
+  bootloader leaves set for twice the clock ChipSharp runs SPI1 at), the nRF52840 (NVMC), the STM32F103, F411 and
+  H743 (their flash interfaces), the CH32V003, and the data EEPROM of the Uno, Nano, Pro Micro, ATtiny85 and
+  STM8S103. Checked in each chip's simulator (rp2040js, rp2350js, chipsim, Espressif's QEMU, avr8js, Renode); not
+  yet tried on a real board (docs/hardware/storage.md).
 
 **ChipSharp.Components**
 

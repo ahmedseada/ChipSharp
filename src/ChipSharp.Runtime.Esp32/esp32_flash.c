@@ -90,6 +90,9 @@ __attribute__((noreturn)) void chipsharp_halt_failure(void);
 // The APB the runtime runs at: the crystal (Esp32Runtime.CheckClock)
 #define APB_HZ 40000000u
 
+// The ROM's extra dummy cycles for SPI0's and SPI1's reads (esp32.rom.ld: g_rom_spiflash_dummy_len_plus)
+#define ROM_DUMMY_LEN_PLUS ((volatile uint8_t *)0x3ffae290u)
+
 // The cache off once idle (its state 1), as esp32_psram.c and ESP-IDF's spi_flash_disable_cache turn it off
 static void cache_off(void)
 {
@@ -169,15 +172,20 @@ static void flash_pins(void)
         | IO_MUX_GPIO0_MCU_SEL(IO_MUX_SPI) | IO_MUX_GPIO0_FUN_DRV(CLOCK_DRIVE);
 }
 
-void esp32_flash_timing(void)
+// The dummy cycles the data's way through the GPIO matrix takes at the clock an SPI's CLOCK register gives it: the APB,
+// or the APB over (CLKDIV_PRE + 1) * (CLKCNT_N + 1) (SPI0's and SPI1's fields are the same)
+static uint32_t dummy_plus(uint32_t clock)
 {
-    // SPI0's clock: the APB, or the APB over (CLKDIV_PRE + 1) * (CLKCNT_N + 1)
-    uint32_t clock = SPI0_CLOCK;
     uint32_t hz = (clock & SPI0_CLOCK_CLK_EQU_SYSCLK_MASK) != 0
         ? APB_HZ
         : APB_HZ / (((clock & SPI0_CLOCK_CLKDIV_PRE_MASK) >> SPI0_CLOCK_CLKDIV_PRE_POS) + 1u)
             / (((clock & SPI0_CLOCK_CLKCNT_N_MASK) >> SPI0_CLOCK_CLKCNT_N_POS) + 1u);
-    uint32_t plus = hz >= 80000000u ? 2u : hz >= 40000000u ? 1u : 0u;
+    return hz >= 80000000u ? 2u : hz >= 40000000u ? 1u : 0u;
+}
+
+void esp32_flash_timing(void)
+{
+    uint32_t plus = dummy_plus(SPI0_CLOCK);
 
     // the read mode's dummy cycles (bootloader_flash_dummy_config)
     uint32_t mode = SPI0_CTRL;
@@ -206,6 +214,9 @@ void esp32_flash_start(void)
 {
     esp_flash_image image;
     cache_off();
+    // the ROM's reads (the image's headers below) with the dummy cycles of SPI1's clock now: behind ESP-IDF's bootloader
+    // they are its 40 MHz one's, and this runtime's APB has halved the clock (espressif_storage.c says the same)
+    ROM_DUMMY_LEN_PLUS[1] = (uint8_t)dummy_plus(SPI1_CLOCK);
     int found = esp_flash_image_find(&image);
     if (found < 0)
     {

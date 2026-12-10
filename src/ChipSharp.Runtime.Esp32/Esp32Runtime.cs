@@ -164,6 +164,9 @@ public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime
         FlashChipIsStruct = true,
         WriteEnable = 0x40062320u,
         WaitIdle = 0x400622C0u,
+        // the ROM's extra dummy cycles (esp32.rom.ld: g_rom_spiflash_dummy_len_plus), set by Storage for SPI1's clock at
+        // the APB's 40 MHz (espressif_storage.c), and SPI1's CLOCK register
+        DummyLenPlus = 0x3FFAE290u, Spi1Clock = 0x3FF42018u, ApbHertz = (uint)CrystalHertz,
         // a heap in the PSRAM: DPORT_PRO_CACHE_CTRL's PRO_CACHE_ENABLE, DPORT_PRO_DCACHE_DBUG0's PRO_CACHE_STATE (bits
         // 7-18, 1 when idle), the PSRAM's window 0x3F800000-0x3FBFFFFF (esp32_psram.c)
         Cache = 2, CacheCtrl = 0x3FF00040u, CacheEnable = 0x8u, CacheState = 0x3FF003F0u, CacheStateMask = 0x0007FF80u,
