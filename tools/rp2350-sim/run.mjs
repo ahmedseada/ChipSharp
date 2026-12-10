@@ -352,13 +352,15 @@ function installAnswers(mcu) {
 // rp2350js's PPB has NVIC_IPR at 0xe500-0xe53f (its NVIC_BASE 0xe100 plus an offset, 0x400, that already counts from
 // 0xe000): the program's accesses at the architecture's addresses (NVIC_IPR0-12, 0xE000E400-0xE000E430, as on
 // ARMv7-M: its ARM's B3.4.9) are moved there, so that the interrupts' priorities are the ones the start-up gives them
-// and BASEPRI masks them. (Its SysTick registers are 0x10 too far on in the same way; ChipSharp's RP2350 runtime does
-// not use SysTick.)
+// and BASEPRI masks them. Its SysTick registers are 0x10 too far on in the same way (its SYSTICK_BASE 0xe010 plus
+// offsets 0x10-0x1c): SYST_CSR, RVR, CVR and CALIB (0xE000E010-0xE000E01C) are moved there too, for Uart.DetectBaud,
+// which times a character's edges on SysTick.
 function fixSystemRegisters(mcu) {
   const ppb = mcu.ppb;
   const read = ppb.readUint32ViaCore.bind(ppb);
   const write = ppb.writeUint32ViaCore.bind(ppb);
-  const moved = (offset) => (offset >= 0xe400 && offset <= 0xe43f ? offset + 0x100 : offset);
+  const moved = (offset) => (offset >= 0xe400 && offset <= 0xe43f ? offset + 0x100
+    : offset >= 0xe010 && offset <= 0xe01f ? offset + 0x10 : offset);
   ppb.readUint32ViaCore = (offset, core) => read(moved(offset), core);
   ppb.writeUint32ViaCore = (offset, value, core) => write(moved(offset), value, core);
 }

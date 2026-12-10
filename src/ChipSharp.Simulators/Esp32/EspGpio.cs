@@ -677,8 +677,12 @@ internal sealed class EspGpio
         return Peripheral(n, IsGpio(n) ? _layout.GpioFunction : function, outSel & _layout.OutSelMask);
     }
 
+    /// <summary>Called when a pin's level changes (the pin, whether it is high now): a peripheral's input that reads it follows.</summary>
+    public Action<int, bool>? PinLevelChanged { get; set; }
+
     private void LevelChanged(int n, bool high)
     {
+        PinLevelChanged?.Invoke(n, high);
         _levels = high ? _levels | (1UL << n) : _levels & ~(1UL << n);
         if (n < _pin.Length && (_ioMux.GetValueOrDefault(n) & (1u << 9)) != 0 && !RtcOwned(n))
         {

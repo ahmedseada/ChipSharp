@@ -14,12 +14,13 @@ internal sealed partial class Rp2350ChipSimulator() : ChipSimulator("rp2350-zero
 {
     public override string? Missing => Rp2350Tools.MissingSimulator.Value;
 
-    // GPIO 0 and 1: UART0; 4 and 5: I2C0; 18, 19 and 20: SPI0; 26: ADC0
+    // GPIO 0 and 1: UART0; 8 and 9: UART1; 4 and 5: I2C0; 18, 19 and 20: SPI0; 26: ADC0
     public override ChipPins Pins { get; } = new(Output: 10, Second: 11, Pass: 12, Fail: 13, Input: 14)
     {
         Adc = 26,
         Pwm = 15,
         Uart0 = (0, 1),
+        OtherUart = (1, 8, 9),
         I2c0 = (4, 5),
         Spi0 = (18, 19, 20),
     };

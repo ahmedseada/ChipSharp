@@ -40,6 +40,7 @@ internal sealed partial class EspXtensaChipSimulator : ChipSimulator
         new ChipPins(Output: 25, Second: 26, Pass: 27, Fail: 32, Input: 33)
         {
             Uart0 = (1, 3),
+            OtherUart = (2, 13, 14),
             I2c0 = (21, 22),
             Spi0 = (18, 23, 19),
             Adc = 34,
@@ -134,6 +135,7 @@ internal sealed partial class EspXtensaChipSimulator : ChipSimulator
                 {
                     0 => new SerialSend(send.Bytes, send.AtMilliseconds, "UART0"),
                     1 when _chip == "esp32s3" => new SerialSend(send.Bytes, send.AtMilliseconds, "USB"),
+                    2 when _chip == "esp32" => new SerialSend(send.Bytes, send.AtMilliseconds, "UART2"),
                     _ => throw new NotSupportedException($"the {_chip}'s adapter has no serial port {send.Port}."),
                 })],
                 Devices = [.. stimulus.Devices.Select(device => device.Bus == "i2c"

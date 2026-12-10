@@ -126,6 +126,9 @@ internal sealed record ChipPins(int Output, int Second, int Pass, int Fail, int 
     /// <summary>Serial port 0's TX and RX pins.</summary>
     public (int Tx, int Rx)? Uart0 { get; init; }
 
+    /// <summary>A serial port besides port 0, not the console's (the Pico's UART1, the ESP32's UART2): its number, TX and RX pins.</summary>
+    public (int Port, int Tx, int Rx)? OtherUart { get; init; }
+
     /// <summary>I2C bus 0's SDA and SCL pins.</summary>
     public (int Sda, int Scl)? I2c0 { get; init; }
 
@@ -275,9 +278,12 @@ internal abstract class ChipSimulator
 
     public override string ToString() => CaseName;
 
-    /// <summary>A time as the simulators' options take it, e.g. "@12.5ms"; nothing for the start.</summary>
+    /// <summary>
+    /// A time as the simulators' options take it, e.g. "@12.5ms", to the nanosecond (a serial line's edges, a bit apart);
+    /// nothing for the start.
+    /// </summary>
     protected static string At(double? milliseconds) =>
-        milliseconds is { } at ? "@" + at.ToString("0.###", CultureInfo.InvariantCulture) + "ms" : "";
+        milliseconds is { } at ? "@" + at.ToString("0.######", CultureInfo.InvariantCulture) + "ms" : "";
 
     /// <summary>Bytes as the simulators' --send takes them: each as \xHH.</summary>
     protected static string Escaped(byte[] bytes) => string.Concat(bytes.Select(b => $"\\x{b:x2}"));

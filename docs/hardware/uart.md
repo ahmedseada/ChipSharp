@@ -14,6 +14,8 @@ var next = Uart.ReadByte(1);                // the next byte, or -1 when none ha
 | `Uart.Write(port, ReadOnlySpan<byte>)`, `Uart.WriteByte(port, byte)` | Sends, waiting while the 32-byte send FIFO is full |
 | `Uart.Read(port, Span<byte>)`, `Uart.ReadByte(port)`, `Uart.Available(port)` | Take what has arrived; they never wait |
 | `Uart.Watch(port)`, `Uart.Unwatch(port)` | Run the `[Interrupt(Event.Uart)]` method each time bytes arrive on the port |
+| `Uart.Close(port)` | Stops the port: the UART off, its pins inputs again; see [Closing a port](#closing-a-port) |
+| `Uart.DetectBaud(port, timeoutMicroseconds)` | Finds the other end's speed from its next character and runs the port at it; see [Finding the other end's speed](#finding-the-other-ends-speed) |
 | `Console.Read()`, `Console.ReadLine()` | The console's input: UART0, GPIO 1 at 115200 baud (or where `Uart.Open(0, ...)` put it) |
 
 From `Open` on, the chip receives on its own: the UART's interrupt moves each byte into a buffer of 256 bytes per
@@ -45,3 +47,70 @@ partial class Program
     }
 }
 ```
+
+## Finding the other end's speed
+
+```csharp
+Uart.Open(1, tx: 8, rx: 9, baud: 9600);        // any speed: DetectBaud sets the right one
+var baud = Uart.DetectBaud(1, 2_000_000);      // waits up to 2 s for a character
+if (baud == 0)
+{
+    // nothing came
+}
+```
+
+`DetectBaud` is for a device that picks its own speed and sends a known character first, as a Padauk chip's program
+does for its programmer ("U" in run mode). On an open port it waits for the RX line to go low (a start bit), times the
+character's edges and returns its speed in baud:
+
+- the standard speed when the one measured is within 3% of it: 300 to 76800 doubling (300, 600, 1200, 2400, 4800,
+  9600, 19200, 38400, 76800), 14400 to 921600 doubling (14400, 28800, 57600, 115200, 230400, 460800, 921600), 31250 and
+  250000, 500000, 1000000, 2000000, and 74880;
+- else the speed measured (a sender on an RC oscillator a few percent off, a speed of its own);
+- 0 when `timeoutMicroseconds` pass first, counted from the call (or it is 0 or less). The port then keeps its speed.
+
+The port runs at the speed measured (not the rounded one) from the moment the character has ended, so the bytes the
+sender sends after it go into the buffer. The character itself is dropped, and so are the bytes that were waiting.
+
+- A 'U' (0x55) is the best character: its ten bits alternate. Any character that has a lone bit (one between two bits
+  of the other level, or the start bit when the character's lowest bit is 1) works, and most do. One without (0x00,
+  0xF0, 0xCC) is measured too slow.
+- The port must be open (`Open` at any speed): a port that is not stops the program, as for `Read`.
+- It waits, so an interrupt handler does not call it.
+
+How each chip does it:
+
+- Raspberry Pi Pico (RP2040) and RP2350 boards: the runtime times the edges on SysTick (125 MHz and 150 MHz), which it
+  does not use otherwise, with the interrupts off from the start bit to the character's end (about a millisecond at
+  9600 baud), and resets the UART at the new speed right after the character's last edge. It finds 300 baud to about
+  1 Mbaud, each edge to a few clock cycles: 115200 baud within 0.1%. While it waits for the start bit, the interrupts
+  are off only for a few cycles at a time; a start bit that comes while an interrupt handler runs is not timed: it waits
+  for the next character then.
+- ESP32: the UART's own autobaud hardware times the line (TRM 19.3.4): it keeps the shortest low and high pulse in
+  cycles of the APB's 40 MHz, and the port's divider is set from them: 39 baud to 5 Mbaud, 115200 within 0.3%. The
+  interrupts stay on. On UART0 (the console's) the runtime waits up to 12 bits for the receiver to be idle at the new
+  speed; UART1 and UART2 are reset at it.
+- The switch to the new speed takes about 22 us after the character's last edge on the RP2040, 4 us on the RP2350 and
+  19 us on the ESP32 (as the simulators time the runtime's code). A character the sender sends right after the 'U', with
+  no gap, is received when the 'U''s stop bit is longer than that: up to 38400 baud on the RP2040 and the ESP32, 115200
+  on the RP2350. A sender that waits a character's time after its 'U' loses nothing at any speed.
+- The other chips do not have it yet: `chipsharp check` refuses `Uart.DetectBaud` and `Uart.Close` there. A target
+  that has them says `"uartControl": true` among its capabilities.
+
+## Closing a port
+
+```csharp
+Uart.Close(1);                                 // the UART off, GPIO 8 and 9 inputs with no pull
+Uart.Open(1, 8, 9, 115200);                    // and open again later, at any speed
+```
+
+`Close` waits until what the port was sending has gone out, then stops it: its interrupt off, the bytes waiting in its
+buffer dropped, no longer watched, the UART off, its TX and RX pins inputs with no pull, as `Pin.Input` leaves a pin, so
+the chip drives neither line. `Read`, `Write` and the others then stop the program as on a port never opened, until a
+later `Open`. A port that is not open is left as it is.
+
+- Pico and RP2350: the UART is held in reset, as at start-up. Closing UART0, the console's, gives it back to the
+  console: its next text starts it again on GPIO 0 and 1 at 115200 baud.
+- ESP32: UART1 and UART2 are held in reset with their clocks off and their pins taken back from the GPIO matrix.
+  UART0 is the console's: `Close(0)` gives it back to the console as the ROM left it (115200 baud on GPIO 1 and 3,
+  which stay UART0's pins), and `Console.Read` reads it again.

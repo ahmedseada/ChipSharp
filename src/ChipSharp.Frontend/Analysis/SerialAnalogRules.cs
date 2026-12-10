@@ -10,6 +10,7 @@ namespace ChipSharp.Frontend.Analysis;
 /// <list type="bullet">
 /// <item>the capability "pullDown" (true when the chip has pull-down resistors): Pin.Input(pin, Pull.Down) is a problem on a chip without;</item>
 /// <item>the capability "pulseIn" (true when the chip's runtime times pulses): Pin.PulseIn is a problem on a target without (the PFS154's, the PC);</item>
+/// <item>the capability "uartControl" (true when the chip's runtime has Uart.Close and Uart.DetectBaud): either is a problem on a target with serial ports but without it;</item>
 /// <item>the capabilities "uart" (how many serial ports), "adc" (how many analog inputs), "pwm" (how many PWM
 /// outputs) and "consoleInput" (true when the console reads too): a call of a class the target has none of is a
 /// problem, and so is Console.ReadLine, which makes a string, on a target without a heap; Adc.Temperature on a chip
@@ -239,6 +240,11 @@ internal static class SerialAnalogRules
                 if (ports == 0)
                 {
                     return Unsupported.NoHardware(Uart, "a serial port (UART)", target.Name);
+                }
+
+                if (callee.Name is "Close" or "DetectBaud" && !target.HasCapability("uartControl"))
+                {
+                    return Unsupported.NoUartControl(target.Name, callee.Name);
                 }
 
                 if (constant(0) is not { } port)

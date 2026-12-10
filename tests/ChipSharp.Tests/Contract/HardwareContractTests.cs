@@ -58,7 +58,7 @@ public sealed partial class HardwareContractTests : IDisposable
                 (header.Name, header.Returns, header.Section, header.Guard, header.Reentrant, header.NoReturn));
             Assert.Equal(function.Parameters, header.Parameters);
         });
-        Assert.Equal(79, declared.Count);
+        Assert.Equal(81, declared.Count);
     }
 
     [Fact]
@@ -107,7 +107,7 @@ public sealed partial class HardwareContractTests : IDisposable
             .Where(m => m.Name.StartsWith("Clock", StringComparison.Ordinal) || m.Name == "LocalUtcOffset");
         List<IlMethod> methods = [.. chip, .. clock];
 
-        Assert.Equal(39, chip.Count);
+        Assert.Equal(41, chip.Count);
         Assert.All(methods, method =>
         {
             var csharp = $"{method.DeclaringType.Type.FullName}.{method.Name}";
@@ -144,12 +144,14 @@ public sealed partial class HardwareContractTests : IDisposable
             [
                 "Start-up and the program", "Pins", "Open drain", "Pulses", "Delays", "Registers", "Interrupts off",
                 "The timer event", "The pin event", "The clock", "Time zones", "The console", "The console's input",
-                "The console's port", "Serial ports", "The I2C buses", "The SPI buses", "Analog inputs", "PWM outputs", "Bit streams",
+                "The console's port", "Serial ports", "Serial port control", "The I2C buses", "The SPI buses", "Analog inputs", "PWM outputs", "Bit streams",
                 "Failure output and the stops",
             ],
             Sections(Targets.Load("pico")));
-        // the Uno: the Pico's but the bit streams, which only the RP2040's and the RP2350's PIO make
-        Assert.Equal(Sections(Targets.Load("pico")).Where(section => section != "Bit streams"), Sections(Targets.Load("uno")));
+        // the Uno: the Pico's but the bit streams, which only the RP2040's and the RP2350's PIO make, and the serial
+        // ports' control, which its runtime does not have yet
+        Assert.Equal(Sections(Targets.Load("pico")).Where(section => section is not ("Bit streams" or "Serial port control")),
+            Sections(Targets.Load("uno")));
 
         // the SDCC chips, as their files say today: the PFS154 its events, its clock and PWM (and no pulse timing:
         // "pulseIn": false), the STM8S103 all the Pico's and the Uno's sections; neither has a 64-bit double
@@ -210,6 +212,20 @@ public sealed partial class HardwareContractTests : IDisposable
         Assert.All(chips.Where(name => name != "pfs154-bare").Append("host"),
             name => Assert.Contains("The console's port", Sections(Targets.Load(name))));
         Assert.DoesNotContain("The console's port", Sections(Targets.Load("pfs154-bare")));
+
+        // the serial ports' control (Uart.Close, Uart.DetectBaud): the chips whose runtimes have it ("uartControl": true),
+        // right after the serial ports; the native code's only; DetectBaud waits
+        string[] control = ["pico", "pico-w", "rp2350-zero", "esp32-devkitc"];
+        var close = HardwareContract.For(Targets.Load("pico")).Where(f => f.Section == "Serial port control").ToList();
+        Assert.Equal(["ChipSharp_Runtime_UartClose", "ChipSharp_Runtime_UartDetectBaud"], close.Select(f => f.Name));
+        Assert.All(close, f => Assert.Equal(("uartControl", false), (f.Guard, f.Interpreter)));
+        Assert.Equal([true, false], close.Select(f => f.Reentrant));
+        Assert.All(control, name =>
+        {
+            var sections = Sections(Targets.Load(name));
+            Assert.Equal(sections.IndexOf("Serial ports") + 1, sections.IndexOf("Serial port control"));
+        });
+        Assert.All(chips.Except(control), name => Assert.DoesNotContain("Serial port control", Sections(Targets.Load(name))));
     }
 
     [Theory]
@@ -534,11 +550,13 @@ public sealed partial class HardwareContractTests : IDisposable
             .Append("        count += used[i] != 0;\n    }\n\n    return count;\n}\n")
             .ToString();
         // a program that calls ConsolePort's functions has the runtime's sign of it, which the chips compile them with
-        // (ConsolePortRuntime: without it, they are left out)
+        // (ConsolePortRuntime: without it, they are left out); one that calls Uart.Close or DetectBaud, theirs
+        // (UartControlRuntime)
         var code = new GeneratedCode(
         [
             .. RuntimeFiles(target),
             .. HardwareContract.Has(target, "console") ? ConsolePortRuntime.Files : Array.Empty<GeneratedFile>(),
+            .. HardwareContract.Has(target, "uartControl") ? UartControlRuntime.Files : Array.Empty<GeneratedFile>(),
             new GeneratedFile("contract.c", program),
         ]);
         return toolchain.Build(code, target).Path;

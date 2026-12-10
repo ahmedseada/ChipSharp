@@ -236,6 +236,12 @@ public static class HardwareContract
         Call("Serial ports", "uart", "UartAvailable", $"{ChipRuntime}.UartAvailable", I32, ("port", I32)),
         Call("Serial ports", "uart", "UartWatch", $"{ChipRuntime}.UartWatch", Void, ("port", I32)),
         Call("Serial ports", "uart", "UartUnwatch", $"{ChipRuntime}.UartUnwatch", Void, ("port", I32)),
+        // Uart.Close, and Uart.DetectBaud, which waits: a chip whose runtime has them ("uartControl": true) compiles them
+        // for a program that calls them (UartControlRuntime); the native code's only (see Interpreter)
+        Call("Serial port control", "uartControl", "UartClose", $"{ChipRuntime}.UartClose", Void, ("port", I32))
+            with { Interpreter = false },
+        Wait("Serial port control", "uartControl", "UartDetectBaud", $"{ChipRuntime}.UartDetectBaud", I32, ("port", I32),
+            ("timeout", I32)) with { Interpreter = false },
 
         // ChipSharp.Hardware.I2c
         Call("The I2C buses", "i2c", "I2cOpen", $"{ChipRuntime}.I2cOpen", Void, ("bus", I32), ("sda", I32), ("scl", I32),

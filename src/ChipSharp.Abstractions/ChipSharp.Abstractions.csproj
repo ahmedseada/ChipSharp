@@ -9,5 +9,7 @@
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_catch.h" LogicalName="chipsharp_catch.h" />
     <!-- the sign that a program owns the console's port, which the code generators add to its code (ConsolePortRuntime) -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_console_port.h" LogicalName="chipsharp_console_port.h" />
+    <!-- the part for a program that closes a serial port or finds its speed, which the code generators add to its code (UartControlRuntime) -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_uart_control.h" LogicalName="chipsharp_uart_control.h" />
   </ItemGroup>
 </Project>

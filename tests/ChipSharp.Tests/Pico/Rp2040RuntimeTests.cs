@@ -65,10 +65,12 @@ public sealed class Rp2040RuntimeTests
         Assert.Empty(runtime.Atomics(pico).Files);
 
         // ChipSharp's own C includes nothing but the hardware contract (compiler-rt's includes its own headers and, on these targets, only the
-        // C standard's freestanding ones, which come with clang)
+        // C standard's freestanding ones, which come with clang), and Uart.Close's and DetectBaud's part, ChipSharp's own
+        // too (UartControlRuntime: in the build of a program that calls them)
         Assert.All(runtime.Startup(pico).Files.Concat(runtime.InterruptEntry(pico).Files)
                 .Where(file => !softFloat.Contains(file.FileName)),
-            file => Assert.DoesNotContain("#include", HardwareHeader.WithoutInclude(file.Content)));
+            file => Assert.DoesNotContain("#include", HardwareHeader.WithoutInclude(file.Content)
+                .Replace($"#include \"{UartControlRuntime.HeaderFileName}\"", "", StringComparison.Ordinal)));
     }
 
     /// <summary>

@@ -21,6 +21,14 @@
   there (its failure messages go nowhere), and `chipsharp check` refuses Console in the same program, `ConsolePort` on
   the PFS154 (no console) and in a build for the interpreter. Every program that does not use it is built as before,
   byte for byte. Checked in the simulators; not yet tried on a real board (docs/hardware/console-port.md).
+- `Uart.Close(port)` and `Uart.DetectBaud(port, timeoutMicroseconds)` (new). `Close` stops a port: what it was sending
+  goes out, the UART is off, its buffer is dropped and its pins are inputs with no pull; a later `Open` starts it again.
+  `DetectBaud` finds the speed of the next character on an open port (a 'U' is best), runs the port at it from the
+  character's end and returns it: the standard speed when it is within 3%, else the speed measured; 0 at the timeout.
+  On the Pico and the RP2350 the runtime times the edges on SysTick; on the ESP32 the UART's own autobaud hardware does.
+  Other chips come next: until then `chipsharp check` refuses both there (a target says it has them with
+  `"uartControl": true`). Every program that does not call them is built as before, byte for byte. Checked in rp2040js,
+  rp2350js and chipsim; not yet tried on a real board (docs/hardware/uart.md).
 
 **Chips and boards**
 

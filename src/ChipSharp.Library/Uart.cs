@@ -43,4 +43,8 @@ internal static class Uart
     public static void Watch(int port) => ChipRuntime.UartWatch(port);
 
     public static void Unwatch(int port) => ChipRuntime.UartUnwatch(port);
+
+    public static void Close(int port) => ChipRuntime.UartClose(port);
+
+    public static int DetectBaud(int port, int timeoutMicroseconds) => ChipRuntime.UartDetectBaud(port, timeoutMicroseconds);
 }

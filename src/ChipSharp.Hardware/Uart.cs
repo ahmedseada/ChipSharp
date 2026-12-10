@@ -60,4 +60,40 @@ public static class Uart
 
     /// <summary>Stops watching <paramref name="port"/>: bytes that arrive still go into its buffer, but no longer run the method.</summary>
     public static void Unwatch(int port) => throw ChipOnly.Method("Uart.Unwatch");
+
+    /// <summary>
+    /// Stops <paramref name="port"/>: what it was sending goes out first, then the UART is off, the bytes waiting in its
+    /// buffer are dropped, it is no longer watched, and its TX and RX pins are inputs with no pull, as
+    /// <see cref="Pin.Input(int)"/> leaves a pin, so the chip drives neither line. The port is then as before
+    /// <see cref="Open"/>: the other methods stop the program until a later <see cref="Open"/> starts it again (on any
+    /// of its pins, at any speed). A port that is not open is left as it is. When the console is on the port (UART0 on
+    /// the Pico), the console's next text starts it again as at start-up: on GPIO 0 and 1 at 115200 baud.
+    /// </summary>
+    public static void Close(int port) => throw ChipOnly.Method("Uart.Close");
+
+    /// <summary>
+    /// Finds the speed of the open <paramref name="port"/>'s other end from the next character it sends, and runs the
+    /// port at that speed: for a device that picks its own speed and sends a 'U' (0x55) first, as a Padauk chip's
+    /// program does for its programmer. It waits for the RX line to go low (a start bit), times the character's edges,
+    /// and returns the speed in baud: the standard speed (9600, 19200, 38400, 57600, 115200, ...) when the one measured
+    /// is within 3 percent of it, else the speed measured. The port runs at the speed measured from the moment the
+    /// character has ended, so the bytes after it go into the buffer; the character itself, and the bytes that were
+    /// waiting, are dropped. 0 when <paramref name="timeoutMicroseconds"/>, counted from the call, pass first (or it is 0
+    /// or less): the port then keeps its speed.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// A 'U' is the best character: its ten bits alternate. Any character that has a lone bit (one between two of the
+    /// other level, the start bit too when the character's lowest bit is 1) works, as most do; one without (0x00, 0xF0)
+    /// measures too slow a speed. On the Pico the runtime times the edges itself on SysTick's 125 MHz, the interrupts off
+    /// from the start bit to the character's end (a millisecond at 9600 baud); on the ESP32 the UART's autobaud hardware
+    /// times them. The speeds it finds and how closely: docs/hardware/uart.md.
+    /// </para>
+    /// <para>
+    /// It waits, so an interrupt handler does not call it. A port that is not open stops the program, as for
+    /// <see cref="Read"/>. <c>chipsharp check</c> refuses it, and <see cref="Close"/>, for a target whose runtime does
+    /// not have them yet (<c>"uartControl"</c> not true: so far the Pico's, the RP2350's and the ESP32's have them).
+    /// </para>
+    /// </remarks>
+    public static int DetectBaud(int port, int timeoutMicroseconds) => throw ChipOnly.Method("Uart.DetectBaud");
 }
