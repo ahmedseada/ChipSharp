@@ -60,8 +60,19 @@ __attribute__((noreturn)) void chipsharp_halt(void)
     }
 }
 
+#if __has_include("chipsharp_outputs_off.h")
+// A program that drives PWM outputs (only its build has chipsharp_outputs_off.h): its failure stop turns interrupts off
+// and the outputs low first (the chip runtime's), before chipsharp_before_halt, which may never return (the ATmega32U4's
+// USB console answers the PC for ever)
+void chipsharp_outputs_off(void);
+#endif
+
 __attribute__((noreturn)) void chipsharp_halt_failure(void)
 {
+#if __has_include("chipsharp_outputs_off.h")
+    __asm__ volatile("cli" ::: "memory");
+    chipsharp_outputs_off();
+#endif
     chipsharp_before_halt();
     __asm__ volatile("cli\n\tbreak" ::: "memory");
     for (;;)

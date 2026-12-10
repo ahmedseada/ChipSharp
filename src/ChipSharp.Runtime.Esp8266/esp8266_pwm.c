@@ -14,7 +14,8 @@
 // the core, which INTCLEAR clears). It is set for the soonest edge of every output each time: its handler makes every
 // edge that is due, then sets it again. 23 bits of 16 cycles reach 2.58 s, more than the longest period (1 s at 1 Hz).
 // An edge takes the interrupt's entry and return, some microseconds from the flash: so a few kHz on 8 pins would take
-// most of the CPU, and the highest frequency is 1000 Hz.
+// most of the CPU, and the highest frequency is 1000 Hz. When the program fails, chipsharp_outputs_off (only in the build
+// of a program that uses Pwm) takes every output low and stops FRC1.
 
 #include "chipsharp_hardware.h"
 #include "esp8266_chip.h"
@@ -244,3 +245,23 @@ void ChipSharp_Runtime_PwmStop(chipsharp_i32 pin)
     esp8266_interrupts_back(ps);
     ChipSharp_Runtime_PinInput(pin);
 }
+
+#if __has_include("chipsharp_outputs_off.h")
+// The program has failed (the failure stop calls this, with interrupts masked, in the build of a program that uses Pwm:
+// only it has chipsharp_outputs_off.h). With FRC1's interrupt masked no edge would come any more, and a pin high at that
+// moment would stay high: each output's pin is driven low (it is a GPIO output already), its place freed, and FRC1
+// stopped. A second call finds nothing left on.
+void chipsharp_outputs_off(void)
+{
+    for (unsigned int i = 0; i < CHANNELS; i++)
+    {
+        if (outputs[i].pin >= 0)
+        {
+            ESP8266_GPIO_OUT_W1TC = 1u << outputs[i].pin;
+            outputs[i].pin = -1;
+        }
+    }
+
+    ESP8266_FRC1_CTRL = 0;
+}
+#endif

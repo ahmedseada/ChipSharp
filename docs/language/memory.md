@@ -18,7 +18,9 @@ values of its variables need 1.1 KB of flash, 664 bytes more than the target's 5
 **A heap in a RAM of its own.** A board file can put the heap in another memory than the static fields and the stack:
 `"link.heap"` names a region of `"memory"`, and `"capabilities.heap"` says how much of it the heap takes. The H743's heap
 is its 512 KB AXI SRAM; the [ESP32-CAM](../targets/esp32-cam.md)'s is its 4 MB of PSRAM (a `"psram"` region at
-`0x3F800000`, the window the ESP32's cache maps it to), which the runtime brings up before the first object. The RAM of
+`0x3F800000`, the window the ESP32's cache maps it to), which the runtime brings up before the first object; the
+[ESP32-S3 N16R8](../targets/esp32-esp32s3.md#the-esp32-s3-n16r8-esp32s3-n16r8-16-mb-of-flash-and-the-heap-in-the-psram)'s
+is its 8 MB of octal PSRAM (a `"psram"` region at `0x3C000000`, the S3's data cache's window). The RAM of
 the variables then keeps them and the stack alone, and `build` says where the heap is:
 
 ```

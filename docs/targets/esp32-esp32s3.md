@@ -115,14 +115,81 @@ USB-UART bridge or LED. They build and flash with the devkit's target. Neither k
   - The 30-pin board has no header pin for GPIO 0 (its BOOT button) nor for GPIO 6-11. A 38-pin board brings out GPIO
     6-11: they are the module's flash, refused as on the DevKitC.
 - **A USB-C ESP32-S3 N16R8 board** (the DevKitC-1 clones with 2 x 22 pins, such as VCC-GND's YD-ESP32-S3): use
-  `-t esp32s3-devkitc`. Its ESP32-S3-WROOM-1 N16R8 has 16 MB of flash and 8 MB of octal PSRAM. The PSRAM takes GPIO
-  35-37, as on the N8R8, so `chipsharp check` refuses them (and GPIO 26-34). What differs:
+  `-t esp32s3-n16r8`, a board of its own (it inherits `esp32s3-devkitc`). Its ESP32-S3-WROOM-1 N16R8 has 16 MB of flash
+  and 8 MB of octal PSRAM. The PSRAM takes GPIO 33-37, as on the N8R8, so `chipsharp check` refuses them (and GPIO
+  26-32, the flash's), naming each pin's use (`pin 26 (PSRAM CS)`). What differs from the DevKitC-1:
+  - The heap is the 8 MB of PSRAM, and the images say 16 MB of flash: see
+    [The ESP32-S3 N16R8](#the-esp32-s3-n16r8-esp32s3-n16r8-16-mb-of-flash-and-the-heap-in-the-psram).
   - The USB-C ports are **USB** (the chip's own USB Serial/JTAG) and **COM** (a CH343P bridge, `1A86:55D3`, on
-    UART0). `chipsharp flash` finds either and takes USB first. `chipsharp setup` names the CH343P's driver.
-  - The RGB LED (a WS2812) is on GPIO 48, as on the DevKitC-1 v1.0, not 38. On some boards it lights only once the
-    pads marked RGB are bridged. ChipSharp has no WS2812 driver on the ESP32-S3 yet.
-  - The image says 8 MB of flash. A 16 MB flash boots it the same: the program runs from SRAM.
+    UART0). `chipsharp flash` finds either and takes USB first. `chipsharp setup -t esp32s3-n16r8` names the CH343P's
+    driver.
+  - The RGB LED (a WS2812) is on GPIO 48, as on the DevKitC-1 v1.0, not 38 (the board file's `RGB_LED`). On some
+    boards it lights only once the pads marked RGB are bridged.
   - Leave the pads marked IN-OUT and USB-OTG as they come.
+
+  `-t esp32s3-devkitc` builds for it too, as before: then the heap stays in SRAM (256 KB) and the images say 8 MB.
+
+## The ESP32-S3 N16R8 (`esp32s3-n16r8`): 16 MB of flash and the heap in the PSRAM
+
+The `esp32s3-n16r8` board is the DevKitC-1's pins and runtime with the module's whole memory: its 16 MB of flash in the
+images, and its 8 MB of octal PSRAM as the program's heap. Every object, array and string a program makes is in the
+PSRAM. SRAM1 keeps the code, the constants, the static fields and the stack.
+
+- **How much.** An 8 MB heap. The garbage collector's marks take 1/32 of it (256 KB), so about 7.75 MB is for objects
+  (the DevKitC's heap is 256 KB). SRAM1's 389.75 KB less the 16 KB stack, 373.75 KB, are for the code, the constants
+  and the variables (117.75 KB on the DevKitC, whose heap takes 256 KB of SRAM1). `chipsharp build` says where the heap
+  is (here `esp32s3-classes`, whose DevKitC build says `iram 15 KB of 389.8 KB (3.8%), dram 19.3 KB + heap 256 KB of
+  389.8 KB`; the PSRAM's bring-up is the 2.5 KB more):
+  ```
+  iram 17.5 KB of 389.8 KB (4.5%), dram 22.3 KB of 389.8 KB (stack 16 KB reserved), heap 8192 KB in psram (8192 KB)
+  ```
+- **The board file.** No key of its own, the same keys as the ESP32-CAM's PSRAM heap and the H743's AXI SRAM heap:
+  - `memory.psram`: the start of the window the data cache maps external memory to, `0x3C000000`, 8 MB (the window is
+    32 MB, in 64 KB pages).
+  - `link.heap`: `"psram"`, the heap in that region, not in SRAM1.
+  - `capabilities.heap`: `"8M"`, all of it.
+  - `esp.flashSize`: `"16MB"`, the size in both images' header.
+
+  The build stops when a board's heap is in a region the S3 cannot map: anywhere but the window's start, more than 32
+  MB, or not whole 64 KB pages.
+- **At start.** A program that makes objects brings the PSRAM up before its first object (`esp32s3_psram.c`), the way
+  ESP-IDF's octal driver does it:
+  - the data cache suspended;
+  - the pins: the ROM's `esp_rom_opiflash_pin_config` puts the PSRAM's data lines 4-7 and DQS on GPIO 33-37, CS1 is
+    GPIO 26, drive strength 3 on the MSPI's pads;
+  - SPI1 talks to the PSRAM in octal DDR through the ROM's `esp_rom_opiflash_exec_cmd`: mode register 0 gets a fixed
+    read latency of 10 clocks (`0xC0C0` writes it), a word is written to the PSRAM (`0x8080`) and read back (`0x0000`),
+    and mode register 2 says the size (`0x4040` reads it);
+  - SPI1's registers are put back as the ROM left them;
+  - SPI0, the cache's controller, reads with `0x0000` and writes with `0x8080`: 16-bit commands, 32-bit addresses, 18
+    and 8 dummy half-clocks, eight lines, both clock edges;
+  - the data cache is set to 32 KB, 8 ways, 32-byte lines (in SRAM2, which the program does not use), the MMU maps
+    the heap's 128 pages of 64 KB to the PSRAM's, core 0's data bus is turned on, and the cache is resumed and emptied;
+  - sixteen words are written and read back through the cache and the PSRAM.
+
+  A program with no object never touches the PSRAM.
+- **The clock.** 20 MHz, octal, both edges: 40 MB/s. The MSPI's clock follows the CPU's source, which is the 40 MHz
+  crystal on every ChipSharp S3 (`"clockHz": 40000000`), and octal DDR divides it by 2 at least. No timing tuning is
+  needed: ESP-IDF tunes only above 40 MHz.
+- **When the PSRAM does not answer**, the program stops before it runs, with a fatal error on the console:
+  ```
+  Fatal error. The heap is in the board's PSRAM, but the PSRAM did not answer: a word written to it read back 0x00000000. Is there an octal PSRAM on CS1 (GPIO26), as in an ESP32-S3R8 or a module whose name ends in R8?
+  ```
+  It stops the same way, saying why, with a PSRAM whose size the runtime does not know, one smaller than the heap
+  (`the PSRAM has 4 MB.`), or one that does not keep what is written to it. A board with quad PSRAM (an N8R2) or none
+  (an N8) builds with `-t esp32s3-devkitc`.
+- **Speed.** The PSRAM is read and written through the 32 KB data cache. A miss reads 32 bytes, so code that walks a
+  big array is slower than in SRAM. A collection reads the whole heap: it takes longer with 8 MB than with 256 KB.
+- **DMA.** ChipSharp's S3 runtime uses no DMA (SPI, the UARTs and I2C move their bytes with the CPU). A program that
+  sets up DMA itself through `Registers` must not give it an array: on this board arrays are in the PSRAM.
+- **The 16 MB of flash.** Both images' header says 16 MB (byte 3, `0x4F`: 16 MB at 80 MHz). The program runs from
+  SRAM, so a program does not use the flash beyond its image today. The ROM's flash driver does not read the header's
+  size: after it boots the program, its `chip_size` is 2 MB (seen in Espressif's QEMU, which runs the chip's own ROM).
+  Code that writes the flash with the ROM's functions sets `chip_size` to the board's size first, as ESP-IDF's
+  bootloader does, and on this board suspends the data cache around each write, with its buffers in SRAM.
+- **Not done.** 40 and 80 MHz (the CPU would have to run on the PLL; 80 MHz needs ESP-IDF's timing tuning too); ECC;
+  more heap from SRAM besides the PSRAM. Checked in Espressif's QEMU with 8 MB of octal PSRAM; not yet tried on a real
+  board.
 
 ## The two images and the boot
 
@@ -329,7 +396,7 @@ What the two chips do not do, and what has not been tried on a board. A limit a 
 | Wi-Fi and Bluetooth (and the S3's USB OTG controller) | Out of scope: Espressif's radio drivers are closed binaries, and there is no API for them. ADC2 is the radio's while it runs; as none runs, both ADCs are the program's |
 | Core 1 | Not used: the start-up holds it in reset with its clock off (as the ROM leaves it), and `Main` and the interrupt handlers run on core 0 |
 | The CPU's speed | 40 MHz, the crystal (where the ROM leaves it, and where the start-up puts it behind ESP-IDF's bootloader too): the runtime raises it to no PLL frequency (ESP-IDF's sequence for the ESP32's 240 MHz takes the voltage from the eFuses; the S3's needs its PLL and voltage sequence, untried), and the build refuses another `"clockHz"` |
-| The PSRAM | The [ESP32-CAM](esp32-cam.md)'s 4 MB is its heap, all of it (40 MHz, quad, through the PRO CPU's cache; the code built with the cache-bug fix of revisions 0-2; the program stops with a fatal error when the PSRAM does not answer). The DevKitC has none. The S3's 8 MB of octal PSRAM is unused: the S3's heap lives in SRAM1 |
+| The PSRAM | The [ESP32-CAM](esp32-cam.md)'s 4 MB is its heap, all of it (40 MHz, quad, through the PRO CPU's cache; the code built with the cache-bug fix of revisions 0-2; the program stops with a fatal error when the PSRAM does not answer). The ESP32-DevKitC has none. The [S3 N16R8](#the-esp32-s3-n16r8-esp32s3-n16r8-16-mb-of-flash-and-the-heap-in-the-psram)'s 8 MB of octal PSRAM is its heap (`esp32s3-n16r8`: 20 MHz, octal DDR, through the data cache; a fatal error when the PSRAM does not answer); with `esp32s3-devkitc` the PSRAM is unused and the heap lives in SRAM1 |
 | Flash execute-in-place | Not used: the program lives in SRAM (the ESP32's 128 KB of IRAM and 192 KB of DRAM, the S3's 389.75 KB of SRAM1) |
 | The RGB LED (the S3's WS2812 on GPIO 38) | No API yet. The ESP32-DevKitC has no LED a program can switch |
 | Pins | The ESP32: GPIO 6-11 (the module's flash) and 37-38 (not brought out) are not a program's; 34-39 are inputs without pulls (`Pin.Output` and a pull do nothing there); UART0 only on GPIO 1 and 3. The S3: GPIO 19-20 (USB), 26-37 (the flash and the octal PSRAM) and 43-44 (UART0) are not a program's as plain pins; UART0 only on 43 and 44. Strapping pins are read at reset (the runtime sections above) |

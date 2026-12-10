@@ -12,8 +12,9 @@ namespace ChipSharp.Simulators.Esp32;
 /// and a channel that takes them says so. Each change of a channel's output is printed:
 /// <c>GPIO25 DAC 1.294 V (step 100)</c>, <c>GPIO25 DAC off</c>. Not modelled: how near 0 V and the supply the buffer
 /// gets, its output impedance and settling time (the TRM gives no figures: the output is the formula's, at once),
-/// SENS_SAR_MEAS_CTRL2's SAR1_DAC_XPD_FSM (ADC1's controller powering the DAC), and the pad's other users: the GPIO
-/// driving the pin as well is the program's mistake, not seen here.
+/// the voltage SENS_SAR_MEAS_CTRL2's SAR1_DAC_XPD_FSM makes (ADC1's controller powering the DAC: <see cref="EspSarAdc"/>
+/// prints an ADC1 conversion with it set, once), and the pad's other users: the GPIO driving the pin as well is the
+/// program's mistake, not seen here.
 /// </summary>
 internal sealed class EspDac(SimulatedChip chip, Func<uint, uint> rtcIo, Func<uint, uint> sens)
 {

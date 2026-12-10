@@ -22,6 +22,9 @@
 //                                  apart in whole numbers)
 //   ChipSharp_Runtime_PwmPulse     Pwm.PulseMicroseconds: how long the output is high each period
 //   ChipSharp_Runtime_PwmStop      Pwm.Stop: the pin an input again, the channel (and, when it was the last, the timer) free
+//   chipsharp_outputs_off          the program has failed (only in the build of a program that uses Pwm, whose failure
+//                                  stop and fault handlers call it with interrupts off): every PWM pin a push-pull output
+//                                  driven low, its channel off, every timer stopped
 
 #include "stm32f103_chip.h"
 
@@ -286,3 +289,39 @@ void ChipSharp_Runtime_PwmStop(chipsharp_i32 pin)
 
     armv7m_unmask(mask);
 }
+
+#if __has_include("chipsharp_outputs_off.h")
+// The program has failed (the failure stop and the fault handlers call this, with interrupts off, in the build of a
+// program that uses Pwm: only it has chipsharp_outputs_off.h). Each PWM pin is driven low by its port from now on: ODR's
+// bit cleared first (BRR), then the pin a push-pull output, which takes it from the timer at once, mid-pulse too; then
+// the channel off and every timer stopped. A second call finds nothing left on.
+void chipsharp_outputs_off(void)
+{
+    for (u32 channel = 0; channel < CHANNELS; channel++)
+    {
+        if ((in_use & (1u << channel)) != 0)
+        {
+            chipsharp_i32 pin = channel_pins[channel];
+            STM32_BRR(pin) = 1u << ((u32)pin & 15u);
+            stm32_configure(pin, STM32_CFG_OUTPUT_FOR(pin));
+            set_channel(channel, 0, 0);
+        }
+    }
+
+    for (u32 timer = 0; timer < TIMERS; timer++)
+    {
+        if (frequency[timer] != 0)
+        {
+            REG(base_of(timer), CR1) = 0;
+            if (timer == 0)
+            {
+                TIM1_BDTR = 0;
+            }
+
+            frequency[timer] = 0;
+        }
+    }
+
+    in_use = 0;
+}
+#endif

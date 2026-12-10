@@ -106,7 +106,9 @@ Pwm.Output(4, 50);                                                     // the LE
   both are the program's. `Adc.Volts` is the reading over 4096 times 3.0 times the chip's Vref, from its eFuses (1100 mV
   without one: 3.3 V), ESP-IDF's line for 12 dB without its offset (about 142 mV), its curve above a reading of about
   2880 or the two-point calibration; the datasheet's accurate range 150 to 2450 mV. Errata GPIO-3.11: powering the ADC
-  pulls GPIO 36 and 39 low for about 80 ns, once, at the first `Adc.Read`. **No temperature sensor**: the TRM documents
+  pulls GPIO 36 and 39 low for about 80 ns, once, at the first `Adc.Read`. The first `Adc.Read` also takes the DACs'
+  power from ADC1's controller (`SAR1_DAC_XPD_FSM` 0, as ESP-IDF's `dac_ll_sync_by_adc(false)`): at its reset value
+  an ADC1 conversion would make GPIO 25 and 26 put out a voltage. **No temperature sensor**: the TRM documents
   none and ESP-IDF's driver does not support the ESP32, so `adcTemperature` is false and `chipsharp check` refuses
   `Adc.Temperature` (a program that reaches it all the same stops with a `PlatformNotSupportedException`).
 - **PWM**: the LEDC's 16 channels on any pin that can drive: 8 high-speed on 4 timers, used first, then 8 low-speed on
@@ -119,6 +121,10 @@ Pwm.Output(4, 50);                                                     // the LE
 - **Analog outputs**: the two 8-bit DACs, `Dac` on GPIO 25 (DAC1) and 26 (DAC2), 3.3 V * step / 255. `Output` starts at
   0 V, a new step is one register write, `Stop` holds 0 V for 10 microseconds before the DAC goes off (see
   [Analog outputs](../hardware/dac.md)). In chipsim only: Espressif's QEMU has no DAC model.
+- **Pulse counters**: the PCNT's 8 units, each a pin's rising edges, on any input through the GPIO matrix, up to about
+  10 MHz; the 16-bit counters made 32 bits by each call (call at least once every 32767 edges); `Measure` timed by
+  CCOUNT; `Gate` by a second unit that counts falling edges, polled with interrupts masked, in step with an 8 MHz
+  Padauk part's calibration loop in chipsim ([Pulse counters](../hardware/pulse-counter.md)).
 
 Sizes, from `chipsharp build -t esp32-devkitc` of short programs that use one peripheral each:
 

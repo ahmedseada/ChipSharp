@@ -20,6 +20,9 @@
 //   ChipSharp_Runtime_PwmPulse     Pwm.PulseMicroseconds: how long the output is high each period
 //   ChipSharp_Runtime_PwmStop      Pwm.Stop: the pin an input again, the channel (and, when it was the last, the
 //                                  instance) free
+//   chipsharp_outputs_off          the program has failed (only in the build of a program that uses Pwm, whose failure
+//                                  stop and fault handlers call it with interrupts off): every PWM pin the GPIO's output
+//                                  driven low, every instance stopped and off
 
 #include "nrf52840_chip.h"
 
@@ -305,3 +308,36 @@ void ChipSharp_Runtime_PwmStop(chipsharp_i32 pin)
     release(at / CHANNELS, at % CHANNELS);
     armv7m_unmask(mask);
 }
+
+#if __has_include("chipsharp_outputs_off.h")
+// The program has failed (the failure stop and the fault handlers call this, with interrupts off, in the build of a
+// program that uses Pwm: only it has chipsharp_outputs_off.h). Each PWM pin is driven low by the GPIO from now on: it is
+// a push-pull output already (PwmOutput made it one), so its OUT bit cleared and the channel's PSEL disconnected give the
+// pin back to the GPIO at once, mid-pulse too; then each instance that runs is stopped and off, without waiting for its
+// period to end. A second call finds nothing left on.
+void chipsharp_outputs_off(void)
+{
+    for (u32 instance = 0; instance < INSTANCES; instance++)
+    {
+        u32 base = bases[instance];
+        for (u32 channel = 0; channel < CHANNELS; channel++)
+        {
+            chipsharp_i32 pin = pins[instance][channel];
+            if (pin >= 0)
+            {
+                NRF_OUTCLR(pin) = NRF_MASK(pin);
+                nrf_configure(pin, NRF_CNF_OUTPUT);
+                REG(base, PSEL_OUT0 + 4u * channel) = NRF52840_PSEL_DISCONNECTED;
+                pins[instance][channel] = -1;
+            }
+        }
+
+        if (frequency[instance] != 0)
+        {
+            REG(base, TASKS_STOP) = 1u;
+            REG(base, ENABLE) = 0;
+            frequency[instance] = 0;
+        }
+    }
+}
+#endif

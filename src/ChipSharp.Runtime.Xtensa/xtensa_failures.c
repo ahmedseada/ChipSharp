@@ -160,8 +160,21 @@ __attribute__((weak)) void chipsharp_failure_write(const char *text, unsigned in
 // The failure stop. BREAK stops a debugger, or the simulator; on the chip alone it is a debug exception, whose vector
 // sleeps for good (xtensa_vectors.S): the loop is for a debugger that goes on. The interrupts are masked up to
 // XCHAL_EXCM_LEVEL (3), below the debug level (6), so that the core takes BREAK.
+#if __has_include("chipsharp_outputs_off.h")
+// A program that drives PWM or DAC outputs (only its build has chipsharp_outputs_off.h): the failure stop masks the
+// interrupts and turns the outputs off first (the chip runtime's: PWM low, DAC at 0 V and off), before
+// chipsharp_before_halt
+void chipsharp_outputs_off(void);
+#endif
+
 __attribute__((noreturn)) void chipsharp_halt_failure(void)
 {
+#if __has_include("chipsharp_outputs_off.h")
+    unsigned int masked;
+    __asm__ volatile("rsil %0, 3" : "=r"(masked) : : "memory");
+    (void)masked;
+    chipsharp_outputs_off();
+#endif
     chipsharp_before_halt();
     unsigned int ps;
     __asm__ volatile("rsil %0, 3" : "=r"(ps) : : "memory");

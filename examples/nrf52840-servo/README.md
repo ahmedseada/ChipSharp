@@ -24,7 +24,7 @@ chipsharp build bin\Release\net10.0\Nrf52840Servo.dll -t nrf52840-supermini
 chipsharp flash bin\Release\net10.0\Nrf52840Servo.dll -t nrf52840-supermini
 ```
 
-`build` writes `chipsharp-output\nrf52840-supermini\Nrf52840Servo.uf2` and says what it takes: **7.0 KB** of flash and **208 bytes** of RAM. `flash` builds it and copies the .uf2 onto the board's `NICENANO` drive: double-tap the board's reset button (`RST` to `GND` twice within half a second) and Adafruit's bootloader shows it; the board writes the program from 0x26000 on, after the SoftDevice, restarts and runs it. [The nRF52840's page](../../docs/targets/nrf52840.md) says more.
+`build` writes `chipsharp-output\nrf52840-supermini\Nrf52840Servo.uf2` and says what it takes: **7.3 KB** of flash and **208 bytes** of RAM. `flash` builds it and copies the .uf2 onto the board's `NICENANO` drive: double-tap the board's reset button (`RST` to `GND` twice within half a second) and Adafruit's bootloader shows it; the board writes the program from 0x26000 on, after the SoftDevice, restarts and runs it. [The nRF52840's page](../../docs/targets/nrf52840.md) says more.
 
 ## In Renode
 

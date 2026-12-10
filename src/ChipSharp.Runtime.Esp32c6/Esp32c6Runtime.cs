@@ -92,6 +92,7 @@ public sealed class Esp32c6Runtime : IArchRuntime
             Source(BootFileName), Source(AppDescFileName), Source(SourceFileName), Source(UartFileName), Source(ConsoleFileName),
             EspressifRuntime.Source(EspressifRuntime.I2cFileName), EspressifRuntime.Source(EspressifRuntime.SpiFileName),
             Source(AdcFileName), EspressifRuntime.Source(EspressifRuntime.PwmFileName),
+            EspressifRuntime.Source(EspressifRuntime.PulseCounterFileName),
             .. riscv32.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
         ]);
     }

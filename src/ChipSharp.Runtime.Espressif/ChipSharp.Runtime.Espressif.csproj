@@ -18,5 +18,6 @@
     <EmbeddedResource Include="espressif_i2c.c" LogicalName="espressif_i2c.c" />
     <EmbeddedResource Include="espressif_spi.c" LogicalName="espressif_spi.c" />
     <EmbeddedResource Include="espressif_pwm.c" LogicalName="espressif_pwm.c" />
+    <EmbeddedResource Include="espressif_pulse_counter.h" LogicalName="espressif_pulse_counter.h" />
   </ItemGroup>
 </Project>

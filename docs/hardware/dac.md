@@ -68,13 +68,43 @@ It also refuses a pin given as a constant that is not a DAC pin (`GPIO 27 cannot
   not driven, no pull. On the ESP32 that is what `Pin.Input` makes; on the STM32H743 the pin is analog, as the chip's
   reset leaves it (its digital input off: it reads 0 until `Pin.Input`). A pull-down on the board then keeps the line
   at 0 V. `Stop` on a DAC pin that is not an output makes it an input all the same.
-- **A program that stops leaves the outputs as they are.** When the program ends, or fails with a message, each DAC
-  keeps its last voltage, as a PWM output keeps running. Stop the outputs first where that matters (a supply stage
-  driven by a DAC).
+- **A program that ends leaves the outputs as they are.** When Main returns, each DAC keeps its last voltage, as a PWM
+  output keeps running. Stop the outputs first where that matters (a supply stage driven by a DAC).
+- **A program that fails takes them to 0 V and off** (see [At a fatal stop](#at-a-fatal-stop)).
 - **A pin is one thing at a time.** `Pin`, `Pwm` or `Adc` on a DAC pin while the DAC is on is not checked; `Stop` it
   first.
 
 The methods do not use interrupts, so an interrupt handler can call them.
+
+## At a fatal stop
+
+When a program stops for good as a failure, the runtime turns every DAC output off before it stops, as `Stop` does:
+
+- step 0 on each DAC that is on, held 10 microseconds, then the DAC switched off and the pin let go (an input on the
+  ESP32, analog on the STM32H743);
+- every PWM output goes low at the same moment (see [PWM outputs](pwm.md#at-a-fatal-stop));
+- the interrupts are off first, so no handler of the program's starts an output again.
+
+A fatal stop is any stop the program does not come back from:
+
+- an exception nothing catches (a throw, or a failure such as an index outside an array), right after its message has
+  gone out on the console (a few milliseconds);
+- a failure message of the hardware (`Dac.Write` outside the steps, a pin that is no DAC pin);
+- a stack overflow, the runtime's own fatal errors (the heap verifier's);
+- a fault of the CPU that the runtime traps (on the STM32H743: HardFault, MemManage, BusFault, UsageFault; on the
+  ESP32: an exception of the core, such as a load from an address with nothing there), and an interrupt nothing handles.
+
+What stays as it was:
+
+- a program that ends (Main returns): the DACs keep their voltage, as before;
+- an exception a `catch` takes: the program goes on, and so do its outputs;
+- a program that hangs in a loop of its own: nothing stops, so nothing goes off;
+- the ESP32's double exception and the interrupts above level 1, which ChipSharp never turns on: the core stops at
+  once, in assembly, with the runtime itself in doubt;
+- the interpreter (`--engine interpreter`), which has no `Dac`.
+
+Only a program that calls `Dac.Output` or `Pwm.Output` has this code: every other program is built as before, byte for
+byte.
 
 ## What each chip does
 
@@ -83,7 +113,8 @@ The methods do not use interrupts, so an interrupt handler can call them.
 the channel's step from its register rather than the cosine generator (which is its source after reset) or DMA, the
 ADC1 controller's hold on the DAC's power off (`SENS_SAR_MEAS_CTRL2`, as ESP-IDF's `dac_ll_sync_by_adc(false)`), then
 the channel on. ESP-IDF says that with that hold at its reset value a conversion of ADC1 makes the DAC put out a
-voltage, and `Adc` does not change it: a program that uses both calls `Dac.Output` first, before its first `Adc.Read`.
+voltage. `Adc` turns the hold off too, before its first conversion, so `Dac` and `Adc` can come in any order, and a
+program that reads ADC1 without a DAC leaves GPIO 25 and 26 alone.
 The TRM gives no figures for how near 0 V and 3.3 V the buffer gets, for its output impedance or for its settling time;
 measure the output (an analog input on a divider, for one) where the exact voltage matters.
 
@@ -109,4 +140,5 @@ SVDs, and the steps `Volts` gives. In the simulators (see [Hardware in the simul
 - Espressif's QEMU has no DAC model (nor GPIO): the ESP32's DAC runs in chipsim only.
 
 Each runs the conformance suite's case: 0 V from `Output`, each step in turn with nothing between, `Volts` above the
-reference giving the highest step and below 0 V step 0, and `Stop`'s 0 V before the DAC goes off.
+reference giving the highest step and below 0 V step 0, and `Stop`'s 0 V before the DAC goes off. And the fatal stop's
+case: the highest step, then a failure, and 0 V held 10 microseconds or more before the DAC goes off, at the stop.

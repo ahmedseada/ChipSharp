@@ -138,6 +138,16 @@ internal sealed class Pfs154ChipSimulator() : SdccChipSimulator("pfs154-bare", "
     public override ChipPins Pins { get; } = new(Output: 4, Second: 3, Pass: 9, Fail: 10, Input: 0) { Pwm = 13 };
 
     /// <summary>
+    /// The PFS154's failure stop is its RESET instruction, which chipsim stops at: on the chip the reset itself leaves every
+    /// pin an input and every timer off, as at power-on, so its runtime has no outputs to turn off first.
+    /// </summary>
+    public override string? MissingFor(string test, IReadOnlyList<string> needs) =>
+        test == nameof(PeripheralConformanceTests.A_program_that_fails_stops_its_PWM_outputs_low)
+            ? "The PFS154's failure stop is the chip's RESET (every pin an input, every timer off, as at power-on), which " +
+              "chipsim stops at before it runs: there is no low to see."
+            : base.MissingFor(test, needs);
+
+    /// <summary>
     /// The shipped target files with the PDK14's RAM for the stack ("link.stack") at 16 bytes, not the 48 that a timer event
     /// arriving while a pin is written takes: the cases are shallow, and some (a failure's) have 100 bytes of variables.
     /// </summary>

@@ -14,7 +14,8 @@ internal sealed partial class Rp2350ChipSimulator() : ChipSimulator("rp2350-zero
 {
     public override string? Missing => Rp2350Tools.MissingSimulator.Value;
 
-    // GPIO 0 and 1: UART0; 8 and 9: UART1; 4 and 5: I2C0; 18, 19 and 20: SPI0; 26: ADC0
+    // GPIO 0 and 1: UART0; 8 and 9: UART1; 4 and 5: I2C0; 18, 19 and 20: SPI0; 26: ADC0; 21: a pulse counter's input, 22
+    // its gate
     public override ChipPins Pins { get; } = new(Output: 10, Second: 11, Pass: 12, Fail: 13, Input: 14)
     {
         Adc = 26,
@@ -23,6 +24,7 @@ internal sealed partial class Rp2350ChipSimulator() : ChipSimulator("rp2350-zero
         OtherUart = (1, 8, 9),
         I2c0 = (4, 5),
         Spi0 = (18, 19, 20),
+        Counter = (21, 22),
     };
 
     // the delays end on TIMER0's alarm, from SysTick's microseconds; an event's entry is a few instructions at 150 MHz
@@ -81,6 +83,11 @@ internal sealed partial class Rp2350ChipSimulator() : ChipSimulator("rp2350-zero
             yield return device.Bus == "i2c"
                 ? $"{device.Number}:0x{device.Address:x2}={device.Device}"
                 : $"{device.Number}={device.Device}{(device.Pin is { } pin ? "@" + pin : "")}";
+        }
+
+        foreach (var option in PicoChipSimulator.Signals(stimulus))
+        {
+            yield return option;
         }
     }
 

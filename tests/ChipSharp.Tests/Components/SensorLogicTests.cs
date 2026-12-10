@@ -293,6 +293,33 @@ public sealed class SensorLogicTests
     }
 
     [Fact]
+    public void Ads1115_reads_at_each_data_rate_and_waits_its_conversion_and_a_tenth_more()
+    {
+        // DR (bits 7-5): 8, 16, 32, 64, 128, 250, 475, 860 samples a second; 128 is the configuration of Read(channel)
+        int[] rates = [8, 16, 32, 64, 128, 250, 475, 860];
+        Assert.Equal([0xC303, 0xC323, 0xC343, 0xC363, 0xC383, 0xC3A3, 0xC3C3, 0xC3E3],
+            rates.Select(rate => Ads1115.Configuration(4, 4096, rate)));
+        Assert.Equal(Ads1115.Configuration(4, 4096), Ads1115.Configuration(4, 4096, 128));
+        Assert.Equal(0x99E3, Ads1115.Configuration(1, 512, 860)); // AIN0-AIN3, ±0.512 V, 860 a second
+        Assert.Equal(rates, rates.Select(Ads1115.DataRate));
+
+        // another number: the slowest rate that is as fast; 8 below, 860 above
+        Assert.Equal([8, 8, 8, 16, 128, 128, 250, 475, 860, 860, 860],
+            new[] { int.MinValue, 0, 7, 9, 100, 128, 129, 300, 476, 1000, int.MaxValue }.Select(Ads1115.DataRate));
+
+        // the wait: 1.1 / rate, in whole microseconds rounded up (the ±10 % of the data rate: SBAS444 section 7.5)
+        Assert.Equal([137500, 68750, 34375, 17188, 8594, 4400, 2316, 1280],
+            rates.Select(Ads1115.ConversionMicroseconds));
+        Assert.Equal(1280, Ads1115.ConversionMicroseconds(5000));
+
+        // not open: no transfer, int.MinValue, at any rate (on .NET a transfer throws)
+        Assert.Equal(int.MinValue, new Ads1115(1).Read(0, 860));
+        Assert.Equal(int.MinValue, new Ads1115(1).Read(4, 860));
+        Assert.Equal(int.MinValue, new Ads1115(1).Millivolts(0, 8));
+        Assert.Equal(int.MinValue, default(Ads1115).ReadDifferential(0, 1, 250));
+    }
+
+    [Fact]
     public void Each_part_is_a_struct_of_its_documented_size_that_says_bool_and_does_nothing_before_Open()
     {
         Assert.Equal(

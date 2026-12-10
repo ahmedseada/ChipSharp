@@ -48,7 +48,8 @@ public sealed class H743DacRenodeTests : IDisposable
         static double? Round(double? volts) => volts is { } v ? Math.Round(v, 4) : null;
         double?[] Levels(int pin) => [.. run.Dac.Where(level => level.Pin == pin).Select(level => Round(level.Volts))];
         Assert.Equal([0, Round(dac.Volts(1000)), Round(dac.Volts(dac.Step(3.0))), 0, null], Levels(4));
-        Assert.Equal([0, Round(dac.Volts(dac.Step(1.0))), Round(dac.Volts(4095))], Levels(5));
+        // the write before Output fails the program: its failure stop takes PA5, still an output, to 0 V and off
+        Assert.Equal([0, Round(dac.Volts(dac.Step(1.0))), Round(dac.Volts(4095)), 0, null], Levels(5));
         Assert.Equal((1241, 3724), (dac.Step(1.0), dac.Step(3.0)));
         Assert.StartsWith("Unhandled exception. System.InvalidOperationException: Pin 4 is not a DAC output yet: call " +
             "Dac.Output(4) first.", Encoding.ASCII.GetString(run.SerialOf(chip.ConsolePort)));

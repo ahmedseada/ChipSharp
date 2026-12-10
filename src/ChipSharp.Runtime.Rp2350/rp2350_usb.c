@@ -226,9 +226,18 @@ void rp2350_usb_before_halt(void)
     answer_for_ever();
 }
 
+#if __has_include("chipsharp_outputs_off.h")
+// A program that drives PWM outputs (only its build has chipsharp_outputs_off.h): a fault stops it for good, so they go
+// low first (rp2350_pwm.c)
+void chipsharp_outputs_off(void);
+#endif
+
 // A HardFault that is not the stack's limit (rp2350_runtime.c's handler branches here): the controller polled for ever.
 void rp2350_usb_fault(void)
 {
+#if __has_include("chipsharp_outputs_off.h")
+    chipsharp_outputs_off();
+#endif
     if (!chipsharp_rp2_usb_started())
     {
         chipsharp_unhandled_exception();
