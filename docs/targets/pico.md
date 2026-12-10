@@ -45,6 +45,7 @@ flash 2.0 KB of 2048 KB (0.1%), RAM 16 bytes of 264 KB (stack 8 KB reserved)
 | SPI | Two: SPI0 (SCK 2, 6, 18 or 22; TX 3, 7, 19 or 23; RX 0, 4, 16 or 20) and SPI1 (SCK 10, 14 or 26; TX 11, 15 or 27; RX 8, 12, 24 or 28): 2 kHz to 62.5 MHz |
 | Analog inputs | Four, GPIO 26-29 (29 measures a third of VSYS): 0 to 4095 for 0 to 3.3 V; the temperature sensor, not calibrated (a few degrees off) |
 | PWM | 16 outputs, on every GPIO: 8 slices of 2 (GPIO n and n + 16 are the same output), one frequency a slice, 8 Hz to 62.5 MHz |
+| Storage | The flash after the program, from its first free 4 KB sector to the end of the 2 MB: about 2 MB less the program. Erased 4 KB, written a byte at a time, through the boot ROM's flash functions; interrupts are off for each sector's erase (45 ms typical) and each 256-byte page's write ([Storage](../hardware/storage.md)) |
 | The board's LED | The Pico's on GPIO 25; the Pico W's is wired to the Wi-Fi chip (CYW43), not a GPIO (`"LED": "cyw43:0"`) |
 | Wi-Fi | The Pico has none. The Pico W has Infineon's CYW43439 (802.11n, 2.4 GHz) beside the RP2040, on its own SPI (GPIO 23, 24, 25 and 29), which ChipSharp does not drive yet ([Wi-Fi](../hardware/wifi.md)) |
 | Wokwi's part | The Raspberry Pi Pico: a new Raspberry Pi Pico project ([Run it](../../README.md#run-it)) |

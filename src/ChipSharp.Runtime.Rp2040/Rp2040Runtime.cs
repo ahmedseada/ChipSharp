@@ -26,12 +26,14 @@ namespace ChipSharp.Runtime.Rp2040;
 /// console's input, the analog inputs and the PWM outputs (ChipSharp.Hardware's Uart, Adc and Pwm, and
 /// Console.Read).</item>
 /// <item><see cref="BitstreamFileName"/>: the bit streams (ChipSharp.Hardware.Bitstream), pins PIO times.</item>
+/// <item><see cref="StorageFileName"/>, for a program that uses ChipSharp.Hardware.Storage only (<see cref="Storage"/>):
+/// the flash after the program.</item>
 /// <item>For a board whose "consolePort" is "usb" (<see cref="ConsoleOnUsb"/>: the board "pico-usb"), and only then, the
 /// console on the chip's own USB port, a CDC serial port: <see cref="UsbFileName"/>, <see cref="UsbConsoleHeaderFileName"/>,
 /// and the files the RP2350 shares (<see cref="UsbCdcConsole"/>). Not yet tried on a real board.</item>
 /// </list>
 /// </summary>
-public sealed class Rp2040Runtime : IArchRuntime, ILiveLoaderRuntime
+public sealed class Rp2040Runtime : IArchRuntime, ILiveLoaderRuntime, IStorageRuntime
 {
     /// <summary>The live loader's C file, the same on every chip (src/ChipSharp.Runtime.Shared), and its header.</summary>
     public const string LiveFileName = "chipsharp_live.c";
@@ -51,6 +53,19 @@ public sealed class Rp2040Runtime : IArchRuntime, ILiveLoaderRuntime
     {
         ArgumentNullException.ThrowIfNull(target);
         return new RuntimeSources([Source(LiveHeaderFileName), Source(LiveFileName), Source(LiveHooksFileName)]);
+    }
+
+    /// <summary>
+    /// The C file of the storage area (ChipSharp.Hardware.Storage): the flash after the program, written through the boot
+    /// ROM's functions from RAM, XIP off; only a program that uses Storage has it.
+    /// </summary>
+    public const string StorageFileName = "rp2040_storage.c";
+
+    /// <summary>The storage area's file (<see cref="IStorageRuntime"/>), for a program that uses Storage.</summary>
+    public RuntimeSources Storage(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return new RuntimeSources([Source(StorageFileName)]);
     }
 
     /// <summary>The C file with the chip's start-up and runtime functions.</summary>

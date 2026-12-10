@@ -19,6 +19,7 @@
 //                                              [--pin <pin>=<device>]...
 //                                              [--usb-send <text>[@<ms>ms]]... [--usb-file <file>] [--usb-open <ms>]
 //                                              [--usb-port <baud>:<on|off>@<ms>ms]... [--usb-touch <ms>] [--no-usb-host]
+//                                              [--flash-file <file to keep the flash in>]
 //
 // The options are tools/rp2040-sim/run.mjs's (it says what each does), and so are the devices on the buses
 // (tools/rp2040-sim/devices/catalog.mjs, which this script imports as it is) and on the pins
@@ -107,7 +108,7 @@ function usage(message) {
   console.error('Usage: node run.mjs <image.uf2> [--ms <simulated milliseconds>] [--uart0 <output file>] ' +
     `[--input <pin>=<high|low>[@<milliseconds>ms]]... ${busUsage(BUSES)} ${PIN_USAGE} ` +
     '[--send <uart>=<text>[@<milliseconds>ms]]... [--adc <pin|temp>=<volts>V|<celsius>C|<reading>[@<milliseconds>ms]]... ' +
-    USB_USAGE);
+    `${USB_USAGE} [--flash-file <file>]`);
   process.exit(2);
 }
 
@@ -154,7 +155,8 @@ const ADC_REFERENCE = 3.3; // the board's 3.3 V
 const ADC_TEMPERATURE = 4; // the RP2350A's temperature sensor: the ADC's input 4 (0.706 V at 27 C, 1.721 mV less a degree)
 
 function parseArguments(args) {
-  const options = { image: null, ms: 1000, uart0: null, inputs: [], buses: [], sends: [], adc: [], pins: [], usb: usbOptions() };
+  const options = { image: null, ms: 1000, uart0: null, flashFile: null, inputs: [], buses: [], sends: [], adc: [], pins: [],
+    usb: usbOptions() };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     const value = () => {
@@ -173,6 +175,9 @@ function parseArguments(args) {
       }
     } else if (arg === '--uart0') {
       options.uart0 = value();
+    } else if (arg === '--flash-file') {
+      // the flash kept in a file, as rp2040-sim's: read before the image is loaded over it, written after the run
+      options.flashFile = value();
     } else if (arg === '--input') {
       const text = value();
       const match = /^(\d+)=(high|low)(?:@(\d+(?:\.\d+)?)ms)?$/.exec(text);
@@ -620,6 +625,10 @@ const options = parseArguments(process.argv.slice(2));
 const mcu = new RP2350({ coreArch: 'arm' });
 // errors only (the blocks rp2350js does not model warn on every access); an error stops the run
 mcu.logger = new ConsoleLogger(LOG_ERRORS_ONLY, true);
+if (options.flashFile !== null && existsSync(options.flashFile)) {
+  mcu.flash.set(readFileSync(options.flashFile).subarray(0, mcu.flash.length));
+}
+
 const blocks = loadUf2(options.image, mcu.flash);
 installAnswers(mcu);
 fixSystemRegisters(mcu);
@@ -837,6 +846,10 @@ for (const port of [0, 1]) {
 
 if (options.uart0 !== null) {
   writeFileSync(options.uart0, Buffer.from(uartBytes));
+}
+
+if (options.flashFile !== null) {
+  writeFileSync(options.flashFile, mcu.flash);
 }
 
 console.log(`${milliseconds(clock.nanos)} stopped: ${reason}`);

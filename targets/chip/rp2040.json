@@ -62,8 +62,13 @@
     "wifi": false,
     "pulseIn": true,      // Pin.PulseIn: SIO's input and the timer's microseconds, polled
     // Bitstream: a pin timed by PIO0's or PIO1's state machines, up to 8 pins (rp2040_bitstream.c; datasheet 3)
-    "bitstream": true
+    "bitstream": true,
+    // Storage: the flash after the program ("storage" below; rp2040_storage.c, the boot ROM's flash functions)
+    "storage": true
   },
+  // ChipSharp.Hardware.Storage's area: the board's flash from the first 4 KB sector after the program to its end, erased
+  // a sector at a time (the flash's 0x20 command) and written a byte at a time (whole 256-byte pages padded with 0xFF)
+  "storage": { "memory": "flash", "erase": 4096, "write": 1 },
   "pinFunctions": {
     // the pins each peripheral can use (datasheet 2.19.2, GPIO functions): chipsharp check holds the pins a program
     // gives as constants to these, and the runtime every pin

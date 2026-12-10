@@ -27,6 +27,8 @@ namespace ChipSharp.Runtime.Rp2350;
 /// <item><see cref="I2cFileName"/>, <see cref="SpiFileName"/>, <see cref="AdcFileName"/> and <see cref="PwmFileName"/>: the
 /// RP2040's I2C, SPI, ADC and PWM, at the RP2350's addresses and clocks.</item>
 /// <item><see cref="BitstreamFileName"/>: the RP2040's bit streams (ChipSharp.Hardware.Bitstream), on the same PIO.</item>
+/// <item><see cref="StorageFileName"/>, for a program that uses ChipSharp.Hardware.Storage only (<see cref="Storage"/>):
+/// the flash after the program.</item>
 /// <item>For a board whose "consolePort" is "usb" (<see cref="ConsoleOnUsb"/>: the board "rp2350-zero-usb"), and only
 /// then, the console on the chip's own USB port, a CDC serial port: <see cref="UsbFileName"/>,
 /// <see cref="UsbConsoleHeaderFileName"/>, and the files the RP2040 shares (<see cref="UsbCdcConsole"/>); UART0 and UART1
@@ -37,7 +39,7 @@ namespace ChipSharp.Runtime.Rp2350;
 /// engine is the native one alone. targets/chip/rp2350.json says what the chip is and why the start-up is as it is;
 /// docs/targets/rp2350.md has the rest.
 /// </summary>
-public sealed class Rp2350Runtime : IArchRuntime
+public sealed class Rp2350Runtime : IArchRuntime, IStorageRuntime
 {
     /// <summary>What the runtime's C files share: the registers by hand, the clocks, the interrupts, the events' entries.</summary>
     public const string ChipHeaderFileName = "rp2350_chip.h";
@@ -77,6 +79,19 @@ public sealed class Rp2350Runtime : IArchRuntime
 
     /// <summary>The header that tells the runtime's other files the console is on the USB port (only in such a build).</summary>
     public const string UsbConsoleHeaderFileName = "rp2350_usb_console.h";
+
+    /// <summary>
+    /// The C file of the storage area (ChipSharp.Hardware.Storage): the flash after the program, written through the
+    /// bootrom's functions from RAM; only a program that uses Storage has it.
+    /// </summary>
+    public const string StorageFileName = "rp2350_storage.c";
+
+    /// <summary>The storage area's file (<see cref="IStorageRuntime"/>), for a program that uses Storage.</summary>
+    public RuntimeSources Storage(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return new RuntimeSources([Source(StorageFileName)]);
+    }
 
     /// <summary>The C file with Console.Write and Console.WriteLine, shared with the other runtimes (src/ChipSharp.Runtime.Shared).</summary>
     public const string ConsoleFileName = "chipsharp_console.c";

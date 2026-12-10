@@ -105,6 +105,8 @@ the area starts at the first erase unit after the program.
 
 | Target | Area | Size | EraseSize | WriteSize | While it works |
 |---|---|---|---|---|---|
+| `pico`, `pico-w`, `pico-usb` (RP2040) | The flash after the program, to the end of the board's flash (`memory.flash.size`) | 2 MB less the program | 4096 | 1 | Interrupts off for each 4 KB sector's erase (W25Q16JV: 45 ms typical, 400 ms at most) and each 256-byte page's write (0.4 ms typical, 3 ms at most). The boot ROM's flash functions, run from RAM with XIP off |
+| `rp2350-zero`, `rp2350-zero-usb` (RP2350) | The same, to the end of the 4 MB | 4 MB less the program | 4096 | 1 | As the RP2040: interrupts off for each sector's erase and each page's write. The bootrom's flash functions, then its XIP setup function from boot RAM |
 
 Targets without it: the PFS154 (its program memory cannot be written by the chip) and the PC.
 

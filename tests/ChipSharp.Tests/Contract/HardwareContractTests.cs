@@ -145,11 +145,12 @@ public sealed partial class HardwareContractTests : IDisposable
                 "Start-up and the program", "Pins", "Open drain", "Pulses", "Delays", "Registers", "Interrupts off",
                 "The timer event", "The pin event", "The clock", "Time zones", "The console", "The console's input",
                 "The console's port", "Serial ports", "The I2C buses", "The SPI buses", "Analog inputs", "PWM outputs", "Bit streams",
-                "Failure output and the stops",
+                "Storage", "Failure output and the stops",
             ],
             Sections(Targets.Load("pico")));
         // the Uno: the Pico's but the bit streams, which only the RP2040's and the RP2350's PIO make
-        Assert.Equal(Sections(Targets.Load("pico")).Where(section => section != "Bit streams"), Sections(Targets.Load("uno")));
+        Assert.Equal(Sections(Targets.Load("pico")).Where(section => section != "Bit streams" && section != "Storage"),
+            Sections(Targets.Load("uno")));
 
         // the SDCC chips, as their files say today: the PFS154 its events, its clock and PWM (and no pulse timing:
         // "pulseIn": false), the STM8S103 all the Pico's and the Uno's sections; neither has a 64-bit double
@@ -569,7 +570,12 @@ public sealed partial class HardwareContractTests : IDisposable
             "stm32h743" => new ChipSharp.Runtime.Stm32h743.Stm32h743Runtime(),
             _ => throw new InvalidOperationException(target.Runtime),
         };
-        return [.. runtime.Startup(target).Files, .. runtime.InterruptEntry(target).Files, .. runtime.Atomics(target).Files];
+        // and the storage files, which a build adds for a program that uses Storage (IStorageRuntime)
+        return
+        [
+            .. runtime.Startup(target).Files, .. runtime.InterruptEntry(target).Files, .. runtime.Atomics(target).Files,
+            .. runtime is IStorageRuntime storage && HardwareContract.Has(target, "storage") ? storage.Storage(target).Files : [],
+        ];
     }
 
     /// <summary>Runs a tool in <paramref name="folder"/>: its exit code, and what it wrote.</summary>

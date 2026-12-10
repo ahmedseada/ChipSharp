@@ -123,8 +123,13 @@
     "wifi": false,        // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
     "pulseIn": true,      // Pin.PulseIn: SIO's input and TIMER0's microseconds, polled
     // Bitstream: a pin timed by PIO0's or PIO1's state machines, up to 8 pins (rp2350_bitstream.c; datasheet 11)
-    "bitstream": true
+    "bitstream": true,
+    // Storage: the flash after the program ("storage" below; rp2350_storage.c, the bootrom's flash functions)
+    "storage": true
   },
+  // ChipSharp.Hardware.Storage's area: the board's flash from the first 4 KB sector after the program to its end, erased
+  // a sector at a time and written a byte at a time (whole 256-byte pages padded with 0xFF)
+  "storage": { "memory": "flash", "erase": 4096, "write": 1 },
   "pinFunctions": {
     // the pins each peripheral can use (datasheet 9.4, Table 677: for GPIO 0-29 the RP2040's functions F1-F4):
     // chipsharp check holds the pins a program gives as constants to these, and the runtime every pin

@@ -20,6 +20,8 @@
     <EmbeddedResource Include="rp2350_adc.c" LogicalName="rp2350_adc.c" />
     <EmbeddedResource Include="rp2350_pwm.c" LogicalName="rp2350_pwm.c" />
     <EmbeddedResource Include="rp2350_bitstream.c" LogicalName="rp2350_bitstream.c" />
+    <!-- the storage area (Storage), for a program that uses it -->
+    <EmbeddedResource Include="rp2350_storage.c" LogicalName="rp2350_storage.c" />
     <!-- the console on the USB port, for a board whose "consolePort" is "usb": this chip's part, and the USB device and
          controller shared with the RP2040 -->
     <EmbeddedResource Include="rp2350_usb.c" LogicalName="rp2350_usb.c" />
