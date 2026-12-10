@@ -164,18 +164,24 @@
     // the lists of the boards with a flasher and with the live loader
     { "paths": ["targets/board/nano.json", "targets/board/nano-old-bootloader.json"], "tests": ["nano", "targets:",
         "Flash_needs_a_board_whose_target_names_a_flasher", "Run_needs_a_board"] },
-    { "paths": ["targets/chip/rp2040.json", "targets/board/pico.json", "targets/board/pico-w.json", "targets/arch/armv6m.json"], "tests": ["pico", "rp2040", "targets:"] },
+    { "paths": ["targets/chip/rp2040.json", "targets/board/pico.json", "targets/board/pico-w.json", "targets/arch/armv6m.json"], "tests": ["pico", "rp2040", "targets:",
+        "PinUseCheckTests"] },
     // the Pico with its console on USB: its tests, and the lists of the boards with a flasher and with the live loader
     { "paths": ["targets/board/pico-usb.json"], "tests": ["UsbConsoleTests", "UsbSimulatorTests", "Uf2CopyFlasherTests", "targets:",
         "Flash_needs_a_board_whose_target_names_a_flasher", "Run_needs_a_board"] },
     { "paths": ["targets/chip/pfs154.json", "targets/board/pfs154-bare.json", "targets/arch/pdk14.json"], "tests": ["padauk", "pfs154", "pdk14", "targets:"] },
     { "paths": ["targets/chip/stm8s103f3.json", "targets/board/stm8s103-board.json", "targets/arch/stm8.json"], "tests": ["stm8", "targets:"] },
     { "paths": ["targets/chip/esp32c5.json", "targets/board/esp32c5-devkitc.json"], "tests": ["esp32c5", "targets:"] },
-    // the ESP32-C5 Mini: its own tests, and the lists of the boards with a flasher and with the live loader
+    // the ESP32-C5 Mini: its own tests, the lists of the boards with a flasher and with the live loader, and flash's
+    // messages, which name its port and buttons
     { "paths": ["targets/board/esp32c5-mini.json"], "tests": ["Esp32c5MiniBoardTests", "targets:",
-        "Flash_needs_a_board_whose_target_names_a_flasher", "Run_needs_a_board"] },
-    { "paths": ["targets/chip/esp32c6.json", "targets/board/esp32c6-supermini.json"], "tests": ["esp32c6", "targets:"] },
-    { "paths": ["targets/chip/esp32c3.json", "targets/board/esp32c3-supermini.json"], "tests": ["esp32c3", "targets:"] },
+        "Flash_needs_a_board_whose_target_names_a_flasher", "Run_needs_a_board", "EsptoolBoardTests"] },
+    // the C6 and C3 SuperMinis: their chips' tests, and the warnings on their strapping pins and flash's messages, which
+    // name their port and buttons
+    { "paths": ["targets/chip/esp32c6.json", "targets/board/esp32c6-supermini.json"], "tests": ["esp32c6", "targets:",
+        "PinWarningCheckTests", "EsptoolBoardTests"] },
+    { "paths": ["targets/chip/esp32c3.json", "targets/board/esp32c3-supermini.json"], "tests": ["esp32c3", "targets:",
+        "PinWarningCheckTests", "EsptoolBoardTests"] },
     { "paths": ["targets/chip/ch32v003.json", "targets/board/ch32v003-evt.json", "targets/arch/riscv32e.json"], "tests": ["ch32v003", "targets:"] },
     { "paths": ["targets/arch/riscv32.json"], "tests": ["esp32c5", "ch32v003", "riscv", "targets:"] },
     // the ARMv7-M architecture: every ARMv7-M chip's tests
@@ -196,17 +202,18 @@
       "tests": ["stm32h743:", "h743", "ProbeRsFlasherTests", "targets:", "Flash_needs_a_board_whose_target_names_a_flasher"] },
     { "paths": ["targets/arch/xtensa.json", "targets/chip/esp32.json", "targets/chip/esp32s3.json", "targets/board/esp32-devkitc.json",
         "targets/board/esp32s3-devkitc.json"], "tests": ["xtensa", "espimages:", "qemu", "esp32-devkitc", "esp32s3-devkitc", "ESP32_and_ESP32_S3",
-        "targets:", "contract:"] },
-    // the ESP32-CAM's board (the ESP32's chip): its tests, the list of the boards with a flasher and setup's tools
+        "targets:", "contract:", "PinWarningCheckTests", "EsptoolBoardTests"] },
+    // the ESP32-CAM's board (the ESP32's chip): its tests, the list of the boards with a flasher and setup's tools, its
+    // pins' uses and warnings, and flash's messages, which name its port and buttons
     { "paths": ["targets/board/esp32-cam.json"], "tests": ["Esp32CamTests", "targets:", "Flash_needs_a_board_whose_target_names_a_flasher",
-        "SetupTargetToolsTests"] },
+        "SetupTargetToolsTests", "DacCheckTests", "PinWarningCheckTests", "EsptoolBoardTests"] },
     // the ESP32-S3 N16R8's board (the DevKitC-1's, with its 16 MB of flash and its heap in the octal PSRAM): its tests, the
     // list of the boards with a flasher
     { "paths": ["targets/board/esp32s3-n16r8.json"], "tests": ["Esp32s3N16r8Tests", "targets:",
-        "Flash_needs_a_board_whose_target_names_a_flasher"] },
+        "Flash_needs_a_board_whose_target_names_a_flasher", "EsptoolBoardTests"] },
     // the ESP8266's chip and board: their own tests, and the list of the boards with a flasher
     { "paths": ["targets/chip/esp8266.json", "targets/board/d1-mini.json"], "tests": ["esp8266", "d1mini", "targets:",
-        "Flash_needs_a_board_whose_target_names_a_flasher", "WifiCheckTests"] },
+        "Flash_needs_a_board_whose_target_names_a_flasher", "WifiCheckTests", "EsptoolBoardTests"] },
     { "paths": ["targets/board/host-c.json"], "tests": ["host-c", "cbackend:", "targets:"] },
     // the PC's target (host.json, x86_64.json) and any other: every test
     { "paths": ["targets/**"], "full": true },
