@@ -99,6 +99,8 @@
     // voltage on them at reset can pick another boot mode or the flash's 1.8 V) nor GPIO4 (a voltage on it switches the
     // flash LED's transistor on). ADC1's pins are the camera's. GPIO13 has the microSD slot's 47k pull-up
     "adc": [13, 14],
+    // no DAC output: the DACs' GPIO25 and GPIO26 are the camera's VSYNC and SIOD, on no header
+    "dac": [],
     // the PWM outputs: the headers' pins and the red LED (the LEDC reaches any pin through the GPIO matrix); on GPIO4 PWM
     // dims the flash LED
     "pwm": [0, 1, 2, 3, 4, 12, 13, 14, 15, 33]

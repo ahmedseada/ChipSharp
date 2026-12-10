@@ -33,6 +33,19 @@
   from its schematic; not yet tried on a real board. `chipsharp setup -t esp32-devkitc` and `-t esp32s3-devkitc` also
   name the clones' USB-UART bridges: the CH340 of DevKit V1-type ESP32 boards, the CH343P of the USB-C ESP32-S3 boards.
 
+**ChipSharp.Hardware**
+
+- `Dac` (new): analog outputs, on the chips with a DAC: the ESP32's two 8-bit DACs (GPIO 25 and 26, `esp32-devkitc`)
+  and the STM32H743's two 12-bit ones (PA4 and PA5, `weact-h743`). `Output` makes a pin a DAC output at 0 V (the step
+  is set before the DAC is switched on), `Write` sets a step (0-255, 0-4095; outside stops the program), `Volts` the
+  step nearest a voltage against 3.3 V (a half step up; below 0 V step 0, above the top the highest step; NaN stops
+  the program), and `Stop` holds 0 V for 10 microseconds, then switches the DAC off and lets go of the pin. A new value
+  is one register write: the output never dips on the way. `chipsharp check` refuses `Dac` on every other chip (the
+  ESP32-CAM's DAC pins are its camera's: refused too), a constant pin that is not a DAC pin and a constant step
+  outside the DAC's. Native code only (no interpreter). Checked in chipsim's ESP32, which models the DACs now, and in
+  Renode's STM32H743 with a model of DAC1 in ChipSharp's overlay; Espressif's QEMU has no DAC. Not yet tried on a real
+  board (docs/hardware/dac.md). A program that does not use `Dac` is byte for byte as it was.
+
 ## 0.2.0 (2026-12-06)
 
 **The chipsharp command**

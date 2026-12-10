@@ -116,6 +116,9 @@ Pwm.Output(4, 50);                                                     // the LE
   0.305 µs: 1500 µs is 1499.94). A low-speed timer and channel take new settings on their PARA_UP; on the ESP32 a duty must
   be taken before the next is set (DUTY_START clears), so a second within a period waits for it. No fades (so errata
   LEDC-3.12's decremental fade cannot happen).
+- **Analog outputs**: the two 8-bit DACs, `Dac` on GPIO 25 (DAC1) and 26 (DAC2), 3.3 V * step / 255. `Output` starts at
+  0 V, a new step is one register write, `Stop` holds 0 V for 10 microseconds before the DAC goes off (see
+  [Analog outputs](../hardware/dac.md)). In chipsim only: Espressif's QEMU has no DAC model.
 
 Sizes, from `chipsharp build -t esp32-devkitc` of short programs that use one peripheral each:
 
@@ -168,6 +171,7 @@ so three of its segments go on 2 and 12 (strapping pins pulled down at reset, wh
 | `esp32-classes` | A two-lane traffic light (6 LEDs on GPIO 25-27 and 21-23, a button on GPIO 19 that cuts a green): `readonly record struct Lane`, a `Signal` class, an iterator over the steps, `List<Lane>`, status lines on the console | 14.8 KB, 4.5 KB + heap |
 | `esp32-traffic-light` | The CH32V003's traffic light with LEDs only (red, yellow, green on GPIO 25-27, a heartbeat on GPIO 23 from the timer event, a pedestrian button on GPIO 19), no heap; the same console lines as the Pico's, the Uno's, the CH32V003's and the ESP32-C5's LCD traffic lights | 7.4 KB, 816 bytes |
 | `esp32-servo` | A servo on GPIO 18 sweeping 0 to 180 degrees with `Pwm.PulseMicroseconds` at 50 Hz (the LEDC); a step takes two PWM periods, as a duty waits until the one before is taken | 9.1 KB, 1.9 KB |
+| `esp32-dac-triangle` | A triangle wave on GPIO 25 (DAC1) with `Dac.Write`: 0 V to 3.3 V and back, a step every 2 ms, the cycles counted on the console | 5.7 KB, 1.1 KB |
 | `esp32-lcd-clock` | A DS1307 and a 16x2 LCD on I2C bus 0 (SDA 21, SCL 22) show the date and the time, with `DateTime` | 28.1 KB, 4.4 KB + heap |
 | `esp32-lcd-traffic-light` | The owner's `PicoTrafficLightLcd` as it is (only the pins and the I2C bus differ): `List<Lane>`, `record struct`s, an iterator, a 16x2 LCD (I2C 0x27 on 21 and 22), a 7-segment turn countdown, a heartbeat on the timer event and a button on the pin event; the same console and LCD text as on the Pico | 22.6 KB, 6.2 KB + heap |
 

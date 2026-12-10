@@ -24,7 +24,8 @@ namespace ChipSharp.Runtime.Stm32h743;
 /// messages), ChipSharp.Hardware's Uart port 0 with a 64-byte receive buffer, and the uart event;
 /// <see cref="ConsoleFileName"/> makes the text, shared with the other runtimes.</item>
 /// <item><see cref="I2cFileName"/>, <see cref="SpiFileName"/>, <see cref="AdcFileName"/> and <see cref="PwmFileName"/>:
-/// ChipSharp.Hardware's I2c, Spi (two buses), Adc (ADC1's inputs and ADC3's temperature sensor) and Pwm.</item>
+/// ChipSharp.Hardware's I2c, Spi (two buses), Adc (ADC1's inputs and ADC3's temperature sensor) and Dac (DAC1's OUT1
+/// and OUT2, in the Adc's file), and Pwm.</item>
 /// </list>
 /// targets/chip/stm32h743vi.json says what the chip is and why the start-up is as it is; docs/targets/h743.md has the
 /// rest, and docs/targets/bluepill.md the ARMv7-M base's design.
@@ -58,7 +59,7 @@ public sealed class Stm32h743Runtime : IArchRuntime
     /// <summary>The C file with SPI1 and SPI4, ChipSharp.Hardware's SPI buses 0 and 1.</summary>
     public const string SpiFileName = "stm32h743_spi.c";
 
-    /// <summary>The C file with ADC1's analog inputs and ADC3's temperature sensor.</summary>
+    /// <summary>The C file with ADC1's analog inputs, ADC3's temperature sensor and DAC1's analog outputs.</summary>
     public const string AdcFileName = "stm32h743_adc.c";
 
     /// <summary>The C file with the PWM outputs.</summary>

@@ -17,7 +17,7 @@ namespace ChipSharp.Tests.Conformance;
 /// suite's voltages (<see cref="RenodeMachine.AnalogInputs"/>), its 16-bit readings and its own tolerances given here.
 /// </summary>
 internal sealed class RenodeChipSimulator(RenodeMachine machine, ChipPins pins, ChipAdc? adc = null,
-    ChipTolerances? tolerances = null) : ChipSimulator(machine.Target)
+    ChipTolerances? tolerances = null, ChipDac? dac = null) : ChipSimulator(machine.Target)
 {
     /// <summary>
     /// The Blue Pill: PB13, PB14, PB15 and PB5 the outputs (the pass and fail pins too), PB12 the input; USART1 on PA9
@@ -65,7 +65,8 @@ internal sealed class RenodeChipSimulator(RenodeMachine machine, ChipPins pins, 
     /// <summary>
     /// The WeAct MiniSTM32H743: PB13, PB14, PB15 and PB5 the outputs (the pass and fail pins too), PB12 the input (pins
     /// the board leaves free, the Blue Pill's); USART1 on PA9 and PA10, I2C1 on PB7 and PB6, SPI1 on PB3, PD7 and PB4
-    /// (SCK, MOSI, MISO), ADC1's INP16 on PA0 (16 bits against 3.3 V), TIM1's channel 1 on PE9. At 400 MHz: the delays
+    /// (SCK, MOSI, MISO), ADC1's INP16 on PA0 (16 bits against 3.3 V), TIM1's channel 1 on PE9, DAC1's OUT1 on PA4 (12
+    /// bits against 3.3 V, the overlay's model of DAC1: <see cref="RenodeMachine.H743"/>). At 400 MHz: the delays
     /// sleep until TIM5's compare, a microsecond's count, and an event's entry is a few dozen cycles, as on the Blue Pill.
     /// </summary>
     public static RenodeChipSimulator WeactH743 { get; } = new(RenodeMachine.H743,
@@ -76,12 +77,14 @@ internal sealed class RenodeChipSimulator(RenodeMachine machine, ChipPins pins, 
             Spi0 = (19, 55, 20),
             Adc = 0,
             Pwm = 73,
+            Dac = 4,
         },
         new ChipAdc(65536, 3.3),
         new ChipTolerances(DelaySlackMilliseconds: 0.050, LatencyMilliseconds: 0.020, ClockMilliseconds: 0.020)
         {
             PwmMicroseconds = 2,
-        });
+        },
+        new ChipDac(4095, 3.3, 4096));
 
     public RenodeMachine Machine { get; } = machine;
 
@@ -104,6 +107,8 @@ internal sealed class RenodeChipSimulator(RenodeMachine machine, ChipPins pins, 
     };
 
     public override ChipAdc Adc { get; } = adc ?? new(4096, 3.3);
+
+    public override ChipDac? Dac { get; } = dac;
 
     /// <summary>
     /// As every adapter builds, but the .elf is what Renode loads: a board whose build packages an image (the SuperMini's
@@ -153,6 +158,10 @@ internal sealed class RenodeChipSimulator(RenodeMachine machine, ChipPins pins, 
                     System.Globalization.CultureInfo.InvariantCulture))]),
             Bus = [],
             Pwm = Periods(run),
+            Dac = [.. run.Events.Where(e => e.Kind == "dac").Select(e => new ChipDacLevel(e.Milliseconds, e.Number,
+                e.Value == "off" ? null
+                : double.TryParse(e.Value.Split(' ')[0], System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out var volts) ? volts : double.NaN))],
             Output = run.ToString(),
         };
     }

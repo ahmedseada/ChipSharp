@@ -21,6 +21,8 @@ namespace ChipSharp.Frontend.Analysis;
 /// is a problem, before the program runs. The runtime checks every pin and port when it runs, constant or not.</item>
 /// <item>"pwm.frequency" and "uart.baud", the lowest and highest a chip's PWM timers and serial ports make: a constant
 /// frequency (Pwm.Output's) or speed (Uart.Open's) outside is a problem.</item>
+/// <item>"dac" (how many DAC outputs), "pinFunctions.dac" and "dac.value", the DAC's steps: Dac on a chip without one,
+/// a constant pin the target does not have for it, and a constant Dac.Write value outside the steps are problems.</item>
 /// <item>"pinEvent.lines", the pins each line of a chip's pin event watches one at a time (the CH32V003's EXTI line n
 /// watches pin n of one port: PC3 or PD3), and "pwm.timers", the pins each PWM timer drives at one frequency (its TIM1
 /// and TIM2): two pins of one line both watched, or two pins of one timer at different frequencies, all constants, are
@@ -35,6 +37,7 @@ internal static class SerialAnalogRules
     private const string Uart = "ChipSharp.Hardware.Uart";
     private const string Adc = "ChipSharp.Hardware.Adc";
     private const string Pwm = "ChipSharp.Hardware.Pwm";
+    private const string Dac = "ChipSharp.Hardware.Dac";
     private const string PinType = "ChipSharp.Hardware.Pin";
     private const int PullDown = 2; // ChipSharp.Hardware.Pull.Down
 
@@ -271,6 +274,13 @@ internal static class SerialAnalogRules
                     : PinProblem(target, "pwm", constant(0), "a PWM output")
                         ?? (callee.Name == "Output" && callee.ParameterTypes.Count == 2
                             ? FrequencyProblem(target, constant(1)) : null);
+
+            case Dac:
+                return Count(target, "dac") == 0 ? Unsupported.NoDac(target.Name)
+                    : PinProblem(target, "dac", constant(0), "a DAC output")
+                        ?? (callee.Name == "Write" && OutOfRange(target, "dac", "value", constant(1))
+                            is (var step, var lowestStep, var highestStep)
+                            ? Unsupported.DacValue(target.Name, step, lowestStep, highestStep) : null);
 
             case PinType when callee.Name == "PulseIn" && callee.ParameterTypes.Count == 3:
                 return !target.HasCapability("pulseIn") ? Unsupported.NoPulseIn(target.Name)

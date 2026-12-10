@@ -13,8 +13,9 @@ references (only what the program calls). A program references either or both.
 
 `ChipSharp.Hardware` is what a program references to use the chip: `Pin`, `Timing`, `Registers` and `[Interrupt]`
 (above), `Clock` (see [Date and time](../language/date-and-time.md)), `Interrupts` and the open-drain pins and pulses (see
-[below](interrupts-open-drain-pulses.md)), the serial ports, analog inputs, PWM outputs and buses below, and the bit
-streams, pins the chip times itself (`Bitstream`, for WS2812 LEDs: [Bit streams](bitstream.md)). Every method is static and takes numbers and
+[below](interrupts-open-drain-pulses.md)), the serial ports, analog inputs, PWM outputs and buses below, the analog
+outputs of the chips with a DAC (`Dac`: [Analog outputs](dac.md)), and the bit streams, pins the chip times itself
+(`Bitstream`, for WS2812 LEDs: [Bit streams](bitstream.md)). Every method is static and takes numbers and
 spans, so nothing allocates and a chip without a heap has them all; those that do not wait can be called from an
 interrupt handler. Each is set up before it is used, as a pin is with `Pin.Output`: `Uart.Open`, `Adc.Input`,
 `Pwm.Output`, a bus's `Open`. A port, pin, clock or mode the chip does not have is a mistake in the program:
@@ -29,6 +30,7 @@ GPIO 6 cannot be UART1's TX on the target 'pico': 1 place in the top-level state
 A target without the capability (`"uart"`, `"adc"`, `"pwm"`, `"consoleInput"`, `"i2c"`, `"spi"`; the PC has none of
 them) refuses the class altogether: `ChipSharp.Hardware.Adc needs analog inputs (an ADC), and the target 'host' has
 none`. So does one without `"bitstream"`, which only the RP2040 and the RP2350 have: `ChipSharp.Hardware.Bitstream
-needs a pin the chip times itself, and the target 'uno' has none`.
+needs a pin the chip times itself, and the target 'uno' has none`; and one without `"dac"`, which only the ESP32 and the
+STM32H743 have: `ChipSharp.Hardware.Dac needs analog outputs (a DAC), and the target 'pico' has none`.
 
 See also: [What C# compiles today](../language/what-compiles.md) and [Interrupts](../language/interrupts.md) for `Pin`, `Timing`, `Registers` and `[Interrupt]`; each class of `ChipSharp.Hardware` and each part of `ChipSharp.Components` has a page, listed in [the index](../index.md#hardware).

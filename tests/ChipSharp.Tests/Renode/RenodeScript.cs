@@ -347,6 +347,50 @@ internal static class RenodeScript
 
         """;
 
+    /// <summary>
+    /// A DAC's outputs (the STM32H743's DAC1, RM0433's DAC chapter): hooks on the writes to DAC_CR (ENx, bits 0 and
+    /// 16), DHR12R1, DHR12R2, DHR12RD (the steps, 12 bits right-aligned) and DAC_MCR (MODEx, bits 0-2 and 16-18), which
+    /// keep a copy of each, and each change of a channel's output written to the events file: <c>dac 4 1.650000
+    /// 2048</c> (the pin, VREF+ * step / 4096, the step) while the channel is on in a mode that drives its pin (MODEx
+    /// 000-010), <c>dac 4 off</c> while it is off or not on its pin (011, 111); the sample-and-hold modes (100-110) are
+    /// not modelled. The buffer's own limits (DS12110 Table 79: 0.2 V to VREF+ - 0.2 V with the buffer on), its
+    /// settling and its wake-up are not modelled either: the output is the formula's, at once.
+    /// </summary>
+    public const string DacWatch = """
+        class ChipSharpDac:
+            def __init__(self, base, pin1, pin2, reference):
+                self.base = base
+                self.pins = (pin1, pin2)
+                self.reference = reference
+                self.regs = {}
+                self.shown = ['off', 'off']
+                for offset in (0x00, 0x08, 0x14, 0x20, 0x3C):
+                    self.regs[offset] = chipsharp_bus.ReadDoubleWord(base + offset)
+                    chipsharp_watch(base + offset, self.written)
+
+            def written(self, cpu, address, width, value):
+                offset = address - self.base
+                self.regs[offset] = value
+                if offset == 0x20:
+                    self.regs[0x08] = value & 0xFFF
+                    self.regs[0x14] = (value >> 16) & 0xFFF
+                for channel in (0, 1):
+                    half = 16 * channel
+                    mode = (self.regs[0x3C] >> half) & 7
+                    step = self.regs[0x08 if channel == 0 else 0x14] & 0xFFF
+                    if ((self.regs[0x00] >> half) & 1) == 0 or mode in (3, 7):
+                        state = 'off'
+                    elif mode >= 4:
+                        state = 'on, sample and hold (not modelled)'
+                    else:
+                        state = '%.6f %d' % (self.reference * step / 4096.0, step)
+                    if state != self.shown[channel]:
+                        self.shown[channel] = state
+                        chipsharp_emit('dac %d %s' % (self.pins[channel], state))
+
+
+        """;
+
     /// <summary>The Python of the GPIO model <paramref name="name"/>.</summary>
     public static string Model(string name) => name switch
     {

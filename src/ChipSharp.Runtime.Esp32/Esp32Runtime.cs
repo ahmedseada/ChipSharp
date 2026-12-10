@@ -33,8 +33,8 @@ namespace ChipSharp.Runtime.Esp32;
 /// GPIO matrix, the peripherals' clocks, the FIFOs' AHB addresses) serves: <see cref="UartFileName"/> (<c>Uart</c> on UART0,
 /// the console's, and UART1 and UART2 through the GPIO matrix, and the uart event), <see cref="I2cFileName"/> (<c>I2c</c> on
 /// I2C0 and I2C1), <see cref="SpiFileName"/> (<c>Spi</c> on SPI2 and SPI3, on their IO MUX pins or through the matrix),
-/// <see cref="AdcFileName"/> (<c>Adc</c> on the SAR ADCs' RTC controllers) and <see cref="PwmFileName"/> (<c>Pwm</c> on the
-/// LEDC's 16 channels).</item>
+/// <see cref="AdcFileName"/> (<c>Adc</c> on the SAR ADCs' RTC controllers, and <c>Dac</c> on the two 8-bit DACs, GPIO 25
+/// and 26) and <see cref="PwmFileName"/> (<c>Pwm</c> on the LEDC's 16 channels).</item>
 /// <item><see cref="PsramFileName"/>, for a board whose heap is in its PSRAM (<see cref="HeapInPsram"/>: the ESP32-CAM's
 /// "link.heap", a memory region at <see cref="PsramWindow"/>) and a program that uses the heap: the PSRAM brought up and
 /// mapped by the cache before the heap starts (<c>chipsharp_heap_memory</c>, in place of the Xtensa runtime's, which the
@@ -88,7 +88,7 @@ public sealed class Esp32Runtime : IArchRuntime
     /// <summary>The C file with the SPI buses (SPI2, SPI3).</summary>
     public const string SpiFileName = "esp32_spi.c";
 
-    /// <summary>The C file with the analog inputs (ADC1, ADC2).</summary>
+    /// <summary>The C file with the analog inputs (ADC1, ADC2) and outputs (DAC1, DAC2).</summary>
     public const string AdcFileName = "esp32_adc.c";
 
     /// <summary>The C file with the PWM outputs (the LEDC).</summary>

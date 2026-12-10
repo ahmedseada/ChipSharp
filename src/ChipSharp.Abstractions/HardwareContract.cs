@@ -253,6 +253,17 @@ public static class HardwareContract
         Call("PWM outputs", "pwm", "PwmPulse", $"{ChipRuntime}.PwmPulse", Void, ("pin", I32), ("microseconds", I32)),
         Call("PWM outputs", "pwm", "PwmStop", $"{ChipRuntime}.PwmStop", Void, ("pin", I32)),
 
+        // ChipSharp.Hardware.Dac: the chip's DAC outputs (the ESP32's, the STM32H743's); the native code's only (see
+        // Interpreter)
+        Call("Analog outputs", "dac", "DacOutput", $"{ChipRuntime}.DacOutput", Void, ("pin", I32))
+            with { Interpreter = false },
+        Call("Analog outputs", "dac", "DacWrite", $"{ChipRuntime}.DacWrite", Void, ("pin", I32), ("value", I32))
+            with { Interpreter = false },
+        Call("Analog outputs", "dac", "DacVolts", $"{ChipRuntime}.DacVolts", Void, ("pin", I32), ("volts", F64))
+            with { Interpreter = false },
+        Call("Analog outputs", "dac", "DacStop", $"{ChipRuntime}.DacStop", Void, ("pin", I32))
+            with { Interpreter = false },
+
         // ChipSharp.Hardware.Bitstream: a pin the chip times itself (the RP2040's and RP2350's PIO); Write waits; the
         // native code's only (see Interpreter)
         Call("Bit streams", "bitstream", "BitstreamOpen", $"{ChipRuntime}.BitstreamOpen", Void, ("pin", I32),
