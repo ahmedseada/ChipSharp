@@ -51,6 +51,20 @@
 - `esp32c5-mini` (new): the small ESP32-C5 Mini (an ESP32-C5HF4, 4 MB of flash, one USB-C port, a red LED on GPIO 23),
   from its schematic; not yet tried on a real board. `chipsharp setup -t esp32-devkitc` and `-t esp32s3-devkitc` also
   name the clones' USB-UART bridges: the CH340 of DevKit V1-type ESP32 boards, the CH343P of the USB-C ESP32-S3 boards.
+- `esp32s3-n16r8` (new): the USB-C ESP32-S3 N16R8 boards (the DevKitC-1 clones with 2 x 22 pins), the DevKitC-1's
+  pins with the module's whole memory. Its images say 16 MB of flash. Its heap is the module's 8 MB of octal PSRAM,
+  not 256 KB of SRAM, so SRAM1 keeps 373.75 KB for the code, the constants and the variables (117.75 KB on the
+  DevKitC). A program that makes objects brings the PSRAM up before its first one (`esp32s3_psram.c`, ESP-IDF's octal
+  driver's steps: CS1 on GPIO26, the mode registers through the ROM's OPI command function, octal DDR at 20 MHz, the
+  crystal's 40 MHz over 2, which needs no timing tuning) and the data cache maps it at 0x3C000000; a program without
+  objects never touches it. When the PSRAM does not answer, is smaller than the heap or does not keep what is written,
+  the program stops with a fatal error that says so. No new key: the board file sets `memory.psram`, `link.heap` and
+  `capabilities.heap`, as the ESP32-CAM does, and `chipsharp build` reports `heap 8192 KB in psram`. `chipsharp setup`
+  names the COM port's CH343P; the RGB LED is on GPIO 48; `chipsharp check` names the flash's and the PSRAM's pins
+  (`pin 26 (PSRAM CS)`). Checked in Espressif's QEMU with 8 MB of octal PSRAM: 2 MB of arrays kept and 8 MB of
+  garbage collected, booted by the ROM from 16 MB of flash and behind two ESP-IDF bootloaders, and the fatal errors
+  without PSRAM and with 4 MB. `esp32s3-devkitc` and every other board build to the same bytes as before. Not yet
+  tried on a real board (docs/targets/esp32-esp32s3.md, "The ESP32-S3 N16R8").
 
 **ChipSharp.Hardware**
 

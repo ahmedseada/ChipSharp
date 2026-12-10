@@ -194,6 +194,10 @@
     // the ESP32-CAM's board (the ESP32's chip): its tests, the list of the boards with a flasher and setup's tools
     { "paths": ["targets/board/esp32-cam.json"], "tests": ["Esp32CamTests", "targets:", "Flash_needs_a_board_whose_target_names_a_flasher",
         "SetupTargetToolsTests"] },
+    // the ESP32-S3 N16R8's board (the DevKitC-1's, with its 16 MB of flash and its heap in the octal PSRAM): its tests, the
+    // list of the boards with a flasher
+    { "paths": ["targets/board/esp32s3-n16r8.json"], "tests": ["Esp32s3N16r8Tests", "targets:",
+        "Flash_needs_a_board_whose_target_names_a_flasher"] },
     // the ESP8266's chip and board: their own tests, and the list of the boards with a flasher
     { "paths": ["targets/chip/esp8266.json", "targets/board/d1-mini.json"], "tests": ["esp8266", "d1mini", "targets:",
         "Flash_needs_a_board_whose_target_names_a_flasher", "WifiCheckTests"] },

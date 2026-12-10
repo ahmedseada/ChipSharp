@@ -280,6 +280,11 @@ internal static partial class EspQemu
                 arguments.AddRange(["-m", string.Create(CultureInfo.InvariantCulture, $"{psram}M")]);
             }
 
+            if (options.PsramOctal)
+            {
+                arguments.AddRange(["-global", "driver=ssi_psram,property=is_octal,value=true"]);
+            }
+
             if (options.IcountShift is { } shift)
             {
                 arguments.AddRange(["-icount", string.Create(CultureInfo.InvariantCulture, $"shift={shift},align=off,sleep=off")]);

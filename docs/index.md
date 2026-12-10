@@ -26,7 +26,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [ESP32 and ESP32-S3 (Xtensa)](targets/esp32-esp32s3.md): what the two chips share: setting up, build, simulate and flash, the two images, Xtensa, what runs, chipsim, limits
 - [ESP32](targets/esp32.md) (`esp32-devkitc`): the runtime, the peripherals and the examples
 - [AI-Thinker ESP32-CAM](targets/esp32-cam.md) (`esp32-cam`): the ESP32 board with a camera and a microSD slot, its pins and its example; not yet tried on a real board
-- [ESP32-S3](targets/esp32s3.md) (`esp32s3-devkitc`): the runtime, the peripherals and the examples
+- [ESP32-S3](targets/esp32s3.md) (`esp32s3-devkitc`, `esp32s3-n16r8`): the runtime, the peripherals and the examples; the N16R8's heap in its octal PSRAM
 - [ESP8266](targets/esp8266.md) (`d1-mini`): the D1 Mini, the call0 runtime, the flash image, the 52 MHz clock, the pins, what runs in QEMU's LX106 and chipsim, limits
 - [CH32V003](targets/ch32v003.md) (`ch32v003-evt`): what runs, examples, flashing, chipsim, limits
 - [Blue Pill (STM32F103C8)](targets/bluepill.md) (`bluepill`): the ARMv7-M base, the runtime, flashing with probe-rs, Renode, examples, limits
