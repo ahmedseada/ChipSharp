@@ -26,7 +26,7 @@ with a message.
 **Why `Gate`.** It is the step a Padauk programmer needs to calibrate a chip's oscillator: the chip toggles a pin once
 per loop pass, and adds 1 to its trim register in each pass that sees another pin high. The programmer must hold that
 pin high for an exact number of the chip's passes, in step with them. Each change of `output` comes right after a
-falling edge of `pin`, before the next rising edge.
+falling edge of `pin`, before the chip's next sample of it, 5 of its cycles later (625 ns at 8 MHz).
 
 **Which chips have it.** A target whose file says `"pulseCounter"` (how many pins count at once) among its
 capabilities, and lists the pins in `"pinFunctions"."pulseCounter"`:
@@ -70,12 +70,16 @@ a program can count, the input-only GPIO 34-39 too.
   the wrap. So the window is exact to a few cycles.
 - **`Gate`** takes a second unit for the time it runs, which counts the pin's falling edges, and polls it with
   interrupts masked. It sets the output at the first falling edge it sees and clears it once `periods` more are counted.
-  A counter never misses an edge, whatever the loop's speed. The cost of polling is the time from a falling edge to the
-  output's change: in chipsim, 190 to 440 ns. A Padauk chip's calibration loop samples the line 5 of its cycles after
-  the falling edge, so in chipsim the gate keeps step with a part at 2 MHz (2.5 us, by far) and at 8 MHz (625 ns). A
-  real chip's bus timing may differ from chipsim's (a peripheral read 4 cycles more): 8 MHz is the case to watch
-  first on a board. Because of the second unit, `Gate` stops the program when all 8 units count pins: 7 pins at most
-  may count while it runs.
+  A counter never misses an edge, whatever the loop's speed. The edge that ends the gate is known before the one that
+  starts it, so the looks for the end start right after the start: a gate of 1 period ends at the very next edge, 875
+  ns later at 8 MHz. The looks are written in assembly, so their timing is known: the output changes at most 18 CPU
+  cycles (450 ns) after the edge reaches the counter, in chipsim 190 to 500 ns after the edge (1200 gates at 8 MHz). A
+  Padauk chip's calibration loop samples the line 5 of its cycles after the falling edge, so the gate keeps step with
+  a part at 2 MHz (2.5 us, by far) and at 8 MHz (625 ns). A real chip's bus timing may differ from chipsim's (a
+  peripheral read 4 cycles there): 8 MHz is the case to watch first on a board. A gate longer than about 32700 periods
+  waits for the 16-bit counter's wraps; its unit then wraps a little early, so the end never comes right after a wrap.
+  Because of the second unit, `Gate` stops the program when all 8 units count pins: 7 pins at most may count while it
+  runs.
 - **What it costs**: a blink that also opens a pin, measures, gates, reads, clears and closes it is 7.5 KB of IRAM and
   1.6 KB of DRAM (the blink alone: 3.9 KB and 568 bytes); much of it is the runtime's failure output, which the
   messages bring with them. A program that never uses `PulseCounter` is byte for byte as it was. The code is compiled
@@ -97,10 +101,11 @@ units' GPIO matrix signals (the S3's from 33, the C6's from 101) and the clock (
 - **32 bits from 16**, as on the ESP32: **call `PulseCounter` for the pin at least once every 32767 edges**.
 - **`Measure`** reads the count right after a read of SYSTIMER (16 ticks a microsecond) finds each end of the window,
   with interrupts masked: the window is exact to one read of SYSTIMER, a fraction of a microsecond.
-- **`Gate`**, as on the ESP32: a second unit counts the falling edges, polled with interrupts masked. SYSTIMER is slow to
-  read, so the gate looks at the time only after a round of 64 looks with no edge: never between a running signal's
-  edges. In chipsim both chips keep step with a Padauk part at 2, 4 and 8 MHz (40 gates at varied phases, 16 passes
-  each). `Gate` needs a free unit: 3 pins at most may count while it runs.
+- **`Gate`**, as on the ESP32: a second unit counts the falling edges, polled with interrupts masked, the looks in
+  assembly. SYSTIMER is slow to read, so the gate looks at the time only after 64 looks with no edge: never between a
+  running signal's edges. In chipsim the output changes 190 to 440 ns after the edge on the S3, 130 to 380 ns on the
+  C6 (1200 gates at 8 MHz), so both keep step with a Padauk part at 2, 4, 6 and 8 MHz. `Gate` needs a free unit: 3
+  pins at most may count while it runs.
 - **What it costs**: compiled in the shared PWM file's object, where the chip's header has the PCNT (the S3, the C6); a
   program that never uses `PulseCounter` is byte for byte as it was, on the C3 and the C5 too.
 
@@ -158,7 +163,9 @@ Not yet on a real board. In chipsim, rp2040js and rp2350js (`--wave`, `--loop`:
 - the conformance cases on every chip that has it (`tests/ChipSharp.Tests/Conformance/PulseCounterConformanceTests.cs`):
   a 100 kHz and a 1 MHz square wave counted and measured to the edge, `Clear`, a stopped signal; `Gate` against a part
   in a Padauk chip's calibration loop at 2 MHz and 8 MHz, 1, 16 and 160 passes each, which the part counts, and the
-  timeout; and the stop when a pin is used before `Open`;
-- 40 gates at phases from 13 to 52 us apart, at part clocks of 2, 4, 6 and 8 MHz on the ESP32, 2, 4 and 8 MHz on the
-  ESP32-S3 and the ESP32-C6, 2 and 8 MHz on the RP2040 and the RP2350: every one 16 passes;
+  timeout; gates of 1, 1, 2 and 16 periods on parts at 2, 4, 6 and 8 MHz; and the stop when a pin is used before
+  `Open`;
+- on the ESP32, the ESP32-S3 and the ESP32-C6: 1200 gates of 1, 1, 2 and 16 periods at varied phases, on a part at 6
+  MHz and one at 8 MHz, every one exact, and gates of 32700 to 65535 periods at 8 MHz, across the counter's wrap; 40
+  gates of 16 periods at 2 and 8 MHz on the RP2040 and the RP2350;
 - `chipsharp check`'s refusals and pins (`tests/ChipSharp.Tests/Analysis/PulseCounterCheckTests.cs`).

@@ -32,10 +32,16 @@
 //
 // Gate takes a unit no pin counts, for the time it runs, which counts the pin's falling edges (NEG_MODE 1), and polls it
 // with interrupts masked: the output set (GPIO_OUT_W1TS) at the first falling edge it sees, cleared (W1TC) once periods
-// more are counted, the store right after the look that sees the edge. A look is a read of the count register, four in
-// a row, 16 rounds of them; the time (SYSTIMER, slow to read) is looked at only after a whole round with no edge, so it
-// never comes between a running signal's edges and the gate: the timeout counts from the first look at the time after
-// the last edge. So Gate needs a unit free: 3 pins at most may count while it runs.
+// more are counted, the store right after the look that sees the edge. The edge that ends the gate is known before the
+// one that starts it (the register's value then, plus 1, plus periods), so the looks for the end start a few cycles
+// after the start's store, and a gate of 1 period ends at the very next edge (875 ns on at 8 MHz; looks for the end set
+// up after the start, in a function of their own, came too late from about 6 MHz on: 2 passes, not 1). The looks are
+// assembly, rounds of four (a load, its low 16 bits, a branch not taken; on the S3 no MEMW); the time (SYSTIMER, slow
+// to read) is looked at only after 16 rounds with no edge, so it never comes between a running signal's edges and the
+// gate: the timeout counts from the first look at the time after the last edge. In chipsim the output changes 190 to
+// 440 ns after the edge on the S3, 130 to 380 ns on the C6, at 8 MHz over 1200 gates of 1, 2 and 16 periods: a Padauk
+// part's window is 625 ns there (5 of its cycles). Gate needs a unit free while it runs: 3 pins at most may count
+// then.
 //
 // Compiled in espressif_pwm.c's object (where the chip's header defines ESP_PCNT_UNITS), not one of its own: an ESP image
 // carries the SHA-256 of the whole ELF file, and an object more puts its file's name in the ELF file's symbol table.
@@ -51,6 +57,8 @@
 
 #define COUNTER_UNITS ESP_PCNT_UNITS
 #define COUNTER_LIMIT 32767u                  // CNT_H_LIM: the edges between two wraps
+#define COUNTER_GATE_EARLY 16u                // Gate: the edges its unit may count before its first look, at most
+#define COUNTER_GATE_LEAD 64u                 // and those it keeps between a wrap and the gate's end, at least
 #define COUNTER_WAKE_MICROSECONDS 1000u       // Measure looks at the wrap at least this often: 20000 edges at 20 MHz
 #define COUNTER_SPIN_MICROSECONDS 50u         // and spins, interrupts masked, for the last of its window
 
@@ -91,6 +99,84 @@ static inline unsigned int counter_peek(volatile uint32_t *counter)
 #else
     return *counter & 0xffffu;
 #endif
+}
+
+// Gate's two waits, in assembly so that their cycles are known: rounds of four looks at the count register, a look a
+// load, its low 16 bits and a branch not taken (the S3: an L32I, an EXTUI, no MEMW; the C6: an LW, an AND), a
+// round's end a decrement and a branch back; the look that finds the edge branches to the store of the output's bit
+// (GPIO_OUT_W1TS or W1TC). So the output changes within a round's longest gap between two looks, a taken branch and a
+// store after the edge reaches the register, whenever it comes.
+#if defined(__XTENSA__)
+#define COUNTER_LOOK(branch, against) \
+    "l32i %[raw], %[counter], 0\n\textui %[raw], %[raw], 0, 16\n\t" branch " %[raw], %[" against "], 5f\n\t"
+#define COUNTER_SET_ROUNDS "movi %[rounds], 16\n"
+#define COUNTER_KEEP "mov %[value], %[raw]\n"
+#define COUNTER_STORE "s32i %[bit], %[port], 0\n"
+#define COUNTER_MASK
+#else
+#define COUNTER_LOOK(branch, against) \
+    "lw %[raw], 0(%[counter])\n\tand %[raw], %[raw], %[mask]\n\t" branch " %[raw], %[" against "], 5f\n\t"
+#define COUNTER_SET_ROUNDS "li %[rounds], 16\n"
+#define COUNTER_KEEP "mv %[value], %[raw]\n"
+#define COUNTER_STORE "sw %[bit], 0(%[port])\n"
+#define COUNTER_MASK , [mask] "r"(0xffffu)
+#endif
+
+// Up to 16 rounds for a value of the register other than last, the output written right after the look that finds it:
+// the value found, or last after 64 looks that found none (the caller looks at the time, then comes back).
+static inline unsigned int counter_watch(volatile uint32_t *counter, unsigned int last, volatile uint32_t *port,
+    unsigned int bit)
+{
+    unsigned int raw;
+    unsigned int rounds;
+    __asm__ volatile(
+        COUNTER_SET_ROUNDS
+        "1:\n\t"
+        COUNTER_LOOK("bne", "last") COUNTER_LOOK("bne", "last")
+        COUNTER_LOOK("bne", "last") COUNTER_LOOK("bne", "last")
+        "addi %[rounds], %[rounds], -1\n\t"
+        "bnez %[rounds], 1b\n\t"
+        "j 6f\n"
+        "5:\n\t"
+        COUNTER_STORE
+        "6:\n"
+        : [raw] "=&r"(raw), [rounds] "=&r"(rounds)
+        : [counter] "r"(counter), [last] "r"(last), [port] "r"(port), [bit] "r"(bit) COUNTER_MASK
+        : "memory");
+    return raw;
+}
+
+// Rounds of looks for a value of the register at or above goal, the output written right after the look that finds
+// it: the value found. *seen is the value the last round ended with; a round that ends with another (an edge) gives 16
+// rounds more, so a running signal keeps the loop until its goal; after 16 rounds without an edge the value last read,
+// below goal (the caller looks at the time, then comes back).
+static inline unsigned int counter_reach(volatile uint32_t *counter, unsigned int goal, unsigned int *seen,
+    volatile uint32_t *port, unsigned int bit)
+{
+    unsigned int raw;
+    unsigned int rounds;
+    unsigned int value = *seen;
+    __asm__ volatile(
+        "j 2f\n"
+        "1:\n\t"
+        COUNTER_KEEP
+        "2:\n\t"
+        COUNTER_SET_ROUNDS
+        "3:\n\t"
+        COUNTER_LOOK("bgeu", "goal") COUNTER_LOOK("bgeu", "goal")
+        COUNTER_LOOK("bgeu", "goal") COUNTER_LOOK("bgeu", "goal")
+        "bne %[raw], %[value], 1b\n\t"
+        "addi %[rounds], %[rounds], -1\n\t"
+        "bnez %[rounds], 3b\n\t"
+        "j 6f\n"
+        "5:\n\t"
+        COUNTER_STORE
+        "6:\n"
+        : [raw] "=&r"(raw), [rounds] "=&r"(rounds), [value] "+r"(value)
+        : [counter] "r"(counter), [goal] "r"(goal), [port] "r"(port), [bit] "r"(bit) COUNTER_MASK
+        : "memory");
+    *seen = value;
+    return raw;
 }
 
 static void counter_check_pin(chipsharp_i32 pin)
@@ -169,15 +255,15 @@ static void counter_start(void)
     counter_started = 1;
 }
 
-// Unit u set up to count the pin's edges of one kind from 0 (CONF0: the mode, and the high limit's event that wraps it)
-// and let go.
-static void counter_set_up(unsigned int unit, chipsharp_i32 pin, uint32_t mode)
+// Unit u set up to count the pin's edges of one kind from 0 (CONF0: the mode, and the high limit's event that wraps it,
+// CONF2's CNT_H_LIM wrap edges on) and let go.
+static void counter_set_up(unsigned int unit, chipsharp_i32 pin, uint32_t mode, unsigned int wrap)
 {
     unsigned int enabled = esp_interrupts_off();
     PCNT_CTRL |= COUNTER_CTRL_RESET(unit) | COUNTER_CTRL_PAUSE(unit);
     COUNTER_CONF0(unit) = mode | PCNT_U0_CONF0_THR_H_LIM_EN_MASK;
     COUNTER_CONF1(unit) = 0;
-    COUNTER_CONF2(unit) = PCNT_U0_CONF2_CNT_H_LIM(COUNTER_LIMIT);
+    COUNTER_CONF2(unit) = PCNT_U0_CONF2_CNT_H_LIM(wrap);
     esp_connect_input(pin, counter_signal(unit));
     counter_base[unit] = 0;
     PCNT_INT_CLR = 1u << unit;
@@ -216,7 +302,7 @@ void ChipSharp_Runtime_PulseCounterOpen(chipsharp_i32 pin)
         | IO_MUX_GPIO0_FUN_IE_MASK;
 
     counter_pin[unit] = (signed char)pin;
-    counter_set_up((unsigned int)unit, pin, PCNT_U0_CONF0_CH0_POS_MODE(1));
+    counter_set_up((unsigned int)unit, pin, PCNT_U0_CONF0_CH0_POS_MODE(1), COUNTER_LIMIT);
 }
 
 chipsharp_u32 ChipSharp_Runtime_PulseCounterRead(chipsharp_i32 pin)
@@ -278,7 +364,8 @@ chipsharp_i32 ChipSharp_Runtime_PulseCounterMeasure(chipsharp_i32 pin, chipsharp
 }
 
 // Gate's state, with interrupts masked: the count of falling edges followed from the unit's register alone (a value below
-// the one before is a wrap, 32767 edges on), and the time (SYSTIMER's ticks) only after a round of looks with no edge.
+// the one before is a wrap, 32767 edges on), and the time (SYSTIMER's ticks) only after 16 rounds of looks with no
+// edge.
 struct counter_gate
 {
     volatile uint32_t *counter;      // the unit's count register
@@ -287,7 +374,26 @@ struct counter_gate
     int fresh;                       // an edge since the time was last looked at
     unsigned long long edge;         // SYSTIMER at the first look at the time after the last edge
     unsigned long long limit;        // the timeout, in SYSTIMER's ticks
+    unsigned int wrap;               // the unit's wrap: the register goes 0 to wrap - 1 (counter_gate_wrap)
 };
+
+// The gate's unit's wrap (its CNT_H_LIM): 32767 edges, or a few fewer when the gate's end would come at or just after
+// a wrap. The end is a value of the register when no wrap comes before it (counter_gate_run's looks); after one, it is
+// waited for wrap by wrap (counter_gate_at), and the looks that see a wrap are slower than the end's (the time is
+// looked at after each): an end a few edges after a wrap came a period or two late at 8 MHz. So the end is kept
+// COUNTER_GATE_LEAD edges after the last wrap before it, whatever the unit counted before the gate's first look (up to
+// COUNTER_GATE_EARLY edges).
+static unsigned int counter_gate_wrap(uint32_t periods)
+{
+    unsigned int wrap = COUNTER_LIMIT;
+    while (periods + 1u + COUNTER_GATE_EARLY >= wrap
+        && ((periods + 1u) % wrap < COUNTER_GATE_LEAD || (periods + 1u) % wrap + COUNTER_GATE_EARLY >= wrap))
+    {
+        wrap--;
+    }
+
+    return wrap;
+}
 
 // After a round with no edge: 0 once there has been no edge for the timeout.
 static int counter_gate_waiting(struct counter_gate *gate)
@@ -303,39 +409,58 @@ static int counter_gate_waiting(struct counter_gate *gate)
     return now - gate->edge <= gate->limit;
 }
 
-// The output written at the next falling edge the loop sees: the register read once right before the loop (an edge
-// before that, while the gate was set up, is not the gate's), the store right after the read that differs. The count of
-// that edge (the register's value before it, plus 1) in *first.
-__attribute__((noinline)) static int counter_gate_first(struct counter_gate *gate, volatile uint32_t *port,
-    unsigned int bit, uint32_t *first)
+// The gate's start, and its end too when the register reaches it before its next wrap. The output set at the next
+// falling edge the looks see (counter_watch): the register read once right before them (an edge before that, while the
+// gate was set up, is not the gate's). The edge that ends the gate is known before that one: the register's value
+// before it, plus 1, plus periods. The unit was reset to 0 just before, so for a gate shorter than its wrap (some 32700
+// edges: counter_gate_wrap) that is a value of the register itself, and the looks for it (counter_reach) start a few
+// cycles after the start's store, whatever the signal's speed (a gate of 1 period on an 8 MHz part: its end 875 ns
+// after its start). 2 when the output is set and cleared; 1 when it is set and its end is beyond the wrap
+// (counter_gate_at waits for it, the count of the first edge in *first); 0 after no edge for the timeout.
+__attribute__((noinline)) static int counter_gate_run(struct counter_gate *gate, volatile uint32_t *set,
+    volatile uint32_t *clear, unsigned int bit, uint32_t periods, uint32_t *first)
 {
     volatile uint32_t *counter = gate->counter;
     unsigned int last = counter_peek(counter);
+    unsigned int goal = periods < gate->wrap - 1u - last ? last + 1u + periods : 0u;
     unsigned int raw;
-    for (;;)
+    while ((raw = counter_watch(counter, last, set, bit)) == last)
     {
-        for (unsigned int round = 16; round != 0; round--)
-        {
-            if ((raw = counter_peek(counter)) != last || (raw = counter_peek(counter)) != last
-                || (raw = counter_peek(counter)) != last || (raw = counter_peek(counter)) != last)
-            {
-                goto seen;
-            }
-        }
-
         if (!counter_gate_waiting(gate))
         {
             return 0;
         }
     }
 
-seen:
-    *port = bit;
-    gate->raw = raw;
-    gate->count = raw;
-    gate->fresh = 1;
-    *first = last + 1u;
-    return 1;
+    if (goal == 0)
+    {
+        gate->raw = raw;
+        gate->count = raw;
+        gate->fresh = 1;
+        *first = last + 1u;
+        return 1;
+    }
+
+    // the end: seen starts at the value before the start's edge, so the first round finds that edge and the timeout
+    // counts from it
+    unsigned int seen = last;
+    for (;;)
+    {
+        unsigned int before = seen;
+        if (counter_reach(counter, goal, &seen, clear, bit) >= goal)
+        {
+            return 2;
+        }
+
+        if (seen != before)
+        {
+            gate->fresh = 1;
+        }
+        else if (!counter_gate_waiting(gate))
+        {
+            return 0;
+        }
+    }
 }
 
 // The output written once the falling edges reach target.
@@ -347,29 +472,21 @@ __attribute__((noinline)) static int counter_gate_at(struct counter_gate *gate, 
     {
         unsigned int last = gate->raw;
         uint32_t left = target - gate->count;
-        if (left < COUNTER_LIMIT - last)
+        if (left < gate->wrap - last)
         {
-            // within reach: the register's own value, 64 looks for each look at the edges and the time
+            // within reach: the register's own value, looked for as counter_gate_run does
             unsigned int goal = last + left;
-            unsigned int raw;
+            unsigned int seen = last;
             for (;;)
             {
-                for (unsigned int round = 16; round != 0; round--)
+                unsigned int before = seen;
+                if (counter_reach(counter, goal, &seen, port, bit) >= goal)
                 {
-                    if ((raw = counter_peek(counter)) >= goal || (raw = counter_peek(counter)) >= goal
-                        || (raw = counter_peek(counter)) >= goal || (raw = counter_peek(counter)) >= goal)
-                    {
-                        *port = bit;
-                        gate->raw = raw;
-                        gate->count = target + (raw - goal);
-                        gate->fresh = 1;
-                        return 1;
-                    }
+                    return 1;
                 }
 
-                if (raw != last)
+                if (seen != before)
                 {
-                    last = raw;
                     gate->fresh = 1;
                 }
                 else if (!counter_gate_waiting(gate))
@@ -385,7 +502,7 @@ __attribute__((noinline)) static int counter_gate_at(struct counter_gate *gate, 
             unsigned int raw = counter_peek(counter);
             if (raw != last)
             {
-                gate->count += raw > last ? raw - last : raw + COUNTER_LIMIT - last;
+                gate->count += raw > last ? raw - last : raw + gate->wrap - last;
                 gate->raw = raw;
                 gate->fresh = 1;
                 if (raw < last)
@@ -434,18 +551,21 @@ chipsharp_i32 ChipSharp_Runtime_PulseCounterGate(chipsharp_i32 pin, chipsharp_i3
     volatile uint32_t *clear = &ESP_GPIO(GPIO_OUT_W1TC, GPIO_OUT1_W1TC, output);
     unsigned int bit = ESP_GPIO_BIT(output);
 
+    // the unit counts the pin's falling edges (NEG_MODE 1), from 0, wrapping where counter_gate_wrap says
+    unsigned int wrap = counter_gate_wrap((uint32_t)periods);
     unsigned int enabled = esp_interrupts_off();
-    counter_set_up((unsigned int)unit, pin, PCNT_U0_CONF0_CH0_NEG_MODE(1));
+    counter_set_up((unsigned int)unit, pin, PCNT_U0_CONF0_CH0_NEG_MODE(1), wrap);
     struct counter_gate gate;
     gate.counter = &COUNTER_COUNT(unit);
     gate.limit = (unsigned long long)(unsigned int)timeout * ESP_TICKS_PER_MICROSECOND;
     gate.fresh = 1;
     gate.edge = 0;
+    gate.wrap = wrap;
 
     // the output high at the next falling edge the gate sees, low at the periods-th after it
     uint32_t first = 0;
-    int done = counter_gate_first(&gate, set, bit, &first)
-        && counter_gate_at(&gate, first + (uint32_t)periods, clear, bit);
+    int run = counter_gate_run(&gate, set, clear, bit, (uint32_t)periods, &first);
+    int done = run == 2 || (run == 1 && counter_gate_at(&gate, first + (uint32_t)periods, clear, bit));
     *clear = bit;
     PCNT_CTRL |= COUNTER_CTRL_RESET(unit) | COUNTER_CTRL_PAUSE(unit);
     ESP_IN_SEL(counter_signal((unsigned int)unit)) = ESP_PCNT_INPUT_LOW | ESP_IN_SEL_MATRIX;
