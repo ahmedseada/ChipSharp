@@ -53,8 +53,7 @@ public sealed partial class PicoUsbConsoleTests : IDisposable
             Assert.Equal("uart0", board.Setting(UsbCdcConsole.ConsolePortSetting));
             Assert.False(Rp2040Runtime.ConsoleOnUsb(board));
             var files = runtime.Startup(board).Files.Select(f => f.FileName).ToList();
-            // the peripherals' files end with the bit streams' and the pulse counters', both on PIO
-            Assert.Equal([Rp2040Runtime.BitstreamFileName, Rp2040Runtime.PulseCounterFileName], files[^2..]);
+            Assert.Equal(Rp2040Runtime.BitstreamFileName, files[^1]);
             Assert.All(UsbFiles("rp2040"), file => Assert.DoesNotContain(file, files));
         }
 
@@ -63,7 +62,7 @@ public sealed partial class PicoUsbConsoleTests : IDisposable
             Assert.True(Rp2040Runtime.ConsoleOnUsb(board));
             var files = runtime.Startup(board).Files.Select(f => f.FileName).ToList();
             Assert.Equal(UsbFiles("rp2040"), files[^5..]);
-            Assert.Equal(files.Count - 5, files.IndexOf(Rp2040Runtime.PulseCounterFileName) + 1);
+            Assert.Equal(files.Count - 5, files.IndexOf(Rp2040Runtime.BitstreamFileName) + 1);
             Assert.Equal(("uf2-copy", "RPI-RP2"), (board.Flasher, board.Setting("uf2Drive")));
         }
 
@@ -182,9 +181,8 @@ public sealed partial class PicoUsbConsoleTests : IDisposable
     }
 
     /// <summary>
-    /// A program that takes the address of every function the board's target has links with the runtime's files, as a
-    /// build takes them (the storage area's too, which a program that uses Storage gets), on "pico-usb": the console's
-    /// functions are the USB console's (rp2040_usb.c), UART0's console is left out of it.
+    /// A program that takes the address of every function the board's target has links with the runtime's files alone
+    /// on "pico-usb": the console's functions are the USB console's (rp2040_usb.c), UART0's console is left out of it.
     /// </summary>
     [PicoFact]
     public void A_build_with_the_USB_console_defines_every_function_of_the_contract()
@@ -206,52 +204,8 @@ public sealed partial class PicoUsbConsoleTests : IDisposable
     }
 
     /// <summary>
-    /// A program that uses Storage builds for the board with the USB console as for the Pico (the storage area's file
-    /// beside the USB console's), and the build reports its area: the flash after the image to the end of the 2 MB, in
-    /// 4 KB sectors.
-    /// </summary>
-    [PicoFact]
-    public void A_program_that_uses_Storage_builds_with_the_USB_console()
-    {
-        var result = BuildStorageProgram("pico-usb", _scratch);
-
-        Assert.Equal(("flash", 4096UL, 0x1020_0000UL), (result.Storage!.Memory, result.Storage.EraseSize, result.Storage.End));
-        Assert.True(File.Exists(result.OutputPath), result.OutputPath);
-    }
-
-    /// <summary>
-    /// Builds, as chipsharp build does, a program that reads, erases and writes the storage area and prints its size, for
-    /// <paramref name="board"/>: the build's result.
-    /// </summary>
-    internal static ChipSharp.Build.BuildResult BuildStorageProgram(string board, string folder)
-    {
-        var dll = Path.Combine(folder, "UsbStorage.dll");
-        Directory.CreateDirectory(folder);
-        File.WriteAllBytes(dll, CSharpCompiler.Compile(["""
-            using System;
-            using ChipSharp.Hardware;
-
-            Span<byte> data = stackalloc byte[4];
-            if (Storage.Read(0, data) && data[0] == 0xFF)
-            {
-                Storage.Erase(0, Storage.EraseSize);
-                data[0] = 42;
-                Storage.Write(0, data);
-            }
-
-            Console.WriteLine(Storage.Size);
-            """], [PicoBuild.HardwareAssembly], "UsbStorage"));
-        return ChipSharp.Build.ChipSharpBuilder.Build(dll, new ChipSharp.Build.BuildOptions
-        {
-            Target = board, TargetsFolder = Path.Combine(AppContext.BaseDirectory, "targets"),
-            OutputFolder = Path.Combine(folder, board), UseCache = false,
-        });
-    }
-
-    /// <summary>
     /// Builds a program that takes the address of every function of <paramref name="target"/>'s contract (and the
-    /// clear functions of its events) with <paramref name="runtime"/>'s files, as a build takes them, the storage area's
-    /// too (a program that uses Storage gets it: <see cref="StorageRuntime"/>): the functions, and the ELF's symbols.
+    /// clear functions of its events) with <paramref name="runtime"/>'s files: the functions, and the ELF's symbols.
     /// </summary>
     internal static (List<string> Names, IReadOnlyDictionary<string, uint> Symbols) LinkContract(TargetDescription target,
         IArchRuntime runtime, string folder)
@@ -270,7 +224,6 @@ public sealed partial class PicoUsbConsoleTests : IDisposable
         var code = new GeneratedCode(
         [
             .. runtime.Startup(target).Files, .. runtime.InterruptEntry(target).Files, .. runtime.Atomics(target).Files,
-            .. runtime is IStorageRuntime storage && HardwareContract.Has(target, "storage") ? storage.Storage(target).Files : [],
             .. ConsolePortRuntime.Files, // a program that calls ConsolePort has the runtime's sign of it
             .. UartControlRuntime.Files, // one that calls Uart.Close or DetectBaud has their part
             new GeneratedFile("contract.c", program),

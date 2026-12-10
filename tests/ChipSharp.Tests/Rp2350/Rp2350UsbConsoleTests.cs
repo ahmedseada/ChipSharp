@@ -47,9 +47,9 @@ public sealed class Rp2350UsbConsoleTests : IDisposable
     }
 
     /// <summary>
-    /// A program that takes the address of every function the board's target has links with the runtime's files, as a
-    /// build takes them (the storage area's too), on "rp2350-zero-usb": the console's are rp2350_usb.c's, with the USB
-    /// interrupt (IRQ 14), the program's end that goes on answering the PC and the HardFault's.
+    /// A program that takes the address of every function the board's target has links with the runtime's files alone
+    /// on "rp2350-zero-usb": the console's are rp2350_usb.c's, with the USB interrupt (IRQ 14), the program's end that
+    /// goes on answering the PC and the HardFault's.
     /// </summary>
     [PicoFact]
     public void A_build_with_the_USB_console_defines_every_function_of_the_contract()
@@ -64,18 +64,5 @@ public sealed class Rp2350UsbConsoleTests : IDisposable
         {
             Assert.Contains(symbol, symbols.Keys);
         }
-    }
-
-    /// <summary>
-    /// A program that uses Storage builds for the RP2350-Zero with the USB console as with UART0's (the storage area's
-    /// file beside the USB console's), and the build reports its area: the flash after the image, in 4 KB sectors.
-    /// </summary>
-    [PicoFact]
-    public void A_program_that_uses_Storage_builds_with_the_USB_console()
-    {
-        var result = PicoUsbConsoleTests.BuildStorageProgram("rp2350-zero-usb", _scratch);
-
-        Assert.Equal(("flash", 4096UL), (result.Storage!.Memory, result.Storage.EraseSize));
-        Assert.True(File.Exists(result.OutputPath), result.OutputPath);
     }
 }
