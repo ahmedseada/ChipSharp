@@ -98,7 +98,13 @@ keeps its flash):
   ROM leaves it. `--flash-file <file>` keeps the flash. chipsim's ESP32 and ESP32-S3 have no ROM functions: run those in
   Espressif's QEMU.
 - **Espressif's QEMU** (the ESP32, S3, C3, C6): the chips' own ROMs on QEMU's flash (`-drive file=flash.bin,if=mtd`),
-  which QEMU writes back to the file. Make the file the board's flash size, with the image at its offset.
+  which QEMU writes back to the file. Make the file the board's flash size, with the image at its offset. The
+  conformance suite boots a program that uses Storage from that flash, not from its .elf.
+- **avr8js** (the Uno, Nano, Pro Micro, ATtiny85): its EEPROM model; `--eeprom-file <file>` keeps it.
+- **chipsim** (the STM8S103, the CH32V003): the STM8S103's data EEPROM; the CH32V003's fast page erase and programming
+  and its half-word standard programming. `--flash-file <file>` keeps them.
+- **Renode**: the STM32F411's and the STM32H743's own flash controllers (Renode's models); for the Blue Pill and the
+  nRF52840, whose platforms have none, a small Python model in ChipSharp's overlay (the FPEC's page erase, the NVMC's).
 
 ## Pins in the simulator
 

@@ -17,6 +17,8 @@
     <EmbeddedResource Include="stm32f411_spi.c" LogicalName="stm32f411_spi.c" />
     <EmbeddedResource Include="stm32f411_adc.c" LogicalName="stm32f411_adc.c" />
     <EmbeddedResource Include="stm32f411_pwm.c" LogicalName="stm32f411_pwm.c" />
+    <!-- the storage area (Storage), for a program that uses it -->
+    <EmbeddedResource Include="stm32f411_storage.c" LogicalName="stm32f411_storage.c" />
     <!-- Console.Write and Console.WriteLine, and float and double as text, shared with the other runtimes -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_console.c" LogicalName="chipsharp_console.c" />
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_float_text.c" LogicalName="chipsharp_float_text.c" />

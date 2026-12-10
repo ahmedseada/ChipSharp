@@ -128,8 +128,14 @@
     "adc": 8,               // analog inputs for Adc: the SAADC's AIN0-AIN7, 0 to 4095 against VDD
     "adcTemperature": true, // and the TEMP peripheral, the die's temperature
     "pwm": 16,              // PWM outputs: PWM0-PWM3's four channels each, at one frequency an instance
-    "wifi": false           // no Wi-Fi (the radio is Bluetooth LE and 802.15.4, which ChipSharp does not use)
+    "wifi": false,          // no Wi-Fi (the radio is Bluetooth LE and 802.15.4, which ChipSharp does not use)
+    // Storage: the flash after the program ("storage" below; nrf52840_storage.c)
+    "storage": true
   },
+  // ChipSharp.Hardware.Storage's area: the flash from the first 4 KB page after the program to 0xF4000: past the
+  // program's region (0xEA000) the 40 KB the board's UF2 bootloader keeps for an application's data (it never writes
+  // them; its own flash is above), erased a page at a time, written a word at a time (NVMC)
+  "storage": { "memory": "flash", "erase": 4096, "write": 4, "to": "0xF4000" },
   "pinFunctions": {
     // the pins a program may use as plain pins and watch, on a chip whose UICR is as it leaves the factory: every one
     // but P0.09 and P0.10, the NFC antenna's until UICR's NFCPINS makes them GPIOs (P0.18 is a GPIO until PSELRESET

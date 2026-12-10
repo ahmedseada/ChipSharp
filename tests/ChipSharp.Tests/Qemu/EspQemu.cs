@@ -222,7 +222,8 @@ internal static partial class EspQemu
 
     /// <summary>
     /// The image QEMU's flash is made of, in <paramref name="folder"/> (QEMU writes to its flash file, so it is a copy): a
-    /// full one as it is, an ESP image at the machine's <see cref="QemuMachine.BootOffset"/> in the smallest flash it fits.
+    /// full one as it is, an ESP image at the machine's <see cref="QemuMachine.BootOffset"/> in a flash of the size its
+    /// header says (the board's), or the smallest it fits.
     /// </summary>
     public static string FlashImage(string image, QemuMachine machine, string folder)
     {
@@ -239,7 +240,10 @@ internal static partial class EspQemu
             throw new ArgumentException($"'{image}' is neither a full flash image (2, 4, 8 or 16 MB) nor an ESP image (0xE9 first).");
         }
 
-        var size = QemuMachine.FlashSizes.FirstOrDefault(size => size >= machine.BootOffset + bytes.Length);
+        // as big as the image's header says (byte 3's high nibble: the board's flash, where Storage's area ends), at least
+        // big enough for it
+        var declared = bytes.Length > 3 ? (1 << 20) << (bytes[3] >> 4) : 0;
+        var size = QemuMachine.FlashSizes.FirstOrDefault(size => size >= machine.BootOffset + bytes.Length && size >= declared);
         if (size == 0)
         {
             throw new ArgumentException($"'{image}' does not fit QEMU's largest flash, 16 MB.");

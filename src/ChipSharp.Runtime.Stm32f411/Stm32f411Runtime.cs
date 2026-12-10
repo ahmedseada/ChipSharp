@@ -32,7 +32,7 @@ namespace ChipSharp.Runtime.Stm32f411;
 /// targets/chip/stm32f411ce.json says what the chip is and why the start-up is as it is; docs/targets/blackpill.md has
 /// the board, and docs/targets/bluepill.md the ARMv7-M base's design.
 /// </summary>
-public sealed class Stm32f411Runtime : IArchRuntime
+public sealed class Stm32f411Runtime : IArchRuntime, IStorageRuntime
 {
     /// <summary>The chip's registers (ChipSharp.Chips, from ST's SVD and chips/stm32f411ce.json).</summary>
     public const string RegistersFileName = "stm32f411ce_registers.h";
@@ -79,6 +79,18 @@ public sealed class Stm32f411Runtime : IArchRuntime
     private readonly ArmV7MRuntime _armv7m = new();
 
     public string Name => "stm32f411";
+
+    /// <summary>
+    /// The C file of the storage area (ChipSharp.Hardware.Storage): the flash after the program, 128 KB sectors (5-7), written a byte at a time; only a program that uses Storage has it.
+    /// </summary>
+    public const string StorageFileName = "stm32f411_storage.c";
+
+    /// <summary>The storage area's file (<see cref="IStorageRuntime"/>), for a program that uses Storage.</summary>
+    public RuntimeSources Storage(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return new RuntimeSources([Source(StorageFileName)]);
+    }
 
     /// <summary>
     /// The ARMv7-M start-up, time and helpers, the chip's registers, interrupts and pins, its own runtime functions (the

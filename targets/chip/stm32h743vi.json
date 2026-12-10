@@ -138,8 +138,13 @@
     "adcTemperature": true, // and the temperature sensor, ADC3's channel 18
     "dac": 2,               // analog outputs for Dac: DAC1's OUT1 (PA4) and OUT2 (PA5), 12 bits (stm32h743_adc.c)
     "pwm": 16,              // PWM outputs: TIM1's, TIM2's, TIM3's and TIM4's channels 1-4, at one frequency a timer
-    "wifi": false           // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
+    "wifi": false,          // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
+    // Storage: the flash after the program ("storage" below; stm32h743_storage.c)
+    "storage": true
   },
+  // ChipSharp.Hardware.Storage's area: the flash from the first 128 KB sector after the program to the end of the 2 MB
+  // (all of bank 2 while the program is under 1 MB), erased a sector at a time, written a 32-byte flash word at a time
+  "storage": { "memory": "flash", "erase": 131072, "write": 32 },
   "pinFunctions": {
     // the pins a program may use as plain pins and watch: all of the package's but PA13 and PA14 (SWDIO, SWCLK) and PH0
     // and PH1 (the HSE crystal's), which chipsharp check refuses as constants (the runtime leaves them alone)

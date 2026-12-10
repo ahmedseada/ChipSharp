@@ -30,7 +30,7 @@ namespace ChipSharp.Runtime.Stm32h743;
 /// targets/chip/stm32h743vi.json says what the chip is and why the start-up is as it is; docs/targets/h743.md has the
 /// rest, and docs/targets/bluepill.md the ARMv7-M base's design.
 /// </summary>
-public sealed class Stm32h743Runtime : IArchRuntime
+public sealed class Stm32h743Runtime : IArchRuntime, IStorageRuntime
 {
     /// <summary>The chip's registers (ChipSharp.Chips, from ST's SVD and chips/stm32h743vi.json).</summary>
     public const string RegistersFileName = "stm32h743vi_registers.h";
@@ -77,6 +77,18 @@ public sealed class Stm32h743Runtime : IArchRuntime
     private readonly ArmV7MRuntime _armv7m = new();
 
     public string Name => "stm32h743";
+
+    /// <summary>
+    /// The C file of the storage area (ChipSharp.Hardware.Storage): the flash after the program, 128 KB sectors in either bank, written a 32-byte flash word at a time; only a program that uses Storage has it.
+    /// </summary>
+    public const string StorageFileName = "stm32h743_storage.c";
+
+    /// <summary>The storage area's file (<see cref="IStorageRuntime"/>), for a program that uses Storage.</summary>
+    public RuntimeSources Storage(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return new RuntimeSources([Source(StorageFileName)]);
+    }
 
     /// <summary>
     /// The ARMv7-M start-up, time and helpers, the chip's registers, interrupts and pins, its own runtime functions (the

@@ -5,7 +5,7 @@ namespace ChipSharp.Hardware;
 /// leaves free, or the data EEPROM on the chips that have one and cannot write their flash (the AVRs, the STM8S103).
 /// Offsets count from the start of that area, 0 to <see cref="Size"/>:
 /// <code>
-/// Span&lt;byte&gt; count = stackalloc byte[4];
+/// Span&lt;byte&gt; count = stackalloc byte[32];          // 32: a multiple of every chip's WriteSize
 /// var last = Storage.Size - Storage.EraseSize;          // the area's last erase unit
 /// Storage.Read(last, count);                            // 0xFF in every byte: never written
 /// var boots = count[0] == 0xFF ? 1 : count[0] + 1;
@@ -19,14 +19,14 @@ namespace ChipSharp.Hardware;
 /// <remarks>
 /// <para>
 /// The area. On a chip that writes its own flash it is the flash after the program, from the first erase unit the
-/// program leaves free to the end of the chip's flash (the RP2040's and the RP2350's, the ESP32 family's, the
-/// STM32s', the nRF52840's, the CH32V003's): its <see cref="Size"/> changes with the program, and a bigger program
+/// program leaves free to the end of the chip's flash (the RP2040's and the RP2350's, the ESP32's, S3's, C3's, C5's and
+/// C6's, the STM32s', the nRF52840's, the CH32V003's): its <see cref="Size"/> changes with the program, and a bigger program
 /// makes it smaller. Data that must still be there after a bigger program is flashed belongs at the end of the area,
 /// at an offset counted back from <see cref="Size"/>, as <c>Settings</c> keeps its data in the last two erase units:
 /// a bigger program takes the bytes at the start of the area. On the Uno, the Nano, the Pro Micro, the ATtiny85 and the
 /// STM8S103 it is the whole data EEPROM (1 KB, 1 KB, 1 KB, 512 bytes, 640 bytes). The target's file says
 /// <c>"storage": true</c>, with the area's place and its erase and write sizes; <c>chipsharp check</c> refuses Storage
-/// on a target without it (the PFS154, the PC), and <c>chipsharp build</c> says how big the area is.
+/// on a target without it (the PFS154, the ESP8266 for now, the PC), and <c>chipsharp build</c> says how big the area is.
 /// </para>
 /// <para>
 /// Flash is erased before it is written: <see cref="Erase"/> sets whole erase units to 0xFF, and <see cref="Write"/>

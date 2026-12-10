@@ -74,7 +74,9 @@ internal sealed record RenodeMachine(
     /// already, and RCC_CFGR's SWS = PLL), in place of the platform's init (which would fetch an SVD file over the network
     /// to name the registers it does not model), and the timers count 72 MHz, as TIM1-TIM4 do at the start-up's clocks
     /// (the platform says 10 MHz), and USART1 is clocked by 72 MHz, PCLK2 (the platform's default is 8 MHz: Renode's UART
-    /// takes BRR's speed from it, and sends and receives at that speed).
+    /// takes BRR's speed from it, and sends and receives at that speed). The platform has no flash interface: the overlay
+    /// puts a small Python model at 0x40022000 for the storage area (KEYR's keys, CR's LOCK, PER and STRT erasing a 1 KB
+    /// page of the flash to 0xFF, SR's EOP; a half-word programmed goes straight into the flash's memory).
     /// </summary>
     public static RenodeMachine BluePill { get; } = new(
         "bluepill",
@@ -99,6 +101,41 @@ internal sealed record RenodeMachine(
 
         usart1:
             frequency: 72000000
+
+        flashController: Python.PythonPeripheral @ sysbus 0x40022000
+            size: 0x400
+            initable: true
+            script: '''
+        if request.IsInit:
+            regs = {0x10: 0x80}
+            keys = [0]
+        elif request.IsWrite:
+            if request.Offset == 0x04:
+                if request.Value == 0x45670123:
+                    keys[0] = 1
+                elif request.Value == 0xCDEF89AB and keys[0] == 1:
+                    regs[0x10] = regs.get(0x10, 0) & ~0x80
+                    keys[0] = 0
+                else:
+                    keys[0] = 0
+            elif request.Offset == 0x0C:
+                regs[0x0C] = regs.get(0x0C, 0) & ~(request.Value & 0x34)
+            elif request.Offset == 0x10:
+                value = request.Value
+                if (regs.get(0x10, 0) & 0x80) == 0 and (value & 0x42) == 0x42:
+                    from Antmicro.Renode.Core import EmulationManager
+                    bus = list(EmulationManager.Instance.CurrentEmulation.Machines)[0].SystemBus
+                    page = regs.get(0x14, 0) & ~0x3FF
+                    for address in range(page, page + 0x400, 4):
+                        bus.WriteDoubleWord(address, 0xFFFFFFFF)
+                    regs[0x0C] = regs.get(0x0C, 0) | 0x20
+                    value = value & ~0x40
+                regs[0x10] = value | (regs.get(0x10, 0) & 0x80)
+            else:
+                regs[request.Offset] = request.Value
+        else:
+            request.Value = regs.get(request.Offset, 0)
+        '''
         """,
         "Stm32f1Gpio",
         [
@@ -184,7 +221,9 @@ internal sealed record RenodeMachine(
     /// replaces the platform's init (which would fetch an SVD file over the network to name what it does not model) with
     /// its tags alone: FICR reads 0, so the start-up applies none of Nordic's workarounds, which are for a real chip's
     /// revision; UICR's PSELRESET reads 0, so P0.18 is a GPIO there. The program's .elf is linked at 0x26000, where its vector table is: no MBR, SoftDevice or bootloader
-    /// runs before it.
+    /// runs before it. The platform has no NVMC: the overlay puts a small Python model at 0x4001E000 for the storage area
+    /// (READY always 1, ERASEPAGE with CONFIG's EEN erasing a 4 KB page of the flash to 0xFF; a word written goes straight
+    /// into the flash's memory).
     /// </summary>
     public static RenodeMachine Nrf52840SuperMini { get; } = new(
         "nrf52840-supermini",
@@ -197,6 +236,26 @@ internal sealed record RenodeMachine(
             init:
                 Tag <0x10000000, 0x10000FFF> "FICR"
                 Tag <0x10001200, 0x10001203> "PSELRESET"
+
+        nvmc: Python.PythonPeripheral @ sysbus 0x4001E000
+            size: 0x1000
+            initable: true
+            script: '''
+        if request.IsInit:
+            regs = {}
+        elif request.IsWrite:
+            regs[request.Offset] = request.Value
+            if request.Offset == 0x508 and (regs.get(0x504, 0) & 3) == 2:
+                from Antmicro.Renode.Core import EmulationManager
+                bus = list(EmulationManager.Instance.CurrentEmulation.Machines)[0].SystemBus
+                page = request.Value & ~0xFFF
+                for address in range(page, page + 0x1000, 4):
+                    bus.WriteDoubleWord(address, 0xFFFFFFFF)
+        elif request.Offset == 0x400:
+            request.Value = 1
+        else:
+            request.Value = regs.get(request.Offset, 0)
+        '''
         """,
         "NrfGpio",
         [

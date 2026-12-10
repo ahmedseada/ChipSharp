@@ -30,7 +30,7 @@ namespace ChipSharp.Runtime.Nrf52840;
 /// targets/chip/nrf52840.json says what the chip is and why the start-up is as it is; docs/targets/nrf52840.md has the
 /// board, its bootloader and its memory.
 /// </summary>
-public sealed class Nrf52840Runtime : IArchRuntime
+public sealed class Nrf52840Runtime : IArchRuntime, IStorageRuntime
 {
     /// <summary>The chip's registers (ChipSharp.Chips, from Nordic's SVD and chips/nrf52840.json).</summary>
     public const string RegistersFileName = "nrf52840_registers.h";
@@ -79,6 +79,18 @@ public sealed class Nrf52840Runtime : IArchRuntime
     private readonly ArmV7MRuntime _armv7m = new();
 
     public string Name => "nrf52840";
+
+    /// <summary>
+    /// The C file of the storage area (ChipSharp.Hardware.Storage): the flash after the program to 0xF4000 (the bootloader's application-data area included), written a word at a time through the NVMC; only a program that uses Storage has it.
+    /// </summary>
+    public const string StorageFileName = "nrf52840_storage.c";
+
+    /// <summary>The storage area's file (<see cref="IStorageRuntime"/>), for a program that uses Storage.</summary>
+    public RuntimeSources Storage(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return new RuntimeSources([Source(StorageFileName)]);
+    }
 
     /// <summary>
     /// The ARMv7-M start-up and helpers without its SysTick time, the chip's registers, interrupts and pins, its own

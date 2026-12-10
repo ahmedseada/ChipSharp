@@ -210,6 +210,18 @@ public sealed partial class HardwareContractTests : IDisposable
         Assert.All(chips.Where(name => name != "pfs154-bare").Append("host"),
             name => Assert.Contains("The console's port", Sections(Targets.Load(name))));
         Assert.DoesNotContain("The console's port", Sections(Targets.Load("pfs154-bare")));
+
+        // the storage area: every chip's but the PFS154's ("storage": true), not the PC's; the native code's only; Read,
+        // Write and Erase wait
+        var storage = HardwareContract.For(Targets.Load("pico")).Where(f => f.Section == "Storage").ToList();
+        Assert.Equal(["ChipSharp_Runtime_StorageSize", "ChipSharp_Runtime_StorageEraseSize", "ChipSharp_Runtime_StorageWriteSize",
+            "ChipSharp_Runtime_StorageRead", "ChipSharp_Runtime_StorageWrite", "ChipSharp_Runtime_StorageErase"],
+            storage.Select(f => f.Name));
+        Assert.All(storage, f => Assert.Equal(("storage", false), (f.Guard, f.Interpreter)));
+        Assert.Equal([true, true, true, false, false, false], storage.Select(f => f.Reentrant));
+        Assert.All(chips.Where(name => name != "pfs154-bare"), name => Assert.Contains("Storage", Sections(Targets.Load(name))));
+        Assert.DoesNotContain("Storage", Sections(Targets.Load("pfs154-bare")));
+        Assert.DoesNotContain("Storage", Sections(Targets.Load("host")));
     }
 
     [Theory]

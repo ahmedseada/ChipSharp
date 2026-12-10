@@ -18,6 +18,8 @@
     <EmbeddedResource Include="nrf52840_spim.c" LogicalName="nrf52840_spim.c" />
     <EmbeddedResource Include="nrf52840_saadc.c" LogicalName="nrf52840_saadc.c" />
     <EmbeddedResource Include="nrf52840_pwm.c" LogicalName="nrf52840_pwm.c" />
+    <!-- the storage area (Storage), for a program that uses it -->
+    <EmbeddedResource Include="nrf52840_storage.c" LogicalName="nrf52840_storage.c" />
     <!-- Console.Write and Console.WriteLine, and float and double as text, shared with the other runtimes -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_console.c" LogicalName="chipsharp_console.c" />
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_float_text.c" LogicalName="chipsharp_float_text.c" />

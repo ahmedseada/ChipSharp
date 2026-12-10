@@ -31,7 +31,7 @@ namespace ChipSharp.Runtime.Stm32f103;
 /// targets/chip/stm32f103c8.json says what the chip is and why the start-up is as it is; docs/targets/bluepill.md has the
 /// ARMv7-M base's design, which the chips to come build on.
 /// </summary>
-public sealed class Stm32f103Runtime : IArchRuntime
+public sealed class Stm32f103Runtime : IArchRuntime, IStorageRuntime
 {
     /// <summary>The chip's registers (ChipSharp.Chips, from ST's SVD and chips/stm32f103c8.json).</summary>
     public const string RegistersFileName = "stm32f103c8_registers.h";
@@ -78,6 +78,18 @@ public sealed class Stm32f103Runtime : IArchRuntime
     private readonly ArmV7MRuntime _armv7m = new();
 
     public string Name => "stm32f103";
+
+    /// <summary>
+    /// The C file of the storage area (ChipSharp.Hardware.Storage): the flash after the program, 1 KB pages, written a half-word at a time; only a program that uses Storage has it.
+    /// </summary>
+    public const string StorageFileName = "stm32f103_storage.c";
+
+    /// <summary>The storage area's file (<see cref="IStorageRuntime"/>), for a program that uses Storage.</summary>
+    public RuntimeSources Storage(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return new RuntimeSources([Source(StorageFileName)]);
+    }
 
     /// <summary>
     /// The ARMv7-M start-up, time and helpers, the chip's registers, interrupts and pins, its own runtime functions (the

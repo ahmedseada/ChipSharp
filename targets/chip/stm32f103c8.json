@@ -114,8 +114,13 @@
     "adc": 10,              // analog inputs for Adc: ADC1's IN0-IN9, 0 to 4095 against VDDA
     "adcTemperature": true, // and the temperature sensor, ADC1's channel 16
     "pwm": 12,              // PWM outputs: TIM1's, TIM2's and TIM3's channels 1-4, at one frequency a timer
-    "wifi": false           // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
+    "wifi": false,          // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
+    // Storage: the flash after the program ("storage" below; stm32f103_storage.c)
+    "storage": true
   },
+  // ChipSharp.Hardware.Storage's area: the flash from the first 1 KB page after the program to its end, erased a
+  // page at a time, written a half-word at a time (the flash program and erase controller)
+  "storage": { "memory": "flash", "erase": 1024, "write": 2 },
   "pinFunctions": {
     // the pins a program may use as plain pins and watch: all but PA13 and PA14 (SWDIO, SWCLK) and PD0 and PD1 (the
     // crystal's), which chipsharp check refuses as constants (the runtime leaves them alone, whatever the number)

@@ -27,6 +27,7 @@ internal sealed class QemuChipSimulator(QemuMachine machine, ChipSimulator chips
         nameof(SerialConformanceTests.Console_writes_text_numbers_chars_bools_and_floats_as_dotnet_with_its_line_endings),
         nameof(SerialConformanceTests.Console_Read_waits_for_each_char_of_the_input),
         nameof(ConsolePortConformanceTests.ConsolePort_echoes_every_byte_value_as_it_is),
+        nameof(StorageConformanceTests.Storage_erases_writes_reads_back_and_refuses_a_write_over_flash_not_erased),
     ];
 
     public QemuMachine Machine { get; } = machine;
@@ -79,7 +80,16 @@ internal sealed class QemuChipSimulator(QemuMachine machine, ChipSimulator chips
             throw new NotSupportedException("QEMU models no GPIO, ADC or bus devices: only serial input reaches its chips.");
         }
 
-        var run = await EspQemu.RunAsync(EspQemu.OptionsFor(Machine, image) with
+        // a program that uses Storage finds its own image in the flash (espressif_storage.c): the ROM boots it from there,
+        // the ROM-direct image beside the build's, rather than QEMU loading the .elf
+        var options = EspQemu.OptionsFor(Machine, image);
+        if (options.Kernel is { } elf && File.Exists(Path.ChangeExtension(elf, ".rom.bin"))
+            && ChipSharp.Image.Uf2.ElfFile.Read(elf).Symbols.ContainsKey("ChipSharp_Runtime_StorageSize"))
+        {
+            options = options with { Kernel = null, Flash = Path.ChangeExtension(elf, ".rom.bin"), Symbols = elf };
+        }
+
+        var run = await EspQemu.RunAsync(options with
         {
             Milliseconds = stimulus.Milliseconds,
             Sends = [.. stimulus.Sends.Select(send => new QemuSend(send.Port, send.Bytes, send.AtMilliseconds))],

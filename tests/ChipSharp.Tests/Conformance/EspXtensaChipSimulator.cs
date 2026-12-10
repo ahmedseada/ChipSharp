@@ -74,6 +74,14 @@ internal sealed partial class EspXtensaChipSimulator : ChipSimulator
 
     public override ChipPins Pins { get; }
 
+    /// <summary>
+    /// What chipsim's ESP32 and ESP32-S3 do not have: the ROM's functions, which the storage area's runtime calls
+    /// (espressif_storage.c): its case runs in Espressif's QEMU, with the chips' own ROMs.
+    /// </summary>
+    public override string? MissingFor(IReadOnlyList<string> needs) => Missing ?? (needs.Contains("storage")
+        ? $"chipsim's {_chip} has no ROM functions, which Storage calls (esp_rom_spiflash_*): the case runs in Espressif's QEMU."
+        : null);
+
     public override int ConsolePort { get; }
 
     // ADC1 in 12 bits, 12 dB attenuation: on the ESP32 a reading of 4096 is 3.0 times the design's Vref of 1.1 V (ESP-IDF's
