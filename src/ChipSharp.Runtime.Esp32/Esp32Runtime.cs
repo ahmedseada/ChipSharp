@@ -158,8 +158,9 @@ public sealed class Esp32Runtime : IArchRuntime
     }
 
     /// <summary>
-    /// True when <paramref name="target"/>'s heap is in its PSRAM: its "link.heap" names a memory region other than
-    /// "link.data"'s that starts at <see cref="PsramWindow"/> (the AI-Thinker ESP32-CAM's "psram"), which the runtime then
+    /// True when <paramref name="target"/>'s heap is in its PSRAM: its "link.heap" names (first, when it lists several: the
+    /// ESP32-CAM's heap is its PSRAM and SRAM1) a memory region other than "link.data"'s that starts at
+    /// <see cref="PsramWindow"/> (the AI-Thinker ESP32-CAM's "psram"), which the runtime then
     /// brings up and maps before the heap starts (<see cref="PsramFileName"/>). Stops the build when "link.heap" names a
     /// region the ESP32 cannot have its heap in (anywhere else, or past the window's 4 MB), or when the board does not
     /// build with <see cref="PsramCacheFixFlag"/> ("clang.flags"): the code of a heap in PSRAM must keep clear of the
@@ -168,7 +169,7 @@ public sealed class Esp32Runtime : IArchRuntime
     public static bool HeapInPsram(TargetDescription target)
     {
         ArgumentNullException.ThrowIfNull(target);
-        var name = target.Setting("link.heap");
+        var name = target.HeapRegions.FirstOrDefault();
         if (name is null || name == target.Setting("link.data") || !target.Memory.TryGetValue(name, out var region))
         {
             return false; // the heap in DRAM, between the variables and the stack (a region that is missing: ChipSettings says so)

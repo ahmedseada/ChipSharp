@@ -131,7 +131,8 @@ public sealed class Esp32s3Runtime : IArchRuntime
     }
 
     /// <summary>
-    /// True when <paramref name="target"/>'s heap is in its octal PSRAM: its "link.heap" names a memory region other than
+    /// True when <paramref name="target"/>'s heap is in its octal PSRAM: its "link.heap" names (first, when it lists several:
+    /// the chip's own list starts with "dram", the heap between the variables and the stack) a memory region other than
     /// "link.data"'s that starts at <see cref="PsramWindow"/> (the ESP32-S3 N16R8's "psram"), which the runtime then brings
     /// up and maps before the heap starts (<see cref="PsramFileName"/>). Stops the build when "link.heap" names a region the
     /// ESP32-S3 cannot have its heap in: anywhere else, past the window's 32 MB, or not whole 64 KB pages of the MMU.
@@ -139,7 +140,7 @@ public sealed class Esp32s3Runtime : IArchRuntime
     public static bool HeapInPsram(TargetDescription target)
     {
         ArgumentNullException.ThrowIfNull(target);
-        var name = target.Setting("link.heap");
+        var name = target.HeapRegions.FirstOrDefault();
         if (name is null || name == target.Setting("link.data") || !target.Memory.TryGetValue(name, out var region))
         {
             return false; // the heap in SRAM1, between the variables and the stack (a region that is missing: ChipSettings says so)

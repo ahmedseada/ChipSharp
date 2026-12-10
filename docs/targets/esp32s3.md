@@ -47,11 +47,19 @@ collector; its peripherals are [below](#the-esp32-s3s-peripherals).
   nothing from the matrix, as ESP-IDF does (`INT_MUX_DISABLED_INTNO`) and the ESP32's runtime. The waits sleep in
   `WAITI 0`, which lowers the level and waits in one instruction, so an interrupt that comes between the check and the
   sleep is never lost.
-- **The heap** is 256 KB, between the variables and the 16 KB stack at the top of SRAM1: 117.75 KB stay for the code,
-  the constants and the variables (the largest program of the corpora needs 73 KB). A program that makes no object has
-  the heap's bytes for them too. On the USB-C N16R8 boards (`esp32s3-n16r8`) the heap is the module's 8 MB of octal
-  PSRAM instead, which `esp32s3_psram.c` brings up before the first object, and SRAM1 keeps 373.75 KB for the code, the
-  constants and the variables (see
+- **The heap** is 309 KB in three regions (`link.heap`, see [Memory](../language/memory.md)):
+  - 256 KB between the variables and the 16 KB stack at the top of SRAM1's part for the program: 117.75 KB stay for the
+    code, the constants and the variables (the largest program of the corpora needs 73 KB);
+  - 21 KB at `0x3FCE9700`: the ROM's boot stacks and the memory its start-up alone uses, free once it has jumped to the
+    program (the ROM's data its functions use, `0x3FCEEE34` on, stays out);
+  - 32 KB at `0x3FCF0000`: SRAM2's first half (data only); its second half is the data cache's.
+
+  A program that makes no object has the 256 KB for its variables and stack too. Left out: SRAM0 (32 KB, instructions
+  only, partly the instruction cache's) and the RTC memories (8 KB each).
+
+  On the USB-C N16R8 boards (`esp32s3-n16r8`) the heap is the module's 8 MB of octal PSRAM instead (its board file's
+  `link.heap` is `"psram"` alone), which `esp32s3_psram.c` brings up before the first object, and SRAM1 keeps 373.75 KB
+  for the code, the constants and the variables (see
   [The ESP32-S3 N16R8](esp32-esp32s3.md#the-esp32-s3-n16r8-esp32s3-n16r8-16-mb-of-flash-and-the-heap-in-the-psram)).
 
 **The Espressif layer** (`src/ChipSharp.Runtime.Espressif`, the class `EspressifRuntime`) is what the ESP32-C5 and the
@@ -194,18 +202,18 @@ The console is on both Micro-USB ports ([The ESP32-S3's runtime](#the-esp32-s3s-
 
 | Example | What it does | Code, SRAM1 in all |
 |---|---|---|
-| `esp32s3-blink` | Blinks an external LED on GPIO 4 with a delay loop | 3.9 KB, 4.3 KB |
-| `esp32s3-button` | A button between GPIO 5 and GND (`Pull.Up`) toggles the LED on GPIO 4 through the pin event | 3.8 KB, 4.3 KB |
-| `esp32s3-serial` | A command prompt on the console (`on`, `off`, `blink 200`, `status`) with `Console.ReadLine` and a `Dictionary<string, Action<string>>`, typed on either port, answered on both | 22.6 KB, 29.0 KB + heap |
-| `esp32s3-timer-blink` | Blinks the LED from the timer event while `Main` prints the uptime from a `Stopwatch` and `DateTime.Now` (SYSTIMER) | 16.4 KB, 17.7 KB + heap |
-| `esp32s3-classes` | A two-lane traffic light (6 LEDs on GPIO 4-6 and 10-12, a button on GPIO 9 that cuts a green): `readonly record struct Lane`, a `Signal` class, an iterator over the steps, `List<Lane>`, status lines on the console | 15.0 KB, 19.4 KB + heap |
+| `esp32s3-blink` | Blinks an external LED on GPIO 4 with a delay loop | 3.8 KB, 4.2 KB |
+| `esp32s3-button` | A button between GPIO 5 and GND (`Pull.Up`) toggles the LED on GPIO 4 through the pin event | 3.8 KB, 4.2 KB |
+| `esp32s3-serial` | A command prompt on the console (`on`, `off`, `blink 200`, `status`) with `Console.ReadLine` and a `Dictionary<string, Action<string>>`, typed on either port, answered on both | 23.1 KB, 29.6 KB + heap |
+| `esp32s3-timer-blink` | Blinks the LED from the timer event while `Main` prints the uptime from a `Stopwatch` and `DateTime.Now` (SYSTIMER) | 16.9 KB, 18.3 KB + heap |
+| `esp32s3-classes` | A two-lane traffic light (6 LEDs on GPIO 4-6 and 10-12, a button on GPIO 9 that cuts a green): `readonly record struct Lane`, a `Signal` class, an iterator over the steps, `List<Lane>`, status lines on the console | 15.5 KB, 19.9 KB + heap |
 | `esp32s3-traffic-light` | The CH32V003's traffic light with LEDs only (red, yellow, green on GPIO 4-6, a heartbeat on GPIO 7 from the timer event, a pedestrian button on GPIO 9), no heap; the same console lines as the Pico's, the Uno's, the CH32V003's and the ESP32-C5's LCD traffic lights | 7.6 KB, 8.3 KB |
-| `esp32s3-servo` | `esp32c5-servo` as it is: a servo on GPIO 6 sweeping 0 to 180 degrees with `Pwm.PulseMicroseconds` at 50 Hz (the LEDC, 13 bits from the crystal) | 8.8 KB, 10.4 KB |
-| `esp32s3-lcd-clock` | `esp32c5-lcd-clock` as it is: a DS1307 and a 16x2 LCD on I2C bus 0 (SDA 4, SCL 5) show the date and the time, with `DateTime` | 28.5 KB, 32.8 KB + heap |
-| `esp32s3-lcd-traffic-light` | The owner's `PicoTrafficLightLcd` as it is (only the pins and the I2C bus differ): `List<Lane>`, `record struct`s, an iterator, a 16x2 LCD (I2C 0x27 on 4 and 5), a 7-segment turn countdown, a heartbeat on the timer event and a button on the pin event; the same console and LCD text as on the Pico | 22.1 KB, 28.2 KB + heap |
+| `esp32s3-servo` | `esp32c5-servo` as it is: a servo on GPIO 6 sweeping 0 to 180 degrees with `Pwm.PulseMicroseconds` at 50 Hz (the LEDC, 13 bits from the crystal) | 9.0 KB, 10.6 KB |
+| `esp32s3-lcd-clock` | `esp32c5-lcd-clock` as it is: a DS1307 and a 16x2 LCD on I2C bus 0 (SDA 4, SCL 5) show the date and the time, with `DateTime` | 28.7 KB, 32.8 KB + heap |
+| `esp32s3-lcd-traffic-light` | The owner's `PicoTrafficLightLcd` as it is (only the pins and the I2C bus differ): `List<Lane>`, `record struct`s, an iterator, a 16x2 LCD (I2C 0x27 on 4 and 5), a 7-segment turn countdown, a heartbeat on the timer event and a button on the pin event; the same console and LCD text as on the Pico | 22.6 KB, 28.7 KB + heap |
 
-SRAM1 counts the code's bytes too; the heap is 256 KB beside it. Each is proved in chipsim's `esp32s3` by its test
-(`tests/ChipSharp.Tests/Xtensa/Esp32s3ExampleTests.cs`): the pins' times, the button's presses, the console's lines on
+SRAM1 counts the code's bytes too; the heap is 256 KB beside it, and 53 KB more in its two other regions. Each is
+proved in chipsim's `esp32s3` by its test (`tests/ChipSharp.Tests/Xtensa/Esp32s3ExampleTests.cs`): the pins' times, the button's presses, the console's lines on
 USB and the same on UART0, commands typed on each, the servo's pulse widths as measured on its pin, the LCD's text (the
 clock's from a running and a halted DS1307, and without an LCD; the traffic light's screens and lines those of the
 Pico's), and that the README's wiring table, the circuit and the pins the program sets up are the same; the servo's and

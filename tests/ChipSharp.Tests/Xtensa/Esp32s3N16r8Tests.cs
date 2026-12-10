@@ -131,8 +131,12 @@ public sealed partial class Esp32s3N16r8Tests(ITestOutputHelper output) : IDispo
 
         Assert.Equal(new MemoryRegion(0x3C00_0000, 0x80_0000), board.Memory["psram"]);
         Assert.Equal(devkitc.Memory.Append(new("psram", new MemoryRegion(0x3C00_0000, 0x80_0000))).ToHashSet(), board.Memory.ToHashSet());
+        // the board's "link.heap" takes the place of the chip's list (SRAM1's 256 KB, the ROM's boot stacks and half of
+        // SRAM2: 309 KB, the DevKitC's): the heap is the PSRAM alone
         Assert.Equal("psram", board.Setting("link.heap"));
-        Assert.Equal((8UL << 20, 256UL << 10), (board.HeapSize, devkitc.HeapSize));
+        Assert.Equal(["psram"], board.HeapRegions);
+        Assert.Equal(["dram", "romstack", "sram2"], devkitc.HeapRegions);
+        Assert.Equal((8UL << 20, 309UL << 10), (board.HeapSize, devkitc.HeapSize));
         Assert.True(Esp32s3Runtime.HeapInPsram(board));
         Assert.False(Esp32s3Runtime.HeapInPsram(devkitc));
 
@@ -147,6 +151,8 @@ public sealed partial class Esp32s3N16r8Tests(ITestOutputHelper output) : IDispo
         Assert.Contains("__chipsharp_heap_start = ORIGIN(heap);", script);
         Assert.Contains("dram (rwx) : ORIGIN = 0x3fc88000, LENGTH = 0x1d700", plain);
         Assert.Contains("heap (rw) : ORIGIN = 0x3fca5700, LENGTH = 0x40000", plain);
+        Assert.DoesNotContain("heap1", script);
+        Assert.Contains("heap1 (rw) : ORIGIN = 0x3fce9700, LENGTH = 0x5400", plain);
     }
 
     [Fact]

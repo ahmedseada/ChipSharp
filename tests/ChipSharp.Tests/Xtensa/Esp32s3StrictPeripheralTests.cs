@@ -345,11 +345,13 @@ public sealed class Esp32s3StrictPeripheralTests : IDisposable
     /// <summary>Builds C# (with ChipSharp.Hardware) for esp32s3-devkitc as <c>chipsharp build</c> does: the ROM-direct image's path.</summary>
     private string Build(string name, string source, bool ledc = false)
     {
-        // the LEDC's registers and helpers: the constants before the program's statements, the functions after them
+        // the LEDC's registers and helpers: the constants before the program's statements, the functions after them. The
+        // source's using is taken out whatever its line endings (a raw string has the file's: CRLF in a checkout that
+        // converts them, where an "...;\n" alone would leave it after the constants, CS1529)
         if (ledc)
         {
-            source = "using ChipSharp.Hardware;\n" + LedcConstants + source.Replace("using ChipSharp.Hardware;\n", "", StringComparison.Ordinal)
-                + LedcFunctions;
+            source = "using ChipSharp.Hardware;\n" + LedcConstants
+                + source.ReplaceLineEndings("\n").Replace("using ChipSharp.Hardware;\n", "", StringComparison.Ordinal) + LedcFunctions;
         }
 
         var folder = Path.Combine(_scratch, name);

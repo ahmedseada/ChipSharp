@@ -103,6 +103,28 @@
 // start of an object, that no mark is left, that the bytes in use add up, and that each free list holds free blocks of
 // its size; else the program stops with what is wrong and where.
 //
+// ---- A heap in several regions of RAM -------------------------------------------------------------------------------
+//
+// A target whose "link.heap" lists several memory regions (the STM32H743's AXI SRAM, SRAM1-SRAM3 and SRAM4; the
+// ESP32-S3's SRAM1, the ROM's boot stacks and half of SRAM2) has its heap in all of them: the clang toolchain, which
+// writes the linker script, then compiles the build with CHIPSHARP_HEAP_REGIONS, how many there are (8 at most), and
+// CHIPSHARP_HEAP_MORE, where the others start and end (the linker script's __chipsharp_heap<n>_start and _end, n from 1).
+// Every other build has neither and compiles the code it always did: what follows is in #ifdef CHIPSHARP_HEAP_REGIONS
+// alone.
+//
+//   - The first region is where chipsharp_heap_memory says, as for a heap of one region (so a runtime that brings its
+//     RAM up there first still does); before the others are used, chipsharp_heap_regions_on turns them on (weak, nothing:
+//     the STM32H743's runtime turns SRAM1-SRAM3's clocks on).
+//   - The first region holds the mark stack and the two bitmaps, for the blocks of every region: each region has whole
+//     words of them, one after another (its "first" bit), then its own blocks. The others are blocks from end to end.
+//   - A block never spans two regions: the sweep joins runs of garbage within a region. The free lists hold the free
+//     blocks of all of them, so an allocation takes room in any region; an object is never bigger than its region.
+//   - Finding the block an address is in (a reference, a word of the stack) first finds its region: one compare tells
+//     whether it is anywhere between the lowest region and the highest, the next whether it is in the region found last
+//     (mostly it is: objects that refer to each other were mostly made one after another), else one a region. A
+//     region's bits are found from it, once for both the test and the change of a mark. On the ESP32-S3 in chipsim, a
+//     collection of 8000 live objects took 28.7 ms in its three regions (309 KB), 30.4 ms in the one of 256 KB before.
+//
 // ---- What it does not do (yet) --------------------------------------------------------------------------------------
 //
 //   - It never moves an object, so the free memory can be in pieces: an object bigger than every free block is out of
@@ -194,8 +216,44 @@ typedef struct free_block
     struct free_block *next;
 } free_block;
 
+#ifdef CHIPSHARP_HEAP_REGIONS
+#if CHIPSHARP_HEAP_REGIONS > 8
+#error "a heap in more than 8 regions"
+#endif
+// the heap in several regions of RAM (see the top of this file): the linker script's ends of the regions after the
+// first, which CHIPSHARP_HEAP_MORE names as many of as there are
+extern char __chipsharp_heap1_start[], __chipsharp_heap1_end[], __chipsharp_heap2_start[], __chipsharp_heap2_end[];
+extern char __chipsharp_heap3_start[], __chipsharp_heap3_end[], __chipsharp_heap4_start[], __chipsharp_heap4_end[];
+extern char __chipsharp_heap5_start[], __chipsharp_heap5_end[], __chipsharp_heap6_start[], __chipsharp_heap6_end[];
+extern char __chipsharp_heap7_start[], __chipsharp_heap7_end[];
+#endif
+
+#ifndef CHIPSHARP_HEAP_REGIONS
 static char *heap_start; // the first block
 static char *heap_end;   // where the blocks end
+#else
+// A region of the heap: its blocks, and where their bits are in the bitmaps.
+typedef struct
+{
+    char *start;     // its first block
+    char *end;       // where its blocks end
+    uintptr_t first; // the bit of its first 8 bytes in the bitmaps: a multiple of 32, so that it has whole words
+} heap_region;
+
+static heap_region regions[CHIPSHARP_HEAP_REGIONS];
+static unsigned int region_count; // the regions with blocks, in the order of "link.heap"
+static uintptr_t span_start;      // the lowest region's first block
+static uintptr_t span_bytes;      // from there to the end of the highest region's blocks
+static uintptr_t heap_bytes;      // the blocks of all the regions
+static uintptr_t largest;         // the blocks of the biggest region: an object never takes more
+
+// The chip turns the heap's regions after the first on, before the heap uses them (the STM32H743's SRAM1-SRAM3, whose
+// clocks are off after a reset). Weak: nothing, for a chip whose RAM is always on.
+__attribute__((weak)) void chipsharp_heap_regions_on(void)
+{
+}
+#endif
+
 static unsigned int *starts; // the block-start bitmap: bit i of word w is the 8 bytes at heap_start + (32 w + i) * 8
 static unsigned int *marks;  // the mark bitmap, laid out the same way
 static char **mark_stack;
@@ -240,11 +298,52 @@ static unsigned int size_class(uintptr_t size)
     return k < CLASSES ? k : CLASSES - 1;
 }
 
+#ifndef CHIPSHARP_HEAP_REGIONS
 // The granule of address in the heap, as the bitmaps count them.
 static uintptr_t granule_of(const char *address)
 {
     return (uintptr_t)(address - heap_start) / GRANULE;
 }
+#else
+// The region whose blocks hold address; 0 when none does.
+static const heap_region *region_of(uintptr_t address)
+{
+    if (address - span_start >= span_bytes)
+    {
+        return 0;
+    }
+
+    // the region found last first: the objects a collection marks one after another are mostly in one region
+    static const heap_region *last = regions;
+    if (address - (uintptr_t)last->start < (uintptr_t)(last->end - last->start))
+    {
+        return last;
+    }
+
+    for (unsigned int r = 0; r < region_count; r++)
+    {
+        if (address - (uintptr_t)regions[r].start < (uintptr_t)(regions[r].end - regions[r].start))
+        {
+            last = &regions[r];
+            return last;
+        }
+    }
+
+    return 0;
+}
+
+// The granule of address, an address in region, as the bitmaps count them.
+static uintptr_t granule_in(const heap_region *region, const char *address)
+{
+    return region->first + (uintptr_t)(address - region->start) / GRANULE;
+}
+
+// The granule of address, an address in the heap.
+static uintptr_t granule_of(const char *address)
+{
+    return granule_in(region_of((uintptr_t)address), address);
+}
+#endif
 
 static void set_bit(unsigned int *bitmap, const char *block)
 {
@@ -252,18 +351,24 @@ static void set_bit(unsigned int *bitmap, const char *block)
     bitmap[granule / 32] |= 1u << (granule % 32);
 }
 
+// (with several regions, the collector finds a block's bit from its region: these two are the verifier's alone)
+#ifndef CHIPSHARP_HEAP_REGIONS
 static void clear_bit(unsigned int *bitmap, const char *block)
 {
     uintptr_t granule = granule_of(block);
     bitmap[granule / 32] &= ~(1u << (granule % 32));
 }
+#endif
 
+#if !defined(CHIPSHARP_HEAP_REGIONS) || defined(CHIPSHARP_VERIFY_HEAP)
 static int has_bit(const unsigned int *bitmap, const char *block)
 {
     uintptr_t granule = granule_of(block);
     return (bitmap[granule / 32] >> (granule % 32)) & 1u;
 }
+#endif
 
+#ifndef CHIPSHARP_HEAP_REGIONS
 // The block that holds address, an address in the heap: the last one that starts at or before it.
 static char *block_at(char *address)
 {
@@ -282,6 +387,26 @@ static char *block_at(char *address)
 
     return heap_start + (word * 32 + highest_bit(bits)) * GRANULE;
 }
+#else
+// The block that holds address, an address in region: the last one of the region that starts at or before it.
+static char *block_in(const heap_region *region, char *address)
+{
+    uintptr_t granule = granule_in(region, address);
+    uintptr_t word = granule / 32;
+    unsigned int bits = starts[word] & (0xffffffffu >> (31 - granule % 32));
+    while (bits == 0)
+    {
+        if (word == region->first / 32)
+        {
+            return 0;
+        }
+
+        bits = starts[--word];
+    }
+
+    return region->start + (word * 32 + highest_bit(bits) - region->first) * GRANULE;
+}
+#endif
 
 static const chipsharp_type *type_of(char *object)
 {
@@ -422,6 +547,7 @@ static char *take_best(uintptr_t size)
 
 // ---- The collector -------------------------------------------------------------------------------------------------
 
+#ifndef CHIPSHARP_HEAP_REGIONS
 // Marks the object, which is not free, and puts it on the mark stack when it has references to read.
 static void mark(char *object)
 {
@@ -431,6 +557,19 @@ static void mark(char *object)
     }
 
     set_bit(marks, object);
+#else
+// Marks the object, which is not free, in region, and puts it on the mark stack when it has references to read.
+static void mark(const heap_region *region, char *object)
+{
+    uintptr_t granule = granule_in(region, object);
+    unsigned int bit = 1u << (granule % 32);
+    if (marks[granule / 32] & bit)
+    {
+        return;
+    }
+
+    marks[granule / 32] |= bit;
+#endif
     if (type_of(object)->reference_count == 0)
     {
         return;
@@ -446,6 +585,7 @@ static void mark(char *object)
     }
 }
 
+#ifndef CHIPSHARP_HEAP_REGIONS
 // A reference from a field or a static root: null, an object in the heap, or an object outside it (never marked).
 static void mark_reference(uintptr_t reference)
 {
@@ -471,6 +611,35 @@ static void mark_maybe(uintptr_t word)
 
     mark(block);
 }
+#else
+// A reference from a field or a static root: null, an object in the heap, or an object outside it (never marked).
+static void mark_reference(uintptr_t reference)
+{
+    const heap_region *region = region_of(reference);
+    if (region != 0)
+    {
+        mark(region, (char *)reference);
+    }
+}
+
+// A word from the stack, which may be anything: it keeps alive the object it points into, if any.
+static void mark_maybe(uintptr_t word)
+{
+    const heap_region *region = region_of(word);
+    if (region == 0)
+    {
+        return;
+    }
+
+    char *block = block_in(region, (char *)word);
+    if (block == 0 || (*(uintptr_t *)block & FREE) || word >= (uintptr_t)block + block_size(block))
+    {
+        return;
+    }
+
+    mark(region, block);
+}
+#endif
 
 static void scan_conservatively(uintptr_t *from, uintptr_t *to)
 {
@@ -515,6 +684,7 @@ static void drain(void)
     }
 }
 
+#ifndef CHIPSHARP_HEAP_REGIONS
 // After the mark stack was full: reads the references of every marked object, until nothing more was left out.
 static void rescan(void)
 {
@@ -531,7 +701,83 @@ static void rescan(void)
         }
     }
 }
+#else
+// After the mark stack was full: reads the references of every marked object, region by region, until nothing more
+// was left out.
+static void rescan(void)
+{
+    while (mark_overflow)
+    {
+        mark_overflow = 0;
+        for (unsigned int r = 0; r < region_count; r++)
+        {
+            const heap_region *region = &regions[r];
+            for (char *block = region->start; block < region->end; block += block_size(block))
+            {
+                uintptr_t granule = granule_in(region, block);
+                if (!(*(uintptr_t *)block & FREE) && ((marks[granule / 32] >> (granule % 32)) & 1u)
+                    && type_of(block)->reference_count != 0)
+                {
+                    scan_object(block);
+                    drain();
+                }
+            }
+        }
+    }
+}
+#endif
 
+#ifdef CHIPSHARP_HEAP_REGIONS
+// Clears the marks of the live objects, and makes each run of garbage and free blocks of a region one free block. The
+// regions from the last to the first: of the free blocks of one size class, the first region's come first on its list.
+static void sweep(void)
+{
+    for (unsigned int k = 0; k < CLASSES; k++)
+    {
+        lists[k] = 0;
+    }
+
+    uintptr_t used = 0;
+    for (unsigned int r = region_count; r-- > 0;)
+    {
+        const heap_region *region = &regions[r];
+        char *run = 0;
+        for (char *block = region->start; block < region->end;)
+        {
+            uintptr_t size = block_size(block);
+            uintptr_t granule = granule_in(region, block);
+            unsigned int bit = 1u << (granule % 32);
+            if (!(*(uintptr_t *)block & FREE) && (marks[granule / 32] & bit))
+            {
+                marks[granule / 32] &= ~bit;
+                used += size;
+                if (run != 0)
+                {
+                    make_free(run, (uintptr_t)(block - run));
+                    run = 0;
+                }
+            }
+            else if (run == 0)
+            {
+                run = block;
+            }
+            else
+            {
+                starts[granule / 32] &= ~bit;
+            }
+
+            block += size;
+        }
+
+        if (run != 0)
+        {
+            make_free(run, (uintptr_t)(region->end - run));
+        }
+    }
+
+    used_bytes = used;
+}
+#else
 // Clears the marks of the live objects, and makes each run of garbage and free blocks one free block.
 static void sweep(void)
 {
@@ -574,6 +820,7 @@ static void sweep(void)
 
     used_bytes = used;
 }
+#endif
 
 // Zeroes the stack the collector's frames are about to take, below its caller's.
 __attribute__((noinline)) static void clear_stack(void)
@@ -677,8 +924,12 @@ void *chipsharp_new_array(const chipsharp_type *type, s32 length)
     }
 
     // more elements than fit in the whole heap would overflow the size, so they are out of memory at once (compared as
-    // 32 bits: a length need not fit in an address)
+    // 32 bits: a length need not fit in an address); with several regions, more than fit in the biggest
+#ifndef CHIPSHARP_HEAP_REGIONS
     if (type->element_size != 0 && (u32)length > (u32)((uintptr_t)(heap_end - heap_start) / type->element_size))
+#else
+    if (type->element_size != 0 && (u32)length > (u32)(largest / type->element_size))
+#endif
     {
         chipsharp_heap_check_thread();
         ChipSharp_Runtime_OutOfMemory();
@@ -689,6 +940,7 @@ void *chipsharp_new_array(const chipsharp_type *type, s32 length)
     return array;
 }
 
+#ifndef CHIPSHARP_HEAP_REGIONS
 void chipsharp_heap_initialize(const chipsharp_root *roots, uintptr_t count)
 {
     static_roots = roots;
@@ -733,13 +985,105 @@ void chipsharp_heap_initialize(const chipsharp_root *roots, uintptr_t count)
     set_bit(starts, heap_start);
     make_free(heap_start, (uintptr_t)(heap_end - heap_start));
 }
+#else
+void chipsharp_heap_initialize(const chipsharp_root *roots, uintptr_t count)
+{
+    static_roots = roots;
+    static_root_count = count;
+
+    // the regions: the first where chipsharp_heap_memory says (which may bring its RAM up first), the others where the
+    // linker script has them, once the chip has turned them on; each from its first 8 bytes to its last
+    char *bounds[2 * CHIPSHARP_HEAP_REGIONS] = { 0, 0, CHIPSHARP_HEAP_MORE };
+    chipsharp_heap_memory(&bounds[0], &bounds[1]);
+    chipsharp_heap_regions_on();
+    uintptr_t total = 0;
+    uintptr_t words = 0; // the bitmaps' words of the regions after the first: whole words each
+    for (unsigned int r = 0; r < CHIPSHARP_HEAP_REGIONS; r++)
+    {
+        char *start = (char *)(((uintptr_t)bounds[2 * r] + GRANULE - 1) & SIZE_BITS);
+        char *end = (char *)((uintptr_t)bounds[2 * r + 1] & SIZE_BITS);
+        regions[r].start = start;
+        regions[r].end = end > start ? end : start;
+        total += (uintptr_t)(regions[r].end - start);
+        words += r == 0 ? 0 : ((uintptr_t)(regions[r].end - start) / GRANULE + 31) / 32;
+    }
+
+    uintptr_t entries = total / (64 * WORD);
+    mark_entries = entries > MARK_ENTRIES ? MARK_ENTRIES
+        : entries < MARK_ENTRIES_LEAST ? MARK_ENTRIES_LEAST
+        : (unsigned int)entries;
+    uintptr_t stack = mark_entries * WORD;
+    char *start = regions[0].start;
+    char *end = regions[0].end;
+    if ((uintptr_t)(end - start) < stack + 8 * words + 8 * 32 * 2)
+    {
+        return; // no room in the first region for the bitmaps and any of its own: every allocation is out of memory
+    }
+
+    // the first region: the mark stack, the bitmaps of every region's blocks (each 256 bytes of blocks take one 32-bit
+    // word of each), then its own blocks
+    mark_stack = (char **)start;
+    uintptr_t blocks = (uintptr_t)(end - start - stack - 8 * words) / (8 * 32 + 8) * (8 * 32);
+    uintptr_t bitmap = (((blocks / (8 * 32) + words) * 4) + GRANULE - 1) & SIZE_BITS;
+    starts = (unsigned int *)(start + stack);
+    marks = (unsigned int *)(start + stack + bitmap);
+    for (uintptr_t i = 0; i < bitmap / 4; i++)
+    {
+        starts[i] = 0;
+        marks[i] = 0;
+    }
+
+    regions[0].start = start + stack + 2 * bitmap;
+    regions[0].end = regions[0].start + blocks;
+    if (regions[0].end > end)
+    {
+        regions[0].end -= 8 * 32; // the bitmaps' rounding up took a little of the last 256 bytes
+    }
+
+    // each region's bits after the ones before it; a region too small for a block is left out
+    uintptr_t first = blocks / GRANULE;
+    uintptr_t low = (uintptr_t)-1;
+    uintptr_t high = 0;
+    for (unsigned int r = 0; r < CHIPSHARP_HEAP_REGIONS; r++)
+    {
+        heap_region region = regions[r];
+        uintptr_t size = (uintptr_t)(region.end - region.start);
+        region.first = r == 0 ? 0 : first;
+        first += r == 0 ? 0 : (size / GRANULE + 31) / 32 * 32;
+        if (size < MIN_BLOCK)
+        {
+            continue;
+        }
+
+        regions[region_count++] = region;
+        heap_bytes += size;
+        largest = size > largest ? size : largest;
+        low = (uintptr_t)region.start < low ? (uintptr_t)region.start : low;
+        high = (uintptr_t)region.end > high ? (uintptr_t)region.end : high;
+    }
+
+    span_start = low;
+    span_bytes = high > low ? high - low : 0;
+
+    // each region one free block, the last first: of the free blocks of one size class, the first region's comes first
+    for (unsigned int r = region_count; r-- > 0;)
+    {
+        starts[regions[r].first / 32] |= 1u << (regions[r].first % 32);
+        make_free(regions[r].start, (uintptr_t)(regions[r].end - regions[r].start));
+    }
+}
+#endif
 
 // ---- System.GC's methods, and the tests' ----------------------------------------------------------------------------
 
 void ChipSharp_Runtime_GcCollect(void)
 {
     chipsharp_heap_check_thread();
+#ifndef CHIPSHARP_HEAP_REGIONS
     if (heap_end != heap_start)
+#else
+    if (heap_bytes != 0)
+#endif
     {
         clear_stack();
         collect();
@@ -782,7 +1126,11 @@ long long ChipSharp_Runtime_GcTotalAllocatedBytes(void)
 
 long long ChipSharp_Runtime_GcHeapSize(void)
 {
+#ifndef CHIPSHARP_HEAP_REGIONS
     return (long long)(heap_end - heap_start);
+#else
+    return (long long)heap_bytes;
+#endif
 }
 
 // ---- The heap verifier (chipsharp build --verify-heap) ------------------------------------------------------------
@@ -851,10 +1199,23 @@ __attribute__((noreturn)) static void corrupted(const char *what, const void *wh
     chipsharp_fatal(text);
 }
 
+#ifndef CHIPSHARP_HEAP_REGIONS
 static int in_heap(uintptr_t address)
 {
     return address - (uintptr_t)heap_start < (uintptr_t)(heap_end - heap_start);
 }
+
+// The most bytes an object can take: the heap's.
+#define HEAP_MOST (uintptr_t)(heap_end - heap_start)
+#else
+static int in_heap(uintptr_t address)
+{
+    return region_of(address) != 0;
+}
+
+// The most bytes an object can take: the biggest region's.
+#define HEAP_MOST largest
+#endif
 
 // The header of the object at block must be the address of a class's or an array's type descriptor.
 static void verify_type(char *block)
@@ -868,7 +1229,7 @@ static void verify_type(char *block)
 
     unsigned int least = (type->flags & TYPE_ARRAY) ? (unsigned int)WORD + 4 : (unsigned int)WORD;
     unsigned int span = (type->flags & TYPE_ARRAY) ? type->element_size : type->size;
-    if ((type->flags & ~TYPE_ARRAY) != 0 || type->size < least || type->size > (uintptr_t)(heap_end - heap_start)
+    if ((type->flags & ~TYPE_ARRAY) != 0 || type->size < least || type->size > HEAP_MOST
         || (!(type->flags & TYPE_ARRAY) && type->element_size != 0) || type->reference_count > span / WORD + 1
         || (type->reference_count != 0 && type->references == 0))
     {
@@ -884,7 +1245,7 @@ static void verify_type(char *block)
     }
 
     if ((type->flags & TYPE_ARRAY) && type->element_size != 0
-        && length_of(block) > (uintptr_t)(heap_end - heap_start) / type->element_size)
+        && length_of(block) > HEAP_MOST / type->element_size)
     {
         corrupted("an array longer than the heap", block);
     }
@@ -941,6 +1302,13 @@ static void verify(const char *when, unsigned int collection)
     // references of every object, once every block is known to be one
     uintptr_t used = 0;
     uintptr_t blocks = 0;
+#ifdef CHIPSHARP_HEAP_REGIONS
+    // region by region: in the walk, heap_start and heap_end are the region's
+    for (unsigned int r = 0; r < region_count; r++)
+    {
+        char *heap_start = regions[r].start;
+        char *heap_end = regions[r].end;
+#endif
     for (char *block = heap_start; block < heap_end; blocks++)
     {
         if (!has_bit(starts, block))
@@ -985,12 +1353,23 @@ static void verify(const char *when, unsigned int collection)
 
         block += size;
     }
+#ifdef CHIPSHARP_HEAP_REGIONS
+    }
+
+    char *heap_start = regions[0].start;
+#endif
 
     if (used != used_bytes)
     {
         corrupted("the bytes in use do not add up", heap_start);
     }
 
+#ifdef CHIPSHARP_HEAP_REGIONS
+    for (unsigned int r = 0; r < region_count; r++)
+    {
+        char *heap_start = regions[r].start;
+        char *heap_end = regions[r].end;
+#endif
     for (char *block = heap_start; block < heap_end; block += block_size(block))
     {
         if (!(*(uintptr_t *)block & FREE))
@@ -998,6 +1377,9 @@ static void verify(const char *when, unsigned int collection)
             verify_references(block);
         }
     }
+#ifdef CHIPSHARP_HEAP_REGIONS
+    }
+#endif
 
     // the free lists: free blocks of their size class, each once (no more entries than there are blocks)
     for (unsigned int k = 0; k < CLASSES; k++)

@@ -3,8 +3,8 @@
 The ESP32-C6 is Espressif's ESP32-C6 (`esp32c6-supermini`, the ESP32-C6 SuperMini, with an ESP32-C6FH4). **It has not yet
 been tried on a real board**: the board is on order, and everything below has run only in ChipSharp's simulator and in
 Espressif's QEMU. The chip has one RISC-V core (the HP CPU), RV32IMAC with Zicsr and Zifencei and no float hardware. It
-runs at the 40 MHz crystal and has 4 MB of flash in the package and 512 KB of SRAM: 497.5 KB for the program, a heap of
-320 KB. It is built through the `llvm` code generator, as the ESP32-C5 is: `riscv32-unknown-elf` with the ilp32 ABI,
+runs at the 40 MHz crystal and has 4 MB of flash in the package and 512 KB of SRAM: 508.5 KB for the program, a heap of
+331 KB. It is built through the `llvm` code generator, as the ESP32-C5 is: `riscv32-unknown-elf` with the ilp32 ABI,
 clang with `-march=rv32imac_zicsr_zifencei`, ld.lld. The chip's facts are data (`targets/chip/esp32c6.json`, each with
 its source) and its registers come from Espressif's SVD (`chips/esp32c6.json`). On it run the whole language, with the
 heap and the garbage collector, and `ChipSharp.Hardware`'s pins with pulls and events, timers, the clock, the console,
@@ -20,7 +20,7 @@ chipsim esp32c6 chipsharp-output\esp32c6-supermini\Esp32c6Blink.rom.bin --ms 160
 ```
 
 ```
-SRAM 2.4 KB of 497.5 KB (0.5%) (stack 16 KB reserved)
+SRAM 2.4 KB of 508.5 KB (0.5%) (stack 16 KB reserved)
 ```
 
 ## What the chip has
@@ -29,8 +29,8 @@ SRAM 2.4 KB of 497.5 KB (0.5%) (stack 16 KB reserved)
 |---|---|
 | The program's core | The HP CPU: RV32IMAC, Zicsr, Zifencei, machine mode only; no FPU. The LP core is not used |
 | CPU clock | 40 MHz, the crystal, as the ROM leaves it. The build refuses any other `clockHz` (160 MHz needs ESP-IDF's `pmu_init`) |
-| Memory for the program | HP SRAM `0x40800000`-`0x4087c610` (497.5 KB). The ROM keeps its data and stack above that while it boots |
-| Heap, stack | 320 KB of heap, 16 KB of stack |
+| Memory for the program | HP SRAM `0x40800000`-`0x4087f210` (508.5 KB). What the image loads stays below `0x4087c610`, where the ROM keeps its stack while it boots; the ROM's stack and the memory its start-up alone uses (11 KB) are the heap's and the stack's once it has jumped to the program. The ROM's data its functions use (`0x4087f564` on) stays out |
+| Heap, stack | 331 KB of heap (320 KB before the ROM's stack joined it), 16 KB of stack |
 | Flash, the image | 4 MB in the package. `Name.rom.bin` is an ESP image (chip id 13) that `chipsharp flash` writes at `0x0`, where the ROM loads it. `Name.bin` is the same program as an ESP-IDF app, for `0x10000` behind ESP-IDF's bootloader (Wokwi) |
 | USB, the console | One USB-C port, the chip's own USB Serial/JTAG (GPIO 12 D-, GPIO 13 D+, `303A:1001`). There is no USB-to-UART bridge. The console is on that port, so the baud rate does not matter |
 | Time | SYSTIMER, 16 ticks a microsecond |
@@ -143,7 +143,7 @@ Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t esp32c6-supermini`
 | `esp32c6-timer-blink` | The LED from the timer event, the uptime on the console | 13.4 KB, 13.8 KB + heap |
 | `esp32c6-serial` | A command prompt on the USB console | 21.6 KB, 22.9 KB + heap |
 | `esp32c6-classes` | A two-lane traffic light with classes and a list (GPIO 0-3, 18, 19; BOOT) | 14.0 KB, 15.3 KB + heap |
-| `esp32c6-servo` | A servo on GPIO 18, 1-2 ms pulses at 50 Hz (the LEDC) | 7.0 KB, 7.3 KB |
+| `esp32c6-servo` | A servo on GPIO 18, 1-2 ms pulses at 50 Hz (the LEDC) | 7.2 KB, 7.5 KB |
 | `esp32c6-lcd-clock` | A DS1307's time on a 16x2 LCD (I2C SDA 20, SCL 19) | 25.2 KB, 25.6 KB + heap |
 | `esp32c6-lcd-traffic-light` | The Pico's LCD traffic light (lights 21-23, button 18, 7-segment turn display) | 20.6 KB, 22.0 KB + heap |
 
@@ -179,8 +179,8 @@ What the ESP32-C6 does not do, and what has not been tried on a board. A limit a
 | **Not yet tried on a real board** | Everything here has run only in chipsim and in Espressif's QEMU: the boot at `0x0`, the watchdog stop, PLIC_MX and `mie`, the USB console, the pins, the buses, the ADC and PWM. The LED's level on GPIO 15 is from the board's sources (medium confidence) |
 | Wokwi | No SuperMini part. The examples' circuits on `board-esp32-c6-devkitc-1` have not been tried |
 | The clock | 40 MHz only: 160 MHz is refused until ESP-IDF's `pmu_init` is done and tried |
-| The heap | 320 KB. A program that makes no object gets none |
-| The flash | The program runs from SRAM: up to 497.5 KB with the stack, less the heap when there is one. Behind ESP-IDF's bootloader, the program must load below `0x4086b910`, or the build fails |
+| The heap | 331 KB. A program that makes no object gets none |
+| The flash | The program runs from SRAM: up to 508.5 KB with the stack, less the heap when there is one; what it loads stays below `0x4087c610`, or the build fails. Behind ESP-IDF's bootloader, the program must load below `0x4086b910`, or the build fails |
 | Pins | GPIO 12 and 13 (USB) are refused. The package has no 10, 11 or 24-30 |
 | The RGB LED | The WS2812 on GPIO 8 reads a program's pin writes as colors. ChipSharp has no driver for it |
 | Wi-Fi, Bluetooth, 802.15.4 | Not supported |
