@@ -39,7 +39,7 @@ chipsharp build bin\Release\net10.0\PicoSdLog.dll -t pico
 chipsharp flash bin\Release\net10.0\PicoSdLog.dll -t pico
 ```
 
-It takes **20.2 KB** of the Pico's 2 MB of flash and **40 bytes** of its 264 KB of RAM (`build` says `flash 20.2 KB of 2048 KB (1.0%), RAM 40 bytes of 264 KB (stack 8 KB reserved)`); the buffer and the line are on the stack, not in those 40 bytes. `flash` builds it, then copies `PicoSdLog.uf2` to the Pico's `RPI-RP2` drive (hold BOOTSEL while plugging it in).
+It takes **20.6 KB** of the Pico's 2 MB of flash and **40 bytes** of its 264 KB of RAM (`build` says `flash 20.6 KB of 2048 KB (1.0%), RAM 40 bytes of 264 KB (stack 8 KB reserved)`); the buffer and the line are on the stack, not in those 40 bytes. `flash` builds it, then copies `PicoSdLog.uf2` to the Pico's `RPI-RP2` drive (hold BOOTSEL while plugging it in).
 
 Without a board (Node.js, and `npm ci` in `tools\rp2040-sim` once), with no card, as the simulator has none:
 
@@ -57,11 +57,11 @@ The same program on other boards, its pins changed to their SPI buses (as the do
 
 | Board | Flash | |
 |---|---|---|
-| `pico` | 20.2 KB of 2048 KB | this example |
-| `uno` | 32.2 KB of 31.5 KB | 724 bytes too many; with no console lines (and so no enum names) it takes 28.0 KB, which fits the Uno and the Nano's 30 KB |
-| `ch32v003-evt` | 19.8 KB of 16 KB | 3.8 KB too many; with no console lines, 16.8 KB, still 812 bytes too many |
+| `pico` | 20.6 KB of 2048 KB | this example |
+| `uno` | 33.2 KB of 31.5 KB | 1.7 KB too many; with no console lines (and so no enum names) it takes 29.0 KB, which fits the Uno and the Nano's 30 KB |
+| `ch32v003-evt` | 20.1 KB of 16 KB | 4.1 KB too many; with no console lines, 17.2 KB, still 1.2 KB too many |
 
-`Fat` itself is most of it: on the Uno a program that appends to a file takes 17.7 KB more than the same program without `Fat` (the docs' [FAT file system](../../docs/components/sd-card-fat.md#fat-file-system)).
+`Fat` itself is most of it: on the Uno a program that appends to a file takes 18.8 KB more than the same program without `Fat` (the docs' [FAT file system](../../docs/components/sd-card-fat.md#fat-file-system)).
 
 ## Wokwi
 

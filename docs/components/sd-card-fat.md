@@ -252,7 +252,7 @@ reads use), 4 or 8 with its alignment but on the Uno; on the ESP32 and the ESP32
 RAM, 0.8 to 0.9 KB of DRAM more, of constants (the runtime's messages for a span used wrongly, which it never is) that
 the other chips keep in flash. The buffer, a `FatFile` and the volume are on the stack. A logger with a card
 (`SdCard` and `Fat`, as `examples/pico-sd-log`) takes 20.6 KB on the Pico; the same program does not fit the Uno
-(about 33 KB of 31.5) nor the CH32V003 (about 20 KB of 16).
+(33.2 KB of 31.5; 29.0 KB without its console lines) nor the CH32V003 (20.1 KB of 16).
 
 **How far it is proven:** on .NET, against 19 disk images that mkfs.fat 4.2, mformat and mtools 4.0.50 made
 (`tests/ChipSharp.Tests/Pico/FatImages`, whose `make-images.sh` makes them again): FAT12 (a 1.44 MB floppy's shape, one
