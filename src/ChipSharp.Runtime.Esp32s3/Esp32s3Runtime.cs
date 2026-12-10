@@ -85,6 +85,12 @@ public sealed class Esp32s3Runtime : IArchRuntime, IStorageRuntime, IOptionalHea
     public const string PsramFileName = "esp32s3_psram.c";
 
     /// <summary>
+    /// The C file of a program too big for the SRAM, whose code and constants are read from the flash through the caches
+    /// (<see cref="CodeInFlashRuntime"/>): the start-up sets the caches up and maps them before the program runs.
+    /// </summary>
+    public const string FlashFileName = "esp32s3_flash.c";
+
+    /// <summary>
     /// Where the ESP32-S3's data cache maps external memory, and how much of it: 0x3c000000, 32 MB in 512 pages of
     /// <see cref="PsramPage"/> (ESP-IDF's soc/esp32s3 ext_mem_defs.h: SOC_DRAM0_CACHE_ADDRESS_LOW and _HIGH,
     /// SOC_MMU_ENTRY_NUM). A board's heap is in its PSRAM when "link.heap" names a memory region that starts there.
@@ -115,16 +121,30 @@ public sealed class Esp32s3Runtime : IArchRuntime, IStorageRuntime, IOptionalHea
     public RuntimeSources Storage(TargetDescription target)
     {
         ArgumentNullException.ThrowIfNull(target);
-        return EspressifRuntime.Storage(new EspStorageRom("ESP32-S3", "esp32s3/ld/esp32s3.rom.ld", ImageOffset: 0x0u,
-            EraseSector: 0x400009FCu, Write: 0x40000A14u, Read: 0x40000A20u, Unlock: 0x40000A2Cu,
-            LegacyData: 0x3FCEFFE4u, ConfigReadMode: 0x40000AA4u)
-        {
-            // a heap in the octal PSRAM (the board esp32s3-n16r8): the ROM's data cache functions (esp32s3.rom.ld),
-            // EXTMEM_CACHE_STATE's DCACHE_STATE (bits 12-23, 1 when idle), the data bus's window 0x3C000000-0x3DFFFFFF
-            Cache = 1, SuspendDCache = 0x400018B4u, ResumeDCache = 0x400018C0u, CacheState = 0x600C4130u, CacheStateMask = 0x00FFF000u,
-            CacheStateIdle = 0x00001000u, PsramWindow = 0x3C000000u, PsramWindowEnd = 0x3E000000u,
-        });
+        return EspressifRuntime.Storage(Rom);
     }
+
+    /// <summary>The ESP32-S3's ROM, as the Espressif layer's storage and code-in-flash files call it (<see cref="Storage"/>).</summary>
+    private static EspStorageRom Rom { get; } = new("ESP32-S3", "esp32s3/ld/esp32s3.rom.ld", ImageOffset: 0x0u,
+        EraseSector: 0x400009FCu, Write: 0x40000A14u, Read: 0x40000A20u, Unlock: 0x40000A2Cu,
+        LegacyData: 0x3FCEFFE4u, ConfigReadMode: 0x40000AA4u)
+    {
+        // a heap in the octal PSRAM (the board esp32s3-n16r8): the ROM's data cache functions (esp32s3.rom.ld),
+        // EXTMEM_CACHE_STATE's DCACHE_STATE (bits 12-23, 1 when idle), the data bus's window 0x3C000000-0x3DFFFFFF
+        Cache = 1, SuspendDCache = 0x400018B4u, ResumeDCache = 0x400018C0u, CacheState = 0x600C4130u, CacheStateMask = 0x00FFF000u,
+        CacheStateIdle = 0x00001000u, PsramWindow = 0x3C000000u, PsramWindowEnd = 0x3E000000u,
+    };
+
+    /// <summary>
+    /// What Storage takes of the S3's ROM besides, in a build whose code runs from the flash: the instruction cache
+    /// suspended around its flash calls too (rom_Cache_Suspend_ICache, Cache_Resume_ICache; EXTMEM_CACHE_STATE's
+    /// ICACHE_STATE, bits 0-11, 1 when idle).
+    /// </summary>
+    private const string FlashRomDefines =
+        "#define ESP_FLASH_SUSPEND_ICACHE 0x4000189cu  // rom_Cache_Suspend_ICache\n" +
+        "#define ESP_FLASH_RESUME_ICACHE 0x400018a8u   // Cache_Resume_ICache\n" +
+        "#define ESP_FLASH_ICACHE_STATE_MASK 0x00000fffu // EXTMEM_CACHE_STATE's ICACHE_STATE\n" +
+        "#define ESP_FLASH_ICACHE_STATE_IDLE 0x00000001u";
 
     /// <summary>
     /// The Xtensa start-up and helpers (with the heap, for a target with one), the chip's first steps and its headers, the
@@ -152,6 +172,10 @@ public sealed class Esp32s3Runtime : IArchRuntime, IStorageRuntime, IOptionalHea
             .. xtensa.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
             .. psram ? new[] { Source(PsramFileName), XtensaRuntime.HeapMemoryHeader } : [],
             .. optional is { } region ? new[] { Source(PsramFileName), XtensaRuntime.HeapOptionalHeader(region) } : [],
+            // a program too big for the SRAM: the caches set up and its code and constants mapped from the flash at start-up
+            .. CodeInFlashRuntime.IsOn(target)
+                ? [.. EspressifRuntime.CodeInFlash(Rom, FlashRomDefines).Files, Source(FlashFileName)]
+                : Array.Empty<GeneratedFile>(),
         ]);
     }
 

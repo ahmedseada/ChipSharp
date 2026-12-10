@@ -5,6 +5,7 @@ using ChipSharp.Runtime.Esp32s3;
 using ChipSharp.Runtime.Xtensa;
 using ChipSharp.Targets;
 using ChipSharp.Tests.Build;
+using ChipSharp.Tests.EspImages;
 using ChipSharp.Tests.Qemu;
 using ChipSharp.Tests.Support;
 using Xunit.Abstractions;
@@ -13,14 +14,16 @@ namespace ChipSharp.Tests.Xtensa;
 
 /// <summary>
 /// The PSRAM a board's module may not have, as a region of the heap the board lists after the first in "link.heap" (no
-/// key of its own): the ESP32-S3-DevKitC-1 (N8, N8R2, N8R8, N16R8, N32R8: "dram", "romstack", "sram2", then the data
-/// cache's whole 32 MB window) and the ESP32-DevKitC (a WROOM-32 or a WROVER: "dram", then the 4 MB window). A program
+/// key of its own): the ESP32-S3-DevKitC-1 (N8, N8R2, N8R8, N16R8, N32R8, N32R16V: "dram", "romstack", "sram2", then the
+/// data cache's window's first 16 MB, the MMU's entries 0-255; a flash build's code and constants from entry 256) and
+/// the ESP32-DevKitC (a WROOM-32 or a WROVER: "dram", then the 4 MB window). A program
 /// with objects brings the PSRAM up when its heap starts (chipsharp_heap_optional, esp32s3_psram.c and esp32_psram.c, with
 /// chipsharp_heap_optional.h, which chipsharp_heap.c looks for): found, it joins the heap first, as much of it as it has;
 /// not found, the program runs on the SRAM, without an error; the ESP32 takes it on revision 3 alone (the cache bug of
 /// revisions 0 to 2 needs code built with the fix, which would change every image of the board). In Espressif's QEMU with
 /// and without PSRAM (-m, octal on the S3), and on the ESP32 with revision 3's eFuses and without (QEMU's own are
-/// revision 0); the ESP32-CAM and the S3 N16R8, whose heap starts in the PSRAM, keep it required.
+/// revision 0), and a program whose code runs from the flash with the PSRAM found and not (Storage stops the cache for
+/// either); the ESP32-CAM and the S3 N16R8, whose heap starts in the PSRAM, keep it required.
 /// </summary>
 public sealed class OptionalPsramTests(ITestOutputHelper output) : IDisposable
 {
@@ -36,9 +39,13 @@ public sealed class OptionalPsramTests(ITestOutputHelper output) : IDisposable
     }
 
     /// <summary>
-    /// Small objects (a list of 100 strings), then 1 MB of arrays: more than either chip's SRAM, so it fits only with the
-    /// PSRAM in the heap; without, the program stops there with .NET's OutOfMemoryException message, having run.
+    /// Small objects (a list of 100 strings), then <paramref name="arrays"/> arrays of 64 KB (16: 1 MB, more than either
+    /// chip's SRAM; 192: 12 MB, more than an 8 MB PSRAM), which fit only with the PSRAM in the heap; without, the program
+    /// stops there with .NET's OutOfMemoryException message, having run.
     /// </summary>
+    private static string BigHeap(int arrays) => BigHeapProgram.Replace("new int[16][]", $"new int[{arrays}][]", StringComparison.Ordinal);
+
+    /// <summary><see cref="BigHeap"/> with 1 MB.</summary>
     private const string BigHeapProgram = """
         using System;
         using System.Collections.Generic;
@@ -82,8 +89,8 @@ public sealed class OptionalPsramTests(ITestOutputHelper output) : IDisposable
     {
         var s3 = XtensaBuild.Board(S3);
         Assert.Equal(["dram", "romstack", "sram2", "psram"], s3.HeapRegions);
-        Assert.Equal(new MemoryRegion(0x3C00_0000, 0x200_0000), s3.Memory["psram"]);
-        Assert.Equal((309UL << 10) + (32UL << 20), s3.HeapSize);
+        Assert.Equal(new MemoryRegion(0x3C00_0000, 0x100_0000), s3.Memory["psram"]);
+        Assert.Equal((309UL << 10) + (16UL << 20), s3.HeapSize);
         Assert.Equal(3, Esp32s3Runtime.OptionalPsram(s3));
         Assert.False(Esp32s3Runtime.HeapInPsram(s3));
 
@@ -164,7 +171,7 @@ public sealed class OptionalPsramTests(ITestOutputHelper output) : IDisposable
         var esp32 = Build(BigHeapProgram, "Report", Esp32);
         output.WriteLine($"{S3}: {s3.Memory.Text}\n{Esp32}: {esp32.Memory.Text}");
 
-        Assert.EndsWith("heap 256 KB in dram + 21 KB in romstack + 32 KB in sram2: 309 KB in all, and up to 32768 KB in psram " +
+        Assert.EndsWith("heap 256 KB in dram + 21 KB in romstack + 32 KB in sram2: 309 KB in all, and up to 16384 KB in psram " +
             "when it answers", s3.Memory.Text);
         Assert.Equal(309UL << 10, s3.Memory.HeapInAll);
         Assert.EndsWith("heap 256 KB in dram: 256 KB in all, and up to 4096 KB in psram when it answers", esp32.Memory.Text);
@@ -173,7 +180,7 @@ public sealed class OptionalPsramTests(ITestOutputHelper output) : IDisposable
     }
 
     /// <summary>
-    /// The S3 DevKitC's program in QEMU: with 8 MB of octal PSRAM (the region 32 MB: its MR2 says 8, the bring-up again for
+    /// The S3 DevKitC's program in QEMU: with 8 MB of octal PSRAM (the region 16 MB: its MR2 says 8, the bring-up again for
     /// 8) or 4 MB the 1 MB of arrays fits; with none, or with a quad PSRAM (an N8R2's, which does not answer the octal
     /// commands), the program runs on the SRAM's 309 KB, until the 1 MB does not fit.
     /// </summary>
@@ -294,24 +301,121 @@ public sealed class OptionalPsramTests(ITestOutputHelper output) : IDisposable
         Assert.Equal(StoragePsramProgram.Expected, run.Text.ReplaceLineEndings("\n").TrimEnd('\n'));
     }
 
-    /// <summary>The PSRAM joined: the 1 MB checked; not: the program ran, then ran out of memory, and no PSRAM error.</summary>
-    private static void Expect(QemuRun run, bool joins)
+    /// <summary>
+    /// A program whose code runs from the flash (a DevKitC with "link.flash.use" "always": its code and constants mapped at
+    /// start-up, on the S3 from the MMU's entry 256, after the PSRAM's 0-255), with the PSRAM found and not: Storage (the
+    /// cache stopped around each of the ROM's calls, for the code in the flash, the PSRAM or both), then the heap's arrays.
+    /// The S3's with 16 MB of octal PSRAM (an N32R16V's) and 12 MB of arrays, which fit only with all 16 MB in the heap; 8
+    /// MB and none with 1 MB; the ESP32's with 4 MB on revision 3 and none. Booted by the ROM and behind both ESP-IDF
+    /// bootloaders (which map the flash segments themselves).
+    /// </summary>
+    [QemuTheory]
+    [RunsLong]
+    [InlineData(S3, 16, 192, true)]
+    [InlineData(S3, 8, 16, true)]
+    [InlineData(S3, 0, 16, false)]
+    [InlineData(Esp32, 4, 16, true)]
+    [InlineData(Esp32, 0, 16, false)]
+    public async Task With_its_code_in_the_flash_a_DevKitC_program_takes_the_PSRAM_when_it_answers_and_Storage_works(
+        string board, int megabytes, int arrays, bool joins)
     {
+        if (XtensaImageTools.MissingBootloaders is { } missing)
+        {
+            Assert.Fail(missing);
+        }
+
+        var flashBoard = board + "-flash";
+        var program = Build(StorageThen + BigHeap(arrays)[BigHeapStart..], "FlashHeap", flashBoard,
+            (flashBoard, $$"""{ "inherits": "{{board}}", "link": { "flash": { "use": "always" } } }"""));
+        Assert.Equal(2, program.Memory.Flash.Count);
+        if (board == S3)
+        {
+            // the code and the constants from the MMU's entry 256 on, past the PSRAM's 16 MB
+            var symbols = ChipSharp.Image.Uf2.ElfFile.Read(program.Elf).Symbols;
+            Assert.Equal(0x4300_0020UL, symbols["__chipsharp_flash_code_start"]);
+            Assert.InRange(symbols["__chipsharp_flash_constants_start"], 0x3D01_0000UL, 0x3DFF_FFFFUL);
+        }
+
+        var (chip, machine, flashMegabytes) = board == S3 ? ("esp32s3", QemuMachine.Esp32s3, 8) : ("esp32", QemuMachine.Esp32, 4);
+        foreach (var route in EspFlashCodeTests.Routes(chip))
+        {
+            var run = await EspQemu.RunAsync(new QemuOptions
+            {
+                Machine = machine,
+                Flash = route == "rom" ? program.Rom
+                    : EspFlashCodeTests.AppFlash(_scratch, program.App, IdfBootloader.Named(route), chip, flashMegabytes),
+                Symbols = program.Elf,
+                PsramMegabytes = megabytes == 0 ? null : megabytes,
+                PsramOctal = board == S3 && megabytes != 0,
+                Efuse = board == Esp32 ? QemuOptions.Esp32Revision3Efuse : null,
+                Milliseconds = 60_000,
+            });
+
+            output.WriteLine($"{route}: {run}");
+            Expect(run, joins, StoragePsramProgram.Expected.Replace("\n", "\r\n", StringComparison.Ordinal) + "\r\n");
+        }
+    }
+
+    /// <summary>
+    /// The start of a program with Storage before <see cref="BigHeap"/>'s part from <see cref="BigHeapStart"/> on: the area's
+    /// last sector erased, 600 bytes written from an array and read back into another (<see cref="StoragePsramProgram"/>).
+    /// </summary>
+    private const string StorageThen = """
+        using System;
+        using System.Collections.Generic;
+        using ChipSharp.Hardware;
+
+        Console.WriteLine("start");
+        var from = new byte[600];
+        var to = new byte[600];
+        for (var i = 0; i < from.Length; i++)
+        {
+            from[i] = (byte)(i * 7 + 3);
+        }
+
+        var last = Storage.Size - Storage.EraseSize;
+        Console.WriteLine($"erase {Storage.Erase(last, Storage.EraseSize)}");
+        Console.WriteLine($"write {Storage.Write(last + 1, from)}");
+        Console.WriteLine($"read {Storage.Read(last + 1, to)}");
+        var same = 0;
+        for (var i = 0; i < to.Length; i++)
+        {
+            same += to[i] == from[i] ? 1 : 0;
+        }
+
+        Console.WriteLine($"same {same} of {to.Length}");
+
+        """;
+
+    /// <summary>Where <see cref="BigHeapProgram"/>'s statements start, after its own "start".</summary>
+    private static int BigHeapStart => BigHeapProgram.IndexOf("var small", StringComparison.Ordinal);
+
+    /// <summary>
+    /// The PSRAM joined: the arrays checked; not: the program ran, then ran out of memory, and no PSRAM error. Between its
+    /// "start" and its small objects' line the program printed <paramref name="between"/>.
+    /// </summary>
+    private static void Expect(QemuRun run, bool joins, string between = "")
+    {
+        var started = Started.Insert("start\r\n".Length, between);
         if (joins)
         {
             Assert.True(run.Stop == QemuStop.Finished, run.ToString());
-            Assert.Equal(Started + "big wrong 0\r\n", run.Text);
+            Assert.Equal(started + "big wrong 0\r\n", run.Text);
         }
         else
         {
             Assert.True(run.Stop == QemuStop.Failed, run.ToString());
-            Assert.Equal(Started + OutOfMemory, run.Text);
+            Assert.Equal(started + OutOfMemory, run.Text);
         }
     }
 
-    private sealed record OptionalBuild(string Elf, string Rom, MemoryReport Memory);
+    private sealed record OptionalBuild(string Elf, string Rom, string App, MemoryReport Memory);
 
-    private OptionalBuild Build(string source, string name, string target)
+    /// <summary>
+    /// <paramref name="source"/> built for <paramref name="target"/>, from the shipped targets and, when given,
+    /// <paramref name="boards"/> (names and texts) beside them.
+    /// </summary>
+    private OptionalBuild Build(string source, string name, string target, params (string Name, string Json)[] boards)
     {
         var folder = Path.Combine(_scratch, name + "-" + target);
         Directory.CreateDirectory(folder);
@@ -320,10 +424,12 @@ public sealed class OptionalPsramTests(ITestOutputHelper output) : IDisposable
         var result = ChipSharpBuilder.Build(dll, new BuildOptions
         {
             Target = target,
-            TargetsFolder = Path.Combine(AppContext.BaseDirectory, "targets"),
+            TargetsFolder = boards.Length == 0
+                ? Path.Combine(AppContext.BaseDirectory, "targets")
+                : TargetFiles.WithShipped(Path.Combine(folder, "targets"), boards),
             OutputFolder = Path.Combine(folder, target),
             KeepIntermediates = true,
         });
-        return new OptionalBuild(Path.ChangeExtension(result.OutputPath, ".elf"), result.FlashPath!, result.Memory);
+        return new OptionalBuild(Path.ChangeExtension(result.OutputPath, ".elf"), result.FlashPath!, result.OutputPath, result.Memory);
     }
 }

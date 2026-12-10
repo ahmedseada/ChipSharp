@@ -54,8 +54,17 @@ static void start_systimer(void)
     ticks_at_start = chipsharp_esp_ticks();
 }
 
+#if __has_include("chipsharp_code_in_flash.h")
+// the chip's <chip>_flash.c: a program too big for the SRAM has its code and constants in the flash, mapped through the
+// cache here, before anything of the program runs
+void esp_flash_start(void);
+#endif
+
 void chipsharp_chip_init(void)
 {
+#if __has_include("chipsharp_code_in_flash.h")
+    esp_flash_start();
+#endif
     esp_quiet_interrupts();
     start_systimer();
     esp_interrupts_start();

@@ -19,6 +19,8 @@
     <EmbeddedResource Include="esp32s3_adc.c" LogicalName="esp32s3_adc.c" />
     <!-- the heap in the board's octal PSRAM (the N16R8's): only for a board whose "link.heap" is the data cache's window -->
     <EmbeddedResource Include="esp32s3_psram.c" LogicalName="esp32s3_psram.c" />
+    <!-- a program too big for the SRAM: its code and constants mapped from the flash at start-up (only such a build) -->
+    <EmbeddedResource Include="esp32s3_flash.c" LogicalName="esp32s3_flash.c" />
     <!-- the application description, the same on the ESP32 and the ESP32-S3 -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Esp32\esp32_app_desc.c" LogicalName="esp32_app_desc.c" />
     <!-- Console.Write and Console.WriteLine, and float and double as text, shared with the other runtimes -->

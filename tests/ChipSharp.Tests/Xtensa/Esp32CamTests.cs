@@ -52,7 +52,11 @@ public sealed partial class Esp32CamTests(ITestOutputHelper output) : IDisposabl
             .Append(new("psram", new MemoryRegion(0x3F80_0000, 0x40_0000))).Append(new("sram1", new MemoryRegion(0x3FFE_0000, 0x2_0000)))
             .ToHashSet(), board.Memory.ToHashSet());
         Assert.Equal(chip.Capabilities.Where(c => c.Key != "heap").ToHashSet(), board.Capabilities.Where(c => c.Key != "heap").ToHashSet());
-        Assert.Equal(chip.Settings["esptool"]!.ToJsonString(), board.Settings["esptool"]!.ToJsonString());
+        Assert.All(new[] { "esptool.chip", "esptool.offset", "esptool.baud" }, key => Assert.Equal(chip.Setting(key), board.Setting(key)));
+
+        // but its buttons and port, the MB's IO0 and the ESP32-CAM's RST, the MB's CH340 (chipsharp flash's messages)
+        Assert.Equal(("IO0", "RST", "micro-USB"),
+            (board.Setting("esptool.buttons.boot"), board.Setting("esptool.buttons.reset"), board.Setting("esptool.connector")));
     }
 
     [Fact]
@@ -109,22 +113,32 @@ public sealed partial class Esp32CamTests(ITestOutputHelper output) : IDisposabl
 
         output.WriteLine(problems);
         Assert.Equal(14, problems.Split('\n').Length);   // the pins' problems alone: one a pin, I2C's two
-        const string Pins = "A pin a program uses can be pins 0 to 4, 12 to 15 or 33 (red LED).";
-        Assert.Contains($"pin 6 (flash CLK) cannot be a pin a program uses on the target '{Target}'", problems);
-        Assert.Contains("pin 11 (flash CMD) cannot be a pin a program uses", problems);
-        Assert.Contains("pin 16 (PSRAM CS) cannot be a pin a program uses", problems);
-        Assert.Contains("pin 17 (PSRAM CLK) cannot be a pin a program uses", problems);
-        Assert.Contains("pin 32 (camera power) cannot be a pin a program uses", problems);
-        Assert.Contains("pin 35 (camera D7) cannot be a pin a program uses", problems);
-        Assert.Contains("pin 25 (camera VSYNC) cannot be watched (the pin event)", problems);
-        Assert.Contains("GPIO 37 cannot be a pin a program uses", problems);
-        Assert.Contains(Pins, problems);
-        Assert.Contains("pin 36 (camera D4) cannot be an analog input", problems);
-        Assert.Contains("pin 4 (flash LED) cannot be an analog input", problems);
-        Assert.Contains("GPIO 12 cannot be an analog input", problems);
-        Assert.Contains("An analog input can be pins 13 or 14.", problems);
-        Assert.Contains($"pin 26 (camera SIOD) is not an SDA pin of I2C bus 0 (I2c.Open's sda) on target '{Target}'", problems);
-        Assert.Contains("pin 33 (red LED) cannot be UART1's TX", problems);
+        // the board's "pinUses" give each refusal its reason; the pins keep their numbers ("pinNames" is the board's
+        // labels, and it has none of its own)
+        const string Pins = "A pin a program uses can be GPIO 0 to 4, 12 to 15 or 33.";
+        Assert.Contains($"GPIO 6 cannot be a pin a program uses on the target '{Target}'. GPIO 6 is the module's SPI flash " +
+            $"(its CLK). {Pins}", problems);
+        Assert.Contains("GPIO 11 cannot be a pin a program uses on the target 'esp32-cam'. GPIO 11 is the module's SPI flash (its CMD).",
+            problems);
+        Assert.Contains("GPIO 16 is the PSRAM's CS (IO16 on the header): the runtime's, for the heap.", problems);
+        Assert.Contains("GPIO 17 is the PSRAM's clock: the runtime's, for the heap.", problems);
+        Assert.Contains("GPIO 32 is the camera's power switch (low powers the camera).", problems);
+        Assert.Contains("GPIO 35 cannot be a pin a program uses on the target 'esp32-cam'. GPIO 35 is the camera's D7.", problems);
+        Assert.Contains("GPIO 25 cannot be watched (the pin event) on the target 'esp32-cam'. GPIO 25 is the camera's VSYNC.",
+            problems);
+        Assert.Contains("GPIO 37 cannot be a pin a program uses on the target 'esp32-cam'. GPIO 37 is not brought out by the " +
+            "ESP32-S module.", problems);
+        Assert.Contains("GPIO 36 cannot be an analog input on the target 'esp32-cam'. GPIO 36 is the camera's D4.", problems);
+        Assert.Contains("GPIO 4 cannot be an analog input on the target 'esp32-cam'. GPIO 4 is the flash LED's switch (high " +
+            "lights it) and the microSD slot's D1.", problems);
+        Assert.Contains("GPIO 12 cannot be an analog input on the target 'esp32-cam'. GPIO 12 is the microSD slot's D2 and a " +
+            "strapping pin (high at reset: the flash at 1.8 V, which this module's does not start at). An analog input can be " +
+            "GPIO 13 or 14.", problems);
+        Assert.Contains($"GPIO 26 is not an SDA pin of I2C bus 0 (I2c.Open's sda) on target '{Target}'. GPIO 26 is the " +
+            "camera's SIOD. Its SDA pins are GPIO 0 to 4 and 12 to 15.", problems);
+        Assert.Contains("GPIO 33 cannot be UART1's TX on the target 'esp32-cam'. GPIO 33 is the red LED (lit when low), on no " +
+            "header.", problems);
+        Assert.DoesNotMatch(@"\bpins? \d", problems);
     }
 
     [Fact]

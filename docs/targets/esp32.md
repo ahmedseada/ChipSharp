@@ -43,7 +43,10 @@ comes (freestanding C on the registers of Espressif's SVD, every fact with its s
     so it stays clear of the ROM's data and stack in SRAM1 while the ROM boots;
   - then the heap (256 KB; it was 128 KB before SRAM1 joined it);
   - then the stack (16 KB) at the top of SRAM1;
-  - the code is in IRAM's 128 KB.
+  - the code is in IRAM's 128 KB. A program too big for IRAM and DRAM runs its own code from the flash instead
+    (IROM, up to 3.2 MB from `0x400D0020`) and keeps its constants there (DROM, up to 4 MB from `0x3F400020`), read
+    through the PRO CPU's cache; the runtime stays in IRAM and DRAM (see [Memory](../language/memory.md)'s
+    "Code in the flash on the ESP chips"). A program that fits is built as before.
 
   Once the ROM has jumped to the program, its stack and data in SRAM1 are free: ChipSharp calls none of the ROM's UART,
   delay or interrupt functions, whose data is at `0x3FFE0000`-`0x3FFE0440`. The ROM's SPI flash functions keep theirs
@@ -81,7 +84,9 @@ which models the pins, takes an RTC pad's pulls from RTCIO as the chip does.
 each fact with its source in the TRM (v5), the errata or ESP-IDF (v5.5). ChipSharp.Components' drivers run on the
 DevKitC as they are, only the pins changed: the I2C LCD, the DS1307, `SevenSegment` to a 74HC595 over SPI. Most of the
 peripherals reach their pins through the GPIO matrix, so they go on nearly any pin; the board's `pinFunctions` are the
-ones `chipsharp check` takes (never the flash's GPIO 6-11; 34-39 only as inputs).
+ones `chipsharp check` takes (never the flash's GPIO 6-11; 34-39 only as inputs). It warns where a program uses one
+of the strapping pins, GPIO 0, 2, 5, 12 and 15, and says what to mind (`esp32-devkitc`'s `"pinWarnings"`); GPIO 0
+read as an input, the Boot button's use, gets no warning.
 
 ```csharp
 Uart.Open(1, tx: 27, rx: 26, baud: 115_200);                           // UART1, through the GPIO matrix

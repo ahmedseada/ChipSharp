@@ -113,6 +113,25 @@ internal static class LinkerScript
     /// <summary>The end of the code in the code region (the vectors, the head sections and .text).</summary>
     public const string CodeEnd = "__chipsharp_code_end";
 
+    /// <summary>
+    /// What the toolchain puts before the name of every section of the program's own object in a build whose code runs from
+    /// the flash (llvm-objcopy --prefix-alloc-sections): .text.f becomes .flash.text.f, .rodata.x .flash.rodata.x, so the
+    /// script tells the program's code and constants (to the flash) from the runtime's (in RAM, as always).
+    /// </summary>
+    public const string FlashPrefix = ".flash";
+
+    /// <summary>Where the program's code starts in the flash's code window (a build whose code runs from the flash).</summary>
+    public const string FlashCodeStart = "__chipsharp_flash_code_start";
+
+    /// <summary>Where it ends.</summary>
+    public const string FlashCodeEnd = "__chipsharp_flash_code_end";
+
+    /// <summary>Where the program's constants start in the flash's constants window.</summary>
+    public const string FlashConstantsStart = "__chipsharp_flash_constants_start";
+
+    /// <summary>Where they end.</summary>
+    public const string FlashConstantsEnd = "__chipsharp_flash_constants_end";
+
     /// <summary>The most regions a heap can be in (src/ChipSharp.Runtime.Shared/chipsharp_heap.c).</summary>
     public const int MostHeapRegions = 8;
 
@@ -180,6 +199,16 @@ internal static class LinkerScript
         {
             Line($"  /* RAM the vectors and the .iram.text code run from (link.ramCode) */");
             Line($"  {ram.Name} (rx) : ORIGIN = {Hex(ram.Region.Origin)}, LENGTH = {Hex(ram.Region.Size)}");
+        }
+
+        if (settings.Flash is { } flash)
+        {
+            Line($"  /* the flash through the cache (link.flash): the program's code, then its constants */");
+            Line($"  {flash.Code.Name} (rx) : ORIGIN = {Hex(flash.Code.Region.Origin)}, LENGTH = {Hex(flash.Code.Region.Size)}");
+            if (flash.Constants.Name != flash.Code.Name)
+            {
+                Line($"  {flash.Constants.Name} (r) : ORIGIN = {Hex(flash.Constants.Region.Origin)}, LENGTH = {Hex(flash.Constants.Region.Size)}");
+            }
         }
 
         if (heap > 0 && settings.Heap is { } heapMemory)
@@ -340,6 +369,11 @@ internal static class LinkerScript
             line("");
         }
 
+        if (settings.Flash is { } flash)
+        {
+            FlashSections(line, settings, flash);
+        }
+
         if (!settings.IsRiscV && !settings.IsXtensa)
         {
             line("  .ARM.exidx :");
@@ -360,16 +394,20 @@ internal static class LinkerScript
         line("  .data : ALIGN(4)");
         line("  {");
         line($"    {DataStart} = .;");
+        // the program's variables in a build whose code runs from the flash: its object's sections have the prefix .flash
+        // (FlashPrefix), and they stay in RAM
+        var flashData = settings.Flash is null ? "" : $" {FlashPrefix}.data {FlashPrefix}.data.*";
+        var flashSmallData = settings.Flash is null ? "" : $" {FlashPrefix}.sdata {FlashPrefix}.sdata.*";
         if (settings.IsRiscV)
         {
-            line("    *(.data .data.*)");
+            line($"    *(.data .data.*{flashData})");
             line("    /* the small variables, which the global pointer (gp) is 0x800 bytes into */");
             line($"    {GlobalPointer} = . + 0x800;");
-            line("    *(.sdata .sdata.*)");
+            line($"    *(.sdata .sdata.*{flashSmallData})");
         }
         else
         {
-            line("    *(.data .data.* .sdata .sdata.*)");
+            line($"    *(.data .data.* .sdata .sdata.*{flashData}{flashSmallData})");
         }
 
         line("    . = ALIGN(4);");
@@ -381,7 +419,9 @@ internal static class LinkerScript
         line("  .bss (NOLOAD) : ALIGN(4)");
         line("  {");
         line($"    {BssStart} = .;");
-        line("    *(.bss .bss.* .sbss .sbss.* COMMON)");
+        line(settings.Flash is null
+            ? "    *(.bss .bss.* .sbss .sbss.* COMMON)"
+            : $"    *(.bss .bss.* .sbss .sbss.* COMMON {FlashPrefix}.bss {FlashPrefix}.bss.* {FlashPrefix}.sbss {FlashPrefix}.sbss.*)");
         line("    /* the VM's stack (the engine \"interpreter\") last, toward the stack's end of RAM */");
         line($"    *({VmStack})");
         line("    . = ALIGN(4);");
@@ -427,6 +467,48 @@ internal static class LinkerScript
             line($"  PROVIDE({StorageLayout.StartSymbol} = ALIGN(ADDR(.text) + SIZEOF(.text), {Hex(espFlash.EraseSize)}));");
             line("");
         }
+    }
+
+    /// <summary>
+    /// The program's code and constants in a build whose code runs from the flash (<see cref="ChipSettings.Flash"/>): the
+    /// sections of the program's own object, which the toolchain renamed with <see cref="FlashPrefix"/>, in the windows the
+    /// cache shows the flash at. The code (each function's literals, then the function, on an Xtensa chip) in the code
+    /// window from its start; the constants in the constants' window, from its start, or where one MMU entry maps a page of
+    /// both windows (<see cref="FlashWindows.SharedPages"/>), from the first page after the code's (at the same place in it
+    /// as the code is in its first: ESP-IDF's 0x20, room for the image's headers). The runtime maps them with
+    /// <see cref="FlashCodeStart"/> and the other three symbols.
+    /// </summary>
+    private static void FlashSections(Action<string> line, ChipSettings settings, FlashWindows flash)
+    {
+        var (code, constants) = (flash.Code.Name, flash.Constants.Name);
+        line($"  /* the program's code, from the flash through the cache (link.flash.code){(settings.IsXtensa ? ": each function's literals, then the function" : "")} */");
+        line($"  {FlashPrefix}.text :");
+        line("  {");
+        line($"    {FlashCodeStart} = .;");
+        line(settings.IsXtensa
+            ? $"    *({FlashPrefix}.literal {FlashPrefix}.literal.* {FlashPrefix}.text {FlashPrefix}.text.*)"
+            : $"    *({FlashPrefix}.text {FlashPrefix}.text.*)");
+        line("    . = ALIGN(4);");
+        line($"    {FlashCodeEnd} = .;");
+        line($"  }} > {code}");
+        line("");
+        var page = FlashWindows.Page;
+        var inPage = flash.Code.Region.Origin % page;
+        var address = flash.SharedPages
+            ? $" {Hex(flash.Constants.Region.Origin)} + ALIGN({FlashCodeEnd} - {Hex(flash.Code.Region.Origin - inPage)}, {Hex(page)})"
+            : "";
+        line(flash.SharedPages
+            ? $"  /* the program's constants, from the flash through the cache (link.flash.constants): one MMU entry maps a page of " +
+              "both windows (link.flash.sharedPages), so from the first page after the code's */"
+            : "  /* the program's constants, from the flash through the cache (link.flash.constants) */");
+        line($"  {FlashPrefix}.rodata{address} :");
+        line("  {");
+        line($"    {FlashConstantsStart} = .;");
+        line($"    *({FlashPrefix}.rodata {FlashPrefix}.rodata.* {FlashPrefix}.srodata {FlashPrefix}.srodata.*)");
+        line("    . = ALIGN(4);");
+        line($"    {FlashConstantsEnd} = .;");
+        line($"  }} > {constants}");
+        line("");
     }
 
     /// <summary>

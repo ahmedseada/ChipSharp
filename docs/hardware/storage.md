@@ -107,10 +107,11 @@ the area starts at the first erase unit after the program.
 |---|---|---|---|---|---|
 | `pico`, `pico-w`, `pico-usb` (RP2040) | The flash after the program, to the end of the board's flash (`memory.flash.size`) | 2 MB less the program | 4096 | 1 | Interrupts off for each 4 KB sector's erase (W25Q16JV: 45 ms typical, 400 ms at most) and each 256-byte page's write (0.4 ms typical, 3 ms at most). The boot ROM's flash functions, run from RAM with XIP off |
 | `rp2350-zero`, `rp2350-zero-usb` (RP2350) | The same, to the end of the 4 MB | 4 MB less the program | 4096 | 1 | As the RP2040: interrupts off for each sector's erase and each page's write. The bootrom's flash functions, then its XIP setup function from boot RAM |
+| `pico-plus2` (RP2350B) | The same, to the end of the 16 MB | 16 MB less the program | 4096 | 1 | As the RP2350-Zero. With the heap in the PSRAM (a program that makes objects): the XIP cache cleaned first, so the bootrom's flush keeps the PSRAM's writes, and the QMI's window 1 (the PSRAM's) put back after each call, as the bootrom sets it to a slow serial read |
 | `esp32c3-supermini` (ESP32-C3), `esp32c6-supermini` (ESP32-C6) | The SPI flash after the image (at 0x0), to the end of the 4 MB | 4 MB less the image | 4096 | 1 | Nothing stops: the code runs from SRAM and the ROM waits for the flash (a sector's erase: 45 ms typical for a W25Q-class part) |
 | `esp32c5-mini`, `esp32c5-devkitc` (ESP32-C5) | The same, after the image at 0x2000 | 4 MB (the Mini) or 8 MB (the DevKitC-1) less the image | 4096 | 1 | As the C3 |
-| `esp32s3-devkitc`, `esp32s3-n16r8` (ESP32-S3) | The same, after the image at 0x0, to `esp.flashSize` | 8 MB (the DevKitC) or 16 MB (the N16R8) less the image | 4096 | 1 | As the C3. With the heap in the octal PSRAM (`esp32s3-n16r8`, a program that makes objects): interrupts masked and the data cache suspended for each of the ROM's calls |
-| `esp32-devkitc`, `esp32-cam` (ESP32) | The same, after the image at 0x1000 | 4 MB less the image | 4096 | 1 | As the C3. With a region of the heap in the PSRAM (`esp32-cam`: the PSRAM, then SRAM1): interrupts masked and the PRO CPU's cache off for each of the ROM's calls |
+| `esp32s3-devkitc`, `esp32s3-n16r8` (ESP32-S3) | The same, after the image at 0x0, to `esp.flashSize` | 8 MB (the DevKitC) or 16 MB (the N16R8) less the image | 4096 | 1 | As the C3. With the heap in the octal PSRAM (`esp32s3-n16r8`, a program that makes objects; on the DevKitC when the module's PSRAM answered at start-up) or the program's code in the flash: interrupts masked and the caches suspended for each of the ROM's calls |
+| `esp32-devkitc`, `esp32-cam` (ESP32) | The same, after the image at 0x1000 | 4 MB less the image | 4096 | 1 | As the C3. With a region of the heap in the PSRAM (`esp32-cam`: the PSRAM, then SRAM1; on the DevKitC a WROVER's, when it answered at start-up) or the program's code in the flash: interrupts masked and the PRO CPU's cache off for each of the ROM's calls |
 | `d1-mini` (ESP8266) | The SPI flash after the program's code (at 0x10000), to the end of the 4 MB | 4 MB less the image | 4096 | 1 | The code runs from this flash through the cache, which is off while the flash works: the interrupts are held off for each 4 KB sector's erase (45 ms typical, 400 ms at most) and each 256 bytes written (about 1 ms). See [the ESP8266's flash](#the-esp8266s-flash) |
 | `nrf52840-supermini` (nRF52840) | The flash after the program, to 0xF4000: past the program's region (0xEA000), the 40 KB the UF2 bootloader keeps for an application's data | 784 KB + 40 KB less the program | 4096 | 4 | The CPU halts while the NVMC works (the code is in this flash): up to 85 ms for a page's erase, 41 us for a word |
 | `bluepill` (STM32F103C8) | The flash after the program, to the end of the 64 KB | 64 KB less the program | 1024 | 2 | The code runs from this one bank and waits: 20 to 40 ms for each page erased, 52.5 us (70 at most) for each half-word |
@@ -144,6 +145,13 @@ On the ESP32:
   ROM's `SPIWrite`. `SPIWrite` fills SPI1's buffer before it enables the write. Behind ESP-IDF's bootloader (an app at
   0x10000, a 40 or 80 MHz flash) the ROM then reads the flash's status through that buffer, and the first 4 bytes of
   every 32 would be written as the status. ESP-IDF's own copy enables the write first, and so does Storage.
+- Before each of the ROM's calls, Storage sets the ROM's extra dummy cycles for SPI1's reads
+  (`g_rom_spiflash_dummy_len_plus[1]`, which pad a DIO read for the data's way through the GPIO matrix) for the clock SPI1
+  runs at then: 0 up to 26 MHz, 1 at 40, 2 at 80, as ESP-IDF's tables have them. ESP-IDF's bootloader sets 1 for its
+  40 MHz, but ChipSharp runs the APB at the crystal's 40 MHz, which halves SPI1's clock to 20 MHz, so a read would
+  have sampled the data one clock late on a real board. Espressif's QEMU does not model those cycles (it reads right
+  with 0, 1 or 3 of them), so this is checked only in that the reads still work there, from the ROM and behind the
+  bootloader.
 - The ROM functions Storage calls (`SPIEraseSector`, `SPIRead`, those two) and everything they call read only the
   ROM's flash data in SRAM2 (`g_rom_flashchip` at 0x3FFAE270, its dummy lengths at 0x3FFAE290), never the PRO CPU's
   ROM data at 0x3FFE0000-0x3FFE0440, which the heap now takes.
@@ -199,7 +207,8 @@ the area when you switch a board from one to the other.
 
 ## Settings and StorageBlocks
 
-`ChipSharp.Components` builds two things on the area.
+`ChipSharp.Components` builds two things on the area. Their cores (`SettingsCore`, `StorageBlocksCore`) work on the
+board's external flash the same way, through `ExternalFlashArea` ([External flash](external-flash.md)).
 
 **`Settings`** keeps values under numbers (keys) of the program's choice:
 

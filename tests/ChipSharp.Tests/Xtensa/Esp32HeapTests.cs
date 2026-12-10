@@ -125,7 +125,7 @@ public sealed class Esp32HeapTests(ITestOutputHelper output) : IDisposable
         var board = XtensaBuild.Board("esp32s3-devkitc");
         // and the PSRAM an R8 module has, which the heap takes only when it answers (OptionalPsramTests)
         Assert.Equal(["dram", "romstack", "sram2", "psram"], board.HeapRegions);
-        Assert.Equal((309UL << 10) + (32UL << 20), board.HeapSize);
+        Assert.Equal((309UL << 10) + (16UL << 20), board.HeapSize);
         // the ROM's stacks and start-up memory up to its data that its functions use (0x3fceee34 on); SRAM2's first half,
         // the data cache's second
         Assert.Equal(new MemoryRegion(0x3FCE_9700, 21 << 10), board.Memory["romstack"]);
@@ -141,7 +141,7 @@ public sealed class Esp32HeapTests(ITestOutputHelper output) : IDisposable
         Assert.Contains("stack (rw) : ORIGIN = 0x3fce5700, LENGTH = 0x4000", script);
         Assert.Contains("heap1 (rw) : ORIGIN = 0x3fce9700, LENGTH = 0x5400", script);
         Assert.Contains("heap2 (rw) : ORIGIN = 0x3fcf0000, LENGTH = 0x8000", script);
-        Assert.Contains("heap3 (rw) : ORIGIN = 0x3c000000, LENGTH = 0x2000000", script);
+        Assert.Contains("heap3 (rw) : ORIGIN = 0x3c000000, LENGTH = 0x1000000", script);
     }
 
     [XtensaTheory]
@@ -218,9 +218,9 @@ public sealed class Esp32HeapTests(ITestOutputHelper output) : IDisposable
         var s3 = Build("esp32s3-devkitc", FillOf("esp32s3-devkitc")).Memory;
         Assert.Equal((256UL << 10, 309UL << 10), (s3.Heap, s3.HeapInAll));
         Assert.Equal([new RegionUse("romstack", 21 << 10, 21 << 10), new RegionUse("sram2", 32 << 10, 32 << 10),
-            new RegionUse("psram", 32 << 20, 32 << 20) { Optional = true }], s3.MoreHeap);
+            new RegionUse("psram", 16 << 20, 16 << 20) { Optional = true }], s3.MoreHeap);
         Assert.EndsWith(" + heap 256 KB of 389.8 KB (stack 16 KB reserved), heap 256 KB in dram + 21 KB in romstack + " +
-            "32 KB in sram2: 309 KB in all, and up to 32768 KB in psram when it answers", s3.Text);
+            "32 KB in sram2: 309 KB in all, and up to 16384 KB in psram when it answers", s3.Text);
     }
 
     /// <summary>

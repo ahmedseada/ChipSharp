@@ -73,6 +73,10 @@ namespace ChipSharp.Toolchain.Clang;
 /// to the runtime (__chipsharp_heap1_start and _end, ...), and the build adds the header that tells the heap
 /// (<see cref="LinkerScript.HeapRegionsFlags"/>). Empty for a heap in one region, and for a target without a heap.
 /// </param>
+/// <param name="Flash">
+/// For a build whose program runs its code from the flash (<see cref="CodeInFlashRuntime.IsOn"/>: "link.flash" with "use"
+/// "always"), where the cache shows the flash: "link.flash.code" and "link.flash.constants"; null for every other build.
+/// </param>
 internal sealed record ChipSettings(
     string Triple,
     string? Cpu,
@@ -99,7 +103,8 @@ internal sealed record ChipSettings(
     TargetLlvm? Llvm = null,
     NamedRegion? RamCode = null,
     NamedRegion? Heap = null,
-    IReadOnlyList<NamedRegion>? MoreHeap = null)
+    IReadOnlyList<NamedRegion>? MoreHeap = null,
+    FlashWindows? Flash = null)
 {
     /// <summary>The heap's other regions (<see cref="MoreHeap"/>): none when it has one.</summary>
     public IReadOnlyList<NamedRegion> MoreHeapRegions => MoreHeap ?? [];
@@ -433,6 +438,29 @@ internal sealed record ChipSettings(
                 "('link.data') they are kept in.");
         }
 
+        // a program too big for the SRAM: its code and constants where the cache shows the flash (link.flash)
+        FlashWindows? flash = null;
+        if (CodeInFlashRuntime.IsOn(target))
+        {
+            var windows = (JsonObject)link["flash"]!;
+            NamedRegion Window(string key)
+            {
+                var name = OptionalText(windows[key], $"link.flash.{key}") ?? throw Error($"'link.flash.{key}' is missing.");
+                return target.Memory.TryGetValue(name, out var region)
+                    ? new NamedRegion(name, region)
+                    : throw Error($"'link.flash.{key}' is \"{name}\", but the target has no memory region of that name " +
+                        $"(it has: {string.Join(", ", target.Memory.Keys)}).");
+            }
+
+            var sharedPages = windows["sharedPages"] switch
+            {
+                null => false,
+                JsonValue v when v.TryGetValue(out bool b) => b,
+                _ => throw Error("'link.flash.sharedPages' must be true or false."),
+            };
+            flash = new FlashWindows(Window("code"), Window("constants"), sharedPages);
+        }
+
         return new ChipSettings(
             triple,
             string.IsNullOrWhiteSpace(target.Cpu) ? null : target.Cpu,
@@ -459,8 +487,22 @@ internal sealed record ChipSettings(
             llvm,
             ramCode,
             heapRegion,
-            moreHeap);
+            moreHeap,
+            flash);
     }
+}
+
+/// <summary>
+/// Where the cache shows the flash, for a program that runs its code from there ("link.flash"): <paramref name="Code"/>,
+/// the instruction bus' window (the ESP32's IROM from 0x400D0020; the others' from 0x42000020), and
+/// <paramref name="Constants"/>, the data bus' (the ESP32's DROM from 0x3F400020; the S3's and the C3's from 0x3C000020;
+/// on the C5 and the C6 the code's window itself). <paramref name="SharedPages"/>: one MMU entry maps a 64 KB page of both
+/// windows (the S3, C3, C5, C6), so the constants start in the first page after the code's.
+/// </summary>
+internal sealed record FlashWindows(NamedRegion Code, NamedRegion Constants, bool SharedPages)
+{
+    /// <summary>The MMU's page: 64 KB on every ESP32 chip (ESP-IDF's SPI_FLASH_MMU_PAGE_SIZE).</summary>
+    public const ulong Page = 0x10000;
 }
 
 /// <summary>

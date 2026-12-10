@@ -53,7 +53,7 @@ public sealed partial class PicoUsbConsoleTests : IDisposable
             Assert.Equal("uart0", board.Setting(UsbCdcConsole.ConsolePortSetting));
             Assert.False(Rp2040Runtime.ConsoleOnUsb(board));
             var files = runtime.Startup(board).Files.Select(f => f.FileName).ToList();
-            Assert.Equal(Rp2040Runtime.BitstreamFileName, files[^1]);
+            Assert.Equal(Rp2040Runtime.PulseCounterFileName, files[^1]);
             Assert.All(UsbFiles("rp2040"), file => Assert.DoesNotContain(file, files));
         }
 
@@ -62,7 +62,7 @@ public sealed partial class PicoUsbConsoleTests : IDisposable
             Assert.True(Rp2040Runtime.ConsoleOnUsb(board));
             var files = runtime.Startup(board).Files.Select(f => f.FileName).ToList();
             Assert.Equal(UsbFiles("rp2040"), files[^5..]);
-            Assert.Equal(files.Count - 5, files.IndexOf(Rp2040Runtime.BitstreamFileName) + 1);
+            Assert.Equal(files.Count - 5, files.IndexOf(Rp2040Runtime.PulseCounterFileName) + 1);
             Assert.Equal(("uf2-copy", "RPI-RP2"), (board.Flasher, board.Setting("uf2Drive")));
         }
 
@@ -226,6 +226,8 @@ public sealed partial class PicoUsbConsoleTests : IDisposable
             .. runtime.Startup(target).Files, .. runtime.InterruptEntry(target).Files, .. runtime.Atomics(target).Files,
             .. ConsolePortRuntime.Files, // a program that calls ConsolePort has the runtime's sign of it
             .. UartControlRuntime.Files, // one that calls Uart.Close or DetectBaud has their part
+            // one that uses Storage has the storage area's files (the contract's Storage functions are in them)
+            .. runtime is IStorageRuntime storage && HardwareContract.Has(target, "storage") ? storage.Storage(target).Files : [],
             new GeneratedFile("contract.c", program),
         ]);
         var elf = new ClangToolchain(new ClangToolchainOptions { OutputFolder = folder, ProgramName = "Contract", UseCache = false })

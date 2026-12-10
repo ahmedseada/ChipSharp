@@ -95,7 +95,9 @@ program to GPIO 0-9 and 14-23, and to GPIO 0-6 for `Adc`.
 | 18-23 | 18-23 | 19 and 20 are the board's SCL and SDA labels |
 
 Inputs have `Pull.Up` and `Pull.Down`, and every pin a program has gets pin events. I2C, SPI and PWM reach any of
-them through the GPIO matrix.
+them through the GPIO matrix. `chipsharp check` and `build` warn where a program uses a strapping pin (4, 5, 8, 9 and
+15: the board file's `"pinWarnings"`), and say what to mind, but not for the uses the board means: the RGB LED's data
+(8) and the status LED (15) driven, BOOT (9) read. `--quiet-warnings` leaves the warnings out.
 
 ## The console
 
@@ -181,7 +183,7 @@ What the ESP32-C6 does not do, and what has not been tried on a board. A limit a
 | Wokwi | No SuperMini part. The examples' circuits on `board-esp32-c6-devkitc-1` have not been tried |
 | The clock | 40 MHz only: 160 MHz is refused until ESP-IDF's `pmu_init` is done and tried |
 | The heap | 331 KB. A program that makes no object gets none |
-| The flash | The program runs from SRAM: up to 508.5 KB with the stack, less the heap when there is one; what it loads stays below `0x4087c610`, or the build fails. Behind ESP-IDF's bootloader, the program must load below `0x4086b910`, or the build fails |
+| The flash | The program runs from SRAM: up to 508.5 KB with the stack, less the heap when there is one; what it loads stays below `0x4087c610`, or the build fails. Behind ESP-IDF's bootloader, the program must load below `0x4086b910`, or the build fails. A program too big for the SRAM runs its own code from the flash instead and keeps its constants there (one 16 MB window from `0x42000020`, read through the cache; the runtime stays in the SRAM: [Memory](../language/memory.md)). Checked in QEMU from the ROM-direct image (a test board in DOUT mode: QEMU gives the ROM's reads in the C6's DIO mode one byte late); behind ESP-IDF's bootloader by the image's rules only |
 | Pins | GPIO 12 and 13 (USB) are refused. The package has no 10, 11 or 24-30 |
 | The RGB LED | The WS2812 on GPIO 8 reads a program's pin writes as colors. ChipSharp has no driver for it |
 | Wi-Fi, Bluetooth, 802.15.4 | Not supported |

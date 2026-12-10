@@ -31,6 +31,11 @@ internal sealed partial record Unsupported
         "They wait for the flash or the EEPROM, often with interrupts held off: set a static volatile field in the " +
         "handler and use Storage in Main.");
 
+    public static readonly Unsupported ExternalFlashInHandler = Rule(
+        "an interrupt handler cannot use the external flash (ExternalFlash's members)",
+        "They wait for the flash, and the first one brings it up: set a static volatile field in the handler and use " +
+        "ExternalFlash in Main.");
+
     /// <summary>True for a rule of interrupt handlers: <see cref="Heading"/> is <see cref="What"/> itself.</summary>
     public bool IsRule { get; private init; }
 

@@ -109,6 +109,7 @@ internal static class HardwareBuses
                     yield return Unsupported.BusArgument(
                         $"{PinNames.Of(target, pin)} is not {(role == "TX" ? "a" : "an")} {role} pin of {bus.Name} bus " +
                         $"{Text(index)} ({open}'s {name}) {where}",
+                        PinNames.Why(target, pin) +
                         $"Its {role} {(allowed.Count == 1 ? "pin is" : "pins are")} {PinNames.List(target, allowed, "and")}" +
                         $"{(optional ? " (-1 for none)" : "")}.");
                 }

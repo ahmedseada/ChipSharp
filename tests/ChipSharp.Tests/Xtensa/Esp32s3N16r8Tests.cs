@@ -109,11 +109,15 @@ public sealed partial class Esp32s3N16r8Tests(ITestOutputHelper output) : IDispo
         Assert.Equal("48", board.Pins["RGB_LED"]);
 
         // the DevKitC-1's pins (GPIO 26-37 the flash's and the PSRAM's, 19-20 USB, 43-44 UART0: none a program's), buses,
-        // capabilities but the heap, and esptool's settings
-        foreach (var key in new[] { "pinFunctions", "i2c", "spi", "esptool" })
+        // capabilities but the heap, and esptool's settings; but its own USB-C ports, "USB" and "COM", for flash's messages
+        foreach (var key in new[] { "pinFunctions", "i2c", "spi" })
         {
             Assert.Equal(devkitc.Settings[key]!.ToJsonString(), board.Settings[key]!.ToJsonString());
         }
+
+        Assert.All(new[] { "esptool.chip", "esptool.offset", "esptool.baud" }, key => Assert.Equal(devkitc.Setting(key), board.Setting(key)));
+        Assert.Equal(("USB-C", "USB", "COM"), (board.Setting("esptool.connector"), board.Settings["esptool"]!["ports"]![0]!["label"]!
+            .GetValue<string>(), board.Settings["esptool"]!["ports"]![1]!["label"]!.GetValue<string>()));
 
         Assert.Equal(devkitc.Capabilities.Where(c => c.Key != "heap").ToHashSet(), board.Capabilities.Where(c => c.Key != "heap").ToHashSet());
 
@@ -129,18 +133,21 @@ public sealed partial class Esp32s3N16r8Tests(ITestOutputHelper output) : IDispo
         var board = XtensaBuild.Board(Target);
         var devkitc = XtensaBuild.Board(DevKitC);
 
-        // the DevKitC's "psram" (the whole 32 MB window, which its heap takes only when an R8 module's PSRAM answers:
-        // OptionalPsramTests) made the module's 8 MB
+        // the DevKitC's "psram" (16 MB, MMU entries 0-255, which its heap takes only when an R8 or R16 module's PSRAM
+        // answers: OptionalPsramTests) made the module's 8 MB, and the flash's windows of a program too big for SRAM1 after
+        // the PSRAM's 128 pages of the MMU (link.flash), not after the DevKitC's 256
         Assert.Equal(new MemoryRegion(0x3C00_0000, 0x80_0000), board.Memory["psram"]);
-        Assert.Equal(new MemoryRegion(0x3C00_0000, 0x200_0000), devkitc.Memory["psram"]);
-        Assert.Equal(devkitc.Memory.Where(region => region.Key != "psram").ToHashSet(),
-            board.Memory.Where(region => region.Key != "psram").ToHashSet());
+        Assert.Equal(new MemoryRegion(0x3C00_0000, 0x100_0000), devkitc.Memory["psram"]);
+        Assert.Equal(devkitc.Memory.Where(region => region.Key is not ("psram" or "irom" or "drom"))
+            .Append(new("psram", new MemoryRegion(0x3C00_0000, 0x80_0000)))
+            .Append(new("irom", new MemoryRegion(0x4280_0020, 0x17F_FFE0)))
+            .Append(new("drom", new MemoryRegion(0x3C80_0020, 0x17F_FFE0))).ToHashSet(), board.Memory.ToHashSet());
         // the board's "link.heap" takes the place of the DevKitC's list (SRAM1's 256 KB, the ROM's boot stacks and half of
         // SRAM2: 309 KB, then the PSRAM if found): the heap is the PSRAM alone, which the board must have
         Assert.Equal("psram", board.Setting("link.heap"));
         Assert.Equal(["psram"], board.HeapRegions);
         Assert.Equal(["dram", "romstack", "sram2", "psram"], devkitc.HeapRegions);
-        Assert.Equal((8UL << 20, (309UL << 10) + (32UL << 20)), (board.HeapSize, devkitc.HeapSize));
+        Assert.Equal((8UL << 20, (309UL << 10) + (16UL << 20)), (board.HeapSize, devkitc.HeapSize));
         Assert.True(Esp32s3Runtime.HeapInPsram(board));
         Assert.False(Esp32s3Runtime.HeapInPsram(devkitc));
         Assert.Null(Esp32s3Runtime.OptionalPsram(board));
@@ -192,14 +199,16 @@ public sealed partial class Esp32s3N16r8Tests(ITestOutputHelper output) : IDispo
             Pin.Output(43);
             """));
         output.WriteLine(problems);
-        Assert.Contains($"pin 26 (PSRAM CS) cannot be a pin a program uses on the target '{Target}'", problems);
-        Assert.Contains("pin 30 (flash CLK) cannot be a pin a program uses", problems);
-        Assert.Contains("pin 33 (PSRAM IO4) cannot be a pin a program uses", problems);
-        Assert.Contains("pin 35 (PSRAM IO6) cannot be a pin a program uses", problems);
-        Assert.Contains("pin 37 (PSRAM DQS) cannot be a pin a program uses", problems);
-        Assert.Contains("pin 19 (USB D-) cannot be a pin a program uses", problems);
-        Assert.Contains("pin 43 (UART0 TX) cannot be a pin a program uses", problems);
-        Assert.Contains("A pin a program uses can be pins 0 to 18, 21, 38 to 42 or 45 to 48.", problems);
+        // the board's "pinUses" give each refusal its reason
+        Assert.Contains($"GPIO 26 cannot be a pin a program uses on the target '{Target}'. GPIO 26 is the octal PSRAM's CS. " +
+            "A pin a program uses can be GPIO 0 to 18, 21, 38 to 42 or 45 to 48.", problems);
+        Assert.Contains("GPIO 30 is the module's SPI flash (its CLK).", problems);
+        Assert.Contains("GPIO 33 is the octal PSRAM's IO4.", problems);
+        Assert.Contains("GPIO 35 is the octal PSRAM's IO6.", problems);
+        Assert.Contains("GPIO 37 is the octal PSRAM's DQS.", problems);
+        Assert.Contains("GPIO 19 is the USB D- of the port marked USB (the chip's USB Serial/JTAG).", problems);
+        Assert.Contains("GPIO 43 is UART0's TX, to the CH343P on the port marked COM: the console's.", problems);
+        Assert.Equal(7, problems.Split('\n').Length);
     }
 
     [Fact]

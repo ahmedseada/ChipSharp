@@ -8,5 +8,37 @@
   // The board's Wi-Fi radio, Infineon's CYW43439 (802.11n, 2.4 GHz) beside the RP2040, on its own SPI (GPIO 23, 24, 25
   // and 29), which ChipSharp does not drive yet: the capability "wifi" stays the RP2040's false, and chipsharp check
   // refuses ChipSharp.Hardware.Wifi saying so. Planned: through the CYW43 driver of the Pico SDK.
-  "wifi": { "radio": "the board's CYW43439, 802.11n at 2.4 GHz" }
+  "wifi": { "radio": "the board's CYW43439, 802.11n at 2.4 GHz" },
+  // The radio's four pins (Raspberry Pi's Pico W datasheet, "Pinout": GPIO23 WL_ON, GPIO24 WL_D, GPIO25 WL_CS, GPIO29
+  // WL_CLK and the ADC's VSYS/3 input; on the Pico they are the SMPS's power-save pin, VBUS sense, the LED and VSYS/3):
+  // a program that drove them would fight the CYW43 or switch it on, and GPIO29's ADC reads VSYS only with GPIO25 high
+  // and the radio idle, which needs the radio's driver. So chipsharp check holds a program's constant pins to the others,
+  // GPIO 0-22 and 26-28, for every function (the RP2040's lists less these four), saying what the pin is (pinUses)
+  "pinFunctions": {
+    "pin": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 26, 27, 28],
+    "pinEvent": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 26, 27, 28],
+    "uart0.tx": [0, 12, 16, 28], "uart0.rx": [1, 13, 17],
+    "uart1.tx": [4, 8, 20], "uart1.rx": [5, 9, 21],
+    "adc": [26, 27, 28],
+    "pwm": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 26, 27, 28],
+    "pulseCounter": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 26, 27, 28]
+  },
+  "i2c": {
+    "buses": [
+      { "sda": [0, 4, 8, 12, 16, 20, 28], "scl": [1, 5, 9, 13, 17, 21] },
+      { "sda": [2, 6, 10, 14, 18, 22, 26], "scl": [3, 7, 11, 15, 19, 27] }
+    ]
+  },
+  "spi": {
+    "buses": [
+      { "sck": [2, 6, 18, 22], "tx": [3, 7, 19], "rx": [0, 4, 16, 20] },
+      { "sck": [10, 14, 26], "tx": [11, 15, 27], "rx": [8, 12, 28] }
+    ]
+  },
+  "pinUses": {
+    "23": "the CYW43 radio's power switch (WL_ON)",
+    "24": "the CYW43 radio's SPI data and interrupt line (WL_D)",
+    "25": "the CYW43 radio's SPI chip select (WL_CS), not an LED: the Pico W's LED is on the radio",
+    "29": "the CYW43 radio's SPI clock (WL_CLK); its VSYS/3 input reads only while the radio is idle"
+  }
 }

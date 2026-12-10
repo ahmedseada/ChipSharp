@@ -104,7 +104,9 @@ program to GPIO 0-10, 20 and 21, and to GPIO 0-4 for `Adc`.
 | 20, 21 | RX, TX | UART0 |
 
 Inputs have `Pull.Up` and `Pull.Down`, and every pin a program has gets pin events. I2C, SPI and PWM reach any of
-them through the GPIO matrix.
+them through the GPIO matrix. `chipsharp check` and `build` warn where a program uses a strapping pin (2, 8 and 9: the
+board file's `"pinWarnings"`), and say what to mind, but not for the uses the board means: the LED (8) driven, BOOT (9)
+read, 8 and 9 as I2C's SDA and SCL, and 2 as an input. `--quiet-warnings` leaves the warnings out.
 
 ## The console
 
@@ -209,7 +211,7 @@ What the ESP32-C3 does not do, and what has not been tried on a board. A limit a
 | Wokwi | No SuperMini part. The examples' circuits on `board-esp32-c3-devkitm-1` have not been tried |
 | The clock | 40 MHz only: the PLL's 80 and 160 MHz are refused until ESP-IDF's switch to them is done and tried |
 | The heap | 266 KB. A program that makes no object gets none |
-| SRAM | The program runs from SRAM1: up to 379.8 KB with the stack, less the heap when there is one; what it loads (code, constants, the starting values of its variables) stays below `0x3fcdc710`, or the build fails. Behind ESP-IDF's bootloader, the program must load below `0x403ce710` (`0x3fcce710` on the data bus), or the build fails |
+| SRAM | The program runs from SRAM1: up to 379.8 KB with the stack, less the heap when there is one; what it loads (code, constants, the starting values of its variables) stays below `0x3fcdc710`, or the build fails. Behind ESP-IDF's bootloader, the program must load below `0x403ce710` (`0x3fcce710` on the data bus), or the build fails. A program too big for the SRAM runs its own code from the flash and keeps its constants there (code from `0x42000020` on the instruction bus, constants from the 64 KB page after the code's on the data bus, 8 MB of windows, read through the cache; the runtime stays in SRAM1: [Memory](../language/memory.md)). Checked in QEMU from the ROM-direct image; behind ESP-IDF's bootloader by the image's rules only |
 | Pins | GPIO 18 and 19 (USB) and 11-17 (the flash's, not on the board) are refused |
 | ADC2 | GPIO 5's channel is not read: ESP-IDF refuses ADC2 on the C3 |
 | The ADC's calibration | Not done: a reading's scale may be some percent off the nominal |

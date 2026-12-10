@@ -121,3 +121,15 @@ public interface IOptionalHeapRuntime
     /// <summary>The place in <paramref name="target"/>'s "link.heap" (1 or more) of the region it may not have; null for none.</summary>
     int? OptionalHeapRegion(TargetDescription target);
 }
+
+/// <summary>
+/// A chip runtime that has ChipSharp.Hardware.ExternalFlash (its target's <c>"externalFlash"</c>): the files a program
+/// that calls ExternalFlash adds to the runtime's (<see cref="IArchRuntime.Startup"/>), which define chipsharp_hardware.h's
+/// ChipSharp_Runtime_ExternalFlash... functions. Only such a program has them (<see cref="ExternalFlashRuntime.UsedBy"/>),
+/// so a program without ExternalFlash is built from the same files as before.
+/// </summary>
+public interface IExternalFlashRuntime
+{
+    /// <summary>The external flash's files, for <paramref name="target"/>.</summary>
+    RuntimeSources ExternalFlash(TargetDescription target);
+}

@@ -78,10 +78,11 @@
   and warns when a program grew into the area of the build before. `chipsharp check` refuses it on a target without
   it and in an interrupt handler. Every program that does not use it is built as before, byte for byte. The chips: the
   RP2040 and RP2350 (the boot ROM's flash functions), the ESP32, S3, C3, C5 and C6 (the ROM's; the cache stopped around
-  each call where the heap is in PSRAM), the nRF52840 (NVMC), the STM32F103, F411 and H743 (their flash interfaces), the
-  CH32V003, and the data EEPROM of the Uno, Nano, Pro Micro, ATtiny85 and STM8S103. Checked in each chip's simulator
-  (rp2040js, rp2350js, chipsim, Espressif's QEMU, avr8js, Renode); not yet tried on a real board
-  (docs/hardware/storage.md).
+  each call where the heap is in PSRAM; on the ESP32 the ROM's extra dummy cycles for SPI1's clock, which ESP-IDF's
+  bootloader leaves set for twice the clock ChipSharp runs SPI1 at), the nRF52840 (NVMC), the STM32F103, F411 and
+  H743 (their flash interfaces), the CH32V003, and the data EEPROM of the Uno, Nano, Pro Micro, ATtiny85 and
+  STM8S103. Checked in each chip's simulator (rp2040js, rp2350js, chipsim, Espressif's QEMU, avr8js, Renode); not
+  yet tried on a real board (docs/hardware/storage.md).
 - `Storage` on the ESP8266 (`d1-mini`): the flash after the program's code to the end of the 4 MB, so the 3 MB above
   the cache's first megabyte too (about 4020 KB for a small program). The runtime calls the ROM's `SPIRead`, `SPIWrite`
   and `SPIEraseSector` (their addresses checked in the ROM's code) from IRAM, with the cache off and the interrupts held
@@ -100,6 +101,68 @@
 
 **Chips and boards**
 
+- Code in the flash on the ESP chips: a program too big for the SRAM (the ESP32's IRAM and DRAM, the S3's, C3's, C5's
+  and C6's SRAM, which their ROMs load the whole program into) runs its own code from the flash and reads its constants
+  from there, through the cache (docs/language/memory.md, "Code in the flash on the ESP chips"):
+  - The build links every program as before first; only one that does not fit is built again with its code and
+    constants in the flash. Every program that fits builds to the same bytes as before (all 44 ESP examples: their
+    .elf, app and ROM-direct image).
+  - What goes to the flash: every function ChipSharp compiles from C# (the program, the library, the components) and its
+    constants. The runtime stays in SRAM: the start-up, the interrupt entry and handlers, the heap, Storage, the PSRAM's
+    bring-up, the delays and timing loops.
+  - How much: the ESP32 up to 3.2 MB of code (IROM) and 4 MB of constants (DROM); the S3 16 MB of windows on the DevKitC
+    (after its optional PSRAM's 256 MMU pages) and 24 MB on the N16R8 (after its PSRAM's 128), the C3 8 MB, the C5 32 MB, the C6 16 MB; all within the board's flash. Before: the
+    ESP32 128 KB of code and 48 KB of constants and variables, the S3 about 118 KB for all three, the C3 98 KB, the C5
+    129 KB, the C6 161 KB.
+  - The images: the app carries the code and constants as segments ESP-IDF's bootloader maps; the ROM-direct image has
+    them after its RAM segments as esptool's `elf2image --ram-only-header` writes them (checked against esptool: the
+    same bytes but for the SHA-256 of the RAM part, which ours appends so that the C6's ROM, which checks it, finds
+    it), and the start-up maps them itself as ESP-IDF's bootloader does. `chipsharp build` reports `code in flash ...
+    constants in flash ...`.
+  - While Storage erases or writes the flash, the cache is off and the interrupts wait (an [Interrupt] method is in the
+    flash too). Storage's area starts after the image's code and constants.
+  - A board file asks for it whatever the size with `"link": { "flash": { "use": "always" } }`.
+  - Checked in Espressif's QEMU: a program of about 170 KB of code and 64 KB of constants on the ESP32, the S3, the C3
+    and the C6, booted by the ROM (and behind two ESP-IDF bootloaders on the ESP32 and the S3); timer events, a read
+    line and Storage with the code in the flash, on the S3 N16R8 and the ESP32-CAM with their heaps in the PSRAM too.
+    The C5 by its images only (QEMU has no C5). Not yet tried on a real board.
+- `"pinUses"` (new board-file key): what a pin is on the board, an object of texts by pin number (`"26": "the
+  camera's SIOD"`). When `chipsharp check` refuses the pin (by `"pinFunctions"` or a bus's pins), it gives the text as
+  the reason: `GPIO 26 cannot be a pin a program uses on the target 'esp32-cam'. GPIO 26 is the camera's SIOD. A pin a
+  program uses can be GPIO 0 to 4, 12 to 15 or 33.` `"pinNames"` stays the labels the board prints (the Uno's `D13`).
+  The ESP32-CAM's and the ESP32-S3 N16R8's pin roles moved from `"pinNames"` to `"pinUses"`, so their messages say
+  `GPIO 26`, not `pin 26 (camera SIOD)`. A board that inherits the file keeps its uses and takes one back with `null`.
+  A function with no pin at all on the board now says `No pin of the target can be a DAC output.` (was `It has none.`).
+  No image changes (docs/targets/index.md, "A board's pins").
+- `chipsharp flash` names each ESP board's own ports and buttons (new board-file keys in `"esptool"`: `"ports"`,
+  `"buttons"`, `"board"`, `"connector"`). The port it takes is one of the board's kinds (the C5 Mini's, C3's and C6's
+  SuperMinis' chip USB only; the ESP32-CAM's MB's CH340; the N16R8's USB, then COM), what to plug in names its ports
+  (`Plug the ESP32-S3 N16R8 board in by USB: either USB-C port works, the one marked "USB" (...) or the one marked
+  "COM" (...)`), and when esptool cannot connect it names its buttons: `hold the IO0 button, press and release RST,
+  then release IO0` on the ESP32-CAM (was BOOT and EN), BOOT and RST on the SuperMinis, the C5 Mini and the N16R8,
+  BOOT and EN on the ESP32 boards, and on the D1 Mini, which has no boot button, `wire GPIO 0 (D3) to GND, press and
+  release RST, then take the wire off`. A file that names none keeps its chip's devkit's. `chipsharp run` finds the
+  console's port by the board's ports too. No image changes (docs/targets/index.md, "Flashing an ESP board").
+- `"pinWarnings"` (new board-file key): the pins a program may use, but with a caveat, an object of texts by pin
+  number as `"pinUses"` is. Where a program gives such a pin to `ChipSharp.Hardware` as a constant, `chipsharp check`
+  and `chipsharp build` print a warning on standard error, one line a pin with its places, after the notes: `warning:
+  GPIO 2 has a caveat on the target 'esp32-devkitc': 1 place in ... GPIO 2 is a strapping pin: held high at reset, it
+  keeps the ROM from its download mode, so esptool cannot flash the board.` A warning does not fail. `--quiet-warnings`
+  (new, for `build` and `check`) leaves them out; a board file that inherits the board drops one with `null`. A pin
+  used as the board means it gets none: an entry may be `{ "text": ..., "except": ["input"] }`, the uses that are the
+  board's own (the LED driven, the BOOT button read, the board's SDA and SCL labels as I2C); any other use is warned
+  of (`Pwm.Output(9, ...)` on BOOT). The boards with warnings: `esp32-devkitc` (the strapping pins 0, 2, 5, 12 and 15),
+  `esp32-cam` (its strapping pins and the microSD slot's 2, 4 and 12-15), `esp32c3-supermini` (2, 8 and 9: the LED and
+  BOOT) and `esp32c6-supermini` (4, 5, 8, 9 and 15); their shipped examples build without a warning. No image changes
+  (docs/targets/index.md, "A board's pins").
+- `esp32s3-devkitc`: the docs and the board file say where the RGB LED (a WS2812) is on each board: GPIO 38 on a
+  DevKitC-1 v1.1 (its `RGB_LED`), 48 on a v1.0 and on the USB-C N16R8 clones (`esp32s3-n16r8`'s `RGB_LED`). Both pins
+  are a program's on either board. No behaviour change (docs/targets/esp32s3.md, "Pins").
+- `pico-w`: `chipsharp check` refuses GPIO 23, 24, 25 and 29, the CYW43439 radio's power switch and SPI, for every
+  function: `Pin`, `Watch`, `Adc`, `Pwm`, `PulseCounter`, the serial ports and the I2C and SPI buses. Each refusal
+  says what the pin is (`GPIO 25 is the CYW43 radio's SPI chip select (WL_CS), not an LED: the Pico W's LED is on the
+  radio.`). A program has GPIO 0-22 and 26-28; the analog inputs are 26-28. The Pico keeps all of GPIO 0-29. No image
+  changes (docs/targets/pico.md, "The RP2040's pins").
 - Bigger heaps: the heap takes RAM that nothing used (docs/language/memory.md):
   - `esp32-devkitc`: 256 KB (was 128 KB). The ESP32's DRAM is now SRAM2 from 0x3FFB0000 and all of SRAM1 (320 KB),
     the stack at the top of SRAM1; what the image loads stays clear of the ROM's data and stack while it boots.
@@ -120,10 +183,11 @@
   chip's PSRAM window that `"link.heap"` lists after the first is optional. A program that makes objects brings it up
   when its heap starts; found, it becomes the heap's first region (its marks in it), as much of it as the PSRAM has;
   not found, the program runs on the SRAM, without an error. A PSRAM listed first (`esp32-cam`, `esp32s3-n16r8`) is
-  still required. `chipsharp build` reports it: `309 KB in all, and up to 32768 KB in psram when it answers`.
-  - `esp32s3-devkitc`: the octal PSRAM of an N8R8, N16R8 or N32R8 module, up to the data cache's whole 32 MB window
-    (its size from its MR2 register). An N8 has none; an N8R2's quad PSRAM does not answer the octal commands and is
-    not used.
+  still required. `chipsharp build` reports it: `309 KB in all, and up to 16384 KB in psram when it answers`.
+  - `esp32s3-devkitc`: the octal PSRAM of an N8R8, N16R8, N32R8 (8 MB) or N32R16V (16 MB) module, its size from its
+    MR2 register, up to the first 16 MB of the data cache's window (the MMU's entries 0-255). A program whose code runs
+    from the flash maps it from entry 256 on that board (16 MB of windows). An N8 has none; an N8R2's quad PSRAM does
+    not answer the octal commands and is not used.
   - `esp32-devkitc`: a WROVER's quad PSRAM (GPIO16 and 17), up to the cache's 4 MB window, on an ESP32 of revision 3
     alone (the WROVER-E's ESP32-D0WD-V3): older revisions need code built with the PSRAM cache bug's fix, which would
     change every image of the board. When nothing answers, the pins and SPI controllers the probe used are put back.
@@ -139,8 +203,8 @@
 - `esp32-cam` (new): the AI-Thinker ESP32-CAM on its ESP32-CAM-MB USB board, the ESP32 of `esp32-devkitc`. Its board
   file has the MB's CH340 for `chipsharp setup` and `flash`, the red LED (GPIO 33, lit when low) and the flash LED
   (GPIO 4). `chipsharp check` leaves a program the headers' GPIO 0-4 and 12-15 and the red LED's 33; it refuses the
-  flash's 6-11, the PSRAM's 16 and 17 and the camera's pins, and its messages name each pin's use (`pin 16 (PSRAM
-  CS)`). No camera or microSD driver yet. One example, `esp32cam-blink`, checked in chipsim and in Espressif's QEMU.
+  flash's 6-11, the PSRAM's 16 and 17 and the camera's pins, and its messages give each pin's use as the reason
+  (`GPIO 16 is the PSRAM's CS`). No camera or microSD driver yet. One example, `esp32cam-blink`, checked in chipsim and in Espressif's QEMU.
   Not yet tried on a real board (docs/targets/esp32-cam.md).
 - `esp32-cam`: the heap is the board's 4 MB of PSRAM, not 128 KB of DRAM. A program that makes objects brings the
   PSRAM up before its first one (CS on GPIO16, CLK on GPIO17, 40 MHz, quad) and the PRO CPU's cache maps it at
@@ -164,11 +228,24 @@
   objects never touches it. When the PSRAM does not answer, is smaller than the heap or does not keep what is written,
   the program stops with a fatal error that says so. No new key: the board file sets `memory.psram`, `link.heap` and
   `capabilities.heap`, as the ESP32-CAM does, and `chipsharp build` reports `heap 8192 KB in psram`. `chipsharp setup`
-  names the COM port's CH343P; the RGB LED is on GPIO 48; `chipsharp check` names the flash's and the PSRAM's pins
-  (`pin 26 (PSRAM CS)`). Checked in Espressif's QEMU with 8 MB of octal PSRAM: 2 MB of arrays kept and 8 MB of
+  names the COM port's CH343P; the RGB LED is on GPIO 48; `chipsharp check` says what the flash's and the PSRAM's
+  pins are when it refuses them (`GPIO 26 is the octal PSRAM's CS`). Checked in Espressif's QEMU with 8 MB of octal PSRAM: 2 MB of arrays kept and 8 MB of
   garbage collected, booted by the ROM from 16 MB of flash and behind two ESP-IDF bootloaders, and the fatal errors
   without PSRAM and with 4 MB. `esp32s3-devkitc` and every other board build to the same bytes as before. Not yet
   tried on a real board (docs/targets/esp32-esp32s3.md, "The ESP32-S3 N16R8").
+- `pico-plus2` (new): the Pimoroni Pico Plus 2, an RP2350B with 16 MB of flash and 8 MB of PSRAM (an APS6404L) on the
+  QMI's chip select 1 (GPIO 47), from Pimoroni's schematic and pico-sdk's board header. Its heap is the PSRAM and 480 KB
+  of SRAM, 8672 KB in all; the static fields and the stack keep the last 40 KB of SRAM. A program that makes objects
+  brings the PSRAM up before its first one (`rp2350_psram.c`, from RAM: the PSRAM reset, its ID, QPI; window 1 at
+  0x11000000, cached, reading 0xEB and writing 0x38 on four lines at 75 MHz, CS1 low at most 7.25 us and high at least
+  20 ns; writes allowed); a program without objects never touches it. When the PSRAM does not answer, is smaller than
+  the heap or does not keep what is written, the program stops with a fatal error that says so. `Storage` cleans the
+  XIP cache and keeps window 1 around each flash write on this board. No new key: the board file sets `memory.psram`,
+  `link.heap` and `capabilities.heap`, as the ESP32-CAM does. The runtime's pins stay GPIO 0-29: `chipsharp check`
+  refuses the B's GPIO 30-47 (`pin 47 (PSRAM CS)`) and the analog inputs, which are GPIO 40-47 on the B. Checked in
+  rp2350js with a PSRAM model that answers only a right bring-up (`run.mjs --psram`, `--no-psram`): 1 MB of arrays kept
+  and 8 MB of garbage collected, Storage from and into arrays in the PSRAM, the fatal error without one. The RP2350-Zero's
+  and the Pico's programs build to the same bytes as before. Not yet tried on a real board (docs/targets/pico-plus2.md).
 
 **ChipSharp.Hardware**
 
@@ -205,6 +282,25 @@
   The readings without it stay at 128 a second, and a program that uses only them is built byte for byte as before
   (the struct stays 4 bytes). Checked on .NET and on the simulated Pico; not yet tried on a real board
   (docs/components/i2c-sensors.md).
+
+**ChipSharp.Hardware**
+
+- `ExternalFlash` (new): the board's own flash chip, which the chip maps into memory: on the WeAct MiniSTM32H743
+  (`weact-h743`) the 8 MB W25Q64 on the STM32H743's QUADSPI, at 0x90000000. `Size` (from the flash's ID; 0 when none
+  answers), `EraseSize` (4096), `WriteSize` (1), `Address`, `Read`, `Write`, `Erase`, with `Storage`'s rules. Between
+  calls the flash reads at `Address` like memory, `Registers.Read` too; writes and erases run in indirect mode with
+  interrupts on, and the mapped mode comes back after each. The first call brings the flash up (its pins, ST's
+  sequence for erratum ES0392 2.7.4, the flash out of QPI and continuous read mode, its ID, QE set for quad reads),
+  and every call stops the program when a pin of the flash was put to another use (I2C bus 0's SCL is PB6). Code can
+  run from the window, but ChipSharp puts none there. `chipsharp check` refuses it on every other target and in an
+  interrupt handler. A board says it has one with `"externalFlash": true`. Native code only. Every program that does
+  not use it is built as before, byte for byte. Checked in Renode's STM32H743 with a W25Q64 model behind its QUADSPI;
+  not yet tried on a real board (docs/hardware/external-flash.md; the example `h743-external-flash`).
+
+**ChipSharp.Components**
+
+- `ExternalFlashArea` (new): `ExternalFlash` as an `IStorageArea`, so `StorageBlocksCore` puts a FAT volume there and
+  `SettingsCore` keeps values at its end. Checked in Renode (a FAT12 volume, a file and a setting in the W25Q64).
 
 ## 0.2.0 (2026-12-06)
 

@@ -109,6 +109,7 @@ tried on a real board · 🖥️ simulator only, no board planned · 🏠 the PC
     - [RP2350](docs/targets/rp2350.md), its Arm cores: Cortex-M33 at 150 MHz, a 480 KB heap
       - 🧪 `rp2350-zero` Waveshare RP2350-Zero: its only LED is a WS2812, lit through PIO
       - 🧪 `rp2350-zero-usb` Waveshare RP2350-Zero, its console on its own USB-C port
+      - 🧪 `pico-plus2` Pimoroni Pico Plus 2 (RP2350B): 16 MB of flash, its 8 MB of PSRAM as the heap
   - **AVR**, through the clang and ld.lld inside Zig; no heap
     - [ATmega328P](docs/targets/uno.md): 16 MHz, 32 KB of flash, 2 KB of RAM
       - ✅ `uno` Arduino Uno: all seven of its examples ran on a real Uno
