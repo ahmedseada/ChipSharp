@@ -6,7 +6,8 @@
 // counts of 62.5 ns, 50 Hz 20000 counts of 1 us). Each channel is PWM mode 1, high from the period's start while the count
 // is below its CCR: the pulse, in counts (a microsecond is 16 counts at p = 0, a count at p = 4); CCR and ARR are
 // preloaded, so a new pulse takes effect at the next period. A second pin at another frequency is a mistake while the
-// first runs; once nothing uses TIM2, it stops and is free again.
+// first runs; once nothing uses TIM2, it stops and is free again. When the program fails, chipsharp_outputs_off (only in
+// the build of a program that uses Pwm) takes every PWM pin low, its port's output, and stops TIM2.
 
 #include "chipsharp_hardware.h"
 #include "stm8s103f3_runtime.h"
@@ -172,3 +173,35 @@ void ChipSharp_Runtime_PwmStop(chipsharp_i32 pin)
 
     chipsharp_interrupts_back(cc);
 }
+
+#if __has_include("chipsharp_outputs_off.h")
+// The program has failed (stm8_halt.c's failure stop calls this, with interrupts off, in the build of a program that
+// uses Pwm: only it has chipsharp_outputs_off.h; the halt after it would stop TIM2's clock with each output at the level
+// it had). Each PWM pin is driven low by its port from now on: ODR's bit cleared first (the pin is a push-pull output
+// already, unseen while TIM2 drives it), then the channel's output off (CCxE), which gives the pin to ODR at once,
+// mid-pulse too; then TIM2 stopped. A second call finds nothing left on.
+void chipsharp_outputs_off(void)
+{
+    static const u8 pins[] = {STM8S103F3_TIM2_CH1_PIN, STM8S103F3_TIM2_CH2_PIN, STM8S103F3_TIM2_CH3_PIN};
+    if (in_use == 0)
+    {
+        return;
+    }
+
+    for (u8 channel = 0; channel < 3u; channel++)
+    {
+        if ((in_use & (1u << channel)) != 0)
+        {
+            u8 mask;
+            volatile u8 *port = chipsharp_pin_port(pins[channel], &mask);
+            port[PORT_ODR] &= (u8)~mask;
+            enable(channel, 0);
+            *mode_register(channel) = 0;
+        }
+    }
+
+    TIM2_CR1 = 0;
+    frequency = 0;
+    in_use = 0;
+}
+#endif

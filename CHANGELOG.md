@@ -97,6 +97,29 @@
   outside the DAC's. Native code only (no interpreter). Checked in chipsim's ESP32, which models the DACs now, and in
   Renode's STM32H743 with a model of DAC1 in ChipSharp's overlay; Espressif's QEMU has no DAC. Not yet tried on a real
   board (docs/hardware/dac.md). A program that does not use `Dac` is byte for byte as it was.
+- `Pwm` and `Dac` at a fatal stop: when a program fails for good (an exception nothing catches, a hardware failure
+  message, a stack overflow, a CPU fault the runtime traps, an interrupt nothing handles), the runtime turns its
+  interrupts off, takes every PWM output low (the pin its port's output, driven low, the timer stopped) and every DAC
+  output to 0 V and off (as `Dac.Stop`), then stops. A program that ends, and an exception a `catch` takes, leave them as
+  before; so does the interpreter. On every chip with PWM but the PFS154, whose failure stop is a reset already. Only a
+  program that calls `Pwm.Output` or `Dac.Output` has the code: every other program is byte for byte as it was. Checked
+  in the simulators (rp2040js, rp2350js, avr8js, chipsim, Renode); not yet tried on a real board (docs/hardware/pwm.md,
+  dac.md, "At a fatal stop").
+- `Adc` on the ESP32: the first `Adc.Read` takes the DACs' power from ADC1's controller (`SENS_SAR_MEAS_CTRL2`'s
+  `SAR1_DAC_XPD_FSM` 0, as ESP-IDF v6.1's `adc_oneshot` does: at its reset value an ADC1 conversion makes GPIO 25 and 26
+  put out a voltage, `Dac` or not). The note that a program with both calls `Dac.Output` before its first `Adc.Read`
+  is gone: they start in any order. Every ESP32 program that uses `Adc` changes; the others are byte for byte as they
+  were. chipsim's ESP32 now prints an ADC1 conversion made with the field set (docs/hardware/adc.md, dac.md).
+
+**ChipSharp.Components**
+
+- `Ads1115`: a data rate for a reading: `Read(channel, samplesPerSecond)`, `ReadDifferential(positive, negative,
+  samplesPerSecond)` and `Millivolts(channel, samplesPerSecond)` convert at one of the chip's 8, 16, 32, 64, 128, 250,
+  475 or 860 samples a second (another number: the slowest of them that is as fast, `Ads1115.DataRate`) and wait that
+  conversion and a tenth more (`Ads1115.ConversionMicroseconds`: 1.28 ms at 860, 137.5 ms at 8) before they look at OS.
+  The readings without it stay at 128 a second, and a program that uses only them is built byte for byte as before
+  (the struct stays 4 bytes). Checked on .NET and on the simulated Pico; not yet tried on a real board
+  (docs/components/i2c-sensors.md).
 
 ## 0.2.0 (2026-12-06)
 

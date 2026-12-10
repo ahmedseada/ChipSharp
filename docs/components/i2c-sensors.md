@@ -147,7 +147,21 @@ and VDD).
 ```csharp
 new Ads1115(bus, address = 0x48, range = 4096); Open(); Range;
 Read(channel) (8000 for 1 V at ±4.096 V), ReadDifferential(positive, negative), Millivolts(channel); Volts(channel)
+Read(channel, samplesPerSecond), ReadDifferential(positive, negative, samplesPerSecond), Millivolts(channel, samplesPerSecond)
+Ads1115.DataRate(samplesPerSecond), Ads1115.ConversionMicroseconds(samplesPerSecond)
 ```
+
+Another data rate is a reading's own: the readings with `samplesPerSecond` take one of the chip's 8, 16, 32, 64, 128, 250,
+475 and 860 samples a second (another number: the slowest of them that is as fast, 8 below and 860 above;
+`Ads1115.DataRate(100)` is 128) and wait that conversion and a tenth more (the chip's data rate is within ±10 %) before
+they ask whether it is done:
+
+- `adc.Read(0, 860)` waits 1.28 ms, `adc.Read(0, 8)` 137.5 ms; the readings without it stay at 128 a second (9 ms).
+- A faster rate reads sooner and with more noise; a slower one filters more of it (the datasheet's noise tables).
+- The rate is not kept in the struct: it stays 4 bytes, and a program that reads at 128 a second is built byte for byte
+  as before.
+- Proven on .NET (each rate's configuration word and wait) and on the simulated Pico (the words on the bus, and the wait
+  between the configuration and the first look at OS for 860, 250 and 8 a second).
 
 ## AS5600 (magnetic angle)
 

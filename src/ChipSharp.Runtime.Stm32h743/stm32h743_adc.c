@@ -321,6 +321,9 @@ chipsharp_f64 ChipSharp_Runtime_AdcTemperature(void)
 //   ChipSharp_Runtime_DacWrite    Dac.Write: the step, 0 to 4095
 //   ChipSharp_Runtime_DacVolts    Dac.Volts: the step nearest volts * 4096 / 3.3
 //   ChipSharp_Runtime_DacStop     Dac.Stop: step 0 for 10 us, then the channel off and the pin analog, as after reset
+//   chipsharp_outputs_off         the program has failed (only in the build of a program that uses Pwm or Dac, whose
+//                                 failure stop and fault handlers call it with interrupts off): the PWM outputs low
+//                                 (stm32h743_pwm.c), then every DAC output as Stop leaves it
 //
 // The output is VREF+ * DOR / 4096 (RM0433's DAC chapter, "DAC output voltage"; ST's HAL __HAL_DAC_DIGITAL_SCALE),
 // VREF+ the WeAct board's 3.3 V, as the ADC's reference (stm32h743_adc.c). Each channel runs in normal mode with its
@@ -472,3 +475,43 @@ void ChipSharp_Runtime_DacStop(chipsharp_i32 pin)
     stm32_pull(pin, STM32_PULL_NONE);
     stm32_mode(pin, STM32_MODE_ANALOG);
 }
+
+#if __has_include("chipsharp_outputs_off.h")
+void stm32h743_pwm_off(void);
+
+// The program has failed (the failure stop and the fault handlers call this, with interrupts off, in the build of a
+// program that uses Pwm or Dac: only it has chipsharp_outputs_off.h): the PWM outputs low first (stm32h743_pwm.c), then
+// each DAC output as Stop leaves it: step 0 on both channels at once, held 10 us (the clock is polled with interrupts
+// off), then the channels off and their pins analog with no pull. A second call finds nothing left on.
+void chipsharp_outputs_off(void)
+{
+    stm32h743_pwm_off();
+    u32 outputs = dac_outputs;
+    if (outputs == 0)
+    {
+        return;
+    }
+
+    for (u32 channel = 0; channel < 2u; channel++)
+    {
+        if ((outputs & (1u << channel)) != 0)
+        {
+            *dac_holding(channel) = 0;
+        }
+    }
+
+    dac_pause(DAC_HOLD_US);
+    for (u32 channel = 0; channel < 2u; channel++)
+    {
+        if ((outputs & (1u << channel)) != 0)
+        {
+            chipsharp_i32 pin = DAC_FIRST_PIN + (chipsharp_i32)channel;
+            DAC_CR &= ~(DAC_CR_HALF << DAC_HALF(channel));
+            stm32_pull(pin, STM32_PULL_NONE);
+            stm32_mode(pin, STM32_MODE_ANALOG);
+        }
+    }
+
+    dac_outputs = 0;
+}
+#endif

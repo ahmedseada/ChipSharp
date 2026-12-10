@@ -281,6 +281,10 @@ public sealed class Esp32PeripheralTests : IDisposable
         // 0.5 V and 1.65 V of 3.2999 V (1100 mV * 196602 / 65536: ESP-IDF's line at 12 dB), 4096 counts
         Assert.True(run.ExitCode == 0, run.ToString());
         Assert.Equal("620\r\n2048\r\n1649\r\n", Encoding.ASCII.GetString(run.SerialOf("UART0")));
+        // ADC1's conversions with SAR1_DAC_XPD_FSM cleared (its reset value, 3, lets them power the DACs: ESP-IDF), and
+        // no DAC on: a program without Dac leaves GPIO25 and GPIO26 to the program
+        Assert.DoesNotContain("SAR1_DAC_XPD_FSM", run.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain(" DAC ", run.Output, StringComparison.Ordinal);
     }
 
     [Fact]

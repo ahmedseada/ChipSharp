@@ -281,8 +281,17 @@ void chipsharp_before_halt(void)
     }
 }
 
+#if __has_include("chipsharp_outputs_off.h")
+// A program that drives PWM outputs (only its build has chipsharp_outputs_off.h): a fault stops it for good, so they go
+// low first (rp2040_pwm.c), as the failures' breakpoint has done already
+void chipsharp_outputs_off(void);
+#endif
+
 void chipsharp_isr_hardfault(void)
 {
+#if __has_include("chipsharp_outputs_off.h")
+    chipsharp_outputs_off();
+#endif
     if (!chipsharp_rp2_usb_started())
     {
         for (;;)

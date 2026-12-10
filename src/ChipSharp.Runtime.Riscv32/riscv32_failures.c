@@ -163,8 +163,18 @@ __attribute__((weak)) void chipsharp_failure_write(const char *text, unsigned in
 
 // The failure stop. EBREAK stops a debugger, or the simulator; on the chip alone it is a breakpoint exception, which
 // the trap entry answers by sleeping for good (riscv32_vectors.c): the loop is for a debugger that goes on.
+#if __has_include("chipsharp_outputs_off.h")
+// A program that drives PWM outputs (only its build has chipsharp_outputs_off.h): the failure stop turns interrupts off
+// (MIE) and the outputs low first (the chip runtime's), before chipsharp_before_halt
+void chipsharp_outputs_off(void);
+#endif
+
 __attribute__((noreturn)) void chipsharp_halt_failure(void)
 {
+#if __has_include("chipsharp_outputs_off.h")
+    __asm__ volatile("csrci mstatus, 8" ::: "memory");
+    chipsharp_outputs_off();
+#endif
     chipsharp_before_halt();
     __asm__ volatile("csrci mstatus, 8" ::: "memory");
     for (;;)

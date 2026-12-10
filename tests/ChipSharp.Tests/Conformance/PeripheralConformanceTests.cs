@@ -167,6 +167,66 @@ public sealed class PeripheralConformanceTests : ConformanceTests
         AssertIn(levels[7].Milliseconds - levels[6].Milliseconds, 0.010 - Printed, 1, "Stop's 0 V before off", run);
     }
 
+    [ChipTheory("pwm")]
+    public async Task A_program_that_fails_stops_its_PWM_outputs_low(string target)
+    {
+        var chip = ChipSimulators.Get(target);
+        var pin = chip.Pins.Pwm!.Value;
+        var tolerance = chip.Tolerances.PwmMicroseconds;
+
+        // pulses first, then high all the time, so that the pin is high when the program fails
+        var run = await RunAsync(chip, "PwmFailure", """
+            Pwm.Output(PwmPin, 1000);
+            Pwm.PulseMicroseconds(PwmPin, 600);
+            Timing.DelayMilliseconds(20);
+            Pwm.PulseMicroseconds(PwmPin, 2000);
+            Timing.DelayMilliseconds(10);
+            var values = new int[2];
+            values[Program.Index] = 1;
+            Timing.DelayMilliseconds(20);
+            """, new ChipStimulus(200), "    static int Index = 2;");
+
+        Assert.True(run.Stop == ChipStop.Failed, run.ToString());
+        var periods = run.Pwm.Where(period => period.Pin == pin).ToList();
+        Assert.True(periods.Exists(period => Math.Abs(period.HighMicroseconds - 600) <= tolerance && period.Hertz > 0),
+            $"no 600 us pulses before the failure\n{run}");
+        // the PWM's last change (its pulses gone, high for good) comes 20 ms in; 10 ms later the program fails, and its
+        // failure stop drives the pin low, a plain output: the pin's last state, after the PWM's last change, with no
+        // period after it (without the stop's outputs off, the pin's last change is the PWM's own high, or Pwm.Output's)
+        var last = run.Pins.LastOrDefault(change => change.Pin == pin);
+        Assert.True(last is not null, $"the PWM pin never changed\n{run}");
+        Assert.True(last.State == "low", $"the PWM pin is '{last.State}' at the failure stop, not driven low\n{run}");
+        AssertIn(last.Milliseconds - periods[^1].Milliseconds, 5, 40,
+            "the time from the PWM's last change to the pin driven low (the failure's message goes first)", run);
+        Assert.DoesNotContain(periods, period => period.Hertz > 0 && period.Milliseconds > last.Milliseconds + Printed);
+    }
+
+    [ChipTheory("dac")]
+    public async Task A_program_that_fails_takes_its_DAC_outputs_to_0_V_and_off(string target)
+    {
+        var chip = ChipSimulators.Get(target);
+        var dac = chip.Dac!;
+        var pin = chip.Pins.Dac!.Value;
+
+        var run = await RunAsync(chip, "DacFailure", $$"""
+            Dac.Output(DacPin);
+            Dac.Write(DacPin, {{dac.Highest}});
+            Timing.DelayMilliseconds(5);
+            var values = new int[2];
+            values[Program.Index] = 1;
+            Timing.DelayMilliseconds(5);
+            """, new ChipStimulus(200), "    static int Index = 2;");
+
+        Assert.True(run.Stop == ChipStop.Failed, run.ToString());
+        // 0 V from Output, the highest step, then at the failure stop 0 V held 10 us or more, then off, as Dac.Stop does
+        double?[] expected = [0, dac.Volts(dac.Highest), 0, null];
+        var levels = run.Dac.Where(level => level.Pin == pin).ToList();
+        Assert.True(levels.Select(level => level.Volts).SequenceEqual(expected, new VoltsComparer()),
+            $"DAC levels {string.Join(", ", levels.Select(level => level.Volts?.ToString("0.000", CultureInfo.InvariantCulture) ?? "off"))}, " +
+            $"not {string.Join(", ", expected.Select(volts => volts?.ToString("0.000", CultureInfo.InvariantCulture) ?? "off"))}\n{run}");
+        AssertIn(levels[3].Milliseconds - levels[2].Milliseconds, 0.010 - Printed, 1, "the failure's 0 V before off", run);
+    }
+
     /// <summary>Volts the same to a thousandth (what chipsim prints), and off the same as off.</summary>
     private sealed class VoltsComparer : IEqualityComparer<double?>
     {
