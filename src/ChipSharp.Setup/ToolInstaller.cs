@@ -140,7 +140,7 @@ public sealed class ToolInstaller
             var files = new List<string>();
             for (var i = 0; i < downloads.Count; i++)
             {
-                var file = Path.Combine(work, string.Create(CultureInfo.InvariantCulture, $"download{i}{Extension(downloads[i].Archive)}"));
+                var file = Path.Combine(work, string.Create(CultureInfo.InvariantCulture, $"download{i}{Extension(downloads[i])}"));
                 var size = downloads[i].Size is { } known ? $" ({Sizes.Text(known)})" : "";
                 Line?.Invoke($"{entry.Id} {entry.Version}: downloading {downloads[i].Url}{size}");
                 await DownloadAsync(entry, downloads[i], file, cancellationToken).ConfigureAwait(false);
@@ -573,6 +573,16 @@ public sealed class ToolInstaller
     private static string FileName(Uri url) => Uri.UnescapeDataString(url.Segments[^1]).Trim('/') is { Length: > 0 } name
         ? name
         : "download";
+
+    /// <summary>
+    /// The name's ending a download is saved with: its kind's, except a 7z that is a self-extracting .exe (7-Zip's own
+    /// installer), which keeps ".exe": 7zr looks for the archive after the program's part only in a file named .exe
+    /// ("download0.7z" it opens as a plain 7z at its start: "Cannot open the file as [7z] archive").
+    /// </summary>
+    private static string Extension(ToolDownload download) =>
+        download.Archive == ArchiveKind.SevenZip && FileName(download.Url).EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+            ? ".exe"
+            : Extension(download.Archive);
 
     private static string Extension(ArchiveKind kind) => kind switch
     {
