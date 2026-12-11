@@ -232,6 +232,6 @@ public sealed class Pfs154SimulatorTests : IDisposable
         ulong[] classes = [10, 20, 30, 45, 50, 61, 77, 99, 99];
         var operations = Enumerable.Range(0, 8).Select(i => (ulong)(i % 2 == 1 ? i + 3 : i * 2));
         var weighted = (ulong)Enumerable.Range(0, 8).Sum(i => (i * i + i) * (8 - i));
-        Assert.Equal([.. fib, .. classes, .. operations, weighted, 6, 'd', Pfs154.FactoryTrim], values);
+        Assert.Equal([.. fib, .. classes, .. operations, weighted, 6, 'd', Pdk14Models.Pfs154.FactoryTrim], values);
     }
 }

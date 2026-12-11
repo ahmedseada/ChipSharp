@@ -74,10 +74,10 @@ public sealed class SdccBuildTests : IDisposable
         // the code ends with the constants (CONST, the last area), the variables where the stack starts (SSEG)
         var code = symbols["s_CONST"] + symbols["l_CONST"];
         Assert.Equal(code, IntelHexFile.Read(binary.Path).Blocks.Max(block => block.Address + (ulong)block.Data.Length));
-        Assert.Equal(("program", code, 4096UL, 2UL), (report.Code!.Region, report.Code.Used, report.Code.Size, report.Code.WordSize));
+        Assert.Equal(("program", code, 4032UL, 2UL), (report.Code!.Region, report.Code.Used, report.Code.Size, report.Code.WordSize));
         Assert.Equal(("ram", symbols["s_SSEG"], 128UL), (report.Data!.Region, report.Data.Used, report.Data.Size));
         Assert.Equal(48UL, report.Stack);
-        Assert.Equal($"program {code / 2} words of 2048 words ({Percent(code, 4096)}), RAM {symbols["s_SSEG"]} bytes " +
+        Assert.Equal($"program {code / 2} words of 2016 words ({Percent(code, 4032)}), RAM {symbols["s_SSEG"]} bytes " +
             "of 128 bytes (stack 48 bytes reserved)", report.Text);
     }
 
@@ -278,7 +278,7 @@ public sealed class SdccBuildTests : IDisposable
 
         // each constant byte is a word (ret k)
         Assert.Matches(@"^Blink does not fit in target 'pfs154-bare': its code, constants and the starting values of " +
-            @"its variables need 2\d{3} words of program memory, \d+ words more than the target's 2048 words\. " +
+            @"its variables need 2\d{3} words of program memory, \d+ words more than the target's 2016 words\. " +
             @"(The biggest functions: .*\. )?Make the program smaller, or build it for a chip with more memory\.$", error.Message);
     }
 

@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The runtime of Padauk PDK14 chips' programs (the PFS154 and the chips like it): the clock's set-up and easypdkprog's
+       calibration marker, the pins, the delays, the clock, the timer and pin events, PWM and Registers; on top of the
+       PDK14 runtime. One set of files for every such chip: what differs (the registers' addresses, TM3, the factory's
+       trim, ROP) is the chip's target file, which the runtime writes into include files for each build -->
+  <ItemGroup>
+    <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
+    <ProjectReference Include="..\ChipSharp.Runtime.Pdk14\ChipSharp.Runtime.Pdk14.csproj" />
+    <!-- EmbeddedText, which the ARMv6-M runtime ships and the others share -->
+    <ProjectReference Include="..\ChipSharp.Runtime.ArmV6M\ChipSharp.Runtime.ArmV6M.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- each Padauk chip's registers, interrupts and pins, which ChipSharp.Chips writes from chips/<chip>.json
+         (src/ChipSharp.Chips/Generated/<chip>_registers.h, _interrupts.h, _pins.h): a new chip's are taken by name -->
+    <EmbeddedResource Include="..\ChipSharp.Chips\Generated\pfs*_*.h" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\ChipSharp.Chips\Generated\pms*_*.h" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="padauk_runtime.h" LogicalName="padauk_runtime.h" />
+    <EmbeddedResource Include="padauk_startup.c" LogicalName="padauk_startup.c" />
+    <EmbeddedResource Include="padauk_pin.s" LogicalName="padauk_pin.s" />
+    <EmbeddedResource Include="padauk_pin_output.s" LogicalName="padauk_pin_output.s" />
+    <EmbeddedResource Include="padauk_pin_input.s" LogicalName="padauk_pin_input.s" />
+    <EmbeddedResource Include="padauk_pin_input_pull.s" LogicalName="padauk_pin_input_pull.s" />
+    <EmbeddedResource Include="padauk_pin_write.s" LogicalName="padauk_pin_write.s" />
+    <EmbeddedResource Include="padauk_pin_toggle.s" LogicalName="padauk_pin_toggle.s" />
+    <EmbeddedResource Include="padauk_pin_read.s" LogicalName="padauk_pin_read.s" />
+    <EmbeddedResource Include="padauk_t16.s" LogicalName="padauk_t16.s" />
+    <EmbeddedResource Include="padauk_delay_milliseconds.s" LogicalName="padauk_delay_milliseconds.s" />
+    <EmbeddedResource Include="padauk_delay_microseconds.s" LogicalName="padauk_delay_microseconds.s" />
+    <EmbeddedResource Include="padauk_clock.s" LogicalName="padauk_clock.s" />
+    <EmbeddedResource Include="padauk_tick_count.s" LogicalName="padauk_tick_count.s" />
+    <EmbeddedResource Include="padauk_elapsed.s" LogicalName="padauk_elapsed.s" />
+    <EmbeddedResource Include="padauk_date.s" LogicalName="padauk_date.s" />
+    <EmbeddedResource Include="padauk_timer.s" LogicalName="padauk_timer.s" />
+    <EmbeddedResource Include="padauk_pin_event.s" LogicalName="padauk_pin_event.s" />
+    <EmbeddedResource Include="padauk_pwm.s" LogicalName="padauk_pwm.s" />
+    <EmbeddedResource Include="padauk_register_read.s" LogicalName="padauk_register_read.s" />
+    <EmbeddedResource Include="padauk_register_write.s" LogicalName="padauk_register_write.s" />
+    <EmbeddedResource Include="padauk_pin_low.s" LogicalName="padauk_pin_low.s" />
+    <EmbeddedResource Include="padauk_pin_release.s" LogicalName="padauk_pin_release.s" />
+    <EmbeddedResource Include="padauk_interrupts.s" LogicalName="padauk_interrupts.s" />
+  </ItemGroup>
+</Project>

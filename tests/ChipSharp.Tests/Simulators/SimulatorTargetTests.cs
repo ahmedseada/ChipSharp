@@ -1,56 +1,82 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 using ChipSharp.Abstractions;
+using ChipSharp.Runtime.Padauk;
 using ChipSharp.Simulators;
 using ChipSharp.Simulators.Pdk14;
 using ChipSharp.Simulators.Stm8;
+using ChipSharp.Tests.Padauk;
 using ChipSharp.Tests.Sdcc;
+using ChipSharp.Tests.Support;
 
 namespace ChipSharp.Tests.Simulators;
 
 /// <summary>
-/// The simulators and the chips' target files (targets/chip/pfs154.json, stm8s103f3.json) say the same: the memories,
-/// the ports and their pins, the I/O registers and peripherals' addresses, the interrupts and the vectors, so a change to
-/// one that the other does not follow fails here.
+/// The simulators and the chips' target files (every Padauk chip's, targets/chip/pfs154.json, ...; stm8s103f3.json) say
+/// the same: the memories, the ports and their pins, the I/O registers and peripherals' addresses, the interrupts and the
+/// vectors, so a change to one that the other does not follow fails here. A Padauk chip's simulator is chipsim's chip of
+/// its name (Simulation.Chips), a model of src/ChipSharp.Simulators/Pdk14/Models.
 /// </summary>
-public sealed class SimulatorTargetTests
+public sealed class SimulatorTargetTests : IDisposable
 {
-    private static readonly IntelHexImage Blank = IntelHexImage.FromBytes(0, new byte[4096], new bool[4096], 0);
+    private readonly string _scratch = Path.Combine(Path.GetTempPath(), "chipsharp-tests", Guid.NewGuid().ToString("N"));
 
-    [Fact]
-    public void The_PFS154_simulator_has_the_chip_files_memories_ports_registers_and_interrupts()
+    public void Dispose()
     {
-        var target = SdccPrograms.Shipped.Load("pfs154");
-        var chip = new Pfs154(Blank);
+        Scratch.Delete(_scratch);
+    }
 
-        Assert.Equal(Pfs154.RomWords * 2, Size(target, "program"));
-        Assert.Equal(Pfs154.RamBytes, Size(target, "ram"));
+    [Theory]
+    [MemberData(nameof(PadaukBoards.Chips), MemberType = typeof(PadaukBoards))]
+    public void Every_Padauk_chips_simulator_has_its_chip_files_memories_ports_registers_and_interrupts(string chipName,
+        string board)
+    {
+        var target = SdccPrograms.Shipped.Load(chipName);
+        Assert.True(Simulation.Chips.ContainsKey(chipName), $"chipsim has no chip '{chipName}' for {board} (Simulation.Chips)");
+        Directory.CreateDirectory(_scratch);
+        var image = Path.Combine(_scratch, chipName + ".ihx");
+        File.WriteAllText(image, ":02000000760088\n:00000001FF\n"); // stopsys at word 0
+        var chip = Assert.IsType<Pdk14Chip>(Simulation.Chips[chipName](image));
+        var model = chip.Model;
+
+        Assert.Equal(chipName, model.Name.ToLowerInvariant());
+        // the target's program memory is what a program may use of the chip's (no more), its RAM the chip's
+        Assert.InRange(Size(target, "program"), 2, model.RomWords * 2);
+        Assert.Equal(model.RamBytes, Size(target, "ram"));
         var ports = target.Settings["ports"]!.AsObject();
         Assert.Equal(ports.Select(port => port.Key), chip.Ports.Select(port => port.Letter.ToString()));
         foreach (var port in chip.Ports)
         {
             var pins = ports[port.Letter.ToString()]!["pins"]!.AsArray().Select(pin => (int)pin!);
             Assert.Equal(pins, Enumerable.Range(0, 8).Where(bit => (port.Pins & (1 << bit)) != 0));
-            Assert.Equal(Number(ports[port.Letter.ToString()]!["data"]!), Pfs154.IoRegisters[$"p{char.ToLowerInvariant(port.Letter)}"]);
+            Assert.Equal(Number(ports[port.Letter.ToString()]!["data"]!), model.IoRegisters[$"p{char.ToLowerInvariant(port.Letter)}"]);
         }
 
         var registers = target.Settings["ioRegisters"]!.AsObject();
-        foreach (var (name, address) in Pfs154.IoRegisters)
+        foreach (var (name, address) in model.IoRegisters)
         {
             Assert.True(Number(registers[name]!) == address, $"{name}: the simulator has 0x{address:x2}, the chip file {registers[name]}");
         }
 
         var sources = target.Settings["interruptSources"]!.AsObject();
-        foreach (var (name, bit) in Pfs154.InterruptBits)
+        foreach (var (name, bit) in model.InterruptBits)
         {
             Assert.Equal((int)sources[name]!, bit);
         }
 
         Assert.Equal(Pdk14Cpu.InterruptVector, Number(target.Settings["vectorAddresses"]!["interrupt"]!));
         var reserved = target.Settings["programReserved"]!.AsObject().Select(word => Number(JsonValue.Create(word.Key)!)).ToList();
-        Assert.Contains(Pfs154.IhrcTrimWord, reserved);
-        Assert.Contains(Pfs154.BandgapTrimWord, reserved);
-        Assert.Equal(0x0200 | Pfs154.FactoryTrim, chip.Cpu.Rom[Pfs154.IhrcTrimWord]); // ret k: a program calls it to read the trim
+        // the factory's trims, the runtime's (padauk.factoryIhrcTrim) and the simulator's, each a ret k a program calls
+        Assert.Equal(PadaukRuntime.FactoryIhrcTrim(target), model.IhrcTrimWord);
+        foreach (var word in new[] { model.IhrcTrimWord, model.BandgapTrimWord }.OfType<int>())
+        {
+            Assert.Contains(word, reserved);
+            Assert.True(word < model.RomWords, $"0x{word:x3}");
+            Assert.Equal(0x0200 | model.FactoryTrim, chip.Cpu.Rom[word]);
+        }
+
+        Assert.Equal(model.HasTm3, target.Setting("ioRegisters.tm3c") is not null);
+        Assert.Equal(model.Rop, target.Setting("ioRegisters.rop") is { } rop ? (int?)Number(JsonValue.Create(rop)!) : null);
         var pinNames = target.Settings["pinNames"]!.AsArray().Select(name => (string)name!).ToList();
         foreach (var port in chip.Ports)
         {
@@ -62,7 +88,7 @@ public sealed class SimulatorTargetTests
 
         var clocks = target.Settings["clocks"]!;
         Assert.Equal(SimulatedChip.TicksPerSecond, (long)clocks["ihrcHz"]!);
-        Assert.InRange(SimulatedChip.TicksPerSecond / (double)Pfs154.TicksPerIlrc, 0.99 * (double)clocks["ilrcHz"]!,
+        Assert.InRange(SimulatedChip.TicksPerSecond / (double)model.TicksPerIlrc, 0.99 * (double)clocks["ilrcHz"]!,
             1.01 * (double)clocks["ilrcHz"]!);
     }
 

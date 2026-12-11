@@ -64,7 +64,7 @@
     { "paths": ["src/ChipSharp.Runtime.Atmega328p/**", "src/ChipSharp.Runtime.Avr/**"], "tests": ["avr", "uno", "nano", "measurements:"] },
     { "paths": ["src/ChipSharp.Runtime.Atmega32u4/**"], "tests": ["promicro", "atmega32u4"] },
     { "paths": ["src/ChipSharp.Runtime.Attiny85/**"], "tests": ["attiny85", "digispark"] },
-    { "paths": ["src/ChipSharp.Runtime.Pfs154/**", "src/ChipSharp.Runtime.Pdk14/**"], "tests": ["padauk", "pfs154", "pdk14", "measurements:"] },
+    { "paths": ["src/ChipSharp.Runtime.Padauk/**", "src/ChipSharp.Runtime.Pdk14/**"], "tests": ["padauk", "pfs154", "pdk14", "measurements:"] },
     { "paths": ["src/ChipSharp.Runtime.Stm8/**", "src/ChipSharp.Runtime.Stm8s103/**"], "tests": ["stm8", "measurements:"] },
     { "paths": ["src/ChipSharp.Runtime.Esp32c5/**"], "tests": ["esp32c5", "measurements:"] },
     { "paths": ["src/ChipSharp.Runtime.Esp32c6/**"], "tests": ["esp32c6"] },
@@ -182,7 +182,10 @@
     // the Pico with its console on USB: its tests, and the lists of the boards with a flasher and with the live loader
     { "paths": ["targets/board/pico-usb.json"], "tests": ["UsbConsoleTests", "UsbSimulatorTests", "Uf2CopyFlasherTests", "targets:",
         "Flash_needs_a_board_whose_target_names_a_flasher", "Run_needs_a_board"] },
-    { "paths": ["targets/chip/pfs154.json", "targets/board/pfs154-bare.json", "targets/arch/pdk14.json"], "tests": ["padauk", "pfs154", "pdk14", "targets:"] },
+    // the Padauk PDK14 chips (PFS*, PMS*) and their boards: the Padauk tests on every board (PadaukBoards), the PFS154's
+    // everywhere, and the list of the boards with a flasher (each board has easypdkprog)
+    { "paths": ["targets/chip/pfs*.json", "targets/chip/pms*.json", "targets/board/pfs*-bare.json", "targets/board/pms*-bare.json",
+        "targets/arch/pdk14.json"], "tests": ["padauk", "pfs154", "pdk14", "targets:", "Flash_needs_a_board_whose_target_names_a_flasher"] },
     { "paths": ["targets/chip/stm8s103f3.json", "targets/board/stm8s103-board.json", "targets/arch/stm8.json"], "tests": ["stm8", "targets:"] },
     { "paths": ["targets/chip/esp32c5.json", "targets/board/esp32c5-devkitc.json"], "tests": ["esp32c5", "targets:",
         "PinWarningCheckTests"] },
@@ -248,7 +251,7 @@
     { "paths": ["chips/stm32f411ce.json", "chips/svd/STM32F411.svd"], "tests": ["chips:", "stm32f411:", "blackpill"] },
     { "paths": ["chips/nrf52840.json", "chips/svd/nrf52840.svd"], "tests": ["chips:", "nrf52840"] },
     { "paths": ["chips/stm32h743vi.json", "chips/svd/STM32H743x.svd"], "tests": ["chips:", "stm32h743:", "h743"] },
-    { "paths": ["chips/pfs154.json"], "tests": ["chips:", "padauk", "pfs154"] },
+    { "paths": ["chips/pfs*.json", "chips/pms*.json"], "tests": ["chips:", "padauk", "pfs154"] },
     { "paths": ["chips/stm8s103f3.json"], "tests": ["chips:", "stm8"] },
     { "paths": ["chips/svd/RP2040.svd"], "tests": ["chips:", "pico", "rp2040"] },
     { "paths": ["chips/svd/RP2350.svd"], "tests": ["rp2350"] },

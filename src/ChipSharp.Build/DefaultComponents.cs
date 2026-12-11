@@ -29,8 +29,8 @@ using ChipSharp.Runtime.Esp32c6;
 using ChipSharp.Runtime.Esp32s3;
 using ChipSharp.Runtime.Esp8266;
 using ChipSharp.Runtime.Nrf52840;
+using ChipSharp.Runtime.Padauk;
 using ChipSharp.Runtime.Pdk14;
-using ChipSharp.Runtime.Pfs154;
 using ChipSharp.Runtime.Riscv32;
 using ChipSharp.Runtime.Rp2040;
 using ChipSharp.Runtime.Rp2350;
@@ -113,7 +113,7 @@ public static class DefaultComponents
             .Register(new XtensaCall0Runtime())     // runtime "xtensa-call0": any Xtensa chip with the call0 ABI (LX106)
             .Register(new Esp8266Runtime())         // runtime "esp8266": the WEMOS D1 Mini, on the runtime "xtensa-call0"
             .Register(new Pdk14Runtime())           // runtime "pdk14": any Padauk PDK14 chip (PFS154), through SDCC
-            .Register(new Pfs154Runtime())          // runtime "pfs154": a PFS154 on its own, on the runtime "pdk14"
+            .Register(new PadaukRuntime())          // runtime "padauk": the Padauk PDK14 chips (PFS154), on the runtime "pdk14"
             .Register(new Stm8Runtime())            // runtime "stm8": any STM8 chip, through SDCC
             .Register(new Stm8s103Runtime())        // runtime "stm8s103f3": the blue STM8S103 board, on the runtime "stm8"
             .Register(new Uf2ImageFormat())         // image "uf2"

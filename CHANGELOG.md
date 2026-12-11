@@ -101,6 +101,17 @@
 
 **Chips and boards**
 
+- One runtime for the Padauk PDK14 chips: `src/ChipSharp.Runtime.Pfs154` is now `src/ChipSharp.Runtime.Padauk`,
+  runtime `"padauk"` (`targets/chip/pfs154.json` says so). What differs from chip to chip is data in the chip's target
+  file, which the runtime writes into files of each build: the registers' addresses (`"ioRegisters"`) and interrupt
+  bits (`"interruptSources"`) for the assembly, whether the chip has TM3, the factory's IHRC trim (`"padauk":
+  { "factoryIhrcTrim": "0x7ed" }`, the flash chips') and the write of the code options (`"ioRegisters.rop"` and
+  `"padauk.rop"`, on the chips that have a ROP register). No new chip yet: the PFS154's images are the same, byte for
+  byte (the five examples and an empty program). Not yet tried on a real board.
+- `pfs154-bare`: a program may take 2016 words of program memory, not 2048. The chip's last 32 words (0x7E0-0x7FF)
+  are the system's: the factory's trims and the fuse (PFS154 datasheet, 5.1, Table 1), which easypdkprog leaves
+  alone. A program of 2017 to 2048 words built before, but would not have been written whole. The memory report says
+  `of 2016 words`; the images are the same.
 - Code in the flash on the ESP chips: a program too big for the SRAM (the ESP32's IRAM and DRAM, the S3's, C3's, C5's
   and C6's SRAM, which their ROMs load the whole program into) runs its own code from the flash and reads its constants
   from there, through the cache (docs/language/memory.md, "Code in the flash on the ESP chips"):
@@ -321,6 +332,11 @@
 
 **Simulators**
 
+- chipsim's PFS154 is now one PDK14 chip of several to come: `Pdk14Chip` runs what a chip's model says
+  (`Pdk14ChipModel`, one file a chip in `src/ChipSharp.Simulators/Pdk14/Models`: the PFS154's first): its program
+  memory (2048, 1536 or 1280 words; past it the words are blank), RAM, ILRC, factory trims, port A's push-pull pins,
+  its I/O registers' addresses, TM3 or none, and ROP, which it runs at 0 only (a write of anything else stops the run).
+  The PFS154 runs as before.
 - chipsim's `--pin <pin>=ws2812|ws2812-classic|sk6812rgbw`: the Pico and RP2350 simulators' WS2812 chain on a pin, in
   C#, with the same lines, so the ESP32s' bit streams are decoded and held to the datasheets' tables as the RP chips'
   are. A pin a device watches is not printed edge by edge, and a peripheral's edges are timed by the tick they were made

@@ -1,11 +1,13 @@
-; ChipSharp runtime for the Padauk PFS154: Registers.Write, a register of the I/O space (0x00-0x3f) by its address, the
+; ChipSharp runtime for Padauk PDK14 chips: Registers.Write, a register of the I/O space (0x00-0x3f) by its address, the
 ; value's low byte (an address past it is ignored). The address is the first parameter (SP - 6 to SP - 3), the value the
 ; second (its low byte at SP - 10). The I/O space is reached only by addresses in the instructions, so a table has, for
 ; each of the 64, the value taken from p, a mov.io and a ret.
 ;
 ;   void ChipSharp_Runtime_RegisterWrite(chipsharp_u32 address, chipsharp_u32 value) __reentrant
+;
+; Sources: PFS154 datasheet V1.07, 6 (IO registers: the I/O space, 0x00 to 0x3f on every PDK14 chip).
 
-    .module pfs154_register_write
+    .module padauk_register_write
     .globl _ChipSharp_Runtime_RegisterWrite
 
     .area CODE

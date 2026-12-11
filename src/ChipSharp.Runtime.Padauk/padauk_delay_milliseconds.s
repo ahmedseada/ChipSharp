@@ -1,13 +1,15 @@
-; ChipSharp runtime for the Padauk PFS154: Timing.DelayMilliseconds, which watches T16's count of microseconds go by
-; (pfs154_t16.s), so that a handler that runs meanwhile does not make it longer than asked, and any system clock times
+; ChipSharp runtime for Padauk PDK14 chips: Timing.DelayMilliseconds, which watches T16's count of microseconds go by
+; (padauk_t16.s), so that a handler that runs meanwhile does not make it longer than asked, and any system clock times
 ; it the same. It waits at least the time given (0 or less: none), a count of T16 past each 1000 since the last (T16
 ; may have counted part of a microsecond when it starts), and at most a look at T16 more, a few microseconds. It never
 ; runs in a handler (it waits: chipsharp check refuses it), so its parameter is where SDCC's callers put it, at a fixed
 ; address, and it counts it down. A file of its own, as is DelayMicroseconds: a program has the one it uses.
 ;
 ;   void ChipSharp_Runtime_DelayMilliseconds(chipsharp_i32 milliseconds)
+;
+; Sources: PFS154 datasheet V1.07, 5.5 (Timer16).
 
-    .module pfs154_delay_milliseconds
+    .module padauk_delay_milliseconds
     .globl _ChipSharp_Runtime_DelayMilliseconds
     .globl _ChipSharp_Runtime_DelayMilliseconds_PARM_1
     .globl _pfs154_t16

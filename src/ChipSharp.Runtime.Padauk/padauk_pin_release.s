@@ -1,18 +1,17 @@
-; ChipSharp runtime for the Padauk PFS154: Pin.Release (see pfs154_pin.s): the pin lets go, an input (PAC, PBC) first,
+; ChipSharp runtime for Padauk PDK14 chips: Pin.Release (see padauk_pin.s): the pin lets go, an input (PAC, PBC) first,
 ; then its pull-high on (PAPH, PBPH), with interrupts off: what Pin.Input(pin, Pull.Up) does, without its look at the
 ; pull.
 ;
 ;   void ChipSharp_Runtime_PinRelease(chipsharp_i32 pin) __reentrant
+;
+; Sources: PFS154 datasheet V1.07, 6.11-6.16 (PA, PAC, PAPH, PB, PBC, PBPH) (the same layouts on every PDK14 chip, at
+; the addresses of its target file: padauk_io.inc).
 
-    .module pfs154_pin_release
+    .module padauk_pin_release
     .globl _ChipSharp_Runtime_PinRelease
     .globl _pfs154_pin_of
     .globl _chipsharp_pdk14_interrupts_back
-
-    pac = 0x11
-    paph = 0x12
-    pbc = 0x15
-    pbph = 0x16
+    .include "padauk_io.inc"
 
     .area CODE
 _ChipSharp_Runtime_PinRelease::
@@ -25,22 +24,22 @@ _ChipSharp_Runtime_PinRelease::
     goto 00001$
     mov p, a
     not p
-    mov.io a, pbc
+    mov.io a, IO_PBC
     and a, p
-    mov.io pbc, a
+    mov.io IO_PBC, a
     not p
-    mov.io a, pbph
+    mov.io a, IO_PBPH
     or a, p
-    mov.io pbph, a
+    mov.io IO_PBPH, a
     goto _chipsharp_pdk14_interrupts_back
 00001$:
     mov p, a
     not p
-    mov.io a, pac
+    mov.io a, IO_PAC
     and a, p
-    mov.io pac, a
+    mov.io IO_PAC, a
     not p
-    mov.io a, paph
+    mov.io a, IO_PAPH
     or a, p
-    mov.io paph, a
+    mov.io IO_PAPH, a
     goto _chipsharp_pdk14_interrupts_back

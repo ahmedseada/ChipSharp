@@ -1,11 +1,13 @@
-; ChipSharp runtime for the Padauk PFS154: Registers.Read, a register of the I/O space (0x00-0x3f: PA 0x10, PAPH 0x12,
+; ChipSharp runtime for Padauk PDK14 chips: Registers.Read, a register of the I/O space (0x00-0x3f: PA 0x10, PAPH 0x12,
 ; TM2C 0x1c, ...) by its address; an address past it reads 0. A C# uint: SDCC returns its 4 bytes at the address the
 ; caller pushes last (SP - 4); the address is below it (SP - 8 to SP - 5). The I/O space is reached only by addresses
 ; in the instructions, so a table has a mov.io and a ret for each of the 64.
 ;
 ;   chipsharp_u32 ChipSharp_Runtime_RegisterRead(chipsharp_u32 address) __reentrant
+;
+; Sources: PFS154 datasheet V1.07, 6 (IO registers: the I/O space, 0x00 to 0x3f on every PDK14 chip).
 
-    .module pfs154_register_read
+    .module padauk_register_read
     .globl _ChipSharp_Runtime_RegisterRead
 
     .area CODE

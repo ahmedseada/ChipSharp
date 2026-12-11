@@ -1,14 +1,14 @@
-; ChipSharp runtime for the Padauk PFS154: the date of the clock (DateTime.UtcNow, DateTime.Now, Clock.Start), DateTime's
-; ticks of 100 ns: those of the clock's start, pfs154_clock_base (1 January 2000 until Clock.Start gives another date),
-; plus 10 a microsecond of the clock since (pfs154_clock.s), times 10 as (4 + 1) * 2 with shifts and adds through
-; pfs154_clock_scratch (RAM: 16 bytes). A chip keeps no time zone: its local time is UTC. With interrupts off, so that
-; a handler never sees half of one.
+; ChipSharp runtime for Padauk PDK14 chips: the date of the clock (DateTime.UtcNow, DateTime.Now, Clock.Start),
+; DateTime's ticks of 100 ns: those of the clock's start, pfs154_clock_base (1 January 2000 until Clock.Start gives
+; another date), plus 10 a microsecond of the clock since (padauk_clock.s), times 10 as (4 + 1) * 2 with shifts and adds
+; through pfs154_clock_scratch (RAM: 16 bytes). A chip keeps no time zone: its local time is UTC. With interrupts off,
+; so that a handler never sees half of one.
 ;
 ;   chipsharp_i64 ChipSharp_Runtime_ClockUtcTicks(void) __reentrant     DateTime.UtcNow's ticks
 ;   chipsharp_i64 ChipSharp_Runtime_ClockLocalTicks(void) __reentrant   DateTime.Now's: the same
 ;   void ChipSharp_Runtime_ClockStart(chipsharp_i64 ticks) __reentrant  Clock.Start: the clock counts from these ticks
 
-    .module pfs154_date
+    .module padauk_date
     .globl _ChipSharp_Runtime_ClockUtcTicks
     .globl _ChipSharp_Runtime_ClockLocalTicks
     .globl _ChipSharp_Runtime_ClockStart

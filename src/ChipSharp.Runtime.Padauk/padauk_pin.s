@@ -1,8 +1,8 @@
-; ChipSharp runtime for the Padauk PFS154: the pins (ChipSharp.Hardware.Pin) by ChipSharp's numbers, port * 8 + bit:
+; ChipSharp runtime for Padauk PDK14 chips: the pins (ChipSharp.Hardware.Pin) by ChipSharp's numbers, port * 8 + bit:
 ; PA0 and PA3-PA7 are 0 and 3-7, PB0-PB7 8-15. A number no pin has (1, 2, 16 and up, below 0) is ignored, and reads as
 ; low.
 ;
-; The functions are in assembly, each in a file of its own (pfs154_pin_*.s), as they are called often and a handler may
+; The functions are in assembly, each in a file of its own (padauk_pin_*.s), as they are called often and a handler may
 ; call one while Main is inside it (the contract's CHIPSHARP_REENTRANT, SDCC's __reentrant): their parameters are on the
 ; stack, the first nearest the return address, each low byte first (pdk14_arguments.s), and they keep nothing in RAM.
 ; Toggle changes the pin with one instruction (xor.io), which changes no other pin; the others read, change and write a
@@ -14,8 +14,11 @@
 ;
 ;   pfs154_pin_of   the pin of a chipsharp_i32 whose last byte is at SP + A, A below 0, from inside pfs154_pin_of: its
 ;                   mask in A, 0 when no pin has the number; and the number in p (bit 3 set for port B)
+;
+; Sources: PFS154 datasheet V1.07, 5.9 (the IO pins); each chip's datasheet, its pins (none has PA1 or PA2); the pins a
+; chip has are its target file's "ports".
 
-    .module pfs154_pin
+    .module padauk_pin
     .globl _pfs154_pin_of
 
     .area CODE

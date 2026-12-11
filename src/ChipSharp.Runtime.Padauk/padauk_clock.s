@@ -1,8 +1,8 @@
-; ChipSharp runtime for the Padauk PFS154: the clock, T16's count of microseconds (pfs154_t16.s) and the rounds it has
+; ChipSharp runtime for Padauk PDK14 chips: the clock, T16's count of microseconds (padauk_t16.s) and the rounds it has
 ; gone, 65536 microseconds each, which its interrupt counts when bit 15 falls: 48 bits of microseconds, nearly nine
-; years. The time of the timer event (pfs154_timer.s), Stopwatch.GetTimestamp and Stopwatch.Frequency; the rest of the
-; clock is in files of their own, for the programs that use them (pfs154_tick_count.s, pfs154_elapsed.s,
-; pfs154_date.s).
+; years. The time of the timer event (padauk_timer.s), Stopwatch.GetTimestamp and Stopwatch.Frequency; the rest of the
+; clock is in files of their own, for the programs that use them (padauk_tick_count.s, padauk_elapsed.s,
+; padauk_date.s).
 ;
 ;   pfs154_clock_rounds                   T16's rounds since start-up, 32 bits (RAM: 4 bytes)
 ;   pfs154_clock_now                      the microseconds, into chipsharp_pdk14_arguments, 8 bytes; interrupts off. A
@@ -13,8 +13,11 @@
 ;
 ; And its parts of the start-up (GSINIT: T16's interrupt on) and of the interrupt handler (INTSRC: a round counted),
 ; which the linker puts there when a program has this file.
+;
+; Sources: PFS154 datasheet V1.07, 5.5 (Timer16), 5.7 (the interrupt controller), 6.4 and 6.5 (INTEN, INTRQ: T16's
+; bit) (the same layouts on every PDK14 chip, at the addresses of its target file: padauk_io.inc).
 
-    .module pfs154_clock
+    .module padauk_clock
     .globl _pfs154_clock_rounds
     .globl _pfs154_clock_now
     .globl _ChipSharp_Runtime_ClockTimestamp
@@ -22,20 +25,20 @@
     .globl _pfs154_t16
     .globl _chipsharp_pdk14_arguments
     .globl _chipsharp_pdk14_result_8
-
+    .include "padauk_io.inc"
 
     .area DATA
 _pfs154_clock_rounds::
     .ds 4
 
     .area GSINIT
-    set1.io 0x04, #2
+    set1.io IO_INTEN, #INT_T16
 
     .area INTSRC (CODE)
-    t0sn.io 0x04, #2
-    t1sn.io 0x05, #2
+    t0sn.io IO_INTEN, #INT_T16
+    t1sn.io IO_INTRQ, #INT_T16
     goto 00001$
-    set0.io 0x05, #2
+    set0.io IO_INTRQ, #INT_T16
     inc _pfs154_clock_rounds+0
     addc _pfs154_clock_rounds+1
     addc _pfs154_clock_rounds+2
@@ -58,7 +61,7 @@ _pfs154_clock_now::
     mov _chipsharp_pdk14_arguments+5, a
     clear _chipsharp_pdk14_arguments+6
     clear _chipsharp_pdk14_arguments+7
-    t1sn.io 0x05, #2
+    t1sn.io IO_INTRQ, #INT_T16
     ret
     mov a, _chipsharp_pdk14_arguments+1
     and a, #0x80
