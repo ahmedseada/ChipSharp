@@ -130,10 +130,14 @@ public sealed class SetupInstallerTests : IDisposable
         // 7zr first (a file), then the archives: the xz through 7zr, 7-Zip (a 7z) by 7zr, the bzip2 through 7-Zip
         Assert.Equal(["7zr.cmd", "tool.tar.xz", "7z-setup.exe", "sduino.tar.bz2"],
             _scratch.Source.Opened.Select(url => url.Segments[^1]));
-        var sevenZr = File.ReadAllLines(Path.Combine(_scratch.Root, "7zr-1.0", "calls.txt"));
+        // without the quotes a path with a space gets (a user folder like C:\Users\Ahmed Seada)
+        var sevenZr = File.ReadAllLines(Path.Combine(_scratch.Root, "7zr-1.0", "calls.txt"))
+            .Select(line => line.Replace("\"", "", StringComparison.Ordinal)).ToArray();
         Assert.Equal(2, sevenZr.Length);
         Assert.StartsWith("x -so ", sevenZr[0], StringComparison.Ordinal);
         Assert.StartsWith("x -y -o", sevenZr[1], StringComparison.Ordinal);
+        // 7-Zip's installer, a self-extracting 7z, keeps its .exe: 7zr finds the archive inside only in a file named so
+        Assert.EndsWith(".exe", sevenZr[1], StringComparison.Ordinal);
         Assert.StartsWith("x -so ", Assert.Single(File.ReadAllLines(Path.Combine(_scratch.Root, "7zip-1.0", "calls.txt"))),
             StringComparison.Ordinal);
         Assert.Contains("llvm 23.1.6: SHA-256 checked (published); unpacking the tar.xz (7zr, then .NET)", _lines);
@@ -158,8 +162,9 @@ public sealed class SetupInstallerTests : IDisposable
 
         Assert.Equal("from the 7z", File.ReadAllText(tool.Program));
         Assert.Equal(["bin/sdasstm8.exe", "bin/sdcc.exe", "include/stm8.h", "installed.json"], SetupScratch.Files(sdcc.Folder));
-        var call = File.ReadAllLines(Path.Combine(_scratch.Root, "7zip-1.0", "calls.txt"))[^1];
-        Assert.Matches(@"^x -y -o\S+ -x!\$PLUGINSDIR -x!uninstall\.exe -x!non-free \S+\.exe$", call);
+        // without the quotes a path with a space gets (a user folder like C:\Users\Ahmed Seada)
+        var call = File.ReadAllLines(Path.Combine(_scratch.Root, "7zip-1.0", "calls.txt"))[^1].Replace("\"", "", StringComparison.Ordinal);
+        Assert.Matches(@"^x -y -o.+ -x!\$PLUGINSDIR -x!uninstall\.exe -x!non-free .+\.exe$", call);
         Assert.Contains("sdcc 4.6.0: SHA-256 checked (published); unpacking the NSIS installer (7-Zip; it is not run), without " +
             "$PLUGINSDIR, uninstall.exe, non-free", _lines);
     }
