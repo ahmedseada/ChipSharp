@@ -6,7 +6,7 @@ namespace ChipSharp.Frontend.Analysis;
 /// <summary>
 /// ChipSharp.Hardware's Bitstream on a target: a program that calls it needs a target whose file says
 /// <c>"bitstream": true</c> among its capabilities, a chip with hardware that times a pin by its own clock (today the
-/// RP2040's and the RP2350's PIO). On any other a call is a problem, which says so. The whole-program pass applies it
+/// RP2040's and the RP2350's PIO, and the RMT of the ESP32, S3, C3, C5 and C6). On any other a call is a problem, which says so. The whole-program pass applies it
 /// when it checks a program for a target; checked without one, a program may use Bitstream.
 /// </summary>
 internal static class BitstreamRules

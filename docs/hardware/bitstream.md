@@ -18,15 +18,33 @@ own clock can. ChipSharp.Components' `Ws2812Pin` is a chain of LEDs over it
 | `Bitstream.Open(pin, zeroHigh, oneHigh, period, reset)` | Makes the pin a bit stream output, low. Every bit lasts `period` nanoseconds, high for `zeroHigh` of them for a 0 and `oneHigh` for a 1 (0 < zeroHigh < oneHigh < period, up to 1 ms); after the last bit of each `Write` the line stays low for `reset` nanoseconds. The same pin and times again change nothing (but the reset), so a part may call it before each write |
 | `Bitstream.Write(pin, data)` | Sends the bytes, each from its most significant bit, and returns once the last bit has left and the line has been low for the reset time (at once for no bytes) |
 
-**Which chips have it.** A target whose file says `"bitstream": true`: the RP2040 (`pico`, `pico-w`) and the RP2350
-(`rp2350-zero`), through PIO. Every other chip has none, and `chipsharp check` refuses the class there:
+**Which chips have it.** A target whose file says `"bitstream": true`:
+
+| Chip (boards) | How | Pins at once | Ticks |
+|---|---|---|---|
+| RP2040 (`pico`, `pico-w`) | PIO0's and PIO1's state machines | 8 | 8 ns (125 MHz) |
+| RP2350 (`rp2350-zero`, `pico-plus2`) | PIO0's and PIO1's state machines | 8 | 6.7 ns (150 MHz) |
+| ESP32 (`esp32-devkitc`, `esp32-cam`) | the RMT's 8 channels | 8 | 25 ns ([The ESP32](#the-esp32)) |
+| ESP32-S3 (`esp32s3-devkitc`, `esp32s3-n16r8`) | the RMT's TX channels | 4 | 25 ns ([The ESP32-S3, C3, C5 and C6](#the-esp32-s3-c3-c5-and-c6)) |
+| ESP32-C3 (`esp32c3-supermini`), ESP32-C6 (`esp32c6-supermini`) | the RMT's TX channels | 2 | 25 ns |
+| ESP32-C5 (`esp32c5-devkitc`, `esp32c5-mini`) | the RMT's TX channels | 2 | 20.8 ns (48 MHz) |
+
+The boards' own WS2812s are on bit stream pins: GPIO 16 on the RP2350-Zero, GPIO 48 on the ESP32-S3 N16R8, GPIO 38
+(v1.1) or 48 (v1.0) on the ESP32-S3-DevKitC-1, GPIO 27 on the ESP32-C5-DevKitC-1, GPIO 8 on the ESP32-C6 SuperMini.
+
+Every other chip has none, and `chipsharp check` refuses the class there:
 
 ```
-ChipSharp.Hardware.Bitstream needs a pin the chip times itself, and the target 'uno' has none (no "bitstream": true in its file): 2 places in the top-level statements (IL_0016 and IL_003c). Build the program for a chip that has one: the RP2040's and the RP2350's PIO (-t pico, -t rp2350-zero). For WS2812 LEDs, ChipSharp.Components' Ws2812 drives them through an SPI bus's TX instead, on the chips whose SPI clock can draw their bits (docs/components/displays.md).
+ChipSharp.Hardware.Bitstream needs a pin the chip times itself, and the target 'uno' has none (no "bitstream": true in its file): 2 places in the top-level statements (IL_0016 and IL_003c). Build the program for a chip that has one: the RP2040's and the RP2350's PIO (-t pico, -t rp2350-zero), or the ESP32s' RMT (-t esp32-devkitc, -t esp32s3-devkitc, -t esp32c3-supermini, -t esp32c5-devkitc, -t esp32c6-supermini). For WS2812 LEDs, ChipSharp.Components' Ws2812 drives them through an SPI bus's TX instead, on the chips whose SPI clock can draw their bits (docs/components/displays.md).
 ```
 
-No other chip's runtime has any code for it, and a program that never uses `Bitstream` links none of it. The
+No other chip's runtime has any code for it, and a program that never uses `Bitstream` links none of it: on the
+ESP32s it is compiled in the PWM file's object, so an image that does not use it stays byte for byte as it was. The
 interpreter (`--engine interpreter`) has none either: the bit stream is the native code's alone.
+
+The RP2040's and the RP2350's PIO keep sending while an interrupt runs. The ESP32s' RMT is refilled from the program's
+bytes as it sends, so interrupts wait while that goes on: about 30 µs an LED (on the ESP32, only past the 21 LEDs its
+memory holds at once on the first pin).
 
 **How the RP2040 and the RP2350 make it.** Each pin is a PIO state machine's (PIO0's four, then PIO1's: 8 pins at
 once), running pico-sdk's `ws2812.pio` (pico-examples, BSD-3-Clause), four instructions with one side-set pin:

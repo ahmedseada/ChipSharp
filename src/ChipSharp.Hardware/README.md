@@ -49,7 +49,7 @@ boards, Espressif's LLVM); `chipsharp flash` runs the board's flasher (avrdude, 
 | `I2c`, `Spi` | The buses | [I2C](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/i2c.md), [SPI](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/spi.md) |
 | `Adc`, `Pwm` | Analog inputs and PWM outputs | [ADC](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/adc.md), [PWM](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/pwm.md) |
 | `Dac` | Analog outputs, where the chip has a DAC (the ESP32's, the STM32H743's) | [Analog outputs](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/dac.md) |
-| `Bitstream` | Pins the chip times itself, for WS2812 LEDs (the RP2040's and the RP2350's PIO) | [Bit streams](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/bitstream.md) |
+| `Bitstream` | Pins the chip times itself, for WS2812 LEDs (the RP2040's and the RP2350's PIO, the ESP32s' RMT) | [Bit streams](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/bitstream.md) |
 | `PulseCounter` | A pin's edges counted in hardware, a frequency measured, a pin held high for an exact number of periods | [Pulse counters](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/pulse-counter.md) |
 | `Storage` | The flash the program leaves free, or the data EEPROM: bytes that stay without power | [Storage](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/storage.md) |
 | `ExternalFlash` | The board's own flash chip, mapped into memory (the WeAct STM32H743's 8 MB): read, written and erased | [External flash](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/external-flash.md) |
