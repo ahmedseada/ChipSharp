@@ -68,6 +68,11 @@ bytes more for the stack. The five that fit run in chipsim; none has been tried 
 | [PMS171B](../../docs/targets/pms171b.md) | `pms171b-bare` | 868 of 1512 words | 47 of 96 bytes | every package | runs in chipsim |
 | [PMS152](../../docs/targets/pms152.md) | `pms152-bare` | fits | 45 + 48 = 93 of 80 bytes, 13 too many | | **does not fit** |
 
+At 8 MHz, on each chip's board with `-8mhz` (`pfs154-bare-8mhz`, ...: the chip's page says what the clock changes), it
+takes the same and fits the same five chips. TM2 then makes the 1008 Hz from the system clock / 4 / 31 in 256 steps of
+3.9 us instead of 64 of 15.5 us: finer pulses, whose longest is 255 steps, 988 us, so PA3 never stays high at the top of
+the fade. chipsim shows it.
+
 **The PMS171B** has 96 bytes of RAM: 48 for the variables beside the stack's 48. The fade's variables take 47. That is
 why it has one variable and two do-while loops, not two for loops with a variable each: in the C that SDCC compiles,
 the two for loops took 6 bytes more, 53, which did not fit.

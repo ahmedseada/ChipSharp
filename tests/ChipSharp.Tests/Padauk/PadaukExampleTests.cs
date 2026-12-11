@@ -11,12 +11,14 @@ namespace ChipSharp.Tests.Padauk;
 
 /// <summary>
 /// The Padauk example projects (examples/padauk-*): one folder each, the same C# for every Padauk board
-/// (<see cref="PadaukBoards"/>: pfs154-bare and the boards of the chips that came after it). Each is built for each board
-/// the way its README says (dotnet build of the project, then <c>chipsharp build -t &lt;board&gt;</c> of its .dll), and
-/// its README's table, a row per chip, must say what the build says: the words and the RAM it takes, or that it does not
-/// fit and by how much, the build refusing it. Where it fits, it runs in chipsim on the board's chip with what its circuit
-/// gives it (a button that the pin's pull-up holds high, pressed): each pin's timeline. They use the portable API alone
-/// (Pin, Timing, [Interrupt], Pwm): no Registers, nothing of one chip's own.
+/// (<see cref="PadaukBoards"/>: pfs154-bare and the boards of the chips that came after it, each at 2 MHz and at 8 MHz,
+/// pfs154-bare-8mhz, ...). Each is built for each board the way its README says (dotnet build of the project, then
+/// <c>chipsharp build -t &lt;board&gt;</c> of its .dll), and its README's table, a row per chip with the chip's board at
+/// the example's clock, must say what the build says: the words and the RAM it takes, or that it does not fit and by how
+/// much, the build refusing it; the chip's board at the other clock takes the same (a clock changes constants, not
+/// code). Where it fits, it runs in chipsim on the board's chip with what its circuit gives it (a button that the pin's
+/// pull-up holds high, pressed): each pin's timeline, at either clock. They use the portable API alone (Pin, Timing,
+/// [Interrupt], Pwm): no Registers, nothing of one chip's own.
 /// </summary>
 public sealed partial class PadaukExampleTests(ITestOutputHelper output) : IDisposable
 {
@@ -80,15 +82,18 @@ public sealed partial class PadaukExampleTests(ITestOutputHelper output) : IDisp
             var folder = Path.Combine(Repository.Examples, example);
             var readme = File.ReadAllText(Path.Combine(folder, "README.md"));
             var project = Path.GetFileNameWithoutExtension(ExampleProjects.Project(example));
-            Assert.Contains($@"chipsharp build bin\Release\net10.0\{project}.dll -t pfs154-bare", readme, StringComparison.Ordinal);
-            Assert.Contains($@"chipsharp flash bin\Release\net10.0\{project}.dll -t pfs154-bare", readme, StringComparison.Ordinal);
-            Assert.Contains($@"chipsim pfs154 chipsharp-output\pfs154-bare\{project}.hex", readme, StringComparison.Ordinal);
+
+            // its table: a row per Padauk chip, with the chip's board at the example's clock (every row's the same),
+            // linked to the chip's page; its commands for the PFS154's board of the table
+            var rows = SizeTable(example);
+            Assert.Equal(chips.Order(StringComparer.Ordinal), rows.Select(row => PadaukBoards.Chip(row.Board)).Order(StringComparer.Ordinal));
+            Assert.Single(rows.Select(row => Clock(row.Board)).Distinct());
+            var pfs154 = rows.Single(row => row.Page == "pfs154").Board;
+            Assert.Contains($@"chipsharp build bin\Release\net10.0\{project}.dll -t {pfs154}", readme, StringComparison.Ordinal);
+            Assert.Contains($@"chipsharp flash bin\Release\net10.0\{project}.dll -t {pfs154}", readme, StringComparison.Ordinal);
+            Assert.Contains($@"chipsim pfs154 chipsharp-output\{pfs154}\{project}.hex", readme, StringComparison.Ordinal);
             Assert.Contains("none has been tried on a real chip yet", Regex.Replace(readme, @"\s+", " "),
                 StringComparison.Ordinal);
-
-            // its table: a row per Padauk board, each the chip's, linked to the chip's page
-            var rows = SizeTable(example);
-            Assert.Equal(PadaukBoards.Names, rows.Select(row => row.Board).Order(StringComparer.Ordinal));
             foreach (var row in rows)
             {
                 var chip = PadaukBoards.Chip(row.Board);
@@ -107,7 +112,8 @@ public sealed partial class PadaukExampleTests(ITestOutputHelper output) : IDisp
     /// <summary>
     /// The example built for the board as its README says: where its table says it fits, the build prints the words and
     /// the RAM the row gives, and it runs in chipsim on the board's chip as it should (each example's own checks, below);
-    /// where it says it does not fit, the build refuses it, by as much as the row says.
+    /// where it says it does not fit, the build refuses it, by as much as the row says. A board the table has no row of
+    /// (the chip's board at the other clock) is held to the chip's row.
     /// </summary>
     [SdccTheory]
     [RunsLong]
@@ -115,7 +121,9 @@ public sealed partial class PadaukExampleTests(ITestOutputHelper output) : IDisp
     public async Task Each_example_builds_for_each_Padauk_board_as_its_README_says_and_runs_there_in_chipsim(string example,
         string board)
     {
-        var row = Assert.Single(SizeTable(example), row => row.Board == board);
+        var rows = SizeTable(example);
+        var row = rows.SingleOrDefault(row => row.Board == board)
+            ?? Assert.Single(rows, row => PadaukBoards.Chip(row.Board) == PadaukBoards.Chip(board));
         var project = ExampleProjects.Project(example);
         var dll = await Dlls.GetOrAdd(example, name => new(() =>
             ExampleProjects.DotnetBuildAsync(ExampleProjects.Project(name), Path.Combine(Built, name)))).Value;
@@ -149,7 +157,7 @@ public sealed partial class PadaukExampleTests(ITestOutputHelper output) : IDisp
         var size = MemoryReport().Match(lines[1]);
         Assert.True(size.Success, lines[1]);
         var built = new BuiltExample(example, board, lines[0], lines[1], Number(size.Groups["words"].Value),
-            Number(size.Groups["ram"].Value), Number(size.Groups["ramSize"].Value));
+            Number(size.Groups["ram"].Value), Number(size.Groups["ramSize"].Value), Clock(board));
         output.WriteLine(built.ToString());
         Assert.Equal($"{size.Groups["words"].Value} of {size.Groups["wordsSize"].Value} words", row.Words);
         Assert.Equal($"{built.Ram} of {built.RamSize} bytes", row.Ram);
@@ -266,7 +274,9 @@ public sealed partial class PadaukExampleTests(ITestOutputHelper output) : IDisp
 
     /// <summary>
     /// The fade: PA3 a PWM output at 1008 Hz (the nearest TM2 makes to 1000), its pulse 20 us longer every 20 ms up to
-    /// the whole period (steady high), then shorter down to none (steady low), and again.
+    /// the whole period, then shorter down to none (steady low), and again. At 2 MHz TM2 counts the system clock / 31 in
+    /// 64 steps (6-bit PWM, 15.5 us a count), whose last is the whole period (steady high); at 8 MHz the system clock / 4 /
+    /// 31 in 256 steps (3.875 us a count), whose last is 255 of them: the pulse 988 us long at the top, never steady.
     /// </summary>
     private async Task The_fade_makes_PA3s_pulse_grow_to_the_whole_period_and_shrink_back(BuiltExample example)
     {
@@ -274,27 +284,45 @@ public sealed partial class PadaukExampleTests(ITestOutputHelper output) : IDisp
 
         var periods = run.Pwm.Where(period => period.Pin == Pa3).ToList();
         Assert.All(periods.Where(period => period.Hertz > 0), period => Assert.InRange(period.Hertz, 1007, 1009));
-        Assert.Contains("PA3 PWM steady high", run.Output, StringComparison.Ordinal);
-        // up to the steady high at about 1 s, down to the steady low at about 2 s: 6-bit PWM, 15.5 us a count
-        var top = periods.FindIndex(period => period.Hertz == 0 && period.Milliseconds > 900);
+        var count = example.ClockHz == 8_000_000 ? 3.875 : 15.5;
+        // the top at about 1 s (steady high at 2 MHz, the longest pulse at 8 MHz), the steady low at about 2 s
+        var top = example.ClockHz == 8_000_000
+            ? periods.FindIndex(period => period.HighMicroseconds > 985)
+            : periods.FindIndex(period => period.Hertz == 0 && period.Milliseconds > 900);
         var bottom = periods.FindIndex(period => period.Hertz == 0 && period.Milliseconds > 1900);
         Assert.True(top > 40 && bottom > top + 40, $"{example}\n{run}");
         Assert.InRange(periods[top].Milliseconds, 1000, 1040);
         Assert.InRange(periods[bottom].Milliseconds, 2000, 2080);
+        if (example.ClockHz == 8_000_000)
+        {
+            Assert.DoesNotContain("PA3 PWM steady high", run.Output, StringComparison.Ordinal);
+            Assert.InRange(periods[top].HighMicroseconds, 255 * count - 0.5, 255 * count + 0.5);
+        }
+        else
+        {
+            Assert.Contains("PA3 PWM steady high", run.Output, StringComparison.Ordinal);
+        }
+
         var up = periods.Take(top).Where(period => period.Hertz > 0).Select(period => period.HighMicroseconds).ToList();
         var down = periods.Take(bottom).Skip(top + 1).Select(period => period.HighMicroseconds).ToList();
         Assert.Equal(up.Order(), up);
         Assert.Equal(down.OrderDescending(), down);
-        Assert.InRange(up[0], 15, 16);
-        Assert.InRange(up[^1], 975, 978);
-        Assert.InRange(down[^1], 15, 16);
+        // the first pulse, 20 us, the nearest number of counts; the last before the top, 980 us
+        Assert.InRange(up[0], Math.Round(20 / count) * count - 0.5, Math.Round(20 / count) * count + 0.5);
+        Assert.InRange(up[^1], Math.Round(980 / count) * count - 3, Math.Round(980 / count) * count + 0.5);
+        Assert.InRange(down[^1], Math.Round(20 / count) * count - 0.5, Math.Round(20 / count) * count + 0.5);
     }
 
-    /// <summary>What a build of an example printed: the .hex, and what it takes of the chip.</summary>
-    private sealed record BuiltExample(string Name, string Board, string Hex, string Size, int Words, int Ram, int RamSize)
+    /// <summary>What a build of an example printed: the .hex, and what it takes of the chip; and the board's clock.</summary>
+    private sealed record BuiltExample(string Name, string Board, string Hex, string Size, int Words, int Ram, int RamSize,
+        int ClockHz)
     {
         public override string ToString() => $"{Name} on {Board}: {Size}";
     }
+
+    /// <summary>The system clock of <paramref name="board"/>, its target's "clockHz": 2 MHz, or 8 MHz on the -8mhz boards.</summary>
+    private static int Clock(string board) =>
+        int.Parse(PadaukBoards.Targets.Load(board).Setting("clockHz")!, CultureInfo.InvariantCulture);
 
     /// <summary>A row of an example's README table: a chip, its board, and what the example takes of it.</summary>
     private sealed record SizeRow(string Chip, string Page, string Board, string Words, string Ram, string Status)
@@ -375,7 +403,7 @@ public sealed partial class PadaukExampleTests(ITestOutputHelper output) : IDisp
     private static partial Regex RamOverflow();
 
     /// <summary>A row of an example's table: | [PFS154](../../docs/targets/pfs154.md) | `pfs154-bare` | words | RAM | packages | status |</summary>
-    [GeneratedRegex(@"^\|\s*\[(?<chip>[A-Z0-9]+)\]\(\.\./\.\./docs/targets/(?<page>[a-z0-9]+)\.md\)\s*\|\s*`(?<board>[a-z0-9]+-bare)`\s*\|(?<words>[^|]*)\|(?<ram>[^|]*)\|[^|]*\|(?<status>[^|]*)\|\s*$")]
+    [GeneratedRegex(@"^\|\s*\[(?<chip>[A-Z0-9]+)\]\(\.\./\.\./docs/targets/(?<page>[a-z0-9]+)\.md\)\s*\|\s*`(?<board>[a-z0-9]+-bare(?:-8mhz)?)`\s*\|(?<words>[^|]*)\|(?<ram>[^|]*)\|[^|]*\|(?<status>[^|]*)\|\s*$")]
     private static partial Regex SizeLine();
 
     [GeneratedRegex(@"<ProjectReference Include=""[^""]*\\(?<name>[^\\""]+)\.csproj""")]

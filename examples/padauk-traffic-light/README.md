@@ -89,6 +89,9 @@ tried on a real chip yet.
 | [PMS171B](../../docs/targets/pms171b.md) | `pms171b-bare` | fits | 72 + 48 = 120 of 96 bytes, 24 too many | | **does not fit** |
 | [PMS152](../../docs/targets/pms152.md) | `pms152-bare` | 1422 of 1254 words, 168 too many | 72 + 48 = 120 of 80 bytes, 40 too many | | **does not fit** |
 
+At 8 MHz, on each chip's board with `-8mhz` (`pfs154-bare-8mhz`, ...: the chip's page says what the clock changes), it
+takes the same, fits the same four chips and runs the same in chipsim.
+
 `chipsharp build` refuses it for the PMS171B and the PMS152 and says by how much. Its program memory fits the
 PMS171B's 1512 words; its RAM does not fit either chip. The target's 48 bytes for the stack stay as they are: this
 program needs them, with the timer event coming while a pin is written.

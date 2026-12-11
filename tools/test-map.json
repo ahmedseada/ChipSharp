@@ -182,10 +182,12 @@
     // the Pico with its console on USB: its tests, and the lists of the boards with a flasher and with the live loader
     { "paths": ["targets/board/pico-usb.json"], "tests": ["UsbConsoleTests", "UsbSimulatorTests", "Uf2CopyFlasherTests", "targets:",
         "Flash_needs_a_board_whose_target_names_a_flasher", "Run_needs_a_board"] },
-    // the Padauk PDK14 chips (PFS*, PMS*) and their boards: the Padauk tests on every board (PadaukBoards), the PFS154's
-    // everywhere, and the list of the boards with a flasher (each board has easypdkprog)
+    // the Padauk PDK14 chips (PFS*, PMS*) and their boards (at 2 MHz, and at 8 MHz: pfs154-bare-8mhz, ...): the Padauk
+    // tests on every board (PadaukBoards), the PFS154's everywhere, and the list of the boards with a flasher (each board
+    // has easypdkprog)
     { "paths": ["targets/chip/pfs*.json", "targets/chip/pms*.json", "targets/board/pfs*-bare.json", "targets/board/pms*-bare.json",
-        "targets/arch/pdk14.json"], "tests": ["padauk", "pfs154", "pdk14", "targets:", "Flash_needs_a_board_whose_target_names_a_flasher"] },
+        "targets/board/pfs*-bare-*.json", "targets/board/pms*-bare-*.json", "targets/arch/pdk14.json"],
+        "tests": ["padauk", "pfs154", "pdk14", "targets:", "Flash_needs_a_board_whose_target_names_a_flasher"] },
     { "paths": ["targets/chip/stm8s103f3.json", "targets/board/stm8s103-board.json", "targets/arch/stm8.json"], "tests": ["stm8", "targets:"] },
     { "paths": ["targets/chip/esp32c5.json", "targets/board/esp32c5-devkitc.json"], "tests": ["esp32c5", "targets:",
         "PinWarningCheckTests"] },

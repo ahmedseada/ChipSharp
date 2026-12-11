@@ -1,0 +1,12 @@
+{
+  // A PFS172 on its own, as pfs172-bare, with the system clock at 8 MHz: the internal oscillator IHRC / 2 (PFS172
+  // datasheet V0.02, 5.4.3, Table 3: CLKMD 0x34), which easypdkprog trims to 8 MHz when it writes the program, as it
+  // trims free-pdk's examples. The chip runs at 8 MHz from VDD 3.0 V up (the datasheet's 4.1, fSYS: IHRC/2 at
+  // VDD >= 3.0 V; IHRC/8 from 1.8 V). What the clock changes (docs/targets/pfs172.md): the instructions run four times as
+  // fast, PWM's settings on the system clock, and the console's speed. The delays, the clock and the timer and pin
+  // events count T16 and TM2 on the IHRC, the same at 2 MHz
+  "name": "pfs172-bare-8mhz",
+  "inherits": "pfs172-bare",
+  "clockHz": 8000000,
+  "clock": { "source": "ihrc", "divider": 2 }
+}
