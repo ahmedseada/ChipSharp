@@ -32,7 +32,9 @@ typedef unsigned long long u64;
 
 #define PADAUK_MISTAKE() chipsharp_halt_failure()
 
-// T16's count: microseconds (padauk_t16.s).
+// T16's count: microseconds (padauk_t16.s). The runtime's own global symbols keep the PFS154's names (pfs154_t16,
+// pfs154_pin_of, pfs154_clock_*, pfs154_timer_*): SDCC's linker takes the library's modules in the order of its symbol
+// hash table, and padauk_ names move the PFS154's code (4 of the 5 examples' images change).
 u16 pfs154_t16(void);
 
 #endif
