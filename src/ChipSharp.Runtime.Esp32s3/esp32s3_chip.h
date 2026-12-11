@@ -352,4 +352,29 @@ static inline void esp_pcnt_clock(void)
     s3_peripheral_on(&SYSTEM_PERIP_CLK_EN0, &SYSTEM_PERIP_RST_EN0, SYSTEM_PERIP_CLK_EN0_PCNT_CLK_EN_MASK);
 }
 
+// Bit streams (espressif_bitstream.h, which espressif_pwm.c compiles where this is defined): the RMT's 4 TX channels,
+// 0-3 (TRM pre-release v0.5, 33.1: "Channel 0 ~ 3 (TX channel) are dedicated to sending signals"; ESP-IDF v6.1.1's
+// esp_hal_rmt/esp32s3/include/hal/rmt_ll.h, RMT_LL_TX_CANDIDATES_PER_INST 4), at 0x60016000 (soc/esp32s3 reg_base.h
+// DR_REG_RMT_BASE), channel 0's CH0_TX_CONF0 at 0x60016020 (the SVD); channel n's output the GPIO matrix's signal
+// RMT_SIG_OUT0_IDX + n, 81 to 84 (gpio_sig_map.h); the RAM at 0x60016800 (ld/esp32s3.peripherals.ld RMTMEM), 8 blocks of
+// 48 words (soc_caps.h SOC_RMT_MEM_WORDS_PER_CHANNEL 48), the TX channels' the first 4. Its clock SYSTEM_PERIP_CLK_EN0's
+// RMT_CLK_EN (bit 9) and its reset SYSTEM_PERIP_RST_EN0's RMT_RST (bit 9: rmt_ll_enable_bus_clock, rmt_ll_reset_register);
+// the channels' clock RMT_SYS_CONF's: SCLK_SEL 3, the crystal (rmt_ll_set_group_clock_src: 1 APB, 2 RC_FAST, 3 XTAL),
+// undivided (SCLK_DIV_NUM 0, DIV_A 0, DIV_B 1, as ESP-IDF sets a divider of 1), SCLK_ACTIVE: 40 MHz, 25 ns a tick,
+// whatever the CPU's clock (APB is 40 MHz only while the CPU is on the crystal)
+#define ESP_RMT_TX_CHANNELS 4
+#define ESP_RMT_TX_CHANNELS_TEXT "4"
+#define ESP_RMT_SIGNAL0 81u
+#define ESP_RMT_TX_CONF0_ADDRESS RMT_CH0_TX_CONF0_ADDRESS
+#define ESP_RMT_RAM 0x60016800u
+#define ESP_RMT_SOURCE_MHZ 40u
+#define ESP_RMT_CLOCK_TEXT "40 MHz (25 ns a tick)"
+#define ESP_RMT_SHORTEST_TEXT "11 cycles of the crystal, 275 ns"
+
+static inline void esp_rmt_start(void)
+{
+    s3_peripheral_on(&SYSTEM_PERIP_CLK_EN0, &SYSTEM_PERIP_RST_EN0, SYSTEM_PERIP_CLK_EN0_RMT_CLK_EN_MASK);
+    RMT_SYS_CONF = RMT_SYS_CONF_SCLK_SEL(3) | RMT_SYS_CONF_SCLK_DIV_B(1) | RMT_SYS_CONF_SCLK_ACTIVE_MASK;
+}
+
 #endif

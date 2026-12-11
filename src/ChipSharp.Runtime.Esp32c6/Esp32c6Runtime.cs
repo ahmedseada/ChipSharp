@@ -26,6 +26,9 @@ namespace ChipSharp.Runtime.Esp32c6;
 /// half of the shared layer: GPIO0-GPIO30 in one bank (the C3's register layout), the CPU lines the interrupts go to and
 /// PLIC_MX, the RISC-V core's interrupts off and on, SYSTIMER's clocks in PCR, the buses' clocks and signals.</item>
 /// <item>The shared layer's files (<see cref="EspressifRuntime.FileNames"/>).</item>
+/// <item>The shared layer's pulse counters on the PCNT and bit streams on the RMT's 2 TX channels
+/// (<see cref="EspressifRuntime.PulseCounterFileName"/>, <see cref="EspressifRuntime.BitstreamFileName"/>), which
+/// <see cref="EspressifRuntime.PwmFileName"/> compiles in its object.</item>
 /// <item><see cref="SourceFileName"/>: the wait for an interrupt on this RISC-V core (the shared layer's esp_sleep).</item>
 /// <item><see cref="UartFileName"/>: UART0 (ChipSharp.Hardware's Uart) with a receive buffer, and the uart event.</item>
 /// <item><see cref="AdcFileName"/>: the SAR ADC1 (one-shot) and the temperature sensor, as ChipSharp.Hardware's Adc.</item>
@@ -134,6 +137,7 @@ public sealed class Esp32c6Runtime : IArchRuntime, IStorageRuntime
             EspressifRuntime.Source(EspressifRuntime.I2cFileName), EspressifRuntime.Source(EspressifRuntime.SpiFileName),
             Source(AdcFileName), EspressifRuntime.Source(EspressifRuntime.PwmFileName),
             EspressifRuntime.Source(EspressifRuntime.PulseCounterFileName),
+            EspressifRuntime.Source(EspressifRuntime.BitstreamFileName),
             .. riscv32.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
             // a program too big for the SRAM: its code and constants mapped from the flash at start-up
             .. EspressifRuntime.RiscvCodeInFlash(target, Rom, FlashRomDefines),

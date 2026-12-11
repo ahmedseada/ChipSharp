@@ -270,6 +270,38 @@ static inline void esp_ledc_one_step(int channel)
     *(volatile uint32_t *)(LEDC_CH0_GAMMA_CONF_ADDRESS + 4u * (unsigned int)channel) = 1u;
 }
 
+// Bit streams (espressif_bitstream.h, which espressif_pwm.c compiles where this is defined): the RMT's 2 TX channels, 0
+// and 1 (ESP-IDF v6.1.1's esp_hal_rmt/esp32c5/include/hal/rmt_ll.h, RMT_LL_TX_CANDIDATES_PER_INST 2: the C3's RMT, whose
+// TRM v1.4 chapter 33 this follows; the C5's TRM was not read), at 0x60006000 (soc/esp32c5 reg_base.h DR_REG_RMT_BASE),
+// channel 0's TX_CH0CONF0 at 0x60006010 (the SVD's name for the others' CH0_TX_CONF0, its fields the same); channel n's
+// output the GPIO matrix's signal RMT_SIG_OUT0_IDX + n, 64 and 65 (gpio_sig_map.h); the RAM at 0x60006400
+// (ld/esp32c5.peripherals.ld RMTMEM), 4 blocks of 48 words (soc_caps.h SOC_RMT_MEM_WORDS_PER_CHANNEL 48), the TX channels'
+// the first 2. Its clocks are PCR's, not RMT_SYS_CONF's (rmt_ll.h): PCR_RMT_CONF's CLK_EN and its reset RST_EN
+// (rmt_ll_enable_bus_clock, rmt_ll_reset_register); PCR_RMT_SCLK_CONF's SCLK_SEL 0, the crystal (rmt_ll_set_group_clock_src:
+// 0 XTAL, 1 RC_FAST, 2 PLL_F80M), undivided (DIV_NUM 0, DIV_A 0, DIV_B 1), SCLK_EN: 48 MHz, 20.8 ns a tick; and the RAM's
+// power PCR_RMT_PD_CTRL, which resets with MEM_FORCE_PD set: both force bits cleared, the RAM powered by the PMU
+// (rmt_hal_init's rmt_ll_mem_power_by_pmu). An entry must be longer than 5 APB cycles and 6 of the RMT's clock (C3 TRM
+// 33.3.2): behind ESP-IDF's bootloader, whose CPU clock the runtime keeps, APB is 40 MHz (AHB at most 48 MHz on the PLL:
+// ESP-IDF's clk_ll_ahb_set_divider), so 12 cycles of the 48 MHz crystal, 250 ns, not the others' 11
+#define ESP_RMT_TX_CHANNELS 2
+#define ESP_RMT_TX_CHANNELS_TEXT "2"
+#define ESP_RMT_SIGNAL0 64u
+#define ESP_RMT_TX_CONF0_ADDRESS RMT_TX_CH0CONF0_ADDRESS
+#define ESP_RMT_RAM 0x60006400u
+#define ESP_RMT_SOURCE_MHZ 48u
+#define ESP_RMT_SHORTEST_CYCLES 12u
+#define ESP_RMT_CLOCK_TEXT "48 MHz (20.8 ns a tick)"
+#define ESP_RMT_SHORTEST_TEXT "12 cycles of the crystal, 250 ns"
+
+static inline void esp_rmt_start(void)
+{
+    PCR_RMT_CONF = PCR_RMT_CONF_RMT_CLK_EN_MASK | PCR_RMT_CONF_RMT_RST_EN_MASK;
+    PCR_RMT_CONF = PCR_RMT_CONF_RMT_CLK_EN_MASK;
+    PCR_RMT_PD_CTRL &= ~(PCR_RMT_PD_CTRL_RMT_MEM_FORCE_PD_MASK | PCR_RMT_PD_CTRL_RMT_MEM_FORCE_PU_MASK);
+    PCR_RMT_SCLK_CONF = PCR_RMT_SCLK_CONF_RMT_SCLK_SEL(0) | PCR_RMT_SCLK_CONF_RMT_SCLK_DIV_B(1)
+        | PCR_RMT_SCLK_CONF_RMT_SCLK_EN_MASK;
+}
+
 // esp32c5_runtime.c: waiting for an interrupt without the race of "check, then wfi" (the interrupt comes in between and
 // the core sleeps for one that may never come). chipsharp_c5_sleep returns at once when *woken is not 0, else sleeps
 // (wfi) until an interrupt. A handler that ends the wait calls chipsharp_c5_wake on the same flag: it sets it, and when

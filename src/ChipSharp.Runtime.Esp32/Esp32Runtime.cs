@@ -35,8 +35,9 @@ namespace ChipSharp.Runtime.Esp32;
 /// the console's, and UART1 and UART2 through the GPIO matrix, and the uart event), <see cref="I2cFileName"/> (<c>I2c</c> on
 /// I2C0 and I2C1), <see cref="SpiFileName"/> (<c>Spi</c> on SPI2 and SPI3, on their IO MUX pins or through the matrix),
 /// <see cref="AdcFileName"/> (<c>Adc</c> on the SAR ADCs' RTC controllers, and <c>Dac</c> on the two 8-bit DACs, GPIO 25
-/// and 26), <see cref="PwmFileName"/> (<c>Pwm</c> on the LEDC's 16 channels) and <see cref="PulseCounterFileName"/>
-/// (<c>PulseCounter</c> on the PCNT's 8 units).</item>
+/// and 26), <see cref="PwmFileName"/> (<c>Pwm</c> on the LEDC's 16 channels), <see cref="PulseCounterFileName"/>
+/// (<c>PulseCounter</c> on the PCNT's 8 units) and <see cref="BitstreamFileName"/> (<c>Bitstream</c> on the RMT's 8
+/// channels).</item>
 /// <item><see cref="PsramFileName"/>, for a board whose heap is in its PSRAM (<see cref="HeapInPsram"/>: the ESP32-CAM's
 /// "link.heap", a memory region at <see cref="PsramWindow"/>) and a program that uses the heap: the PSRAM brought up and
 /// mapped by the cache before the heap starts (<c>chipsharp_heap_memory</c>, in place of the Xtensa runtime's, which the
@@ -98,6 +99,9 @@ public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapR
 
     /// <summary>The pulse counters (the PCNT), which <see cref="PwmFileName"/> includes: compiled in its object.</summary>
     public const string PulseCounterFileName = "esp32_pulse_counter.h";
+
+    /// <summary>The bit streams (the RMT), which <see cref="PwmFileName"/> includes too: compiled in its object.</summary>
+    public const string BitstreamFileName = "esp32_bitstream.h";
 
     /// <summary>The C file with the heap in the board's PSRAM: its bring-up, the cache's mapping and chipsharp_heap_memory.</summary>
     public const string PsramFileName = "esp32_psram.c";
@@ -197,7 +201,7 @@ public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapR
             Source(BootFileName), Source(AppDescFileName), Source(SourceFileName), Source(InterruptsSourceFileName),
             Source(ConsoleSourceFileName), Source(FailuresFileName), Source(ConsoleFileName),
             Source(BusHeaderFileName), Source(UartFileName), Source(I2cFileName), Source(SpiFileName), Source(AdcFileName),
-            Source(PwmFileName), Source(PulseCounterFileName),
+            Source(PwmFileName), Source(PulseCounterFileName), Source(BitstreamFileName),
             .. xtensa.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
             .. psram ? new[] { Source(PsramFileName), XtensaRuntime.HeapMemoryHeader } : [],
             .. optional is { } region

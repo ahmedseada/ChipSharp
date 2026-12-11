@@ -14,10 +14,13 @@ namespace ChipSharp.Simulators.Esp32;
 /// System Registers; ESP-IDF's soc/esp32s3 system_reg.h): a peripheral whose clock bit is clear reads 0 and takes no write
 /// (CLK_EN0 resets to 0xF9C1E06F, CLK_EN1 to 0x600: all of these clocked), and a write of its reset bit resets it. Their
 /// clocks: the LEDC's LEDC_CONF.APB_CLK_SEL (1 APB, 2 RC_FAST, 3 XTAL), an I2C controller's CLK_CONF (SCLK_SEL 0: XTAL, 1:
-/// RC_FAST, over SCLK_DIV_NUM + 1), an SPI controller's CLK_GATE (MST_CLK_SEL 0: XTAL, 1: the PLL's 80 MHz).
+/// RC_FAST, over SCLK_DIV_NUM + 1), an SPI controller's CLK_GATE (MST_CLK_SEL 0: XTAL, 1: the PLL's 80 MHz). And the RMT's
+/// TX channels (<see cref="EspRmt2"/>, 0x6001_6000, SYSTEM_PERIP_CLK_EN0's and RST_EN0's bit 9), their clock RMT_SYS_CONF's
+/// (SCLK_SEL 1 APB, 2 RC_FAST, 3 XTAL: <see cref="EspRmt2.SysConfSclk"/>), what the model does not do stopping the run
+/// (<see cref="Stop"/>).
 /// <para>
 /// The pins, through the GPIO matrix (IO MUX function 1, the GPIO; <see cref="EspGpio"/>'s peripheral side): an LEDC
-/// channel's PWM (signals 73-80), UART1's and UART2's TX (15, 18: idle high; their bytes go to the ports' monitors while a
+/// channel's PWM (signals 73-80), an RMT TX channel's output (81-84: driven, not measured as PWM), UART1's and UART2's TX (15, 18: idle high; their bytes go to the ports' monitors while a
 /// pin carries TX, and come in while RX reads one), the I2C lines (89-92: open-drain, let go), the SPI clocks (101, 66: at
 /// their idle level) and MOSI (103, 68: low between transfers). The I2C and SPI devices are on the buses whatever the
 /// pins, as on the C5; MISO reads 0 while FSPIQ (102) or SPI3_Q (67) reads no pin.
@@ -26,16 +29,17 @@ namespace ChipSharp.Simulators.Esp32;
 internal sealed class EspS3Peripherals
 {
     private const uint Uart1Base = 0x6001_0000, Uart2Base = 0x6002_E000, LedcBase = 0x6001_9000, I2c0Base = 0x6001_3000,
-        I2c1Base = 0x6002_7000, Spi2Base = 0x6002_4000, Spi3Base = 0x6002_5000, SensBase = 0x6000_8800, PcntBase = 0x6001_7000;
+        I2c1Base = 0x6002_7000, Spi2Base = 0x6002_4000, Spi3Base = 0x6002_5000, SensBase = 0x6000_8800, PcntBase = 0x6001_7000,
+        RmtBase = 0x6001_6000;
     private const uint ClkEn0 = 0x600C_0018, ClkEn1 = 0x600C_001C, RstEn0 = 0x600C_0020, RstEn1 = 0x600C_0024;
     private const uint LedcConf = 0xD0;
 
     // SYSTEM_PERIP_CLK_EN0's (and RST_EN0's) bits, and CLK_EN1's UART2 (system_reg.h)
     private const uint Uart1Bit = 1 << 5, Spi2Bit = 1 << 6, I2c0Bit = 1 << 7, LedcBit = 1 << 11, Spi3Bit = 1 << 16,
-        I2c1Bit = 1 << 18, Uart2Bit = 1 << 9, PcntBit = 1 << 10;
+        I2c1Bit = 1 << 18, Uart2Bit = 1 << 9, PcntBit = 1 << 10, RmtBit = 1 << 9;
 
     // The GPIO matrix's signals (soc/esp32s3 gpio_sig_map.h)
-    private const int LedcSignal0 = 73, Uart1Signal = 15, Uart2Signal = 18, Spi2Clock = 101, Spi2Miso = 102, Spi2Mosi = 103,
+    private const int LedcSignal0 = 73, RmtSignal0 = 81, Uart1Signal = 15, Uart2Signal = 18, Spi2Clock = 101, Spi2Miso = 102, Spi2Mosi = 103,
         Spi3Clock = 66, Spi3Miso = 67, Spi3Mosi = 68;
 
     private readonly EspGpio _gpio;
@@ -45,6 +49,7 @@ internal sealed class EspS3Peripherals
     private readonly Esp32c5Spi[] _spi;
     private readonly EspS3Adc _adc;
     private readonly EspS3AnalogI2c _analogI2c;
+    private readonly EspRmt2 _rmt;
     private uint _clock0 = 0xF9C1_E06F, _clock1 = 0x600, _reset0, _reset1 = 0x1FE;
 
     public EspS3Peripherals(SimulatedChip chip, EspGpio gpio, Func<long> apbHertz, Action replan)
@@ -95,7 +100,23 @@ internal sealed class EspS3Peripherals
         chip.PinLevelChanged += (port, bit, high) => Pcnt.Edge(port.FirstGpio!.Value + bit, high);
         _analogI2c = new EspS3AnalogI2c(chip);
         _adc = new EspS3Adc(chip, Analog, _analogI2c);
+        _rmt = new EspRmt2(chip, EspRmt2Layout.Esp32s3)
+        {
+            Changed = _ => gpio.SignalChanged(),
+            Unmodeled = why => Stop?.Invoke(why),
+            ApbHertz = () => apbHertz(),
+            SclkHertz = sysConf => EspRmt2.SysConfSclk(sysConf, source => source switch
+            {
+                1 => apbHertz(),
+                2 => EspXtensaMap.RcFastHz,
+                3 => EspXtensaMap.XtalHz,
+                _ => 0,
+            }),
+        };
     }
+
+    /// <summary>Stops the run as a failure, saying why: a model was used in a way it does not model (the RMT's).</summary>
+    public Action<string>? Stop { get; set; }
 
     /// <summary>UART1 and UART2, which the chip runs as it runs UART0 (their events, interrupts and serial monitors).</summary>
     public EspUart Uart1 { get; }
@@ -195,6 +216,12 @@ internal sealed class EspS3Peripherals
         if (In(address, PcntBase, 0x1000, out offset))
         {
             value = (_clock0 & PcntBit) != 0 ? Pcnt.Read(offset) : 0;
+            return true;
+        }
+
+        if (In(address, RmtBase, 0x1000, out offset))
+        {
+            value = (_clock0 & RmtBit) != 0 ? _rmt.Read(offset) : 0;
             return true;
         }
 
@@ -316,6 +343,16 @@ internal sealed class EspS3Peripherals
             return true;
         }
 
+        if (In(address, RmtBase, 0x1000, out offset))
+        {
+            if ((_clock0 & RmtBit) != 0)
+            {
+                _rmt.Write(offset, value);
+            }
+
+            return true;
+        }
+
         if (In(address, SensBase, 0x200, out offset) && EspS3Adc.Owns(offset))
         {
             _adc.Write(offset, value);
@@ -354,6 +391,11 @@ internal sealed class EspS3Peripherals
             Pcnt.Reset();
         }
 
+        if ((bits0 & RmtBit) != 0)
+        {
+            _rmt.Reset();
+        }
+
         if ((bits0 & I2c0Bit) != 0)
         {
             _i2c[0].Reset();
@@ -379,7 +421,7 @@ internal sealed class EspS3Peripherals
 
     /// <summary>
     /// What these peripherals do with a pin whose output they have (<see cref="EspGpio.Peripheral"/>): through the GPIO
-    /// matrix (function 1, the GPIO) an LEDC channel's PWM, UART1's and UART2's TX (idle high), the I2C lines (open-drain,
+    /// matrix (function 1, the GPIO) an LEDC channel's PWM, an RMT TX channel's level, UART1's and UART2's TX (idle high), the I2C lines (open-drain,
     /// let go), the SPI clocks (at their idle level) and MOSI (low between transfers). Null for any other (and for an IO MUX
     /// function of a pin's own, UART0's on GPIO 43 and 44 among them, which the chip shows as before).
     /// </summary>
@@ -395,6 +437,7 @@ internal sealed class EspS3Peripherals
         {
             >= LedcSignal0 and < LedcSignal0 + 8 =>
                 new EspDrive(_ledc.Level((int)signal - LedcSignal0), _ledc.PeriodTicks((int)signal - LedcSignal0)),
+            >= RmtSignal0 and < RmtSignal0 + 4 => new EspDrive(_rmt.Level((int)signal - RmtSignal0)),
             Uart1Signal or Uart2Signal => new EspDrive(true),
             >= 89 and <= 92 => new EspDrive(true, Released: true),
             Spi2Clock => new EspDrive(_spi[0].ClockIdleHigh),

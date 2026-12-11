@@ -169,6 +169,11 @@ depends on APB or the CPU's clock. None of it uses the PLL, the radio or a ROM f
 - **PulseCounter**: the PCNT's 4 units, each a pin's rising edges, on any of the board's pins through the GPIO matrix,
   up to about 10 MHz; `Measure` timed by SYSTIMER; `Gate` by a second unit that counts falling edges, polled with
   interrupts masked (`espressif_pulse_counter.h`, shared with the C6: [Pulse counters](../hardware/pulse-counter.md)).
+- **Bitstream** (and ChipSharp.Components' `Ws2812Pin`): the RMT's 4 TX channels, 4 pins at once, on any of the board's
+  pins through the GPIO matrix, the RGB LED's 38 and 48 among them. 25 ns ticks of the crystal; a WS2812's times are
+  whole ticks. Interrupts are held off while a frame goes out, about 30 us an LED (`espressif_bitstream.h`, shared with
+  the C3, C5 and C6: [Bit streams](../hardware/bitstream.md#the-esp32-s3-c3-c5-and-c6)). Not yet tried on a real board:
+  chipsim's RMT model runs it (`Esp32s3Ws2812Tests`); Espressif's QEMU has no RMT (an unimplemented device).
 - **What is not linked**: a program links a peripheral's code only when it uses it. One thing every S3 program has: the
   core's interrupt 12 is named by the dispatch, so its handler is a stub that calls through a pointer `Uart.Open` sets
   (as the ESP32's interrupt 13), 16 bytes of image; with `Console.Read`, the console's look at whether `Uart` has port 0
@@ -221,6 +226,9 @@ The console is on both Micro-USB ports ([The ESP32-S3's runtime](#the-esp32-s3s-
 | `esp32s3-servo` | `esp32c5-servo` as it is: a servo on GPIO 6 sweeping 0 to 180 degrees with `Pwm.PulseMicroseconds` at 50 Hz (the LEDC, 13 bits from the crystal) | 9.0 KB, 10.6 KB |
 | `esp32s3-lcd-clock` | `esp32c5-lcd-clock` as it is: a DS1307 and a 16x2 LCD on I2C bus 0 (SDA 4, SCL 5) show the date and the time, with `DateTime` | 28.7 KB, 32.8 KB + heap |
 | `esp32s3-lcd-traffic-light` | The owner's `PicoTrafficLightLcd` as it is (only the pins and the I2C bus differ): `List<Lane>`, `record struct`s, an iterator, a 16x2 LCD (I2C 0x27 on 4 and 5), a 7-segment turn countdown, a heartbeat on the timer event and a button on the pin event; the same console and LCD text as on the Pico | 22.6 KB, 28.7 KB + heap |
+
+One example is the ESP32-S3 N16R8 board's (`-t esp32s3-n16r8`): `esp32s3n16r8-rgb-led` cycles the colours of the
+board's own WS2812 on GPIO 48 with `Ws2812Pin` on the RMT. Not yet tried on a real board; its README has the commands.
 
 SRAM1 counts the code's bytes too; the heap is 256 KB beside it, and 53 KB more in its two other regions. A program too big
 for SRAM1 (about 118 KB for its code, constants and variables) runs its own code from the flash and keeps its constants

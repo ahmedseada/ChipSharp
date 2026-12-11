@@ -147,6 +147,10 @@
     "spi": true,              // ChipSharp.Hardware.Spi: GP-SPI2 (FSPI) bus 0 and GP-SPI3 bus 1 ("spi" below)
     "wifi": false,            // not yet: the chip's radio ("wifi" below) has no driver in ChipSharp
     "pulseCounter": 4,        // pulse counters: the PCNT's 4 units, each a pin's rising edges (espressif_pulse_counter.h; TRM chapter 38)
+    // Bitstream: a pin timed by one of the RMT's 4 TX channels, 4 pins at once (espressif_bitstream.h; TRM pre-release
+    // v0.5, chapter 33; ESP-IDF v6.1.1's rmt_ll.h RMT_LL_TX_CANDIDATES_PER_INST 4), 25 ns a tick of the crystal. Not yet
+    // tried on a real board: chipsim's RMT model runs it
+    "bitstream": true,
     // Storage: the SPI flash after the image, to "esp.flashSize" ("storage" below; espressif_storage.c)
     "storage": true
   },
@@ -168,7 +172,9 @@
     "adc": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
     "pwm": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48],
     // a PCNT unit's signal input reads any pin through the GPIO matrix (gpio_sig_map.h PCNT_SIG_CH0_IN0-3)
-    "pulseCounter": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48]
+    "pulseCounter": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48],
+    // a TX channel's output reaches any pin through the GPIO matrix (gpio_sig_map.h RMT_SIG_OUT0_IDX-RMT_SIG_OUT3_IDX, 81-84)
+    "bitstream": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48]
   },
   // the PWM frequencies the LEDC's timers make from the 40 MHz crystal (espressif_pwm.c with esp32s3_chip.h: 5 Hz, the
   // crystal over the divider's most and 2^13, to 1 MHz: 13 bits at most, as 100% duty is broken at the counter's 14 on the

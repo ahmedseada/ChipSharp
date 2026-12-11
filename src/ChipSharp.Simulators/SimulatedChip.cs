@@ -83,6 +83,15 @@ public abstract class SimulatedChip
     public double Nanoseconds => Ticks * 1e9 / TicksPerSecond;
 
     /// <summary>
+    /// The tick the event running now was scheduled for (<see cref="At"/>), or <see cref="Ticks"/> between events. An event
+    /// runs once the instruction it falls in is done, a little after its tick: a device that times what a peripheral's
+    /// event does (an edge of a bit stream) takes this time, the one the peripheral made it for.
+    /// </summary>
+    public long EventTicks => _eventTick ?? Ticks;
+
+    private long? _eventTick;
+
+    /// <summary>
     /// Called for every pin whose level changed, after the change is printed: its port, its bit, whether it is high now.
     /// The devices that watch a pin of the chip (a shift register's latch, a chip select) listen to it.
     /// </summary>
@@ -160,7 +169,15 @@ public abstract class SimulatedChip
             {
                 var (action, external) = _events.Dequeue();
                 _externalEvents -= external ? 1 : 0;
-                action();
+                _eventTick = key.Tick;
+                try
+                {
+                    action();
+                }
+                finally
+                {
+                    _eventTick = null;
+                }
             }
 
             if (StopReason is not null)

@@ -63,6 +63,9 @@ public sealed partial class SimulationOptions
     /// <summary>The calibration loops on its pins (--loop).</summary>
     public IReadOnlyList<PinLoop> Loops { get; init; } = [];
 
+    /// <summary>The devices that watch its pins (--pin: a chain of WS2812 LEDs).</summary>
+    public IReadOnlyList<PinDevice> PinDevices { get; init; } = [];
+
     /// <summary>
     /// The ESP32-C5 program is an ESP image started as ESP-IDF's second-stage bootloader starts an app (--idf-bootloader): the
     /// image must pass the bootloader's checks, and the chip is left as the bootloader leaves it (PLL, watchdog).
@@ -86,6 +89,7 @@ public sealed partial class SimulationOptions
         var analog = new List<AnalogInput>();
         var waves = new List<PinWave>();
         var loops = new List<PinLoop>();
+        var pinDevices = new List<PinDevice>();
         var idfBootloader = false;
         string? flashFile = null;
         for (var i = 0; i < arguments.Count; i++)
@@ -103,7 +107,8 @@ public sealed partial class SimulationOptions
             }
 
             if (argument is not ("--ms" or "--uart0" or "--uart1" or "--usart1" or "--usb" or "--input" or "--send" or "--i2c"
-                or "--spi" or "--adc" or "--idf-bootloader" or "--send-file" or "--flash-file" or "--wave" or "--loop"))
+                or "--spi" or "--adc" or "--idf-bootloader" or "--send-file" or "--flash-file" or "--wave" or "--loop"
+                or "--pin"))
             {
                 throw new UsageException($"unknown option '{argument}'.");
             }
@@ -166,6 +171,9 @@ public sealed partial class SimulationOptions
                 case "--loop":
                     loops.Add(PinWaves.ParseLoop(value));
                     break;
+                case "--pin":
+                    pinDevices.Add(Ws2812Pin.Parse(value));
+                    break;
                 case "--input":
                     var input = InputPattern().Match(value);
                     if (!input.Success)
@@ -203,6 +211,7 @@ public sealed partial class SimulationOptions
             Analog = analog,
             Waves = waves,
             Loops = loops,
+            PinDevices = pinDevices,
             IdfBootloader = idfBootloader,
             FlashFile = flashFile,
         };
@@ -366,6 +375,7 @@ public static partial class Simulation
                                                                    [--adc <pin>=<volts>V|<reading>[@<simulated milliseconds>ms]]...
                                                                    [--wave <pin>=<hertz>[@<simulated milliseconds>ms]]...
                                                                    [--loop <pin>,<pin>=<hertz>[@<simulated milliseconds>ms]]...
+                                                                   [--pin <pin>=<ws2812|ws2812-classic|sk6812rgbw>]...
                                                                    [--send-file [<port>=]<file>[@<simulated milliseconds>ms]]...
                                                                    [--flash-file <file to keep the chip's flash or EEPROM in>]
                                                                    [--idf-bootloader]
@@ -417,6 +427,11 @@ public static partial class Simulation
         (a 285714 Hz signal); 0 stops it. Their edges are not printed; a loop prints each run of passes that saw its
         second pin high once it ends.
 
+        --pin puts a device on a pin that watches its edges, as tools/rp2040-sim's --pin does: --pin GPIO48=ws2812 a
+        chain of WS2812B LEDs on a bit stream (ws2812-classic: earlier WS2812Bs; sk6812rgbw: RGBW ones). It prints each
+        frame's colours, the highs and lows of its bits, and any bit outside the datasheets' tables; the pin's own
+        changes are not printed. Its times are chipsim's, ticks of 16 MHz (62.5 ns).
+
         Output lines:
 
             [    0.123 ms] PA3 high                  a pin changed: low or high when driven, else input or input pull-up
@@ -439,6 +454,8 @@ public static partial class Simulation
                                                      a pin a timer drives, measured from its edges: printed when a period
                                                      differs from the one before, instead of every edge
             [   15.000 ms] PB4 PWM steady low        a timer's pin with no edge for 2.5 periods
+            [    0.420 ms] WS2812 GPIO48 ff0000 0000ff   the LEDs of a --pin chain after a frame, red, green, blue each
+            [    0.420 ms] WS2812 GPIO48 bits: 0 is 312/938 ns, 1 is 625/625 ns   its bits' highs and lows, when new
             [   20.000 ms] loop: GPIO21 high in 16 passes
                                                      a --loop's passes that saw its second pin high, once they end
             [ 1000.000 ms] stopped: <why>            the last line
@@ -549,7 +566,9 @@ public static partial class Simulation
 
         DeviceCatalog.Attach(chip, options.Devices, options.Analog, name => Pin(chip, name));
         PinWaves.Attach(chip, options.Waves, options.Loops, name => Pin(chip, name));
+        var finishPins = Ws2812Pin.Attach(chip, options.PinDevices, name => Pin(chip, name));
         chip.Run(Tick(options.Milliseconds));
+        finishPins();
         foreach (var bus in chip.I2cBuses)
         {
             bus.Finish();

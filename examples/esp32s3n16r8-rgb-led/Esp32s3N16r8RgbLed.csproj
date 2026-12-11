@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The ESP32-S3 N16R8 board's own WS2812 RGB LED (GPIO 48) cycles colours, timed by the RMT: build with ChipSharp for the target "esp32s3-n16r8" (see Program.cs) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Timing: the ESP32-S3's hardware from C#; Ws2812Pin: the LED, on ChipSharp.Hardware's Bitstream, which ChipSharp
+         compiles with the program -->
+    <ProjectReference Include="..\..\src\ChipSharp.Hardware\ChipSharp.Hardware.csproj" />
+    <ProjectReference Include="..\..\src\ChipSharp.Components\ChipSharp.Components.csproj" />
+  </ItemGroup>
+</Project>

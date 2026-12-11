@@ -13,9 +13,10 @@ namespace ChipSharp.Tests.Components;
 /// <summary>
 /// ChipSharp.Components' WS2812 on a pin (<c>Ws2812Pin</c>) and ChipSharp.Hardware's Bitstream under it, in a program,
 /// as chipsharp check and build see it, without building: every member passes the check for the Pico, the Pico W and
-/// the RP2350-Zero (whose chips have PIO: "bitstream": true) and lowers with no heap over the runtime's two bit stream
-/// functions; every other chip refuses it, saying why, while <c>Ws2812</c> over SPI goes on passing there; and a
-/// program that uses neither has nothing of them. On the PC only: no chip build, no simulator.
+/// the RP2350-Zero (whose chips have PIO: "bitstream": true), the ESP32-DevKitC and the ESP32-CAM (the ESP32's RMT), and
+/// the ESP32-S3's, C3's, C5's and C6's boards (their RMT) and lowers with no heap over the runtime's two bit stream functions; every
+/// other chip refuses it, saying why, while <c>Ws2812</c> over SPI goes on passing there; and a program that uses neither has
+/// nothing of them. On the PC only: no chip build, no simulator.
 /// </summary>
 public sealed class Ws2812PinProgramTests
 {
@@ -63,7 +64,15 @@ public sealed class Ws2812PinProgramTests
     [InlineData("pico", 2)]
     [InlineData("pico-w", 2)]
     [InlineData("rp2350-zero", 16)]
-    public void Every_member_passes_the_check_on_a_chip_with_PIO_and_lowers_with_no_heap_over_the_bit_stream(string board,
+    [InlineData("esp32-devkitc", 18)]
+    [InlineData("esp32-cam", 12)]
+    [InlineData("esp32s3-devkitc", 38)]
+    [InlineData("esp32s3-n16r8", 48)]
+    [InlineData("esp32c3-supermini", 2)]
+    [InlineData("esp32c5-devkitc", 27)]
+    [InlineData("esp32c5-mini", 2)]
+    [InlineData("esp32c6-supermini", 8)]
+    public void Every_member_passes_the_check_on_a_chip_with_a_bit_stream_and_lowers_with_no_heap_over_it(string board,
         int pin)
     {
         var target = Shipped.Load(board);
@@ -87,11 +96,6 @@ public sealed class Ws2812PinProgramTests
 
     [Theory]
     [InlineData("uno")]
-    [InlineData("esp32-devkitc")]
-    [InlineData("esp32s3-devkitc")]
-    [InlineData("esp32c3-supermini")]
-    [InlineData("esp32c5-devkitc")]
-    [InlineData("esp32c6-supermini")]
     [InlineData("ch32v003-evt")]
     [InlineData("bluepill")]
     [InlineData("blackpill-f411")]
@@ -115,13 +119,14 @@ public sealed class Ws2812PinProgramTests
             $"ChipSharp.Hardware.Bitstream needs a pin the chip times itself, and the target '{board}' has none (no " +
             "\"bitstream\": true in its file): 4 places in ", StringComparison.Ordinal)
             && group.Line.EndsWith(". Build the program for a chip that has one: the RP2040's and the RP2350's PIO (-t pico, " +
-                "-t rp2350-zero). For WS2812 LEDs, ChipSharp.Components' Ws2812 drives them through an SPI bus's TX " +
-                "instead, on the chips whose SPI clock can draw their bits (docs/components/displays.md).",
+                "-t rp2350-zero), or the ESP32s' RMT (-t esp32-devkitc, -t esp32s3-devkitc, -t esp32c3-supermini, " +
+                "-t esp32c5-devkitc, -t esp32c6-supermini). For WS2812 LEDs, ChipSharp.Components' Ws2812 drives them " +
+                "through an SPI bus's TX instead, on the chips whose SPI clock can draw their bits (docs/components/displays.md).",
                 StringComparison.Ordinal));
     }
 
     [Fact]
-    public void Only_the_boards_of_the_RP2040_and_the_RP2350_have_a_bit_stream()
+    public void Only_the_boards_of_the_RP2040_the_RP2350_and_the_ESP32_have_a_bit_stream()
     {
         var boards = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "targets", "board"), "*.json")
             .Select(Path.GetFileNameWithoutExtension).Order(StringComparer.Ordinal).ToList();
@@ -129,8 +134,11 @@ public sealed class Ws2812PinProgramTests
 
         var with = boards.Where(board => Shipped.Load(board!).HasCapability("bitstream")).ToList();
 
-        Assert.Equal(["pico", "pico-plus2", "pico-usb", "pico-w", "rp2350-zero", "rp2350-zero-usb"], with);
-        Assert.All(with, board => Assert.Contains(Shipped.Load(board!).Runtime, (string[])["rp2040", "rp2350"]));
+        Assert.Equal(["esp32-cam", "esp32-devkitc", "esp32c3-supermini", "esp32c5-devkitc", "esp32c5-mini", "esp32c6-supermini",
+            "esp32s3-devkitc", "esp32s3-n16r8", "pico", "pico-plus2", "pico-usb", "pico-w", "rp2350-zero", "rp2350-zero-usb"],
+            with);
+        Assert.All(with, board => Assert.Contains(Shipped.Load(board!).Runtime, (string[])["rp2040", "rp2350", "esp32",
+            "esp32s3", "esp32c3", "esp32c5", "esp32c6"]));
     }
 
     [Fact]

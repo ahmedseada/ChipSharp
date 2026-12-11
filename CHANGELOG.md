@@ -302,6 +302,30 @@
 - `ExternalFlashArea` (new): `ExternalFlash` as an `IStorageArea`, so `StorageBlocksCore` puts a FAT volume there and
   `SettingsCore` keeps values at its end. Checked in Renode (a FAT12 volume, a file and a setting in the W25Q64).
 
+**ChipSharp.Hardware**
+
+- `Bitstream` on the ESP32 family, through the RMT, so `Ws2812Pin` drives WS2812 and SK6812 LEDs there:
+  - the ESP32 (`esp32-devkitc`, `esp32-cam`): the RMT's 8 channels, 8 pins at once, ticks of 25 ns of the 40 MHz APB.
+    A write that fits in the RMT's memory (63 bytes, 21 LEDs, on the first pin) goes out with interrupts on; a longer
+    one is refilled as it goes, interrupts waiting about 30 µs an LED past that;
+  - the ESP32-S3 (`esp32s3-devkitc`, `esp32s3-n16r8`: 4 pins), the C3 (`esp32c3-supermini`), the C5
+    (`esp32c5-devkitc`, `esp32c5-mini`) and the C6 (`esp32c6-supermini`: 2 pins each), through the RMT's later design,
+    in one shared file: ticks of 25 ns of the crystal (20.8 ns of the C5's 48 MHz), each TX channel's 48 words
+    refilled half at a time as they go out, interrupts waiting about 30 µs an LED.
+  A WS2812's times (V5's 300/950 and 625/625 ns, Classic's 400/850 and 800/450) come out exactly. The boards' own
+  LEDs can be driven: GPIO 48 on the ESP32-S3 N16R8, 38 or 48 on the S3-DevKitC-1, 27 on the C5-DevKitC-1, 8 on the C6
+  SuperMini. `chipsharp check` holds a constant pin to the board's `"pinFunctions"."bitstream"` (not the flash's,
+  PSRAM's, USB's or camera's pins). New example `esp32s3n16r8-rgb-led`. Every program that does not use it is built as
+  before, byte for byte (the code is compiled in the PWM file's object). chipsim models both RMT designs (`EspRmt`,
+  `EspRmt2`); Espressif's QEMU has no RMT. Not yet tried on a real board (docs/hardware/bitstream.md).
+
+**Simulators**
+
+- chipsim's `--pin <pin>=ws2812|ws2812-classic|sk6812rgbw`: the Pico and RP2350 simulators' WS2812 chain on a pin, in
+  C#, with the same lines, so the ESP32s' bit streams are decoded and held to the datasheets' tables as the RP chips'
+  are. A pin a device watches is not printed edge by edge, and a peripheral's edges are timed by the tick they were made
+  for, not the end of the instruction during which they came.
+
 ## 0.2.0 (2026-12-06)
 
 **The chipsharp command**

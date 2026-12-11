@@ -58,7 +58,10 @@
     // GPIO5, is ADC2's, which the runtime does not read); and the PWM outputs: the same pins as plain pins, since the
     // LEDC and the buses reach any pin through the GPIO matrix
     "adc": [0, 1, 2, 3, 4],
-    "pwm": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 21]
+    "pwm": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 21],
+    // the bit streams' pins (Bitstream, Ws2812Pin): the plain pins, as an RMT TX channel reaches any pin through the GPIO
+    // matrix. The board has no addressable LED of its own (its LED on GPIO8 is a plain one)
+    "bitstream": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 21]
   },
   // the buses on the pins the board leaves a program (bus 0 each, as the chip's table says); the variant's labels are SDA
   // GPIO8, SCL GPIO9 (the LED's and BOOT's pins), MOSI GPIO6, MISO GPIO5, SCK GPIO4 and SS GPIO7, which the GPIO matrix

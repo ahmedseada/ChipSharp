@@ -324,4 +324,30 @@ static inline void esp_pcnt_clock(void)
     PCR_PCNT_CONF = PCR_PCNT_CONF_PCNT_CLK_EN_MASK;
 }
 
+// Bit streams (espressif_bitstream.h, which espressif_pwm.c compiles where this is defined): the RMT's 2 TX channels, 0
+// and 1 (ESP-IDF v6.1.1's esp_hal_rmt/esp32c6/include/hal/rmt_ll.h, RMT_LL_TX_CANDIDATES_PER_INST 2: the C3's RMT, whose
+// TRM v1.4 chapter 33 this follows; the C6's TRM chapter was not read), at 0x60006000 (soc/esp32c6 reg_base.h
+// DR_REG_RMT_BASE), channel 0's CH0_TX_CONF0 at 0x60006010 (the SVD); channel n's output the GPIO matrix's signal
+// RMT_SIG_OUT0_IDX + n, 71 and 72 (gpio_sig_map.h); the RAM at 0x60006400 (ld/esp32c6.peripherals.ld RMTMEM), 4 blocks of
+// 48 words (soc_caps.h SOC_RMT_MEM_WORDS_PER_CHANNEL 48), the TX channels' the first 2. Its clocks are PCR's, not
+// RMT_SYS_CONF's (rmt_ll.h): PCR_RMT_CONF's CLK_EN and its reset RST_EN (rmt_ll_enable_bus_clock, rmt_ll_reset_register);
+// PCR_RMT_SCLK_CONF's SCLK_SEL 3, the crystal (rmt_ll_set_group_clock_src for the C6: 1 PLL_F80M, 2 RC_FAST, 3 XTAL; it
+// resets to the PLL's 80 MHz over 2), undivided (DIV_NUM 0, DIV_A 0, DIV_B 1), SCLK_EN: 40 MHz, 25 ns a tick. The RAM's
+// power is RMT_SYS_CONF's, as on the S3 and the C3 (rmt_ll_mem_power_by_pmu), powered after reset
+#define ESP_RMT_TX_CHANNELS 2
+#define ESP_RMT_TX_CHANNELS_TEXT "2"
+#define ESP_RMT_SIGNAL0 71u
+#define ESP_RMT_TX_CONF0_ADDRESS RMT_CH0_TX_CONF0_ADDRESS
+#define ESP_RMT_RAM 0x60006400u
+#define ESP_RMT_SOURCE_MHZ 40u
+#define ESP_RMT_CLOCK_TEXT "40 MHz (25 ns a tick)"
+#define ESP_RMT_SHORTEST_TEXT "11 cycles of the crystal, 275 ns"
+
+static inline void esp_rmt_start(void)
+{
+    PCR_RMT_CONF = PCR_RMT_CONF_RMT_CLK_EN_MASK | PCR_RMT_CONF_RMT_RST_EN_MASK;
+    PCR_RMT_CONF = PCR_RMT_CONF_RMT_CLK_EN_MASK;
+    PCR_RMT_SCLK_CONF = PCR_RMT_SCLK_CONF_SCLK_SEL(3) | PCR_RMT_SCLK_CONF_SCLK_DIV_B(1) | PCR_RMT_SCLK_CONF_SCLK_EN_MASK;
+}
+
 #endif

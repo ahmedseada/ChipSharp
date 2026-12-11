@@ -23,11 +23,15 @@ namespace ChipSharp.Hardware;
 /// clock divided from the chip's (125 or 150 MHz) so that each part of a bit is a whole number of its cycles. The times
 /// are made as nearly as the chip's clock divides (the RP2040 to 8 ns, the RP2350 to 6.7 ns): the high of a 0, the rest
 /// of the high of a 1 and the low after it are each 1 to 16 cycles of the state machine. Eight pins at once (two PIOs of
-/// four state machines).
+/// four state machines). The ESP32, ESP32-S3, C3, C5 and C6 have it through their RMT, a peripheral that sends a list of
+/// highs and lows from its memory, each a whole number of its clock's ticks (25 ns of the 40 MHz crystal or APB; 20.8
+/// ns of the C5's 48 MHz crystal): 8 pins at once on the ESP32, 4 on the S3, 2 on the C3, C5 and C6.
 /// </para>
 /// <para>
-/// The line rests low between writes. The chip times every bit itself, so an interrupt during <see cref="Write"/> does not
-/// change a bit; one longer than 8 bytes' bits (the chip's queue) only makes the low between two bytes longer.
+/// The line rests low between writes. The chip times every bit itself. On the RP2040 and the RP2350 an interrupt during
+/// <see cref="Write"/> does not change a bit; one longer than 8 bytes' bits (the chip's queue) only makes the low between
+/// two bytes longer. On the ESP32s the RMT's memory is refilled as it sends, so interrupts wait while that goes on (about
+/// 30 µs an LED; on the ESP32 only past what its memory holds at once, 21 LEDs on the first pin).
 /// </para>
 /// <para>
 /// These methods run on a chip, in a program built with ChipSharp. On .NET itself they throw

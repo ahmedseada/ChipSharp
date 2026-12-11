@@ -212,7 +212,7 @@ ESP32-C5-DevKitC-1, the ESP32-C6 SuperMini and the RP2350-Zero), or of SK6812 an
   (`Ws2812.BytesPerLed`), 16 an RGBW one (`Ws2812.BytesPerRgbwLed`). On the chips whose SPI clock can draw the bits
   (below).
 - `Ws2812Pin` drives them on any pin the chip times itself, a bit stream (`ChipSharp.Hardware.Bitstream`: the
-  RP2040's and the RP2350's PIO), with the same members over a buffer of the colours themselves: 3 bytes an LED, 4
+  RP2040's and the RP2350's PIO, the RMT of the ESP32, S3, C3, C5 and C6), with the same members over a buffer of the colours themselves: 3 bytes an LED, 4
   an RGBW one ([On a pin the chip times](#on-a-pin-the-chip-times-ws2812pin)). It is the one way to the RP2350-Zero's
   own LED, on GPIO 16, which no SPI bus's TX reaches.
 
@@ -281,8 +281,8 @@ What else matters, chip by chip:
   the previous one has come back (it waits for RXNE), so every byte's last low is longer than that. Not by the
   datasheet.
 - **The others** can't make a bus clock in the window. They need a pin output that the chip times itself: the
-  RP2040's and the RP2350's PIO have one, `Ws2812Pin` below; the ESP32's RMT and a loop counted in cycles on an AVR
-  would be others, not written yet. The **RP2350-Zero**'s LED is on GP16, which is SPI0's RX pin, not a TX, so no
+  RP2040's and the RP2350's PIO have one, and so does the ESP32 family's RMT: `Ws2812Pin` below. A loop counted in
+  cycles on an AVR would be another, not written yet. The **RP2350-Zero**'s LED is on GP16, which is SPI0's RX pin, not a TX, so no
   SPI bus reaches it: `Ws2812Pin` does.
 
 The boards' own LEDs: GPIO 38 on the ESP32-S3-DevKitC-1 v1.1 (GPIO 48 on v1.0), GPIO 27 on the ESP32-C5-DevKitC-1,

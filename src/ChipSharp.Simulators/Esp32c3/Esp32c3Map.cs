@@ -33,7 +33,7 @@ public static class Esp32c3Map
     public const uint PeripheralStart = 0x6000_0000, PeripheralEnd = 0x6010_0000;
 
     public const uint Uart0 = 0x6000_0000, Gpio = 0x6000_4000, RtcCntl = 0x6000_8000, IoMux = 0x6000_9000,
-        I2c0 = 0x6001_3000, Ledc = 0x6001_9000, Timg0 = 0x6001_F000, Timg1 = 0x6002_0000, Systimer = 0x6002_3000,
+        I2c0 = 0x6001_3000, Rmt = 0x6001_6000, Ledc = 0x6001_9000, Timg0 = 0x6001_F000, Timg1 = 0x6002_0000, Systimer = 0x6002_3000,
         Spi2 = 0x6002_4000, ApbSaradc = 0x6004_0000, UsbSerialJtag = 0x6004_3000, System = 0x600C_0000,
         InterruptMatrix = 0x600C_2000;
 
@@ -65,7 +65,7 @@ public static class Esp32c3Map
     /// <summary>The peripherals the simulator models, by the SVD's names, and their base addresses (for the tests).</summary>
     public static IReadOnlyDictionary<string, uint> Peripherals { get; } = new Dictionary<string, uint>
     {
-        ["UART0"] = Uart0, ["GPIO"] = Gpio, ["RTC_CNTL"] = RtcCntl, ["IO_MUX"] = IoMux, ["I2C0"] = I2c0, ["LEDC"] = Ledc,
+        ["UART0"] = Uart0, ["GPIO"] = Gpio, ["RTC_CNTL"] = RtcCntl, ["IO_MUX"] = IoMux, ["I2C0"] = I2c0, ["RMT"] = Rmt, ["LEDC"] = Ledc,
         ["TIMG0"] = Timg0, ["TIMG1"] = Timg1, ["SYSTIMER"] = Systimer, ["SPI2"] = Spi2, ["APB_SARADC"] = ApbSaradc,
         ["USB_DEVICE"] = UsbSerialJtag, ["SYSTEM"] = System, ["INTERRUPT_CORE0"] = InterruptMatrix,
     };

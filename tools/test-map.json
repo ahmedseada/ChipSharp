@@ -77,6 +77,11 @@
     // the Xtensa runtimes: their groups, and the corpus on both boards in chipsim and QEMU (the backend suite's cases)
     { "paths": ["src/ChipSharp.Runtime.Xtensa/**", "src/ChipSharp.Runtime.Esp32/**", "src/ChipSharp.Runtime.Esp32s3/**"],
       "tests": ["xtensa", "espimages:", "qemu", "esp32-devkitc", "esp32s3-devkitc", "ESP32_and_ESP32_S3", "contract:", "esp8266", "d1mini"] },
+    // the bit streams on the RMT the ESP32-S3, C3, C5 and C6 share (compiled in espressif_pwm.c's object): their tests,
+    // the WS2812 chains in chipsim on each chip, the checks and the lists of the boards with a bit stream
+    { "paths": ["src/ChipSharp.Runtime.Espressif/espressif_bitstream.h"], "tests": ["EspressifBitstreamRuntimeTests",
+        "Esp32s3Ws2812Tests", "Esp32c3Ws2812Tests", "Esp32c5Ws2812Tests", "Esp32c6Ws2812Tests", "BitstreamPinCheckTests",
+        "Ws2812PinProgramTests", "contract:"] },
     // the peripheral layer the ESP32-C5 and the ESP32-S3 share: both chips' tests everywhere
     { "paths": ["src/ChipSharp.Runtime.Espressif/**"], "tests": ["esp32c5", "esp32c6", "esp32c3", "xtensa", "espimages:", "qemu", "esp32s3-devkitc",
         "ESP32_and_ESP32_S3", "contract:", "measurements:"] },
@@ -92,12 +97,20 @@
         "Esp32s3ChipsimTests", "Esp32s3ComponentsTests", "Esp32s3ExampleTests", "Esp32s3PeripheralTests",
         "Esp32s3StrictPeripheralTests"] },
     { "paths": ["src/ChipSharp.Simulators/Ch32v003/**"], "tests": ["ch32v003", "qingke", "simulators:", "measurements:"] },
+    // the second RMT design's model (EspRmt2: the ESP32-S3's, C3's, C5's and C6's TX channels): the WS2812 chains on each
+    // chip, the registers' tests, and the S3's strict peripherals
+    { "paths": ["src/ChipSharp.Simulators/Esp32/EspRmt2.cs"], "tests": ["Esp32s3Ws2812Tests", "Esp32c3Ws2812Tests",
+        "Esp32c5Ws2812Tests", "Esp32c6Ws2812Tests", "EspressifBitstreamRuntimeTests", "Esp32s3StrictPeripheralTests",
+        "simulators:"] },
     { "paths": ["src/ChipSharp.Simulators/RiscV/**"], "tests": ["esp32c5", "esp32c6", "esp32c3", "ch32v003", "riscv", "qingke", "simulators:", "measurements:"] },
     { "paths": ["src/ChipSharp.Simulators/Pdk14/**"], "tests": ["padauk", "pfs154", "pdk14", "simulators:", "measurements:"] },
     { "paths": ["src/ChipSharp.Simulators/Stm8/**"], "tests": ["stm8", "simulators:", "measurements:"] },
     // the ESP32's peripherals' models (wave 2) are those of the tests that run its peripherals in chipsim too
     // the ESP8266's model (the D1 Mini's chipsim): its tests
     { "paths": ["src/ChipSharp.Simulators/Esp8266/**"], "tests": ["esp8266", "d1mini", "simulators:"] },
+    // the ESP32's RMT (the bit streams' transmitters): the bit streams' tests, and the ESP32's peripherals' in chipsim
+    { "paths": ["src/ChipSharp.Simulators/Esp32/EspRmt.cs"], "tests": ["Esp32BitstreamTests", "simulators:", "Esp32PeripheralTests",
+        "Esp32StrictPeripheralTests"] },
     { "paths": ["src/ChipSharp.Simulators/Xtensa/**", "src/ChipSharp.Simulators/Esp32/**"], "tests": ["simulators:", "esp8266", "esp32-devkitc",
         "esp32s3-devkitc", "esp32c6", "esp32c3", "espimages:", "measurements:", "Esp32PeripheralTests", "Esp32ComponentsTests", "Esp32RuntimeTests",
         "Esp32DacTests"] },
@@ -207,11 +220,12 @@
       "tests": ["stm32h743:", "h743", "ProbeRsFlasherTests", "targets:", "Flash_needs_a_board_whose_target_names_a_flasher"] },
     { "paths": ["targets/arch/xtensa.json", "targets/chip/esp32.json", "targets/chip/esp32s3.json", "targets/board/esp32-devkitc.json",
         "targets/board/esp32s3-devkitc.json"], "tests": ["xtensa", "espimages:", "qemu", "esp32-devkitc", "esp32s3-devkitc", "ESP32_and_ESP32_S3",
-        "targets:", "contract:", "PinWarningCheckTests", "EsptoolBoardTests"] },
+        "targets:", "contract:", "Ws2812PinProgramTests", "PinWarningCheckTests", "EsptoolBoardTests"] },
     // the ESP32-CAM's board (the ESP32's chip): its tests, the list of the boards with a flasher and setup's tools, its
-    // pins' uses and warnings, and flash's messages, which name its port and buttons
+    // pins' uses and warnings, flash's messages, which name its port and buttons, and the boards with a bit stream and its pins
     { "paths": ["targets/board/esp32-cam.json"], "tests": ["Esp32CamTests", "targets:", "Flash_needs_a_board_whose_target_names_a_flasher",
-        "SetupTargetToolsTests", "DacCheckTests", "PinWarningCheckTests", "EsptoolBoardTests"] },
+        "SetupTargetToolsTests", "DacCheckTests", "PinWarningCheckTests", "EsptoolBoardTests", "Ws2812PinProgramTests",
+        "Esp32BitstreamTests"] },
     // the ESP32-S3 N16R8's board (the DevKitC-1's, with its 16 MB of flash and its heap in the octal PSRAM): its tests, the
     // list of the boards with a flasher
     { "paths": ["targets/board/esp32s3-n16r8.json"], "tests": ["Esp32s3N16r8Tests", "targets:",
@@ -266,6 +280,8 @@
     { "paths": ["examples/esp32c3-*/**"], "tests": ["Esp32c3ExampleTests"] },
     { "paths": ["examples/esp32-*/**"], "tests": ["Esp32ExampleTests"] },
     { "paths": ["examples/esp32s3-*/**"], "tests": ["Esp32s3ExampleTests"] },
+    // the ESP32-S3 N16R8's own WS2812 on its RMT: its run and its folder's check
+    { "paths": ["examples/esp32s3n16r8-*/**"], "tests": ["Esp32s3Ws2812Tests"] },
     { "paths": ["examples/esp32cam-*/**"], "tests": ["Esp32CamTests"] },
     { "paths": ["examples/ch32v003-*/**"], "tests": ["Ch32v003ExampleTests"] },
     { "paths": ["examples/bluepill-*/**"], "tests": ["BluePillExampleTests", "BluePillRenodeTests"] },

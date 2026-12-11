@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Globalization;
 using ChipSharp.Simulators.Devices;
+using ChipSharp.Simulators.Esp32;
 using ChipSharp.Simulators.RiscV;
 
 namespace ChipSharp.Simulators.Esp32c5;
@@ -15,7 +16,9 @@ namespace ChipSharp.Simulators.Esp32c5;
 /// (<see cref="Esp32c5Systimer"/>), UART0 (<see cref="Esp32c5Uart"/>), USB Serial/JTAG (<see cref="Esp32c5UsbSerialJtag"/>),
 /// the watchdogs (<see cref="Esp32c5Mwdt"/>, <see cref="Esp32c5LpWdt"/>), the interrupt matrix (a source's map register
 /// at 4 × the source holds its CLIC ID, 16-47, or 0; INT_STATUS_0-2 at 0x150 the sources asserting), INTPRI's
-/// CPU_INTR_FROM_CPU_0-3 (software interrupts, sources 23-26), and PCR's clocks: the CPU's (SOC_CLK_SEL: XTAL 48 MHz,
+/// CPU_INTR_FROM_CPU_0-3 (software interrupts, sources 23-26), the RMT's 2 TX channels (<see cref="EspRmt2"/>,
+/// <see cref="EspRmt2Layout.Esp32c5"/>: its clocks PCR_RMT_CONF and PCR_RMT_SCLK_CONF, its RAM's power PCR_RMT_PD_CTRL,
+/// which resets with MEM_FORCE_PD set; what it does not model stops the run), and PCR's clocks: the CPU's (SOC_CLK_SEL: XTAL 48 MHz,
 /// RC_FAST, PLL_F160M or PLL_F240M, over CPU_DIV_NUM + 1, applied at BUS_CLOCK_UPDATE, which clears itself; printed as
 /// "CPU clock 160 MHz"), UART0's, the watchdogs'; its *_READY bits read 1. The other registers of the peripheral space
 /// (0x6000_0000-0x600F_FFFF) only keep what is written. An access of any other address is a bus error: the access-fault
@@ -45,7 +48,8 @@ public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus, IEspRomChip
     private const uint LpSramSize = Esp32c5Map.LpSramEnd - Esp32c5Map.LpSramStart;
     private const int PeripheralCycles = 3;
     private const uint PcrSysclk = 0x110, PcrCpuFreq = 0x118, PcrAhbFreq = 0x11C, PcrBusClockUpdate = 0x144, PcrI2cSclk = 0x024,
-        PcrLedcConf = 0x048, PcrLedcSclk = 0x04C, PcrSpi2Clkm = 0x0C8;
+        PcrLedcConf = 0x048, PcrLedcSclk = 0x04C, PcrSpi2Clkm = 0x0C8, PcrRmtConf = 0x03C, PcrRmtSclk = 0x040,
+        PcrRmtPd = 0x044;
 
     /// <summary>PMU_IMM_HP_CK_POWER and its BBPLL bits (TIE_LOW_XPD_BBPLL, TIE_HIGH_XPD_BBPLL; ESP-IDF's clk_tree_ll.h).</summary>
     private const uint PmuImmHpCkPower = 0x600B_00CC, TieLowXpdBbpll = 1u << 5, TieHighXpdBbpll = 1u << 30;
@@ -54,7 +58,7 @@ public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus, IEspRomChip
     {
         [0x000] = 0x5, [0x004] = 0x40_0000, [0x054] = 0x1D, [0x05C] = 0x40_0000, [0x060] = 0x1D, [0x068] = 0x40_0000,
         [0x06C] = 0x5, [0x070] = 0x40_0000, [0x094] = 0x5, [0x098] = 0x5, [PcrSysclk] = 0xB000_0200, [0x114] = 0xD,
-        [0x124] = 0x6008, [0x128] = 0x1FF,
+        [0x124] = 0x6008, [0x128] = 0x1FF, [PcrRmtSclk] = 0x10_1000, [PcrRmtPd] = 0x4,
     };
 
     /// <summary>The PCR registers with READY bits (bit 2; MSPI's 3; the timer groups' 2 to 4), which read 1.</summary>
@@ -81,6 +85,7 @@ public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus, IEspRomChip
     private readonly Esp32c5Spi _spi;
     private readonly Esp32c5Adc _adc;
     private readonly Esp32c5Ledc _ledc;
+    private readonly EspRmt2 _rmt;
     private readonly AnalogInputs _analog = new(Esp32c5Adc.Pins, 3.3, 4096);
     private readonly Esp32c5Mwdt _mwdt0;
     private readonly Esp32c5Mwdt _mwdt1;
@@ -141,6 +146,15 @@ public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus, IEspRomChip
             Changed = _gpio.SignalChanged,
         };
         _gpio.Ledc = _ledc;
+        _rmt = new EspRmt2(this, EspRmt2Layout.Esp32c5)
+        {
+            Changed = _ => _gpio.RmtChanged(),
+            Unmodeled = Fail,
+            ApbHertz = () => (double)Root() / ((_pcr.GetValueOrDefault(PcrAhbFreq) & 0xFF) + 1),
+            SclkHertz = _ => RmtSclkHertz(),
+            MemoryPoweredDown = _ => (_pcr.GetValueOrDefault(PcrRmtPd) & 4) != 0,
+        };
+        _gpio.Rmt = _rmt;
         _mwdt0 = new Esp32c5Mwdt(this, 0, () => _pcr[0x05C], Fail);
         _mwdt1 = new Esp32c5Mwdt(this, 1, () => _pcr[0x068], Fail);
         _lpWdt = new Esp32c5LpWdt(this, Fail);
@@ -757,6 +771,8 @@ public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus, IEspRomChip
                 return _i2c.Read(address - Esp32c5Map.I2c0);
             case >= Esp32c5Map.Ledc and < Esp32c5Map.Ledc + 0x1000:
                 return _ledc.Read(address - Esp32c5Map.Ledc);
+            case >= Esp32c5Map.Rmt and < Esp32c5Map.Rmt + 0x1000:
+                return RmtClocked() ? _rmt.Read(address - Esp32c5Map.Rmt) : 0;
             case >= Esp32c5Map.ApbSaradc and < Esp32c5Map.ApbSaradc + 0x1000:
                 return _adc.Read(address - Esp32c5Map.ApbSaradc);
             case >= Esp32c5Map.Spi2 and < Esp32c5Map.Spi2 + 0x1000:
@@ -810,6 +826,13 @@ public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus, IEspRomChip
                 return;
             case >= Esp32c5Map.Ledc and < Esp32c5Map.Ledc + 0x1000:
                 _ledc.Write(address - Esp32c5Map.Ledc, value);
+                return;
+            case >= Esp32c5Map.Rmt and < Esp32c5Map.Rmt + 0x1000:
+                if (RmtClocked())
+                {
+                    _rmt.Write(address - Esp32c5Map.Rmt, value);
+                }
+
                 return;
             case >= Esp32c5Map.ApbSaradc and < Esp32c5Map.ApbSaradc + 0x1000:
                 _adc.Write(address - Esp32c5Map.ApbSaradc, value);
@@ -894,6 +917,14 @@ public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus, IEspRomChip
                 _pcr[offset] = value;
                 _ledc.ClocksChanged();
                 return;
+            case PcrRmtConf:
+                _pcr[offset] = value;
+                if ((value & 2) != 0)
+                {
+                    _rmt.Reset(); // RST_EN: held in reset (ESP-IDF's rmt_ll_reset_register sets it, then clears it)
+                }
+
+                return;
             default:
                 _pcr[offset] = value;
                 return;
@@ -919,6 +950,43 @@ public sealed class Esp32c5Chip : SimulatedChip, IRiscVBus, IEspRomChip
             PllRunning = true;
         }
     }
+
+    /// <summary>The RMT's registers are reached while PCR_RMT_CONF's CLK_EN (bit 0) is set and its RST_EN (bit 1) is not.</summary>
+    private bool RmtClocked() => (_pcr.GetValueOrDefault(PcrRmtConf) & 3) == 1;
+
+    /// <summary>
+    /// The RMT's clock (rmt_sclk) from PCR_RMT_SCLK_CONF (ESP-IDF's rmt_ll_set_group_clock_src for the C5): SCLK_SEL (bits
+    /// 21-20: 0 XTAL, 1 RC_FAST, 2 PLL_F80M) over SCLK_DIV_NUM (19-12) + 1 + DIV_A (5-0) / DIV_B (11-6), while SCLK_EN
+    /// (22); 0 while it is off.
+    /// </summary>
+    private double RmtSclkHertz()
+    {
+        var conf = _pcr.GetValueOrDefault(PcrRmtSclk);
+        if ((conf & (1u << 22)) == 0)
+        {
+            return 0;
+        }
+
+        double source = ((conf >> 20) & 3) switch
+        {
+            0 => Esp32c5Map.XtalHz,
+            1 => Esp32c5Map.RcFastHz,
+            2 => PllRunning ? Esp32c5Map.Pll80Hz : 0,
+            _ => 0,
+        };
+        var a = conf & 0x3F;
+        var b = (conf >> 6) & 0x3F;
+        return source / (((conf >> 12) & 0xFF) + 1 + (b == 0 ? 0 : (double)a / b));
+    }
+
+    /// <summary>The root of the CPU's and the buses' clocks: SOC_CLK_SEL's XTAL, RC_FAST, PLL_F160M or PLL_F240M.</summary>
+    private long Root() => ((_pcr[PcrSysclk] >> 16) & 3) switch
+    {
+        0 => Esp32c5Map.XtalHz,
+        1 => Esp32c5Map.RcFastHz,
+        2 => Esp32c5Map.Pll160Hz,
+        _ => Esp32c5Map.Pll240Hz,
+    };
 
     /// <summary>BUS_CLOCK_UPDATE: the CPU's clock from SOC_CLK_SEL and CPU_DIV_NUM.</summary>
     private void UpdateCpuClock()

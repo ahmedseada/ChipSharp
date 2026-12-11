@@ -78,6 +78,12 @@ public sealed class GpioPort
     /// <summary>Every pin's level, as the program reads it (IDR, PA): 1 high.</summary>
     public byte Levels { get; private set; }
 
+    /// <summary>
+    /// Pins whose changes are not printed, neither as a level nor as PWM: a device on the pin says what it reads of them
+    /// instead (a --pin chain of WS2812 LEDs, whose line changes a million times a second).
+    /// </summary>
+    public byte Quiet { get; set; }
+
     /// <summary>Called when a pin's level changes (the bit, whether it is high now), after the change is printed.</summary>
     public Action<int, bool>? LevelChanged { get; set; }
 
@@ -123,7 +129,11 @@ public sealed class GpioPort
 
         PeripheralDriven |= mask;
         PeripheralLevel = (byte)(high ? PeripheralLevel | mask : PeripheralLevel & ~mask);
-        (_meters[bit] ??= new PwmMeter(_chip, PinName(bit))).ExpectedPeriod = Math.Max(periodTicks, 1);
+        if ((Quiet & mask) == 0)
+        {
+            (_meters[bit] ??= new PwmMeter(_chip, PinName(bit))).ExpectedPeriod = Math.Max(periodTicks, 1);
+        }
+
         Update();
     }
 
@@ -167,7 +177,7 @@ public sealed class GpioPort
                 {
                     meter.Edge(high);
                 }
-                else
+                else if ((Quiet & mask) == 0)
                 {
                     _chip.Print($"{PinName(bit)} {Text(state)}");
                 }

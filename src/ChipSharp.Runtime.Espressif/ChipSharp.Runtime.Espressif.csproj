@@ -19,6 +19,8 @@
     <EmbeddedResource Include="espressif_spi.c" LogicalName="espressif_spi.c" />
     <EmbeddedResource Include="espressif_pwm.c" LogicalName="espressif_pwm.c" />
     <EmbeddedResource Include="espressif_pulse_counter.h" LogicalName="espressif_pulse_counter.h" />
+    <!-- the bit streams on the RMT (Bitstream), which espressif_pwm.c compiles where the chip has them -->
+    <EmbeddedResource Include="espressif_bitstream.h" LogicalName="espressif_bitstream.h" />
     <!-- the storage area in the SPI flash (Storage), for a program that uses it -->
     <EmbeddedResource Include="espressif_storage.c" LogicalName="espressif_storage.c" />
     <!-- where a program too big for the SRAM has its code and constants in the flash (only such a build) -->

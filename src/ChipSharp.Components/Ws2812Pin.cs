@@ -16,7 +16,8 @@ namespace ChipSharp.Components;
 /// strip.Show();
 /// </code>
 /// Only a chip with a bit stream has it (its target file's <c>"bitstream": true</c>: the RP2040 and the RP2350, through
-/// PIO); <c>chipsharp check</c> refuses it on any other, where <see cref="Ws2812"/> over an SPI bus may serve.
+/// PIO; the ESP32, S3, C3, C5 and C6, through the RMT); <c>chipsharp check</c> refuses it on any other, where
+/// <see cref="Ws2812"/> over an SPI bus may serve.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -37,7 +38,8 @@ namespace ChipSharp.Components;
 /// </list>
 /// <para>
 /// The chip makes each time as nearly as its clock divides: on the RP2040 (125 MHz, 8 ns) and the RP2350 (150 MHz,
-/// 6.7 ns) within 20 ns, every time inside the tables (docs/components/displays.md has each chip's).
+/// 6.7 ns) within 20 ns, and on the ESP32s' RMT (25 ns ticks; 20.8 ns on the C5) exactly for both timings, every time
+/// inside the tables (docs/hardware/bitstream.md has each chip's).
 /// </para>
 /// <para>
 /// The buffer is the program's (a <c>stackalloc</c> of a constant size, n × <see cref="BytesPerLed"/> or n ×

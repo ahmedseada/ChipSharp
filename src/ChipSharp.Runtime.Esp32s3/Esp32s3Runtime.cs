@@ -38,6 +38,9 @@ namespace ChipSharp.Runtime.Esp32s3;
 /// through the GPIO matrix), receive buffers and the uart event.</item>
 /// <item>The shared layer's buses and outputs (<see cref="EspressifRuntime.BusFileNames"/>): I2C0 and I2C1, GP-SPI2 and
 /// GP-SPI3, the LEDC's 8 channels, with this chip's data in <see cref="ChipHeaderFileName"/>.</item>
+/// <item>The shared layer's pulse counters on the PCNT and bit streams on the RMT's 4 TX channels
+/// (<see cref="EspressifRuntime.PulseCounterFileName"/>, <see cref="EspressifRuntime.BitstreamFileName"/>), which
+/// <see cref="EspressifRuntime.PwmFileName"/> compiles in its object.</item>
 /// <item><see cref="AdcFileName"/>: ChipSharp.Hardware's Adc: ADC1 and ADC2 one at a time through their RTC controllers,
 /// and the temperature sensor.</item>
 /// <item><see cref="PsramFileName"/>, for a board whose heap is in its octal PSRAM (<see cref="HeapInPsram"/>: the N16R8's
@@ -169,6 +172,7 @@ public sealed class Esp32s3Runtime : IArchRuntime, IStorageRuntime, IOptionalHea
             Source(BootFileName), Source(AppDescFileName), Source(UartFileName), Source(ConsoleFileName),
             Source(SerialFileName), Source(AdcFileName), .. EspressifRuntime.BusFileNames.Select(EspressifRuntime.Source),
             EspressifRuntime.Source(EspressifRuntime.PulseCounterFileName),
+            EspressifRuntime.Source(EspressifRuntime.BitstreamFileName),
             .. xtensa.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
             .. psram ? new[] { Source(PsramFileName), XtensaRuntime.HeapMemoryHeader } : [],
             .. optional is { } region ? new[] { Source(PsramFileName), XtensaRuntime.HeapOptionalHeader(region) } : [],

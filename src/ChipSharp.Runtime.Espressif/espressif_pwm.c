@@ -337,3 +337,9 @@ void ChipSharp_Runtime_PwmPulse(chipsharp_i32 pin, chipsharp_i32 microseconds)
 #ifdef ESP_PCNT_UNITS
 #include "espressif_pulse_counter.h"
 #endif
+
+// The bit streams (Bitstream, on the RMT), in this file's object too, on a chip whose header has them:
+// espressif_bitstream.h says why.
+#ifdef ESP_RMT_TX_CHANNELS
+#include "espressif_bitstream.h"
+#endif

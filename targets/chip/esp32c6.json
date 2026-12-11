@@ -120,6 +120,10 @@
     "spi": true,          // ChipSharp.Hardware.Spi: the general-purpose SPI controller, GP-SPI2, bus 0 ("spi" below)
     "wifi": false,        // not yet: the chip's radio has no driver in ChipSharp
     "pulseCounter": 4,    // pulse counters: the PCNT's 4 units, each a pin's rising edges (espressif_pulse_counter.h; TRM chapter 31)
+    // Bitstream: a pin timed by one of the RMT's 2 TX channels, 2 pins at once (espressif_bitstream.h; ESP-IDF v6.1.1's
+    // rmt_ll.h RMT_LL_TX_CANDIDATES_PER_INST 2), 25 ns a tick of the crystal. Not yet tried on a real board: chipsim's RMT
+    // model runs it
+    "bitstream": true,
     // Storage: the SPI flash after the image, to "esp.flashSize" ("storage" below; espressif_storage.c)
     "storage": true
   },
@@ -140,7 +144,9 @@
     "adc": [0, 1, 2, 3, 4, 5, 6],
     "pwm": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30],
     // a PCNT unit's signal input reads any pin through the GPIO matrix (gpio_sig_map.h PCNT_SIG_CH0_IN0-3)
-    "pulseCounter": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]
+    "pulseCounter": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30],
+    // a TX channel's output reaches any pin through the GPIO matrix (gpio_sig_map.h RMT_SIG_OUT0_IDX, 71, and 72)
+    "bitstream": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30]
   },
   // the PWM frequencies the LEDC's timers make (esp32c6_chip.h: ESP_LEDC_FREQUENCY_MIN to _MAX, Hz); chipsharp check refuses
   // a constant frequency outside them

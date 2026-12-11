@@ -29,6 +29,8 @@ namespace ChipSharp.Runtime.Esp32c3;
 /// <item><see cref="ConfigFileName"/>: written for the target (<see cref="ConfigHeader"/>): where the console is, the
 /// target's <see cref="ConsolePortSetting"/>.</item>
 /// <item>The shared layer's files (<see cref="EspressifRuntime.FileNames"/>).</item>
+/// <item>The shared layer's bit streams on the RMT's 2 TX channels (<see cref="EspressifRuntime.BitstreamFileName"/>),
+/// which <see cref="EspressifRuntime.PwmFileName"/> compiles in its object.</item>
 /// <item><see cref="SourceFileName"/>: the wait for an interrupt on this RISC-V core (the shared layer's esp_sleep).</item>
 /// <item><see cref="UartFileName"/>: UART0 (ChipSharp.Hardware's Uart) with a receive buffer, and the uart event.</item>
 /// <item><see cref="ConsoleUartFileName"/>: the console on UART0, for a target whose <see cref="ConsolePortSetting"/> is
@@ -164,6 +166,7 @@ public sealed class Esp32c3Runtime : IArchRuntime, IStorageRuntime
             Source(ConsoleFileName),
             EspressifRuntime.Source(EspressifRuntime.I2cFileName), EspressifRuntime.Source(EspressifRuntime.SpiFileName),
             Source(AdcFileName), EspressifRuntime.Source(EspressifRuntime.PwmFileName),
+            EspressifRuntime.Source(EspressifRuntime.BitstreamFileName),
             .. riscv32.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
             // a program too big for the SRAM: its code and constants mapped from the flash at start-up
             .. EspressifRuntime.RiscvCodeInFlash(target, Rom, FlashRomDefines),
