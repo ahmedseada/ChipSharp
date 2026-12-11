@@ -32,8 +32,9 @@ namespace ChipSharp.Hardware;
 /// </para>
 /// <para>
 /// Every chip with a console has it: its target file says <c>"console": true</c>, and <c>chipsharp check</c> refuses
-/// ConsolePort on any other (the PFS154's). The ATtiny85's console only sends (a pin driven bit by bit), so there Read
-/// finds nothing. Native code only: a program built for the interpreter cannot use it.
+/// ConsolePort on any other (a board file that turns the console off). The ATtiny85's console and the Padauk chips' only
+/// send (a pin driven bit by bit), so there Read finds nothing. Native code only: a program built for the interpreter
+/// cannot use it.
 /// </para>
 /// <para>
 /// These methods run on a chip, in a program built with ChipSharp. On .NET itself they throw

@@ -10,12 +10,14 @@ namespace ChipSharp.Tests.Conformance;
 
 /// <summary>
 /// A chip built through C with SDCC (milestone M6), in ChipSharp's own simulators (src/ChipSharp.Simulators, chipsim),
-/// in process: pins by the target's "pinNames" (PA0, PB5, ...), UART1 as port 0. Its cases run once the build pipeline has
+/// in process: pins by the target's "pinNames" (PA0, PB5, ...), UART1 as port 0; on a chip whose console is sent bit by
+/// bit on a pin (the target's "consoleTx": the Padauk chips' PA7), that pin read by chipsim's --console as port 0 (unless
+/// <paramref name="readsConsole"/> is false: for a program that uses the pin for something else). Its cases run once the build pipeline has
 /// its parts (the code generator "c", the chip's runtime, which implements the hardware contract), and are skipped,
 /// saying which is missing, until then. chipsim puts the simulators' shared devices on a chip's buses (--i2c, --spi) and
 /// voltages on its analog inputs (--adc).
 /// </summary>
-internal abstract partial class SdccChipSimulator(string target, string chip) : ChipSimulator(target)
+internal abstract partial class SdccChipSimulator(string target, string chip, bool readsConsole = true) : ChipSimulator(target)
 {
     private List<string>? _names;
 
@@ -59,6 +61,12 @@ internal abstract partial class SdccChipSimulator(string target, string chip) : 
     private List<string> Names =>
         _names ??= [.. Description.Settings["pinNames"]!.AsArray().Select(name => name!.GetValue<string>())];
 
+    /// <summary>The console's pin and speed for chipsim's --console, on a target whose console is sent on a pin; else null.</summary>
+    private PinConsoleOption? Console => readsConsole && Description.Setting("consoleTx.pin") is { } pin
+        ? new PinConsoleOption(Names[int.Parse(pin, CultureInfo.InvariantCulture)],
+            int.Parse(Description.Setting("consoleTx.baud")!, CultureInfo.InvariantCulture))
+        : null;
+
     public override Task<ChipRun> RunAsync(string image, ChipStimulus stimulus)
     {
         return Task.Run(() =>
@@ -77,6 +85,7 @@ internal abstract partial class SdccChipSimulator(string target, string chip) : 
                     : new BusDevice("spi", device.Number, device.Device, Pin: device.Pin is { } pin ? Names[pin] : null))],
                 Analog = [.. stimulus.Analog.Select(input => new AnalogInput(Names[input.Pin], input.Volts, null,
                     input.AtMilliseconds))],
+                Console = Console,
             });
             int? Number(string name) => Names.IndexOf(name) is >= 0 and var pin ? pin : null;
             return new ChipRun
@@ -86,7 +95,7 @@ internal abstract partial class SdccChipSimulator(string target, string chip) : 
                     : ChipStop.TimeUp,
                 Pins = [.. result.Pins.Where(p => Number(p.Pin) is not null)
                     .Select(p => new ChipPinChange(p.Milliseconds, Number(p.Pin)!.Value, p.State))],
-                Serial = new Dictionary<int, byte[]> { [0] = result.Serial },
+                Serial = new Dictionary<int, byte[]> { [0] = Console is null ? result.Serial : result.SerialOf(PinConsole.Name) },
                 BaudRates = new Dictionary<int, IReadOnlyList<int>>
                 {
                     [0] = [.. result.After("UART1 baud ").Select(line => int.Parse(line["UART1 baud ".Length..],
@@ -114,10 +123,12 @@ internal abstract partial class SdccChipSimulator(string target, string chip) : 
 
 /// <summary>
 /// The Padauk PFS154 at 2 MHz (pfs154-bare), in chipsim's "pfs154": pins are port * 8 + bit (PA0-PA7 0-7, PB0-PB7
-/// 8-15); PA0 is one of its two pins with an interrupt, PB5 TM3's PWM output. No serial port, ADC or bus. Two cases'
-/// programs do not fit its 2K words and 128 bytes (<see cref="TooBig"/>): what their C# needs of TimeSpan and DateTime,
-/// as the c code generator writes it for SDCC, whose Padauk ports keep every function's values at addresses of their
-/// own; the runtime's part of them (the delays, the clock) is tested on its own (PadaukRuntimeTests).
+/// 8-15); PA0 is one of its two pins with an interrupt, PB5 TM3's PWM output. No serial port, ADC or bus; its console,
+/// sent bit by bit on PA7 at 57600 baud, read by chipsim's --console. Four cases' programs do not fit its 2K words and
+/// 128 bytes (<see cref="TooBig"/>): what their C# needs of TimeSpan and DateTime and of ConsolePort's spans, as the c
+/// code generator writes it for SDCC, whose Padauk ports keep every function's values at addresses of their own, and a
+/// float's text; the runtime's part of them (the delays, the clock; the console's text, numbers and bools, ConsolePort's
+/// bytes) is tested on its own (PadaukRuntimeTests).
 /// </summary>
 internal sealed class Pfs154ChipSimulator() : SdccChipSimulator("pfs154-bare", "pfs154")
 {
@@ -133,9 +144,23 @@ internal sealed class Pfs154ChipSimulator() : SdccChipSimulator("pfs154-bare", "
         [nameof(TimingConformanceTests.The_clock_counts_the_time_for_Stopwatch_TickCount64_and_DateTime_UtcNow)] =
             string.Format(CultureInfo.InvariantCulture, NoRoom, "The case's Stopwatch.GetElapsedTime, TimeSpan and " +
                 "DateTime (about 6000 words of program memory and 1.2 KB of RAM)"),
+        [nameof(SerialConformanceTests.Console_writes_text_numbers_chars_bools_and_floats_as_dotnet_with_its_line_endings)] =
+            "Console.WriteLine(1.5f) does not fit the PFS154: a float's text (chipsharp_float_text.c) takes about 2800 words " +
+            "of program memory in SDCC's C, more than the chip's 2016, so the Padauk console has no float (the build stops " +
+            "at the link); its text, chars, ints, uints and bools are PadaukRuntimeTests' " +
+            "Console_writes_text_chars_ints_uints_and_bools_on_PA7_as_dotnet_writes_them.",
+        [nameof(ConsolePortConformanceTests.A_failure_after_ConsolePort_Open_writes_nothing_on_the_port)] = string.Format(
+            CultureInfo.InvariantCulture, NoRoom, "ConsolePort.Write of a span (about 200 bytes of RAM in all; the runtime's " +
+            "ConsolePort is PadaukRuntimeTests' ConsolePort_sends_each_byte_as_it_is_with_no_U_and_finds_nothing_to_read)"),
     };
 
     public override ChipPins Pins { get; } = new(Output: 4, Second: 3, Pass: 9, Fail: 10, Input: 0) { Pwm = 13 };
+
+    /// <summary>
+    /// The PFS154's failures say nothing on its console, which sends the program's text only: a message would take a word
+    /// of program memory for each of its characters, in every program that can fail so.
+    /// </summary>
+    public override bool SaysWhyItFails => false;
 
     /// <summary>
     /// The PFS154's failure stop is its RESET instruction, which chipsim stops at: on the chip the reset itself leaves every

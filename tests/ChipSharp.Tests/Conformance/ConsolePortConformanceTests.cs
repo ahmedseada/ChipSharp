@@ -14,7 +14,8 @@ public sealed class ConsolePortConformanceTests : ConformanceTests
     internal static readonly byte[] Bytes =
         [.. Enumerable.Range(0, 256).Select(i => (byte)i), .. Enumerable.Repeat<byte[]>([0x0d, 0x0a, 0x00, 0xff], 11).SelectMany(b => b)];
 
-    [ChipTheory("console")]
+    // an echo reads what arrives: the chips whose console reads too (not the Padauk chips', which only sends)
+    [ChipTheory("console", "consoleInput")]
     public async Task ConsolePort_echoes_every_byte_value_as_it_is(string target)
     {
         var chip = ChipSimulators.Get(target);

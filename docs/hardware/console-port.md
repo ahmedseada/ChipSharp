@@ -62,8 +62,10 @@ after `ConsolePort.Open()`. Bytes read through one are gone from the other.
 **Native code only.** A build for the interpreter (`--engine interpreter`) refuses `ConsolePort`: only the native
 build keeps the runtime's text off the port.
 
-**Every chip with a console has it.** The capability is the console's own (`"console": true`). The PFS154 has no
-console, and `chipsharp check` refuses `ConsolePort` there.
+**Every chip with a console has it.** The capability is the console's own (`"console": true`): every chip ChipSharp
+has, the Padauk chips' too, whose console only sends (bit by bit on PA7, with no `U` first for `ConsolePort`; `Read`
+finds nothing, and its spans of more than a byte take about 170 bytes of RAM there: `WriteByte` fits). `chipsharp
+check` refuses `ConsolePort` on a board file that turns the console off.
 
 ## Each board's port
 

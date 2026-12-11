@@ -280,6 +280,12 @@ internal abstract class ChipSimulator
     public virtual int ConsolePort => 0;
 
     /// <summary>
+    /// Whether a failure says what happened on the console ("Unhandled exception. ..."): on every chip with a console, but
+    /// the Padauk chips', whose failures say nothing (a message would take a word of program memory a character).
+    /// </summary>
+    public virtual bool SaysWhyItFails => Description.HasConsole;
+
+    /// <summary>
     /// True when the target has <paramref name="need"/>: "chip" (every chip), a capability (true, or a number above 0),
     /// or an event of its interrupts table ("interrupts.timer"), as the hardware contract's guards say; a target not in
     /// ChipSharp yet has only "chip".

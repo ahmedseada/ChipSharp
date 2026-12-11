@@ -76,5 +76,8 @@ bytes more for the stack. Each runs in chipsim; none has been tried on a real ch
 | [PMS171B](../../docs/targets/pms171b.md) | `pms171b-bare` | 266 of 1512 words | 9 of 96 bytes | every package | runs in chipsim |
 | [PMS152](../../docs/targets/pms152.md) | `pms152-bare` | 266 of 1254 words | 9 of 80 bytes | every package | runs in chipsim |
 
+At 8 MHz, on each chip's board with `-8mhz` (`pfs154-bare-8mhz`, `pms171b-bare-8mhz`, ...: the chip's page says what the
+clock changes), it takes the same and runs the same in chipsim.
+
 The sizes differ by a few words: the flash chips call the factory's trim of the oscillator at start-up (two words),
 and the PFS172, PFS122, PMS171B and PMS152 write their code options (ROP) to 0 (two words).

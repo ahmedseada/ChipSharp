@@ -2,13 +2,15 @@ using ChipSharp.Abstractions;
 using ChipSharp.Frontend.Analysis;
 using ChipSharp.Frontend.Lowering;
 using ChipSharp.Targets;
+using ChipSharp.Tests.Build;
+using ChipSharp.Tests.Support;
 
 namespace ChipSharp.Tests.Analysis;
 
 /// <summary>
-/// ChipSharp.Hardware's <c>ConsolePort</c> in the whole-program pass: every target with a console (every chip's but the
-/// PFS154's, and the PC's) lets a program call it, in a native build; the PFS154 refuses it, and so does a build for the
-/// interpreter; Console in a program that calls it is refused on every target, and without one. A program that calls it
+/// ChipSharp.Hardware's <c>ConsolePort</c> in the whole-program pass: every target with a console (every chip's, the
+/// Padauk chips' that only send too, and the PC's) lets a program call it, in a native build; a board without one (a
+/// board file of one's own with "console": false) refuses it, and so does a build for the interpreter; Console in a program that calls it is refused on every target, and without one. A program that calls it
 /// is built with the runtime's sign of it (ConsolePortRuntime's chipsharp_console_port.h), one that does not without.
 /// </summary>
 public sealed class ConsolePortCheckTests
@@ -65,6 +67,8 @@ public sealed class ConsolePortCheckTests
     [InlineData("uno")]
     [InlineData("promicro")]
     [InlineData("attiny85")]
+    [InlineData("pfs154-bare")]
+    [InlineData("pms152-bare-8mhz")]
     [InlineData("stm8s103-board")]
     [InlineData("ch32v003-evt")]
     [InlineData("esp32-devkitc")]
@@ -86,15 +90,28 @@ public sealed class ConsolePortCheckTests
     }
 
     [Fact]
-    public void The_PFS154_has_no_console_and_refuses_ConsolePort_at_each_place_that_calls_it()
+    public void A_board_without_a_console_refuses_ConsolePort_at_each_place_that_calls_it()
     {
-        var analysis = WholeProgramPass.Check(InterruptCheckTests.Load(Echoes), Targets.Load("pfs154-bare"));
+        var folder = Path.Combine(Path.GetTempPath(), "chipsharp-tests", Guid.NewGuid().ToString("N"));
+        try
+        {
+            var targets = new TargetLoader(TargetFiles.WithShipped(folder, ("pfs154-quiet", """
+                { "name": "pfs154-quiet", "inherits": "pfs154-bare", "capabilities": { "console": false } }
+                """)));
 
-        Assert.False(analysis.IsSupported);
-        var line = Assert.Single(analysis.Groups, group => group.Line.Contains("ConsolePort", StringComparison.Ordinal)).Line;
-        Assert.StartsWith("ChipSharp.Hardware.ConsolePort needs a console, and the target 'pfs154-bare' has none: 8 places " +
-            "in Program.Main", line);
-        Assert.EndsWith("Build the program for a board with a console: every chip ChipSharp has but the PFS154 has one.", line);
+            var analysis = WholeProgramPass.Check(InterruptCheckTests.Load(Echoes), targets.Load("pfs154-quiet"));
+
+            Assert.False(analysis.IsSupported);
+            var line = Assert.Single(analysis.Groups, group => group.Line.Contains("ConsolePort", StringComparison.Ordinal)).Line;
+            Assert.StartsWith("ChipSharp.Hardware.ConsolePort needs a console, and the target 'pfs154-quiet' has none: 8 " +
+                "places in Program.Main", line);
+            Assert.EndsWith("Build the program for a board with a console: every chip ChipSharp has one, but a board file " +
+                "can turn it off (\"console\": false).", line);
+        }
+        finally
+        {
+            Scratch.Delete(folder);
+        }
     }
 
     [Theory]

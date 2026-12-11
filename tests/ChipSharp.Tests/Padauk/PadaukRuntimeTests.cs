@@ -73,11 +73,12 @@ public sealed partial class PadaukRuntimeTests(ITestOutputHelper output) : IDisp
         Assert.All(files.Where(file => !IsSource(file)), file => Assert.False(file.Library, file.FileName));
         Assert.Equal(files.Count, files.Select(file => file.FileName).Distinct().Count());
         // the headers: the contract, the PDK14 runtime's, the chip's from chips/<chip>.json and the one that includes
-        // them, the runtime's, the target's clock and its chip's I/O registers
+        // them, the runtime's, the target's clock, its chip's I/O registers and its console's pin and speed
         Assert.Equal(
             [
                 "chipsharp_hardware.h", "pdk14_runtime.h", $"{chip}_registers.h", $"{chip}_interrupts.h", $"{chip}_pins.h",
                 "padauk_chip.h", "padauk_runtime.h", "padauk_clock.h", "padauk_clock.inc", "padauk_io.inc",
+                "padauk_console.inc",
             ],
             files.Where(file => !IsSource(file)).Select(file => file.FileName));
         // the failures with parameters, a file each
@@ -108,6 +109,32 @@ public sealed partial class PadaukRuntimeTests(ITestOutputHelper output) : IDisp
         // the PFS154's factory trim, called before the clock; no ROP
         Assert.Contains("#define PADAUK_FACTORY_TRIM \"call #0x7ed\\n\" \\\n    \"mov.io 0x0b, a\\n\"\n", header);
         Assert.Contains("#define PADAUK_ROP \"\"\n", header);
+    }
+
+    [Theory]
+    [MemberData(nameof(PadaukBoards.Boards), MemberType = typeof(PadaukBoards))]
+    public void Every_chip_has_a_board_at_2_MHz_and_one_at_8_MHz_whose_marker_easypdkprog_trims_for_8_MHz(string board)
+    {
+        var target = Targets.Load(board);
+        var eight = board.EndsWith("-8mhz", StringComparison.Ordinal);
+
+        // the chip's board at 2 MHz, IHRC / 8, and its -8mhz twin at IHRC / 2 (CLKMD 0x34), which inherits it whole
+        Assert.Equal(eight ? (8_000_000, 2, (byte)0x34) : (2_000_000, 8, (byte)0x3c), PadaukRuntime.SystemClock(target));
+        var twin = eight ? board[..^"-8mhz".Length] : board + "-8mhz";
+        Assert.Contains(twin, PadaukBoards.Names);
+        Assert.Equal(PadaukBoards.Chip(board), PadaukBoards.Chip(twin));
+        if (eight)
+        {
+            Assert.Equal(twin, target.InheritanceChain[1]);
+            var header = PadaukRuntime.ClockHeader(target);
+            Assert.Contains("#define PADAUK_SYSTEM_CLOCK_HZ 8000000ul\n", header);
+            Assert.Contains("#define PADAUK_SYSTEM_CLOCK_SHIFT 1u\n", header);
+            Assert.Contains("#define PADAUK_CLKMD \"0x34\"\n", header);
+            // easypdkprog's marker for 8000000 Hz (0x7a1200, low byte first) at 5000 mV
+            Assert.Contains("    \"and a, #0x00\\n\" \\\n    \"and a, #0x12\\n\" \\\n    \"and a, #0x7a\\n\" \\\n" +
+                "    \"and a, #0x00\\n\" \\\n    \"and a, #0x88\\n\" \\\n    \"and a, #0x13\\n\"", header);
+            Assert.Contains("    PADAUK_SYSTEM_CLOCK_SHIFT = 1\n", PadaukRuntime.ClockInclude(target));
+        }
     }
 
     [Fact]

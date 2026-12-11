@@ -26,7 +26,8 @@
   pico-usb, rp2350-zero-usb and promicro, the PC's standard output and input. On USB the PC waits while the receive
   buffer is full, so no byte is lost. A program that uses it owns the port: the runtime writes none of its own text
   there (its failure messages go nowhere), and `chipsharp check` refuses Console in the same program, `ConsolePort` on
-  the PFS154 (no console) and in a build for the interpreter. Every program that does not use it is built as before,
+  a target without a console and in a build for the interpreter. The Padauk chips' console only sends: there `Read`
+  finds nothing. Every program that does not use it is built as before,
   byte for byte. Checked in the simulators; not yet tried on a real board (docs/hardware/console-port.md).
 - `Uart.Close(port)` and `Uart.DetectBaud(port, timeoutMicroseconds)` (new). `Close` stops a port: what it was sending
   goes out, the UART is off, its buffer is dropped and its pins are inputs with no pull; a later `Open` starts it again.
@@ -165,6 +166,27 @@
   and 53); the other four examples' images are the same, byte for byte. What fits: the blink, the button and the timer
   blink on all six chips; the fade on all but the PMS152; the traffic light on the PFS154, PFS172, PFS122 and PMS154C,
   in their 16-pin packages. Not yet tried on a real board.
+- The Padauk chips' console (new): `Console.Write` and `Console.WriteLine` of text, chars, ints, uints and bools on all
+  six Padauk chips, as .NET writes them. The chips have no UART: the runtime sends each byte bit by bit on PA7, 8N1,
+  the Easy PDK programmer's line to its UART, at 57600 baud at 2 MHz and 115200 at 8 MHz (each bit a whole number of
+  cycles: 35, 0.8% slow; 69, 0.6% fast), interrupts off for each byte. Before the first byte it sends a `U` by itself,
+  so that easypdkprog's run mode (`easypdkprog start`) finds the speed and shows the text. In assembly, no buffer: about
+  225 words and 12 bytes of RAM for text, 100 words and 4 bytes more for ints; no `Console.Read`, no long, float or hex
+  digits yet (the build stops at the link), and failures still say nothing. `ConsolePort` sends raw bytes there (no
+  `U`). The chip files say `"console": true` and the pin (`"consoleTx"`), the boards the speed. Every program that does
+  not write to the console is built as before, byte for byte (the five examples and an empty program on the six
+  boards). Runs in chipsim; not yet tried on a real board (docs/targets/pfs154.md, "The console").
+- `pfs154-bare-8mhz`, `pfs172-bare-8mhz`, `pfs122-bare-8mhz`, `pms154c-bare-8mhz`, `pms171b-bare-8mhz`,
+  `pms152-bare-8mhz` (new): each Padauk chip's board with the system clock at 8 MHz (the IHRC / 2), which easypdkprog
+  trims when it writes the program, as free-pdk's examples run. The delays, the clock and the timer and pin events are
+  the same at either clock; PWM's settings on the system clock change (1000 Hz is 1008 Hz in 256 steps instead of 64;
+  15 Hz is the lowest frequency, not 4); the console runs at 115200 baud. The chips need VDD 3.5 V (PFS154, PMS154C,
+  PMS152) or 3.0 V (PFS172, PFS122, PMS171B) at 8 MHz. The five Padauk examples take the same words and RAM there.
+  Runs in chipsim; not yet tried on a real board (docs/targets/pfs154.md, "At 8 MHz").
+- `examples/padauk-hello` (new): `Hello World!` on the console every half second, ChipSharp's own hello-world for the
+  Easy PDK programmer's run mode, at 8 MHz on all six chips (421 words and 21 bytes of RAM on the PFS154): `chipsharp
+  flash -t pfs154-bare-8mhz`, then `easypdkprog -p COM6 -n PFS154 start` shows `Connected @115200 baud` and the lines.
+  Runs in chipsim; not yet tried on a real board.
 - Code in the flash on the ESP chips: a program too big for the SRAM (the ESP32's IRAM and DRAM, the S3's, C3's, C5's
   and C6's SRAM, which their ROMs load the whole program into) runs its own code from the flash and reads its constants
   from there, through the cache (docs/language/memory.md, "Code in the flash on the ESP chips"):
@@ -393,6 +415,10 @@
 - `chipsim pfs172` (new): the PFS172's model (`Pdk14Models.Pfs172`): its register map, PA5 push-pull, ROP at 0x3d, the
   ILRC at about 56 kHz. Its pull-lows and ADC are registers only.
 - `chipsim pfs122` (new): the PFS122's model (`Pdk14Models.Pfs122`), the PFS172's under its name.
+- chipsim's `--console <pin>[@<baud>]` (new): the text a program sends bit by bit on a pin, 8N1, read as a USB-UART
+  adapter or easypdkprog's run mode reads it (the Padauk chips' console, `--console PA7`): its speed the one given or
+  its first character's (a `U`, which, as easypdkprog does, it leaves out of the text), each line printed as
+  `CONSOLE: ...`, and an error for bits more than 2% off the speed or a missing stop bit.
 - chipsim's `--pin <pin>=ws2812|ws2812-classic|sk6812rgbw`: the Pico and RP2350 simulators' WS2812 chain on a pin, in
   C#, with the same lines, so the ESP32s' bit streams are decoded and held to the datasheets' tables as the RP chips'
   are. A pin a device watches is not printed edge by edge, and a peripheral's edges are timed by the tick they were made

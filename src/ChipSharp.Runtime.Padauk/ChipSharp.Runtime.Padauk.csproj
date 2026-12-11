@@ -38,5 +38,12 @@
     <EmbeddedResource Include="padauk_pin_low.s" LogicalName="padauk_pin_low.s" />
     <EmbeddedResource Include="padauk_pin_release.s" LogicalName="padauk_pin_release.s" />
     <EmbeddedResource Include="padauk_interrupts.s" LogicalName="padauk_interrupts.s" />
+    <EmbeddedResource Include="padauk_string_types.s" LogicalName="padauk_string_types.s" />
+    <!-- the console: Console.Write's text sent bit by bit on a pin (the target's "consoleTx") -->
+    <EmbeddedResource Include="padauk_console.s" LogicalName="padauk_console.s" />
+    <EmbeddedResource Include="padauk_console_text.s" LogicalName="padauk_console_text.s" />
+    <EmbeddedResource Include="padauk_console_number.s" LogicalName="padauk_console_number.s" />
+    <EmbeddedResource Include="padauk_console_bool.s" LogicalName="padauk_console_bool.s" />
+    <EmbeddedResource Include="padauk_console_port.s" LogicalName="padauk_console_port.s" />
   </ItemGroup>
 </Project>

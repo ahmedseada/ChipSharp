@@ -66,6 +66,9 @@ public sealed partial class SimulationOptions
     /// <summary>The devices that watch its pins (--pin: a chain of WS2812 LEDs).</summary>
     public IReadOnlyList<PinDevice> PinDevices { get; init; } = [];
 
+    /// <summary>The pin a program sends its console's text on, bit by bit (--console: the Padauk chips' PA7), or null.</summary>
+    public PinConsoleOption? Console { get; init; }
+
     /// <summary>
     /// The ESP32-C5 program is an ESP image started as ESP-IDF's second-stage bootloader starts an app (--idf-bootloader): the
     /// image must pass the bootloader's checks, and the chip is left as the bootloader leaves it (PLL, watchdog).
@@ -90,6 +93,7 @@ public sealed partial class SimulationOptions
         var waves = new List<PinWave>();
         var loops = new List<PinLoop>();
         var pinDevices = new List<PinDevice>();
+        PinConsoleOption? console = null;
         var idfBootloader = false;
         string? flashFile = null;
         for (var i = 0; i < arguments.Count; i++)
@@ -108,7 +112,7 @@ public sealed partial class SimulationOptions
 
             if (argument is not ("--ms" or "--uart0" or "--uart1" or "--usart1" or "--usb" or "--input" or "--send" or "--i2c"
                 or "--spi" or "--adc" or "--idf-bootloader" or "--send-file" or "--flash-file" or "--wave" or "--loop"
-                or "--pin"))
+                or "--pin" or "--console"))
             {
                 throw new UsageException($"unknown option '{argument}'.");
             }
@@ -174,6 +178,9 @@ public sealed partial class SimulationOptions
                 case "--pin":
                     pinDevices.Add(Ws2812Pin.Parse(value));
                     break;
+                case "--console":
+                    console = PinConsole.Parse(value);
+                    break;
                 case "--input":
                     var input = InputPattern().Match(value);
                     if (!input.Success)
@@ -212,6 +219,7 @@ public sealed partial class SimulationOptions
             Waves = waves,
             Loops = loops,
             PinDevices = pinDevices,
+            Console = console,
             IdfBootloader = idfBootloader,
             FlashFile = flashFile,
         };
@@ -291,7 +299,7 @@ public sealed partial class SimulationResult(int exitCode, IReadOnlyList<string>
     /// <summary>The bytes the chip's first serial port sent (UART1 on the STM8S103, UART0 on the ESP32-C5).</summary>
     public byte[] Serial { get; } = chip.SerialOutputs.Count > 0 ? serial[chip.SerialOutputs[0].Name] : [];
 
-    /// <summary>The bytes every serial port sent, by its name ("UART0", "USB").</summary>
+    /// <summary>The bytes every serial port sent, by its name ("UART0", "USB"; "CONSOLE", the text --console read).</summary>
     public IReadOnlyDictionary<string, byte[]> SerialPorts { get; } = serial;
 
     /// <summary>The bytes the serial port <paramref name="port"/> sent; none for a port the chip does not have.</summary>
@@ -336,7 +344,7 @@ public sealed partial class SimulationResult(int exitCode, IReadOnlyList<string>
     [GeneratedRegex(@"^\[\s*([0-9.]+) ms\] (P[A-F][0-7]|GPIO\d+) (?!PWM )(.+)$")]
     private static partial Regex PinLine();
 
-    [GeneratedRegex(@"^\[\s*[0-9.]+ ms\] (?:US?ART\d|USB): (.*)$")]
+    [GeneratedRegex(@"^\[\s*[0-9.]+ ms\] (?:US?ART\d|USB|CONSOLE): (.*)$")]
     private static partial Regex SerialLine();
 }
 
@@ -381,6 +389,7 @@ public static partial class Simulation
                                                                    [--wave <pin>=<hertz>[@<simulated milliseconds>ms]]...
                                                                    [--loop <pin>,<pin>=<hertz>[@<simulated milliseconds>ms]]...
                                                                    [--pin <pin>=<ws2812|ws2812-classic|sk6812rgbw>]...
+                                                                   [--console <pin>[@<baud>]]
                                                                    [--send-file [<port>=]<file>[@<simulated milliseconds>ms]]...
                                                                    [--flash-file <file to keep the chip's flash or EEPROM in>]
                                                                    [--idf-bootloader]
@@ -437,6 +446,12 @@ public static partial class Simulation
         frame's colours, the highs and lows of its bits, and any bit outside the datasheets' tables; the pin's own
         changes are not printed. Its times are chipsim's, ticks of 16 MHz (62.5 ns).
 
+        --console reads the text a program sends bit by bit on a pin, 8N1, as a USB-UART adapter's RX or easypdkprog's
+        run mode would: the Padauk chips' console, on PA7 (--console PA7), which has no UART. Its speed is the one
+        given (--console PA7@115200), else its first character's, which must be a 'U' (0x55, its bits alternate), as
+        the Padauk console's first is; that first 'U' is not text, as easypdkprog shows none of it. Each line is printed
+        as "CONSOLE: ..."; the pin's own changes are not.
+
         Output lines:
 
             [    0.123 ms] PA3 high                  a pin changed: low or high when driven, else input or input pull-up
@@ -463,6 +478,10 @@ public static partial class Simulation
             [    0.420 ms] WS2812 GPIO48 bits: 0 is 312/938 ns, 1 is 625/625 ns   its bits' highs and lows, when new
             [   20.000 ms] loop: GPIO21 high in 16 passes
                                                      a --loop's passes that saw its second pin high, once they end
+            [    0.531 ms] CONSOLE 115942 baud, 8N1 on PA7 (bit 8.625 us)
+                                                     --console's first character's speed, as measured
+            [    1.765 ms] CONSOLE: Hello World!     a line --console read (without its line ending); "CONSOLE error:
+                                                     ..." a character off the speed or without its stop bit
             [ 1000.000 ms] stopped: <why>            the last line
 
         The run stops after the simulated time, or earlier: when the program has finished (it sleeps with nothing left
@@ -572,8 +591,10 @@ public static partial class Simulation
         DeviceCatalog.Attach(chip, options.Devices, options.Analog, name => Pin(chip, name));
         PinWaves.Attach(chip, options.Waves, options.Loops, name => Pin(chip, name));
         var finishPins = Ws2812Pin.Attach(chip, options.PinDevices, name => Pin(chip, name));
+        var console = PinConsole.Attach(chip, options.Console, name => Pin(chip, name));
         chip.Run(Tick(options.Milliseconds));
         finishPins();
+        console?.Finish();
         foreach (var bus in chip.I2cBuses)
         {
             bus.Finish();
@@ -586,6 +607,11 @@ public static partial class Simulation
 
         var sent = chip.SerialOutputs.ToDictionary(output => output.Name, output => output.Bytes.ToArray(),
             StringComparer.OrdinalIgnoreCase);
+        if (console is not null)
+        {
+            sent[PinConsole.Name] = [.. console.Text.Bytes];
+        }
+
         foreach (var (port, file) in options.SerialFiles)
         {
             File.WriteAllBytes(file, sent[port]);

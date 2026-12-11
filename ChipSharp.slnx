@@ -106,6 +106,7 @@
     <Project Path="examples/promicro-serial/ProMicroSerial.csproj" />
     <Project Path="examples/padauk-blink/PadaukBlink.csproj" />
     <Project Path="examples/padauk-button/PadaukButton.csproj" />
+    <Project Path="examples/padauk-hello/PadaukHello.csproj" />
     <Project Path="examples/padauk-pwm-fade/PadaukPwmFade.csproj" />
     <Project Path="examples/padauk-timer-blink/PadaukTimerBlink.csproj" />
     <Project Path="examples/padauk-traffic-light/PadaukTrafficLight.csproj" />

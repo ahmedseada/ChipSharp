@@ -6,7 +6,8 @@ internal sealed partial record Unsupported
     /// <summary>A call of ChipSharp.Hardware.ConsolePort on a target without a console (no <c>"console": true</c>).</summary>
     public static Unsupported NoConsolePort(string target) => Rule(
         $"ChipSharp.Hardware.ConsolePort needs a console, and the target '{target}' has none",
-        "Build the program for a board with a console: every chip ChipSharp has but the PFS154 has one.");
+        "Build the program for a board with a console: every chip ChipSharp has one, but a board file can turn it off " +
+        "(\"console\": false).");
 
     /// <summary>A call of ChipSharp.Hardware.ConsolePort in a build for the interpreter, which has no such part.</summary>
     public static Unsupported ConsolePortInterpreted(string target) => Rule(

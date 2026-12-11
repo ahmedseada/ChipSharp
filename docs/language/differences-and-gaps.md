@@ -71,7 +71,7 @@ The PFS154 has 2K words and 128 bytes of RAM, 48 of them the stack's; the STM8S1
 | What | The PFS154 | The STM8S103 |
 |---|---|---|
 | `Pwm.Duty` | Takes a `double`, so it is not there where `double64` is false: `chipsharp check` says so (use `Pwm.PulseMicroseconds`) | The same |
-| `Console.ReadLine` | Needs a heap, and the PFS154 has no console input: read char by char with `Console.Read` into a `stackalloc` span | Needs a heap: the same |
+| `Console.ReadLine` | Needs a heap, and the PFS154's console only sends (on PA7): no `Console.Read` either | Needs a heap: read char by char with `Console.Read` into a `stackalloc` span |
 | `Ds1307.Read` and `Write` | | About 13 KB with `DateTime`: they do not fit 8 KB (`Open` and `Running` do) |
 | `Timing.Delay(TimeSpan)` | About 360 bytes of RAM: it does not fit 128 bytes (`DelayMilliseconds` does) | Fits |
 | Floats | One sum's variables take 186 bytes of RAM (144 with SDCC's own routines): they do not fit 128 bytes | Fit: the four operations and a comparison take about 2.1 KB (see [Floats on the two chips](../targets/pfs154-stm8s103.md#floats-on-the-two-chips)) |

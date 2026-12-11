@@ -51,3 +51,6 @@ tried on a real chip yet.
 | [PMS154C](../../docs/targets/pms154c.md) | `pms154c-bare` | 600 of 2024 words | 23 of 128 bytes | every package | runs in chipsim |
 | [PMS171B](../../docs/targets/pms171b.md) | `pms171b-bare` | 602 of 1512 words | 23 of 96 bytes | every package | runs in chipsim |
 | [PMS152](../../docs/targets/pms152.md) | `pms152-bare` | 602 of 1254 words | 23 of 80 bytes | every package | runs in chipsim |
+
+At 8 MHz, on each chip's board with `-8mhz` (`pfs154-bare-8mhz`, `pms171b-bare-8mhz`, ...: the chip's page says what the
+clock changes), it takes the same and runs the same in chipsim.

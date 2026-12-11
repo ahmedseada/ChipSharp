@@ -172,8 +172,8 @@ For every place, run: chipsharp check PicoTrafficLightM3.dll -t pico-no-heap --d
 A feature that is not there yet "arrives later" (`multi-dimensional arrays (int[,]) arrive later: ... For now, use a
 one-dimensional array and compute the index: row * width + column.`); a library method ChipSharp does not have "is not
 available yet", followed by the list of the library methods it can call (`--details` gives each with its parameters).
-The limits of the SDCC chips (`double`, `Pwm.Duty`, a console the PFS154 has not, a pin event on the PFS154's other
-pins) are found the same way, before SDCC runs: see [Limits of the two chips](../targets/pfs154-stm8s103.md#limits-of-the-two-chips). So are the
+The limits of the SDCC chips (`double`, `Pwm.Duty`, a console input the PFS154 has not, a pin event on the PFS154's
+other pins) are found the same way, before SDCC runs: see [Limits of the two chips](../targets/pfs154-stm8s103.md#limits-of-the-two-chips). So are the
 CH32V003's (its debug and reset pins, two pins of one EXTI line both watched, two frequencies on one timer,
 `Adc.Temperature`), with the pins by their names:
 

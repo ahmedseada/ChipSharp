@@ -13,8 +13,8 @@
 //
 // A program's mistake (a pin that cannot do what it is asked, a frequency the chip cannot make) stops it with
 // PADAUK_MISTAKE(): the failure stop at once, .NET's exception and message in a comment where it is found. The chips
-// have no console for the message, and chipsharp_hardware_failure would keep its numbers in RAM (18 bytes) and cost a
-// word of program memory for each character of its text.
+// send no message, even on the console: chipsharp_hardware_failure would keep its numbers in RAM (18 bytes) and cost
+// a word of program memory for each character of its text.
 
 #ifndef PADAUK_RUNTIME_H
 #define PADAUK_RUNTIME_H

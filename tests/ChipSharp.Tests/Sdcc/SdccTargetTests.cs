@@ -35,12 +35,15 @@ public sealed class SdccTargetTests
     }
 
     [Fact]
-    public void The_PFS154_has_no_heap_no_console_no_UART_and_no_64_bit_double_and_recurses_only_through_reentrant()
+    public void The_PFS154_has_no_heap_no_UART_and_no_64_bit_double_a_console_that_only_sends_and_recurses_through_reentrant()
     {
         var pfs = SdccPrograms.Pfs154;
 
         Assert.False(pfs.HasHeap);
-        Assert.False(pfs.HasConsole);
+        // the console, sent bit by bit on PA7 ("consoleTx"), with no input
+        Assert.True(pfs.HasConsole);
+        Assert.False(pfs.HasCapability("consoleInput"));
+        Assert.Equal(("7", "57600"), (pfs.Setting("consoleTx.pin"), pfs.Setting("consoleTx.baud")));
         Assert.Equal(("0", "0", "3"), (pfs.Capabilities["uart"], pfs.Capabilities["adc"], pfs.Capabilities["timers"]));
         Assert.False(pfs.HasCapability("double64"));
         Assert.Equal("false", pfs.Capabilities["double64"]);

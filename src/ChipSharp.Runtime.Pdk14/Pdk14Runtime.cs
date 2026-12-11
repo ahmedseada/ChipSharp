@@ -22,7 +22,8 @@ namespace ChipSharp.Runtime.Pdk14;
 /// file that handles an interrupt puts its part (the area INTSRC), and <c>chipsharp_pdk14_interrupts_back</c>.</item>
 /// <item><see cref="StopsFileName"/>: <c>chipsharp_halt</c> (stopsys for good) and <c>chipsharp_halt_failure</c> (the
 /// reset instruction, which a simulator stops at), and every failure a program can have that takes no parameter, as
-/// other names of the failure stop: a PDK14 chip has no console to say what happened.</item>
+/// other names of the failure stop: none says what happened (a message would take a word of program memory for each
+/// of its characters, on a chip of 2K words, even where the board's console could send it).</item>
 /// <item><see cref="ArgumentsFileNames"/>: the copies of a reentrant function's parameters and result, for the chip
 /// runtime's assembly entries (see <see cref="HeaderFileName"/>).</item>
 /// <item><see cref="DefaultFileNames"/>: what the contract has on every chip that a chip runtime may leave out, each a
@@ -137,7 +138,7 @@ public sealed class Pdk14Runtime : IArchRuntime
         var text = new StringBuilder()
             .Append("// ChipSharp runtime for Padauk PDK14 chips: ").Append(name)
             .Append(", a failure, written by the pdk14 runtime. A PDK14\n")
-            .Append("// chip has no console to say it: the failure stop. A file of its own, as SDCC keeps the parameters in RAM.\n\n")
+            .Append("// chip says nothing of it: the failure stop. A file of its own, as SDCC keeps the parameters in RAM.\n\n")
             .Append("#include \"").Append(HardwareContract.HeaderFileName).Append("\"\n\n")
             .Append("CHIPSHARP_NORETURN void ").Append(name).Append('(').Append(parameters).Append(")\n{\n");
         foreach (var parameter in names)
