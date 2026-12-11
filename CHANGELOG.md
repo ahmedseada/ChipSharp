@@ -112,6 +112,12 @@
   are the system's: the factory's trims and the fuse (PFS154 datasheet, 5.1, Table 1), which easypdkprog leaves
   alone. A program of 2017 to 2048 words built before, but would not have been written whole. The memory report says
   `of 2016 words`; the images are the same.
+- `pms154c-bare` (new): Padauk's PMS154C, the PFS154's one-time programmable twin: 2K words of OTP program memory
+  (a program has 2024: word 0 and 0x7E8-0x7FF are the system's), 128 bytes of RAM, the PFS154's registers, pins and
+  timers. Data only on the Padauk runtime: its chip files, no factory IHRC trim (the start-up skips the call, two
+  words), `"memory": { "program": { "otp": true } }`. **Each real write burns a chip.** chipsim runs it
+  (`chipsim pms154c`); the five PFS154 examples build for it as they are and run there. Not yet tried on a real board
+  (docs/targets/pms154c.md).
 - Code in the flash on the ESP chips: a program too big for the SRAM (the ESP32's IRAM and DRAM, the S3's, C3's, C5's
   and C6's SRAM, which their ROMs load the whole program into) runs its own code from the flash and reads its constants
   from there, through the cache (docs/language/memory.md, "Code in the flash on the ESP chips"):
