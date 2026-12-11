@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Globalization;
+using System.Text;
 using System.Text.RegularExpressions;
 using ChipSharp.Tests.Conformance;
 using ChipSharp.Tests.Pico;
@@ -16,9 +17,11 @@ namespace ChipSharp.Tests.Padauk;
 /// <c>chipsharp build -t &lt;board&gt;</c> of its .dll), and its README's table, a row per chip with the chip's board at
 /// the example's clock, must say what the build says: the words and the RAM it takes, or that it does not fit and by how
 /// much, the build refusing it; the chip's board at the other clock takes the same (a clock changes constants, not
-/// code). Where it fits, it runs in chipsim on the board's chip with what its circuit gives it (a button that the pin's
-/// pull-up holds high, pressed): each pin's timeline, at either clock. They use the portable API alone (Pin, Timing,
-/// [Interrupt], Pwm): no Registers, nothing of one chip's own.
+/// code), unless the table has a row for it too (padauk-hello's console, whose wait at 2 MHz is 2 words longer). Where
+/// it fits, it runs in chipsim on the board's chip with what its circuit gives it (a button that the pin's pull-up holds
+/// high, pressed; the console's PA7 read as the programmer reads it): each pin's timeline and the console's lines, at
+/// either clock. They use the portable API alone (Pin, Timing, [Interrupt], Pwm, Console): no Registers, nothing of one
+/// chip's own.
 /// </summary>
 public sealed partial class PadaukExampleTests(ITestOutputHelper output) : IDisposable
 {
@@ -28,7 +31,7 @@ public sealed partial class PadaukExampleTests(ITestOutputHelper output) : IDisp
 
     /// <summary>The examples, sorted.</summary>
     private static readonly string[] Names =
-        ["padauk-blink", "padauk-button", "padauk-pwm-fade", "padauk-timer-blink", "padauk-traffic-light"];
+        ["padauk-blink", "padauk-button", "padauk-hello", "padauk-pwm-fade", "padauk-timer-blink", "padauk-traffic-light"];
 
     /// <summary>The segments each digit lights, bit 0 = A.</summary>
     private static readonly byte[] Digits = [0x3F, 0x06, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 0x07, 0x7F, 0x6F];
@@ -68,7 +71,7 @@ public sealed partial class PadaukExampleTests(ITestOutputHelper output) : IDisp
     }
 
     [Fact]
-    public void There_are_five_Padauk_examples_for_every_Padauk_chip_each_with_a_README_and_the_portable_API_alone()
+    public void There_are_six_Padauk_examples_for_every_Padauk_chip_each_with_a_README_and_the_portable_API_alone()
     {
         Assert.Equal(Names, Examples());
 
@@ -83,12 +86,22 @@ public sealed partial class PadaukExampleTests(ITestOutputHelper output) : IDisp
             var readme = File.ReadAllText(Path.Combine(folder, "README.md"));
             var project = Path.GetFileNameWithoutExtension(ExampleProjects.Project(example));
 
-            // its table: a row per Padauk chip, with the chip's board at the example's clock (every row's the same),
-            // linked to the chip's page; its commands for the PFS154's board of the table
+            // its table: a row per Padauk chip with the chip's board at the example's clock (every row's the same), or a
+            // row per Padauk board, linked to the chip's page; its commands for the PFS154's board of its first row
             var rows = SizeTable(example);
-            Assert.Equal(chips.Order(StringComparer.Ordinal), rows.Select(row => PadaukBoards.Chip(row.Board)).Order(StringComparer.Ordinal));
-            Assert.Single(rows.Select(row => Clock(row.Board)).Distinct());
-            var pfs154 = rows.Single(row => row.Page == "pfs154").Board;
+            Assert.Equal(chips.Order(StringComparer.Ordinal),
+                rows.Select(row => PadaukBoards.Chip(row.Board)).Distinct().Order(StringComparer.Ordinal));
+            if (rows.Count == PadaukBoards.Names.Count)
+            {
+                Assert.Equal(PadaukBoards.Names, rows.Select(row => row.Board).Order(StringComparer.Ordinal));
+            }
+            else
+            {
+                Assert.Equal(chips.Count, rows.Count);
+                Assert.Single(rows.Select(row => Clock(row.Board)).Distinct());
+            }
+
+            var pfs154 = rows.First(row => row.Page == "pfs154").Board;
             Assert.Contains($@"chipsharp build bin\Release\net10.0\{project}.dll -t {pfs154}", readme, StringComparison.Ordinal);
             Assert.Contains($@"chipsharp flash bin\Release\net10.0\{project}.dll -t {pfs154}", readme, StringComparison.Ordinal);
             Assert.Contains($@"chipsim pfs154 chipsharp-output\{pfs154}\{project}.hex", readme, StringComparison.Ordinal);
@@ -169,6 +182,7 @@ public sealed partial class PadaukExampleTests(ITestOutputHelper output) : IDisp
             "padauk-button" => The_button_on_PA0_toggles_PA4_on_each_press_with_the_pins_own_pull_up(built),
             "padauk-traffic-light" => The_traffic_lights_signal_display_heartbeat_and_button_work_as_on_the_Uno(built),
             "padauk-pwm-fade" => The_fade_makes_PA3s_pulse_grow_to_the_whole_period_and_shrink_back(built),
+            "padauk-hello" => The_hello_writes_Hello_World_on_PA7_every_half_second_after_the_U(built),
             _ => throw new InvalidOperationException($"No run for {example}."),
         });
     }
@@ -313,6 +327,27 @@ public sealed partial class PadaukExampleTests(ITestOutputHelper output) : IDisp
         Assert.InRange(down[^1], Math.Round(20 / count) * count - 0.5, Math.Round(20 / count) * count + 0.5);
     }
 
+    /// <summary>
+    /// The hello-world: the console on PA7 read as the programmer's run mode reads it, its speed from the first 'U' (115942
+    /// baud at 8 MHz, 57143 at 2 MHz), then "Hello World!" every 500 ms, the first after the first pause.
+    /// </summary>
+    private async Task The_hello_writes_Hello_World_on_PA7_every_half_second_after_the_U(BuiltExample example)
+    {
+        var run = await RunAsync(example, new ChipStimulus(1600));
+
+        Assert.Equal("Hello World!\r\nHello World!\r\nHello World!\r\n", Encoding.ASCII.GetString(run.SerialOf(0)));
+        Assert.Contains(example.ClockHz == 8_000_000 ? "CONSOLE 115942 baud, 8N1 on PA7 (bit 8.625 us, 0.6% fast of 115200)"
+            : "CONSOLE 57143 baud, 8N1 on PA7 (bit 17.500 us, 0.8% slow of 57600)", run.Output, StringComparison.Ordinal);
+        Assert.DoesNotContain("CONSOLE error", run.Output, StringComparison.Ordinal);
+        var lines = ConsoleLine().Matches(run.Output)
+            .Select(match => double.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture)).ToList();
+        // each line a pause after the one before has gone: 14 bytes, 1.3 ms at 115200 baud, 2.5 ms at 57600; the first
+        // after the 'U' and the line idle around it too (4.2 ms in all at 57600)
+        Assert.Equal(3, lines.Count);
+        Assert.All(lines.Select((at, i) => (at, i)), line =>
+            Assert.InRange(line.at, 500 * (line.i + 1), 500 * (line.i + 1) + 5 * (line.i + 1)));
+    }
+
     /// <summary>What a build of an example printed: the .hex, and what it takes of the chip; and the board's clock.</summary>
     private sealed record BuiltExample(string Name, string Board, string Hex, string Size, int Words, int Ram, int RamSize,
         int ClockHz)
@@ -336,7 +371,7 @@ public sealed partial class PadaukExampleTests(ITestOutputHelper output) : IDisp
     /// </summary>
     private static async Task<ChipRun> RunAsync(BuiltExample example, ChipStimulus stimulus)
     {
-        var run = await new Chipsim(example.Board).RunAsync(example.Hex, stimulus);
+        var run = await new Chipsim(example.Board, example.Name == "padauk-hello").RunAsync(example.Hex, stimulus);
         Assert.True(run.Stop == ChipStop.TimeUp, $"{example}\n{run}");
         return run;
     }
@@ -344,9 +379,10 @@ public sealed partial class PadaukExampleTests(ITestOutputHelper output) : IDisp
     /// <summary>
     /// chipsim's run of a Padauk board's chip, as the conformance suite runs its SDCC chips (pins by the target's names,
     /// PWM periods from chipsim's lines): only <see cref="RunAsync"/>, the examples name their own pins. PA7, the
-    /// console's pin, is a pin like the others here (the traffic light's green), not read as the console.
+    /// console's pin, is read as the console (port 0) for the example that writes to it, and is a pin like the others for
+    /// the rest (the traffic light's green).
     /// </summary>
-    private sealed class Chipsim(string board) : SdccChipSimulator(board, PadaukBoards.Chip(board), readsConsole: false)
+    private sealed class Chipsim(string board, bool console) : SdccChipSimulator(board, PadaukBoards.Chip(board), console)
     {
         public override ChipPins Pins => throw new NotSupportedException("The examples name their own pins.");
 
@@ -409,4 +445,8 @@ public sealed partial class PadaukExampleTests(ITestOutputHelper output) : IDisp
 
     [GeneratedRegex(@"<ProjectReference Include=""[^""]*\\(?<name>[^\\""]+)\.csproj""")]
     private static partial Regex ProjectReference();
+
+    /// <summary>A line the console wrote, as chipsim prints it: "[  500.123 ms] CONSOLE: Hello World!".</summary>
+    [GeneratedRegex(@"^\[\s*([0-9.]+) ms\] CONSOLE: Hello World!$", RegexOptions.Multiline)]
+    private static partial Regex ConsoleLine();
 }

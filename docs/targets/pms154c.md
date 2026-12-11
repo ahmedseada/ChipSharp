@@ -61,12 +61,14 @@ The same as on the PFS154, with the same runtime (`padauk`) and the same numbers
 | Pin event | PA0 and PB0 (`Pin.Watch`, `WatchRising`, `WatchFalling`) |
 | PWM | Two outputs at once: TM3 on PB5, PB6 or PB7; TM2 on PA3, PB2 or PB4 while the timer event is off |
 | Registers | The I/O space, 0x00 to 0x3f |
-| Not there | No console, no UART, no ADC, no heap, no `double`, no `Pin.PulseIn` |
+| Console | `Console.Write` and `WriteLine` sent bit by bit on PA7 (see [The console](#the-console)) |
+| Not there | No UART, no `Console.Read`, no ADC, no heap, no `double`, no `Pin.PulseIn` |
 
 ## Build, simulate and flash
 
 The board is `pms154c-bare`: the chip on its own, at 2 MHz (the IHRC / 8), an LED on PA4. The Padauk examples
-(`examples/padauk-*`) build for the PMS154C as they are.
+(`examples/padauk-*`) build for the PMS154C as they are. `pms154c-bare-8mhz` is the same at 8 MHz ([At 8
+MHz](#at-8-mhz)).
 
 ```powershell
 cd examples\padauk-blink
@@ -86,6 +88,60 @@ program 264 words of 2024 words (13.0%), RAM 9 bytes of 128 bytes (stack 48 byte
 - **On a chip.** `chipsharp flash -t pms154c-bare` runs easypdkprog with `-n PMS154C` (easypdkprog 1.3 has it as a
   name of its PMS154B), then the IHRC calibration. One write a chip.
 
+## The console
+
+`Console.Write` and `Console.WriteLine` work on the PMS154C: text, chars, ints, uints and bools, as .NET writes them
+(UTF-8, lines ending with "\r\n"). The chip has no UART, so the runtime sends each byte bit by bit on **PA7**
+(`src/ChipSharp.Runtime.Padauk/padauk_console.s`):
+
+- 8N1, at the board's speed: 57600 baud on `pms154c-bare` (2 MHz: 35 cycles a bit, 57143 baud, 0.8% slow) and 115200 on
+  `pms154c-bare-8mhz` (8 MHz: 69 cycles, 115942 baud, 0.6% fast). The board's file says which (`"consoleTx"`). 115200 at
+  2 MHz would be 17 cycles, 2.1% fast: too far for a USB-UART adapter beside the oscillator's own error.
+- Interrupts are off while a byte goes out: a timer or pin event waits for it, at most 174 us at 57600 baud, 87 us at
+  115200.
+- Before the first byte the console sends a `U` (0x55) by itself, the line idle (high) for 16 bits before and after it.
+  easypdkprog's run mode times it to find the speed and shows what comes after it. The program does not need to know.
+- PA7 is the console's from the first write on: a program that writes to the console uses PA7 for nothing else. The
+  PMS154C has PA7 on its SOP16 and DIP16 (pin 6), SOP14 (pin 5), MSOP10 (pin 3) and SOP8 (pin 2); not its SOT23-6
+  (PMS154C datasheet V1.07).
+- What it costs: about 225 words and 12 bytes of RAM for text (`examples/padauk-hello` takes 419 words, a delay loop
+  alone about 170); ints and uints about 100 words and 4 bytes more; bools 25 words and 4 bytes. A program that never
+  writes to the console takes none of it.
+- Not there: `Console.Read` (no input: `chipsharp check` says so); a `long`, a `ulong`, a `float` and a number's hex
+  digits (`$"{x:X}"`), whose C takes more RAM or program memory than the chip has: the build stops at the link and names
+  the function it did not find. A failure still says nothing (the failure stop): each message would take a word of
+  program memory for each of its characters.
+- `ConsolePort` sends raw bytes on PA7, with no `U` first; `Read` finds nothing. Its `WriteByte` fits; its spans of more
+  bytes take about 170 bytes of RAM as the `c` code generator writes them.
+- Writing from an `[Interrupt]` method while `Main` writes too can mix the two texts: write from one of the two.
+
+To see the text:
+
+- **In the programmer.** In the Easy PDK programmer's socket (an SOP16 through an SOP16-to-DIP16 adapter) PA7 is the
+  socket's pin 6, the line to the programmer's UART. After `chipsharp flash`, `easypdkprog -p COM6 -n PMS154C start`
+  shows `Connected @115200 baud` (57600 at 2 MHz) and the lines. Esc stops it.
+- **With a USB-UART adapter.** Its RX to PA7, its GND to the chip's GND, a terminal at the board's speed.
+- **In chipsim.** `chipsim pms154c chipsharp-output\pms154c-bare-8mhz\PadaukHello.hex --console PA7 --ms 1600` prints
+  the speed it measured from the `U`, then each line as `CONSOLE: ...`.
+
+## At 8 MHz
+
+`pms154c-bare-8mhz` is `pms154c-bare` with the system clock at 8 MHz: the IHRC / 2 (CLKMD 0x34, datasheet 5.4.3, Table
+3). easypdkprog trims the IHRC for it when it writes the program (`* IHRC SYSCLK=8000000Hz @ 5.00V`), as it trims
+free-pdk's examples, which run at 8 MHz.
+
+- The PMS154C needs **VDD 3.5 V or more** at 8 MHz (1.8 V at 2 MHz: datasheet 4.1).
+- The same at either clock: the delays, the clock, the timer event and the pin event. They count T16 and TM2 on the
+  IHRC, whatever the system clock.
+- Four times as fast: every instruction, so the program and the runtime, and the time an interrupt waits.
+- The console: 115200 baud.
+- PWM: a frequency asked for comes out as near or nearer; the timers' settings on the system clock change. 1000 Hz is
+  1008 Hz at both clocks, but in 256 steps of 3.9 us at 8 MHz (its longest pulse 255 steps), not 64 of 15.5 us. The
+  lowest frequency is about 15 Hz (4 Hz at 2 MHz); less comes out as that. The highest stays 250 kHz.
+- The examples take the same words and RAM at 8 MHz (`padauk-hello` 2 words less: its console's wait).
+- The calibration stays at 5.0 V. free-pdk's examples calibrate at 4.0 V; PdkSharp's README says 4.0 V is the fix if a
+  chip in its socket does not see PA4 high at 5 V.
+
 ## Examples on the PMS154C
 
 The Padauk examples (`examples/padauk-*`), one set of C# for every Padauk chip. Measured with `chipsharp build ...
@@ -99,5 +155,6 @@ same.
 | `padauk-timer-blink` | 600 | 23 bytes | PA4: every package |
 | `padauk-pwm-fade` | 866 | 47 bytes | PA3 (TM2's PWM): every package |
 | `padauk-traffic-light` | 1420 | 72 bytes | PA0, PA3, PA4, PA6, PA7, PB1-PB7: S16 or D16 |
+| `padauk-hello` (`-t pms154c-bare-8mhz`) | 419 | 21 bytes | PA7: S08 or larger |
 
-All five run in chipsim; none has been tried on a real PMS154C.
+All six run in chipsim; none has been tried on a real PMS154C.

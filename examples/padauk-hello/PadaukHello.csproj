@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- "Hello World!" on a Padauk chip's console (PA7) every half second, for the Easy PDK programmer's run mode (easypdkprog start): build with ChipSharp for the chip's 8 MHz board ("pfs154-bare-8mhz", "pms171b-bare-8mhz", ...) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ChipSharp.Hardware\ChipSharp.Hardware.csproj" />
+  </ItemGroup>
+</Project>

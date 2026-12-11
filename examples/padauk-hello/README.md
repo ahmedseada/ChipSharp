@@ -1,0 +1,112 @@
+# padauk-hello
+
+`Hello World!` on a Padauk chip's console, every half second, forever (`Console.WriteLine` and
+`Timing.DelayMilliseconds(500)` in a loop). It is ChipSharp's own hello-world for the Easy PDK programmer and its run
+mode (`easypdkprog start`), as free-pdk's `helloworld_pfs154` is, at the same 8 MHz: each chip's board with `-8mhz`
+(`pfs154-bare-8mhz`, ...). So writing it also checks the programmer's calibration at 8 MHz. The same C# runs on each
+of ChipSharp's six Padauk chips.
+
+```
+Connected @115200 baud
+Hello World!
+Hello World!
+```
+
+The chips have no UART. ChipSharp sends the console's text bit by bit on **PA7**, 8N1, at **115200 baud** at 8 MHz
+(69 cycles a bit: 115942 baud, 0.6% fast) and 57600 at 2 MHz. PA7 is the Easy PDK programmer's line to its UART.
+Before the first line the console sends a `U` (0x55) by itself: easypdkprog's run mode times it to find the speed, then
+shows what comes after it. The program waits half a second before its first line, so that the programmer, which starts
+listening a few milliseconds after it powers the chip, is listening when the `U` comes.
+
+## Wiring
+
+In the programmer (the Easy PDK programmer, or the owner's PdkSharp): the chip in its socket, nothing else. The
+socket's pin 6 is PA7 of the PFS154's SOP16 and DIP16, which the PMS154C, PMS171B and PMS152 share: an SOP16 goes in
+through an SOP16-to-DIP16 adapter, an SOP8 through an SOP8-to-DIP8 clamshell with its pin 1 at the socket's pin 5. The
+PFS172 and the PFS122 need wires: their programming lines as their pages say, and PA7 (pin 2) to the socket's pin 6.
+
+On its own: VDD and GND, and a USB-UART adapter's RX on PA7, its GND to GND, at the board's speed. At 8 MHz the chip
+needs **VDD 3.5 V or more** on the PFS154, PMS154C and PMS152, 3.0 V on the PFS172, PFS122 and PMS171B (each
+datasheet's 4.1).
+
+| Pin | To |
+|---|---|
+| PA7 (pin 7) | the programmer's UART RX (the socket's pin 6), or a USB-UART adapter's RX |
+| VDD, GND | 5 V and GND (the program's clock is trimmed at 5.0 V when it is written) |
+
+Pins are numbered port * 8 + bit: PA0-PA7 are 0-7, PB0-PB7 are 8-15. Where PA7 is (the chip's datasheet, section 2
+or 3):
+
+| Package | PA7 | VDD | GND |
+|---|---|---|---|
+| PFS154, PMS154C, PMS171B, PMS152: SOP16, DIP16 | 6 | 5 | 12 |
+| PFS154, PMS154C, PMS171B, PMS152: SOP14 | 5 | 4 | 11 |
+| PFS154, PMS154C, PMS171B, PMS152: MSOP10 | 3 | 2 | 9 |
+| PFS154, PMS154C, PMS171B, PMS152: SOP8 | 2 | 1 | 8 |
+| PFS172, PFS122: SOP16 (S16A) | 2 | 1 | 16 |
+| PFS172, PFS122: SOP14 | 2 | 1 | 14 |
+
+No PA7, so no console: the SOT23-6 of every chip, the PMS171B's S08B, and the PFS172's and PFS122's 10-pin packages
+and SOP8. The PMS152's SOT23-6 is not checked here yet.
+
+## Build, flash, see the text
+
+In this folder, after `dotnet build -c Release` of the repository, for the PFS154 (for another chip, its board from
+the table below; `COM6` is the programmer's port):
+
+```
+dotnet build -c Release
+chipsharp build bin\Release\net10.0\PadaukHello.dll -t pfs154-bare-8mhz
+chipsharp flash bin\Release\net10.0\PadaukHello.dll -t pfs154-bare-8mhz
+easypdkprog -p COM6 -n PFS154 start
+```
+
+- `build` makes `chipsharp-output\pfs154-bare-8mhz\PadaukHello.hex` and says how much of the chip it takes (the table
+  below).
+- `flash` builds it, then writes it with easypdkprog, which also trims the chip's oscillator for 8 MHz:
+  `* IHRC SYSCLK=8000000Hz @ 5.00V`, then the calibration's result. easypdkprog alone does the same:
+  `easypdkprog -p COM6 -n PFS154 write chipsharp-output\pfs154-bare-8mhz\PadaukHello.hex`.
+- `start` is easypdkprog's run mode: `Running IC (5.00V)... IC started, press [Esc] to stop.`, then `Connected
+  @115200 baud` and a `Hello World!` line every half second. Esc stops it: `IC stopped`. `-r 3.5` runs the chip at
+  3.5 V instead of 5.0 V; at 8 MHz no lower on the PFS154, PMS154C and PMS152.
+- easypdkprog names the PFS122 `PFS172` (`-n PFS172`), as its board file says.
+
+The PMS154C, PMS171B and PMS152 are one-time programmable: a write is for good, and each `flash` needs a new, blank
+chip. `flash` checks first: the program must run in chipsim, then easypdkprog reads the chip, and only a blank one is
+written.
+
+Without a chip, run it in ChipSharp's simulator (`src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`). Its
+name for each chip is the board's without `-bare`; `--console PA7` reads PA7 as the programmer would:
+
+```
+chipsim pfs154 chipsharp-output\pfs154-bare-8mhz\PadaukHello.hex --console PA7 --ms 1600
+```
+
+It prints the speed it measured from the `U`, `CONSOLE 115942 baud, 8N1 on PA7 (bit 8.625 us)`, then `CONSOLE: Hello
+World!` at about 500, 1000 and 1500 ms.
+
+## On each chip
+
+Measured with `chipsharp build ... --no-cache` (December 2026). RAM is the program's variables: each board keeps 48
+bytes more for the stack. Each runs in chipsim; none has been tried on a real chip yet.
+
+| Chip | Board | Program memory | RAM | Packages | |
+|---|---|---|---|---|---|
+| [PFS154](../../docs/targets/pfs154.md) | `pfs154-bare-8mhz` | 421 of 2016 words | 21 of 128 bytes | SOP8 and larger | runs in chipsim |
+| [PFS172](../../docs/targets/pfs172.md) | `pfs172-bare-8mhz` | 423 of 2016 words | 21 of 128 bytes | SOP14 and SOP16 | runs in chipsim |
+| [PFS122](../../docs/targets/pfs122.md) | `pfs122-bare-8mhz` | 423 of 2016 words | 21 of 128 bytes | SOP14 and SOP16 | runs in chipsim |
+| [PMS154C](../../docs/targets/pms154c.md) | `pms154c-bare-8mhz` | 419 of 2024 words | 21 of 128 bytes | SOP8 and larger | runs in chipsim |
+| [PMS171B](../../docs/targets/pms171b.md) | `pms171b-bare-8mhz` | 421 of 1512 words | 21 of 96 bytes | SOP8 and larger | runs in chipsim |
+| [PMS152](../../docs/targets/pms152.md) | `pms152-bare-8mhz` | 421 of 1254 words | 21 of 80 bytes | SOP8 and larger | runs in chipsim |
+| [PFS154](../../docs/targets/pfs154.md) | `pfs154-bare` | 423 of 2016 words | 21 of 128 bytes | SOP8 and larger | runs in chipsim |
+| [PFS172](../../docs/targets/pfs172.md) | `pfs172-bare` | 425 of 2016 words | 21 of 128 bytes | SOP14 and SOP16 | runs in chipsim |
+| [PFS122](../../docs/targets/pfs122.md) | `pfs122-bare` | 425 of 2016 words | 21 of 128 bytes | SOP14 and SOP16 | runs in chipsim |
+| [PMS154C](../../docs/targets/pms154c.md) | `pms154c-bare` | 421 of 2024 words | 21 of 128 bytes | SOP8 and larger | runs in chipsim |
+| [PMS171B](../../docs/targets/pms171b.md) | `pms171b-bare` | 423 of 1512 words | 21 of 96 bytes | SOP8 and larger | runs in chipsim |
+| [PMS152](../../docs/targets/pms152.md) | `pms152-bare` | 423 of 1254 words | 21 of 80 bytes | SOP8 and larger | runs in chipsim |
+
+At 2 MHz (the boards without `-8mhz`) the console sends at 57600 baud, and its wait takes 2 words more. Of the
+PFS154's 421 words, the console takes about 225 (the bytes on PA7, the `U`, the text's UTF-8) and 12 of the 21 bytes of
+RAM; the text `Hello World!` 20 words (a word a byte, with its length and type); the start-up and the delay the rest (a
+program with the delay alone takes 170 words and 9 bytes). The sizes differ from chip to chip by a few words, as the
+blink's do: the flash chips call the factory's trim of the oscillator, and four chips write their code options.
