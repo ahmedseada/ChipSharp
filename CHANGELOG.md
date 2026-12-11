@@ -10,6 +10,13 @@
   ChipSharp board's USB console) for its version, as easypdkprog does, at 115200 baud with DTR and RTS set once and
   never toggled, and takes the one that answers. Several that answer, or none, is an error that says what each port
   answered. `--port` always wins, and easypdkprog still does the writing.
+- `chipsharp flash` checks a one-time programmable (OTP) chip before it writes it, because each write burns the chip
+  for good. The program must fit the chip and run in ChipSharp's simulator of it for one second without going wrong.
+  Then easypdkprog reads the chip: a blank chip is written; a chip that already holds this program, its clock
+  calibrated, is left as it is, and the flash succeeds; any other chip is refused. When a check fails, nothing is
+  written. A target marks its chip OTP with `"memory": { "program": { "otp": true } }`. Flash chips such as the PFS154
+  are flashed as before. Checked with a stand-in easypdkprog; not yet tried on a real chip
+  (docs/tools/chipsharp-command.md, "One-time programmable chips").
 
 **ChipSharp.Hardware**
 

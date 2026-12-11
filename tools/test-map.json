@@ -103,7 +103,7 @@
         "Esp32c5Ws2812Tests", "Esp32c6Ws2812Tests", "EspressifBitstreamRuntimeTests", "Esp32s3StrictPeripheralTests",
         "simulators:"] },
     { "paths": ["src/ChipSharp.Simulators/RiscV/**"], "tests": ["esp32c5", "esp32c6", "esp32c3", "ch32v003", "riscv", "qingke", "simulators:", "measurements:"] },
-    { "paths": ["src/ChipSharp.Simulators/Pdk14/**"], "tests": ["padauk", "pfs154", "pdk14", "simulators:", "measurements:"] },
+    { "paths": ["src/ChipSharp.Simulators/Pdk14/**"], "tests": ["padauk", "pfs154", "pdk14", "simulators:", "measurements:", "EasyPdkProgOtpTests"] },
     { "paths": ["src/ChipSharp.Simulators/Stm8/**"], "tests": ["stm8", "simulators:", "measurements:"] },
     // the ESP32's peripherals' models (wave 2) are those of the tests that run its peripherals in chipsim too
     // the ESP8266's model (the D1 Mini's chipsim): its tests

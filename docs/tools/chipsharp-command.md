@@ -3,7 +3,7 @@
 | Command | What it does |
 |---|---|
 | `chipsharp build <program.dll> [-t <target>] [-o <folder>] [--keep] [--verify-heap] [--no-cache] [--quiet-notes] [--quiet-warnings] [--emit bytecode] [--engine native\|interpreter] [--live-loader]` | Compiles the program for a target (default `host`) into `chipsharp-output\<target>\` (or `-o`): prints the file (`.exe`, `.uf2`) and what it takes of the chip. `--keep` also writes the TIR (`.tir`) and LLVM IR (`.ll`) there, and for a chip the `.elf`. `--emit bytecode` writes the program as ChipSharp bytecode for the target instead, `<program>.csbc` (with `--keep` its disassembly too), see [Bytecode](../contributing/how-it-works.md#bytecode). `--engine interpreter` (or a target's `"engine"`) builds the firmware the VM runs: the chip's runtime, the VM with the handlers of the program's opcodes only and the bytecode in flash; the report gives the VM's and the bytecode's bytes apart (`VM 2.1 KB, bytecode 126 bytes`). `--live-loader` with it: a firmware for live upload (`chipsharp run`): the chip's live loader and a VM for any program (every opcode, the runtime's functions by the stable lists' indexes); see [Interpreter mode](interpreter-mode.md) |
-| `chipsharp flash <program.dll \| image> -t <board> [--port <port>]` | Puts the program onto a board with its target's flasher: a `.dll` is built first (as `build` does, with its options), an image (`.hex`, `.uf2`) is flashed as it is. The Uno: avrdude through its USB port (`--port COM5`, or the one serial port that looks like an Arduino's); the Nano: the same, at its bootloader's speed (`-t nano` 115200 baud, `-t nano-old-bootloader` 57600); the Pico: a copy to its `RPI-RP2` drive (or `--port E:\`); the PFS154: easypdkprog, in the Easy PDK programmer or any Easy PDK-compatible one (`--port COM7`, or the one port with ST's USB ids, else the USB serial port that answers its version request); the STM8S103: stm8flash, through an ST-LINK (`--port` its serial number); the CH32V003: wlink, through a WCH-LinkE (`--port` its index or serial number); the ESP32-C5, the ESP32 and the ESP32-S3: esptool, the ROM-direct `Name.rom.bin` at the chip's boot offset (`0x2000`, `0x1000`, `0x0`), through the board's USB port (`--port COM6`, or the one with the chip's own USB Serial/JTAG or a USB-to-UART bridge's USB ids) |
+| `chipsharp flash <program.dll \| image> -t <board> [--port <port>]` | Puts the program onto a board with its target's flasher: a `.dll` is built first (as `build` does, with its options), an image (`.hex`, `.uf2`) is flashed as it is. The Uno: avrdude through its USB port (`--port COM5`, or the one serial port that looks like an Arduino's); the Nano: the same, at its bootloader's speed (`-t nano` 115200 baud, `-t nano-old-bootloader` 57600); the Pico: a copy to its `RPI-RP2` drive (or `--port E:\`); the PFS154: easypdkprog, in the Easy PDK programmer or any Easy PDK-compatible one (`--port COM7`, or the one port with ST's USB ids, else the USB serial port that answers its version request), and a one-time programmable Padauk chip only after the checks below; the STM8S103: stm8flash, through an ST-LINK (`--port` its serial number); the CH32V003: wlink, through a WCH-LinkE (`--port` its index or serial number); the ESP32-C5, the ESP32 and the ESP32-S3: esptool, the ROM-direct `Name.rom.bin` at the chip's boot offset (`0x2000`, `0x1000`, `0x0`), through the board's USB port (`--port COM6`, or the one with the chip's own USB Serial/JTAG or a USB-to-UART bridge's USB ids) |
 | `chipsharp run <program.dll \| program.csbc> -t <board> [--port <port>] [--live] [--always]` | Uploads the program's bytecode (a `.dll` is built to it first, as `build --emit bytecode` builds it) to a board with the interpreter firmware for live upload on it (`flash --engine interpreter --live-loader`), runs it and shows its console until Ctrl+C; `--live` uploads it again each time its file changes, `--always` even when the board runs it already. See [Interpreter mode](interpreter-mode.md) |
 | `chipsharp check <program.dll> [-t <target>] [--details] [--quiet-notes] [--quiet-warnings]` | Whether ChipSharp compiles the program (for that target), and the methods it uses; if not, each feature it does not compile yet, where, and what to write instead. `--details`: every place on a line of its own, and every library method it can call |
 | `chipsharp tir <program.dll> [--method Type.Method] [-t <target>]` | The program in TIR, after the whole-program pass |
@@ -32,6 +32,29 @@
 | `CHIPSHARP_PROBE_RS` | probe-rs (`probe-rs.exe` or its folder), for flashing the STM32 boards (default: the PATH, then `D:\Tools\probe-rs`) |
 | `CHIPSHARP_MICRONUCLEUS` | micronucleus (`micronucleus.exe` or its folder), for `flash -t digispark` (default: the PATH, then `D:\Tools\micronucleus`) |
 | `CHIPSHARP_TOOLS` | The tools folder `chipsharp setup` installs into, where the finders of the tools above (all but minichlink) look last, after their defaults (default: `%LOCALAPPDATA%\ChipSharp\tools`); see [Setting up the tools](setup.md#how-chipsharp-finds-a-tool) |
+
+**One-time programmable chips.** Some Padauk chips are one-time programmable (OTP), such as the PMS154C, the
+PMS171B and the PMS152. A write burns the program in for good: the chip cannot be erased, and it cannot be written
+again. Their target file says so: `"memory": { "program": { ..., "otp": true } }`. Before `flash` writes such a chip,
+it checks three things, in this order:
+
+1. The program fits the chip's program memory. A `.dll` is built for the board first, and the build checks this. A
+   `.hex` given as it is is checked here.
+2. The program runs in ChipSharp's simulator of the chip (chipsim) for one second of the chip's time, or to its end.
+   It must not go wrong on the way: no fatal error (the runtime's stop), no watchdog reset, no word the image does not
+   fill, nothing the simulator refuses.
+3. easypdkprog reads the chip in the programmer's socket (`easypdkprog -n <IC> -p <port> read <file>`), and ChipSharp
+   compares it with the program, word by word:
+   - The chip is blank: `flash` writes it, as it writes a flash chip.
+   - The chip already holds this program, its clock calibrated: nothing is written, and the flash succeeds.
+   - The chip holds anything else (another program, or this one with a calibration that failed): `flash` stops with
+     an error that says what it found. Put a new, blank chip in the socket.
+
+If a check fails, nothing is written. The compare leaves out word 0, which is the chip's own on Padauk's OTP chips,
+and the words after the program memory (the factory's values and the fuse). The calibration's ten words are compared
+as easypdkprog leaves them after a calibration, with any trim. The read needs a programmer that reads OTP chips: the
+Easy PDK programmer does, and so does PdkSharp from its step 6. A flash chip such as the PFS154 is written as before,
+with no simulator run and no read.
 
 **Notes.** `build` and `check` write a note on standard error (`note: ...`) where a program uses one of .NET's
 culture-sensitive text methods (`CompareTo`, `string.Compare(a, b)`, `StartsWith(string)`, `ToUpper()`, `Parse`,
