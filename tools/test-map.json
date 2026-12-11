@@ -189,7 +189,7 @@
     // the ESP32-C5 Mini: its own tests, the lists of the boards with a flasher and with the live loader, and flash's
     // messages, which name its port and buttons
     { "paths": ["targets/board/esp32c5-mini.json"], "tests": ["Esp32c5MiniBoardTests", "targets:",
-        "Flash_needs_a_board_whose_target_names_a_flasher", "Run_needs_a_board", "EsptoolBoardTests"] },
+        "Flash_needs_a_board_whose_target_names_a_flasher", "Run_needs_a_board", "EsptoolBoardTests", "PinWarningCheckTests"] },
     // the C6 and C3 SuperMinis: their chips' tests, and the warnings on their strapping pins and flash's messages, which
     // name their port and buttons
     { "paths": ["targets/chip/esp32c6.json", "targets/board/esp32c6-supermini.json"], "tests": ["esp32c6", "targets:",
@@ -230,10 +230,10 @@
     // the ESP32-S3 N16R8's board (the DevKitC-1's, with its 16 MB of flash and its heap in the octal PSRAM): its tests, the
     // list of the boards with a flasher
     { "paths": ["targets/board/esp32s3-n16r8.json"], "tests": ["Esp32s3N16r8Tests", "targets:",
-        "Flash_needs_a_board_whose_target_names_a_flasher", "EsptoolBoardTests"] },
+        "Flash_needs_a_board_whose_target_names_a_flasher", "EsptoolBoardTests", "PinWarningCheckTests"] },
     // the ESP8266's chip and board: their own tests, and the list of the boards with a flasher
     { "paths": ["targets/chip/esp8266.json", "targets/board/d1-mini.json"], "tests": ["esp8266", "d1mini", "targets:",
-        "Flash_needs_a_board_whose_target_names_a_flasher", "WifiCheckTests", "EsptoolBoardTests"] },
+        "Flash_needs_a_board_whose_target_names_a_flasher", "WifiCheckTests", "EsptoolBoardTests", "PinWarningCheckTests"] },
     { "paths": ["targets/board/host-c.json"], "tests": ["host-c", "cbackend:", "targets:"] },
     // the PC's target (host.json, x86_64.json) and any other: every test
     { "paths": ["targets/**"], "full": true },

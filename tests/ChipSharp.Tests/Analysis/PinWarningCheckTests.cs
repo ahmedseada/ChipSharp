@@ -142,12 +142,46 @@ public sealed class PinWarningCheckTests : IDisposable
         Assert.All(analysis.WarningGroups, group => Assert.Contains(": 1 place in", group.Line, StringComparison.Ordinal));
     }
 
-    /// <summary>The boards with "pinWarnings" and the prefix of their examples' folders.</summary>
+    /// <summary>
+    /// The boards with "pinWarnings" and the prefix of their examples' folders (the ESP32-C5 Mini has no examples of its
+    /// own: the esp32c5- ones are the DevKitC-1's, some on pins the Mini does not bring out).
+    /// </summary>
     public static TheoryData<string, string> WarnedBoards => new()
     {
         { "esp32-devkitc", "esp32-" }, { "esp32-cam", "esp32cam-" }, { "esp32c3-supermini", "esp32c3-" },
-        { "esp32c6-supermini", "esp32c6-" }, { "esp32c5-devkitc", "esp32c5-" },
+        { "esp32c6-supermini", "esp32c6-" }, { "esp32c5-devkitc", "esp32c5-" }, { "esp32s3-devkitc", "esp32s3-" },
+        { "esp32s3-n16r8", "esp32s3n16r8-" }, { "d1-mini", "d1mini-" },
     };
+
+    /// <summary>
+    /// Each ESP board's strapping pins (read at reset: the boot mode, the flash's voltage, the SDIO edges, the JTAG source)
+    /// warn of a use, but not of the one the board means the pin for: its Boot button read, the D1 Mini's LED driven and
+    /// D3 read (the 1-Button shield's).
+    /// </summary>
+    [Theory]
+    [InlineData("esp32s3-devkitc", "Pin.Input(0);", "Pin.Output(0);\nPin.Output(3);\nPin.Output(45);\nPin.Output(46);",
+        "GPIO 0,GPIO 3,GPIO 45,GPIO 46")]
+    [InlineData("esp32s3-n16r8", "Pin.Input(0);", "Pin.Output(45);\nPin.Output(46);", "GPIO 45,GPIO 46")]
+    [InlineData("esp32c5-devkitc", "Pin.Input(28);",
+        "Pin.Output(2);\nPin.Output(3);\nPin.Output(7);\nPin.Output(25);\nPin.Output(26);\nPin.Output(28);",
+        "GPIO 2,GPIO 3,GPIO 7,GPIO 25,GPIO 26,GPIO 28")]
+    [InlineData("esp32c5-mini", "Pin.Input(28);", "Pin.Output(2);\nPin.Output(3);\nPin.Output(7);\nPin.Output(28);",
+        "GPIO 2,GPIO 3,GPIO 7,GPIO 28")]
+    [InlineData("d1-mini", "Pin.Output(2);\nPin.Toggle(2);\nPin.Input(0, Pull.Up);",
+        "Pin.Output(0);\nPin.Input(2);\nPin.Output(15);", "pin 0 (D3),pin 2 (D4),pin 15 (D8)")]
+    public void The_ESP_boards_strapping_pins_warn_of_a_use_but_the_boards_own(string board, string meant, string other,
+        string warned)
+    {
+        var target = Shipped.Load(board);
+
+        var asMeant = PinUseCheckTests.Check(target, meant);
+        var otherwise = PinUseCheckTests.Check(target, other);
+
+        Assert.True(asMeant.IsSupported && otherwise.IsSupported, string.Join('\n', asMeant.Problems.Concat(otherwise.Problems)));
+        Assert.Empty(asMeant.Warnings);
+        Assert.Equal(warned.Split(','), otherwise.WarningGroups.Select(group => group.Api));
+        Assert.All(otherwise.WarningGroups, group => Assert.Contains("strapping pin", group.Line, StringComparison.Ordinal));
+    }
 
     [Theory]
     [MemberData(nameof(WarnedBoards))]

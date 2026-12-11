@@ -83,5 +83,16 @@
     "LED": 23,
     // the BOOT button, to GND, with 10K to 3V3 (the schematic)
     "BOOT": 28
+  },
+  // What to mind on a pin a program may use (chipsharp check warns where a program gives it to ChipSharp.Hardware as a
+  // constant): the ESP32-C5's strapping pins the board brings out, which the chip latches at reset (datasheet v1.5,
+  // chapter 3): MTMS (GPIO2), MTDI (GPIO3, the SDIO slave's clock edges with GPIO25), GPIO7 (the JTAG signal source,
+  // with the eFuses) and GPIO28 (the boot mode), the BOOT button's. GPIO25-GPIO27 go nowhere on this board. The texts
+  // complete "GPIO 28 is ..."; "except" names the use the board means a pin for, which gets no warning: BOOT read
+  "pinWarnings": {
+    "2": "a strapping pin (MTMS): the chip latches its level at reset (datasheet v1.5, Table 3-1: floating by default), so what is wired to it should leave it floating then",
+    "3": "a strapping pin (MTDI: with GPIO 25, the SDIO slave's clock edges, datasheet Table 3-4): the chip reads it at reset, so what is wired to it should leave it floating then",
+    "7": "a strapping pin (the JTAG signal source, with the eFuses: datasheet Table 3-7) with no pull resistor of its own: what is wired to it sets its level at reset",
+    "28": { "text": "the BOOT button (to GND, with 10k to 3V3) and a strapping pin (the boot mode: datasheet Table 3-3): held low at reset, it starts the ROM's download mode instead of the program, and an output on it fights the button", "except": ["input"] }
   }
 }
