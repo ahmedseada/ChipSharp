@@ -1,0 +1,94 @@
+# padauk-traffic-light
+
+The Uno's traffic light on a Padauk chip, with what the chip has: red, yellow and green lights, a 7-segment display
+that counts the turn down (8 7 6 5 4 3 2 1), a pedestrian button that ends a green at once (the pin event) and a
+heartbeat LED that blinks once a second (the timer event). A turn: green 4 s, yellow 1 s, red 2 s while the pedestrians
+cross, then 1 s more before green again; a press during green goes to yellow, and the turn goes on with what is left
+of it (the display jumps to 4). No heap: an enum and static classes, the steps a method's parameters.
+
+It runs on the four Padauk chips with 128 bytes of RAM, the PFS154, PFS172, PFS122 and PMS154C, in their 16-pin
+packages (it uses 12 pins). The PMS171B and the PMS152 have too little room for it (below).
+
+The chips have no serial port and no I2C bus, so nothing is printed and there is no LCD; and with one set of lights
+there are no lanes to tell apart. 128 bytes of RAM hold the variables and the stack together; the stack takes about 48
+bytes when the timer event comes while a pin is written, so a table of record structs, as the Uno's steps are, does
+not fit beside it (as C for SDCC, indexing it takes over 50 bytes).
+
+## Wiring
+
+| Pin | To |
+|---|---|
+| PA3 (pin 3) | the red LED, to GND |
+| PA6 (pin 6) | the yellow LED, to GND |
+| PA7 (pin 7) | the green LED, to GND |
+| PB1-PB7 (pins 9-15) | a common-cathode 7-segment display's segments A-G, its COM to GND |
+| PA4 (pin 4) | the heartbeat LED, to GND |
+| PA0 (pin 0) | a push button, to GND |
+| VDD, GND | 5 V and GND |
+
+Each LED and segment with its resistor. PA0 needs none: `Pin.Input(pin, Pull.Up)` turns the chip's own pull-high on,
+which holds it high until the button is pressed (`padauk-button`'s README says more). PA5 (the reset pin) and PB0 are
+free.
+
+Where the pins are on the 16-pin packages (the chip's datasheet, section 2 or 3):
+
+| Pin | PFS154, PMS154C: SOP16, DIP16 | PFS172, PFS122: SOP16 (S16A) |
+|---|---|---|
+| PA3 (red) | 9 | 13 |
+| PA6 (yellow) | 7 | 3 |
+| PA7 (green) | 6 | 2 |
+| PB1 (A) | 14 | 11 |
+| PB2 (B) | 15 | 9 |
+| PB3 (C) | 16 | 12 |
+| PB4 (D) | 1 | 6 |
+| PB5 (E) | 2 | 7 |
+| PB6 (F) | 3 | 8 |
+| PB7 (G) | 4 | 5 |
+| PA4 (heartbeat) | 10 | 14 |
+| PA0 (button) | 11 | 15 |
+| VDD | 5 | 1 |
+| GND | 12 | 16 |
+
+## Build, flash, simulate
+
+In this folder, after `dotnet build -c Release` of the repository, for the PFS154 (for another chip, its board from
+the table below):
+
+```
+dotnet build -c Release
+chipsharp build bin\Release\net10.0\PadaukTrafficLight.dll -t pfs154-bare
+chipsharp flash bin\Release\net10.0\PadaukTrafficLight.dll -t pfs154-bare
+```
+
+`flash` writes it with the Easy PDK programmer (`easypdkprog`), as `padauk-blink`'s README says (the PMS154C is
+one-time programmable: it is written once, for good).
+
+Without a chip (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`; its name for each chip is the
+board's without `-bare`), the button pressed at 2.5 s, during the first green:
+
+```
+chipsim pfs154 chipsharp-output\pfs154-bare\PadaukTrafficLight.hex --ms 16000 --input PA0=low@2500ms --input PA0=high@2700ms
+```
+
+PA7 (green) goes low 6 ms after the press and PA6 (yellow) high; then PA3 (red) at 3.5 s, green again at 6.5 s, and so
+on, each second a few milliseconds long (100 waits of 10 ms and the checks between them); PB1-PB7 change once a
+second, PA4 every 500 ms.
+
+## On each chip
+
+Measured with `chipsharp build ... --no-cache` (December 2026). RAM is the program's variables: each board keeps 48
+bytes more for the stack (on the PFS154, 72 of 128 leave 56 for it). The four that fit run in chipsim; none has been
+tried on a real chip yet.
+
+| Chip | Board | Program memory | RAM | Packages | |
+|---|---|---|---|---|---|
+| [PFS154](../../docs/targets/pfs154.md) | `pfs154-bare` | 1422 of 2016 words | 72 of 128 bytes | SOP16, DIP16 | runs in chipsim |
+| [PFS172](../../docs/targets/pfs172.md) | `pfs172-bare` | 1424 of 2016 words | 72 of 128 bytes | SOP16 (S16A) | runs in chipsim |
+| [PFS122](../../docs/targets/pfs122.md) | `pfs122-bare` | 1424 of 2016 words | 72 of 128 bytes | SOP16 (S16A) | runs in chipsim |
+| [PMS154C](../../docs/targets/pms154c.md) | `pms154c-bare` | 1420 of 2024 words | 72 of 128 bytes | SOP16, DIP16 | runs in chipsim |
+| [PMS171B](../../docs/targets/pms171b.md) | `pms171b-bare` | fits | 72 + 48 = 120 of 96 bytes, 24 too many | | **does not fit** |
+| [PMS152](../../docs/targets/pms152.md) | `pms152-bare` | 1422 of 1254 words, 168 too many | 72 + 48 = 120 of 80 bytes, 40 too many | | **does not fit** |
+
+`chipsharp build` refuses it for the PMS171B and the PMS152 and says by how much. Its program memory fits the
+PMS171B's 1512 words; its RAM does not fit either chip. The target's 48 bytes for the stack stay as they are: this
+program needs them, with the timer event coming while a pin is written.

@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Fades an LED on the Padauk PFS154's PB5 up and down with a PWM output: build with ChipSharp for the target "pfs154-bare" -->
+  <!-- Fades an LED on a Padauk chip's PA3 up and down with a PWM output: build with ChipSharp for the chip's board ("pfs154-bare", "pms171b-bare", ...) -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
   </PropertyGroup>
