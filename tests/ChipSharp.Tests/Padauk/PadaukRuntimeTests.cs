@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using ChipSharp.Abstractions;
 using ChipSharp.Backend.C;
 using ChipSharp.Build;
@@ -7,10 +10,12 @@ using ChipSharp.Frontend.Il;
 using ChipSharp.Image.Hex;
 using ChipSharp.Runtime.Padauk;
 using ChipSharp.Runtime.Pdk14;
+using ChipSharp.Simulators;
 using ChipSharp.Targets;
 using ChipSharp.Tests.CBackend;
 using ChipSharp.Tests.Conformance;
 using ChipSharp.Tests.Sdcc;
+using ChipSharp.Tests.Simulators;
 using ChipSharp.Tests.Support;
 using ChipSharp.Toolchain.Sdcc;
 using Xunit.Abstractions;
@@ -18,12 +23,15 @@ using Xunit.Abstractions;
 namespace ChipSharp.Tests.Padauk;
 
 /// <summary>
-/// The Padauk chips' runtime (src/ChipSharp.Runtime.Padauk, on src/ChipSharp.Runtime.Pdk14) on the PFS154: its parts and
-/// what a build links of them, its clock and easypdkprog's calibration marker, what chipsharp check says of what the chip
-/// cannot do, and C# programs built for pfs154-bare and run in chipsim: a blink (and what it takes of the chip), a button
-/// on the pin event, the timer event, PWM and the clock.
+/// The Padauk chips' runtime (src/ChipSharp.Runtime.Padauk, on src/ChipSharp.Runtime.Pdk14). On every Padauk board
+/// (<see cref="PadaukBoards"/>): its parts and what a build links of them, the files it writes from the chip's target file
+/// (its registers and interrupt bits, TM3 or none), the start-up's words (the factory's trim, the clock, easypdkprog's
+/// marker, the code options), what the runtime's tables take for granted of the chip, and a blink in chipsim on the
+/// board's chip. On a board made here from the PFS154's (no TM3, no factory trim, ROP): what those switches do. On the
+/// PFS154: its clock, what chipsharp check says of what the chip cannot do, and C# programs built for pfs154-bare and run
+/// in chipsim: a blink (and what it takes of the chip), a button on the pin event, the timer event, PWM and the clock.
 /// </summary>
-public sealed class PadaukRuntimeTests(ITestOutputHelper output) : IDisposable
+public sealed partial class PadaukRuntimeTests(ITestOutputHelper output) : IDisposable
 {
     private static readonly TargetLoader Targets = new(Path.Combine(AppContext.BaseDirectory, "targets"));
 
@@ -34,21 +42,25 @@ public sealed class PadaukRuntimeTests(ITestOutputHelper output) : IDisposable
         Scratch.Delete(_scratch);
     }
 
-    [Fact]
-    public void The_PFS154_is_built_with_the_padauk_runtime_on_the_pdk14_one_which_a_build_finds_by_its_name()
+    [Theory]
+    [MemberData(nameof(PadaukBoards.Boards), MemberType = typeof(PadaukBoards))]
+    public void Every_Padauk_board_is_built_with_the_padauk_runtime_on_the_pdk14_one_which_a_build_finds_by_its_name(string board)
     {
-        var target = Targets.Load("pfs154-bare");
+        var target = Targets.Load(board);
         var registry = DefaultComponents.CreateRegistry(new BuildContext(new BuildOptions(), target, "Blink", _scratch));
 
         Assert.Equal("padauk", target.Runtime);
+        Assert.Equal(PadaukRuntime.Architecture, target.InheritanceChain[^1]);
         Assert.IsType<PadaukRuntime>(registry.Get<IArchRuntime>("padauk"));
         Assert.IsType<Pdk14Runtime>(registry.Get<IArchRuntime>("pdk14"));
     }
 
-    [Fact]
-    public void Only_the_start_up_and_the_interrupt_handler_are_linked_whole_every_other_file_is_in_the_library()
+    [Theory]
+    [MemberData(nameof(PadaukBoards.Boards), MemberType = typeof(PadaukBoards))]
+    public void Only_the_start_up_and_the_interrupt_handler_are_linked_whole_every_other_file_is_in_the_library(string board)
     {
-        var target = Targets.Load("pfs154-bare");
+        var target = Targets.Load(board);
+        var chip = PadaukBoards.Chip(board);
         var runtime = new PadaukRuntime();
 
         List<GeneratedFile> files = [.. runtime.Startup(target).Files, .. runtime.InterruptEntry(target).Files];
@@ -60,11 +72,11 @@ public sealed class PadaukRuntimeTests(ITestOutputHelper output) : IDisposable
             files.Where(file => IsSource(file) && !file.Library).Select(file => file.FileName));
         Assert.All(files.Where(file => !IsSource(file)), file => Assert.False(file.Library, file.FileName));
         Assert.Equal(files.Count, files.Select(file => file.FileName).Distinct().Count());
-        // the headers: the contract, the PDK14 runtime's, the chip's from chips/pfs154.json and the one that includes
+        // the headers: the contract, the PDK14 runtime's, the chip's from chips/<chip>.json and the one that includes
         // them, the runtime's, the target's clock and its chip's I/O registers
         Assert.Equal(
             [
-                "chipsharp_hardware.h", "pdk14_runtime.h", "pfs154_registers.h", "pfs154_interrupts.h", "pfs154_pins.h",
+                "chipsharp_hardware.h", "pdk14_runtime.h", $"{chip}_registers.h", $"{chip}_interrupts.h", $"{chip}_pins.h",
                 "padauk_chip.h", "padauk_runtime.h", "padauk_clock.h", "padauk_clock.inc", "padauk_io.inc",
             ],
             files.Where(file => !IsSource(file)).Select(file => file.FileName));
@@ -157,7 +169,7 @@ public sealed class PadaukRuntimeTests(ITestOutputHelper output) : IDisposable
     }
 
     [SdccFact]
-    public void Before_anything_else_the_start_up_trims_the_IHRC_sets_the_clock_and_has_easypdkprogs_marker()
+    public void Before_anything_else_the_PFS154s_start_up_trims_the_IHRC_sets_the_clock_and_has_easypdkprogs_marker()
     {
         var program = Link("""
             using ChipSharp.Hardware;
@@ -175,6 +187,193 @@ public sealed class PadaukRuntimeTests(ITestOutputHelper output) : IDisposable
         var marker = EasyPdkProgFlasher.IhrcCalibrationMarker(2_000_000, 5000);
         Assert.Single(Enumerable.Range(0, 2048 - marker.Count),
             word => marker.Select((value, i) => program.Word((uint)(word + i)) == value).All(same => same));
+    }
+
+    [SdccTheory]
+    [MemberData(nameof(PadaukBoards.Boards), MemberType = typeof(PadaukBoards))]
+    public void Every_boards_start_up_has_its_chips_trim_its_clock_easypdkprogs_marker_then_its_chips_code_options(string board)
+    {
+        var program = Link("""
+            using ChipSharp.Hardware;
+
+            Pin.Output(4);
+            Pin.Write(4, true);
+            """, "Start", board: board);
+
+        Assert.Equal(StartUp(Targets.Load(board)), StartUpWords(program));
+    }
+
+    [Theory]
+    [MemberData(nameof(PadaukBoards.Boards), MemberType = typeof(PadaukBoards))]
+    public void The_assemblys_include_has_every_register_and_interrupt_bit_of_the_chips_file_and_whether_it_has_TM3(string board)
+    {
+        var target = Targets.Load(board);
+
+        var include = PadaukRuntime.IoInclude(target);
+
+        var equates = IncludeLine().Matches(include).ToDictionary(match => match.Groups[1].Value,
+            match => int.Parse(match.Groups[2].Value.StartsWith("0x", StringComparison.Ordinal)
+                ? match.Groups[2].Value[2..] : match.Groups[2].Value,
+                match.Groups[2].Value.StartsWith("0x", StringComparison.Ordinal) ? NumberStyles.HexNumber : NumberStyles.None,
+                CultureInfo.InvariantCulture));
+        var registers = Entries(target, "ioRegisters");
+        var sources = Entries(target, "interruptSources");
+        Assert.Equal(
+            [
+                .. registers.Select(entry => ("IO_" + entry.Key.ToUpperInvariant(), Number(entry.Value))),
+                .. sources.Select(entry => ("INT_" + entry.Key.ToUpperInvariant(), entry.Value.GetValue<int>())),
+                ("PADAUK_HAS_TM3", registers.Any(entry => entry.Key == "tm3c") ? 1 : 0),
+            ],
+            equates.Select(pair => (pair.Key, pair.Value)));
+        Assert.All(PadaukRuntime.IoRegistersUsed, name => Assert.Contains("IO_" + name.ToUpperInvariant(), equates.Keys));
+    }
+
+    [Theory]
+    [MemberData(nameof(PadaukBoards.Boards), MemberType = typeof(PadaukBoards))]
+    public void Every_chips_file_is_one_the_runtimes_tables_and_switches_take(string board)
+    {
+        var target = Targets.Load(board);
+        var tm3 = target.Setting("ioRegisters.tm3c") is not null;
+
+        // padauk_pin.s's table of pins (no PA1, PA2), the same on every chip; the pin event on PA0 and PB0, INTEN and
+        // INTRQ bits 0 and 1 (padauk_pin_event.s); PWM on TM2's pins, and TM3's on a chip with it (padauk_pwm.s)
+        Assert.Subset(new HashSet<int> { 0, 3, 4, 5, 6, 7 }, Numbers(target.Settings["ports"]!["A"]!["pins"]).ToHashSet());
+        Assert.Subset(new HashSet<int> { 0, 1, 2, 3, 4, 5, 6, 7 }, Numbers(target.Settings["ports"]!["B"]!["pins"]).ToHashSet());
+        Assert.Equal([0, 8], Numbers(target.Settings["pinFunctions"]!["pinEvent"]));
+        Assert.Equal(("0", "1"), (target.Setting("interruptSources.pa0"), target.Setting("interruptSources.pb0")));
+        Assert.Equal(("0", "6"), (target.Setting("interrupts.pin.irq"), target.Setting("interrupts.timer.irq")));
+        Assert.Equal(target.Setting("interruptSources.tm2"), target.Setting("interrupts.timer.irq"));
+        Assert.Subset(tm3 ? new HashSet<int> { 3, 10, 12, 13, 14, 15 } : [3, 10, 12],
+            Numbers(target.Settings["pinFunctions"]!["pwm"]).ToHashSet());
+        Assert.Equal(tm3 ? "2" : "1", target.Capabilities["pwm"]);
+        // the IHRC every PDK14 chip has, its dividers the runtime's; pull-highs only (no Pull.Down yet)
+        Assert.Equal(PadaukRuntime.IhrcHertz.ToString(CultureInfo.InvariantCulture), target.Setting("clocks.ihrcHz"));
+        Assert.Subset(new HashSet<int> { 2, 4, 8, 16, 32, 64 }, Numbers(target.Settings["clocks"]!["ihrcDividers"]).ToHashSet());
+        Assert.Equal("false", target.Capabilities["pullDown"]);
+        // the factory's trim is a word the program leaves alone; ROP's value is the one chipsim models
+        if (PadaukRuntime.FactoryIhrcTrim(target) is { } trim)
+        {
+            Assert.Contains(trim, target.Settings["programReserved"]!.AsObject().Select(word => Number(JsonValue.Create(word.Key)!)));
+        }
+
+        Assert.True(PadaukRuntime.CodeOptions(target) is null or (_, 0), board);
+        Assert.Equal("0x0b", target.Setting("ioRegisters.ihrcr")); // easypdkprog's marker names IHRCR at 0x0b
+    }
+
+    [Fact]
+    public void The_assembly_names_no_IO_address_but_FLAGs_and_Registers_tables()
+    {
+        // every other address is the chip's, from padauk_io.inc: a PFS154 address left in a shared file would be another
+        // register on the PFS172 or the PMS171B
+        var raw = new Regex(@"^\s*(?!;)\S+\.io\s+(?:a,\s*)?0x(?!00\b)[0-9a-f]+|^\s*[a-z_][a-z0-9_]*\s*==?\s*0x[0-9a-f]+",
+            RegexOptions.Multiline | RegexOptions.IgnoreCase);
+        foreach (var name in PadaukRuntime.LibraryFileNames)
+        {
+            var text = PadaukRuntime.Source(name).Content;
+            var found = raw.Matches(text).Select(match => match.Value.Trim()).ToList();
+            if (name is "padauk_register_read.s" or "padauk_register_write.s")
+            {
+                // the I/O space by its addresses: a mov.io for each of the 64, FLAG's (0x00) aside
+                Assert.Equal(63, found.Count);
+                continue;
+            }
+
+            Assert.True(found.Count == 0, $"{name}: {string.Join(", ", found)}");
+        }
+    }
+
+    [Fact]
+    public void A_chips_file_without_a_register_the_runtime_uses_or_with_half_of_ROPs_settings_is_an_error_that_says_so()
+    {
+        var targets = Variant(
+            ("padauk-no-tm2s", """{ "name": "padauk-no-tm2s", "inherits": "pfs154-bare", "ioRegisters": { "tm2s": null } }"""),
+            ("padauk-no-tm3b", """{ "name": "padauk-no-tm3b", "inherits": "pfs154-bare", "ioRegisters": { "tm3b": null } }"""),
+            ("padauk-rop-only", """{ "name": "padauk-rop-only", "inherits": "pfs154-bare", "padauk": { "rop": "0x00" } }"""),
+            ("padauk-no-rop", """{ "name": "padauk-no-rop", "inherits": "pfs154-bare", "ioRegisters": { "rop": "0x3d" } }"""));
+
+        Assert.Equal("Target 'padauk-no-tm2s': the Padauk runtime needs \"ioRegisters.tm2s\" of its chip's file.",
+            Assert.Throws<ChipSharpException>(() => PadaukRuntime.IoInclude(targets.Load("padauk-no-tm2s"))).Message);
+        Assert.Equal("Target 'padauk-no-tm3b': the Padauk runtime needs \"ioRegisters.tm3b\" of its chip's file.",
+            Assert.Throws<ChipSharpException>(() => PadaukRuntime.IoInclude(targets.Load("padauk-no-tm3b"))).Message);
+        Assert.StartsWith("Target 'padauk-rop-only': \"padauk.rop\" is what the start-up writes into the chip's ROP register",
+            Assert.Throws<ChipSharpException>(() => PadaukRuntime.ClockHeader(targets.Load("padauk-rop-only"))).Message,
+            StringComparison.Ordinal);
+        Assert.StartsWith("Target 'padauk-no-rop': its chip has a ROP register (\"ioRegisters.rop\")",
+            Assert.Throws<ChipSharpException>(() => PadaukRuntime.ClockHeader(targets.Load("padauk-no-rop"))).Message,
+            StringComparison.Ordinal);
+    }
+
+    [SdccFact]
+    public async Task A_chip_without_TM3_or_the_factory_trim_and_with_ROP_is_built_as_its_file_says()
+    {
+        // the PMS152's switches on the PFS154's registers: no TM3, no factory trim (an OTP chip), ROP at 0x3d written 0
+        var targets = Variant(("padauk-switches", """
+            {
+              "name": "padauk-switches", "inherits": "pfs154-bare",
+              "ioRegisters": { "tm3c": null, "tm3ct": null, "tm3s": null, "tm3b": null, "rop": "0x3d" },
+              "interruptSources": { "tm3": null },
+              "padauk": { "factoryIhrcTrim": null, "rop": "0x00" },
+              "pinFunctions": { "pwm": [3, 10, 12] },
+              "capabilities": { "pwm": 1, "timers": 2 }
+            }
+            """));
+        const string Fade = """
+            using ChipSharp.Hardware;
+
+            Pwm.Output(3, 1000);
+            Pwm.PulseMicroseconds(3, 300);
+            Timing.DelayMilliseconds(30);
+            Pwm.Stop(3);
+            """;
+
+        var switches = Link(Fade, "Switches", board: "padauk-switches", targets: targets);
+        var pfs154 = Link(Fade, "Fade");
+
+        var target = targets.Load("padauk-switches");
+        Assert.Contains("    PADAUK_HAS_TM3 = 0\n", PadaukRuntime.IoInclude(target));
+        Assert.DoesNotContain("IO_TM3", PadaukRuntime.IoInclude(target));
+        // no call of a trim; the code options after the marker: mov a, #0x00; mov.io 0x3d, a
+        ushort[] clock = [0x2f3c, 0x0183];
+        Assert.Equal([.. clock, .. EasyPdkProgFlasher.IhrcCalibrationMarker(2_000_000, 5000), 0x2f00, 0x01bd, 0x0200],
+            StartUpWords(switches));
+        Assert.Equal(StartUp(target), StartUpWords(switches));
+        // PWM without TM3's parts: none of its registers (0x32-0x35) read or written, and fewer words than the PFS154's
+        Assert.DoesNotContain(switches.Words, word => word is >= 0x01b2 and <= 0x01b5 or >= 0x01f2 and <= 0x01f5);
+        Assert.Contains(pfs154.Words, word => word is >= 0x01b2 and <= 0x01b5);
+        output.WriteLine($"{switches}\n{pfs154}");
+        Assert.True(switches.Use.CodeUsed < pfs154.Use.CodeUsed, $"{switches.Use.CodeUsed} {pfs154.Use.CodeUsed}");
+        // and PA3's PWM, on TM2, as on the PFS154 (chipsim's PFS154 keeps 0x3d as a byte)
+        var run = await Pfs154.RunAsync(switches.Ihx, new ChipStimulus(100));
+        Assert.True(run.Stop == ChipStop.Finished, run.ToString());
+        var pa3 = run.Pwm.Last(period => period.Pin == 3 && period.Hertz > 0);
+        Assert.InRange(pa3.Hertz, 1007, 1009);
+        Assert.InRange(pa3.HighMicroseconds, 292, 308);
+    }
+
+    [SdccTheory]
+    [MemberData(nameof(PadaukBoards.Boards), MemberType = typeof(PadaukBoards))]
+    public void A_blink_runs_in_chipsim_on_every_Padauk_boards_chip_toggling_its_LED_every_500_ms(string board)
+    {
+        var target = Targets.Load(board);
+        var led = int.Parse(target.Pins["LED"], CultureInfo.InvariantCulture);
+        var program = Link($$"""
+            using ChipSharp.Hardware;
+
+            Pin.Output({{led}});
+            while (true)
+            {
+                Pin.Toggle({{led}});
+                Timing.DelayMilliseconds(500);
+            }
+            """, "Blink", board: board);
+
+        var run = Simulation.Run(new SimulationOptions { Chip = PadaukBoards.Chip(board), Image = program.Ihx, Milliseconds = 1600 });
+
+        var name = target.Settings["pinNames"]![led]!.GetValue<string>();
+        var toggles = run.Pins.Where(change => change.Pin == name && change.State is "high" or "low")
+            .Select(change => change.Milliseconds).ToList();
+        Assert.True(run.ExitCode == 0 && toggles.Count == 5, run.ToString());
+        Assert.All(toggles.Skip(2).Zip(toggles.Skip(1)), pair => Assert.InRange(pair.First - pair.Second, 500, 500.2));
     }
 
     [SdccFact]
@@ -336,18 +535,91 @@ public sealed class PadaukRuntimeTests(ITestOutputHelper output) : IDisposable
     private static ChipSimulator Pfs154 => ChipSimulators.Get("pfs154-bare");
 
     /// <summary>
-    /// C# with ChipSharp.Hardware built for pfs154-bare as a build does (the whole-program pass, the c code generator,
-    /// the runtime, the toolchain sdcc), SDCC's files kept: the .ihx, its map's symbols, what it takes of the chip, and
-    /// the library files linked. <paramref name="stack"/> replaces the target's RAM for the stack (link.stack), for a
-    /// program that is shallow and needs the room.
+    /// The words <paramref name="target"/>'s start-up must have, from its file: the factory's trim (<c>call</c> its word,
+    /// <c>mov.io ihrcr, a</c>) on a chip with one, CLKMD for the clock, easypdkprog's marker, the code options (<c>mov a,
+    /// #k</c>, <c>mov.io rop, a</c>) on a chip with ROP, and the return.
     /// </summary>
-    private LinkedProgram Link(string source, string name, string? stack = null)
+    private static List<ushort> StartUp(TargetDescription target)
+    {
+        var (hertz, _, mode) = PadaukRuntime.SystemClock(target);
+        List<ushort> words = [];
+        if (PadaukRuntime.FactoryIhrcTrim(target) is { } trim)
+        {
+            words.AddRange([(ushort)(0x3800 | trim), (ushort)(0x0180 | PadaukRuntime.IoRegister(target, "ihrcr"))]);
+        }
+
+        words.AddRange([(ushort)(0x2f00 | mode), 0x0183, .. EasyPdkProgFlasher.IhrcCalibrationMarker((uint)hertz, 5000)]);
+        if (PadaukRuntime.CodeOptions(target) is var (address, value))
+        {
+            words.AddRange([(ushort)(0x2f00 | value), (ushort)(0x0180 | address)]);
+        }
+
+        words.Add(0x0200); // ret 0
+        return words;
+    }
+
+    /// <summary>The words of <paramref name="program"/>'s __sdcc_external_startup, which SDCC's start-up calls first, to its ret.</summary>
+    private static List<ushort> StartUpWords(LinkedProgram program)
+    {
+        var start = (uint)program.Symbols["___sdcc_external_startup"] / 2;
+        List<ushort> words = [];
+        for (var word = start; words.Count == 0 || words[^1] != 0x0200; word++)
+        {
+            words.Add(program.Word(word));
+        }
+
+        return words;
+    }
+
+    /// <summary>The shipped targets, and <paramref name="boards"/> (name, JSON) beside them, in the scratch folder.</summary>
+    private TargetLoader Variant(params (string Name, string Json)[] boards)
+    {
+        var folder = Path.Combine(_scratch, "targets");
+        foreach (var file in Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "targets"), "*.json",
+            SearchOption.AllDirectories))
+        {
+            var copy = Path.Combine(folder, Path.GetRelativePath(Path.Combine(AppContext.BaseDirectory, "targets"), file));
+            Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+            File.Copy(file, copy, overwrite: true);
+        }
+
+        foreach (var (name, json) in boards)
+        {
+            File.WriteAllText(Path.Combine(folder, "board", name + ".json"), json);
+        }
+
+        return new TargetLoader(folder);
+    }
+
+    /// <summary>The entries of the object setting <paramref name="key"/>, but those a board sets to null.</summary>
+    private static List<KeyValuePair<string, JsonNode>> Entries(TargetDescription target, string key) =>
+        [.. target.Settings[key]!.AsObject().Where(entry => entry.Value is not null).Select(entry => KeyValuePair.Create(entry.Key, entry.Value!))];
+
+    private static int Number(JsonNode node) => node.GetValueKind() == System.Text.Json.JsonValueKind.Number
+        ? node.GetValue<int>()
+        : int.Parse(node.GetValue<string>()[2..], NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+
+    private static IEnumerable<int> Numbers(JsonNode? node) => node!.AsArray().Select(number => number!.GetValue<int>());
+
+    /// <summary>An equate of padauk_io.inc: "    IO_PA = 0x10".</summary>
+    [GeneratedRegex(@"^    ([A-Z_0-9]+) = (0x[0-9a-f]+|\d+)$", RegexOptions.Multiline)]
+    private static partial Regex IncludeLine();
+
+    /// <summary>
+    /// C# with ChipSharp.Hardware built for <paramref name="board"/> (of <paramref name="targets"/>, the shipped ones by
+    /// default) as a build does (the whole-program pass, the c code generator, the runtime, the toolchain sdcc), SDCC's
+    /// files kept: the .ihx, its map's symbols, what it takes of the chip, and the library files linked.
+    /// <paramref name="stack"/> replaces the target's RAM for the stack (link.stack), for a program that is shallow and
+    /// needs the room.
+    /// </summary>
+    private LinkedProgram Link(string source, string name, string? stack = null, string board = "pfs154-bare",
+        TargetLoader? targets = null)
     {
         var folder = Path.Combine(_scratch, name);
         Directory.CreateDirectory(folder);
         var dll = Path.Combine(folder, name + ".dll");
         File.WriteAllBytes(dll, CSharpCompiler.Compile([source], [typeof(ChipSharp.Hardware.Pin).Assembly.Location], name));
-        var target = Targets.Load("pfs154-bare");
+        var target = (targets ?? Targets).Load(board);
         if (stack is not null)
         {
             target = CSdcc.WithStack(target, stack);
@@ -386,6 +658,9 @@ public sealed class PadaukRuntimeTests(ITestOutputHelper output) : IDisposable
         public ushort Word(uint address) => _bytes.TryGetValue(2 * address, out var low)
             ? (ushort)(low | _bytes.GetValueOrDefault(2 * address + 1) << 8)
             : (ushort)0x3fff;
+
+        /// <summary>Every word the image fills.</summary>
+        public IEnumerable<ushort> Words => _bytes.Keys.Where(address => address % 2 == 0).Order().Select(address => Word(address / 2));
 
         public override string ToString() => $"{Ihx}: {Use.CodeUsed / 2} words, {Use.DataUsed} bytes of RAM; " +
             string.Join(", ", Library);

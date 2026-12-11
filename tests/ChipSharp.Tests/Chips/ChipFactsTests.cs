@@ -3,13 +3,14 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using ChipSharp.Chips;
 using ChipSharp.Targets;
+using ChipSharp.Tests.Padauk;
 using ChipSharp.Tests.Pico;
 
 namespace ChipSharp.Tests.Chips;
 
 /// <summary>
-/// One chip, one set of facts: what a target file says of its chip (the PFS154's I/O registers, interrupt sources and
-/// ports; the STM8S103's peripherals, interrupts, ports and pin functions; the RP2040's interrupts) is what its
+/// One chip, one set of facts: what a target file says of its chip (every Padauk chip's I/O registers, interrupt sources
+/// and ports; the STM8S103's peripherals, interrupts, ports and pin functions; the RP2040's interrupts) is what its
 /// description says; and the addresses the RP2040's hand-written runtime defines are its official SVD's.
 /// </summary>
 public sealed partial class ChipFactsTests
@@ -18,13 +19,15 @@ public sealed partial class ChipFactsTests
 
     private static IEnumerable<int> Numbers(JsonNode? node) => node!.AsArray().Select(n => n!.GetValue<int>());
 
-    [Fact]
-    public void The_PFS154s_target_file_has_the_descriptions_IO_registers_interrupt_bits_and_ports()
+    [Theory]
+    [MemberData(nameof(PadaukBoards.Chips), MemberType = typeof(PadaukBoards))]
+    public void Every_Padauk_chips_target_file_has_the_descriptions_IO_registers_interrupt_bits_and_ports(string chipName,
+        string board)
     {
-        var target = ChipFiles.Targets.Load("pfs154-bare");
-        var chip = ChipFiles.Read("pfs154-bare");
+        var target = ChipFiles.Targets.Load(board);
+        var chip = ChipFiles.Read(board);
 
-        Assert.Equal("pfs154", chip.Name);
+        Assert.Equal(chipName, chip.Name);
         var io = target.Settings["ioRegisters"]!.AsObject();
         Assert.Equal(io.Count, chip.Registers.Count());
         Assert.All(io, pair => Assert.True(chip.Register(pair.Key.ToUpperInvariant())?.Address == Number(pair.Value),

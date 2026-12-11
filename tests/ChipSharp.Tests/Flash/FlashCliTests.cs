@@ -7,6 +7,7 @@ using ChipSharp.Flasher.Uf2Copy;
 using ChipSharp.Flasher.WchLink;
 using ChipSharp.Tests.Avr;
 using ChipSharp.Tests.Esp32c5;
+using ChipSharp.Tests.Padauk;
 using ChipSharp.Tests.Support;
 
 namespace ChipSharp.Tests.Flash;
@@ -30,22 +31,31 @@ public sealed class FlashCliTests : IDisposable
     public async Task Flash_needs_a_board_whose_target_names_a_flasher_and_that_boards_image()
     {
         var hex = Write("Blink.hex", ":00000001FF\r\n");
-        const string Boards = "the boards with a flasher: attiny85 (avrdude), blackpill-f411 (probe-rs), bluepill " +
-            "(probe-rs), ch32v003-evt (wlink), d1-mini (esptool), digispark (micronucleus), esp32-cam (esptool), " +
-            "esp32-devkitc (esptool), esp32c3-supermini (esptool), esp32c5-devkitc (esptool), esp32c5-mini " +
-            "(esptool), esp32c6-supermini (esptool), esp32s3-devkitc (esptool), esp32s3-n16r8 (esptool), nano " +
-            "(avrdude), nano-old-bootloader (avrdude), nrf52840-supermini (uf2-copy), pfs154-bare (easypdkprog), pico " +
-            "(uf2-copy), pico-plus2 (uf2-copy), pico-usb (uf2-copy), pico-w (uf2-copy), promicro (avrdude), rp2350-zero " +
-            "(uf2-copy), " +
-            "rp2350-zero-usb (uf2-copy), stm8s103-board (stm8flash), uno (avrdude), weact-h743 (probe-rs).";
+        // the boards by name, and the Padauk boards from their files (each Padauk chip's board adds one), in name order
+        (string Board, string Flasher)[] named =
+        [
+            ("attiny85", "avrdude"), ("blackpill-f411", "probe-rs"), ("bluepill", "probe-rs"), ("ch32v003-evt", "wlink"),
+            ("d1-mini", "esptool"), ("digispark", "micronucleus"), ("esp32-cam", "esptool"), ("esp32-devkitc", "esptool"),
+            ("esp32c3-supermini", "esptool"), ("esp32c5-devkitc", "esptool"), ("esp32c5-mini", "esptool"),
+            ("esp32c6-supermini", "esptool"), ("esp32s3-devkitc", "esptool"), ("esp32s3-n16r8", "esptool"),
+            ("nano", "avrdude"), ("nano-old-bootloader", "avrdude"), ("nrf52840-supermini", "uf2-copy"), ("pico", "uf2-copy"),
+            ("pico-plus2", "uf2-copy"), ("pico-usb", "uf2-copy"), ("pico-w", "uf2-copy"), ("promicro", "avrdude"),
+            ("rp2350-zero", "uf2-copy"), ("rp2350-zero-usb", "uf2-copy"), ("stm8s103-board", "stm8flash"), ("uno", "avrdude"),
+            ("weact-h743", "probe-rs"),
+        ];
+        Assert.Contains("pfs154-bare", PadaukBoards.Names);
+        var boards = "the boards with a flasher: " + string.Join(", ", named
+            .Concat(PadaukBoards.Names.Select(board => (Board: board, Flasher: PadaukBoards.Targets.Load(board).Flasher!)))
+            .OrderBy(board => board.Board, StringComparer.OrdinalIgnoreCase)
+            .Select(board => $"{board.Board} ({board.Flasher})")) + ".";
 
-        Assert.Equal((1, $"error: chipsharp flash needs the board to flash, with -t (e.g. -t uno): {Boards}"),
+        Assert.Equal((1, $"error: chipsharp flash needs the board to flash, with -t (e.g. -t uno): {boards}"),
             await Error("flash", hex));
         Assert.Equal((1, "error: Target 'host' has no flasher (\"flasher\" in its file names what puts a program onto " +
-                $"the board): {Boards}"),
+                $"the board): {boards}"),
             await Error("flash", hex, "-t", "host"));
         Assert.Equal((1, $"error: Target 'rp2040' is not a board (memory.flash.size is for a board's file to give): " +
-                $"flash a board, {Boards}"),
+                $"flash a board, {boards}"),
             await Error("flash", hex, "-t", "rp2040"));
         Assert.Equal((1, $"error: '{hex}' is not a .uf2 file, which is what the target 'pico' flashes: give the program's " +
                 ".dll (chipsharp flash builds it for the target first) or the .uf2 chipsharp build -t pico wrote."),

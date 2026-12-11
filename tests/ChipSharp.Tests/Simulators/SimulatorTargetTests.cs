@@ -1,30 +1,47 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 using ChipSharp.Abstractions;
+using ChipSharp.Runtime.Padauk;
 using ChipSharp.Simulators;
 using ChipSharp.Simulators.Pdk14;
 using ChipSharp.Simulators.Stm8;
+using ChipSharp.Tests.Padauk;
 using ChipSharp.Tests.Sdcc;
+using ChipSharp.Tests.Support;
 
 namespace ChipSharp.Tests.Simulators;
 
 /// <summary>
-/// The simulators and the chips' target files (targets/chip/pfs154.json, stm8s103f3.json) say the same: the memories,
-/// the ports and their pins, the I/O registers and peripherals' addresses, the interrupts and the vectors, so a change to
-/// one that the other does not follow fails here.
+/// The simulators and the chips' target files (every Padauk chip's, targets/chip/pfs154.json, ...; stm8s103f3.json) say
+/// the same: the memories, the ports and their pins, the I/O registers and peripherals' addresses, the interrupts and the
+/// vectors, so a change to one that the other does not follow fails here. A Padauk chip's simulator is chipsim's chip of
+/// its name (Simulation.Chips), a model of src/ChipSharp.Simulators/Pdk14/Models.
 /// </summary>
-public sealed class SimulatorTargetTests
+public sealed class SimulatorTargetTests : IDisposable
 {
-    private static readonly IntelHexImage Blank = IntelHexImage.FromBytes(0, new byte[4096], new bool[4096], 0);
+    private readonly string _scratch = Path.Combine(Path.GetTempPath(), "chipsharp-tests", Guid.NewGuid().ToString("N"));
 
-    [Fact]
-    public void The_PFS154_simulator_has_the_chip_files_memories_ports_registers_and_interrupts()
+    public void Dispose()
     {
-        var target = SdccPrograms.Shipped.Load("pfs154");
-        var model = Pdk14Models.Pfs154;
-        var chip = new Pdk14Chip(model, Blank);
+        Scratch.Delete(_scratch);
+    }
 
-        Assert.Equal(model.RomWords * 2, Size(target, "program"));
+    [Theory]
+    [MemberData(nameof(PadaukBoards.Chips), MemberType = typeof(PadaukBoards))]
+    public void Every_Padauk_chips_simulator_has_its_chip_files_memories_ports_registers_and_interrupts(string chipName,
+        string board)
+    {
+        var target = SdccPrograms.Shipped.Load(chipName);
+        Assert.True(Simulation.Chips.ContainsKey(chipName), $"chipsim has no chip '{chipName}' for {board} (Simulation.Chips)");
+        Directory.CreateDirectory(_scratch);
+        var image = Path.Combine(_scratch, chipName + ".ihx");
+        File.WriteAllText(image, ":02000000760088\n:00000001FF\n"); // stopsys at word 0
+        var chip = Assert.IsType<Pdk14Chip>(Simulation.Chips[chipName](image));
+        var model = chip.Model;
+
+        Assert.Equal(chipName, model.Name.ToLowerInvariant());
+        // the target's program memory is what a program may use of the chip's (no more), its RAM the chip's
+        Assert.InRange(Size(target, "program"), 2, model.RomWords * 2);
         Assert.Equal(model.RamBytes, Size(target, "ram"));
         var ports = target.Settings["ports"]!.AsObject();
         Assert.Equal(ports.Select(port => port.Key), chip.Ports.Select(port => port.Letter.ToString()));
@@ -49,9 +66,17 @@ public sealed class SimulatorTargetTests
 
         Assert.Equal(Pdk14Cpu.InterruptVector, Number(target.Settings["vectorAddresses"]!["interrupt"]!));
         var reserved = target.Settings["programReserved"]!.AsObject().Select(word => Number(JsonValue.Create(word.Key)!)).ToList();
-        Assert.Contains(model.IhrcTrimWord!.Value, reserved);
-        Assert.Contains(model.BandgapTrimWord!.Value, reserved);
-        Assert.Equal(0x0200 | model.FactoryTrim, chip.Cpu.Rom[model.IhrcTrimWord.Value]); // ret k: a program calls it to read the trim
+        // the factory's trims, the runtime's (padauk.factoryIhrcTrim) and the simulator's, each a ret k a program calls
+        Assert.Equal(PadaukRuntime.FactoryIhrcTrim(target), model.IhrcTrimWord);
+        foreach (var word in new[] { model.IhrcTrimWord, model.BandgapTrimWord }.OfType<int>())
+        {
+            Assert.Contains(word, reserved);
+            Assert.True(word < model.RomWords, $"0x{word:x3}");
+            Assert.Equal(0x0200 | model.FactoryTrim, chip.Cpu.Rom[word]);
+        }
+
+        Assert.Equal(model.HasTm3, target.Setting("ioRegisters.tm3c") is not null);
+        Assert.Equal(model.Rop, target.Setting("ioRegisters.rop") is { } rop ? (int?)Number(JsonValue.Create(rop)!) : null);
         var pinNames = target.Settings["pinNames"]!.AsArray().Select(name => (string)name!).ToList();
         foreach (var port in chip.Ports)
         {

@@ -18,8 +18,10 @@ using ChipSharp.Runtime.Rp2040;
 using ChipSharp.Runtime.Stm8s103;
 using ChipSharp.Targets;
 using ChipSharp.Tests.Avr;
+using ChipSharp.Tests.Padauk;
 using ChipSharp.Tests.Pico;
 using ChipSharp.Tests.Sdcc;
+using ChipSharp.Tests.Simulators;
 using ChipSharp.Tests.Xtensa;
 using ChipSharp.Tests.Support;
 using ChipSharp.Toolchain.Clang;
@@ -427,17 +429,18 @@ public sealed partial class HardwareContractTests : IDisposable
             map));
     }
 
-    [SdccFact]
-    public void The_PFS154s_runtime_defines_every_function_its_target_has()
+    [SdccTheory]
+    [MemberData(nameof(PadaukBoards.Boards), MemberType = typeof(PadaukBoards))]
+    public void The_Padauk_runtime_defines_every_function_each_Padauk_boards_target_has(string board)
     {
-        var target = Targets.Load("pfs154-bare");
+        var target = Targets.Load(board);
         var names = Referenced(target);
 
         // all of them take more than its 2K words of program memory: half a program
         List<List<string>> halves = [[.. names.Take(names.Count / 2)], [.. names.Skip(names.Count / 2)]];
         for (var i = 0; i < halves.Count; i++)
         {
-            var folder = Path.Combine(_scratch, $"pfs154-{i}");
+            var folder = Path.Combine(_scratch, $"{board}-{i}");
             // the events' handlers, which the runtime's files of the events call
             var program = new StringBuilder()
                 .Append("#include \"").Append(HardwareContract.HeaderFileName).Append("\"\n\n")
