@@ -135,12 +135,13 @@ tried on a real board · 🏠 the PC itself
     - 🏠 `host` your PC: a small Windows x64 program, checked against .NET
 - **`c`**: C, compiled by [SDCC](docs/targets/pfs154-stm8s103.md) or by clang
   - **Padauk PDK14**, one runtime and one set of examples (`examples/padauk-*`) for six chips
-    - 🧪 `pfs154-bare` the [PFS154](docs/targets/pfs154.md) on its own: 2K words of flash, 128 bytes of RAM, no console
+    - 🧪 `pfs154-bare` the [PFS154](docs/targets/pfs154.md) on its own: 2K words of flash, 128 bytes of RAM, a console sent bit by bit on PA7
     - 🧪 `pfs172-bare` the [PFS172](docs/targets/pfs172.md) on its own: the PFS154's peer with its own pinout; discontinued
     - 🧪 `pfs122-bare` the [PFS122](docs/targets/pfs122.md) on its own: the PFS172's replacement
     - 🧪 `pms154c-bare` the [PMS154C](docs/targets/pms154c.md) on its own: the PFS154, one-time programmable
     - 🧪 `pms171b-bare` the [PMS171B](docs/targets/pms171b.md) on its own: one-time programmable, 96 bytes of RAM
     - 🧪 `pms152-bare` the [PMS152](docs/targets/pms152.md) on its own: one-time programmable, 80 bytes of RAM, one PWM output
+    - 🧪 `pfs154-bare-8mhz`, `pfs172-bare-8mhz`, `pfs122-bare-8mhz`, `pms154c-bare-8mhz`, `pms171b-bare-8mhz`, `pms152-bare-8mhz` each chip at [8 MHz](docs/targets/pfs154.md#at-8-mhz), its console at 115200 baud for easypdkprog's run mode (`examples/padauk-hello`)
   - **STM8**
     - 🧪 `stm8s103-board` the blue STM8S103F3P6 board ([STM8S103](docs/targets/stm8s103.md)): 1 KB of RAM, no `double`
   - **x86-64**
