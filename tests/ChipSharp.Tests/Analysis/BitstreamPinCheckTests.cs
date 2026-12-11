@@ -34,11 +34,17 @@ public sealed class BitstreamPinCheckTests
         }
         """;
 
+    /// <summary>
+    /// The DevKitC's file says nothing of these pins' uses; the N16R8's says what each is on the board ("pinUses"), which
+    /// its refusals add before the list.
+    /// </summary>
     [Theory]
-    [InlineData("esp32s3-devkitc", "GPIO 26", "GPIO 35", "GPIO 19", "GPIO 43", "GPIO")]
-    [InlineData("esp32s3-n16r8", "pin 26 (PSRAM CS)", "pin 35 (PSRAM IO6)", "pin 19 (USB D-)", "pin 43 (UART0 TX)", "pins")]
+    [InlineData("esp32s3-devkitc", "", "", "", "")]
+    [InlineData("esp32s3-n16r8", "GPIO 26 is the octal PSRAM's CS. ", "GPIO 35 is the octal PSRAM's IO6. ",
+        "GPIO 19 is the USB D- of the port marked USB (the chip's USB Serial/JTAG). ",
+        "GPIO 43 is UART0's TX, to the CH343P on the port marked COM: the console's. ")]
     public void On_an_ESP32_S3_board_a_pin_the_board_keeps_cannot_be_a_bit_stream_and_its_LEDs_pins_can(string board,
-        string psramCs, string psramIo6, string usb, string uart, string pinsWord)
+        string psramCs, string psramIo6, string usb, string uart)
     {
         var target = Targets.Load(board);
 
@@ -51,13 +57,13 @@ public sealed class BitstreamPinCheckTests
         Assert.Contains(48, pins);
         Assert.Contains(38, pins);
         Assert.DoesNotContain(pins, pin => pin is (>= 26 and <= 37) or 19 or 20 or 43 or 44);
-        var allowed = $"A bit stream can be {pinsWord} 0 to 18, 21, 38 to 42 or 45 to 48.";
+        var allowed = "A bit stream can be GPIO 0 to 18, 21, 38 to 42 or 45 to 48.";
         Assert.Equal(
             [
-                $"Program.Main() at IL_0064 (call): {psramCs} cannot be a bit stream on the target '{board}'. {allowed}",
-                $"Program.Main() at IL_007f (call): {psramIo6} cannot be a bit stream on the target '{board}'. {allowed}",
-                $"Program.Main() at IL_008c (call): {usb} cannot be a bit stream on the target '{board}'. {allowed}",
-                $"Program.Main() at IL_00a7 (call): {uart} cannot be a bit stream on the target '{board}'. {allowed}",
+                $"Program.Main() at IL_0064 (call): GPIO 26 cannot be a bit stream on the target '{board}'. {psramCs}{allowed}",
+                $"Program.Main() at IL_007f (call): GPIO 35 cannot be a bit stream on the target '{board}'. {psramIo6}{allowed}",
+                $"Program.Main() at IL_008c (call): GPIO 19 cannot be a bit stream on the target '{board}'. {usb}{allowed}",
+                $"Program.Main() at IL_00a7 (call): GPIO 43 cannot be a bit stream on the target '{board}'. {uart}{allowed}",
             ],
             analysis.Problems.Select(problem => problem.Line));
     }

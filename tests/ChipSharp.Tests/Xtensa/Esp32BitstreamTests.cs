@@ -309,10 +309,12 @@ public sealed class Esp32BitstreamTests : IDisposable
         // the ESP32-CAM: the camera's SIOD (26) and the flash's D0 (7) are not the program's; its red LED (33) is
         var cam = WholeProgramPass.Check(program, Targets.Load("esp32-cam"));
         Assert.Equal(2, cam.Problems.Count);
-        Assert.EndsWith("(call): pin 26 (camera SIOD) cannot be a bit stream on the target 'esp32-cam'. A bit stream can " +
-            "be pins 0 to 4, 12 to 15 or 33 (red LED).", cam.Problems[0].Line, StringComparison.Ordinal);
-        Assert.EndsWith("(call): pin 7 (flash D0) cannot be a bit stream on the target 'esp32-cam'. A bit stream can be pins " +
-            "0 to 4, 12 to 15 or 33 (red LED).", cam.Problems[1].Line, StringComparison.Ordinal);
+        // each refusal says what the pin is on the board (its file's "pinUses")
+        Assert.EndsWith("(call): GPIO 26 cannot be a bit stream on the target 'esp32-cam'. GPIO 26 is the camera's SIOD. A " +
+            "bit stream can be GPIO 0 to 4, 12 to 15 or 33.", cam.Problems[0].Line, StringComparison.Ordinal);
+        Assert.EndsWith("(call): GPIO 7 cannot be a bit stream on the target 'esp32-cam'. GPIO 7 is the module's SPI flash " +
+            "(its D0, the PSRAM's too). A bit stream can be GPIO 0 to 4, 12 to 15 or 33.", cam.Problems[1].Line,
+            StringComparison.Ordinal);
 
         // the DevKitC: the module's flash (GPIO 6-11) is not; 26 and 33 are
         var devkit = Assert.Single(WholeProgramPass.Check(program, Targets.Load("esp32-devkitc")).Problems);
