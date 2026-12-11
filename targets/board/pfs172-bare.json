@@ -1,0 +1,17 @@
+{
+  // A PFS172 on its own (on a breadboard, or wired to the Easy PDK programmer's socket: no PFS172 package has the
+  // PFS154's pinout, so it needs an adapter or six wires): the system clock is the internal oscillator IHRC / 8, 2 MHz,
+  // which easypdkprog trims when it writes the program; no crystal, no LED of its own
+  "name": "pfs172-bare",
+  "inherits": "pfs172",
+  "clockHz": 2000000,
+  "clock": { "source": "ihrc", "divider": 8 },
+  "pins": {
+    "LED": 4                      // PA4, in every PFS172 package (SOT23-6 too), where free-pdk's examples put an LED
+  },
+  // chipsharp flash -t pfs172-bare: easypdkprog writes the .hex into the chip (-n, the IC as easypdkprog 1.3 names it:
+  // "PFS172", FLASH_2, id 0xCA6), then runs the program's calibrations: the IHRC trimmed to the system clock
+  "flasher": "easypdkprog",
+  "tools": { "flash": ["easypdkprog"] },  // chipsharp setup: no driver (the programmer is a CDC serial port)
+  "easypdkprog": { "ic": "PFS172" }
+}

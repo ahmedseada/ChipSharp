@@ -112,6 +112,18 @@
   are the system's: the factory's trims and the fuse (PFS154 datasheet, 5.1, Table 1), which easypdkprog leaves
   alone. A program of 2017 to 2048 words built before, but would not have been written whole. The memory report says
   `of 2016 words`; the images are the same.
+- `pfs172-bare` (new): the Padauk PFS172 (2K words of flash, 2016 for a program; 128 bytes of RAM), discontinued by
+  Padauk, on the Padauk runtime as data (`chips/pfs172.json`, `targets/chip/pfs172.json`): its own register map (PB at
+  0x15, TM2 at 0x30-0x33, TM3 at 0x34-0x37, MISC at 0x26), PA5 a push-pull output, the code options (ROP, 0x3d) written
+  0 at start-up. Pins, the delays, the clock, the timer and pin events (PA0, PB0), PWM on TM2 and TM3, Registers;
+  flashed with easypdkprog (`PFS172`). Not yet: its pull-lows (`Pull.Down`) and its 8-bit ADC, which `chipsharp check`
+  refuses. Runs in chipsim; not yet tried on a real board (docs/targets/pfs172.md).
+- `pfs122-bare` (new): the Padauk PFS122, the PFS172's replacement, with its register map and pins and a 12-bit ADC
+  (ADCRH, ADCRL), the same way: what the PFS122's datasheet leaves out and free-pdk has no header for (the factory's
+  trims at 0x7ed and 0x7ee, the fuse, IHRCR's and ROP's addresses, ILRCR, BGTR, MISC2, MISCLVR) is assumed to be the
+  PFS172's, and the files say so. easypdkprog 1.3 has no `PFS122`: the board flashes it as `PFS172`, which
+  easypdkprog's development branch lists the PFS122 under (the same chip id), unchecked on a chip. Runs in chipsim;
+  not yet tried on a real board (docs/targets/pfs122.md).
 - Code in the flash on the ESP chips: a program too big for the SRAM (the ESP32's IRAM and DRAM, the S3's, C3's, C5's
   and C6's SRAM, which their ROMs load the whole program into) runs its own code from the flash and reads its constants
   from there, through the cache (docs/language/memory.md, "Code in the flash on the ESP chips"):
@@ -337,6 +349,9 @@
   memory (2048, 1536 or 1280 words; past it the words are blank), RAM, ILRC, factory trims, port A's push-pull pins,
   its I/O registers' addresses, TM3 or none, and ROP, which it runs at 0 only (a write of anything else stops the run).
   The PFS154 runs as before.
+- `chipsim pfs172` (new): the PFS172's model (`Pdk14Models.Pfs172`): its register map, PA5 push-pull, ROP at 0x3d, the
+  ILRC at about 56 kHz. Its pull-lows and ADC are registers only.
+- `chipsim pfs122` (new): the PFS122's model (`Pdk14Models.Pfs122`), the PFS172's under its name.
 - chipsim's `--pin <pin>=ws2812|ws2812-classic|sk6812rgbw`: the Pico and RP2350 simulators' WS2812 chain on a pin, in
   C#, with the same lines, so the ESP32s' bit streams are decoded and held to the datasheets' tables as the RP chips'
   are. A pin a device watches is not printed edge by edge, and a peripheral's edges are timed by the tick they were made

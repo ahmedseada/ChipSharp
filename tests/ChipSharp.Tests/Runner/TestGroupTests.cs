@@ -65,10 +65,14 @@ public sealed class TestGroupTests
         Assert.True(idle.Count == 0, "texts that keep no test: " + string.Join(", ", idle));
     }
 
+    /// <summary>
+    /// A minute at most. Each Padauk chip adds three cases (its chip file's facts, its kept headers, the hardware
+    /// contract's link on its board): room for the five new ones.
+    /// </summary>
     [Fact]
     public void The_smoke_tests_are_few()
     {
         var smoke = AllTests.Found.Count(test => test.KeptBy(Map.Smoke));
-        Assert.InRange(smoke, 20, 200);
+        Assert.InRange(smoke, 20, 250);
     }
 }
