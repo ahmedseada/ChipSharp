@@ -52,7 +52,8 @@ Plug the ESP32-CAM into the MB, and the MB into the PC by USB.
 - esptool puts the chip into the ROM's download mode through the MB's DTR and RTS lines, and resets it when it is done:
   the program starts then.
 - If esptool cannot connect: hold the MB's **IO0** button, press and release **RST**, release **IO0**, and flash
-  again. (`flash`'s own message says **BOOT** and **EN**, the DevKitC's names for the same two buttons.)
+  again. `flash`'s own messages say so too, and name the MB's micro-USB port (the board file's `"esptool"` settings:
+  [Flashing an ESP board](index.md#flashing-an-esp-board-its-ports-and-buttons)).
 - **Without the MB**: a 3.3 V USB-serial adapter on `U0R` (GPIO 3) and `U0T` (GPIO 1), the board powered from `5V`.
   Wire `IO0` to `GND`, press **RST**, flash, then take the wire off and press **RST** again. GPIO 0 must be low at
   reset for the download mode, and nothing but the MB pulls it low by itself.
@@ -63,12 +64,13 @@ The console is UART0 at 115200 baud, through the same CH340: `Console.Write` and
 
 `Pin`, `Pwm`, `Adc`, `I2c`, `Spi` and `Uart` take GPIO numbers. The headers are `5V`, `GND`, `IO12`, `IO13`, `IO15`,
 `IO14`, `IO2`, `IO4` on one side, and `3V3`, `IO16`, `IO0`, `GND`, `VCC`, `U0R`, `U0T`, `GND` on the other.
-`chipsharp check -t esp32-cam` leaves a program GPIO 0-4, 12-15 and 33, and refuses the rest. Its messages name a pin
-by its use on this board:
+`chipsharp check -t esp32-cam` leaves a program GPIO 0-4, 12-15 and 33, and refuses the rest. Each refusal gives the
+pin's use on this board as its reason (the board file's `"pinUses"`):
 
 ```
-pin 26 (camera SIOD) cannot be a pin a program uses on the target 'esp32-cam'. A pin a program uses can be pins 0 to 4, 12 to 15 or 33 (red LED).
-pin 16 (PSRAM CS) cannot be a pin a program uses on the target 'esp32-cam'. ...
+GPIO 26 cannot be a pin a program uses on the target 'esp32-cam'. GPIO 26 is the camera's SIOD. A pin a program uses can be GPIO 0 to 4, 12 to 15 or 33.
+GPIO 16 cannot be a pin a program uses on the target 'esp32-cam'. GPIO 16 is the PSRAM's CS (IO16 on the header): the runtime's, for the heap. ...
+GPIO 4 cannot be an analog input on the target 'esp32-cam'. GPIO 4 is the flash LED's switch (high lights it) and the microSD slot's D1. ...
 ```
 
 | GPIO | On the board | What `chipsharp check` does |
@@ -82,12 +84,12 @@ pin 16 (PSRAM CS) cannot be a pin a program uses on the target 'esp32-cam'. ...
 | 14 | `IO14`; the slot's CLK | Allowed, also as an analog input |
 | 15 | `IO15`; the slot's CMD; a 47 kOhm pull-up | Allowed. Strapping: low at reset silences the ROM's messages |
 | 33 | The red LED, from 3V3 through 1 kOhm: lit when low. On no header | Allowed for `Pin` and PWM. Not for the buses or serial ports |
-| 6-11 | The module's flash (and the PSRAM's data lines) | Refused (`flash CLK`, `flash D0`, ...) |
-| 16, 17 | The PSRAM's CS (`IO16` on the header) and its clock: the runtime's, for the heap | Refused (`PSRAM CS`, `PSRAM CLK`) |
-| 5, 18, 19, 21, 36, 39, 34, 35 | The camera's D0-D7 | Refused (`camera D0` ... `camera D7`) |
+| 6-11 | The module's flash (and the PSRAM's data lines) | Refused (`the module's SPI flash (its CLK)`, ...) |
+| 16, 17 | The PSRAM's CS (`IO16` on the header) and its clock: the runtime's, for the heap | Refused |
+| 5, 18, 19, 21, 36, 39, 34, 35 | The camera's D0-D7 | Refused (`the camera's D0` ... `the camera's D7`) |
 | 22, 23, 25 | The camera's PCLK, HREF, VSYNC | Refused |
 | 26, 27 | The camera's SIOD and SIOC (its I2C-like bus) | Refused |
-| 32 | The camera's power: low powers it (esp32-camera calls it PWDN) | Refused (`camera power`) |
+| 32 | The camera's power: low powers it (esp32-camera calls it PWDN) | Refused |
 | 37, 38 | Not brought out by the module | Refused |
 
 - **Analog inputs**: GPIO 13 and 14 only (ADC2). ADC2's other header pins are strapping pins or the flash LED's; ADC1's
@@ -99,6 +101,9 @@ pin 16 (PSRAM CS) cannot be a pin a program uses on the target 'esp32-cam'. ...
 - **Serial ports, I2C and SPI**: UART1 and UART2, both I2C buses and both SPI buses on the headers' pins (0-4, 12-15),
   through the GPIO matrix. SPI2's own pins, 14 (SCK), 13 (MOSI) and 12 (MISO), are on the headers, for 40 MHz.
 - **The microSD slot's pins** are allowed, as they are most of the headers. A card in the slot is on them.
+  `chipsharp check` and `build` warn where a program uses one, or a strapping pin (GPIO 0, 2, 4 and 12-15: the board
+  file's `"pinWarnings"`), but not GPIO 0 read (the MB's IO0 button) nor GPIO 4 driven or dimmed (the flash LED);
+  `--quiet-warnings` leaves the warnings out.
 
 ## The heap in the PSRAM
 
@@ -194,6 +199,5 @@ The heap in the PSRAM (`tests/ChipSharp.Tests/Xtensa/Esp32CamTests.Psram.cs`):
 | The PSRAM | The heap, all 4 MB, at 40 MHz, through the PRO CPU's cache; a program stops when it does not answer. Not 80 MHz, not an 8 MB part's upper half; chipsim has no PSRAM |
 | Pins | GPIO 0-4, 12-15 and 33 only; most are strapping pins or the slot's. GPIO 16 is on a header but is the PSRAM's |
 | Storage | The flash after the program's image (at 0x1000), to the end of its 4 MB. With the heap in the PSRAM, each of the ROM's flash calls masks the interrupts and switches the PRO CPU's cache off (a 4 KB sector's erase: 45 ms typical), as the PSRAM and the flash share the SPI lines; the program's bytes go through a buffer in internal RAM ([Storage](../hardware/storage.md)) |
-| `chipsharp flash`'s messages | Name the DevKitC's **BOOT** and **EN** buttons; on the MB they are **IO0** and **RST** |
 | The rest | The ESP32's: see [The ESP32 and ESP32-S3 limits](esp32-esp32s3.md#the-esp32-and-esp32-s3-limits) |
 | **Not yet tried on a real board** | Everything here runs in chipsim and Espressif's QEMU only: the boot from the module's flash, flashing through the MB (esptool never run against the board), the LEDs, the PSRAM |

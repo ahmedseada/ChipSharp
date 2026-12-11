@@ -17,6 +17,8 @@
     <EmbeddedResource Include="esp8266_i2c.c" LogicalName="esp8266_i2c.c" />
     <EmbeddedResource Include="esp8266_spi.c" LogicalName="esp8266_spi.c" />
     <EmbeddedResource Include="esp8266_pwm.c" LogicalName="esp8266_pwm.c" />
+    <!-- ChipSharp.Hardware.Storage, for a program that uses it (Esp8266Runtime.Storage) -->
+    <EmbeddedResource Include="esp8266_storage.c" LogicalName="esp8266_storage.c" />
     <!-- what a program does where .NET throws, said on the console: the ESP32's file, which is the chip-free C of the
          messages (the ESP32-C5's words, .NET's), written through chipsharp_failure_write -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Esp32\esp32_failures.c" LogicalName="esp32_failures.c" />

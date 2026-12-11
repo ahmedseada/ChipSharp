@@ -82,7 +82,13 @@
     // more of the heap ("link.heap"), each all of it: the ROM's stacks and start-up memory, 21 KB on from where "dram"
     // ends; SRAM2's first half, 32 KB, data only (above). Nothing is loaded into either
     "romstack": { "origin": "0x3FCE9700", "size": "21K" },
-    "sram2": { "origin": "0x3FCF0000", "size": "32K" }
+    "sram2": { "origin": "0x3FCF0000", "size": "32K" },
+    // the flash through the caches, for a program too big for the SRAM ("link.flash"): its code on the instruction bus
+    // (0x42000000-0x43ffffff) and its constants on the data bus (0x3c000000-0x3dffffff), the 512 entries of the MMU
+    // the two share (ext_mem_defs.h), from 0x20 into the first 64 KB page as ESP-IDF's default_code_seg and
+    // default_rodata_seg (memory.ld.in), which leaves the image room for its headers
+    "irom": { "origin": "0x42000020", "size": "0x1FFFFE0" },
+    "drom": { "origin": "0x3C000020", "size": "0x1FFFFE0" }
   },
   "link": {
     "code": "iram",
@@ -97,7 +103,12 @@
     "heap": ["dram", "romstack", "sram2"],
     // ESP-IDF's application description, 256 bytes (esp32_app_desc.c): first in DRAM, after the code's bytes, which on the
     // data bus are the lowest addresses the image loads
-    "head": [ { "section": ".esp_app_desc", "size": 256, "region": "dram" } ]
+    "head": [ { "section": ".esp_app_desc", "size": 256, "region": "dram" } ],
+    // a program too big for the SRAM (the build tries the SRAM first): its own code in "irom" and its constants in "drom",
+    // from the first 64 KB page after the code's (one MMU entry maps a page of both windows), read from the flash
+    // through the caches; the runtime stays in SRAM1 (src/ChipSharp.Abstractions/CodeInFlashRuntime.cs; esp32s3_flash.c
+    // sets the caches up and maps them at start-up)
+    "flash": { "code": "irom", "constants": "drom", "sharedPages": true }
   },
   "xtensa": {
     "level1Interrupts": "0x000637ff"

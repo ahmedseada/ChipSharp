@@ -86,7 +86,13 @@
     // and the code go; and 320 KB of DRAM: SRAM2 from 0x3ffb0000 (192 KB), then SRAM1 (128 KB, 0x3ffe0000-0x3fffffff),
     // one run of addresses on the data bus (above)
     "iram": { "origin": "0x40080000", "size": "0x20000" },
-    "dram": { "origin": "0x3FFB0000", "size": "0x50000" }
+    "dram": { "origin": "0x3FFB0000", "size": "0x50000" },
+    // the flash through the PRO CPU's cache, for a program too big for the SRAM ("link.flash"): its code in IROM, from
+    // 0x400D0000 to 0x40400000 on the instruction bus (MMU entries 77-127 of the IRAM0 window), and its constants in DROM,
+    // 0x3F400000 to 0x3F800000 on the data bus (entries 0-63): ESP-IDF's iram0_2_seg and drom0_0_seg (memory.ld.in), from
+    // 0x20 into their first 64 KB page as there, which leaves the image room for its headers
+    "irom": { "origin": "0x400D0020", "size": "0x32FFE0" },
+    "drom": { "origin": "0x3F400020", "size": "0x3FFFE0" }
   },
   "link": {
     "code": "iram",
@@ -98,7 +104,11 @@
     "stack": "16K",
     // ESP-IDF's application description, esp_app_desc_t, 256 bytes (esp32_app_desc.c): first in DRAM, so that it opens
     // the image's lowest-addressed segment, where ESP-IDF's bootloader and ChipSharp's image writer look for it
-    "head": [ { "section": ".esp_app_desc", "size": 256, "region": "dram" } ]
+    "head": [ { "section": ".esp_app_desc", "size": 256, "region": "dram" } ],
+    // a program too big for the SRAM (the build tries the SRAM first): its own code in "irom" and its constants in
+    // "drom", read from the flash through the cache; the runtime stays in IRAM and DRAM (src/ChipSharp.Abstractions/
+    // CodeInFlashRuntime.cs; esp32_flash.c maps them at start-up)
+    "flash": { "code": "irom", "constants": "drom" }
   },
   "interrupts": {
     // the events an [Interrupt] method can handle: the CPU interrupt the runtime raises for the event, and the runtime

@@ -25,13 +25,16 @@ namespace ChipSharp.Tests.Xtensa;
 /// </summary>
 public sealed partial class Esp32s3QemuTests : IDisposable
 {
-    private static readonly string ShippedTargets = Path.Combine(AppContext.BaseDirectory, "targets");
-
     private readonly string _scratch = Path.Combine(Path.GetTempPath(), "chipsharp-tests", Guid.NewGuid().ToString("N"));
 
     public void Dispose() => Scratch.Delete(_scratch);
 
-    /// <summary>The program built for esp32s3-devkitc as chipsharp build builds it, its .elf kept next to the images.</summary>
+    /// <summary>
+    /// The program built as chipsharp build builds it, its .elf kept next to the images: for esp32s3-devkitc with an N8
+    /// module, its heap the SRAM's three regions alone, without the PSRAM an R8 module may have, whose probe calls the ROM's
+    /// functions: QEMU loads no ROM when it loads the program itself, which these compare with the other ways to start it
+    /// (OptionalPsramTests has the probe).
+    /// </summary>
     private BuildResult Build(string source, string name)
     {
         var dll = Path.Combine(_scratch, "dll", name + ".dll");
@@ -39,12 +42,16 @@ public sealed partial class Esp32s3QemuTests : IDisposable
         File.WriteAllBytes(dll, CSharpCompiler.Compile([source], [typeof(ChipSharp.Hardware.Pin).Assembly.Location], name));
         return ChipSharpBuilder.Build(dll, new BuildOptions
         {
-            Target = "esp32s3-devkitc",
-            TargetsFolder = ShippedTargets,
+            Target = DevKitCN8,
+            TargetsFolder = ChipSharp.Tests.Build.TargetFiles.WithShipped(Path.Combine(_scratch, "targets"), (DevKitCN8,
+                """{ "inherits": "esp32s3-devkitc", "link": { "heap": ["dram", "romstack", "sram2"] }, "capabilities": { "heap": "309K" } }""")),
             OutputFolder = Path.Combine(_scratch, name),
             KeepIntermediates = true,
         });
     }
+
+    /// <summary>The DevKitC with an N8 module, as <see cref="Build"/> builds for it.</summary>
+    private const string DevKitCN8 = "esp32s3-devkitc-n8";
 
     private static string Elf(BuildResult build) => Path.ChangeExtension(build.OutputPath, ".elf");
 

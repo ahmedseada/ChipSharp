@@ -23,6 +23,16 @@
     "flash": ["esptool"],
     "drivers": ["CH340 USB-serial, USB 1a86:7523: WCH's driver, which Windows Update installs"]
   },
+  // the board's USB ports and buttons, as chipsharp flash's messages name them (src/ChipSharp.Flasher.Esptool, EspBoard):
+  // the ports, the one to take first first ("usb": the chip's own USB Serial/JTAG; "bridge": a USB-to-UART bridge on
+  // UART0), the reset button (no boot button, "boot" null: the download mode by hand needs D3, GPIO 0, wired to GND);
+  // what the chip's file says ("chip", "offset", "baud") stays
+  "esptool": {
+    "board": "D1 Mini",
+    "connector": "USB-C",
+    "ports": [ { "kind": "bridge", "bridge": "WCH's CH340, which needs WCH's driver on older Windows" } ],
+    "buttons": { "boot": null, "reset": "RST" }
+  },
   "esp8266": { "flashSize": "4MB" },
   // the CPU's and the bus's clock: twice the ESP-12F's 26 MHz crystal, as the ROM leaves it (targets/chip/esp8266.json):
   // the delays, the clock and UART0's speed count from it. The build takes no other value (Esp8266Runtime.CheckClock)

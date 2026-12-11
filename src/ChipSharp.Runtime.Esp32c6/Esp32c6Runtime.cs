@@ -84,10 +84,38 @@ public sealed class Esp32c6Runtime : IArchRuntime, IStorageRuntime
     public RuntimeSources Storage(TargetDescription target)
     {
         ArgumentNullException.ThrowIfNull(target);
-        return EspressifRuntime.Storage(new EspStorageRom("ESP32-C6", "esp32c6/ld/esp32c6.rom.ld", ImageOffset: 0x0u,
-            EraseSector: 0x40000144u, Write: 0x4000014Cu, Read: 0x40000150u, Unlock: 0x40000154u,
-            LegacyData: 0x4087FFECu, ConfigReadMode: 0x4000017Cu));
+        return EspressifRuntime.Storage(Rom);
     }
+
+    /// <summary>The chip's ROM, as the Espressif layer's storage and code-in-flash files call it (<see cref="Storage"/>).</summary>
+    private static EspStorageRom Rom { get; } = new EspStorageRom("ESP32-C6", "esp32c6/ld/esp32c6.rom.ld", ImageOffset: 0x0u,
+            EraseSector: 0x40000144u, Write: 0x4000014Cu, Read: 0x40000150u, Unlock: 0x40000154u,
+            LegacyData: 0x4087FFECu, ConfigReadMode: 0x4000017Cu);
+
+    /// <summary>
+    /// The C6's cache and MMU, for a program whose code runs from the flash (espressif_flash.c): the ROM's L1 cache
+    /// functions (esp32c6.rom.ld: Cache_Disable_ICache, Cache_Enable_ICache, Cache_Suspend_ICache, Cache_Resume_ICache,
+    /// Cache_Invalidate_ICache_All), EXTMEM_L1_CACHE_CTRL's SHUT_IBUS and SHUT_DBUS (0x600c8004), the MMU's 256 entries
+    /// written through SPI0's MMU_ITEM_INDEX and MMU_ITEM_CONTENT (bit 9 a valid one; ext_mem_defs.h), its page size in
+    /// MMU_POWER_CTRL (bits 3-4, 0 for 64 KB), the one window's 16 MB.
+    /// </summary>
+    private const string FlashRomDefines = """
+        #define ESP_FLASH_CACHE_DISABLE 0x40000690u
+        #define ESP_FLASH_CACHE_ENABLE 0x40000694u
+        #define ESP_FLASH_CACHE_SUSPEND 0x40000698u
+        #define ESP_FLASH_CACHE_RESUME 0x4000069cu
+        #define ESP_FLASH_CACHE_INVALIDATE 0x4000064cu
+        #define ESP_FLASH_BUS 0x600c8004u
+        #define ESP_FLASH_BUS_SHUT 0x3u
+        #define ESP_FLASH_MMU_INDEX 0x60002380u
+        #define ESP_FLASH_MMU_CONTENT 0x6000237cu
+        #define ESP_FLASH_MMU_PAGE_SIZE 0x60002384u
+        #define ESP_FLASH_MMU_PAGE_SIZE_MASK 0x18u
+        #define ESP_FLASH_MMU_ENTRIES 256u
+        #define ESP_FLASH_MMU_VALID 0x200u
+        #define ESP_FLASH_MMU_INVALID 0x0u
+        #define ESP_FLASH_WINDOW_MASK 0xffffffu
+        """;
 
     /// <summary>
     /// The RISC-V start-up and helpers (with the heap, for a target with one), the chip's first steps and its registers, the
@@ -111,6 +139,8 @@ public sealed class Esp32c6Runtime : IArchRuntime, IStorageRuntime
             EspressifRuntime.Source(EspressifRuntime.PulseCounterFileName),
             EspressifRuntime.Source(EspressifRuntime.BitstreamFileName),
             .. riscv32.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
+            // a program too big for the SRAM: its code and constants mapped from the flash at start-up
+            .. EspressifRuntime.RiscvCodeInFlash(target, Rom, FlashRomDefines),
         ]);
     }
 

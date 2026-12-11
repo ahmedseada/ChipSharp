@@ -332,7 +332,7 @@ internal sealed partial record XtensaExamples(string Prefix, string Target, stri
     [GeneratedRegex(@"<ProjectReference Include=""[^""]*\\(?<name>[^\\""]+)\.csproj""")]
     private static partial Regex ProjectReference();
 
-    [GeneratedRegex(@"^iram \d+(\.\d)? (KB|bytes) of 128 KB \(\d+\.\d%\), dram \d+(\.\d)? (KB|bytes)( \+ heap 256 KB)? of 320 KB \(stack 16 KB reserved\)$")]
+    [GeneratedRegex(@"^iram \d+(\.\d)? (KB|bytes) of 128 KB \(\d+\.\d%\), dram \d+(\.\d)? (KB|bytes)( \+ heap 256 KB)? of 320 KB \(stack 16 KB reserved\)(, heap 256 KB in dram: 256 KB in all, and up to 4096 KB in psram when it answers)?$")]
     private static partial Regex Esp32MemoryReport();
 
     // the ESP32-CAM's DRAM is SRAM2's 192 KB (its heap is its PSRAM and SRAM1)
@@ -340,7 +340,7 @@ internal sealed partial record XtensaExamples(string Prefix, string Target, stri
     private static partial Regex Esp32CamMemoryReport();
 
     // the S3's code and data share SRAM1: "dram" counts the code's bytes too
-    [GeneratedRegex(@"^iram \d+(\.\d)? (KB|bytes) of 389\.8 KB \(\d+\.\d%\), dram \d+(\.\d)? (KB|bytes)( \+ heap 256 KB)? of 389\.8 KB \(stack 16 KB reserved\)(, heap 256 KB in dram \+ 21 KB in romstack \+ 32 KB in sram2: 309 KB in all)?$")]
+    [GeneratedRegex(@"^iram \d+(\.\d)? (KB|bytes) of 389\.8 KB \(\d+\.\d%\), dram \d+(\.\d)? (KB|bytes)( \+ heap 256 KB)? of 389\.8 KB \(stack 16 KB reserved\)(, heap 256 KB in dram \+ 21 KB in romstack \+ 32 KB in sram2: 309 KB in all, and up to 16384 KB in psram when it answers)?$")]
     private static partial Regex Esp32s3MemoryReport();
 }
 

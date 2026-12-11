@@ -39,7 +39,7 @@ flash 2.0 KB of 2048 KB (0.1%), RAM 16 bytes of 264 KB (stack 8 KB reserved)
 | Flash, the image | A UF2 file (family 0xe48bff56), copied to the `RPI-RP2` drive the boot ROM shows when BOOTSEL is held at power-up |
 | USB, the console | The Pico's own USB port does not carry the console: it is UART0 at 115200 baud, GPIO 0 (TX) and GPIO 1 (RX), through a 3.3 V USB-to-serial adapter |
 | Time | The timer's 64-bit count of microseconds: the clock; its alarm 0 the delays', its alarm 1 the timer event's |
-| Pins a program has | GPIO 0-29; `Pin` ignores any other number ([The RP2040's pins](#the-rp2040s-pins)) |
+| Pins a program has | GPIO 0-29; `Pin` ignores any other number. The Pico W: GPIO 0-22 and 26-28, its 23, 24, 25 and 29 are the radio's ([The RP2040's pins](#the-rp2040s-pins)) |
 | Serial ports | Two: UART0 (TX GPIO 0, 12, 16 or 28; RX 1, 13, 17 or 29) and UART1 (TX 4, 8, 20 or 24; RX 5, 9, 21 or 25), 120 to 7,812,500 baud |
 | I2C | Two: I2C0 (SDA GPIO 0, 4, 8, ..., 28; SCL the pin after each) and I2C1 (SDA 2, 6, 10, ..., 26; SCL the pin after), with the chip's pull-ups on: 2 kHz to 1 MHz |
 | SPI | Two: SPI0 (SCK 2, 6, 18 or 22; TX 3, 7, 19 or 23; RX 0, 4, 16 or 20) and SPI1 (SCK 10, 14 or 26; TX 11, 15 or 27; RX 8, 12, 24 or 28): 2 kHz to 62.5 MHz |
@@ -88,13 +88,26 @@ From ChipSharp 0.2.0, `chipsharp setup -t pico` (or `-t pico-w`, `-t pico-usb`) 
 | 2-7 | GP2-GP7 | I2C1 and I2C0 by pairs; SPI0 (SCK 2 and 6, TX 3 and 7, RX 4); UART1 TX 4, RX 5 |
 | 8-15 | GP8-GP15 | SPI1 (RX 8 and 12, SCK 10 and 14, TX 11 and 15); UART1 TX 8, RX 9; UART0 TX 12, RX 13; I2C by pairs |
 | 16-22 | GP16-GP22 | SPI0 (RX 16 and 20, SCK 18 and 22, TX 19); UART0 TX 16, RX 17; UART1 TX 20, RX 21; I2C by pairs |
-| 23, 24 | on the Pico W, the CYW43439's SPI | SPI0 TX 23; SPI1 RX 24; UART1 TX 24; I2C1 SCL 23, I2C0 SDA 24 |
-| 25 | the Pico's LED; on the Pico W, the CYW43439's SPI | UART1 RX 25; I2C0 SCL 25 |
+| 23, 24 | on the Pico W, the CYW43439's power switch (23) and SPI data (24): refused there | SPI0 TX 23; SPI1 RX 24; UART1 TX 24; I2C1 SCL 23, I2C0 SDA 24 |
+| 25 | the Pico's LED; on the Pico W, the CYW43439's SPI chip select: refused there | UART1 RX 25; I2C0 SCL 25 |
 | 26-28 | GP26-GP28 | analog inputs; I2C1 SDA 26, SCL 27; I2C0 SDA 28; SPI1 SCK 26, TX 27, RX 28; UART0 TX 28 |
-| 29 | a third of VSYS, an analog input; on the Pico W, the CYW43439's SPI | I2C0 SCL 29; UART0 RX 29 |
+| 29 | a third of VSYS, an analog input; on the Pico W, the CYW43439's SPI clock: refused there | I2C0 SCL 29; UART0 RX 29 |
 
 Every GPIO is a PWM output: GPIO 2n and 2n + 1 are slice n's, and from GPIO 16 on the slices come round again (see
 [PWM outputs](../hardware/pwm.md)).
+
+**The Pico W's radio pins.** On the Pico W, GPIO 23, 24, 25 and 29 are wired to the CYW43439 Wi-Fi chip, which
+ChipSharp does not drive yet. A program that drove them would fight the radio or switch it on, so `chipsharp check -t
+pico-w` refuses them for every function (`Pin`, `Watch`, `Adc`, `Pwm`, `PulseCounter`, the serial ports and the
+buses), and says what each pin is (the board file's `"pinUses"`):
+
+```
+GPIO 25 cannot be a pin a program uses on the target 'pico-w'. GPIO 25 is the CYW43 radio's SPI chip select (WL_CS), not an LED: the Pico W's LED is on the radio. A pin a program uses can be GPIO 0 to 22 or 26 to 28.
+```
+
+- `Pin.Output(25)`, the Pico's blink, is refused on the Pico W: its LED is on the radio (`"LED": "cyw43:0"`).
+- The analog inputs are GPIO 26-28. GPIO 29's VSYS/3 reads only while the radio is idle, which needs its driver.
+- The Pico keeps all of GPIO 0-29: the same pins are its power-save pin, VBUS sense, LED and VSYS/3.
 
 ## Pico clones with USB-C
 

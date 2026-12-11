@@ -36,6 +36,16 @@
     "flash": ["esptool"],
     "drivers": ["CH340 USB-serial on the ESP32-CAM-MB, USB 1a86:7523: WCH's driver, which Windows Update installs"]
   },
+  // the board's USB ports and buttons, as chipsharp flash's messages name them (src/ChipSharp.Flasher.Esptool, EspBoard):
+  // the ports, the one to take first first ("usb": the chip's own USB Serial/JTAG; "bridge": a USB-to-UART bridge on
+  // UART0), the boot and reset buttons (IO0 on the MB, RST on the ESP32-CAM); what the chip's file says ("chip",
+  // "offset", "baud") stays
+  "esptool": {
+    "board": "ESP32-CAM-MB, the ESP32-CAM on it,",
+    "connector": "micro-USB",
+    "ports": [ { "kind": "bridge", "bridge": "the MB's CH340, whose driver Windows Update installs" } ],
+    "buttons": { "boot": "IO0", "reset": "RST" }
+  },
   "esp": { "flashSize": "4MB" },
   // the CPU's clock: the ESP32-S module's 40 MHz crystal, as the ROM leaves it and the runtime's start-up puts it
   // (targets/chip/esp32.json). The build takes no other value (Esp32Runtime.CheckClock)
@@ -131,11 +141,54 @@
       { "sck": [0, 1, 2, 3, 4, 12, 13, 14, 15], "tx": [0, 1, 2, 3, 4, 12, 13, 14, 15], "rx": [0, 1, 2, 3, 4, 12, 13, 14, 15] }
     ]
   },
-  // the names chipsharp check's messages give the pins, by GPIO number, where a pin has a use on this board that says why
-  // a program may not have it ("pin 26 (camera SIOD) cannot be a pin a program uses"), and the two LEDs; the headers'
-  // other pins are named by their numbers, as the board labels them (IO12, U0T)
-  "pinNames": ["", "", "", "", "flash LED", "camera D0", "flash CLK", "flash D0", "flash D1", "flash D2", "flash D3",
-    "flash CMD", "", "", "", "", "PSRAM CS", "PSRAM CLK", "camera D1", "camera D2", "", "camera D3", "camera PCLK",
-    "camera HREF", "", "camera VSYNC", "camera SIOD", "camera SIOC", "", "", "", "", "camera power", "red LED",
-    "camera D6", "camera D7", "camera D4", "", "", "camera D5"]
+  // What a pin is on this board, by GPIO number, where that is why chipsharp check refuses it for something: the text a
+  // refusal gives as its reason ("GPIO 26 cannot be a pin a program uses on the target 'esp32-cam'. GPIO 26 is the
+  // camera's SIOD. ..."). No "pinNames": the headers label the pins by their numbers (IO12; U0T and U0R are GPIO 1 and 3)
+  "pinUses": {
+    "0": "the camera's XCLK and a strapping pin (low at reset: the ROM's download mode, the MB's IO0 button)",
+    "2": "the microSD slot's D0 and a strapping pin (low with GPIO 0 at reset: the download mode)",
+    "4": "the flash LED's switch (high lights it) and the microSD slot's D1",
+    "5": "the camera's D0",
+    "6": "the module's SPI flash (its CLK)",
+    "7": "the module's SPI flash (its D0, the PSRAM's too)",
+    "8": "the module's SPI flash (its D1, the PSRAM's too)",
+    "9": "the module's SPI flash (its D2, the PSRAM's too)",
+    "10": "the module's SPI flash (its D3, the PSRAM's too)",
+    "11": "the module's SPI flash (its CMD)",
+    "12": "the microSD slot's D2 and a strapping pin (high at reset: the flash at 1.8 V, which this module's does not start at)",
+    "15": "the microSD slot's CMD and a strapping pin (low at reset silences the ROM's messages)",
+    "16": "the PSRAM's CS (IO16 on the header): the runtime's, for the heap",
+    "17": "the PSRAM's clock: the runtime's, for the heap",
+    "18": "the camera's D1",
+    "19": "the camera's D2",
+    "21": "the camera's D3",
+    "22": "the camera's PCLK",
+    "23": "the camera's HREF",
+    "25": "the camera's VSYNC",
+    "26": "the camera's SIOD",
+    "27": "the camera's SIOC",
+    "32": "the camera's power switch (low powers the camera)",
+    "33": "the red LED (lit when low), on no header",
+    "34": "the camera's D6",
+    "35": "the camera's D7",
+    "36": "the camera's D4",
+    "37": "not brought out by the ESP32-S module",
+    "38": "not brought out by the ESP32-S module",
+    "39": "the camera's D5"
+  },
+  // The pins a program may use, but with a caveat chipsharp check warns of where a program gives one to ChipSharp.Hardware
+  // as a constant ("warning: GPIO 13 has a caveat on the target 'esp32-cam': ... GPIO 13 is the microSD slot's D3: ..."):
+  // the headers' strapping pins (GPIO 0, 2, 12 and 15, read at reset) and the microSD slot's lines (GPIO 2, 4 and 12-15),
+  // which a card in the slot is on. The texts complete "GPIO 2 is ..."; "except" names the uses the board means a pin
+  // for, which get no warning (the MB's IO0 button read as an input, the flash LED driven or dimmed); a board file that
+  // inherits this one drops a warning with null
+  "pinWarnings": {
+    "0": { "text": "a strapping pin and the camera's XCLK: held low at reset (the MB's IO0 button), it starts the ROM's download mode instead of the program", "except": ["input"] },
+    "2": "the microSD slot's D0 and a strapping pin: a card in the slot is on it, and held high at reset it keeps the ROM from its download mode, so esptool cannot flash the board",
+    "4": { "text": "the microSD slot's D1 and the flash LED's switch: a card in the slot is on it, and high lights the bright flash LED", "except": ["output", "pwm"] },
+    "12": "the microSD slot's D2 and a strapping pin (MTDI): a card in the slot is on it, and held high at reset it sets the flash's voltage to 1.8 V, and the board does not start",
+    "13": "the microSD slot's D3: a card in the slot is on it",
+    "14": "the microSD slot's CLK: a card in the slot is on it",
+    "15": "the microSD slot's CMD and a strapping pin (MTDO): a card in the slot is on it, and held low at reset it silences the ROM's messages"
+  }
 }

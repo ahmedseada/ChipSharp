@@ -31,6 +31,8 @@
     <EmbeddedResource Include="esp32_bitstream.h" LogicalName="esp32_bitstream.h" />
     <!-- the heap in the board's PSRAM (the ESP32-CAM's): only for a board whose "link.heap" is the PSRAM's window -->
     <EmbeddedResource Include="esp32_psram.c" LogicalName="esp32_psram.c" />
+    <!-- a program too big for the SRAM: its code and constants mapped from the flash at start-up (only such a build) -->
+    <EmbeddedResource Include="esp32_flash.c" LogicalName="esp32_flash.c" />
     <!-- Console.Write and Console.WriteLine, and float and double as text, shared with the other runtimes -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_console.c" LogicalName="chipsharp_console.c" />
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_float_text.c" LogicalName="chipsharp_float_text.c" />

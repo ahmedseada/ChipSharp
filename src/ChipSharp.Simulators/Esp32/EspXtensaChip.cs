@@ -866,8 +866,16 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
             return _preDivider | (_socClock << 10) | (40u << 12) | (_preDividerOn ? 1u << 19 : 0);
         }
 
+        if (m.IsS3 && address == S3CacheState)
+        {
+            return 0x1001; // EXTMEM_CACHE_STATE: the instruction and data caches idle (ICACHE_STATE, DCACHE_STATE 1)
+        }
+
         return _registers.GetValueOrDefault(address);
     }
+
+    /// <summary>The S3's EXTMEM_CACHE_STATE (its SVD), which waits for the data cache to be idle read (<see cref="S3RomWithoutPsram"/>).</summary>
+    private const uint S3CacheState = 0x600C_4130;
 
     private void WritePeripheral(uint address, uint value)
     {
@@ -1255,9 +1263,16 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
             var pc = _cpu.Pc;
             if (EspXtensaMap.In(pc, _map.RomInstruction))
             {
-                Fail(string.Create(CultureInfo.InvariantCulture,
-                    $"the program called the ROM at 0x{pc:x8}: a ROM function the simulator does not have"));
-                return;
+                if (!(_map.IsS3 && S3RomWithoutPsram.Contains(pc)))
+                {
+                    Fail(string.Create(CultureInfo.InvariantCulture,
+                        $"the program called the ROM at 0x{pc:x8}: a ROM function the simulator does not have"));
+                    return;
+                }
+
+                ReturnFromRom(0);
+                AddCycles(20);
+                continue;
             }
 
             if (hooks)
@@ -1299,6 +1314,28 @@ public sealed class EspXtensaChip : SimulatedChip, IXtensaBus
         {
             AdvancePeripherals();
         }
+    }
+
+    /// <summary>
+    /// The S3's ROM functions a program's PSRAM bring-up calls (esp32s3_psram.c; ESP-IDF's esp32s3.rom.ld), which the
+    /// simulator does as on a module without PSRAM (the DevKitC-1's N8): rom_Cache_Suspend_DCache (0x400018B4, the cache's
+    /// autoload 0), Cache_Resume_DCache (0x400018C0), esp_rom_opiflash_pin_config (0x40000894),
+    /// esp_rom_spi_set_dtr_swap_mode (0x4000093C) and esp_rom_opiflash_exec_cmd (0x400008B8: nothing answers on CS1, so
+    /// what it reads into the caller's buffer stays as it was). Each returns at once (<see cref="ReturnFromRom"/>); the
+    /// cache's state register reads idle (EXTMEM_CACHE_STATE, 0x600C4130).
+    /// </summary>
+    private static readonly HashSet<uint> S3RomWithoutPsram = [0x4000_18B4, 0x4000_18C0, 0x4000_0894, 0x4000_093C, 0x4000_08B8];
+
+    /// <summary>
+    /// Back from a ROM function the CPU has just called (CALL4, CALL8 or CALL12: PS.CALLINC says which; ENTRY not run): its
+    /// result in the callee's a2 (the caller's a[4 * CALLINC + 2]), on at the return address in the caller's a[4 * CALLINC]
+    /// (its low 30 bits, in the 1 GB the call was in).
+    /// </summary>
+    private void ReturnFromRom(uint result)
+    {
+        var increment = (int)((_cpu.Ps & XtensaCpu.PsCallinc) >> 16);
+        _cpu.A[4 * increment + 2] = result;
+        _cpu.Pc = (_cpu.A[4 * increment] & 0x3FFF_FFFF) | (_cpu.Pc & 0xC000_0000);
     }
 
     private void AddCycles(int cycles)

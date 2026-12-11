@@ -114,6 +114,7 @@ public static partial class WholeProgramPass
             UnalignedAccess = target?.HasCapability("unalignedAccess") ?? true,
             Narrowing = TargetNarrowing.For(target),
             Notes = [.. CultureNotes.Find(assembly, methods), .. FloatNotes.Find(target, assembly, methods)],
+            Warnings = PinWarnings.Find(target, methods),
             Catches = catches,
             Failures = failures,
         };

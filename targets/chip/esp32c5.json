@@ -64,8 +64,13 @@
     // HP SRAM is 384 KB, 0x40800000-0x4085ffff, on the instruction and the data bus at the same addresses (soc.h:
     // SOC_IRAM_LOW/SOC_DRAM_LOW 0x40800000, SOC_IRAM_HIGH/SOC_DRAM_HIGH 0x40860000): code and variables in one region.
     // The program has its first 0x5c5a0 bytes (369.4 KB), up to the ROM's stack and data (above). Not used: ROM
-    // 0x40000000, LP SRAM (16 KB at 0x50000000), the flash and PSRAM the cache maps at 0x42000000
-    "sram": { "origin": "0x40800000", "size": "0x5c5a0" }
+    // 0x40000000, LP SRAM (16 KB at 0x50000000), the flash and PSRAM the cache maps at 0x42000000 (the flash only
+    // by a program too big for the SRAM: "irom" below)
+    "sram": { "origin": "0x40800000", "size": "0x5c5a0" },
+    // the flash through the cache, for a program too big for the SRAM ("link.flash"): one window for its code and its
+    // constants (0x42000000 on, 32 MB: the MMU's 512 entries of 64 KB, SOC_MMU_DI_VADDR_SHARED), from 0x20 into the
+    // first page as ESP-IDF's irom_seg (memory.ld.in)
+    "irom": { "origin": "0x42000020", "size": "0x1FFFFE0" }
   },
   "link": {
     "code": "sram",
@@ -73,7 +78,11 @@
     "stack": "16K",
     // ESP-IDF's application description, esp_app_desc_t, the first 256 bytes of the first segment (esp32c5_app_desc.c): the
     // second-stage bootloader reads it there (see "esp" below)
-    "head": [ { "section": ".esp_app_desc", "size": 256 } ]
+    "head": [ { "section": ".esp_app_desc", "size": 256 } ],
+    // a program too big for the SRAM (the build tries the SRAM first): its own code in "irom" and its constants after it,
+    // from the first 64 KB page after the code's, read from the flash through the cache; the runtime stays in the SRAM
+    // (src/ChipSharp.Abstractions/CodeInFlashRuntime.cs; the Espressif layer's espressif_flash.c maps them at start-up)
+    "flash": { "code": "irom", "constants": "irom", "sharedPages": true }
   },
   // the engine "interpreter": the VM's stack for Main's frames and operands, and the interrupts'; and the heap of a
   // firmware for live upload (chipsharp build --live-loader), which is smaller: it has the VM with every opcode and a

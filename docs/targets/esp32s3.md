@@ -27,7 +27,11 @@ collector; its peripherals are [below](#the-esp32-s3s-peripherals).
   21, 38-42 and 45-48 (its `"pinFunctions"`), the same rule for every DevKitC-1: 26-37 are never a program's (26-32 the
   module's flash, 33-37 the octal PSRAM of the R8 modules, this board's N8R8 among them), 19-20 are the USB port and
   43-44 UART0, the console's. GPIO 0, 3, 45 and 46 are strapping pins (0 is the Boot button; 45 high at reset makes the
-  flash's supply 1.8 V), 39-42 are JTAG's only when the eFuses say so, and 38 (48 on a v1.0 board) is the RGB LED's.
+  flash's supply 1.8 V), 39-42 are JTAG's only when the eFuses say so, and the RGB LED's data pin is 38 or 48:
+  - 38 on a DevKitC-1 v1.1, the board file's `RGB_LED` (Espressif's user guide's pin layout);
+  - 48 on a DevKitC-1 v1.0 and on the USB-C N16R8 clones, whose own target (`esp32s3-n16r8`) says 48.
+
+  Both are a program's pins on either board, so a program for the other version only changes the pin it writes.
 - **Time** is SYSTIMER's (16 ticks a microsecond from the crystal), so it does not depend on the CPU's clock and is the
   same however the program was started: by the ROM, which leaves the CPU on the 40 MHz crystal (SYSCLK_CONF's reset,
   ESP-IDF's `CPU_CLK_FREQ_ROM`), or behind ESP-IDF's second-stage bootloader (`Name.bin`, Wokwi, a board's factory
@@ -56,6 +60,12 @@ collector; its peripherals are [below](#the-esp32-s3s-peripherals).
 
   A program that makes no object has the 256 KB for its variables and stack too. Left out: SRAM0 (32 KB, instructions
   only, partly the instruction cache's) and the RTC memories (8 KB each).
+
+  Then the module's octal PSRAM, when it has one (an N8R8, N16R8 or N32R8; not an N8): the board file lists it after
+  the three regions, the first 16 MB of the data cache's window (the MMU's entries 0-255; a program whose code runs from the flash maps it from entry 256). A program that makes objects brings it up when its heap
+  starts (`esp32s3_psram.c`); when it answers, the heap takes as much of it as the PSRAM has, and when it does not, the
+  program runs on the 309 KB without an error. An N8R2's quad PSRAM does not answer the octal commands and is not used
+  (see [Memory](../language/memory.md)).
 
   On the USB-C N16R8 boards (`esp32s3-n16r8`) the heap is the module's 8 MB of octal PSRAM instead (its board file's
   `link.heap` is `"psram"` alone), which `esp32s3_psram.c` brings up before the first object, and SRAM1 keeps 373.75 KB
@@ -220,7 +230,10 @@ The console is on both Micro-USB ports ([The ESP32-S3's runtime](#the-esp32-s3s-
 One example is the ESP32-S3 N16R8 board's (`-t esp32s3-n16r8`): `esp32s3n16r8-rgb-led` cycles the colours of the
 board's own WS2812 on GPIO 48 with `Ws2812Pin` on the RMT. Not yet tried on a real board; its README has the commands.
 
-SRAM1 counts the code's bytes too; the heap is 256 KB beside it, and 53 KB more in its two other regions. Each is
+SRAM1 counts the code's bytes too; the heap is 256 KB beside it, and 53 KB more in its two other regions. A program too big
+for SRAM1 (about 118 KB for its code, constants and variables) runs its own code from the flash and keeps its constants
+there instead, read through the two caches, the runtime in SRAM1 ([Memory](../language/memory.md); the windows are in
+[ESP32 and ESP32-S3](esp32-esp32s3.md)'s table). Each is
 proved in chipsim's `esp32s3` by its test (`tests/ChipSharp.Tests/Xtensa/Esp32s3ExampleTests.cs`): the pins' times, the button's presses, the console's lines on
 USB and the same on UART0, commands typed on each, the servo's pulse widths as measured on its pin, the LCD's text (the
 clock's from a running and a halted DS1307, and without an LCD; the traffic light's screens and lines those of the

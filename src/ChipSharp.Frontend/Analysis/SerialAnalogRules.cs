@@ -386,7 +386,7 @@ internal static class SerialAnalogRules
     /// The value of argument <paramref name="index"/> of the call at <paramref name="at"/> when C# passes a constant
     /// there (an ldc.i4 that only that argument comes from); null otherwise.
     /// </summary>
-    private static int? ConstantArgument(IlMethod method, IReadOnlyList<IlInstruction> instructions, int at, int index,
+    internal static int? ConstantArgument(IlMethod method, IReadOnlyList<IlInstruction> instructions, int at, int index,
         HashSet<int> targets)
     {
         if (instructions[at].Operand is not IlMethodOperand { Method: var callee } || index >= callee.ParameterTypes.Count)
@@ -428,7 +428,7 @@ internal static class SerialAnalogRules
     };
 
     /// <summary>The offsets branches of the method go to.</summary>
-    private static HashSet<int> BranchTargets(IReadOnlyList<IlInstruction> instructions)
+    internal static HashSet<int> BranchTargets(IReadOnlyList<IlInstruction> instructions)
     {
         var targets = new HashSet<int>();
         foreach (var instruction in instructions)

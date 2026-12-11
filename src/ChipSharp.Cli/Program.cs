@@ -55,6 +55,9 @@
 //          --quiet-notes          with build and check: leave out the notes (where .NET's text depends on the PC's
 //                                 language settings and ChipSharp's does not; floats on a target that keeps SDCC's
 //                                 own float routines, which are not IEEE 754's), which are written to standard error
+//          --quiet-warnings       with build and check: leave out the warnings on pins the board allows with a caveat
+//                                 (its file's "pinWarnings": a strapping pin, a microSD slot's line), which are written
+//                                 to standard error
 //          --details              with check: every place ChipSharp cannot compile on a line of its own, not by
 //                                 feature, and every library method it can call, with its parameters; every note too
 //          --method <name>        with il and tir: only the methods with this display name, e.g. Program.Main
@@ -96,6 +99,7 @@ try
     var details = TakeFlag(rest, "--details");
     var noCache = TakeFlag(rest, "--no-cache");
     var quietNotes = TakeFlag(rest, "--quiet-notes");
+    var quietWarnings = TakeFlag(rest, "--quiet-warnings");
     var port = TakeOption(rest, "--port");
     var engine = TakeOption(rest, "--engine");
     var liveLoader = TakeFlag(rest, "--live-loader");
@@ -132,6 +136,11 @@ try
         if (!quietNotes)
         {
             WriteNotes(result.NoteGroups.Select(group => group.Line));
+        }
+
+        if (!quietWarnings)
+        {
+            WriteWarnings(result.WarningGroups.Select(group => group.Line));
         }
 
         Console.WriteLine(result.OutputPath);
@@ -400,6 +409,13 @@ try
                 WriteNotes(details ? analysis.Notes.Select(note => note.Line) : analysis.NoteGroups.Select(group => group.Line));
             }
 
+            if (!quietWarnings)
+            {
+                WriteWarnings(details
+                    ? analysis.Warnings.Select(warning => warning.Line)
+                    : analysis.WarningGroups.Select(group => group.Line));
+            }
+
             return 0;
         }
 
@@ -408,12 +424,12 @@ try
             Console.WriteLine("""
                 usage:
                   chipsharp build <assembly.dll> [-t|--target <name>] [-o|--output <folder>] [--keep] [--verify-heap]
-                                  [--no-cache] [--quiet-notes] [--engine native|interpreter] [--live-loader]
-                                  [--emit bytecode]
+                                  [--no-cache] [--quiet-notes] [--quiet-warnings] [--engine native|interpreter]
+                                  [--live-loader] [--emit bytecode]
                   chipsharp flash <assembly.dll | image.hex | image.uf2 | image.bin> -t|--target <board> [--port <port>]
                                   [build's options, for a .dll]
                   chipsharp run <assembly.dll | program.csbc> -t|--target <board> [--live] [--port <port>] [--always]
-                  chipsharp check <assembly.dll> [--details] [-t|--target <name>] [--quiet-notes]
+                  chipsharp check <assembly.dll> [--details] [-t|--target <name>] [--quiet-notes] [--quiet-warnings]
                   chipsharp tir <assembly.dll> [--method <name>] [-t|--target <name>]
                   chipsharp il <assembly.dll> [--method <name>]
                   chipsharp targets list
@@ -445,6 +461,8 @@ try
                   --quiet-notes           build, check: leave out the notes on text that .NET reads, writes, compares
                                           or cases by the PC's language settings, and ChipSharp the same everywhere,
                                           and on floats in SDCC's own routines ("c": { "floatRoutines": "sdcc" })
+                  --quiet-warnings        build, check: leave out the warnings on pins the board allows with a caveat
+                                          (its file's "pinWarnings": a strapping pin, a microSD slot's line)
                   --details               check: list every place ChipSharp cannot compile, not one line per C#
                                           feature, and every library method it can call; every note too
                   --method <name>         tir, il: only the methods with this display name, e.g. Program.Main
@@ -559,6 +577,16 @@ static void WriteNotes(IEnumerable<string> notes)
     foreach (var note in notes)
     {
         Console.Error.WriteLine($"note: {note}");
+    }
+}
+
+// Writes the pins' warnings to standard error, after the notes: "warning: " and the warning, one a line. Warnings do
+// not stop anything.
+static void WriteWarnings(IEnumerable<string> warnings)
+{
+    foreach (var warning in warnings)
+    {
+        Console.Error.WriteLine($"warning: {warning}");
     }
 }
 

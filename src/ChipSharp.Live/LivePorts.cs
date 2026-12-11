@@ -9,7 +9,8 @@ namespace ChipSharp.Live;
 
 /// <summary>
 /// Which of this computer's serial ports a board's console is on, as the board's flasher finds it: the Uno's (avrdude)
-/// as <see cref="ArduinoPorts"/>, an ESP32-C5's (esptool) as <see cref="EspPorts"/>, a CH32V003's (wlink, minichlink) the
+/// as <see cref="ArduinoPorts"/>, an ESP32-C5's (esptool) as <see cref="EspPorts"/>, by the board's ports
+/// (<see cref="EspBoard.For(TargetDescription)"/>), a CH32V003's (wlink, minichlink) the
 /// WCH-LinkE's own (<see cref="WchLinks.ConsolePorts"/>); a board whose console is a UART on its pins (the Pico's UART0
 /// on GPIO 0 and 1, the STM8S103's UART1 on PD5 and PD6) the one USB-to-UART adapter or debug probe plugged in.
 /// </summary>
@@ -38,7 +39,7 @@ public static class LivePorts
             case "avrdude":
                 return ArduinoPorts.Choose(ports);
             case "esptool":
-                return EspPorts.Choose(ports);
+                return EspPorts.Choose(ports, EspBoard.For(target));
             case "wlink" or "minichlink":
                 var links = WchLinks.ConsolePorts(ports);
                 if (links.Count == 1)

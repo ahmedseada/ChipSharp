@@ -53,6 +53,17 @@
 #include "chipsharp_hardware.h"
 #include "espressif_storage_rom.h"
 
+// A program too big for the SRAM runs its code from the flash (chipsharp_code_in_flash.h, which only such a build has):
+// the cache is stopped around every one of the ROM's calls, as for a heap in PSRAM (the code and the constants are
+// unreadable meanwhile; this file, the runtime's, is in SRAM), and the area starts after the image's flash segments, which
+// a ROM-direct image has after its checksum (chipsharp_flash_image_end, found by the start-up).
+#if __has_include("chipsharp_code_in_flash.h")
+#include "chipsharp_code_in_flash.h"
+#define CACHE_IN_USE() (1 || heap_in_psram())
+#else
+#define CACHE_IN_USE() heap_in_psram()
+#endif
+
 #define SECTOR 4096u
 #define CHUNK 256u           // the bytes of the buffer in SRAM
 #define APP_OFFSET 0x10000u  // where ESP-IDF's bootloader starts an app (its partition table's factory app)
@@ -111,10 +122,27 @@ extern char __chipsharp_heap7_start[] __attribute__((weak));
 
 static unsigned int quiet_interrupts;
 static unsigned int quiet_autoload;
+#ifdef ESP_FLASH_SUSPEND_ICACHE
+// the S3's instruction cache too, in a build whose code runs from the flash (chipsharp_code_in_flash.h)
+static unsigned int quiet_icache;
+#endif
+
+#if __has_include("chipsharp_heap_optional.h")
+// a PSRAM the board's module may not have (the S3 DevKitC-1's, the ESP32-DevKitC's): in the heap only when it answered
+// at the heap's start (the chip's psram file says)
+extern volatile unsigned char chipsharp_psram_joined;
+#endif
 
 // True when a region of the heap is in PSRAM, behind the cache: the ESP32-CAM's first (then SRAM1), the S3 N16R8's.
 static int heap_in_psram(void)
 {
+#if __has_include("chipsharp_heap_optional.h")
+    if (!chipsharp_psram_joined)
+    {
+        return 0;
+    }
+#endif
+
     const char *const starts[] = {__chipsharp_heap_start, __chipsharp_heap1_start, __chipsharp_heap2_start,
         __chipsharp_heap3_start, __chipsharp_heap4_start, __chipsharp_heap5_start, __chipsharp_heap6_start,
         __chipsharp_heap7_start};
@@ -207,12 +235,56 @@ static int write_pages(unsigned int address, const unsigned int *source, int len
 #define write_pages ROM_WRITE
 #endif
 
+#ifdef ESP_FLASH_CACHE_SUSPEND
+// A RISC-V chip's build whose code runs from the flash (chipsharp_code_in_flash.h): around each of the ROM's calls the
+// interrupts masked (mstatus' MIE, as the RISC-V runtime masks them) and the cache suspended (the ROM's
+// Cache_Suspend_ICache, the C5's Cache_Suspend_Cache: ESP-IDF's cache_ll_l1_suspend_cache), then resumed and MIE back.
+static unsigned int flash_mstatus;
+static unsigned int flash_autoload;
+
+static void flash_quiet(void)
+{
+    __asm__ volatile("csrrci %0, mstatus, 8" : "=r"(flash_mstatus) : : "memory");
+    flash_autoload = ((unsigned int (*)(void))ESP_FLASH_CACHE_SUSPEND)();
+}
+
+static void flash_loud(void)
+{
+    ((void (*)(unsigned int))ESP_FLASH_CACHE_RESUME)(flash_autoload);
+    __asm__ volatile("csrs mstatus, %0" : : "r"(flash_mstatus & 8u) : "memory");
+}
+#endif
+
+#ifdef ESP_ROM_SPIFLASH_DUMMY_LEN_PLUS
+// The ESP32's ROM reads (and its status reads in write_pages' SPI_write_enable and Wait_SPI_Idle) add the dummy cycles
+// of g_rom_spiflash_dummy_len_plus[1] to SPI1's commands: in DIO mode its read has a dummy phase of exactly that many
+// clocks (ESP-IDF's copy, esp_rom_spiflash_read_data). They make up for the time the data take through the GPIO matrix
+// at SPI1's clock: 0 up to 26 MHz, 1 at 40, 2 at 80 (ESP_ROM_SPIFLASH_DUMMY_LEN_PLUS_*). ESP-IDF's bootloader sets
+// them for the header's speed with the APB at 80 MHz (bootloader_flash_dummy_config: 1 for the ESP32's "40m", SPI1 at
+// 40 MHz); this runtime then runs the APB at the crystal's 40 MHz (esp32_runtime.c), which halves SPI1's clock (its
+// divider counts the APB's cycles: SPI_CLOCK), so a read behind that bootloader would sample one clock late. So before
+// each of Storage's calls (quiet) they are set for the clock SPI1 has then: the APB, or the APB over (CLKDIV_PRE + 1) *
+// (CLKCNT_N + 1); the ESP32-CAM's PSRAM bring-up runs SPI1 at the APB's 40 MHz. After the ROM's own boot they are 0
+// and SPI1 runs at 20 MHz: nothing changes.
+static void dummy_for_clock(void)
+{
+    unsigned int clock = *(volatile unsigned int *)ESP_SPI1_CLOCK;
+    unsigned int hz = (clock & 0x80000000u) != 0
+        ? ESP_APB_HZ
+        : ESP_APB_HZ / (((clock >> 18) & 0x1fffu) + 1u) / (((clock >> 12) & 0x3fu) + 1u);
+    ((volatile unsigned char *)ESP_ROM_SPIFLASH_DUMMY_LEN_PLUS)[1] = hz >= 80000000u ? 2u : hz >= 40000000u ? 1u : 0u;
+}
+#endif
+
 // Before one of the ROM's flash calls: with the heap in PSRAM, the interrupts masked (level 3 and below, as the Xtensa
-// runtime masks them) and the cache stopped.
+// runtime masks them) and the cache stopped; on the ESP32, the ROM's dummy cycles for SPI1's clock.
 static void quiet(void)
 {
+#ifdef ESP_ROM_SPIFLASH_DUMMY_LEN_PLUS
+    dummy_for_clock();
+#endif
 #if ESP_STORAGE_CACHE
-    if (heap_in_psram())
+    if (CACHE_IN_USE())
     {
         __asm__ volatile("rsil %0, 3" : "=r"(quiet_interrupts) : : "memory");
 #if ESP_STORAGE_CACHE == 1
@@ -222,10 +294,20 @@ static void quiet(void)
         {
         }
 
+#ifdef ESP_FLASH_SUSPEND_ICACHE
+        quiet_icache = ((unsigned int (*)(void))ESP_FLASH_SUSPEND_ICACHE)();
+        while ((CACHE_STATE & ESP_FLASH_ICACHE_STATE_MASK) != ESP_FLASH_ICACHE_STATE_IDLE)
+        {
+        }
+#endif
+
 #if ESP_STORAGE_CACHE == 2
         CACHE_CTRL &= ~ESP_CACHE_ENABLE;
 #endif
     }
+#endif
+#ifdef ESP_FLASH_CACHE_SUSPEND
+    flash_quiet();
 #endif
 }
 
@@ -233,15 +315,21 @@ static void quiet(void)
 static void loud(void)
 {
 #if ESP_STORAGE_CACHE
-    if (heap_in_psram())
+    if (CACHE_IN_USE())
     {
 #if ESP_STORAGE_CACHE == 1
+#ifdef ESP_FLASH_RESUME_ICACHE
+        ((void (*)(unsigned int))ESP_FLASH_RESUME_ICACHE)(quiet_icache);
+#endif
         ROM_RESUME_DCACHE(quiet_autoload);
 #else
         CACHE_CTRL |= ESP_CACHE_ENABLE;
 #endif
         __asm__ volatile("wsr %0, PS\n\trsync" : : "r"(quiet_interrupts) : "memory");
     }
+#endif
+#ifdef ESP_FLASH_CACHE_RESUME
+    flash_loud();
 #endif
 }
 
@@ -285,6 +373,10 @@ static int find_image(unsigned int base)
 
     // the checksum at the end of a 16-byte block (esptool's align_file_position, then the byte), the hash after it
     unsigned int end = ((at - base + 1u + 15u) & ~15u) + base + (hashed == 1u ? HASH_BYTES : 0u);
+#if __has_include("chipsharp_code_in_flash.h")
+    // a ROM-direct image's code and constants after its checksum (the start-up found them)
+    end = chipsharp_flash_image_end > end ? chipsharp_flash_image_end : end;
+#endif
     unsigned int size = 0x100000u << size_code;
 #if ESP_ROM_FLASHCHIP_IS_STRUCT
     ((volatile rom_flash_chip *)ESP_ROM_SPIFLASH_LEGACY_DATA)->chip_size = size; // the ESP32's g_rom_flashchip itself
@@ -302,7 +394,7 @@ static void find_area(void)
     if (!looked)
     {
         looked = 1;
-#if ESP_ROM_SPIFLASH_CONFIG_READMODE
+#if ESP_ROM_SPIFLASH_CONFIG_READMODE && !__has_include("chipsharp_code_in_flash.h")
         quiet();
         ROM_CONFIG_READMODE(SLOW_READ);
         loud();

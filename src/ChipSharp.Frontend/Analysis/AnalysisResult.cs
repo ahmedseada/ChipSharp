@@ -72,6 +72,17 @@ public sealed class AnalysisResult
     public IReadOnlyList<NoteGroup> NoteGroups =>
         [.. Notes.GroupBy(note => note.Difference).Select(group => new NoteGroup([.. group]))];
 
+    /// <summary>
+    /// Every place that gives a ChipSharp.Hardware call a pin the target allows with a caveat, its file's "pinWarnings"
+    /// (see <see cref="PinWarnings"/>), method by method in the order of <see cref="Methods"/>. Warnings are no problems:
+    /// a program with warnings compiles.
+    /// </summary>
+    public IReadOnlyList<Note> Warnings { get; internal init; } = [];
+
+    /// <summary>The warnings by pin, in the order each first appears in <see cref="Warnings"/>.</summary>
+    public IReadOnlyList<NoteGroup> WarningGroups =>
+        [.. Warnings.GroupBy(warning => warning.Difference).Select(group => new NoteGroup([.. group]))];
+
     /// <summary>True when ChipSharp compiles the program: there are no problems.</summary>
     public bool IsSupported => Problems.Count == 0;
 

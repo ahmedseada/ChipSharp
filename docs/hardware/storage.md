@@ -89,7 +89,7 @@ over that part of the area, and the data there is gone. Flashing never touches t
 - **It waits.** `Read`, `Write` and `Erase` return when the memory has done the work. An interrupt handler never calls
   them: `chipsharp check` refuses that.
 - **Wear.** A flash unit lasts about 10,000 erases (the STM32s, the nRF52840, the CH32V003) to 100,000 (the SPI flash of
-  the RP2040, the RP2350 and the ESP32s). An EEPROM byte lasts about 100,000 writes. Write data in new places, not over
+  the RP2040, the RP2350, the ESP32s and the ESP8266). An EEPROM byte lasts about 100,000 writes. Write data in new places, not over
   the same bytes again and again: `Settings` does this.
 
 ## What runs while the memory works
@@ -110,8 +110,9 @@ the area starts at the first erase unit after the program.
 | `pico-plus2` (RP2350B) | The same, to the end of the 16 MB | 16 MB less the program | 4096 | 1 | As the RP2350-Zero. With the heap in the PSRAM (a program that makes objects): the XIP cache cleaned first, so the bootrom's flush keeps the PSRAM's writes, and the QMI's window 1 (the PSRAM's) put back after each call, as the bootrom sets it to a slow serial read |
 | `esp32c3-supermini` (ESP32-C3), `esp32c6-supermini` (ESP32-C6) | The SPI flash after the image (at 0x0), to the end of the 4 MB | 4 MB less the image | 4096 | 1 | Nothing stops: the code runs from SRAM and the ROM waits for the flash (a sector's erase: 45 ms typical for a W25Q-class part) |
 | `esp32c5-mini`, `esp32c5-devkitc` (ESP32-C5) | The same, after the image at 0x2000 | 4 MB (the Mini) or 8 MB (the DevKitC-1) less the image | 4096 | 1 | As the C3 |
-| `esp32s3-devkitc`, `esp32s3-n16r8` (ESP32-S3) | The same, after the image at 0x0, to `esp.flashSize` | 8 MB (the DevKitC) or 16 MB (the N16R8) less the image | 4096 | 1 | As the C3. With the heap in the octal PSRAM (`esp32s3-n16r8`, a program that makes objects): interrupts masked and the data cache suspended for each of the ROM's calls |
-| `esp32-devkitc`, `esp32-cam` (ESP32) | The same, after the image at 0x1000 | 4 MB less the image | 4096 | 1 | As the C3. With a region of the heap in the PSRAM (`esp32-cam`: the PSRAM, then SRAM1): interrupts masked and the PRO CPU's cache off for each of the ROM's calls |
+| `esp32s3-devkitc`, `esp32s3-n16r8` (ESP32-S3) | The same, after the image at 0x0, to `esp.flashSize` | 8 MB (the DevKitC) or 16 MB (the N16R8) less the image | 4096 | 1 | As the C3. With the heap in the octal PSRAM (`esp32s3-n16r8`, a program that makes objects; on the DevKitC when the module's PSRAM answered at start-up) or the program's code in the flash: interrupts masked and the caches suspended for each of the ROM's calls |
+| `esp32-devkitc`, `esp32-cam` (ESP32) | The same, after the image at 0x1000 | 4 MB less the image | 4096 | 1 | As the C3. With a region of the heap in the PSRAM (`esp32-cam`: the PSRAM, then SRAM1; on the DevKitC a WROVER's, when it answered at start-up) or the program's code in the flash: interrupts masked and the PRO CPU's cache off for each of the ROM's calls |
+| `d1-mini` (ESP8266) | The SPI flash after the program's code (at 0x10000), to the end of the 4 MB | 4 MB less the image | 4096 | 1 | The code runs from this flash through the cache, which is off while the flash works: the interrupts are held off for each 4 KB sector's erase (45 ms typical, 400 ms at most) and each 256 bytes written (about 1 ms). See [the ESP8266's flash](#the-esp8266s-flash) |
 | `nrf52840-supermini` (nRF52840) | The flash after the program, to 0xF4000: past the program's region (0xEA000), the 40 KB the UF2 bootloader keeps for an application's data | 784 KB + 40 KB less the program | 4096 | 4 | The CPU halts while the NVMC works (the code is in this flash): up to 85 ms for a page's erase, 41 us for a word |
 | `bluepill` (STM32F103C8) | The flash after the program, to the end of the 64 KB | 64 KB less the program | 1024 | 2 | The code runs from this one bank and waits: 20 to 40 ms for each page erased, 52.5 us (70 at most) for each half-word |
 | `blackpill-f411` (STM32F411CE) | The 128 KB sectors after the program (sectors 5-7: never below 0x08020000) | 384 KB (less any 128 KB sector the program reaches into) | 131072 | 1 | The code runs from this one bank and waits: 1 s (2 s at most) for a sector's erase, 16 us a byte. Serial bytes that arrive meanwhile are lost |
@@ -124,8 +125,6 @@ the area starts at the first erase unit after the program.
 Targets without it, which `chipsharp check` refuses Storage on:
 
 - the PFS154: the chip cannot write its program memory, and has no EEPROM;
-- the ESP8266 (`d1-mini`): not yet. Its code runs from the flash through a cache, so the code that writes the flash
-  must run from IRAM with the cache off, and its ROM's flash functions keep their data inside ChipSharp's RAM;
 - the PC (`host`): a program for the PC keeps its data in files.
 
 ### The ESP32 family's flash
@@ -146,9 +145,51 @@ On the ESP32:
   ROM's `SPIWrite`. `SPIWrite` fills SPI1's buffer before it enables the write. Behind ESP-IDF's bootloader (an app at
   0x10000, a 40 or 80 MHz flash) the ROM then reads the flash's status through that buffer, and the first 4 bytes of
   every 32 would be written as the status. ESP-IDF's own copy enables the write first, and so does Storage.
+- Before each of the ROM's calls, Storage sets the ROM's extra dummy cycles for SPI1's reads
+  (`g_rom_spiflash_dummy_len_plus[1]`, which pad a DIO read for the data's way through the GPIO matrix) for the clock SPI1
+  runs at then: 0 up to 26 MHz, 1 at 40, 2 at 80, as ESP-IDF's tables have them. ESP-IDF's bootloader sets 1 for its
+  40 MHz, but ChipSharp runs the APB at the crystal's 40 MHz, which halves SPI1's clock to 20 MHz, so a read would
+  have sampled the data one clock late on a real board. Espressif's QEMU does not model those cycles (it reads right
+  with 0, 1 or 3 of them), so this is checked only in that the reads still work there, from the ROM and behind the
+  bootloader.
 - The ROM functions Storage calls (`SPIEraseSector`, `SPIRead`, those two) and everything they call read only the
   ROM's flash data in SRAM2 (`g_rom_flashchip` at 0x3FFAE270, its dummy lengths at 0x3FFAE290), never the PRO CPU's
   ROM data at 0x3FFE0000-0x3FFE0440, which the heap now takes.
+
+### The ESP8266's flash
+
+The D1 Mini's image is in its 4 MB flash from offset 0: the part the ROM loads into RAM, then at 0x10000 the code,
+which runs from the flash through the chip's cache (the cache maps the first megabyte). The area starts at the first
+4 KB sector after the code and ends at the flash size the image's header says (the board's `esp8266.flashSize`). So it
+is the rest of the first megabyte and all of the 3 MB above it: 4 MB less the image, about 4020 KB for a small
+program. `chipsharp build` says where it is:
+
+```
+irom 8.8 KB of 960 KB (0.9%), dram 1.9 KB of 96 KB (stack 8 KB reserved)
+storage 4020 KB: SPI flash 0x13000-0x3fffff, erased 4096 bytes at a time
+```
+
+How the runtime writes it (`esp8266_storage.c`):
+
+- It calls the ROM's own flash functions: `SPIRead`, `SPIWrite` and `SPIEraseSector` (at the addresses of the NONOS
+  SDK's `eagle.rom.addr.v6.ld`, checked in the ROM's code).
+- Those functions drive the same SPI controller the cache reads the flash with. So the cache is off while they work,
+  and no code in the flash can run then: the code around each call is in IRAM, and the interrupts are held off (their
+  handlers are in the flash).
+- The ROM's functions read the flash's sizes through a pointer at 0x3FFFC714, which is in ChipSharp's RAM (the top of
+  the heap). For each call the runtime keeps that word, points it at the runtime's own copy of the sizes, and puts the
+  word back after. The program's bytes there come back as they were.
+- Before the first write or erase it reads the flash's status register, and turns its write protection off only when
+  some is on.
+
+While it works the program waits, and so do the interrupts:
+
+- a 4 KB sector's erase: 45 ms typical, 400 ms at most (a W25Q32-class flash, as on the ESP-12F);
+- 256 bytes written: about 1 ms (the ROM programs 32 bytes per command);
+- 256 bytes read: a few microseconds.
+
+Timer events come late by that much. UART0 holds 128 bytes that arrive meanwhile, 11 ms at 115200 baud; more are lost.
+`Settings` works on the D1 Mini too: checked in chipsim, which runs these ROM functions as the ROM's code does them.
 
 ## The interpreter's live loader
 
@@ -193,7 +234,7 @@ if (Settings.Get(Name, name) < 0)            // -1: never set
 | `bool SetInt(int key, int value)` | Keeps an int (4 bytes, the lowest first) |
 
 - It uses the last two units of the area: on flash the fewest whole erase units of at least 256 bytes (4 KB each on
-  the RP2040, RP2350, ESP32s and nRF52840; 1 KB on the Blue Pill; 256 bytes on the CH32V003; 128 KB on the STM32F411 and
+  the RP2040, RP2350, ESP32s, ESP8266 and nRF52840; 1 KB on the Blue Pill; 256 bytes on the CH32V003; 128 KB on the STM32F411 and
   the H743), on an EEPROM its two halves. A bigger program never reaches them.
 - Each `Set` adds a record after the last one; `Get` finds the key's last record. Setting a value it has already writes
   nothing. When a unit is full, the last value of each key moves to the other unit, whose header is written last.
@@ -201,8 +242,8 @@ if (Settings.Get(Name, name) < 0)            // -1: never set
   header, and a record cut short (its CRC is wrong) ends the log there.
 - The keys' last values together must fit one unit: a few hundred in 4 KB.
 - It runs on every chip with Storage but the STM8S103: with SDCC its code alone is more than the chip's 8 KB of flash.
-  Use `Storage` there. Checked in the simulators on the Uno (EEPROM, no heap), the Pico and the CH32V003 (256-byte
-  units of four pages).
+  Use `Storage` there. Checked in the simulators on the Uno (EEPROM, no heap), the Pico, the CH32V003 (256-byte
+  units of four pages) and the D1 Mini (chipsim: its values found again when the flash of one run boots the next).
 
 **`StorageBlocks`** is the area as an `IBlockDevice` of 512-byte blocks, so `Fat` works on internal flash, as
 `W25qBlocks` does on a W25Q:
@@ -222,7 +263,7 @@ if (disk.Mount() && disk.Append("LOG.TXT", out var log))
 - The volume is the last `blocks` blocks before Settings' units, so the two work together, and a bigger program leaves
   the volume where it is.
 - It holds one erase unit in a 4 KB buffer in RAM. So it works where the erase unit is 4 KB or less (the RP2040, the
-  RP2350, the ESP32s, the nRF52840, the Blue Pill), not on the STM32F411 and the H743 (128 KB), nor on an EEPROM:
+  RP2350, the ESP32s, the ESP8266, the nRF52840, the Blue Pill), not on the STM32F411 and the H743 (128 KB), nor on an EEPROM:
   `BlockCount` is 0 there. The AVRs and the CH32V003 have too little RAM.
 - `disk.Format()` makes an empty volume there the first time (FAT12 up to 2 MB: 100 blocks on the Blue Pill, about
   4000 on a Pico); a volume made on a PC (`mkfs.fat`) and written into the area mounts too. FAT on flash has no wear

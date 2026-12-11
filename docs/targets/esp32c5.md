@@ -195,8 +195,9 @@ on a real board.**
 - **The LED.** It is wired from 3V3 to GPIO 23: `Pin.Write(23, false)` lights it, `true` puts it out. `Pin.Toggle`
   blinks it either way.
 - **Flashing.** `chipsharp flash Name.dll -t esp32c5-mini` writes `Name.rom.bin` at `0x2000` through the USB-C port.
-  If esptool cannot connect, hold **BOOT**, press and release **RST**, release **BOOT**, and flash again. When no port
-  is found, the message names the DevKitC's two ports: the Mini has only the one.
+  If esptool cannot connect, hold **BOOT**, press and release **RST**, release **BOOT**, and flash again. The messages
+  name the Mini's own buttons and its one USB-C port, and only the chip's USB Serial/JTAG is taken as the board's port
+  (a USB-to-UART bridge is another board's).
 - **The examples.** The ESP32-C5 examples below build for `-t esp32c5-mini` as they are, and run in chipsim as on the
   DevKitC. In `esp32c5-lcd-traffic-light` the heartbeat on GPIO 23 is the Mini's own LED (lit when low). To blink the
   Mini's LED instead of one on GPIO 4, set `Led` to 23 in `esp32c5-blink`. `esp32c5-classes` has lane 2's green on
@@ -235,7 +236,8 @@ What the ESP32-C5 does not do, and what has not been tried on a board. A limit a
 | Wi-Fi 6, Bluetooth LE, Thread and Zigbee | Out of scope: Espressif's radio drivers are closed binaries, and there is no API for them |
 | The CPU's speed | 48 MHz (the crystal, as the ROM leaves it; 80 MHz behind ESP-IDF's bootloader, which leaves the CPU there): the runtime does not change the clock. 160 or 240 MHz need ESP-IDF's `pmu_init` first (the PMU's states, the regulators' voltages from the eFuses), which ChipSharp does not do; the build refuses `"clockHz": 160000000` until that is tried on a board, and any other value but 48000000 |
 | The RGB LED (a WS2812 on GPIO 27) | Through `Ws2812Pin` on the RMT (a bit stream), not yet tried on a real board: it is not a pin to switch, and the examples use an external LED on GPIO 4 |
-| The 8 MB of PSRAM, and flash execute-in-place | Unused: the program and the heap live in the SRAM (369.4 KB usable; the largest image is 353.4 KB without a heap, 129.4 KB with the 224 KB heap) |
+| The 8 MB of PSRAM | Unused: the heap lives in the SRAM |
+| Flash execute-in-place | A program too big for the SRAM (369.4 KB usable; the largest image is 353.4 KB without a heap, 129.4 KB with the 224 KB heap) runs its own code from the flash and keeps its constants there (one 32 MB window from `0x42000020`, read through the cache, within the board's 4 or 8 MB of flash); the runtime stays in the SRAM ([Memory](../language/memory.md)). Espressif's QEMU has no C5: its images are checked by their layout and ESP-IDF's bootloader's rules only |
 | The LP core and deep sleep | Not used |
 | The ADC | Uncalibrated: neither of ESP-IDF's calibrations is done (the SAR's offset code from the eFuses, written through the analog I2C; the line and curve fitting of readings against eFuse values, `adc_cali_curve_fitting.c`), which together give +-15 mV over 0 to 3.3 V (datasheet Table 5-6). Readings are on the TRM's nominal scale (4095 is 4.4 V at 12 dB, `Adc.Reference`), and a chip's reference is 1000 to 1200 mV where the design's is 1100 (ESP-IDF's ADC calibration guide for the C5): `Adc.Volts` can be up to about 9% off, plus an offset at 0 V that no source gives. The temperature sensor's accuracy (`Adc.Temperature`) is the sensor's own, uncalibrated |
 | `Console.ReadLine` | Does not echo what is typed: turn on the terminal's local echo |

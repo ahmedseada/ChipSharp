@@ -32,10 +32,14 @@ namespace ChipSharp.Runtime.Esp8266;
 /// </list>
 /// The ROM loads the image's IRAM and DRAM segments from flash offset 0; the code runs from the flash through the cache,
 /// from flash offset 0x10000 (targets/chip/esp8266.json says how and why). No analog input: the ESP8266's ADC is read only
-/// through Espressif's closed PHY library. Not yet tried on a real board.
+/// through Espressif's closed PHY library. A program that uses ChipSharp.Hardware.Storage also gets
+/// <see cref="StorageFileName"/> (<see cref="Storage"/>). Not yet tried on a real board.
 /// </summary>
-public sealed class Esp8266Runtime : IArchRuntime
+public sealed class Esp8266Runtime : IArchRuntime, IStorageRuntime
 {
+    /// <summary>The C file with the storage area in the SPI flash (Storage), for a program that uses it.</summary>
+    public const string StorageFileName = "esp8266_storage.c";
+
     /// <summary>The assembly file with the chip's first steps, chipsharp_chip_boot.</summary>
     public const string BootFileName = "esp8266_boot.S";
 
@@ -115,6 +119,17 @@ public sealed class Esp8266Runtime : IArchRuntime
                 $"{ClockHertz} (twice the 26 MHz crystal, where the ROM leaves it): the 80 and 160 MHz of Espressif's SDKs come " +
                 "from the PHY library's closed PLL calibration, which ChipSharp does not have.");
         }
+    }
+
+    /// <summary>
+    /// The storage area's file (<see cref="IStorageRuntime"/>), for a program that uses ChipSharp.Hardware.Storage:
+    /// <see cref="StorageFileName"/>, the SPI flash after the program's code to the end of the flash, through the ROM's
+    /// SPIRead, SPIWrite and SPIEraseSector, called from IRAM with the interrupts masked and the flash's cache off.
+    /// </summary>
+    public RuntimeSources Storage(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return new RuntimeSources([Source(StorageFileName)]);
     }
 
     /// <summary>The xtensa-call0 runtime's level-1 interrupt dispatch (the core's 15 interrupts, the target's "vectors").</summary>

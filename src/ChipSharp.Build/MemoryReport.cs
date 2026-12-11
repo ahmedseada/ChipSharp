@@ -17,6 +17,12 @@ public sealed record RegionUse(string Region, ulong Used, ulong Size)
     /// 14-bit words take two bytes of the .ihx each ("program 812 words of 2048 words"); 1, in bytes, elsewhere.
     /// </summary>
     public ulong WordSize { get; init; } = 1;
+
+    /// <summary>
+    /// True for a region of the heap the board may not have (a PSRAM some of its modules carry, <see cref="IOptionalHeapRuntime"/>):
+    /// the heap takes it, up to <see cref="Used"/>, only when it answers at the start.
+    /// </summary>
+    public bool Optional { get; init; }
 }
 
 /// <summary>
@@ -50,6 +56,13 @@ public sealed record MemoryReport(string FileName, ulong FileSize, RegionUse? Co
     /// </summary>
     public IReadOnlyList<RegionUse> MoreHeap { get; init; } = [];
 
+    /// <summary>
+    /// For a program too big for the SRAM of an ESP32 chip, which runs its code from the flash through the cache
+    /// (CodeInFlashRuntime): its code and its constants there, each with its window's size ("link.flash.code",
+    /// "link.flash.constants"); empty for every other program.
+    /// </summary>
+    public IReadOnlyList<RegionUse> Flash { get; init; } = [];
+
     /// <summary>For a program the VM runs (engine "interpreter"): what of it is the VM and what the bytecode; else null.</summary>
     public InterpreterSizes? Interpreter { get; init; }
 
@@ -61,17 +74,28 @@ public sealed record MemoryReport(string FileName, ulong FileSize, RegionUse? Co
     /// 864 KB in all"; "program 89 words of 2048 words (4.3%), RAM 14 bytes of 128 bytes (stack 16 bytes reserved)" for a
     /// Padauk chip; "Square.exe: 5.5 KB" for a PC.
     /// </summary>
-    public string Text => Sizes + MoreHeapText + (Interpreter is null ? "" : $"; {Interpreter.Text}");
+    public string Text => Sizes + MoreHeapText + FlashText + (Interpreter is null ? "" : $"; {Interpreter.Text}");
 
-    /// <summary>The heap's bytes in all its regions.</summary>
-    public ulong HeapInAll => Heap + MoreHeap.Aggregate(0UL, (sum, more) => sum + more.Used);
+    /// <summary>"; code in flash 1.2 MB of 3264 KB, constants in flash 300 KB of 4096 KB" for a program that runs its code from the flash; "" otherwise.</summary>
+    private string FlashText => Flash.Count == 0
+        ? ""
+        : "; " + string.Join(", ", Flash.Select((use, i) => $"{(i == 0 ? "code" : "constants")} in flash {MemorySize.Text(use.Used)} of {MemorySize.Text(use.Size)}"));
 
-    /// <summary>" + 288 KB in sram123 + 64 KB in sram4: 864 KB in all" for a heap in several regions; "" otherwise.</summary>
+    /// <summary>The heap's bytes in all its regions (a region the board may not have, <see cref="RegionUse.Optional"/>, left out).</summary>
+    public ulong HeapInAll => Heap + MoreHeap.Where(more => !more.Optional).Aggregate(0UL, (sum, more) => sum + more.Used);
+
+    /// <summary>
+    /// " + 288 KB in sram123 + 64 KB in sram4: 864 KB in all" for a heap in several regions; a region the board may not have
+    /// after the whole: "...: 309 KB in all, and up to 16384 KB in psram when it answers"; "" otherwise.
+    /// </summary>
     private string MoreHeapText => Heap == 0 || MoreHeap.Count == 0
         ? ""
         : (HeapRegion is null ? $", heap {MemorySize.Text(Heap)} in {MemorySize.RegionName(Data!.Region)}" : "") +
-            string.Concat(MoreHeap.Select(more => $" + {MemorySize.Text(more.Used)} in {MemorySize.RegionName(more.Region)}")) +
-            $": {MemorySize.Text(HeapInAll)} in all";
+            string.Concat(MoreHeap.Where(more => !more.Optional)
+                .Select(more => $" + {MemorySize.Text(more.Used)} in {MemorySize.RegionName(more.Region)}")) +
+            $": {MemorySize.Text(HeapInAll)} in all" +
+            string.Concat(MoreHeap.Where(more => more.Optional)
+                .Select(more => $", and up to {MemorySize.Text(more.Used)} in {MemorySize.RegionName(more.Region)} when it answers"));
 
     private string Sizes => Code is null || Data is null
         ? $"{FileName}: {MemorySize.Text(FileSize)}"
@@ -104,8 +128,14 @@ public sealed record MemoryReport(string FileName, ulong FileSize, RegionUse? Co
     /// it (an .ihx with a .map), from its .elf when the target's "link.code" and "link.data" name memory regions of it (a
     /// chip), else from the size of its file.
     /// </summary>
+    /// <param name="binary">The linked program.</param>
+    /// <param name="target">The target it was linked for.</param>
+    /// <param name="optionalRegion">
+    /// The place in "link.heap" (1 or more) of a region of the heap the board may not have (<see cref="IOptionalHeapRuntime"/>);
+    /// null for none.
+    /// </param>
     /// <exception cref="ChipSharpException">The program cannot be read, or the target's "link.stack" is not a size.</exception>
-    public static MemoryReport Read(LinkedBinary binary, TargetDescription target)
+    public static MemoryReport Read(LinkedBinary binary, TargetDescription target, int? optionalRegion = null)
     {
         ArgumentNullException.ThrowIfNull(binary);
         ArgumentNullException.ThrowIfNull(target);
@@ -161,10 +191,28 @@ public sealed record MemoryReport(string FileName, ulong FileSize, RegionUse? Co
             MoreHeap = [.. HeapRegions(target).Skip(1).Select((more, i) =>
                 elf.Symbols.TryGetValue($"__chipsharp_heap{i + 1}_start", out var start)
                     && elf.Symbols.TryGetValue($"__chipsharp_heap{i + 1}_end", out var end) && end > start
-                    ? new RegionUse(more.Name, end - start, more.Region.Size)
+                    ? new RegionUse(more.Name, end - start, more.Region.Size) { Optional = optionalRegion == i + 1 }
                     : null)
                 .OfType<RegionUse>()],
+            Flash = CodeInFlashRuntime.IsOn(target) ? [.. FlashUse(target, elf.Symbols)] : [],
         };
+    }
+
+    /// <summary>
+    /// The program's code and constants in the flash (a program that runs its code from there): their bytes, from the
+    /// linker script's symbols (__chipsharp_flash_code_start and _end, ..._constants_...), and the windows' sizes.
+    /// </summary>
+    private static IEnumerable<RegionUse> FlashUse(TargetDescription target, IReadOnlyDictionary<string, uint> symbols)
+    {
+        foreach (var (key, what) in new[] { ("link.flash.code", "code"), ("link.flash.constants", "constants") })
+        {
+            var size = Region(target, key) is { } window ? window.Region.Size : 0;
+            var used = symbols.TryGetValue($"__chipsharp_flash_{what}_start", out var start)
+                && symbols.TryGetValue($"__chipsharp_flash_{what}_end", out var end) && end > start
+                    ? end - start
+                    : 0u;
+            yield return new RegionUse(Region(target, key)?.Name ?? what, used, size);
+        }
     }
 
     /// <summary>The memory regions "link.heap" names, in its order (see <see cref="TargetDescription.HeapRegions"/>).</summary>
