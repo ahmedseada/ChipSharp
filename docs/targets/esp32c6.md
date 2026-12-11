@@ -40,8 +40,9 @@ SRAM 2.4 KB of 508.5 KB (0.5%) (stack 16 KB reserved)
 | SPI | Bus 0 (GP-SPI2) on any of the pins, 39,062 Hz to 20 MHz |
 | Analog inputs | 7: ADC1 on GPIO 0-6, 12 bits, read one-shot. The temperature sensor is there too |
 | PWM | 6 outputs (the LEDC) on any of the pins, 1 Hz to 1 MHz |
+| Bit streams | 2 pins at once (the RMT's 2 TX channels) on any of the pins, 25 ns ticks of the crystal: `Bitstream` and `Ws2812Pin` for WS2812 LEDs, the board's own on GPIO 8 among them ([Bit streams](../hardware/bitstream.md#the-esp32-s3-c3-c5-and-c6)). Not yet tried on a real board |
 | Storage | The SPI flash after the program's image (at 0x0, or at 0x10000 behind ESP-IDF's bootloader), from its first free 4 KB sector to the end of the flash: 4 MB less the image. Erased 4 KB, written a byte at a time, through the ROM's flash functions; the code and the interrupts run on meanwhile ([Storage](../hardware/storage.md)) |
-| The board's LED | GPIO 15, probably lit when high (medium confidence: the board's sources show it only by example). There is also a WS2812 RGB LED on GPIO 8, which ChipSharp does not drive |
+| The board's LED | GPIO 15, probably lit when high (medium confidence: the board's sources show it only by example). There is also a WS2812 RGB LED on GPIO 8, which `Ws2812Pin` drives (a bit stream on the RMT) |
 | Wokwi's part | None for the SuperMini. The examples' circuits use `board-esp32-c6-devkitc-1` and have not been tried in Wokwi |
 
 ## Setting up for the ESP32-C6
@@ -159,7 +160,7 @@ are ESP-IDF v6.1.1's `soc/esp32c6` and HAL, the datasheet v1.6, Espressif's SVD 
   registers). `RiscVCpu` has a PLIC trap model (`RiscVCore.Esp32c6`): `mtvec` vectored and 256-byte aligned, `mcause`
   0x80000000 | line, `mie` and `mip`, no CLIC CSRs. The GPIO block has the C3's layout (`EspGpioLayout.Esp32c6`: an
   8-bit OUT_SEL whose simple output is 128). The C6 also gets its own PCR and LEDC offsets, the 77-source matrix, the
-  ROM's function addresses and 512 KB of SRAM.
+  ROM's function addresses and 512 KB of SRAM, and the RMT's TX channels (`EspRmt2`, `EspRmt2Layout.Esp32c6`).
 - **The start.** The CPU starts as the ROM leaves it: `mie` clear, the CPU on the crystal, and the flash-boot watchdogs
   running. So a program that forgets `mie` or the watchdogs fails in chipsim as it would on the chip.
 - **How it was checked.** Its addresses and sources are the SVD's and the chip file's (a test reads both). Its tests
@@ -167,8 +168,8 @@ are ESP-IDF v6.1.1's `soc/esp32c6` and HAL, the datasheet v1.6, Espressif's SVD 
   Every conformance case and the eight examples pass in it, and QEMU agrees where QEMU models the chip.
 
 Espressif's QEMU (`esp32c6` machine) is the second opinion. It runs the chip's real ROM, PLIC_MX and SYSTIMER, the USB
-port's output (`-serial 2`, no input) and UART0. It has no GPIO matrix model the tests can read, and no I2C, SPI, LEDC
-or ADC. Its UART0 has no RX timeout interrupt, and REG_UPDATE and IO_MUX are unimplemented.
+port's output (`-serial 2`, no input) and UART0. It has no GPIO matrix model the tests can read, and no I2C, SPI, LEDC,
+RMT or ADC. Its UART0 has no RX timeout interrupt, and REG_UPDATE and IO_MUX are unimplemented.
 
 ## The ESP32-C6 limits
 
@@ -183,7 +184,7 @@ What the ESP32-C6 does not do, and what has not been tried on a board. A limit a
 | The heap | 331 KB. A program that makes no object gets none |
 | The flash | The program runs from SRAM: up to 508.5 KB with the stack, less the heap when there is one; what it loads stays below `0x4087c610`, or the build fails. Behind ESP-IDF's bootloader, the program must load below `0x4086b910`, or the build fails |
 | Pins | GPIO 12 and 13 (USB) are refused. The package has no 10, 11 or 24-30 |
-| The RGB LED | The WS2812 on GPIO 8 reads a program's pin writes as colors. ChipSharp has no driver for it |
+| The RGB LED | The WS2812 on GPIO 8 takes its colours as a bit stream: `Ws2812Pin` drives it through the RMT, not yet tried on a real board (chipsim's RMT model runs it). `Pin` writes are not colours |
 | Wi-Fi, Bluetooth, 802.15.4 | Not supported |
 | The interpreter, the live loader | Not on the C6: the target has no interpreter engine and no live loader (the interpreter is frozen at the chips it has) |
 | The LP core, deep sleep | Not used |

@@ -46,7 +46,7 @@ public sealed partial class EspressifBitstreamRuntimeTests
             (new Esp32s3Runtime().Startup(Targets.Load("esp32s3-devkitc")).Files, Esp32s3Runtime.ChipHeaderFileName, 4),
             (new Esp32c3Runtime().Startup(Targets.Load("esp32c3-supermini")).Files, Esp32c3Runtime.ChipHeaderFileName, 2),
             (new Esp32c5Runtime().Startup(Targets.Load("esp32c5-devkitc")).Files, Esp32c5Runtime.ChipHeaderFileName, 2),
-            (new Esp32c6Runtime().Startup(Targets.Load("esp32c6-supermini")).Files, Esp32c6Runtime.ChipHeaderFileName, 0),
+            (new Esp32c6Runtime().Startup(Targets.Load("esp32c6-supermini")).Files, Esp32c6Runtime.ChipHeaderFileName, 2),
         })
         {
             var chip = Assert.Single(files, f => f.FileName == header).Content;
@@ -67,6 +67,7 @@ public sealed partial class EspressifBitstreamRuntimeTests
         { "esp32s3", 0x6001_6000UL, "RMT_CH0_TX_CONF0", "RMT_CH3_TX_CONF0", "", "RMT_CH4_RX_CONF0", "RMT_CH0_TX_STATUS" },
         { "esp32c3", 0x6001_6000UL, "RMT_CH0_TX_CONF0", "RMT_CH1_TX_CONF0", "", "RMT_CH2_RX_CONF0", "RMT_CH0_TX_STATUS" },
         { "esp32c5", 0x6000_6000UL, "RMT_TX_CH0CONF0", "RMT_TX_CH1CONF0", "_CH0", "RMT_RX_CH0CONF0", "RMT_TX_CH0STATUS" },
+        { "esp32c6", 0x6000_6000UL, "RMT_CH0_TX_CONF0", "RMT_CH1_TX_CONF0", "", "RMT_CH2_RX_CONF0", "RMT_CH0_TX_STATUS" },
     };
 
     private static EspRmt2Layout Layout(string chip) => chip switch

@@ -19,7 +19,9 @@ namespace ChipSharp.Simulators.Esp32c6;
 /// Serial/JTAG controller, the watchdogs (MWDT0, MWDT1, LP_WDT and the super watchdog), I2C0, GP-SPI2, the LEDC (its CONF
 /// at 0x1F0, its fades' gamma RAM written through GAMMA_WR, which the model keeps), the SAR ADC1 (channel n on GPIOn);
 /// the GPIO block with the C3's register layout (<see cref="EspGpio"/>, <see cref="EspGpioLayout.Esp32c6"/>: the S3's
-/// offsets, an 8-bit OUT_SEL whose simple GPIO output is 128), the LEDC's signals 0-5, the I2C lines (45, 46: open-drain)
+/// offsets, an 8-bit OUT_SEL whose simple GPIO output is 128), the LEDC's signals 0-5, the RMT's TX channels' 71 and 72 (a
+/// level, not measured as PWM: <see cref="EspRmt2"/>, <see cref="EspRmt2Layout.Esp32c6"/>, its clocks PCR_RMT_CONF and
+/// PCR_RMT_SCLK_CONF; what it does not model stops the run), the I2C lines (45, 46: open-drain)
 /// and SPI's clock (63) and MOSI (65) on the pins through the matrix; the interrupt matrix (77 sources; a source's map
 /// register at 4 × the source holds its CPU line, 1-31, or 0; INTR_STATUS_REG_0-2 at 0x134 the sources asserting),
 /// INTPRI's CPU_INTR_FROM_CPU_0-3 (software interrupts, sources 22-25), and PCR's clocks (the C6's offsets; the CPU's from
@@ -53,10 +55,10 @@ public sealed class Esp32c6Chip : SimulatedChip, IRiscVBus, IEspRomChip
     // PCR's registers (the C6's offsets: its SVD)
     private const uint PcrUart0Sclk = 0x004, PcrI2cSclk = 0x024, PcrLedcConf = 0x034, PcrLedcSclk = 0x038,
         PcrTg0WdtClk = 0x044, PcrTg1WdtClk = 0x050, PcrPcntConf = 0x094, PcrSpi2Clkm = 0x0C4, PcrSysclk = 0x110,
-        PcrCpuFreq = 0x118;
+        PcrCpuFreq = 0x118, PcrRmtConf = 0x02C, PcrRmtSclk = 0x030;
 
     // The GPIO matrix's signals (soc/esp32c6 gpio_sig_map.h)
-    private const int LedcSignal0 = 0, Uart0TxSignal = 6, I2cSclSignal = 45, I2cSdaSignal = 46, SpiClockSignal = 63,
+    private const int LedcSignal0 = 0, RmtSignal0 = 71, Uart0TxSignal = 6, I2cSclSignal = 45, I2cSdaSignal = 46, SpiClockSignal = 63,
         SpiMisoSignal = 64, SpiMosiSignal = 65;
 
     private static readonly Dictionary<uint, uint> PcrResets = new()
@@ -65,6 +67,7 @@ public sealed class Esp32c6Chip : SimulatedChip, IRiscVBus, IEspRomChip
         [PcrI2cSclk] = 0x40_0000, [PcrLedcConf] = 0x1, [PcrLedcSclk] = 0x40_0000, [0x03C] = 0x1, [0x040] = 0x40_0000,
         [PcrTg0WdtClk] = 0x40_0000, [0x048] = 0x1, [0x04C] = 0x40_0000, [PcrTg1WdtClk] = 0x40_0000, [0x054] = 0x1,
         [0x058] = 0x40_0000, [PcrPcntConf] = 0x1, [0x0C0] = 0x1, [PcrSpi2Clkm] = 0x40_0000, [PcrSysclk] = 0x2800_0200,
+        [PcrRmtConf] = 0x1, [PcrRmtSclk] = 0x50_1000,
     };
 
     private readonly RiscVCpu _cpu;
@@ -82,6 +85,7 @@ public sealed class Esp32c6Chip : SimulatedChip, IRiscVBus, IEspRomChip
     private readonly Esp32c5Adc _adc;
     private readonly Esp32c5Ledc _ledc;
     private readonly EspPcnt _pcnt;
+    private readonly EspRmt2 _rmt;
     private readonly AnalogInputs _analog = new(AdcPins, 3.3, 4096);
     private readonly Esp32c5Mwdt _mwdt0;
     private readonly Esp32c5Mwdt _mwdt1;
@@ -141,6 +145,13 @@ public sealed class Esp32c6Chip : SimulatedChip, IRiscVBus, IEspRomChip
             ClocksOn = () => (_pcr.GetValueOrDefault(PcrLedcConf) & 1) != 0 && (_pcr.GetValueOrDefault(PcrLedcSclk) & (1u << 22)) != 0,
             SourceHertz = () => ClockSource((_pcr.GetValueOrDefault(PcrLedcSclk) >> 20) & 3),
             Changed = _ => _gpio.SignalChanged(),
+        };
+        _rmt = new EspRmt2(this, EspRmt2Layout.Esp32c6)
+        {
+            Changed = _ => _gpio.SignalChanged(),
+            Unmodeled = Fail,
+            ApbHertz = () => Esp32c6Map.XtalHz,
+            SclkHertz = _ => RmtSclkHertz(_pcr.GetValueOrDefault(PcrRmtSclk)),
         };
         _gpio.Peripheral = PeripheralOnPin;
         _pcnt = new EspPcnt(this, EspPcntLayout.Esp32c6, _gpio.InputPin,
@@ -230,6 +241,25 @@ public sealed class Esp32c6Chip : SimulatedChip, IRiscVBus, IEspRomChip
         _ => 0,
     };
 
+    /// <summary>
+    /// The RMT's clock (rmt_sclk) from PCR_RMT_SCLK_CONF (ESP-IDF's rmt_ll_set_group_clock_src for the C6): SCLK_SEL (bits
+    /// 21-20: 1 PLL_F80M, 2 RC_FAST, 3 XTAL) over SCLK_DIV_NUM (19-12) + 1 + DIV_A (5-0) / DIV_B (11-6), while SCLK_EN (22).
+    /// </summary>
+    private static double RmtSclkHertz(uint conf)
+    {
+        if ((conf & (1u << 22)) == 0)
+        {
+            return 0;
+        }
+
+        var a = conf & 0x3F;
+        var b = (conf >> 6) & 0x3F;
+        return ClockSource((conf >> 20) & 3) / (((conf >> 12) & 0xFF) + 1 + (b == 0 ? 0 : (double)a / b));
+    }
+
+    /// <summary>The RMT's registers are reached while PCR_RMT_CONF's CLK_EN (bit 0) is set and its RST_EN (bit 1) is not.</summary>
+    private bool RmtClocked() => (_pcr.GetValueOrDefault(PcrRmtConf) & 3) == 1;
+
     /// <summary>The timer groups' watchdog clocks (PCR_TGn_WDT_CLK_SEL): 0 XTAL, 1 PLL_F80M, 2 RC_FAST.</summary>
     private static double WatchdogSource(uint select) => select switch
     {
@@ -252,7 +282,7 @@ public sealed class Esp32c6Chip : SimulatedChip, IRiscVBus, IEspRomChip
 
     /// <summary>
     /// What a peripheral does with a pin it has through the GPIO matrix (function 1, the GPIO): an LEDC channel's PWM
-    /// (signals 0-5), UART0's TX (6, idle high), the I2C lines (45, 46: open-drain, let go), SPI's clock (63, at its idle
+    /// (signals 0-5), an RMT TX channel's level (71, 72), UART0's TX (6, idle high), the I2C lines (45, 46: open-drain, let go), SPI's clock (63, at its idle
     /// level) and MOSI (65, low between transfers). Null for any other (and for an IO MUX function of a pin's own).
     /// </summary>
     private EspDrive? PeripheralOnPin(int pin, uint function, uint signal)
@@ -267,6 +297,7 @@ public sealed class Esp32c6Chip : SimulatedChip, IRiscVBus, IEspRomChip
         {
             >= LedcSignal0 and < LedcSignal0 + 6 =>
                 new EspDrive(_ledc.Level((int)signal - LedcSignal0), _ledc.PeriodTicks((int)signal - LedcSignal0)),
+            >= RmtSignal0 and < RmtSignal0 + 2 => new EspDrive(_rmt.Level((int)signal - RmtSignal0)),
             Uart0TxSignal => new EspDrive(true),
             I2cSclSignal or I2cSdaSignal => new EspDrive(true, Released: true),
             SpiClockSignal => new EspDrive(_spi.ClockIdleHigh),
@@ -726,6 +757,8 @@ public sealed class Esp32c6Chip : SimulatedChip, IRiscVBus, IEspRomChip
                 return _ledc.Read(address - Esp32c6Map.Ledc);
             case >= Esp32c6Map.Pcnt and < Esp32c6Map.Pcnt + 0x1000:
                 return (_pcr.GetValueOrDefault(PcrPcntConf) & 1) != 0 ? _pcnt.Read(address - Esp32c6Map.Pcnt) : 0;
+            case >= Esp32c6Map.Rmt and < Esp32c6Map.Rmt + 0x1000:
+                return RmtClocked() ? _rmt.Read(address - Esp32c6Map.Rmt) : 0;
             case >= Esp32c6Map.ApbSaradc and < Esp32c6Map.ApbSaradc + 0x1000:
                 return _adc.Read(address - Esp32c6Map.ApbSaradc);
             case >= Esp32c6Map.Spi2 and < Esp32c6Map.Spi2 + 0x1000:
@@ -775,6 +808,13 @@ public sealed class Esp32c6Chip : SimulatedChip, IRiscVBus, IEspRomChip
                 return;
             case >= Esp32c6Map.I2c0 and < Esp32c6Map.I2c0 + 0x1000:
                 _i2c.Write(address - Esp32c6Map.I2c0, value);
+                return;
+            case >= Esp32c6Map.Rmt and < Esp32c6Map.Rmt + 0x1000:
+                if (RmtClocked())
+                {
+                    _rmt.Write(address - Esp32c6Map.Rmt, value);
+                }
+
                 return;
             case >= Esp32c6Map.Pcnt and < Esp32c6Map.Pcnt + 0x1000:
                 if ((_pcr.GetValueOrDefault(PcrPcntConf) & 1) != 0)
@@ -862,6 +902,14 @@ public sealed class Esp32c6Chip : SimulatedChip, IRiscVBus, IEspRomChip
             case PcrLedcConf or PcrLedcSclk:
                 _pcr[offset] = value;
                 _ledc.ClocksChanged();
+                return;
+            case PcrRmtConf: // CLK_EN (bit 0), RST_EN (bit 1: the RMT held in reset while set)
+                _pcr[offset] = value;
+                if ((value & 2) != 0)
+                {
+                    _rmt.Reset();
+                }
+
                 return;
             case PcrPcntConf: // CLK_EN (bit 0), RST_EN (bit 1: the PCNT held in reset while set)
                 _pcr[offset] = value;
