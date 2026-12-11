@@ -1,0 +1,116 @@
+{
+  // Padauk PFS122: PDK14, 2K words of re-programmable (MTP) program memory, 128 bytes of RAM, 14 I/O pins (PA0,
+  // PA3-PA7, PB0-PB7; pull-highs and pull-lows on every one, PA5 a push-pull output too), the 16-bit timer T16, the 8-bit
+  // timers TM2 and TM3 (with PWM), a 12-bit R-type ADC, a comparator; no UART or multiplier (PFS122 datasheet V0.05,
+  // 2026-11-30, 1.2 and 2). The PFS172's replacement (free-pdk's chip list, https://free-pdk.github.io/chips/, where it
+  // is "beta"), with the PFS172's register map and pins: what differs is the ADC (12 bits: ADCRH, ADCRL) and MISC's bit 6.
+  // Programmed with the Easy PDK programmer (easypdkprog), which also trims the internal oscillator (IHRC) when it writes
+  // the program.
+  // free-pdk has no header of the PFS122, and the datasheet leaves out what the PFS172's free-pdk header gives: the
+  // factory's trims and the fuse, and the registers IHRCR (its address), ILRCR, BGTR, MISC2, MISCLVR and ROP. Each of those
+  // here is ASSUMED to be the PFS172's (targets/chip/pfs172.json), as easypdkprog's development branch takes the PFS122
+  // for a PFS172 (its PFS172 entry, chip id 0xCA6, names the PFS122 too); each says so below. Not checked on a real chip.
+  // The Padauk chips' runtime (src/ChipSharp.Runtime.Padauk on src/ChipSharp.Runtime.Pdk14), from this file's "ioRegisters",
+  // "interruptSources" and "padauk": pins by number, port * 8 + bit, so PA0-PA7 are 0-7 and PB0-PB7 are 8-15; T16
+  // counting microseconds (IHRC / 16) for the delays and the clock; TM2 for the timer event; TM3 (and TM2 while the timer
+  // event is off) for PWM; no console
+  "name": "pfs122",
+  "inherits": "pdk14",
+  "runtime": "padauk",
+  // what the Padauk runtime's start-up does on this chip (src/ChipSharp.Runtime.Padauk/padauk_startup.c)
+  "padauk": {
+    // the factory's IHRC trim, a "ret k" at this word, which the start-up calls and writes into IHRCR before the clock:
+    // ASSUMED from the PFS172 (free-pdk's pfs172.h, FACTORY_IHRCR_ADDR; easypdkprog leaves 0x7E0-0x7EF of both alone)
+    "factoryIhrcTrim": "0x7ed",
+    // what the start-up writes into ROP, the code options (datasheet 8: Interrupt Src0 and Src1, TMx_Source, TMx_Bit,
+    // GPC_PWM, the PFS172's; the register's address and bits ASSUMED from the PFS172): 0 is the PFS154's behaviour, PA0's
+    // and PB0's interrupts, TM2's and TM3's IHRC at 16 MHz, 6-bit PWM, PWM not gated by the comparator. Its value at
+    // reset is documented nowhere, so it is written
+    "rop": "0x00"
+  },
+  "memory": {
+    // as SDCC's .ihx addresses it: two bytes for each 14-bit word (word n in bytes 2n and 2n + 1, low byte first, the
+    // top 2 bits 0); the memory report counts words ("wordSize"). The chip has 2K words, but the last 32 (0x7E0-0x7FF)
+    // are the system's (datasheet 5.1, Table 1), so a program has words 0x000-0x7DF: 2016 words, 4032 bytes of addresses
+    "program": { "origin": "0x0", "size": "4032", "wordSize": 2 },
+    "ram":     { "origin": "0x0", "size": "128" }
+  },
+  // program memory words past the program's that the runtime and easypdkprog know (word addresses), each ASSUMED from the
+  // PFS172 (free-pdk's pfs172.h): the factory's trim values, which a program reads by calling them (each is a "ret k"),
+  // and the fuse, which easypdkprog writes
+  "programReserved": {
+    "0x7ed": "factory IHRC trim (IHRCR), assumed from the PFS172",
+    "0x7ee": "factory bandgap trim (BGTR), assumed from the PFS172",
+    "0x7ff": "fuse: security, PB4 and PB7 drive, boot-up time (assumed from the PFS172)"
+  },
+  // the reset vector at word 0 and the one interrupt vector at word 0x10 (datasheet 5.1, Table 1); what asked for an
+  // interrupt is a bit of INTRQ, enabled by the same bit of INTEN
+  "vectors": 2,
+  "vectorAddresses": { "reset": "0x000", "interrupt": "0x010" },
+  // datasheet 6.4 and 6.5; bits 0 and 1 with the code options' interrupt sources at 0, as the start-up leaves them
+  "interruptSources": {
+    "pa0": 0,                     // PA0's edge (INTEGS bits 0-1: both, rising or falling); PB5's by the code option
+    "pb0": 1,                     // PB0's edge (INTEGS bits 2-3); PA4's by the code option
+    "t16": 2,                     // T16 reached the bit T16M selects (INTEGS bit 4: rising or falling)
+    "adc": 3,                     // the ADC's conversion done
+    "comparator": 4,              // the comparator's output changed (GPCC, GPCS)
+    "tm2": 6,                     // TM2 reached TM2B
+    "tm3": 7                      // TM3 reached TM3B
+  },
+  // the I/O registers (the I/O space, mov.io / set0 / set1 / t0sn): the datasheet's section 6 headings; ihrcr, misc2,
+  // misclvr, ilrcr, bgtr and rop, which the datasheet leaves out, ASSUMED from the PFS172 (free-pdk's pfs172.h)
+  "ioRegisters": {
+    "flag": "0x00", "sp": "0x02", "clkmd": "0x03", "inten": "0x04", "intrq": "0x05", "t16m": "0x06",
+    "eoscr": "0x0a", "ihrcr": "0x0b", "integs": "0x0c", "padier": "0x0d", "pbdier": "0x0e",
+    "pa": "0x10", "pac": "0x11", "paph": "0x12", "papl": "0x13", "pb": "0x15", "pbc": "0x16", "pbph": "0x17", "pbpl": "0x18",
+    "adcc": "0x20", "adcm": "0x21", "adcrh": "0x22", "adcrl": "0x23", "misc": "0x26", "misc2": "0x27", "misclvr": "0x28",
+    "gpcc": "0x2b", "gpcs": "0x2c", "tm2c": "0x30", "tm2ct": "0x31", "tm2s": "0x32", "tm2b": "0x33",
+    "tm3c": "0x34", "tm3ct": "0x35", "tm3s": "0x36", "tm3b": "0x37", "ilrcr": "0x3b", "bgtr": "0x3c", "rop": "0x3d"
+  },
+  // the ports: data (in and out), control (1: output), pull-high and pull-low (1: on) and digital input enable (1: on, 0
+  // for an analog pin) registers, and the port's pins that exist. PA5 is also the reset pin (PRSTB); on this chip it is a
+  // push-pull ("two-state") output like the others (datasheet 2)
+  "ports": {
+    "A": { "data": "0x10", "control": "0x11", "pullHigh": "0x12", "pullLow": "0x13", "digitalInput": "0x0d", "pins": [0, 3, 4, 5, 6, 7] },
+    "B": { "data": "0x15", "control": "0x16", "pullHigh": "0x17", "pullLow": "0x18", "digitalInput": "0x0e", "pins": [0, 1, 2, 3, 4, 5, 6, 7] }
+  },
+  "pinNames": ["PA0", "", "", "PA3", "PA4", "PA5", "PA6", "PA7", "PB0", "PB1", "PB2", "PB3", "PB4", "PB5", "PB6", "PB7"],
+  "clocks": {
+    "ihrcHz": 16000000,           // the internal high-speed oscillator, trimmed by easypdkprog for the system clock
+    "ilrcHz": 56000,              // the internal low-speed oscillator, about 56 kHz at 5 V (datasheet 4.1, as the PFS172's; not trimmed)
+    // CLKMD's system clocks: IHRC / 2, 4, 8, 16, 32 or 64; ILRC / 1, 4 or 16; or an external crystal (EOSCR)
+    "ihrcDividers": [2, 4, 8, 16, 32, 64]
+  },
+  "interrupts": {
+    // the events an [Interrupt] method can handle. The chip has one vector for all its interrupts: the runtime's handler
+    // (pdk14_interrupt.s) finds which asked and calls the method's entry, chipsharp_isr_irq<n> by the numbers here, the
+    // request bits of INTRQ that bring each event
+    "pin": { "irq": 0 },          // PA0's edges (INTRQ bit 0) and PB0's (bit 1): the two pins with an interrupt
+    "timer": { "irq": 6 }         // TM2 (INTRQ bit 6), at the times Every and After give
+  },
+  "capabilities": {
+    "heap": false,                // 128 bytes of RAM: static fields and stack variables, no objects
+    // the chip has pull-lows on every pin (PAPL, PBPL: datasheet 6.14, 6.18), but the runtime does not drive them yet:
+    // chipsharp check refuses Pull.Down
+    "pullDown": false,
+    "console": false,             // no UART, and no software one: the failure messages go nowhere
+    "uart": 0,
+    "adc": 0,                     // the chip's 12-bit ADC is not in the runtime yet ("adcRefused")
+    "pwm": 2,                     // PWM outputs at once: one on TM3 (PB5, PB6 or PB7), one on TM2 (PA3, PB2 or PB4)
+    "timers": 3,                  // T16 (16-bit), TM2 and TM3 (8-bit, with PWM)
+    "comparator": true,
+    "clock": true,                // a clock for DateTime.Now and Stopwatch: T16's microseconds, 2^48 of them
+    "wifi": false,                 // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
+    // no Pin.PulseIn, which chipsharp check refuses: the runtime is PDK14 assembly at the board's 2 MHz (half a
+    // microsecond an instruction), where a loop of the pin, T16 and a 32-bit count would take microseconds a turn
+    "pulseIn": false
+  },
+  // why chipsharp check refuses Adc ("adc": 0 above), which its message quotes
+  "adcRefused": "the PFS122's 12-bit ADC (ADCC, ADCM, ADCRH, ADCRL) is not in ChipSharp's Padauk runtime yet",
+  "pinFunctions": {
+    // the pins each can use: chipsharp check holds the pins a program gives as constants to these, and the runtime
+    // every pin. TM2's output pins are PWM outputs only while the timer event is off (it runs on TM2)
+    "pwm": [3, 10, 12, 13, 14, 15],
+    "pinEvent": [0, 8]            // Pin.Watch, WatchRising and WatchFalling: PA0 and PB0
+  }
+}

@@ -15,10 +15,11 @@ using Xunit.Abstractions;
 namespace ChipSharp.Tests.Padauk;
 
 /// <summary>
-/// The Padauk runtime on the PFS172's register map (pfs172-bare): port B's registers one address up from the PFS154's
-/// (PB 0x15, PBC 0x16, PBPH 0x17), TM2 at 0x30-0x33, TM3 at 0x34-0x37, the code options (ROP, 0x3D) written 0, and
-/// port A's pins all push-pull (PA5 too). C# programs built for the board and run in chipsim's model of the chip, which
-/// has the registers at the chip's addresses only: a PFS154 address left anywhere would write another register, or none.
+/// The Padauk runtime on the PFS172's register map (pfs172-bare; and pfs122-bare, whose chip has the same map): port
+/// B's registers one address up from the PFS154's (PB 0x15, PBC 0x16, PBPH 0x17), TM2 at 0x30-0x33, TM3 at 0x34-0x37,
+/// the code options (ROP, 0x3D) written 0, and port A's pins all push-pull (PA5 too). C# programs built for the board
+/// and run in chipsim's model of the chip, which has the registers at the chip's addresses only: a PFS154 address left
+/// anywhere would write another register, or none.
 /// The blink, the start-up's words and the files the runtime writes from the chip's target file are the theories of
 /// <see cref="PadaukRuntimeTests"/> over every Padauk board.
 /// </summary>
@@ -35,6 +36,7 @@ public sealed partial class Pfs172RuntimeTests(ITestOutputHelper output) : IDisp
 
     [SdccTheory]
     [InlineData("pfs172-bare")]
+    [InlineData("pfs122-bare")]
     public void Port_Bs_pins_are_written_at_its_own_addresses_and_PA5_drives_high_as_a_push_pull_output(string board)
     {
         var program = Link("""
@@ -65,6 +67,7 @@ public sealed partial class Pfs172RuntimeTests(ITestOutputHelper output) : IDisp
 
     [SdccTheory]
     [InlineData("pfs172-bare")]
+    [InlineData("pfs122-bare")]
     public void Buttons_on_PA0_and_PB0_held_high_by_their_pull_ups_toggle_LEDs_through_the_pin_event(string board)
     {
         var program = Link("""
@@ -119,6 +122,7 @@ public sealed partial class Pfs172RuntimeTests(ITestOutputHelper output) : IDisp
 
     [SdccTheory]
     [InlineData("pfs172-bare")]
+    [InlineData("pfs122-bare")]
     public void PWM_on_PB5_and_PA3_and_the_timer_event_run_on_TM3_and_TM2_at_the_chips_addresses(string board)
     {
         var program = Link("""
