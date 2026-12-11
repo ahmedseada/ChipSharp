@@ -72,5 +72,13 @@
     // the board's one LED is an addressable RGB LED (a WS2812-like chain of one, "driven by GPIO27"), not a pin an output
     // turns on: a program sends it colors (24 bits, timed pulses). GPIO 27 is a strapping pin too (datasheet Table 3-1)
     "RGB_LED": 27
+  },
+  // What to mind on a pin a program may use (chipsharp check warns where a program gives it to ChipSharp.Hardware as a
+  // constant): GPIO27 is a strapping pin (datasheet Table 3-1: the boot mode, with GPIO26 and GPIO28, and the ROM's
+  // messages on UART0) and the RGB LED's data pin. The text completes "GPIO 27 is ..."; "except" names the use the board
+  // means the pin for, which gets no warning: a bit stream (Bitstream, Ws2812Pin), the LED's colours. The chip's other
+  // strapping pins (GPIO 2, 3, 7, 25, 26, 28) are in the comments of "pinFunctions" above, not warned of yet
+  "pinWarnings": {
+    "27": { "text": "the RGB LED's data pin (an addressable LED, which takes what a program drives as colors) and a strapping pin: the chip reads it at reset for the boot mode and the ROM's messages on UART0, so what is wired to it should leave it at its pull's level then", "except": ["bitstream"] }
   }
 }

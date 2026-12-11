@@ -146,7 +146,7 @@ public sealed class PinWarningCheckTests : IDisposable
     public static TheoryData<string, string> WarnedBoards => new()
     {
         { "esp32-devkitc", "esp32-" }, { "esp32-cam", "esp32cam-" }, { "esp32c3-supermini", "esp32c3-" },
-        { "esp32c6-supermini", "esp32c6-" },
+        { "esp32c6-supermini", "esp32c6-" }, { "esp32c5-devkitc", "esp32c5-" },
     };
 
     [Theory]
@@ -165,6 +165,59 @@ public sealed class PinWarningCheckTests : IDisposable
             Assert.True(analysis.IsSupported, $"{example}: {string.Join("\n", analysis.Problems)}");
             Assert.True(analysis.Warnings.Count == 0, $"{example}: {string.Join("\n", analysis.WarningGroups)}");
         }
+    }
+
+    /// <summary>
+    /// A board's own addressable LED is meant for a bit stream (Bitstream, Ws2812Pin): its pin gets no warning as one, the
+    /// strapping pins among them (the C6 SuperMini's GPIO 8, the C5 DevKitC-1's GPIO 27) too.
+    /// </summary>
+    [Theory]
+    [InlineData("esp32c6-supermini", 8)]
+    [InlineData("esp32c5-devkitc", 27)]
+    [InlineData("esp32s3-devkitc", 38)]
+    [InlineData("esp32s3-devkitc", 48)]
+    [InlineData("esp32s3-n16r8", 48)]
+    [InlineData("rp2350-zero", 16)]
+    public void A_boards_addressable_LED_driven_as_a_bit_stream_is_not_warned_of(string board, int led)
+    {
+        var analysis = PinUseCheckTests.Check(Shipped.Load(board), $$"""
+            System.Span<byte> grb = stackalloc byte[3];
+            Bitstream.Open({{led}}, 300, 625, 1250, 300_000);
+            Bitstream.Write({{led}}, grb);
+            """);
+
+        Assert.True(analysis.IsSupported, string.Join('\n', analysis.Problems));
+        Assert.Empty(analysis.Warnings);
+    }
+
+    /// <summary>
+    /// The C5 DevKitC-1's GPIO 27, the RGB LED's data and a strapping pin, is warned of for any use but a bit stream: a
+    /// plain output there sends the LED its levels as colours, and holds the strapping pin at reset's level no more.
+    /// </summary>
+    [Fact]
+    public void The_C5_DevKitCs_RGB_LED_pin_driven_as_a_plain_pin_is_warned_of()
+    {
+        var analysis = PinUseCheckTests.Check(Shipped.Load("esp32c5-devkitc"), "Pin.Output(27);");
+
+        Assert.True(analysis.IsSupported, string.Join('\n', analysis.Problems));
+        var warning = Assert.Single(analysis.WarningGroups);
+        Assert.Equal("GPIO 27", warning.Api);
+        Assert.Contains("GPIO 27 is the RGB LED's data pin (an addressable LED, which takes what a program drives as colors) " +
+            "and a strapping pin", warning.Line, StringComparison.Ordinal);
+    }
+
+    /// <summary>The shipped examples of the boards' own addressable LEDs check on their boards without a warning.</summary>
+    [Theory]
+    [InlineData("esp32s3n16r8-rgb-led", "esp32s3-n16r8")]
+    [InlineData("pico-ws2812", "pico")]
+    [InlineData("rp2350zero-rgb-led", "rp2350-zero")]
+    public void The_RGB_LED_examples_check_on_their_boards_without_a_warning(string example, string board)
+    {
+        var dll = Live.LiveExamples.Compile(example, Path.Combine(_scratch, example));
+        var analysis = WholeProgramPass.Check(ChipSharp.Frontend.Il.IlAssembly.Load(dll), Shipped.Load(board));
+
+        Assert.True(analysis.IsSupported, $"{example}: {string.Join('\n', analysis.Problems)}");
+        Assert.True(analysis.Warnings.Count == 0, $"{example}: {string.Join('\n', analysis.WarningGroups)}");
     }
 
     [Fact]
