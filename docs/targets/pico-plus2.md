@@ -48,23 +48,27 @@ nothing more to flash, Node.js for the simulator. To flash:
 ## The Pico Plus 2's pins
 
 `Pin`, `Pwm`, `I2c`, `Spi` and `Uart` take GPIO numbers, as on the RP2350-Zero. The runtime has GPIO 0-29, the
-RP2350A's. `chipsharp check -t pico-plus2` refuses a constant pin past 29 and names it by its use on the board:
+RP2350A's. `chipsharp check -t pico-plus2` refuses a constant pin past 29 and says what it is on the board (the
+board file's `"pinUses"`):
 
 ```
-pin 47 (PSRAM CS) cannot be a pin a program uses on the target 'pico-plus2'. A pin a program uses can be pins 0 to 29.
+GPIO 47 cannot be a pin a program uses on the target 'pico-plus2'. GPIO 47 is the PSRAM's chip select (the QMI's CS1, function 9): the runtime's, for the heap. A pin a program uses can be GPIO 0 to 29.
 ```
+
+It warns of a use of GPIO 23 and 29 (on no pin of the board) and of driving GPIO 24, the VBUS sense, which a program
+reads (the board file's `"pinWarnings"`).
 
 | GPIO | On the board | What a program has |
 |---|---|---|
 | 0-22 | The headers' GP0-GP22; GP4 and GP5 also on the Qw/ST connector | Pins, PWM, the serial ports, I2C and SPI, as on the RP2350-Zero |
-| 23, 29 | On no pin of the board | Allowed, but nothing is there |
-| 24 | VBUS sense (high when USB powers the board) | A pin to read |
+| 23, 29 | On no pin of the board | Allowed, but nothing is there: `chipsharp check` warns |
+| 24 | VBUS sense (high when USB powers the board) | A pin to read; driving it, `chipsharp check` warns |
 | 25 | The green LED, lit when high (`LED`) | A pin, PWM |
 | 26-28 | The headers' GP26-GP28, also wired through 1 kOhm to GPIO 40-42 (the B's ADC0-2) | Pins, PWM, I2C, SPI; not analog inputs |
-| 32-36 | The SP/CE connector (SPI0 on 32-35, its backlight on 36) | Refused: the runtime's pins end at 29 |
+| 32-36 | The SP/CE connector (SPI0 on 32-35, its backlight on 36; or a modem's TX, RX, NETLIGHT, RESET and PWRKEY) | Refused: the runtime's pins end at 29 |
 | 43 | VSYS sense (ADC3 on the B) | Refused |
 | 45 | The user switch (the BOOT button) | Refused |
-| 47 | The PSRAM's chip select (the QMI's CS1, function 9): the runtime's, for the heap | Refused (`PSRAM CS`) |
+| 47 | The PSRAM's chip select (the QMI's CS1, function 9): the runtime's, for the heap | Refused, saying so |
 
 - **Analog inputs**: none yet. On the RP2350B the ADC's inputs are GPIO 40-47 and its temperature sensor is input 8
   (the datasheet's Table 1172). The runtime reads inputs 0-3 for GPIO 26-29 and input 4 for the temperature, the A's.

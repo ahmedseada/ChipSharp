@@ -133,16 +133,22 @@ public sealed class Rp2350PsramTests(ITestOutputHelper output) : IDisposable
             Assert.True(pins.Count > 0 && pins.Max() <= 29, function);
         }
 
-        var names = board.Settings["pinNames"]!.AsArray().Select(name => (string)name!).ToList();
-        Assert.Equal(48, names.Count);
-        Assert.Equal(("PSRAM CS", "user switch", "LED"), (names[47], names[45], names[25]));
+        // the board labels its pins by number: no "pinNames"; what it wires to them is in "pinUses", the refusals' reasons
+        Assert.Null(board.Settings["pinNames"]);
+        var uses = board.Settings["pinUses"]!.AsObject();
+        Assert.StartsWith("the PSRAM's chip select", (string)uses["47"]!, StringComparison.Ordinal);
+        Assert.StartsWith("the user switch", (string)uses["45"]!, StringComparison.Ordinal);
+        Assert.StartsWith("the green user LED", (string)uses["25"]!, StringComparison.Ordinal);
         Assert.Equal(("25", "150000000", "Pico Plus 2"), (board.Pins["LED"], board.Setting("clockHz"), board.Setting("boardName")));
         Assert.Equal(("uf2", "0xe48bff59", "uf2-copy", "uart0"),
             (board.Image, board.Setting("uf2FamilyId"), board.Flasher, board.Setting("consolePort")));
         Assert.True(board.IsComplete);
     }
 
-    /// <summary>chipsharp check refuses the PSRAM's chip select and the B's other pins, and Adc, naming them as the board does.</summary>
+    /// <summary>
+    /// chipsharp check refuses the PSRAM's chip select and the B's other pins, and Adc, saying what each pin is on the board
+    /// (its file's "pinUses").
+    /// </summary>
     [Fact]
     public void Check_refuses_GPIO47_the_Bs_pins_past_29_and_the_analog_inputs()
     {
@@ -162,13 +168,40 @@ public sealed class Rp2350PsramTests(ITestOutputHelper output) : IDisposable
             """), Targets.Load(Board));
 
         var problems = analysis.Problems.Select(problem => problem.Line).ToList();
-        Assert.Contains(problems, line => line.Contains("pin 47 (PSRAM CS) cannot be a pin a program uses on the target " +
-            "'pico-plus2'. A pin a program uses can be pins 0 to 29.", StringComparison.Ordinal));
-        Assert.Contains(problems, line => line.Contains("pin 45 (user switch) cannot be", StringComparison.Ordinal));
+        Assert.Contains(problems, line => line.Contains("GPIO 47 cannot be a pin a program uses on the target 'pico-plus2'. " +
+            "GPIO 47 is the PSRAM's chip select (the QMI's CS1, function 9): the runtime's, for the heap. A pin a program uses " +
+            "can be GPIO 0 to 29.", StringComparison.Ordinal));
+        Assert.Contains(problems, line => line.Contains("GPIO 45 cannot be a pin a program uses on the target 'pico-plus2'. " +
+            "GPIO 45 is the user switch, the BOOT button", StringComparison.Ordinal));
         Assert.Contains(problems, line => line.Contains("Adc", StringComparison.Ordinal));
-        Assert.DoesNotContain(problems, line => line.Contains("pin 25", StringComparison.Ordinal));
+        Assert.DoesNotContain(problems, line => line.Contains("GPIO 25", StringComparison.Ordinal));
         Assert.Equal(3, problems.Count);
         output.WriteLine(string.Join("\n", problems));
+    }
+
+    /// <summary>
+    /// The pins the board leaves programs but wires nothing to, or something to read (its file's "pinWarnings"): GPIO 23
+    /// and 29 reach no pin of the board, GPIO 24 is the VBUS sense, which a program reads and need not be warned of.
+    /// </summary>
+    [Fact]
+    public void Check_warns_of_GPIO_23_and_29_and_of_driving_the_VBUS_sense_but_not_of_reading_it()
+    {
+        var reading = ChipSharp.Tests.Analysis.PinUseCheckTests.Check(Targets.Load(Board), """
+            Pin.Input(24);
+            var powered = Pin.Read(24);
+            Pin.Output(25);
+            """);
+        var other = ChipSharp.Tests.Analysis.PinUseCheckTests.Check(Targets.Load(Board), """
+            Pin.Output(24);
+            Pin.Output(23);
+            Pwm.Output(29, 1000);
+            """);
+
+        Assert.True(reading.IsSupported && other.IsSupported, string.Join("\n", reading.Problems.Concat(other.Problems)));
+        Assert.Empty(reading.Warnings);
+        Assert.Equal(["GPIO 23", "GPIO 24", "GPIO 29"], other.WarningGroups.Select(group => group.Api).Order(StringComparer.Ordinal));
+        Assert.Contains(other.WarningGroups, group => group.Line.EndsWith("GPIO 24 is the VBUS sense: it reads high while the " +
+            "USB-C port has power, and an output on it drives against the divider from the port's 5 V.", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -65,8 +65,30 @@
       29],
     "adc": []
   },
-  // the names chipsharp check's messages give the pins past 29, by GPIO number (the schematic's and the header's)
-  "pinNames": ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
-    "VBUS sense", "LED", "", "", "", "", "", "", "SP/CE MISO", "SP/CE CS", "SP/CE SCK", "SP/CE MOSI", "SP/CE BL", "", "",
-    "", "GP26 ADC", "GP27 ADC", "GP28 ADC", "VSYS sense", "", "user switch", "", "PSRAM CS"]
+  // What the board wires to its pins, which chipsharp check's refusals give as their reason ("GPIO 47 is the PSRAM's chip
+  // select ..."; src/ChipSharp.Frontend/Analysis/PinNames.cs), by GPIO number, from the schematic and the header (above).
+  // No "pinNames": the board labels its pins by their numbers (GP0-GP28 on the headers), so the messages say "GPIO n"
+  "pinUses": {
+    "24": "the VBUS sense: it reads high while the USB-C port has power (the header's PICO_VBUS_PIN)",
+    "25": "the green user LED, lit when high",
+    "32": "the SP/CE connector's MISO, or a modem's TX there (SPI0; the header's SPCE_TX_MISO_PIN)",
+    "33": "the SP/CE connector's CS, or a modem's RX there (SPI0; the header's SPCE_RX_CS_PIN)",
+    "34": "the SP/CE connector's SCK, or a modem's NETLIGHT there (SPI0; the header's SPCE_NETLIGHT_SCK_PIN)",
+    "35": "the SP/CE connector's MOSI, or a modem's RESET there (SPI0; the header's SPCE_RESET_MOSI_PIN)",
+    "36": "the SP/CE connector's backlight, or a modem's PWRKEY there (the header's SPCE_PWRKEY_BL_PIN)",
+    "40": "wired to GP26 through 1 kOhm, for the RP2350B's ADC0",
+    "41": "wired to GP27 through 1 kOhm, for the RP2350B's ADC1",
+    "42": "wired to GP28 through 1 kOhm, for the RP2350B's ADC2",
+    "43": "the VSYS sense (the RP2350B's ADC3; the header's PICO_VSYS_PIN)",
+    "45": "the user switch, the BOOT button (the header's PIMORONI_PICO_PLUS2_USER_SW_PIN)",
+    "47": "the PSRAM's chip select (the QMI's CS1, function 9): the runtime's, for the heap"
+  },
+  // What to mind on the pins a program may use (PinNames.Warning): GPIO 23 and 29, on the Pico the SMPS's mode and the
+  // VSYS sense, reach no pin of this board (the schematic's sheet 1); GPIO 24 is the VBUS sense, through a divider from
+  // the USB-C port's 5 V (sheet 2), which a program reads, not drives
+  "pinWarnings": {
+    "23": "on no pin of the board: nothing is wired to it (on the Pico it is the SMPS's mode, here not)",
+    "24": { "text": "the VBUS sense: it reads high while the USB-C port has power, and an output on it drives against the divider from the port's 5 V", "except": ["input"] },
+    "29": "on no pin of the board: nothing is wired to it (on the Pico it is the VSYS sense, here GPIO 43)"
+  }
 }
