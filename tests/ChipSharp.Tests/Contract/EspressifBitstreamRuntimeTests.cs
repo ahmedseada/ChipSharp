@@ -45,7 +45,7 @@ public sealed partial class EspressifBitstreamRuntimeTests
         {
             (new Esp32s3Runtime().Startup(Targets.Load("esp32s3-devkitc")).Files, Esp32s3Runtime.ChipHeaderFileName, 4),
             (new Esp32c3Runtime().Startup(Targets.Load("esp32c3-supermini")).Files, Esp32c3Runtime.ChipHeaderFileName, 2),
-            (new Esp32c5Runtime().Startup(Targets.Load("esp32c5-devkitc")).Files, Esp32c5Runtime.ChipHeaderFileName, 0),
+            (new Esp32c5Runtime().Startup(Targets.Load("esp32c5-devkitc")).Files, Esp32c5Runtime.ChipHeaderFileName, 2),
             (new Esp32c6Runtime().Startup(Targets.Load("esp32c6-supermini")).Files, Esp32c6Runtime.ChipHeaderFileName, 0),
         })
         {
@@ -66,6 +66,7 @@ public sealed partial class EspressifBitstreamRuntimeTests
     {
         { "esp32s3", 0x6001_6000UL, "RMT_CH0_TX_CONF0", "RMT_CH3_TX_CONF0", "", "RMT_CH4_RX_CONF0", "RMT_CH0_TX_STATUS" },
         { "esp32c3", 0x6001_6000UL, "RMT_CH0_TX_CONF0", "RMT_CH1_TX_CONF0", "", "RMT_CH2_RX_CONF0", "RMT_CH0_TX_STATUS" },
+        { "esp32c5", 0x6000_6000UL, "RMT_TX_CH0CONF0", "RMT_TX_CH1CONF0", "_CH0", "RMT_RX_CH0CONF0", "RMT_TX_CH0STATUS" },
     };
 
     private static EspRmt2Layout Layout(string chip) => chip switch
@@ -164,9 +165,11 @@ public sealed partial class EspressifBitstreamRuntimeTests
     /// The ticks of a time at the crystal's <paramref name="megahertz"/>, as espressif_bitstream.h's Open works them out: a
     /// 0's high, a 1's high and the bit each rounded on its own (ns * MHz + 500 * divider) / (1000 * divider), at the
     /// smallest divider whose longest part (a 0's low or a 1's high) fits 15 bits; null when a part is no longer than the
-    /// RMT's shortest entry (11 cycles of the crystal) or the two highs are the same.
+    /// RMT's shortest entry (<paramref name="shortest"/> cycles of the crystal: 11, the C5's 12) or the two highs are the
+    /// same.
     /// </summary>
-    internal static (int Divider, int ZeroHigh, int OneHigh, int Bit)? Ticks(int zeroHigh, int oneHigh, int period, int megahertz)
+    internal static (int Divider, int ZeroHigh, int OneHigh, int Bit)? Ticks(int zeroHigh, int oneHigh, int period, int megahertz,
+        int shortest = 11)
     {
         int Of(int ns, int divider) => (ns * megahertz + 500 * divider) / (1000 * divider);
         var divider = 1;
@@ -176,7 +179,7 @@ public sealed partial class EspressifBitstreamRuntimeTests
         }
 
         var (high0, high1, bit) = (Of(zeroHigh, divider), Of(oneHigh, divider), Of(period, divider));
-        return high1 <= high0 || bit <= high1 || Math.Min(high0, bit - high1) * divider <= 11
+        return high1 <= high0 || bit <= high1 || Math.Min(high0, bit - high1) * divider <= shortest
             ? null : (divider, high0, high1, bit);
     }
 
@@ -188,7 +191,8 @@ public sealed partial class EspressifBitstreamRuntimeTests
     public void Each_chip_makes_the_timings_times_within_10_ns_every_one_inside_the_tables(int megahertz, Ws2812Timing timing,
         int high0, int high1, int bit, double zeroHigh, double zeroLow, double oneHigh, double oneLow)
     {
-        var ticks = Ticks(Ws2812Pin.ZeroHigh(timing), Ws2812Pin.OneHigh(timing), Ws2812Pin.Period(timing), megahertz);
+        var ticks = Ticks(Ws2812Pin.ZeroHigh(timing), Ws2812Pin.OneHigh(timing), Ws2812Pin.Period(timing), megahertz,
+            megahertz == 48 ? 12 : 11);
         Assert.Equal((1, high0, high1, bit), ticks);
 
         double Ns(int count) => Math.Round(count * 1000.0 / megahertz, 1);
@@ -209,7 +213,7 @@ public sealed partial class EspressifBitstreamRuntimeTests
     {
         // a 1 ms bit whose 0 is low 900 us: 36000 ticks at 40 MHz, past an entry's 32767, so a divider of 2 (50 ns a tick)
         Assert.Equal((2, 2000, 10000, 20000), Ticks(100_000, 500_000, 1_000_000, 40));
-        Assert.Equal((2, 2400, 12000, 24000), Ticks(100_000, 500_000, 1_000_000, 48));
+        Assert.Equal((2, 2400, 12000, 24000), Ticks(100_000, 500_000, 1_000_000, 48, 12));
         Assert.Equal((1, 10000, 20000, 40000), Ticks(250_000, 500_000, 1_000_000, 40));      // its parts 30000 ticks at most
 
         // 275 ns is 11 cycles of the 40 MHz crystal, the RMT's shortest entry: 300 ns (12) is made, 275 is not
@@ -217,7 +221,9 @@ public sealed partial class EspressifBitstreamRuntimeTests
         Assert.Null(Ticks(275, 625, 1250, 40));
         Assert.Null(Ticks(300, 625, 900, 40));                // a 1's low of 275 ns
         Assert.Null(Ticks(300, 310, 1250, 40));               // both highs 12 ticks
-        Assert.NotNull(Ticks(240, 625, 1250, 48));            // 12 ticks of 48 MHz, 250 ns
+        // the C5's 12 cycles of its 48 MHz crystal, 250 ns: 270 ns (13 ticks) is made, 250 (12) is not
+        Assert.NotNull(Ticks(270, 625, 1250, 48, 12));
+        Assert.Null(Ticks(250, 625, 1250, 48, 12));
     }
 
     [GeneratedRegex(@"^#define (?<name>BITSTREAM_[A-Z_]+(\([a-z]+\))?) (?<value>.+?)\r?$", RegexOptions.Multiline)]

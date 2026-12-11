@@ -36,6 +36,8 @@ namespace ChipSharp.Runtime.Esp32c5;
 /// <see cref="EspressifRuntime.SpiFileName"/>, <see cref="EspressifRuntime.PwmFileName"/>): the I2C controller, GP-SPI2 and
 /// the LEDC as ChipSharp.Hardware's I2c, Spi and Pwm, the pins through the GPIO matrix, with this chip's data in
 /// <see cref="ChipHeaderFileName"/> (the crystal, PCR's clocks, the signals, the gamma RAM of the LEDC's fades).</item>
+/// <item>The shared layer's bit streams on the RMT's 2 TX channels (<see cref="EspressifRuntime.BitstreamFileName"/>),
+/// which <see cref="EspressifRuntime.PwmFileName"/> compiles in its object.</item>
 /// <item><see cref="AdcFileName"/>: the SAR ADC1 (one-shot) and the temperature sensor, as ChipSharp.Hardware's Adc.</item>
 /// </list>
 /// The program runs from SRAM, where the ROM loads it: the image at flash offset 0x2000, every segment in SRAM, its entry
@@ -128,6 +130,7 @@ public sealed class Esp32c5Runtime : IArchRuntime, ILiveLoaderRuntime, IStorageR
             Source(BootFileName), Source(AppDescFileName), Source(SourceFileName), Source(UartFileName), Source(ConsoleFileName),
             EspressifRuntime.Source(EspressifRuntime.I2cFileName), EspressifRuntime.Source(EspressifRuntime.SpiFileName),
             Source(AdcFileName), EspressifRuntime.Source(EspressifRuntime.PwmFileName),
+            EspressifRuntime.Source(EspressifRuntime.BitstreamFileName),
             .. riscv32.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
         ]);
     }

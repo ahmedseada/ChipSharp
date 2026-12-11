@@ -1,3 +1,5 @@
+using ChipSharp.Simulators.Esp32;
+
 namespace ChipSharp.Simulators.Esp32c5;
 
 /// <summary>
@@ -60,6 +62,31 @@ internal sealed class Esp32c5Gpio
     /// function is GPIO (1): the pin is then driven by the channel (and its edges measured as PWM).
     /// </summary>
     public Esp32c5Ledc? Ledc { get; set; }
+
+    /// <summary>
+    /// The RMT's TX channels, whose channel n's output (signal <see cref="RmtSignal0"/> + n, 64 and 65: gpio_sig_map.h
+    /// RMT_SIG_OUT0_IDX) a pin carries when its OUT_SEL selects it and its IO MUX function is GPIO: the pin is then driven
+    /// at the channel's level (not measured as PWM), inverted by OUT_INV_SEL.
+    /// </summary>
+    public EspRmt2? Rmt { get; set; }
+
+    /// <summary>The GPIO matrix's output signal of the RMT's TX channel 0.</summary>
+    public const int RmtSignal0 = 64;
+
+    /// <summary>An RMT TX channel's output changed: the pins that carry it follow.</summary>
+    public void RmtChanged()
+    {
+        Apply();
+        SetLevelStatus();
+        Changed?.Invoke();
+    }
+
+    /// <summary>Whether the pin carries an RMT TX channel's output, and which.</summary>
+    private bool CarriesRmt(int n, out int channel)
+    {
+        channel = (int)(_outSel[n] & 0x1FF) - RmtSignal0;
+        return Rmt is not null && ((_ioMux[n] >> 12) & 7) == 1 && channel is 0 or 1;
+    }
 
     /// <summary>Whether the input signal <paramref name="signal"/> reads a pin through the matrix (its IN_SEL's SIG_IN_SEL bit).</summary>
     public bool InputRouted(int signal) => (_other.GetValueOrDefault((uint)(0x2D4 + 4 * signal), 0x60u) & 0x100u) != 0;
@@ -273,6 +300,14 @@ internal sealed class Esp32c5Gpio
                 if (((_out >> n) & 1) != ((_outSel[n] >> 9) & 1))
                 {
                     output |= mask;
+                }
+
+                if (CarriesRmt(n, out var rmtChannel))
+                {
+                    // driven by the RMT (its outputs are always enabled: OEN_SEL 0), at its level, OUT_INV_SEL inverting it
+                    direction |= mask;
+                    output = Rmt!.Level(rmtChannel) != (((_outSel[n] >> 9) & 1) != 0)
+                        ? (byte)(output | mask) : (byte)(output & ~mask);
                 }
 
                 if ((_pin[n] & 4) == 0)

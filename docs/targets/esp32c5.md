@@ -157,6 +157,10 @@ chipsim esp32c5 chipsharp-output\esp32c5-devkitc\Esp32c5Blink.bin --ms 1600  # o
     12 dB), so 4095 is 4.4 V and the pins' 3.3 V reads about 3071; `Adc.Volts` uses it.
   - **PWM**: the LEDC's 6 channels on up to 4 frequencies (1 Hz to 1 MHz, the finest duty resolution that fits), on any
     pin the board leaves; `Pwm.Duty`, `Pwm.PulseMicroseconds`, `Pwm.Stop` gives the pin back as an input.
+  - **Bit streams** (`Bitstream`, `Ws2812Pin`): the RMT's 2 TX channels, 2 pins at once, on any pin the board leaves,
+    the RGB LED's GPIO 27 among them; 20.8 ns ticks of the 48 MHz crystal, each part longer than 250 ns
+    ([Bit streams](../hardware/bitstream.md#the-esp32-s3-c3-c5-and-c6)). Not yet tried on a real board: chipsim's RMT
+    model runs it.
   `chipsim esp32c5` models them with the shared devices: `--i2c 0:0x27=lcd1602`, `--spi 0=74hc595@GPIO23`,
   `--adc GPIO5=1.65V@10ms`, and a PWM output is measured on its pin (`GPIO4 PWM 1000.00 Hz, duty 25.00% ...`); the
   conformance suite's I2C, SPI, ADC and PWM cases run on `esp32c5-devkitc` (SDA GPIO4, SCL GPIO5; SCK GPIO0, MOSI GPIO1,
@@ -230,7 +234,7 @@ What the ESP32-C5 does not do, and what has not been tried on a board. A limit a
 |---|---|
 | Wi-Fi 6, Bluetooth LE, Thread and Zigbee | Out of scope: Espressif's radio drivers are closed binaries, and there is no API for them |
 | The CPU's speed | 48 MHz (the crystal, as the ROM leaves it; 80 MHz behind ESP-IDF's bootloader, which leaves the CPU there): the runtime does not change the clock. 160 or 240 MHz need ESP-IDF's `pmu_init` first (the PMU's states, the regulators' voltages from the eFuses), which ChipSharp does not do; the build refuses `"clockHz": 160000000` until that is tried on a board, and any other value but 48000000 |
-| The RGB LED (a WS2812 on GPIO 27) | No API yet: it is not a pin to switch, and the examples use an external LED on GPIO 4 |
+| The RGB LED (a WS2812 on GPIO 27) | Through `Ws2812Pin` on the RMT (a bit stream), not yet tried on a real board: it is not a pin to switch, and the examples use an external LED on GPIO 4 |
 | The 8 MB of PSRAM, and flash execute-in-place | Unused: the program and the heap live in the SRAM (369.4 KB usable; the largest image is 353.4 KB without a heap, 129.4 KB with the 224 KB heap) |
 | The LP core and deep sleep | Not used |
 | The ADC | Uncalibrated: neither of ESP-IDF's calibrations is done (the SAR's offset code from the eFuses, written through the analog I2C; the line and curve fitting of readings against eFuse values, `adc_cali_curve_fitting.c`), which together give +-15 mV over 0 to 3.3 V (datasheet Table 5-6). Readings are on the TRM's nominal scale (4095 is 4.4 V at 12 dB, `Adc.Reference`), and a chip's reference is 1000 to 1200 mV where the design's is 1100 (ESP-IDF's ADC calibration guide for the C5): `Adc.Volts` can be up to about 9% off, plus an offset at 0 V that no source gives. The temperature sensor's accuracy (`Adc.Temperature`) is the sensor's own, uncalibrated |

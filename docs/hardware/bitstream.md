@@ -165,16 +165,18 @@ Espressif's QEMU has no RMT.
 |---|---|---|---|
 | ESP32-S3 | `esp32s3-devkitc`, `esp32s3-n16r8` | 4 (channels 0-3) | 25 ns (the 40 MHz crystal) |
 | ESP32-C3 | `esp32c3-supermini` | 2 (channels 0-1) | 25 ns (the 40 MHz crystal) |
+| ESP32-C5 | `esp32c5-devkitc`, `esp32c5-mini` | 2 (channels 0-1) | 20.8 ns (the 48 MHz crystal) |
 
 **How the RMT makes it** (`espressif_bitstream.h`, shared by the four chips; each chip's numbers are in its chip
 header):
 
 - Each bit is one word of the RMT's RAM: a high for its ticks, then a low for the rest of the bit.
 - The channels count the crystal, not APB, so the times do not change with the CPU's clock.
-- A time is the nearest whole number of ticks. A WS2812's 300, 625 and 1250 ns are exact at 40 MHz.
+- A time is the nearest whole number of ticks. A WS2812's 300, 625 and 1250 ns are exact at 40 MHz. At the C5's 48 MHz
+  they are 292, 625 and 1250 ns (14, 30 and 60 ticks).
 - A part longer than an entry holds (15 bits, 819 us at 40 MHz) takes a larger divider: 50 ns ticks for the 1 ms bits.
 - Each part must be longer than 11 cycles of the crystal (275 ns at 40 MHz): the TRM's shortest entry, 5 APB cycles
-  and 6 of the RMT's clock.
+  and 6 of the RMT's clock. On the C5 it is 12 cycles (250 ns): behind ESP-IDF's bootloader its APB is 40 MHz.
 - Each TX channel has its own block of 48 words. The RX channels' blocks are left alone.
 - A frame longer than 48 bits is sent from the block in a loop, refilled as it goes: the block filled first, then half
   of it again each time the RMT says it has sent 24 words (its TX threshold event), as ESP-IDF's driver does.
@@ -209,7 +211,8 @@ is 6.7 KB of code on the N16R8 board.
   the ticks of each timing at each crystal, inside the datasheets' tables (`EspressifBitstreamRuntimeTests`).
 - In chipsim (`--pin GPIO48=ws2812`): one chain on each TX channel at once, a strip of 30 LEDs (720 bits, refilled 29
   times), an SK6812RGBW chain, the earlier WS2812B's timing, `Bitstream` itself, every bit within the tables; the
-  example `esp32s3n16r8-rgb-led`; and each message (`Esp32s3Ws2812Tests`, `Esp32c3Ws2812Tests`).
+  example `esp32s3n16r8-rgb-led`; the C5 DevKitC-1's own LED on GPIO 27; and each message (`Esp32s3Ws2812Tests`,
+  `Esp32c3Ws2812Tests`, `Esp32c5Ws2812Tests`).
 - chipsim's RMT model is strict: a channel takes its settings only at `CONF_UPDATE`, and what it does not model (the
   carrier, loop mode, FIFO access, the RX channels, the RMT's interrupt) stops the run, saying so.
 - Espressif's QEMU (9.2.2) has no RMT: on the S3 its registers are an unimplemented device, and its C3 machine has

@@ -53,7 +53,10 @@
     // the analog inputs the board leaves a program: ADC1's channels, GPIO1-GPIO6 (GPIO2 and GPIO3 are strapping pins; see above),
     // and the PWM outputs: the same pins as plain pins, since the LEDC and the buses reach any pin through the GPIO matrix
     "adc": [1, 2, 3, 4, 5, 6],
-    "pwm": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 23, 24, 25, 26, 27, 28]
+    "pwm": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 23, 24, 25, 26, 27, 28],
+    // the bit streams' pins (Bitstream, Ws2812Pin): the plain pins, the RGB LED's GPIO27 among them, as an RMT TX channel
+    // reaches any pin through the GPIO matrix
+    "bitstream": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 23, 24, 25, 26, 27, 28]
   },
   // the buses on the pins the board leaves a program (bus 0 each, as the chip's table says)
   "i2c": {

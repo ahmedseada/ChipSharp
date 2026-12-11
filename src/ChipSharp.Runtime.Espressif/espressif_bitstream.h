@@ -40,8 +40,8 @@
 // WS2812's times are whole ticks at 40 MHz (300, 625 and 1250 ns: 12, 25 and 50), the nearest at 48 (14, 30, 60: 292,
 // 625 and 1250 ns). The RMT cannot send an entry shorter than 5 APB cycles and 6 of its own clock (C3 TRM 33.3.2,
 // equation 33.1: "5 x Tapb_clk + 6 x Trmt_sclk < period x Tclk_div"; the S3's pre-release TRM says 3 and 5 there), 11
-// cycles of the crystal at the slowest APB a runtime runs (the crystal's): each part must be longer, 275 ns at 40 MHz,
-// 229 ns at 48.
+// cycles of the crystal at the slowest APB a runtime runs (the crystal's): each part must be longer, 275 ns at 40 MHz.
+// A chip whose APB can be slower than its crystal says how many (ESP_RMT_SHORTEST_CYCLES: the C5's 12, 250 ns).
 //
 // The RAM: each TX channel has its own block (CONF0's MEM_SIZE 1, as after reset), so every TX channel can send at once;
 // the RX channels' blocks (the S3's 4 to 7, the others' 2 and 3) are left alone, no channel taking them with a larger
@@ -91,7 +91,10 @@
 #define BITSTREAM_HALF_WORDS 24u                // TX_LIM: half a block, refilled at each TX_THR_EVENT
 #define BITSTREAM_DURATION_MAX 32767u           // an entry's duration, 15 bits
 #define BITSTREAM_DIVIDER_MAX 256u              // DIV_CNT: 1 to 255, and 0 for 256 (C3 TRM 33.3.3)
-#define BITSTREAM_SHORTEST_CYCLES 11u           // an entry must be longer: 5 APB and 6 RMT clock cycles (above)
+#ifndef ESP_RMT_SHORTEST_CYCLES
+#define ESP_RMT_SHORTEST_CYCLES 11u             // an entry must be longer: 5 APB and 6 RMT clock cycles (above)
+#endif
+#define BITSTREAM_SHORTEST_CYCLES ESP_RMT_SHORTEST_CYCLES
 #define BITSTREAM_PERIOD_MAX 1000000            // the longest bit taken, 1 ms
 
 // CHn_TX_CONF0's fields, the same on the four chips (their SVDs): TX_START (0), MEM_RD_RST (1), APB_MEM_RST (2),
