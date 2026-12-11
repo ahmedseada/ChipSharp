@@ -18,7 +18,12 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [ATmega32U4](targets/atmega32u4.md) (`promicro`): the Pro Micro, its USB console and 1200-baud reset, pins, the simulator's USB model, limits
 - [ATtiny85](targets/attiny85.md) (`attiny85`, `digispark`): the chip on its own through an Uno as ISP and the Digispark through micronucleus, the fuses and burning micronucleus, the console sent bit by bit, pins, the simulator's model, limits
 - [PFS154 and STM8S103 (through C and SDCC)](targets/pfs154-stm8s103.md): what the two chips share: the C code generator, SDCC, floats, limits, flashing
-- [PFS154](targets/pfs154.md) (`pfs154-bare`): the runtime and the examples
+- [PFS154](targets/pfs154.md) (`pfs154-bare`): the runtime every Padauk chip shares, and the Padauk examples (`examples/padauk-*`, one set for all six chips); not yet tried on a real board
+- [PFS172](targets/pfs172.md) (`pfs172-bare`): the PFS154's runtime as data, its own register map and pinouts, wiring it to the programmer; discontinued by Padauk; not yet tried on a real board
+- [PFS122](targets/pfs122.md) (`pfs122-bare`): the PFS172's replacement, what is assumed from the PFS172, flashing it as `PFS172`; not yet tried on a real board
+- [PMS154C](targets/pms154c.md) (`pms154c-bare`): the PFS154's one-time programmable twin, packages and pins, flashing it once; not yet tried on a real board
+- [PMS171B](targets/pms171b.md) (`pms171b-bare`): one-time programmable, 1.5K words and 96 bytes, its moved registers, PB0 open drain; not yet tried on a real board
+- [PMS152](targets/pms152.md) (`pms152-bare`): one-time programmable, 1.25K words and 80 bytes, no TM3; not yet tried on a real board
 - [STM8S103](targets/stm8s103.md) (`stm8s103-board`): the board and the examples
 - [ESP32-C5](targets/esp32c5.md) (`esp32c5-devkitc`, `esp32c5-mini`): the chip, its examples and limits
 - [ESP32-C6](targets/esp32c6.md) (`esp32c6-supermini`): the chip, its examples and limits; not yet tried on a real board

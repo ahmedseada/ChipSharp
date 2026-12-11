@@ -65,15 +65,15 @@ The same as on the PFS154, with the same runtime (`padauk`) and the same numbers
 
 ## Build, simulate and flash
 
-The board is `pms154c-bare`: the chip on its own, at 2 MHz (the IHRC / 8), an LED on PA4. Today's examples are the
-PFS154's; they build for the PMS154C as they are.
+The board is `pms154c-bare`: the chip on its own, at 2 MHz (the IHRC / 8), an LED on PA4. The Padauk examples
+(`examples/padauk-*`) build for the PMS154C as they are.
 
 ```powershell
-cd examples\pfs154-blink
+cd examples\padauk-blink
 dotnet build -c Release
-chipsharp build bin\Release\net10.0\Pfs154Blink.dll -t pms154c-bare      # chipsharp-output\pms154c-bare\Pfs154Blink.hex
-chipsim pms154c chipsharp-output\pms154c-bare\Pfs154Blink.hex --ms 1600  # PA4 changes every 500 ms
-chipsharp flash bin\Release\net10.0\Pfs154Blink.dll -t pms154c-bare      # BURNS A CHIP: it cannot be written again
+chipsharp build bin\Release\net10.0\PadaukBlink.dll -t pms154c-bare      # chipsharp-output\pms154c-bare\PadaukBlink.hex
+chipsim pms154c chipsharp-output\pms154c-bare\PadaukBlink.hex --ms 1600  # PA4 changes every 500 ms
+chipsharp flash bin\Release\net10.0\PadaukBlink.dll -t pms154c-bare      # BURNS A CHIP: it cannot be written again
 ```
 
 ```
@@ -88,15 +88,16 @@ program 264 words of 2024 words (13.0%), RAM 9 bytes of 128 bytes (stack 48 byte
 
 ## Examples on the PMS154C
 
-Measured with `chipsharp build ... -t pms154c-bare --no-cache` (December 2026). Each is 2 words smaller than on the
-PFS154 (no trim call); the RAM is the same.
+The Padauk examples (`examples/padauk-*`), one set of C# for every Padauk chip. Measured with `chipsharp build ...
+-t pms154c-bare --no-cache` (December 2026). Each is 2 words smaller than on the PFS154 (no trim call); the RAM is the
+same.
 
 | Example | Words (of 2024) | RAM (of 128 bytes, 48 kept for the stack) | Needs |
 |---|---|---|---|
-| `pfs154-blink` | 264 | 9 bytes | PA4: every package |
-| `pfs154-button` | 423 | 12 bytes | PA0 and PA4: S08 or larger |
-| `pfs154-timer-blink` | 600 | 23 bytes | PA4: every package |
-| `pfs154-pwm-fade` | 870 | 53 bytes | PB5 (TM3): S14 or S16 |
-| `pfs154-traffic-light` | 1420 | 72 bytes | PA0, PA3, PA4, PA6, PA7, PB1-PB7: S16 or D16 |
+| `padauk-blink` | 264 | 9 bytes | PA4: every package |
+| `padauk-button` | 423 | 12 bytes | PA0 and PA4: S08 or larger |
+| `padauk-timer-blink` | 600 | 23 bytes | PA4: every package |
+| `padauk-pwm-fade` | 866 | 47 bytes | PA3 (TM2's PWM): every package |
+| `padauk-traffic-light` | 1420 | 72 bytes | PA0, PA3, PA4, PA6, PA7, PB1-PB7: S16 or D16 |
 
 All five run in chipsim; none has been tried on a real PMS154C.

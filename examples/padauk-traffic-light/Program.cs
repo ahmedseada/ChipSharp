@@ -1,7 +1,10 @@
-// A traffic light on a Padauk PFS154 (2K words of program memory, 128 bytes of RAM, no heap, no console): red, yellow
+// A traffic light on a Padauk chip (2K words of program memory, 128 bytes of RAM, no heap, no console): red, yellow
 // and green lights, a 7-segment display that counts the turn down, a pedestrian button and a heartbeat LED.
 //
-// It is the Uno's traffic light (examples/uno-traffic-light) with what the PFS154 has: the same steps and times, the
+// It runs on the Padauk chips with 128 bytes of RAM, in their 16-pin packages: the PFS154, PFS172, PFS122 and PMS154C.
+// The PMS171B (96 bytes) and the PMS152 (80 bytes, 1254 words) have too little room for it (README.md has the numbers).
+//
+// It is the Uno's traffic light (examples/uno-traffic-light) with what the chip has: the same steps and times, the
 // same button and heartbeat, in heap-free C# (an enum for the lights, static classes for the parts). The chip has no
 // serial port and no I2C bus, so nothing is printed and there is no LCD; with nothing to tell two lanes apart on one
 // set of lights, they go round for one road. And 128 bytes of RAM hold the program's variables and its stack (about
@@ -19,12 +22,14 @@
 // pin's own pull-high holds it high until pressed, so it needs no resistor). Every LED and segment with its resistor.
 // It uses ChipSharp.Hardware alone, so the same C# builds for "pico" or "uno" with other pin numbers.
 //
-// Build it with ChipSharp for the target "pfs154-bare", then write it into the chip with the Easy PDK programmer:
+// Build it with ChipSharp for the chip's board ("pfs154-bare", "pfs172-bare", "pfs122-bare" or "pms154c-bare"), then
+// write it into the chip with the Easy PDK programmer:
 //   dotnet build -c Release
-//   chipsharp build bin\Release\net10.0\Pfs154TrafficLight.dll -t pfs154-bare
-//   chipsharp flash bin\Release\net10.0\Pfs154TrafficLight.dll -t pfs154-bare
-// Simulate (the button pressed at 2.5 s, during the first green; PA0 high from the start, as its pull-up holds it):
-//   chipsim pfs154 chipsharp-output\pfs154-bare\Pfs154TrafficLight.hex --ms 16000
+//   chipsharp build bin\Release\net10.0\PadaukTrafficLight.dll -t pfs154-bare
+//   chipsharp flash bin\Release\net10.0\PadaukTrafficLight.dll -t pfs154-bare
+// Simulate (the button pressed at 2.5 s, during the first green; PA0 high from the start, as its pull-up holds it;
+// chipsim's name for the chip: pfs154, pfs172, pfs122, pms154c):
+//   chipsim pfs154 chipsharp-output\pfs154-bare\PadaukTrafficLight.hex --ms 16000
 //     --input PA0=low@2500ms --input PA0=high@2700ms
 
 using ChipSharp.Hardware;
@@ -99,7 +104,7 @@ static class Heartbeat
     public static void Start()
     {
         Pin.Output(Led);
-        Timing.EveryMilliseconds(500);   // Tick runs every 500 ms from now on (TM2, on the PFS154)
+        Timing.EveryMilliseconds(500);   // Tick runs every 500 ms from now on (TM2, on the Padauk chips)
     }
 
     [Interrupt(Event.Timer)]
@@ -109,7 +114,7 @@ static class Heartbeat
 // The pedestrian button on PA0, to GND. Its interrupt only sets a flag: a handler must not wait.
 static class Button
 {
-    const int PinNumber = 0;             // PA0: the PFS154's pin event is on PA0 and PB0
+    const int PinNumber = 0;             // PA0: the Padauk chips' pin event is on PA0 and PB0
 
     // set by the interrupt, read and cleared by the main loop, so it must be volatile
     static volatile bool pressed;

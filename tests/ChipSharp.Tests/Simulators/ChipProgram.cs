@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using ChipSharp.Abstractions;
+using ChipSharp.Runtime.Padauk;
 using ChipSharp.Simulators;
 using ChipSharp.Tests.Sdcc;
 using ChipSharp.Toolchain.Sdcc;
@@ -21,26 +22,27 @@ public sealed class SdccTheoryAttribute : TheoryAttribute
 }
 
 /// <summary>
-/// A C program for a simulator test, built for a board (pfs154-bare, stm8s103-board) with the toolchain "sdcc", as a
-/// program of ChipSharp's is: its .ihx, the symbols of its map, and runs of it on the chip's simulator, in process.
-/// What SDCC compiles is kept in a build cache of the tests' own, under the temp folder.
+/// A C program for a simulator test, built for a board (a Padauk chip's: pfs154-bare, pms152-bare, ...; stm8s103-board)
+/// with the toolchain "sdcc", as a program of ChipSharp's is: its .ihx, the symbols of its map, and runs of it on the
+/// chip's simulator, in process. What SDCC compiles is kept in a build cache of the tests' own, under the temp folder.
 /// </summary>
 internal sealed class ChipProgram
 {
     private static readonly string Cache = Path.Combine(Path.GetTempPath(), "chipsharp-tests", "sdcc-cache");
 
-    private ChipProgram(string board, string hex, IReadOnlyDictionary<string, ulong> symbols)
+    private ChipProgram(string board, string chip, string hex, IReadOnlyDictionary<string, ulong> symbols)
     {
         Board = board;
+        Chip = chip;
         Hex = hex;
         Symbols = symbols;
     }
 
-    /// <summary>The board: "pfs154-bare" or "stm8s103-board".</summary>
+    /// <summary>The board: a Padauk chip's ("pfs154-bare", "pms152-bare", ...) or "stm8s103-board".</summary>
     public string Board { get; }
 
-    /// <summary>The chip, as chipsim names it.</summary>
-    public string Chip => Board.StartsWith("pfs154", StringComparison.Ordinal) ? "pfs154" : "stm8s103";
+    /// <summary>The chip, as chipsim names it: a Padauk board's chip (pfs154, pms152, ...), or stm8s103.</summary>
+    public string Chip { get; }
 
     /// <summary>The Intel HEX file.</summary>
     public string Hex { get; }
@@ -66,7 +68,10 @@ internal sealed class ChipProgram
         var target = SdccPrograms.Shipped.Load(board);
         var binary = new SdccToolchain(new SdccToolchainOptions { OutputFolder = folder, ProgramName = "program", CacheFolder = Cache })
             .Build(new GeneratedCode([new GeneratedFile("main.c", source), ReportFile, .. more]), target);
-        return new ChipProgram(board, binary.Path, SdccPrograms.MapSymbols(Path.ChangeExtension(binary.Path, ".map")));
+        var chip = target.InheritanceChain.Contains(PadaukRuntime.Architecture, StringComparer.Ordinal)
+            ? PadaukRuntime.ChipName(target)
+            : "stm8s103";
+        return new ChipProgram(board, chip, binary.Path, SdccPrograms.MapSymbols(Path.ChangeExtension(binary.Path, ".map")));
     }
 
     /// <summary>The address of <paramref name="symbol"/> (e.g. "_out"); the test fails when the program has none.</summary>

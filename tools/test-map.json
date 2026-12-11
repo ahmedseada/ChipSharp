@@ -277,7 +277,7 @@
     { "paths": ["examples/nano-*/**"], "tests": ["NanoExampleTests"] },
     { "paths": ["examples/promicro-*/**"], "tests": ["ProMicroExampleTests"] },
     { "paths": ["examples/attiny85-*/**", "examples/digispark-*/**"], "tests": ["Attiny85ExampleTests"] },
-    { "paths": ["examples/pfs154-*/**"], "tests": ["Pfs154ExampleTests"] },
+    { "paths": ["examples/padauk-*/**"], "tests": ["PadaukExampleTests"] },
     { "paths": ["examples/stm8-*/**"], "tests": ["Stm8ExampleTests"] },
     { "paths": ["examples/esp32c5-*/**"], "tests": ["Esp32c5ExampleTests"] },
     { "paths": ["examples/esp32c6-*/**"], "tests": ["Esp32c6ExampleTests"] },

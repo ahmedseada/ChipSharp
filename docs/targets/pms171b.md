@@ -73,15 +73,15 @@ SOP16-to-DIP16 adapter: its pins 5-12 are the socket's.
 
 ## Build, simulate and flash
 
-The board is `pms171b-bare`: the chip on its own, at 2 MHz (the IHRC / 8), an LED on PA4. Today's examples are the
-PFS154's; three of them build for the PMS171B as they are.
+The board is `pms171b-bare`: the chip on its own, at 2 MHz (the IHRC / 8), an LED on PA4. Four of the Padauk examples
+(`examples/padauk-*`) build for the PMS171B; the traffic light does not fit.
 
 ```powershell
-cd examples\pfs154-blink
+cd examples\padauk-blink
 dotnet build -c Release
-chipsharp build bin\Release\net10.0\Pfs154Blink.dll -t pms171b-bare      # chipsharp-output\pms171b-bare\Pfs154Blink.hex
-chipsim pms171b chipsharp-output\pms171b-bare\Pfs154Blink.hex --ms 1600  # PA4 changes every 500 ms
-chipsharp flash bin\Release\net10.0\Pfs154Blink.dll -t pms171b-bare      # BURNS A CHIP: it cannot be written again
+chipsharp build bin\Release\net10.0\PadaukBlink.dll -t pms171b-bare      # chipsharp-output\pms171b-bare\PadaukBlink.hex
+chipsim pms171b chipsharp-output\pms171b-bare\PadaukBlink.hex --ms 1600  # PA4 changes every 500 ms
+chipsharp flash bin\Release\net10.0\PadaukBlink.dll -t pms171b-bare      # BURNS A CHIP: it cannot be written again
 ```
 
 ```
@@ -98,15 +98,17 @@ program 266 words of 1512 words (17.6%), RAM 9 bytes of 96 bytes (stack 48 bytes
 
 ## Examples on the PMS171B
 
-Measured with `chipsharp build ... -t pms171b-bare --no-cache` (December 2026). Each takes as many words as on the
-PFS154: two less for the trim's call, two more for the code options' write.
+The Padauk examples (`examples/padauk-*`), one set of C# for every Padauk chip. Measured with `chipsharp build ...
+-t pms171b-bare --no-cache` (December 2026). Each takes as many words as on the PFS154: two less for the trim's call,
+two more for the code options' write.
 
 | Example | Words (of 1512) | RAM (of 96 bytes, 48 kept for the stack) | Needs |
 |---|---|---|---|
-| `pfs154-blink` | 266 | 9 bytes | PA4: every package |
-| `pfs154-button` | 425 | 12 bytes | PA0 and PA4: S08 or larger |
-| `pfs154-timer-blink` | 602 | 23 bytes | PA4: every package |
-| `pfs154-pwm-fade` | does not fit | 53 bytes + 48 = 101, 5 bytes too many | PB5 (TM3) |
-| `pfs154-traffic-light` | does not fit | 72 bytes + 48 = 120, 24 bytes too many | PA0, PA3, PA4, PA6, PA7, PB1-PB7 |
+| `padauk-blink` | 266 | 9 bytes | PA4: every package |
+| `padauk-button` | 425 | 12 bytes | PA0 and PA4: S08 or larger |
+| `padauk-timer-blink` | 602 | 23 bytes | PA4: every package |
+| `padauk-pwm-fade` | 868 | 47 bytes | PA3 (TM2's PWM): every package |
+| `padauk-traffic-light` | 1422 | does not fit: 72 bytes + 48 = 120, 24 bytes too many | PA0, PA3, PA4, PA6, PA7, PB1-PB7 |
 
-The three that fit run in chipsim; none has been tried on a real PMS171B.
+The fade fits with 1 byte to spare: it keeps one variable for both of its loops, which saves 6 bytes of RAM. The four
+that fit run in chipsim; none has been tried on a real PMS171B. None of them uses PB0, the open-drain pin.

@@ -1,0 +1,53 @@
+# padauk-timer-blink
+
+Blinks an LED on a Padauk chip from the timer event: `Timing.EveryMilliseconds(500)` starts it, and the chip runs
+the `[Interrupt(Event.Timer)]` method every 500 ms while `Main` does nothing at all. The same C# runs on each of
+ChipSharp's six Padauk chips; on each, the timer event is TM2's interrupt, timed by the clock T16 keeps. The Pico's and
+the Uno's timer blink with another pin number.
+
+## Wiring
+
+| Pin | To |
+|---|---|
+| PA4 (pin 4) | an LED with its resistor, to GND |
+| VDD, GND | 5 V and GND |
+
+Every package of the six chips has PA4: `padauk-blink`'s README has where it is on each.
+
+## Build, flash, simulate
+
+In this folder, after `dotnet build -c Release` of the repository, for the PFS154 (for another chip, its board from
+the table below):
+
+```
+dotnet build -c Release
+chipsharp build bin\Release\net10.0\PadaukTimerBlink.dll -t pfs154-bare
+chipsharp flash bin\Release\net10.0\PadaukTimerBlink.dll -t pfs154-bare
+```
+
+`flash` writes it with the Easy PDK programmer (`easypdkprog`), as `padauk-blink`'s README says (a one-time
+programmable chip, a PMS one, is written once, for good).
+
+Without a chip (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`; its name for each chip is the
+board's without `-bare`):
+
+```
+chipsim pfs154 chipsharp-output\pfs154-bare\PadaukTimerBlink.hex --ms 2000
+```
+
+PA4 changes 500 ms after start-up, and every 500 ms after that.
+
+## On each chip
+
+Measured with `chipsharp build ... --no-cache` (December 2026). RAM is the program's variables (the timer event and the
+clock it runs on take most of them): each board keeps 48 bytes more for the stack. Each runs in chipsim; none has been
+tried on a real chip yet.
+
+| Chip | Board | Program memory | RAM | Packages | |
+|---|---|---|---|---|---|
+| [PFS154](../../docs/targets/pfs154.md) | `pfs154-bare` | 602 of 2016 words | 23 of 128 bytes | every package | runs in chipsim |
+| [PFS172](../../docs/targets/pfs172.md) | `pfs172-bare` | 604 of 2016 words | 23 of 128 bytes | every package | runs in chipsim |
+| [PFS122](../../docs/targets/pfs122.md) | `pfs122-bare` | 604 of 2016 words | 23 of 128 bytes | every package | runs in chipsim |
+| [PMS154C](../../docs/targets/pms154c.md) | `pms154c-bare` | 600 of 2024 words | 23 of 128 bytes | every package | runs in chipsim |
+| [PMS171B](../../docs/targets/pms171b.md) | `pms171b-bare` | 602 of 1512 words | 23 of 96 bytes | every package | runs in chipsim |
+| [PMS152](../../docs/targets/pms152.md) | `pms152-bare` | 602 of 1254 words | 23 of 80 bytes | every package | runs in chipsim |
