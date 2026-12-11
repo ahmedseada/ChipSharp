@@ -4,7 +4,8 @@ Fades an LED on the blue STM8S103F3P6 board up and down, forever: `Pwm.Output(28
 `Pwm.PulseMicroseconds` makes its pulse 20 us longer every 20 ms, up to the whole period in a second, then shorter
 again. On the STM8S103, PD4, PD3 and PA3 are TIM2's channels 1 to 3, all at one frequency (TIM1 is the clock's); TIM2
 makes 1000 Hz exactly, a period of 1000 us, each pulse to the microsecond. `Pwm.Duty` takes a `double`, which SDCC has
-not, so the fade gives the pulse in microseconds. It is `pfs154-pwm-fade` with the board's pin: the same C#.
+not, so the fade gives the pulse in microseconds. It is `padauk-pwm-fade`'s fade with the board's pin (that one keeps
+one variable for both loops, to fit the Padauk PMS171B's RAM).
 
 ## Wiring
 

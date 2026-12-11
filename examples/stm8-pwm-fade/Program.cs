@@ -7,8 +7,9 @@
 // which the eye sees as the LED's brightness. (Pwm.Duty, the duty cycle as a double from 0 to 1, needs a 64-bit
 // double, which SDCC does not have: chipsharp check says so; the pulse in microseconds works everywhere.)
 //
-// It is examples/pfs154-pwm-fade with the board's pin: the same C# builds for "pico" (any GPIO), "uno" (D9) or
-// "pfs154-bare" (PB5) with another pin number.
+// It is the fade of examples/padauk-pwm-fade with the board's pin (that one keeps one variable for both loops, to fit
+// the Padauk PMS171B's RAM): the same C# builds for "pico" (any GPIO), "uno" (D9) or a Padauk board ("pfs154-bare",
+// PA3) with another pin number.
 //
 // Wiring: an LED with a 220 ohm resistor from PD4 (pin 28 by ChipSharp's numbers, D4 on the board) to GND. Build and
 // flash it as examples/stm8-blink says, with Stm8PwmFade.dll; chipsim prints each new period of PD4:

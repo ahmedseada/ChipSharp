@@ -154,7 +154,7 @@ bytes are 859.5 MB here, and 901 MB where they are counted in millions.
 | `uno`, `nano`, `nano-old-bootloader`, `promicro`, `attiny85` | Zig | avrdude | Node.js | 103.0 MB (139.1 MB) |
 | `digispark` | Zig | micronucleus | Node.js | 95.9 MB (132.0 MB) |
 | `stm8s103-board` | SDCC | stm8flash | Nothing | 12.0 MB |
-| `pfs154-bare` | SDCC | easypdkprog | Nothing | 11.8 MB |
+| `pfs154-bare`, `pfs172-bare`, `pfs122-bare`, `pms154c-bare`, `pms171b-bare`, `pms152-bare` | SDCC | easypdkprog | Nothing | 11.8 MB |
 | `host-bytecode` | Nothing: ChipSharp writes the bytecode itself | Nothing | Nothing | Nothing |
 | `--all` | All of the above | All of the above | Node.js, Espressif's QEMU, Renode | 1.4 GB (1.7 GB) |
 

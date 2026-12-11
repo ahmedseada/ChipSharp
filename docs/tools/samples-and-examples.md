@@ -18,11 +18,12 @@ the Pico:
 | `GenericClasses`, `Delegates`, `ArrayMethods`, `Collections` | Generic classes; callbacks, closures and events; `Array.Copy`, `Sort`, `Resize`; `List`, `Dictionary`, `Queue`, `Stack` | 13.8 to 36.6 KB + heap |
 
 **`examples/`** holds projects for the Pico (`pico-*`), the Arduino Uno (`uno-*`), the Arduino Nano (`nano-*`), the
-Padauk PFS154 (`pfs154-*`), the STM8S103 board (`stm8-*`), the ESP32-C5 (`esp32c5-*`), the CH32V003 (`ch32v003-*`), the
-ESP32 (`esp32-*`) and the ESP32-S3 (`esp32s3-*`), each a `.csproj` that references `ChipSharp.Hardware`, built with
-`dotnet build -c Release` and then `chipsharp build bin\Release\net10.0\<Name>.dll -t pico` (or `-t uno`, `-t nano`,
-`-t pfs154-bare`, `-t stm8s103-board`, `-t esp32c5-devkitc`, `-t ch32v003-evt`, `-t esp32-devkitc`,
-`-t esp32s3-devkitc`) in its folder. The Pico's:
+Padauk chips (`padauk-*`, one set for all six), the STM8S103 board (`stm8-*`), the ESP32-C5 (`esp32c5-*`), the CH32V003
+(`ch32v003-*`), the ESP32 (`esp32-*`) and the ESP32-S3 (`esp32s3-*`), each a `.csproj` that references
+`ChipSharp.Hardware`, built with `dotnet build -c Release` and then
+`chipsharp build bin\Release\net10.0\<Name>.dll -t pico` (or `-t uno`, `-t nano`, `-t pfs154-bare` or another Padauk
+chip's board, `-t stm8s103-board`, `-t esp32c5-devkitc`, `-t ch32v003-evt`, `-t esp32-devkitc`, `-t esp32s3-devkitc`)
+in its folder. The Pico's:
 
 | Example | What it does | Pico |
 |---|---|---|
@@ -44,8 +45,8 @@ ESP32 (`esp32-*`) and the ESP32-S3 (`esp32s3-*`), each a `.csproj` that referenc
 The Arduino Uno's examples (the blink, the button, the serial port, a traffic light with an LCD, a clock, a servo) are
 in [Examples for the Uno](../targets/uno.md#examples-for-the-uno), the Arduino Nano's eight (the Uno's seven, the same C#, and
 `nano-analog`, which reads A6 and A7) in
-[Examples for the Nano](../targets/nano.md#examples-for-the-nano), the Padauk PFS154's (`pfs154-*`: the blinks, the button, a PWM
-fade, a traffic light) in [Examples for the PFS154](../targets/pfs154.md#examples-for-the-pfs154), the STM8S103 board's (`stm8-*`: the
+[Examples for the Nano](../targets/nano.md#examples-for-the-nano), the Padauk chips' (`padauk-*`: the blinks, the button, a PWM
+fade, a traffic light, each for every Padauk chip it fits) in [Examples for the PFS154](../targets/pfs154.md#examples-for-the-pfs154), the STM8S103 board's (`stm8-*`: the
 blink, a serial prompt, a traffic light, an LCD, a PWM fade) in
 [Examples for the STM8S103 board](../targets/stm8s103.md#examples-for-the-stm8s103-board). The ESP32-C5's eight (`esp32c5-*`: the blink, a button on the
 pin event, a serial prompt, a timer blink, a traffic light with classes, the Pico's LCD traffic light unchanged, a

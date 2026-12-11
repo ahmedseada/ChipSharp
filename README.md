@@ -93,7 +93,7 @@ the board; each chip links to its page, and [Status by chip](docs/targets/index.
 each.
 
 **Status:** ✅ tested on a real board · 🟡 partly tested on a real board · 🧪 runs in simulators and emulators, not yet
-tried on a real board · 🖥️ simulator only, no board planned · 🏠 the PC itself
+tried on a real board · 🏠 the PC itself
 
 - **`llvm`**: native code through LLVM
   - **Arm: ARMv6-M**
@@ -134,8 +134,13 @@ tried on a real board · 🖥️ simulator only, no board planned · 🏠 the PC
   - **x86-64**
     - 🏠 `host` your PC: a small Windows x64 program, checked against .NET
 - **`c`**: C, compiled by [SDCC](docs/targets/pfs154-stm8s103.md) or by clang
-  - **Padauk PDK14**
-    - 🖥️ `pfs154-bare` the [PFS154](docs/targets/pfs154.md) on its own: 128 bytes of RAM, no console
+  - **Padauk PDK14**, one runtime and one set of examples (`examples/padauk-*`) for six chips
+    - 🧪 `pfs154-bare` the [PFS154](docs/targets/pfs154.md) on its own: 2K words of flash, 128 bytes of RAM, no console
+    - 🧪 `pfs172-bare` the [PFS172](docs/targets/pfs172.md) on its own: the PFS154's peer with its own pinout; discontinued
+    - 🧪 `pfs122-bare` the [PFS122](docs/targets/pfs122.md) on its own: the PFS172's replacement
+    - 🧪 `pms154c-bare` the [PMS154C](docs/targets/pms154c.md) on its own: the PFS154, one-time programmable
+    - 🧪 `pms171b-bare` the [PMS171B](docs/targets/pms171b.md) on its own: one-time programmable, 96 bytes of RAM
+    - 🧪 `pms152-bare` the [PMS152](docs/targets/pms152.md) on its own: one-time programmable, 80 bytes of RAM, one PWM output
   - **STM8**
     - 🧪 `stm8s103-board` the blue STM8S103F3P6 board ([STM8S103](docs/targets/stm8s103.md)): 1 KB of RAM, no `double`
   - **x86-64**
@@ -180,7 +185,7 @@ Arm and RISC-V boards and the PC share, is the big one: 859.5 MB) and how to use
 | [Espressif's LLVM](https://github.com/espressif/llvm-project/releases) (esp-clang, its esp-22.1.4 release) | Only for the Xtensa chips (the ESP32, the ESP32-S3, the ESP8266): LLVM's own releases have no Xtensa (see [Setting up for the ESP32 and the ESP32-S3](docs/targets/esp32-esp32s3.md#setting-up-for-the-esp32-and-the-esp32-s3)) |
 | [esptool](https://github.com/espressif/esptool) (`py -m pip install esptool`) | Only for flashing an Espressif board (`chipsharp flash -t esp32-devkitc`) |
 | [wlink](https://github.com/ch32-rs/wlink) and a WCH-LinkE | Only for flashing a CH32V003 board (`chipsharp flash -t ch32v003-evt`, see [Flashing the CH32V003](docs/targets/ch32v003.md#flashing-the-ch32v003)) |
-| Other boards' tools | SDCC for the PFS154 and the STM8S103, probe-rs for the STM32 boards, micronucleus for the Digispark, ...: each board's page, linked from [the chip tree](#chips-and-boards), says what it needs |
+| Other boards' tools | SDCC for the Padauk chips and the STM8S103, probe-rs for the STM32 boards, micronucleus for the Digispark, ...: each board's page, linked from [the chip tree](#chips-and-boards), says what it needs |
 | A Raspberry Pi Pico, an Arduino Uno or an Arduino Nano | Optional: the simulators and [Wokwi](https://wokwi.com) run the same `.uf2` and `.hex` |
 
 ChipSharp is developed and tested on Windows; the PC target (`host`) makes Windows x64 programs.
