@@ -17,12 +17,14 @@ using Xunit.Abstractions;
 namespace ChipSharp.Tests.Padauk;
 
 /// <summary>
-/// The Padauk OTP chips (one-time programmable: each real write burns a chip): the PMS154C, the PFS154's twin. What
+/// The Padauk OTP chips (one-time programmable: each real write burns a chip): the PMS154C, the PFS154's twin, and the
+/// PMS171B, whose MISC, TM2S and TM3B are not where the PFS154 has them. What
 /// <see cref="PadaukRuntimeTests"/> holds every Padauk board to, and more of their own: each chip's file says its
 /// program memory is one-time programmable, the words a program has of it (word 0 and the last ones are the system's)
 /// and its RAM, as the datasheet's Table 1 does, with no factory IHRC trim, and chipsim's model agrees; the start-up
 /// calls no trim; a program past the chip's words is refused by the build; and each runs the runtime's parts that are
-/// its own in chipsim (the PMS154C: PWM on TM3 and TM2, the PFS154's program less the trim's call).
+/// its own in chipsim (the PMS154C: PWM on TM3 and TM2, the PFS154's program less the trim's call; the PMS171B: TM2S
+/// at 0x1e and TM3B at 0x3f for PWM and the timer event, MISC and MISCLVR left alone, PB0 open-drain with no pull-high).
 /// </summary>
 public sealed partial class PmsRuntimeTests(ITestOutputHelper output) : IDisposable
 {
@@ -38,6 +40,7 @@ public sealed partial class PmsRuntimeTests(ITestOutputHelper output) : IDisposa
     [Theory]
     // board, the words a program has (datasheet 5.1, Table 1: from word 0 to the system's last ones), RAM, chipsim's ROM
     [InlineData("pms154c-bare", 2024, 128, 2048)]
+    [InlineData("pms171b-bare", 1512, 96, 1536)]
     public void Each_OTP_chips_file_says_one_time_programmable_its_words_and_RAM_and_no_factory_trim(string board, int words,
         int ram, int romWords)
     {
@@ -57,6 +60,7 @@ public sealed partial class PmsRuntimeTests(ITestOutputHelper output) : IDisposa
 
     [SdccTheory]
     [InlineData("pms154c-bare")]
+    [InlineData("pms171b-bare")]
     public void An_OTP_chips_start_up_calls_no_factory_trim_and_sets_the_clock_first(string board)
     {
         var program = Link("""
@@ -74,6 +78,7 @@ public sealed partial class PmsRuntimeTests(ITestOutputHelper output) : IDisposa
 
     [SdccTheory]
     [InlineData("pms154c-bare", 2024)]
+    [InlineData("pms171b-bare", 1512)]
     public void A_program_past_the_OTP_chips_words_is_refused_by_the_build_in_its_words(string board, int words)
     {
         var target = Targets.Load(board);
@@ -117,6 +122,92 @@ public sealed partial class PmsRuntimeTests(ITestOutputHelper output) : IDisposa
         var (pa3Hertz, pa3High) = LastPwm(run, "PA3");
         Assert.InRange(pa3Hertz, 48, 52);
         Assert.InRange(pa3High, 1470, 1530);
+    }
+
+    [SdccFact]
+    public void The_PMS171B_writes_TM2S_at_0x1e_and_TM3B_at_0x3f_for_PWM_and_leaves_MISC_and_MISCLVR_alone()
+    {
+        var program = Link("""
+            using ChipSharp.Hardware;
+
+            Pwm.Output(13, 1000);
+            Pwm.PulseMicroseconds(13, 300);
+            Pwm.Output(3, 50);
+            Pwm.PulseMicroseconds(3, 1500);
+            Timing.DelayMilliseconds(100);
+            """, "Pwm", "pms171b-bare");
+
+        output.WriteLine(program.ToString());
+        // mov.io 0x1e, a (TM2S) and mov.io 0x3f, a (TM3B); never mov.io 0x17, a (MISC here, the PFS154's TM2S) nor
+        // mov.io 0x35, a (MISCLVR here, the PFS154's TM3B)
+        Assert.Contains((ushort)0x019e, program.Words);
+        Assert.Contains((ushort)0x01bf, program.Words);
+        Assert.DoesNotContain((ushort)0x0197, program.Words);
+        Assert.DoesNotContain((ushort)0x01b5, program.Words);
+        var run = Simulation.Run(new SimulationOptions { Chip = "pms171b", Image = program.Ihx, Milliseconds = 300 });
+        Assert.True(run.ExitCode == 0, run.ToString());
+        // as on the PFS154: PB5 on TM3 1008 Hz, 300 us high; PA3 on TM2 50 Hz, 1500 us high
+        var (pb5Hertz, pb5High) = LastPwm(run, "PB5");
+        Assert.InRange(pb5Hertz, 1007, 1009);
+        Assert.InRange(pb5High, 292, 308);
+        var (pa3Hertz, pa3High) = LastPwm(run, "PA3");
+        Assert.InRange(pa3Hertz, 48, 52);
+        Assert.InRange(pa3High, 1470, 1530);
+        var io = (IPdk14Io)run.Chip;
+        Assert.Equal(((byte)0, (byte)0), (io.Read(0x17), io.Read(0x35)));
+    }
+
+    [SdccFact]
+    public void The_PMS171Bs_timer_event_runs_on_TM2_with_its_scalar_at_0x1e()
+    {
+        var program = Link("""
+            using ChipSharp.Hardware;
+
+            Pin.Output(4);
+            Timing.EveryMilliseconds(10);
+            Timing.DelayMilliseconds(55);
+
+            static partial class Program
+            {
+                [Interrupt(Event.Timer)]
+                static void Tick() => Pin.Toggle(4);
+            }
+            """, "TimerBlink", "pms171b-bare");
+
+        var run = Simulation.Run(new SimulationOptions { Chip = "pms171b", Image = program.Ihx, Milliseconds = 200 });
+
+        // five times, every 10 ms from the first level of PA4, then the program has ended
+        var levels = run.Pins.Where(change => change.Pin == "PA4").Select(change => change.Milliseconds).ToList();
+        Assert.True(run.ExitCode == 0 && levels.Count == 6, run.ToString());
+        Assert.All(levels.Skip(1).Select((at, i) => (at: at - levels[0], i)), toggle =>
+            Assert.InRange(toggle.at, 10 * (toggle.i + 1), 10 * (toggle.i + 1) + 0.3));
+        Assert.Equal((byte)0, ((IPdk14Io)run.Chip).Read(0x17)); // MISC: the watchdog's period, untouched
+    }
+
+    [SdccFact]
+    public void The_PMS171Bs_PB0_has_no_pull_high_and_drives_only_low()
+    {
+        const string Pb0 = """
+            using ChipSharp.Hardware;
+
+            Pin.Input(8, Pull.Up);
+            Timing.DelayMilliseconds(1);
+            Pin.Output(8);
+            Pin.Write(8, false);
+            Timing.DelayMilliseconds(1);
+            Pin.Write(8, true);
+            Timing.DelayMilliseconds(1);
+            """;
+        List<string> States(string board, string chip)
+        {
+            var run = Simulation.Run(new SimulationOptions { Chip = chip, Image = Link(Pb0, chip, board).Ihx, Milliseconds = 20 });
+            Assert.True(run.ExitCode == 0, run.ToString());
+            return [.. run.Pins.Where(change => change.Pin == "PB0").Select(change => change.State)];
+        }
+
+        // datasheet 3 (PB0: open drain, no pull-high) and 6.17 (PBPH bit 0 reserved); the PMS154C's PB0 is a whole pin
+        Assert.Equal(["low", "input"], States("pms171b-bare", "pms171b"));
+        Assert.Equal(["input pull-up", "low", "high"], States("pms154c-bare", "pms154c"));
     }
 
     /// <summary>A one-word image (stopsys at word 0) for loading chipsim's chip of <paramref name="chip"/>.</summary>

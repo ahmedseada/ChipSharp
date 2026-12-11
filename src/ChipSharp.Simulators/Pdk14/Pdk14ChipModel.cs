@@ -47,6 +47,12 @@ public sealed record Pdk14ChipModel
     /// <summary>Port B's pins: PB0-PB7.</summary>
     public byte PortBPins { get; init; } = 0xFF;
 
+    /// <summary>Port B's push-pull outputs: all on most chips; all but PB0 (open drain) on the PMS171B.</summary>
+    public byte PortBPushPull { get; init; } = 0xFF;
+
+    /// <summary>Port B's pins with a pull-high (PBPH): all on most chips; all but PB0 on the PMS171B (PBPH bit 0 reserved).</summary>
+    public byte PortBPullHigh { get; init; } = 0xFF;
+
     /// <summary>
     /// The I/O registers the simulator models, by the names of the chip's target file: flag, sp, clkmd, inten, intrq,
     /// t16m, misc, tm2b, integs, padier, pbdier, pa, pac, paph, pb, pbc, pbph, tm2s, tm2c, tm2ct; tm3c, tm3ct, tm3s and

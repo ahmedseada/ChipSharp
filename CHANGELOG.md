@@ -118,6 +118,15 @@
   words), `"memory": { "program": { "otp": true } }`. **Each real write burns a chip.** chipsim runs it
   (`chipsim pms154c`); the five PFS154 examples build for it as they are and run there. Not yet tried on a real board
   (docs/targets/pms154c.md).
+- `pms171b-bare` (new): Padauk's PMS171B, one-time programmable: 1.5K words (a program has 1512: word 0 and
+  0x5E8-0x5FF are the system's), 96 bytes of RAM, T16, TM2, TM3, an 8-bit ADC (not used yet). Data only on the Padauk
+  runtime, which takes its moved registers from the chip's file: MISC at 0x17 (the PFS154's TM2S), TM2S at 0x1e, TM3B at
+  0x3f, MISCLVR at 0x35 (the PFS154's TM3B). No factory IHRC trim; the start-up writes the code options (ROP, 0x3a) 0,
+  so PA0 and PB0 interrupt and TM2 and TM3 count 16 MHz as on the PFS154. PB0 is open drain with no pull-high (datasheet
+  3, 6.17): chipsim models it (`Pdk14ChipModel.PortBPushPull`, `PortBPullHigh`). **Each real write burns a chip.**
+  chipsim runs it (`chipsim pms171b`); the blink, button and timer blink build for it and run there; the PWM fade (5
+  bytes) and the traffic light (24 bytes) need more RAM than its 96 bytes leave beside the 48 of stack. Not yet tried on
+  a real board (docs/targets/pms171b.md).
 - Code in the flash on the ESP chips: a program too big for the SRAM (the ESP32's IRAM and DRAM, the S3's, C3's, C5's
   and C6's SRAM, which their ROMs load the whole program into) runs its own code from the flash and reads its constants
   from there, through the cache (docs/language/memory.md, "Code in the flash on the ESP chips"):
