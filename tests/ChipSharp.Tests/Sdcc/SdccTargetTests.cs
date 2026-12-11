@@ -25,8 +25,9 @@ public sealed class SdccTargetTests
         Assert.Equal(("c", "sdcc", "padauk", "hex"), (pfs.Backend, pfs.Toolchain, pfs.Runtime, pfs.Image));
         Assert.Null(pfs.Triple);
         Assert.Equal((2, Endianness.Little), (pfs.PointerSize, pfs.Endian));
-        // 2K words of program memory, two bytes of the .ihx each; 128 bytes of RAM
-        Assert.Equal(new MemoryRegion(0, 4096), pfs.Memory["program"]);
+        // 2016 words of program memory, two bytes of the .ihx each (the chip's 2K words but the last 32, the system's);
+        // 128 bytes of RAM
+        Assert.Equal(new MemoryRegion(0, 4032), pfs.Memory["program"]);
         Assert.Equal("2", pfs.Setting("memory.program.wordSize"));
         Assert.Equal(new MemoryRegion(0, 128), pfs.Memory["ram"]);
         Assert.Equal(("2000000", "ihrc", "8"), (pfs.Setting("clockHz"), pfs.Setting("clock.source"), pfs.Setting("clock.divider")));

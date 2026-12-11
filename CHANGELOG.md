@@ -108,6 +108,10 @@
   { "factoryIhrcTrim": "0x7ed" }`, the flash chips') and the write of the code options (`"ioRegisters.rop"` and
   `"padauk.rop"`, on the chips that have a ROP register). No new chip yet: the PFS154's images are the same, byte for
   byte (the five examples and an empty program). Not yet tried on a real board.
+- `pfs154-bare`: a program may take 2016 words of program memory, not 2048. The chip's last 32 words (0x7E0-0x7FF)
+  are the system's: the factory's trims and the fuse (PFS154 datasheet, 5.1, Table 1), which easypdkprog leaves
+  alone. A program of 2017 to 2048 words built before, but would not have been written whole. The memory report says
+  `of 2016 words`; the images are the same.
 - Code in the flash on the ESP chips: a program too big for the SRAM (the ESP32's IRAM and DRAM, the S3's, C3's, C5's
   and C6's SRAM, which their ROMs load the whole program into) runs its own code from the flash and reads its constants
   from there, through the cache (docs/language/memory.md, "Code in the flash on the ESP chips"):

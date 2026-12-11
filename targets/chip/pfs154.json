@@ -20,12 +20,15 @@
   },
   "memory": {
     // as SDCC's .ihx addresses it: two bytes for each 14-bit word (word n in bytes 2n and 2n + 1, low byte first, the
-    // top 2 bits 0), so the 2K words are 4 KB of addresses; the memory report counts words ("wordSize")
-    "program": { "origin": "0x0", "size": "4K", "wordSize": 2 },
+    // top 2 bits 0); the memory report counts words ("wordSize"). The chip has 2K words, but the last 32 (0x7E0-0x7FF)
+    // are the system's (PFS154 datasheet V1.07, 5.1, Table 1: the factory's trims, the fuse; easypdkprog leaves
+    // 0x7E0-0x7EF alone), so a program has words 0x000-0x7DF: 2016 words, 4032 bytes of addresses
+    "program": { "origin": "0x0", "size": "4032", "wordSize": 2 },
     "ram":     { "origin": "0x0", "size": "128" }
   },
-  // program memory words that are not the program's (word addresses; free-pdk's pfs154.h): the factory's trim values,
-  // which a program reads by calling them (each is a "ret k"), and the fuse, which easypdkprog writes
+  // program memory words past the program's that the runtime and easypdkprog know (word addresses; free-pdk's
+  // pfs154.h): the factory's trim values, which a program reads by calling them (each is a "ret k"), and the fuse, which
+  // easypdkprog writes
   "programReserved": {
     "0x7ed": "factory IHRC trim (IHRCR)",
     "0x7ee": "factory bandgap trim (BGTR)",

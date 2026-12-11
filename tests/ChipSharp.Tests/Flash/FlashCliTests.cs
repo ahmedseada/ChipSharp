@@ -246,7 +246,7 @@ public sealed class FlashCliTests : IDisposable
         // the write's command line: easypdkprog's one run, stm8flash's first of two (the second reads the flash back)
         foreach (var (board, (name, written), port, memory) in new (string, (string, Func<string?>), string[], string)[]
         {
-            ("pfs154-bare", ("easypdkprog", () => easypdkprog.CommandLine), ["--port", "COM42"], @"^program \d+ words of 2048 words \(\d+\.\d%\), RAM \d+ bytes of 128 bytes"),
+            ("pfs154-bare", ("easypdkprog", () => easypdkprog.CommandLine), ["--port", "COM42"], @"^program \d+ words of 2016 words \(\d+\.\d%\), RAM \d+ bytes of 128 bytes"),
             ("stm8s103-board", ("stm8flash", () => stm8flash.Calls[^2].Arguments), [], @"^flash [\d.]+ (bytes|KB) of 8 KB \(\d+\.\d%\), RAM \d+ bytes of 1 KB"),
         })
         {

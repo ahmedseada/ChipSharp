@@ -79,7 +79,7 @@ public sealed class SdccMapTests
         var use = new SdccMemoryUse(settings.Code, 2 * 3057, 2, settings.Data, 204, 16);
 
         Assert.Equal("Big does not fit in target 'pfs154-bare': its code, constants and the starting values of its " +
-            "variables need 3057 words of program memory, 1009 words more than the target's 2048 words; its variables " +
+            "variables need 3057 words of program memory, 1041 words more than the target's 2016 words; its variables " +
             "(204 bytes) and the stack (16 bytes, link.stack) need 220 bytes of RAM, 92 bytes more than the target's " +
             "128 bytes. Make the program smaller, or build it for a chip with more memory.",
             SdccMemoryOverflow.Message(use, "Big", target));
@@ -98,7 +98,7 @@ public sealed class SdccMapTests
         ];
 
         Assert.Equal("Big does not fit in target 'pfs154-bare': its code, constants and the starting values of its " +
-            "variables need 3057 words of program memory, 1009 words more than the target's 2048 words. The biggest " +
+            "variables need 3057 words of program memory, 1041 words more than the target's 2016 words. The biggest " +
             "functions: Program_Draw (1500 words), Program_Main (700 words), _divsint (400 words). Make the program " +
             "smaller, or build it for a chip with more memory.", SdccMemoryOverflow.Message(use, "Big", target, functions));
         // functions that are a small part of the code: the constants make it big
