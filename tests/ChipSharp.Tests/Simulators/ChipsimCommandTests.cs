@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 using ChipSharp.Simulators;
 using ChipSharp.Tests.Support;
@@ -40,6 +41,64 @@ public sealed class ChipsimCommandTests : IDisposable
 
     /// <summary>A PFS154 program (byte address 2w for word w): IHRC / 8, PA4 an output, high; stopsys; then nothing.</summary>
     private string PfsStop() => Image("stop.ihx", (0, Words(0x2F3C, 0x0183, 0x2F10, 0x0191, 0x0190, 0x0076)));
+
+    /// <summary>A PFS154 program: IHRC / 8, then goto itself; its pins stay inputs, for --input to drive.</summary>
+    private string PfsSpin() => Image("spin.ihx", (0, Words(0x2F3C, 0x0183, 0x3002)));
+
+    /// <summary>
+    /// The --input options that send <paramref name="text"/> on <paramref name="pin"/>, 8N1 at <paramref name="baud"/>
+    /// from <paramref name="at"/> milliseconds on, a bit's gap after each character; the line high before.
+    /// </summary>
+    private static List<string> Sent(string pin, byte[] text, double baud, double at)
+    {
+        var bit = 1000 / baud;
+        List<string> arguments = ["--input", $"{pin}=high"];
+        foreach (var (value, i) in text.Select((value, i) => (value, i)))
+        {
+            bool[] levels = [false, .. Enumerable.Range(0, 8).Select(k => ((value >> k) & 1) != 0), true];
+            for (var k = 0; k < levels.Length; k++)
+            {
+                var time = (at + (11 * i + k) * bit).ToString("0.######", CultureInfo.InvariantCulture);
+                arguments.AddRange(["--input", $"{pin}={(levels[k] ? "high" : "low")}@{time}ms"]);
+            }
+        }
+
+        return arguments;
+    }
+
+    [Fact]
+    public void Console_reads_a_pins_8N1_text_its_speed_the_first_U_s_which_is_not_text()
+    {
+        var bytes = "Uok\n"u8.ToArray();
+
+        var (exitCode, output, errors) = Command(["pfs154", PfsSpin(), "--ms", "10", "--console", "PA7",
+            .. Sent("PA7", bytes, 9600, 1)]);
+
+        // the inputs come between the spinning program's instructions (a goto: a microsecond at 2 MHz), so the bits are
+        // measured to about 0.1%
+        Assert.True(exitCode == 0, output + errors);
+        Assert.Matches(@"\] CONSOLE 96\d\d baud, 8N1 on PA7 \(bit 104\.\d{3} us\)", output);
+        Assert.Contains("] CONSOLE: ok" + Environment.NewLine, output, StringComparison.Ordinal);
+        Assert.DoesNotContain("CONSOLE error", output, StringComparison.Ordinal);
+        var run = Simulation.Run(SimulationOptions.Parse("pfs154", [PfsSpin(), "--ms", "10", "--console", "PA7@9600",
+            .. Sent("PA7", bytes, 9600, 1)]));
+        Assert.Equal("ok\n"u8.ToArray(), run.SerialOf("CONSOLE"));
+        Assert.Matches(@"CONSOLE 96\d\d baud, 8N1 on PA7 \(bit 104\.\d{3} us, 0\.\d% (fast|slow) of 9600\)", run.Output);
+    }
+
+    [Fact]
+    public void Console_says_when_a_characters_bits_are_off_its_speed_or_have_no_stop_bit()
+    {
+        // 9600 baud read as 9100: its bits about 5% short
+        var (_, off, _) = Command(["pfs154", PfsSpin(), "--ms", "10", "--console", "PA7@9100",
+            .. Sent("PA7", "Uk"u8.ToArray(), 9600, 1)]);
+        // a character whose stop bit is low: the line held low after it
+        List<string> late = [.. Sent("PA7", "U"u8.ToArray(), 9600, 1), "--input", "PA7=low@2.25ms", "--input", "PA7=high@4ms"];
+        var (_, framing, _) = Command(["pfs154", PfsSpin(), "--ms", "10", "--console", "PA7@9600", .. late]);
+
+        Assert.Matches(@"CONSOLE error: the bits of a character are 5\.\d% short of 9100 baud", off);
+        Assert.Matches(@"CONSOLE error: a framing error at 2\.25\d ms: no stop bit", framing);
+    }
 
     [Fact]
     public void The_command_prints_pin_changes_and_serial_lines_with_their_time_and_writes_the_bytes_sent()
@@ -110,6 +169,9 @@ public sealed class ChipsimCommandTests : IDisposable
     [InlineData(new[] { "stm8s103", "IMAGE", "--wave", "PA0=1000" }, "the STM8S103 has no pin PA0")]
     [InlineData(new[] { "stm8s103", "IMAGE", "--loop", "PD3=2000000" }, "--loop takes the clock pin, the sample pin")]
     [InlineData(new[] { "stm8s103", "IMAGE", "--loop", "PD3,PA0=2000000" }, "the STM8S103 has no pin PA0")]
+    [InlineData(new[] { "pfs154", "PDK", "--console", "PA7@9" }, "--console takes the pin the program sends its text on")]
+    [InlineData(new[] { "pfs154", "PDK", "--console", "PA7=115200" }, "--console takes the pin the program sends its text on")]
+    [InlineData(new[] { "pfs154", "PDK", "--console", "PA1" }, "the PFS154 has no pin PA1")]
     public void Wrong_arguments_exit_with_2(string[] arguments, string message)
     {
         var (stm8, pdk) = (Stm8Hello(), PfsStop());

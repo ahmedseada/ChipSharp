@@ -9,5 +9,8 @@
   "name": "pms154c-bare-8mhz",
   "inherits": "pms154c-bare",
   "clockHz": 8000000,
-  "clock": { "source": "ihrc", "divider": 2 }
+  "clock": { "source": "ihrc", "divider": 2 },
+  // the console's speed at 8 MHz: 115200 baud, as free-pdk's hello-world sends, 69 cycles a bit (115942 baud, 0.6%
+  // fast; src/ChipSharp.Runtime.Padauk/padauk_console.s)
+  "consoleTx": { "baud": 115200 }
 }

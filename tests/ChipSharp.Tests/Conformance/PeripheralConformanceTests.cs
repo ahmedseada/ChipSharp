@@ -250,7 +250,7 @@ public sealed class PeripheralConformanceTests : ConformanceTests
 
         Assert.True(run.Stop == ChipStop.Failed, run.ToString());
         Assert.Equal(["low", "high"], run.Levels(chip.Pins.Output).Select(change => change.State));
-        if (chip.Description.HasConsole)
+        if (chip.SaysWhyItFails)
         {
             Assert.Contains("Unhandled exception. System.IndexOutOfRangeException: Index was outside the bounds of the array.",
                 System.Text.Encoding.ASCII.GetString(run.SerialOf(chip.ConsolePort)));

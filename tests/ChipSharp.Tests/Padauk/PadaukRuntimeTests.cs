@@ -73,11 +73,12 @@ public sealed partial class PadaukRuntimeTests(ITestOutputHelper output) : IDisp
         Assert.All(files.Where(file => !IsSource(file)), file => Assert.False(file.Library, file.FileName));
         Assert.Equal(files.Count, files.Select(file => file.FileName).Distinct().Count());
         // the headers: the contract, the PDK14 runtime's, the chip's from chips/<chip>.json and the one that includes
-        // them, the runtime's, the target's clock and its chip's I/O registers
+        // them, the runtime's, the target's clock, its chip's I/O registers and its console's pin and speed
         Assert.Equal(
             [
                 "chipsharp_hardware.h", "pdk14_runtime.h", $"{chip}_registers.h", $"{chip}_interrupts.h", $"{chip}_pins.h",
                 "padauk_chip.h", "padauk_runtime.h", "padauk_clock.h", "padauk_clock.inc", "padauk_io.inc",
+                "padauk_console.inc",
             ],
             files.Where(file => !IsSource(file)).Select(file => file.FileName));
         // the failures with parameters, a file each

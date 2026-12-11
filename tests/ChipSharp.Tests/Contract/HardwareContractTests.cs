@@ -157,12 +157,14 @@ public sealed partial class HardwareContractTests : IDisposable
                 .Where(section => section is not ("Bit streams" or "Pulse counters" or "Serial port control")),
             Sections(Targets.Load("uno")));
 
-        // the SDCC chips, as their files say today: the PFS154 its events, its clock and PWM (and no pulse timing:
-        // "pulseIn": false), the STM8S103 all the Pico's and the Uno's sections; neither has a 64-bit double
+        // the SDCC chips, as their files say today: the PFS154 its events, its clock, its console that only sends (no
+        // input: "consoleInput": false) and PWM (and no pulse timing: "pulseIn": false), the STM8S103 all the Pico's and the
+        // Uno's sections; neither has a 64-bit double
         Assert.Equal(
             [
                 "Start-up and the program", "Pins", "Open drain", "Delays", "Registers", "Interrupts off", "The timer event",
-                "The pin event", "The clock", "Time zones", "PWM outputs", "Failure output and the stops",
+                "The pin event", "The clock", "Time zones", "The console", "The console's port", "PWM outputs",
+                "Failure output and the stops",
             ],
             Sections(Targets.Load("pfs154-bare")));
         Assert.DoesNotContain(HardwareContract.For(Targets.Load("pfs154-bare")), f => f.NeedsDouble64);
@@ -213,17 +215,16 @@ public sealed partial class HardwareContractTests : IDisposable
         Assert.All(chips.Where(name => name != "esp32-devkitc"),
             name => Assert.DoesNotContain("Analog outputs", Sections(Targets.Load(name))));
 
-        // the console's port: every target with a console ("console": true, the PFS154 has none), the PC's too; the
-        // native code's only; Flush waits
+        // the console's port: every target with a console ("console": true, every chip's, the PFS154's that only sends
+        // too), the PC's too; the native code's only; Flush waits
         var port = HardwareContract.For(Targets.Load("pico")).Where(f => f.Section == "The console's port").ToList();
         Assert.Equal(["ChipSharp_Runtime_ConsolePortOpen", "ChipSharp_Runtime_ConsolePortWrite", "ChipSharp_Runtime_ConsolePortRead",
             "ChipSharp_Runtime_ConsolePortAvailable", "ChipSharp_Runtime_ConsolePortFlush", "ChipSharp_Runtime_ConsolePortConnected"],
             port.Select(f => f.Name));
         Assert.All(port, f => Assert.Equal(("console", false), (f.Guard, f.Interpreter)));
         Assert.Equal([true, true, true, true, false, true], port.Select(f => f.Reentrant));
-        Assert.All(chips.Where(name => name != "pfs154-bare").Append("host"),
-            name => Assert.Contains("The console's port", Sections(Targets.Load(name))));
-        Assert.DoesNotContain("The console's port", Sections(Targets.Load("pfs154-bare")));
+        Assert.All(chips.Append("host"), name => Assert.Contains("The console's port", Sections(Targets.Load(name))));
+        Assert.DoesNotContain("The console's input", Sections(Targets.Load("pfs154-bare")));
 
         // the serial ports' control (Uart.Close, Uart.DetectBaud): the chips whose runtimes have it ("uartControl": true),
         // right after the serial ports; the native code's only; DetectBaud waits

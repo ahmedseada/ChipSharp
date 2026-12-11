@@ -6,7 +6,7 @@
 ;   chipsharp_halt_failure   the program failed: chipsharp_before_halt, interrupts off, then reset, which a simulator
 ;                            stops at (the PDK14 has no breakpoint); on the chip it starts the program again
 ;
-; And every failure a program can have that takes no parameters: a PDK14 chip has no console to say what happened
+; And every failure a program can have that takes no parameters: a PDK14 program says nothing of what happened
 ; (.NET's "Unhandled exception. System.IndexOutOfRangeException: ...", which the other chips' failures files write), so
 ; each is the failure stop itself, another name for chipsharp_halt_failure (no word of program memory of its own). The
 ; failures that take parameters are files of their own (Pdk14Runtime's ArgumentFailures): SDCC keeps a function's

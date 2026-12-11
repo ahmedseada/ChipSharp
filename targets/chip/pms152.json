@@ -12,7 +12,7 @@
   // The PDK14 runtime and the Padauk chips' (src/ChipSharp.Runtime.Pdk14, src/ChipSharp.Runtime.Padauk), which take
   // this file's "ioRegisters", "interruptSources" and "padauk": pins by number, port * 8 + bit, so PA0-PA7 are 0-7 and
   // PB0-PB7 are 8-15; T16 counting microseconds (IHRC / 16) for the delays and the clock; TM2 for the timer event, and
-  // for PWM while the timer event is off (no "tm3c" in "ioRegisters": the runtime leaves TM3's parts out); no console
+  // for PWM while the timer event is off (no "tm3c" in "ioRegisters": the runtime leaves TM3's parts out); the console on PA7
   "name": "pms152",
   "inherits": "pdk14",
   "runtime": "padauk",
@@ -93,7 +93,12 @@
   "capabilities": {
     "heap": false,                // 80 bytes of RAM: static fields and stack variables, no objects
     "pullDown": false,            // pull-highs only (PAPH, PBPH): chipsharp check refuses Pull.Down
-    "console": false,             // no UART, and no software one: the failure messages go nowhere
+    // Console.Write and Console.WriteLine: 8N1 sent bit by bit on "consoleTx"'s pin, a 'U' first, which easypdkprog's
+    // run mode times (src/ChipSharp.Runtime.Padauk/padauk_console.s). The failures still say nothing: their messages
+    // would take a word of program memory a character
+    "console": true,
+    // no Console.Read: no UART, and receiving bit by bit would need each start bit seen as it comes
+    "consoleInput": false,
     "uart": 0,
     "adc": 0,                     // no ADC: the comparator against its internal reference (GPCC) is the nearest thing
     "pwm": 1,                     // one PWM output: TM2's (PA3, PB2 or PB4), while the timer event is off; no TM3
@@ -105,6 +110,11 @@
     // microsecond an instruction), where a loop of the pin, T16 and a 32-bit count would take microseconds a turn
     "pulseIn": false
   },
+  // the console's pin: PA7, where the Easy PDK programmer (and the owner's PdkSharp, its socket's pin 6) has the line
+  // to its UART's RX for easypdkprog's run mode (free-pdk's easy-pdk-programmer-hardware). The PMS152 has it in its
+  // SOP16 and DIP16 (pin 6), SOP14 (5), MSOP10 (3) and SOP8 (2); its SOT23-6 is not checked here (PMS152 datasheet
+  // V1.10, 3). The speed is the board's ("consoleTx.baud", for its clock)
+  "consoleTx": { "pin": 7 },
   "pinFunctions": {
     // the pins each can use: chipsharp check holds the pins a program gives as constants to these, and the runtime
     // every pin. TM2's output pins are PWM outputs only while the timer event is off (it runs on TM2); no TM3, so not

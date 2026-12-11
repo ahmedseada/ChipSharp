@@ -1,14 +1,16 @@
 using ChipSharp.Abstractions;
 using ChipSharp.Frontend.Analysis;
 using ChipSharp.Targets;
+using ChipSharp.Tests.Build;
 using ChipSharp.Tests.Pico;
+using ChipSharp.Tests.Support;
 
 namespace ChipSharp.Tests.Analysis;
 
 /// <summary>
 /// What <c>chipsharp check</c> says of the limits of the SDCC chips (the PFS154 and the STM8S103 board) before SDCC
-/// runs: no 64-bit double, <c>Pwm.Duty</c> (it takes one), <c>Console.ReadLine</c> and objects (no heap), a console the
-/// PFS154 has not, a pin event on a pin other than PA0 and PB0.
+/// runs: no 64-bit double, <c>Pwm.Duty</c> (it takes one), <c>Console.ReadLine</c> and objects (no heap), the PFS154's
+/// console that only writes (and a board of its own without one), a pin event on a pin other than PA0 and PB0.
 /// </summary>
 public sealed class SdccCheckTests
 {
@@ -111,9 +113,9 @@ public sealed class SdccCheckTests
     }
 
     [Fact]
-    public void The_PFS154_has_no_console_and_every_Console_call_says_so()
+    public void The_PFS154s_console_takes_every_Console_Write_and_a_board_without_a_console_says_so()
     {
-        var lines = Lines("""
+        const string Writes = """
             using System;
 
             class Program
@@ -124,10 +126,26 @@ public sealed class SdccCheckTests
                     Console.Write(1);
                 }
             }
-            """, "pfs154-bare");
+            """;
+        var folder = Path.Combine(Path.GetTempPath(), "chipsharp-tests", Guid.NewGuid().ToString("N"));
+        string line;
+        try
+        {
+            var targets = new TargetLoader(TargetFiles.WithShipped(folder, ("pfs154-quiet", """
+                { "name": "pfs154-quiet", "inherits": "pfs154-bare", "capabilities": { "console": false } }
+                """)));
 
-        var line = Assert.Single(lines);
-        Assert.StartsWith("Console.Write and Console.WriteLine need a console, and the target 'pfs154-bare' has none: " +
+            // the console sent bit by bit on PA7 (padauk_console.s); a board of one's own can turn it off
+            Assert.Empty(Lines(Writes, "pfs154-bare"));
+            line = Assert.Single(WholeProgramPass.Check(InterruptCheckTests.Load(Writes), targets.Load("pfs154-quiet")).Groups
+                .Select(group => group.Line));
+        }
+        finally
+        {
+            Scratch.Delete(folder);
+        }
+
+        Assert.StartsWith("Console.Write and Console.WriteLine need a console, and the target 'pfs154-quiet' has none: " +
             "2 places in Program.Main()", line);
         Assert.EndsWith("Show what the program does another way, e.g. on a pin with ChipSharp.Hardware.Pin.", line);
     }

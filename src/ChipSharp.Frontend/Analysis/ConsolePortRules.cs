@@ -5,7 +5,7 @@ namespace ChipSharp.Frontend.Analysis;
 
 /// <summary>
 /// ChipSharp.Hardware's ConsolePort in a program: it needs a target with a console (<c>"console": true</c> among its
-/// capabilities: every chip's but the PFS154's), built to native code by the llvm or c code generator, which give such a
+/// capabilities: every chip's, unless a board file turns it off), built to native code by the llvm or c code generator, which give such a
 /// program the runtime's part that keeps the runtime's own text off the port (ConsolePortRuntime; the interpreter has
 /// none: <see cref="ExceptionFrames.Compiles"/> says which builds are native); and a program that owns the console's
 /// port with it cannot write text there too, nor read it, with System.Console: on any target (and checked without one)

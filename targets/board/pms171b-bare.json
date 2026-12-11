@@ -11,6 +11,9 @@
   "pins": {
     "LED": 4                      // PA4, where free-pdk's examples put an LED (through a resistor); in every package
   },
+  // the console's speed at 2 MHz: 57600 baud, 35 cycles a bit (57143 baud, 0.8% slow); 115200 would be 17 cycles,
+  // 2.1% fast, too far for a USB-UART adapter beside the IHRC's own error (src/ChipSharp.Runtime.Padauk/padauk_console.s)
+  "consoleTx": { "baud": 57600 },
   // chipsharp flash -t pms171b-bare: easypdkprog writes the .hex into the chip in the Easy PDK programmer's socket (-n,
   // the IC as easypdkprog 1.3 names it), then runs the program's calibrations: the IHRC trimmed to the system clock
   "flasher": "easypdkprog",

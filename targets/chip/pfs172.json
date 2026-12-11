@@ -8,7 +8,7 @@
   // The Padauk chips' runtime (src/ChipSharp.Runtime.Padauk on src/ChipSharp.Runtime.Pdk14), from this file's "ioRegisters",
   // "interruptSources" and "padauk": pins by number, port * 8 + bit, so PA0-PA7 are 0-7 and PB0-PB7 are 8-15; T16
   // counting microseconds (IHRC / 16) for the delays and the clock; TM2 for the timer event; TM3 (and TM2 while the timer
-  // event is off) for PWM; no console. What differs from the PFS154 is the register map (PB at 0x15, TM2 at 0x30-0x33,
+  // event is off) for PWM; the console on PA7. What differs from the PFS154 is the register map (PB at 0x15, TM2 at 0x30-0x33,
   // TM3 at 0x34-0x37, MISC at 0x26) and the code options (ROP), which the start-up writes 0
   "name": "pfs172",
   "inherits": "pdk14",
@@ -89,7 +89,12 @@
     // the chip has pull-lows on every pin (PAPL, PBPL: datasheet 6.14, 6.18), but the runtime does not drive them yet:
     // chipsharp check refuses Pull.Down
     "pullDown": false,
-    "console": false,             // no UART, and no software one: the failure messages go nowhere
+    // Console.Write and Console.WriteLine: 8N1 sent bit by bit on "consoleTx"'s pin, a 'U' first, which easypdkprog's
+    // run mode times (src/ChipSharp.Runtime.Padauk/padauk_console.s). The failures still say nothing: their messages
+    // would take a word of program memory a character
+    "console": true,
+    // no Console.Read: no UART, and receiving bit by bit would need each start bit seen as it comes
+    "consoleInput": false,
     "uart": 0,
     "adc": 0,                     // the chip's 8-bit ADC is not in the runtime yet ("adcRefused")
     "pwm": 2,                     // PWM outputs at once: one on TM3 (PB5, PB6 or PB7), one on TM2 (PA3, PB2 or PB4)
@@ -103,6 +108,11 @@
   },
   // why chipsharp check refuses Adc ("adc": 0 above), which its message quotes
   "adcRefused": "the PFS172's 8-bit ADC (ADCC, ADCM, ADCR) is not in ChipSharp's Padauk runtime yet",
+  // the console's pin: PA7, where the Easy PDK programmer (and the owner's PdkSharp, its socket's pin 6) has the line
+  // to its UART's RX for easypdkprog's run mode (free-pdk's easy-pdk-programmer-hardware). The PFS172 has it in its
+  // SOP16 (S16A) and SOP14 (pin 2), not its 10-pin packages, SOP8 or SOT23-6 (PFS172 datasheet V0.02, 3). The speed is
+  // the board's ("consoleTx.baud", for its clock)
+  "consoleTx": { "pin": 7 },
   "pinFunctions": {
     // the pins each can use: chipsharp check holds the pins a program gives as constants to these, and the runtime
     // every pin. TM2's output pins are PWM outputs only while the timer event is off (it runs on TM2)

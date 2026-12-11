@@ -343,9 +343,10 @@ public sealed partial class PadaukExampleTests(ITestOutputHelper output) : IDisp
 
     /// <summary>
     /// chipsim's run of a Padauk board's chip, as the conformance suite runs its SDCC chips (pins by the target's names,
-    /// PWM periods from chipsim's lines): only <see cref="RunAsync"/>, the examples name their own pins.
+    /// PWM periods from chipsim's lines): only <see cref="RunAsync"/>, the examples name their own pins. PA7, the
+    /// console's pin, is a pin like the others here (the traffic light's green), not read as the console.
     /// </summary>
-    private sealed class Chipsim(string board) : SdccChipSimulator(board, PadaukBoards.Chip(board))
+    private sealed class Chipsim(string board) : SdccChipSimulator(board, PadaukBoards.Chip(board), readsConsole: false)
     {
         public override ChipPins Pins => throw new NotSupportedException("The examples name their own pins.");
 

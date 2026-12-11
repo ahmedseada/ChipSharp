@@ -21,6 +21,8 @@ namespace ChipSharp.Runtime.Padauk;
 /// <item><see cref="ClockHeaderFileName"/> and <see cref="ClockIncludeFileName"/>: the system clock ("clockHz", "clock"),
 /// easypdkprog's calibration marker, the factory's IHRC trim ("padauk.factoryIhrcTrim", the flash chips') and the code
 /// options' write ("ioRegisters.rop" and "padauk.rop", the chips that have them).</item>
+/// <item><see cref="ConsoleIncludeFileName"/>, on a target with a console: its pin ("consoleTx.pin") and its bits'
+/// timing, the system clock's cycles for "consoleTx.baud" (<see cref="ConsoleOf"/>).</item>
 /// </list>
 /// Each file but <see cref="StartupFileName"/> is in the library SDCC's linker takes from only what a program uses
 /// (<see cref="GeneratedFile.Library"/>): a PDK14 chip has at most 2K words of program memory and 128 bytes of RAM.
@@ -34,10 +36,14 @@ namespace ChipSharp.Runtime.Padauk;
 /// bits: Stopwatch, Environment.TickCount64, DateTime.UtcNow and Clock.Start); the timer event (TM2 wakes the handler
 /// when the clock says) and the pin event (PA0 and PB0, the pins with an interrupt); PWM on TM3's pins (PB5-PB7, on a
 /// chip with TM3) and TM2's (PA3, PB2, PB4, while the timer event is off), a pin a timer; and Registers, the I/O space
-/// by its addresses.</item>
+/// by its addresses; the string types' two words (by their address only).</item>
+/// <item><see cref="ConsoleFileNames"/>, on a target with a console: Console.Write and WriteLine sent bit by bit on a
+/// pin, 8N1, interrupts off for each byte, a 'U' first for easypdkprog's run mode; their text, chars, ints, uints and
+/// bools as .NET writes them; ChipSharp.Hardware.ConsolePort; in assembly, no buffer.</item>
 /// </list>
-/// The chips have no console: a failure and a mistake (a pin that cannot do what it is asked) are the failure stop, the
-/// reset instruction, which chipsim stops at.
+/// A failure and a mistake (a pin that cannot do what it is asked) are the failure stop, the reset instruction, which
+/// chipsim stops at, without a message even on a target with a console: each message would take a word of program memory
+/// for each of its characters, in every program that can fail so, whether it writes to the console or not.
 /// </summary>
 public sealed class PadaukRuntime : IArchRuntime
 {
@@ -77,8 +83,40 @@ public sealed class PadaukRuntime : IArchRuntime
         "padauk_pin_read.s", "padauk_t16.s", "padauk_delay_milliseconds.s", "padauk_delay_microseconds.s",
         "padauk_clock.s", "padauk_tick_count.s", "padauk_elapsed.s", "padauk_date.s", "padauk_timer.s",
         "padauk_pin_event.s", "padauk_pwm.s", "padauk_register_read.s", "padauk_register_write.s",
-        "padauk_pin_low.s", "padauk_pin_release.s", "padauk_interrupts.s",
+        "padauk_pin_low.s", "padauk_pin_release.s", "padauk_interrupts.s", "padauk_string_types.s",
     ];
+
+    /// <summary>
+    /// The console's files, each in the library too, on a target with a console (the capability "console", every
+    /// Padauk board's): the bytes sent bit by bit on the pin (padauk_console.s, with chipsharp_console_write), the text
+    /// and chars as UTF-8 (padauk_console_text.s), ints and uints, bools, and ChipSharp.Hardware.ConsolePort. They take
+    /// <see cref="ConsoleIncludeFileName"/>. After <see cref="LibraryFileNames"/> in the library: a program that never
+    /// writes to the console takes none of them, and every other file as before.
+    /// </summary>
+    public static IReadOnlyList<string> ConsoleFileNames { get; } =
+    [
+        "padauk_console.s", "padauk_console_text.s", "padauk_console_number.s", "padauk_console_bool.s",
+        "padauk_console_port.s",
+    ];
+
+    /// <summary>The assembly's include file the runtime writes for a target with a console: its pin and its bits' timing.</summary>
+    public const string ConsoleIncludeFileName = "padauk_console.inc";
+
+    /// <summary>
+    /// How many bits the console's line stays idle (high) for before its 'U' and after it, the first time: more than a
+    /// byte's 10, so that a receiver that has just started (easypdkprog's run mode, a USB-UART adapter) sees the line idle
+    /// before a start bit.
+    /// </summary>
+    public const int ConsoleIdleBits = 16;
+
+    /// <summary>The fewest cycles of a console's bit: the wait's loop once (padauk_console.s).</summary>
+    public const int ConsoleMinimumCycles = 12;
+
+    /// <summary>The most cycles of a console's bit: the wait's loop 255 times and 2 more.</summary>
+    public const int ConsoleMaximumCycles = 9 + 3 * 255 + 2;
+
+    /// <summary>How far the console's speed may be from the one asked for: a receiver's own error is to fit beside it.</summary>
+    public const double ConsoleTolerance = 0.02;
 
     /// <summary>
     /// The I/O registers the runtime's files use, which a Padauk chip's "ioRegisters" must give; and with TM3
@@ -128,8 +166,10 @@ public sealed class PadaukRuntime : IArchRuntime
             new GeneratedFile(ClockHeaderFileName, ClockHeader(target)),
             new GeneratedFile(ClockIncludeFileName, ClockInclude(target)),
             new GeneratedFile(IoIncludeFileName, IoInclude(target)),
+            .. target.HasConsole ? [new GeneratedFile(ConsoleIncludeFileName, ConsoleInclude(target))] : Array.Empty<GeneratedFile>(),
             Source(StartupFileName),
             .. LibraryFileNames.Select(name => Source(name) with { Library = true }),
+            .. (target.HasConsole ? ConsoleFileNames : []).Select(name => Source(name) with { Library = true }),
         ]);
     }
 
@@ -380,6 +420,87 @@ public sealed class PadaukRuntime : IArchRuntime
     }
 
     /// <summary>
+    /// The console of <paramref name="target"/>: the pin its text goes out on ("consoleTx.pin": by ChipSharp's numbers,
+    /// port * 8 + bit; one of its chip's "ports" but PA5, the reset pin, an open-drain output on most of the chips), its
+    /// port's data and control registers, and the bits' timing for "consoleTx.baud" at the system clock: a bit is the
+    /// system clock / baud cycles, rounded, within <see cref="ConsoleTolerance"/> of the speed and from
+    /// <see cref="ConsoleMinimumCycles"/> to <see cref="ConsoleMaximumCycles"/>; padauk_console.s's wait takes all but 9
+    /// of them (5 around it, 4 of the call and the loop's start) as a loop of 3 cycles and 0 to 2 more.
+    /// </summary>
+    /// <exception cref="ChipSharpException">The pin, the speed or the clock is not one the console can have.</exception>
+    public static ConsoleTiming ConsoleOf(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        var (hertz, _, _) = SystemClock(target);
+        var pinText = target.Setting("consoleTx.pin");
+        var baudText = target.Setting("consoleTx.baud");
+        if (!int.TryParse(pinText, NumberStyles.None, CultureInfo.InvariantCulture, out var pin) || pin is < 0 or > 15
+            || pin == 5 || !PortPins(target, pin / 8).Contains(pin % 8))
+        {
+            throw new ChipSharpException($"Target '{target.Name}': \"consoleTx.pin\" is \"{pinText}\"; the console sends on a " +
+                "pin of its chip's \"ports\" but PA5 (the reset pin), by ChipSharp's numbers (port * 8 + bit), e.g. 7 for PA7.");
+        }
+
+        if (!int.TryParse(baudText, NumberStyles.None, CultureInfo.InvariantCulture, out var baud) || baud <= 0)
+        {
+            throw new ChipSharpException($"Target '{target.Name}': \"consoleTx.baud\" is \"{baudText}\"; give the console's " +
+                "speed in baud, e.g. 57600 at 2 MHz or 115200 at 8 MHz.");
+        }
+
+        var cycles = (int)Math.Round((double)hertz / baud, MidpointRounding.AwayFromZero);
+        var actual = (double)hertz / Math.Max(cycles, 1);
+        var error = (actual - baud) / baud;
+        if (cycles is < ConsoleMinimumCycles or > ConsoleMaximumCycles || Math.Abs(error) > ConsoleTolerance)
+        {
+            var how = error >= 0 ? "fast" : "slow";
+            throw new ChipSharpException(
+                FormattableString.Invariant($"Target '{target.Name}': its console cannot send {baud} baud at its {hertz} Hz ") +
+                FormattableString.Invariant($"system clock (a bit would be {cycles} cycles, {Math.Abs(error) * 100:0.0}% {how}): ") +
+                FormattableString.Invariant($"give \"consoleTx.baud\" a speed within {ConsoleTolerance * 100:0}% and from ") +
+                FormattableString.Invariant($"{ConsoleMinimumCycles} to {ConsoleMaximumCycles} cycles a bit, e.g. 57600 at ") +
+                "2 MHz, 115200 at 8 MHz.");
+        }
+
+        var port = pin / 8 == 0 ? "A" : "B";
+        return new ConsoleTiming(pin, Address(target, $"ports.{port}.data", target.Setting($"ports.{port}.data") ?? "", 0x3f),
+            Address(target, $"ports.{port}.control", target.Setting($"ports.{port}.control") ?? "", 0x3f), pin % 8, baud,
+            cycles, (cycles - 9) / 3, (cycles - 9) % 3, actual);
+    }
+
+    /// <summary>
+    /// <see cref="ConsoleIncludeFileName"/> for <paramref name="target"/>: its console's pin and bits' timing
+    /// (<see cref="ConsoleOf"/>), and the idle line's bits (<see cref="ConsoleIdleBits"/>), as equates for padauk_console.s.
+    /// </summary>
+    /// <exception cref="ChipSharpException">The pin, the speed or the clock is not one the console can have.</exception>
+    public static string ConsoleInclude(TargetDescription target)
+    {
+        var console = ConsoleOf(target);
+        var error = (console.ActualBaud - console.Baud) / console.Baud;
+        static string Invariant(FormattableString text) => FormattableString.Invariant(text);
+        return Invariant($"; padauk console: written by the padauk runtime for target '{target.Name}', from its ") +
+            "\"consoleTx\" and \"clockHz\".\n\n" +
+            Invariant($"; the console's pin: {(console.Pin < 8 ? "PA" : "PB")}{console.Bit}, its port's data and control ") +
+            "registers\n" +
+            Invariant($"    PADAUK_CONSOLE_DATA = 0x{Hex(console.Data)}\n") +
+            Invariant($"    PADAUK_CONSOLE_CONTROL = 0x{Hex(console.Control)}\n") +
+            Invariant($"    PADAUK_CONSOLE_BIT = {console.Bit}\n") +
+            Invariant($"; a bit: {console.Cycles} cycles of the system clock for {console.Baud} baud ({console.ActualBaud:0} ") +
+            Invariant($"baud, {Math.Abs(error) * 100:0.0}% {(error >= 0 ? "fast" : "slow")}): the wait's loop this many ") +
+            "times (3 cycles each)\n" +
+            Invariant($"    PADAUK_CONSOLE_LOOPS = {console.Loops}\n") +
+            "; and this many cycles more\n" +
+            Invariant($"    PADAUK_CONSOLE_EXTRA = {console.Extra}\n") +
+            "; the line idle (high) before the first 'U' and after it, in bits\n" +
+            Invariant($"    PADAUK_CONSOLE_IDLE = {ConsoleIdleBits}\n");
+    }
+
+    /// <summary>The bits of port <paramref name="port"/> (0 A, 1 B) that are pins of the target's chip ("ports.A.pins").</summary>
+    private static IReadOnlyList<int> PortPins(TargetDescription target, int port) =>
+        target.Settings["ports"]?[port == 0 ? "A" : "B"]?["pins"] is JsonArray pins
+            ? [.. pins.Select(bit => bit is JsonValue value && value.TryGetValue(out int number) ? number : -1)]
+            : [];
+
+    /// <summary>
     /// The ten words of easypdkprog's IHRC calibration marker, as easypdkprog finds them (Free-PDK's
     /// EASY_PDK_CALIBRATE_IHRC; ChipSharp.Flasher.EasyPdkProg's IhrcCalibrationMarker): <c>and a, #k</c> (0x2c00 | k) for
     /// 'R', 'C', 1 (the IHRC), the system clock in hertz (4 bytes) and the supply in millivolts (2 bytes), each low byte
@@ -432,3 +553,11 @@ public sealed class PadaukRuntime : IArchRuntime
 
     private static string Hex(int value) => value.ToString("x2", CultureInfo.InvariantCulture);
 }
+
+/// <summary>
+/// A Padauk target's console (<see cref="PadaukRuntime.ConsoleOf"/>): its pin by ChipSharp's number, its port's data and
+/// control registers (I/O addresses), the pin's bit there; the speed asked for, a bit's cycles of the system clock, the
+/// wait's loops and extra cycles that make them (padauk_console.s), and the speed those cycles give.
+/// </summary>
+public sealed record ConsoleTiming(int Pin, int Data, int Control, int Bit, int Baud, int Cycles, int Loops, int Extra,
+    double ActualBaud);
