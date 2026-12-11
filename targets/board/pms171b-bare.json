@@ -1,0 +1,19 @@
+{
+  // A PMS171B on its own (on a breadboard, or in the Easy PDK programmer's socket through an SOP16-to-DIP16 adapter): the
+  // system clock is the internal oscillator IHRC / 8, 2 MHz, which easypdkprog trims when it writes the program; no
+  // crystal, no LED of its own.
+  // ONE-TIME PROGRAMMABLE: each chipsharp flash burns a chip, which cannot be written again (easypdkprog blank-checks
+  // an OTP chip first, so a second write of the same chip fails). Try a program in chipsim first: chipsim pms171b
+  "name": "pms171b-bare",
+  "inherits": "pms171b",
+  "clockHz": 2000000,
+  "clock": { "source": "ihrc", "divider": 8 },
+  "pins": {
+    "LED": 4                      // PA4, where free-pdk's examples put an LED (through a resistor); in every package
+  },
+  // chipsharp flash -t pms171b-bare: easypdkprog writes the .hex into the chip in the Easy PDK programmer's socket (-n,
+  // the IC as easypdkprog 1.3 names it), then runs the program's calibrations: the IHRC trimmed to the system clock
+  "flasher": "easypdkprog",
+  "tools": { "flash": ["easypdkprog"] },  // chipsharp setup: no driver (the programmer is a CDC serial port)
+  "easypdkprog": { "ic": "PMS171B" }
+}

@@ -1,4 +1,4 @@
-using ChipSharp.Abstractions;
+﻿using ChipSharp.Abstractions;
 using ChipSharp.Chips;
 using ChipSharp.Targets;
 using ChipSharp.Tests.Pico;
@@ -25,7 +25,7 @@ internal static class ChipFiles
     public static IReadOnlyList<string> Generated { get; } =
         ["pfs154", "stm8s103f3", "esp32c5", "ch32v003", "esp32", "esp32s3", "stm32f103c8", "esp32c6", "stm32f411ce", "nrf52840",
             "esp32c3", "stm32h743vi",
-            "pfs172", "pfs122"];
+            "pfs172", "pfs122", "pms154c", "pms171b", "pms152"];
 
     public static string Folder => Path.Combine(Repository.Root, ChipCatalog.FolderName);
 

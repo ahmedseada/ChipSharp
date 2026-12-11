@@ -18,6 +18,7 @@ using ChipSharp.Runtime.Rp2040;
 using ChipSharp.Runtime.Stm8s103;
 using ChipSharp.Targets;
 using ChipSharp.Tests.Avr;
+using ChipSharp.Tests.CBackend;
 using ChipSharp.Tests.Padauk;
 using ChipSharp.Tests.Pico;
 using ChipSharp.Tests.Sdcc;
@@ -433,12 +434,17 @@ public sealed partial class HardwareContractTests : IDisposable
     [MemberData(nameof(PadaukBoards.Boards), MemberType = typeof(PadaukBoards))]
     public void The_Padauk_runtime_defines_every_function_each_Padauk_boards_target_has(string board)
     {
-        var target = Targets.Load(board);
+        // the programs only link, never run: 16 bytes for the stack, not the target's 48, so that the RAM of a small chip
+        // (the PMS171B's 96 bytes, the PMS152's 80) holds the variables of the runtime's files a part takes
+        var target = CSdcc.WithStack(Targets.Load(board), "16");
         var names = Referenced(target);
 
-        // all of them take more than its 2K words of program memory: half a program
-        List<List<string>> halves = [[.. names.Take(names.Count / 2)], [.. names.Skip(names.Count / 2)]];
-        for (var i = 0; i < halves.Count; i++)
+        // all of them take more than 2K words of program memory: a part of them a program, as many parts as the chip's
+        // words need (two on a chip with 2016 words, as the PFS154; three on the PMS171B's 1512, four on the PMS152's 1254)
+        var words = SizeParser.Parse(target.Setting("memory.program.size")!) / 2;
+        var count = (int)Math.Ceiling(2 * 2016.0 / words);
+        List<List<string>> parts = [.. names.Chunk((names.Count + count - 1) / count).Select(part => part.ToList())];
+        for (var i = 0; i < parts.Count; i++)
         {
             var folder = Path.Combine(_scratch, $"{board}-{i}");
             // the events' handlers, which the runtime's files of the events call
@@ -449,7 +455,7 @@ public sealed partial class HardwareContractTests : IDisposable
                 .ToString();
             // and a goto to each function (SDCC's pdk14 port takes no table of their addresses in C), never run
             var references = new StringBuilder("    .module contract_references\n    .area CODE\n_contract_references::\n")
-                .Append(string.Concat(halves[i].Select(name => $"    goto _{name}\n")))
+                .Append(string.Concat(parts[i].Select(name => $"    goto _{name}\n")))
                 .ToString();
 
             new SdccToolchain(new SdccToolchainOptions { OutputFolder = folder, ProgramName = "Contract", UseCache = false })
@@ -461,7 +467,7 @@ public sealed partial class HardwareContractTests : IDisposable
 
             // the linker fails a program whose symbol nothing defines; and each is in the program
             var map = File.ReadAllText(Path.Combine(folder, "Contract.map"));
-            Assert.All(halves[i], name => Assert.Contains("_" + name[..Math.Min(name.Length, 31)], map));
+            Assert.All(parts[i], name => Assert.Contains("_" + name[..Math.Min(name.Length, 31)], map));
         }
     }
 

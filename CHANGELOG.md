@@ -131,6 +131,28 @@
   PFS172's, and the files say so. easypdkprog 1.3 has no `PFS122`: the board flashes it as `PFS172`, which
   easypdkprog's development branch lists the PFS122 under (the same chip id), unchecked on a chip. Runs in chipsim;
   not yet tried on a real board (docs/targets/pfs122.md).
+- `pms154c-bare` (new): Padauk's PMS154C, the PFS154's one-time programmable twin: 2K words of OTP program memory
+  (a program has 2024: word 0 and 0x7E8-0x7FF are the system's), 128 bytes of RAM, the PFS154's registers, pins and
+  timers. Data only on the Padauk runtime: its chip files, no factory IHRC trim (the start-up skips the call, two
+  words), `"memory": { "program": { "otp": true } }`. **Each real write burns a chip.** chipsim runs it
+  (`chipsim pms154c`); the five PFS154 examples build for it as they are and run there. Not yet tried on a real board
+  (docs/targets/pms154c.md).
+- `pms171b-bare` (new): Padauk's PMS171B, one-time programmable: 1.5K words (a program has 1512: word 0 and
+  0x5E8-0x5FF are the system's), 96 bytes of RAM, T16, TM2, TM3, an 8-bit ADC (not used yet). Data only on the Padauk
+  runtime, which takes its moved registers from the chip's file: MISC at 0x17 (the PFS154's TM2S), TM2S at 0x1e, TM3B at
+  0x3f, MISCLVR at 0x35 (the PFS154's TM3B). No factory IHRC trim; the start-up writes the code options (ROP, 0x3a) 0,
+  so PA0 and PB0 interrupt and TM2 and TM3 count 16 MHz as on the PFS154. PB0 is open drain with no pull-high (datasheet
+  3, 6.17): chipsim models it (`Pdk14ChipModel.PortBPushPull`, `PortBPullHigh`). **Each real write burns a chip.**
+  chipsim runs it (`chipsim pms171b`); the blink, button and timer blink build for it and run there; the PWM fade (5
+  bytes) and the traffic light (24 bytes) need more RAM than its 96 bytes leave beside the 48 of stack. Not yet tried on
+  a real board (docs/targets/pms171b.md).
+- `pms152-bare` (new): Padauk's PMS152, one-time programmable: 1.25K words (a program has 1254: word 0 and
+  0x4E6-0x4FF are the system's), 80 bytes of RAM, T16 and TM2, no TM3. Data only on the Padauk runtime: no "tm3c" in
+  its file, so the runtime leaves TM3's parts out and PWM is TM2's alone, one output on PA3, PB2 or PB4 (`chipsharp
+  check` refuses PB5-PB7); no factory IHRC trim; the start-up writes the code options (ROP, 0x3a) 0. **Each real write
+  burns a chip.** chipsim runs it (`chipsim pms152`); the blink, button and timer blink build for it and run there; the
+  PWM fade is refused (PB5), and needs 19 bytes more RAM than the 32 its 80 leave beside the 48 of stack even on PA3; the
+  traffic light is 168 words and 40 bytes too big. Not yet tried on a real board (docs/targets/pms152.md).
 - Code in the flash on the ESP chips: a program too big for the SRAM (the ESP32's IRAM and DRAM, the S3's, C3's, C5's
   and C6's SRAM, which their ROMs load the whole program into) runs its own code from the flash and reads its constants
   from there, through the cache (docs/language/memory.md, "Code in the flash on the ESP chips"):

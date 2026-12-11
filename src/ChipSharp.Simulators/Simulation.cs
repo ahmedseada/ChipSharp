@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using ChipSharp.Simulators.Ch32v003;
@@ -357,6 +357,9 @@ public static partial class Simulation
             ["pfs154"] = path => Pdk14Chip.Load(Pdk14Models.Pfs154, path),
             ["pfs172"] = path => Pdk14Chip.Load(Pdk14Models.Pfs172, path),
             ["pfs122"] = path => Pdk14Chip.Load(Pdk14Models.Pfs122, path),
+            ["pms154c"] = path => Pdk14Chip.Load(Pdk14Models.Pms154c, path),
+            ["pms171b"] = path => Pdk14Chip.Load(Pdk14Models.Pms171b, path),
+            ["pms152"] = path => Pdk14Chip.Load(Pdk14Models.Pms152, path),
             ["stm8s103"] = Stm8s103.Load,
             ["esp32c5"] = Esp32c5Chip.Load,
             ["esp32c6"] = Esp32c6Chip.Load,
@@ -369,7 +372,7 @@ public static partial class Simulation
 
     /// <summary>What the command line takes, and what it prints.</summary>
     public const string Usage = """
-        Usage: chipsim <pfs154|pfs172|pfs122|stm8s103|esp32c5|esp32c6|esp32c3|ch32v003|esp32|esp32s3|esp8266> <image> [--ms <simulated milliseconds, default 1000>]
+        Usage: chipsim <pfs154|pfs172|pfs122|pms154c|pms171b|pms152|stm8s103|esp32c5|esp32c6|esp32c3|ch32v003|esp32|esp32s3|esp8266> <image> [--ms <simulated milliseconds, default 1000>]
                                                                    [--uart0|--uart1|--usart1|--usb <file to write that port's bytes to>]
                                                                    [--input <pin>=<high|low>[@<simulated milliseconds>ms]]...
                                                                    [--send [<port>=]<text>[@<simulated milliseconds>ms]]...

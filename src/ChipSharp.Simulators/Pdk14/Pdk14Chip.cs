@@ -133,7 +133,7 @@ public sealed class Pdk14Chip : SimulatedChip, IPdk14Io
         Kind("tm2ct", Io.Tm2ct);
         _cpu = new Pdk14Cpu(rom, new byte[model.RamBytes], this);
         _pa = new GpioPort(this, 'A', model.PortAPins) { PushPull = model.PortAPushPull };
-        _pb = new GpioPort(this, 'B', model.PortBPins);
+        _pb = new GpioPort(this, 'B', model.PortBPins) { PushPull = model.PortBPushPull };
         _pa.LevelChanged = (bit, high) => PinChanged(_pa, bit, high);
         _pb.LevelChanged = (bit, high) => PinChanged(_pb, bit, high);
         Ports = [_pa, _pb];
@@ -239,7 +239,7 @@ public sealed class Pdk14Chip : SimulatedChip, IPdk14Io
                 _pb.Update();
                 break;
             case Io.Pbph:
-                _pb.PullUp = value;
+                _pb.PullUp = (byte)(value & Model.PortBPullHigh);
                 _pb.Update();
                 break;
             case Io.T16m:
