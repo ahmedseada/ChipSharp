@@ -184,7 +184,8 @@
         "Flash_needs_a_board_whose_target_names_a_flasher", "Run_needs_a_board"] },
     { "paths": ["targets/chip/pfs154.json", "targets/board/pfs154-bare.json", "targets/arch/pdk14.json"], "tests": ["padauk", "pfs154", "pdk14", "targets:"] },
     { "paths": ["targets/chip/stm8s103f3.json", "targets/board/stm8s103-board.json", "targets/arch/stm8.json"], "tests": ["stm8", "targets:"] },
-    { "paths": ["targets/chip/esp32c5.json", "targets/board/esp32c5-devkitc.json"], "tests": ["esp32c5", "targets:"] },
+    { "paths": ["targets/chip/esp32c5.json", "targets/board/esp32c5-devkitc.json"], "tests": ["esp32c5", "targets:",
+        "PinWarningCheckTests"] },
     // the ESP32-C5 Mini: its own tests, the lists of the boards with a flasher and with the live loader, and flash's
     // messages, which name its port and buttons
     { "paths": ["targets/board/esp32c5-mini.json"], "tests": ["Esp32c5MiniBoardTests", "targets:",

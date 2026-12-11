@@ -235,7 +235,7 @@ What the ESP32-C5 does not do, and what has not been tried on a board. A limit a
 |---|---|
 | Wi-Fi 6, Bluetooth LE, Thread and Zigbee | Out of scope: Espressif's radio drivers are closed binaries, and there is no API for them |
 | The CPU's speed | 48 MHz (the crystal, as the ROM leaves it; 80 MHz behind ESP-IDF's bootloader, which leaves the CPU there): the runtime does not change the clock. 160 or 240 MHz need ESP-IDF's `pmu_init` first (the PMU's states, the regulators' voltages from the eFuses), which ChipSharp does not do; the build refuses `"clockHz": 160000000` until that is tried on a board, and any other value but 48000000 |
-| The RGB LED (a WS2812 on GPIO 27) | Through `Ws2812Pin` on the RMT (a bit stream), not yet tried on a real board: it is not a pin to switch, and the examples use an external LED on GPIO 4 |
+| The RGB LED (a WS2812 on GPIO 27) | Through `Ws2812Pin` on the RMT (a bit stream), not yet tried on a real board: it is not a pin to switch, and the examples use an external LED on GPIO 4. GPIO 27 is a strapping pin too: `chipsharp check` warns of any use of it but a bit stream (the board file's `"pinWarnings"`) |
 | The 8 MB of PSRAM | Unused: the heap lives in the SRAM |
 | Flash execute-in-place | A program too big for the SRAM (369.4 KB usable; the largest image is 353.4 KB without a heap, 129.4 KB with the 224 KB heap) runs its own code from the flash and keeps its constants there (one 32 MB window from `0x42000020`, read through the cache, within the board's 4 or 8 MB of flash); the runtime stays in the SRAM ([Memory](../language/memory.md)). Espressif's QEMU has no C5: its images are checked by their layout and ESP-IDF's bootloader's rules only |
 | The LP core and deep sleep | Not used |
