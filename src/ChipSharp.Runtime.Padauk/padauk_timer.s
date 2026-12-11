@@ -1,7 +1,8 @@
-; ChipSharp runtime for the Padauk PFS154: the timer event (Timing.Every..., After..., Stop) of the program's
-; [Interrupt(Event.Timer)] method, its entry chipsharp_isr_irq6 (the target's "interrupts.timer.irq": TM2's request bit).
+; ChipSharp runtime for Padauk PDK14 chips: the timer event (Timing.Every..., After..., Stop) of the program's
+; [Interrupt(Event.Timer)] method, its entry chipsharp_isr_irq6 (the target's "interrupts.timer.irq": TM2's request
+; bit).
 ;
-; Its times are the clock's microseconds (pfs154_clock.s), compared by the sign of their difference, so the longest is
+; Its times are the clock's microseconds (padauk_clock.s), compared by the sign of their difference, so the longest is
 ; 2147483 ms, about 35 minutes, as on the other chips, and Every keeps time with the clock: each time is the one before
 ; and the period, whenever the handler ran. TM2 only wakes the interrupt handler up then: it counts the IHRC (16 MHz)
 ; divided by 2^k, from 16 (k 4: one count a microsecond) to 2048 (k 11: 128 us), at most 256 counts, the fewest that
@@ -20,12 +21,15 @@
 ;                                     may have stopped it, or started it again)
 ;
 ; The timer runs while INTEN's TM2 bit is on; TM2 is the timer event's then, in its period mode, so PWM on TM2's pins
-; (pfs154_pwm.c) stops the program meanwhile, and the timer event stops it (the failure stop) while TM2 is a PWM
+; (padauk_pwm.c) stops the program meanwhile, and the timer event stops it (the failure stop) while TM2 is a PWM
 ; output's. Assembly, as SDCC's C keeps every value it works out in RAM of its own: the functions' parameter is on the
 ; stack (pdk14_runtime.h); they copy it to chipsharp_pdk14_arguments with interrupts off and work in its 8 bytes, where
 ; the clock's time goes too (pfs154_clock_now). RAM of their own: the next time and the period, 8 bytes.
+;
+; Sources: PFS154 datasheet V1.07, 5.13 (Timer2, its period mode), 6.4 and 6.5 (INTEN, INTRQ: TM2's bit), 6.18-6.21
+; (TM2C, TM2CT, TM2S, TM2B) (the same layouts on every PDK14 chip, at the addresses of its target file: padauk_io.inc).
 
-    .module pfs154_timer
+    .module padauk_timer
     .globl _ChipSharp_Runtime_TimerEveryMilliseconds
     .globl _ChipSharp_Runtime_TimerEveryMicroseconds
     .globl _ChipSharp_Runtime_TimerAfterMilliseconds
@@ -38,6 +42,7 @@
     .globl _chipsharp_pdk14_argument_1
     .globl _chipsharp_pdk14_interrupts_back
     .globl _chipsharp_halt_failure
+    .include "padauk_io.inc"
 
     .area DATA
 _pfs154_timer_next::
@@ -46,8 +51,8 @@ _pfs154_timer_period::
     .ds 4
 
     .area INTSRC (CODE)
-    t0sn.io 0x04, #6
-    t1sn.io 0x05, #6
+    t0sn.io IO_INTEN, #INT_TM2
+    t1sn.io IO_INTRQ, #INT_TM2
     goto 00001$
     call _pfs154_timer_interrupt
 00001$:
@@ -97,7 +102,7 @@ after:
 start:
     ; System.InvalidOperationException: The timer event (Timing.Every..., After...) runs on TM2, which a PWM output on
     ; PA3, PB2 or PB4 uses: give the PWM output a pin of TM3 (PB5, PB6, PB7), or stop it first (Pwm.Stop).
-    mov.io a, 0x1c
+    mov.io a, IO_TM2C
     and a, #0x02
     ceqsn a, #0
     goto _chipsharp_halt_failure
@@ -119,7 +124,7 @@ start:
     mov a, _chipsharp_pdk14_arguments+3
     addc _pfs154_timer_next+3, a
     call arm
-    set1.io 0x04, #6
+    set1.io IO_INTEN, #INT_TM2
     goto _chipsharp_pdk14_interrupts_back
 
 _ChipSharp_Runtime_TimerStop::
@@ -130,10 +135,10 @@ stop_back:
 
 ; The timer stopped: its interrupt off, TM2 stopped, its request forgotten.
 stop:
-    set0.io 0x04, #6
+    set0.io IO_INTEN, #INT_TM2
     mov a, #0
-    mov.io 0x1c, a
-    set0.io 0x05, #6
+    mov.io IO_TM2C, a
+    set0.io IO_INTRQ, #INT_TM2
     ret
 
 ; The arguments' 4 bytes, a C# int, 0 when below 0.
@@ -151,7 +156,7 @@ positive:
     ret
 
 ; The arguments' 4 bytes, a C# int of milliseconds (0 when below 0, 2147483 above it), as microseconds: x * 1000 =
-; x * 1024 - x * 8 - x * 16, with shifts (the PFS154 has no multiplication), x * 8 and x * 16 in bytes 4-7.
+; x * 1024 - x * 8 - x * 16, with shifts (a PDK14 chip has no multiplication), x * 8 and x * 16 in bytes 4-7.
 milliseconds:
     call positive
     mov a, _chipsharp_pdk14_arguments+3
@@ -301,17 +306,17 @@ arm:
 00026$:
     ; TM2C (0x1c) stopped, TM2CT (0x1d) 0, TM2S (0x17), TM2B (0x09), then TM2C: the IHRC, period mode, no output
     mov a, #0
-    mov.io 0x1c, a
-    mov.io 0x1d, a
+    mov.io IO_TM2C, a
+    mov.io IO_TM2CT, a
     mov a, _chipsharp_pdk14_arguments+4
     add a, #-3
     call 00030$
-    mov.io 0x17, a
+    mov.io IO_TM2S, a
     mov a, _chipsharp_pdk14_arguments+0
-    mov.io 0x09, a
+    mov.io IO_TM2B, a
     mov a, #0x20
-    mov.io 0x1c, a
-    set0.io 0x05, #6
+    mov.io IO_TM2C, a
+    set0.io IO_INTRQ, #INT_TM2
     ret
 ; TM2S for 2^k (A = k - 3): the prescaler 16 or 64, the scaler 1 to 32
 00030$:
@@ -326,7 +331,7 @@ arm:
     ret #0x7f
 
 _pfs154_timer_interrupt::
-    set0.io 0x05, #6
+    set0.io IO_INTRQ, #INT_TM2
     call _pfs154_clock_now
     ; now - next below 0: not yet
     mov a, _chipsharp_pdk14_arguments+0
@@ -361,6 +366,6 @@ _pfs154_timer_interrupt::
 00042$:
     call _chipsharp_isr_irq6
 00041$:
-    t0sn.io 0x04, #6
+    t0sn.io IO_INTEN, #INT_TM2
     goto arm
     ret

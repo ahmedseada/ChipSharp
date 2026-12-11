@@ -1,15 +1,15 @@
-; ChipSharp runtime for the Padauk PFS154: PWM outputs (ChipSharp.Hardware.Pwm) on the outputs of its 8-bit timers,
+; ChipSharp runtime for Padauk PDK14 chips: PWM outputs (ChipSharp.Hardware.Pwm) on the outputs of its 8-bit timers,
 ; each of which drives one pin at a time (TM2C, TM3C: OUTPUT):
 ;
-;   TM2   PB2 (pin 10), PA3 (3), PB4 (12)    while the timer event is off: it runs on TM2 (pfs154_timer.s)
+;   TM2   PB2 (pin 10), PA3 (3), PB4 (12)    while the timer event is off: it runs on TM2 (padauk_timer.s)
 ;   TM3   PB5 (pin 13), PB6 (14), PB7 (15)
 ;
-; so two outputs at once ("pwm": 2), each at its own frequency. A timer in PWM mode counts from 0 to 255 (or to 63:
-; 6-bit PWM, TMxS bit 7) and round again, its pin high while the count is below the bound (TMxB). It counts the IHRC
-; (16 MHz) or the system clock (the IHRC / 2^PFS154_SYSTEM_CLOCK_SHIFT, pfs154_clock.inc: 2 MHz for pfs154-bare)
-; divided by a prescaler (1, 4, 16, 64) and a scaler S (1-32): a period is S * 2^n ticks of the IHRC. Pwm.Output takes
-; the one nearest the frequency asked for, of 256 counts where two are as near (finer pulses): e.g. 1008 Hz for 1000
-; (6-bit, the system clock / 31). From about 4 Hz to 250 kHz.
+; so two outputs at once on a chip with TM3 ("pwm": 2), one on a chip without (only TM2), each at its own frequency. A
+; timer in PWM mode counts from 0 to 255 (or to 63: 6-bit PWM, TMxS bit 7) and round again, its pin high while the count
+; is below the bound (TMxB). It counts the IHRC (16 MHz) or the system clock (the IHRC / 2^PADAUK_SYSTEM_CLOCK_SHIFT,
+; padauk_clock.inc: 2 MHz for pfs154-bare) divided by a prescaler (1, 4, 16, 64) and a scaler S (1-32): a period is S *
+; 2^n ticks of the IHRC. Pwm.Output takes the one nearest the frequency asked for, of 256 counts where two are as near
+; (finer pulses): e.g. 1008 Hz for 1000 (6-bit, the system clock / 31). From about 4 Hz to 250 kHz.
 ;
 ;   ChipSharp_Runtime_PwmOutput   Pwm.Output: the pin's timer at the frequency, the pin an output, low (bound 0)
 ;   ChipSharp_Runtime_PwmPulse    Pwm.PulseMicroseconds: the nearest number of counts (the whole period at most: 255 of
@@ -27,12 +27,17 @@
 ; their own: what each timer makes (its scaler, and the shift of its counts, 4 bytes), the pin's (2 bytes), and the
 ; search's (4 bytes).
 ;
-; Pwm.Output's search: Q = 250000 / frequency, the period in 64ths of the IHRC's ticks (bit by bit: the PFS154 has no
+; Pwm.Output's search: Q = 250000 / frequency, the period in 64ths of the IHRC's ticks (bit by bit: a PDK14 chip has no
 ; division), then each of 16 settings i: bit 3 6-bit PWM, bit 2 the system clock, bits 0-1 the prescaler's power of 4;
 ; its counts' shift s (in Q's units, from the table below) and S = Q / 2^s rounded (1 to 32); the one whose S * 2^s is
 ; nearest Q, the first of two as near.
+;
+; Sources: PFS154 datasheet V1.07, 5.13 (Timer2 and Timer3: the period and PWM modes), 6.18-6.25 (TM2C, TM2CT, TM2S,
+; TM2B, TM3C, TM3CT, TM3S, TM3B), 6.11-6.15 (the pins) (the same layouts on every PDK14 chip, at the addresses of its
+; target file: padauk_io.inc). TM3 is on every chip with "ioRegisters.tm3c" (PADAUK_HAS_TM3). On a chip with ROP, TM2
+; and TM3 count the IHRC's 16 MHz while ROP bit 5 is 0, as the start-up writes it (free-pdk's device/periph/rop.h).
 
-    .module pfs154_pwm
+    .module padauk_pwm
     .globl _ChipSharp_Runtime_PwmOutput
     .globl _ChipSharp_Runtime_PwmPulse
     .globl _ChipSharp_Runtime_PwmStop
@@ -42,13 +47,21 @@
     .globl _chipsharp_pdk14_interrupts_back
     .globl _chipsharp_halt_failure
 
-    .include "pfs154_clock.inc"
+    .include "padauk_clock.inc"
+    .include "padauk_io.inc"
 
     .area DATA
+    .if PADAUK_HAS_TM3
 scaler:
     .ds 2
 shift:
     .ds 2
+    .else
+scaler:
+    .ds 1
+shift:
+    .ds 1
+    .endif
 code:
     .ds 1
 mask:
@@ -79,8 +92,8 @@ _ChipSharp_Runtime_PwmStop::
     goto _chipsharp_pdk14_interrupts_back
 
 ; The pin in the arguments' bytes 0-3: code (bits 0-1 its output, 1-3; bit 2 TM3, else TM2; bit 3 port B, else A) and
-; mask (its bit in the port). System.ArgumentException: Pin {0} is not a PWM pin: on the PFS154 they are PA3, PB2 and
-; PB4 (TM2) and PB5, PB6 and PB7 (TM3).
+; mask (its bit in the port). System.ArgumentException: Pin {0} is not a PWM pin: on this chip they are PA3, PB2 and
+; PB4 (TM2) and PB5, PB6 and PB7 (TM3, on a chip with it).
 pin:
     mov a, _chipsharp_pdk14_arguments+1
     or a, _chipsharp_pdk14_arguments+2
@@ -125,21 +138,31 @@ pin:
     ret #0x09
     ret #0x00
     ret #0x0b
+    .if PADAUK_HAS_TM3
     ret #0x0d
     ret #0x0e
     ret #0x0f
+    .else
+    ret #0x00
+    ret #0x00
+    ret #0x00
+    .endif
 
 ; A: the pin's timer's control register (TM2C 0x1c, TM3C 0x32).
 control:
+    .if PADAUK_HAS_TM3
     mov a, code
     and a, #0x04
     ceqsn a, #0
     goto 00010$
-    mov.io a, 0x1c
+    .endif
+    mov.io a, IO_TM2C
     ret
+    .if PADAUK_HAS_TM3
 00010$:
-    mov.io a, 0x32
+    mov.io a, IO_TM3C
     ret
+    .endif
 
 ; A: 1 when the pin's timer is a PWM output on the pin (PWM mode, the pin's output), else 0.
 running:
@@ -164,22 +187,22 @@ out:
     and a, #0x08
     ceqsn a, #0
     goto 00020$
-    mov.io a, 0x10
+    mov.io a, IO_PA
     and a, p
-    mov.io 0x10, a
+    mov.io IO_PA, a
     not p
-    mov.io a, 0x11
+    mov.io a, IO_PAC
     or a, p
-    mov.io 0x11, a
+    mov.io IO_PAC, a
     ret
 00020$:
-    mov.io a, 0x14
+    mov.io a, IO_PB
     and a, p
-    mov.io 0x14, a
+    mov.io IO_PB, a
     not p
-    mov.io a, 0x15
+    mov.io a, IO_PBC
     or a, p
-    mov.io 0x15, a
+    mov.io IO_PBC, a
     ret
 direction:
     mov a, mask
@@ -189,50 +212,56 @@ direction:
     and a, #0x08
     ceqsn a, #0
     goto 00021$
-    mov.io a, 0x10
+    mov.io a, IO_PA
     and a, p
-    mov.io 0x10, a
-    mov.io a, 0x11
+    mov.io IO_PA, a
+    mov.io a, IO_PAC
     and a, p
-    mov.io 0x11, a
+    mov.io IO_PAC, a
     ret
 00021$:
-    mov.io a, 0x14
+    mov.io a, IO_PB
     and a, p
-    mov.io 0x14, a
-    mov.io a, 0x15
+    mov.io IO_PB, a
+    mov.io a, IO_PBC
     and a, p
-    mov.io 0x15, a
+    mov.io IO_PBC, a
     ret
 
 stop:
     call running
     cneqsn a, #0
     goto direction
+    .if PADAUK_HAS_TM3
     mov a, code
     and a, #0x04
     ceqsn a, #0
     goto 00022$
+    .endif
     mov a, #0
-    mov.io 0x1c, a
+    mov.io IO_TM2C, a
     goto direction
+    .if PADAUK_HAS_TM3
 00022$:
     mov a, #0
-    mov.io 0x32, a
+    mov.io IO_TM3C, a
     goto direction
+    .endif
 
 output:
     ; System.InvalidOperationException: Pin {0} is an output of TM2, which the timer event (Timing.Every..., After...)
     ; runs on: give the PWM output a pin of TM3 (PB5, PB6, PB7), or stop the timer first (Timing.Stop).
+    .if PADAUK_HAS_TM3
     mov a, code
     and a, #0x04
     ceqsn a, #0
     goto 00030$
-    mov.io a, 0x1c
+    .endif
+    mov.io a, IO_TM2C
     and a, #0xf0
     cneqsn a, #0
     goto 00030$
-    mov.io a, 0x1c
+    mov.io a, IO_TM2C
     and a, #0x02
     cneqsn a, #0
     goto _chipsharp_halt_failure
@@ -247,7 +276,7 @@ output:
     cneqsn a, #0
     goto _chipsharp_halt_failure
 00031$:
-    ; System.ArgumentOutOfRangeException: The PFS154 cannot make a PWM frequency of {0} Hz: from 4 Hz to 250000 Hz.
+    ; System.ArgumentOutOfRangeException: The chip cannot make a PWM frequency of {0} Hz: from 4 Hz to 250000 Hz.
     ; (the frequency 1 to 250000, in bytes 4-6, and 7 zero)
     mov a, _chipsharp_pdk14_arguments+7
     ceqsn a, #0
@@ -444,7 +473,7 @@ output:
     goto 00045$
     mov a, #0x30
     xor _chipsharp_pdk14_arguments+1, a
-    mov a, #PFS154_SYSTEM_CLOCK_SHIFT
+    mov a, #PADAUK_SYSTEM_CLOCK_SHIFT
     add _chipsharp_pdk14_arguments+2, a
 00045$:
     mov a, _chipsharp_pdk14_arguments+6
@@ -456,37 +485,41 @@ output:
     or _chipsharp_pdk14_arguments+2, a
 00046$:
     call out
+    .if PADAUK_HAS_TM3
     mov a, code
     and a, #0x04
     ceqsn a, #0
     goto 00047$
+    .endif
     mov a, _chipsharp_pdk14_arguments+7
     mov scaler+0, a
     mov a, _chipsharp_pdk14_arguments+2
     mov shift+0, a
     mov a, #0
-    mov.io 0x1c, a
-    mov.io 0x1d, a
-    mov.io 0x09, a
+    mov.io IO_TM2C, a
+    mov.io IO_TM2CT, a
+    mov.io IO_TM2B, a
     mov a, _chipsharp_pdk14_arguments+0
-    mov.io 0x17, a
+    mov.io IO_TM2S, a
     mov a, _chipsharp_pdk14_arguments+1
-    mov.io 0x1c, a
+    mov.io IO_TM2C, a
     ret
+    .if PADAUK_HAS_TM3
 00047$:
     mov a, _chipsharp_pdk14_arguments+7
     mov scaler+1, a
     mov a, _chipsharp_pdk14_arguments+2
     mov shift+1, a
     mov a, #0
-    mov.io 0x32, a
-    mov.io 0x33, a
-    mov.io 0x35, a
+    mov.io IO_TM3C, a
+    mov.io IO_TM3CT, a
+    mov.io IO_TM3B, a
     mov a, _chipsharp_pdk14_arguments+0
-    mov.io 0x34, a
+    mov.io IO_TM3S, a
     mov a, _chipsharp_pdk14_arguments+1
-    mov.io 0x32, a
+    mov.io IO_TM3C, a
     ret
+    .endif
 
 ; s, the shift of setting i's counts in Q's units (A = i + 1): 2 for 256 counts (0 for 64), the system clock's, twice
 ; the prescaler's power of 4.
@@ -496,18 +529,18 @@ output:
     ret #4
     ret #6
     ret #8
-    ret #2+PFS154_SYSTEM_CLOCK_SHIFT
-    ret #4+PFS154_SYSTEM_CLOCK_SHIFT
-    ret #6+PFS154_SYSTEM_CLOCK_SHIFT
-    ret #8+PFS154_SYSTEM_CLOCK_SHIFT
+    ret #2+PADAUK_SYSTEM_CLOCK_SHIFT
+    ret #4+PADAUK_SYSTEM_CLOCK_SHIFT
+    ret #6+PADAUK_SYSTEM_CLOCK_SHIFT
+    ret #8+PADAUK_SYSTEM_CLOCK_SHIFT
     ret #0
     ret #2
     ret #4
     ret #6
-    ret #0+PFS154_SYSTEM_CLOCK_SHIFT
-    ret #2+PFS154_SYSTEM_CLOCK_SHIFT
-    ret #4+PFS154_SYSTEM_CLOCK_SHIFT
-    ret #6+PFS154_SYSTEM_CLOCK_SHIFT
+    ret #0+PADAUK_SYSTEM_CLOCK_SHIFT
+    ret #2+PADAUK_SYSTEM_CLOCK_SHIFT
+    ret #4+PADAUK_SYSTEM_CLOCK_SHIFT
+    ret #6+PADAUK_SYSTEM_CLOCK_SHIFT
 
 pulse:
     ; System.InvalidOperationException: Pin {0} is not a PWM output: call Pwm.Output(pin, frequency) first.
@@ -520,18 +553,22 @@ pulse:
     ceqsn a, #0
     goto _chipsharp_halt_failure
     ; the timer's scaler (s) and shift (p, and bit 7 in byte 3: 6-bit)
+    .if PADAUK_HAS_TM3
     mov a, code
     and a, #0x04
     ceqsn a, #0
     goto 00060$
+    .endif
     mov a, scaler+0
     mov s, a
     mov a, shift+0
+    .if PADAUK_HAS_TM3
     goto 00061$
 00060$:
     mov a, scaler+1
     mov s, a
     mov a, shift+1
+    .endif
 00061$:
     mov _chipsharp_pdk14_arguments+3, a
     ; 2^24 us and more: the whole period
@@ -621,13 +658,15 @@ pulse:
 00069$:
     ; wait for a count where the pin is high below both bounds or low above both (the bound in byte 4): s 1 while the
     ; count is below the bound, the pin's level 1 when high; they agree then
+    .if PADAUK_HAS_TM3
     mov a, code
     and a, #0x04
     ceqsn a, #0
     goto 00072$
+    .endif
 00070$:
     clear s
-    mov.io a, 0x1d
+    mov.io a, IO_TM2CT
     sub a, _chipsharp_pdk14_arguments+4
     t0sn.io 0x00, #1
     inc s
@@ -636,11 +675,12 @@ pulse:
     ceqsn a, #0
     goto 00070$
     mov a, _chipsharp_pdk14_arguments+4
-    mov.io 0x09, a
+    mov.io IO_TM2B, a
     ret
+    .if PADAUK_HAS_TM3
 00072$:
     clear s
-    mov.io a, 0x33
+    mov.io a, IO_TM3CT
     sub a, _chipsharp_pdk14_arguments+4
     t0sn.io 0x00, #1
     inc s
@@ -649,8 +689,9 @@ pulse:
     ceqsn a, #0
     goto 00072$
     mov a, _chipsharp_pdk14_arguments+4
-    mov.io 0x35, a
+    mov.io IO_TM3B, a
     ret
+    .endif
 
 ; A: 1 when the pin is high, else 0.
 level:
@@ -660,10 +701,10 @@ level:
     and a, #0x08
     ceqsn a, #0
     goto 00080$
-    mov.io a, 0x10
+    mov.io a, IO_PA
     goto 00081$
 00080$:
-    mov.io a, 0x14
+    mov.io a, IO_PB
 00081$:
     and a, p
     ceqsn a, #0

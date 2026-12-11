@@ -1,12 +1,12 @@
-; ChipSharp runtime for the Padauk PFS154: Stopwatch.GetElapsedTime's ticks from one timestamp to another, (end - start)
-; * 10, in 64 bits; with interrupts off, as it uses chipsharp_pdk14_arguments. Its parameters are on the stack (the
-; result's address at SP - 4, start at SP - 12 to SP - 5, end at SP - 20 to SP - 13): end - start in the arguments, d,
-; kept in start's place, then (d * 4 + d) * 2 with shifts and adds: the PFS154 has no multiplication. Between the bytes
-; of a sum, push af and pop af keep its carry while p moves on.
+; ChipSharp runtime for Padauk PDK14 chips: Stopwatch.GetElapsedTime's ticks from one timestamp to another, (end -
+; start) * 10, in 64 bits; with interrupts off, as it uses chipsharp_pdk14_arguments. Its parameters are on the stack
+; (the result's address at SP - 4, start at SP - 12 to SP - 5, end at SP - 20 to SP - 13): end - start in the arguments,
+; d, kept in start's place, then (d * 4 + d) * 2 with shifts and adds: a PDK14 chip has no multiplication. Between the
+; bytes of a sum, push af and pop af keep its carry while p moves on.
 ;
 ;   chipsharp_i64 ChipSharp_Runtime_ClockElapsedTicks(chipsharp_i64 start, chipsharp_i64 end) __reentrant
 
-    .module pfs154_elapsed
+    .module padauk_elapsed
     .globl _ChipSharp_Runtime_ClockElapsedTicks
     .globl _chipsharp_pdk14_arguments
     .globl _chipsharp_pdk14_result_8

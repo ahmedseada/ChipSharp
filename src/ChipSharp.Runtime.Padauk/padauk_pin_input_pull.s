@@ -1,22 +1,22 @@
-; ChipSharp runtime for the Padauk PFS154: Pin.Input(pin, pull) (see pfs154_pin.s): the pin an input with no pull (pull 0:
-; pfs154_pin_input.s) or with its pull-high on (1: PAPH or PBPH, the pin's bit set), with interrupts off. The chip has
-; pull-highs only (no pull-low), so any other pull leaves the pin with none, as Pin ignores a pin the chip does not have.
+; ChipSharp runtime for Padauk PDK14 chips: Pin.Input(pin, pull) (see padauk_pin.s): the pin an input with no pull (pull
+; 0: padauk_pin_input.s) or with its pull-high on (1: PAPH or PBPH, the pin's bit set), with interrupts off. The runtime
+; has pull-highs only (PAPH, PBPH), so any other pull leaves the pin with none, as Pin ignores a pin the chip does not
+; have (chipsharp check refuses Pull.Down on a target whose "pullDown" is false).
 ;
 ;   void ChipSharp_Runtime_PinInputPull(chipsharp_i32 pin, chipsharp_i32 pull) __reentrant
 ;
 ; pull is the second parameter, SP - 10 to SP - 7, low byte first; a Pull is 0 to 2, so its low byte says. Its code is
 ; a file of its own: a program that never asks for a pull has none of it.
+;
+; Sources: PFS154 datasheet V1.07, 6.11-6.16 (PA, PAC, PAPH, PB, PBC, PBPH) (the same layouts on every PDK14 chip, at
+; the addresses of its target file: padauk_io.inc).
 
-    .module pfs154_pin_input_pull
+    .module padauk_pin_input_pull
     .globl _ChipSharp_Runtime_PinInputPull
     .globl _ChipSharp_Runtime_PinInput
     .globl _pfs154_pin_of
     .globl _chipsharp_pdk14_interrupts_back
-
-    pac = 0x11
-    paph = 0x12
-    pbc = 0x15
-    pbph = 0x16
+    .include "padauk_io.inc"
 
     .area CODE
 _ChipSharp_Runtime_PinInputPull::
@@ -43,22 +43,22 @@ _ChipSharp_Runtime_PinInputPull::
     goto 00001$
     mov p, a
     not p
-    mov.io a, pbc
+    mov.io a, IO_PBC
     and a, p
-    mov.io pbc, a
+    mov.io IO_PBC, a
     not p
-    mov.io a, pbph
+    mov.io a, IO_PBPH
     or a, p
-    mov.io pbph, a
+    mov.io IO_PBPH, a
     goto _chipsharp_pdk14_interrupts_back
 00001$:
     mov p, a
     not p
-    mov.io a, pac
+    mov.io a, IO_PAC
     and a, p
-    mov.io pac, a
+    mov.io IO_PAC, a
     not p
-    mov.io a, paph
+    mov.io a, IO_PAPH
     or a, p
-    mov.io paph, a
+    mov.io IO_PAPH, a
     goto _chipsharp_pdk14_interrupts_back

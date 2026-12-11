@@ -13,7 +13,7 @@ using ChipSharp.Runtime.Esp32c3;
 using ChipSharp.Runtime.Esp32c5;
 using ChipSharp.Runtime.Esp32c6;
 using ChipSharp.Runtime.Esp32s3;
-using ChipSharp.Runtime.Pfs154;
+using ChipSharp.Runtime.Padauk;
 using ChipSharp.Runtime.Rp2040;
 using ChipSharp.Runtime.Stm8s103;
 using ChipSharp.Targets;
@@ -609,7 +609,7 @@ public sealed partial class HardwareContractTests : IDisposable
         {
             "rp2040" => (IArchRuntime)new Rp2040Runtime(),
             "atmega328p" => new Atmega328pRuntime(),
-            "pfs154" => new Pfs154Runtime(),
+            "padauk" => new PadaukRuntime(),
             "stm8s103f3" => new Stm8s103Runtime(),
             "esp32c5" => new Esp32c5Runtime(),
             "esp32c6" => new Esp32c6Runtime(),

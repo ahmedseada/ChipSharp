@@ -3,12 +3,21 @@
   // PA3-PA7, PB0-PB7), the 16-bit timer T16, the 8-bit timers TM2 and TM3 (with PWM), three 11-bit PWM generators
   // (PWMG0-2), a comparator; no UART, ADC or multiplier. Programmed with the Easy PDK programmer (easypdkprog), which also
   // trims the internal oscillator (IHRC) when it writes the program.
-  // The PDK14 runtime and this chip's (src/ChipSharp.Runtime.Pdk14, src/ChipSharp.Runtime.Pfs154): pins by number,
-  // port * 8 + bit, so PA0-PA7 are 0-7 and PB0-PB7 are 8-15; T16 counting microseconds (IHRC / 16) for the delays and
-  // the clock; TM2 for the timer event; TM3 (and TM2 while the timer event is off) for PWM; no console
+  // The PDK14 runtime and the Padauk chips' (src/ChipSharp.Runtime.Pdk14, src/ChipSharp.Runtime.Padauk), which take
+  // this file's "ioRegisters", "interruptSources" and "padauk": pins by number, port * 8 + bit, so PA0-PA7 are 0-7 and
+  // PB0-PB7 are 8-15; T16 counting microseconds (IHRC / 16) for the delays and the clock; TM2 for the timer event; TM3
+  // (and TM2 while the timer event is off) for PWM; no console
   "name": "pfs154",
   "inherits": "pdk14",
-  "runtime": "pfs154",
+  "runtime": "padauk",
+  // what the Padauk runtime's start-up does on this chip (src/ChipSharp.Runtime.Padauk/padauk_startup.c)
+  "padauk": {
+    // the factory's IHRC trim, a "ret k" at this word (free-pdk's pfs154.h; "programReserved" below), which the
+    // start-up calls and writes into IHRCR before the clock: a flash chip's. No "rop": the PFS154 has no ROP register
+    // (free-pdk's pfs154.h has none; its interrupt pins and TM2's and TM3's IHRC are fixed: PFS154 datasheet V1.07, 6.4,
+    // 6.18 and 6.22)
+    "factoryIhrcTrim": "0x7ed"
+  },
   "memory": {
     // as SDCC's .ihx addresses it: two bytes for each 14-bit word (word n in bytes 2n and 2n + 1, low byte first, the
     // top 2 bits 0), so the 2K words are 4 KB of addresses; the memory report counts words ("wordSize")

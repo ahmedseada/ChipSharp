@@ -5,8 +5,8 @@ using ChipSharp.Flasher.EasyPdkProg;
 using ChipSharp.Frontend.Analysis;
 using ChipSharp.Frontend.Il;
 using ChipSharp.Image.Hex;
+using ChipSharp.Runtime.Padauk;
 using ChipSharp.Runtime.Pdk14;
-using ChipSharp.Runtime.Pfs154;
 using ChipSharp.Targets;
 using ChipSharp.Tests.CBackend;
 using ChipSharp.Tests.Conformance;
@@ -18,12 +18,12 @@ using Xunit.Abstractions;
 namespace ChipSharp.Tests.Padauk;
 
 /// <summary>
-/// The Padauk PFS154's runtime (src/ChipSharp.Runtime.Pfs154, on src/ChipSharp.Runtime.Pdk14): its parts and what a
-/// build links of them, its clock and easypdkprog's calibration marker, what chipsharp check says of what the chip
+/// The Padauk chips' runtime (src/ChipSharp.Runtime.Padauk, on src/ChipSharp.Runtime.Pdk14) on the PFS154: its parts and
+/// what a build links of them, its clock and easypdkprog's calibration marker, what chipsharp check says of what the chip
 /// cannot do, and C# programs built for pfs154-bare and run in chipsim: a blink (and what it takes of the chip), a button
 /// on the pin event, the timer event, PWM and the clock.
 /// </summary>
-public sealed class Pfs154RuntimeTests(ITestOutputHelper output) : IDisposable
+public sealed class PadaukRuntimeTests(ITestOutputHelper output) : IDisposable
 {
     private static readonly TargetLoader Targets = new(Path.Combine(AppContext.BaseDirectory, "targets"));
 
@@ -35,13 +35,13 @@ public sealed class Pfs154RuntimeTests(ITestOutputHelper output) : IDisposable
     }
 
     [Fact]
-    public void The_PFS154_is_built_with_the_pfs154_runtime_on_the_pdk14_one_which_a_build_finds_by_its_name()
+    public void The_PFS154_is_built_with_the_padauk_runtime_on_the_pdk14_one_which_a_build_finds_by_its_name()
     {
         var target = Targets.Load("pfs154-bare");
         var registry = DefaultComponents.CreateRegistry(new BuildContext(new BuildOptions(), target, "Blink", _scratch));
 
-        Assert.Equal("pfs154", target.Runtime);
-        Assert.IsType<Pfs154Runtime>(registry.Get<IArchRuntime>("pfs154"));
+        Assert.Equal("padauk", target.Runtime);
+        Assert.IsType<PadaukRuntime>(registry.Get<IArchRuntime>("padauk"));
         Assert.IsType<Pdk14Runtime>(registry.Get<IArchRuntime>("pdk14"));
     }
 
@@ -49,22 +49,23 @@ public sealed class Pfs154RuntimeTests(ITestOutputHelper output) : IDisposable
     public void Only_the_start_up_and_the_interrupt_handler_are_linked_whole_every_other_file_is_in_the_library()
     {
         var target = Targets.Load("pfs154-bare");
-        var runtime = new Pfs154Runtime();
+        var runtime = new PadaukRuntime();
 
         List<GeneratedFile> files = [.. runtime.Startup(target).Files, .. runtime.InterruptEntry(target).Files];
 
         Assert.Empty(runtime.Atomics(target).Files);
         static bool IsSource(GeneratedFile file) => file.FileName.EndsWith(".c", StringComparison.Ordinal)
             || file.FileName.EndsWith(".s", StringComparison.Ordinal);
-        Assert.Equal(["pdk14_startup.c", "pfs154_startup.c", "pdk14_interrupt.s"],
+        Assert.Equal(["pdk14_startup.c", "padauk_startup.c", "pdk14_interrupt.s"],
             files.Where(file => IsSource(file) && !file.Library).Select(file => file.FileName));
         Assert.All(files.Where(file => !IsSource(file)), file => Assert.False(file.Library, file.FileName));
         Assert.Equal(files.Count, files.Select(file => file.FileName).Distinct().Count());
-        // the headers: the contract, the PDK14 runtime's, the chip's from chips/pfs154.json, the target's clock
+        // the headers: the contract, the PDK14 runtime's, the chip's from chips/pfs154.json and the one that includes
+        // them, the runtime's, the target's clock and its chip's I/O registers
         Assert.Equal(
             [
                 "chipsharp_hardware.h", "pdk14_runtime.h", "pfs154_registers.h", "pfs154_interrupts.h", "pfs154_pins.h",
-                "pfs154_runtime.h", "pfs154_clock.h", "pfs154_clock.inc",
+                "padauk_chip.h", "padauk_runtime.h", "padauk_clock.h", "padauk_clock.inc", "padauk_io.inc",
             ],
             files.Where(file => !IsSource(file)).Select(file => file.FileName));
         // the failures with parameters, a file each
@@ -79,19 +80,22 @@ public sealed class Pfs154RuntimeTests(ITestOutputHelper output) : IDisposable
     {
         var target = Targets.Load("pfs154-bare");
 
-        var header = Pfs154Runtime.ClockHeader(target);
+        var header = PadaukRuntime.ClockHeader(target);
 
-        Assert.Equal((2_000_000, 8, (byte)0x3c), Pfs154Runtime.SystemClock(target));
-        Assert.Contains("#define PFS154_SYSTEM_CLOCK_HZ 2000000ul\n", header);
-        Assert.Contains("#define PFS154_SYSTEM_CLOCK_SHIFT 3u\n", header);
-        Assert.Contains("#define PFS154_CLKMD \"0x3c\"\n", header);
+        Assert.Equal((2_000_000, 8, (byte)0x3c), PadaukRuntime.SystemClock(target));
+        Assert.Contains("#define PADAUK_SYSTEM_CLOCK_HZ 2000000ul\n", header);
+        Assert.Contains("#define PADAUK_SYSTEM_CLOCK_SHIFT 3u\n", header);
+        Assert.Contains("#define PADAUK_CLKMD \"0x3c\"\n", header);
         // the flasher's marker, word for word: 'R', 'C', 1, 2000000 in 4 bytes, 5000 in 2, IHRCR's address
         Assert.Equal(EasyPdkProgFlasher.IhrcCalibrationMarker(2_000_000, 5000),
-            Pfs154Runtime.IhrcCalibrationMarker(2_000_000, Pfs154Runtime.CalibrationMillivolts));
-        Assert.Contains("#define PFS154_IHRC_CALIBRATION \\\n    \"and a, #0x52\\n\" \\\n    \"and a, #0x43\\n\" \\\n" +
+            PadaukRuntime.IhrcCalibrationMarker(2_000_000, PadaukRuntime.CalibrationMillivolts));
+        Assert.Contains("#define PADAUK_IHRC_CALIBRATION \\\n    \"and a, #0x52\\n\" \\\n    \"and a, #0x43\\n\" \\\n" +
             "    \"and a, #0x01\\n\" \\\n    \"and a, #0x80\\n\" \\\n    \"and a, #0x84\\n\" \\\n    \"and a, #0x1e\\n\" \\\n" +
             "    \"and a, #0x00\\n\" \\\n    \"and a, #0x88\\n\" \\\n    \"and a, #0x13\\n\" \\\n    \"and a, #0x0b\\n\"\n", header);
-        Assert.Contains("    PFS154_SYSTEM_CLOCK_SHIFT = 3\n", Pfs154Runtime.ClockInclude(target));
+        Assert.Contains("    PADAUK_SYSTEM_CLOCK_SHIFT = 3\n", PadaukRuntime.ClockInclude(target));
+        // the PFS154's factory trim, called before the clock; no ROP
+        Assert.Contains("#define PADAUK_FACTORY_TRIM \"call #0x7ed\\n\" \\\n    \"mov.io 0x0b, a\\n\"\n", header);
+        Assert.Contains("#define PADAUK_ROP \"\"\n", header);
     }
 
     [Fact]
@@ -112,10 +116,10 @@ public sealed class Pfs154RuntimeTests(ITestOutputHelper output) : IDisposable
             """{ "name": "pfs154-wrong", "inherits": "pfs154", "clockHz": 4000000, "clock": { "source": "ihrc", "divider": 8 } }""");
         var targets = new TargetLoader(folder);
 
-        var odd = Assert.Throws<ChipSharpException>(() => Pfs154Runtime.ClockHeader(targets.Load("pfs154-odd")));
-        var wrong = Assert.Throws<ChipSharpException>(() => Pfs154Runtime.ClockHeader(targets.Load("pfs154-wrong")));
+        var odd = Assert.Throws<ChipSharpException>(() => PadaukRuntime.ClockHeader(targets.Load("pfs154-odd")));
+        var wrong = Assert.Throws<ChipSharpException>(() => PadaukRuntime.ClockHeader(targets.Load("pfs154-wrong")));
 
-        Assert.StartsWith("Target 'pfs154-odd': the PFS154's runtime runs it on the IHRC divided by 2, 4, 8, 16, 32 or 64",
+        Assert.StartsWith("Target 'pfs154-odd': the Padauk runtime runs it on the IHRC divided by 2, 4, 8, 16, 32 or 64",
             odd.Message);
         Assert.Equal("Target 'pfs154-wrong': its \"clockHz\" is \"4000000\", but the IHRC / 8 is 2000000 Hz.", wrong.Message);
     }
@@ -198,8 +202,8 @@ public sealed class Pfs154RuntimeTests(ITestOutputHelper output) : IDisposable
         Assert.InRange(program.Use.CodeUsed / 2, 200UL, 400UL);
         Assert.InRange(program.Use.DataUsed, 1UL, 40UL);
         // the runtime's library files it has: the pins it uses, the delay, T16, the stops; nothing of the events
-        Assert.Equal(["pdk14_stops.s.rel", "pfs154_delay_milliseconds.s.rel", "pfs154_pin.s.rel", "pfs154_pin_output.s.rel",
-            "pfs154_pin_toggle.s.rel", "pfs154_t16.s.rel"], program.Library.Order(StringComparer.Ordinal));
+        Assert.Equal(["padauk_delay_milliseconds.s.rel", "padauk_pin.s.rel", "padauk_pin_output.s.rel",
+            "padauk_pin_toggle.s.rel", "padauk_t16.s.rel", "pdk14_stops.s.rel"], program.Library.Order(StringComparer.Ordinal));
     }
 
     [SdccFact]
@@ -351,7 +355,7 @@ public sealed class Pfs154RuntimeTests(ITestOutputHelper output) : IDisposable
 
         var module = ChipSharpBuilder.Translate(dll, target);
         var linked = module.UsesHeap ? target : target.WithoutHeap();
-        var runtime = new Pfs154Runtime();
+        var runtime = new PadaukRuntime();
         var binary = new SdccToolchain(new SdccToolchainOptions
         {
             OutputFolder = Path.Combine(folder, "sdcc"),
@@ -363,7 +367,7 @@ public sealed class Pfs154RuntimeTests(ITestOutputHelper output) : IDisposable
             .. runtime.InterruptEntry(linked).Files,
         ]), linked);
         var map = Path.ChangeExtension(binary.Path, ".map");
-        // "./Blink.lib    [ pfs154_pin_toggle.s.rel ]": the files of the build's library the linker took
+        // "./Blink.lib    [ padauk_pin_toggle.s.rel ]": the files of the build's library the linker took
         var library = File.ReadAllLines(map).Where(line => line.StartsWith($"./{name}.lib ", StringComparison.Ordinal))
             .Select(line => line[(line.IndexOf('[', StringComparison.Ordinal) + 1)..line.IndexOf(']', StringComparison.Ordinal)].Trim())
             .ToList();

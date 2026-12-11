@@ -279,7 +279,7 @@ public sealed class LiveHostTests : IDisposable
             "with the live loader: ch32v003-evt, esp32c5-devkitc, esp32c5-mini, nano, nano-old-bootloader, pico, pico-usb, pico-w, stm8s103-board, " +
             "uno.",
             noBoard.Error.Trim());
-        Assert.StartsWith("error: Target 'pfs154-bare' has no live loader (its runtime, pfs154, has none)", noLoader.Error,
+        Assert.StartsWith("error: Target 'pfs154-bare' has no live loader (its runtime, padauk, has none)", noLoader.Error,
             StringComparison.Ordinal);
         Assert.StartsWith("error: Cannot open COM250", compiled.Error, StringComparison.Ordinal);
         var image = LiveImage.Read(File.ReadAllBytes(Path.Combine(_scratch, "chipsharp-output", "pico", "Hello.csbc")), "Hello.csbc");

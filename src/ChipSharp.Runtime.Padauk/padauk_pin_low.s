@@ -1,18 +1,17 @@
-; ChipSharp runtime for the Padauk PFS154: Pin.Low (see pfs154_pin.s): the pin drives low, as Pin.Write low then
+; ChipSharp runtime for Padauk PDK14 chips: Pin.Low (see padauk_pin.s): the pin drives low, as Pin.Write low then
 ; Pin.Output: its output latch (PA, PB) low first, then the pin an output (PAC, PBC), with interrupts off, so it never
 ; drives high on its way. PA5 is an open-drain output: low.
 ;
 ;   void ChipSharp_Runtime_PinLow(chipsharp_i32 pin) __reentrant
+;
+; Sources: PFS154 datasheet V1.07, 6.11-6.16 (PA, PAC, PAPH, PB, PBC, PBPH) (the same layouts on every PDK14 chip, at
+; the addresses of its target file: padauk_io.inc).
 
-    .module pfs154_pin_low
+    .module padauk_pin_low
     .globl _ChipSharp_Runtime_PinLow
     .globl _pfs154_pin_of
     .globl _chipsharp_pdk14_interrupts_back
-
-    pa = 0x10
-    pac = 0x11
-    pb = 0x14
-    pbc = 0x15
+    .include "padauk_io.inc"
 
     .area CODE
 _ChipSharp_Runtime_PinLow::
@@ -25,22 +24,22 @@ _ChipSharp_Runtime_PinLow::
     goto 00001$
     mov p, a
     not p
-    mov.io a, pb
+    mov.io a, IO_PB
     and a, p
-    mov.io pb, a
+    mov.io IO_PB, a
     not p
-    mov.io a, pbc
+    mov.io a, IO_PBC
     or a, p
-    mov.io pbc, a
+    mov.io IO_PBC, a
     goto _chipsharp_pdk14_interrupts_back
 00001$:
     mov p, a
     not p
-    mov.io a, pa
+    mov.io a, IO_PA
     and a, p
-    mov.io pa, a
+    mov.io IO_PA, a
     not p
-    mov.io a, pac
+    mov.io a, IO_PAC
     or a, p
-    mov.io pac, a
+    mov.io IO_PAC, a
     goto _chipsharp_pdk14_interrupts_back

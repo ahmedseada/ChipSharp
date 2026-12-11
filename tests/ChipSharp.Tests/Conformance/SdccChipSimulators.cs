@@ -117,7 +117,7 @@ internal abstract partial class SdccChipSimulator(string target, string chip) : 
 /// 8-15); PA0 is one of its two pins with an interrupt, PB5 TM3's PWM output. No serial port, ADC or bus. Two cases'
 /// programs do not fit its 2K words and 128 bytes (<see cref="TooBig"/>): what their C# needs of TimeSpan and DateTime,
 /// as the c code generator writes it for SDCC, whose Padauk ports keep every function's values at addresses of their
-/// own; the runtime's part of them (the delays, the clock) is tested on its own (Pfs154RuntimeTests).
+/// own; the runtime's part of them (the delays, the clock) is tested on its own (PadaukRuntimeTests).
 /// </summary>
 internal sealed class Pfs154ChipSimulator() : SdccChipSimulator("pfs154-bare", "pfs154")
 {

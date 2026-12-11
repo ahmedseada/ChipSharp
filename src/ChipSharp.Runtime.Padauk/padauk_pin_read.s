@@ -1,14 +1,15 @@
-; ChipSharp runtime for the Padauk PFS154: Pin.Read (see pfs154_pin.s): 1 when the pin is high, else 0 (the port's data
+; ChipSharp runtime for Padauk PDK14 chips: Pin.Read (see padauk_pin.s): 1 when the pin is high, else 0 (the port's data
 ; register reads the pins' levels), a C# int: SDCC returns its 4 bytes at the address the caller pushes last, SP - 4.
 ;
 ;   chipsharp_i32 ChipSharp_Runtime_PinRead(chipsharp_i32 pin) __reentrant
+;
+; Sources: PFS154 datasheet V1.07, 6.11-6.16 (PA, PAC, PAPH, PB, PBC, PBPH) (the same layouts on every PDK14 chip, at
+; the addresses of its target file: padauk_io.inc).
 
-    .module pfs154_pin_read
+    .module padauk_pin_read
     .globl _ChipSharp_Runtime_PinRead
     .globl _pfs154_pin_of
-
-    pa = 0x10
-    pb = 0x14
+    .include "padauk_io.inc"
 
     .area CODE
 _ChipSharp_Runtime_PinRead::
@@ -19,11 +20,11 @@ _ChipSharp_Runtime_PinRead::
     t1sn p, #3
     goto 00001$
     mov p, a
-    mov.io a, pb
+    mov.io a, IO_PB
     goto 00002$
 00001$:
     mov p, a
-    mov.io a, pa
+    mov.io a, IO_PA
 00002$:
     and a, p
     ceqsn a, #0

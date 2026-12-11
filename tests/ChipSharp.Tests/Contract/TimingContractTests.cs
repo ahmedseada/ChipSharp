@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 using ChipSharp.Abstractions;
-using ChipSharp.Runtime.Pfs154;
+using ChipSharp.Runtime.Padauk;
 using ChipSharp.Runtime.Stm8s103;
 using ChipSharp.Runtime.Windows;
 using ChipSharp.Targets;
@@ -63,20 +63,20 @@ public sealed class TimingContractTests
     public void On_the_PFS154_each_is_a_file_of_its_own_in_the_library_and_PulseIn_is_in_none()
     {
         var target = Targets.Load("pfs154-bare");
-        var files = new Pfs154Runtime().Startup(target).Files;
+        var files = new PadaukRuntime().Startup(target).Files;
 
-        Assert.Equal("pfs154_pin_low.s", DefiningFile(files, "ChipSharp_Runtime_PinLow").FileName);
-        Assert.Equal("pfs154_pin_release.s", DefiningFile(files, "ChipSharp_Runtime_PinRelease").FileName);
-        Assert.Equal("pfs154_interrupts.s", DefiningFile(files, "ChipSharp_Runtime_InterruptsOff").FileName);
-        Assert.Equal("pfs154_interrupts.s", DefiningFile(files, "ChipSharp_Runtime_InterruptsRestore").FileName);
-        Assert.All(new[] { "pfs154_pin_low.s", "pfs154_pin_release.s", "pfs154_interrupts.s" },
+        Assert.Equal("padauk_pin_low.s", DefiningFile(files, "ChipSharp_Runtime_PinLow").FileName);
+        Assert.Equal("padauk_pin_release.s", DefiningFile(files, "ChipSharp_Runtime_PinRelease").FileName);
+        Assert.Equal("padauk_interrupts.s", DefiningFile(files, "ChipSharp_Runtime_InterruptsOff").FileName);
+        Assert.Equal("padauk_interrupts.s", DefiningFile(files, "ChipSharp_Runtime_InterruptsRestore").FileName);
+        Assert.All(new[] { "padauk_pin_low.s", "padauk_pin_release.s", "padauk_interrupts.s" },
             name => Assert.True(Assert.Single(files, f => f.FileName == name).Library, name));
         Assert.DoesNotContain(files, f => f.FileName != HardwareContract.HeaderFileName
             && f.Content.Contains("ChipSharp_Runtime_PinPulseIn", StringComparison.Ordinal));
         Assert.False(target.HasCapability("pulseIn"));
         Assert.DoesNotContain(HardwareContract.For(target), f => f.Name == "ChipSharp_Runtime_PinPulseIn");
         // Off keeps them off through the runtime's own functions: the byte their interrupts_back looks at
-        var interrupts = Assert.Single(files, f => f.FileName == "pfs154_interrupts.s").Content;
+        var interrupts = Assert.Single(files, f => f.FileName == "padauk_interrupts.s").Content;
         Assert.Contains("mov _chipsharp_pdk14_in_interrupt, a", interrupts);
         Assert.Contains("clear _chipsharp_pdk14_in_interrupt", interrupts);
     }

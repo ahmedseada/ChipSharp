@@ -5,7 +5,7 @@ using ChipSharp.Runtime.Ch32v003;
 using ChipSharp.Runtime.Esp32;
 using ChipSharp.Runtime.Esp32c5;
 using ChipSharp.Runtime.Esp32s3;
-using ChipSharp.Runtime.Pfs154;
+using ChipSharp.Runtime.Padauk;
 using ChipSharp.Runtime.Rp2040;
 using ChipSharp.Runtime.Stm8s103;
 using ChipSharp.Targets;
@@ -39,8 +39,8 @@ public sealed class PinLevelContractTests
         { "esp32-devkitc", ["_CLEAR"], "ESP32_GPIO_ENABLE_SET", ["ESP32_GPIO_OUT_CLEAR", "ESP32_GPIO_ENABLE_SET"] },
         { "ch32v003-evt", ["CH32_BCR", "CH32_BSHR"], "CH32_CFG_OUTPUT", ["CH32_BCR", "CH32_CFG_OUTPUT"] },
         { "stm8s103-board", ["PORT_ODR"], "PORT_DDR", ["port[PORT_ODR] &=", "port[PORT_DDR] |="] },
-        { "pfs154-bare", ["mov.io pa,", "mov.io pb,"], "mov.io pac, a",
-            ["mov.io pb, a", "mov.io pbc, a", "mov.io pa, a", "mov.io pac, a"] },
+        { "pfs154-bare", ["mov.io IO_PA,", "mov.io IO_PB,"], "mov.io IO_PAC, a",
+            ["mov.io IO_PB, a", "mov.io IO_PBC, a", "mov.io IO_PA, a", "mov.io IO_PAC, a"] },
     };
 
     [Theory]
@@ -105,7 +105,7 @@ public sealed class PinLevelContractTests
         {
             "rp2040" => (IArchRuntime)new Rp2040Runtime(),
             "atmega328p" => new Atmega328pRuntime(),
-            "pfs154" => new Pfs154Runtime(),
+            "padauk" => new PadaukRuntime(),
             "stm8s103f3" => new Stm8s103Runtime(),
             "esp32c5" => new Esp32c5Runtime(),
             "esp32" => new Esp32Runtime(),

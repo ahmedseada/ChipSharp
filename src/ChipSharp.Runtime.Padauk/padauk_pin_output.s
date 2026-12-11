@@ -1,17 +1,18 @@
-; ChipSharp runtime for the Padauk PFS154: Pin.Output (see pfs154_pin.s): the pin an output (PAC, PBC), with interrupts
+; ChipSharp runtime for Padauk PDK14 chips: Pin.Output (see padauk_pin.s): the pin an output (PAC, PBC), with interrupts
 ; off, its output latch (PA, PB) left as it is: an output keeps its level, and a pin made one drives what its latch
 ; holds, the level last written (low from start-up), so a Write before Output sets the level it starts at. PA5 is an
 ; open-drain output: low, or let go.
 ;
 ;   void ChipSharp_Runtime_PinOutput(chipsharp_i32 pin) __reentrant
+;
+; Sources: PFS154 datasheet V1.07, 6.11-6.16 (PA, PAC, PAPH, PB, PBC, PBPH) (the same layouts on every PDK14 chip, at
+; the addresses of its target file: padauk_io.inc).
 
-    .module pfs154_pin_output
+    .module padauk_pin_output
     .globl _ChipSharp_Runtime_PinOutput
     .globl _pfs154_pin_of
     .globl _chipsharp_pdk14_interrupts_back
-
-    pac = 0x11
-    pbc = 0x15
+    .include "padauk_io.inc"
 
     .area CODE
 _ChipSharp_Runtime_PinOutput::
@@ -23,13 +24,13 @@ _ChipSharp_Runtime_PinOutput::
     t1sn p, #3
     goto 00001$
     mov p, a
-    mov.io a, pbc
+    mov.io a, IO_PBC
     or a, p
-    mov.io pbc, a
+    mov.io IO_PBC, a
     goto _chipsharp_pdk14_interrupts_back
 00001$:
     mov p, a
-    mov.io a, pac
+    mov.io a, IO_PAC
     or a, p
-    mov.io pac, a
+    mov.io IO_PAC, a
     goto _chipsharp_pdk14_interrupts_back

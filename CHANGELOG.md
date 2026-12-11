@@ -101,6 +101,13 @@
 
 **Chips and boards**
 
+- One runtime for the Padauk PDK14 chips: `src/ChipSharp.Runtime.Pfs154` is now `src/ChipSharp.Runtime.Padauk`,
+  runtime `"padauk"` (`targets/chip/pfs154.json` says so). What differs from chip to chip is data in the chip's target
+  file, which the runtime writes into files of each build: the registers' addresses (`"ioRegisters"`) and interrupt
+  bits (`"interruptSources"`) for the assembly, whether the chip has TM3, the factory's IHRC trim (`"padauk":
+  { "factoryIhrcTrim": "0x7ed" }`, the flash chips') and the write of the code options (`"ioRegisters.rop"` and
+  `"padauk.rop"`, on the chips that have a ROP register). No new chip yet: the PFS154's images are the same, byte for
+  byte (the five examples and an empty program). Not yet tried on a real board.
 - Code in the flash on the ESP chips: a program too big for the SRAM (the ESP32's IRAM and DRAM, the S3's, C3's, C5's
   and C6's SRAM, which their ROMs load the whole program into) runs its own code from the flash and reads its constants
   from there, through the cache (docs/language/memory.md, "Code in the flash on the ESP chips"):
