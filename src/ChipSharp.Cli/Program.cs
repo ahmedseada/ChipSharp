@@ -7,7 +7,9 @@
 //                                    its USB port; the Pico: a copy to its RPI-RP2 drive; the PFS154: easypdkprog, in the
 //                                    Easy PDK programmer; the STM8S103: stm8flash, through an ST-LINK; the CH32V003:
 //                                    wlink, through a WCH-LinkE); a .dll is built first, as build does, an image (.hex,
-//                                    .uf2, .bin) is flashed as it is
+//                                    .uf2, .bin) is flashed as it is. A one-time programmable chip is checked first:
+//                                    the program must run in chipsim (OtpRunCheck), and the chip is read (blank: written;
+//                                    this program already: left as it is; anything else: refused)
 //   chipsharp run <assembly.dll | program.csbc> -t <board> [--live]
 //                                    uploads the program's bytecode (a .dll compiled to it, as build --emit bytecode does) to the interpreter firmware on the board, over its
 //                                    console's serial port (the live loader, src/ChipSharp.Live), runs it and shows its
@@ -76,6 +78,7 @@ using System.Globalization;
 using System.Reflection;
 using ChipSharp.Abstractions;
 using ChipSharp.Build;
+using ChipSharp.Cli;
 using ChipSharp.Frontend;
 using ChipSharp.Frontend.Analysis;
 using ChipSharp.Frontend.Il;
@@ -219,6 +222,13 @@ try
             var image = string.Equals(Path.GetExtension(path), ".dll", StringComparison.OrdinalIgnoreCase)
                 ? Build(path, board.Name)
                 : path;
+            // a one-time programmable chip is written once, for good: the program must fit it and run in its simulator
+            // first (then the flasher reads the chip: a blank one is written, one with this program left as it is)
+            if (OtpRunCheck.Run(image, board) is { } ran)
+            {
+                Console.WriteLine(ran);
+            }
+
             await ChipSharpFlasher.FlashAsync(image, board, new FlashOptions(port), new LinesProgress());
             return 0;
         }
@@ -484,7 +494,10 @@ try
                 flash -t uno runs avrdude: from the PATH, the Arduino IDE's, or set CHIPSHARP_AVRDUDE to avrdude.exe.
                 flash -t pfs154-bare runs easypdkprog (the Easy PDK programmer's): from the PATH, D:\Tools\easypdkprog,
                 or set CHIPSHARP_EASYPDKPROG; any Easy PDK-compatible programmer works: without --port, the port with
-                ST's USB ids (0483:5740), else the USB serial port that answers its version request. flash -t
+                ST's USB ids (0483:5740), else the USB serial port that answers its version request. A one-time
+                programmable chip (its target's program memory has "otp": true) is written once, for good, so flash
+                checks first: the program must run in ChipSharp's simulator, then easypdkprog reads the chip: a blank
+                one is written, one that holds this program already is left as it is, any other is refused. flash -t
                 stm8s103-board runs stm8flash (through an ST-LINK V2): from the PATH, D:\Tools\stm8flash, sduino's, or
                 set CHIPSHARP_STM8FLASH. A CH32V003 board's flash runs wlink
                 (through a WCH-LinkE): from the PATH, D:\Tools\wlink, Cargo's bin, or set CHIPSHARP_WLINK (minichlink,

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using ChipSharp.Abstractions;
 using ChipSharp.Flasher.Shared;
+using ChipSharp.Image.Hex;
 
 namespace ChipSharp.Flasher.EasyPdkProg;
 
@@ -42,6 +43,16 @@ namespace ChipSharp.Flasher.EasyPdkProg;
 /// inline assembly that SDCC keeps word for word: for 2 MHz <c>and a, #0x52 / #0x43 / #0x01 / #0x80 / #0x84 / #0x1e /
 /// #0x00 / #0x88 / #0x13 / #0x0b</c>. The marker must reach the image exactly once for the IHRC, in code that runs once,
 /// and nothing may rely on A across it.
+/// </para>
+/// <para>
+/// One-time programmable chips (a target whose program memory has <c>"otp": true</c>: the PMS154C, ...): easypdkprog
+/// does not erase them (easypdkprog.c: only a FLASH type is erased) and refuses to write one that is not blank ("ERROR:
+/// Blank check failed.", exit code -10, nothing written). Before that, the program must fit the chip's program memory,
+/// and the chip is read first (<see cref="ReadArguments"/>; PdkSharp, the owner's Easy PDK-compatible programmer, reads
+/// OTP chips with 'R' since its step 6: its README, "One-time programmable ICs (step 6)") and compared with the program
+/// (<see cref="OtpProgram"/>): a blank chip is written as a flash chip is; one that holds this program already, its
+/// clock calibrated, is left as it is, and the flash succeeds; one that holds anything else is refused, and nothing is
+/// written. A flash chip is written as before: no read first.
 /// </para>
 /// </summary>
 public sealed partial class EasyPdkProgFlasher : IFlasher
@@ -121,6 +132,8 @@ public sealed partial class EasyPdkProgFlasher : IFlasher
         ArgumentNullException.ThrowIfNull(options);
 
         var settings = EasyPdkProgSettings.Read(target);
+        // a one-time programmable chip: the program must fit it before easypdkprog is even looked for
+        var otp = settings.Otp ? OtpProgram.Read(imagePath, target) : null;
         var easypdkprog = FindEasyPdkProg();
         var port = string.IsNullOrWhiteSpace(options.Port)
             ? ProgrammerPorts.Choose(_ports(), _ask, progress)
@@ -128,6 +141,12 @@ public sealed partial class EasyPdkProgFlasher : IFlasher
         var hex = Path.GetFullPath(imagePath);
         var arguments = Arguments(settings, port, hex);
         var where = port ?? "the Easy PDK programmer";
+
+        if (otp is not null
+            && !await IsBlankAsync(otp, settings, easypdkprog, port, target, progress, cancellationToken).ConfigureAwait(false))
+        {
+            return;
+        }
 
         progress?.Report(new FlashProgress($"{where}: easypdkprog {ProgrammerTool.CommandLine(arguments)}", 0));
         var (exitCode, output) = await ProgrammerTool.RunAsync("easypdkprog", easypdkprog, arguments, cancellationToken)
@@ -142,19 +161,30 @@ public sealed partial class EasyPdkProgFlasher : IFlasher
             progress?.Report(new FlashProgress($"{where}: {calibration}", 1));
         }
 
-        var start = ProgrammerTool.CommandLine(port is null ? ["start"] : ["-p", PortArgument(port), "start"]);
         progress?.Report(new FlashProgress(
             $"{where}: written and verified; the {target.Name} runs it out of the programmer's socket (in it: " +
-            $"easypdkprog {start})", 1));
+            $"easypdkprog {Start(port)})", 1));
     }
 
     /// <summary>
     /// easypdkprog's arguments: the IC (<c>-n</c>), the programmer's port when it is known (<c>-p</c>; COM10 and up as
     /// \\.\COM10, which Windows needs), and the write of the file (Intel HEX: easypdkprog reads only data records, at
-    /// byte addresses, two bytes a word, low byte first). Erasing, the blank check, verifying and calibrating are
-    /// easypdkprog's defaults.
+    /// byte addresses, two bytes a word, low byte first). Erasing (a flash chip's only), the blank check, verifying and
+    /// calibrating are easypdkprog's defaults.
     /// </summary>
-    public static IReadOnlyList<string> Arguments(EasyPdkProgSettings settings, string? port, string hexPath)
+    public static IReadOnlyList<string> Arguments(EasyPdkProgSettings settings, string? port, string hexPath) =>
+        Command(settings, port, "write", hexPath);
+
+    /// <summary>
+    /// easypdkprog's arguments to read the chip in the programmer's socket into <paramref name="hexPath"/>, as
+    /// <see cref="Arguments"/> writes one: <c>-n &lt;IC&gt; [-p &lt;port&gt;] read &lt;file&gt;</c>. easypdkprog 1.3
+    /// (easypdkprog.c, its read command) reads all the chip's words, at the IC's read voltages (no write can happen at
+    /// them), into Intel HEX (its default; <c>--bin</c> would make it raw): every byte, two a word, low byte first.
+    /// </summary>
+    public static IReadOnlyList<string> ReadArguments(EasyPdkProgSettings settings, string? port, string hexPath) =>
+        Command(settings, port, "read", hexPath);
+
+    private static List<string> Command(EasyPdkProgSettings settings, string? port, string command, string hexPath)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentException.ThrowIfNullOrWhiteSpace(hexPath);
@@ -165,8 +195,115 @@ public sealed partial class EasyPdkProgFlasher : IFlasher
             arguments.AddRange(["-p", PortArgument(port)]);
         }
 
-        arguments.AddRange(["write", hexPath]);
+        arguments.AddRange([command, hexPath]);
         return arguments;
+    }
+
+    /// <summary>The command line that runs the chip in the programmer's socket: <c>[-p &lt;port&gt;] start</c>.</summary>
+    private static string Start(string? port) =>
+        ProgrammerTool.CommandLine(port is null ? ["start"] : ["-p", PortArgument(port), "start"]);
+
+    /// <summary>
+    /// Reads the one-time programmable chip in the programmer's socket (easypdkprog's read, into a file of its own in the
+    /// temporary folder, deleted after) and compares it with <paramref name="program"/> (<see cref="OtpProgram.Compare"/>):
+    /// true when it is blank, to be written; false when it holds this program already, which is reported: there is
+    /// nothing to write. Otherwise an error that says what the chip holds; nothing is written.
+    /// </summary>
+    private static async Task<bool> IsBlankAsync(OtpProgram program, EasyPdkProgSettings settings, string easypdkprog,
+        string? port, TargetDescription target, IProgress<FlashProgress>? progress, CancellationToken cancellationToken)
+    {
+        var where = port ?? "the Easy PDK programmer";
+        var folder = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "chipsharp-easypdkprog")).FullName;
+        var read = Path.Combine(folder, $"{settings.Ic}-{Guid.NewGuid():N}.hex");
+        try
+        {
+            var arguments = ReadArguments(settings, port, read);
+            progress?.Report(new FlashProgress($"{where}: the {settings.Ic} is one-time programmable, so it is read " +
+                $"first: easypdkprog {ProgrammerTool.CommandLine(arguments)}", 0));
+            var (exitCode, output) = await ProgrammerTool.RunAsync("easypdkprog", easypdkprog, arguments, cancellationToken)
+                .ConfigureAwait(false);
+            if (exitCode != 0 || !File.Exists(read))
+            {
+                throw new ChipSharpException(ReadFailure(settings, port, exitCode, output));
+            }
+
+            var comparison = program.Compare(ChipWords(settings, target, read, program));
+            var socket = $"The {settings.Ic} in the Easy PDK programmer{(port is null ? "" : $" on {port}")}";
+            const string Burnt = "A one-time programmable chip is written once, for good: it cannot be erased or " +
+                "written again.";
+            switch (comparison.State)
+            {
+                case OtpChipState.Blank:
+                    progress?.Report(new FlashProgress($"{where}: the {settings.Ic} is blank: writing it, once and for good", 0));
+                    return true;
+                case OtpChipState.ThisProgram:
+                    var calibrated = comparison.Detail.Length == 0 ? "" : $" ({comparison.Detail})";
+                    progress?.Report(new FlashProgress($"{where}: the {settings.Ic} already holds this program" +
+                        $"{calibrated}, so nothing was written; the {target.Name} runs it out of the programmer's socket " +
+                        $"(in it: easypdkprog {Start(port)})", 1));
+                    return false;
+                case OtpChipState.ThisProgramUncalibrated:
+                    throw new ChipSharpException($"{socket} already holds this program, but not its calibrated clock: " +
+                        $"{comparison.Detail} (the calibration failed, or the chip was written with --nocalibrate). " +
+                        $"{Burnt} Put a new, blank {settings.Ic} in the socket and flash again. Nothing was written.");
+                default:
+                    throw new ChipSharpException($"{socket} already holds a program, and not this one: " +
+                        $"{comparison.Detail}. {Burnt} Put a new, blank {settings.Ic} in the socket and flash again. " +
+                        "Nothing was written.");
+            }
+        }
+        finally
+        {
+            File.Delete(read);
+        }
+    }
+
+    /// <summary>
+    /// The words easypdkprog read from the chip into <paramref name="read"/>, from word 0 to the program memory's end; an
+    /// error when the file is not Intel HEX, or does not give each word <paramref name="program"/> compares.
+    /// </summary>
+    private static ushort[] ChipWords(EasyPdkProgSettings settings, TargetDescription target, string read, OtpProgram program)
+    {
+        IntelHexFile file;
+        try
+        {
+            file = IntelHexFile.Read(read);
+        }
+        catch (ChipSharpException e)
+        {
+            throw new ChipSharpException(
+                $"What easypdkprog read from the {settings.Ic} is not Intel HEX ChipSharp can read ({e.Message}). Nothing " +
+                "was written.", e);
+        }
+
+        var words = new ushort[program.End];
+        var loaded = new bool[2 * program.End];
+        foreach (var (address, data) in file.Blocks)
+        {
+            for (var i = 0; i < data.Length; i++)
+            {
+                var at = address + (long)i;
+                if (at < loaded.Length)
+                {
+                    loaded[at] = true;
+                    var word = (int)(at / 2);
+                    words[word] = (ushort)(at % 2 == 0 ? (words[word] & 0xFF00) | data[i] : (words[word] & 0x00FF) | data[i] << 8);
+                }
+            }
+        }
+
+        for (var word = program.Start; word < program.End; word++)
+        {
+            if (!loaded[2 * word] || !loaded[2 * word + 1])
+            {
+                throw new ChipSharpException(string.Create(CultureInfo.InvariantCulture,
+                    $"easypdkprog read fewer words from the {settings.Ic} than the {target.Name}'s program memory has " +
+                    $"(none at word 0x{word:x3}, of words up to 0x{program.End - 1:x3}): check that the chip in the " +
+                    $"socket is the {settings.Ic} (the target's \"easypdkprog.ic\"). Nothing was written."));
+            }
+        }
+
+        return words;
     }
 
     /// <summary>
@@ -224,17 +361,36 @@ public sealed partial class EasyPdkProgFlasher : IFlasher
     /// </summary>
     internal static string Failure(EasyPdkProgSettings settings, string? port, string hexPath, int exitCode, string output)
     {
-        var hint = Hint(settings, port, output);
+        var hint = Hint(settings, port, output, "write");
         return string.Create(CultureInfo.InvariantCulture,
             $"easypdkprog could not write '{Path.GetFileName(hexPath)}' into the {settings.Ic} in the Easy PDK " +
             $"programmer{(port is null ? "" : $" on {port}")} (exit code {exitCode}).") +
             (hint is null ? "" : " " + hint) + ProgrammerTool.Said("easypdkprog", output);
     }
 
-    private static string? Hint(EasyPdkProgSettings settings, string? port, string output)
+    /// <summary>
+    /// What a failed read of a one-time programmable chip says (<see cref="IsBlankAsync"/>): which IC, where and the exit
+    /// code, that nothing was written, what is likely wrong and easypdkprog's last lines.
+    /// </summary>
+    internal static string ReadFailure(EasyPdkProgSettings settings, string? port, int exitCode, string output)
+    {
+        var hint = Hint(settings, port, output, "read");
+        var ended = exitCode == 0
+            ? "it wrote no file"
+            : string.Create(CultureInfo.InvariantCulture, $"exit code {exitCode}");
+        return $"easypdkprog could not read the {settings.Ic} in the Easy PDK programmer" +
+            $"{(port is null ? "" : $" on {port}")} ({ended}). A one-time programmable chip is read before it is " +
+            "written, so nothing was written." + (hint is null ? "" : " " + hint) + ProgrammerTool.Said("easypdkprog", output);
+    }
+
+    /// <summary>What is likely wrong when easypdkprog failed to <paramref name="action"/> ("write", "read") the chip.</summary>
+    private static string? Hint(EasyPdkProgSettings settings, string? port, string output, string action)
     {
         bool Says(params string[] texts) => ProgrammerTool.Says(output, texts);
         var probe = ProgrammerTool.CommandLine(port is null ? ["probe"] : ["-p", PortArgument(port), "probe"]);
+        // an OTP chip cannot be written again (easypdkprog erases only flash chips: easypdkprog.c, FPDK_IS_FLASH_TYPE)
+        var newChip = $"A one-time programmable chip cannot be written again: put a new, blank {settings.Ic} in the " +
+            "socket and flash again.";
 
         if (Says("protocol mismatch"))
         {
@@ -266,7 +422,7 @@ public sealed partial class EasyPdkProgFlasher : IFlasher
 
         if (Says("not implemented"))
         {
-            return $"This easypdkprog cannot write the {settings.Ic}: update it.";
+            return $"This easypdkprog cannot {action} the {settings.Ic}: update it.";
         }
 
         if (Says("not ihex8", "Invalid input file"))
@@ -292,16 +448,27 @@ public sealed partial class EasyPdkProgFlasher : IFlasher
             return "The calibration of the program's clock did not reach its frequency: the start-up must reach the " +
                 "calibration right after setting CLKMD to a clock the IHRC gives, leaving PA3 and PA4 (through which the " +
                 "programmer times it) alone until then. The chip holds the program with the calibration loop still in " +
-                "it: flash it again.";
+                (settings.Otp ? $"it. {newChip}" : "it: flash it again.");
         }
 
         if (Says("verify failed"))
         {
-            return "What easypdkprog read back from the chip differs from the file: flash it again; if it keeps failing, " +
-                "check that the chip sits well in the socket.";
+            return settings.Otp
+                ? $"What easypdkprog read back from the chip differs from the file. {newChip} Check that it sits well in " +
+                  "the socket."
+                : "What easypdkprog read back from the chip differs from the file: flash it again; if it keeps failing, " +
+                  "check that the chip sits well in the socket.";
         }
 
-        if (Says("wrong icid", "ack failed", "Write failed", "Erase failed", "Blank check", "not blank"))
+        // easypdkprog blank-checks every chip before it writes it (easypdkprog.c: its write command), an OTP one too:
+        // the words chipsharp flash compares first read blank, so a word past them was written (the fuse, the last words)
+        if (settings.Otp && Says("Blank check", "not blank"))
+        {
+            return $"The {settings.Ic} is not blank, though its program memory read blank: a word past it (the fuse, " +
+                $"the chip's last words) was written before. {newChip} easypdkprog wrote nothing.";
+        }
+
+        if (Says("wrong icid", "ack failed", "Write failed", "Erase failed", "Blank check", "not blank", "Read failed"))
         {
             return $"The chip in the programmer's socket did not answer as a {settings.Ic} does: check that it is one, " +
                 $"seated the right way round (pin 1 where the socket shows it); easypdkprog {probe} says which IC is there.";
@@ -339,17 +506,24 @@ public sealed partial class EasyPdkProgFlasher : IFlasher
     private static partial Regex CalibrationLine();
 }
 
-/// <summary>easypdkprog's settings for a board: the IC in the programmer's socket, as easypdkprog names it (<c>-n</c>).</summary>
+/// <summary>
+/// easypdkprog's settings for a board: the IC in the programmer's socket, as easypdkprog names it (<c>-n</c>), and
+/// whether it is one-time programmable.
+/// </summary>
 /// <param name="Ic">The IC, e.g. "PFS154" (<c>easypdkprog list</c> names them).</param>
-public sealed record EasyPdkProgSettings(string Ic)
+/// <param name="Otp">
+/// True for a one-time programmable chip (the PMS154C, ...), which is read and compared with the program before it is
+/// written (<see cref="OtpProgram"/>); false for a flash chip (the PFS154), written as it is.
+/// </param>
+public sealed record EasyPdkProgSettings(string Ic, bool Otp = false)
 {
-    /// <summary>The settings of <paramref name="target"/>: "easypdkprog.ic".</summary>
+    /// <summary>The settings of <paramref name="target"/>: "easypdkprog.ic", and its program memory's "otp".</summary>
     public static EasyPdkProgSettings Read(TargetDescription target)
     {
         ArgumentNullException.ThrowIfNull(target);
 
         return target.Setting("easypdkprog.ic") is { Length: > 0 } ic
-            ? new EasyPdkProgSettings(ic)
+            ? new EasyPdkProgSettings(ic, OtpProgram.IsOneTimeProgrammable(target))
             : throw new ChipSharpException(
                 $"Target '{target.Name}' is flashed with easypdkprog but does not say which IC it is, as easypdkprog " +
                 "names it (\"easypdkprog\": { \"ic\": \"PFS154\" }).");

@@ -20,6 +20,8 @@
     <ProjectReference Include="..\ChipSharp.Frontend\ChipSharp.Frontend.csproj" />
     <ProjectReference Include="..\ChipSharp.Live\ChipSharp.Live.csproj" />
     <ProjectReference Include="..\ChipSharp.Setup\ChipSharp.Setup.csproj" />
+    <!-- chipsim, in process: flash runs a program for a one-time programmable chip in its simulator first (OtpRunCheck) -->
+    <ProjectReference Include="..\ChipSharp.Simulators\ChipSharp.Simulators.csproj" />
     <ProjectReference Include="..\ChipSharp.Targets\ChipSharp.Targets.csproj" />
   </ItemGroup>
   <ItemGroup>
