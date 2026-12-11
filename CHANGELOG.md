@@ -328,6 +328,11 @@
 
 **Simulators**
 
+- chipsim's PFS154 is now one PDK14 chip of several to come: `Pdk14Chip` runs what a chip's model says
+  (`Pdk14ChipModel`, one file a chip in `src/ChipSharp.Simulators/Pdk14/Models`: the PFS154's first): its program
+  memory (2048, 1536 or 1280 words; past it the words are blank), RAM, ILRC, factory trims, port A's push-pull pins,
+  its I/O registers' addresses, TM3 or none, and ROP, which it runs at 0 only (a write of anything else stops the run).
+  The PFS154 runs as before.
 - chipsim's `--pin <pin>=ws2812|ws2812-classic|sk6812rgbw`: the Pico and RP2350 simulators' WS2812 chain on a pin, in
   C#, with the same lines, so the ESP32s' bit streams are decoded and held to the datasheets' tables as the RP chips'
   are. A pin a device watches is not printed edge by edge, and a peripheral's edges are timed by the tick they were made

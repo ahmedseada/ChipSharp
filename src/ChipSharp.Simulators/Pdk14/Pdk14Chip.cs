@@ -3,22 +3,25 @@ using System.Globalization;
 namespace ChipSharp.Simulators.Pdk14;
 
 /// <summary>
-/// A Padauk PFS154 (the 16-pin package): the PDK14 core (<see cref="Pdk14Cpu"/>) with 2K words of program memory and 128
-/// bytes of RAM; ports A (PA0, PA3-PA7; PA5 open-drain) and B (PB0-PB7) with their pull-ups; Timer16, Timer2 and Timer3
-/// with their interrupts and outputs; the interrupts of PA0 and PB0; the clock and the watchdog. The I/O registers are
-/// at the addresses of Free-PDK's pfs154.h.
+/// A Padauk PDK14 chip (its 16-pin package), as its model says (<see cref="Pdk14ChipModel"/>; the PFS154 is
+/// <see cref="Pdk14Models.Pfs154"/>): the PDK14 core (<see cref="Pdk14Cpu"/>) with the chip's program memory (at most 2K
+/// words) and RAM; ports A (PA0, PA3-PA7; PA5 open-drain on most chips) and B (PB0-PB7) with their pull-ups; Timer16,
+/// Timer2 and, on a chip with it, Timer3, with their interrupts and outputs; the interrupts of PA0 and PB0; the clock and
+/// the watchdog. The I/O registers are at the model's addresses, which are the chip's target file's.
 /// <para>
 /// The image is SDCC's Intel HEX (sdcc -mpdk14): byte address 2w holds the low byte of the word at word address w, 2w + 1
 /// its high byte (6 bits). What it does not fill reads 0x3FFF, as blank program memory, and running into it stops the
-/// run as a failure, but the factory's trim values: words 0x7ED (IHRCR) and 0x7EE (BGTR) are <c>ret k</c> instructions
-/// (of <see cref="FactoryTrim"/>), which a program calls to read them. The CPU starts at word 0 with interrupts off.
+/// run as a failure, but the factory's trim values of a chip that has them: on the PFS154 words 0x7ED (IHRCR) and 0x7EE
+/// (BGTR) are <c>ret k</c> instructions (of <see cref="Pdk14ChipModel.FactoryTrim"/>), which a program calls to read
+/// them. The core's PC has 11 bits on every chip: on a chip with less program memory the words past it are blank. The
+/// CPU starts at word 0 with interrupts off.
 /// </para>
 /// <para>
-/// Clocks: the IHRC is exactly 16 MHz (IHRCR, its calibration, changes nothing) and the ILRC 16 MHz / 291 (54.98 kHz;
-/// the datasheet's is about 55 kHz). The system clock is what CLKMD selects (IHRC/1 to /64, ILRC/1 to /16), the ILRC
-/// after reset (CLKMD 0xF6), and an instruction takes 1 or 2 of its cycles (<see cref="Pdk14Cpu"/>). The external
-/// oscillator is not there: selecting it stops the run as a failure. The oscillators' enable bits are not modeled
-/// (only the ILRC's, for the watchdog).
+/// Clocks: the IHRC is exactly 16 MHz (IHRCR, its calibration, changes nothing) and the ILRC 16 MHz / the model's
+/// <see cref="Pdk14ChipModel.TicksPerIlrc"/> (291 on the PFS154: 54.98 kHz; the datasheet's is about 55 kHz). The system
+/// clock is what CLKMD selects (IHRC/1 to /64, ILRC/1 to /16), the ILRC after reset (CLKMD 0xF6), and an instruction
+/// takes 1 or 2 of its cycles (<see cref="Pdk14Cpu"/>). The external oscillator is not there: selecting it stops the
+/// run as a failure. The oscillators' enable bits are not modeled (only the ILRC's, for the watchdog).
 /// </para>
 /// <para>
 /// Timer16 counts the clock T16M selects (system clock, IHRC, ILRC, or falling edges of PA0 or PA4), divided by 1, 4, 16
@@ -37,106 +40,141 @@ namespace ChipSharp.Simulators.Pdk14;
 /// interrupt request (whose INTEN bit is on) or a pin change; when nothing is left that could wake it (no input to come,
 /// no timer whose interrupt is enabled or that drives a pin), the program has finished. PADIER and PBDIER are kept but
 /// change nothing: every pin reads its level, and every input that changes from outside wakes the chip (a pin a timer
-/// drives does not). The comparator, PWMG, RFC and LCD driver are registers only.
+/// drives does not). The comparator, PWMG, RFC, ADC and LCD driver are registers only. ROP, the code options of the
+/// chips that have it, is modeled at 0 only (PA0's and PB0's interrupts, TM2 and TM3 on the IHRC's 16 MHz): a write of
+/// anything else stops the run as a failure, so a program that changes them cannot pass unseen.
 /// </para>
 /// </summary>
-public sealed class Pfs154 : SimulatedChip, IPdk14Io
+public sealed class Pdk14Chip : SimulatedChip, IPdk14Io
 {
-    /// <summary>Program memory, in words.</summary>
-    public const int RomWords = 2048;
+    /// <summary>The words of program memory the core addresses: an 11-bit PC, on every PDK14 chip.</summary>
+    public const int AddressedWords = 2048;
 
-    /// <summary>RAM, in bytes.</summary>
-    public const int RamBytes = 128;
-
-    /// <summary>Ticks of an ILRC clock: 16 MHz / 291 = 54.98 kHz.</summary>
-    public const int TicksPerIlrc = 291;
-
-    /// <summary>CLKMD after reset: the ILRC is the system clock, IHRC and ILRC on, the watchdog on.</summary>
-    public const byte ClkmdAtReset = 0xF6;
-
-    /// <summary>The word addresses of the factory's trim values (IHRCR's, BGTR's), each a <c>ret k</c> of this value.</summary>
-    public const int IhrcTrimWord = 0x7ED, BandgapTrimWord = 0x7EE;
-
-    /// <summary>The value the factory's trim words return: any will do, the simulated IHRC being exactly 16 MHz.</summary>
-    public const byte FactoryTrim = 0x80;
-
-    private const int Clkmd = 0x03, Inten = 0x04, Intrq = 0x05, T16m = 0x06, Misc = 0x08, Tm2b = 0x09, Integs = 0x0C,
-        Pa = 0x10, Pac = 0x11, Paph = 0x12, Pb = 0x14, Pbc = 0x15, Pbph = 0x16, Tm2s = 0x17, Tm2c = 0x1C, Tm2ct = 0x1D,
-        Tm3c = 0x32, Tm3ct = 0x33, Tm3s = 0x34, Tm3b = 0x35;
-
-    private const byte Pa0Request = 0x01, Pb0Request = 0x02, T16Request = 0x04, Tm2Request = 0x40, Tm3Request = 0x80;
-
-    /// <summary>The I/O registers the simulator models, by the names of the chip's target file (targets/chip/pfs154.json).</summary>
-    public static IReadOnlyDictionary<string, int> IoRegisters { get; } = new Dictionary<string, int>
+    /// <summary>What an I/O address is to the simulator, beyond the byte it keeps.</summary>
+    private enum Io : byte
     {
-        ["flag"] = Pdk14Cpu.FlagAddress, ["sp"] = Pdk14Cpu.SpAddress, ["clkmd"] = Clkmd, ["inten"] = Inten,
-        ["intrq"] = Intrq, ["t16m"] = T16m, ["misc"] = Misc, ["tm2b"] = Tm2b, ["integs"] = Integs, ["padier"] = 0x0D,
-        ["pbdier"] = 0x0E, ["pa"] = Pa, ["pac"] = Pac, ["paph"] = Paph, ["pb"] = Pb, ["pbc"] = Pbc, ["pbph"] = Pbph,
-        ["tm2s"] = Tm2s, ["tm2c"] = Tm2c, ["tm2ct"] = Tm2ct, ["tm3c"] = Tm3c, ["tm3ct"] = Tm3ct, ["tm3s"] = Tm3s,
-        ["tm3b"] = Tm3b,
-    };
-
-    /// <summary>The interrupt requests the simulator raises, as INTRQ / INTEN bit numbers, by the target file's names.</summary>
-    public static IReadOnlyDictionary<string, int> InterruptBits { get; } = new Dictionary<string, int>
-    {
-        ["pa0"] = 0, ["pb0"] = 1, ["t16"] = 2, ["tm2"] = 6, ["tm3"] = 7,
-    };
+        Kept, Clkmd, T16m, Pa, Pac, Paph, Pb, Pbc, Pbph, Tm2c, Tm2s, Tm2b, Tm2ct, Tm3c, Tm3s, Tm3b, Tm3ct, Rop,
+    }
 
     private readonly Pdk14Cpu _cpu;
     private readonly bool[] _loaded;
     private readonly byte[] _io = new byte[64];
+    private readonly Io[] _kinds = new Io[64];
     private readonly GpioPort _pa;
     private readonly GpioPort _pb;
     private readonly Timer8 _tm2;
-    private readonly Timer8 _tm3;
+    private readonly Timer8? _tm3;
     private readonly int _imageBytes;
+    private readonly int _clkmd, _inten, _intrq, _t16m, _misc, _integs, _tm2c, _tm2s, _tm2b, _tm3c, _tm3s, _tm3b;
+    private readonly byte _pa0Request, _pb0Request, _t16Request;
     private long _ticksPerCycle;
     private ushort _t16;
     private long _t16Ticks;
     private int _t16Edges;
     private long _watchdogTicks;
 
-    /// <summary>A PFS154 with <paramref name="image"/> in its program memory (see <see cref="Load"/>), just after reset.</summary>
-    public Pfs154(IntelHexImage image)
+    /// <summary>
+    /// The chip <paramref name="model"/> says, with <paramref name="image"/> in its program memory (see
+    /// <see cref="Load"/>), just after reset.
+    /// </summary>
+    public Pdk14Chip(Pdk14ChipModel model, IntelHexImage image)
     {
+        ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(image);
-        var rom = new ushort[RomWords];
-        _loaded = new bool[RomWords];
-        for (var word = 0; word < RomWords; word++)
+        if (model.RomWords is <= 0 or > AddressedWords)
+        {
+            throw new ArgumentException($"A PDK14 chip has at most {AddressedWords} words of program memory.", nameof(model));
+        }
+
+        Model = model;
+        // the core's 2K words: the chip's from the image, the rest blank and never loaded
+        var rom = new ushort[AddressedWords];
+        Array.Fill(rom, (ushort)0x3FFF);
+        _loaded = new bool[AddressedWords];
+        for (var word = 0; word < model.RomWords && 2 * word + 1 < image.Bytes.Length; word++)
         {
             rom[word] = (ushort)((image.Bytes[2 * word] | (image.Bytes[2 * word + 1] << 8)) & 0x3FFF);
             _loaded[word] = image.Loaded[2 * word] || image.Loaded[2 * word + 1];
         }
 
-        foreach (var word in new[] { IhrcTrimWord, BandgapTrimWord })
+        foreach (var word in new[] { model.IhrcTrimWord, model.BandgapTrimWord }.OfType<int>())
         {
             if (!_loaded[word])
             {
-                rom[word] = 0x0200 | FactoryTrim; // ret #k
+                rom[word] = (ushort)(0x0200 | model.FactoryTrim); // ret #k
                 _loaded[word] = true;
             }
         }
 
         _imageBytes = image.Count;
-        _cpu = new Pdk14Cpu(rom, new byte[RamBytes], this);
-        _pa = new GpioPort(this, 'A', 0xF9) { PushPull = 0xDF }; // PA5 is open-drain
-        _pb = new GpioPort(this, 'B', 0xFF);
+        _clkmd = model.Register("clkmd");
+        _inten = model.Register("inten");
+        _intrq = model.Register("intrq");
+        _t16m = model.Register("t16m");
+        _misc = model.Register("misc");
+        _integs = model.Register("integs");
+        _tm2c = model.Register("tm2c");
+        _tm2s = model.Register("tm2s");
+        _tm2b = model.Register("tm2b");
+        _pa0Request = model.Request("pa0");
+        _pb0Request = model.Request("pb0");
+        _t16Request = model.Request("t16");
+        Kind("clkmd", Io.Clkmd);
+        Kind("t16m", Io.T16m);
+        Kind("pa", Io.Pa);
+        Kind("pac", Io.Pac);
+        Kind("paph", Io.Paph);
+        Kind("pb", Io.Pb);
+        Kind("pbc", Io.Pbc);
+        Kind("pbph", Io.Pbph);
+        Kind("tm2c", Io.Tm2c);
+        Kind("tm2s", Io.Tm2s);
+        Kind("tm2b", Io.Tm2b);
+        Kind("tm2ct", Io.Tm2ct);
+        _cpu = new Pdk14Cpu(rom, new byte[model.RamBytes], this);
+        _pa = new GpioPort(this, 'A', model.PortAPins) { PushPull = model.PortAPushPull };
+        _pb = new GpioPort(this, 'B', model.PortBPins);
         _pa.LevelChanged = (bit, high) => PinChanged(_pa, bit, high);
         _pb.LevelChanged = (bit, high) => PinChanged(_pb, bit, high);
         Ports = [_pa, _pb];
-        _tm2 = new Timer8(this, Tm2Request, [null, (_pb, 2), (_pa, 3), (_pb, 4)]);
-        _tm3 = new Timer8(this, Tm3Request, [null, (_pb, 5), (_pb, 6), (_pb, 7)]);
-        _io[Clkmd] = ClkmdAtReset;
-        _io[0x0D] = 0xFF; // PADIER, PBDIER
-        _io[0x0E] = 0xFF;
+        _tm2 = new Timer8(this, model.Request("tm2"), [null, (_pb, 2), (_pa, 3), (_pb, 4)]);
+        if (model.HasTm3)
+        {
+            _tm3c = model.Register("tm3c");
+            _tm3s = model.Register("tm3s");
+            _tm3b = model.Register("tm3b");
+            Kind("tm3c", Io.Tm3c);
+            Kind("tm3s", Io.Tm3s);
+            Kind("tm3b", Io.Tm3b);
+            Kind("tm3ct", Io.Tm3ct);
+            _tm3 = new Timer8(this, model.Request("tm3"), [null, (_pb, 5), (_pb, 6), (_pb, 7)]);
+        }
+
+        if (model.Rop is not null)
+        {
+            Kind("rop", Io.Rop);
+        }
+
+        _io[_clkmd] = model.ClkmdAtReset;
+        _io[model.Register("padier")] = 0xFF;
+        _io[model.Register("pbdier")] = 0xFF;
         UpdateClock();
+
+        void Kind(string name, Io kind) => _kinds[model.Register(name)] = kind;
     }
 
-    /// <summary>Loads an Intel HEX file (as <c>sdcc -mpdk14</c> writes it) into a new PFS154.</summary>
-    public static Pfs154 Load(string path) =>
-        new(IntelHexImage.Load(path, 0, RomWords * 2, 0xFF, "the PFS154's 2K words of program memory (byte addresses)"));
+    /// <summary>Loads an Intel HEX file (as <c>sdcc -mpdk14</c> writes it) into a new chip of <paramref name="model"/>.</summary>
+    public static Pdk14Chip Load(Pdk14ChipModel model, string path)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        return new(model, IntelHexImage.Load(path, 0, model.RomWords * 2, 0xFF, string.Create(CultureInfo.InvariantCulture,
+            $"the {model.Name}'s {model.RomWords} words of program memory (byte addresses)")));
+    }
 
-    public override string Name => "PFS154";
+    /// <summary>The chip's model: its memories, registers and interrupt bits.</summary>
+    public Pdk14ChipModel Model { get; }
+
+    public override string Name => Model.Name;
 
     public override IReadOnlyList<GpioPort> Ports { get; }
 
@@ -159,67 +197,71 @@ public sealed class Pfs154 : SimulatedChip, IPdk14Io
         set => _t16 = value;
     }
 
-    byte IPdk14Io.Read(int address) => address switch
+    byte IPdk14Io.Read(int address) => _kinds[address] switch
     {
-        Pa => _pa.Levels,
-        Pac => _pa.Direction,
-        Paph => _pa.PullUp,
-        Pb => _pb.Levels,
-        Pbc => _pb.Direction,
-        Pbph => _pb.PullUp,
-        Tm2ct => _tm2.Counter,
-        Tm3ct => _tm3.Counter,
+        Io.Pa => _pa.Levels,
+        Io.Pac => _pa.Direction,
+        Io.Paph => _pa.PullUp,
+        Io.Pb => _pb.Levels,
+        Io.Pbc => _pb.Direction,
+        Io.Pbph => _pb.PullUp,
+        Io.Tm2ct => _tm2.Counter,
+        Io.Tm3ct => _tm3!.Counter,
         _ => _io[address],
     };
 
     void IPdk14Io.Write(int address, byte value)
     {
         _io[address] = value;
-        switch (address)
+        switch (_kinds[address])
         {
-            case Clkmd:
+            case Io.Clkmd:
                 UpdateClock();
                 break;
-            case Pa:
+            case Io.Pa:
                 _pa.Output = value;
                 _pa.Update();
                 break;
-            case Pac:
+            case Io.Pac:
                 _pa.Direction = value;
                 _pa.Update();
                 break;
-            case Paph:
+            case Io.Paph:
                 _pa.PullUp = value;
                 _pa.Update();
                 break;
-            case Pb:
+            case Io.Pb:
                 _pb.Output = value;
                 _pb.Update();
                 break;
-            case Pbc:
+            case Io.Pbc:
                 _pb.Direction = value;
                 _pb.Update();
                 break;
-            case Pbph:
+            case Io.Pbph:
                 _pb.PullUp = value;
                 _pb.Update();
                 break;
-            case T16m:
+            case Io.T16m:
                 _t16Ticks = 0;
                 _t16Edges = 0;
                 break;
-            case Tm2c or Tm2s or Tm2b:
-                _tm2.Configure(_io[Tm2c], _io[Tm2s], _io[Tm2b]);
+            case Io.Tm2c or Io.Tm2s or Io.Tm2b:
+                _tm2.Configure(_io[_tm2c], _io[_tm2s], _io[_tm2b]);
                 break;
-            case Tm2ct:
+            case Io.Tm2ct:
                 _tm2.Counter = value;
                 break;
-            case Tm3c or Tm3s or Tm3b:
-                _tm3.Configure(_io[Tm3c], _io[Tm3s], _io[Tm3b]);
+            case Io.Tm3c or Io.Tm3s or Io.Tm3b:
+                _tm3!.Configure(_io[_tm3c], _io[_tm3s], _io[_tm3b]);
                 break;
-            case Tm3ct:
-                _tm3.Counter = value;
+            case Io.Tm3ct:
+                _tm3!.Counter = value;
                 break;
+            case Io.Rop when value != 0:
+                throw new ProgramFault(string.Create(CultureInfo.InvariantCulture,
+                    $"the program wrote 0x{value:x2} to ROP (I/O 0x{address:x2}), the {Model.Name}'s code options: the " +
+                    $"simulator has them at 0 only (PA0's and PB0's interrupts, TM2 and TM3 on the IHRC's 16 MHz)"));
         }
     }
 
@@ -251,7 +293,7 @@ public sealed class Pfs154 : SimulatedChip, IPdk14Io
                 var ticks = Math.Clamp(Math.Min(next, limit - Ticks), 1, long.MaxValue);
                 Ticks += ticks;
                 Advance(ticks);
-                if ((_io[Inten] & _io[Intrq]) != 0)
+                if ((_io[_inten] & _io[_intrq]) != 0)
                 {
                     _cpu.Sleep = Pdk14Sleep.None;
                 }
@@ -284,7 +326,7 @@ public sealed class Pfs154 : SimulatedChip, IPdk14Io
 
     private void TakeInterrupt()
     {
-        if (_cpu.InterruptsEnabled && (_io[Inten] & _io[Intrq]) != 0)
+        if (_cpu.InterruptsEnabled && (_io[_inten] & _io[_intrq]) != 0)
         {
             var elapsed = _cpu.Interrupt() * _ticksPerCycle;
             Ticks += elapsed;
@@ -308,31 +350,32 @@ public sealed class Pfs154 : SimulatedChip, IPdk14Io
         }
 
         _tm2.Advance(ticks);
-        _tm3.Advance(ticks);
-        if ((_io[Clkmd] & 0x06) == 0x06) // the watchdog on, with the ILRC
+        _tm3?.Advance(ticks);
+        if ((_io[_clkmd] & 0x06) == 0x06) // the watchdog on, with the ILRC
         {
             _watchdogTicks += ticks;
             if (_watchdogTicks >= WatchdogTimeout)
             {
                 Fail(string.Create(CultureInfo.InvariantCulture,
-                    $"the watchdog reset the chip: the program ran no wdreset for {WatchdogTimeout / TicksPerIlrc} ILRC " +
-                    $"clocks (CLKMD bit 1 turns the watchdog off; it is on after reset)"));
+                    $"the watchdog reset the chip: the program ran no wdreset for {WatchdogTimeout / Model.TicksPerIlrc} " +
+                    $"ILRC clocks (CLKMD bit 1 turns the watchdog off; it is on after reset)"));
             }
         }
     }
 
     /// <summary>The watchdog's time-out, in ticks: 8K, 16K, 64K or 256K ILRC clocks.</summary>
-    private long WatchdogTimeout => ((_io[Misc] & 3) switch { 0 => 8192L, 1 => 16384L, 2 => 65536L, _ => 262144L }) * TicksPerIlrc;
+    private long WatchdogTimeout =>
+        ((_io[_misc] & 3) switch { 0 => 8192L, 1 => 16384L, 2 => 65536L, _ => 262144L }) * Model.TicksPerIlrc;
 
     /// <summary>Ticks of a Timer16 count (its clock, divided), or 0 when it counts pin edges or nothing.</summary>
     private long T16Clock()
     {
-        var mode = _io[T16m];
+        var mode = _io[_t16m];
         long source = (mode >> 5) switch
         {
             1 => _ticksPerCycle,
             4 => 1,
-            6 => TicksPerIlrc,
+            6 => Model.TicksPerIlrc,
             _ => 0, // off, the external oscillator, or pin edges
         };
         return source * T16Divider(mode);
@@ -343,17 +386,17 @@ public sealed class Pfs154 : SimulatedChip, IPdk14Io
     /// <summary>Timer16 counts <paramref name="counts"/> times; its interrupt is requested when the bit T16M selects rises (or falls).</summary>
     private void CountT16(int counts)
     {
-        var bit = 8 + (_io[T16m] & 7);
+        var bit = 8 + (_io[_t16m] & 7);
         var period = 1 << (bit + 1);
         var before = _t16;
         var after = before + counts;
         // the selected edges between: the counts where bit goes 0 -> 1 (or 1 -> 0) on the way from before to after
-        var target = (_io[Integs] & 0x10) == 0 ? 1 << bit : 0;
+        var target = (_io[_integs] & 0x10) == 0 ? 1 << bit : 0;
         var edges = Floor(after - target, period) - Floor(before - target, period);
         _t16 = (ushort)after;
         if (edges > 0)
         {
-            _io[Intrq] |= T16Request;
+            _io[_intrq] |= _t16Request;
         }
 
         static long Floor(long value, int period) => value >= 0 ? value / period : -((-value + period - 1) / period);
@@ -367,20 +410,23 @@ public sealed class Pfs154 : SimulatedChip, IPdk14Io
     {
         var next = long.MaxValue;
         var t16Clock = T16Clock();
-        if (t16Clock > 0 && (_io[Inten] & T16Request) != 0)
+        if (t16Clock > 0 && (_io[_inten] & _t16Request) != 0)
         {
-            var bit = 8 + (_io[T16m] & 7);
+            var bit = 8 + (_io[_t16m] & 7);
             var period = 1 << (bit + 1);
-            var target = (_io[Integs] & 0x10) == 0 ? 1 << bit : 0;
+            var target = (_io[_integs] & 0x10) == 0 ? 1 << bit : 0;
             var counts = (target - (_t16 % period) + period) % period;
             counts = counts == 0 ? period : counts;
             next = Math.Min(next, counts * t16Clock - _t16Ticks);
         }
 
-        next = Math.Min(next, _tm2.TicksToEvent((_io[Inten] & Tm2Request) != 0));
-        next = Math.Min(next, _tm3.TicksToEvent((_io[Inten] & Tm3Request) != 0));
+        next = Math.Min(next, _tm2.TicksToEvent((_io[_inten] & _tm2.Request) != 0));
+        if (_tm3 is not null)
+        {
+            next = Math.Min(next, _tm3.TicksToEvent((_io[_inten] & _tm3.Request) != 0));
+        }
 
-        if ((_io[Clkmd] & 0x06) == 0x06)
+        if ((_io[_clkmd] & 0x06) == 0x06)
         {
             next = Math.Min(next, WatchdogTimeout - _watchdogTicks);
         }
@@ -390,11 +436,12 @@ public sealed class Pfs154 : SimulatedChip, IPdk14Io
 
     private void UpdateClock()
     {
-        var clkmd = _io[Clkmd];
+        var clkmd = _io[_clkmd];
         var select = clkmd >> 5;
+        var ilrc = Model.TicksPerIlrc;
         long ticks = (clkmd & 0x08) == 0
-            ? select switch { 0 => 4, 1 => 2, 2 => 1, 6 => 4 * TicksPerIlrc, 7 => TicksPerIlrc, _ => 0 }
-            : select switch { 0 => 16, 1 => 8, 2 => 16 * TicksPerIlrc, 3 => 32, 4 => 64, 6 => 2 * TicksPerIlrc, _ => 0 };
+            ? select switch { 0 => 4, 1 => 2, 2 => 1, 6 => 4 * ilrc, 7 => ilrc, _ => 0 }
+            : select switch { 0 => 16, 1 => 8, 2 => 16 * ilrc, 3 => 32, 4 => 64, 6 => 2 * ilrc, _ => 0 };
         if (ticks == 0)
         {
             throw new ProgramFault(string.Create(CultureInfo.InvariantCulture,
@@ -410,24 +457,24 @@ public sealed class Pfs154 : SimulatedChip, IPdk14Io
     {
         if (bit == 0)
         {
-            var edges = port == _pa ? _io[Integs] & 3 : (_io[Integs] >> 2) & 3;
+            var edges = port == _pa ? _io[_integs] & 3 : (_io[_integs] >> 2) & 3;
             if (edges == 0 || (edges == 1 && high) || (edges == 2 && !high))
             {
-                _io[Intrq] |= port == _pa ? Pa0Request : Pb0Request;
+                _io[_intrq] |= port == _pa ? _pa0Request : _pb0Request;
             }
         }
 
         // Timer16 counts falling edges of PA0 (source 7) or PA4 (source 3)
-        var source = _io[T16m] >> 5;
+        var source = _io[_t16m] >> 5;
         if (!high && port == _pa && ((source == 7 && bit == 0) || (source == 3 && bit == 4)) &&
-            ++_t16Edges >= T16Divider(_io[T16m]))
+            ++_t16Edges >= T16Divider(_io[_t16m]))
         {
             _t16Edges = 0;
             CountT16(1);
         }
 
         _tm2.PinEdge(port == _pa, bit, high);
-        _tm3.PinEdge(port == _pa, bit, high);
+        _tm3?.PinEdge(port == _pa, bit, high);
         var mask = 1 << bit;
         if ((port.Direction & mask) == 0 && (port.OutsideDriven & mask) != 0 && (port.PeripheralDriven & mask) == 0)
         {
@@ -436,7 +483,7 @@ public sealed class Pfs154 : SimulatedChip, IPdk14Io
     }
 
     /// <summary>Timer2 or Timer3: an 8-bit counter with a period mode and a PWM mode, its interrupt, its output pin.</summary>
-    private sealed class Timer8(Pfs154 chip, byte request, (GpioPort Port, int Bit)?[] outputs)
+    private sealed class Timer8(Pdk14Chip chip, byte request, (GpioPort Port, int Bit)?[] outputs)
     {
         private byte _control;
         private byte _scale;
@@ -449,6 +496,9 @@ public sealed class Pfs154 : SimulatedChip, IPdk14Io
 
         public byte Counter { get; set; }
 
+        /// <summary>Its request's mask in INTRQ and INTEN.</summary>
+        public byte Request => request;
+
         private bool PwmMode => (_control & 0x02) != 0;
 
         private int Top => (_scale & 0x80) != 0 ? 63 : 255;
@@ -460,7 +510,7 @@ public sealed class Pfs154 : SimulatedChip, IPdk14Io
         {
             1 => chip._ticksPerCycle * Divider,
             2 => Divider,
-            4 => (long)TicksPerIlrc * Divider,
+            4 => (long)chip.Model.TicksPerIlrc * Divider,
             _ => 0,
         };
 
@@ -547,14 +597,14 @@ public sealed class Pfs154 : SimulatedChip, IPdk14Io
                 Counter = (byte)((Counter + 1) & Top);
                 if (Counter == (_bound & Top))
                 {
-                    chip._io[Intrq] |= request;
+                    chip._io[chip._intrq] |= request;
                 }
             }
             else if (Counter == _bound)
             {
                 Counter = 0;
                 _toggle = !_toggle;
-                chip._io[Intrq] |= request;
+                chip._io[chip._intrq] |= request;
             }
             else
             {

@@ -354,7 +354,7 @@ public static partial class Simulation
     public static IReadOnlyDictionary<string, Func<string, SimulatedChip>> Chips { get; } =
         new Dictionary<string, Func<string, SimulatedChip>>(StringComparer.OrdinalIgnoreCase)
         {
-            ["pfs154"] = Pfs154.Load,
+            ["pfs154"] = path => Pdk14Chip.Load(Pdk14Models.Pfs154, path),
             ["stm8s103"] = Stm8s103.Load,
             ["esp32c5"] = Esp32c5Chip.Load,
             ["esp32c6"] = Esp32c6Chip.Load,

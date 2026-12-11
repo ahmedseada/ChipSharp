@@ -21,36 +21,37 @@ public sealed class SimulatorTargetTests
     public void The_PFS154_simulator_has_the_chip_files_memories_ports_registers_and_interrupts()
     {
         var target = SdccPrograms.Shipped.Load("pfs154");
-        var chip = new Pfs154(Blank);
+        var model = Pdk14Models.Pfs154;
+        var chip = new Pdk14Chip(model, Blank);
 
-        Assert.Equal(Pfs154.RomWords * 2, Size(target, "program"));
-        Assert.Equal(Pfs154.RamBytes, Size(target, "ram"));
+        Assert.Equal(model.RomWords * 2, Size(target, "program"));
+        Assert.Equal(model.RamBytes, Size(target, "ram"));
         var ports = target.Settings["ports"]!.AsObject();
         Assert.Equal(ports.Select(port => port.Key), chip.Ports.Select(port => port.Letter.ToString()));
         foreach (var port in chip.Ports)
         {
             var pins = ports[port.Letter.ToString()]!["pins"]!.AsArray().Select(pin => (int)pin!);
             Assert.Equal(pins, Enumerable.Range(0, 8).Where(bit => (port.Pins & (1 << bit)) != 0));
-            Assert.Equal(Number(ports[port.Letter.ToString()]!["data"]!), Pfs154.IoRegisters[$"p{char.ToLowerInvariant(port.Letter)}"]);
+            Assert.Equal(Number(ports[port.Letter.ToString()]!["data"]!), model.IoRegisters[$"p{char.ToLowerInvariant(port.Letter)}"]);
         }
 
         var registers = target.Settings["ioRegisters"]!.AsObject();
-        foreach (var (name, address) in Pfs154.IoRegisters)
+        foreach (var (name, address) in model.IoRegisters)
         {
             Assert.True(Number(registers[name]!) == address, $"{name}: the simulator has 0x{address:x2}, the chip file {registers[name]}");
         }
 
         var sources = target.Settings["interruptSources"]!.AsObject();
-        foreach (var (name, bit) in Pfs154.InterruptBits)
+        foreach (var (name, bit) in model.InterruptBits)
         {
             Assert.Equal((int)sources[name]!, bit);
         }
 
         Assert.Equal(Pdk14Cpu.InterruptVector, Number(target.Settings["vectorAddresses"]!["interrupt"]!));
         var reserved = target.Settings["programReserved"]!.AsObject().Select(word => Number(JsonValue.Create(word.Key)!)).ToList();
-        Assert.Contains(Pfs154.IhrcTrimWord, reserved);
-        Assert.Contains(Pfs154.BandgapTrimWord, reserved);
-        Assert.Equal(0x0200 | Pfs154.FactoryTrim, chip.Cpu.Rom[Pfs154.IhrcTrimWord]); // ret k: a program calls it to read the trim
+        Assert.Contains(model.IhrcTrimWord!.Value, reserved);
+        Assert.Contains(model.BandgapTrimWord!.Value, reserved);
+        Assert.Equal(0x0200 | model.FactoryTrim, chip.Cpu.Rom[model.IhrcTrimWord.Value]); // ret k: a program calls it to read the trim
         var pinNames = target.Settings["pinNames"]!.AsArray().Select(name => (string)name!).ToList();
         foreach (var port in chip.Ports)
         {
@@ -62,7 +63,7 @@ public sealed class SimulatorTargetTests
 
         var clocks = target.Settings["clocks"]!;
         Assert.Equal(SimulatedChip.TicksPerSecond, (long)clocks["ihrcHz"]!);
-        Assert.InRange(SimulatedChip.TicksPerSecond / (double)Pfs154.TicksPerIlrc, 0.99 * (double)clocks["ilrcHz"]!,
+        Assert.InRange(SimulatedChip.TicksPerSecond / (double)model.TicksPerIlrc, 0.99 * (double)clocks["ilrcHz"]!,
             1.01 * (double)clocks["ilrcHz"]!);
     }
 
