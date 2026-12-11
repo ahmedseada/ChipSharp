@@ -3,11 +3,14 @@ using System.Text.RegularExpressions;
 using ChipSharp.Abstractions;
 using ChipSharp.Backend.C;
 using ChipSharp.Build;
+using ChipSharp.Frontend.Analysis;
+using ChipSharp.Frontend.Il;
 using ChipSharp.Image.Hex;
 using ChipSharp.Runtime.Padauk;
 using ChipSharp.Simulators;
 using ChipSharp.Simulators.Pdk14;
 using ChipSharp.Targets;
+using ChipSharp.Tests.CBackend;
 using ChipSharp.Tests.Sdcc;
 using ChipSharp.Tests.Simulators;
 using ChipSharp.Tests.Support;
@@ -17,14 +20,15 @@ using Xunit.Abstractions;
 namespace ChipSharp.Tests.Padauk;
 
 /// <summary>
-/// The Padauk OTP chips (one-time programmable: each real write burns a chip): the PMS154C, the PFS154's twin, and the
-/// PMS171B, whose MISC, TM2S and TM3B are not where the PFS154 has them. What
+/// The Padauk OTP chips (one-time programmable: each real write burns a chip): the PMS154C, the PFS154's twin; the
+/// PMS171B, whose MISC, TM2S and TM3B are not where the PFS154 has them; and the PMS152, which has no TM3. What
 /// <see cref="PadaukRuntimeTests"/> holds every Padauk board to, and more of their own: each chip's file says its
 /// program memory is one-time programmable, the words a program has of it (word 0 and the last ones are the system's)
 /// and its RAM, as the datasheet's Table 1 does, with no factory IHRC trim, and chipsim's model agrees; the start-up
 /// calls no trim; a program past the chip's words is refused by the build; and each runs the runtime's parts that are
 /// its own in chipsim (the PMS154C: PWM on TM3 and TM2, the PFS154's program less the trim's call; the PMS171B: TM2S
-/// at 0x1e and TM3B at 0x3f for PWM and the timer event, MISC and MISCLVR left alone, PB0 open-drain with no pull-high).
+/// at 0x1e and TM3B at 0x3f for PWM and the timer event, MISC and MISCLVR left alone, PB0 open-drain with no pull-high;
+/// the PMS152: PWM on TM2's pins only, built without TM3's parts, and chipsharp check refusing TM3's pins).
 /// </summary>
 public sealed partial class PmsRuntimeTests(ITestOutputHelper output) : IDisposable
 {
@@ -41,6 +45,7 @@ public sealed partial class PmsRuntimeTests(ITestOutputHelper output) : IDisposa
     // board, the words a program has (datasheet 5.1, Table 1: from word 0 to the system's last ones), RAM, chipsim's ROM
     [InlineData("pms154c-bare", 2024, 128, 2048)]
     [InlineData("pms171b-bare", 1512, 96, 1536)]
+    [InlineData("pms152-bare", 1254, 80, 1280)]
     public void Each_OTP_chips_file_says_one_time_programmable_its_words_and_RAM_and_no_factory_trim(string board, int words,
         int ram, int romWords)
     {
@@ -61,6 +66,7 @@ public sealed partial class PmsRuntimeTests(ITestOutputHelper output) : IDisposa
     [SdccTheory]
     [InlineData("pms154c-bare")]
     [InlineData("pms171b-bare")]
+    [InlineData("pms152-bare")]
     public void An_OTP_chips_start_up_calls_no_factory_trim_and_sets_the_clock_first(string board)
     {
         var program = Link("""
@@ -79,6 +85,7 @@ public sealed partial class PmsRuntimeTests(ITestOutputHelper output) : IDisposa
     [SdccTheory]
     [InlineData("pms154c-bare", 2024)]
     [InlineData("pms171b-bare", 1512)]
+    [InlineData("pms152-bare", 1254)]
     public void A_program_past_the_OTP_chips_words_is_refused_by_the_build_in_its_words(string board, int words)
     {
         var target = Targets.Load(board);
@@ -210,6 +217,48 @@ public sealed partial class PmsRuntimeTests(ITestOutputHelper output) : IDisposa
         Assert.Equal(["input pull-up", "low", "high"], States("pms154c-bare", "pms154c"));
     }
 
+    [Fact]
+    public void Check_refuses_PWM_on_the_PMS152s_PB5_PB6_and_PB7_which_need_the_TM3_it_has_not()
+    {
+        var target = Targets.Load("pms152-bare");
+        foreach (var (pin, name) in new[] { (13, "PB5"), (14, "PB6"), (15, "PB7") })
+        {
+            var program = $"Pwm{name}";
+            var dll = CSharpCompiler.Compile([$"using ChipSharp.Hardware;\nPwm.Output({pin}, 1000);\nPwm.PulseMicroseconds({pin}, 300);\n"],
+                [typeof(ChipSharp.Hardware.Pin).Assembly.Location], program);
+
+            var analysis = WholeProgramPass.Check(IlAssembly.Load(dll, program + ".dll"), target);
+
+            Assert.False(analysis.IsSupported, program);
+            Assert.Contains($"pin {pin} ({name}) cannot be a PWM output on the target 'pms152-bare'", analysis.Summary,
+                StringComparison.Ordinal);
+        }
+    }
+
+    [SdccFact]
+    public void The_PMS152s_PWM_is_TM2s_on_PA3_built_without_TM3s_parts()
+    {
+        var program = Link("""
+            using ChipSharp.Hardware;
+
+            Pwm.Output(3, 1000);
+            Pwm.PulseMicroseconds(3, 300);
+            Timing.DelayMilliseconds(100);
+            """, "Pwm", "pms152-bare", stack: "16");
+
+        // its 41 bytes of variables and the target's 48 for the stack outgrow the 80 bytes; the program is shallow, with no
+        // event handler of its own
+        output.WriteLine(program.ToString());
+        // no TM3: none of the PFS154's TM3 addresses (0x32-0x35) read or written (mov.io either way)
+        Assert.DoesNotContain(program.Words, word => word is >= 0x01b2 and <= 0x01b5 or >= 0x01f2 and <= 0x01f5);
+        var run = Simulation.Run(new SimulationOptions { Chip = "pms152", Image = program.Ihx, Milliseconds = 300 });
+        Assert.True(run.ExitCode == 0, run.ToString());
+        // PA3 on TM2: 1008 Hz (the system clock / 31 / 64), 300 us high, as on the PFS154's TM3
+        var (hertz, high) = LastPwm(run, "PA3");
+        Assert.InRange(hertz, 1007, 1009);
+        Assert.InRange(high, 292, 308);
+    }
+
     /// <summary>A one-word image (stopsys at word 0) for loading chipsim's chip of <paramref name="chip"/>.</summary>
     private string EmptyImage(string chip)
     {
@@ -248,15 +297,21 @@ public sealed partial class PmsRuntimeTests(ITestOutputHelper output) : IDisposa
     /// <summary>
     /// C# with ChipSharp.Hardware built for <paramref name="board"/> as a build does (the whole-program pass, the c code
     /// generator, the padauk runtime, the toolchain sdcc), SDCC's files kept: the .ihx, its map's symbols, what it takes
-    /// of the chip.
+    /// of the chip. <paramref name="stack"/> replaces the target's RAM for the stack (link.stack), for a program that is
+    /// shallow and needs the room.
     /// </summary>
-    private LinkedProgram Link(string source, string name, string board)
+    private LinkedProgram Link(string source, string name, string board, string? stack = null)
     {
         var folder = Path.Combine(_scratch, name);
         Directory.CreateDirectory(folder);
         var dll = Path.Combine(folder, name + ".dll");
         File.WriteAllBytes(dll, CSharpCompiler.Compile([source], [typeof(ChipSharp.Hardware.Pin).Assembly.Location], name));
         var target = Targets.Load(board);
+        if (stack is not null)
+        {
+            target = CSdcc.WithStack(target, stack);
+        }
+
         var module = ChipSharpBuilder.Translate(dll, target);
         var linked = module.UsesHeap ? target : target.WithoutHeap();
         var runtime = new PadaukRuntime();

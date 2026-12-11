@@ -127,6 +127,13 @@
   chipsim runs it (`chipsim pms171b`); the blink, button and timer blink build for it and run there; the PWM fade (5
   bytes) and the traffic light (24 bytes) need more RAM than its 96 bytes leave beside the 48 of stack. Not yet tried on
   a real board (docs/targets/pms171b.md).
+- `pms152-bare` (new): Padauk's PMS152, one-time programmable: 1.25K words (a program has 1254: word 0 and
+  0x4E6-0x4FF are the system's), 80 bytes of RAM, T16 and TM2, no TM3. Data only on the Padauk runtime: no "tm3c" in
+  its file, so the runtime leaves TM3's parts out and PWM is TM2's alone, one output on PA3, PB2 or PB4 (`chipsharp
+  check` refuses PB5-PB7); no factory IHRC trim; the start-up writes the code options (ROP, 0x3a) 0. **Each real write
+  burns a chip.** chipsim runs it (`chipsim pms152`); the blink, button and timer blink build for it and run there; the
+  PWM fade is refused (PB5), and needs 19 bytes more RAM than the 32 its 80 leave beside the 48 of stack even on PA3; the
+  traffic light is 168 words and 40 bytes too big. Not yet tried on a real board (docs/targets/pms152.md).
 - Code in the flash on the ESP chips: a program too big for the SRAM (the ESP32's IRAM and DRAM, the S3's, C3's, C5's
   and C6's SRAM, which their ROMs load the whole program into) runs its own code from the flash and reads its constants
   from there, through the cache (docs/language/memory.md, "Code in the flash on the ESP chips"):

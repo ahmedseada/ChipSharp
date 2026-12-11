@@ -39,6 +39,7 @@ public sealed partial class ChipHeaderTests : IDisposable
     [InlineData("stm32h743vi")]
     [InlineData("pms154c")]
     [InlineData("pms171b")]
+    [InlineData("pms152")]
     public void The_kept_headers_are_what_the_generator_makes_of_the_chips_description(string chip)
     {
         var headers = ChipFiles.Headers(chip);
