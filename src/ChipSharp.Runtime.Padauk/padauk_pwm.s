@@ -24,8 +24,8 @@
 ;
 ; Assembly, as SDCC's C keeps every value it works out in RAM of its own. The functions' parameters are on the stack
 ; (pdk14_runtime.h); they copy them with interrupts off to chipsharp_pdk14_arguments, where the work is done. RAM of
-; their own: what each timer makes (its scaler, and the shift of its counts, 4 bytes), the pin's (2 bytes), and the
-; search's (4 bytes).
+; their own: what each timer makes (its scaler, and the shift of its counts, 4 bytes; 2 on a chip without TM3), the
+; pin's (2 bytes), and the search's (4 bytes).
 ;
 ; Pwm.Output's search: Q = 250000 / frequency, the period in 64ths of the IHRC's ticks (bit by bit: a PDK14 chip has no
 ; division), then each of 16 settings i: bit 3 6-bit PWM, bit 2 the system clock, bits 0-1 the prescaler's power of 4;
