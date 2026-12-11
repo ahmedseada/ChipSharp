@@ -74,11 +74,19 @@
     "RGB_LED": 27
   },
   // What to mind on a pin a program may use (chipsharp check warns where a program gives it to ChipSharp.Hardware as a
-  // constant): GPIO27 is a strapping pin (datasheet Table 3-1: the boot mode, with GPIO26 and GPIO28, and the ROM's
-  // messages on UART0) and the RGB LED's data pin. The text completes "GPIO 27 is ..."; "except" names the use the board
-  // means the pin for, which gets no warning: a bit stream (Bitstream, Ws2812Pin), the LED's colours. The chip's other
-  // strapping pins (GPIO 2, 3, 7, 25, 26, 28) are in the comments of "pinFunctions" above, not warned of yet
+  // constant): the ESP32-C5's strapping pins, which the chip latches at reset (datasheet v1.5, chapter 3, Tables 3-1 to
+  // 3-7): GPIO26, 27 and 28 the boot mode (28 low: a download mode instead of the program), GPIO25 and MTDI the SDIO
+  // slave's clock edges, GPIO27 the ROM's messages on UART0 (with an eFuse), GPIO7 the JTAG signal source (with the
+  // eFuses), MTMS latched too; two of them the board's Boot button (28) and RGB LED's data pin (27). The texts complete
+  // "GPIO 27 is ..."; "except" names the uses the board means a pin for, which get no warning: the Boot button read, the
+  // LED sent its colours as a bit stream (Bitstream, Ws2812Pin)
   "pinWarnings": {
-    "27": { "text": "the RGB LED's data pin (an addressable LED, which takes what a program drives as colors) and a strapping pin: the chip reads it at reset for the boot mode and the ROM's messages on UART0, so what is wired to it should leave it at its pull's level then", "except": ["bitstream"] }
+    "2": "a strapping pin (MTMS): the chip latches its level at reset (datasheet v1.5, Table 3-1: floating by default), so what is wired to it should leave it floating then",
+    "3": "a strapping pin (MTDI: with GPIO 25, the SDIO slave's clock edges, datasheet Table 3-4): the chip reads it at reset, so what is wired to it should leave it floating then",
+    "7": "a strapping pin (the JTAG signal source, with the eFuses: datasheet Table 3-7) with no pull resistor of its own: what is wired to it sets its level at reset",
+    "25": "a strapping pin (with MTDI, GPIO 3: the SDIO slave's clock edges, datasheet Table 3-4): the chip reads it at reset, so what is wired to it should leave it floating then",
+    "26": "a strapping pin (the boot mode, with GPIO 27 and 28: datasheet Table 3-3): it picks between the ROM's two download modes while GPIO 28 is low at reset, and nothing while it is high",
+    "27": { "text": "the RGB LED's data pin (an addressable LED, which takes what a program drives as colors) and a strapping pin: the chip reads it at reset for the boot mode and the ROM's messages on UART0, so what is wired to it should leave it at its pull's level then", "except": ["bitstream"] },
+    "28": { "text": "the Boot button (to GND) and a strapping pin (the boot mode: datasheet Table 3-3): held low at reset, it starts the ROM's download mode instead of the program, and an output on it fights the button", "except": ["input"] }
   }
 }

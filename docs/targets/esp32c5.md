@@ -41,7 +41,8 @@ chipsim esp32c5 chipsharp-output\esp32c5-devkitc\Esp32c5Blink.bin --ms 1600  # o
   boot mode (GPIO 28 low is the download mode, and the Boot button is on it); GPIO 2-5 are the JTAG pins (JTAG is on the
   USB port by default, so they are free); GPIO 0 and 1 are the 32 kHz crystal's pins, free on the devkit; GPIO 7 has no
   internal pull resistors; GPIO 11 and 12 are UART0's, which the bridge uses; GPIO 27 is also the RGB LED's data pin (see
-  the limits). Inputs have `Pull.Up` and `Pull.Down` (the chip has both, so `check` allows both), and every allowed pin
+  the limits). `chipsharp check` and `build` warn of a use of a strapping pin, and say what to mind, but not of the uses
+  the board means: Boot (28) read, the RGB LED (27) as a bit stream (the board file's `"pinWarnings"`). Inputs have `Pull.Up` and `Pull.Down` (the chip has both, so `check` allows both), and every allowed pin
   has pin events (`Pin.Watch`, `[Interrupt(Event.Pin)]`).
 - **The heap.** 224 KB (`"heap": "224K"`) and a stack of 16 KB, in the one SRAM region of 369.4 KB (`0x40800000` to
   `0x4085c5a0`) that holds the program too. A program that makes no object gets no heap: its code, constants and
@@ -190,7 +191,8 @@ on a real board.**
   (U0TXD), as the schematic and the wiki's table say. GPIO 14 is USB's D+.
 - **The pins.** `chipsharp check -t esp32c5-mini` refuses GPIO 13 and 14 (USB), 16-22 (not connected in the C5HF4,
   whose flash is inside) and 24-27 (not brought out). GPIO 15 is a plain pin: it is a PSRAM's chip select only on a
-  module with PSRAM. The strapping pins are the DevKitC's: GPIO 2, 3 and 7 on the headers, and BOOT's GPIO 28. GPIO 11
+  module with PSRAM. The strapping pins are the DevKitC's: GPIO 2, 3 and 7 on the headers, and BOOT's GPIO 28; `chipsharp
+  check` warns of a use of each, but BOOT read (the board file's `"pinWarnings"`). GPIO 11
   and 12 are UART0's, free when no adapter is on them: `Uart.Open(0, 11, 12, baud)`.
 - **The LED.** It is wired from 3V3 to GPIO 23: `Pin.Write(23, false)` lights it, `true` puts it out. `Pin.Toggle`
   blinks it either way.

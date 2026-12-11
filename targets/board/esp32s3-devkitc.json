@@ -103,5 +103,17 @@
     // timed pulses); GPIO 38 on v1.1 of the board (the user guide's pin layout), GPIO 48 on v1.0 and on the USB-C N16R8
     // clones (esp32s3-n16r8.json says 48). Both are in "pin" above, so either board's LED is a program's
     "RGB_LED": 38
+  },
+  // What to mind on a pin a program may use (chipsharp check warns where a program gives it to ChipSharp.Hardware as a
+  // constant): the ESP32-S3's strapping pins, which the chip latches at reset (datasheet v2.2, chapter 3, Tables 3-1 to
+  // 3-5): GPIO0 and GPIO46 the boot mode (GPIO0 low: the download mode instead of the program), GPIO45 VDD_SPI's
+  // voltage, GPIO46 the ROM's messages too (with the eFuses), GPIO3 the JTAG signal source (with the eFuses); GPIO0 is
+  // the board's Boot button. The texts complete "GPIO 0 is ..."; "except" names the use the board means a pin for, which
+  // gets no warning: Boot read. The ESP32-S3 N16R8 board (esp32s3-n16r8.json) inherits them
+  "pinWarnings": {
+    "0": { "text": "the Boot button (to GND) and a strapping pin (the boot mode: datasheet Table 3-3): held low at reset, it starts the ROM's download mode instead of the program, and an output on it fights the button", "except": ["input"] },
+    "3": "a strapping pin (the JTAG signal source, with the eFuses: datasheet Table 3-5) with no pull resistor of its own: what is wired to it sets its level at reset",
+    "45": "a strapping pin (VDD_SPI's voltage: datasheet Table 3-4): held high at reset, it makes the flash's supply 1.8 V, and the module's 3.3 V flash does not start",
+    "46": "a strapping pin (the boot mode with GPIO 0, and the ROM's messages: datasheet Tables 3-3 and 3-1): the ROM's download mode, Boot held at reset, needs it low then, as its weak pull-down leaves it"
   }
 }

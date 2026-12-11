@@ -27,7 +27,8 @@ collector; its peripherals are [below](#the-esp32-s3s-peripherals).
   21, 38-42 and 45-48 (its `"pinFunctions"`), the same rule for every DevKitC-1: 26-37 are never a program's (26-32 the
   module's flash, 33-37 the octal PSRAM of the R8 modules, this board's N8R8 among them), 19-20 are the USB port and
   43-44 UART0, the console's. GPIO 0, 3, 45 and 46 are strapping pins (0 is the Boot button; 45 high at reset makes the
-  flash's supply 1.8 V), 39-42 are JTAG's only when the eFuses say so, and the RGB LED's data pin is 38 or 48:
+  flash's supply 1.8 V): `chipsharp check` and `build` warn of a use of each, but Boot read (the board file's
+  `"pinWarnings"`, which the N16R8's inherits), 39-42 are JTAG's only when the eFuses say so, and the RGB LED's data pin is 38 or 48:
   - 38 on a DevKitC-1 v1.1, the board file's `RGB_LED` (Espressif's user guide's pin layout);
   - 48 on a DevKitC-1 v1.0 and on the USB-C N16R8 clones, whose own target (`esp32s3-n16r8`) says 48.
 

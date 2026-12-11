@@ -69,5 +69,16 @@
     ]
   },
   // the pins' names on the D1 Mini, by GPIO number (6-11 are not on the board)
-  "pinNames": ["D3", "TX", "D4", "RX", "D2", "D1", "", "", "", "", "", "", "D6", "D7", "D5", "D8", "D0"]
+  "pinNames": ["D3", "TX", "D4", "RX", "D2", "D1", "", "", "", "", "", "", "D6", "D7", "D5", "D8", "D0"],
+  // What to mind on a pin a program may use (chipsharp check warns where a program gives it to ChipSharp.Hardware as a
+  // constant): the ESP8266's strapping pins, which the ROM reads at reset (the ESP8266EX datasheet, section 2: "GPIO2,
+  // GPIO0, and MTDO are used to select booting mode"; esptool's Boot Mode Selection for the ESP8266: GPIO15 "Pulled
+  // Low/GND", GPIO2 "High/VCC, or No Connection", GPIO0 low the serial bootloader, high the program), as the board's
+  // 10k resistors set them (see "pinFunctions" above). The texts complete "pin 2 (D4) is ..."; "except" names the uses
+  // the board means a pin for, which get no warning: D4's LED driven, D3 read as a button (the 1-Button shield's)
+  "pinWarnings": {
+    "0": { "text": "a strapping pin (GPIO0): held low at reset, it starts the ROM's serial bootloader instead of the program, so what is wired to it should leave it high then, as the board's 10k pull-up holds it", "except": ["input"] },
+    "2": { "text": "the board's LED (lit when low) and a strapping pin (GPIO2): it must be high at reset, as the board's 10k pull-up holds it, and the ROM drives it in its serial bootloader", "except": ["output", "pwm"] },
+    "15": "a strapping pin (MTDO, GPIO15): it must be low at reset, as the board's 10k pull-down holds it, or the ROM does not start the program"
+  }
 }
