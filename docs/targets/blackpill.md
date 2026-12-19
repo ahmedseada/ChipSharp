@@ -159,8 +159,8 @@ ids **1209:0001** (for testing only), the product name "ChipSharp Black Pill". *
 - **USART1** is then Uart's port 0 alone (`Uart.Open(0, 9, 10, 115200)`), and PA11 and PA12 are no pins of the
   program's: `chipsharp check` refuses them as pins, pin events and PWM outputs, and the runtime ignores them as it
   ignores PA13.
-- **Its cost**: 4.4 KB of flash and 732 bytes of SRAM in a program that writes nothing (the blink: 7,372 bytes and 792
-  against 2,868 and 60); 3.7 KB more than USART1's console in one that uses both ways (`blackpill-usb-serial`: 10,124
+- **Its cost**: 4.4 KB of flash and 732 bytes of SRAM in a program that writes nothing (the blink: 7,376 bytes and 792
+  against 2,868 and 60); 3.7 KB more than USART1's console in one that uses both ways (`blackpill-usb-serial`: 10,128
   bytes and 808 against 6,332 and 136 on `blackpill-f411`). Of it the driver is 2.9 KB, the chip's file 0.5 KB, the CDC
   function 1.8 KB.
 - **In Renode** (`BlackPillUsbRenodeTests`): Renode's model of the DWC2 core at OTG_FS's place, with its USB host

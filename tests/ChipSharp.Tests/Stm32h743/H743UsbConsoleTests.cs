@@ -171,6 +171,9 @@ public sealed partial class H743UsbConsoleTests(ITestOutputHelper output) : IDis
         }
 
         Assert.Equal(PicoUsbConsoleTests.Field(svd, "OTG2_HS_DEVICE_OTG_HS_DIEPCTL1", "TXFNUM"), 0xfUL << (int)defines["EPCTL_TXFNUM_SHIFT"]);
+        // DOEPINT's STPKTRX, bit 15 (RM0433 57.14.62), which the SVD leaves out
+        Assert.Equal(1UL << 15, defines["DOEPINT_STPKTRX"]);
+        Assert.DoesNotContain(svd.Register("OTG2_HS_DEVICE_OTG_HS_DOEPINT0")!.Fields, f => (f.Mask & (1UL << 15)) != 0);
         Assert.Equal(0x02200000UL, svd.Register("OTG2_HS_DEVICE_OTG_HS_DCFG")!.Reset);
         Assert.Equal(3UL << svd.Register("OTG2_HS_DEVICE_OTG_HS_DOEPTSIZ0")!.Fields.Single(f => f.Name == "STUPCNT").Offset,
             defines["TSIZ_SETUPS"]);

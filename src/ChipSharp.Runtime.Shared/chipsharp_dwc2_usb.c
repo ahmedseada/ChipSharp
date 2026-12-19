@@ -176,6 +176,7 @@ typedef unsigned int u32;
 #define EPINT_EPDISD (1u << 1)
 #define DOEPINT_STUP (1u << 3)
 #define DIEPINT_INEPNE (1u << 6)
+#define DOEPINT_STPKTRX (1u << 15) // OTG_HS's "setup packet received" (RM0433 57.14.62); reserved, 0, on the STM32F411
 
 // DIEPTSIZn and DOEPTSIZn: XFRSIZ from bit 0, PKTCNT from 19; DOEPTSIZ0's STUPCNT at 29
 #define TSIZ_ONE_PACKET (1u << 19)
@@ -780,8 +781,10 @@ void chipsharp_dwc2_usb_interrupt(void)
             {
                 setup_received(); // a new request: whatever endpoint 0 was doing is over (TinyUSB's handle_epout_slave)
             }
-            else if ((events & EPINT_XFRC) != 0)
+            else if ((events & EPINT_XFRC) != 0 && (events & DOEPINT_STPKTRX) == 0)
             {
+                // (an XFRC with STPKTRX is a SETUP packet's, which a core of version 3 may raise as the packet is popped,
+                // before its STUP: TinyUSB's handle_epout_slave skips it the same way)
                 if (n == 0)
                 {
                     ep0_out_done();
