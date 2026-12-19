@@ -217,6 +217,41 @@ public sealed class UnoAnalogPwmSimulatorTests : IDisposable
     }
 
     /// <summary>
+    /// A pulse longer than the period is the whole period on Timer0's and Timer2's pins, the pin held high: past 40 ms too,
+    /// whose 640000 clocks an AVR's 16-bit unsigned int made 50176, a pulse of 3.2 ms at 31 Hz.
+    /// </summary>
+    [AvrSimulatorFact]
+    public async Task A_pulse_longer_than_the_period_holds_Timer0s_and_Timer2s_pins_high_past_40_ms_too()
+    {
+        var program = UnoProgram.BuildCSharp(_scratch, "PwmLong", """
+            using ChipSharp.Hardware;
+
+            Pwm.Output(5, 31);                  // Timer0: 16 MHz / 1024 / 510, 30.64 Hz, 32640 us a period
+            Pwm.Output(3, 31);                  // Timer2: the same
+            Pwm.PulseMicroseconds(5, 16_320);   // half the period: OCR 128, 2 * 128 counts of 64 us
+            Pwm.PulseMicroseconds(3, 16_320);
+            Timing.DelayMilliseconds(200);
+            Pwm.PulseMicroseconds(5, 50_000);   // longer than the period, and than 40 ms
+            Pwm.PulseMicroseconds(3, 2_000_000);
+            Timing.DelayMilliseconds(200);
+            """);
+
+        var run = await AvrSimulator.RunAsync(program.Hex, 1000);
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        Assert.Contains(Finished, run.Stopped);
+        foreach (var pin in new[] { "D5", "D3" })
+        {
+            // half the period high, and no shorter pulse after it: the pin high from then on (by its port's level at once,
+            // or seen steady when it was in its pulse then)
+            var periods = run.Pwm.Where(p => p.Pin == pin).ToList();
+            Assert.NotEmpty(periods);
+            Assert.All(periods, period => Assert.InRange(period.HighMicroseconds, 16_383, 16_385));
+            Assert.Contains(run.After(pin + " ")[^1], new[] { $"{pin} high", $"{pin} PWM steady high" });
+        }
+    }
+
+    /// <summary>
     /// The periods a pin's PWM output had, in whole hertz and microseconds high, each once while it lasts: the simulator
     /// prints a period again when an edge comes a clock cycle late, which leaves its frequency within 0.1% and its
     /// pulse within a microsecond.

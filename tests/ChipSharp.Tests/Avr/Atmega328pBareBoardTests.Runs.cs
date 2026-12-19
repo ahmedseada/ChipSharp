@@ -93,6 +93,38 @@ public sealed partial class Atmega328pBareBoardTests
         Assert.InRange(d3.HighMicroseconds, 999.9, 1000.1);
     }
 
+    /// <summary>
+    /// At 8 MHz a pulse longer than the period (65280 us at 15 Hz) is the whole period too, the pin held high: past 80 ms
+    /// as well, whose 640000 clocks an AVR's 16-bit unsigned int made 50176, a pulse of 6.4 ms.
+    /// </summary>
+    [AvrSimulatorFact]
+    public async Task A_pulse_longer_than_the_period_holds_the_pin_high_past_80_ms_too_at_8_MHz()
+    {
+        const string board = "atmega328p-bare";
+        var run = await RunAsync(Build("PwmLong", board, """
+            using ChipSharp.Hardware;
+
+            Pwm.Output(5, 15);                  // Timer0: 8 MHz / 1024 / 510, 15.32 Hz, 65280 us a period
+            Pwm.Output(3, 15);                  // Timer2: the same
+            Pwm.PulseMicroseconds(5, 32_640);   // half the period: OCR 128, 2 * 128 counts of 128 us
+            Pwm.PulseMicroseconds(3, 32_640);
+            Timing.DelayMilliseconds(400);
+            Pwm.PulseMicroseconds(5, 100_000);  // longer than the period, and than 80 ms
+            Pwm.PulseMicroseconds(3, 2_000_000);
+            Timing.DelayMilliseconds(400);
+            """), board, 1500);
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        Assert.Contains("the program has finished", run.Stopped);
+        foreach (var pin in new[] { "D5", "D3" })
+        {
+            var periods = run.Pwm.Where(p => p.Pin == pin).ToList();
+            Assert.NotEmpty(periods);
+            Assert.All(periods, period => Assert.InRange(period.HighMicroseconds, 32_767, 32_769));
+            Assert.Contains(run.After(pin + " ")[^1], new[] { $"{pin} high", $"{pin} PWM steady high" });
+        }
+    }
+
     /// <summary>The clock example at 8 MHz: the DS1307's time on the LCD over I2C (100 kHz: TWBR 32), once a second.</summary>
     [AvrSimulatorFact]
     [RunsLong]

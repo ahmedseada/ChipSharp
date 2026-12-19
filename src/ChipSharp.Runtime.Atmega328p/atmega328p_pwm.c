@@ -500,11 +500,15 @@ static void timer_output(i32 pin, u8 output, i32 frequency)
 static void timer_pulse(u8 output, i32 microseconds)
 {
     // a count is N clocks: microseconds * 16 / N counts high at 16 MHz, * 8 / N at 8 (fast PWM), or OCR = that / 2 (phase
-    // correct); the longest period is 32640 microseconds at 16 MHz, 65280 at 8 (N = 1024, phase correct)
+    // correct); the longest period is 32640 microseconds at 16 MHz, 65280 at 8 (N = 1024, phase correct), so a pulse
+    // longer than 40000 microseconds (80000 at 8 MHz) is taken as 640000 clocks, more than any period: the whole period.
+    // The clocks are 32 bits (unsigned long): an int is 16 bits on an AVR (avr-libc's FAQ, "What registers are used by the
+    // C compiler?": "int is 16 bits, long is 32 bits"), and 40000u * 16u, an unsigned int's product, is 640000 modulo
+    // 65536 (C11 6.2.5p9), 50176: a pulse of a few milliseconds
     u8 setting = settings[output >> 1];
     u8 select = setting & 0x07u;
     u8 shift = timer_of(output) == TIMER0 ? timer0_shifts[select] : timer2_shifts[select];
-    u32 clocks = microseconds > (40000 << ATMEGA328P_CLOCK_SHIFT) ? 40000u * 16u : (u32)microseconds * CYCLES_PER_US;
+    u32 clocks = microseconds > (40000l << ATMEGA328P_CLOCK_SHIFT) ? 640000ul : (u32)microseconds * CYCLES_PER_US;
     u32 high = (setting & PHASE) != 0 ? (clocks + (1u << shift)) >> (shift + 1u)
                                       : (clocks + ((1u << shift) >> 1)) >> shift;
     u8 sreg = interrupts_off();

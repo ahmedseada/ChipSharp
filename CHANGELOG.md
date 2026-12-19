@@ -29,6 +29,13 @@
 
 **ChipSharp.Hardware**
 
+- `Pwm.PulseMicroseconds` on the AVRs, fixed: a pulse longer than 40 ms (80 ms on the 8 MHz `atmega328p-bare`) now
+  holds the pin high for the whole period, as a pulse between the period and 40 ms already did. It came out as a short
+  pulse of about 3 ms (6 ms at 8 MHz) every period, because the runtime worked the time out in C's `unsigned int`,
+  which is 16 bits on an AVR, and the number overflowed. It hit Timer0's and Timer2's pins (D3, D5, D6, D11) on the
+  Uno, the Nano and the bare ATmega328P boards, and D3 and D5 on the Pro Micro; D9, the servo pin, and the ATtiny85
+  were not affected. Only programs that call `Pwm.PulseMicroseconds` change (the servo examples are a few bytes
+  smaller); every other program is built byte for byte as before. Checked in avr8js; not yet tried on a real board.
 - `ConsolePort` (new): the console's own port as raw bytes, every value both ways as it is (`Open`, `Write`,
   `WriteByte`, `Read`, `ReadByte`, `Available`, `Flush`, `Connected`), on every target with a console: the UART behind
   the board's USB bridge, the ESP32-S3's, C3's, C5's and C6's USB Serial/JTAG port, ChipSharp's USB CDC port on

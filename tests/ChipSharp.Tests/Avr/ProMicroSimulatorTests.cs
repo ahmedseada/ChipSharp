@@ -11,8 +11,9 @@ namespace ChipSharp.Tests.Avr;
 /// port with the descriptors the runtime writes, the console's lines arrive over its bulk IN endpoint once the port is
 /// open (and not before), USART1 works beside it as Uart's port 0, the 1200-baud touch stores the bootloader's key where
 /// Caterina reads it (or where a LUFA bootloader does) and resets the chip through the watchdog, also after the program
-/// has ended or while it waits in Console.Read, and another speed or DTR on cancels it; and the model reports a register
-/// used against the datasheet (KILLBK set on an IN endpoint, UADD and ADDEN written at once).
+/// has ended or while it waits in Console.Read, and another speed or DTR on cancels it; the model reports a register
+/// used against the datasheet (KILLBK set on an IN endpoint, UADD and ADDEN written at once); and a PWM pulse longer than
+/// the period holds Timer0's and Timer3's pins high.
 /// </summary>
 public sealed class ProMicroSimulatorTests : IDisposable
 {
@@ -197,6 +198,38 @@ public sealed class ProMicroSimulatorTests : IDisposable
                     "time\", DS 22.7)",
             ],
             run.After("USB error"));
+    }
+
+    /// <summary>
+    /// A pulse longer than the period is the whole period on Timer0's and Timer3's pins (D3, D5), the pin held high: past
+    /// 40 ms too, whose 640000 clocks an AVR's 16-bit unsigned int made 50176, a pulse of 3.2 ms at 31 Hz.
+    /// </summary>
+    [AvrSimulatorFact]
+    public async Task A_pulse_longer_than_the_period_holds_Timer0s_and_Timer3s_pins_high_past_40_ms_too()
+    {
+        var hex = Build("PwmLong", """
+            using ChipSharp.Hardware;
+
+            Pwm.Output(3, 31);                  // Timer0: 16 MHz / 1024 / 510, 30.64 Hz, 32640 us a period
+            Pwm.Output(5, 31);                  // Timer3, in its 8-bit phase correct mode: the same
+            Pwm.PulseMicroseconds(3, 16_320);   // half the period: OCR 128, 2 * 128 counts of 64 us
+            Pwm.PulseMicroseconds(5, 16_320);
+            Timing.DelayMilliseconds(200);
+            Pwm.PulseMicroseconds(3, 50_000);   // longer than the period, and than 40 ms
+            Pwm.PulseMicroseconds(5, 2_000_000);
+            Timing.DelayMilliseconds(200);
+            """);
+
+        var run = await RunAsync(hex, 1000);
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        foreach (var pin in new[] { "D3", "D5" })
+        {
+            var periods = run.Pwm.Where(p => p.Pin == pin).ToList();
+            Assert.NotEmpty(periods);
+            Assert.All(periods, period => Assert.InRange(period.HighMicroseconds, 16_383, 16_385));
+            Assert.Contains(run.After(pin + " ")[^1], new[] { $"{pin} high", $"{pin} PWM steady high" });
+        }
     }
 
     /// <summary>The console's lines, read over the bulk IN endpoint (not what it wrote last with no line ending).</summary>
