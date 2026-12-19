@@ -20,9 +20,9 @@
   //     EXT_POWER; the SuperMini's wiki, wiki.icbbuy.com): the runtime leaves it as reset leaves it, an input
   //   - The 32.768 kHz crystal on P0.00 and P0.01 (XL1, XL2; "32.768 kHz oscillator on board" on the nice!nano), which
   //     ChipSharp does not use: those two pins are the crystal's
-  //   - USB: the chip's own, the bootloader's drive; ChipSharp has no USB device yet (USB CDC is a later step), so the
-  //     console is UARTE0 on P0.06 (TX, the header's "TX"/D1) and P0.08 (RX, "RX"/D0), through a USB-UART adapter at
-  //     3.3 V (its RX to P0.06, its TX to P0.08, GND to GND)
+  //   - USB: the chip's own, the bootloader's drive. On this board the console is UARTE0 on P0.06 (TX, the header's
+  //     "TX"/D1) and P0.08 (RX, "RX"/D0), through a USB-UART adapter at 3.3 V (its RX to P0.06, its TX to P0.08, GND to
+  //     GND); the board "nrf52840-supermini-usb" puts the console on the USB port instead, a CDC serial port
   //   - Not yet tried on a real board: everything here has run in Renode only (docs/targets/nrf52840.md)
   "name": "nrf52840-supermini",
   "inherits": "nrf52840",

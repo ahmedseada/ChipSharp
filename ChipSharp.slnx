@@ -103,6 +103,7 @@
     <Project Path="examples/nrf52840-servo/Nrf52840Servo.csproj" />
     <Project Path="examples/nrf52840-timer-blink/Nrf52840TimerBlink.csproj" />
     <Project Path="examples/nrf52840-traffic-light/Nrf52840TrafficLight.csproj" />
+    <Project Path="examples/nrf52840-usb-serial/Nrf52840UsbSerial.csproj" />
     <Project Path="examples/promicro-blink/ProMicroBlink.csproj" />
     <Project Path="examples/promicro-button/ProMicroButton.csproj" />
     <Project Path="examples/promicro-serial/ProMicroSerial.csproj" />

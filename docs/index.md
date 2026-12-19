@@ -37,7 +37,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [CH32V003](targets/ch32v003.md) (`ch32v003-evt`, `ch32v003-core`): what runs, examples, flashing, chipsim, limits
 - [Blue Pill (STM32F103C8)](targets/bluepill.md) (`bluepill`, `bluepill-usb`): the ARMv7-M base, the runtime, flashing with probe-rs, the console on USB (`bluepill-usb`), Renode, examples, limits
 - [Black Pill (STM32F411CE)](targets/blackpill.md) (`blackpill-f411`): the Cortex-M4F on the ARMv7-M base, the runtime, flashing with probe-rs (and USB DFU by hand), Renode, examples, limits
-- [nRF52840 SuperMini (nRF52840)](targets/nrf52840.md) (`nrf52840-supermini`): the memory under the UF2 bootloader, the runtime (TIMER1's time, EasyDMA), flashing the .uf2, Renode, examples, limits
+- [nRF52840 SuperMini (nRF52840)](targets/nrf52840.md) (`nrf52840-supermini`, `nrf52840-supermini-usb`): the console on USB (`nrf52840-supermini-usb`), the memory under the UF2 bootloader, the runtime (TIMER1's time, EasyDMA), flashing the .uf2, Renode, examples, limits
 - [RP2350 (Arm)](targets/rp2350.md) (`rp2350-zero`): the IMAGE_DEF boot, the runtime on the ARMv7-M base with its time on TIMER0, UF2 to the RP2350 drive, rp2350js and what the harness answers, the WS2812 on GPIO 16, the console on USB (`rp2350-zero-usb`), examples, limits
 - [Pimoroni Pico Plus 2](targets/pico-plus2.md) (`pico-plus2`): the RP2350B with 16 MB of flash and 8 MB of PSRAM as the heap
 - [WeAct MiniSTM32H743 (STM32H743)](targets/h743.md) (`weact-h743`): the Cortex-M7 on the ARMv7-M base, the LDO and 400 MHz, the heap in the AXI SRAM, flashing with probe-rs, Renode, examples, limits

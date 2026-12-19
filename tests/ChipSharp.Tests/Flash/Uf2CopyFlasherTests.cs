@@ -112,6 +112,7 @@ public sealed class Uf2CopyFlasherTests : IDisposable
     [Theory]
     [InlineData("pico-usb", "RPI-RP2")]
     [InlineData("rp2350-zero-usb", "RP2350")]
+    [InlineData("nrf52840-supermini-usb", "NICENANO")]
     public async Task A_board_with_its_console_on_USB_is_touched_into_BOOTSEL_and_the_uf2_copied_to_the_drive_that_comes(
         string name, string label)
     {

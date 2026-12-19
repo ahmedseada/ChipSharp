@@ -176,6 +176,15 @@
   see them: docs/targets/bluepill.md says how to check. New example `bluepill-usb-serial`. Every other board's images
   are the same, byte for byte. Not yet tried on a real board; in Renode, a smoke run only (docs/targets/bluepill.md,
   "The console on the USB port").
+- `nrf52840-supermini-usb` (new): the nRF52840 SuperMini with its console on its own USB-C port, a CDC serial port
+  ("USB Serial Device" on Windows 10 and 11, no driver to install), so no USB-UART adapter is needed; UARTE0 stays the
+  program's serial port 0. The same chip, pins, bootloader and .uf2 as `nrf52840-supermini`. USB starts once VBUS is
+  there, and a 1200-baud touch restarts the board into its UF2 bootloader (GPREGRET 0x57), so `chipsharp flash` copies
+  the next program with no button press. The runtime drives the chip's USBD for the CDC function the Pico and the
+  RP2350-Zero share, with Nordic's workarounds for anomalies 171, 187 and 199; the USB console takes about 5.5 KB of
+  flash and 645 bytes of RAM. New example `nrf52840-usb-serial`. Every `nrf52840-supermini` program builds to the same
+  .uf2 as before, byte for byte. Renode has no USB for the nRF52840, so only smoke runs there; not yet tried on a real
+  board (docs/targets/nrf52840.md, "The console on USB").
 - `ch32v003-core` (new): the small black CH32V003F4P6 core board with a USB-C port, sold without a maker's name on
   AliExpress and elsewhere. The same chip as `ch32v003-evt`, flashed the same way (wlink through a WCH-LinkE, on its
   `SWD`, `V`, `G` header), and every program builds to the same bytes for both. What differs is the board: no crystal,

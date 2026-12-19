@@ -1,0 +1,23 @@
+{
+  // The nRF52840 SuperMini with its console on its own USB port: the board "nrf52840-supermini", the same chip,
+  // bootloader, flash and pins, with Console.Write and Console.Read on a CDC serial port the program makes on the board's
+  // USB-C port (a "USB Serial Device" on Windows 10 and 11, Windows' own usbser.sys, no driver to install). The board has
+  // no USB-serial chip: that port is the nRF52840's own USB (D+ and D- are the chip's dedicated pins, so no pin a program
+  // has changes), the one Adafruit's bootloader shows its NICENANO drive on. So this is its console without a USB-UART
+  // adapter on P0.06 and P0.08, which stay free for Uart.Open(0, ...). Not yet tried on a real board: it has been built,
+  // and run in Renode only, whose nRF52840 has no USB (docs/targets/nrf52840.md, "The console on USB").
+  //   - USB starts once VBUS is there (POWER's USBREGSTATUS); on a battery with no USB cable the program runs on, its
+  //     console's bytes dropped
+  //   - what is written before a terminal opens the port (DTR or RTS on) is dropped, as on the Pico's USB console
+  //   - a terminal that opens the port at 1200 baud and closes it reboots the chip into the bootloader's drive NICENANO
+  //     (GPREGRET 0x57, the bootloader's DFU_MAGIC_UF2_RESET): chipsharp flash does that first, then copies the .uf2;
+  //     for the first flash, or a program that no longer answers USB, double-tap the reset button
+  //   - setup: the tools are "nrf52840-supermini"'s, inherited (LLVM to build, nothing to flash but a copy onto the
+  //     drive, Renode with --with-emulators), and no driver: the console is a CDC serial port and the bootloader's drive
+  //     a USB drive, both of which Windows drives itself
+  //   - the USB ids are the chip's file's (1209:0001, pid.codes' Test PID, for testing only), the name this one
+  "name": "nrf52840-supermini-usb",
+  "inherits": "nrf52840-supermini",
+  "consolePort": "usb",
+  "usb": { "product": "ChipSharp nRF52840 SuperMini" }
+}

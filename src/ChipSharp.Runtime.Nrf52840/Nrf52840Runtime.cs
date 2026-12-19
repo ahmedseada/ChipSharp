@@ -26,6 +26,11 @@ namespace ChipSharp.Runtime.Nrf52840;
 /// <item><see cref="TwimFileName"/>, <see cref="SpimFileName"/>, <see cref="SaadcFileName"/> and
 /// <see cref="PwmFileName"/>: ChipSharp.Hardware's I2c (TWIM0 as bus 0), Spi (SPIM2 as bus 0), Adc (the SAADC's
 //AIN0-AIN7, / 0 to 4095 against VDD, and TEMP) and Pwm (PWM0-PWM3, four channels each), all on any pins.</item>
+/// <item>For a board whose "consolePort" is "usb" (<see cref="ConsoleOnUsb"/>: the board "nrf52840-supermini-usb"), and
+/// only then, the console on the chip's own USB port, a CDC serial port: <see cref="UsbFileName"/> (USBD's driver and
+/// the chip's part), <see cref="UsbConsoleHeaderFileName"/>, the descriptors and the CDC function the RP2040 and the
+/// RP2350 share (<see cref="UsbCdcConsole"/>); UARTE0 is then the program's serial port 0 alone. Not yet tried on a real
+/// board.</item>
 /// </list>
 /// targets/chip/nrf52840.json says what the chip is and why the start-up is as it is; docs/targets/nrf52840.md has the
 /// board, its bootloader and its memory.
@@ -65,6 +70,16 @@ public sealed class Nrf52840Runtime : IArchRuntime, IStorageRuntime
 
     /// <summary>The C file with the PWM outputs on PWM0-PWM3.</summary>
     public const string PwmFileName = "nrf52840_pwm.c";
+
+    /// <summary>
+    /// The C file with the console on the USB port (USBD's driver, the power, the interrupts and the reboot into the
+    /// bootloader for the shared CDC function, the console's functions, the program's end), for a board whose console is
+    /// there.
+    /// </summary>
+    public const string UsbFileName = "nrf52840_usb.c";
+
+    /// <summary>The header that tells the runtime's other files the console is on the USB port (only in such a build).</summary>
+    public const string UsbConsoleHeaderFileName = "nrf52840_usb_console.h";
 
     /// <summary>The C file with Console.Write and Console.WriteLine, shared with the other runtimes
     //(src/ChipSharp.Runtime.Shared).</summary>
@@ -117,8 +132,24 @@ public sealed class Nrf52840Runtime : IArchRuntime, IStorageRuntime
             Source(SourceFileName), Source(PinsSourceFileName), Source(UarteFileName), Source(TwimFileName),
             Source(SpimFileName), Source(SaadcFileName), Source(PwmFileName), Source(ConsoleFileName),
             .. armv7m.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
+            .. ConsoleOnUsb(target) ? UsbSources(target) : [],
         ]);
     }
+
+    /// <summary>
+    /// True when <paramref name="target"/>'s console is the chip's USB port ("consolePort": "usb"); UARTE0 (P0.06 and
+    /// P0.08, 115200 baud) when it does not say.
+    /// </summary>
+    /// <exception cref="ChipSharpException">The setting is neither "uart0" nor "usb".</exception>
+    public static bool ConsoleOnUsb(TargetDescription target) =>
+        UsbCdcConsole.ConsolePort(target, "nRF52840", "UARTE0, P0.06 TX and P0.08 RX, at 115200 baud") == UsbCdcConsole.OnUsb;
+
+    /// <summary>The USB console's files: the header, the descriptors, the CDC function, USBD's driver and the chip's part.</summary>
+    private static GeneratedFile[] UsbSources(TargetDescription target) =>
+    [
+        Source(UsbConsoleHeaderFileName), UsbCdcConsole.DescriptorsFile(target), Source(UsbCdcConsole.CdcFileName),
+        Source(UsbFileName),
+    ];
 
     /// <summary>The ARMv7-M vector table for the chip's 48 interrupts (the target's "vectors").</summary>
     public RuntimeSources InterruptEntry(TargetDescription target) => _armv7m.InterruptEntry(target);

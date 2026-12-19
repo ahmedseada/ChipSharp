@@ -107,6 +107,7 @@ tried on a real board · 🏠 the PC itself
     - 🧪 `blackpill-f411` WeAct Black Pill ([STM32F411CE](docs/targets/blackpill.md)): Cortex-M4F at 96 MHz, floats in the FPU
     - 🧪 `weact-h743` WeAct MiniSTM32H743 ([STM32H743VI](docs/targets/h743.md)): Cortex-M7 at 400 MHz, an LCD on board
     - 🧪 `nrf52840-supermini` nRF52840 SuperMini ([nRF52840](docs/targets/nrf52840.md)): the nice!nano v2's pinout
+      - 🧪 `nrf52840-supermini-usb` the SuperMini with its console on its own USB port (a CDC serial port, no adapter; a 1200-baud touch for uploads)
     - [RP2350](docs/targets/rp2350.md), its Arm cores: Cortex-M33 at 150 MHz, a 480 KB heap
       - 🧪 `rp2350-zero` Waveshare RP2350-Zero: its only LED is a WS2812, lit through PIO
       - 🧪 `rp2350-zero-usb` Waveshare RP2350-Zero, its console on its own USB-C port

@@ -221,8 +221,9 @@
     { "paths": ["targets/arch/armv7m.json", "targets/chip/stm32f103c8.json", "targets/board/bluepill.json",
         "targets/board/bluepill-usb.json"],
       "tests": ["stm32f103:", "bluepill", "ProbeRsFlasherTests", "targets:", "rp2350"] },
-    // the nRF52840's chip and board: their own tests, and the list of the boards with a flasher
-    { "paths": ["targets/chip/nrf52840.json", "targets/board/nrf52840-supermini.json"],
+    // the nRF52840's chip and boards (the SuperMini, on UARTE0 and on its USB console): their own tests, and the list of
+    // the boards with a flasher
+    { "paths": ["targets/chip/nrf52840.json", "targets/board/nrf52840-supermini.json", "targets/board/nrf52840-supermini-usb.json"],
       "tests": ["nrf52840", "targets:", "Flash_needs_a_board_whose_target_names_a_flasher"] },
     // the RP2350 and the RP2350-Zero: their own tests, and the list of the boards with a flasher
     { "paths": ["targets/chip/rp2350.json", "targets/board/rp2350-zero.json", "targets/board/rp2350-zero-usb.json"],
