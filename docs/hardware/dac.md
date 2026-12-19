@@ -9,7 +9,8 @@ Dac.Stop(25);            // 0 V, then the DAC off and the pin an input
 
 A DAC (digital-to-analog converter) holds a pin at a voltage the program sets. Once set, the voltage stays with no
 work for the program. Few chips have one; on the others a PWM output through an RC filter makes a voltage too
-([PWM outputs](pwm.md)), or a DAC chip on the I2C or SPI bus.
+([PWM outputs](pwm.md)), or a DAC chip on the I2C or SPI bus (an MCP4822 on SPI:
+[ChipSharp.Components' `Mcp4822`](../components/i2c-spi-parts.md#mcp4822-analog-outputs)).
 
 | Member | What it does |
 |---|---|
@@ -34,7 +35,7 @@ the STM32F103 and F411, the nRF52840, the CH32V003, the STM8S103, the ATmega328P
 PFS154. `chipsharp check` refuses the class there:
 
 ```
-ChipSharp.Hardware.Dac needs analog outputs (a DAC), and the target 'pico' has none: 2 places in the top-level statements (IL_0002 and IL_000e). Build the program for a chip that has one: the original ESP32 (-t esp32-devkitc: GPIO 25 and 26) or the STM32H743 (-t weact-h743: PA4 and PA5). Elsewhere a PWM output through an RC filter makes a voltage too (Pwm), or a DAC on the I2C or SPI bus (an MCP4725, an MCP4822).
+ChipSharp.Hardware.Dac needs analog outputs (a DAC), and the target 'pico' has none: 2 places in the top-level statements (IL_0002 and IL_000e). Build the program for a chip that has one: the original ESP32 (-t esp32-devkitc: GPIO 25 and 26) or the STM32H743 (-t weact-h743: PA4 and PA5). Elsewhere a PWM output through an RC filter makes a voltage too (Pwm), or a DAC chip on a bus: an MCP4822 on SPI, which ChipSharp.Components' Mcp4822 drives, or an MCP4725 on I2C.
 ```
 
 It also refuses a pin given as a constant that is not a DAC pin (`GPIO 27 cannot be a DAC output on the target

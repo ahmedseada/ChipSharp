@@ -93,6 +93,68 @@ RAM:
 |---|---|---|---|---|---|---|---|
 | flash | 148 | 440 | 148 | 140 | 200 | 200 | 1187 |
 
+## MCP4822 analog outputs
+
+`Mcp4822`, a struct of 4 bytes: an MCP4822 (two outputs, 12 bits), MCP4812 (10 bits, `bits: 10`) or MCP4802 (8 bits,
+`bits: 8`) on SPI (mode 0, up to 20 MHz) with a chip select of its own: two voltages for a board without a DAC, against
+the chip's own 2.048 V reference, so nothing else to wire. A program sets a step, or millivolts:
+
+```csharp
+Spi.Open(0, sck: 18, tx: 19, rx: -1, frequency: 8_000_000, mode: 0);   // the DAC only listens
+var dac = new Mcp4822(bus: 0, cs: 17);          // (bus, cs, ldac = -1, bits = 12); nothing sent yet
+dac.Write(0, 2048);                             // VOUTA: 2048 of 4096 steps of 2.048 V: 1.024 V
+dac.Write(1, 3000, doubleGain: true);           // VOUTB: 3000 of 4096 steps of 4.096 V: 3.000 V
+dac.Millivolts(0, 1500);                        // VOUTA: 1.500 V, the step and the gain worked out
+dac.Shutdown(1);                                // VOUTB off (500 kOhm to GND) until its next write
+```
+
+What the chip takes (Microchip's datasheet, DS20002249B): one 16-bit word a write, CS low around it (sections 5.1 and
+5.2), its bits as Register 5-1 has them (5-2 and 5-3 for the 10- and 8-bit chips):
+
+| Bit | 15 | 14 | 13 | 12 | 11 to 0 |
+|---|---|---|---|---|---|
+| | A/B: 0 VOUTA, 1 VOUTB | not used | GA: 1 a gain of 1x, 0 of 2x | SHDN: 1 on, 0 off | the step (the MCP4812's in 11 to 2, the MCP4802's in 11 to 4) |
+
+The output is 2.048 V × step / 4096 × the gain on the MCP4822 (Equation 4-1; / 1024 and / 256 on the others): 0 to
+2.0475 V in 0.5 mV steps at 1x, 0 to 4.095 V in 1 mV steps at 2x (Table 4-1), never above the chip's own supply.
+`Write(channel, value, doubleGain = false)` takes a step (0 to `Highest`, 4095, 1023 or 255; outside, the nearest end)
+and the gain; `Millivolts(channel, millivolts)` works out both, 1x while the step fits (up to 2.047 V on the MCP4822),
+2x above, the nearest step a half step up. `Mcp4822.Command` (the word) and `Mcp4822.Step` (the step and the gain for a
+voltage) are the arithmetic, static, for a program that keeps its own. A channel other than 0 and 1 writes nothing.
+
+LDAC: tie it to GND (`ldac` -1, the default) and each output changes as its write ends (section 3.5). Give it a pin
+instead and `new` holds it high: writes wait in the chip, and `Latch()` takes LDAC low for 1 us (the datasheet's least
+is 100 ns), so both outputs change at once:
+
+```csharp
+var pair = new Mcp4822(bus: 0, cs: 20, ldac: 21);
+pair.Write(0, 1000); pair.Write(1, 3000); pair.Latch();   // VOUTA and VOUTB together
+```
+
+At power-on both outputs are off (500 kOhm to GND, section 4.1.3) until each is written. Wiring:
+
+| MCP4822 (DIP-8) | Pico (3.3 V) | Uno (5 V) |
+|---|---|---|
+| 1 VDD | 3V3 (pin 36) | 5V |
+| 2 CS | GPIO 17 (`cs`) | D10 (`cs: 10`) |
+| 3 SCK | GPIO 18 | D13 |
+| 4 SDI | GPIO 19 (TX) | D11 (TX) |
+| 5 LDAC | GND (or a pin, `ldac:`) | GND (or a pin) |
+| 6 VOUTB, 8 VOUTA | the outputs | the outputs |
+| 7 VSS | GND | GND |
+
+Power it from the board's own logic voltage: its inputs take 0.7 × VDD as high (section 1.0), which a 3.3 V board does
+not reach on a chip at 5 V. At 3.3 V the outputs reach about 3.26 V (VDD - 40 mV, the datasheet's output swing), so 2x
+steps above that stay at the top; on the Uno, at 5 V, the whole 4.095 V. A 0.1 uF capacitor from VDD to GND, close to
+the chip (section 3.1). On the Uno: `Spi.Open(0, sck: 13, tx: 11, rx: -1, frequency: 8_000_000, mode: 0)`.
+
+A write is 16 clocks (2 us at 8 MHz) and does not wait, so an interrupt handler can write; `Latch` waits 1 us. Chips:
+every board with SPI. Proven on .NET (`tests/ChipSharp.Tests/Components/Mcp4822LogicTests.cs`): the driver's logic over
+a model of the chip that reads each frame as Register 5-1 to 5-3 has it and keeps the input and output registers and
+LDAC as sections 3.5 and 5.2 have them, for all three chips, both outputs, both gains, shutdown and LDAC, with each
+output's volts by Equation 4-1; and `chipsharp check` passes it with no heap in a program for the Uno and the Pico.
+Builds, sizes and runs in the simulators and on a board come later.
+
 ## Real-time clock (DS3231)
 
 `Ds3231`, a static class as `Ds1307` (one clock at a time): the DS1307's more exact sibling at 0x68, on 3.3 V or 5 V,

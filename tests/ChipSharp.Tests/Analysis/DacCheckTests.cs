@@ -80,7 +80,8 @@ public sealed class DacCheckTests
                 "places in Program.Main", line);
             Assert.EndsWith("Build the program for a chip that has one: the original ESP32 (-t esp32-devkitc: GPIO 25 and 26) " +
                 "or the STM32H743 (-t weact-h743: PA4 and PA5). Elsewhere a PWM output through an RC filter makes a voltage " +
-                "too (Pwm), or a DAC on the I2C or SPI bus (an MCP4725, an MCP4822).", line);
+                "too (Pwm), or a DAC chip on a bus: an MCP4822 on SPI, which ChipSharp.Components' Mcp4822 drives, or an " +
+                "MCP4725 on I2C.", line);
         });
     }
 
