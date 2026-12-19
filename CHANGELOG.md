@@ -48,6 +48,12 @@
 
 **ChipSharp.Components**
 
+- `TwoPinMotor` (new): a DC motor on a driver with two inputs a motor and no enable pin, a DRV8833 module or an "L298N
+  mini" (an MX1508), both inputs on PWM pins, with `Motor`'s members (`Speed`, `Brake`, `Coast`, `Drive`, `Pulse`). The
+  speed runs in slow decay, one input high and the PWM on the other, so the motor brakes between pulses and its speed
+  follows the share asked for (TI's DRV8833 datasheet, Table 2); both low is free, both high a brake. A struct of its own,
+  so every program of `Motor` is built as before, byte for byte. Checked on the PC against both chips' truth tables;
+  not yet tried on a real board (docs/components/pin-pwm-serial-parts.md).
 - `Sram23` (new): Microchip's 23-series SPI SRAM, the 23K640, 23K256, 23LC512 and 23LC1024 (8 to 128 KB): `Open`
   (sequential mode, read back), `Read`, `Write`, `Size`. Not memory-mapped, so not heap: a program keeps big buffers or
   tables there and copies them in and out. Checked against a model of the chips and in the simulated Pico and Uno; not

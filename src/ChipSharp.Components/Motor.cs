@@ -14,6 +14,8 @@ namespace ChipSharp.Components;
 /// left.Brake();                             // stops it short
 /// right.Coast();                            // lets it run down
 /// </code>
+/// A driver with two inputs a motor and no enable pin, a DRV8833 or an "L298N mini" (an MX1508), is a
+/// <see cref="TwoPinMotor"/>, with the same members.
 /// </summary>
 /// <remarks>
 /// <para>
