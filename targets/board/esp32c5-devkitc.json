@@ -70,7 +70,8 @@
   },
   "pins": {
     // the board's one LED is an addressable RGB LED (a WS2812-like chain of one, "driven by GPIO27"), not a pin an output
-    // turns on: a program sends it colors (24 bits, timed pulses). GPIO 27 is a strapping pin too (datasheet Table 3-1)
+    // turns on: Pin.Output and Pin.Toggle do not light it; ChipSharp.Components' Ws2812Pin does, a bit stream on one of
+    // the RMT's TX channels. GPIO 27 is a strapping pin too (datasheet Table 3-1)
     "RGB_LED": 27
   },
   // What to mind on a pin a program may use (chipsharp check warns where a program gives it to ChipSharp.Hardware as a

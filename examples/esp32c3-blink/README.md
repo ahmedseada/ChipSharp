@@ -2,7 +2,7 @@
 
 Blinks the SuperMini's own blue LED on GPIO 8: half a second on, half a second off, with a delay loop. Nothing needs wiring.
 
-The LED is between 3V3 and the pin, so it is lit when the pin is low; a toggle does not mind. The standard SuperMini has no RGB LED ("Plus" and "RGB" variants put a WS2812 on GPIO 8 instead, which wants timed 24-bit colors, not a high or low; ChipSharp has no driver for it yet).
+The LED is between 3V3 and the pin, so it is lit when the pin is low; a toggle does not mind. The standard SuperMini has no RGB LED ("Plus" and "RGB" variants put a WS2812 on GPIO 8 instead, which wants timed 24-bit colors, not a high or low: ChipSharp.Components' `Ws2812Pin` lights it, as `esp32c6-rgb-led` lights the C6 SuperMini's).
 
 > **Not yet tried on a real board.** The ESP32-C3 SuperMini is on order, so this example has not yet been tried on a real board. The board's blue LED on GPIO 8 is lit when the pin is low (RandomNerdTutorials' guide to the board: "active low").
 

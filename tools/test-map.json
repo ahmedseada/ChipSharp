@@ -291,6 +291,9 @@
     { "paths": ["examples/padauk-*/**"], "tests": ["PadaukExampleTests"] },
     { "paths": ["examples/stm8-*/**"], "tests": ["Stm8ExampleTests"] },
     { "paths": ["examples/esp32c5-*/**"], "tests": ["Esp32c5ExampleTests"] },
+    // the ESP32-C6 SuperMini's own WS2812 on its RMT (before the C6's other examples: the first rule that matches maps a
+    // file): its build and run (Esp32c6ExampleTests), the chip's WS2812 tests, and the boards' LED examples' check
+    { "paths": ["examples/esp32c6-rgb-led/**"], "tests": ["Esp32c6ExampleTests", "Esp32c6Ws2812Tests", "PinWarningCheckTests"] },
     { "paths": ["examples/esp32c6-*/**"], "tests": ["Esp32c6ExampleTests"] },
     { "paths": ["examples/esp32c3-*/**"], "tests": ["Esp32c3ExampleTests"] },
     { "paths": ["examples/esp32-*/**"], "tests": ["Esp32ExampleTests"] },

@@ -26,6 +26,12 @@
   written. A target marks its chip OTP with `"memory": { "program": { "otp": true } }`. Flash chips such as the PFS154
   are flashed as before. Checked with a stand-in easypdkprog; not yet tried on a real chip
   (docs/tools/chipsharp-command.md, "One-time programmable chips").
+- `chipsharp check` holds the pin a program gives `new Ws2812Pin(...)` (ChipSharp.Components) as a constant to the
+  board's `"pinFunctions"."bitstream"`, as it holds `Bitstream.Open`'s, and warns of it by the board's
+  `"pinWarnings"`. A WS2812 chain on an ESP board's USB pin (the C6 SuperMini's GPIO 12 and 13, its only way to flash)
+  or on an ESP32's input-only GPIO 34-39 is refused before the program runs; before, the part kept the pin in a field,
+  out of the check's sight, and the C6's runtime took GPIO 12. The C6 SuperMini's file names its USB pins
+  (`"pinUses"`), so the refusal says why. Every program is built as before, byte for byte.
 
 **ChipSharp.Hardware**
 
@@ -57,6 +63,12 @@
 
 **ChipSharp.Components**
 
+- New example `esp32c6-rgb-led`: the ESP32-C6 SuperMini's own WS2812 RGB LED (GPIO 8) cycles six colours through
+  `Ws2812Pin` on the RMT; with two numbers changed, a 16-LED ring on GPIO 2 shows them turning. The ESP boards' files
+  name their LEDs with sources (the S3-DevKitC-1's GPIO 38 on v1.1 and 48 on v1.0 from Espressif's user guide, the
+  N16R8 clones' 48 from VCC-GND's YD-ESP32-S3), and the texts that still said ChipSharp had no driver for the ESP
+  boards' WS2812s (the C6 SuperMini's file, `Ws2812`'s remarks, the ESP32-S3 page, the blink examples) are put right.
+  Run in chipsim; not yet tried on a real board.
 - `TwoPinMotor` (new): a DC motor on a driver with two inputs per motor and no enable pin, a DRV8833 module or an "L298N
   mini" (an MX1508), both inputs on PWM pins, with `Motor`'s members (`Speed`, `Brake`, `Coast`, `Drive`, `Pulse`). The
   speed runs in slow decay, one input high and the PWM on the other, so the motor brakes between pulses and its speed

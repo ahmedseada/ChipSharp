@@ -243,6 +243,7 @@ public sealed class PinWarningCheckTests : IDisposable
     /// <summary>The shipped examples of the boards' own addressable LEDs check on their boards without a warning.</summary>
     [Theory]
     [InlineData("esp32s3n16r8-rgb-led", "esp32s3-n16r8")]
+    [InlineData("esp32c6-rgb-led", "esp32c6-supermini")]
     [InlineData("pico-ws2812", "pico")]
     [InlineData("rp2350zero-rgb-led", "rp2350-zero")]
     public void The_RGB_LED_examples_check_on_their_boards_without_a_warning(string example, string board)

@@ -5,7 +5,9 @@ namespace ChipSharp.Components;
 /// <summary>
 /// A chain of WS2812B LEDs (or SK6812 and SK6812RGBW ones) on a pin the chip times itself (ChipSharp.Hardware's
 /// <see cref="Bitstream"/>): <see cref="Ws2812"/>'s second way out, for a pin no SPI bus's TX reaches, such as the
-/// RP2350-Zero's own LED on GPIO 16. The same members as <see cref="Ws2812"/>, over a buffer of the colours themselves,
+/// RP2350-Zero's own LED on GPIO 16, and the simplest way to the ESP boards' own LEDs (the ESP32-C6 SuperMini's on GPIO 8,
+/// the ESP32-C5-DevKitC-1's on GPIO 27, the ESP32-S3 boards' on GPIO 48 or 38: each board file's "RGB_LED"). The same
+/// members as <see cref="Ws2812"/>, over a buffer of the colours themselves,
 /// <see cref="BytesPerLed"/> bytes for each LED:
 /// <code>
 /// Span&lt;byte&gt; colours = stackalloc byte[8 * Ws2812Pin.BytesPerLed];   // 8 LEDs: 24 bytes
@@ -17,7 +19,8 @@ namespace ChipSharp.Components;
 /// </code>
 /// Only a chip with a bit stream has it (its target file's <c>"bitstream": true</c>: the RP2040 and the RP2350, through
 /// PIO; the ESP32, S3, C3, C5 and C6, through the RMT); <c>chipsharp check</c> refuses it on any other, where
-/// <see cref="Ws2812"/> over an SPI bus may serve.
+/// <see cref="Ws2812"/> over an SPI bus may serve, and refuses a constant pin the board keeps for itself (its
+/// <c>"pinFunctions"."bitstream"</c>: a USB pin, the flash's, an ESP32's input-only GPIO 34-39).
 /// </summary>
 /// <remarks>
 /// <para>

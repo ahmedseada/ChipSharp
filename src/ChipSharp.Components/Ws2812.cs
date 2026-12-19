@@ -75,11 +75,12 @@ namespace ChipSharp.Components;
 /// </para>
 /// <para>
 /// The other way out: a pin the chip times itself, a bit stream (ChipSharp.Hardware's Bitstream: the RP2040's and the
-/// RP2350's PIO), which <see cref="Ws2812Pin"/> drives with the same members over the colours themselves, 3 bytes for an
-/// LED, on any pin; the RP2350-Zero's LED, on GP16 (SPI0's RX, not a TX), only so. A struct of its own rather than a
-/// constructor of this one: ChipSharp compiles what a program's calls reach, and one <see cref="Show"/> for both would
-/// reach the bit stream on every chip, which every chip without one refuses. The ESP32's RMT and a loop counted in
-/// cycles on an AVR would be more such ways, not written yet.
+/// RP2350's PIO, and the RMT of the ESP32, ESP32-S3, C3, C5 and C6), which <see cref="Ws2812Pin"/> drives with the same
+/// members over the colours themselves, 3 bytes for an LED, on any pin; the RP2350-Zero's LED, on GP16 (SPI0's RX, not
+/// a TX), only so, and the ESP boards' own LEDs most simply so (no SCK pin to give up). A struct of its own rather than
+/// a constructor of this one: ChipSharp compiles what a program's calls reach, and one <see cref="Show"/> for both would
+/// reach the bit stream on every chip, which every chip without one refuses. A loop counted in cycles on an AVR would be
+/// one more such way, not written yet.
 /// </para>
 /// <para>
 /// How it is tested so far: on .NET, the bits of each channel value (every value, both timings) decoded back with the

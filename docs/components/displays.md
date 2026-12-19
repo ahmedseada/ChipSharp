@@ -203,8 +203,8 @@ bytes).
 
 ## Addressable RGB LEDs (WS2812B, SK6812)
 
-A chain of WS2812B LEDs (NeoPixel strips and rings, and the one RGB LED on the ESP32-S3-DevKitC-1, the
-ESP32-C5-DevKitC-1, the ESP32-C6 SuperMini and the RP2350-Zero), or of SK6812 and SK6812RGBW ones, in
+A chain of WS2812B LEDs (NeoPixel strips and rings, and the one RGB LED on the ESP32-S3-DevKitC-1 and its N16R8
+clones, the ESP32-C5-DevKitC-1, the ESP32-C6 SuperMini and the RP2350-Zero), or of SK6812 and SK6812RGBW ones, in
 `ChipSharp.Components`, two ways:
 
 - `Ws2812` drives them through an SPI bus's TX pin, so only TX goes to the LEDs' DIN; the bus's SCK pin toggles, so
@@ -212,9 +212,10 @@ ESP32-C5-DevKitC-1, the ESP32-C6 SuperMini and the RP2350-Zero), or of SK6812 an
   (`Ws2812.BytesPerLed`), 16 an RGBW one (`Ws2812.BytesPerRgbwLed`). On the chips whose SPI clock can draw the bits
   (below).
 - `Ws2812Pin` drives them on any pin the chip times itself, a bit stream (`ChipSharp.Hardware.Bitstream`: the
-  RP2040's and the RP2350's PIO, the RMT of the ESP32, S3, C3, C5 and C6), with the same members over a buffer of the colours themselves: 3 bytes an LED, 4
-  an RGBW one ([On a pin the chip times](#on-a-pin-the-chip-times-ws2812pin)). It is the one way to the RP2350-Zero's
-  own LED, on GPIO 16, which no SPI bus's TX reaches.
+  RP2040's and the RP2350's PIO, the RMT of the ESP32, S3, C3, C5 and C6), with the same members over a buffer of the
+  colours themselves: 3 bytes an LED, 4 an RGBW one ([On a pin the chip times](#on-a-pin-the-chip-times-ws2812pin)).
+  It is the one way to the RP2350-Zero's own LED, on GPIO 16, which no SPI bus's TX reaches, and the simplest way to
+  the ESP boards' own LEDs: one pin, no SCK to give up.
 
 ```csharp
 Spi.Open(0, sck: 18, tx: 19, rx: -1, frequency: Ws2812.Frequency, mode: Ws2812.Mode); // DIN on GPIO 19
@@ -285,10 +286,11 @@ What else matters, chip by chip:
   cycles on an AVR would be another, not written yet. The **RP2350-Zero**'s LED is on GP16, which is SPI0's RX pin, not a TX, so no
   SPI bus reaches it: `Ws2812Pin` does.
 
-The boards' own LEDs: GPIO 38 on the ESP32-S3-DevKitC-1 v1.1 (GPIO 48 on v1.0), GPIO 27 on the ESP32-C5-DevKitC-1,
-GPIO 8 on the ESP32-C6 SuperMini: give that pin as `tx`, and any free pin as `sck`. A strip powered at 5 V wants a
-high on DIN of 0.7 × VDD, 3.5 V (the earlier WS2812B datasheet's VIH), so a 3.3 V board driving it is outside the
-datasheet: it often works, and a level shifter makes it sure.
+The boards' own LEDs (each board file's `RGB_LED`): GPIO 38 on the ESP32-S3-DevKitC-1 v1.1 (GPIO 48 on v1.0 and on
+the USB-C N16R8 clones), GPIO 27 on the ESP32-C5-DevKitC-1, GPIO 8 on the ESP32-C6 SuperMini. Give that pin to
+`Ws2812Pin` (below: `esp32s3n16r8-rgb-led` and `esp32c6-rgb-led` do), or as `tx` here with any free pin as `sck`. A
+strip powered at 5 V wants a high on DIN of 0.7 × VDD, 3.5 V (the earlier WS2812B datasheet's VIH), so a 3.3 V board
+driving it is outside the datasheet: it often works, and a level shifter makes it sure.
 
 Proven by the PC tests (`Ws2812LogicTests`): every channel value's bytes with both timings, decoded back; each chip's
 bus clock, and the pulses at that clock against each table, as in the table above; every colour order, RGBW too; the
@@ -319,17 +321,26 @@ nothing the second time) and writes the buffer (`Bitstream.Write`), which keeps 
 `Ws2812.ResetMicroseconds` (300 µs) after the last bit. The times (`Ws2812Pin.ZeroHigh`, `OneHigh`, `Period`), in
 nanoseconds:
 
-| Timing | Asked for: 0 high / low, 1 high / low | RP2040 (125 MHz) | RP2350 (150 MHz) | Tables met |
-|---|---|---|---|---|
-| `V5` | 300 / 950, 625 / 625: the middle of what the WS2812B-V5 and the SK6812 both take, 45 ns or more inside each | 288 / 960, 624 / 624 | 320 / 960, 640 / 640 | WS2812B-V5, SK6812, SK6812RGBW |
-| `Classic` | 400 / 850, 800 / 450: the earlier WS2812B's own | 400 / 840, 800 / 440 | 400 / 840, 800 / 440 | WS2812B before V5 |
+| Timing | Asked for: 0 high / low, 1 high / low | RP2040 (125 MHz) | RP2350 (150 MHz) | ESP32, S3, C3, C6 (RMT, 40 MHz) | ESP32-C5 (RMT, 48 MHz) | Tables met |
+|---|---|---|---|---|---|---|
+| `V5` | 300 / 950, 625 / 625: the middle of what the WS2812B-V5 and the SK6812 both take, 45 ns or more inside each | 288 / 960, 624 / 624 | 320 / 960, 640 / 640 | 300 / 950, 625 / 625 | 292 / 958, 625 / 625 | WS2812B-V5, SK6812, SK6812RGBW |
+| `Classic` | 400 / 850, 800 / 450: the earlier WS2812B's own | 400 / 840, 800 / 440 | 400 / 840, 800 / 440 | 400 / 850, 800 / 450 | 396 / 854, 792 / 458 | WS2812B before V5 |
 
-Each chip makes every edge on a cycle of its clock, 40 ns or more inside each table
+Each chip makes every edge on a cycle of its clock (a tick of the ESP chips' RMT), 40 ns or more inside each table
 ([Bit streams](../hardware/bitstream.md) says how). Only a chip with a bit stream has `Ws2812Pin` (`"bitstream":
-true`: the Pico, the Pico W, the RP2350-Zero); `chipsharp check` refuses it on every other, where `Ws2812` over SPI
-goes on working as before (a program that uses one has nothing of the other). Up to 8 chains at once, a state
-machine each. Flash: the Pico's `pico-ws2812` (8 LEDs) is 6.2 KB and 208 bytes of RAM, the RP2350-Zero's
-`rp2350zero-rgb-led` 6.1 KB and 236 bytes; `Bitstream` with its failure messages is most of it.
+true`: the Pico, the Pico W, the RP2350-Zero, and every ESP32, ESP32-S3, C3, C5 and C6 board); `chipsharp check`
+refuses it on every other, where `Ws2812` over SPI goes on working as before (a program that uses one has nothing of
+the other). It also refuses a constant pin the board keeps for itself, given to `new Ws2812Pin(...)` as to
+`Bitstream` (the board file's `"pinFunctions"."bitstream"`):
+
+```
+GPIO 12 cannot be a bit stream on the target 'esp32c6-supermini': 1 place in the top-level statements (IL_0014). GPIO 12 is the USB D- of the board's USB-C port (the chip's USB Serial/JTAG: the console, and the only way to flash). A bit stream can be GPIO 0 to 9 or 14 to 23.
+```
+
+Chains at once: 8 on the RP chips (a state machine each) and the ESP32 (the RMT's 8 channels), 4 on the ESP32-S3, 2
+on the C3, C5 and C6 (their RMT's TX channels). Flash: the Pico's `pico-ws2812` (8 LEDs) is 6.2 KB and 208 bytes of
+RAM, the RP2350-Zero's `rp2350zero-rgb-led` 6.1 KB and 236 bytes; `Bitstream` with its failure messages is most of it.
+The ESP boards' sizes are in [Bit streams](../hardware/bitstream.md) and the examples' READMEs.
 
 Why a second struct rather than a second constructor of `Ws2812`: ChipSharp compiles what a program's calls reach, and
 one `Show` for both ways would reach both `Spi.Write` and `Bitstream.Write` in every program, so every chip without a
@@ -338,12 +349,16 @@ chips, its own; `Ws2812`'s compiled code is as it was.
 
 Proven, not yet on a real board: on the PC (`Ws2812PinLogicTests`, `Ws2812PinProgramTests`) the bytes of every order
 and RGBW, the brightness, a chain after `Set`, `Fill` and `Clear`; each timing's times against the tables, and the PIO's
-divider and parts each chip makes of them; `chipsharp check` passing on the three boards and refusing every other. In
-the simulators, a WS2812 chain on a pin (`--pin 2=ws2812`, `ws2812-classic`, `sk6812rgbw`:
-tools/rp2040-sim/devices/ws2812-pin.mjs) watches the pin's edges with their times, decodes the bits by the tables'
-highs, shows each frame's colours once the line has been low for the reset, prints the bits' highs and lows, and
-reports any outside the tables (WS2812B-V5 and SK6812 for `ws2812`). On the simulated Pico (rp2040js's PIO, run by the
-harness cycle by cycle in simulated time: `Ws2812PinSimulatorTests`) and RP2350-Zero (rp2350js's own PIO:
+divider and parts each chip makes of them; `chipsharp check` passing on every board with a bit stream and refusing
+every other, and refusing a pin the board keeps (`BitstreamPinCheckTests`). In the simulators, a WS2812 chain on a pin
+(`--pin 2=ws2812`, `ws2812-classic`, `sk6812rgbw`: tools/rp2040-sim/devices/ws2812-pin.mjs, and chipsim's own,
+src/ChipSharp.Simulators/Devices/Ws2812Pin.cs) watches the pin's edges with their times, decodes the bits by the
+tables' highs, shows each frame's colours once the line has been low for the reset, prints the bits' highs and lows,
+and reports any outside the tables (WS2812B-V5 and SK6812 for `ws2812`). On the simulated Pico (rp2040js's PIO, run by
+the harness cycle by cycle in simulated time: `Ws2812PinSimulatorTests`) and RP2350-Zero (rp2350js's own PIO:
 `Rp2350Ws2812Tests`), five chains at once (RGB, RGBW, `Classic`, two on `Bitstream` itself, the fifth PIO1's) show
 their colours with every bit within the tables; the examples `pico-ws2812` (a dot running along 8 LEDs on GPIO 2) and
-`rp2350zero-rgb-led` (the board's own LED cycling six colours) run there too.
+`rp2350zero-rgb-led` (the board's own LED cycling six colours) run there too. In chipsim, whose RMT models drive the
+ESP chips' pins, the same on the ESP32 (`Esp32BitstreamTests`), the ESP32-S3 (`Esp32s3Ws2812Tests`, with
+`esp32s3n16r8-rgb-led`), the C3, the C5 and the C6 (`Esp32c3Ws2812Tests`, `Esp32c5Ws2812Tests`, `Esp32c6Ws2812Tests`;
+the C6 SuperMini's `esp32c6-rgb-led`).

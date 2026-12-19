@@ -80,11 +80,19 @@
     // examples drive it high to light it; neither source draws the circuit): medium confidence until a board shows it.
     // GPIO15 is a strapping pin too (JTAG's signal source)
     "LED": 15,
-    // the board's addressable RGB LED (a WS2812, the variant's PIN_RGB_LED 8, GRB order), not a pin an output turns on: a
-    // program sends it colors (24 bits, timed pulses), which ChipSharp has no driver for yet. GPIO8 is a strapping pin too
+    // the board's addressable RGB LED's data line (a WS2812, the variant's PIN_RGB_LED 8, GRB order; not a plain LED:
+    // Pin.Output and Pin.Toggle do not light it; ChipSharp.Components' Ws2812Pin does, a bit stream on one of the RMT's TX
+    // channels: examples/esp32c6-rgb-led). GPIO8 is a strapping pin too
     "RGB_LED": 8,
     // the BOOT button, to ground (the variant's "BOOT" on GPIO9; the chip's weak pull-up holds it high, DS Table 3-1)
     "BOOT": 9
+  },
+  // What a pin a program may not use is on this board, by GPIO number: the reason chipsharp check's refusal gives ("GPIO
+  // 12 cannot be a bit stream on the target 'esp32c6-supermini'. GPIO 12 is the USB D- ..."). The USB pins only: the
+  // package has no GPIO10, GPIO11 or GPIO24-GPIO30 (DS Table 2-2), which the list of allowed pins already says
+  "pinUses": {
+    "12": "the USB D- of the board's USB-C port (the chip's USB Serial/JTAG: the console, and the only way to flash)",
+    "13": "the USB D+ of the board's USB-C port (the chip's USB Serial/JTAG: the console, and the only way to flash)"
   },
   // The pins a program may use, but with a caveat chipsharp check warns of where a program gives one to ChipSharp.Hardware
   // as a constant ("warning: GPIO 9 has a caveat on the target 'esp32c6-supermini': ... GPIO 9 is the BOOT button ..."):
