@@ -2,7 +2,7 @@
 
 ## Pin, PWM and serial parts: what they share
 
-Nine parts in `ChipSharp.Components` below are each a struct, so a program has as many of each as it has pins, with
+The parts in `ChipSharp.Components` below are each a struct, so a program has as many of each as it has pins, with
 no heap (the Uno and the CH32V003 too): `new` sets the pins up, a part made with `default` has no pins and does
 nothing, nothing allocates and nothing stops the program (a value out of range is the nearest end). Each is plain C#
 over `ChipSharp.Hardware` and whole numbers only, so none of them links floating-point code unless a program asks
@@ -130,9 +130,11 @@ other way. `Angle` and `Pulse` do not restart the period; `Stop` ends the pulses
 `Angle` starts them again. On the Uno use pin 9 (Timer1's exact pulses). A struct of 6 bytes. Written for every chip with a
 50 Hz PWM pin; its size on each in the table above.
 
-## DC motor (L298N, TB6612FNG)
+## DC motor (L298N, TB6612FNG, DRV8833, MX1508)
 
-One channel of an H-bridge: a PWM pin for the speed, IN1 and IN2 for the direction, and a TB6612FNG's STBY (set high).
+`Motor` is one channel of an H-bridge with an enable pin: a PWM pin for the speed, IN1 and IN2 for the direction, and
+a TB6612FNG's STBY (set high). `TwoPinMotor` (below) is one with two inputs and no enable pin: a DRV8833 or an "L298N
+mini".
 
 ```csharp
 var motor = new Motor(pwm: 2, in1: 3, in2: 4);   // (pwm, in1, in2, standby = -1, frequency = 1000): free
@@ -144,6 +146,64 @@ IN2 high, 0 both low and the PWM low (free on the L298, outputs off on the TB661
 high (a fast stop on the L298, a short brake on the TB6612FNG). The duty cycle is a pulse of whole microseconds of the
 period of the frequency asked for; on the Uno pin 9 makes 1000 Hz exactly, pins 5 and 6 977 Hz (ask 977 for exact
 shares). A struct of 8 bytes. Written for every chip with a PWM pin and two more; its size on each in the table above.
+
+### Two inputs, no enable pin (DRV8833, "L298N mini")
+
+A DRV8833 module, and the small red boards sold as "L298N mini" (their chip is an MX1508 or a copy of it, whatever the
+name says), have two inputs a motor and no enable pin: the inputs carry the speed and the direction together. Both go to
+PWM pins; the members are `Motor`'s, so a program reads the same:
+
+```csharp
+var left = new TwoPinMotor(in1: 2, in2: 3);   // (in1, in2, standby = -1, frequency = 1000): both PWM, low: free
+left.Speed(60); left.Speed(-100); left.Brake(); left.Coast();
+```
+
+Both chips take their inputs the same way (the DRV8833's datasheet, TI SLVSAR1E, section 7.3.2, Table 1 "H-Bridge
+Logic"; the MX1508's own truth table):
+
+| IN1 | IN2 | The motor |
+|---|---|---|
+| low | low | free (coast: the outputs off) |
+| high | low | forward |
+| low | high | backward |
+| high | high | brake (both outputs low) |
+
+The DRV8833's Table 2 "PWM Control of Motor Speed" gives two ways to run part speed: the PWM on one input with the other
+low (fast decay: between pulses the motor coasts), or the other input high (slow decay: between pulses it brakes).
+`TwoPinMotor` takes slow decay, as `Motor` does on a TB6612FNG: in TI's words, in slow decay "the motor winding is
+shorted", so its current keeps flowing between pulses, the speed follows the share asked for about in proportion and the
+motor keeps its pull at low speeds; with fast decay the current dies away each period and a low share may not turn the
+motor at all. So `Speed(60)` holds IN1 high and runs IN2 low 60% of each period (driving) and high 40% (braking);
+`Speed(-60)` is the same the other way round; `Speed(0)` and `Coast()` set both low, `Brake()` both high.
+`TwoPinMotor.Drive(percent, brake, out in1, out in2)` gives each input's share of each period, in percent (0 always low,
+100 always high), and `TwoPinMotor.Pulse` is `Motor.Pulse`.
+
+Wiring a DRV8833 module (pins as most boards mark them):
+
+| DRV8833 module | Board |
+|---|---|
+| VCC / VM | the motor's supply, 2.7 to 10.8 V (4 AA cells, a 2-cell battery); a small motor may run from the board's 5 V, a bigger one pulls it down |
+| GND | the supply's minus and the board's GND, both |
+| AIN1, AIN2 | two PWM pins (`in1`, `in2`); BIN1 and BIN2 two more for a second motor |
+| AOUT1, AOUT2 | the motor (swap them, or `in1` and `in2`, if it turns the wrong way) |
+| SLP / EEP / nSLEEP | usually pulled high on the board: leave it, or give it a pin (`standby:`), set high by `new` |
+| FLT / ULT / nFAULT | an output, low on a fault (too much current, too hot, too low a supply); leave it, or read it on an input with a pull-up |
+
+The "L298N mini" has `+` and `-` for the supply (sellers say 2 to 10 V; the MX1508's datasheet 2 to 9.6 V for its motor
+side), IN1 to IN4 (IN1 and IN2 motor A, IN3 and IN4
+motor B) and two screw terminals a motor; its GND (`-`) goes to the board's GND too. Both chips take 2 V and more as high,
+so a 3.3 V board drives them, and pull their inputs low, so a motor stays free until its pins are driven.
+
+Two pins whose PWM shares one counter suit one motor: on the Pico GPIO 2n and 2n + 1 (one PWM slice: 2 and 3, 4 and 5,
+...); on the Uno D5 and D6 (Timer0, 977 Hz) or D3 and D11 (Timer2, 980 Hz; D11 is not a PWM pin while the SPI bus is
+open): ask `frequency: 977` or `980` there for exact shares. A big L298N module with its ENA and ENB jumpers on, or a
+TB6612FNG with PWMA tied high, takes the same two inputs; on the L298 both low is a stop too, so there `Coast()` brakes.
+A separate struct rather than a constructor of `Motor`: ChipSharp compiles what a program's calls reach, so a program
+of `Motor` builds to the same image as before. A readonly struct of 8 bytes, no heap, nothing waits. Proven so far on
+the PC: `Drive` against both chips' tables (each input's level through a period, the share of it that drives and that
+brakes), and a program of it checked and lowered for the Uno, the CH32V003 and the Pico (no heap, no floating-point
+code). Builds for each chip, their sizes and the simulators come later; a DRV8833 or an "L298N mini" with a motor on a
+board will be its first real run.
 
 ## Stepper motor (28BYJ-48 on a ULN2003)
 
