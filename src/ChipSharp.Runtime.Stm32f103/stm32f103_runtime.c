@@ -23,11 +23,22 @@
 //   chipsharp_before_halt   what runs before the program stops (it ended, or failed): what USART1 still sends goes out;
 //                           the base then turns every interrupt off (chipsharp_halt)
 //
+// On a board whose console is the USB port (bluepill-usb: the build has stm32f103_usb_console.h), chipsharp_chip_init
+// starts the USB port last (stm32f103_usb.c), and chipsharp_before_halt sends what the USB console holds, then answers the
+// PC for ever (it never returns, once the port has started).
+//
 // TIM4 (RM0008 15.4): PSC 71 (72 MHz / 72, 1 MHz), ARR 0xFFFF, counting up and round; channel 1 an output compare in its
 // frozen mode (CCMR1's OC1M 000: the compare sets CC1IF and drives no pin, CCER's CC1E 0), its interrupt (DIER's CC1IE)
 // on only while a deadline waits. TIM4's pins (PB6-PB9) stay plain pins, and PB6 and PB7 I2C1's.
 
 #include "stm32f103_chip.h"
+
+#if defined(STM32F103_USB_CONSOLE)
+// the board's console is its USB port ("consolePort": "usb", stm32f103_usb.c): started with the chip, and answering the
+// PC after the program's end, so that the PC can always open the port, and touch it at 1200 baud to restart the program
+void stm32f103_usb_start(void);
+void stm32f103_usb_before_halt(void);
+#endif
 
 // The furthest ahead the alarm is armed, in microseconds: under TIM4's 65536, so that a compare is never a round late
 #define AHEAD_MAX 50000u
@@ -83,6 +94,9 @@ void chipsharp_chip_init(void)
     TIM4_SR = 0;
     TIM4_CR1 = TIM4_CR1_CEN_MASK;
     armv7m_enable_irq(STM32F103C8_IRQ_TIM4);
+#if defined(STM32F103_USB_CONSOLE)
+    stm32f103_usb_start(); // the console on the USB port: the PC sees the device anew from now on
+#endif
 }
 
 // ---- The alarm ---------------------------------------------------------------------------------------------------
@@ -131,6 +145,9 @@ void chipsharp_isr_irq30(void)
 // registers only once its clock is on (they read nothing before).
 void chipsharp_before_halt(void)
 {
+#if defined(STM32F103_USB_CONSOLE)
+    stm32f103_usb_before_halt(); // returns only when the USB port never started
+#endif
     if (STM32_USART_STARTED())
     {
         while ((USART1_SR & USART1_SR_TC_MASK) == 0)

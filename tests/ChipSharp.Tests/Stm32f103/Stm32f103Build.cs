@@ -53,12 +53,18 @@ internal static class Stm32f103Build
         return new TargetLoader(targets).Load(name);
     }
 
-    /// <summary>Compiles <paramref name="source"/> (with ChipSharp.Hardware) and builds it into <paramref name="folder"/>.</summary>
-    public static Stm32f103Program Build(string source, string name, string folder, TargetDescription? target = null) =>
-        Build(CSharpCompiler.Compile([source], [typeof(Pin).Assembly.Location], name), name, folder, target ?? Board);
+    /// <summary>
+    /// Compiles <paramref name="source"/> (with ChipSharp.Hardware) and builds it into <paramref name="folder"/>; without
+    /// the build cache (<paramref name="useCache"/> false) each object is compiled there, named after its file
+    /// (stm32f103_usb.c.o), and the linker's map (<c>name.map</c>) names them so.
+    /// </summary>
+    public static Stm32f103Program Build(string source, string name, string folder, TargetDescription? target = null,
+        bool useCache = true) =>
+        Build(CSharpCompiler.Compile([source], [typeof(Pin).Assembly.Location], name), name, folder, target ?? Board, useCache);
 
     /// <summary>Builds the compiled C# <paramref name="assembly"/> into <paramref name="folder"/> for <paramref name="target"/>.</summary>
-    public static Stm32f103Program Build(byte[] assembly, string name, string folder, TargetDescription target)
+    public static Stm32f103Program Build(byte[] assembly, string name, string folder, TargetDescription target,
+        bool useCache = true)
     {
         var program = ChipSharp.Frontend.Analysis.WholeProgramPass.Analyze(IlAssembly.Load(assembly, name + ".dll"), target);
         var module = IlToTir.Lower(program);
@@ -73,7 +79,7 @@ internal static class Stm32f103Build
             .. runtime.InterruptEntry(target).Files,
             .. runtime.Atomics(target).Files,
         ]);
-        var binary = new ClangToolchain(new ClangToolchainOptions { OutputFolder = folder, ProgramName = name })
+        var binary = new ClangToolchain(new ClangToolchainOptions { OutputFolder = folder, ProgramName = name, UseCache = useCache })
             .Build(code, target);
         return new Stm32f103Program(binary.Path, ElfFile.Read(binary.Path));
     }

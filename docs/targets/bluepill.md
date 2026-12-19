@@ -39,7 +39,7 @@ flash 2.4 KB of 64 KB (3.7%), SRAM 52 bytes of 20 KB (stack 4 KB reserved)
 | Memory for the program | 64 KB of flash at 0x08000000, 20 KB of SRAM at 0x20000000 (many C8T6 parts hold 128 KB that ST tests for 64; ChipSharp uses 64) |
 | Heap, stack | 12 KB of heap, 4 KB of stack, 4 KB for the static fields; a program without objects is built without the heap |
 | Flash, the image | The .elf, which probe-rs writes into the flash through SWD and reads back |
-| USB, the console | The board's USB port is the chip's own USB, not used yet (USB CDC is a later step); the console is USART1 at 115200 baud on PA9 (TX) and PA10 (RX), through a USB-UART adapter (CP2102, CH340G, PL2303) |
+| USB, the console | The board's USB port is the chip's own USB. On `bluepill` the console is USART1 at 115200 baud on PA9 (TX) and PA10 (RX), through a USB-UART adapter (CP2102, CH340G, PL2303); on `bluepill-usb` it is the USB port, a CDC serial port ([The console on the USB port](#the-console-on-the-usb-port-bluepill-usb)) |
 | Time | SysTick, counting the core's 72 MHz: the clock, 72 counts a microsecond; TIM4's compare, the alarm of the delays and the timer event |
 | Pins a program has | PA0-PA12, PA15, PB0-PB15, PC13 (the board's PC14 and PC15 are the 32.768 kHz crystal's; the chip's PA13 and PA14 are SWD's, PD0 and PD1 the 8 MHz crystal's) |
 | Serial ports | One: USART1 on PA9 and PA10, 1099 to 4.5 M baud (115200 is exact) |
@@ -61,7 +61,7 @@ From ChipSharp 0.2.0, `chipsharp setup -t bluepill` installs LLVM and probe-rs, 
 | LLVM (clang and ld.lld, 23.1) | The `llvm` code generator's toolchain, the Pico's and the ESP32-C5's too; its Arm target builds the Cortex-M3 |
 | [probe-rs](https://probe.rs) 0.32 | Only to flash a board: the portable `probe-rs-tools-x86_64-pc-windows-msvc.zip` from its releases, unpacked to `D:\Tools\probe-rs` (or anywhere: `CHIPSHARP_PROBE_RS` names it, or the PATH has it) |
 | An ST-LINK V2 (a clone will do) | probe-rs needs its firmware V2J26 or later (ST's [STSW-LINK007](https://www.st.com/en/development-tools/stsw-link007.html) updates a clone too) and, on Windows, ST's [STSW-LINK009](https://www.st.com/en/development-tools/stsw-link009.html) driver or WinUSB (with [Zadig](https://zadig.akeo.ie)). A WCH-LinkE works too, in its Arm mode (CMSIS-DAP: `wlink mode-switch --dap`) |
-| A USB-UART adapter | For the console: CP2102 (Silicon Labs' driver), CH340G (WCH's), PL2303 (Prolific's) |
+| A USB-UART adapter | For the console of `bluepill` (not `bluepill-usb`'s, which is the board's USB port): CP2102 (Silicon Labs' driver), CH340G (WCH's), PL2303 (Prolific's) |
 | [Renode](https://github.com/renode/renode/releases) 1.17.1 | Only for the tests that run the Blue Pill's programs: the portable `renode-1.17.1.windows-portable.zip` (not the setup.exe), unpacked to `D:\Tools\renode` (or `CHIPSHARP_RENODE`, or the PATH) |
 
 ## Flashing the Blue Pill
@@ -114,6 +114,53 @@ program.
 `Console.Write` goes to USART1's TX, PA9, and `Console.Read` reads its RX, PA10, at 115200 baud, 8N1 (BRR 625: exact). A
 failure prints .NET's message there (`Unhandled exception. System.IndexOutOfRangeException: ...`), what the port still
 holds is sent, and the program stops at the failure stop (BKPT).
+
+## The console on the USB port (`bluepill-usb`)
+
+The board `bluepill-usb` is the Blue Pill with its console on its own USB port: the program makes the STM32F103's USB a
+CDC serial port, which Windows 10 and 11 show as a **USB Serial Device (COMn)**, USB `1209:0001`, with their own driver
+(`usbser.sys`): nothing to install, and no USB-UART adapter. `Console.Write`, `Console.Read`, the failures' messages and
+`ConsolePort` go there; USART1 (PA9, PA10) is left to the program as serial port 0 (`Uart.Open(0, 9, 10, baud)`). It is
+flashed as `bluepill` is, through the ST-LINK (`chipsharp setup -t bluepill-usb` installs the same tools), with the USB
+cable giving the board its power: wire only the ST-LINK's SWDIO, SWCLK and GND then. Not yet tried on a real board.
+
+```powershell
+cd examples\bluepill-usb-serial
+dotnet build -c Release
+chipsharp flash bin\Release\net10.0\BluePillUsbSerial.dll -t bluepill-usb
+```
+
+- **Check R10 first.** R10, from PA12 (D+) to 3.3 V, tells the PC a full-speed device is there, and the USB standard
+  wants 1.5 kohm (DS5319, Table 45: "the USBDP (D+) pin must be pulled up with a 1.5 kOhm resistor"). Many Blue Pills
+  carry 10 kohm (`103`) or 4.7 kohm (`472`): D+ then sits near the PC's threshold, and some PCs and hubs enumerate the
+  board while others say "Device descriptor request failed". With the board unpowered, measure between `A12` and
+  `3.3`. About 1.5 kohm is right; on 10 kohm replace R10 with 1.5 kohm (0603, `152`) or solder 1.8 kohm from `A12` to
+  `3.3` (together 1.5 kohm); on 4.7 kohm, 2.2 kohm does the same. A USB-C Blue Pill without the 5.1 kohm resistors on
+  its CC pins needs an A-to-C cable.
+- **The PC sees the board anew at every start.** The F103 has no pull-up of its own to switch, and R10 is always there,
+  so the PC would not notice a reset (the one probe-rs makes after a flash, the reset button, the touch below). The
+  start-up holds PA12 low for 10 ms before it starts the USB peripheral: the PC sees the device go, then a new one, and
+  enumerates it.
+- **Open the port with DTR.** What the program writes before a terminal has opened the port (DTR or RTS on: PuTTY and
+  the Arduino IDE's serial monitor do; a .NET `SerialPort` needs `DtrEnable = true`) is dropped, as on the Pico and the
+  Pro Micro; so is what the PC does not take within 100 ms, until it takes some again. Any speed will do but 1200.
+- **The 1200-baud touch restarts the program.** A terminal that opens the port at 1200 baud and closes it makes the
+  chip leave the bus (the USB peripheral off, PA12 low for 10 ms) and reset (SYSRESETREQ): the program starts again and
+  the port comes back. The F103 has no USB boot loader, and the ST-LINK needs no touch to flash.
+- **PA11 and PA12 are the USB port's.** `chipsharp check -t bluepill-usb` refuses them for `Pin`, `Pin.Watch` and `Pwm`
+  (PA11 is TIM1's channel 4: eleven PWM outputs here), saying what they are; the runtime ignores them, as it does PA13
+  and PA14, and refuses PA11 as a PWM pin given only as the program runs.
+- **The program's end and its faults** keep answering the PC: what the console holds goes out, then the chip answers
+  its requests for ever, its other interrupts off, so a terminal can still open and close the port and touch it.
+- **How it works.** The chip's USB full-speed device peripheral (RM0008 chapter 23) on its interrupt USB_LP_CAN_RX0
+  (IRQ 20), clocked at 48 MHz by the PLL / 1.5 (the start-up's USBPRE 0), drives endpoint 0 and the three endpoints of
+  the CDC function the Pico and the RP2350-Zero share (`chipsharp_usb_cdc.c`: 0x81, 0x02 and 0x83), their buffers in
+  the 512-byte packet memory, which the CPU sees a half-word in each 32-bit word (`stm32f103_usb.c`; TinyUSB 0.18.0's
+  driver of the block was the cross-check). Suspend, resume and remote wake-up are left out (ES096 2.12.1 and 2.12.2 do
+  not apply). The USB console takes 5.1 KB of flash (the CDC function 1.8 KB, the driver 3.2 KB, the descriptors 157
+  bytes) and 641 bytes of RAM. An `[Interrupt]` method that runs longer than about 50 ms can make the PC give up a
+  request meanwhile, as on `pico-usb`: the USB interrupt has the same priority as the program's.
+- **Clones.** A GD32F103's USB prescaler divides by 1.5 at the same setting: it should work, untried.
 
 ## The Blue Pill's runtime
 
@@ -216,6 +263,7 @@ Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t bluepill` in their
 | `bluepill-classes` | the traffic light with records, classes, an iterator, a List | 18.2 KB, 1.1 KB + heap |
 | `bluepill-servo` | a servo sweeps on PA8 (TIM1's PWM) | 6.3 KB, 84 bytes |
 | `bluepill-lcd-clock` | a clock on an I2C LCD, its time from a DS1307 | 28.8 KB, 276 bytes + heap |
+| `bluepill-usb-serial` | a command prompt on the USB console (`-t bluepill-usb`): on, off, status | 9.4 KB, 716 bytes |
 
 ## The Blue Pill in Renode
 
@@ -246,6 +294,7 @@ after the failure stop's BKPT (it failed), anywhere else (the time ran out). Wha
 |---|---|
 | 17 of the conformance suite's cases: the pins, the pull-up and pull-down, the pin event, the delays, Every and After, the clock, `Console.Write` and `Console.Read`, the serial port and its event, PWM's frequency and pulses, a failure's stop and message | I2C against a device (the controller is there and answers an address nobody has with a NACK, as the LCD clock shows, but the platform has none of the suite's devices and says nothing of the bus), SPI and the ADC (not in the platform): built and linked only |
 | All eight examples: the blink, the button through the pin event, the timer blink, the serial prompt, the traffic light and its button, the classes' traffic light, the servo's pulses, the LCD clock with no LCD | A real board's timing to the cycle (Renode's instructions take no time of their own beyond its MIPS), the flash's wait states, the clones |
+| `bluepill-usb`: the blink built for it, PA12 held low for 10 ms at the start (`BluePillUsbRenodeTests`) | The USB console itself: the platform has no USB peripheral. Renode's `USB.STM32_USB` (the STM32L5's) reads its packet memory byte by byte, not the F103's half-word in each 32-bit word; a bridge for that, with `USB.USB_UART` as the PC, could run it later, and a host that sends SET_LINE_CODING (USB_UART does not) the 1200-baud touch |
 
 Later chips add a machine (`RenodeMachine`: the platform, the overlay, the GPIO's model, the serial ports) and an
 adapter (`RenodeChipSimulator`): the STM32F411 on `stm32f412.repl` with its memory overridden, the nRF52840 on
@@ -260,7 +309,7 @@ PUPDR, ODR, BSRR) runs both the Black Pill's and the WeAct H743's pins; the nRF5
 | The heap | 12 KB |
 | The flash | 64 KB (a part with 128 KB still gets 64) |
 | Pins | PA13 and PA14 (SWD) and PD0 and PD1 (the crystal) are the chip's to keep; PC14 and PC15 the board's crystal's |
-| USB | Not used: the console is USART1 through an adapter (USB CDC is a later step) |
+| USB | The console on `bluepill-usb`, a CDC serial port (R10 must be 1.5 kohm); nothing else of USB. On `bluepill` not used: the console is USART1 through an adapter |
 | Serial ports, buses | One of each: USART1, I2C1, SPI1 (USART2 and 3, I2C2 and SPI2 are not used) |
 | A crystal that does not start | The start-up waits for it, before the program |
 | **Not yet tried on a real board** | Everything has run in Renode only; the clones (CKS32, GD32) not at all |

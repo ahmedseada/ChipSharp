@@ -19,6 +19,7 @@
     <Project Path="examples/bluepill-servo/BluePillServo.csproj" />
     <Project Path="examples/bluepill-timer-blink/BluePillTimerBlink.csproj" />
     <Project Path="examples/bluepill-traffic-light/BluePillTrafficLight.csproj" />
+    <Project Path="examples/bluepill-usb-serial/BluePillUsbSerial.csproj" />
     <Project Path="examples/ch32v003-blink/Ch32v003Blink.csproj" />
     <Project Path="examples/ch32v003-button/Ch32v003Button.csproj" />
     <Project Path="examples/ch32v003-clock/Ch32v003Clock.csproj" />

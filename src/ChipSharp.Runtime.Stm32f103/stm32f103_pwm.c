@@ -62,6 +62,15 @@ static u32 in_use;
 // The table's channel (0-11) of a PWM pin, else a failure.
 static u32 channel_of(chipsharp_i32 pin)
 {
+#if defined(STM32F103_USB_CONSOLE)
+    // the console on the USB port (stm32f103_usb.c): PA11 is its D-, which TIM1's channel 4 would take from it
+    if (pin == STM32F103C8_USBDM_PIN)
+    {
+        chipsharp_hardware_failure("System.ArgumentException: Pin {0} (PA11) is not a PWM pin on a board whose console is "
+            "the USB port: it is the port's D-. The PWM pins are 8-10 (PA8-PA10), TIM1's channels 1 to 3; 0-3 (PA0-PA3), "
+            "TIM2's; and 6 (PA6), 7 (PA7), 16 (PB0) and 17 (PB1), TIM3's. (Parameter 'pin')", pin, 0, 0, 0);
+    }
+#endif
     for (u32 channel = 0; channel < CHANNELS; channel++)
     {
         if (pin == channel_pins[channel])

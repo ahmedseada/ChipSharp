@@ -125,13 +125,14 @@ port, or WinUSB through the device's own descriptors) has no such file.
 | PL2303 USB-UART adapter (USB `067b:2303`) | The console of the ATmega328P on its own (`atmega328p-bare`, `atmega328p-bare-16mhz`) | Prolific's driver, from Windows Update |
 | USBASP (USB `16c0:05dc`) | A chip with no bootloader flashed with `--programmer usbasp` (`attiny85`, `atmega328p-bare`, `atmega328p-bare-16mhz`) | libusb-win32 with [Zadig](https://zadig.akeo.ie): Options > List All Devices, USBasp ([The USBASP](../targets/attiny85.md#the-usbasp)) |
 | FT232RL USB-serial (USB `0403:6001`) | An Arduino-made Nano (`nano`, `nano-old-bootloader`) | FTDI's driver, from Windows Update |
-| ST-LINK V2 (USB `0483:3748`) | `bluepill`, `blackpill-f411`, `weact-h743`, `stm8s103-board` | ST's [STSW-LINK009](https://www.st.com/en/development-tools/stsw-link009.html) driver, or WinUSB with [Zadig](https://zadig.akeo.ie) |
+| ST-LINK V2 (USB `0483:3748`) | `bluepill`, `bluepill-usb`, `blackpill-f411`, `weact-h743`, `stm8s103-board` | ST's [STSW-LINK009](https://www.st.com/en/development-tools/stsw-link009.html) driver, or WinUSB with [Zadig](https://zadig.akeo.ie) |
 | WCH-LinkE (USB `1a86:8010`) | `ch32v003-evt`, `ch32v003-core` | WCH's driver (WCH-LinkUtility installs it), or WinUSB with Zadig on its interface 0 ([Flashing the CH32V003](../targets/ch32v003.md#flashing-the-ch32v003)) |
 | The Digispark's bootloader (USB `16d0:0753`) | `digispark` | libusb-win32 with Zadig, within the 6 s the bootloader runs after a plug-in, or Digistump's drivers ([Setting up for the ATtiny85](../targets/attiny85.md#setting-up-for-the-attiny85)) |
 
 The other boards need none: the Pico, the RP2350-Zero and the nRF52840 SuperMini are flashed by a copy onto the drive
-they show; the ESP32-C3, -C5 and -C6 boards' USB Serial/JTAG, the Pro Micro's ports, an Arduino-made Uno's
-ATmega16U2 and the Easy PDK programmer are serial ports Windows drives itself.
+they show; the ESP32-C3, -C5 and -C6 boards' USB Serial/JTAG, the Pro Micro's ports, the USB console of `bluepill-usb`
+(a CDC serial port the program makes), an Arduino-made Uno's ATmega16U2 and the Easy PDK programmer are serial ports
+Windows drives itself.
 
 ## What each board needs and downloads
 
@@ -147,7 +148,7 @@ bytes are 859.5 MB here, and 901 MB where they are counted in millions.
 |---|---|---|---|---|
 | `pico`, `pico-w`, `pico-usb`, `rp2350-zero`, `rp2350-zero-usb` | LLVM | Nothing: a copy onto the board's drive | Node.js | 860.1 MB (896.2 MB) |
 | `nrf52840-supermini` | LLVM | Nothing: a copy onto the board's drive | Renode | 860.1 MB (971.4 MB) |
-| `bluepill`, `blackpill-f411`, `weact-h743` | LLVM | probe-rs | Renode | 871.1 MB (982.4 MB) |
+| `bluepill`, `bluepill-usb`, `blackpill-f411`, `weact-h743` | LLVM | probe-rs | Renode | 871.1 MB (982.4 MB) |
 | `esp32c3-supermini`, `esp32c6-supermini` | LLVM | esptool | Espressif's QEMU | 922.0 MB (994.6 MB) |
 | `esp32c5-devkitc`, `esp32c5-mini` | LLVM | esptool | Nothing | 922.0 MB |
 | `ch32v003-evt`, `ch32v003-core` | LLVM | wlink | Nothing | 860.7 MB |

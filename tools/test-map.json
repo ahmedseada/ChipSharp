@@ -218,7 +218,8 @@
     // the Black Pill's chip and board: their own tests, and the list of the boards with a flasher
     { "paths": ["targets/chip/stm32f411ce.json", "targets/board/blackpill-f411.json"], "tests": ["stm32f411:", "blackpill", "targets:",
         "Flash_needs_a_board_whose_target_names_a_flasher"] },
-    { "paths": ["targets/arch/armv7m.json", "targets/chip/stm32f103c8.json", "targets/board/bluepill.json"],
+    { "paths": ["targets/arch/armv7m.json", "targets/chip/stm32f103c8.json", "targets/board/bluepill.json",
+        "targets/board/bluepill-usb.json"],
       "tests": ["stm32f103:", "bluepill", "ProbeRsFlasherTests", "targets:", "rp2350"] },
     // the nRF52840's chip and board: their own tests, and the list of the boards with a flasher
     { "paths": ["targets/chip/nrf52840.json", "targets/board/nrf52840-supermini.json"],
@@ -302,6 +303,7 @@
     { "paths": ["examples/esp32s3n16r8-*/**"], "tests": ["Esp32s3Ws2812Tests"] },
     { "paths": ["examples/esp32cam-*/**"], "tests": ["Esp32CamTests"] },
     { "paths": ["examples/ch32v003-*/**"], "tests": ["Ch32v003ExampleTests"] },
+    { "paths": ["examples/bluepill-usb-serial/**"], "tests": ["BluePillExampleTests", "BluePillUsbConsoleTests", "BluePillUsbRenodeTests"] },
     { "paths": ["examples/bluepill-*/**"], "tests": ["BluePillExampleTests", "BluePillRenodeTests"] },
     { "paths": ["examples/blackpill-*/**"], "tests": ["BlackPillExampleTests", "BlackPillRenodeTests"] },
     { "paths": ["examples/rp2350zero-usb-serial/**"], "tests": ["Rp2350ExampleTests", "Rp2350UsbConsoleTests", "Rp2350UsbSimulatorTests"] },

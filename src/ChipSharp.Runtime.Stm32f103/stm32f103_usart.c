@@ -27,6 +27,10 @@
 //
 // The port's registers are used only once its clock is on (RCC_APB2ENR.USART1EN, set when it starts, and the runtime's
 // flag with it): before, they would read nothing.
+//
+// On a board whose console is the USB port (bluepill-usb, "consolePort": "usb": the build has stm32f103_usb_console.h),
+// USART1 is no console: Console.Write, the failures' messages and Console.Read are stm32f103_usb.c's, and ConsolePort is
+// the USB port's (the end of this file). USART1 is then Uart's port 0 alone, the program's.
 
 #include "stm32f103_chip.h"
 
@@ -122,6 +126,7 @@ static void send(const char *text, chipsharp_count count)
     }
 }
 
+#if !defined(STM32F103_USB_CONSOLE)
 void chipsharp_console_write(const char *text, chipsharp_count count)
 {
     send(text, count);
@@ -138,6 +143,7 @@ void chipsharp_failure_write(const char *text, chipsharp_count count)
     send(text, count);
 #endif
 }
+#endif
 
 // ---- Receiving -----------------------------------------------------------------------------------------------------
 
@@ -298,6 +304,8 @@ void ChipSharp_Runtime_UartUnwatch(chipsharp_i32 port)
 
 // ---- Console.Read ----------------------------------------------------------------------------------------------------
 
+#if !defined(STM32F103_USB_CONSOLE)
+
 // A byte read too far (not part of the char before it), which the next char starts with: 0x100 | the byte; 0 for none.
 static unsigned short console_next;
 
@@ -402,6 +410,7 @@ chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void)
 
     return (chipsharp_i32)value;
 }
+#endif
 
 // ---- The console's port as raw bytes (ChipSharp.Hardware.ConsolePort) -----------------------------------------------
 //
@@ -419,8 +428,54 @@ chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void)
 //   ChipSharp_Runtime_ConsolePortAvailable  how many bytes wait there
 //   ChipSharp_Runtime_ConsolePortFlush      waits until SR's TC is set: the last byte's stop bit sent
 //   ChipSharp_Runtime_ConsolePortConnected  1: a UART cannot tell whether a PC is at the other end
+//
+// On the USB port (bluepill-usb, "consolePort": "usb": the build has stm32f103_usb_console.h) it is the CDC serial
+// port's buffers (chipsharp_usb_cdc.c's chipsharp_usb_port_..., as rp2350_uart.c has them): a write waits for room while
+// the PC has the port open (DTR or RTS on) and drops its bytes while it is closed; a read takes what has come; the PC's
+// packets wait (NAK) while the receive buffer is full, so none is lost; Flush waits until the PC has taken the last
+// packet (and the empty one after a full one); Connected is the port open. USART1 stays Uart's port 0, apart from it.
 
 #if __has_include("chipsharp_console_port.h")
+#if defined(STM32F103_USB_CONSOLE)
+// chipsharp_usb_cdc.c's
+void chipsharp_usb_port_write(const unsigned char *bytes, unsigned int count);
+unsigned int chipsharp_usb_port_read(unsigned char *to, unsigned int count);
+unsigned int chipsharp_usb_port_available(void);
+void chipsharp_usb_port_flush(void);
+int chipsharp_usb_open(void);
+
+void ChipSharp_Runtime_ConsolePortOpen(void)
+{
+}
+
+void ChipSharp_Runtime_ConsolePortWrite(const chipsharp_u8 *data, chipsharp_i32 count)
+{
+    if (count > 0)
+    {
+        chipsharp_usb_port_write(data, (unsigned int)count);
+    }
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsolePortRead(chipsharp_u8 *data, chipsharp_i32 count)
+{
+    return count > 0 ? (chipsharp_i32)chipsharp_usb_port_read(data, (unsigned int)count) : 0;
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsolePortAvailable(void)
+{
+    return (chipsharp_i32)chipsharp_usb_port_available();
+}
+
+void ChipSharp_Runtime_ConsolePortFlush(void)
+{
+    chipsharp_usb_port_flush();
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsolePortConnected(void)
+{
+    return chipsharp_usb_open();
+}
+#else
 static unsigned char console_port_opened;
 
 static void console_port_ready(void)
@@ -482,4 +537,5 @@ chipsharp_i32 ChipSharp_Runtime_ConsolePortConnected(void)
 {
     return 1;
 }
+#endif
 #endif

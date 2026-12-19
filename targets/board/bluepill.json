@@ -3,10 +3,10 @@
   // e.g. "STM32F103C8T6 Blue Pill Type-C"): an 8 MHz crystal (HSE) and a 32.768 kHz one (LSE, on PC14 and PC15), the LED
   // on PC13 (to 3.3 V through a resistor: lit while PC13 is low), the BOOT0 and BOOT1 jumpers (BOOT1 is PB2), a reset
   // button, the USB port on PA11 (D-) and PA12 (D+, pulled up through R10, 10K on many boards where 1.5K is right), and
-  // the 4-pin SWD header (3.3 V, SWDIO PA13, SWCLK PA14, GND) for an ST-LINK. The USB port is no serial port: the board
-  // has no USB-serial chip, and the chip's USB device is not used by ChipSharp yet (USB CDC is a later step). So the
-  // console is USART1 (PA9 TX, PA10 RX) through a USB-UART adapter (a CP2102, CH340G or PL2303 module: its RX to PA9,
-  // its TX to PA10, GND to GND).
+  // the 4-pin SWD header (3.3 V, SWDIO PA13, SWCLK PA14, GND) for an ST-LINK. The USB port is no serial port here: the
+  // board has no USB-serial chip, so this board's console is USART1 (PA9 TX, PA10 RX) through a USB-UART adapter (a
+  // CP2102, CH340G or PL2303 module: its RX to PA9, its TX to PA10, GND to GND). The board "bluepill-usb" puts the
+  // console on the USB port instead, a CDC serial port the program makes with the chip's own USB.
   //   - Clones: GD32F103C8 and CKS32F103C8 parts are sold on Blue Pills as STM32F103C8T6. A CKS32 answers SWD with the core
   //     ID 0x2BA01477 (ST's own: 0x1BA01477); a GD32 must be written as GD32F103C8 by probe-rs ("probeRs.chip" below)
   //   - Not yet tried on a real board: everything here has run in Renode only (docs/targets/bluepill.md)

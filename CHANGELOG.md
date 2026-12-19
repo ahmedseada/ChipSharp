@@ -149,6 +149,17 @@
 
 **Chips and boards**
 
+- `bluepill-usb` (new): the Blue Pill with its console on its own USB port. The program makes the STM32F103's USB a
+  CDC serial port, a "USB Serial Device" that Windows 10 and 11 drive themselves (USB 1209:0001), so `Console.Write`,
+  `Console.Read`, the failures' messages and `ConsolePort` need no USB-UART adapter, and USART1 (PA9, PA10) is the
+  program's serial port 0 alone. A new driver of the chip's USB full-speed device peripheral (RM0008 chapter 23) under
+  the CDC function the Pico and the RP2350-Zero share; it takes 5.1 KB of flash and 641 bytes of RAM. The start-up holds
+  D+ low for 10 ms so the PC sees the board anew after each reset; the 1200-baud touch restarts the program; PA11 and
+  PA12 are refused as pins (`chipsharp check`) and ignored by the runtime. Flashed through the ST-LINK as `bluepill`,
+  with the same `chipsharp setup` tools. Many Blue Pills need R10 (PA12 to 3.3 V) changed to 1.5 kohm for every PC to
+  see them: docs/targets/bluepill.md says how to check. New example `bluepill-usb-serial`. Every other board's images
+  are the same, byte for byte. Not yet tried on a real board; in Renode, a smoke run only (docs/targets/bluepill.md,
+  "The console on the USB port").
 - `ch32v003-core` (new): the small black CH32V003F4P6 core board with a USB-C port, sold without a maker's name on
   AliExpress and elsewhere. The same chip as `ch32v003-evt`, flashed the same way (wlink through a WCH-LinkE, on its
   `SWD`, `V`, `G` header), and every program builds to the same bytes for both. What differs is the board: no crystal,

@@ -36,11 +36,24 @@
 #define STM32_PCLK2_HZ 72000000u
 #define STM32_TIMER_HZ 72000000u
 
+#if __has_include("stm32f103_usb_console.h")
+// the board's console is its USB port ("consolePort": "usb", stm32f103_usb.c): the marker the runtime's files test
+#define STM32F103_USB_CONSOLE 1 // the build's marker of the USB console (Stm32f103Runtime adds it for such a board alone)
+#endif
+
 // The pins a program may use: the package's (stm32f103c8_pins.h) but PA13 and PA14, the debug port's SWDIO and SWCLK,
 // and PD0 and PD1, the crystal's (RM0008 9.3.5; DS5319 Table 5): a number no usable pin has is ignored, as a pin the chip
 // lacks
+#if defined(STM32F103_USB_CONSOLE)
+// ... and PA11 and PA12, the USB port's D- and D+, which the USB peripheral takes as soon as it is on (RM0008 Table 29:
+// "As soon as the USB is enabled, these pins are automatically connected to the USB internal transceiver")
+#define STM32_USABLE_PINS (STM32F103C8_PINS & ~((1ull << STM32F103C8_PIN_PA11) | (1ull << STM32F103C8_PIN_PA12) \
+    | (1ull << STM32F103C8_PIN_PA13) | (1ull << STM32F103C8_PIN_PA14) | (1ull << STM32F103C8_PIN_PD0) \
+    | (1ull << STM32F103C8_PIN_PD1)))
+#else
 #define STM32_USABLE_PINS (STM32F103C8_PINS & ~((1ull << STM32F103C8_PIN_PA13) | (1ull << STM32F103C8_PIN_PA14) \
     | (1ull << STM32F103C8_PIN_PD0) | (1ull << STM32F103C8_PIN_PD1)))
+#endif
 #define STM32_IS_USABLE(pin) ((pin) >= 0 && (pin) <= 49 && ((STM32_USABLE_PINS >> (pin)) & 1u) != 0)
 
 // A pin's port registers: GPIOA at 0x40010800, GPIOB 0x40010C00, GPIOC 0x40011000, GPIOD 0x40011400, 0x400 apart by the

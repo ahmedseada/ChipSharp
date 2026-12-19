@@ -51,6 +51,10 @@
   //   - USART1 on PA9 (TX) and PA10 (RX), its default pins, 8N1 at 72 MHz / BRR (1099 to 4500000 baud; 115200 is BRR
   //     625, exact: RM0008 27.3.4): the console (Console.Write, Console.Read, the failures' messages) and serial port 0,
   //     with a 64-byte receive buffer its interrupt fills.
+  //   - Or the console on the chip's own USB port, PA11 (D-) and PA12 (D+), for a board whose "consolePort" is "usb"
+  //     ("bluepill-usb"): the USB full-speed device peripheral (RM0008 23) as a CDC serial port, clocked by the PLL / 1.5,
+  //     48 MHz (RCC_CFGR's USBPRE 0, which the start-up sets: RM0008 7.3.2), its interrupt USB_LP_CAN_RX0 (IRQ 20, RM0008
+  //     Table 63); USART1 is then the program's serial port 0 alone (stm32f103_usb.c).
   //   - I2C1 as bus 0, the controller, on PB7 (SDA) and PB6 (SCL), its default pins (RM0008 26, DS5319 Table 5): clocked
   //     by PCLK1, 36 MHz: standard mode 36 MHz / (2 * CCR), CCR 12 bits, from 4396 Hz to 100 kHz; fast mode 36 MHz /
   //     (3 * CCR) up to 400 kHz. The pins are open-drain with no pull-up of the chip's: the bus needs its resistors.
@@ -66,6 +70,15 @@
   "name": "stm32f103c8",
   "inherits": "armv7m",
   "runtime": "stm32f103",
+  // Where the console is: "uart0", USART1 (ChipSharp's serial port 0) on PA9 (TX) and PA10 (RX) at 115200 baud, through a
+  // USB-UART adapter; or "usb", the chip's own USB port as a CDC serial port (a "USB Serial Device" on Windows 10 and 11,
+  // no driver to install: stm32f103_usb.c and src/ChipSharp.Runtime.Shared/chipsharp_usb_cdc.c), on PA11 and PA12, as the
+  // board "bluepill-usb" has it; a 1200-baud touch restarts the program there. Not yet tried on a real board
+  "consolePort": "uart0",
+  // the USB device that console is: its ids and names, which a board's file may change. 1209:0001 is pid.codes' Test
+  // PID, "reserved for use in private testing" (pid.codes/1209/0001), the Pro Micro's and the Pico's too: a board given
+  // away needs ids of its own
+  "usb": { "vid": "0x1209", "pid": "0x0001", "manufacturer": "ChipSharp", "product": "ChipSharp STM32F103" },
   // chipsharp setup --with-emulators: its programs run in Renode
   "tools": { "emulate": ["renode"] },
   "cpu": "cortex-m3",
@@ -104,8 +117,8 @@
     // the heap's budget: of the 20 KB of SRAM, 4 KB is the stack (link.stack) and 4 KB is left for static fields
     "heap": "12K",
     "pullDown": true,       // an input pulls up or down (CRL/CRH's input with a pull, ODR's bit choosing which)
-    "console": true,        // Console.Write and Console.WriteLine go to USART1 (PA9, 115200 baud)
-    "consoleInput": true,   // Console.Read and ReadLine read USART1 (PA10, 115200 baud)
+    "console": true,        // Console.Write and Console.WriteLine go to USART1 (PA9, 115200 baud), or the USB port
+    "consoleInput": true,   // Console.Read and ReadLine read USART1 (PA10, 115200 baud), or the USB port
     "uart": 1,              // serial ports for Uart: USART1 (TX PA9, RX PA10)
     "clock": true,          // a clock for DateTime.Now and Stopwatch: SysTick's rounds and counts, 72 a microsecond
     "pulseIn": true,        // Pin.PulseIn: IDR and SysTick's count, polled

@@ -236,14 +236,14 @@ public sealed partial class PicoUsbConsoleTests : IDisposable
     }
 
     /// <summary>The bits of a field of a register of <paramref name="svd"/>.</summary>
-    private static ulong Field(ChipDescription svd, string register, string field) =>
+    internal static ulong Field(ChipDescription svd, string register, string field) =>
         svd.Register(register)!.Fields.Single(f => f.Name == field).Mask;
 
     /// <summary>
     /// The C file's #defines of numbers: "0x50110000u", "(1u &lt;&lt; 24)", "5u", "(USBCTRL + 0x40u)" (a define before it plus an
     /// offset), by name.
     /// </summary>
-    private static Dictionary<string, ulong> Defines(string c)
+    internal static Dictionary<string, ulong> Defines(string c)
     {
         var values = new Dictionary<string, ulong>(StringComparer.Ordinal);
         foreach (Match match in Define().Matches(c.ReplaceLineEndings("\n")))
