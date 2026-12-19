@@ -57,8 +57,15 @@
     "wifi": false,                // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
     "pulseIn": true,              // Pin.PulseIn: PINx and Timer1's count, polled
     // Storage: the data EEPROM ("storage" below; avr_storage.c)
-    "storage": true
+    "storage": true,
+    // Bitstream: any pin, by a loop counted in the clock's cycles with interrupts off that writes the port with ST (the
+    // AVR runtime's avr_bitstream.c and .S; "bitstream" below)
+    "bitstream": true
   },
+  // the bit streams' loop: the clocks it is counted for, lowest and highest, in hertz: from 8 MHz, as atmega328p.json's,
+  // to 16 MHz, the most the chip runs at (DS, Features: speed grade 0-16 MHz at 4.5-5.5 V) and the runtime's clock.
+  // chipsharp check refuses Bitstream at another clock
+  "bitstream": { "clockHz": [8000000, 16000000] },
   // ChipSharp.Hardware.Storage's area: the whole data EEPROM ("memory.eeprom"), a byte at a time, no erase needed
   "storage": { "memory": "eeprom", "erase": 1, "write": 1 },
   "pinFunctions": {
@@ -76,7 +83,9 @@
     // the ADC's single-ended inputs by pin (DS Table 24-4; pins_arduino.h's analog_pin_to_channel_PGM): A0 ADC7, A1 ADC6,
     // A2 ADC5, A3 ADC4, A4 ADC1, A5 ADC0, D4 ADC8, D6 ADC10, D8 ADC11, D9 ADC12, D10 ADC13, D12 ADC9
     "adc": [4, 6, 8, 9, 10, 12, 18, 19, 20, 21, 22, 23],
-    "pwm": [3, 5, 9, 11]
+    "pwm": [3, 5, 9, 11],
+    // a bit stream's loop writes a port's PORTx, so any pin of ports B to F: the plain pins
+    "bitstream": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 30]
   },
   // the pins' names, by number, for chipsharp check's messages ("pin 18 (A0)") and the runtime's
   "pinNames": ["D0", "D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D11", "D12", "D13", "D14", "D15",

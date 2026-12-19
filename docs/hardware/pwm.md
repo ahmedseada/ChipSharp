@@ -72,8 +72,8 @@ What stays as it was:
   circuit (an enable that is active low, a reset line, a relay), so only the program knows it; a `try`/`catch` around
   the work can set them.
 
-`Bitstream` (the RP2040's and RP2350's WS2812 pins) needs nothing: `Write` waits for the stream to end, and between
-streams the state machine holds the line low.
+`Bitstream` (the WS2812 pins of the RP2040, the RP2350, the ESP32s and the AVRs) needs nothing: `Write` waits for the
+stream to end, and between streams the line rests low (the state machine, the RMT or the AVR's loop holds it so).
 
 Only a program that calls `Pwm.Output` or `Dac.Output` has this code (its build has `chipsharp_outputs_off.h`, the sign
 the runtime looks for): every other program is built as before, byte for byte. The conformance suite checks it in the

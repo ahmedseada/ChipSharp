@@ -29,6 +29,8 @@ namespace ChipSharp.Runtime.Atmega32u4;
 /// board's name, analog inputs and PWM pins for the messages, and the USB descriptors.</item>
 /// <item><see cref="InterruptsFileName"/> and <see cref="EventsFileName"/>: the interrupts of the events of
 /// <c>[Interrupt]</c> methods.</item>
+/// <item>The AVR runtime's bit streams (ChipSharp.Hardware.Bitstream: <see cref="AvrRuntime.Bitstream"/>), a loop
+/// counted in the clock's cycles that writes any port with ST, on any pin.</item>
 /// </list>
 /// Native only: no live loader (<c>ILiveLoaderRuntime</c>) and no interpreter's VM settings in the chip's file.
 /// </summary>
@@ -123,8 +125,21 @@ public sealed class Atmega32u4Runtime : IArchRuntime, IStorageRuntime
             Source(AdcFileName),
             Source(PwmFileName),
             Source(FailuresFileName),
+            .. AvrRuntime.Bitstream(target, "ATmega32U4", ClockHz, BitstreamPorts, PinCount).Files,
         ]);
     }
+
+    /// <summary>The clock the runtime runs the chip at: 16 MHz (atmega32u4_runtime.c times everything from it).</summary>
+    public const long ClockHz = 16_000_000;
+
+    /// <summary>
+    /// The ports of the bit streams' loops (Bitstream, the AVR runtime's avr_bitstream.c): each one's PINx data address,
+    /// ports B to F (DS 31, the register summary: PINB 0x23, PINC 0x26, PIND 0x29, PINE 0x2C, PINF 0x2F).
+    /// </summary>
+    public static IReadOnlyList<int> BitstreamPorts { get; } = [0x23, 0x26, 0x29, 0x2c, 0x2f];
+
+    /// <summary>The pin numbers the runtime knows, 0 to 30 (the Leonardo's numbers): atmega32u4_runtime.c's PIN_COUNT.</summary>
+    public const int PinCount = 31;
 
     /// <summary>
     /// The AVR vector table (43 entries on this chip), the entries of the interrupts the events use

@@ -40,7 +40,9 @@
     "pin": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 15, 16, 17, 18, 19, 20, 21, 30],
     "pinEvent": [0, 1, 2, 3, 7, 8, 9, 10, 14, 15, 16, 17],
     "adc": [4, 6, 8, 9, 10, 18, 19, 20, 21],
-    "pwm": [3, 5, 9]
+    "pwm": [3, 5, 9],
+    // the bit streams' pins: the plain pins above (a loop writes any port)
+    "bitstream": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14, 15, 16, 17, 18, 19, 20, 21, 30]
   },
   // the pins' names on the Pro Micro, by number: the chip's, the LEDs by what they are
   "pinNames": ["D0", "D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D11", "D12", "D13", "D14", "D15",

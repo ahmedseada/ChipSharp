@@ -27,6 +27,9 @@ namespace ChipSharp.Runtime.Attiny85;
 /// board's name, clock, console pin and speed, analog inputs and PWM pins, and the timing the clock makes of them.</item>
 /// <item><see cref="InterruptsFileName"/> and <see cref="EventsFileName"/>: the interrupts of the events of
 /// <c>[Interrupt]</c> methods (INT0, PCINT0, Timer0's compare A).</item>
+/// <item>The AVR runtime's bit streams (ChipSharp.Hardware.Bitstream: <see cref="AvrRuntime.Bitstream"/>), a loop
+/// counted in the clock's cycles that writes port B with OUT, on any of PB0-PB4 (the console's pin too, as Pin's
+/// functions: a program that writes to the console as well sends both on it).</item>
 /// </list>
 /// No UART and no console input (the target's "uart" 0, "consoleInput" false: chipsharp check refuses Uart and
 /// Console.Read). Native only: no live loader (<c>ILiveLoaderRuntime</c>) and no interpreter's VM settings in the chip's
@@ -108,8 +111,16 @@ public sealed class Attiny85Runtime : IArchRuntime, IStorageRuntime
             Source(AdcFileName),
             Source(PwmFileName),
             Source(FailuresFileName),
+            .. AvrRuntime.Bitstream(target, "ATtiny85", BoardTiming.Of(target).ClockHz, BitstreamPorts, PinCount,
+                pinMask: "chipsharp_pin_mask").Files,
         ]);
     }
+
+    /// <summary>
+    /// The port of the bit streams' loops (Bitstream, the AVR runtime's avr_bitstream.c): port B, its PINB data address
+    /// 0x36 (DS 22, the register summary).
+    /// </summary>
+    public static IReadOnlyList<int> BitstreamPorts { get; } = [0x36];
 
     /// <summary>
     /// The AVR vector table (15 entries on this chip), the entries of the interrupts the events use

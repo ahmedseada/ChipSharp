@@ -41,6 +41,7 @@ flash 3.3 KB of 28 KB (11.9%), RAM 30 bytes of 2.5 KB (stack 512 bytes reserved)
 | Analog inputs | 9: A0–A3 (ADC7–ADC4) and D4, D6, D8, D9, D10 (ADC8, ADC10–ADC13), 10 bits against 5 V; no temperature sensor |
 | PWM | 3: D3 (Timer0), D5 (Timer3), 30 to 62500 Hz; D9 (Timer1's compare A), 1 to 10000 Hz |
 | Storage | The 1 KB data EEPROM, a byte at a time (3.4 ms each), no erase needed ([Storage](../hardware/storage.md)) |
+| Bit streams | `Bitstream` and `Ws2812Pin` (WS2812 LEDs) on any of the pins above, a loop counted in the clock's cycles that writes any port with ST, interrupts off (some 30 us an LED; USB's interrupts wait too): a 0 high 313 ns and a 1 high 625 ns of 1250 (`V5`), 375 and 813 (`Classic`) ([Bit streams](../hardware/bitstream.md#the-avrs-atmega328p-atmega32u4-attiny85)); `uno-ws2812-ring`'s program on D6 is 7.9 KB here |
 | The board's LED | none on D13: the RX LED on PB0 (17) and the TX LED on PD5 (30), lit when low |
 | Wokwi's part | none |
 

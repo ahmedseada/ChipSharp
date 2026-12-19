@@ -284,6 +284,10 @@
         "LiveExampleTests"] },
     { "paths": ["examples/pico-usb-serial/**"], "tests": ["PicoUsbConsoleTests", "PicoUsbSimulatorTests", "Rp2350ExampleTests",
         "BytecodeEmitterTests", "LiveExampleTests"] },
+    // the WS2812 ring on the Uno's loop counted in cycles: its run and circuit, and the lists of the Uno's examples it is
+    // left out of (the native code's alone, so not the interpreter's)
+    { "paths": ["examples/uno-ws2812-ring/**"], "tests": ["UnoExampleTests", "NanoExampleTests", "AvrBitstreamTests",
+        "BytecodeEmitterTests", "LiveExampleTests"] },
     { "paths": ["examples/uno-*/**"], "tests": ["UnoExampleTests", "NanoExampleTests"] },
     { "paths": ["examples/nano-*/**"], "tests": ["NanoExampleTests"] },
     { "paths": ["examples/promicro-*/**"], "tests": ["ProMicroExampleTests"] },

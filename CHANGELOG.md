@@ -29,6 +29,22 @@
 
 **ChipSharp.Hardware**
 
+- `Bitstream` on the AVRs (the ATmega328P, the ATmega32U4 and the ATtiny85: `uno`, `nano`, `nano-old-bootloader`,
+  `atmega328p-bare`, `atmega328p-bare-16mhz`, `promicro`, `attiny85`, `digispark`), so `Ws2812Pin` drives WS2812 and
+  SK6812 LEDs there, on any pin and any number of pins: the runtime sends the bits with a loop counted in the clock's
+  cycles, interrupts off (some 30 µs an LED), every instruction's cycles from the AVR Instruction Set Manual. Two shapes
+  of bit for each clock, the whole cycles nearest `Ws2812Timing.V5`'s and `Classic`'s times, every time inside the
+  datasheets' tables: at 16 MHz a 0 high 313 ns and a 1 high 625 ns of 1250 (375 and 813 for `Classic`), at 8 MHz 250
+  and 625 (375 and 750), at the Digispark's 16.5 MHz 303 and 606 of 1212 (424 and 788 of 1273). `Open` takes the shape
+  nearest the times asked for, each within 150 ns, and refuses others. The loop writes the port with ST, one loop for
+  every port, where that makes the same times as OUT (16 MHz), else with OUT, a loop for each port (8 MHz); a bit at a
+  time where the clock leaves room (some 60 bytes), a byte's 8 bits written out at 8 MHz. The chips' files give the
+  clocks the loops are made for (`"bitstream": { "clockHz": [8000000, 20000000] }`, the ATmega32U4's to 16 MHz), and
+  `chipsharp check` refuses `Bitstream` on a board whose clock is outside, saying why, and a constant pin outside the
+  board's `"pinFunctions"."bitstream"` (the Nano's A6 and A7). The bytes must be in RAM. New example
+  `uno-ws2812-ring`: a ring of 16 LEDs on the Uno's D6 (5.6 KB). Every program that does not use it is built as before,
+  byte for byte (every uno, nano, promicro, attiny85 and digispark example, and an empty program, compared with main's
+  build). Not yet tried on a real board (docs/hardware/bitstream.md, "The AVRs").
 - `ConsolePort` (new): the console's own port as raw bytes, every value both ways as it is (`Open`, `Write`,
   `WriteByte`, `Read`, `ReadByte`, `Available`, `Flush`, `Connected`), on every target with a console: the UART behind
   the board's USB bridge, the ESP32-S3's, C3's, C5's and C6's USB Serial/JTAG port, ChipSharp's USB CDC port on

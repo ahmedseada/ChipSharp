@@ -100,7 +100,8 @@ public sealed class Attiny85BoardTests : IDisposable
             [.. new AvrRuntime().Startup(board).Files.Select(f => f.FileName), Attiny85Runtime.BoardHeaderFileName,
                 Attiny85Runtime.SourceFileName, Attiny85Runtime.ConsoleFileName, Attiny85Runtime.FloatTextFileName,
                 Attiny85Runtime.UsiFileName, Attiny85Runtime.AdcFileName, Attiny85Runtime.PwmFileName,
-                Attiny85Runtime.FailuresFileName],
+                Attiny85Runtime.FailuresFileName, AvrRuntime.BitstreamChipFileName, AvrRuntime.BitstreamFileName,
+                AvrRuntime.BitstreamLoopsFileName],
             runtime.Startup(board).Files.Select(f => f.FileName));
         Assert.Equal([AvrRuntime.VectorsFileName, Attiny85Runtime.InterruptsFileName, Attiny85Runtime.EventsFileName],
             runtime.InterruptEntry(board).Files.Select(f => f.FileName));

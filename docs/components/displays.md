@@ -212,9 +212,10 @@ ESP32-C5-DevKitC-1, the ESP32-C6 SuperMini and the RP2350-Zero), or of SK6812 an
   (`Ws2812.BytesPerLed`), 16 an RGBW one (`Ws2812.BytesPerRgbwLed`). On the chips whose SPI clock can draw the bits
   (below).
 - `Ws2812Pin` drives them on any pin the chip times itself, a bit stream (`ChipSharp.Hardware.Bitstream`: the
-  RP2040's and the RP2350's PIO, the RMT of the ESP32, S3, C3, C5 and C6), with the same members over a buffer of the colours themselves: 3 bytes an LED, 4
+  RP2040's and the RP2350's PIO, the RMT of the ESP32, S3, C3, C5 and C6, and on the ATmega328P, the ATmega32U4 and the
+  ATtiny85 a loop counted in the clock's cycles), with the same members over a buffer of the colours themselves: 3 bytes an LED, 4
   an RGBW one ([On a pin the chip times](#on-a-pin-the-chip-times-ws2812pin)). It is the one way to the RP2350-Zero's
-  own LED, on GPIO 16, which no SPI bus's TX reaches.
+  own LED, on GPIO 16, which no SPI bus's TX reaches, and the one way within the datasheets' times on the Uno.
 
 ```csharp
 Spi.Open(0, sck: 18, tx: 19, rx: -1, frequency: Ws2812.Frequency, mode: Ws2812.Mode); // DIN on GPIO 19
@@ -281,9 +282,9 @@ What else matters, chip by chip:
   the previous one has come back (it waits for RXNE), so every byte's last low is longer than that. Not by the
   datasheet.
 - **The others** can't make a bus clock in the window. They need a pin output that the chip times itself: the
-  RP2040's and the RP2350's PIO have one, and so does the ESP32 family's RMT: `Ws2812Pin` below. A loop counted in
-  cycles on an AVR would be another, not written yet. The **RP2350-Zero**'s LED is on GP16, which is SPI0's RX pin, not a TX, so no
-  SPI bus reaches it: `Ws2812Pin` does.
+  RP2040's and the RP2350's PIO have one, and so does the ESP32 family's RMT; on the AVRs (the Uno, the Nano, the Pro
+  Micro, the ATtiny85 and the Digispark) a loop counted in the clock's cycles makes the bits: `Ws2812Pin` below. The
+  **RP2350-Zero**'s LED is on GP16, which is SPI0's RX pin, not a TX, so no SPI bus reaches it: `Ws2812Pin` does.
 
 The boards' own LEDs: GPIO 38 on the ESP32-S3-DevKitC-1 v1.1 (GPIO 48 on v1.0), GPIO 27 on the ESP32-C5-DevKitC-1,
 GPIO 8 on the ESP32-C6 SuperMini: give that pin as `tx`, and any free pin as `sck`. A strip powered at 5 V wants a
@@ -325,11 +326,17 @@ nanoseconds:
 | `Classic` | 400 / 850, 800 / 450: the earlier WS2812B's own | 400 / 840, 800 / 440 | 400 / 840, 800 / 440 | WS2812B before V5 |
 
 Each chip makes every edge on a cycle of its clock, 40 ns or more inside each table
-([Bit streams](../hardware/bitstream.md) says how). Only a chip with a bit stream has `Ws2812Pin` (`"bitstream":
-true`: the Pico, the Pico W, the RP2350-Zero); `chipsharp check` refuses it on every other, where `Ws2812` over SPI
-goes on working as before (a program that uses one has nothing of the other). Up to 8 chains at once, a state
-machine each. Flash: the Pico's `pico-ws2812` (8 LEDs) is 6.2 KB and 208 bytes of RAM, the RP2350-Zero's
-`rp2350zero-rgb-led` 6.1 KB and 236 bytes; `Bitstream` with its failure messages is most of it.
+([Bit streams](../hardware/bitstream.md) says how). The AVRs make each to a cycle of theirs, inside each table too:
+`V5` 313 / 938, 625 / 625 and `Classic` 375 / 875, 813 / 438 at 16 MHz (the Uno, the Nano, the Pro Micro), 250 /
+1000, 625 / 625 and 375 / 875, 750 / 500 at 8 MHz (`atmega328p-bare`, `attiny85`), 303 / 909, 606 / 606 and 424 /
+848, 788 / 485 at the Digispark's 16.5 MHz, with interrupts off while the bits go
+([The AVRs](../hardware/bitstream.md#the-avrs-atmega328p-atmega32u4-attiny85)). Only a chip with a bit stream has
+`Ws2812Pin` (`"bitstream": true`: the boards of the RP2040, the RP2350, the ESP32s, the ATmega328P, the ATmega32U4
+and the ATtiny85); `chipsharp check` refuses it on every other, where `Ws2812` over SPI goes on working as before (a
+program that uses one has nothing of the other). Up to 8 chains at once on the RP chips, a state machine each; any
+number on the AVRs. Flash: the Pico's `pico-ws2812` (8 LEDs) is 6.2 KB and 208 bytes of RAM, the RP2350-Zero's
+`rp2350zero-rgb-led` 6.1 KB and 236 bytes, the Uno's `uno-ws2812-ring` (16 LEDs on D6) 5.6 KB and 78 bytes;
+`Bitstream` with its failure messages is most of it.
 
 Why a second struct rather than a second constructor of `Ws2812`: ChipSharp compiles what a program's calls reach, and
 one `Show` for both ways would reach both `Spi.Write` and `Bitstream.Write` in every program, so every chip without a

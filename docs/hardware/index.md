@@ -34,8 +34,8 @@ GPIO 6 cannot be UART1's TX on the target 'pico': 1 place in the top-level state
 
 A target without the capability (`"uart"`, `"adc"`, `"pwm"`, `"consoleInput"`, `"i2c"`, `"spi"`; the PC has none of
 them) refuses the class altogether: `ChipSharp.Hardware.Adc needs analog inputs (an ADC), and the target 'host' has
-none`. So does one without `"bitstream"`, which only the RP2040 and the RP2350 have: `ChipSharp.Hardware.Bitstream
-needs a pin the chip times itself, and the target 'uno' has none`; one without `"dac"`, which only the ESP32 and the
+none`. So does one without `"bitstream"`, which the RP2040, the RP2350, the ESP32s and the AVRs have:
+`ChipSharp.Hardware.Bitstream needs a pin the chip times itself, and the target 'bluepill' has none`; one without `"dac"`, which only the ESP32 and the
 STM32H743 have: `ChipSharp.Hardware.Dac needs analog outputs (a DAC), and the target 'pico' has none`; one without
 `"pulseCounter"`: `ChipSharp.Hardware.PulseCounter needs a counter of a pin's edges in hardware, and the target 'uno'
 has none`; one without a console (the PFS154) refuses `ConsolePort`; one without `"storage"` (the PFS154, the PC)

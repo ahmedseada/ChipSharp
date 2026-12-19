@@ -151,15 +151,15 @@ public sealed partial class HardwareContractTests : IDisposable
                 "PWM outputs", "Bit streams", "Pulse counters", "Storage", "Failure output and the stops",
             ],
             Sections(Targets.Load("pico")));
-        // the Uno: the Pico's but the bit streams and the pulse counters, which the RP2040's and the RP2350's PIO make, and
-        // the serial ports' control, which its runtime does not have yet
+        // the Uno: the Pico's but the pulse counters, which the RP2040's and the RP2350's PIO make, and the serial ports'
+        // control, which its runtime does not have yet (its bit streams are a loop counted in cycles)
         Assert.Equal(Sections(Targets.Load("pico"))
-                .Where(section => section is not ("Bit streams" or "Pulse counters" or "Serial port control")),
+                .Where(section => section is not ("Pulse counters" or "Serial port control")),
             Sections(Targets.Load("uno")));
 
         // the SDCC chips, as their files say today: the PFS154 its events, its clock, its console that only sends (no
-        // input: "consoleInput": false) and PWM (and no pulse timing: "pulseIn": false), the STM8S103 all the Pico's and the
-        // Uno's sections; neither has a 64-bit double
+        // input: "consoleInput": false) and PWM (and no pulse timing: "pulseIn": false), the STM8S103 all the Uno's sections
+        // but the bit streams; neither has a 64-bit double
         Assert.Equal(
             [
                 "Start-up and the program", "Pins", "Open drain", "Delays", "Registers", "Interrupts off", "The timer event",
@@ -170,7 +170,7 @@ public sealed partial class HardwareContractTests : IDisposable
         Assert.DoesNotContain(HardwareContract.For(Targets.Load("pfs154-bare")), f => f.NeedsDouble64);
         Assert.All(every, section => Assert.Contains(section, Sections(Targets.Load("pfs154-bare"))));
         var stm8 = HardwareContract.For(Targets.Load("stm8s103-board"));
-        Assert.Equal(Sections(Targets.Load("uno")), stm8.Select(f => f.Section).Distinct());
+        Assert.Equal(Sections(Targets.Load("uno")).Where(section => section != "Bit streams"), stm8.Select(f => f.Section).Distinct());
         Assert.DoesNotContain(stm8, f => f.NeedsDouble64);
         Assert.Contains(HardwareContract.For(Targets.Load("uno")), f => f.NeedsDouble64);
         Assert.DoesNotContain(HardwareContract.For(Targets.Load("pico")), f => f.Kind == HardwareFunctionKind.Program);
@@ -186,7 +186,7 @@ public sealed partial class HardwareContractTests : IDisposable
         Assert.All(wifi, f => Assert.False(f.Interpreter));
         Assert.Equal([false, true, true, false], wifi.Select(f => f.Reentrant));
 
-        // the bit streams: the RP2040's and the RP2350's, the ESP32's, the ESP32-S3's, C3's, C5's and C6's
+        // the bit streams: the RP2040's and the RP2350's, the ESP32's, the ESP32-S3's, C3's, C5's and C6's, the AVRs'
         // ("bitstream": true), the native code's only; Write waits
         var bitstream = HardwareContract.For(Targets.Load("pico")).Where(f => f.Section == "Bit streams").ToList();
         Assert.Equal(["ChipSharp_Runtime_BitstreamOpen", "ChipSharp_Runtime_BitstreamWrite"], bitstream.Select(f => f.Name));
@@ -196,11 +196,13 @@ public sealed partial class HardwareContractTests : IDisposable
         Assert.Equal(bitstream, HardwareContract.For(Targets.Load("esp32c3-supermini")).Where(f => f.Section == "Bit streams"));
         Assert.Equal(bitstream, HardwareContract.For(Targets.Load("esp32c5-devkitc")).Where(f => f.Section == "Bit streams"));
         Assert.Equal(bitstream, HardwareContract.For(Targets.Load("esp32c6-supermini")).Where(f => f.Section == "Bit streams"));
+        Assert.All((string[])["uno", "nano", "promicro", "attiny85", "digispark"], name => Assert.Equal(bitstream,
+            HardwareContract.For(Targets.Load(name)).Where(f => f.Section == "Bit streams")));
         Assert.All(bitstream, f => Assert.Equal(("bitstream", false), (f.Guard, f.Interpreter)));
         Assert.Equal([true, false], bitstream.Select(f => f.Reentrant));
         Assert.All(chips.Where(name => !name.StartsWith("pico", StringComparison.Ordinal)
                 && name is not ("esp32-devkitc" or "esp32s3-devkitc" or "esp32c3-supermini" or "esp32c5-devkitc"
-                    or "esp32c6-supermini")),
+                    or "esp32c6-supermini" or "uno" or "nano")),
             name => Assert.DoesNotContain("Bit streams", Sections(Targets.Load(name))));
 
         // the analog outputs: the ESP32's and the STM32H743's ("dac": 2), after PWM; the native code's only, and a handler

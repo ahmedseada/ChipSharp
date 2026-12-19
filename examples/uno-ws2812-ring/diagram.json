@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "author": "ChipSharp",
+  "editor": "wokwi",
+  "parts": [
+    {"type": "wokwi-arduino-uno", "id": "uno", "top": 0, "left": 0, "attrs": {}},
+    {"type": "wokwi-led-ring", "id": "ring", "top": 120, "left": 300, "attrs": {"pixels": "16"}}
+  ],
+  "connections": [
+    ["uno:6", "ring:DIN", "green", ["v-19", "h261.5", "v310", "h-84.39", "*"]],
+    ["uno:5V", "ring:VCC", "red", ["v98.5", "h206.01", "*"]],
+    ["uno:GND.2", "ring:GND", "black", ["v88.5", "h186.91", "*"]]
+  ],
+  "dependencies": {}
+}

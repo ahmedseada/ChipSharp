@@ -419,9 +419,9 @@ void ChipSharp_Runtime_DacStop(chipsharp_i32 pin) CHIPSHARP_REENTRANT;
 //
 // A pin the chip times itself, bit by bit, for parts that take their data as pulses on one wire (WS2812, SK6812 and
 // their kin: "NRZ"): each bit a high then a low, period nanoseconds in all, high for zero_high of them for a 0 and
-// one_high for a 1, the most significant bit of each byte first; the line low between bits streams. Only a chip with
-// hardware that times a pin by its own clock has these (the RP2040's and RP2350's PIO); a program that never uses
-// Bitstream links none of it. Write waits, so a handler never calls it.
+// one_high for a 1, the most significant bit of each byte first; the line low between bits streams. Only a chip that
+// times a pin has these (the RP2040's and RP2350's PIO, the ESP32s' RMT, the AVRs' counted loop); a program that never
+// uses Bitstream links none of it. Write waits, so a handler never calls it.
 
 // Bitstream.Open: makes the pin a bit stream output, low, at the times given (0 < zero_high < one_high < period, in
 // nanoseconds, the nearest the chip makes), which Write keeps the line low for reset nanoseconds after the last bit of;

@@ -104,7 +104,8 @@ public sealed partial class UnoExampleTests : IDisposable
     public void There_are_examples_for_the_Uno_each_with_a_Wokwi_circuit()
     {
         Assert.Equal(
-            ["uno-blink", "uno-button", "uno-lcd-clock", "uno-serial", "uno-servo", "uno-timer-blink", "uno-traffic-light"],
+            ["uno-blink", "uno-button", "uno-lcd-clock", "uno-serial", "uno-servo", "uno-timer-blink", "uno-traffic-light",
+                "uno-ws2812-ring"],
             Examples());
         Assert.All(Examples(), example => Assert.True(File.Exists(Path.Combine(Repository.Examples, example, "diagram.json"))));
     }
@@ -147,6 +148,13 @@ public sealed partial class UnoExampleTests : IDisposable
         Assert.True(button.Joined("btn:2.r", "uno:2"));
         Assert.True(button.Joined("btn:1.l", "uno:GND.1"));
         Assert.Equal("0", button.Parts.Single(part => part.Id == "btn").Attributes["bounce"]);
+
+        // the ring: 16 LEDs (the geometry's), its DIN on D6, its VCC on 5V, its GND on GND
+        var ring = Diagram.Read(Path.Combine(Repository.Examples, "uno-ws2812-ring", "diagram.json"));
+        Assert.Equal("16", ring.Parts.Single(part => part.Id == "ring").Attributes["pixels"]);
+        Assert.True(ring.Joined("uno:6", "ring:DIN"));
+        Assert.True(ring.Joined("uno:5V", "ring:VCC"));
+        Assert.True(ring.Joined("uno:GND.2", "ring:GND"));
     }
 
     /// <summary>
@@ -230,6 +238,7 @@ public sealed partial class UnoExampleTests : IDisposable
         ["uno-servo"] = ["9", "A0"],
         ["uno-timer-blink"] = ["13"],
         ["uno-traffic-light"] = ["2", "3", "4", "7", "8", "9", "10", "11", "13", "A0", "A1", "A2", "A4", "A5"],
+        ["uno-ws2812-ring"] = ["6"],
     };
 
     /// <summary>
@@ -287,12 +296,13 @@ public sealed partial class UnoExampleTests : IDisposable
     /// Where the pins of the parts the examples use are, from the part's top left corner, and how big each part is, in
     /// Wokwi's pixels (wokwi-elements: arduino-uno-element.ts, led-element.ts, pushbutton-element.ts,
     /// 7segment-element.ts of one digit with its pins drawn from the top, lcd1602-element.ts with "pins": "i2c",
-    /// ds1307-element.ts, servo-element.ts, potentiometer-element.ts; 3.78 pixels a mm); and the way each pin points: a
-    /// wire leaves it that way.
+    /// ds1307-element.ts, servo-element.ts, potentiometer-element.ts, led-ring-element.ts of 16 pixels; 3.78 pixels a mm);
+    /// and the way each pin points: a wire leaves it that way.
     /// </summary>
     private static readonly Dictionary<string, (double Width, double Height, Dictionary<string, (double X, double Y, string Exit)> Pins)>
         Geometry = new()
         {
+            ["wokwi-led-ring"] = LedRing(16),
             ["wokwi-arduino-uno"] = (274.3, 201.6, UnoPins()),
             ["wokwi-led"] = (40, 50, new() { ["A"] = (25, 42, "down"), ["C"] = (15, 42, "down") }),
             ["wokwi-pushbutton"] = (67.3, 45.4, new()
@@ -318,6 +328,25 @@ public sealed partial class UnoExampleTests : IDisposable
                 ["GND"] = (29, 68.5, "down"), ["SIG"] = (39, 68.5, "down"), ["VCC"] = (49, 68.5, "down"),
             }),
         };
+
+    /// <summary>
+    /// A ring of <paramref name="pixels"/> LEDs (led-ring-element.ts, pixelSpacing 0): its radius (5 mm a pixel round the
+    /// ring, plus the 6 mm board), 2r wide and 2r + 3 mm high, with GND, VCC, DIN and DOUT along the bottom, 2.54 mm apart
+    /// about its middle, pointing down.
+    /// </summary>
+    private static (double Width, double Height, Dictionary<string, (double X, double Y, string Exit)> Pins) LedRing(int pixels)
+    {
+        const double PixelsPerMm = 3.78;
+        var radius = 5.0 * pixels / 2 / Math.PI + 6;
+        var (middle, pitch, bottom) = (radius * PixelsPerMm, 2.54 * PixelsPerMm, (2 * radius + 3) * PixelsPerMm);
+        return (Math.Round(2 * radius * PixelsPerMm, 2), Math.Round(bottom, 2), new()
+        {
+            ["GND"] = (Math.Round(middle - 1.5 * pitch, 2), Math.Round(bottom, 2), "down"),
+            ["VCC"] = (Math.Round(middle - 0.5 * pitch, 2), Math.Round(bottom, 2), "down"),
+            ["DIN"] = (Math.Round(middle + 0.5 * pitch, 2), Math.Round(bottom, 2), "down"),
+            ["DOUT"] = (Math.Round(middle + 1.5 * pitch, 2), Math.Round(bottom, 2), "down"),
+        });
+    }
 
     /// <summary>
     /// A one-digit 7-segment display's pins, as a real one has them: G, F, COM, A and B along the top, pointing up; E,

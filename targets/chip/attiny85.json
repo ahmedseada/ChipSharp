@@ -62,8 +62,16 @@
     "wifi": false,                // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
     "pulseIn": true,              // Pin.PulseIn: PINB and Timer0's count, polled
     // Storage: the data EEPROM ("storage" below; avr_storage.c)
-    "storage": true
+    "storage": true,
+    // Bitstream: any pin, by a loop counted in the clock's cycles with interrupts off that writes PORTB with OUT (the
+    // AVR runtime's avr_bitstream.c and .S; "bitstream" below)
+    "bitstream": true
   },
+  // the bit streams' loop: the clocks it is counted for, lowest and highest, in hertz. A WS2812's bit is 1.25 us, 10
+  // cycles at 8 MHz, the fewest a loop that writes PORTB with OUT (1 cycle, AVR Instruction Set Manual DS40002198C
+  // Table 6-84) has room for; 20 MHz is the most the chip runs at (DS, Features: speed grade 0-20 MHz at 4.5-5.5 V).
+  // chipsharp check refuses Bitstream at another clock (a board at 1 MHz, say)
+  "bitstream": { "clockHz": [8000000, 20000000] },
   // ChipSharp.Hardware.Storage's area: the whole data EEPROM ("memory.eeprom"), a byte at a time, no erase needed
   "storage": { "memory": "eeprom", "erase": 1, "write": 1 },
   "pinFunctions": {
@@ -78,7 +86,9 @@
     "adc": [2, 3, 4],
     // Timer1's compare outputs in PWM mode (DS 12.2.2): OC1A on PB1, OC1B on PB4. Timer0's (OC0A PB0, OC0B PB1) are no
     // PWM outputs here: Timer0 is the clock's
-    "pwm": [1, 4]
+    "pwm": [1, 4],
+    // a bit stream's loop writes PORTB, so any of its pins: the plain pins
+    "bitstream": [0, 1, 2, 3, 4]
   },
   // the pins' names, by number, for chipsharp check's messages ("pin 3 (PB3)") and the runtime's
   "pinNames": ["PB0", "PB1", "PB2", "PB3", "PB4", "PB5"],

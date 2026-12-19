@@ -49,6 +49,7 @@ flash 1.5 KB of 5.9 KB (25.7%), RAM 21 bytes of 512 bytes (stack 256 bytes reser
 | Analog inputs | 3: PB2 (ADC1), PB3 (ADC3), PB4 (ADC2), 10 bits against Vcc (5 V); the temperature sensor against 1.1 V | P2, P3, P4 (P3 reads high through USB's pull-up) |
 | PWM | 2: PB1 (OC1A) and PB4 (OC1B) on Timer1, at one frequency, 2 Hz to 500 kHz | P1 and P4, 4 Hz to 1.03 MHz |
 | Storage | The 512-byte data EEPROM, a byte at a time (3.4 ms each), no erase needed. An ISP chip erase erases it too unless the EESAVE fuse is set ([Storage](../hardware/storage.md)) | The same |
+| Bit streams | `Bitstream` and `Ws2812Pin` (WS2812 LEDs) on PB0–PB4, a loop counted in the clock's cycles that writes PORTB with OUT, interrupts off: at 8 MHz a 0 high 250 ns and a 1 high 625 ns of 1250 (`V5`), 375 and 750 (`Classic`) ([Bit streams](../hardware/bitstream.md#the-avrs-atmega328p-atmega32u4-attiny85)) | the same on P0–P4 at 16.5 MHz: 303 and 606 ns of 1212, 424 and 788 of 1273 |
 | The board's LED | none: the examples put one on PB4 | P1 (PB1) on the Model A, lit when high (P0 on the Model B) |
 | Wokwi's part | `wokwi-attiny85`, not among wokwi-elements: no `diagram.json` | none |
 
@@ -290,6 +291,11 @@ offset's low 12 bits).
   the double's bits (the double multiply would take 3 KB). Timer0's own outputs (OC0A on PB0, OC0B on PB1) are no PWM
   outputs: Timer0 is the clock's, and its period cannot change. So PB0 has no PWM; PB1 and PB4 have Timer1's, at one
   frequency.
+- **Bit streams.** The AVR runtime's loop counted in cycles (`avr_bitstream.c` and `.S`), which writes PORTB with OUT:
+  at 8 MHz a byte's 8 bits written out (10 cycles a bit), at 16.5 MHz a bit at a time (a loop of some 60 bytes each
+  shape). Interrupts wait while the bits go, some 30 us an LED, so a chain longer than Timer0's round (some 68 LEDs at
+  8 MHz, 34 at 16.5 MHz) makes the clock lose a round. A ring of 16 LEDs with `Ws2812Pin` takes 5.7 KB, which fits the
+  Digispark's 6012 bytes with some 180 to spare.
 
 ## What runs on the ATtiny85
 
@@ -344,6 +350,7 @@ or the build before the program runs, unless the row says otherwise.
 | Serial ports, `Console.Read` | none: refused |
 | PWM | PB1 and PB4 only, at Timer1's one frequency; a servo's 50 Hz has steps of 128 us (124 us on the Digispark) |
 | I2C, SPI | one at a time (the USI); I2C needs the bus's pull-ups (the USI's two-wire mode has none); SPI modes 2 and 3 stop the program |
-| The console's pin | the console's once the program writes to it; not checked for `Pin` |
+| The console's pin | the console's once the program writes to it; not checked for `Pin` or `Bitstream` |
+| Bit streams | at 8 MHz up (the chip's `"bitstream.clockHz"`: a board file at a slower clock is refused by `check`), from bytes in RAM; interrupts off while the bits go, the clock losing a round past some 68 LEDs (34 on the Digispark) |
 | Timer0's PWM, the PLL's clock for Timer1, the 2.56 V reference, EEPROM, sleep | not used |
 | **Not yet tried on a real chip** | everything: the boards and chips are on order; it has run in the model of tools/avr-sim only |

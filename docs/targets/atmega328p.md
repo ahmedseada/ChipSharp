@@ -44,6 +44,7 @@ flash 1.2 KB of 32 KB (3.7%), RAM 17 bytes of 2 KB (stack 512 bytes reserved)
 | Analog inputs | 6: A0–A5 (pins 23–28), 10 bits against AVCC (5 V); the temperature sensor | the same |
 | PWM | D3, D5, D6, D11 on Timer0 and Timer2 (15 Hz to 31 kHz, half the Uno's frequencies); D9 on Timer1, any frequency from 1 Hz to 5 kHz, to the microsecond | the Uno's: 30 Hz to 62.5 kHz; D9 1 Hz to 10 kHz, to the half microsecond |
 | Storage | the 1 KB data EEPROM, a byte at a time ([Storage](../hardware/storage.md)); an ISP chip erase erases it too unless the EESAVE fuse is set | the same |
+| Bit streams | `Bitstream` and `Ws2812Pin` (WS2812 LEDs) on D0–D13 and A0–A5, a loop counted in the clock's cycles, interrupts off: 10 cycles a bit leave room for OUT only, so a loop of each timing for each port (B, C, D), the 8 MHz images 0.9 KB larger; a 0 high 250 ns and a 1 high 625 ns of 1250 (`V5`), 375 and 750 (`Classic`), the RC oscillator's error moving them all alike ([Bit streams](../hardware/bitstream.md#the-avrs-atmega328p-atmega32u4-attiny85)) | the Uno's: ST, one loop for every port; 313 and 625 ns, 375 and 813 |
 | The board's LED | none: put one on D13 (PB5, pin 19) through a 1 kOhm resistor, as the Uno's LED "L" | the same |
 | Wokwi's part | none (Wokwi's Uno runs at 16 MHz) | Wokwi's `wokwi-arduino-uno` runs the `.hex` as it runs the Uno's: the same chip and clock |
 

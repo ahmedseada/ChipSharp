@@ -13,6 +13,10 @@
     <EmbeddedResource Include="avr_runtime.c" LogicalName="avr_runtime.c" />
     <!-- the storage area in the data EEPROM (Storage), for a program that uses it -->
     <EmbeddedResource Include="avr_storage.c" LogicalName="avr_storage.c" />
+    <!-- the bit streams (Bitstream): loops counted in the clock's cycles, which the linker keeps for a program that uses
+         them -->
+    <EmbeddedResource Include="avr_bitstream.c" LogicalName="avr_bitstream.c" />
+    <EmbeddedResource Include="avr_bitstream.S" LogicalName="avr_bitstream.S" />
     <EmbeddedResource Include="avr_multiply.S" LogicalName="avr_multiply.S" />
     <EmbeddedResource Include="avr_divide.S" LogicalName="avr_divide.S" />
     <EmbeddedResource Include="avr_memory.S" LogicalName="avr_memory.S" />

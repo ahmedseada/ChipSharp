@@ -45,8 +45,16 @@
     "wifi": false,                 // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
     "pulseIn": true,              // Pin.PulseIn: PINx and Timer1's count, polled
     // Storage: the data EEPROM ("storage" below; avr_storage.c)
-    "storage": true
+    "storage": true,
+    // Bitstream: any pin, by a loop counted in the clock's cycles with interrupts off (the AVR runtime's avr_bitstream.c
+    // and .S): ST to the port at 16 MHz, OUT at 8 MHz ("bitstream" below)
+    "bitstream": true
   },
+  // the bit streams' loop: the clocks it is counted for, lowest and highest, in hertz. A WS2812's bit is 1.25 us, 10
+  // cycles at 8 MHz, the fewest a loop that writes the port with OUT (1 cycle, AVR Instruction Set Manual DS40002198C
+  // Table 6-84) has room for; 20 MHz is the most the chip runs at (DS, Features: speed grade 0-20 MHz at 4.5-5.5 V).
+  // chipsharp check refuses Bitstream at another clock
+  "bitstream": { "clockHz": [8000000, 20000000] },
   // ChipSharp.Hardware.Storage's area: the whole data EEPROM ("memory.eeprom"), a byte at a time, no erase needed
   "storage": { "memory": "eeprom", "erase": 1, "write": 1 },
   "pinFunctions": {
@@ -60,7 +68,9 @@
     "pinEvent": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19],
     // ADC0-ADC5 as A0-A5: the ADC's input is the pin's number less 14 (a board with ADC6 and ADC7 adds 20 and 21)
     "adc": [14, 15, 16, 17, 18, 19],
-    "pwm": [3, 5, 6, 9, 11]
+    "pwm": [3, 5, 6, 9, 11],
+    // a bit stream's loop writes a port's PORTx, so any pin of ports B, C and D: the plain pins
+    "bitstream": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
   },
   // the pins' names on the Uno's headers, by number, for chipsharp check's messages ("pin 18 (A4)") and the runtime's
   // (the analog inputs' "A0 to A5")
