@@ -4,6 +4,15 @@
 
 **The chipsharp command**
 
+- `chipsharp flash --programmer usbasp` (new): a chip with no bootloader (`attiny85`, `atmega328p-bare`,
+  `atmega328p-bare-16mhz`) is written through a USBASP in place of the target's own ISP programmer, the Uno running
+  ArduinoISP. avrdude runs `-c usbasp -B 10` with no port (the USBASP is a USB device; avrdude finds it) and no fuse;
+  `-B 10` keeps the ISP clock at 93.75 kHz, slow enough for a new chip at 1 MHz. On Windows the USBASP needs a libusb
+  driver once (Zadig). A failed flash says whether the USBASP was not found or the chip did not answer, with the wiring
+  of the USBASP's 10-pin header to the chip's pins, which a target now gives as data (`"isp"`); a failed flash through
+  the Uno gives the chip's own pins too (it gave the ATtiny85's for every chip). Boards with a bootloader refuse
+  `--programmer`, and flash as before. Checked with a stand-in avrdude; not yet tried with a real USBASP
+  (docs/targets/attiny85.md, "The USBASP", and "Putting the Digispark bootloader on a bare ATtiny85").
 - `chipsharp flash -t pfs154-bare` works with any Easy PDK-compatible programmer, not only Free-PDK's: without
   `--port` it takes the one serial port with ST's USB ids (0483:5740), as before; when none has them, it asks each USB
   serial port that could be one (an ESP32's own USB, a CP210x, CH340, CH9102 or FTDI bridge, a Raspberry Pi board, a
@@ -108,6 +117,16 @@
   where the erase unit is 4 KB or less. Their logic runs on .NET in the tests (`SettingsCore`, `StorageBlocksCore`).
 
 **Chips and boards**
+
+- `atmega328p-bare` and `atmega328p-bare-16mhz` (new): the Uno's ATmega328P on its own, an ATmega328P-PU on a
+  breadboard with no bootloader, flashed through ISP (an Uno as ISP, or a USBASP). `atmega328p-bare` runs at 8 MHz from
+  the chip's internal oscillator with the fuses as they come: the start-up sets the clock prescaler to 1 (the board's
+  `"clock": { "source": "rc", "divider": 1 }`), undoing a new chip's divide-by-8. `atmega328p-bare-16mhz` runs from a
+  16 MHz crystal once its low fuse is written to 0xFF by hand (ChipSharp never writes fuses; the docs give the avrdude
+  line). Both have the whole 32 KB, the Uno's pin numbers (the Uno's examples build for both as they are) and the
+  console on USART0 (PD0, PD1) through a USB-UART adapter, at 115200 baud (111111 at 8 MHz, 3.5% slow). The ATmega328P
+  runtime now takes the board's clock, 16 or 8 MHz, from its file; the Uno's and the Nano's programs build to the same
+  images as before, byte for byte. Not yet tried on a real chip (docs/targets/atmega328p.md).
 
 - One runtime for the Padauk PDK14 chips: `src/ChipSharp.Runtime.Pfs154` is now `src/ChipSharp.Runtime.Padauk`,
   runtime `"padauk"` (`targets/chip/pfs154.json` says so). What differs from chip to chip is data in the chip's target
