@@ -318,6 +318,10 @@
     { "paths": ["examples/esp32cam-*/**"], "tests": ["Esp32CamTests"] },
     { "paths": ["examples/ch32v003-*/**"], "tests": ["Ch32v003ExampleTests"] },
     { "paths": ["examples/bluepill-*/**"], "tests": ["BluePillExampleTests", "BluePillRenodeTests"] },
+    // the USB console's examples: their boards' USB console tests and Renode runs too
+    { "paths": ["examples/blackpill-usb-serial/**"], "tests": ["BlackPillExampleTests", "BlackPillUsbConsoleTests",
+        "BlackPillUsbRenodeTests"] },
+    { "paths": ["examples/h743-usb-serial/**"], "tests": ["H743ExampleTests", "H743UsbConsoleTests", "H743UsbRenodeTests"] },
     { "paths": ["examples/blackpill-*/**"], "tests": ["BlackPillExampleTests", "BlackPillRenodeTests"] },
     { "paths": ["examples/rp2350zero-usb-serial/**"], "tests": ["Rp2350ExampleTests", "Rp2350UsbConsoleTests", "Rp2350UsbSimulatorTests"] },
     { "paths": ["examples/rp2350zero-*/**"], "tests": ["Rp2350ExampleTests", "Rp2350SimulatorTests"] },
