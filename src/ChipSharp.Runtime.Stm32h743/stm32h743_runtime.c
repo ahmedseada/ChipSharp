@@ -36,6 +36,13 @@
 
 #include "stm32h743_chip.h"
 
+#if defined(STM32H743_USB_CONSOLE)
+// the board's console is its USB port ("consolePort": "usb", stm32h743_usb.c): started with the chip, and answering the
+// PC after the program's end, so that the PC can still open and close the port
+void stm32h743_usb_start(void);
+void stm32h743_usb_before_halt(void);
+#endif
+
 // The furthest ahead the alarm is armed, in microseconds
 #define AHEAD_MAX 50000u
 
@@ -160,6 +167,9 @@ void chipsharp_chip_init(void)
     TIM5_SR = 0;
     TIM5_CR1 = TIM5_CR1_CEN_MASK;
     armv7m_enable_irq(STM32H743VI_IRQ_TIM5);
+#if defined(STM32H743_USB_CONSOLE)
+    stm32h743_usb_start(); // the console on the USB port: the PC sees the device from now on
+#endif
 }
 
 // ---- The heap's other regions ------------------------------------------------------------------------------------
@@ -215,9 +225,13 @@ void chipsharp_isr_irq50(void)
 // ---- The program's end -------------------------------------------------------------------------------------------
 
 // Polling USART1 (interrupts may be masked already): the last byte has gone out once TC is set (1 after reset, too). Its
-// registers only once its clock is on (they read nothing before).
+// registers only once its clock is on (they read nothing before). On the USB port, the console's bytes go out first,
+// then the chip answers the PC for ever (stm32h743_usb_before_halt returns only when the port never started).
 void chipsharp_before_halt(void)
 {
+#if defined(STM32H743_USB_CONSOLE)
+    stm32h743_usb_before_halt();
+#endif
     if (STM32_USART_STARTED())
     {
         while ((USART1_ISR & USART1_ISR_TC_MASK) == 0)

@@ -153,7 +153,7 @@ public sealed partial class Stm32h743LinkTests : IDisposable
         foreach (var file in Directory.GetFiles(root, "*.json", SearchOption.AllDirectories))
         {
             var name = Path.GetFileNameWithoutExtension(file);
-            if (name is "stm32h743vi" or "weact-h743" or "esp32-cam" or "esp32s3-n16r8" or "pico-plus2")
+            if (name is "stm32h743vi" or "weact-h743" or "weact-h743-usb" or "esp32-cam" or "esp32s3-n16r8" or "pico-plus2")
             {
                 continue;
             }

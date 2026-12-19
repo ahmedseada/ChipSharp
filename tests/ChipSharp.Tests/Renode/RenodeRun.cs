@@ -170,6 +170,12 @@ internal static partial class RenodeRun
             await Do($"sysbus LoadELF @{Slashes(options.Elf)}");
             await Do($"cpu VectorTableOffset 0x{machine.VectorTable:x}");
             await Do($"include @{Slashes(script)}");
+            if (machine.UsbController is { } controller)
+            {
+                // the USB host terminal on the chip's core: it enumerates the device once the program connects
+                await Do($"{RenodeMachine.UsbTerminal} Register {controller} 0");
+            }
+
             foreach (var uart in machine.Uarts)
             {
                 var port = FreePort();

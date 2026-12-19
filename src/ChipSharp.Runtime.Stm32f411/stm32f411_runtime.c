@@ -36,6 +36,13 @@
 
 #include "stm32f411_chip.h"
 
+#if defined(STM32F411_USB_CONSOLE)
+// the board's console is its USB port ("consolePort": "usb", stm32f411_usb.c): started with the chip, and answering the
+// PC after the program's end, so that the PC can still open and close the port
+void stm32f411_usb_start(void);
+void stm32f411_usb_before_halt(void);
+#endif
+
 // The furthest ahead the alarm is armed, in microseconds: 50 ms, as the Blue Pill's TIM4, though TIM5 counts 32 bits, so
 // that while a deadline waits the alarm's interrupt reads the clock at least every 50 ms, under SysTick's round of
 // 131 ms: the base counts a round when a read finds the count back in a round's start, and a SysTick interrupt that
@@ -119,6 +126,9 @@ void chipsharp_chip_init(void)
     TIM5_SR = 0;
     TIM5_CR1 = TIM5_CR1_CEN_MASK;
     armv7m_enable_irq(STM32F411CE_IRQ_TIM5);
+#if defined(STM32F411_USB_CONSOLE)
+    stm32f411_usb_start(); // the console on the USB port: the PC sees the device from now on
+#endif
 }
 
 // ---- The alarm ---------------------------------------------------------------------------------------------------
@@ -164,9 +174,13 @@ void chipsharp_isr_irq50(void)
 // ---- The program's end -------------------------------------------------------------------------------------------
 
 // Polling USART1 (interrupts may be masked already): the last byte has gone out once TC is set (1 after reset, too). Its
-// registers only once its clock is on (they read nothing before).
+// registers only once its clock is on (they read nothing before). On the USB port, the console's bytes go out first,
+// then the chip answers the PC for ever (stm32f411_usb_before_halt returns only when the port never started).
 void chipsharp_before_halt(void)
 {
+#if defined(STM32F411_USB_CONSOLE)
+    stm32f411_usb_before_halt();
+#endif
     if (STM32_USART_STARTED())
     {
         while ((USART1_SR & USART1_SR_TC_MASK) == 0)

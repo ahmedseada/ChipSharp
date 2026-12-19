@@ -105,7 +105,9 @@ tried on a real board · 🏠 the PC itself
     - 🧪 `bluepill` Blue Pill ([STM32F103C8](docs/targets/bluepill.md)): Cortex-M3 at 72 MHz, a 12 KB heap
       - 🧪 `bluepill-usb` Blue Pill, its console on its own USB port (R10 must be 1.5 kohm)
     - 🧪 `blackpill-f411` WeAct Black Pill ([STM32F411CE](docs/targets/blackpill.md)): Cortex-M4F at 96 MHz, floats in the FPU
+      - 🧪 `blackpill-f411-usb` the Black Pill with its console on its own USB-C port (a CDC serial port, no adapter)
     - 🧪 `weact-h743` WeAct MiniSTM32H743 ([STM32H743VI](docs/targets/h743.md)): Cortex-M7 at 400 MHz, an LCD on board
+      - 🧪 `weact-h743-usb` the MiniSTM32H743 with its console on its own USB-C port (a CDC serial port, no adapter)
     - 🧪 `nrf52840-supermini` nRF52840 SuperMini ([nRF52840](docs/targets/nrf52840.md)): the nice!nano v2's pinout
       - 🧪 `nrf52840-supermini-usb` the SuperMini with its console on its own USB port (a CDC serial port, no adapter; a 1200-baud touch for uploads)
     - [RP2350](docs/targets/rp2350.md), its Arm cores: Cortex-M33 at 150 MHz, a 480 KB heap

@@ -28,6 +28,10 @@ namespace ChipSharp.Runtime.Stm32f411;
 /// ChipSharp.Hardware's I2c (I2C1 as bus 0 on PB7 and PB6), Spi (SPI1 as bus 0 on PA5, PA7 and PA6), Adc (ADC1's IN0-IN9,
 /// 0 to 4095 against VDDA, and the temperature sensor) and Pwm (TIM1's channels on PA8-PA11, TIM2's on PA0-PA3, TIM3's on
 /// PA6, PA7, PB0 and PB1, TIM4's on PB6-PB9).</item>
+/// <item>For a board whose "consolePort" is "usb" (<see cref="ConsoleOnUsb"/>: the board "blackpill-f411-usb"), and only
+/// then, the console on the chip's own USB port (OTG_FS, PA11 and PA12), a CDC serial port: <see cref="UsbFileName"/>,
+/// <see cref="UsbConsoleHeaderFileName"/>, and the shared USB files (<see cref="UsbCdcConsole"/>: the CDC function and the
+/// DWC2 core's driver, the STM32H743's too); USART1 is then Uart's port 0 alone. Not yet tried on a real board.</item>
 /// </list>
 /// targets/chip/stm32f411ce.json says what the chip is and why the start-up is as it is; docs/targets/blackpill.md has
 /// the board, and docs/targets/bluepill.md the ARMv7-M base's design.
@@ -66,6 +70,15 @@ public sealed class Stm32f411Runtime : IArchRuntime, IStorageRuntime
 
     /// <summary>The C file with the PWM outputs on TIM1-TIM4.</summary>
     public const string PwmFileName = "stm32f411_pwm.c";
+
+    /// <summary>
+    /// The C file with the console on the USB port (OTG_FS's clock, pins, PHY and interrupt, the shared DWC2 driver's start,
+    /// the restart of the 1200-baud touch, the console's functions, the program's end), for a board whose console is there.
+    /// </summary>
+    public const string UsbFileName = "stm32f411_usb.c";
+
+    /// <summary>The header that tells the runtime's other files the console is on the USB port (only in such a build).</summary>
+    public const string UsbConsoleHeaderFileName = "stm32f411_usb_console.h";
 
     /// <summary>The C file with Console.Write and Console.WriteLine, shared with the other runtimes (src/ChipSharp.Runtime.Shared).</summary>
     public const string ConsoleFileName = "chipsharp_console.c";
@@ -115,8 +128,24 @@ public sealed class Stm32f411Runtime : IArchRuntime, IStorageRuntime
             Source(SourceFileName), Source(PinsSourceFileName), Source(UsartFileName), Source(I2cFileName),
             Source(SpiFileName), Source(AdcFileName), Source(PwmFileName), Source(ConsoleFileName),
             .. armv7m.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
+            .. ConsoleOnUsb(target) ? UsbSources(target) : [],
         ]);
     }
+
+    /// <summary>
+    /// True when <paramref name="target"/>'s console is the chip's USB port ("consolePort": "usb"); USART1 (PA9 and PA10,
+    /// 115200 baud) when it does not say.
+    /// </summary>
+    /// <exception cref="ChipSharpException">The setting is neither "uart0" nor "usb".</exception>
+    public static bool ConsoleOnUsb(TargetDescription target) =>
+        UsbCdcConsole.ConsolePort(target, "STM32F411CE", "USART1, PA9 TX and PA10 RX, at 115200 baud") == UsbCdcConsole.OnUsb;
+
+    /// <summary>The USB console's files: the header, the descriptors, the CDC function, the DWC2 driver, this chip's part.</summary>
+    private static GeneratedFile[] UsbSources(TargetDescription target) =>
+    [
+        Source(UsbConsoleHeaderFileName), UsbCdcConsole.DescriptorsFile(target), Source(UsbCdcConsole.CdcFileName),
+        Source(UsbCdcConsole.Dwc2ControllerFileName), Source(UsbFileName),
+    ];
 
     /// <summary>The ARMv7-M vector table for the chip's 86 interrupts (the target's "vectors").</summary>
     public RuntimeSources InterruptEntry(TargetDescription target) => _armv7m.InterruptEntry(target);

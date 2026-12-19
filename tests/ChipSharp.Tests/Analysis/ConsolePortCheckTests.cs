@@ -79,6 +79,8 @@ public sealed class ConsolePortCheckTests
     [InlineData("d1-mini")]
     [InlineData("bluepill")]
     [InlineData("bluepill-usb")]
+    [InlineData("blackpill-f411-usb")]
+    [InlineData("weact-h743-usb")]
     [InlineData("nrf52840-supermini")]
     [InlineData("nrf52840-supermini-usb")]
     [InlineData("host")]

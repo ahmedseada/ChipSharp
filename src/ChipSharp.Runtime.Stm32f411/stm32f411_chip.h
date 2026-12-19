@@ -38,8 +38,14 @@
 
 // The pins a program may use: PA0-PA15 but PA13 and PA14, the debug port's SWDIO and SWCLK; PB0-PB10 and PB12-PB15 (the
 // UFQFPN48 has no PB11); PC13-PC15. Not PH0 and PH1 (112, 113), the crystal's (DS10314 Table 8). A number no usable pin
-// has is ignored, as a pin the chip lacks
+// has is ignored, as a pin the chip lacks. On a board whose console is the USB port (stm32f411_usb.c: the build has
+// stm32f411_usb_console.h), not PA11 and PA12 either, its D- and D+
+#if !__has_include("stm32f411_usb_console.h")
 #define STM32_USABLE_PINS 0x0000e000f7ff9fffull
+#else
+#define STM32F411_USB_CONSOLE 1
+#define STM32_USABLE_PINS 0x0000e000f7ff87ffull
+#endif
 #define STM32_IS_USABLE(pin) ((pin) >= 0 && (pin) < 48 && ((STM32_USABLE_PINS >> (pin)) & 1u) != 0)
 
 // A pin's port registers: GPIOA at 0x40020000, GPIOB 0x40020400, GPIOC 0x40020800 (and GPIOH 0x40021C00), 0x400 apart
