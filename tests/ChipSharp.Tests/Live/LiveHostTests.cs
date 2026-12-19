@@ -276,8 +276,8 @@ public sealed class LiveHostTests : IDisposable
 
         Assert.Equal(1, noBoard.ExitCode);
         Assert.Equal("error: chipsharp run needs the board the interpreter firmware is on, with -t (e.g. -t pico): the boards " +
-            "with the live loader: ch32v003-core, ch32v003-evt, esp32c5-devkitc, esp32c5-mini, nano, nano-old-bootloader, pico, " +
-            "pico-usb, pico-w, stm8s103-board, uno.",
+            "with the live loader: atmega328p-bare, atmega328p-bare-16mhz, ch32v003-core, ch32v003-evt, esp32c5-devkitc, esp32c5-mini, " +
+            "nano, nano-old-bootloader, pico, pico-usb, pico-w, stm8s103-board, uno.",
             noBoard.Error.Trim());
         Assert.StartsWith("error: Target 'pfs154-bare' has no live loader (its runtime, padauk, has none)", noLoader.Error,
             StringComparison.Ordinal);

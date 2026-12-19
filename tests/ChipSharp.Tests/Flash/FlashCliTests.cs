@@ -34,9 +34,10 @@ public sealed class FlashCliTests : IDisposable
         // the boards by name, and the Padauk boards from their files (each Padauk chip's board adds one), in name order
         (string Board, string Flasher)[] named =
         [
-            ("attiny85", "avrdude"), ("blackpill-f411", "probe-rs"), ("bluepill", "probe-rs"), ("ch32v003-core", "wlink"),
-            ("ch32v003-evt", "wlink"), ("d1-mini", "esptool"), ("digispark", "micronucleus"), ("esp32-cam", "esptool"),
-            ("esp32-devkitc", "esptool"), ("esp32c3-supermini", "esptool"), ("esp32c5-devkitc", "esptool"), ("esp32c5-mini", "esptool"),
+            ("atmega328p-bare", "avrdude"), ("atmega328p-bare-16mhz", "avrdude"), ("attiny85", "avrdude"),
+            ("blackpill-f411", "probe-rs"), ("bluepill", "probe-rs"), ("ch32v003-core", "wlink"), ("ch32v003-evt", "wlink"),
+            ("d1-mini", "esptool"), ("digispark", "micronucleus"), ("esp32-cam", "esptool"), ("esp32-devkitc", "esptool"),
+            ("esp32c3-supermini", "esptool"), ("esp32c5-devkitc", "esptool"), ("esp32c5-mini", "esptool"),
             ("esp32c6-supermini", "esptool"), ("esp32s3-devkitc", "esptool"), ("esp32s3-n16r8", "esptool"),
             ("nano", "avrdude"), ("nano-old-bootloader", "avrdude"), ("nrf52840-supermini", "uf2-copy"), ("pico", "uf2-copy"),
             ("pico-plus2", "uf2-copy"), ("pico-usb", "uf2-copy"), ("pico-w", "uf2-copy"), ("promicro", "avrdude"),
@@ -98,6 +99,39 @@ public sealed class FlashCliTests : IDisposable
             Assert.Equal(commandLine, avrdude.CommandLine);
             Assert.Equal([$"COM42: avrdude {commandLine}", $"COM42: written and verified; the {target} runs it"], Lines(printed));
         }
+    }
+
+    [Fact]
+    public async Task Flash_with_programmer_usbasp_runs_avrdude_through_the_USBASP_with_no_port()
+    {
+        var hex = Write("Blink.hex", ":00000001FF\r\n");
+        foreach (var target in new[] { "attiny85", "atmega328p-bare", "atmega328p-bare-16mhz" })
+        {
+            var avrdude = new FakeTool(Path.Combine(_scratch, "avrdude-" + target), "avrdude");
+
+            var (exitCode, printed, error) = await Run(avrdude, "flash", hex, "-t", target, "--programmer", "usbasp");
+
+            Assert.Equal("", error);
+            Assert.Equal(0, exitCode);
+            var part = target == "attiny85" ? "attiny85" : "atmega328p";
+            var commandLine = AvrdudeFlasher.CommandLine(
+                AvrdudeFlasher.UsbaspArguments(new AvrdudeSettings("stk500v1", part, 19200, Isp: true), hex));
+            Assert.Equal($"-c usbasp -p {part} -B 10 -U flash:w:{hex}:i", commandLine);
+            Assert.Equal(commandLine, avrdude.CommandLine);
+            Assert.Equal([$"USBASP: avrdude {commandLine}", $"USBASP: written and verified; the {target} runs it"],
+                Lines(printed));
+        }
+
+        // a board with a bootloader, and a flasher with no ISP programmer to choose, refuse it
+        var unused = new FakeTool(Path.Combine(_scratch, "avrdude-unused"), "avrdude");
+        var uno = await Run(unused, "flash", hex, "-t", "uno", "--programmer", "usbasp");
+        Assert.Equal(1, uno.ExitCode);
+        Assert.StartsWith("error: chipsharp flash -t uno writes the program through the board's bootloader", uno.Error);
+        Assert.Null(unused.CommandLine);
+        var uf2 = Write("Blink.uf2", "");
+        Assert.Equal((1, "error: --programmer chooses the ISP programmer avrdude writes a chip through (-t attiny85 " +
+                "--programmer usbasp); the target 'pico' is flashed with uf2-copy, which has none to choose: leave it out."),
+            await Error("flash", uf2, "-t", "pico", "--programmer", "usbasp"));
     }
 
     [Fact]
@@ -426,6 +460,8 @@ public sealed class FlashCliTests : IDisposable
         Assert.Equal(2, exitCode);
         Assert.Contains("chipsharp flash <assembly.dll | image.hex | image.uf2 | image.bin> -t|--target <board> [--port <port>]", printed);
         Assert.Contains("--port <port>           flash: the board's serial port (avrdude: COM5) or boot drive", printed);
+        Assert.Contains("[--programmer usbasp] [build's options, for a .dll]", printed);
+        Assert.Contains("--programmer usbasp     flash: write a chip with no bootloader (attiny85, atmega328p-bare,", printed);
     }
 
     /// <summary>chipsharp with <paramref name="avrdude"/> as its avrdude (CHIPSHARP_AVRDUDE).</summary>

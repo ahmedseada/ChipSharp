@@ -3,8 +3,8 @@
 **Not yet tried on a real chip or board**: built and checked on the PC and in the simulator only (December 2026).
 
 The ATtiny85 (done in code and in the simulator) is Microchip's ATtiny85 on two targets: the chip on its own
-(`attiny85`, an ATtiny85-20PU in its DIP-8 on a breadboard, 8 MHz from its internal oscillator, flashed through an
-Arduino Uno as ISP) and the
+(`attiny85`, an ATtiny85-20PU in its DIP-8 on a breadboard, 8 MHz from its internal oscillator, flashed through ISP:
+an Arduino Uno as ISP, or a USBASP) and the
 Digispark (`digispark`, the chip soldered on a board with a USB plug and the micronucleus bootloader, 16.5 MHz). One AVR
 core of the small kind (avr25: no MUL, no JMP or CALL), 8 KB of flash (6012 bytes below micronucleus on the Digispark)
 and 512 bytes of RAM, so no heap. It is built through the `llvm` code generator (`--target=avr`, `-mmcu=attiny85`, the
@@ -19,6 +19,7 @@ cd examples\attiny85-blink
 dotnet build -c Release
 chipsharp build bin\Release\net10.0\Attiny85Blink.dll -t attiny85                 # chipsharp-output\attiny85\Attiny85Blink.hex
 chipsharp flash bin\Release\net10.0\Attiny85Blink.dll -t attiny85 --port COM5     # avrdude through the Uno as ISP on COM5
+chipsharp flash bin\Release\net10.0\Attiny85Blink.dll -t attiny85 --programmer usbasp   # or through a USBASP, no port
 
 cd ..\digispark-blink
 dotnet build -c Release
@@ -38,7 +39,7 @@ flash 1.5 KB of 5.9 KB (25.7%), RAM 21 bytes of 512 bytes (stack 256 bytes reser
 | CPU clock | 8 MHz, the internal RC oscillator (CKSEL 0010); the runtime sets the prescaler to 1 (CLKPR), so a new chip's CKDIV8 (1 MHz) does not slow the program | 16.5 MHz: the PLL's 64 MHz / 4 with OSCCAL as micronucleus tuned it to USB (lfuse 0xE1) |
 | Memory for the program | flash 0x0000–0x1FFF (8192 bytes); RAM 0x60–0x25F (512 bytes) | flash 0x0000–0x177B (6012 bytes: Digistump's `upload.maximum_size`); the same RAM |
 | Heap, stack | no heap; 256 bytes of stack reserved at the end of RAM | the same |
-| Flash, the image | Intel HEX from 0; avrdude `stk500v1` at 19200 baud through an Uno running ArduinoISP, the flash erased first | Intel HEX from 0; `micronucleus --run` through the board's USB plug |
+| Flash, the image | Intel HEX from 0; avrdude `stk500v1` at 19200 baud through an Uno running ArduinoISP, or `usbasp` through a USBASP (`--programmer usbasp`), the flash erased first | Intel HEX from 0; `micronucleus --run` through the board's USB plug |
 | USB, the console | no USB, no UART: the console is sent bit by bit on PB3 (pin 2), 115200 baud 8N1, read with a USB-UART adapter | the USB plug is micronucleus's (USB 16d0:0753) and no serial port: the console is sent on P0, 115200 baud 8N1 |
 | Time | Timer0 at 8 MHz / 64: a count every 8 us, a round of 2.048 ms counted by its overflow | Timer0 at 16.5 MHz / 64: a count every 3.88 us (128/33), a round of 992.97 us |
 | Pins a program has | PB0–PB4 (0–4); PB5 is the reset | P0–P4 (PB0–PB4); P3 and P4 are USB's D− and D+ (a pull-up, zeners); P5 is the reset |
@@ -61,6 +62,7 @@ with `--with-emulators` Node.js for both: [Setting up the tools](../tools/setup.
 | Zig 0.17 or later | the AVR code generator, as for the Uno (`CHIPSHARP_ZIG`, `D:\Tools\zig\zig.exe`, the PATH) |
 | avrdude | only to flash the chip on its own: the Arduino IDE's copy, or avrdude on the PATH or in `CHIPSHARP_AVRDUDE` |
 | An Arduino Uno as ISP | only to flash the chip on its own: the Uno runs Arduino's ArduinoISP sketch ([below](#the-uno-as-isp)) |
+| Or a USBASP | only to flash the chip on its own, in place of the Uno: a USBASP on USB, with a libusb driver installed once with [Zadig](https://zadig.akeo.ie) ([below](#the-usbasp)) |
 | micronucleus | only to flash a Digispark: micronucleus's command-line tool ([releases](https://github.com/micronucleus/micronucleus/releases): v2.6's `micronucleus-cli-...-x86_64-MINGW64_NT-...zip` for Windows; it publishes no checksum), or Digistump's Arduino core's copy; ChipSharp finds it on the PATH, in `D:\Tools\micronucleus` or where `CHIPSHARP_MICRONUCLEUS` says |
 | The libusb driver | Windows only, once, for the Digispark's bootloader: Digistump's driver package ([DigistumpArduino releases](https://github.com/digistump/DigistumpArduino/releases), `Digistump.Drivers.zip`), or [Zadig](https://zadig.akeo.ie) (libusb-win32 for "Digispark Bootloader", USB 16d0:0753, within the 6 s it runs after a plug-in) |
 | A USB-UART adapter | only to read the console: a CP2102, CH340G or PL2303 at 5 V logic, its RX on the console's pin, GND to GND |
@@ -94,6 +96,52 @@ with no `-D`: through ISP the flash is erased first. `--port` is needed (ChipSha
 programmer), and nothing writes a fuse. PB3 and PB4 are free of the ISP wires, so the console (PB3) and the examples' LED
 (PB4) can stay wired while the Uno does.
 
+## The USBASP
+
+A USBASP does what the Uno as ISP does, with no sketch and no capacitor: a small USB programmer (Thomas Fischl's
+[USBasp](https://www.fischl.de/usbasp/), and its many clones) with a 10-pin ISP header. It has no COM port: avrdude
+finds it on USB by its id, `16c0:05dc`, so `chipsharp flash` needs no `--port` with it.
+
+**Once, on Windows: the driver.** avrdude reaches the USBASP through libusb, which Windows does not give it by itself.
+Plug the USBASP in, run [Zadig](https://zadig.akeo.ie) (a single program, nothing to install), choose Options > List All
+Devices, pick **USBasp** (USB ID `16C0 05DC`) in the list, choose **libusb-win32** as the driver and press Install
+Driver. Device Manager then shows the USBASP under "libusb-win32 devices". `chipsharp setup -t attiny85 --check` says
+whether a driver for it is installed. (libusb-win32 works with the avrdude `chipsharp setup` installs, 8.3, and with
+the Arduino IDE's older copy; avrdude 8.3 also takes WinUSB and libusbK: avrdude's wiki, "The story on libusb for
+Windows".)
+
+**The wiring.** The 10-pin plug's pin 1 is marked with a small triangle; the odd pins (1, 3, 5, 7, 9) are one row, the
+even ones (2 to 10) the other, 1 and 2 side by side at the triangle's end. Fischl's design puts its own serial lines on
+pins 4 and 6, most clones GND, so take GND from pin 10 (or 8):
+
+| USBASP 10-pin header | ATtiny85 (DIP-8) |
+|---|---|
+| 1, MOSI | pin 5, MOSI (PB0) |
+| 5, RST | pin 1, RESET (PB5) |
+| 7, SCK | pin 7, SCK (PB2) |
+| 9, MISO | pin 6, MISO (PB1) |
+| 10, GND | pin 4, GND |
+| 2, VCC | pin 8, VCC: only when the USBASP powers the chip (its "supply target" jumper on, set to 5 V); leave it off when the breadboard has its own 5 V |
+
+(The pins are Fischl's schematic, `circuit/USBasp.sch` of usbasp.2011-05-28; the chip's, the datasheet's section 1.)
+Pins 3, 4 and 6 stay unconnected (8 is another GND). Then:
+
+```
+chipsharp flash bin\Release\net10.0\Attiny85Blink.dll -t attiny85 --programmer usbasp
+```
+
+which runs, with no port, no speed and no `-D`, and no fuse:
+
+```
+avrdude -c usbasp -p attiny85 -B 10 -U flash:w:Attiny85Blink.hex:i
+```
+
+`-B 10` slows the USBASP's ISP clock to 93.75 kHz: a new chip runs at 1 MHz (its CKDIV8 fuse), and takes an ISP clock
+below a quarter of its own, 250 kHz (two of its cycles high and two low at least), while the USBASP's firmware picks
+375 kHz unless told otherwise. A USBASP with an old firmware cannot change its clock: avrdude then warns `cannot set
+sck period`, and the chip is not reached; put the jumper on its slow-SCK pins (JP3, "Slow SCK", 8 kHz) and flash again.
+When the USBASP is not found, or the chip does not answer, `chipsharp flash` says which, and what to check.
+
 ## The fuses
 
 | Fuse | A new chip | The chip on its own, 8 MHz | A Digispark (micronucleus's `t85_default`) |
@@ -111,29 +159,50 @@ avrdude -c stk500v1 -p attiny85 -P COM5 -b 19200 -U lfuse:w:0xE2:m
 avrdude -c stk500v1 -p attiny85 -P COM5 -b 19200 -U lfuse:r:-:h -U hfuse:r:-:h -U efuse:r:-:h     # reads them
 ```
 
+or, through the USBASP:
+
+```
+avrdude -c usbasp -p attiny85 -B 10 -U lfuse:w:0xE2:m
+avrdude -c usbasp -p attiny85 -B 10 -U lfuse:r:-:h -U hfuse:r:-:h -U efuse:r:-:h     # reads them
+```
+
 **Never write the high fuse with RSTDISBL programmed** (bit 7 clear: 0x5D, 0x5F, 0x7F and the like). PB5 then stops
 being the reset, and with it ISP: "After this fuse has been programmed device can be programmed via high-voltage serial
 mode, only" (DS Table 20-4, note 2). Only a high-voltage programmer brings such a chip back. The same note is DWEN's
 (bit 6 clear: debugWIRE on, which takes the reset pin too). The safe high fuse is the factory's, **0xDF**, or 0xDD for
 micronucleus.
 
-## Burning micronucleus onto a blank chip
+## Putting the Digispark bootloader on a bare ATtiny85 (for an HW-260 socket board)
 
-The AOKIN "pluggable Digispark" is a Digispark with a DIP-8 socket and no chip: a blank ATtiny85 in it needs
-micronucleus, and micronucleus's fuses, first. Through the Uno as ISP (this is documentation only: ChipSharp does not
-do it), with micronucleus's `firmware/releases/t85_default.hex` (its
-[repository](https://github.com/micronucleus/micronucleus/tree/master/firmware/releases)) and its fuses from
-`firmware/configuration/t85_default/Makefile.inc` (`FUSEOPT = -U lfuse:w:0xe1:m -U hfuse:w:0xdd:m -U efuse:w:0xfe:m`):
+The HW-260 board, like AOKIN's "pluggable Digispark", is a Digispark with a DIP-8 socket in place of a soldered chip.
+A bare ATtiny85 in it does nothing over USB until it has micronucleus, the Digispark's bootloader, and micronucleus's
+fuses. That is a one-time job for the USBASP (or the Uno as ISP), with the chip on the breadboard wired as in
+[The USBASP](#the-usbasp). This is documentation only: ChipSharp does not ship micronucleus and never writes a fuse;
+these are commands to run by hand.
 
-```
-avrdude -c stk500v1 -p attiny85 -P COM5 -b 19200 -U flash:w:t85_default.hex:i
-avrdude -c stk500v1 -p attiny85 -P COM5 -b 19200 -U lfuse:w:0xe1:m -U hfuse:w:0xdd:m -U efuse:w:0xfe:m
-```
+1. Download micronucleus's released bootloader for the ATtiny85, `t85_default.hex`, from its official repository:
+   [`firmware/releases/t85_default.hex`](https://github.com/micronucleus/micronucleus/blob/master/firmware/releases/t85_default.hex)
+   (the "Download raw file" button). Its fuses are in the same repository's
+   [`firmware/configuration/t85_default/Makefile.inc`](https://github.com/micronucleus/micronucleus/blob/master/firmware/configuration/t85_default/Makefile.inc):
+   `FUSEOPT = -U lfuse:w:0xe1:m -U hfuse:w:0xdd:m -U efuse:w:0xfe:m` (the PLL's 16 MHz, which micronucleus tunes to
+   USB's 16.5; brown-out at 2.7 V, the reset kept; self-programming on, so that micronucleus can write the flash).
+2. Write the bootloader, then the fuses, in the folder where the `.hex` is:
 
-**Not 0x5D**: the same Makefile's `FUSEOPT_DISABLERESET` writes the high fuse 0x5D (RSTDISBL programmed), which makes P5
-an I/O pin and the chip unreachable by ISP for good. The high fuse here is **0xDD**, the reset kept. Then the chip goes
-in the socket, and the board is a `digispark`: micronucleus runs for some 6 s after it is plugged in (`AUTO_EXIT_MS
-6000`), and `chipsharp flash -t digispark` writes the program.
+   ```
+   avrdude -c usbasp -p attiny85 -B 10 -U flash:w:t85_default.hex:i
+   avrdude -c usbasp -p attiny85 -B 10 -U lfuse:w:0xe1:m -U hfuse:w:0xdd:m -U efuse:w:0xfe:m
+   ```
+
+   (Through the Uno as ISP instead: `-c stk500v1 -P COM5 -b 19200` in place of `-c usbasp -B 10`.) avrdude reads each
+   back and says `verified`.
+3. Move the chip into the HW-260's socket, notch to the notch. The board is now a `digispark` target:
+   micronucleus runs for some 6 s after the board is plugged in (`AUTO_EXIT_MS 6000`), and `chipsharp flash
+   <Name>.dll -t digispark` writes the program through it ([On a Digispark](#build-simulate-and-flash), and the libusb
+   driver for the bootloader, USB `16d0:0753`, under [Setting up](#setting-up-for-the-attiny85)).
+
+**Not 0x5D.** The same Makefile's `FUSEOPT_DISABLERESET` writes the high fuse 0x5D (RSTDISBL programmed), which makes P5
+an I/O pin and the chip unreachable by ISP for good. The high fuse here is **0xDD**, the reset kept, so the USBASP can
+always take the chip back (to write it again as an `attiny85`, or to update micronucleus).
 
 ## Build, simulate and flash
 
@@ -147,8 +216,10 @@ in the socket, and the board is a `digispark`: micronucleus runs for some 6 s af
 - **In Wokwi.** Wokwi simulates the ATtiny85 (`wokwi-attiny85`, Timer0 but not Timer1, so the clock runs and PWM
   does not), but its part's drawing is not among the wokwi-elements whose pin positions the repository's circuits are
   checked against: the examples have no `diagram.json`.
-- **On the chip on its own.** `chipsharp flash <Name>.dll -t attiny85 --port COM5`: avrdude through the Uno as ISP. When
-  the programmer does not reach the chip, the message says to check the wiring and the capacitor.
+- **On the chip on its own.** `chipsharp flash <Name>.dll -t attiny85 --port COM5`: avrdude through the Uno as ISP; or
+  `chipsharp flash <Name>.dll -t attiny85 --programmer usbasp`: through a USBASP, no port. When the programmer does not
+  reach the chip, the message says to check the wiring (the programmer's pins to the chip's), and for the Uno the
+  capacitor.
 - **On a Digispark.** Unplug the board, run `chipsharp flash <Name>.dll -t digispark`, and plug the board in when it
   says (60 s at most: the board's `"micronucleus": { "timeout": 60 }`). It runs `micronucleus --run --timeout 60
   <Name>.hex`, which waits for the bootloader (USB 16d0:0753), writes the program and starts it. A board plugged in

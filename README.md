@@ -115,9 +115,11 @@ tried on a real board · 🏠 the PC itself
       - ✅ `uno` Arduino Uno: all seven of its examples ran on a real Uno
       - 🟡 `nano` [Arduino Nano](docs/targets/nano.md): the Uno's chip, plus A6 and A7; most examples ran on a real Nano
       - 🟡 `nano-old-bootloader` Arduino Nano with the old bootloader, as many clones have
+      - 🧪 `atmega328p-bare` [the chip on its own](docs/targets/atmega328p.md) at 8 MHz (internal oscillator), flashed through a USBASP or an Uno as ISP
+      - 🧪 `atmega328p-bare-16mhz` the chip on its own with a 16 MHz crystal (low fuse written once by hand)
     - 🧪 `promicro` Pro Micro 5 V / 16 MHz ([ATmega32U4](docs/targets/atmega32u4.md)): the console on the chip's own USB
     - [ATtiny85](docs/targets/attiny85.md): 8 KB of flash, 512 bytes of RAM, the console sent bit by bit on a pin
-      - 🧪 `attiny85` the chip on its own at 8 MHz, flashed through an Arduino Uno as ISP
+      - 🧪 `attiny85` the chip on its own at 8 MHz, flashed through an Arduino Uno as ISP or a USBASP
       - 🧪 `digispark` Digispark: 16.5 MHz, a USB plug and the micronucleus bootloader
   - **RISC-V**
     - 🧪 `esp32c5-devkitc` ESP32-C5-DevKitC-1 ([ESP32-C5](docs/targets/esp32c5.md)): up to 240 MHz, a 224 KB heap

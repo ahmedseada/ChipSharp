@@ -6,8 +6,9 @@
 //
 //   ChipSharp_Runtime_SpiOpen       Spi.Open(0, 13, 11, 12, frequency, mode): the controller (master), 8-bit frames,
 //                                   most significant bit first, in the SPI mode asked for (CPOL, CPHA), its clock
-//                                   16 MHz / 2, 4, 8, 16, 32, 64 or 128 (8 MHz to 125 kHz), the fastest at or below the
-//                                   frequency asked for; SCK and TX made outputs (TX only when it is 11, not -1). D10
+//                                   the clock / 2, 4, 8, 16, 32, 64 or 128 (8 MHz to 125 kHz at 16 MHz, 4 MHz to
+//                                   62.5 kHz at 8 MHz), the fastest at or below the frequency asked for; SCK and TX made
+//                                   outputs (TX only when it is 11, not -1). D10
 //                                   (SS) is made an output too, high, unless it is one already: as an input that went
 //                                   low it would make the controller a device (slave). Chip select is the program's
 //                                   own pin, D10 or any other
@@ -54,13 +55,21 @@ typedef unsigned long u32;
 #define SPIF 0x80u
 #define SPI2X 0x01u
 
-#define CLOCK_HZ 16000000u
+// the clock (the board header's), and the bus's clocks from it: the clock / 128 to the clock / 2
+#define CLOCK_HZ (16000000u >> ATMEGA328P_CLOCK_SHIFT)
 #define SCK_PIN 13
 #define TX_PIN 11
 #define RX_PIN 12
 #define NO_PIN (-1)
+#if ATMEGA328P_CLOCK_SHIFT == 0
 #define LOWEST_FREQUENCY 125000
 #define HIGHEST_FREQUENCY 8000000
+#define FREQUENCY_TEXT "it is 16 MHz / 2 to 128, from 125000 to 8000000 Hz"
+#else
+#define LOWEST_FREQUENCY 62500
+#define HIGHEST_FREQUENCY 4000000
+#define FREQUENCY_TEXT "it is 8 MHz / 2 to 128, from 62500 to 4000000 Hz"
+#endif
 
 typedef const __flash char flash_char;
 
@@ -135,7 +144,7 @@ void ChipSharp_Runtime_SpiOpen(i32 bus, i32 sck, i32 tx, i32 rx, i32 hertz, i32 
     if (hertz < LOWEST_FREQUENCY || hertz > HIGHEST_FREQUENCY)
     {
         chipsharp_hardware_failure(FLASH("System.ArgumentException: An SPI clock of {0} Hz is not one the ATmega328P makes: "
-            "it is 16 MHz / 2 to 128, from 125000 to 8000000 Hz. (Parameter 'frequency')"), hertz, 0, 0, 0);
+            FREQUENCY_TEXT ". (Parameter 'frequency')"), hertz, 0, 0, 0);
     }
 
     if (mode < 0 || mode > 3)

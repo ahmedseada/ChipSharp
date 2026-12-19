@@ -172,7 +172,12 @@
     // the ATtiny85 and the Digispark: their own tests, the flashers' (ISP, micronucleus), the list of the boards with a
     // flasher
     { "paths": ["targets/chip/attiny85.json", "targets/board/digispark.json"], "tests": ["attiny85", "digispark", "targets:",
-        "AvrdudeIspTests", "MicronucleusFlasherTests", "Flash_needs_a_board_whose_target_names_a_flasher"] },
+        "AvrdudeIspTests", "AvrdudeUsbaspTests", "MicronucleusFlasherTests", "Flash_needs_a_board_whose_target_names_a_flasher"] },
+    // the ATmega328P on its own (8 MHz from the RC, 16 MHz from a crystal): their own tests, the ISP flashers' (the Uno as
+    // ISP, the USBASP), and the lists of the boards with a flasher and with the live loader
+    { "paths": ["targets/board/atmega328p-bare.json", "targets/board/atmega328p-bare-16mhz.json"], "tests": ["atmega328p-bare",
+        "Atmega328pBareBoardTests", "targets:", "AvrdudeIspTests", "AvrdudeUsbaspTests",
+        "Flash_needs_a_board_whose_target_names_a_flasher", "Run_needs_a_board"] },
     // the Nano's boards: their tests everywhere (the Nano's own, its conformance and backend cases, its flasher's), and
     // the lists of the boards with a flasher and with the live loader
     { "paths": ["targets/board/nano.json", "targets/board/nano-old-bootloader.json"], "tests": ["nano", "targets:",

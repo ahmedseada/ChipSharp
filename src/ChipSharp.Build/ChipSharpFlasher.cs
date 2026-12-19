@@ -97,6 +97,14 @@ public static class ChipSharpFlasher
             throw new ChipSharpException($"Target '{target.Name}' cannot be flashed: {e.Message}", e);
         }
 
+        // an ISP programmer is avrdude's choice (it checks the target is an ISP one); no other flasher has one to change
+        if (!string.IsNullOrWhiteSpace(options.Programmer) && target.Flasher != "avrdude")
+        {
+            throw new ChipSharpException(
+                $"--programmer chooses the ISP programmer avrdude writes a chip through (-t attiny85 --programmer usbasp); " +
+                $"the target '{target.Name}' is flashed with {target.Flasher}, which has none to choose: leave it out.");
+        }
+
         var path = Path.GetFullPath(imagePath);
         var image = string.IsNullOrWhiteSpace(target.Image) ? null : "." + DefaultComponents.ImageExtension(target.Image);
         if (image is not null && !string.Equals(Path.GetExtension(path), image, StringComparison.OrdinalIgnoreCase))

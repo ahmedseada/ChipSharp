@@ -2,7 +2,8 @@
 // what the program does: every change of a pin, named as on the Uno's headers (D0-D13, A0-A5), every line written to
 // USART0 (the Uno's serial port, D0 and D1), the PWM outputs, as measured, and what the I2C and SPI buses do with the
 // simulated devices on them, each with the simulated time it happened at. An Arduino Nano's runs the same: its chip and
-// clock are the Uno's, its pins the same, with two more analog inputs (A6 and A7, below).
+// clock are the Uno's, its pins the same, with two more analog inputs (A6 and A7, below). So do the ATmega328P on its
+// own's (atmega328p-bare-16mhz, and atmega328p-bare with --clock 8000000).
 //
 // One-time setup (needs Node.js 18 or later):
 //
@@ -20,7 +21,14 @@
 //                                            [--adc <A0-A7|temp>=<volts>V|<reading>|<celsius>C[@<...>ms]]...
 //                                            [--i2c 0:<address>=<device>]... [--spi 0=<device>[@<pin>]]...
 //                                            [--profile <file> [--profile-from <address>] [--profile-waits <file>]]
+//                                            [--clock <hertz, default 16000000>]
 //                                            [--chip atmega32u4 [its USB options, at the end]]
+//
+// --clock runs the ATmega328P at another clock than the Uno's 16 MHz: 8000000 for atmega328p-bare, the chip on its own
+// at 8 MHz from its internal oscillator (targets/board/atmega328p-bare.json), whose runtime sets the clock prescaler to
+// 1 at start-up. The same model, timed by the clock given: avr8js's timers, USART, TWI and SPI count its cycles, and
+// the times printed are its. The chip starts at that clock (not a new chip's 1 MHz: the prescaler's write changes
+// nothing here), and with no error of its own, as an RC oscillator has.
 //
 // --profile writes where the cycles went to a file when the run stops (tools/rp2040-sim/profile.mjs says how): the
 // cycles of each instruction address (in bytes) from the first time the program reaches --profile-from's address (in
@@ -148,7 +156,11 @@ import {
 } from '../rp2040-sim/devices/catalog.mjs';
 import { createProfile, parseProfileOption, PROFILE_OPTIONS } from '../rp2040-sim/profile.mjs';
 
-const CLOCK_HZ = 16e6;
+// The clock: the Uno's 16 MHz, or --clock's (1 to 20 MHz, the ATmega328P's; parseArguments checks it).
+const CLOCK_HZ = (() => {
+  const at = process.argv.indexOf('--clock');
+  return at < 0 ? 16e6 : Number(process.argv[at + 1]);
+})();
 
 // The chip: --chip atmega328p (the Uno's and the Nano's, by default) or atmega32u4 (the Pro Micro's).
 const CHIP = (() => {
@@ -335,6 +347,15 @@ function parseArguments(args) {
       const value = args[++i];
       if (value !== 'atmega328p' && value !== 'atmega32u4') {
         usage(`--chip takes atmega328p (the Uno's and the Nano's) or atmega32u4 (the Pro Micro's), not '${value}'.`);
+      }
+    } else if (arg === '--clock') {
+      const value = args[++i];
+      if (U4) {
+        usage('--clock is for the ATmega328P: the Pro Micro\'s ATmega32U4 runs at its 16 MHz.');
+      }
+
+      if (!(Number(value) >= 1e6 && Number(value) <= 20e6)) {
+        usage(`--clock takes the ATmega328P's clock in hertz, 1000000 to 20000000 (8000000 for atmega328p-bare), not '${value}'.`);
       }
     } else if (U4 && (arg === '--usb-send' || arg === '--usb-file' || arg === '--usb-open' || arg === '--usb-port'
       || arg === '--usb-touch' || arg === '--bootloader')) {

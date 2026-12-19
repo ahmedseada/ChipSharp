@@ -5,8 +5,9 @@
 //
 // Freestanding, like atmega328p_runtime.c. The ADC converts one input at a time, in 10 bits, against a reference: AVcc,
 // the board's 5 V, for A0-A7, so that 0 V reads 0 and 5 V 1023; the chip's 1.1 V for the temperature sensor, as the
-// datasheet (24.8) asks. Its clock is 16 MHz / 128, 125 kHz (it wants 50 to 200 kHz for its 10 bits): a conversion
-// takes 13 of its clocks, 104 microseconds (25, 200 us, the first).
+// datasheet (24.8) asks. Its clock is 16 MHz / 128 (8 MHz / 64 on an 8 MHz board: the board header's
+// ATMEGA328P_ADC_PRESCALER), 125 kHz (it wants 50 to 200 kHz for its 10 bits): a conversion takes 13 of its clocks, 104
+// microseconds (25, 200 us, the first).
 //
 //   ChipSharp_Runtime_AdcInput         Adc.Input: a pin of A0-A5 made an analog input: no output, no pull-up, and its
 //                                      digital input off (DIDR0), which would draw current between the levels. A6 and
@@ -52,7 +53,7 @@ typedef long i32;
 #define DIDR0 0x7e
 #define ADEN 0x80u
 #define ADSC 0x40u
-#define ADPS_128 0x07u
+#define ADPS ATMEGA328P_ADC_PRESCALER // ADPS2:0: the clock / 128 at 16 MHz (7), / 64 at 8 MHz (6)
 #define REFERENCE_AVCC 0x40u // REFS0: AVcc, with the capacitor on AREF
 #define REFERENCE_1V1 0xc0u  // REFS1 and REFS0: the internal 1.1 V
 #define REFERENCE_MASK 0xc0u
@@ -110,7 +111,7 @@ static i32 convert(u8 reference, u8 input)
         if ((REG(ADCSRA) & ADEN) == 0)
         {
             REG(PRR) &= (u8)~PRR_ADC;
-            REG(ADCSRA) = ADEN | ADPS_128;
+            REG(ADCSRA) = ADEN | ADPS;
         }
 
         // a conversion this code interrupted (in a handler) ends first: the ADC converts one input at a time

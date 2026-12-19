@@ -58,7 +58,8 @@ public sealed class AvrdudeIspTests : IDisposable
 
         Assert.Equal("chipsharp flash -t attiny85 writes the chip through an ISP programmer (stk500v1 at 19200 baud: an " +
             "Arduino Uno running the ArduinoISP sketch), whose serial port it must be given: add --port with the Uno's " +
-            "port (COM5, or /dev/ttyACM0), as the Arduino IDE shows it under Tools > Port.", error.Message);
+            "port (COM5, or /dev/ttyACM0), as the Arduino IDE shows it under Tools > Port. Through a USBASP instead: add " +
+            "--programmer usbasp, and no port.", error.Message);
         Assert.Null(avrdude.CommandLine);
     }
 
@@ -99,14 +100,55 @@ public sealed class AvrdudeIspTests : IDisposable
         var notReached = await Failure("avrdude: Device signature = 0x000000",
             "avrdude: Yikes!  Invalid device signature.");
         Assert.StartsWith("avrdude could not flash 'Blink.hex' to the board on COM5 (exit code 1). The programmer on COM5 " +
-            "did not reach the chip: check the ISP wiring (the Uno's D10 to the chip's RESET, pin 1; D11 to PB0, pin 5; D12 " +
-            "to PB1, pin 6; D13 to PB2, pin 7; 5 V to pin 8, GND to pin 4)", notReached);
+            "did not reach the chip: check the ISP wiring (the Uno's D10 to the chip's RESET, pin 1; D11 to MOSI, pin 5; D12 " +
+            "to MISO, pin 6; D13 to SCK, pin 7; 5 V to pin 8, GND to pin 4)", notReached);
         Assert.Contains("a 10 uF capacitor joins the Uno's RESET and GND", notReached, StringComparison.Ordinal);
+        Assert.Contains("only with the crystal in place", notReached, StringComparison.Ordinal);
         Assert.Contains("RSTDISBL programmed, such as 0x5D", notReached, StringComparison.Ordinal);
         Assert.Contains("The programmer on COM5 did not reach the chip",
             await Failure("avrdude: stk500_recv(): programmer is not responding"));
         Assert.Contains("The chip on that board is not the target's (attiny85)",
             await Failure("avrdude: Expected signature for ATtiny85 is 1E 93 0B"));
+    }
+
+    /// <summary>
+    /// The ISP lines' pins come from the target's "isp": the DIP-8 ATtiny85's, the DIP-28 ATmega328P's on both of its
+    /// boards, each wiring the Uno's ArduinoISP pins to them; a target without "isp" gets the lines by name.
+    /// </summary>
+    [Fact]
+    public async Task A_failed_ISP_flash_tells_the_wiring_of_each_chips_package()
+    {
+        var tiny = IspPins.Read(Shipped.Load("attiny85"))!;
+        Assert.Equal((1, 5, 6, 7, "8", "4"), (tiny.Reset, tiny.Mosi, tiny.Miso, tiny.Sck, string.Join(",", tiny.Vcc),
+            string.Join(",", tiny.Gnd)));
+        foreach (var board in new[] { "atmega328p-bare", "atmega328p-bare-16mhz" })
+        {
+            var mega = IspPins.Read(Shipped.Load(board))!;
+            Assert.Equal("the Uno's D10 to the chip's RESET, pin 1; D11 to MOSI, pin 17; D12 to MISO, pin 18; D13 to SCK, " +
+                "pin 19; 5 V to pins 7 and 20, GND to pins 8 and 22", mega.Uno);
+            Assert.Equal(new AvrdudeSettings("stk500v1", "atmega328p", 19200, Isp: true), AvrdudeSettings.Read(Shipped.Load(board)));
+        }
+
+        // the bootloaders' boards have none; nor has a target of the owner's that gives no "isp"
+        Assert.Null(IspPins.Read(Shipped.Load("uno")));
+        var targets = new TargetLoader(TargetFiles.WithShipped(Path.Combine(_scratch, "targets"),
+            ("no-pins", """{ "inherits": "attiny85", "isp": null }"""),
+            ("bad-pins", """{ "inherits": "attiny85", "isp": { "reset": "one" } }""")));
+        Assert.Null(IspPins.Read(targets.Load("no-pins")));
+        Assert.StartsWith("Target 'bad-pins': \"isp\" gives the ISP lines' pins on the chip's package",
+            Assert.Throws<ChipSharpException>(() => IspPins.Read(targets.Load("bad-pins"))).Message);
+
+        var avrdude = new FakeTool(Path.Combine(_scratch, "avrdude"), "avrdude", 1, "avrdude: initialization failed, rc=-1");
+        var flasher = new AvrdudeFlasher(name => name == "CHIPSHARP_AVRDUDE" ? avrdude.Path : null, () => []);
+        var hex = Hex();
+        var mega328 = (await Assert.ThrowsAsync<ChipSharpException>(() => flasher.FlashAsync(hex,
+            Shipped.Load("atmega328p-bare"), new FlashOptions("COM5"), null, CancellationToken.None))).Message;
+        Assert.Contains("check the ISP wiring (the Uno's D10 to the chip's RESET, pin 1; D11 to MOSI, pin 17;", mega328,
+            StringComparison.Ordinal);
+        var unknown = (await Assert.ThrowsAsync<ChipSharpException>(() => flasher.FlashAsync(hex, targets.Load("no-pins"),
+            new FlashOptions("COM5"), null, CancellationToken.None))).Message;
+        Assert.Contains("check the ISP wiring (the Uno's D10 to the chip's RESET, D11 to MOSI, D12 to MISO, D13 to SCK, 5 V " +
+            "and GND)", unknown, StringComparison.Ordinal);
     }
 
     /// <summary>An image to flash: its contents do not matter to a stand-in avrdude.</summary>

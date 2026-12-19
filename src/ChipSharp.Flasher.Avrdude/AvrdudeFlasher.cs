@@ -34,6 +34,14 @@ namespace ChipSharp.Flasher.Avrdude;
 /// avrdude -c stk500v1 -p attiny85 -P COM5 -b 19200 -U flash:w:Blink.hex:i
 /// </code>
 /// </para>
+/// <para>
+/// Such a chip may be written through a USBASP instead (<see cref="FlashOptions.Programmer"/> "usbasp", <c>chipsharp
+/// flash --programmer usbasp</c>): a USB device with no serial port, which avrdude finds on USB itself, so no port and no
+/// speed. Its ISP clock is set slow (<see cref="UsbaspBitClock"/>), for a chip that runs at 1 MHz, as a new one does:
+/// <code>
+/// avrdude -c usbasp -p attiny85 -B 10 -U flash:w:Blink.hex:i
+/// </code>
+/// </para>
 /// </summary>
 public sealed class AvrdudeFlasher : IFlasher
 {
@@ -42,6 +50,19 @@ public sealed class AvrdudeFlasher : IFlasher
 
     /// <summary>Its id in setup/tools.json: <c>chipsharp setup</c> installs it as &lt;tools folder&gt;\avrdude-&lt;version&gt;.</summary>
     public const string ToolId = "avrdude";
+
+    /// <summary>The ISP programmer <see cref="FlashOptions.Programmer"/> can name: a USBASP, avrdude's "usbasp".</summary>
+    public const string Usbasp = "usbasp";
+
+    /// <summary>
+    /// The USBASP's ISP clock, avrdude's <c>-B</c> (a period in microseconds, which every avrdude takes): 10, which avrdude
+    /// makes the USBASP's 93.75 kHz (avrdude's usbasp.c, usbaspSCKoptions: the fastest at or below 1 / 10 us). A chip
+    /// takes an ISP clock high and low for more than 2 of its own cycles each (ATmega328/P datasheet,
+    /// Atmel-42735B 31.8, "Serial Downloading"; the ATtiny85's the same), below 250 kHz at 1 MHz, the clock a new chip
+    /// runs at (CKDIV8 programmed). Without <c>-B</c> the USBASP's firmware picks 375 kHz (usbasp.2011-05-28's isp.c:
+    /// USBASP_ISP_SCK_AUTO is USBASP_ISP_SCK_375), too fast for it; ArduinoISP's is 1 MHz / 6 for the same reason.
+    /// </summary>
+    public const string UsbaspBitClock = "10";
 
     private readonly AvrdudeLocator _locator;
     private readonly Func<IReadOnlyList<SerialPortInfo>> _ports;
@@ -90,13 +111,29 @@ public sealed class AvrdudeFlasher : IFlasher
         ArgumentNullException.ThrowIfNull(options);
 
         var settings = AvrdudeSettings.Read(target);
+        var usbasp = ThroughUsbasp(settings, target, options);
         var avrdude = FindAvrdude();
+        var hex = Path.GetFullPath(imagePath);
+        if (usbasp)
+        {
+            var through = UsbaspArguments(settings, hex, avrdude.ConfigFile);
+            progress?.Report(new FlashProgress($"USBASP: avrdude {CommandLine(through)}", 0));
+            var (code, said) = await ProgrammerTool.RunAsync("avrdude", avrdude.Path, through, cancellationToken)
+                .ConfigureAwait(false);
+            if (code != 0)
+            {
+                throw new ChipSharpException(UsbaspFailure(settings, IspPins.Read(target), hex, code, said));
+            }
+
+            progress?.Report(new FlashProgress($"USBASP: written and verified; the {target.Name} runs it", 1));
+            return;
+        }
+
         var port = settings.Touch1200
             ? await _caterina.FindAsync(target, options.Port, progress, cancellationToken).ConfigureAwait(false)
             : !string.IsNullOrWhiteSpace(options.Port) ? options.Port.Trim()
             : settings.Isp ? throw new ChipSharpException(IspPortMissing(settings, target))
             : ArduinoPorts.Choose(_ports());
-        var hex = Path.GetFullPath(imagePath);
         var arguments = Arguments(settings, port, hex, avrdude.ConfigFile);
 
         progress?.Report(new FlashProgress($"{port}: avrdude {CommandLine(arguments)}", 0));
@@ -104,10 +141,43 @@ public sealed class AvrdudeFlasher : IFlasher
             .ConfigureAwait(false);
         if (exitCode != 0)
         {
-            throw new ChipSharpException(Failure(settings, port, hex, exitCode, output));
+            throw new ChipSharpException(Failure(settings, port, hex, exitCode, output, IspPins.Read(target)));
         }
 
         progress?.Report(new FlashProgress($"{port}: written and verified; the {target.Name} runs it", 1));
+    }
+
+    /// <summary>
+    /// Whether <paramref name="options"/> name the USBASP (<see cref="FlashOptions.Programmer"/> "usbasp", any case):
+    /// only for a chip written through ISP, and with no port, which a USBASP has none of. No programmer: false.
+    /// </summary>
+    /// <exception cref="ChipSharpException">Another programmer, a target with a bootloader, or a port with the USBASP.</exception>
+    private static bool ThroughUsbasp(AvrdudeSettings settings, TargetDescription target, FlashOptions options)
+    {
+        if (string.IsNullOrWhiteSpace(options.Programmer))
+        {
+            return false;
+        }
+
+        var programmer = options.Programmer.Trim();
+        if (!string.Equals(programmer, Usbasp, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ChipSharpException($"--programmer {programmer}: chipsharp flash writes a chip through usbasp (a " +
+                $"USBASP on USB), or, without --programmer, through the target's own ISP programmer.");
+        }
+
+        if (!settings.Isp)
+        {
+            throw new ChipSharpException($"chipsharp flash -t {target.Name} writes the program through the board's " +
+                $"bootloader ({settings.Programmer} at {settings.Baud.ToString(CultureInfo.InvariantCulture)} baud, on its " +
+                "USB port), so --programmer has nothing to do: it is for a chip with no bootloader, written through ISP (a " +
+                "target whose \"avrdude\" has \"isp\": true, as attiny85 and atmega328p-bare). Leave it out.");
+        }
+
+        return string.IsNullOrWhiteSpace(options.Port)
+            ? true
+            : throw new ChipSharpException($"--programmer usbasp writes the chip through a USBASP, a USB device with no " +
+                $"serial port, which avrdude finds on USB itself: leave --port ({options.Port.Trim()}) out.");
     }
 
     /// <summary>
@@ -138,12 +208,28 @@ public sealed class AvrdudeFlasher : IFlasher
         return arguments;
     }
 
+    /// <summary>
+    /// avrdude's arguments for a flash through a USBASP (<see cref="Usbasp"/>): the configuration file first when there
+    /// is one to give, the programmer "usbasp", the chip, the ISP clock (<c>-B</c>, <see cref="UsbaspBitClock"/>) and the
+    /// write of the flash; no port and no speed (avrdude finds the USBASP on USB), no <c>-D</c> (through ISP the flash is
+    /// erased first), no fuse.
+    /// </summary>
+    public static IReadOnlyList<string> UsbaspArguments(AvrdudeSettings settings, string hexPath, string? configFile = null)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentException.ThrowIfNullOrWhiteSpace(hexPath);
+
+        List<string> arguments = configFile is null ? [] : ["-C", configFile];
+        arguments.AddRange(["-c", Usbasp, "-p", settings.Part, "-B", UsbaspBitClock, "-U", $"flash:w:{hexPath}:i"]);
+        return arguments;
+    }
+
     /// <summary>What a flash through an ISP programmer says without --port.</summary>
     private static string IspPortMissing(AvrdudeSettings settings, TargetDescription target) =>
         $"chipsharp flash -t {target.Name} writes the chip through an ISP programmer ({settings.Programmer} at " +
         $"{settings.Baud.ToString(CultureInfo.InvariantCulture)} baud: an Arduino Uno running the ArduinoISP sketch), " +
         "whose serial port it must be given: add --port with the Uno's port (COM5, or /dev/ttyACM0), as the Arduino IDE " +
-        "shows it under Tools > Port.";
+        "shows it under Tools > Port. Through a USBASP instead: add --programmer usbasp, and no port.";
 
     /// <summary>The arguments as a command line shows them: those with a space in quotes.</summary>
     public static string CommandLine(IEnumerable<string> arguments) => ProgrammerTool.CommandLine(arguments);
@@ -152,15 +238,16 @@ public sealed class AvrdudeFlasher : IFlasher
     /// What a failed avrdude says: which file, which port and the exit code, what is likely wrong (from what avrdude
     /// printed: the port would not open, the bootloader did not answer, the chip is another), and avrdude's last lines.
     /// </summary>
-    internal static string Failure(AvrdudeSettings settings, string port, string hexPath, int exitCode, string output)
+    internal static string Failure(AvrdudeSettings settings, string port, string hexPath, int exitCode, string output,
+        IspPins? pins = null)
     {
-        var hint = Hint(settings, port, output);
+        var hint = Hint(settings, port, output, pins);
         return string.Create(CultureInfo.InvariantCulture,
             $"avrdude could not flash '{Path.GetFileName(hexPath)}' to the board on {port} (exit code {exitCode}).") +
             (hint is null ? "" : " " + hint) + ProgrammerTool.Said("avrdude", output);
     }
 
-    private static string? Hint(AvrdudeSettings settings, string port, string output)
+    private static string? Hint(AvrdudeSettings settings, string port, string output, IspPins? pins)
     {
         bool Says(params string[] texts) => ProgrammerTool.Says(output, texts);
 
@@ -174,12 +261,11 @@ public sealed class AvrdudeFlasher : IFlasher
                 "Device signature = 0xffffff", "Device signature = ff ff ff", "Invalid device signature",
                 "cannot read signature", "not responding"))
         {
-            return $"The programmer on {port} did not reach the chip: check the ISP wiring (the Uno's D10 to the chip's " +
-                "RESET, pin 1; D11 to PB0, pin 5; D12 to PB1, pin 6; D13 to PB2, pin 7; 5 V to pin 8, GND to pin 4), that " +
-                "the Uno runs the ArduinoISP sketch (its heartbeat LED on D9 breathes), and that a 10 uF capacitor joins " +
-                "the Uno's RESET and GND (minus to GND), so that opening the port does not reset the Uno. A chip whose " +
-                "reset is disabled (high fuse with RSTDISBL programmed, such as 0x5D) answers no ISP programmer again: " +
-                "only a high-voltage programmer brings it back.";
+            return $"The programmer on {port} did not reach the chip: check the ISP wiring " +
+                $"({pins?.Uno ?? "the Uno's D10 to the chip's RESET, D11 to MOSI, D12 to MISO, D13 to SCK, 5 V and GND"}), " +
+                "that the Uno runs the ArduinoISP sketch (its heartbeat LED on D9 breathes), and that a 10 uF capacitor " +
+                "joins the Uno's RESET and GND (minus to GND), so that opening the port does not reset the Uno. " +
+                NotReachedAtAll;
         }
 
         if (Says("expected signature"))
@@ -209,6 +295,56 @@ public sealed class AvrdudeFlasher : IFlasher
         }
 
         return null;
+    }
+
+    /// <summary>What an ISP flash that did not reach the chip says last, whichever the programmer.</summary>
+    private const string NotReachedAtAll =
+        "A chip whose fuses pick a crystal runs, and answers, only with the crystal in place (and its two 22 pF " +
+        "capacitors). A chip whose reset is disabled (high fuse with RSTDISBL programmed, such as 0x5D) answers no ISP " +
+        "programmer again: only a high-voltage programmer brings it back.";
+
+    /// <summary>
+    /// What a failed avrdude through a USBASP says: which file and the exit code, what is likely wrong (no USBASP found:
+    /// unplugged, or no driver on Windows; the chip not reached: the wiring, the power, the clock), and avrdude's last
+    /// lines.
+    /// </summary>
+    internal static string UsbaspFailure(AvrdudeSettings settings, IspPins? pins, string hexPath, int exitCode,
+        string output)
+    {
+        bool Says(params string[] texts) => ProgrammerTool.Says(output, texts);
+
+        string? hint = null;
+        if (Says("find USB device", "USB device with vid="))
+        {
+            hint = "avrdude found no USBASP on USB: check that it is plugged in (Windows' Device Manager shows it as " +
+                "USBasp, USB 16c0:05dc) and, on Windows, that it has a libusb driver, which it needs once: Zadig " +
+                "(https://zadig.akeo.ie) installs it (Options > List All Devices, USBasp, libusb-win32, Install Driver).";
+        }
+        else if (Says("target doesn't answer", "program enable", "rc=-1", "initialization failed",
+                     "Device signature = 0x000000", "Device signature = 00 00 00", "Device signature = 0xffffff",
+                     "Device signature = ff ff ff", "Invalid device signature", "cannot read signature", "not responding"))
+        {
+            hint = "The USBASP did not reach the chip: check the wiring " +
+                $"({pins?.Usbasp ?? "the USBASP's RST, MOSI, MISO, SCK, VCC and GND to the chip's"}), and that the chip has " +
+                "5 V: the USBASP's own on pin 2 with its supply jumper on, or the breadboard's, the grounds joined. " +
+                (Says("cannot set sck period")
+                    ? "This USBASP's firmware cannot slow its ISP clock (avrdude: \"cannot set sck period\"), which a chip " +
+                      "at 1 MHz needs: put the jumper on its slow-SCK pins (JP3, \"Slow SCK\"). "
+                    : "") +
+                NotReachedAtAll;
+        }
+        else if (Says("expected signature"))
+        {
+            hint = $"The chip on the USBASP is not the target's ({settings.Part}): flash it with its own target (-t).";
+        }
+        else if (Says("verification error", "content mismatch"))
+        {
+            hint = "What avrdude read back from the flash differs from the file: try again, with shorter wires to the chip.";
+        }
+
+        return string.Create(CultureInfo.InvariantCulture,
+            $"avrdude could not flash '{Path.GetFileName(hexPath)}' through the USBASP (exit code {exitCode}).") +
+            (hint is null ? "" : " " + hint) + ProgrammerTool.Said("avrdude", output);
     }
 }
 

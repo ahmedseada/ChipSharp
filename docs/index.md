@@ -15,8 +15,9 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [Raspberry Pi Pico and Pico W (RP2040)](targets/pico.md) (`pico`, `pico-w`): what the chip has, build, simulate and flash, the pins, the console, the runtime, the Pico W's Wi-Fi chip, limits
 - [Arduino Uno](targets/uno.md) (`uno`): setting up, build, simulate and flash, the pins, timers, clock and buses, what runs, limits, how it works on an AVR, examples
 - [Arduino Nano](targets/nano.md) (`nano`, `nano-old-bootloader`): what differs from the Uno, the two bootloaders, examples, limits
+- [ATmega328P on its own](targets/atmega328p.md) (`atmega328p-bare`, `atmega328p-bare-16mhz`): the Uno's chip on a breadboard at 8 or 16 MHz, flashing through ISP (USBASP or Uno), the fuses, pins on the DIP-28, the console through a USB-UART adapter, limits
 - [ATmega32U4](targets/atmega32u4.md) (`promicro`): the Pro Micro, its USB console and 1200-baud reset, pins, the simulator's USB model, limits
-- [ATtiny85](targets/attiny85.md) (`attiny85`, `digispark`): the chip on its own through an Uno as ISP and the Digispark through micronucleus, the fuses and burning micronucleus, the console sent bit by bit, pins, the simulator's model, limits
+- [ATtiny85](targets/attiny85.md) (`attiny85`, `digispark`): the chip on its own through an Uno as ISP or a USBASP and the Digispark through micronucleus, the fuses, the Digispark bootloader on a bare ATtiny85, the console sent bit by bit, pins, the simulator's model, limits
 - [PFS154 and STM8S103 (through C and SDCC)](targets/pfs154-stm8s103.md): what the two chips share: the C code generator, SDCC, floats, limits, flashing
 - [PFS154](targets/pfs154.md) (`pfs154-bare`): the runtime every Padauk chip shares, its console on PA7, the 8 MHz boards (`<chip>-bare-8mhz`), and the Padauk examples (`examples/padauk-*`, one set for all six chips, `padauk-hello` for easypdkprog's run mode); not yet tried on a real board
 - [PFS172](targets/pfs172.md) (`pfs172-bare`): the PFS154's runtime as data, its own register map and pinouts, wiring it to the programmer; discontinued by Padauk; not yet tried on a real board

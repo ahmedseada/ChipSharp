@@ -2,8 +2,8 @@
 // the Uno's USB serial port), and the console's input (Console.Read, on the same port).
 //
 // Freestanding, like atmega328p_runtime.c, which sets USART0 up (chipsharp_usart0_start) and sends. 8 data bits, no
-// parity, one stop bit; the speed with U2X0, 16 MHz / (8 * (UBRR0 + 1)), the divisor rounded down as the Arduino core's
-// Serial.begin rounds it: 489 to 2000000 baud.
+// parity, one stop bit; the speed with U2X0, the clock / (8 * (UBRR0 + 1)), the divisor rounded down as the Arduino
+// core's Serial.begin rounds it: 489 to 2000000 baud at 16 MHz, 245 to 1000000 at 8 MHz (the board header's clock).
 //
 //   ChipSharp_Runtime_UartOpen         Uart.Open(0, 1, 0, baud): the port at a speed; it receives from then on
 //   ChipSharp_Runtime_UartWriteByte    Uart.Write and WriteByte: one byte, once the port has room
@@ -43,10 +43,18 @@ typedef unsigned long u32;
 #define UCSR0A_RXC0 0x80u
 #define UDR0 0xc6
 
-#define UBRR_115200 16u
+#define UBRR_115200 ATMEGA328P_UBRR_115200
 
+// the clock / (8 * 4096) rounded up, and the clock / 8: UBRR0 4095 and 0
+#if ATMEGA328P_CLOCK_SHIFT == 0
 #define BAUD_MIN 489
 #define BAUD_MAX 2000000
+#define BAUD_TEXT "on the Uno's 16 MHz ATmega328P it runs at 489 to 2000000 baud"
+#else
+#define BAUD_MIN 245
+#define BAUD_MAX 1000000
+#define BAUD_TEXT "on an 8 MHz ATmega328P it runs at 245 to 1000000 baud"
+#endif
 
 #define HOOK_RECEIVE 2
 
@@ -229,12 +237,12 @@ void ChipSharp_Runtime_UartOpen(i32 port, i32 tx, i32 rx, i32 baud)
 
     if (baud < BAUD_MIN || baud > BAUD_MAX)
     {
-        fail(FLASH("System.ArgumentOutOfRangeException: UART0 cannot run at {0} baud: on the Uno's 16 MHz ATmega328P it "
-            "runs at 489 to 2000000 baud. (Parameter 'baud')"), baud);
+        fail(FLASH("System.ArgumentOutOfRangeException: UART0 cannot run at {0} baud: " BAUD_TEXT ". (Parameter 'baud')"),
+            baud);
     }
 
-    // 16 MHz / (8 * (divisor + 1)), rounded down as the Arduino core rounds it: (16 MHz / 4 / baud - 1) / 2
-    start((u16)((4000000u / (u32)baud - 1u) >> 1));
+    // the clock / (8 * (divisor + 1)), rounded down as the Arduino core rounds it: (the clock / 4 / baud - 1) / 2
+    start((u16)(((4000000u >> ATMEGA328P_CLOCK_SHIFT) / (u32)baud - 1u) >> 1));
 }
 
 static void check_open(i32 port)

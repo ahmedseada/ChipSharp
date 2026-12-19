@@ -118,10 +118,12 @@ port, or WinUSB through the device's own descriptors) has no such file.
 
 | Device | Boards | What to do |
 |---|---|---|
-| CH340 / CH340G USB-serial (USB `1a86:7523`) | A clone of the Uno or the Nano (`uno`, `nano`, `nano-old-bootloader`), the D1 Mini (`d1-mini`), the ESP32-CAM's ESP32-CAM-MB (`esp32-cam`), a DevKit V1-type ESP32 board (`esp32-devkitc`) | WCH's driver, which Windows Update installs when the board is plugged in |
+| CH340 / CH340G USB-serial (USB `1a86:7523`) | A clone of the Uno or the Nano (`uno`, `nano`, `nano-old-bootloader`), the D1 Mini (`d1-mini`), the ESP32-CAM's ESP32-CAM-MB (`esp32-cam`), a DevKit V1-type ESP32 board (`esp32-devkitc`), a USB-UART adapter for the ATmega328P on its own (`atmega328p-bare`, `atmega328p-bare-16mhz`) | WCH's driver, which Windows Update installs when the board is plugged in |
 | CH9102 USB-UART (USB `1a86:55d4`) | Later ESP32-DevKitC boards (`esp32-devkitc`) | WCH's driver, from Windows Update |
 | CH343P USB-UART (USB `1a86:55d3`) | The USB-C ESP32-S3 N16R8 boards' port marked COM (`esp32s3-n16r8`, `esp32s3-devkitc`) | WCH's driver, from Windows Update |
-| CP2102 / CP2102N USB-UART (USB `10c4:ea60`) | The ESP32-DevKitC (`esp32-devkitc`), the ESP32-S3-DevKitC's port marked UART (`esp32s3-devkitc`) | Silicon Labs' CP210x driver, from Windows Update |
+| CP2102 / CP2102N USB-UART (USB `10c4:ea60`) | The ESP32-DevKitC (`esp32-devkitc`), the ESP32-S3-DevKitC's port marked UART (`esp32s3-devkitc`); a USB-UART adapter for the console of the ATmega328P on its own (`atmega328p-bare`, `atmega328p-bare-16mhz`) | Silicon Labs' CP210x driver, from Windows Update |
+| PL2303 USB-UART adapter (USB `067b:2303`) | The console of the ATmega328P on its own (`atmega328p-bare`, `atmega328p-bare-16mhz`) | Prolific's driver, from Windows Update |
+| USBASP (USB `16c0:05dc`) | A chip with no bootloader flashed with `--programmer usbasp` (`attiny85`, `atmega328p-bare`, `atmega328p-bare-16mhz`) | libusb-win32 with [Zadig](https://zadig.akeo.ie): Options > List All Devices, USBasp ([The USBASP](../targets/attiny85.md#the-usbasp)) |
 | FT232RL USB-serial (USB `0403:6001`) | An Arduino-made Nano (`nano`, `nano-old-bootloader`) | FTDI's driver, from Windows Update |
 | ST-LINK V2 (USB `0483:3748`) | `bluepill`, `blackpill-f411`, `weact-h743`, `stm8s103-board` | ST's [STSW-LINK009](https://www.st.com/en/development-tools/stsw-link009.html) driver, or WinUSB with [Zadig](https://zadig.akeo.ie) |
 | WCH-LinkE (USB `1a86:8010`) | `ch32v003-evt`, `ch32v003-core` | WCH's driver (WCH-LinkUtility installs it), or WinUSB with Zadig on its interface 0 ([Flashing the CH32V003](../targets/ch32v003.md#flashing-the-ch32v003)) |

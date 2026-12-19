@@ -1,13 +1,17 @@
-// ChipSharp runtime for the Microchip ATmega328P at 16 MHz (the Arduino Uno's chip, and the Nano's): what this chip needs
-// on top of the AVR runtime (src/ChipSharp.Runtime.Avr: start-up, the vector table, the math helpers, the stops).
+// ChipSharp runtime for the Microchip ATmega328P (the Arduino Uno's chip, and the Nano's) at the board's clock: 16 MHz
+// from a crystal (the Uno, the Nano, atmega328p-bare-16mhz) or 8 MHz from the internal RC oscillator (atmega328p-bare).
+// What this chip needs on top of the AVR runtime (src/ChipSharp.Runtime.Avr: start-up, the vector table, the math helpers,
+// the stops).
 //
 // Freestanding: no C library, no avr-libc, and no header but ChipSharp's hardware contract (chipsharp_hardware.h), which
-// this file and the others of the atmega328p runtime implement. Register addresses and bits are from the ATmega328P
-// datasheet, as data addresses (what LD and ST reach: the I/O registers at 0x20-0x5f, the extended ones at 0x60-0xff). A
-// C# int is 32 bits, a long in AVR's C, whose int has 16.
+// this file and the others of the atmega328p runtime implement, and the board's (atmega328p_board.h: its clock, which
+// the runtime writes from its file). Register addresses and bits are from the ATmega328P datasheet, as data addresses
+// (what LD and ST reach: the I/O registers at 0x20-0x5f, the extended ones at 0x60-0xff). A C# int is 32 bits, a long in
+// AVR's C, whose int has 16.
 //
 //   chipsharp_chip_init                start-up (chipsharp_start, avr_runtime.c, calls it before the program, with
-//                                      interrupts still off): Timer1 starts counting the clock
+//                                      interrupts still off): the clock prescaler on a board whose file sets it, then
+//                                      Timer1 starts counting the clock
 //   ChipSharp_Runtime_Pin...           ChipSharp.Hardware.Pin by the Uno's (Arduino's) pin numbers: 0-7 are D0-D7 (port D,
 //                                      bits 0-7), 8-13 are D8-D13 (port B, bits 0-5; the LED "L" is 13), 14-19 are A0-A5
 //                                      (port C, bits 0-5); other numbers are ignored (and read as low). Input is high
@@ -19,7 +23,7 @@
 //   ChipSharp_Runtime_Interrupts...    ChipSharp.Hardware.Interrupts: SREG's I bit (cli), and back as it was
 //   ChipSharp_Runtime_Delay...         ChipSharp.Hardware.Timing: waits, watching Timer1, a few microseconds more than given
 //   ChipSharp_Runtime_Clock...         the clock (DateTime.Now, Clock.Start) and the uptime (Stopwatch,
-//                                      Environment.TickCount), from Timer1's count of half microseconds
+//                                      Environment.TickCount), from Timer1's counts (half microseconds at 16 MHz)
 //   ChipSharp_Runtime_Register...      ChipSharp.Hardware.Registers: the chip's registers are bytes, so a read or write is
 //                                      one byte at that data address (the value's low 8 bits), e.g. 0x25 is PORTB
 //   chipsharp_console_write            where Console.Write and Console.WriteLine write (their text comes from
@@ -30,17 +34,26 @@
 //   chipsharp_interrupt                where the runtime's interrupts come (atmega328p_interrupts.S), to the handler the
 //                                      runtime file that uses each interrupt put in chipsharp_interrupt_hooks
 //
-// The clock: Timer1 counts 16 MHz / 8, two counts a microsecond, from 0 to 0xffff and round again (normal mode, every
-// 32.768 ms), and its overflow interrupt (TIMER1_OVF, __vector_13, a few instructions in every program, as Arduino's)
-// counts the rounds in 32 bits: 48 bits of half microseconds, which go round after 4.46 years. Timer1's compare B is the
-// timer event's (atmega328p_events.c), compare A D9's PWM's (atmega328p_pwm.c); Timer0 and Timer2 make the other PWM
-// outputs' (D3, D5, D6, D11), and are the program's while it has none.
+// The clock: Timer1 counts the clock / 8, a count every 8 cycles: two counts a microsecond at 16 MHz, one at 8 MHz
+// (ATMEGA328P_COUNT_SHIFT, the board header's), from 0 to 0xffff and round again (normal mode, every 32.768 ms at 16 MHz,
+// 65.536 ms at 8), and its overflow interrupt (TIMER1_OVF, __vector_13, a few instructions in every program, as
+// Arduino's) counts the rounds in 32 bits: 48 bits of counts, which go round after 4.46 years (8.9 at 8 MHz). Timer1's
+// compare B is the timer event's (atmega328p_events.c), compare A D9's PWM's (atmega328p_pwm.c); Timer0 and Timer2 make
+// the other PWM outputs' (D3, D5, D6, D11), and are the program's while it has none.
+//
+// The clock prescaler: a board whose file divides the internal RC oscillator ("clock": { "source": "rc", "divider": 1 },
+// atmega328p-bare) has the board header's ATMEGA328P_CLKPS, which the start-up writes into CLKPR, so that a new chip,
+// whose CKDIV8 fuse divides the RC's 8 MHz by 8 (the ATmega328/P datasheet, Atmel-42735B, 13.2.1: "1.0MHz system
+// clock"), runs at 8 MHz all the same; the Uno's and the Nano's crystal boards leave CLKPR as their fuses set it.
 //
 // USART0: 115200 baud is 16 MHz / (8 * 17) with U2X0, 117647 baud really, 2.1% fast, as the Arduino core's
-// Serial.begin(115200) has it (without U2X0, 16 MHz / (16 * 9) is 111111, 3.5% slow). A byte goes out when the one before
-// has (polling UDRE0, no send buffer, which would take RAM): 87 microseconds each. Receiving is atmega328p_uart.c's.
+// Serial.begin(115200) has it (without U2X0, 16 MHz / (16 * 9) is 111111, 3.5% slow); at 8 MHz it is 8 MHz / (8 * 9),
+// 111111 baud, 3.5% slow, as the Arduino core's at 8 MHz (42735B Table 24-6), ATMEGA328P_UBRR_115200. A byte goes out when
+// the one before has (polling UDRE0, no send buffer, which would take RAM): 87 microseconds each. Receiving is
+// atmega328p_uart.c's.
 
 #include "chipsharp_hardware.h"
+#include "atmega328p_board.h"
 
 typedef unsigned char u8;
 typedef unsigned int u16;
@@ -77,8 +90,13 @@ typedef unsigned long long u64;
 #define UBRR0H 0xc5
 #define UDR0 0xc6
 
-// 16 MHz / (8 * (16 + 1)) with U2X0: 117647 baud, as near to 115200 as the divisor gets
-#define UBRR_115200 16u
+// 16 MHz / (8 * (16 + 1)) with U2X0: 117647 baud, as near to 115200 as the divisor gets; at 8 MHz, 8 MHz / (8 * (8 + 1)),
+// 111111 baud
+#define UBRR_115200 ATMEGA328P_UBRR_115200
+
+// CLKPR: CLKPCE, then the prescaler within four cycles (42735B 13.12.2)
+#define CLKPR 0x61
+#define CLKPR_CLKPCE 0x80u
 
 // The pins' registers: PINx (reads the pins; a 1 written toggles the output), DDRx (1: an output), PORTx (the level
 // driven, or the pull-up of an input), for port B at 0x23, port C at 0x26, port D at 0x29.
@@ -116,6 +134,16 @@ __attribute__((signal)) void __vector_13(void)
 
 void chipsharp_chip_init(void)
 {
+#ifdef ATMEGA328P_CLKPS
+    // The board's clock prescaler (its "clock.divider"): CLKPCE, then CLKPS within four cycles, two STS of two cycles
+    // each, with interrupts off (they are, at start-up)
+    __asm__ volatile(
+        "sts %[clkpr], %[enable]\n\t"
+        "sts %[clkpr], %[prescaler]\n\t"
+        :
+        : [clkpr] "n"(CLKPR), [enable] "r"((u8)CLKPR_CLKPCE), [prescaler] "r"((u8)ATMEGA328P_CLKPS)
+        : "memory");
+#endif
     REG(TCCR1A) = 0; // normal mode: 0 to 0xffff, then 0 again
     REG(TCNT1H) = 0; // the high byte first: it goes through Timer1's temporary register
     REG(TCNT1L) = 0;
@@ -144,8 +172,8 @@ void chipsharp_clock_read(u32 *rounds_now, u16 *count_now)
     *count_now = (u16)high << 8 | low;
 }
 
-// Half microseconds since start-up, all 48 bits.
-static u64 half_microseconds(void)
+// Timer1's counts since start-up, all 48 bits: half microseconds at 16 MHz, microseconds at 8.
+static u64 clock_counts(void)
 {
     u32 counted;
     u16 count;
@@ -169,7 +197,7 @@ u32 chipsharp_clock_microseconds(void)
     u32 counted;
     u16 count;
     chipsharp_clock_read(&counted, &count);
-    return counted << 15 | count >> 1;
+    return counted << (16 - ATMEGA328P_COUNT_SHIFT) | count >> ATMEGA328P_COUNT_SHIFT;
 }
 
 // ---- Pins --------------------------------------------------------------------------------------------------------
@@ -346,9 +374,9 @@ void ChipSharp_Runtime_PinRelease(i32 pin)
 }
 
 // Pin.PulseIn: three waits on PINx's bit (the pin leaves the level, reaches it, leaves it again), each turn reading
-// Timer1's count just before the pin (a microsecond and a half a turn), so both edges are timed alike; the half
-// microseconds since the call add up from count to count in 32 bits (Timer1 goes round every 32.768 ms, far more than a
-// turn, a handler's included), which a timeout up to 2^31 - 1 microseconds fits.
+// Timer1's count just before the pin (a microsecond and a half a turn at 16 MHz), so both edges are timed alike; the
+// counts since the call add up from count to count in 32 bits (Timer1 goes round every 32.768 ms at 16 MHz, far more
+// than a turn, a handler's included), which a timeout up to 2^31 - 1 microseconds fits.
 i32 ChipSharp_Runtime_PinPulseIn(i32 pin, i32 high, i32 timeout)
 {
     if ((u32)pin >= PIN_COUNT || timeout <= 0)
@@ -359,7 +387,7 @@ i32 ChipSharp_Runtime_PinPulseIn(i32 pin, i32 high, i32 timeout)
     volatile u8 *in = (volatile u8 *)(u16)line_ports[(u8)pin];
     u8 mask = line_masks[(u8)pin];
     u8 level = high != 0 ? mask : 0;
-    u32 limit = (u32)timeout << 1;
+    u32 limit = (u32)timeout << ATMEGA328P_COUNT_SHIFT;
     u32 waited = 0;
     u32 start = 0;
     u16 last = timer1_count();
@@ -389,14 +417,14 @@ i32 ChipSharp_Runtime_PinPulseIn(i32 pin, i32 high, i32 timeout)
         }
     }
 
-    return (i32)((waited - start) >> 1);
+    return (i32)((waited - start) >> ATMEGA328P_COUNT_SHIFT);
 }
 
 // ---- Interrupts off ----------------------------------------------------------------------------------------------
 
 // Interrupts.Off: SREG as it was (its I bit, 0x80, says whether interrupts were on), with interrupts off; Restore puts it
 // back. The delays and the clock poll Timer1, so they work meanwhile (the clock counts a round it missed, one at most:
-// 32.768 ms).
+// 32.768 ms at 16 MHz, 65.536 ms at 8).
 i32 ChipSharp_Runtime_InterruptsOff(void)
 {
     return interrupts_off();
@@ -409,10 +437,11 @@ void ChipSharp_Runtime_InterruptsRestore(i32 state)
 
 // ---- Timing ------------------------------------------------------------------------------------------------------
 
-// Waits until count half microseconds have passed since Timer1's count was from, and returns Timer1's count then (from
-// + count, as Timer1 goes round). Timer1's count alone, read in a tight loop (a microsecond a turn), in steps of 8 ms:
-// far less than a round of Timer1 (32.768 ms), so that the difference of two readings is the time between them even with
-// interrupt handlers running in between; each step starts where the one before ended, so the steps add up exactly.
+// Waits until count counts of Timer1 have passed since its count was from, and returns Timer1's count then (from + count,
+// as Timer1 goes round). Timer1's count alone, read in a tight loop (a microsecond a turn at 16 MHz), in steps of 0x4000
+// counts (8 ms at 16 MHz, 16 ms at 8): far less than a round of Timer1, so that the difference of two readings is the
+// time between them even with interrupt handlers running in between; each step starts where the one before ended, so the
+// steps add up exactly.
 static u16 wait(u16 from, u32 count)
 {
     for (;;)
@@ -431,14 +460,15 @@ static u16 wait(u16 from, u32 count)
     }
 }
 
-// The delays count from Timer1's count when they are called, and wait one half microsecond more than they are given, as
-// Timer1 may be about to count on when it is read: at least the time given, and a few microseconds more for the call.
+// The delays count from Timer1's count when they are called, and wait one count (half a microsecond at 16 MHz) more than
+// they are given, as Timer1 may be about to count on when it is read: at least the time given, and a few microseconds
+// more for the call.
 void ChipSharp_Runtime_DelayMicroseconds(i32 microseconds)
 {
     u16 from = timer1_count();
     if (microseconds > 0)
     {
-        wait(from, ((u32)microseconds << 1) + 1u); // at most 2^32 - 1
+        wait(from, ((u32)microseconds << ATMEGA328P_COUNT_SHIFT) + 1u); // at most 2^32 - 1
     }
 }
 
@@ -450,7 +480,7 @@ void ChipSharp_Runtime_DelayMilliseconds(i32 milliseconds)
     while (left > 0)
     {
         u32 step = left > 1000000u ? 1000000u : left;
-        from = wait(from, step * 2000u + more);
+        from = wait(from, step * (1000u << ATMEGA328P_COUNT_SHIFT) + more);
         more = 0;
         left -= step;
     }
@@ -465,14 +495,18 @@ static i64 clock_ticks = 630822816000000000LL;
 static u64 clock_start;
 
 // DateTime.UtcNow, DateTime.Now: the chip has no time zones, so both are the clock's date and the time since, five ticks
-// of 100 ns a count.
+// of 100 ns a count at 16 MHz, ten at 8 (shifts and adds: a 64-bit multiplication would be a call).
 i64 ChipSharp_Runtime_ClockUtcTicks(void)
 {
     u8 sreg = interrupts_off();
     i64 ticks = clock_ticks;
-    u64 since = half_microseconds() - clock_start;
+    u64 since = clock_counts() - clock_start;
     interrupts_back(sreg);
+#if ATMEGA328P_COUNT_SHIFT == 1
     return ticks + (i64)((since << 2) + since);
+#else
+    return ticks + (i64)((since << 3) + (since << 1));
+#endif
 }
 
 i64 ChipSharp_Runtime_ClockLocalTicks(void)
@@ -485,14 +519,14 @@ void ChipSharp_Runtime_ClockStart(i64 ticks)
 {
     u8 sreg = interrupts_off();
     clock_ticks = ticks;
-    clock_start = half_microseconds();
+    clock_start = clock_counts();
     interrupts_back(sreg);
 }
 
 // Stopwatch.GetTimestamp, in microseconds since start-up; Stopwatch.Frequency is 1,000,000, as on the Pico.
 i64 ChipSharp_Runtime_ClockTimestamp(void)
 {
-    return (i64)(half_microseconds() >> 1);
+    return (i64)(clock_counts() >> ATMEGA328P_COUNT_SHIFT);
 }
 
 i64 ChipSharp_Runtime_ClockFrequency(void)
@@ -510,7 +544,7 @@ i64 ChipSharp_Runtime_ClockElapsedTicks(i64 start, i64 end)
 // Environment.TickCount64: milliseconds since start-up.
 i64 ChipSharp_Runtime_ClockTickCount64(void)
 {
-    return (i64)(half_microseconds() / 2000u);
+    return (i64)(clock_counts() / (1000u << ATMEGA328P_COUNT_SHIFT));
 }
 
 // ---- Registers ---------------------------------------------------------------------------------------------------

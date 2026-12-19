@@ -113,8 +113,17 @@
   // "stk500v1", at 19200 baud: the sketch's BAUDRATE), wired to the chip's RESET, MOSI, MISO and SCK (the Uno's D10, D11,
   // D12, D13), with a 10 uF capacitor from the Uno's RESET to GND, so that opening its port does not reset it. "isp": the
   // flash is erased first (no -D) and the port must be given (--port): ChipSharp never guesses which serial port is the
-  // programmer. The fuses are never written: docs/targets/attiny85.md has the avrdude lines
+  // programmer. Or through a USBASP (chipsharp flash --programmer usbasp: avrdude -c usbasp, no port). The fuses are
+  // never written: docs/targets/attiny85.md has the avrdude lines
   "flasher": "avrdude",
-  "tools": { "flash": ["avrdude"] },  // chipsharp setup: the ISP programmer's tool (the Digispark's is micronucleus)
-  "avrdude": { "programmer": "stk500v1", "baud": 19200, "isp": true }
+  // chipsharp setup: the ISP programmer's tool (the Digispark's is micronucleus), and the USBASP's driver on Windows,
+  // for --programmer usbasp (a USBasp is USB 16c0:05dc: avrdude.conf's "usbasp" entry, usbvid and usbpid)
+  "tools": {
+    "flash": ["avrdude"],
+    "drivers": ["USBASP for chipsharp flash --programmer usbasp, USB 16c0:05dc: a libusb driver (libusb-win32) with Zadig"]
+  },
+  "avrdude": { "programmer": "stk500v1", "baud": 19200, "isp": true },
+  // the ISP lines' pins on the DIP-8 (DS 1: RESET is pin 1, MOSI PB0 pin 5, MISO PB1 pin 6, SCK PB2 pin 7, VCC pin 8, GND
+  // pin 4), for the wiring a failed ISP flash tells (src/ChipSharp.Flasher.Avrdude/IspPins.cs)
+  "isp": { "reset": 1, "mosi": 5, "miso": 6, "sck": 7, "vcc": [8], "gnd": [4] }
 }

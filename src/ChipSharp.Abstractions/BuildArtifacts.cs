@@ -35,7 +35,12 @@ public sealed record RuntimeSources(IReadOnlyList<GeneratedFile> Files);
 /// for stm8flash (when more than one is plugged in). Null: the flasher finds it, and says which it found, or why it
 /// cannot.
 /// </param>
-public sealed record FlashOptions(string? Port = null);
+/// <param name="Programmer">
+/// The ISP programmer to write the chip through in place of the target's own (<c>chipsharp flash --programmer</c>), for
+/// a board whose chip has no bootloader: "usbasp", a USBASP on USB, for avrdude's ISP targets (attiny85,
+/// atmega328p-bare). Null: the target's own programmer (its "avrdude.programmer").
+/// </param>
+public sealed record FlashOptions(string? Port = null, string? Programmer = null);
 
 /// <summary>Progress of a flash: what it is doing and how far (0 to 1).</summary>
 public sealed record FlashProgress(string Stage, double Fraction);
