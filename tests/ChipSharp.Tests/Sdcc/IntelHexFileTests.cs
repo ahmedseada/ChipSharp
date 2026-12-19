@@ -88,7 +88,7 @@ public sealed class IntelHexFileTests : IDisposable
         var error = Assert.Throws<ChipSharpException>(() =>
             new IntelHexImageFormat().Package(new LinkedBinary(ihx), SdccPrograms.Stm8s103, new MemoryStream()));
 
-        Assert.StartsWith($"'{ihx}' loads 4 bytes at 0x00007ffe-0x00008001, which is not inside a memory region of target " +
-            "'stm8s103-board' (flash 0x00008000-0x00009fff, ram 0x00000000-0x000003ff, ", error.Message);
+        Assert.Equal($"'{ihx}' loads 4 bytes at 0x00007ffe-0x00008001, which is not inside the flash of target " +
+            "'stm8s103-board' (0x00008000-0x00009fff), the memory a .hex is written into.", error.Message);
     }
 }

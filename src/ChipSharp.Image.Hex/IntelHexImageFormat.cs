@@ -9,7 +9,7 @@ namespace ChipSharp.Image.Hex;
 /// The "hex" image format: Intel HEX, the text file an AVR's programmers load into its flash (avrdude, the Arduino
 /// IDE, Wokwi's "Upload Firmware"), and many other chips' too. It holds the bytes the .elf loads: every allocated
 /// section with bytes in the file (code, constants, the starting values of .data), at its load address (.data's in
-/// flash, not where it runs in RAM), in address order. The file is what <c>llvm-objcopy -O ihex</c> writes, byte for
+/// flash, not where it runs in RAM), in address order, every byte in the target's flash (<see cref="Code"/>). The file is what <c>llvm-objcopy -O ihex</c> writes, byte for
 /// byte (<see cref="Write"/>). A program linked as Intel HEX already (SDCC's .ihx: a Padauk chip's word n in its bytes
 /// 2n and 2n + 1, as its programmer reads it) is read back (<see cref="IntelHexFile"/>) and written the same way: its
 /// bytes at their addresses, in address order and records of 16 bytes.
@@ -132,8 +132,37 @@ public sealed class IntelHexImageFormat : IImageFormat
     private static string Hex(int value) => value.ToString("X2", CultureInfo.InvariantCulture);
 
     /// <summary>
-    /// The allocated sections with bytes in the file, at their load addresses. Every byte must lie in one of the target's
-    /// memory regions, and no two sections may load the same byte.
+    /// The memory region an Intel HEX is the image of: the one the target's "link.code" names, else its region "flash".
+    /// The file holds what a programmer writes there (avrdude's <c>-U flash:w</c>, stm8flash, easypdkprog): the code, the
+    /// constants and .data's starting values, all at flash addresses. The target's other regions are not the file's: on
+    /// an AVR, RAM and the data EEPROM are address spaces of their own whose addresses overlap the flash's (the EEPROM's
+    /// from 0, the ATmega328P's RAM from 0x100), so bytes past the flash's end are in neither, though their addresses are.
+    /// </summary>
+    private static (string Name, MemoryRegion Region) Code(TargetDescription target)
+    {
+        if (target.Setting("link.code") is { } code && target.Memory.TryGetValue(code, out var named))
+        {
+            return (code, named);
+        }
+
+        return target.Memory.TryGetValue("flash", out var flash)
+            ? ("flash", flash)
+            : throw new ChipSharpException(
+                $"Target '{target.Name}' has no flash to make a .hex of: its \"link.code\" must name the memory region the " +
+                "program is written into (e.g. \"flash\").");
+    }
+
+    /// <summary>
+    /// What is said of bytes an Intel HEX would load outside the target's code memory (<see cref="Code"/>): "which is not
+    /// inside the flash of target 'uno' (0x00000000-0x00007dff), the memory a .hex is written into".
+    /// </summary>
+    private static string Outside(TargetDescription target, (string Name, MemoryRegion Region) code) =>
+        $"which is not inside the {MemorySize.RegionName(code.Name)} of target '{target.Name}' " +
+        $"(0x{code.Region.Origin:x8}-0x{code.Region.End - 1:x8}), the memory a .hex is written into";
+
+    /// <summary>
+    /// The allocated sections with bytes in the file, at their load addresses. Every byte must lie in the target's code
+    /// memory (<see cref="Code"/>), and no two sections may load the same byte.
     /// </summary>
     private static List<(uint Address, byte[] Data)> Blocks(ElfFile elf, TargetDescription target, string path)
     {
@@ -146,16 +175,16 @@ public sealed class IntelHexImageFormat : IImageFormat
             throw new ChipSharpException($"'{path}' has nothing to load: no section has any bytes.");
         }
 
+        var code = Code(target);
         ulong end = 0;
         foreach (var section in blocks)
         {
             var (start, last) = ((ulong)section.LoadAddress, (ulong)section.LoadAddress + (ulong)section.Data.Length);
-            if (!target.Memory.Values.Any(region => start >= region.Origin && last <= region.End))
+            if (start < code.Region.Origin || last > code.Region.End)
             {
                 throw new ChipSharpException(
                     $"'{path}' loads section {section.Name} ({section.Data.Length} bytes) at 0x{start:x8}-0x{last - 1:x8}, " +
-                    $"which is not inside a memory region of target '{target.Name}' " +
-                    $"({string.Join(", ", target.Memory.Select(m => $"{m.Key} 0x{m.Value.Origin:x8}-0x{m.Value.End - 1:x8}"))}).");
+                    $"{Outside(target, code)}.");
             }
 
             if (start < end)
@@ -171,7 +200,7 @@ public sealed class IntelHexImageFormat : IImageFormat
         return [.. blocks.Select(section => (section.LoadAddress, section.Data))];
     }
 
-    /// <summary>The blocks of an Intel HEX file: there must be some, and every byte must lie in one of the target's memory regions.</summary>
+    /// <summary>The blocks of an Intel HEX file: there must be some, and every byte must lie in the target's code memory (<see cref="Code"/>).</summary>
     private static void CheckBlocks(IReadOnlyList<(uint Address, byte[] Data)> blocks, TargetDescription target, string path)
     {
         if (blocks.Count == 0)
@@ -179,15 +208,14 @@ public sealed class IntelHexImageFormat : IImageFormat
             throw new ChipSharpException($"'{path}' has nothing to load: it has no data record.");
         }
 
+        var code = Code(target);
         foreach (var (address, data) in blocks)
         {
             var (start, last) = ((ulong)address, (ulong)address + (ulong)data.Length);
-            if (!target.Memory.Values.Any(region => start >= region.Origin && last <= region.End))
+            if (start < code.Region.Origin || last > code.Region.End)
             {
                 throw new ChipSharpException(
-                    $"'{path}' loads {data.Length} bytes at 0x{start:x8}-0x{last - 1:x8}, which is not inside a memory " +
-                    $"region of target '{target.Name}' " +
-                    $"({string.Join(", ", target.Memory.Select(m => $"{m.Key} 0x{m.Value.Origin:x8}-0x{m.Value.End - 1:x8}"))}).");
+                    $"'{path}' loads {data.Length} bytes at 0x{start:x8}-0x{last - 1:x8}, {Outside(target, code)}.");
             }
         }
     }

@@ -130,18 +130,27 @@ public sealed class IntelHexTests : IDisposable
         Assert.Equal(await ObjcopyAsync(program.Elf), text);
     }
 
+    /// <summary>
+    /// The test program (its .text alone 0x74-0x195) is refused by an Uno whose flash is 256 bytes, though its bytes past
+    /// the flash's end have addresses the chip's data EEPROM (0x0-0x3ff) and RAM (from 0x100) have too: those are address
+    /// spaces of their own, and a .hex is written into the flash alone.
+    /// </summary>
     [AvrFact]
     public void A_section_outside_the_targets_memory_is_refused()
     {
         var targets = TargetFiles.WithShipped(Path.Combine(_scratch, "targets"),
             ("uno-small", """{ "inherits": "uno", "memory": { "flash": { "size": "256" } } }"""));
+        var uno = new TargetLoader(targets).Load("uno-small");
         var program = AvrTestProgram.Build(_scratch);
+        Assert.Equal((0x0UL, 0x400UL), (uno.Memory["eeprom"].Origin, uno.Memory["eeprom"].End));
+        Assert.InRange(ElfFile.Read(program.Elf).Sections.Where(section => section.IsAllocated && !section.NoBits)
+            .Max(section => section.LoadAddress + (ulong)section.Data.Length), 0x101UL, 0x400UL);
 
         var error = Assert.Throws<ChipSharpException>(() => new IntelHexImageFormat().Package(
-            new LinkedBinary(program.Elf), new TargetLoader(targets).Load("uno-small"), new MemoryStream()));
+            new LinkedBinary(program.Elf), uno, new MemoryStream()));
 
-        Assert.Contains("which is not inside a memory region of target 'uno-small' (flash 0x00000000-0x000000ff, " +
-            "ram 0x00000100-0x000008ff)", error.Message);
+        Assert.Contains("which is not inside the flash of target 'uno-small' (0x00000000-0x000000ff), the memory a .hex " +
+            "is written into.", error.Message);
     }
 
     private static string Hex(IEnumerable<(uint Address, byte[] Data)> blocks, uint entry = 0)
