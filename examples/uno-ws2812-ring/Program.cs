@@ -10,8 +10,8 @@
 // At the brightness below the ring draws some 10 to 25 mA; at full white each LED draws up to 60 mA, 1 A for the ring,
 // more than a USB port gives: power a brighter ring from its own 5 V, its GND to the Uno's GND too.
 //
-// Not yet tried on a real board (README.md). Build it with ChipSharp for the target "uno" (ChipSharp.Components.dll is
-// next to the program's .dll):
+// Not yet tried on a real board: it has run in the avr8js simulator, whose WS2812 device decodes the pin's pulses
+// (README.md). Build it with ChipSharp for the target "uno" (ChipSharp.Components.dll is next to the program's .dll):
 //
 //     dotnet build -c Release
 //     chipsharp build bin\Release\net10.0\UnoWs2812Ring.dll -t uno     # chipsharp-output\uno\UnoWs2812Ring.hex

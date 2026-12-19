@@ -1,6 +1,6 @@
 // A chain of WS2812B LEDs (or SK6812 ones) on a pin the program times itself (ChipSharp.Hardware's Bitstream, on the
-// RP2040's and RP2350's PIO: ChipSharp.Components' Ws2812Pin), for run.mjs's --pin option, in tools/rp2040-sim and
-// tools/rp2350-sim alike. Plain JavaScript, with no simulator's package. It watches the pin's edges with their simulated
+// RP2040's and RP2350's PIO, an AVR's loop counted in cycles: ChipSharp.Components' Ws2812Pin), for run.mjs's --pin
+// option, in tools/rp2040-sim, tools/rp2350-sim and tools/avr-sim alike. Plain JavaScript, with no simulator's package. It watches the pin's edges with their simulated
 // times, as the LED's DIN would: each bit is a high and a low (Worldsemi's WS2812B-V5/W datasheet, "Data Transfer
 // Time"), the high's length the bit (a 0 short, a 1 long: the middle of the two tables' highs tells them apart, as the
 // LED samples the line once the shortest 1 would still be high); the first LED keeps the first 24 bits (32 for an
@@ -29,8 +29,9 @@
 //                      SK6812's times, reset above 80 µs)
 //
 // A device is made with the simulation's clock ({ nanos, createAlarm(callback) }, whose alarms schedule(nanos) and
-// cancel(), as rp2040js's clock has them) and a report, which prints a line with the simulated time; the simulator calls
-// level(high) at each change of the pin's level, while the clock reads the time of the change.
+// cancel(), as rp2040js's clock has them), a report, which prints a line with the simulated time, and the pin's name in
+// the lines (GPIO<pin> unless given: tools/avr-sim gives D6, PB1); the simulator calls level(high) at each change of the
+// pin's level, while the clock reads the time of the change.
 
 // [lowest, highest] in nanoseconds of a 0's high and low, a 1's high and low; the reset in nanoseconds
 const TABLES = {
@@ -73,10 +74,10 @@ function span(times) {
 }
 
 export class Ws2812PinChain {
-  constructor(kind, pin, clock, report) {
+  constructor(kind, pin, clock, report, pinName = `GPIO${pin}`) {
     const device = PIN_DEVICES[kind];
     this.name = device.name;
-    this.label = `${device.name} GPIO${pin}`;
+    this.label = `${device.name} ${pinName}`;
     this.size = device.bits;
     this.tables = device.tables;
     // the middle between the longest 0 and the shortest 1 the first table takes: the LED reads a high that long or

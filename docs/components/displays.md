@@ -353,4 +353,7 @@ reports any outside the tables (WS2812B-V5 and SK6812 for `ws2812`). On the simu
 harness cycle by cycle in simulated time: `Ws2812PinSimulatorTests`) and RP2350-Zero (rp2350js's own PIO:
 `Rp2350Ws2812Tests`), five chains at once (RGB, RGBW, `Classic`, two on `Bitstream` itself, the fifth PIO1's) show
 their colours with every bit within the tables; the examples `pico-ws2812` (a dot running along 8 LEDs on GPIO 2) and
-`rp2350zero-rgb-led` (the board's own LED cycling six colours) run there too.
+`rp2350zero-rgb-led` (the board's own LED cycling six colours) run there too. In tools/avr-sim (`--pin D6=ws2812`:
+`AvrBitstreamSimulatorTests`), the AVRs' loops on the Uno, the ATmega328P at 8 MHz, the Pro Micro, the ATtiny85 and the
+Digispark, a `V5` chain and a `Classic` one, every bit one width and within the tables; and `uno-ws2812-ring`, a dot
+running round 16 LEDs on the Uno's D6.

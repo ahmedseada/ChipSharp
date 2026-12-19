@@ -20,6 +20,7 @@
 //                                            [--eeprom-file <file to keep the EEPROM in>]
 //                                            [--adc <A0-A7|temp>=<volts>V|<reading>|<celsius>C[@<...>ms]]...
 //                                            [--i2c 0:<address>=<device>]... [--spi 0=<device>[@<pin>]]...
+//                                            [--pin <pin>=<ws2812|ws2812-classic|sk6812rgbw>]...
 //                                            [--profile <file> [--profile-from <address>] [--profile-waits <file>]]
 //                                            [--clock <hertz, default 16000000>]
 //                                            [--chip atmega32u4 [its USB options, at the end]]
@@ -66,6 +67,12 @@
 // --spi 0=23lc1024@D10 a memory chip (spi-memory.mjs lists them), --i2c 0:0x50=mb85rc256 an I2C FRAM.
 // An I2C address without a device does not answer.
 //
+// --pin puts a chain of LEDs on a pin a program times itself (ChipSharp.Hardware's Bitstream, the runtime's loop counted
+// in cycles: ChipSharp.Components' Ws2812Pin), tools/rp2040-sim/devices/ws2812-pin.mjs: --pin D6=ws2812 (or 6=ws2812) a
+// chain of WS2812B LEDs held to the WS2812B-V5's and the SK6812's tables, ws2812-classic to the earlier WS2812B's,
+// sk6812rgbw RGBW ones. It watches the pin's edges at the simulated cycle they happen at, prints each frame's colours,
+// the bits' highs and lows, and says when one is outside a table; the pin's own changes are not printed then.
+//
 // The ATmega328P has the Uno's 32 KB of flash, 2 KB of RAM (data addresses 0x100-0x8ff), ports B, C and D, the
 // timers 0, 1 and 2, USART0, the TWI (I2C), the SPI controller and the ADC. The image is loaded at address 0 (no
 // bootloader) and the CPU starts there, at the reset vector, as after a reset with the fuses Wokwi uses.
@@ -94,6 +101,8 @@
 //     [    3.000 ms] SPI0 mode 0, 1000000 Hz     the SPI bus's mode and clock, when a transfer first uses them
 //     [    3.000 ms] SPI0 74HC595 Q3 high        an output of a device on the SPI bus changed
 //     [    3.300 ms] SPI0 WS2812 ff0000 0000ff   the LEDs' colours after a frame (ws2812.mjs lists its lines)
+//     [    0.700 ms] WS2812 D6 bits: 0 is 313/938 ns, 1 is 625/625 ns   a --pin chain's bits, then its colours,
+//     [    0.700 ms] WS2812 D6 ff0000 000005       as ws2812-pin.mjs lists its lines
 //     [   58.230 ms] LCD 0x27: |count 12        |  a row of an LCD, when what it shows changes and settles
 //     [ 1000.000 ms] stopped: <why>              the last line
 //
@@ -155,6 +164,7 @@ import {
   busUsage, I2cBus, makeI2cDevices, makeSpiDevices, parseI2cOption, parseSpiOption,
 } from '../rp2040-sim/devices/catalog.mjs';
 import { createProfile, parseProfileOption, PROFILE_OPTIONS } from '../rp2040-sim/profile.mjs';
+import { PIN_DEVICES, Ws2812PinChain } from '../rp2040-sim/devices/ws2812-pin.mjs';
 
 // The clock: the Uno's 16 MHz, or --clock's (1 to 20 MHz, the ATmega328P's; parseArguments checks it).
 const CLOCK_HZ = (() => {
@@ -221,6 +231,7 @@ function usage(message) {
     '[--input <pin>=<high|low>[@<milliseconds>ms]]... [--send <text>[@<milliseconds>ms]]... ' +
     '[--send-file <file>[@<milliseconds>ms]]... [--eeprom-file <file>] ' +
     `[--adc <A0-A7|temp>=<volts>V|<reading>|<celsius>C[@<milliseconds>ms]]... ${busUsage(BUSES)} ` +
+    `[--pin <pin>=<${Object.keys(PIN_DEVICES).join('|')}>]... ` +
     '[--chip atmega32u4 [--usb-send <text>[@<milliseconds>ms]]... [--usb-file <file>] [--usb-open <milliseconds>] ' +
     '[--usb-port <baud>:<on|off>@<milliseconds>ms]... [--usb-touch <milliseconds>] [--bootloader lufa] [--no-usb-host]]');
   process.exit(2);
@@ -321,7 +332,7 @@ function parseAdc(value) {
 
 function parseArguments(args) {
   const options = {
-    image: null, ms: 1000, usart0: null, eepromFile: null, inputs: [], sends: [], adc: [], buses: [], profile: null,
+    image: null, ms: 1000, usart0: null, eepromFile: null, inputs: [], sends: [], adc: [], buses: [], pins: [], profile: null,
     profileFrom: null, profileWaits: null, usbSends: [], usbFile: null, usbOpen: null, usbPorts: [], usbHost: true,
     bootloader: null,
   };
@@ -343,6 +354,17 @@ function parseArguments(args) {
       options.buses.push(device);
     } else if (arg === '--adc') {
       options.adc.push(parseAdc(args[++i]));
+    } else if (arg === '--pin') {
+      // a chain of LEDs on a pin the program times itself (tools/rp2040-sim/devices/ws2812-pin.mjs)
+      const value = args[++i] ?? '';
+      const match = /^([^=]+)=([a-z0-9-]+)$/.exec(value);
+      const pin = match === null ? null : unoPin(match[1]);
+      if (pin === null || !(match[2] in PIN_DEVICES)) {
+        usage(`--pin takes a pin (${U4 ? 'D0 to D17, D30, A0 to A5' : 'D0 to D13, A0 to A5'}, or its number) and a device ` +
+          `on it (${Object.keys(PIN_DEVICES).join(', ')}), e.g. D6=ws2812, not '${value}'.`);
+      }
+
+      options.pins.push({ pin, device: match[2] });
     } else if (arg === '--chip') {
       const value = args[++i];
       if (value !== 'atmega328p' && value !== 'atmega32u4') {
@@ -733,10 +755,11 @@ function pwmEdge(name, high, level) {
   output.steady.schedule(2.5 * (output.period ?? (timerCycles(timer) * 1e9) / CLOCK_HZ));
 }
 
-// the pins: every change printed (a PWM output's measured instead); an input no --input drives reads its pull-up; the
-// pins a shift register's latch is on are watched for their rising edges
+// the pins: every change printed (a PWM output's measured instead, a --pin chain's decoded); an input no --input drives
+// reads its pull-up; the pins a shift register's latch is on are watched for their rising edges
 const driven = new Set(); // the pins an --input drives, from its time on
 const latches = new Map(); // port * 8 + bit: what to call when the pin goes high
+const chains = new Map(); // port * 8 + bit: the --pin chain of LEDs on the pin
 const ports = PORTS.map(({ config, pins }, index) => {
   const port = new AVRIOPort(cpu, config);
   const states = pins.map(() => PinState.Input);
@@ -757,6 +780,12 @@ const ports = PORTS.map(({ config, pins }, index) => {
 
       const before = states[bit];
       states[bit] = state;
+      const chain = chains.get(index * 8 + bit);
+      if (chain !== undefined) {
+        chain.level(state === PinState.High); // its bits decoded, not printed
+        continue;
+      }
+
       const pwm = PWM_PINS[pins[bit]];
       if (pwm !== undefined && (cpu.data[pwm.tccra] & pwm.mask) !== 0) {
         pwmEdge(pins[bit], state === PinState.High, () => port.pinState(bit) === PinState.High);
@@ -776,6 +805,12 @@ const ports = PORTS.map(({ config, pins }, index) => {
   });
   return port;
 });
+
+// --pin: each chain on its pin, reading its edges at the simulated time they come
+for (const { pin, device } of options.pins) {
+  const { port, bit } = placeOf(pin);
+  chains.set(port * 8 + bit, new Ws2812PinChain(device, pin, clock, print, PORTS[port].pins[bit]));
+}
 
 // The state of a pin by its number.
 function pinState(pin) {
@@ -1014,6 +1049,7 @@ if (usb !== null && usb.errors > 0 && exitCode === 0) {
 // what the devices have not printed yet (an LCD that has not settled)
 i2cDevices.forEach((device) => device.finish?.());
 spiDevices.forEach(({ device }) => device.finish?.());
+chains.forEach((chain) => chain.finish());
 
 if (usartLine.length > 0) {
   print(`${USART}: ${Buffer.from(usartLine).toString('latin1')} (no line ending)`);

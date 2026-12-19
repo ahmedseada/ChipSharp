@@ -473,6 +473,10 @@
   adapter or easypdkprog's run mode reads it (the Padauk chips' console, `--console PA7`): its speed the one given or
   its first character's (a `U`, which, as easypdkprog does, it leaves out of the text), each line printed as
   `CONSOLE: ...`, and an error for bits more than 2% off the speed or a missing stop bit.
+- tools/avr-sim's `--pin <pin>=ws2812|ws2812-classic|sk6812rgbw` (new): the RP simulators' WS2812 chain
+  (tools/rp2040-sim/devices/ws2812-pin.mjs) on a pin of the Uno, the Nano, the Pro Micro (`--pin D6=ws2812`) or the
+  ATtiny85 (`--chip attiny85 --pin PB1=ws2812`), watching its edges at the cycle avr8js makes them, so the AVRs' bit
+  streams are decoded into colours and held to the datasheets' tables; the pin's own changes are not printed then.
 - chipsim's `--pin <pin>=ws2812|ws2812-classic|sk6812rgbw`: the Pico and RP2350 simulators' WS2812 chain on a pin, in
   C#, with the same lines, so the ESP32s' bit streams are decoded and held to the datasheets' tables as the RP chips'
   are. A pin a device watches is not printed edge by edge, and a peripheral's edges are timed by the tick they were made

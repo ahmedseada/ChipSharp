@@ -320,4 +320,9 @@ Digispark's P1 fits its 6012 bytes with some 180 to spare (5833). A program that
 **How it is tested**, not yet on a real board: on the PC (`AvrBitstreamTests`), the shapes at 8, 16 and 16.5 MHz with
 every time inside the tables, a loop for every clock from 8 to 20 MHz and none below 7, ST where it makes what OUT
 would, each board's header, the loops' registers, and `chipsharp check` on every AVR board, at 1 MHz and on pins no
-loop drives.
+loop drives. In tools/avr-sim, whose WS2812 chains watch a pin's edges at the cycle they come (`--pin D6=ws2812`, the
+RP simulators' device: [Pins in the simulator](simulator.md#pins-in-the-simulator); `AvrBitstreamSimulatorTests`): on
+the Uno, the ATmega328P at 8 MHz, the Pro Micro and the ATtiny85, a `V5` chain and a `Classic` one on three ports, on
+the Digispark both timings through `Bitstream` itself, each frame's colours as set and every bit one width, inside the
+tables; each message; and `examples/uno-ws2812-ring` (`UnoExampleTests`). No logic analyser has looked at a chip's pin
+yet.

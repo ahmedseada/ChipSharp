@@ -20,6 +20,7 @@ namespace ChipSharp.Tests.Avr;
 /// WS2812B's: Ws2812.cs cites them); ST for every port where it makes the same shapes as OUT, OUT for each port where
 /// not; a loop for every clock from 8 to 20 MHz (the chips' "bitstream.clockHz") and none below 7; what each board's
 /// runtime writes in its header; chipsharp check's refusal of a board at another clock and of a pin no loop drives.
+/// The bits themselves, decoded from the simulated pin, are AvrBitstreamSimulatorTests'.
 /// </summary>
 public sealed class AvrBitstreamTests : IDisposable
 {

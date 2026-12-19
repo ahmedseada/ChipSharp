@@ -100,6 +100,34 @@ public sealed partial class UnoExampleTests : IDisposable
         Assert.Equal(["count 0", "count 1", "count 2"], counts);
     }
 
+    /// <summary>
+    /// The ring: 16 WS2812B LEDs on D6, decoded by the simulator's chain as the README runs it (<c>--pin D6=ws2812</c>): a
+    /// red dot one step along every 62 ms (the brightness's eighth: 255 shows as 0x20) over a dim blue (40 as 5), green
+    /// from the second lap; every bit a 0 high 313 ns or a 1 high 625 ns of 1250, inside the WS2812B-V5's and the
+    /// SK6812's tables (no line says otherwise).
+    /// </summary>
+    [AvrSimulatorFact]
+    [RunsLong]
+    public async Task The_ring_shows_a_dot_running_round_it_a_lap_a_second_every_bit_inside_the_tables()
+    {
+        var hex = await BuildAsync("uno-ws2812-ring");
+
+        var run = await AvrSimulator.RunAsync(hex, 1100, "--pin", "D6=ws2812");
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        static string Ring(int at, string dot) =>
+            string.Join(' ', Enumerable.Range(0, 16).Select(led => led == at ? dot : "000005"));
+        Assert.Equal(
+            [
+                "WS2812 D6 bits: 0 is 313/938 ns, 1 is 625/625 ns",
+                .. Enumerable.Range(0, 16).Select(at => "WS2812 D6 " + Ring(at, "200000")),
+                "WS2812 D6 " + Ring(0, "002000"), "WS2812 D6 " + Ring(1, "002000"),
+            ],
+            run.After("WS2812 D6 "));
+        var frames = run.Times("WS2812 D6 0").Concat(run.Times("WS2812 D6 2")).Order().ToList();
+        Assert.All(frames.Zip(frames.Skip(1)), pair => Assert.InRange(pair.Second - pair.First, 62.9, 63.3));
+    }
+
     [Fact]
     public void There_are_examples_for_the_Uno_each_with_a_Wokwi_circuit()
     {

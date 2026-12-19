@@ -41,11 +41,14 @@
 //                                [--input <pin>=<high|low>[@<milliseconds>ms]]...
 //                                [--adc <PB2|PB3|PB4|PB5|temp>=<volts>V|<reading>|<celsius>C[@<milliseconds>ms]]...
 //                                [--i2c 0:<address>=<device>]... [--spi 0=<device>[@<pin>]]...
+//                                [--pin <pin>=<ws2812|ws2812-classic|sk6812rgbw>]...
 //                                [--eeprom-file <file to keep the EEPROM in>]
 //
 // --board picks the clock (8 MHz, 16.5 MHz) and the console's pin (PB3, PB0) at 115200 baud; --clock and --console
 // change them (--console none: no console, its pin printed as the others, e.g. a Digispark Model B's LED on P0). The
-// console's pin is not printed as a pin: what it sends is read as text. Output lines, as run.mjs's:
+// console's pin is not printed as a pin: what it sends is read as text. --pin puts a chain of LEDs on a pin the program
+// times itself (Bitstream: ChipSharp.Components' Ws2812Pin), as run.mjs's --pin does: --pin PB1=ws2812 (or P1, 1), its
+// frames printed as "WS2812 PB1 ..." in place of the pin's changes. Output lines, as run.mjs's:
 //
 //     [    0.123 ms] PB4 high                    a pin changed (PB0-PB5): low or high when driven, else input or
 //                                                 input pull-up
@@ -64,6 +67,7 @@ import {
   adcConfig, avrInstruction, eepromConfig, timer0Config, watchdogConfig,
 } from 'avr8js';
 import { I2cBus, makeI2cDevices, makeSpiDevices, parseI2cOption, parseSpiOption } from '../rp2040-sim/devices/catalog.mjs';
+import { PIN_DEVICES, Ws2812PinChain } from '../rp2040-sim/devices/ws2812-pin.mjs';
 
 const FLASH_BYTES = 8 * 1024;
 const FLASH_WORDS = FLASH_BYTES / 2;
@@ -131,7 +135,7 @@ function timeOf(milliseconds) {
 
 function parseArguments(args) {
   const options = {
-    image: null, ms: 1000, usart0: null, eepromFile: null, inputs: [], adc: [], buses: [], board: 'attiny85',
+    image: null, ms: 1000, usart0: null, eepromFile: null, inputs: [], adc: [], buses: [], pins: [], board: 'attiny85',
     clock: null, consolePin: null, consoleBaud: null,
   };
   for (let i = 0; i < args.length; i++) {
@@ -208,6 +212,17 @@ function parseArguments(args) {
       }
 
       options.buses.push(device);
+    } else if (arg === '--pin') {
+      // a chain of LEDs on a pin the program times itself (tools/rp2040-sim/devices/ws2812-pin.mjs)
+      const text = value();
+      const match = /^(\w+)=([a-z0-9-]+)$/.exec(text);
+      const pin = match === null ? null : pinOf(match[1]);
+      if (pin === null || pin > 4 || !(match[2] in PIN_DEVICES)) {
+        usage(`--pin takes an ATtiny85 pin (PB0 to PB4, or P0 to P4) and a device on it ` +
+          `(${Object.keys(PIN_DEVICES).join(', ')}), e.g. PB1=ws2812, not '${text}'.`);
+      }
+
+      options.pins.push({ pin, device: match[2] });
     } else if (arg.startsWith('--')) {
       usage(`unknown option '${arg}' (with --chip attiny85).`);
     } else if (options.image === null) {
@@ -503,7 +518,8 @@ export async function runAttiny85(args) {
       console.error('Usage: node run.mjs <image.hex> --chip attiny85 [--board attiny85|digispark] [--clock <hertz>] ' +
         '[--console <pin>[@<baud>]] [--ms <simulated milliseconds>] [--usart0 <output file>] ' +
         '[--input <pin>=<high|low>[@<milliseconds>ms]]... [--adc <PB2-PB5|temp>=<volts>V|<reading>|<celsius>C' +
-        '[@<milliseconds>ms]]... [--i2c 0:<address>=<device>]... [--spi 0=<device>[@<pin>]]... [--eeprom-file <file>]');
+        '[@<milliseconds>ms]]... [--i2c 0:<address>=<device>]... [--spi 0=<device>[@<pin>]]... ' +
+        `[--pin <pin>=<${Object.keys(PIN_DEVICES).join('|')}>]... [--eeprom-file <file>]`);
       return 2;
     }
 
@@ -1191,6 +1207,8 @@ export async function runAttiny85(args) {
   // ---- The pins: every change printed --------------------------------------------------------------------------------
 
   const states = [0, 1, 2, 3, 4, 5].map(() => PinState.Input);
+  // --pin: each chain on its pin, reading its edges at the simulated time they come, its changes not printed
+  const chains = new Map(options.pins.map(({ pin, device }) => [pin, new Ws2812PinChain(device, pin, clock, print, `PB${pin}`)]));
   port.addListener(() => {
     for (let bit = 0; bit < 6; bit++) {
       const state = port.pinState(bit);
@@ -1211,6 +1229,11 @@ export async function runAttiny85(args) {
       states[bit] = state;
       if (bit === options.consolePin) {
         continue; // the console's line: read as text, not printed as a pin
+      }
+
+      if (chains.has(bit)) {
+        chains.get(bit).level(state === PinState.High); // its bits decoded, not printed
+        continue;
       }
 
       const pwm = (bit === 1 && timer1.pwm && timer1.com(1) !== 0 && (cpu.data[TCCR1] & 0x40))
@@ -1304,6 +1327,7 @@ export async function runAttiny85(args) {
 
   i2cDevices.forEach((device) => device.finish?.());
   spiDevices.forEach(({ device }) => device.finish?.());
+  chains.forEach((chain) => chain.finish());
   if (consoleLine.length > 0) {
     print(`CONSOLE: ${Buffer.from(consoleLine).toString('latin1')} (no line ending)`);
   }

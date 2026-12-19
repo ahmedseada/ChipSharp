@@ -7,7 +7,7 @@ in the clock's cycles, interrupts off, at the WS2812B-V5's times: a 0 high 313 n
 at 16 MHz, inside the datasheet's table. Any pin would do: no SPI bus is used (the Uno's SPI clock, 2 MHz, misses the
 WS2812's times: `Ws2812` over SPI is no way on the Uno).
 
-**Not yet tried on a real board**: it has been built and checked on the PC only.
+**Not yet tried on a real board**: it has run in the avr8js simulator only (below).
 
 ## Wiring
 
@@ -39,6 +39,29 @@ It takes **5.6 KB** of the Uno's 31.5 KB of flash and **78 bytes** of its 2 KB o
 of RAM are the bit streams' table (each pin's loop and reset). `flash` uploads `UnoWs2812Ring.hex` through the Uno's USB
 port with avrdude, to optiboot at 115200 baud, as `examples/uno-blink` says. The same program builds for `-t nano`
 (5.6 KB), and for a Pro Micro (`-t promicro`, 7.9 KB) as it is.
+
+## In the simulator
+
+avr8js runs it (tools/avr-sim: `npm ci` there once), every instruction's cycles counted; the simulator's WS2812 chain
+(`--pin D6=ws2812`) watches D6's edges at the cycle they come and decodes them back into the LEDs' colours, holding each
+bit to the WS2812B-V5's and the SK6812's tables:
+
+```
+node ..\..\tools\avr-sim\run.mjs chipsharp-output\uno\UnoWs2812Ring.hex --ms 1100 --pin D6=ws2812
+```
+
+```
+[     1.268 ms] WS2812 D6 bits: 0 is 313/938 ns, 1 is 625/625 ns
+[     1.268 ms] WS2812 D6 200000 000005 000005 000005 000005 000005 000005 000005 000005 000005 000005 000005 000005 000005 000005 000005
+[    64.336 ms] WS2812 D6 000005 200000 000005 000005 000005 000005 000005 000005 000005 000005 000005 000005 000005 000005 000005 000005
+...
+[  1010.359 ms] WS2812 D6 002000 000005 000005 000005 000005 000005 000005 000005 000005 000005 000005 000005 000005 000005 000005 000005
+```
+
+Each LED's colour as red, green and blue in hex: the dot's 255 at an eighth is 0x20, the background's blue 40 is 5;
+green from the second lap, a step every 63 ms (the 62 ms delay, the 480 us of bits, the 300 us reset). Every bit is a 0
+high 313 ns or a 1 high 625 ns of 1250, inside the tables (the chain says so when one is not); `UnoExampleTests` checks
+it.
 
 ## Wokwi
 
