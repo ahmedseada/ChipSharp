@@ -103,6 +103,7 @@ tried on a real board · 🏠 the PC itself
       - 🧪 `pico-usb` Raspberry Pi Pico, its console on its own USB port
   - **Arm: ARMv7-M and ARMv8-M**, one runtime base for these five chips
     - 🧪 `bluepill` Blue Pill ([STM32F103C8](docs/targets/bluepill.md)): Cortex-M3 at 72 MHz, a 12 KB heap
+      - 🧪 `bluepill-usb` Blue Pill, its console on its own USB port (R10 must be 1.5 kohm)
     - 🧪 `blackpill-f411` WeAct Black Pill ([STM32F411CE](docs/targets/blackpill.md)): Cortex-M4F at 96 MHz, floats in the FPU
     - 🧪 `weact-h743` WeAct MiniSTM32H743 ([STM32H743VI](docs/targets/h743.md)): Cortex-M7 at 400 MHz, an LCD on board
     - 🧪 `nrf52840-supermini` nRF52840 SuperMini ([nRF52840](docs/targets/nrf52840.md)): the nice!nano v2's pinout
