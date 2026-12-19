@@ -21,7 +21,7 @@ namespace ChipSharp.Tests.Avr;
 /// only the RC board's start-up writes CLKPR; the Uno's examples build for both, as chipsharp build builds them. The
 /// Uno's and the Nano's images stay as they were (checked by comparing builds of main's and this runtime).
 /// </summary>
-public sealed class Atmega328pBareBoardTests : IDisposable
+public sealed partial class Atmega328pBareBoardTests : IDisposable
 {
     private static readonly TargetLoader Shipped = new(Path.Combine(AppContext.BaseDirectory, "targets"));
 

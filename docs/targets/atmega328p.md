@@ -238,8 +238,9 @@ wiring is the Uno's, on the DIP-28 pins of the table above (the LED "L" is one y
 ## The ATmega328P in the simulator
 
 `node tools\avr-sim\run.mjs <Name>.hex --ms 2000` runs the 16 MHz board's image as it runs the Uno's ([Arduino
-Uno](uno.md)): the same chip and clock. The simulator runs the ATmega328P at 16 MHz only, so the 8 MHz board's image
-does not keep time there.
+Uno](uno.md)). The 8 MHz board's runs with `--clock 8000000`: the same model at 8 MHz (avr8js's timers, USART, TWI, SPI
+and ADC take the clock), so that its timing, its console's speed and its PWM frequencies are those of the chip at 8 MHz.
+Not the internal oscillator's own error, nor the fuses: the simulator starts the chip at the clock it is given.
 
 ## The ATmega328P limits
 
