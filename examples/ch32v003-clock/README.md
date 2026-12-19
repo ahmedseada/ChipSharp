@@ -30,3 +30,10 @@ chipsim ch32v003 chipsharp-output\ch32v003-evt\Ch32v003Clock.bin --ms 3500
 ```
 
 It prints `12:00:00 (0 ms since start-up)`, `12:00:01 (1001 ms since start-up)` and so on, a second apart.
+
+## On the CH32V003 core board
+
+It builds for the black CH32V003F4P6 core board with a USB-C port too (`ch32v003-core`), to the same `.bin`:
+`-t ch32v003-core` in place of `-t ch32v003-evt` in the commands above. The WCH-LinkE goes to the debug header: SWDIO to
+`SWD`, GND to `G`, 3V3 to `V` (the USB-C unplugged). Its RX goes to the pin marked `TX` (PD5).
+[The CH32V003 core board](../../docs/targets/ch32v003.md#the-ch32v003-core-board-ch32v003-core).

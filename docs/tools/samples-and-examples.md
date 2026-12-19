@@ -22,7 +22,7 @@ Padauk chips (`padauk-*`, one set for all six), the STM8S103 board (`stm8-*`), t
 (`ch32v003-*`), the ESP32 (`esp32-*`) and the ESP32-S3 (`esp32s3-*`), each a `.csproj` that references
 `ChipSharp.Hardware`, built with `dotnet build -c Release` and then
 `chipsharp build bin\Release\net10.0\<Name>.dll -t pico` (or `-t uno`, `-t nano`, `-t pfs154-bare` or another Padauk
-chip's board, `-t stm8s103-board`, `-t esp32c5-devkitc`, `-t ch32v003-evt`, `-t esp32-devkitc`, `-t esp32s3-devkitc`)
+chip's board, `-t stm8s103-board`, `-t esp32c5-devkitc`, `-t ch32v003-evt` or `-t ch32v003-core`, `-t esp32-devkitc`, `-t esp32s3-devkitc`)
 in its folder. The Pico's:
 
 | Example | What it does | Pico |
@@ -52,7 +52,7 @@ blink, a serial prompt, a traffic light, an LCD, a PWM fade) in
 pin event, a serial prompt, a timer blink, a traffic light with classes, the Pico's LCD traffic light unchanged, a
 servo and a DS1307 and LCD clock) are in [Examples for the ESP32-C5](../targets/esp32c5.md#examples-for-the-esp32-c5), the CH32V003's nine
 (`ch32v003-blink`, `-button` on the pin event, `-timer-blink`, `-serial`, a prompt, `-clock`, `-traffic-light`,
-`-lcd` with a knob, `-servo` and `-lcd-clock` with a DS1307; 1.7 to 11.1 KB of flash, 44 to 100 bytes of SRAM) in
+`-lcd` with a knob, `-servo` and `-lcd-clock` with a DS1307; 1.7 to 10.0 KB of flash, 44 to 100 bytes of SRAM) in
 [Examples for the CH32V003](../targets/ch32v003.md#examples-for-the-ch32v003), the ESP32's nine (`esp32-blink`, `-button` on the pin event,
 `-serial`, a prompt, `-timer-blink`, `-classes`, a traffic light with classes, `-traffic-light`, LEDs only and no heap,
 `-servo`, `-lcd-clock` with a DS1307 and `-lcd-traffic-light`, the Pico's LCD traffic light unchanged; 3.7 to 28.1 KB of

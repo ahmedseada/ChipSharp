@@ -75,3 +75,15 @@ chipsim ch32v003 chipsharp-output\ch32v003-evt\Ch32v003TrafficLight.bin --ms 160
 PC2 (green) goes low within 10 ms of the press and PC1 (yellow) high; USART1's lines are the ones above; PC3-PC7, PD2
 and PD3 change once a second (a second a few milliseconds long: 100 waits of 10 ms, and the line printed), PD0 every
 500 ms.
+
+## On the CH32V003 core board
+
+It builds for the black CH32V003F4P6 core board with a USB-C port too (`ch32v003-core`), to the same `.bin`:
+`-t ch32v003-core` in place of `-t ch32v003-evt` in the commands above. The heartbeat's LED1 is an LED and a 1K resistor
+in series from `V` to `PD0` (the LED's long leg toward `V`): the board's red LED is on PD1, the WCH-LinkE's wire, which
+no program may use. The WCH-LinkE goes to the debug header: SWDIO to `SWD`, GND to `G`, 3V3 to `V` (the USB-C
+unplugged). Its RX and TX go to the pins marked `TX` (PD5) and `RX` (PD6). The build there prints a warning: PC0, the
+red light, is also the board's button, which joins PC0 to the supply while held, so a press while the red light is off
+(PC0 low) shorts the supply to ground through the pin. Do not press the board's button while it runs. PA1 and PA2, the
+evaluation board's crystal, are free pins there.
+[The CH32V003 core board](../../docs/targets/ch32v003.md#the-ch32v003-core-board-ch32v003-core).

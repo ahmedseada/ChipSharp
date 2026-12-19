@@ -35,3 +35,23 @@ chipsim ch32v003 chipsharp-output\ch32v003-evt\Ch32v003Blink.bin --ms 2000
 ```
 
 It prints PD0's changes: `PD0 low` (lit) and `PD0 high` (dark) at once, then low and high every 500 ms.
+
+## On the CH32V003 core board
+
+The same program builds for the black CH32V003F4P6 core board with a USB-C port (`ch32v003-core`), to the same `.bin`.
+That board has no LED a program can switch (its red LED is on PD1, the WCH-LinkE's wire, which no program may use), so
+an LED and a 1K resistor in series stand for LED1:
+
+| Core board | To |
+|---|---|
+| `V` | the 1K resistor, then the LED's long leg; the LED's short leg to `PD0` (lit while PD0 is low) |
+| The debug header: `SWD`, `G`, `V` | A WCH-LinkE's SWDIO, GND and 3V3, to flash it; it powers the board too (leave the USB-C unplugged) |
+
+```
+dotnet build -c Release
+chipsharp build bin\Release\net10.0\Ch32v003Blink.dll -t ch32v003-core
+chipsharp flash bin\Release\net10.0\Ch32v003Blink.dll -t ch32v003-core
+```
+
+`build` makes `chipsharp-output\ch32v003-core\Ch32v003Blink.bin`, the same bytes as for the evaluation board. The rest
+of the board, and what is still to be checked on it with a multimeter: [The CH32V003 core board](../../docs/targets/ch32v003.md#the-ch32v003-core-board-ch32v003-core).

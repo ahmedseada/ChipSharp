@@ -124,7 +124,7 @@ port, or WinUSB through the device's own descriptors) has no such file.
 | CP2102 / CP2102N USB-UART (USB `10c4:ea60`) | The ESP32-DevKitC (`esp32-devkitc`), the ESP32-S3-DevKitC's port marked UART (`esp32s3-devkitc`) | Silicon Labs' CP210x driver, from Windows Update |
 | FT232RL USB-serial (USB `0403:6001`) | An Arduino-made Nano (`nano`, `nano-old-bootloader`) | FTDI's driver, from Windows Update |
 | ST-LINK V2 (USB `0483:3748`) | `bluepill`, `blackpill-f411`, `weact-h743`, `stm8s103-board` | ST's [STSW-LINK009](https://www.st.com/en/development-tools/stsw-link009.html) driver, or WinUSB with [Zadig](https://zadig.akeo.ie) |
-| WCH-LinkE (USB `1a86:8010`) | `ch32v003-evt` | WCH's driver (WCH-LinkUtility installs it), or WinUSB with Zadig on its interface 0 ([Flashing the CH32V003](../targets/ch32v003.md#flashing-the-ch32v003)) |
+| WCH-LinkE (USB `1a86:8010`) | `ch32v003-evt`, `ch32v003-core` | WCH's driver (WCH-LinkUtility installs it), or WinUSB with Zadig on its interface 0 ([Flashing the CH32V003](../targets/ch32v003.md#flashing-the-ch32v003)) |
 | The Digispark's bootloader (USB `16d0:0753`) | `digispark` | libusb-win32 with Zadig, within the 6 s the bootloader runs after a plug-in, or Digistump's drivers ([Setting up for the ATtiny85](../targets/attiny85.md#setting-up-for-the-attiny85)) |
 
 The other boards need none: the Pico, the RP2350-Zero and the nRF52840 SuperMini are flashed by a copy onto the drive
@@ -148,7 +148,7 @@ bytes are 859.5 MB here, and 901 MB where they are counted in millions.
 | `bluepill`, `blackpill-f411`, `weact-h743` | LLVM | probe-rs | Renode | 871.1 MB (982.4 MB) |
 | `esp32c3-supermini`, `esp32c6-supermini` | LLVM | esptool | Espressif's QEMU | 922.0 MB (994.6 MB) |
 | `esp32c5-devkitc`, `esp32c5-mini` | LLVM | esptool | Nothing | 922.0 MB |
-| `ch32v003-evt` | LLVM | wlink | Nothing | 860.7 MB |
+| `ch32v003-evt`, `ch32v003-core` | LLVM | wlink | Nothing | 860.7 MB |
 | `host`, `host-c`, `host-vm` | LLVM | Nothing: the program runs on the PC | Nothing | 860.1 MB |
 | `esp32-devkitc`, `esp32-cam`, `esp32s3-devkitc`, `esp32s3-n16r8`, `d1-mini` | Espressif's LLVM | esptool | Espressif's QEMU | 497.1 MB (569.8 MB) |
 | `uno`, `nano`, `nano-old-bootloader`, `promicro`, `attiny85` | Zig | avrdude | Node.js | 103.0 MB (139.1 MB) |

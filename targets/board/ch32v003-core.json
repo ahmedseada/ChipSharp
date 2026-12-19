@@ -1,0 +1,73 @@
+{
+  // The black "CH32V003F4P6 Core Board" with a USB-C port, sold without a maker's name on AliExpress ("CH32V003F4P6 Core
+  // Board Development Board CH32V003 Microcontroller"), Amazon and eBay; not WCH's evaluation board (ch32v003-evt.json)
+  // and not yet tried on a real board. No schematic of it is published. Sources, each named where it is used below:
+  //   [silk]    the board's silkscreen, on the owner's five boards and on the sellers' picture of both sides
+  //             (github.com/todbot/LetsLearnCH32V003, docs/CH32V003F4P6-devboard-both.jpg)
+  //   [zephyr]  Zephyr's board for it, ch32v003f4p6_dev_board (zephyrproject-rtos/zephyr, boards/wch/
+  //             ch32v003f4p6_dev_board: its picture, doc/img/ch32v003f4p6_dev_board.webp, is this board; the .dts:
+  //             red_led "gpios = <&gpiod 1 GPIO_ACTIVE_LOW>"; doc/index.rst: "one LED, wired to PD1 and SWIO pins",
+  //             "clocked by an internal RC oscillator", the programmer's "VCC = VCC (do not power the board from the USB
+  //             port at the same time)", "GND = GND", "SWIO = PD1")
+  //   [todbot]  Tod Kurt's notes on it (github.com/todbot/LetsLearnCH32V003, README.md, "Hardware setup": "button is
+  //             across PC0 and VDD, LED on PD1 (PD1 is SWIO program, not usable as GPIO, but lights while programming),
+  //             TX / RX on PD5 / PD6 (just labeling, no circuitry). The USB connector is just for power, no data lines
+  //             connect to the chip."; "Other pins": "These boards have no crystal"; "3.3V and 5V hosts": "The board has
+  //             no regulator, so connector V+ is VDD")
+  // What the board has:
+  //   - A CH32V003F4P6 (TSSOP20) and its 18 pins on two 11-pin rows [silk]: PC5 PC6 PC7 PD0 PD1 PD2 PD3 PD4 PD7 V G and
+  //     PC4 PC3 PC2 PC1 PC0 PA2 PA1 RX TX V G. RX is PD6 and TX PD5, USART1's pins, labelled for the console and wired to
+  //     nothing else (the back says "PD6/A6" and "PD5/A5" [silk]; "just labeling, no circuitry" [todbot]).
+  //   - The debug header, three pins at the button's end, "SWD", "V", "G" on the back [silk]: SWD is SWIO, PD1, the one
+  //     wire a WCH-LinkE programs the chip through [zephyr].
+  //   - The USB-C port: power only, no data line goes to the chip [todbot], and no USB-serial chip [silk]: the console
+  //     reaches a PC through a WCH-LinkE's RX or a USB-UART adapter on TX (PD5). The port's 5 V goes through a two-legged
+  //     part (its marking unreadable in every photo; the silkscreen's bar beside it suggests a diode) to V; there is no
+  //     regulator, so V is the chip's VDD [todbot]: some 5 V less that part's drop from USB-C, 3.3 V from a WCH-LinkE's
+  //     3V3 (the chip runs on 2.7 to 5.5 V, CH32V003DS0's operating conditions). Not from both at once [zephyr]. What V
+  //     measures on USB-C is not published: the owner's multimeter tells.
+  //   - Two LEDs, each with 3.3K (marked 332) [silk]: the red one from VDD to PD1, lit while PD1 is low [zephyr, todbot],
+  //     so it flickers while a WCH-LinkE talks to the chip; the other is the power LED (the one LED Zephyr counts is
+  //     PD1's). PD1 is SWIO, which the runtime leaves alone and chipsharp check refuses, so the board has no LED a
+  //     program can switch (as esp32-devkitc): a blink lights an LED wired to a free pin (the examples' PD0).
+  //   - One button, from PC0 to VDD: a press makes PC0 high [todbot alone; the layout agrees, the button sitting by the
+  //     chip's pins 9, VDD, and 10, PC0]. It is not a reset button, and the board has none: PD7 (NRST) is on the header,
+  //     where a button to G resets the chip while the option bytes' RST_MODE is not 11. Unconfirmed: the owner checks
+  //     with a multimeter's continuity beep between PC0 and V, which should beep only while the button is held.
+  //   - No crystal [todbot, zephyr; none in the photos]: PA1 and PA2 are plain pins on the header, where the evaluation
+  //     board wires them to its 24 MHz crystal.
+  // So the board leaves a program every pin the chip does (the chip's "pinFunctions": all but PD1 and PD7), PA1 and PA2
+  // among them, and the CPU runs at 48 MHz, the HSI's 24 MHz through the PLL, as on every CH32V003 ChipSharp builds for.
+  "name": "ch32v003-core",
+  "inherits": "ch32v003",
+  // chipsharp build writes the raw flash (Name.bin, from 0x08000000), chipsharp flash writes it with wlink through the
+  // WCH-LinkE on the debug header (SWD, V, G), checking that the chip on the wire is a CH32V003, as on the evaluation
+  // board
+  "image": "bin",
+  "flasher": "wlink",
+  // chipsharp setup -t ch32v003-core: wlink, and the WCH-LinkE's driver
+  "tools": {
+    "flash": ["wlink"],
+    "drivers": [
+      "WCH-LinkE, USB 1a86:8010: WCH's driver (WCH-LinkUtility installs it), or WinUSB with Zadig on its interface 0"
+    ]
+  },
+  "wlink": { "chip": "CH32V003" },
+  "clockHz": 48000000,
+  // no "pinFunctions": the chip's, as the board brings out all 18 pins and has no crystal on PA1 and PA2
+  "pins": {
+    "BUTTON": 16    // PC0: the button, to VDD: high while pressed (with Pull.Down)
+  },
+  // What a pin a program may not use is on this board (the reason chipsharp check's refusal gives: "pin 25 (PD1) is ...")
+  "pinUses": {
+    "25": "SWIO, the one wire a WCH-LinkE programs the chip through (the header's SWD), and the board's red LED, lit while it is low",
+    "31": "NRST, the chip's reset pin (the option bytes' RST_MODE)"
+  },
+  // What to mind on a pin a program may use (chipsharp check and build warn where a program gives it to
+  // ChipSharp.Hardware as a constant; the text completes "pin 16 (PC0) is ..."): PC0's button joins it to VDD, so an
+  // output that drives it low while the button is held shorts VDD to ground through the pin [todbot: "never drive PC0
+  // low: a press would short VDD to it"]. Reading it is what the board means it for: no warning
+  "pinWarnings": {
+    "16": { "text": "the board's button, which joins it to VDD while held (read it with Pull.Down: a press reads high), so an output driving it low while the button is held shorts VDD to ground through the pin", "except": ["input"] }
+  }
+}

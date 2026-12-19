@@ -34,9 +34,9 @@ public sealed class FlashCliTests : IDisposable
         // the boards by name, and the Padauk boards from their files (each Padauk chip's board adds one), in name order
         (string Board, string Flasher)[] named =
         [
-            ("attiny85", "avrdude"), ("blackpill-f411", "probe-rs"), ("bluepill", "probe-rs"), ("ch32v003-evt", "wlink"),
-            ("d1-mini", "esptool"), ("digispark", "micronucleus"), ("esp32-cam", "esptool"), ("esp32-devkitc", "esptool"),
-            ("esp32c3-supermini", "esptool"), ("esp32c5-devkitc", "esptool"), ("esp32c5-mini", "esptool"),
+            ("attiny85", "avrdude"), ("blackpill-f411", "probe-rs"), ("bluepill", "probe-rs"), ("ch32v003-core", "wlink"),
+            ("ch32v003-evt", "wlink"), ("d1-mini", "esptool"), ("digispark", "micronucleus"), ("esp32-cam", "esptool"),
+            ("esp32-devkitc", "esptool"), ("esp32c3-supermini", "esptool"), ("esp32c5-devkitc", "esptool"), ("esp32c5-mini", "esptool"),
             ("esp32c6-supermini", "esptool"), ("esp32s3-devkitc", "esptool"), ("esp32s3-n16r8", "esptool"),
             ("nano", "avrdude"), ("nano-old-bootloader", "avrdude"), ("nrf52840-supermini", "uf2-copy"), ("pico", "uf2-copy"),
             ("pico-plus2", "uf2-copy"), ("pico-usb", "uf2-copy"), ("pico-w", "uf2-copy"), ("promicro", "avrdude"),

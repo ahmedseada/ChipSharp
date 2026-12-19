@@ -60,3 +60,11 @@ chipsim ch32v003 chipsharp-output\ch32v003-evt\Ch32v003Servo.bin --ms 3000
 
 It prints PC4's PWM each time the pulse changes, every 40 ms (`PC4 PWM 50.00 Hz, duty 5.00% (1000.00 us high)`, then
 `1026.88 us`, `1055.00 us`, ... up to `2000.00 us` at 1.48 s and back), and the console's lines above.
+
+## On the CH32V003 core board
+
+It builds for the black CH32V003F4P6 core board with a USB-C port too (`ch32v003-core`), to the same `.bin`:
+`-t ch32v003-core` in place of `-t ch32v003-evt` in the commands above. The WCH-LinkE goes to the debug header: SWDIO to
+`SWD`, GND to `G`, 3V3 to `V` (the USB-C unplugged). Its RX goes to the pin marked `TX` (PD5), for the console. PA1 is a
+PWM output there too (TIM1's channel 2): that board has no crystal.
+[The CH32V003 core board](../../docs/targets/ch32v003.md#the-ch32v003-core-board-ch32v003-core).

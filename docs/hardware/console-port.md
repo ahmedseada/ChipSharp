@@ -82,7 +82,7 @@ check` refuses `ConsolePort` on a board file that turns the console off.
 | ATtiny85 (`attiny85`, `digispark`) | the console's pin, sent bit by bit; nothing receives | none: `Read` finds nothing | - | always true |
 | Blue Pill, Black Pill, WeAct H743 (`bluepill`, `blackpill-f411`, `weact-h743`) | USART1 (PA9 TX, PA10 RX) | 64 bytes | lost | always true |
 | nRF52840 SuperMini (`nrf52840-supermini`) | UARTE0 (P0.06 TX, P0.08 RX) | 64 bytes | lost | always true |
-| CH32V003 (`ch32v003-evt`) | USART1 (PD5 TX, PD6 RX) | 16 bytes | lost | always true |
+| CH32V003 (`ch32v003-evt`, `ch32v003-core`) | USART1 (PD5 TX, PD6 RX) | 16 bytes | lost | always true |
 | STM8S103 (`stm8s103-board`) | UART1 (PD5 TX, PD6 RX) | 32 bytes | lost | always true |
 | D1 Mini (`d1-mini`, ESP8266) | UART0 (GPIO 1 TX, GPIO 3 RX), the board's CH340 | 256 bytes | lost | always true |
 | The PC (`host`, `host-c`) | standard output and standard input | 4 KB taken from the pipe at a time | the pipe holds them | always true |

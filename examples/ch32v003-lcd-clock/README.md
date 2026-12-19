@@ -20,7 +20,7 @@ where the time came from: `The time from the DS1307: 2026-11-27 18:59:58`, or `N
 No heap, and no `TryFormat`: the Uno's writes its text with `TryFormat("ddd dd MMM yyyy")`, which brings DateTime's
 formats along and takes the program to 18.6 KB, more than the chip's 16 KB of flash. Here the text is written into a
 span on the stack digit by digit, with the names of the day and the month from fixed text in flash, and `Lcd.Line`
-shows the span. `Ds1307` and `Lcd`, with the I2C bus and DateTime's parts, are most of its 11.1 KB.
+shows the span. `Ds1307` and `Lcd`, with the I2C bus and DateTime's parts, are most of its 10.0 KB.
 
 ## Wiring
 
@@ -54,7 +54,7 @@ chipsharp build bin\Release\net10.0\Ch32v003LcdClock.dll -t ch32v003-evt
 chipsharp flash bin\Release\net10.0\Ch32v003LcdClock.dll -t ch32v003-evt
 ```
 
-It takes **11.1 KB** of the 16 KB of flash and **100 bytes** of the 2 KB of SRAM; `flash` writes it through a
+It takes **10.0 KB** of the 16 KB of flash and **100 bytes** of the 2 KB of SRAM; `flash` writes it through a
 WCH-LinkE (its SWDIO to the board's SWIO, PD1, GND to GND, and 5V to VCC for the DS1307), as the
 [CH32V003 page](../../docs/targets/ch32v003.md#flashing-the-ch32v003) says.
 
@@ -68,3 +68,12 @@ chipsim ch32v003 chipsharp-output\ch32v003-evt\Ch32v003LcdClock.bin --ms 3500 --
 It prints the console's line at 68 ms, then the LCD's rows each second: `LCD 0x27: |Fri 27 Nov 2026 |` and
 `LCD 0x27: |18:59:58        |` at 94 ms, `|18:59:59        |` at 1091 ms, `|19:00:00        |` at 2091 ms, ... A halted
 DS1307 is set (`DS1307 0x68 set to 2026-11-27 18:00:00 (Friday, day 6), running`) and the clock starts there.
+
+## On the CH32V003 core board
+
+It builds for the black CH32V003F4P6 core board with a USB-C port too (`ch32v003-core`), to the same `.bin`:
+`-t ch32v003-core` in place of `-t ch32v003-evt` in the commands above. The backpack and the DS1307 go to `V` and `G` in
+place of `VCC` and `GND`. The WCH-LinkE goes to the debug header: SWDIO to `SWD`, GND to `G`, and its 5V to `V` for the
+DS1307 (the USB-C unplugged); its RX to the pin marked `TX` (PD5). From USB-C, `V` is some 5 V less the drop of the part
+next to the connector, which may leave a DS1307 below its 4.5 V.
+[The CH32V003 core board](../../docs/targets/ch32v003.md#the-ch32v003-core-board-ch32v003-core).

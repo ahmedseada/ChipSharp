@@ -36,3 +36,12 @@ chipsim ch32v003 chipsharp-output\ch32v003-evt\Ch32v003Serial.bin --ms 300 --sen
 ```
 
 It prints the greeting, `> on` and `LED on` (PD0 low at 20 ms), then `> status` and `LED on, 2 commands`.
+
+## On the CH32V003 core board
+
+It builds for the black CH32V003F4P6 core board with a USB-C port too (`ch32v003-core`), to the same `.bin`:
+`-t ch32v003-core` in place of `-t ch32v003-evt` in the commands above. An LED and a 1K resistor in series from `V` to
+`PD0` (the LED's long leg toward `V`) stand for LED1, lit while PD0 is low: the board's red LED is on PD1, the
+WCH-LinkE's wire, which no program may use. The WCH-LinkE goes to the debug header: SWDIO to `SWD`, GND to `G`, 3V3 to
+`V` (the USB-C unplugged). Its RX goes to the pin marked `TX` (PD5) and its TX to `RX` (PD6).
+[The CH32V003 core board](../../docs/targets/ch32v003.md#the-ch32v003-core-board-ch32v003-core).

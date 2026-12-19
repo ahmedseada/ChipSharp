@@ -37,3 +37,13 @@ chipsim ch32v003 chipsharp-output\ch32v003-evt\Ch32v003Button.bin --ms 1600 --in
 
 It prints `PD0 low` (lit), `PD3 input pull-up`, then `PD0 high` when PD3 goes low at 200 ms; the release does nothing,
 and the next press (`--input PD3=low@600ms`) lights the LED again.
+
+## On the CH32V003 core board
+
+It builds for the black CH32V003F4P6 core board with a USB-C port too (`ch32v003-core`), to the same `.bin`:
+`-t ch32v003-core` in place of `-t ch32v003-evt` in the commands above. An LED and a 1K resistor in series from `V` to
+`PD0` (the LED's long leg toward `V`) stand for LED1, lit while PD0 is low: the board's red LED is on PD1, the
+WCH-LinkE's wire, which no program may use. PD3's button goes to `G` as above. The WCH-LinkE goes to the debug header:
+SWDIO to `SWD`, GND to `G`, 3V3 to `V` (the USB-C unplugged). The board's own button is on PC0, to the supply (a press
+reads high): this example does not use it.
+[The CH32V003 core board](../../docs/targets/ch32v003.md#the-ch32v003-core-board-ch32v003-core).

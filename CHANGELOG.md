@@ -109,6 +109,13 @@
 
 **Chips and boards**
 
+- `ch32v003-core` (new): the small black CH32V003F4P6 core board with a USB-C port, sold without a maker's name on
+  AliExpress and elsewhere. The same chip as `ch32v003-evt`, flashed the same way (wlink through a WCH-LinkE, on its
+  `SWD`, `V`, `G` header), and every program builds to the same bytes for both. What differs is the board: no crystal,
+  so PA1 and PA2 are a program's there; no LED a program can switch (its red LED is on PD1, the LinkE's wire); a button
+  from PC0 to the supply, which `chipsharp check` and `build` warn of when a program drives PC0; USB-C for power only.
+  From its silkscreen, Zephyr's file for it and Tod Kurt's notes, as no schematic is published; not yet tried on a
+  real board (docs/targets/ch32v003.md, "The CH32V003 core board", says what to check with a multimeter).
 - One runtime for the Padauk PDK14 chips: `src/ChipSharp.Runtime.Pfs154` is now `src/ChipSharp.Runtime.Padauk`,
   runtime `"padauk"` (`targets/chip/pfs154.json` says so). What differs from chip to chip is data in the chip's target
   file, which the runtime writes into files of each build: the registers' addresses (`"ioRegisters"`) and interrupt

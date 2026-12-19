@@ -66,3 +66,12 @@ chipsim ch32v003 chipsharp-output\ch32v003-evt\Ch32v003Lcd.bin --ms 1000 --i2c 0
 
 It prints the I2C transfers and, once they have settled, the LCD's rows: `LCD 0x27: |0000 = 0.000 V  |` at 98 ms
 (`Lcd.Open` waits 50 ms for the display to power up), `LCD 0x27: |0512 = 1.650 V  |` at 509 ms.
+
+## On the CH32V003 core board
+
+It builds for the black CH32V003F4P6 core board with a USB-C port too (`ch32v003-core`), to the same `.bin`:
+`-t ch32v003-core` in place of `-t ch32v003-evt` in the commands above. The backpack and the potentiometer go to `V` and
+`G` in place of `VCC` and `GND`. The WCH-LinkE goes to the debug header: SWDIO to `SWD`, GND to `G`, 3V3 to `V` (the
+USB-C unplugged). `Vdd` in `Program.cs` (3300) is right while the LinkE's 3V3 powers the board; from USB-C, `V` is some
+5 V less the drop of the part next to the connector: measure it from `V` to `G` and set `Vdd` to that.
+[The CH32V003 core board](../../docs/targets/ch32v003.md#the-ch32v003-core-board-ch32v003-core).
