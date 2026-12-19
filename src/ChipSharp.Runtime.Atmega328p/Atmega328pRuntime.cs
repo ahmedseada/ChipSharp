@@ -30,6 +30,8 @@ namespace ChipSharp.Runtime.Atmega328p;
 /// ChipSharp.Hardware's I2c (the TWI on A4 and A5), Spi (D13, D11, D12), Adc (A0-A5, and A6 and A7 on a board with the
 /// 32-pin package, 0 to 1023 against 5 V, and the temperature sensor) and Pwm (D3, D5, D6 and D11 on Timer0 and Timer2,
 /// D9 on Timer1's compare A), with <see cref="FailuresFileName"/>, the messages of their mistakes.</item>
+/// <item>The AVR runtime's bit streams (ChipSharp.Hardware.Bitstream: <see cref="AvrRuntime.Bitstream"/>), a loop
+/// counted in the clock's cycles on any pin, at 16 MHz with ST and at 8 MHz with OUT for each port.</item>
 /// <item><see cref="BoardHeaderFileName"/>, which the runtime writes for the target from its file
 /// (<see cref="BoardHeader"/>): the board's analog inputs, its name in the messages, its clock and what the runtime
 /// times from it, and the clock prescaler the start-up sets.</item>
@@ -146,8 +148,18 @@ public sealed class Atmega328pRuntime : IArchRuntime, ILiveLoaderRuntime, IStora
             Source(AdcFileName),
             Source(PwmFileName),
             Source(FailuresFileName),
+            .. AvrRuntime.Bitstream(target, "ATmega328P", BoardClock.Of(target).Hertz, BitstreamPorts, PinCount).Files,
         ]);
     }
+
+    /// <summary>
+    /// The ports of the bit streams' loops (Bitstream, the AVR runtime's avr_bitstream.c): each one's PINx data address,
+    /// ports B, C and D (the datasheet's register summary: PINB 0x23, PINC 0x26, PIND 0x29).
+    /// </summary>
+    public static IReadOnlyList<int> BitstreamPorts { get; } = [0x23, 0x26, 0x29];
+
+    /// <summary>The pin numbers the runtime knows, 0 to 19 (D0-D13, A0-A5): atmega328p_runtime.c's PIN_COUNT.</summary>
+    public const int PinCount = 20;
 
     /// <summary>
     /// The AVR vector table, the entries of the interrupts the runtime uses (<see cref="InterruptsFileName"/>) and the

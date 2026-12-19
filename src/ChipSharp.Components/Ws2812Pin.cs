@@ -18,9 +18,10 @@ namespace ChipSharp.Components;
 /// strip.Show();
 /// </code>
 /// Only a chip with a bit stream has it (its target file's <c>"bitstream": true</c>: the RP2040 and the RP2350, through
-/// PIO; the ESP32, S3, C3, C5 and C6, through the RMT); <c>chipsharp check</c> refuses it on any other, where
-/// <see cref="Ws2812"/> over an SPI bus may serve, and refuses a constant pin the board keeps for itself (its
-/// <c>"pinFunctions"."bitstream"</c>: a USB pin, the flash's, an ESP32's input-only GPIO 34-39).
+/// PIO; the ESP32, S3, C3, C5 and C6, through the RMT; the ATmega328P, the ATmega32U4 and the ATtiny85, through a loop
+/// counted in the clock's cycles); <c>chipsharp check</c> refuses it on any other, where <see cref="Ws2812"/> over an
+/// SPI bus may serve, and refuses a constant pin the board keeps for itself (its <c>"pinFunctions"."bitstream"</c>:
+/// a USB pin, the flash's, an ESP32's input-only GPIO 34-39, a Nano's A6 and A7).
 /// </summary>
 /// <remarks>
 /// <para>
@@ -41,8 +42,10 @@ namespace ChipSharp.Components;
 /// </list>
 /// <para>
 /// The chip makes each time as nearly as its clock divides: on the RP2040 (125 MHz, 8 ns) and the RP2350 (150 MHz,
-/// 6.7 ns) within 20 ns, and on the ESP32s' RMT (25 ns ticks; 20.8 ns on the C5) exactly for both timings, every time
-/// inside the tables (docs/hardware/bitstream.md has each chip's).
+/// 6.7 ns) within 20 ns, on the ESP32s' RMT (25 ns ticks; 20.8 ns on the C5) exactly for both timings, and on the AVRs
+/// to a cycle of the clock (V5: 313 and 625 ns of 1250 at 16 MHz, 250 and 625 at 8 MHz, 303 and 606 of 1212 at 16.5
+/// MHz), every time inside the tables (docs/hardware/bitstream.md has each chip's). On the AVRs interrupts wait while
+/// the bits go, some 30 µs an LED.
 /// </para>
 /// <para>
 /// The buffer is the program's (a <c>stackalloc</c> of a constant size, n × <see cref="BytesPerLed"/> or n ×

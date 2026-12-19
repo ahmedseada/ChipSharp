@@ -2,8 +2,8 @@ namespace ChipSharp.Library;
 
 /// <summary>
 /// ChipSharp's C# for <see cref="ChipSharp.Hardware.Bitstream"/>: the runtime's functions (on the RP2040,
-/// rp2040_bitstream.c, on PIO), the bytes handed over as their first byte and their length (no bytes as a reference to
-/// a local and 0).
+/// rp2040_bitstream.c, on PIO; on the AVRs, avr_bitstream.c), the bytes handed over as their first byte and their length
+/// (no bytes as a reference to a local and 0).
 /// </summary>
 [Substitute(typeof(ChipSharp.Hardware.Bitstream))]
 internal static class Bitstream

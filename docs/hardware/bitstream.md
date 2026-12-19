@@ -10,7 +10,7 @@ Bitstream.Write(16, grb);                                                       
 A bit stream is a pin the chip times itself, bit by bit, for parts that take their data as pulses on one wire: each
 bit a high and then a low, the high's length saying 0 or 1 (WS2812 and SK6812 LEDs and their kin; their datasheets
 call it NRZ). C# cannot time a pin to a tenth of a microsecond; hardware that runs its own small program on a pin by its
-own clock can. ChipSharp.Components' `Ws2812Pin` is a chain of LEDs over it
+own clock can, and so can a loop in the runtime whose every instruction's cycles are counted (the AVRs'). ChipSharp.Components' `Ws2812Pin` is a chain of LEDs over it
 ([Addressable RGB LEDs](../components/displays.md#addressable-rgb-leds-ws2812b-sk6812)).
 
 | Member | What it does |
@@ -28,6 +28,9 @@ own clock can. ChipSharp.Components' `Ws2812Pin` is a chain of LEDs over it
 | ESP32-S3 (`esp32s3-devkitc`, `esp32s3-n16r8`) | the RMT's TX channels | 4 | 25 ns ([The ESP32-S3, C3, C5 and C6](#the-esp32-s3-c3-c5-and-c6)) |
 | ESP32-C3 (`esp32c3-supermini`), ESP32-C6 (`esp32c6-supermini`) | the RMT's TX channels | 2 | 25 ns |
 | ESP32-C5 (`esp32c5-devkitc`, `esp32c5-mini`) | the RMT's TX channels | 2 | 20.8 ns (48 MHz) |
+| ATmega328P (`uno`, `nano`, `nano-old-bootloader`, `atmega328p-bare-16mhz`; `atmega328p-bare`) | a loop counted in the clock's cycles, interrupts off ([The AVRs](#the-avrs-atmega328p-atmega32u4-attiny85)) | any | 62.5 ns (16 MHz); 125 ns (8 MHz) |
+| ATmega32U4 (`promicro`) | the same loop | any | 62.5 ns (16 MHz) |
+| ATtiny85 (`attiny85`; `digispark`) | the same loop | any | 125 ns (8 MHz); 60.6 ns (16.5 MHz) |
 
 The boards' own WS2812s are on bit stream pins: GPIO 16 on the RP2350-Zero, GPIO 48 on the ESP32-S3 N16R8, GPIO 38
 (v1.1) or 48 (v1.0) on the ESP32-S3-DevKitC-1, GPIO 27 on the ESP32-C5-DevKitC-1, GPIO 8 on the ESP32-C6 SuperMini.
@@ -35,16 +38,18 @@ The boards' own WS2812s are on bit stream pins: GPIO 16 on the RP2350-Zero, GPIO
 Every other chip has none, and `chipsharp check` refuses the class there:
 
 ```
-ChipSharp.Hardware.Bitstream needs a pin the chip times itself, and the target 'uno' has none (no "bitstream": true in its file): 2 places in the top-level statements (IL_0016 and IL_003c). Build the program for a chip that has one: the RP2040's and the RP2350's PIO (-t pico, -t rp2350-zero), or the ESP32s' RMT (-t esp32-devkitc, -t esp32s3-devkitc, -t esp32c3-supermini, -t esp32c5-devkitc, -t esp32c6-supermini). For WS2812 LEDs, ChipSharp.Components' Ws2812 drives them through an SPI bus's TX instead, on the chips whose SPI clock can draw their bits (docs/components/displays.md).
+ChipSharp.Hardware.Bitstream needs a pin the chip times itself, and the target 'bluepill' has none (no "bitstream": true in its file): 2 places in the top-level statements (IL_0016 and IL_003c). Build the program for a chip that has one: the RP2040's and the RP2350's PIO (-t pico, -t rp2350-zero), the ESP32s' RMT (-t esp32-devkitc, -t esp32s3-devkitc, -t esp32c3-supermini, -t esp32c5-devkitc, -t esp32c6-supermini), or an AVR's loop counted in cycles (-t uno, -t nano, -t promicro, -t attiny85, -t digispark). For WS2812 LEDs, ChipSharp.Components' Ws2812 drives them through an SPI bus's TX instead, on the chips whose SPI clock can draw their bits (docs/components/displays.md).
 ```
 
 No other chip's runtime has any code for it, and a program that never uses `Bitstream` links none of it: on the
-ESP32s it is compiled in the PWM file's object, so an image that does not use it stays byte for byte as it was. The
-interpreter (`--engine interpreter`) has none either: the bit stream is the native code's alone.
+ESP32s it is compiled in the PWM file's object, and on the AVRs it is in files of its own whose every function and
+variable the linker leaves out, so an image that does not use it stays byte for byte as it was. The interpreter
+(`--engine interpreter`) has none either: the bit stream is the native code's alone.
 
 The RP2040's and the RP2350's PIO keep sending while an interrupt runs. The ESP32s' RMT is refilled from the program's
 bytes as it sends, so interrupts wait while that goes on: about 30 µs an LED (on the ESP32, only past the 21 LEDs its
-memory holds at once on the first pin).
+memory holds at once on the first pin). On the AVRs the CPU makes every edge, so interrupts wait for the whole write,
+the same 30 µs an LED.
 
 **How the RP2040 and the RP2350 make it.** Each pin is a PIO state machine's (PIO0's four, then PIO1's: 8 pins at
 once), running pico-sdk's `ws2812.pio` (pico-examples, BSD-3-Clause), four instructions with one side-set pin:
@@ -253,3 +258,85 @@ is 6.7 KB of code on the N16R8 board, `examples/esp32c6-rgb-led` 5.0 KB (its `.r
 
 Sources: ESP-IDF v6.1.1 (`rmt_ll.h`, `rmt_struct.h`, `soc_caps.h`, `gpio_sig_map.h`, `rmt_tx.c`), the ESP32-C3 TRM v1.4
 chapter 33 and the ESP32-S3 TRM pre-release v0.5 chapter 33.
+
+## The AVRs (ATmega328P, ATmega32U4, ATtiny85)
+
+Not yet tried on a real board. An AVR has no peripheral that times a pin bit by bit, and its SPI clock misses a
+WS2812's (16 MHz / 2, 4, 8, ...: [Addressable RGB LEDs](../components/displays.md#addressable-rgb-leds-ws2812b-sk6812)).
+But every instruction of its CPU takes a cycle count the AVR Instruction Set Manual gives (DS40002198C, 2024: OUT 1,
+ST 2, LD 2, SBRC 1 or 2, SBIW 2, RJMP 2, BREQ and BRNE 1 or 2, ...), so the runtime makes every edge itself, in a loop
+counted in the clock's cycles with interrupts off, as Adafruit's NeoPixel library and light_ws2812 do
+(`avr_bitstream.c` and `avr_bitstream.S` in src/ChipSharp.Runtime.Avr, shared by the three chips).
+
+**The loops.** The runtime has two shapes of bit for each clock, made once for the board by `AvrRuntime.NearestShape`:
+the whole cycles nearest `Ws2812Pin`'s two timings, the WS2812B-V5's and SK6812's (300, 625, 1250 ns) and the earlier
+WS2812B's (400, 800, 1250 ns). `Open` takes the one whose four times (a 0's high and low, a 1's high and low) are
+nearest those asked for, each within 150 ns (the earlier WS2812B's and the SK6812's tolerance), and refuses times
+neither makes. Every bit of a loop is as many cycles as the next, a byte's last one too:
+
+| Clock (boards) | Writes | `Ws2812Timing.V5`: 0 high / low, 1 high / low | `Ws2812Timing.Classic` | The loop |
+|---|---|---|---|---|
+| 16 MHz (`uno`, `nano`, `atmega328p-bare-16mhz`, `promicro`) | ST, one loop for every port | 313 / 938, 625 / 625 (5, 10, 20 cycles) | 375 / 875, 813 / 438 (6, 13, 20) | a bit at a time, some 60 bytes |
+| 16.5 MHz (`digispark`) | OUT | 303 / 909, 606 / 606 (5, 10, 20) | 424 / 848, 788 / 485 (7, 13, 21) | a bit at a time |
+| 8 MHz (`atmega328p-bare`, `attiny85`) | OUT, a loop for each port | 250 / 1000, 625 / 625 (2, 5, 10) | 375 / 875, 750 / 500 (3, 6, 10) | a byte's 8 bits written out, 150 to 250 bytes |
+
+Every time is inside the table of the parts its shape is for, at the clock's nominal frequency: the WS2812B-V5's and
+the SK6812's for `V5`, the earlier WS2812B's for `Classic`. A clock's error moves them all alike: a crystal's is
+nothing to them, an internal RC oscillator's (`atmega328p-bare`, `attiny85`: the ATtiny85's factory calibration is 10%
+at most) can be; at 8 MHz a chip 7.7% fast makes `V5`'s 1 high 580 ns, the WS2812B-V5's least.
+
+- **The writes.** A loop writes the whole PORTx: its value with the pin high and with it low, read once interrupts are
+  off, so the port's other pins keep their levels. With ST through a pointer (2 cycles) when that makes the same
+  shapes as OUT would, so one loop of each shape serves every port; else with OUT (1 cycle), whose I/O address is part
+  of the instruction: a loop of each shape for each port (ports B, C and D on the ATmega328P at 8 MHz, six loops).
+- **A bit at a time** (16 MHz and up): the high written, this bit's level worked out (SBRC, MOV) and written, the next
+  bit shifted in (LSL), the low written; a byte's last bit takes a path of its own exactly as long, which loads the next
+  byte, sets 8 bits and counts the bytes left.
+- **A byte's 8 bits written out** (8 MHz, whose 10 cycles a bit leave no room for that): each bit works out the next
+  one's level between its writes; the next byte is loaded at bit 7, the bytes left counted at bit 6, and the loop goes
+  round at bit 0, all in the bits' spare cycles.
+- **Clocks.** The chips' files give the clocks the loops are made for, `"bitstream": { "clockHz": [8000000, 20000000] }`
+  (the ATmega32U4's to 16 MHz, its highest): below 8 MHz a bit of 1.25 µs leaves the loop too few cycles. `chipsharp
+  check` refuses `Bitstream` on a board whose `"clockHz"` is outside, saying why (a board file of one's own for an
+  ATtiny85 at 1 MHz, `{ "inherits": "attiny85", "clockHz": 1000000, ... }`):
+
+```
+ChipSharp.Hardware.Bitstream on the target 'tiny-1mhz' is a loop counted in the chip's clock cycles, made for 8 MHz to 20 MHz, and the target runs at 1 MHz (its "clockHz"): 2 places in the top-level statements (IL_0015 and IL_003a). Run the chip at 8 MHz to 20 MHz (a board file whose "clockHz" is one of them, as -t attiny85's 8 MHz and -t digispark's 16.5 MHz), or build the program for a chip with a peripheral that times the pin (docs/hardware/bitstream.md lists them).
+```
+
+- **Pins.** Any pin of the chip's ports, any number of pins at once, each with its own shape and reset:
+  `"pinFunctions"."bitstream"` is the plain pins (the Uno's 0-19, the Pro Micro's headers, the ATtiny85's PB0-PB4), and
+  `chipsharp check` refuses another constant pin (the Nano's A6 and A7, analog inputs only). On the ATtiny85 the
+  console's pin can be one too, as with `Pin`: a program that writes to the console as well sends both on it.
+- **Interrupts** wait while the bits go: 24 bits an LED, 30 µs at 1.25 µs a bit, 480 µs for a ring of 16. The clock's
+  overflow interrupt comes late, not lost, while a write is shorter than a round of its timer: Timer1's 32.8 ms on the
+  ATmega328P and the ATmega32U4 (65.5 ms at 8 MHz), Timer0's 2 ms on the ATtiny85 at 8 MHz (some 68 LEDs) and 0.99 ms
+  at 16.5 MHz (some 34); a longer chain makes the clock lose a round. A serial port's receiver holds two bytes and a
+  third in its shift register, so at 115200 baud bytes that arrive during a write longer than some 260 µs (8 LEDs) may
+  be lost, as with Adafruit's library.
+- **The bytes** must be in RAM: a `stackalloc`'d span or a static array, as `Ws2812Pin`'s buffer is. A program's
+  constants are in flash on an AVR, which the loop's LD cannot read (LPM, a cycle longer, has no room in the 8 MHz
+  loops).
+
+**Mistakes** stop the program with a message: a pin the runtime does not drive (`Pin 20 cannot be a bit stream: on the
+Arduino Nano it is one of pins 0 to 19 (D0 to A5).`), times no loop makes or a reset past 65.535 ms (`The ATmega328P at
+16 MHz makes a bit stream's zeroHigh, oneHigh and period 313, 625 and 1250 ns or 375, 813 and 1250 ns, within 150 ns,
+and a reset of 0 to 65535000 ns: not 500, 1200, 2500 and 300000.`), a `Write` before `Open` (`Pin 6 is not a bit
+stream: call Bitstream.Open first.`), and bytes in flash (`Bitstream.Write sends bytes from RAM, not flash: copy
+constant ones into a stackalloc'd span first.`).
+
+**What it costs**: the snippet at the top of this page (on pin 6, or PB1) is 3.4 KB on the Uno (a blink: 1.2 KB), 4.3
+KB at 8 MHz (`atmega328p-bare`, six loops), 5.8 KB on the Pro Micro, 4.0 KB on the ATtiny85 and the Digispark; RAM, 3
+bytes a pin the runtime knows (its shape and its reset): 60 bytes on the ATmega328P, 93 on the ATmega32U4, 15 on the
+ATtiny85. `examples/uno-ws2812-ring` (16 LEDs on D6) is 5.6 KB and 78 bytes of RAM on the Uno; the same program on the
+Digispark's P1 fits its 6012 bytes with some 180 to spare (5833). A program that does not use it is byte for byte as it was.
+
+**How it is tested**, not yet on a real board: on the PC (`AvrBitstreamTests`), the shapes at 8, 16 and 16.5 MHz with
+every time inside the tables, a loop for every clock from 8 to 20 MHz and none below 7, ST where it makes what OUT
+would, each board's header, the loops' registers, and `chipsharp check` on every AVR board, at 1 MHz and on pins no
+loop drives. In tools/avr-sim, whose WS2812 chains watch a pin's edges at the cycle they come (`--pin D6=ws2812`, the
+RP simulators' device: [Pins in the simulator](simulator.md#pins-in-the-simulator); `AvrBitstreamSimulatorTests`): on
+the Uno, the ATmega328P at 8 MHz, the Pro Micro and the ATtiny85, a `V5` chain and a `Classic` one on three ports, on
+the Digispark both timings through `Bitstream` itself, each frame's colours as set and every bit one width, inside the
+tables; each message; and `examples/uno-ws2812-ring` (`UnoExampleTests`). No logic analyser has looked at a chip's pin
+yet.

@@ -144,11 +144,13 @@ next edge costs a run little. A `--loop` prints:
 
 ## Pins in the simulator
 
-`--pin <pin>=<device>` puts a device on a pin, in both `tools/rp2040-sim/run.mjs` and `tools/rp2350-sim/run.mjs`
-(`tools/rp2040-sim/devices/ws2812-pin.mjs`), and in chipsim's ESP32, ESP32-S3, C3, C5 and C6, with the pin named
-`GPIO8` (`src/ChipSharp.Simulators/Devices/Ws2812Pin.cs`): it watches the pin's edges with their simulated times, and
-the pin's highs and lows go to it instead of being printed. The devices are chains of LEDs on a
-[bit stream](bitstream.md), which a program drives with `Bitstream` or `Ws2812Pin` on PIO or on the ESP chips' RMT:
+`--pin <pin>=<device>` puts a device on a pin, in `tools/rp2040-sim/run.mjs`, `tools/rp2350-sim/run.mjs` and
+`tools/avr-sim/run.mjs` (`tools/rp2040-sim/devices/ws2812-pin.mjs`; on the AVRs the pin by its name, `--pin
+D6=ws2812`, `--pin PB1=ws2812` with `--chip attiny85`), and in chipsim's ESP32, ESP32-S3, C3, C5 and C6, with the pin
+named `GPIO8` (`src/ChipSharp.Simulators/Devices/Ws2812Pin.cs`): it watches the pin's edges with their simulated
+times, and the pin's highs and lows go to it instead of being printed. The devices are chains of LEDs on a [bit
+stream](bitstream.md), which a program drives with `Bitstream` or `Ws2812Pin` on PIO, on the ESP chips' RMT, or on an
+AVR's loop counted in cycles:
 
 | Option | Device |
 |---|---|

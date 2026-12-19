@@ -52,7 +52,8 @@ namespace ChipSharp.Components;
 /// once the one before has come back (RXNE), and that pause makes it longer. The others' SPI clocks miss the window,
 /// so their buses cannot draw the bits: the ATmega328P and ATmega32U4 (16 MHz / 2, 4, 8, ...: 4 or 2 MHz), the
 /// STM8S103 (likewise), the STM32F103 (72 MHz / 16 or 32: 4.5 or 2.25 MHz), the ATtiny85 (its USI, 500 kHz at most)
-/// and the ESP8266 (its SPI in software, 2 MHz at most). A pin output timed by the chip itself drives them (below).
+/// and the ESP8266 (its SPI in software, 2 MHz at most). A pin output timed by the chip itself drives them (below): on
+/// the AVRs a loop counted in the clock's cycles.
 /// </para>
 /// <para>
 /// How the bytes go out: the RP2040's controller sends them from its FIFO, which the runtime keeps filled, and in
@@ -75,12 +76,13 @@ namespace ChipSharp.Components;
 /// </para>
 /// <para>
 /// The other way out: a pin the chip times itself, a bit stream (ChipSharp.Hardware's Bitstream: the RP2040's and the
-/// RP2350's PIO, and the RMT of the ESP32, ESP32-S3, C3, C5 and C6), which <see cref="Ws2812Pin"/> drives with the same
+/// RP2350's PIO, the RMT of the ESP32, ESP32-S3, C3, C5 and C6, and on the ATmega328P, the ATmega32U4 and the ATtiny85
+/// a loop counted in the clock's cycles, at 8, 16 and 16.5 MHz), which <see cref="Ws2812Pin"/> drives with the same
 /// members over the colours themselves, 3 bytes for an LED, on any pin; the RP2350-Zero's LED, on GP16 (SPI0's RX, not
-/// a TX), only so, and the ESP boards' own LEDs most simply so (no SCK pin to give up). A struct of its own rather than
-/// a constructor of this one: ChipSharp compiles what a program's calls reach, and one <see cref="Show"/> for both would
-/// reach the bit stream on every chip, which every chip without one refuses. A loop counted in cycles on an AVR would be
-/// one more such way, not written yet.
+/// a TX), only so, the ESP boards' own LEDs most simply so (no SCK pin to give up), and the Uno's chain the one way
+/// within the datasheets' times. A struct of its own rather than a constructor of this one: ChipSharp compiles what a
+/// program's calls reach, and one <see cref="Show"/> for both would reach the bit stream on every chip, which every
+/// chip without one refuses.
 /// </para>
 /// <para>
 /// How it is tested so far: on .NET, the bits of each channel value (every value, both timings) decoded back with the

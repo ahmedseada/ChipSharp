@@ -146,8 +146,15 @@ SPI, the ADC, PWM).
   cycle on D9 takes effect when the period that runs ends, so a tune changes note with no short pulse and no stop
   first; `Pwm.Output` again on D3, D5, D6 or D11 waits for the pin's pulse to end. D10, Timer1's compare B, is the
   timer event's, and no PWM output.
+- **Bit streams** (`Bitstream`, and so `Ws2812Pin`'s WS2812 LEDs) on any pin, as many as the program likes: the
+  runtime sends the bits with a loop counted in the clock's cycles, interrupts off (some 30 µs an LED), one loop for
+  every port (ST through a pointer). At 16 MHz a cycle is 62.5 ns: `Ws2812Timing.V5`'s bits are a 0 high 313 ns and a 1
+  high 625 ns of 1250, `Classic`'s 375 and 813, inside the datasheets' tables
+  ([Bit streams](../hardware/bitstream.md#the-avrs-atmega328p-atmega32u4-attiny85)). `Ws2812` over SPI cannot: the
+  SPI clock is 16 MHz / 2, 4, 8, ..., and its 2 MHz draws a 0 high for 500 ns.
 - **ChipSharp.Components** runs as it is: `Lcd` on A4 and A5 (a 5 V LCD needs no level shifter on the Uno),
-  `SevenSegment` on any pins, `Ds1307`, and a 74HC595's patterns over SPI.
+  `SevenSegment` on any pins, `Ds1307`, a 74HC595's patterns over SPI, and `Ws2812Pin`'s LEDs (a 5 V strip needs no
+  level shifter either).
 
 ## What runs on the Uno
 
@@ -181,6 +188,7 @@ What things take of the 31.5 KB of flash and the 2 KB of RAM:
 | The time from a `Ds1307` into `Clock.Start` | 5.5 KB | 42 bytes |
 | The traffic light with an LCD, a 7-segment display and a button (`examples/uno-traffic-light`) | 13.0 KB | 136 bytes |
 | The date and the time on an LCD, `TryFormat` with names of days and months (`examples/uno-lcd-clock`) | 23.9 KB | 96 bytes |
+| One WS2812 LED through `Bitstream` (the [snippet](../hardware/bitstream.md)); a ring of 16 through `Ws2812Pin` (`examples/uno-ws2812-ring`) | 3.4 KB; 5.6 KB | 78; 78 bytes |
 | The samples `Square`, `Structs`, `Spans` and `TrafficLights` | 1.7, 2.4, 5.5 and 8.2 KB | 20, 32, 66 and 68 bytes |
 | The samples `PrintedText`, `FloatMath` and `TimeSpans` | 13.4, 17.1 and 22.1 KB | 70, 20 and 23 bytes |
 
@@ -247,6 +255,7 @@ Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t uno` in their fold
 | `uno-traffic-light` | The Pico traffic light with an LCD brought to the Uno, with no heap: one signal (A0, A1, A2) for two lanes, the turn's countdown on a 7-segment display (D3, D4, D7 to D11, `SevenSegment`), a 16x2 LCD on I2C (`Road 1   turn 8s`, `green         4s`), a button on D2 that cuts a green short, the LED "L" blinking from the timer event; over the serial port exactly what the Pico's traffic lights print, line for line | 13.0 KB, 136 bytes of RAM |
 | `uno-lcd-clock` | The date and the time on a 16x2 LCD, once a second, from a DS1307 read at start-up (`Clock.Start(Ds1307.Read())`) or a date it sets a halted one to; `TryFormat` into a span for `Lcd.Line`; both on I2C (A4, A5) | 23.9 KB, 96 bytes of RAM |
 | `uno-servo` | A servo on D9 follows a potentiometer on A0 (`Adc.Read`, then `Pwm.PulseMicroseconds` of 1 to 2 ms at 50 Hz), and each change of 5 degrees goes to the console | 9.2 KB, 98 bytes of RAM |
+| `uno-ws2812-ring` | A ring of 16 WS2812B LEDs on D6 (`Ws2812Pin`, the runtime's loop counted in cycles): a dot runs round it over a dim blue, a lap a second, red, then green, then white; in Wokwi, a `wokwi-led-ring` of 16 | 5.6 KB, 78 bytes of RAM |
 
 The circuits are wired directly (Wokwi needs no resistors; a real LED or segment needs one of 220 ohm), with no wire
 across a part: the LEDs' and the display's commons on GND, the button between D2 and GND, the LCD in I2C mode and the

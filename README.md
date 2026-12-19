@@ -111,7 +111,7 @@ tried on a real board · 🏠 the PC itself
       - 🧪 `rp2350-zero` Waveshare RP2350-Zero: its only LED is a WS2812, lit through PIO
       - 🧪 `rp2350-zero-usb` Waveshare RP2350-Zero, its console on its own USB-C port
       - 🧪 `pico-plus2` Pimoroni Pico Plus 2 (RP2350B): 16 MB of flash, its 8 MB of PSRAM as the heap
-  - **AVR**, through the clang and ld.lld inside Zig; no heap
+  - **AVR**, through the clang and ld.lld inside Zig; no heap; WS2812 LEDs on any pin (`Ws2812Pin`, a loop counted in cycles at 8, 16 and 16.5 MHz: `uno-ws2812-ring`, in the simulator so far)
     - [ATmega328P](docs/targets/uno.md): 16 MHz, 32 KB of flash, 2 KB of RAM
       - ✅ `uno` Arduino Uno: all seven of its examples ran on a real Uno
       - 🟡 `nano` [Arduino Nano](docs/targets/nano.md): the Uno's chip, plus A6 and A7; most examples ran on a real Nano

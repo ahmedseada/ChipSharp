@@ -86,7 +86,8 @@ public sealed class ProMicroBoardTests : IDisposable
                 Atmega32u4Runtime.SourceFileName, Atmega32u4Runtime.UsbFileName, Atmega32u4Runtime.ConsoleFileName,
                 Atmega32u4Runtime.FloatTextFileName, Atmega32u4Runtime.UartFileName, Atmega32u4Runtime.I2cFileName,
                 Atmega32u4Runtime.SpiFileName, Atmega32u4Runtime.AdcFileName, Atmega32u4Runtime.PwmFileName,
-                Atmega32u4Runtime.FailuresFileName],
+                Atmega32u4Runtime.FailuresFileName, AvrRuntime.BitstreamChipFileName, AvrRuntime.BitstreamFileName,
+                AvrRuntime.BitstreamLoopsFileName],
             runtime.Startup(board).Files.Select(f => f.FileName));
         Assert.Equal([AvrRuntime.VectorsFileName, Atmega32u4Runtime.InterruptsFileName, Atmega32u4Runtime.EventsFileName],
             runtime.InterruptEntry(board).Files.Select(f => f.FileName));

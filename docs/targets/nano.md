@@ -18,8 +18,9 @@ and the corpora, through llvm and in the VM. What differs is in its two board fi
 
 - **The same pins as the Uno**: D0 to D13 are 0 to 13 and A0 to A5 14 to 19 on both, with the same jobs (the console
   on D0 and D1, INT0 and INT1 on D2 and D3, PWM on D3, D5, D6, D9 and D11, SPI on D10 to D13, I2C on A4 and A5, the LED
-  "L" on D13), so a program for the Uno is a program for the Nano: the Uno's examples are the Nano's as they are
-  ([below](#examples-for-the-nano)).
+  "L" on D13, a bit stream on any of them: `Ws2812Pin`'s WS2812 LEDs, [as on the Uno](uno.md#the-chips-timers-clock-and-buses)),
+  so a program for the Uno is a program for the Nano: the Uno's examples are the Nano's as they are
+  ([below](#examples-for-the-nano); `uno-ws2812-ring` builds for `-t nano` unchanged, 5.6 KB).
 - **30 KB with either bootloader**: optiboot takes 512 bytes, but the Nano's fuses keep a 2 KB boot section (high
   fuse 0xDA) that the bootloader cannot write, so Arduino gives a Nano's program 30720 bytes with both
   (ArduinoCore-avr's pull request 546 says why it stays so). `chipsharp build -t nano` checks against that:
@@ -98,6 +99,6 @@ traffic light written with no heap, the Uno's.
   `build`, place by place (see [Limits on the Uno](uno.md#limits-on-the-uno)).
 - **30 KB of flash**, 1.5 KB less than the Uno's 31.5, whichever bootloader the Nano has: a program too large is
   refused by the memory report, with both sizes.
-- **A6 and A7 are analog inputs only**: `Adc` reads them; `Pin`, `Pin.Watch` and `Pwm` cannot use them.
+- **A6 and A7 are analog inputs only**: `Adc` reads them; `Pin`, `Pin.Watch`, `Pwm` and `Bitstream` cannot use them.
 - The rest is the Uno's: no stack check yet, `nint` of 16 bits, structs with no padding, PWM on five pins, one serial
   port (the console's, D0 and D1), one I2C bus and one SPI bus.

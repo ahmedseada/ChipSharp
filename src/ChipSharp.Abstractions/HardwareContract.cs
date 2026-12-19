@@ -285,8 +285,8 @@ public static class HardwareContract
         Call("Analog outputs", "dac", "DacStop", $"{ChipRuntime}.DacStop", Void, ("pin", I32))
             with { Interpreter = false },
 
-        // ChipSharp.Hardware.Bitstream: a pin the chip times itself (the RP2040's and RP2350's PIO); Write waits; the
-        // native code's only (see Interpreter)
+        // ChipSharp.Hardware.Bitstream: a pin the chip times itself (the RP2040's and RP2350's PIO, the ESP32s' RMT, the
+        // AVRs' loop counted in cycles); Write waits; the native code's only (see Interpreter)
         Call("Bit streams", "bitstream", "BitstreamOpen", $"{ChipRuntime}.BitstreamOpen", Void, ("pin", I32),
             ("zero_high", I32), ("one_high", I32), ("period", I32), ("reset", I32)) with { Interpreter = false },
         Wait("Bit streams", "bitstream", "BitstreamWrite", $"{ChipRuntime}.BitstreamWrite", Void, ("pin", I32),

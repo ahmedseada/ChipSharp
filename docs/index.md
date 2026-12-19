@@ -61,7 +61,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [Analog inputs (ADC)](hardware/adc.md)
 - [PWM outputs](hardware/pwm.md)
 - [Analog outputs (DAC)](hardware/dac.md): the ESP32's and the STM32H743's DACs
-- [Bit streams](hardware/bitstream.md): pins the chip times itself, for WS2812 LEDs (the RP2040's and the RP2350's PIO, and the ESP32s' RMT)
+- [Bit streams](hardware/bitstream.md): pins the chip times itself, for WS2812 LEDs (the RP2040's and the RP2350's PIO, the ESP32s' RMT, and the AVRs' loop counted in cycles)
 - [Storage](hardware/storage.md): the flash the program leaves free, or the data EEPROM, for data that stays without power
 - [External flash](hardware/external-flash.md): the WeAct H743 board's 8 MB QSPI flash, mapped at 0x90000000 and written through `ExternalFlash`
 - [Pulse counters](hardware/pulse-counter.md): a pin's edges counted in hardware, a frequency measured, a pin held high for an exact number of periods
@@ -79,7 +79,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [I2C and SPI parts](components/i2c-spi-parts.md): what the parts take of the flash, 74HC595, 74HC165, MCP3008, MCP4822, DS3231, AT24C, PCF8574, MCP23017, PCA9685
 - [SD card, W25Q flash and FAT file system](components/sd-card-fat.md)
 - [External memory](components/external-memory.md): which memory chip for what, SPI SRAM (23K256, 23LC1024), SPI PSRAM (APS6404L), FRAM (MB85RS, MB85RC), SPI EEPROM (25LC), files on FRAM and EEPROM
-- [OLED, LED and TFT displays](components/displays.md): the 5x7 font, SSD1306 and SH1106, MAX7219, TM1637, ST7735, ST7789 and ILI9341, WS2812B and SK6812 RGB LEDs, over SPI or on a pin timed by PIO or the ESP32s' RMT
+- [OLED, LED and TFT displays](components/displays.md): the 5x7 font, SSD1306 and SH1106, MAX7219, TM1637, ST7735, ST7789 and ILI9341, WS2812B and SK6812 RGB LEDs, over SPI or on a pin timed by PIO, the RMT or an AVR's counted loop
 - [Pin, PWM and serial parts](components/pin-pwm-serial-parts.md): button, rotary encoder, relay, buzzer, servo, DC motor (L298N, TB6612FNG, DRV8833, "L298N mini"), stepper motor, step/direction driver, GPS receiver
 - [Radio parts](components/radio-parts.md): RFID reader (RC522), 2.4 GHz radio (nRF24L01+), Wi-Fi modem (ESP-AT)
 - [Timing-protocol parts](components/timing-protocol-parts.md): HC-SR04, DHT22 and DHT11, 1-Wire and DS18B20, HX711, infrared remote (NEC), keypad

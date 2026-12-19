@@ -42,6 +42,22 @@
   Uno, the Nano and the bare ATmega328P boards, and D3 and D5 on the Pro Micro; D9, the servo pin, and the ATtiny85
   were not affected. Only programs that call `Pwm.PulseMicroseconds` change (the servo examples are a few bytes
   smaller); every other program is built byte for byte as before. Checked in avr8js; not yet tried on a real board.
+- `Bitstream` on the AVRs (the ATmega328P, the ATmega32U4 and the ATtiny85: `uno`, `nano`, `nano-old-bootloader`,
+  `atmega328p-bare`, `atmega328p-bare-16mhz`, `promicro`, `attiny85`, `digispark`), so `Ws2812Pin` drives WS2812 and
+  SK6812 LEDs there, on any pin and any number of pins: the runtime sends the bits with a loop counted in the clock's
+  cycles, interrupts off (some 30 µs an LED), every instruction's cycles from the AVR Instruction Set Manual. Two shapes
+  of bit for each clock, the whole cycles nearest `Ws2812Timing.V5`'s and `Classic`'s times, every time inside the
+  datasheets' tables: at 16 MHz a 0 high 313 ns and a 1 high 625 ns of 1250 (375 and 813 for `Classic`), at 8 MHz 250
+  and 625 (375 and 750), at the Digispark's 16.5 MHz 303 and 606 of 1212 (424 and 788 of 1273). `Open` takes the shape
+  nearest the times asked for, each within 150 ns, and refuses others. The loop writes the port with ST, one loop for
+  every port, where that makes the same times as OUT (16 MHz), else with OUT, a loop for each port (8 MHz); a bit at a
+  time where the clock leaves room (some 60 bytes), a byte's 8 bits written out at 8 MHz. The chips' files give the
+  clocks the loops are made for (`"bitstream": { "clockHz": [8000000, 20000000] }`, the ATmega32U4's to 16 MHz), and
+  `chipsharp check` refuses `Bitstream` on a board whose clock is outside, saying why, and a constant pin outside the
+  board's `"pinFunctions"."bitstream"` (the Nano's A6 and A7). The bytes must be in RAM. New example
+  `uno-ws2812-ring`: a ring of 16 LEDs on the Uno's D6 (5.6 KB). Every program that does not use it is built as before,
+  byte for byte (every uno, nano, promicro, attiny85 and digispark example, and an empty program, compared with main's
+  build). Not yet tried on a real board (docs/hardware/bitstream.md, "The AVRs").
 - `ConsolePort` (new): the console's own port as raw bytes, every value both ways as it is (`Open`, `Write`,
   `WriteByte`, `Read`, `ReadByte`, `Available`, `Flush`, `Connected`), on every target with a console: the UART behind
   the board's USB bridge, the ESP32-S3's, C3's, C5's and C6's USB Serial/JTAG port, ChipSharp's USB CDC port on
@@ -487,6 +503,10 @@
   adapter or easypdkprog's run mode reads it (the Padauk chips' console, `--console PA7`): its speed the one given or
   its first character's (a `U`, which, as easypdkprog does, it leaves out of the text), each line printed as
   `CONSOLE: ...`, and an error for bits more than 2% off the speed or a missing stop bit.
+- tools/avr-sim's `--pin <pin>=ws2812|ws2812-classic|sk6812rgbw` (new): the RP simulators' WS2812 chain
+  (tools/rp2040-sim/devices/ws2812-pin.mjs) on a pin of the Uno, the Nano, the Pro Micro (`--pin D6=ws2812`) or the
+  ATtiny85 (`--chip attiny85 --pin PB1=ws2812`), watching its edges at the cycle avr8js makes them, so the AVRs' bit
+  streams are decoded into colours and held to the datasheets' tables; the pin's own changes are not printed then.
 - chipsim's `--pin <pin>=ws2812|ws2812-classic|sk6812rgbw`: the Pico and RP2350 simulators' WS2812 chain on a pin, in
   C#, with the same lines, so the ESP32s' bit streams are decoded and held to the datasheets' tables as the RP chips'
   are. A pin a device watches is not printed edge by edge, and a peripheral's edges are timed by the tick they were made

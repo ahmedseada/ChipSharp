@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A ring of 16 WS2812B LEDs on the Arduino Uno's D6, timed by a loop counted in the clock's cycles: build with
+       ChipSharp for the target "uno" (see Program.cs) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Timing: the Uno's hardware from C#; Ws2812Pin: the LEDs, on ChipSharp.Hardware's Bitstream, which ChipSharp
+         compiles with the program -->
+    <ProjectReference Include="..\..\src\ChipSharp.Hardware\ChipSharp.Hardware.csproj" />
+    <ProjectReference Include="..\..\src\ChipSharp.Components\ChipSharp.Components.csproj" />
+  </ItemGroup>
+</Project>
