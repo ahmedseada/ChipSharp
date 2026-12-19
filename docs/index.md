@@ -33,7 +33,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [AI-Thinker ESP32-CAM](targets/esp32-cam.md) (`esp32-cam`): the ESP32 board with a camera and a microSD slot, its pins and its example; not yet tried on a real board
 - [ESP32-S3](targets/esp32s3.md) (`esp32s3-devkitc`, `esp32s3-n16r8`): the runtime, the peripherals and the examples; the N16R8's heap in its octal PSRAM
 - [ESP8266](targets/esp8266.md) (`d1-mini`): the D1 Mini, the call0 runtime, the flash image, the 52 MHz clock, the pins, what runs in QEMU's LX106 and chipsim, limits
-- [CH32V003](targets/ch32v003.md) (`ch32v003-evt`): what runs, examples, flashing, chipsim, limits
+- [CH32V003](targets/ch32v003.md) (`ch32v003-evt`, `ch32v003-core`): what runs, examples, flashing, chipsim, limits
 - [Blue Pill (STM32F103C8)](targets/bluepill.md) (`bluepill`): the ARMv7-M base, the runtime, flashing with probe-rs, Renode, examples, limits
 - [Black Pill (STM32F411CE)](targets/blackpill.md) (`blackpill-f411`): the Cortex-M4F on the ARMv7-M base, the runtime, flashing with probe-rs (and USB DFU by hand), Renode, examples, limits
 - [nRF52840 SuperMini (nRF52840)](targets/nrf52840.md) (`nrf52840-supermini`): the memory under the UF2 bootloader, the runtime (TIMER1's time, EasyDMA), flashing the .uf2, Renode, examples, limits

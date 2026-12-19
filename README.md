@@ -125,6 +125,7 @@ tried on a real board · 🏠 the PC itself
     - 🧪 `esp32c6-supermini` ESP32-C6 SuperMini ([ESP32-C6](docs/targets/esp32c6.md)): a 331 KB heap, the console on USB
     - 🧪 `esp32c3-supermini` ESP32-C3 SuperMini ([ESP32-C3](docs/targets/esp32c3.md)): a 266 KB heap, the console on USB
     - 🧪 `ch32v003-evt` WCH's evaluation board ([CH32V003](docs/targets/ch32v003.md)): 16 KB of flash, 2 KB of RAM
+    - 🧪 `ch32v003-core` The black CH32V003F4P6 core board with USB-C ([CH32V003](docs/targets/ch32v003.md#the-ch32v003-core-board-ch32v003-core)): all 18 pins, no crystal, no LED a program can switch
   - **Xtensa**, through [Espressif's LLVM](docs/targets/esp32-esp32s3.md#setting-up-for-the-esp32-and-the-esp32-s3)
     - 🧪 `esp32-devkitc` ESP32-DevKitC V4 ([ESP32](docs/targets/esp32.md)): two LX6 cores; no LED a program can switch
     - 🧪 `esp32-cam` AI-Thinker ESP32-CAM ([ESP32](docs/targets/esp32-cam.md)): a red LED on GPIO 33; the heap is its 4 MB of PSRAM and SRAM1; no camera or SD driver yet
@@ -185,7 +186,7 @@ Arm and RISC-V boards and the PC share, is the big one: 859.5 MB) and how to use
 | avrdude (it comes with the [Arduino IDE](https://www.arduino.cc/en/software)) | Only for flashing a real Uno or Nano (`chipsharp flash -t uno`, `-t nano`: [Build, simulate and flash](docs/targets/uno.md#build-simulate-and-flash)) |
 | [Espressif's LLVM](https://github.com/espressif/llvm-project/releases) (esp-clang, its esp-22.1.4 release) | Only for the Xtensa chips (the ESP32, the ESP32-S3, the ESP8266): LLVM's own releases have no Xtensa (see [Setting up for the ESP32 and the ESP32-S3](docs/targets/esp32-esp32s3.md#setting-up-for-the-esp32-and-the-esp32-s3)) |
 | [esptool](https://github.com/espressif/esptool) (`py -m pip install esptool`) | Only for flashing an Espressif board (`chipsharp flash -t esp32-devkitc`) |
-| [wlink](https://github.com/ch32-rs/wlink) and a WCH-LinkE | Only for flashing a CH32V003 board (`chipsharp flash -t ch32v003-evt`, see [Flashing the CH32V003](docs/targets/ch32v003.md#flashing-the-ch32v003)) |
+| [wlink](https://github.com/ch32-rs/wlink) and a WCH-LinkE | Only for flashing a CH32V003 board (`chipsharp flash -t ch32v003-evt` or `-t ch32v003-core`, see [Flashing the CH32V003](docs/targets/ch32v003.md#flashing-the-ch32v003)) |
 | Other boards' tools | SDCC for the Padauk chips and the STM8S103, probe-rs for the STM32 boards, micronucleus for the Digispark, ...: each board's page, linked from [the chip tree](#chips-and-boards), says what it needs |
 | A Raspberry Pi Pico, an Arduino Uno or an Arduino Nano | Optional: the simulators and [Wokwi](https://wokwi.com) run the same `.uf2` and `.hex` |
 
