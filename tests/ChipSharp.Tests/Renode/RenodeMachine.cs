@@ -9,7 +9,10 @@ namespace ChipSharp.Tests.Renode;
 /// <param name="Pins">How many pins it has.</param>
 internal sealed record RenodePort(string Peripheral, ulong Address, int FirstPin, int Pins = 16);
 
-/// <summary>A serial port of a Renode machine: ChipSharp's port number, the UART peripheral, and how to read its speed.</summary>
+/// <summary>
+/// A serial port of a Renode machine: ChipSharp's port number, the UART peripheral, and how to read its speed. The USB
+/// console's (<see cref="RenodeMachine.WithUsbConsole"/>) is Renode's USB host terminal, which has no speed: no watch.
+/// </summary>
 /// <param name="Port">ChipSharp's serial port number (0: the console's, on the Blue Pill).</param>
 /// <param name="Peripheral">The UART's name in the platform, e.g. "usart1".</param>
 /// <param name="BaudRegister">The register the speed is set in (the STM32's BRR), which the run watches.</param>
@@ -19,7 +22,7 @@ internal sealed record RenodeUart(int Port, string Peripheral, ulong BaudRegiste
     /// <summary>
     /// The Python function of <see cref="RenodeScript"/> that watches the speed register: the STM32's clock / BRR
     /// (<c>chipsharp_watch_baud</c>), or the nRF52840's BAUDRATE table (<c>chipsharp_watch_baud_nrf</c>, the
-    /// <see cref="RenodeScript.NrfGpio"/> model's).
+    /// <see cref="RenodeScript.NrfGpio"/> model's); empty for none.
     /// </summary>
     public string Watch { get; init; } = "chipsharp_watch_baud";
 }
@@ -412,6 +415,53 @@ internal sealed record RenodeMachine(
     /// <summary>The DAC whose outputs the run watches (<see cref="RenodeScript.DacWatch"/>); null for none.</summary>
     public RenodeDac? Dac { get; init; }
 
+    /// <summary>
+    /// The DWC2 core (Renode's USB.DesignWare_USB_OTG) the machine's USB host terminal is registered on (RenodeRun's
+    /// <c>usb_uart Register</c>): the board's console is the chip's own USB port; null for a console on a UART.
+    /// </summary>
+    public string? UsbController { get; init; }
+
+    /// <summary>The name of Renode's USB host terminal in a machine with a USB console (<see cref="WithUsbConsole"/>).</summary>
+    public const string UsbTerminal = "usb_uart";
+
+    /// <summary>
+    /// The machine as the board whose console is the chip's own USB port, a CDC serial port (the board
+    /// <paramref name="target"/>, "consolePort": "usb"): <paramref name="controllerOverlay"/> adds the DWC2 core when the
+    /// platform has none, and the overlay adds Renode's USB host terminal (USB.USB_UART, as Renode's own test of the
+    /// STM32H753's usb2 has it: tests/platforms/nucleo_h753zi.robot, "Should Communicate Over USB"), which RenodeRun
+    /// registers on the core named <paramref name="controller"/>. The terminal enumerates the device through its
+    /// descriptors (SET_ADDRESS, SET_CONFIGURATION, GET_DESCRIPTOR of the configuration), opens the port
+    /// (SET_CONTROL_LINE_STATE with DTR on; it never sends SET_LINE_CODING, so the 1200-baud touch cannot run there) and
+    /// moves the bytes on the CDC data endpoints: it is serial port 0 of the run, with no speed to watch; the UARTs are
+    /// left out (their port 0, USART1, is the program's Uart, which these runs do not use). Model limits a test keeps to:
+    /// the core's model takes an OUT packet whatever the endpoint's arming (no NAK while the console's buffer is full: a
+    /// test types after the prompt), and drops one longer than the endpoint's size.
+    /// </summary>
+    public RenodeMachine WithUsbConsole(string target, string controller, string controllerOverlay = "") => this with
+    {
+        Target = target,
+        Overlay = Overlay + (controllerOverlay.Length > 0 ? "\n\n" + controllerOverlay : "") + $"\n\n{UsbTerminal}: USB.USB_UART @ sysbus\n",
+        Uarts = [new(0, UsbTerminal, 0, 0) { Watch = "" }],
+        UsbController = controller,
+    };
+
+    /// <summary>
+    /// The Black Pill with its console on its USB-C port (the board "blackpill-f411-usb"): <see cref="BlackPill"/> with
+    /// Renode's DWC2 core where the STM32F411's OTG_FS is, at 0x50000000 with its interrupt on NVIC line 67 (RM0383 Table
+    /// 37: OTG_FS; the STM32F412 platform has only a tag there), and the USB host terminal on it.
+    /// </summary>
+    public static RenodeMachine BlackPillUsb { get; } = BlackPill.WithUsbConsole("blackpill-f411-usb", "usb", """
+        usb: USB.DesignWare_USB_OTG @ sysbus 0x50000000
+            IRQ -> nvic@67
+        """);
+
+    /// <summary>
+    /// The WeAct H743 with its console on its USB-C port (the board "weact-h743-usb"): <see cref="H743"/>, whose platform
+    /// has the chip's second core already (stm32h7.repl's usb2, at 0x40080000, NVIC line 101) and whose PWR script
+    /// answers USB33RDY, with the USB host terminal on usb2.
+    /// </summary>
+    public static RenodeMachine H743Usb { get; } = H743.WithUsbConsole("weact-h743-usb", "usb2");
+
     /// <summary>The boards with a Renode machine.</summary>
     public static IReadOnlyList<RenodeMachine> All { get; } = [BluePill, BlackPill, Nrf52840SuperMini, H743];
 
@@ -436,7 +486,7 @@ internal sealed record RenodeMachine(
                 $"chipsharp_ports.append({GpioModel}('{port.Peripheral}', 0x{port.Address:x}, {port.FirstPin}, {port.Pins}))\n");
         }
 
-        foreach (var uart in Uarts)
+        foreach (var uart in Uarts.Where(uart => uart.Watch.Length > 0))
         {
             text.Append(CultureInfo.InvariantCulture,
                 $"{uart.Watch}({uart.Port}, 0x{uart.BaudRegister:x}, {uart.ClockHz})\n");
