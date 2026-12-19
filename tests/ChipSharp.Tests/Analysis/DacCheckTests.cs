@@ -20,6 +20,7 @@ public sealed class DacCheckTests
     {
         ["esp32-devkitc"] = ([25, 26], 255),
         ["weact-h743"] = ([4, 5], 4095),
+        ["weact-h743-usb"] = ([4, 5], 4095),
     };
 
     /// <summary>Every member once, on <paramref name="pin"/>, with a step and volts that are not constants.</summary>

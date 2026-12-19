@@ -75,7 +75,7 @@ typedef unsigned int u32;
 #define REG(offset) (*(volatile u32 *)(core + (offset)))
 #define CORE() u32 core = usb.core
 
-// The core's registers, from its base (RM0383 22.16.6 Table 129, RM0433 57.14.68 Table 532)
+// The core's registers, from its base (RM0383 22.16.6 Table 134, RM0433 57.14.68 Table 530)
 #define GOTGINT 0x004u
 #define GAHBCFG 0x008u
 #define GUSBCFG 0x00cu
@@ -85,7 +85,7 @@ typedef unsigned int u32;
 #define GRXSTSP 0x020u
 #define GRXFSIZ 0x024u
 #define DIEPTXF0 0x028u // in host mode HNPTXFSIZ
-#define DIEPTXF1 0x104u // DIEPTXFn at 0x104 + 4 * (n - 1)
+#define DIEPTXF1 0x104u // DIEPTXFn at 0x104 + 4 * (n - 1) (RM0433 57.14.20)
 #define DCFG 0x800u
 #define DCTL 0x804u
 #define DIEPMSK 0x810u

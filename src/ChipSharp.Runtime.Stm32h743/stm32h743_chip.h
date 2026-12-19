@@ -62,8 +62,15 @@
 
 // The pins a program may use: the package's ports A-E (pins 0-79; PH0 and PH1, 112 and 113, are the HSE crystal's) but
 // PA13 and PA14, the debug port's SWDIO and SWCLK (DS12110 Table 9): a number no usable pin has is ignored, as a pin the
-// chip lacks
+// chip lacks. On a board whose console is the USB port (stm32h743_usb.c: the build has stm32h743_usb_console.h), not PA11
+// and PA12 either, its D- and D+
+#if !__has_include("stm32h743_usb_console.h")
 #define STM32_IS_USABLE(pin) ((pin) >= 0 && (pin) <= 79 && (pin) != STM32H743VI_PIN_PA13 && (pin) != STM32H743VI_PIN_PA14)
+#else
+#define STM32H743_USB_CONSOLE 1
+#define STM32_IS_USABLE(pin) ((pin) >= 0 && (pin) <= 79 && (pin) != STM32H743VI_PIN_PA13 && (pin) != STM32H743VI_PIN_PA14 \
+    && (pin) != STM32H743VI_PIN_PA11 && (pin) != STM32H743VI_PIN_PA12)
+#endif
 
 // A pin's port registers: GPIOA at 0x58020000, then 0x400 apart by the port's letter (pin >> 4: A 0, B 1, C 2, D 3, E 4,
 // H 7), the same order as SYSCFG_EXTICR's port codes (0000 PA, 0001 PB, ...) and RCC_AHB4ENR's GPIOxEN bits (CMSIS

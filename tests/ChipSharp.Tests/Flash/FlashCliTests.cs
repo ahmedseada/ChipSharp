@@ -43,7 +43,7 @@ public sealed class FlashCliTests : IDisposable
             ("nano", "avrdude"), ("nano-old-bootloader", "avrdude"), ("nrf52840-supermini", "uf2-copy"), ("pico", "uf2-copy"),
             ("pico-plus2", "uf2-copy"), ("pico-usb", "uf2-copy"), ("pico-w", "uf2-copy"), ("promicro", "avrdude"),
             ("rp2350-zero", "uf2-copy"), ("rp2350-zero-usb", "uf2-copy"), ("stm8s103-board", "stm8flash"), ("uno", "avrdude"),
-            ("weact-h743", "probe-rs"),
+            ("weact-h743", "probe-rs"), ("weact-h743-usb", "probe-rs"),
         ];
         Assert.Contains("pfs154-bare", PadaukBoards.Names);
         var boards = "the boards with a flasher: " + string.Join(", ", named

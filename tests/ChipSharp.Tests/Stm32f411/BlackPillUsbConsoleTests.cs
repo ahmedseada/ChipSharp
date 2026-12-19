@@ -132,8 +132,8 @@ public sealed partial class BlackPillUsbConsoleTests(ITestOutputHelper output) :
 
     /// <summary>
     /// The shared driver includes nothing; its registers, at their offsets from the core's base (RM0383 22.16.6 Table
-    /// 129), are the STM32F411's OTG_FS's in ST's SVD, and its bits are the SVD's fields. Its FIFO windows (0x1000 a FIFO
-    /// from 0x1000: RM0383 22.16.1, Figure 254) and DIEPTXFn's step are the manual's (the SVD has neither the windows nor
+    /// 134), are the STM32F411's OTG_FS's in ST's SVD, and its bits are the SVD's fields. Its FIFO windows (0x1000 a FIFO
+    /// from 0x1000: RM0383 22.16.1, Figure 251) and DIEPTXFn's step are the manual's (the SVD has neither the windows nor
     /// the device-mode names of DIEPTXF0, GRXSTSP).
     /// </summary>
     [Fact]
@@ -174,7 +174,7 @@ public sealed partial class BlackPillUsbConsoleTests(ITestOutputHelper output) :
             Assert.Equal(svd.Register($"OTG_FS_GLOBAL_FS_DIEPTXF{n}")!.Address, Base + defines["DIEPTXF1"] + 4 * (n - 1));
         }
 
-        // not in the SVD: RM0383 22.16.6 Table 129's GRXSTSP at 0x020 and DIEPTXF0 (HNPTXFSIZ) at 0x028, the FIFO windows
+        // not in the SVD: RM0383 22.16.6 Table 134's GRXSTSP at 0x020 and DIEPTXF0 (HNPTXFSIZ) at 0x028, the FIFO windows
         Assert.Equal((0x020UL, 0x028UL, 0x1000UL, 0x1000UL), (defines["GRXSTSP"], defines["DIEPTXF0"], defines["FIFO0"], defines["FIFO_STEP"]));
 
         foreach (var (define, register, field) in new[]

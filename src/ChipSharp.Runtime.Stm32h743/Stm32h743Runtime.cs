@@ -26,6 +26,11 @@ namespace ChipSharp.Runtime.Stm32h743;
 /// <item><see cref="I2cFileName"/>, <see cref="SpiFileName"/>, <see cref="AdcFileName"/> and <see cref="PwmFileName"/>:
 /// ChipSharp.Hardware's I2c, Spi (two buses), Adc (ADC1's inputs and ADC3's temperature sensor) and Dac (DAC1's OUT1
 /// and OUT2, in the Adc's file), and Pwm.</item>
+/// <item>For a board whose "consolePort" is "usb" (<see cref="ConsoleOnUsb"/>: the board "weact-h743-usb"), and only
+/// then, the console on the chip's own USB port (OTG_HS2 with its full-speed PHY, PA11 and PA12), a CDC serial port:
+/// <see cref="UsbFileName"/>, <see cref="UsbConsoleHeaderFileName"/>, and the shared USB files (<see cref="UsbCdcConsole"/>:
+/// the CDC function and the DWC2 core's driver, the STM32F411's too); USART1 is then Uart's port 0 alone. Not yet tried
+/// on a real board.</item>
 /// </list>
 /// targets/chip/stm32h743vi.json says what the chip is and why the start-up is as it is; docs/targets/h743.md has the
 /// rest, and docs/targets/bluepill.md the ARMv7-M base's design.
@@ -64,6 +69,16 @@ public sealed class Stm32h743Runtime : IArchRuntime, IStorageRuntime, IExternalF
 
     /// <summary>The C file with the PWM outputs.</summary>
     public const string PwmFileName = "stm32h743_pwm.c";
+
+    /// <summary>
+    /// The C file with the console on the USB port (the USB supply, PLL3's 48 MHz, the core's clock, pins, PHY and
+    /// interrupt, the shared DWC2 driver's start, the restart of the 1200-baud touch, the console's functions, the
+    /// program's end), for a board whose console is there.
+    /// </summary>
+    public const string UsbFileName = "stm32h743_usb.c";
+
+    /// <summary>The header that tells the runtime's other files the console is on the USB port (only in such a build).</summary>
+    public const string UsbConsoleHeaderFileName = "stm32h743_usb_console.h";
 
     /// <summary>The C file with Console.Write and Console.WriteLine, shared with the other runtimes (src/ChipSharp.Runtime.Shared).</summary>
     public const string ConsoleFileName = "chipsharp_console.c";
@@ -127,8 +142,24 @@ public sealed class Stm32h743Runtime : IArchRuntime, IStorageRuntime, IExternalF
             Source(SourceFileName), Source(PinsSourceFileName), Source(UsartFileName), Source(I2cFileName),
             Source(SpiFileName), Source(AdcFileName), Source(PwmFileName), Source(ConsoleFileName),
             .. armv7m.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
+            .. ConsoleOnUsb(target) ? UsbSources(target) : [],
         ]);
     }
+
+    /// <summary>
+    /// True when <paramref name="target"/>'s console is the chip's USB port ("consolePort": "usb"); USART1 (PA9 and PA10,
+    /// 115200 baud) when it does not say.
+    /// </summary>
+    /// <exception cref="ChipSharpException">The setting is neither "uart0" nor "usb".</exception>
+    public static bool ConsoleOnUsb(TargetDescription target) =>
+        UsbCdcConsole.ConsolePort(target, "STM32H743", "USART1, PA9 TX and PA10 RX, at 115200 baud") == UsbCdcConsole.OnUsb;
+
+    /// <summary>The USB console's files: the header, the descriptors, the CDC function, the DWC2 driver, this chip's part.</summary>
+    private static GeneratedFile[] UsbSources(TargetDescription target) =>
+    [
+        Source(UsbConsoleHeaderFileName), UsbCdcConsole.DescriptorsFile(target), Source(UsbCdcConsole.CdcFileName),
+        Source(UsbCdcConsole.Dwc2ControllerFileName), Source(UsbFileName),
+    ];
 
     /// <summary>The ARMv7-M vector table for the chip's interrupts (the target's "vectors").</summary>
     public RuntimeSources InterruptEntry(TargetDescription target) => _armv7m.InterruptEntry(target);

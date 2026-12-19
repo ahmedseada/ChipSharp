@@ -8,7 +8,8 @@ namespace ChipSharp.Tests.Stm32h743;
 
 /// <summary>
 /// The example projects for the WeAct MiniSTM32H743 (examples/h743-*), built the way their READMEs say (dotnet build of
-/// the project, then <c>chipsharp build -t weact-h743</c> of its .dll), and what each takes of the chip's 2 MB of flash,
+/// the project, then <c>chipsharp build -t weact-h743</c> of its .dll, <c>-t weact-h743-usb</c> for h743-usb-serial, the
+/// command prompt on the board's own USB port), and what each takes of the chip's 2 MB of flash,
 /// 128 KB of DTCM and 512 KB of AXI SRAM (the heap), in the test's output. They use the portable API alone (Pin, Timing,
 /// [Interrupt], Console, Spi, Stopwatch and ChipSharp.Components' Tft, W25q, W25qBlocks and Fat): no Registers, nothing
 /// of the STM32H743's own.
@@ -27,7 +28,7 @@ public sealed partial class H743ExampleTests(ITestOutputHelper output) : IDispos
     {
         Assert.Equal(
             ["h743-blink", "h743-button", "h743-classes", "h743-external-flash", "h743-flash", "h743-lcd", "h743-serial",
-                "h743-timer-blink"],
+                "h743-timer-blink", "h743-usb-serial"],
             Examples());
         foreach (var example in Examples())
         {
@@ -80,16 +81,18 @@ public sealed partial class H743ExampleTests(ITestOutputHelper output) : IDispos
     }
 
     /// <summary>
-    /// Builds examples/<paramref name="example"/> with dotnet build and chipsharp build -t weact-h743 into
-    /// <paramref name="scratch"/>; returns its .elf and the memory report.
+    /// Builds examples/<paramref name="example"/> with dotnet build and chipsharp build -t weact-h743 (the USB console's
+    /// example -t weact-h743-usb, as its README says) into <paramref name="scratch"/>; returns its .elf and the memory
+    /// report.
     /// </summary>
     internal static async Task<BuiltExample> BuildAsync(string example, string scratch)
     {
         var project = ExampleProjects.Project(example);
         var dll = await ExampleProjects.DotnetBuildAsync(project, Path.Combine(scratch, example));
+        var board = example == "h743-usb-serial" ? "weact-h743-usb" : "weact-h743";
 
-        var (exitCode, printed, error) = await ChipSharpCli.RunAsync("build", dll, "-t", "weact-h743", "-o",
-            Path.Combine(scratch, example, "weact-h743"));
+        var (exitCode, printed, error) = await ChipSharpCli.RunAsync("build", dll, "-t", board, "-o",
+            Path.Combine(scratch, example, board));
 
         Assert.True(exitCode == 0, error);
         var lines = printed.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries)

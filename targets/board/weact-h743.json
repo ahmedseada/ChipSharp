@@ -3,8 +3,8 @@
   // STM32H743VIT6 (LQFP100) with a 25 MHz crystal (HSE, PH0 and PH1) and a 32.768 kHz one (LSE, PC14 and PC15), the core
   // supplied by the chip's LDO, a blue LED on PE3 (lit while high, through a transistor), the key K1 on PC13 (to 3.3 V
   // through 330 ohm when pressed, no resistor holding it low: read it with Pull.Down), a reset key, BOOT0's key, a USB-C
-  // port on PA11 and PA12 (the chip's own USB: ChipSharp does not use it yet), a 4-pin SWD header (3V3, SWDIO PA13,
-  // SWCLK PA14, GND), a microSD slot (SDMMC1: PC8-PC12, PD2), a camera connector (DCMI), and:
+  // port on PA11 and PA12 (the chip's own USB: the board "weact-h743-usb" makes it the console), a 4-pin SWD header
+  // (3V3, SWDIO PA13, SWCLK PA14, GND), a microSD slot (SDMMC1: PC8-PC12, PD2), a camera connector (DCMI), and:
   //   - a 0.96-inch LCD, an ST7735 of 80x160 (IPS, BGR, inverted: Tft's TftPanel.St7735MiniPlugin), on SPI4: SCK PE12,
   //     MOSI PE14, CS PE11, D/C PE13; no reset pin of its own (the chip's reset resets it); its backlight on PE10 through
   //     a P-MOSFET, lit while PE10 is low (TIM1_CH2N for WeAct's dimming)

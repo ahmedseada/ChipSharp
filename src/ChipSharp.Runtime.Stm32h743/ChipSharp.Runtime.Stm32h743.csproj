@@ -21,6 +21,12 @@
     <!-- the storage area (Storage), for a program that uses it -->
     <EmbeddedResource Include="stm32h743_storage.c" LogicalName="stm32h743_storage.c" />
     <EmbeddedResource Include="stm32h743_external_flash.c" LogicalName="stm32h743_external_flash.c" />
+    <!-- the console on the USB port, for a board whose "consolePort" is "usb": this chip's part, and the USB device and
+         the DWC2 core's driver, shared with the other chips -->
+    <EmbeddedResource Include="stm32h743_usb.c" LogicalName="stm32h743_usb.c" />
+    <EmbeddedResource Include="stm32h743_usb_console.h" LogicalName="stm32h743_usb_console.h" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_usb_cdc.c" LogicalName="chipsharp_usb_cdc.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_dwc2_usb.c" LogicalName="chipsharp_dwc2_usb.c" />
     <!-- Console.Write and Console.WriteLine, and float and double as text, shared with the other runtimes -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_console.c" LogicalName="chipsharp_console.c" />
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_float_text.c" LogicalName="chipsharp_float_text.c" />

@@ -1,0 +1,32 @@
+{
+  // WeAct Studio's MiniSTM32H743 with its console on its own USB-C port: the board "weact-h743", the same chip, flash,
+  // pins, LCD, external flash and probe, with Console.Write and Console.Read on a CDC serial port the program makes on the
+  // chip's USB (OTG_HS2 with its full-speed PHY, a "USB Serial Device" on Windows 10 and 11, which binds its own
+  // usbser.sys to it: no driver to install), so that the cable the board is powered through is the console too: no
+  // USB-UART adapter on PA9 and PA10, which stay USART1's, Uart.Open(0, 9, 10, baud)'s alone. The USB-C port is wired to
+  // PA11 (D-) and PA12 (D+) through ESD diodes (WeAct's schematic V1.2): the chip's own pull-up is D+'s. VBUS reaches no
+  // pin of the chip's, so the core's VBUS sensing is off; the LQFP100's USB supply is its VDD, and the 48 MHz comes from
+  // PLL3 on the crystal (stm32h743_usb.c). Not yet tried on a real board: everything here has run in Renode only
+  // (docs/targets/h743.md).
+  //   - what is written before a terminal opens the port (DTR or RTS on) is dropped, as on the Pro Micro and pico-usb
+  //   - a terminal that opens the port at 1200 baud and closes it restarts the program (the port goes and comes back):
+  //     the board is flashed through the ST-LINK on its SWD header, as "weact-h743" is, which needs no touch
+  //   - the USB ids are the chip's file's (1209:0001, pid.codes' Test PID, for testing only), the name this one
+  //   - PA11 and PA12 are the USB port's: no pin or pin event there ("pinFunctions" below; no PWM, ADC, DAC or bus of the
+  //     chip's is on them)
+  // chipsharp setup -t weact-h743-usb: the tools are "weact-h743"'s, inherited (LLVM to build, probe-rs to flash, Renode
+  // with --with-emulators, the ST-LINK's driver), and the console needs no driver: Windows' own CDC one takes it.
+  "name": "weact-h743-usb",
+  "inherits": "weact-h743",
+  "consolePort": "usb",
+  "usb": { "product": "ChipSharp MiniSTM32H743" },
+  "pinFunctions": {
+    // "weact-h743"'s plain pins but PA11 and PA12, the USB port's D- and D+
+    "pin": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33,
+      34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64,
+      65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79],
+    "pinEvent": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32,
+      33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63,
+      64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79]
+  }
+}
