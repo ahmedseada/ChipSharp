@@ -76,6 +76,7 @@ check` refuses `ConsolePort` on a board file that turns the console off.
 | ESP32-C3 SuperMini (`esp32c3-supermini`) | the USB Serial/JTAG port; UART0 (GPIO 21/20) with `"consolePort": "uart0"` | as the S3's | as the S3's | a PC runs the USB port; always true on UART0 |
 | ESP32-C5 (`esp32c5-devkitc`), ESP32-C6 (`esp32c6-supermini`) | the USB Serial/JTAG port | 256 bytes + the 64-byte FIFO | the PC waits (NAK), nothing lost | a PC runs the USB port |
 | Pico (`pico-usb`), RP2350-Zero (`rp2350-zero-usb`) | ChipSharp's USB CDC serial port | 256 bytes | the PC waits (NAK), nothing lost | a program on the PC has the port open (DTR or RTS) |
+| Black Pill (`blackpill-f411-usb`), WeAct H743 (`weact-h743-usb`) | ChipSharp's USB CDC serial port, on the board's USB-C port | 256 bytes | the PC waits (NAK), nothing lost | a program on the PC has the port open (DTR or RTS) |
 | Pro Micro (`promicro`) | ChipSharp's USB CDC serial port | 64 bytes + the endpoint's two 64-byte banks | the PC waits (NAK), nothing lost | a program on the PC has the port open (DTR or RTS) |
 | Pico (`pico`), RP2350-Zero (`rp2350-zero`) | UART0 (GPIO 0 TX, GPIO 1 RX) | 256 bytes | lost | always true |
 | Uno, Nano (`uno`, `nano`) | USART0 (D1 TX, D0 RX), the board's USB-serial chip | 64 bytes | lost | always true |
@@ -90,9 +91,10 @@ check` refuses `ConsolePort` on a board file that turns the console off.
 On a UART, nothing tells the PC to wait: read the bytes in time (at 115200 baud a byte comes every 87 microseconds).
 On a USB port, the PC waits while the buffer is full, so no byte is lost however long the program takes.
 
-**USB CDC (pico-usb, rp2350-zero-usb, promicro).** A write waits for room for as long as the PC has the port open, and
-drops its bytes while it is closed. So wait for `Connected()` before the first reply if it matters. The 1200-baud touch
-still reboots the chip into its boot loader: a PC that opens the port at 1200 baud and closes it. Any other speed is
+**USB CDC (pico-usb, rp2350-zero-usb, promicro, blackpill-f411-usb, weact-h743-usb).** A write waits for room for as
+long as the PC has the port open, and drops its bytes while it is closed. So wait for `Connected()` before the first
+reply if it matters. The 1200-baud touch still reboots the chip into its boot loader (on the two STM32 boards, which
+have none on USB, it restarts the program): a PC that opens the port at 1200 baud and closes it. Any other speed is
 safe (easypdkprog uses 115200).
 
 **ESP32 family USB Serial/JTAG (S3, C3, C5, C6).** The controller does not show the PC's DTR and RTS to the program.

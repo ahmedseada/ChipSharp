@@ -149,6 +149,16 @@
 
 **Chips and boards**
 
+- `blackpill-f411-usb` and `weact-h743-usb` (new): the Black Pill and the WeAct MiniSTM32H743 with their console on
+  their own USB-C port, a CDC serial port ("USB Serial Device", Windows' own driver), as `pico-usb` has it: no USB-UART
+  adapter, USART1 left to `Uart` alone, PA11 and PA12 no pins of the program's. Both run on one new driver of Synopsys'
+  DWC2 USB core, the STM32F411's OTG_FS and the STM32H743's second OTG core (`chipsharp_dwc2_usb.c`, from RM0383 and
+  RM0433, checked against TinyUSB's); the H743's takes its 48 MHz from PLL3 on the crystal (ES0392 2.2.3 rules out the
+  HSI48 with the CRS), turns the USB supply's detector on, and arms every empty IN packet as ES0392 2.25.7 says. The
+  1200-baud touch restarts the program (both are flashed through the ST-LINK). Flashing and `chipsharp setup` are the
+  base boards' (LLVM, probe-rs, the ST-LINK's driver; Renode with `--with-emulators`). Examples `blackpill-usb-serial`
+  and `h743-usb-serial`; in Renode, its DWC2 model and USB host terminal enumerate the device, open the port and type
+  into it. Not yet tried on a real board.
 - `ch32v003-core` (new): the small black CH32V003F4P6 core board with a USB-C port, sold without a maker's name on
   AliExpress and elsewhere. The same chip as `ch32v003-evt`, flashed the same way (wlink through a WCH-LinkE, on its
   `SWD`, `V`, `G` header), and every program builds to the same bytes for both. What differs is the board: no crystal,

@@ -41,7 +41,7 @@ flash 2.8 KB of 512 KB (0.5%), SRAM 56 bytes of 128 KB (stack 8 KB reserved)
 | Memory for the program | 512 KB of flash at 0x08000000, 128 KB of SRAM at 0x20000000 |
 | Heap, stack | 96 KB of heap, 8 KB of stack, 24 KB for the static fields; a program without objects is built without the heap |
 | Flash, the image | The .elf, which probe-rs writes into the flash through SWD and reads back |
-| USB, the console | The board's USB-C port is the chip's own USB OTG FS, not used yet (USB CDC is a later step); the console is USART1 at 115200 baud on PA9 (TX) and PA10 (RX), through a USB-UART adapter (CP2102, CH340G, PL2303) |
+| USB, the console | The board's USB-C port is the chip's own USB OTG FS; on `blackpill-f411` the console is USART1 at 115200 baud on PA9 (TX) and PA10 (RX), through a USB-UART adapter (CP2102, CH340G, PL2303); on `blackpill-f411-usb` it is the USB-C port itself, a CDC serial port ([The console on the USB port](#the-console-on-the-usb-port-blackpill-f411-usb)) |
 | Time | SysTick, counting the core's 96 MHz: the clock, 96 counts a microsecond; TIM5's compare (32 bits), the alarm of the delays and the timer event |
 | Pins a program has | PA0-PA12, PA15, PB0-PB10, PB12-PB15, PC13 (the chip's package has no PB11; the board's PC14 and PC15 are the 32.768 kHz crystal's; the chip's PA13 and PA14 are SWD's, PH0 and PH1 the 25 MHz crystal's) |
 | Serial ports | One: USART1 on PA9 and PA10, 1465 to 6 M baud (115200 is 0.04% fast) |
@@ -64,7 +64,7 @@ Renode: [Setting up the tools](../tools/setup.md).
 | LLVM (clang and ld.lld, 23.1) | The `llvm` code generator's toolchain, the Pico's and the Blue Pill's too; its Arm target builds the Cortex-M4 and its FPU |
 | [probe-rs](https://probe.rs) 0.32 | Only to flash a board: the portable `probe-rs-tools-x86_64-pc-windows-msvc.zip` from its releases, unpacked to `D:\Tools\probe-rs` (or anywhere: `CHIPSHARP_PROBE_RS` names it, or the PATH has it) |
 | An ST-LINK V2 (a clone will do) | probe-rs needs its firmware V2J26 or later (ST's [STSW-LINK007](https://www.st.com/en/development-tools/stsw-link007.html) updates a clone too) and, on Windows, ST's [STSW-LINK009](https://www.st.com/en/development-tools/stsw-link009.html) driver or WinUSB (with [Zadig](https://zadig.akeo.ie)) |
-| A USB-UART adapter | For the console: CP2102 (Silicon Labs' driver), CH340G (WCH's), PL2303 (Prolific's) |
+| A USB-UART adapter | For the console of `blackpill-f411`: CP2102 (Silicon Labs' driver), CH340G (WCH's), PL2303 (Prolific's). `blackpill-f411-usb` needs none: its console is the USB-C port, which Windows' own CDC driver takes |
 
 ## Flashing the Black Pill
 
@@ -113,7 +113,7 @@ a program.
 | 5, 6, 7 | `A5`, `A6`, `A7` | SPI1's SCK, MISO, MOSI; ADC IN5-IN7; TIM3's PWM 1-2 on PA6, PA7 |
 | 8 | `A8` | TIM1's PWM channel 1 |
 | 9, 10 | `A9`, `A10` | USART1's TX and RX: the console; TIM1's PWM 2-3 |
-| 11, 12 | `A11`, `A12` | the USB-C port's D- and D+; TIM1's PWM 4 on PA11 |
+| 11, 12 | `A11`, `A12` | the USB-C port's D- and D+; TIM1's PWM 4 on PA11 (on `blackpill-f411-usb` the USB console's, no pin of the program's) |
 | 15 | `A15` | (JTAG's JTDI after reset: a program's once it sets it) |
 | 16, 17 | `B0`, `B1` | ADC IN8, IN9; TIM3's PWM 3-4 |
 | 18 | `B2` | BOOT1, pulled down by the board (10K) |
@@ -128,6 +128,48 @@ a program.
 `Console.Write` goes to USART1's TX, PA9, and `Console.Read` reads its RX, PA10, at 115200 baud, 8N1 (BRR 833: 115246
 baud, 0.04% fast). A failure prints .NET's message there (`Unhandled exception. System.IndexOutOfRangeException:
 ...`), what the port still holds is sent, and the program stops at the failure stop (BKPT).
+
+### The console on the USB port (`blackpill-f411-usb`)
+
+The board `blackpill-f411-usb` is `blackpill-f411` with `"consolePort": "usb"`: the console is the board's USB-C port,
+which is wired straight to the chip's OTG_FS (PA11 D-, PA12 D+), as a USB CDC ACM serial port (a "USB Serial Device"
+that Windows 10 and 11 bind their own `usbser.sys` to, no driver to install). It is the Pico's (`pico-usb`), the
+RP2350-Zero's and the Pro Micro's console: the same device and descriptors (Arduino's CDC function), pid.codes' test
+ids **1209:0001** (for testing only), the product name "ChipSharp Black Pill". **Not yet tried on a real board.**
+
+- **What the PC sees.** The chip starts its USB with the program: OTG_FS's clock (its 48 MHz is the PLL's Q output,
+  which the start-up makes anyway), PA11 and PA12 on AF10, the core through its soft reset, the transceiver on, device
+  mode, then the core's own 1.5 kOhm pull-up on D+ (the board has none of its own). VBUS reaches no pin of the chip's
+  (PA9 is USART1's TX), so the core's VBUS sensing is off (GCCFG's NOVBUSSENS, RM0383 22.5). Endpoint 0 answers the
+  enumeration and CDC's requests; a bulk IN and a bulk OUT endpoint of 64 bytes carry the console both ways; the
+  interrupt IN endpoint never sends.
+- **The driver** is `chipsharp_dwc2_usb.c`, Synopsys' DWC2 core in device mode, shared with the STM32H743 (whose OTG
+  core is the same): slave mode, every byte through the FIFOs, a packet at a time; SET_ADDRESS taken before its status
+  stage, as the core wants (RM0383 22.17.5); every wait for the core bounded, so that a core that does not answer never
+  stops the program. ES0287's OTG_FS errata are met by its design (2.12.1: the transmit FIFO is written only in the USB
+  interrupt or with interrupts masked; 2.12.6: DCFG is never read back).
+- **Output before the port is open is dropped**, as on the Pro Micro: `Console.Write` sends only while the PC has the
+  port open (DTR or RTS on; a .NET `SerialPort` needs `DtrEnable = true`). Bytes wait in a 256-byte buffer; when the PC
+  takes nothing for 100 ms they are dropped until it takes some. What the PC sends waits in a 256-byte buffer, and the
+  PC is told to wait (NAK) while it is full, so nothing typed is lost.
+- **The 1200-baud touch** (opening the port at 1200 baud and closing it) **restarts the program**: the device leaves the
+  bus for 10 ms, then the chip resets (SYSRESETREQ), and the port comes back. The Black Pill is flashed through the
+  ST-LINK, which needs no touch; ST's ROM DFU through USB stays a way by hand ([Flashing the Black Pill](#flashing-the-black-pill)).
+  After the program has ended or failed, and after a fault, the chip goes on answering the PC.
+- **USART1** is then Uart's port 0 alone (`Uart.Open(0, 9, 10, 115200)`), and PA11 and PA12 are no pins of the
+  program's: `chipsharp check` refuses them as pins, pin events and PWM outputs, and the runtime ignores them as it
+  ignores PA13.
+- **Its cost**: 4.4 KB of flash and 732 bytes of SRAM in a program that writes nothing (the blink: 7,372 bytes and 792
+  against 2,868 and 60); 3.7 KB more than USART1's console in one that uses both ways (`blackpill-usb-serial`: 10,124
+  bytes and 808 against 6,332 and 136 on `blackpill-f411`). Of it the driver is 2.9 KB, the chip's file 0.5 KB, the CDC
+  function 1.8 KB.
+- **In Renode** (`BlackPillUsbRenodeTests`): Renode's model of the DWC2 core at OTG_FS's place, with its USB host
+  terminal on it, enumerates the device, opens the port and types into it ([The Black Pill in Renode](#the-black-pill-in-renode)).
+
+On a real board: flash it as `blackpill-f411` (`chipsharp flash bin\Release\net10.0\BlackPillUsbSerial.dll -t
+blackpill-f411-usb`, the ST-LINK on the SWD header, the USB-C cable plugged into the PC), then the PC shows a "USB Serial
+Device (COMn)", USB 1209:0001; open it in a terminal that sets DTR (PuTTY, the Arduino IDE's serial monitor), any speed
+but 1200, and press Enter.
 
 ## The Black Pill's runtime
 
@@ -168,9 +210,10 @@ against there ([The Black Pill in Renode](#the-black-pill-in-renode)).
 
 ## Examples for the Black Pill
 
-The Blue Pill's eight, on the Black Pill: the same programs, the board's own KEY button in place of a button on PB12.
-Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t blackpill-f411` in their folders, or flashed with
-`chipsharp flash ... -t blackpill-f411`; each has a `README.md` with its wiring.
+The Blue Pill's eight, on the Black Pill: the same programs, the board's own KEY button in place of a button on PB12;
+and a command prompt on the board's own USB-C port. Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t
+blackpill-f411` (`-t blackpill-f411-usb` for `blackpill-usb-serial`) in their folders, or flashed with `chipsharp flash
+...`; each has a `README.md` with its wiring.
 
 | Example | What it does | Black Pill |
 |---|---|---|
@@ -182,6 +225,7 @@ Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t blackpill-f411` in
 | `blackpill-classes` | the traffic light with records, classes, an iterator, a List | 18.2 KB, 1.1 KB + heap |
 | `blackpill-servo` | a servo sweeps on PA8 (TIM1's PWM) | 6.5 KB, 96 bytes |
 | `blackpill-lcd-clock` | a clock on an I2C LCD, its time from a DS1307 | 28.9 KB, 280 bytes + heap |
+| `blackpill-usb-serial` | a command prompt on the board's own USB-C port (`-t blackpill-f411-usb`): on, off, status | 9.9 KB, 808 bytes |
 
 ## The Black Pill in Renode
 
@@ -206,6 +250,7 @@ and which runs here first:
 |---|---|
 | 17 of the conformance suite's cases (`"blackpill-f411"`): the pins, the pull-up and pull-down, the pin event, the delays, Every and After, the clock, `Console.Write` and `Console.Read`, the serial port and its event, PWM's frequency and pulses, a failure's stop and message | I2C against a device (the controller is there and answers an address nobody has with a NACK, as the LCD clock shows, but the platform has none of the suite's devices and says nothing of the bus), SPI (the controller is there, but no loopback device and nothing said of the bus's mode and clock), the ADC (not in the platform): built and linked only |
 | All eight examples (`BlackPillRenodeTests`): the blink, the KEY through the pin event, the timer blink, the serial prompt, the traffic light and the KEY, the classes' traffic light, the servo's pulses, the LCD clock with no LCD and its bus recovery on PB7 | A real board's timing to the cycle, the flash's wait states and the FPU's timing; the clock tree itself (the RCC answers, but Renode's clocks are the overlay's numbers) |
+| The USB console (`BlackPillUsbRenodeTests`, `RenodeMachine.BlackPillUsb`): the overlay puts Renode's DWC2 core (`USB.DesignWare_USB_OTG`) at OTG_FS's 0x50000000 with its interrupt (NVIC 67) and Renode's USB host terminal (`USB.USB_UART`) on it, which enumerates the device, opens the port with DTR on and is the run's serial port 0: the example's prompt (Enter, on, status, the prompt before the port opened dropped) and a ConsolePort echo | The 1200-baud touch (the terminal never sends SET_LINE_CODING); the NAK of the OUT endpoint while the console's buffer is full (the model takes every packet: a test types after the prompt); the bus's own timing |
 
 Three of Renode's models differ from the chip, which the tests allow for: its GPIO keeps no OTYPER (it reads 0: a
 read-modify-write of it for one pin takes the open-drain bit off the others, so PB6 drives high a moment in the I2C
@@ -222,7 +267,7 @@ the chip, SysTick has reloaded long before its handler reads it).
 | The flash | 512 KB |
 | Pins | PA13 and PA14 (SWD) and PH0 and PH1 (the 25 MHz crystal) are the chip's to keep; PC14 and PC15 the board's 32.768 kHz crystal's; the package has no PB11 |
 | PC13 | The LED's pin sinks 3 mA at most and switches at 2 MHz at most (DS10314 Table 8); its toggling may disturb the 32.768 kHz crystal (ES0287 2.2.10), which ChipSharp does not use |
-| USB | Not used: the console is USART1 through an adapter (USB CDC is a later step); the ROM's DFU bootloader is a way to flash by hand |
+| USB | The console on `blackpill-f411-usb` (a CDC serial port; its 1200-baud touch restarts the program); on `blackpill-f411` not used. Flashing stays the ST-LINK's: the ROM's DFU bootloader is a way by hand |
 | Serial ports, buses | One of each: USART1, I2C1, SPI1 (USART2 and USART6, I2C2 and I2C3, SPI2-SPI5 are not used) |
 | The clock | 96 MHz, not the chip's 100: USB's 48 MHz needs it, and a board's `clockHz` other than 96 MHz is refused |
 | A crystal that does not start | The start-up waits for it, before the program |
