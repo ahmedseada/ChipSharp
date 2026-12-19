@@ -215,10 +215,12 @@ public sealed partial class H743UsbConsoleTests(ITestOutputHelper output) : IDis
         Assert.DoesNotContain(svd.Register("OTG2_HS_GLOBAL_OTG_HS_GOTGCTL")!.Fields, f => (f.Mask & 0xc0UL) != 0);
         // RM0433 57.3 Table 517: 4 KB of FIFO RAM; DS12110 Table 10: AF10; RM0433 Table 528: TRDT 9 at 30 MHz and up
         Assert.Equal((4096UL, 10UL, 9UL), (defines["USB_FIFO_BYTES"], defines["AF_OTG_FS"], defines["USB_TRDT"]));
-        // ES0392 2.25.7's option, the driver's
+        // ES0392 2.25.7's option, the driver's, on the devices of ES0392: DBGMCU_IDC's DEV_ID 0x450 (RM0433 60.5.8)
         var driver = BlackPillUsbConsoleTests.Defines(BlackPillUsbConsoleTests.Shared(UsbCdcConsole.Dwc2ControllerFileName));
         Assert.Equal(driver["DWC2_ZLP_WORKAROUND"], defines["DWC2_ZLP_WORKAROUND"]);
-        Assert.Contains("DWC2_TRDT(USB_TRDT) | DWC2_ZLP_WORKAROUND", glue, StringComparison.Ordinal);
+        Assert.Equal((0x450UL, 0xfffUL), (defines["DEV_ID_ES0392"], defines["DEV_ID_MASK"]));
+        Assert.Contains("(DBGMCU_IDC & DEV_ID_MASK) == DEV_ID_ES0392 ? DWC2_ZLP_WORKAROUND : 0u;", glue, StringComparison.Ordinal);
+        Assert.Contains("DWC2_TRDT(USB_TRDT) | erratum", glue, StringComparison.Ordinal);
         Assert.Equal((0xE000ED0CUL, 0x05FA0004UL), (BlackPillUsbConsoleTests.AircrAddress(glue), defines["AIRCR_SYSRESETREQ"]));
     }
 

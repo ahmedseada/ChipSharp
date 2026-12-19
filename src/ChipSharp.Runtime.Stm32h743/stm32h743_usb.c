@@ -47,7 +47,10 @@
 // ST's USB_DevInit do; the PHY powered (GCCFG's PWRDWN 1, 57.14.15). The core's own pull-up on D+ (57.4.4).
 //
 // The core's errata (ES0392 Rev 16): 2.25.7, an empty IN packet may go out as another one (every revision): the driver
-// arms each as the erratum says (DWC2_ZLP_WORKAROUND); 2.25.2, the transmit FIFO corrupted by register accesses in the
+// arms each as the erratum says (DWC2_ZLP_WORKAROUND) on a chip whose DBGMCU_IDC.DEV_ID is 0x450, the STM32H742, H743,
+// H750 and H753 (RM0433 60.5.8), ES0392's devices (its Table 1); a part that reads another ID (Renode's STM32H743, which
+// has no DBGMCU and reads 0, and whose model of the core takes no notice of an empty packet armed behind a NAK) is armed
+// plainly; 2.25.2, the transmit FIFO corrupted by register accesses in the
 // middle of its write, and 2.25.5 and 2.25.6, the hidden and false ID-change interrupts: met by the driver's design
 // (chipsharp_dwc2_usb.c); 2.2.13, DP and DM must not be loaded with more than 5 mA: the board's wiring; 2.25.1, the
 // pull-up's drift over 10 years of transmitting: no workaround on OTG_HS2.
@@ -74,6 +77,11 @@
 #define DWC2_TRDT(value) ((value) << 10)
 #define DWC2_ZLP_WORKAROUND (1u << 0)
 #define USB_TRDT 9u
+
+// DBGMCU_IDC's DEV_ID (bits 11:0) of the devices of ES0392 (RM0433 60.5.8: "0x450: STM32H742, STM32H743/753 and
+// STM32H750")
+#define DEV_ID_MASK 0xfffu
+#define DEV_ID_ES0392 0x450u
 
 // PLL3 (above): the factors, and USBSEL's pll3_q_ck
 #define PLL3_M 5u
@@ -138,7 +146,8 @@ void stm32h743_usb_start(void)
     chipsharp_dwc2_usb_reset(USB_BASE);
     OTG2_HS_GLOBAL_OTG_HS_GCCFG = OTG2_HS_GLOBAL_OTG_HS_GCCFG_PWRDWN_MASK;
     OTG2_HS_GLOBAL_OTG_HS_GOTGCTL |= GOTGCTL_BVALOEN | GOTGCTL_BVALOVAL;
-    chipsharp_dwc2_usb_start(USB_BASE, USB_FIFO_BYTES, DWC2_TRDT(USB_TRDT) | DWC2_ZLP_WORKAROUND);
+    u32 erratum = (DBGMCU_IDC & DEV_ID_MASK) == DEV_ID_ES0392 ? DWC2_ZLP_WORKAROUND : 0u;
+    chipsharp_dwc2_usb_start(USB_BASE, USB_FIFO_BYTES, DWC2_TRDT(USB_TRDT) | erratum);
     armv7m_enable_irq(STM32H743VI_IRQ_OTG_FS);
     chipsharp_dwc2_usb_connect();
 }
