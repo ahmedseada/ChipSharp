@@ -5,10 +5,11 @@
 // with a time limit; the program's C# (ChipSharp.Library's I2c) hands each span over as its first byte and its length.
 //
 //   ChipSharp_Runtime_I2cOpen     I2c.Open(0, 18, 19, frequency): the TWI on as the bus's controller (master), its
-//                                 clock the nearest 16 MHz / (16 + 2 * TWBR * prescaler) makes at or below the
-//                                 frequency, 490 to 400000 Hz (100 kHz is TWBR 72, 400 kHz TWBR 12, both exact), and
-//                                 the pins' own pull-ups on (some 35 kOhm, to 5 V: a long bus or a fast one needs
-//                                 resistors of its own, 4.7 kOhm say); what Adc.Input did to A4 and A5 is undone
+//                                 clock the nearest the clock / (16 + 2 * TWBR * prescaler) makes at or below the
+//                                 frequency, 490 to 400000 Hz at 16 MHz (100 kHz is TWBR 72, 400 kHz TWBR 12, both
+//                                 exact), 245 to 400000 Hz at 8 MHz (TWBR 32 and 2), and the pins' own pull-ups on
+//                                 (some 35 kOhm, to 5 V: a long bus or a fast one needs resistors of its own, 4.7 kOhm
+//                                 say); what Adc.Input did to A4 and A5 is undone
 //   ChipSharp_Runtime_I2cWrite    I2c.Write, and WriteRead's write, which ends without a stop: the bus stays the chip's,
 //                                 and the next transfer starts with a repeated start
 //   ChipSharp_Runtime_I2cRead     I2c.Read, Probe, and WriteRead's read; the last byte is answered with a NACK
@@ -60,10 +61,17 @@ typedef unsigned long u32;
 #define DATA_RECEIVED_ACK 0x50u
 #define DATA_RECEIVED_NACK 0x58u
 
-#define CLOCK_HZ 16000000u
+// the clock (the board header's), and the lowest clock the bus makes from it: the clock / (16 + 2 * 255 * 64)
+#define CLOCK_HZ (16000000u >> ATMEGA328P_CLOCK_SHIFT)
 #define SDA_PIN 18
 #define SCL_PIN 19
+#if ATMEGA328P_CLOCK_SHIFT == 0
 #define LOWEST_FREQUENCY 490
+#define FREQUENCY_TEXT "it is from 490 to 400000 Hz"
+#else
+#define LOWEST_FREQUENCY 245
+#define FREQUENCY_TEXT "at 8 MHz it is from 245 to 400000 Hz"
+#endif
 #define HIGHEST_FREQUENCY 400000
 #define HIGHEST_ADDRESS 127
 
@@ -150,12 +158,12 @@ void ChipSharp_Runtime_I2cOpen(i32 bus, i32 sda, i32 scl, i32 hertz)
     if (hertz < LOWEST_FREQUENCY || hertz > HIGHEST_FREQUENCY)
     {
         chipsharp_hardware_failure(FLASH("System.ArgumentException: An I2C clock of {0} Hz is not one the ATmega328P makes: "
-            "it is from 490 to 400000 Hz (100000 is standard mode, 400000 fast mode). (Parameter 'frequency')"),
-            hertz, 0, 0, 0);
+            FREQUENCY_TEXT " (100000 is standard mode, 400000 fast mode). (Parameter 'frequency')"), hertz, 0, 0, 0);
     }
 
-    // SCL = 16 MHz / (16 + 2 * TWBR * 4^TWPS): the smallest prescaler whose TWBR fits 8 bits, and the smallest TWBR
-    // that makes the clock no faster than asked (at 400 kHz and below, TWBR is 12 or more: the datasheet's 10 at least)
+    // SCL = the clock / (16 + 2 * TWBR * 4^TWPS) (the ATmega328/P datasheet, Atmel-42735B, 26.5.2): the smallest
+    // prescaler whose TWBR fits 8 bits, and the smallest TWBR that makes the clock no faster than asked (at 400 kHz,
+    // TWBR 12 at 16 MHz; TWBR 2 at 8 MHz, as the Arduino core's Wire.setClock(400000) has it there)
     u32 f = (u32)hertz;
     u8 prescale = 0;
     u32 divisor;

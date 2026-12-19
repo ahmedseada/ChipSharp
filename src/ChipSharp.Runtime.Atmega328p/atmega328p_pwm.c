@@ -5,7 +5,7 @@
 //
 //   D5, D6    Timer0's outputs B and A (OC0B, OC0A)   8 bits: 256 steps a period (fast PWM) or 255 (phase correct)
 //   D3, D11   Timer2's outputs B and A (OC2B, OC2A)
-//   D9        Timer1's output A (OC1A)                every half microsecond: any frequency from 1 Hz to 10 kHz
+//   D9        Timer1's output A (OC1A)                every count of Timer1: any frequency from 1 Hz to 10 kHz
 //   D10       Timer1's output B (OC1B): not a PWM output, as Timer1's compare B is the timer event's (Timing.Every...)
 //
 // Timer0 and Timer2 count from 0 to 255 at 16 MHz / N (Timer0's N 1, 8, 64, 256 or 1024; Timer2's 1, 8, 32, 64, 128,
@@ -16,11 +16,16 @@
 //   Timer0 (D5, D6)    62500, 31373, 7813, 3922, 977, 490, 244, 123, 61, 31 Hz
 //   Timer2 (D3, D11)   62500, 31373, 7813, 3922, 1953, 980, 977, 490, 488, 245, 244, 123, 61, 31 Hz
 //
+// On an 8 MHz board (the board header's ATMEGA328P_CLOCK_SHIFT 1) each is half as much, 31250 Hz down to 15.3 Hz, and the
+// frequency asked for is taken twice over against the tables below, which are the 16 MHz ones: the nearest by ratio
+// either way. D9's edges keep their counts of Timer1 (a count is 8 cycles at either clock: the interrupt's time), so
+// its frequencies end at 5 kHz there, as 10 kHz does at 16 MHz, and its times are to the microsecond.
+//
 // and a timer's two outputs run at its one frequency, as a Pico slice's. A duty cycle is a number of counts high: 0 is
 // low all the time and the whole period high all the time (the output then a plain level, PORTx), and the others the
 // compare's level, which the timer takes at the end of a period. A servo's 50 Hz is 61 Hz on these, with 64 us steps.
 //
-// Timer1 is the clock's (atmega328p_runtime.c): it counts half microseconds from 0 to 0xffff for ever, so its period
+// Timer1 is the clock's (atmega328p_runtime.c): it counts half microseconds (16 MHz) from 0 to 0xffff for ever, so its period
 // cannot change. D9 is made by its compare A all the same: the compare sets or clears D9 at the very count of each edge,
 // and its interrupt (TIMER1_COMPA, the runtime's handler 3) sets the count of the next; a period longer than half a
 // round of Timer1 has matches in between that keep D9's level. So D9's frequency and duty cycle are those asked for to
@@ -104,12 +109,26 @@ typedef unsigned long long u64;
 #define HOOK_PWM 3
 
 #define D9 4
+#if ATMEGA328P_CLOCK_SHIFT == 0
 #define LOWEST_FREQUENCY 30
 #define HIGHEST_FREQUENCY 62500
-#define D9_LOWEST_FREQUENCY 1
 #define D9_HIGHEST_FREQUENCY 10000
+#define FREQUENCY_TEXT "makes 30 to 62500 Hz (pin 9, any from 1 to 10000 Hz)"
+#define D9_FREQUENCY_TEXT "makes 1 to 10000 Hz there"
+#else
+#define LOWEST_FREQUENCY 15
+#define HIGHEST_FREQUENCY 31250
+#define D9_HIGHEST_FREQUENCY 5000
+#define FREQUENCY_TEXT "makes 15 to 31250 Hz at 8 MHz (pin 9, any from 1 to 5000 Hz)"
+#define D9_FREQUENCY_TEXT "makes 1 to 5000 Hz there at 8 MHz"
+#endif
+#define D9_LOWEST_FREQUENCY 1
 
-// D9's times, in counts of Timer1 (half microseconds): an edge closer than SOON is made at once (waiting for its count),
+// the clock's cycles a microsecond: 16, or 8 on an 8 MHz board
+#define CYCLES_PER_US (16u >> ATMEGA328P_CLOCK_SHIFT)
+
+// D9's times, in counts of Timer1 (half microseconds at 16 MHz, microseconds at 8; 8 cycles each at either clock): an
+// edge closer than SOON is made at once (waiting for its count),
 // as a compare set to a count Timer1 has passed would match only a round later; a pulse or gap of less than MIN_EDGE is
 // not made; the first edge comes START after the duty cycle is set.
 #define SOON 32
@@ -419,16 +438,18 @@ static void timer_output(i32 pin, u8 output, i32 frequency)
     if (frequency < LOWEST_FREQUENCY || frequency > HIGHEST_FREQUENCY)
     {
         chipsharp_hardware_failure(FLASH("System.ArgumentOutOfRangeException: The ATmega328P cannot make a PWM frequency of "
-            "{0} Hz on pin {1}: Timer{2} makes 30 to 62500 Hz (pin 9, any from 1 to 10000 Hz). (Parameter 'frequency')"),
+            "{0} Hz on pin {1}: Timer{2} " FREQUENCY_TEXT ". (Parameter 'frequency')"),
             frequency, pin, timer == TIMER0 ? 0 : 2, 0);
     }
 
+    // the tables' frequencies are 16 MHz's: on an 8 MHz board the one asked for is taken twice over (the timers make half
+    // as much), and the nearest by ratio is the same setting
     u8 setting = 0;
     if (timer == TIMER0)
     {
         for (u8 i = 0; i < 10; i++)
         {
-            if ((u32)frequency >= timer0_settings[i].from)
+            if ((u32)frequency << ATMEGA328P_CLOCK_SHIFT >= timer0_settings[i].from)
             {
                 setting = timer0_settings[i].value;
                 break;
@@ -439,7 +460,7 @@ static void timer_output(i32 pin, u8 output, i32 frequency)
     {
         for (u8 i = 0; i < 14; i++)
         {
-            if ((u32)frequency >= timer2_settings[i].from)
+            if ((u32)frequency << ATMEGA328P_CLOCK_SHIFT >= timer2_settings[i].from)
             {
                 setting = timer2_settings[i].value;
                 break;
@@ -478,12 +499,12 @@ static void timer_output(i32 pin, u8 output, i32 frequency)
 
 static void timer_pulse(u8 output, i32 microseconds)
 {
-    // a count is N clocks of 16 MHz: microseconds * 16 / N counts high (fast PWM), or OCR = that / 2 (phase correct);
-    // the longest period is 32640 microseconds (N = 1024, phase correct)
+    // a count is N clocks: microseconds * 16 / N counts high at 16 MHz, * 8 / N at 8 (fast PWM), or OCR = that / 2 (phase
+    // correct); the longest period is 32640 microseconds at 16 MHz, 65280 at 8 (N = 1024, phase correct)
     u8 setting = settings[output >> 1];
     u8 select = setting & 0x07u;
     u8 shift = timer_of(output) == TIMER0 ? timer0_shifts[select] : timer2_shifts[select];
-    u32 clocks = microseconds > 40000 ? 40000u * 16u : (u32)microseconds * 16u;
+    u32 clocks = microseconds > (40000 << ATMEGA328P_CLOCK_SHIFT) ? 40000u * 16u : (u32)microseconds * CYCLES_PER_US;
     u32 high = (setting & PHASE) != 0 ? (clocks + (1u << shift)) >> (shift + 1u)
                                       : (clocks + ((1u << shift) >> 1)) >> shift;
     u8 sreg = interrupts_off();
@@ -512,7 +533,7 @@ static void timer_stop(u8 output)
 
 // ---- D9: Timer1's compare A --------------------------------------------------------------------------------------
 
-static u32 d9_period;  // counts of Timer1 (half microseconds) a period
+static u32 d9_period;  // counts of Timer1 (half microseconds at 16 MHz) a period
 static u32 d9_high;    // of them high, from the next rising edge on
 static u32 d9_rise;    // when the next rising edge comes
 static u32 d9_fall;    // when the falling edge of the period started last comes
@@ -520,7 +541,7 @@ static u8 d9_rising;   // whether the next edge is the rising one, else the fall
 static u8 d9_level;    // D9's level now
 static u8 d9_running;  // whether compare A's interrupt makes the edges
 
-// Timer1's count with its rounds, the low 32 bits: the clock's half microseconds (they go round after 35 minutes).
+// Timer1's count with its rounds, the low 32 bits: the clock's counts (they go round after 35 minutes at 16 MHz).
 static u32 counts_now(void)
 {
     u32 rounds;
@@ -653,10 +674,11 @@ static void d9_output(i32 frequency)
     if (frequency < D9_LOWEST_FREQUENCY || frequency > D9_HIGHEST_FREQUENCY)
     {
         chipsharp_hardware_failure(FLASH("System.ArgumentOutOfRangeException: The ATmega328P cannot make a PWM frequency of "
-            "{0} Hz on pin 9: Timer1's compare A makes 1 to 10000 Hz there. (Parameter 'frequency')"), frequency, 0, 0, 0);
+            "{0} Hz on pin 9: Timer1's compare A " D9_FREQUENCY_TEXT ". (Parameter 'frequency')"), frequency, 0, 0, 0);
     }
 
-    u32 period = (2000000u + (u32)frequency / 2u) / (u32)frequency;
+    // Timer1's counts a second: 2000000 at 16 MHz, 1000000 at 8
+    u32 period = ((2000000u >> ATMEGA328P_CLOCK_SHIFT) + (u32)frequency / 2u) / (u32)frequency;
     u8 sreg = interrupts_off();
     if (d9_running)
     {
@@ -730,7 +752,7 @@ void ChipSharp_Runtime_PwmPulse(i32 pin, i32 microseconds)
     check_pulse(microseconds);
     if (output == D9)
     {
-        d9_set((u32)microseconds * 2u);
+        d9_set((u32)microseconds * (2u >> ATMEGA328P_CLOCK_SHIFT));
     }
     else
     {

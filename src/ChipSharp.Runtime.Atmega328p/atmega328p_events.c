@@ -16,12 +16,14 @@
 //   ChipSharp_Runtime_Timer...         Timing.Every..., After... and Stop: the timer event, chipsharp_isr_irq27, on Timer1's
 //                                      compare B: the clock's Timer1 (atmega328p_runtime.c), so that the event keeps time
 //                                      with the clock and the delays. The compare matches once a round of Timer1 (32.768
-//                                      ms); the handler runs the method when the time has come, and sets the next match
+//                                      ms at 16 MHz, 65.536 at 8); the handler runs the method when the time has come,
+//                                      and sets the next match
 //
 // Times are microseconds, the clock's low 32 bits (chipsharp_clock_microseconds), compared by the sign of their
 // difference: the longest time of the timer event is 2147483 ms, about 35 minutes, as on the Pico.
 
 #include "chipsharp_hardware.h"
+#include "atmega328p_board.h"
 
 typedef unsigned char u8;
 typedef unsigned int u16;
@@ -57,8 +59,9 @@ typedef unsigned long u32;
 #define MAX_MILLISECONDS 2147483u
 
 // Sooner than this, in microseconds, the timer event's time is now: compare B is set to match a little later, in
-// SOON_COUNTS of Timer1, as a match it is set to after Timer1 has passed it would come only a round later.
-#define SOON 4
+// SOON_COUNTS of Timer1 (8 counts are 64 cycles at either clock: 4 us at 16 MHz, 8 at 8), as a match it is set to after
+// Timer1 has passed it would come only a round later.
+#define SOON (8 >> ATMEGA328P_COUNT_SHIFT)
 #define SOON_COUNTS 8u
 
 // In atmega328p_runtime.c.
@@ -188,15 +191,16 @@ static u8 timer_on;
 static u32 timer_next;   // the time the event comes next, in microseconds
 static u32 timer_period; // microseconds from one time to the next; 0 for once (After)
 
-// Sets compare B to match at timer_next: Timer1's count then is the low 16 bits of twice it. A time sooner than SOON
-// microseconds (or past) is set a little after now instead, so that the match is not one Timer1 has passed already.
+// Sets compare B to match at timer_next: Timer1's count then is the low 16 bits of it in counts (twice it at 16 MHz). A
+// time sooner than SOON microseconds (or past) is set a little after now instead, so that the match is not one Timer1
+// has passed already.
 static void arm(void)
 {
     u32 rounds;
     u16 count;
     chipsharp_clock_read(&rounds, &count);
-    u32 now = rounds << 15 | count >> 1;
-    u16 match = (i32)(timer_next - now) < SOON ? count + SOON_COUNTS : (u16)(timer_next << 1);
+    u32 now = rounds << (16 - ATMEGA328P_COUNT_SHIFT) | count >> ATMEGA328P_COUNT_SHIFT;
+    u16 match = (i32)(timer_next - now) < SOON ? count + SOON_COUNTS : (u16)(timer_next << ATMEGA328P_COUNT_SHIFT);
     REG(OCR1BH) = (u8)(match >> 8); // the high byte first: it goes through Timer1's temporary register
     REG(OCR1BL) = (u8)match;
     REG(TIFR1) = TIFR1_OCF1B; // a match from before (write 1 to clear)
