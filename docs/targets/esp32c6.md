@@ -42,7 +42,7 @@ SRAM 2.4 KB of 508.5 KB (0.5%) (stack 16 KB reserved)
 | PWM | 6 outputs (the LEDC) on any of the pins, 1 Hz to 1 MHz |
 | Bit streams | 2 pins at once (the RMT's 2 TX channels) on any of the pins, 25 ns ticks of the crystal: `Bitstream` and `Ws2812Pin` for WS2812 LEDs, the board's own on GPIO 8 among them ([Bit streams](../hardware/bitstream.md#the-esp32-s3-c3-c5-and-c6)). Not yet tried on a real board |
 | Storage | The SPI flash after the program's image (at 0x0, or at 0x10000 behind ESP-IDF's bootloader), from its first free 4 KB sector to the end of the flash: 4 MB less the image. Erased 4 KB, written a byte at a time, through the ROM's flash functions; the code and the interrupts run on meanwhile ([Storage](../hardware/storage.md)) |
-| The board's LED | GPIO 15, probably lit when high (medium confidence: the board's sources show it only by example). There is also a WS2812 RGB LED on GPIO 8, which `Ws2812Pin` drives (a bit stream on the RMT) |
+| The board's LED | GPIO 15, probably lit when high (medium confidence: the board's sources show it only by example). There is also a WS2812 RGB LED on GPIO 8 (`RGB_LED`), which `Ws2812Pin` drives (a bit stream on the RMT: `esp32c6-rgb-led`) |
 | Wokwi's part | None for the SuperMini. The examples' circuits use `board-esp32-c6-devkitc-1` and have not been tried in Wokwi |
 
 ## Setting up for the ESP32-C6
@@ -132,13 +132,15 @@ shares with the other Espressif chips (`src/ChipSharp.Runtime.Espressif`).
 Every case of the conformance suite runs on chipsim's `esp32c6-supermini`: pins and pulls, the pin event, the
 delays, the timer event and the clock, the console both ways, UART0, I2C, SPI, the ADC, PWM, and a failure. The
 console's case runs in QEMU too (`esp32c6-supermini+qemu`). The C6's QEMU tests run its delays, timer and clock, UART0
-both ways with the uart event, a failure, and all eight examples booted by the ROM.
+both ways with the uart event, a failure, and the eight examples of the C5 booted by the ROM (not `esp32c6-rgb-led`:
+QEMU has no RMT).
 
 ## Examples for the ESP32-C6
 
 Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t esp32c6-supermini` in their folders, or flashed with
 `chipsharp flash ... -t esp32c6-supermini`. Each has a `README.md` with its wiring, a Wokwi circuit (not tried) and a
-`chipsim esp32c6` command. They are the ESP32-C5's eight on the SuperMini's pins.
+`chipsim esp32c6` command. Eight are the ESP32-C5's on the SuperMini's pins; `esp32c6-rgb-led` lights the board's
+own RGB LED.
 
 | Example | What it does | ESP32-C6 (`.rom.bin`, SRAM) |
 |---|---|---|
@@ -150,6 +152,7 @@ Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t esp32c6-supermini`
 | `esp32c6-servo` | A servo on GPIO 18, 1-2 ms pulses at 50 Hz (the LEDC) | 7.2 KB, 7.5 KB |
 | `esp32c6-lcd-clock` | A DS1307's time on a 16x2 LCD (I2C SDA 20, SCL 19) | 25.2 KB, 25.6 KB + heap |
 | `esp32c6-lcd-traffic-light` | The Pico's LCD traffic light (lights 21-23, button 18, 7-segment turn display) | 20.6 KB, 22.0 KB + heap |
+| `esp32c6-rgb-led` | The board's own WS2812 RGB LED (GPIO 8) cycles six colours, through the RMT (`Ws2812Pin`); a 16-LED ring with two numbers changed | 5.0 KB, 5.3 KB |
 
 ## The ESP32-C6 in chipsim
 
@@ -167,7 +170,7 @@ are ESP-IDF v6.1.1's `soc/esp32c6` and HAL, the datasheet v1.6, Espressif's SVD 
   running. So a program that forgets `mie` or the watchdogs fails in chipsim as it would on the chip.
 - **How it was checked.** Its addresses and sources are the SVD's and the chip file's (a test reads both). Its tests
   cover PLIC_MX's priorities, threshold, edge clear and `mie`, the vectored trap, the start-up and a watchdog reset.
-  Every conformance case and the eight examples pass in it, and QEMU agrees where QEMU models the chip.
+  Every conformance case and every example pass in it, and QEMU agrees where QEMU models the chip.
 
 Espressif's QEMU (`esp32c6` machine) is the second opinion. It runs the chip's real ROM, PLIC_MX and SYSTIMER, the USB
 port's output (`-serial 2`, no input) and UART0. It has no GPIO matrix model the tests can read, and no I2C, SPI, LEDC,

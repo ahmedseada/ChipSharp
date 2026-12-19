@@ -2,7 +2,7 @@
 
 Blinks the SuperMini's own status LED on GPIO 15: half a second on, half a second off, with a delay loop. Nothing needs wiring.
 
-The board's other LED is an addressable RGB LED (a WS2812 on GPIO 8, which wants timed 24-bit colors, not a high or low); ChipSharp has no driver for it yet.
+The board's other LED is an addressable RGB LED (a WS2812 on GPIO 8, which wants timed 24-bit colors, not a high or low): ChipSharp.Components' `Ws2812Pin` lights it, as `esp32c6-rgb-led` does.
 
 > **Not yet tried on a real board.** The ESP32-C6 SuperMini is on order, so this example has not yet been tried on a real board. The board's status LED on GPIO 15 is probably lit when the pin is high (medium confidence: the board's sources show it only by example).
 

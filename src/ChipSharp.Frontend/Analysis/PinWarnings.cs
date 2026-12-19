@@ -16,8 +16,8 @@ namespace ChipSharp.Frontend.Analysis;
 /// <remarks>
 /// The pins are the constant arguments the target's rules check too (<see cref="SerialAnalogRules"/>,
 /// <see cref="HardwareBuses"/>): the pin of Pin's, Adc's, Pwm's, Dac's, PulseCounter's and Bitstream's methods (Gate's
-/// output too), and the pins of Uart.Open, I2c.Open and Spi.Open. The program's own methods are looked at, not the
-/// library substitutes.
+/// output too), the pins of Uart.Open, I2c.Open and Spi.Open, and the pin of ChipSharp.Components' Ws2812Pin, a bit
+/// stream's (<see cref="PartPins"/>). The program's own methods are looked at, not the library substitutes.
 /// </remarks>
 internal static class PinWarnings
 {
@@ -39,10 +39,15 @@ internal static class PinWarnings
             HashSet<int>? targets = null;
             for (var i = 0; i < instructions.Count; i++)
             {
-                if (instructions[i] is not { OpCode: IlOpCode.Call, Operand: IlMethodOperand { Method: var callee } }
+                (int Argument, string Use)[] arguments;
+                if (PartPins.Of(instructions[i]) is (_, var partArgument, var partUse))
+                {
+                    arguments = [(partArgument, partUse)]; // a part's constructor that takes a pin (Ws2812Pin's)
+                }
+                else if (instructions[i] is not { OpCode: IlOpCode.Call, Operand: IlMethodOperand { Method: var callee } }
                     || callee.DeclaringType is not IlNamedType { FullName: var type }
                     || !type.StartsWith(Hardware, StringComparison.Ordinal)
-                    || PinArguments(type[Hardware.Length..], callee) is not { Length: > 0 } arguments)
+                    || (arguments = PinArguments(type[Hardware.Length..], callee)).Length == 0)
                 {
                     continue;
                 }

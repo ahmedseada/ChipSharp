@@ -238,6 +238,33 @@ public sealed partial class Esp32c6ExampleTests
     }
 
     /// <summary>
+    /// The board's own RGB LED, a WS2812 on GPIO 8, run as the README says (its chipsim command, which the program's
+    /// comment gives too): the RMT's frames decode to red, yellow, green, cyan, blue, magenta and red again at an eighth
+    /// (255 * 33 / 256 = 0x20), half a second apart, every bit within the WS2812B-V5's and the SK6812's tables.
+    /// </summary>
+    [PicoFact]
+    [RunsLong]
+    public async Task The_RGB_LED_example_cycles_the_boards_own_WS2812_on_GPIO8_through_six_colours_in_chipsim()
+    {
+        const string Command = @"chipsim esp32c6 chipsharp-output\esp32c6-supermini\Esp32c6RgbLed.rom.bin --ms 3200 --pin GPIO8=ws2812";
+        var folder = Path.Combine(Repository.Examples, "esp32c6-rgb-led");
+        Assert.Contains(Command, File.ReadAllText(Path.Combine(folder, "README.md")), StringComparison.Ordinal);
+        Assert.Contains(Command, File.ReadAllText(Path.Combine(folder, "Program.cs")), StringComparison.Ordinal);
+        Assert.Contains("const int LedPin = 8;", File.ReadAllText(Path.Combine(folder, "Program.cs")), StringComparison.Ordinal);
+        var example = await BuildAsync("esp32c6-rgb-led");
+
+        var run = Run(example, 3200, "--pin", "GPIO8=ws2812");
+
+        Assert.Equal(["WS2812 GPIO8 bits: 0 is 313/938 ns, 1 is 625/625 ns"], run.After("WS2812 GPIO8 bits"));
+        Assert.Empty(Simulators.EspWs2812Chains.OutsideTheTables(run));
+        Assert.Equal(["200000", "202000", "002000", "002020", "000020", "200020", "200000"],
+            run.After("WS2812 GPIO8 ").Where(line => !line.Contains("bits", StringComparison.Ordinal))
+                .Select(line => line["WS2812 GPIO8 ".Length..]));
+        var times = run.Times("WS2812 GPIO8 ").Skip(1).ToList();
+        Assert.All(times.Zip(times.Skip(1)), pair => Assert.InRange(pair.Second - pair.First, 500, 501));
+    }
+
+    /// <summary>
     /// Runs the example's ROM-direct image in chipsim's ESP32-C6 with the command line's options; it must still be running
     /// when the time is up (each loops forever, or waits for a line), never stopped by a failure.
     /// </summary>

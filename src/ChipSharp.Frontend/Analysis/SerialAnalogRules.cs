@@ -14,8 +14,9 @@ namespace ChipSharp.Frontend.Analysis;
 /// <item>the capability "pulseCounter" (how many pins count edges in hardware at once): PulseCounter is a problem on a
 /// target without, and a constant pin "pinFunctions.pulseCounter" does not list (Gate's output: "pin"'s);</item>
 /// <item>"pinFunctions.bitstream" on a target with a bit stream ("bitstream": true, which <see cref="BitstreamRules"/>
-/// checks): a constant pin of Bitstream.Open or Write it does not list (the ESP32-CAM's camera's pins), where a target
-/// lists them;</item>
+/// checks): a constant pin of Bitstream.Open or Write, or of the constructor of ChipSharp.Components' Ws2812Pin, which
+/// gives its pin to Bitstream (<see cref="PartPins"/>), it does not list (the ESP32-CAM's camera's pins, a board's USB
+/// pins), where a target lists them;</item>
 /// <item>the capabilities "uart" (how many serial ports), "adc" (how many analog inputs), "pwm" (how many PWM
 /// outputs) and "consoleInput" (true when the console reads too): a call of a class the target has none of is a
 /// problem, and so is Console.ReadLine, which makes a string, on a target without a heap; Adc.Temperature on a chip
@@ -68,14 +69,24 @@ internal static class SerialAnalogRules
             HashSet<int>? targets = null;
             for (var i = 0; i < instructions.Count; i++)
             {
-                if (instructions[i] is not { OpCode: IlOpCode.Call, Operand: IlMethodOperand { Method: var callee } }
+                // a call, or a part's constructor that takes a pin (Ws2812Pin's, a call or a newobj), which is checked as
+                // the class it gives the pin to
+                var part = PartPins.Of(instructions[i]);
+                if (instructions[i] is not { Operand: IlMethodOperand { Method: var callee } } instruction
+                    || instruction.OpCode != IlOpCode.Call && part is null
                     || callee.DeclaringType is not IlNamedType { FullName: var type })
                 {
                     continue;
                 }
 
                 targets ??= BranchTargets(instructions);
-                int? Constant(int index) => ConstantArgument(method, instructions, i, index, targets);
+                var shift = 0;
+                if (part is (var hardware, var argument, _))
+                {
+                    (type, shift) = (hardware, argument);
+                }
+
+                int? Constant(int index) => ConstantArgument(method, instructions, i, index + shift, targets);
                 if (Check(target, type, callee, Constant) is { } unsupported)
                 {
                     problems.Add(Problem.At(method, instructions[i], unsupported));

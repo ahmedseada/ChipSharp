@@ -9,7 +9,8 @@ using Xunit.Abstractions;
 namespace ChipSharp.Tests.Esp32c6;
 
 /// <summary>
-/// The example projects for the ESP32-C6 SuperMini (examples/esp32c6-*), the C5's eight on the SuperMini's pins, built the
+/// The example projects for the ESP32-C6 SuperMini (examples/esp32c6-*), the C5's eight on the SuperMini's pins and the
+/// board's own RGB LED's (esp32c6-rgb-led, Ws2812Pin on the RMT), built the
 /// way their READMEs say (dotnet build of the project, then <c>chipsharp build -t esp32c6-supermini</c> of its .dll): both
 /// images, the app that ESP-IDF's bootloader accepts and the ROM-direct one, what each takes of the chip's SRAM (in the
 /// test's output), and that each uses the portable API alone on pins the board leaves a program.
@@ -52,7 +53,7 @@ public sealed partial class Esp32c6ExampleTests(ITestOutputHelper output) : IDis
     public void Each_example_has_a_README_a_circuit_and_a_program_of_the_portable_API_on_free_pins()
     {
         Assert.Equal(["esp32c6-blink", "esp32c6-button", "esp32c6-classes", "esp32c6-lcd-clock", "esp32c6-lcd-traffic-light",
-            "esp32c6-serial", "esp32c6-servo", "esp32c6-timer-blink"], Examples());
+            "esp32c6-rgb-led", "esp32c6-serial", "esp32c6-servo", "esp32c6-timer-blink"], Examples());
         foreach (var example in Examples())
         {
             var folder = Path.Combine(Repository.Examples, example);

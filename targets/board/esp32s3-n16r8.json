@@ -58,7 +58,12 @@
   "link": { "heap": "psram" },
   "capabilities": { "heap": "8M" },
   "pins": {
-    "RGB_LED": 48   // the board's addressable RGB LED (a WS2812): a program sends it colors, it is not a pin to turn on
+    // the board's addressable RGB LED's data line (a WS2812; not a plain LED: Pin.Output and Pin.Toggle do not light it;
+    // ChipSharp.Components' Ws2812Pin does, a bit stream on one of the RMT's TX channels: examples/esp32s3n16r8-rgb-led).
+    // GPIO 48: VCC-GND's YD-ESP32-S3 README (github.com/vcc-gnd/YD-ESP32-S3: its hardware table's WS2812 on GPIO48, and
+    // GPIO48's "RGB LED" in its pin table), the DevKitC-1 v1.0's pin, and arduino-esp32's variants/esp32s3/pins_arduino.h
+    // (PIN_RGB_LED 48). Espressif's DevKitC-1 v1.1 moved it to GPIO 38 (esp32s3-devkitc.json)
+    "RGB_LED": 48
   },
   // What a pin a program may not use is on this board, by GPIO number: the reason chipsharp check's refusal gives ("GPIO
   // 26 is the octal PSRAM's CS."). No "pinNames": the board labels its pins by their numbers

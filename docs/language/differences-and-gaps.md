@@ -94,7 +94,8 @@ The full list, with the pins and ranges, is [The ESP32-C5 limits](../targets/esp
 - **Out of scope:** Wi-Fi, Bluetooth LE, Thread and Zigbee (Espressif's radio drivers are closed binaries).
 - **The CPU runs at 48 MHz** (80 MHz behind ESP-IDF's bootloader) until ESP-IDF's `pmu_init`, which comes before a
   faster clock, can be tried on a board; the build refuses `"clockHz": 160000000` until then.
-- **No API yet** for the RGB LED (a WS2812 on GPIO 27), the LP core, deep sleep; the 8 MB of PSRAM and flash
+- **No API yet** for the LP core and deep sleep (the RGB LED, a WS2812 on GPIO 27, is `Ws2812Pin`'s: a bit stream on
+  the RMT, not yet tried on a real board); the 8 MB of PSRAM and flash
   execute-in-place are unused: the program and the heap live in the SRAM (369.4 KB; the largest image is 353.4 KB without a
   heap, 129.4 KB with the 224 KB heap).
 - **The ADC is uncalibrated**, and so is the temperature sensor.

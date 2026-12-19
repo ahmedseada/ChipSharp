@@ -149,9 +149,12 @@ write of shorter bits stops the program, saying how many bytes fit at once.
 - a refill too late: `GPIO 18's bits of 75 ns went out faster than the CPU could write the next ones into the RMT's
   memory: write 63 bytes at most at once with bits so short.`
 
-**Pins.** `chipsharp check` holds a constant pin to the board's list (`"pinFunctions"."bitstream"`):
+**Pins.** `chipsharp check` holds a constant pin to the board's list (`"pinFunctions"."bitstream"`), a pin given to
+`Bitstream` or to `new Ws2812Pin(...)` (which keeps it in a field, so the check looks at the constructor's argument):
 
-- the DevKitC: every pin that can drive but the module's flash, GPIO 6-11;
+- the DevKitC: every pin that can drive but the module's flash, GPIO 6-11 (`new Ws2812Pin(34, ...)`: `GPIO 34 cannot
+  be a bit stream on the target 'esp32-devkitc'. A bit stream can be GPIO 0 to 5, 12 to 19, 21 to 23, 25 to 27, 32 or
+  33.`);
 - the ESP32-CAM: PWM's pins, GPIO 0-4, 12-15 and 33. Not the camera's, the flash's or the PSRAM's.
 
 **What it costs.** `Open` and `Write` are 1.8 KB of IRAM and 225 bytes of RAM (the 8 channels' table), with the
@@ -219,10 +222,18 @@ A pin event or a timer event that comes meanwhile runs once the frame is out.
 - a `Write` before `Open` (the RP chips' message).
 
 `chipsharp check` also refuses a constant pin the board keeps for itself (its `"pinFunctions"."bitstream"`): the flash's,
-the PSRAM's, USB's and UART0's.
+the PSRAM's, USB's and UART0's, given to `Bitstream` or to `new Ws2812Pin(...)`. With the reason where the board file
+gives one (its `"pinUses"`):
+
+```
+GPIO 12 cannot be a bit stream on the target 'esp32c6-supermini': 1 place in the top-level statements (IL_0014). GPIO 12 is the USB D- of the board's USB-C port (the chip's USB Serial/JTAG: the console, and the only way to flash). A bit stream can be GPIO 0 to 9 or 14 to 23.
+```
+
+It warns of a pin the board means for something else (its `"pinWarnings"`: the C6 SuperMini's BOOT on GPIO 9), but
+not of the boards' own LEDs as bit streams.
 
 **What it costs.** A program that does not use `Bitstream` is byte for byte as it was. `examples/esp32s3n16r8-rgb-led`
-is 6.7 KB of code on the N16R8 board.
+is 6.7 KB of code on the N16R8 board, `examples/esp32c6-rgb-led` 5.0 KB (its `.rom.bin`) on the C6 SuperMini.
 
 **How it is tested**, not yet on a real board:
 
@@ -230,8 +241,11 @@ is 6.7 KB of code on the N16R8 board.
   the ticks of each timing at each crystal, inside the datasheets' tables (`EspressifBitstreamRuntimeTests`).
 - In chipsim (`--pin GPIO48=ws2812`): one chain on each TX channel at once, a strip of 30 LEDs (720 bits, refilled 29
   times), an SK6812RGBW chain, the earlier WS2812B's timing, `Bitstream` itself, every bit within the tables; the
-  example `esp32s3n16r8-rgb-led`; the C5 DevKitC-1's own LED on GPIO 27 and the C6 SuperMini's on GPIO 8; and each
-  message (`Esp32s3Ws2812Tests`, `Esp32c3Ws2812Tests`, `Esp32c5Ws2812Tests`, `Esp32c6Ws2812Tests`).
+  examples `esp32s3n16r8-rgb-led` and `esp32c6-rgb-led`; the C5 DevKitC-1's own LED on GPIO 27 and the C6
+  SuperMini's on GPIO 8; and each message (`Esp32s3Ws2812Tests`, `Esp32c3Ws2812Tests`, `Esp32c5Ws2812Tests`,
+  `Esp32c6Ws2812Tests`, `Esp32c6ExampleTests`).
+- `chipsharp check`: every board passes `Ws2812Pin` on its LED's pin, and refuses one on a pin it keeps, with
+  `Bitstream` or `new Ws2812Pin(...)` (`Ws2812PinProgramTests`, `BitstreamPinCheckTests`).
 - chipsim's RMT model is strict: a channel takes its settings only at `CONF_UPDATE`, and what it does not model (the
   carrier, loop mode, FIFO access, the RX channels, the RMT's interrupt) stops the run, saying so.
 - Espressif's QEMU (9.2.2) has no RMT: on the S3 its registers are an unimplemented device, and its C3, C5 and C6
