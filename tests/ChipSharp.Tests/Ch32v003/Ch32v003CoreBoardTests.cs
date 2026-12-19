@@ -1,5 +1,6 @@
 using ChipSharp.Abstractions;
 using ChipSharp.Setup;
+using ChipSharp.Simulators;
 using ChipSharp.Targets;
 using ChipSharp.Tests.Analysis;
 using ChipSharp.Tests.Pico;
@@ -13,7 +14,8 @@ namespace ChipSharp.Tests.Ch32v003;
 /// file flashed with wlink through a WCH-LinkE as the evaluation board is, all 18 of the chip's pins on its headers and
 /// no crystal, so PA1 and PA2 are a program's there (the evaluation board wires them to its crystal); PD1 (SWIO, the red
 /// LED's pin) and PD7 (NRST) refused with what they are on the board; its button from PC0 to VDD, read without a warning
-/// and warned of as an output. And the CH32V003 examples, each built for it, the same bytes as for the evaluation board.
+/// and warned of as an output. And the CH32V003 examples, each built for it, the same bytes as for the evaluation board,
+/// and its blink run in chipsim's ch32v003.
 /// </summary>
 public sealed class Ch32v003CoreBoardTests(ITestOutputHelper output) : IDisposable
 {
@@ -167,6 +169,29 @@ public sealed class Ch32v003CoreBoardTests(ITestOutputHelper output) : IDisposab
             {
                 Assert.True(core.Warnings.Length == 0, $"{example}: {core.Warnings}");
             }
+        }
+    }
+
+    /// <summary>
+    /// The blink, built for the core board as its README says and run in chipsim's ch32v003: PD0, where the LED stands
+    /// in for LED1 (from V, lit while low), low at once, then high and low every 500 ms.
+    /// </summary>
+    [PicoFact]
+    [RunsLong]
+    public async Task The_blink_built_for_the_core_board_toggles_PD0_every_half_second_in_chipsim()
+    {
+        var dll = await ExampleProjects.DotnetBuildAsync(ExampleProjects.Project("ch32v003-blink"), _scratch);
+        var built = await BuildAsync(dll, "ch32v003-core", "ch32v003-blink");
+
+        var run = Simulation.Run(SimulationOptions.Parse("ch32v003", [built.Bin, "--ms", "1600"]));
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        Assert.EndsWith(" ms of simulated time have passed", run.Stopped, StringComparison.Ordinal);
+        var led = run.Pins.Where(p => p.Pin == "PD0").ToList();
+        Assert.Equal(["low", "high", "low", "high", "low"], led.Select(p => p.State));
+        for (var i = 2; i < led.Count; i++)
+        {
+            Assert.InRange(led[i].Milliseconds - led[i - 1].Milliseconds, 500, 500.05);
         }
     }
 
