@@ -44,7 +44,20 @@ chipsim runs it with its RMT driving GPIO 8; the simulator's WS2812 (`--pin GPIO
 chipsim esp32c6 chipsharp-output\esp32c6-supermini\Esp32c6RgbLed.rom.bin --ms 3200 --pin GPIO8=ws2812
 ```
 
-For the ring, `--pin GPIO2=ws2812` after the change.
+```
+[     0.359 ms] WS2812 GPIO8 bits: 0 is 313/938 ns, 1 is 625/625 ns
+[     0.359 ms] WS2812 GPIO8 200000
+[   500.713 ms] WS2812 GPIO8 202000
+[  1001.067 ms] WS2812 GPIO8 002000
+[  1501.421 ms] WS2812 GPIO8 002020
+[  2001.774 ms] WS2812 GPIO8 000020
+[  2502.128 ms] WS2812 GPIO8 200020
+[  3002.482 ms] WS2812 GPIO8 200000
+```
+
+Each frame is the LED's red, green and blue: `20` is 255 at an eighth. Each bit is within the WS2812B-V5's times and the SK6812's (the device says so when one is not). chipsim's time goes in steps of 62.5 ns, so the RMT's 300 ns high shows as 313. `Esp32c6ExampleTests` checks it.
+
+For the ring, `--pin GPIO2=ws2812` after the change: each frame is then 16 colours, the first LED's first, one colour on each half second.
 
 ## Wokwi
 
