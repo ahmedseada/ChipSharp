@@ -9,9 +9,9 @@
   // pulled down by R3, 10K), a place for an SPI flash chip on PA4-PA7 (U3, not fitted: "buy and solder it yourself"),
   // the USB-C port on PA11 (D-) and PA12 (D+), and the 4-pin SWD header (P3: 3.3 V, SWDIO PA13, SWCLK PA14, GND) for an
   // ST-LINK. The USB port is the chip's own USB OTG FS, not a serial
-  // port, and ChipSharp does not use it (USB CDC is a later step); ST's ROM bootloader takes a program through it in DFU
-  // mode (docs/targets/blackpill.md). So the console is USART1 (PA9 TX, PA10 RX) through a USB-UART adapter (a CP2102,
-  // CH340G or PL2303 module: its RX to PA9, its TX to PA10, GND to GND).
+  // port: the board "blackpill-f411-usb" makes it the console, a CDC serial port; ST's ROM bootloader takes a program
+  // through it in DFU mode (docs/targets/blackpill.md). Here the console is USART1 (PA9 TX, PA10 RX) through a USB-UART
+  // adapter (a CP2102, CH340G or PL2303 module: its RX to PA9, its TX to PA10, GND to GND).
   //   - The chip has no PB11 on its package (UFQFPN48: VCAP_1 in its place, DS10314 Table 8), and neither has the board
   //   - Not yet tried on a real board: everything here has run in Renode only (docs/targets/blackpill.md)
   // So the board leaves a program every pin of the chip's but PC14 and PC15, wired to the 32.768 kHz crystal

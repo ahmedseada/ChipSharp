@@ -35,7 +35,8 @@ public sealed class FlashCliTests : IDisposable
         (string Board, string Flasher)[] named =
         [
             ("atmega328p-bare", "avrdude"), ("atmega328p-bare-16mhz", "avrdude"), ("attiny85", "avrdude"),
-            ("blackpill-f411", "probe-rs"), ("bluepill", "probe-rs"), ("ch32v003-core", "wlink"), ("ch32v003-evt", "wlink"),
+            ("blackpill-f411", "probe-rs"), ("blackpill-f411-usb", "probe-rs"), ("bluepill", "probe-rs"),
+            ("ch32v003-core", "wlink"), ("ch32v003-evt", "wlink"),
             ("d1-mini", "esptool"), ("digispark", "micronucleus"), ("esp32-cam", "esptool"), ("esp32-devkitc", "esptool"),
             ("esp32c3-supermini", "esptool"), ("esp32c5-devkitc", "esptool"), ("esp32c5-mini", "esptool"),
             ("esp32c6-supermini", "esptool"), ("esp32s3-devkitc", "esptool"), ("esp32s3-n16r8", "esptool"),

@@ -28,6 +28,11 @@
         "src/ChipSharp.Runtime.ArmV6M/UsbCdcConsole.cs"], "tests": ["UsbConsoleTests", "UsbSimulatorTests", "ProMicroBoardTests",
         "promicro", "atmega32u4"] },
 
+    // the driver of Synopsys' DWC2 USB core, the USB console of the STM32F411 and the STM32H743 (built in only for a board
+    // whose "consolePort" is "usb"): its tests, the examples built for those boards, and the boards' Renode runs
+    { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_dwc2_usb.c"], "tests": ["BlackPillUsbConsoleTests", "H743UsbConsoleTests",
+        "BlackPillExampleTests", "H743ExampleTests", "BlackPillUsbRenodeTests", "H743UsbRenodeTests"] },
+
     // Uart.Close's and DetectBaud's part of the runtime (built in only for a program that calls them): their tests, the
     // contract's links
     { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_uart_control.h", "src/ChipSharp.Abstractions/UartControlRuntime.cs"],
@@ -215,6 +220,11 @@
     // the ARMv7-M architecture: every ARMv7-M chip's tests
     { "paths": ["targets/arch/armv7m.json"], "tests": ["stm32f103:", "bluepill", "stm32f411:", "blackpill", "ProbeRsFlasherTests",
         "targets:"] },
+    // the Black Pill with its console on its USB port: its chip's tests (its USB console's among them), the lists of the
+    // boards with a flasher, a console and a DAC, setup's tools, and the sweep of the boards' heaps
+    { "paths": ["targets/board/blackpill-f411-usb.json"], "tests": ["stm32f411:", "blackpill", "targets:",
+        "Flash_needs_a_board_whose_target_names_a_flasher", "ConsolePortCheckTests", "DacCheckTests", "SetupTargetToolsTests",
+        "Stm32h743LinkTests"] },
     // the Black Pill's chip and board: their own tests, and the list of the boards with a flasher
     { "paths": ["targets/chip/stm32f411ce.json", "targets/board/blackpill-f411.json"], "tests": ["stm32f411:", "blackpill", "targets:",
         "Flash_needs_a_board_whose_target_names_a_flasher"] },

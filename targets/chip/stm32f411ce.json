@@ -106,6 +106,16 @@
   "vectors": 86,
   // RM0383 10.1.1, PM0214 4.3.7: 16 priority levels, the high 4 bits of each IPR byte
   "nvicPriorityBits": 4,
+  // Where the console is: "uart0", USART1 on PA9 (TX) and PA10 (RX) at 115200 baud, through a USB-UART adapter; or "usb",
+  // the chip's own USB port, OTG_FS on PA11 (D-) and PA12 (D+), as a CDC serial port (a "USB Serial Device" on Windows 10
+  // and 11, no driver to install: stm32f411_usb.c, src/ChipSharp.Runtime.Shared/chipsharp_usb_cdc.c and
+  // chipsharp_dwc2_usb.c), as the board "blackpill-f411-usb" has it; USART1 is then Uart's port 0 alone, and PA11 and
+  // PA12 are the USB port's. Not yet tried on a real board
+  "consolePort": "uart0",
+  // the USB device that console is: its ids and names, which a board's file may change. 1209:0001 is pid.codes' Test
+  // PID, "reserved for use in private testing" (pid.codes/1209/0001), the Pro Micro's too: a board given away needs ids
+  // of its own
+  "usb": { "vid": "0x1209", "pid": "0x0001", "manufacturer": "ChipSharp", "product": "ChipSharp STM32F411" },
   "interrupts": {
     // the events an [Interrupt] method can handle, numbered past the NVIC's 86 (as the Blue Pill's): their interrupts are
     // the runtime's, TIM5's (IRQ 50: the alarm, shared with the delays), the EXTI lines' (IRQ 6-10, 23 and 40: a watched

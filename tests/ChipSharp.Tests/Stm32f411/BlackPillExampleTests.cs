@@ -7,8 +7,9 @@ using Xunit.Abstractions;
 namespace ChipSharp.Tests.Stm32f411;
 
 /// <summary>
-/// The example projects for the Black Pill (examples/blackpill-*), the Blue Pill's eight on the STM32F411CE, built the way
-/// their READMEs say (dotnet build of the project, then <c>chipsharp build -t blackpill-f411</c> of its .dll), and what
+/// The example projects for the Black Pill (examples/blackpill-*), the Blue Pill's eight on the STM32F411CE and the
+/// command prompt on its own USB port, built the way their READMEs say (dotnet build of the project, then
+/// <c>chipsharp build -t blackpill-f411</c> of its .dll, <c>-t blackpill-f411-usb</c> for blackpill-usb-serial), and what
 /// each takes of the chip's 512 KB of flash and 128 KB of SRAM, in the test's output. They use the portable API alone
 /// (Pin, Timing, [Interrupt], Console, Pwm, I2c, Clock, Stopwatch and ChipSharp.Components' Lcd and Ds1307): no
 /// Registers, nothing of the STM32F411's own.
@@ -28,7 +29,7 @@ public sealed partial class BlackPillExampleTests(ITestOutputHelper output) : ID
         Assert.Equal(
             [
                 "blackpill-blink", "blackpill-button", "blackpill-classes", "blackpill-lcd-clock", "blackpill-serial",
-                "blackpill-servo", "blackpill-timer-blink", "blackpill-traffic-light",
+                "blackpill-servo", "blackpill-timer-blink", "blackpill-traffic-light", "blackpill-usb-serial",
             ],
             Examples());
         foreach (var example in Examples())
@@ -79,16 +80,18 @@ public sealed partial class BlackPillExampleTests(ITestOutputHelper output) : ID
     }
 
     /// <summary>
-    /// Builds examples/<paramref name="example"/> with dotnet build and chipsharp build -t blackpill-f411 into
-    /// <paramref name="scratch"/>; returns its .elf and the memory report.
+    /// Builds examples/<paramref name="example"/> with dotnet build and chipsharp build -t blackpill-f411 (the USB
+    /// console's example -t blackpill-f411-usb, as its README says) into <paramref name="scratch"/>; returns its .elf and
+    /// the memory report.
     /// </summary>
     internal static async Task<BuiltExample> BuildAsync(string example, string scratch)
     {
         var project = ExampleProjects.Project(example);
         var dll = await ExampleProjects.DotnetBuildAsync(project, Path.Combine(scratch, example));
+        var board = example == "blackpill-usb-serial" ? "blackpill-f411-usb" : "blackpill-f411";
 
-        var (exitCode, printed, error) = await ChipSharpCli.RunAsync("build", dll, "-t", "blackpill-f411", "-o",
-            Path.Combine(scratch, example, "blackpill-f411"));
+        var (exitCode, printed, error) = await ChipSharpCli.RunAsync("build", dll, "-t", board, "-o",
+            Path.Combine(scratch, example, board));
 
         Assert.True(exitCode == 0, error);
         var lines = printed.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries)

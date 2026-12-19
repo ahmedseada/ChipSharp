@@ -9,7 +9,9 @@ namespace ChipSharp.Runtime.ArmV6M;
 /// USB device the console is, a CDC ACM serial port ("USB Serial Device" on Windows 10 and 11, usbser.sys, no driver to
 /// install), as bytes (<see cref="Descriptors"/>), from the target's "usb" settings; and the target's choice of console
 /// port (<see cref="ConsolePort"/>). The ATmega32U4's runtime writes the descriptors into its board header
-/// (atmega32u4_usb.c); the RP2040's and the RP2350's into <see cref="DescriptorsFileName"/>, for chipsharp_usb_cdc.c.
+/// (atmega32u4_usb.c); the RP2040's and the RP2350's into <see cref="DescriptorsFileName"/>, for chipsharp_usb_cdc.c, and
+/// so do the STM32F411's and the STM32H743's, whose USB controller is Synopsys' DWC2 core
+/// (<see cref="Dwc2ControllerFileName"/>).
 /// </summary>
 public static class UsbCdcConsole
 {
@@ -30,6 +32,12 @@ public static class UsbCdcConsole
 
     /// <summary>The C file with the RP2040's and RP2350's USB controller (USBCTRL), shared by both (src/ChipSharp.Runtime.Shared).</summary>
     public const string Rp2ControllerFileName = "chipsharp_rp2_usb.c";
+
+    /// <summary>
+    /// The C file with the driver of Synopsys' DWC2 USB OTG core in device mode, the STM32F411's OTG_FS and the STM32H743's
+    /// OTG2, shared by both (src/ChipSharp.Runtime.Shared).
+    /// </summary>
+    public const string Dwc2ControllerFileName = "chipsharp_dwc2_usb.c";
 
     /// <summary>pid.codes' test vendor id, 0x1209, and its Test PID, 0x0001: "reserved for use in private testing".</summary>
     public const int TestVendorId = 0x1209, TestProductId = 0x0001;

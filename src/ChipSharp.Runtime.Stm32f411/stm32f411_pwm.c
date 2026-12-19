@@ -60,9 +60,18 @@ static chipsharp_i32 frequency[TIMERS];
 static u32 divider[TIMERS];
 static u32 in_use;
 
-// The table's channel (0-15) of a PWM pin, else a failure.
+// The table's channel (0-15) of a PWM pin, else a failure. On a board whose console is the USB port (stm32f411_usb.c),
+// PA11 is its D-, never a PWM output.
 static u32 channel_of(chipsharp_i32 pin)
 {
+#if defined(STM32F411_USB_CONSOLE)
+    if (pin == STM32F411CE_PIN_PA11)
+    {
+        chipsharp_hardware_failure("System.ArgumentException: Pin {0} (PA11) is the USB port's D-, the board's console: "
+            "it cannot be a PWM output. (Parameter 'pin')", pin, 0, 0, 0);
+    }
+#endif
+
     for (u32 channel = 0; channel < CHANNELS; channel++)
     {
         if (pin == channel_pins[channel])
