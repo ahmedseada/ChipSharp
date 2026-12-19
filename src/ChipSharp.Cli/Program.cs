@@ -42,6 +42,9 @@
 //                                 ST-LINK's serial number for stm8flash, the WCH-LinkE's index or serial number for
 //                                 wlink (default: the one there is that looks like the board's); with run: the serial
 //                                 port of the board's console
+//          --programmer usbasp    with flash: write a chip with no bootloader (an ISP target: attiny85, atmega328p-bare)
+//                                 through a USBASP on USB in place of the target's own ISP programmer (an Uno running
+//                                 ArduinoISP, on a serial port); avrdude -c usbasp, with no --port
 //          --live                 with run: upload the program again each time its file changes, until Ctrl+C
 //          --always               with run: upload the program even when the board runs it already
 //          -o, --output <folder>  with build and flash: where to write the program (default: chipsharp-output\<target>)
@@ -104,6 +107,7 @@ try
     var quietNotes = TakeFlag(rest, "--quiet-notes");
     var quietWarnings = TakeFlag(rest, "--quiet-warnings");
     var port = TakeOption(rest, "--port");
+    var programmer = TakeOption(rest, "--programmer");
     var engine = TakeOption(rest, "--engine");
     var liveLoader = TakeFlag(rest, "--live-loader");
     var live = TakeFlag(rest, "--live");
@@ -229,7 +233,7 @@ try
                 Console.WriteLine(ran);
             }
 
-            await ChipSharpFlasher.FlashAsync(image, board, new FlashOptions(port), new LinesProgress());
+            await ChipSharpFlasher.FlashAsync(image, board, new FlashOptions(port, programmer), new LinesProgress());
             return 0;
         }
 
@@ -437,7 +441,7 @@ try
                                   [--no-cache] [--quiet-notes] [--quiet-warnings] [--engine native|interpreter]
                                   [--live-loader] [--emit bytecode]
                   chipsharp flash <assembly.dll | image.hex | image.uf2 | image.bin> -t|--target <board> [--port <port>]
-                                  [build's options, for a .dll]
+                                  [--programmer usbasp] [build's options, for a .dll]
                   chipsharp run <assembly.dll | program.csbc> -t|--target <board> [--live] [--port <port>] [--always]
                   chipsharp check <assembly.dll> [--details] [-t|--target <name>] [--quiet-notes] [--quiet-warnings]
                   chipsharp tir <assembly.dll> [--method <name>] [-t|--target <name>]
@@ -458,6 +462,9 @@ try
                                           number (stm8flash), the WCH-LinkE's index or serial number (wlink); by
                                           default the one there is that looks like the board's; run: the serial port
                                           of the board's console
+                  --programmer usbasp     flash: write a chip with no bootloader (attiny85, atmega328p-bare,
+                                          atmega328p-bare-16mhz) through a USBASP on USB, in place of the target's
+                                          own ISP programmer (an Uno running ArduinoISP); no --port
                   --live                  run: upload the program again each time its file changes (a build wrote
                                           it): the new bytecode runs a moment later, without flashing the firmware
                   --always                run: upload the program even when the board runs it already
