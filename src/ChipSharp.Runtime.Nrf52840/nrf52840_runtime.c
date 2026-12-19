@@ -12,7 +12,8 @@
 //                           pins UICR leaves the program; every interrupt off and none pending (a bootloader that
 //                           started the program may have left one); the 32 MHz crystal started (HFXO: TASKS_HFCLKSTART,
 //                           then EVENTS_HFCLKSTARTED), so that HFCLK, the peripherals' 16 MHz, is the crystal's; TIMER1
-//                           counting microseconds
+//                           counting microseconds; on a board whose console is the USB port, USB started last
+//                           (nrf52840_usb_start)
 //   armv7m_microseconds     the microseconds since start-up, 64 bits: TIMER1's count (its CAPTURE[0] task copies it
 //                           into CC[0]) and its rounds; it replaces the base's armv7m_systick.c, which this runtime
 //                           does not build: "The SysTick's clock will only tick when the CPU is running or when the
@@ -23,7 +24,9 @@
 //   chipsharp_isr_irq9      TIMER1's interrupt: a round counted (CC[2]), the alarm's flag cleared, then the base's
 //                           armv7m_alarm (the timer event when its time has come, a delay woken, the alarm armed again)
 //   chipsharp_before_halt   what runs before the program stops (it ended, or failed): what UARTE0 still sends goes out;
-//                           the base then turns every interrupt off (chipsharp_halt)
+//                           the base then turns every interrupt off (chipsharp_halt). On a board whose console is the
+//                           USB port (nrf52840_usb.c, only in such a build) what that console holds goes out, and the
+//                           chip answers the PC for ever instead
 //
 // TIMER1 (PS "TIMER"): MODE Timer, BITMODE 32 bits, PRESCALER 4 (16 MHz / 2^4: 1 MHz), started once and never stopped:
 // its count is the microseconds' low 32 bits. The CAPTURE[0] task copies the count into CC[0], which the clock reads;
@@ -33,6 +36,14 @@
 // through the delays' WFI.
 
 #include "nrf52840_chip.h"
+
+#if __has_include("nrf52840_usb_console.h")
+// the board's console is its USB port ("consolePort": "usb", nrf52840_usb.c): started with the chip, and answering the
+// PC after the program's end, so that the PC can always reboot the chip into its bootloader
+#define NRF52840_USB_CONSOLE 1 // the build's marker of the USB console (Nrf52840Runtime adds it for such a board alone)
+void nrf52840_usb_start(void);
+void nrf52840_usb_before_halt(void);
+#endif
 
 // The furthest ahead the alarm is armed, in microseconds: well within the 32-bit count's round, so that a compare is
 // never a round late
@@ -181,6 +192,9 @@ void chipsharp_chip_init(void)
     TIMER1_INTENSET = ROUND;
     NRF_TRIGGER(TIMER1_TASKS_START);
     armv7m_enable_irq(NRF52840_IRQ_TIMER1);
+#if defined(NRF52840_USB_CONSOLE)
+    nrf52840_usb_start(); // the console on the USB port: the PC sees the device once VBUS is there
+#endif
 }
 
 // ---- The time
@@ -260,4 +274,7 @@ void chipsharp_isr_irq9(void)
 void chipsharp_before_halt(void)
 {
     nrf_uarte_finish();
+#if defined(NRF52840_USB_CONSOLE)
+    nrf52840_usb_before_halt(); // what the USB console holds, then the PC answered for ever
+#endif
 }

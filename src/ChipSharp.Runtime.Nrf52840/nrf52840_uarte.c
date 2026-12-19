@@ -1,8 +1,8 @@
 // ChipSharp runtime for the nRF52840: its serial port UARTE0 (PS "UARTE"), as the console (Console.Write and WriteLine,
 // the failure messages, Console.Read), ChipSharp.Hardware.Uart's port 0 and the uart event. Its pins are any two
 // (PSEL), the console's P0.06 (TX) and P0.08 (RX), the nRF52840 SuperMini's TX and RX, until Uart.Open gives others.
-// The SuperMini's USB port is the chip's own, which ChipSharp does not use yet: a USB-UART adapter at 3.3 V with its RX
-// on TX and its TX on RX brings the console to a PC.
+// The SuperMini's USB port is the chip's own, which only the board "nrf52840-supermini-usb" makes the console (below): on
+// "nrf52840-supermini" a USB-UART adapter at 3.3 V with its RX on TX and its TX on RX brings the console to a PC.
 //
 // 8 data bits, no parity, one stop bit (CONFIG 0), at the BAUDRATE of the PS's table for the speeds it has (1200 to
 // 1000000 baud: 115200 is 0x01D60000, 9600 is 0x00275000, 1000000 is 0x10000000), at baud * 2^32 / 16 MHz rounded to
@@ -34,8 +34,17 @@
 // break) is kept as it came, as on the Pico, its ERROR event cleared. 64 bytes, 5.6 ms of input at 115200 baud; a
 // program that sends only links none of it (the interrupt reaches the receiving through a hook its start puts in).
 // After the bytes are in, a watched port runs the uart event's method, in the same interrupt.
+//
+// On a board whose console is the chip's USB port ("consolePort": "usb", the board "nrf52840-supermini-usb": the build
+// has nrf52840_usb_console.h) the console's functions, Console.Read and ConsolePort are nrf52840_usb.c's and
+// chipsharp_usb_cdc.c's, and UARTE0 is the program's serial port 0 alone (Uart.Open(0, ...)).
 
 #include "nrf52840_chip.h"
+
+#if __has_include("nrf52840_usb_console.h")
+// the board's console is its USB port (nrf52840_usb.c): no console here, UARTE0 the program's serial port alone
+#define NRF52840_USB_CONSOLE 1 // the build's marker of the USB console (Nrf52840Runtime adds it for such a board alone)
+#endif
 
 #define BAUD_MIN 1200
 #define BAUD_MAX 1000000
@@ -182,6 +191,7 @@ static void send(const char *text, chipsharp_count count)
     }
 }
 
+#if !defined(NRF52840_USB_CONSOLE)
 void chipsharp_console_write(const char *text, chipsharp_count count)
 {
     send(text, count);
@@ -198,6 +208,7 @@ void chipsharp_failure_write(const char *text, chipsharp_count count)
     send(text, count);
 #endif
 }
+#endif
 
 // The last piece is in the transmitter at its ENDTX: two bytes' time at the port's speed (10 bits each) after it, and it
 // has gone out.
@@ -424,6 +435,8 @@ void ChipSharp_Runtime_UartUnwatch(chipsharp_i32 port)
 // ---- Console.Read
 // ----------------------------------------------------------------------------------------------------
 
+#if !defined(NRF52840_USB_CONSOLE)
+
 // A byte read too far (not part of the char before it), which the next char starts with: 0x100 | the byte; 0 for none.
 static unsigned short console_next;
 
@@ -533,6 +546,7 @@ chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void)
 
     return (chipsharp_i32)value;
 }
+#endif
 
 // ---- The console's port as raw bytes (ChipSharp.Hardware.ConsolePort) -----------------------------------------------
 //
@@ -552,8 +566,55 @@ chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void)
 //   ChipSharp_Runtime_ConsolePortFlush      waits until the transmitter has sent the last byte (nrf_uarte_finish:
 //                                           ENDTX, then two bytes' time)
 //   ChipSharp_Runtime_ConsolePortConnected  1: a UART cannot tell whether a PC is at the other end
+//
+// On the USB port (nrf52840-supermini-usb: the build has nrf52840_usb_console.h) it is the CDC serial port's buffers
+// (chipsharp_usb_cdc.c's chipsharp_usb_port_...), as on the RP2350-Zero's (rp2350_uart.c): a write waits for room while
+// the PC has the port open (DTR or RTS on) and drops its bytes while it is closed; a read takes what has come; the PC's
+// packets wait (NAK) while the receive buffer is full, so none is lost; Flush waits until the PC has taken the last
+// packet (and the empty one after a full one); Connected is the port open. The 1200-baud touch still reboots the chip
+// into its bootloader: a PC that opens the port at 1200 baud and closes it.
 
 #if __has_include("chipsharp_console_port.h")
+#if defined(NRF52840_USB_CONSOLE)
+// chipsharp_usb_cdc.c's
+void chipsharp_usb_port_write(const unsigned char *bytes, unsigned int count);
+unsigned int chipsharp_usb_port_read(unsigned char *to, unsigned int count);
+unsigned int chipsharp_usb_port_available(void);
+void chipsharp_usb_port_flush(void);
+int chipsharp_usb_open(void);
+
+void ChipSharp_Runtime_ConsolePortOpen(void)
+{
+}
+
+void ChipSharp_Runtime_ConsolePortWrite(const chipsharp_u8 *data, chipsharp_i32 count)
+{
+    if (count > 0)
+    {
+        chipsharp_usb_port_write(data, (unsigned int)count);
+    }
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsolePortRead(chipsharp_u8 *data, chipsharp_i32 count)
+{
+    return count > 0 ? (chipsharp_i32)chipsharp_usb_port_read(data, (unsigned int)count) : 0;
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsolePortAvailable(void)
+{
+    return (chipsharp_i32)chipsharp_usb_port_available();
+}
+
+void ChipSharp_Runtime_ConsolePortFlush(void)
+{
+    chipsharp_usb_port_flush();
+}
+
+chipsharp_i32 ChipSharp_Runtime_ConsolePortConnected(void)
+{
+    return chipsharp_usb_open();
+}
+#else
 static unsigned char console_port_opened;
 
 static void console_port_ready(void)
@@ -613,4 +674,5 @@ chipsharp_i32 ChipSharp_Runtime_ConsolePortConnected(void)
 {
     return 1;
 }
+#endif
 #endif

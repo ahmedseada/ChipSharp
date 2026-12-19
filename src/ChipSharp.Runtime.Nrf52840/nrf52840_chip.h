@@ -16,6 +16,8 @@
 //   6   GPIOTE: a watched pin's IN event, then the pin event's method, chipsharp_isr_irq49
 //   2   UARTE0: a byte received (ENDRX), which the runtime puts in the buffer; then, on a watched port, the uart
 //       event's method, chipsharp_isr_irq50
+//   39  USBD, and 0 (CLOCK_POWER) for POWER's USB events: only on a board whose console is the USB port
+//       (nrf52840_usb.c, "nrf52840-supermini-usb")
 //
 // The events are numbered past the NVIC's 48 (targets/chip/nrf52840.json's "interrupts", as the Blue Pill's): their
 // interrupts are the runtime's, which find out whether the event happened and then call the method's entry.

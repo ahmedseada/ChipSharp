@@ -38,7 +38,8 @@
   //
   // What the runtime has (src/ChipSharp.Runtime.Nrf52840, on the ARMv7-M base src/ChipSharp.Runtime.ArmV7M): the
   // clock, pins and their pulls, the delays, the clock and the timer event, the pin event, UARTE0 as the console and
-  // serial port 0 and its event; TWIM0, SPIM2, the SAADC, TEMP and PWM on PWM0-PWM3: the whole hardware contract.
+  // serial port 0 and its event; TWIM0, SPIM2, the SAADC, TEMP and PWM on PWM0-PWM3: the whole hardware contract. On a
+  // board whose "consolePort" is "usb", the console is the chip's own USB port instead ("consolePort" below).
   //
   // How the runtime uses the chip (nrf52840_chip.h has the whole of it):
   //   - The time: TIMER1 (PS "TIMER") counts 16 MHz / 2^4, 1 MHz, in 32 bits, the microseconds since start-up, read
@@ -71,6 +72,16 @@
   "runtime": "nrf52840",
   // chipsharp setup --with-emulators: its programs run in Renode
   "tools": { "emulate": ["renode"] },
+  // Where the console is: "uart0", UARTE0 on P0.06 (TX) and P0.08 (RX) at 115200 baud, through a USB-UART adapter; or
+  // "usb", the chip's own USB port as a CDC serial port (a "USB Serial Device" on Windows 10 and 11, no driver to
+  // install: nrf52840_usb.c on USBD, PS "USBD", and src/ChipSharp.Runtime.Shared/chipsharp_usb_cdc.c, the RP2040's),
+  // which a 1200-baud touch reboots into the UF2 bootloader (GPREGRET 0x57), as the board "nrf52840-supermini-usb" has
+  // it. Not yet tried on a real board
+  "consolePort": "uart0",
+  // the USB device that console is: its ids and names, which a board's file may change. 1209:0001 is pid.codes' Test
+  // PID, "reserved for use in private testing" (pid.codes/1209/0001), the Pro Micro's and the Pico's too: a board given
+  // away needs ids of its own
+  "usb": { "vid": "0x1209", "pid": "0x0001", "manufacturer": "ChipSharp", "product": "ChipSharp nRF52840" },
   // ARMv7E-M with the FPU: clang's thumbv7em, hard-float (the FPU's registers carry floats)
   "triple": "thumbv7em-none-eabihf",
   "cpu": "cortex-m4",
@@ -118,8 +129,8 @@
     // the heap's budget: of the 256 KB of RAM, 8 KB is the stack (link.stack) and 24 KB is left for static fields
     "heap": "224K",
     "pullDown": true,       // an input pulls up or down (PIN_CNF's PULL)
-    "console": true,        // Console.Write and Console.WriteLine go to UARTE0 (115200 baud)
-    "consoleInput": true,   // Console.Read and ReadLine read UARTE0 (115200 baud)
+    "console": true,        // Console.Write and Console.WriteLine go to UARTE0 (115200 baud), or the USB port
+    "consoleInput": true,   // Console.Read and ReadLine read UARTE0 (115200 baud), or the USB port
     "uart": 1,              // serial ports for Uart: UARTE0 (UARTE1 is not used)
     "clock": true,          // a clock for DateTime.Now and Stopwatch: TIMER1's microseconds
     "pulseIn": true,        // Pin.PulseIn: IN and the microseconds, polled

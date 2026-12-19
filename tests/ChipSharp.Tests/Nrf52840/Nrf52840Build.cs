@@ -32,12 +32,17 @@ internal static class Nrf52840Build
     /// <summary>The Data RAM after the 8 bytes the MBR and the SoftDevice keep, and its end, the top of the stack.</summary>
     public const uint RamStart = 0x20000008, RamEnd = 0x20040000;
 
-    /// <summary>Compiles <paramref name="source"/> (with ChipSharp.Hardware) and builds it into <paramref name="folder"/>.</summary>
-    public static Nrf52840Program Build(string source, string name, string folder, TargetDescription? target = null) =>
-        Build(CSharpCompiler.Compile([source], [typeof(Pin).Assembly.Location], name), name, folder, target ?? Board);
+    /// <summary>
+    /// Compiles <paramref name="source"/> (with ChipSharp.Hardware) and builds it into <paramref name="folder"/>; without
+    /// the build cache (<paramref name="useCache"/> false) each runtime file's object is &lt;file&gt;.o there, by name in
+    /// the linker's map (&lt;name&gt;.map).
+    /// </summary>
+    public static Nrf52840Program Build(string source, string name, string folder, TargetDescription? target = null,
+        bool useCache = true) =>
+        Build(CSharpCompiler.Compile([source], [typeof(Pin).Assembly.Location], name), name, folder, target ?? Board, useCache);
 
     /// <summary>Builds the compiled C# <paramref name="assembly"/> into <paramref name="folder"/> for <paramref name="target"/>.</summary>
-    public static Nrf52840Program Build(byte[] assembly, string name, string folder, TargetDescription target)
+    public static Nrf52840Program Build(byte[] assembly, string name, string folder, TargetDescription target, bool useCache = true)
     {
         var program = ChipSharp.Frontend.Analysis.WholeProgramPass.Analyze(IlAssembly.Load(assembly, name + ".dll"), target);
         var module = IlToTir.Lower(program);
@@ -52,7 +57,7 @@ internal static class Nrf52840Build
             .. runtime.InterruptEntry(target).Files,
             .. runtime.Atomics(target).Files,
         ]);
-        var binary = new ClangToolchain(new ClangToolchainOptions { OutputFolder = folder, ProgramName = name })
+        var binary = new ClangToolchain(new ClangToolchainOptions { OutputFolder = folder, ProgramName = name, UseCache = useCache })
             .Build(code, target);
         return new Nrf52840Program(binary.Path, ElfFile.Read(binary.Path));
     }

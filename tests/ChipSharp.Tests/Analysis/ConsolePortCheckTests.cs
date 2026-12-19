@@ -79,6 +79,7 @@ public sealed class ConsolePortCheckTests
     [InlineData("d1-mini")]
     [InlineData("bluepill")]
     [InlineData("nrf52840-supermini")]
+    [InlineData("nrf52840-supermini-usb")]
     [InlineData("host")]
     public void Every_target_with_a_console_lets_a_program_use_ConsolePort(string target)
     {

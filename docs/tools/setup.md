@@ -131,7 +131,8 @@ port, or WinUSB through the device's own descriptors) has no such file.
 
 The other boards need none: the Pico, the RP2350-Zero and the nRF52840 SuperMini are flashed by a copy onto the drive
 they show; the ESP32-C3, -C5 and -C6 boards' USB Serial/JTAG, the Pro Micro's ports, an Arduino-made Uno's
-ATmega16U2 and the Easy PDK programmer are serial ports Windows drives itself.
+ATmega16U2 and the Easy PDK programmer are serial ports Windows drives itself. So is the console of
+`nrf52840-supermini-usb`, a CDC serial port on the board's own USB port, beside the bootloader's drive, a USB drive.
 
 ## What each board needs and downloads
 
@@ -146,7 +147,7 @@ bytes are 859.5 MB here, and 901 MB where they are counted in millions.
 | Boards (`-t`) | Build | Flash | `--with-emulators` adds | Download |
 |---|---|---|---|---|
 | `pico`, `pico-w`, `pico-usb`, `rp2350-zero`, `rp2350-zero-usb` | LLVM | Nothing: a copy onto the board's drive | Node.js | 860.1 MB (896.2 MB) |
-| `nrf52840-supermini` | LLVM | Nothing: a copy onto the board's drive | Renode | 860.1 MB (971.4 MB) |
+| `nrf52840-supermini`, `nrf52840-supermini-usb` | LLVM | Nothing: a copy onto the board's drive | Renode | 860.1 MB (971.4 MB) |
 | `bluepill`, `blackpill-f411`, `weact-h743` | LLVM | probe-rs | Renode | 871.1 MB (982.4 MB) |
 | `esp32c3-supermini`, `esp32c6-supermini` | LLVM | esptool | Espressif's QEMU | 922.0 MB (994.6 MB) |
 | `esp32c5-devkitc`, `esp32c5-mini` | LLVM | esptool | Nothing | 922.0 MB |

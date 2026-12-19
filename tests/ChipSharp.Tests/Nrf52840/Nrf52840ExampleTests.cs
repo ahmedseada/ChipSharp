@@ -11,7 +11,8 @@ namespace ChipSharp.Tests.Nrf52840;
 /// of the project, then <c>chipsharp build -t nrf52840-supermini</c> of its .dll, which writes the .uf2), and what each
 /// takes of the 784 KB of flash and 256 KB of RAM the bootloader leaves it, in the test's output. They are the Blue
 /// Pill's eight with the board's pins, the portable API alone (Pin, Timing, [Interrupt], Console, Pwm, I2c, Clock,
-/// Stopwatch and ChipSharp.Components' Lcd and Ds1307): no Registers, nothing of the nRF52840's own.
+/// Stopwatch and ChipSharp.Components' Lcd and Ds1307): no Registers, nothing of the nRF52840's own; and the command
+/// prompt on the board's own USB port, nrf52840-usb-serial, built for "nrf52840-supermini-usb" as its README says.
 /// </summary>
 public sealed partial class Nrf52840ExampleTests(ITestOutputHelper output) : IDisposable
 {
@@ -28,7 +29,7 @@ public sealed partial class Nrf52840ExampleTests(ITestOutputHelper output) : IDi
         Assert.Equal(
             [
                 "nrf52840-blink", "nrf52840-button", "nrf52840-classes", "nrf52840-lcd-clock", "nrf52840-serial",
-                "nrf52840-servo", "nrf52840-timer-blink", "nrf52840-traffic-light",
+                "nrf52840-servo", "nrf52840-timer-blink", "nrf52840-traffic-light", "nrf52840-usb-serial",
             ],
             Examples());
         foreach (var example in Examples())
@@ -72,6 +73,24 @@ public sealed partial class Nrf52840ExampleTests(ITestOutputHelper output) : IDi
         Assert.InRange(built.Single(e => e.Name == "nrf52840-blink").Flash, 1024, 4 * 1024);
     }
 
+    /// <summary>
+    /// The USB prompt for the board whose console is its USB port, as its README says: the USB console (the CDC
+    /// function, USBD's driver, the descriptors) in place of UARTE0's, no heap.
+    /// </summary>
+    [PicoFact]
+    [RunsLong]
+    public async Task The_USB_prompt_builds_for_the_SuperMinis_USB_console()
+    {
+        var readme = File.ReadAllText(Path.Combine(Repository.Examples, "nrf52840-usb-serial", "README.md"));
+        Assert.Contains("-t nrf52840-supermini-usb", readme, StringComparison.Ordinal);
+
+        var usb = await BuildAsync("nrf52840-usb-serial", _scratch, target: "nrf52840-supermini-usb");
+        output.WriteLine(usb.ToString());
+        Assert.DoesNotContain("heap", usb.Size, StringComparison.Ordinal);
+        Assert.InRange(usb.Flash, 6 * 1024, 14 * 1024);
+        Assert.EndsWith(Path.Combine("nrf52840-supermini-usb", "Nrf52840UsbSerial.uf2"), usb.Image, StringComparison.Ordinal);
+    }
+
     /// <summary>What a build of an example printed: the .uf2, what it takes of the chip; the .elf when it was kept.</summary>
     internal sealed record BuiltExample(string Name, string Image, string Size, double Flash, string? Elf = null)
     {
@@ -79,18 +98,19 @@ public sealed partial class Nrf52840ExampleTests(ITestOutputHelper output) : IDi
     }
 
     /// <summary>
-    /// Builds examples/<paramref name="example"/> with dotnet build and chipsharp build -t nrf52840-supermini into
-    /// <paramref name="scratch"/>; returns its .uf2 and the memory report. With <paramref name="keepElf"/>, chipsharp
-    /// build's --keep, which writes the linked program, the .elf, next to the .uf2: Renode loads it.
+    /// Builds examples/<paramref name="example"/> with dotnet build and chipsharp build -t <paramref name="target"/> (the
+    /// SuperMini, or "nrf52840-supermini-usb") into <paramref name="scratch"/>; returns its .uf2 and the memory report.
+    /// With <paramref name="keepElf"/>, chipsharp build's --keep, which writes the linked program, the .elf, next to the
+    /// .uf2: Renode loads it.
     /// </summary>
-    internal static async Task<BuiltExample> BuildAsync(string example, string scratch, bool keepElf = false)
+    internal static async Task<BuiltExample> BuildAsync(string example, string scratch, bool keepElf = false,
+        string target = "nrf52840-supermini")
     {
         var project = ExampleProjects.Project(example);
         var dll = await ExampleProjects.DotnetBuildAsync(project, Path.Combine(scratch, example));
-        var folder = Path.Combine(scratch, example, "nrf52840-supermini");
+        var folder = Path.Combine(scratch, example, target);
 
-        string[] arguments =
-            ["build", dll, "-t", "nrf52840-supermini", "-o", folder, .. keepElf ? ["--keep"] : Array.Empty<string>()];
+        string[] arguments = ["build", dll, "-t", target, "-o", folder, .. keepElf ? ["--keep"] : Array.Empty<string>()];
         var (exitCode, printed, error) = await ChipSharpCli.RunAsync(arguments);
 
         Assert.True(exitCode == 0, error);
