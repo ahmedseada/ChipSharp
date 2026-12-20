@@ -18,6 +18,13 @@ public sealed class SetupRequest
     /// <summary>The emulators' tools too ("emulate").</summary>
     public bool WithEmulators { get; init; }
 
+    /// <summary>
+    /// What a program that uses Wifi builds with too ("wifi": ESP-IDF, its GCC, CMake, Ninja and its Python, on a board whose
+    /// chip file has an "espIdf" block): <c>--with-wifi</c>, the coordinator's decision of 2026-12-20 (about 0.8 GB to
+    /// download, every board without it as before).
+    /// </summary>
+    public bool WithWifi { get; init; }
+
     /// <summary>The tools to download.</summary>
     public required ToolManifest Manifest { get; init; }
 
@@ -27,6 +34,9 @@ public sealed class SetupRequest
     /// <summary>The tools folder build and flash look in without --tools-dir; null when there is none.</summary>
     public string? DefaultRoot { get; init; }
 
+    /// <summary>Installs a Python's packages (esp-idf-python's): pip, by default.</summary>
+    public IPackageInstaller Packages { get; init; } = new PipPackages();
+
     /// <summary>Reads the environment variables (for the line that says a variable named a tool).</summary>
     public Func<string, string?> Environment { get; init; } = System.Environment.GetEnvironmentVariable;
 
@@ -35,7 +45,7 @@ public sealed class SetupRequest
 
     /// <summary>The first target that needs the tool <paramref name="id"/>.</summary>
     public TargetDescription? TargetFor(string id) => Targets.FirstOrDefault(target =>
-        TargetTools.Read(target) is var tools && tools.Build.Concat(tools.Flash).Concat(tools.Emulate)
+        TargetTools.Read(target) is var tools && tools.Build.Concat(tools.Wifi).Concat(tools.Flash).Concat(tools.Emulate)
             .Contains(id, StringComparer.OrdinalIgnoreCase));
 }
 
@@ -48,7 +58,7 @@ public sealed class SetupRequest
 /// </summary>
 public static class ChipSharpSetup
 {
-    /// <summary>The width of a tool's id in the lines.</summary>
+    /// <summary>The width of a tool's id in the lines: 13, or more when an id of the request is longer (esp-idf-python).</summary>
     private const int IdWidth = 13;
 
     /// <summary>
@@ -64,8 +74,9 @@ public static class ChipSharpSetup
 
         var tools = request.Tools;
         var needed = Needed(request, tools);
+        var width = Width(needed);
         var installer = new ToolInstaller(request.ToolsRoot, request.Manifest, new NoDownloads());
-        output.WriteLine($"Tools for {request.What} ({Uses(tools, request.WithEmulators)}), the tools folder {request.ToolsRoot}:");
+        output.WriteLine($"Tools for {request.What} ({Uses(tools, request)}), the tools folder {request.ToolsRoot}:");
         var missing = new List<ToolEntry>();
         foreach (var entry in needed)
         {
@@ -73,12 +84,12 @@ public static class ChipSharpSetup
             var (path, why) = Where(request, locator, entry);
             if (path is not null)
             {
-                output.WriteLine($"  {entry.Id.PadRight(IdWidth)}{use,-8} found    {Describe(request, entry, path)}");
+                output.WriteLine($"  {entry.Id.PadRight(width)}{use,-8} found    {Describe(request, entry, path)}");
             }
             else
             {
                 missing.Add(entry);
-                output.WriteLine($"  {entry.Id.PadRight(IdWidth)}{use,-8} missing  {why}");
+                output.WriteLine($"  {entry.Id.PadRight(width)}{use,-8} missing  {why}");
             }
         }
 
@@ -88,6 +99,7 @@ public static class ChipSharpSetup
         }
 
         Emulators(request, tools, output);
+        WifiTools(request, tools, installer, output);
         Drivers(tools, drivers, output);
         if (missing.Count == 0)
         {
@@ -122,12 +134,14 @@ public static class ChipSharpSetup
 
         var tools = request.Tools;
         var needed = Needed(request, tools);
+        var width = Width(needed);
         var installer = new ToolInstaller(request.ToolsRoot, request.Manifest, source)
         {
             Line = line => output.WriteLine($"  {line}"),
             Downloaded = downloaded,
+            Packages = request.Packages,
         };
-        output.WriteLine($"Setting up {request.What} ({Uses(tools, request.WithEmulators)}) in {request.ToolsRoot}");
+        output.WriteLine($"Setting up {request.What} ({Uses(tools, request)}) in {request.ToolsRoot}");
 
         // what is there already, and what is not
         var toInstall = new List<ToolEntry>();
@@ -135,11 +149,11 @@ public static class ChipSharpSetup
         {
             if (installer.Installed(entry) is { } installed)
             {
-                output.WriteLine($"  {entry.Id.PadRight(IdWidth)}installed already: {installed.Program}");
+                output.WriteLine($"  {entry.Id.PadRight(width)}installed already: {installed.Program}");
             }
             else if (Where(request, locator, entry) is ({ } found, _) && !Under(request.ToolsRoot, found))
             {
-                output.WriteLine($"  {entry.Id.PadRight(IdWidth)}found: {Describe(request, entry, found)}");
+                output.WriteLine($"  {entry.Id.PadRight(width)}found: {Describe(request, entry, found)}");
             }
             else
             {
@@ -162,7 +176,7 @@ public static class ChipSharpSetup
             if (entry.Download is null)
             {
                 problems++;
-                output.WriteLine($"  {entry.Id.PadRight(IdWidth)}missing: {request.Manifest.Source} has no {ToolManifest.Platform} " +
+                output.WriteLine($"  {entry.Id.PadRight(width)}missing: {request.Manifest.Source} has no {ToolManifest.Platform} " +
                     $"download of it; install it by hand{(entry.Homepage is null ? "" : $" ({entry.Homepage})")}");
                 continue;
             }
@@ -183,6 +197,7 @@ public static class ChipSharpSetup
         }
 
         Emulators(request, tools, output);
+        WifiTools(request, tools, installer, output);
         Drivers(tools, drivers, output);
         output.WriteLine(problems == 0
             ? $"{Capital(request.What)} is set up: {request.Command} --check says where each tool is."
@@ -195,7 +210,7 @@ public static class ChipSharpSetup
     private static List<ToolEntry> Needed(SetupRequest request, TargetTools tools)
     {
         var entries = new List<ToolEntry>();
-        foreach (var id in tools.Needed(request.WithEmulators))
+        foreach (var id in tools.Needed(request.WithEmulators, request.WithWifi))
         {
             if (!request.Manifest.Tools.TryGetValue(id, out var entry))
             {
@@ -249,6 +264,25 @@ public static class ChipSharpSetup
         }
     }
 
+    /// <summary>
+    /// The Wi-Fi build's tools a request leaves out, in a line, with what installing them downloads: "(--with-wifi adds
+    /// esp-idf, xtensa-esp-elf, cmake, ninja, esp-idf-python: what a program that uses Wifi builds with, 0.8 GB to download)".
+    /// </summary>
+    private static void WifiTools(SetupRequest request, TargetTools tools, ToolInstaller installer, TextWriter output)
+    {
+        if (request.WithWifi || tools.Wifi.Count == 0)
+        {
+            return;
+        }
+
+        var sizes = tools.Wifi.Select(id => request.Manifest.Tools.TryGetValue(id, out var entry) ? installer.DownloadSize(entry) : null).ToList();
+        var size = sizes.All(s => s is not null) ? $", {Sizes.Text(sizes.Sum(s => s!.Value))} to download" : "";
+        output.WriteLine($"  (--with-wifi adds {string.Join(", ", tools.Wifi)}: what a program that uses Wifi builds with{size})");
+    }
+
+    /// <summary>The id column's width: 13, or the longest id and a space.</summary>
+    private static int Width(IReadOnlyList<ToolEntry> needed) => Math.Max(IdWidth, needed.Select(entry => entry.Id.Length + 1).DefaultIfEmpty(0).Max());
+
     private static void Drivers(TargetTools tools, DriverCheck drivers, TextWriter output)
     {
         if (tools.Drivers.Count == 0)
@@ -278,9 +312,10 @@ public static class ChipSharpSetup
         }
     }
 
-    /// <summary>"build, flash", or "build, flash, emulate".</summary>
-    private static string Uses(TargetTools tools, bool withEmulators) =>
-        string.Join(", ", new[] { ("build", true), ("flash", tools.Flash.Count > 0), ("emulate", withEmulators) }
+    /// <summary>"build, flash", "build, wifi, flash", or "build, flash, emulate".</summary>
+    private static string Uses(TargetTools tools, SetupRequest request) =>
+        string.Join(", ", new[] { ("build", true), ("wifi", request.WithWifi && tools.Wifi.Count > 0), ("flash", tools.Flash.Count > 0),
+                ("emulate", request.WithEmulators) }
             .Where(use => use.Item2).Select(use => use.Item1));
 
     private static bool Under(string folder, string path)

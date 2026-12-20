@@ -32,6 +32,27 @@
   or on an ESP32's input-only GPIO 34-39 is refused before the program runs; before, the part kept the pin in a field,
   out of the check's sight, and the C6's runtime took GPIO 12. The C6 SuperMini's file names its USB pins
   (`"pinUses"`), so the refusal says why. Every program is built as before, byte for byte.
+- A program that uses Wifi on the ESP32-S3 boards (`esp32s3-devkitc`, `esp32s3-n16r8`) is built as an ESP-IDF app
+  (wave 1 of Wi-Fi): `chipsharp build` sees the calls to `ChipSharp.Hardware.Wifi` and switches by itself; every other
+  program is the freestanding build, byte for byte as before. The build says which, with the CPU's clock
+  (`esp32s3-devkitc: an ESP-IDF 6.1.1 app, as the program uses wifi (the CPU at 160 MHz)`), and reports ESP-IDF's
+  sizes (the app against its partition, the code and constants in flash, the internal RAM). esp-clang compiles the
+  program as before; ChipSharp writes an ESP-IDF project around the objects (the runtime's glue, `sdkconfig.defaults`
+  with ESP-IDF's log at warnings, a failure that halts, no certificate bundle; a partition table with the app in the
+  rest of the flash) and runs CMake and Ninja itself. Each configuration's project is kept
+  (`%LOCALAPPDATA%\ChipSharp\idf`, about 120 MB): a first build takes a minute or so, a second program 3 s. The images
+  are `Name.bin` (the app, `0x10000`), `Name.bootloader.bin` (`0x0`), `Name.partitions.bin` (`0x8000`) and
+  `Name.merged.bin` (for QEMU and Wokwi); `chipsharp flash` writes the three in one esptool command. Measured: 770.3 KB
+  with the chip's radio, 320.0 KB with QEMU's Ethernet, which the tests boot in QEMU (`Wifi.Connect` gets 10.0.2.15 from
+  its DHCP). `chipsharp check` lets Wifi through on these boards once the runtime's and the Wi-Fi glue's pieces land
+  (docs/targets/esp-idf.md).
+- `chipsharp setup -t <board> --with-wifi` (new): what such a program builds with, about 0.8 GB, only when asked: ESP-IDF
+  v6.1.1 (its release zip), Espressif's GCC 15.2, CMake 4.0.3 and Ninja 1.12.1 (the downloads and SHA-256s ESP-IDF's
+  own tools list publishes), and a portable Python 3.12 (python-build-standalone's, by its published SHA-256) into which
+  pip installs the 12 wheels `setup/esp-idf-python.txt` pins, each by its SHA-256. ESP-IDF's `install.ps1` and
+  `export.ps1` are never run and no PATH changes. Without the flag, `--check` adds one line saying what it would add.
+  An ESP-IDF v6.1.1 already on the PC (`CHIPSHARP_ESP_IDF`, or `D:\Tools\esp-idf` with its tools beside it) is used
+  as it is (docs/tools/setup.md).
 
 **ChipSharp.Hardware**
 
@@ -101,19 +122,74 @@
 
 **ChipSharp.Components**
 
+- `Max7219.Digit`, fixed: 10 to 15 now show A b C d E F, as its documentation says; they showed '-', because it
+  took the digit's shape from `SevenSegment.Pattern(int)`, which stops at 9. Only programs that call `Digit` change.
+
 - `IBlePeripheral` (new), `Ble`'s members as an interface, with `BleRadio`, the chip's own radio, and `BleSerialPort`,
   `BleSerial` as an `ISerialPort` (as `UartPort` is a UART): code over a `TRadio : struct, IBlePeripheral` or a
   `TPort : struct, ISerialPort` (`EspAtCore` among them) runs over any Bluetooth part, with no heap and no boxing.
-  Refused where `Ble` is (today everywhere). Modules on a UART come later behind them: HM-10 and JDY-08 (Bluetooth LE)
-  and HC-05 and HC-06 (classic Bluetooth) as `ISerialPort`s, ESP-AT's Bluetooth LE commands as an `IBlePeripheral`
-  (docs/components/radio-parts.md).
+  Refused where `Ble` is (today everywhere). The UART modules `Hm10`, `Hc05` and `Hc06` (below) are `ISerialPort`s; ESP-AT's Bluetooth LE
+  commands as an `IBlePeripheral` come later (docs/components/radio-parts.md).
 
+- `Hm10`, `Hc05`, `Hc06` (new): cheap Bluetooth modules on a UART, so any chip with a serial port talks to a phone.
+  `Hm10` is the HM-10 BLE module and its clones, which take different AT commands: Jinan Huamao's HM-10, the CC41-A and
+  the BT05, MLT-BT05 and AT-09 boards with Bolutek's kind of firmware, and the JDY-08 (`Hm10Variant`; `Open` tells them
+  apart by how they answer `AT`). `Hc05` and `Hc06` are the classic Bluetooth serial modules (no iPhones); the HC-06's
+  old firmware (linvor, hc01.comV2.0) and its firmware 3 are both handled. Each driver is an `ISerialPort`
+  (`ReadByte`, `WriteByte`), so code written for a serial port runs over Bluetooth, and sets the module up while no
+  phone is connected: `Name`, `Baud`, `Address`, `Restart`, `Password` on the HC-05/06, `Sleep` and `Wake` on the
+  HM-10. `IsConnected` reads the STATE pin, or the HM-10's `OK+CONN` and `OK+LOST`, which `ReadByte` takes out of the
+  phone's bytes. The HC-05's KEY pin goes high for each command and low after, at the data speed, and its role is kept
+  slave. The commands come from the HM-10 data sheet (V609/V705), Bolutek's CC41-A sheet, the JDY-08 manual, HC's user
+  manual and ITead's HC-05 data sheet, cited in the docs. No heap, and every wait has a time-out, counted in the
+  driver's own waits (`IModulePins`, `ModulePins`), so the PC tests run each core against a model of each module with
+  no real time involved. Checked on the PC (the models, and a program of all three checked for the Uno and the
+  CH32V003), and `Hm10` on the simulated Pico against a CC41-A's scheduled replies on UART1; not yet tried on a real
+  module. Every program that does not use them is built as before, byte for byte.
+  `chipsharp setup` needs nothing new (docs/components/bluetooth-modules.md).
+- `Ds1302` (new): the DS1302 real-time clock of the starter kits on three plain pins (the module's CLK, DAT, RST), its
+  3-wire bus made bit by bit at the 2.0 V times of Maxim's datasheet (REV 120208), so they hold at 3.3 V and 5 V and on
+  every chip from 8 to 240 MHz. `Open`, then `Read`, `Write` and `Running` as `Ds1307` has them, so a program changes
+  clocks by its `Open` line; also `Run` (the clock-halt bit), `WriteProtected` and `Protect` (each write clears the
+  bit for itself and sets it back), `ReadRam` and `WriteRam` (31 bytes, in a burst from byte 0) and `TrickleCharge`.
+  The date and time go in one burst each way. The charger stays off unless asked (`Open` turns off one left on): the
+  modules hold a CR2032. Checked on the PC against a model of the chip that takes each bit on the datasheet's edges and
+  holds every time of its table; not yet tried on a real board (docs/components/ds1302.md).
+- `SevenSegmentDigits` (new): 2 to 8 seven-segment digits that share their segment pins, one select pin each (the
+  4-digit displays with 12 pins), lit one at a time by `Refresh()`, which the program calls every 1 to 3 ms: the timer
+  event is the program's own, and a struct shared with a handler is refused by `chipsharp check` (a display can still
+  be refreshed from the program's timer handler; the page shows how). `Number`, `Time`, `Text` (the letters of the
+  SevSeg library's table, points), `Digit`, `Write`, `Point`, `Blank`; common cathode or anode, transistors on the
+  digits, or two 74HC595s (three pins). `SevenSegment` is as it was. Checked on the PC with fake pins, and the scan
+  seen on the simulated Uno's pins; not yet tried on a real board (docs/components/seven-segment.md).
+- `LedMatrix` (new): a bare 8x8 LED matrix with 16 pins, the 1088AS (rows are cathodes) or the 1088BS (rows are
+  anodes, `commonAnode: true`), scanned row by row on 16 pins or through two 74HC595s, drawn as `Max7219` draws (`Row`,
+  `Show`, `Char`, `Clear`) and a pixel at a time (`Pixel`). Checked on the PC with fake pins; not yet tried on a real
+  board (docs/components/displays.md).
+- `IPins` and `BoardPins` (new): the pins as a part's logic reaches them, so the drivers above run over fake pins in the
+  PC tests. Every program that uses none of the new parts is built as before, byte for byte (the SevenSegment,
+  traffic-light and clock examples, and a program of `Max7219`, `Tm1637`, `Hc595`, `Ds1307` and `Ds3231`, compared).
 - New example `esp32c6-rgb-led`: the ESP32-C6 SuperMini's own WS2812 RGB LED (GPIO 8) cycles six colours through
   `Ws2812Pin` on the RMT; with two numbers changed, a 16-LED ring on GPIO 2 shows them turning. The ESP boards' files
   name their LEDs with sources (the S3-DevKitC-1's GPIO 38 on v1.1 and 48 on v1.0 from Espressif's user guide, the
   N16R8 clones' 48 from VCC-GND's YD-ESP32-S3), and the texts that still said ChipSharp had no driver for the ESP
   boards' WS2812s (the C6 SuperMini's file, `Ws2812`'s remarks, the ESP32-S3 page, the blink examples) are put right.
   Run in chipsim; not yet tried on a real board.
+- `AnalogMux` and `I2cMux` (new): two multiplexer drivers, each for a whole family of chips. `AnalogMux`: a
+  select-pin analog mux, 2 to 16 channels on one analog input or digital pin, picked with 1 to 4 select pins (the
+  74HC4051 and CD4051B with 3, the CD74HC4067 and CD4067B with 4, the HCT parts; the dual 4052 as two on the same select
+  pins, the triple 4053 as three on one each): `Select`, `Read` (the ADC's reading), `ReadDigital`, `Write`, `Off`,
+  `Channel`. With an enable pin the mux is off while the select pins change, so no other channel is connected for a
+  moment; after each switch it waits 5 us by default (the slowest switch of the family, 720 ns, plus the common's 50 pF
+  charged from a 10 kOhm source), or as asked. `I2cMux`: one I2C bus fanned out to 2, 4 or 8, TI's TCA9548A and NXP's
+  PCA9548A, PCA9546A and PCA9545A (any set of buses at once), PCA9544A, PCA9542A and PCA9547 (one at a time; the
+  channel number and an enable bit), chosen with `I2cMuxChip`: `Select`, `Connect`, `Disconnect`, `Connected` (read
+  back), `Interrupts`, `Reset`, the address 0x70 to 0x77. Every other I2C driver works unchanged on the bus selected,
+  so two BME280s at 0x76 sit behind one. Both are structs with nothing on a heap, their logic over `IMuxPins` and
+  `II2cDevice` (new), with `MuxPins` and `I2cDevice` the board's. Checked on the PC against models of the chips' function
+  tables and control registers (TI SCHS122O, SCHS209D, SCHS047O, SCPS207H; NXP's datasheets) and by `chipsharp check`
+  for the Uno; not yet tried on a real board (docs/components/multiplexers.md). `chipsharp setup` needs nothing new, and
+  every program that does not use them is built as before, byte for byte.
 - `TwoPinMotor` (new): a DC motor on a driver with two inputs per motor and no enable pin, a DRV8833 module or an "L298N
   mini" (an MX1508), both inputs on PWM pins, with `Motor`'s members (`Speed`, `Brake`, `Coast`, `Drive`, `Pulse`). The
   speed runs in slow decay, one input high and the PWM on the other, so the motor brakes between pulses and its speed

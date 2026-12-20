@@ -36,6 +36,7 @@ chipsharp setup -t <board>                     installs what the board needs to 
 chipsharp setup -t <board> --check             only says where each tool is, or that it is missing
 chipsharp setup --all                          every board's tools
 chipsharp setup -t <board> --with-emulators    the emulators' tools too
+chipsharp setup -t <board> --with-wifi         what a program that uses Wifi builds with too (the ESP32-S3 boards)
 chipsharp setup -t <board> --tools-dir <dir>   installs into another folder
 ```
 
@@ -45,6 +46,7 @@ chipsharp setup -t <board> --tools-dir <dir>   installs into another folder
 | `--all` | Every target's tools together |
 | `--check` | Downloads nothing and changes nothing: says where each tool is, or that it is missing, and what installing the missing ones would download ([Checking first](#checking-first)). Exit code 0 when every tool is there, 1 when one is missing |
 | `--with-emulators` | Also the tools the repository's simulators and emulators run on: Node.js (the simulators in `tools\*-sim`), Espressif's QEMU and Renode, for the boards that use them ([What each board needs](#what-each-board-needs-and-downloads)) |
+| `--with-wifi` | Also what a program that uses Wifi builds with on a board that builds one as an ESP-IDF app (`esp32s3-devkitc`, `esp32s3-n16r8`): ESP-IDF v6.1.1, its GCC, CMake, Ninja and a portable Python with the packages its build imports, about 0.8 GB ([What a program that uses Wifi builds with](#what-a-program-that-uses-wifi-builds-with)). Without it, `--check` says in one line what it would add |
 | `--tools-dir <folder>` | Installs into that folder instead of the [tools folder](#where-the-tools-go). `build` and `flash` look there only when `CHIPSHARP_TOOLS` names it; setup says so when it differs |
 | `--manifest <file>` | The list of tools to download, instead of `setup\tools.json` next to `chipsharp.exe`: for trying a changed list |
 
@@ -137,7 +139,7 @@ Arduino-made Uno's ATmega16U2 and the Easy PDK programmer are serial ports Windo
 
 ## What each board needs and downloads
 
-Each board's tools come from its target file's `"tools"` (`"build"`, `"flash"`, `"emulate"` and `"drivers"`),
+Each board's tools come from its target file's `"tools"` (`"build"`, `"flash"`, `"emulate"`, `"wifi"` and `"drivers"`),
 inherited from the architecture to the chip and the board as the other settings are: the architecture names what its
 builds run, the chip or the board its flasher. `chipsharp targets show <board>` shows them.
 
@@ -189,6 +191,25 @@ bytes are 859.5 MB here, and 901 MB where they are counted in millions.
 | `node` (emulators) | Node.js | 24.23.0 | 36.1 MB | |
 | `esp-qemu` (emulators) | Espressif's QEMU, xtensa and riscv32, two archives | esp-develop-9.2.2-20261109 | 72.7 MB | |
 | `renode` (emulators) | Renode, portable | 1.17.1 | 111.3 MB | |
+| `esp-idf` (`--with-wifi`) | ESP-IDF, with its submodules | 6.1.1 | 312.7 MB | about 751 MB |
+| `xtensa-esp-elf` (`--with-wifi`) | Espressif's GCC for Xtensa | 15.2.0_20251204 | 389.4 MB | about 1.4 GB |
+| `cmake` (`--with-wifi`) | CMake | 4.0.3 | 45.5 MB | about 133 MB |
+| `ninja` (`--with-wifi`) | Ninja | 1.12.1 | 268 KB | |
+| `esp-idf-python` (`--with-wifi`) | python-build-standalone's CPython 3.12.16, then 12 packages by pip | 3.12.16-1 | 21.4 MB + 2.4 MB | about 90 MB |
+
+### What a program that uses Wifi builds with
+
+On the ESP32-S3 boards a program that calls Wifi is built as an ESP-IDF app ([A program that uses Wi-Fi: the ESP-IDF
+build](../targets/esp-idf.md)). Its tools are the chip file's `"tools"."wifi"`, installed only with `--with-wifi`
+(the coordinator's decision of 2026-12-20: about 0.8 GB to download that a board without a Wi-Fi program does not need):
+809,182,380 bytes, 771.7 MB, for `esp32s3-devkitc` and `esp32s3-n16r8`, about 2.4 GB once unpacked, besides the board's
+own tools above; and each configuration a program is built with keeps a project of about 120 MB. The
+Python is python-build-standalone's portable CPython: ESP-IDF's tools list has no Python for Windows, the package
+python.org puts on nuget.org publishes a SHA-512 only and has no pip, and its embeddable zip has neither pip nor a
+published SHA-256. Once it is unpacked, pip installs the 12 wheels `setup\esp-idf-python.txt` pins, each by its
+SHA-256 (`pip install --require-hashes --no-deps --only-binary=:all:`), and the tool counts as installed only when they
+are in. ESP-IDF's build then needs no esptool package: it runs esptool through `ESPTOOL_WRAPPER`, the esptool
+`chipsharp flash` runs (setup's `esptool`).
 
 Where each comes from, its hash and where the hash comes from, and how to update the list:
 [The tools `chipsharp setup` installs](setup-tools.md).
@@ -217,6 +238,9 @@ is taken first; setup's copy is used when no other is found. So:
 | micronucleus | `CHIPSHARP_MICRONUCLEUS` | The variable, the PATH, `D:\Tools\micronucleus`, the tools folder |
 | stm8flash | `CHIPSHARP_STM8FLASH` | The variable, the PATH, `D:\Tools\stm8flash`, sduino's copy, the tools folder |
 | easypdkprog | `CHIPSHARP_EASYPDKPROG` | The variable, the PATH, `D:\Tools\easypdkprog` and its usual install folders, the tools folder |
+| ESP-IDF | `CHIPSHARP_ESP_IDF` (its folder) | The variable, `D:\Tools\esp-idf\esp-idf-v6.1.1` (the chip file's `"espIdf.idf.folder"`), the tools folder; it must be v6.1.1 |
+| ESP-IDF's GCC, CMake and Ninja | `CHIPSHARP_ESP_IDF_TOOLS` (an ESP-IDF tools folder, IDF_TOOLS_PATH's layout) | The variable's folder, the `tools` folder beside ESP-IDF's (`D:\Tools\esp-idf\tools`), each at the version ESP-IDF's `tools/tools.json` recommends; then the tools folder |
+| ESP-IDF's Python | | That ESP-IDF tools folder's `python_env\idf6.1_py*_env`, then the tools folder's `esp-idf-python` |
 
 The tests find Node.js, Espressif's QEMU (`CHIPSHARP_ESP_QEMU`) and Renode (`CHIPSHARP_RENODE`) the same way, the tools
 folder last. Running a simulator by hand is another matter: setup puts no Node.js on the PATH, so for `npm ci` and

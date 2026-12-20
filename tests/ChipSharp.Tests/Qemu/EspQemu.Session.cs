@@ -39,8 +39,11 @@ internal static partial class EspQemu
         public async Task<QemuRun> RunAsync()
         {
             var riscV = Machine.Architecture == QemuArchitecture.RiscV32;
-            var halts = elf is null ? [] : riscV ? RiscVStops.Halts(elf, options.HaltFunction) : XtensaStops.Halts(elf, options.HaltFunction);
+            var halts = elf is null ? []
+                : options.EspIdf ? Entry(elf, options.HaltFunction)
+                : riscV ? RiscVStops.Halts(elf, options.HaltFunction) : XtensaStops.Halts(elf, options.HaltFunction);
             var failures = elf is null ? []
+                : options.EspIdf ? Entry(elf, options.FailureFunction)
                 : riscV ? RiscVStops.Failures(elf, options.FailureFunction) : XtensaStops.Failures(elf, options.FailureFunction);
             if (elf is null)
             {
@@ -48,12 +51,16 @@ internal static partial class EspQemu
             }
             else if (halts.Count == 0)
             {
-                _notes.Add($"no {(riscV ? "wfi" : "WAITI")} was found in {options.HaltFunction} (or what it calls): the program's end is not seen.");
+                _notes.Add(options.EspIdf
+                    ? $"the ELF has no {options.HaltFunction}: the program's end is not seen."
+                    : $"no {(riscV ? "wfi" : "WAITI")} was found in {options.HaltFunction} (or what it calls): the program's end is not seen.");
             }
 
             if (elf is not null && failures.Count == 0)
             {
-                _notes.Add($"no {(riscV ? "ebreak" : "BREAK")} was found in {options.FailureFunction} (or what it calls): its failure stop is not seen.");
+                _notes.Add(options.EspIdf
+                    ? $"the ELF has no {options.FailureFunction}: its failure stop is not seen."
+                    : $"no {(riscV ? "ebreak" : "BREAK")} was found in {options.FailureFunction} (or what it calls): its failure stop is not seen.");
             }
 
             await StartAsync();
@@ -94,13 +101,13 @@ internal static partial class EspQemu
 
                 // where each UART's output starts: what its file holds now
                 marks = [.. Enumerable.Range(0, UartCount).Select(uart => (long)Logged(UartFile(uart)).Length)];
-                if (options.Flash is not null)
+                if (options.Flash is not null && !options.EspIdf)
                 {
                     await ParkAppCpuAsync();
                 }
 
-                // whether the parked APP CPU has still to run its one WAITI (see EndAsync)
-                _appCpuAtReset = await AppCpuAtResetAsync();
+                // whether the parked APP CPU has still to run its one WAITI (see EndAsync); an ESP-IDF app parks none
+                _appCpuAtReset = !options.EspIdf && await AppCpuAtResetAsync();
                 await gdb.ClearBreakAsync(elf.Entry, Reply);
             }
 
@@ -123,6 +130,13 @@ internal static partial class EspQemu
                 }
 
                 var pc = await PcAsync();
+                if (options.EspIdf && waited.Breakpoint && halts.FirstOrDefault(s => s.Address == pc) is { } reached)
+                {
+                    // an ESP-IDF app's glue has reached its halt: the program has ended (its task's last step)
+                    return await EndAsync(QemuStop.Finished, $"the program has finished: {reached}", reached, bootIcount,
+                        bootIcount, await IcountAsync(), marks, runClock);
+                }
+
                 if (riscV && waited.Breakpoint && halts.FirstOrDefault(s => s.Address == pc) is { } wfi)
                 {
                     // a RISC-V core's wfi with interrupts on: its events may run on, so the end is the CPU asleep there with
@@ -291,6 +305,11 @@ internal static partial class EspQemu
                 File.WriteAllBytes(efuseFile, efuse);
                 arguments.AddRange(["-drive", $"file={Option(efuseFile)},if=none,format=raw,id=efuse",
                     "-global", "driver=nvram.esp32.efuse,property=drive,value=efuse"]);
+            }
+
+            if (options.Nic)
+            {
+                arguments.AddRange(["-nic", "user,model=open_eth"]);
             }
 
             if (options.IcountShift is { } shift)
@@ -667,6 +686,10 @@ internal static partial class EspQemu
         /// the reset vector, where its own view of the ROM now holds WAITI 15 and a jump back, as the chip holds its second
         /// core until the program starts it. The program running on the PRO CPU alone, -icount's count is its own.
         /// </summary>
+        /// <summary>The first instruction of <paramref name="function"/> as a stop (an ESP-IDF app's); none when it is not in the ELF.</summary>
+        private static IReadOnlyList<CpuStop> Entry(ElfFile elf, string function) =>
+            elf.Symbols.TryGetValue(function, out var address) ? [new CpuStop(address, "entry", 0, function)] : [];
+
         private async Task ParkAppCpuAsync()
         {
             if (!Machine.RunsAppCpu)

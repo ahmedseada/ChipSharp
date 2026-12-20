@@ -122,6 +122,22 @@ internal sealed record QemuOptions
     public string? Folder { get; init; }
 
     /// <summary>
+    /// QEMU's OpenCores Ethernet MAC on user-mode networking (<c>-nic user,model=open_eth</c>; slirp's DHCP server gives the
+    /// address 10.0.2.15): the network an ESP-IDF build's test board takes ("espIdf.network": "openeth", the Wi-Fi study,
+    /// section 2.8). Without it the machine has no network card (-nodefaults).
+    /// </summary>
+    public bool Nic { get; init; }
+
+    /// <summary>
+    /// An ESP-IDF app (src/ChipSharp.Abstractions/EspIdfBuild.cs: a program that uses Wifi): both CPUs run (ESP-IDF starts
+    /// the APP CPU, and the program's task is on it), so neither is parked; and the run ends where the program's glue
+    /// reaches <see cref="HaltFunction"/> (Finished) or <see cref="FailureFunction"/> (Failed), at the functions' first
+    /// instruction, whatever they then do (the glue's stops are FreeRTOS's, not a WAITI or a BREAK). The run's output
+    /// starts at the app's entry (ESP-IDF's call_start_cpu0): what ESP-IDF's start-up writes is in it.
+    /// </summary>
+    public bool EspIdf { get; init; }
+
+    /// <summary>
     /// QEMU's trace events to log too, by name (e.g. memory_region_ops_write: every write of a peripheral's register, its
     /// address and value), into QEMU's log, the folder's qemu.log.
     /// </summary>

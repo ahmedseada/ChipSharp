@@ -351,6 +351,18 @@ public sealed class DisplayLogicTests
     }
 
     [Fact]
+    public void Max7219_Digit_shows_0_to_9_as_digits_10_to_15_as_A_b_C_d_E_F_and_a_dash_for_anything_else()
+    {
+        // Digit's documented range: it used to give '-' for 10 to 15 (SevenSegment.Pattern(int) stops at 9)
+        var shape = typeof(Max7219).GetMethod("Shape", BindingFlags.NonPublic | BindingFlags.Static, [typeof(int)])!;
+        byte Of(int value) => (byte)shape.Invoke(null, [value])!;
+        Assert.Equal(Enumerable.Range(0, 10).Select(d => SevenSegment.Pattern(d)), Enumerable.Range(0, 10).Select(Of));
+        Assert.Equal("ABCDEF".Select(c => SevenSegment.Pattern(c)), Enumerable.Range(10, 6).Select(Of));
+        Assert.Equal([0x77, 0x7C, 0x39, 0x5E, 0x79, 0x71], Enumerable.Range(10, 6).Select(Of));
+        Assert.All(new[] { -1, 16, 100, int.MinValue, int.MaxValue }, value => Assert.Equal(SevenSegment.Pattern('-'), Of(value)));
+    }
+
+    [Fact]
     public void Max7219_matrix_rows_put_the_glyph_in_columns_1_to_5_bit_7_left_on_FC16_and_bit_0_left_on_Parola()
     {
         string[] a =

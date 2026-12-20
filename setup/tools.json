@@ -19,7 +19,9 @@
 //   "note"       optional: what the installer must know
 // and, for the tool: "exe", a file relative to the tool's folder that proves it is installed; "env", the override
 // variable ChipSharp already reads for it, if any; "envPoints", what that variable names, relative to the tool's folder
-// (a folder or the program).
+// (a folder or the program); and, for a Python: "packages", a list beside this file whose packages pip installs into it
+// once it is unpacked, each pinned to a version and its SHA-256 (setup/esp-idf-python.txt: pip --require-hashes), and
+// "packagesSize", what they download, in bytes.
 //
 // What reads each archive kind: "zip" and "tar.gz" .NET itself; "7z" and the xz layer of "tar.xz" the tool "7zr" (a single
 // program); "nsis" and "tar.bz2" only the tool "7zip" (7-Zip's 7z.exe and 7z.dll), which "7zr" unpacks.
@@ -128,6 +130,94 @@
       "exe": "esptool.exe",
       "env": "CHIPSHARP_ESPTOOL",
       "envPoints": "esptool.exe"
+    },
+    // What a program that uses Wifi builds with on a board whose chip file has an "espIdf" block (the ESP32-S3's): its
+    // "tools.wifi", installed by chipsharp setup -t <board> --with-wifi (src/ChipSharp.Toolchain.EspIdf/EspIdfTools.cs
+    // finds each). ESP-IDF's own install.ps1 and export.ps1 are never run. The GCC, CMake and Ninja downloads, sizes and
+    // SHA-256s are those ESP-IDF v6.1.1's tools/tools.json publishes for "win64" (its "recommended" versions).
+    "esp-idf": {
+      "name": "ESP-IDF, Espressif's IoT Development Framework (the build of a program that uses Wifi)",
+      "version": "6.1.1",
+      "homepage": "https://github.com/espressif/esp-idf",
+      "license": "Apache-2.0 (its components under their own licenses, each named in its folder)",
+      "windows-x64": {
+        "url": "https://github.com/espressif/esp-idf/releases/download/v6.1.1/esp-idf-v6.1.1.zip",
+        "sha256": "07572e75dd4ea96aea493af1614f3314ea90c5e205259b485d2c809e8d45986d",
+        "hashSource": "published",
+        "archive": "zip",
+        "root": "esp-idf-v6.1.1",
+        "size": 327907855,
+        "note": "ESP-IDF v6.1.1 with its submodules, the release's own zip (the GitHub release API's asset digest). About 751 MB unpacked (measured 2026-12-20); its deepest file is 186 characters into it, so the folder is unpacked by .NET, which writes paths past Windows' 260 characters itself."
+      },
+      "exe": "tools/idf.py",
+      "env": "CHIPSHARP_ESP_IDF",
+      "envPoints": ""
+    },
+    "xtensa-esp-elf": {
+      "name": "Espressif's GCC for Xtensa (xtensa-esp-elf: ESP-IDF's compiler and linker for the ESP32 and the ESP32-S3)",
+      "version": "15.2.0_20251204",
+      "homepage": "https://github.com/espressif/crosstool-NG",
+      "license": "GPL-3.0-or-later WITH GCC-exception-3.1 (GCC and binutils; newlib's and the rest's own licenses)",
+      "windows-x64": {
+        "url": "https://github.com/espressif/crosstool-NG/releases/download/esp-15.2.0_20251204/xtensa-esp-elf-15.2.0_20251204-x86_64-w64-mingw32.zip",
+        "sha256": "efa1e337b5f64239674bf755b767969cbba7f4e66fe7c6ab8d19b650f56012a9",
+        "hashSource": "published",
+        "archive": "zip",
+        "root": "xtensa-esp-elf",
+        "size": 408348988,
+        "note": "ESP-IDF v6.1.1's tools/tools.json lists this download and its SHA-256 for win64 (esp-15.2.0_20251204, recommended). About 1.4 GB unpacked (measured 2026-12-20)."
+      },
+      "exe": "bin/xtensa-esp32s3-elf-gcc.exe"
+    },
+    "cmake": {
+      "name": "CMake (ESP-IDF's build system)",
+      "version": "4.0.3",
+      "homepage": "https://cmake.org",
+      "license": "BSD-3-Clause",
+      "windows-x64": {
+        "url": "https://github.com/Kitware/CMake/releases/download/v4.0.3/cmake-4.0.3-windows-x86_64.zip",
+        "sha256": "b59a31dfbfa376a4aaea9ff560ff2b29f78ee5f9fb15447fc71ae7bf9fea9379",
+        "hashSource": "published",
+        "archive": "zip",
+        "root": "cmake-4.0.3-windows-x86_64",
+        "size": 47717299,
+        "note": "ESP-IDF v6.1.1's tools/tools.json lists this download and its SHA-256 for win64 (4.0.3, recommended)."
+      },
+      "exe": "bin/cmake.exe"
+    },
+    "ninja": {
+      "name": "Ninja (what runs ESP-IDF's build steps)",
+      "version": "1.12.1",
+      "homepage": "https://ninja-build.org",
+      "license": "Apache-2.0",
+      "windows-x64": {
+        "url": "https://github.com/ninja-build/ninja/releases/download/v1.12.1/ninja-win.zip",
+        "sha256": "f550fec705b6d6ff58f2db3c374c2277a37691678d6aba463adcbb129108467a",
+        "hashSource": "published",
+        "archive": "zip",
+        "root": "",
+        "size": 275425,
+        "note": "ESP-IDF v6.1.1's tools/tools.json lists this download and its SHA-256 for win64 (1.12.1, recommended)."
+      },
+      "exe": "ninja.exe"
+    },
+    "esp-idf-python": {
+      "name": "Python 3.12 for ESP-IDF's build (python-build-standalone's CPython, with the packages of setup/esp-idf-python.txt)",
+      "version": "3.12.16-1",
+      "homepage": "https://github.com/astral-sh/python-build-standalone",
+      "license": "PSF-2.0 (CPython: its LICENSE.txt; the builds MPL-2.0; the packages their own, as PyPI lists them)",
+      "windows-x64": {
+        "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.12.16%2B20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz",
+        "sha256": "51ce1061f62891598a63d3adefd55d4e6381ac82f2d2dbc7fe352511789831da",
+        "hashSource": "published",
+        "archive": "tar.gz",
+        "root": "python",
+        "size": 22404750,
+        "note": "A portable CPython 3.12.16 (release 20261215: its SHA256SUMS and the GitHub release API's asset digest agree), with pip, venv and ensurepip, unpacked by .NET (tar.gz). ESP-IDF's tools/tools.json has no Python for Windows, and python.org's embeddable zip has no pip and no published SHA-256. Then pip installs setup/esp-idf-python.txt's 12 wheels into it, each by its SHA-256 (\"packages\"); the version's -1 is that list's: a new list is a new version, so setup installs it again."
+      },
+      "exe": "python.exe",
+      "packages": "esp-idf-python.txt",
+      "packagesSize": 2528063
     },
     "avrdude": {
       "name": "avrdude",

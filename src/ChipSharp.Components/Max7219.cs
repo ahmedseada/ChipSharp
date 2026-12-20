@@ -224,9 +224,16 @@ public readonly struct Max7219
     {
         if ((uint)position < 8)
         {
-            Send(0, Digit0 + position, Segments(SevenSegment.Pattern(value) | (point ? 0x80 : 0)));
+            Send(0, Digit0 + position, Segments(Shape(value) | (point ? 0x80 : 0)));
         }
     }
+
+    /// <summary>
+    /// The segments <see cref="Digit"/> shows for <paramref name="value"/>: 0 to 9 as the digits, 10 to 15 as A b C d E F
+    /// (<see cref="SevenSegment.Pattern(char)"/>'s letters), '-' for any other.
+    /// </summary>
+    private static byte Shape(int value) =>
+        (uint)(value - 10) < 6 ? SevenSegment.Pattern((char)('A' - 10 + value)) : SevenSegment.Pattern(value);
 
     /// <summary>
     /// On a 7-segment module (device 0): the segments of <paramref name="segments"/> at <paramref name="position"/>,

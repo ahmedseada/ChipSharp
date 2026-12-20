@@ -72,6 +72,8 @@
 //          --check                with setup: only say where each tool is, or that it is missing, and the drivers
 //          --with-emulators       with setup: the emulators' tools too (Node.js for the simulators, Espressif's QEMU,
 //                                 Renode)
+//          --with-wifi            with setup: what a program that uses Wifi builds with too, on a board that builds
+//                                 one with ESP-IDF (ESP-IDF, its GCC, CMake, Ninja and a Python: about 0.8 GB)
 //          --tools-dir <folder>   with setup: where the tools go (default: $env:CHIPSHARP_TOOLS, then
 //                                 %LOCALAPPDATA%\ChipSharp\tools)
 //          --manifest <file>      with setup: the list of tools (default: setup\tools.json next to chipsharp.exe)
@@ -115,6 +117,7 @@ try
     var everyBoard = TakeFlag(rest, "--all");
     var checkOnly = TakeFlag(rest, "--check");
     var withEmulators = TakeFlag(rest, "--with-emulators");
+    var withWifi = TakeFlag(rest, "--with-wifi");
     var toolsDir = TakeOption(rest, "--tools-dir");
     var manifestPath = TakeOption(rest, "--manifest");
     var emit = TakeOption(rest, "--emit") switch
@@ -159,6 +162,11 @@ try
         foreach (var file in result.IntermediatePaths)
         {
             Console.WriteLine(file);
+        }
+
+        if (result.BuildLine is { } which)
+        {
+            Console.WriteLine(which);
         }
 
         Console.WriteLine(result.Memory.Text);
@@ -345,13 +353,15 @@ try
             Environment.SetEnvironmentVariable(InstalledTools.RootVariable, root);
             var manifest = ToolManifest.Load(manifestPath ?? ToolManifest.DefaultPath(AppContext.BaseDirectory));
             var command = (everyBoard ? "chipsharp setup --all" : $"chipsharp setup -t {boards[0].Name}") +
-                (withEmulators ? " --with-emulators" : "") + (toolsDir is null ? "" : $" --tools-dir {ChipSharpQuoted(root)}");
+                (withEmulators ? " --with-emulators" : "") + (withWifi ? " --with-wifi" : "") +
+                (toolsDir is null ? "" : $" --tools-dir {ChipSharpQuoted(root)}");
             var request = new SetupRequest
             {
                 What = everyBoard ? "every board" : boards[0].Name,
                 Command = command,
                 Targets = boards,
                 WithEmulators = withEmulators,
+                WithWifi = withWifi,
                 Manifest = manifest,
                 ToolsRoot = root,
                 DefaultRoot = defaultRoot,
@@ -448,8 +458,8 @@ try
                   chipsharp il <assembly.dll> [--method <name>]
                   chipsharp targets list
                   chipsharp targets show <name>
-                  chipsharp setup -t|--target <board> | --all [--check] [--with-emulators] [--tools-dir <folder>]
-                                  [--manifest <file>]
+                  chipsharp setup -t|--target <board> | --all [--check] [--with-emulators] [--with-wifi]
+                                  [--tools-dir <folder>] [--manifest <file>]
                   chipsharp disasm <program.csbc>
                   chipsharp run <program.csbc>
                   chipsharp --version
@@ -488,6 +498,8 @@ try
                   --check                 setup: only say where each tool is, or that it is missing (exit code 1),
                                           and the drivers the board needs
                   --with-emulators        setup: the emulators' tools too (Node.js, Espressif's QEMU, Renode)
+                  --with-wifi             setup: what a program that uses Wifi builds with too, on a board that builds
+                                          one with ESP-IDF (the ESP32-S3's): ESP-IDF and its tools, about 0.8 GB
                   --tools-dir <folder>    setup: where the tools go (default: %LOCALAPPDATA%\ChipSharp\tools, or set
                                           CHIPSHARP_TOOLS, which build and flash read too)
                   --manifest <file>       setup: the list of tools to download (default: setup\tools.json next to
