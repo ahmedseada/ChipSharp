@@ -11,10 +11,13 @@ namespace ChipSharp.Components;
 /// <para>
 /// The levels: with a common cathode (a 7-segment display's COM, the 1088AS's rows) a line lights its LED when high and
 /// a group is on when its select is low; with a common anode (the 1088BS's rows) the other way round; a transistor on
-/// each select (an NPN under a cathode, a PNP over an anode) turns the select's level round once more. The pins are
-/// kept as numbers + 1 in a ulong a byte each (line 0, group 0 in bits 0 to 7), and the groups' bits the same way,
-/// so the struct is 27 bytes on a chip and a byte of them is found with three shifts by a constant (whole bytes:
-/// moves on the 8-bit chips, where a shift by 8 × n is a loop).
+/// each select (an NPN under a cathode, a PNP over an anode) turns the select's level round once more.
+/// </para>
+/// <para>
+/// The pins are kept as numbers + 1, a byte each, and the groups' bits a byte a group, each eight in two uints (0 to 3
+/// in the low one, the first in bits 0 to 7; 4 to 7 in the high one): the struct is 27 bytes on a chip, and a byte of
+/// them is found with shifts by a constant of 32-bit values (whole bytes: moves on the 8-bit chips, where a shift by
+/// 8 × n is a loop and 64-bit values take twice the registers there).
 /// </para>
 /// <para>
 /// Construction touches no pin: the first <see cref="Refresh{TPins}"/> writes every line and select to its off level
@@ -33,9 +36,9 @@ internal struct LedScan
     private const byte SelectHigh = 2;         // a group is on while its select is high
     private const byte Idle = 0xFF;            // _lit before the first refresh: the pins not set up yet
 
-    private readonly ulong _lines;             // the shared lines' pins + 1, line 0 in bits 0 to 7; 0 is no pin
-    private readonly ulong _selects;           // the selects' pins + 1, group 0 in bits 0 to 7
-    private ulong _frame;                      // each group's lines, group 0 in bits 0 to 7 (bit 0 for line 0)
+    private readonly uint _lines, _lines4;     // the shared lines' pins + 1, lines 0 to 3 and 4 to 7; 0 is no pin
+    private readonly uint _selects, _selects4; // the selects' pins + 1, groups 0 to 3 and 4 to 7
+    private uint _frame, _frame4;              // each group's lines (bit 0 for line 0), groups 0 to 3 and 4 to 7
     private readonly byte _count;              // the groups, 0 (default: none) to 8
     private readonly byte _levels;             // LinesHigh, SelectHigh
     private byte _lit;                         // the group lit now; Idle before the first refresh
@@ -47,9 +50,9 @@ internal struct LedScan
     public LedScan(ReadOnlySpan<int> lines, ReadOnlySpan<int> selects, bool commonAnode, bool transistors)
     {
         var count = selects.Length < MaxCount ? selects.Length : MaxCount;
-        _lines = Packed(lines, lines.Length < MaxCount ? lines.Length : MaxCount);
-        _selects = Packed(selects, count);
-        _frame = 0;
+        Packed(lines, lines.Length < MaxCount ? lines.Length : MaxCount, out _lines, out _lines4);
+        Packed(selects, count, out _selects, out _selects4);
+        _frame = _frame4 = 0;
         _count = (byte)count;
         _levels = Levels(commonAnode, transistors);
         _lit = Idle;
@@ -62,9 +65,9 @@ internal struct LedScan
     public LedScan(int firstLine, int firstSelect, int count, bool commonAnode, bool transistors)
     {
         var groups = count < 0 ? 0 : count > MaxCount ? MaxCount : count;
-        _lines = Run(firstLine, MaxCount);
-        _selects = Run(firstSelect, groups);
-        _frame = 0;
+        Run(firstLine, MaxCount, out _lines, out _lines4);
+        Run(firstSelect, groups, out _selects, out _selects4);
+        _frame = _frame4 = 0;
         _count = (byte)groups;
         _levels = Levels(commonAnode, transistors);
         _lit = Idle;
@@ -72,9 +75,7 @@ internal struct LedScan
 
     private LedScan(int count, bool commonAnode, bool transistors)
     {
-        _lines = 0;
-        _selects = 0;
-        _frame = 0;
+        _lines = _lines4 = _selects = _selects4 = _frame = _frame4 = 0;
         _count = (byte)(count < 0 ? 0 : count > MaxCount ? MaxCount : count);
         _levels = Levels(commonAnode, transistors);
         _lit = Idle;
@@ -90,32 +91,49 @@ internal struct LedScan
     public readonly int Lit => _lit == Idle ? -1 : _lit;
 
     /// <summary>The bits of <paramref name="group"/> (bit 0 for line 0); 0 for a group outside the grid.</summary>
-    public readonly byte Shown(int group) => (uint)group < _count ? Byte(_frame, group) : (byte)0;
+    public readonly byte Shown(int group) => (uint)group < _count ? Byte(_frame, _frame4, group) : (byte)0;
 
     /// <summary>Gives <paramref name="group"/> the bits <paramref name="bits"/> (bit 0 for line 0); nothing for a group outside the grid.</summary>
     public void Show(int group, int bits)
     {
-        if ((uint)group < _count)
+        if ((uint)group >= _count)
         {
-            _frame = (_frame & ~Moved(0xFF, group)) | Moved((byte)bits, group);
+            return;
+        }
+
+        // the byte's place in its uint: shifts by a constant
+        var mask = 0xFFu;
+        var value = (uint)(byte)bits;
+        if ((group & 2) != 0)
+        {
+            mask <<= 16;
+            value <<= 16;
+        }
+
+        if ((group & 1) != 0)
+        {
+            mask <<= 8;
+            value <<= 8;
+        }
+
+        if ((group & 4) != 0)
+        {
+            _frame4 = (_frame4 & ~mask) | value;
+        }
+        else
+        {
+            _frame = (_frame & ~mask) | value;
         }
     }
 
     /// <summary>Gives each group its byte of <paramref name="groups"/>, group 0 the first; 0 to those it is too short for.</summary>
     public void Show(ReadOnlySpan<byte> groups)
     {
-        // the last group's byte first, each one before it shifted in below it: shifts by a constant
-        var frame = 0ul;
-        for (var group = _count - 1; group >= 0; group--)
-        {
-            frame = (frame << 8) | (group < groups.Length ? groups[group] : 0u);
-        }
-
-        _frame = frame;
+        Packed(groups, groups.Length < _count ? groups.Length : _count, out _frame, out _frame4);
     }
 
     /// <summary>Every group's bits 0: dark from the next refresh on.</summary>
-    public void Clear() => _frame = 0;
+    public void Clear() => _frame = _frame4 = 0;
 
     /// <summary>
     /// The next group on, through <paramref name="pins"/>: the group lit now off, the next one's bits on the shared lines,
@@ -138,19 +156,22 @@ internal struct LedScan
         }
         else
         {
-            Write(ref pins, Byte(_selects, _lit), !selectHigh);
+            Write(ref pins, Byte(_selects, _selects4, _lit), !selectHigh);
             next = _lit + 1 == _count ? 0 : _lit + 1;
         }
 
-        // the shared lines while every group is off, so no LED shows the last group's bits for a moment
-        uint bits = Byte(_frame, next);
-        for (var lines = _lines; lines != 0; lines >>= 8)
+        // the shared lines while every group is off, so no LED shows the last group's bits for a moment; a 1 above the
+        // 8 bits ends the loop (a loop the compiler cannot count, which it keeps a loop instead of 8 copies)
+        var bits = Byte(_frame, _frame4, next) | 0x100u;
+        uint lines = _lines, later = _lines4;
+        for (; bits != 1; bits >>= 1)
         {
             Write(ref pins, (byte)lines, ((bits & 1) != 0) == linesHigh);
-            bits >>= 1;
+            lines = (lines >> 8) | (later << 24);
+            later >>= 8;
         }
 
-        Write(ref pins, Byte(_selects, next), selectHigh);
+        Write(ref pins, Byte(_selects, _selects4, next), selectHigh);
         _lit = (byte)next;
     }
 
@@ -177,8 +198,8 @@ internal struct LedScan
     /// </summary>
     internal readonly int Chain(int group)
     {
-        var lines = (uint)Byte(_frame, group);
-        var select = (uint)Byte(0x8040_2010_0804_0201ul, group);     // 1 << group, by the same three shifts
+        var lines = (uint)Byte(_frame, _frame4, group);
+        var select = (uint)Byte(0x0804_0201, 0x8040_2010, group);      // 1 << group, by the same shifts
         return (byte)((_levels & LinesHigh) != 0 ? lines : ~lines)
             | ((byte)((_levels & SelectHigh) != 0 ? select : ~select) << 8);
     }
@@ -186,14 +207,27 @@ internal struct LedScan
     /// <summary>Every shared line and select at its off level, then an output: nothing lights while they become outputs.</summary>
     private readonly void Start<TPins>(ref TPins pins, bool linesHigh, bool selectHigh) where TPins : struct, IPins
     {
-        for (var lines = _lines; lines != 0; lines >>= 8)
-        {
-            Output(ref pins, (byte)lines, !linesHigh);
-        }
+        Outputs(ref pins, _lines, _lines4, !linesHigh);
+        Outputs(ref pins, _selects, _selects4, !selectHigh);
+    }
 
-        for (var selects = _selects; selects != 0; selects >>= 8)
+    /// <summary>
+    /// Each pin kept in <paramref name="low"/> and <paramref name="high"/> (numbers + 1, a byte each) at
+    /// <paramref name="level"/>, then an output; until no pin is left (a loop the compiler cannot count).
+    /// </summary>
+    private static void Outputs<TPins>(ref TPins pins, uint low, uint high, bool level) where TPins : struct, IPins
+    {
+        while ((low | high) != 0)
         {
-            Output(ref pins, (byte)selects, !selectHigh);
+            var stored = (byte)low;
+            if (stored != 0)
+            {
+                pins.Write(stored - 1, level);
+                pins.Output(stored - 1);
+            }
+
+            low = (low >> 8) | (high << 24);
+            high >>= 8;
         }
     }
 
@@ -206,88 +240,63 @@ internal struct LedScan
         }
     }
 
-    /// <summary>The pin kept as <paramref name="stored"/> at <paramref name="high"/>, then an output; nothing for 0, no pin.</summary>
-    private static void Output<TPins>(ref TPins pins, byte stored, bool high) where TPins : struct, IPins
-    {
-        if (stored != 0)
-        {
-            pins.Write(stored - 1, high);
-            pins.Output(stored - 1);
-        }
-    }
-
     private static byte Levels(bool commonAnode, bool transistors) =>
         (byte)((commonAnode ? 0 : LinesHigh) | (commonAnode != transistors ? SelectHigh : 0));
 
     /// <summary>
-    /// Byte <paramref name="index"/> (0 to 7) of <paramref name="packed"/>: three shifts by a constant, where one by
-    /// 8 × index is a loop on the 8-bit chips.
+    /// Byte <paramref name="index"/> (0 to 7) of the eight kept in <paramref name="low"/> (0 to 3) and
+    /// <paramref name="high"/> (4 to 7): shifts by a constant, where one by 8 × index is a loop on the 8-bit chips.
     /// </summary>
-    private static byte Byte(ulong packed, int index)
+    private static byte Byte(uint low, uint high, int index)
     {
-        if ((index & 4) != 0)
-        {
-            packed >>= 32;
-        }
-
+        var half = (index & 4) != 0 ? high : low;
         if ((index & 2) != 0)
         {
-            packed >>= 16;
+            half >>= 16;
         }
 
         if ((index & 1) != 0)
         {
-            packed >>= 8;
+            half >>= 8;
         }
 
-        return (byte)packed;
+        return (byte)half;
     }
 
-    /// <summary><paramref name="value"/> moved up to byte <paramref name="index"/> (0 to 7) of a ulong, as <see cref="Byte"/> finds it.</summary>
-    private static ulong Moved(ulong value, int index)
+    /// <summary>The first <paramref name="count"/> pins of <paramref name="pins"/> as numbers + 1, a byte each, the first in bits 0 to 7 of <paramref name="low"/>.</summary>
+    private static void Packed(ReadOnlySpan<int> pins, int count, out uint low, out uint high)
     {
-        if ((index & 4) != 0)
+        low = high = 0;
+        for (var i = MaxCount - 1; i >= 0; i--)
         {
-            value <<= 32;
+            // the last pin first, each one before it shifted in below it
+            high = (high << 8) | (low >> 24);
+            low = (low << 8) | (i < count ? Stored(pins[i]) : 0u);
         }
-
-        if ((index & 2) != 0)
-        {
-            value <<= 16;
-        }
-
-        if ((index & 1) != 0)
-        {
-            value <<= 8;
-        }
-
-        return value;
     }
 
-    /// <summary>The first <paramref name="count"/> pins of <paramref name="pins"/> as numbers + 1, the first in bits 0 to 7.</summary>
-    private static ulong Packed(ReadOnlySpan<int> pins, int count)
+    /// <summary>The first <paramref name="count"/> bytes of <paramref name="bytes"/>, kept as <see cref="Packed(ReadOnlySpan{int}, int, out uint, out uint)"/> keeps pins.</summary>
+    private static void Packed(ReadOnlySpan<byte> bytes, int count, out uint low, out uint high)
     {
-        var packed = 0ul;
-        for (var i = count - 1; i >= 0; i--)
+        low = high = 0;
+        for (var i = MaxCount - 1; i >= 0; i--)
         {
-            packed = (packed << 8) | Stored(pins[i]);
+            high = (high << 8) | (low >> 24);
+            low = (low << 8) | (i < count ? bytes[i] : 0u);
         }
-
-        return packed;
     }
 
-    /// <summary>The pins <paramref name="first"/> to <paramref name="first"/> + <paramref name="count"/> - 1, packed as <see cref="Packed"/> packs them.</summary>
-    private static ulong Run(int first, int count)
+    /// <summary>The pins <paramref name="first"/> to <paramref name="first"/> + <paramref name="count"/> - 1, kept as <see cref="Packed(ReadOnlySpan{int}, int, out uint, out uint)"/> keeps them.</summary>
+    private static void Run(int first, int count, out uint low, out uint high)
     {
-        var packed = 0ul;
-        for (var i = count - 1; i >= 0; i--)
+        low = high = 0;
+        for (var i = MaxCount - 1; i >= 0; i--)
         {
-            packed = (packed << 8) | Stored(first + i);
+            high = (high << 8) | (low >> 24);
+            low = (low << 8) | (i < count ? Stored(first + i) : 0u);
         }
-
-        return packed;
     }
 
     /// <summary>A pin as the fields keep it: its number + 1; 0 for -1 and any other that is not 0 to 254.</summary>
-    private static byte Stored(int pin) => (uint)pin < 255 ? (byte)(pin + 1) : (byte)0;
+    private static uint Stored(int pin) => (uint)pin < 255 ? (uint)(pin + 1) : 0u;
 }

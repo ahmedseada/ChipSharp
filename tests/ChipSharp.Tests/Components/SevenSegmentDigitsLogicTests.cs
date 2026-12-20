@@ -17,8 +17,9 @@ public sealed class SevenSegmentDigitsLogicTests
     [Fact]
     public void A_display_is_a_struct_of_its_pins_and_digits_and_new_touches_no_pin()
     {
-        // three ulongs (segment pins, digit pins, the digits' segments) and three bytes: 27, 32 with .NET's padding
-        Assert.Equal(32, Unsafe.SizeOf<SevenSegmentDigits>());
+        // six uints (segment pins, digit pins, the digits' segments, four bytes each) and three bytes: 27, 28 with .NET's
+        // padding
+        Assert.Equal(28, Unsafe.SizeOf<SevenSegmentDigits>());
         Assert.Null(typeof(SevenSegmentDigits).GetCustomAttribute<IsReadOnlyAttribute>());
         Assert.Equal(8, SevenSegmentDigits.MaxDigits);
 

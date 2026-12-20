@@ -16,7 +16,7 @@ public sealed class LedMatrixLogicTests
     [Fact]
     public void A_matrix_is_a_struct_of_its_pins_and_rows_and_new_touches_no_pin()
     {
-        Assert.Equal(32, Unsafe.SizeOf<LedMatrix>());
+        Assert.Equal(28, Unsafe.SizeOf<LedMatrix>());
         Assert.Equal(8, LedMatrix.Size);
         var matrix = new LedMatrix(firstRow: 2, firstColumn: 10);
         matrix.Show(Heart);
