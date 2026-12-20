@@ -32,8 +32,8 @@ namespace ChipSharp.Tests.EspIdf;
 /// board and network ("none"), so they all share one configured ESP-IDF build folder (EspIdfToolchain's key has no board
 /// name, and the same as piece B's tests'): the first build of a run is ESP-IDF's whole build (about a minute), each
 /// program after it a relink (about 3-4 s, the handoff's 0 and 9) when the program before needed the same runtime files
-/// (else CMake runs again: 10-30 s), one at a time (the folder's lock), those of one shape together
-/// (<see cref="EspIdfCorpusBuilds"/>), the cases in a few collections (<see cref="EspIdfCorpusTheoryAttribute"/>), the
+/// (else CMake runs again: 10-30 s), one at a time in the order they come, those of one shape together
+/// (<see cref="EspIdfBuildTurns"/>), the cases in a few collections (<see cref="EspIdfCorpusTheoryAttribute"/>), the
 /// QEMU runs side by side. The two console cases are one program and one build.
 /// </para>
 /// <para>
@@ -85,12 +85,7 @@ public sealed class EspIdfConformanceTests : IDisposable
         var source = ConformancePrograms.Source(program);
         var file = program.Replace('/', '_');
 
-        // EspIdfTestBuild.Build in two steps: the program's shape between them (the builds of one shape go together)
-        var folder = Directory.CreateDirectory(Path.Combine(_scratch, file)).FullName;
-        var dll = Path.Combine(folder, file + ".dll");
-        File.WriteAllBytes(dll, CSharpCompiler.Compile([ReachingWifi(source)], [PicoBuild.HardwareAssembly], file));
-        var build = await EspIdfCorpusBuilds.BuildAsync(EspIdfTestBuild.Parent,
-            EspIdfCorpusBuilds.ShapeOf(dll, EspIdfTestBuild.Target("none")), () => EspIdfTestBuild.BuildDll(dll, folder, network: "none"));
+        var build = EspIdfTestBuild.Build(ReachingWifi(source), Path.Combine(_scratch, file), network: "none", name: file);
         var run = await EspQemu.RunAsync(EspIdfTestBuild.Options(build, nic: false, milliseconds: CorpusMilliseconds));
 
         if (EspIdfConformanceSkips.For(EspIdfTestBuild.Parent, program) is { } skip)

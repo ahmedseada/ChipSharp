@@ -66,9 +66,13 @@ internal static class EspIdfTestBuild
         return BuildDll(dll, folder, network, useCache);
     }
 
-    /// <summary>Builds the program in <paramref name="dll"/> as <see cref="Build"/> does.</summary>
-    public static BuildResult BuildDll(string dll, string folder, string network = "openeth", bool useCache = true) =>
-        ChipSharpBuilder.Build(dll, new BuildOptions
+    /// <summary>
+    /// Builds the program in <paramref name="dll"/> as <see cref="Build"/> does: in its turn among the builds of the test
+    /// board's kept folder (<see cref="EspIdfBuildTurns"/>), when it uses one.
+    /// </summary>
+    public static BuildResult BuildDll(string dll, string folder, string network = "openeth", bool useCache = true)
+    {
+        BuildResult Run() => ChipSharpBuilder.Build(dll, new BuildOptions
         {
             Target = Board(network),
             TargetsFolder = TargetsFolder,
@@ -76,6 +80,9 @@ internal static class EspIdfTestBuild
             KeepIntermediates = true,
             UseCache = useCache,
         });
+
+        return useCache ? EspIdfBuildTurns.Take(Board(network), EspIdfBuildTurns.ShapeOf(dll, Target(network)), Run) : Run();
+    }
 
     /// <summary>The merged image (Name.merged.bin) a build wrote: what QEMU's flash is made of.</summary>
     public static string MergedImage(BuildResult result) =>
