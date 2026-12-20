@@ -56,6 +56,10 @@
 
 **ChipSharp.Hardware**
 
+- `bluepill-usb`, fixed: once the program has ended (or failed) the Blue Pill now sleeps between the PC's USB
+  requests, as the Black Pill and the WeAct H743 do; SysTick's interrupt stayed on and, once pending, woke every sleep,
+  so the chip polled without stopping and drew its full current. SysTick goes on counting the USB code's time.
+
 - `Pwm.PulseMicroseconds` on the AVRs, fixed: a pulse longer than 40 ms (80 ms on the 8 MHz `atmega328p-bare`) now
   holds the pin high for the whole period, as a pulse between the period and 40 ms already did. It came out as a short
   pulse of about 3 ms (6 ms at 8 MHz) every period, because the runtime worked the time out in C's `unsigned int`,

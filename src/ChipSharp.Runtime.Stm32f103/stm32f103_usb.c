@@ -24,7 +24,8 @@
 //   chipsharp_failure_write      latter sent before they return (armv7m_usb_console.h's)
 //   ChipSharp_Runtime_ConsoleRead Console.Read: the next char the PC sent
 //   stm32f103_usb_before_halt    from chipsharp_before_halt (the program ended, or failed): what the console holds goes
-//                                out, then the chip answers the PC for ever, its other interrupts off, so that the PC can
+//                                out, then the chip answers the PC for ever, its other interrupts off, SysTick's too
+//                                (SysTick counts on, the USB code's time), so that the PC can
 //                                still open and close the port, and touch it at 1200 baud to restart the program
 //                                (armv7m_usb_console.h's, on the USB interrupt and this file's driver)
 //   chipsharp_isr_hardfault      a fault: the outputs off (a program with PWM, stm32f103_pwm.c), then the controller
@@ -667,9 +668,11 @@ __attribute__((noreturn)) void chipsharp_usb_reboot(void)
 
 // ---- The console's functions of the hardware contract, the program's end -----------------------------------------------
 
-// armv7m_usb_console.h's, on the USB interrupt (USB_LP, IRQ 20) and this file's driver
+// armv7m_usb_console.h's, on the USB interrupt (USB_LP, IRQ 20) and this file's driver; SysTick's interrupt off at the
+// end (SysTick counts the time), as on the STM32F411 and the STM32H743, so that the loop sleeps between the PC's requests
 #define ARMV7M_USB_IRQ STM32F103_IRQ_USB_LP
 #define ARMV7M_USB_POLL() interrupt()
 #define ARMV7M_USB_STARTED() started
 #define ARMV7M_USB_BEFORE_HALT stm32f103_usb_before_halt
+#define ARMV7M_USB_QUIET_SYSTICK 1
 #include "armv7m_usb_console.h"

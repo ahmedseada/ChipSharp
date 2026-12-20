@@ -12,8 +12,8 @@
 // and, a chip that has them:
 //   ARMV7M_USB_VBUS_IRQ       a second interrupt the poll answers, VBUS's (the nRF52840's POWER: USBDETECTED,
 //                             USBREMOVED, USBPWRRDY)
-//   ARMV7M_USB_QUIET_SYSTICK  SysTick's interrupt off at the program's end, SysTick counting on (the STM32F411's and the
-//                             STM32H743's: below)
+//   ARMV7M_USB_QUIET_SYSTICK  SysTick's interrupt off at the program's end, SysTick counting on (the STM32F103's, the
+//                             STM32F411's and the STM32H743's: below)
 //   ARMV7M_USB_FAULT          the name of the HardFault's function when it is not the vector table's
 //                             chipsharp_isr_hardfault (the RP2350's rp2350_usb_fault, which its runtime's handler calls
 //                             for a fault that is not the stack's limit)
@@ -87,9 +87,8 @@ chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void)
 // RP2350's Cortex-M33: WFI wakes for an interrupt that would preempt but for PRIMASK), BASEPRI cleared so that it would;
 // its pending bit is cleared before each look, so that one that comes after the look wakes the next WFI at once (the
 // nRF52840's POWER interrupt, ARMV7M_USB_VBUS_IRQ, the same). With ARMV7M_USB_QUIET_SYSTICK, SysTick goes on counting
-// (the USB code's time limits read it) without its interrupt, which would wake every WFI once pending (the STM32F103
-// leaves it on, so there the loop polls without sleeping once SysTick is pending; the nRF52840's and the RP2350's time is
-// a timer of theirs). In a handler (a failure in an [Interrupt] method), whose priority the interrupt's does not exceed,
+// (the USB code's time limits read it) without its interrupt, which would wake every WFI once pending (the nRF52840's
+// and the RP2350's time is a timer of theirs). In a handler (a failure in an [Interrupt] method), whose priority the interrupt's does not exceed,
 // it polls without sleeping.
 __attribute__((noreturn)) static void answer_for_ever(void)
 {
