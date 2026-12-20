@@ -1,0 +1,214 @@
+using System.Text.Json.Nodes;
+using ChipSharp.Abstractions;
+using ChipSharp.Frontend.Il;
+
+namespace ChipSharp.Frontend.Analysis;
+
+/// <summary>
+/// A program that is built with ESP-IDF: one that reaches an ESP-IDF feature (<see cref="EspIdfBuild.Features"/>: it
+/// calls Wifi) on a target whose chip file has an <c>"espIdf"</c> block (every ESP32-S3 board in Wi-Fi wave 1). The
+/// check sees the board as loaded, before the build's switch (src/ChipSharp.Build/ChipSharpBuilder.cs makes the
+/// <see cref="EspIdfBuild.On"/> copy after the program is translated), so the rules here say what that copy will be:
+/// <list type="bullet">
+/// <item>it has the feature: <see cref="Lets"/>, which <see cref="WifiRules"/> asks before it refuses Wifi;</item>
+/// <item>it lacks what the block's <c>"capabilities"</c> turn off (UART1 and UART2, I2C, SPI, PWM, the ADC, the DAC,
+/// the pulse counters, the bit streams and Ws2812Pin, Storage and the parts that keep data there, ExternalFlash,
+/// Uart.Close and DetectBaud: the Wi-Fi handoff of 2026-12-20, 2.2 and 4 C; wave 2's piece E brings them), and
+/// ConsolePort, which ESP-IDF's runtime has none of in wave 1 though the console is there (its guard is "console":
+/// HardwareContract's "The console's port"; the handoff, 4 B): each kind is one problem, at all its places, which
+/// says so (<see cref="Unsupported.NotInEspIdfBuild"/>). The same program without the feature is the freestanding build,
+/// which has them all;</item>
+/// <item>while Wifi is on, ADC2's pins (the block's <c>"adc2"</c>) are the radio's: a constant pin of Adc.Input or
+/// Adc.Read among them is a problem (<see cref="Unsupported.Adc2WithWifi"/>) where the copy has the ADC (from wave 2
+/// on). The ESP32-S3 datasheet v2.2, 4.2.2.1 "SAR ADC": "the ADC2_CHx analog functions ... cannot be used with Wi-Fi
+/// simultaneously", ADC2_CH0-9 on GPIO 11-20 (its table 2-8); ESP-IDF v6.1.1's adc_oneshot.rst, "Hardware Limitations":
+/// "ADC2 is also used by Wi-Fi" (adc_oneshot_read then fails with ESP_ERR_TIMEOUT: components/esp_adc/adc_oneshot.c,
+/// lines 228-230).</item>
+/// </list>
+/// Written over <see cref="EspIdfBuild.Features"/>, so that the next feature (Bluetooth LE) needs no change here. The
+/// whole-program pass applies it; checked without a target, nothing is built with ESP-IDF.
+/// </summary>
+internal static class EspIdfRules
+{
+    private const string Adc = "ChipSharp.Hardware.Adc";
+
+    /// <summary>
+    /// What an ESP-IDF build may lack, by the class of ChipSharp.Hardware whose calls need it (and, for two, the methods):
+    /// the capabilities each needs (those of src/ChipSharp.Abstractions/HardwareContract.cs's guards, which
+    /// <see cref="SerialAnalogRules"/>, <see cref="TargetRules"/> and the other rules check), and whether an ESP-IDF build
+    /// has it at all yet (<c>Built</c>: false for ConsolePort, whatever the capabilities say).
+    /// </summary>
+    private static readonly Kind[] Kinds =
+    [
+        new("ChipSharp.Hardware.Uart", null, ["uart"], true, "serial ports of its own (the console stays on UART0)"),
+        new("ChipSharp.Hardware.Uart", ["Close", "DetectBaud"], ["uart", "uartControl"], true, "Uart.Close and Uart.DetectBaud"),
+        new("ChipSharp.Hardware.I2c", null, ["i2c"], true, "I2C buses"),
+        new("ChipSharp.Hardware.Spi", null, ["spi"], true, "SPI buses"),
+        new("ChipSharp.Hardware.Pwm", null, ["pwm"], true, "PWM outputs"),
+        new(Adc, null, ["adc"], true, "analog inputs"),
+        new(Adc, ["Temperature"], ["adc", "adcTemperature"], true, "temperature sensor"),
+        new("ChipSharp.Hardware.Dac", null, ["dac"], true, "DAC outputs"),
+        new("ChipSharp.Hardware.PulseCounter", null, ["pulseCounter"], true, "pulse counters"),
+        new("ChipSharp.Hardware.Bitstream", null, ["bitstream"], true, "bit streams (Ws2812Pin's among them)"),
+        new("ChipSharp.Hardware.Storage", null, ["storage"], true, "storage (ESP-IDF has the flash)"),
+        new("ChipSharp.Hardware.ExternalFlash", null, ["externalFlash"], true, "external flash"),
+        new("ChipSharp.Hardware.ConsolePort", null, ["console"], false, "console port as bytes"),
+    ];
+
+    /// <summary>
+    /// The capabilities the kinds stand for (each kind's): a guard of the hardware contract that an <c>"espIdf"</c> block
+    /// turns off must be one of them, or a program would pass the check and fail ESP-IDF's link (EspIdfCheckTests).
+    /// </summary>
+    internal static IReadOnlySet<string> Capabilities { get; } =
+        new HashSet<string>(Kinds.SelectMany(kind => kind.Capabilities), StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// True when a program that reaches <paramref name="feature"/> on <paramref name="target"/> is built with ESP-IDF and
+    /// so has it: the target's chip file has an <c>"espIdf"</c> block, and the copy it makes for the feature has every
+    /// guard of the feature's functions in the hardware contract ("wifi" for Wifi's four).
+    /// </summary>
+    /// <exception cref="ChipSharpException">The block lacks what the copy needs (its runtime, its heap).</exception>
+    public static bool Lets(TargetDescription target, EspIdfFeature feature)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(feature);
+        if (!EspIdfBuild.Available(target) || EspIdfBuild.IsOn(target))
+        {
+            return false;
+        }
+
+        var variant = EspIdfBuild.On(target, [feature]);
+        return HardwareContract.Functions
+            .Where(function => function.ExternalName?.StartsWith(feature.FunctionPrefix, StringComparison.Ordinal) == true)
+            .All(function => HardwareContract.Has(variant, function.Guard));
+    }
+
+    /// <summary>
+    /// Adds a problem for each place in the program's own <paramref name="methods"/> that uses what the ESP-IDF build of
+    /// <paramref name="target"/> lacks, in a program that is built with ESP-IDF. True when there is one.
+    /// </summary>
+    public static bool Apply(TargetDescription? target, IReadOnlyList<IlMethod> methods, List<Problem> problems)
+    {
+        if (target is null || !EspIdfBuild.Available(target) || EspIdfBuild.IsOn(target))
+        {
+            return false;
+        }
+
+        var own = methods.Where(method => !LibrarySubstitutes.Defines(method)).ToList();
+        var features = Reached(own);
+        if (features.Count == 0)
+        {
+            return false;
+        }
+
+        var variant = EspIdfBuild.On(target, features);
+        var uses = string.Join(" and ", features.Select(feature => feature.HardwareClass[(feature.HardwareClass.LastIndexOf('.') + 1)..]));
+        var adc2 = features.Contains(EspIdfBuild.Wifi) && HardwareContract.Has(variant, "adc") ? Adc2Pins(target) : [];
+        var kinds = new Dictionary<Kind, Unsupported>();
+        var found = false;
+        foreach (var method in own)
+        {
+            var instructions = method.Body?.Instructions ?? [];
+            HashSet<int>? branches = null;
+            for (var i = 0; i < instructions.Count; i++)
+            {
+                if (instructions[i] is not
+                    {
+                        OpCode: IlOpCode.Call,
+                        Operand: IlMethodOperand { Method: { DeclaringType: IlNamedType { FullName: var type } } callee },
+                    })
+                {
+                    continue;
+                }
+
+                if (Lacks(target, variant, type, callee.Name) is { } kind)
+                {
+                    if (!kinds.TryGetValue(kind, out var unsupported))
+                    {
+                        unsupported = Unsupported.NotInEspIdfBuild(kind.Name, uses, target.Name, kind.Missing);
+                        kinds[kind] = unsupported;
+                    }
+
+                    problems.Add(Problem.At(method, instructions[i], unsupported));
+                    found = true;
+                    continue;
+                }
+
+                if (adc2.Count > 0 && type == Adc && callee is { Name: "Input" or "Read", ParameterTypes.Count: 1 })
+                {
+                    branches ??= SerialAnalogRules.BranchTargets(instructions);
+                    if (SerialAnalogRules.ConstantArgument(method, instructions, i, 0, branches) is { } pin && adc2.Contains(pin))
+                    {
+                        problems.Add(Problem.At(method, instructions[i], Unsupported.Adc2WithWifi(target.Name, pin,
+                            [.. AdcPins(target).Where(adc => !adc2.Contains(adc))])));
+                        found = true;
+                    }
+                }
+            }
+        }
+
+        return found;
+    }
+
+    /// <summary>The features whose ChipSharp.Hardware class <paramref name="methods"/> call, in <see cref="EspIdfBuild.Features"/>' order.</summary>
+    private static List<EspIdfFeature> Reached(IReadOnlyList<IlMethod> methods)
+    {
+        var called = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var instruction in methods.SelectMany(method => method.Body?.Instructions ?? []))
+        {
+            if (instruction is
+                {
+                    OpCode: IlOpCode.Call,
+                    Operand: IlMethodOperand { Method.DeclaringType: IlNamedType { FullName: var type } },
+                })
+            {
+                called.Add(type);
+            }
+        }
+
+        return [.. EspIdfBuild.Features.Where(feature => called.Contains(feature.HardwareClass))];
+    }
+
+    /// <summary>
+    /// The kind a call of <paramref name="member"/> of <paramref name="type"/> is, when the ESP-IDF build
+    /// (<paramref name="variant"/>) lacks it and the target as loaded has it (where the target lacks it too, its own rule
+    /// says so); null otherwise. A class's own kind comes before its methods'.
+    /// </summary>
+    private static Kind? Lacks(TargetDescription target, TargetDescription variant, string type, string member) =>
+        Kinds.Where(kind => kind.Class == type && (kind.Members is null || kind.Members.Contains(member)))
+            .OrderBy(kind => kind.Members is null ? 0 : 1)
+            .FirstOrDefault(kind => kind.Capabilities.All(capability => HardwareContract.Has(target, capability))
+                && (!kind.Built || kind.Capabilities.Any(capability => !HardwareContract.Has(variant, capability))));
+
+    /// <summary>
+    /// ADC2's pins, the radio's while Wi-Fi is on: the block's <c>"adc2"</c> (the ESP32-S3's GPIO 11-20); none when it
+    /// gives none.
+    /// </summary>
+    /// <exception cref="ChipSharpException">It is not a list of pin numbers.</exception>
+    private static IReadOnlyList<int> Adc2Pins(TargetDescription target) =>
+        target.Settings[EspIdfBuild.Key]?["adc2"] switch
+        {
+            null => [],
+            JsonArray list when list.All(item => item is JsonValue value && value.TryGetValue(out int _)) =>
+                [.. list.Select(item => item!.GetValue<int>())],
+            _ => throw new ChipSharpException($"Target '{target.Name}': '{EspIdfBuild.Key}.adc2' must be a list of pin " +
+                "numbers, ADC2's, e.g. [11, 12, 13]."),
+        };
+
+    /// <summary>The pins the target's <c>"pinFunctions.adc"</c> gives, in order; none when it gives none.</summary>
+    private static IReadOnlyList<int> AdcPins(TargetDescription target) =>
+        target.Settings["pinFunctions"]?["adc"] is JsonArray list && list.All(item => item is JsonValue value && value.TryGetValue(out int _))
+            ? [.. list.Select(item => item!.GetValue<int>())]
+            : [];
+
+    /// <summary>
+    /// What an ESP-IDF build may lack: the calls of <paramref name="Class"/> (of its <paramref name="Members"/> only,
+    /// when given) need <paramref name="Capabilities"/>; <paramref name="Built"/> is false when no ESP-IDF build has it
+    /// yet whatever they say; <paramref name="Missing"/> says what it is in the problem's words.
+    /// </summary>
+    private sealed record Kind(string Class, string[]? Members, string[] Capabilities, bool Built, string Missing)
+    {
+        /// <summary>What the problem names: the class, or its methods.</summary>
+        public string Name => Members is null ? Class : $"{Class}.{string.Join(" and ", Members)}";
+    }
+}

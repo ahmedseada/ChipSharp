@@ -67,7 +67,8 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [Pulse counters](hardware/pulse-counter.md): a pin's edges counted in hardware, a frequency measured, a pin held high for an exact number of periods
 - [I2C](hardware/i2c.md)
 - [SPI](hardware/spi.md)
-- [Wi-Fi](hardware/wifi.md)
+- [Wi-Fi](hardware/wifi.md): `Wifi` on the PC and the ESP32-S3 boards; any chip through an ESP-AT modem; `IWifi` for code written once for any Wi-Fi part
+- [A program that uses Wi-Fi: the ESP-IDF build](targets/esp-idf.md): on the ESP32-S3 boards a program that calls Wifi is built as an ESP-IDF v6.1.1 app; what it needs (chipsharp setup --with-wifi), its images, the flash of three files, sizes
 - [Bluetooth LE](hardware/ble.md): Ble and BleSerial (Nordic UART Service), the API and its check; no target runs it yet
 - [Hardware in the simulators](hardware/simulator.md): buses, serial ports, analog inputs and PWM in the simulator, DAC outputs
 
@@ -83,7 +84,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [External memory](components/external-memory.md): which memory chip for what, SPI SRAM (23K256, 23LC1024), SPI PSRAM (APS6404L), FRAM (MB85RS, MB85RC), SPI EEPROM (25LC), files on FRAM and EEPROM
 - [OLED, LED and TFT displays](components/displays.md): the 5x7 font, SSD1306 and SH1106, MAX7219, bare 8x8 LED matrices (1088AS, 1088BS), TM1637, ST7735, ST7789 and ILI9341, WS2812B and SK6812 RGB LEDs, over SPI or on a pin timed by PIO, the RMT or an AVR's counted loop
 - [Pin, PWM and serial parts](components/pin-pwm-serial-parts.md): button, rotary encoder, relay, buzzer, servo, DC motor (L298N, TB6612FNG, DRV8833, "L298N mini"), stepper motor, step/direction driver, GPS receiver
-- [Radio parts](components/radio-parts.md): RFID reader (RC522), 2.4 GHz radio (nRF24L01+), Wi-Fi modem (ESP-AT), Bluetooth interfaces for any part (IBlePeripheral, BleRadio, BleSerialPort)
+- [Radio parts](components/radio-parts.md): RFID reader (RC522), 2.4 GHz radio (nRF24L01+), Wi-Fi modem (ESP-AT), one Wi-Fi interface for any part (IWifi, WifiRadio), Bluetooth interfaces for any part (IBlePeripheral, BleRadio, BleSerialPort)
 - [Bluetooth modules](components/bluetooth-modules.md): HM-10 and its clones (CC41-A, BT05, MLT-BT05, AT-09, JDY-08), HC-05, HC-06, as serial links to a phone
 - [Multiplexers](components/multiplexers.md): select-pin analog muxes (74HC4051, CD74HC4067, CD4051B, CD4067B, 4052, 4053) and I2C muxes (TCA9548A, PCA9548A, PCA9546A, PCA9545A, PCA9544A, PCA9542A, PCA9547)
 - [Timing-protocol parts](components/timing-protocol-parts.md): HC-SR04, DHT22 and DHT11, 1-Wire and DS18B20, HX711, infrared remote (NEC), keypad

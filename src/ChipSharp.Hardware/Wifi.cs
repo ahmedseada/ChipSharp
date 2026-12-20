@@ -12,10 +12,18 @@ namespace ChipSharp.Hardware;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A target has it when its file says <c>"wifi": true</c>: today the PC (<c>-t host</c>) only. Every chip's file says
-/// <c>"wifi": false</c>, and <c>chipsharp check</c> refuses Wifi there; the ESP32, the ESP32-S3, the ESP32-C5 and the
-/// Pico W have a radio, which ChipSharp does not drive yet, and check says so. Nothing joins a real Wi-Fi network from a
-/// chip yet.
+/// Where it runs: the PC (<c>-t host</c>, whose file says <c>"wifi": true</c>), and the ESP32-S3 boards, whose chip
+/// file's <c>"espIdf"</c> block builds a program that uses Wifi as an ESP-IDF app (ESP-IDF's Wi-Fi driver, lwIP's DHCP
+/// client: src/ChipSharp.Runtime.EspIdf/espidf_wifi.c); every other program on those boards is built as before. Such a
+/// program has the pins, delays, the clock, the timer and pin events, the console both ways and the heap, but not yet
+/// Uart, I2c, Spi, Pwm, Adc, Dac, PulseCounter, Bitstream, Storage, ExternalFlash or ConsolePort, which
+/// <c>chipsharp check</c> refuses in it. The ESP32, the ESP32-C3, C5 and C6 and the Pico W have a radio that ChipSharp
+/// does not drive yet, and check says so there; every other chip has none (docs/hardware/wifi.md).
+/// </para>
+/// <para>
+/// On an ESP32-S3, <see cref="Connect"/> joins as a station (WPA2 or WPA3 with a password, an open network with
+/// <c>""</c>; 2.4 GHz), tries again while it waits when a join fails, and stops trying when its time runs out; the
+/// first Connect starts the radio, inside its time. The name and password stay in RAM.
 /// </para>
 /// <para>
 /// On the PC, Wifi is the PC's own network connection: <see cref="Connect"/> joins nothing, and ignores the network's
@@ -26,7 +34,9 @@ namespace ChipSharp.Hardware;
 /// <para>
 /// A Wi-Fi modem on a serial port (an ESP-AT module: <c>ChipSharp.Components.EspAt</c>) has the same
 /// members, its <see cref="Address"/> an <see cref="IpAddress"/> too, so that a program moves between the chip's own
-/// radio and a modem by a using alias (<c>using Wifi = ...;</c>), the rest of it as it is.
+/// radio and a modem by a using alias (<c>using Wifi = ...;</c>), the rest of it as it is. For code written once for
+/// any Wi-Fi part, <c>ChipSharp.Components.IWifi</c> has these four members as instance members: the chip's own radio
+/// is <c>WifiRadio</c>, a modem <c>EspAtCore</c>.
 /// </para>
 /// <para>
 /// These methods run in a program built with ChipSharp. On .NET itself they throw

@@ -194,6 +194,12 @@ start the ROM's download mode by hand. Each board file names its own in its `"es
 What a file leaves out is the chip's devkit's: the ESP32-DevKitC's, the ESP32-S3-DevKitC-1's, the ESP32-C5-DevKitC-1's,
 the C3 and C6 SuperMinis', the D1 Mini's. Every shipped ESP board but the two DevKitC-1s names its own.
 
+## A program that uses Wi-Fi: the ESP-IDF build
+
+On `esp32s3-devkitc` and `esp32s3-n16r8` a program that calls `Wifi` is built as an ESP-IDF v6.1.1 app by itself (Wi-Fi
+wave 1); every other program is built as before. What it needs, its images and the flash of three files:
+[ESP-IDF build](esp-idf.md).
+
 ## Status by chip
 
 One row per chip: its boards (the targets), the backend and engine, the heap, what runs and how far it has been tried.

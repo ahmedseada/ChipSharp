@@ -4,10 +4,12 @@ using ChipSharp.Targets;
 namespace ChipSharp.Tests.Analysis;
 
 /// <summary>
-/// ChipSharp.Hardware's <c>Wifi</c> in the whole-program pass: only a target whose file says <c>"wifi": true</c> (the
-/// PC's) lets a program call it; <c>chipsharp check</c> refuses it on every chip, and for a chip with a radio (the
-/// ESP32's, the ESP32-S3's, the ESP32-C5's, the Pico W's) says that its radio is not supported yet. <c>IpAddress</c>
-/// alone is a value like any other, on any target, with no heap (a modem's address, later).
+/// ChipSharp.Hardware's <c>Wifi</c> in the whole-program pass: a target whose file says <c>"wifi": true</c> (the PC's)
+/// lets a program call it, and so does an ESP32-S3 board, whose chip file's <c>"espIdf"</c> block builds such a program
+/// with ESP-IDF (tests/ChipSharp.Tests/EspIdf/EspIdfCheckTests.cs); <c>chipsharp check</c> refuses it on every other
+/// chip, and for a chip with a radio (the ESP32's, the ESP32-C5's, the Pico W's) says that ChipSharp does not drive it
+/// yet, what is planned, and the ESP-AT modem meanwhile. Connect and Disconnect wait, so an interrupt handler calls
+/// neither. <c>IpAddress</c> alone is a value like any other, on any target, with no heap (a modem's address).
 /// </summary>
 public sealed class WifiCheckTests
 {
@@ -51,16 +53,17 @@ public sealed class WifiCheckTests
         var line = Assert.Single(analysis.Groups, group => group.Line.Contains("Wifi", StringComparison.Ordinal)).Line;
         Assert.StartsWith($"ChipSharp.Hardware.Wifi needs Wi-Fi, and the target '{target}' has none: 4 places in Program.Main",
             line);
-        Assert.EndsWith("Build the program for a target that has it: its target file says \"wifi\": true among its " +
-            "capabilities, as the PC's does (-t host).", line);
+        Assert.EndsWith("Build the program for a target that has it: the PC (-t host), whose Wifi is the PC's own " +
+            "connection, or an ESP32-S3 board (-t esp32s3-devkitc), where a program that uses Wifi is built with ESP-IDF. " +
+            "On this board, an ESP-AT modem on a serial port has Wifi's four members: ChipSharp.Components.EspAt (or " +
+            "EspAtCore, an IWifi).", line);
     }
 
     [Theory]
     [InlineData("esp32-devkitc", "the chip's own 2.4 GHz radio, 802.11 b/g/n")]
-    [InlineData("esp32s3-devkitc", "the chip's own 2.4 GHz radio, 802.11 b/g/n")]
     [InlineData("esp32c5-devkitc", "the chip's own Wi-Fi 6 radio, 2.4 and 5 GHz")]
     [InlineData("pico-w", "the board's CYW43439, 802.11n at 2.4 GHz")]
-    public void A_chip_with_a_radio_refuses_Wifi_saying_its_radio_is_not_supported_yet(string target, string radio)
+    public void A_chip_with_a_radio_refuses_Wifi_saying_ChipSharp_does_not_drive_it_yet(string target, string radio)
     {
         var description = Targets.Load(target);
         Assert.False(description.HasCapability("wifi"));
@@ -69,11 +72,57 @@ public sealed class WifiCheckTests
 
         Assert.False(analysis.IsSupported);
         var line = Assert.Single(analysis.Groups, group => group.Line.Contains("Wifi", StringComparison.Ordinal)).Line;
-        Assert.StartsWith($"ChipSharp.Hardware.Wifi needs Wi-Fi, and the target '{target}' has a radio ({radio}), but its " +
-            "radio is not supported yet: 4 places in Program.Main", line);
-        Assert.EndsWith("ChipSharp joins no Wi-Fi network from a chip yet: for now Wifi runs on the PC (-t host), as the " +
-            "PC's own network connection.", line);
+        Assert.StartsWith($"ChipSharp.Hardware.Wifi needs Wi-Fi, and the target '{target}' has a radio ({radio}), which " +
+            "ChipSharp does not drive yet: 4 places in Program.Main", line);
+        Assert.EndsWith("Planned, through ESP-IDF as on the ESP32-S3: the ESP32's radio next, then the ESP32-C3's, C6's " +
+            "and C5's; the Pico W's CYW43439 after them. The ESP32-S3 has Wifi now: build for an S3 board " +
+            "(-t esp32s3-devkitc), where a program that uses Wifi is built with ESP-IDF. On this board, an ESP-AT modem on " +
+            "a serial port has Wifi's four members: ChipSharp.Components.EspAt (or EspAtCore, an IWifi).", line);
         Assert.Contains($"the target '{target}'", analysis.Details);
+    }
+
+    [Fact]
+    public void An_interrupt_handler_cannot_wait_for_the_network_but_may_read_its_state()
+    {
+        // Connect and Disconnect wait (HardwareContract's "Wi-Fi": not reentrant), IsConnected and Address do not
+        const string source = """
+            using ChipSharp.Hardware;
+
+            class Program
+            {
+                static volatile bool on;
+                static volatile uint address;
+
+                static void Main()
+                {
+                    Timing.EveryMilliseconds(100);
+                    on = Wifi.Connect("MyNetwork", "password");
+                }
+
+                [Interrupt(Event.Timer)]
+                static void Tick()
+                {
+                    on = Wifi.Connect("MyNetwork", "password", 1_000);
+                    Wifi.Disconnect();
+
+                    // these do not wait
+                    on = Wifi.IsConnected;
+                    address = Wifi.Address.Value;
+                }
+            }
+            """;
+
+        var analysis = WholeProgramPass.Check(InterruptCheckTests.Load(source));
+
+        Assert.False(analysis.IsSupported);
+        var line = Assert.Single(analysis.Groups).Line;
+        Assert.StartsWith("an interrupt handler cannot wait for the Wi-Fi network (Wifi.Connect, Wifi.Disconnect): 2 places " +
+            "in Program.Tick", line);
+        Assert.EndsWith("Wifi.IsConnected and Wifi.Address do not wait, and a handler may read them.", line);
+        Assert.Equal(2, analysis.Problems.Count);
+        var reading = source.Replace("on = Wifi.Connect(\"MyNetwork\", \"password\", 1_000);", "", StringComparison.Ordinal)
+            .Replace("Wifi.Disconnect();", "", StringComparison.Ordinal);
+        Assert.True(WholeProgramPass.Check(InterruptCheckTests.Load(reading)).IsSupported);
     }
 
     [Theory]

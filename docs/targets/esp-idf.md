@@ -20,9 +20,9 @@ A program without Wifi on the same board says `esp32s3-devkitc: the freestanding
 feature (the CPU at 40 MHz)` and is built byte for byte as before.
 
 > [!NOTE]
-> Wave 1 (December 2026). The build, its images, the flash of three files and `chipsharp setup --with-wifi` are in;
-> the runtime under ESP-IDF and the Wi-Fi glue are being completed, and `chipsharp check` lets Wifi through on the S3
-> boards once that lands. The first join on a real board is the owner's step (wave 3). The classic ESP32 and the RISC-V
+> Wave 1 (December 2026). The build, its images, the flash of three files, `chipsharp setup --with-wifi`, the Wi-Fi
+> glue and `chipsharp check` for Wifi on the S3 boards are in; the runtime under ESP-IDF (the console, the clock, the
+> events, failures) is being completed. The first join on a real board is the owner's step (wave 3). The classic ESP32 and the RISC-V
 > chips (C3, C5, C6) come in wave 2.
 
 ## What it needs

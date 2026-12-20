@@ -6,11 +6,14 @@ namespace ChipSharp.Frontend.Analysis;
 
 /// <summary>
 /// ChipSharp.Hardware's Wifi on a target: a program that calls it needs a target whose file says <c>"wifi": true</c>
-/// among its capabilities (today the PC's). On any other a call is a problem, which says why: the target has no radio,
-/// or it has one (its file's <c>"wifi": { "radio": "..." }</c>: the ESP32's, the ESP32-S3's, the ESP32-C5's, the Pico
-/// W's) that ChipSharp does not drive yet. ChipSharp.Hardware's IpAddress alone is no problem anywhere
-/// (a modem's address, say). The whole-program pass applies it when it checks a program for a target; checked without
-/// one, a program may use Wifi.
+/// among its capabilities (the PC's), or one whose chip file has an <c>"espIdf"</c> block that turns it on (every
+/// ESP32-S3 board: such a program is built with ESP-IDF, <see cref="EspIdfRules.Lets"/>; what that build lacks is
+/// <see cref="EspIdfRules"/>' to say). On any other a call is a problem, which says why: the target has no radio, or it
+/// has one (its file's <c>"wifi": { "radio": "..." }</c>: the ESP32's, the ESP32-C3's, C5's and C6's, the Pico W's)
+/// that ChipSharp does not drive yet; either way it names where Wifi runs now and the ESP-AT modem
+/// (ChipSharp.Components.EspAt), which any board with a serial port has meanwhile. ChipSharp.Hardware's IpAddress alone
+/// is no problem anywhere (a modem's address, say). The whole-program pass applies it when it checks a program for a
+/// target; checked without one, a program may use Wifi.
 /// </summary>
 internal static class WifiRules
 {
@@ -18,11 +21,11 @@ internal static class WifiRules
 
     /// <summary>
     /// Adds a problem for each place in the program's own <paramref name="methods"/> that calls Wifi, on a target
-    /// without the capability "wifi". True when there is one.
+    /// without the capability "wifi" whose ESP-IDF build does not have it either. True when there is one.
     /// </summary>
     public static bool Apply(TargetDescription? target, IReadOnlyList<IlMethod> methods, List<Problem> problems)
     {
-        if (target is null || target.HasCapability("wifi"))
+        if (target is null || target.HasCapability("wifi") || EspIdfRules.Lets(target, EspIdfBuild.Wifi))
         {
             return false;
         }

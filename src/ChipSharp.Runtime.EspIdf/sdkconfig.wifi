@@ -1,4 +1,9 @@
 # The sdkconfig lines of a program that uses Wi-Fi in an ESP-IDF build, after the toolchain's own and the runtime's
-# (src/ChipSharp.Runtime.EspIdf/EspIdfXtensaRuntime.cs returns them for the feature Wifi, whatever the network). Version 0
-# (Wi-Fi wave 1's interface commit): none, ESP-IDF v6.1.1's defaults, as the prototype's Wi-Fi build ran (797,680 bytes:
-# the Wi-Fi study, section 2.7). Wave 1's Wi-Fi piece fills it.
+# (src/ChipSharp.Runtime.EspIdf/EspIdfXtensaRuntime.cs returns them for the feature Wifi, whatever the network); the
+# rest is ESP-IDF v6.1.1's defaults, as the Wi-Fi study's Wi-Fi build ran (797,680 bytes: its section 2.7). Names
+# checked in ESP-IDF v6.1.1's components/esp_wifi/Kconfig.
+# The network's name and password stay in RAM, never in the flash (espidf_wifi.c also sets WIFI_STORAGE_RAM). The PHY's
+# calibration data stays in NVS (CONFIG_ESP_PHY_CALIBRATION_AND_DATA_STORAGE, default y): a partial calibration at boot
+CONFIG_ESP_WIFI_NVS_ENABLED=n
+# WPA3-Personal on (the default): a threshold of WPA2-PSK then joins a WPA3-SAE network too (the study, section 2.5)
+CONFIG_ESP_WIFI_ENABLE_WPA3_SAE=y
