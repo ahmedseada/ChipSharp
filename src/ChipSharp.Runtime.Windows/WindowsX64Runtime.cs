@@ -15,7 +15,9 @@ namespace ChipSharp.Runtime.Windows;
 /// <see cref="StackProbeFileName"/>). For a target with a heap, objects and their garbage collector, shared with the
 /// other runtimes (<see cref="HeapFileName"/>), with what they need from Windows (<see cref="HeapWindowsFileName"/>) and
 /// the heap's size (<see cref="HeapSizeFileName"/>, written from the target's "heap" capability). For a target with
-/// the capability "wifi", Wi-Fi as the PC's own network connection (<see cref="WifiFileName"/>).
+/// the capability "wifi", Wi-Fi as the PC's own network connection (<see cref="WifiFileName"/>). For a target with the
+/// capability "ble", Bluetooth LE: the core every radio shares (<see cref="BleFileName"/>) over the PC's stand-in with
+/// a scripted phone (<see cref="BleWindowsFileName"/>). A program that does not call them links none of either file.
 /// </summary>
 public sealed class WindowsX64Runtime : IArchRuntime
 {
@@ -84,6 +86,19 @@ public sealed class WindowsX64Runtime : IArchRuntime
     /// </summary>
     public const string WifiFileName = "chipsharp_wifi.c";
 
+    /// <summary>
+    /// Bluetooth LE's core (ChipSharp.Hardware.Ble and BleSerial; src/ChipSharp.Runtime.Shared), shared with the chips'
+    /// runtimes to come, for a target with the capability "ble": the GATT table, the values and the phone's writes,
+    /// BleSerial's buffer, the advertising data and the runtime's messages, over the radio of <see cref="BleWindowsFileName"/>.
+    /// </summary>
+    public const string BleFileName = "chipsharp_ble.c";
+
+    /// <summary>
+    /// The radio under <see cref="BleFileName"/> on a PC, which has none: the stand-in, with a phone that a script plays
+    /// (the environment variable CHIPSHARP_BLE_SCRIPT) and a trace of what the radio and the phone did (CHIPSHARP_BLE_TRACE).
+    /// </summary>
+    public const string BleWindowsFileName = "chipsharp_ble_windows.c";
+
     private static readonly Lazy<string> SourceText = new(() => Read(SourceFileName));
     private static readonly Lazy<string> ConsoleSource = new(() => Read(ConsoleFileName));
     private static readonly Lazy<string> FloatTextSource = new(() => Read(FloatTextFileName));
@@ -129,6 +144,9 @@ public sealed class WindowsX64Runtime : IArchRuntime
                 ]
                 : Array.Empty<GeneratedFile>(),
             .. target.HasCapability("wifi") ? [new GeneratedFile(WifiFileName, Read(WifiFileName))] : Array.Empty<GeneratedFile>(),
+            .. target.HasCapability("ble")
+                ? [new GeneratedFile(BleFileName, Read(BleFileName)), new GeneratedFile(BleWindowsFileName, Read(BleWindowsFileName))]
+                : Array.Empty<GeneratedFile>(),
         ]);
     }
 

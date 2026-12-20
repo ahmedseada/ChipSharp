@@ -11,9 +11,10 @@
   "capabilities": {
     "heap": "256M",       // the memory of the program's heap (M3), taken from Windows at the start (its pages only when used)
     "console": true,      // Console.Write and Console.WriteLine go to standard output
-    // not yet: ChipSharp.Hardware.Ble and BleSerial on the PC, a stand-in with a scripted phone, are the next step;
-    // until then chipsharp check refuses them here too (docs/hardware/ble.md)
-    "ble": false,
+    // ChipSharp.Hardware.Ble and BleSerial: a stand-in, the PC having no radio of its own, with a phone that a script
+    // plays (CHIPSHARP_BLE_SCRIPT) and a trace of what the radio and the phone did (CHIPSHARP_BLE_TRACE), over the core
+    // the chips' radios will share (docs/hardware/ble.md)
+    "ble": true,
     "clock": true,        // DateTime.Now from Windows' clock and time zone; Stopwatch from the performance counter
     "wifi": true          // ChipSharp.Hardware.Wifi: the PC's own network connection and its IPv4 address (iphlpapi)
   },
@@ -32,13 +33,14 @@
       // (VirtualAlloc: the heap's memory, taken once at the start by a program that makes objects;
       // SetThreadStackGuarantee and AddVectoredExceptionHandler: a stack overflow ends the program as .NET ends it;
       // the clock, DateTime.Now and Stopwatch; Sleep and VirtualFree: Wifi.Connect's wait and its list of adapters;
-      // GetFileType, PeekNamedPipe and ReadFile: ConsolePort's standard input, read without waiting.
+      // GetFileType, PeekNamedPipe and ReadFile: ConsolePort's standard input, read without waiting;
+      // GetEnvironmentVariableW, CreateFileW and CloseHandle: the Bluetooth LE stand-in's script and trace.
       // A program imports only the functions it calls, and a DLL only when it calls one: iphlpapi's GetAdaptersAddresses
       // is Wifi's, the PC's network adapters and their addresses)
       "kernel32.dll": ["GetStdHandle", "WriteFile", "ExitProcess", "VirtualAlloc", "AddVectoredExceptionHandler",
         "SetThreadStackGuarantee", "GetSystemTimePreciseAsFileTime", "GetTimeZoneInformation", "QueryPerformanceCounter",
         "QueryPerformanceFrequency", "GetTickCount64", "Sleep", "VirtualFree", "GetFileType", "PeekNamedPipe",
-        "ReadFile"],
+        "ReadFile", "GetEnvironmentVariableW", "CreateFileW", "CloseHandle"],
       "iphlpapi.dll": ["GetAdaptersAddresses"]
     }
   }

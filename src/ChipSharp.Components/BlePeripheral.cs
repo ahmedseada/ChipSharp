@@ -70,9 +70,9 @@ public interface IBlePeripheral
 /// <c>new BleRadio()</c> wherever code takes a <c>TRadio : struct, IBlePeripheral</c>.
 /// </summary>
 /// <remarks>
-/// A readonly struct with no fields. Where <see cref="Ble"/> runs, it runs: no target has it yet, and
-/// <c>chipsharp check</c> refuses it on each, as it refuses <see cref="Ble"/> (docs/hardware/ble.md). On .NET itself
-/// its members reach ChipSharp.Hardware, which throws <see cref="PlatformNotSupportedException"/> there.
+/// A readonly struct with no fields. Where <see cref="Ble"/> runs, it runs: on the PC's stand-in (<c>-t host</c>) so
+/// far, and <c>chipsharp check</c> refuses it on each chip, as it refuses <see cref="Ble"/> (docs/hardware/ble.md). On
+/// .NET itself its members reach ChipSharp.Hardware, which throws <see cref="PlatformNotSupportedException"/> there.
 /// </remarks>
 public readonly struct BleRadio : IBlePeripheral
 {

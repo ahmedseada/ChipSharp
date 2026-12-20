@@ -13,8 +13,7 @@ namespace ChipSharp.Tests.Analysis;
 /// are the native code's only, as it refuses ConsolePort, for <c>host-vm</c> (which inherits host's capabilities, "ble"
 /// among them) and for <c>-t host --engine interpreter</c> alike; the same program built to native code passes.
 /// <para>
-/// Written before step 2, so skipped (<see cref="BleHostTests.NotYet"/>); today the PC refuses Ble as having no radio
-/// (BleCheckTests). Un-skipping: remove the Skip.
+/// Written before step 2 (and skipped until it was done); before it the PC refused Ble as having no radio.
 /// </para>
 /// </summary>
 public sealed class BleHostCheckTests
@@ -55,7 +54,7 @@ public sealed class BleHostCheckTests
         }
         """;
 
-    [Theory(Skip = BleHostTests.NotYet)]
+    [Theory]
     [InlineData("host")]
     [InlineData("host-c")]
     public void The_PC_has_Bluetooth_LE_and_lets_a_program_use_every_member_of_Ble_and_BleSerial(string target)
@@ -76,7 +75,7 @@ public sealed class BleHostCheckTests
             HardwareContract.For(description).Where(f => f.Guard == "ble").Select(f => f.Name));
     }
 
-    [Theory(Skip = BleHostTests.NotYet)]
+    [Theory]
     [InlineData("host-vm", null)]
     [InlineData("host", "interpreter")]
     public void A_build_for_the_interpreter_refuses_Ble_and_BleSerial_as_the_native_codes_only(string target, string? engine)
@@ -97,7 +96,7 @@ public sealed class BleHostCheckTests
         Assert.True(WholeProgramPass.Check(InterruptCheckTests.Load(Uses), Targets.Load(target), "native").IsSupported);
     }
 
-    [Fact(Skip = BleHostTests.NotYet)]
+    [Fact]
     public void On_the_PC_a_constant_name_UUID_or_maxLength_is_still_a_problem_and_the_only_one()
     {
         var analysis = WholeProgramPass.Check(InterruptCheckTests.Load("""

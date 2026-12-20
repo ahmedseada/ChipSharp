@@ -343,8 +343,9 @@ public static class HardwareContract
             ("offset", I32), ("length", I32)) with { Interpreter = false },
 
         // ChipSharp.Hardware.Ble (ChipSharp.Library's ChipRuntime.Ble...): the chip's Bluetooth LE radio, a beacon or a
-        // GATT peripheral; Advertise, Start and Stop wait for the radio, Write while its queue is full; no target has them
-        // yet ("ble": false in every target file); the native code's only (see Interpreter)
+        // GATT peripheral; Advertise, Start and Stop wait for the radio, Write while its queue is full; the PC has them (its
+        // stand-in, "ble": true in host.json), no chip yet ("ble": false in every chip's file); the native code's only
+        // (see Interpreter)
         Wait("Bluetooth LE", "ble", "BleAdvertise", $"{ChipRuntime}.BleAdvertise", Void, ("name", HardwareType.Bytes),
             ("name_count", I32), ("data", HardwareType.Bytes), ("data_count", I32)) with { Interpreter = false },
         Call("Bluetooth LE", "ble", "BleCharacteristic", $"{ChipRuntime}.BleCharacteristic", I32,

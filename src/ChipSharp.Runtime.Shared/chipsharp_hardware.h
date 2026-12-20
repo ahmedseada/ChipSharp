@@ -557,8 +557,9 @@ chipsharp_i32 ChipSharp_Runtime_ExternalFlashErase(chipsharp_i32 offset, chipsha
 // significant byte first). ChipSharp.Library checks the names, the UUIDs, access (BleAccess: 1 read, 2 write, 4 notify)
 // and max_length (1 to 20); these check what only the runtime knows: a characteristic's number, a value's length
 // against its max_length, the table's room, Characteristic after Start, Advertise beside Start, and stop the program
-// with a message. No target has them yet ("ble": false in every target file). Advertise, Start and Stop wait for the
-// radio, Write while its queue is full, so a handler never calls them.
+// with a message. The PC has them (its stand-in, "ble": true in host.json: chipsharp_ble.c, the core every radio
+// shares, over chipsharp_ble_windows.c); no chip yet ("ble": false in every chip's file). Advertise, Start and Stop
+// wait for the radio, Write while its queue is full, so a handler never calls them.
 
 // Ble.Advertise: advertises the name and data_count bytes of manufacturer data (0 for none; else the company's 16-bit
 // identifier first, and name_count + data_count at most 24) every 100 ms, not connectable: a beacon. Again sends the new
@@ -570,7 +571,8 @@ void ChipSharp_Runtime_BleAdvertise(const chipsharp_u8 *name, chipsharp_i32 name
 chipsharp_i32 ChipSharp_Runtime_BleCharacteristic(const chipsharp_u8 *service, chipsharp_i32 service_count, const chipsharp_u8 *uuid, chipsharp_i32 uuid_count, chipsharp_i32 access, chipsharp_i32 max_length) CHIPSHARP_REENTRANT;
 
 // Ble.Start: builds the table and advertises the name, connectable, every 100 ms; one phone at a time, advertising again
-// after each disconnect. Again changes nothing. The first call brings the radio up.
+// after each disconnect. Again changes nothing; after Stop it starts again, with the same table. The first call brings
+// the radio up.
 void ChipSharp_Runtime_BleStart(const chipsharp_u8 *name, chipsharp_i32 name_count);
 
 // Ble.Stop: stops advertising, drops the phone, turns the radio off; nothing when it is off.
@@ -584,8 +586,9 @@ chipsharp_i32 ChipSharp_Runtime_BleConnected(void) CHIPSHARP_REENTRANT;
 void ChipSharp_Runtime_BleWrite(chipsharp_i32 characteristic, const chipsharp_u8 *data, chipsharp_i32 count);
 
 // Ble.Read: the oldest write the phone made to the characteristic, not read yet, into data on, at most count bytes (the
-// rest of it lost), and gone from its queue; its length, 0 when none waits. A few wait for each characteristic, the
-// oldest dropped for a new one when its queue is full; a write of no bytes is not queued.
+// rest of it lost), and gone from its queue; how many bytes it copied, 0 when none waits (and for count 0, which takes
+// nothing). A few wait for each characteristic, the oldest dropped for a new one when its queue is full; a write of no
+// bytes is not queued.
 chipsharp_i32 ChipSharp_Runtime_BleRead(chipsharp_i32 characteristic, chipsharp_u8 *data, chipsharp_i32 count) CHIPSHARP_REENTRANT;
 
 // Ble.IsSubscribed: 1 while the connected phone has the characteristic's notifications on; else 0.
