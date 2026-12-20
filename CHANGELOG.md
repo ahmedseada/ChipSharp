@@ -139,6 +139,12 @@
   members as an interface, with `WifiRadio`, the chip's own radio, and `EspAtCore<TPort>`, the ESP-AT modem on any
   serial port: code over a `TWifi : struct, IWifi` runs over either, with no heap and no boxing
   (docs/hardware/wifi.md, docs/components/radio-parts.md).
+- A program that uses `Wifi` on the ESP32-S3 prints what .NET prints (Wi-Fi wave 2, piece F): every program of the
+  conformance corpus (the 38 samples and the language and library corpora, 159 programs) and the console cases, built as
+  ESP-IDF apps and run in Espressif's QEMU, as the freestanding S3 runs them, ESP-IDF's libgcc and newlib in place of
+  compiler-rt and with its 64 KB heap. One needs more than such a build's stack: the program's task has 16 KB
+  (`"espIdf"."stack"`), where a freestanding program that makes no object has all the RAM its variables leave, so a
+  40 KB array on the stack (Arrays/BigArrays) stops with "Stack overflow.".
 - New example `esp32s3-wifi`, the first Wi-Fi example (an ESP-IDF app, run in QEMU): the S3 joins a network and
   prints the address, how long `Connect` took and the status every 10 s; its README is the first real join's checklist.
 

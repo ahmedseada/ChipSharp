@@ -25,8 +25,8 @@ namespace ChipSharp.Tests.EspIdf;
 /// task watchdog leaves alone (CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU1=n), failures with .NET's messages and the stop at
 /// chipsharp_halt_failure (no panic, no reboot), a stack overflow caught by the stack check, the collector keeping what
 /// the stack holds while ESP-IDF's tasks and the timer event run, try/catch (taken, rethrown, nested, uncaught) and its
-/// guard around WINDOWSTART (chipsharp_catch.c's chipsharp_try_resume, under CHIPSHARP_ESP_IDF), and a slice of the
-/// samples.
+/// guard around WINDOWSTART (chipsharp_catch.c's chipsharp_try_resume, under CHIPSHARP_ESP_IDF). The samples and the
+/// other corpora are EspIdfConformanceTests' (wave 2's piece F).
 /// <para>
 /// Built and booted through piece A's pipeline and QEMU helper (<see cref="EspIdfTestBuild"/>: its test boards inherit
 /// esp32s3-devkitc and say "wifi": true, so a program that reads Wifi passes the check whatever the DevKitC's own file
@@ -623,33 +623,7 @@ public sealed class EspIdfRuntimeQemuTests : IDisposable
         Assert.Equal("start\r\ncaught 5000, sum 17500, ticks True\r\n", Printed(run, "start"));
     }
 
-    /// <summary>
-    /// A slice of the samples (the handoff names no slice: these cover integers, 64-bit and floating-point arithmetic
-    /// through ESP-IDF's libgcc instead of compiler-rt, the math library, text, the heap's collections, records and
-    /// spans; the whole corpus on ESP-IDF builds is wave 2's piece F): each prints what .NET printed, byte for byte
-    /// (samples/Name.expected.txt).
-    /// </summary>
-    [EspIdfTheory]
-    [InlineData("Arithmetic")]
-    [InlineData("BitOps")]
-    [InlineData("Collections")]
-    [InlineData("FactorialLong")]
-    [InlineData("FloatMath")]
-    [InlineData("MathFunctions")]
-    [InlineData("PrintedText")]
-    [InlineData("Records")]
-    [InlineData("Spans")]
-    [InlineData("Text")]
-    public async Task A_sample_prints_what_dotnet_prints(string sample)
-    {
-        var expected = Encoding.UTF8.GetString(Samples.ExpectedOutput(sample));
-
-        var run = await RunAsync(ReachingWifi(File.ReadAllText(Path.Combine(Samples.Folder, sample + ".cs"))), sample,
-            new IdfBoot { Milliseconds = 30_000 });
-
-        Assert.True(run.Stop == QemuStop.Finished, run.ToString());
-        Assert.Equal(expected, Printed(run, FirstLine(expected)));
-    }
+    // the samples, and every other program of the corpora, on ESP-IDF builds: EspIdfConformanceTests (wave 2's piece F)
 
     // ---- building and booting --------------------------------------------------------------------------------------
 
