@@ -50,6 +50,8 @@
 // A port defines these eleven functions; the core calls them from the program's own code, never while it holds the
 // lock, and never from an interrupt handler (check refuses the members that wait there). A characteristic is named by
 // its index: the program's number (0, 1, ...), or CHIPSHARP_BLE_RX (-1) and CHIPSHARP_BLE_TX (-2) for BleSerial's.
+// The bytes the core passes (names, UUIDs, advertising data, values) are lent for the call: a port that needs them
+// later copies them (the SoftDevice reads its advertising buffer for as long as it advertises).
 //
 //   chipsharp_ble_port_begin()            the program's first call of a member of Ble or BleSerial: the port gets
 //                                         ready (the PC reads its script here; a chip may start nothing yet)
