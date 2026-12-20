@@ -1,0 +1,20 @@
+# The sdkconfig lines of the espidf-xtensa runtime (espidf_xtensa.c), which every ESP-IDF build of it has, after the
+# toolchain's own and before the features' (src/ChipSharp.Runtime.EspIdf/EspIdfXtensaRuntime.cs). Names and defaults are
+# ESP-IDF v6.1.1's Kconfig files'; the defaults are those of the Wi-Fi prototype's sdkconfig (wifi-prototype/
+# results-2026-11-29/build-wifi/sdkconfig).
+#
+# FreeRTOS's tick at 1 kHz (default 100 Hz: freertos/Kconfig, FREERTOS_HZ): a delay sleeps whole ticks, then polls the
+# rest, so a 10 ms tick would make Timing.DelayMilliseconds(1) poll for most of it
+CONFIG_FREERTOS_HZ=1000
+# the program's task runs on core 1 at priority 5 and a C# loop that never waits starves core 1's idle task: the task
+# watchdog does not watch it (default y: esp_system/Kconfig, ESP_TASK_WDT_CHECK_IDLE_TASK_CPU1), nor the interrupt
+# watchdog core 1's interrupts, which Interrupts.Off holds off for as long as the program says (default y,
+# ESP_INT_WDT_CHECK_CPU1); core 0, where ESP-IDF's Wi-Fi runs, stays watched by both
+CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU1=n
+CONFIG_ESP_INT_WDT_CHECK_CPU1=n
+# a program's [Interrupt] handler may compute with floats, which the S3's FPU does (default n: freertos/Kconfig,
+# FREERTOS_FPU_IN_ISR, "the usage of float type is allowed inside Level 1 ISRs"; the program's events are level 1)
+CONFIG_FREERTOS_FPU_IN_ISR=y
+# the console writes the program's bytes as they are: chipsharp_console.c ends a line with "\r\n" itself, and ESP-IDF's
+# default CRLF would make each "\n" "\r\n" again, "\r\r\n" (esp_libc/Kconfig, LIBC_STDOUT_LINE_ENDING_LF; default CRLF)
+CONFIG_LIBC_STDOUT_LINE_ENDING_LF=y
