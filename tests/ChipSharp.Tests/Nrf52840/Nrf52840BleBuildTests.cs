@@ -122,7 +122,7 @@ public sealed partial class Nrf52840BleBuildTests(ITestOutputHelper output) : ID
     /// the .elf are the same, and so are its symbols. And it is today's program: VTOR set to its table, its RAM from the
     /// MBR's 8 bytes on, no SVC, nothing of the SoftDevice's or of Bluetooth.
     /// </summary>
-    [Fact(Skip = NotYet)]
+    [PicoFact]
     [RunsLong]
     public void A_program_without_Ble_builds_byte_for_byte_as_before_step_3()
     {

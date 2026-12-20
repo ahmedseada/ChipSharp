@@ -134,7 +134,7 @@ public sealed class BleNrf52840CheckTests : IDisposable
         "0x26000. A board's file says which SoftDevice it has, \"ble\": { \"softDevice\": \"S140 6.1.1\" }, as its " +
         "bootloader's INFO_UF2.TXT does (\"SoftDevice: S140 6.1.1\"; docs/hardware/ble.md).";
 
-    [Fact(Skip = NotYet)]
+    [Fact]
     public void The_chip_and_board_files_say_what_ChipSharp_drives_which_SoftDevice_it_needs_and_where_the_RAM_starts()
     {
         // the chip: the radio as before, what ChipSharp drives on it so far, the SoftDevice its port is written for, the
@@ -168,7 +168,7 @@ public sealed class BleNrf52840CheckTests : IDisposable
         }
     }
 
-    [Fact(Skip = NotYet)]
+    [Fact]
     public void On_the_SuperMini_a_beacon_passes_check()
     {
         foreach (var analysis in (AnalysisResult[])[WholeProgramPass.Check(InterruptCheckTests.Load(Beacon), Targets.Load("nrf52840-supermini")),
@@ -179,7 +179,7 @@ public sealed class BleNrf52840CheckTests : IDisposable
         }
     }
 
-    [Fact(Skip = NotYet)]
+    [Fact]
     public void On_the_SuperMini_the_peripheral_and_BleSerial_are_refused_in_one_line_saying_it_runs_beacons_so_far()
     {
         var analysis = WholeProgramPass.Check(InterruptCheckTests.Load(Uses), Targets.Load("nrf52840-supermini"));
@@ -194,7 +194,7 @@ public sealed class BleNrf52840CheckTests : IDisposable
         Assert.DoesNotContain("UUID", line, StringComparison.Ordinal); // BleCheckTests' UUID test finds its own line alone
     }
 
-    [Fact(Skip = NotYet)]
+    [Fact]
     public void On_the_SuperMini_each_member_but_Advertise_and_Stop_is_refused_alone_too()
     {
         // one member at a time: Advertise and Stop pass, each of the others is the beacon line with 1 place
@@ -222,7 +222,7 @@ public sealed class BleNrf52840CheckTests : IDisposable
     }
 
     /// <summary>Rule 2 of the study's 5.4: an nRF52840 whose target file has no SoftDevice.</summary>
-    [Fact(Skip = NotYet)]
+    [Fact]
     public void A_target_without_a_SoftDevice_in_its_file_refuses_Ble_and_BleSerial_saying_which_it_needs()
     {
         var targets = TargetsWith(new()
@@ -256,7 +256,7 @@ public sealed class BleNrf52840CheckTests : IDisposable
         }
     }
 
-    [Fact(Skip = NotYet)]
+    [Fact]
     public void A_target_with_another_SoftDevice_in_its_file_refuses_Ble_naming_both()
     {
         var targets = TargetsWith(new()
@@ -275,7 +275,7 @@ public sealed class BleNrf52840CheckTests : IDisposable
     }
 
     /// <summary>Decision 3 of step 3: the USB console (POWER's USB events, IRQ 0, the SoftDevice's) comes beside it in step 5.</summary>
-    [Fact(Skip = NotYet)]
+    [Fact]
     public void The_USB_console_board_refuses_Ble_and_points_at_the_UART_board()
     {
         foreach (var (source, ble, serial) in (ValueTuple<string, int, int>[])[(Beacon, 3, 0), (Uses, 9, 8)])
@@ -310,7 +310,7 @@ public sealed class BleNrf52840CheckTests : IDisposable
     /// runtime's time and alarm are TIMER1, its pin event GPIOTE, its console UARTE0, its buses TWIM0 and SPIM2, its PWM
     /// PWM0-PWM3, its analog inputs the SAADC.
     /// </summary>
-    [Fact(Skip = NotYet)]
+    [Fact]
     public void Beside_Ble_Storage_writes_and_the_temperature_are_refused_and_every_other_part_passes()
     {
         const string EveryPart = """
@@ -367,7 +367,7 @@ public sealed class BleNrf52840CheckTests : IDisposable
         Assert.True(without.IsSupported, without.Summary);
     }
 
-    [Fact(Skip = NotYet)]
+    [Fact]
     public void On_the_SuperMini_the_constants_are_checked_as_everywhere_and_a_handler_still_cannot_advertise()
     {
         var name = new string('x', 27);

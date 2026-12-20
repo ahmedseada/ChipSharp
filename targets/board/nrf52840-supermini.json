@@ -4,7 +4,7 @@
   // Nice!nano V2") and Adafruit's nRF52 UF2 bootloader in its nice!nano build
   // (github.com/adafruit/Adafruit_nRF52_Bootloader, board nice_nano; Nice Keyboards ship it as
   // nice_nano_bootloader-0.6.0_s140_6.1.1.hex), Nordic's SoftDevice S140 6.1.1 under it. What the board has:
-  //   - The bootloader: Nordic's MBR at 0x0, the SoftDevice at 0x1000-0x26000 (never enabled by ChipSharp), the
+  //   - The bootloader: Nordic's MBR at 0x0, the SoftDevice at 0x1000-0x26000 (enabled by a program that uses Ble alone), the
   //     bootloader at 0xF4000 (its linker/nrf52840.ld), its application data below it (40 KB since 0.6.1, 28 KB in
   //     0.6.0): the program from 0x26000 to 0xEA000 (targets/chip/nrf52840.json's memory), as Zephyr's and ZMK's builds
   //     for these boards link theirs at 0x26000. A double tap of the reset button (RST to GND twice within half a
@@ -80,5 +80,9 @@
   "uf2Enter": "double-tap the board's reset button (RST to GND twice within half a second)",
   "probeRs": {
     "chip": "nRF52840_xxAA"
-  }
+  },
+  // The SoftDevice the bootloader keeps at 0x1000-0x26000, as its INFO_UF2.TXT names it ("SoftDevice: S140 6.1.1": double-
+  // tap reset and open it on the NICENANO drive): a program that uses ChipSharp.Hardware.Ble runs on it (the chip's "ble"
+  // says the rest). A board of your own without it (a chip erase through SWD removes it) says "ble": { "softDevice": null }
+  "ble": { "softDevice": "S140 6.1.1" }
 }
