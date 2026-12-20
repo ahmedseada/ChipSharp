@@ -154,6 +154,98 @@ a bit at each rise of CLK, least significant first, the ACK clock after each byt
 brightness alone and a negative number are the frames `Tm1637.Commands` gives, every ACK unanswered (no chip there, so
 each method says false), and neither line is ever driven high. A board will be its first real run.
 
+## 8x8 LED matrix without a driver chip (1088AS, 1088BS)
+
+The bare 8x8 matrices of the starter kits have 16 pins, 8 for the rows and 8 for the columns, and no chip of their own:
+`LedMatrix` lights them a row at a time, so fast that the eye sees every row at once (a scan, as
+[`SevenSegmentDigits`](seven-segment.md#several-digits-lit-one-at-a-time-sevensegmentdigits) scans its digits), on 16
+pins of the chip or through two 74HC595s. It draws as `Max7219` does, rows of 8 bits with bit 7 the leftmost pixel, so
+code moves between a bare matrix and a MAX7219 module:
+
+```csharp
+using ChipSharp.Components;
+using ChipSharp.Hardware;
+
+var matrix = new LedMatrix(firstRow: 2, firstColumn: 10);   // rows 1 to 8 on D2 to D9, columns 1 to 8 on D10 to A3
+matrix.Show(stackalloc byte[] { 0x00, 0x66, 0xFF, 0xFF, 0x7E, 0x3C, 0x18, 0x00 });   // a heart
+while (true)
+{
+    matrix.Refresh();                                       // the next row on
+    Timing.DelayMicroseconds(1000);                         // every 1 ms: each row 125 times a second
+}
+```
+
+| Member | What it does |
+|---|---|
+| `new LedMatrix(firstRow, firstColumn, commonAnode = false, transistors = false)` | Rows 1 to 8 (top to bottom) on `firstRow` to `firstRow + 7`, columns 1 to 8 (left to right) on `firstColumn` to `firstColumn + 7`. Touches no pin |
+| `new LedMatrix(rows, columns, commonAnode = false, transistors = false)` | The same on any pins: `rows: [2, 3, 4, 5, 6, 7, 8, 9], columns: [10, 11, 12, 13, 14, 15, 16, 17]` (-1 for one not wired) |
+| `LedMatrix.Shifted(commonAnode = false, transistors = false)` | A matrix through two 74HC595s, three pins in all (below) |
+| `Refresh()`, `Refresh(ref chain)` | The next row on: the lit row off, the next row's bits on the columns, that row on; the first call drives every pin to its off level and only then makes it an output |
+| `Row(row, bits)`, `Row(row)` | Row `row` (0 the top): its 8 bits, bit 7 the leftmost pixel, as `Max7219.Row` takes them |
+| `Show(rows)` | A picture, 8 rows top to bottom (blank below when shorter), as `Max7219.Show` takes one 8x8 |
+| `Char(character)` | A char of `Font5x7` in columns 1 to 5, as `Max7219.Char` draws it |
+| `Pixel(x, y, on)`, `Pixel(x, y)` | One pixel: column `x` (0 the leftmost), row `y` (0 the top) |
+| `Clear()` | Every pixel off |
+
+As on a `Max7219`, without its device number: `matrix.Row(3, 0x81)` here is `max.Row(0, 3, 0x81)` there. Call
+`Refresh` every 1 to 2 ms, or more often: each row has to come round some 60 to 100 times a second not to flicker, and a
+long wait in the loop leaves one row lit (count the refreshes instead, or refresh from the timer as the 7-segment page
+shows). A row is lit an eighth of the time.
+
+### The two kinds, and their pins
+
+They differ in which way their LEDs point, not in their pins. The 1088AS is "Row Cathode Column Anode" (OASIS's 1088AS
+sheet): a row is on while its pin is low and a column lights its LED when high, the default. The 1088BS is the other way
+round, its rows the LEDs' anodes: say `commonAnode: true` (a Chinese vendor's sheet of both, Electronica Embajadores'
+SMDL8X8M32, names them "total yang 1088BS, total yin 1088AS" and draws the BS's LEDs reversed; SunFounder's page for
+the 788BS of the same family says "ROW represents the anode of the LED, and COL is cathode"). Both sheets number the
+pins alike: rows 1 to 8 on pins 9, 14, 8, 12, 1, 7, 2, 5 and columns 1 to 8 on pins 13, 3, 4, 10, 6, 11, 15, 16; seen
+from the front, pins 1 to 8 run along the bottom edge from the left and 9 to 16 along the top edge from the right. If
+the picture shows upside down or as a negative, the matrix is turned round or is the other kind.
+
+On the Uno, for `new LedMatrix(firstRow: 2, firstColumn: 10)`:
+
+| Row | Matrix pin | Uno | | Column | Matrix pin | Uno |
+|---|---|---|---|---|---|---|
+| 1 (top) | 9 | D2 | | 1 (left) | 13 | D10, through 1 kOhm |
+| 2 | 14 | D3 | | 2 | 3 | D11, through 1 kOhm |
+| 3 | 8 | D4 | | 3 | 4 | D12, through 1 kOhm |
+| 4 | 12 | D5 | | 4 | 10 | D13, through 1 kOhm |
+| 5 | 1 | D6 | | 5 | 6 | A0 (14), through 1 kOhm |
+| 6 | 7 | D7 | | 6 | 11 | A1 (15), through 1 kOhm |
+| 7 | 2 | D8 | | 7 | 15 | A2 (16), through 1 kOhm |
+| 8 | 5 | D9 | | 8 | 16 | A3 (17), through 1 kOhm |
+
+A resistor on each column pin (each lights one LED at a time), none on the row pins: a row pin carries up to 8 LEDs at
+once, at 5 V through 1 kOhm some 3 mA an LED and 24 mA a row, within the ATmega328P's 40 mA a pin. For brighter rows put
+a transistor on each row pin (an NPN under the 1088AS's cathode rows, a PNP over the 1088BS's anode rows) and say
+`transistors: true`. The Uno's LED "L" on D13 flickers along with column 4.
+
+### Through two 74HC595s
+
+With `Hc595` the matrix takes three pins: the first chip (its SER on the board's data pin) drives the columns, each
+through its resistor, its output Qn showing bit n of a row, so Q7 drives column 1 (the leftmost) and Q0 column 8; its
+QH' goes to the second chip's SER, whose Q0 to Q7 drive rows 1 to 8. Both chips share SRCLK and RCLK; OE to GND, SRCLR
+to 5V. A row on one output of the second chip is 24 mA at 1 kOhm a column, within the 74HC595's 35 mA an output.
+
+```csharp
+var chain = Hc595.Pins(data: 2, clock: 3, latch: 4, count: 2);
+var matrix = LedMatrix.Shifted();
+matrix.Char('A');
+while (true)
+{
+    matrix.Refresh(ref chain);
+    Timing.DelayMicroseconds(1000);
+}
+```
+
+Proven on the PC with fake pins: the order of every pin change of a full scan, column 1 the leftmost pixel, the levels of
+both kinds with and without transistors, the bytes a 74HC595 chain is sent, rows, pictures, chars and pixels against
+`Max7219`'s; `chipsharp check` passes it with no heap for the Uno and the CH32V003. **Not yet tried on a real board or in
+a simulator.** Plain C# over `Pin` (`src/ChipSharp.Components/LedMatrix.cs`, the scan in `LedScan.cs`); a struct of 27
+bytes on a chip. A program that shows a picture and refreshes it adds some 1.5 KB to the Uno's flash over its own pin
+and timing calls.
+
 ## Colour TFT (ST7735, ST7789, ILI9341)
 
 A colour TFT on SPI with chip select, DC and maybe reset: an ILI9341 (240x320), an ST7789 (240x320, 240x240, 135x240)
