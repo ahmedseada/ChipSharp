@@ -1,0 +1,62 @@
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using ChipSharp.Abstractions;
+
+namespace ChipSharp.Toolchain.EspIdf;
+
+/// <summary>
+/// How big an ESP-IDF app is, as <c>chipsharp build</c> reports it: the app's image against its partition (the rest of
+/// the flash: <see cref="EspIdfProject.Partitions"/>), the code and constants it runs from the flash, and the chip's
+/// internal RAM its static data and code take, from ESP-IDF's own size tool (<c>python -m esp_idf_size --format json2
+/// &lt;map&gt;</c>, what <c>idf.py size</c> runs: the Wi-Fi study, section 2.7), whose output the toolchain keeps beside
+/// the ELF (<see cref="FileSuffix"/>). The managed heap and the program's stack are static blocks of the glue, so they
+/// are in the internal RAM's figure.
+/// </summary>
+/// <param name="App">The app's image (Name.bin), in bytes.</param>
+/// <param name="Partition">Its partition's size.</param>
+/// <param name="FlashCode">The code it runs from the flash (esp_idf_size's "Flash Code").</param>
+/// <param name="FlashData">The constants it reads from the flash ("Flash Data").</param>
+/// <param name="Ram">The internal RAM its static data and code take ("DIRAM", data and instructions, and "IRAM").</param>
+/// <param name="RamTotal">That RAM's size, as esp_idf_size gives it.</param>
+public sealed record EspIdfSizes(ulong App, ulong Partition, ulong FlashCode, ulong FlashData, ulong Ram, ulong RamTotal)
+{
+    /// <summary>The file the toolchain keeps esp_idf_size's output in, beside the ELF: Name.size.json.</summary>
+    public const string FileSuffix = ".size.json";
+
+    /// <summary>
+    /// "ESP-IDF app 323 KB of its 8128 KB partition (4.0%): code 190.9 KB and constants 69.6 KB in flash, internal RAM
+    /// 148.7 KB of 350.4 KB (42.4%)".
+    /// </summary>
+    public string Text => string.Create(CultureInfo.InvariantCulture,
+        $"ESP-IDF app {MemorySize.Text(App)} of its {MemorySize.Text(Partition)} partition ({100.0 * App / Math.Max(1, Partition):0.0}%): " +
+        $"code {MemorySize.Text(FlashCode)} and constants {MemorySize.Text(FlashData)} in flash, internal RAM " +
+        $"{MemorySize.Text(Ram)} of {MemorySize.Text(RamTotal)} ({100.0 * Ram / Math.Max(1, RamTotal):0.0}%)");
+
+    /// <summary>The sizes of the ESP-IDF app whose ELF is <paramref name="elf"/>, linked for <paramref name="target"/>.</summary>
+    /// <exception cref="ChipSharpException">The size tool's output or the app's image is missing or unreadable.</exception>
+    public static EspIdfSizes Read(string elf, TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(elf);
+        ArgumentNullException.ThrowIfNull(target);
+        var json = Path.ChangeExtension(elf, null) + FileSuffix;
+        var app = Path.ChangeExtension(elf, null) + EspIdfToolchain.AppSuffix;
+        try
+        {
+            var layout = JsonNode.Parse(File.ReadAllText(json))?["layout"] as JsonArray
+                ?? throw new ChipSharpException($"'{json}' is not esp_idf_size's output: it has no \"layout\".");
+            (ulong Used, ulong Total) Of(string name) => layout.OfType<JsonObject>().FirstOrDefault(part => (string?)part["name"] == name)
+                is { } part ? ((ulong?)part["used"] ?? 0, (ulong?)part["total"] ?? 0) : (0, 0);
+            var diram = Of("DIRAM");
+            var iram = Of("IRAM");
+            var dram = Of("DRAM");
+            return new EspIdfSizes((ulong)new FileInfo(app).Length, EspIdfProject.FlashBytes(target) - EspIdfProject.Offset(target, "app"),
+                Of("Flash Code").Used, Of("Flash Data").Used, diram.Used + iram.Used + dram.Used, diram.Total + iram.Total + dram.Total);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or FormatException
+                                      or InvalidOperationException)
+        {
+            throw new ChipSharpException($"The sizes of the ESP-IDF app '{elf}' cannot be read ('{json}'): {e.Message}", e);
+        }
+    }
+}

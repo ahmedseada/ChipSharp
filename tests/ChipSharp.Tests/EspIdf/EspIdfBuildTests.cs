@@ -184,16 +184,16 @@ public sealed class EspIdfBuildTests : IDisposable
 
     /// <summary>
     /// The switch in the build: a program that calls Wifi, on a board whose chip has the block, goes to the ESP-IDF
-    /// toolchain. (Wave 1's check lets Wifi through on such a board; here a test board says "wifi": true itself.)
+    /// toolchain with the target the switch made, the program's code and the ESP-IDF runtime's portable files (none of the
+    /// freestanding runtime's); the same program without Wifi goes to the clang toolchain with the board itself. The
+    /// toolchains here are stand-ins that keep what they were given (EspIdfToolchainTests builds with ESP-IDF itself).
     /// </summary>
     [Fact]
-    public void A_program_that_uses_Wifi_on_a_board_with_the_block_is_built_by_the_ESP_IDF_toolchain()
+    public void A_program_that_uses_Wifi_on_a_board_with_the_block_goes_to_the_ESP_IDF_toolchain_and_one_without_to_clang()
     {
         var targets = TargetFiles.WithShipped(Path.Combine(_scratch, "targets"),
             ("esp32s3-wifitest", """{ "inherits": "esp32s3-devkitc", "capabilities": { "wifi": true } }"""));
-        var dll = Path.Combine(_scratch, "Connects.dll");
-        Directory.CreateDirectory(_scratch);
-        File.WriteAllBytes(dll, CSharpCompiler.Compile(["""
+        string Compile(string name, string body) => Write(name, $$"""
             using ChipSharp.Hardware;
 
             class Program
@@ -202,16 +202,59 @@ public sealed class EspIdfBuildTests : IDisposable
 
                 static void Main()
                 {
-                    connected = Wifi.Connect("MyNetwork", "password");
+                    {{body}}
                 }
             }
-            """], [PicoBuild.HardwareAssembly], "Connects"));
+            """);
+        var wifi = Compile("Connects", """connected = Wifi.Connect("MyNetwork", "password");""");
+        var pins = Compile("Blinks", "Pin.Output(2);");
+        var espIdf = new Recording(EspIdfBuild.Toolchain);
+        var clang = new Recording("clang");
+        ComponentRegistry Registry(BuildContext build) => new ComponentRegistry()
+            .Register(new ChipSharp.Backend.Llvm.LlvmCodeGenerator())
+            .Register(new ChipSharp.Runtime.Esp32s3.Esp32s3Runtime())
+            .Register(new ChipSharp.Runtime.EspIdf.EspIdfXtensaRuntime())
+            .Register(new ChipSharp.Image.Esp.EspImageFormat())
+            .Register(new ChipSharp.Toolchain.EspIdf.EspIdfImageFormat())
+            .Register(clang).Register(espIdf);
+        BuildOptions Options() => new() { Target = "esp32s3-wifitest", TargetsFolder = targets, OutputFolder = Path.Combine(_scratch, "out") };
 
-        var error = Assert.Throws<ChipSharpException>(() => ChipSharpBuilder.Build(dll, new BuildOptions
+        Assert.Same(espIdf.Stop, Assert.Throws<ChipSharpException>(() => ChipSharpBuilder.Build(wifi, Options(), Registry)));
+        Assert.Same(clang.Stop, Assert.Throws<ChipSharpException>(() => ChipSharpBuilder.Build(pins, Options(), Registry)));
+
+        var (code, target) = espIdf.Given!.Value;
+        Assert.Equal(("esp32s3-wifitest", "espidf-xtensa", "esp-idf"), (target.Name, target.Runtime, target.Image));
+        Assert.Equal([EspIdfBuild.Wifi], EspIdfBuild.FeaturesOf(target));
+        var files = code.Files.Select(file => file.FileName).ToList();
+        Assert.Contains("Connects.ll", files);
+        Assert.Contains("chipsharp_string.c", files);
+        Assert.Contains("espressif_failures.c", files);
+        Assert.DoesNotContain(files, file => file.StartsWith("xtensa_", StringComparison.Ordinal) || file.StartsWith("esp32s3_", StringComparison.Ordinal));
+        var (_, board) = clang.Given!.Value;
+        Assert.Equal(("esp32s3-wifitest", "esp32s3", "esp"), (board.Name, board.Runtime, board.Image));
+    }
+
+    private string Write(string name, string source)
+    {
+        Directory.CreateDirectory(_scratch);
+        var dll = Path.Combine(_scratch, name + ".dll");
+        File.WriteAllBytes(dll, CSharpCompiler.Compile([source], [PicoBuild.HardwareAssembly], name));
+        return dll;
+    }
+
+    /// <summary>A toolchain that keeps what it is given, then stops the build with <see cref="Stop"/>.</summary>
+    private sealed class Recording(string name) : IToolchain
+    {
+        public string Name => name;
+
+        public ChipSharpException Stop { get; } = new($"the stand-in toolchain {name} stops here");
+
+        public (GeneratedCode Code, TargetDescription Target)? Given { get; private set; }
+
+        public LinkedBinary Build(GeneratedCode code, TargetDescription target)
         {
-            Target = "esp32s3-wifitest", TargetsFolder = targets, OutputFolder = Path.Combine(_scratch, "out"),
-        }));
-
-        Assert.Contains("built as an ESP-IDF app for 'esp32s3-wifitest'", error.Message, StringComparison.Ordinal);
+            Given = (code, target);
+            throw Stop;
+        }
     }
 }

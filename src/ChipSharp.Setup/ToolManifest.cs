@@ -66,7 +66,18 @@ public sealed record ToolDownload(Uri Url, string Sha256, string HashSource, Arc
 /// <param name="Variable">The environment variable ChipSharp reads for it, if any (CHIPSHARP_LLVM_BIN).</param>
 /// <param name="VariablePoints">What that variable names, relative to the tool's folder ("bin", "zig.exe").</param>
 public sealed record ToolEntry(string Id, string Name, string Version, string? Homepage, string? License, bool Optional,
-    ToolDownload? Download, string Exe, string? Variable, string? VariablePoints);
+    ToolDownload? Download, string Exe, string? Variable, string? VariablePoints)
+{
+    /// <summary>
+    /// For a Python ("exe" its python.exe): the list of the packages installed into it once it is unpacked (the entry's
+    /// "packages", a file beside the list: setup/esp-idf-python.txt), each pinned to a version and its SHA-256
+    /// (<see cref="PipPackages"/>); its full path. Null for every other tool.
+    /// </summary>
+    public string? Packages { get; init; }
+
+    /// <summary>What those packages download, in bytes ("packagesSize"); null when the list does not say.</summary>
+    public long? PackagesSize { get; init; }
+}
 
 /// <summary>
 /// The tools <c>chipsharp setup</c> downloads, setup/tools.json, which ships next to chipsharp.exe: for each tool its
@@ -215,7 +226,7 @@ public sealed partial class ToolManifest
                 throw Error($"tool '{id}' must be an object.");
             }
 
-            entries[id] = Entry(id, tool, platform, message => Error($"tool '{id}': {message}"));
+            entries[id] = Entry(id, tool, platform, source, message => Error($"tool '{id}': {message}"));
         }
 
         // the tools that unpack the others must be in the list, and none may need itself to be unpacked
@@ -268,7 +279,7 @@ public sealed partial class ToolManifest
         _ => "file",
     };
 
-    private static ToolEntry Entry(string id, JsonObject tool, string platform, Func<string, ChipSharpException> error)
+    private static ToolEntry Entry(string id, JsonObject tool, string platform, string source, Func<string, ChipSharpException> error)
     {
         var optional = tool["optional"] switch
         {
@@ -307,9 +318,23 @@ public sealed partial class ToolManifest
         }
 
         var envPoints = Text(tool, "envPoints", "", error) is { } points ? InsidePath(points, "envPoints", error) : null;
+        // a Python's packages: a list beside this one (setup/esp-idf-python.txt), and what they download
+        var packages = Text(tool, "packages", "", error) is { } list
+            ? Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(source)) ?? "", InsidePath(list, "packages", error)))
+            : null;
+        long? packagesSize = tool["packagesSize"] switch
+        {
+            null => null,
+            JsonValue v when v.TryGetValue(out long n) && n > 0 => n,
+            _ => throw error("\"packagesSize\" must be what the packages download, in bytes, a number above 0."),
+        };
         return new ToolEntry(id, Required(tool, "name", "", error), Required(tool, "version", "", error),
             Text(tool, "homepage", "", error), Text(tool, "license", "", error), optional, download, exe,
-            Text(tool, "env", "", error), envPoints);
+            Text(tool, "env", "", error), envPoints)
+        {
+            Packages = packages,
+            PackagesSize = packagesSize,
+        };
     }
 
     private static ToolDownload Download(JsonObject json, string where, Func<string, ChipSharpException> error)

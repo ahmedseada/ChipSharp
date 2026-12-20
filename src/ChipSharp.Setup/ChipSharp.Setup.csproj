@@ -13,6 +13,8 @@
     <ProjectReference Include="..\ChipSharp.Flasher.Stm8Flash\ChipSharp.Flasher.Stm8Flash.csproj" />
     <ProjectReference Include="..\ChipSharp.Flasher.WchLink\ChipSharp.Flasher.WchLink.csproj" />
     <ProjectReference Include="..\ChipSharp.Toolchain.Clang\ChipSharp.Toolchain.Clang.csproj" />
+    <!-- ESP-IDF and its tools, found as a program that uses Wifi builds with them -->
+    <ProjectReference Include="..\ChipSharp.Toolchain.EspIdf\ChipSharp.Toolchain.EspIdf.csproj" />
     <ProjectReference Include="..\ChipSharp.Toolchain.Sdcc\ChipSharp.Toolchain.Sdcc.csproj" />
   </ItemGroup>
   <ItemGroup>

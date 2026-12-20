@@ -29,5 +29,7 @@
     <None Include="..\..\targets\**\*.json" LinkBase="targets" CopyToOutputDirectory="PreserveNewest" />
     <!-- and the list of the tools chipsharp setup downloads (setup\tools.json next to chipsharp.exe), the same way -->
     <None Include="..\..\setup\*.json" LinkBase="setup" CopyToOutputDirectory="PreserveNewest" />
+    <!-- with the Python packages it installs for ESP-IDF's build (setup\esp-idf-python.txt, tools.json's "packages") -->
+    <None Include="..\..\setup\*.txt" LinkBase="setup" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

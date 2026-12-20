@@ -144,16 +144,17 @@ public static class EspIdfProject
     /// esptool_py's Kconfig.projbuild), the custom partition table at the block's offset (partition_table's
     /// Kconfig.projbuild), the CPU's clock from "clockHz" (esp_system's port/soc/&lt;chip&gt;/Kconfig.cpu), ESP-IDF's
     /// log at warnings and errors, the app's and the bootloader's (log's Kconfig.level, bootloader's Kconfig.log: the
-    /// program's own text stands alone on the console), and a panic that prints and halts instead of rebooting
-    /// (esp_system's Kconfig: a failure stops the program, as the freestanding build's does).
+    /// program's own text stands alone on the console), a panic that prints and halts instead of rebooting
+    /// (esp_system's Kconfig: a failure stops the program, as the freestanding build's does), and no root certificate
+    /// bundle (mbedtls's Kconfig: for TLS, which ChipSharp has no API for; its generator needs Python's cryptography).
     /// </summary>
     public static string Sdkconfig(TargetDescription target, IReadOnlyList<string> runtimeLines)
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(runtimeLines);
         var text = new StringBuilder()
-            .Append("# ChipSharp's ESP-IDF build for ").Append(target.Name)
-            .Append(" (written by chipsharp build: src/ChipSharp.Toolchain.EspIdf/EspIdfProject.cs)\n")
+            // no board's name: boards whose ESP-IDF builds are the same share a build folder (EspIdfToolchain.Key)
+            .Append("# ChipSharp's ESP-IDF build (written by chipsharp build: src/ChipSharp.Toolchain.EspIdf/EspIdfProject.cs)\n")
             .Append("CONFIG_IDF_TARGET=\"").Append(Required(target, "espIdf.target")).Append("\"\n")
             .Append("CONFIG_ESPTOOLPY_FLASHSIZE_").Append(Required(target, "esp.flashSize").ToUpperInvariant()).Append("=y\n")
             .Append("CONFIG_PARTITION_TABLE_CUSTOM=y\n")
@@ -165,7 +166,10 @@ public static class EspIdfProject
             .Append("CONFIG_LOG_DEFAULT_LEVEL_WARN=y\n")
             .Append("CONFIG_BOOTLOADER_LOG_LEVEL_WARN=y\n")
             .Append("# a failure stops the program (no reboot), as the freestanding build's does\n")
-            .Append("CONFIG_ESP_SYSTEM_PANIC_PRINT_HALT=y\n");
+            .Append("CONFIG_ESP_SYSTEM_PANIC_PRINT_HALT=y\n")
+            .Append("# no root certificate bundle (mbedTLS's, for TLS, which ChipSharp has no API for yet): ESP-IDF makes it with a\n")
+            .Append("# Python script that needs the cryptography package (components/mbedtls/esp_crt_bundle/gen_crt_bundle.py)\n")
+            .Append("CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=n\n");
         if (runtimeLines.Count > 0)
         {
             text.Append("# the runtime's (").Append(target.Runtime).Append(")\n");

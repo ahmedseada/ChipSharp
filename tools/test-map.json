@@ -144,7 +144,7 @@
         "FatImageTests", "FatToolTests", "FatLibraryTests", "LcdSimulatorTests", "SevenSegment", "Stm8ExampleTests", "Stm8sComponentsTests", "ClockExampleTests", "BusExampleTests", "UnoExampleTests",
         "SensorLibraryTests", "SensorSimulatorTests", "UnoSensorTests", "Esp32c5SensorTests", "Esp32SensorTests", "BusPartsSimulatorTests", "BusPartSizeTests", "DisplaySizeTests", "DisplaySimulatorTests", "UnoDisplayTests",
         "PinPartsSimulatorTests", "UnoPinPartsTests", "Esp32c5PinPartsTests", "TimingSimulatorTests", "UnoTimingTests", "Esp32c5TimingTests",
-        "Ch32v003TimingTests", "Stm8sTimingTests", "XtensaTimingTests", "EspAtSimulatorTests", "DriverSizeTests",
+        "Ch32v003TimingTests", "Stm8sTimingTests", "XtensaTimingTests", "EspAtSimulatorTests", "Hm10SimulatorTests", "DriverSizeTests",
         "Ws2812SimulatorTests", "UnoWs2812Tests", "Ws2812PinSimulatorTests", "Rp2350Ws2812Tests",
         "ExternalMemorySimulatorTests", "UnoExternalMemoryTests", "Fat12Tests", "Fat12ToolTests", "MemoryBlocksSimulatorTests"] },
 

@@ -134,6 +134,35 @@ public sealed class ClangToolchain : IToolchain
             : BuildPcProgram(code, target);
     }
 
+    /// <summary>
+    /// Compiles <paramref name="code"/>'s sources for the chip target <paramref name="target"/> as a chip build does (the
+    /// same clang, flags and build cache), with <paramref name="extraFlags"/> after them, and links nothing: for a toolchain
+    /// that links the objects itself (ESP-IDF's, src/ChipSharp.Toolchain.EspIdf). The files are written into the output
+    /// folder first. Returns the objects' full paths, in the order of the sources (where the build cache has them, there).
+    /// </summary>
+    public IReadOnlyList<string> CompileOnly(GeneratedCode code, TargetDescription target, IReadOnlyList<string> extraFlags)
+    {
+        ArgumentNullException.ThrowIfNull(code);
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(extraFlags);
+        if (Options.Driver == ClangDriver.Zig)
+        {
+            throw new ChipSharpException($"Target '{target.Name}': the toolchain \"zig\" does not compile for another linker.");
+        }
+
+        var settings = ChipSettings.Read(target);
+        var sources = Sources(code);
+        var compiler = _tools.Clang(settings.Llvm);
+        var folder = OutputFolder();
+        WriteFiles(code.Files, folder);
+        List<string> flags =
+        [
+            $"--target={settings.Triple}", .. settings.ProcessorFlags(Options.Driver), .. settings.ClangFlags, .. Options.ExtraFlags,
+            .. LinkerScript.HeapRegionsFlags(settings), .. extraFlags,
+        ];
+        return [.. Compile(compiler, flags, code, sources, folder).Select(o => Path.GetFullPath(Path.Combine(folder, o)))];
+    }
+
     private LinkedBinary BuildPcProgram(GeneratedCode code, TargetDescription target)
     {
         var settings = HostSettings.Read(target);

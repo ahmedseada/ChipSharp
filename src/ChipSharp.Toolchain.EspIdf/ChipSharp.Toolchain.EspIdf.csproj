@@ -7,6 +7,8 @@
     <ProjectReference Include="..\ChipSharp.Targets\ChipSharp.Targets.csproj" />
     <!-- esp-clang's compile step and the build cache (ClangToolchain, ObjectCache) -->
     <ProjectReference Include="..\ChipSharp.Toolchain.Clang\ChipSharp.Toolchain.Clang.csproj" />
+    <!-- the esptool chipsharp flash runs, which ESP-IDF's build runs too (EsptoolLocator) -->
+    <ProjectReference Include="..\ChipSharp.Flasher.Esptool\ChipSharp.Flasher.Esptool.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="ChipSharp.Tests" />

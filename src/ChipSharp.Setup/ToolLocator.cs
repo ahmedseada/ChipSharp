@@ -7,6 +7,7 @@ using ChipSharp.Flasher.ProbeRs;
 using ChipSharp.Flasher.Stm8Flash;
 using ChipSharp.Flasher.WchLink;
 using ChipSharp.Toolchain.Clang;
+using ChipSharp.Toolchain.EspIdf;
 using ChipSharp.Toolchain.Sdcc;
 
 namespace ChipSharp.Setup;
@@ -50,6 +51,9 @@ public sealed class ToolLocator : IToolLocator
             MicronucleusFlasher.ToolId => new MicronucleusFlasher().FindMicronucleus(),
             Stm8FlashFlasher.ToolId => new Stm8FlashFlasher().FindStm8Flash(),
             EasyPdkProgFlasher.ToolId => new EasyPdkProgFlasher().FindEasyPdkProg(),
+            // what a program that uses Wifi builds with: found as the ESP-IDF build finds each, for the board that needs it
+            _ when target is not null && EspIdfBuild.Available(target) && EspIdfTools.SetupTools.Contains(entry.Id)
+                => EspIdfTools.Where(entry.Id, target, Environment.GetEnvironmentVariable),
             _ => FindAnywhere(entry, Environment.GetEnvironmentVariable),
         };
     }
