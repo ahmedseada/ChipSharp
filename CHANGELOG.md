@@ -99,7 +99,8 @@
   manual and ITead's HC-05 data sheet, cited in the docs. No heap, and every wait has a time-out, counted in the
   driver's own waits (`IModulePins`, `ModulePins`), so the PC tests run each core against a model of each module with
   no real time involved. Checked on the PC (the models, and a program of all three checked for the Uno and the
-  CH32V003); not yet tried on a real module. Every program that does not use them is built as before, byte for byte.
+  CH32V003), and `Hm10` on the simulated Pico against a CC41-A's scheduled replies on UART1; not yet tried on a real
+  module. Every program that does not use them is built as before, byte for byte.
   `chipsharp setup` needs nothing new (docs/components/bluetooth-modules.md).
 - New example `esp32c6-rgb-led`: the ESP32-C6 SuperMini's own WS2812 RGB LED (GPIO 8) cycles six colours through
   `Ws2812Pin` on the RMT; with two numbers changed, a 16-LED ring on GPIO 2 shows them turning. The ESP boards' files

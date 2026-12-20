@@ -260,7 +260,14 @@ JDY-08, a CC41-A, an HC-05, an HC-06 with each firmware) on a clock that moves o
 real time involved: the AT exchanges, a module that starts late or never answers, the time-outs, connections made and
 lost, notices among the data, the STATE pin steady and blinking, KEY going up and down, the data both ways.
 `BluetoothModulesProgramTests` checks a program of all three drivers for the Uno and the CH32V003 as `chipsharp check`
-does (no heap, no floating point), and each builds for the Uno and the Pico (the sizes above). None has run with a real
+does (no heap, no floating point), and each builds for the Uno and the Pico (the sizes above).
+
+On the simulated Pico (rp2040js, `Hm10SimulatorTests`), the `Hm10` driver runs as the chip runs it, with a CC41-A's
+replies sent to UART1 on a schedule and the commands read from the simulator's UART1 lines: the bare `AT` at 10 ms with
+no answer, its CR LF 300 ms later, the `OK` (kind: CC41-A); `AT+NAMEChipSharp` and its `+NAME=ChipSharp`, `OK`;
+`AT+LADDR` and its address; then a line from the "phone" echoed back. With no module, `Open` says false after its
+timeout and the commands send nothing. (The simulator prints a UART line at each LF, so the HM-10's and HC-06's
+commands, which have no line end, are proven by the PC models only, as are the HC-05's.) None has run with a real
 module yet.
 
 `chipsharp setup` needs nothing new for these drivers.
