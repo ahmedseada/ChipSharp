@@ -1,9 +1,10 @@
 // ChipSharp runtime of an ESP-IDF build on the Xtensa chips with register windows (the runtime "espidf-xtensa": the
-// ESP32-S3 in Wi-Fi wave 1): the glue ESP-IDF's GCC builds in the generated project's component, which gives the
-// program's objects (esp-clang's: the program and the runtime's portable files) what the freestanding esp32s3 runtime
-// gave them, now that ESP-IDF owns the chip (src/ChipSharp.Abstractions/EspIdfBuild.cs; the Wi-Fi study,
-// D:/Projects/Embedded/ChipSharp-research/wifi-study-2026-11-29.md, section 2; the wave-1 handoff of 2026-12-20, sections
-// 2.5 and 4 B). Version 0 was the Wi-Fi prototype's chipsharp_idf.c; this is it completed.
+// ESP32-S3 in Wi-Fi wave 1, the ESP32 in wave 2's D1): the glue ESP-IDF's GCC builds in the generated project's
+// component, which gives the program's objects (esp-clang's: the program and the runtime's portable files) what the
+// freestanding esp32s3 and esp32 runtimes gave them, now that ESP-IDF owns the chip (src/ChipSharp.Abstractions/
+// EspIdfBuild.cs; the Wi-Fi study, D:/Projects/Embedded/ChipSharp-research/wifi-study-2026-11-29.md, section 2; the
+// wave-1 handoff of 2026-12-20, sections 2.5 and 4 B). Version 0 was the Wi-Fi prototype's chipsharp_idf.c; this is it
+// completed.
 //
 //   the task           chipsharp_start_task (the generated main.c's app_main calls it) starts the program in a FreeRTOS
 //                      task of its own with a static stack, pinned to CHIPSHARP_TASK_CORE (core 1: ESP-IDF's Wi-Fi task
@@ -20,7 +21,7 @@
 //   try/catch          chipsharp_spill_registers: the register windows onto the stack (chipsharp_catch.c's try_enter);
 //                      chipsharp_catch.c guards its WINDOWSTART write itself, under CHIPSHARP_ESP_IDF
 //   the console        chipsharp_console_write and chipsharp_failure_write: stdout (ESP-IDF's console, UART0 at 115200
-//                      baud, and the USB Serial/JTAG port as its secondary output: CONFIG_ESP_CONSOLE_UART_DEFAULT,
+//                      baud, and the S3's USB Serial/JTAG port as its secondary output: CONFIG_ESP_CONSOLE_UART_DEFAULT,
 //                      CONFIG_ESP_CONSOLE_SECONDARY_USB_SERIAL_JTAG), each "\n" as it is (sdkconfig.runtime:
 //                      CONFIG_LIBC_STDOUT_LINE_ENDING_LF), flushed before it returns; from an interrupt, or with
 //                      interrupts off, straight into UART0's TX FIFO, polled (no lock may be waited for there);
@@ -49,6 +50,20 @@
 // architecture's xtensa) and what they publicly require (esp_hw_support's esp_hal_gpio and esp_hal_uart) are included,
 // so the glue builds in a component that requires only the features' components (EspIdfFeature.Components). ESP-IDF's
 // LL headers say "The hal is not public api" (hal/gpio_ll.h); this glue is pinned to the version its target file names.
+//
+// One file for both chips: what differs comes from the target (the program's core, CHIPSHARP_TASK_CORE, from the chip
+// file's "espIdf" block through espidf_xtensa_target.h) and from ESP-IDF's own headers for the chip the block names
+// (sdkconfig.h's CONFIG_IDF_TARGET_<chip>, soc_caps.h, the chip's hal/gpio_ll.h, uart_ll.h and rtc_io_ll.h, which hold
+// each chip's register layout), never from addresses written here. On the ESP32 (the ESP32 TRM's chapters "IO_MUX and
+// GPIO Matrix" and "Interrupt Matrix"; the ESP32 errata as the freestanding esp32 runtime cites them):
+//   - the program's core is the APP CPU, whose GPIO interrupt and status are its own (PIN_INTERRUPT_ENABLE below);
+//   - a pad that has an RTC function takes its pulls in RTCIO (errata GPIO-3.6: set_pull below);
+//   - edge interrupts in one group of pins can be lost (errata GPIO-3.14): the pin event uses level interrupts there, as
+//     the freestanding esp32 runtime does (esp32_interrupts.c);
+//   - FreeRTOS's tick is a core timer, which sdkconfig.esp32 moves to timer 1 (interrupt 15), so that core 1's
+//     CCOMPARE0 is the timer event's as on the S3; TIMG0 is ESP-IDF's (esp_timer's LAC timer, the task watchdog's MWDT0)
+//     and the glue never touches it;
+//   - UART0's RX FIFO and its counts are read with this core's interrupts off (errata CPU-3.21, UART-3.17: uart_receive).
 
 #include <stdint.h>
 #include <stdio.h>
@@ -64,6 +79,9 @@
 #include "soc/io_mux_reg.h"
 #include "hal/gpio_ll.h"
 #include "hal/uart_ll.h"
+#if CONFIG_IDF_TARGET_ESP32
+#include "hal/rtc_io_ll.h"
+#endif
 #include "chipsharp_espidf.h"
 #include "espidf_xtensa_target.h"
 
@@ -473,16 +491,24 @@ static void uart_received(void *argument)
     portYIELD_FROM_ISR(woken);
 }
 
+// The next byte of UART0's RX FIFO, or -1. Its count and the FIFO are read with this core's interrupts off: on the ESP32
+// a FIFO read that an interrupt cuts short halts the APB peripherals and a count read so cut counts a byte too few (the
+// errata the freestanding esp32 runtime cites, CPU-3.21 and UART-3.17: src/ChipSharp.Runtime.Esp32/esp32_uart.c, which
+// reads both with its interrupts masked; ESP-IDF's own UART driver reads the FIFO in its interrupt handler); ESP-IDF's
+// esp32 uart_ll.h reads the FIFO through its DPORT address, as the errata say (uart_ll_read_rxfifo, "we use APB address")
 static int uart_receive(void)
 {
-    if (uart_ll_get_rxfifo_len(CONSOLE_UART) == 0)
+    unsigned int ps = interrupts_off();
+    int received = -1;
+    if (uart_ll_get_rxfifo_len(CONSOLE_UART) != 0)
     {
-        return -1;
+        uint8_t byte;
+        uart_ll_read_rxfifo(CONSOLE_UART, &byte, 1);
+        received = byte;
     }
 
-    uint8_t byte;
-    uart_ll_read_rxfifo(CONSOLE_UART, &byte, 1);
-    return byte;
+    interrupts_back(ps);
+    return received;
 }
 
 // The next byte wakes the program's task: UART0's receive interrupt, allocated on this core the first time (ESP-IDF's
@@ -625,17 +651,70 @@ chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void)
 
 // ---- Pins ---------------------------------------------------------------------------------------------------------
 
-// GPIO 0-21 and 26-48 (soc_caps.h SOC_GPIO_VALID_GPIO_MASK; hal/gpio_types.h GPIO_IS_VALID_GPIO); other numbers are
-// ignored, as on every chip
+// The pins the chip has (soc_caps.h SOC_GPIO_VALID_GPIO_MASK, through hal/gpio_types.h GPIO_IS_VALID_GPIO: the S3's GPIO
+// 0-21 and 26-48; the ESP32's 0-39 but 24 and 28-31, "0~39 valid except 24, 28~31"); other numbers are ignored, as on
+// every chip
 static int is_pin(chipsharp_i32 pin)
 {
     return GPIO_IS_VALID_GPIO(pin);
 }
 
+// The pins with an output driver (soc_caps.h SOC_GPIO_VALID_OUTPUT_GPIO_MASK: every pin of the S3; the ESP32's but GPIO
+// 34-39, "GPIO >= 34 are input only"); Pin.Output and Pin.Low ignore the others, as the freestanding esp32 runtime does
+// (esp32_runtime.c: "GPIO 34-39 have no output driver: ignored")
+static int is_output_pin(chipsharp_i32 pin)
+{
+    return GPIO_IS_VALID_OUTPUT_GPIO(pin);
+}
+
+// A pad's pull-up (up) or pull-down (!up) on or off. On the ESP32 a pad that also has an RTC function takes its pulls in
+// RTCIO (its RUE and RDE), not IO_MUX: ESP32 errata GPIO-3.6, "For Pads With Both GPIO and RTC_GPIO Functionality, the
+// GPIO Pull-up and Pull-down Configuration Register Fields Are Nonfunctional" (the freestanding esp32 runtime's
+// esp32_runtime.c, select_gpio); ESP-IDF v6.1.1's esp_driver_gpio/src/gpio.c, "On ESP32, those PADs which have RTC
+// functions must set pullup/down/drv capability via RTC register" (GPIO_RTCIO_ARE_INDEPENDENT 0 for
+// CONFIG_IDF_TARGET_ESP32: its gpio_pullup_en takes rtc_gpio_pullup_en for them). rtc_io_num_map is the pad's RTC GPIO
+// number, -1 for none (hal/rtc_io_periph.h; GPIO 34-39's have no pulls, rtc_io_desc's 0, which rtcio_ll leaves alone).
+// Every other pad, and every pad of the S3, has them in IO_MUX (FUN_WPU, FUN_WPD: gpio_ll).
+static void set_pull(int pin, int up, int on)
+{
+#if CONFIG_IDF_TARGET_ESP32
+    int rtc = rtc_io_num_map[pin];
+    if (rtc >= 0)
+    {
+        if (up)
+        {
+            on ? rtcio_ll_pullup_enable(rtc) : rtcio_ll_pullup_disable(rtc);
+        }
+        else
+        {
+            on ? rtcio_ll_pulldown_enable(rtc) : rtcio_ll_pulldown_disable(rtc);
+        }
+
+        return;
+    }
+#endif
+    if (up)
+    {
+        on ? gpio_ll_pullup_en(&GPIO, (uint32_t)pin) : gpio_ll_pullup_dis(&GPIO, (uint32_t)pin);
+    }
+    else
+    {
+        on ? gpio_ll_pulldown_en(&GPIO, (uint32_t)pin) : gpio_ll_pulldown_dis(&GPIO, (uint32_t)pin);
+    }
+}
+
 // The pad on the GPIO matrix (IO MUX function PIN_FUNC_GPIO) with its input on, and the matrix's output the pin's bit of
-// GPIO_OUT (SIG_GPIO_OUT_IDX, its enable GPIO_ENABLE's bit), as espressif_runtime.c's select_gpio
+// GPIO_OUT (SIG_GPIO_OUT_IDX, its enable GPIO_ENABLE's bit), as espressif_runtime.c's select_gpio. On the ESP32 an RTC
+// pad is given to the IO MUX first (RTCIO's MUX_SEL cleared: ESP-IDF's gpio_config does it with rtc_gpio_deinit, and
+// rtcio_ll_function_select's RTCIO_LL_FUNC_DIGITAL, "0: GPIO connected to digital GPIO module"), as esp32_runtime.c does.
 static void select_gpio(int pin)
 {
+#if CONFIG_IDF_TARGET_ESP32
+    if (rtc_io_num_map[pin] >= 0)
+    {
+        rtcio_ll_function_select(rtc_io_num_map[pin], RTCIO_LL_FUNC_DIGITAL);
+    }
+#endif
     gpio_ll_func_sel(&GPIO, (uint8_t)pin, PIN_FUNC_GPIO);
     gpio_ll_input_enable(&GPIO, (uint32_t)pin);
     GPIO.func_out_sel_cfg[pin].val = SIG_GPIO_OUT_IDX;
@@ -645,7 +724,7 @@ static void select_gpio(int pin)
 // level it starts at), as ESP-IDF's gpio_set_direction
 void ChipSharp_Runtime_PinOutput(chipsharp_i32 pin)
 {
-    if (is_pin(pin))
+    if (is_output_pin(pin))
     {
         select_gpio(pin);
         gpio_ll_output_enable(&GPIO, (uint32_t)pin);
@@ -659,8 +738,8 @@ void ChipSharp_Runtime_PinInput(chipsharp_i32 pin)
     {
         gpio_ll_output_disable(&GPIO, (uint32_t)pin);
         select_gpio(pin);
-        gpio_ll_pullup_dis(&GPIO, (uint32_t)pin);
-        gpio_ll_pulldown_dis(&GPIO, (uint32_t)pin);
+        set_pull(pin, 1, 0);
+        set_pull(pin, 0, 0);
     }
 }
 
@@ -675,11 +754,11 @@ void ChipSharp_Runtime_PinInputPull(chipsharp_i32 pin, chipsharp_i32 pull)
 
     if (pull == 1)
     {
-        gpio_ll_pullup_en(&GPIO, (uint32_t)pin);
+        set_pull(pin, 1, 1);
     }
     else if (pull == 2)
     {
-        gpio_ll_pulldown_en(&GPIO, (uint32_t)pin);
+        set_pull(pin, 0, 1);
     }
 }
 
@@ -715,11 +794,11 @@ chipsharp_i32 ChipSharp_Runtime_PinRead(chipsharp_i32 pin)
 // never high on the way
 void ChipSharp_Runtime_PinLow(chipsharp_i32 pin)
 {
-    if (is_pin(pin))
+    if (is_output_pin(pin))
     {
         gpio_ll_set_level(&GPIO, (uint32_t)pin, 0);
         select_gpio(pin);
-        gpio_ll_pullup_en(&GPIO, (uint32_t)pin);
+        set_pull(pin, 1, 1);
         gpio_ll_output_enable(&GPIO, (uint32_t)pin);
     }
 }
@@ -731,7 +810,7 @@ void ChipSharp_Runtime_PinRelease(chipsharp_i32 pin)
     {
         gpio_ll_output_disable(&GPIO, (uint32_t)pin);
         select_gpio(pin);
-        gpio_ll_pullup_en(&GPIO, (uint32_t)pin);
+        set_pull(pin, 1, 1);
     }
 }
 
@@ -781,11 +860,15 @@ chipsharp_i32 ChipSharp_Runtime_PinPulseIn(chipsharp_i32 pin, chipsharp_i32 high
 //
 // The Xtensa core's timer 0 (CCOMPARE0 against CCOUNT, the CPU's clock count: its interrupt, internal interrupt 6 at
 // level 1, is the core's own, so it comes on the program's core; ESP-IDF's FreeRTOS tick on the S3 is SYSTIMER's,
-// CONFIG_FREERTOS_SYSTICK_USES_SYSTIMER, and leaves it free: freertos/port_systick.c). The times are kept in esp_timer's
-// microseconds, as the freestanding runtime keeps them in SYSTIMER's ticks; the comparator is only the alarm, armed for
-// at most ARM_MOST_MICROSECONDS ahead (CCOUNT is 32 bits) and checked against esp_timer when it rings, so a CCOUNT that
-// runs another speed than measured makes it ring early (it is armed again) or a little late. A write of CCOMPARE0 clears
-// its interrupt (the Xtensa ISA, the Timer Interrupt Option).
+// CONFIG_FREERTOS_SYSTICK_USES_SYSTIMER, and leaves it free: freertos/port_systick.c; on the ESP32, which has no SYSTIMER,
+// the tick is a core timer, timer 0 by default, which reserves interrupt 6 on both cores (esp_hw_support/port/esp32/
+// esp_cpu_intr.c: "[6] = ... ESP_CPU_INTR_DESC_FLAG_RESVD" under CONFIG_FREERTOS_CORETIMER_0), so the runtime's
+// sdkconfig.esp32 moves it to timer 1, CONFIG_FREERTOS_CORETIMER_1, "Timer 1 (int 15, level 3)": freertos/Kconfig).
+// The ESP32's TIMG0 is not used: esp_timer's LAC timer and the task watchdog's MWDT0 are there. The times are kept in
+// esp_timer's microseconds, as the freestanding runtime keeps them in SYSTIMER's ticks; the comparator is only the
+// alarm, armed for at most ARM_MOST_MICROSECONDS ahead (CCOUNT is 32 bits) and checked against esp_timer when it rings,
+// so a CCOUNT that runs another speed than measured makes it ring early (it is armed again) or a little late. A write of
+// CCOMPARE0 clears its interrupt (the Xtensa ISA, the Timer Interrupt Option).
 
 #define MAX_MILLISECONDS 2147483 // the longest time, as on the other chips (chipsharp_hardware.h)
 #define ARM_MOST_MICROSECONDS 10000000
@@ -963,34 +1046,119 @@ static intr_handle_t pin_interrupt;
 
 extern void CHIPSHARP_PIN_EVENT(void) __attribute__((weak));
 
-// A watched pin changed: the program's handler (its entry calls chipsharp_clear_pin_event first). GPIO_PCPU_INT and
-// _INT1 are the pins whose interrupt for the CPUs is on and has come (hal/gpio_ll.h: "pcpu_int register represents
-// GPIO0-31 interrupt status on both cores")
+// INT_ENA's bit of the interrupt for the program's core (GPIO_PINn's INT_ENA field, the register's bits 13-17,
+// GPIO_PIN0_INT_ENA_S). On the ESP32 each CPU has its own: bit 0 the APP CPU's, bit 2 the PRO CPU's (ESP-IDF v6.1.1's
+// esp32 hal/gpio_ll.h, GPIO_LL_APP_CPU_INTR_ENA BIT(0) and GPIO_LL_PRO_CPU_INTR_ENA BIT(2), which its
+// gpio_ll_intr_enable_on_core sets for core 1 and core 0; the ESP32 TRM v5's GPIO_PINn_REG, "bit0: APP CPU interrupt
+// enable ... bit3: PRO CPU interrupt enable", numbers the field's third bit 3: ESP-IDF's BIT(2) is the one the
+// freestanding esp32 runtime sets too, esp32_interrupts.c PRO_CPU_INTERRUPT 4), and the program's core 1 is the APP CPU.
+// On the S3 one bit serves both cores (its gpio_ll.h: "pro cpu and app cpu shares the same interrupt enable bit",
+// GPIO_LL_INTR_ENA BIT(0)), and the GPIO source reaches core 1 alone because it is routed in core 1's interrupt matrix
+// only. On both, esp_intr_alloc from the program's task routes the source in its core's matrix (chipsharp_chip_init: on
+// the ESP32 DPORT's APP_GPIO_INTERRUPT_MAP, the ESP32 TRM's chapter "Interrupt Matrix", APP_<source>_MAP for the APP
+// CPU and PRO_<source>_MAP for the PRO CPU), never the other core's.
+#if defined(GPIO_LL_APP_CPU_INTR_ENA)
+#define PIN_INTERRUPT_ENABLE (CHIPSHARP_TASK_CORE == 0 ? GPIO_LL_PRO_CPU_INTR_ENA : GPIO_LL_APP_CPU_INTR_ENA)
+#else
+#define PIN_INTERRUPT_ENABLE GPIO_LL_INTR_ENA
+#endif
+
+// The pins whose interrupt for the program's core is on and has come: GPIO's status for that core (the ESP32's
+// GPIO_ACPU_INT and _ACPU_INT1 for the APP CPU; the S3's GPIO_PCPU_INT and _INT1, "interrupt status on both cores":
+// hal/gpio_ll.h, gpio_ll_get_intr_status and _high)
+static void pin_status(uint32_t *low, uint32_t *high)
+{
+    gpio_ll_get_intr_status(&GPIO, CHIPSHARP_TASK_CORE, low);
+    gpio_ll_get_intr_status_high(&GPIO, CHIPSHARP_TASK_CORE, high);
+}
+
+#if CONFIG_IDF_TARGET_ESP32
+// On the ESP32 the pins' changes come as level interrupts, not edge ones: an edge interrupt can be lost when the status
+// of another pin of its group (GPIO 0-31, GPIO 32-39) is cleared (ESP32 errata GPIO-3.14, every revision, "Within the
+// Same Group of GPIO Pins, Edge Interrupts Cannot Be Used Together With Other Interrupts"), so a program that watches two
+// pins could miss a press. The errata's workaround, the freestanding esp32 runtime's (esp32_interrupts.c): a watched
+// pin's interrupt is the level it is not at (GPIO_PINn's INT_TYPE 5, high, while it is low; 4, low, while it is high);
+// when it comes the pin has changed, and the handler of the interrupt turns the type to the other level (the next
+// change) and clears the status after it (a level that still holds sets it again). The change was a rising one when the
+// type was high, a falling one when it was low; one the program watches (pin_watched: 1 rising, 2 falling, 3 both) runs
+// its handler, once for the changes of every pin that came together.
+#define LEVEL_INTERRUPTS 1
+#define LOW_LEVEL 4u
+#define HIGH_LEVEL 5u
+
+static uint8_t pin_watched[SOC_GPIO_PIN_COUNT];
+
+// GPIO_PINn's INT_TYPE, the rest of the register as it is
+static void set_interrupt_type(int pin, uint32_t type)
+{
+    GPIO.pin[pin].val = (GPIO.pin[pin].val & ~GPIO_PIN0_INT_TYPE_M) | (type << GPIO_PIN0_INT_TYPE_S);
+}
+
+// The pins of one group whose level interrupt came (status, from bit first on): each type turned to the other level;
+// true when one of their changes is one the program watches
+static int pins_changed(uint32_t status, int first)
+{
+    int watched = 0;
+    while (status != 0)
+    {
+        int bit = __builtin_ctz(status);
+        status &= status - 1u;
+        int pin = first + bit;
+        uint32_t type = (GPIO.pin[pin].val & GPIO_PIN0_INT_TYPE_M) >> GPIO_PIN0_INT_TYPE_S;
+        uint32_t change = type == HIGH_LEVEL ? 1u : 2u;
+        set_interrupt_type(pin, type == HIGH_LEVEL ? LOW_LEVEL : HIGH_LEVEL);
+        if ((pin_watched[pin] & change) != 0)
+        {
+            watched = 1;
+        }
+    }
+
+    return watched;
+}
+#endif
+
+// A watched pin changed: the program's handler (its entry calls chipsharp_clear_pin_event first). On the ESP32 the level
+// interrupts are turned and cleared here first, and a change the program does not watch only waits for the next
 static void pin_changed(void *argument)
 {
     (void)argument;
-    if (GPIO.pcpu_int == 0 && GPIO.pcpu_int1.intr == 0)
+    uint32_t low;
+    uint32_t high;
+    pin_status(&low, &high);
+    if (low == 0 && high == 0)
     {
         return;
     }
+
+#if LEVEL_INTERRUPTS
+    int watched = pins_changed(low, 0) | pins_changed(high, 32);
+    gpio_ll_clear_intr_status(&GPIO, low);
+    gpio_ll_clear_intr_status_high(&GPIO, high);
+    if (!watched)
+    {
+        return;
+    }
+#endif
 
     run_event(CHIPSHARP_PIN_EVENT);
 }
 
 // The interrupt entry calls this before the handler: the status bits of the edges that made the interrupt come cleared;
-// an edge after this runs the handler again
+// an edge after this runs the handler again. On the ESP32, nothing: pin_changed has done it
 void chipsharp_clear_pin_event(void)
 {
-    uint32_t low = GPIO.pcpu_int;
-    uint32_t high = GPIO.pcpu_int1.intr;
+#if !LEVEL_INTERRUPTS
+    uint32_t low;
+    uint32_t high;
+    pin_status(&low, &high);
     gpio_ll_clear_intr_status(&GPIO, low);
     gpio_ll_clear_intr_status_high(&GPIO, high);
+#endif
 }
 
-// From now on the pin's changes (GPIO_PINn's INT_TYPE: 1 rising, 2 falling, 3 both, 0 none) run the handler; changes from
-// before are forgotten. INT_ENA's bit 0 (the register's bit 13, GPIO_PIN0_INT_ENA_S) is the interrupt for the CPUs, both
-// cores' on the S3 (hal/gpio_ll.h, GPIO_LL_INTR_ENA), which reaches core 1 alone: the GPIO source is routed in core 1's
-// interrupt matrix only (chipsharp_chip_init). The whole register is written at once.
+// From now on the pin's changes (type: 1 rising, 2 falling, 3 both, 0 none) run the handler; changes from before are
+// forgotten. GPIO_PINn's INT_TYPE (1 rising, 2 falling, 3 both edges; on the ESP32 the level it waits for, above) and
+// INT_ENA (PIN_INTERRUPT_ENABLE: the program's core's interrupt). The whole register is written at once.
 static void watch(chipsharp_i32 pin, uint32_t type)
 {
     if (!is_pin(pin) || pin_interrupt == NULL)
@@ -1003,9 +1171,16 @@ static void watch(chipsharp_i32 pin, uint32_t type)
     if (type != 0)
     {
         gpio_ll_input_enable(&GPIO, (uint32_t)pin);
-        config |= (type << GPIO_PIN0_INT_TYPE_S) | (GPIO_LL_INTR_ENA << GPIO_PIN0_INT_ENA_S);
+        uint32_t interrupt = type;
+#if LEVEL_INTERRUPTS
+        interrupt = gpio_ll_get_level(&GPIO, (uint32_t)pin) ? LOW_LEVEL : HIGH_LEVEL;
+#endif
+        config |= (interrupt << GPIO_PIN0_INT_TYPE_S) | ((uint32_t)PIN_INTERRUPT_ENABLE << GPIO_PIN0_INT_ENA_S);
     }
 
+#if LEVEL_INTERRUPTS
+    pin_watched[pin] = (uint8_t)type;
+#endif
     GPIO.pin[pin].val = config;
     if (pin < 32)
     {

@@ -269,7 +269,9 @@ internal static partial class EspQemu
     /// <summary>
     /// The image QEMU's flash is made of, in <paramref name="folder"/> (QEMU writes to its flash file, so it is a copy): a
     /// full one as it is, an ESP image at the machine's <see cref="QemuMachine.BootOffset"/> in a flash of the size its
-    /// header says (the board's), or the smallest it fits.
+    /// header says (the board's), or the smallest it fits. An image for flash offset 0 that is not full and whose ESP image
+    /// starts at the boot offset (an ESP-IDF build's Name.merged.bin on the ESP32, the bootloader at 0x1000 and 0xFF before
+    /// it: src/ChipSharp.Toolchain.EspIdf/EspIdfImageFormat.cs) goes at 0, in a flash of the size that header says.
     /// </summary>
     public static string FlashImage(string image, QemuMachine machine, string folder)
     {
@@ -281,15 +283,26 @@ internal static partial class EspQemu
             return path;
         }
 
-        if (bytes.Length == 0 || bytes[0] != 0xE9)
+        // where the ESP image's header is: first, or at the boot offset of an image for offset 0 (0xFF before it)
+        var header = 0;
+        var at = (int)machine.BootOffset;
+        if (bytes.Length > 0 && bytes[0] != 0xE9 && machine.BootOffset > 0 && bytes.Length > machine.BootOffset
+            && bytes[(int)machine.BootOffset] == 0xE9 && bytes.AsSpan(0, (int)machine.BootOffset).IndexOfAnyExcept((byte)0xFF) < 0)
         {
-            throw new ArgumentException($"'{image}' is neither a full flash image (2, 4, 8 or 16 MB) nor an ESP image (0xE9 first).");
+            header = (int)machine.BootOffset;
+            at = 0;
+        }
+
+        if (bytes.Length == 0 || bytes[header] != 0xE9)
+        {
+            throw new ArgumentException($"'{image}' is neither a full flash image (2, 4, 8 or 16 MB) nor an ESP image (0xE9 first, " +
+                $"or at 0x{machine.BootOffset:x} after 0xFF).");
         }
 
         // as big as the image's header says (byte 3's high nibble: the board's flash, where Storage's area ends), at least
         // big enough for it
-        var declared = bytes.Length > 3 ? (1 << 20) << (bytes[3] >> 4) : 0;
-        var size = QemuMachine.FlashSizes.FirstOrDefault(size => size >= machine.BootOffset + bytes.Length && size >= declared);
+        var declared = bytes.Length > header + 3 ? (1 << 20) << (bytes[header + 3] >> 4) : 0;
+        var size = QemuMachine.FlashSizes.FirstOrDefault(size => size >= at + bytes.Length && size >= declared);
         if (size == 0)
         {
             throw new ArgumentException($"'{image}' does not fit QEMU's largest flash, 16 MB.");
@@ -297,7 +310,7 @@ internal static partial class EspQemu
 
         var flash = new byte[size];
         Array.Fill(flash, (byte)0xFF);
-        bytes.CopyTo(flash, machine.BootOffset);
+        bytes.CopyTo(flash, at);
         File.WriteAllBytes(path, flash);
         return path;
     }

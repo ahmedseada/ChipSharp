@@ -61,10 +61,6 @@ namespace ChipSharp.Tests.EspIdf;
 /// </summary>
 public sealed class EspIdfEsp32D1Tests : IDisposable
 {
-    /// <summary>Why the QEMU tests are skipped until the runtime's ESP32 half and the harness's ESP32 image are in.</summary>
-    private const string NotYet = "Wi-Fi wave 2 D1: the espidf-xtensa runtime on the ESP32 and QEMU esp32's merged image " +
-        "come in the next commit.";
-
     /// <summary>The address slirp's DHCP server gives QEMU's guest (QEMU's user networking; the Wi-Fi study, 2.8).</summary>
     private const string SlirpAddress = "10.0.2.15";
 
@@ -326,7 +322,7 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
         Assert.Equal("clang", result.Target.Toolchain);
     }
 
-    [Theory(Skip = NotYet)] // [EspIdfTheory] once not skipped (the QEMU proofs' commit)
+    [EspIdfTheory]
     [MemberData(nameof(Boards))]
     public async Task A_Wifi_program_on_each_ESP32_board_boots_in_QEMU_esp32_joins_over_open_eth_with_slirps_address_and_leaves(
         string board)
@@ -358,7 +354,7 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
         Assert.True(size <= 360 * 1024, $"the app image is {size:N0} bytes, over 360 KB");
     }
 
-    [Fact(Skip = NotYet)] // [EspIdfFact] once not skipped (the QEMU proofs' commit)
+    [EspIdfFact]
     public void A_Wifi_program_on_the_ESP32s_radio_builds_within_850_KB_and_its_static_RAM_fits()
     {
         // the network a user gets, "wifi" (QEMU cannot run the radio: built, not booted); the S3's budget (the handoff, 9:
@@ -384,7 +380,7 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
 
     // ---- the runtime on the ESP32: piece B's programs (EspIdfRuntimeQemuTests), the same expected text --------------
 
-    [Fact(Skip = NotYet)] // [EspIdfFact] once not skipped (the QEMU proofs' commit)
+    [EspIdfFact]
     public async Task On_the_ESP32_Console_WriteLine_ends_each_line_with_one_CR_LF_and_Console_Write_sends_its_bytes_as_they_are()
     {
         var run = await RunAsync("""
@@ -408,7 +404,7 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
         Assert.DoesNotContain("\r\r\n", printed, StringComparison.Ordinal);
     }
 
-    [Fact(Skip = NotYet)] // [EspIdfFact] once not skipped (the QEMU proofs' commit)
+    [EspIdfFact]
     public async Task On_the_ESP32_Console_ReadLine_and_Read_take_what_UART0_receives_byte_for_byte()
     {
         // UART0 is the console of the DevKitC's USB bridge (GPIO 1 and 3), ESP-IDF's console there too
@@ -427,7 +423,7 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
         Assert.Equal("ready\r\ngot: héllo\r\n97 98\r\n", Printed(run, "ready"));
     }
 
-    [Fact(Skip = NotYet)] // [EspIdfFact] once not skipped (the QEMU proofs' commit)
+    [EspIdfFact]
     public async Task On_the_ESP32_delays_take_what_they_ask_and_the_clock_starts_at_2000_and_counts_as_on_the_S3()
     {
         // B's two programs (delays; the clock) in one: Stopwatch is esp_timer's microseconds (TIMG0's LAC timer, ESP-IDF's),
@@ -488,7 +484,7 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
         Assert.InRange(Number(lines[8], "ticks "), 1500, 1510);
     }
 
-    [Fact(Skip = NotYet)] // [EspIdfFact] once not skipped (the QEMU proofs' commit)
+    [EspIdfFact]
     public async Task On_the_ESP32_the_timer_event_runs_on_the_APP_CPU_so_Interrupts_Off_holds_it_off_until_Restore()
     {
         // B's program: the timer's interrupt allocated from the program's task on core 1; were it on core 0, the count would
@@ -539,7 +535,7 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
         Assert.Equal("start\r\nticks: 10\r\nonce: 1\r\nheld: True, again: True\r\n", Printed(run, "start"));
     }
 
-    [Fact(Skip = NotYet)] // [EspIdfFact] once not skipped (the QEMU proofs' commit)
+    [EspIdfFact]
     public async Task The_pin_event_is_routed_to_the_APP_CPU_in_the_interrupt_matrix_as_QEMUs_trace_shows()
     {
         // QEMU models no GPIO input (QemuModelTests), so the event is seen set up: GPIO_PIN5_REG (0x3FF4409C) with INT_ENA's
@@ -576,7 +572,7 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
         Assert.All(writes.Where(w => w.Address == 0x3FF0015C), w => Assert.Equal(6u, w.Value));
     }
 
-    [Fact(Skip = NotYet)] // [EspIdfFact] once not skipped (the QEMU proofs' commit)
+    [EspIdfFact]
     public async Task TIMG0_stays_ESP_IDFs_so_esp_timer_and_the_programs_timer_event_count_the_same_second_while_Wifi_joins()
     {
         // TIMG0 is ESP-IDF's on the ESP32 (esp_timer's LAC timer, the task watchdog's MWDT0: see the class): were the glue to
@@ -715,7 +711,7 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
             """, "before\r\n12\r\n", "Stack overflow."),
     };
 
-    [Theory(Skip = NotYet)] // [EspIdfTheory] once not skipped (the QEMU proofs' commit)
+    [EspIdfTheory]
     [InlineData("index")]
     [InlineData("null")]
     [InlineData("divide")]
@@ -736,7 +732,7 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
         Assert.DoesNotContain("Rebooting", all, StringComparison.Ordinal);
     }
 
-    [Fact(Skip = NotYet)] // [EspIdfFact] once not skipped (the QEMU proofs' commit)
+    [EspIdfFact]
     public async Task On_the_ESP32_the_collector_keeps_what_the_stack_holds_while_ESP_IDFs_tasks_and_the_timer_event_run()
     {
         // B's churn (the prototype's Program.cs, twenty collections more, the timer event every millisecond, a Connect on no
