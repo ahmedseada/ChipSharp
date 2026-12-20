@@ -549,6 +549,20 @@
   rp2350js with a PSRAM model that answers only a right bring-up (`run.mjs --psram`, `--no-psram`): 1 MB of arrays kept
   and 8 MB of garbage collected, Storage from and into arrays in the PSRAM, the fatal error without one. The RP2350-Zero's
   and the Pico's programs build to the same bytes as before. Not yet tried on a real board (docs/targets/pico-plus2.md).
+- The ESP-IDF build's runtime, `espidf-xtensa` (src/ChipSharp.Runtime.EspIdf, Wi-Fi wave 1): what a program that uses
+  `Wifi` on the ESP32-S3 has besides Wi-Fi, on top of ESP-IDF v6.1.1. `Main` runs in a FreeRTOS task of its own on core
+  1 (priority 5, a static 16 KB stack: the chip file's `"espIdf"` block), the heap is a static 64 KB block, the stack
+  checks and .NET's `Stack overflow.` work as in the freestanding build; the console is UART0 both ways (ESP-IDF's console,
+  one `\r\n` a line), delays, the clock and `Stopwatch` run on `esp_timer` (FreeRTOS at 1 kHz, a delay never shorter than
+  asked), the timer event on core 1's CCOMPARE0 and the pin event on the GPIO interrupt routed to core 1, both held off by
+  `Interrupts.Off`, their handlers on the program's own stack (recursion and floats allowed); pins, open drain,
+  `Pin.PulseIn`, `Registers`, try/catch (`chipsharp_catch.c` writes WINDOWSTART with PS.EXCM set in an ESP-IDF build, as
+  ESP-IDF's own longjmp does), and a failure that stops the program without a panic or a reboot. Its sdkconfig lines:
+  FreeRTOS's tick at 1 kHz, core 1's idle task and interrupts left unwatched, floats in handlers, stdout's `\n` as it is.
+  Proven in Espressif's QEMU (esp32s3, the app behind ESP-IDF's bootloader): the console both ways, delays, the clock, both
+  events, a 6 s busy loop, five failures, every catch program, thousands of catches under a 100 µs timer, the collector, ten
+  samples. Programs that do not use Wi-Fi build to the same bytes as before. Not yet tried on a real board
+  (docs/targets/esp32-esp32s3.md, "A program that uses Wi-Fi").
 
 **ChipSharp.Hardware**
 
