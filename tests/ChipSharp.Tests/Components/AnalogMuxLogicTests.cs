@@ -459,7 +459,7 @@ public sealed class AnalogMuxLogicTests
     [Fact]
     public void A_4052_is_two_muxes_on_the_same_select_pins_and_enable_one_on_each_common()
     {
-        // CD74HC4052 Table 7-2: S1 S0 pick A0..A3 and B0..B3 together; 1Z/2Z (X and Y on the CD4052B) the commons
+        // CD74HC4052 Table 7-2: S1 S0 pick A0..A3 and B0..B3 together; commons A and B (X and Y on the CD4052B)
         var model = new AnalogMuxModel(Enable, new MuxSection(14, [2, 3], 4), new MuxSection(15, [2, 3], 4));
         for (var channel = 0; channel < 4; channel++)
         {

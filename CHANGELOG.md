@@ -92,6 +92,21 @@
   N16R8 clones' 48 from VCC-GND's YD-ESP32-S3), and the texts that still said ChipSharp had no driver for the ESP
   boards' WS2812s (the C6 SuperMini's file, `Ws2812`'s remarks, the ESP32-S3 page, the blink examples) are put right.
   Run in chipsim; not yet tried on a real board.
+- `AnalogMux` and `I2cMux` (new): two multiplexer drivers, each for a whole family of chips. `AnalogMux`: a
+  select-pin analog mux, 2 to 16 channels on one analog input or digital pin, picked with 1 to 4 select pins (the
+  74HC4051 and CD4051B with 3, the CD74HC4067 and CD4067B with 4, the HCT parts; the dual 4052 as two on the same select
+  pins, the triple 4053 as three on one each): `Select`, `Read` (the ADC's reading), `ReadDigital`, `Write`, `Off`,
+  `Channel`. With an enable pin the mux is off while the select pins change, so no other channel is connected for a
+  moment; after each switch it waits 5 us by default (the slowest switch of the family, 720 ns, plus the common's 50 pF
+  charged from a 10 kOhm source), or as asked. `I2cMux`: one I2C bus fanned out to 2, 4 or 8, TI's TCA9548A and NXP's
+  PCA9548A, PCA9546A and PCA9545A (any set of buses at once), PCA9544A, PCA9542A and PCA9547 (one at a time; the
+  channel number and an enable bit), chosen with `I2cMuxChip`: `Select`, `Connect`, `Disconnect`, `Connected` (read
+  back), `Interrupts`, `Reset`, the address 0x70 to 0x77. Every other I2C driver works unchanged on the bus selected,
+  so two BME280s at 0x76 sit behind one. Both are structs with nothing on a heap, their logic over `IMuxPins` and
+  `II2cDevice` (new), with `MuxPins` and `I2cDevice` the board's. Checked on the PC against models of the chips' function
+  tables and control registers (TI SCHS122O, SCHS209D, SCHS047O, SCPS207H; NXP's datasheets) and by `chipsharp check`
+  for the Uno; not yet tried on a real board (docs/components/multiplexers.md). `chipsharp setup` needs nothing new, and
+  every program that does not use them is built as before, byte for byte.
 - `TwoPinMotor` (new): a DC motor on a driver with two inputs per motor and no enable pin, a DRV8833 module or an "L298N
   mini" (an MX1508), both inputs on PWM pins, with `Motor`'s members (`Speed`, `Brake`, `Coast`, `Drive`, `Pulse`). The
   speed runs in slow decay, one input high and the PWM on the other, so the motor brakes between pulses and its speed
