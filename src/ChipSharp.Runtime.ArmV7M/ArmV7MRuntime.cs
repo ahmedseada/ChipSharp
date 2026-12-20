@@ -33,6 +33,9 @@ namespace ChipSharp.Runtime.ArmV7M;
 /// writes.</item>
 /// <item>For a target with a heap: objects, the allocator and the garbage collector, shared with the other runtimes, and
 /// what they need from the chip (<see cref="HeapChipFileName"/>).</item>
+/// <item>For a chip runtime whose console is the chip's own USB port, which adds them to its USB files:
+/// <see cref="UsbFileName"/> and <see cref="UsbConsoleFileName"/>, what every such chip's USB file shares, compiled in
+/// its object.</item>
 /// </list>
 /// A chip's runtime adds its own files to these (the stm32f103 runtime: the clock, its alarm on a timer, the pins and
 /// peripherals); on its own, this runtime runs a program that only computes. The linker keeps only what a program uses.
@@ -62,6 +65,21 @@ public sealed class ArmV7MRuntime : IArchRuntime
 
     /// <summary>The failures said on the console (.NET's messages), for a chip runtime whose target has one.</summary>
     public const string ConsoleFailuresFileName = "armv7m_console_failures.c";
+
+    /// <summary>
+    /// The header with what chipsharp_usb_cdc.c asks of a chip whose console is its own USB port that is this base's (the
+    /// masks, the console's waits, the time) and the system reset of the 1200-baud touch: the STM32F103's, STM32F411's,
+    /// STM32H743's, nRF52840's and RP2350's USB files include it, so it is compiled in their objects (each program the
+    /// same, to the byte, as when they had it themselves). Those runtimes add it to their USB files.
+    /// </summary>
+    public const string UsbFileName = "armv7m_usb.h";
+
+    /// <summary>
+    /// The header with the USB console's functions of the hardware contract (Console.Write, the failures' messages,
+    /// Console.Read) and the program's end (answering the PC for ever, the HardFault's handler), for the same chips, which
+    /// name their USB interrupt and their controller's poll before they include it (<see cref="UsbFileName"/>).
+    /// </summary>
+    public const string UsbConsoleFileName = "armv7m_usb_console.h";
 
     /// <summary>The target setting with the chip's interrupts: IRQ 0 to vectors - 1 (43 on the STM32F103C8).</summary>
     public const string VectorsSetting = "vectors";

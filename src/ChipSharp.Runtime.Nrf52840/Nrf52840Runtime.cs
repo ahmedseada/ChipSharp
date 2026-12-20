@@ -144,10 +144,14 @@ public sealed class Nrf52840Runtime : IArchRuntime, IStorageRuntime
     public static bool ConsoleOnUsb(TargetDescription target) =>
         UsbCdcConsole.ConsolePort(target, "nRF52840", "UARTE0, P0.06 TX and P0.08 RX, at 115200 baud") == UsbCdcConsole.OnUsb;
 
-    /// <summary>The USB console's files: the header, the descriptors, the CDC function, USBD's driver and the chip's part.</summary>
+    /// <summary>
+    /// The USB console's files: the header, the descriptors, the CDC function, the ARMv7-M chips' shared part
+    /// (armv7m_usb.h, armv7m_usb_console.h, compiled in this chip's), USBD's driver and the chip's part.
+    /// </summary>
     private static GeneratedFile[] UsbSources(TargetDescription target) =>
     [
         Source(UsbConsoleHeaderFileName), UsbCdcConsole.DescriptorsFile(target), Source(UsbCdcConsole.CdcFileName),
+        ArmV7MRuntime.Source(ArmV7MRuntime.UsbFileName), ArmV7MRuntime.Source(ArmV7MRuntime.UsbConsoleFileName),
         Source(UsbFileName),
     ];
 

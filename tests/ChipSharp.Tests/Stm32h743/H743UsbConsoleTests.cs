@@ -49,8 +49,8 @@ public sealed partial class H743UsbConsoleTests(ITestOutputHelper output) : IDis
         {
             Assert.True(Stm32h743Runtime.ConsoleOnUsb(board));
             var withUsb = runtime.Startup(board).Files.Select(f => f.FileName).ToList();
-            Assert.Equal(BlackPillUsbConsoleTests.UsbFiles("stm32h743"), withUsb[^5..]);
-            Assert.Equal(files, withUsb[..^5]);
+            Assert.Equal(BlackPillUsbConsoleTests.UsbFiles("stm32h743"), withUsb[^7..]);
+            Assert.Equal(files, withUsb[..^7]);
         }
 
         var usb = Targets.Load("weact-h743-usb");
@@ -224,7 +224,7 @@ public sealed partial class H743UsbConsoleTests(ITestOutputHelper output) : IDis
         Assert.Equal((0x450UL, 0xfffUL), (defines["DEV_ID_ES0392"], defines["DEV_ID_MASK"]));
         Assert.Contains("(DBGMCU_IDC & DEV_ID_MASK) == DEV_ID_ES0392 ? DWC2_ZLP_WORKAROUND : 0u;", glue, StringComparison.Ordinal);
         Assert.Contains("DWC2_TRDT(USB_TRDT) | erratum", glue, StringComparison.Ordinal);
-        Assert.Equal((0xE000ED0CUL, 0x05FA0004UL), (BlackPillUsbConsoleTests.AircrAddress(glue), defines["AIRCR_SYSRESETREQ"]));
+        BlackPillUsbConsoleTests.AssertSystemReset(glue);
     }
 
     /// <summary>
