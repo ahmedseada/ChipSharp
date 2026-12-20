@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The first Wi-Fi example: the ESP32-S3-DevKitC-1 joins a Wi-Fi network and shows that it stays connected. Build
+       with ChipSharp for the target "esp32s3-devkitc", which builds it as an ESP-IDF app (see Program.cs and README.md) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ChipSharp.Hardware\ChipSharp.Hardware.csproj" />
+  </ItemGroup>
+</Project>
