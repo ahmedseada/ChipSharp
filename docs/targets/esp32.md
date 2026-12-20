@@ -124,8 +124,8 @@ Pwm.Output(4, 50);                                                     // the LE
   flash 1.8 V).
 - **Analog inputs**: ADC1's GPIO 32-39 and ADC2's 0, 2, 4, 12-15 and 25-27 (on the DevKitC's headers 36, 39, 32-35, 4, 13,
   14 and 25-27: no strapping pin), 12 bits (0 to 4095), every one at 12 dB, one conversion at a time on the RTC
-  controllers as ESP-IDF's `adc_oneshot` does it. ADC2 belongs to Wi-Fi while Wi-Fi runs; ChipSharp runs no Wi-Fi, so
-  both are the program's. `Adc.Volts` is the reading over 4096 times 3.0 times the chip's Vref, from its eFuses (1100 mV
+  controllers as ESP-IDF's `adc_oneshot` does it. ADC2 belongs to Wi-Fi while Wi-Fi runs; the freestanding build runs no
+  Wi-Fi, so both are the program's. `Adc.Volts` is the reading over 4096 times 3.0 times the chip's Vref, from its eFuses (1100 mV
   without one: 3.3 V), ESP-IDF's line for 12 dB without its offset (about 142 mV), its curve above a reading of about
   2880 or the two-point calibration; the datasheet's accurate range 150 to 2450 mV. Errata GPIO-3.11: powering the ADC
   pulls GPIO 36 and 39 low for about 80 ns, once, at the first `Adc.Read`. The first `Adc.Read` also takes the DACs'
@@ -177,6 +177,54 @@ with nothing on it); the LEDC's duties in both groups through its LED brightness
 and settings in its memory trace. QEMU showed two register read-backs the runtime had relied on (the software
 interrupt's and GPIO's OUT_SEL, which QEMU reads as 0): it no longer does. QEMU models no GPIO matrix, IO MUX or ADC,
 and its I2C and SPI take no time: the pins, the analog inputs and the timing are chipsim's alone.
+
+## A program that uses Wi-Fi: the ESP-IDF build
+
+On `esp32-devkitc` and `esp32-cam`, a program that calls `ChipSharp.Hardware.Wifi` is built as an ESP-IDF app, as on the
+ESP32-S3 (Wi-Fi wave 2, piece D1): [the ESP-IDF build](esp-idf.md) says how, and [its
+runtime](esp32-esp32s3.md#a-program-that-uses-wi-fi-the-esp-idf-builds-runtime) what the program has there. Every other
+program is the freestanding build above, byte for byte as before. The chip file's `"espIdf"` block
+(`targets/chip/esp32.json`) has the ESP32's values, and the same `espidf-xtensa` runtime serves both chips: what differs
+comes from the target (the program's core) and from ESP-IDF's own headers for the chip (its register layout), never from
+an address written for one chip.
+
+```
+> chipsharp build WifiProto.dll -t esp32-devkitc
+esp32-devkitc: an ESP-IDF 6.1.1 app, as the program uses wifi (the CPU at 160 MHz)
+```
+
+| What | On the ESP32 |
+|---|---|
+| ESP-IDF's target, the flash | `esp32`; ESP-IDF's bootloader at `0x1000` (where the ROM looks: esptool's `BOOTLOADER_FLASH_OFFSET`, ESP-IDF's `ESP_ROM_BOOTLOADER_OFFSET_FLASH`), the partition table at `0x8000`, the app at `0x10000` with the rest of the 4 MB. `chipsharp flash` writes the three: `esptool --chip esp32 ... write-flash 0x1000 Name.bootloader.bin 0x8000 Name.partitions.bin 0x10000 Name.bin` |
+| The CPU | 160 MHz, ESP-IDF's default (the freestanding build runs on the 40 MHz crystal) |
+| Where `Main` runs | The APP CPU (core 1), priority 5, a static 16 KB stack; ESP-IDF's Wi-Fi task is on the PRO CPU (core 0) |
+| The timer event | Core 1's CCOMPARE0, as on the S3. The ESP32 has no SYSTIMER, so FreeRTOS's tick is a core timer too, timer 0 by default, which would take that interrupt: the runtime moves the tick to timer 1 (`CONFIG_FREERTOS_CORETIMER_1`, interrupt 15, level 3; `src/ChipSharp.Runtime.EspIdf/sdkconfig.esp32`). `Interrupts.Off` holds off both, as on the S3 |
+| TIMG0 | ESP-IDF's: `esp_timer` (the clock, `Stopwatch`, the delays, lwIP's timeouts) runs on its LAC timer and the task watchdog on its MWDT0. The glue never touches it (the freestanding runtime keeps its clock and timer event there) |
+| The pin event | The GPIO interrupt routed to the APP CPU alone (DPORT's `APP_GPIO_INTERRUPT_MAP`), with the APP CPU's enable bit (`GPIO_PINn_REG` bit 13) and status (`GPIO_ACPU_INT`). Level interrupts, not edges, as in the freestanding runtime: an edge can be lost in a group of pins (ESP32 errata GPIO-3.14) |
+| Pins | The RTC pads' pulls (GPIO 0, 2, 4, 12-15, 25-27, 32, 33) are set in RTCIO, where they work (errata GPIO-3.6); GPIO 34-39 are inputs only, which `Pin.Output` and `Pin.Low` leave alone |
+| The console | UART0 at 115200 baud both ways: the DevKitC's USB bridge, the ESP32-CAM-MB's CH340. Its receive FIFO is read with core 1's interrupts off (errata CPU-3.21 and UART-3.17) |
+| The ESP32-CAM | Its PSRAM is not the heap here: ESP-IDF's build has it off, and the managed heap is the 64 KB block |
+| RAM | ESP-IDF keeps 176.5 KB for every static variable of the app (`dram0_0_seg`); the 64 KB heap and the 16 KB stack are among them. Measured with the chip's radio: 120,935 bytes of its 180,736 (66.9%), so ESP-IDF's heap keeps the rest of that segment, 58.4 KB, and SRAM1 beside it; IRAM 85.5 KB of 128 KB |
+| Not yet | What the S3's ESP-IDF build lacks (wave 2's E), and the ESP32's DAC, `Uart.Close` and `DetectBaud` with them: `chipsharp check` refuses each once in a program that uses Wifi. ADC2's pins (GPIO 0, 2, 4, 12-15, 25-27) will be refused there while Wi-Fi is on once the ADC comes |
+
+Sizes, measured with ESP-IDF v6.1.1 (the Wi-Fi prototype's program; the heap and the stack are in the RAM's figure):
+
+| Network | App | Internal RAM |
+|---|---|---|
+| The chip's radio (`wifi`) | 768.3 KB of its 4032 KB partition (the ESP32-CAM's 769.2 KB); code 563.9 KB and constants 101.2 KB in flash | 203.6 KB of 304.5 KB (DRAM 118.1 KB of 176.5 KB, IRAM 85.5 KB of 128 KB) |
+| QEMU's Ethernet (`openeth`, tests) | 301.2 KB; code 173.1 KB and constants 65.4 KB in flash | 142.5 KB of 304.5 KB (DRAM 97.6 KB of 176.5 KB) |
+
+Proven in Espressif's QEMU, the esp32 machine (the app booted from its merged image behind ESP-IDF's bootloader, on both
+boards: `tests/ChipSharp.Tests/EspIdf/EspIdfEsp32D1Tests.cs`): a join over QEMU's Ethernet (`"network": "openeth"`) with
+the address 10.0.2.15 from QEMU's DHCP server, then `Disconnect`; the console both ways; the delays, the clock and
+`Stopwatch`; the timer event on the APP CPU, held off by `Interrupts.Off`; the pin event routed to the APP CPU alone
+(QEMU's trace of the registers); the timer event and `esp_timer` counting the same second while Wi-Fi joins; five
+failures, each with .NET's words and no panic or reboot; the collector while ESP-IDF's tasks and the timer event run;
+and the conformance suite (`EspIdfConformanceTests`, Wi-Fi wave 2's F on the ESP32): 158 of the corpus's 159 programs
+print, byte for byte, what .NET prints (`Arrays/BigArrays` keeps an array of 40 KB on its stack, more than the task's
+16 KB: it stops with `Stack overflow.`, as on the S3), and so do the console cases, every catch program and the
+exceptions no catch takes. On a real board only (the owner's): the radio's join, the three-file flash and the UART0 console on the DevKitC and the
+ESP32-CAM.
 
 ## Examples for the ESP32
 

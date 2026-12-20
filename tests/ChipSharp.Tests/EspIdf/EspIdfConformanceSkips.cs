@@ -30,6 +30,14 @@ internal static class EspIdfConformanceSkips
                 // Main's own stack check stops it here, before the program prints anything
                 (Stack, ["Arrays/BigArrays"]),
             ]),
+
+            // the ESP32's (Wi-Fi wave 2, D1): the same 16 KB task stack and 64 KB heap ("espIdf" in targets/chip/esp32.json)
+            [EspIdfEsp32.DevKitC] = Skips(
+            [
+                // the same frame of 40 KB, which the freestanding ESP32's stack holds for a program that makes no object:
+                // measured in QEMU esp32, "Stack overflow." before the program prints anything
+                (Stack, ["Arrays/BigArrays"]),
+            ]),
         };
 
     /// <summary>Why <paramref name="board"/>'s ESP-IDF build does not take <paramref name="program"/>; null when it does.</summary>

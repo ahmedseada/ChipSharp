@@ -154,12 +154,13 @@ public sealed partial class EspIdfRuntimeTests : IDisposable
     public void The_glue_includes_only_headers_every_ESP_IDF_component_reaches_and_esp_timers_when_there()
     {
         // ESP-IDF v6.1.1's tools/cmake/build.cmake (requires_common) and what those components publicly require: the glue
-        // builds in a component that requires only the features' components (EspIdfFeature.Components)
+        // builds in a component that requires only the features' components (EspIdfFeature.Components). hal/rtc_io_ll.h
+        // is esp_hal_gpio's, as hal/gpio_ll.h is (the ESP32's RTC pads take their pulls in RTCIO: Wi-Fi wave 2, D1)
         string[] reachable =
         [
             "stdint.h", "stdio.h", "sdkconfig.h", "freertos/FreeRTOS.h", "freertos/task.h", "esp_intr_alloc.h", "xtensa/hal.h",
             "soc/soc.h", "soc/interrupts.h", "soc/gpio_reg.h", "soc/gpio_sig_map.h", "soc/io_mux_reg.h", "hal/gpio_ll.h",
-            "hal/uart_ll.h", "chipsharp_espidf.h", EspIdfXtensaRuntime.TargetHeaderFileName,
+            "hal/uart_ll.h", "hal/rtc_io_ll.h", "chipsharp_espidf.h", EspIdfXtensaRuntime.TargetHeaderFileName,
         ];
         var glue = EspIdfXtensaRuntime.Source(EspIdfXtensaRuntime.GlueFileName).Content.ReplaceLineEndings("\n");
 

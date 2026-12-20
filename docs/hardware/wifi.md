@@ -65,19 +65,27 @@ When the ADC comes to the ESP-IDF build, ADC2's pins (GPIO 11 to 20 on the S3) s
 radio uses ADC2 (the ESP32-S3 datasheet, 4.2.2.1 "SAR ADC": ADC2's channels "cannot be used with Wi-Fi
 simultaneously"; ESP-IDF's ADC driver: "ADC2 is also used by Wi-Fi"). ADC1's GPIO 1 to 10 stay.
 
+**The ESP32 boards** (`esp32-devkitc`, `esp32-cam` and every board of that chip; Wi-Fi wave 2, piece D1): the same,
+through the ESP32's own `"espIdf"` block (`targets/chip/esp32.json`): the same runtime and Wi-Fi glue, ESP-IDF's target
+`esp32`, its bootloader at `0x1000`, the program's task on the APP CPU (core 1), and the same things refused in such a
+program (the ESP32's `Dac` among them). ADC2's pins (GPIO 0, 2, 4, 12-15 and 25-27) will be refused while Wi-Fi is on
+once the ADC comes to the ESP-IDF build; ADC1's GPIO 32-39 stay. What differs from the S3 is in
+[ESP32](../targets/esp32.md#a-program-that-uses-wi-fi-the-esp-idf-build).
+
 How it is proven so far: without a board, in Espressif's QEMU, whose ESP32-S3 has no radio (its calibration never
 ends) but an Ethernet MAC: the same file with QEMU's OpenCores MAC under it (a test board's `"network": "openeth"`)
 joins QEMU's network and gets 10.0.2.15 from its DHCP server; `Disconnect` leaves it; a `Connect` while connected
 leaves and joins again; a `Connect` whose time runs out is `false` after its time and the next one joins; with no
 network card it is `false` at once. The radio's own join (WPA2, WPA3, a wrong password, an open network) comes with
-the owner's board.
+the owner's board. The ESP32's runs the same in QEMU's esp32 machine (the same programs, the same 10.0.2.15), on both
+boards.
 
-**Not yet:** the ESP32 (next, through ESP-IDF as the S3), then the ESP32-C3, C6 and C5, and the Pico W's CYW43439 (on
+**Not yet:** the ESP32-C3, C6 and C5 (next, through ESP-IDF as the S3 and the ESP32), and the Pico W's CYW43439 (on
 SPI beside the RP2040, through the CYW43 driver of the Pico SDK). Their files say `"wifi": false` with the radio they
 have (`"wifi": { "radio": ... }`), and `chipsharp check` refuses `Wifi` there, saying so:
-`ChipSharp.Hardware.Wifi needs Wi-Fi, and the target 'esp32-devkitc' has a radio (the chip's own 2.4 GHz radio,
-802.11 b/g/n), which ChipSharp does not drive yet`, then what is planned, that the ESP32-S3 has it now, and the modem
-below. A chip with no radio gets `ChipSharp.Hardware.Wifi needs Wi-Fi, and the target 'uno' has none`. `Connect` and
+`ChipSharp.Hardware.Wifi needs Wi-Fi, and the target 'esp32c3-supermini' has a radio (the chip's own 2.4 GHz radio,
+802.11 b/g/n), which ChipSharp does not drive yet`, then what is planned, that the ESP32-S3 and the ESP32 have it
+now, and the modem below. A chip with no radio gets `ChipSharp.Hardware.Wifi needs Wi-Fi, and the target 'uno' has none`. `Connect` and
 `Disconnect` wait, so an interrupt handler calls neither (check refuses it); `IsConnected` and `Address` it may read.
 
 ## Any Wi-Fi part: IWifi

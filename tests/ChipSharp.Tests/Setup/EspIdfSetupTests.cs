@@ -34,7 +34,8 @@ public sealed class EspIdfSetupTests : IDisposable
         Assert.Equal(["esp-clang", .. WifiTools, "esptool"], tools.Needed(withEmulators: false, withWifi: true));
         Assert.Equal(["wifi", "build", "flash"], new[] { "cmake", "esp-clang", "esptool" }.Select(tools.Use));
         Assert.Equal(WifiTools, TargetTools.Read(Shipped.Load("esp32s3-n16r8")).Wifi);
-        Assert.Empty(TargetTools.Read(Shipped.Load("esp32-devkitc")).Wifi);
+        Assert.Equal(WifiTools, TargetTools.Read(Shipped.Load("esp32-devkitc")).Wifi);
+        Assert.Equal(WifiTools, TargetTools.Read(Shipped.Load("esp32-cam")).Wifi);
         Assert.Empty(TargetTools.Read(Shipped.Load("esp32c3-supermini")).Wifi);
     }
 

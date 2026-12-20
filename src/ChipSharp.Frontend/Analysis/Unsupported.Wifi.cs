@@ -10,21 +10,22 @@ internal sealed partial record Unsupported
     public static Unsupported NoWifi(string target) => Rule(
         $"ChipSharp.Hardware.Wifi needs Wi-Fi, and the target '{target}' has none",
         $"Build the program for a target that has it: the PC (-t host), whose Wifi is the PC's own connection, or an " +
-        $"ESP32-S3 board (-t esp32s3-devkitc), where a program that uses Wifi is built with ESP-IDF. {Modem}");
+        $"ESP32-S3 or ESP32 board (-t esp32s3-devkitc, -t esp32-devkitc), where a program that uses Wifi is built with " +
+        $"ESP-IDF. {Modem}");
 
     /// <summary>
     /// A call of ChipSharp.Hardware.Wifi on a target whose radio ChipSharp does not drive yet (the target file's
     /// <c>"wifi": { "radio": ... }</c>, with <c>"wifi": false</c> among its capabilities and no <c>"espIdf"</c> block
-    /// that turns it on): the ESP32's, the ESP32-C3's, C5's and C6's, the Pico W's. It says what is planned (the Wi-Fi
-    /// handoff of 2026-12-20, section 10: the ESP32 in wave 2's piece D1, the C3, C6 and C5 in D2; the Pico W's
-    /// CYW43439 after them, the Wi-Fi study's route 3), where Wifi runs now, and the modem meanwhile.
+    /// that turns it on): the ESP32-C3's, C5's and C6's, the Pico W's. It says what is planned (the Wi-Fi handoff of
+    /// 2026-12-20, section 10: the C3, C6 and C5 in wave 2's D2, after the ESP32's D1; the Pico W's CYW43439 after them,
+    /// the Wi-Fi study's route 3), where Wifi runs now (the ESP32-S3's and the ESP32's boards), and the modem meanwhile.
     /// </summary>
     public static Unsupported WifiRadioNotSupported(string target, string radio) => Rule(
         $"ChipSharp.Hardware.Wifi needs Wi-Fi, and the target '{target}' has a radio ({radio}), which ChipSharp does not " +
         "drive yet",
-        "Planned, through ESP-IDF as on the ESP32-S3: the ESP32's radio next, then the ESP32-C3's, C6's and C5's; the " +
-        "Pico W's CYW43439 after them. The ESP32-S3 has Wifi now: build for an S3 board (-t esp32s3-devkitc), where a " +
-        $"program that uses Wifi is built with ESP-IDF. {Modem}");
+        "Planned, through ESP-IDF as on the ESP32-S3 and the ESP32: the ESP32-C3's, C6's and C5's radios next; the " +
+        "Pico W's CYW43439 after them. The ESP32-S3 and the ESP32 have Wifi now: build for one of their boards " +
+        $"(-t esp32s3-devkitc, -t esp32-devkitc), where a program that uses Wifi is built with ESP-IDF. {Modem}");
 
     /// <summary>
     /// Wifi.Connect or Wifi.Disconnect in what an interrupt handler runs: they wait for the network (Interrupts.Waits),
