@@ -57,6 +57,7 @@
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Esp32c6\ChipSharp.Runtime.Esp32c6.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Esp32s3\ChipSharp.Runtime.Esp32s3.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Esp8266\ChipSharp.Runtime.Esp8266.csproj" />
+    <ProjectReference Include="..\..\src\ChipSharp.Runtime.EspIdf\ChipSharp.Runtime.EspIdf.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Nrf52840\ChipSharp.Runtime.Nrf52840.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Padauk\ChipSharp.Runtime.Padauk.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Runtime.Pdk14\ChipSharp.Runtime.Pdk14.csproj" />
@@ -75,6 +76,7 @@
     <ProjectReference Include="..\..\src\ChipSharp.Simulators\ChipSharp.Simulators.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Targets\ChipSharp.Targets.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Toolchain.Clang\ChipSharp.Toolchain.Clang.csproj" />
+    <ProjectReference Include="..\..\src\ChipSharp.Toolchain.EspIdf\ChipSharp.Toolchain.EspIdf.csproj" />
     <ProjectReference Include="..\..\src\ChipSharp.Toolchain.Sdcc\ChipSharp.Toolchain.Sdcc.csproj" />
   </ItemGroup>
 

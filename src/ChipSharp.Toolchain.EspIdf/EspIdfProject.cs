@@ -1,0 +1,244 @@
+using System.Globalization;
+using System.Text;
+using ChipSharp.Abstractions;
+
+namespace ChipSharp.Toolchain.EspIdf;
+
+/// <summary>
+/// The ESP-IDF project an ESP-IDF build generates around a program (the Wi-Fi study's prototype, idf-app, generalized:
+/// the handoff of 2026-12-20, section 2.4). Its files, from the project's folder:
+/// <code>
+/// CMakeLists.txt                     ESP-IDF's project.cmake, MINIMAL_BUILD (only what main needs, and what that needs)
+/// sdkconfig.defaults                 the toolchain's lines (the chip, the flash, the partition table, the clock, the boot
+///                                    log, the failure's stop), then the runtime's (IEspIdfRuntime.Sdkconfig)
+/// partitions.csv                     nvs, phy_init, and the app in the rest of the flash
+/// main/CMakeLists.txt, main/main.c   app_main() starts the program's task (chipsharp_start_task) and returns
+/// components/chipsharp/
+///   CMakeLists.txt                   the glue's C files; REQUIRES the features' components; WHOLE_ARCHIVE; the network's
+///                                    CHIPSHARP_NET_&lt;network&gt;=1; the objects linked as they are
+///   include/                         chipsharp_hardware.h, chipsharp_espidf.h, the glue's headers
+///   objects/                         esp-clang's objects: the program, the runtime's portable files (IArchRuntime.Startup)
+///   *.c                              the runtime's glue (IEspIdfRuntime.Glue), built by ESP-IDF's GCC
+/// </code>
+/// A runtime's glue file goes where <see cref="PathOf"/> says: a .c file in the component, a header in its include folder.
+/// </summary>
+public static class EspIdfProject
+{
+    /// <summary>The project's name (CMake's <c>project()</c>): ESP-IDF's app is build/chipsharp.elf and build/chipsharp.bin.</summary>
+    public const string Name = "chipsharp";
+
+    /// <summary>The component of the program and its glue.</summary>
+    public const string ComponentFolder = "components/chipsharp";
+
+    /// <summary>The component's headers: chipsharp_hardware.h, <see cref="EspIdfBuild.GlueHeaderFileName"/>, the glue's.</summary>
+    public const string IncludeFolder = ComponentFolder + "/include";
+
+    /// <summary>esp-clang's objects of the program and the runtime's portable files.</summary>
+    public const string ObjectsFolder = ComponentFolder + "/objects";
+
+    /// <summary>The main component: app_main.</summary>
+    public const string MainFolder = "main";
+
+    /// <summary>The custom partition table's file (sdkconfig's CONFIG_PARTITION_TABLE_CUSTOM_FILENAME).</summary>
+    public const string PartitionsFileName = "partitions.csv";
+
+    /// <summary>
+    /// Where a file of the runtime's glue goes in the project, from its folder: a C file (.c) in
+    /// <see cref="ComponentFolder"/>, a header (.h) in <see cref="IncludeFolder"/>.
+    /// </summary>
+    /// <exception cref="ChipSharpException">The file is neither, or its name has a folder.</exception>
+    public static string PathOf(GeneratedFile file)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        if (file.FileName.IndexOfAny(['/', '\\']) >= 0)
+        {
+            throw new ChipSharpException($"The ESP-IDF glue's file '{file.FileName}' has a folder in its name: give its name alone.");
+        }
+
+        return Path.GetExtension(file.FileName).ToLowerInvariant() switch
+        {
+            ".c" => ComponentFolder + "/" + file.FileName,
+            ".h" => IncludeFolder + "/" + file.FileName,
+            _ => throw new ChipSharpException($"The ESP-IDF glue's file '{file.FileName}' is neither C (.c) nor a header (.h)."),
+        };
+    }
+
+    /// <summary>
+    /// The ESP-IDF components the program's component requires: the features' (<see cref="EspIdfFeature.Components"/>), in
+    /// order, each once, and esp_eth for the network "openeth" (QEMU's OpenCores MAC, the prototype's CMakeLists.txt).
+    /// </summary>
+    public static IReadOnlyList<string> Requires(IReadOnlyList<EspIdfFeature> features, string network)
+    {
+        ArgumentNullException.ThrowIfNull(features);
+        var requires = features.SelectMany(feature => feature.Components).Distinct(StringComparer.Ordinal).ToList();
+        if (string.Equals(network, "openeth", StringComparison.OrdinalIgnoreCase) && !requires.Contains("esp_eth"))
+        {
+            requires.Add("esp_eth");
+        }
+
+        return requires;
+    }
+
+    /// <summary>The project's CMakeLists.txt.</summary>
+    public static string ProjectCMakeLists() =>
+        "# ChipSharp's ESP-IDF build (written by chipsharp build: src/ChipSharp.Toolchain.EspIdf/EspIdfProject.cs)\n" +
+        "cmake_minimum_required(VERSION 3.22)\n" +
+        "include($ENV{IDF_PATH}/tools/cmake/project.cmake)\n" +
+        "# only the components main needs, and what they need\n" +
+        "idf_build_set_property(MINIMAL_BUILD ON)\n" +
+        $"project({Name})\n";
+
+    /// <summary>main/CMakeLists.txt.</summary>
+    public static string MainCMakeLists() => "idf_component_register(SRCS \"main.c\" REQUIRES chipsharp)\n";
+
+    /// <summary>main/main.c: ESP-IDF's app_main (in its main task) starts the program's task and returns.</summary>
+    public static string MainSource() =>
+        "// ESP-IDF's app_main, in its main task: starts the ChipSharp program's task (the glue's) and returns.\n" +
+        $"#include \"{EspIdfBuild.GlueHeaderFileName}\"\n\n" +
+        "void app_main(void)\n{\n" +
+        $"    {EspIdfBuild.StartTaskSymbol}();\n" +
+        "}\n";
+
+    /// <summary>
+    /// components/chipsharp/CMakeLists.txt: the glue's C files (<paramref name="glueSources"/>, file names), the components
+    /// it requires, the whole component linked in (WHOLE_ARCHIVE: nothing in ESP-IDF calls the glue but main), the
+    /// network's define on the glue, and <paramref name="objects"/> (file names in <see cref="ObjectsFolder"/>) linked as
+    /// they are.
+    /// </summary>
+    public static string ComponentCMakeLists(IReadOnlyList<string> glueSources, IReadOnlyList<string> objects,
+        IReadOnlyList<string> requires, string network)
+    {
+        ArgumentNullException.ThrowIfNull(glueSources);
+        ArgumentNullException.ThrowIfNull(objects);
+        ArgumentNullException.ThrowIfNull(requires);
+        var text = new StringBuilder()
+            .Append("# The ChipSharp program as an ESP-IDF component (written by chipsharp build: ")
+            .Append("src/ChipSharp.Toolchain.EspIdf/EspIdfProject.cs).\n")
+            .Append("# objects/: the program and the runtime's portable files, compiled by esp-clang, linked as they are;\n")
+            .Append("# the C files: the runtime's glue (IEspIdfRuntime.Glue), built by ESP-IDF's GCC.\n")
+            .Append("idf_component_register(SRCS ").Append(string.Join(' ', glueSources.Select(Quote))).Append('\n')
+            .Append("                       INCLUDE_DIRS \"include\"\n")
+            .Append("                       REQUIRES ").Append(string.Join(' ', requires)).Append('\n')
+            .Append("                       WHOLE_ARCHIVE)\n")
+            .Append("target_compile_definitions(${COMPONENT_LIB} PRIVATE ").Append(Define).Append(" CHIPSHARP_NET_")
+            .Append(network.ToLowerInvariant()).Append("=1)\n")
+            .Append("foreach(object\n");
+        foreach (var name in objects)
+        {
+            text.Append("        ").Append(Quote(name)).Append('\n');
+        }
+
+        return text.Append("        )\n")
+            .Append("    target_link_libraries(${COMPONENT_LIB} INTERFACE \"${CMAKE_CURRENT_LIST_DIR}/objects/${object}\")\n")
+            .Append("endforeach()\n")
+            .ToString();
+    }
+
+    /// <summary>The glue's own define: <see cref="EspIdfBuild.Define"/>, as esp-clang's objects have it.</summary>
+    private const string Define = EspIdfBuild.Define + "=1";
+
+    /// <summary>
+    /// sdkconfig.defaults: the toolchain's lines for <paramref name="target"/> (an <see cref="EspIdfBuild.On"/> copy), then
+    /// <paramref name="runtimeLines"/> (<see cref="IEspIdfRuntime.Sdkconfig"/>). The toolchain's (names checked in ESP-IDF
+    /// v6.1.1's Kconfig files): the chip (CONFIG_IDF_TARGET, the block's "target"), the flash's size ("esp.flashSize":
+    /// esptool_py's Kconfig.projbuild), the custom partition table at the block's offset (partition_table's
+    /// Kconfig.projbuild), the CPU's clock from "clockHz" (esp_system's port/soc/&lt;chip&gt;/Kconfig.cpu), ESP-IDF's
+    /// log at warnings and errors, the app's and the bootloader's (log's Kconfig.level, bootloader's Kconfig.log: the
+    /// program's own text stands alone on the console), and a panic that prints and halts instead of rebooting
+    /// (esp_system's Kconfig: a failure stops the program, as the freestanding build's does).
+    /// </summary>
+    public static string Sdkconfig(TargetDescription target, IReadOnlyList<string> runtimeLines)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(runtimeLines);
+        var text = new StringBuilder()
+            .Append("# ChipSharp's ESP-IDF build for ").Append(target.Name)
+            .Append(" (written by chipsharp build: src/ChipSharp.Toolchain.EspIdf/EspIdfProject.cs)\n")
+            .Append("CONFIG_IDF_TARGET=\"").Append(Required(target, "espIdf.target")).Append("\"\n")
+            .Append("CONFIG_ESPTOOLPY_FLASHSIZE_").Append(Required(target, "esp.flashSize").ToUpperInvariant()).Append("=y\n")
+            .Append("CONFIG_PARTITION_TABLE_CUSTOM=y\n")
+            .Append("CONFIG_PARTITION_TABLE_CUSTOM_FILENAME=\"").Append(PartitionsFileName).Append("\"\n")
+            .Append("CONFIG_PARTITION_TABLE_OFFSET=0x").Append(Offset(target, "partitionTable").ToString("x", CultureInfo.InvariantCulture))
+            .Append('\n')
+            .Append("CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_").Append(Megahertz(target)).Append("=y\n")
+            .Append("# the program's text alone on the console: ESP-IDF's and its bootloader's log at warnings and errors\n")
+            .Append("CONFIG_LOG_DEFAULT_LEVEL_WARN=y\n")
+            .Append("CONFIG_BOOTLOADER_LOG_LEVEL_WARN=y\n")
+            .Append("# a failure stops the program (no reboot), as the freestanding build's does\n")
+            .Append("CONFIG_ESP_SYSTEM_PANIC_PRINT_HALT=y\n");
+        if (runtimeLines.Count > 0)
+        {
+            text.Append("# the runtime's (").Append(target.Runtime).Append(")\n");
+            foreach (var line in runtimeLines)
+            {
+                text.Append(line).Append('\n');
+            }
+        }
+
+        return text.ToString();
+    }
+
+    /// <summary>
+    /// partitions.csv: nvs (24 KB) and phy_init (4 KB) after the partition table, as ESP-IDF's partitions_singleapp.csv,
+    /// and the app (factory) at the block's "app" offset with the rest of the flash ("esp.flashSize"): the coordinator's
+    /// decision of 2026-12-20, so that an image that grows (BLE with Wi-Fi measured 1,043,525 bytes: the BLE study,
+    /// section 0) never needs another table. ESP-IDF's gen_esp32part.py takes no empty size, so the size is written out.
+    /// </summary>
+    /// <exception cref="ChipSharpException">The offsets leave no room, or the flash's size is not one ESP-IDF knows.</exception>
+    public static string Partitions(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        var table = Offset(target, "partitionTable");
+        var app = Offset(target, "app");
+        var flash = FlashBytes(target);
+        const ulong Nvs = 0x6000, Phy = 0x1000, Table = 0x1000;
+        if (table + Table + Nvs + Phy > app || app % 0x10000 != 0 || app >= flash)
+        {
+            throw new ChipSharpException($"Target '{target.Name}': the ESP-IDF partition table at 0x{table:x} and the app at " +
+                $"0x{app:x} leave no room for nvs and phy_init between them, or the app is not on a 64 KB boundary inside the " +
+                $"{flash / (1024 * 1024)} MB flash ('espIdf.partitionTable', 'espIdf.app', 'esp.flashSize').");
+        }
+
+        string Hex(ulong value) => "0x" + value.ToString("x", CultureInfo.InvariantCulture);
+        return "# Name,   Type, SubType, Offset,  Size, Flags (written by chipsharp build: src/ChipSharp.Toolchain.EspIdf/EspIdfProject.cs)\n" +
+            $"nvs,      data, nvs,     {Hex(table + Table)},  {Hex(Nvs)},\n" +
+            $"phy_init, data, phy,     {Hex(table + Table + Nvs)},  {Hex(Phy)},\n" +
+            $"factory,  app,  factory, {Hex(app)}, {Hex(flash - app)},\n";
+    }
+
+    /// <summary>The flash offset the block gives as <paramref name="key"/> ("bootloader", "partitionTable", "app").</summary>
+    public static ulong Offset(TargetDescription target, string key)
+    {
+        var text = Required(target, "espIdf." + key);
+        return text.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
+            && ulong.TryParse(text.AsSpan(2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var offset)
+            ? offset
+            : throw new ChipSharpException($"Target '{target.Name}': 'espIdf.{key}' is \"{text}\"; it is a flash offset, e.g. \"0x8000\".");
+    }
+
+    /// <summary>The flash's size ("esp.flashSize": "8MB"), in bytes.</summary>
+    public static ulong FlashBytes(TargetDescription target)
+    {
+        var text = Required(target, "esp.flashSize");
+        return text.EndsWith("MB", StringComparison.OrdinalIgnoreCase)
+            && ulong.TryParse(text.AsSpan(0, text.Length - 2), NumberStyles.None, CultureInfo.InvariantCulture, out var megabytes)
+            && megabytes is 1 or 2 or 4 or 8 or 16 or 32 or 64 or 128
+            ? megabytes * 1024 * 1024
+            : throw new ChipSharpException($"Target '{target.Name}': 'esp.flashSize' is \"{text}\"; ESP-IDF takes 1MB to 128MB.");
+    }
+
+    private static string Megahertz(TargetDescription target)
+    {
+        var text = Required(target, "clockHz");
+        return long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var hertz) && hertz % 1_000_000 == 0
+            ? (hertz / 1_000_000).ToString(CultureInfo.InvariantCulture)
+            : throw new ChipSharpException($"Target '{target.Name}': 'clockHz' is \"{text}\"; ESP-IDF runs the CPU at whole megahertz.");
+    }
+
+    private static string Required(TargetDescription target, string dottedPath) =>
+        target.Setting(dottedPath) is { Length: > 0 } value
+            ? value
+            : throw new ChipSharpException($"Target '{target.Name}': '{dottedPath}' is missing, which an ESP-IDF build needs.");
+
+    private static string Quote(string text) => "\"" + text + "\"";
+}

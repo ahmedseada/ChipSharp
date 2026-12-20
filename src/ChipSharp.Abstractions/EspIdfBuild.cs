@@ -1,0 +1,331 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
+using ChipSharp.Ir;
+
+namespace ChipSharp.Abstractions;
+
+/// <summary>
+/// A part of ESP-IDF a program can reach, which makes its build an ESP-IDF app (<see cref="EspIdfBuild"/>): wave 1 has
+/// Wi-Fi (<see cref="EspIdfBuild.Wifi"/>); Bluetooth LE will be the second (the BLE study, 2026-12-20, section 3.1:
+/// "uses Wifi or Ble", its components and sdkconfig lines "without reshaping the generator").
+/// </summary>
+/// <param name="Name">The feature's name in a target's <c>"espIdf.features"</c> and in messages: "wifi".</param>
+/// <param name="FunctionPrefix">
+/// What the TIR names of its runtime functions start with: "ChipSharp.Runtime.Wifi" (ChipSharp.Library's
+/// ChipRuntime.WifiConnect is the TIR external ChipSharp.Runtime.WifiConnect: <see cref="HardwareFunction.ExternalName"/>).
+/// </param>
+/// <param name="HardwareClass">The C# class whose calls <c>chipsharp check</c> looks for: "ChipSharp.Hardware.Wifi".</param>
+/// <param name="Components">
+/// The ESP-IDF components it needs, the generated component's REQUIRES (the prototype's
+/// components/chipsharp/CMakeLists.txt: esp_wifi, esp_netif, esp_event, nvs_flash).
+/// </param>
+public sealed record EspIdfFeature(string Name, string FunctionPrefix, string HardwareClass, IReadOnlyList<string> Components);
+
+/// <summary>
+/// Which programs are built as ESP-IDF apps: those that reach an <see cref="EspIdfFeature"/> (call Wifi), on a target whose
+/// file has an <c>"espIdf"</c> block (the ESP32-S3's in wave 1). The owner's decision of 2026-11-29 (the Wi-Fi study's
+/// note at its top): no board of its own; <c>chipsharp build -t esp32s3-devkitc</c> builds on ESP-IDF when the program uses
+/// Wifi, and the freestanding build otherwise. Every other program is built exactly as before: the build switches after
+/// the program is translated (src/ChipSharp.Build/ChipSharpBuilder.cs), and only for such a program.
+/// <para>
+/// The chip's block (targets/chip/esp32s3.json) says what the switch makes of the target (<see cref="On"/>): the runtime
+/// (an <see cref="IEspIdfRuntime"/>), the CPU's clock under ESP-IDF, the capabilities such a build has, the heap, ESP-IDF's
+/// target name and version, the flash offsets of its three files, the network (<see cref="Networks"/>):
+/// <code>
+/// "espIdf": { "target": "esp32s3", "version": "6.1.1", "runtime": "espidf-xtensa", "clockHz": 160000000,
+///             "heap": "64K", "network": "wifi", "capabilities": { "wifi": true, "uart": 0, ... }, ... }
+/// </code>
+/// </para>
+/// The parts: the toolchain <see cref="Toolchain"/> (src/ChipSharp.Toolchain.EspIdf: the program and the runtime's
+/// portable files compiled by esp-clang, an ESP-IDF project generated around them, ESP-IDF's build), the image
+/// <see cref="Image"/> (the app, the bootloader, the partition table), the runtime the block names (src/ChipSharp.Runtime.EspIdf:
+/// the glue ESP-IDF's GCC builds, <see cref="IEspIdfRuntime.Glue"/>). The glue defines <see cref="GlueSymbols"/>, which
+/// the generated project's <see cref="GlueHeaderFileName"/> declares.
+/// </summary>
+public static class EspIdfBuild
+{
+    /// <summary>The name of the toolchain that builds an ESP-IDF app (its <see cref="INamedComponent.Name"/>).</summary>
+    public const string Toolchain = "esp-idf";
+
+    /// <summary>The name of the image format of an ESP-IDF app: the app, the bootloader and the partition table.</summary>
+    public const string Image = "esp-idf";
+
+    /// <summary>
+    /// Defined (<c>-D</c>) on every esp-clang compile of an ESP-IDF build, so that the runtime's portable files can tell
+    /// (src/ChipSharp.Runtime.Shared/chipsharp_catch.c's critical section around WINDOWSTART: the handoff of 2026-12-20, section 1).
+    /// </summary>
+    public const string Define = "CHIPSHARP_ESP_IDF";
+
+    /// <summary>The key of the chip file's block (<c>"espIdf"</c>).</summary>
+    public const string Key = "espIdf";
+
+    /// <summary>
+    /// The header the generated project's component has in its include folder, which declares <see cref="GlueSymbols"/>
+    /// and <see cref="StartTaskSymbol"/>: the glue's C includes it, so ESP-IDF's GCC checks each definition against it.
+    /// </summary>
+    public const string GlueHeaderFileName = "chipsharp_espidf.h";
+
+    /// <summary>The glue's function the generated main.c's <c>app_main</c> calls: it starts the program's task and returns.</summary>
+    public const string StartTaskSymbol = "chipsharp_start_task";
+
+    /// <summary>
+    /// Wi-Fi: ChipSharp.Hardware.Wifi (the hardware contract's "Wi-Fi" section), through ESP-IDF's station
+    /// (esp_wifi, esp_netif with lwIP's DHCP, the default event loop, nvs_flash for the PHY's calibration data: the
+    /// prototype's chipsharp_idf_wifi.c and its components/chipsharp/CMakeLists.txt).
+    /// </summary>
+    public static EspIdfFeature Wifi { get; } = new("wifi", "ChipSharp.Runtime.Wifi", "ChipSharp.Hardware.Wifi",
+        ["esp_wifi", "esp_netif", "esp_event", "nvs_flash"]);
+
+    /// <summary>Every feature, in the order the build lists them: wave 1 has <see cref="Wifi"/> alone.</summary>
+    public static IReadOnlyList<EspIdfFeature> Features { get; } = [Wifi];
+
+    /// <summary>
+    /// The networks a build's Wi-Fi glue can run on (<c>"espIdf.network"</c>; the generated component defines
+    /// CHIPSHARP_NET_&lt;network&gt; as 1, as the prototype's CMakeLists.txt does): "wifi" (the chip's radio, a user's only
+    /// one), "openeth" (QEMU's OpenCores Ethernet MAC, <c>-nic user,model=open_eth</c>: the IP and DHCP half without a
+    /// board, a test board's), "none" (no network: Connect is false).
+    /// </summary>
+    public static IReadOnlyList<string> Networks { get; } = ["wifi", "openeth", "none"];
+
+    /// <summary>
+    /// The symbols the program's objects (esp-clang's: the program and the runtime's portable files) need from the
+    /// ESP-IDF glue, which the freestanding runtime gave: the Wi-Fi study's nine (section 7) and, since try/catch,
+    /// <c>chipsharp_spill_registers</c> (the handoff of 2026-12-20, section 1: the undefined symbols of a probe program's
+    /// objects compiled by main 9288525). Each, where it is called from:
+    /// <list type="bullet">
+    /// <item><c>__chipsharp_stack_limit</c>: an address, the lowest the stack pointer may reach; every function that can
+    /// recurse compares it (ChipSharp.Backend.Llvm's LlvmStackChecks.LimitSymbol).</item>
+    /// <item><c>chipsharp_stack_overflow</c>: what such a function calls below the limit (LlvmStackChecks.OverflowSymbol).</item>
+    /// <item><c>chipsharp_console_write</c>: Console.Write's bytes (chipsharp_console.c).</item>
+    /// <item><c>chipsharp_failure_write</c>, <c>chipsharp_halt_failure</c>: a failure's message and the stop after it
+    /// (espressif_failures.c).</item>
+    /// <item><c>chipsharp_heap_memory</c>, <c>chipsharp_heap_check_thread</c>, <c>chipsharp_scan_stack</c>: the heap's
+    /// memory, the check that only the program's task uses it, the stack scan (chipsharp_heap.c's lines 215-217).</item>
+    /// <item><c>ChipSharp_Runtime_StackOverflow</c>: the stack overflow's message (defined by espressif_failures.c itself,
+    /// called by the glue's <c>chipsharp_stack_overflow</c>).</item>
+    /// <item><c>chipsharp_spill_registers</c>: the register windows onto the stack before a try block's state is kept
+    /// (chipsharp_catch.c's call4; a program that catches exceptions only).</item>
+    /// </list>
+    /// </summary>
+    public static IReadOnlyList<string> GlueSymbols { get; } =
+    [
+        "__chipsharp_stack_limit", "chipsharp_stack_overflow", "chipsharp_console_write", "chipsharp_failure_write",
+        "chipsharp_halt_failure", "chipsharp_heap_memory", "chipsharp_heap_check_thread", "chipsharp_scan_stack",
+        "ChipSharp_Runtime_StackOverflow", "chipsharp_spill_registers",
+    ];
+
+    /// <summary>The features whose runtime functions <paramref name="module"/> calls, in <see cref="Features"/>' order.</summary>
+    public static IReadOnlyList<EspIdfFeature> UsedBy(TirModule module)
+    {
+        ArgumentNullException.ThrowIfNull(module);
+        return
+        [
+            .. Features.Where(feature => module.Functions.Any(function => function.Kind == TirFunctionKind.External
+                && function.Name.StartsWith(feature.FunctionPrefix, StringComparison.Ordinal))),
+        ];
+    }
+
+    /// <summary>True when <paramref name="target"/> can build an ESP-IDF app: its file has an <c>"espIdf"</c> block.</summary>
+    public static bool Available(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return target.Settings[Key] is JsonObject;
+    }
+
+    /// <summary>True when <paramref name="target"/> is an ESP-IDF build's (<see cref="On"/>): its toolchain is <see cref="Toolchain"/>.</summary>
+    public static bool IsOn(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return string.Equals(target.Toolchain, Toolchain, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>The features an ESP-IDF build's target (<see cref="On"/>) was made for; none for any other target.</summary>
+    public static IReadOnlyList<EspIdfFeature> FeaturesOf(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        if (target.Settings[Key]?["features"] is not JsonArray names)
+        {
+            return [];
+        }
+
+        var named = names.Select(name => name is JsonValue value && value.TryGetValue(out string? text) ? text : null).ToList();
+        return [.. Features.Where(feature => named.Contains(feature.Name, StringComparer.OrdinalIgnoreCase))];
+    }
+
+    /// <summary>The network of <paramref name="target"/>'s ESP-IDF build (<c>"espIdf.network"</c>): "wifi" unless it says another.</summary>
+    /// <exception cref="ChipSharpException">It names none of <see cref="Networks"/>.</exception>
+    public static string Network(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return NetworkIn(target.Name, target.Settings[Key] as JsonObject);
+    }
+
+    private static string NetworkIn(string targetName, JsonObject? block)
+    {
+        var network = block?["network"] is JsonValue value ? value.ToString() : "wifi";
+        return Networks.FirstOrDefault(name => string.Equals(name, network, StringComparison.OrdinalIgnoreCase))
+            ?? throw new ChipSharpException($"Target '{targetName}': '{Key}.network' is \"{network}\"; it is one of " +
+                $"{string.Join(", ", Networks)}.");
+    }
+
+    /// <summary>
+    /// What <paramref name="target"/> is for a program that reaches <paramref name="features"/>: a copy built as an ESP-IDF
+    /// app, from its <c>"espIdf"</c> block (as <see cref="CodeInFlashRuntime.On"/> makes its copy). Its toolchain
+    /// <see cref="Toolchain"/>, its runtime the block's <c>"runtime"</c>, its image <see cref="Image"/>, its flasher the same
+    /// (esptool writes the three files); its capabilities the target's with the block's <c>"capabilities"</c> laid over them
+    /// (Wi-Fi on; what an ESP-IDF build has no runtime for yet off), and a heap of the block's <c>"heap"</c> for a target
+    /// with one (a program that makes no object stays without); its <c>"clockHz"</c> the block's (ESP-IDF runs the CPU on
+    /// the PLL); no <c>"link.heap"</c> (the glue gives the heap one region of static memory: ESP-IDF owns the RAM and the
+    /// PSRAM) and no <c>"link.flash"</c> (ESP-IDF's app runs its code from the flash: a build that does not fit is no
+    /// reason to build again); the features in <c>"espIdf.features"</c> (<see cref="FeaturesOf"/>). Its name stays, so
+    /// the outputs stay in the board's folder. The target itself when it is so already.
+    /// </summary>
+    /// <exception cref="ChipSharpException">The target has no <c>"espIdf"</c> block, or the block lacks what the copy needs.</exception>
+    public static TargetDescription On(TargetDescription target, IReadOnlyList<EspIdfFeature> features)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(features);
+        if (IsOn(target))
+        {
+            return target;
+        }
+
+        if (target.Settings[Key] is not JsonObject)
+        {
+            throw new ChipSharpException($"Target '{target.Name}' cannot build an ESP-IDF app: it has no '{Key}' block.");
+        }
+
+        if (features.Count == 0)
+        {
+            throw new ArgumentException("An ESP-IDF build is for a program that reaches at least one feature.", nameof(features));
+        }
+
+        var settings = target.Settings.DeepClone().AsObject();
+        var block = settings[Key]!.AsObject();
+        string Text(string key) => block[key] is JsonValue value && value.TryGetValue(out string? text) && text.Length > 0
+            ? text
+            : throw new ChipSharpException($"Target '{target.Name}': '{Key}.{key}' is missing: {Needed(key)}.");
+
+        var runtime = Text("runtime");
+        settings["toolchain"] = Toolchain;
+        settings["runtime"] = runtime;
+        settings["image"] = Image;
+        if (block["clockHz"] is JsonValue clock)
+        {
+            settings["clockHz"] = clock.DeepClone();
+        }
+
+        if (settings["link"] is JsonObject link)
+        {
+            link.Remove("heap");
+            link.Remove("flash");
+        }
+
+        if (settings["capabilities"] is not JsonObject capabilities)
+        {
+            capabilities = [];
+            settings["capabilities"] = capabilities;
+        }
+
+        var values = new Dictionary<string, string>(target.Capabilities, StringComparer.OrdinalIgnoreCase);
+        if (block["capabilities"] is JsonObject over)
+        {
+            foreach (var (name, value) in over)
+            {
+                if (value is not JsonValue single)
+                {
+                    throw new ChipSharpException($"Target '{target.Name}': '{Key}.capabilities.{name}' must be a single value.");
+                }
+
+                capabilities[name] = single.DeepClone();
+                values[name] = single.ToString();
+            }
+        }
+
+        ulong? heap = null;
+        if (target.HasHeap)
+        {
+            heap = Size(target, "heap", Text("heap"));
+            capabilities["heap"] = Text("heap");
+            values["heap"] = Text("heap");
+        }
+
+        block["features"] = new JsonArray([.. features.Select(feature => (JsonNode)JsonValue.Create(feature.Name))]);
+        NetworkIn(target.Name, block);
+        return new TargetDescription
+        {
+            Name = target.Name,
+            InheritanceChain = target.InheritanceChain,
+            Backend = target.Backend,
+            Toolchain = Toolchain,
+            Runtime = runtime,
+            Triple = target.Triple,
+            Cpu = target.Cpu,
+            PointerSize = target.PointerSize,
+            Endian = target.Endian,
+            Image = Image,
+            Flasher = target.Flasher,
+            Memory = target.Memory,
+            Pins = target.Pins,
+            Capabilities = values,
+            HeapSize = heap,
+            Settings = settings,
+            MissingValues = target.MissingValues,
+        };
+    }
+
+    /// <summary>What a value of the block is, for the message that says it is missing.</summary>
+    private static string Needed(string key) => key switch
+    {
+        "runtime" => "the runtime an ESP-IDF build has, e.g. \"espidf-xtensa\"",
+        "heap" => "the managed heap's size in an ESP-IDF build, e.g. \"64K\"",
+        _ => "see src/ChipSharp.Abstractions/EspIdfBuild.cs",
+    };
+
+    /// <summary>"64K", "1M", "0x10000" or "65536" as bytes (K and M binary, as the target files write sizes).</summary>
+    private static ulong Size(TargetDescription target, string key, string text)
+    {
+        var t = text.Trim();
+        try
+        {
+            if (t.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
+            {
+                return ulong.Parse(t.AsSpan(2), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture);
+            }
+
+            var multiplier = char.ToUpperInvariant(t[^1]) switch { 'K' => 1UL << 10, 'M' => 1UL << 20, _ => 1UL };
+            var digits = multiplier == 1 ? t : t[..^1];
+            var size = checked(ulong.Parse(digits, NumberStyles.None, CultureInfo.InvariantCulture) * multiplier);
+            return size > 0 ? size : throw new FormatException();
+        }
+        catch (Exception e) when (e is FormatException or OverflowException or IndexOutOfRangeException)
+        {
+            throw new ChipSharpException($"Target '{target.Name}': '{Key}.{key}' is \"{text}\"; it is a size, e.g. \"64K\".", e);
+        }
+    }
+}
+
+/// <summary>
+/// The runtime of an ESP-IDF build (<see cref="EspIdfBuild"/>; the block's <c>"runtime"</c>): beside what every runtime
+/// gives (<see cref="IArchRuntime.Startup"/>: the files esp-clang compiles with the program, the portable ones: strings,
+/// the heap and its collector, the console's text, the failures' messages), the glue ESP-IDF's GCC builds in the
+/// generated project's component, and the sdkconfig lines it needs. The toolchain <see cref="EspIdfBuild.Toolchain"/>
+/// calls both.
+/// </summary>
+public interface IEspIdfRuntime : IArchRuntime
+{
+    /// <summary>
+    /// The glue's files for <paramref name="target"/> (an <see cref="EspIdfBuild.On"/> copy) and the features the program
+    /// reaches: C files (.c) the component builds, headers (.h) its include folder has. They define
+    /// <see cref="EspIdfBuild.GlueSymbols"/>, <see cref="EspIdfBuild.StartTaskSymbol"/> and the features' functions of the
+    /// hardware contract, and the rest of what <see cref="HardwareContract.For"/>(target) has.
+    /// </summary>
+    RuntimeSources Glue(TargetDescription target, IReadOnlyList<EspIdfFeature> features);
+
+    /// <summary>
+    /// The sdkconfig lines (<c>CONFIG_...=...</c>, and <c>#</c> comments) the glue needs for <paramref name="target"/> and
+    /// <paramref name="features"/>, its network's among them (<see cref="EspIdfBuild.Network"/>): the generated
+    /// sdkconfig.defaults has them after the toolchain's own.
+    /// </summary>
+    IReadOnlyList<string> Sdkconfig(TargetDescription target, IReadOnlyList<EspIdfFeature> features);
+}

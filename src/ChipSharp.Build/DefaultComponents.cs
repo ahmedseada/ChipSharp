@@ -27,6 +27,7 @@ using ChipSharp.Runtime.Esp32c3;
 using ChipSharp.Runtime.Esp32c5;
 using ChipSharp.Runtime.Esp32c6;
 using ChipSharp.Runtime.Esp32s3;
+using ChipSharp.Runtime.EspIdf;
 using ChipSharp.Runtime.Esp8266;
 using ChipSharp.Runtime.Nrf52840;
 using ChipSharp.Runtime.Padauk;
@@ -42,6 +43,7 @@ using ChipSharp.Runtime.Stm8s103;
 using ChipSharp.Runtime.Windows;
 using ChipSharp.Runtime.Xtensa;
 using ChipSharp.Toolchain.Clang;
+using ChipSharp.Toolchain.EspIdf;
 using ChipSharp.Toolchain.Sdcc;
 
 namespace ChipSharp.Build;
@@ -76,6 +78,18 @@ public static class DefaultComponents
             SdccPath = build.Options.SdccPath,
             UseCache = build.Options.UseCache,
         };
+        // a program that uses Wifi on an ESP32 chip, built as an ESP-IDF app (src/ChipSharp.Abstractions/EspIdfBuild.cs):
+        // esp-clang's compile step as the clang toolchain's, and the ESP-IDF runtimes the toolchain takes its glue from
+        var espIdf = new EspIdfToolchainOptions
+        {
+            OutputFolder = build.WorkFolder,
+            ProgramName = build.ProgramName,
+            ClangPath = build.Options.ClangPath,
+            LlvmBinFolder = build.Options.LlvmBinFolder,
+            ExtraFlags = clang.ExtraFlags,
+            UseCache = build.Options.UseCache,
+        };
+        var espIdfXtensa = new EspIdfXtensaRuntime();
 
         // Register new plug-ins here, one line each, and reference their project from ChipSharp.Build.csproj.
         // A target file names its parts ("backend", "toolchain", "runtime", "image", "flasher"); each part is found by
@@ -88,6 +102,7 @@ public static class DefaultComponents
             .Register(new ClangToolchain(clang))    // toolchain "clang"
             .Register(new ClangToolchain(clang with { Driver = ClangDriver.Zig })) // toolchain "zig": AVR
             .Register(new SdccToolchain(sdcc))      // toolchain "sdcc": Padauk (pdk14) and STM8 chips, through C
+            .Register(new EspIdfToolchain(espIdf, [espIdfXtensa])) // toolchain "esp-idf": a program that uses Wifi, as an ESP-IDF app
             .Register(new WindowsX64Runtime())      // runtime "windows-x64"
             .Register(new ArmV6MRuntime())          // runtime "armv6m": any Cortex-M0/M0+ chip
             .Register(new Rp2040Runtime())          // runtime "rp2040": Raspberry Pi Pico
@@ -112,6 +127,7 @@ public static class DefaultComponents
             .Register(new Esp32s3Runtime())         // runtime "esp32s3": the ESP32-S3-DevKitC-1, on the runtime "xtensa"
             .Register(new XtensaCall0Runtime())     // runtime "xtensa-call0": any Xtensa chip with the call0 ABI (LX106)
             .Register(new Esp8266Runtime())         // runtime "esp8266": the WEMOS D1 Mini, on the runtime "xtensa-call0"
+            .Register(espIdfXtensa)                 // runtime "espidf-xtensa": an ESP-IDF build's on the ESP32-S3 (EspIdfBuild)
             .Register(new Pdk14Runtime())           // runtime "pdk14": any Padauk PDK14 chip (PFS154), through SDCC
             .Register(new PadaukRuntime())          // runtime "padauk": the Padauk PDK14 chips (PFS154), on the runtime "pdk14"
             .Register(new Stm8Runtime())            // runtime "stm8": any STM8 chip, through SDCC
@@ -120,7 +136,8 @@ public static class DefaultComponents
             .Register(new IntelHexImageFormat())    // image "hex": Intel HEX (an AVR's flash; SDCC's .ihx)
             .Register(new EspImageFormat())         // image "esp": the ESP application image the ESP32-C5's ROM loads (.bin)
             .Register(new Esp8266ImageFormat())     // image "esp8266": the ESP8266's flash image, its ROM's version 1 image and the code (.bin)
-            .Register(new BinImageFormat()));       // image "bin": the raw bytes of the flash, from its origin (the CH32V003's)
+            .Register(new BinImageFormat())         // image "bin": the raw bytes of the flash, from its origin (the CH32V003's)
+            .Register(new EspIdfImageFormat()));    // image "esp-idf": an ESP-IDF app, its bootloader and partition table (.bin)
     }
 
     /// <summary>
@@ -143,7 +160,8 @@ public static class DefaultComponents
 
     /// <summary>The file extension of the image format <paramref name="name"/> (without the dot): its name unless it says another.</summary>
     public static string ImageExtension(string name) =>
-        new IImageFormat[] { new Uf2ImageFormat(), new IntelHexImageFormat(), new EspImageFormat(), new Esp8266ImageFormat(), new BinImageFormat() }
+        new IImageFormat[] { new Uf2ImageFormat(), new IntelHexImageFormat(), new EspImageFormat(), new Esp8266ImageFormat(), new BinImageFormat(),
+            new EspIdfImageFormat() }
             .FirstOrDefault(format => string.Equals(format.Name, name, StringComparison.OrdinalIgnoreCase))?.Extension ?? name;
 
     private static ComponentRegistry RegisterFlashers(ComponentRegistry registry) => registry

@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The runtime of an ESP-IDF build (a program that uses Wifi on an ESP32 chip: src/ChipSharp.Abstractions/EspIdfBuild.cs):
+       the portable files esp-clang compiles with the program, and the glue ESP-IDF's GCC builds in the generated
+       project (the program's task, its stack and heap, the console, the failures' stop, the Wi-Fi contract) -->
+  <ItemGroup>
+    <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
+    <!-- EmbeddedText, which the ARMv6-M runtime ships and the others share -->
+    <ProjectReference Include="..\ChipSharp.Runtime.ArmV6M\ChipSharp.Runtime.ArmV6M.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ChipSharp.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- the hardware contract, which every chip runtime's C includes, and the portable files esp-clang compiles with the
+         program (src/ChipSharp.Runtime.Shared; the failures' messages from the Espressif layer) -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_hardware.h" LogicalName="chipsharp_hardware.h" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_console.c" LogicalName="chipsharp_console.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_exceptions.c" LogicalName="chipsharp_exceptions.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_float_math.c" LogicalName="chipsharp_float_math.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_float_text.c" LogicalName="chipsharp_float_text.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_heap.c" LogicalName="chipsharp_heap.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_math.c" LogicalName="chipsharp_math.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_math_amd.c" LogicalName="chipsharp_math_amd.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_math_musl.c" LogicalName="chipsharp_math_musl.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_string.c" LogicalName="chipsharp_string.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_string_heap.c" LogicalName="chipsharp_string_heap.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Espressif\espressif_failures.c" LogicalName="espressif_failures.c" />
+    <!-- the glue, built by ESP-IDF's GCC: the program's task and the contract's chip half; the Wi-Fi contract -->
+    <EmbeddedResource Include="espidf_xtensa.c" LogicalName="espidf_xtensa.c" />
+    <EmbeddedResource Include="espidf_wifi.c" LogicalName="espidf_wifi.c" />
+    <!-- the sdkconfig lines of a program that uses Wi-Fi, and of the network "openeth" (QEMU's OpenCores Ethernet MAC) -->
+    <EmbeddedResource Include="sdkconfig.wifi" LogicalName="sdkconfig.wifi" />
+    <EmbeddedResource Include="sdkconfig.openeth" LogicalName="sdkconfig.openeth" />
+  </ItemGroup>
+</Project>

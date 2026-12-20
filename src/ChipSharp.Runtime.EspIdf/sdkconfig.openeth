@@ -1,0 +1,5 @@
+# Version 0 (Wi-Fi wave 1's interface commit): the Wi-Fi prototype's idf-app/sdkconfig.openeth as it was. The lines
+# an ESP-IDF build whose network is "openeth" adds to sdkconfig.defaults (a test board's: QEMU's -nic user,model=open_eth).
+# QEMU's OpenCores Ethernet MAC (open_eth), for the IP and DHCP half without a board
+CONFIG_ETH_USE_OPENETH=y
+CONFIG_ETH_USE_SPI_ETHERNET=n

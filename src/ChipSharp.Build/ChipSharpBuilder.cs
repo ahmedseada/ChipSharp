@@ -97,6 +97,17 @@ public static class ChipSharpBuilder
             return WriteBytecode(module, linked, target, programName, outputFolder, kept, options, analysis);
         }
 
+        // a program that reaches a part of ESP-IDF (Wifi) on a chip whose file has an "espIdf" block is built as an ESP-IDF
+        // app, with the parts that block names (src/ChipSharp.Abstractions/EspIdfBuild.cs); every other program goes on
+        // exactly as before. Before Native, so the code-in-flash retry below never sees an ESP-IDF build (it has no
+        // "link.flash")
+        var espIdf = loader is null ? EspIdfBuild.UsedBy(module) : [];
+        if (espIdf.Count > 0 && EspIdfBuild.Available(linked))
+        {
+            linked = EspIdfBuild.On(linked, espIdf);
+            parts = Parts.Find(registry, linked, engine);
+        }
+
         if (parts is null)
         {
             throw new InvalidOperationException("A native build has no parts.");

@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Builds a program that uses Wifi on an ESP32 chip as an ESP-IDF app (src/ChipSharp.Abstractions/EspIdfBuild.cs): the
+       program and the runtime's portable files compiled by esp-clang, an ESP-IDF project generated around them with the
+       runtime's glue, ESP-IDF's build; and the app's image (the app, the bootloader, the partition table) -->
+  <ItemGroup>
+    <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
+    <ProjectReference Include="..\ChipSharp.Targets\ChipSharp.Targets.csproj" />
+    <!-- esp-clang's compile step and the build cache (ClangToolchain, ObjectCache) -->
+    <ProjectReference Include="..\ChipSharp.Toolchain.Clang\ChipSharp.Toolchain.Clang.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ChipSharp.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- the generated component's header: what the program's objects and the glue need from each other -->
+    <EmbeddedResource Include="chipsharp_espidf.h" LogicalName="chipsharp_espidf.h" />
+  </ItemGroup>
+</Project>
