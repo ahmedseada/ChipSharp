@@ -1,3 +1,4 @@
+using ChipSharp.Abstractions;
 using ChipSharp.Frontend.Analysis;
 using ChipSharp.Frontend.Il;
 using ChipSharp.Targets;
@@ -240,6 +241,26 @@ public sealed class EspIdfCheckTests : IDisposable
 
         var line = Assert.Single(analysis.Groups, group => group.Line.Contains(NotInWifiProgram, StringComparison.Ordinal)).Line;
         Assert.Contains("Adc", line, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("esp32s3-devkitc")]
+    [InlineData("esp32s3-n16r8")]
+    public void Every_guard_an_ESP_IDF_build_turns_off_is_one_the_check_refuses(string board)
+    {
+        // a contract function whose guard the board has and its ESP-IDF build does not: the runtime there does not define
+        // it, so the check must refuse its class in a Wifi program (EspIdfRules' kinds), not leave it to ESP-IDF's link
+        var target = Shipped.Load(board);
+        var variant = EspIdfBuild.On(target, [EspIdfBuild.Wifi]);
+
+        var off = HardwareContract.Functions
+            .Where(function => function.Guard is { } guard && !guard.StartsWith("interrupts.", StringComparison.Ordinal)
+                && HardwareContract.Has(target, guard) && !HardwareContract.Has(variant, guard))
+            .Select(function => function.Guard!).Distinct().Order(StringComparer.Ordinal).ToList();
+
+        Assert.NotEmpty(off);
+        Assert.All(off, guard => Assert.Contains(guard, EspIdfRules.Capabilities));
+        Assert.True(HardwareContract.Has(variant, "wifi"));
     }
 
     /// <summary><paramref name="statements"/> as a program's Main, with ChipSharp.Hardware and ChipSharp.Components.</summary>

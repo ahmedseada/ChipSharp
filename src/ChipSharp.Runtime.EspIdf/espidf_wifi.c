@@ -13,8 +13,8 @@
 //   CHIPSHARP_NET_none     no network: Connect is false at once (the size baseline).
 //
 // What the contract asks (chipsharp_hardware.h; ChipSharp.Hardware's Wifi.cs), and how:
-//   - Connect joins and waits for an address, at most the program's milliseconds (a deadline on esp_timer, so never
-//     less), and is false when the time runs out first, leaving the network then (it does not go on trying). While it
+//   - Connect joins and waits for an address, at most the program's milliseconds (counted in FreeRTOS's ticks from the
+//     call, rounded up, so never less), and is false when the time runs out first, leaving the network then (it does not go on trying). While it
 //     waits, an association lost (WIFI_EVENT_STA_DISCONNECTED: a wrong password, no such network yet, the AP's refusal)
 //     is tried again (esp_wifi_connect from the event's handler, as the station example does), until the time runs out.
 //     A Connect while connected (or still on the network) leaves it first.
@@ -74,7 +74,6 @@ unsigned chipsharp_espidf_wifi_reason(void) { return 0; }
 #include "esp_event.h"
 #include "esp_log.h"
 #include "esp_netif.h"
-#include "esp_timer.h"
 #if CHIPSHARP_NET_wifi
 #include "esp_wifi.h"
 #include "nvs_flash.h"
@@ -322,27 +321,32 @@ static int start_once(void)
     return 1;
 }
 
-/// Waits for <bits> of the event group until <deadline> (esp_timer's microseconds): true when they came. Never false
-/// before the deadline: the wait is in whole ticks, rounded up, and checked against the clock again.
-static int wait_until(EventBits_t bits, int64_t deadline)
+/// The ticks to wait for at least <milliseconds> from now: whole periods of configTICK_RATE_HZ rounded up, and one more,
+/// as the period now in has begun before now. (FreeRTOS's ticks, not esp_timer: the generated component requires only
+/// the feature's components, EspIdfBuild.Wifi's, and every component has FreeRTOS.)
+static uint64_t ticks_for(int64_t milliseconds)
 {
-    const int64_t tick = 1000000 / configTICK_RATE_HZ;
-    while (1)
-    {
-        int64_t left = deadline - esp_timer_get_time();
-        if (left <= 0)
-        {
-            return (xEventGroupGetBits(events) & bits) == bits;
-        }
+    return ((uint64_t)milliseconds * configTICK_RATE_HZ + 999) / 1000 + 1;
+}
 
-        int64_t ticks = (left + tick - 1) / tick;
-        EventBits_t got = xEventGroupWaitBits(events, bits, pdFALSE, pdTRUE,
-            ticks >= (int64_t)portMAX_DELAY ? portMAX_DELAY - 1 : (TickType_t)ticks);
-        if ((got & bits) == bits)
+/// Waits for <bits> of the event group, at most <ticks> ticks (from ticks_for): true when they came. In pieces of less
+/// than portMAX_DELAY, which is "for ever".
+static int wait_ticks(EventBits_t bits, uint64_t ticks)
+{
+    while (ticks > 0)
+    {
+        TickType_t piece = ticks >= (uint64_t)portMAX_DELAY ? portMAX_DELAY - 1 : (TickType_t)ticks;
+        TickType_t before = xTaskGetTickCount();
+        if ((xEventGroupWaitBits(events, bits, pdFALSE, pdTRUE, piece) & bits) == bits)
         {
             return 1;
         }
+
+        TickType_t waited = xTaskGetTickCount() - before;
+        ticks -= waited < ticks ? waited : ticks;
     }
+
+    return (xEventGroupGetBits(events) & bits) == bits;
 }
 
 /// Leaves the network: stops an attempt to join it, and when on it (associated; the MAC started), waits (at most
@@ -370,13 +374,14 @@ static void leave(void)
         return; // ESP_ERR_INVALID_STATE: not started
     }
 #endif
-    wait_until(LEFT, esp_timer_get_time() + (int64_t)LEAVE_MS * 1000);
+    wait_ticks(LEFT, ticks_for(LEAVE_MS));
 }
 
 chipsharp_i32 ChipSharp_Runtime_WifiConnect(const chipsharp_u8 *name, chipsharp_i32 name_count,
     const chipsharp_u8 *password, chipsharp_i32 password_count, chipsharp_i32 timeout)
 {
-    int64_t deadline = esp_timer_get_time() + (int64_t)timeout * 1000; // timeout > 0: ChipSharp.Library checked it
+    TickType_t began = xTaskGetTickCount();
+    uint64_t ticks = ticks_for(timeout); // timeout > 0: ChipSharp.Library checked it
     if (!start_once())
     {
         return 0;
@@ -414,7 +419,8 @@ chipsharp_i32 ChipSharp_Runtime_WifiConnect(const chipsharp_u8 *name, chipsharp_
 
     on_network = 1;
 #endif
-    int joined = wait_until(GOT_IP, deadline);
+    TickType_t spent = xTaskGetTickCount() - began; // the network's start and the leave count inside the time
+    int joined = wait_ticks(GOT_IP, ticks > spent ? ticks - spent : 0);
     xSemaphoreTake(retry_lock, portMAX_DELAY); // no retry starts after this
     connecting = 0;
     xSemaphoreGive(retry_lock);

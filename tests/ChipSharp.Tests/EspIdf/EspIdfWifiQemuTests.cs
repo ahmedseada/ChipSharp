@@ -8,6 +8,7 @@ using ChipSharp.Tests.Build;
 using ChipSharp.Tests.Pico;
 using ChipSharp.Tests.Qemu;
 using ChipSharp.Tests.Support;
+using ChipSharp.Toolchain.EspIdf;
 
 namespace ChipSharp.Tests.EspIdf;
 
@@ -24,19 +25,21 @@ namespace ChipSharp.Tests.EspIdf;
 /// defaults and the openeth one are in their budgets (the handoff, 9); and the reason codes, ESP-IDF's diagnostics, are
 /// never on the program's console.
 /// <para>
-/// Written before piece C (and piece A's pipeline and QEMU helper) existed, so skipped. Piece C's glue is done: each
-/// program here was built and booted in the hand-made ESP-IDF project of the handoff's section 5 and printed what its
-/// test expects. The tests wait for piece A's pipeline and EspIdfTestBuild: once those are in main,
-/// <see cref="BootAsync"/> becomes a call of EspIdfTestBuild and <see cref="NotYet"/> goes.
+/// Written before pieces A and C existed. Piece C's glue is done, and piece A's pipeline boots these programs
+/// (<see cref="BootAsync"/>: EspIdfTestBuild). The QEMU tests wait for piece B's runtime (<see cref="NeedsRuntime"/>):
+/// each program here printed what its test expects in the hand-made ESP-IDF project of the handoff's section 5 (with a
+/// clock added to B's version 0), and those that need no clock did so through EspIdfTestBuild too (-icount on).
 /// ESP-IDF's own log lines (open_eth's six "mac filter not supported" at each start and stop among them) are left out of
 /// what the program printed (<see cref="Printed"/>).
 /// </para>
 /// </summary>
 public sealed class EspIdfWifiQemuTests : IDisposable
 {
-    /// <summary>Why every test here is skipped until piece A's pipeline is in main.</summary>
-    private const string NotYet = "Wi-Fi wave 1: piece A's ESP-IDF build and its EspIdfTestBuild, which Build and BootAsync " +
-        "need, are not in main yet (piece C's glue is done: proven in the hand-made ESP-IDF project, the handoff's section 5).";
+    /// <summary>Why the QEMU tests here are skipped until piece B's runtime is in main.</summary>
+    private const string NeedsRuntime = "Wi-Fi wave 1: waits for piece B's espidf-xtensa runtime. Main's espidf_xtensa.c is " +
+        "still version 0: no clock for Stopwatch, no chipsharp_halt where the run ends, and [idf] lines of its own on the " +
+        "console. Piece C's glue printed what each test expects in the hand-made ESP-IDF project, and through EspIdfTestBuild " +
+        "with programs that need none of those.";
 
     /// <summary>The address slirp's DHCP server gives QEMU's guest (QEMU's user networking: 10.0.2.15; the prototype's uart0.log).</summary>
     private const string SlirpAddress = "10.0.2.15";
@@ -45,7 +48,7 @@ public sealed class EspIdfWifiQemuTests : IDisposable
 
     public void Dispose() => Scratch.Delete(_scratch);
 
-    [QemuFact(Skip = NotYet)]
+    [EspIdfFact(Skip = NeedsRuntime)]
     public async Task Connect_over_open_eth_is_true_with_slirps_address_and_Disconnect_leaves_with_none()
     {
         var build = Build("""
@@ -83,7 +86,7 @@ public sealed class EspIdfWifiQemuTests : IDisposable
         Assert.True(size <= 360 * 1024, $"the app image is {size:N0} bytes, over 360 KB");
     }
 
-    [QemuFact(Skip = NotYet)]
+    [EspIdfFact(Skip = NeedsRuntime)]
     public async Task A_Connect_while_connected_leaves_first_and_joins_again_and_a_Connect_after_Disconnect_joins()
     {
         var run = await RunAsync("""
@@ -105,7 +108,7 @@ public sealed class EspIdfWifiQemuTests : IDisposable
         NothingOfEspIdfsOwn(run);
     }
 
-    [QemuFact(Skip = NotYet)]
+    [EspIdfFact(Skip = NeedsRuntime)]
     public async Task A_Connect_whose_time_runs_out_before_the_address_is_false_within_its_time_and_the_next_one_joins()
     {
         // 50 ms is far less than slirp's DHCP takes (about a second): false after the program's own time, not before it
@@ -133,7 +136,7 @@ public sealed class EspIdfWifiQemuTests : IDisposable
         NothingOfEspIdfsOwn(run);
     }
 
-    [QemuFact(Skip = NotYet)]
+    [EspIdfFact(Skip = NeedsRuntime)]
     public async Task With_no_NIC_Connect_is_false_within_its_time_and_not_connected()
     {
         // the openeth build booted with -nic none: no MAC answers, no DHCP (the handoff, 4 C: "Connect timing out within
@@ -161,7 +164,7 @@ public sealed class EspIdfWifiQemuTests : IDisposable
         NothingOfEspIdfsOwn(run);
     }
 
-    [QemuFact(Skip = NotYet)]
+    [EspIdfFact(Skip = NeedsRuntime)]
     public async Task On_no_network_Connect_is_false_at_once_and_a_name_too_long_stops_the_program_as_on_the_PC()
     {
         // "none": no network at all (CHIPSHARP_NET_none), the size baseline; the name's limit is ChipSharp.Library's
@@ -188,7 +191,7 @@ public sealed class EspIdfWifiQemuTests : IDisposable
             "A Wi-Fi network's name has at most 32 bytes of UTF-8. (Parameter 'network')\r\n", Printed(run, "start"));
     }
 
-    [Fact(Skip = NotYet)]
+    [EspIdfFact]
     public void A_Wifi_program_on_the_chips_radio_builds_within_its_budget_at_ESP_IDFs_defaults()
     {
         // the network a user gets, "wifi" (the radio, which QEMU cannot run: built, not booted); at most 850 KB with
@@ -207,7 +210,10 @@ public sealed class EspIdfWifiQemuTests : IDisposable
 
         var size = new FileInfo(build.OutputPath).Length;
         Assert.True(size <= 850 * 1024, $"the app image is {size:N0} bytes, over 850 KB");
-        Assert.Equal(("esp-idf", "esp32s3-idf-wifi"), (build.Target.Toolchain, build.Target.Name));
+
+        // an ESP-IDF app (its sizes are ESP-IDF's: piece A's EspIdfSizes) for the board as loaded, whose name stays
+        Assert.IsType<EspIdfSizes>(build.Memory.EspIdf);
+        Assert.Equal("esp32s3-idf-wifi", build.Target.Name);
     }
 
     [Fact]
@@ -296,16 +302,14 @@ public sealed class EspIdfWifiQemuTests : IDisposable
     }
 
     /// <summary>
-    /// Boots what <see cref="Build"/> made in QEMU's esp32s3 machine, as piece A's EspIdfTestBuild does
+    /// Boots what <see cref="Build"/> made in QEMU's esp32s3 machine through piece A's EspIdfTestBuild
     /// (tests/ChipSharp.Tests/EspIdf/EspIdfTestBuild.cs, with EspQemu's NIC option: the handoff, 4 A and 8.2): the merged
     /// flash image (the bootloader at 0x0, the partition table at 0x8000, the app at 0x10000), the ELF's chipsharp_halt
     /// and chipsharp_halt_failure as the stops (<see cref="QemuStop.Finished"/>, <see cref="QemuStop.Failed"/>), UART0
-    /// both ways with <paramref name="boot"/>'s Sends, the NIC (-nic user,model=open_eth, or -nic none), its time. Not in
-    /// main yet: this throws until then (the tests that call it are skipped), and then becomes its call.
+    /// both ways with <paramref name="boot"/>'s Sends, the NIC (-nic user,model=open_eth, or none), its time.
     /// </summary>
     private static Task<QemuRun> BootAsync(BuildResult build, IdfBoot boot) =>
-        throw new NotImplementedException($"Piece A's EspIdfTestBuild boots '{build.OutputPath}' (network " +
-            $"{boot.Network}, NIC {boot.Nic}); it is not in main yet.");
+        EspQemu.RunAsync(EspIdfTestBuild.Options(build, boot.Nic, boot.Milliseconds) with { Sends = boot.Sends });
 
     // ---- what the program printed ----------------------------------------------------------------------------------
 

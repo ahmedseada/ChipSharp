@@ -56,6 +56,13 @@ internal static class EspIdfRules
     ];
 
     /// <summary>
+    /// The capabilities the kinds stand for (each kind's): a guard of the hardware contract that an <c>"espIdf"</c> block
+    /// turns off must be one of them, or a program would pass the check and fail ESP-IDF's link (EspIdfCheckTests).
+    /// </summary>
+    internal static IReadOnlySet<string> Capabilities { get; } =
+        new HashSet<string>(Kinds.SelectMany(kind => kind.Capabilities), StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
     /// True when a program that reaches <paramref name="feature"/> on <paramref name="target"/> is built with ESP-IDF and
     /// so has it: the target's chip file has an <c>"espIdf"</c> block, and the copy it makes for the feature has every
     /// guard of the feature's functions in the hardware contract ("wifi" for Wifi's four).
