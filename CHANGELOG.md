@@ -640,8 +640,9 @@
   `0x1000`. Proven in Espressif's QEMU (the esp32 machine, the app behind ESP-IDF's bootloader, both boards): a join over
   QEMU's Ethernet with DHCP's 10.0.2.15, the console both ways, delays and the clock, the timer event on the APP CPU held
   off by `Interrupts.Off`, the pin event routed to the APP CPU alone, the timer event and `esp_timer` counting the same
-  second while Wi-Fi joins, five failures with no panic or reboot, the collector. Programs that do not use Wi-Fi build to
-  the same bytes as before. Not yet tried on a real board (docs/targets/esp32.md, "A program that uses Wi-Fi").
+  second while Wi-Fi joins, five failures with no panic or reboot, the collector; and the conformance corpus, 158 of 159
+  programs printing what .NET prints (`Arrays/BigArrays`' 40 KB frame outgrows the 16 KB task stack, as on the S3), the
+  console cases and every catch program. Programs that do not use Wi-Fi build to the same bytes as before. Not yet tried on a real board (docs/targets/esp32.md, "A program that uses Wi-Fi").
 
 **ChipSharp.Hardware**
 

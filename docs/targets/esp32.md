@@ -219,8 +219,11 @@ boards: `tests/ChipSharp.Tests/EspIdf/EspIdfEsp32D1Tests.cs`): a join over QEMU'
 the address 10.0.2.15 from QEMU's DHCP server, then `Disconnect`; the console both ways; the delays, the clock and
 `Stopwatch`; the timer event on the APP CPU, held off by `Interrupts.Off`; the pin event routed to the APP CPU alone
 (QEMU's trace of the registers); the timer event and `esp_timer` counting the same second while Wi-Fi joins; five
-failures, each with .NET's words and no panic or reboot; the collector while ESP-IDF's tasks and the timer event run.
-On a real board only (the owner's): the radio's join, the three-file flash and the UART0 console on the DevKitC and the
+failures, each with .NET's words and no panic or reboot; the collector while ESP-IDF's tasks and the timer event run;
+and the conformance suite (`EspIdfConformanceTests`, Wi-Fi wave 2's F on the ESP32): 158 of the corpus's 159 programs
+print, byte for byte, what .NET prints (`Arrays/BigArrays` keeps an array of 40 KB on its stack, more than the task's
+16 KB: it stops with `Stack overflow.`, as on the S3), and so do the console cases, every catch program and the
+exceptions no catch takes. On a real board only (the owner's): the radio's join, the three-file flash and the UART0 console on the DevKitC and the
 ESP32-CAM.
 
 ## Examples for the ESP32

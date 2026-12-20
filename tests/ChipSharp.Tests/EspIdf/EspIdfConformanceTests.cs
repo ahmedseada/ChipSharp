@@ -20,7 +20,7 @@ namespace ChipSharp.Tests.EspIdf;
 /// Console_Read_waits_for_each_char_of_the_input: those QemuChipSimulator runs), and on the classic ESP32 the catch
 /// programs (<see cref="CatchPrograms"/>), each printing, byte for byte, what .NET prints (a sample's samples/Name.expected.txt;
 /// the others', .NET's own run), built as ESP-IDF apps and booted in Espressif's QEMU: on the S3 (the esp32s3 machine), and
-/// on the classic ESP32 once D1 lands (the esp32 machine, <see cref="EspIdfEsp32"/>). This is where ESP-IDF's libgcc and
+/// on the classic ESP32 since D1 (the esp32 machine, <see cref="EspIdfEsp32"/>). This is where ESP-IDF's libgcc and
 /// newlib stand in for compiler-rt and the runtime's helpers (the handoff, 13: "libgcc vs compiler-rt float conversions
 /// under IDF are unverified": F's corpus), and where the managed heap is the ESP-IDF build's 64 KB, not the freestanding
 /// 309 KB (S3) or 256 KB (ESP32).
@@ -37,9 +37,8 @@ namespace ChipSharp.Tests.EspIdf;
 /// QEMU runs side by side. The two console cases are one program and one build.
 /// </para>
 /// <para>
-/// Written before F: the S3's tests run now (F), the ESP32's are skipped until D1 (<see cref="NotYetOnEsp32"/>). They are
-/// plain [Fact] and [Theory] while skipped, and become [EspIdfFact] and [EspIdfTheory] once not (a QemuTheory skipped as a
-/// whole breaks the run when a class has two: the runner's bug piece B is fixing). The S3's catch programs are piece B's
+/// Written before F and D1: the S3's tests run since F, the ESP32's since D1 (the ESP32's ESP-IDF build), as [EspIdfFact],
+/// [EspIdfTheory] and [EspIdfCorpusTheory]. The S3's catch programs are piece B's
 /// (EspIdfRuntimeQemuTests: Each_catch_program_prints_what_dotnet_prints, An_exception_no_catch_takes_stops_...); its
 /// ten-sample slice, in the corpus here, F dropped. A program the ESP-IDF build cannot take (its 16 KB task stack, its 64 KB
 /// heap) is listed with its reason (<see cref="EspIdfConformanceSkips"/>), as BackendSkips lists the freestanding chips'.
@@ -47,10 +46,6 @@ namespace ChipSharp.Tests.EspIdf;
 /// </summary>
 public sealed class EspIdfConformanceTests : IDisposable
 {
-    /// <summary>Why the classic ESP32's tests here are skipped: F there, and D1 (the ESP32's ESP-IDF build) under it.</summary>
-    private const string NotYetOnEsp32 = "Wi-Fi wave 2 F on the classic ESP32: not implemented yet, and needs D1 (the " +
-        "ESP32's ESP-IDF build) first.";
-
     /// <summary>The line <see cref="ReachingWifi"/>'s statement prints first in Main: the program reached Wifi.</summary>
     private const string Marker = "<F-start>";
 
@@ -118,22 +113,31 @@ public sealed class EspIdfConformanceTests : IDisposable
 
     // ---- the classic ESP32 (with D1) --------------------------------------------------------------------------------
 
-    [Theory(Skip = NotYetOnEsp32)] // [EspIdfTheory] once not skipped (see the class)
+    [EspIdfCorpusTheory] // in a few collections, not one each: see the attribute
     [MemberData(nameof(Corpus))]
     public async Task Each_corpus_program_on_the_ESP32s_ESP_IDF_build_prints_what_dotnet_prints(string program)
     {
         var source = ConformancePrograms.Source(program);
-        var expected = await ExpectedAsync(program, source);
         var file = program.Replace('/', '_');
 
         var build = EspIdfEsp32.Build(ReachingWifi(source), Path.Combine(_scratch, file), EspIdfEsp32.DevKitC, "none", file);
         var run = await EspQemu.RunAsync(EspIdfEsp32.Options(build, nic: false, milliseconds: CorpusMilliseconds));
 
+        if (EspIdfConformanceSkips.For(EspIdfEsp32.DevKitC, program) is { } skip)
+        {
+            // what the ESP-IDF build has less of stops it, as the list says, and only so
+            var stop = EspIdfConformanceSkips.Stop(skip);
+            Assert.True(run.Stop == QemuStop.Failed && Printed(run).EndsWith(stop, StringComparison.Ordinal),
+                $"{program} should stop for its skip ({skip}), but it does not: {run}");
+            return;
+        }
+
+        var expected = await ExpectedAsync(program, source);
         Assert.True(run.Stop == QemuStop.Finished, $"{program}: {run}");
         Assert.Equal(expected, ProgramOutput(run));
     }
 
-    [Fact(Skip = NotYetOnEsp32)] // [EspIdfFact] once not skipped (see the class)
+    [EspIdfFact]
     public async Task The_console_cases_on_the_ESP32s_ESP_IDF_build_write_and_read_as_the_conformance_suite_says()
     {
         var build = EspIdfEsp32.Build(ConsoleCases, Path.Combine(_scratch, "ConsoleCases"), EspIdfEsp32.DevKitC, "none", "ConsoleCases");
@@ -147,7 +151,7 @@ public sealed class EspIdfConformanceTests : IDisposable
         Assert.Equal(ConsoleCasesPrint, ProgramOutput(run));
     }
 
-    [Theory(Skip = NotYetOnEsp32)] // [EspIdfTheory] once not skipped (see the class)
+    [EspIdfTheory]
     [MemberData(nameof(CatchPrograms.Names), MemberType = typeof(CatchPrograms))]
     public async Task Each_catch_program_on_the_ESP32s_ESP_IDF_build_prints_what_dotnet_prints(string name)
     {
@@ -164,7 +168,7 @@ public sealed class EspIdfConformanceTests : IDisposable
         Assert.Equal(dotnet.Text, ProgramOutput(run));
     }
 
-    [Theory(Skip = NotYetOnEsp32)] // [EspIdfTheory] once not skipped (see the class)
+    [EspIdfTheory]
     [MemberData(nameof(CatchPrograms.UncaughtNames), MemberType = typeof(CatchPrograms))]
     public async Task An_exception_no_catch_takes_stops_the_ESP32s_ESP_IDF_program_as_without_a_catch(string name)
     {

@@ -978,7 +978,8 @@ internal static class EspIdfEsp32
     /// <summary>
     /// Compiles <paramref name="source"/> (C# with ChipSharp.Hardware) as <paramref name="name"/>.dll in
     /// <paramref name="folder"/> and builds it for the test board of <paramref name="parent"/> and <paramref name="network"/>
-    /// into <paramref name="folder"/>\out, the ELF kept beside the images.
+    /// into <paramref name="folder"/>\out, the ELF kept beside the images, in its turn among the builds of that board's
+    /// configuration (<see cref="EspIdfBuildTurns"/>).
     /// </summary>
     public static BuildResult Build(string source, string folder, string parent = DevKitC, string network = "openeth",
         string name = "Program")
@@ -986,13 +987,18 @@ internal static class EspIdfEsp32
         Directory.CreateDirectory(folder);
         var dll = Path.Combine(folder, name + ".dll");
         File.WriteAllBytes(dll, CSharpCompiler.Compile([source], [PicoBuild.HardwareAssembly], name));
-        return ChipSharpBuilder.Build(dll, new BuildOptions
+        var board = Board(parent, network);
+        BuildResult Run() => ChipSharpBuilder.Build(dll, new BuildOptions
         {
-            Target = Board(parent, network),
+            Target = board,
             TargetsFolder = TargetsFolder,
             OutputFolder = Path.Combine(folder, "out"),
             KeepIntermediates = true,
         });
+
+        // in its turn among the builds of the test boards' kept folder, as the S3's (EspIdfTestBuild.BuildDll): the ESP32's
+        // corpus is 159 programs of one configuration (EspIdfConformanceTests)
+        return EspIdfBuildTurns.Take(board, EspIdfBuildTurns.ShapeOf(dll, new TargetLoader(TargetsFolder).Load(board)), Run);
     }
 
     /// <summary>How to boot <paramref name="result"/> in QEMU's esp32 machine, as <see cref="EspIdfTestBuild.Options"/> does the S3's.</summary>
