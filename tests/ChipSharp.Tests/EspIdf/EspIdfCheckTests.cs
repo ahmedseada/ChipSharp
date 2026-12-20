@@ -117,7 +117,6 @@ public sealed class EspIdfCheckTests : IDisposable
     }
 
     [Theory]
-    [InlineData("esp32-devkitc")]
     [InlineData("esp32c3-supermini")]
     [InlineData("esp32c5-devkitc")]
     [InlineData("esp32c6-supermini")]
@@ -129,8 +128,8 @@ public sealed class EspIdfCheckTests : IDisposable
 
         var analysis = WholeProgramPass.Check(Load(Connects), target);
 
-        // one line, at Wifi's four places: the radio's plan (the ESP32 in wave 2, the RISC-V chips after it, the Pico W's
-        // CYW43439 later), the ESP-IDF build of the S3 that has it now, and a modem on a serial port for this board today
+        // one line, at Wifi's four places: the radio's plan (the RISC-V chips in wave 2's D2, the Pico W's CYW43439
+        // later), the ESP-IDF builds of the S3 and the ESP32 that have it now, and a modem on a serial port for this board today
         Assert.False(analysis.IsSupported);
         var line = Assert.Single(analysis.Groups, group => group.Line.Contains("Wifi", StringComparison.Ordinal)).Line;
         Assert.StartsWith("ChipSharp.Hardware.Wifi", line, StringComparison.Ordinal);

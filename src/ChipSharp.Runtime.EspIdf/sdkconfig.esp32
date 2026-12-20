@@ -1,0 +1,14 @@
+# The espidf-xtensa runtime's sdkconfig lines for the ESP32 alone (the chip file's "espIdf.target" "esp32": Wi-Fi wave
+# 2, piece D1), after sdkconfig.runtime's (src/ChipSharp.Runtime.EspIdf/EspIdfXtensaRuntime.cs). Names and defaults are
+# ESP-IDF v6.1.1's Kconfig files'.
+#
+# FreeRTOS's tick on core timer 1 (interrupt 15, level 3) rather than timer 0 (interrupt 6, level 1), the default: the
+# ESP32 has no SYSTIMER, so its tick is a core timer (freertos/Kconfig, FREERTOS_TICK_SUPPORT_CORETIMER "default y if
+# IDF_TARGET_ESP32 || IDF_TARGET_ESP32S2"; choice FREERTOS_CORETIMER, "default FREERTOS_CORETIMER_0 if
+# FREERTOS_TICK_SUPPORT_CORETIMER"), and timer 0's interrupt 6 is then reserved on both cores (esp_hw_support/port/esp32/
+# esp_cpu_intr.c, "[6] = ... ESP_CPU_INTR_DESC_FLAG_RESVD" under CONFIG_FREERTOS_CORETIMER_0). The glue's timer event is
+# core 1's CCOMPARE0, timer 0 (espidf_xtensa.c, as on the S3, whose tick is SYSTIMER's): with the tick on timer 1,
+# interrupt 6 is free for it (the same table: "ESP_CPU_INTR_DESC_FLAG_SPECIAL" under CONFIG_FREERTOS_CORETIMER_1), and
+# interrupt 15 is the tick's. Interrupts.Off masks levels 1-3 on the program's core, the tick of that core with them, as
+# on the S3, whose tick is level 1.
+CONFIG_FREERTOS_CORETIMER_1=y

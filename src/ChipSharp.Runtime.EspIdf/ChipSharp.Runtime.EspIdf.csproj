@@ -31,6 +31,8 @@
     <!-- the runtime's sdkconfig lines; those of a program that uses Wi-Fi, and of the network "openeth" (QEMU's
          OpenCores Ethernet MAC) -->
     <EmbeddedResource Include="sdkconfig.runtime" LogicalName="sdkconfig.runtime" />
+    <!-- the lines of one chip alone, by the chip file's "espIdf.target": the ESP32's (FreeRTOS's tick on core timer 1) -->
+    <EmbeddedResource Include="sdkconfig.esp32" LogicalName="sdkconfig.esp32" />
     <EmbeddedResource Include="sdkconfig.wifi" LogicalName="sdkconfig.wifi" />
     <EmbeddedResource Include="sdkconfig.openeth" LogicalName="sdkconfig.openeth" />
   </ItemGroup>

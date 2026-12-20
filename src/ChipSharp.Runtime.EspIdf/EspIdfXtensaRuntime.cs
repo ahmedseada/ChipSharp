@@ -23,7 +23,8 @@ namespace ChipSharp.Runtime.EspIdf;
 /// <see cref="HardwareContract.For"/>(target) but the features' sections); and, for a program that uses Wi-Fi,
 /// <see cref="WifiFileName"/> (the contract's Wi-Fi section on esp_wifi, QEMU's OpenCores MAC or no network).</item>
 /// <item><see cref="Sdkconfig"/>: the runtime's lines (<see cref="RuntimeSdkconfigFileName"/>: FreeRTOS at 1 kHz, the
-/// watchdogs off core 1, floats in handlers, stdout's "\n" as it is), then Wi-Fi's (<see cref="WifiSdkconfigFileName"/>)
+/// watchdogs off core 1, floats in handlers, stdout's "\n" as it is), the chip's own (<see cref="ChipSdkconfigFileName"/>:
+/// the ESP32's FreeRTOS tick on core timer 1), then Wi-Fi's (<see cref="WifiSdkconfigFileName"/>)
 /// for a program that uses it, and the network "openeth"'s (<see cref="OpenethFileName"/>).</item>
 /// </list>
 /// The program's own handlers of the target's events are its objects' (chipsharp_isr_irq&lt;n&gt;, with n the target's
@@ -48,6 +49,17 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
 
     /// <summary>The sdkconfig lines of the network "openeth".</summary>
     public const string OpenethFileName = "sdkconfig.openeth";
+
+    /// <summary>
+    /// The sdkconfig lines of one chip alone, after <see cref="RuntimeSdkconfigFileName"/>'s: "sdkconfig." and the chip
+    /// file's <c>"espIdf.target"</c>, when the runtime has such a file (the ESP32's, sdkconfig.esp32: FreeRTOS's tick on
+    /// core timer 1, so that core 1's timer 0 is the timer event's as on the S3); none for the S3.
+    /// </summary>
+    public static string ChipSdkconfigFileName(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return "sdkconfig." + (target.Setting("espIdf.target") ?? "");
+    }
 
     /// <summary>
     /// The clear functions of the events the glue defines, by event (the target's "interrupts" table names one for each
@@ -103,9 +115,11 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(features);
+        var chip = ChipSdkconfigFileName(target);
         return
         [
             .. Lines(RuntimeSdkconfigFileName),
+            .. EmbeddedText.Exists(typeof(EspIdfXtensaRuntime), chip) ? Lines(chip) : [],
             .. features.Contains(EspIdfBuild.Wifi) ? Lines(WifiSdkconfigFileName) : [],
             .. EspIdfBuild.Network(target) == "openeth" ? Lines(OpenethFileName) : [],
         ];

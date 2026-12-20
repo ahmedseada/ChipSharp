@@ -16,6 +16,7 @@ using ChipSharp.Tests.Flash;
 using ChipSharp.Tests.Pico;
 using ChipSharp.Tests.Qemu;
 using ChipSharp.Tests.Support;
+using ChipSharp.Tests.Xtensa;
 using ChipSharp.Toolchain.EspIdf;
 
 namespace ChipSharp.Tests.EspIdf;
@@ -44,30 +45,25 @@ namespace ChipSharp.Tests.EspIdf;
 /// DevKitC's three-file flash and UART0 console through its CP2102, the ESP32-CAM's (whose PSRAM ESP-IDF owns).
 /// </para>
 /// <para>
-/// Written before D1, so every test is skipped (<see cref="NotYet"/>). The QEMU and build tests are plain [Fact] and
-/// [Theory] while skipped, and become [EspIdfFact] and [EspIdfTheory] once not (a QemuTheory skipped as a whole breaks
-/// the run when a class has two: the runner's bug piece B is fixing); the checks without tools stay plain. The ESP32's test
-/// boards and its QEMU options are <see cref="EspIdfEsp32"/> below, which the E1 and F shells use too.
+/// Written before D1 (skipped then), and made to pass by it: the QEMU and build tests are [EspIdfFact] and [EspIdfTheory]
+/// (skipped, with the reason, without QEMU, esp-clang, ESP-IDF or its tools), the build without Wifi [XtensaFact]
+/// (esp-clang), the checks without tools plain. The ESP32's test boards and its QEMU options are <see cref="EspIdfEsp32"/>
+/// below, which the E1 and F tests use too.
 /// </para>
 /// <para>
-/// When D1 lands, these existing assertions change (D1's implementer edits them; this shell does not):
-/// tests/ChipSharp.Tests/EspIdf/EspIdfBuildTests.cs line 60, [InlineData("esp32-devkitc", false)] becomes true (and
-/// esp32-cam and the chip "esp32" true), and lines 133-138 (A_target_without_the_block_has_no_ESP_IDF_target) take a board
-/// that still has no block, e.g. esp32c3-supermini; tests/ChipSharp.Tests/EspIdf/EspIdfCheckTests.cs line 120,
-/// [InlineData("esp32-devkitc")] in A_chip_whose_radio_comes_later_refuses_Wifi_..., goes; tests/ChipSharp.Tests/Analysis/
-/// WifiCheckTests.cs line 63, [InlineData("esp32-devkitc", ...)] in A_chip_with_a_radio_refuses_Wifi_..., goes, and the
-/// words its EndsWith expects for the chips left (lines 75-78: "the ESP32's radio next", "The ESP32-S3 has Wifi now") and
-/// those of A_chip_without_a_radio_refuses_Wifi_... (lines 56-59: "or an ESP32-S3 board") change with C's messages;
-/// tests/ChipSharp.Tests/Setup/EspIdfSetupTests.cs line 37, Assert.Empty(... "esp32-devkitc" ...Wifi), becomes the five
-/// tools; tests/ChipSharp.Tests/Flash/EsptoolEspIdfFlasherTests.cs lines 79-80 (a board without the block, "the ESP32's,
-/// until wave 2") take esp32c3-supermini.
+/// D1 changed these existing assertions with it: EspIdfBuildTests' Only_a_target_whose_file_has_the_block_builds_ESP_IDF_apps
+/// (esp32-devkitc, esp32-cam and the chip esp32 have the block) and A_target_without_the_block_has_no_ESP_IDF_target (on
+/// esp32c3-supermini); EspIdfCheckTests' A_chip_whose_radio_comes_later_refuses_Wifi_... (no ESP32 row); WifiCheckTests'
+/// A_chip_with_a_radio_refuses_Wifi_... (no ESP32 row) and the words of C's two messages, which name the ESP32's boards
+/// where Wifi runs now; EspIdfSetupTests (the ESP32 boards list the five Wi-Fi tools); EsptoolEspIdfFlasherTests (the board
+/// without the block is esp32c3-supermini).
 /// </para>
 /// </summary>
 public sealed class EspIdfEsp32D1Tests : IDisposable
 {
-    /// <summary>Why every test here is skipped until D1 is done.</summary>
-    private const string NotYet = "Wi-Fi wave 2 D1: not implemented yet (the classic ESP32's ESP-IDF build: the \"espIdf\" " +
-        "block in targets/chip/esp32.json, the espidf-xtensa runtime for -mcpu=esp32, QEMU esp32 with open_eth).";
+    /// <summary>Why the QEMU tests are skipped until the runtime's ESP32 half and the harness's ESP32 image are in.</summary>
+    private const string NotYet = "Wi-Fi wave 2 D1: the espidf-xtensa runtime on the ESP32 and QEMU esp32's merged image " +
+        "come in the next commit.";
 
     /// <summary>The address slirp's DHCP server gives QEMU's guest (QEMU's user networking; the Wi-Fi study, 2.8).</summary>
     private const string SlirpAddress = "10.0.2.15";
@@ -85,7 +81,7 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
 
     // ---- the block, the variant, the project's files, setup, the flasher ------------------------------------------
 
-    [Fact(Skip = NotYet)]
+    [Fact]
     public void The_ESP32s_chip_file_has_an_espIdf_block_with_the_bootloader_at_0x1000_ADC2s_pins_and_the_task_on_core_1()
     {
         var target = Shipped.Load(EspIdfEsp32.DevKitC);
@@ -124,7 +120,7 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
         Assert.DoesNotContain("Wi-Fi", HardwareContract.For(target).Select(function => function.Section));
     }
 
-    [Theory(Skip = NotYet)]
+    [Theory]
     [MemberData(nameof(Boards))]
     public void The_ESP_IDF_target_of_each_ESP32_board_is_espidf_xtensa_for_cpu_esp32_at_160_MHz_with_its_projects_values(
         string board)
@@ -160,13 +156,17 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
         Assert.Contains("CONFIG_FREERTOS_HZ=1000", lines);
         Assert.Contains("CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU1=n", lines);
 
+        // and the ESP32's own (the runtime's sdkconfig.esp32): FreeRTOS's tick on core timer 1, so that core 1's timer 0,
+        // interrupt 6, is free for the glue's timer event (ESP-IDF reserves it for a tick on timer 0: esp_cpu_intr.c)
+        Assert.Contains("CONFIG_FREERTOS_CORETIMER_1=y", lines);
+
         // the ESP32-CAM inherits the chip, so its block is the DevKitC's; the board itself is as it was
         Assert.True(JsonNode.DeepEquals(Shipped.Load(EspIdfEsp32.DevKitC).Settings["espIdf"], target.Settings["espIdf"]));
         Assert.Equal(("clang", "esp32", "esp", "40000000"), (target.Toolchain, target.Runtime, target.Image, target.Setting("clockHz")));
         Assert.Null(target.Settings["espIdf"]!["features"]);
     }
 
-    [Theory(Skip = NotYet)]
+    [Theory]
     [MemberData(nameof(Boards))]
     public void The_ESP32_boards_list_the_Wi_Fi_build_tools_as_the_S3s_which_chipsharp_setup_installs_with_wifi(string board)
     {
@@ -179,7 +179,7 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
         Assert.Equal(["esp-clang", .. WifiTools, "esptool"], tools.Needed(withEmulators: false, withWifi: true));
     }
 
-    [Fact(Skip = NotYet)]
+    [Fact]
     public async Task The_flasher_writes_an_ESP32_ESP_IDF_app_with_its_bootloader_at_0x1000_and_its_partition_table()
     {
         // esptool a stand-in (no board, no port): the three files at the block's offsets, the ESP32's bootloader at 0x1000
@@ -209,7 +209,7 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
 
     // ---- chipsharp check ---------------------------------------------------------------------------------------------
 
-    [Theory(Skip = NotYet)]
+    [Theory]
     [MemberData(nameof(Boards))]
     public void An_ESP32_board_lets_a_program_use_Wifi_through_its_ESP_IDF_build_with_everything_wave_1_has(string board)
     {
@@ -226,7 +226,7 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
         Assert.DoesNotContain(connects.Groups, group => group.Line.Contains("Wifi", StringComparison.Ordinal));
     }
 
-    [Fact(Skip = NotYet)]
+    [Fact]
     public void In_a_Wifi_program_on_the_ESP32_the_DAC_its_ESP_IDF_build_has_no_runtime_for_yet_is_refused_once_saying_so()
     {
         // the ESP32's own kind (the S3 has no DAC): its block turns "dac" off as the S3's does ("dac": 0), until wave 2's E2
@@ -245,7 +245,7 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
         Assert.True(freestanding.IsSupported, freestanding.Summary);
     }
 
-    [Theory(Skip = NotYet)]
+    [Theory]
     [InlineData(4, false)]
     [InlineData(13, false)]
     [InlineData(27, false)]
@@ -281,7 +281,7 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
         Assert.Matches("Wi-?Fi", line);
     }
 
-    [Theory(Skip = NotYet)]
+    [Theory]
     [MemberData(nameof(Boards))]
     public void Every_guard_the_ESP32s_ESP_IDF_build_turns_off_is_one_the_check_refuses(string board)
     {
@@ -303,7 +303,7 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
 
     // ---- the build ---------------------------------------------------------------------------------------------------
 
-    [Fact(Skip = NotYet)] // [XtensaFact] once not skipped: esp-clang only
+    [XtensaFact] // esp-clang only
     public void A_program_without_Wifi_on_the_ESP32_is_the_freestanding_build_as_before_and_its_build_line_says_so()
     {
         // the switch (the handoff, 2.1) leaves every program that reaches no ESP-IDF feature as it was (section 7's
@@ -326,7 +326,7 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
         Assert.Equal("clang", result.Target.Toolchain);
     }
 
-    [Theory(Skip = NotYet)] // [EspIdfTheory] once not skipped (see the class)
+    [Theory(Skip = NotYet)] // [EspIdfTheory] once not skipped (the QEMU proofs' commit)
     [MemberData(nameof(Boards))]
     public async Task A_Wifi_program_on_each_ESP32_board_boots_in_QEMU_esp32_joins_over_open_eth_with_slirps_address_and_leaves(
         string board)
@@ -358,7 +358,7 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
         Assert.True(size <= 360 * 1024, $"the app image is {size:N0} bytes, over 360 KB");
     }
 
-    [Fact(Skip = NotYet)] // [EspIdfFact] once not skipped (see the class)
+    [Fact(Skip = NotYet)] // [EspIdfFact] once not skipped (the QEMU proofs' commit)
     public void A_Wifi_program_on_the_ESP32s_radio_builds_within_850_KB_and_its_static_RAM_fits()
     {
         // the network a user gets, "wifi" (QEMU cannot run the radio: built, not booted); the S3's budget (the handoff, 9:
@@ -384,7 +384,7 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
 
     // ---- the runtime on the ESP32: piece B's programs (EspIdfRuntimeQemuTests), the same expected text --------------
 
-    [Fact(Skip = NotYet)] // [EspIdfFact] once not skipped (see the class)
+    [Fact(Skip = NotYet)] // [EspIdfFact] once not skipped (the QEMU proofs' commit)
     public async Task On_the_ESP32_Console_WriteLine_ends_each_line_with_one_CR_LF_and_Console_Write_sends_its_bytes_as_they_are()
     {
         var run = await RunAsync("""
@@ -408,7 +408,7 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
         Assert.DoesNotContain("\r\r\n", printed, StringComparison.Ordinal);
     }
 
-    [Fact(Skip = NotYet)] // [EspIdfFact] once not skipped (see the class)
+    [Fact(Skip = NotYet)] // [EspIdfFact] once not skipped (the QEMU proofs' commit)
     public async Task On_the_ESP32_Console_ReadLine_and_Read_take_what_UART0_receives_byte_for_byte()
     {
         // UART0 is the console of the DevKitC's USB bridge (GPIO 1 and 3), ESP-IDF's console there too
@@ -427,7 +427,7 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
         Assert.Equal("ready\r\ngot: héllo\r\n97 98\r\n", Printed(run, "ready"));
     }
 
-    [Fact(Skip = NotYet)] // [EspIdfFact] once not skipped (see the class)
+    [Fact(Skip = NotYet)] // [EspIdfFact] once not skipped (the QEMU proofs' commit)
     public async Task On_the_ESP32_delays_take_what_they_ask_and_the_clock_starts_at_2000_and_counts_as_on_the_S3()
     {
         // B's two programs (delays; the clock) in one: Stopwatch is esp_timer's microseconds (TIMG0's LAC timer, ESP-IDF's),
@@ -488,7 +488,7 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
         Assert.InRange(Number(lines[8], "ticks "), 1500, 1510);
     }
 
-    [Fact(Skip = NotYet)] // [EspIdfFact] once not skipped (see the class)
+    [Fact(Skip = NotYet)] // [EspIdfFact] once not skipped (the QEMU proofs' commit)
     public async Task On_the_ESP32_the_timer_event_runs_on_the_APP_CPU_so_Interrupts_Off_holds_it_off_until_Restore()
     {
         // B's program: the timer's interrupt allocated from the program's task on core 1; were it on core 0, the count would
@@ -539,7 +539,7 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
         Assert.Equal("start\r\nticks: 10\r\nonce: 1\r\nheld: True, again: True\r\n", Printed(run, "start"));
     }
 
-    [Fact(Skip = NotYet)] // [EspIdfFact] once not skipped (see the class)
+    [Fact(Skip = NotYet)] // [EspIdfFact] once not skipped (the QEMU proofs' commit)
     public async Task The_pin_event_is_routed_to_the_APP_CPU_in_the_interrupt_matrix_as_QEMUs_trace_shows()
     {
         // QEMU models no GPIO input (QemuModelTests), so the event is seen set up: GPIO_PIN5_REG (0x3FF4409C) with INT_ENA's
@@ -576,7 +576,7 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
         Assert.All(writes.Where(w => w.Address == 0x3FF0015C), w => Assert.Equal(6u, w.Value));
     }
 
-    [Fact(Skip = NotYet)] // [EspIdfFact] once not skipped (see the class)
+    [Fact(Skip = NotYet)] // [EspIdfFact] once not skipped (the QEMU proofs' commit)
     public async Task TIMG0_stays_ESP_IDFs_so_esp_timer_and_the_programs_timer_event_count_the_same_second_while_Wifi_joins()
     {
         // TIMG0 is ESP-IDF's on the ESP32 (esp_timer's LAC timer, the task watchdog's MWDT0: see the class): were the glue to
@@ -715,7 +715,7 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
             """, "before\r\n12\r\n", "Stack overflow."),
     };
 
-    [Theory(Skip = NotYet)] // [EspIdfTheory] once not skipped (see the class)
+    [Theory(Skip = NotYet)] // [EspIdfTheory] once not skipped (the QEMU proofs' commit)
     [InlineData("index")]
     [InlineData("null")]
     [InlineData("divide")]
@@ -736,7 +736,7 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
         Assert.DoesNotContain("Rebooting", all, StringComparison.Ordinal);
     }
 
-    [Fact(Skip = NotYet)] // [EspIdfFact] once not skipped (see the class)
+    [Fact(Skip = NotYet)] // [EspIdfFact] once not skipped (the QEMU proofs' commit)
     public async Task On_the_ESP32_the_collector_keeps_what_the_stack_holds_while_ESP_IDFs_tasks_and_the_timer_event_run()
     {
         // B's churn (the prototype's Program.cs, twenty collections more, the timer event every millisecond, a Connect on no

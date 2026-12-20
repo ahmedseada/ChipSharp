@@ -76,7 +76,7 @@
   // and I2C1, the SPI buses SPI2 (HSPI) and SPI3 (VSPI), the ADCs (ADC1 and ADC2, one conversion at a time on their RTC
   // controllers) and PWM on the LEDC's 16 channels, every one of them through the GPIO matrix but UART0 (its IO MUX pins)
   // and the SPI buses on their own IO MUX pins: the capabilities and the tables below say what is there, and the C files
-  // where each fact comes from.
+  // where each fact comes from. A program that uses Wifi is built with ESP-IDF instead ("espIdf" below: Wi-Fi wave 2, D1).
   "name": "esp32",
   "inherits": "xtensa",
   "runtime": "esp32",
@@ -157,7 +157,9 @@
     // channels"; 64 words of memory each, ESP-IDF v6.0's soc/esp32 soc_caps.h SOC_RMT_MEM_WORDS_PER_CHANNEL). Not yet
     // tried on a real board
     "bitstream": true,
-    "wifi": false,            // not yet: the chip's radio ("wifi" below) has no driver in ChipSharp
+    // the freestanding build has no Wi-Fi: a program that uses Wifi is built with ESP-IDF, whose driver runs the chip's
+    // radio ("wifi" and "espIdf" below)
+    "wifi": false,
     // Storage: the SPI flash after the image, to "esp.flashSize" ("storage" below; espressif_storage.c)
     "storage": true,
     // not yet: the chip's Bluetooth LE radio ("ble" below) has no driver in ChipSharp, and chipsharp check refuses
@@ -173,9 +175,57 @@
   // 0x1000, or at 0x10000 behind ESP-IDF's bootloader) to the end of the flash, through the ROM's SPIEraseSector, SPIWrite
   // and SPIRead: erased a sector at a time, written a byte at a time (whole words padded with 0xFF)
   "storage": { "memory": "espFlash", "erase": 4096, "write": 1 },
-  // The chip's own Wi-Fi radio (DS: 802.11 b/g/n, 2.4 GHz), which ChipSharp does not drive yet: chipsharp check refuses
-  // ChipSharp.Hardware.Wifi saying so ("wifi": false above). Planned: through ESP-IDF's Wi-Fi driver.
+  // The chip's own Wi-Fi radio (DS: 802.11 b/g/n, 2.4 GHz). The freestanding build above does not drive it ("wifi":
+  // false); a program that uses ChipSharp.Hardware.Wifi is built with ESP-IDF, whose Wi-Fi driver does ("espIdf" below).
   "wifi": { "radio": "the chip's own 2.4 GHz radio, 802.11 b/g/n" },
+  // A program that uses Wifi is built as an ESP-IDF app (src/ChipSharp.Abstractions/EspIdfBuild.cs: the owner's decision
+  // of 2026-11-29, no board of its own; Wi-Fi wave 2, piece D1); every other program is the freestanding build above,
+  // byte for byte as before. What the build makes of this target for such a program, as on the ESP32-S3 (esp32s3.json's
+  // block, whose comment says what each value is), with the ESP32's own values:
+  //   "target": ESP-IDF's IDF_TARGET "esp32" (ESP-IDF v6.1.1's tools/idf_py_actions/constants.py SUPPORTED_TARGETS);
+  //   "bootloader": 0x1000, where the ROM reads the second stage from (esptool's esp32 BOOTLOADER_FLASH_OFFSET, "esptool"
+  //     below; ESP-IDF v6.1.1's components/esp_rom/esp32/esp_rom_caps.h ESP_ROM_BOOTLOADER_OFFSET_FLASH 0x1000); the
+  //     partition table and the app where ESP-IDF's defaults put them (0x8000, partition_table's Kconfig.projbuild; 0x10000);
+  //   "clockHz": the CPU at 160 MHz, ESP-IDF's default (esp_system/port/soc/esp32/Kconfig.cpu: default
+  //     ESP_DEFAULT_CPU_FREQ_MHZ_160);
+  //   "core": the program's task on core 1, the APP CPU (ESP-IDF's Wi-Fi task is pinned to core 0, the PRO CPU:
+  //     CONFIG_ESP_WIFI_TASK_PINNED_TO_CORE_0), priority 5, a 16 KB static stack; the managed heap a 64 KB static block, as
+  //     on the S3. Both are static DRAM: ESP-IDF's dram0_0_seg on the ESP32 is 0x2c200 bytes, 176.5 KB, for all the app's
+  //     .data and .bss (esp_system/ld/esp32/memory.ld.in, DRAM0_0_SEG_LEN), the Wi-Fi driver's, lwIP's and the 80 KB
+  //     among them (docs/targets/esp-idf.md has what a build measured);
+  //   the glue's timer event: core 1's CCOMPARE0 (the Xtensa core's timer 0, interrupt 6 at level 1), as on the S3. On the
+  //     ESP32 FreeRTOS's tick takes a core timer (it has no SYSTIMER: freertos/Kconfig FREERTOS_TICK_SUPPORT_CORETIMER), by
+  //     default timer 0 (FREERTOS_CORETIMER_0, which reserves interrupt 6: esp_hw_support/port/esp32/esp_cpu_intr.c), so
+  //     the runtime moves the tick to timer 1 (interrupt 15, level 3: CONFIG_FREERTOS_CORETIMER_1, the runtime's
+  //     sdkconfig.esp32). TIMG0 stays ESP-IDF's: esp_timer's LAC timer (esp_timer/Kconfig CONFIG_ESP_TIMER_IMPL_TG0_LAC)
+  //     and the task watchdog's MWDT0 (esp_system/task_wdt/task_wdt_impl_timergroup.c), where the freestanding runtime
+  //     keeps its clock and its timer event;
+  //   "capabilities": Wi-Fi on; what ESP-IDF's runtime has nothing for yet off (wave 2's piece E), the ESP32's own DAC,
+  //     Uart.Close and DetectBaud among them;
+  //   "adc2": ADC2's channels 0-9, GPIO 4, 0, 2, 15, 13, 12, 14, 27, 25 and 26 ("pinFunctions.adc" below after ADC1's
+  //     eight; ESP-IDF's soc/esp32 adc_channel.h), the radio's while Wi-Fi is on (ESP-IDF v6.1.1's docs/en/api-reference/
+  //     peripherals/adc/adc_oneshot.rst, "Hardware Limitations", for the ESP32: "ADC2 is also used by Wi-Fi"; its
+  //     esp_adc/test_apps/adc/main/test_adc_wifi.c: "If Wi-Fi module is using the SAR ADC2, users can not measure the
+  //     analog signal from the pins using SAR ADC2").
+  // The boards that inherit this chip (esp32-devkitc, esp32-cam) share the block.
+  "espIdf": {
+    "target": "esp32",
+    "version": "6.1.1",
+    "idf": { "variable": "CHIPSHARP_ESP_IDF", "folder": "D:\\Tools\\esp-idf\\esp-idf-v6.1.1", "tool": "esp-idf" },
+    "runtime": "espidf-xtensa",
+    "bootloader": "0x1000", "partitionTable": "0x8000", "app": "0x10000",
+    "clockHz": 160000000,
+    "core": 1, "priority": 5, "stack": "16K", "heap": "64K",
+    "network": "wifi",
+    "capabilities": { "wifi": true, "uart": 0, "adc": 0, "adcTemperature": false, "pwm": 0, "dac": 0, "i2c": false,
+                      "spi": false, "pulseCounter": 0, "bitstream": false, "storage": false, "externalFlash": false,
+                      "uartControl": false },
+    "adc2": [4, 0, 2, 15, 13, 12, 14, 27, 25, 26]
+  },
+  // chipsharp setup -t <board> --with-wifi: what such a program builds with (setup/tools.json's ids), the S3's: ESP-IDF,
+  // its GCC for the Xtensa chips (the one xtensa-esp-elf archive has xtensa-esp32-elf-gcc beside xtensa-esp32s3-elf-gcc:
+  // src/ChipSharp.Toolchain.EspIdf/EspIdfTools.cs names the compiler after "espIdf.target"), CMake, Ninja and its Python
+  "tools": { "wifi": ["esp-idf", "xtensa-esp-elf", "cmake", "ninja", "esp-idf-python"] },
   "pinFunctions": {
     // the pins each peripheral can use on the chip: chipsharp check holds the constants a program gives to these (the
     // board narrows them to the pins it leaves a program). UART0's are its IO MUX pins (U0TXD, U0RXD), the console's; the

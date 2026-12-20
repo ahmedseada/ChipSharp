@@ -76,8 +76,8 @@ public sealed class EsptoolEspIdfFlasherTests : IDisposable
         await flasher.FlashAsync(rom, board, new FlashOptions("COM6"), null, CancellationToken.None);
         Assert.Equal($"--chip esp32s3 -p COM6 -b 460800 write-flash 0x0 {rom}", esptool.CommandLine);
 
-        // a board whose chip file has no "espIdf" block (the ESP32's, until wave 2): no ESP-IDF app is taken for one
-        Assert.Null(EsptoolFlasher.EspIdfFiles(app, Shipped.Load("esp32-devkitc")));
+        // a board whose chip file has no "espIdf" block (the ESP32-C3's, until wave 2's D2): no ESP-IDF app is taken for one
+        Assert.Null(EsptoolFlasher.EspIdfFiles(app, Shipped.Load("esp32c3-supermini")));
     }
 
     /// <summary>An S3's ESP-IDF app: a segment in the data bus's window of the flash and one in the instruction bus's.</summary>
