@@ -104,10 +104,25 @@
 - `IBlePeripheral` (new), `Ble`'s members as an interface, with `BleRadio`, the chip's own radio, and `BleSerialPort`,
   `BleSerial` as an `ISerialPort` (as `UartPort` is a UART): code over a `TRadio : struct, IBlePeripheral` or a
   `TPort : struct, ISerialPort` (`EspAtCore` among them) runs over any Bluetooth part, with no heap and no boxing.
-  Refused where `Ble` is (today everywhere). Modules on a UART come later behind them: HM-10 and JDY-08 (Bluetooth LE)
-  and HC-05 and HC-06 (classic Bluetooth) as `ISerialPort`s, ESP-AT's Bluetooth LE commands as an `IBlePeripheral`
-  (docs/components/radio-parts.md).
+  Refused where `Ble` is (today everywhere). The UART modules `Hm10`, `Hc05` and `Hc06` (below) are `ISerialPort`s; ESP-AT's Bluetooth LE
+  commands as an `IBlePeripheral` come later (docs/components/radio-parts.md).
 
+- `Hm10`, `Hc05`, `Hc06` (new): cheap Bluetooth modules on a UART, so any chip with a serial port talks to a phone.
+  `Hm10` is the HM-10 BLE module and its clones, which take different AT commands: Jinan Huamao's HM-10, the CC41-A and
+  the BT05, MLT-BT05 and AT-09 boards with Bolutek's kind of firmware, and the JDY-08 (`Hm10Variant`; `Open` tells them
+  apart by how they answer `AT`). `Hc05` and `Hc06` are the classic Bluetooth serial modules (no iPhones); the HC-06's
+  old firmware (linvor, hc01.comV2.0) and its firmware 3 are both handled. Each driver is an `ISerialPort`
+  (`ReadByte`, `WriteByte`), so code written for a serial port runs over Bluetooth, and sets the module up while no
+  phone is connected: `Name`, `Baud`, `Address`, `Restart`, `Password` on the HC-05/06, `Sleep` and `Wake` on the
+  HM-10. `IsConnected` reads the STATE pin, or the HM-10's `OK+CONN` and `OK+LOST`, which `ReadByte` takes out of the
+  phone's bytes. The HC-05's KEY pin goes high for each command and low after, at the data speed, and its role is kept
+  slave. The commands come from the HM-10 data sheet (V609/V705), Bolutek's CC41-A sheet, the JDY-08 manual, HC's user
+  manual and ITead's HC-05 data sheet, cited in the docs. No heap, and every wait has a time-out, counted in the
+  driver's own waits (`IModulePins`, `ModulePins`), so the PC tests run each core against a model of each module with
+  no real time involved. Checked on the PC (the models, and a program of all three checked for the Uno and the
+  CH32V003), and `Hm10` on the simulated Pico against a CC41-A's scheduled replies on UART1; not yet tried on a real
+  module. Every program that does not use them is built as before, byte for byte.
+  `chipsharp setup` needs nothing new (docs/components/bluetooth-modules.md).
 - New example `esp32c6-rgb-led`: the ESP32-C6 SuperMini's own WS2812 RGB LED (GPIO 8) cycles six colours through
   `Ws2812Pin` on the RMT; with two numbers changed, a 16-LED ring on GPIO 2 shows them turning. The ESP boards' files
   name their LEDs with sources (the S3-DevKitC-1's GPIO 38 on v1.1 and 48 on v1.0 from Espressif's user guide, the
