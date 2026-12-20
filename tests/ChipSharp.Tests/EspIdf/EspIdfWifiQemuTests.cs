@@ -1,7 +1,9 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using ChipSharp.Abstractions;
 using ChipSharp.Build;
+using ChipSharp.Targets;
 using ChipSharp.Tests.Build;
 using ChipSharp.Tests.Pico;
 using ChipSharp.Tests.Qemu;
@@ -22,17 +24,19 @@ namespace ChipSharp.Tests.EspIdf;
 /// defaults and the openeth one are in their budgets (the handoff, 9); and the reason codes, ESP-IDF's diagnostics, are
 /// never on the program's console.
 /// <para>
-/// Written before piece C (and piece A's pipeline and QEMU helper) exist, so skipped: C removes <see cref="NotYet"/> from
-/// each test and makes it pass, and <see cref="BootAsync"/> becomes a call of A's EspIdfTestBuild once that is in main.
+/// Written before piece C (and piece A's pipeline and QEMU helper) existed, so skipped. Piece C's glue is done: each
+/// program here was built and booted in the hand-made ESP-IDF project of the handoff's section 5 and printed what its
+/// test expects. The tests wait for piece A's pipeline and EspIdfTestBuild: once those are in main,
+/// <see cref="BootAsync"/> becomes a call of EspIdfTestBuild and <see cref="NotYet"/> goes.
 /// ESP-IDF's own log lines (open_eth's six "mac filter not supported" at each start and stop among them) are left out of
 /// what the program printed (<see cref="Printed"/>).
 /// </para>
 /// </summary>
 public sealed class EspIdfWifiQemuTests : IDisposable
 {
-    /// <summary>Why every test here is skipped until piece C is done.</summary>
-    private const string NotYet = "Wi-Fi wave 1, piece C (the Wifi contract on ESP-IDF): not implemented yet; and piece A's " +
-        "EspIdfTestBuild, which BootAsync calls, is not in main yet.";
+    /// <summary>Why every test here is skipped until piece A's pipeline is in main.</summary>
+    private const string NotYet = "Wi-Fi wave 1: piece A's ESP-IDF build and its EspIdfTestBuild, which Build and BootAsync " +
+        "need, are not in main yet (piece C's glue is done: proven in the hand-made ESP-IDF project, the handoff's section 5).";
 
     /// <summary>The address slirp's DHCP server gives QEMU's guest (QEMU's user networking: 10.0.2.15; the prototype's uart0.log).</summary>
     private const string SlirpAddress = "10.0.2.15";
@@ -204,6 +208,34 @@ public sealed class EspIdfWifiQemuTests : IDisposable
         var size = new FileInfo(build.OutputPath).Length;
         Assert.True(size <= 850 * 1024, $"the app image is {size:N0} bytes, over 850 KB");
         Assert.Equal(("esp-idf", "esp32s3-idf-wifi"), (build.Target.Toolchain, build.Target.Name));
+    }
+
+    [Fact]
+    public void The_Wi_Fi_glues_sdkconfig_lines_are_ESP_IDFs_names_and_keep_the_network_out_of_the_flash()
+    {
+        // ESP-IDF ignores a name its Kconfig files do not have (piece C's sdkconfig.wifi and sdkconfig.openeth, as the
+        // runtime gives them for each network); each is checked where ESP-IDF v6.1.1 is on this PC
+        var targets = new TargetLoader(TargetFiles.WithShipped(Path.Combine(_scratch, "targets"),
+            ("esp32s3-idf-openeth", """{ "inherits": "esp32s3-devkitc", "espIdf": { "network": "openeth" } }""")));
+        var wifi = EspIdfBuild.On(targets.Load("esp32s3-devkitc"), [EspIdfBuild.Wifi]);
+        var openeth = EspIdfBuild.On(targets.Load("esp32s3-idf-openeth"), [EspIdfBuild.Wifi]);
+        var registry = DefaultComponents.CreateRegistry(new BuildContext(new BuildOptions(), wifi, "Test", _scratch));
+        var runtime = Assert.IsAssignableFrom<IEspIdfRuntime>(registry.Get<IArchRuntime>(wifi.Runtime!));
+        var lines = runtime.Sdkconfig(openeth, [EspIdfBuild.Wifi]).Where(line => line.StartsWith("CONFIG_", StringComparison.Ordinal))
+            .ToList();
+
+        Assert.Contains("CONFIG_ESP_WIFI_NVS_ENABLED=n", runtime.Sdkconfig(wifi, [EspIdfBuild.Wifi]));
+        Assert.Contains("CONFIG_ETH_USE_OPENETH=y", lines);
+        var idf = wifi.Setting("espIdf.idf.folder")!;
+        if (!Directory.Exists(Path.Combine(idf, "components")))
+        {
+            return; // no ESP-IDF here: the names were checked where it is (D:\Tools\esp-idf\esp-idf-v6.1.1)
+        }
+
+        var kconfig = string.Join('\n', Directory.GetFiles(Path.Combine(idf, "components"), "Kconfig*", SearchOption.AllDirectories)
+            .Select(File.ReadAllText));
+        Assert.All(lines.Select(line => line["CONFIG_".Length..line.IndexOf('=', StringComparison.Ordinal)]),
+            name => Assert.Matches(new Regex($@"(?m)^\s*(menu)?config {name}\s*$"), kconfig));
     }
 
     /// <summary>
