@@ -101,6 +101,9 @@
 
 **ChipSharp.Components**
 
+- `Max7219.Digit`, fixed: 10 to 15 now show A b C d E F, as its documentation says; they showed '-', because it
+  took the digit's shape from `SevenSegment.Pattern(int)`, which stops at 9. Only programs that call `Digit` change.
+
 - `IBlePeripheral` (new), `Ble`'s members as an interface, with `BleRadio`, the chip's own radio, and `BleSerialPort`,
   `BleSerial` as an `ISerialPort` (as `UartPort` is a UART): code over a `TRadio : struct, IBlePeripheral` or a
   `TPort : struct, ISerialPort` (`EspAtCore` among them) runs over any Bluetooth part, with no heap and no boxing.
