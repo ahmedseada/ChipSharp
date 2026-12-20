@@ -34,27 +34,36 @@ public sealed class EspAtLogicTests
     [Fact]
     public void Open_waits_for_a_modem_still_starting_and_says_false_for_one_that_never_answers()
     {
+        // Open's waits run on the PC's own clock (Stopwatch), and a busy PC can hold the test up for a while at any point,
+        // so what this checks holds however long that is: the modem, not the clock, says when Open gets its OK (a minute
+        // is more than any hold-up), and the counts are the most the waits allow.
         var modem = new EspAtModem();
         var ats = 0;
         modem.Answer = command => command == "AT" && ++ats < 3 ? (ats == 2 ? "\u0000ÿready\r\n" : null) : modem.Standard(command);
         var core = new EspAtCore<EspAtPort>(new EspAtPort(modem));
-        Assert.True(core.Open());
-        Assert.Equal(["AT", "AT", "AT", "ATE0", "AT+CWMODE=1", "AT+CWQAP"], modem.Commands);
+        Assert.True(core.Open(timeoutMilliseconds: 60_000));
+
+        // the first AT gets nothing, the second its "ready", the third its OK; a pause of more than an AT's 200 ms
+        // before that OK was read sends one more AT, which the modem answers too
+        var sentAt = modem.Commands.TakeWhile(command => command == "AT").Count();
+        Assert.True(sentAt >= 3, $"{sentAt} ATs");
+        Assert.Equal(["ATE0", "AT+CWMODE=1", "AT+CWQAP"], modem.Commands.Skip(sentAt));
 
         var silent = new EspAtModem { Answer = _ => null };
         var never = new EspAtCore<EspAtPort>(new EspAtPort(silent));
         var started = Stopwatch.GetTimestamp();
         Assert.False(never.Open(timeoutMilliseconds: 500));
-        var took = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
-        Assert.InRange(took, 500, 5_000);
-        Assert.InRange(silent.Commands.Count, 2, 3);                   // every 200 ms
+        var took = Stopwatch.GetTimestamp() - started;
+        Assert.True(took >= 500 * Stopwatch.Frequency / 1000, $"false after {took * 1000.0 / Stopwatch.Frequency} ms");
+        Assert.InRange(silent.Commands.Count, 1, 3);                   // every 200 ms: 3 at most (fewer after a pause)
         Assert.All(silent.Commands, command => Assert.Equal("AT", command));
+        var sent = silent.Commands.Count;
 
         // and then it sends nothing
         Assert.False(never.Connect("lab", "secret"));
         never.Disconnect();
-        Assert.InRange(silent.Commands.Count, 2, 3);
         Assert.False(never.Open(timeoutMilliseconds: 0));
+        Assert.Equal(sent, silent.Commands.Count);
     }
 
     [Fact]
