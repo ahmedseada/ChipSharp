@@ -62,11 +62,19 @@
     { "paths": ["setup/esp-idf-python.txt"], "tests": ["setup:", "espidf:"] },
 
     // Bluetooth LE: the core every radio shares and the PC's stand-in (built in for a target with "ble", linked only into
-    // a program that calls Ble or BleSerial): their runs, the PC runtime's file lists, the contract's; and their check
+    // a program that calls Ble or BleSerial): their runs, the PC runtime's file lists, the contract's, the nRF52840's
+    // beacon (the core over its SoftDevice port, in Renode with the stand-in); and their check
     { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_ble.c", "src/ChipSharp.Runtime.Windows/chipsharp_ble_windows.c"],
-        "tests": ["BleHostTests", "BleHostCheckTests", "HostTargetTests", "WindowsRuntimeFilesTests", "contract:"] },
+        "tests": ["BleHostTests", "BleHostCheckTests", "HostTargetTests", "WindowsRuntimeFilesTests", "contract:",
+        "BleNrf52840CheckTests", "Nrf52840BleBuildTests", "Nrf52840BleRenodeTests"] },
     { "paths": ["src/ChipSharp.Frontend/Analysis/BleRules.cs", "src/ChipSharp.Frontend/Analysis/Unsupported.Ble.cs"],
-        "tests": ["BleCheckTests", "BleHostCheckTests", "BleInterfaceTests", "BleHostTests", "analysis:"] },
+        "tests": ["BleCheckTests", "BleHostCheckTests", "BleInterfaceTests", "BleHostTests", "analysis:",
+        "BleNrf52840CheckTests", "Nrf52840BleBuildTests", "Nrf52840BleRenodeTests"] },
+    // the build for a SoftDevice below the program (a program that uses Ble on the nRF52840 SuperMini,
+    // src/ChipSharp.Abstractions/SoftDeviceBuild.cs): the switch, its check and its runs, the nRF52840's tests, the
+    // targets' and the contract's
+    { "paths": ["src/ChipSharp.Abstractions/SoftDeviceBuild.cs"], "tests": ["BleNrf52840CheckTests", "Nrf52840BleBuildTests",
+        "Nrf52840BleRenodeTests", "BleCheckTests", "BleInterfaceTests", "nrf52840", "targets:", "contract:"] },
 
     // what every program goes through: the front end, the IR, the library, the build, the targets, the PC's toolchain
     // and runtime, the llvm code generator (the PC, the Pico, the Uno, the ESP32-C5, the CH32V003): every test

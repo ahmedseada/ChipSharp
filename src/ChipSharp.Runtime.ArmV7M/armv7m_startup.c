@@ -11,7 +11,11 @@
 //   chipsharp_start       copies .data from flash to RAM, zeroes .bss, points VTOR at the vector table (B3.2.5: the core
 //                         found it through the chip's boot alias, which a chip that boots from elsewhere has not),
 //                         gives every interrupt and SysTick, PendSV and SVCall the lowest priority (armv7m.h), runs
-//                         chipsharp_chip_init and the program (chipsharp_entry), then chipsharp_halt
+//                         chipsharp_chip_init and the program (chipsharp_entry), then chipsharp_halt. Under a resident
+//                         supervisor that forwards the interrupts and answers the SVCs (Nordic's MBR and SoftDevice: the
+//                         nRF52840's build for a program that uses Ble), armv7m_config.h says so: VTOR stays where the
+//                         reset left it, the supervisor's table (CHIPSHARP_ARMV7M_VECTORS_FORWARDED), and SVCall gets the
+//                         supervisor's priority level (CHIPSHARP_ARMV7M_SVCALL_PRIORITY)
 //   chipsharp_exit_code   what chipsharp_entry returned, for a debugger to read
 //   chipsharp_halt        the contract's stop of a program that has ended: chipsharp_before_halt (weak, empty unless the
 //                         chip's runtime has one), then every interrupt off (PRIMASK, the NVIC's enables and pending
@@ -93,13 +97,19 @@ __attribute__((noreturn, used)) void chipsharp_start(void)
         *target = 0;
     }
 
+#if !defined(CHIPSHARP_ARMV7M_VECTORS_FORWARDED)
     ARMV7M_VTOR = (u32)(__UINTPTR_TYPE__)chipsharp_vectors;
+#endif
     for (u32 irq = 0; irq < CHIPSHARP_ARMV7M_VECTORS; irq++)
     {
         ARMV7M_NVIC_IPR[irq] = (u8)ARMV7M_EVENT_PRIORITY;
     }
 
+#if defined(CHIPSHARP_ARMV7M_SVCALL_PRIORITY)
+    ARMV7M_SHPR[SHPR_SVCALL] = (u8)((CHIPSHARP_ARMV7M_SVCALL_PRIORITY << (8u - CHIPSHARP_ARMV7M_PRIORITY_BITS)) & 0xffu);
+#else
     ARMV7M_SHPR[SHPR_SVCALL] = (u8)ARMV7M_EVENT_PRIORITY;
+#endif
     ARMV7M_SHPR[SHPR_PENDSV] = (u8)ARMV7M_EVENT_PRIORITY;
     ARMV7M_SHPR[SHPR_SYSTICK] = (u8)ARMV7M_EVENT_PRIORITY;
     __asm__ volatile("dsb\n\tisb" : : : "memory");

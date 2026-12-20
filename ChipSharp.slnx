@@ -96,6 +96,7 @@
     <Project Path="examples/nano-servo/NanoServo.csproj" />
     <Project Path="examples/nano-timer-blink/NanoTimerBlink.csproj" />
     <Project Path="examples/nano-traffic-light/NanoTrafficLight.csproj" />
+    <Project Path="examples/nrf52840-ble-beacon/Nrf52840BleBeacon.csproj" />
     <Project Path="examples/nrf52840-blink/Nrf52840Blink.csproj" />
     <Project Path="examples/nrf52840-button/Nrf52840Button.csproj" />
     <Project Path="examples/nrf52840-classes/Nrf52840Classes.csproj" />

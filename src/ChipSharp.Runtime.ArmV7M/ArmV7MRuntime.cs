@@ -40,6 +40,7 @@ namespace ChipSharp.Runtime.ArmV7M;
 /// A chip's runtime adds its own files to these (the stm32f103 runtime: the clock, its alarm on a timer, the pins and
 /// peripherals); on its own, this runtime runs a program that only computes. The linker keeps only what a program uses.
 /// </summary>
+
 public sealed class ArmV7MRuntime : IArchRuntime
 {
     public const string HeaderFileName = "armv7m.h";
@@ -199,7 +200,16 @@ public sealed class ArmV7MRuntime : IArchRuntime
     /// armv7m_config.h for <paramref name="target"/>: the chip's interrupts, its NVIC's bits of priority, and the entry of
     /// the timer event's method (the target's "interrupts.timer.irq"), which armv7m_time.c calls.
     /// </summary>
-    public static string ConfigHeader(TargetDescription target)
+    public static string ConfigHeader(TargetDescription target) => ConfigHeader(target, null);
+
+    /// <summary>
+    /// armv7m_config.h for <paramref name="target"/> under a resident supervisor (<paramref name="supervisor"/>: Nordic's MBR
+    /// and SoftDevice, below a program the nRF52840 links for them): what <see cref="ConfigHeader(TargetDescription)"/>
+    /// writes, then <c>CHIPSHARP_ARMV7M_VECTORS_FORWARDED</c> (the start-up leaves VTOR at the reset's 0, the supervisor's
+    /// table, which forwards the program's interrupts to its table) and <c>CHIPSHARP_ARMV7M_SVCALL_PRIORITY</c> (SVCall at
+    /// the supervisor's priority level, not the runtime's lowest). Null: the plain header, as every other build has it.
+    /// </summary>
+    public static string ConfigHeader(TargetDescription target, ResidentSupervisor? supervisor)
     {
         ArgumentNullException.ThrowIfNull(target);
         var count = VectorCount(target).ToString(CultureInfo.InvariantCulture);
@@ -216,6 +226,21 @@ public sealed class ArmV7MRuntime : IArchRuntime
         {
             text.Append("\n// the entry of the program's [Interrupt(Event.Timer)] method (its \"interrupts.timer.irq\")\n")
                 .Append("#define CHIPSHARP_ARMV7M_TIMER_EVENT chipsharp_isr_irq").Append(timer).Append('\n');
+        }
+
+        if (supervisor is not null)
+        {
+            var priority = supervisor.SvcallPriority;
+            if (priority < 0 || priority >= 1 << PriorityBits(target))
+            {
+                throw new ArgumentOutOfRangeException(nameof(supervisor), priority, $"SVCall's priority level is 0 to " +
+                    $"{(1 << PriorityBits(target)) - 1} on target '{target.Name}'.");
+            }
+
+            text.Append("\n// under ").Append(supervisor.Name).Append(", resident below the program: it forwards the program's\n")
+                .Append("// interrupts to the program's table (VTOR stays at its own, the reset's 0) and answers the SVCs at its\n")
+                .Append("// priority level\n#define CHIPSHARP_ARMV7M_VECTORS_FORWARDED 1\n#define CHIPSHARP_ARMV7M_SVCALL_PRIORITY ")
+                .Append(priority.ToString(CultureInfo.InvariantCulture)).Append("u\n");
         }
 
         return text.Append("\n#endif\n").ToString();
@@ -334,3 +359,12 @@ public sealed class ArmV7MRuntime : IArchRuntime
                 $"{least} to {most}.");
     }
 }
+
+/// <summary>
+/// A supervisor resident below an ARMv7-M program, which forwards its interrupts and answers its SVCs: Nordic's MBR and
+/// SoftDevice under a program the nRF52840 links for them (<see cref="ArmV7MRuntime.ConfigHeader(TargetDescription,
+/// ResidentSupervisor?)"/>).
+/// </summary>
+/// <param name="Name">What armv7m_config.h's comment calls it, e.g. "Nordic's SoftDevice S140 6.1.1".</param>
+/// <param name="SvcallPriority">SVCall's priority level under it (the SoftDevice's 4), 0 to 2^nvicPriorityBits - 1.</param>
+public sealed record ResidentSupervisor(string Name, int SvcallPriority);
