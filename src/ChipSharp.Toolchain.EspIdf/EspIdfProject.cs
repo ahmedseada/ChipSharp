@@ -14,7 +14,8 @@ namespace ChipSharp.Toolchain.EspIdf;
 /// partitions.csv                     nvs, phy_init, and the app in the rest of the flash
 /// main/CMakeLists.txt, main/main.c   app_main() starts the program's task (chipsharp_start_task) and returns
 /// components/chipsharp/
-///   CMakeLists.txt                   the glue's C files; REQUIRES the features' components; WHOLE_ARCHIVE; the network's
+///   CMakeLists.txt                   the glue's C files; REQUIRES the features' components and the runtime's
+///                                    (IEspIdfRuntime.Components); WHOLE_ARCHIVE; the network's
 ///                                    CHIPSHARP_NET_&lt;network&gt;=1; the objects linked as they are
 ///   include/                         chipsharp_hardware.h, chipsharp_espidf.h, the glue's headers
 ///   objects/                         esp-clang's objects: the program, the runtime's portable files (IArchRuntime.Startup)
@@ -64,13 +65,16 @@ public static class EspIdfProject
     }
 
     /// <summary>
-    /// The ESP-IDF components the program's component requires: the features' (<see cref="EspIdfFeature.Components"/>), in
-    /// order, each once, and esp_eth for the network "openeth" (QEMU's OpenCores MAC, the prototype's CMakeLists.txt).
+    /// The ESP-IDF components the program's component requires: the features' (<see cref="EspIdfFeature.Components"/>), then
+    /// the runtime's (<paramref name="runtime"/>, <see cref="IEspIdfRuntime.Components"/>), in order, each once, and esp_eth
+    /// for the network "openeth" (QEMU's OpenCores MAC, the prototype's CMakeLists.txt).
     /// </summary>
-    public static IReadOnlyList<string> Requires(IReadOnlyList<EspIdfFeature> features, string network)
+    public static IReadOnlyList<string> Requires(IReadOnlyList<EspIdfFeature> features, string network,
+        IReadOnlyList<string>? runtime = null)
     {
         ArgumentNullException.ThrowIfNull(features);
-        var requires = features.SelectMany(feature => feature.Components).Distinct(StringComparer.Ordinal).ToList();
+        var requires = features.SelectMany(feature => feature.Components).Concat(runtime ?? [])
+            .Distinct(StringComparer.Ordinal).ToList();
         if (string.Equals(network, "openeth", StringComparison.OrdinalIgnoreCase) && !requires.Contains("esp_eth"))
         {
             requires.Add("esp_eth");

@@ -108,7 +108,7 @@ tried on a real board · 🏠 the PC itself
       - 🧪 `blackpill-f411-usb` the Black Pill with its console on its own USB-C port (a CDC serial port, no adapter)
     - 🧪 `weact-h743` WeAct MiniSTM32H743 ([STM32H743VI](docs/targets/h743.md)): Cortex-M7 at 400 MHz, an LCD on board
       - 🧪 `weact-h743-usb` the MiniSTM32H743 with its console on its own USB-C port (a CDC serial port, no adapter)
-    - 🧪 `nrf52840-supermini` nRF52840 SuperMini ([nRF52840](docs/targets/nrf52840.md)): the nice!nano v2's pinout
+    - 🧪 `nrf52840-supermini` nRF52840 SuperMini ([nRF52840](docs/targets/nrf52840.md)): the nice!nano v2's pinout; Bluetooth LE beacons through the board's SoftDevice S140 6.1.1 ([Bluetooth LE](docs/hardware/ble.md#the-nrf52840-beacon))
       - 🧪 `nrf52840-supermini-usb` the SuperMini with its console on its own USB port (a CDC serial port, no adapter; a 1200-baud touch for uploads)
     - [RP2350](docs/targets/rp2350.md), its Arm cores: Cortex-M33 at 150 MHz, a 480 KB heap
       - 🧪 `rp2350-zero` Waveshare RP2350-Zero: its only LED is a WS2812, lit through PIO
@@ -135,7 +135,7 @@ tried on a real board · 🏠 the PC itself
   - **Xtensa**, through [Espressif's LLVM](docs/targets/esp32-esp32s3.md#setting-up-for-the-esp32-and-the-esp32-s3)
     - 🧪 `esp32-devkitc` ESP32-DevKitC V4 ([ESP32](docs/targets/esp32.md)): two LX6 cores; no LED a program can switch
     - 🧪 `esp32-cam` AI-Thinker ESP32-CAM ([ESP32](docs/targets/esp32-cam.md)): a red LED on GPIO 33; the heap is its 4 MB of PSRAM and SRAM1; no camera or SD driver yet
-    - 🧪 `esp32s3-devkitc` ESP32-S3-DevKitC-1 ([ESP32-S3](docs/targets/esp32s3.md)): two LX7 cores, the console on both USB ports; a program that uses `Wifi` is built as an ESP-IDF app by itself ([ESP-IDF build](docs/targets/esp-idf.md); install it once with `chipsharp setup -t esp32s3-devkitc --with-wifi`, about 0.8 GB; wave 1, proven in QEMU so far: Main in a task on core 1, with the console, clock, events, heap and try/catch as in the freestanding build)
+    - 🧪 `esp32s3-devkitc` ESP32-S3-DevKitC-1 ([ESP32-S3](docs/targets/esp32s3.md)): two LX7 cores, the console on both USB ports; a program that uses `Wifi` is built as an ESP-IDF app by itself ([ESP-IDF build](docs/targets/esp-idf.md); install it once with `chipsharp setup -t esp32s3-devkitc --with-wifi`, about 0.8 GB; wave 1, proven in QEMU so far: Main in a task on core 1, with the console, clock, events, heap and try/catch as in the freestanding build; since wave 2 E1 also `Uart` (UART0–2 and the uart event), `I2c` and `Spi`)
     - 🧪 `esp32s3-n16r8` USB-C ESP32-S3 N16R8 board ([ESP32-S3](docs/targets/esp32-esp32s3.md#the-esp32-s3-n16r8-esp32s3-n16r8-16-mb-of-flash-and-the-heap-in-the-psram)): 16 MB of flash; the heap is its 8 MB of octal PSRAM; its WS2812 on GPIO 48 lit through the RMT (esp32s3n16r8-rgb-led)
     - 🧪 `d1-mini` WEMOS D1 Mini ([ESP8266](docs/targets/esp8266.md)): a 56 KB heap; no analog input, no Wi-Fi
   - **x86-64**

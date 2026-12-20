@@ -167,6 +167,12 @@ internal static partial class RenodeRun
             await Do($"mach create \"{machine.Target}\"");
             await Do($"machine LoadPlatformDescription @{Slashes(platform)}");
             await Do("logLevel 3");
+            if (machine.SoftDevice is { } softDevice)
+            {
+                // what the board keeps below the program (ChipSharp's stand-in for the MBR and the SoftDevice), first
+                await Do($"sysbus LoadBinary @{Slashes(softDevice.WriteImage(folder))} 0x0");
+            }
+
             await Do($"sysbus LoadELF @{Slashes(options.Elf)}");
             await Do($"cpu VectorTableOffset 0x{machine.VectorTable:x}");
             await Do($"include @{Slashes(script)}");
@@ -217,6 +223,14 @@ internal static partial class RenodeRun
                 serial[uart.Port] = await read.WaitAsync(TimeSpan.FromSeconds(10));
             }
 
+            var watched = ReadEvents(events);
+            // a machine's script that saw the program reach its failure stop says so ("stop 0 chipsharp_halt_failure": the
+            // SoftDevice stand-in's), as a debugger stops at the stop's BKPT, which Renode turns into a HardFault instead
+            if (watched.FirstOrDefault(e => e.Kind == "stop") is { } stop)
+            {
+                stoppedIn = stop.Value;
+            }
+
             return new RenodeResult
             {
                 Stop = stoppedIn switch
@@ -226,7 +240,7 @@ internal static partial class RenodeRun
                     _ => RenodeStop.TimeUp,
                 },
                 StoppedIn = stoppedIn,
-                Events = ReadEvents(events),
+                Events = watched,
                 Serial = serial,
                 Monitor = said.ToString(),
             };

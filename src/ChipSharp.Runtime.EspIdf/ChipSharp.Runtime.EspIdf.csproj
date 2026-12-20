@@ -28,6 +28,11 @@
     <!-- the glue, built by ESP-IDF's GCC: the program's task and the contract's chip half; the Wi-Fi contract -->
     <EmbeddedResource Include="espidf_xtensa.c" LogicalName="espidf_xtensa.c" />
     <EmbeddedResource Include="espidf_wifi.c" LogicalName="espidf_wifi.c" />
+    <!-- the ESP32-S3's serial ports with the uart event, I2C and SPI (Wi-Fi wave 2, piece E1), and the header they share -->
+    <EmbeddedResource Include="espidf_peripherals.h" LogicalName="espidf_peripherals.h" />
+    <EmbeddedResource Include="espidf_uart.c" LogicalName="espidf_uart.c" />
+    <EmbeddedResource Include="espidf_i2c.c" LogicalName="espidf_i2c.c" />
+    <EmbeddedResource Include="espidf_spi.c" LogicalName="espidf_spi.c" />
     <!-- the runtime's sdkconfig lines; those of a program that uses Wi-Fi, and of the network "openeth" (QEMU's
          OpenCores Ethernet MAC) -->
     <EmbeddedResource Include="sdkconfig.runtime" LogicalName="sdkconfig.runtime" />

@@ -58,7 +58,8 @@ servo and a DS1307 and LCD clock) are in [Examples for the ESP32-C5](../targets/
 `-servo`, `-lcd-clock` with a DS1307 and `-lcd-traffic-light`, the Pico's LCD traffic light unchanged; 3.7 to 28.1 KB of
 IRAM) in [Examples for the ESP32](../targets/esp32.md#examples-for-the-esp32), and the same nine for the ESP32-S3
 (`esp32s3-*`, on its pins and both its console ports; 3.8 to 28.5 KB of code) in
-[Examples for the ESP32-S3](../targets/esp32s3.md#examples-for-the-esp32-s3).
+[Examples for the ESP32-S3](../targets/esp32s3.md#examples-for-the-esp32-s3), with the first Wi-Fi example,
+`esp32s3-wifi` (an ESP-IDF app; its README is the checklist for the first join on a real board).
 
 The samples that need neither a heap nor a `double` also build for the PFS154 and the STM8S103 when they fit, and
 `chipsim` runs them (the backend conformance suite checks each against .NET's output); those that need no heap build

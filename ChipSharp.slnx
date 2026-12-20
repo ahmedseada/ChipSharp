@@ -80,6 +80,7 @@
     <Project Path="examples/esp32s3-servo/Esp32s3Servo.csproj" />
     <Project Path="examples/esp32s3-timer-blink/Esp32s3TimerBlink.csproj" />
     <Project Path="examples/esp32s3-traffic-light/Esp32s3TrafficLight.csproj" />
+    <Project Path="examples/esp32s3-wifi/Esp32s3Wifi.csproj" />
     <Project Path="examples/h743-blink/H743Blink.csproj" />
     <Project Path="examples/h743-button/H743Button.csproj" />
     <Project Path="examples/h743-classes/H743Classes.csproj" />
@@ -95,6 +96,7 @@
     <Project Path="examples/nano-servo/NanoServo.csproj" />
     <Project Path="examples/nano-timer-blink/NanoTimerBlink.csproj" />
     <Project Path="examples/nano-traffic-light/NanoTrafficLight.csproj" />
+    <Project Path="examples/nrf52840-ble-beacon/Nrf52840BleBeacon.csproj" />
     <Project Path="examples/nrf52840-blink/Nrf52840Blink.csproj" />
     <Project Path="examples/nrf52840-button/Nrf52840Button.csproj" />
     <Project Path="examples/nrf52840-classes/Nrf52840Classes.csproj" />

@@ -11,13 +11,15 @@ namespace ChipSharp.Frontend.Analysis;
 /// <see cref="EspIdfBuild.On"/> copy after the program is translated), so the rules here say what that copy will be:
 /// <list type="bullet">
 /// <item>it has the feature: <see cref="Lets"/>, which <see cref="WifiRules"/> asks before it refuses Wifi;</item>
-/// <item>it lacks what the block's <c>"capabilities"</c> turn off (UART1 and UART2, I2C, SPI, PWM, the ADC, the DAC,
-/// the pulse counters, the bit streams and Ws2812Pin, Storage and the parts that keep data there, ExternalFlash,
-/// Uart.Close and DetectBaud: the Wi-Fi handoff of 2026-12-20, 2.2 and 4 C; wave 2's piece E brings them), and
-/// ConsolePort, which ESP-IDF's runtime has none of in wave 1 though the console is there (its guard is "console":
-/// HardwareContract's "The console's port"; the handoff, 4 B): each kind is one problem, at all its places, which
-/// says so (<see cref="Unsupported.NotInEspIdfBuild"/>). The same program without the feature is the freestanding build,
-/// which has them all;</item>
+/// <item>it lacks what the block's <c>"capabilities"</c> turn off (on the ESP32-S3 since Wi-Fi wave 2's piece E1: PWM,
+/// the ADC, the DAC, the pulse counters, the bit streams and Ws2812Pin, Storage and the parts that keep data there,
+/// ExternalFlash, and Uart.Close and DetectBaud, which the S3 has in no build; its serial ports UART0-2 with the uart
+/// event, I2C and SPI are on, the block saying nothing of them: targets/chip/esp32s3.json; a block that turns them off,
+/// as the classic ESP32's may until E1 comes to it, has them refused here too: the Wi-Fi handoff of 2026-12-20, 2.2 and
+/// 4 C; wave 2's piece E brings the rest), and ConsolePort, which ESP-IDF's runtime has none of yet though the console is
+/// there (its guard is "console": HardwareContract's "The console's port"; the handoff, 4 B): each kind is one problem, at
+/// all its places, which says so (<see cref="Unsupported.NotInEspIdfBuild"/>). The same program without the feature is the
+/// freestanding build, which has them all;</item>
 /// <item>while Wifi is on, ADC2's pins (the block's <c>"adc2"</c>) are the radio's: a constant pin of Adc.Input or
 /// Adc.Read among them is a problem (<see cref="Unsupported.Adc2WithWifi"/>) where the copy has the ADC (from wave 2
 /// on). The ESP32-S3 datasheet v2.2, 4.2.2.1 "SAR ADC": "the ADC2_CHx analog functions ... cannot be used with Wi-Fi

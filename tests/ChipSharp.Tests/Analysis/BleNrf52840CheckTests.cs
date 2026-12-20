@@ -11,7 +11,7 @@ namespace ChipSharp.Tests.Analysis;
 /// <summary>
 /// <c>chipsharp check</c> for Bluetooth LE on the nRF52840 (step 3 of the Bluetooth LE study of 2026-12-20: the beacon on
 /// Nordic's SoftDevice S140 6.1.1, which the SuperMini's bootloader keeps at 0x1000-0x26000), and the target settings it
-/// reads. Written before step 3 exists, every test skipped (<see cref="NotYet"/>).
+/// reads. Written before step 3 existed (its test shells), and un-skipped with it.
 /// <para>
 /// THE TARGET SETTINGS (pinned here; every setting of the BLE build is in the "ble" entries, so that a program without Ble
 /// builds from exactly the settings it had before):
@@ -44,20 +44,17 @@ namespace ChipSharp.Tests.Analysis;
 /// checks (names, UUIDs, maxLength) hold there as everywhere.
 /// </para>
 /// <para>
-/// Un-skipping: <c>[Fact(Skip = NotYet)]</c> becomes <c>[Fact]</c>, <c>[Theory(Skip = NotYet)]</c> <c>[Theory]</c>
-/// (none needs LLVM or Renode). Existing assertions that change with step 3: BleCheckTests'
-/// A_target_with_a_radio_refuses_them_saying_ChipSharp_does_not_drive_it_yet loses its nrf52840-supermini and
-/// nrf52840-supermini-usb rows (tested here); BleCheckTests' Every_chip_says_it_has_no_Ble... only if the chip's
-/// capability changes; BleInterfaceTests' On_a_target_code_over_them_is_refused_as_Ble_and_BleSerial_are loses its
-/// nrf52840-supermini row (the code over the interfaces gets the beacon line instead); BleRules.Radio accepts a "ble"
-/// object of more than one key.
+/// None needs LLVM or Renode. The assertions that changed with step 3: BleCheckTests'
+/// A_target_with_a_radio_refuses_them_saying_ChipSharp_does_not_drive_it_yet lost its nrf52840-supermini and
+/// nrf52840-supermini-usb rows (tested here); BleCheckTests' Every_chip_says_it_has_no_Ble... stays, as the chip's
+/// capability stays false (the BLE build's copy of the target has it: src/ChipSharp.Abstractions/SoftDeviceBuild.cs);
+/// BleInterfaceTests' On_a_target_code_over_them_is_refused_as_Ble_and_BleSerial_are lost its nrf52840-supermini row
+/// (the code over the interfaces gets the beacon line instead); BleRules.Radio accepts a "ble" object of more than one
+/// key.
 /// </para>
 /// </summary>
 public sealed class BleNrf52840CheckTests : IDisposable
 {
-    /// <summary>Why every test of step 3 is skipped (here, in Nrf52840BleBuildTests and in Nrf52840BleRenodeTests).</summary>
-    internal const string NotYet = "Bluetooth LE step 3: not implemented yet";
-
     private static readonly TargetLoader Targets = new(Path.Combine(AppContext.BaseDirectory, "targets"));
 
     private readonly string _scratch = Path.Combine(Path.GetTempPath(), "chipsharp-tests", Guid.NewGuid().ToString("N"));
@@ -134,7 +131,7 @@ public sealed class BleNrf52840CheckTests : IDisposable
         "0x26000. A board's file says which SoftDevice it has, \"ble\": { \"softDevice\": \"S140 6.1.1\" }, as its " +
         "bootloader's INFO_UF2.TXT does (\"SoftDevice: S140 6.1.1\"; docs/hardware/ble.md).";
 
-    [Fact(Skip = NotYet)]
+    [Fact]
     public void The_chip_and_board_files_say_what_ChipSharp_drives_which_SoftDevice_it_needs_and_where_the_RAM_starts()
     {
         // the chip: the radio as before, what ChipSharp drives on it so far, the SoftDevice its port is written for, the
@@ -168,7 +165,7 @@ public sealed class BleNrf52840CheckTests : IDisposable
         }
     }
 
-    [Fact(Skip = NotYet)]
+    [Fact]
     public void On_the_SuperMini_a_beacon_passes_check()
     {
         foreach (var analysis in (AnalysisResult[])[WholeProgramPass.Check(InterruptCheckTests.Load(Beacon), Targets.Load("nrf52840-supermini")),
@@ -179,7 +176,7 @@ public sealed class BleNrf52840CheckTests : IDisposable
         }
     }
 
-    [Fact(Skip = NotYet)]
+    [Fact]
     public void On_the_SuperMini_the_peripheral_and_BleSerial_are_refused_in_one_line_saying_it_runs_beacons_so_far()
     {
         var analysis = WholeProgramPass.Check(InterruptCheckTests.Load(Uses), Targets.Load("nrf52840-supermini"));
@@ -194,7 +191,7 @@ public sealed class BleNrf52840CheckTests : IDisposable
         Assert.DoesNotContain("UUID", line, StringComparison.Ordinal); // BleCheckTests' UUID test finds its own line alone
     }
 
-    [Fact(Skip = NotYet)]
+    [Fact]
     public void On_the_SuperMini_each_member_but_Advertise_and_Stop_is_refused_alone_too()
     {
         // one member at a time: Advertise and Stop pass, each of the others is the beacon line with 1 place
@@ -222,7 +219,7 @@ public sealed class BleNrf52840CheckTests : IDisposable
     }
 
     /// <summary>Rule 2 of the study's 5.4: an nRF52840 whose target file has no SoftDevice.</summary>
-    [Fact(Skip = NotYet)]
+    [Fact]
     public void A_target_without_a_SoftDevice_in_its_file_refuses_Ble_and_BleSerial_saying_which_it_needs()
     {
         var targets = TargetsWith(new()
@@ -256,7 +253,7 @@ public sealed class BleNrf52840CheckTests : IDisposable
         }
     }
 
-    [Fact(Skip = NotYet)]
+    [Fact]
     public void A_target_with_another_SoftDevice_in_its_file_refuses_Ble_naming_both()
     {
         var targets = TargetsWith(new()
@@ -275,7 +272,7 @@ public sealed class BleNrf52840CheckTests : IDisposable
     }
 
     /// <summary>Decision 3 of step 3: the USB console (POWER's USB events, IRQ 0, the SoftDevice's) comes beside it in step 5.</summary>
-    [Fact(Skip = NotYet)]
+    [Fact]
     public void The_USB_console_board_refuses_Ble_and_points_at_the_UART_board()
     {
         foreach (var (source, ble, serial) in (ValueTuple<string, int, int>[])[(Beacon, 3, 0), (Uses, 9, 8)])
@@ -310,7 +307,7 @@ public sealed class BleNrf52840CheckTests : IDisposable
     /// runtime's time and alarm are TIMER1, its pin event GPIOTE, its console UARTE0, its buses TWIM0 and SPIM2, its PWM
     /// PWM0-PWM3, its analog inputs the SAADC.
     /// </summary>
-    [Fact(Skip = NotYet)]
+    [Fact]
     public void Beside_Ble_Storage_writes_and_the_temperature_are_refused_and_every_other_part_passes()
     {
         const string EveryPart = """
@@ -367,7 +364,7 @@ public sealed class BleNrf52840CheckTests : IDisposable
         Assert.True(without.IsSupported, without.Summary);
     }
 
-    [Fact(Skip = NotYet)]
+    [Fact]
     public void On_the_SuperMini_the_constants_are_checked_as_everywhere_and_a_handler_still_cannot_advertise()
     {
         var name = new string('x', 27);

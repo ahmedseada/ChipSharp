@@ -23,8 +23,8 @@ feature (the CPU at 40 MHz)` and is built byte for byte as before.
 > Wave 1 (December 2026), done: the build, its images, the flash of three files, `chipsharp setup --with-wifi`, the
 > runtime under ESP-IDF (the console, the clock, the events, the heap, try/catch, failures), the Wi-Fi glue and
 > `chipsharp check` for Wifi on the S3 boards, all proven in QEMU. The first join on a real board is the owner's step (wave 3).
-> Wave 2's D1, done: the classic ESP32 ([The classic ESP32](#the-classic-esp32-esp32-devkitc-esp32-cam) below). The
-> RISC-V chips (C3, C5, C6) come in wave 2's D2.
+> Wave 2's E1: the serial ports, I2C and SPI in a Wi-Fi program on the S3 (below). Wave 2's D1, done: the classic ESP32
+> ([The classic ESP32](#the-classic-esp32-esp32-devkitc-esp32-cam) below). The RISC-V chips (C3, C5, C6) come in wave 2's D2.
 
 ## What it needs
 
@@ -114,6 +114,54 @@ table is nvs (24 KB at `0x9000`) and phy_init (4 KB at `0xF000`), as ESP-IDF's o
 `0x10000` with **the rest of the flash** (8128 KB on the DevKitC-1's 8 MB): no image ever outgrows it (Wi-Fi with
 Bluetooth LE measured 1,043,525 bytes, past ESP-IDF's default 1 MB app partition).
 
+## Serial ports, I2C and SPI in a Wi-Fi program
+
+Since Wi-Fi wave 2's piece E1, a program that uses `Wifi` on an S3 board has `Uart` (UART0 to UART2, and the uart event
+of `[Interrupt(Event.Uart)]`), `I2c` (buses 0 and 1) and `Spi` (buses 0 and 1) as the freestanding build has them: the
+same pins (UART0 on GPIO 43 and 44, shared with the console; UART1, UART2 and the buses on any of the board's pins,
+through the GPIO matrix), the same speeds from the 40 MHz crystal (100 to 2,500,000 baud; I2C 200 Hz to 1 MHz; SPI
+39,063 Hz to 20 MHz), the same mistakes refused by `chipsharp check`, and on the chip the same failures in the same
+words. `Uart.Close` and `Uart.DetectBaud` stay refused, as in the S3's freestanding build. The other peripherals (PWM,
+the ADC, the DAC, the pulse counters, bit streams, storage) come in E's next steps.
+
+How: the freestanding build's own register code (`src/ChipSharp.Runtime.EspIdf/espidf_uart.c`, `espidf_i2c.c`,
+`espidf_spi.c`), on ESP-IDF's LL headers and register structures rather than ESP-IDF's drivers, because a program's
+`[Interrupt]` method may call `Uart`, `I2c` and `Spi` (and so may code inside `Interrupts.Off`), while ESP-IDF's
+drivers wait for FreeRTOS's semaphores on every transfer (`uart_write_bytes`, `i2c_master_transmit`,
+`spi_device_transmit`), which neither may do; ESP-IDF's UART driver also keeps the port's interrupt for itself, with no
+way to run the uart event, and the drivers take their state from ESP-IDF's heap. What ESP-IDF owns stays its own:
+
+- the clock and reset bits of the three, which share registers with ESP-IDF's drivers on core 0, change only under
+  ESP-IDF's lock (`PERIPH_RCC_ATOMIC`);
+- each interrupt (a port's receive interrupt, and the software interrupt that runs the uart event at `Uart.Watch` for
+  bytes already waiting) is ESP-IDF's `esp_intr_alloc`, called from the program's task and so on core 1, the program's
+  core, as the timer and pin events' are; its handler runs the program's method on the program's stack;
+- I2C and SPI poll their controllers (no interrupt), with time limits: an I2C transfer is `false` within its bus's time
+  when nothing answers or a device holds the clock, and an SPI transfer is given up after twice its bits' time and a
+  millisecond (on the chip a transfer always ends; Espressif's QEMU has no GP-SPI2 or GP-SPI3 on its S3).
+
+`Uart.Open(0, 43, 44, baud)` takes UART0 from the console as on the freestanding S3: the console writes at the program's
+speed, and `Console.Read` reads the port's buffer.
+
+**The build.** The three files are in every Wi-Fi program of an S3 board, used or not, and the generated component
+requires `esp_hal_i2c` and `esp_hal_gpspi` (the LL headers' components) in every one: ESP-IDF's link drops what the
+program does not call (`-Wl,--gc-sections`), so a program without them links none of their code, and programs with and
+without them share one configured ESP-IDF build. Measured on the owner's PC with the chip's radio (the `wifi` network,
+2026-12-20): a switch between a program with the three and one without only links again, 6-7 s, where a REQUIRES that
+followed the program would make CMake configure again at each switch, 34-56 s; a program without them is the same app
+either way, 778,064 bytes, byte for byte but for what ESP-IDF writes of the ELF itself (its SHA-256 in the app's
+description, and the image's own digest); and the three take 9,664 bytes (9.4 KB): 787,728 bytes with `Uart`, `I2c` and
+`Spi` against 778,064 without, within the wave's 850 KB.
+
+**Proven in QEMU** (the esp32s3 machine, `tests/ChipSharp.Tests/EspIdf/EspIdfPeripheralsE1Tests.cs`): UART1 and UART2
+both ways on QEMU's serial ports, the uart event for bytes that waited, their pins in the GPIO matrix and their
+interrupts in core 1's interrupt matrix only; UART0 shared with the console; I2C's pins, and a transfer that is `false`
+and never hangs (QEMU's S3 has no I2C controller); SPI's pins; 16 mistakes (a port, bus, pin, speed, clock, mode or
+address the S3 does not have, a port or bus not open, a transfer's lengths that differ) stopping the program with the
+freestanding build's message, word for word. **On a board only** (the owner's checklist): the real speeds and timing on
+the wire, a real I2C device and a real SPI device, an I2C device that holds the clock, SPI at 20 MHz, UART1 and UART2 at
+2,500,000 baud, and all three while Wi-Fi is joined and moving data.
+
 ## Sizes
 
 Measured on the S3 with ESP-IDF v6.1.1 (the Wi-Fi prototype's program; the 64 KB managed heap and the 16 KB stack are in
@@ -123,6 +171,8 @@ the internal RAM's figure):
 |---|---|---|---|
 | The chip's radio (`wifi`) | 770.3 KB | 565.4 + 105.9 KB | 196.7 KB of 349.8 KB |
 | QEMU's Ethernet (`openeth`, tests) | 320.0 KB | 189.6 + 68.0 KB | 148.6 KB of 349.8 KB |
+| The radio, a program with no heap (E1's measurement) | 759.8 KB | 558.0 + 102.9 KB | 131.8 KB of 349.8 KB |
+| The same with `Uart`, `I2c` and `Spi` (wave 2 E1) | 769.3 KB | 564.9 + 105.5 KB | 132.7 KB of 349.8 KB |
 
 A freestanding program on the same board is 4-29 KB.
 

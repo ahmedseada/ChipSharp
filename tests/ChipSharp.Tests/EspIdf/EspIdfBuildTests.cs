@@ -93,7 +93,7 @@ public sealed class EspIdfBuildTests : IDisposable
         Assert.Null(idf.Settings["link"]?["flash"]);
         Assert.False(CodeInFlashRuntime.Available(idf));
         Assert.True(idf.HasCapability("wifi"));
-        Assert.Equal("0", idf.Capabilities["uart"]);
+        Assert.Equal("3", idf.Capabilities["uart"]); // the chip's three UARTs (Wi-Fi wave 2 E1)
         Assert.False(idf.HasCapability("storage"));
         Assert.Equal([EspIdfBuild.Wifi], EspIdfBuild.FeaturesOf(idf));
         Assert.Equal("wifi", EspIdfBuild.Network(idf));
@@ -101,13 +101,14 @@ public sealed class EspIdfBuildTests : IDisposable
             idf.Setting("espIdf.version"), idf.Setting("espIdf.bootloader"), idf.Setting("espIdf.partitionTable"),
             idf.Setting("espIdf.app")));
 
-        // what the runtime must define: Wi-Fi now, the peripherals ESP-IDF's runtime has nothing for yet not
+        // what the runtime must define: Wi-Fi now, and the serial ports, I2C and SPI (wave 2 E1); the peripherals ESP-IDF's
+        // runtime has nothing for yet not
         var sections = HardwareContract.For(idf).Select(function => function.Section).Distinct().ToList();
         Assert.Equal(
             [
                 "Start-up and the program", "Pins", "Open drain", "Pulses", "Delays", "Registers", "Interrupts off",
                 "The timer event", "The pin event", "The clock", "Time zones", "The console", "The console's input",
-                "The console's port", "Wi-Fi", "Failure output and the stops",
+                "The console's port", "Serial ports", "The I2C buses", "The SPI buses", "Wi-Fi", "Failure output and the stops",
             ],
             sections);
 

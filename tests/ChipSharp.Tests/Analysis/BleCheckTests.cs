@@ -6,9 +6,10 @@ namespace ChipSharp.Tests.Analysis;
 
 /// <summary>
 /// ChipSharp.Hardware's <c>Ble</c> and <c>BleSerial</c> in the whole-program pass (step 1 of Bluetooth LE: the API and
-/// its check): no chip has them yet (<c>"ble": false</c> in every chip's file; the PC's stand-in of step 2 is
-/// BleHostCheckTests'), so <c>chipsharp check</c> refuses them on each, saying the target has no Bluetooth radio, or
-/// that it has one (the nRF52840's, the ESP32s', the Pico W's) that ChipSharp does not drive yet. A constant UUID in
+/// its check): every chip's file says <c>"ble": false</c> (the PC's stand-in of step 2 is BleHostCheckTests'; the nRF52840
+/// SuperMini's beacon of step 3, linked for its SoftDevice, BleNrf52840CheckTests'), so <c>chipsharp check</c> refuses
+/// them on the others, saying the target has no Bluetooth radio, or that it has one (the ESP32s', the Pico W's) that
+/// ChipSharp does not drive yet. A constant UUID in
 /// neither of its forms, a constant name of no bytes or more than 26, a constant maxLength outside 1 to 20 are problems
 /// on every target and without one; an interrupt handler cannot call the members that wait for the radio.
 /// </summary>
@@ -50,11 +51,12 @@ public sealed class BleCheckTests
         }
         """;
 
-    /// <summary>The chips (and boards) whose files name their Bluetooth radio, and the radio as each names it.</summary>
+    /// <summary>
+    /// The chips (and boards) whose files name a Bluetooth radio ChipSharp does not drive yet, and the radio as each names
+    /// it; the nRF52840 SuperMini's runs beacons since step 3 (BleNrf52840CheckTests).
+    /// </summary>
     public static TheoryData<string, string> Radios => new()
     {
-        { "nrf52840-supermini", "the chip's own 2.4 GHz radio, Bluetooth 5 LE" },
-        { "nrf52840-supermini-usb", "the chip's own 2.4 GHz radio, Bluetooth 5 LE" },
         { "esp32-devkitc", "the chip's own 2.4 GHz radio, Bluetooth 4.2 LE and Classic" },
         { "esp32s3-devkitc", "the chip's own 2.4 GHz radio, Bluetooth 5 LE" },
         { "esp32c3-supermini", "the chip's own 2.4 GHz radio, Bluetooth 5 LE" },

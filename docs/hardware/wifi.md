@@ -47,16 +47,18 @@ The chip file's `"espIdf"` block says what such a build is (`targets/chip/esp32s
 - Why a join failed (ESP-IDF's reason code) is kept in the runtime for a later member; it is never printed.
 - ESP-IDF's log on the console is at warnings and errors only, so the program's own text stands alone.
 
-Such a program has, in wave 1, the pins (and open drain, PulseIn), delays, the clock and `Stopwatch`, the timer and pin
-events, `Interrupts.Off`, the console both ways (on UART0, the DevKitC-1's UART port), the heap and try/catch. It does
-not have yet, and `chipsharp check` refuses them once each, in a program that uses `Wifi` only (the same program
-without `Wifi` is the build that has them all): `Uart` (the console stays on UART0), `Uart.Close` and `DetectBaud`,
-`I2c`, `Spi`, `Pwm`, `Adc` (and `Adc.Temperature`), `Dac`, `PulseCounter`, `Bitstream` and `Ws2812Pin`, `Storage` and
-the parts that keep data there (`Settings`, `StorageBlocks`), `ExternalFlash` and `ConsolePort`:
+Such a program has the pins (and open drain, PulseIn), delays, the clock and `Stopwatch`, the timer and pin events,
+`Interrupts.Off`, the console both ways (on UART0, the DevKitC-1's UART port), the heap and try/catch (wave 1), and the
+serial ports with the uart event, `I2c` and `Spi`, as the freestanding build has them (wave 2, piece E1: [ESP-IDF
+builds](../targets/esp-idf.md#serial-ports-i2c-and-spi-in-a-wi-fi-program)). It does not have yet, and `chipsharp check`
+refuses them once each, in a program that uses `Wifi` only (the same program without `Wifi` is the build that has them
+all): `Pwm`, `Adc` (and `Adc.Temperature`), `Dac`, `PulseCounter`, `Bitstream` and `Ws2812Pin`, `Storage` and the parts
+that keep data there (`Settings`, `StorageBlocks`), `ExternalFlash` and `ConsolePort` (`Uart.Close` and `DetectBaud`
+the S3 has in no build):
 
 ```
-ChipSharp.Hardware.I2c is not in a program that uses Wifi on 'esp32s3-devkitc' yet: such a program is built with
-ESP-IDF, and ChipSharp's runtime there has no I2C buses yet: 2 places in Program.Main. ...
+ChipSharp.Hardware.Pwm is not in a program that uses Wifi on 'esp32s3-devkitc' yet: such a program is built with
+ESP-IDF, and ChipSharp's runtime there has no PWM outputs yet: 2 places in Program.Main. ...
 ```
 
 When the ADC comes to the ESP-IDF build, ADC2's pins (GPIO 11 to 20 on the S3) stay refused while Wi-Fi is on: the

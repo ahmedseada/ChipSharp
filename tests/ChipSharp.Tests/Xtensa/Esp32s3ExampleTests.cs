@@ -323,7 +323,8 @@ public sealed partial class Esp32s3ExampleTests(ITestOutputHelper output) : IDis
     /// <summary>
     /// Each example has a README with the build, flash and chipsim commands (the program's header has the same chipsim
     /// command), a Wokwi circuit on the DevKitC-1's part that wires only safe pins, directly, the same pins as the README's
-    /// wiring table, and a program of the portable API alone.
+    /// wiring table, and a program of the portable API alone; but the Wi-Fi example, an ESP-IDF app chipsim cannot run,
+    /// whose README is the owner's checklist (Esp32s3ExampleTests.Wifi.cs).
     /// </summary>
     [Fact]
     public void Each_example_has_a_README_a_circuit_and_a_program_of_the_portable_API_on_safe_pins()
@@ -331,10 +332,10 @@ public sealed partial class Esp32s3ExampleTests(ITestOutputHelper output) : IDis
         Assert.Equal(
             [
                 "esp32s3-blink", "esp32s3-button", "esp32s3-classes", "esp32s3-lcd-clock", "esp32s3-lcd-traffic-light",
-                "esp32s3-serial", "esp32s3-servo", "esp32s3-timer-blink", "esp32s3-traffic-light",
+                "esp32s3-serial", "esp32s3-servo", "esp32s3-timer-blink", "esp32s3-traffic-light", WifiExample,
             ],
             Board.Examples());
-        foreach (var example in Board.Examples())
+        foreach (var example in Board.Examples().Where(example => example != WifiExample))
         {
             Board.CheckFolder(example);
             Assert.Equal(XtensaExamples.ReadmePins(example).Order(), XtensaExamples.DiagramPins(example).Order());

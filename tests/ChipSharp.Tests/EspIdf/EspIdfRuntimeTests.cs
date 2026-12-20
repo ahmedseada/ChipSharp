@@ -51,13 +51,16 @@ public sealed partial class EspIdfRuntimeTests : IDisposable
     }
 
     [Fact]
-    public void The_glue_is_the_target_header_the_runtime_file_and_for_Wifi_the_Wifi_file()
+    public void The_glue_is_the_target_header_the_runtime_file_for_Wifi_the_Wifi_file_and_the_S3s_peripherals_files()
     {
         var runtime = new EspIdfXtensaRuntime();
+        // the S3's serial ports, I2C and SPI (Wi-Fi wave 2 E1: EspIdfPeripheralsE1Tests), in every program of the board
+        string[] peripherals = ["espidf_peripherals.h", "espidf_uart.c", "espidf_i2c.c", "espidf_spi.c"];
 
-        Assert.Equal(["espidf_xtensa_target.h", "espidf_xtensa.c", "espidf_wifi.c"],
+        Assert.Equal(["espidf_xtensa_target.h", "espidf_xtensa.c", "espidf_wifi.c", .. peripherals],
             runtime.Glue(DevKitC(), [EspIdfBuild.Wifi]).Files.Select(file => file.FileName));
-        Assert.Equal(["espidf_xtensa_target.h", "espidf_xtensa.c"], runtime.Glue(DevKitC(), []).Files.Select(file => file.FileName));
+        Assert.Equal(["espidf_xtensa_target.h", "espidf_xtensa.c", .. peripherals],
+            runtime.Glue(DevKitC(), []).Files.Select(file => file.FileName));
     }
 
     [Fact]
