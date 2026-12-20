@@ -1,7 +1,7 @@
 # A program that uses Wi-Fi: the ESP-IDF build
 
-On the ESP32-S3 boards (`esp32s3-devkitc`, `esp32s3-n16r8`), a program that calls `ChipSharp.Hardware.Wifi` is built as
-an **ESP-IDF app**: Espressif's own framework runs the chip, its Wi-Fi driver joins the network, and the program runs in
+On the ESP32-S3 boards (`esp32s3-devkitc`, `esp32s3-n16r8`) and the ESP32's (`esp32-devkitc`, `esp32-cam`), a program
+that calls `ChipSharp.Hardware.Wifi` is built as an **ESP-IDF app**: Espressif's own framework runs the chip, its Wi-Fi driver joins the network, and the program runs in
 one of its tasks. Every other program is built as before, the freestanding build that owns the whole chip. Nothing in the
 program or the command changes: `chipsharp build` looks at what the program calls and picks the build itself (the owner's
 decision of 2026-11-29: no board of its own for Wi-Fi), and says which:
@@ -22,8 +22,9 @@ feature (the CPU at 40 MHz)` and is built byte for byte as before.
 > [!NOTE]
 > Wave 1 (December 2026), done: the build, its images, the flash of three files, `chipsharp setup --with-wifi`, the
 > runtime under ESP-IDF (the console, the clock, the events, the heap, try/catch, failures), the Wi-Fi glue and
-> `chipsharp check` for Wifi on the S3 boards, all proven in QEMU. The first join on a real board is the owner's step (wave 3). The classic ESP32 and the RISC-V
-> chips (C3, C5, C6) come in wave 2.
+> `chipsharp check` for Wifi on the S3 boards, all proven in QEMU. The first join on a real board is the owner's step (wave 3).
+> Wave 2's D1, done: the classic ESP32 ([The classic ESP32](#the-classic-esp32-esp32-devkitc-esp32-cam) below). The
+> RISC-V chips (C3, C5, C6) come in wave 2's D2.
 
 ## What it needs
 
@@ -91,12 +92,12 @@ Kconfig files):
 
 ## The images and the flash
 
-| File | Flash offset (S3) | What it is |
-|---|---|---|
-| `Name.bin` | `0x10000` | The app |
-| `Name.bootloader.bin` | `0x0` | ESP-IDF's second-stage bootloader |
-| `Name.partitions.bin` | `0x8000` | The partition table |
-| `Name.merged.bin` | `0x0` | The three in one image, `0xFF` between them, for QEMU and Wokwi |
+| File | Flash offset (S3) | Flash offset (ESP32) | What it is |
+|---|---|---|---|
+| `Name.bin` | `0x10000` | `0x10000` | The app |
+| `Name.bootloader.bin` | `0x0` | `0x1000` | ESP-IDF's second-stage bootloader, where the chip's ROM looks |
+| `Name.partitions.bin` | `0x8000` | `0x8000` | The partition table |
+| `Name.merged.bin` | `0x0` | `0x0` | The three in one image, `0xFF` between them (and before the ESP32's bootloader), for QEMU and Wokwi |
 
 With the intermediates kept (`--keep`), `Name.idf-build.log` beside them is ESP-IDF's log of that build (CMake's and
 Ninja's output), to read when a build takes long; a failed build shows the log's last lines itself.
@@ -125,12 +126,36 @@ the internal RAM's figure):
 
 A freestanding program on the same board is 4-29 KB.
 
+## The classic ESP32 (`esp32-devkitc`, `esp32-cam`)
+
+Wave 2's piece D1: `targets/chip/esp32.json` has its own `"espIdf"` block, which both boards inherit. The build, the
+images and the flash are the S3's with the ESP32's values: ESP-IDF's target `esp32`, the bootloader at `0x1000`, the
+app at `0x10000` with the rest of the 4 MB flash, the CPU at 160 MHz. Setup is the same five tools
+(`chipsharp setup -t esp32-devkitc --with-wifi`): the one `xtensa-esp-elf` archive has `xtensa-esp32-elf-gcc` beside
+the S3's compiler, and `--check` lists it. The runtime is the same file, with one sdkconfig line of the ESP32's own
+(`src/ChipSharp.Runtime.EspIdf/sdkconfig.esp32`: FreeRTOS's tick on core timer 1, so that core 1's timer 0 is the
+timer event's); what else differs is in [ESP32](esp32.md#a-program-that-uses-wi-fi-the-esp-idf-build).
+
+Measured on the ESP32 as on the S3 (the Wi-Fi prototype's program, the 64 KB heap and the 16 KB stack in the RAM's
+figure; ESP-IDF's `esp_idf_size`):
+
+| Network | App | Code + constants in flash | Internal RAM |
+|---|---|---|---|
+| The chip's radio (`wifi`) | 768.3 KB of 4032 KB (`esp32-cam`: 769.2 KB) | 563.9 + 101.2 KB | 203.6 KB of 304.5 KB: DRAM 118.1 KB of the 176.5 KB ESP-IDF keeps for static data, IRAM 85.5 KB of 128 KB |
+| QEMU's Ethernet (`openeth`, tests) | 301.2 KB | 173.1 + 65.4 KB | 142.5 KB of 304.5 KB |
+
+The ESP32 has less internal RAM than the S3, and the 64 KB heap and 16 KB stack are static: with the radio's driver
+they leave 58.4 KB of ESP-IDF's static DRAM unused, which ESP-IDF's own heap takes, so the heap stays 64 KB as on the
+S3. RAM free after a real join is the owner's board's to measure (wave 3).
+
 ## In QEMU, without a board
 
 QEMU cannot run the radio, so the tests build with QEMU's Ethernet MAC instead (`"espIdf": { "network": "openeth" }` in
 a test board that inherits the DevKitC-1) and run `Name.merged.bin` in Espressif's QEMU with `-nic user,model=open_eth`:
 QEMU's DHCP server gives the address 10.0.2.15, and `Wifi.Connect`, `IsConnected`, `Address` and `Disconnect` work over it
-(`tests/ChipSharp.Tests/EspIdf`).
+(`tests/ChipSharp.Tests/EspIdf`). The ESP32's apps run in QEMU's esp32 machine the same way, their merged image's
+bootloader at `0x1000` (`EspIdfEsp32D1Tests`); ESP-IDF's own `idf.py qemu` also passes revision-3 eFuses, `wdt_disable`
+on the timer groups and `-m 4M` (`tools/idf_py_actions/qemu_ext.py`), none of which these runs needed.
 
 ## Sources
 

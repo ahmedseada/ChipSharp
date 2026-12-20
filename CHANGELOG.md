@@ -583,6 +583,22 @@
   events, a 6 s busy loop, five failures, every catch program, thousands of catches under a 100 µs timer, the collector, ten
   samples. Programs that do not use Wi-Fi build to the same bytes as before. Not yet tried on a real board
   (docs/targets/esp32-esp32s3.md, "A program that uses Wi-Fi").
+- A program that uses `Wifi` on the classic ESP32's boards (`esp32-devkitc`, `esp32-cam`) is built as an ESP-IDF app,
+  as on the S3 (Wi-Fi wave 2, piece D1): `targets/chip/esp32.json` has its own `"espIdf"` block (ESP-IDF's target
+  `esp32`, the bootloader at `0x1000` where the ESP32's ROM looks, the CPU at 160 MHz, the program's task on the APP
+  CPU, the 64 KB heap, ADC2's pins), and `chipsharp setup -t esp32-devkitc --with-wifi` installs the S3's five tools
+  (the one Xtensa GCC archive has `xtensa-esp32-elf-gcc`). The same `espidf-xtensa` runtime serves both chips: what
+  differs comes from the target and from ESP-IDF's own headers for the chip, no address is written for one chip. On the
+  ESP32: FreeRTOS's tick moves to core timer 1 (`CONFIG_FREERTOS_CORETIMER_1`), so that core 1's timer 0 is the timer
+  event's as on the S3, and TIMG0 stays ESP-IDF's (`esp_timer`, the task watchdog); the pin event takes the APP CPU's
+  interrupt and status and uses level interrupts (ESP32 errata GPIO-3.14), as the freestanding runtime does; the RTC
+  pads' pulls are set in RTCIO (errata GPIO-3.6); GPIO 34-39 are never driven; UART0's receive FIFO is read with
+  interrupts off (errata CPU-3.21, UART-3.17). `chipsharp flash` writes the three files with the bootloader at
+  `0x1000`. Proven in Espressif's QEMU (the esp32 machine, the app behind ESP-IDF's bootloader, both boards): a join over
+  QEMU's Ethernet with DHCP's 10.0.2.15, the console both ways, delays and the clock, the timer event on the APP CPU held
+  off by `Interrupts.Off`, the pin event routed to the APP CPU alone, the timer event and `esp_timer` counting the same
+  second while Wi-Fi joins, five failures with no panic or reboot, the collector. Programs that do not use Wi-Fi build to
+  the same bytes as before. Not yet tried on a real board (docs/targets/esp32.md, "A program that uses Wi-Fi").
 
 **ChipSharp.Hardware**
 

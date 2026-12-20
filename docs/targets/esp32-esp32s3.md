@@ -341,8 +341,9 @@ without QEMU); `-Area xtensa,espimages,qemu` runs them.
 
 ## A program that uses Wi-Fi: the ESP-IDF build's runtime
 
-A program that uses `Wifi` on the ESP32-S3 is built as an ESP-IDF app ([the ESP-IDF build](esp-idf.md)), and its
-runtime is `espidf-xtensa` (`src/ChipSharp.Runtime.EspIdf`) instead of the freestanding one above. esp-clang compiles the
+A program that uses `Wifi` on the ESP32-S3 or the ESP32 is built as an ESP-IDF app ([the ESP-IDF build](esp-idf.md)),
+and its runtime is `espidf-xtensa` (`src/ChipSharp.Runtime.EspIdf`) instead of the freestanding one above, the same file
+for both chips (the ESP32's differences: [ESP32](esp32.md#a-program-that-uses-wi-fi-the-esp-idf-build)). esp-clang compiles the
 program and the runtime's portable files as for any S3 program (strings, the heap and its collector, the console's text,
 .NET's failure messages); ESP-IDF's GCC builds the rest, `espidf_xtensa.c`, which gives the program what the
 freestanding runtime gives it, on top of ESP-IDF:
@@ -429,7 +430,7 @@ What the two chips do not do, and what has not been tried on a board. A limit a 
 
 | What | Where it stands |
 |---|---|
-| Wi-Fi, Bluetooth (and the S3's USB OTG controller) | Wi-Fi: on the ESP32-S3, a program that uses `Wifi` is built as an ESP-IDF app, with ESP-IDF's closed radio driver ([A program that uses Wi-Fi](#a-program-that-uses-wi-fi-the-esp-idf-builds-runtime), [Wi-Fi](../hardware/wifi.md)); on the ESP32, not yet (wave 2). Bluetooth and USB OTG: not yet. In the freestanding build no radio runs, so both ADCs are the program's |
+| Wi-Fi, Bluetooth (and the S3's USB OTG controller) | Wi-Fi: on the ESP32-S3, a program that uses `Wifi` is built as an ESP-IDF app, with ESP-IDF's closed radio driver ([A program that uses Wi-Fi](#a-program-that-uses-wi-fi-the-esp-idf-builds-runtime), [Wi-Fi](../hardware/wifi.md)); on the ESP32 the same since wave 2's D1 ([ESP32](esp32.md#a-program-that-uses-wi-fi-the-esp-idf-build)). Bluetooth and USB OTG: not yet. In the freestanding build no radio runs, so both ADCs are the program's |
 | Core 1 | Not used: the start-up holds it in reset with its clock off (as the ROM leaves it), and `Main` and the interrupt handlers run on core 0 |
 | The CPU's speed | 40 MHz, the crystal (where the ROM leaves it, and where the start-up puts it behind ESP-IDF's bootloader too): the runtime raises it to no PLL frequency (ESP-IDF's sequence for the ESP32's 240 MHz takes the voltage from the eFuses; the S3's needs its PLL and voltage sequence, untried), and the build refuses another `"clockHz"` |
 | The PSRAM | The [ESP32-CAM](esp32-cam.md)'s 4 MB is its heap, all of it, with SRAM1's 128 KB (40 MHz, quad, through the PRO CPU's cache; the code built with the cache-bug fix of revisions 0-2; the program stops with a fatal error when the PSRAM does not answer). On `esp32-devkitc` a WROVER's PSRAM joins the heap when it answers and the chip is of revision 3; a WROOM-32 has none, and the heap is DRAM. The [S3 N16R8](#the-esp32-s3-n16r8-esp32s3-n16r8-16-mb-of-flash-and-the-heap-in-the-psram)'s 8 MB of octal PSRAM is its heap (`esp32s3-n16r8`: 20 MHz, octal DDR, through the data cache; a fatal error when the PSRAM does not answer); on `esp32s3-devkitc` an R8 module's octal PSRAM joins the heap after SRAM1, the ROM's boot stacks and half of SRAM2 when it answers, and the heap is those three without it (an N8, or an N8R2's quad PSRAM, not covered). See [Memory](../language/memory.md) |
