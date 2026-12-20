@@ -110,7 +110,9 @@
     "wifi": false,                // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
     // no Pin.PulseIn, which chipsharp check refuses: the runtime is PDK14 assembly at the board's 2 MHz (half a
     // microsecond an instruction), where a loop of the pin, T16 and a 32-bit count would take microseconds a turn
-    "pulseIn": false
+    "pulseIn": false,
+    // no Bluetooth radio: chipsharp check refuses ChipSharp.Hardware.Ble and BleSerial
+    "ble": false
   },
   // the console's pin: PA7, where the Easy PDK programmer (and the owner's PdkSharp, its socket's pin 6) has the line
   // to its UART's RX for easypdkprog's run mode (free-pdk's easy-pdk-programmer-hardware). The PMS171B has it in its

@@ -20,7 +20,9 @@ outputs of the chips with a DAC (`Dac`: [Analog outputs](dac.md)), the bit strea
 (`PulseCounter`: [Pulse counters](pulse-counter.md)), the console's own port as raw bytes (`ConsolePort`, for a
 binary link with a PC: [The console's port](console-port.md)), and the flash the program leaves free or the data
 EEPROM, for data that stays without power (`Storage`: [Storage](storage.md)), and the board's own flash chip that the
-chip maps into memory (`ExternalFlash`, the WeAct STM32H743's 8 MB: [External flash](external-flash.md)). Every method is static and takes numbers and
+chip maps into memory (`ExternalFlash`, the WeAct STM32H743's 8 MB: [External flash](external-flash.md)), and
+Bluetooth LE on the chip's own radio, a beacon or a GATT peripheral and the Nordic UART Service (`Ble`, `BleSerial`:
+[Bluetooth LE](ble.md); its API and check so far, on no target yet). Every method is static and takes numbers and
 spans, so nothing allocates and a chip without a heap has them all; those that do not wait can be called from an
 interrupt handler. Each is set up before it is used, as a pin is with `Pin.Output`: `Uart.Open`, `Adc.Input`,
 `Pwm.Output`, a bus's `Open`. A port, pin, clock or mode the chip does not have is a mistake in the program:
@@ -41,5 +43,8 @@ STM32H743 have: `ChipSharp.Hardware.Dac needs analog outputs (a DAC), and the ta
 `"pulseCounter"`: `ChipSharp.Hardware.PulseCounter needs a counter of a pin's edges in hardware, and the target 'uno'
 has none`; one without a console (the PFS154) refuses `ConsolePort`; one without `"storage"` (the PFS154, the PC)
 refuses `Storage`; and one without `"externalFlash"` (every board but the WeAct STM32H743) refuses `ExternalFlash`.
+For now every target refuses `Ble` and `BleSerial` (`"ble": false` in every file): `ChipSharp.Hardware.Ble needs
+Bluetooth LE, and the target 'uno' has no Bluetooth radio`, or, on the nRF52840, the ESP32s and the Pico W, that
+ChipSharp does not drive their radio yet.
 
 See also: [What C# compiles today](../language/what-compiles.md) and [Interrupts](../language/interrupts.md) for `Pin`, `Timing`, `Registers` and `[Interrupt]`; each class of `ChipSharp.Hardware` and each part of `ChipSharp.Components` has a page, listed in [the index](../index.md#hardware).

@@ -342,6 +342,40 @@ public static class HardwareContract
         Wait("External flash", "externalFlash", "ExternalFlashErase", $"{ChipRuntime}.ExternalFlashErase", I32,
             ("offset", I32), ("length", I32)) with { Interpreter = false },
 
+        // ChipSharp.Hardware.Ble (ChipSharp.Library's ChipRuntime.Ble...): the chip's Bluetooth LE radio, a beacon or a
+        // GATT peripheral; Advertise, Start and Stop wait for the radio, Write while its queue is full; no target has them
+        // yet ("ble": false in every target file); the native code's only (see Interpreter)
+        Wait("Bluetooth LE", "ble", "BleAdvertise", $"{ChipRuntime}.BleAdvertise", Void, ("name", HardwareType.Bytes),
+            ("name_count", I32), ("data", HardwareType.Bytes), ("data_count", I32)) with { Interpreter = false },
+        Call("Bluetooth LE", "ble", "BleCharacteristic", $"{ChipRuntime}.BleCharacteristic", I32,
+            ("service", HardwareType.Bytes), ("service_count", I32), ("uuid", HardwareType.Bytes), ("uuid_count", I32),
+            ("access", I32), ("max_length", I32)) with { Interpreter = false },
+        Wait("Bluetooth LE", "ble", "BleStart", $"{ChipRuntime}.BleStart", Void, ("name", HardwareType.Bytes),
+            ("name_count", I32)) with { Interpreter = false },
+        Wait("Bluetooth LE", "ble", "BleStop", $"{ChipRuntime}.BleStop", Void) with { Interpreter = false },
+        Call("Bluetooth LE", "ble", "BleConnected", $"{ChipRuntime}.BleConnected", I32) with { Interpreter = false },
+        Wait("Bluetooth LE", "ble", "BleWrite", $"{ChipRuntime}.BleWrite", Void, ("characteristic", I32),
+            ("data", HardwareType.Bytes), ("count", I32)) with { Interpreter = false },
+        Call("Bluetooth LE", "ble", "BleRead", $"{ChipRuntime}.BleRead", I32, ("characteristic", I32),
+            ("data", HardwareType.WritableBytes), ("count", I32)) with { Interpreter = false },
+        Call("Bluetooth LE", "ble", "BleSubscribed", $"{ChipRuntime}.BleSubscribed", I32, ("characteristic", I32))
+            with { Interpreter = false },
+
+        // ChipSharp.Hardware.BleSerial (ChipSharp.Library's ChipRuntime.BleSerial...): the Nordic UART Service as a byte
+        // stream on the same radio, ConsolePort's shape; Open waits for the radio, Write and Flush for its queue
+        Wait("Bluetooth LE serial", "ble", "BleSerialOpen", $"{ChipRuntime}.BleSerialOpen", Void,
+            ("name", HardwareType.Bytes), ("name_count", I32)) with { Interpreter = false },
+        Wait("Bluetooth LE serial", "ble", "BleSerialWrite", $"{ChipRuntime}.BleSerialWrite", Void,
+            ("data", HardwareType.Bytes), ("count", I32)) with { Interpreter = false },
+        Call("Bluetooth LE serial", "ble", "BleSerialRead", $"{ChipRuntime}.BleSerialRead", I32,
+            ("data", HardwareType.WritableBytes), ("count", I32)) with { Interpreter = false },
+        Call("Bluetooth LE serial", "ble", "BleSerialAvailable", $"{ChipRuntime}.BleSerialAvailable", I32)
+            with { Interpreter = false },
+        Wait("Bluetooth LE serial", "ble", "BleSerialFlush", $"{ChipRuntime}.BleSerialFlush", Void)
+            with { Interpreter = false },
+        Call("Bluetooth LE serial", "ble", "BleSerialConnected", $"{ChipRuntime}.BleSerialConnected", I32)
+            with { Interpreter = false },
+
         // the failure output and the stops, which the architecture's failures and start-up call
         new("chipsharp_failure_write", Void, [new("text", HardwareType.Text), new("count", HardwareType.Count)],
             "Failure output and the stops", null, null, HardwareFunctionKind.Hook, false, false),

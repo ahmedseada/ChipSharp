@@ -65,7 +65,9 @@
     "storage": true,
     // Bitstream: any pin, by a loop counted in the clock's cycles with interrupts off that writes PORTB with OUT (the
     // AVR runtime's avr_bitstream.c and .S; "bitstream" below)
-    "bitstream": true
+    "bitstream": true,
+    // no Bluetooth radio: chipsharp check refuses ChipSharp.Hardware.Ble and BleSerial
+    "ble": false
   },
   // the bit streams' loop: the clocks it is counted for, lowest and highest, in hertz. A WS2812's bit is 1.25 us, 10
   // cycles at 8 MHz, the fewest a loop that writes PORTB with OUT (1 cycle, AVR Instruction Set Manual DS40002198C

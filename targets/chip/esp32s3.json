@@ -152,8 +152,16 @@
     // tried on a real board: chipsim's RMT model runs it
     "bitstream": true,
     // Storage: the SPI flash after the image, to "esp.flashSize" ("storage" below; espressif_storage.c)
-    "storage": true
+    "storage": true,
+    // not yet: the chip's Bluetooth LE radio ("ble" below) has no driver in ChipSharp, and chipsharp check refuses
+    // ChipSharp.Hardware.Ble and BleSerial saying so
+    "ble": false
   },
+  // The chip's own Bluetooth radio (DS: "Bluetooth 5 (LE)"; ESP-IDF v6.1.1's soc_caps.h SOC_BLE_SUPPORTED and
+  // SOC_BLE_50_SUPPORTED), which ChipSharp does not drive yet: chipsharp check refuses ChipSharp.Hardware.Ble and
+  // BleSerial saying so ("ble": false above). Planned: through ESP-IDF's NimBLE host, in the ESP-IDF build of Wi-Fi
+  // (docs/hardware/ble.md)
+  "ble": { "radio": "the chip's own 2.4 GHz radio, Bluetooth 5 LE" },
   // ChipSharp.Hardware.Storage's area: the module's SPI flash from the first 4 KB sector after the program's image (at
   // the ROM's boot offset, or at 0x10000 behind ESP-IDF's bootloader) to the end of the flash, through the ROM's
   // esp_rom_spiflash functions: erased a sector at a time, written a byte at a time (whole words padded with 0xFF)

@@ -129,7 +129,9 @@
     "pwm": 12,              // PWM outputs: TIM1's, TIM2's and TIM3's channels 1-4, at one frequency a timer
     "wifi": false,          // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
     // Storage: the flash after the program ("storage" below; stm32f103_storage.c)
-    "storage": true
+    "storage": true,
+    // no Bluetooth radio: chipsharp check refuses ChipSharp.Hardware.Ble and BleSerial
+    "ble": false
   },
   // ChipSharp.Hardware.Storage's area: the flash from the first 1 KB page after the program to its end, erased a
   // page at a time, written a half-word at a time (the flash program and erase controller)

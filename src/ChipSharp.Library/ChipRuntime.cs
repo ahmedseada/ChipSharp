@@ -4,7 +4,7 @@ namespace ChipSharp.Library;
 /// The functions of a chip's runtime that the substitutes of ChipSharp.Hardware's buses (I2c.cs, Spi.cs), serial ports,
 /// analog inputs and PWM outputs (Uart.cs, Adc.cs, Pwm.cs), analog outputs (Dac.cs), of bit streams (Bitstream.cs), of
 /// pulse counters (PulseCounter.cs), of Wi-Fi (Wifi.cs), of the console's port (ConsolePort.cs), of the storage area
-/// (Storage.cs), of the board's external flash (ExternalFlash.cs) and of the console's input (Console.cs) call. As for <see cref="Runtime"/>'s, in a program ChipSharp compiles a call to one of these
+/// (Storage.cs), of the board's external flash (ExternalFlash.cs), of Bluetooth LE (Ble.cs, BleSerial.cs) and of the console's input (Console.cs) call. As for <see cref="Runtime"/>'s, in a program ChipSharp compiles a call to one of these
 /// methods is a call to the runtime function of the same name, e.g. <c>ChipSharp.Runtime.I2cWrite</c>, and the method's
 /// own body is left out. Unlike those, only a target that has the hardware has them (the RP2040's rp2040_i2c.c,
 /// rp2040_spi.c, rp2040_uart.c, rp2040_adc.c, rp2040_pwm.c and rp2040_bitstream.c; the ATmega328P's atmega328p_i2c.c,
@@ -242,6 +242,67 @@ internal static class ChipRuntime
     /// to 0xFF; false when a byte did not read 0xFF after.
     /// </summary>
     public static bool ExternalFlashErase(int offset, int length) => throw ChipOnly("ExternalFlash.Erase");
+
+    /// <summary>
+    /// Ble.Advertise: advertises the <paramref name="nameCount"/> bytes of UTF-8 from <paramref name="name"/> on, and the
+    /// <paramref name="dataCount"/> bytes of manufacturer data from <paramref name="data"/> on (0 for none), as a beacon;
+    /// the first call brings the radio up.
+    /// </summary>
+    public static void BleAdvertise(in byte name, int nameCount, in byte data, int dataCount) =>
+        throw ChipOnly("Ble.Advertise");
+
+    /// <summary>
+    /// Ble.Characteristic: adds a characteristic to the table, in its service (made on first use); the service's UUID and
+    /// its own are <paramref name="serviceCount"/> and <paramref name="uuidCount"/> bytes (2 or 16), as Bluetooth sends
+    /// them, the least significant byte first. Its number.
+    /// </summary>
+    public static int BleCharacteristic(in byte service, int serviceCount, in byte uuid, int uuidCount, int access,
+        int maxLength) => throw ChipOnly("Ble.Characteristic");
+
+    /// <summary>Ble.Start: builds the table and advertises the name, connectable, again after each disconnect.</summary>
+    public static void BleStart(in byte name, int nameCount) => throw ChipOnly("Ble.Start");
+
+    /// <summary>Ble.Stop: no advertising, no phone, the radio off.</summary>
+    public static void BleStop() => throw ChipOnly("Ble.Stop");
+
+    /// <summary>Ble.IsConnected: a phone is connected.</summary>
+    public static bool BleConnected() => throw ChipOnly("Ble.IsConnected");
+
+    /// <summary>
+    /// Ble.Write: the characteristic's value, <paramref name="count"/> bytes from <paramref name="data"/> on, notified to a
+    /// phone that subscribed.
+    /// </summary>
+    public static void BleWrite(int characteristic, in byte data, int count) => throw ChipOnly("Ble.Write");
+
+    /// <summary>
+    /// Ble.Read: the oldest write the phone made to the characteristic, at most <paramref name="count"/> bytes into
+    /// <paramref name="data"/> on; its length, 0 when none waits.
+    /// </summary>
+    public static int BleRead(int characteristic, ref byte data, int count) => throw ChipOnly("Ble.Read");
+
+    /// <summary>Ble.IsSubscribed: the phone has the characteristic's notifications on.</summary>
+    public static bool BleSubscribed(int characteristic) => throw ChipOnly("Ble.IsSubscribed");
+
+    /// <summary>BleSerial.Open: the Nordic UART Service added to the table, then started as BleStart with the name.</summary>
+    public static void BleSerialOpen(in byte name, int nameCount) => throw ChipOnly("BleSerial.Open");
+
+    /// <summary>
+    /// BleSerial.Write: <paramref name="count"/> bytes from <paramref name="data"/> on as TX's notifications, waiting
+    /// while the radio's queue is full; dropped with no phone subscribed.
+    /// </summary>
+    public static void BleSerialWrite(in byte data, int count) => throw ChipOnly("BleSerial.Write");
+
+    /// <summary>BleSerial.Read: the bytes that arrived on RX, at most <paramref name="count"/>; how many. It does not wait.</summary>
+    public static int BleSerialRead(ref byte data, int count) => throw ChipOnly("BleSerial.Read");
+
+    /// <summary>BleSerial.Available: how many bytes have arrived and wait.</summary>
+    public static int BleSerialAvailable() => throw ChipOnly("BleSerial.Available");
+
+    /// <summary>BleSerial.Flush: waits until what was written has gone to the phone's link.</summary>
+    public static void BleSerialFlush() => throw ChipOnly("BleSerial.Flush");
+
+    /// <summary>BleSerial.Connected: a phone is connected and subscribed to TX.</summary>
+    public static bool BleSerialConnected() => throw ChipOnly("BleSerial.Connected");
 
     private static PlatformNotSupportedException ChipOnly(string method) => new(
         $"ChipSharp.Hardware.{method} runs on a chip, not on .NET: build this program with ChipSharp for a target " +

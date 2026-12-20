@@ -156,7 +156,9 @@ public static partial class WholeProgramPass
                             ? Unsupported.PulseInInHandler
                             : external.DisplayName.StartsWith("ChipSharp.Runtime.Storage", StringComparison.Ordinal)
                                 ? Unsupported.StorageInHandler
-                                : Unsupported.WaitInHandler));
+                                : external.DisplayName.StartsWith("ChipSharp.Runtime.Ble", StringComparison.Ordinal)
+                                    ? Unsupported.BleInHandler
+                                    : Unsupported.WaitInHandler));
                     }
                 }
 

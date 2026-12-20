@@ -88,6 +88,10 @@ public static class Interrupts
         // ExternalFlash waits too: its first call brings the flash up, and Write and Erase wait for the flash
         "ChipSharp.Runtime.ExternalFlashSize", "ChipSharp.Runtime.ExternalFlashAddress", "ChipSharp.Runtime.ExternalFlashRead",
         "ChipSharp.Runtime.ExternalFlashWrite", "ChipSharp.Runtime.ExternalFlashErase",
+        // Bluetooth LE waits for the radio's stack: Advertise, Start and Stop bring it up or down, Write and BleSerial's
+        // Write and Flush wait while its queue is full, and its events cannot come while a handler runs
+        "ChipSharp.Runtime.BleAdvertise", "ChipSharp.Runtime.BleStart", "ChipSharp.Runtime.BleStop", "ChipSharp.Runtime.BleWrite",
+        "ChipSharp.Runtime.BleSerialOpen", "ChipSharp.Runtime.BleSerialWrite", "ChipSharp.Runtime.BleSerialFlush",
     };
 
     /// <summary>

@@ -143,7 +143,9 @@
     "pwm": 8,                 // PWM outputs: up to 8 pins at once, in software on FRC1's interrupt (esp8266_pwm.c)
     "wifi": false,            // the chip's radio has no driver in ChipSharp: chipsharp check refuses ChipSharp.Hardware.Wifi
     // Storage: the SPI flash after the image, to the flash size in its header ("storage" below; esp8266_storage.c)
-    "storage": true
+    "storage": true,
+    // no Bluetooth radio: chipsharp check refuses ChipSharp.Hardware.Ble and BleSerial
+    "ble": false
   },
   // ChipSharp.Hardware.Storage's area: the module's SPI flash from the first 4 KB sector after the program's code (its
   // part for the flash, at 0x10000: __chipsharp_storage_start) to the end of the flash (the image header's size, the

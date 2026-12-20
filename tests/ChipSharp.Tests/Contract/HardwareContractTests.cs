@@ -61,7 +61,7 @@ public sealed partial class HardwareContractTests : IDisposable
                 (header.Name, header.Returns, header.Section, header.Guard, header.Reentrant, header.NoReturn));
             Assert.Equal(function.Parameters, header.Parameters);
         });
-        Assert.Equal(98, declared.Count);
+        Assert.Equal(112, declared.Count);
     }
 
     [Fact]
@@ -103,14 +103,14 @@ public sealed partial class HardwareContractTests : IDisposable
     public void Every_runtime_function_of_the_librarys_hardware_and_clock_is_a_function_of_the_contract_and_back()
     {
         // ChipRuntime: the buses, serial ports, analog inputs and outputs, PWM, bit streams, pulse counters, Wi-Fi, the
-        // console's port and its input, the storage area, the external flash;
+        // console's port and its input, the storage area, the external flash, Bluetooth LE and its serial link;
         // Runtime: the clock
         var chip = PublicStatic(LibrarySubstitutes.ChipRuntimeType);
         var clock = PublicStatic(LibrarySubstitutes.RuntimeType)
             .Where(m => m.Name.StartsWith("Clock", StringComparison.Ordinal) || m.Name == "LocalUtcOffset");
         List<IlMethod> methods = [.. chip, .. clock];
 
-        Assert.Equal(58, chip.Count);
+        Assert.Equal(72, chip.Count);
         Assert.All(methods, method =>
         {
             var csharp = $"{method.DeclaringType.Type.FullName}.{method.Name}";
@@ -185,6 +185,22 @@ public sealed partial class HardwareContractTests : IDisposable
             "ChipSharp_Runtime_WifiDisconnect"], wifi.Select(f => f.Name));
         Assert.All(wifi, f => Assert.False(f.Interpreter));
         Assert.Equal([false, true, true, false], wifi.Select(f => f.Reentrant));
+
+        // Bluetooth LE and its serial link: no target's yet, the PC's neither (each file says "ble": false, the radio
+        // chips' and the Pico W's too); the native code's only; Advertise, Start, Stop and Write wait, and BleSerial's
+        // Open, Write and Flush
+        var ble = HardwareContract.Functions.Where(f => f.Guard == "ble").ToList();
+        Assert.Equal(["ChipSharp_Runtime_BleAdvertise", "ChipSharp_Runtime_BleCharacteristic", "ChipSharp_Runtime_BleStart",
+            "ChipSharp_Runtime_BleStop", "ChipSharp_Runtime_BleConnected", "ChipSharp_Runtime_BleWrite",
+            "ChipSharp_Runtime_BleRead", "ChipSharp_Runtime_BleSubscribed", "ChipSharp_Runtime_BleSerialOpen",
+            "ChipSharp_Runtime_BleSerialWrite", "ChipSharp_Runtime_BleSerialRead", "ChipSharp_Runtime_BleSerialAvailable",
+            "ChipSharp_Runtime_BleSerialFlush", "ChipSharp_Runtime_BleSerialConnected"], ble.Select(f => f.Name));
+        Assert.Equal(["Bluetooth LE", "Bluetooth LE serial"], ble.Select(f => f.Section).Distinct());
+        Assert.All(ble, f => Assert.False(f.Interpreter));
+        Assert.Equal([false, true, false, false, true, false, true, true, false, false, true, true, false, true],
+            ble.Select(f => f.Reentrant));
+        Assert.All(chips.Append("host").Append("nrf52840-supermini").Append("rp2350-zero").Append("weact-h743"),
+            name => Assert.DoesNotContain(HardwareContract.For(Targets.Load(name)), f => f.Guard == "ble"));
 
         // the bit streams: the RP2040's and the RP2350's, the ESP32's, the ESP32-S3's, C3's, C5's and C6's, the AVRs'
         // ("bitstream": true), the native code's only; Write waits

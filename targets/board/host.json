@@ -11,6 +11,9 @@
   "capabilities": {
     "heap": "256M",       // the memory of the program's heap (M3), taken from Windows at the start (its pages only when used)
     "console": true,      // Console.Write and Console.WriteLine go to standard output
+    // not yet: ChipSharp.Hardware.Ble and BleSerial on the PC, a stand-in with a scripted phone, are the next step;
+    // until then chipsharp check refuses them here too (docs/hardware/ble.md)
+    "ble": false,
     "clock": true,        // DateTime.Now from Windows' clock and time zone; Stopwatch from the performance counter
     "wifi": true          // ChipSharp.Hardware.Wifi: the PC's own network connection and its IPv4 address (iphlpapi)
   },
