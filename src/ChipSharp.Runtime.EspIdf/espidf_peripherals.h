@@ -6,9 +6,11 @@
 //
 //   - a program's [Interrupt] handler may call Uart, I2c and Spi (their functions are calls, not waits:
 //     src/ChipSharp.Abstractions/HardwareContract.cs), and so may code with Interrupts.Off; ESP-IDF's drivers wait for
-//     FreeRTOS's semaphores on their transfers (ESP-IDF v6.1.1: esp_driver_uart/src/uart.c lines 1652, 1717 and 1733,
-//     uart_write_bytes and uart_tx_chars taking tx_mux; esp_driver_i2c/i2c_master.c lines 539 and 959, cmd_semphr and
-//     bus_lock_mux; esp_driver_spi/src/gpspi/spi_master.c line 1308, spi_bus_lock_acquire_start), which neither may do;
+//     FreeRTOS's semaphores and queues on their transfers (ESP-IDF v6.1.1: esp_driver_uart/src/uart.c, tx_mux taken by
+//     uart_write_bytes's uart_tx_all at line 1733, uart_tx_chars at 1717, uart_wait_tx_done at 1652;
+//     esp_driver_i2c/i2c_master.c, bus_lock_mux taken by s_i2c_synchronous_transaction at line 1019, cmd_semphr by
+//     s_i2c_send_commands at 539; esp_driver_spi/src/gpspi/spi_master.c, spi_device_queue_trans's xQueueSend at line
+//     1236, spi_device_polling_start's spi_bus_lock_acquire_start at 1391), which neither may do;
 //   - the uart event runs the program's handler once the bytes are in the port's buffer: ESP-IDF's UART driver keeps its
 //     own interrupt handler and ring buffer, with no hook for it;
 //   - the freestanding API allocates nothing; the drivers take their state from ESP-IDF's heap (uart.c's
