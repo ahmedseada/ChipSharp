@@ -19,17 +19,9 @@ namespace ChipSharp.Tests.EspIdf;
 /// refused while Wifi is on, on a board whose ESP-IDF build has the ADC (a test board's here: wave 2's piece E brings
 /// it). The chips whose radio comes later (the ESP32, the C3, the C5, the C6, the Pico W) still refuse Wifi, in new words:
 /// what is planned, that the ESP32-S3 runs it now, and ChipSharp.Components.EspAt, a modem on a serial port, meanwhile.
-/// <para>
-/// Written before piece C exists, so skipped: C removes <see cref="NotYet"/> from each test and makes it pass. Its
-/// edit of tests/ChipSharp.Tests/Analysis/WifiCheckTests.cs follows from these: that file's case for esp32s3-devkitc goes
-/// (the S3 lets Wifi through now), and its texts for the other radios change to C's new words.
-/// </para>
 /// </summary>
 public sealed class EspIdfCheckTests : IDisposable
 {
-    /// <summary>Why every test here is skipped until piece C is done.</summary>
-    private const string NotYet = "Wi-Fi wave 1, piece C (chipsharp check for Wifi on ESP-IDF builds): not implemented yet.";
-
     /// <summary>The words of the refusal of each kind the ESP-IDF build has no runtime for yet (the handoff, 2.1), after its X.</summary>
     private const string NotInWifiProgram = " is not in a program that uses Wifi on 'esp32s3-devkitc' yet";
 
@@ -108,7 +100,7 @@ public sealed class EspIdfCheckTests : IDisposable
         }
         """;
 
-    [Theory(Skip = NotYet)]
+    [Theory]
     [InlineData("esp32s3-devkitc")]
     [InlineData("esp32s3-n16r8")]
     public void An_S3_board_lets_a_program_use_Wifi_through_its_ESP_IDF_build(string board)
@@ -123,7 +115,7 @@ public sealed class EspIdfCheckTests : IDisposable
         Assert.True(everything.IsSupported, everything.Summary);
     }
 
-    [Theory(Skip = NotYet)]
+    [Theory]
     [InlineData("esp32-devkitc")]
     [InlineData("esp32c3-supermini")]
     [InlineData("esp32c5-devkitc")]
@@ -169,7 +161,7 @@ public sealed class EspIdfCheckTests : IDisposable
         { "ConsolePort", "ConsolePort.Open(); ConsolePort.WriteByte(65);", ["ConsolePort"] },
     };
 
-    [Theory(Skip = NotYet)]
+    [Theory]
     [MemberData(nameof(Kinds))]
     public void In_a_Wifi_program_what_the_ESP_IDF_build_has_no_runtime_for_yet_is_refused_once_saying_so(string kind,
         string statement, string[] names)
@@ -190,7 +182,7 @@ public sealed class EspIdfCheckTests : IDisposable
         Assert.True(freestanding.IsSupported, $"{kind} without Wifi: {freestanding.Summary}");
     }
 
-    [Fact(Skip = NotYet)]
+    [Fact]
     public void Several_kinds_in_one_Wifi_program_are_one_line_each()
     {
         var analysis = WholeProgramPass.Check(Load(Program("""
@@ -207,7 +199,7 @@ public sealed class EspIdfCheckTests : IDisposable
         Assert.Single(lines, line => line.Contains("Pwm", StringComparison.Ordinal) && line.Contains("2 places", StringComparison.Ordinal));
     }
 
-    [Theory(Skip = NotYet)]
+    [Theory]
     [InlineData(11, false)]
     [InlineData(14, false)]
     [InlineData(18, false)]
@@ -239,7 +231,7 @@ public sealed class EspIdfCheckTests : IDisposable
         Assert.Matches("Wi-?Fi", line);
     }
 
-    [Fact(Skip = NotYet)]
+    [Fact]
     public void On_the_shipped_DevKitC_1_whose_ESP_IDF_build_has_no_ADC_yet_an_ADC2_pin_is_refused_as_the_ADC()
     {
         // wave 1: the ADC as a whole is not in an ESP-IDF build yet, so the ADC's line, not ADC2's

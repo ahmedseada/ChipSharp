@@ -52,7 +52,8 @@ namespace ChipSharp.Components;
 /// The module: 3.3 V, with peaks of about 300 mA while it sends, so a 3.3 V regulator of its own rather than a board's
 /// 3V3 pin at its limit; CH_PD (EN) high; its TX to the board's RX and its RX to the board's TX. On the Raspberry Pi
 /// Pico, UART1 (UART0 is the console's); on the CH32V003 and the Uno the one serial port, which the console then shares
-/// (the modem ignores what is not a command). The ESP32 boards have Wi-Fi of their own (<see cref="Wifi"/>, to come).
+/// (the modem ignores what is not a command). The ESP32-S3 boards have Wi-Fi of their own (<see cref="Wifi"/>, whose
+/// program is built with ESP-IDF); the other ESP32s' radios come later.
 /// </para>
 /// <para>
 /// One modem at a time: the last <see cref="Open"/> chooses its port. Before an <see cref="Open"/> that succeeded,
@@ -125,13 +126,16 @@ public static class EspAt
 /// <summary>
 /// The logic of <see cref="EspAt"/> over any <see cref="ISerialPort"/>: the commands, the waits for their replies and
 /// what the modem says on its own. <see cref="EspAt"/> runs one over a <see cref="UartPort"/>; a test on .NET runs one
-/// over a fake modem. Its members do what <see cref="EspAt"/>'s say.
+/// over a fake modem. Its members do what <see cref="EspAt"/>'s say. It is an <see cref="IWifi"/>, as
+/// <see cref="WifiRadio"/> is, so that code written once over <c>TWifi : struct, IWifi</c> runs over the modem or the
+/// chip's own radio.
 /// </summary>
 /// <remarks>
 /// A struct of the port, an <see cref="EspAtParser"/> and a few fields; ChipSharp compiles it for each port type as a
-/// template, with no heap and no boxing (<c>where TPort : struct</c>).
+/// template, with no heap and no boxing (<c>where TPort : struct</c>). It keeps state, so code over
+/// <see cref="IWifi"/> takes it by <c>ref</c>: <c>Join(ref modem)</c>.
 /// </remarks>
-public struct EspAtCore<TPort> where TPort : struct, ISerialPort
+public struct EspAtCore<TPort> : IWifi where TPort : struct, ISerialPort
 {
     // the commands it sends
     private const int At = 0;

@@ -92,6 +92,9 @@ public static class Interrupts
         // Write and Flush wait while its queue is full, and its events cannot come while a handler runs
         "ChipSharp.Runtime.BleAdvertise", "ChipSharp.Runtime.BleStart", "ChipSharp.Runtime.BleStop", "ChipSharp.Runtime.BleWrite",
         "ChipSharp.Runtime.BleSerialOpen", "ChipSharp.Runtime.BleSerialWrite", "ChipSharp.Runtime.BleSerialFlush",
+        // Wi-Fi waits for the network: Connect for its address, up to its timeout, Disconnect until it has left; the
+        // radio's (or the PC's) events cannot come while a handler runs (HardwareContract's "Wi-Fi": both not reentrant)
+        "ChipSharp.Runtime.WifiConnect", "ChipSharp.Runtime.WifiDisconnect",
     };
 
     /// <summary>

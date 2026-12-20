@@ -28,19 +28,9 @@ namespace ChipSharp.Tests.Components;
 /// both: on .NET over the modem's logic with a scripted modem; on the PC (-t host), whose Wifi is the PC's own
 /// connection, over WifiRadio as over Wifi itself and over the scripted modem as its script says; and it passes the check
 /// over the modem on chips with no heap (the Uno, the CH32V003) and over WifiRadio where Wifi runs (the PC, the ESP32-S3).
-/// <para>
-/// Written before IWifi and WifiRadio exist, so skipped, and compiled today: the tests reach the two types by name
-/// (<see cref="ComponentsType"/>, reflection) or in C# compiled while the test runs (<see cref="Joins"/>,
-/// <see cref="ScriptedModem"/>), never in this file's own code. Piece C removes <see cref="NotYet"/> from each test and
-/// makes it pass.
-/// </para>
 /// </summary>
 public sealed class WifiInterfaceTests : IDisposable
 {
-    /// <summary>Why every test here is skipped until piece C is done.</summary>
-    private const string NotYet = "Wi-Fi wave 1, piece C (IWifi in ChipSharp.Components, WifiRadio, EspAtCore's IWifi): not " +
-        "implemented yet.";
-
     private static readonly TargetLoader Shipped = new(Path.Combine(AppContext.BaseDirectory, "targets"));
 
     private readonly string _scratch = Path.Combine(Path.GetTempPath(), "chipsharp-tests", Guid.NewGuid().ToString("N"));
@@ -132,7 +122,7 @@ public sealed class WifiInterfaceTests : IDisposable
     /// <summary>What <see cref="Joins"/> gives over the scripted modem: not connected, joined, connected with an address, left.</summary>
     private const string OverTheScript = "False 0.0.0.0|True|True True|False 0.0.0.0";
 
-    [Fact(Skip = NotYet)]
+    [Fact]
     public void IWifi_has_Wifis_four_members_signature_for_signature_as_instance_members()
     {
         var iwifi = ComponentsType("IWifi");
@@ -145,7 +135,7 @@ public sealed class WifiInterfaceTests : IDisposable
             "System.Int32 timeoutMilliseconds = 30000)"), members);
     }
 
-    [Fact(Skip = NotYet)]
+    [Fact]
     public void WifiRadio_is_a_struct_with_nothing_in_it_over_the_chips_Wifi_that_implements_IWifi()
     {
         var iwifi = ComponentsType("IWifi");
@@ -171,7 +161,7 @@ public sealed class WifiInterfaceTests : IDisposable
         }
     }
 
-    [Fact(Skip = NotYet)]
+    [Fact]
     public void The_ESP_AT_modems_logic_implements_IWifi_for_any_port_and_works_through_it()
     {
         var iwifi = ComponentsType("IWifi");
@@ -193,7 +183,7 @@ public sealed class WifiInterfaceTests : IDisposable
         Assert.Equal(["AT+CWJAP=\"lab\",\"secret\"", "AT+CIFSR", "AT+CWQAP"], modem.Commands);
     }
 
-    [Fact(Skip = NotYet)]
+    [Fact]
     public void A_generic_method_over_IWifi_runs_on_dotnet_over_the_modems_logic_and_a_scripted_modem()
     {
         const string onDotnet = """
@@ -217,7 +207,7 @@ public sealed class WifiInterfaceTests : IDisposable
         Assert.Equal("True|" + OverTheScript, result);
     }
 
-    [HostFact(Skip = NotYet)]
+    [HostFact]
     public async Task A_generic_program_over_IWifi_behaves_over_WifiRadio_as_over_Wifi_and_over_the_modem_as_its_script_on_the_PC()
     {
         // the PC's Wifi is its own connection (WifiHostTests): Connect is true with an adapter that is up, false on a PC
@@ -297,7 +287,7 @@ public sealed class WifiInterfaceTests : IDisposable
         }
         """;
 
-    [Theory(Skip = NotYet)]
+    [Theory]
     [InlineData("uno", "1", "0")]
     [InlineData("ch32v003-evt", "29", "30")]
     public void Over_the_modem_the_generic_program_passes_the_check_on_a_chip_with_no_heap_and_over_WifiRadio_it_needs_Wifi(
@@ -320,7 +310,7 @@ public sealed class WifiInterfaceTests : IDisposable
         Assert.Contains(overRadio.Groups, group => group.Line.StartsWith("ChipSharp.Hardware.Wifi needs Wi-Fi", StringComparison.Ordinal));
     }
 
-    [Theory(Skip = NotYet)]
+    [Theory]
     [InlineData("host")]
     [InlineData("esp32s3-devkitc")]
     public void Over_WifiRadio_the_generic_program_passes_the_check_where_Wifi_runs(string board)
