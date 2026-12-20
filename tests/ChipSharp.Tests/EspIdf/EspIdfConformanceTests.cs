@@ -27,32 +27,31 @@ namespace ChipSharp.Tests.EspIdf;
 /// <para>
 /// A program becomes an ESP-IDF build by reaching Wifi (<see cref="ReachingWifi"/>): one statement first in its Main, which
 /// prints a marker line and reads Wifi.IsConnected (false on network "none", the boards'); what the program printed is
-/// UART0's text after the marker, ESP-IDF's own log lines left out (<see cref="ProgramOutput"/>). Every build is for one
+/// UART0's text from the app's entry on, ESP-IDF's own log lines and the marker's line left out (<see cref="ProgramOutput"/>:
+/// a static constructor of Main's class prints before the marker, as .NET runs it before Main). Every build is for one
 /// board and network ("none"), so they all share one configured ESP-IDF build folder (EspIdfToolchain's key has no board
 /// name, and the same as piece B's tests'): the first build of a run is ESP-IDF's whole build (about a minute), each
-/// program after it a relink (about 3-4 s, the handoff's 0 and 9), one at a time (the folder's lock), the QEMU runs side by
-/// side; about ten minutes a board for the corpus. The two console cases are one program and one build.
+/// program after it a relink (about 3-4 s, the handoff's 0 and 9) when the program before needed the same runtime files
+/// (else CMake runs again: 10-30 s), one at a time (the folder's lock), those of one shape together
+/// (<see cref="EspIdfCorpusBuilds"/>), the cases in a few collections (<see cref="EspIdfCorpusTheoryAttribute"/>), the
+/// QEMU runs side by side. The two console cases are one program and one build.
 /// </para>
 /// <para>
-/// Written before F, so every test is skipped (<see cref="NotYet"/>; on the ESP32, <see cref="NotYetOnEsp32"/>). They are
+/// Written before F: the S3's tests run now (F), the ESP32's are skipped until D1 (<see cref="NotYetOnEsp32"/>). They are
 /// plain [Fact] and [Theory] while skipped, and become [EspIdfFact] and [EspIdfTheory] once not (a QemuTheory skipped as a
 /// whole breaks the run when a class has two: the runner's bug piece B is fixing). The S3's catch programs are piece B's
-/// (EspIdfRuntimeQemuTests: Each_catch_program_prints_what_dotnet_prints, An_exception_no_catch_takes_stops_...), and its
-/// ten-sample slice (A_sample_prints_what_dotnet_prints) is in the corpus here too: F's implementer may drop that slice.
-/// A program the 64 KB heap cannot take is F's to list with its reason, as BackendSkips lists the freestanding chips'.
+/// (EspIdfRuntimeQemuTests: Each_catch_program_prints_what_dotnet_prints, An_exception_no_catch_takes_stops_...); its
+/// ten-sample slice, in the corpus here, F dropped. A program the ESP-IDF build cannot take (its 16 KB task stack, its 64 KB
+/// heap) is listed with its reason (<see cref="EspIdfConformanceSkips"/>), as BackendSkips lists the freestanding chips'.
 /// </para>
 /// </summary>
 public sealed class EspIdfConformanceTests : IDisposable
 {
-    /// <summary>Why every S3 test here is skipped until F is done.</summary>
-    private const string NotYet = "Wi-Fi wave 2 F: not implemented yet (the conformance corpus, the console cases and the " +
-        "catch programs on the ESP-IDF build, in QEMU).";
-
     /// <summary>Why the classic ESP32's tests here are skipped: F there, and D1 (the ESP32's ESP-IDF build) under it.</summary>
     private const string NotYetOnEsp32 = "Wi-Fi wave 2 F on the classic ESP32: not implemented yet, and needs D1 (the " +
         "ESP32's ESP-IDF build) first.";
 
-    /// <summary>The line <see cref="ReachingWifi"/>'s statement prints first: what the program printed starts after it.</summary>
+    /// <summary>The line <see cref="ReachingWifi"/>'s statement prints first in Main: the program reached Wifi.</summary>
     private const string Marker = "<F-start>";
 
     /// <summary>How long a corpus program may run, in QEMU's milliseconds (BackendRun's ChipMilliseconds): every one ends well before.</summary>
@@ -79,22 +78,36 @@ public sealed class EspIdfConformanceTests : IDisposable
 
     // ---- the S3 --------------------------------------------------------------------------------------------------------
 
-    [Theory(Skip = NotYet)] // [EspIdfTheory] once not skipped (see the class)
+    [EspIdfCorpusTheory] // in a few collections, not one each: see the attribute
     [MemberData(nameof(Corpus))]
     public async Task Each_corpus_program_on_the_S3s_ESP_IDF_build_prints_what_dotnet_prints(string program)
     {
         var source = ConformancePrograms.Source(program);
-        var expected = await ExpectedAsync(program, source);
         var file = program.Replace('/', '_');
 
-        var build = EspIdfTestBuild.Build(ReachingWifi(source), Path.Combine(_scratch, file), network: "none", name: file);
+        // EspIdfTestBuild.Build in two steps: the program's shape between them (the builds of one shape go together)
+        var folder = Directory.CreateDirectory(Path.Combine(_scratch, file)).FullName;
+        var dll = Path.Combine(folder, file + ".dll");
+        File.WriteAllBytes(dll, CSharpCompiler.Compile([ReachingWifi(source)], [PicoBuild.HardwareAssembly], file));
+        var build = await EspIdfCorpusBuilds.BuildAsync(EspIdfTestBuild.Parent,
+            EspIdfCorpusBuilds.ShapeOf(dll, EspIdfTestBuild.Target("none")), () => EspIdfTestBuild.BuildDll(dll, folder, network: "none"));
         var run = await EspQemu.RunAsync(EspIdfTestBuild.Options(build, nic: false, milliseconds: CorpusMilliseconds));
 
+        if (EspIdfConformanceSkips.For(EspIdfTestBuild.Parent, program) is { } skip)
+        {
+            // what the ESP-IDF build has less of stops it, as the list says, and only so
+            var stop = EspIdfConformanceSkips.Stop(skip);
+            Assert.True(run.Stop == QemuStop.Failed && Printed(run).EndsWith(stop, StringComparison.Ordinal),
+                $"{program} should stop for its skip ({skip}), but it does not: {run}");
+            return;
+        }
+
+        var expected = await ExpectedAsync(program, source);
         Assert.True(run.Stop == QemuStop.Finished, $"{program}: {run}");
         Assert.Equal(expected, ProgramOutput(run));
     }
 
-    [Fact(Skip = NotYet)] // [EspIdfFact] once not skipped (see the class)
+    [EspIdfFact]
     public async Task The_console_cases_on_the_S3s_ESP_IDF_build_write_and_read_as_the_conformance_suite_says()
     {
         var build = EspIdfTestBuild.Build(ConsoleCases, Path.Combine(_scratch, "ConsoleCases"), network: "none", name: "ConsoleCases");
@@ -175,7 +188,7 @@ public sealed class EspIdfConformanceTests : IDisposable
 
     // ---- the corpus reaches Wifi -------------------------------------------------------------------------------------
 
-    [Fact(Skip = NotYet)]
+    [Fact]
     public void Every_corpus_program_reaches_Wifi_by_one_statement_and_still_compiles()
     {
         // ReachingWifi finds each program's Main (or its top-level statements) and adds one statement there; nothing else of
@@ -188,6 +201,20 @@ public sealed class EspIdfConformanceTests : IDisposable
             Assert.Equal(source, reaching.Replace(Touch, "", StringComparison.Ordinal));
             var file = name.Replace('/', '_');
             Assert.NotEmpty(CSharpCompiler.Compile([reaching], [PicoBuild.HardwareAssembly], file));
+        }
+    }
+
+    [Fact]
+    public void The_skips_name_ESP_IDF_boards_and_programs_there_are_each_for_a_reason_with_its_stop()
+    {
+        // a program taken out of the corpora leaves the list too; a board is one with an ESP-IDF build ("espIdf")
+        var programs = ConformancePrograms.All.Select(program => program.Name).ToHashSet(StringComparer.Ordinal);
+        var targets = new ChipSharp.Targets.TargetLoader(EspIdfTestBuild.TargetsFolder);
+        foreach (var (board, skips) in EspIdfConformanceSkips.ByBoard)
+        {
+            Assert.NotNull(targets.Load(board).Setting("espIdf.stack"));
+            Assert.All(skips.Keys, program => Assert.Contains(program, programs));
+            Assert.All(skips.Values, reason => Assert.NotEmpty(EspIdfConformanceSkips.Stop(reason)));
         }
     }
 
@@ -276,16 +303,26 @@ public sealed class EspIdfConformanceTests : IDisposable
         @"^\s*((public|internal|static|sealed|partial|abstract|readonly|file)\s+)*(class|struct|record|interface|enum|namespace)\b");
 
     /// <summary>
-    /// What the program printed: UART0's text after <see cref="Marker"/>'s line, without ESP-IDF's own log lines (esp_log's
-    /// "L (time) tag: text").
+    /// What the program printed: UART0's text from the app's entry on (<see cref="Printed"/>) without <see cref="Marker"/>'s
+    /// line, which is there once (the program reached Wifi). What a static constructor of Main's class prints is before the
+    /// marker, as .NET runs it before Main (StaticArrays/Initializers' "static constructor").
     /// </summary>
     private static string ProgramOutput(QemuRun run)
     {
-        var all = Encoding.UTF8.GetString(run.Boot.Concat(run.Uart0).ToArray());
-        var start = all.IndexOf(Marker + "\r\n", StringComparison.Ordinal);
-        Assert.True(start >= 0, $"the marker '{Marker}' is not on UART0:\n{run}");
-        return IdfLogLine.Replace(all[(start + Marker.Length + 2)..], "");
+        var printed = Printed(run);
+        var start = printed.IndexOf(Marker + "\r\n", StringComparison.Ordinal);
+        Assert.True(start >= 0 && printed.IndexOf(Marker, start + 1, StringComparison.Ordinal) < 0,
+            $"the marker '{Marker}' is not on UART0 once:\n{run}");
+        return printed.Remove(start, Marker.Length + 2);
     }
 
-    private static readonly Regex IdfLogLine = new(@"^(\x1b\[[0-9;]*m)?[EWIDV] \(\d+\) [^\n]*\n", RegexOptions.Multiline);
+    /// <summary>UART0's text from the app's entry on (ESP-IDF's start-up's and the program's), without ESP-IDF's log lines.</summary>
+    private static string Printed(QemuRun run) => IdfLogLine.Replace(run.Text, "");
+
+    /// <summary>
+    /// An ESP-IDF log line (esp_log's "L (time) tag: text"), colours and all, with its line end, and the empty line after it
+    /// of a text that ends with a line end of its own: in QEMU, the S3's start-up says "W (310) rtcinit: o_code calibration
+    /// fail" and an empty line (ESP_HW_LOGW(TAG, "o_code calibration fail\n"), ESP-IDF's esp_hw_support rtc_init.c).
+    /// </summary>
+    private static readonly Regex IdfLogLine = new(@"^(\x1b\[[0-9;]*m)?[EWIDV] \(\d+\) [^\n]*\n(\r?\n)?", RegexOptions.Multiline);
 }
