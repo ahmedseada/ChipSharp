@@ -25,22 +25,15 @@ namespace ChipSharp.Tests.EspIdf;
 /// defaults and the openeth one are in their budgets (the handoff, 9); and the reason codes, ESP-IDF's diagnostics, are
 /// never on the program's console.
 /// <para>
-/// Written before pieces A and C existed. Piece C's glue is done, and piece A's pipeline boots these programs
-/// (<see cref="BootAsync"/>: EspIdfTestBuild). The QEMU tests wait for piece B's runtime (<see cref="NeedsRuntime"/>):
-/// each program here printed what its test expects in the hand-made ESP-IDF project of the handoff's section 5 (with a
-/// clock added to B's version 0), and those that need no clock did so through EspIdfTestBuild too (-icount on).
+/// Written before pieces A and C existed. Piece A's pipeline boots these programs (<see cref="BootAsync"/>:
+/// EspIdfTestBuild) with piece C's glue and piece B's runtime (espidf_xtensa.c: the clock, chipsharp_halt where a run
+/// ends, nothing of its own on the console).
 /// ESP-IDF's own log lines (open_eth's six "mac filter not supported" at each start and stop among them) are left out of
 /// what the program printed (<see cref="Printed"/>).
 /// </para>
 /// </summary>
 public sealed class EspIdfWifiQemuTests : IDisposable
 {
-    /// <summary>Why the QEMU tests here are skipped until piece B's runtime is in main.</summary>
-    private const string NeedsRuntime = "Wi-Fi wave 1: waits for piece B's espidf-xtensa runtime. Main's espidf_xtensa.c is " +
-        "still version 0: no clock for Stopwatch, no chipsharp_halt where the run ends, and [idf] lines of its own on the " +
-        "console. Piece C's glue printed what each test expects in the hand-made ESP-IDF project, and through EspIdfTestBuild " +
-        "with programs that need none of those.";
-
     /// <summary>The address slirp's DHCP server gives QEMU's guest (QEMU's user networking: 10.0.2.15; the prototype's uart0.log).</summary>
     private const string SlirpAddress = "10.0.2.15";
 
@@ -48,7 +41,7 @@ public sealed class EspIdfWifiQemuTests : IDisposable
 
     public void Dispose() => Scratch.Delete(_scratch);
 
-    [EspIdfFact(Skip = NeedsRuntime)]
+    [EspIdfFact]
     public async Task Connect_over_open_eth_is_true_with_slirps_address_and_Disconnect_leaves_with_none()
     {
         var build = Build("""
@@ -86,7 +79,7 @@ public sealed class EspIdfWifiQemuTests : IDisposable
         Assert.True(size <= 360 * 1024, $"the app image is {size:N0} bytes, over 360 KB");
     }
 
-    [EspIdfFact(Skip = NeedsRuntime)]
+    [EspIdfFact]
     public async Task A_Connect_while_connected_leaves_first_and_joins_again_and_a_Connect_after_Disconnect_joins()
     {
         var run = await RunAsync("""
@@ -108,7 +101,7 @@ public sealed class EspIdfWifiQemuTests : IDisposable
         NothingOfEspIdfsOwn(run);
     }
 
-    [EspIdfFact(Skip = NeedsRuntime)]
+    [EspIdfFact]
     public async Task A_Connect_whose_time_runs_out_before_the_address_is_false_within_its_time_and_the_next_one_joins()
     {
         // 50 ms is far less than slirp's DHCP takes (about a second): false after the program's own time, not before it
@@ -136,7 +129,7 @@ public sealed class EspIdfWifiQemuTests : IDisposable
         NothingOfEspIdfsOwn(run);
     }
 
-    [EspIdfFact(Skip = NeedsRuntime)]
+    [EspIdfFact]
     public async Task With_no_NIC_Connect_is_false_within_its_time_and_not_connected()
     {
         // the openeth build booted with -nic none: no MAC answers, no DHCP (the handoff, 4 C: "Connect timing out within
@@ -164,7 +157,7 @@ public sealed class EspIdfWifiQemuTests : IDisposable
         NothingOfEspIdfsOwn(run);
     }
 
-    [EspIdfFact(Skip = NeedsRuntime)]
+    [EspIdfFact]
     public async Task On_no_network_Connect_is_false_at_once_and_a_name_too_long_stops_the_program_as_on_the_PC()
     {
         // "none": no network at all (CHIPSHARP_NET_none), the size baseline; the name's limit is ChipSharp.Library's

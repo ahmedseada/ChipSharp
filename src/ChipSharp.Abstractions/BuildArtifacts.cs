@@ -23,7 +23,14 @@ public sealed record GeneratedCode(IReadOnlyList<GeneratedFile> Files)
 }
 
 /// <summary>A linked program ready to package, e.g. an .elf file.</summary>
-public sealed record LinkedBinary(string Path);
+public sealed record LinkedBinary(string Path)
+{
+    /// <summary>
+    /// Other files the toolchain wrote beside <see cref="Path"/> that are worth keeping with the program's intermediates
+    /// (e.g. ESP-IDF's log of the build); none by default.
+    /// </summary>
+    public IReadOnlyList<string> Companions { get; init; } = [];
+}
 
 /// <summary>Source files an architecture runtime contributes to the build.</summary>
 public sealed record RuntimeSources(IReadOnlyList<GeneratedFile> Files);

@@ -82,8 +82,8 @@ public sealed record MemoryReport(string FileName, ulong FileSize, RegionUse? Co
     /// Padauk chip; "Square.exe: 5.5 KB" for a PC.
     /// </summary>
     public string Text => EspIdf is { } espIdf
-        ? espIdf.Text + (Heap > 0 ? $" (the managed heap's {MemorySize.Text(Heap)} and" : " (") +
-            $" the program's stack of {MemorySize.Text(Stack)} in it)"
+        ? espIdf.Text + (Heap > 0 ? $" (the managed heap's {MemorySize.Text(Heap)} and " : " (") +
+            $"the program's stack of {MemorySize.Text(Stack)} in it)"
         : Sizes + MoreHeapText + FlashText + (Interpreter is null ? "" : $"; {Interpreter.Text}");
 
     /// <summary>"; code in flash 1.2 MB of 3264 KB, constants in flash 300 KB of 4096 KB" for a program that runs its code from the flash; "" otherwise.</summary>

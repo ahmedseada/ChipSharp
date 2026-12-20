@@ -28,26 +28,20 @@ namespace ChipSharp.Tests.EspIdf;
 /// guard around WINDOWSTART (chipsharp_catch.c's chipsharp_try_resume, under CHIPSHARP_ESP_IDF), and a slice of the
 /// samples.
 /// <para>
-/// Written before piece B (and piece A's pipeline and QEMU helper) exist, so skipped: B removes <see cref="NotYet"/> from
-/// each test and makes it pass, and <see cref="BootAsync"/> becomes a call of A's EspIdfTestBuild once that is in main.
-/// The theories are plain [Theory] while skipped, and [QemuTheory] once not: a QemuTheory skipped as a whole is one of
-/// xunit's own short-form test cases (OwnCollectionTheoryDiscoverer's CreateTestCasesForSkip), which the runner reads back
-/// into the class's default collection under one name, and two of them in one class stop the run ("already exists in the
-/// message metadata cache"). What each program prints is matched from its first line on, ESP-IDF's own log lines left
-/// out (<see cref="Printed"/>).
+/// Built and booted through piece A's pipeline and QEMU helper (<see cref="EspIdfTestBuild"/>: its test boards inherit
+/// esp32s3-devkitc and say "wifi": true, so a program that reads Wifi passes the check whatever the DevKitC's own file
+/// says, and "espIdf.network"), skipped where ESP-IDF or QEMU is missing ([EspIdfFact], [EspIdfTheory]). What each program
+/// prints is matched from its first line on, ESP-IDF's own log lines left out (<see cref="Printed"/>).
+/// </para>
 /// </para>
 /// </summary>
 public sealed class EspIdfRuntimeQemuTests : IDisposable
 {
-    /// <summary>Why every test here is skipped until piece B is done.</summary>
-    private const string NotYet = "Wi-Fi wave 1, piece B (the espidf-xtensa runtime core): not implemented yet; and piece A's " +
-        "EspIdfTestBuild, which BootAsync calls, is not in main yet.";
-
     private readonly string _scratch = Path.Combine(Path.GetTempPath(), "chipsharp-tests", Guid.NewGuid().ToString("N"));
 
     public void Dispose() => Scratch.Delete(_scratch);
 
-    [QemuFact(Skip = NotYet)]
+    [EspIdfFact]
     public async Task Console_WriteLine_ends_each_line_with_one_CR_LF_and_Console_Write_sends_its_bytes_as_they_are()
     {
         var run = await RunAsync("""
@@ -72,7 +66,7 @@ public sealed class EspIdfRuntimeQemuTests : IDisposable
         Assert.DoesNotContain("\r\r\n", printed, StringComparison.Ordinal);
     }
 
-    [QemuFact(Skip = NotYet)]
+    [EspIdfFact]
     public async Task Console_ReadLine_and_Read_take_what_the_terminal_sends_UART0_byte_for_byte()
     {
         // the line comes while ReadLine waits; its CR LF is one line's end (ChipSharp.Library's Console), so the next
@@ -96,7 +90,7 @@ public sealed class EspIdfRuntimeQemuTests : IDisposable
         Assert.Equal("ready\r\ngot: héllo\r\n97 98\r\n", Printed(run, "ready"));
     }
 
-    [QemuFact(Skip = NotYet)]
+    [EspIdfFact]
     public async Task A_delay_of_1_ms_takes_1_ms_not_a_10_ms_tick_and_no_delay_is_shorter_than_asked()
     {
         var run = await RunAsync("""
@@ -153,7 +147,7 @@ public sealed class EspIdfRuntimeQemuTests : IDisposable
         Assert.InRange(Microseconds(lines[6], "50 ms "), 50_000, 55_000);
     }
 
-    [QemuFact(Skip = NotYet)]
+    [EspIdfFact]
     public async Task The_clock_starts_at_2000_Clock_Start_sets_it_and_Stopwatch_and_TickCount64_count_the_same_time()
     {
         var run = await RunAsync("""
@@ -187,7 +181,7 @@ public sealed class EspIdfRuntimeQemuTests : IDisposable
         Assert.Matches(@"^25[0-4] False$", lines[5]);
     }
 
-    [QemuFact(Skip = NotYet)]
+    [EspIdfFact]
     public async Task The_timer_event_runs_on_the_programs_core_so_Interrupts_Off_holds_it_off_until_Restore()
     {
         // the timer's interrupt allocated from the program's task, on core 1 (esp_timer's ISR is on core 0 by default:
@@ -238,7 +232,54 @@ public sealed class EspIdfRuntimeQemuTests : IDisposable
         Assert.Equal("start\r\nticks: 10\r\nonce: 1\r\nheld: True, again: True\r\n", Printed(run, "start"));
     }
 
-    [QemuFact(Skip = NotYet)]
+    [EspIdfFact]
+    public async Task A_timer_handler_calls_recursive_functions_and_computes_with_floats_on_the_programs_stack()
+    {
+        // ESP-IDF runs a level-1 handler on its interrupt stack (port_IntStack, in .dram1 below the program's static
+        // stack), where every stack check of a recursive function would say the stack overflowed; the glue runs the
+        // program's handlers on the program's own stack (espidf_xtensa.c's run_event), as the freestanding chips do, and
+        // floats in them take the FPU (CONFIG_FREERTOS_FPU_IN_ISR, sdkconfig.runtime)
+        var run = await RunAsync("""
+            using System;
+            using ChipSharp.Hardware;
+
+            class Program
+            {
+                static void Main()
+                {
+                    _ = Wifi.IsConnected;
+                    Console.WriteLine("start");
+                    Timing.EveryMilliseconds(5);
+                    Timing.DelayMilliseconds(60);
+                    Timing.Stop();
+                    Console.WriteLine("fib " + Ticks.Fib + ", half " + (Ticks.Half > 0.49f && Ticks.Half < 0.51f) +
+                        ", ticks " + (Ticks.Count >= 5));
+                }
+            }
+
+            static class Ticks
+            {
+                public static volatile int Count;
+                public static volatile int Fib;
+                public static volatile float Half;
+
+                [Interrupt(Event.Timer)]
+                static void Tick()
+                {
+                    Count++;
+                    Fib = Fibonacci(15);
+                    Half = Count / (2.0f * Count);
+                }
+
+                static int Fibonacci(int n) => n < 2 ? n : Fibonacci(n - 1) + Fibonacci(n - 2);
+            }
+            """, "HandlerStack");
+
+        Assert.True(run.Stop == QemuStop.Finished, run.ToString());
+        Assert.Equal("start\r\nfib 610, half True, ticks True\r\n", Printed(run, "start"));
+    }
+
+    [EspIdfFact]
     public async Task The_pin_event_is_routed_to_the_programs_core_in_its_interrupt_matrix_as_QEMUs_trace_shows()
     {
         // QEMU's esp32s3 machine does not drive GPIO inputs, so the event is seen set up rather than run: the pin's
@@ -275,7 +316,7 @@ public sealed class EspIdfRuntimeQemuTests : IDisposable
         Assert.All(writes.Where(w => w.Address == 0x600C2040), w => Assert.Equal(6u, w.Value));
     }
 
-    [QemuFact(Skip = NotYet)]
+    [EspIdfFact]
     [RunsLong]
     public async Task A_busy_loop_longer_than_the_task_watchdogs_5_seconds_runs_on_undisturbed()
     {
@@ -401,7 +442,7 @@ public sealed class EspIdfRuntimeQemuTests : IDisposable
             """, "before\r\n12\r\n", "Stack overflow."),
     };
 
-    [Theory(Skip = NotYet)] // [QemuTheory] once not skipped (see the class)
+    [EspIdfTheory]
     [InlineData("index")]
     [InlineData("null")]
     [InlineData("divide")]
@@ -425,7 +466,7 @@ public sealed class EspIdfRuntimeQemuTests : IDisposable
         Assert.DoesNotContain("Rebooting", all, StringComparison.Ordinal);
     }
 
-    [QemuFact(Skip = NotYet)]
+    [EspIdfFact]
     public async Task The_collector_keeps_what_the_stack_holds_across_collections_while_ESP_IDFs_tasks_and_the_timer_event_run()
     {
         // the prototype's churn (wifi-prototype/program/Program.cs: 14 collections around Wifi.Connect), with twenty
@@ -491,7 +532,7 @@ public sealed class EspIdfRuntimeQemuTests : IDisposable
             "after: churned 55890, keep total length 130, connected False, ticks True\r\n", Printed(run, "start"));
     }
 
-    [Theory(Skip = NotYet)] // [QemuTheory] once not skipped (see the class)
+    [EspIdfTheory]
     [MemberData(nameof(CatchPrograms.Names), MemberType = typeof(CatchPrograms))]
     public async Task Each_catch_program_prints_what_dotnet_prints(string name)
     {
@@ -504,7 +545,7 @@ public sealed class EspIdfRuntimeQemuTests : IDisposable
         Assert.Equal(dotnet.Text, Printed(run, FirstLine(dotnet.Text)));
     }
 
-    [Theory(Skip = NotYet)] // [QemuTheory] once not skipped (see the class)
+    [EspIdfTheory]
     [MemberData(nameof(CatchPrograms.UncaughtNames), MemberType = typeof(CatchPrograms))]
     public async Task An_exception_no_catch_takes_stops_the_program_as_without_a_catch(string name)
     {
@@ -519,7 +560,7 @@ public sealed class EspIdfRuntimeQemuTests : IDisposable
         Assert.Equal("start\r\n" + CollectionProgramTests.WithoutStackTrace(dotnet.Errors), Printed(run, "start"));
     }
 
-    [QemuFact(Skip = NotYet)]
+    [EspIdfFact]
     [RunsLong]
     public async Task Thousands_of_catches_from_deep_calls_with_the_timer_event_every_100_us_all_land_where_they_should()
     {
@@ -588,7 +629,7 @@ public sealed class EspIdfRuntimeQemuTests : IDisposable
     /// spans; the whole corpus on ESP-IDF builds is wave 2's piece F): each prints what .NET printed, byte for byte
     /// (samples/Name.expected.txt).
     /// </summary>
-    [Theory(Skip = NotYet)] // [QemuTheory] once not skipped (see the class)
+    [EspIdfTheory]
     [InlineData("Arithmetic")]
     [InlineData("BitOps")]
     [InlineData("Collections")]
@@ -642,54 +683,44 @@ public sealed class EspIdfRuntimeQemuTests : IDisposable
     }
 
     /// <summary>
-    /// <paramref name="source"/> (C# with ChipSharp.Hardware) built as chipsharp build builds it, for a board of the
-    /// test's own that inherits esp32s3-devkitc and says <c>"espIdf": { "network": network }</c> (BuildOptions'
-    /// TargetsFolder: the handoff, 2.6): a program that reaches Wifi is an ESP-IDF app (ChipSharpBuilder's switch).
+    /// <paramref name="source"/> (C# with ChipSharp.Hardware) built as chipsharp build builds it, for piece A's test board
+    /// of <paramref name="network"/> (<see cref="EspIdfTestBuild.Board"/>: it inherits esp32s3-devkitc and says
+    /// <c>"espIdf": { "network": network }</c>, the handoff, 2.6): a program that reaches Wifi is an ESP-IDF app
+    /// (ChipSharpBuilder's switch).
     /// </summary>
-    private BuildResult Build(string source, string name, string network)
-    {
-        var board = "esp32s3-idf-" + network;
-        var folder = Path.Combine(_scratch, name);
-        Directory.CreateDirectory(folder);
-        var targets = TargetFiles.WithShipped(Path.Combine(folder, "targets"),
-            (board, $$"""{ "inherits": "esp32s3-devkitc", "espIdf": { "network": "{{network}}" } }"""));
-        var dll = Path.Combine(folder, name + ".dll");
-        File.WriteAllBytes(dll, CSharpCompiler.Compile([source], [PicoBuild.HardwareAssembly], name));
-        return ChipSharpBuilder.Build(dll, new BuildOptions
-        {
-            Target = board,
-            TargetsFolder = targets,
-            OutputFolder = Path.Combine(folder, board),
-            KeepIntermediates = true,
-        });
-    }
+    private BuildResult Build(string source, string name, string network) =>
+        EspIdfTestBuild.Build(source, Path.Combine(_scratch, name), network, name);
 
     /// <summary>
-    /// Boots what <see cref="Build"/> made in QEMU's esp32s3 machine, as piece A's EspIdfTestBuild does
-    /// (tests/ChipSharp.Tests/EspIdf/EspIdfTestBuild.cs, with EspQemu's NIC option: the handoff, 4 A and 8.2): the merged
-    /// flash image (the bootloader at 0x0, the partition table at 0x8000, the app at 0x10000), the ELF's chipsharp_halt
-    /// and chipsharp_halt_failure as the stops (<see cref="QemuStop.Finished"/>, <see cref="QemuStop.Failed"/>), UART0
-    /// both ways with <paramref name="boot"/>'s Sends, its NIC, its time, its trace. Not in main yet: this throws until
-    /// then (the tests that call it are skipped), and then becomes its call.
+    /// Boots what <see cref="Build"/> made in QEMU's esp32s3 machine through piece A's helper
+    /// (<see cref="EspIdfTestBuild.Options"/>): the merged flash image (the bootloader at 0x0, the partition table at
+    /// 0x8000, the app at 0x10000), the ELF's chipsharp_halt and chipsharp_halt_failure as the stops
+    /// (<see cref="QemuStop.Finished"/>, <see cref="QemuStop.Failed"/>), UART0 both ways with <paramref name="boot"/>'s
+    /// Sends, its NIC, its time, its trace.
     /// </summary>
     private static Task<QemuRun> BootAsync(BuildResult build, IdfBoot boot) =>
-        throw new NotImplementedException($"Piece A's EspIdfTestBuild boots '{build.OutputPath}' (network " +
-            $"{boot.Network}, NIC {boot.Nic}); it is not in main yet.");
+        EspQemu.RunAsync(EspIdfTestBuild.Options(build, boot.Nic, boot.Milliseconds) with
+        {
+            Sends = boot.Sends,
+            Trace = boot.Trace,
+            Folder = boot.Folder,
+        });
 
     // ---- what the program printed ----------------------------------------------------------------------------------
 
     /// <summary>
-    /// What the program printed: UART0's bytes from the first <paramref name="first"/> on (the boot's and the program's
-    /// together: where an ESP-IDF image's program starts is the QEMU helper's to say), without ESP-IDF's own log lines
-    /// ("W (123) tag: ...", the boot's at warnings; "E (...) esp_eth: ..." of open_eth's at each start and stop: the
-    /// handoff, 8.2).
+    /// What the program printed: UART0's bytes from the first whole line that is <paramref name="first"/> on (the boot's
+    /// and the program's together: where an ESP-IDF image's program starts is the QEMU helper's to say; a whole line, as
+    /// a sample's first line, "1" or "0", is in the ROM's own lines too: "ESP-ROM:esp32s3-20210327"), without ESP-IDF's
+    /// own log lines ("W (123) tag: ...", the boot's at warnings; "E (...) esp_eth: ..." of open_eth's at each start and
+    /// stop: the handoff, 8.2).
     /// </summary>
     private static string Printed(QemuRun run, string first)
     {
         var all = All(run);
-        var start = all.IndexOf(first, StringComparison.Ordinal);
-        Assert.True(start >= 0, $"'{first}' is not on UART0:\n{run}");
-        return IdfLogLine.Replace(all[start..], "");
+        var line = Regex.Match(all, "(?m)^" + Regex.Escape(first) + "\\r?$");
+        Assert.True(line.Success, $"No line '{first}' is on UART0:\n{run}");
+        return IdfLogLine.Replace(all[line.Index..], "");
     }
 
     /// <summary>Everything UART0 sent, the boot's and the program's.</summary>

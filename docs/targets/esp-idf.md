@@ -20,9 +20,9 @@ A program without Wifi on the same board says `esp32s3-devkitc: the freestanding
 feature (the CPU at 40 MHz)` and is built byte for byte as before.
 
 > [!NOTE]
-> Wave 1 (December 2026). The build, its images, the flash of three files, `chipsharp setup --with-wifi`, the Wi-Fi
-> glue and `chipsharp check` for Wifi on the S3 boards are in; the runtime under ESP-IDF (the console, the clock, the
-> events, failures) is being completed. The first join on a real board is the owner's step (wave 3). The classic ESP32 and the RISC-V
+> Wave 1 (December 2026), done: the build, its images, the flash of three files, `chipsharp setup --with-wifi`, the
+> runtime under ESP-IDF (the console, the clock, the events, the heap, try/catch, failures), the Wi-Fi glue and
+> `chipsharp check` for Wifi on the S3 boards, all proven in QEMU. The first join on a real board is the owner's step (wave 3). The classic ESP32 and the RISC-V
 > chips (C3, C5, C6) come in wave 2.
 
 ## What it needs
@@ -97,6 +97,9 @@ Kconfig files):
 | `Name.bootloader.bin` | `0x0` | ESP-IDF's second-stage bootloader |
 | `Name.partitions.bin` | `0x8000` | The partition table |
 | `Name.merged.bin` | `0x0` | The three in one image, `0xFF` between them, for QEMU and Wokwi |
+
+With the intermediates kept (`--keep`), `Name.idf-build.log` beside them is ESP-IDF's log of that build (CMake's and
+Ninja's output), to read when a build takes long; a failed build shows the log's last lines itself.
 
 `chipsharp flash WifiProto.dll -t esp32s3-devkitc` (or `chipsharp flash WifiProto.bin -t esp32s3-devkitc`) writes the
 three in one esptool command, at the chip file's offsets:

@@ -153,6 +153,7 @@ public static class ChipSharpBuilder
             if (options.KeepIntermediates)
             {
                 kept.Add(CopyInto(outputFolder, binary.Path));
+                kept.AddRange(binary.Companions.Where(File.Exists).Select(companion => CopyInto(outputFolder, companion)));
             }
 
             // an ESP-IDF app's image reads the offsets of the target its build made; every other image the board's, as before

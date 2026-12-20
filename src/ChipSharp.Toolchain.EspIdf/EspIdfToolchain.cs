@@ -77,6 +77,13 @@ public sealed class EspIdfToolchain(EspIdfToolchainOptions options, IReadOnlyLis
     /// <summary>The partition table's image beside the ELF: Name.idf-partitions.bin.</summary>
     public const string PartitionsSuffix = ".idf-partitions.bin";
 
+    /// <summary>
+    /// ESP-IDF's log of this program's build (CMake's and Ninja's output) beside the ELF: Name.idf-build.log, copied while
+    /// the project's folder is still locked, so it is this build's even when other programs of the same configuration
+    /// build beside it; kept in the output folder with the intermediates (a companion of the ELF).
+    /// </summary>
+    public const string LogSuffix = ".idf-build.log";
+
     /// <summary>The script ESP-IDF's build runs esptool through (ESPTOOL_WRAPPER), in the project's folder.</summary>
     public const string WrapperFileName = "esptool_wrapper.py";
 
@@ -202,10 +209,11 @@ public sealed class EspIdfToolchain(EspIdfToolchainOptions options, IReadOnlyLis
             Copy(Path.Combine(build, EspIdfProject.Name + ".bin"), Path.ChangeExtension(elf, null) + AppSuffix);
             Copy(Path.Combine(build, "bootloader", "bootloader.bin"), Path.ChangeExtension(elf, null) + BootloaderSuffix);
             Copy(Path.Combine(build, "partition_table", "partition-table.bin"), Path.ChangeExtension(elf, null) + PartitionsSuffix);
+            Copy(Path.Combine(build, LogFileName), Path.ChangeExtension(elf, null) + LogSuffix);
         }
 
         WriteSizes(tools, elf);
-        return new LinkedBinary(elf);
+        return new LinkedBinary(elf) { Companions = [Path.ChangeExtension(elf, null) + LogSuffix] };
     }
 
     /// <summary>The ESP-IDF runtime <paramref name="target"/> names.</summary>

@@ -313,7 +313,7 @@ public sealed class EspIdfToolchainTests : IDisposable
     /// maps from the flash), the bootloader (an ESP image for the S3, chip id 9) and the partition table (nvs, phy_init, the
     /// app in the rest of the 8 MB), the merged image with each at its offset; the memory report from ESP-IDF's size tool;
     /// the openeth program within its budget (360 KB: the handoff of 2026-12-20, section 9). Then a changed program is only
-    /// linked again: within the relink's budget (10 s), and its image has the change.
+    /// linked again (a few of Ninja's steps in its own log, not a whole build), and its image has the change.
     /// </summary>
     [EspIdfFact]
     [RunsLong]
@@ -345,27 +345,22 @@ public sealed class EspIdfToolchainTests : IDisposable
         Assert.EndsWith("(the managed heap's 64 KB and the program's stack of 16 KB in it)", result.Memory.Text, StringComparison.Ordinal);
 
         var changed = Prototype.Replace("Console.WriteLine(\"done\");", "Console.WriteLine(\"done, linked again\");", StringComparison.Ordinal);
-        var started = DateTime.UtcNow;
         var clock = Stopwatch.StartNew();
         var again = EspIdfTestBuild.Build(changed, Path.Combine(_scratch, "again"), "openeth", "WifiProto");
         clock.Stop();
 
         Assert.True(File.ReadAllBytes(again.OutputPath).AsSpan().IndexOf("done, linked again"u8) >= 0, "the change is not in the app");
         // only linked again: Ninja's steps in ESP-IDF's log of that build (6 for a relink measured; a whole build is about a
-        // thousand), and well under a whole build's minute (2.9 s measured alone, the relink's budget 10 s: other tests run
-        // beside this one)
-        // the openeth configuration's folder (its sdkconfig has QEMU's MAC: no other configuration's does), whose every build
-        // after this test's first is only a link
-        var log = Directory.EnumerateDirectories(EspIdfToolchain.BuildsFolder(Environment.GetEnvironmentVariable))
-            .Where(folder => File.Exists(Path.Combine(folder, "sdkconfig.defaults"))
-                && File.ReadAllText(Path.Combine(folder, "sdkconfig.defaults")).Contains("CONFIG_ETH_USE_OPENETH=y", StringComparison.Ordinal))
-            .Select(folder => new FileInfo(Path.Combine(folder, "build", EspIdfToolchain.LogFileName)))
-            .Where(file => file.Exists && file.LastWriteTimeUtc >= started).OrderByDescending(file => file.LastWriteTimeUtc)
-            .Select(file => File.ReadAllText(file.FullName)).First();
+        // thousand). The steps prove it whatever else runs on the PC; the time does not (2.9 s measured alone, 44 s once under
+        // a full parallel run), so it is only reported
+        // this build's own log, copied beside its outputs while the project's folder was locked: another test's build of
+        // the same configuration, beside this one, writes the folder's log but not this copy
+        var log = File.ReadAllText(Assert.Single(again.IntermediatePaths,
+            path => path.EndsWith(EspIdfToolchain.LogSuffix, StringComparison.OrdinalIgnoreCase)));
         var steps = Regex.Matches(log, @"(?m)^\[\d+/(\d+)\]").Select(match => int.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture))
             .DefaultIfEmpty(0).Max();
-        Assert.InRange(steps, 1, 20);
-        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(30), $"the second build took {clock.Elapsed.TotalSeconds:0.0} s: was it only linked again?");
+        Assert.True(steps is >= 1 and <= 20,
+            $"the second build ran {steps} of Ninja's steps in {clock.Elapsed.TotalSeconds:0.0} s: a relink runs a few, a whole build about a thousand");
     }
 
     /// <summary>

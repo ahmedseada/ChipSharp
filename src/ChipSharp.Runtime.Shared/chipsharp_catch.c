@@ -729,12 +729,27 @@ __asm__(
     "    .align 4\n"
     "chipsharp_try_resume:\n"
     "    entry a1, 16\n"
+#if defined(CHIPSHARP_ESP_IDF)
+    // An ESP-IDF build (src/ChipSharp.Abstractions/EspIdfBuild.cs): the WINDOWSTART write in a critical section, PS.EXCM
+    // set around it (0x10, xtensa/corebits.h PS_EXCM) and PS back after, as ESP-IDF's own longjmp does it ("after a
+    // FreeRTOS context switch in IDF, the values of WINDOWBASE and WINDOWSTART are not guaranteed to be the same":
+    // ESP-IDF v6.1.1's components/esp_rom/patches/esp_rom_longjmp.S, __wrap_longjmp); a7 keeps PS until then
+    "    rsr a7, PS\n"
+    "    movi a5, 0x10\n"
+    "    or a5, a7, a5\n"
+    "    wsr a5, PS\n"
+    "    rsync\n"
+#endif
     "    rsr a5, WINDOWBASE\n"
     "    ssl a5\n"
     "    movi a4, 1\n"
     "    sll a4, a4\n"
     "    wsr a4, WINDOWSTART\n"
     "    rsync\n"
+#if defined(CHIPSHARP_ESP_IDF)
+    "    wsr a7, PS\n"
+    "    rsync\n"
+#endif
     "    addi a2, a2, 12\n"
     "    l32i a0, a2, 64\n"
     "    addi a7, a1, -16\n"

@@ -198,7 +198,8 @@ the C3 and C6 SuperMinis', the D1 Mini's. Every shipped ESP board but the two De
 
 On `esp32s3-devkitc` and `esp32s3-n16r8` a program that calls `Wifi` is built as an ESP-IDF v6.1.1 app by itself (Wi-Fi
 wave 1); every other program is built as before. What it needs, its images and the flash of three files:
-[ESP-IDF build](esp-idf.md).
+[ESP-IDF build](esp-idf.md); how the program runs there (Main in a task on core 1, the console, the clock, the events,
+the heap and try/catch as in the freestanding build): [the ESP-IDF build's runtime](esp32-esp32s3.md#a-program-that-uses-wi-fi-the-esp-idf-builds-runtime).
 
 ## Status by chip
 

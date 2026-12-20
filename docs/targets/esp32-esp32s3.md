@@ -339,6 +339,40 @@ interrupts land in the middle of float code and deep calls, the window exception
 and an index out of range ends at `break 1, 15`. They are skipped, saying why, without esp-clang (and the QEMU ones
 without QEMU); `-Area xtensa,espimages,qemu` runs them.
 
+## A program that uses Wi-Fi: the ESP-IDF build's runtime
+
+A program that uses `Wifi` on the ESP32-S3 is built as an ESP-IDF app ([the ESP-IDF build](esp-idf.md)), and its
+runtime is `espidf-xtensa` (`src/ChipSharp.Runtime.EspIdf`) instead of the freestanding one above. esp-clang compiles the
+program and the runtime's portable files as for any S3 program (strings, the heap and its collector, the console's text,
+.NET's failure messages); ESP-IDF's GCC builds the rest, `espidf_xtensa.c`, which gives the program what the
+freestanding runtime gives it, on top of ESP-IDF:
+
+| What | How, in an ESP-IDF build |
+|---|---|
+| Where `Main` runs | A FreeRTOS task of its own on **core 1** (ESP-IDF's Wi-Fi task is on core 0), priority 5, a static 16 KB stack (the chip file's `"espIdf"` block: `"core"`, `"priority"`, `"stack"`) |
+| The heap | A static block of 64 KB (`"espIdf.heap"`), one region; ESP-IDF keeps the rest of the RAM. The collector scans the task's stack after ESP-IDF's `xthal_window_spill` has put every register window on it |
+| A stack that runs out | Caught by the same stack checks as the freestanding build (2 KB above the task stack's bottom), with .NET's `Stack overflow.`; FreeRTOS's own check never sees it |
+| The console | UART0 at 115200 baud, ESP-IDF's console (the DevKitC-1's port marked UART); its USB port gets the same text as ESP-IDF's secondary output. One `\r\n` a line, never `\r\r\n` (ESP-IDF's stdout writes `\n` as it is: `CONFIG_LIBC_STDOUT_LINE_ENDING_LF`). `Console.Read` and `ReadLine` read UART0 (not the USB port yet), byte for byte |
+| Delays, the clock, `Stopwatch` | ESP-IDF's microsecond timer (`esp_timer`); a delay sleeps in FreeRTOS for its whole milliseconds (FreeRTOS's tick at 1 kHz, not ESP-IDF's 100 Hz) and waits out the rest, so it is never shorter than asked. `Stopwatch.Frequency` is 1,000,000, as on every ESP32 |
+| The timer event | Core 1's own timer (CCOMPARE0 of the Xtensa core), so the handler runs on the program's core and `Interrupts.Off` holds it off. Every period down to 100 µs runs in QEMU |
+| The pin event | The GPIO interrupt, routed to core 1 alone |
+| Handlers | Run on the program's own stack, as on the freestanding chips (not on ESP-IDF's interrupt stack), so they may call recursive methods and compute with floats |
+| `Interrupts.Off` | Holds off core 1's interrupts (the program's events and FreeRTOS's tick there); core 0, where Wi-Fi runs, goes on |
+| A failure | .NET's message, then the program stops: its events off, its task suspended. No panic, no backtrace, no reboot |
+| The end of `Main` | The task is suspended; the program's events run on, as on the freestanding chips |
+| Watchdogs | ESP-IDF's task watchdog no longer watches core 1's idle task, nor its interrupt watchdog core 1's interrupts, so a C# loop that never waits and a long `Interrupts.Off` are left alone; both still watch core 0 |
+
+What a program that uses Wi-Fi does not have yet (wave 2): the other UARTs, I2C, SPI, PWM, the ADCs, the DAC, the pulse
+counters, bit streams (the RGB LED), `Storage`, `ExternalFlash` and `ConsolePort`; `chipsharp check` says so. The pins,
+open drain, `Pin.PulseIn`, `Registers`, the events, the clock, the console both ways, the heap and try/catch are all
+there. A failure inside an event's handler stops core 1 for good (it cannot be suspended there).
+
+Proven in Espressif's QEMU (the esp32s3 machine, the app booted from its flash image behind ESP-IDF's bootloader, the
+tests' `EspIdfRuntimeQemuTests`): the console both ways, the delays, the clock, the timer event (and `Interrupts.Off`),
+the pin event's routing, a six-second busy loop, the failures (index, null, divide, throw, stack overflow), every catch
+program of the catch tests, thousands of catches with the timer event every 100 µs, the collector while ESP-IDF's tasks
+run, and ten samples, each printing what .NET prints. Not yet tried on a real board: the first is the owner's (wave 3).
+
 ## The ESP32 and the ESP32-S3 in chipsim
 
 `chipsim esp32 Name.elf --ms 1000` (or `esp32s3`; an `.elf`, or an ESP image such as `Name.rom.bin`, checked as the ROM
@@ -395,7 +429,7 @@ What the two chips do not do, and what has not been tried on a board. A limit a 
 
 | What | Where it stands |
 |---|---|
-| Wi-Fi and Bluetooth (and the S3's USB OTG controller) | Out of scope: Espressif's radio drivers are closed binaries, and there is no API for them. ADC2 is the radio's while it runs; as none runs, both ADCs are the program's |
+| Wi-Fi, Bluetooth (and the S3's USB OTG controller) | Wi-Fi: on the ESP32-S3, a program that uses `Wifi` is built as an ESP-IDF app, with ESP-IDF's closed radio driver ([A program that uses Wi-Fi](#a-program-that-uses-wi-fi-the-esp-idf-builds-runtime), [Wi-Fi](../hardware/wifi.md)); on the ESP32, not yet (wave 2). Bluetooth and USB OTG: not yet. In the freestanding build no radio runs, so both ADCs are the program's |
 | Core 1 | Not used: the start-up holds it in reset with its clock off (as the ROM leaves it), and `Main` and the interrupt handlers run on core 0 |
 | The CPU's speed | 40 MHz, the crystal (where the ROM leaves it, and where the start-up puts it behind ESP-IDF's bootloader too): the runtime raises it to no PLL frequency (ESP-IDF's sequence for the ESP32's 240 MHz takes the voltage from the eFuses; the S3's needs its PLL and voltage sequence, untried), and the build refuses another `"clockHz"` |
 | The PSRAM | The [ESP32-CAM](esp32-cam.md)'s 4 MB is its heap, all of it, with SRAM1's 128 KB (40 MHz, quad, through the PRO CPU's cache; the code built with the cache-bug fix of revisions 0-2; the program stops with a fatal error when the PSRAM does not answer). On `esp32-devkitc` a WROVER's PSRAM joins the heap when it answers and the chip is of revision 3; a WROOM-32 has none, and the heap is DRAM. The [S3 N16R8](#the-esp32-s3-n16r8-esp32s3-n16r8-16-mb-of-flash-and-the-heap-in-the-psram)'s 8 MB of octal PSRAM is its heap (`esp32s3-n16r8`: 20 MHz, octal DDR, through the data cache; a fatal error when the PSRAM does not answer); on `esp32s3-devkitc` an R8 module's octal PSRAM joins the heap after SRAM1, the ROM's boot stacks and half of SRAM2 when it answers, and the heap is those three without it (an N8, or an N8R2's quad PSRAM, not covered). See [Memory](../language/memory.md) |

@@ -28,7 +28,9 @@
     <!-- the glue, built by ESP-IDF's GCC: the program's task and the contract's chip half; the Wi-Fi contract -->
     <EmbeddedResource Include="espidf_xtensa.c" LogicalName="espidf_xtensa.c" />
     <EmbeddedResource Include="espidf_wifi.c" LogicalName="espidf_wifi.c" />
-    <!-- the sdkconfig lines of a program that uses Wi-Fi, and of the network "openeth" (QEMU's OpenCores Ethernet MAC) -->
+    <!-- the runtime's sdkconfig lines; those of a program that uses Wi-Fi, and of the network "openeth" (QEMU's
+         OpenCores Ethernet MAC) -->
+    <EmbeddedResource Include="sdkconfig.runtime" LogicalName="sdkconfig.runtime" />
     <EmbeddedResource Include="sdkconfig.wifi" LogicalName="sdkconfig.wifi" />
     <EmbeddedResource Include="sdkconfig.openeth" LogicalName="sdkconfig.openeth" />
   </ItemGroup>
