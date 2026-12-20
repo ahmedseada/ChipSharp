@@ -60,7 +60,9 @@
     "storage": true,
     // Bitstream: any pin, by a loop counted in the clock's cycles with interrupts off that writes the port with ST (the
     // AVR runtime's avr_bitstream.c and .S; "bitstream" below)
-    "bitstream": true
+    "bitstream": true,
+    // no Bluetooth radio: chipsharp check refuses ChipSharp.Hardware.Ble and BleSerial
+    "ble": false
   },
   // the bit streams' loop: the clocks it is counted for, lowest and highest, in hertz: from 8 MHz, as atmega328p.json's,
   // to 16 MHz, the most the chip runs at (DS, Features: speed grade 0-16 MHz at 4.5-5.5 V) and the runtime's clock.

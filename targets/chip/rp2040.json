@@ -68,7 +68,9 @@
     // 3.4): fewer while Bitstream's 5th to 8th pins run on PIO1, and Gate takes one more while it runs
     "pulseCounter": 4,
     // Storage: the flash after the program ("storage" below; rp2040_storage.c, the boot ROM's flash functions)
-    "storage": true
+    "storage": true,
+    // no Bluetooth radio: chipsharp check refuses ChipSharp.Hardware.Ble and BleSerial
+    "ble": false
   },
   // ChipSharp.Hardware.Storage's area: the board's flash from the first 4 KB sector after the program to its end, erased
   // a sector at a time (the flash's 0x20 command) and written a byte at a time (whole 256-byte pages padded with 0xFF)

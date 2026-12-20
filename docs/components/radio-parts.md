@@ -128,3 +128,42 @@ whose time ran out is not connected; the modem goes on with it (it takes no comm
 next `Connect` or `Disconnect` leaves the network first. The module: 3.3 V with peaks of about 300 mA (a regulator of
 its own), CH_PD high. On the Pico UART1; on the CH32V003 and the Uno the one UART, which the console shares. Its size
 on each chip is in the table above.
+
+## Bluetooth: one interface for any part (BleRadio, BleSerialPort)
+
+Two general interfaces, so that code runs over any Bluetooth part, not only the chip's own radio, as the cores above
+run over any `ISpiDevice` or `ISerialPort`:
+
+- `IBlePeripheral`: [Bluetooth LE](../hardware/ble.md)'s members (`Advertise`, `Characteristic`, `Start`, `Stop`,
+  `IsConnected`, `Write`, `Read`, `IsSubscribed`), signature for signature. `BleRadio` is the chip's own radio, each
+  member `ChipSharp.Hardware.Ble`'s.
+- `BleSerialPort`: `ChipSharp.Hardware.BleSerial` (the Nordic UART Service) as an `ISerialPort`, as `UartPort` is a
+  UART. Any code over a `TPort : struct, ISerialPort` (`EspAtCore<TPort>`, a protocol of your own) runs over a phone's
+  link as it runs over a wire.
+
+```csharp
+static void Serve<TRadio>(TRadio radio) where TRadio : struct, IBlePeripheral
+{
+    var led = radio.Characteristic("6E7C0001-2B5E-4C1A-9C33-5E1D0B7A0001", "6E7C0002-2B5E-4C1A-9C33-5E1D0B7A0001",
+        BleAccess.Write, maxLength: 1);
+    radio.Start("ChipSharp LED");
+    // ... radio.Read(led, value) ...
+}
+
+Serve(new BleRadio());                                            // the chip's own radio
+
+BleSerial.Open("ChipSharp");
+var modem = new EspAtCore<BleSerialPort>(new BleSerialPort());    // ISerialPort code over Bluetooth
+```
+
+Both are readonly structs with no fields; ChipSharp compiles the code that takes them for the struct, with no heap and
+no boxing. They run where `Ble` and `BleSerial` run, and `chipsharp check` refuses them where it refuses those: today
+on every target, as no target drives its radio yet (step 1 is the API and its check; see
+[Bluetooth LE](../hardware/ble.md#what-is-coming)).
+
+**To come, behind the same interfaces** (none is written yet): the serial Bluetooth modules on a UART as
+`ISerialPort`s, HM-10 and JDY-08 (Bluetooth LE) and HC-05 and HC-06 (classic Bluetooth), their own settings (name,
+PIN) set by AT commands over the UART first; and ESP-AT's Bluetooth LE commands (an ESP32 with Espressif's AT firmware)
+as an `IBlePeripheral`. The cheap modules only carry bytes and a name, with one fixed service of their own, so they
+offer none of the program's characteristics: a part that cannot add them says so (check refuses the call where it can
+see it), or does not offer it.

@@ -72,7 +72,7 @@ The [quick start](#quick-start) sets up the tools and runs a program on the PC, 
     [Serial ports](docs/hardware/uart.md) · [The console's port](docs/hardware/console-port.md) ·
     [Analog inputs](docs/hardware/adc.md) · [PWM](docs/hardware/pwm.md) · [Analog outputs](docs/hardware/dac.md) ·
     [I2C](docs/hardware/i2c.md) · [SPI](docs/hardware/spi.md) · [Bit streams](docs/hardware/bitstream.md) ·
-    [Wi-Fi](docs/hardware/wifi.md) · [In the simulators](docs/hardware/simulator.md)
+    [Wi-Fi](docs/hardware/wifi.md) · [Bluetooth LE](docs/hardware/ble.md) · [In the simulators](docs/hardware/simulator.md)
   - **Components** ([`ChipSharp.Components`](docs/index.md#components)): [Displays](docs/components/displays.md) ·
     [LCD](docs/components/lcd.md) · [7-segment](docs/components/seven-segment.md) ·
     [I2C sensors](docs/components/i2c-sensors.md) · [I2C and SPI parts](docs/components/i2c-spi-parts.md) ·

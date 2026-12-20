@@ -141,8 +141,17 @@
     "pwm": 16,              // PWM outputs: PWM0-PWM3's four channels each, at one frequency an instance
     "wifi": false,          // no Wi-Fi (the radio is Bluetooth LE and 802.15.4, which ChipSharp does not use)
     // Storage: the flash after the program ("storage" below; nrf52840_storage.c)
-    "storage": true
+    "storage": true,
+    // not yet: the chip's Bluetooth LE radio ("ble" below) has no driver in ChipSharp, and chipsharp check refuses
+    // ChipSharp.Hardware.Ble and BleSerial saying so
+    "ble": false
   },
+  // The chip's own 2.4 GHz radio, Bluetooth 5 LE (PS "Key features": "Bluetooth 5, IEEE 802.15.4-2006, 2.4 GHz
+  // transceiver"; PS "RADIO": Bluetooth LE at 1 and 2 Mbps and Long Range), which ChipSharp does not drive yet:
+  // chipsharp check refuses ChipSharp.Hardware.Ble and BleSerial saying so ("ble": false above). Planned: through
+  // Nordic's SoftDevice S140 6.1.1, which the SuperMini's bootloader keeps at 0x1000-0x26000
+  // (targets/board/nrf52840-supermini.json; docs/hardware/ble.md)
+  "ble": { "radio": "the chip's own 2.4 GHz radio, Bluetooth 5 LE" },
   // ChipSharp.Hardware.Storage's area: the flash from the first 4 KB page after the program to 0xF4000: past the
   // program's region (0xEA000) the 40 KB the board's UF2 bootloader keeps for an application's data (it never writes
   // them; its own flash is above), erased a page at a time, written a word at a time (NVMC)

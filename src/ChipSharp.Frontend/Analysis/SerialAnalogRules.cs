@@ -398,7 +398,15 @@ internal static class SerialAnalogRules
     /// there (an ldc.i4 that only that argument comes from); null otherwise.
     /// </summary>
     internal static int? ConstantArgument(IlMethod method, IReadOnlyList<IlInstruction> instructions, int at, int index,
-        HashSet<int> targets)
+        HashSet<int> targets) =>
+        ArgumentSource(method, instructions, at, index, targets) is { } source ? LoadedConstant(source) : null;
+
+    /// <summary>
+    /// The instruction that pushes argument <paramref name="index"/> of the call at <paramref name="at"/> when only that
+    /// argument comes from it (an ldc.i4, an ldstr, ...); null when no one instruction does (a branch on the way).
+    /// </summary>
+    internal static IlInstruction? ArgumentSource(IlMethod method, IReadOnlyList<IlInstruction> instructions, int at,
+        int index, HashSet<int> targets)
     {
         if (instructions[at].Operand is not IlMethodOperand { Method: var callee } || index >= callee.ParameterTypes.Count)
         {
@@ -421,7 +429,7 @@ internal static class SerialAnalogRules
             var (pops, pushes) = IlStackEffects.Of(instruction, method);
             if (wanted <= pushes)
             {
-                return pushes == 1 ? LoadedConstant(instruction) : null;
+                return pushes == 1 ? instruction : null;
             }
 
             wanted += pops - pushes;

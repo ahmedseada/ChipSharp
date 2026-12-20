@@ -87,7 +87,9 @@
     "wifi": false,                 // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
     "pulseIn": true,              // Pin.PulseIn: IDR and TIM1's count, polled
     // Storage: the data EEPROM ("storage" below; stm8s103f3_storage.c)
-    "storage": true
+    "storage": true,
+    // no Bluetooth radio: chipsharp check refuses ChipSharp.Hardware.Ble and BleSerial
+    "ble": false
   },
   // ChipSharp.Hardware.Storage's area: the whole data EEPROM ("memory.eeprom"), a byte at a time, no erase needed
   "storage": { "memory": "eeprom", "erase": 1, "write": 1 },

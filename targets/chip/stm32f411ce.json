@@ -143,7 +143,9 @@
     "pwm": 16,              // PWM outputs: TIM1's, TIM2's, TIM3's and TIM4's channels 1-4, at one frequency a timer
     "wifi": false,          // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
     // Storage: the flash after the program ("storage" below; stm32f411_storage.c)
-    "storage": true
+    "storage": true,
+    // no Bluetooth radio: chipsharp check refuses ChipSharp.Hardware.Ble and BleSerial
+    "ble": false
   },
   // ChipSharp.Hardware.Storage's area: the flash from the first 128 KB sector after the program to its end: sectors 5-7
   // (never the smaller sectors 0-4, below 0x08020000, which stay the program's), erased a sector at a time, written a

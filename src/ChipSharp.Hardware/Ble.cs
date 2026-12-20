@@ -1,0 +1,186 @@
+namespace ChipSharp.Hardware;
+
+/// <summary>
+/// Bluetooth LE on the chip's own radio: a beacon that phones in reach see in a scan, or a GATT peripheral that one
+/// phone at a time connects to and reads, writes and subscribes to. The program asks for what came (it polls, as
+/// <c>Uart.Read</c> does); nothing comes as an event, and nothing allocates.
+/// <code>
+/// // a beacon: nRF Connect's scan lists "ChipSharp"; nothing connects
+/// Ble.Advertise("ChipSharp");
+///
+/// // a peripheral: the phone switches the LED (pin 15), and gets the button's state (pin 22) as a notification
+/// const string Service = "6E7C0001-2B5E-4C1A-9C33-5E1D0B7A0001";
+/// var led = Ble.Characteristic(Service, "6E7C0002-2B5E-4C1A-9C33-5E1D0B7A0001", BleAccess.Write, maxLength: 1);
+/// var button = Ble.Characteristic(Service, "6E7C0003-2B5E-4C1A-9C33-5E1D0B7A0001", BleAccess.Read | BleAccess.Notify, 1);
+/// Ble.Start("ChipSharp LED");                  // advertises; again on its own after each disconnect
+/// Span&lt;byte&gt; value = stackalloc byte[1];
+/// var was = false;
+/// while (true)
+/// {
+///     if (Ble.Read(led, value) == 1)           // the next value the phone wrote; 0 when none waits
+///     {
+///         Pin.Write(15, value[0] != 0);
+///     }
+///
+///     var pressed = !Pin.Read(22);
+///     if (pressed != was)
+///     {
+///         was = pressed;
+///         value[0] = (byte)(pressed ? 1 : 0);
+///         Ble.Write(button, value);            // what the phone reads; a notification when it subscribed
+///     }
+/// }
+/// </code>
+/// </summary>
+/// <remarks>
+/// <para>
+/// <b>No target has it yet.</b> Every target file says <c>"ble": false</c>, and <c>chipsharp check</c> refuses Ble
+/// there. The nRF52840, the ESP32, ESP32-S3, ESP32-C3, ESP32-C5 and ESP32-C6, and the Pico W's CYW43439 have a
+/// Bluetooth LE radio (their files' <c>"ble": { "radio": ... }</c>), which ChipSharp does not drive yet, and check says
+/// so. Planned, behind these same members: a stand-in on the PC (<c>-t host</c>) with a scripted phone, then the
+/// nRF52840 through Nordic's SoftDevice S140 that the SuperMini already has in its flash, then the ESP32 family through
+/// ESP-IDF's NimBLE (docs/hardware/ble.md).
+/// </para>
+/// <para>
+/// The chip is the peripheral: it advertises, and one phone at a time connects. While one is connected the chip does
+/// not advertise; when it goes, the chip advertises again on its own. A characteristic's value is what the phone reads:
+/// the last one the program wrote (<see cref="Write"/>), or the phone itself. What the phone writes also waits in a
+/// short queue until the program reads it (<see cref="Read"/>). A phone that subscribes gets each value the program
+/// writes as a notification.
+/// </para>
+/// <para>
+/// Not in it: the central role (scanning for other devices and connecting to them); pairing, bonding and encryption
+/// (every characteristic is open to any phone in reach); more than one phone at a time; values of more than 20 bytes
+/// (a larger MTU); extended or periodic advertising and the Coded PHY; iBeacon and Eddystone (the manufacturer data of
+/// <see cref="Advertise(string, ReadOnlySpan{byte})"/> carries a beacon's own bytes); the radio's power and sleep; the
+/// radio's events as interrupts. Native code only: a program built for the interpreter cannot use it.
+/// </para>
+/// <para>
+/// These methods run in a program built with ChipSharp. On .NET itself they throw
+/// <see cref="PlatformNotSupportedException"/>.
+/// </para>
+/// </remarks>
+public static class Ble
+{
+    /// <summary>
+    /// Advertises <paramref name="name"/> as a beacon, every 100 milliseconds: phones in reach see it in a scan, and
+    /// none can connect. Again sends the new name instead.
+    /// </summary>
+    /// <remarks>
+    /// A name has 1 to 26 bytes of UTF-8: an advertisement holds 31, less 3 for its flags and 2 for the name's own
+    /// header. <c>chipsharp check</c> refuses a constant name outside that; any other, or null, stops the program with an
+    /// <see cref="ArgumentException"/>'s message. A program is a beacon or a peripheral: after <see cref="Start"/> it
+    /// stops the program with an <see cref="InvalidOperationException"/>'s message. The first call brings the radio up and
+    /// waits for it, so an interrupt handler never calls it.
+    /// </remarks>
+    public static void Advertise(string name) => throw ChipOnly.Method("Ble.Advertise");
+
+    /// <summary>
+    /// Advertises <paramref name="name"/> and <paramref name="manufacturerData"/> as a beacon, as
+    /// <see cref="Advertise(string)"/> does: the data goes out as manufacturer-specific data, its first two bytes the
+    /// company's identifier, the low byte first (0xFFFF, which the Bluetooth SIG keeps for tests, until you have one),
+    /// then your own bytes (a sensor's reading, say). Again sends the new name and data instead.
+    /// </summary>
+    /// <remarks>
+    /// The name has 1 to 26 bytes of UTF-8 and the data at least 2 (the identifier); together at most 24, as the data's
+    /// header takes 2 more of the 31. Outside that, or a null name, the program stops with an
+    /// <see cref="ArgumentException"/>'s message (check refuses a constant name of more than 26 bytes).
+    /// </remarks>
+    public static void Advertise(string name, ReadOnlySpan<byte> manufacturerData) => throw ChipOnly.Method("Ble.Advertise");
+
+    /// <summary>
+    /// Adds a characteristic to the GATT table, in the service <paramref name="service"/> (made the first time a
+    /// characteristic names it), before <see cref="Start"/>. Returns its number, which <see cref="Write"/>,
+    /// <see cref="Read"/> and <see cref="IsSubscribed"/> take: 0 for the first, then 1, 2 and so on, as Uart's ports are
+    /// numbers.
+    /// </summary>
+    /// <param name="service">
+    /// The service's UUID as text: 4 hex digits for one the Bluetooth SIG assigns (<c>"180F"</c>, the Battery Service), or
+    /// 32 in the form 8-4-4-4-12 for your own (<c>"6E400001-B5A3-F393-E0A9-E50E24DCCA9E"</c>); any case.
+    /// </param>
+    /// <param name="uuid">The characteristic's UUID, written the same way.</param>
+    /// <param name="access">What the phone may do with it: read it, write it, be notified of each new value (combined with |).</param>
+    /// <param name="maxLength">
+    /// The most bytes its value has, 1 to 20: one packet of the default MTU (23 bytes) less the 3 of its header.
+    /// </param>
+    /// <remarks>
+    /// <c>chipsharp check</c> refuses a constant UUID in neither form and a constant maxLength outside 1 to 20; any other
+    /// such value, a null, or an access with none of Read, Write and Notify stops the program with an
+    /// <see cref="ArgumentException"/>'s message. After <see cref="Start"/>, or past what the radio's table holds, the
+    /// program stops with an <see cref="InvalidOperationException"/>'s message. It does not wait.
+    /// </remarks>
+    public static int Characteristic(string service, string uuid, BleAccess access, int maxLength = 20) =>
+        throw ChipOnly.Method("Ble.Characteristic");
+
+    /// <summary>
+    /// Builds the GATT table of the characteristics added so far and advertises <paramref name="name"/>, connectable,
+    /// every 100 milliseconds: a phone sees it, connects and finds its services. One phone at a time: while one is
+    /// connected the chip does not advertise, and when it goes the chip advertises again on its own. Again changes
+    /// nothing.
+    /// </summary>
+    /// <remarks>
+    /// The name as <see cref="Advertise(string)"/>'s: 1 to 26 bytes of UTF-8 (check refuses a constant one outside that).
+    /// After <see cref="Advertise(string)"/> it stops the program with an <see cref="InvalidOperationException"/>'s
+    /// message. It brings the radio up and waits for it, so an interrupt handler never calls it.
+    /// </remarks>
+    public static void Start(string name) => throw ChipOnly.Method("Ble.Start");
+
+    /// <summary>
+    /// Stops advertising, drops the phone if one is connected, and turns the radio off. <see cref="Start"/> (or
+    /// <see cref="Advertise(string)"/>) brings it up again, with the same table. Nothing when the radio is off. It waits for
+    /// the radio, so an interrupt handler never calls it.
+    /// </summary>
+    public static void Stop() => throw ChipOnly.Method("Ble.Stop");
+
+    /// <summary>True while a phone is connected (after <see cref="Start"/>); false before, and after it goes.</summary>
+    public static bool IsConnected => throw ChipOnly.Method("Ble.IsConnected");
+
+    /// <summary>
+    /// Sets the value of characteristic <paramref name="characteristic"/>, which a phone reads from now on, and sends it
+    /// as a notification when the phone subscribed (<see cref="IsSubscribed"/>). It waits only while the radio's queue of
+    /// notifications is full, as <c>ConsolePort.Write</c> waits for room; with no phone, or one that did not subscribe,
+    /// it only sets the value.
+    /// </summary>
+    /// <remarks>
+    /// A value of more than the characteristic's maxLength bytes stops the program with an
+    /// <see cref="ArgumentException"/>'s message; a number that is not one of the program's characteristics, with an
+    /// <see cref="ArgumentOutOfRangeException"/>'s. Before <see cref="Start"/> it sets the first value a phone reads. It may
+    /// wait, so an interrupt handler never calls it.
+    /// </remarks>
+    public static void Write(int characteristic, ReadOnlySpan<byte> value) => throw ChipOnly.Method("Ble.Write");
+
+    /// <summary>
+    /// Moves the oldest value the phone wrote to characteristic <paramref name="characteristic"/>, of those not read yet,
+    /// into <paramref name="buffer"/> and returns how many bytes it has: 0 when none waits. It does not wait.
+    /// </summary>
+    /// <remarks>
+    /// A few writes wait for each characteristic; when its queue is full, the oldest goes to make room for the newest.
+    /// Bytes past the buffer's length are lost: give it the characteristic's maxLength. A write of no bytes is not
+    /// queued. A number that is not one of the program's characteristics stops the program with an
+    /// <see cref="ArgumentOutOfRangeException"/>'s message.
+    /// </remarks>
+    public static int Read(int characteristic, Span<byte> buffer) => throw ChipOnly.Method("Ble.Read");
+
+    /// <summary>
+    /// True while the connected phone has notifications of characteristic <paramref name="characteristic"/> on (it
+    /// subscribed); false with no phone, and always for a characteristic without <see cref="BleAccess.Notify"/>.
+    /// </summary>
+    public static bool IsSubscribed(int characteristic) => throw ChipOnly.Method("Ble.IsSubscribed");
+}
+
+/// <summary>What a phone may do with a characteristic (<see cref="Ble.Characteristic"/>); combine them with |.</summary>
+[Flags]
+public enum BleAccess
+{
+    /// <summary>The phone reads the value: the last one the program wrote, or the phone itself.</summary>
+    Read = 1,
+
+    /// <summary>
+    /// The phone writes values (with a response or without), which wait for <see cref="Ble.Read"/>; each also becomes the
+    /// value the phone reads.
+    /// </summary>
+    Write = 2,
+
+    /// <summary>The phone may subscribe, and then gets each value the program writes as a notification.</summary>
+    Notify = 4,
+}

@@ -83,8 +83,30 @@
   (capability `"pulseCounter"`) refuses it in `chipsharp check`, and so does a constant pin its
   `"pinFunctions"."pulseCounter"` does not list. Native code only. chipsim and the RP2 harnesses drive signals for it:
   `--wave` and `--loop`. Not yet tried on a real board (docs/hardware/pulse-counter.md).
+- `Ble` and `BleSerial` (new), Bluetooth LE on the chip's own radio, step 1: the API and its check, on no target yet.
+  `Ble` is a beacon (`Advertise(name)`, with manufacturer data too) or a GATT peripheral that one phone at a time
+  connects to (`Characteristic(service, uuid, access, maxLength = 20)` before `Start(name)`, then `Write`, `Read`,
+  `IsConnected`, `IsSubscribed`, `Stop`), polled and heap-free; `BleAccess` is `Read`, `Write`, `Notify`. `BleSerial`
+  is the Nordic UART Service with `ConsolePort`'s members (`Open(name)`, `Write`, `WriteByte`, `Read`, `ReadByte`,
+  `Available`, `Flush`, `Connected`). No pairing, one connection, values of 20 bytes at most. Every target file says
+  `"ble": false`, the PC's too, and `chipsharp check` refuses both there: "the target 'uno' has no Bluetooth radio", or,
+  for the nRF52840, the ESP32, ESP32-S3, C3, C5 and C6 and the Pico W, whose files now name their radio with its
+  source, that ChipSharp does not drive it yet. It also refuses, on any target and without one, a constant UUID in
+  neither of its forms ("180F", or 8-4-4-4-12), a constant name of no bytes or more than 26, a constant maxLength
+  outside 1 to 20, and the members that wait for the radio in an interrupt handler. The hardware contract has the
+  runtime's 14 functions (sections "Bluetooth LE" and "Bluetooth LE serial", guard `"ble"`, native code only), which no
+  runtime defines yet; ChipSharp.Library checks the arguments the same way when a program runs. Next: a stand-in on
+  the PC, then the nRF52840 through the SoftDevice S140 already on the SuperMini, then the ESP32s through ESP-IDF's
+  NimBLE (docs/hardware/ble.md). Every program that does not use them is built as before, byte for byte.
 
 **ChipSharp.Components**
+
+- `IBlePeripheral` (new), `Ble`'s members as an interface, with `BleRadio`, the chip's own radio, and `BleSerialPort`,
+  `BleSerial` as an `ISerialPort` (as `UartPort` is a UART): code over a `TRadio : struct, IBlePeripheral` or a
+  `TPort : struct, ISerialPort` (`EspAtCore` among them) runs over any Bluetooth part, with no heap and no boxing.
+  Refused where `Ble` is (today everywhere). Modules on a UART come later behind them: HM-10 and JDY-08 (Bluetooth LE)
+  and HC-05 and HC-06 (classic Bluetooth) as `ISerialPort`s, ESP-AT's Bluetooth LE commands as an `IBlePeripheral`
+  (docs/components/radio-parts.md).
 
 - New example `esp32c6-rgb-led`: the ESP32-C6 SuperMini's own WS2812 RGB LED (GPIO 8) cycles six colours through
   `Ws2812Pin` on the RMT; with two numbers changed, a 16-LED ring on GPIO 2 shows them turning. The ESP boards' files

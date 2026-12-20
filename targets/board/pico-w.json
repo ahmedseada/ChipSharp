@@ -40,5 +40,9 @@
     "24": "the CYW43 radio's SPI data and interrupt line (WL_D)",
     "25": "the CYW43 radio's SPI chip select (WL_CS), not an LED: the Pico W's LED is on the radio",
     "29": "the CYW43 radio's SPI clock (WL_CLK); its VSYS/3 input reads only while the radio is idle"
-  }
+  },
+  // The CYW43439 does Bluetooth too (Raspberry Pi's Pico W datasheet, its wireless interface: Bluetooth 5.2, LE central
+  // and peripheral, and Classic), over the same SPI as its Wi-Fi, which ChipSharp does not drive yet: the capability
+  // "ble" stays the RP2040's false, and chipsharp check refuses ChipSharp.Hardware.Ble and BleSerial saying so
+  "ble": { "radio": "the board's CYW43439, Bluetooth 5.2" }
 }

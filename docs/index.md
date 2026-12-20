@@ -68,6 +68,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [I2C](hardware/i2c.md)
 - [SPI](hardware/spi.md)
 - [Wi-Fi](hardware/wifi.md)
+- [Bluetooth LE](hardware/ble.md): Ble and BleSerial (Nordic UART Service), the API and its check; no target runs it yet
 - [Hardware in the simulators](hardware/simulator.md): buses, serial ports, analog inputs and PWM in the simulator, DAC outputs
 
 ## Components
@@ -81,7 +82,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [External memory](components/external-memory.md): which memory chip for what, SPI SRAM (23K256, 23LC1024), SPI PSRAM (APS6404L), FRAM (MB85RS, MB85RC), SPI EEPROM (25LC), files on FRAM and EEPROM
 - [OLED, LED and TFT displays](components/displays.md): the 5x7 font, SSD1306 and SH1106, MAX7219, TM1637, ST7735, ST7789 and ILI9341, WS2812B and SK6812 RGB LEDs, over SPI or on a pin timed by PIO, the RMT or an AVR's counted loop
 - [Pin, PWM and serial parts](components/pin-pwm-serial-parts.md): button, rotary encoder, relay, buzzer, servo, DC motor (L298N, TB6612FNG, DRV8833, "L298N mini"), stepper motor, step/direction driver, GPS receiver
-- [Radio parts](components/radio-parts.md): RFID reader (RC522), 2.4 GHz radio (nRF24L01+), Wi-Fi modem (ESP-AT)
+- [Radio parts](components/radio-parts.md): RFID reader (RC522), 2.4 GHz radio (nRF24L01+), Wi-Fi modem (ESP-AT), Bluetooth interfaces for any part (IBlePeripheral, BleRadio, BleSerialPort)
 - [Timing-protocol parts](components/timing-protocol-parts.md): HC-SR04, DHT22 and DHT11, 1-Wire and DS18B20, HX711, infrared remote (NEC), keypad
 
 ## Tools

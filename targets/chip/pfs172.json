@@ -104,7 +104,9 @@
     "wifi": false,                 // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
     // no Pin.PulseIn, which chipsharp check refuses: the runtime is PDK14 assembly at the board's 2 MHz (half a
     // microsecond an instruction), where a loop of the pin, T16 and a 32-bit count would take microseconds a turn
-    "pulseIn": false
+    "pulseIn": false,
+    // no Bluetooth radio: chipsharp check refuses ChipSharp.Hardware.Ble and BleSerial
+    "ble": false
   },
   // why chipsharp check refuses Adc ("adc": 0 above), which its message quotes
   "adcRefused": "the PFS172's 8-bit ADC (ADCC, ADCM, ADCR) is not in ChipSharp's Padauk runtime yet",

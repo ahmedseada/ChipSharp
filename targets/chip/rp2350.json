@@ -129,7 +129,9 @@
     // (rp2350_pulse_counter.c; datasheet 11.4); Gate takes one more while it runs
     "pulseCounter": 4,
     // Storage: the flash after the program ("storage" below; rp2350_storage.c, the bootrom's flash functions)
-    "storage": true
+    "storage": true,
+    // no Bluetooth radio: chipsharp check refuses ChipSharp.Hardware.Ble and BleSerial
+    "ble": false
   },
   // ChipSharp.Hardware.Storage's area: the board's flash from the first 4 KB sector after the program to its end, erased
   // a sector at a time and written a byte at a time (whole 256-byte pages padded with 0xFF)

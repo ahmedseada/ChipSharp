@@ -72,7 +72,7 @@ internal static class WholeProgram
           Enumerable.ToList and Enumerable.ToArray of System.Collections.Generic.IEnumerable<TSource>
           KeyCollection: GetEnumerator, CopyTo, Contains, its constructors and properties
           ValueCollection: GetEnumerator, CopyTo, its constructors and properties
-          ChipSharp.Hardware: Pin, Timing, Registers, Interrupts, Adc, Bitstream, Clock, ConsolePort, Dac, ExternalFlash, I2c, IpAddress, PulseCounter, Pwm, Spi, Storage, Uart, Wifi (see the README)
+          ChipSharp.Hardware: Pin, Timing, Registers, Interrupts, Adc, Bitstream, Ble, BleSerial, Clock, ConsolePort, Dac, ExternalFlash, I2c, IpAddress, PulseCounter, Pwm, Spi, Storage, Uart, Wifi (see the README)
         """.ReplaceLineEndings("\n");
 
     /// <summary>The lines the details end with when the program calls a library method ChipSharp does not have.</summary>
@@ -162,6 +162,8 @@ internal static class WholeProgram
           ChipSharp.Hardware.Interrupts: Off(), Restore(int)
           ChipSharp.Hardware.Adc: Input(int), Read(int), Volts(int), Temperature()
           ChipSharp.Hardware.Bitstream: Open(int, int, int, int, int), Write(int, System.ReadOnlySpan<byte>)
+          ChipSharp.Hardware.Ble: Advertise(string), Advertise(string, System.ReadOnlySpan<byte>), Characteristic(string, string, ChipSharp.Hardware.BleAccess, int), Start(string), Stop(), IsConnected, Write(int, System.ReadOnlySpan<byte>), Read(int, System.Span<byte>), IsSubscribed(int)
+          ChipSharp.Hardware.BleSerial: Open(string), Write(System.ReadOnlySpan<byte>), WriteByte(byte), Read(System.Span<byte>), ReadByte(), Available(), Flush(), Connected()
           ChipSharp.Hardware.Clock: Start(System.DateTime)
           ChipSharp.Hardware.ConsolePort: Open(), Write(System.ReadOnlySpan<byte>), WriteByte(byte), Read(System.Span<byte>), ReadByte(), Available(), Flush(), Connected()
           ChipSharp.Hardware.Dac: Output(int), Write(int, int), Volts(int, double), Stop(int)
