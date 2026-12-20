@@ -32,6 +32,27 @@
   or on an ESP32's input-only GPIO 34-39 is refused before the program runs; before, the part kept the pin in a field,
   out of the check's sight, and the C6's runtime took GPIO 12. The C6 SuperMini's file names its USB pins
   (`"pinUses"`), so the refusal says why. Every program is built as before, byte for byte.
+- A program that uses Wifi on the ESP32-S3 boards (`esp32s3-devkitc`, `esp32s3-n16r8`) is built as an ESP-IDF app
+  (wave 1 of Wi-Fi): `chipsharp build` sees the calls to `ChipSharp.Hardware.Wifi` and switches by itself; every other
+  program is the freestanding build, byte for byte as before. The build says which, with the CPU's clock
+  (`esp32s3-devkitc: an ESP-IDF 6.1.1 app, as the program uses wifi (the CPU at 160 MHz)`), and reports ESP-IDF's
+  sizes (the app against its partition, the code and constants in flash, the internal RAM). esp-clang compiles the
+  program as before; ChipSharp writes an ESP-IDF project around the objects (the runtime's glue, `sdkconfig.defaults`
+  with ESP-IDF's log at warnings, a failure that halts, no certificate bundle; a partition table with the app in the
+  rest of the flash) and runs CMake and Ninja itself. Each configuration's project is kept
+  (`%LOCALAPPDATA%\ChipSharp\idf`, about 120 MB): a first build takes a minute or so, a second program 3 s. The images
+  are `Name.bin` (the app, `0x10000`), `Name.bootloader.bin` (`0x0`), `Name.partitions.bin` (`0x8000`) and
+  `Name.merged.bin` (for QEMU and Wokwi); `chipsharp flash` writes the three in one esptool command. Measured: 770.3 KB
+  with the chip's radio, 320.0 KB with QEMU's Ethernet, which the tests boot in QEMU (`Wifi.Connect` gets 10.0.2.15 from
+  its DHCP). `chipsharp check` lets Wifi through on these boards once the runtime's and the Wi-Fi glue's pieces land
+  (docs/targets/esp-idf.md).
+- `chipsharp setup -t <board> --with-wifi` (new): what such a program builds with, about 0.8 GB, only when asked: ESP-IDF
+  v6.1.1 (its release zip), Espressif's GCC 15.2, CMake 4.0.3 and Ninja 1.12.1 (the downloads and SHA-256s ESP-IDF's
+  own tools list publishes), and a portable Python 3.12 (python-build-standalone's, by its published SHA-256) into which
+  pip installs the 12 wheels `setup/esp-idf-python.txt` pins, each by its SHA-256. ESP-IDF's `install.ps1` and
+  `export.ps1` are never run and no PATH changes. Without the flag, `--check` adds one line saying what it would add.
+  An ESP-IDF v6.1.1 already on the PC (`CHIPSHARP_ESP_IDF`, or `D:\Tools\esp-idf` with its tools beside it) is used
+  as it is (docs/tools/setup.md).
 
 **ChipSharp.Hardware**
 

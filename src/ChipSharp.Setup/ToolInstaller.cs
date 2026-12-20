@@ -59,6 +59,9 @@ public sealed class ToolInstaller
     /// <summary>Gets the bytes downloaded so far, and how many there are when known, as a download goes.</summary>
     public Action<long, long?>? Downloaded { get; init; }
 
+    /// <summary>Installs a Python's packages (a tool with <see cref="ToolEntry.Packages"/>): pip, by default.</summary>
+    public IPackageInstaller Packages { get; init; } = new PipPackages();
+
     /// <summary>The folder a tool's version goes in: &lt;root&gt;\&lt;id&gt;-&lt;version&gt;.</summary>
     public string FolderOf(ToolEntry entry)
     {
@@ -104,7 +107,9 @@ public sealed class ToolInstaller
             total += size;
         }
 
-        return entry.Download?.TotalSize is { } own ? total + own : null;
+        return entry.Download?.TotalSize is { } own && (entry.Packages is null || entry.PackagesSize is not null)
+            ? total + own + (entry.PackagesSize ?? 0)
+            : null;
     }
 
     /// <summary>
@@ -185,6 +190,22 @@ public sealed class ToolInstaller
             }
 
             Directory.Move(staged, folder);
+            if (entry.Packages is { } packages)
+            {
+                // a Python's packages, into it where it stays (pip writes its own paths into what it installs); the tool is
+                // installed (its InfoFile written) only once they are
+                Line?.Invoke($"{entry.Id} {entry.Version}: installing the packages {Path.GetFileName(packages)} pins, each by its SHA-256");
+                try
+                {
+                    await Packages.InstallAsync(Path.Combine(folder, entry.Exe), packages, cancellationToken).ConfigureAwait(false);
+                }
+                catch
+                {
+                    Delete(folder);
+                    throw;
+                }
+            }
+
             WriteInfo(entry, download, folder);
             var installed = InstalledTools.Read(folder)
                 ?? throw new ChipSharpException($"{entry.Name} ({entry.Id}): {folder} was installed but cannot be read back.");

@@ -2,6 +2,7 @@ using System.Globalization;
 using ChipSharp.Abstractions;
 using ChipSharp.Image.Uf2;
 using ChipSharp.Targets;
+using ChipSharp.Toolchain.EspIdf;
 using ChipSharp.Toolchain.Sdcc;
 
 namespace ChipSharp.Build;
@@ -67,6 +68,12 @@ public sealed record MemoryReport(string FileName, ulong FileSize, RegionUse? Co
     public InterpreterSizes? Interpreter { get; init; }
 
     /// <summary>
+    /// For a program built as an ESP-IDF app (src/ChipSharp.Abstractions/EspIdfBuild.cs): the app against its partition, the
+    /// flash and the internal RAM it takes, from ESP-IDF's size tool; else null.
+    /// </summary>
+    public EspIdfSizes? EspIdf { get; init; }
+
+    /// <summary>
     /// "flash 6.2 KB of 2048 KB (0.3%), RAM 1.1 KB + heap 224 KB of 264 KB (stack 8 KB reserved)" for a chip (without
     /// "+ heap" when it has none); with the heap in a RAM of its own, "flash 6.2 KB of 2048 KB (0.3%), dtcm 1.1 KB of 128 KB
     /// (stack 16 KB reserved), heap 512 KB in axisram (512 KB)"; with the heap in several regions, the first as above,
@@ -74,7 +81,10 @@ public sealed record MemoryReport(string FileName, ulong FileSize, RegionUse? Co
     /// 864 KB in all"; "program 89 words of 2048 words (4.3%), RAM 14 bytes of 128 bytes (stack 16 bytes reserved)" for a
     /// Padauk chip; "Square.exe: 5.5 KB" for a PC.
     /// </summary>
-    public string Text => Sizes + MoreHeapText + FlashText + (Interpreter is null ? "" : $"; {Interpreter.Text}");
+    public string Text => EspIdf is { } espIdf
+        ? espIdf.Text + (Heap > 0 ? $" (the managed heap's {MemorySize.Text(Heap)} and" : " (") +
+            $" the program's stack of {MemorySize.Text(Stack)} in it)"
+        : Sizes + MoreHeapText + FlashText + (Interpreter is null ? "" : $"; {Interpreter.Text}");
 
     /// <summary>"; code in flash 1.2 MB of 3264 KB, constants in flash 300 KB of 4096 KB" for a program that runs its code from the flash; "" otherwise.</summary>
     private string FlashText => Flash.Count == 0
@@ -149,6 +159,16 @@ public sealed record MemoryReport(string FileName, ulong FileSize, RegionUse? Co
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             throw new ChipSharpException($"Cannot read the program '{binary.Path}': {e.Message}", e);
+        }
+
+        if (EspIdfBuild.IsOn(target))
+        {
+            // an ESP-IDF app: ESP-IDF's layout, read by its size tool (the glue's heap and stack are static blocks)
+            return new MemoryReport(fileName, fileSize, null, null, Size(target, "espIdf.stack"))
+            {
+                Heap = target.HeapSize ?? 0,
+                EspIdf = EspIdfSizes.Read(binary.Path, target),
+            };
         }
 
         if (SdccMemoryUse.MapOf(binary) is not null)
