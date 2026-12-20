@@ -108,6 +108,14 @@ public static class ChipSharpBuilder
             parts = Parts.Find(registry, linked, engine);
         }
 
+        // a program that calls Ble on a board that keeps the SoftDevice ChipSharp's port needs below the program (the nRF52840
+        // SuperMini's S140 6.1.1) is linked for it (src/ChipSharp.Abstractions/SoftDeviceBuild.cs): the same parts, the
+        // target's copy with Bluetooth LE and the RAM above the SoftDevice's; every other program goes on exactly as before
+        if (loader is null && SoftDeviceBuild.UsedBy(module) && SoftDeviceBuild.Available(linked))
+        {
+            linked = SoftDeviceBuild.On(linked);
+        }
+
         if (parts is null)
         {
             throw new InvalidOperationException("A native build has no parts.");
@@ -179,9 +187,19 @@ public static class ChipSharpBuilder
             Notes = analysis.Notes, NoteGroups = analysis.NoteGroups, Variants = variants,
             Warnings = analysis.Warnings, WarningGroups = analysis.WarningGroups,
             MainMeaning = parts.Image?.MainMeaningFor(EspIdfBuild.IsOn(linked) ? linked : target) ?? "",
-            BuildLine = EspIdfBuild.Available(target) ? BuildLine(target, linked) : null,
+            BuildLine = EspIdfBuild.Available(target) ? BuildLine(target, linked)
+                : SoftDeviceBuild.IsOn(linked) ? SoftDeviceLine(target, linked) : null,
         };
     }
+
+    /// <summary>
+    /// "nrf52840-supermini: linked for Nordic's SoftDevice S140 6.1.1, as the program uses Bluetooth LE (its RAM from
+    /// 0x20003000, below it the SoftDevice's)" (<see cref="BuildResult.BuildLine"/>), for a build <see cref="SoftDeviceBuild.On"/>
+    /// made; a program without Ble has no such line.
+    /// </summary>
+    private static string SoftDeviceLine(TargetDescription target, TargetDescription linked) =>
+        $"{target.Name}: linked for Nordic's SoftDevice {SoftDeviceBuild.Needed(linked)}, as the program uses Bluetooth LE " +
+        $"(its RAM from 0x{SoftDeviceBuild.RamStart(target):X8}, below it the SoftDevice's)";
 
     /// <summary>
     /// "esp32s3-devkitc: an ESP-IDF 6.1.1 app, as the program uses wifi (the CPU at 160 MHz)", or "esp32s3-devkitc: the

@@ -31,6 +31,12 @@ namespace ChipSharp.Runtime.Nrf52840;
 /// the chip's part), <see cref="UsbConsoleHeaderFileName"/>, the descriptors and the CDC function the RP2040 and the
 /// RP2350 share (<see cref="UsbCdcConsole"/>); UARTE0 is then the program's serial port 0 alone. Not yet tried on a real
 /// board.</item>
+/// <item>For a program that uses ChipSharp.Hardware.Ble, linked for Nordic's SoftDevice S140 6.1.1 that the board keeps
+/// below it (<see cref="SoftDeviceBuild.IsOn"/>: the build's copy of the target has the capability "ble"), and only then:
+/// Bluetooth LE's core shared with the other radios (<see cref="BleFileName"/>), its SoftDevice port and the start-up's
+/// check of the SoftDevice (<see cref="BleSourceFileName"/>, <see cref="BleHeaderFileName"/>), and the ARMv7-M base's
+/// configuration under the SoftDevice (VTOR left at the MBR's table, SVCall at its level 4: <see cref="SoftDevice"/>).
+/// Bluetooth LE step 3, the beacon; not yet tried on a real board.</item>
 /// </list>
 /// targets/chip/nrf52840.json says what the chip is and why the start-up is as it is; docs/targets/nrf52840.md has the
 /// board, its bootloader and its memory.
@@ -88,6 +94,26 @@ public sealed class Nrf52840Runtime : IArchRuntime, IStorageRuntime
     /// <summary>The C file that writes floats and doubles as .NET does, shared with the other runtimes.</summary>
     public const string FloatTextFileName = "chipsharp_float_text.c";
 
+    /// <summary>Bluetooth LE's core, shared with the other runtimes that have a radio (src/ChipSharp.Runtime.Shared).</summary>
+    public const string BleFileName = "chipsharp_ble.c";
+
+    /// <summary>
+    /// The C file with the core's radio layer on Nordic's SoftDevice S140 6.1.1 (its SVC calls) and the start-up's check of
+    /// the SoftDevice, for a program that uses Ble.
+    /// </summary>
+    public const string BleSourceFileName = "nrf52840_ble.c";
+
+    /// <summary>The header that tells the runtime's other files the program is linked for the SoftDevice (only in such a build).</summary>
+    public const string BleHeaderFileName = "nrf52840_ble.h";
+
+    /// <summary>
+    /// Nordic's SoftDevice S140 6.1.1 under a program that uses Ble: SVCall at its priority level 4 (S140 SoftDevice
+    /// Specification, "Interrupt priority levels": "Level 4 is used by higher-level deferrable tasks and the API functions
+    /// executed as SVC interrupts", and "The priorities of the interrupts reserved by the SoftDevice cannot be changed. This
+    /// includes the SVC interrupt.").
+    /// </summary>
+    public static ResidentSupervisor SoftDevice { get; } = new("Nordic's SoftDevice S140 6.1.1", 4);
+
     /// <summary>The CPU's clock: always 64 MHz on the nRF52840.</summary>
     public const long ClockHertz = 64_000_000;
 
@@ -123,8 +149,13 @@ public sealed class Nrf52840Runtime : IArchRuntime, IStorageRuntime
         }
 
         // the base's files but its SysTick time (this runtime's TIMER1 counts the microseconds); with a heap, the base
-        // has the text of floats already (strings need it)
-        var armv7m = _armv7m.Startup(target).Files.Where(file => file.FileName != ArmV7MRuntime.SysTickFileName).ToList();
+        // has the text of floats already (strings need it). A program linked for the SoftDevice has the base's
+        // configuration under it
+        var ble = SoftDeviceBuild.IsOn(target);
+        var armv7m = _armv7m.Startup(target).Files.Where(file => file.FileName != ArmV7MRuntime.SysTickFileName)
+            .Select(file => ble && file.FileName == ArmV7MRuntime.ConfigFileName
+                ? new GeneratedFile(file.FileName, ArmV7MRuntime.ConfigHeader(target, SoftDevice))
+                : file).ToList();
         return new RuntimeSources(
         [
             .. armv7m,
@@ -133,6 +164,7 @@ public sealed class Nrf52840Runtime : IArchRuntime, IStorageRuntime
             Source(SpimFileName), Source(SaadcFileName), Source(PwmFileName), Source(ConsoleFileName),
             .. armv7m.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
             .. ConsoleOnUsb(target) ? UsbSources(target) : [],
+            .. ble ? [Source(BleHeaderFileName), Source(BleFileName), Source(BleSourceFileName)] : Array.Empty<GeneratedFile>(),
         ]);
     }
 

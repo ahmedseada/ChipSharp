@@ -11,7 +11,7 @@ namespace ChipSharp.Tests.Analysis;
 /// <summary>
 /// <c>chipsharp check</c> for Bluetooth LE on the nRF52840 (step 3 of the Bluetooth LE study of 2026-12-20: the beacon on
 /// Nordic's SoftDevice S140 6.1.1, which the SuperMini's bootloader keeps at 0x1000-0x26000), and the target settings it
-/// reads. Written before step 3 exists, every test skipped (<see cref="NotYet"/>).
+/// reads. Written before step 3 existed (its test shells), and un-skipped with it.
 /// <para>
 /// THE TARGET SETTINGS (pinned here; every setting of the BLE build is in the "ble" entries, so that a program without Ble
 /// builds from exactly the settings it had before):
@@ -44,20 +44,17 @@ namespace ChipSharp.Tests.Analysis;
 /// checks (names, UUIDs, maxLength) hold there as everywhere.
 /// </para>
 /// <para>
-/// Un-skipping: <c>[Fact(Skip = NotYet)]</c> becomes <c>[Fact]</c>, <c>[Theory(Skip = NotYet)]</c> <c>[Theory]</c>
-/// (none needs LLVM or Renode). Existing assertions that change with step 3: BleCheckTests'
-/// A_target_with_a_radio_refuses_them_saying_ChipSharp_does_not_drive_it_yet loses its nrf52840-supermini and
-/// nrf52840-supermini-usb rows (tested here); BleCheckTests' Every_chip_says_it_has_no_Ble... only if the chip's
-/// capability changes; BleInterfaceTests' On_a_target_code_over_them_is_refused_as_Ble_and_BleSerial_are loses its
-/// nrf52840-supermini row (the code over the interfaces gets the beacon line instead); BleRules.Radio accepts a "ble"
-/// object of more than one key.
+/// None needs LLVM or Renode. The assertions that changed with step 3: BleCheckTests'
+/// A_target_with_a_radio_refuses_them_saying_ChipSharp_does_not_drive_it_yet lost its nrf52840-supermini and
+/// nrf52840-supermini-usb rows (tested here); BleCheckTests' Every_chip_says_it_has_no_Ble... stays, as the chip's
+/// capability stays false (the BLE build's copy of the target has it: src/ChipSharp.Abstractions/SoftDeviceBuild.cs);
+/// BleInterfaceTests' On_a_target_code_over_them_is_refused_as_Ble_and_BleSerial_are lost its nrf52840-supermini row
+/// (the code over the interfaces gets the beacon line instead); BleRules.Radio accepts a "ble" object of more than one
+/// key.
 /// </para>
 /// </summary>
 public sealed class BleNrf52840CheckTests : IDisposable
 {
-    /// <summary>Why every test of step 3 is skipped (here, in Nrf52840BleBuildTests and in Nrf52840BleRenodeTests).</summary>
-    internal const string NotYet = "Bluetooth LE step 3: not implemented yet";
-
     private static readonly TargetLoader Targets = new(Path.Combine(AppContext.BaseDirectory, "targets"));
 
     private readonly string _scratch = Path.Combine(Path.GetTempPath(), "chipsharp-tests", Guid.NewGuid().ToString("N"));

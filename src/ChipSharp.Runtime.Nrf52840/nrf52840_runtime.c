@@ -12,7 +12,9 @@
 //                           pins UICR leaves the program; every interrupt off and none pending (a bootloader that
 //                           started the program may have left one); the 32 MHz crystal started (HFXO: TASKS_HFCLKSTART,
 //                           then EVENTS_HFCLKSTARTED), so that HFCLK, the peripherals' 16 MHz, is the crystal's; TIMER1
-//                           counting microseconds; on a board whose console is the USB port, USB started last
+//                           counting microseconds; in a program linked for the SoftDevice (a program that uses Ble:
+//                           nrf52840_ble.c, only in such a build), the SoftDevice below the program checked before any
+//                           interrupt is on; on a board whose console is the USB port, USB started last
 //                           (nrf52840_usb_start)
 //   armv7m_microseconds     the microseconds since start-up, 64 bits: TIMER1's count (its CAPTURE[0] task copies it
 //                           into CC[0]) and its rounds; it replaces the base's armv7m_systick.c, which this runtime
@@ -43,6 +45,12 @@
 #define NRF52840_USB_CONSOLE 1 // the build's marker of the USB console (Nrf52840Runtime adds it for such a board alone)
 void nrf52840_usb_start(void);
 void nrf52840_usb_before_halt(void);
+#endif
+
+#if __has_include("nrf52840_ble.h")
+// a program that uses Ble, linked for the SoftDevice S140 6.1.1 below it (nrf52840_ble.c): the start-up checks that the
+// board has it, before it turns any interrupt on (with no SoftDevice, the MBR forwards them into erased flash)
+#include "nrf52840_ble.h"
 #endif
 
 // The furthest ahead the alarm is armed, in microseconds: well within the 32-bit count's round, so that a compare is
@@ -191,6 +199,11 @@ void chipsharp_chip_init(void)
     NRF_CLEAR(TIMER1_EVENTS_COMPARE2);
     TIMER1_INTENSET = ROUND;
     NRF_TRIGGER(TIMER1_TASKS_START);
+#if defined(NRF52840_BLE)
+    // the SoftDevice's information structure, or the console's one line and the failure stop (which needs TIMER1's
+    // count, for the last byte's time, and no interrupt)
+    nrf52840_ble_check_softdevice();
+#endif
     armv7m_enable_irq(NRF52840_IRQ_TIMER1);
 #if defined(NRF52840_USB_CONSOLE)
     nrf52840_usb_start(); // the console on the USB port: the PC sees the device once VBUS is there

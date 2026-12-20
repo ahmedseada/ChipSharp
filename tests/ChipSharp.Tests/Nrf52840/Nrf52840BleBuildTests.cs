@@ -20,9 +20,8 @@ namespace ChipSharp.Tests.Nrf52840;
 /// step): the same board name, and a program that calls Ble is linked for the SoftDevice S140 6.1.1 that the board's
 /// bootloader keeps at 0x1000-0x26000, as a program that calls Wifi on the ESP32-S3 is built with ESP-IDF; every other
 /// program is built exactly as before. Built the way chipsharp build builds (ChipSharpBuilder, its --keep for the .elf),
-/// since the switch is the build's, after the program is translated. Written before step 3 exists, every test skipped
-/// (<see cref="BleNrf52840CheckTests.NotYet"/>); un-skipping, each <c>[Fact(Skip = ...)]</c> becomes <c>[PicoFact]</c>
-/// (they need LLVM), and keeps its <c>[RunsLong]</c>.
+/// since the switch is the build's, after the program is translated. Written before step 3 existed, and un-skipped with
+/// it: <c>[PicoFact]</c>, as they need LLVM.
 /// <para>
 /// What the BLE build is (the study's 2.2 table): the program still at 0x26000 with its vector table there, nothing
 /// loaded below it; the start-up leaves VTOR as reset leaves it, 0, the MBR's table, which forwards each interrupt to the
@@ -35,8 +34,6 @@ namespace ChipSharp.Tests.Nrf52840;
 /// </summary>
 public sealed partial class Nrf52840BleBuildTests(ITestOutputHelper output) : IDisposable
 {
-    private const string NotYet = BleNrf52840CheckTests.NotYet;
-
     private readonly string _scratch = Path.Combine(Path.GetTempPath(), "chipsharp-tests", Guid.NewGuid().ToString("N"));
 
     public void Dispose() => Scratch.Delete(_scratch);
@@ -152,7 +149,7 @@ public sealed partial class Nrf52840BleBuildTests(ITestOutputHelper output) : ID
     /// does not write VTOR (it stays at the MBR's table); the RAM from the chip's "ble.ramStart" on, the stack at the end;
     /// the calls a beacon makes, as SVC instructions of S140 6.1.1's numbers.
     /// </summary>
-    [Fact(Skip = NotYet)]
+    [PicoFact]
     [RunsLong]
     public void A_program_that_uses_Ble_is_linked_for_the_SoftDevice()
     {
@@ -188,7 +185,7 @@ public sealed partial class Nrf52840BleBuildTests(ITestOutputHelper output) : ID
     }
 
     /// <summary>The heap of a beacon with objects: in the RAM the SoftDevice leaves, below the stack.</summary>
-    [Fact(Skip = NotYet)]
+    [PicoFact]
     [RunsLong]
     public void A_beacon_with_objects_has_its_heap_above_the_SoftDevices_RAM()
     {
