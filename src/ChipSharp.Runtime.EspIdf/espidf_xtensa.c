@@ -1153,10 +1153,3 @@ __attribute__((noinline, noreturn)) void chipsharp_halt_failure(void)
     {
     }
 }
-
-// Version 0 of the Wi-Fi glue (espidf_wifi.c, the prototype's) calls this to print the heap's numbers; the program's
-// console has the program's text only, so it says nothing (the Wi-Fi piece's glue no longer calls it)
-void chipsharp_idf_report(const char *when)
-{
-    (void)when;
-}
