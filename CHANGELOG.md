@@ -139,6 +139,8 @@
   members as an interface, with `WifiRadio`, the chip's own radio, and `EspAtCore<TPort>`, the ESP-AT modem on any
   serial port: code over a `TWifi : struct, IWifi` runs over either, with no heap and no boxing
   (docs/hardware/wifi.md, docs/components/radio-parts.md).
+- New example `esp32s3-wifi`, the first Wi-Fi example (an ESP-IDF app, run in QEMU): the S3 joins a network and
+  prints the address, how long `Connect` took and the status every 10 s; its README is the first real join's checklist.
 
 - `Ble` and `BleSerial` run on the PC (`-t host`, `host-c`; host.json says `"ble": true`), step 2 of Bluetooth LE: a
   stand-in, the PC having no radio, with a phone that a script plays (`CHIPSHARP_BLE_SCRIPT`: `connect`, `disconnect`,
