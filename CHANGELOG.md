@@ -123,6 +123,28 @@
   CH32V003), and `Hm10` on the simulated Pico against a CC41-A's scheduled replies on UART1; not yet tried on a real
   module. Every program that does not use them is built as before, byte for byte.
   `chipsharp setup` needs nothing new (docs/components/bluetooth-modules.md).
+- `Ds1302` (new): the DS1302 real-time clock of the starter kits on three plain pins (the module's CLK, DAT, RST), its
+  3-wire bus made bit by bit at the 2.0 V times of Maxim's datasheet (REV 120208), so they hold at 3.3 V and 5 V and on
+  every chip from 8 to 240 MHz. `Open`, then `Read`, `Write` and `Running` as `Ds1307` has them, so a program changes
+  clocks by its `Open` line; also `Run` (the clock-halt bit), `WriteProtected` and `Protect` (each write clears the
+  bit for itself and sets it back), `ReadRam` and `WriteRam` (31 bytes, in a burst from byte 0) and `TrickleCharge`.
+  The date and time go in one burst each way. The charger stays off unless asked (`Open` turns off one left on): the
+  modules hold a CR2032. Checked on the PC against a model of the chip that takes each bit on the datasheet's edges and
+  holds every time of its table; not yet tried on a real board (docs/components/ds1302.md).
+- `SevenSegmentDigits` (new): 2 to 8 seven-segment digits that share their segment pins, one select pin each (the
+  4-digit displays with 12 pins), lit one at a time by `Refresh()`, which the program calls every 1 to 3 ms: the timer
+  event is the program's own, and a struct shared with a handler is refused by `chipsharp check` (a display can still
+  be refreshed from the program's timer handler; the page shows how). `Number`, `Time`, `Text` (the letters of the
+  SevSeg library's table, points), `Digit`, `Write`, `Point`, `Blank`; common cathode or anode, transistors on the
+  digits, or two 74HC595s (three pins). `SevenSegment` is as it was. Checked on the PC with fake pins, and the scan
+  seen on the simulated Uno's pins; not yet tried on a real board (docs/components/seven-segment.md).
+- `LedMatrix` (new): a bare 8x8 LED matrix with 16 pins, the 1088AS (rows are cathodes) or the 1088BS (rows are
+  anodes, `commonAnode: true`), scanned row by row on 16 pins or through two 74HC595s, drawn as `Max7219` draws (`Row`,
+  `Show`, `Char`, `Clear`) and a pixel at a time (`Pixel`). Checked on the PC with fake pins; not yet tried on a real
+  board (docs/components/displays.md).
+- `IPins` and `BoardPins` (new): the pins as a part's logic reaches them, so the drivers above run over fake pins in the
+  PC tests. Every program that uses none of the new parts is built as before, byte for byte (the SevenSegment,
+  traffic-light and clock examples, and a program of `Max7219`, `Tm1637`, `Hc595`, `Ds1307` and `Ds3231`, compared).
 - New example `esp32c6-rgb-led`: the ESP32-C6 SuperMini's own WS2812 RGB LED (GPIO 8) cycles six colours through
   `Ws2812Pin` on the RMT; with two numbers changed, a 16-LED ring on GPIO 2 shows them turning. The ESP boards' files
   name their LEDs with sources (the S3-DevKitC-1's GPIO 38 on v1.1 and 48 on v1.0 from Espressif's user guide, the
