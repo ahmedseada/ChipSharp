@@ -295,6 +295,33 @@ UTF-8), and a beacon's manufacturer data follows as type 0xFF, the company's ide
 `chipsharp setup` needs nothing new for the PC: the stand-in is part of the PC's runtime, built by the LLVM that
 `chipsharp setup -t host` already installs.
 
+## Step 3: the nRF52840 beacon and its SoftDevice stand-in (planned)
+
+Written before the code; the tests hold it to this (`tests/ChipSharp.Tests/Analysis/BleNrf52840CheckTests.cs`,
+`Nrf52840/Nrf52840BleBuildTests.cs`, and `Renode/Nrf52840BleRenodeTests.cs`, whose first comment has the stand-in's
+whole log format).
+
+- **The target files.** The chip's `"ble"` gains `"roles": ["beacon"]` (what ChipSharp drives so far; "peripheral" and
+  "serial" come in steps 4 and 6), `"softDeviceNeeded": "S140 6.1.1"` and `"ramStart"`, where a program that uses `Ble`
+  has its RAM (below it is the SoftDevice's). The SuperMini's file says what its bootloader keeps,
+  `"ble": { "softDevice": "S140 6.1.1" }`, as its `INFO_UF2.TXT` says `SoftDevice: S140 6.1.1`.
+- **Check.** On `nrf52840-supermini`, `Ble.Advertise` and `Ble.Stop` pass; the rest of `Ble`, and `BleSerial`, get one
+  line ("ChipSharp runs Bluetooth LE beacons on the target 'nrf52840-supermini' so far ..."). A target whose file has no
+  SoftDevice, or another one, refuses them, naming S140 6.1.1. `nrf52840-supermini-usb` refuses them until its USB
+  console runs beside the SoftDevice, pointing at `nrf52840-supermini`. Beside `Ble`, `Storage.Write`, `Storage.Erase`
+  and `Adc.Temperature` are refused (the SoftDevice keeps the NVMC and TEMP; through its own calls later).
+- **The BLE build**, switched by the program's use of `Ble`, as Wi-Fi switches to ESP-IDF: VTOR left at the MBR's table,
+  the RAM from `"ramStart"`, the 32.768 kHz crystal as the low-frequency clock. A program without `Ble` is built byte
+  for byte as before.
+- **The start-up checks the SoftDevice** at 0x3000 (its information structure: magic 0x51B1E5DB, id 140, version
+  6001001, end 0x26000) and, when it is not S140 6.1.1, says so in one line and stops before any SoftDevice call:
+  "Bluetooth LE needs Nordic's SoftDevice S140 6.1.1 in the flash at 0x1000-0x26000, and this board has none there. ...".
+  When `sd_ble_enable` wants more RAM, the console says the address it wants and which setting to change.
+- **In Renode**, ChipSharp's own stand-in (no Nordic binary) sits below the program: an MBR that forwards the interrupts
+  to the program's table, the information structure the test chooses, and an SVC handler that answers a beacon's calls
+  as S140 6.1.1's headers say and writes one line for each into the run's events, e.g.
+  `sd_ble_gap_adv_set_configure handle new non-connectable every 100 ms data 02 01 06 0A 09 43 68 69 70 53 68 61 72 70 at 0x20003124 -> NRF_SUCCESS, handle 0`.
+
 ## Inside: one core, small radio layers
 
 For contributors. `src/ChipSharp.Runtime.Shared/chipsharp_ble.c` is the core every target with a radio will run: the
