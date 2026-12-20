@@ -33,6 +33,11 @@ Checked on 2026-12-06.
 | `node` (optional) | Node.js 24.23.0 | The repository's simulators (`tools/*-sim`) | [node-v24.23.0-win-x64.zip](https://nodejs.org/dist/v24.23.0/node-v24.23.0-win-x64.zip) | [SHASUMS256.txt](https://nodejs.org/dist/v24.23.0/SHASUMS256.txt) | published | MIT |
 | `esp-qemu` (optional) | Espressif's QEMU esp-develop-9.2.2-20261109, xtensa and riscv32 | The tests that run in QEMU | [qemu-xtensa-softmmu-...-x86_64-w64-mingw32.tar.xz](https://github.com/espressif/qemu/releases/download/esp-develop-9.2.2-20261109/qemu-xtensa-softmmu-esp_develop_9.2.2_20261109-x86_64-w64-mingw32.tar.xz) and [qemu-riscv32-softmmu-...-x86_64-w64-mingw32.tar.xz](https://github.com/espressif/qemu/releases/download/esp-develop-9.2.2-20261109/qemu-riscv32-softmmu-esp_develop_9.2.2_20261109-x86_64-w64-mingw32.tar.xz), into one folder | [the release's checksum file](https://github.com/espressif/qemu/releases/download/esp-develop-9.2.2-20261109/qemu-esp_develop_9.2.2_20261109-checksum.sha256) (the same as the API's digests) | published | GPL-2.0-only |
 | `renode` (optional) | Renode 1.17.1, portable | The tests that run the ARMv7-M boards | [renode-1.17.1.windows-portable.zip](https://github.com/renode/renode/releases/download/v1.17.1/renode-1.17.1.windows-portable.zip) | [release API](https://api.github.com/repos/renode/renode/releases/tags/v1.17.1), the asset's digest | published | MIT |
+| `esp-idf` | ESP-IDF v6.1.1, with its submodules | The build of a program that uses Wifi (`--with-wifi`) | [esp-idf-v6.1.1.zip](https://github.com/espressif/esp-idf/releases/download/v6.1.1/esp-idf-v6.1.1.zip) (328 MB) | [release API](https://api.github.com/repos/espressif/esp-idf/releases/tags/v6.1.1), the asset's digest | published | Apache-2.0 (its components their own) |
+| `xtensa-esp-elf` | Espressif's GCC esp-15.2.0_20251204 | ESP-IDF's compiler and linker for the ESP32 and the ESP32-S3 (`--with-wifi`) | [xtensa-esp-elf-15.2.0_20251204-x86_64-w64-mingw32.zip](https://github.com/espressif/crosstool-NG/releases/download/esp-15.2.0_20251204/xtensa-esp-elf-15.2.0_20251204-x86_64-w64-mingw32.zip) (408 MB) | ESP-IDF v6.1.1's `tools/tools.json`: `xtensa-esp-elf`, `esp-15.2.0_20251204`, `win64`, `"sha256"` | published | GPL-3.0-or-later WITH GCC-exception-3.1 |
+| `cmake` | CMake 4.0.3 | ESP-IDF's build system (`--with-wifi`) | [cmake-4.0.3-windows-x86_64.zip](https://github.com/Kitware/CMake/releases/download/v4.0.3/cmake-4.0.3-windows-x86_64.zip) | ESP-IDF v6.1.1's `tools/tools.json`: `cmake`, `4.0.3`, `win64` | published | BSD-3-Clause |
+| `ninja` | Ninja 1.12.1 | Runs ESP-IDF's build steps (`--with-wifi`) | [ninja-win.zip](https://github.com/ninja-build/ninja/releases/download/v1.12.1/ninja-win.zip) | ESP-IDF v6.1.1's `tools/tools.json`: `ninja`, `1.12.1`, `win64` | published | Apache-2.0 |
+| `esp-idf-python` | CPython 3.12.16 (python-build-standalone 20261215, `install_only_stripped`), then the 12 wheels of `setup/esp-idf-python.txt` | The Python ESP-IDF's build runs (`--with-wifi`) | [cpython-3.12.16+20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz](https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.12.16%2B20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz) | [SHA256SUMS](https://github.com/astral-sh/python-build-standalone/releases/download/20261215/SHA256SUMS) (the same as the API's digest); each wheel's SHA-256 from PyPI's JSON (`pypi.org/pypi/<name>/<version>/json`, `"digests"`) | published | PSF-2.0 (the builds MPL-2.0; the packages their own) |
 
 **Versions.** Each is the one this repository is developed with (in `D:\Tools`, or named by the target pages), except
 Node.js: 24.23.0, the newest of the same LTS line (Krypton) as the 24.11.0 used here, which the simulators take
@@ -83,6 +88,7 @@ WCH-LinkE, libusb-win32 for the Digispark's bootloader) are not files setup can 
 | `windows-x64` | The download for that host: the fields below |
 | `exe` | A file, relative to the tool's folder, that proves it is installed |
 | `env`, `envPoints` | The override variable ChipSharp already reads for it, if any, and what it names relative to the tool's folder (a folder or the program) |
+| `packages`, `packagesSize` | For a Python only: a list beside `tools.json` whose packages pip installs into it once it is unpacked, each line `name==version --hash=sha256:...` (`pip install --require-hashes --no-deps --only-binary=:all:`), and what they download in bytes; the tool counts as installed only once they are in. `esp-idf-python`'s list is `setup/esp-idf-python.txt` |
 
 | Download field | What it is |
 |---|---|
@@ -123,3 +129,15 @@ What reads each kind: `zip` and `tar.gz` .NET itself; `7z`, and the xz of `tar.x
    "What you need", the finders' messages where they name one (Zig 0.17, SDCC 4.6, esp-clang's 22.1.4).
 6. **A tool with a new archive layout** (a new top folder, `exe` moved, a second archive): check that the finder in
    `src/` still finds it in the folder setup unpacks it to.
+7. **The ESP-IDF tools** (`esp-idf`, `xtensa-esp-elf`, `cmake`, `ninja`) move together: a new ESP-IDF's release zip
+   and its own `tools/tools.json`, whose `"recommended"` versions' `win64` downloads, sizes and SHA-256s the other three
+   take; then the chip files' `"espIdf.version"` and `"espIdf.idf.folder"`, and a build and boot in QEMU
+   (`tests/ChipSharp.Tests/EspIdf`). `EspIdfSetupTests` checks the three against that file where
+   ESP-IDF is on the PC.
+8. **`esp-idf-python`'s packages**: the versions ESP-IDF's installer puts in its Python (its
+   `tools/requirements/requirements.core.txt` with `espidf.constraints.v<x.y>.txt`), each wheel's SHA-256 from
+   `https://pypi.org/pypi/<name>/<version>/json` (`"urls"`, the `py3-none-any` or `cp312-cp312-win_amd64` wheel's
+   `"digests"`), into `setup/esp-idf-python.txt`, and their bytes into `"packagesSize"`. Then build the Wi-Fi prototype's
+   program with a Python that has those packages alone (a missing one is a `ModuleNotFoundError` in ESP-IDF's build
+   log), and give `esp-idf-python` a new `version` (`3.12.16-1` to `-2`): setup installs a tool again only when its
+   version changes.
