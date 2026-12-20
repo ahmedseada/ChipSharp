@@ -224,7 +224,7 @@ internal sealed record RenodeMachine(
     /// replaces the platform's init (which would fetch an SVD file over the network to name what it does not model) with
     /// its tags alone: FICR reads 0, so the start-up applies none of Nordic's workarounds, which are for a real chip's
     /// revision; UICR's PSELRESET reads 0, so P0.18 is a GPIO there. The program's .elf is linked at 0x26000, where its vector table is: no MBR, SoftDevice or bootloader
-    /// runs before it. The platform has no NVMC: the overlay puts a small Python model at 0x4001E000 for the storage area
+    /// runs before it (a program that uses Ble runs on <see cref="WithSoftDeviceStandIn"/>, ChipSharp's stand-in for them). The platform has no NVMC: the overlay puts a small Python model at 0x4001E000 for the storage area
     /// (READY always 1, ERASEPAGE with CONFIG's EEN erasing a 4 KB page of the flash to 0xFF; a word written goes straight
     /// into the flash's memory).
     /// </summary>
@@ -462,6 +462,28 @@ internal sealed record RenodeMachine(
     /// </summary>
     public static RenodeMachine H743Usb { get; } = H743.WithUsbConsole("weact-h743-usb", "usb2");
 
+    /// <summary>
+    /// What the board keeps below the program, when a run has it (<see cref="WithSoftDeviceStandIn"/>): ChipSharp's stand-in
+    /// for the SuperMini's MBR and SoftDevice; null for none, the program alone from its own table.
+    /// </summary>
+    public SoftDeviceStandIn? SoftDevice { get; init; }
+
+    /// <summary>
+    /// The nRF52840 SuperMini with what its bootloader keeps below the program (Bluetooth LE step 3; the specification is
+    /// the first comment of Nrf52840BleRenodeTests.cs): ChipSharp's own stand-in for Nordic's MBR at 0x0, whose table the
+    /// core starts with (the machine's VTOR is 0, as on the board) and which forwards each exception to the program's table
+    /// at 0x26000 (or into the erased flash at 0x1000, with no SoftDevice), and answers the SoftDevice's calls as S140
+    /// 6.1.1's headers say, writing a line for each into the run's events (<see cref="SoftDeviceStandIn"/>);
+    /// <paramref name="info"/> at 0x3000, the SoftDevice's information structure (null: none, the flash erased);
+    /// <paramref name="ramBase"/> the least APP_RAM_BASE its sd_ble_enable accepts. A run loads it before the program.
+    /// </summary>
+    public RenodeMachine WithSoftDeviceStandIn(byte[]? info, uint ramBase) => this with
+    {
+        Overlay = Overlay + "\n\n" + SoftDeviceStandIn.Overlay,
+        VectorTable = 0,
+        SoftDevice = new SoftDeviceStandIn(info, ramBase),
+    };
+
     /// <summary>The boards with a Renode machine.</summary>
     public static IReadOnlyList<RenodeMachine> All { get; } = [BluePill, BlackPill, Nrf52840SuperMini, H743];
 
@@ -507,6 +529,11 @@ internal sealed record RenodeMachine(
             text.Append(RenodeScript.DacWatch);
             text.Append(CultureInfo.InvariantCulture,
                 $"chipsharp_dac = ChipSharpDac(0x{dac.Address:x}, {dac.Pins[0]}, {dac.Pins[1]}, {dac.ReferenceVolts})\n");
+        }
+
+        if (SoftDevice is { } softDevice)
+        {
+            text.Append(softDevice.Script());
         }
 
         return text.ToString();

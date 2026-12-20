@@ -96,6 +96,13 @@ internal sealed partial record XtensaExamples(string Prefix, string Target, stri
 
         Assert.True(exitCode == 0, error);
         var lines = printed.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+        // a board that can also build an ESP-IDF app (an "espIdf" block, since Wi-Fi wave 1) says which build it made, after
+        // the images' paths: the freestanding one here
+        var which = lines.Where(line => line.StartsWith($"{Target}: the freestanding build", StringComparison.Ordinal)).ToArray();
+        Assert.True(which.Length <= 1, string.Join(Environment.NewLine, which));
+        Assert.All(which, line => Assert.Contains("(the CPU at 40 MHz)", line));
+        lines = [.. lines.Except(which)];
+
         Assert.Equal(4, lines.Length);
         var name = Path.GetFileNameWithoutExtension(project);
         Assert.Equal(name + ".bin", Path.GetFileName(lines[0]));

@@ -13,8 +13,9 @@ namespace ChipSharp.Tests.EspIdf;
 /// with ESP-IDF (Wi-Fi wave 1's piece C: the handoff of 2026-12-20, 2.1 and 4 C; the owner's decision of 2026-11-29): the
 /// check sees the board as loaded, before the build's switch, and a board whose chip file has an <c>"espIdf"</c> block
 /// (every S3 board) lets the program call Wifi. In such a program it refuses, once per kind, what the ESP-IDF build has
-/// no runtime for yet (the block's <c>"capabilities"</c> turn them off: UART1 and UART2, I2C, SPI, PWM, the ADC, the
-/// pulse counters, the bit streams and Ws2812Pin, Storage and the parts that keep data there, ConsolePort), saying
+/// no runtime for yet (the block's <c>"capabilities"</c> turn them off: PWM, the ADC, the pulse counters, the bit streams
+/// and Ws2812Pin, Storage and the parts that keep data there, ConsolePort; UART1 and UART2, I2C and SPI are on since
+/// Wi-Fi wave 2's piece E1: EspIdfPeripheralsE1Tests), saying
 /// "X is not in a program that uses Wifi on 'esp32s3-devkitc' yet: such a program is built with ESP-IDF (...)"; the same
 /// program without Wifi passes, as the freestanding build has them all. ADC2's pins (the block's <c>"adc2"</c>) are
 /// refused while Wifi is on, on a board whose ESP-IDF build has the ADC (a test board's here: wave 2's piece E brings
@@ -142,15 +143,13 @@ public sealed class EspIdfCheckTests : IDisposable
     }
 
     /// <summary>
-    /// Each kind an ESP-IDF build of wave 1 has no runtime for, on the DevKitC-1, whose freestanding build has them all:
+    /// Each kind the S3's ESP-IDF build has no runtime for yet (wave 1's, less E1's serial ports, I2C and SPI), on the
+    /// DevKitC-1, whose freestanding build has them all:
     /// a statement that uses it (twice, where a class has two calls to make), and the names its refusal's X may give (the
     /// class, or the class a part gives its pin or its data to: PartPins, StorageRules).
     /// </summary>
     public static TheoryData<string, string, string[]> Kinds => new()
     {
-        { "UART1", "Uart.Open(1, tx: 17, rx: 18, baud: 9600); Uart.WriteByte(1, 65);", ["Uart"] },
-        { "I2C", "I2c.Open(0, sda: 8, scl: 9, frequency: 100_000); I2c.Probe(0, 0x3C);", ["I2c"] },
-        { "SPI", "Spi.Open(0, sck: 12, tx: 11, rx: 13, frequency: 1_000_000, mode: 0); Spi.Write(0, new byte[] { 1 });", ["Spi"] },
         { "PWM", "Pwm.Output(4, 1000); Pwm.Duty(4, 0.5);", ["Pwm"] },
         { "ADC", "Adc.Input(1); Console.WriteLine(Adc.Read(1));", ["Adc"] },
         { "the temperature sensor", "Console.WriteLine(Adc.Temperature());", ["Adc"] },
@@ -187,8 +186,8 @@ public sealed class EspIdfCheckTests : IDisposable
     public void Several_kinds_in_one_Wifi_program_are_one_line_each()
     {
         var analysis = WholeProgramPass.Check(Load(Program("""
-            I2c.Open(0, sda: 8, scl: 9, frequency: 100_000);
-            Spi.Open(0, sck: 12, tx: 11, rx: 13, frequency: 1_000_000, mode: 0);
+            Adc.Input(1);
+            PulseCounter.Open(5);
             Pwm.Output(4, 1000);
             Pwm.Output(6, 1000);
             Wifi.Connect("MyNetwork", "password");

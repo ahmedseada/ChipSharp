@@ -145,6 +145,8 @@
   compiler-rt and with its 64 KB heap. One needs more than such a build's stack: the program's task has 16 KB
   (`"espIdf"."stack"`), where a freestanding program that makes no object has all the RAM its variables leave, so a
   40 KB array on the stack (Arrays/BigArrays) stops with "Stack overflow.".
+- New example `esp32s3-wifi`, the first Wi-Fi example (an ESP-IDF app, run in QEMU): the S3 joins a network and
+  prints the address, how long `Connect` took and the status every 10 s; its README is the first real join's checklist.
 
 - `Ble` and `BleSerial` run on the PC (`-t host`, `host-c`; host.json says `"ble": true`), step 2 of Bluetooth LE: a
   stand-in, the PC having no radio, with a phone that a script plays (`CHIPSHARP_BLE_SCRIPT`: `connect`, `disconnect`,
@@ -161,6 +163,41 @@
   shorter buffer copies what fits and returns that count, as `Stream.Read` does. A build for the interpreter (`host-vm`,
   `--engine interpreter`) refuses both as the native code's only; the interpreter itself is unchanged. `chipsharp setup`
   needs nothing new. Every program that does not use them is built as before, byte for byte (docs/hardware/ble.md).
+
+- Bluetooth LE beacons on the nRF52840 SuperMini (`-t nrf52840-supermini`), step 3: `Ble.Advertise` and `Ble.Stop` run
+  on the chip's own radio through Nordic's SoftDevice S140 6.1.1, which the board's UF2 bootloader keeps at
+  0x1000-0x26000 (ChipSharp ships none of it). A program that calls `Ble` is linked for the SoftDevice, on the same
+  board name (`chipsharp build` says so): VTOR left at the MBR's table, SVCall at the SoftDevice's priority 4, the RAM
+  from 0x20003000 (the chip file's `"ble": { "ramStart" }`, a first guess; the heap 12 KB smaller). Its start checks
+  the SoftDevice's information structure at 0x3000 and stops with one line when the board has none or another one
+  (`INFO_UF2.TXT` says which); its first `Advertise` enables the SoftDevice with the board's 32.768 kHz crystal and the
+  BLE stack with one advertising set and one peripheral link, and when the SoftDevice wants more RAM it says the address
+  and which setting to change. `chipsharp check` lets `Advertise` and `Stop` through there and refuses the rest of
+  `Ble` and `BleSerial` in one line (beacons so far); refuses both on a board whose file names no SoftDevice or
+  another one (rule 2 of the study), and on `nrf52840-supermini-usb` (its USB console's power events are the
+  SoftDevice's interrupt), pointing at `nrf52840-supermini`; and refuses `Storage.Write`, `Storage.Erase` and
+  `Adc.Temperature` beside `Ble` (the SoftDevice keeps the NVMC and TEMP). The board files say
+  `"ble": { "softDevice": "S140 6.1.1" }`; the capability stays false in the files. Tested in Renode on ChipSharp's own
+  stand-in for the MBR and the SoftDevice (no Nordic binary): an MBR of a few instructions, the information structure,
+  an SVC handler that answers as the 6.1.1 headers say and logs each call. New example `nrf52840-ble-beacon` (10.9 KB
+  of flash, 140 bytes of RAM). Not yet tried on a real board. `chipsharp setup` needs nothing new. Every program that
+  does not use `Ble` is built as before, byte for byte (docs/hardware/ble.md, "The nRF52840 beacon").
+
+- `Uart` (UART0 to UART2 and the uart event), `I2c` and `Spi` in a program that uses `Wifi` on the ESP32-S3 boards (Wi-Fi
+  wave 2, piece E1): its ESP-IDF build has them as the freestanding build does, with the same pins (UART0 shared with the
+  console, the rest through the GPIO matrix), speeds, `chipsharp check` rules and failure messages, where `chipsharp
+  check` refused them before. The freestanding build's register code on ESP-IDF's LL headers
+  (`src/ChipSharp.Runtime.EspIdf/espidf_uart.c`, `espidf_i2c.c`, `espidf_spi.c`), not ESP-IDF's drivers, whose transfers
+  wait for semaphores that a program's `[Interrupt]` method may not wait for; the clocks under ESP-IDF's lock, the
+  interrupts on the program's core 1; SPI's wait for its controller now has a time limit there. The three files and their
+  two HAL components (`esp_hal_i2c`, `esp_hal_gpspi`: the new `IEspIdfRuntime.Components`) are in every Wi-Fi program of
+  the board, so a program with them and one without share one configured ESP-IDF build. Proven in QEMU: UART1 and UART2
+  both ways with the uart event on core 1, UART0 shared with the console, I2C's and SPI's pins, an I2C transfer that is
+  false and never hangs, and 16 mistakes in the freestanding build's words. The three take 9.4 KB of a Wi-Fi program
+  (787,728 bytes against 778,064 on the radio); a switch between programs with and without them links again in 6-7 s,
+  where a REQUIRES that followed the program would configure CMake again, 34-56 s. Real devices and
+  speeds come with the owner's board. `chipsharp setup` needs nothing new; every program without `Wifi` is built as
+  before, byte for byte (docs/targets/esp-idf.md).
 
 **ChipSharp.Components**
 

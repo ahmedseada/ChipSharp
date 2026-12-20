@@ -133,22 +133,18 @@ namespace ChipSharp.Tests.Renode;
 /// Stop, and Advertise after it; Advertise again while advertising, from the other buffer; a board without the
 /// SoftDevice, or with another one, stopping at the start with one line and no call; the SoftDevice asking for more RAM.
 /// <para>
-/// Written before the stand-in and the BLE build exist, so every test is skipped (<see cref="BleNrf52840CheckTests.NotYet"/>).
-/// They compile today: the stand-in's machine is reached by name (<see cref="StandIn"/>; call
-/// RenodeMachine.WithSoftDeviceStandIn directly once it is there), the example by its folder. Un-skipping:
-/// <c>[Fact(Skip = NotYet)]</c> becomes <c>[RenodeFact]</c>, the Renode tests' own (RenodeTools.cs), keeping
-/// <c>[RunsLong]</c>; plain facts while skipped, as Renode has no theory attribute (and a whole-skipped theory of the own
-/// collection's discoverer, two in a class, stops the run, as QemuTheory's do).
+/// Written before the stand-in and the BLE build existed, and un-skipped with them: <c>[RenodeFact]</c>, the Renode
+/// tests' own (RenodeTools.cs), with <c>[RunsLong]</c>. The stand-in is <see cref="SoftDeviceStandIn"/>; where a run
+/// stops at the failure stop is its hook's (Renode, which is no debugger, turns the stop's BKPT into a HardFault).
 /// </para>
 /// <para>
-/// Existing assertions that change: Nrf52840ExampleTests' list of examples gains "nrf52840-ble-beacon" (its README says
-/// "chipsharp build", "-t nrf52840-supermini", "chipsharp flash" and "not yet tried on a real board", as the others).
+/// Assertions that changed: Nrf52840ExampleTests' list of examples gained "nrf52840-ble-beacon" (its README says
+/// "chipsharp build", "-t nrf52840-supermini", "chipsharp flash" and "not yet tried on a real board", as the others), and
+/// its memory report the beacon's 244 KB of RAM.
 /// </para>
 /// </summary>
 public sealed partial class Nrf52840BleRenodeTests(ITestOutputHelper output) : IDisposable
 {
-    private const string NotYet = BleNrf52840CheckTests.NotYet;
-
     private const int Led = 15;
 
     /// <summary>The magic number at 0x3004 of an S140 6.1.1 (and of every SoftDevice Adafruit's bootloader recognises).</summary>
@@ -216,7 +212,7 @@ public sealed partial class Nrf52840BleRenodeTests(ITestOutputHelper output) : I
     /// count 0 are configured and advertised, then count 1 from the other buffer a second later and count 2 from the first
     /// again; the delays (TIMER1's interrupt, through the MBR's table) and the LED keep their second.
     /// </summary>
-    [Fact(Skip = NotYet)]
+    [RenodeFact]
     [RunsLong]
     public async Task The_beacon_example_enables_the_SoftDevice_and_advertises_its_count_each_second_from_two_buffers()
     {
@@ -247,7 +243,7 @@ public sealed partial class Nrf52840BleRenodeTests(ITestOutputHelper output) : I
         Assert.Equal(["low", "high", "low", "high"], Levels(run, Led).Select(level => level.State));
     }
 
-    [Fact(Skip = NotYet)]
+    [RenodeFact]
     [RunsLong]
     public async Task Stop_stops_advertising_and_Advertise_after_it_advertises_again_with_the_SoftDevice_enabled_once()
     {
@@ -288,7 +284,7 @@ public sealed partial class Nrf52840BleRenodeTests(ITestOutputHelper output) : I
         Assert.InRange(timed.Single(call => call.Call == Stop).Milliseconds - started, 99.9, 101);
     }
 
-    [Fact(Skip = NotYet)]
+    [RenodeFact]
     [RunsLong]
     public async Task Advertise_again_while_advertising_updates_the_data_from_the_other_buffer_each_time()
     {
@@ -336,7 +332,7 @@ public sealed partial class Nrf52840BleRenodeTests(ITestOutputHelper output) : I
     /// none at 0x1000 (the flash erased, or a structure without the magic), the console's one line, before Main (which
     /// would print first), and the failure stop; no SVC at all.
     /// </summary>
-    [Fact(Skip = NotYet)]
+    [RenodeFact]
     [RunsLong]
     public async Task A_board_without_the_SoftDevice_stops_at_the_start_saying_so_before_any_SoftDevice_call()
     {
@@ -351,7 +347,7 @@ public sealed partial class Nrf52840BleRenodeTests(ITestOutputHelper output) : I
         }
     }
 
-    [Fact(Skip = NotYet)]
+    [RenodeFact]
     [RunsLong]
     public async Task A_board_with_another_SoftDevice_stops_at_the_start_naming_what_it_has()
     {
@@ -374,7 +370,7 @@ public sealed partial class Nrf52840BleRenodeTests(ITestOutputHelper output) : I
     /// sd_ble_enable short of RAM (the study's step 3: "printing the RAM base it wants when short"): the RAM base it asks
     /// for, where the program's starts, which setting to change; nothing more of the SoftDevice's, and the failure stop.
     /// </summary>
-    [Fact(Skip = NotYet)]
+    [RenodeFact]
     [RunsLong]
     public async Task When_the_SoftDevice_needs_more_RAM_the_program_stops_saying_where_its_RAM_has_to_start()
     {
@@ -449,17 +445,9 @@ public sealed partial class Nrf52840BleRenodeTests(ITestOutputHelper output) : I
         return string.Join(' ', bytes.Select(b => b.ToString("X2", CultureInfo.InvariantCulture)));
     }
 
-    /// <summary>
-    /// The SuperMini with the SoftDevice stand-in below the program (the top of this file): reached by name, as it is step
-    /// 3's to write; call RenodeMachine.WithSoftDeviceStandIn(info, ramBase) once it is there.
-    /// </summary>
-    private static RenodeMachine StandIn(byte[]? info, uint ramBase)
-    {
-        var with = typeof(RenodeMachine).GetMethod("WithSoftDeviceStandIn", [typeof(byte[]), typeof(uint)])
-            ?? throw new InvalidOperationException("RenodeMachine.WithSoftDeviceStandIn(byte[]? info, uint ramBase) is not " +
-                "written yet: Bluetooth LE step 3's (tests/ChipSharp.Tests/Renode/Nrf52840BleRenodeTests.cs, its first comment).");
-        return (RenodeMachine)with.Invoke(RenodeMachine.Nrf52840SuperMini, [info, ramBase])!;
-    }
+    /// <summary>The SuperMini with the SoftDevice stand-in below the program (the top of this file).</summary>
+    private static RenodeMachine StandIn(byte[]? info, uint ramBase) =>
+        RenodeMachine.Nrf52840SuperMini.WithSoftDeviceStandIn(info, ramBase);
 
     /// <summary>
     /// Builds <paramref name="source"/> for nrf52840-supermini as chipsharp build does (with --keep's .elf) and runs it with

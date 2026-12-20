@@ -11,8 +11,10 @@ namespace ChipSharp.Tests.Nrf52840;
 /// of the project, then <c>chipsharp build -t nrf52840-supermini</c> of its .dll, which writes the .uf2), and what each
 /// takes of the 784 KB of flash and 256 KB of RAM the bootloader leaves it, in the test's output. They are the Blue
 /// Pill's eight with the board's pins, the portable API alone (Pin, Timing, [Interrupt], Console, Pwm, I2c, Clock,
-/// Stopwatch and ChipSharp.Components' Lcd and Ds1307): no Registers, nothing of the nRF52840's own; and the command
-/// prompt on the board's own USB port, nrf52840-usb-serial, built for "nrf52840-supermini-usb" as its README says.
+/// Stopwatch and ChipSharp.Components' Lcd and Ds1307): no Registers, nothing of the nRF52840's own; the command
+/// prompt on the board's own USB port, nrf52840-usb-serial, built for "nrf52840-supermini-usb" as its README says; and the
+/// Bluetooth LE beacon, nrf52840-ble-beacon, which calls Ble, so its build is linked for the SoftDevice S140 6.1.1: its
+/// RAM from the chip's "ble.ramStart", 244 KB of it (step 3 of Bluetooth LE).
 /// </summary>
 public sealed partial class Nrf52840ExampleTests(ITestOutputHelper output) : IDisposable
 {
@@ -28,7 +30,7 @@ public sealed partial class Nrf52840ExampleTests(ITestOutputHelper output) : IDi
     {
         Assert.Equal(
             [
-                "nrf52840-blink", "nrf52840-button", "nrf52840-classes", "nrf52840-lcd-clock", "nrf52840-serial",
+                "nrf52840-ble-beacon", "nrf52840-blink", "nrf52840-button", "nrf52840-classes", "nrf52840-lcd-clock", "nrf52840-serial",
                 "nrf52840-servo", "nrf52840-timer-blink", "nrf52840-traffic-light", "nrf52840-usb-serial",
             ],
             Examples());
@@ -71,6 +73,13 @@ public sealed partial class Nrf52840ExampleTests(ITestOutputHelper output) : IDi
         Assert.All(built, example => Assert.Equal(withHeap.Contains(example.Name), example.Size.Contains("+ heap 224 KB",
             StringComparison.Ordinal)));
         Assert.InRange(built.Single(e => e.Name == "nrf52840-blink").Flash, 1024, 4 * 1024);
+
+        // the beacon is linked for the SoftDevice: its RAM is the 244 KB above it (the chip's "ble.ramStart", 0x20003000),
+        // every other example's the 256 KB less the MBR's 8 bytes, as before
+        Assert.All(built, example => Assert.EndsWith(example.Name == "nrf52840-ble-beacon"
+            ? " of 244 KB (stack 8 KB reserved)"
+            : " of 256.0 KB (stack 8 KB reserved)", example.Size, StringComparison.Ordinal));
+        Assert.InRange(built.Single(e => e.Name == "nrf52840-ble-beacon").Flash, 6 * 1024, 16 * 1024);
     }
 
     /// <summary>
@@ -136,6 +145,6 @@ public sealed partial class Nrf52840ExampleTests(ITestOutputHelper output) : IDi
         .. Directory.GetDirectories(Repository.Examples, "nrf52840-*").Select(folder => Path.GetFileName(folder)).Order(),
     ];
 
-    [GeneratedRegex(@"^flash (?<flash>\d+(\.\d)?) (?<unit>bytes|KB) of 784 KB \(\d+\.\d%\), RAM \d+(\.\d)? (bytes|KB)( \+ heap 224 KB)? of 256\.0 KB \(stack 8 KB reserved\)$")]
+    [GeneratedRegex(@"^flash (?<flash>\d+(\.\d)?) (?<unit>bytes|KB) of 784 KB \(\d+\.\d%\), RAM \d+(\.\d)? (bytes|KB)( \+ heap 224 KB)? of (256\.0|244) KB \(stack 8 KB reserved\)$")]
     private static partial Regex MemoryReport();
 }

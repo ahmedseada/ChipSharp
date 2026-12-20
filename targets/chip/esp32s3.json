@@ -178,7 +178,9 @@
   // the prototype's sdkconfig), the program's task (core 1: ESP-IDF's Wi-Fi task is pinned to core 0,
   // CONFIG_ESP_WIFI_TASK_PINNED_TO_CORE_0; priority 5, a 16 KB static stack) and the managed heap (64 KB, a static block:
   // the prototype's chipsharp_idf.c), the network ("wifi"; a test board's "openeth" is QEMU's OpenCores MAC), and the
-  // capabilities such a build has: Wi-Fi on, the peripherals ESP-IDF's runtime has nothing for yet off (wave 2). ADC2's
+  // capabilities such a build has: Wi-Fi on, the peripherals ESP-IDF's runtime has nothing for yet off (wave 2); the
+  // serial ports UART0-2 with the uart event, I2C and SPI are the chip's own above (Wi-Fi wave 2, piece E1:
+  // src/ChipSharp.Runtime.EspIdf/espidf_uart.c, espidf_i2c.c, espidf_spi.c), so the block says nothing of them. ADC2's
   // pins (GPIO 11-20: "pinFunctions.adc" below) are the radio's while Wi-Fi is on
   "espIdf": {
     "target": "esp32s3",
@@ -189,9 +191,8 @@
     "clockHz": 160000000,
     "core": 1, "priority": 5, "stack": "16K", "heap": "64K",
     "network": "wifi",
-    "capabilities": { "wifi": true, "uart": 0, "adc": 0, "adcTemperature": false, "pwm": 0, "dac": 0, "i2c": false,
-                      "spi": false, "pulseCounter": 0, "bitstream": false, "storage": false, "externalFlash": false,
-                      "uartControl": false },
+    "capabilities": { "wifi": true, "adc": 0, "adcTemperature": false, "pwm": 0, "dac": 0, "pulseCounter": 0,
+                      "bitstream": false, "storage": false, "externalFlash": false, "uartControl": false },
     "adc2": [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
   },
   // chipsharp setup -t <board> --with-wifi: what such a program builds with (setup/tools.json's ids): ESP-IDF, its GCC for

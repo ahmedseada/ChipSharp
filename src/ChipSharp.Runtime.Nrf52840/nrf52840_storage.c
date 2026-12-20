@@ -5,8 +5,9 @@
 // __chipsharp_storage_start and _end): the program's region ends at 0xEA000, and the 40 KB after it, 0xEA000-0xF3FFF,
 // are the area the board's UF2 bootloader (Adafruit's nRF52 bootloader) keeps for an application's data: a UF2 copy
 // never writes there; the bootloader and its settings are above. Read where it is. Written through the NVMC (nRF52840
-// product specification, 4.3 "NVMC - Non-volatile memory controller"; the SoftDevice is never enabled, so the program
-// drives it itself): CONFIG's WEN 1 (write) or 2 (erase), ERASEPAGE with the page's address, a word written as one
+// product specification, 4.3 "NVMC - Non-volatile memory controller"; the SoftDevice is not enabled in a program that
+// writes or erases, as chipsharp check refuses Storage.Write and Erase beside Ble, so the program drives it itself):
+// CONFIG's WEN 1 (write) or 2 (erase), ERASEPAGE with the page's address, a word written as one
 // 32-bit store, READY polled after each, CONFIG back to 0 (read only). A word takes only a write to bits that are 1, so
 // Write checks first that its bytes read 0xFF, and reads them back after; Erase reads its pages back.
 //
