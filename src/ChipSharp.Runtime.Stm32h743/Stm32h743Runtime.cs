@@ -154,11 +154,15 @@ public sealed class Stm32h743Runtime : IArchRuntime, IStorageRuntime, IExternalF
     public static bool ConsoleOnUsb(TargetDescription target) =>
         UsbCdcConsole.ConsolePort(target, "STM32H743", "USART1, PA9 TX and PA10 RX, at 115200 baud") == UsbCdcConsole.OnUsb;
 
-    /// <summary>The USB console's files: the header, the descriptors, the CDC function, the DWC2 driver, this chip's part.</summary>
+    /// <summary>
+    /// The USB console's files: the header, the descriptors, the CDC function, the DWC2 driver, the ARMv7-M chips'
+    /// shared part (armv7m_usb.h, armv7m_usb_console.h, compiled in this chip's), this chip's part.
+    /// </summary>
     private static GeneratedFile[] UsbSources(TargetDescription target) =>
     [
         Source(UsbConsoleHeaderFileName), UsbCdcConsole.DescriptorsFile(target), Source(UsbCdcConsole.CdcFileName),
-        Source(UsbCdcConsole.Dwc2ControllerFileName), Source(UsbFileName),
+        Source(UsbCdcConsole.Dwc2ControllerFileName), ArmV7MRuntime.Source(ArmV7MRuntime.UsbFileName),
+        ArmV7MRuntime.Source(ArmV7MRuntime.UsbConsoleFileName), Source(UsbFileName),
     ];
 
     /// <summary>The ARMv7-M vector table for the chip's interrupts (the target's "vectors").</summary>

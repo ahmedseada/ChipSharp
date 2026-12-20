@@ -33,6 +33,15 @@
     { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_dwc2_usb.c"], "tests": ["BlackPillUsbConsoleTests", "H743UsbConsoleTests",
         "BlackPillExampleTests", "H743ExampleTests", "BlackPillUsbRenodeTests", "H743UsbRenodeTests"] },
 
+    // what the USB files of the ARMv7-M chips whose console is their own USB port share, compiled in their objects (the
+    // STM32F103's, STM32F411's, STM32H743's, nRF52840's and RP2350's): their USB console tests, the examples built for
+    // those boards, and the boards' Renode and simulator runs
+    { "paths": ["src/ChipSharp.Runtime.ArmV7M/armv7m_usb.h", "src/ChipSharp.Runtime.ArmV7M/armv7m_usb_console.h"],
+      "tests": ["BluePillUsbConsoleTests", "BlackPillUsbConsoleTests", "H743UsbConsoleTests", "Nrf52840UsbConsoleTests",
+        "Rp2350UsbConsoleTests", "BluePillExampleTests", "BlackPillExampleTests", "H743ExampleTests", "Nrf52840ExampleTests",
+        "Rp2350ExampleTests", "BluePillUsbRenodeTests", "BlackPillUsbRenodeTests", "H743UsbRenodeTests", "Nrf52840UsbRenodeTests",
+        "Rp2350UsbSimulatorTests"] },
+
     // Uart.Close's and DetectBaud's part of the runtime (built in only for a program that calls them): their tests, the
     // contract's links
     { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_uart_control.h", "src/ChipSharp.Abstractions/UartControlRuntime.cs"],

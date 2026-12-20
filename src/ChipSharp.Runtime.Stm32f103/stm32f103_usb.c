@@ -7,7 +7,9 @@
 // interface" (RM0008 Rev 21 chapter 23), which this file drives: the controller and what is the STM32F103's in one file,
 // as it is the only chip of ChipSharp with this controller so far. Written from RM0008 and checked step by step against
 // TinyUSB's driver of the same block (hathach/tinyusb 0.18.0, MIT: src/portable/st/stm32_fsdev/dcd_stm32_fsdev.c and
-// fsdev_type.h); no code of it is copied.
+// fsdev_type.h); no code of it is copied. What the ARMv7-M chips' USB files share is compiled in its object
+// (armv7m_usb.h: the masks, the console's waits, the time, the system reset; armv7m_usb_console.h: the console's
+// functions and the program's end).
 //
 //   stm32f103_usb_start          from chipsharp_chip_init: D+ held low for 10 ms (below), then the peripheral's clock
 //                                (RCC_APB1ENR.USBEN), its analog part on (CNTR's PDWN cleared, then tSTARTUP, 1 us at
@@ -19,12 +21,14 @@
 //                                and double-buffered endpoints, which the console has none of. It also wakes the console's
 //                                waits. The CAN controller, which shares the packet memory and this interrupt, is unused
 //   chipsharp_console_write,     Console.Write's bytes and the failures' messages (armv7m_console_failures.c), the
-//   chipsharp_failure_write      latter sent before they return
+//   chipsharp_failure_write      latter sent before they return (armv7m_usb_console.h's)
 //   ChipSharp_Runtime_ConsoleRead Console.Read: the next char the PC sent
 //   stm32f103_usb_before_halt    from chipsharp_before_halt (the program ended, or failed): what the console holds goes
 //                                out, then the chip answers the PC for ever, its other interrupts off, so that the PC can
 //                                still open and close the port, and touch it at 1200 baud to restart the program
-//   chipsharp_isr_hardfault      a fault: the controller polled for ever (no interrupt preempts a HardFault)
+//                                (armv7m_usb_console.h's, on the USB interrupt and this file's driver)
+//   chipsharp_isr_hardfault      a fault: the outputs off (a program with PWM, stm32f103_pwm.c), then the controller
+//                                polled for ever (no interrupt preempts a HardFault; armv7m_usb_console.h's)
 //
 // The clock: the start-up already runs the PLL at 72 MHz with USBPRE (the SVD's OTGFSPRE, RCC_CFGR bit 22) 0, the PLL /
 // 1.5 = 48 MHz, the USB's clock (stm32f103_runtime.c; RM0008 7.3.2: "must be valid before enabling the USB clock").
@@ -79,9 +83,9 @@
 // RAM, as chipsharp_usb_tx_take and chipsharp_usb_rx_put copy byte by byte and the packet memory takes half-words.
 //
 // The 1200-baud touch (chipsharp_usb_reboot): the program restarts. The peripheral off, D+ held low for 10 ms (the PC sees
-// the device go), then a system reset (SCB's AIRCR, SYSRESETREQ: ARMv7-M ARM B3.2.6; PM0056 Rev 7 4.4.5); the start-up
-// holds D+ low again, and the PC enumerates the device anew. The F103 has no USB boot loader, and the board is flashed
-// through the ST-LINK, which needs no touch.
+// the device go), then a system reset (SCB's AIRCR, SYSRESETREQ: ARMv7-M ARM B3.2.6; PM0056 Rev 7 4.4.5;
+// armv7m_usb_system_reset); the start-up holds D+ low again, and the PC enumerates the device anew. The F103 has no USB
+// boot loader, and the board is flashed through the ST-LINK, which needs no touch.
 //
 // Left out, which the console does not need: suspend, resume and remote wake-up (no interrupt for them is on: ES096
 // 2.12.1, a false wake-up before suspend, and 2.12.2, ESOF after resume, do not apply), double buffering and isochronous
@@ -124,11 +128,6 @@
 #define TX_VALID USB_EP0R_STAT_TX(3u)
 #define EP_ALL_TOGGLES (EP_DTOG_RX | EP_STAT_RX | EP_DTOG_TX | EP_STAT_TX)
 
-// The system reset (ARMv7-M ARM B3.2.6, AIRCR: VECTKEY 0x05FA in bits 31:16, SYSRESETREQ bit 2)
-#define SCB_AIRCR_ADDRESS 0xe000ed0cu
-#define SCB_AIRCR (*(volatile u32 *)SCB_AIRCR_ADDRESS)
-#define AIRCR_SYSRESETREQ 0x05fa0004u
-
 #define STM32F103_IRQ_USB_LP 20u // STM32F103C8_IRQ_CAN1_RX0, RM0008 Table 63's USB_LP_CAN_RX0
 #define DISCONNECT_US 10000u
 #define STARTUP_US 2u // tSTARTUP, 1 us at most (DS5319 Table 44), and the microsecond being counted
@@ -152,12 +151,6 @@ void chipsharp_usb_bus_reset(void);
 u32 chipsharp_usb_tx_take(volatile u8 *to, u32 max);
 int chipsharp_usb_rx_room(void);
 void chipsharp_usb_rx_put(const volatile u8 *from, u32 count);
-void chipsharp_usb_write(const char *bytes, u32 count);
-void chipsharp_usb_flush(void);
-int chipsharp_usb_read(void);
-
-// the vector table's (armv7m_vectors.c): what an exception nobody handles does
-void chipsharp_unhandled_exception(void);
 
 // Endpoint 0's stages
 #define STAGE_IDLE 0
@@ -660,36 +653,8 @@ void stm32f103_usb_start(void)
 
 // ---- What the shared USB code asks of the chip -----------------------------------------------------------------------
 
-// The runtime's interrupts masked (BASEPRI, the ARMv7-M base's), and back as they were.
-u32 chipsharp_usb_mask(void)
-{
-    return armv7m_mask();
-}
-
-void chipsharp_usb_unmask(u32 state)
-{
-    armv7m_unmask(state);
-}
-
-// A wait of the console's: asleep until an interrupt comes (armv7m_sleep, which the USB interrupt's handler ends), or at
-// once when none can come (masked, or in a handler: armv7m_masked).
-void chipsharp_usb_wait_prepare(void)
-{
-    armv7m_woken = 0;
-}
-
-void chipsharp_usb_wait(void)
-{
-    if (!armv7m_masked())
-    {
-        armv7m_sleep(&armv7m_woken);
-    }
-}
-
-u32 chipsharp_usb_microseconds(void)
-{
-    return (u32)armv7m_microseconds();
-}
+// The masks, the console's waits and the time: the ARMv7-M base's
+#include "armv7m_usb.h"
 
 // The 1200-baud touch: the program restarts (above).
 __attribute__((noreturn)) void chipsharp_usb_reboot(void)
@@ -697,102 +662,14 @@ __attribute__((noreturn)) void chipsharp_usb_reboot(void)
     USB_CNTR = USB_CNTR_FRES_MASK | USB_CNTR_PDWN_MASK;
     RCC_APB1ENR &= ~RCC_APB1ENR_USBEN_MASK;
     disconnect();
-    __asm__ volatile("dsb" ::: "memory");
-    SCB_AIRCR = AIRCR_SYSRESETREQ;
-    __asm__ volatile("dsb" ::: "memory");
-    for (;;)
-    {
-    }
+    armv7m_usb_system_reset();
 }
 
-// ---- The console's functions of the hardware contract ------------------------------------------------------------------
+// ---- The console's functions of the hardware contract, the program's end -----------------------------------------------
 
-void chipsharp_console_write(const char *bytes, chipsharp_count count)
-{
-    chipsharp_usb_write(bytes, count);
-}
-
-// Nowhere in a program that owns the console's port (ChipSharp.Hardware.ConsolePort, stm32f103_usart.c: its build has
-// chipsharp_console_port.h).
-void chipsharp_failure_write(const char *text, chipsharp_count count)
-{
-#if __has_include("chipsharp_console_port.h")
-    (void)text;
-    (void)count;
-#else
-    chipsharp_usb_write(text, count);
-    chipsharp_usb_flush();
-#endif
-}
-
-chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void)
-{
-    return chipsharp_usb_read();
-}
-
-// ---- The program's end -------------------------------------------------------------------------------------------
-
-// Answers the PC for ever: the controller polled, the core asleep (WFI) between its interrupts. PRIMASK is set, so the
-// USB interrupt's handler never runs: the interrupt only wakes WFI (ARMv7-M ARM B1.5.19: WFI wakes for an interrupt
-// that would preempt but for PRIMASK), BASEPRI cleared so that it would; its pending bit is cleared before each look, so
-// that one that comes after the look wakes the next WFI at once. In a handler (a failure in an [Interrupt] method),
-// whose priority the interrupt's does not exceed, it polls without sleeping. (rp2350_usb.c's, on this chip's interrupt.)
-__attribute__((noreturn)) static void answer_for_ever(void)
-{
-    u32 ipsr;
-    __asm__ volatile("cpsid i\n\tmsr basepri, %0" : : "r"(0u) : "memory");
-    __asm__ volatile("mrs %0, ipsr" : "=r"(ipsr));
-    for (u32 word = 0; word < (CHIPSHARP_ARMV7M_VECTORS + 31u) / 32u; word++)
-    {
-        ARMV7M_NVIC_ICER[word] = 0xffffffffu;
-    }
-
-    armv7m_enable_irq(STM32F103_IRQ_USB_LP);
-    for (;;)
-    {
-        ARMV7M_NVIC_ICPR[STM32F103_IRQ_USB_LP / 32u] = 1u << (STM32F103_IRQ_USB_LP % 32u);
-        interrupt();
-        if ((ipsr & 0x1ffu) == 0)
-        {
-            __asm__ volatile("dsb\n\twfi" : : : "memory");
-        }
-    }
-}
-
-// The program ended or failed (chipsharp_before_halt): what the console holds goes out, then the chip answers the PC for
-// ever. Returns at once when the USB port never started.
-void stm32f103_usb_before_halt(void)
-{
-    if (!started)
-    {
-        return;
-    }
-
-    chipsharp_usb_flush();
-    answer_for_ever();
-}
-
-#if __has_include("chipsharp_outputs_off.h")
-// A program that drives PWM outputs (only its build has chipsharp_outputs_off.h): a fault stops it for good, so they go
-// low first (stm32f103_pwm.c)
-void chipsharp_outputs_off(void);
-#endif
-
-// A HardFault (a failure's breakpoint without a debugger, before the USB port started, or a fault of the program's): the
-// controller polled for ever, so that the PC can still open the port and touch it; the vector table's unhandled exception
-// when the USB port never started.
-void chipsharp_isr_hardfault(void)
-{
-#if __has_include("chipsharp_outputs_off.h")
-    chipsharp_outputs_off();
-#endif
-    if (!started)
-    {
-        chipsharp_unhandled_exception();
-    }
-
-    for (;;)
-    {
-        interrupt();
-    }
-}
+// armv7m_usb_console.h's, on the USB interrupt (USB_LP, IRQ 20) and this file's driver
+#define ARMV7M_USB_IRQ STM32F103_IRQ_USB_LP
+#define ARMV7M_USB_POLL() interrupt()
+#define ARMV7M_USB_STARTED() started
+#define ARMV7M_USB_BEFORE_HALT stm32f103_usb_before_halt
+#include "armv7m_usb_console.h"

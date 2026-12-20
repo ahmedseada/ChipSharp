@@ -142,10 +142,14 @@ public sealed class Stm32f103Runtime : IArchRuntime, IStorageRuntime
         UsbCdcConsole.ConsolePort(target, "STM32F103C8", "USART1, serial port 0: PA9 TX and PA10 RX, at 115200 baud")
             == UsbCdcConsole.OnUsb;
 
-    /// <summary>The USB console's files: the header, the descriptors, the CDC function, the controller and this chip's part.</summary>
+    /// <summary>
+    /// The USB console's files: the header, the descriptors, the CDC function, the ARMv7-M chips' shared part
+    /// (armv7m_usb.h, armv7m_usb_console.h, compiled in this chip's), the controller and this chip's part.
+    /// </summary>
     private static GeneratedFile[] UsbSources(TargetDescription target) =>
     [
         Source(UsbConsoleHeaderFileName), UsbCdcConsole.DescriptorsFile(target), Source(UsbCdcConsole.CdcFileName),
+        ArmV7MRuntime.Source(ArmV7MRuntime.UsbFileName), ArmV7MRuntime.Source(ArmV7MRuntime.UsbConsoleFileName),
         Source(UsbFileName),
     ];
 

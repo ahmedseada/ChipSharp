@@ -6,7 +6,9 @@
 // The USB device is chipsharp_usb_cdc.c's CDC ACM function on chipsharp_dwc2_usb.c's driver of the core (Synopsys' DWC2:
 // RM0433 Rev 9 chapter 57, "OTG_HS"; this one is OTG_HS2, "incompatible with high speed operation", with 4 KB of FIFO
 // RAM and 9 bidirectional endpoints: Table 517; at 0x40080000, ST's SVD's OTG2_HS, Renode's usb2); this file is what is
-// the STM32H743's, rp2350_usb.c's part on the ARMv7-M base:
+// the STM32H743's, rp2350_usb.c's part on the ARMv7-M base, with what the ARMv7-M chips' USB files share compiled in its
+// object (armv7m_usb.h: the masks, the console's waits, the time, the system reset; armv7m_usb_console.h: the console's
+// functions and the program's end):
 //
 //   stm32h743_usb_start          from chipsharp_chip_init: the USB transceivers' supply (below), the 48 MHz from PLL3
 //                                (below), the core's clock (RCC_AHB1ENR.USB2OTGHSEN, RM0433 8.7.41: the SVD's USB2OTGEN)
@@ -15,12 +17,13 @@
 //                                device (chipsharp_dwc2_usb_start), its interrupt (OTG_FS, IRQ 101) on, the pull-up on D+
 //   chipsharp_isr_irq101         the core's interrupt, which also wakes the console's waits
 //   chipsharp_console_write,     Console.Write's bytes and the failures' messages (armv7m_console_failures.c), the
-//   chipsharp_failure_write      latter sent before they return
+//   chipsharp_failure_write      latter sent before they return (armv7m_usb_console.h's)
 //   ChipSharp_Runtime_ConsoleRead Console.Read: the next char the PC sent
 //   stm32h743_usb_before_halt    from chipsharp_before_halt (the program ended, or failed): what the console holds goes
-//                                out, then the chip answers the PC for ever, its other interrupts off
-//   chipsharp_isr_hardfault      a fault: the outputs off (a program with PWM or DAC outputs), then the core polled for
-//                                ever (no interrupt preempts a HardFault)
+//                                out, then the chip answers the PC for ever, its other interrupts off, SysTick's too
+//                                (armv7m_usb_console.h's, on the core's interrupt and the DWC2 driver)
+//   chipsharp_isr_hardfault      a fault: the outputs off (a program with PWM or DAC outputs, stm32h743_adc.c's), then
+//                                the core polled for ever (no interrupt preempts a HardFault; armv7m_usb_console.h's)
 //
 // The supply: the transceivers run from VDD33USB, whose level detector must be on before they are used (RM0433 6.4.7,
 // "USB regulator": PWR_CR3.USB33DEN, then USB33RDY; 6.8.4). The LQFP100 has no supply pin of its own for USB (DS12110 Rev
@@ -56,8 +59,9 @@
 // pull-up's drift over 10 years of transmitting: no workaround on OTG_HS2.
 //
 // The 1200-baud touch restarts the program (chipsharp_usb_reboot): the device off the bus (DCTL's SDIS), 10 ms, so that
-// the PC sees it go, then a system reset (SCB_AIRCR's SYSRESETREQ, ARMv7-M ARM B3.2.6). The board is flashed through the
-// ST-LINK, which needs no touch; ST's ROM USB DFU (BOOT0) would need dfu-util and a driver: not this.
+// the PC sees it go, then a system reset (SCB_AIRCR's SYSRESETREQ, ARMv7-M ARM B3.2.6: armv7m_usb_system_reset). The
+// board is flashed through the ST-LINK, which needs no touch; ST's ROM USB DFU (BOOT0) would need dfu-util and a driver:
+// not this.
 
 #include "stm32h743_chip.h"
 
@@ -93,23 +97,18 @@
 // The longest the start waits for the supply and PLL3, in microseconds: a board without them goes on without USB
 #define READY_LIMIT 10000u
 
-// The Application Interrupt and Reset Control register (ARMv7-M ARM B3.2.6): VECTKEY 0x05FA, SYSRESETREQ (bit 2)
-#define SCB_AIRCR (*(volatile u32 *)0xe000ed0cu)
-#define AIRCR_SYSRESETREQ 0x05fa0004u
+// The touch's time off the bus before the reset
 #define DISCONNECT_US 10000u
 
-// chipsharp_dwc2_usb.c, chipsharp_usb_cdc.c
+// chipsharp_dwc2_usb.c
 void chipsharp_dwc2_usb_reset(u32 base);
 void chipsharp_dwc2_usb_start(u32 base, u32 fifo_bytes, u32 options);
 void chipsharp_dwc2_usb_connect(void);
 void chipsharp_dwc2_usb_disconnect(void);
 void chipsharp_dwc2_usb_interrupt(void);
 int chipsharp_dwc2_usb_started(void);
-void chipsharp_usb_write(const char *bytes, u32 count);
-void chipsharp_usb_flush(void);
-int chipsharp_usb_read(void);
-void chipsharp_unhandled_exception(void);
 
+// armv7m_usb.h's, below
 u32 chipsharp_usb_microseconds(void);
 
 // ---- Start-up ------------------------------------------------------------------------------------------------------
@@ -160,36 +159,8 @@ void chipsharp_isr_irq101(void)
 
 // ---- What the shared USB code asks of the chip -----------------------------------------------------------------------
 
-// The runtime's interrupts masked (BASEPRI, the ARMv7-M base's), and back as they were.
-u32 chipsharp_usb_mask(void)
-{
-    return armv7m_mask();
-}
-
-void chipsharp_usb_unmask(u32 state)
-{
-    armv7m_unmask(state);
-}
-
-// A wait of the console's: asleep until an interrupt comes (armv7m_sleep, which the core's handler ends), or at once
-// when none can come (masked, or in a handler: armv7m_masked).
-void chipsharp_usb_wait_prepare(void)
-{
-    armv7m_woken = 0;
-}
-
-void chipsharp_usb_wait(void)
-{
-    if (!armv7m_masked())
-    {
-        armv7m_sleep(&armv7m_woken);
-    }
-}
-
-u32 chipsharp_usb_microseconds(void)
-{
-    return (u32)armv7m_microseconds();
-}
+// The masks, the console's waits and the time: the ARMv7-M base's
+#include "armv7m_usb.h"
 
 // The 1200-baud touch: the program starts again (the PC sees the device go and come back).
 __attribute__((noreturn)) void chipsharp_usb_reboot(void)
@@ -200,105 +171,17 @@ __attribute__((noreturn)) void chipsharp_usb_reboot(void)
     {
     }
 
-    __asm__ volatile("dsb" ::: "memory");
-    SCB_AIRCR = AIRCR_SYSRESETREQ;
-    __asm__ volatile("dsb" ::: "memory");
-    for (;;)
-    {
-    }
+    armv7m_usb_system_reset();
 }
 
-// ---- The console's functions of the hardware contract ------------------------------------------------------------------
+// ---- The console's functions of the hardware contract, the program's end -----------------------------------------------
 
-void chipsharp_console_write(const char *bytes, chipsharp_count count)
-{
-    chipsharp_usb_write(bytes, count);
-}
-
-// Nowhere in a program that owns the console's port (ChipSharp.Hardware.ConsolePort, stm32h743_usart.c: its build has
-// chipsharp_console_port.h).
-void chipsharp_failure_write(const char *text, chipsharp_count count)
-{
-#if __has_include("chipsharp_console_port.h")
-    (void)text;
-    (void)count;
-#else
-    chipsharp_usb_write(text, count);
-    chipsharp_usb_flush();
-#endif
-}
-
-chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void)
-{
-    return chipsharp_usb_read();
-}
-
-// ---- The program's end -------------------------------------------------------------------------------------------
-
-// Answers the PC for ever: the core polled, the CPU asleep (WFI) between its interrupts. PRIMASK is set, so the core's
-// handler never runs: the interrupt only wakes WFI (ARMv7-M ARM B1.5.19: WFI wakes for an interrupt that would preempt
-// but for PRIMASK), BASEPRI cleared so that it would; its pending bit is cleared before each look, so that one that comes
-// after the look wakes the next WFI at once. SysTick goes on counting (the USB code's time limits read it) without its
-// interrupt, which would wake every WFI once pending. In a handler (a failure in an [Interrupt] method), whose priority
-// the interrupt's does not exceed, it polls without sleeping.
-__attribute__((noreturn)) static void answer_for_ever(void)
-{
-    u32 ipsr;
-    __asm__ volatile("cpsid i\n\tmsr basepri, %0" : : "r"(0u) : "memory");
-    __asm__ volatile("mrs %0, ipsr" : "=r"(ipsr));
-    for (u32 word = 0; word < (CHIPSHARP_ARMV7M_VECTORS + 31u) / 32u; word++)
-    {
-        ARMV7M_NVIC_ICER[word] = 0xffffffffu;
-    }
-
-    ARMV7M_SYST_CSR = ARMV7M_SYST_CSR_CLKSOURCE | ARMV7M_SYST_CSR_ENABLE;
-    ARMV7M_ICSR = ARMV7M_ICSR_PENDSTCLR;
-    armv7m_enable_irq(STM32H743VI_IRQ_OTG_FS);
-    for (;;)
-    {
-        ARMV7M_NVIC_ICPR[STM32H743VI_IRQ_OTG_FS / 32u] = 1u << (STM32H743VI_IRQ_OTG_FS % 32u);
-        chipsharp_dwc2_usb_interrupt();
-        if ((ipsr & 0x1ffu) == 0)
-        {
-            __asm__ volatile("dsb\n\twfi" : : : "memory");
-        }
-    }
-}
-
-// The program ended or failed (chipsharp_before_halt): what the console holds goes out, then the chip answers the PC for
-// ever. Returns at once when the USB port never started.
-void stm32h743_usb_before_halt(void)
-{
-    if (!chipsharp_dwc2_usb_started())
-    {
-        return;
-    }
-
-    chipsharp_usb_flush();
-    answer_for_ever();
-}
-
-#if __has_include("chipsharp_outputs_off.h")
-// A program that drives PWM or DAC outputs (only its build has chipsharp_outputs_off.h): a fault stops it for good, so
-// they go off first (stm32h743_adc.c's)
-void chipsharp_outputs_off(void);
-#endif
-
-// A HardFault (the base's vector table names this handler, weak elsewhere): the core polled for ever, so that the PC can
-// still open and close the port.
-void chipsharp_isr_hardfault(void)
-{
-#if __has_include("chipsharp_outputs_off.h")
-    __asm__ volatile("cpsid i" ::: "memory");
-    chipsharp_outputs_off();
-#endif
-    if (!chipsharp_dwc2_usb_started())
-    {
-        chipsharp_unhandled_exception();
-    }
-
-    for (;;)
-    {
-        chipsharp_dwc2_usb_interrupt();
-    }
-}
+// armv7m_usb_console.h's, on the core's interrupt (OTG_FS, IRQ 101) and the DWC2 driver; SysTick's interrupt off at the
+// end (SysTick counts the time), and PRIMASK set before the PWM and DAC outputs go off at a fault
+#define ARMV7M_USB_IRQ STM32H743VI_IRQ_OTG_FS
+#define ARMV7M_USB_POLL() chipsharp_dwc2_usb_interrupt()
+#define ARMV7M_USB_STARTED() chipsharp_dwc2_usb_started()
+#define ARMV7M_USB_BEFORE_HALT stm32h743_usb_before_halt
+#define ARMV7M_USB_QUIET_SYSTICK 1
+#define ARMV7M_USB_FAULT_PRIMASK 1
+#include "armv7m_usb_console.h"

@@ -189,4 +189,44 @@ Each step small, with its own proof (from the Bluetooth LE study of 2026-12-20):
 4. **The ESP32 family**, through ESP-IDF's NimBLE host, in the same ESP-IDF build as Wi-Fi: the ESP32-S3 first, then
    the ESP32, then the C3, C6 and C5.
 
+### Step 2: the phone's script and the trace
+
+Written before the stand-in, for the tests that hold it to them (`tests/ChipSharp.Tests/Library/BleHostTests.cs`; its
+first comment has every step, event and rule):
+
+- `CHIPSHARP_BLE_SCRIPT` names the phone's script, `CHIPSHARP_BLE_TRACE` the trace file the stand-in writes. Without a
+  script there is no phone: `Ble.Start` advertises to nobody and `Ble.IsConnected` stays false.
+- **The clock is the stand-in's own.** Each call that asks without waiting (`Ble.IsConnected`, `Read`, `IsSubscribed`;
+  `BleSerial.Read`, `ReadByte`, `Available`, `Connected`) moves it 1 ms on, and nothing else does, so a program and its
+  script give the same trace however busy the PC is.
+- **The script** has one step a line, at its millisecond: `connect` (it waits until the chip advertises connectable),
+  `disconnect`, `subscribe <uuid>`, `unsubscribe <uuid>`, `write <uuid> <bytes>`, `read <uuid>`, and `end`, which ends
+  a program that loops forever. A step the phone cannot take (a write to a characteristic without `BleAccess.Write`, or
+  longer than its maxLength) is refused, and the trace says why.
+- **The trace** has one line for each event, at its millisecond: the GATT table, each advertisement with its bytes,
+  the program's values and notifications, and the phone's steps.
+
+The echo example above, with this script:
+
+```
+100 connect
+150 subscribe 6E400003-B5A3-F393-E0A9-E50E24DCCA9E
+200 write 6E400002-B5A3-F393-E0A9-E50E24DCCA9E 68 69 0D 0A
+400 end
+```
+
+gives this trace:
+
+```
+0 service 6E400001-B5A3-F393-E0A9-E50E24DCCA9E
+0 characteristic rx 6E400002-B5A3-F393-E0A9-E50E24DCCA9E write max 20
+0 characteristic tx 6E400003-B5A3-F393-E0A9-E50E24DCCA9E notify max 20
+0 advertise connectable "ChipSharp" 02 01 06 0A 09 43 68 69 70 53 68 61 72 70
+100 phone connect
+150 phone subscribe 6E400003-B5A3-F393-E0A9-E50E24DCCA9E
+200 phone write 6E400002-B5A3-F393-E0A9-E50E24DCCA9E 68 69 0D 0A
+200 notify 6E400003-B5A3-F393-E0A9-E50E24DCCA9E 68 69 0D 0A
+400 end
+```
+
 `chipsharp setup` needs nothing new for this step.

@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using ChipSharp.Abstractions;
 using ChipSharp.Chips;
 using ChipSharp.Runtime.ArmV6M;
+using ChipSharp.Runtime.ArmV7M;
 using ChipSharp.Runtime.Atmega32u4;
 using ChipSharp.Runtime.Stm32f103;
 using ChipSharp.Setup;
@@ -12,6 +13,7 @@ using ChipSharp.Tests.Analysis;
 using ChipSharp.Tests.Build;
 using ChipSharp.Tests.Chips;
 using ChipSharp.Tests.Pico;
+using ChipSharp.Tests.Stm32f411;
 using ChipSharp.Tests.Support;
 using Xunit.Abstractions;
 
@@ -40,7 +42,7 @@ public sealed partial class BluePillUsbConsoleTests(ITestOutputHelper output) : 
     private static readonly string[] UsbFiles =
     [
         Stm32f103Runtime.UsbConsoleHeaderFileName, UsbCdcConsole.DescriptorsFileName, UsbCdcConsole.CdcFileName,
-        Stm32f103Runtime.UsbFileName,
+        ArmV7MRuntime.UsbFileName, ArmV7MRuntime.UsbConsoleFileName, Stm32f103Runtime.UsbFileName,
     ];
 
     [Fact]
@@ -62,8 +64,8 @@ public sealed partial class BluePillUsbConsoleTests(ITestOutputHelper output) : 
         {
             Assert.True(Stm32f103Runtime.ConsoleOnUsb(board));
             var withUsb = runtime.Startup(board).Files.Select(f => f.FileName).ToList();
-            Assert.Equal(UsbFiles, withUsb[^4..]);
-            Assert.Equal(files, withUsb[..^4]);
+            Assert.Equal(UsbFiles, withUsb[^6..]);
+            Assert.Equal(files, withUsb[..^6]);
         }
 
         Assert.Equal(["bluepill-usb", "bluepill", "stm32f103c8", "armv7m"], usb.InheritanceChain);
@@ -162,7 +164,7 @@ public sealed partial class BluePillUsbConsoleTests(ITestOutputHelper output) : 
         // B3.2.6)
         Assert.Null(svd.Peripherals.FirstOrDefault(p => p.Base == 0x40006000UL));
         Assert.Equal((0x40006000UL, 512UL, 0x8400UL), (defines["PMA"], defines["PMA_SIZE"], defines["RX_64_BYTES"]));
-        Assert.Equal((0xE000ED0CUL, 0x05FA0004UL), (defines["SCB_AIRCR_ADDRESS"], defines["AIRCR_SYSRESETREQ"]));
+        BlackPillUsbConsoleTests.AssertSystemReset(source);
         Assert.Equal(32 * (1 + ((0x8400UL >> 10) & 0x1F)), 64UL); // two blocks of 32 bytes
 
         // the buffers: after the buffer table's 4 entries of 8 bytes, none overlapping, all in the 512 bytes

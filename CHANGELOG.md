@@ -119,6 +119,22 @@
   runtime defines yet; ChipSharp.Library checks the arguments the same way when a program runs. Next: a stand-in on
   the PC, then the nRF52840 through the SoftDevice S140 already on the SuperMini, then the ESP32s through ESP-IDF's
   NimBLE (docs/hardware/ble.md). Every program that does not use them is built as before, byte for byte.
+- `Wifi` on the ESP32-S3 boards (Wi-Fi wave 1, piece C): a program that uses it is built with ESP-IDF (the chip file's
+  `"espIdf"` block), whose Wi-Fi glue (`src/ChipSharp.Runtime.EspIdf/espidf_wifi.c`) joins as a station with WPA2 or
+  WPA3 (an open network with `""`), tries a failed join again while `Connect` waits, stops trying when its time runs out,
+  keeps the name and password in RAM (`CONFIG_ESP_WIFI_NVS_ENABLED=n`), keeps the last reason code unprinted, and makes
+  `Disconnect` wait until the network is left. Proven without a board in Espressif's QEMU over its OpenCores Ethernet
+  MAC (a test board's `"network": "openeth"`): 10.0.2.15 from QEMU's DHCP, `Disconnect`, `Connect` twice, a timeout,
+  no network card; the radio's own join comes with the owner's board. `chipsharp check` lets `Wifi` through on the S3,
+  refuses in such a program, once each, what its ESP-IDF build has no runtime for yet ("ChipSharp.Hardware.I2c is not
+  in a program that uses Wifi on 'esp32s3-devkitc' yet: such a program is built with ESP-IDF, ...": `Uart`, `I2c`,
+  `Spi`, `Pwm`, `Adc`, `Dac`, `PulseCounter`, `Bitstream` and `Ws2812Pin`, `Storage` and `Settings`, `ExternalFlash`,
+  `ConsolePort`) and, once the ADC is there, ADC2's pins while Wi-Fi is on; the ESP32, C3, C5, C6 and the Pico W are
+  refused in new words (what is planned, the S3 now, `EspAt` meanwhile). `Wifi.Connect` and `Disconnect` wait, and an
+  interrupt handler that calls them is now refused too. In `ChipSharp.Components`, `IWifi` (new) is `Wifi`'s four
+  members as an interface, with `WifiRadio`, the chip's own radio, and `EspAtCore<TPort>`, the ESP-AT modem on any
+  serial port: code over a `TWifi : struct, IWifi` runs over either, with no heap and no boxing
+  (docs/hardware/wifi.md, docs/components/radio-parts.md).
 
 **ChipSharp.Components**
 

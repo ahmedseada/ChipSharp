@@ -8,7 +8,9 @@
 // chip's part. Written from the nRF52840 Product Specification v1.11 ("PS": "USBD", "POWER") and checked step by step
 // against nrfx v4.7.1's driver (drivers/src/nrfx_usbd.c, nrfx_usbd_errata.h, bsp/stable/mdk/nrf52/nrf52_erratas.h;
 // BSD-3-Clause) and TinyUSB 0.18.0's (src/portable/nordic/nrf5x/dcd_nrf5x.c; MIT), which Adafruit's nRF52 bootloader
-// and its Arduino core run. Nothing of theirs is copied.
+// and its Arduino core run. Nothing of theirs is copied. What the ARMv7-M chips' USB files share is compiled in its object
+// (armv7m_usb.h: the masks, the console's waits, the time, the system reset; armv7m_usb_console.h: the console's
+// functions and the program's end).
 //
 //   nrf52840_usb_start      from chipsharp_chip_init, the 32 MHz crystal running (USBD needs HFXO: PS "USBD"): which of
 //                           Nordic's workarounds the chip needs (below), POWER's USB events on (USBDETECTED, USBREMOVED,
@@ -25,13 +27,17 @@
 //                           function's endpoints' data (EPDATA)
 //   chipsharp_console_write, chipsharp_failure_write, ChipSharp_Runtime_ConsoleRead
 //                           the console's functions of the hardware contract, the USB console's (UARTE0 is then the
-//                           program's serial port 0 alone, nrf52840_uarte.c)
+//                           program's serial port 0 alone, nrf52840_uarte.c; armv7m_usb_console.h's)
 //   nrf52840_usb_before_halt  from chipsharp_before_halt (the program ended, or failed): what the console holds goes
 //                           out, then the chip answers the PC for ever, its other interrupts off, so that the PC can still
 //                           open the port at 1200 baud to reboot it into the bootloader (and a board plugged in only now
-//                           still comes up)
+//                           still comes up): whether or not VBUS is there now; it returns at once only when USB was never
+//                           set up, a failure before the start-up's end (armv7m_usb_console.h's, on USBD's and POWER's
+//                           interrupts and this file's driver)
 //   chipsharp_isr_hardfault a fault (a failure's breakpoint without a debugger is one too, ARMv7-M ARM B1.5.8): the
-//                           outputs off, then the controller polled for ever (no interrupt preempts a HardFault)
+//                           outputs off (a program with PWM, nrf52840_pwm.c), then the controller polled for ever (no
+//                           interrupt preempts a HardFault), so that the PC can still reboot the chip into the bootloader
+//                           (armv7m_usb_console.h's)
 //
 // Endpoint 0 (PS "Control transfers"). USBD takes the SETUP's 8 bytes itself (EP0SETUP; BMREQUESTTYPE to WLENGTHH) and
 // keeps endpoint 0's data toggles. SET_ADDRESS is the hardware's: "The USBD peripheral handles the SetAddress transfer by
@@ -85,9 +91,10 @@
 // The reboot into the bootloader (the 1200-baud touch, chipsharp_usb_reboot): 5 ms for the status stage of the
 // request (the hardware answers the PC's IN after EP0STATUS), the pull-up off (the PC sees the device go), 5 ms, then
 // POWER's GPREGRET (a retained register) at 0x57 and a system reset (SCB's AIRCR: VECTKEY 0x05FA, SYSRESETREQ: ARMv7-M
-// ARM B3.2.6). Adafruit's nRF52 bootloader (0.6.0, src/main.c: DFU_MAGIC_UF2_RESET 0x57) then starts its USB drive and
-// serial port ("with CDC and MSC interfaces"), clears GPREGRET, and restarts the program if USB is not enumerated within
-// 3 s: chipsharp flash finds the drive NICENANO and copies the .uf2, as after a double tap of reset.
+// ARM B3.2.6; armv7m_usb_system_reset). Adafruit's nRF52 bootloader (0.6.0, src/main.c: DFU_MAGIC_UF2_RESET 0x57) then
+// starts its USB drive and serial port ("with CDC and MSC interfaces"), clears GPREGRET, and restarts the program if USB
+// is not enumerated within 3 s: chipsharp flash finds the drive NICENANO and copies the .uf2, as after a double tap of
+// reset.
 
 #include "nrf52840_chip.h"
 
@@ -117,10 +124,6 @@
 #define FIX_187 2u
 #define FIX_199 4u
 
-// The system reset (ARMv7-M ARM B3.2.6: AIRCR, VECTKEY 0x05FA in bits 31-16, SYSRESETREQ bit 2)
-#define SCB_AIRCR 0xe000ed0cu
-#define AIRCR_SYSRESETREQ 0x05fa0004u
-
 // What GPREGRET says to Adafruit's bootloader: start the UF2 drive (src/main.c, DFU_MAGIC_UF2_RESET)
 #define DFU_MAGIC_UF2_RESET 0x57u
 
@@ -144,12 +147,6 @@ void chipsharp_usb_bus_reset(void);
 u32 chipsharp_usb_tx_take(volatile u8 *to, u32 max);
 int chipsharp_usb_rx_room(void);
 void chipsharp_usb_rx_put(const volatile u8 *from, u32 count);
-void chipsharp_usb_write(const char *bytes, u32 count);
-void chipsharp_usb_flush(void);
-int chipsharp_usb_read(void);
-
-// The ARMv7-M vector table's (armv7m_vectors.c)
-void chipsharp_unhandled_exception(void);
 
 // Endpoint 0's stages
 #define STAGE_IDLE 0
@@ -747,142 +744,27 @@ void nrf52840_usb_start(void)
 
 // ---- What the shared USB code asks of the chip -----------------------------------------------------------------------
 
-// The runtime's interrupts masked (BASEPRI, the ARMv7-M base's), and back as they were.
-u32 chipsharp_usb_mask(void)
-{
-    return armv7m_mask();
-}
+// The masks, the console's waits and the time: the ARMv7-M base's (the time TIMER1's microseconds, nrf52840_runtime.c's
+// armv7m_microseconds, the low 32 bits)
+#include "armv7m_usb.h"
 
-void chipsharp_usb_unmask(u32 state)
-{
-    armv7m_unmask(state);
-}
-
-// A wait of the console's: asleep until an interrupt comes (armv7m_sleep, which the USB interrupts' handlers end), or at
-// once when none can come (masked, or in a handler: armv7m_masked).
-void chipsharp_usb_wait_prepare(void)
-{
-    armv7m_woken = 0;
-}
-
-void chipsharp_usb_wait(void)
-{
-    if (!armv7m_masked())
-    {
-        armv7m_sleep(&armv7m_woken);
-    }
-}
-
-// TIMER1's microseconds (nrf52840_runtime.c), the low 32 bits
-u32 chipsharp_usb_microseconds(void)
-{
-    return (u32)armv7m_microseconds();
-}
-
+// The 1200-baud touch: the reboot into the bootloader (above).
 __attribute__((noreturn)) void chipsharp_usb_reboot(void)
 {
     nrf_pause(5000u);
     REG(USBD_USBPULLUP_ADDRESS) = USBD_USBPULLUP_CONNECT_Disabled;
     nrf_pause(5000u);
     REG(POWER_GPREGRET_ADDRESS) = DFU_MAGIC_UF2_RESET;
-    __asm__ volatile("dsb" : : : "memory");
-    REG(SCB_AIRCR) = AIRCR_SYSRESETREQ;
-    __asm__ volatile("dsb" : : : "memory");
-    for (;;)
-    {
-    }
+    armv7m_usb_system_reset();
 }
 
-// ---- The console's functions of the hardware contract ------------------------------------------------------------------
+// ---- The console's functions of the hardware contract, the program's end -----------------------------------------------
 
-void chipsharp_console_write(const char *bytes, chipsharp_count count)
-{
-    chipsharp_usb_write(bytes, count);
-}
-
-// Nowhere in a program that owns the console's port (ChipSharp.Hardware.ConsolePort, nrf52840_uarte.c: its build has
-// chipsharp_console_port.h).
-void chipsharp_failure_write(const char *text, chipsharp_count count)
-{
-#if __has_include("chipsharp_console_port.h")
-    (void)text;
-    (void)count;
-#else
-    chipsharp_usb_write(text, count);
-    chipsharp_usb_flush();
-#endif
-}
-
-chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void)
-{
-    return chipsharp_usb_read();
-}
-
-// ---- The program's end -------------------------------------------------------------------------------------------
-
-// Answers the PC for ever: the controller and the power polled, the core asleep (WFI) between their interrupts. PRIMASK
-// is set, so their handlers never run: an interrupt only wakes WFI (ARMv7-M ARM B1.5.19: WFI wakes for an interrupt
-// PRIMASK holds back), BASEPRI cleared so that it would; their pending bits are cleared before each look, so that one
-// that comes after the look wakes the next WFI at once. In a handler (a failure in an [Interrupt] method), whose priority
-// theirs does not exceed, it polls without sleeping.
-__attribute__((noreturn)) static void answer_for_ever(void)
-{
-    u32 ipsr;
-    __asm__ volatile("cpsid i\n\tmsr basepri, %0" : : "r"(0u) : "memory");
-    __asm__ volatile("mrs %0, ipsr" : "=r"(ipsr));
-    for (u32 word = 0; word < (CHIPSHARP_ARMV7M_VECTORS + 31u) / 32u; word++)
-    {
-        ARMV7M_NVIC_ICER[word] = 0xffffffffu;
-    }
-
-    armv7m_enable_irq(NRF52840_IRQ_CLOCK_POWER);
-    armv7m_enable_irq(NRF52840_IRQ_USBD);
-    for (;;)
-    {
-        ARMV7M_NVIC_ICPR[NRF52840_IRQ_CLOCK_POWER / 32u] = 1u << (NRF52840_IRQ_CLOCK_POWER % 32u);
-        ARMV7M_NVIC_ICPR[NRF52840_IRQ_USBD / 32u] = 1u << (NRF52840_IRQ_USBD % 32u);
-        usb_interrupt();
-        if ((ipsr & 0x1ffu) == 0)
-        {
-            __asm__ volatile("dsb\n\twfi" : : : "memory");
-        }
-    }
-}
-
-// The program ended or failed (chipsharp_before_halt): what the console holds goes out, then the chip answers the PC for
-// ever, whether or not VBUS is there now. Returns at once only when USB was never set up (a failure before the start-up's
-// end).
-void nrf52840_usb_before_halt(void)
-{
-    if (!monitoring)
-    {
-        return;
-    }
-
-    chipsharp_usb_flush();
-    answer_for_ever();
-}
-
-#if __has_include("chipsharp_outputs_off.h")
-// A program that drives PWM outputs (only its build has chipsharp_outputs_off.h): a fault stops it for good, so they go
-// low first (nrf52840_pwm.c)
-void chipsharp_outputs_off(void);
-#endif
-
-// A HardFault: the controller polled for ever, so that the PC can still reboot the chip into the bootloader. This strong
-// handler replaces the vector table's weak one in a build with the USB console alone.
-void chipsharp_isr_hardfault(void)
-{
-#if __has_include("chipsharp_outputs_off.h")
-    chipsharp_outputs_off();
-#endif
-    if (!monitoring)
-    {
-        chipsharp_unhandled_exception();
-    }
-
-    for (;;)
-    {
-        usb_interrupt();
-    }
-}
+// armv7m_usb_console.h's, on USBD's interrupt (IRQ 39) and POWER's (IRQ 0, VBUS's events) and this file's driver; the
+// USB port started once POWER's USB events are watched
+#define ARMV7M_USB_IRQ NRF52840_IRQ_USBD
+#define ARMV7M_USB_VBUS_IRQ NRF52840_IRQ_CLOCK_POWER
+#define ARMV7M_USB_POLL() usb_interrupt()
+#define ARMV7M_USB_STARTED() monitoring
+#define ARMV7M_USB_BEFORE_HALT nrf52840_usb_before_halt
+#include "armv7m_usb_console.h"

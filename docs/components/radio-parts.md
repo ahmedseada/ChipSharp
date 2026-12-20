@@ -129,6 +129,45 @@ next `Connect` or `Disconnect` leaves the network first. The module: 3.3 V with 
 its own), CH_PD high. On the Pico UART1; on the CH32V003 and the Uno the one UART, which the console shares. Its size
 on each chip is in the table above.
 
+## Wi-Fi: one interface for any part (IWifi)
+
+`IWifi` is [Wi-Fi](../hardware/wifi.md)'s four members (`Connect(network, password, timeoutMilliseconds = 30_000)`,
+`IsConnected`, `Address`, `Disconnect`), signature for signature, as instance members, so that code runs over any Wi-Fi
+part, as the cores above run over any `ISpiDevice` or `ISerialPort`. Any Wi-Fi part can implement it:
+
+- `WifiRadio`: the chip's own radio, each member `ChipSharp.Hardware.Wifi`'s. A readonly struct with no fields. It runs
+  where `Wifi` runs (the PC; the ESP32-S3 boards, whose program is then built with ESP-IDF), and `chipsharp check`
+  refuses it where it refuses `Wifi`.
+- `EspAtCore<TPort>`: the ESP-AT modem's logic above, over any `ISerialPort`: a module on any chip's UART
+  (`UartPort`), or one reached over Bluetooth (`BleSerialPort`). The static `EspAt` stays as it is (a static class has
+  no interfaces); `EspAtCore` keeps the modem's state, so code takes it by `ref`.
+- Later: the Pico W's CYW43439, and the chip's own radio on the chips whose Wi-Fi comes after the S3's.
+
+```csharp
+static bool Join<TWifi>(ref TWifi wifi) where TWifi : struct, IWifi
+{
+    if (!wifi.Connect("MyNetwork", "password"))
+    {
+        return false;
+    }
+
+    Console.WriteLine(wifi.Address);   // 192.168.1.42
+    return true;
+}
+
+var radio = new WifiRadio();                                    // the chip's own radio
+Join(ref radio);
+
+Uart.Open(1, tx: 4, rx: 5, baud: 115200);
+var modem = new EspAtCore<UartPort>(new UartPort(1));           // an ESP-AT modem on UART1
+if (modem.Open()) Join(ref modem);
+```
+
+ChipSharp compiles the code that takes them for the struct it gets, with no heap and no boxing: the same generic
+program passes `chipsharp check` over the modem on the Uno and the CH32V003, which have no heap, and over `WifiRadio`
+on the PC and the ESP32-S3; on .NET it runs over `EspAtCore` with a scripted modem, and on the PC it behaves over
+`WifiRadio` as over `Wifi` itself (`WifiInterfaceTests`).
+
 ## Bluetooth: one interface for any part (BleRadio, BleSerialPort)
 
 Two general interfaces, so that code runs over any Bluetooth part, not only the chip's own radio, as the cores above

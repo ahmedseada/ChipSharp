@@ -214,11 +214,15 @@ public sealed class Rp2350Runtime : IArchRuntime, IStorageRuntime
     public static bool ConsoleOnUsb(TargetDescription target) =>
         UsbCdcConsole.ConsolePort(target, "RP2350", "UART0, GPIO 0 TX and GPIO 1 RX, at 115200 baud") == UsbCdcConsole.OnUsb;
 
-    /// <summary>The USB console's files: the header, the descriptors, the CDC function, the controller, this chip's part.</summary>
+    /// <summary>
+    /// The USB console's files: the header, the descriptors, the CDC function, the controller, the ARMv7-M chips'
+    /// shared part (armv7m_usb.h, armv7m_usb_console.h, compiled in this chip's), this chip's part.
+    /// </summary>
     private static GeneratedFile[] UsbSources(TargetDescription target) =>
     [
         Source(UsbConsoleHeaderFileName), UsbCdcConsole.DescriptorsFile(target), Source(UsbCdcConsole.CdcFileName),
-        Source(UsbCdcConsole.Rp2ControllerFileName), Source(UsbFileName),
+        Source(UsbCdcConsole.Rp2ControllerFileName), ArmV7MRuntime.Source(ArmV7MRuntime.UsbFileName),
+        ArmV7MRuntime.Source(ArmV7MRuntime.UsbConsoleFileName), Source(UsbFileName),
     ];
 
     /// <summary>
