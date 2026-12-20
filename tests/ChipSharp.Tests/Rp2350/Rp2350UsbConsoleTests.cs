@@ -1,5 +1,6 @@
 using ChipSharp.Abstractions;
 using ChipSharp.Runtime.ArmV6M;
+using ChipSharp.Runtime.ArmV7M;
 using ChipSharp.Runtime.Rp2350;
 using ChipSharp.Targets;
 using ChipSharp.Tests.Pico;
@@ -34,12 +35,15 @@ public sealed class Rp2350UsbConsoleTests : IDisposable
         Assert.Equal("uart0", zero.Setting(UsbCdcConsole.ConsolePortSetting));
         Assert.False(Rp2350Runtime.ConsoleOnUsb(zero));
         var files = runtime.Startup(zero).Files.Select(f => f.FileName).ToList();
-        Assert.All(PicoUsbConsoleTests.UsbFiles("rp2350"), file => Assert.DoesNotContain(file, files));
+        // the RP2040's USB files, with the ARMv7-M chips' shared part before the chip's file, which compiles it
+        string[] usbFiles = [.. PicoUsbConsoleTests.UsbFiles("rp2350")[..^1], ArmV7MRuntime.UsbFileName,
+            ArmV7MRuntime.UsbConsoleFileName, Rp2350Runtime.UsbFileName];
+        Assert.All(usbFiles, file => Assert.DoesNotContain(file, files));
 
         Assert.True(Rp2350Runtime.ConsoleOnUsb(usb));
         var withUsb = runtime.Startup(usb).Files.Select(f => f.FileName).ToList();
-        Assert.Equal(PicoUsbConsoleTests.UsbFiles("rp2350"), withUsb[^5..]);
-        Assert.Equal(files, withUsb[..^5]);
+        Assert.Equal(usbFiles, withUsb[^7..]);
+        Assert.Equal(files, withUsb[..^7]);
         Assert.Equal(["rp2350-zero-usb", "rp2350-zero", "rp2350", "armv7m"], usb.InheritanceChain);
         Assert.Equal(("uf2-copy", "RP2350", "RP2350-Zero"), (usb.Flasher, usb.Setting("uf2Drive"), usb.Setting("boardName")));
         Assert.Equal(("0x1209", "0x0001", "ChipSharp RP2350-Zero"),

@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using ChipSharp.Abstractions;
 using ChipSharp.Chips;
 using ChipSharp.Runtime.ArmV6M;
+using ChipSharp.Runtime.ArmV7M;
 using ChipSharp.Runtime.Atmega32u4;
 using ChipSharp.Runtime.Nrf52840;
 using ChipSharp.Setup;
@@ -13,6 +14,7 @@ using ChipSharp.Tests.Build;
 using ChipSharp.Tests.Chips;
 using ChipSharp.Tests.Pico;
 using ChipSharp.Tests.Setup;
+using ChipSharp.Tests.Stm32f411;
 using ChipSharp.Tests.Support;
 using Xunit.Abstractions;
 
@@ -41,7 +43,7 @@ public sealed partial class Nrf52840UsbConsoleTests(ITestOutputHelper output) : 
     private static readonly string[] UsbFiles =
     [
         Nrf52840Runtime.UsbConsoleHeaderFileName, UsbCdcConsole.DescriptorsFileName, UsbCdcConsole.CdcFileName,
-        Nrf52840Runtime.UsbFileName,
+        ArmV7MRuntime.UsbFileName, ArmV7MRuntime.UsbConsoleFileName, Nrf52840Runtime.UsbFileName,
     ];
 
     private static string Source(string file) =>
@@ -65,8 +67,8 @@ public sealed partial class Nrf52840UsbConsoleTests(ITestOutputHelper output) : 
         {
             Assert.True(Nrf52840Runtime.ConsoleOnUsb(board));
             var withUsb = runtime.Startup(board).Files.Select(f => f.FileName).ToList();
-            Assert.Equal(UsbFiles, withUsb[^4..]);
-            Assert.Equal(files, withUsb[..^4]);
+            Assert.Equal(UsbFiles, withUsb[^6..]);
+            Assert.Equal(files, withUsb[..^6]);
             Assert.Equal(("uf2-copy", "NICENANO", "nRF52840 SuperMini"),
                 (board.Flasher, board.Setting("uf2Drive"), board.Setting("boardName")));
         }
@@ -147,7 +149,7 @@ public sealed partial class Nrf52840UsbConsoleTests(ITestOutputHelper output) : 
         Assert.Equal((0x4006ED14UL, 0x3UL), (defines["ERRATA_187_REGISTER"], defines["ERRATA_187_ON"]));
         Assert.Equal((0x40027C1CUL, 0x82UL), (defines["ERRATA_199_REGISTER"], defines["ERRATA_199_ON"]));
         // ARMv7-M ARM B3.2.6: AIRCR at 0xE000ED0C, VECTKEY 0x05FA, SYSRESETREQ bit 2; the bootloader's DFU_MAGIC_UF2_RESET
-        Assert.Equal((0xE000ED0CUL, 0x05FA0004UL), (defines["SCB_AIRCR"], defines["AIRCR_SYSRESETREQ"]));
+        BlackPillUsbConsoleTests.AssertSystemReset(c);
         Assert.Equal(0x57UL, defines["DFU_MAGIC_UF2_RESET"]);
         Assert.Equal(0xFFUL, Field(svd, "POWER_GPREGRET", "GPREGRET"));
         Assert.Equal((1UL, 2UL), (Field(svd, "POWER_USBREGSTATUS", "VBUSDETECT"), Field(svd, "POWER_USBREGSTATUS", "OUTPUTRDY")));

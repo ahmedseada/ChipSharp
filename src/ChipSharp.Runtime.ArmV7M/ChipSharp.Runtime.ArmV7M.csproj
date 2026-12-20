@@ -19,6 +19,9 @@
     <EmbeddedResource Include="armv7m_helpers.c" LogicalName="armv7m_helpers.c" />
     <EmbeddedResource Include="armv7m_heap.c" LogicalName="armv7m_heap.c" />
     <EmbeddedResource Include="armv7m_console_failures.c" LogicalName="armv7m_console_failures.c" />
+    <!-- what the USB files of the chips whose console is their own USB port share, compiled in their objects -->
+    <EmbeddedResource Include="armv7m_usb.h" LogicalName="armv7m_usb.h" />
+    <EmbeddedResource Include="armv7m_usb_console.h" LogicalName="armv7m_usb_console.h" />
     <!-- ARMv6-M's, which hold here too: the float comparisons on compiler-rt's, and the weak failures and the stops -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.ArmV6M\armv6m_float_compare.c" LogicalName="armv6m_float_compare.c" />
     <EmbeddedResource Include="..\ChipSharp.Runtime.ArmV6M\armv6m_failures.c" LogicalName="armv6m_failures.c" />

@@ -5,6 +5,7 @@ using ChipSharp.Abstractions;
 using ChipSharp.Build;
 using ChipSharp.Chips;
 using ChipSharp.Runtime.ArmV6M;
+using ChipSharp.Runtime.ArmV7M;
 using ChipSharp.Runtime.Atmega32u4;
 using ChipSharp.Runtime.Stm32f411;
 using ChipSharp.Setup;
@@ -40,7 +41,7 @@ public sealed partial class BlackPillUsbConsoleTests(ITestOutputHelper output) :
     /// <summary>The USB console's files, in the order the runtime adds them, at the end of its start-up's.</summary>
     internal static string[] UsbFiles(string chip) =>
         [$"{chip}_usb_console.h", UsbCdcConsole.DescriptorsFileName, UsbCdcConsole.CdcFileName,
-            UsbCdcConsole.Dwc2ControllerFileName, $"{chip}_usb.c"];
+            UsbCdcConsole.Dwc2ControllerFileName, ArmV7MRuntime.UsbFileName, ArmV7MRuntime.UsbConsoleFileName, $"{chip}_usb.c"];
 
     [Fact]
     public void The_console_is_USART1_unless_the_board_says_usb_and_only_then_are_the_USB_files_built_in()
@@ -60,8 +61,8 @@ public sealed partial class BlackPillUsbConsoleTests(ITestOutputHelper output) :
         {
             Assert.True(Stm32f411Runtime.ConsoleOnUsb(board));
             var withUsb = runtime.Startup(board).Files.Select(f => f.FileName).ToList();
-            Assert.Equal(UsbFiles("stm32f411"), withUsb[^5..]);
-            Assert.Equal(files, withUsb[..^5]);
+            Assert.Equal(UsbFiles("stm32f411"), withUsb[^7..]);
+            Assert.Equal(files, withUsb[..^7]);
         }
 
         var usb = Targets.Load("blackpill-f411-usb");
@@ -251,7 +252,7 @@ public sealed partial class BlackPillUsbConsoleTests(ITestOutputHelper output) :
         Assert.Contains("#define DWC2_TRDT(value) ((value) << 10)", glue, StringComparison.Ordinal);
         Assert.Contains("#define DWC2_TRDT(value) ((value) << 10)", Shared(UsbCdcConsole.Dwc2ControllerFileName), StringComparison.Ordinal);
         // SYSRESETREQ with its key (ARMv7-M ARM B3.2.6)
-        Assert.Equal((0xE000ED0CUL, 0x05FA0004UL), (AircrAddress(glue), defines["AIRCR_SYSRESETREQ"]));
+        AssertSystemReset(glue);
     }
 
     /// <summary>
@@ -348,6 +349,20 @@ public sealed partial class BlackPillUsbConsoleTests(ITestOutputHelper output) :
 
     internal static string Shared(string file) => File.ReadAllText(Path.Combine(Repository.Root, "src", "ChipSharp.Runtime.Shared", file));
 
+    internal static string ArmV7M(string file) => File.ReadAllText(Path.Combine(Repository.Root, "src", "ChipSharp.Runtime.ArmV7M", file));
+
+    /// <summary>
+    /// The chip's USB file ends the 1200-baud touch with armv7m_usb.h's system reset, which it includes: AIRCR at
+    /// 0xE000ED0C, SYSRESETREQ with its key VECTKEY 0x05FA (ARMv7-M ARM B3.2.6).
+    /// </summary>
+    internal static void AssertSystemReset(string glue)
+    {
+        var armv7m = PicoUsbConsoleTests.Defines(ArmV7M(ArmV7MRuntime.UsbFileName));
+        Assert.Equal((0xE000ED0CUL, 0x05FA0004UL), (armv7m["ARMV7M_AIRCR_ADDRESS"], armv7m["ARMV7M_AIRCR_SYSRESETREQ"]));
+        Assert.Contains("#include \"armv7m_usb.h\"\n", glue.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+        Assert.Contains("    armv7m_usb_system_reset();\n}\n", glue.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+    }
+
     /// <summary><see cref="PicoUsbConsoleTests.Defines"/>, and the fields of more than one bit: "(2u &lt;&lt; 18)", "(0xfu &lt;&lt; 10)".</summary>
     internal static Dictionary<string, ulong> Defines(string c)
     {
@@ -364,17 +379,11 @@ public sealed partial class BlackPillUsbConsoleTests(ITestOutputHelper output) :
         return values;
     }
 
-    internal static ulong AircrAddress(string c) =>
-        ulong.Parse(AircrDefine().Match(c).Groups[1].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
-
     [GeneratedRegex(@"^#define STM32_USABLE_PINS 0x([0-9a-f]+)ull$", RegexOptions.Multiline)]
     private static partial Regex UsableMasks();
 
     [GeneratedRegex(@"^#define (?<name>[A-Z][A-Z0-9_]*) \((?<value>0x[0-9a-f]+|\d+)u << (?<shift>\d+)\)\s*(//.*)?$", RegexOptions.Multiline)]
     private static partial Regex ShiftedDefine();
-
-    [GeneratedRegex(@"^#define SCB_AIRCR \(\*\(volatile u32 \*\)0x([0-9A-Fa-f]+)u\)", RegexOptions.Multiline)]
-    private static partial Regex AircrDefine();
 }
 
 /// <summary>
