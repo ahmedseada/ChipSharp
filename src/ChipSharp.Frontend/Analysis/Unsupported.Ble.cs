@@ -7,9 +7,9 @@ namespace ChipSharp.Frontend.Analysis;
 internal sealed partial record Unsupported
 {
     /// <summary>Where docs/hardware/ble.md says what is coming.</summary>
-    private const string BlePlan = "ChipSharp's Bluetooth LE is its API and these checks today: a stand-in on the PC " +
-        "with a scripted phone comes next (-t host), then the nRF52840 through Nordic's SoftDevice S140 already on the " +
-        "SuperMini, then the ESP32 family through ESP-IDF (docs/hardware/ble.md).";
+    private const string BlePlan = "ChipSharp's Bluetooth LE runs on the PC today, a stand-in with a scripted phone " +
+        "(-t host); the nRF52840 through Nordic's SoftDevice S140 already on the SuperMini comes next, then the ESP32 " +
+        "family through ESP-IDF (docs/hardware/ble.md).";
 
     /// <summary>
     /// A call of ChipSharp.Hardware.Ble or BleSerial (<paramref name="type"/>, its full name) on a target with no
@@ -17,7 +17,16 @@ internal sealed partial record Unsupported
     /// </summary>
     public static Unsupported NoBle(string type, string target) => Rule(
         $"{type} needs Bluetooth LE, and the target '{target}' has no Bluetooth radio",
-        $"No target runs it yet. {BlePlan}");
+        $"No chip runs it yet. {BlePlan}");
+
+    /// <summary>
+    /// A call of ChipSharp.Hardware.Ble or BleSerial in a build for the interpreter (<c>host-vm</c>, or
+    /// <c>--engine interpreter</c>), which keeps the hardware functions it had: Bluetooth LE is the native code's only.
+    /// </summary>
+    public static Unsupported BleInterpreted(string type, string target) => Rule(
+        $"{type} is the native code's only, and this build of the target '{target}' is for the interpreter",
+        "Build the program to native code (--engine native): the interpreter keeps the hardware functions it had, and " +
+        "Bluetooth LE came after them.");
 
     /// <summary>
     /// A call of ChipSharp.Hardware.Ble or BleSerial on a target whose radio ChipSharp does not drive yet (the target

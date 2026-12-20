@@ -9,10 +9,13 @@ namespace ChipSharp.Frontend.Analysis;
 /// <summary>
 /// ChipSharp.Hardware's Ble and BleSerial in a program:
 /// <list type="bullet">
-/// <item>on a target: a call of either needs a target whose file says <c>"ble": true</c> among its capabilities (none
-/// yet). On any other each call is a problem that says why: the target has no Bluetooth radio, or it has one (its
-/// file's <c>"ble": { "radio": "..." }</c>: the nRF52840's, the ESP32s', the Pico W's CYW43439) that ChipSharp does not
-/// drive yet. Checked without a target, a program may use them;</item>
+/// <item>on a target: a call of either needs a target whose file says <c>"ble": true</c> among its capabilities (the
+/// PC's, a stand-in with a scripted phone). On any other each call is a problem that says why: the target has no
+/// Bluetooth radio, or it has one (its file's <c>"ble": { "radio": "..." }</c>: the nRF52840's, the ESP32s', the Pico
+/// W's CYW43439) that ChipSharp does not drive yet. And in a build for the interpreter (<c>host-vm</c>, or
+/// <c>--engine interpreter</c>), which keeps the hardware functions it had (the contract's Bluetooth entries say
+/// <c>Interpreter = false</c>), each call is a problem that says they are the native code's only. Checked without a
+/// target, a program may use them;</item>
 /// <item>on any target, and without one: a name Ble.Advertise, Ble.Start or BleSerial.Open gets as a constant must have
 /// 1 to 26 bytes of UTF-8 (what an advertisement has room for), a UUID Ble.Characteristic gets as a constant must be 4
 /// hex digits or 32 in the form 8-4-4-4-12, and its constant maxLength 1 to 20. ChipSharp.Library checks the same when
@@ -34,13 +37,16 @@ internal static partial class BleRules
 
     /// <summary>
     /// Adds a problem for each place in the program's own <paramref name="methods"/> that calls Ble or BleSerial on a
-    /// target without the capability "ble", and for each constant name, UUID or maxLength they do not take. True when
-    /// there is one of the first kind (the target's own rule).
+    /// target without the capability "ble", or in a build for the interpreter (<paramref name="engine"/>, or the
+    /// target's own), and for each constant name, UUID or maxLength they do not take. True when there is one of the
+    /// first kind (the target's own rule).
     /// </summary>
-    public static bool Apply(TargetDescription? target, IReadOnlyList<IlMethod> methods, List<Problem> problems)
+    public static bool Apply(TargetDescription? target, string? engine, IReadOnlyList<IlMethod> methods,
+        List<Problem> problems)
     {
         var refused = target is not null && !target.HasCapability("ble");
         var radio = refused ? Radio(target!) : null;
+        var interpreted = target is not null && !refused && !ExceptionFrames.Compiles(target, engine);
         var forTarget = false;
         foreach (var method in methods.Where(method => !LibrarySubstitutes.Defines(method)))
         {
@@ -65,6 +71,11 @@ internal static partial class BleRules
                     problems.Add(Problem.At(method, instructions[i], radio is null
                         ? Unsupported.NoBle(type.FullName, target!.Name)
                         : Unsupported.BleRadioNotSupported(type.FullName, target!.Name, radio)));
+                    forTarget = true;
+                }
+                else if (interpreted)
+                {
+                    problems.Add(Problem.At(method, instructions[i], Unsupported.BleInterpreted(type.FullName, target!.Name)));
                     forTarget = true;
                 }
 

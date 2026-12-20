@@ -86,6 +86,7 @@ using ChipSharp.Frontend.Analysis;
 using ChipSharp.Frontend.Il;
 using ChipSharp.Runtime.Windows;
 using ChipSharp.Targets;
+using ChipSharp.Tests.Host;
 using ChipSharp.Tests.Lowering;
 using ChipSharp.Tests.Pico;
 using ChipSharp.Tests.Support;
@@ -104,18 +105,12 @@ namespace ChipSharp.Tests.Library;
 /// keeping 256 bytes; no script; the runtime's messages for what check cannot see; nothing of it in a program that does
 /// not use it; no heap needed.
 /// <para>
-/// Written before the stand-in exists, so every test is skipped (<see cref="NotYet"/>). Each needs nothing that is not
-/// in main already (Ble and BleSerial are step 1's), so they compile today. Un-skipping: <c>[Fact(Skip = NotYet)]</c>
-/// becomes <c>[HostFact]</c> and <c>[Theory(Skip = NotYet)]</c> <c>[HostTheory]</c> (with <c>using
-/// ChipSharp.Tests.Host;</c>): plain attributes while skipped, as two whole-skipped theories of xunit's own collection
-/// discoverer in one class stop the run.
+/// Written before the stand-in existed (and skipped until it did); the stand-in is
+/// src/ChipSharp.Runtime.Windows/chipsharp_ble_windows.c, over the core of src/ChipSharp.Runtime.Shared/chipsharp_ble.c.
 /// </para>
 /// </summary>
 public sealed class BleHostTests : IDisposable
 {
-    /// <summary>Why every test here (and in BleHostCheckTests) is skipped until the stand-in is done.</summary>
-    internal const string NotYet = "Bluetooth LE step 2 (the PC stand-in with its scripted phone): not implemented yet.";
-
     /// <summary>The environment variable that names the phone's script.</summary>
     private const string ScriptVariable = "CHIPSHARP_BLE_SCRIPT";
 
@@ -144,7 +139,7 @@ public sealed class BleHostTests : IDisposable
 
     public void Dispose() => Scratch.Delete(_scratch);
 
-    [Theory(Skip = NotYet)]
+    [HostTheory]
     [InlineData("host")]
     [InlineData("host-c")]
     public async Task A_beacon_advertises_its_name_and_manufacturer_data_in_one_packet_and_takes_no_phone(string target)
@@ -188,7 +183,7 @@ public sealed class BleHostTests : IDisposable
         Assert.Equal(31, Ad("12345678901234567890", 0xFF, 0xFF, 0x01, 0x02).Split(' ').Length);
     }
 
-    [Theory(Skip = NotYet)]
+    [HostTheory]
     [InlineData("host")]
     [InlineData("host-c")]
     public async Task Start_traces_the_table_service_by_service_and_the_phone_is_held_to_each_characteristics_access_and_maxLength(
@@ -268,7 +263,7 @@ public sealed class BleHostTests : IDisposable
             "220 end"), run.Trace);
     }
 
-    [Theory(Skip = NotYet)]
+    [HostTheory]
     [InlineData("host")]
     [InlineData("host-c")]
     public async Task Write_sets_what_the_phone_reads_and_notifies_only_while_it_is_subscribed(string target)
@@ -382,7 +377,7 @@ public sealed class BleHostTests : IDisposable
             "700 end"), run.Trace);
     }
 
-    [Theory(Skip = NotYet)]
+    [HostTheory]
     [InlineData("host")]
     [InlineData("host-c")]
     public async Task The_phones_writes_wait_four_deep_for_Read_the_oldest_dropped_and_each_becomes_the_value_it_reads(
@@ -466,7 +461,7 @@ public sealed class BleHostTests : IDisposable
             "300 end"), run.Trace);
     }
 
-    [Theory(Skip = NotYet)]
+    [HostTheory]
     [InlineData("host")]
     [InlineData("host-c")]
     public async Task After_a_disconnect_the_chip_advertises_again_and_Stop_ends_that_until_Start(string target)
@@ -543,7 +538,7 @@ public sealed class BleHostTests : IDisposable
             "1002 phone connect"), run.Trace);
     }
 
-    [Theory(Skip = NotYet)]
+    [HostTheory]
     [InlineData("host")]
     [InlineData("host-c")]
     public async Task BleSerial_echoes_what_the_phone_writes_to_RX_as_notifications_of_TX_once_it_subscribed(string target)
@@ -590,7 +585,7 @@ public sealed class BleHostTests : IDisposable
             "400 end"), run.Trace);
     }
 
-    [Theory(Skip = NotYet)]
+    [HostTheory]
     [InlineData("host")]
     [InlineData("host-c")]
     public async Task BleSerial_sends_in_notifications_of_20_bytes_reads_as_ConsolePort_does_and_sits_beside_the_programs_own_characteristics(
@@ -683,7 +678,7 @@ public sealed class BleHostTests : IDisposable
             $"400 {advertise}"), run.Trace);
     }
 
-    [Fact(Skip = NotYet)]
+    [HostFact]
     public async Task BleSerial_keeps_256_bytes_for_Read_and_loses_those_that_come_while_it_is_full()
     {
         // 300 bytes at once, 0 to 255 then 0 to 43, in 15 writes of 20: the first 256 wait, the last 44 are lost
@@ -715,7 +710,7 @@ public sealed class BleHostTests : IDisposable
         Assert.Equal(15, run.Trace!.Split('\n').Count(line => line.StartsWith($"200 phone write {Rx} ", StringComparison.Ordinal)));
     }
 
-    [Theory(Skip = NotYet)]
+    [HostTheory]
     [InlineData("host")]
     [InlineData("host-c")]
     public async Task Without_a_script_Start_advertises_to_nobody_and_IsConnected_stays_false(string target)
@@ -766,7 +761,7 @@ public sealed class BleHostTests : IDisposable
         Assert.Empty(Directory.GetFileSystemEntries(bare.Folder));
     }
 
-    [Fact(Skip = NotYet)]
+    [HostFact]
     public async Task A_line_of_the_script_that_is_not_a_step_stops_the_program_saying_which()
     {
         var run = await BuildAndRunAsync("""
@@ -819,7 +814,7 @@ public sealed class BleHostTests : IDisposable
     private const string NotANumber = "System.ArgumentOutOfRangeException: The program's characteristics are numbered 0 to " +
         "1, as Ble.Characteristic returned them. (Parameter 'characteristic')\r\nActual value was ";
 
-    [Theory(Skip = NotYet)]
+    [HostTheory]
     // ChipSharp.Library's own checks, of values check does not see as constants
     [InlineData("Ble.Advertise(new string('x', 27));", BadName)]
     [InlineData("Ble.Start(Text(\"\"));", BadName)]
@@ -886,7 +881,7 @@ public sealed class BleHostTests : IDisposable
         Assert.Equal($"Unhandled exception. {exception}", run.Errors.TrimEnd());
     }
 
-    [Fact(Skip = NotYet)]
+    [HostFact]
     public void A_program_that_does_not_use_Ble_carries_none_of_the_stand_in()
     {
         var host = Targets.Load("host");
@@ -908,7 +903,7 @@ public sealed class BleHostTests : IDisposable
         }
     }
 
-    [Fact(Skip = NotYet)]
+    [HostFact]
     public async Task A_peripheral_runs_on_a_PC_without_a_heap()
     {
         // the target without its heap links no allocator: a program whose Bluetooth made an object would not link
@@ -958,6 +953,283 @@ public sealed class BleHostTests : IDisposable
             $"300 notify {Button} 01"), run.Trace);
     }
 
+    // ---- Added with the stand-in: what step 2 decided that the documents did not say, and what the tests above miss ----
+
+    /// <summary>The runtime's message for a number that is none of the program's characteristics, with none added.</summary>
+    private const string NoCharacteristics = "System.ArgumentOutOfRangeException: The program has no characteristics: " +
+        "Ble.Characteristic adds them, numbered from 0. (Parameter 'characteristic')\r\nActual value was ";
+
+    [HostTheory]
+    // Ble.Start after BleSerial.Open: refused as BleSerial.Open after Ble.Start is (a program calls one of them)
+    [InlineData("BleSerial.Open(\"ChipSharp\"); Ble.Start(\"ChipSharp\");",
+        "System.InvalidOperationException: Ble.Start starts the radio as BleSerial.Open does, and BleSerial.Open came " +
+        "first: a program calls one of them (BleSerial.Open keeps the characteristics added before it).")]
+    // and after a Stop too: BleSerial.Open is what starts such a program again
+    [InlineData("BleSerial.Open(\"ChipSharp\"); Ble.Stop(); Ble.Start(\"ChipSharp\");",
+        "System.InvalidOperationException: Ble.Start starts the radio as BleSerial.Open does, and BleSerial.Open came " +
+        "first: a program calls one of them (BleSerial.Open keeps the characteristics added before it).")]
+    // IsSubscribed of a number that is none of the program's characteristics: as Read's and Write's
+    [InlineData("Ble.Characteristic(\"180F\", \"2A19\", BleAccess.Notify); Ble.Characteristic(\"180F\", \"2A1A\", " +
+        "BleAccess.Notify); Console.WriteLine(Ble.IsSubscribed(Number(2)));", NotANumber + "2.")]
+    [InlineData("Console.WriteLine(Ble.IsSubscribed(0));", NoCharacteristics + "0.")]
+    [InlineData("Span<byte> v = stackalloc byte[1]; Ble.Write(-3, v);", NoCharacteristics + "-3.")]
+    public async Task What_step_2_decided_stops_the_program_with_an_exceptions_message_too(string body, string exception)
+    {
+        var run = await BuildAndRunAsync($$"""
+            using System;
+            using ChipSharp.Hardware;
+
+            class Program
+            {
+                static int Number(int value) => value;
+
+                static void Main()
+                {
+                    Console.WriteLine("before");
+                    {{body}}
+                    Console.WriteLine("after");
+                }
+            }
+            """, "BleDecided", Targets.Load("host"), script: null);
+
+        Assert.Equal(1, run.ExitCode);
+        Assert.Equal("before\r\n", run.Text);
+        Assert.Equal($"Unhandled exception. {exception}", run.Errors.TrimEnd());
+    }
+
+    [HostTheory]
+    [InlineData("host")]
+    [InlineData("host-c")]
+    public async Task Read_into_a_shorter_buffer_copies_what_fits_and_returns_that_many_as_Stream_Read_does(string target)
+    {
+        // a write is one value: the bytes past the buffer go with it; a buffer of no bytes takes nothing
+        var run = await BuildAndRunAsync("""
+            using System;
+            using ChipSharp.Hardware;
+
+            class Program
+            {
+                static void Main()
+                {
+                    var box = Ble.Characteristic("6E7C0001-2B5E-4C1A-9C33-5E1D0B7A0001", "6E7C0004-2B5E-4C1A-9C33-5E1D0B7A0001",
+                        BleAccess.Read | BleAccess.Write, maxLength: 4);
+                    Ble.Start("ChipSharp box");
+                    for (var i = 0; i < 160; i++)                // 1 to 160: the phone writes twice at 150
+                    {
+                        _ = Ble.IsConnected;
+                    }
+
+                    Span<byte> two = stackalloc byte[2];
+                    Console.WriteLine(Ble.Read(box, two[..0]));  // 161: nothing taken
+                    Console.WriteLine(Ble.Read(box, two));       // 162: 01 02 of 01 02 03 04
+                    Console.WriteLine(two[0]);
+                    Console.WriteLine(two[1]);
+                    Span<byte> four = stackalloc byte[4];
+                    Console.WriteLine(Ble.Read(box, four));      // 163: the next write, whole
+                    Console.WriteLine(four[2]);
+                    Console.WriteLine(Ble.Read(box, four));      // 164: none waits
+                }
+            }
+            """, "ShortRead", Targets.Load(target), Script(
+            "100 connect",
+            $"150 write {Box} 01 02 03 04",
+            $"150 write {Box} 05 06 07",
+            $"200 read {Box}"));
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        Assert.Equal("0\r\n2\r\n1\r\n2\r\n3\r\n7\r\n0\r\n", run.Text);
+        Assert.Equal(Trace(
+            $"0 service {Leds}",
+            $"0 characteristic 0 {Box} read,write max 4",
+            $"0 advertise connectable \"ChipSharp box\" {Ad("ChipSharp box")}",
+            "100 phone connect",
+            $"150 phone write {Box} 01 02 03 04",
+            $"150 phone write {Box} 05 06 07"), run.Trace);           // the program ended before 200
+    }
+
+    [HostFact]
+    public async Task The_phone_refuses_steps_without_a_connection_and_holds_BleSerials_RX_and_TX_to_their_access()
+    {
+        var tooLong = string.Join(' ', Enumerable.Repeat("41", 21));
+        var run = await BuildAndRunAsync("""
+            using System;
+            using ChipSharp.Hardware;
+
+            BleSerial.Open("ChipSharp");
+            while (true)
+            {
+                if (BleSerial.Available() > 0)
+                {
+                    Console.WriteLine(BleSerial.ReadByte());
+                }
+            }
+            """, "Refusals", Targets.Load("host"), Script(
+            $"50 read {Tx}",
+            "60 disconnect",
+            $"70 write {Rx} 41",
+            "100 connect",
+            $"110 subscribe {Rx}",
+            $"120 read {Tx}",
+            $"130 write {Tx} 01",
+            $"140 write {Rx} {tooLong}",
+            $"150 write {Rx}",
+            $"160 unsubscribe {Tx}",
+            "170 write 180F 01",
+            "200 end"));
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        Assert.Equal("", run.Text);                                          // nothing reached BleSerial.Read
+        Assert.Equal(Trace(
+            $"0 service {Nus}",
+            $"0 characteristic rx {Rx} write max 20",
+            $"0 characteristic tx {Tx} notify max 20",
+            $"0 advertise connectable \"ChipSharp\" {Ad("ChipSharp")}",
+            $"50 phone read {Tx} refused (not connected)",
+            "60 phone disconnect refused (not connected)",
+            $"70 phone write {Rx} 41 refused (not connected)",
+            "100 phone connect",
+            $"110 phone subscribe {Rx} refused (no notifications)",
+            $"120 phone read {Tx} refused (not readable)",
+            $"130 phone write {Tx} 01 refused (not writable)",
+            $"140 phone write {Rx} {tooLong} refused (too long, max 20)",
+            $"150 phone write {Rx}",
+            $"160 phone unsubscribe {Tx}",
+            "170 phone write 180F 01 refused (not in the table)",
+            "200 end"), run.Trace);
+    }
+
+    [HostFact]
+    public async Task After_Stop_the_call_that_started_the_radio_starts_it_again_with_the_whole_table_and_a_beacon_again_too()
+    {
+        var peripheral = await BuildAndRunAsync("""
+            using System;
+            using ChipSharp.Hardware;
+
+            Ble.Characteristic("180F", "2A19", BleAccess.Read, 1);
+            BleSerial.Open("ChipSharp");
+            while (!Ble.IsConnected)                         // 1 to 100
+            {
+            }
+
+            Ble.Stop();                                      // 100
+            Console.WriteLine(BleSerial.Connected());        // 101
+            BleSerial.Open("ChipSharp");                     // 101: up again, its table again
+            while (!Ble.IsConnected)                         // 102 to 200
+            {
+            }
+
+            Console.WriteLine("again");
+            """, "Restart", Targets.Load("host"), Script("100 connect", "200 connect"));
+        var beacon = await BuildAndRunAsync("""
+            using System;
+            using ChipSharp.Hardware;
+
+            Ble.Advertise("ChipSharp");
+            Ble.Stop();
+            Ble.Stop();                                      // off already: nothing
+            Span<byte> data = stackalloc byte[] { 0xFF, 0xFF, 7 };
+            Ble.Advertise("ChipSharp", data);                // up again
+            Console.WriteLine(Ble.IsConnected);
+            """, "BeaconAgain", Targets.Load("host"), Script("1 connect"));
+
+        Assert.True(peripheral.ExitCode == 0, peripheral.ToString());
+        Assert.Equal("False\r\nagain\r\n", peripheral.Text);
+        string[] table =
+        [
+            "service 180F",
+            "characteristic 0 2A19 read max 1",
+            $"service {Nus}",
+            $"characteristic rx {Rx} write max 20",
+            $"characteristic tx {Tx} notify max 20",
+            $"advertise connectable \"ChipSharp\" {Ad("ChipSharp")}",
+        ];
+        Assert.Equal(Trace(
+            [.. table.Select(line => "0 " + line), "100 phone connect", "100 stop", .. table.Select(line => "101 " + line),
+                "200 phone connect"]), peripheral.Trace);
+        Assert.True(beacon.ExitCode == 0, beacon.ToString());
+        Assert.Equal("False\r\n", beacon.Text);
+        Assert.Equal(Trace(
+            $"0 advertise beacon \"ChipSharp\" {Ad("ChipSharp")}",
+            "0 stop",
+            $"0 advertise beacon \"ChipSharp\" {Ad("ChipSharp", 0xFF, 0xFF, 7)}"), beacon.Trace);
+    }
+
+    [HostFact]
+    public async Task A_catch_takes_the_runtimes_Bluetooth_exceptions_as_it_takes_NET_ones()
+    {
+        var run = await BuildAndRunAsync("""
+            using System;
+            using ChipSharp.Hardware;
+
+            try
+            {
+                Ble.Start("ChipSharp");
+                Ble.Characteristic("180F", "2A19", BleAccess.Read);
+            }
+            catch (InvalidOperationException e)
+            {
+                Console.WriteLine(e.Message);
+            }
+
+            try
+            {
+                Console.WriteLine(Ble.IsSubscribed(4));
+            }
+            catch (ArgumentOutOfRangeException e)
+            {
+                Console.WriteLine(e.ParamName);
+            }
+
+            Console.WriteLine("after");
+            """, "BleCatch", Targets.Load("host"), script: null);
+
+        Assert.True(run.ExitCode == 0, run.ToString());
+        Assert.Equal("Ble.Characteristic comes before Ble.Start and BleSerial.Open: they build the GATT table, which then " +
+            "stays as it is.\r\ncharacteristic\r\nafter\r\n", run.Text);
+    }
+
+    [HostTheory]
+    [InlineData("100 connect\n50 disconnect", 2, "its time is before the step above's: the steps go in order")]
+    [InlineData("0 connect", 1, "its time is not a whole number of milliseconds from 1")]
+    [InlineData("connect", 1, "it does not start with a time, a whole number of milliseconds from 1")]
+    [InlineData("# the phone\n\n100", 3, "it has a time and no step")]
+    [InlineData("100 connect now", 1, "connect takes nothing after it")]
+    [InlineData("100 read 2A1G", 1, "read takes a UUID: 4 hex digits, or 32 in the form 8-4-4-4-12")]
+    [InlineData("100 read 2A19 2A1A", 1, "read takes nothing after its UUID")]
+    [InlineData("100 write 2A19 01 1", 1, "\"1\" is not a byte: a byte is two hex digits")]
+    [InlineData("100 write 2A19 0x01", 1, "\"0x01\" is not a byte: a byte is two hex digits")]
+    public async Task Each_kind_of_line_that_is_not_a_step_says_what_is_wrong(string script, int line, string why)
+    {
+        var run = await BuildAndRunAsync("""
+            using ChipSharp.Hardware;
+
+            Ble.Start("ChipSharp");
+            """, "BadLines", Targets.Load("host"), script.Replace("\n", "\r\n", StringComparison.Ordinal));
+
+        var text = script.Split('\n')[line - 1];
+        Assert.Equal(1, run.ExitCode);
+        Assert.Equal($"Unhandled exception. System.FormatException: Line {line} of the Bluetooth LE phone's script " +
+            $"(CHIPSHARP_BLE_SCRIPT), \"{text}\", is not a step: {why}.", run.Errors.TrimEnd());
+    }
+
+    [HostFact]
+    public async Task A_script_that_cannot_be_read_stops_the_program_saying_which_file()
+    {
+        var missing = Path.Combine(_scratch, "no such folder", "phone.txt");
+        var run = await RunAsync(Build("""
+            using System;
+            using ChipSharp.Hardware;
+
+            Console.WriteLine("before");
+            Console.WriteLine(Ble.IsConnected);
+            """, "NoScript", Targets.Load("host")), "NoScript", script: null, trace: false, scriptPath: missing);
+
+        Assert.Equal(1, run.ExitCode);
+        Assert.Equal("before\r\n", run.Text);
+        Assert.Equal("Unhandled exception. System.IO.IOException: The Bluetooth LE phone's script (CHIPSHARP_BLE_SCRIPT), " +
+            $"'{missing}', cannot be read.", run.Errors.TrimEnd());
+    }
+
     /// <summary>What a run gave: its exit code, its output and errors, the trace (null when none was asked for), and the folder it ran in.</summary>
     private sealed record BleRun(int ExitCode, string Text, string Errors, string? Trace, string Folder)
     {
@@ -1000,10 +1272,11 @@ public sealed class BleHostTests : IDisposable
 
     /// <summary>
     /// Runs <paramref name="program"/> in a new folder of the test's own, with CHIPSHARP_BLE_SCRIPT naming a file of
-    /// <paramref name="script"/> (not set when null) and CHIPSHARP_BLE_TRACE a trace file (when <paramref name="trace"/>):
-    /// whatever the test run's own environment has of either is not passed on.
+    /// <paramref name="script"/> (not set when null; <paramref name="scriptPath"/> as it is, when given) and
+    /// CHIPSHARP_BLE_TRACE a trace file (when <paramref name="trace"/>): whatever the test run's own environment has of
+    /// either is not passed on.
     /// </summary>
-    private async Task<BleRun> RunAsync(string program, string name, string? script, bool trace)
+    private async Task<BleRun> RunAsync(string program, string name, string? script, bool trace, string? scriptPath = null)
     {
         var folder = Directory.CreateDirectory(Path.Combine(_scratch, $"{name}-{Guid.NewGuid():N}")).FullName;
         var files = Directory.CreateDirectory(Path.Combine(_scratch, $"{name}-files-{Guid.NewGuid():N}")).FullName;
@@ -1022,6 +1295,10 @@ public sealed class BleHostTests : IDisposable
             var path = Path.Combine(files, "phone.txt");
             await File.WriteAllTextAsync(path, script);
             start.Environment[ScriptVariable] = path;
+        }
+        else if (scriptPath is not null)
+        {
+            start.Environment[ScriptVariable] = scriptPath;
         }
 
         var tracePath = Path.Combine(files, "trace.txt");

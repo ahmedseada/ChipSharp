@@ -69,7 +69,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [SPI](hardware/spi.md)
 - [Wi-Fi](hardware/wifi.md): `Wifi` on the PC and the ESP32-S3 boards; any chip through an ESP-AT modem; `IWifi` for code written once for any Wi-Fi part
 - [A program that uses Wi-Fi: the ESP-IDF build](targets/esp-idf.md): on the ESP32-S3 boards a program that calls Wifi is built as an ESP-IDF v6.1.1 app; what it needs (chipsharp setup --with-wifi), its images, the flash of three files, sizes
-- [Bluetooth LE](hardware/ble.md): Ble and BleSerial (Nordic UART Service), the API and its check; no target runs it yet
+- [Bluetooth LE](hardware/ble.md): Ble and BleSerial (Nordic UART Service): the API, its check, and a stand-in on the PC (-t host) with a scripted phone and a trace; no chip runs it yet
 - [Hardware in the simulators](hardware/simulator.md): buses, serial ports, analog inputs and PWM in the simulator, DAC outputs
 
 ## Components

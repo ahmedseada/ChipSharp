@@ -6,7 +6,8 @@ namespace ChipSharp.Library;
 /// Notify, manufacturer data that fits beside the name) and hands them to the runtime (<see cref="ChipRuntime"/>) on the
 /// stack: names as UTF-8, UUIDs as the bytes Bluetooth sends, so nothing allocates and the runtime parses no text. What
 /// only the runtime knows (a characteristic's number and maxLength, the table's size, Start before Characteristic) it
-/// checks itself. No target has the runtime's side yet ("ble": false in every target file).
+/// checks itself: the PC's (src/ChipSharp.Runtime.Shared/chipsharp_ble.c, the core every radio shares, over the PC's
+/// stand-in); no chip has the runtime's side yet ("ble": false in every chip's file).
 /// </summary>
 [Substitute(typeof(ChipSharp.Hardware.Ble))]
 internal static class Ble

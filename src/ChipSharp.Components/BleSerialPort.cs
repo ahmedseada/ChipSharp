@@ -17,9 +17,9 @@ namespace ChipSharp.Components;
 /// <para>
 /// A readonly struct with no fields, over <see cref="BleSerial.ReadByte"/> (never waits: -1 when nothing has come) and
 /// <see cref="BleSerial.WriteByte"/> (waits only while the radio's queue is full). Where <see cref="BleSerial"/> runs,
-/// it runs: no target has it yet, and <c>chipsharp check</c> refuses it on each, as it refuses
-/// <see cref="BleSerial"/> (docs/hardware/ble.md). On .NET itself its members reach ChipSharp.Hardware, which throws
-/// <see cref="PlatformNotSupportedException"/> there.
+/// it runs: on the PC's stand-in (<c>-t host</c>) so far, and <c>chipsharp check</c> refuses it on each chip, as it
+/// refuses <see cref="BleSerial"/> (docs/hardware/ble.md). On .NET itself its members reach ChipSharp.Hardware, which
+/// throws <see cref="PlatformNotSupportedException"/> there.
 /// </para>
 /// <para>
 /// To come, as <see cref="ISerialPort"/>s too: the serial Bluetooth modules on a UART, HM-10 and JDY-08 (Bluetooth LE)

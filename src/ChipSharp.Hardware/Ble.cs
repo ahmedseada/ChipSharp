@@ -34,12 +34,13 @@ namespace ChipSharp.Hardware;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>No target has it yet.</b> Every target file says <c>"ble": false</c>, and <c>chipsharp check</c> refuses Ble
-/// there. The nRF52840, the ESP32, ESP32-S3, ESP32-C3, ESP32-C5 and ESP32-C6, and the Pico W's CYW43439 have a
-/// Bluetooth LE radio (their files' <c>"ble": { "radio": ... }</c>), which ChipSharp does not drive yet, and check says
-/// so. Planned, behind these same members: a stand-in on the PC (<c>-t host</c>) with a scripted phone, then the
-/// nRF52840 through Nordic's SoftDevice S140 that the SuperMini already has in its flash, then the ESP32 family through
-/// ESP-IDF's NimBLE (docs/hardware/ble.md).
+/// <b>On the PC only, so far.</b> <c>-t host</c> runs it on a stand-in, the PC having no radio of its own: a phone
+/// that a script plays, and a trace of what the radio and the phone did (docs/hardware/ble.md). Every chip's file says
+/// <c>"ble": false</c>, and <c>chipsharp check</c> refuses Ble there. The nRF52840, the ESP32, ESP32-S3, ESP32-C3,
+/// ESP32-C5 and ESP32-C6, and the Pico W's CYW43439 have a Bluetooth LE radio (their files'
+/// <c>"ble": { "radio": ... }</c>), which ChipSharp does not drive yet, and check says so. Planned, behind these same
+/// members and over the same core as the PC's: the nRF52840 through Nordic's SoftDevice S140 that the SuperMini already
+/// has in its flash, then the ESP32 family through ESP-IDF's NimBLE.
 /// </para>
 /// <para>
 /// The chip is the peripheral: it advertises, and one phone at a time connects. While one is connected the chip does
@@ -120,8 +121,10 @@ public static class Ble
     /// </summary>
     /// <remarks>
     /// The name as <see cref="Advertise(string)"/>'s: 1 to 26 bytes of UTF-8 (check refuses a constant one outside that).
-    /// After <see cref="Advertise(string)"/> it stops the program with an <see cref="InvalidOperationException"/>'s
-    /// message. It brings the radio up and waits for it, so an interrupt handler never calls it.
+    /// After <see cref="Advertise(string)"/>, or after <see cref="BleSerial.Open"/> (which starts the radio itself: a
+    /// program calls one of them), it stops the program with an <see cref="InvalidOperationException"/>'s message. After
+    /// <see cref="Stop"/> it starts the radio again, with the same table. It brings the radio up and waits for it, so an
+    /// interrupt handler never calls it.
     /// </remarks>
     public static void Start(string name) => throw ChipOnly.Method("Ble.Start");
 
@@ -151,19 +154,23 @@ public static class Ble
 
     /// <summary>
     /// Moves the oldest value the phone wrote to characteristic <paramref name="characteristic"/>, of those not read yet,
-    /// into <paramref name="buffer"/> and returns how many bytes it has: 0 when none waits. It does not wait.
+    /// into <paramref name="buffer"/> and returns how many bytes it put there: 0 when none waits. It does not wait.
     /// </summary>
     /// <remarks>
-    /// A few writes wait for each characteristic; when its queue is full, the oldest goes to make room for the newest.
-    /// Bytes past the buffer's length are lost: give it the characteristic's maxLength. A write of no bytes is not
-    /// queued. A number that is not one of the program's characteristics stops the program with an
+    /// A few writes wait for each characteristic (4); when its queue is full, the oldest goes to make room for the
+    /// newest. A buffer shorter than the value gets as many of its bytes as it holds, and Read returns that many, as
+    /// <c>Stream.Read</c> returns the bytes it put in a span; the rest of that value is lost, so give it the
+    /// characteristic's maxLength. A buffer of no bytes takes nothing (the value still waits) and gets 0. A write of no
+    /// bytes is not queued. A number that is not one of the program's characteristics stops the program with an
     /// <see cref="ArgumentOutOfRangeException"/>'s message.
     /// </remarks>
     public static int Read(int characteristic, Span<byte> buffer) => throw ChipOnly.Method("Ble.Read");
 
     /// <summary>
     /// True while the connected phone has notifications of characteristic <paramref name="characteristic"/> on (it
-    /// subscribed); false with no phone, and always for a characteristic without <see cref="BleAccess.Notify"/>.
+    /// subscribed); false with no phone, and always for a characteristic without <see cref="BleAccess.Notify"/>. A
+    /// number that is not one of the program's characteristics stops the program with an
+    /// <see cref="ArgumentOutOfRangeException"/>'s message, as <see cref="Read"/> and <see cref="Write"/> do.
     /// </summary>
     public static bool IsSubscribed(int characteristic) => throw ChipOnly.Method("Ble.IsSubscribed");
 }

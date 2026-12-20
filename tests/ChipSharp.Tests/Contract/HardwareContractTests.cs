@@ -186,9 +186,9 @@ public sealed partial class HardwareContractTests : IDisposable
         Assert.All(wifi, f => Assert.False(f.Interpreter));
         Assert.Equal([false, true, true, false], wifi.Select(f => f.Reentrant));
 
-        // Bluetooth LE and its serial link: no target's yet, the PC's neither (each file says "ble": false, the radio
-        // chips' and the Pico W's too); the native code's only; Advertise, Start, Stop and Write wait, and BleSerial's
-        // Open, Write and Flush
+        // Bluetooth LE and its serial link: the PC's (its stand-in, "ble": true), no chip's yet (each chip's file says
+        // "ble": false, the radio chips' and the Pico W's too); the native code's only; Advertise, Start, Stop and Write
+        // wait, and BleSerial's Open, Write and Flush
         var ble = HardwareContract.Functions.Where(f => f.Guard == "ble").ToList();
         Assert.Equal(["ChipSharp_Runtime_BleAdvertise", "ChipSharp_Runtime_BleCharacteristic", "ChipSharp_Runtime_BleStart",
             "ChipSharp_Runtime_BleStop", "ChipSharp_Runtime_BleConnected", "ChipSharp_Runtime_BleWrite",
@@ -199,8 +199,10 @@ public sealed partial class HardwareContractTests : IDisposable
         Assert.All(ble, f => Assert.False(f.Interpreter));
         Assert.Equal([false, true, false, false, true, false, true, true, false, false, true, true, false, true],
             ble.Select(f => f.Reentrant));
-        Assert.All(chips.Append("host").Append("nrf52840-supermini").Append("rp2350-zero").Append("weact-h743"),
+        Assert.All(chips.Append("nrf52840-supermini").Append("rp2350-zero").Append("weact-h743"),
             name => Assert.DoesNotContain(HardwareContract.For(Targets.Load(name)), f => f.Guard == "ble"));
+        Assert.Equal(ble, HardwareContract.For(Targets.Load("host")).Where(f => f.Guard == "ble"));
+        Assert.Equal(ble, HardwareContract.For(Targets.Load("host-c")).Where(f => f.Guard == "ble"));
 
         // the bit streams: the RP2040's and the RP2350's, the ESP32's, the ESP32-S3's, C3's, C5's and C6's, the AVRs'
         // ("bitstream": true), the native code's only; Write waits

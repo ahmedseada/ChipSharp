@@ -6,11 +6,11 @@ namespace ChipSharp.Tests.Analysis;
 
 /// <summary>
 /// ChipSharp.Hardware's <c>Ble</c> and <c>BleSerial</c> in the whole-program pass (step 1 of Bluetooth LE: the API and
-/// its check, no runtime): no target has them yet (<c>"ble": false</c> in every target file, the PC's too), so
-/// <c>chipsharp check</c> refuses them on each, saying the target has no Bluetooth radio, or that it has one (the
-/// nRF52840's, the ESP32s', the Pico W's) that ChipSharp does not drive yet. A constant UUID in neither of its forms, a
-/// constant name of no bytes or more than 26, a constant maxLength outside 1 to 20 are problems on every target and
-/// without one; an interrupt handler cannot call the members that wait for the radio.
+/// its check): no chip has them yet (<c>"ble": false</c> in every chip's file; the PC's stand-in of step 2 is
+/// BleHostCheckTests'), so <c>chipsharp check</c> refuses them on each, saying the target has no Bluetooth radio, or
+/// that it has one (the nRF52840's, the ESP32s', the Pico W's) that ChipSharp does not drive yet. A constant UUID in
+/// neither of its forms, a constant name of no bytes or more than 26, a constant maxLength outside 1 to 20 are problems
+/// on every target and without one; an interrupt handler cannot call the members that wait for the radio.
 /// </summary>
 public sealed class BleCheckTests
 {
@@ -74,8 +74,6 @@ public sealed class BleCheckTests
     [InlineData("stm8s103-board")]
     [InlineData("ch32v003-evt")]
     [InlineData("d1-mini")]
-    [InlineData("host")]
-    [InlineData("host-c")]
     public void A_target_without_a_radio_refuses_Ble_and_BleSerial_at_each_place_that_calls_them(string target)
     {
         var description = Targets.Load(target);
@@ -85,9 +83,9 @@ public sealed class BleCheckTests
         var analysis = WholeProgramPass.Check(InterruptCheckTests.Load(Uses), description);
 
         Assert.False(analysis.IsSupported);
-        var hint = "No target runs it yet. ChipSharp's Bluetooth LE is its API and these checks today: a stand-in on the " +
-            "PC with a scripted phone comes next (-t host), then the nRF52840 through Nordic's SoftDevice S140 already " +
-            "on the SuperMini, then the ESP32 family through ESP-IDF (docs/hardware/ble.md).";
+        var hint = "No chip runs it yet. ChipSharp's Bluetooth LE runs on the PC today, a stand-in with a scripted phone " +
+            "(-t host); the nRF52840 through Nordic's SoftDevice S140 already on the SuperMini comes next, then the ESP32 " +
+            "family through ESP-IDF (docs/hardware/ble.md).";
         var ble = Assert.Single(analysis.Groups, group => group.Line.StartsWith("ChipSharp.Hardware.Ble ", StringComparison.Ordinal)).Line;
         Assert.StartsWith($"ChipSharp.Hardware.Ble needs Bluetooth LE, and the target '{target}' has no Bluetooth radio: " +
             "9 places in Program.Main", ble);
@@ -112,9 +110,9 @@ public sealed class BleCheckTests
         var ble = Assert.Single(analysis.Groups, group => group.Line.StartsWith("ChipSharp.Hardware.Ble ", StringComparison.Ordinal)).Line;
         Assert.StartsWith($"ChipSharp.Hardware.Ble needs Bluetooth LE, and the target '{target}' has a radio ({radio}), but " +
             "ChipSharp does not drive it yet: 9 places in Program.Main", ble);
-        Assert.EndsWith("ChipSharp's Bluetooth LE is its API and these checks today: a stand-in on the PC with a scripted " +
-            "phone comes next (-t host), then the nRF52840 through Nordic's SoftDevice S140 already on the SuperMini, " +
-            "then the ESP32 family through ESP-IDF (docs/hardware/ble.md).", ble);
+        Assert.EndsWith("ChipSharp's Bluetooth LE runs on the PC today, a stand-in with a scripted phone (-t host); the " +
+            "nRF52840 through Nordic's SoftDevice S140 already on the SuperMini comes next, then the ESP32 family through " +
+            "ESP-IDF (docs/hardware/ble.md).", ble);
         Assert.Single(analysis.Groups, group => group.Line.StartsWith($"ChipSharp.Hardware.BleSerial needs Bluetooth LE, and " +
             $"the target '{target}' has a radio ({radio}), but ChipSharp does not drive it yet: 8 places in Program.Main",
             StringComparison.Ordinal));
@@ -143,7 +141,7 @@ public sealed class BleCheckTests
         }
 
         Assert.Equal(["esp32", "esp32c3", "esp32c5", "esp32c6", "esp32s3", "nrf52840"], radios.Order(StringComparer.Ordinal));
-        Assert.Equal("false", Targets.Load("host").Capabilities["ble"]);
+        Assert.Equal("true", Targets.Load("host").Capabilities["ble"]);
     }
 
     [Theory]
