@@ -80,7 +80,18 @@ public sealed class OwnCollectionTheoryDiscoverer(IMessageSink diagnosticMessage
         ITestMethod testMethod, IAttributeInfo theoryAttribute) =>
         base.CreateTestCasesForTheory(discoveryOptions, OwnCollection.For(testMethod, ""), theoryAttribute);
 
+    /// <summary>
+    /// A theory skipped as a whole (its attribute's Skip): one case, written in full as a fact in a collection of its own
+    /// is (<see cref="OwnCollectionTestCase"/>, which takes the skip reason from the attribute as xunit's own does). xunit's
+    /// own case here is its short-form XunitTestCase, which a runner reads back into the class's default collection: two
+    /// such theories in one class then start that collection twice, and the run stops ("already exists in the message
+    /// metadata cache"), as on any machine without QEMU in a class with two [QemuTheory] (tests/ChipSharp.Tests/Runner/
+    /// SkippedTheoryTests.cs).
+    /// </summary>
     protected override IEnumerable<IXunitTestCase> CreateTestCasesForSkip(ITestFrameworkDiscoveryOptions discoveryOptions,
         ITestMethod testMethod, IAttributeInfo theoryAttribute, string skipReason) =>
-        base.CreateTestCasesForSkip(discoveryOptions, OwnCollection.For(testMethod, ""), theoryAttribute, skipReason);
+        [
+            new OwnCollectionTestCase(DiagnosticMessageSink, discoveryOptions.MethodDisplayOrDefault(),
+                discoveryOptions.MethodDisplayOptionsOrDefault(), OwnCollection.For(testMethod, "")),
+        ];
 }
