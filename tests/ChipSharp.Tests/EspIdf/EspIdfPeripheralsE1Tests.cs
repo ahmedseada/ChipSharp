@@ -5,6 +5,7 @@ using ChipSharp.Build;
 using ChipSharp.Frontend.Analysis;
 using ChipSharp.Frontend.Il;
 using ChipSharp.Image.Uf2;
+using ChipSharp.Runtime.EspIdf;
 using ChipSharp.Targets;
 using ChipSharp.Tests.Pico;
 using ChipSharp.Tests.Qemu;
@@ -48,10 +49,10 @@ namespace ChipSharp.Tests.EspIdf;
 /// interrupts on core 0, the program's on core 1).
 /// </para>
 /// <para>
-/// Written before E1, so every test is skipped (<see cref="NotYet"/>; those that need D1 too, <see cref="NotYetOnEsp32"/>).
-/// The QEMU and build tests are plain [Fact] and [Theory] while skipped, and become [EspIdfFact] and [EspIdfTheory] once
-/// not (a QemuTheory skipped as a whole breaks the run when a class has two: the runner's bug piece B is fixing); the
-/// checks without tools stay plain.
+/// Written before E1 by its test shell, every test skipped; E1 runs the ESP32-S3's (the QEMU and build tests as
+/// [EspIdfFact] and [EspIdfTheory], skipped where ESP-IDF or QEMU is missing; the checks without tools plain). The classic
+/// ESP32's stay skipped (<see cref="NotYetOnEsp32"/>) until D1, the ESP32's ESP-IDF build, is there; they are plain [Fact]
+/// and [Theory] while skipped (a QemuTheory skipped as a whole breaks the run when a class has two).
 /// </para>
 /// <para>
 /// When E1 lands, these existing assertions change (E1's implementer edits them; this shell does not):
@@ -66,18 +67,16 @@ namespace ChipSharp.Tests.EspIdf;
 /// </para>
 /// <para>
 /// Ambiguities settled here: UART0 through Uart is the console's port in a Wifi program as on the freestanding S3 (the
-/// block's "uart" is the chip's 3), rather than refused; the build links ESP-IDF's driver components (esp_driver_uart,
-/// esp_driver_i2c, esp_driver_spi, as the brief says) rather than keeping the freestanding register code (the study's 2.3
-/// leaves both open; the handoff's 13 says E answers it): if E1 keeps the register code, the one test that names the
-/// drivers' functions changes, the rest hold either way.
+/// block's "uart" is the chip's 3), rather than refused. The shell expected ESP-IDF's driver components (esp_driver_uart,
+/// esp_driver_i2c, esp_driver_spi); E1 keeps the freestanding register code, on ESP-IDF's LL headers, its clocks under
+/// ESP-IDF's lock and its interrupts from esp_intr_alloc on the program's core (src/ChipSharp.Runtime.EspIdf/
+/// espidf_peripherals.h: the drivers' transfers wait for FreeRTOS's semaphores, which a program's [Interrupt] handler
+/// and code with Interrupts.Off may not do, and the UART driver has no hook for the uart event), so the one test that
+/// named the drivers' functions now says that none of them is linked; the rest hold either way.
 /// </para>
 /// </summary>
 public sealed class EspIdfPeripheralsE1Tests : IDisposable
 {
-    /// <summary>Why every test here is skipped until E1 is done.</summary>
-    private const string NotYet = "Wi-Fi wave 2 E1: not implemented yet (UART1 and UART2, I2C and SPI in a program that " +
-        "uses Wifi, on the ESP32-S3's ESP-IDF build).";
-
     /// <summary>Why the classic ESP32's tests here are skipped: E1 there, and D1 (the ESP32's ESP-IDF build) under it.</summary>
     private const string NotYetOnEsp32 = "Wi-Fi wave 2 E1 on the classic ESP32: not implemented yet, and needs D1 (the " +
         "ESP32's ESP-IDF build) first.";
@@ -95,7 +94,7 @@ public sealed class EspIdfPeripheralsE1Tests : IDisposable
 
     // ---- chipsharp check, the ESP-IDF target ---------------------------------------------------------------------
 
-    [Theory(Skip = NotYet)]
+    [Theory]
     [MemberData(nameof(S3Boards))]
     public void In_a_Wifi_program_on_an_S3_board_the_check_takes_Uart_I2c_Spi_and_the_uart_event(string board)
     {
@@ -174,7 +173,7 @@ public sealed class EspIdfPeripheralsE1Tests : IDisposable
         { "Uart.Open(1, tx: 17, rx: 18, baud: 9600); Console.WriteLine(Uart.DetectBaud(1, 1_000_000));", true },
     };
 
-    [Theory(Skip = NotYet)]
+    [Theory]
     [MemberData(nameof(Statements))]
     public void A_Wifi_programs_problems_with_ports_buses_pins_clocks_and_speeds_are_the_freestanding_programs_word_for_word(
         string statements, bool refused)
@@ -191,7 +190,7 @@ public sealed class EspIdfPeripheralsE1Tests : IDisposable
         Assert.DoesNotContain(wifi, line => line.Contains(NotInWifiProgram, StringComparison.Ordinal));
     }
 
-    [Theory(Skip = NotYet)]
+    [Theory]
     [MemberData(nameof(S3Boards))]
     public void The_ESP_IDF_target_of_each_S3_board_has_its_UARTs_I2C_and_SPI_and_still_refuses_what_it_turns_off(string board)
     {
@@ -222,6 +221,27 @@ public sealed class EspIdfPeripheralsE1Tests : IDisposable
         Assert.DoesNotContain("uart", off);
         Assert.DoesNotContain("i2c", off);
         Assert.DoesNotContain("spi", off);
+    }
+
+    [Theory]
+    [MemberData(nameof(S3Boards))]
+    public void Every_Wifi_program_of_an_S3_board_has_the_three_files_and_their_HAL_components_whatever_it_calls(string board)
+    {
+        // E1's REQUIRES decision: the glue's files and the generated component's REQUIRES come from the target, not from
+        // what the program calls, so programs with and without a peripheral share one configured ESP-IDF build (the
+        // toolchain's key) and a switch between them only links again; ESP-IDF's link drops what nothing calls
+        var variant = EspIdfBuild.On(Shipped.Load(board), [EspIdfBuild.Wifi]);
+        var runtime = new EspIdfXtensaRuntime();
+
+        var glue = runtime.Glue(variant, [EspIdfBuild.Wifi]).Files.Select(file => file.FileName).ToList();
+
+        Assert.Equal(["espidf_peripherals.h", "espidf_uart.c", "espidf_i2c.c", "espidf_spi.c"], glue.Skip(3));
+        Assert.Equal(["esp_hal_i2c", "esp_hal_gpspi"], runtime.Components(variant, [EspIdfBuild.Wifi]));
+        Assert.Equal(["esp_wifi", "esp_netif", "esp_event", "nvs_flash", "esp_hal_i2c", "esp_hal_gpspi", "esp_eth"],
+            ChipSharp.Toolchain.EspIdf.EspIdfProject.Requires([EspIdfBuild.Wifi], "openeth", runtime.Components(variant, [EspIdfBuild.Wifi])));
+        // the uart event's entry (esp32s3.json: "interrupts.uart" irq 5, cleared by espidf_uart.c's chipsharp_clear_uart_event)
+        Assert.Contains("#define CHIPSHARP_UART_EVENT chipsharp_isr_irq5\n", EspIdfXtensaRuntime.TargetHeader(variant).Content,
+            StringComparison.Ordinal);
     }
 
     /// <summary>A program of the three on each ESP32 board, on pins its table leaves (the DevKitC's; the ESP32-CAM's few).</summary>
@@ -263,8 +283,9 @@ public sealed class EspIdfPeripheralsE1Tests : IDisposable
 
     /// <summary>
     /// A program for each of the three, and one that uses none (Esp32s3PeripheralTests' Uses, each reaching Wifi): the
-    /// contract's Open function each defines, and the public function of ESP-IDF's driver component each links
-    /// (esp_driver_uart's uart_driver_install, esp_driver_i2c's i2c_new_master_bus, esp_driver_spi's spi_bus_initialize).
+    /// contract's Open function each defines (the glue has the three files in every program of the board; ESP-IDF's link
+    /// drops what nothing calls), and the public functions of ESP-IDF's driver components none links (esp_driver_uart's
+    /// uart_driver_install, esp_driver_i2c's i2c_new_master_bus, esp_driver_spi's spi_bus_initialize: see the class).
     /// </summary>
     public static TheoryData<string, string> Uses => new()
     {
@@ -274,9 +295,9 @@ public sealed class EspIdfPeripheralsE1Tests : IDisposable
         { "Spi", "Spi.Open(1, 39, 40, 41, 1_000_000, 0);\nSpan<byte> b = stackalloc byte[1];\nSpi.Write(1, b);" },
     };
 
-    [Theory(Skip = NotYet)] // [EspIdfTheory] once not skipped (see the class)
+    [EspIdfTheory]
     [MemberData(nameof(Uses))]
-    public void A_Wifi_program_links_ESP_IDFs_driver_and_the_contracts_functions_of_the_peripherals_it_uses_and_no_other(
+    public void A_Wifi_program_links_the_contracts_functions_of_the_peripherals_it_uses_and_no_other_and_no_ESP_IDF_driver(
         string part, string statements)
     {
         var build = EspIdfTestBuild.Build("using System;\nusing ChipSharp.Hardware;\n\n_ = Wifi.IsConnected;\n" + statements,
@@ -287,13 +308,13 @@ public sealed class EspIdfPeripheralsE1Tests : IDisposable
         Assert.Equal(part == "Uart", symbols.Contains("ChipSharp_Runtime_UartOpen"));
         Assert.Equal(part == "I2c", symbols.Contains("ChipSharp_Runtime_I2cOpen"));
         Assert.Equal(part == "Spi", symbols.Contains("ChipSharp_Runtime_SpiOpen"));
-        Assert.Equal(part == "I2c", symbols.Contains("i2c_new_master_bus"));
-        Assert.Equal(part == "Spi", symbols.Contains("spi_bus_initialize"));
-        // ESP-IDF's UART driver may be in every build (the console's input on UART0 is piece B's): only its presence is asked
-        Assert.True(part != "Uart" || symbols.Contains("uart_driver_install"), "a program that uses Uart links esp_driver_uart");
+        // the register code on ESP-IDF's LL, not ESP-IDF's drivers (see the class): none of their functions is linked
+        Assert.DoesNotContain("i2c_new_master_bus", symbols);
+        Assert.DoesNotContain("spi_bus_initialize", symbols);
+        Assert.DoesNotContain("uart_driver_install", symbols);
     }
 
-    [Fact(Skip = NotYet)] // [EspIdfFact] once not skipped (see the class)
+    [EspIdfFact]
     public void A_Wifi_program_on_the_radio_with_the_three_stays_within_850_KB_and_64_KB_more_than_without_them()
     {
         // the wave's budget for a Wi-Fi program at ESP-IDF's defaults (the handoff, 9: at most 850 KB; 797,680 B measured
@@ -319,7 +340,7 @@ public sealed class EspIdfPeripheralsE1Tests : IDisposable
 
     // ---- in QEMU, the esp32s3 machine --------------------------------------------------------------------------------
 
-    [Fact(Skip = NotYet)] // [EspIdfFact] once not skipped (see the class)
+    [EspIdfFact]
     public async Task Uart1_and_Uart2_send_and_receive_on_QEMUs_serial_ports_through_the_programs_pins_with_the_uart_event_on_its_core()
     {
         // Esp32s3PeripheralTests' program (chipsim's, there) in a Wifi program: UART1 on GPIO 17 and 18, UART2 on 39 and 40,
@@ -400,7 +421,7 @@ public sealed class EspIdfPeripheralsE1Tests : IDisposable
         Assert.All(writes.Where(w => w.Address is 0x600C2070 or 0x600C2074), w => Assert.Equal(6u, w.Value));
     }
 
-    [Fact(Skip = NotYet)] // [EspIdfFact] once not skipped (see the class)
+    [EspIdfFact]
     public async Task Uart_port_0_is_the_consoles_UART0_too_as_on_the_freestanding_S3()
     {
         // the freestanding S3 shares UART0 between Uart and the console (Esp32s3PeripheralTests'
@@ -430,7 +451,7 @@ public sealed class EspIdfPeripheralsE1Tests : IDisposable
     /// </summary>
     public static TheoryData<char> Mistakes => new() { 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p' };
 
-    [Theory(Skip = NotYet)] // [EspIdfTheory] once not skipped (see the class)
+    [EspIdfTheory]
     [MemberData(nameof(Mistakes))]
     public async Task A_mistake_with_a_port_bus_pin_clock_or_address_stops_the_program_with_the_freestanding_builds_words(char mistake)
     {
@@ -523,7 +544,7 @@ public sealed class EspIdfPeripheralsE1Tests : IDisposable
         return (idf, Path.ChangeExtension(result.OutputPath, ".elf"));
     });
 
-    [Fact(Skip = NotYet)] // [EspIdfFact] once not skipped (see the class)
+    [EspIdfFact]
     public async Task I2c_takes_its_pins_through_the_GPIO_matrix_and_a_transfer_with_QEMUs_missing_controller_is_false_and_never_hangs()
     {
         // QEMU's esp32s3 machine has no I2C controller (its registers read 0): a transfer says false within the bus's time,
@@ -569,7 +590,7 @@ public sealed class EspIdfPeripheralsE1Tests : IDisposable
         Assert.Contains(writes, w => w.Address == InSel(91) && (w.Value & 0x3F) == 2 && (w.Value & 0x80) != 0);
     }
 
-    [Fact(Skip = NotYet)] // [EspIdfFact] once not skipped (see the class)
+    [EspIdfFact]
     public async Task Spi_takes_its_pins_through_the_GPIO_matrix_as_the_freestanding_build_does()
     {
         // no transfer here: QEMU's esp32s3 machine has no GP-SPI2 or GP-SPI3 (see the class). The pins are none of FSPI's

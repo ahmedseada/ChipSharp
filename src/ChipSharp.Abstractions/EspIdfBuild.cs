@@ -328,4 +328,13 @@ public interface IEspIdfRuntime : IArchRuntime
     /// sdkconfig.defaults has them after the toolchain's own.
     /// </summary>
     IReadOnlyList<string> Sdkconfig(TargetDescription target, IReadOnlyList<EspIdfFeature> features);
+
+    /// <summary>
+    /// The ESP-IDF components the glue needs for <paramref name="target"/> beside the features' own
+    /// (<see cref="EspIdfFeature.Components"/>) and what every component requires (ESP-IDF's requires_common), e.g. the HAL
+    /// components whose LL headers its peripherals' files include: the generated component's REQUIRES has them after the
+    /// features'. Best the same for every program of a target (from the target, not from what the program calls), so that
+    /// programs with and without a peripheral share one configured ESP-IDF build and a switch between them only links again.
+    /// </summary>
+    IReadOnlyList<string> Components(TargetDescription target, IReadOnlyList<EspIdfFeature> features);
 }

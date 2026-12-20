@@ -177,6 +177,22 @@
   of flash, 140 bytes of RAM). Not yet tried on a real board. `chipsharp setup` needs nothing new. Every program that
   does not use `Ble` is built as before, byte for byte (docs/hardware/ble.md, "The nRF52840 beacon").
 
+- `Uart` (UART0 to UART2 and the uart event), `I2c` and `Spi` in a program that uses `Wifi` on the ESP32-S3 boards (Wi-Fi
+  wave 2, piece E1): its ESP-IDF build has them as the freestanding build does, with the same pins (UART0 shared with the
+  console, the rest through the GPIO matrix), speeds, `chipsharp check` rules and failure messages, where `chipsharp
+  check` refused them before. The freestanding build's register code on ESP-IDF's LL headers
+  (`src/ChipSharp.Runtime.EspIdf/espidf_uart.c`, `espidf_i2c.c`, `espidf_spi.c`), not ESP-IDF's drivers, whose transfers
+  wait for semaphores that a program's `[Interrupt]` method may not wait for; the clocks under ESP-IDF's lock, the
+  interrupts on the program's core 1; SPI's wait for its controller now has a time limit there. The three files and their
+  two HAL components (`esp_hal_i2c`, `esp_hal_gpspi`: the new `IEspIdfRuntime.Components`) are in every Wi-Fi program of
+  the board, so a program with them and one without share one configured ESP-IDF build. Proven in QEMU: UART1 and UART2
+  both ways with the uart event on core 1, UART0 shared with the console, I2C's and SPI's pins, an I2C transfer that is
+  false and never hangs, and 16 mistakes in the freestanding build's words. The three take 9.4 KB of a Wi-Fi program
+  (787,728 bytes against 778,064 on the radio); a switch between programs with and without them links again in 6-7 s,
+  where a REQUIRES that followed the program would configure CMake again, 34-56 s. Real devices and
+  speeds come with the owner's board. `chipsharp setup` needs nothing new; every program without `Wifi` is built as
+  before, byte for byte (docs/targets/esp-idf.md).
+
 **ChipSharp.Components**
 
 - `Max7219.Digit`, fixed: 10 to 15 now show A b C d E F, as its documentation says; they showed '-', because it

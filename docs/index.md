@@ -68,7 +68,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [I2C](hardware/i2c.md)
 - [SPI](hardware/spi.md)
 - [Wi-Fi](hardware/wifi.md): `Wifi` on the PC and the ESP32-S3 boards; any chip through an ESP-AT modem; `IWifi` for code written once for any Wi-Fi part
-- [A program that uses Wi-Fi: the ESP-IDF build](targets/esp-idf.md): on the ESP32-S3 boards a program that calls Wifi is built as an ESP-IDF v6.1.1 app; what it needs (chipsharp setup --with-wifi), its images, the flash of three files, sizes
+- [A program that uses Wi-Fi: the ESP-IDF build](targets/esp-idf.md): on the ESP32-S3 boards a program that calls Wifi is built as an ESP-IDF v6.1.1 app; what it needs (chipsharp setup --with-wifi), its images, the flash of three files, sizes; since wave 2 E1, the serial ports, I2C and SPI in a Wi-Fi program on the S3
 - [Bluetooth LE](hardware/ble.md): Ble and BleSerial (Nordic UART Service): the API, its check, a stand-in on the PC (-t host) with a scripted phone and a trace, and beacons on the nRF52840 SuperMini through its SoftDevice S140 6.1.1 (tested on a Renode stand-in for the SoftDevice)
 - [Hardware in the simulators](hardware/simulator.md): buses, serial ports, analog inputs and PWM in the simulator, DAC outputs
 

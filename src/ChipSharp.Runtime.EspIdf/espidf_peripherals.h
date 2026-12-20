@@ -1,0 +1,155 @@
+// ChipSharp runtime of an ESP-IDF build on the ESP32-S3 (the runtime "espidf-xtensa"): what its peripherals' files share
+// (espidf_uart.c, espidf_i2c.c, espidf_spi.c: UART1 and UART2, I2C and SPI in a program that uses Wifi, Wi-Fi wave 2's
+// piece E1). Each is the freestanding S3's file (esp32s3_serial.c, espressif_i2c.c, espressif_spi.c) with the same
+// behaviour, pins, speeds and messages, its registers reached through ESP-IDF's headers (the LL layer, hal/*_ll.h, and the
+// register structures, soc/*_struct.h), not ESP-IDF's drivers:
+//
+//   - a program's [Interrupt] handler may call Uart, I2c and Spi (their functions are calls, not waits:
+//     src/ChipSharp.Abstractions/HardwareContract.cs), and so may code with Interrupts.Off; ESP-IDF's drivers wait for
+//     FreeRTOS's semaphores and queues on their transfers (ESP-IDF v6.1.1: esp_driver_uart/src/uart.c, tx_mux taken by
+//     uart_write_bytes's uart_tx_all at line 1733, uart_tx_chars at 1717, uart_wait_tx_done at 1652;
+//     esp_driver_i2c/i2c_master.c, bus_lock_mux taken by s_i2c_synchronous_transaction at line 1019, cmd_semphr by
+//     s_i2c_send_commands at 539; esp_driver_spi/src/gpspi/spi_master.c, spi_device_queue_trans's xQueueSend at line
+//     1236, spi_device_polling_start's spi_bus_lock_acquire_start at 1391), which neither may do;
+//   - the uart event runs the program's handler once the bytes are in the port's buffer: ESP-IDF's UART driver keeps its
+//     own interrupt handler and ring buffer, with no hook for it;
+//   - the freestanding API allocates nothing; the drivers take their state from ESP-IDF's heap (uart.c's
+//     uart_driver_install, i2c_master.c line 1062, spi_master.c line 297).
+//
+// What ESP-IDF owns stays ESP-IDF's: the clock and reset bits of the peripherals, which share SYSTEM_PERIP_CLK_EN0/1 and
+// SYSTEM_PERIP_RST_EN0/1 with the drivers on core 0, change only under ESP-IDF's lock (PERIPH_RCC_ATOMIC,
+// esp_hw_support/include/esp_private/periph_ctrl.h: the LL's *_enable_bus_clock and *_reset_register refuse to compile
+// outside it); an interrupt is ESP-IDF's esp_intr_alloc, called from the program's task, so on its core (core 1: "the
+// interrupt is allocated on the core that calls", esp_hw_support/intr_alloc.c, esp_intr_alloc_intrstatus's
+// esp_cpu_get_core_id), and its handler runs the program's handler on the program's stack as the timer's and the pin's
+// do (espidf_xtensa.c's run_event). The GPIO matrix's registers are written as the freestanding build writes them, one
+// register per pin and signal.
+//
+// The ESP32-S3's only (its registers, its GPIO matrix signals, its texts): the classic ESP32's ESP-IDF build (piece D1)
+// turns the three off in its "espIdf" block, so its glue has none of these files (EspIdfXtensaRuntime.Glue).
+
+#ifndef ESPIDF_PERIPHERALS_H
+#define ESPIDF_PERIPHERALS_H
+
+#include <stdint.h>
+#include "sdkconfig.h"
+#include "soc/io_mux_reg.h"
+#include "hal/gpio_ll.h"
+#include "hal/gpio_types.h"
+#include "chipsharp_espidf.h"
+
+#if !CONFIG_IDF_TARGET_ESP32S3
+#error "espidf_peripherals.h: UART1 and UART2, I2C and SPI in an ESP-IDF build are the ESP32-S3's (Wi-Fi wave 2, piece E1)"
+#endif
+
+#if __has_include("esp_timer.h")
+#include "esp_timer.h"
+#else
+// esp_timer's count of microseconds since boot, callable from an interrupt (components/esp_timer/include/esp_timer.h): in
+// every ESP-IDF app, its header on the include path only of a component that requires esp_timer (espidf_xtensa.c, the same)
+int64_t esp_timer_get_time(void);
+#endif
+
+// How the messages name the chip and its pins (the freestanding S3's esp32s3_chip.h: ESP_CHIP_NAME, ESP_PINS_TEXT)
+#define ESPIDF_CHIP_NAME "ESP32-S3"
+#define ESPIDF_PINS_TEXT "GPIO0 to GPIO21 and GPIO26 to GPIO48"
+
+// The 40 MHz crystal, the clock of the three (the chip takes no other: soc_caps.h SOC_XTAL_SUPPORT_40M), so a bus's speed
+// does not depend on APB (80 MHz under ESP-IDF at 160 MHz) or the CPU's clock, and is the freestanding build's
+#define ESPIDF_XTAL_HZ 40000000u
+
+// The time limits are kept in ticks of 1/16 microsecond, as the freestanding S3 keeps them in SYSTIMER's (esp32s3_chip.h:
+// 16 a microsecond), from esp_timer's microseconds
+#define ESPIDF_TICKS_PER_MICROSECOND 16u
+
+static inline unsigned long long espidf_ticks(void)
+{
+    return (unsigned long long)esp_timer_get_time() * ESPIDF_TICKS_PER_MICROSECOND;
+}
+
+// PS.INTLEVEL raised to 3 (XCHAL_EXCM_LEVEL, core-isa.h): this core's level-1 to level-3 interrupts held off, around what a
+// handler on this core must not see half done (espidf_xtensa.c's interrupts_off, the same); PS back as it was
+static inline unsigned int espidf_interrupts_off(void)
+{
+    unsigned int ps;
+    __asm__ volatile("rsil %0, 3" : "=r"(ps) : : "memory");
+    return ps;
+}
+
+static inline void espidf_interrupts_back(unsigned int ps)
+{
+    __asm__ volatile("wsr %0, PS\n\trsync" : : "r"(ps) : "memory");
+}
+
+// GPIO 0-21 and 26-48 (hal/gpio_types.h GPIO_IS_VALID_GPIO with soc_caps.h's SOC_GPIO_PIN_COUNT 49 and
+// SOC_GPIO_VALID_GPIO_MASK, "0~48 valid except 22~25": the freestanding S3's esp_is_pin)
+static inline int espidf_is_pin(int pin)
+{
+    return GPIO_IS_VALID_GPIO(pin);
+}
+
+// The pad becomes the GPIO matrix's (IO MUX function PIN_FUNC_GPIO), its input on and its pull-down off; its pull-up on
+// with pull_up, else off (the freestanding layer's esp_pad, espressif.h)
+static inline void espidf_pad(int pin, int pull_up)
+{
+    gpio_ll_func_sel(&GPIO, (uint8_t)pin, PIN_FUNC_GPIO);
+    gpio_ll_input_enable(&GPIO, (uint32_t)pin);
+    gpio_ll_pulldown_dis(&GPIO, (uint32_t)pin);
+    if (pull_up)
+    {
+        gpio_ll_pullup_en(&GPIO, (uint32_t)pin);
+    }
+    else
+    {
+        gpio_ll_pullup_dis(&GPIO, (uint32_t)pin);
+    }
+}
+
+// The pin's driver open-drain or push-pull (GPIO_PINn's PAD_DRIVER: hal/gpio_ll.h gpio_ll_od_enable)
+static inline void espidf_open_drain(int pin, int on)
+{
+    if (on)
+    {
+        gpio_ll_od_enable(&GPIO, (uint32_t)pin);
+    }
+    else
+    {
+        gpio_ll_od_disable(&GPIO, (uint32_t)pin);
+    }
+}
+
+// The pin drives the peripheral's output signal: GPIO_FUNCn_OUT_SEL_CFG holds it, OEN_SEL 0 (the peripheral says when the
+// pin is driven), as the freestanding layer's esp_connect_output writes it (soc/gpio_struct.h: func_sel bits 0-8)
+static inline void espidf_connect_output(int pin, unsigned int signal)
+{
+    GPIO.func_out_sel_cfg[pin].val = signal;
+}
+
+// GPIO_FUNCn_IN_SEL_CFG's SIG_IN_SEL (bit 7): the input signal comes through the GPIO matrix (soc/gpio_struct.h,
+// func_in_sel_cfg's sig_in_sel; the freestanding S3's ESP_IN_SEL_MATRIX)
+#define ESPIDF_IN_SEL_MATRIX 0x80u
+
+// The peripheral's input signal reads the pin, as the freestanding layer's esp_connect_input writes it
+static inline void espidf_connect_input(int pin, unsigned int signal)
+{
+    GPIO.func_in_sel_cfg[signal].val = (uint32_t)pin | ESPIDF_IN_SEL_MATRIX;
+}
+
+// ---- What espidf_xtensa.c gives the peripherals' files ---------------------------------------------------------------
+
+// Runs an event's entry (the program's chipsharp_isr_irq<n>) from an interrupt's handler on the program's task's stack,
+// as the timer's and the pin's run
+void chipsharp_espidf_run_event(void (*entry)(void));
+
+// Uart.Open(0, ...) has taken UART0, the console's: the console's own receive interrupt freed (the port's interrupt fills
+// the program's buffer now), and Console.Read reads take's bytes
+void chipsharp_espidf_console_uart0_taken(chipsharp_i32 (*take)(void));
+
+// From UART0's interrupt once the program has the port: bytes came, and the program's task, waiting in Console.Read, wakes
+void chipsharp_espidf_console_received(void);
+
+// Set by a peripheral's file that allocates interrupts of the program's events (espidf_uart.c's uart event): what turns
+// them off when the program fails (chipsharp_halt_failure), with the timer's and the pin's
+extern void (*chipsharp_espidf_events_off)(void);
+
+#endif
