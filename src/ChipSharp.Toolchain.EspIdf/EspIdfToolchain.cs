@@ -187,7 +187,7 @@ public sealed class EspIdfToolchain(EspIdfToolchainOptions options, IReadOnlyLis
             [EspIdfProject.IncludeFolder + "/" + EspIdfBuild.GlueHeaderFileName] = GlueHeader,
             [EspIdfProject.ComponentFolder + "/CMakeLists.txt"] = EspIdfProject.ComponentCMakeLists(
                 [.. glue.Where(file => file.FileName.EndsWith(".c", StringComparison.OrdinalIgnoreCase)).Select(file => file.FileName)],
-                objectNames, EspIdfProject.Requires(features, network), network),
+                objectNames, EspIdfProject.Requires(features, network, runtime.Components(target, features)), network),
         };
         foreach (var file in glue)
         {

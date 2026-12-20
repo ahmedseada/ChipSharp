@@ -38,6 +38,11 @@
 //   the stops          chipsharp_halt (the program has ended: its task suspended, its events running on) and
 //                      chipsharp_halt_failure (it failed: its events off, its task suspended; no panic, no reboot),
 //                      real functions, where the QEMU harness stops (tests/ChipSharp.Tests/Qemu/EspQemu.cs)
+//   the peripherals    the ESP32-S3's serial ports with the uart event, I2C and SPI are files of their own (espidf_uart.c,
+//                      espidf_i2c.c, espidf_spi.c, espidf_peripherals.h: Wi-Fi wave 2 E1), which this file gives
+//                      chipsharp_espidf_run_event, the console's UART0 for Uart.Open(0, ...)
+//                      (chipsharp_espidf_console_uart0_taken, chipsharp_espidf_console_received) and the failure's stop
+//                      of their events (chipsharp_espidf_events_off)
 //
 // The program's objects define, for the glue: chipsharp_entry; the events' entries the target's "interrupts" table
 // names (chipsharp_isr_irq<n>, CHIPSHARP_TIMER_EVENT and CHIPSHARP_PIN_EVENT here, weak references: a program without a
@@ -230,6 +235,13 @@ static void run_event(void (*entry)(void))
 {
     uintptr_t used = (uintptr_t)*(StackType_t *volatile *)&chipsharp_task_tcb;
     chipsharp_call_on_stack(entry, (used - EVENT_GAP) & ~(uintptr_t)15);
+}
+
+// The uart event's interrupts (espidf_uart.c, Wi-Fi wave 2 E1: declared in espidf_peripherals.h) run the program's entry
+// the same way
+void chipsharp_espidf_run_event(void (*entry)(void))
+{
+    run_event(entry);
 }
 
 __attribute__((noinline)) void chipsharp_spill_registers(void)
@@ -461,6 +473,11 @@ void chipsharp_failure_write(const char *text, chipsharp_count count)
 
 static intr_handle_t uart_interrupt;
 
+// Set by Uart.Open(0, ...) (espidf_uart.c, Wi-Fi wave 2 E1), which takes UART0 for the program as the freestanding S3's
+// Uart does (esp32s3_serial.c): the next byte of the program's port 0 buffer, or -1. That port's interrupt then fills the
+// buffer and wakes the program's task (chipsharp_espidf_console_received), and Console.Read reads the buffer.
+static chipsharp_i32 (*uart0_take)(void);
+
 // A byte came: the receive interrupts off again (the bytes stay in the FIFO, 128 of them, and a level interrupt would
 // come again and again until Read takes them), and the program's task, waiting in Console.Read, wakes
 static void uart_received(void *argument)
@@ -475,6 +492,11 @@ static void uart_received(void *argument)
 
 static int uart_receive(void)
 {
+    if (uart0_take != NULL)
+    {
+        return uart0_take();
+    }
+
     if (uart_ll_get_rxfifo_len(CONSOLE_UART) == 0)
     {
         return -1;
@@ -490,6 +512,11 @@ static int uart_receive(void)
 // caller looks at the FIFO again after this: a byte that came before the clear is there, one after it raises the interrupt.
 static void uart_listen(void)
 {
+    if (uart0_take != NULL)
+    {
+        return; // the program's port 0 interrupt wakes the task
+    }
+
     if (uart_interrupt == NULL)
     {
         uart_ll_set_rxfifo_full_thr(CONSOLE_UART, RECEIVE_THRESHOLD);
@@ -545,11 +572,35 @@ static unsigned int console_byte(void)
             return (unsigned int)received;
         }
 
-        if (uart_interrupt != NULL)
+        if (uart_interrupt != NULL || uart0_take != NULL)
         {
             ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
         }
     }
+}
+
+// Uart.Open(0, ...) takes UART0 (espidf_uart.c, before it allocates the port's interrupt on this core): the console's own
+// receive interrupt, if Console.Read had allocated it, off and freed (a source has one interrupt of a core: the interrupt
+// matrix's map register), and from now on Console.Read reads take's bytes
+void chipsharp_espidf_console_uart0_taken(chipsharp_i32 (*take)(void))
+{
+    if (uart_interrupt != NULL)
+    {
+        uart_ll_disable_intr_mask(CONSOLE_UART, RECEIVE_INTERRUPTS);
+        esp_intr_free(uart_interrupt);
+        uart_interrupt = NULL;
+    }
+
+    uart0_take = take;
+}
+
+// From the program's UART0 interrupt (espidf_uart.c): bytes came, and the program's task, waiting in Console.Read, wakes (a
+// task that is not waiting finds the notification at its next wait, looks at the buffer, and waits again)
+void chipsharp_espidf_console_received(void)
+{
+    BaseType_t woken = pdFALSE;
+    vTaskNotifyGiveFromISR(chipsharp_task, &woken);
+    portYIELD_FROM_ISR(woken);
 }
 
 // Console.Read: the next char of the console's input, as .NET reads UTF-8 (the freestanding Espressif runtime's
@@ -1044,11 +1095,12 @@ void ChipSharp_Runtime_PinUnwatch(chipsharp_i32 pin)
     watch(pin, 0);
 }
 
-// The uart event's clear function, which the target's "interrupts" table names: no UART is a program's in an ESP-IDF
-// build yet (its "uart" is 0; wave 2), so no handler of it ever runs
-void chipsharp_clear_uart_event(void)
-{
-}
+// The uart event (its clear function, chipsharp_clear_uart_event, the target's "interrupts" table names) is espidf_uart.c's
+// (Wi-Fi wave 2 E1), with the serial ports
+
+// What turns off the interrupts of the events a peripheral's file allocates (espidf_uart.c's uart event: declared in
+// espidf_peripherals.h), set by it; null while there are none
+void (*chipsharp_espidf_events_off)(void);
 
 // ---- Start-up -----------------------------------------------------------------------------------------------------
 
@@ -1138,6 +1190,11 @@ __attribute__((noinline, noreturn)) void chipsharp_halt_failure(void)
     if (pin_interrupt != NULL)
     {
         esp_intr_disable(pin_interrupt);
+    }
+
+    if (chipsharp_espidf_events_off != NULL)
+    {
+        chipsharp_espidf_events_off();
     }
 
     if (waits)

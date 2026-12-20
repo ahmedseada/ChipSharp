@@ -20,11 +20,19 @@ namespace ChipSharp.Runtime.EspIdf;
 /// <see cref="GlueFileName"/> (the program's task, the stack checks' limit and overflow, the heap's memory and stack
 /// scan, the console both ways on UART0, delays and the clock on esp_timer, the timer event on core 1's CCOMPARE0, the
 /// pin event, pins, registers, Interrupts.Off, the stops: <see cref="EspIdfBuild.GlueSymbols"/> and the rest of
-/// <see cref="HardwareContract.For"/>(target) but the features' sections); and, for a program that uses Wi-Fi,
-/// <see cref="WifiFileName"/> (the contract's Wi-Fi section on esp_wifi, QEMU's OpenCores MAC or no network).</item>
+/// <see cref="HardwareContract.For"/>(target) but the features' sections and the peripherals'); for a program that uses
+/// Wi-Fi, <see cref="WifiFileName"/> (the contract's Wi-Fi section on esp_wifi, QEMU's OpenCores MAC or no network); and,
+/// on a target whose ESP-IDF build has them (the ESP32-S3's: Wi-Fi wave 2, piece E1), the serial ports with the uart event
+/// (<see cref="UartFileName"/>), I2C (<see cref="I2cFileName"/>) and SPI (<see cref="SpiFileName"/>) with the header they
+/// share (<see cref="PeripheralsHeaderFileName"/>), in every program of the target whether it calls them or not (ESP-IDF's
+/// link drops what nothing calls: -Wl,--gc-sections, ESP-IDF v6.1.1's CMakeLists.txt line 291, with -ffunction-sections
+/// and -fdata-sections, tools/cmake/build.cmake line 178), so that the generated component stays the same.</item>
 /// <item><see cref="Sdkconfig"/>: the runtime's lines (<see cref="RuntimeSdkconfigFileName"/>: FreeRTOS at 1 kHz, the
 /// watchdogs off core 1, floats in handlers, stdout's "\n" as it is), then Wi-Fi's (<see cref="WifiSdkconfigFileName"/>)
 /// for a program that uses it, and the network "openeth"'s (<see cref="OpenethFileName"/>).</item>
+/// <item><see cref="Components"/>: the HAL components of the peripherals' LL headers (esp_hal_i2c's hal/i2c_ll.h,
+/// esp_hal_gpspi's hal/spi_ll.h; hal/uart_ll.h and hal/gpio_ll.h come with esp_hw_support, which every component
+/// requires), on a target whose ESP-IDF build has I2C and SPI, for every program of it.</item>
 /// </list>
 /// The program's own handlers of the target's events are its objects' (chipsharp_isr_irq&lt;n&gt;, with n the target's
 /// "interrupts" table's "irq"); the glue calls them from the interrupts it allocates on the program's core.
@@ -40,6 +48,18 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
     /// <summary>The Wi-Fi contract's C file.</summary>
     public const string WifiFileName = "espidf_wifi.c";
 
+    /// <summary>The header the peripherals' files share (the GPIO matrix, the time limits, the hooks of <see cref="GlueFileName"/>).</summary>
+    public const string PeripheralsHeaderFileName = "espidf_peripherals.h";
+
+    /// <summary>The serial ports (Uart) and the uart event: the "uart" capability's functions.</summary>
+    public const string UartFileName = "espidf_uart.c";
+
+    /// <summary>The I2C buses: the "i2c" capability's functions.</summary>
+    public const string I2cFileName = "espidf_i2c.c";
+
+    /// <summary>The SPI buses: the "spi" capability's functions.</summary>
+    public const string SpiFileName = "espidf_spi.c";
+
     /// <summary>The sdkconfig lines every ESP-IDF build of this runtime has.</summary>
     public const string RuntimeSdkconfigFileName = "sdkconfig.runtime";
 
@@ -51,8 +71,8 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
 
     /// <summary>
     /// The clear functions of the events the glue defines, by event (the target's "interrupts" table names one for each
-    /// event it has: esp32s3.json's): the timer's and the pin's run before their handlers; the uart's never does (no UART
-    /// is a program's in an ESP-IDF build yet).
+    /// event it has: esp32s3.json's), each run before its handler: the timer's and the pin's (<see cref="GlueFileName"/>),
+    /// the uart's (<see cref="UartFileName"/>).
     /// </summary>
     public static IReadOnlyDictionary<string, string> ClearFunctions { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
@@ -92,11 +112,39 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(features);
+        string[] peripherals =
+        [
+            .. HardwareContract.Has(target, "uart") ? new[] { UartFileName } : [],
+            .. HardwareContract.Has(target, "i2c") ? new[] { I2cFileName } : [],
+            .. HardwareContract.Has(target, "spi") ? new[] { SpiFileName } : [],
+        ];
         return new RuntimeSources(
         [
             TargetHeader(target), Source(GlueFileName),
             .. features.Contains(EspIdfBuild.Wifi) ? new[] { Source(WifiFileName) } : [],
+            .. peripherals.Length > 0 ? new[] { Source(PeripheralsHeaderFileName) } : [],
+            .. peripherals.Select(Source),
         ]);
+    }
+
+    /// <summary>
+    /// The HAL components whose LL headers the peripherals' files include, for a target whose ESP-IDF build has them: the
+    /// same for every program of the target (the glue has the files whether a program calls them or not), so programs with
+    /// and without a peripheral share one configured ESP-IDF build (EspIdfToolchain.Key) and a switch between them only
+    /// links again. ESP-IDF v6.1.1: esp_hal_i2c's CMakeLists.txt (INCLUDE_DIRS "esp32s3/include", REQUIRES soc hal),
+    /// esp_hal_gpspi's (the same, and esp_hal_dma); hal/uart_ll.h and hal/gpio_ll.h are esp_hal_uart's and esp_hal_gpio's,
+    /// which esp_hw_support requires publicly (its CMakeLists.txt line 15), and esp_hw_support every component
+    /// (tools/cmake/build.cmake, requires_common); esp_private/periph_ctrl.h and esp_intr_alloc.h are esp_hw_support's.
+    /// </summary>
+    public IReadOnlyList<string> Components(TargetDescription target, IReadOnlyList<EspIdfFeature> features)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(features);
+        return
+        [
+            .. HardwareContract.Has(target, "i2c") ? new[] { "esp_hal_i2c" } : [],
+            .. HardwareContract.Has(target, "spi") ? new[] { "esp_hal_gpspi" } : [],
+        ];
     }
 
     public IReadOnlyList<string> Sdkconfig(TargetDescription target, IReadOnlyList<EspIdfFeature> features)
@@ -115,8 +163,9 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
     /// <see cref="TargetHeaderFileName"/> for <paramref name="target"/> (an <see cref="EspIdfBuild.On"/> copy): from its
     /// "espIdf" block, the program's task's core (<c>"core"</c>), priority (<c>"priority"</c>) and stack
     /// (<c>"stack"</c>, bytes); the heap's bytes (the target's heap, 0 for a program that makes no object); and the
-    /// entries of the timer and pin events' handlers (chipsharp_isr_irq&lt;n&gt; with n the "interrupts" table's
-    /// "irq"; a name nothing defines for an event the table does not have).
+    /// entries of the timer, pin and uart events' handlers (chipsharp_isr_irq&lt;n&gt; with n the "interrupts" table's
+    /// "irq"; a name nothing defines for an event the table does not have, and for the uart event where the ESP-IDF build
+    /// has no serial ports).
     /// </summary>
     /// <exception cref="ChipSharpException">The block lacks a value, or the table names a clear function the glue does not define.</exception>
     public static GeneratedFile TargetHeader(TargetDescription target)
@@ -142,6 +191,9 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
             .Append("#define CHIPSHARP_HEAP_BYTES ").Append(Invariant(target.HeapSize ?? 0)).Append('\n')
             .Append("#define CHIPSHARP_TIMER_EVENT ").Append(EventEntry(target, "timer")).Append('\n')
             .Append("#define CHIPSHARP_PIN_EVENT ").Append(EventEntry(target, "pin")).Append('\n')
+            // the uart event's, where the ESP-IDF build has the serial ports (UartFileName, which alone names it)
+            .Append("#define CHIPSHARP_UART_EVENT ")
+            .Append(HardwareContract.Has(target, "uart") ? EventEntry(target, "uart") : "chipsharp_no_uart_event").Append('\n')
             .Append("\n#endif\n");
         return new GeneratedFile(TargetHeaderFileName, text.ToString());
     }
