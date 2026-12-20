@@ -156,6 +156,25 @@
   `--engine interpreter`) refuses both as the native code's only; the interpreter itself is unchanged. `chipsharp setup`
   needs nothing new. Every program that does not use them is built as before, byte for byte (docs/hardware/ble.md).
 
+- Bluetooth LE beacons on the nRF52840 SuperMini (`-t nrf52840-supermini`), step 3: `Ble.Advertise` and `Ble.Stop` run
+  on the chip's own radio through Nordic's SoftDevice S140 6.1.1, which the board's UF2 bootloader keeps at
+  0x1000-0x26000 (ChipSharp ships none of it). A program that calls `Ble` is linked for the SoftDevice, on the same
+  board name (`chipsharp build` says so): VTOR left at the MBR's table, SVCall at the SoftDevice's priority 4, the RAM
+  from 0x20003000 (the chip file's `"ble": { "ramStart" }`, a first guess; the heap 12 KB smaller). Its start checks
+  the SoftDevice's information structure at 0x3000 and stops with one line when the board has none or another one
+  (`INFO_UF2.TXT` says which); its first `Advertise` enables the SoftDevice with the board's 32.768 kHz crystal and the
+  BLE stack with one advertising set and one peripheral link, and when the SoftDevice wants more RAM it says the address
+  and which setting to change. `chipsharp check` lets `Advertise` and `Stop` through there and refuses the rest of
+  `Ble` and `BleSerial` in one line (beacons so far); refuses both on a board whose file names no SoftDevice or
+  another one (rule 2 of the study), and on `nrf52840-supermini-usb` (its USB console's power events are the
+  SoftDevice's interrupt), pointing at `nrf52840-supermini`; and refuses `Storage.Write`, `Storage.Erase` and
+  `Adc.Temperature` beside `Ble` (the SoftDevice keeps the NVMC and TEMP). The board files say
+  `"ble": { "softDevice": "S140 6.1.1" }`; the capability stays false in the files. Tested in Renode on ChipSharp's own
+  stand-in for the MBR and the SoftDevice (no Nordic binary): an MBR of a few instructions, the information structure,
+  an SVC handler that answers as the 6.1.1 headers say and logs each call. New example `nrf52840-ble-beacon` (10.9 KB
+  of flash, 140 bytes of RAM). Not yet tried on a real board. `chipsharp setup` needs nothing new. Every program that
+  does not use `Ble` is built as before, byte for byte (docs/hardware/ble.md, "The nRF52840 beacon").
+
 **ChipSharp.Components**
 
 - `Max7219.Digit`, fixed: 10 to 15 now show A b C d E F, as its documentation says; they showed '-', because it
