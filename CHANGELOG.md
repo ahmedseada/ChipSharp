@@ -119,6 +119,21 @@
   runtime defines yet; ChipSharp.Library checks the arguments the same way when a program runs. Next: a stand-in on
   the PC, then the nRF52840 through the SoftDevice S140 already on the SuperMini, then the ESP32s through ESP-IDF's
   NimBLE (docs/hardware/ble.md). Every program that does not use them is built as before, byte for byte.
+- `Ble` and `BleSerial` run on the PC (`-t host`, `host-c`; host.json says `"ble": true`), step 2 of Bluetooth LE: a
+  stand-in, the PC having no radio, with a phone that a script plays (`CHIPSHARP_BLE_SCRIPT`: `connect`, `disconnect`,
+  `subscribe`, `unsubscribe`, `write`, `read`, `end`, each at its millisecond) and a trace of what the radio and the
+  phone did (`CHIPSHARP_BLE_TRACE`: the GATT table, each advertisement with its bytes, values, notifications, the
+  phone's steps and why it refused one). Its clock moves 1 ms at each call that asks without waiting, so a program and
+  its script always give the same trace. Under it is the core the nRF52840 and the ESP32s will share
+  (`chipsharp_ble.c`): the table of 8 characteristics and BleSerial's RX and TX, values, the phone's writes (4 wait, the
+  oldest dropped), subscriptions, BleSerial's 256-byte buffer and 20-byte notifications, the advertising data (the
+  flags, the complete local name, manufacturer data: 31 bytes) and the runtime's messages (a characteristic after
+  `Start`, a ninth one, a number that is none of the program's, a value over its maxLength, a beacon that becomes a
+  peripheral). Decided here: `Ble.Start` after `BleSerial.Open` is refused, as the other way round; `IsSubscribed` of a
+  number that is none of the program's characteristics stops the program, as `Read` and `Write` do; `Ble.Read` into a
+  shorter buffer copies what fits and returns that count, as `Stream.Read` does. A build for the interpreter (`host-vm`,
+  `--engine interpreter`) refuses both as the native code's only; the interpreter itself is unchanged. `chipsharp setup`
+  needs nothing new. Every program that does not use them is built as before, byte for byte (docs/hardware/ble.md).
 
 **ChipSharp.Components**
 
