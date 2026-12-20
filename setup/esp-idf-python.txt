@@ -1,0 +1,27 @@
+# The Python packages ESP-IDF's build runs, which chipsharp setup -t <board> --with-wifi installs into its portable Python
+# (setup/tools.json's "esp-idf-python": python-build-standalone's CPython 3.12) with
+#   python -I -m pip install --require-hashes --no-deps --only-binary=:all: -r esp-idf-python.txt
+# Each line pins a version and the SHA-256 PyPI publishes for its wheel (pypi.org/pypi/<name>/<version>/json, "digests"):
+# pip installs nothing else, and nothing whose hash differs. The versions are those ESP-IDF v6.1.1's own installer put in
+# its Python (its tools/requirements/requirements.core.txt with D:\Tools\esp-idf\tools\espidf.constraints.v6.1.txt).
+#
+# Why these and no more (tried 2026-12-20: the Wi-Fi prototype's program built with this Python and these packages alone,
+# its openeth and its wifi configuration both): ChipSharp runs CMake and Ninja itself, not idf.py, so idf.py's own
+# packages and its dependency check are not needed; the component manager is off (IDF_COMPONENT_MANAGER=0); esptool runs
+# as the standalone program chipsharp flash runs (ESPTOOL_WRAPPER: src/ChipSharp.Toolchain.EspIdf/EspIdfToolchain.cs),
+# so neither esptool (source only on PyPI) nor its cryptography is here; and the build has no certificate bundle
+# (CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=n), whose generator needs cryptography. What is left: kconfgen (esp-idf-kconfig,
+# with pyparsing, which ldgen uses too), and ESP-IDF's size tool (esp-idf-size, for chipsharp build's report), with the
+# packages they import. Their wheels are 2,528,063 bytes (setup/tools.json's "packagesSize").
+click==8.4.2 --hash=sha256:e6f9f66136c816745b9d65817da91d61d957fb16e02e4dcd0552553c5a197b76
+colorama==0.4.6 --hash=sha256:4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6
+esp-idf-kconfig==3.14.0 --hash=sha256:1613adf806f2ab63c778eeb0aba7a1b248b507cb11dff99983deb248b2b12a74
+esp-idf-size==2.3.2 --hash=sha256:dd395d7baa2693bc0b6092a50bf4dadf31a0a8a8f0920c6da3dcde6c75b2a9ef
+esp-pylib==1.2.1 --hash=sha256:fb05017676200e38dc182013c994e62d9088d377081c88562e14a2f5aaae6456
+markdown-it-py==4.2.0 --hash=sha256:9f7ebbcd14fe59494226453aed97c1070d83f8d24b6fc3a3bcf9a38092641c4a
+mdurl==0.1.2 --hash=sha256:84008a41e51615a49fc9966191ff91509e3c40b939176e643fd50a5c2196b8f8
+Pygments==2.21.0 --hash=sha256:2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9
+pyparsing==3.3.3 --hash=sha256:ece8c00a69cf01b45d0b1dedabb469c90d8caf996d4fda40f147627a122849a4
+PyYAML==6.0.3 --hash=sha256:5fcd34e47f6e0b794d17de1b4ff496c00986e1c83f7ab2fb8fcfe9616ff7477b
+rich==15.0.0 --hash=sha256:33bd4ef74232fb73fe9279a257718407f169c09b78a87ad3d296f548e27de0bb
+rich-click==1.9.9 --hash=sha256:365e7a9d0adb42e41ea832a0a12e02c44c079a26536dee688125eb9814f97274

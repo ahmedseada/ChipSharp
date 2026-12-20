@@ -74,14 +74,21 @@ public sealed class EsptoolFlasher : IFlasher
         var settings = EsptoolSettings.Read(target);
         var board = EspBoard.For(target);
         var image = Path.GetFullPath(imagePath);
-        CheckImage(image, settings);
+        // an ESP-IDF app (a program that uses Wifi: src/ChipSharp.Abstractions/EspIdfBuild.cs) is three files; any other
+        // image the ROM-direct one, checked as before
+        var espIdf = EspIdfFiles(image, target);
+        if (espIdf is null)
+        {
+            CheckImage(image, settings);
+        }
+
         var esptool = FindEsptool();
         var port = string.IsNullOrWhiteSpace(options.Port) ? EspPorts.Choose(_ports(), board) : options.Port.Trim();
 
         var (_, said) = await ProgrammerTool.RunAsync("esptool", esptool.Path, [.. esptool.Prefix, "version"], cancellationToken)
             .ConfigureAwait(false);
         var major = MajorVersion(said);
-        var arguments = Arguments(settings, major, port, image);
+        var arguments = espIdf is null ? Arguments(settings, major, port, image) : Arguments(settings, major, port, espIdf);
 
         progress?.Report(new FlashProgress($"{port}: {esptool.Display} {CommandLine(arguments)}", 0));
         var (exitCode, output) = await ProgrammerTool.RunAsync("esptool", esptool.Path, [.. esptool.Prefix, .. arguments],
@@ -148,6 +155,58 @@ public sealed class EsptoolFlasher : IFlasher
         }
     }
 
+    /// <summary>
+    /// The three files of an ESP-IDF app at their flash offsets (the Wi-Fi study, section 2.1 step 4), when
+    /// <paramref name="imagePath"/> is one: the target's chip file has an "espIdf" block (src/ChipSharp.Abstractions/
+    /// EspIdfBuild.cs) with the offsets ("bootloader", "partitionTable", "app"), and the image is the app chipsharp build
+    /// wrote (an ESP image for the target's chip with segments the bootloader maps from the flash) with Name.bootloader.bin
+    /// and Name.partitions.bin beside it: ESP-IDF's bootloader, the partition table, then the app. Null for any other image.
+    /// </summary>
+    /// <exception cref="ChipSharpException">It is such an app, but the bootloader or the partition table is not beside it.</exception>
+    public static IReadOnlyList<(string Offset, string Path)>? EspIdfFiles(string imagePath, TargetDescription target)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(imagePath);
+        ArgumentNullException.ThrowIfNull(target);
+        if (!EspIdfBuild.Available(target) || target.Setting("esp.chipId") is null || !File.Exists(imagePath))
+        {
+            return null;
+        }
+
+        EspImage image;
+        try
+        {
+            image = EspImage.Read(File.ReadAllBytes(imagePath));
+        }
+        catch (ChipSharpException)
+        {
+            return null; // not an ESP image: CheckImage says so
+        }
+
+        var chip = EspChip.For(target);
+        if (image.ChipId != chip.ChipId || !image.Segments.Any(segment => chip.IsMapped(segment.Address)))
+        {
+            return null; // another chip's image, or the ROM-direct one: CheckImage says what it is
+        }
+
+        var program = Path.Combine(Path.GetDirectoryName(imagePath)!, Path.GetFileNameWithoutExtension(imagePath));
+        string Offset(string key) => target.Setting($"{EspIdfBuild.Key}.{key}") is { Length: > 0 } offset
+            ? offset
+            : throw new ChipSharpException($"Target '{target.Name}': '{EspIdfBuild.Key}.{key}' is missing, the flash offset of an ESP-IDF app's file.");
+        (string Offset, string Path)[] files =
+        [
+            (Offset("bootloader"), program + ".bootloader.bin"),
+            (Offset("partitionTable"), program + ".partitions.bin"),
+            (Offset("app"), Path.GetFullPath(imagePath)),
+        ];
+        var missing = files.Where(file => !File.Exists(file.Path)).Select(file => $"'{Path.GetFileName(file.Path)}'").ToList();
+        return missing.Count == 0
+            ? files
+            : throw new ChipSharpException($"'{Path.GetFileName(imagePath)}' is an ESP-IDF app (a program that uses Wifi), which " +
+                $"chipsharp flash writes with ESP-IDF's bootloader and the partition table chipsharp build wrote beside it: " +
+                $"{string.Join(" and ", missing)} {(missing.Count == 1 ? "is" : "are")} not there. Flash the program's .dll " +
+                "(chipsharp flash builds it and writes the three).");
+    }
+
     /// <summary>esptool's name of the ESP8266, whose image is the version 1 image (<see cref="Esp8266Image"/>), not an ESP32's.</summary>
     public const string Esp8266Chip = "esp8266";
 
@@ -199,6 +258,25 @@ public sealed class EsptoolFlasher : IFlasher
         [
             "--chip", settings.Chip, "-p", port, "-b", settings.Baud.ToString(CultureInfo.InvariantCulture),
             majorVersion is < 5 ? "write_flash" : "write-flash", settings.Offset, imagePath,
+        ];
+    }
+
+    /// <summary>
+    /// esptool's arguments for several files at their offsets in one write (an ESP-IDF app's three:
+    /// <see cref="EspIdfFiles"/>): <c>--chip</c>, the port, the speed, <c>write-flash</c> (<c>write_flash</c> for esptool 4),
+    /// then each offset and file, as ESP-IDF's own flash_args lists them.
+    /// </summary>
+    public static IReadOnlyList<string> Arguments(EsptoolSettings settings, int? majorVersion, string port,
+        IReadOnlyList<(string Offset, string Path)> files)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentException.ThrowIfNullOrWhiteSpace(port);
+        ArgumentNullException.ThrowIfNull(files);
+
+        return
+        [
+            "--chip", settings.Chip, "-p", port, "-b", settings.Baud.ToString(CultureInfo.InvariantCulture),
+            majorVersion is < 5 ? "write_flash" : "write-flash", .. files.SelectMany(file => new[] { file.Offset, file.Path }),
         ];
     }
 

@@ -17,7 +17,7 @@ public sealed class SetupTargetToolsTests
     private static readonly string[] ToolIds =
     [
         "llvm", "zig", "esp-clang", "esptool", "avrdude", "probe-rs", "wlink", "sdcc", "7zr", "7zip", "micronucleus", "stm8flash",
-        "easypdkprog", "node", "esp-qemu", "renode",
+        "easypdkprog", "node", "esp-qemu", "renode", "esp-idf", "xtensa-esp-elf", "cmake", "ninja", "esp-idf-python",
     ];
 
     private static readonly TargetLoader Shipped = new(Path.Combine(AppContext.BaseDirectory, "targets"));
@@ -108,7 +108,7 @@ public sealed class SetupTargetToolsTests
         foreach (var name in Shipped.Names)
         {
             var tools = TargetTools.Read(Shipped.Load(name));
-            Assert.All(tools.Build.Concat(tools.Flash).Concat(tools.Emulate), id =>
+            Assert.All(tools.Build.Concat(tools.Wifi).Concat(tools.Flash).Concat(tools.Emulate), id =>
                 Assert.True(ids.Contains(id), $"Target '{name}' names the tool '{id}', which setup/tools.json does not have."));
             Assert.All(tools.Drivers, hint => Assert.False(string.IsNullOrWhiteSpace(hint)));
         }

@@ -155,10 +155,12 @@ public static class ChipSharpBuilder
                 kept.Add(CopyInto(outputFolder, binary.Path));
             }
 
-            output = Package(parts.Image, binary, target, Path.Combine(outputFolder, $"{programName}.{parts.Image.Extension}"));
-            foreach (var variant in parts.Image.VariantsFor(target))
+            // an ESP-IDF app's image reads the offsets of the target its build made; every other image the board's, as before
+            var imaged = EspIdfBuild.IsOn(linked) ? linked : target;
+            output = Package(parts.Image, binary, imaged, Path.Combine(outputFolder, $"{programName}.{parts.Image.Extension}"));
+            foreach (var variant in parts.Image.VariantsFor(imaged))
             {
-                variants.Add((PackageVariant(parts.Image, variant, binary, target,
+                variants.Add((PackageVariant(parts.Image, variant, binary, imaged,
                     Path.Combine(outputFolder, $"{programName}.{variant.Suffix}.{parts.Image.Extension}")), variant));
             }
         }
@@ -175,8 +177,25 @@ public static class ChipSharpBuilder
             Storage = storage,
             Notes = analysis.Notes, NoteGroups = analysis.NoteGroups, Variants = variants,
             Warnings = analysis.Warnings, WarningGroups = analysis.WarningGroups,
-            MainMeaning = parts.Image?.MainMeaningFor(target) ?? "",
+            MainMeaning = parts.Image?.MainMeaningFor(EspIdfBuild.IsOn(linked) ? linked : target) ?? "",
+            BuildLine = EspIdfBuild.Available(target) ? BuildLine(target, linked) : null,
         };
+    }
+
+    /// <summary>
+    /// "esp32s3-devkitc: an ESP-IDF 6.1.1 app, as the program uses wifi (the CPU at 160 MHz)", or "esp32s3-devkitc: the
+    /// freestanding build, as the program uses no ESP-IDF feature (the CPU at 40 MHz)" (<see cref="BuildResult.BuildLine"/>).
+    /// </summary>
+    private static string BuildLine(TargetDescription target, TargetDescription linked)
+    {
+        var clock = long.TryParse(linked.Setting("clockHz"), System.Globalization.NumberStyles.None,
+            System.Globalization.CultureInfo.InvariantCulture, out var hertz)
+            ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $" (the CPU at {hertz / 1_000_000.0:0.###} MHz)")
+            : "";
+        return EspIdfBuild.IsOn(linked)
+            ? $"{target.Name}: an ESP-IDF {linked.Setting("espIdf.version")} app, as the program uses " +
+              $"{string.Join(" and ", EspIdfBuild.FeaturesOf(linked).Select(feature => feature.Name))}{clock}"
+            : $"{target.Name}: the freestanding build, as the program uses no ESP-IDF feature{clock}";
     }
 
     /// <summary>

@@ -37,6 +37,15 @@ public sealed record BuildResult(string OutputPath, IReadOnlyList<string> Interm
     /// <summary>What the main image is for, when there are extra ones.</summary>
     public string MainMeaning { get; init; } = "";
 
+    /// <summary>
+    /// Which build a board that has two made, and the CPU's clock it runs at: on a board whose chip file has an "espIdf"
+    /// block (src/ChipSharp.Abstractions/EspIdfBuild.cs), "esp32s3-devkitc: an ESP-IDF 6.1.1 app, as the program uses wifi
+    /// (the CPU at 160 MHz)" or "esp32s3-devkitc: the freestanding build, as the program uses no ESP-IDF feature (the CPU
+    /// at 40 MHz)" (the owner's decision of 2026-11-29: the build says which, with the clock and the size); null on every
+    /// other board.
+    /// </summary>
+    public string? BuildLine { get; init; }
+
     /// <summary>For a program that uses ChipSharp.Hardware.Storage: where its area is; else null.</summary>
     public StorageReport? Storage { get; init; }
 

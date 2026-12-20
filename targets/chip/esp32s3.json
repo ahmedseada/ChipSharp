@@ -186,6 +186,9 @@
                       "uartControl": false },
     "adc2": [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
   },
+  // chipsharp setup -t <board> --with-wifi: what such a program builds with (setup/tools.json's ids): ESP-IDF, its GCC for
+  // the Xtensa chips, CMake, Ninja and its Python (src/ChipSharp.Toolchain.EspIdf/EspIdfTools.cs finds each)
+  "tools": { "wifi": ["esp-idf", "xtensa-esp-elf", "cmake", "ninja", "esp-idf-python"] },
   "pinFunctions": {
     // the pins each peripheral can use: chipsharp check holds the pins a program gives as constants to these, and the
     // runtime every pin (the board file has the pins a program may use as plain pins and watch, and narrows these).
