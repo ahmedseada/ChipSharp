@@ -100,8 +100,9 @@ transfers, with the same methods either way:
 
 **In a handler** `Read` and `Reply` are safe: neither waits nor allocates. Bytes keep coming while the program's *other*
 handlers run (a timer's, a pin's), and those are what makes a chip miss some: keep every handler of the program within
-the time in the table. `Main` may be as slow as it likes, but for `Interrupts.Off`, which counts like a handler. Share
-values with `Main` through `volatile` fields.
+the time in the table. `Main` may be as slow as it likes, but for `Interrupts.Off` and, on every chip but the Uno, a
+[`Storage`](storage.md) write or erase, which count like a handler (an erase is up to 400 ms). Share values with `Main`
+through `volatile` fields.
 
 ## What each chip does
 

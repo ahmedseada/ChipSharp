@@ -102,6 +102,9 @@ ChipSharp's `I2c` gives up after 1 ms and 50 clocks and returns `false` (or -1),
 held clock at all. So answer in the handler, or within a millisecond, and take every write with `Read`, also one the
 program has no use for. When a controller has given up, repeat the message: a write that returned `true` always arrived.
 
+[`Storage`](storage.md) writes and erases on every chip but the Uno keep the interrupts waiting while the flash works, up
+to 400 ms for a sector, far longer than a controller waits: save when the bus is quiet, or have the controller ask again.
+
 **In a handler** `Read`, `IsRequested` and `Reply` are safe: none of them waits or allocates. Keep the handler to
 microseconds: the bus stands still while it runs, and so do the program's other handlers. Share values with `Main`
 through `volatile` fields, and turn [interrupts off](interrupts-open-drain-pulses.md) around a pair that belongs
@@ -113,7 +116,7 @@ together. `chipsharp check` refuses a `Timing.Delay...` in a handler.
 |---|---|---|---|
 | RP2040 (Pico, Pico W), RP2350 | 0 and 1, on the pins of `I2c.Open` | to 1 MHz | A 16-byte FIFO: the write after an unread one is held once its 16 bytes are full, so a shorter one is held at the message after it |
 | ATmega328P (Uno, Nano, on its own) | 0: A4 (18), A5 (19) | to 400 kHz | An interrupt for every byte, which holds the clock for as long as it runs and slows the program while a message goes by. An unread write holds the next message from its address on |
-| STM32F103 (Blue Pill), STM32F411 (Black Pill) | 0: PB7 (23), PB6 (22) | to 400 kHz | The byte interrupt has the highest priority, as the F103's errata ask. The bus needs its own pull-up resistors: these chips add none. A `Storage` write stops the chip while the flash erases, longer than a controller waits |
+| STM32F103 (Blue Pill), STM32F411 (Black Pill) | 0: PB7 (23), PB6 (22) | to 400 kHz | The byte interrupt has the highest priority, as the F103's errata ask. The bus needs its own pull-up resistors: these chips add none |
 
 A bus is a controller's or a device's, not both: call `I2cTarget.Close` before `I2c.Open` on the same bus, and the other
 way round. `chipsharp check` refuses the class on every other target:
@@ -131,8 +134,8 @@ Three wires: SDA to SDA, SCL to SCL, and **GND to GND**. Without the common grou
 other's levels are, also when both hang on one PC. Each board keeps its own supply: do not join their 5 V or 3.3 V pins
 when each has its own USB cable.
 
-**Pull-ups.** No board drives an I2C line high; resistors do. Fit one from SDA and one from SCL to 3.3 V, on one place
-of the bus: 4.7 kΩ up to 100 kHz, 2.2 kΩ at 400 kHz. The chips' own pull-ups are 20 to 80 kΩ, too weak but for a few
+**Pull-ups.** No board drives an I2C line high; resistors do. Fit one from SDA and one from SCL to 3.3 V (to 5 V
+between two Unos), on one place of the bus: 4.7 kΩ up to 100 kHz, 2.2 kΩ at 400 kHz. The chips' own pull-ups are 20 to 80 kΩ, too weak but for a few
 centimetres at a low clock, and the Blue Pill and the Black Pill use none at all. A sensor module on the bus usually has
 the resistors already.
 
@@ -142,13 +145,12 @@ I2C level shifter between them (the small boards with two or four BSS138 MOSFETs
 74AHCT125, as both boards pull both lines): its low side to the 3.3 V board's 3V3, SDA and SCL, its high side to
 the Uno's 5V, A4 and A5, its GND to both. It carries the pull-ups, 10 kΩ each side, enough for 100 kHz.
 
-| From | To | |
-|---|---|---|
-| Pico GP4 (SDA), 3V3, GND | shifter LV1, LV, GND | |
-| Pico GP5 (SCL) | shifter LV2 | |
-| shifter HV1 | Uno A4 (SDA) | |
-| shifter HV2 | Uno A5 (SCL) | |
-| shifter HV, GND | Uno 5V, GND | |
+| Pico | Shifter, low side | Shifter, high side | Uno |
+|---|---|---|---|
+| GP4 (SDA) | LV1 | HV1 | A4 (SDA) |
+| GP5 (SCL) | LV2 | HV2 | A5 (SCL) |
+| 3V3 | LV | HV | 5V |
+| GND | GND | GND | GND |
 
 The Blue Pill's and the Black Pill's PB6 and PB7 stand 5 V while the board has power, so they can go straight to the
 Uno, with 4.7 kΩ from each line to the Uno's 5V and none to 3.3 V.
