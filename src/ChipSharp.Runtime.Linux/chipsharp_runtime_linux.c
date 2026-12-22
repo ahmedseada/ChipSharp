@@ -8,8 +8,8 @@
 //                                        environment and the top of the stack are, makes a stack overflow end the
 //                                        program as .NET ends it, runs chipsharp_entry, exits with its result
 //   chipsharp_console_write              where Console.Write and Console.WriteLine write: standard output (the text
-//                                        they write comes from chipsharp_console.c, with lines that end with "\r\n" as
-//                                        on Windows: the same program prints the same bytes on both)
+//                                        they write comes from chipsharp_console.c, with lines that end with "\n", as
+//                                        .NET's on Linux: the target defines CHIPSHARP_LF_LINES)
 //   ChipSharp_Runtime_Interrupts...      nothing to do, as a PC program has no interrupts of its own
 //   chipsharp_linux_syscall              a system call, for this runtime's other files
 //   chipsharp_linux_environment          the environment's "NAME=value" texts, for chipsharp_win32_linux.c and the clock
@@ -150,7 +150,7 @@ void chipsharp_linux_write(int descriptor, const char *bytes, unsigned long coun
 // calls it, and so does the VM (src/ChipSharp.Runtime.Vm) when its own stack is full.
 __attribute__((noreturn)) void chipsharp_stack_overflow(void)
 {
-    static const char message[] = "Stack overflow.\r\n";
+    static const char message[] = "Stack overflow.\n";
     chipsharp_linux_write(2, message, sizeof message - 1);
     chipsharp_linux_abort();
 }

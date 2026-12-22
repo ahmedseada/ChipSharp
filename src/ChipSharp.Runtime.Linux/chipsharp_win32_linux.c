@@ -7,7 +7,9 @@
 // Freestanding: no headers and no C library.
 //
 //   GetStdHandle(-10, -11, -12)   standard input, output and error
-//   WriteFile, ReadFile           write and read; a closed pipe or an error gives FALSE
+//   WriteFile, ReadFile           write and read; a closed pipe or an error gives FALSE. Standard error's lines end
+//                                 with "\n", as .NET's on Linux: a "\r" before a "\n" in what the failures' messages
+//                                 write there (chipsharp_failures.c writes Windows' "\r\n") is left out
 //   CreateFileW                   open (GENERIC_READ and OPEN_EXISTING) or create anew (GENERIC_WRITE and CREATE_ALWAYS:
 //                                 O_CREAT | O_TRUNC, the user's umask on 0666), the name from WCHARs to UTF-8
 //   CloseHandle                   close
@@ -70,9 +72,70 @@ HANDLE GetStdHandle(DWORD which)
     return number >= -12 && number <= -10 ? handle_of(-10 - number) : INVALID_HANDLE_VALUE;
 }
 
+// Writes to standard error without the "\r" of each "\r\n" (a "\r" at the end waits for what comes next); the count
+// written is the count given, as all of it was taken.
+static BOOL write_error(const unsigned char *bytes, DWORD count, DWORD *written)
+{
+    static int held_return; // a "\r" ended the last write: written before the next byte unless that is "\n"
+    unsigned char line[512];
+    DWORD at = 0;
+    for (DWORD i = 0; i < count; i++)
+    {
+        unsigned char c = bytes[i];
+        if (held_return && c != '\n')
+        {
+            line[at++] = '\r';
+        }
+
+        held_return = c == '\r';
+        if (!held_return)
+        {
+            line[at++] = c;
+        }
+
+        if (at >= sizeof line - 2 || i + 1 == count)
+        {
+            for (DWORD sent = 0; sent < at;)
+            {
+                long result = chipsharp_linux_syscall(SYS_WRITE, 2, (long)(line + sent), (long)(at - sent), 0, 0, 0);
+                if (result == -EINTR)
+                {
+                    continue;
+                }
+
+                if (result <= 0)
+                {
+                    if (written != 0)
+                    {
+                        *written = 0;
+                    }
+
+                    return 0;
+                }
+
+                sent += (DWORD)result;
+            }
+
+            at = 0;
+        }
+    }
+
+    if (written != 0)
+    {
+        *written = count;
+    }
+
+    return 1;
+}
+
 BOOL WriteFile(HANDLE file, const void *buffer, DWORD count, DWORD *written, void *overlapped)
 {
     (void)overlapped;
+    if (descriptor_of(file) == 2)
+    {
+        return write_error((const unsigned char *)buffer, count, written);
+    }
+
     long result;
     do
     {

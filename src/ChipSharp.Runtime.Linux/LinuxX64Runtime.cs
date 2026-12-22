@@ -13,8 +13,8 @@ namespace ChipSharp.Runtime.Linux;
 /// functions (the failures' messages, memset and memcpy, the Bluetooth LE stand-in) are compiled as they are, over those
 /// functions written on Linux's system calls (<see cref="Win32FileName"/>; the target's flags make their
 /// <c>__declspec</c> and <c>__stdcall</c> plain C). The files shared with every runtime are the same as the windows-x64
-/// runtime's. What a program prints is what it prints on Windows, to the byte (lines end with "\r\n", as the shared
-/// console writes them).
+/// runtime's. What a program prints is what .NET prints on Linux: lines end with "\n" (the target defines
+/// CHIPSHARP_LF_LINES for the shared console, and standard error drops the "\r" of the failures' "\r\n").
 /// </summary>
 public sealed class LinuxX64Runtime : IArchRuntime
 {

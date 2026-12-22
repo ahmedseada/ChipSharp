@@ -16,7 +16,7 @@
     "clang": {
       "flags": ["-O2", "-nostdlib", "-fuse-ld=lld", "-ffunction-sections", "-fdata-sections", "-Wno-override-module",
         "-fno-pie", "-fno-stack-protector", "-D__declspec(x)=__attribute__((x))", "-D__stdcall=",
-        "-Wno-unknown-attributes", "-Wno-ignored-attributes", "-fno-strict-aliasing"]
+        "-Wno-unknown-attributes", "-Wno-ignored-attributes", "-DCHIPSHARP_LF_LINES", "-fno-strict-aliasing"]
     }
   }
 }
