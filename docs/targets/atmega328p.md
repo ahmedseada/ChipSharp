@@ -18,7 +18,7 @@ and so do the Uno's examples. On it run the language without a heap and all of `
 cd examples\uno-blink
 dotnet build -c Release
 chipsharp build bin\Release\net10.0\UnoBlink.dll -t atmega328p-bare                      # chipsharp-output\atmega328p-bare\UnoBlink.hex
-chipsharp flash bin\Release\net10.0\UnoBlink.dll -t atmega328p-bare --programmer usbasp  # avrdude through a USBASP
+chipsharp flash bin\Release\net10.0\UnoBlink.dll -t atmega328p-bare --programmer usbasp  # through a USBASP
 chipsharp flash bin\Release\net10.0\UnoBlink.dll -t atmega328p-bare --port COM5          # or through the Uno as ISP on COM5
 ```
 
@@ -34,7 +34,7 @@ flash 1.2 KB of 32 KB (3.7%), RAM 17 bytes of 2 KB (stack 512 bytes reserved)
 | CPU clock | 8 MHz from the internal RC oscillator (the factory's CKSEL 0010). A new chip divides it by 8 (its CKDIV8 fuse: 1 MHz); the runtime sets the clock prescaler to 1 at start-up (CLKPR), so the program runs at 8 MHz with the fuses as they came | 16 MHz from a crystal on XTAL1 and XTAL2 (pins 9, 10), once the low fuse is 0xFF ([The fuses](#the-fuses)) |
 | Memory for the program | flash 0x0000–0x7FFF (32768 bytes: no bootloader); RAM 0x100–0x8FF (2 KB) | the same |
 | Heap, stack | no heap; 512 bytes of stack reserved at the end of RAM | the same |
-| Flash, the image | Intel HEX from 0, written through ISP: avrdude `usbasp` through a USBASP (`--programmer usbasp`), or `stk500v1` at 19200 baud through an Uno running ArduinoISP; the flash erased first | the same |
+| Flash, the image | Intel HEX from 0, written through ISP by ChipSharp's own flashers: `usbasp` through a USBASP (`--programmer usbasp`), or [avr-serial](../tools/avr-serial.md)'s STK500 at 19200 baud through an Uno running ArduinoISP; the flash erased first | the same |
 | USB, the console | no USB: the console is USART0, TX on PD1 (pin 3), RX on PD0 (pin 2), 115200 baud 8N1 (111111 really, 3.5% slow), through a USB-UART adapter | the same pins, 115200 baud (117647, 2.1% fast, as the Uno's) |
 | Time | Timer1 at 8 MHz / 8: a count every microsecond | Timer1 at 16 MHz / 8: a count every half microsecond, as the Uno's |
 | Pins a program has | D0–D13 and A0–A5, the Uno's numbers (0–19) | the same |
@@ -58,8 +58,8 @@ drivers below:
 | What | Why, and where |
 |---|---|
 | Zig 0.17 or later | the AVR code generator, as for the Uno (`CHIPSHARP_ZIG`, `D:\Tools\zig\zig.exe`, the PATH) |
-| avrdude | to flash the chip: `chipsharp setup`'s, the Arduino IDE's copy, or avrdude on the PATH or in `CHIPSHARP_AVRDUDE` |
-| A USBASP, or an Uno as ISP | to flash the chip, which has no bootloader: [the USBASP](attiny85.md#the-usbasp) (once on Windows: its libusb driver with [Zadig](https://zadig.akeo.ie)), or an Uno running Arduino's ArduinoISP sketch ([The Uno as ISP](attiny85.md#the-uno-as-isp)) |
+| avrdude | only for `chipsharp flash --flasher avrdude` (and the fuses, by hand): `chipsharp setup --with-fallback`'s, the Arduino IDE's copy, or avrdude on the PATH or in `CHIPSHARP_AVRDUDE`. `chipsharp flash` itself writes the chip with ChipSharp's own flashers, avr-serial and usbasp (`atmega328p-bare.json`: `"flasher": "avr-serial"`) |
+| A USBASP, or an Uno as ISP | to flash the chip, which has no bootloader: [the USBASP](attiny85.md#the-usbasp) (once on Windows: WinUSB with [Zadig](https://zadig.akeo.ie)), or an Uno running Arduino's ArduinoISP sketch ([The Uno as ISP](attiny85.md#the-uno-as-isp)) |
 | A USB-UART adapter | to read the console: a CH340G (USB `1a86:7523`), CP2102 (`10c4:ea60`) or PL2303 (`067b:2303`) at 5 V logic; Windows Update installs each one's driver |
 | For the 16 MHz board | a 16 MHz crystal and two 22 pF capacitors, and the low fuse written once ([The fuses](#the-fuses)) |
 
@@ -80,8 +80,9 @@ The least the chip needs (the datasheet's Figure 5-1 has the pins, 13.2.3 the cr
 The chip has no bootloader, so it is written through ISP: its RESET held low while the programmer clocks the program in
 on SCK, MOSI and MISO. `chipsharp flash` writes only the flash, never a fuse.
 
-**Through a USBASP** (`--programmer usbasp`, no port: avrdude finds it on USB). Install its driver once with Zadig, as
-[The USBASP](attiny85.md#the-usbasp) says, then wire its 10-pin header (take GND from pin 10 or 8):
+**Through a USBASP** (`--programmer usbasp`, no port: ChipSharp's own USBASP client finds it on USB). Install its
+driver once with Zadig, as [The USBASP](attiny85.md#the-usbasp) says, then wire its 10-pin header (take GND from pin 10
+or 8):
 
 | USBASP 10-pin header | ATmega328P (DIP-28) |
 |---|---|
@@ -96,10 +97,12 @@ on SCK, MOSI and MISO. `chipsharp flash` writes only the flash, never a fuse.
 chipsharp flash bin\Release\net10.0\UnoBlink.dll -t atmega328p-bare --programmer usbasp
 ```
 
-runs `avrdude -c usbasp -p atmega328p -B 10 -U flash:w:UnoBlink.hex:i`. `-B 10` keeps the ISP clock at 93.75 kHz: a
-new chip runs at 1 MHz while it is written (its fuses' clock; the runtime's prescaler is set only once the program runs)
-and takes an ISP clock high and low for more than two of its cycles each (DS 31.8, "Serial Downloading"). An old USBASP
-firmware that cannot slow its clock needs the jumper on its slow-SCK pins (JP3).
+writes it with ChipSharp's own USBASP client, the flasher `usbasp` (UsbAspFlasher.cs), as
+`avrdude -c usbasp -p atmega328p -B 10 -U flash:w:UnoBlink.hex:i` does (`--flasher avrdude --programmer usbasp` runs
+that line). It keeps the ISP clock at 93.75 kHz, as `-B 10` does: a new chip runs at 1 MHz while it is written (its
+fuses' clock; the runtime's prescaler is set only once the program runs) and takes an ISP clock high and low for more
+than two of its cycles each (DS 31.8, "Serial Downloading"). An old USBASP firmware that cannot slow its clock needs
+the jumper on its slow-SCK pins (JP3).
 
 **Through the Uno as ISP** (`--port` with the Uno's port): upload Arduino's ArduinoISP sketch to the Uno, put a 10 uF
 capacitor from the Uno's RESET to GND, and wire:
@@ -117,9 +120,11 @@ capacitor from the Uno's RESET to GND, and wire:
 chipsharp flash bin\Release\net10.0\UnoBlink.dll -t atmega328p-bare --port COM5
 ```
 
-runs `avrdude -c stk500v1 -p atmega328p -P COM5 -b 19200 -U flash:w:UnoBlink.hex:i`. The 16 MHz board is flashed the
-same way, with `-t atmega328p-bare-16mhz`. When the programmer does not reach the chip, the message gives this wiring
-for the programmer used; a chip whose fuses pick the crystal answers only with the crystal in place.
+talks STK500 version 1 to ArduinoISP with ChipSharp's own client ([avr-serial](../tools/avr-serial.md)): the chip
+erased, the pages written and read back, as `avrdude -c stk500v1 -p atmega328p -P COM5 -b 19200 -U
+flash:w:UnoBlink.hex:i` writes them (`--flasher avrdude` runs that line). The 16 MHz board is flashed the same way,
+with `-t atmega328p-bare-16mhz`. When the programmer does not reach the chip, the message gives this wiring for the
+programmer used; a chip whose fuses pick the crystal answers only with the crystal in place.
 
 ## The fuses
 
