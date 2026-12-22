@@ -142,6 +142,22 @@ test that runs in it). The tests' own programs are C built with esp-clang (`CHIP
   tests boot ESP-IDF's bootloader and app through the same runner, without
   an ELF, until UART0 says what they wait for.
 
+## OpenThread's simulated radio: Thread
+
+The Thread code that every chip shares (`chipsharp_thread.c`, and `chipsharp_thread_openthread.c`, which calls OpenThread)
+runs on OpenThread itself in `tests/ChipSharp.Tests/OpenThread`, group `openthread:`. OpenThread has a simulated platform:
+each board is a program, and the radio between them is UDP on the computer's own loopback. The tests build two boards from
+`node.c` with the OpenThread that ESP-IDF brings, one that can lead and route and one for end devices only, and give them
+commands: make a network, join by credentials and by code, send and receive, cut the power, forget.
+
+- **Where**: Linux only, OpenThread's simulated radio needs a POSIX system. They need ESP-IDF, CMake and Ninja, found as an
+  ESP-IDF build finds them (`chipsharp setup -t esp32s3-devkitc --with-wifi`, or `CHIPSHARP_ESP_IDF`), and a C and a C++
+  compiler (`cc`, `c++`). Without one of them they are skipped, saying why.
+- **The first run builds OpenThread**, under a minute on 4 processors, into a folder of its own in the temp folder; nothing
+  is written into ESP-IDF. Later runs use it again.
+- **What they show**: OpenThread's own rules, keys and times with ChipSharp's calls, and a program and OpenThread running
+  side by side with a lock, as on a chip. **What they do not**: a real radio, a chip's flash and memory, or its ESP-IDF glue.
+
 ## Measurements
 
 The test project is also a command that measures every program of the corpora, and every example on its own chip, on
