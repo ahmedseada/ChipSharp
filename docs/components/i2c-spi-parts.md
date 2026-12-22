@@ -413,6 +413,62 @@ model at 32 as its register file: the bus log shows the bytes each method writes
 `Output(0)`; `write 14 01`, OLATA, for `Write(0, true)`), and `ReadPorts` reads back what was written to GPIOA and GPIOB
 (a model's register is not a pin's level: the inputs are proven on .NET). A board will be its first real run.
 
+## I/O expander (PCF8575)
+
+`Pcf8575`, a struct of 4 bytes: the PCF8574's sibling with sixteen pins (P00 to P07 as 0 to 7, P10 to P17 as 8 to 15), at 32
+to 39 by its pins, used the same way: a 1 is an input or a weak high, a 0 is driven low.
+
+```csharp
+var port = new Pcf8575(bus: 0);                    // A0 to A2 low; new Pcf8575(bus: 0, AddressPins.A0) with A0 high
+port.Open(); port.Write(0, false);                 // every pin high, then P00 low: an LED from 3.3 V lights
+int levels = port.Read(); bool p17 = port.Read(15); ushort written = port.Outputs;
+```
+
+It sinks up to 25 mA a pin and gives next to nothing out, so an LED goes from the supply through its resistor to the pin.
+
+## Touch controller (MPR121)
+
+`Mpr121`, a struct of 3 bytes: NXP's MPR121 and its twelve touch pads (copper, foil, fruit), at 90 to 93 by what its ADDR pin
+is wired to (`Mpr121Address.Gnd`, `Vdd`, `Sda`, `Scl`).
+
+```csharp
+var pads = new Mpr121(bus: 0);                     // new Mpr121(bus: 0, Mpr121Address.Vdd)
+pads.Open(touch: 15, release: 10);                 // the thresholds, 15 and 10 unless said: smaller is keener
+int touched = pads.Read(); bool three = pads.Touched(3);   // bit 0 for pad 0 ... bit 11; -1 when it does not answer
+pads.Filtered(3); pads.Baseline(3); pads.Thresholds(10, 6);
+```
+
+`Open` writes the settings of NXP's own quick start guide (AN3944) and lets the chip set each pad's charge itself, as it
+starts: nobody should touch a pad then. The first reading comes 64 ms later. `Read` also says -1 when the chip has stopped
+because too much current flowed at its REXT pin: `Open` starts it again. It takes 3.6 V at most.
+
+## MCP4725 analog output
+
+`Mcp4725`, a struct of 3 bytes: Microchip's MCP4725, one voltage from 0 to its own supply in 4096 steps, with a memory for the
+voltage it starts with. At 96 or 97 (by its A0 pin); Adafruit's board has the MCP4725A1, at 98 or 99.
+
+```csharp
+var dac = new Mcp4725(bus: 0);                     // new Mcp4725(bus: 0, AddressPins.None, Mcp4725Chip.Mcp4725A1): Adafruit's
+dac.Open(); dac.Write(2048);                       // half the supply
+dac.Millivolts(1000, supplyMillivolts: 3300);      // 1.000 V from a 3.3 V supply
+dac.Store(0);                                      // 0 V now, and at each power-on from now on (up to 50 ms)
+int step = dac.Read(), kept = dac.ReadStored(); dac.PowerDown(Mcp4725PowerDown.Kilohms500);
+```
+
+From the factory it starts at half its supply, until the first write: `Store(0)` once if that is unwelcome. Its reference is
+its supply, so the voltage is only as exact as that is; the MCP4822 [above](#mcp4822-analog-outputs) has a reference of its own.
+
+Chips, for the three: every board with I2C. Flash they add (a program that opens the part and reads or writes it once):
+
+| Part | `pico` | `uno` | `esp32s3-devkitc` | `nrf52840-supermini` |
+|---|---|---|---|---|
+| `Pcf8575` | 0 | 0 | 0 | 0 |
+| `Mpr121` | 260 | 1055 | 388 | 276 |
+| `Mcp4725` | 0 | 0 | 0 | 0 |
+
+Each was checked against its datasheet and run on the simulated Pico and Uno against a model written from it (`mpr121@9`: pads
+0 and 3 touched). **Not yet tried on a real board.** The three together: `examples/pico-touch-pads`.
+
 ## PWM board (PCA9685)
 
 `Pca9685`, a struct of 6 bytes: sixteen 12-bit PWM outputs at one frequency (24 to 1526 Hz) at 64, the chip of the

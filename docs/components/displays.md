@@ -52,7 +52,7 @@ oled.Show(frame);
 |---|---|
 | `new Ssd1306(bus, address = 60, height = 64, sh1106 = false)` | The panel; sends nothing yet. Any height but 64 or 32 is no panel |
 | `new Ssd1306(bus, Ssd1306Address.Sa0High, height = 64, sh1106 = false)` | The same, the address by its SA0 pin's level (`Sa0Low`, `Sa0High`; [Names, not numbers](../hardware/names.md#i2c-parts-by-name)) |
-| `Open()` | Sends Adafruit's set-up (`Ssd1306.Init`), clears the panel, then turns it on: `true` when it answered |
+| `Open()` | Sends Adafruit's set-up (`Ssd1306.Init`: Adafruit_SSD1306's values, BSD-3-Clause, in `Ssd1306Settings.cs` and THIRD-PARTY-NOTICES.txt), clears the panel, then turns it on: `true` when it answered |
 | `Write(column, row, text)`, `Line(row, text)`, `Clear()` | Text as `Lcd` writes it: columns 0 to 20, rows 0 to 7 (0 to 3), cut off at the edge |
 | `Show(frame)`, `Contrast(value)`, `Invert(on)`, `On(on)` | A whole picture; the brightness (0 to 255); inverse; the panel on or off |
 | `Frame.Pixel`, `Get`, `Line`, `Rect`, `Text`, `Clear` | Drawing on a buffer, the page layout: bit y % 8 of byte (y / 8) × width + x; off-edge pixels are left alone |
@@ -302,7 +302,9 @@ tft.Write(10, 80, "Hello", Tft.White, Tft.Black, scale: 2);   // 6x8 cells times
 | `Tft.Rgb565`, `InitTable`, `Window`, `MemoryAccessFor`, `TextRow`, `WidthOf`, `HeightOf` | The colour and the bytes it sends |
 
 `TftPanel` names the panels and carries their size, their offsets in the chip's memory (which change with the
-rotation), BGR and inversion, as Adafruit's drivers have them. Each command goes with DC low and its parameters with
+rotation), BGR and inversion, as Adafruit's drivers have them: the set-up tables and the offsets are the values of
+Adafruit_ILI9341 and of Adafruit's ST7735 and ST7789 library (`TftSettings.cs`, with their notices, and
+THIRD-PARTY-NOTICES.txt). Each command goes with DC low and its parameters with
 DC high; a drawing sets a window (CASET, RASET, RAMWR) and streams its pixels, 32 at a time from the stack. `Open`
 waits 0.2 to 0.8 s (the tables' waits). Filling 240x320 is 153,600 bytes: 0.15 s at 10 MHz, more than 0.2 s at an
 Uno's 8 MHz, where text and small rectangles suit. Most modules are 3.3 V logic with no level shifter: on an Uno put one

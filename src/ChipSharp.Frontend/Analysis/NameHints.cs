@@ -46,6 +46,9 @@ internal static class NameHints
         ["Sht31"] = ("Sht31Address", 0x44),
         ["Bh1750"] = ("Bh1750Address", 0x23),
         ["Ssd1306"] = ("Ssd1306Address", 0x3C),
+        ["Adxl345"] = ("Adxl345Address", 0x53),
+        ["Mpr121"] = ("Mpr121Address", 0x5A),
+        ["Sht4x"] = ("Sht4xAddress", 0x44),
     };
 
     /// <summary>
@@ -59,15 +62,22 @@ internal static class NameHints
         ["Pca9685"] = ("PCA9685", 0x40, 6),
         ["At24c"] = ("AT24C", 0x50, 3),
         ["I2cMux"] = ("TCA9548A", 0x70, 3),
+        ["Lm75"] = ("LM75", 0x48, 3),
+        ["Mcp4725"] = ("MCP4725A0", 0x60, 1),
+        ["Mcp9808"] = ("MCP9808", 0x18, 3),
+        ["Pcf8575"] = ("PCF8575", 0x20, 3),
     };
 
     /// <summary>The PCF8574A's first address (<c>Pcf8574Chip.Pcf8574A</c>), which <c>new Pcf8574</c> takes too.</summary>
     private const int Pcf8574A = 0x38;
 
-    /// <summary>The INA219's first address, both pins on GND (its number overload's default).</summary>
+    /// <summary>The last address an MCP4725 can have: the A1, A2 and A3 (<c>Mcp4725Chip</c>) follow the A0's two.</summary>
+    private const int LastMcp4725 = 0x67;
+
+    /// <summary>The INA219's and the INA226's first address, both pins on GND (their number overloads' default).</summary>
     private const int Ina219 = 0x40;
 
-    /// <summary>What an INA219's address pin is wired to, by <c>Ina219Pin</c>'s value, as the datasheet writes it.</summary>
+    /// <summary>What an INA219's (and an INA226's) address pin is wired to, by <c>Ina219Pin</c>'s value, as the datasheet writes it.</summary>
     private static readonly string[] Ina219Pins = ["GND", "VS+", "SDA", "SCL"];
 
     /// <summary>
@@ -190,10 +200,15 @@ internal static class NameHints
                 {
                     yield return PinAddress(part, "PCF8574A", value, value - Pcf8574A, 3, ", Pcf8574Chip.Pcf8574A");
                 }
+                else if (part == "Mcp4725" && value > pins.First + 1 && value <= LastMcp4725)
+                {
+                    var chip = $"A{(value - pins.First) >> 1}";
+                    yield return PinAddress(part, $"MCP4725{chip}", value, value & 1, 1, $", Mcp4725Chip.Mcp4725{chip}");
+                }
             }
-            else if (part == "Ina219" && value > Ina219 && value < Ina219 + 16)
+            else if (part is "Ina219" or "Ina226" && value > Ina219 && value < Ina219 + 16)
             {
-                yield return InaAddress(value);
+                yield return InaAddress(part, value);
             }
         }
 
@@ -234,13 +249,14 @@ internal static class NameHints
     private static string Join(IReadOnlyList<string> items) =>
         items.Count == 1 ? items[0] : $"{string.Join(", ", items.Take(items.Count - 1))} and {items[^1]}";
 
-    private static Difference InaAddress(int value)
+    private static Difference InaAddress(string part, int value)
     {
         var a0 = value & 3;
         var a1 = (value >> 2) & 3;
         string[] names = ["Gnd", "Vs", "Sda", "Scl"];
-        return new("Ina219's address",
-            $"{Hex(value)} is the INA219's address with A0 to {Ina219Pins[a0]} and A1 to {Ina219Pins[a1]}",
+        string Pin(int wiring) => part == "Ina226" && wiring == 1 ? "VS" : Ina219Pins[wiring];   // the INA226 has no VS+
+        return new($"{part}'s address",
+            $"{Hex(value)} is the {part.ToUpperInvariant()}'s address with A0 to {Pin(a0)} and A1 to {Pin(a1)}",
             $"Pass a0: Ina219Pin.{names[a0]}, a1: Ina219Pin.{names[a1]} in its place.");
     }
 

@@ -9,7 +9,8 @@ namespace ChipSharp.Components;
 /// </summary>
 /// <remarks>
 /// The parts that take them, and the pins each has: <see cref="Pcf8574"/> (A0 to A2), <see cref="Mcp23017"/> (A0 to
-/// A2), <see cref="At24c"/> (A0 to A2), <see cref="I2cMux"/> (A0 to A2) and <see cref="Pca9685"/> (A0 to A5). A pin the
+/// A2), <see cref="At24c"/> (A0 to A2), <see cref="I2cMux"/> (A0 to A2), <see cref="Pca9685"/> (A0 to A5),
+/// <see cref="Lm75"/>, <see cref="Mcp9808"/> and <see cref="Pcf8575"/> (A0 to A2) and <see cref="Mcp4725"/> (A0). A pin the
 /// chip does not have adds nothing to its address. A breakout board often pulls its pins to one side with resistors and
 /// has pads or jumpers to change them; its silkscreen says which way.
 /// </remarks>

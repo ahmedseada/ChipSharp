@@ -30,6 +30,12 @@ public sealed record LinkedBinary(string Path)
     /// (e.g. ESP-IDF's log of the build); none by default.
     /// </summary>
     public IReadOnlyList<string> Companions { get; init; } = [];
+
+    /// <summary>
+    /// Lines the build prints with its notes: a compiler that is not the version chipsharp setup pins
+    /// (<see cref="ToolNotice"/>); none by default.
+    /// </summary>
+    public IReadOnlyList<string> Notes { get; init; } = [];
 }
 
 /// <summary>Source files an architecture runtime contributes to the build.</summary>
