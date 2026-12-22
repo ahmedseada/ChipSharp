@@ -172,7 +172,8 @@ node tools/avr-sim/run.mjs UnoWeb.hex --ms 20000 --serial 0=espat@1.7,web.test=1
 
 - **It connects to `127.0.0.1` alone, the PC itself**, and sends datagrams there alone. With `any` it reaches other addresses
   too, and knows the names the PC knows: only for a program you trust with your network. A server in the program
-  (`AT+CIPSERVER`) listens on `127.0.0.1` always, on the program's port.
+  (`AT+CIPSERVER`) listens on `127.0.0.1` always, on the program's port. A UDP socket is on `127.0.0.1` too, except with `any` and a peer
+  elsewhere: it is then open on every network the PC is on, so that answers arrive.
 - `example.com=127.0.0.1:8080` lets a name stand for a server on the PC; without a port, on the port the program asks for. The
   name gets an address of its own, `203.0.113.1` and up. A name that is not given is not found.
 - `3.3`, `2.2` (the one without an option), `1.7` and `1.6` choose the firmware whose commands and answers it has;

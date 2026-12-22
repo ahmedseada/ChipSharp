@@ -3,7 +3,8 @@
 // takes what came of it, both on a message port; a counter the two threads share wakes the model when there is something.
 //
 // It connects to 127.0.0.1 alone, and sends datagrams there alone, unless the model was given the option "any" by the
-// person who runs it; it listens on 127.0.0.1 whatever the options.
+// person who runs it. A server listens on 127.0.0.1 whatever the options; a UDP socket is on 127.0.0.1 too, but with "any",
+// when its peer is another address: then it is on every interface, as answers could not come otherwise.
 //
 // What the model posts (each connection by a number of the model's own, never used twice):
 //
