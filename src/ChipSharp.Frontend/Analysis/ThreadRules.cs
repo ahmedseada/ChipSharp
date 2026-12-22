@@ -68,9 +68,7 @@ internal static class ThreadRules
                             Method: { DeclaringType: IlNamedType { FullName: ThreadNetwork }, Name: "Import" or "JoinWithCode" } callee,
                         },
                     }
-                    && SerialAnalogRules.ArgumentSource(method, instructions, i, 0, SerialAnalogRules.BranchTargets(instructions))
-                        is { } source
-                    && IsWritten(own, method, source, 0))
+                    && Source(method, instructions, i) is { } source && IsWritten(own, method, source, 0))
                 {
                     (warnings ??= []).Add(new Note(method, instructions[i], callee.Name == "Import" ? Credentials : Code));
                 }
@@ -114,14 +112,14 @@ internal static class ThreadRules
                 OpCode: IlOpCode.Call,
                 Operand: IlMethodOperand { Method: { Name: "op_Implicit" or "AsSpan", ParameterTypes.Count: 1 } },
             }:
-                return SerialAnalogRules.ArgumentSource(method, instructions, IndexOf(instructions, source), 0,
-                    SerialAnalogRules.BranchTargets(instructions)) is { } text && IsWritten(own, method, text, depth + 1);
+                return Source(method, instructions, IndexOf(instructions, source)) is { } text && IsWritten(own, method, text, depth + 1);
 
-            // a local that one place gives a value, and that no address is taken of
+            // a local that one place gives a value, and whose address goes to nothing that could change it
             case { LocalIndex: { } local } when IsLoad(source.OpCode):
             {
-                var uses = instructions.Where(instruction => instruction.LocalIndex == local && !IsLoad(instruction.OpCode)).ToList();
-                return uses is [var store] && IsStore(store.OpCode) && IndexOf(instructions, store) is > 0 and var at
+                var uses = Enumerable.Range(0, instructions.Count).Where(i => instructions[i].LocalIndex == local
+                    && !IsLoad(instructions[i].OpCode) && !OnlyReads(instructions, i)).ToList();
+                return uses is [> 0 and var at] && IsStore(instructions[at].OpCode)
                     && IsWritten(own, method, instructions[at - 1], depth + 1);
             }
 
@@ -139,6 +137,19 @@ internal static class ThreadRules
                 return false;
         }
     }
+
+    /// <summary>The instruction the first argument of the call at <paramref name="at"/> comes from, through a copy of it.</summary>
+    private static IlInstruction? Source(IlMethod method, IReadOnlyList<IlInstruction> instructions, int at) =>
+        SerialAnalogRules.ArgumentSource(method, instructions, at, 0, SerialAnalogRules.BranchTargets(instructions), copies: true);
+
+    /// <summary>
+    /// True when the instruction takes a local's address for a member of ReadOnlySpan, which does not change it (its Length:
+    /// the call comes next).
+    /// </summary>
+    private static bool OnlyReads(IReadOnlyList<IlInstruction> instructions, int at) =>
+        instructions[at].OpCode is IlOpCode.Ldloca or IlOpCode.Ldloca_S && at + 1 < instructions.Count
+        && instructions[at + 1] is { OpCode: IlOpCode.Call, Operand: IlMethodOperand { Method: { HasThis: true, Name: not ".ctor", DeclaringType: { } type } } }
+        && Spans.IsSpan(type, out _, out var isReadOnly) && isReadOnly;
 
     private static bool IsLoad(IlOpCode code) =>
         code is IlOpCode.Ldloc or IlOpCode.Ldloc_S or IlOpCode.Ldloc_0 or IlOpCode.Ldloc_1 or IlOpCode.Ldloc_2 or IlOpCode.Ldloc_3;
