@@ -63,10 +63,10 @@ other Padauk targets keep easypdkprog.
 
 ### The write's VDD: 6.5 V, and 6.6 V at most
 
-- **PdkSharp** refuses VDD above 6.0 V for every request (every chip easypdkprog 1.3 knows needs 5.8 V at most), but one:
-  a write whose payload names the PMS150G (its id 0x639, OTP1_2, 13-bit words) may set VDD up to **6.6 V**, and only
-  after the chip in the socket has answered with the PMS150G's id at the command's own, low voltages. 6.6 V is also its
-  boards' hardware ceiling. Its README, "The PMS150G", has the details.
+- **PdkSharp** refuses VDD above 6.0 V for every request (every chip easypdkprog 1.3 knows needs 5.8 V at most), but
+  one: a write whose payload names the PMS150G (its id 0x639, OTP1_2, 13-bit words) may set VDD up to **6.6 V**, and
+  only after the chip in the socket has answered with the PMS150G's id at the command's own, low voltages. 6.6 V is also
+  its boards' hardware ceiling. Its README, "The PMS150G", has the details.
 - **ChipSharp asks 6.5 V** (`"write": { "operation": [6.5, 6.5] }`): within 0.1 V of what free-pdk says works, and
   reached by the ESP32 programmer's stage (its DAC's 3.3 V times 2) below its top step. Padauk's own writer goes higher
   still.
@@ -105,15 +105,16 @@ As the PMS150C ([PMS150C](pms150c.md#wiring-it-to-the-programmer)): PA3, PA4, PA
   9, 1 (PA4) to 10, 2 (GND) to 12. No PA0, no PA7: no button, no console.
 - The programmer raises VDD to 6.5 V and PA5 to 6.5 V to write it: nothing else on those lines while the chip is in the
   socket.
-- Padauk's writing guide for the chip (APN016, "PMS150G Writing Guide", and the datasheet's last page) asks for a 100 ohm
-  resistor in series with PA5 on Padauk's own writer, against noise from a handler. PdkSharp's PA5 line comes from its
-  VPP stage through its own resistor; whether the PMS150G wants more there is a question for the first real chips.
+- Padauk's writing guide for the chip (APN016, "PMS150G Writing Guide", and the datasheet's last page) asks for a 100
+  ohm resistor in series with PA5 on Padauk's own writer, against noise from a handler. PdkSharp's PA5 line comes from
+  its VPP stage through its own resistor; whether the PMS150G wants more there is a question for the first real chips.
 
 ## What ChipSharp does on it
 
-As on the PMS150C ([PMS150C](pms150c.md#what-chipsharp-does-on-it)): `Pin` on PA0 and PA3-PA7 with `Pull.Up`, the delays,
-the timer event on TM2, the pin event on PA0, one PWM output (PA3 or PA4), `Registers` in the I/O space 0x00-0x1f, the
-console on PA7. No UART, no `Console.Read`, no ADC, no heap, no `double`, no `Pin.PulseIn`, no `Pull.Down` yet.
+As on the PMS150C ([PMS150C](pms150c.md#what-chipsharp-does-on-it)): `Pin` on PA0 and PA3-PA7 with `Pull.Up`, the
+delays, the timer event on TM2, the pin event on PA0, one PWM output (PA3 or PA4), `Registers` in the I/O space
+0x00-0x1f, the console on PA7. No UART, no `Console.Read`, no ADC, no heap, no `double`, no `Pin.PulseIn`, no
+`Pull.Down` yet.
 
 ## Build, simulate and flash
 
@@ -138,8 +139,9 @@ step it takes, and what it prints (here from the simulated programmer, the chip 
 
 1. The OTP check: the program runs in chipsim for one second (`chipsim pms150g`).
 2. 'I', the programmer's version (protocol 1.3), then 'P', what is in the socket: it must be a PMS150G.
-3. 'R', the chip read whole (1024 words at VDD 2.0 V, VPP 2.0 V) and unscrambled: a blank chip is written; one that holds
-   this program, calibrated, is left as it is (the flash succeeds); anything else is refused, and nothing is written.
+3. 'R', the chip read whole (1024 words at VDD 2.0 V, VPP 2.0 V) and unscrambled: a blank chip is written; one that
+   holds this program, calibrated, is left as it is (the flash succeeds); anything else is refused, and nothing is
+   written.
 4. 'Z', the programmer's own blank check (0x3F5-0x3FF left out: the factory's words and the fuse).
 5. The calibration marker replaced by easypdkprog's calibration loop, the words scrambled, put into the programmer's
    buffer ('S'), written ('W', VDD 6.5 V, VPP 6.5 V) and verified ('V').
