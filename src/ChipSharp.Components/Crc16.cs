@@ -1,7 +1,7 @@
 namespace ChipSharp.Components;
 
 /// <summary>
-/// The 16-bit CRC at the end of a Modbus RTU frame (<see cref="ModbusMaster"/>), the low byte sent first.
+/// The 16-bit CRC at the end of a Modbus RTU frame, the low byte sent first.
 /// <code>
 /// var crc = Crc16.Modbus(2, 7);                    // 4673, sent as 65 and 18: the specification's own example
 /// </code>
@@ -21,7 +21,8 @@ public static class Crc16
 
     /// <summary>
     /// The CRC of <paramref name="data"/> as Modbus RTU has it: 0x1241 for 02 07 (the specification's example), 0x4B37 for
-    /// the nine characters "123456789"; 0 for a frame followed by its own CRC, the low byte first.
+    /// the nine characters "123456789" (CRC-16/MODBUS in the CRC RevEng catalogue, https://reveng.sourceforge.io); 0 for
+    /// a frame followed by its own CRC, the low byte first.
     /// </summary>
     public static ushort Modbus(params ReadOnlySpan<byte> data)
     {
