@@ -124,7 +124,7 @@
     "pwm": 6,             // PWM outputs: the LEDC's 6 channels on any pin, on up to 4 frequencies (its 4 timers)
     "i2c": true,          // ChipSharp.Hardware.I2c: the one I2C controller, bus 0 ("i2c" below)
     "spi": true,          // ChipSharp.Hardware.Spi: the general-purpose SPI controller, GP-SPI2, bus 0 ("spi" below)
-    "wifi": false,        // not yet: the chip's radio ("wifi" below) has no driver in ChipSharp
+    "wifi": false,        // the freestanding build has no Wi-Fi: a program that uses Wifi or Net is built with ESP-IDF ("espIdf" below)
     // not yet: the chip has a PCNT (TRM v1.1, chapter 36: 4 units, up to f_APB / 2, step thresholds, a clear input from a
     // pin), its registers laid out other than the S3's and the C6's; ChipSharp has no driver for it, and chipsharp check
     // refuses ChipSharp.Hardware.PulseCounter
@@ -163,9 +163,56 @@
       { "tx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28], "rx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28] }
     ]
   },
-  // The chip's own Wi-Fi radio (DS: Wi-Fi 6, 802.11 ax, 2.4 and 5 GHz), which ChipSharp does not drive yet: chipsharp
-  // check refuses ChipSharp.Hardware.Wifi saying so ("wifi": false above). Planned: through ESP-IDF's Wi-Fi driver.
+  // The chip's own Wi-Fi radio (DS: Wi-Fi 6, 802.11 ax, 2.4 and 5 GHz). The freestanding build above does not drive it
+  // ("wifi": false); a program that uses ChipSharp.Hardware.Wifi or Net is built with ESP-IDF, whose Wi-Fi driver does, on
+  // both bands ("espIdf" below; src/ChipSharp.Runtime.EspIdf/espidf_wifi.c joins a 5 GHz network where SOC_WIFI_SUPPORT_5G)
   "wifi": { "radio": "the chip's own Wi-Fi 6 radio, 2.4 and 5 GHz" },
+  // A program that uses Wifi or Net is built as an ESP-IDF app (src/ChipSharp.Abstractions/EspIdfBuild.cs: the owner's
+  // decision of 2026-11-29, no board of its own; Wi-Fi wave 2, piece D2); every other program is the freestanding build
+  // above, byte for byte as before. What the build makes of this target for such a program, as on the ESP32-S3
+  // (esp32s3.json's block, whose comment says what each value is), with the ESP32-C5's own values:
+  //   "target": ESP-IDF's IDF_esp32c5 "esp32c5" (ESP-IDF v6.1.1's tools/idf_py_actions/constants.py SUPPORTED_esp32c5S);
+  //   "compiler": ESP-IDF's GCC for the RISC-V chips, riscv32-esp-elf (its tools/tools.json, "supported_targets"; the
+  //     Xtensa chips' blocks name none, xtensa-esp-elf); ESP-IDF compiles its own code for the C5 with
+  //     rv32imac_zicsr_zifencei_zaamo_zalrsc (components/soc/project_include.cmake: the A extension's two halves named),
+  //     clang the program with the target's "march" above, the same instructions;
+  //   "bootloader": 0x2000, where the C5's ROM reads the second stage from (ESP-IDF v6.1.1's components/esp_rom/esp32c5/
+  //     esp_rom_caps.h ESP_ROM_0x2000LOADER_OFFSET_FLASH 0x2000; esptool's 0x2000LOADER_FLASH_OFFSET, "esptool" below); the
+  //     partition table and the app where ESP-IDF's defaults put them (0x8000, partition_table's Kconfig.projbuild; 0x10000);
+  //   "clockHz": the CPU at 160 MHz, as on the C3 and the C6, which ESP-IDF's own start-up raises it to (its power
+  //     management's pmu_init first, which the freestanding build has not done yet: it keeps the crystal's 48 MHz, the
+  //     boards' "clockHz"). Not ESP-IDF's default 240 MHz (esp_system/port/soc/esp32c5/Kconfig.cpu): there ESP-IDF turns on
+  //     a workaround of the C5's that lowers the clock around each encrypted flash write and says so at every start
+  //     (spi_flash/Kconfig SPI_FLASH_FREQ_LIMIT_C5_240MHZ, "default y if IDF_TARGET_ESP32C5 && ESP_DEFAULT_CPU_FREQ_MHZ_240";
+  //     esp_pm/pm_c5_flash_freq_limit.c: "W (116) spi_flash: CPU frequency is set to 240MHz. ..." on the console, seen in
+  //     QEMU), where the program's text should stand alone;
+  //   "runtime": espidf-riscv (src/ChipSharp.Runtime.EspIdf/EspIdfRiscvRuntime.cs, espidf_riscv.c), the RISC-V chips' glue:
+  //     the chip has one core, which the program shares with ESP-IDF's Wi-Fi, so "core" is 0 and the program's task runs at
+  //     priority 5, below ESP-IDF's own tasks (Wi-Fi's 23, esp_timer's 22, the event loop's 20, lwIP's 18: esp_wifi's,
+  //     esp_timer's, esp_event's and lwip's Kconfig defaults), with a 16 KB static stack; the managed heap a 64 KB static
+  //     block, as on the S3 and the ESP32; the timer event on SYSTIMER's alarm 1, a second core's tick, which a chip of one
+  //     core leaves free (esp_hw_support's esp_private/systimer.h, SYSTIMER_ALARM_OS_TICK_CORE1), as the freestanding
+  //     build uses it ("interrupts.timer" above);
+  //   "capabilities": Wi-Fi and Net on (ChipSharp.Hardware.Net: lwIP's sockets, src/ChipSharp.Runtime.EspIdf/espidf_net.c
+  //     under src/ChipSharp.Runtime.Shared/chipsharp_net.c, for a program that uses Net); Storage (espidf_storage.c, on
+  //     the partition table's "storage" partition from the end of the 1.5 MB app partition to the end of the flash) and
+  //     ConsolePort (espidf_riscv_console_port.c: UART0 and the USB Serial/JTAG port) are the chip's own above, so the block
+  //     says nothing of them; what the RISC-V chips' ESP-IDF runtime has nothing for yet is off: the serial ports (and the
+  //     uart event, and Uart's line control), I2C, SPI, PWM, the ADC with the temperature sensor, the pulse counters, the
+  //     bit streams and Can. Bluetooth LE is not in it either (no "ble": Bluetooth LE step 8).
+  // The boards that inherit this chip share the block.
+  "espIdf": {
+    "target": "esp32c5",
+    "version": "6.1.1",
+    "idf": { "variable": "CHIPSHARP_ESP_IDF", "folder": "D:\\Tools\\esp-idf\\esp-idf-v6.1.1", "tool": "esp-idf" },
+    "compiler": "riscv32-esp-elf",
+    "runtime": "espidf-riscv",
+    "bootloader": "0x2000", "partitionTable": "0x8000", "app": "0x10000",
+    "clockHz": 160000000,
+    "core": 0, "priority": 5, "stack": "16K", "heap": "64K",
+    "network": "wifi",
+    "capabilities": { "wifi": true, "net": true, "uart": 0, "uartLine": false, "i2c": false, "spi": false, "adc": 0, "adcTemperature": false, "pwm": 0, "bitstream": false, "can": 0 }
+  },
   "pinFunctions": {
     // the pins each peripheral can use: chipsharp check holds the pins a program gives as constants to these, and the
     // runtime every pin. UART0's are the pins of its IO MUX function 0 (the board file has the pins a program may use
