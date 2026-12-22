@@ -7,11 +7,12 @@
 // --input, --send, --uart0, --flash-file, --ms, --lcd and --padauk (the shared LcdOnPins and PadaukSocket, through Rp2Chip
 // and Rp2350Model), --uart-timing and --break (uart-line.mjs's attachUartLine: Rp2UartLine), the boot ROM's reboot
 // watched, the main loop, its stop reasons and exit codes. The same lines, to the same streams, as run.mjs prints them.
+// And (W6e P5) --psram and --no-psram (psram.mjs's QmiPsram: Rp2350Psram.cs).
 //
 // Every option is parsed as run.mjs parses it (the same messages and exit codes); one that needs a block of the RP2350
-// not ported yet (PIO, PWM, the ADC, I2C, SPI, USB or the PSRAM: P5's) then stops the run with a message (exit code 2)
-// rather than run without it: --psram, --no-psram, --adc, --i2c, --spi, --pin, --wave, --loop, the --usb-* options and
-// --no-usb-host, and a --padauk with a supply from a pin (a PWM output) or a measurement. What run.mjs does with those
+// not ported yet (PIO, PWM, the ADC, I2C, SPI or USB: P5's) then stops the run with a message (exit code 2) rather than
+// run without it: --adc, --i2c, --spi, --pin, --wave, --loop, the --usb-* options and --no-usb-host, and a --padauk
+// with a supply from a pin (a PWM output) or a measurement. What run.mjs does with those
 // blocks on every run waits for them too, each marked "later: P5": the PWM slice's period (pwmEdge's steady line), the
 // state machines PIO stepping looks at, the ADC's temperature sensor, attachBuses, the USB host and the reboot it
 // watches for.
@@ -54,15 +55,13 @@ public static partial class Rp2350Run
     private const double ADC_REFERENCE = 3.3; // the board's 3.3 V
     private const int ADC_TEMPERATURE = 4; // the RP2350A's temperature sensor: the ADC's input 4 (0.706 V at 27 C, 1.721 mV less a degree)
 
-    private const string PSRAM_USAGE = "[--psram | --no-psram]"; // psram.mjs's
-
     // run.mjs's usage, with the parts its modules give (devices/catalog.mjs's busUsage is the shared DeviceCatalog.BusUsage,
     // usb-host.mjs's USB_USAGE UsbHost's, the others Rp2Options')
     private static readonly string USAGE = "Usage: node run.mjs <image.uf2> [--ms <simulated milliseconds>] [--uart0 <output file>] " +
         "[--input <pin>=<high|low>[@<milliseconds>ms]]... " + DeviceCatalog.BusUsage([0, 1]) + " " + PIN_USAGE + " " + LCD_USAGE + " " +
         WAVE_USAGE + " " + PADAUK_USAGE + " " +
         "[--send <uart>=<text>[@<milliseconds>ms]]... [--adc <pin|temp|<address>:A<n>>=<volts>V|<celsius>C|<reading>[@<milliseconds>ms]]... " +
-        UsbHost.USB_USAGE + " [--flash-file <file>] " + PSRAM_USAGE + " " + UART_LINE_USAGE;
+        UsbHost.USB_USAGE + " [--flash-file <file>] " + QmiPsram.PSRAM_USAGE + " " + UART_LINE_USAGE;
 
     /// <summary>
     /// Runs run.mjs's command line (without the script's name): the image and the options, printing to stdout and stderr
@@ -240,7 +239,6 @@ public static partial class Rp2350Run
                 {
                     // the PSRAM on chip select 1, checked (psram.mjs), or nothing there
                     options.Psram = arg == "--psram";
-                    NotYet(options, arg); // (the QMI's PSRAM: psram.mjs)
                 }
                 else if (arg == "--input")
                 {
@@ -700,7 +698,11 @@ public static partial class Rp2350Run
             InstallAnswers();
             FixSystemRegisters();
             StepPiosByTheCycle();
-            // later: P5: --psram and --no-psram (psram.mjs's QmiPsram), which stop the run until then (NotYet)
+            if (options.Psram is { } present)
+            {
+                new QmiPsram(mcu, present, text => Log($"{Milliseconds(mcu.Clock.Nanos)} {text}")).Install();
+            }
+
             mcu.Reset(); // the bootrom runs from here, and finds the image in flash
 
             Log($"booting {options.Image} ({blocks.ToString(CultureInfo.InvariantCulture)} UF2 blocks), running {JsText.Number(options.Ms)} ms of simulated time");
