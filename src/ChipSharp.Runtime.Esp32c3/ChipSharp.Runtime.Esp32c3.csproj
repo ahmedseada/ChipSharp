@@ -15,6 +15,8 @@
     <EmbeddedResource Include="esp32c3_boot.c" LogicalName="esp32c3_boot.c" />
     <EmbeddedResource Include="esp32c3_app_desc.c" LogicalName="esp32c3_app_desc.c" />
     <EmbeddedResource Include="esp32c3_chip.h" LogicalName="esp32c3_chip.h" />
+    <!-- the chip's half of the TWAI file (Can), for a program that uses it -->
+    <EmbeddedResource Include="esp32c3_twai.h" LogicalName="esp32c3_twai.h" />
     <EmbeddedResource Include="esp32c3_runtime.c" LogicalName="esp32c3_runtime.c" />
     <EmbeddedResource Include="esp32c3_uart.c" LogicalName="esp32c3_uart.c" />
     <EmbeddedResource Include="esp32c3_console.c" LogicalName="esp32c3_console.c" />

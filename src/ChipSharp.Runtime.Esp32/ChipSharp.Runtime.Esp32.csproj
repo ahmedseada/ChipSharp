@@ -16,6 +16,8 @@
     <EmbeddedResource Include="esp32_app_desc.c" LogicalName="esp32_app_desc.c" />
     <EmbeddedResource Include="esp32_chip.h" LogicalName="esp32_chip.h" />
     <EmbeddedResource Include="esp32_runtime.c" LogicalName="esp32_runtime.c" />
+    <!-- the chip's half of the TWAI file (Can), for a program that uses it -->
+    <EmbeddedResource Include="esp32_twai.h" LogicalName="esp32_twai.h" />
     <EmbeddedResource Include="esp32_interrupts.c" LogicalName="esp32_interrupts.c" />
     <EmbeddedResource Include="esp32_console.c" LogicalName="esp32_console.c" />
     <EmbeddedResource Include="esp32_failures.c" LogicalName="esp32_failures.c" />
