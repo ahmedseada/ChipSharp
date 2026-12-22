@@ -35,7 +35,7 @@ namespace ChipSharp.Components;
 /// integration's largest, 1024 a cycle) is saturated: a shorter integration or a lower gain then.
 /// </para>
 /// <para>
-/// A struct of 14 bytes and no heap. Keep it in a local or a static field that is not <c>readonly</c>. Nothing allocates
+/// A struct of 12 bytes and no heap. Keep it in a local or a static field that is not <c>readonly</c>. Nothing allocates
 /// and nothing stops the program: before <see cref="Open"/> (or after one that said false) <see cref="Read"/> says
 /// false, and a <see cref="Read"/> that fails (no answer, or no measurement finished yet) says false and leaves the
 /// counts as they were. <see cref="Open"/> waits one integration (up to 707 ms); <see cref="Read"/> does not wait.

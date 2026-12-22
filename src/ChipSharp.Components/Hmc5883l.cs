@@ -40,7 +40,7 @@ namespace ChipSharp.Components;
 /// <see cref="Qmc5883l"/>.
 /// </para>
 /// <para>
-/// A struct of 12 bytes and no heap. Keep it in a local or a static field that is not <c>readonly</c>. Nothing allocates
+/// A struct of 10 bytes and no heap. Keep it in a local or a static field that is not <c>readonly</c>. Nothing allocates
 /// and nothing stops the program: before <see cref="Open"/> (or after one that said false) <see cref="Read"/> says
 /// false, and a <see cref="Read"/> that fails (no answer, or an axis at -4096: a field beyond the gain's range) says
 /// false and leaves the values as they were. <see cref="Open"/> waits 200 ms, so an interrupt handler cannot call it;

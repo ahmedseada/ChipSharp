@@ -35,7 +35,7 @@ namespace ChipSharp.Components;
 /// <see cref="CelsiusHundredths"/> is B5 × 10 / 16, the data sheet's T (in tenths) with one more digit.
 /// </para>
 /// <para>
-/// A struct of 34 bytes and no heap. Keep it in a local or a static field that is not <c>readonly</c>. Nothing allocates
+/// A struct of 36 bytes and no heap. Keep it in a local or a static field that is not <c>readonly</c>. Nothing allocates
 /// and nothing stops the program: before <see cref="Open"/> (or after one that said false) <see cref="Read"/> says
 /// false, and a <see cref="Read"/> that fails (no answer, or a calibration that gives a division by 0: no BMP180's)
 /// says false and leaves the values as they were. <see cref="Open"/> waits 10 ms and <see cref="Read"/> 10 to 31 ms, so

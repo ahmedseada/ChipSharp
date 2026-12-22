@@ -307,7 +307,7 @@ public struct Max30102
 /// </para>
 /// <para>
 /// A simple finder, for a finger held still: moving, a poor contact or ambient light give it false beats. It is not a
-/// medical device: do not use it to diagnose, treat or watch over anybody. A struct of 16 bytes; nothing allocates.
+/// medical device: do not use it to diagnose, treat or watch over anybody. A struct of 20 bytes; nothing allocates.
 /// </para>
 /// </remarks>
 public struct HeartBeat
