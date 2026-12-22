@@ -43,11 +43,11 @@ public sealed class FlashCliTests : IDisposable
             ("esp32c3-supermini", "esp-rom"), ("esp32c5-devkitc", "esp-rom"), ("esp32c5-mini", "esp-rom"),
             ("esp32c6-supermini", "esp-rom"), ("esp32s3-devkitc", "esp-rom"), ("esp32s3-n16r8", "esp-rom"),
             ("nano", "avr-serial"), ("nano-old-bootloader", "avr-serial"), ("nrf52840-supermini", "uf2-copy"),
-            ("nrf52840-supermini-usb", "uf2-copy"), ("pico", "uf2-copy"),
+            ("nrf52840-supermini-usb", "uf2-copy"), ("olimex-esp32-poe", "esp-rom"), ("pico", "uf2-copy"),
             ("pico-plus2", "uf2-copy"), ("pico-usb", "uf2-copy"), ("pico-w", "uf2-copy"), ("promicro", "avr-serial"),
             ("rp2040-w25q128", "uf2-copy"), ("rp2040-w25q128-usb", "uf2-copy"),
             ("rp2350-zero", "uf2-copy"), ("rp2350-zero-usb", "uf2-copy"), ("stm8s103-board", "stlink-swim"), ("uno", "avr-serial"),
-            ("weact-h743", "stlink"), ("weact-h743-usb", "stlink"),
+            ("weact-h743", "stlink"), ("weact-h743-usb", "stlink"), ("wt32-eth01", "esp-rom"),
         ];
         Assert.Contains("pfs154-bare", PadaukBoards.Names);
         var boards = "the boards with a flasher: " + string.Join(", ", named
