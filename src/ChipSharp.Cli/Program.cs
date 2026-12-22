@@ -71,8 +71,8 @@
 //                                 language settings and ChipSharp's does not; floats on a target that keeps SDCC's
 //                                 own float routines, which are not IEEE 754's), which are written to standard error
 //          --quiet-warnings       with build and check: leave out the warnings on pins the board allows with a caveat
-//                                 (its file's "pinWarnings": a strapping pin, a microSD slot's line), which are written
-//                                 to standard error
+//                                 (its file's "pinWarnings": a strapping pin, a microSD slot's line) and on arrays too
+//                                 big for the stack the target reserves, which are written to standard error
 //          --quiet-hints          with check: leave out the hints (a number the program passes that ChipSharp has a
 //                                 name for: an I2C part's address, a colour, a Bluetooth company or UUID), which are
 //                                 written to standard error
@@ -594,7 +594,8 @@ try
                                           or cases by the PC's language settings, and ChipSharp the same everywhere,
                                           and on floats in SDCC's own routines ("c": { "floatRoutines": "sdcc" })
                   --quiet-warnings        build, check: leave out the warnings on pins the board allows with a caveat
-                                          (its file's "pinWarnings": a strapping pin, a microSD slot's line)
+                                          (its file's "pinWarnings": a strapping pin, a microSD slot's line) and on
+                                          arrays too big for the stack the target reserves
                   --quiet-hints           check: leave out the hints on numbers ChipSharp has a name for (an I2C
                                           part's address, a colour, a Bluetooth company or UUID)
                   --details               check: list every place ChipSharp cannot compile, not one line per C#
@@ -729,8 +730,8 @@ static void WriteNotes(IEnumerable<string> notes)
     }
 }
 
-// Writes the pins' warnings to standard error, after the notes: "warning: " and the warning, one a line. Warnings do
-// not stop anything.
+// Writes the warnings (the pins', the arrays' on the stack) to standard error, after the notes: "warning: " and the
+// warning, one a line. Warnings do not stop anything.
 static void WriteWarnings(IEnumerable<string> warnings)
 {
     foreach (var warning in warnings)

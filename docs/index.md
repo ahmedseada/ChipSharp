@@ -13,6 +13,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 
 - [Targets: what a chip has](targets/index.md): the target files, every board and chip, and their capabilities, the [status by chip](targets/index.md#status-by-chip), and the Pico's console on its own USB port (`pico-usb`)
 - [Raspberry Pi Pico and Pico W (RP2040)](targets/pico.md) (`pico`, `pico-w`): what the chip has, build, simulate and flash, the pins, the console, the runtime, the Pico W's Wi-Fi chip, limits
+- [RP2040 + W25Q128](targets/rp2040-w25q128.md) (`rp2040-w25q128`, `rp2040-w25q128-usb`): a bare RP2040 board on Raspberry Pi's reference design, 16 MB of flash, no LED, every GPIO free
 - [Arduino Uno](targets/uno.md) (`uno`): setting up, build, simulate and flash, the pins, timers, clock and buses, what runs, limits, how it works on an AVR, examples
 - [Arduino Nano](targets/nano.md) (`nano`, `nano-old-bootloader`): what differs from the Uno, the two bootloaders, examples, limits
 - [ATmega328P on its own](targets/atmega328p.md) (`atmega328p-bare`, `atmega328p-bare-16mhz`): the Uno's chip on a breadboard at 8 or 16 MHz, flashing through ISP (USBASP or Uno), the fuses, pins on the DIP-28, the console through a USB-UART adapter, limits
@@ -59,8 +60,8 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [Hardware](hardware/index.md): `ChipSharp.Hardware` and `ChipSharp.Components`, and what a program references
 - [Pins](hardware/pins.md)
 - [Networking](hardware/net.md): Net (TCP, UDP, names), IpEndPoint, NetError; INetwork and NetStack for code written once for any network part: on the PC (Winsock) so far; the ESP32-S3 and ESP32 next
-- [Wi-Fi access point](hardware/wifi-access-point.md): WifiAccessPoint and IWifiAccessPoint: a stand-in on the PC so far; the ESP32-S3 and ESP32 next
-- [ESP-NOW](hardware/esp-now.md): EspNow and MacAddress, messages between ESP32s: a stand-in on the PC with scripted peers and a trace so far; the ESP32-S3 and ESP32 next
+- [Wi-Fi access point](hardware/wifi-access-point.md): `WifiAccessPoint` and `IWifiAccessPoint`: a Wi-Fi network of the board's own on the ESP32-S3 and ESP32 (through ESP-IDF, not yet tried on a real board), and a stand-in on the PC
+- [ESP-NOW](hardware/esp-now.md): `EspNow` and `MacAddress`, messages between ESP32s: on the ESP32-S3 and ESP32 (through ESP-IDF, not yet tried on a real board), and a stand-in on the PC with scripted peers and a trace
 - [USB devices](hardware/usb-devices.md): `UsbKeyboard`, `UsbMouse`, `UsbGamepad`, `UsbMidi`, `UsbDisk` and `UsbDrive`, which boards have them, and the USB ids
 - [I2S audio](hardware/i2s.md): digital audio from microphones and to amplifiers, the chip the bus's controller, with DMA (the RP2040's and the RP2350's PIO, the ESP32's and the ESP32-S3's I2S)
 - [Names, not numbers](hardware/names.md): I2C register values and SPI bytes with no buffer, Bits, every I2C part's address by name, colours (Color, Rgb, Hsv), Bluetooth's assigned numbers (BleCompany, BleService, BleCharacteristic), named flags, and check's hints, the bytes themselves (params), pictures drawn as text (Picture.Row)

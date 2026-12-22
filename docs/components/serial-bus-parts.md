@@ -29,12 +29,12 @@ grows, answers each CAN frame or LoRa packet, reads two registers and writes a c
 
 | Part | Uno (flash, RAM) | Pico (flash, RAM) | ESP32-S3 (code in RAM) | nRF52840 (flash) |
 |---|---|---|---|---|
-| `DfPlayer` | 4.1 KB, 86 bytes | 5.5 KB, 960 bytes | 8.4 KB | 6.3 KB |
-| `Tmc2209` with `StepDir` | 7.1 KB, 86 bytes | 6.6 KB, 960 bytes | 10.0 KB | 7.7 KB |
+| `DfPlayer` | 4.1 KB, 86 bytes | 5.6 KB, 960 bytes | 8.6 KB | 6.3 KB |
+| `Tmc2209` with `StepDir` | 7.1 KB, 86 bytes | 6.7 KB, 960 bytes | 10.1 KB | 7.7 KB |
 | `Mcp2515` | 8.9 KB, 20 bytes | 7.0 KB, 20 bytes | 10.3 KB | 8.5 KB |
 | `Sx1276` | 8.2 KB, 29 bytes | 8.0 KB, 20 bytes | 12.4 KB | 9.9 KB |
 | `Sx1262` | 12.0 KB, 38 bytes | 7.6 KB, 20 bytes | 11.8 KB | 9.4 KB |
-| `ModbusMaster` | 8.0 KB, 90 bytes | 8.6 KB, 960 bytes | 11.2 KB | 9.5 KB |
+| `ModbusMaster` | 8.0 KB, 90 bytes | 8.7 KB, 960 bytes | 11.4 KB | 9.5 KB |
 
 The program of the `Sx1262`'s line takes 8.0 KB, 7.3 KB, 12.1 KB and 9.2 KB with an `Sx1276` in its place.
 

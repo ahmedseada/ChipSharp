@@ -6,9 +6,10 @@ namespace ChipSharp.Abstractions;
 
 /// <summary>
 /// A part of ESP-IDF a program can reach, which makes its build an ESP-IDF app (<see cref="EspIdfBuild"/>): Wi-Fi
-/// (<see cref="EspIdfBuild.Wifi"/>, wave 1) and Bluetooth LE (<see cref="EspIdfBuild.Ble"/>, Bluetooth LE step 7: the BLE
+/// (<see cref="EspIdfBuild.Wifi"/>, wave 1), Bluetooth LE (<see cref="EspIdfBuild.Ble"/>, Bluetooth LE step 7: the BLE
 /// study, 2026-12-20, section 3.1: "uses Wifi or Ble", its components and sdkconfig lines "without reshaping the
-/// generator").
+/// generator"), the network's sockets (<see cref="EspIdfBuild.Net"/>), the Wi-Fi access point
+/// (<see cref="EspIdfBuild.AccessPoint"/>) and ESP-NOW (<see cref="EspIdfBuild.EspNow"/>).
 /// </summary>
 /// <param name="Name">The feature's name in a target's <c>"espIdf.features"</c> and in messages: "wifi".</param>
 /// <param name="FunctionPrefix">
@@ -30,6 +31,18 @@ public sealed record EspIdfFeature(string Name, string FunctionPrefix, string Ha
 
     /// <summary>Every C# class whose calls reach the feature: <see cref="HardwareClass"/>, then <see cref="OtherClasses"/>.</summary>
     public IReadOnlyList<string> HardwareClasses => [HardwareClass, .. OtherClasses];
+
+    /// <summary>
+    /// The capability the block's <c>"capabilities"</c> turn on for the feature, the guard of its functions in
+    /// <see cref="HardwareContract"/>: <see cref="Name"/>, unless it says another ("wifiAccessPoint" of "accessPoint").
+    /// </summary>
+    public string Capability { get; init; } = Name;
+
+    /// <summary>
+    /// True for a feature that runs the Wi-Fi radio: Wifi, WifiAccessPoint and EspNow, whose programs then cannot read
+    /// ADC2 and share the radio with Bluetooth LE. Not Net: it uses the network one of them made.
+    /// </summary>
+    public bool UsesWifiRadio { get; init; }
 }
 
 /// <summary>
@@ -86,7 +99,7 @@ public static class EspIdfBuild
     /// prototype's chipsharp_idf_wifi.c and its components/chipsharp/CMakeLists.txt).
     /// </summary>
     public static EspIdfFeature Wifi { get; } = new("wifi", "ChipSharp.Runtime.Wifi", "ChipSharp.Hardware.Wifi",
-        ["esp_wifi", "esp_netif", "esp_event", "nvs_flash"]);
+        ["esp_wifi", "esp_netif", "esp_event", "nvs_flash"]) { UsesWifiRadio = true };
 
     /// <summary>
     /// Bluetooth LE: ChipSharp.Hardware.Ble and BleSerial (the hardware contract's "Bluetooth LE" and "Bluetooth LE serial"
@@ -111,8 +124,36 @@ public static class EspIdfBuild
     public static EspIdfFeature Net { get; } = new("net", "ChipSharp.Runtime.Net", "ChipSharp.Hardware.Net",
         ["esp_wifi", "esp_netif", "esp_event", "nvs_flash", "lwip"]);
 
-    /// <summary>Every feature, in the order the build lists them: <see cref="Wifi"/>, then <see cref="Ble"/>, then <see cref="Net"/>.</summary>
-    public static IReadOnlyList<EspIdfFeature> Features { get; } = [Wifi, Ble, Net];
+    /// <summary>
+    /// The radio as a Wi-Fi access point: ChipSharp.Hardware.WifiAccessPoint (the hardware contract's "Wi-Fi access point"
+    /// section), through ESP-IDF's SoftAP and its DHCP server (src/ChipSharp.Runtime.EspIdf/espidf_access_point.c), over
+    /// the radio espidf_radio.c shares with the station and ESP-NOW: Wifi's components. Its functions are named
+    /// AccessPoint..., not Wifi..., so that a program that uses Wifi alone does not reach it (the networking handoff of
+    /// 2026-12-22, section 0, decision 10).
+    /// </summary>
+    public static EspIdfFeature AccessPoint { get; } = new("accessPoint", "ChipSharp.Runtime.AccessPoint",
+        "ChipSharp.Hardware.WifiAccessPoint", ["esp_wifi", "esp_netif", "esp_event", "nvs_flash"])
+    {
+        Capability = "wifiAccessPoint",
+        UsesWifiRadio = true,
+    };
+
+    /// <summary>
+    /// ESP-NOW: ChipSharp.Hardware.EspNow (the hardware contract's "ESP-NOW" section), through ESP-IDF's (esp_wifi's
+    /// esp_now.h: src/ChipSharp.Runtime.EspIdf/espidf_espnow.c), over the same shared radio: Wifi's components.
+    /// </summary>
+    public static EspIdfFeature EspNow { get; } = new("espnow", "ChipSharp.Runtime.EspNow", "ChipSharp.Hardware.EspNow",
+        ["esp_wifi", "esp_netif", "esp_event", "nvs_flash"])
+    {
+        Capability = "espNow",
+        UsesWifiRadio = true,
+    };
+
+    /// <summary>
+    /// Every feature, in the order the build lists them: <see cref="Wifi"/>, then <see cref="Ble"/>, <see cref="Net"/>,
+    /// <see cref="AccessPoint"/> and <see cref="EspNow"/>.
+    /// </summary>
+    public static IReadOnlyList<EspIdfFeature> Features { get; } = [Wifi, Ble, Net, AccessPoint, EspNow];
 
     /// <summary>
     /// The networks a build's Wi-Fi glue can run on (<c>"espIdf.network"</c>; the generated component defines
@@ -235,7 +276,7 @@ public static class EspIdfBuild
     /// (Wi-Fi on; what an ESP-IDF build has no runtime for yet off; then a feature the program does not reach off, and
 /// Bluetooth LE on for a program that reaches it where the block names its roles, <see cref="BleRoles"/>), and a heap of the block's <c>"heap"</c> for a target
     /// with one (a program that makes no object stays without); its <c>"clockHz"</c> the block's (ESP-IDF runs the CPU on
-    /// the PLL); no <c>"link.heap"</c> (the glue gives the heap one region of static memory: ESP-IDF owns the RAM and the
+    /// the PLL); its stack (<see cref="TargetDescription.StackSize"/>) the block's <c>"stack"</c>, its task's; no <c>"link.heap"</c> (the glue gives the heap one region of static memory: ESP-IDF owns the RAM and the
     /// PSRAM), but on a board whose block names a PSRAM (<c>"psram"</c>: Wi-Fi wave 2, piece E3) its first region alone, the
     /// PSRAM's window, where the glue's heap is then a block ESP-IDF gives; and no <c>"link.flash"</c> (ESP-IDF's app runs
     /// its code from the flash: a build that does not fit is no reason to build again); the features in <c>"espIdf.features"</c> (<see cref="FeaturesOf"/>). Its name stays, so
@@ -319,26 +360,26 @@ public static class EspIdfBuild
         // a feature the program does not reach is off in the copy (a program that uses Ble alone has no Wi-Fi), and Bluetooth
         // LE on for one that reaches it, where the block names what its build drives ("ble": Bluetooth LE step 7)
         foreach (var other in Features.Where(feature => !features.Contains(feature)
-                     && values.TryGetValue(feature.Name, out var on) && string.Equals(on, "true", StringComparison.OrdinalIgnoreCase)))
+                     && values.TryGetValue(feature.Capability, out var on) && string.Equals(on, "true", StringComparison.OrdinalIgnoreCase)))
         {
-            capabilities[other.Name] = false;
-            values[other.Name] = "false";
+            capabilities[other.Capability] = false;
+            values[other.Capability] = "false";
         }
 
         if (features.Contains(Ble) && BleRoles(target).Count > 0)
         {
-            capabilities[Ble.Name] = true;
-            values[Ble.Name] = "true";
+            capabilities[Ble.Capability] = true;
+            values[Ble.Capability] = "true";
         }
 
         ulong? heap = null;
         if (target.HasHeap)
         {
-            // a program that uses Wi-Fi and Bluetooth LE together has the block's "ble.heapWithWifi" where it gives one and
+            // a program that uses Wi-Fi's radio and Bluetooth LE together has the block's "ble.heapWithWifi" where it gives one and
             // the heap is static DRAM (the ESP32's: its controller keeps 54.8 KB of the static DRAM, and 64 KB beside Wi-Fi's
             // and NimBLE's data overflowed dram0_0_seg by 8,040 bytes; a board whose heap is in its PSRAM, the ESP32-CAM's,
             // keeps its own), else the block's "heap" as every other program
-            var (key, size) = features.Contains(Wifi) && features.Contains(Ble) && block["psram"] is null
+            var (key, size) = features.Any(feature => feature.UsesWifiRadio) && features.Contains(Ble) && block["psram"] is null
                 && block[Ble.Name]?["heapWithWifi"] is JsonValue withWifi && withWifi.TryGetValue(out string? smaller)
                 && smaller.Length > 0
                     ? ($"{Ble.Name}.heapWithWifi", smaller)
@@ -367,6 +408,7 @@ public static class EspIdfBuild
             Pins = target.Pins,
             Capabilities = values,
             HeapSize = heap,
+            StackSize = target.Setting($"{Key}.stack") is { } stack ? Size(target, "stack", stack) : null,
             Settings = settings,
             MissingValues = target.MissingValues,
         };

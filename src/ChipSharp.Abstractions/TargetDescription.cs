@@ -60,6 +60,13 @@ public sealed class TargetDescription
     public bool HasHeap => HeapSize is not null;
 
     /// <summary>
+    /// The RAM the target reserves for the program's stack, from "link.stack" (e.g. "16K"): what the variables and the heap
+    /// always leave it. In an ESP-IDF build's copy (<see cref="EspIdfBuild.On"/>) it is the program's task's stack,
+    /// "espIdf.stack", all it ever has. Null when the target reserves none (a PC).
+    /// </summary>
+    public ulong? StackSize { get; init; }
+
+    /// <summary>
     /// The memory regions "link.heap" names, in its order: none when it is not given (the heap is between the variables and
     /// the stack); one for a heap in a RAM of its own (the STM32H743's AXI SRAM, the ESP32-CAM's PSRAM); several for a heap
     /// in several RAMs, the first where it starts (or the data region, between the variables and the stack) and the others
@@ -130,6 +137,7 @@ public sealed class TargetDescription
             Pins = Pins,
             Capabilities = new Dictionary<string, string>(Capabilities, StringComparer.OrdinalIgnoreCase) { ["heap"] = text },
             HeapSize = bytes,
+            StackSize = StackSize,
             Settings = settings,
             MissingValues = MissingValues,
         };

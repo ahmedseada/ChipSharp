@@ -585,7 +585,7 @@ chipsharp_i32 ChipSharp_Runtime_ConsolePortRead(chipsharp_u8 *data, chipsharp_i3
 #if ESP_CONSOLE_UART
     while (moved < count)
     {
-        chipsharp_i32 value = ChipSharp_Runtime_UartReadByte(0);
+        chipsharp_i32 value = chipsharp_esp_uart_received(0);
         if (value < 0)
         {
             break;
@@ -608,7 +608,7 @@ chipsharp_i32 ChipSharp_Runtime_ConsolePortAvailable(void)
     esp_interrupts_back(enabled);
 #endif
 #if ESP_CONSOLE_UART
-    count += ChipSharp_Runtime_UartAvailable(0);
+    count += chipsharp_esp_uart_waiting(0);
 #endif
     return count;
 }

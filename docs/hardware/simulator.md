@@ -123,7 +123,8 @@ and reads it in the middle of each bit. So a break is a line held low, two ends 
 The bytes are decimal, the first 12 of them; `apart` is the longest time from one start bit to the next. The port `--uart`
 or `--lin` uses is not printed as text, so a program on an Uno says what it found with its pins (`--show`). The RP2040's
 and RP2350's receive interrupt comes as their datasheets have it, at 16 bytes or after 32 bits of quiet, where `run.mjs`
-raises it for each byte; the ATmega328P holds two bytes, and one more is lost and printed. Not with `--late`.
+raises it for each byte (so there the uart event is as soon as a poll, which it is not on the chip); the ATmega328P holds
+two bytes, and one more is lost and printed. Not with `--late`.
 
 `tools/stm32-sim/device-mode.mjs` runs a Blue Pill's or a Black Pill's program as the device in Renode, with a script as
 the controller (`w 66 1 200` a write, `r 66 2` a read, `t 1000000 1 2 3` an SPI transfer at 1 MHz; its first lines list

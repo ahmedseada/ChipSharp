@@ -132,7 +132,7 @@ internal static class TargetRules
     /// The memory the target's variables are in: the region "link.data" names, else the one named "ram"; null when it
     /// has neither (a PC).
     /// </summary>
-    private static MemoryRegion? DataMemory(TargetDescription target) =>
+    internal static MemoryRegion? DataMemory(TargetDescription target) =>
         target.Memory.TryGetValue(target.Setting("link.data") ?? "ram", out var region) ? region : null;
 
     /// <summary>A call of a member of ChipSharp.Hardware's Memory (HeapFree, HeapSize, SystemFree): they are the heap's.</summary>

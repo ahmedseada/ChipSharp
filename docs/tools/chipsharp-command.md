@@ -73,6 +73,10 @@ driven, its BOOT button read) gets none. A warning does not fail the build.
 `--quiet-warnings` leaves them out; a board file of your own that inherits the board drops one pin's for good
 (`"pinWarnings": { "2": null }`). See [A board's pins](../targets/index.md#a-boards-pins-labels-uses-and-warnings).
 
+They also write a warning for an array of a constant size (or a `stackalloc`) on the stack that is bigger than the stack
+the target reserves, one line a size with its places. `--quiet-warnings` leaves these out too. See
+[Memory](../language/memory.md), Arrays on the stack.
+
 **Hints.** `check` writes a hint on standard error (`hint: ...`, after the notes and the warnings) where a program
 passes a number, or a UUID as text, that ChipSharp has a name for: an I2C part's address (`0x27 is LcdAddress.Pcf8574`),
 a colour (`255, 165, 0 is Color.Orange`), a Bluetooth company or UUID (`"180F" is BleService.Battery`). One line a value,

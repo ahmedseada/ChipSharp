@@ -232,7 +232,7 @@ chipsharp_i32 ChipSharp_Runtime_ConsoleKeyAvailable(void)
 
     if (chipsharp_esp32_console_input != 0)
     {
-        return ChipSharp_Runtime_UartAvailable(0) != 0;
+        return chipsharp_esp32_uart_waiting(0) != 0;
     }
 
     return (UART0_STATUS & UART0_STATUS_RXFIFO_CNT_MASK) != 0;
@@ -296,7 +296,7 @@ chipsharp_i32 ChipSharp_Runtime_ConsolePortRead(chipsharp_u8 *data, chipsharp_i3
     chipsharp_i32 moved = 0;
     while (moved < count)
     {
-        chipsharp_i32 value = ChipSharp_Runtime_UartReadByte(CONSOLE_PORT);
+        chipsharp_i32 value = chipsharp_esp32_uart_received(CONSOLE_PORT);
         if (value < 0)
         {
             break;
@@ -311,7 +311,7 @@ chipsharp_i32 ChipSharp_Runtime_ConsolePortRead(chipsharp_u8 *data, chipsharp_i3
 chipsharp_i32 ChipSharp_Runtime_ConsolePortAvailable(void)
 {
     console_port_ready();
-    return ChipSharp_Runtime_UartAvailable(CONSOLE_PORT);
+    return chipsharp_esp32_uart_waiting(CONSOLE_PORT);
 }
 
 // STATUS's TXFIFO_CNT and ST_UTX_OUT (the transmitter's state, 0 when idle) both 0, read with interrupts masked as

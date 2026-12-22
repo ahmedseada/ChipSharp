@@ -80,12 +80,13 @@ public sealed class AnalysisResult
 
     /// <summary>
     /// Every place that gives a ChipSharp.Hardware call a pin the target allows with a caveat, its file's "pinWarnings"
-    /// (see <see cref="PinWarnings"/>), method by method in the order of <see cref="Methods"/>. Warnings are no problems:
-    /// a program with warnings compiles.
+    /// (see <see cref="PinWarnings"/>), method by method in the order of <see cref="Methods"/>; then every array on the
+    /// stack that is too big for the stack the target reserves (see <see cref="StackArrayWarnings"/>), in the same order.
+    /// Warnings are no problems: a program with warnings compiles.
     /// </summary>
     public IReadOnlyList<Note> Warnings { get; internal init; } = [];
 
-    /// <summary>The warnings by pin, in the order each first appears in <see cref="Warnings"/>.</summary>
+    /// <summary>The warnings by pin, and by array's size, in the order each first appears in <see cref="Warnings"/>.</summary>
     public IReadOnlyList<NoteGroup> WarningGroups =>
         [.. Warnings.GroupBy(warning => warning.Difference).Select(group => new NoteGroup([.. group]))];
 

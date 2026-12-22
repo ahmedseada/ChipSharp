@@ -219,7 +219,7 @@ bytes are 859.5 MB here, and 901 MB where they are counted in millions.
 
 | Boards (`-t`) | Build | Flash | `--with-emulators` adds | Download |
 |---|---|---|---|---|
-| `pico`, `pico-w`, `pico-usb`, `rp2350-zero`, `rp2350-zero-usb` | LLVM | Nothing: a copy onto the board's drive | Node.js | 860.1 MB (896.2 MB) |
+| `pico`, `pico-w`, `pico-usb`, `rp2040-w25q128`, `rp2040-w25q128-usb`, `rp2350-zero`, `rp2350-zero-usb` | LLVM | Nothing: a copy onto the board's drive | Node.js | 860.1 MB (896.2 MB) |
 | `nrf52840-supermini`, `nrf52840-supermini-usb` | LLVM | Nothing: a copy onto the board's drive | Renode | 860.1 MB (971.4 MB) |
 | `bluepill`, `bluepill-usb`, `blackpill-f411`, `blackpill-f411-usb`, `weact-h743`, `weact-h743-usb` | LLVM | Nothing: ChipSharp's own ST-LINK client (`--with-fallback`: probe-rs) | Renode | 860.1 MB (971.4 MB) |
 | `esp32c3-supermini`, `esp32c6-supermini` | LLVM | Nothing: ChipSharp's own client of the ROM loader (`--with-fallback`: esptool) | Espressif's QEMU | 860.1 MB (932.7 MB) |

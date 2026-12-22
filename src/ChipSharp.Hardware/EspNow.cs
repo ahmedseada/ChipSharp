@@ -18,11 +18,13 @@ namespace ChipSharp.Hardware;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Where it runs: the PC so far</b> (<c>-t host</c>, <c>host-c</c> and <c>host-vm</c>, built on Windows), as a
-/// stand-in: nothing is on the air, a script plays the peers (the environment variable <c>CHIPSHARP_ESPNOW_SCRIPT</c>)
-/// and a trace says what the program sent (<c>CHIPSHARP_ESPNOW_TRACE</c>). <c>chipsharp check</c> refuses EspNow on every
-/// other target and says why. Coming: the ESP32-S3 and ESP32 boards, through ESP-IDF's ESP-NOW. ESP-NOW is Espressif's
-/// own protocol, for its own chips' radios; an ESP-AT modem does not offer it (docs/hardware/esp-now.md).
+/// <b>Where it runs</b>: the ESP32-S3 and ESP32 boards (<c>-t esp32s3-devkitc</c>, <c>esp32s3-n16r8</c>,
+/// <c>esp32-devkitc</c>, <c>esp32-cam</c>), where a program that uses EspNow is built with ESP-IDF; not yet tried on a real
+/// board. The PC (<c>-t host</c>, <c>host-c</c> and <c>host-vm</c>, built on Windows) has a stand-in: nothing is on the
+/// air, a script plays the peers (the environment variable <c>CHIPSHARP_ESPNOW_SCRIPT</c>) and a trace says what the
+/// program sent (<c>CHIPSHARP_ESPNOW_TRACE</c>). <c>chipsharp check</c> refuses EspNow on every other target and says why.
+/// ESP-NOW is Espressif's own protocol, for its own chips' radios; an ESP-AT modem does not offer it
+/// (docs/hardware/esp-now.md).
 /// </para>
 /// <para>
 /// <b>Messages are neither encrypted nor authenticated.</b> Anyone in reach can read them, send some, and send them with
@@ -30,8 +32,8 @@ namespace ChipSharp.Hardware;
 /// harm (a door, a heater, a motor), and check a message's length and contents before using them.
 /// </para>
 /// <para>
-/// While the station is joined (<see cref="Wifi.Connect"/>), ESP-NOW uses its channel: the radio has one at a time, and
-/// both boards must be on the same. Messages that come wait in a short queue (8 messages) until the program reads them;
+/// While the station is joined (<see cref="Wifi.Connect"/>), ESP-NOW uses its channel, and else the access point's while
+/// that is started (<see cref="WifiAccessPoint"/>): the radio has one at a time, and both boards must be on the same. Messages that come wait in a short queue (8 messages) until the program reads them;
 /// one that comes while it is full is dropped. From one <see cref="Start"/> to <see cref="Stop"/> a program sends to at
 /// most 20 different addresses, the broadcast address among them (ESP-IDF's most). Not in it: encryption, ESP-NOW version
 /// 2's longer messages (1470 bytes, only between version-2 devices), and the radio's events as interrupts.
@@ -49,8 +51,10 @@ public static class EspNow
     /// channel while joined, else 1): true once it is. Again changes the channel; the messages waiting stay.
     /// </summary>
     /// <remarks>
-    /// A channel outside 0 to 13 stops the program with an <see cref="ArgumentOutOfRangeException"/>'s message. It waits
-    /// for the radio, so an interrupt handler never calls it.
+    /// A channel outside 0 to 13 stops the program with an <see cref="ArgumentOutOfRangeException"/>'s message. On the ESP32s
+    /// use 1 to 11: 12 and 13 are outside ESP-IDF's default country, and Start is false. While the station is joined or the
+    /// access point is started the radio stays on theirs, whatever is asked. It waits for the radio, so an interrupt
+    /// handler never calls it.
     /// </remarks>
     public static bool Start(int channel = 0) => throw ChipOnly.Method("EspNow.Start");
 
@@ -70,7 +74,9 @@ public static class EspNow
     /// A message has 1 to 250 bytes and a timeout is above 0, or the program stops with an
     /// <see cref="ArgumentException"/>'s message; before <see cref="Start"/> it stops with an
     /// <see cref="InvalidOperationException"/>'s. False when no acknowledgement came, and for the 21st address since
-    /// <see cref="Start"/>, which is not sent to. Acknowledged means that the peer's radio took the message, not that its
+    /// <see cref="Start"/>, which is not sent to; it may come before the timeout, when the radio itself gives up. While
+    /// the message before still waits for its answer, a call first waits for that, within its own timeout, and is false
+    /// without sending when it does not come. Acknowledged means that the peer's radio took the message, not that its
     /// program read it. It waits, so an interrupt handler never calls it.
     /// </remarks>
     public static bool Send(MacAddress peer, ReadOnlySpan<byte> data, int timeoutMilliseconds = 100) =>
@@ -80,7 +86,7 @@ public static class EspNow
     /// The oldest message that came, into <paramref name="buffer"/> (cut to its length, the rest of it dropped), and gone
     /// from the queue: how many bytes, with its sender in <paramref name="from"/>. 0 when none waits (or into an empty
     /// buffer, which drops the message), and then <paramref name="from"/> is 00:00:00:00:00:00. It does not wait, and an
-    /// interrupt handler may call it, but then Main does not: the sender is fetched just after the message.
+    /// interrupt handler may call it, beside Main too: each message goes to one of them, with its own sender.
     /// </summary>
     public static int Receive(Span<byte> buffer, out MacAddress from) => throw ChipOnly.Method("EspNow.Receive");
 

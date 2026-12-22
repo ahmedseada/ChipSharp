@@ -4,6 +4,12 @@
 
 **The chipsharp command**
 
+- `chipsharp check -t` and `chipsharp build` warn of an array of a constant size, or a `stackalloc`, that goes on the stack
+  and is bigger than the stack the target reserves (`"link.stack"`, in an ESP-IDF app `"espIdf.stack"`), alone or with the
+  others of its method: `an array of 32 KB (byte[32768]) on the stack, more than the 16 KB of stack the target 'esp32-cam'
+  reserves`, with its places and what to do. On a chip without a heap, whose stack has all the RAM the static fields leave,
+  only when the array and the reserve do not both fit in that. A warning does not fail the build and changes no image;
+  `--quiet-warnings` leaves it out (docs/language/memory.md, Arrays on the stack).
 - Licences: the TFT's and the SSD1306's set-up tables, which are Adafruit's values (Adafruit_ILI9341, Adafruit's ST7735
   and ST7789 library, Adafruit_SSD1306), now live in `TftSettings.cs` and `Ssd1306Settings.cs` with Adafruit's author and
   license lines, the upstream files and commits named, and THIRD-PARTY-NOTICES.txt has them as entries 16 to 18. No
@@ -68,6 +74,9 @@
   or on an ESP32's input-only GPIO 34-39 is refused before the program runs; before, the part kept the pin in a field,
   out of the check's sight, and the C6's runtime took GPIO 12. The C6 SuperMini's file names its USB pins
   (`"pinUses"`), so the refusal says why. Every program is built as before, byte for byte.
+- `chipsharp check -t d1-mini` no longer says that the ESP8266 has no Wi-Fi: it has a radio, which ChipSharp does not
+  drive. For `Wifi` and `Net` it says so, and what to use: an ESP32-S3 or ESP32 board, or an ESP-AT modem (`EspAt`) on
+  UART0, which is the console's too (docs/targets/esp8266.md, The ESP8266 limits).
 - `chipsharp check` refuses a constant pin the target's chip does not have, from the target file's `"ports"` (each
   port with the bits of it that are pins, numbered port * 8 + bit), wherever the target lists no pins of its own for
   what the program does with the pin (`"pinFunctions"`): `the target 'pms150c-bare' has no pin 8. Its chip has pins 0
@@ -99,6 +108,18 @@
   as it is (docs/tools/setup.md).
 
 **ChipSharp.Hardware**
+
+- The Wi-Fi access point and ESP-NOW on the ESP32-S3 and ESP32 (new, networking's N5b): `WifiAccessPoint` and `EspNow`
+  run on `esp32s3-devkitc`, `esp32s3-n16r8`, `esp32-devkitc` and `esp32-cam`, through ESP-IDF, alone or beside `Wifi`,
+  `Net` and each other, started and stopped in any order; built, not yet tried on a real board. The access point is at
+  192.168.4.1 with ESP-IDF's DHCP server, WPA2 and WPA3 with a password, open only for `""`, for up to 15 stations;
+  channels 1 to 11 (ESP-IDF's default country has no more). An ESP-NOW `Send` counts its own acknowledgement only, one that
+  comes late never the next message's; an interrupt handler and `Main` may both `Receive`, each message with its own
+  sender; a program with `EspNow` alone has no IP stack (658.0 KB on the S3). A `Start` that fails takes back what it did
+  and waits 10 seconds at most (QEMU's S3 has no radio, and says so). `chipsharp check` names the four boards elsewhere, and
+  refuses ADC2's pins in such a program, as with `Wifi`. Programs that use neither are built as before, byte for byte. Four
+  new examples: `esp32s3-access-point`, `esp32s3-espnow-pair`, `esp32s3-clock-sync` and `esp32s3-mqtt`
+  (docs/hardware/wifi-access-point.md, esp-now.md; docs/targets/esp-idf.md, "The access point and ESP-NOW").
 
 - Networking on the ESP32-S3 and ESP32 (new, networking's N2): `Net` runs on `esp32s3-devkitc`, `esp32s3-n16r8`,
   `esp32-devkitc` and `esp32-cam`, over ESP-IDF's lwIP: a program that uses it is built as an ESP-IDF app, with the
@@ -262,6 +283,14 @@
   chipsim's ESP32s', ESP8266's, CH32V003's and STM8S103's UARTs the formats and, the ESP32s', the breaks. Checked there
   with a Modbus request on a driver-enable pin, a DMX512 frame and a LIN header; the STM32s and the nRF52840 build only;
   not yet tried on a real board (docs/hardware/uart.md).
+- `Uart.ReadByte`, `Read`, `Available` and `BreakReceived` take what is still in the UART's receive FIFO on the RP2040,
+  RP2350, ESP32, ESP32-S3, C3, C5 and C6, so a program that polls has a byte with its stop bit. Before, it came with the
+  receive interrupt: 32 bits after a lone byte on the RP2040 and RP2350 (1.6 ms at 19200 baud), 16 on the ESP32, 10 on the
+  others. A LIN responder on these chips now answers in time with 1 to 8 bytes, from its loop or the timer event. The
+  event of a port that `Uart.Watch` watches comes as before, and `Console.Read`, `KeyAvailable` and `ConsolePort` are as
+  they were: every program that does not receive with `Uart` is built as before, byte for byte. Checked in the
+  simulators with bytes, breaks and damaged bytes at random times; not yet on a real board (docs/hardware/uart.md, How
+  soon a byte is there).
 - `PulseCounter` (new): a pin's rising edges counted in hardware. `Open`, `Read` (a `uint`, no wait), `Clear`, `Close`;
   `Measure(pin, microseconds)`, the edges in exactly that time, timed by the chip's own clock; `Gate(pin, output,
   periods, timeoutMicroseconds)`, `output` high from a falling edge of `pin` until `periods` more, for a part clocked by
@@ -448,8 +477,8 @@
   classic and enhanced checksums, `Dmx`'s numbers, `IBreakPort`. The examples `pico-dmx-sender` and `pico-lin`.
   `tools/rp2040-sim/two-chips.mjs` joins two simulated boards' serial ports, crossed (`--uart`) or on one wire (`--lin`),
   bit by bit, with `--low`, `--input` and `--show`. Run on .NET and between a simulated Pico and Uno; not yet tried on a
-  real board. An RP2040 hears a LIN header 32 bits late, so only its 8-byte responses are in time
-  (docs/components/dmx-lin.md).
+  real board. By the port's event an RP2040 hears a LIN header 32 bits late, so only its 8-byte responses are in time from
+  there; a program that polls answers every length in time (docs/components/dmx-lin.md).
 
 - `Inmp441` (new), TDK InvenSense's I2S MEMS microphone: 24-bit samples in 32-bit slots, its L/R pin as
   `Inmp441Channel.Left` or `Right`, `Read`, `Level`, and `Inmp441.Peak` and `Rms` in whole numbers; `Max98357a` (new),
@@ -1084,6 +1113,15 @@
   rp2350js with a PSRAM model that answers only a right bring-up (`run.mjs --psram`, `--no-psram`): 1 MB of arrays kept
   and 8 MB of garbage collected, Storage from and into arrays in the PSRAM, the fatal error without one. The RP2350-Zero's
   and the Pico's programs build to the same bytes as before. Not yet tried on a real board (docs/targets/pico-plus2.md).
+- `rp2040-w25q128` and `rp2040-w25q128-usb` (new): a bare RP2040 board on Raspberry Pi's reference design ("Hardware
+  design with RP2040", chapter 2), for one's own RP2040 boards: the 12 MHz crystal, 16 MB of flash (a W25Q128JV), the
+  USB port, BOOTSEL, and no LED or board pins of its own. Only a board file each: the flash's 16 MB (the memory report,
+  the linker and `Storage` reach the end of it), the Pico's boot2 (`boot2_w25q080.bin`, which the W25Q128JV answers as
+  the Pico's W25Q16JV does: the same 35h, 01h, Quad Enable bit and EBh), and GPIO 0-29 all free, with `chipsharp check`
+  refusing a constant pin above 29 for `Pin` and `Pin.Watch`; `-usb` has the console on the USB port, as `pico-usb`.
+  `chipsharp setup -t rp2040-w25q128` installs what the Pico's does. A new example, `rp2040-w25q128-blink`, has its
+  LED's pin as a setting (GPIO 25 until set). A program that does not use `Storage` builds to the Pico's bytes; every
+  other board's images are unchanged. Run in rp2040js only, not yet on a real board (docs/targets/rp2040-w25q128.md).
 - The ESP-IDF build's runtime, `espidf-xtensa` (src/ChipSharp.Runtime.EspIdf, Wi-Fi wave 1): what a program that uses
   `Wifi` on the ESP32-S3 has besides Wi-Fi, on top of ESP-IDF v6.1.1. `Main` runs in a FreeRTOS task of its own on core
   1 (priority 5, a static 16 KB stack: the chip file's `"espIdf"` block), the heap is a static 64 KB block, the stack
