@@ -122,6 +122,9 @@ and is to be fixed later as a change of its own, with its own new expected outpu
 | rp2350js, the RP2350's resets and SIO | a watchdog reset restarts only the cores, the PWM and the watchdog; GPIO_HI_OUT and GPIO_HI_OE's QSPI bits (31:26) drive no pin; any write to FIFO_ST clears both WOF and ROE (`value \| bit`), and the FIFO interrupt is lowered only by a FIFO_ST write that finds the FIFO empty; SPAREIRQ_IRQ_4 is 40 | the PSM resets the other blocks too; those bits drive the QSPI pins; each flag clears by its own bit, and the interrupt follows VLD, WOF and ROE; SPAREIRQ_IRQ_4 is 50 | RP2350 datasheet 3.1, 7.4, 3.2 |
 | rp2350js, the RP2350's GPIO pins | a pin's first update tells its listeners (InputPullDown, Input); with both pulls on, a pin reads InputPullDown | no such event; the pad is a bus keeper | RP2350 datasheet 9.8 |
 
+| rp2350js, the RP2350's I2C | IC_INTR_MASK has no write case, so the I2C's interrupts never fire; an abort clears bits 8:0 and ORs its count into bits 31:23 (both as rp2040js); IC_SDA_HOLD, IC_ENABLE_STATUS and IC_FS_SPKLEN are not modelled (a read warns and gives all ones, a write warns), where rp2040js 1.4.1 models them | the mask gates the interrupts; the abort source and count are separate fields; the three registers exist | RP2350 datasheet 12.2 |
+| rp2350js, the RP2350's USB | as rp2040js's USB row above (a buffer taken the moment it is AVAILABLE, the address, DATA PID, STALL and LAST ignored, ...), and no host mode: HOST_NDEVICE is only stored | the controller also works as a USB host | RP2350 datasheet 12.7 |
+
 **One known difference** (not kept, but not reproduced either): an LDRH or LDRSH whose base plus register offset passes
 4294967295 and lands on an odd address in flash or RAM. rp2040js's readUint16 gets the unwrapped number and answers
 from the aligned word; the port's bus takes the wrapped 32-bit address. Only an unaligned load, which faults on the
