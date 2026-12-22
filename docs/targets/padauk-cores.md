@@ -4,7 +4,8 @@ See also: [PFS154](pfs154.md), whose page describes the Padauk runtime, and [PFS
 SDCC)](pfs154-stm8s103.md), what the Padauk chips share: the C code generator, SDCC, floats, limits and flashing.
 
 The chips on the PDK13 and PDK15 cores: the [PMS150C](pms150c.md) (`pms150c-bare`, PDK13, one-time programmable, 1K
-words and 64 bytes of RAM) and the [PFS173](pfs173.md) (`pfs173-bare`, PDK15, flash, 3K words and 256 bytes). The
+words and 64 bytes of RAM), its successor the [PMS150G](pms150g.md) (`pms150g-bare`, PDK13, OTP, written by
+ChipSharp's own client) and the [PFS173](pfs173.md) (`pfs173-bare`, PDK15, flash, 3K words and 256 bytes). The
 runtime, the targets' architectures and the flasher know the three cores, and each chip is data on them. Nothing here
 has been tried on a real board (December 2026).
 
@@ -21,7 +22,7 @@ writes chips of each:
 | RAM the byte instructions reach | 64 bytes | 128 bytes | 256 bytes |
 | I/O registers (`mov.io`, `set0`, `set1`, `t0sn`, `t1sn`) | 32 (0x00-0x1f) | 64 (0x00-0x3f) | 128 (0x00-0x7f) |
 | Instructions the runtime does without | `cneqsn`, `swapc` | - | - (`xor io, a`, below) |
-| Chips | [PMS150C](pms150c.md) | PFS154, PFS172, PFS122, PMS154C, PMS171B, PMS152 | [PFS173](pfs173.md) |
+| Chips | [PMS150C](pms150c.md), [PMS150G](pms150g.md) | PFS154, PFS172, PFS122, PMS154C, PMS171B, PMS152 | [PFS173](pfs173.md) |
 | Architecture file | `targets/arch/pdk13.json` | `targets/arch/pdk14.json` | `targets/arch/pdk15.json` |
 
 Sources: free-pdk's instruction sets (https://free-pdk.github.io/instruction-sets/PDK13, PDK14, PDK15) and SDCC 4.6.0's

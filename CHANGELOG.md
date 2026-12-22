@@ -630,6 +630,23 @@
   its code options (ROP) 0. Every Padauk example fits, at the PFS172's sizes, 8 words more where it toggles a pin (the
   PDK15's `Pin.Toggle` without `xor io, a`), and runs in `chipsim pfs173`. `chipsharp flash` runs easypdkprog with `-n
   PFS173`. Discontinued by Padauk. Not yet tried on a real board (docs/targets/pfs173.md).
+- `pms150g-bare` and `pms150g-bare-8mhz` (new): the Padauk PMS150G on its own, the PMS150C's successor on the PDK13
+  core: its registers at the PMS150C's addresses with pull-lows added (PAPL; `Pull.Down` still refused, the runtime does
+  not drive them yet), VDD from 1.8 V, the ILRC at 57 kHz. Every example builds to the PMS150C's image, byte for byte
+  (the blink 247 words, the button 362, the timer blink 585, the hello 434 and 435 at 8 MHz), and runs in `chipsim
+  pms150g`. easypdkprog 1.3 cannot write it (its words are scrambled in the chip, its write asks a higher VDD), so
+  `chipsharp flash -t pms150g-bare` uses ChipSharp's own client of the Easy PDK protocol (below). **Each real write
+  burns a chip.** Not yet tried on a real board (docs/targets/pms150g.md).
+- `chipsharp flash`'s flasher `easypdk-client` (new): ChipSharp's own client of the Easy PDK programmer's protocol 1.3,
+  with no easypdkprog: it talks to the programmer (the owner's PdkSharp) on its serial port, the frames easypdkprog 1.3
+  sends, and writes a one-time programmable Padauk chip as its target's `"programming"` describes it (algorithm, id,
+  bits, words left alone, voltages, write block, scrambling). It probes the socket (the target's chip must answer), reads
+  the chip whole and compares it with the program (blank: written; this program: left alone; anything else: refused),
+  blank-checks it, writes the words scrambled as the chip keeps them, verifies them, runs the calibration ('C') with
+  easypdkprog's calibration loop and writes the trim, then reads the chip back and compares it again; any failure
+  switches the programmer's supplies off ('Q') before it is reported. Used by the PMS150G, whose write asks VDD 6.5 V
+  (PdkSharp lets this chip alone go up to 6.6 V); the other Padauk targets keep easypdkprog. Checked end to end against
+  PdkSharp's ESP32 firmware in chipsim with a simulated PMS150G; not yet on a real board (docs/targets/pms150g.md).
 - The Padauk examples are one set for every Padauk chip. `examples/pfs154-*` are now `examples/padauk-blink`,
   `padauk-button`, `padauk-timer-blink`, `padauk-pwm-fade` and `padauk-traffic-light` (projects `PadaukBlink`, ...):
   the same C#, built for a chip with its board (`-t pfs154-bare`, `-t pms171b-bare`, ...). Each README has a table, a
@@ -1020,6 +1037,10 @@
   line. Its measurement can feed the programmer's ADC or an ADS1115, so the firmware's regulation runs as on a board.
   PdkSharp's ESP32, Pico and RP2350-Zero firmware find every chip with it; not a model of the silicon beyond the
   protocol (docs/hardware/simulator.md, "A Padauk chip in a programmer's socket").
+- `chipsim pms150g` and `--padauk pms150g` (new): the PMS150G's model (the PMS150C's, its ILRC at 57 kHz), and a
+  PMS150G in the simulated programmer's socket, which answers with its id 0x639, keeps the program's words (`file=`
+  holds what `chipsim pms150g` runs) and sends and takes them scrambled on the lines as the chip does; its write must
+  come within 5 % of VDD 6.6 V and VPP 6.5 V (free-pdk's development table, which reports ~6.6 V works for its 7.0 V).
 
 **The compiler**
 

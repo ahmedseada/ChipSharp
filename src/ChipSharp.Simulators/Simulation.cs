@@ -388,6 +388,7 @@ public static partial class Simulation
             ["pms171b"] = path => Pdk14Chip.Load(Pdk14Models.Pms171b, path),
             ["pms152"] = path => Pdk14Chip.Load(Pdk14Models.Pms152, path),
             ["pms150c"] = path => Pdk14Chip.Load(Pdk14Models.Pms150c, path),
+            ["pms150g"] = path => Pdk14Chip.Load(Pdk14Models.Pms150g, path),
             ["pfs173"] = path => Pdk14Chip.Load(Pdk14Models.Pfs173, path),
             ["stm8s103"] = Stm8s103.Load,
             ["esp32c5"] = Esp32c5Chip.Load,
@@ -401,7 +402,7 @@ public static partial class Simulation
 
     /// <summary>What the command line takes, and what it prints.</summary>
     public const string Usage = """
-        Usage: chipsim <pfs154|pfs172|pfs122|pms154c|pms171b|pms152|pms150c|pfs173|stm8s103|esp32c5|esp32c6|esp32c3|ch32v003|esp32|esp32s3|esp8266> <image> [--ms <simulated milliseconds, default 1000>]
+        Usage: chipsim <pfs154|pfs172|pfs122|pms154c|pms171b|pms152|pms150c|pms150g|pfs173|stm8s103|esp32c5|esp32c6|esp32c3|ch32v003|esp32|esp32s3|esp8266> <image> [--ms <simulated milliseconds, default 1000>]
                                                                    [--uart0|--uart1|--usart1|--usb <file to write that port's bytes to>]
                                                                    [--input <pin>=<high|low>[@<simulated milliseconds>ms]]...
                                                                    [--send [<port>=]<text>[@<simulated milliseconds>ms]]...
@@ -418,7 +419,7 @@ public static partial class Simulation
 
         Runs an image on a simulated chip and prints what the program does, each with the simulated time: an Intel HEX
         image (as SDCC writes it: sdcc -mpdk14, sdcc -mstm8) on a Padauk PFS154 or an STM8S103 (sdcc -mpdk13 on the
-        Padauk PMS150C, a PDK13 chip with no port B; sdcc -mpdk15 on the PFS173, a PDK15 chip), an ELF file (as ld.lld
+        Padauk PMS150C or PMS150G, PDK13 chips with no port B; sdcc -mpdk15 on the PFS173, a PDK15 chip), an ELF file (as ld.lld
         writes it for riscv32) or an ESP image on an Espressif ESP32-C5, started as its ROM's loader leaves it (its pins
         GPIO0-GPIO28; UART0, the default serial port, and USB, the USB Serial/JTAG console), ESP32-C6 (GPIO0-GPIO30, the
         same ports; not yet tried on a real board) or ESP32-C3 (GPIO0-GPIO21, the same ports; not yet tried on a real
@@ -477,8 +478,9 @@ public static partial class Simulation
 
         --padauk puts a Padauk chip in a programmer's socket on the chip's pins, in programming mode, as
         tools/rp2040-sim's --padauk does (tools/rp2040-sim/devices/padauk-socket.mjs says what the chip does; the chips:
-        pfs154, pfs173, pfs172, pfs122, pms150c, pms154c, pms171b, pms152, pms133, or empty), for a programmer's firmware
-        on the ESP32, e.g. --padauk pfs154,pa3=GPIO18,pa6=GPIO19,pa4=GPIO21,vdd=GPIO26x2,vpp=GPIO25x3.941,boost=GPIO27,
+        pfs154, pfs173, pfs172, pfs122, pms150c, pms150g, pms154c, pms171b, pms152, pms133, or empty; the PMS150G keeps
+        its words scrambled, which the socket undoes), for a programmer's firmware on the ESP32, e.g. --padauk
+        pfs154,pa3=GPIO18,pa6=GPIO19,pa4=GPIO21,vdd=GPIO26x2,vpp=GPIO25x3.941,boost=GPIO27,
         vdd-sense=GPIO34/6-0.142,vpp-sense=GPIO35/6-0.142 (no spaces): its PA3, PA6 and PA4 on those pins, VDD the DAC
         on GPIO26 times a stage's gain of 2, VPP GPIO25's times 3.941, both on while GPIO27 is high (the +15 V switch),
         and a sixth of each on GPIO34 and GPIO35, less the 0.142 V the ESP32's ADC1 reads low (chipsim's reads exactly),

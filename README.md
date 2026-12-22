@@ -152,8 +152,9 @@ tried on a real board · 🏠 the PC itself
     - 🧪 `pms171b-bare` the [PMS171B](docs/targets/pms171b.md) on its own: one-time programmable, 96 bytes of RAM
     - 🧪 `pms152-bare` the [PMS152](docs/targets/pms152.md) on its own: one-time programmable, 80 bytes of RAM, one PWM output
     - 🧪 `pms150c-bare` the [PMS150C](docs/targets/pms150c.md) on its own: the PDK13 core, one-time programmable, 1K words and 64 bytes of RAM, no port B
+    - 🧪 `pms150g-bare` the [PMS150G](docs/targets/pms150g.md) on its own: the PMS150C's successor (PDK13, one-time programmable, 1K words, 64 bytes of RAM, pull-lows), written by ChipSharp's own Easy PDK client, not easypdkprog
     - 🧪 `pfs173-bare` the [PFS173](docs/targets/pfs173.md) on its own: the PDK15 core, 3K words of flash and 256 bytes of RAM; discontinued
-    - 🧪 `pfs154-bare-8mhz`, `pfs172-bare-8mhz`, `pfs122-bare-8mhz`, `pms154c-bare-8mhz`, `pms171b-bare-8mhz`, `pms152-bare-8mhz`, `pms150c-bare-8mhz`, `pfs173-bare-8mhz` each chip at [8 MHz](docs/targets/pfs154.md#at-8-mhz), its console at 115200 baud for easypdkprog's run mode (`examples/padauk-hello`)
+    - 🧪 `pfs154-bare-8mhz`, `pfs172-bare-8mhz`, `pfs122-bare-8mhz`, `pms154c-bare-8mhz`, `pms171b-bare-8mhz`, `pms152-bare-8mhz`, `pms150c-bare-8mhz`, `pms150g-bare-8mhz`, `pfs173-bare-8mhz` each chip at [8 MHz](docs/targets/pfs154.md#at-8-mhz), its console at 115200 baud for easypdkprog's run mode (`examples/padauk-hello`)
   - **STM8**
     - 🧪 `stm8s103-board` the blue STM8S103F3P6 board ([STM8S103](docs/targets/stm8s103.md)): 1 KB of RAM, no `double`
   - **x86-64**

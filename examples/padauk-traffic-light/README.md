@@ -6,8 +6,9 @@ heartbeat LED that blinks once a second (the timer event). A turn: green 4 s, ye
 cross, then 1 s more before green again; a press during green goes to yellow, and the turn goes on with what is left
 of it (the display jumps to 4). No heap: an enum and static classes, the steps a method's parameters.
 
-It runs on the five Padauk chips with 128 bytes of RAM or more, the PFS154, PFS172, PFS122, PMS154C and PFS173, in
-their 16-pin packages (it uses 12 pins). The PMS171B, the PMS152 and the PMS150C have too little room for it (below).
+It runs on the five Padauk chips with 128 bytes of RAM or more, the PFS154, PFS172, PFS122, PMS154C and PFS173, in their
+16-pin packages (it uses 12 pins). The PMS171B, the PMS152, the PMS150C and the PMS150G have too little room for it
+(below).
 
 The chips have no serial port and no I2C bus, so nothing is printed and there is no LCD; and with one set of lights
 there are no lanes to tell apart. 128 bytes of RAM hold the variables and the stack together; the stack takes about 48
@@ -77,8 +78,8 @@ second, PA4 every 500 ms.
 ## On each chip
 
 Measured with `chipsharp build ... --no-cache` (December 2026). RAM is the program's variables: each board keeps 48
-bytes more for the stack (on the PFS154, 72 of 128 leave 56 for it; the PMS150C keeps 36). The five that fit run in
-chipsim; none has been tried on a real chip yet.
+bytes more for the stack (on the PFS154, 72 of 128 leave 56 for it; the PMS150C and PMS150G keep 36). The five that fit
+run in chipsim; none has been tried on a real chip yet.
 
 | Chip | Board | Program memory | RAM | Packages | |
 |---|---|---|---|---|---|
@@ -90,11 +91,13 @@ chipsim; none has been tried on a real chip yet.
 | [PMS171B](../../docs/targets/pms171b.md) | `pms171b-bare` | fits | 72 + 48 = 120 of 96 bytes, 24 too many | | **does not fit** |
 | [PMS152](../../docs/targets/pms152.md) | `pms152-bare` | 1422 of 1254 words, 168 too many | 72 + 48 = 120 of 80 bytes, 40 too many | | **does not fit** |
 | [PMS150C](../../docs/targets/pms150c.md) | `pms150c-bare` | 1363 of 1008 words, 355 too many | 72 + 36 = 108 of 64 bytes, 44 too many | | **does not fit** |
+| [PMS150G](../../docs/targets/pms150g.md) | `pms150g-bare` | 1363 of 1008 words, 355 too many | 72 + 36 = 108 of 64 bytes, 44 too many | | **does not fit** |
 
 At 8 MHz, on each chip's board with `-8mhz` (`pfs154-bare-8mhz`, ...: the chip's page says what the clock changes), it
 takes the same, fits the same five chips and runs the same in chipsim.
 
-`chipsharp build` refuses it for the PMS171B, the PMS152 and the PMS150C and says by how much. Its program memory
-fits the PMS171B's 1512 words; its RAM does not fit any of the three. The PMS150C has no port B for the display
+`chipsharp build` refuses it for the PMS171B, the PMS152, the PMS150C and the PMS150G and says by how much. Its
+program memory fits the PMS171B's 1512 words; its RAM does not fit any of the four. The PMS150C and PMS150G have no
+port B for the display
 either (its six pins are PA0 and PA3-PA7). The target's 48 bytes for the stack stay as they are: this
 program needs them, with the timer event coming while a pin is written.
