@@ -222,7 +222,11 @@ public static class EspIdfProject
             .Append("CONFIG_ESP_SYSTEM_PANIC_PRINT_HALT=y\n")
             .Append("# no root certificate bundle (mbedTLS's, for TLS, which ChipSharp has no API for yet): ESP-IDF makes it with a\n")
             .Append("# Python script that needs the cryptography package (components/mbedtls/esp_crt_bundle/gen_crt_bundle.py)\n")
-            .Append("CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=n\n");
+            .Append("CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=n\n")
+            .Append("# a reproducible build (ESP-IDF's Kconfig): no compile time and date in the app description, and no folder's path\n")
+            .Append("# in the program (its macros' and debug information's paths mapped), so that the same program gives the same image\n")
+            .Append("# whenever and wherever it is built, as the freestanding build's does\n")
+            .Append("CONFIG_APP_REPRODUCIBLE_BUILD=y\n");
         if (runtimeLines.Count > 0)
         {
             text.Append("# the runtime's (").Append(target.Runtime).Append(")\n");
