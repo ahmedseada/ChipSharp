@@ -27,6 +27,9 @@ public sealed class TestMapTests
         "tests/ChipSharp.Tests/Lowering/HostRun.cs", "src/ChipSharp.Simulators/Esp32c5/Esp32c5Ledc.cs",
         "src/ChipSharp.Simulators/Esp32c5/Esp32c5Systimer.cs", "src/ChipSharp.Simulators/Avr/AtmegaChip.cs",
         "tests/scenarios/avr/scenarios.jsonl", "docs/index.md", "docs/targets/uno.md", "docs/targets/board.png",
+        "src/ChipSharp.Simulators/Rp2/Rp2040Run.cs", "src/ChipSharp.Simulators/Rp2350/RP2350.cs",
+        "tests/scenarios/rp2350/scenarios.jsonl", "tests/scenarios/two-chips/scenarios.jsonl", "tools/rp2040-sim/run.mjs",
+        "src/ChipSharp.Simulators/Rp2/TwoChips.cs", "src/ChipSharp.Simulators/Avr/AvrDeviceMode.cs",
     ];
 
     /// <summary>What test.ps1 -Explain says of those, and of one file of each kind the repository has.</summary>
@@ -88,9 +91,16 @@ public sealed class TestMapTests
     [InlineData("targets/board/uno.json", "uno")]
     [InlineData("chips/ch32v003.json", "ch32v003")]
     [InlineData("samples/Square.cs", "\"Square\"")]
-    [InlineData("tools/avr-sim/run.mjs", "DeviceModeSimulatorTests")]
+    [InlineData("tools/avr-sim/run.mjs", "measurements:")]
+    [InlineData("tools/rp2040-sim/run.mjs", "measurements:")]
     [InlineData("src/ChipSharp.Simulators/Avr/AtmegaChip.cs", "AvrScenarioTests")]
     [InlineData("tests/scenarios/avr/scenarios.jsonl", "AvrScenarioTests")]
+    [InlineData("src/ChipSharp.Simulators/Rp2/Rp2040Run.cs", "Rp2ScenarioTests")]
+    [InlineData("src/ChipSharp.Simulators/Rp2350/RP2350.cs", "rp2350")]
+    [InlineData("tests/scenarios/rp2350/scenarios.jsonl", "Rp2ScenarioTests")]
+    [InlineData("tests/scenarios/two-chips/scenarios.jsonl", "Rp2ScenarioTests")]
+    [InlineData("src/ChipSharp.Simulators/Rp2/TwoChips.cs", "Rp2350DeviceModeTests")]
+    [InlineData("src/ChipSharp.Simulators/Avr/AvrDeviceMode.cs", "DeviceModeSimulatorTests")]
     [InlineData("src/ChipSharp.Simulators/Esp32c5/Esp32c5Ledc.cs", "esp32s3-devkitc")]
     [InlineData("src/ChipSharp.Simulators/Esp32c5/Esp32c5Systimer.cs", "Esp32s3StrictPeripheralTests")]
     public async Task A_file_runs_the_tests_its_rule_names(string file, string text)

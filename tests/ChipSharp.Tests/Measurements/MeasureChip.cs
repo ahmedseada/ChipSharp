@@ -4,7 +4,10 @@ using ChipSharp.Tests.Sdcc;
 
 namespace ChipSharp.Tests.Measurements;
 
-/// <summary>How a chip's programs run: on the PC itself, in chipsim (in process), in rp2040js or in avr8js (Node.js).</summary>
+/// <summary>
+/// How a chip's programs run: on the PC itself, in chipsim (in process), in rp2040js (chipsim's port of it, in process,
+/// with tools/rp2040-sim/run.mjs's options) or in avr8js (Node.js).
+/// </summary>
 internal enum MeasureSimulator
 {
     None,

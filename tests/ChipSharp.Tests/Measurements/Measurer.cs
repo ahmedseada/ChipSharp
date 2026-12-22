@@ -350,38 +350,59 @@ internal sealed partial class Measurer
         var json = Path.Combine(folder, "profile.json");
         var waits = Path.Combine(folder, "waits.json");
         await File.WriteAllTextAsync(waits, CycleProfile.WaitsJson(Waits(built.Linked!)));
-        var info = new ProcessStartInfo(PicoTools.Node ?? "node")
-        {
-            RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true,
-        };
         string[] from = start >= 0 ? ["--profile-from", start.ToString(CultureInfo.InvariantCulture)] : [];
-        foreach (var argument in new[]
-                 {
-                     script, built.Result.OutputPath, "--ms", program.Milliseconds.ToString(CultureInfo.InvariantCulture),
-                     port, console, "--profile", json, "--profile-waits", waits,
-                 }.Concat(from).Concat(program.SimulatorOptions))
+        string[] arguments =
+        [
+            built.Result.OutputPath, "--ms", program.Milliseconds.ToString(CultureInfo.InvariantCulture),
+            port, console, "--profile", json, "--profile-waits", waits, .. from, .. program.SimulatorOptions,
+        ];
+        int exitCode;
+        string output, errors;
+        if (chip.Simulator == MeasureSimulator.Rp2040js)
         {
-            info.ArgumentList.Add(argument);
+            // the Pico: chipsim's RP2040, in this process, with run.mjs's options (its profile is profile.mjs's, byte for byte)
+            try
+            {
+                (exitCode, output, errors) = await ChipsimRun.RunAsync(["rp2040", .. arguments], built.Result.OutputPath,
+                    TimeSpan.FromMinutes(20));
+            }
+            catch (TimeoutException)
+            {
+                return new Run([], 1, false, "the simulator ran for more than 20 minutes", null, 0);
+            }
+        }
+        else
+        {
+            var info = new ProcessStartInfo(PicoTools.Node ?? "node")
+            {
+                RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true,
+            };
+            foreach (var argument in (string[])[script, .. arguments])
+            {
+                info.ArgumentList.Add(argument);
+            }
+
+            using var process = Process.Start(info) ?? throw new InvalidOperationException("node did not start.");
+            var said = process.StandardOutput.ReadToEndAsync();
+            var wrote = process.StandardError.ReadToEndAsync();
+            using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(20));
+            try
+            {
+                await process.WaitForExitAsync(timeout.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                process.Kill(entireProcessTree: true);
+                return new Run([], 1, false, "the simulator ran for more than 20 minutes", null, 0);
+            }
+
+            (exitCode, output, errors) = (process.ExitCode, await said, await wrote);
         }
 
-        using var process = Process.Start(info) ?? throw new InvalidOperationException("node did not start.");
-        var output = process.StandardOutput.ReadToEndAsync();
-        var errors = process.StandardError.ReadToEndAsync();
-        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(20));
-        try
-        {
-            await process.WaitForExitAsync(timeout.Token);
-        }
-        catch (OperationCanceledException)
-        {
-            process.Kill(entireProcessTree: true);
-            return new Run([], 1, false, "the simulator ran for more than 20 minutes", null, 0);
-        }
-
-        var lines = (await output).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        var stopped = lines.LastOrDefault() ?? FirstLine(await errors);
+        var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var stopped = lines.LastOrDefault() ?? FirstLine(errors);
         var profile = File.Exists(json) ? CycleProfile.ReadJson(await File.ReadAllTextAsync(json)) : null;
-        return new Run(File.Exists(console) ? await File.ReadAllBytesAsync(console) : [], process.ExitCode,
+        return new Run(File.Exists(console) ? await File.ReadAllBytesAsync(console) : [], exitCode,
             stopped.Contains("stopped: the program has finished", StringComparison.Ordinal),
             stopped.Length > 16 && stopped[0] == '[' ? stopped[16..] : stopped, profile, 0);
     }
