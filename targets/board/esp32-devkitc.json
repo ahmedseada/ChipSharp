@@ -43,13 +43,13 @@
   },
   "link": { "heap": ["dram", "psram"] },
   "capabilities": { "heap": "4352K" },
-  // no SD bus (ChipSharp.Hardware.SdBus) here, though the chip has an SD/MMC host: ESP-IDF runs it from the 160 MHz PLL
-  // alone (v6.1.1's clk_tree_defs.h, SOC_SDMMC_CLKS), which this runtime, on the crystal, does not start, and which takes
-  // registers of the chip's analog part that its reference manual does not have; the manual's own Table 7.2-3 (v5.9) says
-  // the host runs from APB. A card's first clock, 400 kHz at most, depends on which is right, which only a board can show.
-  // What chipsharp check says then
+  // no SD bus (ChipSharp.Hardware.SdBus) here yet: the chip has an SD/MMC host, but ChipSharp has no driver for it. For
+  // whoever writes it: ESP-IDF runs the host from the 160 MHz PLL alone (v6.1.1's clk_tree_defs.h, SOC_SDMMC_CLKS), which
+  // this runtime starts for I2S audio (esp32_i2s.h) and could start for the host too; the manual's own Table 7.2-3 (v5.9)
+  // says the host runs from APB. A card's first clock, 400 kHz at most, depends on which is right, which only a board can
+  // show. What chipsharp check says then
   "sdBus": {
-    "why": "The chip has one, but it runs from the chip's 160 MHz PLL, which ChipSharp's programs do not start yet (they run from the 40 MHz crystal). Use the card on an SPI bus: ChipSharp.Components' SdCard, with Fat and ExFat over it as they are."
+    "why": "The chip has one, but ChipSharp does not drive it on the ESP32 yet. Use the card on an SPI bus: ChipSharp.Components' SdCard, with Fat and ExFat over it as they are."
   },
   // the CPU's clock: the crystal's 40 MHz, as the ROM leaves it after a power-on reset and the runtime's start-up puts it
   // (behind ESP-IDF's bootloader too, which leaves it on the PLL at 80 MHz: targets/chip/esp32.json). The build takes no
