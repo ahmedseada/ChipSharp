@@ -6,7 +6,7 @@
 //   ChipSharp_Runtime_UartOpen         Uart.Open: a port on two of its pins, at a speed; it receives from then on
 //   ChipSharp_Runtime_UartWriteByte    Uart.Write and WriteByte: one byte, once the send FIFO has room
 //   ChipSharp_Runtime_UartReadByte     Uart.Read and ReadByte: the next byte received, or -1; never waits
-//   ChipSharp_Runtime_UartAvailable    Uart.Available: how many bytes wait in the port's buffer
+//   ChipSharp_Runtime_UartAvailable    Uart.Available: how many bytes wait
 //   ChipSharp_Runtime_UartWatch, ...   Uart.Watch and Unwatch: the uart event of [Interrupt(Event.Uart)] methods
 //   ChipSharp_Runtime_ConsoleRead      Console.Read (and ReadLine, which reads with it): the next char of UART0's
 //                                      input, UTF-8 decoded as .NET decodes it; waits for it
@@ -22,6 +22,15 @@
 // vector table in flash (which names every handler a program might have, so the linker would keep them, and their
 // buffers, in every program): the first Open copies the table into RAM, points VTOR at the copy and puts them there,
 // as pico-sdk's irq_set_exclusive_handler does. The program's own handlers are in the copy too.
+//
+// A program that asks (UartReadByte, UartAvailable, UartBreakReceived) does not wait for that interrupt: when the
+// buffer is empty, it takes the FIFO's oldest byte, which the UART has there in the middle of its stop bit. The FIFO's
+// bytes are all younger than the buffer's, and each is moved with the interrupts off (39 clock cycles, 0.3 us; 24 when
+// the FIFO is empty), so the order is the line's whoever moves them, and a break (DR's BE) is noted where it stands.
+// Not on a port the program watches: its bytes come with the event, as below. The event cannot come sooner without an
+// interrupt for every byte: the FIFO's lowest level is 4 bytes (UARTIFLS, datasheet 4.2.8), the time-out is fixed
+// (4.2.6.4), and without the FIFO a byte not taken within a character's time is lost. Console.Read and ConsolePort take
+// the buffer's bytes alone.
 //
 // The uart event: after the bytes are in the buffer, a port that Uart.Watch watches makes IRQ 26, a spare interrupt
 // with no peripheral of its own (pico-sdk's first "user IRQ"), pending; the target's "interrupts" table gives the
@@ -141,9 +150,11 @@ static struct port ports[PORT_COUNT];
 static void break_came(struct port *port); // the line control's, at the end of this file
 #define TAKEABLE(port) ((port)->head != (port)->tail && !((port)->break_waiting && (port)->tail == (port)->break_at))
 #define RECEIVED(port) ((port)->break_waiting ? (port)->break_at : (port)->head)
+#define BREAK_WAITING(port) ((port)->break_waiting)
 #else
 #define TAKEABLE(port) ((port)->head != (port)->tail)
 #define RECEIVED(port) ((port)->head)
+#define BREAK_WAITING(port) 0
 #endif
 #if defined(CHIPSHARP_UART_DRIVER_ENABLE)
 static void driver_on(int index);
@@ -392,14 +403,63 @@ static int take(struct port *port)
     return value;
 }
 
-int ChipSharp_Runtime_UartReadByte(int port)
+// The oldest entry of the FIFO into the buffer, as the receive interrupt would put it there (or its break noted), for a
+// program that looks before the interrupt comes; 1 when there was one. Not on a port the program watches: its bytes come
+// with the event. Interrupts are off, and the buffer has room.
+static unsigned int fetch(int index)
 {
-    return take(open_port(port));
+    struct port *port = &ports[index];
+    unsigned int base = UART_BASE(index);
+    if (port->watched || (REG(base + UART_FR) & UART_FR_RXFE) != 0)
+    {
+        return 0;
+    }
+
+    unsigned int data = REG(base + UART_DR);
+#if defined(CHIPSHARP_UART_BREAKS)
+    if ((data & UART_DR_BE) != 0)
+    {
+        break_came(port);
+        return 1;
+    }
+#endif
+    port->bytes[port->head % BUFFER_SIZE] = (unsigned char)data;
+    port->head++;
+    return 1;
 }
 
+// When the buffer has nothing for the program (no byte, no break), the FIFO's oldest entry: the buffer's bytes are all
+// older than the FIFO's, so the order stays.
+static unsigned int look(int index)
+{
+    struct port *port = &ports[index];
+    unsigned int primask = interrupts_off();
+    unsigned int came = port->head == port->tail && !BREAK_WAITING(port) && fetch(index);
+    interrupts_back(primask);
+    return came;
+}
+
+// The next byte of the buffer or, when it is empty, of the FIFO; -1 when neither has one.
+int ChipSharp_Runtime_UartReadByte(int port)
+{
+    struct port *state = open_port(port);
+    int value = take(state);
+    return value < 0 && look(port) ? take(state) : value;
+}
+
+// The PL011 does not say how many bytes its FIFO holds, so they go into the buffer, while it has room; the interrupts are
+// off for one byte at a time.
 int ChipSharp_Runtime_UartAvailable(int port)
 {
     struct port *state = open_port(port);
+    unsigned int more;
+    do
+    {
+        unsigned int primask = interrupts_off();
+        more = state->head - state->tail < BUFFER_SIZE && !BREAK_WAITING(state) && fetch(port);
+        interrupts_back(primask);
+    }
+    while (more);
     return (int)(RECEIVED(state) - state->tail);
 }
 
@@ -672,7 +732,7 @@ chipsharp_i32 ChipSharp_Runtime_ConsolePortRead(chipsharp_u8 *data, chipsharp_i3
     chipsharp_i32 moved = 0;
     while (moved < count)
     {
-        chipsharp_i32 value = ChipSharp_Runtime_UartReadByte(0);
+        chipsharp_i32 value = take(open_port(0)); // (as the interrupt brings them, as for Console.Read)
         if (value < 0)
         {
             break;
@@ -687,7 +747,8 @@ chipsharp_i32 ChipSharp_Runtime_ConsolePortRead(chipsharp_u8 *data, chipsharp_i3
 chipsharp_i32 ChipSharp_Runtime_ConsolePortAvailable(void)
 {
     console_port_ready();
-    return ChipSharp_Runtime_UartAvailable(0);
+    struct port *state = open_port(0);
+    return (chipsharp_i32)(RECEIVED(state) - state->tail);
 }
 
 void ChipSharp_Runtime_ConsolePortFlush(void)
@@ -878,6 +939,7 @@ static void break_came(struct port *port)
 int ChipSharp_Runtime_UartBreakReceived(int port)
 {
     struct port *state = open_port(port);
+    look(port); // (a break still in the FIFO, for a program that has the interrupts off or calls from a handler)
     unsigned int primask = interrupts_off();
     int taken = state->break_waiting && state->tail == state->break_at;
     if (taken)
