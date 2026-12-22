@@ -90,7 +90,7 @@ public sealed record AtmegaBoard(string Name, string Command, bool U4, int SramB
 /// CPU (<see cref="AvrCpu"/>, <see cref="AvrInstruction"/>), its GPIO ports with the boards' pin names, the timers, the
 /// EEPROM (kept in --eeprom-file), the USART, TWI, SPI and ADC, and on the 32U4 the clock prescaler, the watchdog and
 /// the USB port (<see cref="Usb32u4"/>), wired as run.mjs wires avr8js's; the devices of chipsim's catalog on its buses
-/// and pins (--i2c, --spi, --pin, --lcd) through the shared layer. It prints run.mjs's lines, each with its time worked
+/// and pins (--i2c, --spi, --pin, --lcd, --tm1638) through the shared layer. It prints run.mjs's lines, each with its time worked
 /// out from the CPU's cycles as run.mjs works it out, and runs run.mjs's main loop (<see cref="Run"/>): an instruction,
 /// then the clock's next event and an interrupt (avr8js's tick), its stops on BREAK, on SLEEP with interrupts off and on
 /// flash the image does not fill. Everything is set up in run.mjs's order, as avr8js's clock events at the same cycle run
@@ -134,6 +134,7 @@ public abstract class AtmegaChip : SimulatedChip
     private readonly HashSet<int> _driven = []; // the pins an --input drives, from its time on (port * 8 + bit)
     private readonly HashSet<int> _chains = []; // the pins a --pin chain or the --lcd watches
     private readonly HashSet<int> _quiet = []; // the chip selects whose changes are not printed (run.mjs's quiet: the W5500's)
+    private readonly Dictionary<int, (Tm1638OnPins Board, int Role)> _boards = []; // port * 8 + bit: the --tm1638 board on the pin
     private readonly Dictionary<string, PwmOutput> _pwmOutputs = new(StringComparer.Ordinal);
     private readonly AvrUsart _usart;
     private readonly List<byte> _usartBytes = [];
@@ -272,6 +273,22 @@ public abstract class AtmegaChip : SimulatedChip
         }
 
         _finishLcd = LcdOnPins.Attach(this, options.Lcd, Pin);
+
+        // --tm1638: the board's three pins, their states its own; it drives DIO's level from outside (the chip's answer)
+        if (options.Tm1638 is { } tm1638)
+        {
+            var (dioPort, dioBit) = Place(tm1638.Pins[Tm1638OnPins.Dio]);
+            var ledsAndKeys = new Tm1638OnPins(tm1638, this, Print, high =>
+            {
+                _driven.Add(dioPort * 8 + dioBit);
+                _avrPorts[dioPort].SetPin(dioBit, high);
+            });
+            for (var role = 0; role < tm1638.Pins.Count; role++)
+            {
+                var (port, bit) = Place(tm1638.Pins[role]);
+                _boards[port * 8 + bit] = (ledsAndKeys, role);
+            }
+        }
 
         foreach (var input in options.Inputs)
         {
@@ -707,8 +724,9 @@ public abstract class AtmegaChip : SimulatedChip
     }
 
     // The port's listener (run.mjs's port.addListener): each named pin's pull-up when nothing drives it; each pin whose
-    // state changed printed (a PWM output's edge measured, a --pin chain's or the LCD's handed to it), and handed to the
-    // devices that watch it (a latch's rising edge, through GpioPort.ExternalChanged).
+    // state changed printed (a PWM output's edge measured, a --pin chain's or the LCD's handed to it, a --tm1638 board's
+    // state handed to the board and nothing more), and handed to the devices that watch it (a latch's rising edge,
+    // through GpioPort.ExternalChanged).
     private void PortChanged(int index)
     {
         var port = _avrPorts[index];
@@ -733,6 +751,12 @@ public abstract class AtmegaChip : SimulatedChip
             }
 
             states[bit] = state;
+            if (_boards.TryGetValue(index * 8 + bit, out var board))
+            {
+                board.Board.Pin(board.Role, BoardState(state)); // its states the board's, not printed
+                continue;
+            }
+
             if (_chains.Contains(index * 8 + bit))
             {
                 _ports[index].ExternalChanged(bit); // its bits decoded, not printed
@@ -760,6 +784,15 @@ public abstract class AtmegaChip : SimulatedChip
             _ports[index].ExternalChanged(bit);
         }
     }
+
+    // A pin's state as the --tm1638 board takes it (run.mjs's BOARD_STATES: low, high, pull-up, else input).
+    private static PinState BoardState(AvrPinState state) => state switch
+    {
+        AvrPinState.Low => PinState.Low,
+        AvrPinState.High => PinState.High,
+        AvrPinState.InputPullUp => PinState.InputPullUp,
+        _ => PinState.Input,
+    };
 
     private static string StateText(AvrPinState state) => state switch
     {

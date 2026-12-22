@@ -160,7 +160,7 @@ public sealed partial class AtmegaImage
 
 /// <summary>
 /// tools/avr-sim/run.mjs's options (its parseArguments), with its names, syntax and messages: the image, --ms, --usart0
-/// (--usart1 on the 32U4), --input, --send, --send-file, --eeprom-file, --adc, --i2c, --spi, --pin, --lcd, --profile,
+/// (--usart1 on the 32U4), --input, --send, --send-file, --eeprom-file, --adc, --i2c, --spi, --pin, --lcd, --tm1638, --profile,
 /// --profile-from, --profile-waits, --clock, --chip, the 32U4's USB options (--usb-send, --usb-file, --usb-open,
 /// --usb-port, --usb-touch, --bootloader, --no-usb-host), --uart-timing and --break.
 /// </summary>
@@ -197,6 +197,9 @@ public sealed partial class AtmegaOptions
     public IReadOnlyList<(string Pin, string Device)> Pins { get; init; } = [];
 
     public LcdPinsOption? Lcd { get; init; }
+
+    /// <summary>--tm1638: the board's pins (as numbers) and its buttons.</summary>
+    public Tm1638Option? Tm1638 { get; init; }
 
     public string? Profile { get; init; }
 
@@ -289,6 +292,7 @@ public sealed partial class AtmegaOptions
         var deviceAnalog = new List<DeviceAnalogInput>();
         var pins = new List<(string, string)>();
         LcdPinsOption? lcd = null;
+        Tm1638Option? tm1638 = null;
         var usbSends = new List<Usb32u4Send>();
         var usbPorts = new List<Usb32u4Port>();
         var usbHost = true;
@@ -355,6 +359,11 @@ public sealed partial class AtmegaOptions
             {
                 // a character LCD on pins of its own (Devices/LcdPins.cs, lcd-pins.mjs's)
                 lcd = ParseLcd(board, Next());
+            }
+            else if (arg == "--tm1638")
+            {
+                // a TM1638 LED and key board on three pins (Devices/Tm1638.cs, tm1638.mjs's), each by run.mjs's unoPin
+                tm1638 = Tm1638OnPins.Parse(Next(), text => board.PinNumber(text)?.ToString(CultureInfo.InvariantCulture));
             }
             else if (arg == "--chip")
             {
@@ -606,6 +615,7 @@ public sealed partial class AtmegaOptions
             DeviceAnalog = deviceAnalog,
             Pins = pins,
             Lcd = lcd,
+            Tm1638 = tm1638,
             Profile = profile,
             ProfileFrom = profileFrom,
             ProfileWaits = profileWaits,
@@ -778,6 +788,7 @@ public static class AtmegaRun
                                                            [--i2c 0:<address>=<device>]... [--spi 0=<device>[@<pin>][=<file or values>]]...
                                                            [--pin <pin>=<ws2812|ws2812-classic|sk6812rgbw>]...
                                                            [--lcd <rs>,<e>,<d4>,<d5>,<d6>,<d7>[,<backlight>]=<lcd1602|lcd2004>]
+                                                           [--tm1638 <stb>,<clk>,<dio>[=<buttons>[@<ms>ms],...]]
                                                            [--profile <file> [--profile-from <address>] [--profile-waits <file>]]
                                                            [--clock <hertz, default 16000000>] [--chip <atmega328p|atmega32u4>]
                                                            [--usb-send <text>[@<milliseconds>ms]]... [--usb-file <file>] [--usb-open <milliseconds>]

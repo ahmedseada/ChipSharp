@@ -63,6 +63,9 @@ public sealed partial class SimulationOptions
     /// <summary>A character LCD on pins of its own (--lcd), or null.</summary>
     public LcdPinsOption? Lcd { get; init; }
 
+    /// <summary>A TM1638 LED and key board on three pins (--tm1638), or null.</summary>
+    public Tm1638Option? Tm1638 { get; init; }
+
     /// <summary>The file --profile writes where the CPU's cycles went to (Devices/Profile.cs), or null for none.</summary>
     public string? Profile { get; init; }
 
@@ -113,6 +116,7 @@ public sealed partial class SimulationOptions
         var analog = new List<AnalogInput>();
         var deviceAnalog = new List<DeviceAnalogInput>();
         LcdPinsOption? lcd = null;
+        Tm1638Option? tm1638 = null;
         string? profile = null;
         long? profileFrom = null;
         IReadOnlyList<ProfileWait> profileWaits = [];
@@ -140,7 +144,7 @@ public sealed partial class SimulationOptions
 
             if (argument is not ("--ms" or "--uart0" or "--uart1" or "--usart1" or "--usb" or "--input" or "--send" or "--i2c"
                 or "--spi" or "--adc" or "--idf-bootloader" or "--send-file" or "--flash-file" or "--wave" or "--loop"
-                or "--pin" or "--console" or "--stack" or "--padauk" or "--lcd" or "--profile" or "--profile-from"
+                or "--pin" or "--console" or "--stack" or "--padauk" or "--lcd" or "--tm1638" or "--profile" or "--profile-from"
                 or "--profile-waits"))
             {
                 throw new UsageException($"unknown option '{argument}'.");
@@ -216,6 +220,9 @@ public sealed partial class SimulationOptions
                 case "--lcd":
                     lcd = LcdOnPins.Parse(value);
                     break;
+                case "--tm1638":
+                    tm1638 = Tm1638OnPins.Parse(value);
+                    break;
                 case "--profile":
                     profile = value;
                     break;
@@ -277,6 +284,7 @@ public sealed partial class SimulationOptions
             Analog = analog,
             DeviceAnalog = deviceAnalog,
             Lcd = lcd,
+            Tm1638 = tm1638,
             Profile = profile,
             ProfileFrom = profileFrom,
             ProfileWaits = profileWaits,
@@ -453,11 +461,12 @@ public static partial class Simulation
                                                                    [--uart0|--uart1|--usart1|--usb <file to write that port's bytes to>]
                                                                    [--input <pin>=<high|low>[@<simulated milliseconds>ms]]...
                                                                    [--send [<port>=]<text>[@<simulated milliseconds>ms]]...
-                                                                   [--i2c 0:<address>=<device>[@<date, angle or magnet>]]...
+                                                                   [--i2c 0:<address>=<device>[@<date, angle or magnet>][=<file.png>]]...
                                                                    [--spi 0=<device>[@<pin>[,<pin>...]][=<file or values>]]...
                                                                    [--adc <pin>=<volts>V|<reading>[@<simulated milliseconds>ms]]...
                                                                    [--adc <ADS1115's address>:A<n>=<volts>V[@<simulated milliseconds>ms]]...
                                                                    [--lcd <rs>,<e>,<d4>,<d5>,<d6>,<d7>[,<backlight>]=<lcd1602|lcd2004>]
+                                                                   [--tm1638 <stb>,<clk>,<dio>[=<buttons>[@<simulated milliseconds>ms],...]]
                                                                    [--profile <file> [--profile-from <address>] [--profile-waits <file>]]
                                                                    [--wave <pin>=<hertz>[@<simulated milliseconds>ms]]...
                                                                    [--loop <pin>,<pin>=<hertz>[@<simulated milliseconds>ms]]...
@@ -517,8 +526,10 @@ public static partial class Simulation
         (I2C FRAMs), ads1115 (its inputs from --adc 0x48:A0=1.25V[@<ms>ms]), qmc5883l and hmc5883l[@overflow] (compasses),
         adxl345, ina226[@overflow], max17048, mcp9808, lm75[@half], sht4x, bmp180, tcs34725, apds9960[@up|@down|@left|@right],
         max30102[@<beats a minute>], vl53l0x[@<mm>|@none], pcf8563[@<date>|@halted], mcp4725, mpr121[@<touched
-        electrodes>|@overcurrent], pcf8575[@<pins held low>]; --spi w25q16 to w25q128@<chip select>[=<file>]
-        (a NOR flash, its bytes from the file and back to it), ws2812 and sk6812rgbw (LEDs on TX), mcp4822@<chip select>,
+        electrodes>|@overcurrent], pcf8575[@<pins held low>], ht16k33[@<rows|matrix|digits>[-k<line>:<key>]] (an LED
+        driver with key scan), ssd1309 and ssd1327[=<file.png>] (OLEDs, their rows of text, and their picture at the end);
+        --spi w25q16 to w25q128@<chip select>[=<file>] (a NOR flash, its bytes from the file and back to it), ws2812,
+        sk6812rgbw and apa102 (LEDs on TX), mcp4822@<chip select>,
         the memories 23k640 to 23lc1024, aps6404, fm25l04, mb85rs16 to mb85rs4m and 25lc010 to 25lc1024 @<chip
         select>[=<file>], sdcard@<chip select>=<disk image>, mcp2515@<chip select>=<8|16>,<bitrate>[,alone|,short],
         sx1276@<chip select>=<hertz>[,<spreading factor>,<kHz>], max6675 and max31855@<chip select>[=<celsius>[@<ms>ms],...],
@@ -529,6 +540,12 @@ public static partial class Simulation
         has RS, E and D4 to D7 on those pins, RW on GND (a seventh pin lights the backlight; lcd2004: 20x4). It prints what
         it shows ("LCD pins: |...|"), and any pulse of E shorter than the datasheet's times; its pins' own changes are not
         printed.
+
+        --tm1638 puts a TM1638 LED and key board (the LED&KEY board) on three pins, as tools/rp2040-sim's --tm1638 does:
+        --tm1638 PD2,PD3,PD4 has STB on PD2, CLK on PD3 and DIO on PD4 (open drain: the program drives it low or lets it
+        go, the board's pull-up holding it high), and =0,1@500ms,0@600ms presses S1 (bit 0; S8 is bit 7) from 500 ms to
+        600 ms. It prints its digits, LEDs and brightness when they change, and each key read that finds a key
+        ("TM1638 keys 01 00 00 00"); its pins' own changes are not printed.
 
         --profile writes where the CPU's cycles went to a file when the run stops, as tools/rp2040-sim/profile.mjs writes
         it: the cycles of each instruction address (in bytes) from the first time the program reaches --profile-from's
@@ -730,11 +747,13 @@ public static partial class Simulation
         PinWaves.Attach(chip, options.Waves, options.Loops, name => Pin(chip, name));
         var finishPins = Ws2812Pin.Attach(chip, options.PinDevices, name => Pin(chip, name));
         var finishLcd = LcdOnPins.Attach(chip, options.Lcd, name => Pin(chip, name));
+        var finishTm1638 = Tm1638OnPins.Attach(chip, options.Tm1638, name => Pin(chip, name));
         var console = PinConsole.Attach(chip, options.Console, name => Pin(chip, name));
         var socket = PadaukSocket.Attach(chip, options.Padauk, name => Pin(chip, name));
         chip.Run(Tick(options.Milliseconds));
         finishPins();
         finishLcd();
+        finishTm1638();
         console?.Finish();
         socket?.Finish();
         foreach (var bus in chip.I2cBuses)

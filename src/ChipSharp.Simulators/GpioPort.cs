@@ -114,6 +114,14 @@ public sealed class GpioPort
     /// <summary>Called when a pin's level changes (the bit, whether it is high now), after the change is printed.</summary>
     public Action<int, bool>? LevelChanged { get; set; }
 
+    /// <summary>
+    /// Called when what a pin does changes (the bit, its state now: an output low or high, an input and its pull), once
+    /// <see cref="Update"/> has worked out the levels and told their changes, on a port with registers of its own: a device
+    /// that takes a pin's state, not only its level, listens to it (a TM1638 board's DIO, open drain: the program drives it
+    /// low or lets it go, whatever its level).
+    /// </summary>
+    public event Action<int, PinState>? StateChanged;
+
     /// <summary>The GPIO number of bit 0, on a chip that numbers its pins; null on one that names them by port (PA3).</summary>
     public int? FirstGpio { get; }
 
@@ -203,6 +211,7 @@ public sealed class GpioPort
         }
 
         byte levels = 0;
+        byte states = 0; // the pins whose state changed
         for (var bit = 0; bit < 8; bit++)
         {
             var mask = 1 << bit;
@@ -235,6 +244,7 @@ public sealed class GpioPort
             if (state != _states[bit])
             {
                 _states[bit] = state;
+                states |= (byte)mask;
                 if (_meters[bit] is { } meter)
                 {
                     meter.Edge(high);
@@ -254,6 +264,14 @@ public sealed class GpioPort
             {
                 LevelChanged?.Invoke(bit, (levels & (1 << bit)) != 0);
                 _chip.OnPinLevelChanged(this, bit, (levels & (1 << bit)) != 0);
+            }
+        }
+
+        for (var bit = 0; states != 0 && bit < 8; bit++)
+        {
+            if ((states & (1 << bit)) != 0)
+            {
+                StateChanged?.Invoke(bit, _states[bit]);
             }
         }
     }

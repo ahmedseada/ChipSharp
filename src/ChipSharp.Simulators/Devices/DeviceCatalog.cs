@@ -55,6 +55,12 @@ public sealed record DeviceAnalogInput(int Address, int Channel, double Volts, d
 ///                                      mpu9250[@6500|@overflow], bno055[@running|@failed|@reset]  motion sensors
 ///                                                (MotionFusion.cs)
 ///                                      pn532[@&lt;a card&gt;]  an NFC reader and what it is held to (Pn532.cs)
+///                                      ht16k33[@&lt;rows|matrix|digits&gt;[-k&lt;line&gt;:&lt;key&gt;]...]  an LED driver with key scan
+///                                                (Ht16k33.cs): its memory as COM lines, an 8x8 matrix backpack or a
+///                                                4-digit backpack, and keys held from the start
+///                                      ssd1309[=&lt;file.png&gt;], ssd1327[=&lt;file.png&gt;]  a 128x64 OLED and a 128x128 greyscale
+///                                                one (Oleds.cs): their state and rows of text, and a file for the
+///                                                picture at the end of the run
 /// --spi &lt;bus&gt;=&lt;device&gt;[@&lt;pin&gt;][=&lt;file or values&gt;]   a device on an SPI bus:
 ///                                      74hc595@&lt;latch pin&gt;   a shift register (SpiBus.cs)
 ///                                      loopback[@&lt;chip select pin&gt;]   RX wired to TX; with a pin, only while the
@@ -63,6 +69,8 @@ public sealed record DeviceAnalogInput(int Address, int Channel, double Volts, d
 ///                                      (W25q.cs), its bytes from the file and back to it at the end
 ///                                      ws2812|sk6812rgbw   a chain of RGB (RGBW) LEDs on TX (Ws2812Spi.cs): the colours
 ///                                      of each frame, from the bus's bits
+///                                      apa102   a chain of APA102 or SK9822 LEDs on the clock and TX (Apa102.cs): the
+///                                      colours and brightness of each frame
 ///                                      &lt;memory&gt;@&lt;chip select pin&gt;[=&lt;file&gt;]   a memory chip (SpiMemory.cs lists them),
 ///                                      its bytes from the file and back to it at the end
 ///                                      mcp4822@&lt;chip select pin&gt;   a two-channel 12-bit DAC (Mcp4822.cs): each write
@@ -94,7 +102,7 @@ public static partial class DeviceCatalog
         "mpu6050", "bmp280", "lcd1602", "lcd2004", "stuck", "ds1307", "as5600", .. Mb85rc.Sizes.Keys, "ads1115", "qmc5883l",
         "hmc5883l", "adxl345", "ina226", "max17048", "mcp9808", "lm75", "sht4x", "bmp180", "tcs34725", "apds9960", "max30102",
         "vl53l0x", "pcf8563", "mcp4725", "mpr121", "pcf8575", "scd4x", "sgp30", "ens160", "mlx90614", "veml7700", "ltr390",
-        "mpu9250", "bno055", "pn532",
+        "mpu9250", "bno055", "pn532", "ht16k33", "ssd1309", "ssd1327",
     ];
 
     // What the devices of catalog.mjs's I2C_AT_TAKES take after '@', for the message of one that is not valid.
@@ -120,7 +128,12 @@ public static partial class DeviceCatalog
         ["mpu9250"] = (text => MotionFusion.Options["mpu9250"].Contains(text), "6500 or overflow"),
         ["bno055"] = (text => MotionFusion.Options["bno055"].Contains(text), "running, failed or reset"),
         ["pn532"] = (text => Pn532.Options.Contains(text), $"a card ({string.Join(", ", Pn532.Options)})"),
+        ["ht16k33"] = (text => Ht16k33.Parse(text) is not null,
+            "rows, matrix or digits and keys held as k<line>:<key> (k0:1), joined by - (digits-k0:1)"),
     };
+
+    // The devices that take a file after a second '=' (the picture at the end of the run): catalog.mjs's I2C_FILES.
+    private static readonly string[] I2cFiles = ["ssd1309", "ssd1327"];
 
     /// <summary>
     /// The usage of the two options for a chip with the buses <paramref name="buses"/> (e.g. [0, 1]), as catalog.mjs's
@@ -131,14 +144,15 @@ public static partial class DeviceCatalog
         ArgumentNullException.ThrowIfNull(buses);
         var bus = buses.Count == 1 ? buses[0].ToString(CultureInfo.InvariantCulture) : "<bus>";
         return $"[--i2c {bus}:<address>=<mpu6050|bmp280|lcd1602|lcd2004|stuck|ds1307[@<date>]|as5600[@<angle>]|mb85rc04..mb85rc1m|ads1115|{I2cMore}>]... " +
-            $"[--spi {bus}=<74hc595@<pin>|loopback[@<pin>]|w25q16..w25q128@<pin>[=<file>]|ws2812|sk6812rgbw|<memory>@<pin>[=<file>]|mcp4822@<pin>|sdcard@<pin>=<image>|mcp2515@<pin>=<MHz>,<bitrate>[,alone|,short]|sx1276@<pin>=<hertz>[,<factor>,<kHz>]>]..." +
+            $"[--spi {bus}=<74hc595@<pin>|loopback[@<pin>]|w25q16..w25q128@<pin>[=<file>]|ws2812|sk6812rgbw|apa102|<memory>@<pin>[=<file>]|mcp4822@<pin>|sdcard@<pin>=<image>|mcp2515@<pin>=<MHz>,<bitrate>[,alone|,short]|sx1276@<pin>=<hertz>[,<factor>,<kHz>]>]..." +
             $"[--spi {bus}=<{SpiParts.Usage}>]...";
     }
 
     // The devices from Compasses.cs, MotionPower.cs, Temperature.cs, Optical.cs and IoParts.cs, and from Air.cs, LightHeat.cs,
-    // MotionFusion.cs and Pn532.cs, for the usage (catalog.mjs's I2C_MORE).
+    // MotionFusion.cs, Pn532.cs, Ht16k33.cs and Oleds.cs, for the usage (catalog.mjs's I2C_MORE).
     private const string I2cMore = "qmc5883l|hmc5883l|adxl345|ina226|max17048|mcp9808|lm75|sht4x|bmp180|tcs34725|apds9960|max30102|" +
-        "vl53l0x|pcf8563|mcp4725|mpr121|pcf8575|scd4x|sgp30|ens160|mlx90614|veml7700|ltr390|mpu9250|bno055|pn532";
+        "vl53l0x|pcf8563|mcp4725|mpr121|pcf8575|scd4x|sgp30|ens160|mlx90614|veml7700|ltr390|mpu9250|bno055|pn532|" +
+        "ht16k33[@<rows|matrix|digits>[-k<line>:<key>]]|ssd1309[=<file.png>]|ssd1327[=<file.png>]";
 
     /// <summary>
     /// The chip selects whose highs and lows a simulator does not print (catalog.mjs's quietPins: the W5500's, see
@@ -153,7 +167,7 @@ public static partial class DeviceCatalog
     /// <summary>The SPI devices by the names the option takes (but the parts, <see cref="SpiParts"/>), in catalog.mjs's order.</summary>
     public static IReadOnlyList<string> SpiDevices { get; } =
     [
-        "74hc595", "loopback", .. W25q.Devices.Keys, "ws2812", "sk6812rgbw", "mcp4822", "sdcard", "mcp2515", "sx1276",
+        "74hc595", "loopback", .. W25q.Devices.Keys, "ws2812", "sk6812rgbw", "apa102", "mcp4822", "sdcard", "mcp2515", "sx1276",
         .. SpiMemories.Names,
     ];
 
@@ -186,6 +200,12 @@ public static partial class DeviceCatalog
 
         var device = match.Groups[3].Value;
         var at = match.Groups[4].Success ? match.Groups[4].Value : null;
+        var file = match.Groups[5].Success ? match.Groups[5].Value : null;
+        if (file is not null && !I2cFiles.Contains(device))
+        {
+            throw new UsageException($"--i2c takes a file after a second '=' only for {string.Join(" and ", I2cFiles)}, not '{value}'.");
+        }
+
         if (at is not null && I2cAtTakes.TryGetValue(device, out var takes) && !takes.Valid(at))
         {
             throw new UsageException($"--i2c takes after '@' for a {device} {takes.Takes}, not '{value}'.");
@@ -205,7 +225,7 @@ public static partial class DeviceCatalog
                   $"for an as5600 (a raw angle from 0 to 4095, none, weak or strong), not '{value}'.");
         }
 
-        return new BusDevice("i2c", int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture), device, address, at);
+        return new BusDevice("i2c", int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture), device, address, at, File: file);
     }
 
     /// <summary>
@@ -237,7 +257,7 @@ public static partial class DeviceCatalog
         var file = match.Success && match.Groups[4].Success ? match.Groups[4].Value : null;
         var flash = W25q.Devices.ContainsKey(name);
         var memory = SpiMemories.Names.Contains(name);
-        var leds = name is "ws2812" or "sk6812rgbw";
+        var leds = name is "ws2812" or "sk6812rgbw" or "apa102";
         var card = name == "sdcard";
         var controller = name is "mcp2515" or "sx1276";
         if (!match.Success || !SpiDevices.Contains(name) || !int.TryParse(match.Groups[1].Value, CultureInfo.InvariantCulture, out var bus) ||
@@ -252,8 +272,8 @@ public static partial class DeviceCatalog
                 $"chip select pin>, maybe =<a file of its bytes>, a memory@<its chip select pin> ({string.Join(", ", SpiMemories.Names)}), " +
                 "maybe =<a file of its bytes>, mcp4822@<its chip select pin>, sdcard@<its chip select pin>=<a disk image>, " +
                 "mcp2515@<its chip select pin>=<its crystal, 8 or 16>,<the bus's bitrate>, maybe ,alone or ,short, " +
-                "sx1276@<its chip select pin>=<the other radio's hertz>, maybe ,<spreading factor>,<kHz>, or ws2812 or " +
-                $"sk6812rgbw (no pin: the LEDs take every byte), e.g. {(buses is null ? 0 : buses[0])}=74hc595@{example}, not '{value}'.");
+                "sx1276@<its chip select pin>=<the other radio's hertz>, maybe ,<spreading factor>,<kHz>, or ws2812, " +
+                $"sk6812rgbw or apa102 (no pin: the LEDs take every byte), e.g. {(buses is null ? 0 : buses[0])}=74hc595@{example}, not '{value}'.");
         }
 
         if (card && SdCard.ImageError(file!) is { } unusable)
@@ -536,6 +556,15 @@ public static partial class DeviceCatalog
             case "pn532":
                 bus.Add(address, new Pn532OnI2c(chip, chip.Print, device.At));
                 break;
+            case "ht16k33":
+                bus.Add(address, new Ht16k33(address, chip, chip.Print, device.At));
+                break;
+            case "ssd1309":
+                bus.Add(address, new Ssd1309(address, chip, chip.Print, device.File));
+                break;
+            case "ssd1327":
+                bus.Add(address, new Ssd1327(address, chip, chip.Print, device.File));
+                break;
             default:
                 // an FRAM answers several addresses (its upper address bits): a view of it at each
                 foreach (var (at, view) in new Mb85rc(device.Device, address, Mb85rc.Sizes[device.Device]).Views)
@@ -560,6 +589,10 @@ public static partial class DeviceCatalog
         {
             case "loopback":
                 bus.Add(new Loopback(), select);
+                break;
+            case "apa102":
+                // the LEDs take every byte on TX, a frame at a time
+                bus.Add(new Apa102(bus.Report), null);
                 break;
             case "ws2812" or "sk6812rgbw":
                 // the LEDs take every byte on TX, and show a frame once the line has been low for the reset time
@@ -609,7 +642,8 @@ public static partial class DeviceCatalog
         ? int.TryParse(text.AsSpan(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var hex) ? hex : -1
         : int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : -1;
 
-    [GeneratedRegex(@"^(\d+):(0x[0-9a-fA-F]+|\d+)=([a-z0-9]+)(?:@([0-9a-zA-Z:-]+))?\z")]
+    // catalog.mjs's: what follows a second '=' (a file) is any char but JavaScript's line terminators, as its '.' takes
+    [GeneratedRegex(@"^(\d+):(0x[0-9a-fA-F]+|\d+)=([a-z0-9]+)(?:@([0-9a-zA-Z:-]+))?(?:=([^\n\r\u2028\u2029]+))?\z")]
     private static partial Regex I2cPattern();
 
     [GeneratedRegex(@"^(\d+)=([a-z0-9-]+)(?:@([A-Za-z]*\d+))?(?:=(.+))?\z")]

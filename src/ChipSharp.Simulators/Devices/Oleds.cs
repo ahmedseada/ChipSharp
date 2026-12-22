@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Text;
-using Font = ChipSharp.Components.Font5x7;
+using Font = ChipSharp.Simulators.Devices.Font5x7Copy;
 
 namespace ChipSharp.Simulators.Devices;
 
@@ -14,7 +14,7 @@ namespace ChipSharp.Simulators.Devices;
 /// <code>
 /// SSD1309 0x3c on, contrast 127                 the display's state: on or off, contrast, inverse, all on
 /// SSD1309 0x3c row 2: |up 5                 |   a row of text (8 pixels high, from column 0), read back from the
-///                                               memory with ChipSharp's font (ChipSharp.Components' Font5x7): only
+///                                               memory with ChipSharp's font (Font5x7Copy, ChipSharp.Components' Font5x7's table): only
 ///                                               rows that are text all along, with no other pixels
 /// SSD1327 0x3d row 13 (grey 15): |brightest   |  the same, with the grey of its dots
 /// SSD1309 0x3c command 8d is not in its command table, refused
@@ -305,7 +305,7 @@ public abstract class I2cOled : II2cDevice
         return Greys ? string.Create(CultureInfo.InvariantCulture, $" (grey {levels[0]}): |{text}|") : $": |{text}|";
     }
 
-    // The char whose 5 columns are these in ChipSharp.Components' Font5x7 (font5x7.mjs's charOf), the first from ' '
+    // The char whose 5 columns are these in ChipSharp's font (Font5x7Copy; font5x7.mjs's charOf), the first from ' '
     // on; null for none (a space for 5 blank columns).
     private static char? CharOf(ReadOnlySpan<int> columns)
     {
