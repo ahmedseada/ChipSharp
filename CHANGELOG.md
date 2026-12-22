@@ -1092,6 +1092,15 @@
   rp2350js with a PSRAM model that answers only a right bring-up (`run.mjs --psram`, `--no-psram`): 1 MB of arrays kept
   and 8 MB of garbage collected, Storage from and into arrays in the PSRAM, the fatal error without one. The RP2350-Zero's
   and the Pico's programs build to the same bytes as before. Not yet tried on a real board (docs/targets/pico-plus2.md).
+- `rp2040-w25q128` and `rp2040-w25q128-usb` (new): a bare RP2040 board on Raspberry Pi's reference design ("Hardware
+  design with RP2040", chapter 2), for one's own RP2040 boards: the 12 MHz crystal, 16 MB of flash (a W25Q128JV), the
+  USB port, BOOTSEL, and no LED or board pins of its own. Only a board file each: the flash's 16 MB (the memory report,
+  the linker and `Storage` reach the end of it), the Pico's boot2 (`boot2_w25q080.bin`, which the W25Q128JV answers as
+  the Pico's W25Q16JV does: the same 35h, 01h, Quad Enable bit and EBh), and GPIO 0-29 all free, with `chipsharp check`
+  refusing a constant pin above 29 for `Pin` and `Pin.Watch`; `-usb` has the console on the USB port, as `pico-usb`.
+  `chipsharp setup -t rp2040-w25q128` installs what the Pico's does. A new example, `rp2040-w25q128-blink`, has its
+  LED's pin as a setting (GPIO 25 until set). A program that does not use `Storage` builds to the Pico's bytes; every
+  other board's images are unchanged. Run in rp2040js only, not yet on a real board (docs/targets/rp2040-w25q128.md).
 - The ESP-IDF build's runtime, `espidf-xtensa` (src/ChipSharp.Runtime.EspIdf, Wi-Fi wave 1): what a program that uses
   `Wifi` on the ESP32-S3 has besides Wi-Fi, on top of ESP-IDF v6.1.1. `Main` runs in a FreeRTOS task of its own on core
   1 (priority 5, a static 16 KB stack: the chip file's `"espIdf"` block), the heap is a static 64 KB block, the stack

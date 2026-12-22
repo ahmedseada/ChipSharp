@@ -75,7 +75,7 @@ check` refuses `ConsolePort` on a board file that turns the console off.
 | ESP32-S3-DevKitC (`esp32s3-devkitc`), ESP32-S3 N16R8 (`esp32s3-n16r8`) | both the USB Serial/JTAG port and UART0 (GPIO 43/44, the "UART" port), as the console: writes go to both, reads take from either | USB: 256 bytes + the 64-byte FIFO; UART0: 256 bytes | USB: the PC waits (NAK), nothing lost; UART0: lost | a PC runs the USB port |
 | ESP32-C3 SuperMini (`esp32c3-supermini`) | the USB Serial/JTAG port; UART0 (GPIO 21/20) with `"consolePort": "uart0"` | as the S3's | as the S3's | a PC runs the USB port; always true on UART0 |
 | ESP32-C5 (`esp32c5-devkitc`), ESP32-C6 (`esp32c6-supermini`) | the USB Serial/JTAG port | 256 bytes + the 64-byte FIFO | the PC waits (NAK), nothing lost | a PC runs the USB port |
-| Pico (`pico-usb`), RP2350-Zero (`rp2350-zero-usb`), Blue Pill (`bluepill-usb`), nRF52840 SuperMini (`nrf52840-supermini-usb`) | ChipSharp's USB CDC serial port | 256 bytes | the PC waits (NAK), nothing lost | a program on the PC has the port open (DTR or RTS) |
+| Pico (`pico-usb`), a bare RP2040 board (`rp2040-w25q128-usb`), RP2350-Zero (`rp2350-zero-usb`), Blue Pill (`bluepill-usb`), nRF52840 SuperMini (`nrf52840-supermini-usb`) | ChipSharp's USB CDC serial port | 256 bytes | the PC waits (NAK), nothing lost | a program on the PC has the port open (DTR or RTS) |
 | Black Pill (`blackpill-f411-usb`), WeAct H743 (`weact-h743-usb`) | ChipSharp's USB CDC serial port, on the board's USB-C port | 256 bytes | the PC waits (NAK), nothing lost | a program on the PC has the port open (DTR or RTS) |
 | Pro Micro (`promicro`) | ChipSharp's USB CDC serial port | 64 bytes + the endpoint's two 64-byte banks | the PC waits (NAK), nothing lost | a program on the PC has the port open (DTR or RTS) |
 | Pico (`pico`), RP2350-Zero (`rp2350-zero`) | UART0 (GPIO 0 TX, GPIO 1 RX) | 256 bytes | lost | always true |
@@ -100,7 +100,7 @@ program's bytes either. Before the first use, and ESP-IDF's report of a crash in
 Proven in Espressif's QEMU on both chips (`esp32s3-devkitc` and `esp32-devkitc`, with Wi-Fi joined over QEMU's
 Ethernet): all 256 byte values and one more echoed back exactly, and a failure after them adding no byte.
 
-**USB CDC (pico-usb, rp2350-zero-usb, bluepill-usb, blackpill-f411-usb, weact-h743-usb, nrf52840-supermini-usb,
+**USB CDC (pico-usb, rp2040-w25q128-usb, rp2350-zero-usb, bluepill-usb, blackpill-f411-usb, weact-h743-usb, nrf52840-supermini-usb,
 promicro).** A write waits for room for as long as the PC has the port open, and drops its bytes while it is closed.
 So wait for `Connected()` before the first reply if it matters. The 1200-baud touch still reboots the chip into its
 boot loader: a PC that opens the port at 1200 baud and closes it (on the three STM32 boards, which have no USB boot
