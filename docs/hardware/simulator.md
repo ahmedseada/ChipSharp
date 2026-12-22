@@ -16,6 +16,18 @@ has them in C#, for the STM8S103, the ESP32-C5, the CH32V003, the ESP32 and the 
 | `--spi 0=loopback`, `--spi 1=loopback@13` | RX wired to TX: every byte comes back (with a pin: only while it is low) |
 | `--i2c 1:0x27=lcd1602`, `--i2c 0:0x3f=lcd2004` | A 16x2 (20x4) character LCD on a PCF8574 backpack: an HD44780 in 4- and 8-bit mode with its instructions, its DDRAM and its busy times, printing what it shows (below) |
 | `--i2c 1:0x68=ds1307`, `ds1307@2026-11-27T18:00:00`, `ds1307@halted` | A DS1307 real-time clock: its registers, RAM and clock-halt bit, counting with the simulated time from the PC's local time, from a date, or halted as a new one is; a write of the time prints `DS1307 0x68 set to 2026-11-27 18:00:00 (Friday, day 6), running` |
+| `--i2c 0:0x48=ads1115` | An ADS1115 16-bit analog-to-digital converter (`devices/ads1115.mjs`): its four registers, single-shot and continuous conversions at the data rate's time (8 to 860 a second), the six ranges, single and differential inputs; its inputs' voltages from `--adc` (below). Not in chipsim |
+| `--spi 0=mcp4822@17` | An MCP4822 two-channel 12-bit DAC with its chip select on GPIO 17 (`devices/mcp4822.mjs`): each write a line, `SPI0 MCP4822 A: code 2048, gain 2x, on: 2.048 V` or `SPI0 MCP4822 B: code 0, gain 1x, shut down`. Not in chipsim |
+
+An ADS1115's inputs read 0 V unless `--adc` gives them, by the converter's address and the input, the way it gives a
+chip's analog pins: `--adc 0x48:A0=1.25V`, or `--adc 0x48:A1=0.6V@100ms` from a time on (printed then, `input: ADS1115
+0x48 A1 0.600 V`). A result is the input's voltage over the range's full scale times 32768, rounded down (125 µV a step
+at ±4.096 V); a conversion takes one period of the data rate, and the configuration's OS bit reads 0 until it is done.
+The converter prints a line when a write changes what it converts, `ADS1115 0x48 AIN0 against GND, +-4.096 V, 860 a
+second, single-shot`, and one for a start while a conversion is under way (which, as the datasheet says, does nothing).
+The MCP4822 changes its outputs when its chip select goes high (/LDAC tied low): a select of fewer than 16 bits is
+ignored, and one of more takes the first 16, each with a line. Both run in `tools/avr-sim/run.mjs` too (`--i2c
+0:0x48=ads1115 --adc 0x48:A0=1.25V`, `--spi 0=mcp4822@D9`), and in `tools/rp2350-sim/run.mjs`.
 
 An address without a device does not answer. Each I2C transfer is a line, `I2C0 0x68 write 3b, read 20 00 f0 ...`
 (a comma for a repeated start) or `I2C0 0x50 write: no answer`; each new clock a line too, `I2C0 100000 Hz`,
@@ -101,6 +113,74 @@ tests) puts a small Python model there, which keeps what is written and gives th
 watches the control, mode and data registers and writes each change of a channel's output to its events (`dac 4
 1.650000 2048`, `dac 4 off`), as VREF+ (3.3 V) * step / 4096. The buffer's limits (0.2 V to VREF+ - 0.2 V), its wake-up
 and settling, the triggers, waves, DMA and sample-and-hold are not modelled.
+
+## A Padauk chip in a programmer's socket
+
+`--padauk` puts a Padauk chip in the socket of a programmer whose firmware runs in the simulator, in programming mode,
+so that the programmer can be checked end to end with a chip there: PdkSharp's firmware, which speaks easypdkprog's
+protocol, on the Pico and the RP2350-Zero (`tools/rp2040-sim/run.mjs`, `tools/rp2350-sim/run.mjs`:
+`tools/rp2040-sim/devices/padauk-socket.mjs`) and on the ESP32 (chipsim:
+`src/ChipSharp.Simulators/Devices/PadaukSocket.cs`). Both read their chips from
+`tools/rp2040-sim/devices/padauk-chips.json`: the PFS154, PFS173, PFS172, PFS122 (as a PFS172, as ChipSharp writes it),
+PMS150C, PMS154C, PMS171B, PMS152 and PMS133 (read only, as easypdkprog 1.3 has it), each with easypdkprog 1.3's
+facts, and `empty` for a socket with nothing in it. The option names the chip, then the programmer's pins and supplies:
+
+| Key | What it is |
+|---|---|
+| `pa3=10`, `pa6=11`, `pa4=12` | The programmer's pins on the chip's PA3 (the clock), PA6 (the flash chips' data and every chip's answers) and PA4 (the OTP chips' data; needed for an OTP chip) |
+| `vdd=3x1.918`, `vpp=2x3.779` | Each supply: a pin times the stage's gain. In the RP2 harnesses the pin is a PWM output through two RC stages (`rc=0.47`, milliseconds, unless given), 3.3 V times its duty; in chipsim `GPIO25` and `GPIO26` are the ESP32's DACs. Or a fixed supply, `vdd=5V` |
+| `boost=7` | The pin of the stages' +15 V switch: while it is low both supplies are 0 V |
+| `vdd-sense=26/6`, `vpp-sense=27/6` | Where the programmer measures each supply: an analog input of the chip (RP2: 26 to 29; chipsim: `GPIO34`), or an ADS1115's input (`0x48:A0/6`, with `--i2c 0:0x48=ads1115`), given the supply over the divider, less an offset (`GPIO34/6-0.142`). It overrides an `--adc` on that input, and makes the firmware's regulation see what its outputs do |
+| `file=chip.bin` | The chip's program memory, read from the file when it is there and written back at the end (2 bytes a word, low byte first; Intel HEX when the name ends in `.hex` or `.ihx`), so an OTP chip stays written from one run to the next |
+
+PdkSharp's boards, as their firmware wires them (the RP2 gains are the stages' times the RC filters' loss into the
+stages' 220k, 0.959):
+
+```
+node tools\rp2040-sim\run.mjs PdkSharp.Pico.uf2 --padauk pfs154,pa3=10,pa6=11,pa4=12,vdd=3x1.918,vpp=2x3.779,boost=7,vdd-sense=26/6,vpp-sense=27/6 ...
+node tools\rp2040-sim\run.mjs PdkSharp.Pico.uf2 --i2c 0:0x48=ads1115 --padauk pms171b,pa3=10,pa6=11,pa4=12,vdd=3x1.918,vpp=2x3.779,boost=7,vdd-sense=0x48:A0/6,vpp-sense=0x48:A1/6 ...
+chipsim esp32 PdkSharp.Esp32.rom.bin --padauk pfs173,pa3=GPIO18,pa6=GPIO19,pa4=GPIO21,vdd=GPIO26x2,vpp=GPIO25x3.941,boost=GPIO27,vdd-sense=GPIO34/6-0.142,vpp-sense=GPIO35/6-0.142 ...
+```
+
+(The ESP32's ADC1 reads about 0.142 V low, which PdkSharp's firmware adds back; chipsim's ADC reads exactly, so the
+sense takes it off.) What the chip does, as easypdkprog 1.3's firmware drives it:
+
+- **Programming mode**: VDD comes up (1.5 V) while VPP is up (3.5 V or more), and lasts until VDD goes, with VPP at 0 V
+  too (the PFS172's reads and writes). VDD without VPP runs the chip's program, which is not modelled.
+- **The key**: the first 32 bits, taken on PA3's rising edges, `0xA5A5A5A0` and the command on PA6 for a flash chip,
+  which answers on the next 16 clocks (17 for the PFS172) with its 12-bit id; `0xA5A5A5A0` (PMS150C, PMS154C) or
+  `0x5A5A5A50` (PMS171B, PMS152, PMS133) and the command on PA4 for an OTP chip, with no answer. Another key is ignored
+  until VDD goes.
+- **Read**: a word's address, then its bits on PA6 (and one more clock on a flash chip).
+- **Write**: a block of words and its address, then the programming pulses (the flash chips' long clocks; the OTP
+  chips' PA4 pulses with PA3 held high). A word's bits only go from 1 to 0: a flash chip's need an erase first, an OTP
+  chip's go once, and a word written over one that is not blank keeps what it had cleared, and says so. An OTP chip puts
+  its id on PA6 while a block's address comes in, which is how easypdkprog reads an OTP chip's id, from a write it
+  leaves before its pulses.
+- **Erase** (flash only): each PA3 high of a millisecond or more is an erase pulse; with one, every word but the factory
+  area (the words easypdkprog leaves alone) is blank once VDD goes.
+- **Voltages**: a write's pulses and an erase's must come at the chip's VDD and VPP for them, within 5 % or 0.2 V; at
+  others the block is not written (the erase not done), and a line says so.
+
+Its lines, each `socket <CHIP> ...`:
+
+```
+[   344.105 ms] socket PFS154 programming mode (VPP 4.49 V when VDD came up)
+[   367.426 ms] socket PFS154 read command at VDD 1.99 V, VPP 4.49 V; answered 0x0aa1
+[   444.881 ms] socket PMS171B key 0xa5a5a5a7 at VDD 1.99 V, VPP 4.49 V: not its own, ignored until VDD goes
+[   522.396 ms] socket PMS171B write command at VDD 1.99 V, VPP 4.49 V
+[  1390.447 ms] socket PFS154 read 2031 words, 0x000 to 0x7ff, at VDD 2.49 V, VPP 5.49 V
+[  1844.864 ms] socket PFS154 wrote 2 blocks, 6 words from 0x010 to 0x017, at VDD 5.79 V, VPP 8.49 V; pulses 15.9 to 16.0 us
+[  1045.303 ms] socket PFS154 erased: 2 pulses of 5.0 ms at VDD 2.99 V, VPP 8.99 V
+[  2842.724 ms] socket PFS154 write of 0x020 to 0x023 at VDD 5.00 V, VPP 8.49 V, not its 5.80 V and 8.50 V: not written
+[  1576.550 ms] socket PMS150C word 0x001 written again: 0x0034 over 0x1234; an OTP bit only goes from 1 to 0, once; it holds 0x0034
+[   334.104 ms] socket empty VDD up with VPP 4.49 V: nothing in the socket
+```
+
+A read, a write and an erase are each summed up once VDD goes. Not modelled: the chips' 16-bit OTP3_1 kind (PMC251 and
+others, which easypdkprog 1.3 only reads) and the PMS150G (easypdkprog's unreleased protocol), the fuse's security
+bit, the factory's trims of the OTP chips (the flash chips' are `ret 0x80` at chipsim's words, 0x7ED and 0x7EE), the
+chip's own program (for calibration, `--loop` stands in for it) and how much programming a real chip needs.
 
 ## Storage in the simulators
 
