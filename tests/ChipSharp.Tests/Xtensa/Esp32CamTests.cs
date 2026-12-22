@@ -51,7 +51,9 @@ public sealed partial class Esp32CamTests(ITestOutputHelper output) : IDisposabl
             .Append(new("dram", new MemoryRegion(0x3FFB_0000, 0x3_0000)))
             .Append(new("psram", new MemoryRegion(0x3F80_0000, 0x40_0000))).Append(new("sram1", new MemoryRegion(0x3FFE_0000, 0x2_0000)))
             .ToHashSet(), board.Memory.ToHashSet());
-        Assert.Equal(chip.Capabilities.Where(c => c.Key != "heap").ToHashSet(), board.Capabilities.Where(c => c.Key != "heap").ToHashSet());
+        // the chip's capabilities, and the board's OV2640 on its camera connector (CameraBus: "camera")
+        Assert.Equal(chip.Capabilities.Where(c => c.Key != "heap").Append(new("camera", "true")).ToHashSet(),
+            board.Capabilities.Where(c => c.Key != "heap").ToHashSet());
         Assert.All(new[] { "esptool.chip", "esptool.offset", "esptool.baud" }, key => Assert.Equal(chip.Setting(key), board.Setting(key)));
 
         // but its buttons and port, the MB's IO0 and the ESP32-CAM's RST, the MB's CH340 (chipsharp flash's messages)
@@ -144,7 +146,8 @@ public sealed partial class Esp32CamTests(ITestOutputHelper output) : IDisposabl
     [Fact]
     public void The_example_has_a_README_with_its_commands_a_circuit_of_the_board_alone_and_a_portable_program()
     {
-        Assert.Equal(["esp32cam-blink"], Board.Examples());
+        // and the camera's two (CameraBus): esp32cam-snapshot, esp32cam-i2s-probe; and the SD bus's esp32cam-sd-card
+        Assert.Equal(["esp32cam-blink", "esp32cam-i2s-probe", "esp32cam-sd-card", "esp32cam-snapshot"], Board.Examples());
         Board.CheckFolder("esp32cam-blink");
 
         Assert.Equal([33], XtensaExamples.ReadmePins("esp32cam-blink"));

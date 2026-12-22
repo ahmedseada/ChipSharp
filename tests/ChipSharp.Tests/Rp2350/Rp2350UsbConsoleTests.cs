@@ -64,7 +64,7 @@ public sealed class Rp2350UsbConsoleTests : IDisposable
         Assert.All(names, name => Assert.True(symbols.ContainsKey(name), $"{name} is not in the program"));
         Assert.Contains("ChipSharp_Runtime_ConsoleRead", names);
         foreach (var symbol in new[] { "chipsharp_isr_irq14", "rp2350_usb_before_halt", "rp2350_usb_fault", "chipsharp_usb_write",
-                     "chipsharp_usb_read", "chipsharp_rp2_usb_interrupt", "chipsharp_usb_setup", "chipsharp_usb_device" })
+                     "chipsharp_usb_read", "chipsharp_rp2_usb_interrupt", "chipsharp_usb_setup", "chipsharp_usb_class_device" })
         {
             Assert.Contains(symbol, symbols.Keys);
         }

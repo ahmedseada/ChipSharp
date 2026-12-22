@@ -197,6 +197,24 @@ public sealed class PinWarningCheckTests : IDisposable
             var dll = Live.LiveExamples.Compile(example!, Path.Combine(_scratch, example!));
             var analysis = WholeProgramPass.Check(ChipSharp.Frontend.Il.IlAssembly.Load(dll), target);
             Assert.True(analysis.IsSupported, $"{example}: {string.Join("\n", analysis.Problems)}");
+            if (example == "esp32cam-i2s-probe")
+            {
+                // the ESP32-CAM's I2S probe sends the I2S clocks out on GPIO 14 and 13, the microSD
+                // slot's CLK and D3: honest warnings, which its README explains (take the card out for the probe)
+                Assert.Equal(["GPIO 14", "GPIO 13"], analysis.WarningGroups.Select(group => group.Api));
+                Assert.All(analysis.WarningGroups, group => Assert.Contains("microSD slot", group.Line, StringComparison.Ordinal));
+                continue;
+            }
+
+            if (example == "esp32cam-sd-card")
+            {
+                // the ESP32-CAM's microSD slot on the SD bus: the board's own warnings of its lines (the "sdBus" block's
+                // "pinWarnings": CMD, D0 and D2 strapping pins, D1 the flash LED's), which its README is about
+                Assert.Equal(["GPIO 15", "GPIO 2", "GPIO 4", "GPIO 12"], analysis.WarningGroups.Select(group => group.Api));
+                Assert.All(analysis.WarningGroups, group => Assert.Contains("microSD slot", group.Line, StringComparison.Ordinal));
+                continue;
+            }
+
             Assert.True(analysis.Warnings.Count == 0, $"{example}: {string.Join("\n", analysis.WarningGroups)}");
         }
     }
@@ -267,7 +285,8 @@ public sealed class PinWarningCheckTests : IDisposable
         var error = Assert.Throws<ChipSharpException>(() => PinUseCheckTests.Check(targets.Load("odd-esp32"), Program));
         Assert.Equal("Target 'odd-esp32': 'pinWarnings' must be an object by pin number of texts, each completing \"GPIO 2 " +
             "is ...\", or of { \"text\": ..., \"except\": [...] }, the uses the board means the pin for named in \"except\" " +
-            "(\"output\", \"input\", \"pwm\", \"adc\", \"dac\", \"pulseCounter\", \"bitstream\", \"uart\", \"i2c\", \"spi\"), e.g. " +
+            "(\"output\", \"input\", \"pwm\", \"adc\", \"dac\", \"pulseCounter\", \"bitstream\", \"uart\", \"i2c\", \"spi\", " +
+            "\"i2s\"), e.g. " +
             "{ \"2\": \"a strapping pin: ...\", \"9\": { \"text\": \"the BOOT button ...\", \"except\": [\"input\"] } }.", error.Message);
         var unknown = new TargetLoader(TargetFiles.WithShipped(Path.Combine(_scratch, "targets2"),
             ("odd-use", """{ "inherits": "esp32-devkitc", "pinWarnings": { "0": { "text": "BOOT", "except": ["led"] } } }""")));

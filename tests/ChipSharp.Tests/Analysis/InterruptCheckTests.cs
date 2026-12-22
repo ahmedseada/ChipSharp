@@ -144,17 +144,18 @@ public sealed class InterruptCheckTests
             }
             """;
 
+        // five events since device mode's two (I2cTarget, SpiPeripheral): the list shows three and how many more
         Assert.Equal(
             [
                 "Program.Tick(): [Interrupt(\"tick\")] names an event ChipSharp.Hardware does not have. The events are " +
-                    "\"timer\" (Event.Timer), \"pin\" (Event.Pin) and \"uart\" (Event.Uart).",
+                    "\"timer\" (Event.Timer), \"pin\" (Event.Pin), \"uart\" (Event.Uart) and 2 more.",
                 "Program.Nothing(): [Interrupt(null)] names an event ChipSharp.Hardware does not have. The events are " +
-                    "\"timer\" (Event.Timer), \"pin\" (Event.Pin) and \"uart\" (Event.Uart).",
+                    "\"timer\" (Event.Timer), \"pin\" (Event.Pin), \"uart\" (Event.Uart) and 2 more.",
             ],
             Problems(source));
         Assert.Equal(
             "Program.Tick(): [Interrupt(\"tick\")] names an event target 'pico' does not have. Its events are " +
-                "\"timer\" (Event.Timer), \"pin\" (Event.Pin) and \"uart\" (Event.Uart).",
+                "\"timer\" (Event.Timer), \"pin\" (Event.Pin), \"uart\" (Event.Uart) and 2 more.",
             Problems(source, Targets.Load("pico"))[0]);
     }
 
@@ -453,12 +454,16 @@ public sealed class InterruptCheckTests
                 new TargetInterrupt("timer", 1, "chipsharp_clear_timer_event"),
                 new TargetInterrupt("pin", 13, "chipsharp_clear_pin_event"),
                 new TargetInterrupt("uart", 26, null),
+                // device mode's (I2cTarget, SpiPeripheral), after the runtime has moved the bytes
+                new TargetInterrupt("i2cTarget", 32, null),
+                new TargetInterrupt("spiPeripheral", 33, null),
             ],
             Interrupts.ForTarget(Targets.Load("pico")).Values);
-        Assert.Equal(["timer", "pin", "uart"], Interrupts.ForTarget(Targets.Load("pico-w")).Keys);
+        Assert.Equal(["timer", "pin", "uart", "i2cTarget", "spiPeripheral"], Interrupts.ForTarget(Targets.Load("pico-w")).Keys);
         Assert.Empty(Interrupts.ForTarget(Targets.Load("host")));
         Assert.Equal(Interrupts.LibraryEvents,
-            [ChipSharp.Hardware.Event.Timer, ChipSharp.Hardware.Event.Pin, ChipSharp.Hardware.Event.Uart]);
+            [ChipSharp.Hardware.Event.Timer, ChipSharp.Hardware.Event.Pin, ChipSharp.Hardware.Event.Uart,
+                ChipSharp.Hardware.Event.I2cTarget, ChipSharp.Hardware.Event.SpiPeripheral]);
     }
 
     [Theory]

@@ -20,6 +20,15 @@ internal sealed partial record Unsupported
         $"them, the Pico among them.{(controls ? $" '{target}' can be the bus's controller, with {(bus == "I2C" ? "I2c" : "Spi")}: the " +
         "other board is the device then." : "")}");
 
+    /// <summary>
+    /// A use of I2cTarget or SpiPeripheral (<paramref name="type"/>) in a build for the interpreter, which keeps the hardware
+    /// functions it had: device mode is the native code's only.
+    /// </summary>
+    public static Unsupported DeviceModeInterpreted(string type, string target) => Rule(
+        $"ChipSharp.Hardware.{type} is the native code's only, and this build of the target '{target}' is for the " +
+        "interpreter",
+        "Build the program to native code (--engine native, the default).");
+
     /// <summary>A constant address of I2cTarget.Open's that the I2C bus reserves, or that does not exist.</summary>
     public static Unsupported TargetAddress(int address, int lowest, int highest) => Rule(
         $"{Number(address)} is not an address an I2C target can have (I2cTarget.Open's address)",

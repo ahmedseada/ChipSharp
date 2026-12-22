@@ -4,6 +4,10 @@
 
 **The chipsharp command**
 
+- `chipsharp build --engine interpreter` of a program that uses `SpiPeripheral` or `CameraBus` no longer stops with "A
+  signature holds at most 9 parameters": `chipsharp check` and `build` refuse `I2cTarget`, `SpiPeripheral` and
+  `CameraBus` in a build for the interpreter, which keeps the hardware functions it had, saying they are the native
+  code's only (as they say for `Ble` and the USB classes).
 - `chipsharp check -t` and `chipsharp build` warn of an array of a constant size, or a `stackalloc`, that goes on the stack
   and is bigger than the stack the target reserves (`"link.stack"`, in an ESP-IDF app `"espIdf.stack"`), alone or with the
   others of its method: `an array of 32 KB (byte[32768]) on the stack, more than the 16 KB of stack the target 'esp32-cam'

@@ -329,13 +329,17 @@ public sealed partial class Esp32s3ExampleTests(ITestOutputHelper output) : IDis
     [Fact]
     public void Each_example_has_a_README_a_circuit_and_a_program_of_the_portable_API_on_safe_pins()
     {
+        // and the ESP-IDF apps since (Bluetooth LE step 7's esp32s3-ble-serial, the networking's esp32s3-web-get), which
+        // chipsim cannot run either and which have no Wokwi circuit
+        string[] apps = [WifiExample, "esp32s3-ble-serial", "esp32s3-web-get"];
         Assert.Equal(
             [
-                "esp32s3-blink", "esp32s3-button", "esp32s3-classes", "esp32s3-lcd-clock", "esp32s3-lcd-traffic-light",
-                "esp32s3-serial", "esp32s3-servo", "esp32s3-timer-blink", "esp32s3-traffic-light", WifiExample,
+                "esp32s3-ble-serial", "esp32s3-blink", "esp32s3-button", "esp32s3-classes", "esp32s3-lcd-clock",
+                "esp32s3-lcd-traffic-light", "esp32s3-serial", "esp32s3-servo", "esp32s3-timer-blink", "esp32s3-traffic-light",
+                "esp32s3-web-get", WifiExample,
             ],
             Board.Examples());
-        foreach (var example in Board.Examples().Where(example => example != WifiExample))
+        foreach (var example in Board.Examples().Where(example => !apps.Contains(example)))
         {
             Board.CheckFolder(example);
             Assert.Equal(XtensaExamples.ReadmePins(example).Order(), XtensaExamples.DiagramPins(example).Order());

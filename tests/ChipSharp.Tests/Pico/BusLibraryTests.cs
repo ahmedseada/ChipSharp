@@ -208,7 +208,11 @@ public sealed class BusLibraryTests
         });
     }
 
-    /// <summary>A function of ChipRuntime of the buses (the serial ports', ADC's and PWM's are SerialAnalogCheckTests').</summary>
+    /// <summary>
+    /// A function of ChipRuntime of the buses as their controller (the serial ports', ADC's and PWM's are
+    /// SerialAnalogCheckTests'; device mode's, I2cTarget's and SpiPeripheral's, DeviceModeTests').
+    /// </summary>
     private static bool IsBus(string name) =>
-        name.StartsWith("I2c", StringComparison.Ordinal) || name.StartsWith("Spi", StringComparison.Ordinal);
+        (name.StartsWith("I2c", StringComparison.Ordinal) || name.StartsWith("Spi", StringComparison.Ordinal))
+        && !name.StartsWith("I2cTarget", StringComparison.Ordinal) && !name.StartsWith("SpiPeripheral", StringComparison.Ordinal);
 }

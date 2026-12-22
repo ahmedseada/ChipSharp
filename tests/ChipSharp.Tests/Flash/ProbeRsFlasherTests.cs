@@ -39,7 +39,9 @@ public sealed class ProbeRsFlasherTests : IDisposable
         var board = new TargetLoader(Path.Combine(AppContext.BaseDirectory, "targets")).Load("bluepill");
         var settings = ProbeRsSettings.Read(board);
 
-        Assert.Equal((null, "stlink"), (board.Image, board.Flasher));   // ChipSharp's own (wave 6); probe-rs: --flasher probe-rs
+        // the board's own flasher is ChipSharp's ST-LINK client (stlink); probe-rs, its fallback, with these arguments
+        Assert.Equal((null, "stlink"), (board.Image, board.Flasher));
+        Assert.Equal("[\"probe-rs\"]", board.Settings["tools"]!["fallback"]!.ToJsonString());
         Assert.Equal(new ProbeRsSettings("STM32F103C8"), settings);
         Assert.Equal(["download", "--chip", "STM32F103C8", "--verify", "--non-interactive", "--disable-progressbars",
             @"C:\Blink\Blink.elf"], ProbeRsFlasher.DownloadArguments(settings, @"C:\Blink\Blink.elf"));
@@ -71,7 +73,9 @@ public sealed class ProbeRsFlasherTests : IDisposable
         var board = new TargetLoader(Path.Combine(AppContext.BaseDirectory, "targets")).Load("weact-h743");
         var settings = ProbeRsSettings.Read(board);
 
-        Assert.Equal((null, "stlink"), (board.Image, board.Flasher));   // ChipSharp's own (wave 6); probe-rs: --flasher probe-rs
+        // the board's own flasher is ChipSharp's ST-LINK client (stlink); probe-rs, its fallback, with these arguments
+        Assert.Equal((null, "stlink"), (board.Image, board.Flasher));
+        Assert.Equal("[\"probe-rs\"]", board.Settings["tools"]!["fallback"]!.ToJsonString());
         Assert.Equal(new ProbeRsSettings("STM32H743VITx"), settings);
         Assert.Equal(["download", "--chip", "STM32H743VITx", "--verify", "--non-interactive", "--disable-progressbars",
             @"C:\Blink\Blink.elf"], ProbeRsFlasher.DownloadArguments(settings, @"C:\Blink\Blink.elf"));

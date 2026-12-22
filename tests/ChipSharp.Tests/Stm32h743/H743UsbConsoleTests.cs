@@ -246,7 +246,7 @@ public sealed partial class H743UsbConsoleTests(ITestOutputHelper output) : IDis
         Assert.Contains("ChipSharp_Runtime_ConsoleRead", names);
         foreach (var symbol in new[] { "chipsharp_isr_irq101", "chipsharp_isr_hardfault", "stm32h743_usb_start",
                      "stm32h743_usb_before_halt", "chipsharp_usb_write", "chipsharp_usb_read", "chipsharp_usb_port_write",
-                     "chipsharp_dwc2_usb_interrupt", "chipsharp_dwc2_usb_start", "chipsharp_usb_setup", "chipsharp_usb_device",
+                     "chipsharp_dwc2_usb_interrupt", "chipsharp_dwc2_usb_start", "chipsharp_usb_setup", "chipsharp_usb_class_device",
                      "ChipSharp_Runtime_UartOpen", "stm32_usart_started" })
         {
             Assert.Contains(symbol, symbols.Keys);

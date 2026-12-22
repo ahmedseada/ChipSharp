@@ -275,8 +275,10 @@ public static class ChipSharpSetup
     /// </summary>
     private static void Fallback(SetupRequest request, TargetTools tools, TextWriter output)
     {
-        // a board that inherits the list but flashes with the tool itself (esptool) has nothing to add
-        var extra = tools.Fallback.Except(tools.Flash, StringComparer.OrdinalIgnoreCase).ToList();
+        // a board that inherits the list but flashes with the tool itself (esptool) has nothing to add, nor a request whose
+        // Wi-Fi build's tools have it already (the ESP32s' esptool, with --with-wifi)
+        var extra = tools.Fallback.Except(tools.Flash, StringComparer.OrdinalIgnoreCase)
+            .Except(request.WithWifi ? tools.Wifi : [], StringComparer.OrdinalIgnoreCase).ToList();
         if (!request.WithFallback && extra.Count > 0)
         {
             var which = extra.Count == 1 ? extra[0] : "<tool>";

@@ -22,10 +22,23 @@ internal static class LiveExamples
     /// The examples the interpreter does not run: they call functions of the native code alone (ChipSharp.Hardware's
     /// Bitstream, PIO's and the AVR's loop counted in cycles: the hardware contract's Interpreter false), or ones the
     /// interpreter's stable list, frozen since ABI 3, never had (pico-sd-log's SD card reads and writes through
-    /// SpiTransfer), which no firmware of the interpreter has.
+    /// SpiTransfer), which no firmware of the interpreter has; the USB classes' examples (pico-usb's, and the classes are the
+    /// native code's alone), the parts' examples whose drivers use the inline arrays the interpreter has not (the
+    /// SX1276's, the MCP2515's and Modbus's), and those that read the SPI bus alone (Spi.Read: the MAX6675's, the
+    /// XPT2046's) or the chip's temperature (Adc.Temperature: pico-displays, pico-large-tft, pico-oleds), functions of the
+    /// stable list no example called before, so that the frozen table of their signatures (src/ChipSharp.Bytecode's
+    /// BytecodeAbiSignatures, which a firmware for live upload makes its thunks from) has none. Since the networking and
+    /// the packs D and E: the parts' examples with inline arrays (the ESP-AT modem's, the W5500's, the PN532's, the
+    /// SX1262's, the air sensors', DMX's and LIN's), and those that call Pin.Release (open drain: the HC-12's, the
+    /// TM1638's), Pin.Input(pin), Spi.Transfer, Uart.Watch or the clock's frequency, which the frozen table has not either.
     /// </summary>
-    public static IReadOnlySet<string> NativeOnly { get; } =
-        new HashSet<string>(StringComparer.Ordinal) { "pico-ws2812", "pico-sd-log", "uno-ws2812-ring" };
+    public static IReadOnlySet<string> NativeOnly { get; } = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "pico-ws2812", "pico-sd-log", "uno-ws2812-ring", "pico-usb-drive", "pico-usb-keyboard", "pico-usb-midi",
+        "pico-lora-button", "pico-modbus-can", "pico-thermocouple", "pico-touch-paint", "pico-displays",
+        "pico-air-quality", "pico-dmx-sender", "pico-espat-web", "pico-ethernet-page", "pico-hc12-radio", "pico-large-tft",
+        "pico-led-keys", "pico-lin", "pico-lora-sx1262", "pico-nfc-reader", "pico-oleds",
+    };
 
     /// <summary>The examples of <paramref name="board"/>: examples/&lt;prefix&gt;*, by name, but the <see cref="NativeOnly"/> ones.</summary>
     public static IReadOnlyList<string> Of(string board) =>
