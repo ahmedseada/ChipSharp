@@ -108,6 +108,18 @@
 
 **ChipSharp.Hardware**
 
+- The Wi-Fi access point and ESP-NOW on the ESP32-S3 and ESP32 (new, networking's N5b): `WifiAccessPoint` and `EspNow`
+  run on `esp32s3-devkitc`, `esp32s3-n16r8`, `esp32-devkitc` and `esp32-cam`, through ESP-IDF, alone or beside `Wifi`,
+  `Net` and each other, started and stopped in any order; built, not yet tried on a real board. The access point is at
+  192.168.4.1 with ESP-IDF's DHCP server, WPA2 and WPA3 with a password, open only for `""`, for up to 15 stations;
+  channels 1 to 11 (ESP-IDF's default country has no more). An ESP-NOW `Send` counts its own acknowledgement only, one that
+  comes late never the next message's; an interrupt handler and `Main` may both `Receive`, each message with its own
+  sender; a program with `EspNow` alone has no IP stack (658.0 KB on the S3). A `Start` that fails takes back what it did
+  and waits 10 seconds at most (QEMU's S3 has no radio, and says so). `chipsharp check` names the four boards elsewhere, and
+  refuses ADC2's pins in such a program, as with `Wifi`. Programs that use neither are built as before, byte for byte. Four
+  new examples: `esp32s3-access-point`, `esp32s3-espnow-pair`, `esp32s3-clock-sync` and `esp32s3-mqtt`
+  (docs/hardware/wifi-access-point.md, esp-now.md; docs/targets/esp-idf.md, "The access point and ESP-NOW").
+
 - Networking on the ESP32-S3 and ESP32 (new, networking's N2): `Net` runs on `esp32s3-devkitc`, `esp32s3-n16r8`,
   `esp32-devkitc` and `esp32-cam`, over ESP-IDF's lwIP: a program that uses it is built as an ESP-IDF app, with the
   Wi-Fi glue that starts the network (join with `Wifi.Connect` first; before that `Net` says `NoNetwork`), the same core

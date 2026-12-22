@@ -2,17 +2,17 @@ namespace ChipSharp.Frontend.Analysis;
 
 /// <summary>
 /// What a target does not have of ESP-NOW (see <see cref="EspNowRules"/>), in C# words: the heading says what the
-/// program needs and why the target does not give it, the hint where it runs and what comes.
+/// program needs and why the target does not give it, the hint where it runs.
 /// </summary>
 internal sealed partial record Unsupported
 {
     /// <summary>
-    /// Where ESP-NOW runs and where docs/hardware/esp-now.md says it comes (the networking handoff of 2026-12-22, sections
-    /// 7.2 and 9: a stand-in on the PC with scripted peers, then ESP-IDF on the ESP32-S3 and the ESP32).
+    /// Where ESP-NOW runs, as docs/hardware/esp-now.md says it: the ESP32-S3 and ESP32 boards, through ESP-IDF, and the PC's
+    /// stand-in.
     /// </summary>
-    private const string EspNowPlan = "The PC has a stand-in of it now (-t host), whose peers a script plays; the " +
-        "ESP32-S3 and ESP32 boards come next (-t esp32s3-devkitc, -t esp32-devkitc), through ESP-IDF " +
-        "(docs/hardware/esp-now.md).";
+    private const string EspNowPlan = "ESP-NOW runs on the ESP32-S3 and ESP32 boards (-t esp32s3-devkitc, -t esp32s3-n16r8, " +
+        "-t esp32-devkitc, -t esp32-cam), where a program that uses EspNow is built with ESP-IDF. The PC (-t host) has a " +
+        "stand-in of it, whose peers a script plays (docs/hardware/esp-now.md).";
 
     /// <summary>
     /// A call of ChipSharp.Hardware.EspNow on a target without an ESP32's radio: no radio, or another maker's (the Pico
@@ -31,11 +31,11 @@ internal sealed partial record Unsupported
     public static Unsupported EspNowRadioNotSupported(string target, string radio) => Rule(
         $"ChipSharp.Hardware.EspNow needs an ESP32's Wi-Fi radio, and the target '{target}' has one ({radio}), which " +
         "ChipSharp does not drive yet",
-        EspNowPlan);
+        "Planned, through ESP-IDF as on the ESP32-S3 and the ESP32: the ESP32-C3's, C6's and C5's radios. " + EspNowPlan);
 
     /// <summary>
-    /// A call of ChipSharp.Hardware.EspNow on a target where Wifi runs (the ESP32-S3 and ESP32 boards) but ESP-NOW does not
-    /// yet: no capability "espNow".
+    /// A call of ChipSharp.Hardware.EspNow on a target where Wifi runs but ESP-NOW does not: no capability "espNow", and no
+    /// ESP-IDF build that has it. None so far: the PC and the ESP32-S3 and ESP32 boards have both.
     /// </summary>
     public static Unsupported EspNowNotYet(string target) => Rule(
         $"ChipSharp.Hardware.EspNow needs the radio for ESP-NOW, and ChipSharp has Wifi on the target '{target}' but not " +
