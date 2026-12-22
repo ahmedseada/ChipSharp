@@ -103,7 +103,7 @@ public sealed partial class Esp32s3N16r8Tests(ITestOutputHelper output) : IDispo
         var devkitc = XtensaBuild.Board(DevKitC);
 
         Assert.Equal([Target, DevKitC, "esp32s3", "xtensa"], board.InheritanceChain);
-        Assert.Equal(("esp32s3", "esp", "esptool"), (board.Runtime, board.Image, board.Flasher));
+        Assert.Equal(("esp32s3", "esp", "esp-rom"), (board.Runtime, board.Image, board.Flasher));   // the DevKitC-1's
         Assert.Equal(("16MB", "8MB"), (board.Setting("esp.flashSize"), devkitc.Setting("esp.flashSize")));
         Assert.Equal("40000000", board.Setting("clockHz"));
         Assert.Equal("48", board.Pins["RGB_LED"]);
@@ -121,9 +121,11 @@ public sealed partial class Esp32s3N16r8Tests(ITestOutputHelper output) : IDispo
 
         Assert.Equal(devkitc.Capabilities.Where(c => c.Key != "heap").ToHashSet(), board.Capabilities.Where(c => c.Key != "heap").ToHashSet());
 
-        // chipsharp setup: esptool and the COM port's CH343P alone
+        // chipsharp setup: the COM port's CH343P alone, nothing to flash with (esp-rom, ChipSharp's own); esptool its
+        // fallback, as the DevKitC-1's
         var tools = TargetTools.Read(board);
-        Assert.Equal(["esptool"], tools.Flash);
+        Assert.Empty(tools.Flash);
+        Assert.Equal(["esptool"], tools.Fallback);
         Assert.Equal([("1A86", "55D3")], tools.Drivers.Select(hint => DriverCheck.UsbIds(hint).Single()));
     }
 
