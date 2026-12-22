@@ -19,6 +19,9 @@ namespace ChipSharp.Runtime.Windows;
 /// capability "ble", Bluetooth LE: the core every radio shares (<see cref="BleFileName"/>) over the PC's stand-in with
 /// a scripted phone (<see cref="BleWindowsFileName"/>). For a target with the capability "net", the network's sockets:
 /// the core every IP stack shares (<see cref="NetFileName"/>) over Windows' own sockets (<see cref="NetWindowsFileName"/>).
+/// For a target with the capability "wifiAccessPoint", the Wi-Fi access point's stand-in
+/// (<see cref="AccessPointWindowsFileName"/>), and for one with "espNow", ESP-NOW's, with peers a script plays
+/// (<see cref="EspNowWindowsFileName"/>).
 /// A program that does not call them links none of these files.
 /// </summary>
 public sealed class WindowsX64Runtime : IArchRuntime
@@ -114,6 +117,19 @@ public sealed class WindowsX64Runtime : IArchRuntime
     /// </summary>
     public const string NetWindowsFileName = "chipsharp_net_windows.c";
 
+    /// <summary>
+    /// The Wi-Fi access point (ChipSharp.Hardware.WifiAccessPoint) on a PC, which makes no network for a program: the
+    /// stand-in, for a target with the capability "wifiAccessPoint": started and stopped, at 127.0.0.1, joined by nobody.
+    /// </summary>
+    public const string AccessPointWindowsFileName = "chipsharp_access_point_windows.c";
+
+    /// <summary>
+    /// ESP-NOW (ChipSharp.Hardware.EspNow) on a PC, which has no radio for it: the stand-in, for a target with the
+    /// capability "espNow", with peers that a script plays (the environment variable CHIPSHARP_ESPNOW_SCRIPT) and a trace
+    /// of what the program sent and the peers did (CHIPSHARP_ESPNOW_TRACE).
+    /// </summary>
+    public const string EspNowWindowsFileName = "chipsharp_espnow_windows.c";
+
     private static readonly Lazy<string> SourceText = new(() => Read(SourceFileName));
     private static readonly Lazy<string> ConsoleSource = new(() => Read(ConsoleFileName));
     private static readonly Lazy<string> FloatTextSource = new(() => Read(FloatTextFileName));
@@ -161,6 +177,14 @@ public sealed class WindowsX64Runtime : IArchRuntime
             .. target.HasCapability("wifi") ? [new GeneratedFile(WifiFileName, Read(WifiFileName))] : Array.Empty<GeneratedFile>(),
             .. target.HasCapability("ble")
                 ? [new GeneratedFile(BleFileName, Read(BleFileName)), new GeneratedFile(BleWindowsFileName, Read(BleWindowsFileName))]
+                : Array.Empty<GeneratedFile>(),
+            // before Net's files: an object linked after the program's last function, though none of it is used, rounds the
+            // code's end up, and a program that uses Net would change by that
+            .. target.HasCapability("wifiAccessPoint")
+                ? [new GeneratedFile(AccessPointWindowsFileName, Read(AccessPointWindowsFileName))]
+                : Array.Empty<GeneratedFile>(),
+            .. target.HasCapability("espNow")
+                ? [new GeneratedFile(EspNowWindowsFileName, Read(EspNowWindowsFileName))]
                 : Array.Empty<GeneratedFile>(),
             .. target.HasCapability("net")
                 ? [new GeneratedFile(NetFileName, Read(NetFileName)), new GeneratedFile(NetWindowsFileName, Read(NetWindowsFileName))]

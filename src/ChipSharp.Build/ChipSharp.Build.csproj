@@ -7,6 +7,7 @@
     <ProjectReference Include="..\ChipSharp.Backend.Vm\ChipSharp.Backend.Vm.csproj" />
     <ProjectReference Include="..\ChipSharp.Bytecode\ChipSharp.Bytecode.csproj" />
     <ProjectReference Include="..\ChipSharp.Flasher.Avrdude\ChipSharp.Flasher.Avrdude.csproj" />
+    <ProjectReference Include="..\ChipSharp.Flasher.CmsisDap\ChipSharp.Flasher.CmsisDap.csproj" />
     <ProjectReference Include="..\ChipSharp.Flasher.EasyPdkProg\ChipSharp.Flasher.EasyPdkProg.csproj" />
     <ProjectReference Include="..\ChipSharp.Flasher.ProbeRs\ChipSharp.Flasher.ProbeRs.csproj" />
     <ProjectReference Include="..\ChipSharp.Flasher.Esptool\ChipSharp.Flasher.Esptool.csproj" />
@@ -14,6 +15,7 @@
     <ProjectReference Include="..\ChipSharp.Flasher.StLink\ChipSharp.Flasher.StLink.csproj" />
     <ProjectReference Include="..\ChipSharp.Flasher.Stm8Flash\ChipSharp.Flasher.Stm8Flash.csproj" />
     <ProjectReference Include="..\ChipSharp.Flasher.Uf2Copy\ChipSharp.Flasher.Uf2Copy.csproj" />
+    <ProjectReference Include="..\ChipSharp.Flasher.UsbAsp\ChipSharp.Flasher.UsbAsp.csproj" />
     <ProjectReference Include="..\ChipSharp.Flasher.WchLink\ChipSharp.Flasher.WchLink.csproj" />
     <ProjectReference Include="..\ChipSharp.Frontend\ChipSharp.Frontend.csproj" />
     <ProjectReference Include="..\ChipSharp.Image.Bin\ChipSharp.Image.Bin.csproj" />
