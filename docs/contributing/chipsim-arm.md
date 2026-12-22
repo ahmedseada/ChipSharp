@@ -15,7 +15,7 @@ tests/ChipSharp.Tests/Renode). W6g runs them in chipsim instead, as W6e did for 
   THIRD-PARTY-NOTICES.txt has the entry (29).
 - **Renode's CPU is not used**: its CortexM.cs wraps tlib, which comes from QEMU. The CPU is chipsharp-Cloud-2's
   CortexM33Core (src/ChipSharp.Simulators/Rp2350, a port of rp2350js, MIT), shared (agreed with chipsharp-Cloud-2 and the
-  coordinator): its generic files move to src/ChipSharp.Simulators/Arm/ in a pure move (the first commit that touches
+  coordinator): its generic files move to src/ChipSharp.Simulators/CortexM/ in a pure move (the first commit that touches
   them, once Cloud-2's instruction-level harness tools/chipsim-diff/m33/ is in main), behind one profile object
   (CortexMProfile: ARMv8-M or ARMv7-M, rp2350js's kept quirks on or off, the FPU's precision, the coprocessors, the
   NVIC's priority bits); the RP2350 profile does exactly what it does today, and every commit that touches the shared
@@ -37,6 +37,7 @@ tests/ChipSharp.Tests/Renode). W6g runs them in chipsim instead, as W6e did for 
 
 | Path | What |
 |---|---|
+| src/ChipSharp.Simulators/CortexM/ | the Cortex-M core shared with the RP2350 (namespace ChipSharp.Simulators.CortexM; not "Arm": the root .gitignore's `[Aa][Rr][Mm]/`, Visual Studio's build folder, would leave an Arm folder out of git at any depth) |
 | src/ChipSharp.Simulators/Renode/ | the part of Renode's framework the models need (registers, timers, IRQ lines), ported, chip-neutral |
 | src/ChipSharp.Simulators/Renode/Peripherals/ | Renode's models, ported (one file a model, its path as Renode's) |
 | src/ChipSharp.Simulators/Stm32/ | the chips (STM32F103, STM32F411): the memory map and wiring as Renode's platform and ChipSharp's overlay |
