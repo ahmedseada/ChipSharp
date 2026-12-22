@@ -489,8 +489,8 @@ public static partial class Simulation
         chipsim rp2040 <image.uf2> runs a Raspberry Pi Pico's image as tools/rp2040-sim/run.mjs runs it on rp2040js, with
         run.mjs's options (--ms, --uart0, --input 15=high, --send, --send-file, --flash-file, --break, --i2c, --spi, --adc,
         --pin, --lcd, --wave, --loop, --padauk, the --usb-* options) and run.mjs's lines, with PIO, DMA and the USB host;
-        --serial, --tm1638, --i2s, --profile, --uart-timing and pack E's parts (ht16k33, ssd1309, ssd1327, apa102) are
-        not in it yet.
+        --serial, --tm1638, --i2s, --profile, --uart-timing and the parts chipsim's shared devices do not have yet are
+        not in it yet (a run that names one says so).
 
         --input drives a pin from outside, as a button or another chip would, e.g. --input PA3=high, or
         --input PA3=low@100ms (the pin changes then, and the change is printed). Give a pin several times to change it

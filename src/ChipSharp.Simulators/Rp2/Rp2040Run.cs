@@ -1434,10 +1434,8 @@ public static partial class Rp2040Run
         private static string? LaterOption(Options options)
         {
             // later: P3 (devices/i2s.mjs, profile.mjs, devices/serial-devices.mjs, uart-line.mjs's --uart-timing,
-            // devices/tm1638.mjs); the shared devices' pack E parts (catalog.mjs's ht16k33, ssd1309, ssd1327 and apa102)
-            var packE = options.Buses.OfType<BusOption>().FirstOrDefault(option => option.Device is "ht16k33" or "ssd1309" or "ssd1327" or "apa102");
-            return packE is not null ? $"--{packE.Kind} {packE.Device}"
-                : options.Tm1638 is not null ? "--tm1638"
+            // devices/tm1638.mjs); pack E's catalog parts wait for the shared devices (MissingDevice)
+            return options.Tm1638 is not null ? "--tm1638"
                 : options.I2s.Count > 0 ? "--i2s"
                 : options.Serial.Count > 0 ? "--serial"
                 : options.Profile is not null || options.ProfileFrom is not null || options.ProfileWaits is not null ? "--profile"
