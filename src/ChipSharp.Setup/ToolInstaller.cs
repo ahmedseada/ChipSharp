@@ -542,7 +542,9 @@ public sealed class ToolInstaller
         var top = Path.GetFullPath(folder);
         var path = Path.GetFullPath(Path.Combine(top, name));
         var within = top.EndsWith(Path.DirectorySeparatorChar) ? top : top + Path.DirectorySeparatorChar;
-        return path.StartsWith(within, StringComparison.OrdinalIgnoreCase) || string.Equals(path, top, StringComparison.OrdinalIgnoreCase)
+        // names compared as the file system compares them: on Linux "../Tools" is not "../tools"
+        var comparison = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        return path.StartsWith(within, comparison) || string.Equals(path, top, comparison)
             ? path
             : throw new InvalidDataException($"'{name}' would be outside the folder it is unpacked into.");
     }
