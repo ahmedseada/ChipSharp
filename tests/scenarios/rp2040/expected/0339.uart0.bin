@@ -1,8 +1,9 @@
-cat 4 1 8
-dog 4 2 110 3 11 8
-puppy 1 120 19 8 3
-11
-10 10 5 3
-3
-True
-dog
+null name: Value cannot be null. (Parameter 'name')
+range index 1: Too far. (Parameter 'index')
+Actual value was 1.
+argument value: Bad argument. (Parameter 'value')
+arithmetic DivideByZeroException: Attempted to divide by zero.
+arithmetic OverflowException: Arithmetic operation resulted in an overflow.
+system no
+format, no variable
+anything else

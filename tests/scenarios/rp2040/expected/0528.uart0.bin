@@ -1,35 +1,7 @@
-Circle { Name = c, Area = 12, Radius = 2 } 12 Circle
-Square { Name = s, Area = 9, Side = 3 } 9 Square
-Tagged x 1 Tagged
-False
-True
-Square { Name = renamed, Area = 4, Side = 2 } Square
-Tagged tag copied
-Base { A is 1 }
-Derived { A is 1, B = 2 }
-True
-False
-True
-1
-Custom { Id = 1, Label = a }
-Device { Name = led, Pin = 25, Count = 3 }
-Device { Name = led, Pin = 26, Count = 3 }
-9 Item { Id = 9 }
-Vector { X = 3, Y = 4, Length2 = 25 } 25 Vector { X = 3, Y = 0, Length2 = 9 }
-True
-True
-False
-True
-7
-True Vector { X = 3, Y = 4, Length2 = 25 }
-Money { Cents = 1250, Currency = EUR }
-True
-Money { Cents = 99, Currency = EUR }
-Mutable { Value = 2, Note = n }
-True
-Mutable { Value = 0, Note =  }
-12 10
-[2..7) 5
-Int32:5 String:x Vector:Vector { X = 3, Y = 4, Length2 = 25 } Money:Money { Cents = 1250, Currency = EUR }
-True False False
-True False True
+4950
+120
+3000
+24
+322640
+11600
+15616

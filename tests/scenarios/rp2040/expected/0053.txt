@@ -1,7 +1,19 @@
-booting {program} (21 UF2 blocks), running 100 ms of simulated time
-[     0.022 ms] UART0 baud 116604
-[     0.022 ms] UART0 baud 115207
-[     0.023 ms] GPIO0 input pull-down
-[     0.024 ms] UART0: start
-[     0.053 ms] UART0: Unhandled exception. System.ArgumentOutOfRangeException: The RP2040 has no GPIO 30: its pins are GPIO 0 to 29. (Parameter 'pin')
-[     0.055 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000a8a, e.g. a division by zero
+booting {program} (40 UF2 blocks), running 1000 ms of simulated time
+[     0.031 ms] GPIO8 input pull-up
+[     0.031 ms] GPIO9 input pull-up
+[     0.033 ms] I2C0 399361 Hz
+[     0.034 ms] I2C0 0x76 write d0, read 58
+[     0.036 ms] UART0 baud 116604
+[     0.036 ms] UART0 baud 115207
+[     0.037 ms] GPIO0 input pull-down
+[     0.041 ms] UART0: chip id 0x58
+[     0.045 ms] I2C0 0x76 write f7, read 80 00 00 80 00 00
+[     0.068 ms] UART0: asleep: 524288
+[     0.079 ms] I2C0 0x76 write 88, read 70 6b 43 67 18 fc 7d 8e 43 d6 d0 0b 27 0b 8c 00 f9 ff 8c 3c f8 c6 70 17
+[     0.081 ms] I2C0 0x76 write f4 27
+[     0.087 ms] I2C0 0x76 write f7, read 65 5a c0 7e ed 00
+[     0.130 ms] UART0: adc_T 519888, adc_P 415148
+[     0.162 ms] UART0: t_fine 128422, temperature 25.08 C
+[     0.189 ms] UART0: pressure 100656 Pa (32-bit)
+[     0.291 ms] UART0: pressure 25767233 / 256 = 100653.25 Pa (64-bit)
+[     0.292 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

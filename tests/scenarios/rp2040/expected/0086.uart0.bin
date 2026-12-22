@@ -1,2 +1,2 @@
-busy until now, 256 bytes waiting
-256 bytes, sum 13428, first 48, last 53, then -1
+start
+Unhandled exception. System.InvalidOperationException: GPIO 15 is not a PWM output: call Pwm.Output(15, frequency) first.

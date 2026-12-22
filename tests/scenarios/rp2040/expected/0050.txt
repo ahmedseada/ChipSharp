@@ -1,13 +1,7 @@
-booting {program} (20 UF2 blocks), running 10000 ms of simulated time
-[     0.284 ms] UART0 baud 116604
-[     0.284 ms] UART0 baud 115207
-[     0.284 ms] GPIO0 input pull-down
-[     0.286 ms] UART0: 7381
-[     0.296 ms] UART0: 2520
-[     0.360 ms] UART0: 1
-[     0.363 ms] UART0: 32
-[     0.374 ms] UART0: True
-[     0.381 ms] UART0: False
-[     0.382 ms] UART0: 1
-[     0.384 ms] UART0: 2
-[     0.384 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (21 UF2 blocks), running 100 ms of simulated time
+[     0.022 ms] UART0 baud 116604
+[     0.022 ms] UART0 baud 115207
+[     0.023 ms] GPIO0 input pull-down
+[     0.024 ms] UART0: start
+[     0.098 ms] UART0: Unhandled exception. System.InvalidOperationException: GPIO 17 shares PWM slice 0 with GPIO 0, which runs at 1000 Hz, and a slice runs at one frequency. Give both the same frequency, stop GPIO 0 first, or use a pin of another slice.
+[     0.100 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000a96, e.g. a division by zero

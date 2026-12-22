@@ -1,7 +1,16 @@
-booting {program} (49 UF2 blocks), running 10000 ms of simulated time
-[     0.073 ms] UART0 baud 116604
-[     0.073 ms] UART0 baud 115207
-[     0.073 ms] GPIO0 input pull-down
-[     0.074 ms] UART0: 1
-[     0.176 ms] UART0: Unhandled exception. System.InvalidOperationException: Collection was modified; enumeration operation may not execute.
-[     0.176 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10002690, e.g. a division by zero
+booting {program} (73 UF2 blocks), running 20000 ms of simulated time
+[     0.104 ms] UART0 baud 116604
+[     0.104 ms] UART0 baud 115207
+[     0.104 ms] GPIO0 input pull-down
+[     0.109 ms] UART0: filter odd: True
+[     0.114 ms] UART0: inner caught 1
+[     0.139 ms] UART0: filter odd: False
+[     0.147 ms] UART0: filter outer: True
+[     0.151 ms] UART0: outer caught 2
+[     0.176 ms] UART0: filter odd: True
+[     0.181 ms] UART0: inner caught 3
+[     0.205 ms] UART0: filter odd: False
+[     0.211 ms] UART0: inner four code 4
+[     0.218 ms] UART0: filters ran 5 times
+[     0.245 ms] UART0: message filter code 9
+[     0.245 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

@@ -1,19 +1,10 @@
-booting {program} (10 UF2 blocks), running 100 ms of simulated time
-[     0.021 ms] GPIO6 input pull-down
-[     0.021 ms] GPIO6 low
-[     0.021 ms] GPIO6 high
-[     0.021 ms] GPIO7 input pull-down
-[     0.021 ms] GPIO7 low
-[    10.022 ms] GPIO6 low
-[    10.022 ms] GPIO7 high
-[    20.023 ms] GPIO6 high
-[    20.023 ms] GPIO7 low
-[    30.024 ms] GPIO6 low
-[    30.024 ms] GPIO7 high
-[    40.025 ms] GPIO6 high
-[    40.025 ms] GPIO7 low
-[    40.026 ms] UART0 baud 116604
-[    40.026 ms] UART0 baud 115207
-[    40.026 ms] GPIO0 input pull-down
-[    40.030 ms] UART0: False False
-[    40.030 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (31 UF2 blocks), running 200 ms of simulated time
+[     0.032 ms] GPIO26 input pull-up
+[     0.032 ms] GPIO27 input pull-up
+[     0.034 ms] I2C1 100000 Hz
+[     0.034 ms] I2C1 0x27 write: no answer
+[     0.038 ms] UART0 baud 116604
+[     0.038 ms] UART0 baud 115207
+[     0.039 ms] GPIO0 input pull-down
+[     0.045 ms] UART0: No LCD answers at address 39: check its wiring.
+[     0.046 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

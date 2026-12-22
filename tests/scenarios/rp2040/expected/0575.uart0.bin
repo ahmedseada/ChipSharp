@@ -1,7 +1,23 @@
-True EF4016 4194304
-True True
-True True True True
-True 1C False False
-True 00 02 60
-False False
-False True True 3
+2 b 2
+Lane south True
+x2
+south True
+1 2 |
+p q |
+Lane south 2
+1
+2
+zq
+3c 3
+4 south
+p q a b end |
+abxy!
+Lane north Lane south Lane east |
+0 0
+2g2g4 8
+g0 g1 x one two |
+1 two Lane north 3.5 c  |
+3 c 0
+b2
+6 6
+bc2

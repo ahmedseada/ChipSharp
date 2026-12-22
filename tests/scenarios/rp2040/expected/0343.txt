@@ -1,41 +1,33 @@
-booting {program} (49 UF2 blocks), running 20000 ms of simulated time
-[     0.069 ms] UART0 baud 116604
-[     0.069 ms] UART0 baud 115207
-[     0.069 ms] GPIO0 input pull-down
-[     0.093 ms] UART0: 0: True True True False True False False False False an apple
-[     0.100 ms] UART0: 150
-[     0.102 ms] UART0: 1
-[     0.109 ms] UART0: 150
-[     0.137 ms] UART0: 1: True False False False True False False False False a big fruit
-[     0.144 ms] UART0: 200
-[     0.146 ms] UART0: -1
-[     0.153 ms] UART0: 200
-[     0.181 ms] UART0: 2: True False True False True False False False False a sour lemon
-[     0.184 ms] UART0: 3
-[     0.188 ms] UART0: 90
-[     0.215 ms] UART0: 3: False False True False True False False False False a name
-[     0.217 ms] UART0: 9
-[     0.219 ms] UART0: 0
-[     0.247 ms] UART0: 4: False False False False True False False False False something
-[     0.249 ms] UART0: -1
-[     0.250 ms] UART0: 0
-[     0.282 ms] UART0: 5: False False False False True True False False False three numbers
-[     0.284 ms] UART0: -1
-[     0.285 ms] UART0: 0
-[     0.317 ms] UART0: 6: False False False False True False True False True fruits
-[     0.319 ms] UART0: -1
-[     0.321 ms] UART0: 0
-[     0.351 ms] UART0: 7: False False False False True False True True True fruits
-[     0.353 ms] UART0: -1
-[     0.355 ms] UART0: 0
-[     0.380 ms] UART0: 8: False False False True False False False False False nothing
-[     0.381 ms] UART0: -1
-[     0.383 ms] UART0: 0
-[     0.391 ms] UART0: 10
-[     0.398 ms] UART0: 2
-[     0.401 ms] UART0: True
-[     0.404 ms] UART0: 9
-[     0.405 ms] UART0: True
-[     0.406 ms] UART0: True
-[     0.412 ms] UART0: True False False
-[     0.412 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (66 UF2 blocks), running 60000 ms of simulated time
+[     0.077 ms] UART0 baud 116604
+[     0.077 ms] UART0 baud 115207
+[     0.077 ms] GPIO0 input pull-down
+[     0.086 ms] UART0: int: True True True
+[     0.100 ms] UART0: int long: False False -
+[     0.119 ms] UART0: byte: True True True
+[     0.139 ms] UART0: bool: True True True
+[     0.152 ms] UART0: char: False False -
+[     0.176 ms] UART0: NaN: True True True
+[     0.200 ms] UART0: zeros: True True True
+[     0.224 ms] UART0: float zeros: True True True
+[     0.247 ms] UART0: float NaN: True True True
+[     0.266 ms] UART0: enum: True True True
+[     0.280 ms] UART0: enum int: False False -
+[     0.308 ms] UART0: floats: True True True
+[     0.337 ms] UART0: floats zeros: True True True
+[     0.360 ms] UART0: floats differ: False False -
+[     0.398 ms] UART0: named: True True True
+[     0.420 ms] UART0: named null: True True True
+[     0.437 ms] UART0: named other: False False -
+[     0.465 ms] UART0: tens: True True True
+[     0.484 ms] UART0: empty: True True True
+[     0.529 ms] UART0: outer: True True True
+[     0.555 ms] UART0: outer maybe: False False -
+[     0.587 ms] UART0: outer anything: False False -
+[     0.616 ms] UART0: outer thing: False False -
+[     0.621 ms] UART0: 5
+[     0.630 ms] UART0: True False False True
+[     0.639 ms] UART0: False True False
+[     0.671 ms] UART0: 5 4 1 7995514
+[     0.759 ms] UART0: 1073217536 1075838976 5
+[     0.759 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

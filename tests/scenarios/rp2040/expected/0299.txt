@@ -1,14 +1,19 @@
-booting {program} (20 UF2 blocks), running 200 ms of simulated time
-[     0.029 ms] GPIO12 input pull-down
-[     0.029 ms] GPIO12 low
-[     0.029 ms] GPIO13 input pull-down
-[     0.029 ms] GPIO13 low
-[     0.033 ms] UART0 baud 9609
-[     0.033 ms] UART0 baud 9600
-[     0.034 ms] GPIO0 input pull-down
-[     0.037 ms] UART0: ok
-[    20.000 ms] input: UART0 "abc"
-[    22.087 ms] GPIO12 high
-[    22.088 ms] GPIO12 low
-[    22.088 ms] UART0: bcd (no line ending)
-[    22.088 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (7 UF2 blocks), running 200 ms of simulated time
+[     0.021 ms] GPIO10 input pull-down
+[     0.021 ms] GPIO10 low
+[     0.021 ms] GPIO14 input pull-down
+[     0.021 ms] GPIO14 input
+[    10.000 ms] input: GPIO14 high
+[    10.000 ms] GPIO10 high
+[    20.000 ms] input: GPIO14 low
+[    30.000 ms] input: GPIO14 high
+[    30.000 ms] GPIO10 low
+[    40.000 ms] input: GPIO14 low
+[    40.000 ms] GPIO10 high
+[    50.000 ms] input: GPIO14 high
+[    60.000 ms] input: GPIO14 low
+[    60.000 ms] GPIO10 low
+[    65.000 ms] input: GPIO14 high
+[    65.000 ms] GPIO10 high
+[    80.000 ms] input: GPIO14 low
+[    90.025 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

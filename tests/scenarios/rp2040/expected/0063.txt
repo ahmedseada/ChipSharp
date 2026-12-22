@@ -1,24 +1,9 @@
-booting {program} (20 UF2 blocks), running 60000 ms of simulated time
-[     0.022 ms] UART0 baud 116604
-[     0.022 ms] UART0 baud 115207
-[     0.022 ms] GPIO0 input pull-down
-[     0.025 ms] UART0: crossroads
-[     0.026 ms] UART0: 
-[     0.034 ms] UART0: road : 1 (north)
-[     0.040 ms] UART0:     green 13
-[     0.045 ms] UART0:     cut short True
-[     0.056 ms] UART0: lane : 1 interrupted, move to lane 3
-[     0.064 ms] UART0: road : 2 (east)
-[     0.070 ms] UART0:     green 15
-[     0.075 ms] UART0:     cut short False
-[     0.083 ms] UART0: road : 3 (south)
-[     0.089 ms] UART0:     green 30
-[     0.094 ms] UART0:     cut short False
-[     0.102 ms] UART0: road : 4 (west)
-[     0.109 ms] UART0:     green 15
-[     0.114 ms] UART0:     cut short False
-[     0.159 ms] UART0: cycle 73 s, 18.25 s a road
-[     0.168 ms] UART0: against a 90 s cycle: -17
-[     0.176 ms] UART0: road 5 is [], no road at all
-[     0.177 ms] UART0: True
-[     0.178 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (17 UF2 blocks), running 10000 ms of simulated time
+[     0.544 ms] UART0 baud 116604
+[     0.544 ms] UART0 baud 115207
+[     0.544 ms] GPIO0 input pull-down
+[     0.545 ms] UART0: 573194
+[     0.548 ms] UART0: 1
+[     0.550 ms] UART0: 0
+[     0.558 ms] UART0: 210
+[     0.559 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

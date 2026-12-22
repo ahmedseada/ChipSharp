@@ -1,18 +1,15 @@
-booting {program} (89 UF2 blocks), running 120000 ms of simulated time
-[     0.627 ms] UART0 baud 116604
-[     0.627 ms] UART0 baud 115207
-[     0.627 ms] GPIO0 input pull-down
-[     0.643 ms] UART0: 0: RECT 9X1 507 1042
-[    28.259 ms] UART0: 30: RECT 8X9 655 -8887099859292458676
-[    55.714 ms] UART0: 60: RECT 5X1 215 -791760924238876604
-[    83.582 ms] UART0: 90: RECT 9X2 255 -4221077534175871877
-[   111.419 ms] UART0: 120: RECT 9X1 165 7500051899288803603
-[   138.990 ms] UART0: 150: RECT 9X2 405 -7591546845925329743
-[   166.595 ms] UART0: 180: RECT 6X3 548 -9169539744008821702
-[   194.583 ms] UART0: 210: RECT 9X9 657 -5849483183755092563
-[   222.130 ms] UART0: 240: RECT 6X8 755 4611877492032213462
-[   249.599 ms] UART0: 270: RECT 5X8 164 -6875709918584186598
-[   276.033 ms] UART0: 300
-[   276.044 ms] UART0: 3594
-[   276.541 ms] UART0: -6761084227060100574
-[   276.542 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (84 UF2 blocks), running 120000 ms of simulated time
+[     2.219 ms] UART0 baud 116604
+[     2.219 ms] UART0 baud 115207
+[     2.219 ms] GPIO0 input pull-down
+[     2.228 ms] UART0: readings: 5, numbers: 5
+[     2.438 ms] UART0: contains (3, 30): True, (3, 31): False
+[     2.523 ms] UART0: contains 16: True, 17: False
+[     2.550 ms] UART0: popped: 50 25
+[     3.336 ms] UART0: array: 9 readings, total 204, past the end: True
+[     3.615 ms] UART0: list: 9 readings, total 204, past the end: True
+[     3.630 ms] UART0: new T(): sensor -1, 0
+[     3.672 ms] UART0: equal: True False
+[   769.779 ms] UART0: checksum: 120018
+[   769.820 ms] UART0: 4321
+[   769.822 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

@@ -1,22 +1,49 @@
-booting {program} (53 UF2 blocks), running 60000 ms of simulated time
-[     0.071 ms] UART0 baud 116604
-[     0.071 ms] UART0 baud 115207
-[     0.071 ms] GPIO0 input pull-down
-[     0.072 ms] UART0: 8
-[     0.077 ms] UART0: 34
-[     0.082 ms] UART0: road4
-[     0.090 ms] UART0: 1 1 0 1
-[     0.113 ms] UART0: 42
-[     0.130 ms] UART0: 43210
-[     0.131 ms] UART0: True
-[     0.281 ms] UART0: 9 16 4 True 8000000000
-[     0.287 ms] UART0: 9
-[     0.299 ms] UART0: 3 1 15
-[     0.305 ms] UART0: 2 1 0
-[     0.308 ms] UART0: 8
-[     0.312 ms] UART0: True True
-[     0.324 ms] UART0: True False True True
-[     0.330 ms] UART0: True False False
-[     0.338 ms] UART0: True 9 0
-[     0.342 ms] UART0: True False
-[     0.342 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (46 UF2 blocks), running 60000 ms of simulated time
+[     0.083 ms] UART0 baud 116604
+[     0.083 ms] UART0 baud 115207
+[     0.083 ms] GPIO0 input pull-down
+[     0.087 ms] UART0: open outer1
+[     0.108 ms] UART0: open inner1
+[     0.113 ms] UART0: middle finally 1
+[     0.118 ms] UART0: close inner1
+[     0.122 ms] UART0: close outer1
+[     0.126 ms] UART0: 10
+[     0.147 ms] UART0: open outer2
+[     0.167 ms] UART0: open inner2
+[     0.172 ms] UART0: inner finally 2
+[     0.177 ms] UART0: try in a finally
+[     0.182 ms] UART0: finally in a finally
+[     0.187 ms] UART0: middle finally 2
+[     0.192 ms] UART0: close inner2
+[     0.197 ms] UART0: close outer2
+[     0.201 ms] UART0: 20
+[     0.221 ms] UART0: open outer3
+[     0.242 ms] UART0: open inner3
+[     0.245 ms] UART0: body 3
+[     0.251 ms] UART0: inner finally 3
+[     0.255 ms] UART0: try in a finally
+[     0.260 ms] UART0: finally in a finally
+[     0.266 ms] UART0: middle finally 3
+[     0.270 ms] UART0: close inner3
+[     0.276 ms] UART0: after the using 3
+[     0.281 ms] UART0: close outer3
+[     0.284 ms] UART0: 30
+[     0.286 ms] UART0: 0
+[     0.293 ms] UART0: 713
+[     0.300 ms] UART0: unlock 4
+[     0.304 ms] UART0: unlock 3
+[     0.308 ms] UART0: unlock 2
+[     0.314 ms] UART0: walker disposed at 2
+[     0.316 ms] UART0: 1
+[     0.322 ms] UART0: unlock 2
+[     0.326 ms] UART0: unlock 1
+[     0.333 ms] UART0: walker disposed at 0
+[     0.334 ms] UART0: -3
+[     0.339 ms] UART0: step 10
+[     0.345 ms] UART0: step 20
+[     0.350 ms] UART0: step 30
+[     0.356 ms] UART0: steps done at 4
+[     0.362 ms] UART0: count 3
+[     0.368 ms] UART0: walker disposed at 2
+[     0.373 ms] UART0: a null in a using
+[     0.373 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

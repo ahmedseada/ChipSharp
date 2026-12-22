@@ -1,5 +1,2 @@
-True
-False 2
-True 12 61 64
-1500 True
-1500 0 57
+start
+Unhandled exception. System.InvalidOperationException: GPIO 26 is not an analog input yet: call Adc.Input(26) first.

@@ -1,15 +1,28 @@
-booting {program} (107 UF2 blocks), running 20000 ms of simulated time
-[     0.233 ms] booted: the bootrom entered the image at 0x10001e88
-[     0.336 ms] UART0 baud 115741
-[     0.336 ms] UART0 baud 115207
-[     0.338 ms] UART0: read 2
-[     0.356 ms] UART0: timed out on pin 3 (SensorTimeout)
-[     0.368 ms] UART0: bad reading at 4 (SensorException)
-[     0.408 ms] UART0: throw null: Object reference not set to an instance of an object.
-[     0.433 ms] UART0: attempt 2
-[     0.460 ms] UART0: NotImplementedException: The method or operation is not implemented.
-[     0.465 ms] UART0: no throw
-[     0.467 ms] UART0: fine
-[     0.524 ms] UART0: caught FormatException: The input string '?' was not in a correct format.
-[     0.540 ms] UART0: other InvalidCastException
-[     0.541 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (89 UF2 blocks), running 20000 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x10001b4c
+[     0.344 ms] UART0 baud 115741
+[     0.345 ms] UART0 baud 115207
+[     0.348 ms] UART0: open level 2
+[     0.360 ms] UART0: open level 1
+[     0.373 ms] UART0: open level 0
+[     0.379 ms] UART0: item 1
+[     0.386 ms] UART0: close level 0
+[     0.392 ms] UART0: guard 0 released
+[     0.397 ms] UART0: close level 1
+[     0.403 ms] UART0: guard 1 released
+[     0.407 ms] UART0: close level 2
+[     0.413 ms] UART0: guard 2 released
+[     0.448 ms] UART0: caught: Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index')
+[     0.457 ms] UART0: open countdown
+[     0.458 ms] UART0: 3
+[     0.461 ms] UART0: 2
+[     0.465 ms] UART0: 1
+[     0.474 ms] UART0: countdown finally
+[     0.478 ms] UART0: close countdown
+[     0.486 ms] UART0: caught: no zero
+[     0.495 ms] UART0: open countdown
+[     0.496 ms] UART0: 5
+[     0.507 ms] UART0: countdown finally
+[     0.511 ms] UART0: close countdown
+[     0.517 ms] UART0: caught: stop the loop
+[     0.517 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

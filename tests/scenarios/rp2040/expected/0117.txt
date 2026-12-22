@@ -1,30 +1,22 @@
-booting {program} (33 UF2 blocks), running 500 ms of simulated time
-[     0.031 ms] GPIO26 input pull-up
-[     0.031 ms] GPIO27 input pull-up
-[     0.033 ms] I2C1 399361 Hz
-[     0.033 ms] I2C1 0x50 read 00
-[     0.043 ms] I2C1 0x50 write 10 41 42 43 44 45 46 47 48
-[     0.045 ms] I2C1 0x50 read 00
-[     0.052 ms] I2C1 0x50 write 18 49 4a 4b 4c 4d 4e 4f 50
-[     0.054 ms] I2C1 0x50 read 00
-[     0.059 ms] I2C1 0x50 write 20 51 52 53 54
-[     0.061 ms] I2C1 0x50 read 00
-[     0.062 ms] UART0 baud 116604
-[     0.062 ms] UART0 baud 115207
-[     0.063 ms] GPIO0 input pull-down
-[     0.066 ms] UART0: True True
-[     0.075 ms] I2C1 0x50 write 10, read 41 42 43 44 45 46 47 48 49 4a 4b 4c 4d 4e 4f 50 51 52 53 54
-[     0.077 ms] UART0: True
-[     0.108 ms] UART0: ABCDEFGHIJKLMNOPQRST
-[     0.110 ms] I2C1 0x50 write 40 5a
-[     0.112 ms] I2C1 0x50 read 00
-[     0.115 ms] I2C1 0x50 write 40, read 5a
-[     0.127 ms] UART0: True 90 -1 False
-[     0.134 ms] I2C1 0x50 write 00 10 41 42
-[     0.136 ms] I2C1 0x50 read 00
-[     0.139 ms] UART0: True
-[     0.140 ms] I2C1 0x51 read: no answer
-[     0.142 ms] I2C1 0x51 write: no answer
-[     0.144 ms] I2C1 0x51 write: no answer
-[     0.151 ms] UART0: False -1 False
-[     0.151 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (18 UF2 blocks), running 50 ms of simulated time
+[     0.338 ms] GPIO2 input pull-down
+[     0.338 ms] GPIO2 low
+[     0.656 ms] GPIO3 input pull-down
+[     0.656 ms] GPIO3 low
+[     0.975 ms] GPIO4 input pull-down
+[     0.975 ms] GPIO4 low
+[     1.293 ms] GPIO5 input pull-down
+[     1.293 ms] GPIO5 low
+[     1.611 ms] GPIO6 input pull-down
+[     1.611 ms] GPIO6 low
+[     1.930 ms] GPIO7 input pull-down
+[     1.930 ms] GPIO7 low
+[     2.248 ms] GPIO8 input pull-down
+[     2.248 ms] GPIO8 low
+[     2.566 ms] GPIO9 input pull-down
+[     2.566 ms] GPIO9 low
+[     2.570 ms] UART0 baud 116604
+[     2.570 ms] UART0 baud 115207
+[     2.570 ms] GPIO0 input pull-down
+[     2.603 ms] UART0: Unhandled exception. System.InvalidOperationException: GPIO 10 cannot be a bit stream: PIO0's and PIO1's 8 state machines drive 8 other pins already.
+[     2.603 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000744, e.g. a division by zero

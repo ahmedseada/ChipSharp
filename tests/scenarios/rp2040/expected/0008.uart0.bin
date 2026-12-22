@@ -1,9 +1,7 @@
-servo at 0 degrees
-servo at 45 degrees
-servo at 90 degrees
-servo at 135 degrees
-servo at 180 degrees
-servo at 135 degrees
-servo at 90 degrees
-servo at 45 degrees
-servo at 0 degrees
+ChipSharp on a Pico. Commands: led on, led off, status
+> LED on
+> LED on, 2 commands
+> you said: hello, Pico
+> LED off
+> LED off, 5 commands
+> 

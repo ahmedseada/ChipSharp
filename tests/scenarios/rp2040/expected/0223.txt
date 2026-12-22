@@ -1,15 +1,12 @@
-booting {program} (6 UF2 blocks), running 1000 ms of simulated time
-[     0.020 ms] GPIO25 input pull-down
-[     0.021 ms] GPIO25 low
-[     0.021 ms] GPIO15 input pull-down
-[     0.021 ms] GPIO15 input
-[     0.021 ms] GPIO15 input pull-down
-[   100.000 ms] input: GPIO15 high
-[   100.000 ms] GPIO25 high
-[   200.000 ms] input: GPIO15 low
-[   300.500 ms] input: GPIO15 high
-[   300.500 ms] GPIO25 low
-[   400.000 ms] input: GPIO15 low
-[   700.000 ms] input: GPIO15 high
-[   700.000 ms] GPIO25 high
-[  1000.000 ms] stopped: 1000 ms of simulated time have passed
+booting {program} (13 UF2 blocks), running 60000 ms of simulated time
+[     0.022 ms] UART0 baud 116604
+[     0.022 ms] UART0 baud 115207
+[     0.022 ms] GPIO0 input pull-down
+[     0.023 ms] UART0: 1
+[     0.029 ms] UART0: 120
+[     0.066 ms] UART0: 479001600
+[     0.124 ms] UART0: 6227020800
+[     0.569 ms] UART0: 2432902008176640000
+[     1.014 ms] UART0: 2432902008176640000
+[     1.469 ms] UART0: -4249290049419214848
+[     1.469 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

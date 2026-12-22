@@ -1,12 +1,13 @@
-booting {program} (19 UF2 blocks), running 10000 ms of simulated time
-[     0.022 ms] UART0 baud 116604
-[     0.022 ms] UART0 baud 115207
-[     0.022 ms] GPIO0 input pull-down
-[     0.034 ms] UART0: [next 1][next 2]1 and 2
-[     0.051 ms] UART0: [next 3][next 4][flag]a3b4True
-[     0.061 ms] UART0: 4 5 7 7 6
-[     0.067 ms] UART0: 6 6 7
-[     0.104 ms] UART0: [next 5][word 5][flag][next 6][next 7]odd True  |   6|007
-[     0.110 ms] UART0: [next 8]8
-[     0.152 ms] UART0: [next 9][next 10][next 11][next 12][word 12]v9101112even
-[     0.152 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (29 UF2 blocks), running 450 ms of simulated time
+[     0.030 ms] USB attached, full speed
+[   100.030 ms] USB bus reset
+[   120.096 ms] USB SET_ADDRESS 5
+[   122.130 ms] USB device 1209:0001, USB 2.00, class ef/02/01, endpoint 0 of 64 bytes
+[   122.264 ms] USB configuration: 2 interfaces, CDC ACM (interface 0, data 1, with an interface association), notification IN 0x81, bulk IN 0x83 and OUT 0x02 of 64 bytes, 500 mA
+[   122.425 ms] USB strings: manufacturer "ChipSharp", product "ChipSharp Pico"
+[   122.458 ms] USB SET_CONFIGURATION 1
+[   122.458 ms] USB port opened: 115200 baud, DTR on
+[   200.106 ms] USB: tick 2 from the timer's interrupt, a line long enough to fill most of a packet
+[   300.106 ms] USB: tick 3 from the timer's interrupt, a line long enough to fill most of a packet
+[   400.106 ms] USB: tick 4 from the timer's interrupt, a line long enough to fill most of a packet
+[   450.000 ms] stopped: 450 ms of simulated time have passed

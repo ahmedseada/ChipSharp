@@ -1,9 +1,13 @@
-booting {program} (8 UF2 blocks), running 10000 ms of simulated time
-[     0.034 ms] UART0 baud 116604
-[     0.034 ms] UART0 baud 115207
-[     0.034 ms] GPIO0 input pull-down
-[     0.035 ms] UART0: 16000
-[     0.049 ms] UART0: 15005
-[     0.063 ms] UART0: 16000
-[     0.079 ms] UART0: 60000
-[     0.079 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (23 UF2 blocks), running 200 ms of simulated time
+[     0.025 ms] GPIO18 input pull-down
+[     0.025 ms] GPIO19 input pull-down
+[     0.036 ms] SPI0 mode 1, 3289474 Hz
+[     0.331 ms] SPI0 WS2812 ff0000 004000 000000 000040
+[     0.655 ms] SPI0 WS2812 123456 123456 123456 123456
+[     0.979 ms] SPI0 WS2812 000000 000000 000000 000000
+[     1.304 ms] SPI0 WS2812 010203 000000 000000 000000
+[     1.329 ms] GPIO10 input pull-down
+[     1.329 ms] GPIO11 input pull-down
+[     1.345 ms] SPI1 mode 1, 3289474 Hz
+[     1.635 ms] SPI1 SK6812RGBW 0a141e28 010203ff
+[     1.656 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

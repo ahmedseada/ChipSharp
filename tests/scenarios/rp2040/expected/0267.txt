@@ -1,6 +1,6 @@
-booting {program} (9 UF2 blocks), running 1000 ms of simulated time
-[     0.021 ms] UART0 baud 116604
-[     0.021 ms] UART0 baud 115207
+booting {program} (15 UF2 blocks), running 1000 ms of simulated time
+[     0.022 ms] UART0 baud 116604
+[     0.022 ms] UART0 baud 115207
 [     0.022 ms] GPIO0 input pull-down
-[     0.046 ms] UART0: [  cafÃ©] [cafÃ©  ] [  ð] [æ¥æ¬ ]
-[     0.046 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+[     0.069 ms] UART0: Unhandled exception. System.ArgumentException: GPIO 4 is not a TX pin of SPI0: its TX pins are GPIO 3, 7, 19 and 23 (-1 for none). (Parameter 'tx')
+[     0.069 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000ab4, e.g. a division by zero

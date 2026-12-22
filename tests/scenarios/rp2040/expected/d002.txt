@@ -1,22 +1,19 @@
-booting {program} (34 UF2 blocks), running 1300 ms of simulated time
-[     0.021 ms] GPIO25 input pull-down
-[     0.021 ms] GPIO25 low
-[     0.031 ms] GPIO4 input pull-up
-[     0.031 ms] GPIO5 input pull-up
-[     0.033 ms] I2C0 399361 Hz
-[     0.033 ms] I2C0 0x0d write: no answer
-[     0.037 ms] I2C0 0x1e write 0a, read 48 34 33
-[     0.041 ms] HMC5883L 0x1e continuous, gain 1090 a gauss, 8 samples at 15 Hz
-[     0.041 ms] I2C0 0x1e write 00 70 20 00
-[   200.043 ms] UART0 baud 116604
-[   200.043 ms] UART0 baud 115207
-[   200.043 ms] GPIO0 input pull-down
-[   200.046 ms] UART0: HMC5883L found
-[   200.047 ms] I2C0 0x53 write: no answer
-[   200.053 ms] I2C0 0x1e write 03, read 01 b4 02 21 fe b9
-[   200.075 ms] UART0: 323.3 degrees, NW
-[   700.080 ms] I2C0 0x1e write 03, read 01 b4 02 21 fe b9
-[   700.102 ms] UART0: 323.3 degrees, NW
-[  1200.108 ms] I2C0 0x1e write 03, read 01 b4 02 21 fe b9
-[  1200.130 ms] UART0: 323.3 degrees, NW
-[  1300.000 ms] stopped: 1300 ms of simulated time have passed
+booting {program} (24 UF2 blocks), running 400 ms of simulated time
+[     0.021 ms] GPIO15 input pull-down
+[     0.021 ms] GPIO15 input
+[     0.021 ms] GPIO15 input pull-up
+[     0.026 ms] GPIO18 input pull-down
+[     0.026 ms] GPIO19 input pull-down
+[     0.057 ms] SPI0 mode 0, 3906250 Hz
+[     0.097 ms] SPI0 APA102 30 LEDs: ff0000/4 ff3300/4 ff6600/4 ff9900/4 ffcc00/4 ffff00/4 ccff00/4 99ff00/4 66ff00/4 33ff00/4 00ff00/4 00ff33/4 00ff66/4 00ff99/4 00ffcc/4 00ffff/4 00ccff/4 0099ff/4 0066ff/4 0033ff/4 0000ff/4 3300ff/4 6600ff/4 9900ff/4 cc00ff/4 ff00ff/4 ff00cc/4 ff0099/4 ff0066/4 ff0033/4
+[    50.173 ms] SPI0 APA102 30 LEDs: ff1900/4 ff4c00/4 ff7f00/4 ffb200/4 ffe500/4 e6ff00/4 b3ff00/4 80ff00/4 4dff00/4 1aff00/4 00ff19/4 00ff4c/4 00ff7f/4 00ffb2/4 00ffe5/4 00e6ff/4 00b3ff/4 0080ff/4 004dff/4 001aff/4 1900ff/4 4c00ff/4 7f00ff/4 b200ff/4 e500ff/4 ff00e6/4 ff00b3/4 ff0080/4 ff004d/4 ff001a/4
+[   100.249 ms] SPI0 APA102 30 LEDs: ff3300/4 ff6600/4 ff9900/4 ffcc00/4 ffff00/4 ccff00/4 99ff00/4 66ff00/4 33ff00/4 00ff00/4 00ff33/4 00ff66/4 00ff99/4 00ffcc/4 00ffff/4 00ccff/4 0099ff/4 0066ff/4 0033ff/4 0000ff/4 3300ff/4 6600ff/4 9900ff/4 cc00ff/4 ff00ff/4 ff00cc/4 ff0099/4 ff0066/4 ff0033/4 ff0000/4
+[   150.326 ms] SPI0 APA102 30 LEDs: ff4c00/4 ff7f00/4 ffb200/4 ffe500/4 e6ff00/4 b3ff00/4 80ff00/4 4dff00/4 1aff00/4 00ff19/4 00ff4c/4 00ff7f/4 00ffb2/4 00ffe5/4 00e6ff/4 00b3ff/4 0080ff/4 004dff/4 001aff/4 1900ff/4 4c00ff/4 7f00ff/4 b200ff/4 e500ff/4 ff00e6/4 ff00b3/4 ff0080/4 ff004d/4 ff001a/4 ff1900/4
+[   200.000 ms] input: GPIO15 low
+[   200.333 ms] UART0 baud 116604
+[   200.333 ms] UART0 baud 115207
+[   200.333 ms] GPIO0 input pull-down
+[   200.335 ms] UART0: white
+[   200.376 ms] SPI0 APA102 30 LEDs: ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4 ffffff/4
+[   260.000 ms] input: GPIO15 high
+[   400.000 ms] stopped: 400 ms of simulated time have passed

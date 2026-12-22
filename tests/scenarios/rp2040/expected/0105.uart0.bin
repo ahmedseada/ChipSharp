@@ -1,19 +1,9 @@
-road : 1
-    green 4
-    green 3
-    green 2
-lane : 1 interrupted, move to lane 2
-    yellow 1
-    red 2
-    red 1
-road : 2
-    green 4
-    green 3
-    green 2
-    green 1
-    yellow 1
-    red 2
-    red 1
-road : 1
-    green 4
-    green 3
+7
+105
+115
+209
+828
+27
+100
+0
+3

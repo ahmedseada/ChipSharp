@@ -1,36 +1,32 @@
-booting {program} (51 UF2 blocks), running 60000 ms of simulated time
-[     0.077 ms] UART0 baud 116604
-[     0.077 ms] UART0 baud 115207
-[     0.077 ms] GPIO0 input pull-down
-[     0.078 ms] UART0: 285
-[     0.080 ms] UART0: 7
-[     0.086 ms] UART0: 9
-[     0.093 ms] UART0: 6
-[     0.101 ms] UART0: 99
-[     0.103 ms] UART0: True
-[     0.109 ms] UART0: True
-[     0.110 ms] UART0: -1
-[     0.112 ms] UART0: 2
-[     0.113 ms] UART0: True
-[     0.115 ms] UART0: True
-[     0.118 ms] UART0: 99
-[     0.120 ms] UART0: -2
-[     0.132 ms] UART0: 205
-[     0.645 ms] UART0: -9223372036854775808
-[     0.651 ms] UART0: True
-[     0.734 ms] UART0: 0.30000000000000004
-[     0.743 ms] UART0: -18
-[     0.781 ms] UART0: 14
-[     0.785 ms] UART0: 43
-[     0.792 ms] UART0: 103
-[     0.797 ms] UART0: 232
-[     0.799 ms] UART0: True
-[     0.800 ms] UART0: True
-[     0.812 ms] UART0: 5
-[     0.818 ms] UART0: 0
-[     0.819 ms] UART0: False
-[     0.821 ms] UART0: True
-[     0.822 ms] UART0: 0
-[     0.824 ms] UART0: True
-[     0.832 ms] UART0: 26
-[     0.832 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (78 UF2 blocks), running 8000 ms of simulated time
+[     0.031 ms] GPIO4 input pull-up
+[     0.032 ms] GPIO5 input pull-up
+[     0.042 ms] GPIO26 input pull-up
+[     0.042 ms] GPIO27 input pull-up
+[     0.046 ms] UART0 baud 116604
+[     0.046 ms] UART0 baud 115207
+[     0.047 ms] GPIO0 input pull-down
+[     0.080 ms] UART0: before False False False False False False False False False False False False False -1 -1
+[     0.082 ms] I2C0 399361 Hz
+[     0.082 ms] I2C0 0x0d write: the stuck device holds the clock low
+[     1.227 ms] UART0: qmc5883l False False 0 0 0
+[     2.374 ms] UART0: hmc5883l False False 0 0 0
+[     3.521 ms] UART0: adxl345 False False 0 0 0
+[     4.669 ms] UART0: ina226 False False 0 0 0
+[     5.814 ms] UART0: max17048 False False 0 0
+[     6.957 ms] UART0: mcp9808 False False 0
+[     8.099 ms] UART0: lm75 False False 0
+[    10.255 ms] UART0: sht4x False False -4500 0
+[    21.401 ms] UART0: bmp180 False False 0 0
+[    24.547 ms] UART0: vl53l0x False False False 0
+[    25.690 ms] UART0: max30102 False False False
+[    26.833 ms] UART0: apds9960 False False 0
+[    26.835 ms] I2C1 399361 Hz
+[    26.835 ms] I2C1 0x29 write: no answer
+[    26.848 ms] UART0: tcs34725 False False 0 0 0
+[   127.991 ms] UART0: mpr121 False -1 -1
+[   129.134 ms] UART0: mcp4725 False False -1
+[   131.409 ms] UART0: pcf8575 False -1
+[   132.549 ms] UART0: pcf8563 False True
+[  3132.816 ms] UART0: later None 0
+[  3132.817 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

@@ -1,19 +1,21 @@
-booting {program} (112 UF2 blocks), running 60000 ms of simulated time
-[     0.079 ms] UART0 baud 116604
-[     0.079 ms] UART0 baud 115207
-[     0.079 ms] GPIO0 input pull-down
-[     0.092 ms] UART0: 10 11 12 
-[     0.110 ms] UART0: 0 1 2 3 4 
-[     0.126 ms] UART0: 1122
-[     0.130 ms] UART0: a
-[     0.134 ms] UART0: cleanup
-[     0.138 ms] UART0: a
-[     0.140 ms] UART0: b
-[     0.143 ms] UART0: cleanup
-[     0.163 ms] UART0: ns
-[     0.171 ms] UART0: 321
-[     0.183 ms] UART0: 12
-[     0.210 ms] UART0: 4q
-[     0.244 ms] UART0: 3rt
-[   128.552 ms] UART0: 27780
-[   128.552 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (53 UF2 blocks), running 30000 ms of simulated time
+[     0.089 ms] UART0 baud 116604
+[     0.089 ms] UART0 baud 115207
+[     0.089 ms] GPIO0 input pull-down
+[     0.092 ms] UART0: shape of 0 sides
+[     0.133 ms] UART0: SHAPE OF 0 SIDES
+[     0.157 ms] UART0: square of 4 sides
+[     0.199 ms] UART0: SQUARE OF 4 SIDES
+[     0.204 ms] UART0: dog
+[     0.207 ms] UART0: cat
+[     0.217 ms] UART0: Plain
+[     0.233 ms] UART0: Program+Nested
+[     0.261 ms] UART0: made square of 4 sides!
+[     0.265 ms] UART0: hello
+[     0.276 ms] UART0: hello True False True
+[     0.285 ms] UART0: True False hello||
+[     0.321 ms] UART0: text 5, a square, nothing, other
+[     0.323 ms] UART0: 5
+[     0.323 ms] UART0: 
+[     0.325 ms] UART0: True
+[     0.325 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

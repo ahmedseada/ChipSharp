@@ -1,14 +1,17 @@
-booting {program} (64 UF2 blocks), running 30000 ms of simulated time
-[     0.081 ms] UART0 baud 116604
-[     0.081 ms] UART0 baud 115207
-[     0.081 ms] GPIO0 input pull-down
-[     0.094 ms] UART0: cafÃ© 4 233
-[     0.111 ms] UART0: â¬5 2 8364
-[     0.149 ms] UART0: ð! 3 55357 56832
-[     0.189 ms] UART0: CAFÃ Ã Ã¾Ã¿ÂµÃ 2
-[     0.222 ms] UART0: cafÃ©â¬5ð! 9 4 â¬5
-[     0.231 ms] UART0: True
-[     0.235 ms] UART0: ð
-[     0.240 ms] UART0: ï¿½|xï¿½
-[     0.293 ms] UART0: 233 8364 a,bâ¬c
-[     0.293 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (57 UF2 blocks), running 20000 ms of simulated time
+[     0.079 ms] UART0 baud 116604
+[     0.079 ms] UART0 baud 115207
+[     0.079 ms] GPIO0 input pull-down
+[     0.101 ms] UART0: squares: 36 25 16 9 4 1
+[     0.126 ms] UART0: rectangle: 4 sides, 3 x 6 = 18, at (5, -1)
+[     0.141 ms] UART0: triangle: 3 sides, at (1, 2)
+[     0.143 ms] UART0: True
+[     0.144 ms] UART0: False
+[     0.225 ms] UART0: tree: 10 20 30 35 40 50 60 65 70 80, 10 keys, 4 deep
+[   460.485 ms] UART0: 100000 nodes made, their sum 250900000
+[   460.508 ms] UART0: the squares still sum to 91, the tree still has 10 keys
+[   460.509 ms] UART0: True
+[   460.513 ms] UART0: 36
+[   460.516 ms] UART0: 25
+[   460.519 ms] UART0: 1
+[   460.519 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

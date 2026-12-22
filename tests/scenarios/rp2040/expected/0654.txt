@@ -1,15 +1,20 @@
-booting {program} (115 UF2 blocks), running 120000 ms of simulated time
-[     3.613 ms] UART0 baud 116604
-[     3.613 ms] UART0 baud 115207
-[     3.613 ms] GPIO0 input pull-down
-[     3.614 ms] UART0: 1024
-[     3.649 ms] UART0: 15
-[     3.695 ms] UART0: alarms: 3, other: 1
-[     3.768 ms] UART0: too hot: 35
-[     3.796 ms] UART0: too hot: 42
-[     3.857 ms] UART0: fan speed: 12
-[     3.946 ms] UART0: steps: 10
-[     4.414 ms] UART0: 30 27 25 22 21 19 18
-[     4.674 ms] UART0: warm: 5, first below 20 at 5
-[   307.784 ms] UART0: sum: 59997
-[   307.786 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (113 UF2 blocks), running 60000 ms of simulated time
+[     0.085 ms] UART0 baud 116604
+[     0.086 ms] UART0 baud 115207
+[     0.086 ms] GPIO0 input pull-down
+[     0.092 ms] UART0: print scan 2
+[     0.197 ms] UART0: scan copy job0 job1 job2 job3 job4 
+[     0.245 ms] UART0: scan,copy,job0,job1,job2,job3,job4 True False
+[     0.279 ms] UART0: scan;copy;job0;job1;job2;job3;job4;late;
+[     0.285 ms] UART0: False True 0
+[     0.314 ms] UART0: 2 5 7
+[     0.316 ms] UART0: 0
+[     0.332 ms] UART0: delete type b 2
+[     0.344 ms] UART0: bold | type b | type a | 
+[     0.359 ms] UART0: bold type a True
+[     0.370 ms] UART0: bold;type b;type a;
+[     0.373 ms] UART0: False True
+[     0.393 ms] UART0: 9 7 9
+[     0.420 ms] UART0: 12 12 9
+[     0.429 ms] UART0: 12
+[     0.430 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

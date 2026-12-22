@@ -1,19 +1,8 @@
-booting {program} (34 UF2 blocks), running 500 ms of simulated time
-[     0.032 ms] GPIO26 input pull-up
-[     0.032 ms] GPIO27 input pull-up
-[     0.035 ms] I2C1 100000 Hz
-[     0.036 ms] I2C1 0x76 write d0, read 58
-[     0.039 ms] I2C1 0x76 write e0 b6
-[     2.044 ms] I2C1 0x76 write f3, read 00
-[     2.055 ms] I2C1 0x76 write 88, read 70 6b 43 67 18 fc 7d 8e 43 d6 d0 0b 27 0b 8c 00 f9 ff 8c 3c f8 c6 70 17
-[     2.058 ms] UART0 baud 116604
-[     2.058 ms] UART0 baud 115207
-[     2.058 ms] GPIO0 input pull-down
-[     2.063 ms] UART0: False True False
-[     2.065 ms] I2C1 0x76 write f4 25
-[     9.070 ms] I2C1 0x76 write f3, read 00
-[     9.075 ms] I2C1 0x76 write f7, read 65 5a c0 7e ed 00
-[     9.113 ms] UART0: True 2508 100656 0
-[     9.116 ms] I2C1 0x77 write: no answer
-[     9.123 ms] UART0: False False 0
-[     9.123 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (21 UF2 blocks), running 100 ms of simulated time
+[     0.022 ms] UART0 baud 116604
+[     0.022 ms] UART0 baud 115207
+[     0.023 ms] GPIO0 input pull-down
+[     0.024 ms] UART0: start
+[     0.035 ms] GPIO2 input pull-down
+[     0.089 ms] UART0: Unhandled exception. System.InvalidOperationException: GPIO 18 and GPIO 2 are the same PWM output (slice 1): GPIO 2 is a PWM output already. Stop GPIO 2 first, or use a pin of another slice.
+[     0.091 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000a96, e.g. a division by zero

@@ -1,168 +1,832 @@
-booting {program} (77 UF2 blocks), running 3500 ms of simulated time
-[     0.032 ms] GPIO26 input pull-up
-[     0.033 ms] GPIO27 input pull-up
-[     0.034 ms] I2C1 100000 Hz
-[     0.034 ms] I2C1 0x27 write 08
-[     5.034 ms] LCD 0x27 backlight on
-[     5.034 ms] LCD 0x27 display off
-[    50.038 ms] I2C1 0x27 write 38 3c 38
-[    54.591 ms] I2C1 0x27 write 38 3c 38
-[    54.746 ms] I2C1 0x27 write 38 3c 38
-[    54.798 ms] I2C1 0x27 write 28 2c 28
-[    54.853 ms] I2C1 0x27 write 28 2c 28 8c 88
-[    54.908 ms] I2C1 0x27 write 08 0c 08 8c 88
-[    54.962 ms] I2C1 0x27 write 08 0c 08 1c 18
-[    57.016 ms] I2C1 0x27 write 08 0c 08 6c 68
-[    57.071 ms] I2C1 0x27 write 08 0c 08 cc c8
-[    57.124 ms] I2C1 0x68 write 00
-[    57.128 ms] I2C1 0x68 write 00, read 58
-[    57.133 ms] I2C1 0x68 write 00, read 58 59 23 05 31 12 26
-[    57.140 ms] UART0 baud 116604
-[    57.141 ms] UART0 baud 115207
-[    57.141 ms] GPIO0 input pull-down
-[    57.506 ms] UART0: The time from the DS1307: 2026-12-31 23:59:58
-[    57.818 ms] I2C1 0x27 write 88 8c 88 0c 08
-[    57.872 ms] I2C1 0x27 write 59 5d 59 4d 49
-[    57.927 ms] I2C1 0x27 write 69 6d 69 8d 89
-[    57.982 ms] I2C1 0x27 write 79 7d 79 5d 59
-[    58.037 ms] I2C1 0x27 write 29 2d 29 0d 09
-[    58.092 ms] I2C1 0x27 write 39 3d 39 3d 39
-[    58.147 ms] I2C1 0x27 write 39 3d 39 1d 19
-[    58.202 ms] I2C1 0x27 write 29 2d 29 0d 09
-[    58.257 ms] I2C1 0x27 write 49 4d 49 4d 49
-[    58.311 ms] I2C1 0x27 write 69 6d 69 5d 59
-[    58.365 ms] I2C1 0x27 write 69 6d 69 3d 39
-[    58.419 ms] I2C1 0x27 write 29 2d 29 0d 09
-[    58.474 ms] I2C1 0x27 write 39 3d 39 2d 29
-[    58.528 ms] I2C1 0x27 write 39 3d 39 0d 09
-[    58.583 ms] I2C1 0x27 write 39 3d 39 2d 29
-[    58.638 ms] I2C1 0x27 write 39 3d 39 6d 69
-[    58.693 ms] I2C1 0x27 write 29 2d 29 0d 09
-[    59.045 ms] I2C1 0x27 write c8 cc c8 0c 08
-[    59.100 ms] I2C1 0x27 write 39 3d 39 2d 29
-[    59.155 ms] I2C1 0x27 write 39 3d 39 3d 39
-[    59.210 ms] I2C1 0x27 write 39 3d 39 ad a9
-[    59.265 ms] I2C1 0x27 write 39 3d 39 5d 59
-[    59.320 ms] I2C1 0x27 write 39 3d 39 9d 99
-[    59.375 ms] I2C1 0x27 write 39 3d 39 ad a9
-[    59.429 ms] I2C1 0x27 write 39 3d 39 5d 59
-[    59.483 ms] I2C1 0x27 write 39 3d 39 8d 89
-[    59.538 ms] I2C1 0x27 write 29 2d 29 0d 09
-[    59.592 ms] I2C1 0x27 write 29 2d 29 0d 09
-[    59.647 ms] I2C1 0x27 write 29 2d 29 0d 09
-[    59.702 ms] I2C1 0x27 write 29 2d 29 0d 09
-[    59.757 ms] I2C1 0x27 write 29 2d 29 0d 09
-[    59.812 ms] I2C1 0x27 write 29 2d 29 0d 09
-[    59.867 ms] I2C1 0x27 write 29 2d 29 0d 09
-[    59.921 ms] I2C1 0x27 write 29 2d 29 0d 09
-[    64.921 ms] LCD 0x27: |Thu 31 Dec 2026 |
-[    64.921 ms] LCD 0x27: |23:59:58        |
-[  1058.350 ms] I2C1 0x27 write 88 8c 88 0c 08
-[  1058.405 ms] I2C1 0x27 write 59 5d 59 4d 49
-[  1058.460 ms] I2C1 0x27 write 69 6d 69 8d 89
-[  1058.515 ms] I2C1 0x27 write 79 7d 79 5d 59
-[  1058.569 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  1058.623 ms] I2C1 0x27 write 39 3d 39 3d 39
-[  1058.677 ms] I2C1 0x27 write 39 3d 39 1d 19
-[  1058.731 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  1058.786 ms] I2C1 0x27 write 49 4d 49 4d 49
-[  1058.841 ms] I2C1 0x27 write 69 6d 69 5d 59
-[  1058.896 ms] I2C1 0x27 write 69 6d 69 3d 39
-[  1058.951 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  1059.006 ms] I2C1 0x27 write 39 3d 39 2d 29
-[  1059.061 ms] I2C1 0x27 write 39 3d 39 0d 09
-[  1059.116 ms] I2C1 0x27 write 39 3d 39 2d 29
-[  1059.171 ms] I2C1 0x27 write 39 3d 39 6d 69
-[  1059.226 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  1059.577 ms] I2C1 0x27 write c8 cc c8 0c 08
-[  1059.632 ms] I2C1 0x27 write 39 3d 39 2d 29
-[  1059.687 ms] I2C1 0x27 write 39 3d 39 3d 39
-[  1059.741 ms] I2C1 0x27 write 39 3d 39 ad a9
-[  1059.795 ms] I2C1 0x27 write 39 3d 39 5d 59
-[  1059.850 ms] I2C1 0x27 write 39 3d 39 9d 99
-[  1059.904 ms] I2C1 0x27 write 39 3d 39 ad a9
-[  1059.959 ms] I2C1 0x27 write 39 3d 39 5d 59
-[  1060.014 ms] I2C1 0x27 write 39 3d 39 9d 99
-[  1060.069 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  1060.124 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  1060.179 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  1060.234 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  1060.288 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  1060.342 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  1060.396 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  1060.451 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  1065.451 ms] LCD 0x27: |Thu 31 Dec 2026 |
-[  1065.451 ms] LCD 0x27: |23:59:59        |
-[  2057.875 ms] I2C1 0x27 write 88 8c 88 0c 08
-[  2057.929 ms] I2C1 0x27 write 49 4d 49 6d 69
-[  2057.983 ms] I2C1 0x27 write 79 7d 79 2d 29
-[  2058.038 ms] I2C1 0x27 write 69 6d 69 9d 99
-[  2058.093 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  2058.148 ms] I2C1 0x27 write 39 3d 39 0d 09
-[  2058.203 ms] I2C1 0x27 write 39 3d 39 1d 19
-[  2058.258 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  2058.313 ms] I2C1 0x27 write 49 4d 49 ad a9
-[  2058.368 ms] I2C1 0x27 write 69 6d 69 1d 19
-[  2058.423 ms] I2C1 0x27 write 69 6d 69 ed e9
-[  2058.477 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  2058.531 ms] I2C1 0x27 write 39 3d 39 2d 29
-[  2058.585 ms] I2C1 0x27 write 39 3d 39 0d 09
-[  2058.639 ms] I2C1 0x27 write 39 3d 39 2d 29
-[  2058.694 ms] I2C1 0x27 write 39 3d 39 7d 79
-[  2058.749 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  2059.078 ms] I2C1 0x27 write c8 cc c8 0c 08
-[  2059.132 ms] I2C1 0x27 write 39 3d 39 0d 09
-[  2059.186 ms] I2C1 0x27 write 39 3d 39 0d 09
-[  2059.241 ms] I2C1 0x27 write 39 3d 39 ad a9
-[  2059.295 ms] I2C1 0x27 write 39 3d 39 0d 09
-[  2059.350 ms] I2C1 0x27 write 39 3d 39 0d 09
-[  2059.405 ms] I2C1 0x27 write 39 3d 39 ad a9
-[  2059.460 ms] I2C1 0x27 write 39 3d 39 0d 09
-[  2059.515 ms] I2C1 0x27 write 39 3d 39 0d 09
-[  2059.570 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  2059.625 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  2059.680 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  2059.734 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  2059.789 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  2059.843 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  2059.898 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  2059.953 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  2064.953 ms] LCD 0x27: |Fri 01 Jan 2027 |
-[  2064.953 ms] LCD 0x27: |00:00:00        |
-[  3058.376 ms] I2C1 0x27 write 88 8c 88 0c 08
-[  3058.431 ms] I2C1 0x27 write 49 4d 49 6d 69
-[  3058.486 ms] I2C1 0x27 write 79 7d 79 2d 29
-[  3058.541 ms] I2C1 0x27 write 69 6d 69 9d 99
-[  3058.595 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  3058.649 ms] I2C1 0x27 write 39 3d 39 0d 09
-[  3058.704 ms] I2C1 0x27 write 39 3d 39 1d 19
-[  3058.758 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  3058.813 ms] I2C1 0x27 write 49 4d 49 ad a9
-[  3058.868 ms] I2C1 0x27 write 69 6d 69 1d 19
-[  3058.923 ms] I2C1 0x27 write 69 6d 69 ed e9
-[  3058.978 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  3059.033 ms] I2C1 0x27 write 39 3d 39 2d 29
-[  3059.088 ms] I2C1 0x27 write 39 3d 39 0d 09
-[  3059.143 ms] I2C1 0x27 write 39 3d 39 2d 29
-[  3059.198 ms] I2C1 0x27 write 39 3d 39 7d 79
-[  3059.252 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  3059.580 ms] I2C1 0x27 write c8 cc c8 0c 08
-[  3059.635 ms] I2C1 0x27 write 39 3d 39 0d 09
-[  3059.690 ms] I2C1 0x27 write 39 3d 39 0d 09
-[  3059.745 ms] I2C1 0x27 write 39 3d 39 ad a9
-[  3059.800 ms] I2C1 0x27 write 39 3d 39 0d 09
-[  3059.854 ms] I2C1 0x27 write 39 3d 39 0d 09
-[  3059.908 ms] I2C1 0x27 write 39 3d 39 ad a9
-[  3059.962 ms] I2C1 0x27 write 39 3d 39 0d 09
-[  3060.017 ms] I2C1 0x27 write 39 3d 39 1d 19
-[  3060.071 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  3060.126 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  3060.181 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  3060.236 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  3060.291 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  3060.346 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  3060.400 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  3060.454 ms] I2C1 0x27 write 29 2d 29 0d 09
-[  3065.454 ms] LCD 0x27: |Fri 01 Jan 2027 |
-[  3065.454 ms] LCD 0x27: |00:00:01        |
-[  3500.000 ms] stopped: 3500 ms of simulated time have passed
+booting {program} (15 UF2 blocks), running 150 ms of simulated time
+[     0.021 ms] GPIO2 input pull-down
+[     0.021 ms] GPIO2 input
+[     0.021 ms] GPIO2 input pull-up
+[     0.021 ms] GPIO3 input pull-down
+[     0.022 ms] GPIO3 input
+[     0.022 ms] GPIO3 input pull-up
+[     0.022 ms] GPIO4 input pull-down
+[     0.022 ms] GPIO4 input
+[     0.022 ms] GPIO4 input pull-up
+[     0.023 ms] GPIO5 input pull-down
+[     0.023 ms] GPIO5 input
+[     0.023 ms] GPIO5 input pull-up
+[     0.023 ms] GPIO6 input pull-down
+[     0.023 ms] GPIO6 input
+[     0.024 ms] GPIO6 input pull-up
+[     0.024 ms] GPIO7 input pull-down
+[     0.024 ms] GPIO7 input
+[     0.024 ms] GPIO7 input pull-up
+[     0.024 ms] GPIO8 input pull-down
+[     0.025 ms] GPIO8 input
+[     0.025 ms] GPIO8 input pull-up
+[     0.025 ms] GPIO9 input pull-down
+[     0.025 ms] GPIO9 input
+[     0.025 ms] GPIO9 input pull-up
+[   100.001 ms] GPIO2 low
+[   100.002 ms] GPIO2 high
+[   100.002 ms] GPIO2 input pull-up
+[   100.002 ms] GPIO2 input
+[   100.002 ms] GPIO2 input pull-up
+[   100.002 ms] GPIO3 low
+[   100.003 ms] GPIO3 high
+[   100.004 ms] GPIO3 input pull-up
+[   100.004 ms] GPIO3 input
+[   100.004 ms] GPIO3 input pull-up
+[   100.004 ms] GPIO4 low
+[   100.005 ms] GPIO4 high
+[   100.005 ms] GPIO4 input pull-up
+[   100.006 ms] GPIO4 input
+[   100.006 ms] GPIO4 input pull-up
+[   100.006 ms] GPIO5 low
+[   100.007 ms] GPIO5 high
+[   100.007 ms] GPIO5 input pull-up
+[   100.007 ms] GPIO5 input
+[   100.008 ms] GPIO5 input pull-up
+[   101.001 ms] GPIO2 low
+[   101.002 ms] GPIO2 high
+[   101.002 ms] GPIO2 input pull-up
+[   101.002 ms] GPIO2 input
+[   101.002 ms] GPIO2 input pull-up
+[   101.002 ms] GPIO3 low
+[   101.003 ms] GPIO3 high
+[   101.004 ms] GPIO3 input pull-up
+[   101.004 ms] GPIO3 input
+[   101.004 ms] GPIO3 input pull-up
+[   101.004 ms] GPIO4 low
+[   101.005 ms] GPIO4 high
+[   101.005 ms] GPIO4 input pull-up
+[   101.006 ms] GPIO4 input
+[   101.006 ms] GPIO4 input pull-up
+[   101.006 ms] GPIO5 low
+[   101.007 ms] GPIO5 high
+[   101.007 ms] GPIO5 input pull-up
+[   101.007 ms] GPIO5 input
+[   101.008 ms] GPIO5 input pull-up
+[   102.000 ms] GPIO2 low
+[   102.001 ms] GPIO2 high
+[   102.002 ms] GPIO2 input pull-up
+[   102.002 ms] GPIO2 input
+[   102.002 ms] GPIO2 input pull-up
+[   102.002 ms] GPIO3 low
+[   102.003 ms] GPIO3 high
+[   102.003 ms] GPIO3 input pull-up
+[   102.004 ms] GPIO3 input
+[   102.004 ms] GPIO3 input pull-up
+[   102.004 ms] GPIO4 low
+[   102.005 ms] GPIO4 high
+[   102.005 ms] GPIO4 input pull-up
+[   102.005 ms] GPIO4 input
+[   102.006 ms] GPIO4 input pull-up
+[   102.006 ms] GPIO5 low
+[   102.007 ms] GPIO5 high
+[   102.007 ms] GPIO5 input pull-up
+[   102.007 ms] GPIO5 input
+[   102.007 ms] GPIO5 input pull-up
+[   103.000 ms] GPIO2 low
+[   103.001 ms] GPIO2 high
+[   103.002 ms] GPIO2 input pull-up
+[   103.002 ms] GPIO2 input
+[   103.002 ms] GPIO2 input pull-up
+[   103.002 ms] GPIO3 low
+[   103.003 ms] GPIO3 high
+[   103.003 ms] GPIO3 input pull-up
+[   103.004 ms] GPIO3 input
+[   103.004 ms] GPIO3 input pull-up
+[   103.004 ms] GPIO4 low
+[   103.005 ms] GPIO4 high
+[   103.005 ms] GPIO4 input pull-up
+[   103.005 ms] GPIO4 input
+[   103.006 ms] GPIO4 input pull-up
+[   103.006 ms] GPIO5 low
+[   103.007 ms] GPIO5 high
+[   103.007 ms] GPIO5 input pull-up
+[   103.007 ms] GPIO5 input
+[   103.007 ms] GPIO5 input pull-up
+[   104.000 ms] GPIO2 low
+[   104.001 ms] GPIO2 high
+[   104.002 ms] GPIO2 input pull-up
+[   104.002 ms] GPIO2 input
+[   104.002 ms] GPIO2 input pull-up
+[   104.002 ms] GPIO3 low
+[   104.003 ms] GPIO3 high
+[   104.003 ms] GPIO3 input pull-up
+[   104.004 ms] GPIO3 input
+[   104.004 ms] GPIO3 input pull-up
+[   104.004 ms] GPIO4 low
+[   104.005 ms] GPIO4 high
+[   104.005 ms] GPIO4 input pull-up
+[   104.006 ms] GPIO4 input
+[   104.006 ms] GPIO4 input pull-up
+[   104.006 ms] GPIO5 low
+[   104.007 ms] GPIO5 high
+[   104.007 ms] GPIO5 input pull-up
+[   104.007 ms] GPIO5 input
+[   104.007 ms] GPIO5 input pull-up
+[   105.001 ms] GPIO2 low
+[   105.002 ms] GPIO2 high
+[   105.002 ms] GPIO2 input pull-up
+[   105.002 ms] GPIO2 input
+[   105.002 ms] GPIO2 input pull-up
+[   105.002 ms] GPIO3 low
+[   105.003 ms] GPIO3 high
+[   105.003 ms] GPIO3 input pull-up
+[   105.004 ms] GPIO3 input
+[   105.004 ms] GPIO3 input pull-up
+[   105.004 ms] GPIO4 low
+[   105.005 ms] GPIO4 high
+[   105.005 ms] GPIO4 input pull-up
+[   105.006 ms] GPIO4 input
+[   105.006 ms] GPIO4 input pull-up
+[   105.006 ms] GPIO5 low
+[   105.007 ms] GPIO5 high
+[   105.007 ms] GPIO5 input pull-up
+[   105.007 ms] GPIO5 input
+[   105.008 ms] GPIO5 input pull-up
+[   106.001 ms] GPIO2 low
+[   106.002 ms] GPIO2 high
+[   106.002 ms] GPIO2 input pull-up
+[   106.002 ms] GPIO2 input
+[   106.002 ms] GPIO2 input pull-up
+[   106.002 ms] GPIO3 low
+[   106.003 ms] GPIO3 high
+[   106.004 ms] GPIO3 input pull-up
+[   106.004 ms] GPIO3 input
+[   106.004 ms] GPIO3 input pull-up
+[   106.004 ms] GPIO4 low
+[   106.005 ms] GPIO4 high
+[   106.005 ms] GPIO4 input pull-up
+[   106.006 ms] GPIO4 input
+[   106.006 ms] GPIO4 input pull-up
+[   106.006 ms] GPIO5 low
+[   106.007 ms] GPIO5 high
+[   106.007 ms] GPIO5 input pull-up
+[   106.007 ms] GPIO5 input
+[   106.008 ms] GPIO5 input pull-up
+[   107.001 ms] GPIO2 low
+[   107.002 ms] GPIO2 high
+[   107.002 ms] GPIO2 input pull-up
+[   107.002 ms] GPIO2 input
+[   107.002 ms] GPIO2 input pull-up
+[   107.002 ms] GPIO3 low
+[   107.003 ms] GPIO3 high
+[   107.004 ms] GPIO3 input pull-up
+[   107.004 ms] GPIO3 input
+[   107.004 ms] GPIO3 input pull-up
+[   107.004 ms] GPIO4 low
+[   107.005 ms] GPIO4 high
+[   107.005 ms] GPIO4 input pull-up
+[   107.006 ms] GPIO4 input
+[   107.006 ms] GPIO4 input pull-up
+[   107.006 ms] GPIO5 low
+[   107.007 ms] GPIO5 high
+[   107.007 ms] GPIO5 input pull-up
+[   107.007 ms] GPIO5 input
+[   107.008 ms] GPIO5 input pull-up
+[   108.000 ms] GPIO2 low
+[   108.001 ms] GPIO2 high
+[   108.002 ms] GPIO2 input pull-up
+[   108.002 ms] GPIO2 input
+[   108.002 ms] GPIO2 input pull-up
+[   108.002 ms] GPIO3 low
+[   108.003 ms] GPIO3 high
+[   108.003 ms] GPIO3 input pull-up
+[   108.004 ms] GPIO3 input
+[   108.004 ms] GPIO3 input pull-up
+[   108.004 ms] GPIO4 low
+[   108.005 ms] GPIO4 high
+[   108.005 ms] GPIO4 input pull-up
+[   108.005 ms] GPIO4 input
+[   108.006 ms] GPIO4 input pull-up
+[   108.006 ms] GPIO5 low
+[   108.007 ms] GPIO5 high
+[   108.007 ms] GPIO5 input pull-up
+[   108.007 ms] GPIO5 input
+[   108.007 ms] GPIO5 input pull-up
+[   109.000 ms] GPIO2 low
+[   109.001 ms] GPIO2 high
+[   109.002 ms] GPIO2 input pull-up
+[   109.002 ms] GPIO2 input
+[   109.002 ms] GPIO2 input pull-up
+[   109.002 ms] GPIO3 low
+[   109.003 ms] GPIO3 high
+[   109.003 ms] GPIO3 input pull-up
+[   109.004 ms] GPIO3 input
+[   109.004 ms] GPIO3 input pull-up
+[   109.004 ms] GPIO4 low
+[   109.005 ms] GPIO4 high
+[   109.005 ms] GPIO4 input pull-up
+[   109.005 ms] GPIO4 input
+[   109.006 ms] GPIO4 input pull-up
+[   109.006 ms] GPIO5 low
+[   109.007 ms] GPIO5 high
+[   109.007 ms] GPIO5 input pull-up
+[   109.007 ms] GPIO5 input
+[   109.007 ms] GPIO5 input pull-up
+[   110.000 ms] input: GPIO7 low
+[   110.000 ms] GPIO2 low
+[   110.001 ms] GPIO2 high
+[   110.002 ms] GPIO2 input pull-up
+[   110.002 ms] GPIO2 input
+[   110.002 ms] GPIO2 input pull-up
+[   110.002 ms] GPIO3 low
+[   110.003 ms] GPIO3 high
+[   110.003 ms] GPIO3 input pull-up
+[   110.004 ms] GPIO3 input
+[   110.004 ms] GPIO3 input pull-up
+[   110.004 ms] GPIO4 low
+[   110.005 ms] GPIO4 high
+[   110.005 ms] GPIO4 input pull-up
+[   110.006 ms] GPIO4 input
+[   110.006 ms] GPIO4 input pull-up
+[   110.006 ms] GPIO5 low
+[   110.007 ms] GPIO5 high
+[   110.007 ms] GPIO5 input pull-up
+[   110.007 ms] GPIO5 input
+[   110.007 ms] GPIO5 input pull-up
+[   111.001 ms] GPIO2 low
+[   111.002 ms] GPIO2 high
+[   111.002 ms] GPIO2 input pull-up
+[   111.002 ms] GPIO2 input
+[   111.002 ms] GPIO2 input pull-up
+[   111.002 ms] GPIO3 low
+[   111.003 ms] GPIO3 high
+[   111.003 ms] GPIO3 input pull-up
+[   111.004 ms] GPIO3 input
+[   111.004 ms] GPIO3 input pull-up
+[   111.004 ms] GPIO4 low
+[   111.005 ms] GPIO4 high
+[   111.005 ms] GPIO4 input pull-up
+[   111.006 ms] GPIO4 input
+[   111.006 ms] GPIO4 input pull-up
+[   111.006 ms] GPIO5 low
+[   111.007 ms] GPIO5 high
+[   111.007 ms] GPIO5 input pull-up
+[   111.007 ms] GPIO5 input
+[   111.008 ms] GPIO5 input pull-up
+[   112.001 ms] GPIO2 low
+[   112.002 ms] GPIO2 high
+[   112.002 ms] GPIO2 input pull-up
+[   112.002 ms] GPIO2 input
+[   112.002 ms] GPIO2 input pull-up
+[   112.002 ms] GPIO3 low
+[   112.003 ms] GPIO3 high
+[   112.004 ms] GPIO3 input pull-up
+[   112.004 ms] GPIO3 input
+[   112.004 ms] GPIO3 input pull-up
+[   112.004 ms] GPIO4 low
+[   112.005 ms] GPIO4 high
+[   112.005 ms] GPIO4 input pull-up
+[   112.006 ms] GPIO4 input
+[   112.006 ms] GPIO4 input pull-up
+[   112.006 ms] GPIO5 low
+[   112.007 ms] GPIO5 high
+[   112.007 ms] GPIO5 input pull-up
+[   112.007 ms] GPIO5 input
+[   112.008 ms] GPIO5 input pull-up
+[   113.001 ms] GPIO2 low
+[   113.002 ms] GPIO2 high
+[   113.002 ms] GPIO2 input pull-up
+[   113.002 ms] GPIO2 input
+[   113.002 ms] GPIO2 input pull-up
+[   113.002 ms] GPIO3 low
+[   113.003 ms] GPIO3 high
+[   113.004 ms] GPIO3 input pull-up
+[   113.004 ms] GPIO3 input
+[   113.004 ms] GPIO3 input pull-up
+[   113.004 ms] GPIO4 low
+[   113.005 ms] GPIO4 high
+[   113.005 ms] GPIO4 input pull-up
+[   113.006 ms] GPIO4 input
+[   113.006 ms] GPIO4 input pull-up
+[   113.006 ms] GPIO5 low
+[   113.007 ms] GPIO5 high
+[   113.007 ms] GPIO5 input pull-up
+[   113.007 ms] GPIO5 input
+[   113.008 ms] GPIO5 input pull-up
+[   114.000 ms] GPIO2 low
+[   114.001 ms] GPIO2 high
+[   114.002 ms] GPIO2 input pull-up
+[   114.002 ms] GPIO2 input
+[   114.002 ms] GPIO2 input pull-up
+[   114.002 ms] GPIO3 low
+[   114.003 ms] GPIO3 high
+[   114.003 ms] GPIO3 input pull-up
+[   114.004 ms] GPIO3 input
+[   114.004 ms] GPIO3 input pull-up
+[   114.004 ms] GPIO4 low
+[   114.005 ms] GPIO4 high
+[   114.005 ms] GPIO4 input pull-up
+[   114.005 ms] GPIO4 input
+[   114.006 ms] GPIO4 input pull-up
+[   114.006 ms] GPIO5 low
+[   114.007 ms] GPIO5 high
+[   114.007 ms] GPIO5 input pull-up
+[   114.007 ms] GPIO5 input
+[   114.007 ms] GPIO5 input pull-up
+[   115.000 ms] GPIO2 low
+[   115.001 ms] GPIO2 high
+[   115.002 ms] GPIO2 input pull-up
+[   115.002 ms] GPIO2 input
+[   115.002 ms] GPIO2 input pull-up
+[   115.002 ms] GPIO3 low
+[   115.003 ms] GPIO3 high
+[   115.003 ms] GPIO3 input pull-up
+[   115.004 ms] GPIO3 input
+[   115.004 ms] GPIO3 input pull-up
+[   115.004 ms] GPIO4 low
+[   115.005 ms] GPIO4 high
+[   115.005 ms] GPIO4 input pull-up
+[   115.006 ms] GPIO4 input
+[   115.006 ms] GPIO4 input pull-up
+[   115.006 ms] GPIO5 low
+[   115.007 ms] GPIO5 high
+[   115.007 ms] GPIO5 input pull-up
+[   115.007 ms] GPIO5 input
+[   115.007 ms] GPIO5 input pull-up
+[   116.000 ms] GPIO2 low
+[   116.001 ms] GPIO2 high
+[   116.002 ms] GPIO2 input pull-up
+[   116.002 ms] GPIO2 input
+[   116.002 ms] GPIO2 input pull-up
+[   116.002 ms] GPIO3 low
+[   116.003 ms] GPIO3 high
+[   116.003 ms] GPIO3 input pull-up
+[   116.004 ms] GPIO3 input
+[   116.004 ms] GPIO3 input pull-up
+[   116.004 ms] GPIO4 low
+[   116.005 ms] GPIO4 high
+[   116.005 ms] GPIO4 input pull-up
+[   116.006 ms] GPIO4 input
+[   116.006 ms] GPIO4 input pull-up
+[   116.006 ms] GPIO5 low
+[   116.007 ms] GPIO5 high
+[   116.007 ms] GPIO5 input pull-up
+[   116.007 ms] GPIO5 input
+[   116.007 ms] GPIO5 input pull-up
+[   117.001 ms] GPIO2 low
+[   117.002 ms] GPIO2 high
+[   117.002 ms] GPIO2 input pull-up
+[   117.002 ms] GPIO2 input
+[   117.002 ms] GPIO2 input pull-up
+[   117.002 ms] GPIO3 low
+[   117.003 ms] GPIO3 high
+[   117.004 ms] GPIO3 input pull-up
+[   117.004 ms] GPIO3 input
+[   117.004 ms] GPIO3 input pull-up
+[   117.004 ms] GPIO4 low
+[   117.005 ms] GPIO4 high
+[   117.005 ms] GPIO4 input pull-up
+[   117.006 ms] GPIO4 input
+[   117.006 ms] GPIO4 input pull-up
+[   117.006 ms] GPIO5 low
+[   117.007 ms] GPIO5 high
+[   117.007 ms] GPIO5 input pull-up
+[   117.007 ms] GPIO5 input
+[   117.008 ms] GPIO5 input pull-up
+[   118.001 ms] GPIO2 low
+[   118.002 ms] GPIO2 high
+[   118.002 ms] GPIO2 input pull-up
+[   118.002 ms] GPIO2 input
+[   118.002 ms] GPIO2 input pull-up
+[   118.002 ms] GPIO3 low
+[   118.003 ms] GPIO3 high
+[   118.004 ms] GPIO3 input pull-up
+[   118.004 ms] GPIO3 input
+[   118.004 ms] GPIO3 input pull-up
+[   118.004 ms] GPIO4 low
+[   118.005 ms] GPIO4 high
+[   118.005 ms] GPIO4 input pull-up
+[   118.006 ms] GPIO4 input
+[   118.006 ms] GPIO4 input pull-up
+[   118.006 ms] GPIO5 low
+[   118.007 ms] GPIO5 high
+[   118.007 ms] GPIO5 input pull-up
+[   118.007 ms] GPIO5 input
+[   118.008 ms] GPIO5 input pull-up
+[   119.001 ms] GPIO2 low
+[   119.002 ms] GPIO2 high
+[   119.002 ms] GPIO2 input pull-up
+[   119.002 ms] GPIO2 input
+[   119.002 ms] GPIO2 input pull-up
+[   119.002 ms] GPIO3 low
+[   119.003 ms] GPIO3 high
+[   119.004 ms] GPIO3 input pull-up
+[   119.004 ms] GPIO3 input
+[   119.004 ms] GPIO3 input pull-up
+[   119.004 ms] GPIO4 low
+[   119.005 ms] GPIO4 high
+[   119.005 ms] GPIO4 input pull-up
+[   119.006 ms] GPIO4 input
+[   119.006 ms] GPIO4 input pull-up
+[   119.006 ms] GPIO5 low
+[   119.007 ms] GPIO5 high
+[   119.007 ms] GPIO5 input pull-up
+[   119.007 ms] GPIO5 input
+[   119.008 ms] GPIO5 input pull-up
+[   120.001 ms] GPIO2 low
+[   120.002 ms] GPIO2 high
+[   120.002 ms] GPIO2 input pull-up
+[   120.002 ms] GPIO2 input
+[   120.002 ms] GPIO2 input pull-up
+[   120.002 ms] GPIO3 low
+[   120.003 ms] GPIO3 high
+[   120.004 ms] GPIO3 input pull-up
+[   120.004 ms] GPIO3 input
+[   120.004 ms] GPIO3 input pull-up
+[   120.004 ms] GPIO4 low
+[   120.005 ms] GPIO4 high
+[   120.005 ms] GPIO4 input pull-up
+[   120.006 ms] GPIO4 input
+[   120.006 ms] GPIO4 input pull-up
+[   120.006 ms] GPIO5 low
+[   120.007 ms] GPIO5 high
+[   120.007 ms] GPIO5 input pull-up
+[   120.007 ms] GPIO5 input
+[   120.008 ms] GPIO5 input pull-up
+[   121.000 ms] GPIO2 low
+[   121.001 ms] GPIO2 high
+[   121.002 ms] GPIO2 input pull-up
+[   121.002 ms] GPIO2 input
+[   121.002 ms] GPIO2 input pull-up
+[   121.002 ms] GPIO3 low
+[   121.003 ms] GPIO3 high
+[   121.003 ms] GPIO3 input pull-up
+[   121.004 ms] GPIO3 input
+[   121.004 ms] GPIO3 input pull-up
+[   121.004 ms] GPIO4 low
+[   121.005 ms] GPIO4 high
+[   121.005 ms] GPIO4 input pull-up
+[   121.005 ms] GPIO4 input
+[   121.006 ms] GPIO4 input pull-up
+[   121.006 ms] GPIO5 low
+[   121.007 ms] GPIO5 high
+[   121.007 ms] GPIO5 input pull-up
+[   121.007 ms] GPIO5 input
+[   121.007 ms] GPIO5 input pull-up
+[   122.000 ms] GPIO2 low
+[   122.001 ms] GPIO2 high
+[   122.002 ms] GPIO2 input pull-up
+[   122.002 ms] GPIO2 input
+[   122.002 ms] GPIO2 input pull-up
+[   122.002 ms] GPIO3 low
+[   122.003 ms] GPIO3 high
+[   122.003 ms] GPIO3 input pull-up
+[   122.004 ms] GPIO3 input
+[   122.004 ms] GPIO3 input pull-up
+[   122.004 ms] GPIO4 low
+[   122.005 ms] GPIO4 high
+[   122.005 ms] GPIO4 input pull-up
+[   122.006 ms] GPIO4 input
+[   122.006 ms] GPIO4 input pull-up
+[   122.006 ms] GPIO5 low
+[   122.007 ms] GPIO5 high
+[   122.007 ms] GPIO5 input pull-up
+[   122.007 ms] GPIO5 input
+[   122.007 ms] GPIO5 input pull-up
+[   123.001 ms] GPIO2 low
+[   123.002 ms] GPIO2 high
+[   123.002 ms] GPIO2 input pull-up
+[   123.002 ms] GPIO2 input
+[   123.002 ms] GPIO2 input pull-up
+[   123.002 ms] GPIO3 low
+[   123.003 ms] GPIO3 high
+[   123.003 ms] GPIO3 input pull-up
+[   123.004 ms] GPIO3 input
+[   123.004 ms] GPIO3 input pull-up
+[   123.004 ms] GPIO4 low
+[   123.005 ms] GPIO4 high
+[   123.005 ms] GPIO4 input pull-up
+[   123.006 ms] GPIO4 input
+[   123.006 ms] GPIO4 input pull-up
+[   123.006 ms] GPIO5 low
+[   123.007 ms] GPIO5 high
+[   123.007 ms] GPIO5 input pull-up
+[   123.007 ms] GPIO5 input
+[   123.008 ms] GPIO5 input pull-up
+[   124.001 ms] GPIO2 low
+[   124.002 ms] GPIO2 high
+[   124.002 ms] GPIO2 input pull-up
+[   124.002 ms] GPIO2 input
+[   124.002 ms] GPIO2 input pull-up
+[   124.002 ms] GPIO3 low
+[   124.003 ms] GPIO3 high
+[   124.004 ms] GPIO3 input pull-up
+[   124.004 ms] GPIO3 input
+[   124.004 ms] GPIO3 input pull-up
+[   124.004 ms] GPIO4 low
+[   124.005 ms] GPIO4 high
+[   124.005 ms] GPIO4 input pull-up
+[   124.006 ms] GPIO4 input
+[   124.006 ms] GPIO4 input pull-up
+[   124.006 ms] GPIO5 low
+[   124.007 ms] GPIO5 high
+[   124.007 ms] GPIO5 input pull-up
+[   124.007 ms] GPIO5 input
+[   124.008 ms] GPIO5 input pull-up
+[   125.001 ms] GPIO2 low
+[   125.002 ms] GPIO2 high
+[   125.002 ms] GPIO2 input pull-up
+[   125.002 ms] GPIO2 input
+[   125.002 ms] GPIO2 input pull-up
+[   125.002 ms] GPIO3 low
+[   125.003 ms] GPIO3 high
+[   125.004 ms] GPIO3 input pull-up
+[   125.004 ms] GPIO3 input
+[   125.004 ms] GPIO3 input pull-up
+[   125.004 ms] GPIO4 low
+[   125.005 ms] GPIO4 high
+[   125.005 ms] GPIO4 input pull-up
+[   125.006 ms] GPIO4 input
+[   125.006 ms] GPIO4 input pull-up
+[   125.006 ms] GPIO5 low
+[   125.007 ms] GPIO5 high
+[   125.007 ms] GPIO5 input pull-up
+[   125.007 ms] GPIO5 input
+[   125.008 ms] GPIO5 input pull-up
+[   126.001 ms] GPIO2 low
+[   126.002 ms] GPIO2 high
+[   126.002 ms] GPIO2 input pull-up
+[   126.002 ms] GPIO2 input
+[   126.002 ms] GPIO2 input pull-up
+[   126.002 ms] GPIO3 low
+[   126.003 ms] GPIO3 high
+[   126.004 ms] GPIO3 input pull-up
+[   126.004 ms] GPIO3 input
+[   126.004 ms] GPIO3 input pull-up
+[   126.004 ms] GPIO4 low
+[   126.005 ms] GPIO4 high
+[   126.005 ms] GPIO4 input pull-up
+[   126.006 ms] GPIO4 input
+[   126.006 ms] GPIO4 input pull-up
+[   126.006 ms] GPIO5 low
+[   126.007 ms] GPIO5 high
+[   126.007 ms] GPIO5 input pull-up
+[   126.007 ms] GPIO5 input
+[   126.008 ms] GPIO5 input pull-up
+[   127.000 ms] GPIO2 low
+[   127.001 ms] GPIO2 high
+[   127.002 ms] GPIO2 input pull-up
+[   127.002 ms] GPIO2 input
+[   127.002 ms] GPIO2 input pull-up
+[   127.002 ms] GPIO3 low
+[   127.003 ms] GPIO3 high
+[   127.003 ms] GPIO3 input pull-up
+[   127.004 ms] GPIO3 input
+[   127.004 ms] GPIO3 input pull-up
+[   127.004 ms] GPIO4 low
+[   127.005 ms] GPIO4 high
+[   127.005 ms] GPIO4 input pull-up
+[   127.005 ms] GPIO4 input
+[   127.006 ms] GPIO4 input pull-up
+[   127.006 ms] GPIO5 low
+[   127.007 ms] GPIO5 high
+[   127.007 ms] GPIO5 input pull-up
+[   127.007 ms] GPIO5 input
+[   127.007 ms] GPIO5 input pull-up
+[   128.000 ms] GPIO2 low
+[   128.001 ms] GPIO2 high
+[   128.002 ms] GPIO2 input pull-up
+[   128.002 ms] GPIO2 input
+[   128.002 ms] GPIO2 input pull-up
+[   128.002 ms] GPIO3 low
+[   128.003 ms] GPIO3 high
+[   128.003 ms] GPIO3 input pull-up
+[   128.004 ms] GPIO3 input
+[   128.004 ms] GPIO3 input pull-up
+[   128.004 ms] GPIO4 low
+[   128.005 ms] GPIO4 high
+[   128.005 ms] GPIO4 input pull-up
+[   128.005 ms] GPIO4 input
+[   128.006 ms] GPIO4 input pull-up
+[   128.006 ms] GPIO5 low
+[   128.007 ms] GPIO5 high
+[   128.007 ms] GPIO5 input pull-up
+[   128.007 ms] GPIO5 input
+[   128.007 ms] GPIO5 input pull-up
+[   129.001 ms] GPIO2 low
+[   129.002 ms] GPIO2 high
+[   129.002 ms] GPIO2 input pull-up
+[   129.002 ms] GPIO2 input
+[   129.002 ms] GPIO2 input pull-up
+[   129.002 ms] GPIO3 low
+[   129.003 ms] GPIO3 high
+[   129.003 ms] GPIO3 input pull-up
+[   129.004 ms] GPIO3 input
+[   129.004 ms] GPIO3 input pull-up
+[   129.004 ms] GPIO4 low
+[   129.005 ms] GPIO4 high
+[   129.005 ms] GPIO4 input pull-up
+[   129.006 ms] GPIO4 input
+[   129.006 ms] GPIO4 input pull-up
+[   129.006 ms] GPIO5 low
+[   129.007 ms] GPIO5 high
+[   129.007 ms] GPIO5 input pull-up
+[   129.007 ms] GPIO5 input
+[   129.008 ms] GPIO5 input pull-up
+[   130.000 ms] input: GPIO7 high
+[   130.001 ms] GPIO2 low
+[   130.002 ms] GPIO2 high
+[   130.002 ms] GPIO2 input pull-up
+[   130.002 ms] GPIO2 input
+[   130.002 ms] GPIO2 input pull-up
+[   130.002 ms] GPIO3 low
+[   130.003 ms] GPIO3 high
+[   130.004 ms] GPIO3 input pull-up
+[   130.004 ms] GPIO3 input
+[   130.004 ms] GPIO3 input pull-up
+[   130.004 ms] GPIO4 low
+[   130.005 ms] GPIO4 high
+[   130.005 ms] GPIO4 input pull-up
+[   130.006 ms] GPIO4 input
+[   130.006 ms] GPIO4 input pull-up
+[   130.006 ms] GPIO5 low
+[   130.007 ms] GPIO5 high
+[   130.007 ms] GPIO5 input pull-up
+[   130.007 ms] GPIO5 input
+[   130.008 ms] GPIO5 input pull-up
+[   131.000 ms] GPIO2 low
+[   131.001 ms] GPIO2 high
+[   131.002 ms] GPIO2 input pull-up
+[   131.002 ms] GPIO2 input
+[   131.002 ms] GPIO2 input pull-up
+[   131.002 ms] GPIO3 low
+[   131.003 ms] GPIO3 high
+[   131.003 ms] GPIO3 input pull-up
+[   131.004 ms] GPIO3 input
+[   131.004 ms] GPIO3 input pull-up
+[   131.004 ms] GPIO4 low
+[   131.005 ms] GPIO4 high
+[   131.005 ms] GPIO4 input pull-up
+[   131.005 ms] GPIO4 input
+[   131.006 ms] GPIO4 input pull-up
+[   131.006 ms] GPIO5 low
+[   131.007 ms] GPIO5 high
+[   131.007 ms] GPIO5 input pull-up
+[   131.007 ms] GPIO5 input
+[   131.007 ms] GPIO5 input pull-up
+[   132.000 ms] GPIO2 low
+[   132.001 ms] GPIO2 high
+[   132.002 ms] GPIO2 input pull-up
+[   132.002 ms] GPIO2 input
+[   132.002 ms] GPIO2 input pull-up
+[   132.002 ms] GPIO3 low
+[   132.003 ms] GPIO3 high
+[   132.003 ms] GPIO3 input pull-up
+[   132.004 ms] GPIO3 input
+[   132.004 ms] GPIO3 input pull-up
+[   132.004 ms] GPIO4 low
+[   132.005 ms] GPIO4 high
+[   132.005 ms] GPIO4 input pull-up
+[   132.006 ms] GPIO4 input
+[   132.006 ms] GPIO4 input pull-up
+[   132.006 ms] GPIO5 low
+[   132.007 ms] GPIO5 high
+[   132.007 ms] GPIO5 input pull-up
+[   132.007 ms] GPIO5 input
+[   132.007 ms] GPIO5 input pull-up
+[   133.001 ms] GPIO2 low
+[   133.002 ms] GPIO2 high
+[   133.002 ms] GPIO2 input pull-up
+[   133.002 ms] GPIO2 input
+[   133.002 ms] GPIO2 input pull-up
+[   133.002 ms] GPIO3 low
+[   133.003 ms] GPIO3 high
+[   133.004 ms] GPIO3 input pull-up
+[   133.004 ms] GPIO3 input
+[   133.004 ms] GPIO3 input pull-up
+[   133.004 ms] GPIO4 low
+[   133.005 ms] GPIO4 high
+[   133.005 ms] GPIO4 input pull-up
+[   133.006 ms] GPIO4 input
+[   133.006 ms] GPIO4 input pull-up
+[   133.006 ms] GPIO5 low
+[   133.007 ms] GPIO5 high
+[   133.007 ms] GPIO5 input pull-up
+[   133.007 ms] GPIO5 input
+[   133.008 ms] GPIO5 input pull-up
+[   134.000 ms] GPIO2 low
+[   134.001 ms] GPIO2 high
+[   134.002 ms] GPIO2 input pull-up
+[   134.002 ms] GPIO2 input
+[   134.002 ms] GPIO2 input pull-up
+[   134.002 ms] GPIO3 low
+[   134.003 ms] GPIO3 high
+[   134.003 ms] GPIO3 input pull-up
+[   134.004 ms] GPIO3 input
+[   134.004 ms] GPIO3 input pull-up
+[   134.004 ms] GPIO4 low
+[   134.005 ms] GPIO4 high
+[   134.005 ms] GPIO4 input pull-up
+[   134.006 ms] GPIO4 input
+[   134.006 ms] GPIO4 input pull-up
+[   134.006 ms] GPIO5 low
+[   134.007 ms] GPIO5 high
+[   134.007 ms] GPIO5 input pull-up
+[   134.007 ms] GPIO5 input
+[   134.007 ms] GPIO5 input pull-up
+[   135.001 ms] GPIO2 low
+[   135.002 ms] GPIO2 high
+[   135.002 ms] GPIO2 input pull-up
+[   135.002 ms] GPIO2 input
+[   135.002 ms] GPIO2 input pull-up
+[   135.002 ms] GPIO3 low
+[   135.003 ms] GPIO3 high
+[   135.004 ms] GPIO3 input pull-up
+[   135.004 ms] GPIO3 input
+[   135.004 ms] GPIO3 input pull-up
+[   135.004 ms] GPIO4 low
+[   135.005 ms] GPIO4 high
+[   135.005 ms] GPIO4 input pull-up
+[   135.006 ms] GPIO4 input
+[   135.006 ms] GPIO4 input pull-up
+[   135.006 ms] GPIO5 low
+[   135.007 ms] GPIO5 high
+[   135.007 ms] GPIO5 input pull-up
+[   135.007 ms] GPIO5 input
+[   135.008 ms] GPIO5 input pull-up
+[   136.000 ms] GPIO2 low
+[   136.001 ms] GPIO2 high
+[   136.002 ms] GPIO2 input pull-up
+[   136.002 ms] GPIO2 input
+[   136.002 ms] GPIO2 input pull-up
+[   136.002 ms] GPIO3 low
+[   136.003 ms] GPIO3 high
+[   136.003 ms] GPIO3 input pull-up
+[   136.004 ms] GPIO3 input
+[   136.004 ms] GPIO3 input pull-up
+[   136.004 ms] GPIO4 low
+[   136.005 ms] GPIO4 high
+[   136.005 ms] GPIO4 input pull-up
+[   136.006 ms] GPIO4 input
+[   136.006 ms] GPIO4 input pull-up
+[   136.006 ms] GPIO5 low
+[   136.007 ms] GPIO5 high
+[   136.007 ms] GPIO5 input pull-up
+[   136.007 ms] GPIO5 input
+[   136.007 ms] GPIO5 input pull-up
+[   137.001 ms] GPIO2 low
+[   137.002 ms] GPIO2 high
+[   137.002 ms] GPIO2 input pull-up
+[   137.002 ms] GPIO2 input
+[   137.002 ms] GPIO2 input pull-up
+[   137.002 ms] GPIO3 low
+[   137.003 ms] GPIO3 high
+[   137.004 ms] GPIO3 input pull-up
+[   137.004 ms] GPIO3 input
+[   137.004 ms] GPIO3 input pull-up
+[   137.004 ms] GPIO4 low
+[   137.005 ms] GPIO4 high
+[   137.005 ms] GPIO4 input pull-up
+[   137.006 ms] GPIO4 input
+[   137.006 ms] GPIO4 input pull-up
+[   137.006 ms] GPIO5 low
+[   137.007 ms] GPIO5 high
+[   137.007 ms] GPIO5 input pull-up
+[   137.007 ms] GPIO5 input
+[   137.008 ms] GPIO5 input pull-up
+[   138.000 ms] GPIO2 low
+[   138.001 ms] GPIO2 high
+[   138.002 ms] GPIO2 input pull-up
+[   138.002 ms] GPIO2 input
+[   138.002 ms] GPIO2 input pull-up
+[   138.002 ms] GPIO3 low
+[   138.003 ms] GPIO3 high
+[   138.003 ms] GPIO3 input pull-up
+[   138.004 ms] GPIO3 input
+[   138.004 ms] GPIO3 input pull-up
+[   138.004 ms] GPIO4 low
+[   138.005 ms] GPIO4 high
+[   138.005 ms] GPIO4 input pull-up
+[   138.005 ms] GPIO4 input
+[   138.006 ms] GPIO4 input pull-up
+[   138.006 ms] GPIO5 low
+[   138.007 ms] GPIO5 high
+[   138.007 ms] GPIO5 input pull-up
+[   138.007 ms] GPIO5 input
+[   138.007 ms] GPIO5 input pull-up
+[   139.001 ms] GPIO2 low
+[   139.002 ms] GPIO2 high
+[   139.002 ms] GPIO2 input pull-up
+[   139.002 ms] GPIO2 input
+[   139.002 ms] GPIO2 input pull-up
+[   139.002 ms] GPIO3 low
+[   139.003 ms] GPIO3 high
+[   139.004 ms] GPIO3 input pull-up
+[   139.004 ms] GPIO3 input
+[   139.004 ms] GPIO3 input pull-up
+[   139.004 ms] GPIO4 low
+[   139.005 ms] GPIO4 high
+[   139.005 ms] GPIO4 input pull-up
+[   139.006 ms] GPIO4 input
+[   139.006 ms] GPIO4 input pull-up
+[   139.006 ms] GPIO5 low
+[   139.007 ms] GPIO5 high
+[   139.007 ms] GPIO5 input pull-up
+[   139.007 ms] GPIO5 input
+[   139.008 ms] GPIO5 input pull-up
+[   139.013 ms] UART0 baud 116604
+[   139.013 ms] UART0 baud 115207
+[   139.013 ms] GPIO0 input pull-down
+[   139.074 ms] UART0: ----------------------------------------
+[   139.075 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
