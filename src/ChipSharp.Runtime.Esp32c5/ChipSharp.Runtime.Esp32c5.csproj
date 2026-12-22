@@ -15,6 +15,8 @@
     <EmbeddedResource Include="esp32c5_app_desc.c" LogicalName="esp32c5_app_desc.c" />
     <EmbeddedResource Include="esp32c5_chip.h" LogicalName="esp32c5_chip.h" />
     <EmbeddedResource Include="esp32c5_runtime.c" LogicalName="esp32c5_runtime.c" />
+    <!-- the two TWAI controllers (Can), for a program that uses it -->
+    <EmbeddedResource Include="esp32c5_twai.c" LogicalName="esp32c5_twai.c" />
     <EmbeddedResource Include="esp32c5_uart.c" LogicalName="esp32c5_uart.c" />
     <EmbeddedResource Include="esp32c5_adc.c" LogicalName="esp32c5_adc.c" />
     <!-- Console.Write and Console.WriteLine, and float and double as text, shared with the other runtimes -->
