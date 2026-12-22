@@ -82,7 +82,7 @@ internal sealed class StLinkSession
         if (mode is < StLinkClient.DfuMode or > StLinkClient.SwimMode)
         {
             throw new ChipSharpException(string.Create(CultureInfo.InvariantCulture,
-                $"The ST-LINK ({_link.Device}) says it is in a mode ChipSharp does not know (mode {mode}): unplug it, plug it " +
+                $"The ST-LINK, {_link.Device}, says it is in a mode ChipSharp does not know (mode {mode}): unplug it, plug it " +
                 $"in again and flash again; if it stays so, update its firmware with {StLinkFlasher.Upgrade}."));
         }
 
@@ -133,7 +133,7 @@ internal sealed class StLinkSession
         if (version.Hardware < 2)
         {
             throw new ChipSharpException(
-                $"The ST-LINK ({_link.Device}) is a first ST-LINK (V1), which ChipSharp's ST-LINK client does not talk to: use " +
+                $"The ST-LINK, {_link.Device}, is a first ST-LINK (V1), which ChipSharp's ST-LINK client does not talk to: use " +
                 "an ST-LINK V2, V2-1 or V3, or flash with --flasher probe-rs.");
         }
 
@@ -421,7 +421,7 @@ internal sealed class StLinkSession
             ? " The ST-LINK said no device is connected, which its firmware also says of a chip that is not ST's (a CKS32F103 " +
               "sold as an STM32F103C8): with such a chip, flash with --flasher probe-rs through another probe."
             : "";
-        return $"The ST-LINK ({_link.Device}) found no chip on its SWD pins: wire {StLinkFlasher.SwdWiring}; check the wires" +
+        return $"The ST-LINK, {_link.Device}, found no chip on its SWD pins: wire {StLinkFlasher.SwdWiring}; check the wires" +
             $"{power}.{UnderResetHint()}{clone}";
     }
 
