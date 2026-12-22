@@ -56,8 +56,18 @@ public sealed class Stm8FlashFlasher : IFlasher
 
     public string Name => "stm8flash";
 
-    /// <summary>What to do when stm8flash is missing.</summary>
-    internal static string Advice =>
+    /// <summary>What to do when stm8flash is missing: Windows' advice, or that of Linux and macOS.</summary>
+    internal static string Advice => OperatingSystem.IsWindows() ? WindowsAdvice : UnixAdvice;
+
+    private static string UnixAdvice =>
+        "stm8flash writes a program into an STM8 chip through an ST-LINK V2 (a clone will do), wired to the board's SWIM " +
+        "header. chipsharp setup -t stm8s103-board installs it (the sduino core's build; it needs the system's " +
+        "libusb-1.0); or build it from https://github.com/vdudouyt/stm8flash, or take the one the sduino core for the " +
+        "Arduino IDE installs (https://github.com/tenbaht/sduino: ~/.arduino15/packages/sduino/tools/STM8Tools), which " +
+        $"ChipSharp finds there; or set {Stm8FlashVariable} to it, or put its folder on the PATH. On Linux the ST-LINK " +
+        "needs a udev rule, or root.";
+
+    private static string WindowsAdvice =>
         "stm8flash writes a program into an STM8 chip through an ST-LINK V2 (a clone will do), wired to the board's SWIM " +
         "header. Build it from https://github.com/vdudouyt/stm8flash (it needs libusb-1.0; some Linux distributions " +
         "package it), or on Windows take the stm8flash.exe (with its libusb-1.0.dll) that the sduino core for the Arduino " +
@@ -67,7 +77,8 @@ public sealed class Stm8FlashFlasher : IFlasher
     /// <summary>
     /// stm8flash: the environment variable CHIPSHARP_STM8FLASH (which must hold it: the file, or its folder), else
     /// stm8flash on the PATH, else on Windows D:\Tools\stm8flash, else the copy the sduino core installed (the
-    /// Arduino IDE's Arduino15\packages\sduino\tools\STM8Tools\&lt;version&gt;\win, the newest first), else the one
+    /// Arduino IDE's Arduino15\packages\sduino\tools\STM8Tools\&lt;version&gt;\win, the newest first; on Linux
+    /// ~/.arduino15/packages/sduino/tools/STM8Tools/&lt;version&gt;/linux), else the one
     /// <c>chipsharp setup</c> installed (<see cref="InstalledTools"/>); else an error that says where it looked and how
     /// to get it.
     /// </summary>
@@ -79,9 +90,11 @@ public sealed class Stm8FlashFlasher : IFlasher
         }
 
         var (folders, sduino) = Folders();
+        // the sduino core's build for this computer: its "win" folder on Windows, its "linux" one on Linux
+        var platform = OperatingSystem.IsWindows() ? "win" : "linux";
         var copies = sduino is null
             ? []
-            : ProgrammerTool.Versions(sduino).SelectMany(version => new[] { Path.Combine(version, "win"), Path.Combine(version, "tools", "win") });
+            : ProgrammerTool.Versions(sduino).SelectMany(version => new[] { Path.Combine(version, platform), Path.Combine(version, "tools", platform) });
         if ((ProgrammerTool.OnPath("stm8flash", _environment) ?? ProgrammerTool.InFolders("stm8flash", folders.Concat(copies))
                 ?? ProgrammerTool.Installed(ToolId, "stm8flash", _environment)) is { } found)
         {
@@ -394,13 +407,17 @@ public sealed class Stm8FlashFlasher : IFlasher
 
     /// <summary>
     /// The folders stm8flash is looked for in after the PATH on Windows (none elsewhere: there the PATH has it), and the
-    /// sduino core's folder of STM8Tools versions (null when there is no Arduino15 folder to look in).
+    /// sduino core's folder of STM8Tools versions (null when there is no Arduino15 folder to look in): on Windows in
+    /// %LOCALAPPDATA%\Arduino15, on Linux in ~/.arduino15, where the Arduino IDE puts its packages.
     /// </summary>
     private (List<string> Folders, string? Sduino) Folders()
     {
         if (!OperatingSystem.IsWindows())
         {
-            return ([], null);
+            var home = _environment("HOME");
+            return ([], OperatingSystem.IsLinux() && !string.IsNullOrWhiteSpace(home)
+                ? Path.Combine(home.Trim('"'), ".arduino15", "packages", "sduino", "tools", "STM8Tools")
+                : null);
         }
 
         var local = _environment("LOCALAPPDATA");

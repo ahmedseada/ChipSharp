@@ -18,8 +18,17 @@ internal sealed class AvrdudeLocator(Func<string, string?> environment)
 {
     private const string ConfigName = "avrdude.conf";
 
-    /// <summary>What to do when avrdude is missing.</summary>
-    internal static string Advice =>
+    /// <summary>What to do when avrdude is missing: Windows' advice, or that of Linux and macOS.</summary>
+    internal static string Advice => OperatingSystem.IsWindows() ? WindowsAdvice : UnixAdvice;
+
+    private static string UnixAdvice =>
+        "avrdude uploads a program through an Arduino's USB port, to its bootloader. chipsharp setup -t <board> installs " +
+        "it; or get it with the Arduino IDE (https://www.arduino.cc/en/software: it installs avrdude with the \"Arduino AVR " +
+        "Boards\", and ChipSharp finds it there), or download avrdude itself (https://github.com/avrdudes/avrdude/releases, " +
+        $"for Linux the Linux_64bit tar.gz), unpack it and set {AvrdudeFlasher.AvrdudeVariable} to its bin/avrdude, or put " +
+        "its folder on the PATH.";
+
+    private static string WindowsAdvice =>
         "avrdude uploads a program through an Arduino's USB port, to its bootloader. Get it with the Arduino IDE " +
         "(https://www.arduino.cc/en/software: it installs avrdude with the \"Arduino AVR Boards\", which it adds for an " +
         "Uno, and ChipSharp finds it there), or download avrdude itself (https://github.com/avrdudes/avrdude/releases, " +
