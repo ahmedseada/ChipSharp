@@ -566,7 +566,7 @@ public sealed partial class Mcp2515 : ISpiDevice
         _report($"received {Shown(frame)} into RXB{into}");
     }
 
-    [GeneratedRegex(@"^(8|16),(\d+)(?:,(alone|short))?$")]
+    [GeneratedRegex(@"^(8|16),(\d+)(?:,(alone|short))?\z")]
     private static partial Regex OptionPattern();
 
     /// <summary>A CAN frame: its id (29 bits when extended), whether it is extended and remote, its DLC and its data.</summary>

@@ -208,10 +208,10 @@ public static partial class PinWaves
         }
     }
 
-    [GeneratedRegex(@"^(P[A-Fa-f][0-7]|GPIO\d{1,2})=(\d+(?:\.\d+)?)(?:@(\d+(?:\.\d+)?)ms)?$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(P[A-Fa-f][0-7]|GPIO\d{1,2})=(\d+(?:\.\d+)?)(?:@(\d+(?:\.\d+)?)ms)?\z", RegexOptions.IgnoreCase)]
     private static partial Regex WavePattern();
 
-    [GeneratedRegex(@"^(P[A-Fa-f][0-7]|GPIO\d{1,2}),(P[A-Fa-f][0-7]|GPIO\d{1,2})=(\d+(?:\.\d+)?)(?:@(\d+(?:\.\d+)?)ms)?$",
+    [GeneratedRegex(@"^(P[A-Fa-f][0-7]|GPIO\d{1,2}),(P[A-Fa-f][0-7]|GPIO\d{1,2})=(\d+(?:\.\d+)?)(?:@(\d+(?:\.\d+)?)ms)?\z",
         RegexOptions.IgnoreCase)]
     private static partial Regex LoopPattern();
 }

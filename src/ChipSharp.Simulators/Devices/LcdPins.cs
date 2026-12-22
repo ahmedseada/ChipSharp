@@ -163,9 +163,9 @@ public sealed partial class LcdOnPins : Lcd
         }
     }
 
-    [GeneratedRegex(@"^([A-Za-z0-9,]+)=([a-z0-9]+)$")]
+    [GeneratedRegex(@"^([A-Za-z0-9,]+)=([a-z0-9]+)\z")]
     private static partial Regex LcdPattern();
 
-    [GeneratedRegex(@"^[A-Za-z]*\d+$")]
+    [GeneratedRegex(@"^[A-Za-z]*\d+\z")]
     private static partial Regex PinPattern();
 }

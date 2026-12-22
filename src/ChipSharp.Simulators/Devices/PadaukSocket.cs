@@ -882,19 +882,19 @@ public sealed partial class PadaukSocket
 
     private static double Number(string text) => double.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
 
-    [GeneratedRegex(@"^([a-z0-9-]+)=(.+)$")]
+    [GeneratedRegex(@"^([a-z0-9-]+)=(.+)\z")]
     private static partial Regex KeyPattern();
 
-    [GeneratedRegex(@"^(?:P[A-Fa-f][0-7]|GPIO\d{1,2})$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(?:P[A-Fa-f][0-7]|GPIO\d{1,2})\z", RegexOptions.IgnoreCase)]
     private static partial Regex PinPattern();
 
-    [GeneratedRegex(@"^(\d+(?:\.\d+)?)V$")]
+    [GeneratedRegex(@"^(\d+(?:\.\d+)?)V\z")]
     private static partial Regex FixedPattern();
 
-    [GeneratedRegex(@"^(P[A-Fa-f][0-7]|GPIO\d{1,2})x(\d+(?:\.\d+)?)$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(P[A-Fa-f][0-7]|GPIO\d{1,2})x(\d+(?:\.\d+)?)\z", RegexOptions.IgnoreCase)]
     private static partial Regex DrivenPattern();
 
-    [GeneratedRegex(@"^(P[A-Fa-f][0-7]|GPIO\d{1,2})/(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?))?$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(P[A-Fa-f][0-7]|GPIO\d{1,2})/(\d+(?:\.\d+)?)(?:-(\d+(?:\.\d+)?))?\z", RegexOptions.IgnoreCase)]
     private static partial Regex SensePattern();
 
     // ---- the chips and their kinds ----
