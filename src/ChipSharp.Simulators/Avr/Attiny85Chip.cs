@@ -205,7 +205,7 @@ public sealed class Attiny85Chip : SimulatedChip
 
         // ---- the watchdog: avr8js's, on WDTCR and MCUSR, vector 12, with the clock prescaler (CLKPR) ----
         _ = new AvrWatchdog(_cpu, AvrWatchdog.WatchdogConfig with { WatchdogInterrupt = 12, MCUSR = Mcusr, WDTCSR = 0x41 },
-            new AvrClock(_cpu, (long)_clockHz, new AvrClockConfig(CLKPR: 0x46)));
+            new AvrClock(_cpu, _clockHz, new AvrClockConfig(CLKPR: 0x46)));
 
         // ---- the ADC: avr8js's, the input and the reference read here from ADMUX (DS Tables 17-3, 17-4) ----
         _adc = new AvrAdc(_cpu, AvrAdc.AdcConfig with
