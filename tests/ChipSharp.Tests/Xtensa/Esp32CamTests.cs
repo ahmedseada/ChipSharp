@@ -146,8 +146,8 @@ public sealed partial class Esp32CamTests(ITestOutputHelper output) : IDisposabl
     [Fact]
     public void The_example_has_a_README_with_its_commands_a_circuit_of_the_board_alone_and_a_portable_program()
     {
-        // and the camera's two (CameraBus): esp32cam-snapshot, esp32cam-i2s-probe
-        Assert.Equal(["esp32cam-blink", "esp32cam-i2s-probe", "esp32cam-snapshot"], Board.Examples());
+        // and the camera's two (CameraBus): esp32cam-snapshot, esp32cam-i2s-probe; and the SD bus's esp32cam-sd-card
+        Assert.Equal(["esp32cam-blink", "esp32cam-i2s-probe", "esp32cam-sd-card", "esp32cam-snapshot"], Board.Examples());
         Board.CheckFolder("esp32cam-blink");
 
         Assert.Equal([33], XtensaExamples.ReadmePins("esp32cam-blink"));

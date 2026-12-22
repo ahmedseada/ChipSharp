@@ -85,8 +85,8 @@ public sealed class NetCheckTests : IDisposable
         Assert.StartsWith($"ChipSharp.Hardware.Net needs a network, and the target '{target}' has none: ", line);
         Assert.EndsWith("Build the program for a target that has one: the PC (-t host), whose Net is the PC's own sockets, or an " +
             "ESP32-S3 or ESP32 board (-t esp32s3-devkitc, -t esp32-devkitc), where a program that uses Net is built with " +
-            "ESP-IDF. An ESP-AT modem on a serial port gets Net's members next, on any board: ChipSharp.Components.EspAt (and " +
-            "EspAtNet, an INetwork) (docs/hardware/net.md).", line);
+            "ESP-IDF. An ESP-AT modem on a serial port, with AT firmware 1.7 or later, has Net's members: " +
+            "ChipSharp.Components.EspAtNet (an INetwork) (docs/hardware/net.md).", line);
     }
 
     [Theory]

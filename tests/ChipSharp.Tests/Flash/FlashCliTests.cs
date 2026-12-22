@@ -45,6 +45,7 @@ public sealed class FlashCliTests : IDisposable
             ("nano", "avr-serial"), ("nano-old-bootloader", "avr-serial"), ("nrf52840-supermini", "uf2-copy"),
             ("nrf52840-supermini-usb", "uf2-copy"), ("pico", "uf2-copy"),
             ("pico-plus2", "uf2-copy"), ("pico-usb", "uf2-copy"), ("pico-w", "uf2-copy"), ("promicro", "avr-serial"),
+            ("rp2040-w25q128", "uf2-copy"), ("rp2040-w25q128-usb", "uf2-copy"),
             ("rp2350-zero", "uf2-copy"), ("rp2350-zero-usb", "uf2-copy"), ("stm8s103-board", "stlink-swim"), ("uno", "avr-serial"),
             ("weact-h743", "stlink"), ("weact-h743-usb", "stlink"),
         ];

@@ -18,8 +18,10 @@ public sealed class UsbClassCheckTests
 {
     private static readonly TargetLoader Targets = new(Path.Combine(AppContext.BaseDirectory, "targets"));
 
+    // (and the generic RP2040 board's twin with the USB console, rp2040-w25q128-usb, since its merge)
     private static readonly string[] UsbBoards =
-        ["pico-usb", "rp2350-zero-usb", "bluepill-usb", "blackpill-f411-usb", "weact-h743-usb", "nrf52840-supermini-usb"];
+        ["pico-usb", "rp2350-zero-usb", "bluepill-usb", "blackpill-f411-usb", "weact-h743-usb", "nrf52840-supermini-usb",
+            "rp2040-w25q128-usb"];
 
     private const string Keyboard = """
         using ChipSharp.Hardware;
@@ -44,7 +46,7 @@ public sealed class UsbClassCheckTests
         WholeProgramPass.Check(InterruptCheckTests.Load(source), Targets.Load(target), engine);
 
     [Fact]
-    public void The_six_boards_with_the_USB_console_have_the_classes_and_no_other_does()
+    public void The_boards_with_the_USB_console_have_the_classes_and_no_other_does()
     {
         foreach (var name in Targets.Names)
         {

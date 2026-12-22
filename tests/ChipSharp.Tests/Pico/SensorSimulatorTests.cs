@@ -120,6 +120,7 @@ public sealed class SensorSimulatorTests : IDisposable
             using ChipSharp.Hardware;
 
             I2c.Open(1, sda: 26, scl: 27, frequency: 400_000);
+            I2c.Write(1, 0x40, 2, 0, 2);                 // the stand-in's bus register with CNVR set, for Open's wait
             var power = new Ina219(1);                  // 100 mOhm, 3200 mA: 0x399F, 4096
             Console.WriteLine($"{power.Read()} {power.Open()} {power.Read()}");
             Console.WriteLine($"{power.BusMillivolts} {power.ShuntMicrovolts} {power.Milliamps} {power.Milliwatts}");
@@ -138,21 +139,25 @@ public sealed class SensorSimulatorTests : IDisposable
         // what the stand-in reads back is what was written, a register on: the decoding of those, as on .NET
         var shunt = Ina219.ToShuntMicrovolts(0x9F00);
         var current = Ina219.ToMilliamps(0x0010, 100);
+        var milliwatts = Ina219.ToMilliwatts(0x0200, 100);   // the power register: the bytes after the bus register's 00 02
         Assert.Equal(
-            $"False True True\r\n0 {shunt} {current} 0\r\n-2147483648 True 4096\r\n195 179 -2147483648 -2147483648\r\n" +
+            $"False True True\r\n0 {shunt} {current} {milliwatts}\r\n-2147483648 True 4096\r\n195 179 -2147483648 -2147483648\r\n" +
             "False False False\r\n",
             Encoding.UTF8.GetString(run.Uart0));
 
-        // the configuration and the calibration; each read writes the calibration, then reads bus, shunt, current, power
+        // the calibration first, then the configuration, which starts a measurement, and the wait for CNVR (the bus
+        // register's bit 1); each read writes the calibration, then reads bus, shunt, current, power
         Assert.Equal(
             [
+                "I2C1 0x40 write 02 00 02",
+                "I2C1 0x40 write 05 10 00",
                 "I2C1 0x40 write 00 39 9f",
+                "I2C1 0x40 write 02, read 00 02",
                 "I2C1 0x40 write 05 10 00",
-                "I2C1 0x40 write 05 10 00",
-                "I2C1 0x40 write 02, read 00 00",
+                "I2C1 0x40 write 02, read 00 02",
                 "I2C1 0x40 write 01, read 9f 00",
                 "I2C1 0x40 write 04, read 00 10",
-                "I2C1 0x40 write 03, read 00 00",
+                "I2C1 0x40 write 03, read 02 00",
             ],
             Lines(run, "I2C1 0x40"));
 
