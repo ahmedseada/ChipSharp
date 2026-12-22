@@ -33,6 +33,11 @@
     <EmbeddedResource Include="espidf_uart.c" LogicalName="espidf_uart.c" />
     <EmbeddedResource Include="espidf_i2c.c" LogicalName="espidf_i2c.c" />
     <EmbeddedResource Include="espidf_spi.c" LogicalName="espidf_spi.c" />
+    <!-- PWM, the ADC with the S3's temperature sensor, and the ESP32's DAC (Wi-Fi wave 2, piece E2a), and their header -->
+    <EmbeddedResource Include="espidf_analog.h" LogicalName="espidf_analog.h" />
+    <EmbeddedResource Include="espidf_pwm.c" LogicalName="espidf_pwm.c" />
+    <EmbeddedResource Include="espidf_adc.c" LogicalName="espidf_adc.c" />
+    <EmbeddedResource Include="espidf_dac.c" LogicalName="espidf_dac.c" />
     <!-- the runtime's sdkconfig lines; those of a program that uses Wi-Fi, and of the network "openeth" (QEMU's
          OpenCores Ethernet MAC) -->
     <EmbeddedResource Include="sdkconfig.runtime" LogicalName="sdkconfig.runtime" />

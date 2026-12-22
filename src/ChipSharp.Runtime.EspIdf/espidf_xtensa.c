@@ -44,6 +44,9 @@
 //                      chipsharp_espidf_run_event, the console's UART0 for Uart.Open(0, ...)
 //                      (chipsharp_espidf_console_uart0_taken, chipsharp_espidf_console_received) and the failure's stop
 //                      of their events (chipsharp_espidf_events_off)
+//   analog parts       PWM, the ADC with the S3's temperature sensor, and the ESP32's DAC are files of their own too
+//                      (espidf_pwm.c, espidf_adc.c, espidf_dac.c, espidf_analog.h: Wi-Fi wave 2 E2a), whose outputs this
+//                      file's failure stop turns off first (chipsharp_espidf_outputs_off)
 //
 // The program's objects define, for the glue: chipsharp_entry; the events' entries the target's "interrupts" table
 // names (chipsharp_isr_irq<n>, CHIPSHARP_TIMER_EVENT and CHIPSHARP_PIN_EVENT here, weak references: a program without a
@@ -1277,6 +1280,12 @@ void ChipSharp_Runtime_PinUnwatch(chipsharp_i32 pin)
 // espidf_peripherals.h), set by it; null while there are none
 void (*chipsharp_espidf_events_off)(void);
 
+// What turns the program's PWM and DAC outputs off when it fails (PWM low, DAC at 0 V and off: espidf_pwm.c's and
+// espidf_dac.c's, declared in espidf_analog.h, Wi-Fi wave 2 E2a), set by the first Pwm.Output or Dac.Output; null while
+// there are none. The freestanding build's failure stop calls chipsharp_outputs_off in a program that uses them
+// (xtensa_failures.c); this glue is the same for every program of a board, so a pointer says it instead
+void (*chipsharp_espidf_outputs_off)(void);
+
 // ---- Start-up -----------------------------------------------------------------------------------------------------
 
 // CCOUNT's cycles a microsecond, measured against esp_timer over MEASURE_MICROSECONDS (on the board, the CPU's clock,
@@ -1350,9 +1359,17 @@ __attribute__((noinline, noreturn)) void chipsharp_halt(void)
 // The program failed (its message written): nothing of it runs again. Its events off, then its task suspended for good;
 // from an event's handler, or with interrupts off, where it cannot be suspended, this core's interrupts masked and the
 // core kept here (ESP-IDF's panic handler is not called: no Guru Meditation, no reboot, as the freestanding build's
-// failure stop)
+// failure stop). A program's PWM and DAC outputs go off first, with this core's interrupts off, as the freestanding
+// build's stop turns them off before its console's last bytes (xtensa_failures.c)
 __attribute__((noinline, noreturn)) void chipsharp_halt_failure(void)
 {
+    if (chipsharp_espidf_outputs_off != NULL)
+    {
+        unsigned int masked = interrupts_off();
+        chipsharp_espidf_outputs_off();
+        interrupts_back(masked);
+    }
+
     chipsharp_before_halt();
     int waits = can_wait();
     unsigned int ps = interrupts_off();

@@ -180,8 +180,10 @@
   // the prototype's chipsharp_idf.c), the network ("wifi"; a test board's "openeth" is QEMU's OpenCores MAC), and the
   // capabilities such a build has: Wi-Fi on, the peripherals ESP-IDF's runtime has nothing for yet off (wave 2); the
   // serial ports UART0-2 with the uart event, I2C and SPI are the chip's own above (Wi-Fi wave 2, piece E1:
-  // src/ChipSharp.Runtime.EspIdf/espidf_uart.c, espidf_i2c.c, espidf_spi.c), so the block says nothing of them. ADC2's
-  // pins (GPIO 11-20: "pinFunctions.adc" below) are the radio's while Wi-Fi is on
+  // src/ChipSharp.Runtime.EspIdf/espidf_uart.c, espidf_i2c.c, espidf_spi.c), so the block says nothing of them, nor of
+  // PWM, the ADC and the temperature sensor (Wi-Fi wave 2, piece E2a: espidf_pwm.c, espidf_adc.c), the chip's own too;
+  // the chip has no DAC, in either build. ADC2's pins (GPIO 11-20: "pinFunctions.adc" below) are the radio's while Wi-Fi
+  // is on: chipsharp check refuses them as constants of Adc.Input and Adc.Read, and the runtime any other (espidf_adc.c)
   "espIdf": {
     "target": "esp32s3",
     "version": "6.1.1",
@@ -191,7 +193,7 @@
     "clockHz": 160000000,
     "core": 1, "priority": 5, "stack": "16K", "heap": "64K",
     "network": "wifi",
-    "capabilities": { "wifi": true, "adc": 0, "adcTemperature": false, "pwm": 0, "dac": 0, "pulseCounter": 0,
+    "capabilities": { "wifi": true, "pulseCounter": 0,
                       "bitstream": false, "storage": false, "externalFlash": false, "uartControl": false },
     "adc2": [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
   },

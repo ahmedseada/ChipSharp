@@ -11,21 +11,25 @@ namespace ChipSharp.Frontend.Analysis;
 /// <see cref="EspIdfBuild.On"/> copy after the program is translated), so the rules here say what that copy will be:
 /// <list type="bullet">
 /// <item>it has the feature: <see cref="Lets"/>, which <see cref="WifiRules"/> asks before it refuses Wifi;</item>
-/// <item>it lacks what the block's <c>"capabilities"</c> turn off (on the ESP32-S3 since Wi-Fi wave 2's piece E1: PWM,
-/// the ADC, the DAC, the pulse counters, the bit streams and Ws2812Pin, Storage and the parts that keep data there,
-/// ExternalFlash, and Uart.Close and DetectBaud, which the S3 has in no build; its serial ports UART0-2 with the uart
-/// event, I2C and SPI are on, the block saying nothing of them: targets/chip/esp32s3.json; a block that turns them off,
-/// as the classic ESP32's may until E1 comes to it, has them refused here too: the Wi-Fi handoff of 2026-12-20, 2.2 and
-/// 4 C; wave 2's piece E brings the rest), and ConsolePort, which ESP-IDF's runtime has none of yet though the console is
+/// <item>it lacks what the block's <c>"capabilities"</c> turn off (on the ESP32-S3 since Wi-Fi wave 2's piece E2a: the
+/// pulse counters, the bit streams and Ws2812Pin, Storage and the parts that keep data there, ExternalFlash, and
+/// Uart.Close and DetectBaud, which the S3 has in no build; its serial ports UART0-2 with the uart event, I2C and SPI
+/// (E1), PWM and the ADC with the temperature sensor (E2a) are on, the block saying nothing of them:
+/// targets/chip/esp32s3.json; the classic ESP32's PWM, ADC and DAC are on too since E2a, targets/chip/esp32.json; a block
+/// that turns a kind off, as the classic ESP32's does the serial ports until E1 comes to it, has it refused here too: the
+/// Wi-Fi handoff of 2026-12-20, 2.2 and 4 C; wave 2's piece E brings the rest; a kind the chip has in no build, the S3's
+/// DAC and the ESP32's temperature sensor, is refused by its own rule with the freestanding build's words, as
+/// <see cref="Lacks"/> leaves it), and ConsolePort, which ESP-IDF's runtime has none of yet though the console is
 /// there (its guard is "console": HardwareContract's "The console's port"; the handoff, 4 B): each kind is one problem, at
 /// all its places, which says so (<see cref="Unsupported.NotInEspIdfBuild"/>). The same program without the feature is the
 /// freestanding build, which has them all;</item>
 /// <item>while Wifi is on, ADC2's pins (the block's <c>"adc2"</c>) are the radio's: a constant pin of Adc.Input or
-/// Adc.Read among them is a problem (<see cref="Unsupported.Adc2WithWifi"/>) where the copy has the ADC (from wave 2
-/// on). The ESP32-S3 datasheet v2.2, 4.2.2.1 "SAR ADC": "the ADC2_CHx analog functions ... cannot be used with Wi-Fi
-/// simultaneously", ADC2_CH0-9 on GPIO 11-20 (its table 2-8); ESP-IDF v6.1.1's adc_oneshot.rst, "Hardware Limitations":
-/// "ADC2 is also used by Wi-Fi" (adc_oneshot_read then fails with ESP_ERR_TIMEOUT: components/esp_adc/adc_oneshot.c,
-/// lines 228-230).</item>
+/// Adc.Read among them is a problem (<see cref="Unsupported.Adc2WithWifi"/>) where the copy has the ADC (on the ESP32-S3
+/// and the ESP32 since Wi-Fi wave 2's piece E2a; a pin that is not a constant the runtime stops at, with a message that
+/// says the same: src/ChipSharp.Runtime.EspIdf/espidf_adc.c). The ESP32-S3 datasheet v2.2, 4.2.2.1 "SAR ADC": "the
+/// ADC2_CHx analog functions ... cannot be used with Wi-Fi simultaneously", ADC2_CH0-9 on GPIO 11-20 (its table 2-8);
+/// ESP-IDF v6.1.1's adc_oneshot.rst, "Hardware Limitations": "ADC2 is also used by Wi-Fi" (adc_oneshot_read then fails
+/// with ESP_ERR_TIMEOUT: components/esp_adc/adc_oneshot.c, lines 228-230).</item>
 /// </list>
 /// Written over <see cref="EspIdfBuild.Features"/>, so that the next feature (Bluetooth LE) needs no change here. The
 /// whole-program pass applies it; checked without a target, nothing is built with ESP-IDF.
@@ -46,6 +50,9 @@ internal static class EspIdfRules
         new("ChipSharp.Hardware.Uart", ["Close", "DetectBaud"], ["uart", "uartControl"], true, "Uart.Close and Uart.DetectBaud"),
         new("ChipSharp.Hardware.I2c", null, ["i2c"], true, "I2C buses"),
         new("ChipSharp.Hardware.Spi", null, ["spi"], true, "SPI buses"),
+        // PWM, the ADC with the temperature sensor, and the DAC: on in the ESP32-S3's and the ESP32's blocks since Wi-Fi
+        // wave 2's piece E2a (src/ChipSharp.Runtime.EspIdf/espidf_pwm.c, espidf_adc.c, espidf_dac.c), refused here for a
+        // block that turns them off
         new("ChipSharp.Hardware.Pwm", null, ["pwm"], true, "PWM outputs"),
         new(Adc, null, ["adc"], true, "analog inputs"),
         new(Adc, ["Temperature"], ["adc", "adcTemperature"], true, "temperature sensor"),

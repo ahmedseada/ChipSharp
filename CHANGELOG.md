@@ -643,6 +643,23 @@
   second while Wi-Fi joins, five failures with no panic or reboot, the collector; and the conformance corpus, 158 of 159
   programs printing what .NET prints (`Arrays/BigArrays`' 40 KB frame outgrows the 16 KB task stack, as on the S3), the
   console cases and every catch program. Programs that do not use Wi-Fi build to the same bytes as before. Not yet tried on a real board (docs/targets/esp32.md, "A program that uses Wi-Fi").
+- `Pwm`, `Adc` (with `Adc.Volts` and the S3's `Adc.Temperature`) and the ESP32's `Dac` in a program that uses `Wifi` on
+  the ESP32-S3 and ESP32 boards (Wi-Fi wave 2, piece E2a): their ESP-IDF build has them as the freestanding build does,
+  with the same pins, frequencies, steps, `chipsharp check` rules and failure messages, where `chipsharp check` refused
+  them before; when the program fails its PWM outputs go low and its DAC outputs off, as without Wifi. ADC2 is the Wi-Fi
+  radio's while Wi-Fi is on, so such a program reads ADC1 alone: `chipsharp check` refuses a constant pin of ADC2 (the
+  rule the "espIdf" blocks' "adc2" lists, live now on both chips) and the runtime stops at any other, saying so. The
+  freestanding drivers' code on ESP-IDF's LL headers (`src/ChipSharp.Runtime.EspIdf/espidf_pwm.c`, `espidf_adc.c`,
+  `espidf_dac.c`, `espidf_analog.h`), not ESP-IDF's drivers; what the Wi-Fi PHY shares on core 0 through ESP-IDF's own
+  sharing (the SAR ADC's and the S3's temperature sensor's power counts, `rtc_spinlock`, the locked analog I2C writes,
+  `PERIPH_RCC_ATOMIC`). The ESP32's LEDC counts ESP-IDF's 80 MHz APB: the same frequencies, one bit finer. The files and
+  their HAL components (`esp_hal_ledc`, `esp_hal_ana_conv`) are in every Wi-Fi program of the board, as E1's are, so
+  programs with and without them share one configured ESP-IDF build. Proven in QEMU: on the esp32 machine the PWM duties
+  on QEMU's LEDs in both LEDC groups, the outputs going off at a failure, the ADC2 refusal; on the esp32s3 machine, which
+  has no LEDC or SENS, the LEDC's and the GPIO matrix's registers, readings that end within their time limits, the ADC2
+  refusal; `chipsharp check` for both chips' boards. Sizes: PWM 4,112 bytes of a Wi-Fi app on the S3 and 6,848 on the ESP32, the ADC's Input and Read 2,416 and 4,160, the temperature sensor 2,576 (with a double printed), the DAC 4,048, every app within the wave's 850 KB. Real signals, readings and voltages come with
+  the owner's boards. `chipsharp setup` needs nothing new; every program without `Wifi` is built as before, byte for byte
+  (docs/targets/esp-idf.md, "PWM, the ADC and the DAC in a Wi-Fi program").
 
 **ChipSharp.Hardware**
 

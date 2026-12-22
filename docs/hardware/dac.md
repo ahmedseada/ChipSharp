@@ -28,7 +28,8 @@ work for the program. Few chips have one; on the others a PWM output through an 
 
 The target file says how many outputs (`"dac": 2`), on which pins (`"pinFunctions"`'s `"dac"`) and which steps
 (`"dac": { "value": [0, 255] }`). The ESP32-CAM (`esp32-cam`) has the ESP32's DACs, but GPIO 25 and 26 are the camera's
-there and on no header: its board file gives the DAC no pin.
+there and on no header: its board file gives the DAC no pin. A program that uses `Wifi` on the ESP32, built with
+ESP-IDF, has the same two outputs, steps and messages ([ESP-IDF builds](../targets/esp-idf.md#pwm-the-adc-and-the-dac-in-a-wi-fi-program)).
 
 No other chip ChipSharp has a target for has a DAC: the ESP32-S3, C3, C5 and C6, the ESP8266, the RP2040 and RP2350,
 the STM32F103 and F411, the nRF52840, the CH32V003, the STM8S103, the ATmega328P, ATmega32U4 and ATtiny85, and the

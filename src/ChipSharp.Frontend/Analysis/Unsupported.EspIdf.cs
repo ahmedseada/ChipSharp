@@ -20,13 +20,15 @@ internal sealed partial record Unsupported
     /// <summary>
     /// A constant pin of Adc.Input or Adc.Read that is one of ADC2's (<paramref name="pin"/>), in a program that uses Wifi
     /// on <paramref name="target"/>: ADC2 is the radio's while Wi-Fi is on. <paramref name="adc1"/> is ADC1's pins, which
-    /// stay.
+    /// stay; none on a board that leaves a program no pin of ADC1 (the ESP32-CAM, whose analog pins are ADC2's GPIO 13 and
+    /// 14: esp32-cam.json's "pinFunctions.adc"), where the hint says so rather than send the program to pins it lacks.
     /// </summary>
     public static Unsupported Adc2WithWifi(string target, int pin, IReadOnlyList<int> adc1) => Rule(
         $"Adc cannot read GPIO {pin} in a program that uses Wifi on '{target}': GPIO {pin} is one of ADC2's, and ADC2 " +
         "is the Wi-Fi radio's while Wi-Fi is on",
         "The chip's datasheet says ADC2's channels cannot be used while Wi-Fi is on, and ESP-IDF's ADC driver that \"ADC2 " +
         "is also used by Wi-Fi\". " + (adc1.Count == 0
-            ? "Use one of ADC1's pins instead."
+            ? $"The target '{target}' leaves a program no pin of ADC1, so with Wifi a voltage is read another way there: " +
+                "an ADC chip on the I2C or SPI bus."
             : $"Use one of ADC1's pins instead: GPIO {string.Join(", ", adc1)}."));
 }
