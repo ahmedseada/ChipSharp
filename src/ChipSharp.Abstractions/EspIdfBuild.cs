@@ -235,7 +235,7 @@ public static class EspIdfBuild
     /// (Wi-Fi on; what an ESP-IDF build has no runtime for yet off; then a feature the program does not reach off, and
 /// Bluetooth LE on for a program that reaches it where the block names its roles, <see cref="BleRoles"/>), and a heap of the block's <c>"heap"</c> for a target
     /// with one (a program that makes no object stays without); its <c>"clockHz"</c> the block's (ESP-IDF runs the CPU on
-    /// the PLL); no <c>"link.heap"</c> (the glue gives the heap one region of static memory: ESP-IDF owns the RAM and the
+    /// the PLL); its stack (<see cref="TargetDescription.StackSize"/>) the block's <c>"stack"</c>, its task's; no <c>"link.heap"</c> (the glue gives the heap one region of static memory: ESP-IDF owns the RAM and the
     /// PSRAM), but on a board whose block names a PSRAM (<c>"psram"</c>: Wi-Fi wave 2, piece E3) its first region alone, the
     /// PSRAM's window, where the glue's heap is then a block ESP-IDF gives; and no <c>"link.flash"</c> (ESP-IDF's app runs
     /// its code from the flash: a build that does not fit is no reason to build again); the features in <c>"espIdf.features"</c> (<see cref="FeaturesOf"/>). Its name stays, so
@@ -367,6 +367,7 @@ public static class EspIdfBuild
             Pins = target.Pins,
             Capabilities = values,
             HeapSize = heap,
+            StackSize = target.Setting($"{Key}.stack") is { } stack ? Size(target, "stack", stack) : null,
             Settings = settings,
             MissingValues = target.MissingValues,
         };

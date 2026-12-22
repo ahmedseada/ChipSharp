@@ -56,6 +56,7 @@ internal static class TargetParser
             Pins = ParseValues(json["pins"], "pins", Error),
             Capabilities = capabilities,
             HeapSize = ParseHeap(json, memory, Error),
+            StackSize = ParseStack(json, Error),
             Settings = json.DeepClone().AsObject(),
             MissingValues = missing,
         };
@@ -161,13 +162,19 @@ internal static class TargetParser
             return budget;
         }
 
-        var stack = link?["stack"] is { } stackNode ? Size(stackNode, "link.stack", [], error) ?? 0 : 0;
+        var stack = ParseStack(json, error) ?? 0;
         return first + stack < ram.Size
             ? budget
             : throw error($"'{Key}' is {MemorySize.Text(budget.Value)}, and with the stack ({MemorySize.Text(stack)}, " +
                 $"link.stack) that leaves nothing of the {MemorySize.Text(ram.Size)} of {dataName} for the static " +
                 $"fields{(first == budget.Value ? "" : " (the heap's other regions taken whole)")}: make the heap smaller.");
     }
+
+    /// <summary>The RAM reserved for the stack, "link.stack", e.g. "16K"; null when it is not given, or 0.</summary>
+    private static ulong? ParseStack(JsonObject json, Func<string, ChipSharpException> error) =>
+        (json["link"] as JsonObject)?["stack"] is { } node && Size(node, "link.stack", [], error) is { } stack and > 0
+            ? stack
+            : null;
 
     private static ulong? Size(JsonNode? node, string path, List<string> missing,
         Func<string, ChipSharpException> error)
