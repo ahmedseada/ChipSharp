@@ -19,8 +19,10 @@ namespace ChipSharp.Components;
 /// <para>
 /// ST publishes no register map for the VL53L0X: its datasheet (DS11555) points to its API (STSW-IMG005, the source of
 /// "VL53L0X_DataInit", "VL53L0X_StaticInit" and "VL53L0X_PerformRefCalibration", with the user manual UM2039). What a
-/// program must send is what that API sends; Pololu's vl53l0x-arduino library (MIT) boils it down to the shortest
-/// sequence that works, and this driver sends the same sequence, written from those descriptions in its own code:
+/// program must send is what that API sends; Pololu's vl53l0x-arduino library boils it down to the shortest sequence
+/// that works, and this driver sends the same steps from its own code. ST's API is under the BSD 3-clause license and
+/// Pololu's library under the MIT license: Vl53l0xTuning.cs has both notices (and ST's table of settings), as section 15
+/// of THIRD-PARTY-NOTICES.txt does, and a program that uses this driver carries them.
 /// </para>
 /// <list type="number">
 /// <item><description>Check the model id (0xC0) is 0xEE; I/O at 2.8 V (0x89 bit 0, as the modules' regulator gives);
@@ -31,11 +33,13 @@ namespace ChipSharp.Components;
 /// 0x83 = 0, wait until 0x83 is not 0, read 0x92: bits 6:0 the count, bit 7 an aperture kind), then keep that many of the
 /// six bytes at 0xB0 (from the 12th for aperture SPADs) and write them back, with 0x4F = 0, 0x4E = 0x2C on page 1 and
 /// 0xB6 = 0xB4.</description></item>
-/// <item><description>ST's default tuning settings (the API's DefaultTuningSettings: 80 register writes, kept as data
-/// here); the interrupt on a new sample (0x0A = 4, 0x84 bit 4 clear: active low; 0x0B = 1 clears it).</description></item>
+/// <item><description>ST's default tuning settings (the API's DefaultTuningSettings: 80 register writes, the data in
+/// Vl53l0xTuning.cs); the interrupt on a new sample (0x0A = 4, 0x84 bit 4 clear: active low; 0x0B = 1 clears
+/// it).</description></item>
 /// <item><description>The sequence with MSRC and TCC off (0x01 = 0xE8), the final range's timeout made longer by what
-/// they took, so the measurement keeps the 33 ms its default steps add up to (the API's SetMeasurementTimingBudget, from
-/// the timeouts at 0x46, 0x50, 0x51, 0x70 and 0x71).</description></item>
+/// TCC took, so the measurement keeps the 33 ms its default steps add up to (the API's
+/// VL53L0X_set_measurement_timing_budget_micro_seconds, from the timeouts at 0x46, 0x50, 0x51, 0x70 and
+/// 0x71).</description></item>
 /// <item><description>The two reference calibrations, VHV (0x01 = 1, 0x00 = 0x41) and phase (0x01 = 2, 0x00 = 1), each
 /// waiting for 0x13's bits 2:0 and clearing the interrupt; then 0x01 = 0xE8 again.</description></item>
 /// </list>
@@ -108,6 +112,7 @@ public struct Vl53l0x
     public bool Open()
     {
         _open = false;
+        Timing.DelayMilliseconds(2);           // its boot after power-on: 1.2 ms at most (tBOOT; DS11555, "Power sequence")
         var id = ReadByte(ModelId);
         if (id != 0xEE)
         {
@@ -139,7 +144,7 @@ public struct Vl53l0x
         }
 
         // 3. the default tuning settings, then the interrupt on a new sample, active low, cleared
-        var tuning = TuningSettings;
+        var tuning = Vl53l0xTuning.Settings;
         for (var i = 0; i < tuning.Length; i += 2)
         {
             if (!Write(tuning[i], tuning[i + 1]))
@@ -300,9 +305,9 @@ public struct Vl53l0x
     }
 
     /// <summary>
-    /// Lengthens the final range's timeout by what TCC took (its timeout, as the MSRC's, and 590 µs of overhead) and the
-    /// 590 µs between ST's two start overheads (1910 and 1320 µs), as SetMeasurementTimingBudget does after the sequence
-    /// loses MSRC and TCC, the pre-range on: the final range's macro periods there count the pre-range's too.
+    /// Lengthens the final range's timeout by what TCC took (its timeout, which it shares with the MSRC, and 590 µs of
+    /// overhead), as ST's API does when it sets the same timing budget again after the sequence loses TCC (the tuning
+    /// settings have turned the MSRC off already). The final range's macro periods there count the pre-range's too.
     /// </summary>
     private readonly bool KeepTimingBudget()
     {
@@ -321,7 +326,7 @@ public struct Vl53l0x
         var pre = DecodeTimeout(preRegister);
         var tccMicroseconds = ((uint)(msrc + 1) * preMacro + 500) / 1000;
         var finalMicroseconds = ((uint)(DecodeTimeout(finalRegister) - pre) * finalMacro + 500) / 1000;
-        var longer = finalMicroseconds + tccMicroseconds + 1180;
+        var longer = finalMicroseconds + tccMicroseconds + 590;
         var periods = (int)((longer * 1000 + finalMacro / 2) / finalMacro) + pre;
         return I2cRegisters.WriteWord(_bus, _address, FinalRangeTimeoutMacropHi, EncodeTimeout(periods));
     }
@@ -372,29 +377,4 @@ public struct Vl53l0x
         Span<byte> one = stackalloc byte[1];
         return I2cRegisters.Read(_bus, _address, register, one) ? one[0] : -1;
     }
-
-    /// <summary>
-    /// ST's DefaultTuningSettings (the API's vl53l0x_tuning.h, which Pololu's library writes the same), as register and
-    /// value pairs, 0xFF choosing the page: constant data, in flash.
-    /// </summary>
-    private static ReadOnlySpan<byte> TuningSettings =>
-    [
-        0xFF, 0x01, 0x00, 0x00,
-        0xFF, 0x00, 0x09, 0x00, 0x10, 0x00, 0x11, 0x00, 0x24, 0x01, 0x25, 0xFF, 0x75, 0x00,
-        0xFF, 0x01, 0x4E, 0x2C, 0x48, 0x00, 0x30, 0x20,
-        0xFF, 0x00, 0x30, 0x09, 0x54, 0x00, 0x31, 0x04, 0x32, 0x03, 0x40, 0x83, 0x46, 0x25, 0x60, 0x00, 0x27, 0x00,
-        0x50, 0x06, 0x51, 0x00, 0x52, 0x96, 0x56, 0x08, 0x57, 0x30, 0x61, 0x00, 0x62, 0x00, 0x64, 0x00, 0x65, 0x00,
-        0x66, 0xA0,
-        0xFF, 0x01, 0x22, 0x32, 0x47, 0x14, 0x49, 0xFF, 0x4A, 0x00,
-        0xFF, 0x00, 0x7A, 0x0A, 0x7B, 0x00, 0x78, 0x21,
-        0xFF, 0x01, 0x23, 0x34, 0x42, 0x00, 0x44, 0xFF, 0x45, 0x26, 0x46, 0x05, 0x40, 0x40, 0x0E, 0x06, 0x20, 0x1A,
-        0x43, 0x40,
-        0xFF, 0x00, 0x34, 0x03, 0x35, 0x44,
-        0xFF, 0x01, 0x31, 0x04, 0x4B, 0x09, 0x4C, 0x05, 0x4D, 0x04,
-        0xFF, 0x00, 0x44, 0x00, 0x45, 0x20, 0x47, 0x08, 0x48, 0x28, 0x67, 0x00, 0x70, 0x04, 0x71, 0x01, 0x72, 0xFE,
-        0x76, 0x00, 0x77, 0x00,
-        0xFF, 0x01, 0x0D, 0x01,
-        0xFF, 0x00, 0x80, 0x01, 0x01, 0xF8,
-        0xFF, 0x01, 0x8E, 0x01, 0x00, 0x01, 0xFF, 0x00, 0x80, 0x00,
-    ];
 }
