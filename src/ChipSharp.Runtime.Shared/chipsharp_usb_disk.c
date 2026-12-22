@@ -618,6 +618,11 @@ int chipsharp_usb_disk_room(void)
 // A packet of the bulk OUT endpoint: count bytes, at most 64.
 void chipsharp_usb_disk_put(const volatile u8 *from, u32 count)
 {
+    if (stall_out)
+    {
+        return; // data of a command that has failed since its room was made: the STALL comes next
+    }
+
     if (stage == STAGE_COMMAND)
     {
         command_came(from, count);
