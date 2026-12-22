@@ -74,6 +74,33 @@ public sealed class Uf2CopyFlasherTests : IDisposable
         Assert.True(File.Exists(Path.Combine(mounted, "Blink.uf2")));
     }
 
+    /// <summary>
+    /// The boards whose console is on a UART and whose drive is the RP2040's boot ROM's: the Pico and the generic RP2040
+    /// board (rp2040-w25q128), whose .uf2 goes to RPI-RP2 as the Pico's does, with no port touched.
+    /// </summary>
+    [Theory]
+    [InlineData("pico", "RPI-RP2")]
+    [InlineData("rp2040-w25q128", "RPI-RP2")]
+    public async Task A_board_with_its_console_on_a_UART_has_its_uf2_copied_to_the_boot_ROMs_drive(string name, string label)
+    {
+        var target = Shipped.Load(name);
+        Assert.Equal(("uart0", "uf2-copy", label), (target.Setting("consolePort"), target.Flasher, target.Setting("uf2Drive")));
+        var drive = BootDrive("e");
+        var uf2 = Image();
+        var stages = new List<string>();
+
+        await new Uf2CopyFlasher(() => [new Uf2Drive(Folder("c"), "Windows"), new Uf2Drive(drive, label)])
+            .FlashAsync(uf2, target, new FlashOptions(), new Stages(stages), CancellationToken.None);
+
+        Assert.Equal(File.ReadAllBytes(uf2), File.ReadAllBytes(Path.Combine(drive, "Blink.uf2")));
+        Assert.Equal(
+            [
+                $"{drive}: copying Blink.uf2 (1024 bytes)",
+                $"{drive}: copied; the {name} writes it into its flash, restarts and runs it",
+            ],
+            stages);
+    }
+
     [Fact]
     public void Without_the_drive_or_with_two_the_error_says_what_to_do()
     {
@@ -111,6 +138,7 @@ public sealed class Uf2CopyFlasherTests : IDisposable
 
     [Theory]
     [InlineData("pico-usb", "RPI-RP2")]
+    [InlineData("rp2040-w25q128-usb", "RPI-RP2")]
     [InlineData("rp2350-zero-usb", "RP2350")]
     [InlineData("nrf52840-supermini-usb", "NICENANO")]
     public async Task A_board_with_its_console_on_USB_is_touched_into_BOOTSEL_and_the_uf2_copied_to_the_drive_that_comes(
