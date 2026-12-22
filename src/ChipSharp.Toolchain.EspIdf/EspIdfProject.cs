@@ -11,7 +11,7 @@ namespace ChipSharp.Toolchain.EspIdf;
 /// CMakeLists.txt                     ESP-IDF's project.cmake, MINIMAL_BUILD (only what main needs, and what that needs)
 /// sdkconfig.defaults                 the toolchain's lines (the chip, the flash, the partition table, the clock, the boot
 ///                                    log, the failure's stop), then the runtime's (IEspIdfRuntime.Sdkconfig)
-/// partitions.csv                     nvs, phy_init, and the app in the rest of the flash
+/// partitions.csv                     nvs, phy_init, the app (1.5 MB), and Storage's area in the rest of the flash
 /// main/CMakeLists.txt, main/main.c   app_main() starts the program's task (chipsharp_start_task) and returns
 /// components/chipsharp/
 ///   CMakeLists.txt                   the glue's C files; REQUIRES the features' components and the runtime's
@@ -187,10 +187,33 @@ public static class EspIdfProject
     }
 
     /// <summary>
-    /// partitions.csv: nvs (24 KB) and phy_init (4 KB) after the partition table, as ESP-IDF's partitions_singleapp.csv,
-    /// and the app (factory) at the block's "app" offset with the rest of the flash ("esp.flashSize"): the coordinator's
-    /// decision of 2026-12-20, so that an image that grows (BLE with Wi-Fi measured 1,043,525 bytes: the BLE study,
-    /// section 0) never needs another table. ESP-IDF's gen_esp32part.py takes no empty size, so the size is written out.
+    /// The app partition's size where the flash has room for Storage's after it (<see cref="StoragePartition"/>): 1.5 MB,
+    /// ESP-IDF's own choice for a big app without OTA (components/partition_table/partitions_singleapp_large.csv, factory
+    /// 1500K, here rounded up to whole 64 KB pages, 1536 KB, as an app partition starts and the next starts on 64 KB:
+    /// gen_esp32part.py's alignment). A Wi-Fi app measured 775,712 to 838,544 bytes (docs/targets/esp-idf.md: the
+    /// ESP32-CAM's with its PSRAM the biggest), BLE with Wi-Fi 1,043,525 (the BLE study, section 0): both fit with room.
+    /// Wi-Fi wave 2, piece E3.
+    /// </summary>
+    public const ulong AppPartitionBytes = 0x180000;
+
+    /// <summary>The label of Storage's data partition (src/ChipSharp.Runtime.EspIdf/espidf_storage.c finds it by it).</summary>
+    public const string StorageLabel = "storage";
+
+    /// <summary>The bytes Storage's partition has at least, or the table has none: Settings' two 4 KB units (ChipSharp.Components).</summary>
+    private const ulong StorageLeast = 0x2000;
+
+    /// <summary>
+    /// partitions.csv: nvs (24 KB) and phy_init (4 KB) after the partition table, as ESP-IDF's partitions_singleapp.csv;
+    /// the app (factory) at the block's "app" offset, <see cref="AppPartitionBytes"/>; and Storage's area
+    /// (ChipSharp.Hardware.Storage), a data partition labelled <see cref="StorageLabel"/> of subtype "undefined" (ESP-IDF's
+    /// ESP_PARTITION_SUBTYPE_DATA_UNDEFINED, 0x06: a data partition no ESP-IDF component claims), from the app partition's
+    /// end to the end of the flash ("esp.flashSize"), the same for every program of the board (Wi-Fi wave 2, piece E3). It
+    /// ends where the freestanding build's area ends (src/ChipSharp.Runtime.Espressif/espressif_storage.c: after the image
+    /// to the end of the flash), so what Settings keeps at the end of the area (ChipSharp.Components' Settings: two units
+    /// counted back from Storage.Size) is in the same sectors in both builds, and a program keeps its settings when Wifi
+    /// comes into it or goes. On a flash too small for both, the app takes the rest of the flash and there is no Storage
+    /// partition (Storage.Size is then 0), as before E3: the coordinator's decision of 2026-12-20 (an app that grows never
+    /// needs another table). ESP-IDF's gen_esp32part.py takes no empty size, so the sizes are written out.
     /// </summary>
     /// <exception cref="ChipSharpException">The offsets leave no room, or the flash's size is not one ESP-IDF knows.</exception>
     public static string Partitions(TargetDescription target)
@@ -208,10 +231,37 @@ public static class EspIdfProject
         }
 
         string Hex(ulong value) => "0x" + value.ToString("x", CultureInfo.InvariantCulture);
-        return "# Name,   Type, SubType, Offset,  Size, Flags (written by chipsharp build: src/ChipSharp.Toolchain.EspIdf/EspIdfProject.cs)\n" +
+        var text = "# Name,   Type, SubType, Offset,  Size, Flags (written by chipsharp build: src/ChipSharp.Toolchain.EspIdf/EspIdfProject.cs)\n" +
             $"nvs,      data, nvs,     {Hex(table + Table)},  {Hex(Nvs)},\n" +
             $"phy_init, data, phy,     {Hex(table + Table + Nvs)},  {Hex(Phy)},\n" +
-            $"factory,  app,  factory, {Hex(app)}, {Hex(flash - app)},\n";
+            $"factory,  app,  factory, {Hex(app)}, {Hex(AppPartition(target))},\n";
+        return StoragePartition(target) is { } storage
+            ? text + $"{StorageLabel},  data, undefined, {Hex(storage.Offset)}, {Hex(storage.Size)},\n"
+            : text;
+    }
+
+    /// <summary>
+    /// The app partition's size in <see cref="Partitions"/>: <see cref="AppPartitionBytes"/> where Storage's partition
+    /// follows it, else the rest of the flash.
+    /// </summary>
+    public static ulong AppPartition(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        var app = Offset(target, "app");
+        var flash = FlashBytes(target);
+        return StoragePartition(target) is not null ? AppPartitionBytes : flash > app ? flash - app : 0;
+    }
+
+    /// <summary>
+    /// Storage's data partition in <see cref="Partitions"/>: its flash offset (the app partition's end) and size (to the end
+    /// of the flash); null when the flash leaves it less than two 4 KB sectors.
+    /// </summary>
+    public static (ulong Offset, ulong Size)? StoragePartition(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        var start = Offset(target, "app") + AppPartitionBytes;
+        var flash = FlashBytes(target);
+        return flash >= start + StorageLeast ? (start, flash - start) : null;
     }
 
     /// <summary>The flash offset the block gives as <paramref name="key"/> ("bootloader", "partitionTable", "app").</summary>

@@ -173,7 +173,8 @@
   "ble": { "radio": "the chip's own 2.4 GHz radio, Bluetooth 4.2 LE and Classic" },
   // ChipSharp.Hardware.Storage's area: the module's SPI flash from the first 4 KB sector after the program's image (at
   // 0x1000, or at 0x10000 behind ESP-IDF's bootloader) to the end of the flash, through the ROM's SPIEraseSector, SPIWrite
-  // and SPIRead: erased a sector at a time, written a byte at a time (whole words padded with 0xFF)
+  // and SPIRead: erased a sector at a time, written a byte at a time (whole words padded with 0xFF). In a program that uses
+  // Wifi, the partition "storage" to the end of the flash ("espIdf" below), the same erase and write
   "storage": { "memory": "espFlash", "erase": 4096, "write": 1 },
   // The chip's own Wi-Fi radio (DS: 802.11 b/g/n, 2.4 GHz). The freestanding build above does not drive it ("wifi":
   // false); a program that uses ChipSharp.Hardware.Wifi is built with ESP-IDF, whose Wi-Fi driver does ("espIdf" below).
@@ -204,8 +205,11 @@
   //     DAC (piece E2a: src/ChipSharp.Runtime.EspIdf/espidf_pwm.c, espidf_adc.c, espidf_dac.c; the ADC's ADC1 only while
   //     Wi-Fi is on: "adc2" below; no temperature sensor, as without Wifi), and the serial ports UART0-2 with the uart
   //     event, Uart.Close and DetectBaud, I2C, SPI, the pulse counters and the bit streams with Ws2812Pin (piece E2b:
-  //     espidf_uart.c, espidf_i2c.c, espidf_spi.c, espidf_pulse_counter.c, espidf_bitstream.c) are the chip's own above,
-  //     so the block says nothing of them;
+  //     espidf_uart.c, espidf_i2c.c, espidf_spi.c, espidf_pulse_counter.c, espidf_bitstream.c), Storage (piece E3:
+  //     espidf_storage.c, on the partition table's "storage" partition from the end of the 1.5 MB app partition to the end
+  //     of the flash) and ConsolePort (espidf_console_port.c: UART0, as the freestanding build's) are the chip's own above,
+  //     so the block says nothing of them; no external flash, in either build. A board with a PSRAM names it in its own
+  //     block ("psram": the ESP32-CAM's esp32-cam.json), and its heap is then a block of the PSRAM (espidf_psram.c);
   //   "i2c", "spi": the clocks the buses make in such a build, which narrow "i2c" and "spi" below for chipsharp check
   //     (src/ChipSharp.Frontend/Analysis/EspIdfRules.cs): ESP-IDF runs the APB the controllers count at 80 MHz with the
   //     CPU at 160 (soc/esp32/include/soc/soc.h APB_CLK_FREQ), not the freestanding build's 40, so the slowest I2C clock is
@@ -226,7 +230,7 @@
     "clockHz": 160000000,
     "core": 1, "priority": 5, "stack": "16K", "heap": "64K",
     "network": "wifi",
-    "capabilities": { "wifi": true, "storage": false, "externalFlash": false },
+    "capabilities": { "wifi": true, "externalFlash": false },
     "i2c": { "frequency": [2442, 1000000] },
     "spi": { "frequency": [153, 40000000] },
     "adc2": [4, 0, 2, 15, 13, 12, 14, 27, 25, 26]

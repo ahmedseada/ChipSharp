@@ -13,7 +13,7 @@ decision of 2026-11-29: no board of its own for Wi-Fi), and says which:
 ...\WifiProto.partitions.bin
 ...\WifiProto.merged.bin
 esp32s3-devkitc: an ESP-IDF 6.1.1 app, as the program uses wifi (the CPU at 160 MHz)
-ESP-IDF app 770.3 KB of its 8128 KB partition (9.5%): code 565.4 KB and constants 105.9 KB in flash, internal RAM 196.7 KB of 349.8 KB (56.2%) (the managed heap's 64 KB and the program's stack of 16 KB in it)
+ESP-IDF app 770.3 KB of its 1536 KB partition (50.1%): code 565.4 KB and constants 105.9 KB in flash, internal RAM 196.7 KB of 349.8 KB (56.2%) (the managed heap's 64 KB and the program's stack of 16 KB in it)
 ```
 
 A program without Wifi on the same board says `esp32s3-devkitc: the freestanding build, as the program uses no ESP-IDF
@@ -27,8 +27,10 @@ feature (the CPU at 40 MHz)` and is built byte for byte as before.
 > ESP32's DAC in a Wi-Fi program on both chips (below). Wave 2's D1, done: the classic ESP32
 > ([The classic ESP32](#the-classic-esp32-esp32-devkitc-esp32-cam) below). Wave 2's E2b: the serial ports (with
 > `Uart.Close` and `Uart.DetectBaud`), I2C and SPI on the ESP32 too, and the pulse counters and bit streams (`Ws2812Pin`)
-> on both chips ([below](#pulse-counters-and-bit-streams-in-a-wi-fi-program)). The RISC-V chips (C3, C5, C6) come in
-> wave 2's D2.
+> on both chips ([below](#pulse-counters-and-bit-streams-in-a-wi-fi-program)). Wave 2's E3: Storage (with `Settings`
+> and `StorageBlocks`) on a partition of its own, `ConsolePort`, and the heap in the PSRAM of the N16R8 and the
+> ESP32-CAM ([below](#storage-consoleport-and-the-heap-in-the-psram-in-a-wi-fi-program)). The RISC-V chips (C3, C5, C6)
+> come in wave 2's D2.
 
 ## What it needs
 
@@ -114,9 +116,11 @@ esptool --chip esp32s3 -p COM6 -b 460800 write-flash 0x0 WifiProto.bootloader.bi
 ```
 
 An app without its bootloader and partition table beside it is refused, saying which file is missing. The partition
-table is nvs (24 KB at `0x9000`) and phy_init (4 KB at `0xF000`), as ESP-IDF's own single-app table, and the app at
-`0x10000` with **the rest of the flash** (8128 KB on the DevKitC-1's 8 MB): no image ever outgrows it (Wi-Fi with
-Bluetooth LE measured 1,043,525 bytes, past ESP-IDF's default 1 MB app partition).
+table is nvs (24 KB at `0x9000`) and phy_init (4 KB at `0xF000`), as ESP-IDF's own single-app table, the app at
+`0x10000` in **1.5 MB** (ESP-IDF's own size for a big app; Wi-Fi with Bluetooth LE measured 1,043,525 bytes, past
+ESP-IDF's default 1 MB app partition), and Storage's partition `storage` from `0x190000` to the end of the flash, since
+Wi-Fi wave 2's E3 ([below](#storage-consoleport-and-the-heap-in-the-psram-in-a-wi-fi-program)). Before E3 the app had
+the rest of the flash. A flash too small for both would keep that: the app the rest, no `storage`.
 
 ## Serial ports, I2C and SPI in a Wi-Fi program
 
@@ -333,6 +337,113 @@ units, the S3's RMT on the crystal, the ESP32's on the APB over 2, a WS2812's wo
 nothing hangs; 13 mistakes on each chip with the freestanding build's message, word for word. **On a board only**: a
 counted signal and its rate, `Gate` against a part, the LEDs' colours, and all of it while Wi-Fi moves data.
 
+## Storage, ConsolePort and the heap in the PSRAM in a Wi-Fi program
+
+Since Wi-Fi wave 2's piece E3, a program that uses `Wifi` on the four boards has `Storage` and the parts that keep data
+there (`Settings`, `StorageBlocks`), `ConsolePort`, and on the boards with a PSRAM (`esp32s3-n16r8`, `esp32-cam`) its
+managed heap in the PSRAM, as the freestanding build has them: the same answers, checks and failures
+(`src/ChipSharp.Runtime.EspIdf/espidf_storage.c`, `espidf_console_port.c`, `espidf_psram.c`). `ExternalFlash` stays
+refused, as it is without Wifi: no ESP32 board has an external flash for it (it is the WeAct H743's), and `chipsharp
+check` says so in the target's own words.
+
+**Storage on a partition of its own.** ChipSharp's partition table has, after nvs and phy_init, the app's partition of
+1.5 MB at `0x10000` (ESP-IDF's own size for a big app, its `partitions_singleapp_large.csv`, rounded up to 64 KB pages)
+and Storage's, labelled `storage` (a data partition of subtype `undefined`), from there to the end of the flash:
+
+| Board | Flash | The app's partition | `storage` | `Storage.Size` |
+|---|---|---|---|---|
+| `esp32s3-devkitc` | 8 MB | `0x10000`, 1536 KB | `0x190000`-`0x7FFFFF` | 6,750,208 (6592 KB) |
+| `esp32s3-n16r8` | 16 MB | `0x10000`, 1536 KB | `0x190000`-`0xFFFFFF` | 15,138,816 (14784 KB) |
+| `esp32-devkitc`, `esp32-cam` | 4 MB | `0x10000`, 1536 KB | `0x190000`-`0x3FFFFF` | 2,555,904 (2496 KB) |
+
+- The table is the same for every Wi-Fi program of the board, so programs with and without Storage share one configured
+  ESP-IDF build, and the area does not move when the program grows. A Wi-Fi app measured 775 to 839 KB (the ESP32-CAM's
+  with its PSRAM the biggest), with Bluetooth LE 1,043,525 bytes (the BLE study): all fit the 1.5 MB with room. (Before E3 the app's partition was the rest of the
+  flash.) On a flash too small for both (none of the four boards) the app takes the rest and there is no `storage`:
+  `Storage.Size` is 0.
+- The partition ends at the end of the flash, where the freestanding build's area ends, so what `Settings` keeps there
+  (its last two 4 KB units, `0x7FE000` and `0x7FF000` on the DevKitC-1) is in the same sectors in both builds: a program
+  keeps its settings when `Wifi` comes into it or goes. Data a freestanding program kept at the start of its area is
+  elsewhere (that area starts right after the program's image), and `chipsharp build` warns of it as for a program that
+  grew. `chipsharp build` says where the area is: `storage 6592 KB: SPI flash 0x190000-0x7fffff, erased 4096 bytes at a
+  time`.
+- It is written through ESP-IDF's partition API (`esp_partition_read`, `esp_partition_write`, `esp_partition_erase_range`),
+  not the ROM's flash functions the freestanding build calls: under ESP-IDF the flash is ESP-IDF's. Core 0 runs ESP-IDF
+  and the Wi-Fi driver from it through the cache, and the Wi-Fi driver writes it too (its calibration data in NVS). A
+  flash operation needs both cores' caches off, or no code read from the flash meanwhile, and the other users held off:
+  ESP-IDF's flash layer does exactly that for every caller, under one lock (`components/spi_flash/
+  spi_flash_os_func_app.c`, `cache_utils.c`; ESP-IDF's "SPI Flash API" guide, "Concurrency Constraints for Flash on
+  SPI1"). Every byte goes through a 256-byte buffer in internal RAM, as in the freestanding build (an object in the PSRAM
+  is readable only while the cache is on); `Write` checks its bytes are erased first and reads them back after; `Erase`
+  erases one 4 KB sector at a time and reads it back.
+- **The program's `[Interrupt]` handlers while the flash works.** On `esp32s3-n16r8` ESP-IDF runs the app's code and
+  constants from the PSRAM (`CONFIG_SPIRAM_XIP_FROM_PSRAM`: copied there at start-up), so it keeps the cache on during
+  a flash operation, and the handlers run as at any other time (ESP-IDF's external RAM guide, "Execute In Place (XiP)
+  from PSRAM": "you do not need to place them in internal RAM"). On the other three the cache is off while a sector is
+  erased (45 ms typical for a W25Q-class flash, 400 ms at most) or 256 bytes are written (about 1 ms): the handlers'
+  interrupts wait meanwhile and run as soon as it is done, so an event comes late, not lost; bytes on a serial port wait
+  in its 128-byte FIFO, and those past it are lost at more than about 28,000 baud during a sector's erase. (Their code is
+  the program's, read from the flash: only code in IRAM may run with the cache off.) The freestanding build holds its
+  interrupts off the same way where its heap is in the PSRAM.
+
+**ConsolePort.** The console's port as raw bytes, as in the freestanding build: UART0 (the S3's GPIO 43 and 44, the
+ESP32's GPIO 1 and 3) as `Uart`'s port 0 at 115200 baud, and on the S3 its USB Serial/JTAG port too (written and read
+through ESP-IDF's LL), with the same buffers, waits and answers ([The console's port](../hardware/console-port.md)). In
+such a program the runtime's own text goes nowhere from start-up on (the part of the runtime esp-clang compiles with the
+program, `espidf_program.c`, sees the program's `chipsharp_console_port.h` and replaces the console's failure output
+with one that writes nothing), and ESP-IDF's own log (its warnings and errors) is turned off at the port's first use.
+Not silenced: the ROM's boot messages, ESP-IDF's bootloader's and start-up's warnings (none on a sound start), and the
+report of a crash in ESP-IDF's or the runtime's own code.
+
+**The heap in the PSRAM.** On `esp32s3-n16r8` (8 MB, octal) and `esp32-cam` (4 MB, quad) ESP-IDF brings the PSRAM up at
+start-up (`CONFIG_SPIRAM`, the boards' blocks' `"psram"`: `src/ChipSharp.Runtime.EspIdf/sdkconfig.psram`) and keeps it for
+`heap_caps_malloc(..., MALLOC_CAP_SPIRAM)` alone (`CONFIG_SPIRAM_USE_CAPS_ALLOC`: ESP-IDF, the Wi-Fi driver and lwIP stay
+in the internal RAM as on a board without one). At the heap's start the runtime takes the largest block of it, up to
+8 MB (4 MB), for the heap's one region: the PSRAM less what ESP-IDF keeps there (on the N16R8 the app's code and
+constants) and its allocator's few bytes. Measured in QEMU with the network up: 7,864,320 bytes (7680 KB) on the N16R8 for
+QEMU's Ethernet program, 7,602,176 (7424 KB) for one with the radio's bigger code in the PSRAM, and 4,128,768 (4032 KB)
+on the ESP32-CAM; a program then filled it with 16 KB arrays until `OutOfMemoryException`. The 64 KB static heap is gone from
+the internal RAM, which the Wi-Fi driver and lwIP then have (137.8 KB of internal RAM on the N16R8 with the radio, 196.8
+KB before). A board whose PSRAM does not answer stops at start-up with ESP-IDF's `Failed to init external RAM!`. On the
+ESP32-CAM every store to the PSRAM is followed by a MEMW where the ESP32's PSRAM cache bug needs one: the program's
+objects as the board's flags say (`-mfix-esp32-psram-cache-issue`), ESP-IDF's code with `CONFIG_SPIRAM_CACHE_WORKAROUND`.
+
+**The heap on the boards without PSRAM** (`esp32s3-devkitc`, `esp32-devkitc`) stays the 64 KB static block, for now.
+What ESP-IDF's heap has free in the internal RAM when the program starts, measured in QEMU (`heap_caps_get_free_size`,
+the program's 64 KB and 16 KB among the static data already):
+
+| Board | The radio's build, at the program's start | QEMU's Ethernet, at the start | The same after `Wifi.Connect` |
+|---|---|---|---|
+| `esp32s3-devkitc` | 256,804 B (largest block 188,416) | 305,588 B | 287,820 B |
+| `esp32s3-n16r8` (heap in the PSRAM) | 316,620 B | 367,340 B | 350,084 B |
+| `esp32-devkitc` | 196,152 B (largest block 110,592) | 213,108 B | 194,976 B |
+| `esp32-cam` (heap in the PSRAM) | 257,212 B | 278,328 B | 260,708 B |
+
+The radio's driver takes about 44 KB more when it starts (256,200 B before `esp_wifi_init` and 212,536 after, the Wi-Fi
+study, section 2.7), and a join its buffers on top, which QEMU cannot show: it has no radio. So the S3 would have room
+for a heap of 128 KB, the ESP32 for 96 KB (its static data may take 176.5 KB, of which the radio's build leaves 58.4 KB
+unused), but how much a real join and traffic leave is the owner's board's to measure (wave 3), and a bigger static
+block changes every Wi-Fi program of the board. The heap grows when that measurement says it may.
+
+**The build.** The three files are in every Wi-Fi program of the board, and the component requires `esp_partition` (and
+on the S3 `esp_hal_usb`, the USB Serial/JTAG's LL) in every one, so a switch between programs with and without them only
+links again. On the DevKitC boards a Wi-Fi program that uses none of them is the same app as before E3, byte for byte
+but for the build's time, the ELF's SHA-256 and the digest (and the bootloader the same but for its build time); its
+partition table is the new one. On the N16R8 and the ESP32-CAM every Wi-Fi program changes, by design: its heap moved to
+the PSRAM.
+
+**Proven in Espressif's QEMU** (`esp32s3` and `esp32` machines, Wi-Fi joined over QEMU's Ethernet): on all four boards,
+Storage, `Settings` and `StorageBlocks` written, then read back after a restart on the same flash image (a counter of
+runs, the boot count `Settings` keeps, a 512-byte block), a write of 300 bytes across a page, a write to bytes not erased
+refused; the settings a freestanding program kept read by the Wi-Fi program on the same flash; `ConsolePort` echoing all
+256 byte values and one more exactly, and a failure after them adding no byte (both chips); the heap's collector with
+the network up (3,000 strings made on the 64 KB heap), and the PSRAM's heap on the N16R8 (octal, `-m 8M`) and the
+ESP32-CAM (quad, `-m 4M`) filled to its end, and Storage writing 5,000 bytes from an array in it and reading them back
+into another; and that the N16R8 keeps its cache on: QEMU's log of the code run (`-d exec -dfilter`) shows ESP-IDF's
+`spi_flash_disable_interrupts_caches_and_other_cpu` called 420 times in the S3 DevKitC-1's run of the Storage program
+(start-up and Storage) and never in the N16R8's. **On a board only**: the data surviving a power-off, the PSRAM's heap with
+Wi-Fi joined on the radio, the handlers' timing while the flash works, and the USB Serial/JTAG port as ConsolePort's.
+
 ## Sizes
 
 Measured on the S3 with ESP-IDF v6.1.1 (the Wi-Fi prototype's program; the 64 KB managed heap and the 16 KB stack are in
@@ -351,13 +462,21 @@ the internal RAM's figure):
 The rows of E2b were measured on 2026-12-22 against the same program without them (`Radio`, 778,096 bytes): what each
 adds is its runtime file's code and the program's own calls; a program without them is the same app as before.
 
+What E3's parts add (measured 2026-12-22 on the radio's build of a program with a heap, 787,392 bytes on the S3 and
+784,768 on the ESP32, the same apps as before E3): `Settings` (Storage underneath) +5,504 bytes on the S3 and +5,440 on
+the ESP32; `ConsolePort` about +2 KB on the S3 and +5.4 KB on the ESP32 (UART0's code as port 0). The heap in the PSRAM
+makes every Wi-Fi app of its board bigger and its internal RAM freer: the N16R8's 796,592 bytes (+9,200: ESP-IDF's PSRAM
+code), internal RAM 137.8 KB of 349.8 KB instead of 196.8 KB; the ESP32-CAM's 838,544 bytes (+52,912: ESP-IDF's PSRAM
+code and the MEMW after its stores, `CONFIG_SPIRAM_CACHE_WORKAROUND`, with the C library built that way), internal RAM
+151.6 KB of 304.5 KB instead of 203.7 KB.
+
 A freestanding program on the same board is 4-29 KB.
 
 ## The classic ESP32 (`esp32-devkitc`, `esp32-cam`)
 
 Wave 2's piece D1: `targets/chip/esp32.json` has its own `"espIdf"` block, which both boards inherit. The build, the
 images and the flash are the S3's with the ESP32's values: ESP-IDF's target `esp32`, the bootloader at `0x1000`, the
-app at `0x10000` with the rest of the 4 MB flash, the CPU at 160 MHz. Setup is the same five tools
+app at `0x10000` in 1.5 MB and Storage's partition after it to the end of the 4 MB flash, the CPU at 160 MHz. Setup is the same five tools
 (`chipsharp setup -t esp32-devkitc --with-wifi`): the one `xtensa-esp-elf` archive has `xtensa-esp32-elf-gcc` beside
 the S3's compiler, and `--check` lists it. The runtime is the same file, with one sdkconfig line of the ESP32's own
 (`src/ChipSharp.Runtime.EspIdf/sdkconfig.esp32`: FreeRTOS's tick on core timer 1, so that core 1's timer 0 is the
@@ -384,7 +503,8 @@ peripherals is the same app as before E2b (`Radio`: 775,376 bytes both).
 
 The ESP32 has less internal RAM than the S3, and the 64 KB heap and 16 KB stack are static: with the radio's driver
 they leave 58.4 KB of ESP-IDF's static DRAM unused, which ESP-IDF's own heap takes, so the heap stays 64 KB as on the
-S3. RAM free after a real join is the owner's board's to measure (wave 3).
+S3 (on the ESP32-CAM, since E3, the heap is in its PSRAM instead). RAM free after a real join is the owner's board's to
+measure (wave 3).
 
 ## In QEMU, without a board
 

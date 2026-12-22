@@ -795,6 +795,26 @@
   4 about the slowest clocks). A Wi-Fi program without them is the same app as before; programs that do not use Wi-Fi
   build to the same bytes. Not yet tried on a real board (docs/targets/esp-idf.md, "Pulse counters and bit streams in a
   Wi-Fi program").
+- `Storage` (with `Settings` and `StorageBlocks`), `ConsolePort`, and the managed heap in the PSRAM in a program that uses
+  `Wifi` on the ESP32-S3 and ESP32 boards (Wi-Fi wave 2, piece E3), where `chipsharp check` refused the first two before.
+  Storage is ChipSharp's partition table's new data partition `storage`, from the end of a 1.5 MB app partition to the end
+  of the flash (6592 KB on the S3 DevKitC-1, 14784 KB on the N16R8, 2496 KB on the ESP32 boards), the same table for
+  every Wi-Fi program of a board; it ends where the freestanding build's area ends, so what `Settings` keeps is in the same
+  sectors in both builds. It is written through ESP-IDF's partition API (`src/ChipSharp.Runtime.EspIdf/espidf_storage.c`),
+  which keeps the cache, the other core and the Wi-Fi driver's own flash writes safe, with the freestanding build's checks
+  and answers. `ConsolePort` is UART0 as port 0, and the S3's USB Serial/JTAG port too, as without Wifi
+  (`espidf_console_port.c`); the runtime's text goes nowhere from start-up on, and ESP-IDF's log is turned off at the
+  port's first use. On `esp32s3-n16r8` (octal) and `esp32-cam` (quad) ESP-IDF brings the PSRAM up and the heap is the
+  largest block of it, up to 8 MB and 4 MB (`espidf_psram.c`, `sdkconfig.psram`; the boards' `"espIdf": { "psram" }`),
+  instead of the 64 KB static block, which the internal RAM gets back; the N16R8 runs the app from its PSRAM
+  (`CONFIG_SPIRAM_XIP_FROM_PSRAM`), so the program's `[Interrupt]` handlers run while Storage writes the flash. The heap
+  on the boards without PSRAM stays 64 KB. `ExternalFlash` stays refused, as without Wifi: no ESP32 board has one.
+  Proven in Espressif's QEMU: Storage, `Settings` and `StorageBlocks` kept across a restart on all four boards, a
+  freestanding program's settings read by its Wi-Fi build, `ConsolePort` echoing every byte value on both chips with a
+  silent failure after, the PSRAM's heap filled on the N16R8 and the ESP32-CAM with the network up. A Wi-Fi program that
+  uses none of them is the same app as before on the DevKitC boards (its partition table is the new one); programs that
+  do not use Wi-Fi build to the same bytes. `chipsharp setup` needs nothing new. Not yet tried on a real board
+  (docs/targets/esp-idf.md, "Storage, ConsolePort and the heap in the PSRAM in a Wi-Fi program").
 
 **ChipSharp.Hardware**
 

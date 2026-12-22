@@ -202,7 +202,7 @@ On `esp32s3-devkitc`, `esp32s3-n16r8`, `esp32-devkitc` and `esp32-cam` a program
 v6.1.1 app by itself (Wi-Fi wave 1; the classic ESP32 in wave 2's D1, [its section](esp32.md#a-program-that-uses-wi-fi-the-esp-idf-build));
 every other program is built as before. What it needs, its images and the flash of three files:
 [ESP-IDF build](esp-idf.md); how the program runs there (Main in a task on core 1, the console, the clock, the events,
-the heap and try/catch as in the freestanding build; since wave 2 E1 the serial ports, I2C and SPI too; since E2a PWM, the ADC and the ESP32's DAC; since E2b the pulse counters and bit streams, and on the ESP32 the serial ports, I2C and SPI): [the ESP-IDF build's runtime](esp32-esp32s3.md#a-program-that-uses-wi-fi-the-esp-idf-builds-runtime).
+the heap and try/catch as in the freestanding build; since wave 2 E1 the serial ports, I2C and SPI too; since E2a PWM, the ADC and the ESP32's DAC; since E2b the pulse counters and bit streams, and on the ESP32 the serial ports, I2C and SPI; since E3 Storage, ConsolePort and the heap in the PSRAM): [the ESP-IDF build's runtime](esp32-esp32s3.md#a-program-that-uses-wi-fi-the-esp-idf-builds-runtime).
 
 ## Status by chip
 
