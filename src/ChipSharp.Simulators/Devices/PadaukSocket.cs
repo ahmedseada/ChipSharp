@@ -385,7 +385,8 @@ public sealed partial class PadaukSocket
 
     private void Report(string text) => _chip.Print($"socket {_name} {text}");
 
-    private static string Volts(double volts) => string.Create(CultureInfo.InvariantCulture, $"{volts:F2} V");
+    // value.toFixed(2): JavaScript's rounding, an exact half up (.NET's "F2" takes it to the even digit)
+    private static string Volts(double volts) => $"{JsText.Fixed(volts, 2)} V";
 
     private static string Hex(int value, int digits) => "0x" + value.ToString($"x{digits}", CultureInfo.InvariantCulture);
 
@@ -853,8 +854,8 @@ public sealed partial class PadaukSocket
 
         if (s.Blocks > 0)
         {
-            var span = s.PulseWidths.Count == 0 ? "" : string.Create(CultureInfo.InvariantCulture,
-                $"; pulses {s.PulseWidths.Min() / 1000:F1} to {s.PulseWidths.Max() / 1000:F1} us");
+            var span = s.PulseWidths.Count == 0 ? ""
+                : $"; pulses {JsText.Fixed(s.PulseWidths.Min() / 1000, 1)} to {JsText.Fixed(s.PulseWidths.Max() / 1000, 1)} us";
             var range = s.WrittenWords == 0 ? "no word but blank ones"
                 : $"{s.WrittenWords} word{(s.WrittenWords == 1 ? "" : "s")} from {Hex(s.WriteLow, 3)} to {Hex(s.WriteHigh, 3)}";
             Report($"wrote {s.Blocks} block{(s.Blocks == 1 ? "" : "s")}, {range}, at VDD {Volts(s.WriteVolts!.Value.Vdd)}, " +
@@ -872,8 +873,8 @@ public sealed partial class PadaukSocket
                 }
             }
 
-            Report(string.Create(CultureInfo.InvariantCulture,
-                $"erased: {s.ErasePulses} pulse{(s.ErasePulses == 1 ? "" : "s")} of {s.EraseNanoseconds / s.ErasePulses / 1e6:F1} ms ") +
+            Report($"erased: {s.ErasePulses} pulse{(s.ErasePulses == 1 ? "" : "s")} of " +
+                $"{JsText.Fixed(s.EraseNanoseconds / s.ErasePulses / 1e6, 1)} ms " +
                 $"at VDD {Volts(s.EraseVolts!.Value.Vdd)}, VPP {Volts(s.EraseVolts.Value.Vpp)}");
         }
     }
