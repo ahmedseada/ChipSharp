@@ -82,11 +82,14 @@ public sealed class SerialAnalogCheckTests : IDisposable
                 "Adc.Input(Int32 pin)", "Adc.Read(Int32 pin)", "Adc.Temperature()", "Adc.Volts(Int32 pin)",
                 "Pwm.Duty(Int32 pin, Double duty)", "Pwm.Output(Int32 pin, Int32 frequency)",
                 "Pwm.PulseMicroseconds(Int32 pin, Int32 microseconds)", "Pwm.Stop(Int32 pin)",
-                "Uart.Available(Int32 port)", "Uart.Close(Int32 port)",
-                "Uart.DetectBaud(Int32 port, Int32 timeoutMicroseconds)", "Uart.Open(Int32 port, Int32 tx, Int32 rx, Int32 baud)",
-                "Uart.Read(Int32 port, Span`1 buffer)", "Uart.ReadByte(Int32 port)", "Uart.Unwatch(Int32 port)",
-                "Uart.Watch(Int32 port)", "Uart.Write(Int32 port, ReadOnlySpan`1 bytes)",
-                "Uart.WriteByte(Int32 port, Byte value)",
+                "Uart.Available(Int32 port)", "Uart.BreakReceived(Int32 port)", "Uart.Close(Int32 port)",
+                "Uart.DetectBaud(Int32 port, Int32 timeoutMicroseconds)", "Uart.DriverEnable(Int32 port, Int32 pin)",
+                "Uart.Open(Int32 port, Int32 tx, Int32 rx, Int32 baud)",
+                "Uart.Open(Int32 port, Int32 tx, Int32 rx, Int32 baud, UartParity parity, Int32 dataBits, UartStopBits stopBits)",
+                "Uart.Read(Int32 port, Span`1 buffer)", "Uart.ReadByte(Int32 port)",
+                "Uart.SendBreak(Int32 port, Int32 breakMicroseconds, Int32 markMicroseconds)", "Uart.Sending(Int32 port)",
+                "Uart.Unwatch(Int32 port)", "Uart.WaitSent(Int32 port)", "Uart.Watch(Int32 port)",
+                "Uart.Write(Int32 port, ReadOnlySpan`1 bytes)", "Uart.WriteByte(Int32 port, Byte value)",
             ],
             Methods.Select(m => $"{m.DeclaringType!.Name}.{m.Name}(" +
                     $"{string.Join(", ", m.GetParameters().Select(p => $"{p.ParameterType.Name} {p.Name}"))})")
@@ -109,6 +112,12 @@ public sealed class SerialAnalogCheckTests : IDisposable
             ("Uart.Unwatch", () => Uart.Unwatch(1)),
             ("Uart.Close", () => Uart.Close(1)),
             ("Uart.DetectBaud", () => Uart.DetectBaud(1, 1000)),
+            ("Uart.Open", () => Uart.Open(1, 4, 5, 9600, UartParity.Even, 8, UartStopBits.One)),
+            ("Uart.WaitSent", () => Uart.WaitSent(1)),
+            ("Uart.Sending", () => Uart.Sending(1)),
+            ("Uart.SendBreak", () => Uart.SendBreak(1, 176, 12)),
+            ("Uart.BreakReceived", () => Uart.BreakReceived(1)),
+            ("Uart.DriverEnable", () => Uart.DriverEnable(1, 2)),
             ("Adc.Input", () => Adc.Input(26)),
             ("Adc.Read", () => Adc.Read(26)),
             ("Adc.Volts", () => Adc.Volts(26)),
@@ -132,7 +141,8 @@ public sealed class SerialAnalogCheckTests : IDisposable
             .Select(f => f.Content));
         var windows = string.Concat(new WindowsX64Runtime().Startup(Targets.Load("host")).Files.Select(f => f.Content));
 
-        Assert.Equal(18, RuntimeFunctions.Count);
+        // 18, and the serial line control's 6 (UartFormat, WaitSent, Sending, SendBreak, BreakReceived, DriverEnable)
+        Assert.Equal(24, RuntimeFunctions.Count);
         Assert.All(RuntimeFunctions, method =>
         {
             var symbol = LlvmCodeGenerator.SymbolName($"ChipSharp.Runtime.{method.Name}");

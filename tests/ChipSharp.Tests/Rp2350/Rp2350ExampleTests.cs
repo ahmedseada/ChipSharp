@@ -30,12 +30,26 @@ public sealed partial class Rp2350ExampleTests(ITestOutputHelper output) : IDisp
     /// </summary>
     private static readonly string[] Ws2812Examples = ["pico-ws2812", "rp2350zero-rgb-led"];
 
+    /// <summary>
+    /// The Pico's examples that are the Pico's alone, with no twin on the RP2350 Zero: the USB classes' (on pico-usb), and
+    /// the parts' of packs A, B and C (one board each, the parts' drivers being the same on every chip).
+    /// </summary>
+    private static readonly string[] PicoOnlyExamples =
+    [
+        "pico-usb-drive", "pico-usb-keyboard", "pico-usb-midi",
+        "pico-battery-clock", "pico-compass", "pico-distance-light", "pico-environment", "pico-pulse", "pico-touch-pads",
+        "pico-displays", "pico-thermocouple", "pico-touch-paint",
+        "pico-lora-button", "pico-modbus-can", "pico-music-box",
+    ];
+
     [Fact]
     public void The_RP2350_Zero_has_the_Picos_examples_each_with_a_README_and_the_portable_API_alone()
     {
-        // every Pico example has its twin, by name (but the WS2812 ones, each its board's own)
+        // every Pico example has its twin, by name (but the WS2812 ones, each its board's own, and the Pico's alone)
         var pico = Directory.GetDirectories(Repository.Examples, "pico-*").Select(folder => Path.GetFileName(folder))
-            .Where(example => !Ws2812Examples.Contains(example)).Select(example => example[5..]).Order(StringComparer.Ordinal);
+            .Where(example => !Ws2812Examples.Contains(example) && !PicoOnlyExamples.Contains(example))
+            .Select(example => example![5..]).Order(StringComparer.Ordinal);
+        Assert.All(PicoOnlyExamples, example => Assert.True(Directory.Exists(Path.Combine(Repository.Examples, example)), example));
         Assert.Equal(pico, Examples().Where(example => !Ws2812Examples.Contains(example))
             .Select(example => example["rp2350zero-".Length..]).Order(StringComparer.Ordinal));
         Assert.All(Ws2812Examples, example => Assert.True(Directory.Exists(Path.Combine(Repository.Examples, example)), example));

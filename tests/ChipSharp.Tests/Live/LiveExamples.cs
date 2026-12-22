@@ -22,10 +22,17 @@ internal static class LiveExamples
     /// The examples the interpreter does not run: they call functions of the native code alone (ChipSharp.Hardware's
     /// Bitstream, PIO's and the AVR's loop counted in cycles: the hardware contract's Interpreter false), or ones the
     /// interpreter's stable list, frozen since ABI 3, never had (pico-sd-log's SD card reads and writes through
-    /// SpiTransfer), which no firmware of the interpreter has.
+    /// SpiTransfer), which no firmware of the interpreter has; the USB classes' examples (pico-usb's, and the classes are the
+    /// native code's alone), the parts' examples whose drivers use the inline arrays the interpreter has not (the
+    /// SX1276's, the MCP2515's and Modbus's), and those that read the SPI bus alone (Spi.Read: the MAX6675's, the
+    /// XPT2046's), a function of the stable list no example called before, so that the frozen table of its signatures
+    /// (src/ChipSharp.Bytecode's BytecodeAbiSignatures, which a firmware for live upload makes its thunks from) has none.
     /// </summary>
-    public static IReadOnlySet<string> NativeOnly { get; } =
-        new HashSet<string>(StringComparer.Ordinal) { "pico-ws2812", "pico-sd-log", "uno-ws2812-ring" };
+    public static IReadOnlySet<string> NativeOnly { get; } = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "pico-ws2812", "pico-sd-log", "uno-ws2812-ring", "pico-usb-drive", "pico-usb-keyboard", "pico-usb-midi",
+        "pico-lora-button", "pico-modbus-can", "pico-thermocouple", "pico-touch-paint",
+    };
 
     /// <summary>The examples of <paramref name="board"/>: examples/&lt;prefix&gt;*, by name, but the <see cref="NativeOnly"/> ones.</summary>
     public static IReadOnlyList<string> Of(string board) =>

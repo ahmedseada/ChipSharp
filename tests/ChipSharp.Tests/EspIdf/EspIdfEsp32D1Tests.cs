@@ -126,7 +126,7 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
         var idf = EspIdfBuild.On(target, [EspIdfBuild.Wifi]);
 
         // the same runtime as the S3's, compiled for the ESP32's core: esp-clang's -mcpu is the target's "cpu"
-        Assert.Equal((board, "esp-idf", "espidf-xtensa", "esp-idf", "esptool"), (idf.Name, idf.Toolchain, idf.Runtime, idf.Image, idf.Flasher));
+        Assert.Equal((board, "esp-idf", "espidf-xtensa", "esp-idf", "esp-rom"), (idf.Name, idf.Toolchain, idf.Runtime, idf.Image, idf.Flasher));
         Assert.Equal(("xtensa-esp-unknown-elf", "esp32"), (idf.Triple, idf.Cpu));
         Assert.Equal("160000000", idf.Setting("clockHz"));
         // the DevKitC's heap a 64 KB static block, its PSRAM region (an optional module's) dropped; the ESP32-CAM's in its

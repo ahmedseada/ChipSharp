@@ -82,7 +82,8 @@ public sealed class EspIdfBuildTests : IDisposable
         var idf = EspIdfBuild.On(board, [EspIdfBuild.Wifi]);
 
         Assert.True(EspIdfBuild.IsOn(idf));
-        Assert.Equal(("esp32s3-devkitc", "llvm", "esp-idf", "espidf-xtensa", "esp-idf", "esptool"),
+        // flashed by ChipSharp's own ROM loader client, esp-rom (esptool is its fallback)
+        Assert.Equal(("esp32s3-devkitc", "llvm", "esp-idf", "espidf-xtensa", "esp-idf", "esp-rom"),
             (idf.Name, idf.Backend, idf.Toolchain, idf.Runtime, idf.Image, idf.Flasher));
         Assert.Equal(("xtensa-esp-unknown-elf", "esp32s3"), (idf.Triple, idf.Cpu));
         Assert.Equal("160000000", idf.Setting("clockHz"));
