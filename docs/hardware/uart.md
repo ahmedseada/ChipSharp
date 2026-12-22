@@ -10,7 +10,7 @@ var next = Uart.ReadByte(1);                // the next byte, or -1 when none ha
 
 | Method | What it does |
 |---|---|
-| `Uart.Open(port, tx, rx, baud)` | Sets up UART0 or UART1. On the Pico UART0's TX is GPIO 0, 12, 16 or 28 and its RX GPIO 1, 13, 17 or 29; UART1's TX is GPIO 4, 8, 20 or 24 and its RX 5, 9, 21 or 25; 120 to 7,812,500 baud. The CH32V003's one port 0 is USART1 on PD5 (29) and PD6 (30), 733 to 3,000,000 baud, the ESP32-C5's UART0 on GPIO 11 and 12, 100 to 3,000,000 baud; the ESP32's UART0 on GPIO 1 and 3 and its UART1 and UART2 on any pins, 39 to 5,000,000 baud (see [The ESP32's peripherals](../targets/esp32.md#the-esp32s-peripherals)); the ESP32-S3's UART0 on GPIO 43 and 44 (shared with the console) and its UART1 and UART2 on any of the board's pins, 100 to 2,500,000 baud (see [The ESP32-S3's peripherals](../targets/esp32s3.md#the-esp32-s3s-peripherals)), the same in a program that uses `Wifi`, built with ESP-IDF ([ESP-IDF builds](../targets/esp-idf.md#serial-ports-i2c-and-spi-in-a-wi-fi-program)); `chipsharp check` refuses a constant speed outside them |
+| `Uart.Open(port, tx, rx, baud)` | Sets up UART0 or UART1. On the Pico UART0's TX is GPIO 0, 12, 16 or 28 and its RX GPIO 1, 13, 17 or 29; UART1's TX is GPIO 4, 8, 20 or 24 and its RX 5, 9, 21 or 25; 120 to 7,812,500 baud. The CH32V003's one port 0 is USART1 on PD5 (29) and PD6 (30), 733 to 3,000,000 baud, the ESP32-C5's UART0 on GPIO 11 and 12, 100 to 3,000,000 baud; the ESP32's UART0 on GPIO 1 and 3 and its UART1 and UART2 on any pins, 39 to 5,000,000 baud (see [The ESP32's peripherals](../targets/esp32.md#the-esp32s-peripherals)), the same in a program that uses `Wifi`, built with ESP-IDF ([ESP-IDF builds](../targets/esp-idf.md#on-the-esp32)); the ESP32-S3's UART0 on GPIO 43 and 44 (shared with the console) and its UART1 and UART2 on any of the board's pins, 100 to 2,500,000 baud (see [The ESP32-S3's peripherals](../targets/esp32s3.md#the-esp32-s3s-peripherals)), the same in a program that uses `Wifi`, built with ESP-IDF ([ESP-IDF builds](../targets/esp-idf.md#serial-ports-i2c-and-spi-in-a-wi-fi-program)); `chipsharp check` refuses a constant speed outside them |
 | `Uart.Write(port, ReadOnlySpan<byte>)`, `Uart.WriteByte(port, byte)` | Sends, waiting while the 32-byte send FIFO is full |
 | `Uart.Read(port, Span<byte>)`, `Uart.ReadByte(port)`, `Uart.Available(port)` | Take what has arrived; they never wait |
 | `Uart.Watch(port)`, `Uart.Unwatch(port)` | Run the `[Interrupt(Event.Uart)]` method each time bytes arrive on the port |
@@ -89,7 +89,8 @@ How each chip does it:
 - ESP32: the UART's own autobaud hardware times the line (TRM 19.3.4): it keeps the shortest low and high pulse in
   cycles of the APB's 40 MHz, and the port's divider is set from them: 39 baud to 5 Mbaud, 115200 within 0.3%. The
   interrupts stay on. On UART0 (the console's) the runtime waits up to 12 bits for the receiver to be idle at the new
-  speed; UART1 and UART2 are reset at it.
+  speed; UART1 and UART2 are reset at it. In a program that uses `Wifi` (built with ESP-IDF, whose APB is 80 MHz) the
+  same, a cycle of 12.5 ns a pulse: 115200 within 0.15%.
 - The switch to the new speed takes about 22 us after the character's last edge on the RP2040, 4 us on the RP2350 and
   19 us on the ESP32 (as the simulators time the runtime's code). A character the sender sends right after the 'U', with
   no gap, is received when the 'U''s stop bit is longer than that: up to 38400 baud on the RP2040 and the ESP32, 115200
@@ -113,4 +114,6 @@ later `Open`. A port that is not open is left as it is.
   console: its next text starts it again on GPIO 0 and 1 at 115200 baud.
 - ESP32: UART1 and UART2 are held in reset with their clocks off and their pins taken back from the GPIO matrix.
   UART0 is the console's: `Close(0)` gives it back to the console as the ROM left it (115200 baud on GPIO 1 and 3,
-  which stay UART0's pins), and `Console.Read` reads it again.
+  which stay UART0's pins), and `Console.Read` reads it again. In a program that uses `Wifi` (built with ESP-IDF) the
+  same, but UART1 and UART2 only have their clocks off (`Open` takes them through a reset again), and `Close(0)` gives
+  UART0 back as ESP-IDF set it up for its console, 115200 baud.

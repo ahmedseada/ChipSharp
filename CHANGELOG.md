@@ -643,6 +643,21 @@
   second while Wi-Fi joins, five failures with no panic or reboot, the collector; and the conformance corpus, 158 of 159
   programs printing what .NET prints (`Arrays/BigArrays`' 40 KB frame outgrows the 16 KB task stack, as on the S3), the
   console cases and every catch program. Programs that do not use Wi-Fi build to the same bytes as before. Not yet tried on a real board (docs/targets/esp32.md, "A program that uses Wi-Fi").
+- `PulseCounter`, `Bitstream` and `Ws2812Pin` in a program that uses `Wifi` on the ESP32-S3 and ESP32 boards, and
+  `Uart` (with the uart event, `Uart.Close` and `Uart.DetectBaud`), `I2c` and `Spi` on the ESP32's too (Wi-Fi wave 2,
+  piece E2b): their ESP-IDF build has them as the freestanding build does, with its pins, behaviour and messages, where
+  `chipsharp check` refused them before (`src/ChipSharp.Runtime.EspIdf/espidf_pulse_counter.c`, `espidf_bitstream.c`, and
+  the ESP32's parts of `espidf_uart.c`, `espidf_i2c.c`, `espidf_spi.c`, on ESP-IDF's register headers; the clocks under
+  ESP-IDF's lock; `esp_hal_pcnt` and `esp_hal_rmt` in every Wi-Fi program's REQUIRES). What differs: `Measure` is timed
+  on `esp_timer` (to the microsecond); `Gate`'s looks and the RMT's refills run from IRAM; every RMT wait has a time limit
+  (QEMU has no RMT); the ESP32's buses count ESP-IDF's 80 MHz APB, so its slowest I2C and SPI clocks there are 2442 and
+  153 Hz (a constant below them is a new `chipsharp check` problem in a Wifi program, from the block's `"i2c"` and
+  `"spi"`), and a UART below 77 baud counts REF_TICK. Proven in Espressif's QEMU: UART1 and UART2 both ways with the uart
+  event, `Close`, `DetectBaud`'s timeout, UART0 shared and given back, the TMP105 over I2C, SPI on its IO MUX pins and the
+  matrix, the PCNT's and RMT's registers, nothing hanging, 51 mistakes beside the freestanding build with its words (but the
+  4 about the slowest clocks). A Wi-Fi program without them is the same app as before; programs that do not use Wi-Fi
+  build to the same bytes. Not yet tried on a real board (docs/targets/esp-idf.md, "Pulse counters and bit streams in a
+  Wi-Fi program").
 
 **ChipSharp.Hardware**
 

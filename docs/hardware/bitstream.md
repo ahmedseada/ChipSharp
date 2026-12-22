@@ -35,6 +35,12 @@ own clock can, and so can a loop in the runtime whose every instruction's cycles
 The boards' own WS2812s are on bit stream pins: GPIO 16 on the RP2350-Zero, GPIO 48 on the ESP32-S3 N16R8, GPIO 38
 (v1.1) or 48 (v1.0) on the ESP32-S3-DevKitC-1, GPIO 27 on the ESP32-C5-DevKitC-1, GPIO 8 on the ESP32-C6 SuperMini.
 
+**In a program that uses Wi-Fi** on the ESP32 and ESP32-S3 boards, built with ESP-IDF (Wi-Fi wave 2, piece E2b:
+[ESP-IDF builds](../targets/esp-idf.md#pulse-counters-and-bit-streams-in-a-wi-fi-program)): the same channels, pins,
+25 ns ticks, times and messages, so `Ws2812Pin` works there too. The ESP32's RMT counts ESP-IDF's 80 MHz APB over twice
+the divider; the refills run from IRAM; and every wait for the RMT has a time limit (twice the frame's time and a
+millisecond), so a write never hangs where no RMT answers (Espressif's QEMU).
+
 Every other chip has none, and `chipsharp check` refuses the class there:
 
 ```

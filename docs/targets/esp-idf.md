@@ -24,7 +24,10 @@ feature (the CPU at 40 MHz)` and is built byte for byte as before.
 > runtime under ESP-IDF (the console, the clock, the events, the heap, try/catch, failures), the Wi-Fi glue and
 > `chipsharp check` for Wifi on the S3 boards, all proven in QEMU. The first join on a real board is the owner's step (wave 3).
 > Wave 2's E1: the serial ports, I2C and SPI in a Wi-Fi program on the S3 (below). Wave 2's D1, done: the classic ESP32
-> ([The classic ESP32](#the-classic-esp32-esp32-devkitc-esp32-cam) below). The RISC-V chips (C3, C5, C6) come in wave 2's D2.
+> ([The classic ESP32](#the-classic-esp32-esp32-devkitc-esp32-cam) below). Wave 2's E2b: the serial ports (with
+> `Uart.Close` and `Uart.DetectBaud`), I2C and SPI on the ESP32 too, and the pulse counters and bit streams (`Ws2812Pin`)
+> on both chips ([below](#pulse-counters-and-bit-streams-in-a-wi-fi-program)). The RISC-V chips (C3, C5, C6) come in
+> wave 2's D2.
 
 ## What it needs
 
@@ -121,8 +124,9 @@ of `[Interrupt(Event.Uart)]`), `I2c` (buses 0 and 1) and `Spi` (buses 0 and 1) a
 same pins (UART0 on GPIO 43 and 44, shared with the console; UART1, UART2 and the buses on any of the board's pins,
 through the GPIO matrix), the same speeds from the 40 MHz crystal (100 to 2,500,000 baud; I2C 200 Hz to 1 MHz; SPI
 39,063 Hz to 20 MHz), the same mistakes refused by `chipsharp check`, and on the chip the same failures in the same
-words. `Uart.Close` and `Uart.DetectBaud` stay refused, as in the S3's freestanding build. The other peripherals (PWM,
-the ADC, the DAC, the pulse counters, bit streams, storage) come in E's next steps.
+words. `Uart.Close` and `Uart.DetectBaud` stay refused, as in the S3's freestanding build. The ESP32 has them all since
+piece E2b ([On the ESP32](#on-the-esp32) below), and both chips the pulse counters and bit streams
+([below](#pulse-counters-and-bit-streams-in-a-wi-fi-program)); PWM, the ADC, the DAC and storage come in E's next steps.
 
 How: the freestanding build's own register code (`src/ChipSharp.Runtime.EspIdf/espidf_uart.c`, `espidf_i2c.c`,
 `espidf_spi.c`), on ESP-IDF's LL headers and register structures rather than ESP-IDF's drivers, because a program's
@@ -162,6 +166,80 @@ freestanding build's message, word for word. **On a board only** (the owner's ch
 the wire, a real I2C device and a real SPI device, an I2C device that holds the clock, SPI at 20 MHz, UART1 and UART2 at
 2,500,000 baud, and all three while Wi-Fi is joined and moving data.
 
+### On the ESP32
+
+Since piece E2b, a program that uses `Wifi` on `esp32-devkitc` or `esp32-cam` has them too, as the ESP32's freestanding
+build has them (its `esp32_uart.c`, `esp32_i2c.c` and `esp32_spi.c`, the same files' ESP32 parts under
+`CONFIG_IDF_TARGET_ESP32`; the S3's lines are as they were): UART0 on GPIO 1 and 3 (its IO MUX pins, shared with the
+console), UART1 and UART2 on any pins (TX one that can drive), 39 to 5,000,000 baud, with the uart event; `Uart.Close`
+and `Uart.DetectBaud` (the UART's autobaud hardware); I2C0 and I2C1 on any two pins that can drive; SPI2 (HSPI) and SPI3
+(VSPI) to 40 MHz on their own IO MUX pins and to 13.3 MHz (20 MHz without `rx`) through the GPIO matrix; the same pins,
+mistakes and messages, word for word, but two numbers. The ESP32's UARTs, I2C and SPI controllers count the APB, which
+ESP-IDF runs at 80 MHz with the CPU at 160 MHz (the freestanding build has the crystal's 40 MHz), so:
+
+- the slowest I2C clock is 2442 Hz, not 1221 (SCL's half period has 14 bits of APB cycles), and the slowest SPI clock
+  153 Hz, not 77 (the APB over 8192 × 64). `chipsharp check` refuses a constant below them in a Wifi program, and the
+  runtime a value it could not see, saying so:
+
+  ```
+  an I2C clock of 2000 Hz is not one 'esp32-devkitc' makes in a program that uses Wifi: such a program is built with ESP-IDF, whose I2C clock is 2442 to 1000000 Hz: 1 place in the top-level statements (IL_001f). ESP-IDF runs the chip's APB, which the bus counts, at 80 MHz, twice the freestanding build's 40 MHz, so the slowest clocks are twice as fast. Use 2442 Hz or more, or the program without Wifi, built as before.
+  ```
+
+  (the block's `"i2c"` and `"spi"` in `targets/chip/esp32.json` give the ESP-IDF build's ranges);
+- below 77 baud, where the APB's divider no longer fits its 20 bits, a port counts REF_TICK's 1 MHz instead (ESP-IDF's
+  `UART_SCLK_REF_TICK`), so 39 to 76 baud still work; `DetectBaud` times the pulses in cycles of the 80 MHz APB, a cycle
+  a pulse: 0.15% at 115200 baud.
+
+The rest is the ESP32's own: the FIFOs read with the program's core's interrupts off and written through their AHB
+addresses (the ESP32 errata CPU-3.3, CPU-3.21, UART-3.17, as ESP-IDF's ESP32 LL headers do), an RTC pad's pulls in RTCIO
+(errata GPIO-3.6), a NACK's STOP and a stuck bus cleared by hand (the ESP32's I2C has no FSM reset), and an SPI
+transaction given up after twice its bits' time and a millisecond, as on the S3. The ESP32's uart event entry runs no
+clear function (its table names none), so the runtime clears before it runs the method.
+
+**Proven in QEMU** (the esp32 machine, which models UART0-2, I2C0 and I2C1 with a TMP105 at 0x48, SPI0-3 and no GPIO
+matrix: Espressif's `hw/xtensa/esp32.c`): UART1 and UART2 both ways on QEMU's serial ports with the uart event,
+`DetectBaud` that returns 0 at its timeout, `Close` and `Open` again at another speed, a port at 50 baud (REF_TICK),
+`Uart.Open(0, 1, 3, ...)` sharing UART0 with the console and `Close(0)` giving it back; the TMP105 written and read with
+a repeated start and a NACK where nothing answers; SPI3 at 40 MHz on its IO MUX pins and SPI2 at 1 MHz through the matrix,
+reading zeros, with the clock, mode and pins in QEMU's trace of the registers as the freestanding build writes them; 25
+mistakes run beside the freestanding build, 21 with its message word for word and the 4 about the slowest clocks with
+2442 and 153 Hz where it says 1221 and 77. **On a board only**: what
+the S3's list says, on the ESP32's pins.
+
+## Pulse counters and bit streams in a Wi-Fi program
+
+Since Wi-Fi wave 2's piece E2b, a program that uses `Wifi` on the ESP32 or ESP32-S3 boards has `PulseCounter` and
+`Bitstream`, so `Ws2812Pin` (the boards' RGB LEDs, WS2812 strips) too, as the freestanding build has them: the PCNT's 8
+or 4 units on any pin, the RMT's 8 channels (the ESP32) or 4 TX channels (the S3) on any pin that can drive, 25 ns
+ticks, the same times and the same mistakes in the same words (`src/ChipSharp.Runtime.EspIdf/espidf_pulse_counter.c`,
+`espidf_bitstream.c`, the freestanding `espressif_pulse_counter.h`, `esp32_pulse_counter.h`, `espressif_bitstream.h` and
+`esp32_bitstream.h` on ESP-IDF's register headers, not its PCNT and RMT drivers, whose calls take locks and wait for
+FreeRTOS's queues). What differs:
+
+- `PulseCounter.Measure`'s window is ESP-IDF's microsecond timer (`esp_timer`), exact to a microsecond (the freestanding
+  S3 has SYSTIMER's 1/16 µs, the ESP32 the CPU's cycles); `Gate`'s timeout is counted on it too.
+- The PCNT samples its pins at ESP-IDF's 80 MHz APB, so it counts faster signals (about 20 MHz) than the freestanding
+  build's 40 MHz APB allows.
+- The ESP32's RMT counts that APB over twice the freestanding build's divider, so its ticks stay 25 ns; the S3's counts
+  the 40 MHz crystal, as before, and keeps the freestanding build's shortest part (275 ns).
+- `Gate`'s looks and the RMT's refills run from IRAM, not from the flash through the cache, so a cache miss never makes
+  them late, with the program's core's interrupts off as in the freestanding build; core 0, where Wi-Fi runs, goes on.
+- Every wait for the RMT has a time limit (twice the frame's time and a millisecond): on the chip the RMT always ends a
+  frame, but Espressif's QEMU has no RMT and no PCNT on either machine (an unimplemented device that reads 0, or nothing:
+  its `hw/xtensa/esp32.c` and `esp32s3.c`, `hw/misc/unimp.c`), and nothing may hang there. In QEMU a count reads 0,
+  `Measure` gives 0 after its window, `Gate` is false after its timeout, and `Show` returns after its frame's time.
+
+**The build.** As for the serial ports: both files are in every Wi-Fi program of the board, and the component requires
+`esp_hal_pcnt` and `esp_hal_rmt` (their LL headers) in every one, so programs with and without them share one configured
+ESP-IDF build. A Wi-Fi program that uses none of them is the same app as before, byte for byte but for the build's time,
+the ELF's SHA-256 in the app's description and the image's digest (`Radio`, 778,096 bytes on the S3, and E1's program
+with `Uart`, `I2c` and `Spi`, 787,760 bytes, the same against main 2fda028).
+
+**Proven in QEMU** (both machines): the register writes in QEMU's trace as the freestanding builds write them (the PCNT's
+units, the S3's RMT on the crystal, the ESP32's on the APB over 2, a WS2812's words of 12 and 38, 25 and 25 ticks);
+nothing hangs; 13 mistakes on each chip with the freestanding build's message, word for word. **On a board only**: a
+counted signal and its rate, `Gate` against a part, the LEDs' colours, and all of it while Wi-Fi moves data.
+
 ## Sizes
 
 Measured on the S3 with ESP-IDF v6.1.1 (the Wi-Fi prototype's program; the 64 KB managed heap and the 16 KB stack are in
@@ -173,6 +251,12 @@ the internal RAM's figure):
 | QEMU's Ethernet (`openeth`, tests) | 320.0 KB | 189.6 + 68.0 KB | 148.6 KB of 349.8 KB |
 | The radio, a program with no heap (E1's measurement) | 759.8 KB | 558.0 + 102.9 KB | 131.8 KB of 349.8 KB |
 | The same with `Uart`, `I2c` and `Spi` (wave 2 E1) | 769.3 KB | 564.9 + 105.5 KB | 132.7 KB of 349.8 KB |
+| The radio, no heap, with `PulseCounter` (E2b: Open, Read, Measure, Gate, Clear, Close) | 764.5 KB (+4,784 B) | 561.2 + 104.0 KB | 132.3 KB of 349.8 KB |
+| The same with `Ws2812Pin` instead (8 LEDs, one `Show`) | 763.9 KB (+4,128 B) | 560.6 + 104.1 KB | 132.3 KB of 349.8 KB |
+| The same with all five (`Uart`, `I2c`, `Spi`, `PulseCounter`, `Ws2812Pin`; `esp32s3-n16r8` the same) | 774.8 KB (+15,312 B) | 568.5 + 107.1 KB | 133.2 KB of 349.8 KB |
+
+The rows of E2b were measured on 2026-12-22 against the same program without them (`Radio`, 778,096 bytes): what each
+adds is its runtime file's code and the program's own calls; a program without them is the same app as before.
 
 A freestanding program on the same board is 4-29 KB.
 
@@ -193,6 +277,17 @@ figure; ESP-IDF's `esp_idf_size`):
 |---|---|---|---|
 | The chip's radio (`wifi`) | 768.3 KB of 4032 KB (`esp32-cam`: 769.2 KB) | 563.9 + 101.2 KB | 203.6 KB of 304.5 KB: DRAM 118.1 KB of the 176.5 KB ESP-IDF keeps for static data, IRAM 85.5 KB of 128 KB |
 | QEMU's Ethernet (`openeth`, tests) | 301.2 KB | 173.1 + 65.4 KB | 142.5 KB of 304.5 KB |
+| The radio, a program with no heap (E2b's measurements, 2026-12-22) | 757.2 KB (775,376 B) | 555.3 + 98.6 KB | 138.6 KB of 304.5 KB |
+| The same with `Uart` (UART1 opened, written, read) | 764.8 KB (+7,776 B) | 560.9 + 100.6 KB | 139.5 KB |
+| The same with `Uart.DetectBaud` and `Uart.Close` too | 766.0 KB (+9,024 B) | 562.2 + 100.6 KB | 139.5 KB |
+| The same with `I2c` instead (Open, Probe) | 764.0 KB (+6,912 B) | 560.1 + 100.6 KB | 138.7 KB |
+| The same with `Spi` instead (Open, Write) | 762.9 KB (+5,856 B) | 559.0 + 100.6 KB | 138.6 KB |
+| The same with `PulseCounter` instead | 762.7 KB (+5,664 B) | 559.0 + 100.1 KB | 139.1 KB |
+| The same with `Ws2812Pin` instead (8 LEDs) | 763.1 KB (+6,000 B) | 558.6 + 100.8 KB | 139.3 KB |
+| The same with `Uart`, `I2c`, `Spi`, `PulseCounter` and `Ws2812Pin` (`esp32-cam`, its pins: 782.5 KB) | 780.8 KB (+24,160 B) | 572.3 + 104.8 KB | 140.2 KB |
+
+`Gate`'s looks and the RMT's refills are in IRAM (the internal RAM's figure has them). A program without the
+peripherals is the same app as before E2b (`Radio`: 775,376 bytes both).
 
 The ESP32 has less internal RAM than the S3, and the 64 KB heap and 16 KB stack are static: with the radio's driver
 they leave 58.4 KB of ESP-IDF's static DRAM unused, which ESP-IDF's own heap takes, so the heap stays 64 KB as on the

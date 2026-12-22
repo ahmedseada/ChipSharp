@@ -50,9 +50,10 @@ The chip file's `"espIdf"` block says what such a build is (`targets/chip/esp32s
 Such a program has the pins (and open drain, PulseIn), delays, the clock and `Stopwatch`, the timer and pin events,
 `Interrupts.Off`, the console both ways (on UART0, the DevKitC-1's UART port), the heap and try/catch (wave 1), and the
 serial ports with the uart event, `I2c` and `Spi`, as the freestanding build has them (wave 2, piece E1: [ESP-IDF
-builds](../targets/esp-idf.md#serial-ports-i2c-and-spi-in-a-wi-fi-program)). It does not have yet, and `chipsharp check`
-refuses them once each, in a program that uses `Wifi` only (the same program without `Wifi` is the build that has them
-all): `Pwm`, `Adc` (and `Adc.Temperature`), `Dac`, `PulseCounter`, `Bitstream` and `Ws2812Pin`, `Storage` and the parts
+builds](../targets/esp-idf.md#serial-ports-i2c-and-spi-in-a-wi-fi-program)), and `PulseCounter`, `Bitstream` and
+`Ws2812Pin` (piece E2b: [ESP-IDF builds](../targets/esp-idf.md#pulse-counters-and-bit-streams-in-a-wi-fi-program)). It
+does not have yet, and `chipsharp check` refuses them once each, in a program that uses `Wifi` only (the same program
+without `Wifi` is the build that has them all): `Pwm`, `Adc` (and `Adc.Temperature`), `Dac`, `Storage` and the parts
 that keep data there (`Settings`, `StorageBlocks`), `ExternalFlash` and `ConsolePort` (`Uart.Close` and `DetectBaud`
 the S3 has in no build):
 
@@ -67,8 +68,10 @@ simultaneously"; ESP-IDF's ADC driver: "ADC2 is also used by Wi-Fi"). ADC1's GPI
 
 **The ESP32 boards** (`esp32-devkitc`, `esp32-cam` and every board of that chip; Wi-Fi wave 2, piece D1): the same,
 through the ESP32's own `"espIdf"` block (`targets/chip/esp32.json`): the same runtime and Wi-Fi glue, ESP-IDF's target
-`esp32`, its bootloader at `0x1000`, the program's task on the APP CPU (core 1), and the same things refused in such a
-program (the ESP32's `Dac` among them). ADC2's pins (GPIO 0, 2, 4, 12-15 and 25-27) will be refused while Wi-Fi is on
+`esp32`, its bootloader at `0x1000`, the program's task on the APP CPU (core 1), the serial ports (with `Uart.Close`
+and `DetectBaud`, as its freestanding build), `I2c`, `Spi`, `PulseCounter`, `Bitstream` and `Ws2812Pin` (piece E2b:
+[On the ESP32](../targets/esp-idf.md#on-the-esp32); the slowest I2C and SPI clocks there are 2442 and 153 Hz), and the
+same things refused in such a program (the ESP32's `Dac` among them). ADC2's pins (GPIO 0, 2, 4, 12-15 and 25-27) will be refused while Wi-Fi is on
 once the ADC comes to the ESP-IDF build; ADC1's GPIO 32-39 stay. What differs from the S3 is in
 [ESP32](../targets/esp32.md#a-program-that-uses-wi-fi-the-esp-idf-build).
 

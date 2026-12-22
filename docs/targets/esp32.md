@@ -205,7 +205,8 @@ esp32-devkitc: an ESP-IDF 6.1.1 app, as the program uses wifi (the CPU at 160 MH
 | The console | UART0 at 115200 baud both ways: the DevKitC's USB bridge, the ESP32-CAM-MB's CH340. Its receive FIFO is read with core 1's interrupts off (errata CPU-3.21 and UART-3.17) |
 | The ESP32-CAM | Its PSRAM is not the heap here: ESP-IDF's build has it off, and the managed heap is the 64 KB block |
 | RAM | ESP-IDF keeps 176.5 KB for every static variable of the app (`dram0_0_seg`); the 64 KB heap and the 16 KB stack are among them. Measured with the chip's radio: 120,935 bytes of its 180,736 (66.9%), so ESP-IDF's heap keeps the rest of that segment, 58.4 KB, and SRAM1 beside it; IRAM 85.5 KB of 128 KB |
-| Not yet | What the S3's ESP-IDF build lacks (wave 2's E), and the ESP32's DAC, `Uart.Close` and `DetectBaud` with them: `chipsharp check` refuses each once in a program that uses Wifi. ADC2's pins (GPIO 0, 2, 4, 12-15, 25-27) will be refused there while Wi-Fi is on once the ADC comes |
+| The peripherals | The serial ports (UART0 on GPIO 1 and 3, shared with the console; UART1 and UART2 on any pins; 39 to 5,000,000 baud, REF_TICK below 77), `Uart.Close`, `Uart.DetectBaud`, I2C, SPI, the pulse counters and the bit streams, as the freestanding build has them, with its messages (Wi-Fi wave 2, piece E2b: [On the ESP32](esp-idf.md#on-the-esp32)); their clock is ESP-IDF's 80 MHz APB, so the slowest I2C clock is 2442 Hz and the slowest SPI clock 153 Hz there, which `chipsharp check` holds a Wifi program's constants to (the block's `"i2c"` and `"spi"`) |
+| Not yet | PWM, the ADCs and the DAC, storage: `chipsharp check` refuses each once in a program that uses Wifi. ADC2's pins (GPIO 0, 2, 4, 12-15, 25-27) will be refused there while Wi-Fi is on once the ADC comes |
 
 Sizes, measured with ESP-IDF v6.1.1 (the Wi-Fi prototype's program; the heap and the stack are in the RAM's figure):
 
