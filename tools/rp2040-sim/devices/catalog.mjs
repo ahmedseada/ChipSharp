@@ -18,6 +18,17 @@
 //                                                    (mb85rc.mjs), at its base address
 //                                          ads1115   a 16-bit analog-to-digital converter (ads1115.mjs), its inputs'
 //                                                    voltages from --adc <address>:A<n>=<volts>V[@<ms>ms]
+//                                          qmc5883l[@overflow], hmc5883l[@overflow]  compasses (compasses.mjs)
+//                                          adxl345   an accelerometer; ina226[@overflow]  a power monitor;
+//                                                    max17048  a LiPo fuel gauge (motion-power.mjs)
+//                                          mcp9808, lm75, sht4x, bmp180  temperature (humidity, pressure) sensors
+//                                                    (temperature.mjs)
+//                                          tcs34725, apds9960  colour (and proximity) sensors;
+//                                                    max30102[@<beats a minute>]  a pulse sensor;
+//                                                    vl53l0x[@<mm>|@none]  a distance sensor (optical.mjs)
+//                                          pcf8563[@<date>|@halted]  a real-time clock; mcp4725  a 12-bit DAC;
+//                                                    mpr121[@<touched electrodes>]  a touch controller;
+//                                                    pcf8575[@<pins held low>]  a 16-bit I/O expander (io-parts.mjs)
 //     --spi <bus>=<device>[@<pin>]       a device on an SPI bus:
 //                                          74hc595@<latch pin>   a shift register (shift-register.mjs)
 //                                          loopback[@<chip select pin>]   RX wired to TX; with a pin, only while
@@ -47,6 +58,11 @@ import { Loopback, ShiftRegister } from './shift-register.mjs';
 import { SPI_MEMORIES } from './spi-memory.mjs';
 import { W25q, W25Q_DEVICES } from './w25q.mjs';
 import { Ws2812 } from './ws2812.mjs';
+import { Hmc5883l, Qmc5883l, parseCompass } from './compasses.mjs';
+import { Adxl345, Ina226, Max17048 } from './motion-power.mjs';
+import { Bmp180, Lm75, Mcp9808, Sht4x } from './temperature.mjs';
+import { Apds9960, Max30102, Tcs34725, Vl53l0x, parseRange, parseRate } from './optical.mjs';
+import { Mcp4725, Mpr121, Pcf8563, Pcf8575, parsePins, parseTouched } from './io-parts.mjs';
 
 // A device that answers its address, then never lets the clock go: every transfer on its bus waits for it from then on.
 class Stuck {
@@ -68,6 +84,23 @@ const I2C_DEVICES = {
   as5600: (address, clock, log, at) => new As5600(address, log, at),
   ...Object.fromEntries(Object.entries(MB85RC_SIZES).map(([name, size]) => [name, (address) => new Mb85rc(name, address, size)])),
   ads1115: (address, clock, log, at, options) => new Ads1115(address, clock, log, options),
+  qmc5883l: (address, clock, log, at) => new Qmc5883l(address, log, at),
+  hmc5883l: (address, clock, log, at) => new Hmc5883l(address, log, at),
+  adxl345: (address, clock, log) => new Adxl345(address, log),
+  ina226: (address, clock, log, at) => new Ina226(address, log, at),
+  max17048: (address, clock, log) => new Max17048(address, log),
+  mcp9808: (address, clock, log) => new Mcp9808(address, log),
+  lm75: (address, clock, log) => new Lm75(address, log),
+  sht4x: (address, clock, log) => new Sht4x(address, clock, log),
+  bmp180: (address, clock, log) => new Bmp180(address, clock, log),
+  tcs34725: (address, clock, log) => new Tcs34725(address, clock, log),
+  apds9960: (address, clock, log) => new Apds9960(address, clock, log),
+  max30102: (address, clock, log, at) => new Max30102(address, clock, log, at),
+  vl53l0x: (address, clock, log, at) => new Vl53l0x(address, clock, log, at),
+  pcf8563: (address, clock, log, at) => new Pcf8563(address, clock, log, at),
+  mcp4725: (address, clock, log) => new Mcp4725(address, clock, log),
+  mpr121: (address, clock, log, at) => new Mpr121(address, log, at),
+  pcf8575: (address, clock, log, at) => new Pcf8575(address, log, at),
 };
 
 // An --adc value for a device's input (an ADS1115's: 0x48:A0=1.25V), which each simulator's --adc hands on to the
@@ -78,14 +111,38 @@ export { parseDeviceAnalog };
 const I2C_AT = {
   ds1307: (text) => parseStart(text) !== null,
   as5600: (text) => parseMagnet(text) !== null,
+  qmc5883l: (text) => parseCompass(text) !== null,
+  hmc5883l: (text) => parseCompass(text) !== null,
+  ina226: (text) => text === 'overflow',
+  max30102: (text) => parseRate(text) !== null,
+  vl53l0x: (text) => parseRange(text) !== null,
+  pcf8563: (text) => parseStart(text) !== null,
+  mpr121: (text) => parseTouched(text) !== null,
+  pcf8575: (text) => parsePins(text) !== null,
+};
+
+// What the devices above take after '@', besides the DS1307 and the AS5600, for the message of one that is not valid.
+const I2C_AT_TAKES = {
+  qmc5883l: 'overflow',
+  hmc5883l: 'overflow',
+  ina226: 'overflow',
+  max30102: 'a pulse in beats a minute (30 to 240)',
+  vl53l0x: 'a distance in millimetres (0 to 2000) or none',
+  pcf8563: 'a date from 2000 to 2099 (2026-12-22T18:00:00) or halted',
+  mpr121: 'the touched electrodes as a number (0 to 4095: 5 for electrodes 0 and 2)',
+  pcf8575: 'the pins held low as a number (0 to 65535: 32768 for P17)',
 };
 
 // The usage of the two options, for a chip with the buses given (e.g. [0, 1]).
 export function busUsage(buses) {
   const bus = buses.length === 1 ? `${buses[0]}` : '<bus>';
-  return `[--i2c ${bus}:<address>=<mpu6050|bmp280|lcd1602|lcd2004|stuck|ds1307[@<date>]|as5600[@<angle>]|mb85rc04..mb85rc1m|ads1115>]... ` +
+  return `[--i2c ${bus}:<address>=<mpu6050|bmp280|lcd1602|lcd2004|stuck|ds1307[@<date>]|as5600[@<angle>]|mb85rc04..mb85rc1m|ads1115|${I2C_MORE}>]... ` +
     `[--spi ${bus}=<74hc595@<pin>|loopback[@<pin>]|w25q16..w25q128@<pin>[=<file>]|ws2812|sk6812rgbw|<memory>@<pin>[=<file>]|mcp4822@<pin>>]...`;
 }
+
+// The devices from compasses.mjs, motion-power.mjs, temperature.mjs, optical.mjs and io-parts.mjs, for the usage.
+const I2C_MORE = 'qmc5883l|hmc5883l|adxl345|ina226|max17048|mcp9808|lm75|sht4x|bmp180|tcs34725|apds9960|max30102|vl53l0x|' +
+  'pcf8563|mcp4725|mpr121|pcf8575';
 
 // "0 or 1", or "0".
 function busList(buses) {
@@ -101,6 +158,10 @@ export function parseI2cOption(value, buses) {
       !(match[3] in I2C_DEVICES)) {
     return { error: `--i2c takes a bus (${busList(buses)}), an address from 0 to 0x7f and a device ` +
       `(${Object.keys(I2C_DEVICES).join(', ')}), e.g. ${buses[0]}:0x68=mpu6050, not '${value}'.` };
+  }
+
+  if (match[4] !== undefined && match[3] in I2C_AT_TAKES && !I2C_AT[match[3]](match[4])) {
+    return { error: `--i2c takes after '@' for a ${match[3]} ${I2C_AT_TAKES[match[3]]}, not '${value}'.` };
   }
 
   if (match[4] !== undefined && !(I2C_AT[match[3]]?.(match[4]) ?? false)) {
