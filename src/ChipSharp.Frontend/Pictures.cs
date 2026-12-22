@@ -7,9 +7,11 @@ namespace ChipSharp.Frontend;
 /// <c>Picture.Row(string)</c> on a string literal (<c>Picture.Row(".##..##.")</c>, a row of an LED matrix's picture or
 /// of an LCD's character) becomes the byte it returns, so the program holds the constant and neither the string nor
 /// the method. In IL that is <c>ldstr ".##..##."</c> then <c>call uint8 Picture::Row(string)</c>, which
-/// <see cref="Fold"/> makes <c>ldc.i4 102</c> and a <c>nop</c> of the call's size, before anything else reads the
-/// method (<see cref="IlMethod.Body"/>): every instruction keeps its offset, and the whole-program pass, the checks and
-/// both code generators see a number, as if the program had written it.
+/// <see cref="Fold"/> makes one <c>ldc.i4 102</c> over both instructions' bytes, before anything else reads the method
+/// (<see cref="IlMethod.Body"/>): every other instruction keeps its offset, and the whole-program pass, the checks and
+/// both code generators see a number, as if the program had written it. So a static table of rows
+/// (<c>static readonly byte[] Heart = { Picture.Row("........"), ... };</c>) is a constant table in flash, as one of
+/// numbers is.
 /// </summary>
 /// <remarks>
 /// The byte is <see cref="Row"/>'s, the same rule as Picture.Row's C# (src/ChipSharp.Components/Picture.cs), which runs
@@ -23,8 +25,8 @@ internal static class Pictures
     private const string PictureType = "ChipSharp.Components.Picture";
 
     /// <summary>
-    /// <paramref name="body"/> with each <c>ldstr</c> right before a call of <c>Picture.Row(string)</c> made the byte it
-    /// returns, and the call a <c>nop</c>; <paramref name="body"/> itself when it has none.
+    /// <paramref name="body"/> with each <c>ldstr</c> right before a call of <c>Picture.Row(string)</c> and the call made
+    /// one <c>ldc.i4</c> of the byte it returns, as long as both; <paramref name="body"/> itself when it has none.
     /// </summary>
     public static IlMethodBody Fold(IlMethodBody body)
     {
@@ -46,15 +48,18 @@ internal static class Pictures
                 continue;
             }
 
+            // one ldc.i4 over both instructions' bytes: the call is gone, so what reads a constant and what comes after
+            // it (a static table's dup, index, constant, stelem) sees the two side by side
             folded ??= [.. instructions];
             var literal = instructions[i - 1];
-            folded[i - 1] = new IlInstruction(literal.Offset, IlOpCode.Ldc_I4, new IlInt32Operand(Row(text)), literal.Size);
-            folded[i] = new IlInstruction(instructions[i].Offset, IlOpCode.Nop, null, instructions[i].Size);
+            folded[i - 1] = new IlInstruction(literal.Offset, IlOpCode.Ldc_I4, new IlInt32Operand(Row(text)),
+                literal.Size + instructions[i].Size);
+            folded[i] = null!;
         }
 
         return folded is null ? body
-            : new IlMethodBody(body.Method, body.MaxStack, body.InitLocals, body.CodeSize, body.Locals, folded,
-                body.ExceptionRegions, body.Frames);
+            : new IlMethodBody(body.Method, body.MaxStack, body.InitLocals, body.CodeSize, body.Locals,
+                [.. folded.Where(instruction => instruction is not null)], body.ExceptionRegions, body.Frames);
     }
 
     /// <summary>
