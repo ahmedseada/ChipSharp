@@ -20,7 +20,8 @@ tests/ChipSharp.Tests/Renode). W6g runs them in chipsim instead, as W6e did for 
   (CortexMProfile: ARMv8-M or ARMv7-M, rp2350js's kept quirks on or off, the FPU's precision, the coprocessors, the
   NVIC's priority bits); the RP2350 profile does exactly what it does today, and every commit that touches the shared
   files keeps the RP2350 scenarios (Rp2ScenarioTests: 98 + 17, the 16 two-chip runs with an RP2350) identical and the
-  RP2040 untouched. The ARMv7-M profile turns rp2350js's 41 kept quirks off, the ARMv8-M-only parts (the Secure state,
+  RP2040 untouched. The ARMv7-M profile turns rp2350js's kept quirks (the ones docs/contributing/chipsim-rp2.md lists under "Where rp2040js and
+  rp2350js differ from the silicon") off, the ARMv8-M-only parts (the Secure state,
   SAU, TT, SG/BXNS/BLXNS, the stack limits, LDA/STL, EXC_RETURN's and FPCCR's v8 bits) off, and routes the coprocessors
   to the FPU alone (CP10/11; any other faults). Its NVIC, SCB, SysTick and MPU are ARMv7-M's (Renode's NVIC, ported), not
   rp2350js's PPB, which stays with the RP2350. Its timing follows Renode's (the reference of the recorded runs), not
@@ -67,24 +68,25 @@ runs of the corpus and the examples on ChipSharp's platform and overlay, each pr
 | 1 | W1 | the recorder and tests/scenarios/armv7m (Blue Pill, Black Pill) | Renode 1.17.1 (setup's) |
 | 1 | W2 | Renode's framework subset; NVIC with SysTick (its peripheral side) | |
 | 1 | W3 | RCC (the F4's model; the F103's tags), GPIO and AFIO (F1, F2+), EXTI, USART | W2's framework |
-| 2 | | the core shared behind the ARMv7-M switch; the STM32F103 and F411 chips; timers, I2C, SPI, IWDG, the F1's ADC (RM0008), USB FS and OTG FS, the shared device layer on their buses; the scenarios compared | phase 1, Cloud-2's answer |
+| 2 | | the core shared behind the ARMv7-M switch; the STM32F103 and F411 chips; timers, I2C, SPI, IWDG, the F4's PWR, flash controller and RTC (every Black Pill start-up waits on PWR's VOSRDY and the flash's latency, and Storage erases and writes the flash), the F103's flash controller (ChipSharp's overlay model), the F412's SYSCFG as memory, the F1's ADC (RM0008), USB FS and OTG FS, the shared device layer on their buses; the NVIC's CPU-side behaviour proven with the core (phase 1 drove it as Renode's monitor does); the model differentials committed under tools/chipsim-diff/renode; test-map rules for Renode/** and tests/scenarios/armv7m/**; the scenarios compared | phase 1, Cloud-2's answer |
 | 3 | | the nRF52840; the H743 (the M7's double-precision FPU); the Renode tests moved to chipsim, emulate switched | phase 2 |
 
 ## Where Renode differs from the silicon (kept for now)
 
-Each is marked "Kept from Renode" in its port and was checked against Renode 1.17.1; the chip's behaviour is ST's
+Each is marked "Kept from Renode" in its port (the NVIC's in one list at the head of NVIC.cs) and was checked against
+Renode 1.17.1; the chip's behaviour is ST's
 reference manual's (RM0008 for the F103, RM0383 for the F411).
 
 | Model | Renode (and chipsim, for now) | The chip |
 |---|---|---|
 | STM32F103's RCC | not modelled: two tags (RCC_CR, RCC_CFGR) read constant values, writes dropped; the rest of the RCC unmapped (reads 0), so the start-up's waits end at once | the clock tree, its ready flags after the oscillators start |
 | STM32F1GPIOPort | CRL and CRH read 0 after reset; ODR drives every pin, inputs too, and reads the lines; BSRR and BRR skip input pins; LCKR not modelled | CRL/CRH reset to floating inputs; ODR drives outputs only; the lock sequence |
-| STM32F1AFIO | a timer reaches its pins only once its remap field has been written; a MAPR2 write fails (no table for TIM12, 15, 16, 17); SWJ_CFG and the other remaps are tags | the default mapping without a write; MAPR2's remaps |
+| STM32F1AFIO | a timer reaches its pins only once its remap field has been written; a MAPR2 write fails (no table for TIM12, 15, 16, 17); SWJ_CFG and the other remaps are tags; an EXTICR port code past G is refused and the line keeps its port | the default mapping without a write; MAPR2's remaps |
 | STM32_GPIOPort (F2+) | OTYPER is tags (no open-drain); an analog pin reads 0 but its line keeps its level; an output pin takes the outside level once it becomes an input; BRR at offset 40; LCKK reads back the last write once armed | open-drain outputs; the lock's LCKK as RM0383 has it |
-| STM32F4_EXTI | an edge holds the output line up until PR is cleared; a masked line sets no PR bit; SWIER raises lines without PR and reads 0; the F4's line 23 passes its level through | a pending bit per edge; SWIER sets PR |
+| STM32F4_EXTI | an edge holds the output line up until PR is cleared; a masked line sets no PR bit; SWIER raises lines without PR and reads 0; the F4's line 23 passes its level through; EMR has no effect (no event lines) | a pending bit per edge; SWIER sets PR |
 | STM32F4_RCC | each ready flag follows its enable at once, SWS follows SW; tag fields keep their reset value; CIR not modelled; each BDCR write sets the RTC's enable from RTCEN | ready flags after the oscillator starts; the clock interrupts |
-| NVIC (with SysTick) | SysTick starts at its top value (2^24 - 1) and writing RELOAD does not load it, so it counts from there until CURRENT is written; writing CURRENT loads RELOAD at once; CURRENT never reads 0, the period is RELOAD ticks, not RELOAD + 1; RELOAD 0 stops it at its next wrap; CALIB reads NOREF and TENMS as the frequency / 100; AIRCR reads BFHFNMINS set without TrustZone; VECTCLRACTIVE, ISRPENDING and ISRPREEMPT are tags; ICTR reads 7 while 496 lines exist; the ITNS registers answer without TrustZone; writes to SHCSR's active bits skip the active-exception stack; some registers answer a CPU's access and a debugger's differently | writing CURRENT clears it to 0 and the next tick loads RELOAD; the period is RELOAD + 1; CALIB as the chip's; ICTR as its lines |
-| STM32_UART | no overrun (ORE always 0, the queue unbounded); TXE always 1, a byte sent at the DR write, TC at once; M forced to 0; received bytes paced a frame apart, IDLE a frame after the last; the speed from the platform's clock, not the RCC's (USART2 and 3 on the Blue Pill at 8 MHz) | the shift register and its timing; overrun; 9-bit words; the APB clocks |
+| NVIC (with SysTick) | SysTick starts at its top value (2^24 - 1) and writing RELOAD does not load it, so it counts from there until CURRENT is written; writing CURRENT loads RELOAD at once; CURRENT never reads 0, the period is RELOAD ticks, not RELOAD + 1; RELOAD 0 stops it at its next wrap; a RELOAD from 0 while enabled starts it again from that value; CALIB reads NOREF, TENMS as the frequency / 100 and SKEW when that division leaves a remainder; AIRCR reads BFHFNMINS set without TrustZone; VECTCLRACTIVE, ISRPENDING and ISRPREEMPT are tags; ICTR reads 7 while 496 lines exist; the ITNS registers answer without TrustZone; writes to SHCSR's active bits skip the active-exception stack; some registers answer a CPU's access and a debugger's differently | writing CURRENT clears it to 0 and the next tick loads RELOAD; the period is RELOAD + 1; CALIB as the chip's; ICTR as its lines |
+| STM32_UART | no overrun (ORE always 0, the queue unbounded); TXE always 1, a byte sent at the DR write, TC at once; a byte goes out with UE or TE set (the chip needs both); M forced to 0; received bytes paced a frame apart, IDLE a frame after the last; the speed from the platform's clock, not the RCC's (USART2 and 3 on the Blue Pill at 8 MHz) | the shift register and its timing; overrun; 9-bit words; the APB clocks |
 
 Renode's time model, which chipsim's ARMv7-M chips follow (tests/scenarios/armv7m/README.md, asked of Renode itself):
 the core runs at 100 MIPS on both machines, 10 ns an instruction whatever the 72 or 96 MHz clock, with Renode's
@@ -96,7 +98,9 @@ A model's timer catches up with the chip's time only when it is used: a register
 (SysTick's CSR) does not, so a COUNTFLAG or a scheduled action can be seen one step late if the chip's steps are
 coarser than Renode's. The ARMv7-M chips therefore keep time in the core's instructions (10 ns each, as Renode's 100
 MIPS), or call `ChipClockSource.Synchronize()` before each model access; the framework's differential at a 16 MHz
-chip's 62.5 ns steps showed 8 to 14 such one-step slips, none at 10 ns.
+chip's 62.5 ns steps showed 8 to 14 such one-step slips, none at 10 ns (phase 1's differential; phase 2 commits it under
+tools/chipsim-diff/renode). SimulatedChip's own alarms round to 62.5 ns and at least one step (SimulatedChip.cs,
+Schedule), so the ARMv7-M chips give their own nanoseconds and alarms at 10 ns.
 
 Also kept from Renode's framework: `ScheduleAction` with a delay of 0 runs at once, and its action is given the time
 it was scheduled, not the time it runs.

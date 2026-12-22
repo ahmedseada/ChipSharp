@@ -40,21 +40,23 @@ ChipSharp's own I2C and SPI models in place of Renode's), BluePillCanRenodeTests
     named `bluepill-usb`, `blackpill-f411`, `blackpill-f411-usb`: RenodeMachine's BluePill, BluePill with the target
     bluepill-usb, BlackPill, BlackPillUsb);
   - `program`, a file of `programs/` (the .elf Renode loads, named by its SHA-256); `source`, where its C# is (an
-    example's folder, or `sources/<name>/Program.cs`); `test`, the test that runs it (its class and method);
+    example's folder, as it was at commit ba6b5f5e, the one the runs were recorded at: read it with `git show
+    ba6b5f5e:<path>`, since a later compiler or example can build other bytes; or `sources/<name>/Program.cs`); `test`, the test that runs it (its class and method);
   - `ms`, the simulated time; `inputs`, the pins driven from outside (`pin`, by ChipSharp's numbering, port times 16
     plus the bit; `level`; `at`, in milliseconds); `sends`, the bytes a serial port receives (`port`, `at`, `bytes`, a
     file of `inputs/`, and `text`, the same bytes when they are plain text). Each time is the one Renode ran: where the
     test asked for another, `asked` (and `askedMs` for the whole run) has the test's (see "Time" below);
   - `renode`: `platform` and `script`, files of `machines/`, and `monitor`, every command the run gave Renode's monitor,
-    in order, with `{platform}`, `{program}`, `{script}` and `{terminal0}` (the port of serial port 0's socket terminal)
+    in order (RenodeRun then sends `quit`, which is not in the list), with `{platform}`, `{program}`, `{script}` and `{terminal0}` (the port of serial port 0's socket terminal)
     in place of the run's own paths and port;
   - `expected`: the files below; `exit`, how the run ended (RenodeRun's RenodeStop): `Finished` (the core in
     chipsharp_halt), `Failed` (in chipsharp_unhandled_exception or chipsharp_halt_failure) or `TimeUp`.
 - `machines/<machine>.repl`: the platform file the run loads (RenodeMachine.Description: Renode's own platform, from its
   folder, with ChipSharp's overlay over it); `machines/<machine>.py`: the watches the run includes
   (RenodeMachine.Script), with `{events}` in place of the events file's path.
-- `expected/<id>.txt`: how the run ended and where the core was then (`TimeUp in wait_until`: Renode's sysbus
-  FindSymbolAt of the PC, after the last RunFor); for a run that ran out of time, the function the core happened to be in.
+- `expected/<id>.txt`: how the run ended and where the core was then, as one line ended by LF: the exit, ` in `, and
+  the last line of Renode's answer to `sysbus FindSymbolAt `cpu PC`` after the last RunFor (`TimeUp in wait_until`;
+  RenodeRun.cs); for a run that ran out of time, the function the core happened to be in.
 - `expected/<id>.events.txt`: the events file the watches wrote, byte for byte: a line a change, the virtual time in
   milliseconds (six decimals), then `pin <n> <state>` (a pin's new state as the GPIO's registers make it: `low`, `high`,
   `input`, `input pull-up`, `input pull-down`, `input analog`, `alternate`), `edge <n> <0 or 1>` (a peripheral's level on
