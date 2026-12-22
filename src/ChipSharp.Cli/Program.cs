@@ -164,7 +164,7 @@ try
         });
         if (!quietNotes)
         {
-            WriteNotes(result.NoteGroups.Select(group => group.Line));
+            WriteNotes(result.NoteGroups.Select(group => group.Line).Concat(result.ToolNotes));
         }
 
         if (!quietWarnings)

@@ -188,7 +188,7 @@ public static class ChipSharpBuilder
         return new BuildResult(output, kept, target, memory)
         {
             Storage = storage,
-            Notes = analysis.Notes, NoteGroups = analysis.NoteGroups, Variants = variants,
+            Notes = analysis.Notes, NoteGroups = analysis.NoteGroups, Variants = variants, ToolNotes = binary.Notes,
             Warnings = analysis.Warnings, WarningGroups = analysis.WarningGroups,
             MainMeaning = parts.Image?.MainMeaningFor(EspIdfBuild.IsOn(linked) ? linked : target) ?? "",
             BuildLine = EspIdfBuild.Available(target) ? BuildLine(target, linked)

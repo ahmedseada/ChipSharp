@@ -52,6 +52,9 @@ public sealed record BuildResult(string OutputPath, IReadOnlyList<string> Interm
     /// <summary>The <see cref="Notes"/> by difference, as <c>chipsharp build</c> prints them.</summary>
     public IReadOnlyList<NoteGroup> NoteGroups { get; init; } = [];
 
+    /// <summary>The toolchain's lines, printed with the notes: a compiler that is not setup's pinned version (<see cref="ToolNotice"/>).</summary>
+    public IReadOnlyList<string> ToolNotes { get; init; } = [];
+
     /// <summary>
     /// The places that give a pin the target allows with a caveat (see <see cref="AnalysisResult.Warnings"/>): they do
     /// not stop a build. Empty when there are none.

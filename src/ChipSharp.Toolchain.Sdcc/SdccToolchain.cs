@@ -61,6 +61,7 @@ public sealed partial class SdccToolchain : IToolchain
     private static readonly TimeSpan RetryTime = TimeSpan.FromMinutes(2);
 
     private readonly SdccTools _tools;
+    private readonly Func<string, string?> _environment;
     private readonly ObjectCache? _cache;
 
     public SdccToolchain(SdccToolchainOptions? options = null)
@@ -72,6 +73,7 @@ public sealed partial class SdccToolchain : IToolchain
     internal SdccToolchain(SdccToolchainOptions? options, Func<string, string?> environment)
     {
         Options = options ?? new SdccToolchainOptions();
+        _environment = environment;
         _tools = new SdccTools(Options, environment);
         _cache = ObjectCache.For(Options.UseCache, Options.CacheFolder, environment);
     }
@@ -158,7 +160,11 @@ public sealed partial class SdccToolchain : IToolchain
             throw new ChipSharpException(overflow);
         }
 
-        return new LinkedBinary(path);
+        // an SDCC other than the version chipsharp setup pins: one line that says so (ToolNotice)
+        return new LinkedBinary(path)
+        {
+            Notes = ToolNotice.For("SDCC", SdccTool, sdcc, SdccVariable, _environment, "--version") is { } note ? [note] : [],
+        };
     }
 
     /// <summary>The program's overflow of the target's memory, from its map, with the biggest functions; null when it fits.</summary>
