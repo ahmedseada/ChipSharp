@@ -29,6 +29,8 @@
     <EmbeddedResource Include="esp32_pulse_counter.h" LogicalName="esp32_pulse_counter.h" />
     <!-- the bit streams on the RMT, which esp32_pwm.c includes too: compiled in its object -->
     <EmbeddedResource Include="esp32_bitstream.h" LogicalName="esp32_bitstream.h" />
+    <!-- the chip's PLL started, for the I2S modules' clock: compiled with the I2S buses, which include it -->
+    <EmbeddedResource Include="esp32_pll.h" LogicalName="esp32_pll.h" />
     <!-- the I2S buses: I2S0 and I2S1 with their DMA (I2s) -->
     <EmbeddedResource Include="esp32_i2s.h" LogicalName="esp32_i2s.h" />
     <!-- the heap in the board's PSRAM (the ESP32-CAM's): only for a board whose "link.heap" is the PSRAM's window -->

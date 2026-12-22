@@ -106,6 +106,12 @@ public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapR
     /// <summary>The file with the I2S buses (I2s): I2S0 and I2S1, their rings filled and emptied by their own DMA; compiled in <see cref="PwmFileName"/>'s object.</summary>
     public const string I2sFileName = "esp32_i2s.h";
 
+    /// <summary>
+    /// The chip's PLL started for the I2S modules' 160 MHz clock, which <see cref="I2sFileName"/> includes (and the camera's
+    /// bus shares); the CPU stays on the crystal.
+    /// </summary>
+    public const string PllFileName = "esp32_pll.h";
+
     /// <summary>The C file with the heap in the board's PSRAM: its bring-up, the cache's mapping and chipsharp_heap_memory.</summary>
     public const string PsramFileName = "esp32_psram.c";
 
@@ -204,7 +210,8 @@ public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapR
             Source(BootFileName), Source(AppDescFileName), Source(SourceFileName), Source(InterruptsSourceFileName),
             Source(ConsoleSourceFileName), Source(FailuresFileName), Source(ConsoleFileName),
             Source(BusHeaderFileName), Source(UartFileName), Source(I2cFileName), Source(SpiFileName), Source(AdcFileName),
-            Source(PwmFileName), Source(PulseCounterFileName), Source(BitstreamFileName), Source(I2sFileName),
+            Source(PwmFileName), Source(PulseCounterFileName), Source(BitstreamFileName), Source(PllFileName),
+            Source(I2sFileName),
             .. xtensa.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },
             .. psram ? new[] { Source(PsramFileName), XtensaRuntime.HeapMemoryHeader } : [],
             .. optional is { } region
