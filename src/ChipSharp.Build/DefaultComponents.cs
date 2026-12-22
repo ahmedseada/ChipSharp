@@ -178,6 +178,7 @@ public static class DefaultComponents
         .Register(new EasyPdkProgFlasher())         // flasher "easypdkprog": the .hex into a PFS154 in the Easy PDK programmer
         .Register(new EasyPdkClientFlasher())       // flasher "easypdk-client": ChipSharp's own Easy PDK client (the PMS150G)
         .Register(new Stm8FlashFlasher())           // flasher "stm8flash": the .hex into an STM8 through an ST-LINK's SWIM
+        .Register(new StLinkSwimFlasher())          // flasher "stlink-swim": the same, with ChipSharp's own ST-LINK client
         .Register(new EspRomFlasher())              // flasher "esp-rom": the same, with ChipSharp's own client of the ROM loader
         .Register(new EsptoolFlasher())             // flasher "esptool": the .bin into an ESP32 board through its USB port
         .Register(new WlinkFlasher())               // flasher "wlink": the .bin into a CH32V003 through a WCH-LinkE's SWIO
