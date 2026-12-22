@@ -12,12 +12,13 @@
 //
 // The mode follows who uses the radio: the station or ESP-NOW alone WIFI_MODE_STA, the access point alone WIFI_MODE_AP,
 // both WIFI_MODE_APSTA. When the driver runs already, esp_wifi_set_mode starts the interface it adds and stops the one it
-// takes away, each with its event (WIFI_EVENT_AP_START, WIFI_EVENT_AP_STOP, ...), and leaves the other alone. ESP-IDF's guide says that of
-// esp_wifi_start and esp_wifi_stop only (overview.rst, lines 267-275 and 342-350), so only a board shows it; the waits
-// for those events all end.
+// takes away, each with its event (WIFI_EVENT_AP_START, WIFI_EVENT_AP_STOP, ...), and leaves the other alone. ESP-IDF's
+// guide says that of esp_wifi_start and esp_wifi_stop only (overview.rst, lines 267-275 and 342-350), so only a board
+// shows it; the waits for those events all end.
 //
-// The time a start may take: esp_wifi_start waits for the PHY's calibration, which QEMU, having no radio, never ends (the
-// Wi-Fi study, 2.8), and it takes no time limit. So it runs in a task of its own, waited for START_MS at most: past that
+// The time a start may take: esp_wifi_start waits for the PHY's calibration, which QEMU's ESP32-S3, having no radio, never
+// ends (the Wi-Fi study, 2.8), and it takes no time limit. (QEMU's ESP32 has not even the PHY's clock bits: ESP-IDF stops
+// the chip there with an assertion of its own, components/esp_phy/src/phy_init.c, line 294, as for Wifi.) So it runs in a task of its own, waited for START_MS at most: past that
 // the start failed (ESP_ERR_TIMEOUT), and the radio is left alone until the chip restarts: esp_wifi_start holds the
 // driver's lock, so every other call of the driver would wait as long as it does (seen in QEMU). Should that start end
 // late after all, the task stops the driver again.
@@ -165,7 +166,8 @@ esp_err_t chipsharp_radio_init(void)
         return err; // it undid its own steps (wifi_init.c's _deinit)
     }
 
-    err = esp_wifi_set_storage(WIFI_STORAGE_RAM); // names and passwords stay in RAM (sdkconfig.wifi turns Wi-Fi's NVS off too)
+    // names and passwords stay in RAM (sdkconfig.wifi turns Wi-Fi's NVS off too)
+    err = esp_wifi_set_storage(WIFI_STORAGE_RAM);
     if (err != ESP_OK)
     {
         esp_wifi_deinit();

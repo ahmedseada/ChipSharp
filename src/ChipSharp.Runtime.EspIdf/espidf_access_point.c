@@ -16,10 +16,10 @@
 //     CCMP, which the driver sets for that mode (esp_wifi_types_generic.h, line 543), never TKIP; management frames
 //     protected when the station can (PMF optional, the default: wifi-security.rst, line 36). An empty one, and only an
 //     empty one, is an open network: ChipSharp.Library refused every other length.
-//   - The stations: 1 to 15 at once. ESP-IDF's own limits are lower unless sdkconfig.accesspoint raises them (it says how).
+//   - The stations: 1 to 15 (ESP_WIFI_MAX_CONN_NUM: include/local/esp_wifi_types_native.h, line 22; sdkconfig.accesspoint).
 //   - The channel: 1 to 11. ESP-IDF's default country is "01", the world safe mode, whose channels are 1 to 11
-//     (esp_wifi.h, line 884), and overview.rst (line 547) says that a channel outside the country's makes esp_wifi_set_config fail:
-//     Start is then false. ChipSharp does not change the country: that would be the program's to answer for.
+//     (esp_wifi.h, line 884), and overview.rst (line 547) says that a channel outside the country's makes
+//     esp_wifi_set_config fail: Start is then false. ChipSharp does not change the country, whose rules are the user's.
 //     While the station has joined a network, the access point is on that network's channel, whatever was asked
 //     ("the soft-AP will adjust its channel automatically to be the same as the channel of the station": esp_wifi.h,
 //     lines 1057-1058).
@@ -238,6 +238,13 @@ chipsharp_i32 ChipSharp_Runtime_AccessPointStart(const chipsharp_u8 *name, chips
     if (netif != NULL)
     {
         take_down(); // again: with the new settings
+    }
+
+    if (memchr(password, 0, (size_t)password_count) != NULL)
+    {
+        // ESP-IDF reads the password up to its first zero byte: a shorter one than the program gave, or none
+        ESP_LOGW(TAG, "the password has a zero byte: not started");
+        return 0;
     }
 
     wifi_config_t config;
