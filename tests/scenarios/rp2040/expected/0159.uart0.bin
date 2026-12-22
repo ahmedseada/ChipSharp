@@ -1,8 +1,1 @@
-1
-2
-3
-4
-2147483654
-10
-610
-1973
+Unhandled exception. System.ArgumentException: A bit stream's times are 0 < zeroHigh < oneHigh < period <= 1000000 ns and a reset of 0 ns or more: not 625, 300, 1250 and 300000. (Parameter 'period')

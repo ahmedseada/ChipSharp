@@ -1,6 +1,37 @@
-ADS1115 open
-A0 10000 = 1250 mV; A1 at 860/s 600 mV; A0-A1 5200; A3 26400
-A0 10000 = 2000 mV; A1 at 860/s 600 mV; A0-A1 11200; A3 26400
-A0 16000 = 2000 mV; A1 at 860/s 600 mV; A0-A1 11200; A3 26400
-A2 at +-0.256 V: 32767, at 6144: 6144
-nothing at 0x49
+3
+3 True
+6
+1 9
+20 10
+1 5
+8
+9
+50
+1:1 1:2 1:3 2:0 0:0 1:1 1:2 
+origin first second diagonal other
+21
+25 2 7 0
+8
+True False 10
+True
+True
+True
+True
+True
+False
+True
+True False
+-1 1 0
+1 1
+35
+True
+False
+-1
+True
+6
+42 True 42
+6
+5 1.5
+z 1
+5
+10

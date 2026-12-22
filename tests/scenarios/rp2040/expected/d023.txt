@@ -1,0 +1,63 @@
+booting {program} (53 UF2 blocks), running 900 ms of simulated time
+[     0.030 ms] USB attached, full speed
+[     0.030 ms] GPIO15 input pull-down
+[     0.031 ms] GPIO15 input
+[     0.031 ms] GPIO15 input pull-up
+[   100.030 ms] USB bus reset
+[   120.102 ms] USB SET_ADDRESS 5
+[   122.136 ms] USB device 1209:0001, USB 2.00, class ef/02/01, endpoint 0 of 64 bytes
+[   122.272 ms] USB configuration: 3 interfaces, CDC ACM (interface 0, data 1, with an interface association), notification IN 0x81, bulk IN 0x83 and OUT 0x02 of 64 bytes, 500 mA
+[   122.272 ms] USB HID interface 2, interrupt IN 0x84 of 16 bytes every 4 ms
+[   122.435 ms] USB strings: manufacturer "ChipSharp", product "ChipSharp Pico"
+[   122.473 ms] USB SET_CONFIGURATION 1
+[   122.473 ms] USB port opened: 115200 baud, DTR on
+[   122.532 ms] USB HID: keyboard (report 1, 9 bytes)
+[   300.000 ms] input: GPIO15 low
+[   300.023 ms] USB keyboard: e1 0b
+[   304.023 ms] USB keyboard: none
+[   308.023 ms] USB keyboard: 08
+[   312.023 ms] USB keyboard: none
+[   316.023 ms] USB keyboard: 0f
+[   320.023 ms] USB keyboard: none
+[   324.023 ms] USB keyboard: 0f
+[   328.023 ms] USB keyboard: none
+[   332.023 ms] USB keyboard: 12
+[   336.023 ms] USB keyboard: none
+[   340.023 ms] USB keyboard: 2c
+[   344.023 ms] USB keyboard: none
+[   348.023 ms] USB keyboard: 09
+[   352.023 ms] USB keyboard: none
+[   356.023 ms] USB keyboard: 15
+[   360.023 ms] USB keyboard: none
+[   364.023 ms] USB keyboard: 12
+[   368.023 ms] USB keyboard: none
+[   372.023 ms] USB keyboard: 10
+[   376.023 ms] USB keyboard: none
+[   380.023 ms] USB keyboard: 2c
+[   384.023 ms] USB keyboard: none
+[   388.023 ms] USB keyboard: e1 06
+[   392.023 ms] USB keyboard: none
+[   396.023 ms] USB keyboard: 0b
+[   400.023 ms] USB keyboard: none
+[   404.023 ms] USB keyboard: 0c
+[   408.023 ms] USB keyboard: none
+[   412.023 ms] USB keyboard: 13
+[   416.023 ms] USB keyboard: none
+[   420.023 ms] USB keyboard: e1 16
+[   424.023 ms] USB keyboard: none
+[   428.023 ms] USB keyboard: 0b
+[   432.023 ms] USB keyboard: none
+[   436.023 ms] USB keyboard: 04
+[   440.023 ms] USB keyboard: none
+[   444.023 ms] USB keyboard: 15
+[   448.023 ms] USB keyboard: none
+[   452.023 ms] USB keyboard: 13
+[   456.023 ms] USB keyboard: none
+[   460.023 ms] USB keyboard: 37
+[   464.023 ms] USB keyboard: none
+[   464.083 ms] USB: typed 1, Caps Lock off
+[   468.023 ms] USB keyboard: 2c
+[   472.023 ms] USB keyboard: none
+[   700.000 ms] input: GPIO15 high
+[   900.000 ms] USB keyboard typed "Hello from ChipSharp. "
+[   900.000 ms] stopped: 900 ms of simulated time have passed

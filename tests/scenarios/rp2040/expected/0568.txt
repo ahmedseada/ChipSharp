@@ -1,32 +1,28 @@
-booting {program} (30 UF2 blocks), running 1000 ms of simulated time
-[     0.031 ms] GPIO26 input pull-up
-[     0.031 ms] GPIO27 input pull-up
-[     0.033 ms] I2C1 399361 Hz
-[     0.033 ms] I2C1 0x27 write 08
-[     5.033 ms] LCD 0x27 backlight on
-[     5.033 ms] LCD 0x27 display off
-[    50.036 ms] I2C1 0x27 write 38 3c 38
-[    54.589 ms] I2C1 0x27 write 38 3c 38
-[    54.743 ms] I2C1 0x27 write 38 3c 38
-[    54.796 ms] I2C1 0x27 write 28 2c 28
-[    54.851 ms] I2C1 0x27 write 28 2c 28 8c 88
-[    54.906 ms] I2C1 0x27 write 08 0c 08 8c 88
-[    54.959 ms] I2C1 0x27 write 08 0c 08 1c 18
-[    57.015 ms] I2C1 0x27 write 08 0c 08 6c 68
-[    57.068 ms] I2C1 0x27 write 08 0c 08 cc c8
-[    57.121 ms] UART0 baud 116604
-[    57.121 ms] UART0 baud 115207
-[    57.121 ms] GPIO0 input pull-down
-[    57.122 ms] UART0: True
-[    57.126 ms] I2C1 0x27 write c8 cc c8 3c 38
-[    57.181 ms] I2C1 0x27 write 49 4d 49 8d 89
-[    57.235 ms] I2C1 0x27 write 69 6d 69 9d 99
-[    57.290 ms] I2C1 0x27 write 08 0c 08 1c 18
-[    59.343 ms] I2C1 0x27 write 00
-[    59.347 ms] I2C1 0x27 write 80 84 80 04 00
-[    59.400 ms] I2C1 0x27 write 41 45 41 15 11
-[    59.453 ms] I2C1 0x27 write 08
-[    59.456 ms] UART0: done
-[    64.453 ms] LCD 0x27: |A               |
-[    64.453 ms] LCD 0x27: |                |
-[    64.453 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (158 UF2 blocks), running 60000 ms of simulated time
+[     0.081 ms] UART0 baud 116604
+[     0.081 ms] UART0 baud 115207
+[     0.082 ms] GPIO0 input pull-down
+[     0.087 ms] UART0: 2 b 2
+[     0.111 ms] UART0: Lane south True
+[     0.114 ms] UART0: x2
+[     0.118 ms] UART0: south True
+[     0.162 ms] UART0: 1 2 |
+[     0.191 ms] UART0: p q |
+[     0.212 ms] UART0: Lane south 2
+[     0.215 ms] UART0: 1
+[     0.230 ms] UART0: 2
+[     0.241 ms] UART0: zq
+[     0.254 ms] UART0: 3c 3
+[     0.264 ms] UART0: 4 south
+[     0.337 ms] UART0: p q a b end |
+[     0.356 ms] UART0: abxy!
+[     0.443 ms] UART0: Lane north Lane south Lane east |
+[     0.448 ms] UART0: 0 0
+[     0.623 ms] UART0: 2g2g4 8
+[     0.735 ms] UART0: g0 g1 x one two |
+[     0.872 ms] UART0: 1 two Lane north 3.5 c  |
+[     0.900 ms] UART0: 3 c 0
+[     0.909 ms] UART0: b2
+[     0.920 ms] UART0: 6 6
+[     0.933 ms] UART0: bc2
+[     0.933 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

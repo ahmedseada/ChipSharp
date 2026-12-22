@@ -1,0 +1,2 @@
+start
+Unhandled exception. System.ArgumentOutOfRangeException: The RP2040 cannot make a PWM frequency of 5 Hz: it makes 8 Hz to 62500000 Hz. (Parameter 'frequency')

@@ -1,2 +1,2 @@
-Logit result: 0
-Logit result: 1.375
+1
+Unhandled exception. System.OverflowException: Arithmetic operation resulted in an overflow.

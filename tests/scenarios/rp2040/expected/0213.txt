@@ -1,12 +1,10 @@
-booting {program} (30 UF2 blocks), running 400 ms of simulated time
-[     0.029 ms] USB attached, full speed
-[   100.029 ms] USB bus reset
-[   120.096 ms] USB SET_ADDRESS 5
-[   122.130 ms] USB device 1209:0001, USB 2.00, class ef/02/01, endpoint 0 of 64 bytes
-[   122.264 ms] USB configuration: 2 interfaces, CDC ACM (interface 0, data 1, with an interface association), notification IN 0x81, bulk IN 0x83 and OUT 0x02 of 64 bytes, 500 mA
-[   122.425 ms] USB strings: manufacturer "ChipSharp", product "ChipSharp Pico"
-[   122.458 ms] USB SET_CONFIGURATION 1
-[   122.458 ms] USB port opened: 115200 baud, DTR on
-[   200.065 ms] USB: before
-[   200.106 ms] USB: Unhandled exception. System.IndexOutOfRangeException: Index was outside the bounds of the array.
-[   200.106 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x100008b4, e.g. a division by zero
+booting {program} (5 UF2 blocks), running 2402000 ms of simulated time
+[     0.021 ms] GPIO2 input pull-down
+[     0.021 ms] GPIO2 low
+[     0.021 ms] GPIO2 high
+[     0.272 ms] GPIO2 low
+[     0.272 ms] GPIO2 high
+[     0.272 ms] GPIO2 low
+[  1500.273 ms] GPIO2 high
+[2401500.274 ms] GPIO2 low
+[2401500.274 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

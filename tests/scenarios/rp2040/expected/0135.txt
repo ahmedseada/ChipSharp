@@ -1,7 +1,25 @@
-booting {program} (19 UF2 blocks), running 1000 ms of simulated time
-[     0.022 ms] UART0 baud 116604
-[     0.022 ms] UART0 baud 115207
-[     0.022 ms] GPIO0 input pull-down
-[     0.023 ms] UART0: 1
-[     0.096 ms] UART0: Unhandled exception. System.ArgumentException: '3.5' cannot be greater than 1.25.
-[     0.096 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10001118, e.g. a division by zero
+booting {program} (20 UF2 blocks), running 400 ms of simulated time
+[     0.021 ms] GPIO17 input pull-down
+[     0.022 ms] GPIO17 low
+[     0.022 ms] GPIO18 input pull-down
+[     0.022 ms] GPIO18 low
+[     0.022 ms] GPIO19 input pull-down
+[     0.022 ms] GPIO19 low
+[     0.023 ms] GPIO19 high
+[     0.033 ms] GPIO16 input pull-down
+[     2.533 ms] GPIO16 PWM steady low
+[    20.034 ms] GPIO17 high
+[    21.032 ms] GPIO0 input pull-down
+[    22.032 ms] GPIO16 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
+[    34.032 ms] GPIO16 PWM 1000.00 Hz, duty 60.00% (600.01 us high)
+[    35.032 ms] GPIO16 PWM 1000.00 Hz, duty 60.00% (600.00 us high)
+[    70.039 ms] GPIO17 low
+[    70.039 ms] GPIO18 high
+[   120.044 ms] GPIO17 high
+[   123.532 ms] GPIO16 PWM steady high
+[   170.049 ms] GPIO17 low
+[   170.049 ms] GPIO18 low
+[   173.532 ms] GPIO16 PWM steady low
+[   220.051 ms] GPIO17 high
+[   223.532 ms] GPIO16 PWM steady high
+[   400.000 ms] stopped: 400 ms of simulated time have passed

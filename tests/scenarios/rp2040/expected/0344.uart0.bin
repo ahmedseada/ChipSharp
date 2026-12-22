@@ -1,13 +1,24 @@
-True
-9 4 94
-101 4 1014
-3 0 99
-4 3 43
-square at 7 area 25 score 254
-10
-8
-10
-404
-1 0 -1
-True
-19
+42 text [] circle Plain Point named 7 On Off
+<42|circle|42  ><|Point|    ><named 7|  2.5|named 7>
+42
+text Point
+circle  named 7
+1 c True On circle 00FF
+42 and circle
+1 2.5 three Point
+anamed 742PlainOff
+x42circlePointnamed 7
+42
+Point
+named 7
+circle
+Point 42
+12
+[      42]
+[    text]
+[  circle]
+[   Point]
+[ named 7]
+[      On]
+[    1.25]
+[        ]

@@ -1,22 +1,7 @@
-booting {program} (56 UF2 blocks), running 60000 ms of simulated time
-[     0.069 ms] UART0 baud 116604
-[     0.069 ms] UART0 baud 115207
-[     0.070 ms] GPIO0 input pull-down
-[     0.073 ms] UART0: counter 4
-[     0.079 ms] UART0: counter 6
-[     0.083 ms] UART0: 0 6
-[     0.094 ms] UART0: counter 13
-[     0.100 ms] UART0: blinker 1
-[     0.106 ms] UART0: counter 3
-[     0.134 ms] UART0: -1 0 1 True
-[     0.148 ms] UART0: 0 0 1 True
-[     0.157 ms] UART0: 1 0 1 True
-[     0.167 ms] UART0: 2 0 1 True
-[     0.176 ms] UART0: 1 0 1 True
-[     0.186 ms] UART0: -2 0 1 True
-[     0.196 ms] UART0: -1 0 1 True
-[     0.204 ms] UART0: -1 True False
-[     0.209 ms] UART0: 0 1
-[     0.220 ms] UART0: True False True counter
-[     0.243 ms] UART0: 101 102 100
-[     0.244 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (57 UF2 blocks), running 5000 ms of simulated time
+[     0.085 ms] UART0 baud 116604
+[     0.085 ms] UART0 baud 115207
+[     0.085 ms] GPIO0 input pull-down
+[     0.087 ms] UART0: start
+[     0.141 ms] UART0: Unhandled exception. System.IndexOutOfRangeException: Index was outside the bounds of the array.
+[     0.141 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10002fc2, e.g. a division by zero

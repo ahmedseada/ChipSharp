@@ -1,18 +1,29 @@
-booting {program} (44 UF2 blocks), running 20000 ms of simulated time
-[     0.065 ms] UART0 baud 116604
-[     0.065 ms] UART0 baud 115207
-[     0.065 ms] GPIO0 input pull-down
-[     0.066 ms] UART0: True
-[     0.080 ms] UART0: 9 4 94
-[     0.099 ms] UART0: 101 4 1014
-[     0.110 ms] UART0: 3 0 99
-[     0.120 ms] UART0: 4 3 43
-[     0.142 ms] UART0: square at 7 area 25 score 254
-[     0.147 ms] UART0: 10
-[     0.149 ms] UART0: 8
-[     0.155 ms] UART0: 10
-[     0.165 ms] UART0: 404
-[     0.172 ms] UART0: 1 0 -1
-[     0.175 ms] UART0: True
-[     0.182 ms] UART0: 19
-[     0.182 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (76 UF2 blocks), running 60000 ms of simulated time
+[     0.080 ms] UART0 baud 116604
+[     0.080 ms] UART0 baud 115207
+[     0.081 ms] GPIO0 input pull-down
+[     0.125 ms] UART0: 42 text [] circle Plain Point named 7 On Off
+[     0.283 ms] UART0: <42|circle|42  ><|Point|    ><named 7|  2.5|named 7>
+[     0.294 ms] UART0: 42
+[     0.300 ms] UART0: text Point
+[     0.322 ms] UART0: circle  named 7
+[     0.339 ms] UART0: 1 c True On circle 00FF
+[     0.354 ms] UART0: 42 and circle
+[     0.385 ms] UART0: 1 2.5 three Point
+[     0.426 ms] UART0: anamed 742PlainOff
+[     0.460 ms] UART0: x42circlePointnamed 7
+[     0.472 ms] UART0: 42
+[     0.474 ms] UART0: Point
+[     0.492 ms] UART0: named 7
+[     0.495 ms] UART0: circle
+[     0.510 ms] UART0: Point 42
+[     0.537 ms] UART0: 12
+[     0.563 ms] UART0: [      42]
+[     0.572 ms] UART0: [    text]
+[     0.579 ms] UART0: [  circle]
+[     0.587 ms] UART0: [   Point]
+[     0.609 ms] UART0: [ named 7]
+[     0.619 ms] UART0: [      On]
+[     0.658 ms] UART0: [    1.25]
+[     0.669 ms] UART0: [        ]
+[     0.670 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

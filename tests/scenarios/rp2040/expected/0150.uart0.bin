@@ -1,1 +1,2 @@
-Unhandled exception. System.InvalidOperationException: GPIO 5 is not a bit stream: call Bitstream.Open(5, zeroHigh, oneHigh, period, reset) first.
+start
+Unhandled exception. System.ArgumentException: GPIO 6 cannot be UART1's TX: on the RP2040 it is GPIO 4, 8, 20 or 24. (Parameter 'tx')

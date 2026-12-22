@@ -1,2 +1,2 @@
-33752069
-Unhandled exception. System.ArgumentOutOfRangeException: Specified argument was out of the range of valid values. (Parameter 'length')
+start
+Unhandled exception. System.ArgumentException: GPIO 5 cannot be UART0's RX: on the RP2040 it is GPIO 1, 13, 17 or 29. (Parameter 'rx')

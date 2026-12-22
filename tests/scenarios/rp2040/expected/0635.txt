@@ -1,31 +1,27 @@
-booting {program} (145 UF2 blocks), running 60000 ms of simulated time
-[     0.523 ms] UART0 baud 116604
-[     0.523 ms] UART0 baud 115207
-[     0.523 ms] GPIO0 input pull-down
-[     0.657 ms] UART0: 10: the=3 quick=2 brown=1 fox=1 jumps=1 over=1 lazy=1 dog=1 and=1 cat=1
-[     0.686 ms] UART0: True False True1
-[     0.722 ms] UART0: False 3
-[     0.869 ms] UART0: 11: the=3 quick=2 yak=2 fox=1 jumps=1 over=1 emu=1 dog=1 and=1 cat=1 ox=3
-[     0.893 ms] UART0: True False True False
-[     0.914 ms] UART0: True 3 False 0
-[     0.947 ms] UART0: the,quick,yak,fox,jumps,over,emu,dog,and,cat,ox,
-[     0.964 ms] UART0: 17 11 11
-[     0.977 ms] UART0: the ox
-[     1.170 ms] UART0: 11: the=30 quick=20 yak=20 fox=1 jumps=1 over=1 emu=1 dog=1 and=1 cat=1 ox=30
-[     1.290 ms] UART0: 4: quick=20 jumps=1 over=1 ox=30
-[     1.298 ms] UART0: 17 17
-[     1.332 ms] UART0: 7
-[     1.393 ms] UART0: 4: quick=20 jumps=1 over=1 ox=30
-[     1.400 ms] UART0: 0:
-[     1.424 ms] UART0: 1: again=1
-[     2.523 ms] UART0: 26: 22=484 2=4 34=1156 5=25 28=784 8=64 11=121 25=625 14=196 31=961 17=289 37=1369 20=400 21=441 23=529 24=576 26=676 27=729 29=841 30=900 32=1024 33=1089 35=1225 36=1296 38=1444 39=1521
-[     2.539 ms] UART0: 37 1521
-[     2.608 ms] UART0: 2: one=1 two=2
-[     2.636 ms] UART0: 2: 1=uno 2=dos
-[     2.752 ms] UART0: 1: Hello=6
-[     2.780 ms] UART0: a False
-[     2.861 ms] UART0: 3: one=1 two=2 three=3
-[     2.927 ms] UART0: 2: k=9 m=8
-[     2.953 ms] UART0: k->9 [k, 9]
-[     2.978 ms] UART0: m->8 [m, 8]
-[     2.979 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (124 UF2 blocks), running 20000 ms of simulated time
+[     0.128 ms] UART0 baud 116604
+[     0.128 ms] UART0 baud 115207
+[     0.128 ms] GPIO0 input pull-down
+[     0.143 ms] UART0: System.IndexOutOfRangeException: Index was outside the bounds of the array.
+[     0.190 ms] UART0: System.DivideByZeroException: Attempted to divide by zero.
+[     0.238 ms] UART0: System.DivideByZeroException: Attempted to divide by zero.
+[     0.296 ms] UART0: System.OverflowException: Arithmetic operation resulted in an overflow.
+[     0.362 ms] UART0: System.NullReferenceException: Object reference not set to an instance of an object.
+[     0.431 ms] UART0: System.InvalidCastException: Unable to cast object of type 'Cat' to type 'Dog'.
+[     0.583 ms] UART0: System.FormatException: The input string '12x' was not in a correct format.
+[     1.100 ms] UART0: System.OverflowException: Value was either too large or too small for an Int32.
+[     1.152 ms] UART0: System.Collections.Generic.KeyNotFoundException: The given key '3' was not present in the dictionary.
+[     1.213 ms] UART0: System.ArgumentOutOfRangeException: Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index')
+[     1.216 ms] UART0: index
+[     1.345 ms] UART0: System.ArgumentOutOfRangeException: startIndex cannot be larger than length of string. (Parameter 'startIndex')
+[     1.348 ms] UART0: startIndex
+[     1.520 ms] UART0: System.ArgumentOutOfRangeException: length ('-1') must be a non-negative value. (Parameter 'length')
+[     1.523 ms] UART0: Actual value was -1.
+[     1.526 ms] UART0: length
+[     1.590 ms] UART0: System.OverflowException: TimeSpan overflowed because the duration is too long.
+[     1.682 ms] UART0: System.ArgumentOutOfRangeException: Specified argument was out of the range of valid values.
+[     1.821 ms] UART0: System.ArgumentOutOfRangeException: Rounding digits must be between 0 and 15, inclusive. (Parameter 'digits')
+[     1.887 ms] UART0: System.NullReferenceException: Object reference not set to an instance of an object.
+[     1.975 ms] UART0: System.InvalidCastException: Unable to cast object of type 'System.Int32' to type 'System.String'.
+[     1.978 ms] UART0: all caught
+[     1.979 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

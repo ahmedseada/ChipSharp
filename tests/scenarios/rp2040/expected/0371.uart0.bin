@@ -1,4 +1,13 @@
-47988
-12
-198852
-20 35764
+volume = 7
+name = radio
+on = True
+gain = 1.5
+True radio
+1
+two
+3
+c
+True False 1 2
+456
+[1, a]
+[2, b]

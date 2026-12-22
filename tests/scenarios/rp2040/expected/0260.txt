@@ -1,19 +1,15 @@
-booting {program} (42 UF2 blocks), running 1000 ms of simulated time
-[     0.032 ms] GPIO26 input pull-up
-[     0.032 ms] GPIO27 input pull-up
-[     0.035 ms] I2C1 100000 Hz
-[     0.035 ms] I2C1 0x23 write: no answer
-[     0.037 ms] I2C1 0x76 write: no answer
-[     0.039 ms] I2C1 0x68 write: no answer
-[     0.040 ms] UART0 baud 116604
-[     0.040 ms] UART0 baud 115207
-[     0.041 ms] GPIO0 input pull-down
-[     0.053 ms] UART0: False False False False False False
-[    40.055 ms] I2C1 0x38 read: no answer
-[    40.057 ms] I2C1 0x44 write: no answer
-[    40.068 ms] UART0: False False False False False
-[    40.069 ms] I2C1 0x40 write: no answer
-[    40.071 ms] I2C1 0x48 write: no answer
-[    40.163 ms] UART0: False False False -2147483648 -2147483648
-[    40.165 ms] UART0: done
-[    40.166 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (13 UF2 blocks), running 60000 ms of simulated time
+[     0.022 ms] UART0 baud 116604
+[     0.022 ms] UART0 baud 115207
+[     0.022 ms] GPIO0 input pull-down
+[     0.023 ms] UART0: -1
+[     0.025 ms] UART0: 0
+[     0.029 ms] UART0: 50
+[     0.031 ms] UART0: -1
+[     0.033 ms] UART0: 0
+[     0.039 ms] UART0: 100
+[     0.041 ms] UART0: 3
+[     0.048 ms] UART0: 350
+[     0.050 ms] UART0: 0
+[     0.051 ms] UART0: True
+[     0.051 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

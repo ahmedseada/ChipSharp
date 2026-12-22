@@ -1,15 +1,53 @@
-booting {program} (61 UF2 blocks), running 500 ms of simulated time
-[     0.032 ms] GPIO26 input pull-up
-[     0.032 ms] GPIO27 input pull-up
-[     0.033 ms] I2C1 100000 Hz
-[     0.033 ms] I2C1 0x68 write 00
-[     0.039 ms] I2C1 0x68 write 00, read 00 00 12 03 22 12 26
-[     0.378 ms] UART0 baud 116604
-[     0.378 ms] UART0 baud 115207
-[     0.378 ms] GPIO0 input pull-down
-[     0.381 ms] UART0: 2026-12-22 12:00
-[     0.384 ms] DS1307 0x68 set to 2026-12-22 12:00:12 (Tuesday, day 3), running
-[     0.384 ms] I2C1 0x68 write 3f ab 12
-[     0.388 ms] I2C1 0x68 write 3f, read ab 12
-[     0.398 ms] UART0: True True AB 12
-[     0.399 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (33 UF2 blocks), running 200 ms of simulated time
+[     0.025 ms] GPIO18 input pull-down
+[     0.025 ms] GPIO19 input pull-down
+[     0.025 ms] GPIO16 input pull-down
+[     0.026 ms] GPIO17 input pull-down
+[     0.026 ms] GPIO17 low
+[     0.026 ms] GPIO17 high
+[     0.026 ms] GPIO20 input pull-down
+[     0.026 ms] GPIO20 low
+[     0.027 ms] GPIO20 high
+[     0.027 ms] GPIO17 low
+[     0.028 ms] SPI0 mode 0, 15625000 Hz
+[     0.029 ms] GPIO17 high
+[     0.029 ms] SPI0 23LC1024 mode sequential
+[     0.029 ms] GPIO17 low
+[     0.030 ms] GPIO17 high
+[     0.031 ms] GPIO20 low
+[     0.033 ms] GPIO20 high
+[     0.033 ms] SPI0 23K256 mode sequential
+[     0.033 ms] GPIO20 low
+[     0.034 ms] GPIO20 high
+[     0.035 ms] UART0 baud 116604
+[     0.035 ms] UART0 baud 115207
+[     0.035 ms] GPIO0 input pull-down
+[     0.073 ms] UART0: True True 131072 32768
+[     0.583 ms] GPIO17 low
+[     0.628 ms] GPIO17 high
+[     0.628 ms] SPI0 23LC1024 write 0x01ff00, 128 bytes
+[     0.634 ms] GPIO17 low
+[     0.680 ms] GPIO17 high
+[     0.680 ms] SPI0 23LC1024 write 0x01ff80, 128 bytes
+[     0.687 ms] GPIO17 low
+[     0.733 ms] GPIO17 high
+[     0.742 ms] GPIO17 low
+[     0.788 ms] GPIO17 high
+[     0.823 ms] UART0: True True True
+[     0.833 ms] GPIO20 low
+[     0.878 ms] GPIO20 high
+[     0.878 ms] SPI0 23K256 write 0x7ed4, 128 bytes
+[     0.884 ms] GPIO20 low
+[     0.929 ms] GPIO20 high
+[     0.929 ms] SPI0 23K256 write 0x7f54, 128 bytes
+[     0.932 ms] GPIO20 low
+[     0.949 ms] GPIO20 high
+[     0.949 ms] SPI0 23K256 write 0x7fd4, 44 bytes
+[     0.957 ms] GPIO20 low
+[     1.002 ms] GPIO20 high
+[     1.011 ms] GPIO20 low
+[     1.056 ms] GPIO20 high
+[     1.064 ms] GPIO20 low
+[     1.081 ms] GPIO20 high
+[     1.120 ms] UART0: True True True False
+[     1.120 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

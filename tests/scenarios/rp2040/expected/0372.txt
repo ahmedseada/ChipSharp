@@ -1,22 +1,20 @@
-booting {program} (53 UF2 blocks), running 60000 ms of simulated time
-[     0.071 ms] UART0 baud 116604
-[     0.071 ms] UART0 baud 115207
-[     0.071 ms] GPIO0 input pull-down
-[     0.072 ms] UART0: 8
-[     0.077 ms] UART0: 34
-[     0.082 ms] UART0: road4
-[     0.090 ms] UART0: 1 1 0 1
-[     0.113 ms] UART0: 42
-[     0.130 ms] UART0: 43210
-[     0.131 ms] UART0: True
-[     0.281 ms] UART0: 9 16 4 True 8000000000
-[     0.287 ms] UART0: 9
-[     0.299 ms] UART0: 3 1 15
-[     0.305 ms] UART0: 2 1 0
-[     0.308 ms] UART0: 8
-[     0.312 ms] UART0: True True
-[     0.324 ms] UART0: True False True True
-[     0.330 ms] UART0: True False False
-[     0.338 ms] UART0: True 9 0
-[     0.342 ms] UART0: True False
-[     0.342 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (113 UF2 blocks), running 60000 ms of simulated time
+[     0.085 ms] UART0 baud 116604
+[     0.086 ms] UART0 baud 115207
+[     0.086 ms] GPIO0 input pull-down
+[     0.092 ms] UART0: print scan 2
+[     0.197 ms] UART0: scan copy job0 job1 job2 job3 job4 
+[     0.245 ms] UART0: scan,copy,job0,job1,job2,job3,job4 True False
+[     0.279 ms] UART0: scan;copy;job0;job1;job2;job3;job4;late;
+[     0.285 ms] UART0: False True 0
+[     0.314 ms] UART0: 2 5 7
+[     0.316 ms] UART0: 0
+[     0.332 ms] UART0: delete type b 2
+[     0.344 ms] UART0: bold | type b | type a | 
+[     0.359 ms] UART0: bold type a True
+[     0.370 ms] UART0: bold;type b;type a;
+[     0.373 ms] UART0: False True
+[     0.393 ms] UART0: 9 7 9
+[     0.420 ms] UART0: 12 12 9
+[     0.429 ms] UART0: 12
+[     0.430 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

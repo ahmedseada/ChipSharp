@@ -1,7 +1,9 @@
-booting {program} (31 UF2 blocks), running 10000 ms of simulated time
-[     0.065 ms] UART0 baud 116604
-[     0.065 ms] UART0 baud 115207
-[     0.066 ms] GPIO0 input pull-down
-[     0.066 ms] UART0: 1
-[     0.079 ms] UART0: Unhandled exception. System.OverflowException: Arithmetic operation resulted in an overflow.
-[     0.079 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10001c70, e.g. a division by zero
+booting {program} (36 UF2 blocks), running 10000 ms of simulated time
+[     0.078 ms] UART0 baud 116604
+[     0.078 ms] UART0 baud 115207
+[     0.078 ms] GPIO0 input pull-down
+[     0.079 ms] UART0: 1
+[     0.086 ms] UART0: 320
+[     0.088 ms] UART0: 0
+[     0.102 ms] UART0: 15616
+[     0.102 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

@@ -1,6 +1,28 @@
-booting {program} (18 UF2 blocks), running 200 ms of simulated time
-[     0.233 ms] booted: the bootrom entered the image at 0x100002e0
-[     0.256 ms] UART0 baud 115741
-[     0.256 ms] UART0 baud 115207
-[     0.258 ms] UART0: ok (no line ending)
-[     0.258 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000390, e.g. its failure stop
+booting {program} (25 UF2 blocks), running 200 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x10000390
+[     0.251 ms] GPIO12 low
+[     0.252 ms] GPIO13 low
+[     0.254 ms] GPIO22 low
+[     0.258 ms] GPIO22 high
+[     0.261 ms] GPIO22 low
+[     0.262 ms] GPIO12 high
+[     0.264 ms] loop: GPIO22 high in 1 pass
+[     0.265 ms] GPIO22 high
+[     0.321 ms] GPIO22 low
+[     0.321 ms] GPIO12 low
+[     0.323 ms] loop: GPIO22 high in 16 passes
+[     0.324 ms] GPIO22 high
+[     0.884 ms] GPIO22 low
+[     0.885 ms] GPIO12 high
+[     0.886 ms] loop: GPIO22 high in 160 passes
+[    20.887 ms] GPIO22 high
+[    20.901 ms] GPIO22 low
+[    20.901 ms] loop: GPIO22 high in 16 passes
+[    20.902 ms] GPIO12 low
+[    20.904 ms] GPIO22 high
+[    21.044 ms] GPIO22 low
+[    21.044 ms] loop: GPIO22 high in 160 passes
+[    21.044 ms] GPIO12 high
+[    41.548 ms] GPIO12 low
+[    41.548 ms] GPIO12 high
+[    41.549 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

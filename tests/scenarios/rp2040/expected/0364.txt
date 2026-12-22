@@ -1,41 +1,19 @@
-booting {program} (168 UF2 blocks), running 60000 ms of simulated time
-[     0.113 ms] UART0 baud 116604
-[     0.113 ms] UART0 baud 115207
-[     0.113 ms] GPIO0 input pull-down
-[     0.250 ms] UART0: 13/16: 0 7 3 10 6 2 9 5 1 8 4 0 7
-[     0.268 ms] UART0: True False
-[     0.412 ms] UART0: 13/16: 42 0 3 10 2 9 5 1 8 4 0 7 43
-[     0.433 ms] UART0: 2 -1 2 2 2 True
-[     0.590 ms] UART0: 13/16: 0 0 1 2 3 4 5 7 8 9 10 42 43
-[     0.601 ms] UART0: 6 -14 -1
-[     0.748 ms] UART0: 13/16: 43 9 10 42 8 7 5 4 3 2 1 0 0
-[     0.849 ms] UART0: 9/16: 43 9 5 4 3 2 1 0 0
-[     1.185 ms] UART0: 28/32: 43 1 2 3 9 5 4 3 2 1 0 0 70 80 43 1 2 3 9 5 4 3 2 1 0 0 70 80
-[     1.237 ms] UART0: 4/4: 3 9 5 4
-[     1.260 ms] UART0: 28 43 80
-[     1.280 ms] UART0: 1 2 43
-[     1.417 ms] UART0: 40 100 100
-[     1.736 ms] UART0: 28/28: 43 1 2 3 9 5 4 3 2 1 0 0 70 80 43 1 2 3 9 5 4 3 2 1 0 0 70 80
-[     1.741 ms] UART0: 79
-[     1.752 ms] UART0: 0/28:
-[     1.764 ms] UART0: 0/0:
-[     1.863 ms] UART0: 4/4: cook:1 read:2 nap:2 wash:3
-[     1.953 ms] UART0: 4/4: cook:1 nap:2 read:2 wash:3
-[     2.041 ms] UART0: 4/4: wash:3 nap:2 read:2 cook:1
-[     2.100 ms] UART0: nap:2 read:2 3 -1 True
-[     2.173 ms] UART0: 3/4: wash:3 nap:2 read:2
-[     2.183 ms] UART0: True True
-[     2.241 ms] UART0: 4/4: WASH NAP READ COOK
-[     2.246 ms] UART0: 8
-[     2.251 ms] UART0: 2
-[     2.295 ms] UART0: 2/4: wash:3 cook:1
-[     2.298 ms] UART0: 0
-[     2.339 ms] UART0: 5/8:  apple fig kiwi pear
-[     2.349 ms] UART0: 0 True 3
-[     2.402 ms] UART0: 4/4: 5 3 9 1
-[     2.527 ms] UART0: 4/4: -1 0 2.5 10.25
-[     2.534 ms] UART0: 0/0:
-[     2.603 ms] UART0: 5/8: 5 3 9 1 4
-[     2.604 ms] UART0: 4
-[     2.697 ms] UART0: 8/8: 7 8 0 5 3 9 1 4
-[     2.697 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (34 UF2 blocks), running 1000 ms of simulated time
+[     0.070 ms] GPIO2 input pull-down
+[     0.070 ms] GPIO2 low
+[     0.070 ms] GPIO3 input pull-down
+[     0.071 ms] GPIO3 low
+[     0.071 ms] GPIO4 input pull-down
+[     0.071 ms] GPIO4 low
+[    10.072 ms] GPIO2 high
+[    20.072 ms] GPIO3 high
+[    30.071 ms] GPIO4 high
+[    40.072 ms] GPIO2 low
+[    50.073 ms] GPIO3 low
+[    60.072 ms] GPIO4 low
+[    60.074 ms] UART0 baud 116604
+[    60.074 ms] UART0 baud 115207
+[    60.074 ms] GPIO0 input pull-down
+[    60.075 ms] UART0: 6
+[    60.078 ms] UART0: 2
+[    60.079 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

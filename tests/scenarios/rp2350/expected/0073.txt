@@ -1,7 +1,16 @@
-booting {program} (59 UF2 blocks), running 5000 ms of simulated time
-[     0.233 ms] booted: the bootrom entered the image at 0x10000d78
-[     0.334 ms] UART0 baud 115741
-[     0.334 ms] UART0 baud 115207
-[     0.336 ms] UART0: start
-[     0.385 ms] UART0: Unhandled exception. System.InvalidOperationException: from the catch of first
-[     0.385 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000eec, e.g. its failure stop
+booting {program} (79 UF2 blocks), running 20000 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x100012e8
+[     0.344 ms] UART0 baud 115741
+[     0.344 ms] UART0 baud 115207
+[     0.348 ms] UART0: filter odd: True
+[     0.351 ms] UART0: inner caught 1
+[     0.364 ms] UART0: filter odd: False
+[     0.370 ms] UART0: filter outer: True
+[     0.373 ms] UART0: outer caught 2
+[     0.385 ms] UART0: filter odd: True
+[     0.389 ms] UART0: inner caught 3
+[     0.401 ms] UART0: filter odd: False
+[     0.406 ms] UART0: inner four code 4
+[     0.412 ms] UART0: filters ran 5 times
+[     0.425 ms] UART0: message filter code 9
+[     0.426 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

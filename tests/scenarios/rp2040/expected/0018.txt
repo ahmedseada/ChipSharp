@@ -1,13 +1,86 @@
-booting {program} (6 UF2 blocks), running 1600 ms of simulated time
-[     0.021 ms] GPIO25 input pull-down
-[     0.021 ms] GPIO25 low
-[   200.000 ms] input: GPIO15 high
-[   400.000 ms] input: GPIO15 low
-[   500.021 ms] GPIO25 high
-[   600.000 ms] input: GPIO15 high
-[   800.000 ms] input: GPIO15 low
-[  1000.000 ms] input: GPIO15 high
-[  1000.021 ms] GPIO25 low
-[  1200.000 ms] input: GPIO15 low
-[  1500.021 ms] GPIO25 high
-[  1600.000 ms] stopped: 1600 ms of simulated time have passed
+booting {program} (22 UF2 blocks), running 5600 ms of simulated time
+[     0.025 ms] GPIO18 input pull-down
+[     0.025 ms] GPIO19 input pull-down
+[     0.026 ms] GPIO17 input pull-down
+[     0.026 ms] GPIO17 low
+[     0.027 ms] SPI0 mode 0, 992063 Hz
+[     0.027 ms] GPIO17 high
+[     0.027 ms] SPI0 74HC595 Q0 high
+[     0.027 ms] SPI0 74HC595 Q1 high
+[     0.027 ms] SPI0 74HC595 Q2 high
+[     0.027 ms] SPI0 74HC595 Q3 high
+[     0.027 ms] SPI0 74HC595 Q4 high
+[     0.027 ms] SPI0 74HC595 Q5 high
+[     0.027 ms] GPIO17 low
+[     0.028 ms] UART0 baud 116604
+[     0.028 ms] UART0 baud 115207
+[     0.028 ms] GPIO0 input pull-down
+[     0.031 ms] UART0: digit 0
+[   500.034 ms] GPIO17 high
+[   500.034 ms] SPI0 74HC595 Q0 low
+[   500.034 ms] SPI0 74HC595 Q3 low
+[   500.034 ms] SPI0 74HC595 Q4 low
+[   500.034 ms] SPI0 74HC595 Q5 low
+[   500.034 ms] GPIO17 low
+[   500.037 ms] UART0: digit 1
+[  1000.040 ms] GPIO17 high
+[  1000.040 ms] SPI0 74HC595 Q0 high
+[  1000.040 ms] SPI0 74HC595 Q2 low
+[  1000.040 ms] SPI0 74HC595 Q3 high
+[  1000.040 ms] SPI0 74HC595 Q4 high
+[  1000.040 ms] SPI0 74HC595 Q6 high
+[  1000.040 ms] GPIO17 low
+[  1000.043 ms] UART0: digit 2
+[  1500.046 ms] GPIO17 high
+[  1500.046 ms] SPI0 74HC595 Q2 high
+[  1500.046 ms] SPI0 74HC595 Q4 low
+[  1500.046 ms] GPIO17 low
+[  1500.049 ms] UART0: digit 3
+[  2000.051 ms] GPIO17 high
+[  2000.051 ms] SPI0 74HC595 Q0 low
+[  2000.051 ms] SPI0 74HC595 Q3 low
+[  2000.051 ms] SPI0 74HC595 Q5 high
+[  2000.052 ms] GPIO17 low
+[  2000.055 ms] UART0: digit 4
+[  2500.057 ms] GPIO17 high
+[  2500.057 ms] SPI0 74HC595 Q0 high
+[  2500.057 ms] SPI0 74HC595 Q1 low
+[  2500.057 ms] SPI0 74HC595 Q3 high
+[  2500.058 ms] GPIO17 low
+[  2500.061 ms] UART0: digit 5
+[  3000.063 ms] GPIO17 high
+[  3000.063 ms] SPI0 74HC595 Q4 high
+[  3000.064 ms] GPIO17 low
+[  3000.067 ms] UART0: digit 6
+[  3500.069 ms] GPIO17 high
+[  3500.069 ms] SPI0 74HC595 Q1 high
+[  3500.069 ms] SPI0 74HC595 Q3 low
+[  3500.069 ms] SPI0 74HC595 Q4 low
+[  3500.069 ms] SPI0 74HC595 Q5 low
+[  3500.069 ms] SPI0 74HC595 Q6 low
+[  3500.069 ms] GPIO17 low
+[  3500.073 ms] UART0: digit 7
+[  4000.075 ms] GPIO17 high
+[  4000.075 ms] SPI0 74HC595 Q3 high
+[  4000.075 ms] SPI0 74HC595 Q4 high
+[  4000.075 ms] SPI0 74HC595 Q5 high
+[  4000.075 ms] SPI0 74HC595 Q6 high
+[  4000.075 ms] GPIO17 low
+[  4000.079 ms] UART0: digit 8
+[  4500.081 ms] GPIO17 high
+[  4500.081 ms] SPI0 74HC595 Q4 low
+[  4500.081 ms] GPIO17 low
+[  4500.085 ms] UART0: digit 9
+[  5000.088 ms] GPIO17 high
+[  5000.088 ms] SPI0 74HC595 Q4 high
+[  5000.088 ms] SPI0 74HC595 Q6 low
+[  5000.088 ms] GPIO17 low
+[  5000.092 ms] UART0: digit 0
+[  5500.094 ms] GPIO17 high
+[  5500.094 ms] SPI0 74HC595 Q0 low
+[  5500.094 ms] SPI0 74HC595 Q3 low
+[  5500.094 ms] SPI0 74HC595 Q4 low
+[  5500.094 ms] SPI0 74HC595 Q5 low
+[  5500.094 ms] GPIO17 low
+[  5500.098 ms] UART0: digit 1
+[  5600.000 ms] stopped: 5600 ms of simulated time have passed

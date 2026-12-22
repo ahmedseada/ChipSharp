@@ -1,20 +1,7 @@
-booting {program} (29 UF2 blocks), running 10000 ms of simulated time
+booting {program} (20 UF2 blocks), running 1000 ms of simulated time
 [     0.022 ms] UART0 baud 116604
 [     0.022 ms] UART0 baud 115207
 [     0.022 ms] GPIO0 input pull-down
-[     0.025 ms] UART0: road : 7
-[     0.028 ms] UART0: aa
-[     0.032 ms] UART0: a7aTrue
-[     0.043 ms] UART0: v7891011
-[     0.051 ms] UART0: aaaaaaa
-[     0.053 ms] UART0: 7
-[     0.055 ms] UART0: 7
-[     0.056 ms] UART0: 
-[     0.061 ms] UART0: lane 7 cut
-[     0.068 ms] UART0: lane 7 no!a
-[     0.070 ms] UART0: 7
-[     0.122 ms] UART0: True1.52.53456-78
-[     0.127 ms] UART0: 3a12
-[     0.133 ms] UART0: x=7, pqpqrs
-[     0.152 ms] UART0: 07000007000
-[     0.152 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+[     0.023 ms] UART0: 1
+[     0.082 ms] UART0: Unhandled exception. System.ArgumentException: '0.1' cannot be greater than -1E+30.
+[     0.082 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x1000126c, e.g. a division by zero

@@ -1,28 +1,17 @@
-booting {program} (158 UF2 blocks), running 60000 ms of simulated time
-[     0.081 ms] UART0 baud 116604
-[     0.081 ms] UART0 baud 115207
-[     0.082 ms] GPIO0 input pull-down
-[     0.087 ms] UART0: 2 b 2
-[     0.111 ms] UART0: Lane south True
-[     0.114 ms] UART0: x2
-[     0.118 ms] UART0: south True
-[     0.162 ms] UART0: 1 2 |
-[     0.191 ms] UART0: p q |
-[     0.212 ms] UART0: Lane south 2
-[     0.215 ms] UART0: 1
-[     0.230 ms] UART0: 2
-[     0.241 ms] UART0: zq
-[     0.254 ms] UART0: 3c 3
-[     0.264 ms] UART0: 4 south
-[     0.337 ms] UART0: p q a b end |
-[     0.356 ms] UART0: abxy!
-[     0.443 ms] UART0: Lane north Lane south Lane east |
-[     0.448 ms] UART0: 0 0
-[     0.623 ms] UART0: 2g2g4 8
-[     0.735 ms] UART0: g0 g1 x one two |
-[     0.872 ms] UART0: 1 two Lane north 3.5 c  |
-[     0.900 ms] UART0: 3 c 0
-[     0.909 ms] UART0: b2
-[     0.920 ms] UART0: 6 6
-[     0.933 ms] UART0: bc2
-[     0.933 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (83 UF2 blocks), running 120000 ms of simulated time
+[  1137.074 ms] UART0 baud 116604
+[  1137.074 ms] UART0 baud 115207
+[  1137.074 ms] GPIO0 input pull-down
+[  1137.076 ms] UART0: 335352
+[  1137.216 ms] UART0: Sample { Index = 5500, Unit = mA, Value = 1376 }
+[  1137.292 ms] UART0: Window { Low = 0, High = 6000 }
+[  1137.321 ms] UART0: 0 500 1000 1500 2000 2500 3000 3500 4000 4500 5000 5500 
+[  1137.468 ms] UART0: Sample { Index = 5992, Unit = mA, Value = 1499 }
+[  1137.631 ms] UART0: Sample { Index = 5993, Unit = mA, Value = 1499.25 }
+[  1137.788 ms] UART0: Sample { Index = 5994, Unit = mV, Value = 1499.5 }
+[  1137.958 ms] UART0: Sample { Index = 5995, Unit = mA, Value = 1499.75 }
+[  1138.080 ms] UART0: Sample { Index = 5996, Unit = mA, Value = 1500 }
+[  1138.226 ms] UART0: Sample { Index = 5997, Unit = mV, Value = 1500.25 }
+[  1138.365 ms] UART0: Sample { Index = 5998, Unit = mA, Value = 1500.5 }
+[  1138.516 ms] UART0: Sample { Index = 5999, Unit = mA, Value = 1500.75 }
+[  1138.516 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

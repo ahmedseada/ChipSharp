@@ -1,31 +1,16 @@
-booting {program} (145 UF2 blocks), running 60000 ms of simulated time
-[     0.524 ms] UART0 baud 116604
-[     0.524 ms] UART0 baud 115207
-[     0.524 ms] GPIO0 input pull-down
-[     0.658 ms] UART0: 10: the=3 quick=2 brown=1 fox=1 jumps=1 over=1 lazy=1 dog=1 and=1 cat=1
-[     0.687 ms] UART0: True False True1
-[     0.723 ms] UART0: False 3
-[     0.870 ms] UART0: 11: the=3 quick=2 yak=2 fox=1 jumps=1 over=1 emu=1 dog=1 and=1 cat=1 ox=3
-[     0.894 ms] UART0: True False True False
-[     0.915 ms] UART0: True 3 False 0
-[     0.948 ms] UART0: the,quick,yak,fox,jumps,over,emu,dog,and,cat,ox,
-[     0.965 ms] UART0: 17 11 11
-[     0.978 ms] UART0: the ox
-[     1.171 ms] UART0: 11: the=30 quick=20 yak=20 fox=1 jumps=1 over=1 emu=1 dog=1 and=1 cat=1 ox=30
-[     1.291 ms] UART0: 4: quick=20 jumps=1 over=1 ox=30
-[     1.299 ms] UART0: 17 17
-[     1.333 ms] UART0: 7
-[     1.394 ms] UART0: 4: quick=20 jumps=1 over=1 ox=30
-[     1.401 ms] UART0: 0:
-[     1.425 ms] UART0: 1: again=1
-[     2.526 ms] UART0: 26: 22=484 2=4 34=1156 5=25 28=784 8=64 11=121 25=625 14=196 31=961 17=289 37=1369 20=400 21=441 23=529 24=576 26=676 27=729 29=841 30=900 32=1024 33=1089 35=1225 36=1296 38=1444 39=1521
-[     2.542 ms] UART0: 37 1521
-[     2.611 ms] UART0: 2: one=1 two=2
-[     2.639 ms] UART0: 2: 1=uno 2=dos
-[     2.755 ms] UART0: 1: Hello=6
-[     2.783 ms] UART0: a False
-[     2.864 ms] UART0: 3: one=1 two=2 three=3
-[     2.930 ms] UART0: 2: k=9 m=8
-[     2.955 ms] UART0: k->9 [k, 9]
-[     2.981 ms] UART0: m->8 [m, 8]
-[     2.982 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (73 UF2 blocks), running 20000 ms of simulated time
+[     0.104 ms] UART0 baud 116604
+[     0.104 ms] UART0 baud 115207
+[     0.104 ms] GPIO0 input pull-down
+[     0.109 ms] UART0: filter odd: True
+[     0.114 ms] UART0: inner caught 1
+[     0.139 ms] UART0: filter odd: False
+[     0.147 ms] UART0: filter outer: True
+[     0.151 ms] UART0: outer caught 2
+[     0.176 ms] UART0: filter odd: True
+[     0.181 ms] UART0: inner caught 3
+[     0.205 ms] UART0: filter odd: False
+[     0.211 ms] UART0: inner four code 4
+[     0.218 ms] UART0: filters ran 5 times
+[     0.245 ms] UART0: message filter code 9
+[     0.245 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

@@ -1,6 +1,7 @@
-booting {program} (53 UF2 blocks), running 200 ms of simulated time
-[     0.233 ms] booted: the bootrom entered the image at 0x10000520
-[     0.282 ms] UART0 baud 115741
-[     0.282 ms] UART0 baud 115207
-[     0.298 ms] UART0: Fatal error. The heap is in the board's PSRAM, but the PSRAM did not answer: its ID read 0xffffff (an APS6404L's is 0x0d, 0x5d, then its size). Is there one, its CS on GPIO47?
-[     0.298 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x100005d0, e.g. its failure stop
+booting {program} (70 UF2 blocks), running 500 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x1000064c
+[     0.275 ms] PSRAM: QPI, window 1 reads 0xeb and writes 0x38 on four lines, SCK 75.00 MHz (CLKDIV 2, RXDELAY 2), CS1 low at most 7.25 us (MAX_SELECT 17) and high at least 20.0 ns (MIN_DESELECT 2), page break 1024, cooldown 1, writable
+[     1.950 ms] UART0 baud 115741
+[     1.950 ms] UART0 baud 115207
+[     1.952 ms] UART0: erase True
+[     1.952 ms] stopped: the simulator stopped at pc 0x100002ba: PSRAM read at 0x11041c24, but reads are not 0xEB on four lines with 24 dummy bits (M1_RFMT 0x000492a8, M1_RCMD 0x000000eb); MAX_SELECT 0 keeps CS1 low past tCEM, 8 us

@@ -11,9 +11,13 @@ booting {program} (35 UF2 blocks), running 1000 ms of simulated time
 [   150.305 ms] USB: count 3
 [   200.315 ms] USB: count 4
 [   250.325 ms] USB: count 5
-[   300.000 ms] USB port: 1200 baud, DTR on
 [   300.335 ms] USB: count 6
-[   301.000 ms] USB port: 1200 baud, DTR off
-[   301.065 ms] USB detached
-[   303.066 ms] reboot: rom_reboot(0x00000102, 0x0000000a, 0x00000000, 0x00000000): the chip restarts in BOOTSEL mode, as the drive RP2350
-[   303.066 ms] stopped: the program rebooted the chip through the bootrom's reboot, as the 1200-baud touch asks
+[   350.345 ms] USB: count 7
+[   400.355 ms] USB: count 8
+[   450.365 ms] USB: count 9
+[   500.375 ms] USB: done
+[   700.000 ms] USB port: 1200 baud, DTR on
+[   701.000 ms] USB port: 1200 baud, DTR off
+[   701.065 ms] USB detached
+[   703.066 ms] reboot: rom_reboot(0x00000102, 0x0000000a, 0x00000000, 0x00000000): the chip restarts in BOOTSEL mode, as the drive RP2350
+[   703.066 ms] stopped: the program rebooted the chip through the bootrom's reboot, as the 1200-baud touch asks

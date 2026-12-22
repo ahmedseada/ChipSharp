@@ -1,12 +1,16 @@
-booting {program} (51 UF2 blocks), running 60000 ms of simulated time
-[     0.081 ms] UART0 baud 116604
-[     0.081 ms] UART0 baud 115207
-[     0.081 ms] GPIO0 input pull-down
-[     0.097 ms] UART0: int 5, comparable, device, other, comparable
-[     0.108 ms] UART0: 3 4 -1
-[     0.116 ms] UART0: 13 0
-[     0.123 ms] UART0: True False
-[     0.130 ms] UART0: True False True
-[     0.135 ms] UART0: True 7 1
-[     0.249 ms] UART0: Point/True/True On/True/True Tens/True/True 7/True/True
-[     0.250 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+booting {program} (73 UF2 blocks), running 20000 ms of simulated time
+[     0.104 ms] UART0 baud 116604
+[     0.104 ms] UART0 baud 115207
+[     0.104 ms] GPIO0 input pull-down
+[     0.109 ms] UART0: filter odd: True
+[     0.114 ms] UART0: inner caught 1
+[     0.139 ms] UART0: filter odd: False
+[     0.147 ms] UART0: filter outer: True
+[     0.151 ms] UART0: outer caught 2
+[     0.176 ms] UART0: filter odd: True
+[     0.181 ms] UART0: inner caught 3
+[     0.205 ms] UART0: filter odd: False
+[     0.211 ms] UART0: inner four code 4
+[     0.218 ms] UART0: filters ran 5 times
+[     0.245 ms] UART0: message filter code 9
+[     0.245 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

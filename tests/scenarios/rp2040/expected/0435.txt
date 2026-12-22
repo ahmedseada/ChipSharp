@@ -1,9 +1,24 @@
-booting {program} (23 UF2 blocks), running 2600 ms of simulated time
-[     0.280 ms] GPIO25 input pull-down
-[     0.280 ms] GPIO25 low
-[   500.281 ms] GPIO25 high
-[  1000.281 ms] GPIO25 low
-[  1500.282 ms] GPIO25 high
-[  2000.281 ms] GPIO25 low
-[  2500.282 ms] GPIO25 high
-[  2600.000 ms] stopped: 2600 ms of simulated time have passed
+booting {program} (49 UF2 blocks), running 120000 ms of simulated time
+[     0.609 ms] UART0 baud 116604
+[     0.609 ms] UART0 baud 115207
+[     0.609 ms] GPIO0 input pull-down
+[     0.612 ms] UART0: crossroads
+[     0.613 ms] UART0: 
+[     0.628 ms] UART0: road : 1 (north)
+[     0.638 ms] UART0:     green 13
+[     0.644 ms] UART0:     cut short True
+[     0.656 ms] UART0: lane : 1 interrupted, move to lane 3
+[     0.671 ms] UART0: road : 2 (east)
+[     0.681 ms] UART0:     green 15
+[     0.687 ms] UART0:     cut short False
+[     0.703 ms] UART0: road : 3 (south)
+[     0.714 ms] UART0:     green 30
+[     0.720 ms] UART0:     cut short False
+[     0.735 ms] UART0: road : 4 (west)
+[     0.746 ms] UART0:     green 15
+[     0.752 ms] UART0:     cut short False
+[     0.805 ms] UART0: cycle 73 s, 18.25 s a road
+[     0.815 ms] UART0: against a 90 s cycle: -17
+[     0.829 ms] UART0: road 5 is [], no road at all
+[     0.835 ms] UART0: True
+[     0.836 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

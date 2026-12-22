@@ -1,7 +1,7 @@
 # The RP2350 simulator's scenarios
 
 Every run of tools/rp2350-sim/run.mjs the tests made (98 runs, the RP2350-Zero, and the Pico Plus 2 with --psram),
-recorded once from the test suite on Linux (2026-12-22, ChipSharp at commit 2b148ca, rp2350js at b0d4cd4
+recorded once from the test suite on Linux (2026-12-22, ChipSharp at commit c6df6ba, rp2350js at b0d4cd4
 (tools/rp2350-sim/setup.mjs), Node.js 22.24.0; the test project built in Release, then in Debug) so that another
 simulator of the RP2350 (chipsim's) can be compared with rp2350-sim run for run; and in `docs.jsonl` the run.mjs
 commands of the examples' READMEs and of docs/ that need no hardware (17 runs).
@@ -19,6 +19,7 @@ Pico, Rp2350, Conformance, Catch, Measurements, then the others.
   which starts with the time of day: it would be `{wall-clock}` there); `<id>.uart0.bin` (and `.usb-file.bin`) the bytes
   it wrote to those files. A file the run did not write has no expected file (and must not be written).
 - No run has a DS1307 without a date (which would read the PC's clock).
+- No run has a part with the PC's real sockets (an espat modem, a W5500): none has `"pcSockets": true`.
 - No run crashed the Node.js harness itself (no JavaScript error in standard error): none has `"nodeCrash": true`.
 - `docs.jsonl`: the same for the documented commands (ids d001 on), each example built on its own with `dotnet build -c
   Release` (so its libraries are Release builds) and `chipsharp build -t <target>`, the command run from a folder that

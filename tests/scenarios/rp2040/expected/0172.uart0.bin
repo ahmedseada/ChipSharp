@@ -1,1 +1,2 @@
-Unhandled exception. System.InvalidOperationException: SPI0 is not open: call Spi.Open(0, sck, tx, rx, frequency, mode) first.
+1
+Unhandled exception. System.IndexOutOfRangeException: Index was outside the bounds of the array.

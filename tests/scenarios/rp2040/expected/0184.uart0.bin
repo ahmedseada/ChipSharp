@@ -1,15 +1,2 @@
-0
-2
--1
-True
-2147483651
-True
-False
-2147483650
-2147483653
-True
-421
-1099511627777
-9223372036854775808
--56
-44
+start
+Unhandled exception. System.InvalidOperationException: GPIO 18 and GPIO 2 are the same PWM output (slice 1): GPIO 2 is a PWM output already. Stop GPIO 2 first, or use a pin of another slice.

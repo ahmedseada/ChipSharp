@@ -1,8 +1,13 @@
-booting {program} (9 UF2 blocks), running 700 ms of simulated time
-[     0.026 ms] UART0 baud 116604
-[     0.026 ms] UART0 baud 115207
-[     0.027 ms] GPIO0 input pull-down
-[     0.038 ms] UART0: Set the frequency in Program.cs to one you may use in your country (see README.md)
-[   200.000 ms] input: GPIO15 low
-[   300.000 ms] input: GPIO15 high
-[   300.000 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it
+[     0.052 ms] A: DMX512: 24 slots, all 0. The button on GPIO 15 raises slot 1.
+[     0.052 ms] B: DMX512: 24 slots, all 0. The button on GPIO 15 raises slot 1.
+[     4.347 ms] line: break 176.8 us, mark 17.3 us: 25 bytes, 0 0 0 0 0 0 0 0 0 0 0 0 ... (at most 46.7 us apart)
+[     4.347 ms] line back: break 176.8 us, mark 17.3 us: 25 bytes, 0 0 0 0 0 0 0 0 0 0 0 0 ... (at most 46.7 us apart)
+[    29.345 ms] line: break 176.2 us, mark 17.3 us: 25 bytes, 0 0 0 0 0 0 0 0 0 0 0 0 ... (at most 44.8 us apart)
+[    29.345 ms] line back: break 176.2 us, mark 17.3 us: 25 bytes, 0 0 0 0 0 0 0 0 0 0 0 0 ... (at most 44.8 us apart)
+[    40.000 ms] A: input: pin 15 low
+[    50.010 ms] A: slot 1: 64
+[    54.347 ms] line back: break 176.5 us, mark 17.3 us: 25 bytes, 0 0 0 0 0 0 0 0 0 0 0 0 ... (at most 44.8 us apart)
+[    54.349 ms] line: break 176.4 us, mark 17.3 us: 25 bytes, 0 64 0 0 0 0 0 0 0 0 0 0 ... (at most 46.7 us apart)
+[    79.349 ms] line: break 176.4 us, mark 17.3 us: 25 bytes, 0 64 0 0 0 0 0 0 0 0 0 0 ... (at most 44.6 us apart)
+[    79.349 ms] line back: break 176.5 us, mark 17.3 us: 25 bytes, 0 0 0 0 0 0 0 0 0 0 0 0 ... (at most 44.8 us apart)
+stopped: 80 ms of simulated time have passed

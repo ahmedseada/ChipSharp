@@ -1,6 +1,9 @@
-ADS1115 open
-A0 10000 = 1250 mV; A1 at 860/s 600 mV; A0-A1 5200; A3 26400
-A0 10000 = 2000 mV; A1 at 860/s 600 mV; A0-A1 11200; A3 26400
-A0 16000 = 2000 mV; A1 at 860/s 600 mV; A0-A1 11200; A3 26400
-A2 at +-0.256 V: 32767, at 6144: 6144
-nothing at 0x49
+True False 0
+2026-11-27 18:00:00 Friday
+2026-11-27 18:00:02
+True 101 25.25
+True
+False True False
+True False
+2031-01-01 00:00:00 Wednesday
+False 0 True False

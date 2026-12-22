@@ -1,2 +1,2 @@
-1
-Unhandled exception. System.ArithmeticException: Function does not accept floating point Not-a-Number values.
+True
+True True False

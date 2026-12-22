@@ -1,16 +1,19 @@
-31
-30
-8
-7 8 True 5 False
-13
-red,green,blue
-red;green;blue;
-r5 r6 
-True True True False True True
-6
-300
-11 0 12
-4 True
-7 6
-1
-redgreenblue
+road : 1
+    green 4
+    green 3
+    green 2
+lane : 1 interrupted, move to lane 2
+    yellow 1
+    red 2
+    red 1
+road : 2
+    green 4
+    green 3
+    green 2
+    green 1
+    yellow 1
+    red 2
+    red 1
+road : 1
+    green 4
+    green 3

@@ -1,13 +1,7 @@
-volume = 7
-name = radio
-on = True
-gain = 1.5
-True radio
-1
-two
-3
-c
-True False 1 2
-456
-[1, a]
-[2, b]
+True
+True True True False
+0234 True True False
+True 0 True
+True
+True True True False
+False

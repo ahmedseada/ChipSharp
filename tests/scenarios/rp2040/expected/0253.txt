@@ -1,6 +1,103 @@
-booting {program} (15 UF2 blocks), running 1000 ms of simulated time
-[     0.022 ms] UART0 baud 116604
-[     0.022 ms] UART0 baud 115207
-[     0.022 ms] GPIO0 input pull-down
-[     0.069 ms] UART0: Unhandled exception. System.ArgumentException: GPIO 4 is not a TX pin of SPI0: its TX pins are GPIO 3, 7, 19 and 23 (-1 for none). (Parameter 'tx')
-[     0.069 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10000ab4, e.g. a division by zero
+booting {program} (29 UF2 blocks), running 200 ms of simulated time
+[     0.025 ms] GPIO10 input pull-down
+[     0.025 ms] GPIO11 input pull-down
+[     0.026 ms] GPIO12 input pull-down
+[     0.026 ms] GPIO14 input pull-down
+[     0.026 ms] GPIO14 low
+[     0.026 ms] GPIO14 high
+[     0.027 ms] GPIO14 low
+[     0.028 ms] GPIO14 high
+[     0.028 ms] SPI1 mode 0, 992063 Hz
+[     0.030 ms] UART0 baud 116604
+[     0.030 ms] UART0 baud 115207
+[     0.030 ms] GPIO0 input pull-down
+[     0.031 ms] UART0: 0
+[     0.031 ms] GPIO7 input pull-down
+[     0.031 ms] GPIO7 low
+[     0.031 ms] GPIO7 high
+[     0.031 ms] GPIO5 input pull-down
+[     0.032 ms] GPIO5 input
+[     0.032 ms] GPIO6 input pull-down
+[     0.032 ms] GPIO6 low
+[     0.032 ms] GPIO7 low
+[     0.034 ms] GPIO7 high
+[     0.035 ms] GPIO6 high
+[     0.035 ms] GPIO6 low
+[     0.035 ms] GPIO6 high
+[     0.035 ms] GPIO6 low
+[     0.036 ms] GPIO6 high
+[     0.036 ms] GPIO6 low
+[     0.036 ms] GPIO6 high
+[     0.036 ms] GPIO6 low
+[     0.037 ms] GPIO6 high
+[     0.037 ms] GPIO6 low
+[     0.037 ms] GPIO6 high
+[     0.037 ms] GPIO6 low
+[     0.038 ms] GPIO6 high
+[     0.038 ms] GPIO6 low
+[     0.038 ms] GPIO6 high
+[     0.038 ms] GPIO6 low
+[     0.039 ms] GPIO6 high
+[     0.039 ms] GPIO6 low
+[     0.039 ms] GPIO6 high
+[     0.040 ms] GPIO6 low
+[     0.040 ms] GPIO6 high
+[     0.040 ms] GPIO6 low
+[     0.040 ms] GPIO6 high
+[     0.041 ms] GPIO6 low
+[     0.041 ms] GPIO6 high
+[     0.041 ms] GPIO6 low
+[     0.041 ms] GPIO6 high
+[     0.042 ms] GPIO6 low
+[     0.042 ms] GPIO6 high
+[     0.042 ms] GPIO6 low
+[     0.042 ms] GPIO6 high
+[     0.043 ms] GPIO6 low
+[     0.043 ms] GPIO7 low
+[     0.045 ms] GPIO7 high
+[     0.045 ms] GPIO6 high
+[     0.046 ms] GPIO6 low
+[     0.046 ms] GPIO6 high
+[     0.046 ms] GPIO6 low
+[     0.046 ms] GPIO6 high
+[     0.047 ms] GPIO6 low
+[     0.047 ms] GPIO6 high
+[     0.047 ms] GPIO6 low
+[     0.047 ms] GPIO6 high
+[     0.048 ms] GPIO6 low
+[     0.048 ms] GPIO6 high
+[     0.048 ms] GPIO6 low
+[     0.048 ms] GPIO6 high
+[     0.049 ms] GPIO6 low
+[     0.049 ms] GPIO6 high
+[     0.049 ms] GPIO6 low
+[     0.050 ms] GPIO6 high
+[     0.050 ms] GPIO6 low
+[     0.050 ms] GPIO6 high
+[     0.050 ms] GPIO6 low
+[     0.051 ms] GPIO6 high
+[     0.051 ms] GPIO6 low
+[     0.051 ms] GPIO6 high
+[     0.051 ms] GPIO6 low
+[     0.052 ms] GPIO6 high
+[     0.052 ms] GPIO6 low
+[     0.052 ms] GPIO6 high
+[     0.052 ms] GPIO6 low
+[     0.053 ms] GPIO6 high
+[     0.053 ms] GPIO6 low
+[     0.053 ms] GPIO6 high
+[     0.053 ms] GPIO6 low
+[     0.059 ms] UART0: FFFF True
+[     0.059 ms] GPIO13 input pull-down
+[     0.059 ms] GPIO13 low
+[     0.059 ms] GPIO13 high
+[     0.060 ms] GPIO13 low
+[     0.062 ms] GPIO13 high
+[     0.062 ms] GPIO13 low
+[     0.064 ms] GPIO13 high
+[     0.064 ms] GPIO13 low
+[     0.066 ms] GPIO13 high
+[     0.066 ms] GPIO13 low
+[     0.068 ms] GPIO13 high
+[     0.079 ms] UART0: 0 0 0 0 -1
+[     0.079 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

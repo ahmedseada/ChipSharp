@@ -1,7 +1,0 @@
-ChipSharp on an RP2350-Zero. Commands: led on, led off, status
-> LED on
-> LED on, 2 commands
-> you said: hello, Zero
-> LED off
-> LED off, 5 commands
-> 

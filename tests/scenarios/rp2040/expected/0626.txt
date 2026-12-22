@@ -1,7 +1,9 @@
-booting {program} (63 UF2 blocks), running 5000 ms of simulated time
-[     0.081 ms] UART0 baud 116604
-[     0.081 ms] UART0 baud 115207
-[     0.081 ms] GPIO0 input pull-down
-[     0.083 ms] UART0: start
-[     0.159 ms] UART0: Unhandled exception. System.ArgumentException: bad (Parameter 'value')
-[     0.160 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x1000300e, e.g. a division by zero
+booting {program} (62 UF2 blocks), running 90003000 ms of simulated time
+[     0.348 ms] UART0 baud 116604
+[     0.348 ms] UART0 baud 115207
+[     0.349 ms] GPIO0 input pull-down
+[     0.357 ms] UART0: 2000-01-01 00:00:00 Local Utc
+[  1501.400 ms] UART0: 2026-11-27 18:00:01.50 2026-11-27T18:00:01Z 2026-11-27T00:00:00.0000000+00:00
+[90001502.149 ms] UART0: 2026-11-28 19:00:01 True +00:00
+[90001502.192 ms] UART0: 90001
+[90001502.192 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

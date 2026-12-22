@@ -1,12 +1,2 @@
-road : 2
-    east -2
-4000000000 -9223372036854775808 18446744073709551615 True False 1.5 -0.1 200 -4 -300 65000 2147483647 -2147483648
-NaN -Infinity -0 1E-07 5E-324 4.5 -0.03333333333333333
-[north] [] [lit] [] [easteasteasteasteast]
-2
-east
-
-
-no end 2 2!east?
-{braces} 2 34567
-True
+1
+Unhandled exception. System.ArgumentException: '-5' cannot be greater than -1000000.
