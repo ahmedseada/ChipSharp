@@ -345,10 +345,10 @@ public sealed partial class SimulationOptions
         _ => $"\\x{b:x2}",
     }));
 
-    [GeneratedRegex(@"^(P[A-Fa-f][0-7]|GPIO\d{1,2})=(high|low)(?:@(\d+(?:\.\d+)?)ms)?$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(P[A-Fa-f][0-7]|GPIO\d{1,2})=(high|low)(?:@(\d+(?:\.\d+)?)ms)?\z", RegexOptions.IgnoreCase)]
     private static partial Regex InputPattern();
 
-    [GeneratedRegex(@"^(?:(US?ART\d|USB)=)?(.*?)(?:@(\d+(?:\.\d+)?)ms)?$", RegexOptions.Singleline | RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(?:(US?ART\d|USB)=)?(.*?)(?:@(\d+(?:\.\d+)?)ms)?\z", RegexOptions.Singleline | RegexOptions.IgnoreCase)]
     private static partial Regex SendPattern();
 }
 

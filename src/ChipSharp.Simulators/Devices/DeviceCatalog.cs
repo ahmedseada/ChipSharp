@@ -537,18 +537,18 @@ public static partial class DeviceCatalog
         ? int.TryParse(text.AsSpan(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var hex) ? hex : -1
         : int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : -1;
 
-    [GeneratedRegex(@"^(\d+):(0x[0-9a-fA-F]+|\d+)=([a-z0-9]+)(?:@([0-9a-zA-Z:-]+))?$")]
+    [GeneratedRegex(@"^(\d+):(0x[0-9a-fA-F]+|\d+)=([a-z0-9]+)(?:@([0-9a-zA-Z:-]+))?\z")]
     private static partial Regex I2cPattern();
 
-    [GeneratedRegex(@"^(\d+)=([a-z0-9-]+)(?:@([A-Za-z]*\d+))?(?:=(.+))?$")]
+    [GeneratedRegex(@"^(\d+)=([a-z0-9-]+)(?:@([A-Za-z]*\d+))?(?:=(.+))?\z")]
     private static partial Regex SpiPattern();
 
-    [GeneratedRegex(@"^(P[A-Fa-f][0-7]|GPIO\d{1,2})=(\d+(?:\.\d+)?)(V)?(?:@(\d+(?:\.\d+)?)ms)?$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(P[A-Fa-f][0-7]|GPIO\d{1,2})=(\d+(?:\.\d+)?)(V)?(?:@(\d+(?:\.\d+)?)ms)?\z", RegexOptions.IgnoreCase)]
     private static partial Regex AnalogPattern();
 
     [GeneratedRegex(@"^(0x[0-9a-fA-F]+|\d+):A")]
     private static partial Regex DeviceAnalogStart();
 
-    [GeneratedRegex(@"^(0x[0-9a-fA-F]+|\d+):A([0-3])=(-?\d+(?:\.\d+)?)V(?:@(\d+(?:\.\d+)?)ms)?$")]
+    [GeneratedRegex(@"^(0x[0-9a-fA-F]+|\d+):A([0-3])=(-?\d+(?:\.\d+)?)V(?:@(\d+(?:\.\d+)?)ms)?\z")]
     private static partial Regex DeviceAnalogPattern();
 }

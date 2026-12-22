@@ -87,7 +87,7 @@ public static partial class PinConsole
         return reader;
     }
 
-    [GeneratedRegex(@"^(P[A-Fa-f][0-7]|GPIO\d{1,2})(?:@(\d+))?$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(P[A-Fa-f][0-7]|GPIO\d{1,2})(?:@(\d+))?\z", RegexOptions.IgnoreCase)]
     private static partial Regex ConsolePattern();
 
     /// <summary>The reader on one pin: its characters, as they end.</summary>

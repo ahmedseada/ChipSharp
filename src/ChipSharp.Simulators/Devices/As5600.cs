@@ -138,6 +138,6 @@ public sealed partial class As5600 : RegisterDevice
 
     private int Twelve(int register) => ((Registers[register] & 0x0F) << 8) | Registers[register + 1];
 
-    [GeneratedRegex(@"^\d+$")]
+    [GeneratedRegex(@"^\d+\z")]
     private static partial Regex DigitsPattern();
 }

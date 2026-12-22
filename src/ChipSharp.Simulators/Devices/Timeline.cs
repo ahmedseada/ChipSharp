@@ -55,9 +55,9 @@ public static partial class Timeline
     public static double ParseNumber(string text) =>
         NumberPattern().IsMatch(text) ? double.Parse(text, CultureInfo.InvariantCulture) : double.NaN;
 
-    [GeneratedRegex(@"^([^@]+)(?:@(\d+(?:\.\d+)?)ms)?$")]
+    [GeneratedRegex(@"^([^@]+)(?:@(\d+(?:\.\d+)?)ms)?\z")]
     private static partial Regex ItemPattern();
 
-    [GeneratedRegex(@"^-?\d+(?:\.\d+)?$")]
+    [GeneratedRegex(@"^-?\d+(?:\.\d+)?\z")]
     private static partial Regex NumberPattern();
 }
