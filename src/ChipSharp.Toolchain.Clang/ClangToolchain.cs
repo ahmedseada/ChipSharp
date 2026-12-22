@@ -464,9 +464,10 @@ public sealed class ClangToolchain : IToolchain
 
     /// <summary>
     /// Makes <paramref name="target"/> from <paramref name="source"/> when LLVM's assembly of it carries an addition wrong
-    /// (<see cref="AvrCarries"/>) or loses a product (<see cref="AvrProducts"/>): from the assembly put right, or, where a
-    /// product cannot be or <paramref name="mode"/> says so, without LLVM's register coalescer, that assembly put right too and
-    /// the object marked. False when there is nothing wrong with it: then it is compiled as ever.
+    /// (<see cref="AvrCarries"/>), has an instruction the chip has not (<see cref="AvrOperands"/>) or loses a product
+    /// (<see cref="AvrProducts"/>): from the assembly put right, or, where a product cannot be or <paramref name="mode"/> says
+    /// so, without LLVM's register coalescer, that assembly put right too and the object marked. False when there is nothing
+    /// wrong with it: then it is compiled as ever.
     /// </summary>
     private static async Task<bool> MakeFromAssembly(string clang, IReadOnlyList<string> flags, string source, string target,
         string folder, AvrProducts.Mode mode)
@@ -508,8 +509,8 @@ public sealed class ClangToolchain : IToolchain
     }
 
     /// <summary>
-    /// The assembly clang makes of <paramref name="source"/>, its additions put right (<see cref="AvrCarries"/>), and whether
-    /// any was not.
+    /// The assembly clang makes of <paramref name="source"/>, its additions (<see cref="AvrCarries"/>) and the instructions the
+    /// chip does not have (<see cref="AvrOperands"/>) put right, and whether there were any.
     /// </summary>
     private static async Task<(string Text, bool IsChanged)> ReadAssembly(string clang, IReadOnlyList<string> flags, string source,
         string assembly, string folder)
@@ -521,12 +522,8 @@ public sealed class ClangToolchain : IToolchain
         }
 
         var text = await Write(flags).ConfigureAwait(false);
-        if (!AvrCarries.Repair(text, out var right, out var method))
-        {
-            return (text, false);
-        }
-
-        if (right is null)
+        var isChanged = AvrCarries.Repair(text, out var right, out var method);
+        if (isChanged && right is null)
         {
             text = await Write([.. flags, .. AvrCarries.WithoutTailMerging]).ConfigureAwait(false);
             right = !AvrCarries.Repair(text, out right, out method) ? text
@@ -535,7 +532,16 @@ public sealed class ClangToolchain : IToolchain
                     "method of its own for the sum, or its result in a variable of its own before a part of it is used, avoids it.");
         }
 
-        return (right, true);
+        text = right ?? text;
+        if (AvrOperands.Repair(text, out right, out var line, out method))
+        {
+            text = right ?? throw new ChipSharpException($"LLVM's code for the AVR has an instruction in {method} ('{source}') that " +
+                $"the chip does not have, '{line}', a fault of its AVR code generator that ChipSharp cannot put right here. It " +
+                "happens in methods with many variables: the same work in two smaller methods avoids it.");
+            isChanged = true;
+        }
+
+        return (text, isChanged);
     }
 
     /// <summary>Makes <paramref name="target"/> from the assembly <paramref name="text"/>, written as <paramref name="assembly"/>.</summary>

@@ -1477,6 +1477,10 @@
   `x + ((high << 16) | 1488)` was 65536 too high or too low, always. LLVM 22 adds a constant by subtracting its negative there
   and takes the borrow for the carry. `chipsharp build` now finds that in the assembly and puts it right, for 2 to 8 bytes of
   flash where it is; every other program is the same. Programs built before should be built again (docs/targets/uno.md).
+- Fixed: on the AVR boards LLVM 22 can write an instruction with a constant for a register it does not take, in a method with
+  many variables, and then names another register without a word (1 of 487 generated programs, where it did no harm).
+  `chipsharp build` looks for those too, and for loads and stores out of reach, puts them right for 6 bytes, and stops with a
+  message that names the method where it cannot (docs/targets/uno.md).
 - Fixed: on the AVR boards a struct of 65 bytes or more passed by value could arrive with wrong bytes, without a message
   (a `Bytes128`, a `Gps`; a call with more than 63 bytes of arguments in all, that is). The cause is in LLVM 22's AVR code.
   A struct of 32 bytes or more now goes by its address, as a copy of the caller's, which also takes much less flash (10.2 to

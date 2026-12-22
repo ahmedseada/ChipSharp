@@ -276,7 +276,7 @@ What things take of the 31.5 KB of flash and the 2 KB of RAM:
   reach (the examples and samples would be 0.4% smaller). And it brings out the first of the two faults below, twice as
   often in generated programs. LLVM's machine-sink pass is off (`-disable-machine-sink` in `targets/arch/avr.json`) for the
   last reason too.
-- **Three faults of LLVM 22.1.8 that gave wrong numbers**, with no message, in programs built before ChipSharp 0.3.0 (build
+- **Four faults of LLVM 22.1.8 that gave wrong numbers**, with no message, in programs built before ChipSharp 0.3.0 (build
   such a program again):
   - *A lost product.* The AVR leaves the result of a multiplication in the register r0, and LLVM may let it stay there until
     it is needed; but a variable more than 63 bytes into the method's stack is read through r0 too. A method with many
@@ -288,8 +288,8 @@ What things take of the 31.5 KB of flash and the 2 KB of RAM:
     longer, one with the build cache 0.15.
     What cannot be put right that way (in 1 of 495 generated programs) is compiled without the part of LLVM that mostly
     does it, its register coalescer, and looked through again. The build says so in a note, as the file is then some 10 to
-    20% bigger. `"lostProducts"` in `targets/arch/avr.json` turns this off (`"ignore"`, for the fault below too), to see
-    whether a later LLVM still needs it: it does while a program prints right numbers without that and wrong ones with it.
+    20% bigger. `"lostProducts"` in `targets/arch/avr.json` turns this off (`"ignore"`, for the two faults below too), to
+    see whether a later LLVM still needs it: it does while a program prints right numbers without that and wrong ones with it.
   - *A carry the wrong way round.* The AVR adds numbers of 32 and 64 bits in parts, each with the carry of the one before. It
     has no instruction that adds a constant, so LLVM subtracts the constant's negative, and in the middle of an addition it
     then takes the borrow for the carry. Two forms of C# come to it. One keeps a single byte of a sum's upper part and adds a
@@ -310,6 +310,12 @@ What things take of the 31.5 KB of flash and the 2 KB of RAM:
     variable and a constant, and comparisons are right. It shows for certain in the finished assembly, so `chipsharp build`
     follows the carry through the assembly of every file and puts it right where it is wrong, for 2 to 8 bytes. A program
     without such a place is the same to the byte.
+  - *An instruction the chip does not have.* The AVR's instructions with a constant take only the upper half of its 32
+    registers. In a method with many variables LLVM may give one a register of the lower half, and then the instruction
+    names another register, with no message: r21 for r5. One of 487 generated programs had such a line, where it did no harm;
+    one that LLVM was told to compile otherwise printed wrong numbers. `chipsharp build` looks for it in the assembly and does
+    the same with a register the instruction takes, for 6 bytes. What it cannot put right so stops the build, with a message
+    that names the method.
   - *Big structs and many arguments.* When a call passes more than 63 bytes of arguments on the stack, LLVM puts single bytes
     in the wrong place, so a `Bytes128` or a `Gps` passed by value could arrive with wrong bytes. So on an AVR a struct of 32
     bytes or more is copied with `memcpy` and passed and returned by its address, as a copy of the caller's (a third of the
