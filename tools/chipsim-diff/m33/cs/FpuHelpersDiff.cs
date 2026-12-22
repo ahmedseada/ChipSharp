@@ -3,7 +3,7 @@
 // xorshift32, each result's bits compared with the Node side's file (16 bytes a case: the value's 8, then the FPSCR or
 // the bits, then an extra word).
 using System.Reflection;
-using ChipSharp.Simulators.Rp2350;
+using ChipSharp.Simulators.CortexM;
 
 namespace M33Diff;
 

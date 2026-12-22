@@ -5,7 +5,9 @@
 // ints, the int32 values the MSR's `value & mask` leaves in them, so that an exception's stack-limit check (limit > 0)
 // reads them as JavaScript does; MSP and PSP longs, the JavaScript number itself: an int32 after an MSR, a uint32 from
 // R13 or an exception's frame, which an exception's entry compares with its 8-aligned int32; IPSR an int); a setter's
-// `value >>> 0` is the caller's, as the values are uints already; no save-state code (transferState). Nothing else.
+// `value >>> 0` is the caller's, as the values are uints already; no save-state code (transferState). Moved from
+// src/ChipSharp.Simulators/Rp2350/ to CortexM/ (namespace ChipSharp.Simulators.CortexM) in W6g, unchanged, to share the
+// core with the ARMv7-M chips (docs/contributing/chipsim-arm.md). Nothing else.
 //
 // The MIT License (MIT)
 //
@@ -30,7 +32,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 // THE SOFTWARE.
 
-namespace ChipSharp.Simulators.Rp2350;
+namespace ChipSharp.Simulators.CortexM;
 
 /// <summary>
 /// Cortex-M33 register file. R0-R15 live in an array for hot-path indexing;

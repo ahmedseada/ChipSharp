@@ -6,6 +6,7 @@ using System.Buffers.Binary;
 using System.Globalization;
 using System.Reflection;
 using System.Text;
+using ChipSharp.Simulators.CortexM;
 using ChipSharp.Simulators.Rp2;
 using ChipSharp.Simulators.Rp2040;
 using ChipSharp.Simulators.Rp2350;
@@ -515,6 +516,9 @@ internal sealed class TracingChip(RP2350 t) : IM33Chip
     public void Step() => t.Step();
     public RPPPB2350 Ppb => t.Ppb;
     public IM33Sio Sio => t.Sio;
+    public CortexMCoreState CoreState(int coreIndex) => ((ICortexMChip)t).CoreState(coreIndex);
+    public bool HasCoprocessor(uint coproc) => ((ICortexMChip)t).HasCoprocessor(coproc);
+    public int ExecuteCoprocessor(CortexM33Core core, uint hw0, uint hw1) => ((ICortexMChip)t).ExecuteCoprocessor(core, hw0, hw1);
     public IReadOnlyList<ChipSharp.Simulators.Rp2350.RPPIO> Pio => t.Pio;
     public void WriteUint32(uint a, long v) { Bus.Add($"w4 {ChipTrace.H(a)} {ChipTrace.H(unchecked((uint)v))}"); t.WriteUint32(a, v); }
 }

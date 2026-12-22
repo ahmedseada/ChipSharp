@@ -843,8 +843,9 @@ THE SOFTWARE.
 22. rp2350js: the RP2350's Cortex-M33 core and its peripherals
 ---------------------------------------------------------------
 
-Where: src/ChipSharp.Simulators/Rp2350/ (being ported in W6e: the Cortex-M33 core with its FPU, the chip and its
-peripherals; not its Hazard3 RISC-V cores), rp2350js's src (github.com/c1570/rp2350js, a fork of rp2040js, commit
+Where: src/ChipSharp.Simulators/Rp2350/ (ported in W6e: the chip and its peripherals; not its Hazard3 RISC-V cores) and
+src/ChipSharp.Simulators/CortexM/ (the Cortex-M33 core with its FPU, ported in W6e in Rp2350/ and moved in W6g, to be
+shared with the ARMv7-M chips), rp2350js's src (github.com/c1570/rp2350js, a fork of rp2040js, commit
 b0d4cd4494bf80ee5497934113276da66e73f954, the commit tools/rp2350-sim/setup.mjs pins) ported to C#, each file naming
 what it changed, the six fixes setup.mjs applies among them. Each file keeps rp2350js's license text. chipsim contains
 them; no program ChipSharp builds does. The RP2350's boot ROM, which the simulator runs, is not part of ChipSharp:

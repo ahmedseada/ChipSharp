@@ -1,6 +1,7 @@
 // The chip of a fake: IRPChip's members, each throwing unless the fake gives it, as a member the Node side's fake chip
 // does not have fails there. rp2350js's core and PPB use only the memory, the logger, console.warn, the cores, the clock,
 // clk_sys, onTrace, the PPB and the SIO (IM33Chip's summary); Timer32 and the unimplemented peripheral the logger.
+using ChipSharp.Simulators.CortexM;
 using ChipSharp.Simulators.Rp2040;
 using ChipSharp.Simulators.Rp2350;
 using GPIOPin = ChipSharp.Simulators.Rp2350.GPIOPin;

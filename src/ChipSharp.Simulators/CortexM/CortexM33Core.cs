@@ -2,7 +2,7 @@
 // commit tools/rp2350-sim/setup.mjs pins), changed: C# names and types (the module's constants EXC_*, NO_PENDING_FAULT
 // are CortexM33Core's; cycles a double, as JavaScript's number; pendingFault an int; currentInstrAddr and the addresses
 // uints, the same 32 bits as JavaScript's numbers, which the chip takes after its >>> 0; the PPB's registers uints, see
-// PpbRp2350.cs); the chip is an IM33Chip (its reads and writes, its PPB, its logger), and a value written goes to it as
+// Rp2350/PpbRp2350.cs); the chip is an ICortexMChip (memory, PPB state, logger), and a value written goes to it as
 // a uint, the low 32 bits of the TypeScript's number (rp2350js's chip gets an exception frame's return address,
 // `returnAddr & ~1`, as a negative int32 from 0x80000000 up, which shows only in a frame pushed into the PPB, whose
 // unimplemented-register warning prints the value); ICpuCore is not ported (the RP2350's Hazard3 cores are not), but
@@ -12,8 +12,11 @@
 // for a value no Fault has (JavaScript would take an exception numbered undefined; nothing sets one); a read of the
 // NVIC's priorities past their 52 (ExceptionPriority of an IPSR above 67, restored from a stacked xPSR) gives 0, as
 // JavaScript's undefined << 4 does; executeThumb16 and executeThumb32 are ExecuteThumb16.Execute and
-// ExecuteThumb32.Execute (C# does not allow a method named as its class); no save-state code (transferState). Nothing
-// else: the same order of operations, the same cycle counts, the same memory accesses in the same order.
+// ExecuteThumb32.Execute (C# does not allow a method named as its class); no save-state code (transferState). Moved
+// from src/ChipSharp.Simulators/Rp2350/ to CortexM/ (namespace ChipSharp.Simulators.CortexM) in W6g, to share the core
+// with the ARMv7-M chips (docs/contributing/chipsim-arm.md): the chip it was given, the RP2350's IM33Chip, is now the
+// ICortexMChip that IM33Chip extends, and ppb() returns the CortexMCoreState the RP2350's M33CoreState derives from.
+// Nothing else: the same order of operations, the same cycle counts, the same memory accesses in the same order.
 //
 // The MIT License (MIT)
 //
@@ -42,7 +45,7 @@ using System.Globalization;
 using ChipSharp.Simulators.Rp2;
 using ChipSharp.Simulators.Rp2040;
 
-namespace ChipSharp.Simulators.Rp2350;
+namespace ChipSharp.Simulators.CortexM;
 
 public enum Fault
 {
@@ -60,7 +63,7 @@ public enum ExecutionModeM33
 
 /// <summary>
 /// Cortex-M33 CPU core (ARMv8-M Mainline + Security + FPU + DSP).
-/// See RP2350 datasheet §3.7. It reaches its chip only through <see cref="IM33Chip"/>.
+/// See RP2350 datasheet §3.7. It reaches its chip only through <see cref="ICortexMChip"/>.
 /// </summary>
 public sealed class CortexM33Core
 {
@@ -94,7 +97,7 @@ public sealed class CortexM33Core
     private const uint SHCSR_BUSFAULTENA = 1u << 17;
     private const uint SHCSR_USGFAULTENA = 1u << 18;
 
-    public CortexM33Core(IM33Chip chip, string coreLabel, int coreIndex)
+    public CortexM33Core(ICortexMChip chip, string coreLabel, int coreIndex)
     {
         ArgumentNullException.ThrowIfNull(chip);
         Chip = chip;
@@ -177,7 +180,7 @@ public sealed class CortexM33Core
     /// </summary>
     public Mul64Result Mul64Scratch { get; }
 
-    public IM33Chip Chip { get; }
+    public ICortexMChip Chip { get; }
 
     public string CoreLabel { get; }
 
@@ -192,7 +195,7 @@ public sealed class CortexM33Core
     }
 
     /// <summary>Fetch the per-core PPB state if the chip is ARM.</summary>
-    public M33CoreState Ppb() => Chip.Ppb.CoreState[CoreIndex];
+    public CortexMCoreState Ppb() => Chip.CoreState(CoreIndex);
 
     // SEV (send-event): wake the sibling core if it's sleeping, otherwise latch
     // a pending event so its next WFE returns immediately.
