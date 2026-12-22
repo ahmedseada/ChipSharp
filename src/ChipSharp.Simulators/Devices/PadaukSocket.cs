@@ -440,12 +440,13 @@ public sealed partial class PadaukSocket
         return _chip.DrivenHigh(port, bit) ? 1 : 0;
     }
 
-    // The chip drives PA6, once the instruction that made the edge is done (not from inside the port's own update).
+    // The chip drives PA6 at once, from inside the edge that makes it answer, as padauk-socket.mjs's host.drive does
+    // (rp2040js's setInputValue, called from the pin's listener).
     private void Out(int bit)
     {
         _session!.Driving = true;
         var (port, pin) = _pa6;
-        _chip.RunSoon(() => port.DriveFromOutside(pin, bit != 0));
+        port.DriveFromOutside(pin, bit != 0);
     }
 
     private void Release()
@@ -454,7 +455,7 @@ public sealed partial class PadaukSocket
         {
             _session.Driving = false;
             var (port, pin) = _pa6;
-            _chip.RunSoon(() => port.DriveFromOutside(pin, false));
+            port.DriveFromOutside(pin, false);
         }
     }
 
@@ -807,7 +808,7 @@ public sealed partial class PadaukSocket
         if (s.Driving)
         {
             var (port, pin) = _pa6;
-            _chip.RunSoon(() => port.DriveFromOutside(pin, false));
+            port.DriveFromOutside(pin, false);
         }
 
         var model = _model!;
