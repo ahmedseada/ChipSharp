@@ -1,6 +1,6 @@
-; ChipSharp runtime for Padauk PDK14 chips: Console.Write and Console.WriteLine of an int and a uint, as .NET writes them
+; ChipSharp runtime for Padauk chips: Console.Write and Console.WriteLine of an int and a uint, as .NET writes them
 ; (decimal, a minus sign first when negative; chipsharp_console.c's int32 part, in assembly: SDCC's C of it takes 257
-; words, and its 32-bit division by 10 SDCC's helpers more). A PDK14 chip has no division: each digit is how many times
+; words, and its 32-bit division by 10 SDCC's helpers more). A Padauk chip has no division: each digit is how many times
 ; its power of ten, from 10^9 down to 10, goes into what is left, found by subtracting it until that borrows (and adding
 ; it back); the units are what is left at the end. Leading zeros are left out; 0 is "0".
 ;
@@ -12,7 +12,7 @@
 ; meanwhile. The powers are in four tables of ret k, one for each byte, so that the subtraction's carry goes from byte to
 ; byte in the flag C (mov and call change no flag, add does). RAM of its own: the parameter's 4 bytes.
 ;
-; Sources: the PFS154 datasheet V1.07, 7 (the instructions and their flags; the same on every PDK14 chip).
+; Sources: the PFS154 datasheet V1.07, 7 (the instructions and their flags; the same on every Padauk chip).
 
     .module padauk_console_number
     .globl _ChipSharp_Runtime_WriteInt32
@@ -28,6 +28,7 @@
     .globl _padauk_console_put
     .globl _padauk_console_unit
     .globl _padauk_console_narrow
+    .include "padauk_io.inc"
 
     .area DATA
 _ChipSharp_Runtime_WriteInt32_PARM_1::
@@ -45,8 +46,15 @@ _ChipSharp_Runtime_WriteInt32::
     call _padauk_console_end
     mov a, number+3
     and a, #0x80
+    .if PDK_CORE - 13
     cneqsn a, #0
     goto digits
+    .else
+    ceqsn a, #0
+    goto 13001$
+    goto digits
+13001$:
+    .endif
     mov a, #0x2d                    ; '-', then the magnitude: 0 - the number, unsigned (int.MinValue's too)
     call _padauk_console_put
     not number+0
@@ -99,8 +107,15 @@ digits:
     ; the digit, unless it is a leading 0
     mov a, _padauk_console_unit+1
     or a, _padauk_console_narrow
+    .if PDK_CORE - 13
     cneqsn a, #0
     goto 00005$
+    .else
+    ceqsn a, #0
+    goto 13002$
+    goto 00005$
+13002$:
+    .endif
     mov a, #1
     mov _padauk_console_narrow, a
     mov a, _padauk_console_unit+1

@@ -1,5 +1,5 @@
-; ChipSharp runtime for Padauk PDK14 chips: Environment.TickCount64, the milliseconds since start-up: the clock's
-; microseconds (padauk_clock.s) divided by 1000, bit by bit (a PDK14 chip has no division): each round the top bit of
+; ChipSharp runtime for Padauk chips: Environment.TickCount64, the milliseconds since start-up: the clock's
+; microseconds (padauk_clock.s) divided by 1000, bit by bit (a Padauk chip has no division): each round the top bit of
 ; what is left goes into the rest, chipsharp_pdk14_arguments' bytes 6 and 7, and a bit of the quotient into the bottom.
 ; 48 rounds, about 0.5 ms at 2 MHz, with interrupts off.
 ;

@@ -1,4 +1,4 @@
-; ChipSharp runtime for Padauk PDK14 chips: the timer event (Timing.Every..., After..., Stop) of the program's
+; ChipSharp runtime for Padauk chips: the timer event (Timing.Every..., After..., Stop) of the program's
 ; [Interrupt(Event.Timer)] method, its entry chipsharp_isr_irq6 (the target's "interrupts.timer.irq": TM2's request
 ; bit).
 ;
@@ -27,7 +27,7 @@
 ; the clock's time goes too (pfs154_clock_now). RAM of their own: the next time and the period, 8 bytes.
 ;
 ; Sources: PFS154 datasheet V1.07, 5.13 (Timer2, its period mode), 6.4 and 6.5 (INTEN, INTRQ: TM2's bit), 6.18-6.21
-; (TM2C, TM2CT, TM2S, TM2B) (the same layouts on every PDK14 chip, at the addresses of its target file: padauk_io.inc).
+; (TM2C, TM2CT, TM2S, TM2B) (the same layouts on every Padauk chip, at the addresses of its target file: padauk_io.inc).
 
     .module padauk_timer
     .globl _ChipSharp_Runtime_TimerEveryMilliseconds
@@ -73,8 +73,15 @@ every:
     or a, _chipsharp_pdk14_arguments+1
     or a, _chipsharp_pdk14_arguments+2
     or a, _chipsharp_pdk14_arguments+3
+    .if PDK_CORE - 13
     cneqsn a, #0
     goto stop_back
+    .else
+    ceqsn a, #0
+    goto 13001$
+    goto stop_back
+13001$:
+    .endif
     mov a, _chipsharp_pdk14_arguments+0
     mov _pfs154_timer_period+0, a
     mov a, _chipsharp_pdk14_arguments+1
@@ -156,7 +163,7 @@ positive:
     ret
 
 ; The arguments' 4 bytes, a C# int of milliseconds (0 when below 0, 2147483 above it), as microseconds: x * 1000 =
-; x * 1024 - x * 8 - x * 16, with shifts (a PDK14 chip has no multiplication), x * 8 and x * 16 in bytes 4-7.
+; x * 1024 - x * 8 - x * 16, with shifts (a Padauk chip has no multiplication), x * 8 and x * 16 in bytes 4-7.
 milliseconds:
     call positive
     mov a, _chipsharp_pdk14_arguments+3
@@ -261,8 +268,15 @@ arm:
     or a, _chipsharp_pdk14_arguments+1
     or a, _chipsharp_pdk14_arguments+2
     or a, _chipsharp_pdk14_arguments+3
+    .if PDK_CORE - 13
     cneqsn a, #0
     goto 00020$
+    .else
+    ceqsn a, #0
+    goto 13002$
+    goto 00020$
+13002$:
+    .endif
     ; above 32768 (0x8000): the most, 256 counts of 128 us
     mov a, _chipsharp_pdk14_arguments+3
     or a, _chipsharp_pdk14_arguments+2
@@ -350,8 +364,15 @@ _pfs154_timer_interrupt::
     or a, _pfs154_timer_period+1
     or a, _pfs154_timer_period+2
     or a, _pfs154_timer_period+3
+    .if PDK_CORE - 13
     cneqsn a, #0
     goto 00040$
+    .else
+    ceqsn a, #0
+    goto 13003$
+    goto 00040$
+13003$:
+    .endif
     mov a, _pfs154_timer_period+0
     add _pfs154_timer_next+0, a
     mov a, _pfs154_timer_period+1

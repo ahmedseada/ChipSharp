@@ -1,4 +1,4 @@
-; ChipSharp runtime for Padauk PDK14 chips: the console. The chips have no UART, so Console.Write's text is sent bit by
+; ChipSharp runtime for Padauk chips: the console. The chips have no UART, so Console.Write's text is sent bit by
 ; bit on a pin (the target's "consoleTx": PA7 on every Padauk board, the Easy PDK programmer's line to its UART), 8N1
 ; at the board's speed ("consoleTx.baud": 57600 baud at 2 MHz, 115200 at 8 MHz), as a USB-UART adapter, or
 ; easypdkprog's run mode, reads it. Each bit goes on the pin with swapc, which moves the carry to the pin's bit in one
@@ -6,6 +6,11 @@
 ; the target): 69 at 8 MHz and 115200 baud (115942 baud, 0.6% fast), 35 at 2 MHz and 57600 (57143,
 ; 0.8% slow). Interrupts are off from the start bit to the end of the stop bit, so that no handler stretches a bit; a
 ; handler that comes meanwhile runs once the byte has gone (87 us at 115200 baud, 174 at 57600).
+;
+; The PDK13 (the PMS150C) has no swapc: a bit goes on its pin by two skips (t0sn on the carry, then set0 or set1), 6
+; cycles whichever the bit is, its edge the fourth. The instructions around the wait take 10 cycles there, not 5
+; (padauk_console.inc's loops are counted for that, from the target's "pdk.core": 14 cycles of a bit are not the wait's,
+; not 9, so a bit is 17 cycles at least), and the start and stop bits take 2 and 3 more, so that every bit is as long.
 ;
 ; Before its first byte the console sends a 'U' (0x55) by itself, the line idle (high) for PADAUK_CONSOLE_IDLE bits
 ; before it and after it: easypdkprog's run mode (`easypdkprog start`), and the owner's PdkSharp board, wait for the
@@ -31,9 +36,11 @@
 ;
 ; Sources: PFS154 datasheet V1.07, 7.5 (swapc IO.n: the carry to an output pin's bit), 7.8 (the instructions' cycles:
 ; 2 for goto, call, idxm, pcadd, ret and a skip that skips, 1 for the others), 6.11 and 6.12 (PA, PAC); the same on
-; every PDK14 chip (each datasheet's section 7; the port's registers at the addresses of its target file:
+; every Padauk chip (each datasheet's section 7; the port's registers at the addresses of its target file:
 ; padauk_console.inc). easypdkprog's run mode and the 'U': free-pdk's easy-pdk-programmer-software (the programmer's
-; firmware times the IC's first character for the speed), and PdkSharp's README, "Run mode (step 5)".
+; firmware times the IC's first character for the speed), and PdkSharp's README, "Run mode (step 5)". The PDK13's
+; instructions: free-pdk's https://free-pdk.github.io/instruction-sets/PDK13 (no swapc; t0sn, set0 and set1 on the I/O
+; space, the same cycles).
 
     .module padauk_console
     .globl _padauk_console_put
@@ -44,6 +51,7 @@
     .globl _padauk_console_bits
     .globl _padauk_console_count
     .globl _chipsharp_pdk14_interrupts_back
+    .include "padauk_io.inc"
     .include "padauk_console.inc"
 
     .area DATA
@@ -72,21 +80,46 @@ _padauk_console_byte::
     set0.io PADAUK_CONSOLE_DATA, #PADAUK_CONSOLE_BIT    ; the start bit's edge
     call wait                       ; the wait
     nop                             ; 1
+    .if PDK_CORE - 13
+    .else
+    goto 13010$                     ; 2 (PDK13): the start bit as long as the others
+13010$:
+    .endif
     goto 00001$                     ; 2: as the loop's dzsn and goto
 00001$:
     sr bits                         ; 1: the next bit, from bit 0, into the carry
+    .if PDK_CORE - 13
     swapc.io PADAUK_CONSOLE_DATA, #PADAUK_CONSOLE_BIT   ; 1: on the pin, the bit's edge
+    .else
+    ; PDK13 (no swapc): the carry on the pin by a skip of each way, 6 cycles whichever it is, its edge the fourth
+    t0sn.io 0x00, #1                ; carry 0: skips, 2; carry 1: 1
+    goto 13001$                     ; carry 1: 2
+    nop                             ; carry 0: 1
+    set0.io PADAUK_CONSOLE_DATA, #PADAUK_CONSOLE_BIT    ; carry 0: the fourth, the bit's edge
+    goto 13002$                     ; carry 0: 2
+13001$:
+    set1.io PADAUK_CONSOLE_DATA, #PADAUK_CONSOLE_BIT    ; carry 1: the fourth, the bit's edge
+    nop                             ; carry 1: 1
+    nop                             ; carry 1: 1
+13002$:
+    .endif
     call wait                       ; the wait
     dzsn count                      ; 1, 2 after the eighth
     goto 00001$                     ; 2
     goto 00002$                     ; 2: as the loop's goto and sr
 00002$:
+    .if PDK_CORE - 13
+    .else
+    goto 13011$                     ; 2 (PDK13): with the nop, the last bit as long as the others
+13011$:
+    nop                             ; 1
+    .endif
     set1.io PADAUK_CONSOLE_DATA, #PADAUK_CONSOLE_BIT    ; the stop bit's edge
     call wait                       ; the stop bit lasts this and what comes before the next start bit: more than a bit
     goto _chipsharp_pdk14_interrupts_back
 
-; The wait: a bit's cycles but the 5 of the instructions around it (sr, swapc, dzsn, goto), the call and return
-; included: 2 + 1 + 3 * PADAUK_CONSOLE_LOOPS - 1 + PADAUK_CONSOLE_EXTRA + 2
+; The wait: a bit's cycles but the 5 of the instructions around it (sr, swapc, dzsn, goto; 10 on the PDK13: sr, the
+; skips' 6, dzsn, goto), the call and return included: 2 + 1 + 3 * PADAUK_CONSOLE_LOOPS - 1 + PADAUK_CONSOLE_EXTRA + 2
 wait:
     mov a, #PADAUK_CONSOLE_LOOPS
 00011$:
@@ -128,6 +161,14 @@ idle:
     call wait                       ; a bit's wait, and the loop's 5 cycles: a bit, with interrupts on
     nop
     nop
+    .if PDK_CORE - 13
+    .else
+    goto 13020$                     ; 5 more (PDK13: its wait is 5 shorter)
+13020$:
+    goto 13021$
+13021$:
+    nop
+    .endif
     dzsn count
     goto 00021$
     ret

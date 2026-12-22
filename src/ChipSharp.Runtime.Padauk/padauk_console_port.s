@@ -1,4 +1,4 @@
-; ChipSharp runtime for Padauk PDK14 chips: ChipSharp.Hardware.ConsolePort, the console's pin as raw bytes. The console
+; ChipSharp runtime for Padauk chips: ChipSharp.Hardware.ConsolePort, the console's pin as raw bytes. The console
 ; only sends (a pin driven bit by bit, padauk_console.s; nothing receives: the target's "consoleInput" is false), as the
 ; ATtiny85's: Write sends the bytes as they are, each gone when it returns, and Read finds nothing. A program that calls
 ; these owns the pin, and the runtime sends nothing of its own there: no 'U' before the first byte either (a program that
@@ -37,6 +37,7 @@
     .globl _padauk_console_bits
     .globl _padauk_console_count
     .globl _chipsharp_pdk14_interrupts_back
+    .include "padauk_io.inc"
 
     .area CODE
 _ChipSharp_Runtime_ConsolePortOpen::
@@ -113,8 +114,15 @@ _padauk_console_bytes::
     inc p
     idxm a, p                       ; its high byte
     or a, _padauk_console_bits
+    .if PDK_CORE - 13
     cneqsn a, #0
     goto _chipsharp_pdk14_interrupts_back
+    .else
+    ceqsn a, #0
+    goto 13001$
+    goto _chipsharp_pdk14_interrupts_back
+13001$:
+    .endif
     mov a, _padauk_console_bits
     sub a, #1
     mov _padauk_console_bits, a

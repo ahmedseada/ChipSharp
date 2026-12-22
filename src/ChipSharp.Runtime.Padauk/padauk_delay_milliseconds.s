@@ -1,4 +1,4 @@
-; ChipSharp runtime for Padauk PDK14 chips: Timing.DelayMilliseconds, which watches T16's count of microseconds go by
+; ChipSharp runtime for Padauk chips: Timing.DelayMilliseconds, which watches T16's count of microseconds go by
 ; (padauk_t16.s), so that a handler that runs meanwhile does not make it longer than asked, and any system clock times
 ; it the same. It waits at least the time given (0 or less: none), a count of T16 past each 1000 since the last (T16
 ; may have counted part of a microsecond when it starts), and at most a look at T16 more, a few microseconds. It never
@@ -13,6 +13,7 @@
     .globl _ChipSharp_Runtime_DelayMilliseconds
     .globl _ChipSharp_Runtime_DelayMilliseconds_PARM_1
     .globl _pfs154_t16
+    .include "padauk_io.inc"
 
     .area DATA
 _ChipSharp_Runtime_DelayMilliseconds_PARM_1::
@@ -30,8 +31,15 @@ _ChipSharp_Runtime_DelayMilliseconds::
     or a, _ChipSharp_Runtime_DelayMilliseconds_PARM_1+1
     or a, _ChipSharp_Runtime_DelayMilliseconds_PARM_1+2
     or a, _ChipSharp_Runtime_DelayMilliseconds_PARM_1+3
+    .if PDK_CORE - 13
     cneqsn a, #0
     ret
+    .else
+    ceqsn a, #0
+    goto 13001$
+    ret
+13001$:
+    .endif
     call _pfs154_t16
     mov start+0, a
     mov a, p

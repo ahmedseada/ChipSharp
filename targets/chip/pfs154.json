@@ -16,7 +16,11 @@
     // start-up calls and writes into IHRCR before the clock: a flash chip's. No "rop": the PFS154 has no ROP register
     // (free-pdk's pfs154.h has none; its interrupt pins and TM2's and TM3's IHRC are fixed: PFS154 datasheet V1.07, 6.4,
     // 6.18 and 6.22)
-    "factoryIhrcTrim": "0x7ed"
+    "factoryIhrcTrim": "0x7ed",
+    // each PWM pin's timer and output, as TMxC's bits 3-2 (OUTPUT) select it (datasheet V1.07, 6.18, TM2C: 1 PB2, 2
+    // PA3, 3 PB4; 6.22, TM3C: 1 PB5, 2 PB6, 3 PB7): the pins of "pinFunctions.pwm" by number, for the runtime's table
+    // of them (src/ChipSharp.Runtime.Padauk/padauk_pwm.s)
+    "pwmOutputs": { "3": "tm2.2", "10": "tm2.1", "12": "tm2.3", "13": "tm3.1", "14": "tm3.2", "15": "tm3.3" }
   },
   "memory": {
     // as SDCC's .ihx addresses it: two bytes for each 14-bit word (word n in bytes 2n and 2n + 1, low byte first, the

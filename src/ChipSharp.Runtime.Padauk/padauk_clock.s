@@ -1,4 +1,4 @@
-; ChipSharp runtime for Padauk PDK14 chips: the clock, T16's count of microseconds (padauk_t16.s) and the rounds it has
+; ChipSharp runtime for Padauk chips: the clock, T16's count of microseconds (padauk_t16.s) and the rounds it has
 ; gone, 65536 microseconds each, which its interrupt counts when bit 15 falls: 48 bits of microseconds, nearly nine
 ; years. The time of the timer event (padauk_timer.s), Stopwatch.GetTimestamp and Stopwatch.Frequency; the rest of the
 ; clock is in files of their own, for the programs that use them (padauk_tick_count.s, padauk_elapsed.s,
@@ -15,7 +15,7 @@
 ; which the linker puts there when a program has this file.
 ;
 ; Sources: PFS154 datasheet V1.07, 5.5 (Timer16), 5.7 (the interrupt controller), 6.4 and 6.5 (INTEN, INTRQ: T16's
-; bit) (the same layouts on every PDK14 chip, at the addresses of its target file: padauk_io.inc).
+; bit) (the same layouts on every Padauk chip, at the addresses of its target file: padauk_io.inc).
 
     .module padauk_clock
     .globl _pfs154_clock_rounds
