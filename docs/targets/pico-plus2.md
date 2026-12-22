@@ -134,9 +134,9 @@ SRAM keep the static fields (32 KB) and the stack (8 KB, SRAM8 and SRAM9, as on 
 ## In the simulator
 
 `chipsim rp2350` runs the board's programs in chipsim, rp2350js ported to .NET, through the chip's own bootrom, which
-it reads from the file `CHIPSHARP_RP2350_BOOTROM` names ([The RP2040 and RP2350 in
-chipsim](../hardware/simulator.md#the-rp2040-and-rp2350-in-chipsim)); `tools/rp2350-sim/run.mjs` runs them in rp2350js
-itself, in Node.js, with the same options and lines, the reference chipsim is checked against:
+`chipsharp setup -t pico-plus2 --with-emulators` fetches (or the file `CHIPSHARP_RP2350_BOOTROM` names: [The RP2040 and
+RP2350 in chipsim](../hardware/simulator.md#the-rp2040-and-rp2350-in-chipsim)); `tools/rp2350-sim/run.mjs` runs them in
+rp2350js itself, in Node.js, with the same options and lines, the reference chipsim is checked against:
 
 - `--psram`: the board's PSRAM, checked (`tools/rp2350-sim/psram.mjs`). rp2350js has a PSRAM at `0x11000000`, but it
   answers whatever the program did. The model answers only once the bring-up is right: GPIO 47 as chip select 1, the

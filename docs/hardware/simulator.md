@@ -624,11 +624,11 @@ entered the image (`booted: ...`), as there.
 Raspberry Pi's own boot ROM, as rp2350js does: `bootrom-combined.bin` of the release A2 of
 [pico-bootrom-rp2350](https://github.com/raspberrypi/pico-bootrom-rp2350) (32 KB; BSD-3-Clause, but for two files its
 licence names). rp2350js carries a copy; ChipSharp does not, so chipsim reads it from a file: the one the environment
-variable `CHIPSHARP_RP2350_BOOTROM` names (or `bootrom-combined.bin` in the folder it names), else the one in `chipsharp
-setup`'s tools folder (the tool `rp2350-bootrom` of [Setting up the tools](../tools/setup-tools.md), which the RP2350's
-setup lists once its hash is confirmed against the release; until then, set the variable). chipsim checks the file by
-its SHA-256, which is that of rp2350js's copy, so that it runs the bytes rp2350js runs. Without the file, or with
-another, the run stops before it starts and says where it looked and what to set
+variable `CHIPSHARP_RP2350_BOOTROM` names (or `bootrom-combined.bin` in the folder it names), else setup's
+`rp2350-bootrom` ([Setting up the tools](../tools/setup-tools.md)), which `chipsharp setup -t rp2350-zero
+--with-emulators` fetches for the RP2350 boards, pinned by its SHA-256 and confirmed against the release's download on
+2026-12-22. chipsim checks the file by its SHA-256, which is that of rp2350js's copy, so that it runs the bytes rp2350js
+runs. Without the file, or with another, the run stops before it starts and says where it looked and what to set
 (`src/ChipSharp.Simulators/Rp2/Rp2350BootRom.cs`).
 
 **Exit codes**, as the .mjs files give them:
