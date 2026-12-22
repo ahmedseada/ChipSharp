@@ -103,25 +103,12 @@ internal static class AvrTools
         }
     });
 
-    /// <summary>Null when the simulator can run; otherwise why not.</summary>
-    public static readonly Lazy<string?> MissingSimulator = new(() =>
-    {
-        if (MissingZig.Value is { } zig)
-        {
-            return zig;
-        }
+    /// <summary>
+    /// Null when the simulator can run; otherwise why not. chipsim, which runs the AVR chips, is built with the tests,
+    /// so only Zig, which builds the programs, can be missing.
+    /// </summary>
+    public static readonly Lazy<string?> MissingSimulator = new(() => MissingZig.Value);
 
-        if (PicoTools.Node is null)
-        {
-            return "Node.js (node) is not on the PATH; the avr8js simulator runs on it. Install Node.js 18 or later.";
-        }
-
-        var package = Path.Combine(Simulator, "node_modules", "avr8js", "package.json");
-        return File.Exists(package)
-            ? null
-            : $"The simulator's packages are not installed: run 'npm ci' in '{Simulator}' once.";
-    });
-
-    /// <summary>tools/avr-sim.</summary>
+    /// <summary>tools/avr-sim, the Node.js simulator chipsim's AVR chips follow (the two-chip tests run it still).</summary>
     public static string Simulator => Path.Combine(Repository.Root, "tools", "avr-sim");
 }

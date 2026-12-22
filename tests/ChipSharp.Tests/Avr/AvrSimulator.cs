@@ -1,7 +1,6 @@
-using System.Diagnostics;
 using System.Globalization;
 using System.Text.RegularExpressions;
-using ChipSharp.Tests.Pico;
+using ChipSharp.Simulators;
 
 namespace ChipSharp.Tests.Avr;
 
@@ -14,7 +13,7 @@ internal sealed record AvrPinChange(double Milliseconds, string Pin, string Stat
 /// </summary>
 internal sealed record AvrPwmPeriod(double Milliseconds, string Pin, double Hertz, double Duty, double HighMicroseconds);
 
-/// <summary>What one run of tools/avr-sim/run.mjs printed, and the bytes the program wrote to USART0.</summary>
+/// <summary>What one run of chipsim's AVR chip (run.mjs's options and lines) printed, and the bytes the program wrote to USART0.</summary>
 internal sealed partial record AvrSimulatorRun(int ExitCode, string Output, string Errors, byte[] Usart0)
 {
     /// <summary>Every PWM period printed, in order (each one that differs from the one before).</summary>
@@ -84,48 +83,46 @@ internal sealed partial record AvrSimulatorRun(int ExitCode, string Output, stri
     private static partial Regex BaudLine();
 }
 
-/// <summary>Runs a .hex in the avr8js simulator (an Arduino Uno's ATmega328P) through tools/avr-sim/run.mjs.</summary>
+/// <summary>
+/// Runs a .hex in chipsim's AVR chips (an Arduino Uno's ATmega328P; --chip atmega32u4 or attiny85 for the others), in
+/// this process: chipsim takes tools/avr-sim/run.mjs's options and prints its lines, and the recorded runs of
+/// tests/scenarios/avr print the same in both (docs/contributing/chipsim-avr.md). No Node.js.
+/// </summary>
 internal static class AvrSimulator
 {
     /// <summary>
-    /// Runs <paramref name="hex"/> for at most <paramref name="milliseconds"/> of simulated time, with more of run.mjs's
-    /// options after that (e.g. "--input", "D2=high").
+    /// Runs <paramref name="hex"/> for at most <paramref name="milliseconds"/> of simulated time, with more of
+    /// run.mjs's options after that (e.g. "--input", "D2=high").
     /// </summary>
     public static async Task<AvrSimulatorRun> RunAsync(string hex, int milliseconds, params string[] options)
     {
         var usart = Path.ChangeExtension(hex, ".usart0.bin");
-        var start = new ProcessStartInfo(PicoTools.Node ?? "node")
-        {
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
         string[] arguments =
         [
-            Path.Combine(AvrTools.Simulator, "run.mjs"), hex,
-            "--ms", milliseconds.ToString(CultureInfo.InvariantCulture), "--usart0", usart, .. options,
+            "atmega328p", hex, "--ms", milliseconds.ToString(CultureInfo.InvariantCulture), "--usart0", usart,
+            .. options,
         ];
-        foreach (var argument in arguments)
-        {
-            start.ArgumentList.Add(argument);
-        }
 
-        using var process = Process.Start(start) ?? throw new InvalidOperationException("node did not start.");
-        var output = process.StandardOutput.ReadToEndAsync();
-        var errors = process.StandardError.ReadToEndAsync();
-        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+        // chipsim's AVR commands, as `chipsim atmega328p` runs them (run.mjs's --chip hands over to the other chips);
+        // its lines end in \n, as Node writes run.mjs's, on every system
+        var run = Task.Run(() =>
+        {
+            using var output = new StringWriter(CultureInfo.InvariantCulture) { NewLine = "\n" };
+            using var errors = new StringWriter(CultureInfo.InvariantCulture) { NewLine = "\n" };
+            var exitCode = Simulation.Command(arguments, output, errors);
+            return (ExitCode: exitCode, Output: output.ToString(), Errors: errors.ToString());
+        });
+        (int ExitCode, string Output, string Errors) result;
         try
         {
-            await process.WaitForExitAsync(timeout.Token);
+            result = await run.WaitAsync(TimeSpan.FromMinutes(3));
         }
-        catch (OperationCanceledException)
+        catch (TimeoutException)
         {
-            process.Kill(entireProcessTree: true);
             throw new TimeoutException($"The simulator ran '{hex}' for more than 3 minutes.");
         }
 
-        return new AvrSimulatorRun(process.ExitCode, await output, await errors,
+        return new AvrSimulatorRun(result.ExitCode, result.Output, result.Errors,
             File.Exists(usart) ? await File.ReadAllBytesAsync(usart) : []);
     }
 }
