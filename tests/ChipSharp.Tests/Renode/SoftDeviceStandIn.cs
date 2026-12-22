@@ -58,7 +58,8 @@ internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
     /// (connect, disconnect, subscribe &lt;uuid&gt;, unsubscribe &lt;uuid&gt;, write &lt;uuid&gt; [bytes], read
     /// &lt;uuid&gt;, end; docs/hardware/ble.md), so that one script runs on both, and the SoftDevice's own requests besides
     /// (mtu &lt;n&gt;, phy &lt;1m|2m|coded&gt;, datalength &lt;octets&gt;, pair, prepare &lt;uuid&gt;, timeout), and since step 5
-    /// the chip's side (vbus &lt;on|off&gt;, flash error, temperature &lt;celsius&gt;). A line that is not a step stops the
+    /// the chip's side (vbus &lt;on|off&gt;, flash error, temperature &lt;celsius&gt;), and the USB console's PC (touch
+    /// &lt;baud&gt;: the port opened at that speed and closed). A line that is not a step stops the
     /// run's script with a Python exception that names it.
     /// </summary>
     public string? Phone { get; init; }
@@ -333,6 +334,18 @@ internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
     /// <item>USBD: plain memory (the overlay's, Renode's nRF52840 having none); a write of its ENABLE (0x40027500) or
     /// USBPULLUP (0x40027504) logs <c>usb 0 usbd enable &lt;value&gt;</c> or <c>usb 0 usbd pullup &lt;value&gt;</c>. Its
     /// EVENTCAUSE reads back what the driver wrote, so the driver's wait for READY ends at once.</item>
+    /// <item>The USB console's PC, for the 1200-baud touch (docs/targets/nrf52840.md): the script's <c>touch
+    /// &lt;baud&gt;</c>, once the device's pull-up is on (<c>usb 0 host touch &lt;baud&gt;</c>), plays a terminal opening the
+    /// port at that speed and closing it, as control requests on endpoint 0 the way USBD presents them (PS "USBD", "Control
+    /// transfers"; no enumeration: CDC's class requests need none): SET_LINE_CODING (&lt;baud&gt; 8N1, its 7 bytes),
+    /// SET_CONTROL_LINE_STATE 3 (DTR and RTS on), SET_CONTROL_LINE_STATE 0 (off), a millisecond apart. Each SETUP's 8 bytes
+    /// go into BMREQUESTTYPE to WLENGTHH with EVENTS_EP0SETUP and USBD's interrupt (IRQ 39) pending; TASKS_EP0RCVOUT gets
+    /// the data stage (SIZE.EPOUT[0] and EVENTS_EP0DATADONE), TASKS_STARTEPOUT[0] moves it into RAM at EPOUT[0].PTR (at most
+    /// MAXCNT bytes, AMOUNT, EVENTS_ENDEPOUT[0] at once); TASKS_EP0STATUS ends the request with the line <c>usb 0 host
+    /// &lt;request&gt; -&gt; status</c> (<c>-&gt; data 7, status</c> after a data stage), TASKS_EP0STALL with <c>-&gt;
+    /// stall</c>. A write of SCB's AIRCR with SYSRESETREQ (0x05FA0004) logs <c>usb 0 system reset</c>; Renode then
+    /// restarts the core at the MBR, and the stand-in its SoftDevice, as disabled, with GPREGRET kept (a retained register)
+    /// and VBUS as it was.</item>
     /// </list>
     /// </para>
     /// <para>
@@ -1237,6 +1250,98 @@ internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
         chipsharp_watch(0x40027500, chipsharp_sd_usbd('enable'))
         chipsharp_watch(0x40027504, chipsharp_sd_usbd('pullup'))
 
+        # The USB console's PC (the touch step): control requests on endpoint 0, as USBD presents them to the driver
+        chipsharp_usbd = 0x40027000
+
+        class ChipSharpUsbHost:
+            def __init__(self):
+                self.requests = []
+                self.current = None
+                self.moved = None
+
+        chipsharp_usb_host = ChipSharpUsbHost()
+
+        def chipsharp_usbd_set(offset, value):
+            chipsharp_bus.WriteDoubleWord(chipsharp_usbd + offset, value)
+
+        def chipsharp_usbd_get(offset):
+            return chipsharp_bus.ReadDoubleWord(chipsharp_usbd + offset)
+
+        def chipsharp_usbd_interrupt():
+            chipsharp_bus.WriteDoubleWord(0xE000E200 + 4 * (39 // 32), 1 << (39 % 32))
+
+        # the next request's SETUP: its 8 bytes, EVENTS_EP0SETUP, the interrupt
+        def chipsharp_usb_host_next(t=None):
+            host = chipsharp_usb_host
+            if len(host.requests) == 0:
+                return
+            host.current = host.requests.pop(0)
+            host.moved = None
+            setup = host.current[1]
+            for i in range(8):
+                chipsharp_usbd_set(0x480 + 4 * i, setup[i])
+            chipsharp_usbd_set(0x15C, 1)
+            chipsharp_usbd_interrupt()
+
+        def chipsharp_usb_host_ended(answer):
+            host = chipsharp_usb_host
+            if host.current is None:
+                return
+            chipsharp_emit('usb 0 host %s -> %s' % (host.current[0], answer))
+            host.current = None
+            chipsharp_sd_later(1, chipsharp_usb_host_next)
+
+        # TASKS_EP0RCVOUT: the PC's OUT packet of the data stage comes (SIZE.EPOUT[0], EVENTS_EP0DATADONE)
+        def chipsharp_usbd_receive(cpu, at, width, value):
+            host = chipsharp_usb_host
+            if host.current is not None and host.current[2] is not None:
+                chipsharp_usbd_set(0x4A0, len(host.current[2]))
+                chipsharp_usbd_set(0x128, 1)
+                chipsharp_usbd_interrupt()
+
+        # TASKS_STARTEPOUT[0]: EasyDMA moves it into RAM (at most MAXCNT bytes), EVENTS_ENDEPOUT[0] at once
+        def chipsharp_usbd_move(cpu, at, width, value):
+            host = chipsharp_usb_host
+            if host.current is None or host.current[2] is None:
+                return
+            data = host.current[2]
+            count = min(len(data), chipsharp_usbd_get(0x704))
+            to = chipsharp_usbd_get(0x700)
+            for i in range(count):
+                chipsharp_bus.WriteByte(to + i, data[i])
+            chipsharp_usbd_set(0x708, count)
+            chipsharp_usbd_set(0x130, 1)
+            host.moved = count
+
+        def chipsharp_usbd_status(cpu, at, width, value):
+            moved = chipsharp_usb_host.moved
+            chipsharp_usb_host_ended('status' if moved is None else 'data %d, status' % moved)
+
+        def chipsharp_usbd_stall(cpu, at, width, value):
+            chipsharp_usb_host_ended('stall')
+
+        # a system reset restarts the SoftDevice with the chip (Renode restarts the core at the MBR, and the program after
+        # it): its state afresh but what a reset leaves, GPREGRET (retained: PS "POWER"), VBUS (the cable's) and the
+        # script's die temperature and flash errors; the PC's requests not done are dropped
+        def chipsharp_system_reset(cpu, at, width, value):
+            global chipsharp_sd
+            if (value & 0xFFFF0004) == 0x05FA0004:
+                chipsharp_emit('usb 0 system reset')
+                old = chipsharp_sd
+                chipsharp_sd = ChipSharpSoftDevice(old.ram_base)
+                chipsharp_sd.gpregret = old.gpregret
+                chipsharp_sd.usb_status = old.usb_status
+                chipsharp_sd.temperature = old.temperature
+                chipsharp_sd.flash_errors = old.flash_errors
+                chipsharp_usb_host.requests = []
+                chipsharp_usb_host.current = None
+
+        chipsharp_watch(0x4002704C, chipsharp_usbd_receive)
+        chipsharp_watch(0x40027028, chipsharp_usbd_move)
+        chipsharp_watch(0x40027050, chipsharp_usbd_status)
+        chipsharp_watch(0x40027054, chipsharp_usbd_stall)
+        chipsharp_watch(0xE000ED0C, chipsharp_system_reset)
+
         # ---- The phone (Bluetooth LE step 4): a script's steps at their times in milliseconds of virtual time, each line
         # "<ms> <step> [arguments]" as the PC stand-in's CHIPSHARP_BLE_SCRIPT (connect, disconnect, subscribe <uuid>,
         # unsubscribe <uuid>, write <uuid> [bytes], read <uuid>, end), and the SoftDevice's own requests (mtu <n>, phy
@@ -1254,7 +1359,7 @@ internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
                 self.argument = number_argument
 
         chipsharp_sd_step_names = ['connect', 'disconnect', 'subscribe', 'unsubscribe', 'write', 'read', 'end', 'mtu', 'phy',
-            'datalength', 'pair', 'prepare', 'timeout', 'vbus', 'flash', 'temperature']
+            'datalength', 'pair', 'prepare', 'timeout', 'vbus', 'flash', 'temperature', 'touch']
 
         def chipsharp_sd_steps(lines):
             steps = []
@@ -1290,7 +1395,7 @@ internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
                             raise Exception('%s: "%s" is not a byte (two hex digits)' % (where, word))
                         values.append(int(word, 16))
                     rest = []
-                if name in ('mtu', 'datalength'):
+                if name in ('mtu', 'datalength', 'touch'):
                     if len(rest) != 1:
                         raise Exception('%s: %s needs a number' % (where, name))
                     argument = int(rest[0])
@@ -1374,6 +1479,19 @@ internal sealed record SoftDeviceStandIn(byte[]? Info, uint RamBase)
                     sd.usb_status = 0
                     if sd.usb_events['removed']:
                         chipsharp_sd_soc(11)
+                return True
+            if step.name == 'touch':
+                # the PC opens the USB console's port at the speed and closes it (once the device's pull-up is on): the line
+                # coding, then the control line state with DTR and RTS on, then off
+                if chipsharp_usbd_get(0x504) == 0:
+                    return False
+                baud = step.argument
+                chipsharp_emit('usb 0 host touch %d' % baud)
+                chipsharp_usb_host.requests = [
+                    ('SET_LINE_CODING %d' % baud, [0x21, 0x20, 0, 0, 0, 0, 7, 0], chipsharp_sd_le32(baud) + [0, 0, 8]),
+                    ('SET_CONTROL_LINE_STATE 3', [0x21, 0x22, 3, 0, 0, 0, 0, 0], None),
+                    ('SET_CONTROL_LINE_STATE 0', [0x21, 0x22, 0, 0, 0, 0, 0, 0], None)]
+                chipsharp_usb_host_next()
                 return True
             if step.name == 'flash':
                 # the next flash operation the SoftDevice takes ends with NRF_EVT_FLASH_OPERATION_ERROR, the flash unchanged

@@ -25,6 +25,12 @@ internal sealed record RenodeOptions(RenodeMachine Machine, string Elf, double M
     public IReadOnlyList<RenodeSend> Sends { get; init; } = [];
 
     public IReadOnlyList<RenodeVoltage> Voltages { get; init; } = [];
+
+    /// <summary>
+    /// Monitor commands run once the program is loaded and the watches are set, before the time runs: what the board has
+    /// that the platform's description cannot say, such as an SD card from an image file (<c>machine SdCardFromFile</c>).
+    /// </summary>
+    public IReadOnlyList<string> Commands { get; init; } = [];
 }
 
 /// <summary>How a run ended: the program ended (chipsharp_halt), it failed (a fault or the failure stop), or the time ran out.</summary>
@@ -78,7 +84,8 @@ internal sealed class RenodeResult
 /// </summary>
 internal static partial class RenodeRun
 {
-    private static readonly SemaphoreSlim Runs = new(2);
+    /// <summary>The Renode runs at once, two at most: this class's, and tools/stm32-sim/device-mode.mjs's (DeviceModeRun).</summary>
+    internal static readonly SemaphoreSlim Runs = new(2);
 
     /// <summary>Runs <paramref name="options"/>; <paramref name="folder"/> holds its files (the platform, the script, the events).</summary>
     public static async Task<RenodeResult> RunAsync(RenodeOptions options, string folder)
@@ -180,6 +187,11 @@ internal static partial class RenodeRun
             {
                 // the USB host terminal on the chip's core: it enumerates the device once the program connects
                 await Do($"{RenodeMachine.UsbTerminal} Register {controller} 0");
+            }
+
+            foreach (var command in options.Commands)
+            {
+                await Do(command);
             }
 
             foreach (var uart in machine.Uarts)
@@ -318,7 +330,7 @@ internal static partial class RenodeRun
         answer.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).LastOrDefault() ?? "";
 
     // a space escaped: the monitor's @path ends at a space (a user's temp folder, C:\Users\First Last\...), not at "\ "
-    private static string Slashes(string path) => Path.GetFullPath(path).Replace('\\', '/').Replace(" ", "\\ ", StringComparison.Ordinal);
+    internal static string Slashes(string path) => Path.GetFullPath(path).Replace('\\', '/').Replace(" ", "\\ ", StringComparison.Ordinal);
 
     private static int FreePort()
     {

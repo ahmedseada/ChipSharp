@@ -31,8 +31,8 @@ namespace ChipSharp.Hardware;
 /// <para>
 /// <b>Where it runs:</b> the PC (<c>-t host</c>, <c>host-c</c> and <c>host-vm</c>, built on Windows): Windows' own
 /// sockets, with no network to join; a listener is on the PC itself (127.0.0.1) unless the environment variable
-/// <c>CHIPSHARP_NET_LISTEN</c> is <c>any</c>. The ESP32-S3 and ESP32 boards, whose program is built with ESP-IDF and its
-/// lwIP stack, as one that uses <see cref="Wifi"/> is. <c>chipsharp check</c> refuses Net on every other target and says
+/// <c>CHIPSHARP_NET_LISTEN</c> is <c>any</c>. The ESP32-S3, ESP32, ESP32-C3, C6 and C5 boards, whose program is built
+/// with ESP-IDF and its lwIP stack, as one that uses <see cref="Wifi"/> is. <c>chipsharp check</c> refuses Net on every other target and says
 /// why. For code written once for any network part, <c>ChipSharp.Components.INetwork</c> has these members as instance
 /// members: the target's own stack is <c>NetStack</c>, an ESP-AT modem on a serial port <c>EspAtNet</c>, a W5500 Ethernet
 /// module <c>W5500</c> (docs/hardware/net.md).

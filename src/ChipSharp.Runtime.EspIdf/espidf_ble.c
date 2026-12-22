@@ -1,4 +1,5 @@
-// ChipSharp runtime of an ESP-IDF build on the ESP32-S3 and the ESP32 (the runtime "espidf-xtensa"): Bluetooth LE through
+// ChipSharp runtime of an ESP-IDF build on the ESP32-S3 and the ESP32 (the runtime "espidf-xtensa"), and on the ESP32-C3,
+// C6 and C5 (the runtime "espidf-riscv", Bluetooth LE step 8): Bluetooth LE through
 // ESP-IDF's NimBLE host, the radio layer ("port") under the core every radio shares (src/ChipSharp.Runtime.Shared/
 // chipsharp_ble.c, which esp-clang compiles with the program; its first comment describes the port's eleven functions),
 // in a program that uses ChipSharp.Hardware.Ble or BleSerial (Bluetooth LE step 7). Only such a program has this file and
@@ -78,6 +79,13 @@
 // a value has 20 bytes, as the API says), one phone at a time (CONFIG_BT_NIMBLE_MAX_CONNECTIONS=1), legacy advertising
 // (CONFIG_BT_NIMBLE_EXT_ADV=n, which ble_gap_adv_set_data needs). The program's end leaves the radio as it was: ESP-IDF's
 // tasks run on (espidf_xtensa.c's chipsharp_halt suspends the program's task alone), as Wi-Fi does; a failure the same.
+//
+// On the RISC-V chips, which have one core (CONFIG_FREERTOS_UNICORE), NimBLE's host task and the controller's run on the
+// program's own core, above the program's task (priority configMAX_PRIORITIES - 4, the program's 5), as Wi-Fi's tasks do:
+// the port's waits (pause, radio_take) let them run. With that core's interrupts held off (Interrupts.Off) nothing else
+// runs, so a call that waits for them would wait for good: advertising, a notification, a flush and Ble.Stop stop the
+// program instead (BLE_WAITS), as Net's members do (chipsharp_net.c). On the two-core chips NimBLE runs on core 0
+// meanwhile, and those calls wait as before.
 
 #include <stdint.h>
 #include <string.h>
@@ -190,6 +198,28 @@ __attribute__((noreturn)) static void refused(const char *call, int result)
         "ChipSharp: please report it, with the program.\r\n");
     chipsharp_halt_failure();
 }
+
+// The first line of a port function that waits for NimBLE's tasks: on a chip of one core, a program that holds its
+// interrupts off stops with a message, instead of waiting for ever (see the top); nothing on a chip of two.
+#if CONFIG_FREERTOS_UNICORE
+__attribute__((noreturn)) void chipsharp_fail(const char *message);
+
+static void ble_waits(void)
+{
+    unsigned int status;
+    __asm__ volatile("csrr %0, mstatus" : "=r"(status));
+    if (xPortInIsrContext() || (status & 0x8u) == 0 || xTaskGetSchedulerState() != taskSCHEDULER_RUNNING)
+    {
+        chipsharp_fail("System.InvalidOperationException: Ble and BleSerial wait for ESP-IDF's Bluetooth task, which runs on "
+                       "this chip's one core and cannot while Interrupts.Off holds the interrupts off: call them after "
+                       "Interrupts.Restore.");
+    }
+}
+
+#define BLE_WAITS() ble_waits()
+#else
+#define BLE_WAITS() ((void)0)
+#endif
 
 // ---- The core's lock, and the port's ---------------------------------------------------------------------------------
 
@@ -575,6 +605,7 @@ static void start_stack(void)
 void chipsharp_ble_port_advertise(int32_t connectable, const uint8_t *name, int32_t name_count, const uint8_t *data,
     int32_t data_count)
 {
+    BLE_WAITS();
     start_stack(); // a peripheral's table came before this (none for a beacon, nor for a peripheral without characteristics)
 
     // the GAP Device Name, when it changed: set while no phone can read it (a beacon has none; a peripheral's comes after
@@ -628,6 +659,7 @@ void chipsharp_ble_port_value(int32_t index, const uint8_t *data, int32_t count)
 
 void chipsharp_ble_port_notify(int32_t index, const uint8_t *data, int32_t count)
 {
+    BLE_WAITS();
     int32_t s = slot(index);
     if (s < 0 || s >= SLOTS || val_handles[s] == 0)
     {
@@ -675,6 +707,7 @@ void chipsharp_ble_port_notify(int32_t index, const uint8_t *data, int32_t count
 
 void chipsharp_ble_port_flush(void)
 {
+    BLE_WAITS();
     while (connection != BLE_HS_CONN_HANDLE_NONE && buffers != 0 && ble_hs_hci_get_avail_pkts() < buffers)
     {
         pause();
@@ -683,6 +716,7 @@ void chipsharp_ble_port_flush(void)
 
 void chipsharp_ble_port_stop(void)
 {
+    BLE_WAITS();
     if (!started)
     {
         return;

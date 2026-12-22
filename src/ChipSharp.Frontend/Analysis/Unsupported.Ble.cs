@@ -9,8 +9,9 @@ internal sealed partial record Unsupported
     /// <summary>Where ChipSharp's Bluetooth LE runs, and what docs/hardware/ble.md says is coming.</summary>
     private const string BlePlan = "ChipSharp's Bluetooth LE runs on the PC, a stand-in with a scripted phone (-t host), " +
         "on the nRF52840 SuperMini through Nordic's SoftDevice S140 in its flash (-t nrf52840-supermini), and on the " +
-        "ESP32-S3 and the ESP32 through ESP-IDF's NimBLE, in the ESP-IDF build a program that uses Ble is built with " +
-        "(-t esp32s3-devkitc, -t esp32-devkitc); the ESP32-C3, C5 and C6 come next (docs/hardware/ble.md).";
+        "ESP32-S3, ESP32, ESP32-C3, C6 and C5 through ESP-IDF's NimBLE, in the ESP-IDF build a program that uses Ble is " +
+        "built with (-t esp32s3-devkitc, -t esp32-devkitc, -t esp32c3-supermini, -t esp32c6-supermini, -t esp32c5-devkitc) " +
+        "(docs/hardware/ble.md).";
 
     /// <summary>
     /// A call of ChipSharp.Hardware.Ble or BleSerial (<paramref name="type"/>, its full name) on a target with no
@@ -32,7 +33,7 @@ internal sealed partial record Unsupported
     /// <summary>
     /// A call of ChipSharp.Hardware.Ble or BleSerial on a target whose radio ChipSharp does not drive yet (the target
     /// file's <c>"ble": { "radio": ... }</c>, with <c>"ble": false</c> among its capabilities, and no build of its own that
-    /// drives it): the ESP32-C3's, C5's and C6's, the Pico W's.
+    /// drives it): the Pico W's (the ESP32-C3's, C5's and C6's are driven through ESP-IDF since Bluetooth LE step 8).
     /// </summary>
     public static Unsupported BleRadioNotSupported(string type, string target, string radio) => Rule(
         $"{type} needs Bluetooth LE, and the target '{target}' has a radio ({radio}), but ChipSharp does not drive it yet",

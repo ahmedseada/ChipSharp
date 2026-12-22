@@ -26,7 +26,8 @@
     "fpu": false,         // no float hardware
     "atomics": "none",    // no atomic instructions: briefly disable interrupts instead
     "unalignedAccess": true,  // an 8-bit processor reads and writes byte by byte: any address will do
-    "stackCheck": false,  // not yet: the functions that may recurse do not check the stack pointer (see armv6m.json)
+    "stackCheck": true,   // nothing stops a stack that runs into the variables: the functions that can recurse, and those
+                          // with 64 bytes of arrays or more, check the stack pointer (see armv6m.json)
     "heap": false,        // a chip's file says what it has
     "console": false,
     "clock": false        // a chip's file says, with its runtime's timer (the atmega328p's: Timer1)

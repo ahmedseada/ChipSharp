@@ -129,6 +129,20 @@ internal sealed record QemuOptions
     public bool Nic { get; init; }
 
     /// <summary>
+    /// With <see cref="Nic"/>: the PC's TCP ports that slirp forwards to the guest's, each "host-port to guest-port"
+    /// (<c>hostfwd=tcp:127.0.0.1:H-:G</c> on the NIC, the PC's loopback only), so a test on the PC reaches a server in the
+    /// program (docs/hardware/net.md, "On the ESP32-S3 and ESP32": the listener reached through QEMU's hostfwd).
+    /// </summary>
+    public IReadOnlyList<(int Host, int Guest)> NicForwards { get; init; } = [];
+
+    /// <summary>
+    /// An SD card: the path of its disk image (<c>-drive if=sd,format=raw,file=...</c>), which QEMU's SD card model (hw/sd/sd.c)
+    /// serves behind the machine's SD/MMC host, writing to the file as the card is written; its size a power of 2. Null for
+    /// none, the slot empty.
+    /// </summary>
+    public string? SdCard { get; init; }
+
+    /// <summary>
     /// An ESP-IDF app (src/ChipSharp.Abstractions/EspIdfBuild.cs: a program that uses Wifi): both CPUs run (ESP-IDF starts
     /// the APP CPU, and the program's task is on it), so neither is parked; and the run ends where the program's glue
     /// reaches <see cref="HaltFunction"/> (Finished) or <see cref="FailureFunction"/> (Failed), at the functions' first

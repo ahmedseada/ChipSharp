@@ -529,14 +529,20 @@ public static partial class Simulation
         adxl345, ina226[@overflow], max17048, mcp9808, lm75[@half], sht4x, bmp180, tcs34725, apds9960[@up|@down|@left|@right],
         max30102[@<beats a minute>], vl53l0x[@<mm>|@none], pcf8563[@<date>|@halted], mcp4725, mpr121[@<touched
         electrodes>|@overcurrent], pcf8575[@<pins held low>], ht16k33[@<rows|matrix|digits>[-k<line>:<key>]] (an LED
-        driver with key scan), ssd1309 and ssd1327[=<file.png>] (OLEDs, their rows of text, and their picture at the end);
+        driver with key scan), ssd1309 and ssd1327[=<file.png>] (OLEDs, their rows of text, and their picture at the end),
+        scd4x, sgp30, ens160, mlx90614, veml7700, ltr390, mpu9250, bno055 (air, light, heat and motion sensors) and pn532
+        (an NFC reader);
         --spi w25q16 to w25q128@<chip select>[=<file>] (a NOR flash, its bytes from the file and back to it), ws2812,
         sk6812rgbw and apa102 (LEDs on TX), mcp4822@<chip select>,
         the memories 23k640 to 23lc1024, aps6404, fm25l04, mb85rs16 to mb85rs4m and 25lc010 to 25lc1024 @<chip
         select>[=<file>], sdcard@<chip select>=<disk image>, mcp2515@<chip select>=<8|16>,<bitrate>[,alone|,short],
         sx1276@<chip select>=<hertz>[,<spreading factor>,<kHz>], max6675 and max31855@<chip select>[=<celsius>[@<ms>ms],...],
         xpt2046@<chip select>[,<irq>][=<x>/<y>/<ohms>|up[@<ms>ms],...], pcd8544 and gc9a01@<cs>,<dc>[,<reset>][=<file.png>],
-        ssd1680-213 and ssd1680-290@<cs>,<dc>,<reset>,<busy>[=<file.png>].
+        ssd1680-213 and ssd1680-290@<cs>,<dc>,<reset>,<busy>[=<file.png>], the TFTs ili9488, ili9488-ips, st7796,
+        st7796-ips, st7796-mirrored, ili9341, st7789 (-square, -small) and st7735 (-black, -green, -square, -mini,
+        -mini-plugin)@<cs>,<dc>[,<reset>][=<file.png>], the last ten also by their 3-wire interface (9-bit frames, no D/C
+        pin) as <name>-3wire@<cs>[,<reset>][=<file.png>], pn532@<ss>[=<card>], w5500@<cs>[,<reset>][=...] (Ethernet, its
+        sockets the PC's) and sx1262@<cs>,<busy>[,<reset>[,<dio1>]]=<hertz>[,<factor>,<kHz>] (a LoRa radio).
 
         --lcd puts a character LCD (an HD44780) on pins of its own, with no backpack: --lcd PD2,PD3,PC4,PC5,PC6,PC7=lcd1602
         has RS, E and D4 to D7 on those pins, RW on GND (a seventh pin lights the backlight; lcd2004: 20x4). It prints what

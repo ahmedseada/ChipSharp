@@ -160,9 +160,11 @@ public sealed class EsptoolFlasher : IFlasher
     /// <paramref name="imagePath"/> is one: the target's chip file has an "espIdf" block (src/ChipSharp.Abstractions/
     /// EspIdfBuild.cs) with the offsets ("bootloader", "partitionTable", "app"), and the image is the app chipsharp build
     /// wrote (an ESP image for the target's chip with segments the bootloader maps from the flash) with Name.bootloader.bin
-    /// and Name.partitions.bin beside it: ESP-IDF's bootloader, the partition table, then the app. Null for any other image.
+    /// and Name.partitions.bin beside it: ESP-IDF's bootloader, the partition table, then the app. Null for any other image,
+    /// and for such an image with neither of the two beside it (the freestanding build's Name.bin, for Wokwi), which
+    /// <see cref="CheckImage"/> refuses naming the ROM-direct image.
     /// </summary>
-    /// <exception cref="ChipSharpException">It is such an app, but the bootloader or the partition table is not beside it.</exception>
+    /// <exception cref="ChipSharpException">It is such an app, with one of the two beside it and not the other.</exception>
     public static IReadOnlyList<(string Offset, string Path)>? EspIdfFiles(string imagePath, TargetDescription target)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(imagePath);
@@ -199,6 +201,14 @@ public sealed class EsptoolFlasher : IFlasher
             (Offset("app"), Path.GetFullPath(imagePath)),
         ];
         var missing = files.Where(file => !File.Exists(file.Path)).Select(file => $"'{Path.GetFileName(file.Path)}'").ToList();
+        if (missing.Count == 2)
+        {
+            // neither ESP-IDF file beside it: the freestanding build's Name.bin (for Wokwi, written beside Name.rom.bin), or an
+            // app taken from its folder, which CheckImage refuses naming the ROM-direct image and the .dll, as it did before
+            // the board's chip file had an "espIdf" block (the ESP32-C3's, C6's and C5's since Wi-Fi wave 2's D2)
+            return null;
+        }
+
         return missing.Count == 0
             ? files
             : throw new ChipSharpException($"'{Path.GetFileName(imagePath)}' is an ESP-IDF app (a program that uses Wifi), which " +

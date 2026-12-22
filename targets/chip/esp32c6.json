@@ -61,8 +61,12 @@
   "name": "esp32c6",
   "inherits": "riscv32",
   "runtime": "esp32c6",
-  // chipsharp setup --with-emulators: the QEMU tests run it in Espressif's QEMU (qemu-system-riscv32)
-  "tools": { "emulate": ["esp-qemu"] },
+  // chipsharp setup --with-emulators: the QEMU tests run it in Espressif's QEMU (qemu-system-riscv32); chipsharp setup -t
+  // <board> --with-wifi: what a program that uses Wifi or Net builds with (setup/tools.json's ids): ESP-IDF, its GCC for the
+  // RISC-V chips (one riscv32-esp-elf-gcc for all of them: src/ChipSharp.Toolchain.EspIdf/EspIdfTools.cs, the block's
+  // "compiler"), CMake, Ninja, its Python, and esptool, which ESP-IDF's build runs to make the images (ESPTOOL_WRAPPER:
+  // src/ChipSharp.Toolchain.EspIdf/EspIdfToolchain.cs) and which the board lists only as its flasher's fallback
+  "tools": { "emulate": ["esp-qemu"], "wifi": ["esp-idf", "riscv32-esp-elf", "cmake", "ninja", "esp-idf-python", "esptool"] },
   "march": "rv32imac_zicsr_zifencei",
   "memory": {
     // HP SRAM is 512 KB, 0x40800000-0x4087ffff, on the instruction and the data bus at the same addresses (soc.h:
@@ -120,7 +124,7 @@
     "pwm": 6,             // PWM outputs: the LEDC's 6 channels on any pin, on up to 4 frequencies (its 4 timers)
     "i2c": true,          // ChipSharp.Hardware.I2c: the HP I2C controller, I2C0, bus 0 ("i2c" below)
     "spi": true,          // ChipSharp.Hardware.Spi: the general-purpose SPI controller, GP-SPI2, bus 0 ("spi" below)
-    "wifi": false,        // not yet: the chip's radio has no driver in ChipSharp
+    "wifi": false,        // the freestanding build has no Wi-Fi: a program that uses Wifi or Net is built with ESP-IDF ("espIdf" below)
     "pulseCounter": 4,    // pulse counters: the PCNT's 4 units, each a pin's rising edges (espressif_pulse_counter.h; TRM chapter 31)
     // Bitstream: a pin timed by one of the RMT's 2 TX channels, 2 pins at once (espressif_bitstream.h; ESP-IDF v6.1.1's
     // rmt_ll.h RMT_LL_TX_CANDIDATES_PER_INST 2), 25 ns a tick of the crystal. Not yet tried on a real board: chipsim's RMT
@@ -132,14 +136,14 @@
     // SOC_TWAI_CONTROLLER_NUM 2): espressif_twai.c with esp32c6_twai.h, which a build adds for a program that uses Can
     // ("can" below). Not yet tried on a real board
     "can": 2,
-    // not yet: the chip's Bluetooth LE radio ("ble" below) has no driver in ChipSharp, and chipsharp check refuses
-    // ChipSharp.Hardware.Ble and BleSerial saying so
+    // the freestanding build has no Bluetooth LE: a program that uses Ble or BleSerial is built with ESP-IDF, whose
+    // NimBLE host runs the chip's radio ("ble" and "espIdf.ble" below: Bluetooth LE step 8)
     "ble": false
   },
   // The chip's own Bluetooth radio (DS: "Bluetooth 5 (LE)"; ESP-IDF v6.1.1's soc_caps.h SOC_BLE_SUPPORTED and
-  // SOC_BLE_50_SUPPORTED), which ChipSharp does not drive yet: chipsharp check refuses ChipSharp.Hardware.Ble and
-  // BleSerial saying so ("ble": false above). Planned: through ESP-IDF's NimBLE host, in the ESP-IDF build of Wi-Fi
-  // (docs/hardware/ble.md)
+  // SOC_BLE_50_SUPPORTED). The freestanding build above does not drive it ("ble": false); a program that uses
+  // ChipSharp.Hardware.Ble or BleSerial is built with ESP-IDF, whose NimBLE host does ("espIdf.ble" below,
+  // docs/hardware/ble.md)
   "ble": { "radio": "the chip's own 2.4 GHz radio, Bluetooth 5 LE" },
   // ChipSharp.Hardware.Storage's area: the module's SPI flash from the first 4 KB sector after the program's image (at
   // the ROM's boot offset, or at 0x10000 behind ESP-IDF's bootloader) to the end of the flash, through the ROM's
@@ -156,9 +160,64 @@
       { "tx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30], "rx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30] }
     ]
   },
-  // The chip's own Wi-Fi radio (DS: Wi-Fi 6, 802.11ax, 2.4 GHz), which ChipSharp does not drive: chipsharp check refuses
-  // ChipSharp.Hardware.Wifi saying so ("wifi": false above)
+  // The chip's own Wi-Fi radio (DS: Wi-Fi 6, 802.11ax, 2.4 GHz). The freestanding build above does not drive it ("wifi":
+  // false); a program that uses ChipSharp.Hardware.Wifi or Net is built with ESP-IDF, whose Wi-Fi driver does ("espIdf"
+  // below)
   "wifi": { "radio": "the chip's own Wi-Fi 6 radio, 2.4 GHz" },
+  // A program that uses Wifi or Net is built as an ESP-IDF app (src/ChipSharp.Abstractions/EspIdfBuild.cs: the owner's
+  // decision of 2026-11-29, no board of its own; Wi-Fi wave 2, piece D2); every other program is the freestanding build
+  // above, byte for byte as before. What the build makes of this target for such a program, as on the ESP32-S3
+  // (esp32s3.json's block, whose comment says what each value is), with the ESP32-C6's own values:
+  //   "target": ESP-IDF's IDF_TARGET "esp32c6" (ESP-IDF v6.1.1's tools/idf_py_actions/constants.py SUPPORTED_TARGETS);
+  //   "compiler": ESP-IDF's GCC for the RISC-V chips, riscv32-esp-elf (its tools/tools.json, "supported_targets"; the
+  //     Xtensa chips' blocks name none, xtensa-esp-elf); ESP-IDF compiles its own code for the C6 with
+  //     rv32imac_zicsr_zifencei_zaamo_zalrsc (components/soc/project_include.cmake: the A extension's two halves named),
+  //     clang the program with the target's "march" above, the same instructions;
+  //   "bootloader": 0x0, where the ROM reads the second stage from (ESP-IDF v6.1.1's components/esp_rom/esp32c6/
+  //     esp_rom_caps.h ESP_ROM_BOOTLOADER_OFFSET_FLASH 0x0; esptool's BOOTLOADER_FLASH_OFFSET, "esptool" below); the
+  //     partition table and the app where ESP-IDF's defaults put them (0x8000, partition_table's Kconfig.projbuild; 0x10000);
+  //   "clockHz": the CPU at 160 MHz, ESP-IDF's default (esp_system/port/soc/esp32c6/Kconfig.cpu: default
+  //     ESP_DEFAULT_CPU_FREQ_MHZ_160), where the freestanding build keeps the 40 MHz crystal;
+  //   "runtime": espidf-riscv (src/ChipSharp.Runtime.EspIdf/EspIdfRiscvRuntime.cs, espidf_riscv.c), the RISC-V chips' glue:
+  //     the chip has one core, which the program shares with ESP-IDF's Wi-Fi, so "core" is 0 and the program's task runs at
+  //     priority 5, below ESP-IDF's own tasks (Wi-Fi's 23, esp_timer's 22, the event loop's 20, lwIP's 18: esp_wifi's,
+  //     esp_timer's, esp_event's and lwip's Kconfig defaults), with a 16 KB static stack; the managed heap a 64 KB static
+  //     block, as on the S3 and the ESP32; the timer event on SYSTIMER's alarm 1, a second core's tick, which a chip of one
+  //     core leaves free (esp_hw_support's esp_private/systimer.h, SYSTIMER_ALARM_OS_TICK_CORE1), as the freestanding
+  //     build uses it ("interrupts.timer" above);
+  //   "capabilities": Wi-Fi and Net on (ChipSharp.Hardware.Net: lwIP's sockets, src/ChipSharp.Runtime.EspIdf/espidf_net.c
+  //     under src/ChipSharp.Runtime.Shared/chipsharp_net.c, for a program that uses Net). The peripherals are the chip's
+  //     own above, so the block says nothing of them: the Xtensa chips' files with these chips' branches
+  //     (CONFIG_IDF_TARGET_ARCH_RISCV), on ESP-IDF's register-level drivers (hal/*_ll.h) as on the S3: the serial port,
+  //     UART0 on GPIO16 and GPIO17 up to 3 Mbit/s, with the uart event (espidf_uart.c); I2C0 (espidf_i2c.c); GP-SPI2 (espidf_spi.c); PWM on
+  //     the LEDC's 6 channels (espidf_pwm.c); ADC1's channels 0-6 on GPIO0-GPIO6 (the chip has no ADC2, so no "adc2") and the temperature sensor (espidf_adc.c); the bit streams and Ws2812Pin on the RMT's 2
+  //     transmit channels (espidf_bitstream.c); the pulse counters (PCNT's 4 units: espidf_pulse_counter.c); no DAC (the chip has none);
+  //     Storage (espidf_storage.c, on the partition table's "storage" partition from the end of the 1.5 MB app partition
+  //     to the end of the flash) and ConsolePort (espidf_console_port.c: UART0 and the USB Serial/JTAG port). Off, which
+  //     chipsharp check refuses in a Wifi program (src/ChipSharp.Frontend/Analysis/EspIdfRules.cs): Uart's line control
+  //     (frame formats, breaks, the RS-485 driver line: "uartLine"), which the ESP-IDF runtime has nothing for yet, as on
+  //     the S3, and Can (the TWAI controller: "can").
+  //   "ble" (Bluetooth LE step 8): a program that uses Ble or BleSerial is built with ESP-IDF as one that uses Wifi is, its
+  //     radio through ESP-IDF's NimBLE host (src/ChipSharp.Runtime.EspIdf/espidf_ble.c, sdkconfig.ble: the S3's), beside
+  //     Wi-Fi in one program through ESP-IDF's coexistence; the controller takes NimBLE's one connection (ESP-IDF v6.1.1's
+  //     components/bt/controller/esp32c6/Kconfig.in BT_LE_MAX_CONNECTIONS "depends on !BT_NIMBLE_ENABLED"), so the chip needs no sdkconfig line of its
+  //     own. NimBLE's tasks share the one core with the program's: a call that waits for them with the interrupts off
+  //     stops the program (espidf_ble.c). "roles" and "stackServices" as the S3's (every role of the API; the GATT
+  //     services NimBLE makes itself, which chipsharp check keeps a program's characteristics out of).
+  // The boards that inherit this chip share the block.
+  "espIdf": {
+    "target": "esp32c6",
+    "version": "6.1.1",
+    "idf": { "variable": "CHIPSHARP_ESP_IDF", "folder": "D:\\Tools\\esp-idf\\esp-idf-v6.1.1", "tool": "esp-idf" },
+    "compiler": "riscv32-esp-elf",
+    "runtime": "espidf-riscv",
+    "bootloader": "0x0", "partitionTable": "0x8000", "app": "0x10000",
+    "clockHz": 160000000,
+    "core": 0, "priority": 5, "stack": "16K", "heap": "64K",
+    "network": "wifi",
+    "capabilities": { "wifi": true, "net": true, "uartLine": false, "can": 0 },
+    "ble": { "roles": ["beacon", "peripheral", "serial"], "stackServices": { "1800": "Generic Access", "1801": "Generic Attribute" } }
+  },
   "pinFunctions": {
     // the pins each peripheral can use: chipsharp check holds the pins a program gives as constants to these, and the
     // runtime every pin. UART0's are the pins of its IO MUX function 0 (io_mux_reg.h FUNC_U0TXD_U0TXD, FUNC_U0RXD_U0RXD;

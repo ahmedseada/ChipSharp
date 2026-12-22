@@ -309,7 +309,13 @@ internal static partial class EspQemu
 
             if (options.Nic)
             {
-                arguments.AddRange(["-nic", "user,model=open_eth"]);
+                arguments.AddRange(["-nic", "user,model=open_eth" + string.Concat(options.NicForwards.Select(forward =>
+                    string.Create(CultureInfo.InvariantCulture, $",hostfwd=tcp:127.0.0.1:{forward.Host}-:{forward.Guest}")))]);
+            }
+
+            if (options.SdCard is { } sdCard)
+            {
+                arguments.AddRange(["-drive", $"if=sd,format=raw,file={Option(Path.GetFullPath(sdCard))}"]);
             }
 
             if (options.IcountShift is { } shift)

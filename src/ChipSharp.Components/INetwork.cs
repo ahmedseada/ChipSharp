@@ -109,8 +109,8 @@ public interface INetwork
 /// <remarks>
 /// A readonly struct with no fields: the target has one stack, <see cref="Net"/>'s, and the struct only reaches it, so it
 /// may be copied and kept by value (an HTTP or MQTT client keeps it so). Where <see cref="Net"/> runs, it runs, and
-/// <c>chipsharp check</c> refuses it where it refuses <see cref="Net"/> (the PC and the ESP32-S3 and ESP32 boards run it:
-/// docs/hardware/net.md).
+/// <c>chipsharp check</c> refuses it where it refuses <see cref="Net"/> (the PC and the ESP32-S3, ESP32, ESP32-C3, C6 and C5
+/// boards run it: docs/hardware/net.md).
 /// On .NET itself its members reach ChipSharp.Hardware, which throws <see cref="PlatformNotSupportedException"/> there.
 /// </remarks>
 public readonly struct NetStack : INetwork

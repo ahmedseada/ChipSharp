@@ -32,6 +32,17 @@
 // frequencies 1 Hz to 1 MHz, each at one bit more of resolution where the divider allows (find_divider), and the same
 // rules for a duty that is still being taken.
 //
+// The RISC-V chips (Wi-Fi wave 2's D2: the runtime "espidf-riscv") run the S3's lines with their own data under
+// CONFIG_IDF_TARGET_ARCH_RISCV, the freestanding layer's espressif_pwm.c with esp32c3_chip.h's, esp32c6_chip.h's and
+// esp32c5_chip.h's: 6 low-speed channels (soc_caps.h SOC_LEDC_CHANNEL_NUM), their signals LEDC_LS_SIG_OUT0-5
+// (gpio_sig_map.h: the C3's 45 to 50, the C6's and the C5's 0 to 5), any GPIO through the GPIO matrix, on up to 4
+// frequencies; the timers count the crystal (the C5's 48 MHz); 13 bits at most and 5 Hz to 1 MHz on the C3, 20 bits and
+// 1 Hz to 1 MHz on the C6 and the C5 (their 20-bit timers). The C3's LEDC is the S3's (LEDC_CONF's APB_CLK_SEL 3 for the
+// crystal, the fade of one step in CONF1). The C6's and the C5's take their clock from PCR (PCR_LEDC_SCLK_CONF:
+// ledc_ll_set_slow_clk_sel's LEDC_SLOW_CLK_XTAL, ledc_ll_enable_clock) and a duty's fade from the channel's gamma RAM (one
+// range of one step: ledc_ll_set_fade_param_range, ledc_ll_set_range_number), as their freestanding builds' esp_ledc_start
+// and esp_ledc_one_step write them.
+//
 // A pin the chip does not have (or, on the ESP32, cannot drive), a frequency it cannot make, an output too many or a
 // timer too many, and a pin used before Pwm.Output stop the program with the freestanding build's message
 // (chipsharp_hardware_failure, espressif_failures.c).
@@ -74,7 +85,7 @@ void (*espidf_dac_outputs_off)(void);
 #define TIMER_APB LEDC_TICK_SEL_HSTIMER0
 #define TIMER_PARA_UP LEDC_LSTIMER0_PARA_UP
 
-#else // the ESP32-S3
+#elif CONFIG_IDF_TARGET_ESP32S3 // the ESP32-S3
 
 #define CHANNELS 8
 #define TIMERS 4
@@ -101,6 +112,80 @@ void (*espidf_dac_outputs_off)(void);
 #define TIMER_RST LEDC_LSTIMER0_RST
 #define TIMER_PARA_UP LEDC_LSTIMER0_PARA_UP
 
+#else // the RISC-V chips (D2)
+
+#define CHANNELS 6
+#define TIMERS 4
+#define GROUP_CHANNELS 6
+#define GROUP_TIMERS 4
+#define FREQUENCY_MAX 1000000
+#define SIGNAL_CHANNEL0 LEDC_LS_SIG_OUT0_IDX
+#define CHANNELS_TEXT "6"
+
+// The freestanding builds' numbers and texts (esp32c3_chip.h, esp32c6_chip.h, esp32c5_chip.h: ESP_LEDC_FREQUENCY_MIN,
+// ESP_LEDC_MAX_RESOLUTION, ESP_PINS_TEXT, ESP_LEDC_FREQUENCIES_TEXT), the crystal
+#if CONFIG_IDF_TARGET_ESP32C3
+#define FREQUENCY_MIN 5
+#define MAX_RESOLUTION 13u
+#define SOURCE_HZ 40000000u
+#define PINS_TEXT "GPIO0 to GPIO21"
+#define FREQUENCIES_TEXT "5 Hz to 1000000 Hz"
+#else
+#define FREQUENCY_MIN 1
+#define MAX_RESOLUTION 20u
+#if CONFIG_IDF_TARGET_ESP32C5
+#define SOURCE_HZ 48000000u
+#define PINS_TEXT "GPIO0 to GPIO28"
+#else
+#define SOURCE_HZ 40000000u
+#define PINS_TEXT "GPIO0 to GPIO30"
+#endif
+#define FREQUENCIES_TEXT "1 Hz to 1000000 Hz"
+#endif
+
+// The channels' and timers' bits: the C3's names are the S3's (soc/esp32c3/register/soc/ledc_reg.h), the C6's and the C5's
+// their own, with no fade fields in CONF1 (the gamma RAM has them: SET_ONE_STEP below)
+#if CONFIG_IDF_TARGET_ESP32C3
+#define SIG_OUT_EN LEDC_SIG_OUT_EN_LSCH0
+#define IDLE_LV LEDC_IDLE_LV_LSCH0
+#define CHANNEL_PARA_UP LEDC_PARA_UP_LSCH0
+#define DUTY_START LEDC_DUTY_START_LSCH0
+#define ONE_STEP (LEDC_DUTY_INC_LSCH0 | (1u << LEDC_DUTY_NUM_LSCH0_S) | (1u << LEDC_DUTY_CYCLE_LSCH0_S))
+#define TIMER_DUTY_RES_S LEDC_LSTIMER0_DUTY_RES_S
+#define TIMER_DIVIDER_S LEDC_CLK_DIV_LSTIMER0_S
+#define TIMER_RST LEDC_LSTIMER0_RST
+#define TIMER_PARA_UP LEDC_LSTIMER0_PARA_UP
+#else
+#define SIG_OUT_EN LEDC_SIG_OUT_EN_CH0
+#define IDLE_LV LEDC_IDLE_LV_CH0
+#define CHANNEL_PARA_UP LEDC_PARA_UP_CH0
+#define DUTY_START LEDC_DUTY_START_CH0
+#define TIMER_DUTY_RES_S LEDC_TIMER0_DUTY_RES_S
+#define TIMER_DIVIDER_S LEDC_CLK_DIV_TIMER0_S
+#define TIMER_RST LEDC_TIMER0_RST
+#define TIMER_PARA_UP LEDC_TIMER0_PARA_UP
+// A duty's fade of one step, increasing, one cycle: the gamma RAM's one range (ESP-IDF's ledc_ll_set_fade_param_range and
+// ledc_ll_set_range_number, the freestanding esp_ledc_one_step's entries)
+#define SET_ONE_STEP(c) \
+    do \
+    { \
+        ledc_ll_set_fade_param_range(&LEDC, LEDC_LOW_SPEED_MODE, (ledc_channel_t)(c), 0, 1, 1, 0, 1); \
+        ledc_ll_set_range_number(&LEDC, LEDC_LOW_SPEED_MODE, (ledc_channel_t)(c), 1); \
+    } while (0)
+#endif
+
+#endif
+
+#ifndef SET_ONE_STEP
+// A duty's fade of one step in CONF1 (the S3's, the C3's: espressif_pwm.c's set_duty)
+#define SET_ONE_STEP(c) (CHANNEL(c).conf1.val = ONE_STEP)
+#endif
+
+#if CONFIG_IDF_TARGET_ESP32C5
+// A channel's duty register: the C5's is named duty_init (soc/esp32c5/register/soc/ledc_struct.h)
+#define CHANNEL_DUTY(c) (CHANNEL(c).duty_init)
+#else
+#define CHANNEL_DUTY(c) (CHANNEL(c).duty)
 #endif
 
 // Channel c (0 to CHANNELS - 1) and timer t (0 to TIMERS - 1) in ESP-IDF's register structure: the S3's one group, the
@@ -142,6 +227,11 @@ static void start_ledc(void)
 
 #if CONFIG_IDF_TARGET_ESP32
     LEDC.conf.val = LEDC_APB_CLK_SEL;
+#elif CONFIG_IDF_TARGET_ESP32C6 || CONFIG_IDF_TARGET_ESP32C5
+    // the C6's and the C5's timers' clock: PCR's, the crystal (D2)
+    ledc_ll_set_slow_clk_sel(&LEDC, LEDC_SLOW_CLK_XTAL);
+    ledc_ll_enable_clock(0, true);
+    LEDC.conf.val = LEDC_CLK_EN;
 #else
     LEDC.conf.val = (3u << LEDC_APB_CLK_SEL_S) | LEDC_CLK_EN;
 #endif
@@ -416,7 +506,7 @@ static void check_pin(chipsharp_i32 pin)
 {
     if (!GPIO_IS_VALID_GPIO(pin))
     {
-        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: The ESP32-S3 has no GPIO {0}: its pins are "
+        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: The " ESPIDF_ANALOG_CHIP_NAME " has no GPIO {0}: its pins are "
             PINS_TEXT ". (Parameter 'pin')", pin, 0, 0, 0);
     }
 }
@@ -476,8 +566,8 @@ static void start_timer(int timer, unsigned int hertz)
 static void set_duty(int channel, unsigned int counts)
 {
     CHANNEL(channel).hpoint.val = 0;
-    CHANNEL(channel).duty.val = counts << 4; // 4 fractional bits
-    CHANNEL(channel).conf1.val = ONE_STEP;
+    CHANNEL_DUTY(channel).val = counts << 4; // 4 fractional bits
+    SET_ONE_STEP(channel);
     CHANNEL(channel).conf0.val |= SIG_OUT_EN;
     CHANNEL(channel).conf1.val |= DUTY_START;
     CHANNEL(channel).conf0.val |= CHANNEL_PARA_UP;
@@ -508,7 +598,7 @@ void ChipSharp_Runtime_PwmOutput(chipsharp_i32 pin, chipsharp_i32 frequency)
     check_pin(pin);
     if (frequency < FREQUENCY_MIN || frequency > FREQUENCY_MAX)
     {
-        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: The ESP32-S3 cannot make a PWM frequency of "
+        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: The " ESPIDF_ANALOG_CHIP_NAME " cannot make a PWM frequency of "
             "{0} Hz: it makes " FREQUENCIES_TEXT ". (Parameter 'frequency')", frequency, 0, 0, 0);
     }
 
@@ -559,11 +649,11 @@ void ChipSharp_Runtime_PwmOutput(chipsharp_i32 pin, chipsharp_i32 frequency)
         espidf_analog_interrupts_back(ps);
         if (channel < 0)
         {
-            chipsharp_hardware_failure("System.InvalidOperationException: The ESP32-S3 has " CHANNELS_TEXT " PWM outputs "
+            chipsharp_hardware_failure("System.InvalidOperationException: The " ESPIDF_ANALOG_CHIP_NAME " has " CHANNELS_TEXT " PWM outputs "
                 "(LEDC channels), and all are in use: stop one with Pwm.Stop before starting GPIO {0}.", pin, 0, 0, 0);
         }
 
-        chipsharp_hardware_failure("System.InvalidOperationException: The ESP32-S3 has 4 PWM timers, one for each "
+        chipsharp_hardware_failure("System.InvalidOperationException: The " ESPIDF_ANALOG_CHIP_NAME " has 4 PWM timers, one for each "
             "frequency, and all are in use at other frequencies than {0} Hz: give GPIO {1} the frequency of an output "
             "that runs, or stop one with Pwm.Stop first.", frequency, pin, 0, 0);
     }

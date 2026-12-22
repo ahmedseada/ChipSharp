@@ -10,9 +10,10 @@ namespace ChipSharp.Frontend.Analysis;
 /// and every ESP32 board: such a program is built with ESP-IDF, <see cref="EspIdfRules.Lets"/> with
 /// <see cref="EspIdfBuild.AccessPoint"/>). On any other target a call is a problem, which says why: the target has no
 /// radio, or one ChipSharp does not drive yet (its file's <c>"wifi": { "radio": "..." }</c>), or one it does not drive with
-/// no plan to (<c>"planned": false</c> beside it, the ESP8266's), or ChipSharp runs its radio as a station only (none so
-/// far), or it is the PC's Linux build (<see cref="OnLinux"/>). The whole-program pass applies it when it checks a program
-/// for a target; checked without one, a program may use WifiAccessPoint.
+/// no plan to (<c>"planned": false</c> beside it, the ESP8266's), or ChipSharp runs its radio as a station only (the
+/// ESP32-C3, C6 and C5 boards, whose ESP-IDF build has the station since Wi-Fi wave 2's D2), or it is the PC's Linux build
+/// (<see cref="OnLinux"/>). The whole-program pass applies it when it checks a program for a target; checked without one,
+/// a program may use WifiAccessPoint.
 /// </summary>
 internal static class AccessPointRules
 {
