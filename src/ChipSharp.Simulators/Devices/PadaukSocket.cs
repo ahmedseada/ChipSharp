@@ -928,7 +928,8 @@ public sealed partial class PadaukSocket
                     _ = key == "vdd" ? vdd = supply : vpp = supply;
                     break;
                 case "rc":
-                    if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out rc) || rc is < 0 or > 100)
+                    rc = JsNumber(text);
+                    if (!(rc >= 0 && rc <= 100))
                     {
                         throw Error($"takes rc=<milliseconds> from 0 to 100 ('{text}')");
                     }
@@ -975,6 +976,46 @@ public sealed partial class PadaukSocket
 
     private static double Number(string text) => double.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
 
+    // Number(text), as padauk-socket.mjs reads rc: JavaScript's white space trimmed off, nothing left 0, a decimal number
+    // (a sign, Infinity, digits with or without a point, an exponent) or 0x, 0o or 0b digits; anything else NaN.
+    private static double JsNumber(string text)
+    {
+        var trimmed = JsTrim(text);
+        if (trimmed.Length == 0)
+        {
+            return 0;
+        }
+
+        var radix = trimmed.Length > 2 && trimmed[0] == '0'
+            ? char.ToLowerInvariant(trimmed[1]) switch { 'x' => 16, 'o' => 8, 'b' => 2, _ => 0 }
+            : 0;
+        if (radix != 0)
+        {
+            var value = 0.0;
+            foreach (var c in trimmed.AsSpan(2))
+            {
+                var digit = char.IsAsciiHexDigit(c) ? Convert.ToInt32(c.ToString(), 16) : radix;
+                if (digit >= radix)
+                {
+                    return double.NaN;
+                }
+
+                value = (value * radix) + digit; // exact up to 2^53, past any rc taken
+            }
+
+            return value;
+        }
+
+        if (!JsDecimalPattern().IsMatch(trimmed))
+        {
+            return double.NaN;
+        }
+
+        return trimmed.TrimStart('+', '-') == "Infinity"
+            ? trimmed[0] == '-' ? double.NegativeInfinity : double.PositiveInfinity
+            : double.Parse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture);
+    }
+
     // An ADS1115's address as Number(text) gives it (0x48 or 72); one too big for an int is too big for any bus.
     private static int Address(string text)
     {
@@ -1002,6 +1043,10 @@ public sealed partial class PadaukSocket
 
     [GeneratedRegex(@"^(.+)/([0-9]+(?:\.[0-9]+)?)(?:-([0-9]+(?:\.[0-9]+)?))?\z")]
     private static partial Regex SensePattern();
+
+    // a decimal number as JavaScript's Number takes one (StrDecimalLiteral)
+    [GeneratedRegex(@"^[+-]?(?:Infinity|(?:[0-9]+\.?[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)\z")]
+    private static partial Regex JsDecimalPattern();
 
     // an Intel HEX record, as padauk-socket.mjs's intelHex takes one
     [GeneratedRegex(@"^:([0-9a-fA-F]{2})([0-9a-fA-F]{4})([0-9a-fA-F]{2})([0-9a-fA-F]*)\z")]
