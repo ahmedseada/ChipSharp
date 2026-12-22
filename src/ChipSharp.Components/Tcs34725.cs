@@ -22,7 +22,8 @@ namespace ChipSharp.Components;
 /// transfer starts with the command byte (the "Command Register": bit 7 set, bits 6:5 01 for registers one after another,
 /// bits 4:0 the register). ENABLE at 0x00 (PON, bit 0: the oscillator on; AEN, bit 1: the converters on); ATIME at 0x01
 /// (256 - the integration's cycles of 2.4 ms each); CONTROL at 0x0F (AGAIN, bits 1:0: 1x, 4x, 16x, 60x); the id at 0x12
-/// (0x44 on a TCS34721 or TCS34725, 0x4D on a TCS34723 or TCS34727); STATUS at 0x13 (AVALID, bit 0: a measurement has
+/// (0x44 on a TCS34721 or TCS34725, 0x4D on a TCS34723 or TCS34727; 0x10, which the datasheet does not have, is taken
+/// too, because Adafruit's TCS34725 library takes it from some boards); STATUS at 0x13 (AVALID, bit 0: a measurement has
 /// finished); the clear, red, green and blue counts at 0x14 to 0x1B, each 16 bits, the least significant byte first.
 /// <see cref="Open"/> reads the id (another: false), writes ATIME and CONTROL, powers the chip on, waits the 2.4 ms its
 /// oscillator needs, turns the converters on and waits one integration. Each <see cref="Read"/> reads STATUS and the
@@ -30,7 +31,7 @@ namespace ChipSharp.Components;
 /// </para>
 /// <para>
 /// <see cref="Color"/> is each of red, green and blue × 255 / clear, at most 255: the colour of the light, whatever its
-/// brightness (as Adafruit's TCS34725 library's getRGB works it out), black when clear is 0. A count of 65535 (or the
+/// brightness, black when clear is 0. A count of 65535 (or the
 /// integration's largest, 1024 a cycle) is saturated: a shorter integration or a lower gain then.
 /// </para>
 /// <para>

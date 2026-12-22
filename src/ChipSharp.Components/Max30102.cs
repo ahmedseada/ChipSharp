@@ -30,11 +30,14 @@ namespace ChipSharp.Components;
 /// LED's three); the FIFO configuration at 0x08 (SMP_AVE bits 7:5, FIFO_ROLLOVER_EN bit 4); the mode at 0x09 (SHDN bit
 /// 7, RESET bit 6, MODE bits 2:0, 011 SpO2: both LEDs); the SpO2 configuration at 0x0A (SPO2_ADC_RGE bits 6:5,
 /// SPO2_SR bits 4:2, LED_PW bits 1:0); the LEDs' currents at 0x0C (red) and 0x0D (infrared), 0.2 mA a step; the die
-/// temperature at 0x1F (whole degrees, signed) and 0x20 (sixteenths), started by 0x21's TEMP_EN; the part id at 0xFF
+/// temperature at 0x1F (whole degrees, signed) and 0x20 (sixteenths), started by 0x21's TEMP_EN, which clears itself
+/// when it is done; the part id at 0xFF
 /// (0x15). <see cref="Open"/> reads the part id (another: false), resets the chip (and waits for RESET to clear), then
-/// writes: 4 samples averaged with the FIFO rolling over (0x50), SpO2 mode, the range 4096 nA with 400 samples a second
-/// of 411 µs (18 bits: 0x2F), both LEDs' currents, and the FIFO's pointers 0. So the FIFO gets 100 samples a second, as
-/// SparkFun's MAX3010x heart-rate example sets the chip: read them at least every 0.3 s, or the oldest are lost.
+/// writes: 4 samples averaged (0x40), SpO2 mode, the range 4096 nA with 400 samples a second of 411 µs (0x2F: only that
+/// pulse gives 18 bits, and 400 is the most it allows in table 11), both LEDs' currents, and the FIFO's pointers 0. So
+/// the FIFO gets 100 samples a second: read them at least every 0.3 s. A full FIFO (32 samples) keeps what it has and
+/// loses the new ones, which its overflow counter counts: with FIFO_ROLLOVER_EN on, a full FIFO's pointers would say
+/// the same as an empty one's.
 /// </para>
 /// <para>
 /// <see cref="Available"/> is (write pointer - read pointer) mod 32 (32 when the overflow counter is not 0).
@@ -43,6 +46,10 @@ namespace ChipSharp.Components;
 /// 100000 or more in the infrared; the pulse is a swing of a few hundred to a few thousand on that.
 /// <see cref="ReadTemperature"/> measures the die's temperature (about 29 ms). SpO2 itself (the ratio of the two LEDs'
 /// swings against a calibration of the sensor's own) is left out: <see cref="Red"/> is there for a program's own.
+/// </para>
+/// <para>
+/// Not a medical device: neither this driver nor <see cref="HeartBeat"/> is made, tested or approved for one. Do not use
+/// what they read to diagnose, treat or watch over anybody.
 /// </para>
 /// <para>
 /// A struct of 12 bytes and no heap. Keep it in a local or a static field that is not <c>readonly</c>. Nothing allocates
@@ -60,7 +67,6 @@ public struct Max30102
     public const int Address = 0x57;
 
     // the registers (datasheet table 1)
-    private const int InterruptStatus2 = 0x01; // DIE_TEMP_RDY, bit 1
     private const int InterruptEnable1 = 0x02;
     private const int FifoWritePointer = 0x04; // then OVF_COUNTER, FIFO_RD_PTR
     private const int FifoData = 0x07;
@@ -75,9 +81,9 @@ public struct Max30102
     private const int Reset = 0x40;            // MODE's RESET
     private const int Shutdown = 0x80;         // MODE's SHDN
     private const int SpO2Mode = 0x03;
-    private const int Average4Rollover = 0x50; // SMP_AVE 010 (4), FIFO_ROLLOVER_EN
+    private const int Average4 = 0x40;         // SMP_AVE 010 (4 samples), FIFO_ROLLOVER_EN 0
     private const int Range4096Rate400Width411 = 0x2F; // SPO2_ADC_RGE 01, SPO2_SR 011, LED_PW 11
-    private const int TemperatureReady = 0x02; // DIE_TEMP_RDY
+    private const int TemperatureEnable = 0x01; // TEMP_EN
 
     private readonly byte _bus;
     private readonly byte _address;
@@ -98,7 +104,7 @@ public struct Max30102
 
     /// <summary>
     /// Checks the part id, resets the chip and starts it sampling both LEDs, 100 samples a second into the FIFO, each LED
-    /// at <paramref name="ledMilliamps"/> mA (0 to 51; 7 unless said, about what SparkFun's examples use). True when a
+    /// at <paramref name="ledMilliamps"/> mA (0 to 51; 7 unless said). True when a
     /// MAX30102 answered; false when nothing answers or another chip does, and then the reads say false.
     /// </summary>
     public bool Open(int ledMilliamps = 7)
@@ -132,7 +138,7 @@ public struct Max30102
         }
 
         bytes[0] = FifoConfiguration;
-        bytes[1] = Average4Rollover;
+        bytes[1] = Average4;
         bytes[2] = SpO2Mode;
         bytes[3] = Range4096Rate400Width411;
         if (!I2cRegisters.Write(_bus, _address, InterruptEnable1, 0) || !I2c.Write(_bus, _address, bytes))
@@ -157,7 +163,8 @@ public struct Max30102
     }
 
     /// <summary>
-    /// How many samples wait in the FIFO, 0 to 32; -1 before <see cref="Open"/> or when the chip does not answer.
+    /// How many samples wait in the FIFO, 0 to 32 (32 once a full one has lost a sample); -1 before <see cref="Open"/>
+    /// or when the chip does not answer.
     /// </summary>
     public readonly int Available()
     {
@@ -228,7 +235,7 @@ public struct Max30102
     public readonly int ReadTemperature()
     {
         Span<byte> bytes = stackalloc byte[2];
-        if (!_open || !I2cRegisters.Write(_bus, _address, TemperatureConfiguration, 1))
+        if (!_open || !I2cRegisters.Write(_bus, _address, TemperatureConfiguration, TemperatureEnable))
         {
             return int.MinValue;
         }
@@ -236,12 +243,12 @@ public struct Max30102
         for (var wait = 0; ; wait++)
         {
             Timing.DelayMilliseconds(5);
-            if (!I2cRegisters.Read(_bus, _address, InterruptStatus2, bytes[..1]))
+            if (!I2cRegisters.Read(_bus, _address, TemperatureConfiguration, bytes[..1]))
             {
                 return int.MinValue;
             }
 
-            if ((bytes[0] & TemperatureReady) != 0)
+            if ((bytes[0] & TemperatureEnable) == 0)
             {
                 break;
             }
@@ -272,7 +279,10 @@ public struct Max30102
     /// <summary>The LEDs' current <see cref="Open"/> set, in tenths of a milliamp (70 for 7 mA).</summary>
     public readonly int LedTenthsOfMilliamp => _current * 2;
 
-    /// <summary>One LED's sample from its three FIFO bytes, the first the most significant: bits 17 to 0 (the rest are not used). 0x01, 0x86, 0xA0 is 100000.</summary>
+    /// <summary>
+    /// One LED's sample from its three FIFO bytes, the first the most significant: bits 17 to 0 (the rest are not used).
+    /// 0x01, 0x86, 0xA0 is 100000.
+    /// </summary>
     public static int ToSample(byte first, byte second, byte third) => (first << 16 | second << 8 | third) & 0x3FFFF;
 }
 
@@ -296,8 +306,8 @@ public struct Max30102
 /// 0 until two beats.
 /// </para>
 /// <para>
-/// A simple finder, for a finger held still: it is not a medical instrument, and moving, a poor contact or ambient light
-/// give it false beats. A struct of 16 bytes; nothing allocates.
+/// A simple finder, for a finger held still: moving, a poor contact or ambient light give it false beats. It is not a
+/// medical device: do not use it to diagnose, treat or watch over anybody. A struct of 16 bytes; nothing allocates.
 /// </para>
 /// </remarks>
 public struct HeartBeat
