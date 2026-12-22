@@ -184,6 +184,10 @@
     // the chipsharp command's
     { "paths": ["src/ChipSharp.Setup/**", "setup/**"], "tests": ["setup:", "Chipsharp_"] },
 
+    // the PC's runtime on Linux (host and host-c built there: raw system calls, no C library; L1): built on Linux only, so
+    // here the PC targets' tests and the line ends' (LineEnds' "lf" is host.json's Linux part)
+    { "paths": ["src/ChipSharp.Runtime.Linux/**"], "tests": ["host:", "host-c", "targets:", "HostLineEndsTests"] },
+
     // the live loader's host (chipsharp run --live), and the bytecode the interpreter runs
     { "paths": ["src/ChipSharp.Live/**"], "tests": ["live:"] },
     { "paths": ["src/ChipSharp.Bytecode/**"], "tests": ["bytecode:", "live:", "build:"] },
@@ -199,6 +203,11 @@
       "tests": ["flash:", "uf2", "Flashing_copies_the_uf2_onto_NICENANO"] },
     { "paths": ["src/ChipSharp.Flasher.WchLink/**"], "tests": ["flash:", "WlinkFlasherTests", "MinichlinkFlasherTests", "ch32v003:", "live:"] },
     { "paths": ["src/ChipSharp.Flasher.ProbeRs/**"], "tests": ["flash:", "ProbeRsFlasherTests", "stm32f103:", "stm32f411:"] },
+    // ChipSharp's own ST-LINK client (stlink: the STM32 boards' flasher) and the USB layer the USB flashers share (W6d):
+    // the flash group (the CLI, the boards' flashers, the registry), the STM32 boards' tests, setup's driver check
+    { "paths": ["src/ChipSharp.Flasher.StLink/**"], "tests": ["flash:", "stm32f103:", "stm32f411:", "stm32h743:", "bluepill",
+        "blackpill", "h743"] },
+    { "paths": ["src/ChipSharp.Flasher.Usb/**"], "tests": ["flash:", "setup:"] },
 
     // the image writers
     { "paths": ["src/ChipSharp.Image.Bin/**"], "tests": ["build:", "simulators:", "BinImage", "ch32v003:"] },

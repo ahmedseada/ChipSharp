@@ -167,6 +167,35 @@ public sealed class PackAPartsProgramTests : IDisposable
         Assert.Matches(@"^later Down (1[7-8]\d)$", run[^1]);
     }
 
+    [SimulatorFact]
+    [RunsLong]
+    public async Task The_PCF8563s_alarm_fires_when_its_minute_comes_round_over_a_new_year()
+    {
+        const string Alarm = """
+            using System;
+            using ChipSharp.Components;
+            using ChipSharp.Hardware;
+
+            I2c.Open(0, sda: 4, scl: 5, frequency: 400_000);
+            Console.WriteLine($"open {Pcf8563.Open(0)} lost {Pcf8563.LostPower} alarm {Pcf8563.Alarm(0, 0)} fired {Pcf8563.AlarmFired()}");
+            var waited = 0;
+            while (!Pcf8563.AlarmFired() && waited < 30)
+            {
+                Timing.DelayMilliseconds(500);
+                waited++;
+            }
+
+            var now = Pcf8563.Read();
+            Console.WriteLine($"fired {waited > 0 && waited < 30} at {now.Year}-{now.Month}-{now.Day} {now.Hour}:{now.Minute}");
+            """;
+        var uf2 = PicoBuild.Build(Alarm, "Alarm", _scratch, PicoBuild.Pico, [PicoBuild.ComponentsAssembly]).Uf2;
+
+        var lines = Lines(await Rp2040Simulator.RunAsync(uf2, 16000, "--i2c", "0:81=pcf8563@2026-12-31T23:59:55"));
+
+        Assert.Equal("open True lost False alarm True fired False", lines[0]);
+        Assert.Equal("fired True at 2027-1-1 0:0", lines[1]);
+    }
+
     private static void Has(List<string> lines, string line) =>
         Assert.True(lines.Contains(line), $"no line \"{line}\" in:\n{string.Join("\n", lines)}");
 
