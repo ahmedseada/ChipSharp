@@ -93,6 +93,10 @@ internal static class EspIdfRules
         // I2S: the freestanding builds of the ESP32 and the ESP32-S3 have it (esp32_i2s.h, esp32s3_i2s.h); the ESP-IDF
         // build's comes later, so the blocks turn "i2s" off
         new("ChipSharp.Hardware.I2s", null, ["i2s"], false, "I2S buses"),
+        // the chip as another's device: the freestanding builds have it (espressif_spi_peripheral.c, esp32s3_i2c_target.c),
+        // no ESP-IDF build yet
+        new("ChipSharp.Hardware.I2cTarget", null, ["i2cTarget"], false, "I2C device mode"),
+        new("ChipSharp.Hardware.SpiPeripheral", null, ["spiPeripheral"], false, "SPI device mode"),
         new("ChipSharp.Hardware.Can", null, ["can"], true, "driver of the TWAI controller (Can)"),
         // a camera's bus is the same I2S's (esp32_camera.h), of the freestanding build alone
         new("ChipSharp.Hardware.CameraBus", null, ["camera"], false, "camera bus"),

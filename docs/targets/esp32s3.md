@@ -144,6 +144,12 @@ depends on APB or the CPU's clock. None of it uses the PLL, the radio or a ROM f
   transaction. SPI2's IO MUX pins (SCK 12, MOSI 11, MISO 13) are used through the matrix like any others: on the S3
   the matrix behaves as the IO MUX pins do at 40 MHz or lower (ESP-IDF's SPI master guide for the S3), so the direct
   pins would add nothing at 20 MHz.
+- **As a device on another board's bus**: `I2cTarget` on I2C0 or I2C1, to 400 kHz, each byte of a write held at its
+  acknowledgement until core interrupt 13 has taken it (the TRM's 27.4.3), so a late program loses nothing for up to 105 ms
+  ([I2C target](../hardware/i2c-target.md)); `SpiPeripheral` on GP-SPI2 or GP-SPI3, all four modes, to 40 MHz (the APB's),
+  4095 bytes a transfer, moved by GDMA channels 2 and 1 straight into and out of the program's buffers, its transfers ended by
+  the select pin's edge on core interrupt 18 (GPIO_NMI, beside the pin event's: `Pin.Watch` on other pins goes on)
+  ([SPI peripheral](../hardware/spi-peripheral.md)). Any of the board's pins through the GPIO matrix.
 - **Adc**: ADC1's channels on GPIO 1-10 and ADC2's on 11-20 (the board leaves 1-18), one at a time through their RTC
   controllers as ESP-IDF's `adc_oneshot_read` does, 12 bits at 12 dB: 0 to 4095, and 4095 is 3.1 V (ESP-IDF's ADC guide
   for the S3: Vmax at 12 dB). ADC2 is the radio's too, which never runs here. Before each reading, as ESP-IDF's

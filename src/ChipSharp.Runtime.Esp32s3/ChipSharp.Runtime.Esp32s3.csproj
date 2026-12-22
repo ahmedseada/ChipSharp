@@ -21,6 +21,9 @@
     <EmbeddedResource Include="esp32s3_adc.c" LogicalName="esp32s3_adc.c" />
     <!-- the I2S buses: I2S0 and I2S1 with GDMA (I2s) -->
     <EmbeddedResource Include="esp32s3_i2s.h" LogicalName="esp32s3_i2s.h" />
+    <!-- device mode, for a program that uses it: I2cTarget, and this chip's half of SpiPeripheral -->
+    <EmbeddedResource Include="esp32s3_i2c_target.c" LogicalName="esp32s3_i2c_target.c" />
+    <EmbeddedResource Include="esp32s3_device.h" LogicalName="esp32s3_device.h" />
     <!-- the SD bus, only in a program that uses SdBus -->
     <EmbeddedResource Include="esp32s3_sdmmc.c" LogicalName="esp32s3_sdmmc.c" />
     <!-- the heap in the board's octal PSRAM (the N16R8's): only for a board whose "link.heap" is the data cache's window -->
