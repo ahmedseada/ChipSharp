@@ -6,10 +6,10 @@ namespace ChipSharp.Frontend.Analysis;
 /// </summary>
 internal sealed partial record Unsupported
 {
-    /// <summary>Where docs/hardware/ble.md says what is coming.</summary>
-    private const string BlePlan = "ChipSharp's Bluetooth LE runs on the PC today, a stand-in with a scripted phone " +
-        "(-t host); the nRF52840 through Nordic's SoftDevice S140 already on the SuperMini comes next, then the ESP32 " +
-        "family through ESP-IDF (docs/hardware/ble.md).";
+    /// <summary>Where ChipSharp's Bluetooth LE runs, and what docs/hardware/ble.md says is coming.</summary>
+    private const string BlePlan = "ChipSharp's Bluetooth LE runs on the PC, a stand-in with a scripted phone (-t host), " +
+        "and on the nRF52840 SuperMini through Nordic's SoftDevice S140 in its flash (-t nrf52840-supermini); the ESP32 " +
+        "family through ESP-IDF comes next (docs/hardware/ble.md).";
 
     /// <summary>
     /// A call of ChipSharp.Hardware.Ble or BleSerial (<paramref name="type"/>, its full name) on a target with no
@@ -17,7 +17,7 @@ internal sealed partial record Unsupported
     /// </summary>
     public static Unsupported NoBle(string type, string target) => Rule(
         $"{type} needs Bluetooth LE, and the target '{target}' has no Bluetooth radio",
-        $"No chip runs it yet. {BlePlan}");
+        BlePlan);
 
     /// <summary>
     /// A call of ChipSharp.Hardware.Ble or BleSerial in a build for the interpreter (<c>host-vm</c>, or
@@ -38,15 +38,27 @@ internal sealed partial record Unsupported
         BlePlan);
 
     /// <summary>
-    /// A member of Ble or BleSerial on a target whose radio ChipSharp drives in some roles only (its file's
-    /// <c>"ble.roles"</c>): the nRF52840 SuperMini runs beacons (Ble.Advertise and Ble.Stop) so far. One line for all the
-    /// others, of both classes.
+    /// A member of Ble or BleSerial on a target whose radio ChipSharp drives as a beacon only (its file's
+    /// <c>"ble.roles"</c> <c>["beacon"]</c>: Ble.Advertise and Ble.Stop). One line for all the others, of both classes.
+    /// The nRF52840 SuperMini runs the peripheral too (<see cref="BleSerialNotYet"/>).
     /// </summary>
     public static Unsupported BleBeaconsSoFar(string target) => Rule(
         $"ChipSharp runs Bluetooth LE beacons on the target '{target}' so far (Ble.Advertise and Ble.Stop), not yet a " +
         "peripheral (Ble.Characteristic, Start, Write, Read, IsConnected and IsSubscribed) or BleSerial",
         "The nRF52840's peripheral comes in the next step, then BleSerial (docs/hardware/ble.md); meanwhile a beacon's " +
         "Ble.Advertise(name, manufacturerData) carries a few bytes to every phone in reach.");
+
+    /// <summary>
+    /// A member of BleSerial on a target whose radio ChipSharp drives as a beacon and a GATT peripheral (its file's
+    /// <c>"ble.roles"</c> <c>["beacon", "peripheral"]</c>: every member of Ble), not yet as the Nordic UART Service: the
+    /// nRF52840 SuperMini since Bluetooth LE step 4. One line for all of them.
+    /// </summary>
+    public static Unsupported BleSerialNotYet(string target) => Rule(
+        $"ChipSharp runs Bluetooth LE beacons and the GATT peripheral on the target '{target}' so far (every member of " +
+        "Ble), not yet BleSerial",
+        "BleSerial, the Nordic UART Service, comes in a later step (docs/hardware/ble.md); meanwhile a characteristic of " +
+        "your own with BleAccess.Write | BleAccess.Notify carries bytes both ways, up to 20 at a time (Ble.Read and " +
+        "Ble.Write).");
 
     /// <summary>What the lines of a target without the SoftDevice ChipSharp's port needs end with.</summary>
     private static string SoftDeviceHint(string needed) =>
@@ -74,7 +86,7 @@ internal sealed partial record Unsupported
         $"{type} needs Bluetooth LE, and the target '{target}' has its console on the chip's USB port, which ChipSharp " +
         "does not run beside the SoftDevice yet",
         $"Build for -t {uartBoard}, the same board with its console on UARTE0 (P0.06 TX, P0.08 RX, through a USB-UART " +
-        "adapter), where Bluetooth LE beacons run; the USB console beside the SoftDevice comes in a later step " +
+        "adapter), where Bluetooth LE runs; the USB console beside the SoftDevice comes in a later step " +
         "(docs/hardware/ble.md).");
 
     /// <summary>

@@ -2,7 +2,7 @@
 // BleSerial, what ChipSharp.Library's ChipRuntime.Ble... functions are on a target whose file says "ble": true. The
 // radio itself is a small layer of each runtime's own under it (the port, below): on the PC the stand-in with its
 // scripted phone (src/ChipSharp.Runtime.Windows/chipsharp_ble_windows.c); on the nRF52840 Nordic's SoftDevice S140 6.1.1
-// (src/ChipSharp.Runtime.Nrf52840/nrf52840_ble.c, in a program linked for it: the beacon so far); later the ESP32s
+// (src/ChipSharp.Runtime.Nrf52840/nrf52840_ble.c, in a program linked for it: the beacon and the peripheral); later the ESP32s
 // through ESP-IDF's NimBLE host. Every port runs this same file, so what the PC's tests show of it
 // is what each chip does.
 //

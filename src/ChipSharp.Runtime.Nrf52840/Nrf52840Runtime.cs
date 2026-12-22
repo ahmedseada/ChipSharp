@@ -36,7 +36,8 @@ namespace ChipSharp.Runtime.Nrf52840;
 /// Bluetooth LE's core shared with the other radios (<see cref="BleFileName"/>), its SoftDevice port and the start-up's
 /// check of the SoftDevice (<see cref="BleSourceFileName"/>, <see cref="BleHeaderFileName"/>), and the ARMv7-M base's
 /// configuration under the SoftDevice (VTOR left at the MBR's table, SVCall at its level 4: <see cref="SoftDevice"/>).
-/// Bluetooth LE step 3, the beacon; not yet tried on a real board.</item>
+/// Bluetooth LE steps 3 and 4, the beacon and the GATT peripheral (its events in SWI2, the SoftDevice's interrupt for the
+/// program); not yet tried on a real board.</item>
 /// </list>
 /// targets/chip/nrf52840.json says what the chip is and why the start-up is as it is; docs/targets/nrf52840.md has the
 /// board, its bootloader and its memory.
@@ -98,8 +99,8 @@ public sealed class Nrf52840Runtime : IArchRuntime, IStorageRuntime
     public const string BleFileName = "chipsharp_ble.c";
 
     /// <summary>
-    /// The C file with the core's radio layer on Nordic's SoftDevice S140 6.1.1 (its SVC calls) and the start-up's check of
-    /// the SoftDevice, for a program that uses Ble.
+    /// The C file with the core's radio layer on Nordic's SoftDevice S140 6.1.1 (its SVC calls, its GATT server, the event
+    /// pump on SWI2) and the start-up's check of the SoftDevice, for a program that uses Ble.
     /// </summary>
     public const string BleSourceFileName = "nrf52840_ble.c";
 

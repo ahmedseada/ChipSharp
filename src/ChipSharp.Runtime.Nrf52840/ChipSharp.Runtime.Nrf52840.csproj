@@ -26,7 +26,8 @@
     <EmbeddedResource Include="nrf52840_usb_console.h" LogicalName="nrf52840_usb_console.h" />
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_usb_cdc.c" LogicalName="chipsharp_usb_cdc.c" />
     <!-- Bluetooth LE, for a program that uses Ble (linked for Nordic's SoftDevice S140 6.1.1 below it): the core shared
-         with the other radios, its SoftDevice port and the start-up's check, and the build's marker -->
+         with the other radios, its SoftDevice port (the beacon, the GATT peripheral and its event pump) and the start-up's
+         check, and the build's marker -->
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_ble.c" LogicalName="chipsharp_ble.c" />
     <EmbeddedResource Include="nrf52840_ble.c" LogicalName="nrf52840_ble.c" />
     <EmbeddedResource Include="nrf52840_ble.h" LogicalName="nrf52840_ble.h" />
