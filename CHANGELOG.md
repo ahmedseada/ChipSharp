@@ -4,6 +4,9 @@
 
 **The chipsharp command**
 
+- `chipsharp build` says when a compiler it ran (SDCC, clang, Zig, esp-clang) is not the version `chipsharp setup`
+  pins: one note with the program, its version, how it was found and what makes setup's copy be used. The search order
+  is unchanged.
 - `chipsharp flash` writes every Padauk board with ChipSharp's own client of the Easy PDK protocol, the flasher
   `easypdk-client` (no easypdkprog): the flash chips (PFS154, PFS172, PFS122, PFS173) erased first, the one-time
   programmable ones (PMS150C, PMS154C, PMS171B, PMS152, PMS150G) read first and written once, each calibrated and read
