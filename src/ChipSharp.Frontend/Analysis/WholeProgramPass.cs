@@ -111,13 +111,13 @@ public static partial class WholeProgramPass
         forTarget |= EspIdfRules.Apply(target, methods, problems);
         forTarget |= BitstreamRules.Apply(target, methods, problems);
         forTarget |= I2sRules.Apply(target, methods, problems);
-        forTarget |= DeviceModeRules.Apply(target, methods, problems);
+        forTarget |= DeviceModeRules.Apply(target, engine, methods, problems);
         forTarget |= ConsolePortRules.Apply(target, engine, methods, problems);
         forTarget |= StorageRules.Apply(target, methods, problems);
         forTarget |= ExternalFlashRules.Apply(target, methods, problems);
         forTarget |= SdBusRules.Apply(target, methods, problems);
         forTarget |= CanRules.Apply(target, methods, problems);
-        forTarget |= CameraBusRules.Apply(target, methods, problems);
+        forTarget |= CameraBusRules.Apply(target, engine, methods, problems);
         forTarget |= BleRules.Apply(target, engine, methods, problems);
         forTarget |= UsbClassRules.Apply(target, engine, methods, problems);
         forTarget |= StackBufferRules.Apply(target, engine, methods, problems);

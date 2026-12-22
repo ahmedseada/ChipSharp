@@ -4,6 +4,11 @@
 
 **The chipsharp command**
 
+- `chipsharp build --engine interpreter` of a program that uses `SpiPeripheral` or `CameraBus` no longer stops with "A
+  signature holds at most 9 parameters": `chipsharp check` and `build` refuse `I2cTarget`, `SpiPeripheral` and
+  `CameraBus` in a build for the interpreter, which keeps the hardware functions it had, saying they are the native
+  code's only (as they say for `Ble` and the USB classes).
+
 - Licences: the TFT's and the SSD1306's set-up tables, which are Adafruit's values (Adafruit_ILI9341, Adafruit's ST7735
   and ST7789 library, Adafruit_SSD1306), now live in `TftSettings.cs` and `Ssd1306Settings.cs` with Adafruit's author and
   license lines, the upstream files and commits named, and THIRD-PARTY-NOTICES.txt has them as entries 16 to 18. No

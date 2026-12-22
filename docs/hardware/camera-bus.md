@@ -65,7 +65,9 @@ ChipSharp.Hardware.CameraBus (the Ov2640's bus) needs a chip whose camera bus Ch
 ```
 
 It refuses a constant pin that is not the line's, too, and a camera in an interrupt handler. A program that uses `Wifi` on
-the ESP32-CAM has no camera yet, and `check` says so.
+the ESP32-CAM has no camera yet, and `check` says so. The camera is the native code's alone: a build for the interpreter
+(`--engine interpreter`) is refused too ("ChipSharp.Hardware.CameraBus is the native code's only, and this build of the
+target 'esp32-cam' is for the interpreter").
 
 ## What cannot be used together
 
