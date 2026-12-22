@@ -1,0 +1,1 @@
+Unhandled exception. System.ArgumentException: SPI mode -1 does not exist: the mode is 0, 1, 2 or 3. (Parameter 'mode')

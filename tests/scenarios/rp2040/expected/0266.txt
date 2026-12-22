@@ -1,0 +1,17 @@
+booting {program} (47 UF2 blocks), running 60000 ms of simulated time
+[     0.076 ms] UART0 baud 116604
+[     0.077 ms] UART0 baud 115207
+[     0.077 ms] GPIO0 input pull-down
+[     0.099 ms] UART0: squares: 36 25 16 9 4 1
+[     0.124 ms] UART0: rectangle: 4 sides, 3 x 6 = 18, at (5, -1)
+[     0.139 ms] UART0: triangle: 3 sides, at (1, 2)
+[     0.140 ms] UART0: True
+[     0.142 ms] UART0: False
+[     0.222 ms] UART0: tree: 10 20 30 35 40 50 60 65 70 80, 10 keys, 4 deep
+[   202.994 ms] UART0: 100000 nodes made, their sum 250900000
+[   203.016 ms] UART0: the squares still sum to 91, the tree still has 10 keys
+[   203.017 ms] UART0: True
+[   203.021 ms] UART0: 36
+[   203.025 ms] UART0: 25
+[   203.027 ms] UART0: 1
+[   203.027 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

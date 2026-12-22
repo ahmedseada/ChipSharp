@@ -4,29 +4,75 @@ namespace ChipSharp.Simulators.Devices;
 /// An alarm of the simulated time for a device (an LCD that prints what it shows once it settles), as rp2040js's clock
 /// has them: <see cref="Schedule"/> runs the callback once, that many nanoseconds from now, unless
 /// <see cref="Cancel"/> or another Schedule comes first. It wakes no sleeping chip: it is the device's, not the program's.
-/// The time is rounded to the nearest tick, a half up, and is at least one tick, as tools/avr-sim/run.mjs's clock rounds
-/// it to the CPU's cycles (Math.max(1, Math.round(...))): at 16 MHz, where a tick is a cycle, the devices' lines then come
-/// at the same times in both; at another clock (8 MHz, the Digispark's 16.5 MHz) not yet, until chipsim's chips keep
-/// their own time.
+/// The chip times it (<see cref="SimulatedChip.Schedule"/>): chipsim's 16 MHz ticks round it to the nearest tick, a half
+/// up, and to at least one tick, as tools/avr-sim/run.mjs's clock rounds it to the CPU's cycles
+/// (Math.max(1, Math.round(...))); a chip that keeps its own time (its cycles, rp2040js's nanoseconds) times it so.
 /// </summary>
 public sealed class DeviceAlarm(SimulatedChip chip, Action callback)
 {
     private int _version;
+    private Action? _pending; // what the chip runs for the schedule not run yet, to take back on a cancel
+
+    /// <summary>
+    /// Whether the alarm is a signal's (pin-waves.mjs's alarm.signal, which the ADS1115's conversions and the Padauk
+    /// socket's alarms set): one that does not keep a program that has finished running.
+    /// </summary>
+    public bool Signal { get; set; }
 
     public void Schedule(double nanoseconds)
     {
-        var version = ++_version;
-        var ticks = (long)JsText.Round(nanoseconds * SimulatedChip.TicksPerSecond / 1e9);
-        chip.At(chip.Ticks + Math.Max(ticks, 1), () =>
+        Cancel();
+        var version = _version;
+        Action? pending = null;
+        pending = () =>
         {
+            if (ReferenceEquals(_pending, pending))
+            {
+                _pending = null;
+            }
+
             if (version == _version)
             {
                 callback();
             }
-        });
+        };
+        _pending = pending;
+        chip.Schedule(nanoseconds, pending, Signal);
     }
 
-    public void Cancel() => _version++;
+    public void Cancel()
+    {
+        _version++;
+        if (_pending is { } pending)
+        {
+            _pending = null;
+            chip.Unschedule(pending);
+        }
+    }
+}
+
+/// <summary>
+/// The events of the options that change something from a time on (an --adc's, a --wave's): from the start, or that many
+/// milliseconds after it.
+/// </summary>
+internal static class OptionTime
+{
+    /// <summary>
+    /// Runs <paramref name="action"/> at <paramref name="milliseconds"/> of simulated time, or as soon as the chip's
+    /// time allows when that has come (0: before the program's first instruction, as an event at the start always has).
+    /// </summary>
+    public static void At(SimulatedChip chip, double milliseconds, Action action, bool signal = false)
+    {
+        var nanoseconds = milliseconds * 1e6 - chip.Nanoseconds;
+        if (nanoseconds > 0)
+        {
+            chip.Schedule(nanoseconds, action, signal);
+        }
+        else
+        {
+            chip.RunSoon(action);
+        }
+    }
 }
 
 /// <summary>

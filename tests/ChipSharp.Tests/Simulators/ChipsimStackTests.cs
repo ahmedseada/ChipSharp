@@ -110,7 +110,7 @@ public sealed class ChipsimStackTests : IDisposable
         Assert.Equal(2, exitCode);
         Assert.Contains("chipsim: --stack is for the Padauk chips, not the STM8S103.", printed + errors.ToString(),
             StringComparison.Ordinal);
-        Assert.Contains("|pms150c|pfs173|", Simulation.Usage, StringComparison.Ordinal);
+        Assert.Contains("|pms150c|pms150g|pfs173|", Simulation.Usage, StringComparison.Ordinal);
         Assert.Contains("[--stack]", Simulation.Usage, StringComparison.Ordinal);
     }
 }

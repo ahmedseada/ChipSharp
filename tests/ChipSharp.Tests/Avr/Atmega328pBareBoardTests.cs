@@ -48,7 +48,7 @@ public sealed partial class Atmega328pBareBoardTests : IDisposable
         Assert.All(new[] { rc, crystal }, board =>
         {
             Assert.True(board.IsComplete);
-            Assert.Equal(("llvm", "zig", "atmega328p", "hex", "avrdude"),
+            Assert.Equal(("llvm", "zig", "atmega328p", "hex", "avr-serial"),
                 (board.Backend, board.Toolchain, board.Runtime, board.Image, board.Flasher));
             // no bootloader: the whole 32 KB (BOOTRST unprogrammed, the reset at 0); the Uno's RAM
             Assert.Equal(new MemoryRegion(0, 32768), board.Memory["flash"]);

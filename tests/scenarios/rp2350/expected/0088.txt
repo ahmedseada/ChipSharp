@@ -1,0 +1,14 @@
+booting {program} (87 UF2 blocks), running 20000 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x100015d8
+[     0.345 ms] UART0 baud 115741
+[     0.346 ms] UART0 baud 115207
+[     0.355 ms] UART0: null name: Value cannot be null. (Parameter 'name')
+[     0.396 ms] UART0: range index 1: Too far. (Parameter 'index')
+[     0.398 ms] UART0: Actual value was 1.
+[     0.419 ms] UART0: argument value: Bad argument. (Parameter 'value')
+[     0.434 ms] UART0: arithmetic DivideByZeroException: Attempted to divide by zero.
+[     0.452 ms] UART0: arithmetic OverflowException: Arithmetic operation resulted in an overflow.
+[     0.459 ms] UART0: system no
+[     0.466 ms] UART0: format, no variable
+[     0.473 ms] UART0: anything else
+[     0.473 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

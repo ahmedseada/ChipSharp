@@ -160,7 +160,8 @@ chipsharp flash bin\Release\net10.0\BluePillUsbSerial.dll -t bluepill-usb
   enumerates it.
 - **Open the port with DTR.** What the program writes before a terminal has opened the port (DTR or RTS on: PuTTY and
   the Arduino IDE's serial monitor do; a .NET `SerialPort` needs `DtrEnable = true`) is dropped, as on the Pico and the
-  Pro Micro; so is what the PC does not take within 100 ms, until it takes some again. Any speed will do but 1200.
+  Pro Micro; so is what the PC does not take within about 100 ms (up to about 230 ms on the STM32F103 and F411: the
+  wait ends at the SysTick interrupt after it), until it takes some again. Any speed will do but 1200.
 - **The 1200-baud touch restarts the program.** A terminal that opens the port at 1200 baud and closes it makes the
   chip leave the bus (the USB peripheral off, PA12 low for 10 ms) and reset (SYSRESETREQ): the program starts again and
   the port comes back. The F103 has no USB boot loader, and the ST-LINK needs no touch to flash.

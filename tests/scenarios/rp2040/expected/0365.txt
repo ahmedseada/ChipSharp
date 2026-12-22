@@ -1,0 +1,7 @@
+booting {program} (49 UF2 blocks), running 10000 ms of simulated time
+[     0.073 ms] UART0 baud 116604
+[     0.073 ms] UART0 baud 115207
+[     0.073 ms] GPIO0 input pull-down
+[     0.074 ms] UART0: 1
+[     0.176 ms] UART0: Unhandled exception. System.InvalidOperationException: Collection was modified; enumeration operation may not execute.
+[     0.176 ms] stopped: the program hit a breakpoint (bkpt #0) at pc 0x10002674, e.g. a division by zero

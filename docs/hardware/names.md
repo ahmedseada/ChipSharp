@@ -117,6 +117,11 @@ level of an address pin, or the chip on a backpack. Each overload that takes a n
 | `Lm75`, `Mcp9808`, `Pcf8575` | A0 to A2 low | `new Lm75(bus, AddressPins.A0)`, and the others the same |
 | `Mcp4725` | an MCP4725A0, A0 low | `new Mcp4725(bus, AddressPins.A0)`; the others by `Mcp4725Chip.Mcp4725A1`, `A2`, `A3` after the pins |
 | `Qmc5883l`, `Hmc5883l`, `Bmp180`, `Vl53l0x`, `Tcs34725`, `Apds9960`, `Max30102`, `Max17048`, `Pcf8563` | their one address | nothing to choose |
+| `Ens160` | ADDR low (most modules have it high) | `Ens160Address.AddrLow`, `Ens160Address.AddrHigh` |
+| `Mpu9250` | AD0 low | `Mpu9250Address.Ad0Low`, `Mpu9250Address.Ad0High` |
+| `Bno055` | COM3 (ADR) low | `Bno055Address.Com3Low`, `Bno055Address.Com3High` |
+| `Mlx90614` | the factory's | a number: the one that was written into it |
+| `Scd4x`, `Sgp30`, `Veml7700`, `Ltr390`, `Pn532` | their one address | nothing to choose |
 | `Ds1307`, `Ds3231`, `Aht20`, `As5600` | their one address | nothing to choose |
 
 `AddressPins` names the address pins wired high (to VCC), combined with `|`; a pin not named is low (to GND), and
@@ -135,6 +140,7 @@ to 255). A name and an `Hsv` become an `Rgb` wherever a part takes one:
 | `Apa102` (SK9822 too) | `Set(index, color)`, `Fill(color)` |
 | `Tft` | `Fill(color)`, `Rect(x, y, w, h, color)`, `Pixel(x, y, color)`, `Line(x0, y0, x1, y1, color)`, `Write(x, y, text, color, background)` |
 | `Gc9a01` | The same as `Tft` |
+| `Ili9488`, `St7796` | The same as `Tft` |
 
 ```csharp
 for (var i = 0; i < leds.Count; i++)

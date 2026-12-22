@@ -1,0 +1,31 @@
+booting {program} (89 UF2 blocks), running 60000 ms of simulated time
+[     0.085 ms] UART0 baud 116604
+[     0.085 ms] UART0 baud 115207
+[     0.085 ms] GPIO0 input pull-down
+[     0.087 ms] UART0: (1, a)
+[     0.107 ms] UART0: (1, a)
+[     0.158 ms] UART0: t = (1, a), again       (1, a)|
+[     0.180 ms] UART0: kept (1, a)
+[     0.198 ms] UART0: (5)
+[     0.283 ms] UART0: (1, 2.5, c, True, Green, , -7)
+[     0.333 ms] UART0: (Lane north, 1/2, )
+[     0.424 ms] UART0: ((1, 2), (3, (4, 5)), x)
+[     0.503 ms] UART0: (1, 2, 3, 4, 5, 6, 7)
+[     0.615 ms] UART0: (1, 2, 3, 4, 5, 6, 7, 8)
+[     0.879 ms] UART0: (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17)
+[     0.934 ms] UART0: (a, b, c, d, e, f, g, h, i)
+[     0.952 ms] UART0: cars=3
+[     0.975 ms] UART0: (3, three)
+[     0.987 ms] UART0: True False False
+[     0.990 ms] UART0: three
+[     0.991 ms] UART0: False
+[     1.041 ms] UART0: ValueTuple`2 System.ValueTuple`2[[System.Int32, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e],[System.String, System.Private.CoreLib, Version=10.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e]]
+[     1.045 ms] UART0: True
+[     1.047 ms] UART0: 4
+[     1.068 ms] UART0: pair 3
+[     1.083 ms] UART0: color Red r
+[     1.100 ms] UART0: int 5
+[     1.112 ms] UART0: other text
+[     1.115 ms] UART0: 1
+[     1.118 ms] UART0: True
+[     1.118 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

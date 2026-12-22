@@ -1,0 +1,962 @@
+booting {program} (146 UF2 blocks), running 60000 ms of simulated time
+[     0.073 ms] UART0 baud 116604
+[     0.073 ms] UART0 baud 115207
+[     0.074 ms] GPIO0 input pull-down
+[     0.391 ms] UART0: [02/29/2024]
+[     0.729 ms] UART0: [Thursday, 29 February 2024]
+[     1.087 ms] UART0: [Thursday, 29 February 2024 12:00]
+[     1.451 ms] UART0: [Thursday, 29 February 2024 12:00:00]
+[     1.788 ms] UART0: [02/29/2024 12:00]
+[     2.131 ms] UART0: [02/29/2024 12:00:00]
+[     2.425 ms] UART0: [February 29]
+[     2.719 ms] UART0: [February 29]
+[     2.997 ms] UART0: [2024-02-29T12:00:00.0000000]
+[     3.276 ms] UART0: [2024-02-29T12:00:00.0000000]
+[     3.555 ms] UART0: [Thu, 29 Feb 2024 12:00:00 GMT]
+[     3.834 ms] UART0: [Thu, 29 Feb 2024 12:00:00 GMT]
+[     4.065 ms] UART0: [2024-02-29T12:00:00]
+[     4.351 ms] UART0: [12:00]
+[     4.643 ms] UART0: [12:00:00]
+[     4.874 ms] UART0: [2024-02-29 12:00:00Z]
+[     5.184 ms] UART0: [2024 February]
+[     5.494 ms] UART0: [2024 February]
+[     5.846 ms] UART0: [2024-02-29 12:00:00.000]
+[     6.138 ms] UART0: [12:00:00]
+[     6.427 ms] UART0: [12:00 PM]
+[     6.722 ms] UART0: [12:00:00 P]
+[     7.061 ms] UART0: [Thursday, February 29, 2024]
+[     7.354 ms] UART0: [Thu Feb 24]
+[     7.739 ms] UART0: [24 24 2024 2024 02024]
+[     8.055 ms] UART0: [2/29/2024]
+[     8.360 ms] UART0: [Date: 2024]
+[     8.636 ms] UART0: [00]
+[     8.916 ms] UART0: [00]
+[     9.275 ms] UART0: [12:00:00.0 00 000 0000 00000 000000 0000000]
+[     9.582 ms] UART0: [      ]
+[     9.863 ms] UART0: [A.D. A.D.]
+[    10.177 ms] UART0: [0000000000000002024]
+[    10.470 ms] UART0: [February Thursday]
+[    10.744 ms] UART0: [0]
+[    11.026 ms] UART0: [12]
+[    11.295 ms] UART0: []
+[    11.567 ms] UART0: [.]
+[    11.843 ms] UART0: [0.]
+[    12.143 ms] UART0: [12:00:00 PM]
+[    12.461 ms] UART0: [29/02/2024]
+[    12.797 ms] UART0: [20240229120000]
+[    13.083 ms] UART0: [12h00]
+[    13.356 ms] UART0: [its]
+[    13.635 ms] UART0: [00:00]
+[    13.937 ms] UART0: [0 0 12 12]
+[    14.250 ms] UART0: [29 29 Thu Thursday]
+[    14.550 ms] UART0: [2 02 Feb February]
+[    14.824 ms] UART0: [PM P]
+[    15.094 ms] UART0: [xx]
+[    15.366 ms] UART0: [abc]
+[    15.709 ms] UART0: [2024-02-29T12:00:00]
+[    16.012 ms] UART0: [12:00:00.000000]
+[    16.284 ms] UART0: []
+[    16.588 ms] UART0: [A.D. 2024]
+[    16.867 ms] UART0: [12]
+[    17.146 ms] UART0: [12]
+[    17.419 ms] UART0: [00]
+[    17.692 ms] UART0: [00]
+[    17.962 ms] UART0: [PM]
+[    18.243 ms] UART0: [12 ]
+[    18.531 ms] UART0: [02/29]
+[    18.880 ms] UART0: 2024-02-29 12:00:00.000
+[    19.219 ms] UART0: False 0 
+[    19.594 ms] UART0: True 23 2024-02-29 12:00:00.000
+[    19.969 ms] UART0: True 23 2024-02-29 12:00:00.000
+[    20.259 ms] UART0: 12:00:00
+[    20.549 ms] UART0: False 0 
+[    20.848 ms] UART0: True 8 12:00:00
+[    21.147 ms] UART0: True 8 12:00:00
+[    21.435 ms] UART0: 12:00 PM
+[    21.723 ms] UART0: False 0 
+[    22.020 ms] UART0: True 8 12:00 PM
+[    22.317 ms] UART0: True 8 12:00 PM
+[    22.610 ms] UART0: 12:00:00 P
+[    22.901 ms] UART0: False 0 
+[    23.207 ms] UART0: True 10 12:00:00 P
+[    23.513 ms] UART0: True 10 12:00:00 P
+[    23.850 ms] UART0: Thursday, February 29, 2024
+[    24.174 ms] UART0: False 0 
+[    24.541 ms] UART0: True 27 Thursday, February 29, 2024
+[    24.907 ms] UART0: True 27 Thursday, February 29, 2024
+[    25.198 ms] UART0: Thu Feb 24
+[    25.488 ms] UART0: False 0 
+[    25.792 ms] UART0: True 10 Thu Feb 24
+[    26.096 ms] UART0: True 10 Thu Feb 24
+[    26.479 ms] UART0: 24 24 2024 2024 02024
+[    26.853 ms] UART0: False 0 
+[    27.259 ms] UART0: True 21 24 24 2024 2024 02024
+[    27.665 ms] UART0: True 21 24 24 2024 2024 02024
+[    28.206 ms] UART0: 29
+[    28.750 ms] UART0: False 0 
+[    29.295 ms] UART0: True 2 29
+[    29.839 ms] UART0: True 2 29
+[    30.372 ms] UART0: 2
+[    30.910 ms] UART0: False 0 
+[    31.446 ms] UART0: True 1 2
+[    31.982 ms] UART0: True 1 2
+[    32.521 ms] UART0: 12
+[    33.064 ms] UART0: False 0 
+[    33.608 ms] UART0: True 2 12
+[    34.151 ms] UART0: True 2 12
+[    34.691 ms] UART0: 24
+[    35.235 ms] UART0: False 0 
+[    35.780 ms] UART0: True 2 24
+[    36.324 ms] UART0: True 2 24
+[    36.863 ms] UART0: 12
+[    37.406 ms] UART0: False 0 
+[    37.950 ms] UART0: True 2 12
+[    38.493 ms] UART0: True 2 12
+[    39.024 ms] UART0: 0
+[    39.561 ms] UART0: False 0 
+[    40.096 ms] UART0: True 1 0
+[    40.631 ms] UART0: True 1 0
+[    41.160 ms] UART0: P
+[    41.694 ms] UART0: False 0 
+[    42.227 ms] UART0: True 1 P
+[    42.759 ms] UART0: True 1 P
+[    43.292 ms] UART0: 0
+[    43.829 ms] UART0: False 0 
+[    44.365 ms] UART0: True 1 0
+[    44.901 ms] UART0: True 1 0
+[    45.430 ms] UART0: 
+[    45.966 ms] UART0: True 0 
+[    46.498 ms] UART0: True 0 
+[    47.030 ms] UART0: True 0 
+[    47.345 ms] UART0: 2/29/2024
+[    47.659 ms] UART0: False 0 
+[    47.984 ms] UART0: True 9 2/29/2024
+[    48.309 ms] UART0: True 9 2/29/2024
+[    48.612 ms] UART0: Date: 2024
+[    48.913 ms] UART0: False 0 
+[    49.229 ms] UART0: True 10 Date: 2024
+[    49.545 ms] UART0: True 10 Date: 2024
+[    49.832 ms] UART0: quoted 12
+[    50.118 ms] UART0: False 0 
+[    50.415 ms] UART0: True 9 quoted 12
+[    50.712 ms] UART0: True 9 quoted 12
+[    50.993 ms] UART0: HH 12
+[    51.277 ms] UART0: False 0 
+[    51.565 ms] UART0: True 5 HH 12
+[    51.853 ms] UART0: True 5 HH 12
+[    52.128 ms] UART0: 00
+[    52.407 ms] UART0: False 0 
+[    52.686 ms] UART0: True 2 00
+[    52.965 ms] UART0: True 2 00
+[    53.243 ms] UART0: 00
+[    53.525 ms] UART0: False 0 
+[    53.806 ms] UART0: True 2 00
+[    54.088 ms] UART0: True 2 00
+[    54.446 ms] UART0: 12:00:00.0 00 000 0000 00000 000000 0000000
+[    54.777 ms] UART0: False 0 
+[    55.108 ms] UART0: False 0 
+[    55.508 ms] UART0: True 43 12:00:00.0 00 000 0000 00000 000000 0000000
+[    55.812 ms] UART0:       
+[    56.118 ms] UART0: False 0 
+[    56.430 ms] UART0: True 6       
+[    56.743 ms] UART0: True 6       
+[    57.022 ms] UART0: A.D. A.D.
+[    57.300 ms] UART0: False 0 
+[    57.590 ms] UART0: True 9 A.D. A.D.
+[    57.879 ms] UART0: True 9 A.D. A.D.
+[    58.191 ms] UART0: 0000000000000002024
+[    58.496 ms] UART0: False 0 
+[    58.830 ms] UART0: True 19 0000000000000002024
+[    59.164 ms] UART0: True 19 0000000000000002024
+[    59.455 ms] UART0: February Thursday
+[    59.740 ms] UART0: False 0 
+[    60.052 ms] UART0: True 17 February Thursday
+[    60.363 ms] UART0: True 17 February Thursday
+[    60.635 ms] UART0: 0
+[    60.912 ms] UART0: False 0 
+[    61.187 ms] UART0: True 1 0
+[    61.463 ms] UART0: True 1 0
+[    61.742 ms] UART0: 12
+[    62.026 ms] UART0: False 0 
+[    62.310 ms] UART0: True 2 12
+[    62.594 ms] UART0: True 2 12
+[    62.861 ms] UART0: 
+[    63.135 ms] UART0: True 0 
+[    63.406 ms] UART0: True 0 
+[    63.676 ms] UART0: True 0 
+[    63.946 ms] UART0: .
+[    64.221 ms] UART0: False 0 
+[    64.493 ms] UART0: True 1 .
+[    64.766 ms] UART0: True 1 .
+[    65.040 ms] UART0: 0.
+[    65.319 ms] UART0: False 0 
+[    65.597 ms] UART0: True 2 0.
+[    65.875 ms] UART0: True 2 0.
+[    66.669 ms] UART0: 
+[    67.468 ms] UART0: True 0 
+[    68.265 ms] UART0: True 0 
+[    69.061 ms] UART0: True 0 
+[    69.360 ms] UART0: 12:00:00 PM
+[    69.656 ms] UART0: False 0 
+[    69.969 ms] UART0: True 11 12:00:00 PM
+[    70.282 ms] UART0: True 11 12:00:00 PM
+[    70.598 ms] UART0: 29/02/2024
+[    70.912 ms] UART0: False 0 
+[    71.241 ms] UART0: True 10 29/02/2024
+[    71.570 ms] UART0: True 10 29/02/2024
+[    71.905 ms] UART0: 20240229120000
+[    72.235 ms] UART0: False 0 
+[    72.586 ms] UART0: True 14 20240229120000
+[    72.938 ms] UART0: True 14 20240229120000
+[    73.222 ms] UART0: 12h00
+[    73.508 ms] UART0: False 0 
+[    73.799 ms] UART0: True 5 12h00
+[    74.090 ms] UART0: True 5 12h00
+[    74.360 ms] UART0: its
+[    74.634 ms] UART0: False 0 
+[    74.910 ms] UART0: True 3 its
+[    75.186 ms] UART0: True 3 its
+[    75.463 ms] UART0: 00:00
+[    75.742 ms] UART0: False 0 
+[    76.026 ms] UART0: True 5 00:00
+[    76.310 ms] UART0: True 5 00:00
+[    76.610 ms] UART0: 0 0 12 12
+[    76.910 ms] UART0: False 0 
+[    77.220 ms] UART0: True 9 0 0 12 12
+[    77.530 ms] UART0: True 9 0 0 12 12
+[    77.842 ms] UART0: 29 29 Thu Thursday
+[    78.147 ms] UART0: False 0 
+[    78.479 ms] UART0: True 18 29 29 Thu Thursday
+[    78.812 ms] UART0: True 18 29 29 Thu Thursday
+[    79.110 ms] UART0: 2 02 Feb February
+[    79.401 ms] UART0: False 0 
+[    79.719 ms] UART0: True 17 2 02 Feb February
+[    80.037 ms] UART0: True 17 2 02 Feb February
+[    80.309 ms] UART0: PM P
+[    80.583 ms] UART0: False 0 
+[    80.860 ms] UART0: True 4 PM P
+[    81.138 ms] UART0: True 4 PM P
+[    81.408 ms] UART0: a'b
+[    81.682 ms] UART0: False 0 
+[    81.957 ms] UART0: True 3 a'b
+[    82.233 ms] UART0: True 3 a'b
+[    82.503 ms] UART0: a"b
+[    82.777 ms] UART0: False 0 
+[    83.052 ms] UART0: True 3 a"b
+[    83.327 ms] UART0: True 3 a"b
+[    83.596 ms] UART0: xx
+[    83.869 ms] UART0: False 0 
+[    84.141 ms] UART0: True 2 xx
+[    84.414 ms] UART0: True 2 xx
+[    84.684 ms] UART0: abc
+[    84.957 ms] UART0: False 0 
+[    85.232 ms] UART0: True 3 abc
+[    85.507 ms] UART0: True 3 abc
+[    86.306 ms] UART0: 0 0
+[    87.108 ms] UART0: False 0 
+[    87.912 ms] UART0: True 3 0 0
+[    88.716 ms] UART0: True 3 0 0
+[    89.057 ms] UART0: 2024-02-29T12:00:00
+[    89.390 ms] UART0: False 0 
+[    89.753 ms] UART0: True 19 2024-02-29T12:00:00
+[    90.116 ms] UART0: True 19 2024-02-29T12:00:00
+[    90.418 ms] UART0: 12:00:00.000000
+[    90.714 ms] UART0: False 0 
+[    91.034 ms] UART0: True 15 12:00:00.000000
+[    91.353 ms] UART0: True 15 12:00:00.000000
+[    91.623 ms] UART0: 
+[    91.899 ms] UART0: True 0 
+[    92.172 ms] UART0: True 0 
+[    92.445 ms] UART0: True 0 
+[    92.747 ms] UART0: A.D. 2024
+[    93.048 ms] UART0: False 0 
+[    93.360 ms] UART0: True 9 A.D. 2024
+[    93.672 ms] UART0: True 9 A.D. 2024
+[    93.950 ms] UART0: 12
+[    94.231 ms] UART0: False 0 
+[    94.513 ms] UART0: True 2 12
+[    94.794 ms] UART0: True 2 12
+[    95.071 ms] UART0: 12
+[    95.353 ms] UART0: False 0 
+[    95.634 ms] UART0: True 2 12
+[    95.916 ms] UART0: True 2 12
+[    96.187 ms] UART0: 00
+[    96.462 ms] UART0: False 0 
+[    96.737 ms] UART0: True 2 00
+[    97.012 ms] UART0: True 2 00
+[    97.283 ms] UART0: 00
+[    97.558 ms] UART0: False 0 
+[    97.833 ms] UART0: True 2 00
+[    98.108 ms] UART0: True 2 00
+[    98.377 ms] UART0: PM
+[    98.650 ms] UART0: False 0 
+[    98.923 ms] UART0: True 2 PM
+[    99.196 ms] UART0: True 2 PM
+[    99.474 ms] UART0: 12 
+[    99.757 ms] UART0: False 0 
+[   100.041 ms] UART0: True 3 12 
+[   100.325 ms] UART0: True 3 12 
+[   100.611 ms] UART0: 02/29
+[   100.899 ms] UART0: False 0 
+[   101.193 ms] UART0: True 5 02/29
+[   101.486 ms] UART0: True 5 02/29
+[   101.714 ms] UART0: 02/29/2024 12:00:00
+[   101.942 ms] UART0: 02/29/2024 12:00:00
+[   103.507 ms] UART0: 02/29/2024 12:00:00 [           02/29/2024 12:00:00] [12:00                 ] [    2024]
+[   104.755 ms] UART0: Thursday, 29 February 2024 | 12:00:00 |   03/01/2024
+[   105.041 ms] UART0: at 12:00!
+[   105.641 ms] UART0: 02/29/2024 12:00
+[   105.977 ms] UART0: Thursday, 29 February 2024
+[   106.267 ms] UART0: 12:00:00
+[   108.141 ms] UART0: 02/29/2024 Thursday, 29 February 2024 2024-02-29 Thu, 29 Feb 2024 February 29 2024 February 29.02.24
+[   109.135 ms] UART0: 12:00 12:00:00 12:00:00.0000000 12:00:00 12:00:00 12:00 PM
+[   109.937 ms] UART0: Thursday 12:00 Thursday, 29 February 2024
+[   110.252 ms] UART0: 02/29/2024
+[   110.427 ms] UART0: 12:00
+[   110.768 ms] UART0: 10
+[   110.943 ms] UART0: 8
+[   111.636 ms] UART0: 38
+[   111.645 ms] UART0: Thursday, 29 February 2024 at 12:00 PM
+[   113.804 ms] UART0: 57
+[   113.817 ms] UART0: <20240229|2024-02-29T12:00:00.0000000|  02/29/2024|12:00>
+[   114.045 ms] UART0: 02/29/2024 12:00:00
+[   114.487 ms] UART0: 19
+[   114.819 ms] UART0: [12/31/2023]
+[   115.155 ms] UART0: [Sunday, 31 December 2023]
+[   115.518 ms] UART0: [Sunday, 31 December 2023 23:59]
+[   115.897 ms] UART0: [Sunday, 31 December 2023 23:59:59]
+[   116.248 ms] UART0: [12/31/2023 23:59]
+[   116.613 ms] UART0: [12/31/2023 23:59:59]
+[   116.907 ms] UART0: [December 31]
+[   117.201 ms] UART0: [December 31]
+[   117.556 ms] UART0: [2023-12-31T23:59:59.9990000Z]
+[   117.911 ms] UART0: [2023-12-31T23:59:59.9990000Z]
+[   118.206 ms] UART0: [Sun, 31 Dec 2023 23:59:59 GMT]
+[   118.502 ms] UART0: [Sun, 31 Dec 2023 23:59:59 GMT]
+[   118.754 ms] UART0: [2023-12-31T23:59:59]
+[   119.049 ms] UART0: [23:59]
+[   119.358 ms] UART0: [23:59:59]
+[   119.611 ms] UART0: [2023-12-31 23:59:59Z]
+[   119.921 ms] UART0: [2023 December]
+[   120.231 ms] UART0: [2023 December]
+[   120.622 ms] UART0: [2023-12-31 23:59:59.999]
+[   120.930 ms] UART0: [23:59:59]
+[   121.228 ms] UART0: [11:59 PM]
+[   121.538 ms] UART0: [11:59:59 P]
+[   121.875 ms] UART0: [Sunday, December 31, 2023]
+[   122.168 ms] UART0: [Sun Dec 23]
+[   122.553 ms] UART0: [23 23 2023 2023 02023]
+[   122.876 ms] UART0: [12/31/2023]
+[   123.181 ms] UART0: [Date: 2023]
+[   123.487 ms] UART0: [59.999]
+[   123.808 ms] UART0: [59.999]
+[   124.377 ms] UART0: [23:59:59.9 99 999 9990 99900 999000 9990000]
+[   124.833 ms] UART0: [9 99 999 999 999 999 999]
+[   125.114 ms] UART0: [A.D. A.D.]
+[   125.429 ms] UART0: [0000000000000002023]
+[   125.719 ms] UART0: [December Sunday]
+[   126.009 ms] UART0: [59.9]
+[   126.298 ms] UART0: [23.9]
+[   126.575 ms] UART0: [.9]
+[   126.854 ms] UART0: [..9]
+[   127.153 ms] UART0: [59..99]
+[   127.494 ms] UART0: [11:59:59.999 PM]
+[   127.817 ms] UART0: [31/12/2023]
+[   128.175 ms] UART0: [20231231235959]
+[   128.470 ms] UART0: [23h59]
+[   128.743 ms] UART0: [its]
+[   129.038 ms] UART0: [59:59]
+[   129.359 ms] UART0: [59 59 11 23]
+[   129.670 ms] UART0: [31 31 Sun Sunday]
+[   129.981 ms] UART0: [12 12 Dec December]
+[   130.255 ms] UART0: [PM P]
+[   130.526 ms] UART0: [xx]
+[   130.798 ms] UART0: [abc]
+[   131.163 ms] UART0: [2023-12-31T23:59:59]
+[   131.528 ms] UART0: [23:59:59.999000]
+[   131.813 ms] UART0: [9.9]
+[   132.117 ms] UART0: [A.D. 2023]
+[   132.396 ms] UART0: [11]
+[   132.677 ms] UART0: [23]
+[   132.958 ms] UART0: [59]
+[   133.238 ms] UART0: [59]
+[   133.509 ms] UART0: [PM]
+[   133.792 ms] UART0: [23 Z]
+[   134.086 ms] UART0: [12/31]
+[   134.474 ms] UART0: 2023-12-31 23:59:59.999
+[   134.852 ms] UART0: False 0 
+[   135.266 ms] UART0: True 23 2023-12-31 23:59:59.999
+[   135.680 ms] UART0: True 23 2023-12-31 23:59:59.999
+[   135.987 ms] UART0: 23:59:59
+[   136.293 ms] UART0: False 0 
+[   136.610 ms] UART0: True 8 23:59:59
+[   136.926 ms] UART0: True 8 23:59:59
+[   137.222 ms] UART0: 11:59 PM
+[   137.517 ms] UART0: False 0 
+[   137.822 ms] UART0: True 8 11:59 PM
+[   138.127 ms] UART0: True 8 11:59 PM
+[   138.436 ms] UART0: 11:59:59 P
+[   138.743 ms] UART0: False 0 
+[   139.065 ms] UART0: True 10 11:59:59 P
+[   139.386 ms] UART0: True 10 11:59:59 P
+[   139.721 ms] UART0: Sunday, December 31, 2023
+[   140.044 ms] UART0: False 0 
+[   140.406 ms] UART0: True 25 Sunday, December 31, 2023
+[   140.769 ms] UART0: True 25 Sunday, December 31, 2023
+[   141.060 ms] UART0: Sun Dec 23
+[   141.350 ms] UART0: False 0 
+[   141.654 ms] UART0: True 10 Sun Dec 23
+[   141.958 ms] UART0: True 10 Sun Dec 23
+[   142.341 ms] UART0: 23 23 2023 2023 02023
+[   142.715 ms] UART0: False 0 
+[   143.122 ms] UART0: True 21 23 23 2023 2023 02023
+[   143.529 ms] UART0: True 21 23 23 2023 2023 02023
+[   144.069 ms] UART0: 31
+[   144.614 ms] UART0: False 0 
+[   145.159 ms] UART0: True 2 31
+[   145.704 ms] UART0: True 2 31
+[   146.244 ms] UART0: 12
+[   146.787 ms] UART0: False 0 
+[   147.331 ms] UART0: True 2 12
+[   147.875 ms] UART0: True 2 12
+[   148.415 ms] UART0: 11
+[   148.959 ms] UART0: False 0 
+[   149.502 ms] UART0: True 2 11
+[   150.046 ms] UART0: True 2 11
+[   150.587 ms] UART0: 23
+[   151.132 ms] UART0: False 0 
+[   151.677 ms] UART0: True 2 23
+[   152.222 ms] UART0: True 2 23
+[   152.762 ms] UART0: 23
+[   153.307 ms] UART0: False 0 
+[   153.852 ms] UART0: True 2 23
+[   154.397 ms] UART0: True 2 23
+[   154.938 ms] UART0: 59
+[   155.483 ms] UART0: False 0 
+[   156.028 ms] UART0: True 2 59
+[   156.573 ms] UART0: True 2 59
+[   157.103 ms] UART0: P
+[   157.638 ms] UART0: False 0 
+[   158.171 ms] UART0: True 1 P
+[   158.704 ms] UART0: True 1 P
+[   159.240 ms] UART0: 9
+[   159.781 ms] UART0: False 0 
+[   160.320 ms] UART0: True 1 9
+[   160.859 ms] UART0: True 1 9
+[   161.395 ms] UART0: 9
+[   161.936 ms] UART0: False 0 
+[   162.476 ms] UART0: True 1 9
+[   163.015 ms] UART0: True 1 9
+[   163.336 ms] UART0: 12/31/2023
+[   163.656 ms] UART0: False 0 
+[   163.990 ms] UART0: True 10 12/31/2023
+[   164.324 ms] UART0: True 10 12/31/2023
+[   164.627 ms] UART0: Date: 2023
+[   164.929 ms] UART0: False 0 
+[   165.245 ms] UART0: True 10 Date: 2023
+[   165.561 ms] UART0: True 10 Date: 2023
+[   165.849 ms] UART0: quoted 23
+[   166.136 ms] UART0: False 0 
+[   166.435 ms] UART0: True 9 quoted 23
+[   166.734 ms] UART0: True 9 quoted 23
+[   167.016 ms] UART0: HH 23
+[   167.301 ms] UART0: False 0 
+[   167.591 ms] UART0: True 5 HH 23
+[   167.880 ms] UART0: True 5 HH 23
+[   168.185 ms] UART0: 59.999
+[   168.491 ms] UART0: False 0 
+[   168.803 ms] UART0: True 6 59.999
+[   169.115 ms] UART0: True 6 59.999
+[   169.434 ms] UART0: 59.999
+[   169.755 ms] UART0: False 0 
+[   170.081 ms] UART0: True 6 59.999
+[   170.408 ms] UART0: True 6 59.999
+[   170.975 ms] UART0: 23:59:59.9 99 999 9990 99900 999000 9990000
+[   171.516 ms] UART0: False 0 
+[   172.055 ms] UART0: False 0 
+[   172.665 ms] UART0: True 43 23:59:59.9 99 999 9990 99900 999000 9990000
+[   173.119 ms] UART0: 9 99 999 999 999 999 999
+[   173.561 ms] UART0: False 0 
+[   174.041 ms] UART0: True 24 9 99 999 999 999 999 999
+[   174.521 ms] UART0: True 24 9 99 999 999 999 999 999
+[   174.801 ms] UART0: A.D. A.D.
+[   175.079 ms] UART0: False 0 
+[   175.369 ms] UART0: True 9 A.D. A.D.
+[   175.659 ms] UART0: True 9 A.D. A.D.
+[   175.972 ms] UART0: 0000000000000002023
+[   176.276 ms] UART0: False 0 
+[   176.611 ms] UART0: True 19 0000000000000002023
+[   176.945 ms] UART0: True 19 0000000000000002023
+[   177.234 ms] UART0: December Sunday
+[   177.518 ms] UART0: False 0 
+[   177.824 ms] UART0: True 15 December Sunday
+[   178.131 ms] UART0: True 15 December Sunday
+[   178.419 ms] UART0: 59.9
+[   178.709 ms] UART0: False 0 
+[   179.003 ms] UART0: True 4 59.9
+[   179.297 ms] UART0: True 4 59.9
+[   179.584 ms] UART0: 23.9
+[   179.875 ms] UART0: False 0 
+[   180.168 ms] UART0: True 4 23.9
+[   180.461 ms] UART0: True 4 23.9
+[   180.737 ms] UART0: .9
+[   181.016 ms] UART0: False 0 
+[   181.295 ms] UART0: True 2 .9
+[   181.575 ms] UART0: True 2 .9
+[   181.851 ms] UART0: ..9
+[   182.131 ms] UART0: False 0 
+[   182.413 ms] UART0: True 3 ..9
+[   182.695 ms] UART0: True 3 ..9
+[   182.992 ms] UART0: 59..99
+[   183.291 ms] UART0: False 0 
+[   183.597 ms] UART0: True 6 59..99
+[   183.902 ms] UART0: True 6 59..99
+[   184.708 ms] UART0: 99
+[   185.518 ms] UART0: False 0 
+[   186.328 ms] UART0: True 2 99
+[   187.138 ms] UART0: True 2 99
+[   187.477 ms] UART0: 11:59:59.999 PM
+[   187.811 ms] UART0: False 0 
+[   188.167 ms] UART0: True 15 11:59:59.999 PM
+[   188.523 ms] UART0: True 15 11:59:59.999 PM
+[   188.845 ms] UART0: 31/12/2023
+[   189.164 ms] UART0: False 0 
+[   189.499 ms] UART0: True 10 31/12/2023
+[   189.833 ms] UART0: True 10 31/12/2023
+[   190.190 ms] UART0: 20231231235959
+[   190.542 ms] UART0: False 0 
+[   190.915 ms] UART0: True 14 20231231235959
+[   191.289 ms] UART0: True 14 20231231235959
+[   191.582 ms] UART0: 23h59
+[   191.877 ms] UART0: False 0 
+[   192.177 ms] UART0: True 5 23h59
+[   192.477 ms] UART0: True 5 23h59
+[   192.748 ms] UART0: its
+[   193.022 ms] UART0: False 0 
+[   193.298 ms] UART0: True 3 its
+[   193.574 ms] UART0: True 3 its
+[   193.867 ms] UART0: 59:59
+[   194.162 ms] UART0: False 0 
+[   194.462 ms] UART0: True 5 59:59
+[   194.762 ms] UART0: True 5 59:59
+[   195.081 ms] UART0: 59 59 11 23
+[   195.398 ms] UART0: False 0 
+[   195.731 ms] UART0: True 11 59 59 11 23
+[   196.064 ms] UART0: True 11 59 59 11 23
+[   196.373 ms] UART0: 31 31 Sun Sunday
+[   196.676 ms] UART0: False 0 
+[   197.005 ms] UART0: True 16 31 31 Sun Sunday
+[   197.333 ms] UART0: True 16 31 31 Sun Sunday
+[   197.642 ms] UART0: 12 12 Dec December
+[   197.945 ms] UART0: False 0 
+[   198.275 ms] UART0: True 18 12 12 Dec December
+[   198.606 ms] UART0: True 18 12 12 Dec December
+[   198.877 ms] UART0: PM P
+[   199.152 ms] UART0: False 0 
+[   199.430 ms] UART0: True 4 PM P
+[   199.707 ms] UART0: True 4 PM P
+[   199.978 ms] UART0: a'b
+[   200.252 ms] UART0: False 0 
+[   200.528 ms] UART0: True 3 a'b
+[   200.803 ms] UART0: True 3 a'b
+[   201.074 ms] UART0: a"b
+[   201.348 ms] UART0: False 0 
+[   201.623 ms] UART0: True 3 a"b
+[   201.899 ms] UART0: True 3 a"b
+[   202.168 ms] UART0: xx
+[   202.441 ms] UART0: False 0 
+[   202.714 ms] UART0: True 2 xx
+[   202.987 ms] UART0: True 2 xx
+[   203.257 ms] UART0: abc
+[   203.531 ms] UART0: False 0 
+[   203.806 ms] UART0: True 3 abc
+[   204.081 ms] UART0: True 3 abc
+[   204.898 ms] UART0: 59 59
+[   205.718 ms] UART0: False 0 
+[   206.542 ms] UART0: True 5 59 59
+[   207.366 ms] UART0: True 5 59 59
+[   207.729 ms] UART0: 2023-12-31T23:59:59
+[   208.084 ms] UART0: False 0 
+[   208.469 ms] UART0: True 19 2023-12-31T23:59:59
+[   208.854 ms] UART0: True 19 2023-12-31T23:59:59
+[   209.217 ms] UART0: 23:59:59.999000
+[   209.576 ms] UART0: False 0 
+[   209.957 ms] UART0: True 15 23:59:59.999000
+[   210.338 ms] UART0: True 15 23:59:59.999000
+[   210.621 ms] UART0: 9.9
+[   210.908 ms] UART0: False 0 
+[   211.196 ms] UART0: True 3 9.9
+[   211.484 ms] UART0: True 3 9.9
+[   211.786 ms] UART0: A.D. 2023
+[   212.087 ms] UART0: False 0 
+[   212.400 ms] UART0: True 9 A.D. 2023
+[   212.712 ms] UART0: True 9 A.D. 2023
+[   212.990 ms] UART0: 11
+[   213.271 ms] UART0: False 0 
+[   213.553 ms] UART0: True 2 11
+[   213.835 ms] UART0: True 2 11
+[   214.114 ms] UART0: 23
+[   214.396 ms] UART0: False 0 
+[   214.679 ms] UART0: True 2 23
+[   214.962 ms] UART0: True 2 23
+[   215.241 ms] UART0: 59
+[   215.524 ms] UART0: False 0 
+[   215.807 ms] UART0: True 2 59
+[   216.091 ms] UART0: True 2 59
+[   216.369 ms] UART0: 59
+[   216.653 ms] UART0: False 0 
+[   216.936 ms] UART0: True 2 59
+[   217.219 ms] UART0: True 2 59
+[   217.488 ms] UART0: PM
+[   217.761 ms] UART0: False 0 
+[   218.034 ms] UART0: True 2 PM
+[   218.307 ms] UART0: True 2 PM
+[   218.588 ms] UART0: 23 Z
+[   218.873 ms] UART0: False 0 
+[   219.160 ms] UART0: True 4 23 Z
+[   219.447 ms] UART0: True 4 23 Z
+[   219.739 ms] UART0: 12/31
+[   220.033 ms] UART0: False 0 
+[   220.331 ms] UART0: True 5 12/31
+[   220.630 ms] UART0: True 5 12/31
+[   220.879 ms] UART0: 12/31/2023 23:59:59
+[   221.129 ms] UART0: 12/31/2023 23:59:59
+[   222.768 ms] UART0: 12/31/2023 23:59:59 [           12/31/2023 23:59:59] [23:59                 ] [    2023]
+[   224.035 ms] UART0: Sunday, 31 December 2023 | 23:59:59 |   01/02/2024
+[   224.330 ms] UART0: at 23:59!
+[   224.944 ms] UART0: 12/31/2023 23:59
+[   225.278 ms] UART0: Sunday, 31 December 2023
+[   225.585 ms] UART0: 23:59:59
+[   227.474 ms] UART0: 12/31/2023 Sunday, 31 December 2023 2023-12-31 Sun, 31 Dec 2023 December 31 2023 December 31.12.23
+[   228.647 ms] UART0: 23:59 23:59:59 23:59:59.9990000 23:59:59 23:59:59.999 11:59 PM
+[   229.457 ms] UART0: Sunday 23:59 Sunday, 31 December 2023
+[   229.778 ms] UART0: 12/31/2023
+[   229.966 ms] UART0: 23:59
+[   230.313 ms] UART0: 10
+[   230.509 ms] UART0: 8
+[   231.213 ms] UART0: 36
+[   231.221 ms] UART0: Sunday, 31 December 2023 at 11:59 PM
+[   233.580 ms] UART0: 58
+[   233.593 ms] UART0: <20231231|2023-12-31T23:59:59.9990000Z|  12/31/2023|23:59>
+[   233.842 ms] UART0: 12/31/2023 23:59:59
+[   234.328 ms] UART0: 19
+[   234.659 ms] UART0: [11/27/2026]
+[   234.994 ms] UART0: [Friday, 27 November 2026]
+[   235.348 ms] UART0: [Friday, 27 November 2026 18:00]
+[   235.710 ms] UART0: [Friday, 27 November 2026 18:00:00]
+[   236.052 ms] UART0: [11/27/2026 18:00]
+[   236.401 ms] UART0: [11/27/2026 18:00:00]
+[   236.693 ms] UART0: [November 27]
+[   236.986 ms] UART0: [November 27]
+[   237.270 ms] UART0: [2026-11-27T18:00:00.0000000]
+[   237.554 ms] UART0: [2026-11-27T18:00:00.0000000]
+[   237.834 ms] UART0: [Fri, 27 Nov 2026 18:00:00 GMT]
+[   238.113 ms] UART0: [Fri, 27 Nov 2026 18:00:00 GMT]
+[   238.349 ms] UART0: [2026-11-27T18:00:00]
+[   238.635 ms] UART0: [18:00]
+[   238.927 ms] UART0: [18:00:00]
+[   239.165 ms] UART0: [2026-11-27 18:00:00Z]
+[   239.474 ms] UART0: [2026 November]
+[   239.783 ms] UART0: [2026 November]
+[   240.139 ms] UART0: [2026-11-27 18:00:00.000]
+[   240.431 ms] UART0: [18:00:00]
+[   240.713 ms] UART0: [6:00 PM]
+[   241.002 ms] UART0: [06:00:00 P]
+[   241.338 ms] UART0: [Friday, November 27, 2026]
+[   241.630 ms] UART0: [Fri Nov 26]
+[   242.013 ms] UART0: [26 26 2026 2026 02026]
+[   242.335 ms] UART0: [11/27/2026]
+[   242.639 ms] UART0: [Date: 2026]
+[   242.915 ms] UART0: [00]
+[   243.193 ms] UART0: [00]
+[   243.552 ms] UART0: [18:00:00.0 00 000 0000 00000 000000 0000000]
+[   243.858 ms] UART0: [      ]
+[   244.138 ms] UART0: [A.D. A.D.]
+[   244.451 ms] UART0: [0000000000000002026]
+[   244.741 ms] UART0: [November Friday]
+[   245.014 ms] UART0: [0]
+[   245.296 ms] UART0: [18]
+[   245.564 ms] UART0: []
+[   245.835 ms] UART0: [.]
+[   246.110 ms] UART0: [0.]
+[   246.404 ms] UART0: [06:00:00 PM]
+[   246.726 ms] UART0: [27/11/2026]
+[   247.068 ms] UART0: [20261127180000]
+[   247.354 ms] UART0: [18h00]
+[   247.625 ms] UART0: [its]
+[   247.903 ms] UART0: [00:00]
+[   248.199 ms] UART0: [0 0 6 18]
+[   248.509 ms] UART0: [27 27 Fri Friday]
+[   248.819 ms] UART0: [11 11 Nov November]
+[   249.092 ms] UART0: [PM P]
+[   249.361 ms] UART0: [xx]
+[   249.632 ms] UART0: [abc]
+[   249.980 ms] UART0: [2026-11-27T18:00:00]
+[   250.284 ms] UART0: [18:00:00.000000]
+[   250.555 ms] UART0: []
+[   250.857 ms] UART0: [A.D. 2026]
+[   251.130 ms] UART0: [06]
+[   251.410 ms] UART0: [18]
+[   251.682 ms] UART0: [00]
+[   251.953 ms] UART0: [00]
+[   252.223 ms] UART0: [PM]
+[   252.504 ms] UART0: [18 ]
+[   252.796 ms] UART0: [11/27]
+[   253.151 ms] UART0: 2026-11-27 18:00:00.000
+[   253.495 ms] UART0: False 0 
+[   253.875 ms] UART0: True 23 2026-11-27 18:00:00.000
+[   254.255 ms] UART0: True 23 2026-11-27 18:00:00.000
+[   254.545 ms] UART0: 18:00:00
+[   254.835 ms] UART0: False 0 
+[   255.134 ms] UART0: True 8 18:00:00
+[   255.434 ms] UART0: True 8 18:00:00
+[   255.714 ms] UART0: 6:00 PM
+[   255.995 ms] UART0: False 0 
+[   256.284 ms] UART0: True 7 6:00 PM
+[   256.573 ms] UART0: True 7 6:00 PM
+[   256.860 ms] UART0: 06:00:00 P
+[   257.145 ms] UART0: False 0 
+[   257.445 ms] UART0: True 10 06:00:00 P
+[   257.745 ms] UART0: True 10 06:00:00 P
+[   258.079 ms] UART0: Friday, November 27, 2026
+[   258.401 ms] UART0: False 0 
+[   258.762 ms] UART0: True 25 Friday, November 27, 2026
+[   259.123 ms] UART0: True 25 Friday, November 27, 2026
+[   259.413 ms] UART0: Fri Nov 26
+[   259.701 ms] UART0: False 0 
+[   260.004 ms] UART0: True 10 Fri Nov 26
+[   260.308 ms] UART0: True 10 Fri Nov 26
+[   260.690 ms] UART0: 26 26 2026 2026 02026
+[   261.062 ms] UART0: False 0 
+[   261.468 ms] UART0: True 21 26 26 2026 2026 02026
+[   261.873 ms] UART0: True 21 26 26 2026 2026 02026
+[   262.411 ms] UART0: 27
+[   262.954 ms] UART0: False 0 
+[   263.496 ms] UART0: True 2 27
+[   264.039 ms] UART0: True 2 27
+[   264.576 ms] UART0: 11
+[   265.118 ms] UART0: False 0 
+[   265.659 ms] UART0: True 2 11
+[   266.200 ms] UART0: True 2 11
+[   266.731 ms] UART0: 6
+[   267.267 ms] UART0: False 0 
+[   267.802 ms] UART0: True 1 6
+[   268.336 ms] UART0: True 1 6
+[   268.874 ms] UART0: 26
+[   269.417 ms] UART0: False 0 
+[   269.959 ms] UART0: True 2 26
+[   270.501 ms] UART0: True 2 26
+[   271.040 ms] UART0: 18
+[   271.582 ms] UART0: False 0 
+[   272.124 ms] UART0: True 2 18
+[   272.667 ms] UART0: True 2 18
+[   273.197 ms] UART0: 0
+[   273.731 ms] UART0: False 0 
+[   274.264 ms] UART0: True 1 0
+[   274.797 ms] UART0: True 1 0
+[   275.324 ms] UART0: P
+[   275.857 ms] UART0: False 0 
+[   276.388 ms] UART0: True 1 P
+[   276.918 ms] UART0: True 1 P
+[   277.449 ms] UART0: 0
+[   277.985 ms] UART0: False 0 
+[   278.518 ms] UART0: True 1 0
+[   279.052 ms] UART0: True 1 0
+[   279.580 ms] UART0: 
+[   280.113 ms] UART0: True 0 
+[   280.644 ms] UART0: True 0 
+[   281.174 ms] UART0: True 0 
+[   281.494 ms] UART0: 11/27/2026
+[   281.813 ms] UART0: False 0 
+[   282.146 ms] UART0: True 10 11/27/2026
+[   282.479 ms] UART0: True 10 11/27/2026
+[   282.780 ms] UART0: Date: 2026
+[   283.081 ms] UART0: False 0 
+[   283.396 ms] UART0: True 10 Date: 2026
+[   283.711 ms] UART0: True 10 Date: 2026
+[   283.998 ms] UART0: quoted 18
+[   284.284 ms] UART0: False 0 
+[   284.581 ms] UART0: True 9 quoted 18
+[   284.878 ms] UART0: True 9 quoted 18
+[   285.160 ms] UART0: HH 18
+[   285.443 ms] UART0: False 0 
+[   285.732 ms] UART0: True 5 HH 18
+[   286.020 ms] UART0: True 5 HH 18
+[   286.294 ms] UART0: 00
+[   286.572 ms] UART0: False 0 
+[   286.850 ms] UART0: True 2 00
+[   287.128 ms] UART0: True 2 00
+[   287.405 ms] UART0: 00
+[   287.685 ms] UART0: False 0 
+[   287.966 ms] UART0: True 2 00
+[   288.247 ms] UART0: True 2 00
+[   288.605 ms] UART0: 18:00:00.0 00 000 0000 00000 000000 0000000
+[   288.936 ms] UART0: False 0 
+[   289.267 ms] UART0: False 0 
+[   289.667 ms] UART0: True 43 18:00:00.0 00 000 0000 00000 000000 0000000
+[   289.970 ms] UART0:       
+[   290.275 ms] UART0: False 0 
+[   290.587 ms] UART0: True 6       
+[   290.898 ms] UART0: True 6       
+[   291.176 ms] UART0: A.D. A.D.
+[   291.453 ms] UART0: False 0 
+[   291.742 ms] UART0: True 9 A.D. A.D.
+[   292.031 ms] UART0: True 9 A.D. A.D.
+[   292.342 ms] UART0: 0000000000000002026
+[   292.646 ms] UART0: False 0 
+[   292.979 ms] UART0: True 19 0000000000000002026
+[   293.312 ms] UART0: True 19 0000000000000002026
+[   293.599 ms] UART0: November Friday
+[   293.882 ms] UART0: False 0 
+[   294.188 ms] UART0: True 15 November Friday
+[   294.493 ms] UART0: True 15 November Friday
+[   294.764 ms] UART0: 0
+[   295.040 ms] UART0: False 0 
+[   295.315 ms] UART0: True 1 0
+[   295.589 ms] UART0: True 1 0
+[   295.869 ms] UART0: 18
+[   296.153 ms] UART0: False 0 
+[   296.437 ms] UART0: True 2 18
+[   296.720 ms] UART0: True 2 18
+[   296.987 ms] UART0: 
+[   297.260 ms] UART0: True 0 
+[   297.530 ms] UART0: True 0 
+[   297.799 ms] UART0: True 0 
+[   298.068 ms] UART0: .
+[   298.342 ms] UART0: False 0 
+[   298.614 ms] UART0: True 1 .
+[   298.885 ms] UART0: True 1 .
+[   299.159 ms] UART0: 0.
+[   299.436 ms] UART0: False 0 
+[   299.713 ms] UART0: True 2 0.
+[   299.991 ms] UART0: True 2 0.
+[   300.781 ms] UART0: 
+[   301.578 ms] UART0: True 0 
+[   302.372 ms] UART0: True 0 
+[   303.165 ms] UART0: True 0 
+[   303.458 ms] UART0: 06:00:00 PM
+[   303.748 ms] UART0: False 0 
+[   304.055 ms] UART0: True 11 06:00:00 PM
+[   304.362 ms] UART0: True 11 06:00:00 PM
+[   304.682 ms] UART0: 27/11/2026
+[   305.000 ms] UART0: False 0 
+[   305.334 ms] UART0: True 10 27/11/2026
+[   305.667 ms] UART0: True 10 27/11/2026
+[   306.007 ms] UART0: 20261127180000
+[   306.342 ms] UART0: False 0 
+[   306.699 ms] UART0: True 14 20261127180000
+[   307.055 ms] UART0: True 14 20261127180000
+[   307.339 ms] UART0: 18h00
+[   307.626 ms] UART0: False 0 
+[   307.917 ms] UART0: True 5 18h00
+[   308.207 ms] UART0: True 5 18h00
+[   308.477 ms] UART0: its
+[   308.750 ms] UART0: False 0 
+[   309.025 ms] UART0: True 3 its
+[   309.300 ms] UART0: True 3 its
+[   309.576 ms] UART0: 00:00
+[   309.855 ms] UART0: False 0 
+[   310.138 ms] UART0: True 5 00:00
+[   310.421 ms] UART0: True 5 00:00
+[   310.715 ms] UART0: 0 0 6 18
+[   311.008 ms] UART0: False 0 
+[   311.312 ms] UART0: True 8 0 0 6 18
+[   311.615 ms] UART0: True 8 0 0 6 18
+[   311.923 ms] UART0: 27 27 Fri Friday
+[   312.225 ms] UART0: False 0 
+[   312.552 ms] UART0: True 16 27 27 Fri Friday
+[   312.879 ms] UART0: True 16 27 27 Fri Friday
+[   313.188 ms] UART0: 11 11 Nov November
+[   313.489 ms] UART0: False 0 
+[   313.819 ms] UART0: True 18 11 11 Nov November
+[   314.148 ms] UART0: True 18 11 11 Nov November
+[   314.418 ms] UART0: PM P
+[   314.692 ms] UART0: False 0 
+[   314.968 ms] UART0: True 4 PM P
+[   315.245 ms] UART0: True 4 PM P
+[   315.514 ms] UART0: a'b
+[   315.787 ms] UART0: False 0 
+[   316.061 ms] UART0: True 3 a'b
+[   316.336 ms] UART0: True 3 a'b
+[   316.605 ms] UART0: a"b
+[   316.878 ms] UART0: False 0 
+[   317.152 ms] UART0: True 3 a"b
+[   317.427 ms] UART0: True 3 a"b
+[   317.694 ms] UART0: xx
+[   317.966 ms] UART0: False 0 
+[   318.238 ms] UART0: True 2 xx
+[   318.510 ms] UART0: True 2 xx
+[   318.779 ms] UART0: abc
+[   319.051 ms] UART0: False 0 
+[   319.325 ms] UART0: True 3 abc
+[   319.599 ms] UART0: True 3 abc
+[   320.395 ms] UART0: 0 0
+[   321.194 ms] UART0: False 0 
+[   321.995 ms] UART0: True 3 0 0
+[   322.796 ms] UART0: True 3 0 0
+[   323.142 ms] UART0: 2026-11-27T18:00:00
+[   323.481 ms] UART0: False 0 
+[   323.849 ms] UART0: True 19 2026-11-27T18:00:00
+[   324.217 ms] UART0: True 19 2026-11-27T18:00:00
+[   324.519 ms] UART0: 18:00:00.000000
+[   324.816 ms] UART0: False 0 
+[   325.135 ms] UART0: True 15 18:00:00.000000
+[   325.455 ms] UART0: True 15 18:00:00.000000
+[   325.724 ms] UART0: 
+[   325.999 ms] UART0: True 0 
+[   326.271 ms] UART0: True 0 
+[   326.543 ms] UART0: True 0 
+[   326.844 ms] UART0: A.D. 2026
+[   327.144 ms] UART0: False 0 
+[   327.455 ms] UART0: True 9 A.D. 2026
+[   327.766 ms] UART0: True 9 A.D. 2026
+[   328.038 ms] UART0: 06
+[   328.313 ms] UART0: False 0 
+[   328.588 ms] UART0: True 2 06
+[   328.864 ms] UART0: True 2 06
+[   329.141 ms] UART0: 18
+[   329.423 ms] UART0: False 0 
+[   329.704 ms] UART0: True 2 18
+[   329.986 ms] UART0: True 2 18
+[   330.256 ms] UART0: 00
+[   330.530 ms] UART0: False 0 
+[   330.804 ms] UART0: True 2 00
+[   331.079 ms] UART0: True 2 00
+[   331.349 ms] UART0: 00
+[   331.623 ms] UART0: False 0 
+[   331.897 ms] UART0: True 2 00
+[   332.171 ms] UART0: True 2 00
+[   332.439 ms] UART0: PM
+[   332.711 ms] UART0: False 0 
+[   332.982 ms] UART0: True 2 PM
+[   333.254 ms] UART0: True 2 PM
+[   333.533 ms] UART0: 18 
+[   333.816 ms] UART0: False 0 
+[   334.100 ms] UART0: True 3 18 
+[   334.384 ms] UART0: True 3 18 
+[   334.674 ms] UART0: 11/27
+[   334.967 ms] UART0: False 0 
+[   335.264 ms] UART0: True 5 11/27
+[   335.562 ms] UART0: True 5 11/27
+[   335.795 ms] UART0: 11/27/2026 18:00:00
+[   336.029 ms] UART0: 11/27/2026 18:00:00
+[   337.609 ms] UART0: 11/27/2026 18:00:00 [           11/27/2026 18:00:00] [18:00                 ] [    2026]
+[   338.879 ms] UART0: Friday, 27 November 2026 | 18:00:00 |   11/29/2026
+[   339.164 ms] UART0: at 18:00!
+[   339.769 ms] UART0: 11/27/2026 18:00
+[   340.101 ms] UART0: Friday, 27 November 2026
+[   340.391 ms] UART0: 18:00:00
+[   342.276 ms] UART0: 11/27/2026 Friday, 27 November 2026 2026-11-27 Fri, 27 Nov 2026 November 27 2026 November 27.11.26
+[   343.288 ms] UART0: 18:00 18:00:00 18:00:00.0000000 18:00:00 18:00:00 6:00 PM
+[   344.089 ms] UART0: Friday 18:00 Friday, 27 November 2026
+[   344.409 ms] UART0: 11/27/2026
+[   344.589 ms] UART0: 18:00
+[   344.935 ms] UART0: 10
+[   345.115 ms] UART0: 8
+[   345.790 ms] UART0: 35
+[   345.798 ms] UART0: Friday, 27 November 2026 at 6:00 PM
+[   347.996 ms] UART0: 57
+[   348.009 ms] UART0: <20261127|2026-11-27T18:00:00.0000000|  11/27/2026|18:00>
+[   348.242 ms] UART0: 11/27/2026 18:00:00
+[   348.696 ms] UART0: 19
+[   348.697 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

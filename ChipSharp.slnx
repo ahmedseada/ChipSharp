@@ -72,6 +72,7 @@
     <Project Path="examples/esp32c6-timer-blink/Esp32c6TimerBlink.csproj" />
     <Project Path="examples/esp32cam-blink/Esp32CamBlink.csproj" />
     <Project Path="examples/esp32cam-i2s-probe/Esp32CamI2sProbe.csproj" />
+    <Project Path="examples/esp32cam-sd-card/Esp32CamSdCard.csproj" />
     <Project Path="examples/esp32cam-snapshot/Esp32CamSnapshot.csproj" />
     <Project Path="examples/esp32s3-blink/Esp32s3Blink.csproj" />
     <Project Path="examples/esp32s3-button/Esp32s3Button.csproj" />
@@ -119,6 +120,10 @@
     <Project Path="examples/pico-environment/PicoEnvironment.csproj" />
     <Project Path="examples/pico-pulse/PicoPulse.csproj" />
     <Project Path="examples/pico-touch-pads/PicoTouchPads.csproj" />
+    <Project Path="examples/pico-air-quality/PicoAirQuality.csproj" />
+    <Project Path="examples/pico-light-heat/PicoLightHeat.csproj" />
+    <Project Path="examples/pico-nfc-reader/PicoNfcReader.csproj" />
+    <Project Path="examples/pico-orientation/PicoOrientation.csproj" />
     <Project Path="examples/padauk-blink/PadaukBlink.csproj" />
     <Project Path="examples/padauk-button/PadaukButton.csproj" />
     <Project Path="examples/padauk-hello/PadaukHello.csproj" />
@@ -130,9 +135,13 @@
     <Project Path="examples/pico-button/PicoButton.csproj" />
     <Project Path="examples/pico-apa102/PicoApa102.csproj" />
     <Project Path="examples/pico-displays/PicoDisplays.csproj" />
+    <Project Path="examples/pico-espat-web/PicoEspAtWeb.csproj" />
+    <Project Path="examples/pico-ethernet-page/PicoEthernetPage.csproj" />
     <Project Path="examples/pico-hc12-radio/PicoHc12Radio.csproj" />
+    <Project Path="examples/pico-large-tft/PicoLargeTft.csproj" />
     <Project Path="examples/pico-led-keys/PicoLedKeys.csproj" />
     <Project Path="examples/pico-lora-button/PicoLoraButton.csproj" />
+    <Project Path="examples/pico-lora-sx1262/PicoLoraSx1262.csproj" />
     <Project Path="examples/pico-modbus-can/PicoModbusCan.csproj" />
     <Project Path="examples/pico-music-box/PicoMusicBox.csproj" />
     <Project Path="examples/pico-oleds/PicoOleds.csproj" />

@@ -27,10 +27,10 @@ public sealed record PinDevice(string Pin, string Device);
 ///                                          the frame before's (a range, 312-375, where they vary)
 /// WS2812 GPIO48 a 0 is high 500 ns: a WS2812B-V5 wants high 220 to 380 ns   a bit outside a table, once a shape and table
 /// </code>
-/// The pin's own changes are not printed meanwhile (<see cref="GpioPort.Quiet"/>). chipsim's time is in ticks of 16 MHz
-/// (62.5 ns): an edge a peripheral makes is at the nearest tick, so a time between two ticks is printed as one of them;
-/// it is timed by the tick its event was scheduled for (<see cref="SimulatedChip.EventTicks"/>), not the end of the
-/// instruction during which that event came.
+/// The pin's own changes are not printed meanwhile (<see cref="GpioPort.Quiet"/>). Its times are the chip's
+/// (<see cref="SimulatedChip.EventNanoseconds"/>): on a chip that counts ticks of 16 MHz (62.5 ns), an edge a peripheral
+/// makes is at the nearest tick, so a time between two ticks is printed as one of them; it is timed by the time its event
+/// was scheduled for, not the end of the instruction during which that event came.
 /// </summary>
 public static partial class Ws2812Pin
 {
@@ -142,8 +142,8 @@ public static partial class Ws2812Pin
                 return;
             }
 
-            // the time the edge was made for: a peripheral's event's own tick (SimulatedChip.EventTicks)
-            var now = _chip.EventTicks * 1e9 / SimulatedChip.TicksPerSecond;
+            // the time the edge was made for: a peripheral's event's own time (SimulatedChip.EventNanoseconds)
+            var now = _chip.EventNanoseconds;
             _high = high;
             if (high)
             {

@@ -1,0 +1,23 @@
+booting {program} (30 UF2 blocks), running 450 ms of simulated time
+[     0.032 ms] GPIO2 input pull-down
+[     0.033 ms] GPIO3 input pull-down
+[     0.062 ms] GPIO15 input pull-down
+[     0.074 ms] GPIO20 input pull-down
+[     0.094 ms] GPIO27 input pull-down
+[     0.124 ms] GPIO4 input pull-down
+[     0.174 ms] GPIO20 PWM 20000.00 Hz, duty 50.00% (25.00 us high)
+[     1.031 ms] GPIO18 input pull-down
+[     1.031 ms] GPIO19 input pull-down
+[     2.031 ms] GPIO2 PWM 1000.00 Hz, duty 25.00% (250.00 us high)
+[     2.031 ms] GPIO3 PWM 1000.00 Hz, duty 75.00% (750.00 us high)
+[    40.061 ms] GPIO15 PWM 50.00 Hz, duty 7.50% (1500.01 us high)
+[   125.094 ms] GPIO11 input pull-down
+[   250.095 ms] GPIO27 PWM 8.00 Hz, duty 10.00% (12499.85 us high)
+[   300.117 ms] GPIO15 input pull-down
+[   300.118 ms] GPIO20 input pull-down
+[   300.129 ms] GPIO21 input pull-down
+[   302.401 ms] GPIO5 input pull-down
+[   302.781 ms] GPIO2 PWM steady low
+[   303.531 ms] GPIO3 PWM steady high
+[   304.674 ms] GPIO21 PWM 440.00 Hz, duty 50.00% (1136.38 us high)
+[   450.000 ms] stopped: 450 ms of simulated time have passed

@@ -187,7 +187,7 @@ import { parseTm1638Option, Tm1638OnPins, TM1638_USAGE } from './devices/tm1638.
 import { parsePinOption, PIN_USAGE, Ws2812PinChain } from './devices/ws2812-pin.mjs';
 import { createI2sDevice, I2S_USAGE, parseI2sOption } from './devices/i2s.mjs';
 import { onlySignals, parseLoopOption, parseWaveOption, startWaves, WAVE_USAGE } from './devices/pin-waves.mjs';
-import { parseDeviceAnalog } from './devices/catalog.mjs';
+import { parseDeviceAnalog, quietPins } from './devices/catalog.mjs';
 import { attachPadaukRp2, PADAUK_USAGE, parsePadaukOption } from './devices/padauk-socket.mjs';
 import { parseSerialOption, SERIAL_USAGE, startSerialDevices } from './devices/serial-devices.mjs';
 import { createPio } from './pio.mjs';
@@ -803,6 +803,7 @@ const TM1638_STATES = {
   [GPIOPinState.Low]: 'low', [GPIOPinState.High]: 'high', [GPIOPinState.InputPullUp]: 'pull-up',
   [GPIOPinState.Input]: 'input', [GPIOPinState.InputPullDown]: 'pull-down', [GPIOPinState.InputBusKeeper]: 'input',
 };
+const quiet = new Set(quietPins(options.buses)); // (chip selects that would drown the rest)
 mcu.gpio.forEach((pin, index) => {
   pin.addListener((state) => {
     if (tm1638 !== null && options.tm1638.pins.includes(index)) {
@@ -827,6 +828,10 @@ mcu.gpio.forEach((pin, index) => {
     if (pinDevices.has(index) && (state === GPIOPinState.High || state === GPIOPinState.Low)) {
       pinDevices.get(index).level(state === GPIOPinState.High);
       return; // a device's pin: its edges are the device's
+    }
+
+    if (quiet.has(index)) {
+      return;
     }
 
     console.log(`${milliseconds(clock.nanos)} GPIO${index} ${PIN_STATES[state] ?? `state ${state}`}`);
@@ -889,7 +894,15 @@ for (const { pin, high, at } of options.inputs) {
 
 startSerialAnalog(options);
 attachUartLine(mcu.uart, clock, options.uartLine, (nanos, text) => console.log(`${milliseconds(nanos)} ${text}`));
-startSerialDevices(options.serial, mcu, clock, (text) => console.log(`${milliseconds(clock.nanos)} ${text}`));
+startSerialDevices(options.serial, mcu, clock, (text) => console.log(`${milliseconds(clock.nanos)} ${text}`), {
+  // a device's own pin (the HC-12's SET): low when driven low; let go, the module's pull-up holds it high
+  low: (pin) => mcu.gpio[pin].value === GPIOPinState.Low,
+  watch: (pin, changed) => mcu.gpio[pin].addListener((state, previous) => {
+    if ((state === GPIOPinState.Low) !== (previous === GPIOPinState.Low)) {
+      changed(state === GPIOPinState.Low);
+    }
+  }),
+});
 
 // the waves and loops on pins (--wave, --loop): their pins driven as an --input drives them, their edges not printed
 startWaves({ now: () => clock.nanos, alarm: (callback) => clock.createAlarm(callback) }, options.waves, options.loops,

@@ -55,7 +55,7 @@ public sealed partial class H743UsbConsoleTests(ITestOutputHelper output) : IDis
 
         var usb = Targets.Load("weact-h743-usb");
         Assert.Equal(["weact-h743-usb", "weact-h743", "stm32h743vi", "armv7m"], usb.InheritanceChain);
-        Assert.Equal(("probe-rs", "STM32H743VITx", "WeAct MiniSTM32H743"),
+        Assert.Equal(("stlink", "STM32H743VITx", "WeAct MiniSTM32H743"),
             (usb.Flasher, usb.Setting("probeRs.chip"), usb.Setting("boardName")));
         Assert.Equal(("0x1209", "0x0001", "ChipSharp", "ChipSharp MiniSTM32H743"),
             (usb.Setting("usb.vid"), usb.Setting("usb.pid"), usb.Setting("usb.manufacturer"), usb.Setting("usb.product")));

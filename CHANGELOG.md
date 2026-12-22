@@ -493,13 +493,16 @@
   ChipSharp starts itself and which no ChipSharp program has started on a real board yet. Not yet tried on a real board;
   in Espressif's QEMU, which has no I2S, it says so and goes on.
 - `SdCardSdio` (new): an SD card on a chip's own 4-bit SD bus instead of an SPI bus, four bits a clock at up to 25 MHz,
-  with every CRC made and checked by the hardware: the WeAct STM32H743's microSD slot, and cards wired to the STM32F411
-  Black Pill (`blackpill-f411-usb`) and the ESP32-S3 boards. It is an `IBlockDevice`, so `Fat` and `ExFat` run on it as
+  with every CRC made and checked by the hardware: the microSD slots of the WeAct STM32H743 and the ESP32-CAM, and cards wired
+  to the STM32F411 Black Pill (`blackpill-f411-usb`), the ESP32-DevKitC and the ESP32-S3 boards. It is an `IBlockDevice`, so `Fat` and `ExFat` run on it as
   they are. A write counts as done only when the card took the command, said that the CRC was right, finished, and
   reported no error; a block that fails leaves the card ready for the next one. `SdBus` in ChipSharp.Hardware (new) is
   the bus under it, commands and blocks with no card's protocol. `chipsharp check` refuses both elsewhere, and says why
-  on the ESP32, whose controller ChipSharp does not drive yet (a card works on an SPI bus there), and on `blackpill-f411`, whose
-  console is on one of the pins. Checked on .NET over a scripted card, in Renode and in Espressif's QEMU; not yet tried on
+  on `blackpill-f411`, whose console is on one of the pins. On the ESP32 the bus has fixed pins, three of them strapping pins:
+  a pull-up on data line 2 keeps the board from starting, which `check` warns of, with the flash LED the ESP32-CAM's slot
+  shares a pin with (`"sdBus.pinWarnings"` in a board file, new); `I2s.Open` on the bus's pins is refused. Its clock is the
+  chip's PLL, which no ChipSharp program has started on a real board yet. An example, `esp32cam-sd-card`, reads the
+  ESP32-CAM's slot, times the bus's clock with no card, and writes only when asked. Checked on .NET over a scripted card, in Renode and in Espressif's QEMU; not yet tried on
   a real board or a real card. `SdCard` and every other program are built as before, byte for byte
   (docs/components/sd-card-fat.md#sd-card-on-the-sd-bus, docs/hardware/sd-bus.md).
 
@@ -544,6 +547,22 @@
     `0:0x57=max30102@72`, ...: docs/hardware/simulator.md). Six examples: `pico-compass`, `pico-environment`,
     `pico-distance-light`, `pico-battery-clock`, `pico-pulse` and `pico-touch-pads`. Every program that uses none of these
     parts is built as before, byte for byte (docs/components/i2c-sensors.md, i2c-spi-parts.md, ds1307.md).
+- Eleven more sensors (new), each a heap-free struct written from its maker's datasheet and run in the simulated Pico and Uno
+  against a model of it, as slow as the datasheet lets it be; none has been tried on a real board yet:
+  - Air, which are hobby sensors and not safety alarms: `Scd4x` (CO2, temperature, humidity), `MhZ19` (CO2, on a serial port),
+    `Pms5003` (dust, on a serial port), `Sgp30` and `Ens160` (volatile organic compounds). `Read` says `false` while one warms up.
+    No calibration starts by itself but the sensors' own: `Scd4x.Recalibrate` and `MhZ19.CalibrateZero` change a sensor for good
+    and are refused until it has run as long as its maker asks.
+  - `Mlx90614`, the temperature of a thing without touching it (not a medical thermometer; it never writes the chip's EEPROM);
+    `Veml7700`, light up to full sun; `Ltr390`, light and the UV index.
+  - `Mpu9250`, acceleration, rotation and the magnetic field, whose magnetometer it reaches through the chip's own bus; `Bno055`,
+    how a thing lies in the room, with its calibration to keep and give back.
+  - `Pn532` and `Pn532Spi`, an NFC reader on I2C or SPI: a card's id, and the pages and the NDEF message of a MIFARE Ultralight or
+    NTAG tag, which `Ndef` takes apart. Every length a tag gives is checked. A card's id can be copied: it is no key.
+  - `chipsharp check` names the addresses of the `Ens160`, `Mpu9250` and `Bno055`. The simulators have a model of each
+    (docs/hardware/simulator.md). Four examples: `pico-air-quality`, `pico-light-heat`, `pico-orientation` and `pico-nfc-reader`.
+    Every program that uses none of these parts is built as before, byte for byte (docs/components/i2c-sensors.md,
+    serial-bus-parts.md, radio-parts.md).
 - `Ds1302` (new): the DS1302 real-time clock of the starter kits on three plain pins (the module's CLK, DAT, RST), its
   3-wire bus made bit by bit at the 2.0 V times of Maxim's datasheet (REV 120208), so they hold at 3.3 V and 5 V and on
   every chip from 8 to 240 MHz. `Open`, then `Read`, `Write` and `Running` as `Ds1307` has them, so a program changes
@@ -629,10 +648,44 @@
   table marks which. A struct of its own, so every program that uses `Tft` is built as before, byte for byte. Checked in
   the simulated Uno and Pico against a model of the documented commands (`--spi 0=gc9a01@17,20,21=dial.png`, new); not yet
   tried on a real board (docs/components/displays.md).
+- `St7796` and `Ili9488` (new): the 3.5- and 4.0-inch colour TFTs of 320x480 pixels, on SPI, with `Tft`'s members, in any of
+  four rotations. The ILI9488 takes no RGB565 over SPI: its driver sends three bytes a pixel, with no picture in RAM and the
+  same colours for the program, which takes one and a half times as long on the same bus. `TftOptions` says how a module's
+  glass is wired (IPS panels are `Inverted`), with the common modules by name in the docs. The set-up tables are Adafruit's
+  and esp_lcd_ili9488's (both MIT; THIRD-PARTY-NOTICES.txt, 21 and 22). `Rgb.FromRgb565` (new). Every program that uses
+  `Tft` or `Gc9a01` is built as before, byte for byte. Checked in the simulated Uno and Pico against a model of the
+  datasheets' commands (`--spi 0=st7796@17,20,21=screen.png`, new); not yet tried on a real board
+  (docs/components/displays.md).
+- `Sx1262` (new): LoRa packets with an SX1262, with `Sx1276`'s members, so a program changes radio with the line that makes
+  it. The module's TCXO voltage and antenna switch are named (`Sx1262Tcxo`, DIO2 or pins of the board), with the common
+  modules in the docs; `Error` says why it did not start. No frequency by default, -9 to 22 dBm within the data sheet's
+  limits, a time-out on every wait, the remedies of the data sheet's chapter 15. Checked in the simulated Uno and Pico
+  against a model of the chip (`--spi 0=sx1262@17,21,20=868100000`, new), with the same program and the same output as an
+  `Sx1276`; not yet tried on a real module (docs/components/serial-bus-parts.md).
+- New examples for the two, on the Pico: `pico-large-tft` (the chip's temperature as large digits and a graph) and
+  `pico-lora-sx1262` (`pico-lora-button` on Waveshare's Pico-LoRa-SX1262).
 - New examples for them, on the Pico: `pico-thermocouple` (a MAX31855 and a MAX6675 read once a second),
   `pico-touch-paint` (painting with a finger, after three presses that calibrate the screen) and `pico-displays` (the
   Nokia 5110's LCD, a round TFT and an e-paper panel on one bus). Every program that uses none of these parts is built as
   before, byte for byte.
+- `EspAt` networks (new): an ESP-AT Wi-Fi modem on any board's serial port has `Net`'s members, so an Uno or a Pico opens TCP
+  connections, serves clients, sends and receives datagrams and looks up names, over the modem's own IP stack.
+  `EspAtNet` (new) is it as an `INetwork`, for `HttpClient`, `MqttClient` and `Sntp`, and `EspAtCore` is one too. The modem
+  keeps what it receives until the program asks for it, so nothing has to hold more than one `Read`: ESP-AT 2.1 and
+  later, or the ESP8266's AT 1.7; an older one still joins, and says `NotSupported`. Every length the modem gives is
+  taken as untrusted, a lost byte ends a connection rather than leave a gap, and every wait ends. A TCP client takes
+  7.3 KB of flash and 80 bytes of RAM over the join on the Uno; a program that only joins has nothing of it. Run on the
+  simulated Pico and Uno against real servers on the PC; not yet tried with a module
+  (docs/components/radio-parts.md).
+- `EspAt.Connect` refuses a network name or password with a control character: a line end in one would have ended the
+  command, and the rest been the modem's next one. And on a port the console shares (the Uno's, the CH32V003's: port 0) a
+  join no longer takes the modem's `ERROR` to the program's own text for its answer: it sends `AT` and waits for `OK`
+  first. The two make a program that only joins 256 bytes larger on the Uno.
+- New example `pico-espat-web`: an ESP-01S on a Pico reads a page and serves one. Its network's name and password are two
+  empty constants, and it says so until they are filled in.
+- The simulators have the modem (new): `--serial 1=espat` in `tools/rp2040-sim`, whose connections are the PC's own sockets, to
+  127.0.0.1 alone unless asked for more. `tools/avr-sim` has `--serial` for the Uno's port, with the same devices; such a run
+  takes an interrupt one instruction after they are allowed again, as the chip does (docs/hardware/simulator.md).
 - HTTP, MQTT and SNTP clients (new), in plain C# over any network part (`INetwork`), with no heap. `HttpClient`:
   HTTP/1.1, `Get`, `Post` and `Send` to one server, the header lines and the body handed out as they come, chunked
   bodies too. `MqttClient`: MQTT 3.1.1 with QoS 0 and 1, a user and password, a will, `Publish`, `Subscribe`,
@@ -643,6 +696,13 @@
   a GET program takes 13.5 KB on the Uno, one that subscribes 14.9 KB. Checked on .NET over a scripted network, against
   servers on the PC, and in the simulated Uno and Pico; not yet tried on a real board
   (docs/components/network-protocols.md).
+- `W5500` (new): a wired network for any chip with SPI, through WIZnet's W5500 Ethernet chip and its own eight sockets, as an
+  `INetwork`: TCP both ways, UDP and names, so `HttpClient`, `MqttClient` and `Sntp` run over it. `RequestAddress` and
+  `KeepAddress` get an address from the router (DHCP) and keep it renewed, `UseAddress` gives a fixed one; the program gives the
+  module its hardware address. No heap; about 70 bytes of RAM. An HTTP GET with a fixed address fits the Uno. `W5500Core<TDevice>`
+  is for a second chip. Example `pico-ethernet-page`. Checked on .NET against a model of the chip, with 70,000 changed DNS and
+  DHCP answers, and in the simulated Pico and Uno (`--spi 0=w5500@17`, new: the program's sockets are the PC's own, on
+  127.0.0.1); not yet tried with a real module (docs/components/ethernet.md).
 - `Sram23` (new): Microchip's 23-series SPI SRAM, the 23K640, 23K256, 23LC512 and 23LC1024 (8 to 128 KB): `Open`
   (sequential mode, read back), `Read`, `Write`, `Size`. Not memory-mapped, so not heap: a program keeps big buffers or
   tables there and copies them in and out. Checked against a model of the chips and in the simulated Pico and Uno; not
@@ -1362,6 +1422,24 @@
   $"n {count}";`) and the ToString a hole of a struct or an object runs when it builds text, each refused at its place.
   `examples/esp32s3-wifi` writes its status line from the timer event in one `Console.WriteLine` now
   (docs/language/interrupts.md).
+- `chipsharp tir -t <target> --engine interpreter` and `chipsharp check -t <target> --emit bytecode` look at the program
+  for that build, as `build` does; they left the option out (`check --engine` was fixed before): `tir` translated a
+  `catch` for the native code, `check` passed what the bytecode's build then refused. Without `-t` either option is an
+  error that asks for the target, as it means nothing there; `check -t host-bytecode` checks for the interpreter, as its
+  build does. A `catch` refused for the interpreter (`host-vm`, `--engine interpreter`) ends with a command that names
+  the target and the engine (`For every place, run: chipsharp check Catch.dll -t pico --engine interpreter --details`),
+  where it left both out and that command found the program compiles (docs/tools/chipsharp-command.md).
+- `chipsharp setup` stopped with Ctrl+C ends with one line, `stopped: chipsharp setup -t uno was stopped (Ctrl+C); the
+  tools it installed stay, and what was half done is deleted: run it again to finish.`, and the exit code 130, where it
+  ended in an unhandled OperationCanceledException. A pip installing ESP-IDF's Python packages is stopped too: it went
+  on, and the Python it ran from could not be deleted (docs/tools/setup.md).
+- The STM32 boards' USB console docs: bytes the PC does not take are dropped after about 100 ms, up to about 230 ms on
+  the STM32F103 and F411 and about 130 ms on the H743, as the wait ends at the next SysTick interrupt; they said 100 ms
+  (docs/targets/bluepill.md, blackpill.md, h743.md).
+- `Ina219.Open` writes the calibration before the configuration and waits for the first measurement (CNVR, about
+  1.1 ms, 10 ms at most), as `Ina226.Open` does since pack A: a `Read` right after it gave 0 mA and 0 mW, worked out
+  with the chip's calibration of 0 from power-up, and said true. Only programs that use `Ina219` change (212 to
+  820 bytes more, with the wait) (docs/components/i2c-sensors.md).
 
 **ChipSharp.Components: serial and bus parts**
 
@@ -1405,7 +1483,7 @@ of its chip written from its datasheet; none has been tried on a real part yet (
   set-up from its datasheet (no charge pump) and its RES pin.
 - `Ssd1327` (new): 128x128 greyscale OLEDs, 16 greys: text in any grey with no buffer, rectangles on the panel itself,
   pictures of 16 greys or `Frame` pictures in one grey. Its set-up is Adafruit_SSD1327's (BSD-3-Clause), in
-  `Ssd1327Settings.cs` and THIRD-PARTY-NOTICES.txt entry 23.
+  `Ssd1327Settings.cs` and THIRD-PARTY-NOTICES.txt entry 26.
 - `Hc12` (new): HC-12 433 MHz serial radio modules: transparent serial both ways (an `ISerialPort`), and with its SET pin
   the channel, power, mode, speed, sleep and factory settings in command mode, with the manual's waits. The program must
   give the channel and power, as each country's law decides them; the example stops until it has one.

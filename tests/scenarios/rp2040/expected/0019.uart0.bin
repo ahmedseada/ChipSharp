@@ -1,0 +1,1252 @@
+[01/01/0001]
+[Monday, 01 January 0001]
+[Monday, 01 January 0001 00:00]
+[Monday, 01 January 0001 00:00:00]
+[01/01/0001 00:00]
+[01/01/0001 00:00:00]
+[January 01]
+[January 01]
+[0001-01-01T00:00:00.0000000]
+[0001-01-01T00:00:00.0000000]
+[Mon, 01 Jan 0001 00:00:00 GMT]
+[Mon, 01 Jan 0001 00:00:00 GMT]
+[0001-01-01T00:00:00]
+[00:00]
+[00:00:00]
+[0001-01-01 00:00:00Z]
+[0001 January]
+[0001 January]
+[0001-01-01 00:00:00.000]
+[00:00:00]
+[12:00 AM]
+[12:00:00 A]
+[Monday, January 1, 0001]
+[Mon Jan 01]
+[1 01 001 0001 00001]
+[1/1/0001]
+[Date: 0001]
+[00]
+[00]
+[00:00:00.0 00 000 0000 00000 000000 0000000]
+[      ]
+[A.D. A.D.]
+[0000000000000000001]
+[January Monday]
+[0]
+[0]
+[]
+[.]
+[0.]
+[12:00:00 AM]
+[01/01/0001]
+[00010101000000]
+[00h00]
+[its]
+[00:00]
+[0 0 12 0]
+[1 01 Mon Monday]
+[1 01 Jan January]
+[AM A]
+[xx]
+[abc]
+[0001-01-01T00:00:00]
+[00:00:00.000000]
+[]
+[A.D. 0001]
+[12]
+[00]
+[00]
+[00]
+[AM]
+[00 ]
+[01/01]
+0001-01-01 00:00:00.000
+False 0 
+True 23 0001-01-01 00:00:00.000
+True 23 0001-01-01 00:00:00.000
+00:00:00
+False 0 
+True 8 00:00:00
+True 8 00:00:00
+12:00 AM
+False 0 
+True 8 12:00 AM
+True 8 12:00 AM
+12:00:00 A
+False 0 
+True 10 12:00:00 A
+True 10 12:00:00 A
+Monday, January 1, 0001
+False 0 
+True 23 Monday, January 1, 0001
+True 23 Monday, January 1, 0001
+Mon Jan 01
+False 0 
+True 10 Mon Jan 01
+True 10 Mon Jan 01
+1 01 001 0001 00001
+False 0 
+True 19 1 01 001 0001 00001
+True 19 1 01 001 0001 00001
+1
+False 0 
+True 1 1
+True 1 1
+1
+False 0 
+True 1 1
+True 1 1
+12
+False 0 
+True 2 12
+True 2 12
+1
+False 0 
+True 1 1
+True 1 1
+0
+False 0 
+True 1 0
+True 1 0
+0
+False 0 
+True 1 0
+True 1 0
+A
+False 0 
+True 1 A
+True 1 A
+0
+False 0 
+True 1 0
+True 1 0
+
+True 0 
+True 0 
+True 0 
+1/1/0001
+False 0 
+True 8 1/1/0001
+True 8 1/1/0001
+Date: 0001
+False 0 
+True 10 Date: 0001
+True 10 Date: 0001
+quoted 00
+False 0 
+True 9 quoted 00
+True 9 quoted 00
+HH 00
+False 0 
+True 5 HH 00
+True 5 HH 00
+00
+False 0 
+True 2 00
+True 2 00
+00
+False 0 
+True 2 00
+True 2 00
+00:00:00.0 00 000 0000 00000 000000 0000000
+False 0 
+False 0 
+True 43 00:00:00.0 00 000 0000 00000 000000 0000000
+      
+False 0 
+True 6       
+True 6       
+A.D. A.D.
+False 0 
+True 9 A.D. A.D.
+True 9 A.D. A.D.
+0000000000000000001
+False 0 
+True 19 0000000000000000001
+True 19 0000000000000000001
+January Monday
+False 0 
+True 14 January Monday
+True 14 January Monday
+0
+False 0 
+True 1 0
+True 1 0
+0
+False 0 
+True 1 0
+True 1 0
+
+True 0 
+True 0 
+True 0 
+.
+False 0 
+True 1 .
+True 1 .
+0.
+False 0 
+True 2 0.
+True 2 0.
+
+True 0 
+True 0 
+True 0 
+12:00:00 AM
+False 0 
+True 11 12:00:00 AM
+True 11 12:00:00 AM
+01/01/0001
+False 0 
+True 10 01/01/0001
+True 10 01/01/0001
+00010101000000
+False 0 
+True 14 00010101000000
+True 14 00010101000000
+00h00
+False 0 
+True 5 00h00
+True 5 00h00
+its
+False 0 
+True 3 its
+True 3 its
+00:00
+False 0 
+True 5 00:00
+True 5 00:00
+0 0 12 0
+False 0 
+True 8 0 0 12 0
+True 8 0 0 12 0
+1 01 Mon Monday
+False 0 
+True 15 1 01 Mon Monday
+True 15 1 01 Mon Monday
+1 01 Jan January
+False 0 
+True 16 1 01 Jan January
+True 16 1 01 Jan January
+AM A
+False 0 
+True 4 AM A
+True 4 AM A
+a'b
+False 0 
+True 3 a'b
+True 3 a'b
+a"b
+False 0 
+True 3 a"b
+True 3 a"b
+xx
+False 0 
+True 2 xx
+True 2 xx
+abc
+False 0 
+True 3 abc
+True 3 abc
+0 0
+False 0 
+True 3 0 0
+True 3 0 0
+0001-01-01T00:00:00
+False 0 
+True 19 0001-01-01T00:00:00
+True 19 0001-01-01T00:00:00
+00:00:00.000000
+False 0 
+True 15 00:00:00.000000
+True 15 00:00:00.000000
+
+True 0 
+True 0 
+True 0 
+A.D. 0001
+False 0 
+True 9 A.D. 0001
+True 9 A.D. 0001
+12
+False 0 
+True 2 12
+True 2 12
+00
+False 0 
+True 2 00
+True 2 00
+00
+False 0 
+True 2 00
+True 2 00
+00
+False 0 
+True 2 00
+True 2 00
+AM
+False 0 
+True 2 AM
+True 2 AM
+00 
+False 0 
+True 3 00 
+True 3 00 
+01/01
+False 0 
+True 5 01/01
+True 5 01/01
+01/01/0001 00:00:00
+01/01/0001 00:00:00
+01/01/0001 00:00:00 [           01/01/0001 00:00:00] [00:00                 ] [    0001]
+Monday, 01 January 0001 | 00:00:00 |   01/02/0001
+at 00:00!
+01/01/0001 00:00
+Monday, 01 January 0001
+00:00:00
+01/01/0001 Monday, 01 January 0001 0001-01-01 Mon, 01 Jan 0001 January 01 0001 January 01.01.01
+00:00 00:00:00 00:00:00.0000000 00:00:00 00:00:00 12:00 AM
+Monday 00:00 Monday, 01 January 0001
+01/01/0001
+00:00
+10
+8
+[01/01/0001]
+[Monday, 01 January 0001]
+[Monday, 01 January 0001 00:00]
+[Monday, 01 January 0001 00:00:00]
+[01/01/0001 00:00]
+[01/01/0001 00:00:00]
+[January 01]
+[January 01]
+[0001-01-01T00:00:00.0000001Z]
+[0001-01-01T00:00:00.0000001Z]
+[Mon, 01 Jan 0001 00:00:00 GMT]
+[Mon, 01 Jan 0001 00:00:00 GMT]
+[0001-01-01T00:00:00]
+[00:00]
+[00:00:00]
+[0001-01-01 00:00:00Z]
+[0001 January]
+[0001 January]
+[0001-01-01 00:00:00.000]
+[00:00:00]
+[12:00 AM]
+[12:00:00 A]
+[Monday, January 1, 0001]
+[Mon Jan 01]
+[1 01 001 0001 00001]
+[1/1/0001]
+[Date: 0001]
+[00]
+[00.0000001]
+[00:00:00.0 00 000 0000 00000 000000 0000001]
+[      0000001]
+[A.D. A.D.]
+[0000000000000000001]
+[January Monday]
+[0]
+[0]
+[]
+[.]
+[0.]
+[12:00:00 AM]
+[01/01/0001]
+[00010101000000]
+[00h00]
+[its]
+[00:00]
+[0 0 12 0]
+[1 01 Mon Monday]
+[1 01 Jan January]
+[AM A]
+[xx]
+[abc]
+[0001-01-01T00:00:00]
+[00:00:00.000000]
+[]
+[A.D. 0001]
+[12]
+[00]
+[00]
+[00]
+[AM]
+[00 Z]
+[01/01]
+0001-01-01 00:00:00.000
+False 0 
+True 23 0001-01-01 00:00:00.000
+True 23 0001-01-01 00:00:00.000
+00:00:00
+False 0 
+True 8 00:00:00
+True 8 00:00:00
+12:00 AM
+False 0 
+True 8 12:00 AM
+True 8 12:00 AM
+12:00:00 A
+False 0 
+True 10 12:00:00 A
+True 10 12:00:00 A
+Monday, January 1, 0001
+False 0 
+True 23 Monday, January 1, 0001
+True 23 Monday, January 1, 0001
+Mon Jan 01
+False 0 
+True 10 Mon Jan 01
+True 10 Mon Jan 01
+1 01 001 0001 00001
+False 0 
+True 19 1 01 001 0001 00001
+True 19 1 01 001 0001 00001
+1
+False 0 
+True 1 1
+True 1 1
+1
+False 0 
+True 1 1
+True 1 1
+12
+False 0 
+True 2 12
+True 2 12
+1
+False 0 
+True 1 1
+True 1 1
+0
+False 0 
+True 1 0
+True 1 0
+0
+False 0 
+True 1 0
+True 1 0
+A
+False 0 
+True 1 A
+True 1 A
+0
+False 0 
+True 1 0
+True 1 0
+
+True 0 
+True 0 
+True 0 
+1/1/0001
+False 0 
+True 8 1/1/0001
+True 8 1/1/0001
+Date: 0001
+False 0 
+True 10 Date: 0001
+True 10 Date: 0001
+quoted 00
+False 0 
+True 9 quoted 00
+True 9 quoted 00
+HH 00
+False 0 
+True 5 HH 00
+True 5 HH 00
+00
+False 0 
+True 2 00
+True 2 00
+00.0000001
+False 0 
+True 10 00.0000001
+True 10 00.0000001
+00:00:00.0 00 000 0000 00000 000000 0000001
+False 0 
+False 0 
+True 43 00:00:00.0 00 000 0000 00000 000000 0000001
+      0000001
+False 0 
+True 13       0000001
+True 13       0000001
+A.D. A.D.
+False 0 
+True 9 A.D. A.D.
+True 9 A.D. A.D.
+0000000000000000001
+False 0 
+True 19 0000000000000000001
+True 19 0000000000000000001
+January Monday
+False 0 
+True 14 January Monday
+True 14 January Monday
+0
+False 0 
+True 1 0
+True 1 0
+0
+False 0 
+True 1 0
+True 1 0
+
+True 0 
+True 0 
+True 0 
+.
+False 0 
+True 1 .
+True 1 .
+0.
+False 0 
+True 2 0.
+True 2 0.
+
+True 0 
+True 0 
+True 0 
+12:00:00 AM
+False 0 
+True 11 12:00:00 AM
+True 11 12:00:00 AM
+01/01/0001
+False 0 
+True 10 01/01/0001
+True 10 01/01/0001
+00010101000000
+False 0 
+True 14 00010101000000
+True 14 00010101000000
+00h00
+False 0 
+True 5 00h00
+True 5 00h00
+its
+False 0 
+True 3 its
+True 3 its
+00:00
+False 0 
+True 5 00:00
+True 5 00:00
+0 0 12 0
+False 0 
+True 8 0 0 12 0
+True 8 0 0 12 0
+1 01 Mon Monday
+False 0 
+True 15 1 01 Mon Monday
+True 15 1 01 Mon Monday
+1 01 Jan January
+False 0 
+True 16 1 01 Jan January
+True 16 1 01 Jan January
+AM A
+False 0 
+True 4 AM A
+True 4 AM A
+a'b
+False 0 
+True 3 a'b
+True 3 a'b
+a"b
+False 0 
+True 3 a"b
+True 3 a"b
+xx
+False 0 
+True 2 xx
+True 2 xx
+abc
+False 0 
+True 3 abc
+True 3 abc
+0 0
+False 0 
+True 3 0 0
+True 3 0 0
+0001-01-01T00:00:00
+False 0 
+True 19 0001-01-01T00:00:00
+True 19 0001-01-01T00:00:00
+00:00:00.000000
+False 0 
+True 15 00:00:00.000000
+True 15 00:00:00.000000
+
+True 0 
+True 0 
+True 0 
+A.D. 0001
+False 0 
+True 9 A.D. 0001
+True 9 A.D. 0001
+12
+False 0 
+True 2 12
+True 2 12
+00
+False 0 
+True 2 00
+True 2 00
+00
+False 0 
+True 2 00
+True 2 00
+00
+False 0 
+True 2 00
+True 2 00
+AM
+False 0 
+True 2 AM
+True 2 AM
+00 Z
+False 0 
+True 4 00 Z
+True 4 00 Z
+01/01
+False 0 
+True 5 01/01
+True 5 01/01
+01/01/0001 00:00:00
+01/01/0001 00:00:00
+01/01/0001 00:00:00 [           01/01/0001 00:00:00] [00:00                 ] [    0001]
+Monday, 01 January 0001 | 00:00:00 |   01/02/0001
+at 00:00!
+01/01/0001 00:00
+Monday, 01 January 0001
+00:00:00
+01/01/0001 Monday, 01 January 0001 0001-01-01 Mon, 01 Jan 0001 January 01 0001 January 01.01.01
+00:00 00:00:00 00:00:00.0000001 00:00:00 00:00:00 12:00 AM
+Monday 00:00 Monday, 01 January 0001
+01/01/0001
+00:00
+10
+8
+[01/01/0001]
+[Monday, 01 January 0001]
+[Monday, 01 January 0001 00:00]
+[Monday, 01 January 0001 00:00:00]
+[01/01/0001 00:00]
+[01/01/0001 00:00:00]
+[January 01]
+[January 01]
+[0001-01-01T00:00:00.9999999]
+[0001-01-01T00:00:00.9999999]
+[Mon, 01 Jan 0001 00:00:00 GMT]
+[Mon, 01 Jan 0001 00:00:00 GMT]
+[0001-01-01T00:00:00]
+[00:00]
+[00:00:00]
+[0001-01-01 00:00:00Z]
+[0001 January]
+[0001 January]
+[0001-01-01 00:00:00.999]
+[00:00:00]
+[12:00 AM]
+[12:00:00 A]
+[Monday, January 1, 0001]
+[Mon Jan 01]
+[1 01 001 0001 00001]
+[1/1/0001]
+[Date: 0001]
+[00.999]
+[00.9999999]
+[00:00:00.9 99 999 9999 99999 999999 9999999]
+[9 99 999 9999 99999 999999 9999999]
+[A.D. A.D.]
+[0000000000000000001]
+[January Monday]
+[0.9]
+[0.9]
+[.9]
+[..9]
+[0..99]
+[12:00:00.9999 AM]
+[01/01/0001]
+[00010101000000]
+[00h00]
+[its]
+[00:00]
+[0 0 12 0]
+[1 01 Mon Monday]
+[1 01 Jan January]
+[AM A]
+[xx]
+[abc]
+[0001-01-01T00:00:00]
+[00:00:00.999999]
+[9.9]
+[A.D. 0001]
+[12]
+[00]
+[00]
+[00]
+[AM]
+[00 ]
+[01/01]
+0001-01-01 00:00:00.999
+False 0 
+True 23 0001-01-01 00:00:00.999
+True 23 0001-01-01 00:00:00.999
+00:00:00
+False 0 
+True 8 00:00:00
+True 8 00:00:00
+12:00 AM
+False 0 
+True 8 12:00 AM
+True 8 12:00 AM
+12:00:00 A
+False 0 
+True 10 12:00:00 A
+True 10 12:00:00 A
+Monday, January 1, 0001
+False 0 
+True 23 Monday, January 1, 0001
+True 23 Monday, January 1, 0001
+Mon Jan 01
+False 0 
+True 10 Mon Jan 01
+True 10 Mon Jan 01
+1 01 001 0001 00001
+False 0 
+True 19 1 01 001 0001 00001
+True 19 1 01 001 0001 00001
+1
+False 0 
+True 1 1
+True 1 1
+1
+False 0 
+True 1 1
+True 1 1
+12
+False 0 
+True 2 12
+True 2 12
+1
+False 0 
+True 1 1
+True 1 1
+0
+False 0 
+True 1 0
+True 1 0
+0
+False 0 
+True 1 0
+True 1 0
+A
+False 0 
+True 1 A
+True 1 A
+9
+False 0 
+True 1 9
+True 1 9
+9
+False 0 
+True 1 9
+True 1 9
+1/1/0001
+False 0 
+True 8 1/1/0001
+True 8 1/1/0001
+Date: 0001
+False 0 
+True 10 Date: 0001
+True 10 Date: 0001
+quoted 00
+False 0 
+True 9 quoted 00
+True 9 quoted 00
+HH 00
+False 0 
+True 5 HH 00
+True 5 HH 00
+00.999
+False 0 
+True 6 00.999
+True 6 00.999
+00.9999999
+False 0 
+True 10 00.9999999
+True 10 00.9999999
+00:00:00.9 99 999 9999 99999 999999 9999999
+False 0 
+False 0 
+True 43 00:00:00.9 99 999 9999 99999 999999 9999999
+9 99 999 9999 99999 999999 9999999
+False 0 
+False 0 
+True 34 9 99 999 9999 99999 999999 9999999
+A.D. A.D.
+False 0 
+True 9 A.D. A.D.
+True 9 A.D. A.D.
+0000000000000000001
+False 0 
+True 19 0000000000000000001
+True 19 0000000000000000001
+January Monday
+False 0 
+True 14 January Monday
+True 14 January Monday
+0.9
+False 0 
+True 3 0.9
+True 3 0.9
+0.9
+False 0 
+True 3 0.9
+True 3 0.9
+.9
+False 0 
+True 2 .9
+True 2 .9
+..9
+False 0 
+True 3 ..9
+True 3 ..9
+0..99
+False 0 
+True 5 0..99
+True 5 0..99
+99
+False 0 
+True 2 99
+True 2 99
+12:00:00.9999 AM
+False 0 
+True 16 12:00:00.9999 AM
+True 16 12:00:00.9999 AM
+01/01/0001
+False 0 
+True 10 01/01/0001
+True 10 01/01/0001
+00010101000000
+False 0 
+True 14 00010101000000
+True 14 00010101000000
+00h00
+False 0 
+True 5 00h00
+True 5 00h00
+its
+False 0 
+True 3 its
+True 3 its
+00:00
+False 0 
+True 5 00:00
+True 5 00:00
+0 0 12 0
+False 0 
+True 8 0 0 12 0
+True 8 0 0 12 0
+1 01 Mon Monday
+False 0 
+True 15 1 01 Mon Monday
+True 15 1 01 Mon Monday
+1 01 Jan January
+False 0 
+True 16 1 01 Jan January
+True 16 1 01 Jan January
+AM A
+False 0 
+True 4 AM A
+True 4 AM A
+a'b
+False 0 
+True 3 a'b
+True 3 a'b
+a"b
+False 0 
+True 3 a"b
+True 3 a"b
+xx
+False 0 
+True 2 xx
+True 2 xx
+abc
+False 0 
+True 3 abc
+True 3 abc
+0 0
+False 0 
+True 3 0 0
+True 3 0 0
+0001-01-01T00:00:00
+False 0 
+True 19 0001-01-01T00:00:00
+True 19 0001-01-01T00:00:00
+00:00:00.999999
+False 0 
+True 15 00:00:00.999999
+True 15 00:00:00.999999
+9.9
+False 0 
+True 3 9.9
+True 3 9.9
+A.D. 0001
+False 0 
+True 9 A.D. 0001
+True 9 A.D. 0001
+12
+False 0 
+True 2 12
+True 2 12
+00
+False 0 
+True 2 00
+True 2 00
+00
+False 0 
+True 2 00
+True 2 00
+00
+False 0 
+True 2 00
+True 2 00
+AM
+False 0 
+True 2 AM
+True 2 AM
+00 
+False 0 
+True 3 00 
+True 3 00 
+01/01
+False 0 
+True 5 01/01
+True 5 01/01
+01/01/0001 00:00:00
+01/01/0001 00:00:00
+01/01/0001 00:00:00 [           01/01/0001 00:00:00] [00:00                 ] [    0001]
+Monday, 01 January 0001 | 00:00:00 |   01/02/0001
+at 00:00!
+01/01/0001 00:00
+Monday, 01 January 0001
+00:00:00
+01/01/0001 Monday, 01 January 0001 0001-01-01 Mon, 01 Jan 0001 January 01 0001 January 01.01.01
+00:00 00:00:00 00:00:00.9999999 00:00:00 00:00:00.999 12:00 AM
+Monday 00:00 Monday, 01 January 0001
+01/01/0001
+00:00
+10
+8
+[01/01/0001]
+[Monday, 01 January 0001]
+[Monday, 01 January 0001 00:00]
+[Monday, 01 January 0001 00:00:01]
+[01/01/0001 00:00]
+[01/01/0001 00:00:01]
+[January 01]
+[January 01]
+[0001-01-01T00:00:01.0000000Z]
+[0001-01-01T00:00:01.0000000Z]
+[Mon, 01 Jan 0001 00:00:01 GMT]
+[Mon, 01 Jan 0001 00:00:01 GMT]
+[0001-01-01T00:00:01]
+[00:00]
+[00:00:01]
+[0001-01-01 00:00:01Z]
+[0001 January]
+[0001 January]
+[0001-01-01 00:00:01.000]
+[00:00:01]
+[12:00 AM]
+[12:00:01 A]
+[Monday, January 1, 0001]
+[Mon Jan 01]
+[1 01 001 0001 00001]
+[1/1/0001]
+[Date: 0001]
+[01]
+[01]
+[00:00:01.0 00 000 0000 00000 000000 0000000]
+[      ]
+[A.D. A.D.]
+[0000000000000000001]
+[January Monday]
+[1]
+[0]
+[]
+[.]
+[1.]
+[12:00:01 AM]
+[01/01/0001]
+[00010101000001]
+[00h00]
+[its]
+[00:01]
+[0 1 12 0]
+[1 01 Mon Monday]
+[1 01 Jan January]
+[AM A]
+[xx]
+[abc]
+[0001-01-01T00:00:01]
+[00:00:01.000000]
+[]
+[A.D. 0001]
+[12]
+[00]
+[00]
+[01]
+[AM]
+[00 Z]
+[01/01]
+0001-01-01 00:00:01.000
+False 0 
+True 23 0001-01-01 00:00:01.000
+True 23 0001-01-01 00:00:01.000
+00:00:01
+False 0 
+True 8 00:00:01
+True 8 00:00:01
+12:00 AM
+False 0 
+True 8 12:00 AM
+True 8 12:00 AM
+12:00:01 A
+False 0 
+True 10 12:00:01 A
+True 10 12:00:01 A
+Monday, January 1, 0001
+False 0 
+True 23 Monday, January 1, 0001
+True 23 Monday, January 1, 0001
+Mon Jan 01
+False 0 
+True 10 Mon Jan 01
+True 10 Mon Jan 01
+1 01 001 0001 00001
+False 0 
+True 19 1 01 001 0001 00001
+True 19 1 01 001 0001 00001
+1
+False 0 
+True 1 1
+True 1 1
+1
+False 0 
+True 1 1
+True 1 1
+12
+False 0 
+True 2 12
+True 2 12
+1
+False 0 
+True 1 1
+True 1 1
+0
+False 0 
+True 1 0
+True 1 0
+1
+False 0 
+True 1 1
+True 1 1
+A
+False 0 
+True 1 A
+True 1 A
+0
+False 0 
+True 1 0
+True 1 0
+
+True 0 
+True 0 
+True 0 
+1/1/0001
+False 0 
+True 8 1/1/0001
+True 8 1/1/0001
+Date: 0001
+False 0 
+True 10 Date: 0001
+True 10 Date: 0001
+quoted 00
+False 0 
+True 9 quoted 00
+True 9 quoted 00
+HH 00
+False 0 
+True 5 HH 00
+True 5 HH 00
+01
+False 0 
+True 2 01
+True 2 01
+01
+False 0 
+True 2 01
+True 2 01
+00:00:01.0 00 000 0000 00000 000000 0000000
+False 0 
+False 0 
+True 43 00:00:01.0 00 000 0000 00000 000000 0000000
+      
+False 0 
+True 6       
+True 6       
+A.D. A.D.
+False 0 
+True 9 A.D. A.D.
+True 9 A.D. A.D.
+0000000000000000001
+False 0 
+True 19 0000000000000000001
+True 19 0000000000000000001
+January Monday
+False 0 
+True 14 January Monday
+True 14 January Monday
+1
+False 0 
+True 1 1
+True 1 1
+0
+False 0 
+True 1 0
+True 1 0
+
+True 0 
+True 0 
+True 0 
+.
+False 0 
+True 1 .
+True 1 .
+1.
+False 0 
+True 2 1.
+True 2 1.
+
+True 0 
+True 0 
+True 0 
+12:00:01 AM
+False 0 
+True 11 12:00:01 AM
+True 11 12:00:01 AM
+01/01/0001
+False 0 
+True 10 01/01/0001
+True 10 01/01/0001
+00010101000001
+False 0 
+True 14 00010101000001
+True 14 00010101000001
+00h00
+False 0 
+True 5 00h00
+True 5 00h00
+its
+False 0 
+True 3 its
+True 3 its
+00:01
+False 0 
+True 5 00:01
+True 5 00:01
+0 1 12 0
+False 0 
+True 8 0 1 12 0
+True 8 0 1 12 0
+1 01 Mon Monday
+False 0 
+True 15 1 01 Mon Monday
+True 15 1 01 Mon Monday
+1 01 Jan January
+False 0 
+True 16 1 01 Jan January
+True 16 1 01 Jan January
+AM A
+False 0 
+True 4 AM A
+True 4 AM A
+a'b
+False 0 
+True 3 a'b
+True 3 a'b
+a"b
+False 0 
+True 3 a"b
+True 3 a"b
+xx
+False 0 
+True 2 xx
+True 2 xx
+abc
+False 0 
+True 3 abc
+True 3 abc
+0 1
+False 0 
+True 3 0 1
+True 3 0 1
+0001-01-01T00:00:01
+False 0 
+True 19 0001-01-01T00:00:01
+True 19 0001-01-01T00:00:01
+00:00:01.000000
+False 0 
+True 15 00:00:01.000000
+True 15 00:00:01.000000
+
+True 0 
+True 0 
+True 0 
+A.D. 0001
+False 0 
+True 9 A.D. 0001
+True 9 A.D. 0001
+12
+False 0 
+True 2 12
+True 2 12
+00
+False 0 
+True 2 00
+True 2 00
+00
+False 0 
+True 2 00
+True 2 00
+01
+False 0 
+True 2 01
+True 2 01
+AM
+False 0 
+True 2 AM
+True 2 AM
+00 Z
+False 0 
+True 4 00 Z
+True 4 00 Z
+01/01
+False 0 
+True 5 01/01
+True 5 01/01
+01/01/0001 00:00:01
+01/01/0001 00:00:01
+01/01/0001 00:00:01 [           01/01/0001 00:00:01] [00:00                 ] [    0001]
+Monday, 01 January 0001 | 00:00:01 |   01/02/0001
+at 00:00!
+01/01/0001 00:00
+Monday, 01 January 0001
+00:00:01
+01/01/0001 Monday, 01 January 0001 0001-01-01 Mon, 01 Jan 0001 January 01 0001 January 01.01.01
+00:00 00:00:01 00:00:01.0000000 00:00:01 00:00:01 12:00 AM
+Monday 00:00 Monday, 01 January 0001
+01/01/0001
+00:00
+10
+8

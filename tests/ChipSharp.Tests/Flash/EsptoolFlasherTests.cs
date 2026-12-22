@@ -32,7 +32,9 @@ public sealed class EsptoolFlasherTests : IDisposable
     {
         var board = Shipped.Load("esp32c5-devkitc");
 
-        Assert.Equal("esptool", board.Flasher);
+        // the C5's own flasher is ChipSharp's (esp-rom, wave 6); esptool, its fallback, keeps its settings for
+        // chipsharp flash --flasher esptool
+        Assert.Equal("esp-rom", board.Flasher);
         Assert.Equal(C5, EsptoolSettings.Read(board));
         Assert.Equal(["--chip", "esp32c5", "-p", "COM5", "-b", "460800", "write-flash", "0x2000", @"C:\Blink\Blink.bin"],
             EsptoolFlasher.Arguments(C5, 5, "COM5", @"C:\Blink\Blink.bin"));
@@ -50,9 +52,8 @@ public sealed class EsptoolFlasherTests : IDisposable
 
         var registry = DefaultComponents.CreateFlasherRegistry();
         Assert.IsType<EsptoolFlasher>(registry.Get<IFlasher>("esptool"));
-        Assert.Equal(["avrdude", "easypdkprog", "esptool", "micronucleus", "minichlink", "probe-rs", "stm8flash", "uf2-copy",
-            "wlink"],
-            registry.Names<IFlasher>());
+        Assert.IsType<EspRomFlasher>(registry.Get<IFlasher>("esp-rom"));
+        FlasherRegistry.AssertEachNamesItself(registry);
     }
 
     [Fact]

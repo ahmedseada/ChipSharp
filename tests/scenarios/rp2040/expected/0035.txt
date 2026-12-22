@@ -1,0 +1,20 @@
+booting {program} (75 UF2 blocks), running 6000 ms of simulated time
+[     0.032 ms] GPIO26 input pull-up
+[     0.032 ms] GPIO27 input pull-up
+[     0.034 ms] I2C1 100000 Hz
+[     0.034 ms] I2C1 0x68 write 00
+[     0.037 ms] I2C1 0x68 write 00, read 00
+[     0.039 ms] UART0 baud 116604
+[     0.039 ms] UART0 baud 115207
+[     0.039 ms] GPIO0 input pull-down
+[     0.042 ms] UART0: True True
+[     0.047 ms] I2C1 0x68 write 00, read 00 00 18 06 27 11 26
+[     0.407 ms] UART0: 2026-11-27 18:00:00 Friday
+[  2100.413 ms] I2C1 0x68 write 00, read 02 00 18 06 27 11 26
+[  2100.763 ms] UART0: 2026-11-27 18:00:02
+[  2100.768 ms] DS1307 0x68 set to 2030-12-31 23:59:58 (Tuesday, day 3), running
+[  2100.768 ms] I2C1 0x68 write 00 58 59 23 03 31 12 30
+[  2100.770 ms] UART0: True
+[  4600.775 ms] I2C1 0x68 write 00, read 00 00 00 04 01 01 31
+[  4601.124 ms] UART0: 2031-01-01 00:00:00 Wednesday Unspecified
+[  4601.125 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

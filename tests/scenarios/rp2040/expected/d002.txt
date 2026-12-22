@@ -1,0 +1,22 @@
+booting {program} (34 UF2 blocks), running 1300 ms of simulated time
+[     0.021 ms] GPIO25 input pull-down
+[     0.021 ms] GPIO25 low
+[     0.031 ms] GPIO4 input pull-up
+[     0.031 ms] GPIO5 input pull-up
+[     0.033 ms] I2C0 399361 Hz
+[     0.033 ms] I2C0 0x0d write: no answer
+[     0.037 ms] I2C0 0x1e write 0a, read 48 34 33
+[     0.041 ms] HMC5883L 0x1e continuous, gain 1090 a gauss, 8 samples at 15 Hz
+[     0.041 ms] I2C0 0x1e write 00 70 20 00
+[   200.043 ms] UART0 baud 116604
+[   200.043 ms] UART0 baud 115207
+[   200.043 ms] GPIO0 input pull-down
+[   200.046 ms] UART0: HMC5883L found
+[   200.047 ms] I2C0 0x53 write: no answer
+[   200.053 ms] I2C0 0x1e write 03, read 01 b4 02 21 fe b9
+[   200.075 ms] UART0: 323.3 degrees, NW
+[   700.080 ms] I2C0 0x1e write 03, read 01 b4 02 21 fe b9
+[   700.102 ms] UART0: 323.3 degrees, NW
+[  1200.108 ms] I2C0 0x1e write 03, read 01 b4 02 21 fe b9
+[  1200.130 ms] UART0: 323.3 degrees, NW
+[  1300.000 ms] stopped: 1300 ms of simulated time have passed

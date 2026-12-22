@@ -35,6 +35,18 @@ const POWERS = [-1, 2, 5, 8, 11, 14, 17, 20];
 
 export const HC12_OPTION = /^(\d{1,2})(?:c(\d{1,3}))?(none)?$/;
 
+// What follows '@' for an hc12 (serial-devices.mjs's parse hook): { option } when it is a pin (0 to 29), maybe the other
+// module's channel (1 to 127) and maybe none; { error } otherwise.
+export function parseHc12(text) {
+  const match = HC12_OPTION.exec(text ?? '');
+  if (match === null || Number(match[1]) > 29 || Number(match[2] ?? 1) < 1 || Number(match[2] ?? 1) > 127) {
+    return { error: 'an hc12 takes its SET pin after \'@\' (0 to 29), maybe c and the other module\'s channel (1 to 127), ' +
+      'and maybe none for no other module: 1=hc12@6, 1=hc12@6c3, 1=hc12@6none' };
+  }
+
+  return { option: text };
+}
+
 function quoted(bytes) {
   return `"${bytes.map((b) => (b === 10 ? '\\n' : b === 13 ? '\\r' : b >= 32 && b < 127 ? String.fromCharCode(b)
     : `\\x${b.toString(16).padStart(2, '0')}`)).join('')}"`;
@@ -62,8 +74,13 @@ export class Hc12 {
     this.said = new Set();
     this.alarm = clock.createAlarm(() => this.pause());
     this.printedSettings = null;
-    pins.watch(this.set, (low) => this.setPin(low));
-    if (pins.low(this.set)) {
+    if (pins === null) {
+      this.report('no SET pin in this simulator: transparent mode only');
+    } else {
+      pins.watch(this.set, (low) => this.setPin(low));
+    }
+
+    if (pins !== null && pins.low(this.set)) {
       // SET low at power-up: command mode at 9600 8N1 (the second way)
       this.command = true;
       this.commandFrom = 0;

@@ -74,7 +74,7 @@ public sealed partial class Stm32f411LinkTests : IDisposable
         // from the board: no image (the .elf is the program), probe-rs through SWD; the LED on PC13, KEY on PA0; not PB11
         // (the package has none), PC14 and PC15 (the 32.768 kHz crystal's)
         Assert.Null(board.Image);
-        Assert.Equal(("probe-rs", "STM32F411CE"), (board.Flasher, board.Setting("probeRs.chip")));
+        Assert.Equal(("stlink", "STM32F411CE"), (board.Flasher, board.Setting("probeRs.chip")));   // probe-rs: --flasher probe-rs
         Assert.Equal(new ProbeRsSettings("STM32F411CE"), ProbeRsSettings.Read(board));
         Assert.Equal("96000000", board.Setting("clockHz"));
         Assert.Equal(("45", "0"), (board.Pins["LED"], board.Pins["KEY"]));

@@ -14,7 +14,10 @@ version stays until the tests switch to chipsim. This page is the contract the p
   tools/rp2040-sim (devices, profile). Their C# goes in files of their own, with no avr8js header.
 - **ChipSharp's fixes to avr8js's behaviour** (SPM, BOOTRST, IVSEL, the receiver's FIFO) and to usb32u4's host
   (VBUSTI, endpoint 0's size, a stalled SET_CONTROL_LINE_STATE) go in files of their own, or in clearly marked blocks of
-  ChipSharp's own files, never silently inside a ported file.
+  ChipSharp's own files, never silently inside a ported file. Where the only place to hook a fix is inside ported code
+  (the guard against avr8js's endless pin-update recursion in AvrGpio.cs; IVSEL's vector base in AvrCpu.cs's interrupt
+  entry), it is a block marked "ChipSharp's own, not avr8js's", kept as small as it can be, and named in that file's
+  "Changed:" line.
 
 ## Where things go
 
@@ -87,5 +90,45 @@ it). The chip's behaviour is the AVR Instruction Set Manual's (Microchip), and t
 | 3 | W2 | SPM, BOOTRST, IVSEL, the receiver's FIFO; the bootloader scenarios; a serial port on TCP | their own files | phase 2 |
 | 3 | W3 | every scenario compared (and the runs main's later tests add, recorded the same way); setup without Node for the AVR boards; docs; THIRD-PARTY-NOTICES entry 20 (avr8js) | | phase 2 |
 
+Phase 3 also takes what main added to the Node simulators after phase 2 started (merged at `d59d05b`): pack D's devices
+(air.mjs, light-heat.mjs, motion-fusion.mjs, pn532.mjs, air-serial.mjs: scd4x, sgp30, ens160, mlx90614, veml7700,
+ltr390, mpu9250, bno055, pn532 on I2C and SPI) and the W5500 (w5500.mjs with pc-sockets.mjs, c81ed15: an SPI part,
+with the catalog's quiet pins, whose chip-select edges run.mjs no longer prints) in the shared catalog (this plan's);
+run.mjs's --serial 0=<device> on the AVR chips, reusing the serial devices chipsharp-Cloud-2 writes once in the shared layer (Devices/Serial*.cs and
+Espat*.cs: serial-devices.mjs's, dfplayer, tmc2209, modbus-unit, pms5003, mhz19, espat; Cloud-2's, not this plan's),
+and with it the chip's interrupt delay (one instruction after SEI or RETI before an interrupt, ATmega328P datasheet 6.7), which run.mjs applies only when --serial is given; and the usage text that
+changed with them, so the recorded scenarios that print it are recorded again from run.mjs as main has it.
+
 Devices the phase-1 device worker does not finish (and pack A's 17 I2C parts, which reached main after it started) are
 given to a later worker or to chipsharp-Cloud-2, one owner each.
+
+## Known differences (phase 2)
+
+- `--wave` and `--loop` on chipsim's other chips now place their edges as tools/rp2040-sim's pin-waves.mjs does: each
+  edge rounded to a whole nanosecond, then to a tick, a half up, at least one tick ahead. Before, each edge was the
+  start plus the edge's time in ticks, a half to even. At a frequency whose half period is a whole number of ticks
+  (every one the tests and scenarios use) nothing moves; at another (1234 Hz, 12345 Hz) about one edge in 300 comes a
+  tick (62.5 ns) earlier or later than it did.
+- The MPU-6050 rounds a reading exactly halfway up, as mpu6050.mjs's Math.round does, on every chipsim chip.
+- `--clock` keeps whole hertz; run.mjs keeps a fraction (16000000.5). No time stamp at three decimals of a millisecond
+  was seen to change.
+- An option value with a newline at its end is read as run.mjs reads it (the newline is part of the value), on the AVR
+  chips. The device options' parsers in Devices/ (shared with chipsim's other chips) still let .NET's `$` match before a
+  final newline; phase 3 changes them to `\z` with the other chips' runs proven unchanged.
+
+## Notes for phase 3 (from the phase-2 review)
+
+- The ATtiny85: AtmegaChip's run loop is private and its chip differences hang on one flag; the ATtiny needs hooks or a
+  loop of its own, attiny85.mjs's check for instructions the avr25 core lacks, EEPROM times set from the clock, and its
+  console's lines (counted in CPU cycles: chipsim's PinConsole, in 62.5 ns steps, words them differently).
+- SPM must mark the pages it writes as filled, or a bootloader's jump into the program it wrote stops the run as
+  "unfilled flash"; BOOTRST needs a start address other than 0; IVSEL needs the interrupt entry's vector base (a marked
+  block in AvrCpu.cs); run.mjs has the watchdog only on the 32U4, where its reset ends the run: Optiboot and ATmegaBOOT
+  need it on the 328P, and Caterina needs the run to go on after the reset.
+- The receiver's FIFO replaces UDR's read hook and WriteByte from outside AvrUsart, through --send's queue and --break.
+- A serial port on TCP needs a point in AtmegaChip's loop to take bytes in and an API to feed them.
+- --serial: main's run.mjs wires the device before the --send queue (the order decides same-cycle events); the interrupt
+  delay is a skipped Tick in AtmegaChip's loop, no change to AvrCpu. SimulatedChip.At still exists and an AVR chip never
+  runs that queue: a shared device that used At would never fire there, so it gets a guard.
+- chipsim writes through Console.Out without forcing UTF-8: on Windows a byte from 128 to 255 in USART text (scenario
+  0105's) would come out other than Node's UTF-8.

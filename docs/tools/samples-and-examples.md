@@ -43,6 +43,10 @@ in its folder. The Pico's:
 | `pico-battery-clock` | The date and time a PCF8563 kept (`Pcf8563`), how full a LiPo cell is (`Max17048`) and what a load takes (`Ina226`), once a second. No heap | 9.7 KB, 48 bytes of RAM |
 | `pico-pulse` | A finger's pulse on the LED and a minute's count on the console, from a MAX30102 (`Max30102`, `HeartBeat`). Not a medical device. No heap | 7.6 KB, 40 bytes of RAM |
 | `pico-touch-pads` | Twelve touch pads (`Mpr121`) that light LEDs (`Pcf8575`) and set a voltage (`Mcp4725`). No heap | 7.4 KB, 40 bytes of RAM |
+| `pico-air-quality` | The air of a room every 5 seconds from whichever of four sensors are there: CO2 (`Scd4x`), volatile organic compounds (`Ens160`, `Sgp30`) and dust (`Pms5003`, on UART1); the LED from 1000 ppm of CO2 on. Hobby sensors, not a safety alarm. No heap | 13.4 KB, 960 bytes of RAM |
+| `pico-light-heat` | Lux (`Veml7700`), the UV index (`Ltr390`) and the temperature of a thing without touching it (`Mlx90614`, not a medical thermometer), every two seconds. No heap | 9.5 KB, 40 bytes of RAM |
+| `pico-orientation` | How a board lies in the room, five times a second: heading, roll and pitch from a BNO055 (`Bno055`), or what an MPU-9250 measures (`Mpu9250`). No heap | 10.1 KB, 40 bytes of RAM |
+| `pico-nfc-reader` | The id of each NFC card held to a PN532 (`Pn532`) and the link or text a tag carries (`Ndef`). An id is no key. No heap | 11.3 KB, 40 bytes of RAM |
 | `pico-uart-echo` | A command prompt on the console: `led on`, `led off` and `status` read with `Console.ReadLine` and a `switch` on the line, anything else answered with what was typed | 16.3 KB, 1.2 KB of RAM + heap |
 | `pico-dmx-sender` | DMX512 through an RS485 transceiver: 24 slots, all 0 until a button raises slot 1, 40 frames a second. No heap | 7.6 KB, 960 bytes of RAM |
 | `pico-lin` | A LIN bus of two Picos with a transceiver each: the button on one switches the LED of the other. The same program on both, a pin says which is the commander. No heap | 9.3 KB, 960 bytes of RAM |
@@ -57,11 +61,15 @@ in its folder. The Pico's:
 | `pico-displays` | Three displays on SPI0 with `Pcd8544`, `Gc9a01` and `Ssd1680`: the Nokia 5110's LCD, a round TFT with a clock's hand, and a 2.13-inch e-paper panel drawn in bands. No heap | 14.6 KB, 28 bytes of RAM |
 | `pico-music-box` | A music box: a button plays a tune on a DFPlayer Mini (`DfPlayer`, UART1) and turns a stepper motor behind a TMC2209 (`Tmc2209`, UART0, with `StepDir`) until it ends. Board `pico-usb`. No heap | 15.8 KB, 1.8 KB of RAM |
 | `pico-modbus-can` | A gateway: once a button has started it, three registers of a Modbus RTU meter on RS485 (`ModbusMaster`, UART1) sent once a second on a CAN bus (`Mcp2515`, SPI0), and a CAN frame switches the meter's relay. No heap | 17.2 KB, 960 bytes of RAM |
+| `pico-ethernet-page` | A web page on a wired network, from a W5500 module (`W5500`, SPI0): its address from the router (DHCP), kept renewed, and a page that counts its visits. No heap | 25.7 KB, 100 bytes of RAM |
 | `pico-lora-button` | Two boards over LoRa: a button sends a numbered packet with an RFM95W (`Sx1276`, SPI0), at most 1% of the time, and what comes is printed. It stops with a message until you have set a frequency your country allows. No heap | 10.5 KB, 24 bytes of RAM |
 | `pico-led-keys` | A TM1638 LED and key board (`Tm1638`) counts its buttons' presses and lights its LEDs, and two HT16K33 backpacks on I2C0 (`Ht16k33`) show the time with a blinking colon and a beating heart. No heap | 9.1 KB, 40 bytes of RAM |
 | `pico-apa102` | A rainbow turning round 30 APA102 (or SK9822) LEDs on SPI0 (`Apa102`), dimmed with the LEDs' own brightness; a button freezes it in white. No heap | 6.0 KB, 24 bytes of RAM |
 | `pico-oleds` | Two OLEDs on I2C0: a 128x64 SSD1309 (`Ssd1309`) with text and a bar, and a 128x128 greyscale SSD1327 (`Ssd1327`) with 16 grey bars, a picture and text in three greys. No heap | 16.3 KB, 48 bytes of RAM |
 | `pico-hc12-radio` | Two boards through HC-12 433 MHz modules (`Hc12`, UART1, its SET on GPIO 6): a button sends a numbered line, and what comes is printed. It stops with a message until you have set a channel your country allows. No heap | 8.7 KB with a channel set |
+| `pico-espat-web` | The web on a chip with no Wi-Fi: an ESP-01S with Espressif's AT firmware on UART1 (`EspAt`, `EspAtNet`) joins your network, the program reads a page with `HttpClient` and serves one of its own, whose link switches the LED. It says what to fill in until you have. No heap | 23.3 KB, 960 bytes of RAM (2.1 KB with nothing filled in) |
+| `pico-large-tft` | The chip's temperature as large digits and a graph of seven minutes on a 480x320 TFT on SPI0 (`St7796`, or `Ili9488` with one word changed). No heap | 12.0 KB, 28 bytes of RAM |
+| `pico-lora-sx1262` | `pico-lora-button` with an SX1262 (`Sx1262`, SPI1), on the pins of Waveshare's Pico-LoRa-SX1262: the two examples hear each other. It stops with a message until you have set a frequency your country allows. No heap | 10.5 KB, 24 bytes of RAM |
 
 The Arduino Uno's examples (the blink, the button, the serial port, a traffic light with an LCD, a clock, a servo) are
 in [Examples for the Uno](../targets/uno.md#examples-for-the-uno), the Arduino Nano's eight (the Uno's seven, the same C#, and

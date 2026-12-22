@@ -32,7 +32,7 @@ What each takes, over the program's own calls of `Spi` or `Uart`:
 |---|---|---|---|---|---|---|---|
 | `Rc522` | 4508 | 5986 | 4244 | 4128 | 5392 (316) | 5336 (312) | does not fit |
 | `Nrf24` | 3464 | 3346 | 3452 | 3320 | 4332 (132) | 4336 (136) | does not fit |
-| `EspAt` | 3212 | 7240 (91) | 3880 (48) | 4204 | 4300 (484) | 4300 (484) | does not fit |
+| `EspAt`, joining only | 3448 | 7496 (91) | 4156 (48) | 4464 | 4660 (500) | 4660 (492) | does not fit |
 
 Bytes of flash (of IRAM on the ESP32 and the ESP32-S3, of the SRAM the ESP32-C5 runs its code from), and in parentheses
 of RAM where the part adds any (on the ESP32 its constants, which sit in DRAM; on the ESP32-S3 what its DRAM grows by
@@ -71,6 +71,50 @@ if (reader.Open() && reader.Present() && reader.ReadUid(uid, out var length))
 Every frame's CRC_A is computed in C# and every answer's checked. A card that does not answer costs the chip's 25 ms
 timer; `Open` waits about 100 ms. A 3.3 V chip: on the Uno the module needs a level shifter on SCK, MOSI, SDA and RST.
 Chips: every board with SPI; its size on each in the table above.
+
+## NFC reader (PN532)
+
+> **An id is no key.** Any reader can read a card's id, and cards that show an id of one's choosing are cheap: an id must never be the
+> only thing that opens a door, starts a machine or spends money.
+
+`Pn532` (on I2C, at address 36) and `Pn532Spi` (on SPI, up to 5 MHz), structs of 4 and 5 bytes with no heap: NXP's PN532, on modules with
+two small switches for the bus. They read the id of a card or tag of ISO/IEC 14443 A, and the pages and the NDEF message (what a phone
+shows: a link, a text) of a MIFARE Ultralight or NTAG tag.
+
+```csharp
+I2c.Open(0, sda: 4, scl: 5, frequency: 100_000);
+var reader = new Pn532(bus: 0);                      // or new Pn532Spi(bus: 0, cs: 17)
+Bytes16 id = default;
+Bytes256 message = default;
+if (reader.Open() && reader.ReadUid(id, out var length) && reader.ReadNdef(message, out var size))
+{
+    var at = 0;
+    while (Ndef.Next(message[..size], ref at, out var record)) { /* record.Kind, Start and Length: where it is in message */ }
+}
+```
+
+| Member | What it does |
+|---|---|
+| `Open()`, `Firmware` | Wakes the chip and sets it up; `false` when no PN532 answered. 16 is version 1.6 |
+| `ReadUid(uid, out length)`, `Sak` | Finds and selects a card: its id, 4, 7 or 10 bytes. `Sak`: 0 an Ultralight or NTAG, 8 a MIFARE Classic 1K, 24 a 4K, 32 a bank card or a phone. About 10 ms with a card, 17 without |
+| `Read(page, data)` | 16 bytes, four pages from `page` on. A tag that refuses one must be selected again |
+| `ReadNdef(message, out length)` | The tag's message; `false`, and how much it needs, when the span is too short |
+| `Release()` | Lets the card go and turns the field off |
+| `Ndef.Next(message, ref at, out record)` | One record after another: `NdefKind.Uri` (with `Ndef.UriPrefix(record.UriCode)` before the rest), `Text` or `Other` |
+
+Every frame's length and checksum are checked, and every length a tag gives, against the tag and the span: anybody may have written the
+tag. Show what it says; do not follow it. Left out on purpose: writing, the keys of MIFARE Classic cards (the RC522 above takes a key
+you know), and answering as a card.
+
+| Part, over the program's own calls | `pico` | `uno` | `esp32s3-devkitc` | `nrf52840-supermini` |
+|---|---|---|---|---|
+| `Pn532`, the id | 1652 | 3719 | 1876 | 2048 |
+| `Pn532`, `ReadNdef` and `Ndef` | 4052 | 9029 | 5564 | 3796 |
+| `Pn532Spi`, the id | 2100 | 4369 | 2508 | 2424 |
+
+**Not yet tried on a real module.** Both ran on the simulated Pico and Uno against a model written from NXP's user manual (UM0701-02), with
+tags whose lengths and checksums are right and wrong. [pico-nfc-reader](../../examples/pico-nfc-reader/README.md) has the wiring. The
+serial port of the chip is not supported.
 
 ## 2.4 GHz radio (nRF24L01+)
 
@@ -157,9 +201,10 @@ channel; `examples/pico-hc12-radio` runs there. Real modules will be its first r
 ## Wi-Fi modem (ESP-AT)
 
 `EspAt`: an ESP-01, or any ESP8266 or ESP32 with Espressif's AT firmware, on a serial port, with
-[Wi-Fi](../hardware/wifi.md)'s four members, signature for signature (`Connect`, `IsConnected`, `Address` as an `IpAddress`,
-`Disconnect`), so a program moves between a chip's own radio and the modem with one line, and the module's serial
-setup. Connect and address only, as `Wifi`: nothing sends or receives data over it yet.
+[Wi-Fi](../hardware/wifi.md)'s four members, signature for signature (`Connect`, `IsConnected`, `Address` as an
+`IpAddress`, `Disconnect`), so a program moves between a chip's own radio and the modem with one line, and the module's
+serial setup. And with [`Net`](../hardware/net.md)'s: TCP connections both ways, UDP and names over the modem's own IP
+stack, on a chip that has none. The example is [`pico-espat-web`](../../examples/pico-espat-web/README.md).
 
 ```csharp
 using Wifi = ChipSharp.Components.EspAt;   // the line that chooses the modem
@@ -172,17 +217,129 @@ if (Wifi.Connect("MyNetwork", "password")) Console.WriteLine(Wifi.Address);   //
 | Member | What it does |
 |---|---|
 | `EspAt.Open(port, timeoutMilliseconds = 3_000)` | Finds the modem on that UART (open at 115200 unless it was set otherwise); echo off, a station, on no network |
-| `Connect(network, password, timeoutMilliseconds = 30_000)` | `AT+CWJAP="<network>","<password>"` (UTF-8; `"`, `,` and `\` escaped), then `AT+CIFSR` until it has an address: as `Wifi.Connect`. Where `Wifi` stops the program (a name over 32 bytes, a password over 64, null, a timeout of 0 or less), `false` at once: a throw needs a heap |
+| `Connect(network, password, timeoutMilliseconds = 30_000)` | `AT+CWJAP="<network>","<password>"` (UTF-8; `"`, `,` and `\` escaped), then `AT+CIFSR` until it has an address: as `Wifi.Connect`. Where `Wifi` stops the program (a name over 32 bytes, a password over 64, null, a timeout of 0 or less), `false` at once: a throw needs a heap. So it is for a control character in either: a line end would end the command, and the rest would be the next one |
 | `IsConnected`, `Address`, `Disconnect()` | As `Wifi`'s: a `WIFI DISCONNECT` from the modem ends the connection; `AT+CWQAP` |
 | `EspAt.Reason` | Why the last join failed (`+CWJAP:<n>`): 1 a timeout, 2 a wrong password, 3 no such network, 4 another |
 
-The replies are parsed byte by byte as they come, with no line buffer (`EspAtParser`, a table of the reply words that
-a data connection's `SEND OK` or `+IPD` will join); each command waits for its own `OK`, `ERROR` or `FAIL` with a
-`Stopwatch` deadline, and one the modem drops as `busy p...` is sent again when the command before has ended. A join
-whose time ran out is not connected; the modem goes on with it (it takes no command until then, about 15 s), and the
-next `Connect` or `Disconnect` leaves the network first. The module: 3.3 V with peaks of about 300 mA (a regulator of
-its own), CH_PD high. On the Pico UART1; on the CH32V003 and the Uno the one UART, which the console shares. Its size
-on each chip is in the table above.
+The replies are parsed byte by byte as they come, with no line buffer (`EspAtParser`, a table of the reply words); each
+command waits for its own `OK`, `ERROR` or `FAIL` with a `Stopwatch` deadline, and one the modem drops as `busy p...` is
+sent again when the command before has ended. A join whose time ran out is not connected; the modem goes on with it (it
+takes no command until then, about 15 s), and the next `Connect` or `Disconnect` leaves the network first. The module:
+3.3 V with peaks of about 300 mA (a regulator of its own), CH_PD high. On the Pico UART1; on the CH32V003 and the Uno the
+one UART, which the console shares ([below](#on-the-uno-one-port-for-the-console-and-the-modem)). Its size on each chip is
+in the table above, and with networking [below](#what-networking-takes).
+
+### Networking over the modem
+
+```csharp
+var Net = new EspAtNet();                                 // once EspAt.Connect joined a network
+var socket = Net.Connect("example.com", 80);
+Net.Write(socket, "GET / HTTP/1.1\r\nHost: example.com\r\nConnection: close\r\n\r\n"u8);
+Span<byte> piece = stackalloc byte[64];
+int count;
+while ((count = Net.Read(socket, piece, 5_000)) > 0) { /* a piece of the page; -1 ends it */ }
+Net.Close(socket);
+
+var http = new HttpClient<EspAtNet>(new EspAtNet(), "example.com");   // HTTP, MQTT and SNTP run over it as they are
+```
+
+`EspAtNet` is the modem's network as an [`INetwork`](../hardware/net.md#any-network-part-inetwork): a struct with no fields,
+which a client keeps by value. In a variable named `Net`, as above, it takes the place of `Net` in a program written for a
+chip with a network of its own. The static `EspAt` has the same members, but for `IsConnected(socket)`: C# allows no method
+of that name beside the property `IsConnected`, which is the network's, so there it is `EspAt.IsSocketConnected(socket)`.
+`EspAtCore<TPort>` has them for a second modem, or a fake one on .NET.
+
+Each member does what [`Net`'s](../hardware/net.md#the-members) does, by these commands:
+
+| Member | The modem's commands |
+|---|---|
+| the first call | `ATE0`; what a program before a reset left there closed (`AT+CIPSERVER=0,1`, `AT+CIPCLOSE=5`); `AT+CIPMUX=1`; `AT+CIPDINFO=0`; `AT+CIPRECVTYPE=5,1`, or `AT+CIPRECVMODE=1` when it does not know that |
+| `Resolve(host)` | `AT+CIPDOMAIN`; a dotted address is read with no command |
+| `Connect(host or address, port)` | `Resolve`, then `AT+CIPSTART` on the highest link that is free |
+| `Write`, `Read` | `AT+CIPSEND` and `AT+CIPRECVDATA`, up to 2048 bytes each. The bytes that come go from the port straight into the program's span |
+| `Available`, `IsConnected` | What the modem said last (`+IPD`, `CLOSED`); `AT+CIPRECVLEN?` when that may not be all, and once a second |
+| `Remote` | `AT+CIPSTATE?`, or `AT+CIPSTATUS` |
+| `Listen`, `Accept` | `AT+CIPSERVER=1,<port>`; the clients the modem tells of |
+| `OpenUdp`, `Send`, `Receive` | `AT+CIPDINFO=1` and `AT+CIPSTART` with the first `Send` or `Receive`; `AT+CIPSEND` with the address; `AT+CIPRECVDATA` |
+| `Close` | `AT+CIPCLOSE`; the listener: `AT+CIPSERVER=0` |
+
+**The modem keeps what it receives until the program asks for it** (passive receiving). That is what lets a chip with 2 KB of
+RAM read a page of any size: neither the program nor the port's 256 bytes has to hold more than one `Read`, and the
+sender waits when the modem's 5,760 bytes for a link are full.
+
+What is different from a chip's own stack:
+
+- **Five links in all**, sockets 0 to 4, for connections, the server's clients and UDP, and **one server**, socket 5:
+  `MaxSockets` is 6, and a second `Listen` is `NotSupported`. The modem closes a client that says nothing for three minutes.
+- **It does not say why a connection failed**: `Failed`, not `Refused` or `Unreachable`. A name that is not there and a name
+  server that does not answer are both `NotFound`. A host has plain ASCII, at most 239 characters.
+- **Nothing stops the program.** Where `Net` does (a socket that is not open, a port of 0, a datagram that is too long), the
+  call fails: `Closed` for a wrong socket, `Failed` for a wrong argument.
+- **A call can take up to two seconds longer than its timeout**: a piece the modem has begun to take is seen through, and a
+  modem still on a command whose time ran out is waited for. Each command that needs an answer from the modem itself ends
+  after two seconds when none comes.
+- **Datagrams that wait together come as one** (ESP-AT 2.1 to 4.1 keep no boundary between them), and an empty one cannot be
+  sent. `Remote` of a UDP socket is known until another UDP socket receives.
+- **Bytes lost on the wire end a connection** (`Closed`) where they are noticed, rather than leave a gap: the modem says how
+  many bytes come. A serial port has no checksum, so a byte that arrives wrong is not noticed: keep the wires short.
+- **A modem that starts again** in the middle (a weak supply) ends every socket, the server and the join. `EspAt.IsConnected`
+  says so; join again.
+- No TLS: what goes over it can be read on the network ([more](network-protocols.md#not-encrypted-not-authenticated)).
+
+### Which firmware
+
+Send `AT+GMR` with a terminal to see the version. ChipSharp needs one that can keep what it receives:
+
+| Firmware | Networking | What it says, by its documents |
+|---|---|---|
+| ESP-AT 3.3 and later (ESP32, ESP32-C3, ...) | Yes | `AT+CIPRECVTYPE`; `+CIPRECVDATA:<length>,<data>`; `AT+CIPSTATUS` until 4.0 |
+| ESP-AT 2.1 to 3.2 (ESP8266: 2.1 to 2.3) | Yes | `AT+CIPRECVMODE`; the same shape; `AT+CIPSTATE?` since 2.2 on the ESP8266 |
+| The ESP8266's AT 1.7 (NonOS SDK 3) | Yes; UDP not kept | `AT+CIPRECVMODE`, for TCP only; `+CIPRECVDATA,<length>:<data>`, although its document has the two signs the other way round; 2,920 bytes kept |
+| Older (many ESP-01s as they are sold) | `NotSupported`; joining works | `AT+CIPRECVMODE` is not there |
+
+On AT 1.7 a datagram is sent on at once: one that comes while another command runs is lost, and so is part of one that is
+longer than the port's 256 bytes, unless the program waits for it in `Receive`. For `Sntp` that is enough.
+
+**None of this has been tried on a module yet.** The shapes are from Espressif's documents
+([ESP-AT](https://docs.espressif.com/projects/esp-at/en/latest/esp32/AT_Command_Set/TCP-IP_AT_Commands.html), its releases
+2.1.0.0 to 4.1.0.0, and the ESP8266 Non-OS AT Instruction Set 3.0.5), that of 1.7's `+CIPRECVDATA` from the source of the
+Arduino library WiFiEspAT, as is `"0.0.0.0"` for a UDP socket that receives before it sent anything.
+
+### On the Uno: one port for the console and the modem
+
+The Uno and the CH32V003 have one serial port, so **the modem gets what the program prints**. It takes each line for a
+command and answers it, `ERROR` mostly ("any serial port input is considered a command input", Espressif's AT FAQ). On port 0
+a join and every networking call therefore end the line, send `AT` and wait for its `OK` first, so that no such answer is
+taken for their own. Two things to mind:
+
+- **Never print there what came from the network.** A line that begins with `AT` is a command to the modem: whoever wrote the
+  page could make it join another network or send something.
+- Print little: each line costs its answer's time. A serial monitor on the same wires sees the commands too, and must not
+  send while the program runs.
+
+It works all the same: a GET, MQTT with a subscription and SNTP each fit the Uno with the driver.
+
+### What networking takes
+
+More than joining only, in the table [above](#radio-parts-what-they-share):
+
+| A program that also has | Pico | Uno | CH32V003 | ESP32-C5 | ESP32 | ESP32-S3 | nRF52840 |
+|---|---|---|---|---|---|---|---|
+| A TCP connection by name, one `Write` and one `Read` | 5340 | 7294 (80) | 6204 (104) | 6060 | 6348 (456) | 6344 (456) | 5624 (96) |
+| And a server, UDP and `Remote` | 10492 | 10802 (83) | does not fit | 11372 | 12956 (616) | 12972 (620) | 11320 (104) |
+
+With the clients, printing what they do, on the Uno (31.5 KB of flash, 2 KB of RAM): `Sntp.Sync` 26.5 KB, `HttpClient` with
+three GETs and a POST 29.5 KB, `MqttClient` with a subscription 30.8 KB, each with under 300 bytes of static RAM and at most
+770 bytes of stack. So one of them fits an Uno, with little beside it; a Pico has room for all.
+
+Only what a program calls is compiled: one that only joins has nothing of networking, and one with connections of its own
+alone nothing of UDP or a server.
+
+**How it is proven:** on .NET, `EspAtCore` against a model of the modem in three firmware shapes: data that looks like the
+modem's own lines, one byte lost at every place of a session, garbage, late answers, a restart, silence. In the simulators,
+the Pico and the Uno against another model
+([`--serial 1=espat`](../hardware/simulator.md#devices-on-a-serial-port-a-can-bus-and-in-the-air)) whose connections are the
+PC's own sockets: `HttpClient`, `MqttClient` and `Sntp` against servers on the PC, a server in the program, UDP both ways.
 
 ## Wi-Fi: one interface for any part (IWifi)
 

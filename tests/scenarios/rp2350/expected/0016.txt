@@ -1,0 +1,16 @@
+booting {program} (30 UF2 blocks), running 100 ms of simulated time
+[     0.233 ms] booted: the bootrom entered the image at 0x10000624
+[     0.769 ms] WS2812 GPIO2 bits: 0 is 320/960 ns, 1 is 640/640 ns
+[     0.769 ms] WS2812 GPIO2 ff0000 004000 000000 000040
+[     1.199 ms] WS2812 GPIO2 123456 123456 123456 123456
+[     1.629 ms] WS2812 GPIO2 bits: 0 is 320/960 ns
+[     1.629 ms] WS2812 GPIO2 000000 000000 000000 000000
+[     1.929 ms] SK6812RGBW GPIO3 bits: 0 is 320/960 ns, 1 is 640/640 ns
+[     1.929 ms] SK6812RGBW GPIO3 0a141e28 010203ff
+[     2.339 ms] WS2812 GPIO4 bits: 0 is 400/840 ns, 1 is 800/440 ns
+[     2.339 ms] WS2812 GPIO4 010203
+[     3.123 ms] WS2812 GPIO6 bits: 0 is 320/960 ns, 1 is 640/640 ns
+[     3.123 ms] WS2812 GPIO6 8001ff
+[     3.457 ms] WS2812 GPIO5 bits: 0 is 320/960 ns, 1 is 640/640 ns
+[     3.457 ms] WS2812 GPIO5 8001ff
+[     3.480 ms] stopped: the program has finished: the core sleeps and nothing is scheduled to wake it

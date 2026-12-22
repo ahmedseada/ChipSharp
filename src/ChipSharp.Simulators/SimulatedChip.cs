@@ -79,8 +79,17 @@ public abstract class SimulatedChip
     /// <summary>Told of every instruction the CPU runs (see <see cref="ICycleProfiler"/>); null for none.</summary>
     public ICycleProfiler? Profiler { get; set; }
 
-    /// <summary>The simulated time in nanoseconds, as the devices on the chip's buses count it.</summary>
-    public double Nanoseconds => Ticks * 1e9 / TicksPerSecond;
+    /// <summary>
+    /// The simulated time in nanoseconds, as the devices on the chip's buses count it: here the ticks' time; a chip that
+    /// keeps a time of its own (its CPU's cycles at its clock) gives that.
+    /// </summary>
+    public virtual double Nanoseconds => Ticks * 1e9 / TicksPerSecond;
+
+    /// <summary>
+    /// The time, in nanoseconds, the scheduled callback running now was due at (<see cref="EventTicks"/>'s), or
+    /// <see cref="Nanoseconds"/> between callbacks: a device that times what a peripheral's event does takes this time.
+    /// </summary>
+    public virtual double EventNanoseconds => EventTicks * 1e9 / TicksPerSecond;
 
     /// <summary>
     /// The tick the event running now was scheduled for (<see cref="At"/>), or <see cref="Ticks"/> between events. An event
@@ -136,6 +145,51 @@ public abstract class SimulatedChip
 
     /// <summary>An alarm for a device: it runs <paramref name="callback"/> once each time it is scheduled, unless cancelled first.</summary>
     public Devices.DeviceAlarm CreateAlarm(Action callback) => new(this, callback);
+
+    /// <summary>
+    /// Runs <paramref name="action"/> once, <paramref name="nanoseconds"/> after <see cref="Nanoseconds"/> (none or less: as
+    /// soon as the chip's time steps allow). Here the time is rounded to the nearest tick, a half up, and is at least one
+    /// tick, as tools/avr-sim/run.mjs's clock rounds it to the CPU's cycles (Math.max(1, Math.round(...))): what
+    /// <see cref="Devices.DeviceAlarm"/> has always done. <paramref name="signal"/> marks the alarm of a pin's wave or
+    /// loop, or of a device's signal (pin-waves.mjs's alarm.signal): an alarm that must not keep a sleeping program
+    /// running, which a chip that stops a sleeping program with only such alarms ahead takes into account; here it changes
+    /// nothing (an alarm is not an input from outside, <see cref="At"/>'s external). Callbacks due at the same time may
+    /// run in any order: a chip keeps its own (a new one before those already due, as rp2040js's clock).
+    /// </summary>
+    public virtual void Schedule(double nanoseconds, Action action, bool signal = false) =>
+        At(Ticks + Math.Max(1, (long)Devices.JsText.Round(nanoseconds * TicksPerSecond / 1e9)), action);
+
+    /// <summary>Runs <paramref name="action"/> once the instruction running now is done (here at this tick).</summary>
+    public virtual void RunSoon(Action action) => At(Ticks, action);
+
+    /// <summary>
+    /// <paramref name="action"/>, given to <see cref="Schedule"/> and not run yet, will not run: a cancelled alarm
+    /// (<see cref="Devices.DeviceAlarm.Cancel"/>). Here it stays among the events and runs as nothing (the alarm sees it
+    /// was cancelled); a chip whose events take turns (avr8js's clock runs one an instruction) takes it out.
+    /// </summary>
+    public virtual void Unschedule(Action action)
+    {
+    }
+
+    /// <summary>
+    /// Whether the chip drives the pin low now, for a device that takes a low pin as "selected" (an SPI chip select):
+    /// here its level is low. A chip whose pins say more than a level (an output, an input and its pull) asks its own.
+    /// </summary>
+    public virtual bool DrivenLow(GpioPort port, int bit)
+    {
+        ArgumentNullException.ThrowIfNull(port);
+        return (port.Levels & (1 << bit)) == 0;
+    }
+
+    /// <summary>
+    /// Whether the chip drives the pin high now, for a device that reads a pin of the chip's (a display's DC, a latch's
+    /// rising edge): here its level is high. A chip whose pins say more than a level asks its own.
+    /// </summary>
+    public virtual bool DrivenHigh(GpioPort port, int bit)
+    {
+        ArgumentNullException.ThrowIfNull(port);
+        return (port.Levels & (1 << bit)) != 0;
+    }
 
     internal void OnPinLevelChanged(GpioPort port, int bit, bool high) => PinLevelChanged?.Invoke(port, bit, high);
 
@@ -206,7 +260,10 @@ public abstract class SimulatedChip
     }
 
     /// <summary>Prints <paramref name="text"/> with the simulated time, as the other simulators do.</summary>
-    public void Print(string text) => Log?.Invoke($"{Timestamp(Ticks)} {text}");
+    public void Print(string text) => Log?.Invoke($"{Timestamp()} {text}");
+
+    /// <summary>The time a line printed now starts with (<see cref="Timestamp(long)"/>'s, of <see cref="Ticks"/> here).</summary>
+    public virtual string Timestamp() => Timestamp(Ticks);
 
     /// <summary>The time a line starts with: "[   12.000 ms]".</summary>
     public static string Timestamp(long ticks) =>

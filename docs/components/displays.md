@@ -723,6 +723,91 @@ the font's 475 bytes in it), and no RAM of the drivers' own; on the ESP32-S3 it 
 
 All three run together in `examples/pico-displays`.
 
+## Colour TFTs of 320x480 pixels (ILI9488, ST7796)
+
+The 3.5- and 4.0-inch TFT modules on SPI, with chip select, DC and maybe reset: `Ili9488` and `St7796` in
+`ChipSharp.Components`, readonly structs of 16 bytes. Look at the module's label or its seller's page for the chip. Both
+have `Tft`'s members and draw straight on the panel, with no picture in RAM, so one word changes the display:
+
+```csharp
+Spi.Open(0, sck: 18, tx: 19, rx: -1, frequency: 15_000_000, mode: 0);
+var tft = new St7796(bus: 0, cs: 17, dc: 20, reset: 21, rotation: 1);      // or new Ili9488(...): 480 across, 320 down
+tft.Open();
+tft.Fill(Color.Black);
+tft.Rect(300, 100, 150, 80, Color.Orange);
+tft.Write(10, 10, "Hello", Color.White, Color.Black, scale: 3);
+```
+
+| Member | What it does |
+|---|---|
+| `Open()` | Reset (with the pin, or by a command when there is none), set-up, rotation, then the panel on: a quarter of a second |
+| `Width`, `Height` | 320 and 480, or 480 and 320 in rotations 1 and 3 |
+| `Fill`, `Rect`, `Pixel`, `Line`, `Write` | As [`Tft`](#colour-tft-st7735-st7789-ili9341)'s, with an `Rgb`, a `Color` name or an RGB565 number |
+| `InitTable`, `MemoryAccessFor(rotation, options)`, `Ili9488.TextRow` | The bytes it sends |
+
+**What your module needs.** The glass differs between modules of one chip, and `options:` says how, combined with `|`:
+
+| Module | Chip | `options` |
+|---|---|---|
+| LCDWIKI MSP3520, MSP3521 (3.5-inch, red board) | `Ili9488` | `TftOptions.None` (the default) |
+| LCDWIKI MSP4020, MSP4021 (4.0-inch), MSP4030, MSP4031 (4.0-inch, capacitive touch) | `St7796` | `TftOptions.None` |
+| LCDWIKI MSP3525, MSP3526 (3.5-inch, IPS) | `St7796` | `TftOptions.Inverted` |
+| Waveshare 3.5inch Capacitive Touch LCD (IPS) | `St7796` | `TftOptions.Inverted \| TftOptions.Mirrored` |
+
+These are from the makers' example programs, and not yet tried. For another module: every colour the wrong way round, black
+for white, wants `Inverted` (IPS panels); red for blue wants `RedFirst`; text as in a mirror wants `Mirrored`.
+
+**Three bytes a pixel on the ILI9488.** Its datasheet gives no way to send RGB565 over SPI: a pixel is three bytes there, 6
+bits of each used. The driver spreads each colour over them as it goes out, so the program's colours stay as they are, and
+there is no picture in RAM for it. It costs time:
+
+| | `Ili9488` | `St7796` |
+|---|---|---|
+| Bytes for the whole screen | 460,800 | 307,200 |
+| The fastest clock of the datasheet | 20 MHz | 15 MHz |
+| The whole screen at that clock, at best | 0.18 s | 0.16 s |
+| The whole screen on the simulated Uno (8 MHz) | 1.45 s | 0.97 s |
+| 170 chars at scale 2 there | 0.50 s | 0.36 s |
+
+So on the same bus the ST7796 is one and a half times as fast, and on an Uno text and small rectangles are what suits. On a
+Pico `Spi` gives 15.6 MHz for 20 and 12.5 MHz for 15: 0.24 s and 0.20 s. The Uno's and the nRF52840's `Spi` go to 8 MHz: say
+`frequency: 8_000_000` there (`chipsharp check` refuses more).
+
+| Module | Pico (3.3 V) | Uno (5 V, through a level shifter unless the module has one) |
+|---|---|---|
+| VCC, GND | 3V3 or 5V as the module says, GND | 5V, GND |
+| SCK | GPIO 18 (SCK) | D13 |
+| SDI (MOSI) | GPIO 19 (TX) | D11 |
+| CS | GPIO 17 (`cs`) | D10 |
+| DC (RS) | GPIO 20 (`dc`) | D9 |
+| RESET | GPIO 21 (`reset`) | D8 |
+| LED (BL) | 3V3, or a pin | 3.3V |
+| SDO (MISO) | not wired: nothing is read | not wired |
+
+A touch screen on such a module is a part of its own: [`Xpt2046`](i2c-spi-parts.md) for a resistive one.
+
+The set-up is from two libraries under the MIT license, whose notices are in `St7796Settings.cs`, `Ili9488Settings.cs` and
+THIRD-PARTY-NOTICES.txt: Adafruit's driver of the ST7796S, which leaves the gamma curves as the chip has them, and
+esp_lcd_ili9488, with the gamma and the voltages its author chose. The datasheets are "ILI9488" V100
+([PDF](https://www.hpinfotech.ro/ILI9488.pdf)) and "ST7796S" V1.0
+([PDF](http://www.lcdwiki.com/res/MSP4021/ST7796S-Sitronix.pdf)).
+
+Chips: any with SPI and three free pins. Proven so far: built for the Uno, the Pico, the ESP32-S3 and the nRF52840; run on
+the simulated Uno and Pico against a model of the datasheets' commands, memory and waits, which writes the picture to a file
+(`--spi 0=st7796@17,20,21=screen.png`): text, lines and rectangles beyond column 255 and cut at every edge, the same
+picture in each rotation and on both boards. The model was written by the same hand as the drivers. **Not yet tried on a
+real board**: how the colours and the contrast look is unproven.
+
+What a whole program takes of the flash (filled, a rectangle, a line, text at two scales, a number; the font in it), on the
+ESP32-S3 of its RAM:
+
+| | `uno` | `pico` | `esp32s3-devkitc` | `nrf52840-supermini` |
+|---|---|---|---|---|
+| `St7796` | 10.3 KB | 7.0 KB | 11.3 KB | 8.7 KB |
+| `Ili9488` | 10.3 KB | 7.1 KB | 11.6 KB | 8.8 KB |
+
+[pico-large-tft](../../examples/pico-large-tft/README.md) shows the chip's temperature with one as large digits and a graph.
+
 ## Addressable RGB LEDs (WS2812B, SK6812)
 
 A chain of WS2812B LEDs (NeoPixel strips and rings, and the one RGB LED on the ESP32-S3-DevKitC-1 and its N16R8
