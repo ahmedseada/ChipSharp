@@ -23,10 +23,11 @@
     { "paths": ["src/ChipSharp.Cli/README.md", "src/ChipSharp.Hardware/README.md", "src/ChipSharp.Components/README.md"], "tests": [] },
 
     // the USB console of the RP2040 and the RP2350 (built in only for a board whose "consolePort" is "usb"), and the
-    // descriptors the ATmega32U4's console shares: their tests, the Pro Micro's board's
+    // descriptors the ATmega32U4's console shares: their tests, the Pro Micro's board's; and the 1200-baud touch the CDC
+    // core decides, run on the nRF52840 in Renode
     { "paths": ["src/ChipSharp.Runtime.Shared/chipsharp_usb_cdc.c", "src/ChipSharp.Runtime.Shared/chipsharp_rp2_usb.c",
         "src/ChipSharp.Runtime.ArmV6M/UsbCdcConsole.cs"], "tests": ["UsbConsoleTests", "UsbSimulatorTests", "ProMicroBoardTests",
-        "promicro", "atmega32u4"] },
+        "promicro", "atmega32u4", "Nrf52840UsbTouchRenodeTests"] },
 
     // the driver of Synopsys' DWC2 USB core, the USB console of the STM32F411 and the STM32H743 (built in only for a board
     // whose "consolePort" is "usb"): its tests, the examples built for those boards, and the boards' Renode runs
