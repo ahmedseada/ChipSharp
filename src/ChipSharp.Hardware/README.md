@@ -54,6 +54,7 @@ boards, Espressif's LLVM); `chipsharp flash` runs the board's flasher (avrdude, 
 | `Storage` | The flash the program leaves free, or the data EEPROM: bytes that stay without power | [Storage](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/storage.md) |
 | `ExternalFlash` | The board's own flash chip, mapped into memory (the WeAct STM32H743's 8 MB): read, written and erased | [External flash](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/external-flash.md) |
 | `Bytes8` … `Bytes256`, `Text16`, `Text32` | Buffers of bytes and chars on the stack, with no heap, passed where a span is wanted | [Stack buffers](https://github.com/ahmedseada/ChipSharp/blob/main/docs/language/what-compiles.md#stack-buffers) |
+| `I2s` | Digital audio on an I2S bus: microphones and amplifiers, with DMA | [I2S audio](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/i2s.md) |
 | `Registers` | A chip's registers, read and written directly | [Hardware](https://github.com/ahmedseada/ChipSharp/blob/main/docs/hardware/index.md) |
 
 Drivers for parts (LCDs, sensors, motors, ...) are in

@@ -81,6 +81,9 @@ internal static class EspIdfRules
         new("ChipSharp.Hardware.ExternalFlash", null, ["externalFlash"], true, "external flash"),
         // ConsolePort on UART0 (and the S3's USB Serial/JTAG port): src/ChipSharp.Runtime.EspIdf/espidf_console_port.c (E3)
         new("ChipSharp.Hardware.ConsolePort", null, ["console"], true, "console port as bytes"),
+        // I2S: the freestanding builds of the ESP32 and the ESP32-S3 have it (esp32_i2s.h, esp32s3_i2s.h); the ESP-IDF
+        // build's comes later, so the blocks turn "i2s" off
+        new("ChipSharp.Hardware.I2s", null, ["i2s"], false, "I2S buses"),
     ];
 
     /// <summary>

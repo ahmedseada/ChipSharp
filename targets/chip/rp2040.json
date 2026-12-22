@@ -67,6 +67,9 @@
     // PulseCounter: a pin's rising edges counted by one of PIO1's 4 state machines (rp2040_pulse_counter.c; datasheet
     // 3.4): fewer while Bitstream's 5th to 8th pins run on PIO1, and Gate takes one more while it runs
     "pulseCounter": 4,
+    // I2s: one bus, a state machine of PIO1 that drives SCK and WS and moves the slots with DMA (rp2040_i2s.c; datasheet
+    // 3 and 2.5); PIO1 is Bitstream's from its 5th pin on, so with I2S a program has 4 bit streams (docs/hardware/i2s.md)
+    "i2s": 1,
     // Storage: the flash after the program ("storage" below; rp2040_storage.c, the boot ROM's flash functions)
     "storage": true,
     // no Bluetooth radio: chipsharp check refuses ChipSharp.Hardware.Ble and BleSerial
@@ -99,6 +102,17 @@
     "buses": [
       { "sck": [2, 6, 18, 22], "tx": [3, 7, 19, 23], "rx": [0, 4, 16, 20] },
       { "sck": [10, 14, 26], "tx": [11, 15, 27], "rx": [8, 12, 24, 28] }
+    ]
+  },
+  // ChipSharp.Hardware.I2s's bus (rp2040_i2s.c): SCK and WS are a PIO state machine's two side-set pins, which are
+  // consecutive GPIOs (datasheet 3.5.1, side-set), so WS is the GPIO right after SCK ("wsAfterSck"); the data lines
+  // any GPIO (IN and OUT pins); slots of 16 or 32 bits; the sample rates the state machine's divider makes from 125
+  // MHz with room to spare, 8 to 96 kHz (four cycles a bit; DMA 2.5). chipsharp check holds I2s.Open's constants to these
+  "i2s": {
+    "sampleRate": [8000, 96000], "bits": [16, 32], "wsAfterSck": true,
+    "buses": [
+      { "sck": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28], "ws": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29],
+        "dataIn": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29], "dataOut": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29] }
     ]
   }
 }

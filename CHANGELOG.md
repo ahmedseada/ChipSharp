@@ -70,6 +70,19 @@
 
 **ChipSharp.Hardware**
 
+- I2S audio, step 1 (new): `I2s.Open(bus, sck, ws, dataIn, dataOut, sampleRate, bits, channels)` makes the chip the
+  bus's controller in the Philips format, receiving and/or sending as the data pins say (-1 for none), 8 to 96 kHz,
+  16- or 32-bit slots; `Read` and `Write` take spans of `short` or `int` (a sample left-aligned: a short a slot's top 16
+  bits, an int all 32), `Available` says how many wait, `Close`; `I2sChannels` `Stereo`, `Left`, `Right`, `Mono`. The
+  chip moves the samples with DMA through rings in the runtime's memory, no heap and no interrupt: on the RP2040 and the
+  RP2350 a PIO1 state machine and five DMA channels (one bus, WS the GPIO after SCK; what was written plays once, then
+  silence, put back by the DMA itself), on the ESP32 and the ESP32-S3 their I2S0 and I2S1 with DMA descriptors (the
+  ESP32's BBPLL started for PLL_D2_CLK on the first `Open`). `chipsharp check` refuses `I2s` on every other target, and
+  in a Wi-Fi program on the ESP32s, and names each constant pin, rate, width and channels a target's `"i2s"` table
+  does not have; I2s.Open's pins get the boards' caveats. The rp2040js harness has an INMP441 and a MAX98357A
+  (`--i2s mic@...`, `--i2s speaker@...`). The ESP32 path builds but has not run (no emulator models its I2S); not yet
+  tried on a real board. Every program that does not use `I2s` builds as before, byte for byte (docs/hardware/i2s.md).
+
 - Names, not numbers (new): `I2c.ReadByte`, `WriteByte`, `ReadRegisters` and the 16- and 32-bit reads and writes with
   their byte order named (`ReadUInt16BigEndian`, `TryReadInt16LittleEndian`, `WriteUInt32BigEndian`, ...) give and take a
   register's value with no buffer of the program's (-1 or false when the device does not answer); `Spi.WriteByte`,
@@ -268,6 +281,11 @@
   before, byte for byte (docs/targets/esp-idf.md).
 
 **ChipSharp.Components**
+
+- `Inmp441` (new), TDK InvenSense's I2S MEMS microphone: 24-bit samples in 32-bit slots, its L/R pin as
+  `Inmp441Channel.Left` or `Right`, `Read`, `Level`, and `Inmp441.Peak` and `Rms` in whole numbers; `Max98357a` (new),
+  the I2S class-D amplifier: `Write`, `Tone` (a square wave from a stack buffer), `Silence`, `Mute` and `Unmute` on its
+  SD pin, the GAIN pin's wiring in its notes. On ChipSharp.Hardware's I2s (docs/components/audio.md).
 
 - Every I2C part takes its address by name (new): `Lcd.Open(bus)` (the usual backpack and a 16x2 by default) and
   `LcdAddress`; `Bme280Address`, `Mpu6050Address`, `Sht31Address`, `Bh1750Address`, `Ads1115Address`, `Ssd1306Address` by

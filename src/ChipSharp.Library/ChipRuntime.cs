@@ -3,7 +3,7 @@ namespace ChipSharp.Library;
 /// <summary>
 /// The functions of a chip's runtime that the substitutes of ChipSharp.Hardware's buses (I2c.cs, Spi.cs), serial ports,
 /// analog inputs and PWM outputs (Uart.cs, Adc.cs, Pwm.cs), analog outputs (Dac.cs), of bit streams (Bitstream.cs), of
-/// pulse counters (PulseCounter.cs), of Wi-Fi (Wifi.cs), of the console's port (ConsolePort.cs), of the storage area
+/// pulse counters (PulseCounter.cs), of I2S audio (I2s.cs), of Wi-Fi (Wifi.cs), of the console's port (ConsolePort.cs), of the storage area
 /// (Storage.cs), of the board's external flash (ExternalFlash.cs), of Bluetooth LE (Ble.cs, BleSerial.cs) and of the console's input (Console.cs) call. As for <see cref="Runtime"/>'s, in a program ChipSharp compiles a call to one of these
 /// methods is a call to the runtime function of the same name, e.g. <c>ChipSharp.Runtime.I2cWrite</c>, and the method's
 /// own body is left out. Unlike those, only a target that has the hardware has them (the RP2040's rp2040_i2c.c,
@@ -173,6 +173,32 @@ internal static class ChipRuntime
 
     /// <summary>PulseCounter.Close: the pin's counter free again.</summary>
     public static void PulseCounterClose(int pin) => throw ChipOnly("PulseCounter.Close");
+
+    /// <summary>
+    /// I2s.Open: the bus the controller on its SCK and WS pins, receiving on <paramref name="dataIn"/> and sending on
+    /// <paramref name="dataOut"/> (-1 for none), at <paramref name="sampleRate"/> frames a second in slots of
+    /// <paramref name="bits"/>, the program's samples in the slots <paramref name="channels"/> (I2sChannels) says.
+    /// </summary>
+    public static void I2sOpen(int bus, int sck, int ws, int dataIn, int dataOut, int sampleRate, int bits, int channels) =>
+        throw ChipOnly("I2s.Open");
+
+    /// <summary>
+    /// I2s.Read: <paramref name="count"/> samples into <paramref name="data"/> on, each <paramref name="width"/> bytes (2
+    /// a short, 4 an int), waiting until that many have arrived.
+    /// </summary>
+    public static void I2sRead(int bus, ref byte data, int count, int width) => throw ChipOnly("I2s.Read");
+
+    /// <summary>
+    /// I2s.Write: <paramref name="count"/> samples from <paramref name="data"/> on, each <paramref name="width"/> bytes,
+    /// into the ring to be sent, waiting while it is full.
+    /// </summary>
+    public static void I2sWrite(int bus, in byte data, int count, int width) => throw ChipOnly("I2s.Write");
+
+    /// <summary>I2s.Available: the samples that have arrived and wait.</summary>
+    public static int I2sAvailable(int bus) => throw ChipOnly("I2s.Available");
+
+    /// <summary>I2s.Close: the bus stopped, its pins inputs.</summary>
+    public static void I2sClose(int bus) => throw ChipOnly("I2s.Close");
 
     /// <summary>
     /// Wifi.Connect: joins the network whose name is the <paramref name="nameCount"/> bytes of UTF-8 from

@@ -111,6 +111,7 @@ internal static class PinWarnings
             ("Uart", "Open", 4) => [(1, "uart"), (2, "uart")],
             ("I2c", "Open", 4) => [(1, "i2c"), (2, "i2c")],
             ("Spi", "Open", 6) => [(1, "spi"), (2, "spi"), (3, "spi")],
+            ("I2s", "Open", 8) => [(1, "i2s"), (2, "i2s"), (3, "i2s"), (4, "i2s")],
             _ => [],
         };
 }

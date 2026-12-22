@@ -307,6 +307,19 @@ public static class HardwareContract
         Call("Pulse counters", "pulseCounter", "PulseCounterClose", $"{ChipRuntime}.PulseCounterClose", Void, ("pin", I32))
             with { Interpreter = false },
 
+        // ChipSharp.Hardware.I2s: digital audio, the chip the bus's controller (the ESP32s' I2S peripherals, the RP2040's
+        // and RP2350's PIO with DMA); Read and Write wait; the native code's only (see Interpreter)
+        Call("I2S audio", "i2s", "I2sOpen", $"{ChipRuntime}.I2sOpen", Void, ("bus", I32), ("sck", I32), ("ws", I32),
+            ("data_in", I32), ("data_out", I32), ("sample_rate", I32), ("bits", I32), ("channels", I32))
+            with { Interpreter = false },
+        Wait("I2S audio", "i2s", "I2sRead", $"{ChipRuntime}.I2sRead", Void, ("bus", I32),
+            ("data", HardwareType.WritableBytes), ("count", I32), ("width", I32)) with { Interpreter = false },
+        Wait("I2S audio", "i2s", "I2sWrite", $"{ChipRuntime}.I2sWrite", Void, ("bus", I32), ("data", HardwareType.Bytes),
+            ("count", I32), ("width", I32)) with { Interpreter = false },
+        Call("I2S audio", "i2s", "I2sAvailable", $"{ChipRuntime}.I2sAvailable", I32, ("bus", I32))
+            with { Interpreter = false },
+        Call("I2S audio", "i2s", "I2sClose", $"{ChipRuntime}.I2sClose", Void, ("bus", I32)) with { Interpreter = false },
+
         // ChipSharp.Hardware.Wifi (ChipSharp.Library's ChipRuntime.Wifi...): Connect and Disconnect wait; the native
         // code's only (see Interpreter)
         Wait("Wi-Fi", "wifi", "WifiConnect", $"{ChipRuntime}.WifiConnect", I32, ("name", HardwareType.Bytes),

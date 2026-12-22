@@ -28,6 +28,7 @@ namespace ChipSharp.Runtime.Rp2040;
 /// <item><see cref="BitstreamFileName"/>: the bit streams (ChipSharp.Hardware.Bitstream), pins PIO times.</item>
 /// <item><see cref="PulseCounterFileName"/>: the pulse counters (ChipSharp.Hardware.PulseCounter), a pin's edges counted
 /// by PIO1's state machines.</item>
+/// <item><see cref="I2sFileName"/>: the I2S bus (ChipSharp.Hardware.I2s), a state machine of PIO1 with DMA.</item>
 /// <item><see cref="StorageFileName"/>, for a program that uses ChipSharp.Hardware.Storage only (<see cref="Storage"/>):
 /// the flash after the program.</item>
 /// <item>For a board whose "consolePort" is "usb" (<see cref="ConsoleOnUsb"/>: the board "pico-usb"), and only then, the
@@ -112,6 +113,9 @@ public sealed class Rp2040Runtime : IArchRuntime, ILiveLoaderRuntime, IStorageRu
     /// <summary>The C file with the pulse counters (PulseCounter): PIO1's state machines counting a pin's edges.</summary>
     public const string PulseCounterFileName = "rp2040_pulse_counter.c";
 
+    /// <summary>The C file with the I2S bus (I2s): a state machine of PIO1 drives SCK and WS, DMA fills and empties rings.</summary>
+    public const string I2sFileName = "rp2040_i2s.c";
+
     /// <summary>
     /// The C file with the console on the USB port (the clocks, the reset, the interrupt and the reboot into BOOTSEL of
     /// the shared USB code, and the console's functions), for a board whose console is there.
@@ -149,7 +153,7 @@ public sealed class Rp2040Runtime : IArchRuntime, ILiveLoaderRuntime, IStorageRu
             Source(I2cFileName),
             Source(SpiFileName),
             Source(UartFileName), Source(AdcFileName), Source(PwmFileName),
-            Source(BitstreamFileName), Source(PulseCounterFileName),
+            Source(BitstreamFileName), Source(PulseCounterFileName), Source(I2sFileName),
             .. ConsoleOnUsb(target) ? UsbSources(target) : [],
         ]);
     }
