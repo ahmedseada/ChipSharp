@@ -1484,6 +1484,12 @@
   recursion with no end, or an array or copies of a struct too big for the stack, says `Stack overflow.` and stops, where the
   program went on with its static fields overwritten. It costs 60 to 430 bytes of flash in a program with a method that can
   call itself, or has 64 bytes of arrays or of copied structs or more, and nothing in the others.
+- Fixed: a struct copied from an array, a static field, an object or a `ref` stays as it was copied when an interrupt handler
+  then writes the original. For the big structs that are copied in memory (32 bytes or more on the AVR boards, 1 KB or more on
+  the others), LLVM could drop the copy and read the original later: `var p = Box[0]; full = false; Handle(p);` could give
+  `Handle` the next packet, or half of each, without a message. No release has this: only programs built from the repository
+  between 22 December 2026 (commit b06b544f on the AVR boards, d342712e on the others) and this change, which should be built
+  again if a handler writes such a struct (docs/language/interrupts.md).
 - A program that copies, passes or returns structs of 1 KB or more by value builds fast and small, on every chip and the PC:
   such a struct is copied with `memcpy` and passed by its address, as a copy of the caller's, where LLVM had a value for each
   of its bytes. One that passes and returns a struct of 4 KB took clang 65 to 77 s and 330 to 590 KB of code on the Pico, the
