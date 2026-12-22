@@ -76,7 +76,8 @@ public sealed partial class EspAtModem : ISerialDevice
     private readonly DeviceAlarm _alarm;
     private readonly DeviceAlarm _answer;
     private readonly OrderedDictionary<string, Named> _names = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, (string Address, double Port)> _routes = new(StringComparer.Ordinal); // where a datagram's answer comes from, as the program knows it
+    // where a datagram's answer comes from, as the program knows it
+    private readonly Dictionary<string, (string Address, double Port)> _routes = new(StringComparer.Ordinal);
     private List<byte> _line = [];
     private Action _now = () => { }; // what the alarm of the command that runs does
     private Action<string?> _asked = _ => { }; // what a name's address asked of the PC goes to
@@ -527,7 +528,8 @@ public sealed partial class EspAtModem : ISerialDevice
     }
 
     private string State(string word) => string.Concat(_links.Select((link, i) => link is null || !link.Open ? ""
-        : $"{word}{Text(i)},\"{(link.Udp ? "UDP" : "TCP")}\",\"{link.Address}\",{Text(link.Port)},{Text(link.Local)},{(link.Client ? 1 : 0)}\r\n"));
+        : $"{word}{Text(i)},\"{(link.Udp ? "UDP" : "TCP")}\",\"{link.Address}\",{Text(link.Port)},{Text(link.Local)}," +
+            $"{(link.Client ? 1 : 0)}\r\n"));
 
     // A link's data, at most count bytes: of several datagrams together, as the firmware keeps no boundary between them.
     private void Fetch(double number, double count)
@@ -541,8 +543,9 @@ public sealed partial class EspAtModem : ISerialDevice
 
         var (_, address, port) = link.Kept[0];
         var taken = new List<byte>();
-        // (subarray takes the whole bytes of a count with a fraction; past the last piece the loop of espat.mjs would not
-        // end with a fraction left: here it ends, with the same bytes)
+        // (a count with a fraction: espat.mjs's subarray takes its whole bytes, and when a fraction is left with more bytes
+        // kept, subarray(0, 0.5) takes none and its loop never ends: Node.js hangs. Here the fraction goes at the start:
+        // the same bytes in every other case)
         var left = Math.Floor(count);
         while (left > 0 && link.Kept.Count > 0)
         {
@@ -884,7 +887,8 @@ public sealed partial class EspAtModem : ISerialDevice
         {
             found.Open = true;
             _report(!found.Udp ? $"link {Text(number)}: connected to {found.There}"
-                : $"link {Text(number)}: UDP on port {Text(found.Local)}{(message.Port == found.Local ? "" : $", which is taken: the PC's {Text(message.Port)}")}");
+                : $"link {Text(number)}: UDP on port {Text(found.Local)}" +
+                    $"{(message.Port == found.Local ? "" : $", which is taken: the PC's {Text(message.Port)}")}");
             Ok($"{Text(number)},CONNECT\r\n");
         }
         else if (message.Kind == EspAtNet.Failed)

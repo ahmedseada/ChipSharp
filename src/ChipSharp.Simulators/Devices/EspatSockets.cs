@@ -76,6 +76,7 @@ internal sealed class EspatSockets(bool any) : IDisposable
     private int _signal;
     private Socket? _server;
     private readonly BlockingCollection<Action> _actions = [];
+    private readonly object _datagrams = new(); // a datagram sent is told before one that came meanwhile
     private Thread? _worker;
     private int _clients;
     private bool _disposed;
@@ -201,7 +202,11 @@ internal sealed class EspatSockets(bool any) : IDisposable
                 {
                     var received = await socket.ReceiveFromAsync(buffer, new IPEndPoint(IPAddress.Any, 0)).ConfigureAwait(false);
                     var from = (IPEndPoint)received.RemoteEndPoint;
-                    Post(new EspAtNetMessage(EspAtNet.Data, conn, from.Port, Address: from.Address.ToString(), Data: buffer[..received.ReceivedBytes]));
+                    lock (_datagrams)
+                    {
+                        Post(new EspAtNetMessage(EspAtNet.Data, conn, from.Port, Address: from.Address.ToString(),
+                            Data: buffer[..received.ReceivedBytes]));
+                    }
                 }
                 catch (ObjectDisposedException)
                 {
@@ -229,19 +234,23 @@ internal sealed class EspatSockets(bool any) : IDisposable
         else if (address is not null && socket is Socket udp && IPAddress.TryParse(address, out var to) &&
             to.AddressFamily == AddressFamily.InterNetwork)
         {
-            // (on this thread, as Node.js's send of a datagram calls back once it is out, before any answer can come)
-            bool ok;
-            try
+            // (on this thread, and told before a datagram that comes meanwhile, as Node.js's send of a datagram calls back once
+            // it is out, before an answer can come back to its loop)
+            lock (_datagrams)
             {
-                udp.SendTo(data, new IPEndPoint(to, port));
-                ok = true;
-            }
-            catch (Exception e) when (e is SocketException or ObjectDisposedException or ArgumentException)
-            {
-                ok = false;
-            }
+                bool ok;
+                try
+                {
+                    udp.SendTo(data, new IPEndPoint(to, port));
+                    ok = true;
+                }
+                catch (Exception e) when (e is SocketException or ObjectDisposedException or ArgumentException)
+                {
+                    ok = false;
+                }
 
-            Post(new EspAtNetMessage(EspAtNet.Sent, conn, Ok: ok));
+                Post(new EspAtNetMessage(EspAtNet.Sent, conn, Ok: ok));
+            }
         }
         else if (address is not null && socket is Socket named)
         {
