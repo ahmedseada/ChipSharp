@@ -1,0 +1,15 @@
+[     0.000 ms] A: pin 13 input
+[     0.000 ms] A: pin 12 input
+[     0.042 ms] A: pin 13 low
+[     0.047 ms] A: pin 12 low
+[     1.199 ms] B: answered 10
+[     2.224 ms] B: answered 20
+[     3.249 ms] B: answered 30
+[     4.275 ms] B: answered 40
+[     5.300 ms] B: answered 50
+[     6.235 ms] A: pin 13 high
+[     6.327 ms] B: a break
+[     6.346 ms] line: 5 bytes without a break, 10 20 30 40 50 (at most 1025.3 us apart)
+[     8.290 ms] line: break 104.8 us, mark without end: 0 bytes
+[     8.376 ms] line back: 5 bytes without a break, 11 21 31 41 51 (at most 1025.8 us apart)
+stopped: 15 ms of simulated time have passed

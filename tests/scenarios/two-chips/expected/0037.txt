@@ -1,0 +1,2 @@
+[     0.033 ms] B: device ready
+stopped: A's simulator stopped at pc 0x1866: Cannot read properties of undefined (reading 'epoch')

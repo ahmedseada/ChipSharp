@@ -18,9 +18,9 @@
 // throws are InvalidOperationExceptions with the same text (a number written as JavaScript's toString(16) writes it).
 // The A2 boot ROM rp2350js bundles is not in ChipSharp (Raspberry Pi's, BSD-3-Clause, which setup downloads):
 // RP2350Options.Bootrom gives its words to the constructor, where rp2350js copies its own in, and LoadBootrom takes
-// them as rp2350js's does (or as bytes). The blocks P5 ports (PIO, DMA, PWM, ADC, I2C, SPI, USB) are placeholders at
-// their addresses, UnimplementedPeripherals of the same names, and the lines that use them are marked "later: P5" with
-// the line to put back. Hooks for the harness: Peripherals, the map, whose entries run.mjs and two-chips.mjs replace;
+// them as rp2350js's does (or as bytes). The DMA's DREQs are ints (DREQChannel2350's numbers); the USB controller's
+// DPRAMUpdated is given the written word's 32 bits; pioActiveSms and pioActivePios are arrays of 12 and 3, as there.
+// Hooks for the harness: Peripherals, the map, whose entries run.mjs and two-chips.mjs replace;
 // BusAccess, called as each of the six bus methods starts, as psram.mjs wraps them; ReplacedStepThings, which step()
 // calls in place of stepThings, as run.mjs replaces it (stepPiosByTheCycle); ReplacedOnTrace, the onTrace field;
 // ConsoleWarn, where the parts' direct console.warn calls go (Node: standard error). Nothing else: the same order of
@@ -144,13 +144,15 @@ public sealed class RP2350 : IM33Chip
         ];
         I2c =
         [
-            new UnimplementedPeripheral(this, "I2C0"), // later: P5: new RPI2C(this, "I2C0", IRQ2350.I2C0_IRQ)
-            new UnimplementedPeripheral(this, "I2C1"), // later: P5: new RPI2C(this, "I2C1", IRQ2350.I2C1_IRQ)
+            new RPI2C(this, "I2C0", IRQ2350.I2C0_IRQ),
+            new RPI2C(this, "I2C1", IRQ2350.I2C1_IRQ),
         ];
-        // later: P5: new RPPWM(this, "PWM_BASE", IRQ2350.PWM_IRQ_WRAP_0, DREQChannel2350.DREQ_PWM_WRAP0)
-        Pwm = new UnimplementedPeripheral(this, "PWM_BASE");
-        // later: P5: new RPADC(this, "ADC", IRQ2350.ADC_IRQ_FIFO, DREQChannel2350.DREQ_ADC)
-        Adc = new UnimplementedPeripheral(this, "ADC");
+        Pwm = new RPPWM(
+            this,
+            "PWM_BASE",
+            IRQ2350.PWM_IRQ_WRAP_0,
+            DREQChannel2350.DREQ_PWM_WRAP0);
+        Adc = new RPADC(this, "ADC", IRQ2350.ADC_IRQ_FIFO, DREQChannel2350.DREQ_ADC);
 
         Gpio = new GPIOPin[48];
         for (var i = 0; i < Gpio.Length; i++)
@@ -168,29 +170,38 @@ public sealed class RP2350 : IM33Chip
             new GPIOPin(this, 5, "SD3"),
         ];
 
-        Dma = new UnimplementedPeripheral(this, "DMA"); // later: P5: new RP2350DMA(this, "DMA", IRQ2350.DMA_IRQ_0)
+        Dma = new RP2350DMA(this, "DMA", IRQ2350.DMA_IRQ_0);
         Pio =
         [
-            // later: P5: new RPPIO(this, "PIO0", IRQ2350.PIO0_IRQ_0, 0,
-            //     DREQChannel2350.DREQ_PIO0_RX0, DREQChannel2350.DREQ_PIO0_TX0)
-            new UnimplementedPeripheral(this, "PIO0"),
-            // later: P5: new RPPIO(this, "PIO1", IRQ2350.PIO1_IRQ_0, 1,
-            //     DREQChannel2350.DREQ_PIO1_RX0, DREQChannel2350.DREQ_PIO1_TX0)
-            new UnimplementedPeripheral(this, "PIO1"),
-            // later: P5: new RPPIO(this, "PIO2", IRQ2350.PIO2_IRQ_0, 2,
-            //     DREQChannel2350.DREQ_PIO2_RX0, DREQChannel2350.DREQ_PIO2_TX0)
-            new UnimplementedPeripheral(this, "PIO2"),
+            new RPPIO(
+                this,
+                "PIO0",
+                IRQ2350.PIO0_IRQ_0,
+                0,
+                DREQChannel2350.DREQ_PIO0_RX0,
+                DREQChannel2350.DREQ_PIO0_TX0),
+            new RPPIO(
+                this,
+                "PIO1",
+                IRQ2350.PIO1_IRQ_0,
+                1,
+                DREQChannel2350.DREQ_PIO1_RX0,
+                DREQChannel2350.DREQ_PIO1_TX0),
+            new RPPIO(
+                this,
+                "PIO2",
+                IRQ2350.PIO2_IRQ_0,
+                2,
+                DREQChannel2350.DREQ_PIO2_RX0,
+                DREQChannel2350.DREQ_PIO2_TX0),
         ];
-        // later: P5: new RPUSBController(this, "USB", IRQ2350.USBCTRL_IRQ)
-        UsbCtrl = new UnimplementedPeripheral(this, "USB");
+        UsbCtrl = new RPUSBController(this, "USB", IRQ2350.USBCTRL_IRQ);
         Spi =
         [
-            // later: P5: new RPSPI(this, "SPI0", IRQ2350.SPI0_IRQ,
-            //     new(DREQChannel2350.DREQ_SPI0_RX, DREQChannel2350.DREQ_SPI0_TX))
-            new UnimplementedPeripheral(this, "SPI0"),
-            // later: P5: new RPSPI(this, "SPI1", IRQ2350.SPI1_IRQ,
-            //     new(DREQChannel2350.DREQ_SPI1_RX, DREQChannel2350.DREQ_SPI1_TX))
-            new UnimplementedPeripheral(this, "SPI1"),
+            new RPSPI(this, "SPI0", IRQ2350.SPI0_IRQ,
+                new ISPIDMAChannels(DREQChannel2350.DREQ_SPI0_RX, DREQChannel2350.DREQ_SPI0_TX)),
+            new RPSPI(this, "SPI1", IRQ2350.SPI1_IRQ,
+                new ISPIDMAChannels(DREQChannel2350.DREQ_SPI1_RX, DREQChannel2350.DREQ_SPI1_TX)),
         ];
 
         Logger = new ConsoleLogger(LogLevel.Debug, Console.Out, Console.Error, true);
@@ -231,12 +242,12 @@ public sealed class RP2350 : IM33Chip
             [0x40068] = new UnimplementedPeripheral(this, "BUSCTRL_BASE"), //TODO new RPBUSCTRL(this, 'BUSCTRL_BASE'),
             [0x40070] = Uart[0],
             [0x40078] = Uart[1],
-            [0x40080] = Spi[0], // later: P5
-            [0x40088] = Spi[1], // later: P5
-            [0x40090] = I2c[0], // later: P5
-            [0x40098] = I2c[1], // later: P5
-            [0x400a0] = Adc, // later: P5
-            [0x400a8] = Pwm, // later: P5
+            [0x40080] = Spi[0],
+            [0x40088] = Spi[1],
+            [0x40090] = I2c[0],
+            [0x40098] = I2c[1],
+            [0x400a0] = Adc,
+            [0x400a8] = Pwm,
             [0x400b0] = Timer0,
             [0x400b8] = Timer1,
             [0x400c0] = new UnimplementedPeripheral(this, "HSTX_CTRL_BASE"),
@@ -260,11 +271,11 @@ public sealed class RP2350 : IM33Chip
             [0x4013c] = new RP2350OTPData(this, "OTP_DATA", Otp),
             [0x40160] = new RPTBMAN(this, "TBMAN_BASE"),
 
-            [0x50000] = Dma, // later: P5
-            [0x50110] = UsbCtrl, // later: P5
-            [0x50200] = Pio[0], // later: P5
-            [0x50300] = Pio[1], // later: P5
-            [0x50400] = Pio[2], // later: P5
+            [0x50000] = Dma,
+            [0x50110] = UsbCtrl,
+            [0x50200] = Pio[0],
+            [0x50300] = Pio[1],
+            [0x50400] = Pio[2],
         };
 
         // the constructor's body
@@ -378,23 +389,23 @@ public sealed class RP2350 : IM33Chip
 
     public RPUART[] Uart { get; }
 
-    public UnimplementedPeripheral[] I2c { get; } // later: P5: RPI2C[]
+    public RPI2C[] I2c { get; }
 
-    public UnimplementedPeripheral Pwm { get; } // later: P5: RPPWM
+    public RPPWM Pwm { get; }
 
-    public UnimplementedPeripheral Adc { get; } // later: P5: RPADC
+    public RPADC Adc { get; }
 
     public GPIOPin[] Gpio { get; }
 
     public GPIOPin[] Qspi { get; }
 
-    public UnimplementedPeripheral Dma { get; } // later: P5: RP2350DMA
+    public RP2350DMA Dma { get; }
 
-    public UnimplementedPeripheral[] Pio { get; } // later: P5: RPPIO[]
+    public RPPIO[] Pio { get; }
 
-    public UnimplementedPeripheral UsbCtrl { get; } // later: P5: RPUSBController
+    public RPUSBController UsbCtrl { get; }
 
-    public UnimplementedPeripheral[] Spi { get; } // later: P5: RPSPI[]
+    public RPSPI[] Spi { get; }
 
     public ILogger Logger { get; set; }
 
@@ -470,8 +481,11 @@ public sealed class RP2350 : IM33Chip
 
     // Exactly the enabled state machines, and the PIOs owning them; rebuilt by
     // updatePioActiveLists() on every enable/disable.
-    // later: P5: readonly pioActiveSms = new Array<StateMachine>(12), pioActivePios = new Array<RPPIO>(3)
+    public StateMachine[] PioActiveSms { get; } = new StateMachine[12];
+
     public int PioActiveSmCount { get; set; }
+
+    public RPPIO[] PioActivePios { get; } = new RPPIO[3];
 
     public int PioActivePioCount { get; set; }
 
@@ -482,6 +496,8 @@ public sealed class RP2350 : IM33Chip
     IReadOnlyList<GPIOPin> IRPChip.Gpio => Gpio;
 
     IClock IRPChip.Clock => Clock;
+
+    IReadOnlyList<RPPIO> IRPChip.Pio => Pio;
 
     IM33Sio IM33Chip.Sio => Sio;
 
@@ -557,7 +573,7 @@ public sealed class RP2350 : IM33Chip
             c.Reset(enableCoprocessors);
         }
 
-        // later: P5: Pwm.Reset();
+        Pwm.Reset();
     }
 
     void IRPChip.Reset() => Reset();
@@ -668,7 +684,7 @@ public sealed class RP2350 : IM33Chip
         var oldClkSys = ClkSys;
         ClkSys = clkSys;
         Ppb.SetSystickFrequency(clkSys);
-        // later: P5: Pwm.ClkSysChanged();
+        Pwm.ClkSysChanged();
         for (var i = 0; i < _clockListeners.Count; i++)
         {
             _clockListeners[i](clkSys, oldClkSys);
@@ -827,7 +843,7 @@ public sealed class RP2350 : IM33Chip
             {
                 var offset = address - DPRAM_START_ADDRESS;
                 BinaryPrimitives.WriteUInt32LittleEndian(UsbDPRAM.AsSpan((int)offset), unchecked((uint)value));
-                // later: P5: UsbCtrl.DPRAMUpdated(offset, value);
+                UsbCtrl.DPRAMUpdated(offset, unchecked((uint)value));
             }
             else
             {
@@ -949,12 +965,12 @@ public sealed class RP2350 : IM33Chip
 
     public void DmaClearDREQ(int dreq)
     {
-        // later: P5: Dma.ClearDREQ(dreq);
+        Dma.ClearDREQ(dreq);
     }
 
     public void DmaSetDREQ(int dreq)
     {
-        // later: P5: Dma.SetDREQ(dreq);
+        Dma.SetDREQ(dreq);
     }
 
     public uint GpioValues(int startIndex)
@@ -976,18 +992,20 @@ public sealed class RP2350 : IM33Chip
     public bool GpioRawOutputValue(int index)
     {
         var functionSelect = Gpio[index].FunctionSelect;
+        // (1 << index: JavaScript's << takes the count modulo 32, as C#'s does, so GPIO 32 to 47 read bits 0 to 15)
+        var mask = 1 << index;
         switch (functionSelect)
         {
             case GPIOPin.FUNCTION_PWM:
-                return false; // later: P5: (Js.ToUint32(Pwm.GpioValue) & (1u << index)) != 0 (no PWM output yet)
+                return (Pwm.GpioValue & mask) != 0;
             case GPIOPin.FUNCTION_SIO:
                 return Sio.GetPinValue(index);
             case GPIOPin.FUNCTION_PIO0:
-                return false; // later: P5: Pio[0].GetPinValue(index)
+                return Pio[0].GetPinValue(index);
             case GPIOPin.FUNCTION_PIO1:
-                return false; // later: P5: Pio[1].GetPinValue(index)
+                return Pio[1].GetPinValue(index);
             case GPIOPin.FUNCTION_PIO2:
-                return false; // later: P5: Pio[2].GetPinValue(index)
+                return Pio[2].GetPinValue(index);
             default:
                 return false;
         }
@@ -996,20 +1014,19 @@ public sealed class RP2350 : IM33Chip
     public bool GpioRawOutputEnable(int index)
     {
         var functionSelect = Gpio[index].FunctionSelect;
+        var mask = 1u << index;
         switch (functionSelect)
         {
             case GPIOPin.FUNCTION_PWM:
-                // later: P5: (Js.ToUint32(Pwm.GpioDirection) & (1u << index)) != 0; until then the PWM as its reset()
-                // leaves it, which the chip's every reset calls: gpioDirection 0xffffffff, every PWM pin an output
-                return true;
+                return (Pwm.GpioDirection & mask) != 0;
             case GPIOPin.FUNCTION_SIO:
                 return Sio.GetOutputEnabled(index);
             case GPIOPin.FUNCTION_PIO0:
-                return false; // later: P5: Pio[0].GetPinOutputEnabled(index)
+                return Pio[0].GetPinOutputEnabled(index);
             case GPIOPin.FUNCTION_PIO1:
-                return false; // later: P5: Pio[1].GetPinOutputEnabled(index)
+                return Pio[1].GetPinOutputEnabled(index);
             case GPIOPin.FUNCTION_PIO2:
-                return false; // later: P5: Pio[2].GetPinOutputEnabled(index)
+                return Pio[2].GetPinOutputEnabled(index);
             default:
                 return false;
         }
@@ -1017,11 +1034,28 @@ public sealed class RP2350 : IM33Chip
 
     public void GpioInputValueHasBeenSet(int index)
     {
-        // later: P5:
-        // if (Gpio[index].FunctionSelect == GPIOPin.FUNCTION_PWM) { Pwm.GpioOnInput(index); }
-        // foreach (var pio in Pio) foreach (var machine in pio.Machines)
-        //     if (machine.Enabled && machine.Waiting && machine.WaitType == WaitType.Pin && machine.WaitIndex == index)
-        //         machine.CheckWait();
+        if (Gpio[index].FunctionSelect == GPIOPin.FUNCTION_PWM)
+        {
+            Pwm.GpioOnInput(index);
+        }
+
+        // kept from rp2350js: a WAIT on a pin completes the moment the pin changes, not at the machine's next cycle,
+        // and it is matched by its pin index without GPIOBASE (a PIO at GPIOBASE 16 checks the WAIT of pin n on GPIO n's
+        // change)
+        foreach (var pio in Pio)
+        {
+            foreach (var machine in pio.Machines)
+            {
+                if (
+                    machine.Enabled &&
+                    machine.Waiting &&
+                    machine.WaitType == WaitType.Pin &&
+                    machine.WaitIndex == index)
+                {
+                    machine.CheckWait();
+                }
+            }
+        }
     }
 
     public void SetInterrupt(int irq, bool value)
@@ -1067,18 +1101,44 @@ public sealed class RP2350 : IM33Chip
 
     public void UpdatePioActiveLists()
     {
-        // later: P5: the enabled state machines of each PIO into pioActiveSms and pioActivePios
-        PioActiveSmCount = 0;
-        PioActivePioCount = 0;
+        var smCount = 0;
+        var pioCount = 0;
+        foreach (var pio in Pio)
+        {
+            if (pio.MachinesRunning != 0)
+            {
+                PioActivePios[pioCount] = pio;
+                pioCount++;
+                for (var i = 0; i < 4; i++)
+                {
+                    if ((pio.MachinesRunning & (1u << i)) != 0)
+                    {
+                        PioActiveSms[smCount] = pio.Machines[i];
+                        smCount++;
+                    }
+                }
+            }
+        }
+
+        PioActiveSmCount = smCount;
+        PioActivePioCount = pioCount;
     }
 
     // Split from stepThings to keep the "no PIO running" path cheap.
     public void StepPios(double cycles)
     {
-        // later: P5:
-        // for (var cycle = 0; cycle < cycles; cycle++) {
-        //     for (var i = 0; i < PioActiveSmCount; i++) { PioActiveSms[i].StepUnchecked(); }
-        //     for (var i = 0; i < PioActivePioCount; i++) { PioActivePios[i].CheckChangedPins(); } }
+        for (var cycle = 0; cycle < cycles; cycle++)
+        {
+            for (var i = 0; i < PioActiveSmCount; i++)
+            {
+                PioActiveSms[i].StepUnchecked();
+            }
+
+            for (var i = 0; i < PioActivePioCount; i++)
+            {
+                PioActivePios[i].CheckChangedPins();
+            }
+        }
     }
 
     public void StepThings(double cycles)

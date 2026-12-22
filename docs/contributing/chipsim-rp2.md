@@ -122,6 +122,14 @@ and is to be fixed later as a change of its own, with its own new expected outpu
 | rp2350js, the RP2350's resets and SIO | a watchdog reset restarts only the cores, the PWM and the watchdog; GPIO_HI_OUT and GPIO_HI_OE's QSPI bits (31:26) drive no pin; any write to FIFO_ST clears both WOF and ROE (`value \| bit`), and the FIFO interrupt is lowered only by a FIFO_ST write that finds the FIFO empty; SPAREIRQ_IRQ_4 is 40 | the PSM resets the other blocks too; those bits drive the QSPI pins; each flag clears by its own bit, and the interrupt follows VLD, WOF and ROE; SPAREIRQ_IRQ_4 is 50 | RP2350 datasheet 3.1, 7.4, 3.2 |
 | rp2350js, the RP2350's GPIO pins | a pin's first update tells its listeners (InputPullDown, Input); with both pulls on, a pin reads InputPullDown | no such event; the pad is a bus keeper | RP2350 datasheet 9.8 |
 
+| rp2350js, the RP2350's I2C | IC_INTR_MASK has no write case, so the I2C's interrupts never fire; an abort clears bits 8:0 and ORs its count into bits 31:23 (both as rp2040js); IC_SDA_HOLD, IC_ENABLE_STATUS and IC_FS_SPKLEN are not modelled (a read warns and gives all ones, a write warns), where rp2040js 1.4.1 models them | the mask gates the interrupts; the abort source and count are separate fields; the three registers exist | RP2350 datasheet 12.2 |
+| rp2350js, the RP2350's USB | as rp2040js's USB row above (a buffer taken the moment it is AVAILABLE, the address, DATA PID, STALL and LAST ignored, ...), and no host mode: HOST_NDEVICE is only stored | the controller also works as a USB host | RP2350 datasheet 12.7 |
+
+| rp2350js, the RP2350's PWM | the RP2040's layout: eight slices, EN/INTR/INTE/INTF/INTS at 0xa0 to 0xb0, one wrap interrupt, each slice's pins at 16 + 2n past the first 16; EN reads 0; PH_ADV and PH_RET never move the counter (tested after they are cleared) | twelve slices, EN at 0xf0, two interrupts, slices 8 to 11 on GPIO 32 to 47; PH_ADV and PH_RET advance and retard the counter | RP2350 datasheet 12.5 |
+| rp2350js, the RP2350's DMA | the RP2040's write mask (BSWAP and SNIFF_EN cannot be set); transfers take no time and the DREQ counter is not modelled; INCR_READ_REV, INCR_WRITE_REV and the TRANS_COUNT modes but 1 and 15 are not modelled; the pacing timer's period is X/Y clk_sys cycles | those bits and modes exist; a transfer takes bus cycles, paced by the DREQ counter; the period is Y/X | RP2350 datasheet 12.6 |
+| rp2350js, the RP2350's PIO | RX PUTGET, FJOIN_RX_GET and FJOIN_RX_PUT, WAIT JMPPIN, MOV PINDIRS, MOV's IRQ STATUS and the state machines' IRQ flags 4 to 7 in INTR are not modelled; CLKDIV's INT 0 divides by FRAC/256; pins past 31 are dropped, not wrapped; a WAIT on a pin completes as that pin changes, matched without GPIOBASE; an EXEC runs its instruction inside itself, so one that executes itself recurses until Node's stack runs out (the port stops at depth 1000 with the same RangeError) | those features exist; INT 0 is a divider of 65536; pins wrap modulo 32 past GPIOBASE; an EXEC'd instruction runs in the next cycle | RP2350 datasheet 11 |
+| rp2350js, the RP2350's ADC | as rp2040js's ADC row above (AINSEL masked with 12, ERR_STICKY clearing FCS's UNDER, a FIFO read not rechecking the interrupt) | as there | RP2350 datasheet 12.4 |
+
 **One known difference** (not kept, but not reproduced either): an LDRH or LDRSH whose base plus register offset passes
 4294967295 and lands on an odd address in flash or RAM. rp2040js's readUint16 gets the unwrapped number and answers
 from the aligned word; the port's bus takes the wrapped 32-bit address. Only an unaligned load, which faults on the
@@ -138,6 +146,10 @@ are both NaN, where the other tiers return the product's. Node's own output then
 gives the unoptimised tiers' bits (the interpreter's, Sparkplug's and Maglev's on x64), whatever the host. The integers a
 quieted move changes are 2139095041 to 2143289343 and -8388607 to -4194305 moved into an S register before a VCVT; no
 recorded scenario reaches either case.
+
+The RP2350's DMA has a like one: copying a register JavaScript holds as a negative number (the PIO's IRQ after an
+IRQ_FORCE of bit 31), the port's bus carries the 32 unsigned bits, rp2350js the negative number; only an
+unimplemented-register warning's number shows it, and neither run.mjs nor two-chips.mjs prints warnings.
 
 More are added as the pieces find them.
 
@@ -160,12 +172,14 @@ programs for its Arm cores (targets/chip/rp2350.json).
   failed is kept and marked. Two chips have no test runs: their scenarios are new programs (an I2C target, an SPI
   peripheral, a UART pair), recorded with the Node simulator first.
 
-## The RP2040's differences (P3's list)
+## The differences that are left (P3's list, P5's runs)
 
-`chipsim rp2040` has every option of tools/rp2040-sim/run.mjs. On the recordings as replayed on b2337ae8's simulators,
-all 720 test runs give run.mjs's output byte for byte, and 33 of the 35 documented runs; the W5500's run on the PC's
-sockets is compared without its times, as a run on the PC's sockets is. The two left are two-chips.mjs's (`--uart`,
-`--lin`), P5's. What else differs is where Node itself fails or a message is V8's own:
+`chipsim rp2040` has every option of tools/rp2040-sim/run.mjs, `chipsim rp2350` every option of tools/rp2350-sim/run.mjs
+(P5), and `chipsim two-chips` tools/rp2040-sim/two-chips.mjs's, with uart-wire.mjs and device-mode.mjs (P5). On the
+recordings all give their Node simulator's output byte for byte: tests/scenarios/rp2040's 720 test runs and 35
+documented runs, tests/scenarios/rp2350's 98 and 17, and tests/scenarios/two-chips' 41; the W5500's run on the PC's
+sockets is compared without its times, as a run on the PC's sockets is. What else differs is where Node itself fails or
+a message is V8's own:
 
 - `--serial 1=constructor`, an HC-12 command named like an Object.prototype property ("toString"), AT 1.x's
   `AT+CIPSTART` with a fractional link number, and a UDP local port Node's bind refuses: Node stops with a TypeError or
@@ -176,6 +190,9 @@ sockets is compared without its times, as a run on the PC's sockets is. The two 
 - A `--profile-waits` file that is not JSON: the message is V8's own parse error, which chipsim words otherwise.
 - A microphone file (`--i2s mic@...=<file>`) that does not exist, an unreadable `--usb-scsi :file:`, an exception in an
   alarm while the core sleeps: Node crashes with its stack trace, chipsim with .NET's.
+- two-chips.mjs: a pin past a chip's GPIO pins in `--show`, `--wire`, `--spi` or `--input`, a UF2 block outside flash, a
+  folder given as an image: Node's uncaught error ends the run with exit code 1 and its stack trace; chipsim prints the
+  error's type and V8's message, with the same exit code and standard output.
 - An ESP-AT modem's lines against the bytes on the wire, on a loaded PC: their order follows the PC's sockets, in Node
   as in chipsim, so such runs are compared without times.
 

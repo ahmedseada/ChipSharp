@@ -1,0 +1,27 @@
+[     0.000 ms] B: pin 13 input
+[     0.000 ms] B: pin 12 input
+[     0.044 ms] B: pin 13 low
+[     0.049 ms] B: pin 12 low
+[     1.151 ms] B: pin 13 high
+[     2.049 ms] A: asked 10, got 11
+[     2.163 ms] B: pin 13 low
+[     3.062 ms] A: asked 20, got 21
+[     3.176 ms] B: pin 13 high
+[     3.500 ms] A: input: pin 14 low
+[     4.074 ms] A: asked 30, got 31
+[     4.188 ms] B: pin 13 low
+[     5.091 ms] A: asked 104, got 105
+[     5.208 ms] B: pin 13 high
+[     6.109 ms] A: asked 105, got 106
+[     6.220 ms] B: pin 13 low
+[     6.310 ms] B: pin 13 high
+[     6.400 ms] B: pin 13 low
+[     6.482 ms] B: pin 13 high
+[     6.572 ms] B: pin 13 low
+[     8.152 ms] A: 5 back: 105 102 109 109 112
+[     8.253 ms] line: 10 bytes without a break, 10 20 30 104 105 104 101 108 108 111 (at most 1017.8 us apart)
+[     8.254 ms] B: pin 12 high
+[     9.277 ms] A: done
+[     9.539 ms] line: break 100.7 us, mark without end: 0 bytes
+[     9.643 ms] line back: 10 bytes without a break, 11 21 31 105 106 105 102 109 109 112 (at most 1019.9 us apart)
+stopped: 15 ms of simulated time have passed

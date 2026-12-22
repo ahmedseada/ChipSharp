@@ -509,6 +509,13 @@ public static partial class Simulation
         that needs a block of the chip not ported yet (--i2c, --spi, --adc, --pin, --wave, --loop, --psram, the --usb-*
         options, a --padauk with a supply from a pin or a measurement) stops the run with a message.
 
+        chipsim two-chips <controller's image> <device's image> runs two programs at once and wires them together, as
+        tools/rp2040-sim/two-chips.mjs does: a .uf2 on an RP2040 or an RP2350 (by its UF2 family), a .hex on an Uno; the
+        first one's I2C or SPI controller to the second one's, which its program made a device (--i2c 0=0, --spi
+        0=0@17=17), or a serial port of each on a line with levels and times (--uart 1=0; --lin 1=1, one wire), with
+        two-chips.mjs's --low, --show, --input, --wire, --late and --ms and its lines ("A: " and "B: " each chip's, "line: "
+        the serial line's): chipsim two-chips --help says more.
+
         chipsim attiny85 <image.hex> runs an ATtiny85 image (the chip on its own at 8 MHz, or --board digispark at
         16.5 MHz) as run.mjs --chip attiny85 runs it (tools/avr-sim/attiny85.mjs), with its options (--board, --clock,
         --console, --ms, --usart0, --input PB2=low, --adc PB4=2.5V, --i2c, --spi, --pin, --eeprom-file) and its lines:
@@ -861,6 +868,21 @@ public static partial class Simulation
                 using var utf8 = ReferenceEquals(output, Console.Out)
                     ? new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) : null;
                 return Rp2.Rp2350Run.Run(arguments[1..], (TextWriter?)utf8 ?? output, errors);
+            }
+
+            if (arguments[0] == "two-chips")
+            {
+                // two chips wired together: tools/rp2040-sim/two-chips.mjs's options and lines (Rp2/TwoChips.cs), its standard
+                // output in UTF-8; --help alone prints the usage (two-chips.mjs has none but the comment at its top)
+                if (arguments.Length == 2 && arguments[1] is "-h" or "--help")
+                {
+                    output.WriteLine(Rp2.TwoChips.Usage);
+                    return 0;
+                }
+
+                using var utf8 = ReferenceEquals(output, Console.Out)
+                    ? new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false)) : null;
+                return Rp2.TwoChips.Run(arguments[1..], (TextWriter?)utf8 ?? output, errors);
             }
 
             if (arguments[0] == "attiny85")

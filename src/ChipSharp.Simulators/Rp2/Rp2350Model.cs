@@ -13,8 +13,8 @@ namespace ChipSharp.Simulators.Rp2;
 
 /// <summary>
 /// rp2350js's RP2350 as <see cref="Rp2Chip"/> needs it: its clock (rp2040js's SimulationClock, which the port shares),
-/// GPIO0 to GPIO29 (the RP2350A's: run.mjs's PIN_COUNT; the chip's GPIO30 to GPIO47 are the RP2350B's), its clocks. Its
-/// I2C and SPI controllers are none until they are ported (P5), so the chip has no buses yet.
+/// GPIO0 to GPIO29 (the RP2350A's: run.mjs's PIN_COUNT; the chip's GPIO30 to GPIO47 are the RP2350B's), its clocks, its
+/// I2C and SPI controllers (rp2350js's RPI2C and RPSPI, which take the seams as they are).
 /// </summary>
 public sealed class Rp2350Model(Rp2350Chip mcu) : IRp2Model
 {
@@ -60,10 +60,9 @@ public sealed class Rp2350Model(Rp2350Chip mcu) : IRp2Model
 
     public double ClkPeri => mcu.ClkPeri;
 
-    // later: P5: rp2350js's RPI2C and RPSPI, as IRp2I2c and IRp2Spi
-    public IReadOnlyList<IRp2I2c> I2c => [];
+    public IReadOnlyList<IRp2I2c> I2c => mcu.I2c;
 
-    public IReadOnlyList<IRp2Spi> Spi => [];
+    public IReadOnlyList<IRp2Spi> Spi => mcu.Spi;
 
     public byte[] Ram => mcu.Sram;
 

@@ -1,7 +1,8 @@
 // Ported to C# from tools/rp2040-sim/uart-line.mjs (ChipSharp's own), its attachUartLine, which both run.mjs files call
 // (rp2040-sim's on rp2040js's UARTs, rp2350-sim's on rp2350js's): W6e P1 and P3 wrote it in Rp2040Run, P4 moved it here
-// for both runners, on IUartLinePort (what it uses of a PL011). Its onStart, which only two-chips.mjs's uart-wire.mjs
-// gives, is not here.
+// for both runners, on IUartLinePort (what it uses of a PL011). P5 added its onStart, which only two-chips.mjs's
+// uart-wire.mjs gives (UartWire), with the clock as uart-wire.mjs hands it (an IClock: two-chips.mjs's stand-in, whose
+// alarms are the chip's); run.mjs's runs give neither, and go as before.
 
 using System.Globalization;
 using ChipSharp.Simulators.Devices;
@@ -74,10 +75,11 @@ internal static class Rp2UartLine
     /// sent, each printed; with --uart-timing the bytes sent timed as the PL011 sends them (FR's BUSY, TXFE and TXFF; each
     /// run of them printed once its last stop bit has gone); and --break's breaks into a receiver. Each line goes to
     /// <paramref name="log"/> with the clock's time; <paramref name="clkPeri"/> is the chip's clk_peri (uart.rp2040 ??
-    /// uart.rpchip's clkPeri).
+    /// uart.rpchip's clkPeri). With <paramref name="onStart"/> (options.onStart: uart-wire.mjs's, for two-chips.mjs) it is told,
+    /// with --uart-timing, each byte the program writes and when its start bit begins.
     /// </summary>
-    public static void Attach(IReadOnlyList<IUartLinePort> uarts, SimulationClock clock, Func<double> clkPeri, UartLineOptions options,
-        Action<double, string> log)
+    public static void Attach(IReadOnlyList<IUartLinePort> uarts, IClock clock, Func<double> clkPeri, UartLineOptions options,
+        Action<double, string> log, Action<uint, double>? onStart = null)
     {
         for (var port = 0; port < uarts.Count; port++)
         {
@@ -134,6 +136,7 @@ internal static class Rp2UartLine
                     var bitNanos = (16 * uart.BaudDivider * 1e9) / clkPeri();
                     var start = Math.Max(clock.Nanos, end);
                     starts.Enqueue(start);
+                    onStart?.Invoke(unchecked((uint)value) & 0xff, start);
                     end = start + BitsOf(uart.LineCtrlRegister) * bitNanos;
                     if (run.Count == 0)
                     {
