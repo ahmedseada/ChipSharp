@@ -501,9 +501,9 @@ has about √(120² - y²) pixels to each side of it, so a line of text fits bes
 
 **Most of the set-up is not documented.** The datasheet ("GC9A01 DataSheet", Rev. 1.0 Preliminary) describes the
 commands that draw, and 12 of the 43 registers the panel's maker sets up. The other 31 are not in it. `InitTable` has the
-values of the example code of Waveshare's 1.28inch LCD Module, in its order, each line marked with the datasheet's
-section or as not documented; Zephyr's driver has the same, Adafruit's and Espressif's nearly. They are known to work on
-those modules, and nobody outside the maker can say what they do. A module with another panel may want others.
+values of Zephyr's driver of the chip (Apache-2.0, `Gc9a01Settings.cs` and THIRD-PARTY-NOTICES.txt), each line marked with
+the datasheet's section or as not documented; the example code of Waveshare's 1.28inch LCD Module has the same, Adafruit's
+and Espressif's drivers nearly. Nobody outside the maker can say what they do. A module with another panel may want others.
 
 | Module | Pico (3.3 V) | Uno (5 V) |
 |---|---|---|
