@@ -128,9 +128,8 @@ a PNG by its decoded content, the header and every pixel, never by its bytes (th
   (every one the tests and scenarios use) nothing moves; at another (1234 Hz, 12345 Hz) about one edge in 300 comes a
   tick (62.5 ns) earlier or later than it did. Kept: the coordinator's ruling (a).
 - The MPU-6050 rounds a reading exactly halfway up, as mpu6050.mjs's Math.round does, on every chipsim chip.
-- `--clock`: the ATtiny85 keeps a fraction (8000062.5) as attiny85.mjs does, and so does AvrClock (a double, as avr8js's);
-  the ATmega chips' options still keep whole hertz (AtmegaRun's ClockHz), where run.mjs keeps the fraction. No time stamp
-  at three decimals of a millisecond was seen to change.
+- `--clock` keeps a fraction (16000000.5) on every AVR chip, as run.mjs and attiny85.mjs do: the clock is a double in
+  AvrClock, AvrUsart, AvrTwi, AvrSpi, Usb32u4 and the --boot model, as avr8js's is a JavaScript number.
 - An option value with a newline at its end is read as the .mjs reads it (the newline part of the value, so mostly
   refused), on every chip: the AVR commands' patterns and the Devices/ parsers end in `\z`. The SPI parts' and the AVR's
   --lcd patterns still let `.` take a carriage return or a Unicode line separator, which JavaScript's `.` does not.
@@ -140,7 +139,9 @@ a PNG by its decoded content, the header and every pixel, never by its bytes (th
   table, not a reference to ChipSharp.Components: chipsim and the CLI then ship no library of the programs, and the tests,
   which see both assemblies, keep one public Font5x7. Change both tables together.
 - A Caterina run exits 3: Caterina stalls SET_CONTROL_LINE_STATE, and Usb32u4's third fix opens the port all the same
-  (as a PC's driver does) but still counts the stall as an error, as usb32u4.mjs counts every stall. Kept for now.
+  (as a PC's driver does) but still counts the stall as an error, as usb32u4.mjs counts every stall. Kept (the
+  coordinator's ruling): chipsim and the Node simulators print the same, and usb32u4.mjs has no third fix to change with
+  it (the bootloader scenarios run in chipsim only).
 
 ## The bootloader model's known gaps (`--boot`)
 
@@ -170,11 +171,11 @@ changes on the AVR chips (the quiet chip selects, --tm1638); scenario 0266 recor
 tool `arduino-avr-core` (Arduino's AVR core 1.8.8, pinned) for the GPL bootloaders; the AVR commands' output in UTF-8
 on every system, as Node writes it.
 
+After phase 3: the ATmega chips' fractional --clock; SimulatedChip.RunsTickEvents, false on the AVR chips, so a shared
+device's use of SimulatedChip.At throws at once there instead of queueing an event their loop never runs.
+
 Left: run.mjs's `--serial 0=<device>` and its interrupt delay, once chipsharp-Cloud-2's serial devices are in main; the
-guard that makes a shared device's use of SimulatedChip.At fail loudly on the AVR chips (whose loop never runs that
-queue); the SPI frame
-width (above), once its Node change lands; the ATmega's fractional --clock; the tests moved from tools/avr-sim to
-chipsim (the test agent's), and with them targets/arch/avr.json's emulators' tool from node to arduino-avr-core and the
-setup tests that name node (SetupTargetToolsTests, SetupCommandTests): setup reaches a tool only through a board's
-list, so until then nothing installs arduino-avr-core and the bootloader scenarios take the folder of the GPL
-bootloaders from their runner.
+SPI frame width (above), once its Node change lands; the tests moved from tools/avr-sim to chipsim (the test agent's),
+and with them targets/arch/avr.json's emulators' tool from node to arduino-avr-core and the setup tests that name node
+(SetupTargetToolsTests, SetupCommandTests): setup reaches a tool only through a board's list, so until then nothing
+installs arduino-avr-core and the bootloader scenarios take the folder of the GPL bootloaders from their runner.

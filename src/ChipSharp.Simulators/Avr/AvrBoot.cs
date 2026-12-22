@@ -92,7 +92,7 @@ public sealed class AvrBoot
     /// MCUCR's hook (IVSEL), and the CPU at the boot section with MCUSR's PORF, as after power-on, held in reset for the
     /// start-up time of the clock at <paramref name="clockHz"/>.
     /// </summary>
-    public AvrBoot(AtmegaBoard board, AvrBootSection section, AvrCpu cpu, long clockHz, AvrUsart usart, AvrUsartFifo fifo,
+    public AvrBoot(AtmegaBoard board, AvrBootSection section, AvrCpu cpu, double clockHz, AvrUsart usart, AvrUsartFifo fifo,
         AvrSpm spm, Action<string> print)
     {
         ArgumentNullException.ThrowIfNull(board);

@@ -274,7 +274,7 @@ public sealed class Usb32u4
     };
 
     private readonly AvrCpu _cpu;
-    private readonly long _clockHz;
+    private readonly double _clockHz;
     private readonly AvrInterruptConfig USB_GEN;
     private readonly AvrInterruptConfig USB_COM;
     private readonly Endpoint[] _endpoints;
@@ -291,7 +291,7 @@ public sealed class Usb32u4
     /// The USB controller of <paramref name="cpu"/>, clocked at <paramref name="clockHz"/>: <paramref name="print"/> gets
     /// each line (without its time), a fault as "USB error: ..."; <paramref name="options"/> are the host's.
     /// </summary>
-    public Usb32u4(AvrCpu cpu, long clockHz, Action<string> print, Usb32u4Options options)
+    public Usb32u4(AvrCpu cpu, double clockHz, Action<string> print, Usb32u4Options options)
     {
         ArgumentNullException.ThrowIfNull(cpu);
         ArgumentNullException.ThrowIfNull(print);
