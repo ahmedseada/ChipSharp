@@ -372,7 +372,8 @@ and the bus needs a 12 V supply (8 to 18 V).
   the S3 LIN ones of 681 us.
 - **Built only**: the other chips, and receiving on every chip but the RP2040, the RP2350 and the ATmega328P. How late
   the ESP32s hear a byte was measured in chipsim (16.2 and 10.2 bits by the interrupt, 0.1 by polling), whose line has no
-  breaks. Their breaks ran in a copy of it with a line of levels, at four guesses of when the chip says that one has come.
+  breaks. Their breaks ran in a copy of it with a line of levels, at four guesses of when the chip says that one has come;
+  there a responder in the loop gave its answer to the port 1.0 to 1.2 bits after the header.
 
 No real lamp, desk, transceiver or LIN node has been on the other end.
 

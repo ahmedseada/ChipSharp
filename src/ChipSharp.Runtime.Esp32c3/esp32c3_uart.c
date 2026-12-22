@@ -338,7 +338,8 @@ chipsharp_i32 chipsharp_esp_uart_waiting(chipsharp_i32 port)
 }
 #endif
 
-#if !(ESP_CONSOLE_UART && __has_include("chipsharp_uart_console.h")) // (a program that does not receive with Uart has the two above alone)
+// (With the console on UART0, a program that does not receive with Uart has the two above alone.)
+#if !(ESP_CONSOLE_UART && __has_include("chipsharp_uart_console.h"))
 // The oldest byte of the FIFO into the buffer, before the receive interrupt comes for it; 1 when there was one. Not on a
 // port the program watches: its bytes come with the event. Interrupts are off, and the buffer has room.
 static unsigned int fetch(void)
