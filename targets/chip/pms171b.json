@@ -22,7 +22,13 @@
   // INTEN and INTRQ bit 0 PA0's and bit 1 PB0's (not PB5's and PA4's), TM2's output 1 PB2 (not PB0), TM2's and TM3's
   // IHRC clock 16 MHz (not 32: the timer event and PWM count it), pure PWM, 6-bit short PWM. Its value at reset is
   // documented nowhere (Padauk's IDE writes the code options at start-up)
-  "padauk": { "rop": "0x00" },
+  "padauk": {
+    "rop": "0x00",
+    // each PWM pin's timer and output, as TMxC's bits 3-2 (OUTPUT) select it (datasheet, TM2C: 1 PB2 with ROP's bit as
+    // the start-up writes it, 2 PA3, 3 PB4; TM3C: 1 PB5, 2 PB6, 3 PB7): the pins of "pinFunctions.pwm" by number, for
+    // the runtime's table of them (src/ChipSharp.Runtime.Padauk/padauk_pwm.s)
+    "pwmOutputs": { "3": "tm2.2", "10": "tm2.1", "12": "tm2.3", "13": "tm3.1", "14": "tm3.2", "15": "tm3.3" }
+  },
   "memory": {
     // as SDCC's .ihx addresses it: two bytes for each 14-bit word (word n in bytes 2n and 2n + 1, low byte first, the
     // top 2 bits 0); the memory report counts words ("wordSize"). The chip has 1.5K words (1536), but word 0 and the

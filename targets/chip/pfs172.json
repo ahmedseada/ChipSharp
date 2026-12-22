@@ -21,7 +21,11 @@
     // what the start-up writes into ROP, the code options (datasheet 8; free-pdk's pfs172.h and periph/rop.h): 0 is the
     // PFS154's behaviour, PA0's and PB0's interrupts (bits 0-1), TM2's and TM3's IHRC at 16 MHz (bit 5), 6-bit PWM (bit
     // 4), PWM not gated by the comparator (bit 6). ROP's value at reset is documented nowhere, so it is written
-    "rop": "0x00"
+    "rop": "0x00",
+    // each PWM pin's timer and output, as TMxC's bits 3-2 (OUTPUT) select it (datasheet, TM2C: 1 PB2, 2 PA3, 3 PB4;
+    // TM3C: 1 PB5, 2 PB6, 3 PB7, the PFS154's): the pins of "pinFunctions.pwm" by number, for the runtime's table of
+    // them (src/ChipSharp.Runtime.Padauk/padauk_pwm.s)
+    "pwmOutputs": { "3": "tm2.2", "10": "tm2.1", "12": "tm2.3", "13": "tm3.1", "14": "tm3.2", "15": "tm3.3" }
   },
   "memory": {
     // as SDCC's .ihx addresses it: two bytes for each 14-bit word (word n in bytes 2n and 2n + 1, low byte first, the

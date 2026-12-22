@@ -1,4 +1,4 @@
-; ChipSharp runtime for Padauk PDK14 chips: T16's count, microseconds (the IHRC / 16, as chipsharp_chip_init starts it).
+; ChipSharp runtime for Padauk chips: T16's count, microseconds (the IHRC / 16, as chipsharp_chip_init starts it).
 ;
 ;   pfs154_t16   the count, as SDCC returns 16 bits: the low byte in A, the high in p. ldt16 copies the count whole
 ;                into a word-aligned pair of bytes, p's (at 0); p+1 is put back as it was

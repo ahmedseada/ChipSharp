@@ -1,4 +1,4 @@
-; ChipSharp runtime for Padauk PDK14 chips: Console.Write and Console.WriteLine of a bool, as .NET writes it: "True" for
+; ChipSharp runtime for Padauk chips: Console.Write and Console.WriteLine of a bool, as .NET writes it: "True" for
 ; anything but 0, else "False" (chipsharp_console.c's bool part, in assembly). A file of its own: a program that writes
 ; bools and no numbers has no number's code.
 ;
@@ -14,6 +14,7 @@
     .globl _ChipSharp_Runtime_WriteLine
     .globl _padauk_console_end
     .globl _padauk_console_put
+    .include "padauk_io.inc"
 
     .area DATA
 _ChipSharp_Runtime_WriteBool_PARM_1::
@@ -31,8 +32,15 @@ _ChipSharp_Runtime_WriteBool::
     or a, value+1
     or a, value+2
     or a, value+3
+    .if PDK_CORE - 13
     cneqsn a, #0
     goto 00001$
+    .else
+    ceqsn a, #0
+    goto 13001$
+    goto 00001$
+13001$:
+    .endif
     mov a, #0x54                    ; "True"
     call _padauk_console_put
     mov a, #0x72

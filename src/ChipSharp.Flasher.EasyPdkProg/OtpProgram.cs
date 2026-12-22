@@ -14,43 +14,57 @@ namespace ChipSharp.Flasher.EasyPdkProg;
 /// (<see cref="IsOneTimeProgrammable"/>): <c>"memory": { "program": { ..., "otp": true } }</c>.
 /// <para>
 /// The words compared are those of the program memory (the region "link.code" names, which SDCC links the program
-/// into), as easypdkprog's .hex has them: two bytes a word, low byte first, 14 bits each (PDK14, whose blank word reads
-/// 0x3FFF). Word 0 is not compared: on Padauk's OTP chips it is the system's ("System Using": PMS154C datasheet V1.07,
-/// 5.1, Table 1), and easypdkprog neither blank-checks nor verifies it on the PMS154B and PMS154C (easypdkprog 1.3,
-/// fpdkicdata.c: exclude_code_first_instr); every ChipSharp program has a nop there (SDCC's start-up). Nor are the
-/// words past the program memory: the factory's values and the fuse (fpdkicdata.c: exclude_code_start and
+/// into), as easypdkprog's .hex has them: two bytes a word, low byte first, as many bits each as the chip's core has
+/// (<see cref="PdkWords"/>, the target's "pdk.core": 14 on the PDK14, whose blank word reads 0x3FFF; 13 on the PDK13's
+/// PMS150C, 0x1FFF). Word 0 is not compared: on most of Padauk's OTP chips it is the system's ("System Using": PMS154C
+/// datasheet V1.07, 5.1, Table 1), and easypdkprog neither blank-checks nor verifies it on the PMS154B and PMS154C
+/// (easypdkprog 1.3, fpdkicdata.c: exclude_code_first_instr); every ChipSharp program has a nop there (SDCC's
+/// start-up), so leaving it out is harmless where it is the program's (the PMS150C's: PMS150C datasheet V1.13, 5.1).
+/// Nor are the words past the program memory: the factory's values and the fuse (fpdkicdata.c: exclude_code_start and
 /// exclude_code_end), which no ChipSharp program fills.
 /// </para>
 /// <para>
 /// What a chip holds after easypdkprog wrote a program into it (easypdkprog 1.3, easypdkprog.c, its write command): each
 /// word of the .hex from word 0 to its last, a byte the file does not give as 0xFF (so a word the program does not fill
 /// stays blank), nothing after its last word; then each calibration it found and ran rewritten (fpdkiccalib.c,
-/// FPDKCALIB_RemoveCalibration, the PDK14's ten-word algorithm): <c>nop, nop, mov a, #trim, nop, nop, mov register, a,
-/// nop, nop, nop, nop</c>, 0x0000, 0x0000, 0x2F00 | trim, 0x0000, 0x0000, 0x0180 | register, then four 0x0000, the
+/// FPDKCALIB_RemoveCalibration, the ten-word algorithm, the same for 13, 14 and 15 bits): <c>nop, nop, mov a, #trim,
+/// nop, nop, mov register, a, nop, nop, nop, nop</c>, on the PDK14 0x0000, 0x0000, 0x2F00 | trim, 0x0000, 0x0000,
+/// 0x0180 | register, then four 0x0000 (the core's own codes on the PDK13 and PDK15: <see cref="PdkWords"/>), the
 /// register the marker's last word names (0x0b, IHRCR; see <see cref="EasyPdkProgFlasher.IhrcCalibrationMarker"/>).
 /// easypdkprog's own blank check before a write and its verify after it still run; this check comes before them.
 /// </para>
 /// </summary>
 public sealed class OtpProgram
 {
-    /// <summary>A blank word of a PDK14 chip, every one of its 14 bits set, as easypdkprog reads it.</summary>
+    /// <summary>
+    /// A blank word of a PDK14 chip, every one of its 14 bits set, as easypdkprog reads it; a chip of another core has
+    /// its own (<see cref="Blank"/>: 0x1FFF on the PDK13, 0x7FFF on the PDK15).
+    /// </summary>
     public const ushort BlankWord = 0x3FFF;
 
     /// <summary>The bytes of the .hex one word takes (easypdkprog's: two, low byte first).</summary>
     private const int WordBytes = 2;
 
-    /// <summary>The words of a calibration marker on the PDK14 (fpdkiccalib.c: 'R', 'C', then eight more).</summary>
+    /// <summary>The words of a calibration marker on every core (fpdkiccalib.c: 'R', 'C', then eight more).</summary>
     private const int MarkerWords = 10;
 
     private readonly ushort?[] _words;
+    private readonly PdkWords _core;
 
-    private OtpProgram(ushort?[] words, int start, int end, IReadOnlyList<int> calibrations)
+    private OtpProgram(ushort?[] words, int start, int end, IReadOnlyList<int> calibrations, PdkWords core)
     {
         _words = words;
         Start = start;
         End = end;
         Calibrations = calibrations;
+        _core = core;
     }
+
+    /// <summary>A blank word of the chip's core, every one of its bits set (0x1FFF, 0x3FFF, 0x7FFF), as easypdkprog reads it.</summary>
+    public ushort Blank => _core.Blank;
+
+    /// <summary>The chip's core: 13, 14 or 15 bits a word (the target's "pdk.core").</summary>
+    public int Core => _core.Core;
 
     /// <summary>The first word compared: the program memory's first, but never word 0 (the system's).</summary>
     public int Start { get; }
@@ -85,6 +99,7 @@ public sealed class OtpProgram
         ArgumentException.ThrowIfNullOrWhiteSpace(hexPath);
         ArgumentNullException.ThrowIfNull(target);
 
+        var core = PdkWords.Of(target);
         var code = CodeRegion(target);
         if (!target.Memory.TryGetValue(code, out var region))
         {
@@ -127,7 +142,7 @@ public sealed class OtpProgram
             throw new ChipSharpException($"'{name}' holds no program words: there is nothing to write. Nothing was written.");
         }
 
-        return new OtpProgram(words, Math.Max(start, 1), end, Markers(words));
+        return new OtpProgram(words, Math.Max(start, 1), end, Markers(words, core), core);
     }
 
     /// <summary>
@@ -151,8 +166,8 @@ public sealed class OtpProgram
         var differences = new List<int>();
         for (var word = Start; word < End; word++)
         {
-            var read = chip[word] & BlankWord;
-            blank &= read == BlankWord;
+            var read = chip[word] & Blank;
+            blank &= read == Blank;
             if (!Calibrations.Any(at => word >= at && word < at + MarkerWords) && read != Expected(word))
             {
                 differences.Add(word);
@@ -168,7 +183,7 @@ public sealed class OtpProgram
         {
             var first = differences[0];
             return new OtpComparison(OtpChipState.AnotherProgram, string.Create(CultureInfo.InvariantCulture,
-                $"word 0x{first:x3} holds 0x{chip[first] & BlankWord:x4} where this program has 0x{Expected(first):x4}") +
+                $"word 0x{first:x3} holds 0x{chip[first] & Blank:x4} where this program has 0x{Expected(first):x4}") +
                 (differences.Count switch
                 {
                     1 => "",
@@ -195,7 +210,7 @@ public sealed class OtpProgram
     }
 
     /// <summary>The word the chip holds at <paramref name="word"/> after a write of this program: its own, else blank.</summary>
-    private int Expected(int word) => (_words[word] ?? BlankWord) & BlankWord;
+    private int Expected(int word) => (_words[word] ?? Blank) & Blank;
 
     /// <summary>
     /// The trim easypdkprog wrote at the calibration that starts at <paramref name="at"/> (FPDKCALIB_RemoveCalibration's
@@ -203,10 +218,11 @@ public sealed class OtpProgram
     /// </summary>
     private int? Trim(IReadOnlyList<ushort> chip, int at)
     {
-        int Read(int i) => chip[at + i] & BlankWord;
-        var register = _words[at + MarkerWords - 1]!.Value & 0x3F;
+        int Read(int i) => chip[at + i] & Blank;
+        var register = _words[at + MarkerWords - 1]!.Value & _core.IoMask;
         int[] nops = [0, 1, 3, 4, 6, 7, 8, 9];
-        return nops.All(i => Read(i) == 0) && (Read(2) & 0x3F00) == 0x2F00 && Read(5) == (0x0180 | register)
+        return nops.All(i => Read(i) == 0) && (Read(2) & _core.OpcodeMask) == _core.MovAImmediate
+            && Read(5) == (_core.MovIoA | register)
             ? Read(2) & 0xFF
             : null;
     }
@@ -224,16 +240,19 @@ public sealed class OtpProgram
         target.Setting("link.code") is { Length: > 0 } code ? code : "program";
 
     /// <summary>
-    /// Where each calibration marker starts, as easypdkprog finds them (fpdkiccalib.c, the PDK14's ten-word algorithm):
-    /// <c>and a, #'R'</c> (0x2C52), <c>and a, #'C'</c> (0x2C43), then eight <c>and a, #k</c> (0x2C00 | k).
+    /// Where each calibration marker starts, as easypdkprog finds them (fpdkiccalib.c, the ten-word algorithm):
+    /// <c>and a, #'R'</c>, <c>and a, #'C'</c>, then eight <c>and a, #k</c>, in the core's code (<see cref="PdkWords"/>:
+    /// on the PDK14 0x2C52, 0x2C43, 0x2C00 | k; on the PDK13 0x1452, 0x1443, 0x1400 | k; on the PDK15 0x5452, 0x5443,
+    /// 0x5400 | k).
     /// </summary>
-    private static List<int> Markers(ushort?[] words)
+    private static List<int> Markers(ushort?[] words, PdkWords core)
     {
         var markers = new List<int>();
         for (var at = 0; at + MarkerWords <= words.Length; at++)
         {
-            if (words[at] == 0x2C52 && words[at + 1] == 0x2C43
-                && Enumerable.Range(2, MarkerWords - 2).All(i => words[at + i] is { } word && (word & 0x3F00) == 0x2C00))
+            if (words[at] == (core.AndAImmediate | 'R') && words[at + 1] == (core.AndAImmediate | 'C')
+                && Enumerable.Range(2, MarkerWords - 2).All(i => words[at + i] is { } word
+                    && (word & core.OpcodeMask) == core.AndAImmediate))
             {
                 markers.Add(at);
                 at += MarkerWords - 1;

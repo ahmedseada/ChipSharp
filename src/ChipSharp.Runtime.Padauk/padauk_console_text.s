@@ -1,4 +1,4 @@
-; ChipSharp runtime for Padauk PDK14 chips: Console.Write and Console.WriteLine of text and chars, as .NET writes them
+; ChipSharp runtime for Padauk chips: Console.Write and Console.WriteLine of text and chars, as .NET writes them
 ; (src/ChipSharp.Runtime.Shared/chipsharp_console.c's text part, in assembly: SDCC's C of that file takes 900 words and
 ; more RAM than these chips have). The bytes go out one at a time through padauk_console.s: no buffer.
 ;
@@ -34,7 +34,7 @@
 ; functions'); write from one of the two.
 ;
 ; Sources: The Unicode Standard 15, 3.9 (UTF-8, UTF-16's surrogates); .NET's UTF8Encoding (a lone surrogate is
-; U+FFFD); the PFS154 datasheet V1.07, 7 (the instructions; the same on every PDK14 chip).
+; U+FFFD); the PFS154 datasheet V1.07, 7 (the instructions; the same on every Padauk chip).
 
     .module padauk_console_text
     .globl _ChipSharp_Runtime_WriteString
@@ -55,6 +55,7 @@
     .globl _padauk_console_put
     .globl _padauk_console_read
     .globl _chipsharp_wide_string_type
+    .include "padauk_io.inc"
 
     .area DATA
 _ChipSharp_Runtime_WriteString_PARM_1::
@@ -91,8 +92,15 @@ _ChipSharp_Runtime_WriteLine::
 _ChipSharp_Runtime_WriteString::
     mov a, pointer+0
     or a, pointer+1
+    .if PDK_CORE - 13
     cneqsn a, #0
     ret
+    .else
+    ceqsn a, #0
+    goto 13001$
+    ret
+13001$:
+    .endif
     call fetch
     sub a, #<_chipsharp_wide_string_type
     mov narrow, a
@@ -127,8 +135,15 @@ _ChipSharp_Runtime_WriteChars::
 units:
     mov a, left+0
     or a, left+1
+    .if PDK_CORE - 13
     cneqsn a, #0
     ret
+    .else
+    ceqsn a, #0
+    goto 13002$
+    ret
+13002$:
+    .endif
     mov a, left+0
     sub a, #1
     mov left+0, a
@@ -170,8 +185,15 @@ _padauk_console_end::
 ; the pair's character; anything else after it makes it U+FFFD.
 unit_out:
     mov a, pending+1
+    .if PDK_CORE - 13
     cneqsn a, #0
     goto 00010$
+    .else
+    ceqsn a, #0
+    goto 13003$
+    goto 00010$
+13003$:
+    .endif
     mov a, unit+1
     and a, #0xfc
     ceqsn a, #0xdc

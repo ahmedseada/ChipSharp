@@ -20,6 +20,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [ATtiny85](targets/attiny85.md) (`attiny85`, `digispark`): the chip on its own through an Uno as ISP or a USBASP and the Digispark through micronucleus, the fuses, the Digispark bootloader on a bare ATtiny85, the console sent bit by bit, pins, the simulator's model, limits
 - [PFS154 and STM8S103 (through C and SDCC)](targets/pfs154-stm8s103.md): what the two chips share: the C code generator, SDCC, floats, limits, flashing
 - [PFS154](targets/pfs154.md) (`pfs154-bare`): the runtime every Padauk chip shares, its console on PA7, the 8 MHz boards (`<chip>-bare-8mhz`), and the Padauk examples (`examples/padauk-*`, one set for all six chips, `padauk-hello` for easypdkprog's run mode); not yet tried on a real board
+- [Padauk cores: PDK13, PDK14 and PDK15](targets/padauk-cores.md): the cores the Padauk runtime builds for, what it does differently on each, the chip data (port B, PWM outputs, PADIER) and the address checks
 - [PFS172](targets/pfs172.md) (`pfs172-bare`): the PFS154's runtime as data, its own register map and pinouts, wiring it to the programmer; discontinued by Padauk; not yet tried on a real board
 - [PFS122](targets/pfs122.md) (`pfs122-bare`): the PFS172's replacement, what is assumed from the PFS172, flashing it as `PFS172`; not yet tried on a real board
 - [PMS154C](targets/pms154c.md) (`pms154c-bare`): the PFS154's one-time programmable twin, packages and pins, flashing it once; not yet tried on a real board

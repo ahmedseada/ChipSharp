@@ -1,4 +1,4 @@
-; ChipSharp runtime for Padauk PDK14 chips: Timing.DelayMicroseconds, which watches T16's count of microseconds go by
+; ChipSharp runtime for Padauk chips: Timing.DelayMicroseconds, which watches T16's count of microseconds go by
 ; (padauk_t16.s), as DelayMilliseconds does: at least the time given (0 or less: none), a count more, and at most a
 ; look at T16 more. Its parameter, where SDCC's callers put it, is what is left to wait, less what T16 counts between
 ; two looks.
@@ -11,6 +11,7 @@
     .globl _ChipSharp_Runtime_DelayMicroseconds
     .globl _ChipSharp_Runtime_DelayMicroseconds_PARM_1
     .globl _pfs154_t16
+    .include "padauk_io.inc"
 
     .area DATA
 _ChipSharp_Runtime_DelayMicroseconds_PARM_1::
@@ -30,8 +31,15 @@ _ChipSharp_Runtime_DelayMicroseconds::
     or a, _ChipSharp_Runtime_DelayMicroseconds_PARM_1+1
     or a, _ChipSharp_Runtime_DelayMicroseconds_PARM_1+2
     or a, _ChipSharp_Runtime_DelayMicroseconds_PARM_1+3
+    .if PDK_CORE - 13
     cneqsn a, #0
     ret
+    .else
+    ceqsn a, #0
+    goto 13001$
+    ret
+13001$:
+    .endif
     inc _ChipSharp_Runtime_DelayMicroseconds_PARM_1+0
     addc _ChipSharp_Runtime_DelayMicroseconds_PARM_1+1
     addc _ChipSharp_Runtime_DelayMicroseconds_PARM_1+2
@@ -63,8 +71,15 @@ _ChipSharp_Runtime_DelayMicroseconds::
     or a, _ChipSharp_Runtime_DelayMicroseconds_PARM_1+1
     or a, _ChipSharp_Runtime_DelayMicroseconds_PARM_1+2
     or a, _ChipSharp_Runtime_DelayMicroseconds_PARM_1+3
+    .if PDK_CORE - 13
     cneqsn a, #0
     ret
+    .else
+    ceqsn a, #0
+    goto 13002$
+    ret
+13002$:
+    .endif
     mov a, now+0
     mov start+0, a
     mov a, now+1

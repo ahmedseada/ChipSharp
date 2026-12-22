@@ -1,4 +1,4 @@
-; ChipSharp runtime for Padauk PDK14 chips: the date of the clock (DateTime.UtcNow, DateTime.Now, Clock.Start),
+; ChipSharp runtime for Padauk chips: the date of the clock (DateTime.UtcNow, DateTime.Now, Clock.Start),
 ; DateTime's ticks of 100 ns: those of the clock's start, pfs154_clock_base (1 January 2000 until Clock.Start gives
 ; another date), plus 10 a microsecond of the clock since (padauk_clock.s), times 10 as (4 + 1) * 2 with shifts and adds
 ; through pfs154_clock_scratch (RAM: 16 bytes). A chip keeps no time zone: its local time is UTC. With interrupts off,

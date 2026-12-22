@@ -14,6 +14,18 @@
   // instructions); a pointer to RAM alone (__near) is 1 byte. C#'s nint follows the generic pointer; int stays 32 bits
   "pointerSize": 2,
   "endian": "little",     // SDCC keeps the low byte of a multi-byte value first
+  // the core, as its instruction set reaches things (free-pdk's PDK14 instruction set,
+  // https://free-pdk.github.io/instruction-sets/PDK14: 14-bit words, goto and call with an 11-bit address, mov.io with
+  // a 6-bit one, the byte instructions on RAM with a 7-bit one). The Padauk runtime and easypdkprog's flasher read it,
+  // and the cores that inherit this file (pdk13.json, pdk15.json) give their own:
+  //   core           the instruction set: 13, 14 or 15 bits a word; the runtime's assembly keeps its PDK14 form
+  //                  (PDK_CORE) unless the core lacks an instruction it uses
+  //   ioSpace        the I/O registers mov.io, set0, set1, t0sn and t1sn reach: SDCC's assembler and linker cut a
+  //                  larger address to this many without a word (mov.io 0x45 is INTRQ's 0x05), so the runtime refuses
+  //                  a chip file's address past it
+  //   programWords   the words goto and call reach: a factory trim's word past them is refused too
+  //   ramBytes       the RAM the byte instructions reach
+  "pdk": { "core": 14, "ioSpace": 64, "programWords": 2048, "ramBytes": 128 },
   "capabilities": {
     "hwMultiply": false,  // no multiply instruction: every product calls SDCC's helper (_muluchar, _mulint, ...)
     "hwDivide": false,    // no divide instruction

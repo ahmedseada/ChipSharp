@@ -1,4 +1,4 @@
-; ChipSharp runtime for Padauk PDK14 chips: Interrupts.Off and Interrupts.Restore. The PDK14 has one switch for every
+; ChipSharp runtime for Padauk chips: Interrupts.Off and Interrupts.Restore. A Padauk chip has one switch for every
 ; interrupt (disgint, engint) and no register that says how it is: the runtime's functions end a disgint with
 ; chipsharp_pdk14_interrupts_back (pdk14_interrupt.s), which turns interrupts on again unless
 ; chipsharp_pdk14_in_interrupt says the handler runs. Off sets that byte too, so that they stay off until Restore, and

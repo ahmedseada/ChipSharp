@@ -1,11 +1,11 @@
-; ChipSharp runtime for Padauk PDK14 chips: Pin.Write (see padauk_pin.s): the pin's output latch high (high not 0) or
+; ChipSharp runtime for Padauk chips: Pin.Write (see padauk_pin.s): the pin's output latch high (high not 0) or
 ; low, with interrupts off.
 ;
 ;   void ChipSharp_Runtime_PinWrite(chipsharp_i32 pin, chipsharp_i32 high) __reentrant
 ;
 ; high is the second parameter, SP - 10 to SP - 7; once it is kept on the stack (1 or 0), the pin is 2 bytes further.
 ;
-; Sources: PFS154 datasheet V1.07, 6.11-6.16 (PA, PAC, PAPH, PB, PBC, PBPH) (the same layouts on every PDK14 chip, at
+; Sources: PFS154 datasheet V1.07, 6.11-6.16 (PA, PAC, PAPH, PB, PBC, PBPH) (the same layouts on every Padauk chip, at
 ; the addresses of its target file: padauk_io.inc).
 
     .module padauk_pin_write
@@ -38,8 +38,16 @@ _ChipSharp_Runtime_PinWrite::
     push af
     mov a, #-7
     call _pfs154_pin_of
+    .if PDK_CORE - 13
     cneqsn a, #0
     goto 00009$
+    .else
+    ceqsn a, #0
+    goto 13001$
+    goto 00009$
+13001$:
+    .endif
+    .ifdef IO_PB
     t1sn p, #3
     goto 00004$
     mov p, a
@@ -58,6 +66,7 @@ _ChipSharp_Runtime_PinWrite::
     mov.io IO_PB, a
     goto _chipsharp_pdk14_interrupts_back
 00004$:
+    .endif
     mov p, a
     pop af
     disgint
