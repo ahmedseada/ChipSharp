@@ -249,7 +249,7 @@
         "tests": ["padauk", "pfs154", "pdk14", "targets:", "Flash_needs_a_board_whose_target_names_a_flasher", "PdkWordsTests"] },
     { "paths": ["targets/chip/stm8s103f3.json", "targets/board/stm8s103-board.json", "targets/arch/stm8.json"], "tests": ["stm8", "targets:"] },
     { "paths": ["targets/chip/esp32c5.json", "targets/board/esp32c5-devkitc.json"], "tests": ["esp32c5", "targets:",
-        "PinWarningCheckTests", "BleCheckTests"] },
+        "PinWarningCheckTests", "BleCheckTests", "EspIdfRiscv", "EspIdfCheckTests", "EspIdfBuildTests", "WifiCheckTests"] },
     // the ESP32-C5 Mini: its own tests, the lists of the boards with a flasher and with the live loader, and flash's
     // messages, which name its port and buttons
     { "paths": ["targets/board/esp32c5-mini.json"], "tests": ["Esp32c5MiniBoardTests", "targets:",
@@ -257,9 +257,11 @@
     // the C6 and C3 SuperMinis: their chips' tests, and the warnings on their strapping pins and flash's messages, which
     // name their port and buttons
     { "paths": ["targets/chip/esp32c6.json", "targets/board/esp32c6-supermini.json"], "tests": ["esp32c6", "targets:",
-        "PinWarningCheckTests", "EsptoolBoardTests", "BleCheckTests"] },
+        "PinWarningCheckTests", "EsptoolBoardTests", "BleCheckTests", "EspIdfRiscv", "EspIdfCheckTests", "EspIdfBuildTests",
+        "WifiCheckTests"] },
     { "paths": ["targets/chip/esp32c3.json", "targets/board/esp32c3-supermini.json"], "tests": ["esp32c3", "targets:",
-        "PinWarningCheckTests", "EsptoolBoardTests", "BleCheckTests"] },
+        "PinWarningCheckTests", "EsptoolBoardTests", "BleCheckTests", "EspIdfRiscv", "EspIdfCheckTests", "EspIdfBuildTests",
+        "WifiCheckTests"] },
     { "paths": ["targets/chip/ch32v003.json", "targets/board/ch32v003-evt.json", "targets/arch/riscv32e.json"], "tests": ["ch32v003", "targets:"] },
     // the CH32V003 core board: its own tests, the lists of the boards with a flasher and with the live loader, and the
     // tests that go through every board file (its pin warning, no DAC)
@@ -372,6 +374,11 @@
     { "paths": ["examples/attiny85-*/**", "examples/digispark-*/**"], "tests": ["Attiny85ExampleTests"] },
     { "paths": ["examples/padauk-*/**"], "tests": ["PadaukExampleTests"] },
     { "paths": ["examples/stm8-*/**"], "tests": ["Stm8ExampleTests"] },
+    // the RISC-V chips' Wi-Fi and networking examples (Wi-Fi wave 2's D2): ESP-IDF apps, their own tests, which the chips'
+    // example tests leave out
+    { "paths": ["examples/esp32c3-wifi/**", "examples/esp32c3-web-get/**", "examples/esp32c6-wifi/**",
+        "examples/esp32c6-web-get/**", "examples/esp32c5-wifi/**", "examples/esp32c5-web-get/**"],
+      "tests": ["EspIdfRiscvExampleTests", "Esp32c3ExampleTests", "Esp32c5ExampleTests", "Esp32c6ExampleTests"] },
     { "paths": ["examples/esp32c5-*/**"], "tests": ["Esp32c5ExampleTests"] },
     // the ESP32-C6 SuperMini's own WS2812 on its RMT (before the C6's other examples: the first rule that matches maps a
     // file): its build and run (Esp32c6ExampleTests), the chip's WS2812 tests, and the boards' LED examples' check
