@@ -12,11 +12,11 @@ namespace ChipSharp.Components;
 /// <code>
 /// Spi.Open(0, sck: 18, tx: 19, rx: 16, frequency: 10_000_000, mode: 0);
 /// var net = new W5500();
-/// if (net.Open(bus: 0, cs: 17, mac: [2, 0, 0, 10, 20, 30]) &amp;&amp; net.UseAddress(new(192, 168, 1, 50), new(255, 255, 255, 0), new(192, 168, 1, 1)))
+/// if (net.Open(bus: 0, cs: 17, mac: [2, 0, 0, 10, 20, 30]) &amp;&amp; net.RequestAddress())   // from the router
 /// {
-///     Console.WriteLine(net.Address);               // 192.168.1.50
+///     Console.WriteLine(net.Address);               // 192.168.1.42
 ///     var listener = net.Listen(80);
-///     while (net.IsOpen)
+///     while (net.KeepAddress())                     // often: it renews the address
 ///     {
 ///         var client = net.Accept(listener);
 ///         if (client &lt; 0) continue;
@@ -36,15 +36,19 @@ namespace ChipSharp.Components;
 /// refuses it.
 /// </para>
 /// <para>
-/// <b>The address</b> is one that you chose: <see cref="UseAddress"/>.
+/// <b>The address</b>: <see cref="RequestAddress"/> asks the network's router for one (DHCP), which lends it for a time, and
+/// <see cref="KeepAddress"/>, called often, has it renewed; <see cref="UseAddress"/> gives the chip one that you chose. With
+/// the address the router names the server that <see cref="Resolve"/> asks for names (DNS).
 /// </para>
 /// <para>
 /// <b>What goes wrong, and how the program sees it.</b> No chip, or a wrong wire: <see cref="Open"/> is false, with
 /// <see cref="NetError.NoNetwork"/>. A cable out: <see cref="IsLinked"/> is false, and <see cref="Connect(IpAddress, int, int)"/>,
 /// <see cref="Send"/> and <see cref="Resolve"/> say <see cref="NetError.NoNetwork"/> at once; an open connection does not
 /// notice until something is sent on it, and ends (<see cref="NetError.Closed"/>) when half a minute of repeating it brought no
-/// answer. A chip that restarted (its supply dipped, its reset pin went low) has forgotten all: <see cref="IsOpen"/> is
-/// false, connections have ended; <see cref="Open"/> it again.
+/// answer. A chip that restarted (its supply dipped, its reset pin went low) has forgotten all: <see cref="IsOpen"/> and
+/// <see cref="KeepAddress"/> are false, connections have ended; <see cref="Open"/> it again. An address that could not be
+/// renewed in time: <see cref="KeepAddress"/> is false, every connection and UDP socket has ended, a listener stays, and
+/// KeepAddress goes on asking for another.
 /// </para>
 /// <para>
 /// <b>Where the state is</b>: in the chip (its registers and its 16 KB of memory each way, 2 KB a socket) and in one static
@@ -57,7 +61,8 @@ namespace ChipSharp.Components;
 /// program with a few bytes to spare. A listener takes one. When a connection comes the W5500 makes the listening socket
 /// the connection itself, so <see cref="Accept"/> gives the connection a new number and has another of the chip's sockets
 /// listen in its place: the listener's number stays good. Between a connection's arrival and the Accept that takes it
-/// nothing listens, and another caller is turned away: call Accept often.
+/// nothing listens, and another caller is turned away: call Accept often. The renewal of the
+/// address needs a socket for its time: leave one free.
 /// </para>
 /// <para>
 /// Where it differs from <see cref="Net"/>: nothing stops the program. A socket that is not open or of the wrong kind is
@@ -68,11 +73,17 @@ namespace ChipSharp.Components;
 /// <see cref="NetError.Unreachable"/> when none answered.
 /// </para>
 /// <para>
-/// Nothing here is encrypted: whoever is on the way can read it and change it.
+/// <b>What it does not protect against.</b> Nothing here is encrypted. Identifiers and ports are drawn so that the ones
+/// before do not tell the next, and an answer counts only from the server asked, on the port asked, with the question
+/// repeated: that keeps out someone elsewhere who must guess them. It does not keep out anyone who can see the traffic: on
+/// the same network, and at every router on the way, one can answer first and send this program to another address, and
+/// any device of the network can play the router and hand out addresses. No name server's word is proof of who is at the
+/// other end. And the drawing is only as good as the chance that went in: at power-up that is little, so give
+/// <see cref="Stir"/> some if your chip has any.
 /// </para>
 /// <para>
 /// The facts: WIZnet's "W5500 Datasheet" 1.1.0 and its application notes on TCP and UDP
-/// (https://docs.wiznet.io/Product/Chip/Ethernet/W5500). WIZnet's page
+/// (https://docs.wiznet.io/Product/Chip/Ethernet/W5500); DHCP from RFC 2131 and 2132. WIZnet's page
 /// lists no errata for the W5500. Every wait ends. No heap. Each member talks to the chip, so an interrupt handler calls
 /// none, and no handler may use the same SPI bus while Main does.
 /// </para>
@@ -106,6 +117,25 @@ public readonly struct W5500 : INetwork
     public bool IsLinked => _chip.IsLinked;
 
     /// <summary>
+    /// Asks the network for an address (DHCP), waiting at most <paramref name="timeoutMilliseconds"/> (30 seconds unless the
+    /// call says) for the cable, the server and a check that nobody else has it. True once the chip has one. False when it has
+    /// none yet: <see cref="Error"/> is <see cref="NetError.NoNetwork"/> with no chip or no cable, else
+    /// <see cref="NetError.Timeout"/>; <see cref="KeepAddress"/> then goes on asking. An address the chip had is given
+    /// up first, and every socket ends.
+    /// </summary>
+    public bool RequestAddress(int timeoutMilliseconds = 30_000) => _chip.RequestAddress(timeoutMilliseconds);
+
+    /// <summary>
+    /// Keeps the address of <see cref="RequestAddress"/>: call it often, once a second at least while the program has nothing
+    /// better to do and once a day at the very least. True while the chip has an address that is good. When half of its time is over it asks the
+    /// server for more, and does not wait for the answer, which a later call takes: a call is short, or 2 seconds when the
+    /// server has gone. False when there is no address now, and then it goes on asking for one: true again once it has it.
+    /// With an address of <see cref="UseAddress"/> it only looks whether the chip still has it. It leaves
+    /// <see cref="Error"/> alone.
+    /// </summary>
+    public bool KeepAddress() => _chip.KeepAddress();
+
+    /// <summary>
     /// Gives the chip a fixed address, one that the router does not give out to others: with the network's
     /// <paramref name="subnetMask"/> (255.255.255.0 at most homes), its <paramref name="gateway"/> (the router, for everything
     /// outside the network) and its <paramref name="nameServer"/> (often the router too; <see cref="IpAddress.None"/> when no
@@ -129,7 +159,7 @@ public readonly struct W5500 : INetwork
     /// <summary>
     /// Mixes <paramref name="value"/> into what identifiers and ports are drawn from: a number that others cannot know, from a
     /// random number source of the chip, the last bits of an analog pin that hangs in the air, or one kept from the last
-    /// run. After <see cref="Open"/>; several calls add up.
+    /// run. After <see cref="Open"/>, before <see cref="RequestAddress"/>; several calls add up.
     /// </summary>
     public void Stir(int value) => _chip.Stir(value);
 
@@ -216,6 +246,7 @@ public partial struct W5500Core<TDevice> : INetwork where TDevice : struct, ISpi
     private const byte Sending = 0x04;            // a connection whose last SEND has not ended
 
     private W5500Bus<TDevice> _chip;
+    private DhcpLease _lease;
     private IpAddress _nameServer;
     private Numbers _sockets;                     // every number has a socket of the chip's, a free one too: no two the same
     private NetError _error;
@@ -236,6 +267,7 @@ public partial struct W5500Core<TDevice> : INetwork where TDevice : struct, ISpi
     /// <inheritdoc cref="W5500.Open"/>
     public bool Open(ReadOnlySpan<byte> mac)
     {
+        _lease = default;
         _nameServer = IpAddress.None;
         for (byte i = 0; i < Count; i++)
         {
@@ -689,10 +721,11 @@ public partial struct W5500Core<TDevice> : INetwork where TDevice : struct, ISpi
         status is W5500Bus<TDevice>.StateEstablished or W5500Bus<TDevice>.StateCloseWait;
 
     /// <summary>
-    /// What <paramref name="socket"/> is to the program; 0 when it is free or no number.
+    /// What <paramref name="socket"/> is to the program; 0 when it is free or no number, or the one the driver itself has
+    /// for the address (a program may close a number twice, and the driver may have it by then).
     /// </summary>
     private readonly byte Kind(int socket) =>
-        (uint)socket < Count ? (byte)(_sockets[socket] & Kinds) : (byte)0;
+        (uint)socket < Count && socket != _lease.Socket - 1 ? (byte)(_sockets[socket] & Kinds) : (byte)0;
 
     private readonly bool IsKind(int socket, byte kind) => Kind(socket) == kind;
 
