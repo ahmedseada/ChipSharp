@@ -1,0 +1,1 @@
+Unhandled exception. System.ArgumentException: Pin 10 (D10) cannot be a PWM output: its timer output, OC1B, is Timer1's compare B, which the timer event (Timing.Every..., After...) uses. The PWM pins are 3, 5, 6, 9 and 11. (Parameter 'pin')

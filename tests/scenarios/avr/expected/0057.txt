@@ -1,0 +1,4 @@
+booting {program} (2531 bytes of flash), running 1000 ms of simulated time
+[     0.032 ms] USART0 baud 117647
+[    17.665 ms] USART0: Unhandled exception. System.ArgumentException: An I2C clock of 1000000 Hz is not one the ATmega328P makes: it is from 490 to 400000 Hz (100000 is standard mode, 400000 fast mode). (Parameter 'frequency')
+[    17.751 ms] stopped: the program hit a breakpoint (break) at pc 0x035a, e.g. a division by zero

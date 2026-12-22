@@ -1,0 +1,5 @@
+booting {program} (2655 bytes of flash), running 100 ms of simulated time on an ATtiny85 at 8 MHz (attiny85)
+[     1.482 ms] CONSOLE 115942 baud, 8N1 on PB3 (bit 8.625 us = 69.00 cycles, 0.6% fast)
+[    11.897 ms] CONSOLE: ChipSharp: !"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~
+[    13.986 ms] CONSOLE: -1234567890
+[    14.000 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

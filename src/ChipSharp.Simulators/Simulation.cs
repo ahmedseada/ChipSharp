@@ -57,6 +57,21 @@ public sealed partial class SimulationOptions
     /// <summary>The voltages on its analog inputs (--adc).</summary>
     public IReadOnlyList<AnalogInput> Analog { get; init; } = [];
 
+    /// <summary>The voltages on the inputs of the devices that have them (--adc 0x48:A0=1.25V: an ADS1115's).</summary>
+    public IReadOnlyList<DeviceAnalogInput> DeviceAnalog { get; init; } = [];
+
+    /// <summary>A character LCD on pins of its own (--lcd), or null.</summary>
+    public LcdPinsOption? Lcd { get; init; }
+
+    /// <summary>The file --profile writes where the CPU's cycles went to (Devices/Profile.cs), or null for none.</summary>
+    public string? Profile { get; init; }
+
+    /// <summary>The address --profile-from starts the profile's window at, or null for the start.</summary>
+    public long? ProfileFrom { get; init; }
+
+    /// <summary>The runtime's functions that wait, from --profile-waits' file.</summary>
+    public IReadOnlyList<ProfileWait> ProfileWaits { get; init; } = [];
+
     /// <summary>The square waves on its pins (--wave).</summary>
     public IReadOnlyList<PinWave> Waves { get; init; } = [];
 
@@ -96,6 +111,11 @@ public sealed partial class SimulationOptions
         var sends = new List<SerialSend>();
         var devices = new List<BusDevice>();
         var analog = new List<AnalogInput>();
+        var deviceAnalog = new List<DeviceAnalogInput>();
+        LcdPinsOption? lcd = null;
+        string? profile = null;
+        long? profileFrom = null;
+        IReadOnlyList<ProfileWait> profileWaits = [];
         var waves = new List<PinWave>();
         var loops = new List<PinLoop>();
         var pinDevices = new List<PinDevice>();
@@ -120,7 +140,8 @@ public sealed partial class SimulationOptions
 
             if (argument is not ("--ms" or "--uart0" or "--uart1" or "--usart1" or "--usb" or "--input" or "--send" or "--i2c"
                 or "--spi" or "--adc" or "--idf-bootloader" or "--send-file" or "--flash-file" or "--wave" or "--loop"
-                or "--pin" or "--console" or "--stack" or "--padauk"))
+                or "--pin" or "--console" or "--stack" or "--padauk" or "--lcd" or "--profile" or "--profile-from"
+                or "--profile-waits"))
             {
                 throw new UsageException($"unknown option '{argument}'.");
             }
@@ -181,7 +202,28 @@ public sealed partial class SimulationOptions
                     devices.Add(DeviceCatalog.ParseSpi(value));
                     break;
                 case "--adc":
-                    analog.Add(DeviceCatalog.ParseAnalog(value));
+                    // a device's input (an ADS1115's: 0x48:A0=1.25V) goes to the device; a pin's to the chip's ADC
+                    if (DeviceCatalog.ParseDeviceAnalog(value) is { } deviceInput)
+                    {
+                        deviceAnalog.Add(deviceInput);
+                    }
+                    else
+                    {
+                        analog.Add(DeviceCatalog.ParseAnalog(value));
+                    }
+
+                    break;
+                case "--lcd":
+                    lcd = LcdOnPins.Parse(value);
+                    break;
+                case "--profile":
+                    profile = value;
+                    break;
+                case "--profile-from":
+                    profileFrom = ChipSharp.Simulators.Devices.Profile.ParseFrom(value);
+                    break;
+                case "--profile-waits":
+                    profileWaits = ChipSharp.Simulators.Devices.Profile.ReadWaits(value);
                     break;
                 case "--wave":
                     waves.Add(PinWaves.ParseWave(value));
@@ -233,6 +275,11 @@ public sealed partial class SimulationOptions
             Sends = sends,
             Devices = devices,
             Analog = analog,
+            DeviceAnalog = deviceAnalog,
+            Lcd = lcd,
+            Profile = profile,
+            ProfileFrom = profileFrom,
+            ProfileWaits = profileWaits,
             Waves = waves,
             Loops = loops,
             PinDevices = pinDevices,
@@ -406,8 +453,12 @@ public static partial class Simulation
                                                                    [--uart0|--uart1|--usart1|--usb <file to write that port's bytes to>]
                                                                    [--input <pin>=<high|low>[@<simulated milliseconds>ms]]...
                                                                    [--send [<port>=]<text>[@<simulated milliseconds>ms]]...
-                                                                   [--i2c 0:<address>=<device>]... [--spi 0=<device>[@<pin>]]...
+                                                                   [--i2c 0:<address>=<device>[@<date, angle or magnet>]]...
+                                                                   [--spi 0=<device>[@<pin>[,<pin>...]][=<file or values>]]...
                                                                    [--adc <pin>=<volts>V|<reading>[@<simulated milliseconds>ms]]...
+                                                                   [--adc <ADS1115's address>:A<n>=<volts>V[@<simulated milliseconds>ms]]...
+                                                                   [--lcd <rs>,<e>,<d4>,<d5>,<d6>,<d7>[,<backlight>]=<lcd1602|lcd2004>]
+                                                                   [--profile <file> [--profile-from <address>] [--profile-waits <file>]]
                                                                    [--wave <pin>=<hertz>[@<simulated milliseconds>ms]]...
                                                                    [--loop <pin>,<pin>=<hertz>[@<simulated milliseconds>ms]]...
                                                                    [--pin <pin>=<ws2812|ws2812-classic|sk6812rgbw>]...
@@ -446,7 +497,28 @@ public static partial class Simulation
         (lcd2004: 20x4), --i2c 0:0x68=ds1307 a DS1307 real-time clock from the PC's time (ds1307@2026-11-27T18:00:00
         from a date, ds1307@halted a new one), --i2c 0:0x68=mpu6050, 0:0x76=bmp280, 0:0x50=stuck (holds the clock low);
         --spi 0=74hc595@PC4 a 74HC595 shift register with its latch on PC4, --spi 0=loopback RX wired to TX (@<pin>: only
-        while that pin is low). An I2C address without a device does not answer.
+        while that pin is low). An I2C address without a device does not answer. The other devices of the Node.js
+        simulators are there too, with the same options and lines (tools/rp2040-sim/devices/catalog.mjs lists them; their
+        C# is in src/ChipSharp.Simulators/Devices): --i2c as5600[@<raw angle>|@none|@weak|@strong], mb85rc04 to mb85rc1m
+        (I2C FRAMs), ads1115 (its inputs from --adc 0x48:A0=1.25V[@<ms>ms]), qmc5883l and hmc5883l[@overflow] (compasses),
+        adxl345, ina226[@overflow], max17048, mcp9808, lm75[@half], sht4x, bmp180, tcs34725, apds9960[@up|@down|@left|@right],
+        max30102[@<beats a minute>], vl53l0x[@<mm>|@none], pcf8563[@<date>|@halted], mcp4725, mpr121[@<touched
+        electrodes>|@overcurrent], pcf8575[@<pins held low>]; --spi w25q16 to w25q128@<chip select>[=<file>]
+        (a NOR flash, its bytes from the file and back to it), ws2812 and sk6812rgbw (LEDs on TX), mcp4822@<chip select>,
+        the memories 23k640 to 23lc1024, aps6404, fm25l04, mb85rs16 to mb85rs4m and 25lc010 to 25lc1024 @<chip
+        select>[=<file>], sdcard@<chip select>=<disk image>, mcp2515@<chip select>=<8|16>,<bitrate>[,alone|,short],
+        sx1276@<chip select>=<hertz>[,<spreading factor>,<kHz>], max6675 and max31855@<chip select>[=<celsius>[@<ms>ms],...],
+        xpt2046@<chip select>[,<irq>][=<x>/<y>/<ohms>|up[@<ms>ms],...], pcd8544 and gc9a01@<cs>,<dc>[,<reset>][=<file.png>],
+        ssd1680-213 and ssd1680-290@<cs>,<dc>,<reset>,<busy>[=<file.png>].
+
+        --lcd puts a character LCD (an HD44780) on pins of its own, with no backpack: --lcd PD2,PD3,PC4,PC5,PC6,PC7=lcd1602
+        has RS, E and D4 to D7 on those pins, RW on GND (a seventh pin lights the backlight; lcd2004: 20x4). It prints what
+        it shows ("LCD pins: |...|"), and any pulse of E shorter than the datasheet's times; its pins' own changes are not
+        printed.
+
+        --profile writes where the CPU's cycles went to a file when the run stops, as tools/rp2040-sim/profile.mjs writes
+        it: the cycles of each instruction address (in bytes) from the first time the program reaches --profile-from's
+        address, those of the waits --profile-waits lists ([[start, end, kind], ...]) apart, for the tests' measurements.
 
         --adc sets the voltage on an analog input of the STM8S103 (AIN2-AIN6: PC4, PD2, PD3, PD5, PD6; 0 to 3.3 V against
         VDD, 1.65V reads 512 of 1023; or 512, a reading), from the start or from a time on, e.g. --adc PD3=1.65V@10ms.
@@ -613,6 +685,8 @@ public static partial class Simulation
         }
 
         chip.Log = Log;
+        var profile = options.Profile is null ? null : new Profile(chip, options.ProfileFrom, options.ProfileWaits);
+        chip.Profiler = profile ?? chip.Profiler;
         setUp?.Invoke(chip);
         Log(string.Create(CultureInfo.InvariantCulture,
             $"booting {options.Image} on the {chip.Name} ({chip.ImageBytes} bytes of program memory), running " +
@@ -638,16 +712,23 @@ public static partial class Simulation
             ScheduleSends(chip, ports[group.Key], [.. group]);
         }
 
-        DeviceCatalog.Attach(chip, options.Devices, options.Analog, name => Pin(chip, name));
+        DeviceCatalog.Attach(chip, options.Devices, options.Analog, options.DeviceAnalog, name => Pin(chip, name));
         PinWaves.Attach(chip, options.Waves, options.Loops, name => Pin(chip, name));
         var finishPins = Ws2812Pin.Attach(chip, options.PinDevices, name => Pin(chip, name));
+        var finishLcd = LcdOnPins.Attach(chip, options.Lcd, name => Pin(chip, name));
         var console = PinConsole.Attach(chip, options.Console, name => Pin(chip, name));
         var socket = PadaukSocket.Attach(chip, options.Padauk, name => Pin(chip, name));
         chip.Run(Tick(options.Milliseconds));
         finishPins();
+        finishLcd();
         console?.Finish();
         socket?.Finish();
         foreach (var bus in chip.I2cBuses)
+        {
+            bus.Finish();
+        }
+
+        foreach (var bus in chip.SpiBuses)
         {
             bus.Finish();
         }
@@ -672,6 +753,11 @@ public static partial class Simulation
         if (options.FlashFile is { } keep && chip.KeptMemory is { } memory)
         {
             File.WriteAllBytes(keep, memory);
+        }
+
+        if (profile is not null)
+        {
+            profile.Write(options.Profile!, chip.Nanoseconds);
         }
 
         if (options.Stack && chip is Pdk14Chip padauk)

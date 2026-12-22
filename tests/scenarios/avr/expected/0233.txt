@@ -1,0 +1,5 @@
+booting {program} (6230 bytes of flash), running 1000 ms of simulated time
+[     0.058 ms] D3 low
+[     0.084 ms] USART0 baud 117647
+[    11.581 ms] USART0: Unhandled exception. System.ArgumentOutOfRangeException: A pulse of -1 microseconds is shorter than none. (Parameter 'microseconds')
+[    11.667 ms] stopped: the program hit a breakpoint (break) at pc 0x06a2, e.g. a division by zero

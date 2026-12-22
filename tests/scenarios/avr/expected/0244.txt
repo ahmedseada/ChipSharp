@@ -1,0 +1,15 @@
+booting {program} (9083 bytes of flash), running 120000 ms of simulated time
+[     0.125 ms] USART0 baud 117647
+[     0.906 ms] USART0: road : 2
+[     2.028 ms] USART0:     east -2
+[    17.679 ms] USART0: 4000000000 -9223372036854775808 18446744073709551615 True False 1.5 -0.1 200 -4 -300 65000 2147483647 -2147483648
+[    57.410 ms] USART0: NaN -Infinity -0 1E-07 5E-324 4.5 -0.03333333333333333
+[    61.272 ms] USART0: [north] [] [lit] [] [easteasteasteasteast]
+[    61.531 ms] USART0: 2
+[    62.050 ms] USART0: east
+[    62.222 ms] USART0: 
+[    62.395 ms] USART0: 
+[    63.955 ms] USART0: no end 2 2!east?
+[    65.533 ms] USART0: {braces} 2 34567
+[    65.964 ms] USART0: True (no line ending)
+[    65.964 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

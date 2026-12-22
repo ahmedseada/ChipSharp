@@ -1,0 +1,4 @@
+booting {program} (5103 bytes of flash), running 1000 ms of simulated time
+[     0.045 ms] USART0 baud 117647
+[    17.679 ms] USART0: Unhandled exception. System.ArgumentOutOfRangeException: The ATmega328P cannot make a PWM frequency of 20 Hz on pin 3: Timer2 makes 30 to 62500 Hz (pin 9, any from 1 to 10000 Hz). (Parameter 'frequency')
+[    17.765 ms] stopped: the program hit a breakpoint (break) at pc 0x05b4, e.g. a division by zero

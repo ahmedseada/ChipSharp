@@ -1,0 +1,22 @@
+booting {program} (12845 bytes of flash), running 120000 ms of simulated time
+[     0.105 ms] USART0 baud 117647
+[     1.860 ms] USART0: 0: 0x3F, 6 segments
+[     3.699 ms] USART0: 1: 0x06, 2 segments
+[     5.538 ms] USART0: 2: 0x5B, 5 segments
+[     7.376 ms] USART0: 3: 0x4F, 5 segments
+[     9.215 ms] USART0: 4: 0x66, 4 segments
+[    11.053 ms] USART0: 5: 0x6D, 5 segments
+[    12.892 ms] USART0: 6: 0x7D, 6 segments
+[    14.731 ms] USART0: 7: 0x07, 3 segments
+[    16.569 ms] USART0: 8: 0x7F, 7 segments
+[    18.408 ms] USART0: 9: 0x6F, 6 segments
+[    24.535 ms] USART0: 1234 takes 72 mA; the last 6 add up to 1234
+[    31.543 ms] USART0: 9139 takes 85.25 mA; the last 6 add up to 10373
+[    37.910 ms] USART0: 4474 takes 68 mA; the last 6 add up to 14847
+[    44.961 ms] USART0: 1819 takes 75.75 mA; the last 6 add up to 16666
+[    52.045 ms] USART0: 3234 takes 85.75 mA; the last 6 add up to 19900
+[    59.030 ms] USART0: 3139 takes 80.75 mA; the last 6 add up to 23039
+[    65.898 ms] USART0: 2474 takes 72.25 mA; the last 6 add up to 24279
+[    72.807 ms] USART0: 7819 takes 80.25 mA; the last 6 add up to 22959
+[    79.868 ms] USART0: 5234 takes 85.75 mA; the last 6 add up to 23719
+[    79.953 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

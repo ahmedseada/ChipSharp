@@ -1,0 +1,15 @@
+booting {program} (5363 bytes of flash), running 1000 ms of simulated time
+[     1.150 ms] USB attached, full speed
+[   101.150 ms] USB bus reset
+[   121.276 ms] USB SET_ADDRESS 5
+[   123.357 ms] USB device 1209:0001, USB 2.00, class ef/02/01, endpoint 0 of 64 bytes
+[   123.638 ms] USB configuration: 2 interfaces, CDC ACM (interface 0, data 1, with an interface association), notification IN 0x81, bulk IN 0x83 and OUT 0x02 of 64 bytes, 500 mA
+[   123.958 ms] USB strings: manufacturer "ChipSharp", product "ChipSharp Pro Micro"
+[   124.018 ms] USB SET_CONFIGURATION 1
+[   124.018 ms] USB port opened: 115200 baud, DTR on
+[   202.161 ms] USB: tick 2
+[   302.160 ms] USB: tick 3
+[   400.000 ms] USB port: 1200 baud, DTR on
+[   401.000 ms] USB port: 1200 baud, DTR off
+[   529.096 ms] watchdog reset: MCUSR WDRF set, the bootloader's key 0x7777 at 0x0800 and 0x0000 at 0x0afe (RAMEND - 1); Caterina stays in its bootloader when it finds 0x7777 where it looks
+[   529.096 ms] stopped: the watchdog reset the chip

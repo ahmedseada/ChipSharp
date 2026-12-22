@@ -1,0 +1,2 @@
+booting {program} (4 bytes of flash), running 10 ms of simulated time on an ATtiny85 at 8 MHz (attiny85)
+[     0.000 ms] stopped: the program ran mul at pc 0x0002, an instruction the ATtiny85's avr25 core does not have

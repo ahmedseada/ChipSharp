@@ -1,0 +1,18 @@
+booting {program} (9710 bytes of flash), running 120000 ms of simulated time
+[     0.079 ms] USART0 baud 117647
+[     1.811 ms] USART0: i= 0|000|even|False
+[     3.538 ms] USART0: i= 1|001|odd|False
+[     5.265 ms] USART0: i= 2|004|even|True
+[     5.955 ms] USART0: two: 2
+[     7.682 ms] USART0: i= 3|009|odd|False
+[     8.373 ms] USART0: 3 2 1 
+[     9.598 ms] USART0: state 10 end
+[    10.895 ms] USART0: state 0 off0!
+[    11.671 ms] USART0: k =   0
+[    12.103 ms] USART0: v=5
+[    12.621 ms] USART0: v=-6
+[    14.099 ms] USART0: 1.5 zero
+[    15.912 ms] USART0: x=9 on=True c=5 a=5
+[    17.726 ms] USART0: x=9 on=True c=5 a=6
+[    18.503 ms] USART0: 964True
+[    18.589 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

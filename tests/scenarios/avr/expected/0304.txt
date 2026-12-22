@@ -1,0 +1,26 @@
+booting {program} (9556 bytes of flash), running 1000 ms of simulated time
+[     0.075 ms] A4 input pull-up
+[     0.075 ms] A5 input pull-up
+[     0.140 ms] I2C0 100000 Hz
+[     0.147 ms] I2C0 0x21 write: no answer
+[     0.189 ms] I2C0 0x38 write: no answer
+[     0.231 ms] I2C0 0x3f write: no answer
+[     0.276 ms] I2C0 0x23 write: no answer
+[     0.318 ms] I2C0 0x60 write: no answer
+[     0.358 ms] I2C0 0x57 read: no answer
+[     0.410 ms] I2C0 0x45 write: no answer
+[     0.465 ms] I2C0 0x4f write: no answer
+[     0.520 ms] I2C0 0x40 write: no answer
+[     0.567 ms] I2C0 0x49 write: no answer
+[     0.626 ms] I2C0 0x77 write: no answer
+[     0.674 ms] I2C0 0x69 write: no answer
+[     0.714 ms] I2C0 0x45 write: no answer
+[     0.751 ms] I2C0 0x5c write: no answer
+[     0.834 ms] I2C0 0x3d write: no answer
+[     0.980 ms] USART0 baud 117647
+[     1.329 ms] USART0: 116
+[     1.816 ms] USART0: 115
+[     2.075 ms] USART0: 0
+[     2.119 ms] I2C0 0x70 write 09
+[     2.593 ms] USART0: True
+[     2.679 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

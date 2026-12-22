@@ -1,7 +1,8 @@
 // ChipSharp runtime, shared by every runtime with an IP stack: the core of ChipSharp.Hardware's Net, what
 // ChipSharp.Library's ChipRuntime.Net... functions are on a target whose file says "net": true. The stack itself is a
 // small layer of each runtime's own under it (the port, below): on the PC Windows' sockets
-// (src/ChipSharp.Runtime.Windows/chipsharp_net_windows.c, Winsock 2); next ESP-IDF's lwIP on the ESP32-S3 and the ESP32.
+// (src/ChipSharp.Runtime.Windows/chipsharp_net_windows.c, Winsock 2); ESP-IDF's lwIP on the ESP32-S3 and the ESP32
+// (src/ChipSharp.Runtime.EspIdf/espidf_net.c, in the glue of a program that uses Net).
 // Every port runs this same file, so what the PC's tests show of it is what each chip does.
 //
 // Freestanding: no headers and no C library; no heap (the socket table is static, sized here), so a program without a

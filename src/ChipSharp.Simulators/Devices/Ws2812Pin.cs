@@ -93,7 +93,7 @@ public static partial class Ws2812Pin
         return () => chains.ForEach(chain => chain.Finish());
     }
 
-    [GeneratedRegex(@"^([A-Za-z]+[0-9]+)=([a-z0-9-]+)$")]
+    [GeneratedRegex(@"^([A-Za-z]*[0-9]+)=([a-z0-9-]+)$")]
     private static partial Regex PinPattern();
 
     /// <summary>"288" or "288-296": the lowest and highest of some times, in whole nanoseconds.</summary>

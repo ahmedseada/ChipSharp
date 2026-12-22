@@ -1,0 +1,18 @@
+booting {program} (9330 bytes of flash), running 120000 ms of simulated time
+[     0.126 ms] USART0 baud 117647
+[     0.906 ms] USART0: road : 7
+[     1.252 ms] USART0: aa
+[     2.029 ms] USART0: a7aTrue
+[     2.922 ms] USART0: v7891011
+[     3.700 ms] USART0: aaaaaaa
+[     3.958 ms] USART0: 7
+[     4.217 ms] USART0: 7
+[     4.390 ms] USART0: 
+[     5.426 ms] USART0: lane 7 cut
+[     6.549 ms] USART0: lane 7 no!a
+[     6.808 ms] USART0: 7
+[     9.630 ms] USART0: True1.52.53456-78
+[    10.149 ms] USART0: 3a12
+[    11.271 ms] USART0: x=7, pqpqrs
+[    12.494 ms] USART0: 07000007000
+[    12.580 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

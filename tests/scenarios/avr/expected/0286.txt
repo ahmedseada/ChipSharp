@@ -1,0 +1,6 @@
+booting {program} (3122 bytes of flash), running 1000 ms of simulated time
+[     0.064 ms] A4 input pull-up
+[     0.064 ms] A5 input pull-up
+[     0.125 ms] USART0 baud 117647
+[    14.388 ms] USART0: Unhandled exception. System.InvalidOperationException: Pin 18 (A4) is the I2C bus's (I2c.Open: SDA on A4, SCL on A5), so it cannot be an analog input. Use A0 to A3.
+[    14.474 ms] stopped: the program hit a breakpoint (break) at pc 0x0480, e.g. a division by zero

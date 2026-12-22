@@ -1,0 +1,1 @@
+Unhandled exception. System.InvalidOperationException: I2C0 is not open: call I2c.Open(0, 18, 19, frequency) first (SDA on A4, SCL on A5).

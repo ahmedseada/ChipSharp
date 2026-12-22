@@ -1,0 +1,4 @@
+booting {program} (2531 bytes of flash), running 1000 ms of simulated time
+[     0.030 ms] USART0 baud 117647
+[    11.873 ms] USART0: Unhandled exception. System.ArgumentException: Pin 4 is not the SDA pin of I2C0: on the Arduino Uno it is pin 18 (A4). (Parameter 'sda')
+[    11.959 ms] stopped: the program hit a breakpoint (break) at pc 0x035a, e.g. a division by zero

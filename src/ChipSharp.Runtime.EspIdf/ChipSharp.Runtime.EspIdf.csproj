@@ -28,6 +28,10 @@
     <!-- the glue, built by ESP-IDF's GCC: the program's task and the contract's chip half; the Wi-Fi contract -->
     <EmbeddedResource Include="espidf_xtensa.c" LogicalName="espidf_xtensa.c" />
     <EmbeddedResource Include="espidf_wifi.c" LogicalName="espidf_wifi.c" />
+    <!-- the network's sockets (the feature Net): the core shared with the PC's runtime, lwIP's port, lwIP's options -->
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_net.c" LogicalName="chipsharp_net.c" />
+    <EmbeddedResource Include="espidf_net.c" LogicalName="espidf_net.c" />
+    <EmbeddedResource Include="sdkconfig.net" LogicalName="sdkconfig.net" />
     <!-- the ESP32-S3's serial ports with the uart event, I2C and SPI (Wi-Fi wave 2, piece E1), and the header they share -->
     <EmbeddedResource Include="espidf_peripherals.h" LogicalName="espidf_peripherals.h" />
     <EmbeddedResource Include="espidf_uart.c" LogicalName="espidf_uart.c" />

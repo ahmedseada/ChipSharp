@@ -99,6 +99,17 @@
 
 **ChipSharp.Hardware**
 
+- Networking on the ESP32-S3 and ESP32 (new, networking's N2): `Net` runs on `esp32s3-devkitc`, `esp32s3-n16r8`,
+  `esp32-devkitc` and `esp32-cam`, over ESP-IDF's lwIP: a program that uses it is built as an ESP-IDF app, with the
+  Wi-Fi glue that starts the network (join with `Wifi.Connect` first; before that `Net` says `NoNetwork`), the same core
+  as the PC's and lwIP's port under it. Names go through lwIP's own DNS client, waited for at most the call's timeout
+  (`NotFound` for no such name, `Timeout` for no answer). Only a program that uses `Net` has lwIP's options
+  (`CONFIG_LWIP_SO_RCVBUF`) and the new files, so a program with `Wifi` alone is built as before, byte for byte. Proven in
+  Espressif's QEMU on both chips over its Ethernet card, against servers on the PC (names from a stand-in at the gateway,
+  TCP both ways, UDP, a listener reached through `hostfwd`, 8 sockets, the stop under `Interrupts.Off`); the radio's
+  network is the board's to try. A new example, `esp32s3-web-get`, fetches a web page (784.8 KB on the S3; the Wi-Fi
+  example 764.4 KB) (docs/hardware/net.md, "On the ESP32-S3 and ESP32"; docs/targets/esp-idf.md).
+
 - Networking on the PC (new, networking's N1): `Net` runs on `-t host`, `host-c` and `host-vm` built on Windows, over
   Windows' own sockets (Winsock 2; only a program that calls `Net` imports `ws2_32.dll`), under a core every IP stack
   will share (`chipsharp_net.c`: the socket table, the number and kind checks, the errors, the deadlines). No network to
