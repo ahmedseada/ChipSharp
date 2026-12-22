@@ -33,7 +33,8 @@ public sealed class Pms150cPfs173Tests(ITestOutputHelper output) : IDisposable
     /// <summary>
     /// The boards' facts: one-time programmable (the PMS150C) or not, easypdkprog's IC, the stack the variables leave (the
     /// PMS150C's 36 of its 64 bytes; the PFS173 the PDK14's 48, from targets/arch/pdk14.json), the chip's I/O registers
-    /// (22 on the PMS150C, 53 on the PFS173), SDCC to build and easypdkprog to flash with, no driver (a CDC port).
+    /// (22 on the PMS150C, 53 on the PFS173), SDCC to build, nothing to flash with (ChipSharp's own Easy PDK client, W6c)
+    /// and easypdkprog as the fallback (<c>--with-fallback</c>, for <c>--flasher easypdkprog</c>), no driver (a CDC port).
     /// </summary>
     [Theory]
     [InlineData("pms150c-bare", true, "PMS150C", "36", 22, 1008, 64)]
@@ -52,7 +53,9 @@ public sealed class Pms150cPfs173Tests(ITestOutputHelper output) : IDisposable
         Assert.Equal(registers, target.Settings["ioRegisters"]!.AsObject().Count);
         Assert.Equal(((ulong)words * 2, (ulong)ram), (target.Memory["program"].End, target.Memory["ram"].End));
         Assert.Equal(["sdcc"], tools.Build);
-        Assert.Equal(["easypdkprog"], tools.Flash);
+        Assert.Empty(tools.Flash);
+        Assert.Equal(["easypdkprog"], tools.Fallback);
+        Assert.Equal("easypdk-client", target.Setting("flasher"));
         Assert.Empty(tools.Drivers);
     }
 

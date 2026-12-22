@@ -360,8 +360,11 @@ public sealed partial class PadaukCoreTests : IDisposable
     {
         var header = PadaukRuntime.ClockHeader(Targets.Load(board));
 
-        // the PMS150C's PADIER bits 2-1 "keep 00" (its datasheet V1.13, 6.9); every other chip's all on
-        Assert.Contains(PadaukRuntime.ChipName(Targets.Load(board)) == "pms150c" ? "#define PADAUK_PADIER 0xf9\n" : "#define PADAUK_PADIER 0xff\n",
+        // the PMS150C's PADIER bits 2-1 "keep 00" (its datasheet V1.13, 6.9), and the PMS150G's (its datasheet V0.12, 6.9
+        // and 9.1.1 (2)); every other chip's all on
+        Assert.Contains(PadaukRuntime.ChipName(Targets.Load(board)) is "pms150c" or "pms150g"
+                ? "#define PADAUK_PADIER 0xf9\n"
+                : "#define PADAUK_PADIER 0xff\n",
             header, StringComparison.Ordinal);
     }
 

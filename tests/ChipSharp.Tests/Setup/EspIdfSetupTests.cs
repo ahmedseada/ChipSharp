@@ -30,9 +30,11 @@ public sealed class EspIdfSetupTests : IDisposable
         var tools = TargetTools.Read(Shipped.Load("esp32s3-devkitc"));
 
         Assert.Equal(WifiTools, tools.Wifi);
-        Assert.Equal(["esp-clang", "esptool"], tools.Needed(withEmulators: false));
-        Assert.Equal(["esp-clang", .. WifiTools, "esptool"], tools.Needed(withEmulators: false, withWifi: true));
-        Assert.Equal(["wifi", "build", "flash"], new[] { "cmake", "esp-clang", "esptool" }.Select(tools.Use));
+        // esptool is the S3's fallback (its flasher is esp-rom, ChipSharp's own): only --with-fallback installs it
+        Assert.Equal(["esp-clang"], tools.Needed(withEmulators: false));
+        Assert.Equal(["esp-clang", .. WifiTools], tools.Needed(withEmulators: false, withWifi: true));
+        Assert.Equal(["esp-clang", .. WifiTools, "esptool"], tools.Needed(withEmulators: false, withWifi: true, withFallback: true));
+        Assert.Equal(["wifi", "build", "fallback"], new[] { "cmake", "esp-clang", "esptool" }.Select(tools.Use));
         Assert.Equal(WifiTools, TargetTools.Read(Shipped.Load("esp32s3-n16r8")).Wifi);
         Assert.Equal(WifiTools, TargetTools.Read(Shipped.Load("esp32-devkitc")).Wifi);
         Assert.Equal(WifiTools, TargetTools.Read(Shipped.Load("esp32-cam")).Wifi);
@@ -48,9 +50,10 @@ public sealed class EspIdfSetupTests : IDisposable
         Assert.Equal(0, ChipSharpSetup.Check(request, Locator(), new DriverCheck(Path.Combine(_scratch.Folder, "no-inf")), output));
 
         var lines = Lines(output);
-        Assert.Equal($"Tools for esp32s3-devkitc (build, flash), the tools folder {_scratch.Root}:", lines[0]);
+        Assert.Equal($"Tools for esp32s3-devkitc (build), the tools folder {_scratch.Root}:", lines[0]);
         Assert.Equal(@"  esp-clang    build    found    D:\Tools\esp-clang\esp-clang\bin\clang.exe", lines[1]);
-        Assert.Equal(@"  esptool      flash    found    D:\Tools\esptool\Scripts\esptool.exe", lines[2]);
+        Assert.Equal("  (--with-fallback adds esptool: what chipsharp flash --flasher esptool runs in place of the board's own " +
+            "flasher)", lines[2]);
         var size = WifiTools.Sum(id => request.Manifest[id].Download!.TotalSize!.Value) + request.Manifest["esp-idf-python"].PackagesSize!.Value;
         Assert.Contains($"  (--with-wifi adds esp-idf, xtensa-esp-elf, cmake, ninja, esp-idf-python: what a program that uses Wifi " +
             $"builds with, {Sizes.Text(size)} to download)", lines);
@@ -66,7 +69,7 @@ public sealed class EspIdfSetupTests : IDisposable
         Assert.Equal(1, ChipSharpSetup.Check(request, Locator(), new DriverCheck(Path.Combine(_scratch.Folder, "no-inf")), output));
 
         var lines = Lines(output);
-        Assert.Equal($"Tools for esp32s3-devkitc (build, wifi, flash), the tools folder {_scratch.Root}:", lines[0]);
+        Assert.Equal($"Tools for esp32s3-devkitc (build, wifi), the tools folder {_scratch.Root}:", lines[0]);
         Assert.Equal(
             [
                 @"  esp-clang      build    found    D:\Tools\esp-clang\esp-clang\bin\clang.exe",
@@ -75,9 +78,9 @@ public sealed class EspIdfSetupTests : IDisposable
                 "  cmake          wifi     missing  cmake was not found.",
                 "  ninja          wifi     missing  ninja was not found.",
                 "  esp-idf-python wifi     missing  esp-idf-python was not found.",
-                @"  esptool        flash    found    D:\Tools\esptool\Scripts\esptool.exe",
             ],
-            lines[1..8]);
+            lines[1..7]);
+        Assert.DoesNotContain(lines, line => line.StartsWith("  esptool ", StringComparison.Ordinal));   // esp-rom's fallback
         Assert.DoesNotContain(lines, line => line.Contains("--with-wifi adds", StringComparison.Ordinal));
         var python = request.Manifest["esp-idf-python"].Download!.TotalSize!.Value + request.Manifest["esp-idf-python"].PackagesSize!.Value;
         Assert.StartsWith("3 tools are missing: chipsharp setup -t esp32s3-devkitc --with-wifi installs them, downloading ", lines[^1]);
@@ -149,7 +152,9 @@ public sealed class EspIdfSetupTests : IDisposable
         Assert.True(File.Exists(python.Packages), $"{python.Packages} is not there");
         var pins = File.ReadAllLines(python.Packages!).Where(line => line.Length > 0 && !line.StartsWith('#')).ToList();
         Assert.Equal(12, pins.Count);
-        Assert.All(pins, line => Assert.Matches(new Regex(@"^[A-Za-z0-9_.-]+==[0-9][0-9A-Za-z.]* --hash=sha256:[0-9a-f]{64}$"), line));
+        // each pinned by its hash; PyYAML, with compiled code, by two: its wheel for Windows and for Linux (L1)
+        Assert.All(pins, line => Assert.Matches(new Regex(@"^[A-Za-z0-9_.-]+==[0-9][0-9A-Za-z.]*( --hash=sha256:[0-9a-f]{64})+$"), line));
+        Assert.Single(pins, line => line.Split(" --hash=").Length > 2);
         Assert.Contains($"Their wheels are {python.PackagesSize:N0} bytes", File.ReadAllText(python.Packages!), StringComparison.Ordinal);
         Assert.All(WifiTools, id => Assert.False(manifest[id].Optional));
     }

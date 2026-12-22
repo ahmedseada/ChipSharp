@@ -43,7 +43,7 @@ public sealed class ProMicroBoardTests : IDisposable
 
         Assert.Equal(["promicro", "atmega32u4", "avr"], board.InheritanceChain);
         Assert.True(board.IsComplete);
-        Assert.Equal(("llvm", "zig", "atmega32u4", "hex", "avrdude"),
+        Assert.Equal(("llvm", "zig", "atmega32u4", "hex", "avr-serial"),
             (board.Backend, board.Toolchain, board.Runtime, board.Image, board.Flasher));
         Assert.Equal(("16000000", "atmega32u4", "43"), (board.Setting("clockHz"), board.Setting("mmcu"), board.Setting("vectors")));
         // Caterina's 4 KB from 0x7000 (boards.txt: upload.maximum_size=28672); 2.5 KB of RAM from 0x100 but the bootloader
