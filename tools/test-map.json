@@ -562,6 +562,18 @@
     { "paths": ["tests/ChipSharp.Tests/Conformance/Esp32c6ChipSimulator.cs"], "tests": ["esp32c6", "ChipSimulatorTests"] },
     { "paths": ["tests/ChipSharp.Tests/Conformance/Rp2350ChipSimulator.cs"], "tests": ["rp2350", "ChipSimulatorTests"] },
     { "paths": ["tests/ChipSharp.Tests/Conformance/Esp32c3ChipSimulator.cs"], "tests": ["esp32c3", "ChipSimulatorTests"] },
+    // the tests of the AVR fixes of December 2026 (big structs by address, the lost products in r0, Structs/Large, the frame
+    // pointer's byte): each class its own file; the programs and the builds and runs they share, every class that runs one;
+    // AvrBigStructTests' .ll of a C# program is the stack and frame pointer tests' too
+    { "paths": ["tests/ChipSharp.Tests/Avr/AvrProductsTests.cs"], "tests": ["AvrProductsTests"] },
+    { "paths": ["tests/ChipSharp.Tests/Avr/AvrLostProductTests.cs"], "tests": ["AvrLostProductTests"] },
+    { "paths": ["tests/ChipSharp.Tests/Avr/AvrStructStackTests.cs"], "tests": ["AvrStructStackTests"] },
+    { "paths": ["tests/ChipSharp.Tests/Avr/AvrFramePointerTests.cs"], "tests": ["AvrFramePointerTests"] },
+    { "paths": ["tests/ChipSharp.Tests/Avr/AvrBigStructTests.cs"], "tests": ["AvrBigStructTests", "AvrStructStackTests",
+        "AvrFramePointerTests"] },
+    { "paths": ["tests/ChipSharp.Tests/Avr/AvrStructPrograms.cs", "tests/ChipSharp.Tests/Avr/AvrProductPrograms.cs",
+        "tests/ChipSharp.Tests/Avr/AvrFixRuns.cs"], "tests": ["AvrBigStructTests", "AvrLostProductTests", "AvrStructStackTests",
+        "AvrFramePointerTests"] },
     { "paths": ["tests/ChipSharp.Tests/*/**"], "tests": ["{1}:"], "users": true },
     { "paths": ["tests/ChipSharp.Tests/*Tests.cs"], "tests": ["targets:", "components:"] },
     // the parts that wait, compiled once more over a clock the tests move: their logic tests are among the parts' own
