@@ -81,6 +81,8 @@
 //                                 Renode)
 //          --with-wifi            with setup: what a program that uses Wifi builds with too, on a board that builds
 //                                 one with ESP-IDF (ESP-IDF, its GCC, CMake, Ninja and a Python: about 0.8 GB)
+//          --with-fallback        with setup: the outside tools the board's own flasher replaced too (probe-rs where
+//                                 the flasher is stlink), which flash --flasher <tool> runs instead
 //          --tools-dir <folder>   with setup: where the tools go (default: $env:CHIPSHARP_TOOLS, then
 //                                 %LOCALAPPDATA%\ChipSharp\tools)
 //          --manifest <file>      with setup: the list of tools (default: setup\tools.json next to chipsharp.exe)
@@ -127,6 +129,7 @@ try
     var checkOnly = TakeFlag(rest, "--check");
     var withEmulators = TakeFlag(rest, "--with-emulators");
     var withWifi = TakeFlag(rest, "--with-wifi");
+    var withFallback = TakeFlag(rest, "--with-fallback");
     var toolsDir = TakeOption(rest, "--tools-dir");
     var manifestPath = TakeOption(rest, "--manifest");
     var emit = TakeOption(rest, "--emit") switch
@@ -363,7 +366,7 @@ try
             Environment.SetEnvironmentVariable(InstalledTools.RootVariable, root);
             var manifest = ToolManifest.Load(manifestPath ?? ToolManifest.DefaultPath(AppContext.BaseDirectory));
             var command = (everyBoard ? "chipsharp setup --all" : $"chipsharp setup -t {boards[0].Name}") +
-                (withEmulators ? " --with-emulators" : "") + (withWifi ? " --with-wifi" : "") +
+                (withEmulators ? " --with-emulators" : "") + (withWifi ? " --with-wifi" : "") + (withFallback ? " --with-fallback" : "") +
                 (toolsDir is null ? "" : $" --tools-dir {ChipSharpQuoted(root)}");
             var request = new SetupRequest
             {
@@ -372,6 +375,7 @@ try
                 Targets = boards,
                 WithEmulators = withEmulators,
                 WithWifi = withWifi,
+                WithFallback = withFallback,
                 Manifest = manifest,
                 ToolsRoot = root,
                 DefaultRoot = defaultRoot,
@@ -479,7 +483,7 @@ try
                   chipsharp targets list
                   chipsharp targets show <name>
                   chipsharp setup -t|--target <board> | --all [--check] [--with-emulators] [--with-wifi]
-                                  [--tools-dir <folder>] [--manifest <file>]
+                                  [--with-fallback] [--tools-dir <folder>] [--manifest <file>]
                   chipsharp disasm <program.csbc>
                   chipsharp run <program.csbc>
                   chipsharp --version
@@ -525,6 +529,8 @@ try
                   --with-emulators        setup: the emulators' tools too (Node.js, Espressif's QEMU, Renode)
                   --with-wifi             setup: what a program that uses Wifi builds with too, on a board that builds
                                           one with ESP-IDF (the ESP32-S3's): ESP-IDF and its tools, about 0.8 GB
+                  --with-fallback         setup: the outside tools the board's own flasher replaced too (esptool
+                                          where it is esp-rom), for flash --flasher <tool>
                   --tools-dir <folder>    setup: where the tools go (default: %LOCALAPPDATA%\ChipSharp\tools, or set
                                           CHIPSHARP_TOOLS, which build and flash read too)
                   --manifest <file>       setup: the list of tools to download (default: setup\tools.json next to
