@@ -51,8 +51,8 @@ namespace ChipSharp.Tests.EspIdf;
 /// <para>
 /// Written before E1 by its test shell, every test skipped; E1 runs the ESP32-S3's (the QEMU and build tests as
 /// [EspIdfFact] and [EspIdfTheory], skipped where ESP-IDF or QEMU is missing; the checks without tools plain). The classic
-/// ESP32's stay skipped (<see cref="NotYetOnEsp32"/>) until D1, the ESP32's ESP-IDF build, is there; they are plain [Fact]
-/// and [Theory] while skipped (a QemuTheory skipped as a whole breaks the run when a class has two).
+/// ESP32's stayed skipped until D1 (the ESP32's ESP-IDF build) and Wi-Fi wave 2's E2b (the ESP32's Uart, I2c and Spi in
+/// that build) were there; they run now, as [EspIdfFact] and a plain [Theory] (wave 1's test agent, 2026-12-22).
 /// </para>
 /// <para>
 /// When E1 lands, these existing assertions change (E1's implementer edits them; this shell does not):
@@ -77,10 +77,6 @@ namespace ChipSharp.Tests.EspIdf;
 /// </summary>
 public sealed class EspIdfPeripheralsE1Tests : IDisposable
 {
-    /// <summary>Why the classic ESP32's tests here are skipped: E1 there, and D1 (the ESP32's ESP-IDF build) under it.</summary>
-    private const string NotYetOnEsp32 = "Wi-Fi wave 2 E1 on the classic ESP32: not implemented yet, and needs D1 (the " +
-        "ESP32's ESP-IDF build) first.";
-
     /// <summary>The words of an ESP-IDF build's refusal of a kind it has no runtime for (EspIdfCheckTests).</summary>
     private const string NotInWifiProgram = " is not in a program that uses Wifi on ";
 
@@ -235,9 +231,14 @@ public sealed class EspIdfPeripheralsE1Tests : IDisposable
 
         var glue = runtime.Glue(variant, [EspIdfBuild.Wifi]).Files.Select(file => file.FileName).ToList();
 
-        Assert.Equal(["espidf_peripherals.h", "espidf_uart.c", "espidf_i2c.c", "espidf_spi.c"], glue.Skip(3));
-        Assert.Equal(["esp_hal_i2c", "esp_hal_gpspi"], runtime.Components(variant, [EspIdfBuild.Wifi]));
-        Assert.Equal(["esp_wifi", "esp_netif", "esp_event", "nvs_flash", "esp_hal_i2c", "esp_hal_gpspi", "esp_eth"],
+        // E1's three, then E2b's pulse counters and bit streams, then E2a's analog header with PWM and the ADC (the S3 has
+        // no DAC), and their HAL components (E2a's esp_hal_ledc and esp_hal_ana_conv, E2b's esp_hal_pcnt and esp_hal_rmt)
+        Assert.Equal(["espidf_peripherals.h", "espidf_uart.c", "espidf_i2c.c", "espidf_spi.c", "espidf_pulse_counter.c",
+            "espidf_bitstream.c", "espidf_analog.h", "espidf_pwm.c", "espidf_adc.c"], glue.Skip(3));
+        Assert.Equal(["esp_hal_i2c", "esp_hal_gpspi", "esp_hal_ledc", "esp_hal_ana_conv", "esp_hal_pcnt", "esp_hal_rmt"],
+            runtime.Components(variant, [EspIdfBuild.Wifi]));
+        Assert.Equal(["esp_wifi", "esp_netif", "esp_event", "nvs_flash", "esp_hal_i2c", "esp_hal_gpspi", "esp_hal_ledc",
+                "esp_hal_ana_conv", "esp_hal_pcnt", "esp_hal_rmt", "esp_eth"],
             ChipSharp.Toolchain.EspIdf.EspIdfProject.Requires([EspIdfBuild.Wifi], "openeth", runtime.Components(variant, [EspIdfBuild.Wifi])));
         // the uart event's entry (esp32s3.json: "interrupts.uart" irq 5, cleared by espidf_uart.c's chipsharp_clear_uart_event)
         Assert.Contains("#define CHIPSHARP_UART_EVENT chipsharp_isr_irq5\n", EspIdfXtensaRuntime.TargetHeader(variant).Content,
@@ -262,7 +263,7 @@ public sealed class EspIdfPeripheralsE1Tests : IDisposable
         },
     };
 
-    [Theory(Skip = NotYetOnEsp32)]
+    [Theory]
     [MemberData(nameof(Esp32Statements))]
     public void In_a_Wifi_program_on_an_ESP32_board_the_check_takes_Uart_with_Close_and_DetectBaud_I2c_and_Spi(string board,
         string statements)
@@ -628,7 +629,7 @@ public sealed class EspIdfPeripheralsE1Tests : IDisposable
 
     // ---- in QEMU, the esp32 machine (with D1) -------------------------------------------------------------------------
 
-    [Fact(Skip = NotYetOnEsp32)] // [EspIdfFact] once not skipped (see the class)
+    [EspIdfFact]
     public async Task I2c_writes_and_reads_QEMUs_TMP105_with_a_repeated_start_in_a_Wifi_program_on_the_ESP32()
     {
         // Esp32PeripheralQemuTests' TMP105 program (QEMU's hw/xtensa/esp32.c puts one at 0x48 on I2C0) in a Wifi program:
@@ -671,7 +672,7 @@ public sealed class EspIdfPeripheralsE1Tests : IDisposable
         Assert.Contains("send(addr:0x48) data:0x60", File.ReadAllText(Path.Combine(folder, "qemu.log")), StringComparison.Ordinal);
     }
 
-    [Fact(Skip = NotYetOnEsp32)] // [EspIdfFact] once not skipped (see the class)
+    [EspIdfFact]
     public async Task Spi_transactions_end_on_QEMUs_SPI2_and_SPI3_and_move_64_bytes_at_a_time_in_a_Wifi_program_on_the_ESP32()
     {
         // Esp32PeripheralQemuTests' SPI program in a Wifi program: nothing on either bus, so a transfer reads zeros; QEMU's
@@ -723,7 +724,7 @@ public sealed class EspIdfPeripheralsE1Tests : IDisposable
         Assert.Contains(writes, w => w.Address == 0x3FF64000 && (w.Value & (1u << 18)) != 0);
     }
 
-    [Fact(Skip = NotYetOnEsp32)] // [EspIdfFact] once not skipped (see the class)
+    [EspIdfFact]
     public async Task Uart1_and_Uart2_send_and_receive_on_the_ESP32_through_the_programs_pins_with_the_uart_event_on_the_APP_CPU()
     {
         // Esp32PeripheralQemuTests' program in a Wifi program: UART1 on GPIO 27 and 26, UART2 on 25 and 4; the pins through

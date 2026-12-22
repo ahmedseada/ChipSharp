@@ -197,26 +197,17 @@ public sealed class SpanCheckTests : IDisposable
             }
             """);
 
+        // a collection expression as a span (Span<int> listed = [1, 2]: Roslyn's InlineArray2<int> local and its
+        // helpers) is no longer refused: the stack-buffers wave keeps it on the stack (StackBufferCheckTests)
         Assert.Equal(string.Join("\n",
             "Program.Main(), local variable V_2 (int*): unsafe code (pointers, &x, sizeof, fixed) arrives later. For now, "
                 + "use ref parameters, ref locals and structs.",
-            "Program.Main(), local variable V_5 (System.Runtime.CompilerServices.InlineArray2<int>): collection "
-                + "expressions as spans (Span<int> s = [1, 2, 3]) arrive later. For now, use stackalloc int[] { 1, 2, 3 }, "
-                + "or an array: Span<int> s = new int[] { 1, 2, 3 };",
             "Program.Main() at IL_0015 (call): copying a span into a new array (ToArray) arrives later. For "
                 + "now, copy it into an array of your own with CopyTo.",
             "Program.Main() at IL_0021 (localloc): stackalloc of a size known only when the program runs arrives later. "
                 + "For now, give it a constant size, such as stackalloc byte[16].",
             "Program.Main() at IL_002d (localloc): stackalloc into a pointer (int* p = stackalloc int[4]) arrives later. "
-                + "For now, make a span of it: Span<int> buffer = stackalloc int[4];",
-            "Program.Main() at IL_0032 (initobj): collection expressions as spans (Span<int> s = [1, 2, 3]) arrive later. "
-                + "For now, use stackalloc int[] { 1, 2, 3 }, or an array: Span<int> s = new int[] { 1, 2, 3 };",
-            "Program.Main() at IL_003b (call): collection expressions as spans (Span<int> s = [1, 2, 3]) arrive later. "
-                + "For now, use stackalloc int[] { 1, 2, 3 }, or an array: Span<int> s = new int[] { 1, 2, 3 };",
-            "Program.Main() at IL_0045 (call): collection expressions as spans (Span<int> s = [1, 2, 3]) arrive later. "
-                + "For now, use stackalloc int[] { 1, 2, 3 }, or an array: Span<int> s = new int[] { 1, 2, 3 };",
-            "Program.Main() at IL_004f (call): collection expressions as spans (Span<int> s = [1, 2, 3]) arrive later. "
-                + "For now, use stackalloc int[] { 1, 2, 3 }, or an array: Span<int> s = new int[] { 1, 2, 3 };"),
+                + "For now, make a span of it: Span<int> buffer = stackalloc int[4];"),
             string.Join("\n", problems));
     }
 

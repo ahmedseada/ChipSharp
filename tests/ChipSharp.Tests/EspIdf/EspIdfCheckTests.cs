@@ -13,13 +13,14 @@ namespace ChipSharp.Tests.EspIdf;
 /// with ESP-IDF (Wi-Fi wave 1's piece C: the handoff of 2026-12-20, 2.1 and 4 C; the owner's decision of 2026-11-29): the
 /// check sees the board as loaded, before the build's switch, and a board whose chip file has an <c>"espIdf"</c> block
 /// (every S3 board) lets the program call Wifi. In such a program it refuses, once per kind, what the ESP-IDF build has
-/// no runtime for yet (the block's <c>"capabilities"</c> turn them off: PWM, the ADC, the pulse counters, the bit streams
-/// and Ws2812Pin, Storage and the parts that keep data there, ConsolePort; UART1 and UART2, I2C and SPI are on since
-/// Wi-Fi wave 2's piece E1: EspIdfPeripheralsE1Tests), saying
+/// no runtime for yet (the block's <c>"capabilities"</c> turn them off: Storage and the parts that keep data there,
+/// ConsolePort; UART1 and UART2, I2C and SPI are on since Wi-Fi wave 2's piece E1: EspIdfPeripheralsE1Tests; PWM, the ADC
+/// and the temperature sensor since E2a: EspIdfAnalogE2aTests; the pulse counters, the bit streams and Ws2812Pin since
+/// E2b: EspIdfTimingE2bTests), saying
 /// "X is not in a program that uses Wifi on 'esp32s3-devkitc' yet: such a program is built with ESP-IDF (...)"; the same
 /// program without Wifi passes, as the freestanding build has them all. ADC2's pins (the block's <c>"adc2"</c>) are
-/// refused while Wifi is on, on a board whose ESP-IDF build has the ADC (a test board's here: wave 2's piece E brings
-/// it). The chips whose radio comes later (the ESP32, the C3, the C5, the C6, the Pico W) still refuse Wifi, in new words:
+/// refused while Wifi is on, now that the shipped block has the ADC (E2a), with ADC1's pins named in the hint. The chips
+/// whose radio comes later (the C3, the C5, the C6, the Pico W) still refuse Wifi, in new words:
 /// what is planned, that the ESP32-S3 runs it now, and ChipSharp.Components.EspAt, a modem on a serial port, meanwhile.
 /// </summary>
 public sealed class EspIdfCheckTests : IDisposable
@@ -142,19 +143,14 @@ public sealed class EspIdfCheckTests : IDisposable
     }
 
     /// <summary>
-    /// Each kind the S3's ESP-IDF build has no runtime for yet (wave 1's, less E1's serial ports, I2C and SPI), on the
+    /// Each kind the S3's ESP-IDF build has no runtime for yet (wave 1's, less E1's serial ports, I2C and SPI, E2a's PWM,
+    /// ADC and temperature sensor, and E2b's pulse counters, bit streams and Ws2812Pin: <see cref="BroughtByE2"/>), on the
     /// DevKitC-1, whose freestanding build has them all:
     /// a statement that uses it (twice, where a class has two calls to make), and the names its refusal's X may give (the
     /// class, or the class a part gives its pin or its data to: PartPins, StorageRules).
     /// </summary>
     public static TheoryData<string, string, string[]> Kinds => new()
     {
-        { "PWM", "Pwm.Output(4, 1000); Pwm.Duty(4, 0.5);", ["Pwm"] },
-        { "ADC", "Adc.Input(1); Console.WriteLine(Adc.Read(1));", ["Adc"] },
-        { "the temperature sensor", "Console.WriteLine(Adc.Temperature());", ["Adc"] },
-        { "pulse counters", "PulseCounter.Open(5); Console.WriteLine(PulseCounter.Read(5));", ["PulseCounter"] },
-        { "bit streams", "Bitstream.Open(38, 300, 625, 1250, 300_000); Bitstream.Write(38, new byte[] { 1, 2, 3 });", ["Bitstream"] },
-        { "Ws2812Pin", "var strip = new Ws2812Pin(38, new byte[3]); strip.Fill(1, 2, 3); strip.Show();", ["Ws2812Pin", "Bitstream"] },
         { "Storage", "Span<byte> b = stackalloc byte[4]; Storage.Read(0, b); Storage.Write(0, b);", ["Storage"] },
         { "Settings", "Settings.SetInt(1, 42); Console.WriteLine(Settings.GetInt(1));", ["Settings", "Storage"] },
         { "ConsolePort", "ConsolePort.Open(); ConsolePort.WriteByte(65);", ["ConsolePort"] },
@@ -181,10 +177,47 @@ public sealed class EspIdfCheckTests : IDisposable
         Assert.True(freestanding.IsSupported, $"{kind} without Wifi: {freestanding.Summary}");
     }
 
+    /// <summary>
+    /// What Wi-Fi wave 2's pieces E2a (PWM, the ADC, the temperature sensor) and E2b (the pulse counters, the bit streams,
+    /// Ws2812Pin) brought to the S3's ESP-IDF build: the statements the rows of <see cref="Kinds"/> had for them before.
+    /// </summary>
+    public static TheoryData<string, string> BroughtByE2 => new()
+    {
+        { "esp32s3-devkitc", "Pwm.Output(4, 1000); Pwm.Duty(4, 0.5);" },
+        { "esp32s3-devkitc", "Adc.Input(1); Console.WriteLine(Adc.Read(1));" },
+        { "esp32s3-devkitc", "Console.WriteLine(Adc.Temperature());" },
+        { "esp32s3-devkitc", "PulseCounter.Open(5); Console.WriteLine(PulseCounter.Read(5));" },
+        { "esp32s3-devkitc", "Bitstream.Open(38, 300, 625, 1250, 300_000); Bitstream.Write(38, new byte[] { 1, 2, 3 });" },
+        { "esp32s3-devkitc", "var strip = new Ws2812Pin(38, new byte[3]); strip.Fill(1, 2, 3); strip.Show();" },
+        { "esp32s3-n16r8", "Pwm.Output(4, 1000); Adc.Input(1); Console.WriteLine(Adc.Read(1) + \" \" + Adc.Temperature());" },
+        { "esp32s3-n16r8", "PulseCounter.Open(5); Bitstream.Open(4, 300, 625, 1250, 300_000); Bitstream.Write(4, new byte[] { 1 });" },
+    };
+
+    [Theory]
+    [MemberData(nameof(BroughtByE2))]
+    public void In_a_Wifi_program_what_Wi_Fi_wave_2s_E2a_and_E2b_brought_to_the_S3_passes_as_without_Wifi(string board,
+        string statement)
+    {
+        var target = Shipped.Load(board);
+
+        var wifi = WholeProgramPass.Check(Load(Program("Console.WriteLine(\"start\");" + statement +
+            " Wifi.Connect(\"MyNetwork\", \"password\");")), target);
+        var freestanding = WholeProgramPass.Check(Load(Program("Console.WriteLine(\"start\");" + statement)), target);
+
+        Assert.True(wifi.IsSupported, wifi.Summary);
+        Assert.True(freestanding.IsSupported, freestanding.Summary);
+    }
+
     [Fact]
     public void Several_kinds_in_one_Wifi_program_are_one_line_each()
     {
+        // the kinds still off in the S3's block (Storage, twice, and ConsolePort) are one line each; E2a's and E2b's
+        // (Adc, PulseCounter, Pwm), which were refused here before, are none
         var analysis = WholeProgramPass.Check(Load(Program("""
+            Span<byte> b = stackalloc byte[4];
+            Storage.Read(0, b);
+            Storage.Write(0, b);
+            ConsolePort.Open();
             Adc.Input(1);
             PulseCounter.Open(5);
             Pwm.Output(4, 1000);
@@ -194,8 +227,11 @@ public sealed class EspIdfCheckTests : IDisposable
 
         var lines = analysis.Groups.Select(group => group.Line).Where(line => line.Contains(NotInWifiProgram, StringComparison.Ordinal))
             .ToList();
-        Assert.Equal(3, lines.Count);
-        Assert.Single(lines, line => line.Contains("Pwm", StringComparison.Ordinal) && line.Contains("2 places", StringComparison.Ordinal));
+        Assert.Equal(2, lines.Count);
+        Assert.Single(lines, line => line.Contains("Storage", StringComparison.Ordinal) && line.Contains("2 places", StringComparison.Ordinal));
+        Assert.Single(lines, line => line.Contains("ConsolePort", StringComparison.Ordinal));
+        Assert.DoesNotContain(analysis.Groups, group => group.Line.Contains("Pwm", StringComparison.Ordinal)
+            || group.Line.Contains("Adc", StringComparison.Ordinal) || group.Line.Contains("PulseCounter", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -206,12 +242,10 @@ public sealed class EspIdfCheckTests : IDisposable
     [InlineData(10, true)]
     public void ADC2s_pins_are_refused_while_Wifi_is_on_where_the_ESP_IDF_build_has_the_ADC(int pin, bool adc1)
     {
-        // a board whose ESP-IDF build has the ADC (wave 2's piece E brings it to the chip's block): ADC2 is the radio's
-        // while Wi-Fi is on (the block's "adc2", GPIO 11-20 on the S3: esp32s3.json, ADC2's channels; the DevKitC-1
-        // leaves 19 and 20 to its USB port); ADC1's GPIO 1-10 stay
-        var targets = new TargetLoader(TargetFiles.WithShipped(Path.Combine(_scratch, "targets"),
-            ("esp32s3-idf-adc", """{ "inherits": "esp32s3-devkitc", "espIdf": { "capabilities": { "adc": 20 } } }""")));
-        var target = targets.Load("esp32s3-idf-adc");
+        // the shipped DevKitC-1, whose ESP-IDF build has the ADC since Wi-Fi wave 2's E2a: ADC2 is the radio's while Wi-Fi
+        // is on (the block's "adc2", GPIO 11-20 on the S3: esp32s3.json, ADC2's channels; the DevKitC-1 leaves 19 and 20 to
+        // its USB port); ADC1's GPIO 1-10 stay
+        var target = Shipped.Load("esp32s3-devkitc");
 
         var wifi = WholeProgramPass.Check(Load(Program($"Console.WriteLine(Adc.Read({pin})); Wifi.Connect(\"MyNetwork\", \"password\");")),
             target);
@@ -231,14 +265,18 @@ public sealed class EspIdfCheckTests : IDisposable
     }
 
     [Fact]
-    public void On_the_shipped_DevKitC_1_whose_ESP_IDF_build_has_no_ADC_yet_an_ADC2_pin_is_refused_as_the_ADC()
+    public void On_the_shipped_DevKitC_1_whose_ESP_IDF_build_has_the_ADC_now_an_ADC2_pin_is_refused_as_ADC2s_not_as_the_ADC()
     {
-        // wave 1: the ADC as a whole is not in an ESP-IDF build yet, so the ADC's line, not ADC2's
+        // wave 1 refused the ADC as a whole here (the ADC's "not in a program that uses Wifi" line); since Wi-Fi wave 2's
+        // E2a the block has the ADC, so the line is ADC2's, naming ADC1's pins
         var analysis = WholeProgramPass.Check(Load(Program("Console.WriteLine(Adc.Read(11)); Wifi.Connect(\"MyNetwork\", \"password\");")),
             Shipped.Load("esp32s3-devkitc"));
 
-        var line = Assert.Single(analysis.Groups, group => group.Line.Contains(NotInWifiProgram, StringComparison.Ordinal)).Line;
-        Assert.Contains("Adc", line, StringComparison.Ordinal);
+        Assert.DoesNotContain(analysis.Groups, group => group.Line.Contains(NotInWifiProgram, StringComparison.Ordinal));
+        var line = Assert.Single(analysis.Groups).Line;
+        Assert.StartsWith("Adc cannot read GPIO 11 in a program that uses Wifi on 'esp32s3-devkitc': GPIO 11 is one of ADC2's",
+            line, StringComparison.Ordinal);
+        Assert.EndsWith("Use one of ADC1's pins instead: GPIO 1, 2, 3, 4, 5, 6, 7, 8, 9, 10.", line, StringComparison.Ordinal);
     }
 
     [Theory]

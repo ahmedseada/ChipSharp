@@ -54,8 +54,14 @@ public sealed partial class EspIdfRuntimeTests : IDisposable
     public void The_glue_is_the_target_header_the_runtime_file_for_Wifi_the_Wifi_file_and_the_S3s_peripherals_files()
     {
         var runtime = new EspIdfXtensaRuntime();
-        // the S3's serial ports, I2C and SPI (Wi-Fi wave 2 E1: EspIdfPeripheralsE1Tests), in every program of the board
-        string[] peripherals = ["espidf_peripherals.h", "espidf_uart.c", "espidf_i2c.c", "espidf_spi.c"];
+        // the S3's serial ports, I2C and SPI (Wi-Fi wave 2 E1: EspIdfPeripheralsE1Tests), its pulse counters and bit streams
+        // (E2b: EspIdfTimingE2bTests), and its PWM and ADC with their shared header (E2a: EspIdfAnalogE2aTests; the S3 has
+        // no DAC), in every program of the board
+        string[] peripherals =
+        [
+            "espidf_peripherals.h", "espidf_uart.c", "espidf_i2c.c", "espidf_spi.c", "espidf_pulse_counter.c",
+            "espidf_bitstream.c", "espidf_analog.h", "espidf_pwm.c", "espidf_adc.c",
+        ];
 
         Assert.Equal(["espidf_xtensa_target.h", "espidf_xtensa.c", "espidf_wifi.c", .. peripherals],
             runtime.Glue(DevKitC(), [EspIdfBuild.Wifi]).Files.Select(file => file.FileName));
