@@ -106,6 +106,18 @@
   `uno-ws2812-ring`: a ring of 16 LEDs on the Uno's D6 (5.6 KB). Every program that does not use it is built as before,
   byte for byte (every uno, nano, promicro, attiny85 and digispark example, and an empty program, compared with main's
   build). Not yet tried on a real board (docs/hardware/bitstream.md, "The AVRs").
+- `I2cTarget` and `SpiPeripheral` (new): the chip as a device on another board's I2C or SPI bus, at an address of its
+  own or behind a select pin, on the RP2040, the RP2350, the ATmega328P (Uno, Nano, on its own), the STM32F103 and the
+  STM32F411. `Open` takes two static buffers of the program's, the runtime's interrupt (DMA for the STM32s' SPI) moves
+  the bytes, and the program answers whole messages with `Read` and `Reply`, in an `[Interrupt(Event.I2cTarget)]` or
+  `[Interrupt(Event.SpiPeripheral)]` method or by asking in Main's loop. No heap. Bytes past a buffer's end are dropped,
+  never stored. A late answer holds the I2C clock; SPI cannot wait, so the answer to a transfer goes out in the next one,
+  once, and a late one shows as 255s. The RP2040's and RP2350's SPI takes modes 1 and 3 only, the others all four.
+  `chipsharp check` refuses both classes on every other target, and names reserved addresses, pins and modes the chip has
+  not, and buffers that do not last. `tools/rp2040-sim/two-chips.mjs` (new) runs two boards with their buses joined, and
+  `tools/stm32-sim/device-mode.mjs` (new) an STM32 as the device in Renode. Every program that does not use them is built
+  as before, byte for byte. Checked in the simulators; not yet tried on a real board (docs/hardware/i2c-target.md and
+  spi-peripheral.md, both with the wiring of two boards).
 - `ConsolePort` (new): the console's own port as raw bytes, every value both ways as it is (`Open`, `Write`,
   `WriteByte`, `Read`, `ReadByte`, `Available`, `Flush`, `Connected`), on every target with a console: the UART behind
   the board's USB bridge, the ESP32-S3's, C3's, C5's and C6's USB Serial/JTAG port, ChipSharp's USB CDC port on
