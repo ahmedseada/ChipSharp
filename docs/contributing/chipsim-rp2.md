@@ -101,10 +101,19 @@ and is to be fixed later as a change of its own, with its own new expected outpu
 
 | rp2040js, USB | device mode takes a buffer the moment it is AVAILABLE (BUFF_STATUS then, an IN packet's bytes at the host 10 µs later) and ignores the address, DATA PID, STALL and LAST; clearing BUS_RESET also sets line state J and CONNECTED; USB_MUXING with TO_DIGITAL_PAD but not TO_PHY sets CONNECTED; a double-buffered IN endpoint's buffer 0 sets BUFF_STATUS only with INTERRUPT_PER_BUFF; an endpointReadDone before the last one landed moves that endpoint's alarm, and each firing delivers one buffer | the controller waits for the host's token and answers by the buffer control's PID, STALL and LAST | RP2040 datasheet 4.1.2.5 |
 
+| rp2350js, M33 exception entry | an SP of 0x80000000 or above, taken from R13, is stacked as padded (bit 9 set, 4 more bytes popped on return); the FP context (S0-S15, at entry and in the lazy flush) is stacked as each value's whole part (ToUint32), not its bits, and popped back as the nearest float | only an SP that is not 8-aligned is padded; the FP context's raw bits are stacked | ARMv8-M ARM, exception entry and PreserveFPState |
+| rp2350js, M33 exceptions | exception return clears the active bit of the exception returned to (the IPSR read after the stacked xPSR comes back), not the one returning; the first pending exception in the order NMI, SVCall, PendSV, SysTick, interrupts that beats the current priority is taken, not the highest; priorities compare by 3 bits | the returning exception is deactivated; the highest-priority pending exception is taken; the RP2350's M33 has 4 priority bits | ARMv8-M ARM, ExceptionReturn; RP2350 datasheet 3.7 |
+| rp2350js, M33 instructions | a faulting instruction's cycles are not added; an undecoded Thumb-16 encoding throws; BKPT and UDF call onBreak and go on; BLX LR writes LR before reading Rm; STMIA with Rn in the list does not write the base back; CPS does not check CONTROL.nPRIV | UsageFault (UNDEFINSTR) for an undefined encoding; BKPT halts or faults without a debugger; BLX reads Rm first; CPS is ignored unprivileged | ARMv8-M ARM |
+| rp2350js, the PPB | ICSR's VECTPENDING is the lowest-numbered pending exception, enabled or not, and ISRPENDING counts disabled interrupts; SHPR1 is not modelled; RETTOBASE and ISRPREEMPT read 0; SysTick wraps through 0xffffff after a CVR write or the first enable (the first interrupt after 2^24 ticks) and loads RVR only at that wrap | VECTPENDING is the highest-priority enabled pending exception; SysTick loads RVR at the next tick | ARMv8-M ARM, ICSR and SysTick |
+
 **One known difference** (not kept, but not reproduced either): an LDRH or LDRSH whose base plus register offset passes
 4294967295 and lands on an odd address in flash or RAM. rp2040js's readUint16 gets the unwrapped number and answers
 from the aligned word; the port's bus takes the wrapped 32-bit address. Only an unaligned load, which faults on the
 silicon, reaches it.
+
+The M33's seam has a like one: exception entry writes the return address as rp2350js's `returnAddr & ~1`, a negative
+number from 0x80000000 up, which rp2350js's chip passes to the PPB as it is; the port's bus takes a 32-bit unsigned
+address, so only a frame pushed into the PPB prints another number, in its unimplemented-register warning.
 
 More are added as the pieces find them.
 
