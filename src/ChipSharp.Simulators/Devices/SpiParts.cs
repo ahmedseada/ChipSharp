@@ -23,15 +23,23 @@ namespace ChipSharp.Simulators.Devices;
 ///                                              picture at the end of the run
 /// --spi &lt;bus&gt;=pn532@&lt;ss&gt;[=&lt;card&gt;]              an NFC reader (Pn532.cs), and what it is held to: ntag, none, classic,
 ///                                              bank, long, blank, evil, records, badsum or mute
+/// --spi &lt;bus&gt;=w5500@&lt;cs&gt;[,&lt;reset&gt;][=&lt;word&gt;,...]   an Ethernet chip whose sockets are sockets of the PC (W5500.cs),
+///                                              with its words: 80:8080,lease:20,unplug@2000ms,...
 /// </code>
 /// A value is a list, each from its simulated time on: 25,open@500ms,30@1200ms. Each model is written from the part's
 /// datasheet, by the same hand as the driver it is for: it shows that the program and the driver work together on the
-/// chip's bus, not that the datasheet was read right. Only a real board shows that.
+/// chip's bus, not that the datasheet was read right. Only a real board shows that. A quiet part's chip select is not
+/// printed (<see cref="IsQuiet"/>, <see cref="GpioPort.Quiet"/>): a program asks the W5500 many thousand times a second.
 /// </summary>
 public static partial class SpiParts
 {
-    /// <summary>Each part: its pins after '@' in order (one that ends with '?' may be left out), whether its value is a timeline (else a file's name), the value it starts from, its usage.</summary>
-    private sealed record Part(string[] Pins, Func<string, bool>? Valid, string Initial, string Usage);
+    /// <summary>
+    /// Each part: its pins after '@' in order (one that ends with '?' may be left out), whether its value is a timeline (else
+    /// a file's name, or words of the part's own), the value it starts from, its usage; whether it takes its words (given
+    /// what follows '=', or null for nothing), and whether its chip select goes unprinted.
+    /// </summary>
+    private sealed record Part(string[] Pins, Func<string, bool>? Valid, string Initial, string Usage, Func<string?, bool>? Words = null,
+        bool Quiet = false);
 
     private static readonly Dictionary<string, Part> Parts = new(StringComparer.Ordinal)
     {
@@ -45,6 +53,9 @@ public static partial class SpiParts
         ["gc9a01"] = new(["cs", "dc", "reset?"], null, "", "gc9a01@<cs>,<dc>[,<reset>][=<file.png>]"),
         ["pn532"] = new(["ss"], text => Timeline.Parse(text, Pn532Card) is not null, "ntag",
             $"pn532@<ss>[=<ntag|{string.Join('|', Pn532.Options)}>]"),
+        ["w5500"] = new(["cs", "reset?"], null, "",
+            "w5500@<cs>[,<reset>][=<port>:<PC port>|lease:<s>|nodhcp|dhcp|taken|unplug|plug|restart|any[@<ms>ms],...]",
+            words => W5500.ParseWords(words) is not null, Quiet: true),
         ["ssd1680-213"] = new(["cs", "dc", "reset", "busy"], null, "", "ssd1680-213@<cs>,<dc>,<reset>,<busy>[=<file.png>]"),
         ["ssd1680-290"] = new(["cs", "dc", "reset", "busy"], null, "", "ssd1680-290@<cs>,<dc>,<reset>,<busy>[=<file.png>]"),
     };
@@ -56,6 +67,12 @@ public static partial class SpiParts
     public static IReadOnlyCollection<string> Names => Parts.Keys;
 
     public static bool IsPart(string device) => Parts.ContainsKey(device);
+
+    /// <summary>
+    /// Whether the part's chip select goes unprinted (spi-parts.mjs's isQuietSpiPart): a part that a program asks many
+    /// thousand times a second would leave nothing else to see.
+    /// </summary>
+    public static bool IsQuiet(string device) => Parts.TryGetValue(device, out var part) && part.Quiet;
 
     /// <summary>
     /// What an --spi value names when it is one of these parts: its pins (as the chip names them, the first the chip
@@ -77,7 +94,8 @@ public static partial class SpiParts
         var needed = part.Pins.Count(role => !role.EndsWith('?'));
         var text = match.Groups[4].Success ? match.Groups[4].Value : null;
         if (!int.TryParse(match.Groups[1].Value, CultureInfo.InvariantCulture, out var bus) || pins.Count < needed ||
-            pins.Count > part.Pins.Length || pins.Contains(null) || (part.Valid is { } valid && !valid(text ?? part.Initial)))
+            pins.Count > part.Pins.Length || pins.Contains(null) || (part.Valid is { } valid && !valid(text ?? part.Initial)) ||
+            (part.Words is { } words && !words(text)))
         {
             throw new UsageException($"--spi takes for a {name} <bus>={part.Usage}, not '{value}'.");
         }
@@ -110,11 +128,17 @@ public static partial class SpiParts
             "pcd8544" => new Pcd8544(Role("dc")!.Value, Role("reset"), option.File, chip, bus.Report),
             "gc9a01" => new Gc9a01(Role("dc")!.Value, Role("reset"), option.File, chip, bus.Report),
             "pn532" => new Pn532OnSpi(chip, bus.Report, Timeline.Parse(values, Pn532Card)![0].Value),
+            "w5500" => new W5500(W5500.ParseWords(option.File)!, Role("reset"), chip, bus.Report),
             _ => new Ssd1680(option.Device == "ssd1680-213" ? (122, 250) : (128, 296), Role("dc")!.Value, Role("reset")!.Value,
                 Role("busy")!.Value, option.File, chip, bus.Report),
         };
         DeviceCatalog.WatchLatch(chip, cs, device.Deselect);
         bus.Add(device, cs);
+        if (part.Quiet)
+        {
+            // its chip select's highs and lows go unprinted (run.mjs's quietPins), on a chip that prints its pins through GpioPort
+            cs.Port.Quiet |= (byte)(1 << cs.Bit);
+        }
     }
 
     // A card the PN532 on SPI may be held to (spi-parts.mjs's parse for it: ntag or one of PN532_OPTIONS); null for another.

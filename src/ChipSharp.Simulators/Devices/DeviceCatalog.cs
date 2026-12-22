@@ -122,6 +122,16 @@ public static partial class DeviceCatalog
         ["pn532"] = (text => Pn532.Options.Contains(text), $"a card ({string.Join(", ", Pn532.Options)})"),
     };
 
+    /// <summary>
+    /// The chip selects whose highs and lows a simulator does not print (catalog.mjs's quietPins: the W5500's, see
+    /// <see cref="SpiParts.IsQuiet"/>), as the options name them.
+    /// </summary>
+    public static IReadOnlyList<string> QuietPins(IReadOnlyList<BusDevice> devices)
+    {
+        ArgumentNullException.ThrowIfNull(devices);
+        return [.. devices.Where(device => device.Kind == "spi" && SpiParts.IsQuiet(device.Device)).Select(device => device.Pin!)];
+    }
+
     /// <summary>The SPI devices by the names the option takes (but the parts, <see cref="SpiParts"/>), in catalog.mjs's order.</summary>
     public static IReadOnlyList<string> SpiDevices { get; } =
     [
