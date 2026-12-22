@@ -1,0 +1,120 @@
+{
+  // Olimex ESP32-POE: an ESP32-WROOM-32E or -32UE module (4 MB of flash; 16 MB on the -16MB variants), a LAN8720A
+  // Ethernet PHY with an RJ45 jack that also takes Power over Ethernet (IEEE 802.3af), a CH340 USB-to-UART bridge on its
+  // micro-USB port, a microSD slot (1-bit, on GPIO 2, 14 and 15), a Li-Po charger, the buttons RST1 (EN) and BUT1
+  // (GPIO 34), and no LED a program can switch. Not isolated: never USB and Power over Ethernet at once (the -ISO board
+  // is). The WROVER variants (PSRAM on GPIO 16 and 17, the Ethernet's clock on GPIO 0) are not this board. Sources:
+  //   [UM]  Olimex, "ESP32-POE, ESP32-POE-ISO User Manual", revision 2.7 (September 2026; github.com/OLIMEX/ESP32-POE,
+  //         DOCUMENTS/ESP32-POE-user-manual.pdf): 1 (the modules: "ESP32-WROOM-32E/UE-N4 have 4MB flash"), 2.2 ESP32-POE
+  //         GPIOs, 2.6 UEXT, 2.7 the Ethernet connector ("MDC - 23, MDIO - 18, PHY reset - 12, PHY RMII clock - 17 or 0
+  //         (17 in boards with WROOM module ...)", "PHY address - 0", the LAN8720A held in reset by GPIO 12 until the
+  //         ESP32 makes its clock: 300 ms low, then 50 ms), 2.8 LEDs ("not connected to the ESP32 directly")
+  //   [PIN] Olimex, ESP32-POE-PINOUT.png (the same repository, DOCUMENTS): the EXT1 header (GPIO 0-5), EXT2 (GPI39 PWR
+  //         SENSE, GPI36, GPI35, GPI34 BUT1 with a 10k pull-up, GPIO33, 32, 16, 15, 14, 13), UEXT (GPIO 4, 16, 15, 14,
+  //         36, 13, 2, 5), their pull-ups, "ESP_EN Resets the ESP32 module, connected to RST1 button"
+  //   [REV] Olimex, HARDWARE/Revision-changes.txt (the same repository): the USB-to-UART bridge a CH340T, a CH340X since
+  //         hardware revision M
+  "name": "olimex-esp32-poe",
+  "inherits": "esp32",
+  "image": "esp",
+  "flasher": "esp-rom",
+  // chipsharp setup -t olimex-esp32-poe: the CH340's driver [REV], and no tool; --with-fallback adds esptool,
+  // --with-wifi the ESP-IDF a program that uses Ethernet is built with
+  "tools": {
+    "fallback": ["esptool"],
+    "drivers": ["CH340 USB-UART bridge (CH340T, or CH340X from revision M), USB 1a86:7523: WCH's driver, which Windows Update installs"]
+  },
+  // the CH340 on the micro-USB port [REV, UM 2.5]; the buttons RST1 and BUT1 [PIN], none on GPIO 0: the download mode is
+  // GPIO 0 (EXT1) wired to GND while RST1 is pressed
+  "esptool": {
+    "board": "ESP32-POE",
+    "connector": "micro-USB",
+    "ports": [ { "kind": "bridge", "bridge": "WCH's CH340, whose driver Windows Update installs (take the Ethernet cable out first when it brings Power over Ethernet: the board is not isolated)" } ],
+    "buttons": { "boot": null, "reset": "RST1" }
+  },
+  "esp": { "flashSize": "4MB" },
+  // the CPU's clock: the crystal's 40 MHz in the freestanding build, as every ESP32 board's (esp32-devkitc.json says why)
+  "clockHz": 40000000,
+  // The board's Ethernet port, which a program that uses ChipSharp.Hardware.Ethernet runs in its ESP-IDF build (native
+  // Ethernet A: src/ChipSharp.Abstractions/EspIdfBuild.cs, EthernetOf): a LAN8720A at MDIO address 0, MDC on GPIO 23,
+  // MDIO on GPIO 18, the 50 MHz RMII clock out of the ESP32 on GPIO 17, and the PHY's reset on GPIO 12, held low 300 ms
+  // and waited 50 ms after once the clock runs [UM 2.7] (ESP-IDF's driver starts the EMAC's clock first, then pulses the
+  // reset: esp_eth_mac_new_esp32, then esp_eth_driver_install). The RMII data pins are the EMAC's own (GPIO 19, 21, 22,
+  // 25, 26, 27). With the ESP32 making that clock, Ethernet does not run beside Wi-Fi or Bluetooth (ESP-IDF v6.1.1's
+  // esp_eth_mac_esp.h, EMAC_CLK_OUT: "ESP32 Errata"), which chipsharp check refuses
+  "espIdf": {
+    "ethernet": { "phy": "LAN8720A", "phyAddress": 0, "mdc": 23, "mdio": 18, "clock": { "mode": "out", "pin": 17 },
+                  "reset": { "pin": 12, "lowMs": 300, "afterMs": 50 } }
+  },
+  "pins": {
+    "BUTTON": 34,      // BUT1, to GND with a 10k pull-up: reads low while pressed [PIN, UM 2.2]
+    "POWER_SENSE": 39  // high while external power (USB, PoE, 5 V) is there [UM 2.5.1]
+  },
+  "pinFunctions": {
+    // The pins a program may use as plain pins and watch: the EXT1 and EXT2 headers' GPIOs, which UEXT shares [PIN].
+    //
+    // Left out, because a program that used them would break the board:
+    //   GPIO6-GPIO11     the module's SPI flash
+    //   GPIO12, GPIO17   the PHY's reset and its 50 MHz clock [UM 2.7], on no header
+    //   GPIO18, 19, 21-23, 25-27  the PHY's MDIO, MDC and RMII lines, on no header
+    // The pins left, with these caveats [UM 2.2, PIN]:
+    //   GPIO0, GPIO2     strapping pins (the boot mode): GPIO2 has a 2.2k pull-up, and the microSD slot's D0
+    //   GPIO1, GPIO3     U0TXD and U0RXD, the console's (the CH340's): Pin on them takes them from the console
+    //   GPIO5, GPIO15    strapping pins with 10k pull-ups; GPIO15 the microSD slot's CMD
+    //   GPIO13, 16, 36   2.2k pull-ups (UEXT's I2C and UART lines)
+    //   GPIO14           the microSD slot's CLK
+    //   GPIO34           BUT1, an input with a 10k pull-up
+    //   GPIO39           the external power's sense, an input
+    //   GPIO34-39        inputs only, without pulls of the chip's own
+    "pin": [0, 1, 2, 3, 4, 5, 13, 14, 15, 16, 32, 33, 34, 35, 36, 39],
+    "pinEvent": [0, 1, 2, 3, 4, 5, 13, 14, 15, 16, 32, 33, 34, 35, 36, 39],
+    // the peripherals' pins: the outputs the pins above that can drive, the inputs those and GPIO34, 35, 36 and 39
+    "uart1.tx": [0, 1, 2, 3, 4, 5, 13, 14, 15, 16, 32, 33],
+    "uart1.rx": [0, 1, 2, 3, 4, 5, 13, 14, 15, 16, 32, 33, 34, 35, 36, 39],
+    "uart2.tx": [0, 1, 2, 3, 4, 5, 13, 14, 15, 16, 32, 33],
+    "uart2.rx": [0, 1, 2, 3, 4, 5, 13, 14, 15, 16, 32, 33, 34, 35, 36, 39],
+    // the analog inputs: ADC1's GPIO32-36 and 39, ADC2's 4, 13 and 14 (not its strapping pins 0, 2 and 15); no DAC,
+    // whose GPIO 25 and 26 are the PHY's
+    "adc": [36, 39, 32, 33, 34, 35, 4, 13, 14],
+    "dac": [],
+    "pwm": [0, 1, 2, 3, 4, 5, 13, 14, 15, 16, 32, 33],
+    "bitstream": [0, 1, 2, 3, 4, 5, 13, 14, 15, 16, 32, 33],
+    "pulseCounter": [0, 1, 2, 3, 4, 5, 13, 14, 15, 16, 32, 33, 34, 35, 36, 39]
+  },
+  "i2c": {
+    "buses": [
+      { "sda": [0, 1, 2, 3, 4, 5, 13, 14, 15, 16, 32, 33], "scl": [0, 1, 2, 3, 4, 5, 13, 14, 15, 16, 32, 33] },
+      { "sda": [0, 1, 2, 3, 4, 5, 13, 14, 15, 16, 32, 33], "scl": [0, 1, 2, 3, 4, 5, 13, 14, 15, 16, 32, 33] }
+    ]
+  },
+  "spi": {
+    "buses": [
+      { "sck": [0, 1, 2, 3, 4, 5, 13, 14, 15, 16, 32, 33], "tx": [0, 1, 2, 3, 4, 5, 13, 14, 15, 16, 32, 33],
+        "rx": [0, 1, 2, 3, 4, 5, 13, 14, 15, 16, 32, 33, 34, 35, 36, 39] },
+      { "sck": [0, 1, 2, 3, 4, 5, 13, 14, 15, 16, 32, 33], "tx": [0, 1, 2, 3, 4, 5, 13, 14, 15, 16, 32, 33],
+        "rx": [0, 1, 2, 3, 4, 5, 13, 14, 15, 16, 32, 33, 34, 35, 36, 39] }
+    ]
+  },
+  "spiPeripheral": {
+    "buses": [
+      { "sck": [0, 1, 2, 3, 4, 5, 13, 14, 15, 16, 32, 33], "tx": [0, 1, 2, 3, 4, 5, 13, 14, 15, 16, 32, 33],
+        "rx": [0, 1, 2, 3, 4, 5, 13, 14, 15, 16, 32, 33, 34, 35, 36, 39], "select": [0, 1, 2, 3, 4, 5, 13, 14, 15, 16, 32, 33] },
+      { "sck": [0, 1, 2, 3, 4, 5, 13, 14, 15, 16, 32, 33], "tx": [0, 1, 2, 3, 4, 5, 13, 14, 15, 16, 32, 33],
+        "rx": [0, 1, 2, 3, 4, 5, 13, 14, 15, 16, 32, 33, 34, 35, 36, 39], "select": [0, 1, 2, 3, 4, 5, 13, 14, 15, 16, 32, 33] }
+    ]
+  },
+  "i2cTarget": {
+    "why": "The ESP32's I2C controller cannot hold the clock as a device, so an answer that is not ready in time would be lost. SpiPeripheral works on this board, and I2cTarget on an ESP32-S3 or a Pico."
+  },
+  // What chipsharp check warns of where a program gives one of these pins to ChipSharp.Hardware as a constant: the
+  // ESP32's strapping pins (ESP32 datasheet, "Strapping Pins"), the microSD slot's and BUT1's [UM 2.2, PIN]
+  "pinWarnings": {
+    "0": "a strapping pin: held low at reset, it starts the ROM's download mode instead of the program",
+    "2": "a strapping pin with a 2.2k pull-up and the microSD slot's D0: held low at reset with GPIO 0, it picks the download mode",
+    "5": "a strapping pin with a 10k pull-up (the SDIO slave's timing, with GPIO 15): what is wired to it should not hold it low at reset",
+    "14": "the microSD slot's CLK: a card in the slot sees what the pin does",
+    "15": "a strapping pin (MTDO) with a 10k pull-up and the microSD slot's CMD: held low at reset, it silences the ROM's messages on UART0",
+    "34": { "text": "the button BUT1 (to GND, with a 10k pull-up): an input reads it, low while pressed", "except": ["input"] },
+    "39": { "text": "the external power's sense: it reads high while USB, PoE or 5 V is there", "except": ["input", "adc"] }
+  }
+}

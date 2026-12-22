@@ -271,6 +271,29 @@ internal static class ChipRuntime
     /// <summary>Wifi.Disconnect: leaves the network.</summary>
     public static void WifiDisconnect() => throw ChipOnly("Wifi.Disconnect");
 
+    /// <summary>
+    /// Ethernet.Connect: starts the board's Ethernet port and waits for the link and a DHCP address, at most
+    /// <paramref name="timeout"/> milliseconds (above 0). True once it has one.
+    /// </summary>
+    public static bool EthernetConnect(int timeout) => throw ChipOnly("Ethernet.Connect");
+
+    /// <summary>
+    /// Ethernet.Connect with a fixed <paramref name="address"/> (not 0), <paramref name="subnetMask"/>,
+    /// <paramref name="gateway"/> and <paramref name="nameServer"/> (each the first byte in the highest 8 bits; 0 for
+    /// none): waits for the link, at most <paramref name="timeout"/> milliseconds (above 0). True once it is up.
+    /// </summary>
+    public static bool EthernetUseAddress(uint address, uint subnetMask, uint gateway, uint nameServer, int timeout) =>
+        throw ChipOnly("Ethernet.Connect");
+
+    /// <summary>Ethernet.IsConnected: the link up and the address held, after a Connect that returned true.</summary>
+    public static bool EthernetConnected() => throw ChipOnly("Ethernet.IsConnected");
+
+    /// <summary>Ethernet.Address: the IPv4 address, the first byte in the highest 8 bits; 0 while not connected.</summary>
+    public static uint EthernetAddress() => throw ChipOnly("Ethernet.Address");
+
+    /// <summary>Ethernet.Disconnect: stops the port.</summary>
+    public static void EthernetDisconnect() => throw ChipOnly("Ethernet.Disconnect");
+
     /// <summary>Storage.Size: the bytes of the storage area, a multiple of its erase size.</summary>
     public static int StorageSize() => throw ChipOnly("Storage.Size");
 
