@@ -5,7 +5,7 @@ namespace ChipSharp.Library;
 /// analog inputs and PWM outputs (Uart.cs, Adc.cs, Pwm.cs), analog outputs (Dac.cs), of bit streams (Bitstream.cs), of
 /// pulse counters (PulseCounter.cs), of I2S audio (I2s.cs), of Wi-Fi (Wifi.cs), of the console's port (ConsolePort.cs), of the storage area
 /// (Storage.cs), of the board's external flash (ExternalFlash.cs), of the SD bus (SdBus.cs), of a camera's bus (CameraBus.cs), of Bluetooth LE (Ble.cs, BleSerial.cs), of the network's sockets (Net.cs), of
-/// the Wi-Fi access point (WifiAccessPoint.cs), of ESP-NOW (EspNow.cs), of Thread (ThreadNetwork.cs) and of the console's input (Console.cs) call. As for <see cref="Runtime"/>'s, in a program ChipSharp compiles a call to one of these
+/// the Wi-Fi access point (WifiAccessPoint.cs), of ESP-NOW (EspNow.cs), of Thread (ThreadNetwork.cs), of Zigbee (Zigbee.cs) and of the console's input (Console.cs) call. As for <see cref="Runtime"/>'s, in a program ChipSharp compiles a call to one of these
 /// methods is a call to the runtime function of the same name, e.g. <c>ChipSharp.Runtime.I2cWrite</c>, and the method's
 /// own body is left out. Unlike those, only a target that has the hardware has them (the RP2040's rp2040_i2c.c,
 /// rp2040_spi.c, rp2040_uart.c, rp2040_adc.c, rp2040_pwm.c and rp2040_bitstream.c; the ATmega328P's atmega328p_i2c.c,
@@ -692,6 +692,58 @@ internal static class ChipRuntime
 
     /// <summary>ThreadNetwork.Error: why the last call that can fail did, ThreadError's number.</summary>
     public static int ThreadError() => throw ChipOnly("ThreadNetwork.Error");
+
+    /// <summary>Zigbee.AddDevice: one more device, of this kind (ZigbeeDevice's number); its number, 1 to 8.</summary>
+    public static int ZigbeeAddDevice(int kind) => throw ChipOnly("Zigbee.AddDevice");
+
+    /// <summary>Zigbee.HasNetwork: the board keeps a network.</summary>
+    public static bool ZigbeeHasNetwork() => throw ChipOnly("Zigbee.HasNetwork");
+
+    /// <summary>
+    /// Zigbee.Join: the network the board keeps, or an open one when it keeps none, in <paramref name="role"/> (ZigbeeRole's
+    /// number); true once in it.
+    /// </summary>
+    public static bool ZigbeeJoin(int role, int timeout) => throw ChipOnly("Zigbee.Join");
+
+    /// <summary>
+    /// Zigbee.JoinWithCode: a network that knows the install code of <paramref name="codeCount"/> bytes from
+    /// <paramref name="code"/> on, its checksum in it (0 for text that is no code); true once in it.
+    /// </summary>
+    public static bool ZigbeeJoinWithCode(in byte code, int codeCount, int role, int timeout) =>
+        throw ChipOnly("Zigbee.JoinWithCode");
+
+    /// <summary>Zigbee.CreateCode: a new install code into <paramref name="code"/> on (18 bytes of room); how many bytes.</summary>
+    public static int ZigbeeCreateCode(ref byte code, int count) => throw ChipOnly("Zigbee.CreateCode");
+
+    /// <summary>Zigbee.Address: its four bytes number <paramref name="part"/> (0 or 1), the first in the highest 8 bits.</summary>
+    public static uint ZigbeeAddress(int part) => throw ChipOnly("Zigbee.Address");
+
+    /// <summary>Zigbee.Forget: out of the network, and nothing of it kept.</summary>
+    public static void ZigbeeForget() => throw ChipOnly("Zigbee.Forget");
+
+    /// <summary>Zigbee.Leave: the radio off, the network kept.</summary>
+    public static void ZigbeeLeave() => throw ChipOnly("Zigbee.Leave");
+
+    /// <summary>Zigbee.State: ZigbeeState's number.</summary>
+    public static int ZigbeeState() => throw ChipOnly("Zigbee.State");
+
+    /// <summary>
+    /// Zigbee.Report: the <paramref name="attribute"/> (ZigbeeAttribute's number) of <paramref name="device"/> is
+    /// <paramref name="value"/> now; true once the news is on its way.
+    /// </summary>
+    public static bool ZigbeeReport(int device, int attribute, int value) => throw ChipOnly("Zigbee.Report");
+
+    /// <summary>
+    /// Zigbee.TryReadChange: the next value the network changed, the device's number times 256 and ZigbeeAttribute's number; 0
+    /// when there is none. The value itself: ZigbeeChangeValue after it.
+    /// </summary>
+    public static int ZigbeeReadChange() => throw ChipOnly("Zigbee.TryReadChange");
+
+    /// <summary>The value ZigbeeReadChange told of last.</summary>
+    public static int ZigbeeChangeValue() => throw ChipOnly("Zigbee.TryReadChange");
+
+    /// <summary>Zigbee.Error: why the last call that can fail did, ZigbeeError's number.</summary>
+    public static int ZigbeeError() => throw ChipOnly("Zigbee.Error");
 
     /// <summary>Can.Open: the bus on its TX and RX pins at a bitrate, in a mode (0 normal, 1 loopback, 2 listen only), receiving from then on.</summary>
     public static void CanOpen(int bus, int tx, int rx, int bitrate, int mode) => throw ChipOnly("Can.Open");

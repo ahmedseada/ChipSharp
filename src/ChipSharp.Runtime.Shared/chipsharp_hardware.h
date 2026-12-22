@@ -1109,6 +1109,60 @@ chipsharp_i32 ChipSharp_Runtime_ThreadSenderPort(void);
 // ThreadNetwork.Error: why the last call that can fail did, ThreadError's number; 0 after one that did what it was asked.
 chipsharp_i32 ChipSharp_Runtime_ThreadError(void);
 
+// ---- Zigbee: ChipSharp.Hardware.Zigbee (zigbee) -----------------------------------------------------------------------
+//
+// The board as 1 to 8 devices of a Zigbee network, over the target's IEEE 802.15.4 radio: one network, which the board keeps.
+// The core is shared (chipsharp_zigbee.c, src/ChipSharp.Runtime.Shared, whose top says what each radio gives it);
+// ChipSharp.Library checks kinds, roles (0 a sleepy end device, 1 an end device, 2 a router), timeouts (above 0) and values.
+// Every function waits for Zigbee's software or takes its lock, so a handler calls none. A function that gives 1 or 0 says why
+// it gave 0 in ChipSharp_Runtime_ZigbeeError. The PC has a stand-in (host.json: "zigbee": true); a program that never uses
+// Zigbee links none of it.
+
+// Zigbee.AddDevice: one more device of this kind (0 an on/off light, 1 a dimmable light, 2 an outlet, 3 a temperature
+// sensor): its number, from 1. After the first Join, and for a ninth, it stops the program with a message.
+chipsharp_i32 ChipSharp_Runtime_ZigbeeAddDevice(chipsharp_i32 kind);
+
+// Zigbee.HasNetwork: 1 when the board keeps a network.
+chipsharp_i32 ChipSharp_Runtime_ZigbeeHasNetwork(void);
+
+// Zigbee.Join: the network the board keeps, or one that is open to new devices when it keeps none, in this role; 1 once in
+// it, 0 when the time is over (the board goes on looking for one it keeps). With no device it stops the program.
+chipsharp_i32 ChipSharp_Runtime_ZigbeeJoin(chipsharp_i32 role, chipsharp_i32 timeout);
+
+// Zigbee.JoinWithCode: a network that knows this install code (8, 10, 14 or 18 bytes, the last two the checksum; none for
+// text that is no code), joined in this role; 1 once in it, 0 when the board keeps a network already.
+chipsharp_i32 ChipSharp_Runtime_ZigbeeJoinWithCode(const chipsharp_u8 *code, chipsharp_i32 code_count, chipsharp_i32 role, chipsharp_i32 timeout);
+
+// Zigbee.CreateCode: a new install code, 16 random bytes and their checksum, into code, count bytes of room (18): how many.
+chipsharp_i32 ChipSharp_Runtime_ZigbeeCreateCode(chipsharp_u8 *code, chipsharp_i32 count);
+
+// Zigbee.Address: part 0 or 1, four bytes each, of the board's own address, the first byte in the highest 8 bits.
+chipsharp_u32 ChipSharp_Runtime_ZigbeeAddress(chipsharp_i32 part);
+
+// Zigbee.Forget: out of the network, and nothing of it kept.
+void ChipSharp_Runtime_ZigbeeForget(void);
+
+// Zigbee.Leave: the radio off; the board keeps the network.
+void ChipSharp_Runtime_ZigbeeLeave(void);
+
+// Zigbee.State and IsConnected: 0 off, 1 searching, 2 connected.
+chipsharp_i32 ChipSharp_Runtime_ZigbeeState(void);
+
+// Zigbee.Report: this attribute (0 on/off, 1 level, 2 temperature) of the device is value now; 1 once the news is on its way,
+// 0 when the board is not connected or has no memory for it now (the device has the value all the same). A device or an
+// attribute it does not have stops the program with a message.
+chipsharp_i32 ChipSharp_Runtime_ZigbeeReport(chipsharp_i32 device, chipsharp_i32 attribute, chipsharp_i32 value);
+
+// Zigbee.TryReadChange: the next value the network changed: its device's number times 256 and its attribute; 0 when there is
+// none. The value: ZigbeeChangeValue after it.
+chipsharp_i32 ChipSharp_Runtime_ZigbeeReadChange(void);
+
+// The value of the change ChipSharp_Runtime_ZigbeeReadChange gave last; 0 before one.
+chipsharp_i32 ChipSharp_Runtime_ZigbeeChangeValue(void);
+
+// Zigbee.Error: why the last call that can fail did, ZigbeeError's number; 0 after one that did what it was asked.
+chipsharp_i32 ChipSharp_Runtime_ZigbeeError(void);
+
 // ---- CAN: ChipSharp.Hardware.Can (can) ------------------------------------------------------------------------------
 //
 // The chip's own CAN controllers, CAN 2.0 (classic): bus 0 to "can" - 1, a TX and an RX pin each, to a transceiver. From

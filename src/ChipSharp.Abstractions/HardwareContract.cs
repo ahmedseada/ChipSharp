@@ -616,6 +616,30 @@ public static class HardwareContract
         Wait("Thread", "thread", "ThreadSenderPort", $"{ChipRuntime}.ThreadSenderPort", I32) with { Interpreter = false },
         Wait("Thread", "thread", "ThreadError", $"{ChipRuntime}.ThreadError", I32) with { Interpreter = false },
 
+        // ChipSharp.Hardware.Zigbee (ChipSharp.Library's ChipRuntime.Zigbee...): the board as devices of a Zigbee network over
+        // an IEEE 802.15.4 radio; every member waits for Zigbee's software or takes its lock, so no handler calls any; the PC
+        // has a stand-in (host.json says "zigbee": true), over the core every radio shares (chipsharp_zigbee.c); the native
+        // code's only (see Interpreter)
+        Wait("Zigbee", "zigbee", "ZigbeeAddDevice", $"{ChipRuntime}.ZigbeeAddDevice", I32, ("kind", I32))
+            with { Interpreter = false },
+        Wait("Zigbee", "zigbee", "ZigbeeHasNetwork", $"{ChipRuntime}.ZigbeeHasNetwork", I32) with { Interpreter = false },
+        Wait("Zigbee", "zigbee", "ZigbeeJoin", $"{ChipRuntime}.ZigbeeJoin", I32, ("role", I32), ("timeout", I32))
+            with { Interpreter = false },
+        Wait("Zigbee", "zigbee", "ZigbeeJoinWithCode", $"{ChipRuntime}.ZigbeeJoinWithCode", I32,
+            ("code", HardwareType.Bytes), ("code_count", I32), ("role", I32), ("timeout", I32)) with { Interpreter = false },
+        Wait("Zigbee", "zigbee", "ZigbeeCreateCode", $"{ChipRuntime}.ZigbeeCreateCode", I32,
+            ("code", HardwareType.WritableBytes), ("count", I32)) with { Interpreter = false },
+        Wait("Zigbee", "zigbee", "ZigbeeAddress", $"{ChipRuntime}.ZigbeeAddress", U32, ("part", I32))
+            with { Interpreter = false },
+        Wait("Zigbee", "zigbee", "ZigbeeForget", $"{ChipRuntime}.ZigbeeForget", Void) with { Interpreter = false },
+        Wait("Zigbee", "zigbee", "ZigbeeLeave", $"{ChipRuntime}.ZigbeeLeave", Void) with { Interpreter = false },
+        Wait("Zigbee", "zigbee", "ZigbeeState", $"{ChipRuntime}.ZigbeeState", I32) with { Interpreter = false },
+        Wait("Zigbee", "zigbee", "ZigbeeReport", $"{ChipRuntime}.ZigbeeReport", I32, ("device", I32), ("attribute", I32),
+            ("value", I32)) with { Interpreter = false },
+        Wait("Zigbee", "zigbee", "ZigbeeReadChange", $"{ChipRuntime}.ZigbeeReadChange", I32) with { Interpreter = false },
+        Wait("Zigbee", "zigbee", "ZigbeeChangeValue", $"{ChipRuntime}.ZigbeeChangeValue", I32) with { Interpreter = false },
+        Wait("Zigbee", "zigbee", "ZigbeeError", $"{ChipRuntime}.ZigbeeError", I32) with { Interpreter = false },
+
         // ChipSharp.Hardware.Can (ChipSharp.Library's ChipRuntime.Can...): the chip's own CAN controllers (the ESP32s'
         // TWAI, the STM32F103's bxCAN, the STM32H743's FDCAN in classic mode); a chip whose runtime has them ("can": the
         // number of buses) compiles them for a program that calls them (CanRuntime); Send polls the controller's transmit

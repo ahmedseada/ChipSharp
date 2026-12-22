@@ -187,6 +187,14 @@ public sealed class LibrarySubstituteTests
                 "ChipSharp.Library.UsbMouseButton for ChipSharp.Hardware.UsbMouseButton",
                 "ChipSharp.Library.Wifi for ChipSharp.Hardware.Wifi",
                 "ChipSharp.Library.WifiAccessPoint for ChipSharp.Hardware.WifiAccessPoint",
+                "ChipSharp.Library.Zigbee for ChipSharp.Hardware.Zigbee",
+                "ChipSharp.Library.ZigbeeAddress for ChipSharp.Hardware.ZigbeeAddress",
+                "ChipSharp.Library.ZigbeeAttribute for ChipSharp.Hardware.ZigbeeAttribute",
+                "ChipSharp.Library.ZigbeeChange for ChipSharp.Hardware.ZigbeeChange",
+                "ChipSharp.Library.ZigbeeDevice for ChipSharp.Hardware.ZigbeeDevice",
+                "ChipSharp.Library.ZigbeeError for ChipSharp.Hardware.ZigbeeError",
+                "ChipSharp.Library.ZigbeeRole for ChipSharp.Hardware.ZigbeeRole",
+                "ChipSharp.Library.ZigbeeState for ChipSharp.Hardware.ZigbeeState",
             ],
             LibrarySubstitutes.Substituted.Select(pair => $"{pair.Key.FullName} for {pair.Value}").Order(StringComparer.Ordinal));
         Assert.Equal(

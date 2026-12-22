@@ -73,7 +73,7 @@ internal static class WholeProgram
           Enumerable.ToList and Enumerable.ToArray of System.Collections.Generic.IEnumerable<TSource>
           KeyCollection: GetEnumerator, CopyTo, Contains, its constructors and properties
           ValueCollection: GetEnumerator, CopyTo, its constructors and properties
-          ChipSharp.Hardware: Pin, Timing, Registers, Interrupts, Adc, Bits, Bitstream, Ble, BleSerial, CameraBus, Can, CanFrame, Clock, ConsolePort, Dac, EspNow, ExternalFlash, I2c, I2cTarget, I2s, IpAddress, IpEndPoint, Ipv6Address, MacAddress, Memory, Net, PulseCounter, Pwm, SdBus, Spi, SpiFrames, SpiPeripheral, Storage, ThreadNetwork, Uart, UsbDisk, UsbGamepad, UsbKeyboard, UsbMidi, MidiMessage, UsbMouse, Wifi, WifiAccessPoint (see the README)
+          ChipSharp.Hardware: Pin, Timing, Registers, Interrupts, Adc, Bits, Bitstream, Ble, BleSerial, CameraBus, Can, CanFrame, Clock, ConsolePort, Dac, EspNow, ExternalFlash, I2c, I2cTarget, I2s, IpAddress, IpEndPoint, Ipv6Address, MacAddress, Memory, Net, PulseCounter, Pwm, SdBus, Spi, SpiFrames, SpiPeripheral, Storage, ThreadNetwork, Uart, UsbDisk, UsbGamepad, UsbKeyboard, UsbMidi, MidiMessage, UsbMouse, Wifi, WifiAccessPoint, Zigbee, ZigbeeChange, ZigbeeAddress (see the README)
         """.ReplaceLineEndings("\n");
 
     /// <summary>The lines the details end with when the program calls a library method ChipSharp does not have.</summary>
@@ -200,6 +200,9 @@ internal static class WholeProgram
           ChipSharp.Hardware.UsbMouse: IsConnected, Move(int, int), Scroll(int), Press(ChipSharp.Hardware.UsbMouseButton), Release(ChipSharp.Hardware.UsbMouseButton), Click(ChipSharp.Hardware.UsbMouseButton)
           ChipSharp.Hardware.Wifi: Connect(string, string, int), IsConnected, Address, Disconnect()
           ChipSharp.Hardware.WifiAccessPoint: Start(string, string, int, int), Stop(), IsStarted, Address, Stations
+          ChipSharp.Hardware.Zigbee: CodeLength, MaxDevices, AddDevice(ChipSharp.Hardware.ZigbeeDevice), HasNetwork, Join(ChipSharp.Hardware.ZigbeeRole, int), JoinWithCode(System.ReadOnlySpan<char>, ChipSharp.Hardware.ZigbeeRole, int), CreateCode(System.Span<char>), Address, Forget(), Leave(), State, IsConnected, Report(int, ChipSharp.Hardware.ZigbeeAttribute, int), TryReadChange(ref ChipSharp.Library.ZigbeeChange), Error
+          ChipSharp.Hardware.ZigbeeChange: Device, Attribute, Value
+          ChipSharp.Hardware.ZigbeeAddress: new ZigbeeAddress(System.ReadOnlySpan<byte>), Equals(ChipSharp.Hardware.ZigbeeAddress), GetHashCode(), ToString(), TryFormat(System.Span<char>, ref int), operator ==(ChipSharp.Hardware.ZigbeeAddress, ChipSharp.Hardware.ZigbeeAddress), operator !=(ChipSharp.Hardware.ZigbeeAddress, ChipSharp.Hardware.ZigbeeAddress)
         """.ReplaceLineEndings("\n");
 
     public static IlProgram Analyze(string source) => WholeProgramPass.Analyze(Load(source));
