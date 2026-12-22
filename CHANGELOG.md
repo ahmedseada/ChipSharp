@@ -453,6 +453,13 @@
   `chipsharp check` refuses a constant size outside 1 to 16. No runtime changed: every other program is built as before,
   byte for byte. Checked against bits set one by one on .NET and on the simulated Pico and Uno; not yet tried on a real
   board (docs/hardware/spi.md, Frames that are not bytes).
+- `Spi.WriteFrames` and `Spi.TransferFrames` (new): the same frames of 1 to 16 bits in one call, sent, or sent and received,
+  as many as you like through 32 bytes of the stack, on every chip with `Spi` and in interrupt handlers;
+  `Spi.WriteFrames(0, 9, command, value)` takes the frames themselves. `SpareBits` is chosen after a span of frames, so that no
+  frame can be taken for it. `chipsharp check` refuses a constant size outside 1 to 16. No longer frames: the wire has no mark
+  between two, so 32 bits are 2 of 16. Every program without them is built as before, byte for byte. Checked against bits set
+  and read one by one on the simulated Pico and Uno, and with the simulators' MAX31855 and XPT2046; not yet tried on a real
+  board. The page has what each chip's own SPI could do, as background.
 - CAN (new): `Can` drives the chips' own CAN controllers in CAN 2.0 (classic) mode, heap-free: `Open(bus, tx, rx,
   bitrate[, CanMode])` at the standard bitrates the chip's clock makes exactly (10 kbit/s to 1 Mbit/s), `Send` and
   `SendExtended` (11- and 29-bit ids, 0-8 bytes, remote frames through `CanFrame`), `Receive` into a `CanFrame` from a
