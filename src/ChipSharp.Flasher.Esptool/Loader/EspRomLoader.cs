@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using ChipSharp.Abstractions;
+using ChipSharp.Flasher.Shared;
 
 namespace ChipSharp.Flasher.Esptool.Loader;
 
@@ -69,12 +70,12 @@ public sealed class EspRomLoader
 
     private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(3);
 
-    private readonly IEspLink _link;
+    private readonly ISerialLink _link;
     private readonly SlipReader _reader;
     private readonly Action<string>? _log;
     private int _statusLength = 4;
 
-    public EspRomLoader(IEspLink link, Action<string>? log = null)
+    public EspRomLoader(ISerialLink link, Action<string>? log = null)
     {
         _link = link ?? throw new ArgumentNullException(nameof(link));
         _reader = new SlipReader(link);

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The flasher "stlink": ChipSharp's own ST-LINK client, which writes a program (.elf, .hex or .bin) into an STM32F1,
+       STM32F4 or STM32H7 (the Blue Pill, the Black Pill, the WeAct H743) through an ST-LINK V2, V2-1 or V3 on the chip's
+       SWD pins, with no outside tool -->
+  <ItemGroup>
+    <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
+    <!-- ChipSharp's own USB access: the ST-LINK's bulk endpoints through usbfs and WinUSB -->
+    <ProjectReference Include="..\ChipSharp.Flasher.Usb\ChipSharp.Flasher.Usb.csproj" />
+    <!-- the Intel HEX reader, and through it the .elf reader (ElfFile) the image formats share -->
+    <ProjectReference Include="..\ChipSharp.Image.Hex\ChipSharp.Image.Hex.csproj" />
+    <ProjectReference Include="..\ChipSharp.Image.Uf2\ChipSharp.Image.Uf2.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="ChipSharp.Tests" />
+  </ItemGroup>
+</Project>

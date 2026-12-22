@@ -25,6 +25,21 @@ public interface IEasyPdkLink : IDisposable
     int Read(Span<byte> buffer, TimeSpan timeout);
 }
 
+/// <summary>
+/// A <see cref="SerialLink"/> as an <see cref="IEasyPdkLink"/>: <c>socket://host:port</c>, a TCP connection to a programmer's
+/// serial port somewhere else (a simulated programmer), as ChipSharp's other clients take one.
+/// </summary>
+public sealed class SerialLinkEasyPdkLink(ISerialLink link) : IEasyPdkLink
+{
+    public string Name => link.Name;
+
+    public void Write(ReadOnlySpan<byte> bytes) => link.Write(bytes);
+
+    public int Read(Span<byte> buffer, TimeSpan timeout) => link.Read(buffer, timeout);
+
+    public void Dispose() => link.Dispose();
+}
+
 /// <summary>The programmer's serial port as an <see cref="IEasyPdkLink"/>: at <see cref="ProgrammerPorts.Baud"/>, 8N1.</summary>
 public sealed class SerialEasyPdkLink(SerialConnection connection) : IEasyPdkLink
 {
@@ -65,6 +80,9 @@ public sealed class EasyPdkSession(IEasyPdkLink link)
 
     /// <summary>'W': the write's blocks (500 blocks of 2 words: under a second on PdkSharp) and the supplies' regulation.</summary>
     public static readonly TimeSpan WriteTimeout = TimeSpan.FromSeconds(10);
+
+    /// <summary>'E': a flash chip's erase (its clocks of a few milliseconds each, the supplies' regulation around them).</summary>
+    public static readonly TimeSpan EraseTimeout = TimeSpan.FromSeconds(5);
 
     /// <summary>'C': the calibration's sweep of the trim values (easypdkprog gives it 10 s).</summary>
     public static readonly TimeSpan CalibrateTimeout = TimeSpan.FromSeconds(15);
@@ -151,7 +169,7 @@ public sealed class EasyPdkSession(IEasyPdkLink link)
         payload[19] = (byte)chip.AddressBits;
         payload[20] = (byte)chip.DataBits;
         BinaryPrimitives.WriteUInt16LittleEndian(payload.AsSpan(21), (ushort)chip.Words);
-        payload[23] = 0;   // word 0 checked too
+        payload[23] = chip.ExcludeFirst ? (byte)1 : (byte)0;   // word 0 checked too, but on a chip whose word 0 is the system's
         BinaryPrimitives.WriteUInt16LittleEndian(payload.AsSpan(24), (ushort)chip.ExcludeStart);
         BinaryPrimitives.WriteUInt16LittleEndian(payload.AsSpan(26), (ushort)chip.ExcludeEnd);
         return IcCommand((byte)'Z', payload, ReadTimeout);
@@ -163,6 +181,20 @@ public sealed class EasyPdkSession(IEasyPdkLink link)
     /// words are all blank is skipped): the chip's id, or an error. The buffer must hold the words as the chip is to hold
     /// them (scrambled, on a chip that scrambles its words).
     /// </summary>
+    /// <summary>
+    /// 'E': a flash chip erased, every word but the factory's (the PFS154's 0x7E0-0x7EF), at its erase voltages, with its
+    /// erase clocks (fpdkcom.c's FPDKCOM_IC_Erase: the IC's id, its type, the four voltages, the clocks); the chip's id,
+    /// or an error.
+    /// </summary>
+    public ushort Erase(PdkProgramming chip)
+    {
+        ArgumentNullException.ThrowIfNull(chip);
+        var voltages = chip.Erase ?? throw new ArgumentException($"The {chip.Ic} is not a flash chip: it has no erase.", nameof(chip));
+        var payload = IcPayload(chip, voltages, 20);
+        payload[19] = (byte)chip.EraseClocks;
+        return IcCommand((byte)'E', payload, EraseTimeout);
+    }
+
     public ushort Write(PdkProgramming chip, int address, int count)
     {
         ArgumentNullException.ThrowIfNull(chip);
@@ -183,7 +215,7 @@ public sealed class EasyPdkSession(IEasyPdkLink link)
         ArgumentNullException.ThrowIfNull(chip);
         var payload = IcPayload(chip, chip.Read, 32);
         Address(payload, 0, chip.AddressBits, 0, chip.DataBits, count);
-        payload[27] = 0;   // word 0 compared too
+        payload[27] = chip.ExcludeFirst ? (byte)1 : (byte)0;   // word 0 compared too, but on a chip whose word 0 is the system's
         BinaryPrimitives.WriteUInt16LittleEndian(payload.AsSpan(28), (ushort)chip.ExcludeStart);
         BinaryPrimitives.WriteUInt16LittleEndian(payload.AsSpan(30), (ushort)chip.ExcludeEnd);
         return IcCommand((byte)'V', payload, ReadTimeout);
@@ -249,6 +281,49 @@ public sealed class EasyPdkSession(IEasyPdkLink link)
         }
 
         return bytes;
+    }
+
+    /// <summary>
+    /// 'X': the chip in the socket runs, at <paramref name="vddMillivolts"/> and no VPP, its serial port forwarded in 'D'
+    /// frames (easypdkprog's start: fpdkcom.c, FPDKCOM_IC_StartExecution, VDD as a u32 in millivolts). False when the
+    /// programmer refused it (an error frame).
+    /// </summary>
+    public bool StartRunning(int vddMillivolts)
+    {
+        var payload = new byte[4];
+        BinaryPrimitives.WriteUInt32LittleEndian(payload, (uint)vddMillivolts);
+        return Exchange((byte)'X', payload, ShortTimeout).Type == (byte)'A';
+    }
+
+    /// <summary>
+    /// What the running chip sent since, in its 'D' frames, waiting up to <paramref name="timeout"/> for the first: empty
+    /// when nothing came (easypdkprog's FPDKCOM_IC_ReceiveDebugData).
+    /// </summary>
+    public byte[] ReceiveRunning(TimeSpan timeout)
+    {
+        var first = new byte[1];
+        if (link.Read(first, timeout) <= 0)
+        {
+            return [];
+        }
+
+        var rest = ReadExactly(2, ShortTimeout, (byte)'D');
+        var body = ReadExactly(rest[0] | rest[1] << 8, ShortTimeout, (byte)'D');
+        return first[0] == (byte)'D' ? body : [];
+    }
+
+    /// <summary>Sends <paramref name="bytes"/> to the running chip's serial port, in 'D' frames (no answer comes).</summary>
+    public void SendRunning(ReadOnlySpan<byte> bytes)
+    {
+        for (var at = 0; at < bytes.Length; at += 255)
+        {
+            var chunk = bytes.Slice(at, Math.Min(255, bytes.Length - at));
+            var frame = new byte[2 + chunk.Length];
+            frame[0] = (byte)'D';
+            frame[1] = (byte)chunk.Length;
+            chunk.CopyTo(frame.AsSpan(2));
+            link.Write(frame);
+        }
     }
 
     /// <summary>
@@ -417,6 +492,16 @@ public sealed record ProbeResult(uint Response, int VppMillivolts, int VddMilliv
     /// up by the bits the words lack, twice for the two-word kinds (OTP1_2, OTP2_2), once for the others (easypdkprog's
     /// decoding of the probe, fpdkicdata.c).
     /// </summary>
+    /// <summary>
+    /// True when this is a chip of programming type <paramref name="type"/>, <paramref name="dataBits"/>-bit words and id
+    /// <paramref name="id"/>, as easypdkprog matches a probe (fpdkicdata.c, FPDKICDATA_GetICDataByCmdResponse): a flash
+    /// chip's response is its id, or its id one bit early (the PFS172 answers on 17 clocks, so the 16 read lose its last
+    /// bit: 0x653 for 0xCA6); an OTP chip's is its id below its kind's padding bits (<see cref="Id"/>).
+    /// </summary>
+    public bool IsChip(byte type, int dataBits, int id) => (type & 0xF0) == 0xF0
+        ? (Type & 0xF0) == 0xF0 && (Response == id || Response << 1 == id)
+        : Type == type && Id(dataBits) == id;
+
     public int Id(int dataBits)
     {
         if ((Type & 0xF0) == 0xF0)

@@ -11,8 +11,9 @@ namespace ChipSharp.Flasher.EasyPdkProg;
 /// easypdkprog 1.3 sends, and writes a one-time programmable Padauk chip as its target's "programming" describes it
 /// (<see cref="PdkProgramming"/>). Made for the PMS150G (pms150g-bare), which easypdkprog 1.3 cannot write (its words are
 /// scrambled in the chip, and its write takes a VDD above every other chip's: free-pdk's development branch, fpdkicdata.c),
-/// and written for any OTP chip whose target has a "programming" (the PMS150C's facts would do); the other Padauk targets
-/// keep easypdkprog. The owner's programmer is PdkSharp (an ESP32, a Pico or an RP2350-Zero), which lets a PMS150G's write
+/// and the flasher of every Padauk board: the one-time programmable chips (PMS150C, PMS154C, PMS171B, PMS152, PMS150G) and
+/// the flash chips (PFS154, PFS172, PFS122 written as a PFS172, PFS173), which it erases first ('E'); easypdkprog stays as
+/// the flasher "easypdkprog" (<c>--flasher easypdkprog</c>). The owner's programmer is PdkSharp (an ESP32, a Pico or an RP2350-Zero), which lets a PMS150G's write
 /// alone have VDD up to 6.6 V; free-pdk's Easy PDK with its firmware 1.3 speaks the same protocol (it clamps VDD at its
 /// own top, about 6.3 V).
 /// <para>
@@ -22,9 +23,9 @@ namespace ChipSharp.Flasher.EasyPdkProg;
 /// <list type="number">
 /// <item>'I': the programmer's version, which must speak protocol 1.3.</item>
 /// <item>'P': what is in the socket, at the probe's low voltages: it must be the target's chip (its kind and id).</item>
-/// <item>'R': the chip read whole, its words unscrambled, and compared with the program (<see cref="OtpProgram.Compare"/>):
-/// a blank chip is written; one that holds this program, calibrated, is left as it is (the flash succeeds); anything else
-/// is refused, and nothing is written.</item>
+/// <item>An OTP chip, 'R': the chip read whole, its words unscrambled, and compared with the program
+/// (<see cref="OtpProgram.Compare"/>): a blank chip is written; one that holds this program, calibrated, is left as it is
+/// (the flash succeeds); anything else is refused, and nothing is written. A flash chip, 'E': erased.</item>
 /// <item>'Z': the programmer's own blank check, the factory's words and the fuse left out.</item>
 /// <item>'S', 'W', 'V': each calibration marker replaced by the calibration loop (<see cref="PdkCalibrationLoop"/>), the
 /// words scrambled as the chip keeps them, put into the programmer's buffer, written at the chip's write voltages and
@@ -45,7 +46,7 @@ public sealed class EasyPdkClientFlasher : IFlasher
     private readonly Func<string, bool, IEasyPdkLink> _open;
 
     public EasyPdkClientFlasher()
-        : this(SerialPorts.List, SerialQuery.Ask, (port, linesOn) => SerialEasyPdkLink.Open(port, linesOn))
+        : this(SerialPorts.List, SerialQuery.Ask, OpenLink)
     {
     }
 
@@ -63,6 +64,37 @@ public sealed class EasyPdkClientFlasher : IFlasher
     }
 
     public string Name => FlasherName;
+
+    /// <summary>The programmer's port: a serial port, or <c>socket://host:port</c> (a simulated programmer, over TCP).</summary>
+    public static IEasyPdkLink OpenLink(string port, bool linesOn) =>
+        port.StartsWith(SerialLink.SocketPrefix, StringComparison.OrdinalIgnoreCase)
+            ? new SerialLinkEasyPdkLink(SerialLink.Open(port, ProgrammerPorts.Baud))
+            : SerialEasyPdkLink.Open(port, linesOn);
+
+    /// <summary>
+    /// The programmer's port as <c>chipsharp flash</c> and <c>chipsharp start</c> take it: <paramref name="given"/> (--port),
+    /// else the one that looks like a programmer's (<see cref="ProgrammerPorts.Choose"/>); opened.
+    /// </summary>
+    public IEasyPdkLink OpenProgrammer(string? given, IProgress<FlashProgress>? progress)
+    {
+        var port = string.IsNullOrWhiteSpace(given)
+            ? ProgrammerPorts.Choose(_ports(), _ask, progress)
+              ?? throw new ChipSharpException("No serial port's USB ids are known here, so ChipSharp cannot tell which is the " +
+                  $"programmer's: give it with --port, e.g. --port {SerialPorts.Example}.")
+            : given.Trim();
+        var info = _ports().FirstOrDefault(candidate => string.Equals(candidate.Name, port, StringComparison.OrdinalIgnoreCase));
+        var linesOn = info is null || ProgrammerPorts.LinesOn(info) is not false;
+        try
+        {
+            return _open(port, linesOn);
+        }
+        catch (IOException e)
+        {
+            var why = e.Message.TrimEnd();
+            throw new ChipSharpException($"The programmer's port could not be opened: {why}" +
+                (why.EndsWith('.') || why.EndsWith('?') ? "" : "."), e);
+        }
+    }
 
     public Task FlashAsync(string imagePath, TargetDescription target, FlashOptions options, IProgress<FlashProgress>? progress,
         CancellationToken cancellationToken)
@@ -84,14 +116,7 @@ public sealed class EasyPdkClientFlasher : IFlasher
         // everything about the chip and the program before the programmer is even looked for
         var chip = PdkProgramming.Of(target);
         var core = PdkWords.Of(target);
-        if (!chip.IsOtp)
-        {
-            throw new ChipSharpException($"Target '{target.Name}': its chip, the {chip.Ic}, is a flash chip ({chip.TypeName}); " +
-                "ChipSharp's client of the Easy PDK protocol writes one-time programmable chips so far. Flash it with " +
-                "easypdkprog (\"flasher\": \"easypdkprog\").");
-        }
-
-        if (!OtpProgram.IsOneTimeProgrammable(target) || chip.DataBits != core.Core)
+        if (OtpProgram.IsOneTimeProgrammable(target) != chip.IsOtp || chip.DataBits != core.Core)
         {
             throw new ChipSharpException(string.Create(CultureInfo.InvariantCulture,
                 $"Target '{target.Name}': its \"programming\" ({chip.TypeName}, {chip.DataBits}-bit words) does not match its " +
@@ -100,27 +125,7 @@ public sealed class EasyPdkClientFlasher : IFlasher
         }
 
         var program = OtpProgram.Read(imagePath, target);
-        var port = string.IsNullOrWhiteSpace(options.Port)
-            ? ProgrammerPorts.Choose(_ports(), _ask, progress)
-              ?? throw new ChipSharpException("No serial port's USB ids are known here, so ChipSharp cannot tell which is the " +
-                  $"programmer's: give it with --port, e.g. --port {SerialPorts.Example}.")
-            : options.Port.Trim();
-        var info = _ports().FirstOrDefault(candidate => string.Equals(candidate.Name, port, StringComparison.OrdinalIgnoreCase));
-        var linesOn = info is null || ProgrammerPorts.LinesOn(info) is not false;
-
-        IEasyPdkLink link;
-        try
-        {
-            link = _open(port, linesOn);
-        }
-        catch (IOException e)
-        {
-            var why = e.Message.TrimEnd();
-            throw new ChipSharpException($"The programmer's port could not be opened: {why}" +
-                (why.EndsWith('.') || why.EndsWith('?') ? "" : "."), e);
-        }
-
-        using (link)
+        using (var link = OpenProgrammer(options.Port, progress))
         {
             var session = new EasyPdkSession(link);
             try
@@ -145,15 +150,23 @@ public sealed class EasyPdkClientFlasher : IFlasher
         string Hex(int value, int digits) => "0x" + value.ToString("x" + digits.ToString(CultureInfo.InvariantCulture),
             CultureInfo.InvariantCulture);
         string Volts(int millivolts) => (millivolts / 1000.0).ToString("0.0#", CultureInfo.InvariantCulture) + " V";
-        const string Burnt = "A one-time programmable chip is written once, for good: it cannot be erased or written again.";
-        var newChip = $"Put a new, blank {chip.Ic} in the socket and flash again.";
+        var otp = chip.IsOtp;
+        // what a failure after the first write leaves: an OTP chip is burnt, a flash chip is erased again by the next flash
+        var burnt = otp
+            ? $"A one-time programmable chip is written once, for good: it cannot be erased or written again. Put a new, " +
+              $"blank {chip.Ic} in the socket and flash again."
+            : $"The {chip.Ic} is flash: flash again, which erases it first.";
+        var socket = $"The {chip.Ic} in the programmer on {where}";
+        var running = $"the {target.Name} runs it out of the programmer's socket (in it: chipsharp start -t {target.Name})";
 
         // 1. the programmer
         var version = session.Version();
         Report(version.IsPdkSharp
             ? $"PdkSharp programmer ({version.Text})"
-            : $"an Easy PDK programmer ({version.Text}), not PdkSharp: its firmware 1.3 clamps VDD at its own top (about " +
-              $"6.3 V) where the {chip.Ic}'s write asks {Volts(chip.Write.VddOperation)}", 0);
+            : chip.Write.VddOperation > 6290
+                ? $"an Easy PDK programmer ({version.Text}), not PdkSharp: its firmware 1.3 clamps VDD at its own top (about " +
+                  $"6.3 V) where the {chip.Ic}'s write asks {Volts(chip.Write.VddOperation)}"
+                : $"an Easy PDK programmer ({version.Text})", 0);
 
         // 2. the chip in the socket
         cancellationToken.ThrowIfCancellationRequested();
@@ -166,12 +179,12 @@ public sealed class EasyPdkClientFlasher : IFlasher
 
         if (!probe.Found)
         {
-            throw new ChipSharpException($"Nothing answered in the programmer's socket on {where}: put a blank {chip.Ic} in it " +
-                "(an SOP8 or DIP8 with its pin 1 at the socket's pin 5, as docs/targets/pms150g.md shows), with every LED " +
-                "dark, and flash again. Nothing was written.");
+            throw new ChipSharpException($"Nothing answered in the programmer's socket on {where}: put {(otp ? "a blank" : "the")} " +
+                $"{chip.Ic} in it, the right way round (its pin 1 where the socket marks it), with every LED dark, and flash " +
+                "again. Nothing was written.");
         }
 
-        if (probe.Type != chip.Type || probe.Id(chip.DataBits) != chip.Id)
+        if (!probe.IsChip(chip.Type, chip.DataBits, chip.Id))
         {
             throw new ChipSharpException($"The programmer's socket on {where} holds {Describe(probe)}, not the {chip.Ic} " +
                 $"({chip.TypeName}, id {Hex(chip.Id, 3)}) the target '{target.Name}' is for. Check the chip, and that it sits " +
@@ -180,28 +193,42 @@ public sealed class EasyPdkClientFlasher : IFlasher
 
         Report($"the socket holds a {chip.Ic} ({chip.TypeName}, id {Hex(chip.Id, 3)})", 0.05);
 
-        // 3. what it holds, against the program
+        // 3. an OTP chip: what it holds, against the program; a flash chip: erased
         cancellationToken.ThrowIfCancellationRequested();
-        Report($"the {chip.Ic} is one-time programmable, so it is read first ({chip.Words} words at VDD " +
-            $"{Volts(chip.Read.VddOperation)}, VPP {Volts(chip.Read.VppOperation)})", 0.1);
-        var comparison = program.Compare(ReadChip(session, chip, "read", "first"));
-        var socket = $"The {chip.Ic} in the programmer on {where}";
-        switch (comparison.State)
+        if (otp)
         {
-            case OtpChipState.Blank:
-                Report($"the {chip.Ic} is blank: writing it, once and for good", 0.2);
-                break;
-            case OtpChipState.ThisProgram:
-                var calibrated = comparison.Detail.Length == 0 ? "" : $" ({comparison.Detail})";
-                Report($"the {chip.Ic} already holds this program{calibrated}, so nothing was written; the {target.Name} " +
-                    "runs it out of the programmer's socket (in it: easypdkprog start)", 1);
-                return;
-            case OtpChipState.ThisProgramUncalibrated:
-                throw new ChipSharpException($"{socket} already holds this program, but not its calibrated clock: " +
-                    $"{comparison.Detail} (its calibration failed). {Burnt} {newChip} Nothing was written.");
-            default:
-                throw new ChipSharpException($"{socket} already holds a program, and not this one: {comparison.Detail}. " +
-                    $"{Burnt} {newChip} Nothing was written.");
+            Report($"the {chip.Ic} is one-time programmable, so it is read first ({chip.Words} words at VDD " +
+                $"{Volts(chip.Read.VddOperation)}, VPP {Volts(chip.Read.VppOperation)})", 0.1);
+            var comparison = program.Compare(ReadChip(session, chip, "read", "first"));
+            switch (comparison.State)
+            {
+                case OtpChipState.Blank:
+                    Report($"the {chip.Ic} is blank: writing it, once and for good", 0.2);
+                    break;
+                case OtpChipState.ThisProgram:
+                    var calibrated = comparison.Detail.Length == 0 ? "" : $" ({comparison.Detail})";
+                    Report($"the {chip.Ic} already holds this program{calibrated}, so nothing was written; {running}", 1);
+                    return;
+                case OtpChipState.ThisProgramUncalibrated:
+                    throw new ChipSharpException($"{socket} already holds this program, but not its calibrated clock: " +
+                        $"{comparison.Detail} (its calibration failed). {burnt} Nothing was written.");
+                default:
+                    throw new ChipSharpException($"{socket} already holds a program, and not this one: {comparison.Detail}. " +
+                        $"{burnt} Nothing was written.");
+            }
+        }
+        else
+        {
+            var erase = chip.Erase!.Value;
+            Report(string.Create(CultureInfo.InvariantCulture,
+                $"erasing the {chip.Ic} ({chip.EraseClocks} erase clocks at VDD {Volts(erase.VddOperation)}, VPP " +
+                $"{Volts(erase.VppOperation)})"), 0.1);
+            var erased = session.Erase(chip);
+            if (erased != chip.Id)
+            {
+                throw new ChipSharpException($"The programmer on {where} could not erase the {chip.Ic}: " +
+                    $"{EasyPdkSession.ResultError(erased)}. Nothing was written.");
+            }
         }
 
         // 4. the programmer's own blank check (the words past the program memory too, but the factory's and the fuse)
@@ -210,8 +237,11 @@ public sealed class EasyPdkClientFlasher : IFlasher
         if (blank != chip.Id)
         {
             throw new ChipSharpException(blank == 0xFFFA
-                ? $"{socket} is not blank, though its program memory read blank: a word past it (the chip's last words) " +
-                  $"was written before. {Burnt} {newChip} Nothing was written."
+                ? otp
+                    ? $"{socket} is not blank, though its program memory read blank: a word past it (the chip's last words) " +
+                      $"was written before. {burnt} Nothing was written."
+                    : $"{socket} is not blank after its erase. Check that it sits well in the socket and flash again; a chip " +
+                      "that stays so is worn out. Nothing was written."
                 : $"The programmer on {where} could not blank-check the {chip.Ic}: {EasyPdkSession.ResultError(blank)}. " +
                   "Nothing was written.");
         }
@@ -240,7 +270,7 @@ public sealed class EasyPdkClientFlasher : IFlasher
         var written = session.Write(chip, 0, words.Length);
         if (written != chip.Id)
         {
-            throw new ChipSharpException(WriteFailure(chip, written, before: true) + (written == 0xFFFD
+            throw new ChipSharpException(WriteFailure(chip, written, before: true) + (written == 0xFFFD && chip.Write.VddOperation > 6000
                 ? $" The {chip.Ic}'s write asks VDD {Volts(chip.Write.VddOperation)}: PdkSharp lets this chip alone have up to " +
                   "6.6 V (an older PdkSharp firmware refuses anything above 6.0 V: flash the programmer again), and the Pico's " +
                   "and the RP2350-Zero's VDD stage tops out at about 6.3 V: use the ESP32 programmer."
@@ -251,12 +281,13 @@ public sealed class EasyPdkClientFlasher : IFlasher
         if (verified != chip.Id)
         {
             throw new ChipSharpException($"{socket} does not hold what was written ('V': " +
-                $"{EasyPdkSession.ResultError(verified)}). {Burnt} Check that it sits well in the socket; {newChip}");
+                $"{EasyPdkSession.ResultError(verified)}). Check that it sits well in the socket. {burnt}");
         }
 
         Report($"written and verified ({words.Length} words)", 0.6);
 
-        // 6. each calibration: the programmer times the loop and tunes the trim; the loop's words become the trim
+        // 6. each calibration: the programmer times the loop and tunes the trim; the loop's words become the trim (bits
+        // only cleared, so a flash chip takes them too with no erase, as easypdkprog writes them)
         foreach (var calibration in calibrations)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -266,14 +297,14 @@ public sealed class EasyPdkClientFlasher : IFlasher
             var result = session.Calibrate(calibration.Kind, calibration.Millivolts, calibration.Hertz, PdkCalibrationLoop.Cycles)
                 ?? throw new ChipSharpException($"The programmer on {where} could not calibrate the {chip.Ic}'s {oscillator} " +
                     $"(it answered 'C' with an error frame). The chip holds the program with the calibration loop in it, its " +
-                    $"clock not trimmed. {Burnt} {newChip}");
+                    $"clock not trimmed. {burnt}");
             var off = Math.Abs((long)result.Hertz - calibration.Hertz);
             if (off > calibration.Hertz / 10)
             {
                 throw new ChipSharpException(string.Create(CultureInfo.InvariantCulture,
                     $"The {chip.Ic}'s {oscillator} calibration reached {result.Hertz} Hz for {calibration.Hertz} Hz (trim " +
                     $"{Hex(result.Trim, 2)}), more than 10 % off. The chip holds the program with the calibration loop in it. " +
-                    $"{Burnt} {newChip}"));
+                    $"{burnt}"));
             }
 
             PdkCalibrationLoop.Trimmed(core.Core, calibration.Register, result.Trim).CopyTo(words, calibration.At);
@@ -285,7 +316,7 @@ public sealed class EasyPdkClientFlasher : IFlasher
             if (trimmed != chip.Id)
             {
                 throw new ChipSharpException(WriteFailure(chip, trimmed, before: false) +
-                    " The chip holds the program with the calibration loop in it.");
+                    $" The chip holds the program with the calibration loop in it. {burnt}");
             }
 
             Report(string.Create(CultureInfo.InvariantCulture,
@@ -299,11 +330,10 @@ public sealed class EasyPdkClientFlasher : IFlasher
         if (after.State != OtpChipState.ThisProgram)
         {
             throw new ChipSharpException($"{socket} does not hold this program after the write, read back whole: " +
-                $"{after.Detail}. {Burnt} Check that it sits well in the socket; {newChip}");
+                $"{after.Detail}. Check that it sits well in the socket. {burnt}");
         }
 
-        Report($"written, verified and read back{(after.Detail.Length == 0 ? "" : $" ({after.Detail})")}; the " +
-            $"{target.Name} runs it out of the programmer's socket (in it: easypdkprog start)", 1);
+        Report($"written, verified and read back{(after.Detail.Length == 0 ? "" : $" ({after.Detail})")}; {running}", 1);
     }
 
     // the chip's words, read whole and unscrambled: at least the program memory's
@@ -336,7 +366,9 @@ public sealed class EasyPdkClientFlasher : IFlasher
     private static string WriteFailure(PdkProgramming chip, ushort result, bool before) =>
         $"The programmer could not write the {chip.Ic}: {EasyPdkSession.ResultError(result)}" + (result is 0xFFFE or 0xFFFD or 0xFFFC
             ? before ? " (before it wrote a word: the chip is still blank)." : "."
-            : $". The chip may hold part of the program: it cannot be written again.");
+            : chip.IsOtp
+                ? ". The chip may hold part of the program: it cannot be written again."
+                : ". The chip may hold part of the program: flash again, which erases it first.");
 
     // what the probe found, by the ids of the Padauk chips the protocol programs (free-pdk's fpdkicdata.c)
     private static string Describe(ProbeResult probe)
@@ -357,7 +389,7 @@ public sealed class EasyPdkClientFlasher : IFlasher
         };
         foreach (var chip in known)
         {
-            if ((chip.Type == probe.Type || (chip.Type == 0xF0 && (probe.Type & 0xF0) == 0xF0)) && probe.Id(chip.Bits) == chip.Id)
+            if (probe.IsChip(chip.Type, chip.Bits, chip.Id))
             {
                 return string.Create(CultureInfo.InvariantCulture, $"{kind} with id 0x{chip.Id:x3}, a {chip.Name}");
             }

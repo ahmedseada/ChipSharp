@@ -156,6 +156,153 @@ LDAC as sections 3.5 and 5.2 have them, for all three chips, both outputs, both 
 output's volts by Equation 4-1; and `chipsharp check` passes it with no heap in a program for the Uno and the Pico.
 Builds, sizes and runs in the simulators and on a board come later.
 
+## Thermocouples (MAX6675, MAX31855)
+
+Two chips that turn a thermocouple's voltage into degrees, on SPI with a chip select of their own: the MAX6675 (type K,
+0 to 1023.75 °C) and the newer MAX31855 (type K, J, N, T, S, R or E by the last letter of its name, temperatures below
+0 °C too, and what is wrong with the wires). Both measure in steps of 0.25 °C and add their own temperature, the cold
+junction, by themselves. They only talk: the bus's TX is not wired to them.
+
+```csharp
+Spi.Open(0, sck: 18, tx: 19, rx: 16, frequency: 4_000_000, mode: 0);
+var oven = new Max6675(bus: 0, cs: 17);                    // a struct of 12 bytes; not in a readonly field
+if (oven.Read()) Console.WriteLine(oven.CelsiusHundredths);   // 2575: 25.75 °C
+else if (oven.IsOpen) Console.WriteLine("no thermocouple");
+```
+
+| `Max6675` member | What it does |
+|---|---|
+| `Read()` | Reads the last measurement and starts the next: true with a temperature, false when the thermocouple is open or no chip answers (the values stay) |
+| `CelsiusQuarters`, `CelsiusHundredths`, `Celsius` | The temperature: 103, 2575, 25.75 |
+| `IsOpen` | The chip answered, and its thermocouple is open (its T- pin must be tied to ground, as modules have it) |
+| `Max6675.Decode(answer, out quarters, out open)` | The two bytes taken apart, for a program that reads them itself |
+
+A MAX6675 measurement takes up to 0.22 s, starts when CS goes high and is stopped when CS goes low, so a program that
+read it in a fast loop would never see a new one. `Read` keeps that from happening: sooner than 0.22 s after the last it
+touches nothing and says what the last said, and the very first waits for the first measurement.
+
+```csharp
+var kiln = new Max31855(bus: 0, cs: 20);                   // a struct of 8 bytes
+if (kiln.Read())
+    Console.WriteLine($"{kiln.CelsiusHundredths} chip {kiln.ColdJunctionHundredths}");   // -2575 chip 2506
+else if (kiln.Faults == Max31855Faults.None) Console.WriteLine("no chip");
+else if ((kiln.Faults & Max31855Faults.Open) != 0) Console.WriteLine("no thermocouple");
+```
+
+| `Max31855` member | What it does |
+|---|---|
+| `Read()` | Reads the last measurement, never waiting: true with a temperature, false on a fault or when no chip answers |
+| `CelsiusQuarters`, `CelsiusHundredths`, `Celsius` | The thermocouple: -103, -2575, -25.75 |
+| `ColdJunctionSixteenths`, `ColdJunctionHundredths`, `ColdJunctionCelsius` | The chip's own temperature, right with a fault too: 401, 2506, 25.0625 |
+| `Faults` | `Open`, `ShortToGround`, `ShortToSupply`, one or more; `None` after a good read, and when no chip answers |
+| `Max31855.Decode(answer, out quarters, out sixteenths, out faults)` | The four bytes taken apart |
+
+It measures all the time, every 70 to 100 ms; give it 200 ms after power-up. It takes the thermocouple for a straight
+line, which none is, so far from room temperature the reading is some degrees off (the datasheet's "Temperature
+Conversion"); a program that needs better corrects it with NIST's tables for its thermocouple.
+
+What they send (Maxim's datasheets: MAX6675, 19-2235, Rev 1, "Serial Interface"; MAX31855, 19-5793, Rev 2, tables 2 to
+5), most significant bit first, CS low around it:
+
+| Chip | Bits |
+|---|---|
+| MAX6675, 16 | 15 always 0; 14 to 3 the temperature, quarters of a degree; 2 open; 1 always 0; 0 not driven |
+| MAX31855, 32 | 31 to 18 the thermocouple, signed quarters; 17 always 0; 16 any fault; 15 to 4 the chip, signed sixteenths; 3 always 0; 2 shorted to VCC; 1 shorted to GND; 0 open |
+
+A missing chip whose line reads high sets the bits that are always 0, and `Read` says false. One whose line reads low
+reads as 32 zeros on the MAX31855, which `Read` takes as no chip too; the MAX6675's 16 zeros are 0 °C, and cannot be
+told from it.
+
+| Module | Pico (3.3 V) | Uno (5 V) |
+|---|---|---|
+| VCC | 3V3 (pin 36) | 5V for a MAX6675; a MAX31855 takes 3.0 to 3.6 V: 3.3V, or a module with a regulator |
+| GND | GND | GND |
+| SCK | GPIO 18 | D13 (a bare MAX31855 needs a level shifter) |
+| CS | GPIO 17 (`cs`) | D10 (`cs: 10`; the same) |
+| SO (DO) | GPIO 16 (RX) | D12 (RX) |
+
+SPI mode 0, at most 4.3 MHz for the MAX6675 and 5 MHz for the MAX31855. Chips: every board with SPI. Proven so far: built
+for the Uno, the Pico, the ESP32-S3 and the nRF52840; run on the simulated Uno and Pico against models of the two chips
+(`--spi 0=max6675@17=25.75,open@700ms`, `--spi 0=max31855@17=-0.25/25.0625`): the datasheets' example temperatures, the
+faults, the measurement time. The models were written from the same datasheets by the same hand as the drivers, so they
+show the two at work on a chip's bus, not that the datasheets were read right. Not yet tried on a real board.
+
+What a whole program takes of the flash, in bytes (the bus opened, one read, its result on an LED; no console), and no
+RAM of the parts' own; on the ESP32-S3 it is IRAM and DRAM:
+
+| | `uno` | `pico` | `esp32s3-devkitc` | `nrf52840-supermini` |
+|---|---|---|---|---|
+| `Max6675` | 4779 | 4868 | 8747 | 5572 |
+| `Max31855` | 4261 | 4224 | 7715 | 5216 |
+| the same with `Spi.Read`, `Pin` and `Timing` alone | 4385 | 4288 | 8075 | 5428 |
+
+## Touch screen (XPT2046)
+
+`Xpt2046`, a readonly struct of 6 bytes: the touch controller of the resistive screens sold with TFT modules (the
+ILI9341 ones with a pen, their pins T_CLK, T_CS, T_DIN, T_DO and T_IRQ), on SPI with a chip select of its own. It says
+where the screen is pressed and how hard, in the chip's own measure; `TouchCalibration` turns that into pixels. TI's
+ADS7846 works the same.
+
+```csharp
+Spi.Open(1, sck: 10, tx: 11, rx: 12, frequency: 2_000_000, mode: 0);     // 2 MHz at most
+var screen = new Xpt2046(bus: 1, cs: 13, irq: 14);                       // (bus, cs, irq = -1, threshold = 400)
+screen.Open();
+var map = new TouchCalibration(left: 300, right: 3800, top: 3700, bottom: 250, width: 320, height: 240);
+if (screen.Read(out var touch)) tft.Pixel(map.X(touch), map.Y(touch), Color.White);
+```
+
+| Member | What it does |
+|---|---|
+| `Open()` | Puts the chip to sleep with T_IRQ on: needed when it is wired, harmless without |
+| `Read(out touch)` | True while the screen is pressed, with where and how hard; false, and zeros, when it is not |
+| `IsTouched` | The same question alone: by T_IRQ when it is wired (no traffic on the bus), else by a measurement |
+| `touch.X`, `touch.Y` | The place on the panel, 0 to 4095 each way, not pixels |
+| `touch.Pressure` | 0 for none, more the harder, up to 4095, the same all over the screen |
+| `touch.Ohms(plateOhms)` | The contact's resistance by the datasheet's equation 3, for a panel whose X plate you measured |
+| `Xpt2046.Command`, `Decode`, `Middle`, `TouchPoint.Press`, `TouchCalibration.Map` | The arithmetic, static |
+
+**Calibrate it once.** Every panel differs a little, and which way each axis runs depends on how the screen is turned.
+Draw three marks, `margin` pixels in from the top left, top right and bottom right corners, press each, and
+`TouchCalibration.FromTaps` works out the measurements at the four edges and whether the two axes are swapped. Print
+`map.Left`, `Right`, `Top`, `Bottom` and `Swapped`, and write them in the program: `examples/pico-touch-paint` does it.
+
+```csharp
+var map = TouchCalibration.FromTaps(topLeft, topRight, bottomRight, width: 320, height: 240, margin: 20);
+```
+
+How it measures (Xptek's "XPT2046 Data Sheet", 2007.5): a control byte, then 16 clocks that bring 12 bits, the most
+significant first (figure 12), with the panel itself as the reference, so the supply does not matter. A `Read` is 14 of
+them, 42 bytes, 0.17 ms at 2 MHz: the pressure, X, Y, and the pressure again, so that a finger that lifts halfway is no
+touch. The first of each kind is thrown away while the panel settles, with the panel kept on for the next ("Touch Screen
+Settling", option 2); X and Y are the middle one of three, which drops one spoiled by the display's noise.
+
+The pressure is the contact's resistance over the X plate's, r, turned round: 4095 / (1 + r), so 2047 is a contact of as
+many ohms as the plate. A `threshold` of 400, a light touch, is this driver's choice, not the datasheet's: take less for a
+panel that misses presses, more for one that reports touches by itself. T_IRQ also goes low during measurements, so a
+`Pin.WatchFalling` on it sees each `Read` too. With no chip there, nothing is ever touched.
+
+A display on the same bus runs far faster than 2 MHz: give each a bus of its own, as below, or call `Spi.Open` again with
+each one's clock before using it. On a board with one bus (the Uno) that is the way.
+
+| Module | Pico (bus 1) | Uno (bus 0) |
+|---|---|---|
+| T_CLK | GPIO 10 (SCK) | D13 |
+| T_DIN | GPIO 11 (TX) | D11 |
+| T_DO | GPIO 12 (RX) | D12 |
+| T_CS | GPIO 13 (`cs`) | D4 (`cs: 4`) |
+| T_IRQ | GPIO 14 (`irq`) | D2 (`irq: 2`), or not wired |
+
+The chip takes 2.7 to 5.25 V, but the display beside it is a 3.3 V part: on the Uno the module needs level shifters. Chips:
+every board with SPI. Proven so far: built for the Uno, the Pico, the ESP32-S3 and the nRF52840; run on the simulated Uno
+and Pico against a model of the chip's conversions with a panel of two resistor plates (`--spi
+0=xpt2046@17,22=1200/3000/400@50ms,up@300ms`): presses from light to firm in the middle and in two corners, a press too
+light to count, none, and no chip at all. The model was written from the same datasheet by the same hand as the driver.
+Not yet tried on a real board.
+
+A whole program that opens the bus, reads the screen, turns the place into pixels and lights an LED takes 6365 bytes of
+flash on the Uno, 5576 on the Pico, 9327 on the ESP32-S3 (IRAM and DRAM) and 6960 on the nRF52840; the same with `Spi` and
+`Pin` alone 4503, 4400, 7975 and 5820. No RAM of its own.
+
 ## Real-time clock (DS3231)
 
 `Ds3231`, a static class as `Ds1307` (one clock at a time): the DS1307's more exact sibling at 104, on 3.3 V or 5 V,

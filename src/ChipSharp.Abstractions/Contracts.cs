@@ -186,3 +186,15 @@ public interface ICanRuntime
     /// <summary>The CAN files, for <paramref name="target"/>.</summary>
     RuntimeSources Can(TargetDescription target);
 }
+
+/// <summary>
+/// A chip runtime that has ChipSharp.Hardware.CameraBus (its target's <c>"camera"</c>): the files a program that calls
+/// CameraBus adds to the runtime's (<see cref="IArchRuntime.Startup"/>), which define chipsharp_hardware.h's
+/// ChipSharp_Runtime_CameraBus... functions. Only such a program has them (<see cref="CameraBusRuntime.UsedBy"/>), so a
+/// program without a camera is built from the same files as before.
+/// </summary>
+public interface ICameraBusRuntime
+{
+    /// <summary>The camera's bus's files, for <paramref name="target"/>.</summary>
+    RuntimeSources CameraBus(TargetDescription target);
+}

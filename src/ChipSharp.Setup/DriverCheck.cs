@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
+using ChipSharp.Flasher.Shared;
 
 namespace ChipSharp.Setup;
 
@@ -22,15 +24,22 @@ public sealed partial class DriverCheck
 
     private readonly string? _infFolder;
     private readonly LinuxUsb? _linux;
+    private readonly Func<int, IReadOnlyList<UsbDeviceInfo>?>? _devices;
     private List<(string Path, string Text)>? _infs;
     private List<(string Path, string Text)>? _rules;
 
     /// <param name="infFolder">The folder of the installed driver packages; null for Windows' own (%SystemRoot%\INF), none elsewhere.</param>
-    public DriverCheck(string? infFolder = null)
+    /// <param name="devices">
+    /// The USB devices of a vendor plugged in now, with their drivers (null: cannot say), which a hint that names WinUSB
+    /// trusts over the packages; null for Windows' own (<see cref="UsbDevices.List"/>) with Windows' packages, none with
+    /// another folder of packages.
+    /// </param>
+    public DriverCheck(string? infFolder = null, Func<int, IReadOnlyList<UsbDeviceInfo>?>? devices = null)
     {
         _infFolder = infFolder ?? (OperatingSystem.IsWindows()
             ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "INF")
             : null);
+        _devices = devices ?? (infFolder is null && OperatingSystem.IsWindows() ? UsbDevices.List : null);
         _linux = infFolder is null && OperatingSystem.IsLinux()
             ? new LinuxUsb("/etc/group", "/etc/passwd", UdevFolders, Environment.UserName)
             : null;
@@ -71,8 +80,11 @@ public sealed partial class DriverCheck
 
     /// <summary>
     /// "a driver is installed (C:\Windows\INF\oem65.inf)", "no driver for USB 1a86:7523 is installed yet", or null when
-    /// it cannot tell (no USB id in the hint, or not Windows). On Linux: what lets the user open the device, and whether
-    /// it is there.
+    /// it cannot tell (no USB id in the hint, or not Windows). A hint that names WinUSB (a device one of ChipSharp's own
+    /// USB flashers talks to, through WinUSB) is told which driver the package installs: "WinUSB is installed for it
+    /// (...)", or "a driver is installed (...), but it is libusb-win32, not WinUSB"; and when the device is plugged in, what
+    /// Windows gave it is told instead, as it is surer (a device with Microsoft OS descriptors gets WinUSB with no package
+    /// at all). On Linux: what lets the user open the device, and whether it is there.
     /// </summary>
     public string? Check(string hint)
     {
@@ -87,13 +99,30 @@ public sealed partial class DriverCheck
             return null;
         }
 
+        var winUsb = WinUsb().IsMatch(hint);
+        if (winUsb && PluggedIn(ids) is { } plugged)
+        {
+            return plugged;
+        }
+
         foreach (var (vendor, product) in ids)
         {
             var key = $"VID_{vendor}&PID_{product}";
-            if (Infs().FirstOrDefault(inf => inf.Text.Contains(key, StringComparison.OrdinalIgnoreCase)) is { Path: { } path })
+            var named = Infs().Where(inf => inf.Text.Contains(key, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (named.Count == 0)
             {
-                return $"a driver is installed ({path})";
+                continue;
             }
+
+            if (!winUsb)
+            {
+                return $"a driver is installed ({named[0].Path})";
+            }
+
+            // a WinUSB package (Zadig's, ST's STSW-LINK009) names WinUSB's service; another (libusb-win32, WCH's) does not
+            return named.FirstOrDefault(inf => WinUsb().IsMatch(inf.Text)) is { Path: { } path }
+                ? $"WinUSB is installed for it ({path})"
+                : $"a driver is installed ({named[0].Path}), but it is {DriverName(named[0].Text)}, not WinUSB";
         }
 
         return $"no driver for USB {string.Join(" or ", ids.Select(id => $"{id.Vendor}:{id.Product}".ToLowerInvariant()))} " +
@@ -130,6 +159,45 @@ public sealed partial class DriverCheck
             $"SUBSYSTEM==\"usb\", ATTR{{idVendor}}==\"{v}\", ATTR{{idProduct}}==\"{p}\", MODE=\"0660\", TAG+=\"uaccess\" " +
             "in a file such as /etc/udev/rules.d/70-chipsharp.rules, then sudo udevadm control --reload-rules and plug it in again";
     }
+
+    /// <summary>
+    /// For a hint that names WinUSB, what Windows gave the device when it is plugged in now: "plugged in now (WCH-Link (USB
+    /// 1a86:8010)), with WinUSB" (on the device or one of its interfaces), or "..., with the driver WCHLinkDrv, not WinUSB";
+    /// null when none is plugged in, or this computer cannot say.
+    /// </summary>
+    private string? PluggedIn(IReadOnlyList<(string Vendor, string Product)> ids)
+    {
+        foreach (var (vendor, product) in ids)
+        {
+            var vendorId = int.Parse(vendor, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+            var productId = int.Parse(product, NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+            if (_devices?.Invoke(vendorId)?.FirstOrDefault(device => device.ProductId == productId) is not { } device)
+            {
+                continue;
+            }
+
+            var drivers = new[] { device.Driver }.Concat(device.InterfaceDrivers.Values).OfType<string>().ToList();
+            if (drivers.Any(driver => driver.Equals("WinUSB", StringComparison.OrdinalIgnoreCase)))
+            {
+                return $"plugged in now ({device}), with WinUSB";
+            }
+
+            // a composite device's own driver (usbccgp) is not the one that matters: its interfaces' are
+            var shown = device.InterfaceDrivers.Count > 0 ? device.InterfaceDrivers.Values.OfType<string>().ToList() : drivers;
+            return shown.Count == 0
+                ? $"plugged in now ({device}), with no driver: it needs WinUSB"
+                : $"plugged in now ({device}), with the driver {string.Join(", ", shown.Distinct(StringComparer.OrdinalIgnoreCase))}, not WinUSB";
+        }
+
+        return null;
+    }
+
+    /// <summary>What a driver package that is not WinUSB installs, from its text: "libusb-win32", "libusbK", "WCH's own driver".</summary>
+    private static string DriverName(string inf) =>
+        inf.Contains("libusb0", StringComparison.OrdinalIgnoreCase) ? "libusb-win32"
+        : inf.Contains("libusbk", StringComparison.OrdinalIgnoreCase) ? "libusbK"
+        : inf.Contains("WCH", StringComparison.OrdinalIgnoreCase) ? "WCH's own driver"
+        : "another driver";
 
     private List<(string Path, string Text)> Infs() => _infs ??= ReadAll([_infFolder!], "oem*.inf");
 
@@ -169,6 +237,9 @@ public sealed partial class DriverCheck
 
     [GeneratedRegex(@"\bUSB-(serial|UART)\b", RegexOptions.IgnoreCase)]
     private static partial Regex SerialBridge();
+
+    [GeneratedRegex(@"\bWinUSB\b", RegexOptions.IgnoreCase)]
+    private static partial Regex WinUsb();
 }
 
 /// <summary>

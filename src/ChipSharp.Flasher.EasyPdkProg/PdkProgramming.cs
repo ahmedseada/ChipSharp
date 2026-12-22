@@ -13,7 +13,11 @@ public readonly record struct PdkVoltages(int VddCommand, int VppCommand, int Vd
 /// (free-pdk's fpdkicdata.c): the IC's name, its programming algorithm (<see cref="Type"/>), its 12-bit id, the bits of an
 /// address and of a word, its words, the words never written (<see cref="ExcludeStart"/> to before
 /// <see cref="ExcludeEnd"/>: the factory's, the fuse), the read's and the write's voltages, the write block (words at once,
-/// groups of pulses, pulses a group) and the scrambling of its words, when it has one.
+/// groups of pulses, pulses a group) and the scrambling of its words, when it has one; a flash chip's erase (its voltages
+/// and its clocks: <see cref="Erase"/>, <see cref="EraseClocks"/>); and whether the blank check and the verify leave word
+/// 0 out (<see cref="ExcludeFirst"/>: the PMS154C's, whose word 0 is the system's); and the VDD it may run at in the
+/// socket, for <c>chipsharp start</c> (<see cref="RunMinMillivolts"/>, <see cref="RunMaxMillivolts"/>: its datasheet's
+/// operating voltage; 0 when it gives none).
 /// </summary>
 public sealed record PdkProgramming(
     string Ic,
@@ -29,7 +33,12 @@ public sealed record PdkProgramming(
     int BlockWords,
     int BlockGroups,
     int BlockPulses,
-    PdkScramble? Scramble)
+    PdkScramble? Scramble,
+    PdkVoltages? Erase = null,
+    int EraseClocks = 0,
+    bool ExcludeFirst = false,
+    int RunMinMillivolts = 0,
+    int RunMaxMillivolts = 0)
 {
     /// <summary>
     /// The programming algorithms by name, as the protocol numbers them (easypdkprog's fpdkicdata.h, FPDKICTYPE): OTP1_2
@@ -156,9 +165,49 @@ public sealed record PdkProgramming(
                 ?? throw Wrong("scramble", "must be { \"length\": n, \"period\": n > 0, \"bits\": 16 hex digits, each once }");
         }
 
+        // a flash chip's erase: its voltages and its clocks (fpdkicdata.c's vdd_cmd_erase ... erase_clocks)
+        PdkVoltages? erase = null;
+        var eraseClocks = 0;
+        var flash = (type & 0xF0) == 0xF0;
+        if (programming["erase"] is JsonObject erasing)
+        {
+            erase = Voltages("erase");
+            eraseClocks = Number(erasing["clocks"], "erase.clocks");
+            if (eraseClocks is < 1 or > 255)
+            {
+                throw Wrong("erase.clocks", "must be 1 to 255");
+            }
+        }
+
+        if (flash != erase.HasValue)
+        {
+            throw Wrong("erase", flash
+                ? "is missing: a flash chip is erased before it is written ({ \"command\": [VDD, VPP], \"operation\": [VDD, VPP], \"clocks\": n })"
+                : "is for a flash chip: a one-time programmable chip is never erased");
+        }
+
+        var excludeFirst = programming["excludeFirst"] switch
+        {
+            null => false,
+            JsonValue value when value.TryGetValue(out bool flag) => flag,
+            _ => throw Wrong("excludeFirst", "must be true or false"),
+        };
+
+        // the VDD the chip may run at, in chipsharp start (its datasheet's operating voltage)
+        int runMin = 0, runMax = 0;
+        if (programming["run"] is JsonObject run)
+        {
+            runMax = Millivolts(run["maxVdd"], "run.maxVdd");
+            runMin = run["minVdd"] is null ? 0 : Millivolts(run["minVdd"], "run.minVdd");
+            if (runMax is < 1000 or > 6500 || runMin >= runMax)
+            {
+                throw Wrong("run", "must be { \"minVdd\": volts, \"maxVdd\": volts }, the chip's operating voltage, at most 6.5 V");
+            }
+        }
+
         return new PdkProgramming(Text("ic"), type, (ushort)id, addressBits, dataBits, words, excludeStart, excludeEnd,
             Voltages("read"), Voltages("write"), blockWords, Number(block["groups"], "block.groups"),
-            Number(block["pulses"], "block.pulses"), scramble);
+            Number(block["pulses"], "block.pulses"), scramble, erase, eraseClocks, excludeFirst, runMin, runMax);
     }
 }
 

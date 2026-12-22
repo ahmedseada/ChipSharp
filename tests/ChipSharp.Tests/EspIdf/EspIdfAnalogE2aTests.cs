@@ -187,18 +187,22 @@ public sealed partial class EspIdfAnalogE2aTests : IDisposable
         var s3Glue = runtime.Glue(s3, [EspIdfBuild.Wifi]).Files.Select(file => file.FileName).ToList();
         var esp32Glue = runtime.Glue(esp32, [EspIdfBuild.Wifi]).Files.Select(file => file.FileName).ToList();
 
-        // E1's and E2b's files, then E2a's: the analog header, then PWM, the ADC (and the ESP32's DAC)
+        // E1's and E2b's files, then E2a's: the analog header, then PWM, the ADC (and the ESP32's DAC); then E3's Storage and
+        // ConsolePort
         Assert.Equal(["espidf_xtensa_target.h", "espidf_xtensa.c", "espidf_wifi.c", "espidf_peripherals.h", "espidf_uart.c",
             "espidf_i2c.c", "espidf_spi.c", "espidf_pulse_counter.c", "espidf_bitstream.c", "espidf_analog.h", "espidf_pwm.c",
-            "espidf_adc.c"], s3Glue);
+            "espidf_adc.c", "espidf_storage.c", "espidf_console_port.c"], s3Glue);
         Assert.Equal(["espidf_xtensa_target.h", "espidf_xtensa.c", "espidf_wifi.c", "espidf_peripherals.h",
             .. UartControlRuntime.Files.Select(file => file.FileName), "espidf_uart.c", "espidf_i2c.c", "espidf_spi.c",
-            "espidf_pulse_counter.c", "espidf_bitstream.c", "espidf_analog.h", "espidf_pwm.c", "espidf_adc.c", "espidf_dac.c"],
+            "espidf_pulse_counter.c", "espidf_bitstream.c", "espidf_analog.h", "espidf_pwm.c", "espidf_adc.c", "espidf_dac.c",
+            "espidf_storage.c", "espidf_console_port.c"],
             esp32Glue);
-        // their LL headers' components: esp_hal_ledc's hal/ledc_ll.h, esp_hal_ana_conv's ADC, DAC and temperature sensor
+        // their LL headers' components: esp_hal_ledc's hal/ledc_ll.h, esp_hal_ana_conv's ADC, DAC and temperature sensor; the
+        // same on both chips but the S3's esp_hal_usb (E3: its ConsolePort's USB Serial/JTAG port)
         Assert.Contains("esp_hal_ledc", runtime.Components(s3, [EspIdfBuild.Wifi]));
         Assert.Contains("esp_hal_ana_conv", runtime.Components(s3, [EspIdfBuild.Wifi]));
-        Assert.Equal(runtime.Components(s3, [EspIdfBuild.Wifi]), runtime.Components(esp32, [EspIdfBuild.Wifi]));
+        Assert.Equal(runtime.Components(s3, [EspIdfBuild.Wifi]).Where(component => component != "esp_hal_usb"),
+            runtime.Components(esp32, [EspIdfBuild.Wifi]));
     }
 
     [Fact]

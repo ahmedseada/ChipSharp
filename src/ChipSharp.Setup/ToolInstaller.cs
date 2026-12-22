@@ -6,6 +6,7 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using ChipSharp.Abstractions;
 using ChipSharp.Flasher.Shared;
 
@@ -15,7 +16,9 @@ namespace ChipSharp.Setup;
 /// Installs a tool of setup/tools.json into the tools folder (<see cref="InstalledTools"/>), as
 /// &lt;root&gt;\&lt;id&gt;-&lt;version&gt;:
 /// <list type="number">
-/// <item>downloads it, and its "also" downloads, into a work folder in the root (&lt;root&gt;\.setup\&lt;random&gt;),
+/// <item>downloads it, and its "also" downloads, into a work folder in the root (&lt;root&gt;\.setup\&lt;id&gt;-&lt;version&gt;,
+/// named as its lock is, so that a run that was killed leaves it to the next holder of that lock, which takes each whole
+/// download whose size and SHA-256 are the list's and clears the rest; <see cref="Sweep"/>),
 /// checking each one's size and SHA-256 against the list's before anything is unpacked: a download that differs is
 /// deleted, and the error names the tool, the SHA-256 the list has and the one the download has;</item>
 /// <item>unpacks each, in order, by its kind (<see cref="ArchiveKind"/>), leaving out its "exclude" paths: a zip and a
@@ -33,7 +36,7 @@ namespace ChipSharp.Setup;
 /// downloads. Several runs at once install a tool once: the first holds its lock (<see cref="LockAsync"/>) from the
 /// download to the <see cref="InstalledTools.InfoFile"/>, and the others wait, then find it installed.
 /// </summary>
-public sealed class ToolInstaller
+public sealed partial class ToolInstaller
 {
     /// <summary>The work folders' folder in the root.</summary>
     public const string WorkFolder = ".setup";
@@ -148,9 +151,11 @@ public sealed class ToolInstaller
         }
 
         var installing = await LockAsync(entry, cancellationToken).ConfigureAwait(false);
-        var work = Path.Combine(Root, WorkFolder, Path.GetRandomFileName());
+        var work = Path.Combine(Root, WorkFolder, $"{entry.Id}-{entry.Version}");
         try
         {
+            // what killed runs left: this tool's work folder, kept for its whole downloads, and any other no run holds
+            var kept = Sweep(entry, download.All, work);
             if (Installed(entry) is { } meanwhile)
             {
                 // by the run this one waited for, or by one that ended just before this one took the lock
@@ -165,7 +170,15 @@ public sealed class ToolInstaller
             var files = new List<string>();
             for (var i = 0; i < downloads.Count; i++)
             {
-                var file = Path.Combine(work, string.Create(CultureInfo.InvariantCulture, $"download{i}{Extension(downloads[i])}"));
+                var file = DownloadFile(work, downloads[i], i);
+                if (kept.Contains(file))
+                {
+                    Line?.Invoke($"{entry.Id} {entry.Version}: taking the download of {downloads[i].Url} a stopped chipsharp setup " +
+                        "left (its size and SHA-256 checked)");
+                    files.Add(file);
+                    continue;
+                }
+
                 var size = downloads[i].Size is { } known ? $" ({Sizes.Text(known)})" : "";
                 Line?.Invoke($"{entry.Id} {entry.Version}: downloading {downloads[i].Url}{size}");
                 await DownloadAsync(entry, downloads[i], file, cancellationToken).ConfigureAwait(false);
@@ -250,6 +263,115 @@ public sealed class ToolInstaller
             await installing.DisposeAsync().ConfigureAwait(false);
             Delete(work);
             DeleteIfEmpty(Path.Combine(Root, WorkFolder));
+        }
+    }
+
+    /// <summary>A download's file in the work folder: download0.zip, download1.tar.xz.</summary>
+    private static string DownloadFile(string work, ToolDownload download, int index) =>
+        Path.Combine(work, string.Create(CultureInfo.InvariantCulture, $"download{index}{Extension(download)}"));
+
+    /// <summary>
+    /// Clears what runs that were killed left in &lt;root&gt;\.setup, as the run that holds <paramref name="entry"/>'s lock
+    /// starts: in this tool's own work folder (<paramref name="work"/>) each whole download whose size and SHA-256 are the
+    /// list's is kept, and returned, and everything else goes; the work folder of another tool goes when its lock can be
+    /// taken now (no run is installing it); a work folder of an older ChipSharp's (a random name: abcdefgh.xyz) goes when
+    /// nothing in it was written for an hour. Best effort: what cannot be deleted stays, for a later run.
+    /// </summary>
+    private HashSet<string> Sweep(ToolEntry entry, IReadOnlyList<ToolDownload> downloads, string work)
+    {
+        var kept = new HashSet<string>(StringComparer.Ordinal);
+        var folder = Path.Combine(Root, WorkFolder);
+        string[] leftovers;
+        try
+        {
+            leftovers = Directory.Exists(folder) ? Directory.GetDirectories(folder) : [];
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return kept;
+        }
+
+        foreach (var leftover in leftovers)
+        {
+            try
+            {
+                if (string.Equals(leftover, work, StringComparison.Ordinal))
+                {
+                    var whole = downloads.Select((download, i) => (File: DownloadFile(work, download, i), Download: download))
+                        .Where(d => File.Exists(d.File) && IsWhole(d.File, d.Download)).Select(d => d.File).ToHashSet(StringComparer.Ordinal);
+                    foreach (var file in Directory.GetFiles(work).Where(file => !whole.Contains(file)))
+                    {
+                        File.Delete(file);
+                    }
+
+                    foreach (var inner in Directory.GetDirectories(work))
+                    {
+                        Delete(inner);
+                    }
+
+                    kept.UnionWith(whole);
+                    if (whole.Count == 0)
+                    {
+                        Line?.Invoke($"{entry.Id} {entry.Version}: cleared what a stopped chipsharp setup left in {work}");
+                    }
+
+                    continue;
+                }
+
+                var name = Path.GetFileName(leftover);
+                if (OlderName().IsMatch(name))
+                {
+                    if (DateTime.UtcNow - LastWrite(leftover) > TimeSpan.FromHours(1))
+                    {
+                        Delete(leftover);
+                    }
+
+                    continue;
+                }
+
+                // another tool's: only while its lock is free, which this run then holds for that moment
+                using var free = TryLock(Path.Combine(folder, name + ".lock"));
+                if (free is not null)
+                {
+                    Delete(leftover);
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // in use, or cannot be deleted now: a later run clears it
+            }
+        }
+
+        return kept;
+    }
+
+    /// <summary>True when <paramref name="file"/> is the whole download: its size and SHA-256 are the list's.</summary>
+    private static bool IsWhole(string file, ToolDownload download)
+    {
+        if (download.Size is { } size && new FileInfo(file).Length != size)
+        {
+            return false;
+        }
+
+        using var stream = File.OpenRead(file);
+        return string.Equals(Convert.ToHexStringLower(SHA256.HashData(stream)), download.Sha256, StringComparison.Ordinal);
+    }
+
+    /// <summary>When anything in <paramref name="folder"/> was last written (the folder's own time when it is empty).</summary>
+    private static DateTime LastWrite(string folder) =>
+        Directory.EnumerateFileSystemEntries(folder, "*", SearchOption.AllDirectories).Select(File.GetLastWriteTimeUtc)
+            .Append(Directory.GetLastWriteTimeUtc(folder)).Max();
+
+    /// <summary>The lock in <paramref name="file"/> when no run holds it now; null when one does.</summary>
+    private static FileStream? TryLock(string file)
+    {
+        try
+        {
+            return new FileStream(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
+        }
+        catch (IOException e) when (IsHeld(e))
+        {
+            return null;
         }
     }
 
@@ -826,6 +948,10 @@ public sealed class ToolInstaller
             }
         }
     }
+
+    /// <summary>The name an older ChipSharp gave a work folder: Path.GetRandomFileName's, eight letters or digits, a dot, three more.</summary>
+    [GeneratedRegex(@"^[a-z0-9]{8}\.[a-z0-9]{3}$")]
+    private static partial Regex OlderName();
 
     private static void DeleteIfEmpty(string folder)
     {

@@ -18,6 +18,11 @@ has them in C#, for the STM8S103, the ESP32-C5, the CH32V003, the ESP32 and the 
 | `--i2c 1:0x68=ds1307`, `ds1307@2026-11-27T18:00:00`, `ds1307@halted` | A DS1307 real-time clock: its registers, RAM and clock-halt bit, counting with the simulated time from the PC's local time, from a date, or halted as a new one is; a write of the time prints `DS1307 0x68 set to 2026-11-27 18:00:00 (Friday, day 6), running` |
 | `--i2c 0:0x48=ads1115` | An ADS1115 16-bit analog-to-digital converter (`devices/ads1115.mjs`): its four registers, single-shot and continuous conversions at the data rate's time (8 to 860 a second), the six ranges, single and differential inputs; its inputs' voltages from `--adc` (below). Not in chipsim |
 | `--spi 0=mcp4822@17` | An MCP4822 two-channel 12-bit DAC with its chip select on GPIO 17 (`devices/mcp4822.mjs`): each write a line, `SPI0 MCP4822 A: code 2048, gain 2x, on: 2.048 V` or `SPI0 MCP4822 B: code 0, gain 1x, shut down`. Not in chipsim |
+| `--spi 0=max6675@17=25.75,open@700ms`, `--spi 0=max31855@17=-0.25/25.0625,gnd@500ms` | A thermocouple converter with its chip select on GPIO 17 (`devices/thermocouples.mjs`), its temperature from a list, each from its time on; `open`, and on the MAX31855 `gnd` and `vcc`, for a thermocouple that is open or shorted, and the chip's own temperature after a `/`: each read a line, `SPI0 MAX31855 read fffc1910: -0.25 C, the chip 25.0625 C`. Not in chipsim |
+| `--spi 0=xpt2046@17,22=1200/3000/400@50ms,up@300ms` | An XPT2046 touch controller with its chip select on GPIO 17 and its PENIRQ on GPIO 22, which may be left out (`devices/xpt2046.mjs`): its panel pressed at X 1200, Y 3000 (0 to 4095 each) through a contact of 400 ohms, or `up`, each from its time on. Each select a line, its measurements in order. Not in chipsim |
+| `--spi 0=pcd8544@17,20,21=screen.png` | The Nokia 5110's 84x48 LCD with its chip select on GPIO 17, D/C on 20 and RES on 21 (`devices/pcd8544.mjs`): what the display does a line, `SPI0 PCD8544 normal, VLCD 6.42 V, bias 1/8, TC 0`, and the picture it holds at the end in a PNG file, when one is named. Not in chipsim |
+| `--spi 0=ssd1680-213@17,20,21,22=paper.png` | A 2.13-inch e-paper panel behind an SSD1680 with its chip select on GPIO 17, D/C on 20, RES on 21 and BUSY on 22 (`devices/ssd1680.mjs`; `ssd1680-290` the 2.9-inch one): BUSY high for 2 s a refresh, what is sent meanwhile lost and said, and what the panel shows in a PNG file at each refresh, when one is named. Not in chipsim |
+| `--spi 0=gc9a01@17,20,21=dial.png` | A round 240x240 colour TFT behind a GC9A01 with its chip select on GPIO 17, D/C on 20 and its reset on 21, which may be left out (`devices/gc9a01.mjs`): its set-up a line, with the registers that are not in the datasheet counted, and its picture at the end in a PNG file, when one is named. Not in chipsim |
 | `--spi 0=sdcard@17=card.img` | An SD card of high capacity with its chip select on GPIO 17, its blocks a disk image's (`devices/sd-card.mjs`): it starts up, reads and writes single blocks and checks CRCs in the cards' SPI mode; what the program writes goes into the file when the run ends. It prints `SPI0 SD card ready, 9216 KB`, each block written and, at the end, how many blocks were read and written. Not in chipsim |
 
 An ADS1115's inputs read 0 V unless `--adc` gives them, by the converter's address and the input, the way it gives a
@@ -125,6 +130,22 @@ microseconds after it is ready, and sends its bytes while the OUT FIFO has room 
 does, while the FIFO is full). Its start of frame comes every millisecond: INT_RAW's SOF bit is set by the first frame
 after a clear, which is how `ConsolePort.Connected()` and `ConsolePort.Write` tell that a PC is there
 ([The console's port](console-port.md)).
+
+## Devices on a serial port, a CAN bus and in the air
+
+`tools/rp2040-sim/run.mjs` puts a device on a UART of the Pico's with `--serial <uart>=<device>[@<option>]`
+(`devices/serial-devices.mjs`): each byte takes its time on the wire, both ways, and the device prints what it takes and does.
+
+| Option | Device |
+|---|---|
+| `--serial 1=dfplayer`, `@boot`, `@nocard`, `@silent` | A DFPlayer Mini (`devices/dfplayer.mjs`): on for long, starting with the board, without a card, or never answering |
+| `--serial 1=tmc2209`, `@1` to `@3`, `@noisy`, `@deaf` | A TMC2209's one-wire port and registers (`devices/tmc2209.mjs`), at address 0 or another, with each third answer spoilt or each third write lost |
+| `--serial 1=modbus`, `@8n1`, `@echo`, `@echoless`, `@junk`, `@wrong`, `@cut`, `@other`, `@fast`, `@slow`, `@noise` | A Modbus RTU unit, number 17 (`devices/modbus-unit.mjs` says what each does); with `--uart-timing`, so that `Uart.WaitSent` waits |
+
+Two devices of the SPI buses have a partner of their own, in `tools/avr-sim/run.mjs` too: `--spi 0=mcp2515@17=8,500000` is
+an MCP2515 with an 8 MHz crystal and a second node on its CAN bus at 500 kbit/s (`,alone`: no such node; `,short`: the bus
+shorted), which answers each frame under the next id; `--spi 0=sx1276@17=868100000` is an SX1276 with a second LoRa radio
+in the air on that frequency, which sends each packet back (`,12,125`: at spreading factor 12 and 125 kHz).
 
 ## Serial line control in the simulators
 

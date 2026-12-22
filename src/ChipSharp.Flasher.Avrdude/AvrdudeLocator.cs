@@ -22,15 +22,17 @@ internal sealed class AvrdudeLocator(Func<string, string?> environment)
     internal static string Advice => OperatingSystem.IsWindows() ? WindowsAdvice : UnixAdvice;
 
     private static string UnixAdvice =>
-        "avrdude uploads a program through an Arduino's USB port, to its bootloader. chipsharp setup -t <board> installs " +
-        "it; or get it with the Arduino IDE (https://www.arduino.cc/en/software: it installs avrdude with the \"Arduino AVR " +
+        "avrdude is the AVR flashing tool chipsharp flash --flasher avrdude runs, and --programmer usbasp (the AVR boards' " +
+        "own flasher is ChipSharp's, avr-serial): chipsharp setup -t <board> --with-fallback installs it; or get it with " +
+        "the Arduino IDE (https://www.arduino.cc/en/software: it installs avrdude with the \"Arduino AVR " +
         "Boards\", and ChipSharp finds it there), or download avrdude itself (https://github.com/avrdudes/avrdude/releases, " +
         $"for Linux the Linux_64bit tar.gz), unpack it and set {AvrdudeFlasher.AvrdudeVariable} to its bin/avrdude, or put " +
         "its folder on the PATH.";
 
     private static string WindowsAdvice =>
-        "avrdude uploads a program through an Arduino's USB port, to its bootloader. Get it with the Arduino IDE " +
-        "(https://www.arduino.cc/en/software: it installs avrdude with the \"Arduino AVR Boards\", which it adds for an " +
+        "avrdude is the AVR flashing tool chipsharp flash --flasher avrdude runs, and --programmer usbasp (the AVR boards' " +
+        "own flasher is ChipSharp's, avr-serial): chipsharp setup -t <board> --with-fallback installs it; or get it with " +
+        "the Arduino IDE (https://www.arduino.cc/en/software: it installs avrdude with the \"Arduino AVR Boards\", which it adds for an " +
         "Uno, and ChipSharp finds it there), or download avrdude itself (https://github.com/avrdudes/avrdude/releases, " +
         $"for Windows the windows-x64 zip), unpack it and set {AvrdudeFlasher.AvrdudeVariable} to its " +
         $"{ProgrammerTool.FileName("avrdude")}, or put its folder on the PATH.";

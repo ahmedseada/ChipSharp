@@ -1052,7 +1052,14 @@ const spiDevices = makeSpiDevices(options.buses, 0, (text) => print(`SPI0 ${text
   const { port, bit } = placeOf(pin);
   const key = port * 8 + bit;
   latches.set(key, [...(latches.get(key) ?? []), latched]);
-}, clock);
+}, clock, {
+  level: (pin) => pinState(pin) === PinState.High,
+  drive: (pin, high) => {
+    const { port, bit } = placeOf(pin);
+    driven.add(port * 8 + bit);
+    ports[port].setPin(bit, high);
+  },
+});
 const spi = new AVRSPI(cpu, U4 ? { ...spiConfig, spiInterrupt: 0x30 } : spiConfig, CLOCK_HZ);
 let spiSettings = null;
 spi.onByte = (value) => {

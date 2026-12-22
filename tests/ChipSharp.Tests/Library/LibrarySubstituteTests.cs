@@ -390,7 +390,13 @@ public sealed class LibrarySubstituteTests
         var console = new WindowsX64Runtime().Startup(Targets.Load("host")).Files
             .Single(file => file.FileName == WindowsX64Runtime.ConsoleFileName).Content;
         static bool Returns(IlMethod method) => method.Name.StartsWith("Clock", StringComparison.Ordinal)
-            || method.Name is "LocalUtcOffset" or "WriteChars";
+            || method.Name is "LocalUtcOffset" or "WriteChars" || Measures(method);
+
+        // ChipSharp.Hardware's Memory (wave 2's gaps): the heap's numbers, the shared heap's chipsharp_heap.c (an ESP-IDF
+        // build's glue gives SystemFreeMemory instead)
+        var heap = new WindowsX64Runtime().Startup(Targets.Load("host")).Files
+            .Single(file => file.FileName == WindowsX64Runtime.HeapFileName).Content;
+        static bool Measures(IlMethod method) => method.Name is "GcHeapFree" or "GcHeapSize" or "SystemFreeMemory";
 
         // a throw's in a program that catches (Exceptions.Thrown.Throw) are the catch runtime's, chipsharp_catch.c
         var catching = CatchRuntime.Files.Single(file => file.FileName == CatchRuntime.SourceFileName).Content;
@@ -398,7 +404,10 @@ public sealed class LibrarySubstituteTests
         Assert.Contains("void ChipSharp_Runtime_Uncaught(void)", catching);
         functions.RemoveAll(method => method.Name is "Raise" or "Uncaught");
 
-        Assert.Equal(47, functions.Count);
+        Assert.Equal(50, functions.Count);
+        Assert.Equal(["GcHeapFree", "GcHeapSize", "SystemFreeMemory"], functions.Where(Measures).Select(m => m.Name).Order(StringComparer.Ordinal));
+        Assert.All(functions.Where(Measures), method =>
+            Assert.Contains($"long long {LlvmCodeGenerator.SymbolName($"ChipSharp.Runtime.{method.Name}")}(void)", heap));
         Assert.All(functions.Where(Thrown), method =>
             Assert.Contains($"NORETURN void {LlvmCodeGenerator.SymbolName($"ChipSharp.Runtime.{method.Name}")}(",
                 exceptions));
@@ -427,10 +436,12 @@ public sealed class LibrarySubstituteTests
     public void On_dotnet_each_runtime_function_throws_the_exception_dotnet_throws_there()
     {
         // (each given a parameter's name, a message and a value: "count", "a message", -1; and Math's numbers, see Argument)
-        // (but the clock's, the offset of local time and WriteChars, which give what .NET's do, and do not throw)
+        // (but the clock's, the offset of local time, WriteChars and Memory's numbers, which give what .NET's do, and do
+        // not throw)
         var thrown = typeof(global::ChipSharp.Library.Runtime).GetMethods(BindingFlags.Public | BindingFlags.Static)
             .Where(method => !(method.Name.StartsWith("Clock", StringComparison.Ordinal) && method.Name != "ClockStart")
-                && method.Name is not ("LocalUtcOffset" or "WriteChars" or "Raise" or "Uncaught"))
+                && method.Name is not ("LocalUtcOffset" or "WriteChars" or "Raise" or "Uncaught" or "GcHeapFree"
+                    or "GcHeapSize" or "SystemFreeMemory"))
             .OrderBy(method => method.Name)
             .Select(method => Assert.Throws<TargetInvocationException>(() => method.Invoke(null,
                 [.. method.GetParameters().Select(Argument)])).InnerException!)
@@ -488,6 +499,11 @@ public sealed class LibrarySubstituteTests
                 "InvalidOperationException: Unhandled exception. a message",
             ],
             thrown);
+
+        // Memory's numbers on .NET: the GC's memory as the heap, what it has not taken as free, no system beside it
+        Assert.True(global::ChipSharp.Library.Runtime.GcHeapSize() > 0);
+        Assert.InRange(global::ChipSharp.Library.Runtime.GcHeapFree(), 0L, global::ChipSharp.Library.Runtime.GcHeapSize());
+        Assert.Equal(0L, global::ChipSharp.Library.Runtime.SystemFreeMemory());
     }
 
     [Fact]

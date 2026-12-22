@@ -248,8 +248,8 @@ void chipsharp_console_write(const char *bytes, chipsharp_count count) CHIPSHARP
 chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void);
 
 // Console.KeyAvailable: 1 when ConsoleRead has input waiting (a byte received, or the rest of a char it has begun), else
-// 0, without waiting. It sets the input up as ConsoleRead does on its first call, so bytes are received from then on.
-chipsharp_i32 ChipSharp_Runtime_ConsoleKeyAvailable(void);
+// 0, never waiting (a handler may call it). It sets the input up as ConsoleRead does on its first call: bytes come then.
+chipsharp_i32 ChipSharp_Runtime_ConsoleKeyAvailable(void) CHIPSHARP_REENTRANT;
 
 // ---- The console's port: ChipSharp.Hardware.ConsolePort (console) --------------------------------------------------
 //
@@ -696,6 +696,30 @@ chipsharp_i32 ChipSharp_Runtime_SdBusRead(chipsharp_i32 index, chipsharp_u32 arg
 // data line 0. 0 only when it said the block's CRC was right and is not busy any more.
 chipsharp_i32 ChipSharp_Runtime_SdBusWrite(chipsharp_i32 index, chipsharp_u32 argument, const chipsharp_u8 *data,
     chipsharp_i32 count);
+
+// ---- Camera bus: ChipSharp.Hardware.CameraBus (camera) --------------------------------------------------------------
+//
+// The 8-bit parallel bus of a camera sensor: the chip gives it its clock (XCLK), and the camera sends a byte on D0-D7 with
+// each PCLK while HREF is high, VSYNC changing between frames. The bus alone, no camera's protocol. ChipSharp.Library
+// checks the timeout; these check the pins and the clock, and stop a program that has not opened the bus. Only a program
+// that uses CameraBus has them: its build adds the chip's files (ICameraBusRuntime), and a program without them is built as
+// before. All but the last may wait, so a handler never calls them.
+
+// CameraBus.Open: the bus on its twelve pins, XCLK running at the fastest rate the chip makes at or below frequency; gives
+// that rate in hertz.
+chipsharp_i32 ChipSharp_Runtime_CameraBusOpen(chipsharp_i32 xclk, chipsharp_i32 pclk, chipsharp_i32 vsync, chipsharp_i32 href, chipsharp_i32 data0, chipsharp_i32 data1, chipsharp_i32 data2, chipsharp_i32 data3, chipsharp_i32 data4, chipsharp_i32 data5, chipsharp_i32 data6, chipsharp_i32 data7, chipsharp_i32 frequency);
+
+// CameraBus.Close: the receiver and XCLK off.
+void ChipSharp_Runtime_CameraBusClose(void);
+
+// CameraBus.Capture: the next whole frame's bytes into data on, count at most, waiting at most timeout milliseconds for it
+// to begin and again for it to end. CameraBusResult's number: 0 done, 1 no frame (VSYNC did not change in time), 2 no byte
+// came with it, 3 more bytes than count or than the chip's own buffer holds (data has the first of them), 4 bytes were lost
+// on the chip's side, 5 the chip's side failed. After 1, 2, 4 and 5 data is as it was.
+chipsharp_i32 ChipSharp_Runtime_CameraBusCapture(chipsharp_u8 *data, chipsharp_i32 count, chipsharp_i32 timeout);
+
+// CameraBus.Capture's length: the bytes the last frame had, or the chip's buffer's when it was bigger; 0 after a failure.
+chipsharp_i32 ChipSharp_Runtime_CameraBusLength(void) CHIPSHARP_REENTRANT;
 
 // ---- Bluetooth LE: ChipSharp.Hardware.Ble (ble) ---------------------------------------------------------------------
 //

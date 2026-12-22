@@ -4,6 +4,18 @@
 
 **The chipsharp command**
 
+- `chipsharp flash` writes every Padauk board with ChipSharp's own client of the Easy PDK protocol, the flasher
+  `easypdk-client` (no easypdkprog): the flash chips (PFS154, PFS172, PFS122, PFS173) erased first, the one-time
+  programmable ones (PMS150C, PMS154C, PMS171B, PMS152, PMS150G) read first and written once, each calibrated and read
+  back; each chip's facts in its target's "programming", from free-pdk's table. `chipsharp start -t <padauk board>` runs
+  the chip in the programmer's socket with its serial port shown (easypdkprog's start), within the chip's datasheet's
+  VDD. easypdkprog stays, as the flasher `easypdkprog`, under `--with-fallback`. Tried with PdkSharp's firmware in
+  chipsim; not yet on a real programmer (docs/tools/easypdk-client.md).
+- `chipsharp flash` writes the AVR boards with ChipSharp's own clients, the flasher `avr-serial` (no avrdude): STK500
+  version 1 to the Uno's and the Nano's bootloaders (Optiboot, ATmegaBOOT) and to an Uno running ArduinoISP (the
+  ATtiny85, the ATmega328P on its own), AVR109 to the Pro Micro's Caterina after the 1200-baud touch; every page read
+  back. avrdude stays, as the flasher `avrdude` (`--flasher avrdude`), and writes through a USBASP. Tried with each
+  bootloader's real firmware in avr8js, and with a model of ArduinoISP; not yet on a board (docs/tools/avr-serial.md).
 - `chipsharp flash` writes the Espressif boards with ChipSharp's own client of the chip's ROM loader, the flasher
   `esp-rom` (no esptool, no Python): the same images and offsets as esptool's write-flash, compressed where the ROM
   inflates, each region's MD5 checked; `--port socket://host:port` writes through a TCP serial port (Espressif's QEMU in
@@ -186,6 +198,12 @@
   `tools/stm32-sim/device-mode.mjs` (new) an STM32 as the device in Renode. Every program that does not use them is built
   as before, byte for byte. Checked in the simulators; not yet tried on a real board (docs/hardware/i2c-target.md and
   spi-peripheral.md, both with the wiring of two boards).
+- `I2cTarget` and `SpiPeripheral` on the ESP32-S3, and `SpiPeripheral` on the ESP32: both buses of each, on any of the
+  board's pins, all four SPI modes. The ESP32-S3 holds the I2C clock at every byte of a write until it is taken, and its DMA
+  moves transfers of up to 4095 bytes; the ESP32 takes 64 bytes a transfer, to 3.3 MHz. The ESP32 has no `I2cTarget`, as
+  its I2C controller cannot hold the clock as a device, and `chipsharp check` gives that reason; nor has either chip these
+  classes in a program that uses `Wifi`, which is built with ESP-IDF. Every other program is built as before, byte for byte.
+  Checked in ChipSharp's simulator with a device side written for it; not yet tried on a real board.
 - `ConsolePort` (new): the console's own port as raw bytes, every value both ways as it is (`Open`, `Write`,
   `WriteByte`, `Read`, `ReadByte`, `Available`, `Flush`, `Connected`), on every target with a console: the UART behind
   the board's USB bridge, the ESP32-S3's, C3's, C5's and C6's USB Serial/JTAG port, ChipSharp's USB CDC port on
@@ -412,13 +430,26 @@
   Microsoft's exFAT specification. A type of its own, so programs that use only `Fat` are built as before, byte for byte;
   reading takes 6.8 KB of flash on the Pico and 15.7 KB on the Uno. Checked on .NET over made, damaged and other tools'
   volumes and in the simulated Pico, RP2350 and Uno; not yet tried on a real card (docs/components/sd-card-fat.md#exfat).
+- `Ov2640` (new): the ESP32-CAM's camera, JPEG pictures of up to 400 x 296 into a buffer of the program's, in the board's
+  PSRAM too. A picture that is too big and one that is damaged are told apart, one that lost bytes is never given as good,
+  and a camera that is not there is said so in words. The camera makes the JPEG; its start-up settings are Espressif's, from
+  esp32-camera (Apache-2.0), with their licence. `CameraBus` in ChipSharp.Hardware (new) is the parallel bus under it, on
+  the ESP32's I2S0 in its camera mode: a frame of up to 32 KB goes whole into 64 KB of internal RAM by DMA, so the program
+  never has to keep up. It takes I2S bus 0 (`I2s` keeps bus 1) and, with `Ov2640`, one I2C bus. `chipsharp check` refuses
+  both on every other board, and beside `Wifi`. An example, `esp32cam-snapshot`. Checked on the PC over a made-up camera
+  and in Espressif's QEMU, which has none; **no real picture has been taken yet**. Every program without a camera is built
+  as before, byte for byte (docs/components/camera.md, docs/hardware/camera-bus.md).
+- `esp32cam-i2s-probe` (new example): checks on the ESP32-CAM, with no parts, that the I2S clock runs and at the right
+  speed, and prints `PASSED` or which check failed. The ESP32's I2S audio takes that clock from the chip's PLL, which
+  ChipSharp starts itself and which no ChipSharp program has started on a real board yet. Not yet tried on a real board;
+  in Espressif's QEMU, which has no I2S, it says so and goes on.
 - `SdCardSdio` (new): an SD card on a chip's own 4-bit SD bus instead of an SPI bus, four bits a clock at up to 25 MHz,
   with every CRC made and checked by the hardware: the WeAct STM32H743's microSD slot, and cards wired to the STM32F411
   Black Pill (`blackpill-f411-usb`) and the ESP32-S3 boards. It is an `IBlockDevice`, so `Fat` and `ExFat` run on it as
   they are. A write counts as done only when the card took the command, said that the CRC was right, finished, and
   reported no error; a block that fails leaves the card ready for the next one. `SdBus` in ChipSharp.Hardware (new) is
   the bus under it, commands and blocks with no card's protocol. `chipsharp check` refuses both elsewhere, and says why
-  on the ESP32, whose controller needs a clock that ChipSharp's programs do not start yet, and on `blackpill-f411`, whose
+  on the ESP32, whose controller ChipSharp does not drive yet (a card works on an SPI bus there), and on `blackpill-f411`, whose
   console is on one of the pins. Checked on .NET over a scripted card, in Renode and in Espressif's QEMU; not yet tried on
   a real board or a real card. `SdCard` and every other program are built as before, byte for byte
   (docs/components/sd-card-fat.md#sd-card-on-the-sd-bus, docs/hardware/sd-bus.md).
@@ -500,6 +531,40 @@
   for a board without a DAC; `chipsharp check`'s message for `Dac` on such a board now names it. Checked on the PC
   against a model of the chip (DS20002249B, Register 5-1); not yet tried on a real board
   (docs/components/i2c-spi-parts.md).
+- `Max6675` and `Max31855` (new): the two thermocouple converters, on SPI with a chip select each. `Max6675`: type K, 0
+  to 1023.75 °C, and an open thermocouple told apart (`IsOpen`); it keeps the chip's 0.22 s between reads, since a read
+  stops the measurement under way. `Max31855`: temperatures below 0 °C too, the chip's own temperature (the cold
+  junction) and what is wrong with the thermocouple by name (`Max31855Faults`: open, shorted to ground, shorted to the
+  supply). Quarters and hundredths of a degree in whole numbers. Checked in the simulated Uno and Pico against models of
+  the chips' datasheets (`--spi 0=max6675@17=25.75`, `--spi 0=max31855@17=-0.25/25`, new); not yet tried on a real
+  board (docs/components/i2c-spi-parts.md).
+- `Xpt2046` (new): the touch controller of the resistive screens on TFT modules, on SPI: where the screen is pressed and
+  how hard (`Read`, `IsTouched`, with or without its T_IRQ pin), the middle one of three measurements each way, and no
+  touch when the finger lifts halfway. The pressure is the contact's resistance by the datasheet's equation 3, so it is
+  the same all over the screen. `TouchCalibration` turns the chip's measure into pixels in whole numbers, for a screen
+  turned any way, and works itself out from three presses (`FromTaps`). Checked in the simulated Uno and Pico against a
+  model of the chip and its panel (`--spi 0=xpt2046@17,22=1200/3000/400`, new); not yet tried on a real board
+  (docs/components/i2c-spi-parts.md).
+- `Pcd8544` (new): the 84x48 LCD of the Nokia 5110, on SPI. Text as `Ssd1306` writes it, with no buffer (14 chars on
+  each of 6 rows), and a picture drawn with `Frame` on 504 bytes of the program's; `Contrast`, `Invert`, `On`. Checked
+  in the simulated Uno and Pico against a model of the chip that writes the picture it holds to a PNG file (`--spi
+  0=pcd8544@17,20,21=screen.png`, new); not yet tried on a real board (docs/components/displays.md).
+- `Ssd1680` (new): black and white e-paper on SPI, the 2.13-inch (122x250) and 2.9-inch (128x296) panels behind an SSD1680.
+  A picture is drawn with `Frame` and shown with `Show`, in any of four rotations; the Pico, the ESP32s and the nRF52840
+  hold a whole one (4000 or 4736 bytes), and the Uno and the CH32V003 draw it in bands of 250 or 296 bytes (`FirstBand`,
+  `Write`, `Refresh`). BUSY is waited for, with an end to every wait; `Start` and `IsBusy` for a program that does not
+  want to; `Sleep`. Whole refreshes only, and no red. Checked in the simulated Uno and Pico against a model of the panel
+  that writes what it shows to a PNG file (`--spi 0=ssd1680-213@17,20,21,22=paper.png`, new): whole and banded pictures the
+  same to the pixel; not yet tried on a real panel (docs/components/displays.md).
+- `Gc9a01` (new): the round 1.28-inch colour TFT of 240x240 pixels, on SPI, with `Tft`'s members and `Tft`'s own drawing
+  code. Its set-up has the panel maker's values, most of them for registers the chip's datasheet does not mention: the
+  table marks which. A struct of its own, so every program that uses `Tft` is built as before, byte for byte. Checked in
+  the simulated Uno and Pico against a model of the documented commands (`--spi 0=gc9a01@17,20,21=dial.png`, new); not yet
+  tried on a real board (docs/components/displays.md).
+- New examples for them, on the Pico: `pico-thermocouple` (a MAX31855 and a MAX6675 read once a second),
+  `pico-touch-paint` (painting with a finger, after three presses that calibrate the screen) and `pico-displays` (the
+  Nokia 5110's LCD, a round TFT and an e-paper panel on one bus). Every program that uses none of these parts is built as
+  before, byte for byte.
 - `Sram23` (new): Microchip's 23-series SPI SRAM, the 23K640, 23K256, 23LC512 and 23LC1024 (8 to 128 KB): `Open`
   (sequential mode, read back), `Read`, `Write`, `Size`. Not memory-mapped, so not heap: a program keeps big buffers or
   tables there and copies them in and out. Checked against a model of the chips and in the simulated Pico and Uno; not
@@ -1219,6 +1284,31 @@
   $"n {count}";`) and the ToString a hole of a struct or an object runs when it builds text, each refused at its place.
   `examples/esp32s3-wifi` writes its status line from the timer event in one `Console.WriteLine` now
   (docs/language/interrupts.md).
+
+**ChipSharp.Components: serial and bus parts**
+
+Five parts, each a struct with no heap in which every wait ends, for every chip with the bus, the Uno included. Each has run
+on the simulated Pico against a model of its chip written from the datasheet; none has been tried on a real part yet
+(docs/components/serial-bus-parts.md).
+
+- `DfPlayer` (new): a DFPlayer Mini MP3 player on a serial port. Tracks by folder and number, volume, equalizer, repeats,
+  announcements, sleep, what it is doing, and `Poll` for the end of a track or a card put in or taken out.
+- `Tmc2209` (new): a TMC2209 stepper driver's settings over its one-wire serial port, beside `StepDir`, which moves the
+  motor: the current in milliamperes, 1 to 256 microsteps, StallGuard's load reading and threshold, its faults. Each write
+  is checked and sent again once when it was lost.
+- `Mcp2515` (new): a CAN bus over SPI for a chip that has no controller of its own, as an `ICanBus`, so the code for `Can`'s
+  buses runs over it: 10 kbit/s to 1 Mbit/s from an 8 or a 16 MHz crystal, standard, extended and remote frames in order, six
+  filters each with its own mask, the error state.
+- `Sx1276` (new): LoRa packets with an SX1276 or an RFM95W (not LoRaWAN). The program must give the frequency, as the bands,
+  the power and the duty cycle allowed are each country's law; the power is the least unless it asks for more, and
+  `TimeOnAir` helps to keep to a duty cycle.
+- `ModbusMaster` (new): a Modbus RTU master on RS485, over the UART's 8E1, `WaitSent` and driver-enable pin: reads and
+  writes coils and registers, one or many, with a unit's refusals by name. `Crc16.Modbus` (new) is its CRC. Not with a
+  driver-enable pin on the ESP8266, nor beside `Wifi` on the ESP32s.
+- `ISerialLine` and `SerialLine` (new): a serial port with a clock, for parts whose protocol has times of its own.
+- Three examples: `pico-music-box`, `pico-modbus-can` and `pico-lora-button`. Each waits for a button.
+- `tools/rp2040-sim`: `--serial` puts a device on a UART (`dfplayer`, `tmc2209`, `modbus`), and `--spi` takes an `mcp2515` with a
+  CAN bus and an `sx1276` with a second radio (docs/hardware/simulator.md).
 
 ## 0.2.0 (2026-12-06)
 

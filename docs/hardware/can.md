@@ -183,8 +183,9 @@ the same way), so `Can.State` says `Passive` there.
 ## Code that works over any CAN part
 
 ChipSharp.Components' `ICanBus` is one open bus, `Can`'s members without the bus number; `CanBus` is the chip's own
-controller behind it. Code written once over `TBus : struct, ICanBus` runs on any of them, with no heap, and later over
-an MCP2515 module on SPI (for chips with no CAN controller of their own):
+controller behind it. Code written once over `TBus : struct, ICanBus` runs on any of them, with no heap, and over an
+MCP2515 module on SPI (`Mcp2515`, for chips with no CAN controller of their own:
+[CAN bus over SPI](../components/serial-bus-parts.md#can-bus-over-spi-mcp2515)):
 
 ```csharp
 static void Echo<TBus>(ref TBus bus) where TBus : struct, ICanBus

@@ -1,9 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The flasher "micronucleus": a .hex into a Digispark (an ATtiny85 with the micronucleus bootloader) through its USB
-       plug, with micronucleus's own command-line tool -->
+  <!-- The flashers of the Digispark (an ATtiny85 with the micronucleus bootloader), through its USB plug: "micronucleus"
+       runs micronucleus's own command-line tool; "micronucleus-usb" is ChipSharp's own client of the bootloader -->
   <ItemGroup>
     <ProjectReference Include="..\ChipSharp.Abstractions\ChipSharp.Abstractions.csproj" />
     <ProjectReference Include="..\ChipSharp.Flasher.Shared\ChipSharp.Flasher.Shared.csproj" />
+    <!-- micronucleus-usb: ChipSharp's own USB access, and the Intel HEX reader for the program -->
+    <ProjectReference Include="..\ChipSharp.Flasher.Usb\ChipSharp.Flasher.Usb.csproj" />
+    <ProjectReference Include="..\ChipSharp.Image.Hex\ChipSharp.Image.Hex.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="ChipSharp.Tests" />

@@ -92,6 +92,8 @@ public static class Interrupts
         "ChipSharp.Runtime.SdBusOpen", "ChipSharp.Runtime.SdBusClose", "ChipSharp.Runtime.SdBusClock",
         "ChipSharp.Runtime.SdBusWidth", "ChipSharp.Runtime.SdBusCommand", "ChipSharp.Runtime.SdBusResponse",
         "ChipSharp.Runtime.SdBusRead", "ChipSharp.Runtime.SdBusWrite",
+        // the camera's bus waits for the clock's start and for a whole frame
+        "ChipSharp.Runtime.CameraBusOpen", "ChipSharp.Runtime.CameraBusClose", "ChipSharp.Runtime.CameraBusCapture",
         // Bluetooth LE waits for the radio's stack: Advertise, Start and Stop bring it up or down, Write and BleSerial's
         // Write and Flush wait while its queue is full, and its events cannot come while a handler runs
         "ChipSharp.Runtime.BleAdvertise", "ChipSharp.Runtime.BleStart", "ChipSharp.Runtime.BleStop", "ChipSharp.Runtime.BleWrite",

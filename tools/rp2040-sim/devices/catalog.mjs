@@ -30,8 +30,14 @@
 //                                          them), its bytes from the file and back to it at the end
 //                                          mcp4822@<chip select pin>   a two-channel 12-bit DAC (mcp4822.mjs): each
 //                                          write a line
+//                                          <part>@<pins>[=<values>]   a part with more pins or values that change with
+//                                          time (spi-parts.mjs lists them)
 //                                          sdcard@<chip select pin>=<disk image>   an SD card (sd-card.mjs), its blocks
 //                                          the file's, what the program writes back in it at the end
+//                                          mcp2515@<chip select pin>=<crystal's MHz>,<bitrate>[,alone|,short]   a CAN
+//                                          controller and a second node on its bus (mcp2515.mjs): each frame a line
+//                                          sx1276@<chip select pin>=<hertz>[,<spreading factor>,<kHz>]   a LoRa radio
+//                                          and a second one in the air (sx1276.mjs): each packet a line
 //
 // Every I2C address without a device leaves the controller without an answer (a NACK), as an empty bus does. A device
 // is made with the simulation's clock ({ nanos, createAlarm(callback) }, whose alarms schedule(nanos) and cancel(), as
@@ -45,9 +51,12 @@ import { Lcd } from './lcd1602.mjs';
 import { Mpu6050 } from './mpu6050.mjs';
 import { Mb85rc, MB85RC_SIZES } from './mb85rc.mjs';
 import { Mcp4822 } from './mcp4822.mjs';
+import { Mcp2515, parseMcp2515 } from './mcp2515.mjs';
 import { SdCard, sdCardImageError } from './sd-card.mjs';
 import { Loopback, ShiftRegister } from './shift-register.mjs';
 import { SPI_MEMORIES } from './spi-memory.mjs';
+import { isSpiPart, makeSpiPart, parseSpiPart, SPI_PARTS_USAGE } from './spi-parts.mjs';
+import { parseSx1276, Sx1276 } from './sx1276.mjs';
 import { W25q, W25Q_DEVICES } from './w25q.mjs';
 import { Ws2812 } from './ws2812.mjs';
 
@@ -87,7 +96,8 @@ const I2C_AT = {
 export function busUsage(buses) {
   const bus = buses.length === 1 ? `${buses[0]}` : '<bus>';
   return `[--i2c ${bus}:<address>=<mpu6050|bmp280|lcd1602|lcd2004|stuck|ds1307[@<date>]|as5600[@<angle>]|mb85rc04..mb85rc1m|ads1115>]... ` +
-    `[--spi ${bus}=<74hc595@<pin>|loopback[@<pin>]|w25q16..w25q128@<pin>[=<file>]|ws2812|sk6812rgbw|<memory>@<pin>[=<file>]|mcp4822@<pin>|sdcard@<pin>=<image>>]...`;
+    `[--spi ${bus}=<74hc595@<pin>|loopback[@<pin>]|w25q16..w25q128@<pin>[=<file>]|ws2812|sk6812rgbw|<memory>@<pin>[=<file>]|mcp4822@<pin>|sdcard@<pin>=<image>|mcp2515@<pin>=<MHz>,<bitrate>[,alone|,short]|sx1276@<pin>=<hertz>[,<factor>,<kHz>]>]...` +
+    `[--spi ${bus}=<${SPI_PARTS_USAGE}>]...`;
 }
 
 // "0 or 1", or "0".
@@ -118,7 +128,12 @@ export function parseI2cOption(value, buses) {
 // given; pinOf(text) is the chip's pin a name or number stands for (null when it has none), example a pin as the chip
 // names it. { error } when the value is not valid.
 export function parseSpiOption(value, buses, pinOf, example) {
-  const names = ['74hc595', 'loopback', 'w25q16', 'w25q32', 'w25q64', 'w25q128', 'ws2812', 'sk6812rgbw', 'mcp4822', 'sdcard',
+  const part = parseSpiPart(value, buses, pinOf);
+  if (part !== null) {
+    return part;
+  }
+
+  const names = ['74hc595', 'loopback', 'w25q16', 'w25q32', 'w25q64', 'w25q128', 'ws2812', 'sk6812rgbw', 'mcp4822', 'sdcard', 'mcp2515', 'sx1276',
     ...Object.keys(SPI_MEMORIES)];
   const match = new RegExp(`^(\\d+)=(${names.join('|')})(?:@([A-Za-z]*\\d+))?(?:=(.+))?$`).exec(value);
   const pin = match === null || match[3] === undefined ? null : pinOf(match[3]);
@@ -126,14 +141,18 @@ export function parseSpiOption(value, buses, pinOf, example) {
   const memory = match !== null && match[2] in SPI_MEMORIES;
   const leds = match !== null && (match[2] === 'ws2812' || match[2] === 'sk6812rgbw');
   const card = match !== null && match[2] === 'sdcard';
+  const controller = match !== null && (match[2] === 'mcp2515' || match[2] === 'sx1276');
   if (match === null || !buses.includes(Number(match[1])) || (match[3] !== undefined && pin === null) ||
-      ((match[2] === '74hc595' || match[2] === 'mcp4822' || flash || memory || card) && pin === null) ||
-      (match[4] !== undefined && !flash && !memory && !card) || (card && match[4] === undefined) ||
+      ((match[2] === '74hc595' || match[2] === 'mcp4822' || flash || memory || card || controller) && pin === null) ||
+      (match[4] !== undefined && !flash && !memory && !card && !controller) || (card && match[4] === undefined) ||
+      (controller && (match[2] === 'mcp2515' ? parseMcp2515 : parseSx1276)(match[4]) === null) ||
       (leds && match[3] !== undefined)) {
     return { error: `--spi takes a bus (${busList(buses)}) and a device: 74hc595@<its latch pin>, loopback, maybe ` +
       `@<its chip select pin>, w25q16, w25q32, w25q64 or w25q128@<its chip select pin>, maybe =<a file of its ` +
       `bytes>, a memory@<its chip select pin> (${Object.keys(SPI_MEMORIES).join(', ')}), maybe =<a file of its bytes>, ` +
-      `mcp4822@<its chip select pin>, sdcard@<its chip select pin>=<a disk image>, or ws2812 or sk6812rgbw ` +
+      `mcp4822@<its chip select pin>, sdcard@<its chip select pin>=<a disk image>, mcp2515@<its chip select pin>=<its crystal, 8 or 16>,` +
+      `<the bus's bitrate>, maybe ,alone or ,short, sx1276@<its chip select pin>=<the other radio's hertz>, maybe ` +
+      `,<spreading factor>,<kHz>, or ws2812 or sk6812rgbw ` +
       `(no pin: the LEDs take every byte), e.g. ${buses[0]}=74hc595@${example}, not '${value}'.` };
   }
 
@@ -164,10 +183,13 @@ export function makeI2cDevices(options, bus, clock, log) {
 // latched), which calls latched when the pin goes high; report prints a line of the bus's (the shift register's
 // outputs, what the flash does, the LEDs' colours); clock is the simulation's (the flash's busy times, the LEDs'
 // reset). The simulator hands each device each byte with the bus's mode and, where it says it, its clock in hertz.
-export function makeSpiDevices(options, bus, report, watchLatch, clock) {
+// pins is how a part reaches other pins of the chip (spi-parts.mjs: a display's DC, a busy or interrupt line).
+export function makeSpiDevices(options, bus, report, watchLatch, clock, pins = null) {
   const devices = [];
   for (const option of options.filter((o) => o.kind === 'spi' && o.bus === bus)) {
-    if (option.device === 'loopback') {
+    if (isSpiPart(option.device)) {
+      devices.push(makeSpiPart(option, { clock, report, watchLatch, pins }));
+    } else if (option.device === 'loopback') {
       devices.push({ device: new Loopback(), select: option.pin });
     } else if (option.device === 'ws2812' || option.device === 'sk6812rgbw') {
       // the LEDs take every byte on TX, and show a frame once the line has been low for the reset time
@@ -182,6 +204,16 @@ export function makeSpiDevices(options, bus, report, watchLatch, clock) {
       const card = new SdCard(option.file, clock, report);
       watchLatch(option.pin, () => card.deselect());
       devices.push({ device: card, select: option.pin });
+    } else if (option.device === 'mcp2515') {
+      // the CAN controller takes an instruction, and what follows it, while its chip select is low
+      const can = new Mcp2515(parseMcp2515(option.file), clock, report);
+      watchLatch(option.pin, () => can.deselect());
+      devices.push({ device: can, select: option.pin });
+    } else if (option.device === 'sx1276') {
+      // the radio takes an address, and what follows it, while its chip select is low
+      const radio = new Sx1276(parseSx1276(option.file), clock, report);
+      watchLatch(option.pin, () => radio.deselect());
+      devices.push({ device: radio, select: option.pin });
     } else if (option.device in SPI_MEMORIES) {
       // a memory takes the bytes sent while its chip select is low and carries out a write when it goes high
       const memory = SPI_MEMORIES[option.device](clock, report, option.file);

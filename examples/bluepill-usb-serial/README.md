@@ -48,7 +48,7 @@ chipsharp build bin\Release\net10.0\BluePillUsbSerial.dll -t bluepill-usb
 chipsharp flash bin\Release\net10.0\BluePillUsbSerial.dll -t bluepill-usb
 ```
 
-It takes **9.4 KB** of the board's 64 KB of flash and **716 bytes** of its 20 KB of SRAM (`build` says `flash 9.4 KB of 64 KB (14.7%), SRAM 716 bytes of 20 KB (stack 4 KB reserved)`); the USB console is 5.1 KB of the flash and 641 bytes of the SRAM. `flash` writes the .elf with probe-rs through the ST-LINK on the SWD header (BOOT0 at 0), as for `bluepill`, and resets the chip: the program holds D+ low for 10 ms as it starts, so the PC sees the board go and come back, and Device Manager shows a **USB Serial Device (COMn)**, USB `1209:0001`. [The Blue Pill's page](../../docs/targets/bluepill.md#the-console-on-the-usb-port-bluepill-usb) has the rest.
+It takes **9.4 KB** of the board's 64 KB of flash and **716 bytes** of its 20 KB of SRAM (`build` says `flash 9.4 KB of 64 KB (14.7%), SRAM 716 bytes of 20 KB (stack 4 KB reserved)`); the USB console is 5.1 KB of the flash and 641 bytes of the SRAM. `flash` writes the .elf with ChipSharp's own ST-LINK client through the ST-LINK on the SWD header (BOOT0 at 0), as for `bluepill`, and resets the chip: the program holds D+ low for 10 ms as it starts, so the PC sees the board go and come back, and Device Manager shows a **USB Serial Device (COMn)**, USB `1209:0001`. [The Blue Pill's page](../../docs/targets/bluepill.md#the-console-on-the-usb-port-bluepill-usb) has the rest.
 
 ## In Renode
 

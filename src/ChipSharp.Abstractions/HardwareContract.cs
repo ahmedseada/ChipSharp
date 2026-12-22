@@ -418,6 +418,17 @@ public static class HardwareContract
         Wait("SD bus", "sdBus", "SdBusWrite", $"{ChipRuntime}.SdBusWrite", I32, ("index", I32), ("argument", U32),
             ("data", HardwareType.Bytes), ("count", I32)) with { Interpreter = false },
 
+        // ChipSharp.Hardware.CameraBus (ChipSharp.Library's ChipRuntime.CameraBus...): a camera's 8-bit parallel bus, a
+        // frame at a time; Open waits for the clock's start, Capture for the camera; the native code's only
+        Wait("Camera bus", "camera", "CameraBusOpen", $"{ChipRuntime}.CameraBusOpen", I32, ("xclk", I32), ("pclk", I32),
+            ("vsync", I32), ("href", I32), ("data0", I32), ("data1", I32), ("data2", I32), ("data3", I32), ("data4", I32),
+            ("data5", I32), ("data6", I32), ("data7", I32), ("frequency", I32)) with { Interpreter = false },
+        Wait("Camera bus", "camera", "CameraBusClose", $"{ChipRuntime}.CameraBusClose", Void) with { Interpreter = false },
+        Wait("Camera bus", "camera", "CameraBusCapture", $"{ChipRuntime}.CameraBusCapture", I32,
+            ("data", HardwareType.WritableBytes), ("count", I32), ("timeout", I32)) with { Interpreter = false },
+        Call("Camera bus", "camera", "CameraBusLength", $"{ChipRuntime}.CameraBusLength", I32)
+            with { Interpreter = false },
+
         // ChipSharp.Hardware.Ble (ChipSharp.Library's ChipRuntime.Ble...): the chip's Bluetooth LE radio, a beacon or a
         // GATT peripheral; Advertise, Start and Stop wait for the radio, Write while its queue is full; the PC has them (its
         // stand-in, "ble": true in host.json), and the nRF52840's build for its SoftDevice (SoftDeviceBuild.On's copy of

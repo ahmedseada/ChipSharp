@@ -123,7 +123,13 @@
     // bytes arrived on a watched UART: the sources UART0-UART2 (27-29) are routed here while a program watches the port,
     // and the clear function takes the bytes from the FIFO into the buffer first (esp32s3_serial.c; 12 is the receive
     // buffers' interrupt of the ports not watched)
-    "uart": { "irq": 5, "clear": "chipsharp_clear_uart_event" }
+    "uart": { "irq": 5, "clear": "chipsharp_clear_uart_event" },
+    // another chip's controller wrote to this one, or reads from it (I2C), or a transfer with it is over (SPI): the core's
+    // interrupts 13 (I2C_EXT0 and I2C_EXT1, 42 and 43, with the software interrupt FROM_CPU_INTR1, 80) and 18 (the select
+    // pins: GPIO_NMI, 17) are the runtime's, which moves the bytes and then calls the method's entry, an ordinary function
+    // numbered past the core's 32 (esp32s3_i2c_target.c, espressif_spi_peripheral.c)
+    "i2cTarget": { "irq": 32 },
+    "spiPeripheral": { "irq": 33 }
   },
   "capabilities": {
     "fpu": true,              // single precision (coprocessor 0); double in software
@@ -147,6 +153,8 @@
     "pwm": 8,                 // PWM outputs: the LEDC's 8 channels on any pin, on up to 4 frequencies (its 4 timers)
     "i2c": true,              // ChipSharp.Hardware.I2c: I2C0 and I2C1, buses 0 and 1 ("i2c" below)
     "spi": true,              // ChipSharp.Hardware.Spi: GP-SPI2 (FSPI) bus 0 and GP-SPI3 bus 1 ("spi" below)
+    "i2cTarget": true,        // ChipSharp.Hardware.I2cTarget: either I2C controller as a device, on the pins of "i2c" below
+    "spiPeripheral": true,    // ChipSharp.Hardware.SpiPeripheral: either SPI controller as a device ("spiPeripheral" below)
     "wifi": false,            // not yet: the chip's radio ("wifi" below) has no driver in ChipSharp
     "pulseCounter": 4,        // pulse counters: the PCNT's 4 units, each a pin's rising edges (espressif_pulse_counter.h; TRM chapter 38)
     // I2s: I2S0 and I2S1, GDMA filling and emptying a ring of buffers, any pin through the GPIO matrix (esp32s3_i2s.h;
@@ -220,7 +228,7 @@
     "clockHz": 160000000,
     "core": 1, "priority": 5, "stack": "16K", "heap": "64K",
     "network": "wifi",
-    "capabilities": { "wifi": true, "externalFlash": false, "uartControl": false, "i2s": false, "sdBus": false, "can": 0, "uartLine": false,
+    "capabilities": { "wifi": true, "externalFlash": false, "uartControl": false, "i2s": false, "sdBus": false, "can": 0, "uartLine": false, "i2cTarget": false, "spiPeripheral": false,
       // ChipSharp.Hardware.Net: lwIP's sockets, for a program that uses Net (networking's N2, EspIdfBuild.Net:
       // src/ChipSharp.Runtime.EspIdf/espidf_net.c under src/ChipSharp.Runtime.Shared/chipsharp_net.c)
       "net": true },
@@ -268,6 +276,22 @@
     "buses": [
       { "sck": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48], "tx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48], "rx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48] },
       { "sck": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48], "tx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48], "rx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48] }
+    ]
+  },
+  // the SPI controllers as a device (esp32s3_device.h): TX still sends and RX receives, all four modes (TRM v1.8, table
+  // 30.7-2), any pin through the GPIO matrix but GPIO 26-32, the modules' SPI flash and PSRAM. A transfer has 4095 bytes
+  // at the most, what one of the DMA's descriptors holds. The board's table narrows the pins
+  "spiPeripheral": {
+    "modes": [0, 1, 2, 3],
+    "buses": [
+      { "sck": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48],
+        "tx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48],
+        "rx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48],
+        "select": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48] },
+      { "sck": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48],
+        "tx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48],
+        "rx": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48],
+        "select": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48] }
     ]
   },
   // the image ("esp", esptool's esp32s3 target): chip id 9 (IMAGE_CHIP_ID), the revisions any, SPI flash dio at 80 MHz

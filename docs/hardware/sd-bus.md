@@ -78,8 +78,8 @@ chip with the controller and no `SdBus`, and the message says why:
 
 - **`blackpill-f411`**: data line 2 can only be PA9, this board's console. `blackpill-f411-usb` is the same board with its
   console on the USB port.
-- **`esp32-devkitc` and `esp32-cam`**: the ESP32's controller runs from the chip's 160 MHz PLL, which ChipSharp's programs
-  do not start yet. A card works on an SPI bus there, in the ESP32-CAM's own slot too.
+- **`esp32-devkitc` and `esp32-cam`**: ChipSharp does not drive the ESP32's controller yet. A card works on an SPI bus
+  there, with `SdCard`, in the ESP32-CAM's own slot too.
 
 A program that uses `Wifi` on an ESP32-S3 has no `SdBus` yet: `check` refuses the two together.
 

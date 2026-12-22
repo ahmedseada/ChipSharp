@@ -112,12 +112,25 @@ through `volatile` fields.
 | RP2350 | the RP2040's | 1, 3 | to 12.5 MHz | the same | the same |
 | ATmega328P (Uno, Nano, on its own) | 0: D13, D12, D11, D10 | 0 to 3 | 125 kHz with the bytes back to back; to 2 MHz with 10 µs between them | half a clock (4 µs at 125 kHz), or the pause between the bytes | 150 µs |
 | STM32F103 (Blue Pill), STM32F411 (Black Pill) | 0: PA5 (5), PA6 (6), PA7 (7), PA4 (4) | 0 to 3 | to 4 MHz; as fast as the chip (18 and 25 MHz) when no transfer is longer than its reply | any: DMA moves the bytes | 10 µs |
+| ESP32 | 0 and 1, each on any of the board's pins | 0 to 3 | to 3.3 MHz, 64 bytes a transfer | any | 100 µs; 200 µs with messages of 64 bytes |
+| ESP32-S3 | 0 and 1, each on any of the board's pins | 0 to 3 | to 40 MHz, 4095 bytes a transfer | any: DMA moves the bytes | 60 µs; 100 µs with messages of 64 bytes |
 
 - **The RP2040 and the RP2350 take modes 1 and 3 only.** In modes 0 and 2 their controller takes one byte each time it
   is selected, and most controllers keep the select low for a whole transfer. `chipsharp check` refuses the other two.
   Give the *controller* the same mode: `Spi.Open(..., mode: 1)`.
-- **The RP2040 drives its TX all the time**, selected or not: it must be the only device on the controller's RX. The
-  others let go of the line while they are not selected, and can share it.
+- **The RP2040 and the ESP32 drive their TX all the time**, selected or not: each must be the only device on the
+  controller's RX. The others let go of the line while they are not selected, and can share it.
+- **On the ESP32** a transfer has 64 bytes at the most: what comes after them is dropped, and what the controller reads
+  there is nothing sure. (The chip has a DMA for longer ones, but it loses transfers whose length is not a multiple of 4.)
+  `Open` stops the program when a buffer is longer than a transfer can be, here and on the ESP32-S3.
+- **On the ESP32-S3** the DMA reaches the chip's own RAM only. That is where a `static readonly` array of a constant length
+  is, on every board. An array whose length is worked out as the program runs is in the heap, on the `esp32s3-n16r8` in the
+  PSRAM, and `Open` stops the program there.
+- **On the ESP32 and the ESP32-S3** the controller must hold the select low for half a microsecond before its first clock,
+  or the first byte it reads may be 255: on a fast controller, put `Timing.DelayMicroseconds(1)` between `Pin.Write` and
+  `Spi.Transfer`. A transfer that comes sooner than the pause is dropped whole, but it may read something else than 255:
+  on the ESP32 all 0s, on the ESP32-S3 what the transfer before it left of its reply. A first byte such as `Ready` tells
+  the controller.
 - **On the Uno** the next byte must be ready half a clock after the one before, and there is no FIFO: the interrupt has
   it waiting. Another handler that runs at that moment spoils the transfer, so a program with a timer or a pin event
   wants a controller that pauses between the bytes (`Spi.TransferByte`, then `Timing.DelayMicroseconds`), or one that
@@ -132,8 +145,11 @@ through `volatile` fields.
 a buffer that does not last (a `stackalloc`, a local):
 
 ```
-ChipSharp.Hardware.SpiPeripheral makes the chip a device on another chip's SPI bus, which ChipSharp does not do on the target 'esp32-devkitc' (no "spiPeripheral" in its file)
+ChipSharp.Hardware.SpiPeripheral makes the chip a device on another chip's SPI bus, which ChipSharp does not do on the target 'esp32c3-supermini' (no "spiPeripheral" in its file)
 ```
+
+On the ESP32 and the ESP32-S3 a program that uses `Wifi` has no `SpiPeripheral` yet: it is built with ESP-IDF, and the check
+says so.
 
 ## Wiring two boards
 
@@ -160,17 +176,23 @@ good to about 1 MHz, or with a 74LVC125 or 74AHC125 run at 3.3 V:
 - the Uno as the device: only its TX (D12).
 
 The 3.3 V board's outputs go straight to the Uno, which reads 3.0 V and above as high at 5 V. That leaves little to
-spare: keep the wires short, or use a 74AHCT125 at 5 V. The RP2040's pins take 3.8 V at the most, and the Blue Pill's
-PA4 to PA7 are not 5 V tolerant either; the Black Pill's are, while it has power.
+spare: keep the wires short, or use a 74AHCT125 at 5 V. The RP2040's pins take 3.8 V at the most, the ESP32's and the
+ESP32-S3's 3.6 V, and the Blue Pill's PA4 to PA7 are not 5 V tolerant either; the Black Pill's are, while it has power.
 
 ## Checked how
 
 `tools/rp2040-sim/two-chips.mjs` runs two programs on two simulated boards with their buses joined
 ([Two boards in the simulator](simulator.md#two-boards-in-the-simulator)): a Pico with a Pico, an RP2350 with an RP2350,
 an Uno with an Uno and a Pico as the controller of an Uno. The pauses in the table are what worked there, with some to
-spare. The STM32s ran in Renode with a script as the controller. The simulators have no device side of their own, so it
-was written for this from the same datasheets as the runtime: it shows that the two agree, not that a chip does the
-same. **Not yet tried on a real board.**
+spare. The STM32s ran in Renode with a script as the controller, and the ESP32 and the ESP32-S3 in ChipSharp's own simulator,
+the same way. The simulators have no device side of their own, so it was written for this from the same datasheets as the
+runtime: it shows that the two agree, not that a chip does the same. **Not yet tried on a real board.**
+
+The pauses of the ESP32 and the ESP32-S3 are counted, not measured. ChipSharp's simulator counts the core's cycles, with an
+estimate of 4 more for each access to a peripheral's register. In it the ESP32 needed 45 µs, and 105 µs with messages of
+64 bytes; the ESP32-S3 30 µs and 60 µs (tried in steps of 5). With 16 more in place of the 4 they needed 60 and 120 µs, and
+40 and 70 µs. The table has at least 1.4 times those. The program's method was short; a longer one, or another handler that
+runs at that moment, comes on top.
 
 The facts are from:
 
@@ -187,3 +209,11 @@ The facts are from:
   Rev 6, 2.11.1 and 2.11.5, say that the STM32F411's BSY flag may stay high on a device, so the runtime goes by the
   select's edge; [ES096](https://www.st.com/resource/en/errata_sheet/es0096-stm32f101x8b-stm32f102x8b-stm32f103x8b-device-errata-stmicroelectronics.pdf)
   Rev 15 has nothing on the STM32F103's SPI as a device but its CRC, which is off.
+- [ESP32 Technical Reference Manual](https://documentation.espressif.com/esp32_technical_reference_manual_en.pdf) v5.9, 20.3
+  (the 64 bytes), 20.4.2 (the clock) and Table 20.4-2 (the modes), and the "Restrictions and Known Issues" of
+  [ESP-IDF v6.1.1's SPI slave page](https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32/api-reference/peripherals/spi_slave.html)
+  (its DMA, and the TX that is always driven); [ESP32-S3 Technical Reference Manual](https://documentation.espressif.com/esp32-s3_technical_reference_manual_en.pdf)
+  v1.8, 30.5.6 (the DMA), 30.7 (the clock) and Table 30.7-2 (the modes). The two chips'
+  [errata](https://docs.espressif.com/projects/esp-chip-errata/en/latest/), v3.1 and v1.4, have nothing on them. The pins'
+  3.6 V: the [ESP32](https://documentation.espressif.com/esp32_datasheet_en.pdf) (v5.3) and
+  [ESP32-S3](https://documentation.espressif.com/esp32-s3_datasheet_en.pdf) (v2.2) datasheets, the DC characteristics.
