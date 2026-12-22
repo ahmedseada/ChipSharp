@@ -454,6 +454,10 @@
   turned any way, and works itself out from three presses (`FromTaps`). Checked in the simulated Uno and Pico against a
   model of the chip and its panel (`--spi 0=xpt2046@17,22=1200/3000/400`, new); not yet tried on a real board
   (docs/components/i2c-spi-parts.md).
+- `Pcd8544` (new): the 84x48 LCD of the Nokia 5110, on SPI. Text as `Ssd1306` writes it, with no buffer (14 chars on
+  each of 6 rows), and a picture drawn with `Frame` on 504 bytes of the program's; `Contrast`, `Invert`, `On`. Checked
+  in the simulated Uno and Pico against a model of the chip that writes the picture it holds to a PNG file (`--spi
+  0=pcd8544@17,20,21=screen.png`, new); not yet tried on a real board (docs/components/displays.md).
 - `Sram23` (new): Microchip's 23-series SPI SRAM, the 23K640, 23K256, 23LC512 and 23LC1024 (8 to 128 KB): `Open`
   (sequential mode, read back), `Read`, `Write`, `Size`. Not memory-mapped, so not heap: a program keeps big buffers or
   tables there and copies them in and out. Checked against a model of the chips and in the simulated Pico and Uno; not

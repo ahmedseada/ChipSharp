@@ -326,6 +326,61 @@ No RAM of its own; on the Uno a program with text has `string`'s type informatio
 table of the rotations' MADCTL is there too (4 bytes), and on the ESP32 the font and the tables are in DRAM (872
 bytes).
 
+## Nokia 5110 LCD (PCD8544)
+
+The LCD of the Nokia 5110 on a small red or blue board: 84x48 pixels, black on the glass, on SPI with chip select, D/C
+and reset: `Pcd8544` in `ChipSharp.Components`, a readonly struct of 5 bytes. It works as `Ssd1306` does: text needs no
+buffer (14 chars on each of 6 rows), and a picture is drawn with `Frame` on a buffer of the program's, 504 bytes, and
+sent with `Show`:
+
+```csharp
+Spi.Open(0, sck: 18, tx: 19, rx: -1, frequency: 4_000_000, mode: 0);     // 4 MHz at most
+var lcd = new Pcd8544(bus: 0, cs: 17, dc: 20, reset: 21);                // (bus, cs, dc, reset, contrast = 56)
+lcd.Open();
+lcd.Line(0, "Hello, 5110");
+lcd.Write(0, 2, 42);
+
+Span<byte> frame = stackalloc byte[Pcd8544.FrameLength];                 // 84 bytes for each 8 rows
+Frame.Rect(frame, Pcd8544.Width, 0, 0, 84, 48, fill: false, on: true);
+Frame.Text(frame, Pcd8544.Width, 10, 20, "Hello");
+lcd.Show(frame);
+```
+
+| Member | What it does |
+|---|---|
+| `Open()` | Resets the display, sets it up (`Pcd8544.Init`), clears it and turns it on |
+| `Write(column, row, text)`, `Line(row, text)`, `Clear()` | Text: columns 0 to 13, rows 0 to 5, cut off at the edge; a string, a span or an int |
+| `Show(frame)`, `Invert(on)`, `On(on)` | A whole picture; white on black; the picture or an empty glass |
+| `Contrast(value)` | The voltage across the glass, 0 to 127: 3.06 V + 0.06 V times it |
+| `Pcd8544.Init(contrast, commands)`, `Pcd8544.Address(x, row, commands)` | The bytes it sends |
+
+**All black, or nothing to see?** That is the contrast. The right voltage depends on the glass, no seller documents it,
+and modules differ: 56 (6.42 V) is this driver's choice. Try five less when the screen is dark all over, five more when
+it is pale.
+
+**The reset pin must be wired**, to a pin or to the board's own reset (`reset: -1`): the chip may be damaged when it is
+not reset after power-up (Philips' datasheet, PCD8544, 1999 Apr 12, section 8.1). The rest is from there too: the
+commands (table 1), the bias of 1/8 for 48 rows (table 4), the memory's layout, which is `Frame`'s (figure 6).
+
+| Module | Pico (3.3 V) | Uno (5 V, through a level shifter) |
+|---|---|---|
+| RST | GPIO 21 (`reset`) | D8 |
+| CE (SCE) | GPIO 17 (`cs`) | D10 |
+| DC | GPIO 20 (`dc`) | D9 |
+| DIN | GPIO 19 (TX) | D11 |
+| CLK | GPIO 18 (SCK) | D13 |
+| VCC | 3V3 | 3.3V |
+| LIGHT (BL) | 3V3 or GND: the seller's page says which, and whether it needs a resistor | the same |
+| GND | GND | GND |
+
+It is a 3.3 V part. On an Uno a picture is a quarter of the RAM and more than the 512 bytes the build keeps for the stack
+(`chipsharp build` says so): use text, which needs none, or a static buffer. Chips: any with SPI and three free pins.
+Proven so far: built for the Uno, the Pico, the ESP32-S3 and the nRF52840; run on the simulated Uno and Pico against a
+model of the datasheet's commands and memory, which writes the picture it holds to a file (`--spi
+0=pcd8544@17,20,21=screen.png`): the same picture on both, text cut at both edges, numbers, a line and a frame, the
+contrast and the inverse. The model was written from the same datasheet by the same hand as the driver. Not yet tried on a
+real board.
+
 ## Addressable RGB LEDs (WS2812B, SK6812)
 
 A chain of WS2812B LEDs (NeoPixel strips and rings, and the one RGB LED on the ESP32-S3-DevKitC-1 and its N16R8

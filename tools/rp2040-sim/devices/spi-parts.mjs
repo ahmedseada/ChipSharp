@@ -7,18 +7,22 @@
 //                                                  after the /, or open, gnd or vcc for the thermocouple
 //     --spi <bus>=xpt2046@<cs>[,<irq>][=<touch>]   a resistive touch screen (xpt2046.mjs): pressed at 1200/3000/400
 //                                                  (x, y, the contact's ohms), or up
+//     --spi <bus>=pcd8544@<cs>,<dc>,<reset>[=<file.png>]   the Nokia 5110's 84x48 LCD (pcd8544.mjs), and a file for its
+//                                                  picture at the end of the run
 //
 // A value is a list, each from its simulated time on: 25,open@500ms,30@1200ms. Each model is written from the part's
 // datasheet, by the same hand as the driver it is for: it shows that the program and the driver work together on the
 // chip's bus, not that the datasheet was read right. Only a real board shows that.
 
 import { Max31855, Max6675, parseMax31855, parseMax6675 } from './thermocouples.mjs';
+import { Pcd8544 } from './pcd8544.mjs';
 import { parseTimeline } from './timeline.mjs';
 import { parseTouch, Xpt2046 } from './xpt2046.mjs';
 
 // Each part: its pins after '@' in order (one that ends with '?' may be left out), what its value may be (parse gives
-// null for one that is not valid), how the usage shows it, and what makes it: with the option's pins by name, the
-// value's changes [{ at (ns), value }], and the simulation ({ clock, report, watchLatch, pins }).
+// null for one that is not valid; none: a file's name), how the usage shows it, and what makes it: with the option's pins
+// by name, the value's changes [{ at (ns), value }], the simulation ({ clock, report, watchLatch, pins }), and the file
+// (null for none).
 const PARTS = {
   max6675: {
     pins: ['cs'], parse: parseMax6675, initial: '25', usage: 'max6675@<cs>[=<celsius|open>[@<ms>ms],...]',
@@ -31,6 +35,10 @@ const PARTS = {
   xpt2046: {
     pins: ['cs', 'irq?'], parse: parseTouch, initial: 'up', usage: 'xpt2046@<cs>[,<irq>][=<x>/<y>/<ohms>|up[@<ms>ms],...]',
     make: ({ cs, irq }, changes, sim) => selected(sim, cs, new Xpt2046(changes, irq, sim.clock, sim.report, sim.pins)),
+  },
+  pcd8544: {
+    pins: ['cs', 'dc', 'reset'], usage: 'pcd8544@<cs>,<dc>,<reset>[=<file.png>]',
+    make: (pins, changes, sim, file) => selected(sim, pins.cs, new Pcd8544(pins, file, sim.report, sim)),
   },
 };
 
@@ -55,12 +63,13 @@ export function parseSpiPart(value, buses, pinOf) {
   const needed = part.pins.filter((name) => !name.endsWith('?')).length;
   const changes = part.parse === undefined ? [] : parseTimeline(match[4] ?? part.initial, part.parse);
   if (!buses.includes(Number(match[1])) || pins.length < needed || pins.length > part.pins.length || pins.includes(null) ||
-      changes === null || (part.parse === undefined && match[4] !== undefined)) {
+      changes === null) {
     return { error: `--spi takes for a ${match[2]} <bus>=${part.usage}, not '${value}'.` };
   }
 
   return {
-    kind: 'spi', bus: Number(match[1]), device: match[2], pin: pins[0], file: null, changes,
+    kind: 'spi', bus: Number(match[1]), device: match[2], pin: pins[0], changes,
+    file: part.parse === undefined ? match[4] ?? null : null,
     pins: Object.fromEntries(part.pins.map((name, i) => [name.replace('?', ''), pins[i] ?? null])),
   };
 }
@@ -72,5 +81,5 @@ export function isSpiPart(device) {
 // The device of an option of parseSpiPart's, and its select pin. sim.pins is how the simulator lets a part reach other
 // pins of the chip: level(pin), whether the program drives it high, and drive(pin, high), as an --input does.
 export function makeSpiPart(option, sim) {
-  return PARTS[option.device].make(option.pins, option.changes, sim);
+  return PARTS[option.device].make(option.pins, option.changes, sim, option.file);
 }
