@@ -860,7 +860,10 @@ public static class AtmegaRun
         catch (UsageException e)
         {
             errors.WriteLine($"chipsim: {e.Message}");
-            errors.WriteLine(Usage.Split('\n')[0]);
+            // the usage of the chip the run went to: the ATtiny85's after --chip attiny85's hand-over
+            var tiny = Array.IndexOf(arguments, "--chip") is var at && at >= 0 && at + 1 < arguments.Length
+                && arguments[at + 1] == "attiny85";
+            errors.WriteLine((tiny ? Attiny85Run.Usage : Usage).Split('\n')[0]);
             return 2;
         }
         catch (ImageException e)
