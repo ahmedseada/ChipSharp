@@ -90,15 +90,15 @@ public readonly struct Tft
     private const int Bgr = 0x08;
 
     // a panel's flags in its row of Panels
-    private const int FlagBgr = 0x01;
-    private const int FlagInvert = 0x02;       // INVON after the table
+    internal const int FlagBgr = 0x01;
+    internal const int FlagInvert = 0x02;       // INVON after the table
     private const int FamilyMask = 0x0C;
-    private const int FamilyIli9341 = 0x00;
-    private const int FamilySt7735 = 0x04;
-    private const int FamilySt7789 = 0x08;
+    internal const int FamilyIli9341 = 0x00;
+    internal const int FamilySt7735 = 0x04;
+    internal const int FamilySt7789 = 0x08;
 
     // a delay after a command of a table: count | Delay, then the milliseconds (255: 500)
-    private const int Delay = 0x80;
+    internal const int Delay = 0x80;
 
     // the bytes of pixels streamed at a time from the stack: 64, 32 pixels
     private const int Chunk = 64;
@@ -441,13 +441,14 @@ public readonly struct Tft
     /// ms, SLPOUT 500 ms, frame rates B1 B2 B3, inversion control B4, power C0 to C4, VCOM C5, INVOFF, MADCTL, COLMOD
     /// 0x05, gamma E0 E1, NORON 10 ms, DISPON 100 ms). The ST7789's: Adafruit's <c>generic_st7789</c> (SWRESET 150 ms,
     /// SLPOUT 10 ms, COLMOD 0x55, MADCTL, INVON, NORON, DISPON, 10 ms each). Their window commands (Rcmd2's, and the
-    /// ST7789's CASET and RASET) are left out: every drawing sets its own window. In flash.
+    /// ST7789's CASET and RASET) are left out: every drawing sets its own window. In flash: <see cref="TftSettings"/>,
+    /// which keeps Adafruit's notices.
     /// </summary>
     public static ReadOnlySpan<byte> InitTable(TftPanel panel) => (Flags(panel) & FamilyMask) switch
     {
-        FamilySt7735 => St7735Init,
-        FamilySt7789 => St7789Init,
-        _ => Ili9341Init,
+        FamilySt7735 => TftSettings.St7735,
+        FamilySt7789 => TftSettings.St7789,
+        _ => TftSettings.Ili9341,
     };
 
     /// <summary>The pixels across <paramref name="panel"/> in <paramref name="rotation"/>: its width, or its height in rotations 1 and 3.</summary>
@@ -479,94 +480,15 @@ public readonly struct Tft
     /// <summary>The panels of <see cref="TftPanel"/>: 10.</summary>
     private const int PanelCount = 10;
 
-    /// <summary>
-    /// Each panel's row: its width, its height / 8, the column and row offsets of rotations 0 and 1 (colstart,
-    /// rowstart), those of rotations 2 and 3 (colstart2, rowstart2), its flags: Adafruit's values.
-    /// </summary>
-    private static ReadOnlySpan<byte> Panels =>
-    [
-        240, 320 / 8, 0, 0, 0, 0, FamilyIli9341 | FlagBgr,            // Ili9341
-        240, 320 / 8, 0, 0, 0, 0, FamilySt7789,                       // St7789: 240x320
-        240, 240 / 8, 0, 80, 0, 0, FamilySt7789,                      // St7789Square: 240x240, rows 80 to 319 at first
-        135, 240 / 8, 53, 40, 52, 40, FamilySt7789,                   // St7789Small: 135x240, centred
-        128, 160 / 8, 0, 0, 0, 0, FamilySt7735 | FlagBgr,             // St7735: the red tab
-        128, 160 / 8, 0, 0, 0, 0, FamilySt7735,                       // St7735Black: the black tab, RGB
-        128, 160 / 8, 2, 1, 2, 1, FamilySt7735 | FlagBgr,             // St7735Green: the green tab
-        128, 128 / 8, 2, 3, 2, 1, FamilySt7735 | FlagBgr,             // St7735Square: 1.44-inch, the green tab 144
-        80, 160 / 8, 24, 0, 24, 0, FamilySt7735,                      // St7735Mini: 0.96-inch, RGB
-        80, 160 / 8, 26, 1, 26, 1, FamilySt7735 | FlagBgr | FlagInvert, // St7735MiniPlugin: 0.96-inch IPS, inverted
-    ];
-
-    private static ReadOnlySpan<byte> Ili9341Init =>
-    [
-        0x01, Delay, 150,                                              // SWRESET
-        0xEF, 3, 0x03, 0x80, 0x02,
-        0xCF, 3, 0x00, 0xC1, 0x30,
-        0xED, 4, 0x64, 0x03, 0x12, 0x81,
-        0xE8, 3, 0x85, 0x00, 0x78,
-        0xCB, 5, 0x39, 0x2C, 0x00, 0x34, 0x02,
-        0xF7, 1, 0x20,
-        0xEA, 2, 0x00, 0x00,
-        0xC0, 1, 0x23,                                                 // PWCTR1
-        0xC1, 1, 0x10,                                                 // PWCTR2
-        0xC5, 2, 0x3E, 0x28,                                           // VMCTR1
-        0xC7, 1, 0x86,                                                 // VMCTR2
-        0x36, 1, 0x48,                                                 // MADCTL
-        0x37, 1, 0x00,                                                 // VSCRSADD
-        0x3A, 1, 0x55,                                                 // COLMOD: 16 bits a pixel
-        0xB1, 2, 0x00, 0x18,                                           // FRMCTR1
-        0xB6, 3, 0x08, 0x82, 0x27,                                     // DFUNCTR
-        0xF2, 1, 0x00,                                                 // 3-gamma off
-        0x26, 1, 0x01,                                                 // GAMMASET
-        0xE0, 15, 0x0F, 0x31, 0x2B, 0x0C, 0x0E, 0x08, 0x4E, 0xF1, 0x37, 0x07, 0x10, 0x03, 0x0E, 0x09, 0x00,
-        0xE1, 15, 0x00, 0x0E, 0x14, 0x03, 0x11, 0x07, 0x31, 0xC1, 0x48, 0x08, 0x0F, 0x0C, 0x31, 0x36, 0x0F,
-        0x11, Delay, 150,                                              // SLPOUT
-        0x29, Delay, 150,                                              // DISPON
-    ];
-
-    private static ReadOnlySpan<byte> St7735Init =>
-    [
-        0x01, Delay, 150,                                              // SWRESET
-        0x11, Delay, 255,                                              // SLPOUT, 500 ms
-        0xB1, 3, 0x01, 0x2C, 0x2D,                                     // FRMCTR1
-        0xB2, 3, 0x01, 0x2C, 0x2D,                                     // FRMCTR2
-        0xB3, 6, 0x01, 0x2C, 0x2D, 0x01, 0x2C, 0x2D,                   // FRMCTR3
-        0xB4, 1, 0x07,                                                 // INVCTR
-        0xC0, 3, 0xA2, 0x02, 0x84,                                     // PWCTR1
-        0xC1, 1, 0xC5,                                                 // PWCTR2
-        0xC2, 2, 0x0A, 0x00,                                           // PWCTR3
-        0xC3, 2, 0x8A, 0x2A,                                           // PWCTR4
-        0xC4, 2, 0x8A, 0xEE,                                           // PWCTR5
-        0xC5, 1, 0x0E,                                                 // VMCTR1
-        0x20, 0,                                                       // INVOFF
-        0x36, 1, 0xC8,                                                 // MADCTL
-        0x3A, 1, 0x05,                                                 // COLMOD: 16 bits a pixel
-        0xE0, 16, 0x02, 0x1C, 0x07, 0x12, 0x37, 0x32, 0x29, 0x2D, 0x29, 0x25, 0x2B, 0x39, 0x00, 0x01, 0x03, 0x10,
-        0xE1, 16, 0x03, 0x1D, 0x07, 0x06, 0x2E, 0x2C, 0x29, 0x2D, 0x2E, 0x2E, 0x37, 0x3F, 0x00, 0x00, 0x02, 0x10,
-        0x13, Delay, 10,                                               // NORON
-        0x29, Delay, 100,                                              // DISPON
-    ];
-
-    private static ReadOnlySpan<byte> St7789Init =>
-    [
-        0x01, Delay, 150,                                              // SWRESET
-        0x11, Delay, 10,                                               // SLPOUT
-        0x3A, 1 | Delay, 0x55, 10,                                     // COLMOD: 16 bits a pixel
-        0x36, 1, 0x08,                                                 // MADCTL
-        0x21, Delay, 10,                                               // INVON
-        0x13, Delay, 10,                                               // NORON
-        0x29, Delay, 10,                                               // DISPON
-    ];
-
     /// <summary>A panel's flags: its family, BGR, inverted.</summary>
-    private static int Flags(TftPanel panel) => Panels[7 * (int)panel + 6];
+    private static int Flags(TftPanel panel) => TftSettings.Panels[7 * (int)panel + 6];
 
     /// <summary>The screen's width (<paramref name="across"/>) or height as <paramref name="rotation"/> turns it.</summary>
     private static int Size(TftPanel panel, int rotation, bool across)
     {
         var row = 7 * (int)panel;
-        var width = Panels[row];
-        var height = Panels[row + 1] * 8;
+        var width = TftSettings.Panels[row];
+        var height = TftSettings.Panels[row + 1] * 8;
         return across == ((rotation & 1) == 0) ? width : height;
     }
 
@@ -581,7 +503,7 @@ public readonly struct Tft
         // a row of Panels: width, height / 8, colstart, rowstart, colstart2, rowstart2: rotations 0 to 3 read
         // (colstart, rowstart), (rowstart, colstart2), (colstart2, rowstart2), (rowstart2, colstart)
         var at = 7 * (int)panel + 2 + (rotation & 3);
-        return across ? Panels[at] : Panels[(rotation & 3) == 3 ? at - 3 : at + 1];
+        return across ? TftSettings.Panels[at] : TftSettings.Panels[(rotation & 3) == 3 ? at - 3 : at + 1];
     }
 
     /// <summary>A command and its two 16-bit ends, high bytes first, at <paramref name="at"/>.</summary>

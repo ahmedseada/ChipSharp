@@ -71,6 +71,7 @@ public sealed class ClangToolchain : IToolchain
     private static readonly SemaphoreSlim Compiles = new(Environment.ProcessorCount);
 
     private readonly LlvmTools _tools;
+    private readonly Func<string, string?> _environment;
     private readonly ObjectCache? _cache;
 
     public ClangToolchain(ClangToolchainOptions? options = null)
@@ -82,6 +83,7 @@ public sealed class ClangToolchain : IToolchain
     internal ClangToolchain(ClangToolchainOptions? options, Func<string, string?> environment)
     {
         Options = options ?? new ClangToolchainOptions();
+        _environment = environment;
         _tools = new LlvmTools(Options, environment);
         _cache = ObjectCache.For(Options, environment);
     }
@@ -124,14 +126,28 @@ public sealed class ClangToolchain : IToolchain
 
         if (ChipSettings.Applies(target))
         {
-            return BuildChipProgram(code, target);
+            return Noted(BuildChipProgram(code, target), target, chip: true);
         }
 
         return Options.Driver == ClangDriver.Zig
             ? throw new ChipSharpException(
                 $"Target '{target.Name}': the toolchain \"zig\" builds chip programs (a target whose 'link.code' names a " +
                 "memory region), not PC programs; build those with the toolchain \"clang\".")
-            : BuildPcProgram(code, target);
+            : Noted(BuildPcProgram(code, target), target, chip: false);
+    }
+
+    // the compiler the build ran, when it is not the version chipsharp setup pins: one line that says so (ToolNotice)
+    private LinkedBinary Noted(LinkedBinary binary, TargetDescription target, bool chip)
+    {
+        var llvm = chip ? ChipSettings.Read(target).Llvm : null;
+        var note = Options.Driver == ClangDriver.Zig
+            ? ToolNotice.For("Zig", ZigTool, FindZig(), ZigVariable, _environment, "version")
+            : llvm is { Tool: { } tool }
+                ? ToolNotice.For(llvm.Name, tool, _tools.Clang(llvm), llvm.Variable, _environment, "--version")
+                : llvm is null
+                    ? ToolNotice.For("clang", LlvmTool, _tools.Clang(), ClangVariable, _environment, "--version")
+                    : null;
+        return note is null ? binary : binary with { Notes = [.. binary.Notes, note] };
     }
 
     /// <summary>

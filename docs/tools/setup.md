@@ -292,6 +292,10 @@ is taken first; setup's copy is used when no other is found. So:
 - **To use setup's copy instead**, unset the variable and take the other copy off the PATH, then run setup again.
 - **A variable that is set must hold the tool:** ChipSharp does not look further, so a `CHIPSHARP_*` variable that
   names a missing file is an error even when setup has installed the tool; setup says so after installing it.
+- **A compiler of another version says so:** when `build` runs SDCC, clang, Zig or esp-clang from your own copy and its
+  version is not the one setup installs (`setup/tools.json`), it prints one note: the program, its version, how it was
+  found (the variable, the PATH, a folder), and what makes setup's copy be used. The same version anywhere prints
+  nothing. Another version can make other code: the same program may then not fit, or not match a build made elsewhere.
 
 | Tool | Variable (the program or its folder) | Where ChipSharp looks, in order |
 |---|---|---|
