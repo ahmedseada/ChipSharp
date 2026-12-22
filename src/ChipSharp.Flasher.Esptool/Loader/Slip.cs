@@ -1,3 +1,5 @@
+using ChipSharp.Flasher.Shared;
+
 namespace ChipSharp.Flasher.Esptool.Loader;
 
 /// <summary>
@@ -47,7 +49,7 @@ public static class Slip
 }
 
 /// <summary>Reads SLIP frames from a link, as they come.</summary>
-public sealed class SlipReader(IEspLink link)
+public sealed class SlipReader(ISerialLink link)
 {
     private readonly byte[] _buffer = new byte[4096];
     private int _at;
