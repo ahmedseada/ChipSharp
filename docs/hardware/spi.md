@@ -20,3 +20,5 @@ Pin.Write(17, true);
 SPI has no answer to wait for, so these return nothing. Chip select is a `Pin` the program drives, so one bus serves
 several devices: low before the transfer, high after it; the methods return once the last bit has left. A 74HC595
 shift register takes its latch the same way (`examples/pico-spi-shift-register`).
+
+The chip can be the device on another board's bus too, behind a select pin: [SPI peripheral](spi-peripheral.md).

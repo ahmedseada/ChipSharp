@@ -15,8 +15,9 @@ references (only what the program calls). A program references either or both.
 `ChipSharp.Hardware` is what a program references to use the chip: `Pin`, `Timing`, `Registers` and `[Interrupt]`
 (above), `Clock` (see [Date and time](../language/date-and-time.md)), `Interrupts` and the open-drain pins and pulses (see
 [below](interrupts-open-drain-pulses.md)), the serial ports, analog inputs, PWM outputs and buses below, the analog
-outputs of the chips with a DAC (`Dac`: [Analog outputs](dac.md)), the bit streams, pins the chip times itself
-(`Bitstream`, for WS2812 LEDs: [Bit streams](bitstream.md)), the pulse counters, a pin's edges counted in hardware
+outputs of the chips with a DAC (`Dac`: [Analog outputs](dac.md)), the chip as a device on another board's I2C or SPI
+bus (`I2cTarget`, `SpiPeripheral`: [I2C target](i2c-target.md), [SPI peripheral](spi-peripheral.md)), the bit
+streams, pins the chip times itself (`Bitstream`, for WS2812 LEDs: [Bit streams](bitstream.md)), the pulse counters, a pin's edges counted in hardware
 (`PulseCounter`: [Pulse counters](pulse-counter.md)), the console's own port as raw bytes (`ConsolePort`, for a
 binary link with a PC: [The console's port](console-port.md)), and the flash the program leaves free or the data
 EEPROM, for data that stays without power (`Storage`: [Storage](storage.md)), and the board's own flash chip that the
@@ -42,6 +43,9 @@ none`. So does one without `"bitstream"`, which the RP2040, the RP2350, the ESP3
 AVRs have: `ChipSharp.Hardware.Bitstream needs a pin the chip times itself, and the target 'bluepill' has none`; one
 without `"dac"`, which only the ESP32 and the
 STM32H743 have: `ChipSharp.Hardware.Dac needs analog outputs (a DAC), and the target 'pico' has none`; one without
+`"i2cTarget"` or `"spiPeripheral"`, which the RP2040, the RP2350, the ATmega328P, the STM32F103 and the STM32F411 have:
+`ChipSharp.Hardware.I2cTarget makes the chip a device on another chip's I2C bus, which ChipSharp does not do on the target
+'esp32-devkitc'`; one without
 `"pulseCounter"`: `ChipSharp.Hardware.PulseCounter needs a counter of a pin's edges in hardware, and the target 'uno'
 has none`; one without a console (the PFS154) refuses `ConsolePort`; one without `"storage"` (the PFS154, the PC)
 refuses `Storage`; and one without `"externalFlash"` (every board but the WeAct STM32H743) refuses `ExternalFlash`.

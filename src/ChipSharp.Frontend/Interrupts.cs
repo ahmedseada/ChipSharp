@@ -61,7 +61,7 @@ public static class Interrupts
     public const string AttributeType = "ChipSharp.Hardware.InterruptAttribute";
 
     /// <summary>The events of ChipSharp.Hardware.Event, which the program is checked against when no target is given.</summary>
-    public static IReadOnlyList<string> LibraryEvents { get; } = ["timer", "pin", "uart"];
+    public static IReadOnlyList<string> LibraryEvents { get; } = ["timer", "pin", "uart", "i2cTarget", "spiPeripheral"];
 
     /// <summary>The runtime functions (of <see cref="KnownExternals"/>) that start an event, and the event they start.</summary>
     internal static IReadOnlyDictionary<string, string> Starters { get; } = new Dictionary<string, string>(StringComparer.Ordinal)

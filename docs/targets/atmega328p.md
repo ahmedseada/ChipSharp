@@ -41,6 +41,7 @@ flash 1.2 KB of 32 KB (3.7%), RAM 17 bytes of 2 KB (stack 512 bytes reserved)
 | Serial ports | USART0 (D0, D1), 245 to 1000000 baud | USART0, 489 to 2000000 baud |
 | I2C | the TWI, bus 0, SDA on A4 (pin 27), SCL on A5 (pin 28), 245 Hz to 400 kHz | 490 Hz to 400 kHz |
 | SPI | bus 0, SCK D13 (pin 19), TX D11 (pin 17), RX D12 (pin 18), 8 MHz / 2 to 128: 62.5 kHz to 4 MHz | 16 MHz / 2 to 128: 125 kHz to 8 MHz |
+| As a device on another board's bus | [I2C target](../hardware/i2c-target.md) on the I2C pins, to 400 kHz; [SPI peripheral](../hardware/spi-peripheral.md) with SCK D13, TX D12, RX D11, select D10 (pin 16), to 1 MHz with a pause between the bytes | the same, SPI to 2 MHz |
 | Analog inputs | 6: A0–A5 (pins 23–28), 10 bits against AVCC (5 V); the temperature sensor | the same |
 | PWM | D3, D5, D6, D11 on Timer0 and Timer2 (15 Hz to 31 kHz, half the Uno's frequencies); D9 on Timer1, any frequency from 1 Hz to 5 kHz, to the microsecond | the Uno's: 30 Hz to 62.5 kHz; D9 1 Hz to 10 kHz, to the half microsecond |
 | Storage | the 1 KB data EEPROM, a byte at a time ([Storage](../hardware/storage.md)); an ISP chip erase erases it too unless the EESAVE fuse is set | the same |

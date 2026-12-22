@@ -255,6 +255,8 @@ public static class ChipSharpBuilder
             .. ExternalFlashRuntime.Files(parts.Runtime, module, linked),
             // a program that uses UsbKeyboard, UsbMidi or another USB class: its files (only then, as Storage's)
             .. UsbClassRuntime.Files(parts.Runtime, module, linked),
+            // a program that uses I2cTarget or SpiPeripheral: the chip's device mode files (only then, as Storage's)
+            .. DeviceModeRuntime.Files(parts.Runtime, module, linked),
         ]), linked);
         return (code, binary);
     }

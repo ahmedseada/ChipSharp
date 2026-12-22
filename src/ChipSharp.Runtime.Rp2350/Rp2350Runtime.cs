@@ -48,7 +48,7 @@ namespace ChipSharp.Runtime.Rp2350;
 /// engine is the native one alone. targets/chip/rp2350.json says what the chip is and why the start-up is as it is;
 /// docs/targets/rp2350.md has the rest.
 /// </summary>
-public sealed class Rp2350Runtime : IArchRuntime, IStorageRuntime, IUsbClassRuntime
+public sealed class Rp2350Runtime : IArchRuntime, IStorageRuntime, IUsbClassRuntime, IDeviceModeRuntime
 {
     /// <summary>What the runtime's C files share: the registers by hand, the clocks, the interrupts, the events' entries.</summary>
     public const string ChipHeaderFileName = "rp2350_chip.h";
@@ -166,6 +166,23 @@ public sealed class Rp2350Runtime : IArchRuntime, IStorageRuntime, IUsbClassRunt
     /// another of them on a board whose console is the USB port.
     /// </summary>
     public RuntimeSources UsbClasses(TargetDescription target, UsbClassSet classes) => UsbClassDevice.Sources(target, classes);
+
+    /// <summary>The C file of ChipSharp.Hardware.I2cTarget, the RP2040's and the RP2350's; only a program that uses it has it.</summary>
+    public const string I2cTargetFileName = "chipsharp_rp2_i2c_target.c";
+
+    /// <summary>The C file of ChipSharp.Hardware.SpiPeripheral, the RP2040's and the RP2350's; only a program that uses it has it.</summary>
+    public const string SpiPeripheralFileName = "chipsharp_rp2_spi_peripheral.c";
+
+    /// <summary>What those two files need of this chip: its addresses, interrupts and pins.</summary>
+    public const string DeviceHeaderFileName = "rp2350_device.h";
+
+    /// <summary>I2cTarget's files (<see cref="IDeviceModeRuntime"/>), for a program that uses it.</summary>
+    public RuntimeSources I2cTarget(TargetDescription target) =>
+        new([Source(DeviceHeaderFileName), Source(I2cTargetFileName)]);
+
+    /// <summary>SpiPeripheral's files (<see cref="IDeviceModeRuntime"/>), for a program that uses it.</summary>
+    public RuntimeSources SpiPeripheral(TargetDescription target) =>
+        new([Source(DeviceHeaderFileName), Source(SpiPeripheralFileName)]);
 
     /// <summary>The C file with Console.Write and Console.WriteLine, shared with the other runtimes (src/ChipSharp.Runtime.Shared).</summary>
     public const string ConsoleFileName = "chipsharp_console.c";

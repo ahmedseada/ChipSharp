@@ -19,6 +19,11 @@
     <EmbeddedResource Include="stm32f411_pwm.c" LogicalName="stm32f411_pwm.c" />
     <!-- the storage area (Storage), for a program that uses it -->
     <EmbeddedResource Include="stm32f411_storage.c" LogicalName="stm32f411_storage.c" />
+    <!-- device mode (I2cTarget, SpiPeripheral), for a program that uses it: shared by the STM32F103 and the STM32F411, with a
+         header of each chip's -->
+    <EmbeddedResource Include="stm32f411_device.h" LogicalName="stm32f411_device.h" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_stm32_i2c_target.c" LogicalName="chipsharp_stm32_i2c_target.c" />
+    <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_stm32_spi_peripheral.c" LogicalName="chipsharp_stm32_spi_peripheral.c" />
     <!-- the console on the USB port, for a board whose "consolePort" is "usb": this chip's part, and the USB device and
          the DWC2 core's driver, shared with the other chips -->
     <EmbeddedResource Include="stm32f411_usb.c" LogicalName="stm32f411_usb.c" />
