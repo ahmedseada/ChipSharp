@@ -434,6 +434,21 @@
   burns a chip.** chipsim runs it (`chipsim pms152`); the blink, button and timer blink build for it and run there; the
   PWM fade needs 13 bytes more RAM than the 32 its 80 leave beside the 48 of stack; the traffic light is 168 words and
   40 bytes too big. Not yet tried on a real board (docs/targets/pms152.md).
+- The Padauk runtime builds for the PDK13 and PDK15 cores too, besides the PDK14: `targets/arch/pdk13.json` (`sdcc
+  -mpdk13`, the PMS150C's core: 13-bit words, 1K words, 64 bytes of RAM, 32 I/O registers) and `targets/arch/pdk15.json`
+  (`-mpdk15`, the PFS173's: 15-bit words, 4K words, 256 bytes, 128 I/O registers), each inheriting `pdk14.json` with
+  its core as data (`"pdk": { "core", "ioSpace", "programWords", "ramBytes" }`, which `pdk14.json` gains too). The
+  PDK13 has no `cneqsn` and no `swapc`: the runtime's assembly takes a form without them there (a word more for each
+  `cneqsn`; the console's bit put on its pin by two skips, as many cycles either way). A chip without port B (the
+  PMS150C) leaves the port's code out; its PWM pins and their timer outputs, and the PDK14 chips', are data
+  (`"padauk": { "pwmOutputs": { "3": "tm2.2", ... } }`), as is PADIER's value (`"padauk.padier"`). `Registers` reaches
+  the core's whole I/O space (0x00-0x7f on the PDK15). SDCC's assemblers cut an address too wide for the core to its
+  width without a word, another register, so the runtime refuses a chip file's I/O address, factory trim or ROP past
+  the core's. On the PDK15 `Pin.Toggle` reads, changes and writes the port with interrupts off (free-pdk marks
+  `xor io, a` as not there on the PFS173) until a real chip says. easypdkprog's OTP check and calibration marker take
+  the core's codes (`and a, #k` 0x1400 on the PDK13, 0x5400 on the PDK15; blank words 0x1FFF, 0x7FFF). Every PDK14
+  board builds the same images as before, byte for byte. No PDK13 or PDK15 chip yet: their target files come next
+  (docs/targets/padauk-cores.md).
 - The Padauk examples are one set for every Padauk chip. `examples/pfs154-*` are now `examples/padauk-blink`,
   `padauk-button`, `padauk-timer-blink`, `padauk-pwm-fade` and `padauk-traffic-light` (projects `PadaukBlink`, ...):
   the same C#, built for a chip with its board (`-t pfs154-bare`, `-t pms171b-bare`, ...). Each README has a table, a
