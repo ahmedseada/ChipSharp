@@ -219,7 +219,7 @@ public sealed class Esp32c6QemuTests : IDisposable
         { "esp32c6-serial", "ChipSharp on an ESP32-C6. Commands: on, off, blink <ms>, status\r\n> " },
         { "esp32c6-servo", "servo at 0 degrees: pulse 1000 us\r\nservo at 30 degrees: pulse 1166 us\r\n" },
         { "esp32c6-classes", "turn 1   signal: green 4\r\n" },
-        { "esp32c6-lcd-clock", "No LCD answers at 0x27: check its wiring.\r\n" },
+        { "esp32c6-lcd-clock", "No LCD answers at address 39: check its wiring.\r\n" },
         { "esp32c6-lcd-traffic-light", "road : 1\r\n    green 4\r\n" },
     };
 

@@ -256,7 +256,7 @@ public sealed class Esp32c3QemuTests : IDisposable
         // Pwm.PulseMicroseconds, which checks that its pin still carries the LEDC's signal, stops the program: QEMU's limit
         { "esp32c3-servo", "Unhandled exception. System.InvalidOperationException: GPIO 10 is not a PWM output: call Pwm.Output(10, frequency) first." },
         { "esp32c3-classes", "turn 1   signal: green 4\r\n" },
-        { "esp32c3-lcd-clock", "No LCD answers at 0x27: check its wiring.\r\n" },
+        { "esp32c3-lcd-clock", "No LCD answers at address 39: check its wiring.\r\n" },
         { "esp32c3-lcd-traffic-light", "road : 1\r\n    green 4\r\n" },
     };
 

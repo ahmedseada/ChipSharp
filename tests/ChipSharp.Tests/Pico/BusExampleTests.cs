@@ -34,7 +34,7 @@ public sealed class BusExampleTests : IDisposable
         Assert.True(run.ExitCode == 0, run.ToString());
         const string Measured = "acceleration (mg): x 500, y -250, z 1000; rotation (degrees/s): x 10.0, y -5.0, z 0.0; " +
             "temperature 24.00 C\r\n";
-        Assert.Equal("MPU-6050 at 0x68, WHO_AM_I 0x68\r\n" + Measured + Measured + Measured,
+        Assert.Equal("MPU-6050 at address 104, WHO_AM_I 104\r\n" + Measured + Measured + Measured,
             Encoding.UTF8.GetString(run.Uart0));
 
         // WHO_AM_I and the measurements with a repeated start each, the wake-up in one write, at 400 kHz on GPIO 4 and 5
@@ -53,7 +53,7 @@ public sealed class BusExampleTests : IDisposable
         var (_, run) = await BuildAndRunAsync("pico-i2c-mpu6050", 200);
 
         Assert.True(run.ExitCode == 0, run.ToString());
-        Assert.Equal("No MPU-6050 answers at 0x68: check its wiring.\r\n", Encoding.UTF8.GetString(run.Uart0));
+        Assert.Equal("No MPU-6050 answers at address 104: check its wiring.\r\n", Encoding.UTF8.GetString(run.Uart0));
         Assert.EndsWith("the program has finished: the core sleeps and nothing is scheduled to wake it", run.Stopped);
     }
 
@@ -151,7 +151,7 @@ public sealed class BusExampleTests : IDisposable
         Assert.Matches(@"^flash \d+(\.\d)? KB of 2048 KB \(\d+\.\d%\), RAM \d+ bytes of 264 KB \(stack 8 KB reserved\)$",
             report);
         Assert.True(run.ExitCode == 0, run.ToString());
-        Assert.Equal("LCD 16x2 at 0x27 on I2C1\r\n", Encoding.UTF8.GetString(run.Uart0));
+        Assert.Equal("LCD 16x2 at address 39 on I2C1\r\n", Encoding.UTF8.GetString(run.Uart0));
 
         // the screen once Open has waited for the display (50 ms) and the two lines are written, then once a second
         var screens = run.Output.Split('\n').Select(line => line.TrimEnd('\r'))
@@ -178,7 +178,7 @@ public sealed class BusExampleTests : IDisposable
         var (_, run) = await BuildAndRunAsync("pico-i2c-lcd1602", 200);
 
         Assert.True(run.ExitCode == 0, run.ToString());
-        Assert.Equal("No LCD answers at 0x27: check its wiring.\r\n", Encoding.UTF8.GetString(run.Uart0));
+        Assert.Equal("No LCD answers at address 39: check its wiring.\r\n", Encoding.UTF8.GetString(run.Uart0));
         Assert.EndsWith("the program has finished: the core sleeps and nothing is scheduled to wake it", run.Stopped);
     }
 
