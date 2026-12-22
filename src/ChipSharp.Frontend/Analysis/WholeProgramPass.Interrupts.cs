@@ -78,7 +78,7 @@ public static partial class WholeProgramPass
     {
         var program = methods.ToHashSet();
         var main = Reach([entryPoint], program);
-        var inHandlers = Reach(handlers.Select(handler => handler.Method), program);
+        var inHandlers = Reach(handlers.Select(handler => handler.Method), program, printedText: true);
 
         // a method marked for the event that breaks a rule has a problem of its own already
         var handled = Interrupts.FindMarked(entryPoint.Assembly).Select(marked => marked.Event).OfType<string>()
@@ -122,10 +122,13 @@ public static partial class WholeProgramPass
             // the collector runs with interrupts on: what a handler runs stores no reference but null (HandlerStores);
             // a library substitute's stores count where the program calls it
             var stores = new HashSet<IlInstruction>();
+            IReadOnlySet<IlInstruction> printedBoxes = new HashSet<IlInstruction>();
+            IReadOnlySet<IlInstruction> keptText = new HashSet<IlInstruction>();
             if (inHandlers.Contains(method))
             {
                 storing ??= Storing(methods);
                 stores.UnionWith(HandlerStores.Find(method).Concat(SubstituteStores(method, storing)));
+                (printedBoxes, keptText) = HandlerText(method, program, heapArrays);
             }
 
             foreach (var instruction in method.Body?.Instructions ?? [])
@@ -168,7 +171,8 @@ public static partial class WholeProgramPass
                 // it before it runs
                 if (inHandlers.Contains(method) && (ClassRules.Allocates(instruction) || heapArrays.Contains(instruction)
                     || LibraryAllocates(instruction, program, heapArrays) // WholeProgramPass.Collections.cs
-                    || Boxes(instruction, method.Assembly)))
+                    || Boxes(instruction, method.Assembly) && !printedBoxes.Contains(instruction)
+                    || keptText.Contains(instruction)))
                 {
                     problems.Add(Problem.At(method, instruction, Unsupported.AllocationInHandler));
                 }
@@ -192,9 +196,11 @@ public static partial class WholeProgramPass
     /// <summary>
     /// <paramref name="roots"/> and every method of <paramref name="program"/> they reach through calls (constructors
     /// too, see <see cref="ValueTypes.CalledMethod"/>), and through virtual calls what they can run on the objects the
-    /// program makes (<see cref="VirtualDispatch"/>).
+    /// program makes (<see cref="VirtualDispatch"/>). With <paramref name="printedText"/> (what the handlers run), also
+    /// the ToString that printed or kept text runs for a hole of a struct (its own) or an object (what its slot runs on
+    /// the objects the program makes), which no instruction calls (see <see cref="PrintedText"/>).
     /// </summary>
-    private static HashSet<IlMethod> Reach(IEnumerable<IlMethod> roots, HashSet<IlMethod> program)
+    private static HashSet<IlMethod> Reach(IEnumerable<IlMethod> roots, HashSet<IlMethod> program, bool printedText = false)
     {
         var reached = new HashSet<IlMethod>();
         var pending = new Stack<IlMethod>(roots);
@@ -243,6 +249,35 @@ public static partial class WholeProgramPass
                     }
                 }
             }
+
+            if (printedText && instructions.Any(instruction => instruction.OpCode is IlOpCode.Call or IlOpCode.Callvirt
+                or IlOpCode.Box))
+            {
+                var printed = PrintedText.Of(method);
+                foreach (var piece in printed.Prints.Values.Concat(printed.Builds.Values).SelectMany(site => site.Pieces))
+                {
+                    if (piece.Value is { Definition: { } structType })
+                    {
+                        // a struct's own ToString (without one, ValueType's: its type's name, fixed text)
+                        foreach (var own in structType.Methods.Where(m => m is
+                            { Name: "ToString", IsStatic: false, Parameters.Count: 0 } && program.Contains(m)))
+                        {
+                            pending.Push(own);
+                        }
+                    }
+                    else if (piece.Object is not null)
+                    {
+                        dispatch ??= VirtualDispatch.Of(program);
+                        foreach (var target in dispatch.Targets(Boxing.ObjectSlot("ToString"), null))
+                        {
+                            if (target.Method is { } overrider && program.Contains(overrider))
+                            {
+                                pending.Push(overrider);
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         return reached;
@@ -252,6 +287,52 @@ public static partial class WholeProgramPass
     private static bool Boxes(IlInstruction instruction, IlAssembly assembly) =>
         instruction is { OpCode: IlOpCode.Box, Operand: IlTypeOperand { Type: var type } }
         && !ObjectTypes.TryMapType(type, assembly, out _) && ValueTypes.WithoutModifiers(type) is not IlArrayType;
+
+    /// <summary>
+    /// What the text of <paramref name="method"/>, which a handler runs, makes. <c>Boxes</c>: the <c>box</c> instructions
+    /// that make no object, a value boxed for a hole of printed text (<c>Console.WriteLine(Wifi.Address)</c>,
+    /// <c>Console.WriteLine("{0}", count)</c>: <see cref="PrintedRole.Box"/>) that the print writes with no heap, which the
+    /// translation keeps in a slot with no box made (Lowering/MethodLowering.PrintedText.cs). Such a hole is a number,
+    /// bool, char or enum (or a nullable of one), or formatted text (DateTime, DateOnly, TimeOnly, ChipSharp.Hardware's
+    /// IpAddress: <see cref="FormattedValues"/>) whose Print makes no object; a struct's box stays one (its ToString runs
+    /// on the box). <c>Kept</c>: where kept text makes its string (<see cref="PrintedText.Builds"/>: <c>var s =
+    /// $"..."</c>, a ToString, a Concat that is not printed straight away), an object made as <c>new</c> makes one; but
+    /// not where it is fixed text (no part, or one literal).
+    /// </summary>
+    private static (HashSet<IlInstruction> Boxes, HashSet<IlInstruction> Kept) HandlerText(IlMethod method,
+        HashSet<IlMethod> program, IReadOnlySet<IlInstruction> heapArrays)
+    {
+        var boxes = new HashSet<IlInstruction>();
+        var instructions = method.Body?.Instructions ?? [];
+        if (!instructions.Any(instruction => instruction.OpCode is IlOpCode.Box or IlOpCode.Call or IlOpCode.Callvirt))
+        {
+            return (boxes, []);
+        }
+
+        var printed = PrintedText.Of(method);
+        foreach (var piece in printed.Prints.Values.SelectMany(site => site.Pieces))
+        {
+            if (piece is { Literal: null, Object: null, Value: null, Source.OpCode: IlOpCode.Box }
+                && printed.Roles.GetValueOrDefault(piece.Source) == PrintedRole.Box
+                && printed.Verdicts.GetValueOrDefault(piece.Source) is null
+                && (piece.Formatted is not { } formatted || !PrintAllocates(formatted, program, heapArrays)))
+            {
+                boxes.Add(piece.Source);
+            }
+        }
+
+        boxes.ExceptWith(printed.Builds.Values.SelectMany(site => site.Pieces).Select(piece => piece.Source));
+        // kept text of no part or of one literal is that fixed text, no string made (Lowering/MethodLowering.KeptText.cs)
+        return (boxes, [.. printed.Builds.Where(site => site.Value.Pieces is not ([] or [{ Literal: not null }]))
+            .Select(site => site.Key)]);
+    }
+
+    /// <summary>True when the Print of <paramref name="formatted"/> (see <see cref="FormattedValues"/>), or what it calls, makes an object.</summary>
+    private static bool PrintAllocates(IlTypeDefinition formatted, HashSet<IlMethod> program,
+        IReadOnlySet<IlInstruction> heapArrays) =>
+        FormattedValues.Print(formatted) is not { } print || !program.Contains(print)
+        || Reach([print], program).Any(reached => (reached.Body?.Instructions ?? [])
+            .Any(made => ClassRules.Allocates(made) || heapArrays.Contains(made)));
 
     /// <summary>The library substitutes among <paramref name="methods"/> that store references (themselves, or through the substitutes they call).</summary>
     private static HashSet<IlMethod> Storing(IReadOnlyList<IlMethod> methods)

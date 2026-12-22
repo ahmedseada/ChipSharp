@@ -15,8 +15,9 @@ if (Wifi.Connect("MyNetwork", "password"))   // joins, and waits for an address:
 | `Wifi.Disconnect()` | Leaves the network |
 
 Connect and address only: nothing sends or receives data over Wi-Fi yet. `IpAddress` is a struct of 4 bytes
-(`new IpAddress(192, 168, 1, 42)`, whose `Value` is `0xC0A8012A`): `Console.WriteLine(address)` and `$"{address}"`
-print its dotted form with no heap, `ToString()` makes it a string, `TryFormat` writes it into a span (an LCD's line).
+(`new IpAddress(192, 168, 1, 42)`, whose `Value` is `0xC0A8012A`): `Console.WriteLine(address)`, `$"{address}"` and
+`Console.WriteLine("{0,16}", address)` print its dotted form with no heap, in an interrupt handler too, `ToString()`
+makes it a string, `TryFormat` writes it into a span (an LCD's line).
 A program that never uses `Wifi` links none of it.
 
 ## Where it runs
@@ -103,7 +104,8 @@ have (`"wifi": { "radio": ... }`), and `chipsharp check` refuses `Wifi` there, s
 `ChipSharp.Hardware.Wifi needs Wi-Fi, and the target 'esp32c3-supermini' has a radio (the chip's own 2.4 GHz radio,
 802.11 b/g/n), which ChipSharp does not drive yet`, then what is planned, that the ESP32-S3 and the ESP32 have it
 now, and the modem below. A chip with no radio gets `ChipSharp.Hardware.Wifi needs Wi-Fi, and the target 'uno' has none`. `Connect` and
-`Disconnect` wait, so an interrupt handler calls neither (check refuses it); `IsConnected` and `Address` it may read.
+`Disconnect` wait, so an interrupt handler calls neither (check refuses it); `IsConnected` and `Address` it may read,
+and print (`Console.WriteLine(Wifi.Address)` makes no object).
 
 ## Any Wi-Fi part: IWifi
 

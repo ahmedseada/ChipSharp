@@ -885,6 +885,13 @@
 - `chipsharp check` and `build` no longer note "a date or time written as text" where a program writes an `IpAddress`
   (`Console.WriteLine(Wifi.Address)`, `$"{address}"`, `ToString`, `TryFormat`): its dotted form is the same with every
   culture in .NET, so it has no note. Dates and times keep theirs.
+- An interrupt handler may print with `Console.WriteLine(x)` and `Console.WriteLine("{0}", x)` a number, bool, char,
+  enum, date or `IpAddress` (`Console.WriteLine(Wifi.Address)`, as docs/hardware/wifi.md says): `chipsharp check`
+  refused their box as an object, though the print makes none (the value waits in a slot; no heap). The check now also
+  finds what a handler's text does make, which the runtime stopped while the check let it through: kept text (`var s =
+  $"n {count}";`) and the ToString a hole of a struct or an object runs when it builds text, each refused at its place.
+  `examples/esp32s3-wifi` writes its status line from the timer event in one `Console.WriteLine` now
+  (docs/language/interrupts.md).
 
 ## 0.2.0 (2026-12-06)
 
