@@ -60,7 +60,7 @@ public sealed class SevenSegmentLibraryTests : IDisposable
             ],
             type.GetConstructors().Select(Signature).Order(StringComparer.Ordinal));
         Assert.Equal(
-            ["Blank()", "Point(Boolean on)", "Show(Char character)", "Show(Int32 digit)", "Write(Int32 segments)"],
+            ["Blank()", "Point(Boolean on)", "Show(Char character)", "Show(Int32 digit)", "Write(Int32 segments)", "Write(Segments segments)"],
             type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Select(Signature)
                 .Order(StringComparer.Ordinal));
         Assert.Equal(

@@ -26,7 +26,9 @@ public sealed class LcdLibraryTests
         Assert.Equal(
             [
                 "Backlight(Boolean on)", "Clear()", "Line(Int32 row, ReadOnlySpan`1 text)", "Line(Int32 row, String text)",
-                "Open(Int32 bus, Int32 address, Int32 columns, Int32 rows)", "Write(Int32 column, Int32 row, Char character)",
+                "Open(Int32 bus, Int32 address, Int32 columns, Int32 rows)",
+                "Open(Int32 bus, LcdAddress address, Int32 columns, Int32 rows)",                // the no-hex wave's: its defaults 0x27, 16, 2
+                "Write(Int32 column, Int32 row, Char character)",
                 "Write(Int32 column, Int32 row, Int32 number)", "Write(Int32 column, Int32 row, ReadOnlySpan`1 text)",
                 "Write(Int32 column, Int32 row, String text)",
             ],
