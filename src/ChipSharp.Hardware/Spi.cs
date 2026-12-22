@@ -41,8 +41,11 @@ public static class Spi
     /// </summary>
     public static void Open(int bus, int sck, int tx, int rx, int frequency, int mode) => throw ChipOnly.Method("Spi.Open");
 
-    /// <summary>Sends <paramref name="data"/>, and drops what comes back.</summary>
-    public static void Write(int bus, ReadOnlySpan<byte> data) => throw ChipOnly.Method("Spi.Write");
+    /// <summary>
+    /// Sends <paramref name="data"/>, and drops what comes back. The bytes may be given one by one,
+    /// <c>Spi.Write(bus, command, value)</c>: C# keeps them on the stack, with no heap.
+    /// </summary>
+    public static void Write(int bus, params ReadOnlySpan<byte> data) => throw ChipOnly.Method("Spi.Write");
 
     /// <summary>Fills <paramref name="data"/> with what the device sends while the chip sends zeros.</summary>
     public static void Read(int bus, Span<byte> data) => throw ChipOnly.Method("Spi.Read");
