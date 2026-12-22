@@ -1,0 +1,63 @@
+{
+  // A bare RP2040 board built on Raspberry Pi's reference design, not yet tried on a real board: the RP2040, its 12 MHz
+  // crystal, a 16 MB W25Q128JV quad-SPI flash, a USB port wired to the chip's own USB, and the BOOTSEL strap; nothing
+  // else ChipSharp knows of. It is for one's own RP2040 boards of that kind, whose pins are not known here: so no LED and
+  // no board pins of its own. Sources: Raspberry Pi's "Hardware design with RP2040" (Release 2, build 0444806419d7,
+  // chapter 2, "Minimal design example": "the design"), Winbond's W25Q128JV datasheet (Revision F, 2018-03-27: "the
+  // W25Q128JV datasheet"), pico-sdk 2.1.1's boot2_w25q080.S (src/ChipSharp.Runtime.Rp2040/Boot2), pico-sdk 2.2.0's board
+  // headers, and the RP2040's boot ROM (pico-bootrom-rp2040). The chip's facts are targets/chip/rp2040.json's; this file changes
+  // what the board changes:
+  //   the crystal      12 MHz, an ABM8-272-T3, "the same 12 MHz crystal used on the Raspberry Pi Pico" (the design,
+  //                    2.3): the runtime's clocks, as on the Pico (125 MHz from the system PLL)
+  //   the flash        16 MB: "a W25Q128JVS device ..., which is a 128 Mbit chip (16 MB). This is the largest memory size
+  //                    that RP2040 can support" (the design, 2.2). The memory report, the storage area (Storage) and
+  //                    the linker's flash end at 16 MB, a 24-bit address, as the boot ROM's flash functions send them
+  //                    (the 03h, 02h and 20h commands: the design, 2.6)
+  //   the USB port     the chip's USB_DP and USB_DM through 27 ohm (the design, 2.4.1): the boot ROM's drive RPI-RP2, and
+  //                    the console of the board "rp2040-w25q128-usb"
+  //   BOOTSEL          QSPI_SS pulled low at reset starts the boot ROM's USB drive (the design, 2.2: the USB_BOOT jumper
+  //                    J2 through R1, 1 kOhm; on most boards a BOOTSEL or BOOT button)
+  //   the pins         GPIO 0-29 on the headers, "made available to be connected as the user wishes" (the design,
+  //                    2.4.2): no LED, no button and no sense pin of the board's. GPIO 23, 24, 25 and 29, the Pico's
+  //                    SMPS mode pin, VBUS sense, LED and VSYS sense, are free GPIOs here, and GPIO 29's analog input
+  //                    reads the pin, not a third of VSYS
+  // The console is UART0 on GPIO 0 (TX) and GPIO 1 (RX) at 115200 baud, through a USB-UART adapter, as on the Pico (the
+  // chip's "consolePort"); "rp2040-w25q128-usb" puts it on the board's USB port. chipsharp flash copies the .uf2 to the
+  // drive RPI-RP2 (the chip's "flasher" uf2-copy, "uf2Drive", and "uf2FamilyId", the RP2040's family; a UF2 block names
+  // the family, not the flash's size), which takes a block for any flash address from 0x10000000 up (pico-bootrom-rp2040,
+  // usb_boot_device.h: is_address_flash, XIP_MAIN_BASE to SRAM_BASE)
+  "name": "rp2040-w25q128",
+  "inherits": "rp2040",
+  "memory": {
+    "flash": { "size": "16M" }
+  },
+  // boot2, the 256 bytes the boot ROM runs from the start of flash: the Pico's, pico-sdk's boot2_w25q080.S ("Winbond
+  // W25Q080, also supports W25Q16JV"; Raspberry Pi's design, 2.6: it "configures a Winbond W25Q-series device for quad-IO
+  // continuous read mode"), which the W25Q128JV answers as the Pico's W25Q16JV does (the W25Q128JV datasheet):
+  //   - status register 2 read with 35h, its bit 1 the Quad Enable bit (QE, S9: 7.1.4), compared with boot2's 02h;
+  //     "factory fixed" at 1 on the IQ and JQ parts, so boot2 writes nothing there
+  //   - otherwise 06h, then 01h with two bytes, status register 1 and 2 (0 and 02h): "backward compatible ... the Status
+  //     Register-1&2 can be written using a single Write Status Register-1 (01h) command" (8.2.5, Figure 9b), then 05h
+  //     until the write ends (BUSY, bit 0)
+  //   - Fast Read Quad I/O, EBh: a 24-bit address and the 8 mode bits on four lines, then 4 dummy clocks (8.2.11, Figure
+  //     24a: "M7-0", two "Dummy" bytes), boot2's ADDR_L 8 and WAIT_CYCLES 4, with the mode bits A0h that keep the chip in
+  //     continuous read, so that the next read needs no EBh. Neither this datasheet nor the W25Q16JV's (Revision H,
+  //     2019-04-08: the Pico's flash) describes those mode bits: each says "M7-M0 should be set to Fxh" (Figure 24a of
+  //     each), and every Pico runs this boot2 all the same; the two chips' EBh, 35h, 01h and QE are alike
+  // pico-sdk 2.2.0's 16 MB RP2040 boards choose the same boot2: boards/pimoroni_picolipo_16mb.h, sparkfun_promicro.h and
+  // sparkfun_thingplus.h each define PICO_BOOT_STAGE2_CHOOSE_W25Q080 1 and PICO_FLASH_SIZE_BYTES 16 MB. A board whose
+  // flash does not start with it: a board file of one's own that inherits this one with "boot": { "stage2":
+  // "boot2_generic_03h.bin" }, which starts any flash that answers 03h, more slowly
+  "boot": { "stage2": "boot2_w25q080.bin" },
+  // The pins a program may use as plain pins and watch: every GPIO, 0-29 (the RP2040 datasheet's 2.19: GPIO 0-29 in
+  // bank 0), so chipsharp check refuses a constant pin above 29 for Pin and Pin.Watch (on the Pico only the runtime
+  // meets one, and ignores it). The peripherals' pins are the chip's lists, all of them free here
+  "pinFunctions": {
+    "pin": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29],
+    "pinEvent": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+      29]
+  },
+  // the board with the USB classes (UsbKeyboard and the others), which chipsharp check names to a program that uses them
+  // here: this board's own, not the chip's "pico-usb"
+  "usb": { "board": "rp2040-w25q128-usb" }
+}

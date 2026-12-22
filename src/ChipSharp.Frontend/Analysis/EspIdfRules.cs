@@ -144,14 +144,11 @@ internal static class EspIdfRules
         }
 
         var own = methods.Where(method => !LibrarySubstitutes.Defines(method)).ToList();
-        var features = Reached(own);
-        if (features.Count == 0)
+        if (Build(target, own) is not var (variant, features, uses))
         {
             return false;
         }
 
-        var variant = EspIdfBuild.On(target, features);
-        var uses = string.Join(" and ", features.Select(feature => feature.HardwareClass[(feature.HardwareClass.LastIndexOf('.') + 1)..]));
         var adc2 = features.Contains(EspIdfBuild.Wifi) && HardwareContract.Has(variant, "adc") ? Adc2Pins(target) : [];
         var kinds = new Dictionary<Kind, Unsupported>();
         var found = false;
@@ -215,10 +212,28 @@ internal static class EspIdfRules
     }
 
     /// <summary>
+    /// The ESP-IDF build <paramref name="target"/> makes of a program of <paramref name="methods"/>: the target's copy for
+    /// it, the features it reaches, and their classes as messages name them ("Wifi and Ble"); null for a program that is
+    /// not built with ESP-IDF, or a target that has no such build.
+    /// </summary>
+    internal static (TargetDescription Variant, IReadOnlyList<EspIdfFeature> Features, string Uses)? Build(
+        TargetDescription target, IReadOnlyList<IlMethod> methods)
+    {
+        if (!EspIdfBuild.Available(target) || EspIdfBuild.IsOn(target)
+            || Reached(methods.Where(method => !LibrarySubstitutes.Defines(method))) is not { Count: > 0 } features)
+        {
+            return null;
+        }
+
+        return (EspIdfBuild.On(target, features), features,
+            string.Join(" and ", features.Select(feature => feature.HardwareClass[(feature.HardwareClass.LastIndexOf('.') + 1)..])));
+    }
+
+    /// <summary>
     /// The features whose ChipSharp.Hardware classes <paramref name="methods"/> call (Bluetooth LE's: Ble or BleSerial), in
     /// <see cref="EspIdfBuild.Features"/>' order.
     /// </summary>
-    private static List<EspIdfFeature> Reached(IReadOnlyList<IlMethod> methods)
+    private static List<EspIdfFeature> Reached(IEnumerable<IlMethod> methods)
     {
         var called = new HashSet<string>(StringComparer.Ordinal);
         foreach (var instruction in methods.SelectMany(method => method.Body?.Instructions ?? []))
