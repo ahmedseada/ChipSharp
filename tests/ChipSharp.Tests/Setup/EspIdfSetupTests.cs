@@ -41,7 +41,8 @@ public sealed class EspIdfSetupTests : IDisposable
         Assert.Equal(WifiTools, TargetTools.Read(Shipped.Load("esp32s3-n16r8")).Wifi);
         Assert.Equal(WifiTools, TargetTools.Read(Shipped.Load("esp32-devkitc")).Wifi);
         Assert.Equal(WifiTools, TargetTools.Read(Shipped.Load("esp32-cam")).Wifi);
-        Assert.Empty(TargetTools.Read(Shipped.Load("esp32c3-supermini")).Wifi);
+        // the RISC-V chips' list since Wi-Fi wave 2's D2, with their GCC: EspIdfRiscvSetupTests
+        Assert.Contains("riscv32-esp-elf", TargetTools.Read(Shipped.Load("esp32c3-supermini")).Wifi);
     }
 
     [Fact]

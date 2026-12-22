@@ -26,16 +26,18 @@ internal sealed partial record Unsupported
 
     /// <summary>
     /// A call of ChipSharp.Hardware.EspNow on an ESP32 whose radio ChipSharp does not drive yet (the target file's
-    /// <c>"wifi": { "radio": ... }</c>, where Wifi does not run either): the ESP32-C3's, C5's and C6's.
+    /// <c>"wifi": { "radio": ... }</c>, where Wifi does not run either): none of the shipped chips since Wi-Fi wave 2's D2
+    /// gave the ESP32-C3, C5 and C6 Wifi (<see cref="EspNowNotYet"/> is theirs).
     /// </summary>
     public static Unsupported EspNowRadioNotSupported(string target, string radio) => Rule(
         $"ChipSharp.Hardware.EspNow needs an ESP32's Wi-Fi radio, and the target '{target}' has one ({radio}), which " +
         "ChipSharp does not drive yet",
-        "Planned, through ESP-IDF as on the ESP32-S3 and the ESP32: the ESP32-C3's, C6's and C5's radios. " + EspNowPlan);
+        "Planned, through ESP-IDF as on the ESP32 chips that have it. " + EspNowPlan);
 
     /// <summary>
     /// A call of ChipSharp.Hardware.EspNow on a target where Wifi runs but ESP-NOW does not: no capability "espNow", and no
-    /// ESP-IDF build that has it. None so far: the PC and the ESP32-S3 and ESP32 boards have both.
+    /// ESP-IDF build that has it: the ESP32-C3, C6 and C5 boards, whose ESP-IDF build has the station since Wi-Fi wave 2's
+    /// D2 (the PC and the ESP32-S3 and ESP32 boards have both).
     /// </summary>
     public static Unsupported EspNowNotYet(string target) => Rule(
         $"ChipSharp.Hardware.EspNow needs the radio for ESP-NOW, and ChipSharp has Wifi on the target '{target}' but not " +

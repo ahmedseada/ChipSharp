@@ -4,7 +4,9 @@ Every run of tools/rp2350-sim/run.mjs the tests made (98 runs, the RP2350-Zero, 
 recorded once from the test suite on Linux (2026-12-22, ChipSharp at commit 00b09e3, rp2350js at b0d4cd4
 (tools/rp2350-sim/setup.mjs), Node.js 22.24.0; the test project built in Release, then in Debug) so that another
 simulator of the RP2350 (chipsim's) can be compared with rp2350-sim run for run; and in `docs.jsonl` the run.mjs
-commands of the examples' READMEs and of docs/ that need no hardware (17 runs).
+commands of the examples' READMEs and of docs/ that need no hardware (17 runs). The runs' expected files were made again
+on the simulators of commit b2337ae8 (2026-12-22): each run replayed from its program, arguments and inputs as recorded,
+the tests not run again; `docs.jsonl` was run on b2337ae8.
 
 Ids 0001 to 0083 are the Release build's runs; 0084 to 0098 the Debug build's that Release had not made (15: the same
 tests, but their programs use ChipSharp.Hardware or ChipSharp.Components, whose IL is then the Debug build's, so the

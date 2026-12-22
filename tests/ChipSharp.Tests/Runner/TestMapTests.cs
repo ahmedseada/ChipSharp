@@ -25,7 +25,8 @@ public sealed class TestMapTests
         "targets/board/uno.json", "chips/ch32v003.json", "samples/Square.cs", "tools/avr-sim/run.mjs",
         "tests/ChipSharp.Tests/Tir/TirBuilderTests.cs", "tools/test-map.json", "tests/ChipSharp.Tests/Support/Runner/RunReport.cs",
         "tests/ChipSharp.Tests/Lowering/HostRun.cs", "src/ChipSharp.Simulators/Esp32c5/Esp32c5Ledc.cs",
-        "src/ChipSharp.Simulators/Esp32c5/Esp32c5Systimer.cs", "docs/index.md", "docs/targets/uno.md", "docs/targets/board.png",
+        "src/ChipSharp.Simulators/Esp32c5/Esp32c5Systimer.cs", "src/ChipSharp.Simulators/Avr/AtmegaChip.cs",
+        "tests/scenarios/avr/scenarios.jsonl", "docs/index.md", "docs/targets/uno.md", "docs/targets/board.png",
     ];
 
     /// <summary>What test.ps1 -Explain says of those, and of one file of each kind the repository has.</summary>
@@ -87,7 +88,9 @@ public sealed class TestMapTests
     [InlineData("targets/board/uno.json", "uno")]
     [InlineData("chips/ch32v003.json", "ch32v003")]
     [InlineData("samples/Square.cs", "\"Square\"")]
-    [InlineData("tools/avr-sim/run.mjs", "avr")]
+    [InlineData("tools/avr-sim/run.mjs", "DeviceModeSimulatorTests")]
+    [InlineData("src/ChipSharp.Simulators/Avr/AtmegaChip.cs", "AvrScenarioTests")]
+    [InlineData("tests/scenarios/avr/scenarios.jsonl", "AvrScenarioTests")]
     [InlineData("src/ChipSharp.Simulators/Esp32c5/Esp32c5Ledc.cs", "esp32s3-devkitc")]
     [InlineData("src/ChipSharp.Simulators/Esp32c5/Esp32c5Systimer.cs", "Esp32s3StrictPeripheralTests")]
     public async Task A_file_runs_the_tests_its_rule_names(string file, string text)

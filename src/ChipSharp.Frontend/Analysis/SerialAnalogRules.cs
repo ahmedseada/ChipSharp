@@ -505,10 +505,11 @@ internal static class SerialAnalogRules
 
     /// <summary>
     /// The instruction that pushes argument <paramref name="index"/> of the call at <paramref name="at"/> when only that
-    /// argument comes from it (an ldc.i4, an ldstr, ...); null when no one instruction does (a branch on the way).
+    /// argument comes from it (an ldc.i4, an ldstr, ...); null when no one instruction does (a branch on the way). With
+    /// <paramref name="copies"/> also when C# uses the value a second time and so copies it (dup): the instruction before.
     /// </summary>
     internal static IlInstruction? ArgumentSource(IlMethod method, IReadOnlyList<IlInstruction> instructions, int at,
-        int index, HashSet<int> targets)
+        int index, HashSet<int> targets, bool copies = false)
     {
         if (instructions[at].Operand is not IlMethodOperand { Method: var callee } || index >= callee.ParameterTypes.Count)
         {
@@ -531,6 +532,12 @@ internal static class SerialAnalogRules
             var (pops, pushes) = IlStackEffects.Of(instruction, method);
             if (wanted <= pushes)
             {
+                if (copies && instruction.OpCode == IlOpCode.Dup)
+                {
+                    wanted = 1;
+                    continue;
+                }
+
                 return pushes == 1 ? instruction : null;
             }
 

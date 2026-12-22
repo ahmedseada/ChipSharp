@@ -30,9 +30,9 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [PMS150C](targets/pms150c.md) (`pms150c-bare`): the PDK13 chip, one-time programmable, 1K words and 64 bytes, no port B, its 36 bytes of stack measured, wiring the SOP8/DIP8 and SOT23-6 to the programmer; not yet tried on a real board
 - [PFS173](targets/pfs173.md) (`pfs173-bare`): the PDK15 chip, 3K words of flash and 256 bytes, its register map above 0x3f, Pin.Toggle without xor io, a; discontinued by Padauk; not yet tried on a real board
 - [STM8S103](targets/stm8s103.md) (`stm8s103-board`): the board and the examples
-- [ESP32-C5](targets/esp32c5.md) (`esp32c5-devkitc`, `esp32c5-mini`): the chip, its examples and limits
-- [ESP32-C6](targets/esp32c6.md) (`esp32c6-supermini`): the chip, its examples and limits; not yet tried on a real board
-- [ESP32-C3](targets/esp32c3.md) (`esp32c3-supermini`): the chip, its examples and limits; not yet tried on a real board
+- [ESP32-C5](targets/esp32c5.md) (`esp32c5-devkitc`, `esp32c5-mini`): the chip, its examples and limits; a program that uses Wi-Fi: the ESP-IDF build
+- [ESP32-C6](targets/esp32c6.md) (`esp32c6-supermini`): the chip, its examples and limits; not yet tried on a real board; a program that uses Wi-Fi: the ESP-IDF build
+- [ESP32-C3](targets/esp32c3.md) (`esp32c3-supermini`): the chip, its examples and limits; not yet tried on a real board; a program that uses Wi-Fi: the ESP-IDF build
 - [ESP32 and ESP32-S3 (Xtensa)](targets/esp32-esp32s3.md): what the two chips share: setting up, build, simulate and flash, the two images, Xtensa, what runs, chipsim, limits
 - [ESP32](targets/esp32.md) (`esp32-devkitc`): the runtime, the peripherals and the examples
 - [AI-Thinker ESP32-CAM](targets/esp32-cam.md) (`esp32-cam`): the ESP32 board with a camera and a microSD slot, its pins and its example; not yet tried on a real board
@@ -59,6 +59,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 
 - [Hardware](hardware/index.md): `ChipSharp.Hardware` and `ChipSharp.Components`, and what a program references
 - [Pins](hardware/pins.md)
+- [Ethernet](hardware/ethernet.md): the board's own port on the ESP32's MAC (WT32-ETH01, Olimex ESP32-POE), DHCP or a fixed address, Net over it
 - [Networking](hardware/net.md): Net (TCP, UDP, names), IpEndPoint, NetError; INetwork and NetStack for code written once for any network part: on the PC (Winsock) so far; the ESP32-S3 and ESP32 next
 - [Wi-Fi access point](hardware/wifi-access-point.md): `WifiAccessPoint` and `IWifiAccessPoint`: a Wi-Fi network of the board's own on the ESP32-S3 and ESP32 (through ESP-IDF, not yet tried on a real board), and a stand-in on the PC
 - [ESP-NOW](hardware/esp-now.md): `EspNow` and `MacAddress`, messages between ESP32s: on the ESP32-S3 and ESP32 (through ESP-IDF, not yet tried on a real board), and a stand-in on the PC with scripted peers and a trace
@@ -76,15 +77,17 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [External flash](hardware/external-flash.md): the WeAct H743 board's 8 MB QSPI flash, mapped into the chip's memory and written through `ExternalFlash`
 - [Pulse counters](hardware/pulse-counter.md): a pin's edges counted in hardware, a frequency measured, a pin held high for an exact number of periods
 - [I2C](hardware/i2c.md)
-- [SPI](hardware/spi.md): the bus, and frames of 1 to 16 bits (`SpiFrames`)
+- [SPI](hardware/spi.md): the bus, and frames of 1 to 16 bits (`Spi.WriteFrames`, `Spi.TransferFrames`, `SpiFrames`)
 - [I2C target](hardware/i2c-target.md): the chip as a device at an address on another board's bus, and wiring two boards
 - [SPI peripheral](hardware/spi-peripheral.md): the chip as a device behind a select pin on another board's bus
 - [SD bus](hardware/sd-bus.md): the 4-bit SD bus of the STM32H743, the STM32F411, the ESP32 and the ESP32-S3, under `SdCardSdio`
 - [CAN bus](hardware/can.md): the chips' own CAN controllers (the ESP32 family's TWAI, the Blue Pill's bxCAN, the STM32H743's FDCAN), standard bitrates, filters, loopback, a transceiver's wiring, ICanBus
 - [Camera bus](hardware/camera-bus.md): the parallel bus of the ESP32-CAM's camera, under `Ov2640`
-- [Wi-Fi](hardware/wifi.md): `Wifi` on the PC, the ESP32-S3 boards and the ESP32 boards; any chip through an ESP-AT modem; `IWifi` for code written once for any Wi-Fi part
-- [A program that uses Wi-Fi: the ESP-IDF build](targets/esp-idf.md): on the ESP32-S3 and ESP32 boards a program that calls Wifi is built as an ESP-IDF v6.1.1 app; what it needs (chipsharp setup --with-wifi), its images, the flash of three files, sizes; since wave 2 E1, the serial ports, I2C and SPI in a Wi-Fi program on the S3; since E2a, PWM, the ADC (ADC1 while Wi-Fi is on) and the ESP32's DAC on both chips; since E2b, the pulse counters and bit streams on both chips and the serial ports, I2C and SPI on the ESP32; since E3, Storage, ConsolePort and the heap in the PSRAM (targets/esp-idf.md#storage-consoleport-and-the-heap-in-the-psram-in-a-wi-fi-program); since Bluetooth LE step 7 a program that calls Ble or BleSerial too (targets/esp-idf.md#bluetooth-le-in-the-esp-idf-build)
-- [Bluetooth LE](hardware/ble.md): Ble and BleSerial (Nordic UART Service): the API, its check, a stand-in on the PC (-t host), the nRF52840 SuperMini through its SoftDevice S140 6.1.1 (Renode stand-in), and the ESP32-S3 and ESP32 through ESP-IDF's NimBLE (step 7, built, not run; example esp32s3-ble-serial)
+- [Wi-Fi](hardware/wifi.md): `Wifi` on the PC and the ESP32-S3, ESP32, ESP32-C3, C6 and C5 boards; any chip through an ESP-AT modem; `IWifi` for code written once for any Wi-Fi part
+- [A program that uses Wi-Fi: the ESP-IDF build](targets/esp-idf.md): on the ESP32-S3 and ESP32 boards a program that calls Wifi is built as an ESP-IDF v6.1.1 app; what it needs (chipsharp setup --with-wifi), its images, the flash of three files, sizes; since wave 2 E1, the serial ports, I2C and SPI in a Wi-Fi program on the S3; since E2a, PWM, the ADC (ADC1 while Wi-Fi is on) and the ESP32's DAC on both chips; since E2b, the pulse counters and bit streams on both chips and the serial ports, I2C and SPI on the ESP32; since E3, Storage, ConsolePort and the heap in the PSRAM (targets/esp-idf.md#storage-consoleport-and-the-heap-in-the-psram-in-a-wi-fi-program); since Bluetooth LE step 7 a program that calls Ble or BleSerial too (step 7; on the C3, C6 and C5 since step 8) (targets/esp-idf.md#bluetooth-le-in-the-esp-idf-build); since wave 2 D2 the RISC-V chips, the ESP32-C3, C6 and C5, with Wifi, Net and the peripherals ([the RISC-V chips](targets/esp-idf.md#the-risc-v-chips-esp32-c3-esp32-c6-esp32-c5))
+- [Bluetooth LE](hardware/ble.md): Ble and BleSerial (Nordic UART Service): the API, its check, a stand-in on the PC (-t host), the nRF52840 SuperMini through its SoftDevice S140 6.1.1 (Renode stand-in), and the ESP32-S3 and ESP32 (step 7) and ESP32-C3, C6 and C5 (step 8) through ESP-IDF's NimBLE (built, not run; examples esp32s3-ble-serial, esp32c3/c6/c5-ble-serial)
+- [Thread](hardware/thread.md): ThreadNetwork and Ipv6Address: a mesh network over IEEE 802.15.4 on the ESP32-C6 through ESP-IDF's OpenThread (not yet tried on a real board), and a stand-in on the PC
+- [Zigbee](hardware/zigbee.md): the board as a device of a Zigbee network, on the PC so far
 - [Hardware in the simulators](hardware/simulator.md): buses (an ADS1115 and an MCP4822 among the devices), serial ports, analog inputs and PWM in the simulator, DAC outputs, a Padauk chip in a programmer's socket (--padauk), serial line control (formats, breaks, --uart-timing, --break), MAX6675 and MAX31855 thermocouples, the XPT2046 touch screen, thermocouple converters, a touch controller and three displays whose pictures go to PNG files, a TM1638 board on three pins (--tm1638), the HT16K33, the SSD1309 and SSD1327 OLEDs (PNG), APA102 strips and the HC-12 radio, and the AVR chips in chipsim (chipsim atmega328p, atmega32u4, attiny85; a board's real bootloader with --boot and --serial-tcp)
 
 ## Components
@@ -104,7 +107,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [Radio parts](components/radio-parts.md): RFID reader (RC522, NFC reader (PN532) and NDEF messages), 2.4 GHz radio (nRF24L01+), Wi-Fi modem (ESP-AT), one Wi-Fi interface for any part (IWifi, WifiRadio), Bluetooth interfaces for any part (IBlePeripheral, BleRadio, BleSerialPort); Wi-Fi modem (ESP-AT) with TCP, UDP, HTTP, MQTT and SNTP over it (example pico-espat-web); 433 MHz serial radio (HC-12)
 - [Serial and bus parts](components/serial-bus-parts.md): MP3 player (DFPlayer Mini), stepper driver settings (TMC2209), CAN over SPI (MCP2515), LoRa radios (SX1276, RFM95W, SX1262), RS485 with Modbus RTU, dust (PMS5003) and CO2 (MH-Z19) sensors
 - [HTTP, MQTT and SNTP](components/network-protocols.md): a web server's pages, MQTT messages, and the clock from a time server, with no heap, over any network part
-- [Ethernet](components/ethernet.md): a W5500 module on any chip's SPI bus (`W5500`): TCP, UDP, DHCP and DNS, under the HTTP, MQTT and SNTP clients; not yet tried with a real module
+- [Ethernet](components/ethernet.md): a W5500 module on any chip's SPI bus (`W5500`; native port: [Ethernet](hardware/ethernet.md)): TCP, UDP, DHCP and DNS, under the HTTP, MQTT and SNTP clients; not yet tried with a real module
 - [DMX512 and LIN](components/dmx-lin.md): stage lighting, sent and received through an RS485 transceiver; the commander and responders of a LIN bus
 - [Bluetooth modules](components/bluetooth-modules.md): HM-10 and its clones (CC41-A, BT05, MLT-BT05, AT-09, JDY-08), HC-05, HC-06, as serial links to a phone
 - [Multiplexers](components/multiplexers.md): select-pin analog muxes (74HC4051, CD74HC4067, CD4051B, CD4067B, 4052, 4053) and I2C muxes (TCA9548A, PCA9548A, PCA9546A, PCA9545A, PCA9544A, PCA9542A, PCA9547)

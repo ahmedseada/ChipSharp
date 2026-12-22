@@ -121,7 +121,7 @@ public sealed class FloatPrintingTests : IDisposable
         }
 
         void CheckDouble(ulong bits) => Check("double", bits,
-            BitConverter.UInt64BitsToDouble(bits).ToString(CultureInfo.InvariantCulture), float64(bits, text));
+            FloatPrinting.Text(BitConverter.UInt64BitsToDouble(bits)), float64(bits, text));
 
         void CheckFloat(uint bits) => Check("float", bits,
             BitConverter.UInt32BitsToSingle(bits).ToString(CultureInfo.InvariantCulture), float32(bits, text));

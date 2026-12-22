@@ -12,10 +12,10 @@
   // chipsharp setup: the tools a build needs (setup/tools.json's ids); a chip or a board adds "flash" (its flasher's),
   // "emulate" (the emulators', with --with-emulators) and "drivers" (hints: setup installs no driver)
   // Zig, not LLVM: the toolchain "zig" runs Zig's own clang and ld.lld. Every AVR chip runs in chipsim (chipsim
-  // atmega328p, atmega32u4, attiny85), in .NET, as tools/avr-sim (Node.js) runs it; the tests still run tools/avr-sim,
-  // so the emulators' tool stays node until they move to chipsim. Then it becomes "arduino-avr-core" (setup/tools.json:
-  // Arduino's AVR core, for the GPL bootloaders tests/scenarios/avr-boot runs), with the setup tests that name node
-  "tools": { "build": ["zig"], "emulate": ["node"] },
+  // atmega328p, atmega32u4, attiny85), in .NET, as tools/avr-sim (Node.js) runs it, and the tests run chipsim: the
+  // emulators' tool is Arduino's AVR core (setup/tools.json's "arduino-avr-core"), for the GPL bootloaders the
+  // bootloader scenarios run (tests/scenarios/avr-boot), which the repository does not hold
+  "tools": { "build": ["zig"], "emulate": ["arduino-avr-core"] },
   "triple": "avr",
   "zig": { "target": "avr-freestanding-none" },   // zig cc's name of the target (--target)
   "pointerSize": 2,       // data addresses (RAM) are 16 bits; C#'s int stays 32 bits, double 64
@@ -33,6 +33,10 @@
     "clock": false        // a chip's file says, with its runtime's timer (the atmega328p's: Timer1)
   },
   "clang": {
+    // the products LLVM 22.1.8 loses on an AVR (the toolchain's AvrProducts says how): "repair" puts them right in its
+    // assembly; "withoutCoalescer" compiles everything without LLVM's register coalescer, which costs some 11% more flash;
+    // "ignore" leaves them, to see whether a later LLVM still loses any
+    "lostProducts": "repair",
     // passed to clang (zig cc) after --target, -mcpu and -mmcu (the chip's "mmcu"): optimized for size, no C library
     // and none of avr-gcc's start-up files (the runtime is all a program needs); each function and variable in a
     // section of its own, so that the linker keeps only those the program uses. -mdouble=64: C's double is C#'s, IEEE's

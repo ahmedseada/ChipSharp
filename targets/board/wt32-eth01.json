@@ -1,0 +1,143 @@
+{
+  // Wireless-Tag WT32-ETH01: an ESP32 module (the WT32-S1) with 32 Mbit (4 MB) of SPI flash, a LAN8720A Ethernet PHY and
+  // an RJ45 jack (10/100 Mbit/s), 5 V or 3.3 V in (one of the two), and no USB: it is flashed through a USB-to-UART
+  // adapter of the user's own on its debug header (EN, GND, 3V3, TXD = IO1, RXD = IO3, IO0). No button and no LED a
+  // program can switch: LED1 shows the power, LED3 and LED4 the serial port's RXD2 and TXD2 lines, and the jack's green
+  // and yellow LEDs the link and the data. Sources, each fact below naming its own:
+  //   [DS]  Wireless-Tag, "WT32-ETH01 Datasheet" V1.1 (2019-10-23): Table-1 Product Specifications ("On-board Flash
+  //         32Mbit", "RJ45, 10/100Mbps"), 3.3 Pin Description (Table-1 Debug Burning Interface, Table-2 Module IO
+  //         Description), 4.2 Indicator Description, 4.4 the network port's LEDs
+  //   [SCH] Wireless-Tag, the WT32-ETH01 V2 schematic (WT32_ETH01_V2.schematic.pdf; both mirrored at
+  //         github.com/ldijkman/WT32-ETH01-LAN-8720-RJ45-): its nets IO0_RMII_EMAC_REF_CLK and CLK50M (the 50 MHz
+  //         oscillator into GPIO 0 and the PHY's XTAL1/CLKIN), IO16_OSC_EN (GPIO 16 enables that oscillator),
+  //         IO23_RMII_MDC, IO18_RMII_MDIO, IO19_RMII_EMAC_TXD0, IO21_RMII_EMAC_TX_EN, IO22_RMII_EMAC_TXD1,
+  //         IO25_RMII_EMAC_RXD0, IO26_RMII_EMAC_RXD1, IO27_RMII_EMAC_CRS_DV and IO13_RMII_EMAC_RX_ER (the PHY's
+  //         RXER/PHYAD0 pin, its address strap); IO35_RXD2 (V2 moved RXD2 there; the V1 datasheet has it on IO5)
+  //   [ARD] Espressif's arduino-esp32, variants/wt32-eth01/pins_arduino.h: "interface to Ethernet PHY (LAN8720A)",
+  //         ETH_PHY_ADDR 1, ETH_PHY_MDC 23, ETH_PHY_MDIO 18, ETH_PHY_POWER 16, ETH_CLK_MODE ETH_CLOCK_GPIO0_IN
+  //   [EH]  ESPHome, components/ethernet (esphome.io), its WT32-ETH01 example: LAN8720, mdc_pin GPIO23, mdio_pin GPIO18,
+  //         clk GPIO0 CLK_EXT_IN, phy_addr 1, power_pin GPIO16
+  "name": "wt32-eth01",
+  "inherits": "esp32",
+  // chipsharp build writes the ESP images (Name.bin, Name.rom.bin; an ESP-IDF app for a program that uses Ethernet, Wifi
+  // or Ble), chipsharp flash writes one through the adapter; the flash is 4 MB [DS]
+  "image": "esp",
+  "flasher": "esp-rom",
+  // chipsharp setup -t wt32-eth01: the adapter's driver (the common ones' listed: the board has none of its own), and no
+  // tool (esp-rom is ChipSharp's own); --with-fallback adds esptool; --with-wifi the ESP-IDF a program that uses Ethernet
+  // is built with
+  "tools": {
+    "fallback": ["esptool"],
+    "drivers": ["CH340 USB-UART adapter, USB 1a86:7523: WCH's driver, which Windows Update installs",
+      "CP2102 USB-UART adapter, USB 10c4:ea60: Silicon Labs' CP210x driver, which Windows Update installs",
+      "FT232R USB-UART adapter, USB 0403:6001: FTDI's driver, which Windows Update installs"]
+  },
+  // the adapter on the debug header [DS Table-1], and no button: the download mode is IO0 wired to GND while the board is
+  // reset (EN to GND for a moment, or the power off and on)
+  "esptool": {
+    "board": "WT32-ETH01's USB-to-UART adapter",
+    "ports": [ { "kind": "bridge", "bridge": "a 3.3 V adapter of your own (a CH340, CP2102 or FT232R one), its TX to the board's RXD (IO3), its RX to TXD (IO1), GND to GND and 3V3 to 3V3" } ],
+    "buttons": { "boot": null, "reset": "EN (a wire from EN to GND for a moment)" }
+  },
+  "esp": { "flashSize": "4MB" },
+  // the CPU's clock: the crystal's 40 MHz in the freestanding build, as every ESP32 board's (esp32-devkitc.json says why)
+  "clockHz": 40000000,
+  // The board's Ethernet port, which a program that uses ChipSharp.Hardware.Ethernet runs in its ESP-IDF build (native
+  // Ethernet A: src/ChipSharp.Abstractions/EspIdfBuild.cs, EthernetOf): a LAN8720A [ARD] at MDIO address 1 [ARD, EH],
+  // MDC on GPIO 23 and MDIO on GPIO 18 [SCH, ARD, EH], the 50 MHz RMII clock from the board's oscillator into GPIO 0
+  // [SCH: IO0_RMII_EMAC_REF_CLK], which GPIO 16 enables [SCH: IO16_OSC_EN; ARD and EH call it the power pin]: low at
+  // reset, so the oscillator is off and GPIO 0 is read as a strapping pin, and ESP-IDF's driver takes it low and then
+  // high before it starts the EMAC (as the PHY's reset pin, with its generic driver's 10 ms and 500 ms). The RMII data
+  // pins are the EMAC's own (GPIO 19, 21, 22, 25, 26, 27 [SCH])
+  "espIdf": {
+    "ethernet": { "phy": "LAN8720A", "phyAddress": 1, "mdc": 23, "mdio": 18, "clock": { "mode": "in", "pin": 0 }, "enable": 16 }
+  },
+  "pinFunctions": {
+    // The pins a program may use as plain pins and watch: the module's header pins [DS Table-2: IO32 CFG, IO33 485_EN,
+    // IO5 RXD2, IO17 TXD2, IO39, IO36, IO15, IO14, IO12, IO35, IO4, IO2] and the debug header's TXD and RXD [DS Table-1].
+    //
+    // Left out, because a program that used them would break the board:
+    //   GPIO0            the 50 MHz oscillator's output once GPIO 16 enables it [SCH], on the debug header for the
+    //                    download mode only
+    //   GPIO6-GPIO11     the module's SPI flash
+    //   GPIO13           the PHY's RX_ER and PHYAD0 strap [SCH], on no header
+    //   GPIO16           the oscillator's enable [SCH], on no header
+    //   GPIO18, 19, 21-23, 25-27  the PHY's MDIO, MDC and RMII lines [SCH], on no header
+    // The pins left, with these caveats:
+    //   GPIO1, GPIO3     U0TXD and U0RXD, the console's (the adapter's): Pin on them takes them from the console
+    //   GPIO2, 5, 12, 15 strapping pins (pinWarnings below)
+    //   GPIO5, GPIO17    the serial port RXD2 and TXD2 of Wireless-Tag's own firmware [DS], each with an indicator LED
+    //                    that lights while data flows (LED3, LED4 [DS 4.2]; V2 moved RXD2 to GPIO 35 [SCH])
+    //   GPIO32, GPIO33   CFG and 485_EN of that firmware [DS], plain pins for a program
+    //   GPIO35, 36, 39   inputs only, without pulls [DS Note 3]
+    "pin": [1, 2, 3, 4, 5, 12, 14, 15, 17, 32, 33, 35, 36, 39],
+    "pinEvent": [1, 2, 3, 4, 5, 12, 14, 15, 17, 32, 33, 35, 36, 39],
+    // the peripherals' pins: the outputs the pins above that can drive, the inputs those and GPIO35, 36 and 39
+    "uart1.tx": [1, 2, 3, 4, 5, 12, 14, 15, 17, 32, 33],
+    "uart1.rx": [1, 2, 3, 4, 5, 12, 14, 15, 17, 32, 33, 35, 36, 39],
+    "uart2.tx": [1, 2, 3, 4, 5, 12, 14, 15, 17, 32, 33],
+    "uart2.rx": [1, 2, 3, 4, 5, 12, 14, 15, 17, 32, 33, 35, 36, 39],
+    // the analog inputs: ADC1's GPIO32, 33, 35, 36 and 39, ADC2's 4 and 14 (not its strapping pins 2, 12 and 15); no
+    // DAC, whose GPIO 25 and 26 are the PHY's
+    "adc": [36, 39, 32, 33, 35, 4, 14],
+    "dac": [],
+    "pwm": [1, 2, 3, 4, 5, 12, 14, 15, 17, 32, 33],
+    "bitstream": [1, 2, 3, 4, 5, 12, 14, 15, 17, 32, 33],
+    "pulseCounter": [1, 2, 3, 4, 5, 12, 14, 15, 17, 32, 33, 35, 36, 39]
+  },
+  "i2c": {
+    "buses": [
+      { "sda": [1, 2, 3, 4, 5, 12, 14, 15, 17, 32, 33], "scl": [1, 2, 3, 4, 5, 12, 14, 15, 17, 32, 33] },
+      { "sda": [1, 2, 3, 4, 5, 12, 14, 15, 17, 32, 33], "scl": [1, 2, 3, 4, 5, 12, 14, 15, 17, 32, 33] }
+    ]
+  },
+  "spi": {
+    "buses": [
+      { "sck": [1, 2, 3, 4, 5, 12, 14, 15, 17, 32, 33], "tx": [1, 2, 3, 4, 5, 12, 14, 15, 17, 32, 33],
+        "rx": [1, 2, 3, 4, 5, 12, 14, 15, 17, 32, 33, 35, 36, 39] },
+      { "sck": [1, 2, 3, 4, 5, 12, 14, 15, 17, 32, 33], "tx": [1, 2, 3, 4, 5, 12, 14, 15, 17, 32, 33],
+        "rx": [1, 2, 3, 4, 5, 12, 14, 15, 17, 32, 33, 35, 36, 39] }
+    ]
+  },
+  "spiPeripheral": {
+    "buses": [
+      { "sck": [1, 2, 3, 4, 5, 12, 14, 15, 17, 32, 33], "tx": [1, 2, 3, 4, 5, 12, 14, 15, 17, 32, 33],
+        "rx": [1, 2, 3, 4, 5, 12, 14, 15, 17, 32, 33, 35, 36, 39], "select": [1, 2, 3, 4, 5, 12, 14, 15, 17, 32, 33] },
+      { "sck": [1, 2, 3, 4, 5, 12, 14, 15, 17, 32, 33], "tx": [1, 2, 3, 4, 5, 12, 14, 15, 17, 32, 33],
+        "rx": [1, 2, 3, 4, 5, 12, 14, 15, 17, 32, 33, 35, 36, 39], "select": [1, 2, 3, 4, 5, 12, 14, 15, 17, 32, 33] }
+    ]
+  },
+  "i2cTarget": {
+    "why": "The ESP32's I2C controller cannot hold the clock as a device, so an answer that is not ready in time would be lost. SpiPeripheral works on this board, and I2cTarget on an ESP32-S3 or a Pico."
+  },
+  // What each pin a program may not use is for, which chipsharp check says when a program gives it one (the board
+  // file's facts above)
+  "pinUses": {
+    "0": "the Ethernet's 50 MHz clock from the board's oscillator (once GPIO 16 enables it) and a strapping pin (low at reset: the ROM's download mode)",
+    "6": "the module's SPI flash (its CLK)",
+    "7": "the module's SPI flash (its D0)",
+    "8": "the module's SPI flash (its D1)",
+    "9": "the module's SPI flash (its D2)",
+    "10": "the module's SPI flash (its D3)",
+    "11": "the module's SPI flash (its CMD)",
+    "13": "the Ethernet PHY's RX_ER and its address strap",
+    "16": "the enable of the board's 50 MHz oscillator, the Ethernet's clock",
+    "18": "the Ethernet PHY's MDIO",
+    "19": "the Ethernet PHY's TXD0",
+    "21": "the Ethernet PHY's TX_EN",
+    "22": "the Ethernet PHY's TXD1",
+    "23": "the Ethernet PHY's MDC",
+    "25": "the Ethernet PHY's RXD0",
+    "26": "the Ethernet PHY's RXD1",
+    "27": "the Ethernet PHY's CRS_DV"
+  },
+  // What chipsharp check warns of where a program gives one of these pins to ChipSharp.Hardware as a constant: the
+  // ESP32's strapping pins (ESP32 datasheet, "Strapping Pins"), and the indicator LEDs [DS 4.2]
+  "pinWarnings": {
+    "2": "a strapping pin: held high at reset, it keeps the ROM from its download mode, so esptool cannot flash the board",
+    "5": "a strapping pin (the SDIO slave's timing, with GPIO 15), and on boards of the datasheet's V1 the RXD2 line, whose LED3 lights while it changes",
+    "12": "a strapping pin (MTDI): held high at reset, it sets the flash's voltage to 1.8 V, and the module's 3.3 V flash does not start",
+    "15": "a strapping pin (MTDO): held low at reset, it silences the ROM's messages on UART0",
+    "17": "the TXD2 line of Wireless-Tag's firmware, whose LED4 lights while it changes"
+  }
+}

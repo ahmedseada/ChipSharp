@@ -10,22 +10,20 @@ internal sealed partial record Unsupported
     public static Unsupported NoWifi(string target) => Rule(
         $"ChipSharp.Hardware.Wifi needs Wi-Fi, and the target '{target}' has none",
         $"Build the program for a target that has it: the PC (-t host), whose Wifi is the PC's own connection, or an " +
-        $"ESP32-S3 or ESP32 board (-t esp32s3-devkitc, -t esp32-devkitc), where a program that uses Wifi is built with " +
-        $"ESP-IDF. {Modem}");
+        $"ESP32 board ({EspIdfBoards}), where a program that uses Wifi is built with ESP-IDF. {Modem}");
 
     /// <summary>
     /// A call of ChipSharp.Hardware.Wifi on a target whose radio ChipSharp does not drive yet (the target file's
     /// <c>"wifi": { "radio": ... }</c>, with <c>"wifi": false</c> among its capabilities and no <c>"espIdf"</c> block
-    /// that turns it on): the ESP32-C3's, C5's and C6's, the Pico W's. It says what is planned (the Wi-Fi handoff of
-    /// 2026-12-20, section 10: the C3, C6 and C5 in wave 2's D2, after the ESP32's D1; the Pico W's CYW43439 after them,
-    /// the Wi-Fi study's route 3), where Wifi runs now (the ESP32-S3's and the ESP32's boards), and the modem meanwhile.
+    /// that turns it on): the Pico W's, since Wi-Fi wave 2's D2 gave the ESP32-C3, C6 and C5 theirs. It says what is
+    /// planned (the Pico W's CYW43439, the Wi-Fi study's route 3), where Wifi runs now (the ESP32 chips' boards: the S3's
+    /// and the ESP32's since wave 1 and D1, the C3's, C6's and C5's since D2), and the modem meanwhile.
     /// </summary>
     public static Unsupported WifiRadioNotSupported(string target, string radio) => Rule(
         $"ChipSharp.Hardware.Wifi needs Wi-Fi, and the target '{target}' has a radio ({radio}), which ChipSharp does not " +
         "drive yet",
-        "Planned, through ESP-IDF as on the ESP32-S3 and the ESP32: the ESP32-C3's, C6's and C5's radios next; the " +
-        "Pico W's CYW43439 after them. The ESP32-S3 and the ESP32 have Wifi now: build for one of their boards " +
-        $"(-t esp32s3-devkitc, -t esp32-devkitc), where a program that uses Wifi is built with ESP-IDF. {Modem}");
+        "Planned: the Pico W's CYW43439, after the ESP32 chips. The ESP32-S3, ESP32, ESP32-C3, C6 and C5 have Wifi now: " +
+        $"build for one of their boards ({EspIdfBoards}), where a program that uses Wifi is built with ESP-IDF. {Modem}");
 
     /// <summary>
     /// A call of ChipSharp.Hardware.Wifi on a target whose radio ChipSharp does not drive, with no plan to (the target
@@ -35,8 +33,8 @@ internal sealed partial record Unsupported
     public static Unsupported WifiRadioNotPlanned(string target, string radio) => Rule(
         $"ChipSharp.Hardware.Wifi needs Wi-Fi, and the target '{target}' has a radio ({radio}), which ChipSharp does not " +
         "drive",
-        "Wifi runs on the ESP32-S3 and ESP32 boards (-t esp32s3-devkitc, -t esp32-devkitc), where a program that uses it " +
-        "is built with ESP-IDF, and on the PC (-t host, the PC's own connection). On this board, an ESP-01S or another " +
+        $"Wifi runs on the ESP32 boards ({EspIdfBoards}), where a program that uses it is built with ESP-IDF, and on the " +
+        "PC (-t host, the PC's own connection). On this board, an ESP-01S or another " +
         "ESP-AT modem on the serial port has Wifi's four members: ChipSharp.Components.EspAt (or EspAtCore, an IWifi). " +
         ModemOnConsolePort);
 
@@ -58,6 +56,12 @@ internal sealed partial record Unsupported
         "Connect waits for an address, up to its timeout, and Disconnect until the network is left, and the network's " +
         "events cannot come while a handler runs: set a static volatile field in the handler and call them in Main. " +
         "Wifi.IsConnected and Wifi.Address do not wait, and a handler may read them.");
+
+    /// <summary>
+    /// The boards whose programs that use Wifi (or Net) are built with ESP-IDF, one of each chip: the ESP32-S3's (wave 1),
+    /// the ESP32's (D1), the ESP32-C3's, C6's and C5's (D2).
+    /// </summary>
+    private const string EspIdfBoards = "-t esp32s3-devkitc, -t esp32-devkitc, -t esp32c3-supermini, -t esp32c6-supermini, -t esp32c5-devkitc";
 
     /// <summary>The ESP-AT modem, which any board with a serial port has meanwhile.</summary>
     private const string Modem = "On this board, an ESP-AT modem on a serial port has Wifi's four members: " +

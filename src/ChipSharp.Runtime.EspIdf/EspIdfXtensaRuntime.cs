@@ -154,6 +154,16 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
     /// </summary>
     public const string BleFileName = "chipsharp_ble.c";
 
+    /// <summary>
+    /// The board's own Ethernet port on esp_eth (the ESP32's EMAC and the board's PHY, or QEMU's MAC on a test board), for a
+    /// program that uses ChipSharp.Hardware.Ethernet (the feature <see cref="EspIdfBuild.Ethernet"/>: native Ethernet A),
+    /// after the board's pins as defines (<see cref="EthernetSource"/>).
+    /// </summary>
+    public const string EthernetFileName = "espidf_ethernet.c";
+
+    /// <summary>The sdkconfig lines of a program that uses Ethernet (native Ethernet A).</summary>
+    public const string EthernetSdkconfigFileName = "sdkconfig.ethernet";
+
     /// <summary>The sdkconfig lines of a program that uses Bluetooth LE (NimBLE on): Bluetooth LE step 7.</summary>
     public const string BleSdkconfigFileName = "sdkconfig.ble";
 
@@ -312,7 +322,7 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
         return new RuntimeSources(
         [
             TargetHeader(target), Source(GlueFileName),
-            .. features.Contains(EspIdfBuild.Wifi) || features.Contains(EspIdfBuild.Net) ? new[] { StationSource(features) } : [],
+            .. UsesStation(features) ? new[] { StationSource(features) } : [],
             // the network's sockets: in a program that uses Net only, so that every other program is built as before
             .. features.Contains(EspIdfBuild.Net) ? new[] { Source(NetCoreFileName), Source(NetFileName) } : [],
             // the access point and ESP-NOW over the radio they share with the station: in a program that uses one only, too
@@ -321,6 +331,8 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
             .. features.Contains(EspIdfBuild.EspNow) ? new[] { Source(EspNowFileName) } : [],
             // Bluetooth LE's radio layer on NimBLE, for a program that uses Ble (Bluetooth LE step 7)
             .. features.Contains(EspIdfBuild.Ble) ? new[] { Source(BleGlueFileName) } : [],
+            // the board's Ethernet port, for a program that uses Ethernet (native Ethernet A)
+            .. features.Contains(EspIdfBuild.Ethernet) ? new[] { EthernetSource(target) } : [],
             .. peripherals.Length > 0 ? new[] { Source(PeripheralsHeaderFileName) } : [],
             // Uart.Close and DetectBaud's shared part (src/ChipSharp.Runtime.Shared/chipsharp_uart_control.h), where the
             // ESP-IDF build has them (the ESP32's: E2b), in every program of the target, as the files above
@@ -330,6 +342,37 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
             .. analog.Select(Source),
             .. more.Select(Source),
         ]);
+    }
+
+    /// <summary>
+    /// True when the program has the Wi-Fi station's file: it uses Wifi, or Net without Ethernet (Net's network is then
+    /// the station's, which starts it: the networking handoff, section 4.2). A program that uses Net and Ethernet has the
+    /// port's network alone, and no Wi-Fi.
+    /// </summary>
+    private static bool UsesStation(IReadOnlyList<EspIdfFeature> features) =>
+        features.Contains(EspIdfBuild.Wifi) || (features.Contains(EspIdfBuild.Net) && !features.Contains(EspIdfBuild.Ethernet));
+
+    /// <summary>
+    /// <see cref="EthernetFileName"/> after the board's Ethernet port as defines (<see cref="EspIdfBuild.EthernetOf"/>):
+    /// CHIPSHARP_ETH_PHY_ADDRESS, _MDC, _MDIO, _CLOCK_OUT (1 for the ESP32's clock out, 0 for the board's oscillator in),
+    /// _CLOCK_PIN, _RESET_PIN (-1 for none), _RESET_LOW_MS and _AFTER_RESET_MS (0 for ESP-IDF's defaults), then
+    /// <c>#line 1</c>, so that the file's own lines keep their numbers. A test board of QEMU's MAC has them too, unused.
+    /// </summary>
+    /// <exception cref="ChipSharpException">The target's board names no Ethernet port.</exception>
+    internal static GeneratedFile EthernetSource(TargetDescription target)
+    {
+        var ethernet = EspIdfBuild.EthernetOf(target)
+            ?? throw new ChipSharpException($"Target '{target.Name}' names no Ethernet port ('espIdf.ethernet').");
+        var file = Source(EthernetFileName);
+        (string Name, int Value)[] values =
+        [
+            ("PHY_ADDRESS", ethernet.PhyAddress), ("MDC", ethernet.Mdc), ("MDIO", ethernet.Mdio),
+            ("CLOCK_OUT", ethernet.ClockOut ? 1 : 0), ("CLOCK_PIN", ethernet.ClockPin), ("RESET_PIN", ethernet.ResetPin),
+            ("RESET_LOW_MS", ethernet.ResetLowMilliseconds), ("AFTER_RESET_MS", ethernet.AfterResetMilliseconds),
+        ];
+        var defines = string.Join("", values.Select(define =>
+            FormattableString.Invariant($"#define CHIPSHARP_ETH_{define.Name} {define.Value}\n")));
+        return file with { Content = $"{defines}#line 1\n{file.Content}" };
     }
 
     /// <summary>
@@ -409,8 +452,7 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
             .. EmbeddedText.Exists(typeof(EspIdfXtensaRuntime), chip) ? Lines(chip) : [],
             // a board with a PSRAM (Wi-Fi wave 2, piece E3): every program of it, so that they share one ESP-IDF build
             .. Psram(target) is { } psram ? PsramLines(target, psram) : [],
-            .. features.Contains(EspIdfBuild.Wifi) || features.Contains(EspIdfBuild.Net) || SharesRadio(features)
-                ? Lines(WifiSdkconfigFileName) : [],
+            .. UsesStation(features) || SharesRadio(features) ? Lines(WifiSdkconfigFileName) : [],
             // lwIP's options of a program that uses Net, and of no other (its own configured build)
             .. features.Contains(EspIdfBuild.Net) ? Lines(NetSdkconfigFileName) : [],
             // as many stations as WifiAccessPoint.Start takes, in a program that uses it, and in no other
@@ -418,6 +460,8 @@ public sealed class EspIdfXtensaRuntime : IEspIdfRuntime
             .. EspIdfBuild.Network(target) == "openeth" ? Lines(OpenethFileName) : [],
             // Bluetooth LE (step 7): NimBLE, the chip's own lines, and the coexistence with Wi-Fi when the program has both
             .. features.Contains(EspIdfBuild.Ble) ? BleLines(target, features) : [],
+            // the board's Ethernet port (native Ethernet A), last
+            .. features.Contains(EspIdfBuild.Ethernet) ? Lines(EthernetSdkconfigFileName) : [],
         ];
     }
 

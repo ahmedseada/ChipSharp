@@ -276,4 +276,6 @@ chip, a function in a cycle of calls, or with 256 bytes of stack or more, compar
 of its own (`src/ChipSharp.Backend.Llvm/LlvmStackChecks.cs`). One with 256 bytes of arrays or more is two functions in the
 `.ll`: `Program_Fill` asks for the room of the arrays while the stack pointer is still its caller's, and then calls
 `Program_Fill.frame`, which has them. So an array too big for the stack stops the program before anything below the stack
-is written.
+is written. On an AVR a function that copies big structs stays one, as LLVM removes most of the copies once it has inlined
+the function: it checks the stack pointer in its own frame before it writes there, and so do the functions that call it,
+whose frame then has the copies LLVM left.

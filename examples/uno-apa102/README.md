@@ -25,7 +25,7 @@ chipsharp build bin\Release\net10.0\UnoApa102.dll -t uno
 chipsharp flash bin\Release\net10.0\UnoApa102.dll -t uno
 ```
 
-It takes 8.6 KB of the Uno's 31.5 KB of flash and 68 bytes of its 2 KB of RAM.
+It takes 8.7 KB of the Uno's 31.5 KB of flash and 68 bytes of its 2 KB of RAM.
 
 ## Simulate
 

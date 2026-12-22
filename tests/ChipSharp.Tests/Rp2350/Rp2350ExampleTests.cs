@@ -43,7 +43,7 @@ public sealed partial class Rp2350ExampleTests(ITestOutputHelper output) : IDisp
         // the networking's and packs D and E's
         "pico-air-quality", "pico-apa102", "pico-dmx-sender", "pico-espat-web", "pico-ethernet-page", "pico-hc12-radio",
         "pico-large-tft", "pico-led-keys", "pico-light-heat", "pico-lin", "pico-lora-sx1262", "pico-nfc-reader", "pico-oleds",
-        "pico-orientation",
+        "pico-orientation", "pico-tft-3wire",
     ];
 
     [Fact]

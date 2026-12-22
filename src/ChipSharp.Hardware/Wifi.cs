@@ -12,18 +12,17 @@ namespace ChipSharp.Hardware;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Where it runs: the PC (<c>-t host</c>, whose file says <c>"wifi": true</c>), and the ESP32-S3 and ESP32 boards, whose
-/// chip file's <c>"espIdf"</c> block builds a program that uses Wifi as an ESP-IDF app (ESP-IDF's Wi-Fi driver, lwIP's
-/// DHCP client: src/ChipSharp.Runtime.EspIdf/espidf_wifi.c); every other program on those boards is built as before. What
-/// such a program cannot use, <c>chipsharp check</c> refuses in it (docs/targets/esp-idf.md). The ESP32-C3, C5 and C6 and
-/// the Pico W have a radio that ChipSharp does not drive yet, and the ESP8266 one that it does not drive: check says so
-/// there. A board without a radio of its own, or with one ChipSharp does not drive, can have an ESP-AT modem on a serial
+/// Where it runs: the PC (<c>-t host</c>, whose file says <c>"wifi": true</c>), and the ESP32-S3, ESP32, ESP32-C3, C6 and
+/// C5 boards, whose chip file's <c>"espIdf"</c> block builds a program that uses Wifi as an ESP-IDF app (ESP-IDF's Wi-Fi
+/// driver, lwIP's DHCP client: src/ChipSharp.Runtime.EspIdf/espidf_wifi.c); every other program on those boards is built
+/// as before. What such a program cannot use, <c>chipsharp check</c> refuses in it (docs/targets/esp-idf.md). The Pico W
+/// has a radio that ChipSharp does not drive yet, and the ESP8266 one that it does not drive: check says so there. A board without a radio of its own, or with one ChipSharp does not drive, can have an ESP-AT modem on a serial
 /// port (<c>ChipSharp.Components.EspAt</c>; docs/hardware/wifi.md).
 /// </para>
 /// <para>
-/// On an ESP32-S3 or ESP32, <see cref="Connect"/> joins as a station (WPA2 or WPA3 with a password, an open network with
-/// <c>""</c>; 2.4 GHz), tries again while it waits when a join fails, and stops trying when its time runs out; the
-/// first Connect starts the radio, inside its time. The name and password stay in RAM.
+/// On an ESP32 chip, <see cref="Connect"/> joins as a station (WPA2 or WPA3 with a password, an open network with
+/// <c>""</c>; 2.4 GHz, and 5 GHz too on the ESP32-C5), tries again while it waits when a join fails, and stops trying when
+/// its time runs out; the first Connect starts the radio, inside its time. The name and password stay in RAM.
 /// </para>
 /// <para>
 /// On the PC, Wifi is the PC's own network connection: <see cref="Connect"/> joins nothing, and ignores the network's

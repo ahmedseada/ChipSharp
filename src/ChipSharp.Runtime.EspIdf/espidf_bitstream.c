@@ -411,6 +411,33 @@ void ChipSharp_Runtime_BitstreamWrite(chipsharp_i32 pin, const chipsharp_u8 *dat
 // clock the crystal (RMT_SYS_CONF: SCLK_SEL 3, SCLK_DIV_NUM 0, DIV_A 0, DIV_B 1, SCLK_ACTIVE; then APB_FIFO_MASK,
 // MEM_CLK_FORCE_ON and CLK_EN, as the freestanding build sets them).
 
+#if CONFIG_IDF_TARGET_ARCH_RISCV
+// The RISC-V chips (Wi-Fi wave 2's D2: the runtime "espidf-riscv"): the S3's lines with their data, the freestanding
+// espressif_bitstream.h with esp32c3_chip.h's, esp32c6_chip.h's and esp32c5_chip.h's. Two TX channels, 0 and 1 (rmt_ll.h
+// RMT_LL_TX_CANDIDATES_PER_INST 2; 2 and 3 receive), each its block of 48 words at RMTMEM + 48n, the same registers and
+// INT_RAW bits as the S3's (rmt_reg.h); the outputs RMT_SIG_OUT0_IDX + n (the C3's 51 and 52, the C6's 71 and 72, the C5's
+// 64 and 65); the crystal undivided, 40 MHz (the C5's 48: 20.8 ns a tick, and an entry longer than 12 of its cycles, 250
+// ns, as its APB may be 40 MHz: esp32c5_chip.h). The C3's clock is RMT_SYS_CONF's, as the S3's; the C6's and the C5's
+// PCR's (rmt_ll_set_group_clock_src, rmt_ll_enable_group_clock) with the RAM's power the PMU's (rmt_ll_mem_power_by_pmu:
+// PCR_RMT_PD_CTRL on the C5, RMT_SYS_CONF's MEM_FORCE_PD and _PU on the C6, both cleared), as their freestanding
+// esp_rmt_start writes them.
+#define BITSTREAM_TX_CHANNELS 2
+#define BITSTREAM_TX_CHANNELS_TEXT "2"
+#define BITSTREAM_BLOCK_WORDS 48u               // SOC_RMT_MEM_WORDS_PER_CHANNEL
+#define BITSTREAM_HALF_WORDS 24u                // TX_LIM: half a block, refilled at each TX_THR_EVENT
+#define BITSTREAM_DIVIDER_MAX 256u              // DIV_CNT: 1 to 255, and 0 for 256
+#if CONFIG_IDF_TARGET_ESP32C5
+#define BITSTREAM_SHORTEST_CYCLES 12u           // an entry must be longer: 5 APB (40 MHz) and 6 RMT clock cycles
+#define BITSTREAM_SOURCE_MHZ 48u                // the C5's crystal
+#define BITSTREAM_CLOCK_TEXT "48 MHz (20.8 ns a tick)"
+#define BITSTREAM_SHORTEST_TEXT "12 cycles of the crystal, 250 ns"
+#else
+#define BITSTREAM_SHORTEST_CYCLES 11u           // an entry must be longer: 5 APB and 6 RMT clock cycles (above)
+#define BITSTREAM_SOURCE_MHZ 40u                // the crystal
+#define BITSTREAM_CLOCK_TEXT "40 MHz (25 ns a tick)"
+#define BITSTREAM_SHORTEST_TEXT "11 cycles of the crystal, 275 ns"
+#endif
+#else
 #define BITSTREAM_TX_CHANNELS 4
 #define BITSTREAM_TX_CHANNELS_TEXT "4"
 #define BITSTREAM_BLOCK_WORDS 48u               // SOC_RMT_MEM_WORDS_PER_CHANNEL
@@ -420,6 +447,7 @@ void ChipSharp_Runtime_BitstreamWrite(chipsharp_i32 pin, const chipsharp_u8 *dat
 #define BITSTREAM_SOURCE_MHZ 40u                // the crystal
 #define BITSTREAM_CLOCK_TEXT "40 MHz (25 ns a tick)"
 #define BITSTREAM_SHORTEST_TEXT "11 cycles of the crystal, 275 ns"
+#endif
 
 // CHn_TX_CONF0's fields (rmt_reg.h, channel 0's names: every TX channel's are at the same bits)
 #define BITSTREAM_DIV_CNT(divider) (((unsigned int)(divider) & 0xffu) << RMT_DIV_CNT_CH0_S)
@@ -583,14 +611,24 @@ void ChipSharp_Runtime_BitstreamOpen(chipsharp_i32 pin, chipsharp_i32 zero_high,
         {
             rmt_ll_enable_bus_clock(0, true);
             rmt_ll_reset_register(0);
+#if CONFIG_IDF_TARGET_ESP32C6 || CONFIG_IDF_TARGET_ESP32C5
+            // the C6's and the C5's channels' clock: PCR's, the crystal, undivided (D2)
+            rmt_ll_set_group_clock_src(&RMT, 0, RMT_CLK_SRC_XTAL, 1, 1, 0);
+            rmt_ll_enable_group_clock(&RMT, true);
+#endif
         }
     }
 
     unsigned int ps = espidf_interrupts_off();
     if (!bitstream_state.started)
     {
+#if CONFIG_IDF_TARGET_ESP32C6 || CONFIG_IDF_TARGET_ESP32C5
+        // the RAM powered by the PMU, the CPU's to write, the register and memory clocks kept on (D2)
+        rmt_ll_mem_power_by_pmu(&RMT);
+#else
         // the channels' clock the crystal, undivided; the RAM the CPU's to write, the register and memory clocks kept on
         REG_WRITE(RMT_SYS_CONF_REG, (3u << RMT_SCLK_SEL_S) | (1u << RMT_SCLK_DIV_B_S) | RMT_SCLK_ACTIVE);
+#endif
         REG_WRITE(RMT_SYS_CONF_REG, REG_READ(RMT_SYS_CONF_REG) | RMT_APB_FIFO_MASK | RMT_MEM_CLK_FORCE_ON | RMT_CLK_EN);
         bitstream_state.started = 1;
     }

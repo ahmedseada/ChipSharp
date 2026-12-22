@@ -101,10 +101,33 @@ and is to be fixed later as a change of its own, with its own new expected outpu
 
 | rp2040js, USB | device mode takes a buffer the moment it is AVAILABLE (BUFF_STATUS then, an IN packet's bytes at the host 10 µs later) and ignores the address, DATA PID, STALL and LAST; clearing BUS_RESET also sets line state J and CONNECTED; USB_MUXING with TO_DIGITAL_PAD but not TO_PHY sets CONNECTED; a double-buffered IN endpoint's buffer 0 sets BUFF_STATUS only with INTERRUPT_PER_BUFF; an endpointReadDone before the last one landed moves that endpoint's alarm, and each firing delivers one buffer | the controller waits for the host's token and answers by the buffer control's PID, STALL and LAST | RP2040 datasheet 4.1.2.5 |
 
+| rp2350js, M33 exception entry | an SP of 0x80000000 or above, taken from R13, is stacked as padded (bit 9 set, 4 more bytes popped on return); the FP context (S0-S15, at entry and in the lazy flush) is stacked as each value's whole part (ToUint32), not its bits, and popped back as the nearest float | only an SP that is not 8-aligned is padded; the FP context's raw bits are stacked | ARMv8-M ARM, exception entry and PreserveFPState |
+| rp2350js, M33 exceptions | exception return clears the active bit of the exception returned to (the IPSR read after the stacked xPSR comes back), not the one returning; the first pending exception in the order NMI, SVCall, PendSV, SysTick, interrupts that beats the current priority is taken, not the highest; priorities compare by 3 bits | the returning exception is deactivated; the highest-priority pending exception is taken; the RP2350's M33 has 4 priority bits | ARMv8-M ARM, ExceptionReturn; RP2350 datasheet 3.7 |
+| rp2350js, M33 instructions | a faulting instruction's cycles are not added; an undecoded Thumb-16 encoding throws; BKPT and UDF call onBreak and go on; BLX LR writes LR before reading Rm; STMIA with Rn in the list does not write the base back; CPS does not check CONTROL.nPRIV | UsageFault (UNDEFINSTR) for an undefined encoding; BKPT halts or faults without a debugger; BLX reads Rm first; CPS is ignored unprivileged | ARMv8-M ARM |
+| rp2350js, the PPB | ICSR's VECTPENDING is the lowest-numbered pending exception, enabled or not, and ISRPENDING counts disabled interrupts; SHPR1 is not modelled; RETTOBASE and ISRPREEMPT read 0; SysTick wraps through 0xffffff after a CVR write or the first enable (the first interrupt after 2^24 ticks) and loads RVR only at that wrap | VECTPENDING is the highest-priority enabled pending exception; SysTick loads RVR at the next tick | ARMv8-M ARM, ICSR and SysTick |
+
+| rp2350js, the FPU's moves | a move of a float register's bits (VMOV, VLDR/VSTR, VLDM/VSTM, VPUSH/VPOP, VSEL, VCVT's bits) goes through a JavaScript number, which sets a signalling NaN's quiet bit | moves the 32 bits as they are | execute-fpu.ts floatToBits, bitsToFloat |
+| rp2350js, VNEG and VABS | set the quiet bit of a signalling NaN | flip or clear the sign bit only | execute-fpu.ts |
+| rp2350js, FPSCR flush-to-zero | read from bit 8 (IOE) | bit 24 (FZ) | fpu-helpers.ts checkInput, postProcess |
+| rp2350js, the FPU's flags and converts | IOC for any NaN in VCMP as in VCMPE, none for an invalid add, subtract or divide; OFC and IXC for any infinite result, no IXC for an inexact normal one; the FMA family rounds twice; VCVTR rounds toward zero without IXC; the fixed-point VCVT takes the size bit as the signedness, its U32 form not decoded; the sticky NOCP makes any later undecoded FPU encoding a UsageFault | the ARMv8-M ARM's FPProcessException and rounding | execute-fpu.ts, fpu-helpers.ts |
+| rp2350js, Thumb-32 | TT gives only the S bit, of the current state; STM with Rn in the list stores the written-back Rn; no exclusive monitor (STREX always succeeds), LDREX/STREX ignore imm8, LDAB/LDAH load a word and STLEXB/STLEXH store one; USAT saturates to sat_imm+1 bits, SSAT16/USAT16 run as SSAT/USAT; BLX (immediate) runs as BL; a load to Rt 15 (PLD/PLI) writes the PC; MRS APSR leaves out GE, IAPSR gives bits 26:24, XPSR bits 31:24 with T read as 1, SYSm 2, 6 and 7 read 0 with a warning; MSR APSR does not write GE, IAPSR writes bits 26:24, SYSm 2 and 3 warn | the ARMv8-M ARM | execute-thumb32.ts |
+
 **One known difference** (not kept, but not reproduced either): an LDRH or LDRSH whose base plus register offset passes
 4294967295 and lands on an odd address in flash or RAM. rp2040js's readUint16 gets the unwrapped number and answers
 from the aligned word; the port's bus takes the wrapped 32-bit address. Only an unaligned load, which faults on the
 silicon, reaches it.
+
+The M33's seam has a like one: exception entry writes the return address as rp2350js's `returnAddr & ~1`, a negative
+number from 0x80000000 up, which rp2350js's chip passes to the PPB as it is; the port's bus takes a 32-bit unsigned
+address, so only a frame pushed into the PPB prints another number, in its unimplemented-register warning.
+
+And one that Node itself does not hold to: under V8's TurboFan, where it inlines rp2350js's floatToBits or bitsToFloat
+into fpuExecute, a move (VMOV, VLDR/VSTR, VLDM/VSTM, VPUSH/VPOP, VSEL, VCVT's bits) keeps a signalling NaN's bits, where
+every other tier sets its quiet bit; and hot VFMA-family code returns the addend's NaN when the addend and the product
+are both NaN, where the other tiers return the product's. Node's own output then depends on when V8 optimises. The port
+gives the unoptimised tiers' bits (the interpreter's, Sparkplug's and Maglev's on x64), whatever the host. The integers a
+quieted move changes are 2139095041 to 2143289343 and -8388607 to -4194305 moved into an S register before a VCVT; no
+recorded scenario reaches either case.
 
 More are added as the pieces find them.
 
@@ -126,6 +149,25 @@ programs for its Arm cores (targets/chip/rp2350.json).
   would read the PC's clock is given a fixed date, so that both sides read the same; a run where the Node harness itself
   failed is kept and marked. Two chips have no test runs: their scenarios are new programs (an I2C target, an SPI
   peripheral, a UART pair), recorded with the Node simulator first.
+
+## The RP2040's differences (P3's list)
+
+`chipsim rp2040` has every option of tools/rp2040-sim/run.mjs. On the recordings as replayed on b2337ae8's simulators,
+all 720 test runs give run.mjs's output byte for byte, and 33 of the 35 documented runs; the W5500's run on the PC's
+sockets is compared without its times, as a run on the PC's sockets is. The two left are two-chips.mjs's (`--uart`,
+`--lin`), P5's. What else differs is where Node itself fails or a message is V8's own:
+
+- `--serial 1=constructor`, an HC-12 command named like an Object.prototype property ("toString"), AT 1.x's
+  `AT+CIPSTART` with a fractional link number, and a UDP local port Node's bind refuses: Node stops with a TypeError or
+  its worker throws; chipsim gives the usage error, ERROR, "ALREADY CONNECTED" (what 2.x and 3.3 answer) and "no UDP
+  on port ... (ERR_SOCKET_BAD_PORT)".
+- `AT+CIPRECVDATA` with a fractional count while more data is kept: Node loops forever; chipsim takes the count's whole
+  part, which gives the same bytes wherever Node finishes.
+- A `--profile-waits` file that is not JSON: the message is V8's own parse error, which chipsim words otherwise.
+- A microphone file (`--i2s mic@...=<file>`) that does not exist, an unreadable `--usb-scsi :file:`, an exception in an
+  alarm while the core sleeps: Node crashes with its stack trace, chipsim with .NET's.
+- An ESP-AT modem's lines against the bytes on the wire, on a loaded PC: their order follows the PC's sockets, in Node
+  as in chipsim, so such runs are compared without times.
 
 ## Phases
 

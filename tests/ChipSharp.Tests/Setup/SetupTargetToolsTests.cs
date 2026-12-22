@@ -18,7 +18,8 @@ public sealed class SetupTargetToolsTests
     private static readonly string[] ToolIds =
     [
         "llvm", "zig", "esp-clang", "esptool", "avrdude", "probe-rs", "wlink", "sdcc", "7zr", "7zip", "micronucleus", "stm8flash",
-        "easypdkprog", "node", "esp-qemu", "renode", "esp-idf", "xtensa-esp-elf", "cmake", "ninja", "esp-idf-python",
+        "easypdkprog", "node", "arduino-avr-core", "esp-qemu", "renode", "esp-idf", "xtensa-esp-elf", "riscv32-esp-elf", "cmake",
+        "ninja", "esp-idf-python",
     ];
 
     private static readonly TargetLoader Shipped = new(Path.Combine(AppContext.BaseDirectory, "targets"));
@@ -32,17 +33,17 @@ public sealed class SetupTargetToolsTests
         Assert.Equal(["zig"], uno.Build);
         Assert.Empty(uno.Flash);
         Assert.Equal(["avrdude"], uno.Fallback);
-        Assert.Equal(["node"], uno.Emulate);
+        Assert.Equal(["arduino-avr-core"], uno.Emulate);
         Assert.Equal(["CH340 USB-serial of a clone, USB 1a86:7523: WCH's driver, which Windows Update installs"], uno.Drivers);
         Assert.Equal(["zig"], uno.Needed(withEmulators: false));
-        Assert.Equal(["zig", "node"], uno.Needed(withEmulators: true));
+        Assert.Equal(["zig", "arduino-avr-core"], uno.Needed(withEmulators: true));
         Assert.Equal(["zig", "avrdude"], uno.Needed(withEmulators: false, withWifi: false, withFallback: true));
 
         // avr's own file names only the build's; the Digispark's flash replaces the ATtiny85's
         var avr = TargetTools.Read(Shipped.Load("avr"));
         Assert.Equal(["zig"], avr.Build);
         Assert.Empty(avr.Flash);
-        Assert.Equal(["node"], avr.Emulate);
+        Assert.Equal(["arduino-avr-core"], avr.Emulate);
         Assert.Equal(["avrdude"], TargetTools.Read(Shipped.Load("attiny85")).Fallback);
         Assert.Empty(TargetTools.Read(Shipped.Load("attiny85")).Flash);
         Assert.Equal(["micronucleus"], TargetTools.Read(Shipped.Load("digispark")).Fallback);

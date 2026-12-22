@@ -23,10 +23,12 @@ public sealed class EspIdfBuildTests : IDisposable
     public void Dispose() => Scratch.Delete(_scratch);
 
     [Fact]
-    public void The_features_are_Wifi_Ble_and_Net_and_Wifis_names_are_the_contracts_and_the_hardware_class()
+    public void The_features_are_Wifi_Ble_Net_AccessPoint_and_EspNow_and_Wifis_names_are_the_contracts_and_the_hardware_class()
     {
-        // Wifi (wave 1), Ble (Bluetooth LE step 7, NimBLE) and Net (networking, over lwIP), in the build's order
-        Assert.Equal([EspIdfBuild.Wifi, EspIdfBuild.Ble, EspIdfBuild.Net], EspIdfBuild.Features);
+        // Wifi (wave 1), Ble (Bluetooth LE step 7, NimBLE), Net (networking, over lwIP), and the access point and ESP-NOW
+        // (networking's N5b, merge 9a1d20f), Thread, and Ethernet (native Ethernet A), in the build's order
+        Assert.Equal([EspIdfBuild.Wifi, EspIdfBuild.Ble, EspIdfBuild.Net, EspIdfBuild.AccessPoint, EspIdfBuild.EspNow,
+            EspIdfBuild.Thread, EspIdfBuild.Ethernet], EspIdfBuild.Features);
         var wifi = EspIdfBuild.Wifi;
 
         Assert.Equal(("wifi", "ChipSharp.Runtime.Wifi", "ChipSharp.Hardware.Wifi"), (wifi.Name, wifi.FunctionPrefix, wifi.HardwareClass));
@@ -61,9 +63,11 @@ public sealed class EspIdfBuildTests : IDisposable
     [InlineData("esp32-devkitc", true)]
     [InlineData("esp32-cam", true)]
     [InlineData("esp32", true)]
-    [InlineData("esp32c3-supermini", false)]
-    [InlineData("esp32c5-devkitc", false)]
-    [InlineData("esp32c6-supermini", false)]
+    [InlineData("esp32c3-supermini", true)]
+    [InlineData("esp32c5-devkitc", true)]
+    [InlineData("esp32c5-mini", true)]
+    [InlineData("esp32c6-supermini", true)]
+    [InlineData("esp32c3", true)]
     [InlineData("pico-w", false)]
     [InlineData("host", false)]
     public void Only_a_target_whose_file_has_the_block_builds_ESP_IDF_apps(string name, bool available)
@@ -139,9 +143,9 @@ public sealed class EspIdfBuildTests : IDisposable
     [Fact]
     public void A_target_without_the_block_has_no_ESP_IDF_target()
     {
-        var error = Assert.Throws<ChipSharpException>(() => EspIdfBuild.On(Shipped.Load("esp32c3-supermini"), [EspIdfBuild.Wifi]));
+        var error = Assert.Throws<ChipSharpException>(() => EspIdfBuild.On(Shipped.Load("pico-w"), [EspIdfBuild.Wifi]));
 
-        Assert.Equal("Target 'esp32c3-supermini' cannot build an ESP-IDF app: it has no 'espIdf' block.", error.Message);
+        Assert.Equal("Target 'pico-w' cannot build an ESP-IDF app: it has no 'espIdf' block.", error.Message);
     }
 
     [Fact]

@@ -94,6 +94,7 @@ public static class DefaultComponents
             UseCache = build.Options.UseCache,
         };
         var espIdfXtensa = new EspIdfXtensaRuntime();
+        var espIdfRiscv = new EspIdfRiscvRuntime();
 
         // Register new plug-ins here, one line each, and reference their project from ChipSharp.Build.csproj.
         // A target file names its parts ("backend", "toolchain", "runtime", "image", "flasher"); each part is found by
@@ -106,7 +107,7 @@ public static class DefaultComponents
             .Register(new ClangToolchain(clang))    // toolchain "clang"
             .Register(new ClangToolchain(clang with { Driver = ClangDriver.Zig })) // toolchain "zig": AVR
             .Register(new SdccToolchain(sdcc))      // toolchain "sdcc": Padauk (pdk14) and STM8 chips, through C
-            .Register(new EspIdfToolchain(espIdf, [espIdfXtensa])) // toolchain "esp-idf": a program that uses Wifi, as an ESP-IDF app
+            .Register(new EspIdfToolchain(espIdf, [espIdfXtensa, espIdfRiscv])) // toolchain "esp-idf": a program that uses Wifi, as an ESP-IDF app
             .Register(new WindowsX64Runtime())      // runtime "windows-x64"
             .Register(new LinuxX64Runtime())        // runtime "linux-x64": the host target on Linux (host.json's "linux")
             .Register(new ArmV6MRuntime())          // runtime "armv6m": any Cortex-M0/M0+ chip
@@ -133,6 +134,7 @@ public static class DefaultComponents
             .Register(new XtensaCall0Runtime())     // runtime "xtensa-call0": any Xtensa chip with the call0 ABI (LX106)
             .Register(new Esp8266Runtime())         // runtime "esp8266": the WEMOS D1 Mini, on the runtime "xtensa-call0"
             .Register(espIdfXtensa)                 // runtime "espidf-xtensa": an ESP-IDF build's on the ESP32-S3 (EspIdfBuild)
+            .Register(espIdfRiscv)                  // runtime "espidf-riscv": an ESP-IDF build's on the ESP32-C3, C6 and C5
             .Register(new Pdk14Runtime())           // runtime "pdk14": any Padauk PDK14 chip (PFS154), through SDCC
             .Register(new PadaukRuntime())          // runtime "padauk": the Padauk PDK14 chips (PFS154), on the runtime "pdk14"
             .Register(new Stm8Runtime())            // runtime "stm8": any STM8 chip, through SDCC

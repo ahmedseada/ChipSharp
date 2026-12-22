@@ -131,6 +131,15 @@ USB-UART bridge or LED. They build and flash with the devkit's target. Neither k
 
   `-t esp32s3-devkitc` builds for it too, as before: then the heap stays in SRAM (256 KB) and the images say 8 MB.
 
+## The ESP32 boards with an Ethernet port (`wt32-eth01`, `olimex-esp32-poe`)
+
+The Wireless-Tag WT32-ETH01 and the Olimex ESP32-POE are ESP32 boards with a LAN8720A Ethernet PHY on the chip's own MAC.
+Every program builds for them as for the DevKitC, on the pins the PHY leaves; one that uses `ChipSharp.Hardware.Ethernet`
+is built with ESP-IDF ([Ethernet](../hardware/ethernet.md): native Ethernet A), with the examples `wt32-eth01-web-get`,
+`wt32-eth01-fixed-address`, `olimex-esp32-poe-web-get` and `olimex-esp32-poe-fixed-address`. The WT32-ETH01 has no USB
+port: it is flashed through a 3.3 V USB-to-UART adapter on its debug header, GPIO 0 wired to GND at reset. The Olimex
+board has a CH340 on micro-USB and is not isolated: never USB and Power over Ethernet at once.
+
 ## The ESP32-S3 N16R8 (`esp32s3-n16r8`): 16 MB of flash and the heap in the PSRAM
 
 The `esp32s3-n16r8` board is the DevKitC-1's pins and runtime with the module's whole memory: its 16 MB of flash in the

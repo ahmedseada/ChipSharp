@@ -113,6 +113,66 @@
 
 **ChipSharp.Hardware**
 
+- Thread, the mesh network of IEEE 802.15.4 radios (new): `ThreadNetwork` makes, joins or is given one network, which the
+  board keeps, and sends and receives UDP messages over IPv6; `Ipv6Address` is a board's address, or all of them. On
+  `esp32c6-supermini` it runs on the chip's radio through ESP-IDF's OpenThread, in the ESP-IDF build such a program is built
+  with by itself: 482 KB for an end device, 575 KB for a router; beside `Wifi`, `Net` and `Ble` too, which share the radio. On
+  `-t host` and `host-c`, on Windows and on Linux, it is a stand-in with a network that a script plays
+  (`CHIPSHARP_THREAD_SCRIPT`) and a trace (`CHIPSHARP_THREAD_TRACE`), which never shows credentials or codes. `chipsharp
+  check` refuses it on every other target, for the interpreter and in an interrupt handler, and warns of a network's
+  credentials or a joining code written in the program, and of a router in a program that uses Wi-Fi. A new example,
+  `esp32c6-thread-button`: each board's button switches the LED of all of them. Tested on OpenThread's simulated radio (Linux)
+  and, without the radio, on QEMU's ESP32-C6. Not yet tried on a real board. Programs that do not use it are unchanged
+  (docs/hardware/thread.md).
+- Zigbee, the radio network of many homes' lamps and sensors, on the PC (new): `Zigbee` makes the board one or more of its
+  standard devices (a light, a dimmable light, an outlet, a temperature sensor), joins a network that is open or, with an
+  install code (`CreateCode`, `JoinWithCode`), one that knows the board, and keeps it; `Report` and `TryReadChange` carry the
+  values both ways. It runs on `-t host` and `host-c`, on Windows and on Linux, as a stand-in with a network that a script
+  plays (`CHIPSHARP_ZIGBEE_SCRIPT`) and a trace (`CHIPSHARP_ZIGBEE_TRACE`), which never shows codes. A board cannot make a
+  Zigbee network. `chipsharp check` refuses it on every other target (the ESP32-C6's radio comes later), for the interpreter
+  and in an interrupt handler, and warns of an install code written in the program. Not yet tried on a real board. Programs
+  that do not use it are unchanged (docs/hardware/zigbee.md).
+- Ethernet on the ESP32's own MAC (new, native Ethernet A): `ChipSharp.Hardware.Ethernet` (`Connect` with DHCP,
+  `Connect(address, subnetMask, gateway, nameServer)` with a fixed address in W5500.UseAddress's order, `IsConnected`,
+  `Address`, `Disconnect`), native-only, with `Net` unchanged over it, on two new boards: the WT32-ETH01 (`wt32-eth01`) and
+  the Olimex ESP32-POE (`olimex-esp32-poe`), each a LAN8720A whose address and pins are the board file's, every pin cited.
+  Built with ESP-IDF's esp_eth and its generic IEEE 802.3 PHY driver (nothing ported, nothing more to install): 327 KB
+  with Net, no Wi-Fi linked. A cable pulled and put back is connected again by itself. With Wifi too, Net goes over Wi-Fi
+  while it is up; on the Olimex board, whose ESP32 makes the Ethernet's clock, `chipsharp check` refuses the radio beside
+  Ethernet (Espressif's errata). Its code runs in QEMU over the OpenCores MAC (DHCP, a fixed address, Net to the PC); the
+  boards' MAC and PHY are build-only. Four examples: `wt32-eth01-web-get`, `wt32-eth01-fixed-address`,
+  `olimex-esp32-poe-web-get`, `olimex-esp32-poe-fixed-address` (docs/hardware/ethernet.md).
+
+- Bluetooth LE on the ESP32-C3, C6 and C5 (new, Bluetooth LE step 8): `Ble` and `BleSerial` run on `esp32c3-supermini`,
+  `esp32c6-supermini`, `esp32c5-devkitc` and `esp32c5-mini` through ESP-IDF's NimBLE, alone or beside `Wifi`, as step 7
+  runs them on the S3 and the ESP32: the chips' blocks name the same roles, and the RISC-V runtime adds the same core,
+  NimBLE layer and sdkconfig lines (no chip lines: their controllers take NimBLE's one connection). On these chips of
+  one core NimBLE's tasks share the program's core, so a call that would wait for them between `Interrupts.Off` and
+  `Interrupts.Restore` stops the program with a message, as `Net`'s do. The 64 KB heap stays 64 KB beside Wi-Fi. Built
+  (427-586 KB alone, 1015-1241 KB with Wi-Fi, all within the 1.5 MB partition), not run: Espressif's QEMU stops in the
+  controllers' start. `chipsharp check` names the five ESP32 boards where Bluetooth LE runs; the Pico W's radio is the
+  one not driven yet. Three new examples, `esp32c3-ble-serial`, `esp32c6-ble-serial` and `esp32c5-ble-serial`, which print
+  ESP-IDF's free memory before and after the radio starts (docs/hardware/ble.md, "The ESP32-C3, C6 and C5").
+
+- Wi-Fi and networking on the ESP32-C3, C6 and C5 (new, Wi-Fi wave 2's D2): `Wifi` and `Net` run on
+  `esp32c3-supermini`, `esp32c6-supermini`, `esp32c5-devkitc` and `esp32c5-mini`, through ESP-IDF v6.1.1, as on the S3 and
+  the ESP32: a program that uses them is built as an ESP-IDF app, every other program as before, byte for byte. A new
+  runtime for the RISC-V chips, `espidf-riscv`: the program's task on the one core beside Wi-Fi, the CPU at 160 MHz (the
+  C5 too, not ESP-IDF's 240, whose flash workaround warns at every start), the timer event on SYSTIMER's alarm 1, events
+  on the program's own stack, `Interrupts.Off` on `mstatus.MIE` (it holds Wi-Fi off too on one core: ESP-IDF's interrupt
+  watchdog is off). The C5 joins 2.4 and 5 GHz networks; its bootloader is at `0x2000`. Such a program has the serial port
+  with the uart event, `I2c`, `Spi`, `Pwm`, `Adc` with the temperature sensor, `Bitstream` and `Ws2812Pin`, the C6's
+  `PulseCounter`, `Storage` (with `Settings` and `StorageBlocks`) and `ConsolePort`, with the freestanding builds' pins,
+  limits and messages (the Xtensa runtime's files, with the RISC-V chips' branches); `chipsharp check` refuses `Uart`'s
+  line control and `Can` there, and says "not yet" for the access point and ESP-NOW. `chipsharp setup -t <board>
+  --with-wifi` installs ESP-IDF's GCC for RISC-V (`riscv32-esp-elf` 15.2.0_20251204) and esptool. Proven in Espressif's
+  QEMU on the esp32c3, esp32c6 and esp32c5 machines over its Ethernet card (Wi-Fi, `Net` against servers on the PC,
+  Storage across a restart, the peripherals, `ConsolePort`); not yet on a real board. Six new examples:
+  `esp32c3-wifi`, `esp32c6-wifi`, `esp32c5-wifi` and their `-web-get` (807.8 to 916.3 KB) (docs/targets/esp-idf.md,
+  "The RISC-V chips").
+- `chipsharp setup --check` with `--with-wifi` no longer offers `--with-fallback` for a tool the Wi-Fi list installs
+  already (esptool).
+
 - The Wi-Fi access point and ESP-NOW on the ESP32-S3 and ESP32 (new, networking's N5b): `WifiAccessPoint` and `EspNow`
   run on `esp32s3-devkitc`, `esp32s3-n16r8`, `esp32-devkitc` and `esp32-cam`, through ESP-IDF, alone or beside `Wifi`,
   `Net` and each other, started and stopped in any order; built, not yet tried on a real board. The access point is at
@@ -466,6 +526,13 @@
   `chipsharp check` refuses a constant size outside 1 to 16. No runtime changed: every other program is built as before,
   byte for byte. Checked against bits set one by one on .NET and on the simulated Pico and Uno; not yet tried on a real
   board (docs/hardware/spi.md, Frames that are not bytes).
+- `Spi.WriteFrames` and `Spi.TransferFrames` (new): the same frames of 1 to 16 bits in one call, sent, or sent and received,
+  as many as you like through 32 bytes of the stack, on every chip with `Spi` and in interrupt handlers;
+  `Spi.WriteFrames(0, 9, command, value)` takes the frames themselves. `SpareBits` is chosen after a span of frames, so that no
+  frame can be taken for it. `chipsharp check` refuses a constant size outside 1 to 16. No longer frames: the wire has no mark
+  between two, so 32 bits are 2 of 16. Every program without them is built as before, byte for byte. Checked against bits set
+  and read one by one on the simulated Pico and Uno, and with the simulators' MAX31855 and XPT2046; not yet tried on a real
+  board. The page has what each chip's own SPI could do, as background.
 - CAN (new): `Can` drives the chips' own CAN controllers in CAN 2.0 (classic) mode, heap-free: `Open(bus, tx, rx,
   bitrate[, CanMode])` at the standard bitrates the chip's clock makes exactly (10 kbit/s to 1 Mbit/s), `Send` and
   `SendExtended` (11- and 29-bit ids, 0-8 bytes, remote frames through `CanFrame`), `Receive` into a `CanFrame` from a
@@ -1311,8 +1378,8 @@
   avr-serial wrote, read back and started a program through Optiboot, ATmegaBOOT and Caterina
   (`tests/scenarios/avr-boot`; docs/tools/avr-serial.md). Caterina's binary is in the repository (LUFA's licence,
   entry 25); Optiboot and ATmegaBOOT, GPL-2.0-or-later, are not: setup/tools.json has Arduino's AVR core 1.8.8 for them
-  (the tool `arduino-avr-core`, pinned by the SHA-256 Arduino publishes), which becomes the AVR boards' emulator tool in
-  place of Node.js once the tests move from `tools/avr-sim` to chipsim.
+  (the tool `arduino-avr-core`, pinned by the SHA-256 Arduino publishes), the AVR boards' emulator tool in place of
+  Node.js: the AVR tests run chipsim, in process, and the recorded scenarios run as tests.
 - chipsim's shared device layer has every part of `tools/rp2040-sim/devices`' catalog (new on chipsim): the sensors of
   packs A and D, the PN532, the W5500 with the PC's sockets, the ST7796 and ILI9488 TFTs, the SX1262, the HT16K33, the
   SSD1309 and SSD1327 OLEDs, the APA102, and `--tm1638`, each checked against its .mjs step by step
@@ -1380,20 +1447,25 @@
 
 **The compiler**
 
+- Fixed: on the Uno, the Nano and the Pro Micro a multiplication could give a wrong number, without a message, in a method
+  with some 64 bytes of variables or structs on the stack: LLVM 22 keeps the product in r0, which it also uses to read
+  variables far in the frame. `chipsharp build` now looks for that in the assembly of every file it compiles for an AVR and
+  puts it right, for 4 or 8 bytes of flash where it is; every other program is the same. Programs built before should be
+  built again (docs/targets/uno.md).
 - Fixed: on the AVR boards a struct of 65 bytes or more passed by value could arrive with wrong bytes, without a message
-  (a `Bytes128`, a `Gps`; a call with more than 63 bytes of arguments in all, that is, or a recursion that passes a struct
-  of 64). The cause is in LLVM 22's AVR code. A struct of 32 bytes or more now goes by its address, as a copy of the
-  caller's, which also takes much less flash (8.9 to 3.4 KB in a program that passes 96 bytes three times), and many arguments
-  go in one block of memory. No example, sample or library method passes one (docs/targets/uno.md).
+  (a `Bytes128`, a `Gps`; a call with more than 63 bytes of arguments in all, that is). The cause is in LLVM 22's AVR code.
+  A struct of 32 bytes or more now goes by its address, as a copy of the caller's, which also takes much less flash (10.2 to
+  2.1 KB in a program that passes and returns one of 96 bytes, 13.0 to 4.7 KB in one of 321), and many arguments go in one
+  block of memory. No example, sample or library method passes one (docs/targets/uno.md).
 - An array too big for the stack stops the program with `Stack overflow.` before anything below the stack is written: a
   method with 256 bytes of arrays or more asks for their room before it has them, in a small function of its own. Until
   now the check came when the stack pointer was below the stack already, and the calls of a method the array was inlined
   into, or the zeros of an array in a `try` block's method, had overwritten static fields or the heap (on the CH32V003 a
   static array whole, with no message). Programs without such an array do not change.
 - The Uno, the Nano, the Pro Micro and the ATtiny85 boards check the stack too (`"stackCheck"`, new for the AVR): a
-  recursion with no end, or an array too big for the stack, says `Stack overflow.` and stops, where the program went on
-  with its static fields overwritten. It costs 60 to 430 bytes of flash in a program with a method that can call itself or
-  has 64 bytes of arrays or more, and nothing in the others.
+  recursion with no end, or an array or copies of a struct too big for the stack, says `Stack overflow.` and stops, where the
+  program went on with its static fields overwritten. It costs 60 to 430 bytes of flash in a program with a method that can
+  call itself, or has 64 bytes of arrays or of copied structs or more, and nothing in the others.
 - A program with a big array on the stack builds fast: the zero of an array or a struct of 1 KB or more is written as
   LLVM's `llvm.memset`, where a store of the whole value took clang longer the bigger it was (a `new byte[16_384]` in a
   method: 26 s on the ESP32 and 27 s for the ATmega328P, now 0.1 s; 2 s on the Pico and the ESP32-C3). The machine

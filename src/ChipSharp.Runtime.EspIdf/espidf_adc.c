@@ -47,6 +47,188 @@
 //
 // A pin that is not an analog input, a pin of ADC2, or an input used before Adc.Input stops the program with a message
 // (chipsharp_hardware_failure, espressif_failures.c).
+//
+// The RISC-V chips (Wi-Fi wave 2's D2: the runtime "espidf-riscv") are their own section, CONFIG_IDF_TARGET_ARCH_RISCV
+// below, the S3's and the ESP32's file after it as it was: their freestanding drivers' (esp32c3_adc.c, esp32c6_adc.c,
+// esp32c5_adc.c, whose comments have the whole of it), with the same pins, range and messages. One SAR ADC, ADC1 (none of
+// the three has an ADC2 a program reads: the C3's GPIO5 is one, which its freestanding build leaves out too), on the C3's
+// GPIO0 to GPIO4, the C6's GPIO0 to GPIO6, the C5's GPIO1 to GPIO6 (soc/<chip>/include/soc/adc_channel.h), 12 bits at 12 dB
+// (ADC_ATTEN_DB_12), uncalibrated as the freestanding builds read it, the nominal scale 1.1 V / 0.25 at 4095. A conversion
+// is ESP-IDF's adc_oneshot_hal_setup and adc_oneshot_hal_convert through the digital controller's one-shot mode
+// (hal/adc_ll.h: adc_oneshot_ll_set_atten, _set_output_bits, _set_channel, _start, _get_event, _get_raw_result; the start a
+// pulse of 5 us each way, as long as the freestanding C6's), with ESP-IDF's rtc_spinlock held as adc_oneshot_read holds it,
+// and a time limit of 2 ms, where ESP-IDF's HAL waits for ever (Espressif's QEMU models no ADC on these chips). What it shares
+// with the Wi-Fi PHY is ESP-IDF's count, never written here: the SAR's power (sar_periph_ctrl_adc_oneshot_power_acquire,
+// with the analog I2C and the power detector's override that the freestanding power_up writes) and the APB_SARADC's clock
+// and reset (adc_apb_periph_claim, ESP-IDF's shared claim of the block). The temperature sensor as on the S3: its power
+// ESP-IDF's count (temperature_sensor_power_acquire), a reading temperature_sensor_ll_get_raw_value's, celsius = 0.4386 *
+// raw - 27.88 * offset - 20.52 with the offset of the range it is in (the freestanding builds' formula at offset 0).
+
+#include "sdkconfig.h"
+
+#if CONFIG_IDF_TARGET_ARCH_RISCV
+
+#include <stdint.h>
+#include "esp_rom_sys.h"
+#include "esp_private/sar_periph_ctrl.h"
+#include "esp_private/adc_share_hw_ctrl.h"
+#include "soc/gpio_sig_map.h"
+#include "hal/adc_ll.h"
+#include "hal/temperature_sensor_ll.h"
+#include "hal/temperature_sensor_periph.h"
+#include "espidf_analog.h"
+
+#define FULL_SCALE 4096
+#define WAIT_MICROSECONDS 2000u // the most a conversion is waited for (the freestanding drivers' 2 ms)
+#define START_MICROSECONDS 5u   // each half of the start pulse (esp32c6_adc.c's; the C3's 3)
+
+// ADC1's pins (channel n is GPIO FIRST_PIN + n), and how the freestanding builds' messages name them
+#if CONFIG_IDF_TARGET_ESP32C3
+#define FIRST_PIN 0
+#define LAST_PIN 4
+#define ANALOG_PINS_TEXT "GPIO0 to GPIO4 (ADC1's channels 0 to 4)"
+#elif CONFIG_IDF_TARGET_ESP32C6
+#define FIRST_PIN 0
+#define LAST_PIN 6
+#define ANALOG_PINS_TEXT "GPIO0 to GPIO6 (ADC1's channels 0 to 6)"
+#else
+#define FIRST_PIN 1
+#define LAST_PIN 6
+#define ANALOG_PINS_TEXT "GPIO1 to GPIO6 (ADC1's channels 0 to 5)"
+#endif
+
+static unsigned int powered;   // the SAR is powered and its block claimed
+static unsigned int inputs;    // bit n: GPIOn is an analog input
+static unsigned int sensor_on; // the temperature sensor is powered
+
+static void check_pin(chipsharp_i32 pin)
+{
+    if (pin < FIRST_PIN || pin > LAST_PIN)
+    {
+        chipsharp_hardware_failure("System.ArgumentException: GPIO {0} is not an analog input: on the "
+            ESPIDF_ANALOG_CHIP_NAME " they are " ANALOG_PINS_TEXT ". (Parameter 'pin')", pin, 0, 0, 0);
+    }
+}
+
+// Adc.Input: no output, no digital input, no pull: the pad is the analog switch's (the freestanding builds' AdcInput)
+void ChipSharp_Runtime_AdcInput(chipsharp_i32 pin)
+{
+    check_pin(pin);
+    unsigned int was = espidf_analog_interrupts_off();
+    gpio_ll_output_disable(&GPIO, (uint32_t)pin);
+    GPIO.func_out_sel_cfg[pin].val = SIG_GPIO_OUT_IDX;
+    gpio_ll_func_sel(&GPIO, (uint8_t)pin, PIN_FUNC_GPIO);
+    gpio_ll_input_disable(&GPIO, (uint32_t)pin);
+    gpio_ll_pullup_dis(&GPIO, (uint32_t)pin);
+    gpio_ll_pulldown_dis(&GPIO, (uint32_t)pin);
+    inputs |= 1u << pin;
+    espidf_analog_interrupts_back(was);
+}
+
+// The SAR's power and its block's clock, ESP-IDF's counts, once, never given back
+static void power_up(void)
+{
+    if (!powered)
+    {
+        sar_periph_ctrl_adc_oneshot_power_acquire();
+        adc_apb_periph_claim();
+        powered = 1;
+    }
+}
+
+// One conversion of ADC1's channel at 12 dB, 12 bits (adc_oneshot_hal_setup, then adc_oneshot_hal_convert); rtc_spinlock
+// is held. What the result register holds when it does not end within WAIT_MICROSECONDS.
+static unsigned int convert(unsigned int channel)
+{
+#ifdef ADC_LL_POWER_MANAGE_SUPPORTED
+    adc_ll_set_power_manage(ADC_UNIT_1, ADC_LL_POWER_SW_ON);
+#endif
+    adc_ll_digi_clk_sel(ADC_DIGI_CLK_SRC_DEFAULT);
+    adc_ll_digi_controller_clk_div(ADC_LL_CLKM_DIV_NUM_DEFAULT, ADC_LL_CLKM_DIV_B_DEFAULT, ADC_LL_CLKM_DIV_A_DEFAULT);
+    adc_ll_digi_set_clk_div(ADC_LL_DIGI_SAR_CLK_DIV_DEFAULT);
+    adc_oneshot_ll_output_invert(ADC_UNIT_1, ADC_LL_DATA_INVERT_DEFAULT(ADC_UNIT_1));
+    adc_oneshot_ll_set_atten(ADC_UNIT_1, (adc_channel_t)channel, ADC_ATTEN_DB_12);
+    adc_oneshot_ll_set_output_bits(ADC_UNIT_1, ADC_BITWIDTH_12);
+    adc_oneshot_ll_set_channel(ADC_UNIT_1, (adc_channel_t)channel);
+    adc_oneshot_ll_clear_event(ADC_LL_EVENT_ADC1_ONESHOT_DONE);
+    adc_oneshot_ll_enable(ADC_UNIT_1);
+    adc_oneshot_ll_start(ADC_UNIT_1, true);
+    esp_rom_delay_us(START_MICROSECONDS);
+    adc_oneshot_ll_start(ADC_UNIT_1, false);
+    esp_rom_delay_us(START_MICROSECONDS);
+    unsigned long long deadline = espidf_analog_microseconds() + WAIT_MICROSECONDS;
+    while (!adc_oneshot_ll_get_event(ADC_LL_EVENT_ADC1_ONESHOT_DONE) && espidf_analog_microseconds() < deadline)
+    {
+    }
+
+    unsigned int reading = (unsigned int)adc_oneshot_ll_get_raw_result(ADC_UNIT_1) & 0xfffu;
+    adc_oneshot_ll_disable_all_unit();
+    return reading;
+}
+
+chipsharp_i32 ChipSharp_Runtime_AdcRead(chipsharp_i32 pin)
+{
+    check_pin(pin);
+    if ((inputs & (1u << pin)) == 0)
+    {
+        chipsharp_hardware_failure("System.InvalidOperationException: GPIO {0} is not an analog input yet: call "
+            "Adc.Input({0}) first.", pin, 0, 0, 0);
+    }
+
+    power_up();
+    portENTER_CRITICAL_SAFE(&rtc_spinlock);
+    unsigned int reading = convert((unsigned int)(pin - FIRST_PIN));
+    portEXIT_CRITICAL_SAFE(&rtc_spinlock);
+    return (chipsharp_i32)reading;
+}
+
+chipsharp_i32 ChipSharp_Runtime_AdcFullScale(void)
+{
+    return FULL_SCALE;
+}
+
+// The nominal full scale at 12 dB: Vref 1.1 V over k 0.25 is 4095, so 4096 is a 4095th more (the freestanding builds')
+chipsharp_f64 ChipSharp_Runtime_AdcReference(void)
+{
+    return 1.1 / 0.25 * 4096.0 / 4095.0;
+}
+
+// The offset of the range the sensor is in: its DAC value looked up in ESP-IDF's table (temperature_sensor_periph.c), 0
+// (offset 0's range, the one ESP-IDF and the freestanding builds start it in) when it is none of them
+static int sensor_offset(void)
+{
+    uint32_t dac = temperature_sensor_ll_get_offset();
+    for (int i = 0; i < TEMPERATURE_SENSOR_ATTR_RANGE_NUM; i++)
+    {
+        if ((uint32_t)temperature_sensor_attributes[i].reg_val == dac)
+        {
+            return temperature_sensor_attributes[i].offset;
+        }
+    }
+
+    return 0;
+}
+
+chipsharp_f64 ChipSharp_Runtime_AdcTemperature(void)
+{
+    // the sensor's clock, reset, power and range (ESP-IDF's count, shared with the PHY), once, then a moment for it to
+    // settle, as the freestanding builds wait (ESP-IDF waits 200 us before its first reading: sar_tsens_ctrl.c)
+    if (!sensor_on)
+    {
+        temperature_sensor_power_acquire();
+        sensor_on = 1;
+        esp_rom_delay_us(300);
+    }
+
+    portENTER_CRITICAL_SAFE(&rtc_spinlock);
+    unsigned int raw = (unsigned int)temperature_sensor_ll_get_raw_value();
+    int offset = sensor_offset();
+    portEXIT_CRITICAL_SAFE(&rtc_spinlock);
+    return TEMPERATURE_SENSOR_LL_ADC_FACTOR * (double)raw - TEMPERATURE_SENSOR_LL_DAC_FACTOR * (double)offset
+        - TEMPERATURE_SENSOR_LL_OFFSET_FACTOR;
+}
+
+#else // the ESP32-S3 and the ESP32
 
 #include <stdint.h>
 #include "sdkconfig.h"
@@ -407,3 +589,5 @@ chipsharp_f64 ChipSharp_Runtime_AdcTemperature(void)
 }
 
 #endif
+
+#endif // the RISC-V chips, the ESP32-S3 and the ESP32

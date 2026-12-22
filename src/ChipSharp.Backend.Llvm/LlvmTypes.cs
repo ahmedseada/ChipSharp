@@ -34,8 +34,7 @@ internal sealed class LlvmTypes
 
     /// <summary>
     /// The bytes from which a struct or an array is a value in memory on an AVR: more than its 32 registers of a byte hold,
-    /// so that LLVM would have to keep the rest on the stack, which LLVM 22's register allocator gets wrong there (see
-    /// <see cref="LlvmAvrCalls"/>).
+    /// so that LLVM would keep it on the stack byte by byte, in three times the code (see <see cref="LlvmAvrCalls"/>).
     /// </summary>
     private const long AvrMemoryValueBytes = 32;
 

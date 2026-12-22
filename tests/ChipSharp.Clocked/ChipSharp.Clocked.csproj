@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    ChipSharp.Components' parts that wait (the network clients, the W5500, the ESP-AT modem), compiled a second time with a
+    clock that a test moves: TestClock.cs's Environment and Stopwatch are in the drivers' own namespace, so they win over
+    System's there. Hours of keep-alives and leases then take no time, and a timeout ends to the millisecond on a busy PC
+    too. The sources are the drivers' own files; ChipSharp.Tests refers to this assembly under the name "clocked".
+  -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\src\ChipSharp.Components\INetwork.cs;..\..\src\ChipSharp.Components\NetWriter.cs" LinkBase="Components" />
+    <Compile Include="..\..\src\ChipSharp.Components\HttpClient.cs;..\..\src\ChipSharp.Components\MqttClient.cs;..\..\src\ChipSharp.Components\Sntp.cs" LinkBase="Components" />
+    <Compile Include="..\..\src\ChipSharp.Components\W5500*.cs;..\..\src\ChipSharp.Components\SpiDevice.cs" LinkBase="Components" />
+    <Compile Include="..\..\src\ChipSharp.Components\NetMessage.cs;..\..\src\ChipSharp.Components\DhcpMessage.cs;..\..\src\ChipSharp.Components\DnsMessage.cs;..\..\src\ChipSharp.Components\NetSecret.cs" LinkBase="Components" />
+    <Compile Include="..\..\src\ChipSharp.Components\EspAt*.cs;..\..\src\ChipSharp.Components\IWifi*.cs;..\..\src\ChipSharp.Components\UartPort.cs" LinkBase="Components" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ChipSharp.Tests" />
+    <ProjectReference Include="..\..\src\ChipSharp.Hardware\ChipSharp.Hardware.csproj" />
+  </ItemGroup>
+</Project>

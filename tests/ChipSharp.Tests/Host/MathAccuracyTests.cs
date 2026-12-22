@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Numerics;
 using ChipSharp.Tests.Support;
 using Xunit.Abstractions;
 
@@ -15,7 +16,9 @@ namespace ChipSharp.Tests.Host;
 /// <remarks>
 /// .NET on Windows calls the C runtime (UCRT) for the transcendental functions, which on a processor with FMA3 (this
 /// PC's) takes code paths that use the fused multiply-add; the shares are measured there. A processor without FMA3
-/// takes other paths, whose results differ from these in a few cases more.
+/// takes other paths, whose results differ from these in a few cases more. Log2 is compared with the exact value instead
+/// (<see cref="ExactLog2"/>): MathF.Log2 differs between versions of Windows and .NET by far more than ChipSharp's does from
+/// the truth (on one PC only 92 % of ChipSharp's results were .NET's, and .NET's were the ones further off).
 /// </remarks>
 public sealed class MathAccuracyTests(ITestOutputHelper output)
 {
@@ -24,10 +27,12 @@ public sealed class MathAccuracyTests(ITestOutputHelper output)
     /// <summary>
     /// A transcendental function: its name in Math or MathF, .NET's, the ranges its values come from, the share of
     /// them that must give .NET's bits (in percent, a little below what was measured) and the most ulps any other may
-    /// be from .NET's.
+    /// be from .NET's. For one with <paramref name="Exact"/>, its exact value times 2 to <see cref="Digits"/>, that value
+    /// rounded once stands in for .NET's, and no result may be further than <paramref name="Error"/> ulps from the value itself
+    /// (0.5: the nearest there is).
     /// </summary>
-    private sealed record Transcendental(string Name, bool Float, Func<double, double, double> Dotnet,
-        Func<Random, (double, double)>[] Ranges, double Share, int Ulps);
+    private sealed record Transcendental(string Name, bool Float, Func<double, double, double> Expected,
+        Func<Random, (double, double)>[] Ranges, double Share, int Ulps, Func<double, BigInteger>? Exact = null, double Error = 0);
 
     private static double U(Random r, double a, double b) => a + (b - a) * r.NextDouble();
 
@@ -88,7 +93,8 @@ public sealed class MathAccuracyTests(ITestOutputHelper output)
                 [One(r => U(r, -1, 1)), One(r => f ? U(r, -104, 89) : U(r, -746, 710)), One(r => S(r, LogU(r, tiny, 1)))],
                 f ? 99.9 : 99.5, 1),
             new("Log", f, (x, _) => f ? MathF.Log((float)x) : Math.Log(x), logs, f ? 99.3 : 99.8, 1),
-            new("Log2", f, (x, _) => f ? MathF.Log2((float)x) : Math.Log2(x), logs, f ? 99.9 : 99.5, 1),
+            new("Log2", f, (x, _) => x == 0 ? double.NegativeInfinity : Round(ExactLog2(x), f), logs,
+                f ? 99.6 : 99.9, 1, ExactLog2, f ? 0.75 : 0.55),
             new("Log10", f, (x, _) => f ? MathF.Log10((float)x) : Math.Log10(x), logs, f ? 96.5 : 99.1, 1),
             new("Cbrt", f, (x, _) => f ? MathF.Cbrt((float)x) : Math.Cbrt(x), [One(r => U(r, -10, 10)), One(r => Bits(r, f))],
                 69, 2),
@@ -118,11 +124,13 @@ public sealed class MathAccuracyTests(ITestOutputHelper output)
         foreach (var function in Functions(f))
         {
             var op = MathLibrary.Op(function.Name, f);
+            var reference = function.Exact is null ? ".NET" : "exactly";
             // the same values in every run (string.GetHashCode is different in every process, which made the share
             // move around the threshold)
             var random = new Random(function.Name.Aggregate(17, (hash, c) => unchecked(hash * 31 + c)) & 0xffff);
             long total = 0, same = 0, worstUlps = 0;
             var worst = "";
+            var worstError = 0.0;
             foreach (var range in function.Ranges)
             {
                 for (var i = 0; i < ValuesPerRange; i++)
@@ -133,28 +141,39 @@ public sealed class MathAccuracyTests(ITestOutputHelper output)
                         (x, y) = ((float)x, (float)y);
                     }
 
-                    var dotnet = function.Dotnet(x, y);
+                    var expected = function.Expected(x, y);
                     var (hardware, software) = (Call(op, f, x, y), Call(op, f, x, y, software: true));
                     Assert.True(Bits(hardware, f) == Bits(software, f),
                         $"{function.Name}({x:R}, {y:R}): {hardware:R} on the PC, {software:R} in software");
                     total++;
-                    if (Bits(hardware, f) == Bits(dotnet, f) || (double.IsNaN(hardware) && double.IsNaN(dotnet)))
+                    if (function.Exact is { } exact && double.IsFinite(expected))
+                    {
+                        worstError = Math.Max(worstError, Error(hardware, exact(x), f));
+                    }
+
+                    if (Bits(hardware, f) == Bits(expected, f) || (double.IsNaN(hardware) && double.IsNaN(expected)))
                     {
                         same++;
                         continue;
                     }
 
-                    var ulps = Ulps(hardware, dotnet, f);
+                    var ulps = Ulps(hardware, expected, f);
                     if (ulps > worstUlps)
                     {
-                        (worstUlps, worst) = (ulps, $"{x:R}, {y:R}: .NET {dotnet:R}, ChipSharp {hardware:R}");
+                        (worstUlps, worst) = (ulps, $"{x:R}, {y:R}: {reference} {expected:R}, ChipSharp {hardware:R}");
                     }
                 }
             }
 
             var share = 100.0 * same / total;
             output.WriteLine(string.Create(CultureInfo.InvariantCulture,
-                $"{(f ? "MathF" : "Math")}.{function.Name,-6} {share,8:F3} % of {total} values as .NET, the others {worstUlps} ulp away"));
+                $"{(f ? "MathF" : "Math")}.{function.Name,-6} {share,8:F3} % of {total} values as {(function.Exact is null ? ".NET" : "the exact value")}, the others {worstUlps} ulp away{(function.Exact is null ? "" : $", {worstError:F3} ulp from it at most")}"));
+            if (worstError > function.Error)
+            {
+                failures.Add(string.Create(CultureInfo.InvariantCulture,
+                    $"{function.Name}: {worstError:F3} ulp from the exact value (at most {function.Error})"));
+            }
+
             if (share < function.Share || worstUlps > function.Ulps)
             {
                 failures.Add(string.Create(CultureInfo.InvariantCulture,
@@ -242,6 +261,61 @@ public sealed class MathAccuracyTests(ITestOutputHelper output)
         }
 
         Assert.True(failures.Count == 0, $"{failures.Count} differ:\n{string.Join('\n', failures.Take(20))}");
+    }
+
+    /// <summary>The binary digits after the point that <see cref="ExactLog2"/> gives.</summary>
+    private const int Digits = 140;
+
+    /// <summary>
+    /// The base-2 logarithm of <paramref name="x"/>, above 0, times 2 to <see cref="Digits"/>: the same on every PC. The whole
+    /// part is the exponent. Each further binary digit comes from squaring the number between 1 and 2 that is left: 2 or more,
+    /// and the digit is 1. The squares keep 240 digits (each doubles the error, so 100 are still right at the end); the smallest
+    /// logarithm but 0, of the double next to 1, begins at the 53rd.
+    /// </summary>
+    private static BigInteger ExactLog2(double x)
+    {
+        const int Kept = 240;
+        var bits = BitConverter.DoubleToInt64Bits(x);
+        var (exponent, mantissa) = ((int)(bits >> 52), bits & ((1L << 52) - 1));
+        mantissa = exponent == 0 ? mantissa : mantissa | (1L << 52);
+        var top = BitOperations.Log2((ulong)mantissa);
+        var log = new BigInteger(top + Math.Max(exponent, 1) - 1075);
+        var rest = new BigInteger(mantissa) << (Kept - top);
+        for (var i = 0; i < Digits; i++)
+        {
+            rest = (rest * rest) >> Kept;
+            log <<= 1;
+            if (rest >> (Kept + 1) != 0)
+            {
+                rest >>= 1;
+                log += 1;
+            }
+        }
+
+        return log;
+    }
+
+    /// <summary>The double or float nearest to an exact value.</summary>
+    private static double Round(BigInteger exact, bool f)
+    {
+        var size = BigInteger.Abs(exact);
+        var extra = Math.Max((int)size.GetBitLength() - (f ? 24 : 53), 0);
+        size = extra == 0 ? size : (size + (BigInteger.One << (extra - 1))) >> extra;
+        return Math.ScaleB((double)(ulong)size, extra - Digits) * exact.Sign;
+    }
+
+    /// <summary>How far a result is from an exact value, in the result's ulps.</summary>
+    private static double Error(double result, BigInteger exact, bool f)
+    {
+        if (!double.IsFinite(result) || result == 0)
+        {
+            return exact.IsZero && result == 0 ? 0 : double.PositiveInfinity;
+        }
+
+        var fraction = f ? 23 : 52;
+        var ulp = BigInteger.One << (Math.ILogB(result) - fraction + Digits);
+        var value = new BigInteger(Math.ScaleB(result, fraction - Math.ILogB(result))) * ulp;
+        return (double)BigInteger.Abs(value - exact) / (double)ulp;
     }
 
     private static double Call(int op, bool f, double x, double y, bool software = false)

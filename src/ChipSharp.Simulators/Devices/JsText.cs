@@ -112,7 +112,11 @@ internal static class JsText
         return value < 0 ? "-" + text : text;
     }
 
-    /// <summary>Math.round: the nearest whole number, one exactly halfway going up (2.5 to 3, -2.5 to -2).</summary>
+    /// <summary>
+    /// Math.round: the nearest whole number, one exactly halfway going up (2.5 to 3, -2.5 to -2); a value from -0.5 to just
+    /// below 0 rounds to -0, as JavaScript's does (ECMA-262: "If x is less than +0 but greater than or equal to -0.5,
+    /// return -0"), which shows only where the sign is read later (1/x, Math.sign).
+    /// </summary>
     public static double Round(double value)
     {
         if (double.IsNaN(value) || double.IsInfinity(value))
@@ -121,7 +125,8 @@ internal static class JsText
         }
 
         var floor = Math.Floor(value);
-        return value - floor >= 0.5 ? floor + 1 : floor;
+        var rounded = value - floor >= 0.5 ? floor + 1 : floor;
+        return rounded == 0 && (value < 0 || double.IsNegative(value)) ? -0.0 : rounded;
     }
 
     /// <summary>A byte in two hex digits, as value.toString(16).padStart(2, '0').</summary>

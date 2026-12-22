@@ -38,6 +38,15 @@
 //
 // The classic ESP32's SPI (Wi-Fi wave 2, piece E2b) is the freestanding esp32 runtime's esp32_spi.c on ESP-IDF, under
 // CONFIG_IDF_TARGET_ESP32 below (its own section says how); the S3's lines are as they were.
+//
+// The RISC-V chips (Wi-Fi wave 2's D2: the runtime "espidf-riscv") run the S3's lines with their own data under
+// CONFIG_IDF_TARGET_ARCH_RISCV, the freestanding layer's espressif_spi.c with esp32c3_chip.h's, esp32c6_chip.h's and
+// esp32c5_chip.h's: one bus, 0, GP-SPI2 (the chips' only general-purpose SPI controller: spi_reg.h's REG_SPI_BASE, "only
+// one GPSPI"), its pins through the GPIO matrix (FSPICLK, FSPIQ, FSPID: gpio_sig_map.h, the C3's and the C6's 63, 64 and 65,
+// the C5's 56, 57 and 58), the same registers (spi_reg.h's SPI_..._REG(2)), the crystal over pre * n: 39062 Hz to 20 MHz
+// with the 40 MHz crystal, 46875 Hz to 26 MHz asked (24 MHz made) with the C5's 48 MHz, as the freestanding builds say. The
+// C6's and the C5's function clock is PCR's: on there and the crystal chosen through ESP-IDF's LL (spi_ll_enable_clock,
+// spi_ll_set_clk_source); the C3's is CLK_GATE's own MST_CLK_SEL, as the S3's.
 
 #include <stdint.h>
 #include "sdkconfig.h"
@@ -382,9 +391,32 @@ void ChipSharp_Runtime_SpiTransfer(chipsharp_i32 bus, const chipsharp_u8 *write,
 
 #else
 
+#define BLOCK_BYTES 64u
+
+#if CONFIG_IDF_TARGET_ARCH_RISCV
+// The RISC-V chips' one bus, GP-SPI2, and the texts of the freestanding builds' messages (esp32c3_chip.h, esp32c6_chip.h,
+// esp32c5_chip.h: ESP_SPI_FREQUENCY_MAX, ESP_SPI_FREQUENCIES_TEXT, ESP_SPI_BUSES_TEXT, ESP_SPI_NAME, ESP_SPI_BUS_NAME,
+// ESP_SPI_NUMBER); SPI_CONTROLLER is GP-SPI2's number in spi_reg.h's SPI_..._REG(i)
+#define BUS_COUNT 1
+#if CONFIG_IDF_TARGET_ESP32C5
+#define FREQUENCY_MAX 26000000u
+#define SPI_FREQUENCIES_TEXT "from 46875 to 26000000 Hz with the 48 MHz crystal"
+#else
+#define FREQUENCY_MAX 20000000u
+#define SPI_FREQUENCIES_TEXT "from 39062 to 20000000 Hz with the 40 MHz crystal"
+#endif
+#define SPI_BUSES_TEXT "bus 0 (SPI2, the general-purpose one)"
+#define SPI_NAME(n) "SPI2"
+#define SPI_CONTROLLER(bus) 2
+#define SPI_BUS_NAME(n) "SPI0"
+#define SPI_NUMBER(n) "0"
+#define SPI_HOST_OF(bus) SPI2_HOST
+#define SCK_SIGNAL(bus) FSPICLK_OUT_IDX
+#define MOSI_SIGNAL(bus) FSPID_OUT_IDX
+#define MISO_SIGNAL(bus) FSPIQ_IN_IDX
+#else
 #define BUS_COUNT 2
 #define FREQUENCY_MAX 20000000u
-#define BLOCK_BYTES 64u
 
 // The texts of the freestanding S3's messages (esp32s3_chip.h: ESP_SPI_FREQUENCIES_TEXT, ESP_SPI_BUSES_TEXT, ESP_SPI_NAME,
 // ESP_SPI_CONTROLLER, ESP_SPI_BUS_NAME, ESP_SPI_NUMBER)
@@ -394,6 +426,12 @@ void ChipSharp_Runtime_SpiTransfer(chipsharp_i32 bus, const chipsharp_u8 *write,
 #define SPI_CONTROLLER(bus) ((bus) + 2)
 #define SPI_BUS_NAME(n) "SPI bus {" #n "}"
 #define SPI_NUMBER(n) "{" #n "}"
+// each bus's controller for ESP-IDF's LL, and its GPIO matrix signals
+#define SPI_HOST_OF(bus) ((bus) == 0 ? SPI2_HOST : SPI3_HOST)
+#define SCK_SIGNAL(bus) ((bus) == 0 ? FSPICLK_OUT_IDX : SPI3_CLK_OUT_IDX)
+#define MOSI_SIGNAL(bus) ((bus) == 0 ? FSPID_OUT_IDX : SPI3_D_OUT_IDX)
+#define MISO_SIGNAL(bus) ((bus) == 0 ? FSPIQ_IN_IDX : SPI3_Q_IN_IDX)
+#endif
 
 // The bus's register: spi_reg.h's SPI_..._REG(i) of its controller, SPI2 or SPI3
 #define SPI(bus, reg) (*(volatile uint32_t *)(uintptr_t)(reg(SPI_CONTROLLER(bus))))
@@ -510,13 +548,18 @@ void ChipSharp_Runtime_SpiOpen(chipsharp_i32 bus, chipsharp_i32 sck, chipsharp_i
     }
 
     // the controller's clocks: the register bus and a reset under ESP-IDF's lock, then CLK_GATE (the crystal, MST_CLK_SEL 0)
-    spi_host_device_t host = bus == 0 ? SPI2_HOST : SPI3_HOST;
+    spi_host_device_t host = SPI_HOST_OF(bus);
     PERIPH_RCC_ATOMIC()
     {
         spi_ll_enable_bus_clock(host, true);
         spi_ll_reset_register(host);
     }
 
+#if CONFIG_IDF_TARGET_ESP32C6 || CONFIG_IDF_TARGET_ESP32C5
+    // the C6's and the C5's function clock, PCR's SPI2_CLKM_CONF: on, from the crystal
+    spi_ll_enable_clock(host, true);
+    spi_ll_set_clk_source(&GPSPI2, SPI_CLK_SRC_XTAL);
+#endif
     SPI(bus, SPI_CLK_GATE_REG) = SPI_CLK_EN | SPI_MST_CLK_ACTIVE;
 
     frequency_of[bus] = actual;
@@ -541,14 +584,14 @@ void ChipSharp_Runtime_SpiOpen(chipsharp_i32 bus, chipsharp_i32 sck, chipsharp_i
     // controller drives it, which is the idle level for modes 0 and 1; modes 2 and 3 raise it at once)
     espidf_pad(sck, 0);
     espidf_open_drain(sck, 0);
-    espidf_connect_output(sck, bus == 0 ? FSPICLK_OUT_IDX : SPI3_CLK_OUT_IDX);
+    espidf_connect_output(sck, SCK_SIGNAL(bus));
     espidf_pad(tx, 0);
     espidf_open_drain(tx, 0);
-    espidf_connect_output(tx, bus == 0 ? FSPID_OUT_IDX : SPI3_D_OUT_IDX);
+    espidf_connect_output(tx, MOSI_SIGNAL(bus));
     if (rx >= 0)
     {
         espidf_pad(rx, 0);
-        espidf_connect_input(rx, bus == 0 ? FSPIQ_IN_IDX : SPI3_Q_IN_IDX);
+        espidf_connect_input(rx, MISO_SIGNAL(bus));
     }
 }
 

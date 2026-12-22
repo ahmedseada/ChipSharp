@@ -1,6 +1,7 @@
 # A program that uses Wi-Fi: the ESP-IDF build
 
-On the ESP32-S3 boards (`esp32s3-devkitc`, `esp32s3-n16r8`) and the ESP32's (`esp32-devkitc`, `esp32-cam`), a program
+On the ESP32-S3 boards (`esp32s3-devkitc`, `esp32s3-n16r8`), the ESP32's (`esp32-devkitc`, `esp32-cam`) and the RISC-V
+chips' (`esp32c3-supermini`, `esp32c6-supermini`, `esp32c5-devkitc`, `esp32c5-mini`: [below](#the-risc-v-chips-esp32-c3-esp32-c6-esp32-c5)), a program
 that calls `ChipSharp.Hardware.Wifi` (or `Net`, the network's sockets: [below](#the-networks-sockets-net); or
 `WifiAccessPoint` or `EspNow`: [below](#the-access-point-and-esp-now)) is built as an **ESP-IDF app**: Espressif's own framework runs the chip, its Wi-Fi driver joins the network, and the program runs in
 one of its tasks. Every other program is built as before, the freestanding build that owns the whole chip. Nothing in the
@@ -30,9 +31,11 @@ feature (the CPU at 40 MHz)` and is built byte for byte as before.
 > `Uart.Close` and `Uart.DetectBaud`), I2C and SPI on the ESP32 too, and the pulse counters and bit streams (`Ws2812Pin`)
 > on both chips ([below](#pulse-counters-and-bit-streams-in-a-wi-fi-program)). Wave 2's E3: Storage (with `Settings`
 > and `StorageBlocks`) on a partition of its own, `ConsolePort`, and the heap in the PSRAM of the N16R8 and the
-> ESP32-CAM ([below](#storage-consoleport-and-the-heap-in-the-psram-in-a-wi-fi-program)). The RISC-V chips (C3, C5, C6)
-> come in wave 2's D2. Bluetooth LE step 7, done: a program that uses `Ble` or `BleSerial` is built the same way, through
-> ESP-IDF's NimBLE host, alone or beside Wi-Fi ([below](#bluetooth-le-in-the-esp-idf-build)).
+> ESP32-CAM ([below](#storage-consoleport-and-the-heap-in-the-psram-in-a-wi-fi-program)). Wave 2's D2: the RISC-V
+> chips, the ESP32-C3, C6 and C5, with Wifi, Net, the peripherals, Storage and ConsolePort, proven in QEMU
+> ([below](#the-risc-v-chips-esp32-c3-esp32-c6-esp32-c5)). Bluetooth LE step 7, done: a program that uses `Ble` or `BleSerial` is built the same way, through
+> ESP-IDF's NimBLE host, alone or beside Wi-Fi ([below](#bluetooth-le-in-the-esp-idf-build)); step 8, done: on the
+> ESP32-C3, C6 and C5 too, built, not run (QEMU has no Bluetooth).
 
 ## What it needs
 
@@ -46,7 +49,8 @@ chipsharp setup -t esp32s3-devkitc --with-wifi --check
 | Tool | What for | Download |
 |---|---|---|
 | `esp-idf` | ESP-IDF v6.1.1 itself, with its submodules | 312.7 MB |
-| `xtensa-esp-elf` | Espressif's GCC 15.2: ESP-IDF's compiler and linker | 389.4 MB |
+| `xtensa-esp-elf` | Espressif's GCC 15.2: ESP-IDF's compiler and linker (the S3's and the ESP32's) | 389.4 MB |
+| `riscv32-esp-elf` | The same GCC for the RISC-V chips, the C3's, C6's and C5's, in place of `xtensa-esp-elf` (3.1 GB unpacked) | 919.3 MB (375.7 MB on Linux) |
 | `cmake` | ESP-IDF's build system, CMake 4.0.3 | 45.5 MB |
 | `ninja` | What runs its steps, Ninja 1.12.1 | 268 KB |
 | `esp-idf-python` | A portable Python 3.12 and the 12 packages ESP-IDF's build imports | 21.4 MB + 2.4 MB |
@@ -105,12 +109,12 @@ Kconfig files):
 
 ## The images and the flash
 
-| File | Flash offset (S3) | Flash offset (ESP32) | What it is |
-|---|---|---|---|
-| `Name.bin` | `0x10000` | `0x10000` | The app |
-| `Name.bootloader.bin` | `0x0` | `0x1000` | ESP-IDF's second-stage bootloader, where the chip's ROM looks |
-| `Name.partitions.bin` | `0x8000` | `0x8000` | The partition table |
-| `Name.merged.bin` | `0x0` | `0x0` | The three in one image, `0xFF` between them (and before the ESP32's bootloader), for QEMU and Wokwi |
+| File | Flash offset (S3) | Flash offset (ESP32) | Flash offset (C3, C6; C5) | What it is |
+|---|---|---|---|---|
+| `Name.bin` | `0x10000` | `0x10000` | `0x10000` | The app |
+| `Name.bootloader.bin` | `0x0` | `0x1000` | `0x0`; `0x2000` | ESP-IDF's second-stage bootloader, where the chip's ROM looks |
+| `Name.partitions.bin` | `0x8000` | `0x8000` | `0x8000` | The partition table |
+| `Name.merged.bin` | `0x0` | `0x0` | `0x0` | The three in one image, `0xFF` between them (and before the ESP32's and the C5's bootloader), for QEMU and Wokwi |
 
 With the intermediates kept (`--keep`), `Name.idf-build.log` beside them is ESP-IDF's log of that build (CMake's and
 Ninja's output), to read when a build takes long; a failed build shows the log's last lines itself.
@@ -602,10 +606,102 @@ they leave 58.4 KB of ESP-IDF's static DRAM unused, which ESP-IDF's own heap tak
 S3 (on the ESP32-CAM, since E3, the heap is in its PSRAM instead). RAM free after a real join is the owner's board's to
 measure (wave 3).
 
+## The RISC-V chips (ESP32-C3, ESP32-C6, ESP32-C5)
+
+Wave 2's piece D2: `targets/chip/esp32c3.json`, `esp32c6.json` and `esp32c5.json` each have an `"espIdf"` block, which
+their boards inherit (`esp32c3-supermini`, `esp32c6-supermini`, `esp32c5-devkitc`, `esp32c5-mini`). The build, the
+images and the flash are the S3's with each chip's values. The runtime is the RISC-V chips' own, `espidf-riscv`
+(`src/ChipSharp.Runtime.EspIdf/EspIdfRiscvRuntime.cs` and `espidf_riscv.c`, ESP-IDF's GCC compiles them), for a chip of
+one core that the program shares with Wi-Fi. It shares the Xtensa runtime's portable files and its Wi-Fi, Net, Storage,
+ConsolePort and peripheral files, which have the RISC-V chips' branches (`CONFIG_IDF_TARGET_ARCH_RISCV`: each chip's
+pins, limits and messages are the freestanding build's). clang, the freestanding build's (`llvm`), compiles the program.
+
+```
+> chipsharp build Esp32c3Wifi.dll -t esp32c3-supermini
+esp32c3-supermini: an ESP-IDF 6.1.1 app, as the program uses wifi (the CPU at 160 MHz)
+ESP-IDF app 807.8 KB of its 1536 KB partition (52.6%): code 623.6 KB and constants 100.5 KB in flash, internal RAM 118.2 KB of 313.8 KB (37.7%) (the program's stack of 16 KB in it)
+```
+
+`chipsharp setup -t esp32c3-supermini --with-wifi` (or a C6 or C5 board) installs ESP-IDF's GCC for RISC-V,
+`riscv32-esp-elf`, in place of the Xtensa one, with ESP-IDF, CMake, Ninja, the Python and esptool: about 1.4 GB to
+download on Windows (0.9 GB on Linux) and 4.3 GB on disk, most of it the GCC. The examples are
+[esp32c3-wifi](../../examples/esp32c3-wifi/README.md), [esp32c6-wifi](../../examples/esp32c6-wifi/README.md),
+[esp32c5-wifi](../../examples/esp32c5-wifi/README.md) and their `-web-get` (`Net`).
+
+| What | ESP32-C3 | ESP32-C6 | ESP32-C5 |
+|---|---|---|---|
+| ESP-IDF's target | `esp32c3` | `esp32c6` | `esp32c5` |
+| The bootloader | `0x0` | `0x0` | `0x2000`, where the C5's ROM looks (ESP-IDF's `ESP_ROM_BOOTLOADER_OFFSET_FLASH`, esptool's `BOOTLOADER_FLASH_OFFSET`) |
+| The app, Storage | The app at `0x10000` in 1.5 MB, Storage's partition from `0x190000` to the end of the flash: 2496 KB on the 4 MB SuperMinis and the C5 Mini, 6592 KB on the C5-DevKitC-1's 8 MB | | |
+| The CPU | 160 MHz, ESP-IDF's default (the freestanding build runs on the 40 MHz crystal) | 160 MHz, ESP-IDF's default | 160 MHz, not ESP-IDF's default 240 MHz (below) |
+| The radio | 802.11 b/g/n, 2.4 GHz | Wi-Fi 6, 2.4 GHz | Wi-Fi 6, 2.4 and 5 GHz: the glue turns both bands on (`WIFI_BAND_MODE_AUTO`) |
+| Where `Main` runs | Core 0, the one core, at priority 5 (below ESP-IDF's tasks: Wi-Fi's 23, esp_timer's 22, the event loop's 20, lwIP's 18), with a static 16 KB stack; the managed heap a static 64 KB block | | |
+| The timer event | SYSTIMER's alarm 1 on its counter 0 (below) | | |
+| The console | ESP-IDF's: UART0 at 115200 baud and the USB Serial/JTAG port, its second output. From an event, or with the interrupts off, the glue writes both itself; `Console.Read` takes the bytes of both | | |
+| Serial ports | UART0 (GPIO 21 and 20), up to 2.5 Mbit/s, as `Uart`'s port 0 with the uart event | UART0 (GPIO 16 and 17), up to 3 Mbit/s | UART0 (GPIO 11 and 12), up to 3 Mbit/s |
+| I2C, SPI | I2C0; GP-SPI2 up to 20 MHz | I2C0; GP-SPI2 up to 20 MHz | I2C0; GP-SPI2 up to 26 MHz |
+| PWM | The LEDC's 6 channels, 5 Hz to 1 MHz | 6 channels, 1 Hz to 1 MHz | 6 channels, 1 Hz to 1 MHz |
+| The ADC | ADC1 on GPIO 0-4 and the temperature sensor | ADC1 on GPIO 0-6 and the temperature sensor | ADC1 on GPIO 1-6 and the temperature sensor |
+| Bit streams, pulse counters | The RMT's 2 transmit channels (`Ws2812Pin`); no PCNT | The RMT's 2 channels; the PCNT's 4 units | The RMT's 2 channels; no pulse counters (none in the freestanding build either) |
+| Storage, ConsolePort | Storage (with `Settings` and `StorageBlocks`) on the partition `storage`; `ConsolePort` on UART0 and the USB Serial/JTAG port, as `Uart`'s port 0 | | |
+| Bluetooth LE | `Ble` and `BleSerial` through ESP-IDF's NimBLE, alone or beside Wifi (Bluetooth LE step 8: [below](#bluetooth-le-in-the-esp-idf-build)) | | |
+| Not in it | `Uart`'s line control (frame formats, breaks, the RS-485 line: `"uartLine": false`, as on the S3) and `Can` (`"can": 0`), which `chipsharp check` refuses in a Wifi program; the access point and ESP-NOW, which it refuses as "not yet" | | |
+
+None of the three has ADC2 in its freestanding build (the C3's one ADC2 channel, GPIO 5, is left out there too: ESP-IDF
+refuses it on the C3), so no pin of a Wi-Fi program is the radio's and the blocks name no `"adc2"`. None has a DAC.
+
+What the runtime chose, and why:
+
+- **The timer event is SYSTIMER's alarm 1**, the second core's FreeRTOS tick (`SYSTIMER_ALARM_OS_TICK_CORE1`), which a
+  chip of one core leaves free; alarm 0 is core 0's tick and alarm 2 esp_timer's. Its interrupt is the glue's own, as
+  the freestanding build's timer event is. Not esp_timer's callbacks: from its task they would wait for the scheduler,
+  and from its interrupt (`ESP_TIMER_ISR`) the handler must be in IRAM and may run while the flash's cache is off (a
+  Storage write), where the program's handler, in flash, cannot. The glue's interrupt is not IRAM-safe, so ESP-IDF holds
+  it off while the cache is off, and it comes after.
+- **An event runs on the program's own stack**, below where its task stopped (the task's saved stack top), as in the
+  freestanding build: the stack check holds for it, and the 16 KB serve both. ESP-IDF's hardware stack guard is moved to
+  that stack around the call and back.
+- **`Interrupts.Off` clears `mstatus.MIE`**: on a chip of one core that holds off everything, FreeRTOS's tick and Wi-Fi's
+  interrupts too (on the S3 and the ESP32, Wi-Fi runs on the other core meanwhile), so keep it short. ESP-IDF's
+  interrupt watchdog is off (`CONFIG_ESP_INT_WDT=n`), so a long one does not reset the chip, and the task watchdog does
+  not watch the idle task (`CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0=n`), which a busy program keeps from running
+  (`src/ChipSharp.Runtime.EspIdf/sdkconfig.runtime.riscv`).
+- **The console** writes through stdout, ESP-IDF's console, when the program's task can wait for it. An event or a
+  program with the interrupts off cannot, so the glue then writes UART0's FIFO and the USB Serial/JTAG port's itself,
+  polled: the USB port's bytes are dropped at once when no PC reads it (no start-of-frame for 3 ms), so a board on a
+  charger never waits.
+- **The C5 runs at 160 MHz, not at ESP-IDF's default 240 MHz.** At 240 MHz ESP-IDF turns on a workaround of the C5's
+  that lowers the clock around each encrypted flash write and prints `W (116) spi_flash: CPU frequency is set to
+  240MHz. ...` at every start (`SPI_FLASH_FREQ_LIMIT_C5_240MHZ`, `esp_pm/pm_c5_flash_freq_limit.c`), where the program's
+  text should stand alone. 160 MHz is the C3's and the C6's too.
+
+Measured with ESP-IDF v6.1.1 on 2026-12-22 (`esp_idf_size`; the internal RAM has the program's 16 KB stack, and the
+64 KB heap where the program makes objects):
+
+| Program | `esp32c3-supermini` | `esp32c6-supermini` | `esp32c5-devkitc` |
+|---|---|---|---|
+| The Wi-Fi example (`esp32c*-wifi`) | 807.8 KB; 118.2 KB of 313.8 KB | 890.1 KB; 150.5 KB of 441.5 KB | 892.9 KB; 142.4 KB of 313.4 KB |
+| The networking example (`esp32c*-web-get`, Wifi and Net) | 831.2 KB; 119.6 KB | 913.4 KB; 151.8 KB | 916.3 KB; 143.7 KB |
+| QEMU's Ethernet (`openeth`, tests), a program that makes objects | 314.2 KB; 133.9 KB | 325.5 KB; 131.0 KB | 326.0 KB; 137.1 KB |
+
+`Memory.SystemFree` in QEMU, after the join over its Ethernet card: 226,668 bytes on the C3, 367,948 on the C6, 233,956 on
+the C5. With the radio it is the board's to measure.
+
+## Ethernet in the ESP-IDF build
+
+Native Ethernet A: a program that calls `ChipSharp.Hardware.Ethernet` on an ESP32 board with an Ethernet port of its own
+(`-t wt32-eth01`, `-t olimex-esp32-poe`, whose board file names the PHY and its pins in `"espIdf": { "ethernet": ... }`)
+is built as an ESP-IDF app with the feature `ethernet`: the ESP32's EMAC and ESP-IDF's generic IEEE 802.3 PHY driver
+(`src/ChipSharp.Runtime.EspIdf/espidf_ethernet.c`), esp_netif with lwIP's DHCP client, and `Net` over it. A program with
+`Net` and `Ethernet` has no Wi-Fi station; one with `Wifi` too has both interfaces, `Net` over Wi-Fi while it is up.
+`chipsharp build` says `... as the program uses net and ethernet`. Members, boards, sizes and what QEMU runs:
+[Ethernet](../hardware/ethernet.md).
+
 ## Bluetooth LE in the ESP-IDF build
 
-Bluetooth LE step 7: a program that calls `ChipSharp.Hardware.Ble` or `BleSerial` on these four boards is built as an
-ESP-IDF app too, its radio through ESP-IDF's NimBLE host, and a program that calls `Wifi` as well has both radios side by
+Bluetooth LE step 7: a program that calls `ChipSharp.Hardware.Ble` or `BleSerial` on these four boards (and since step 8
+on the ESP32-C3, C6 and C5 boards: [Bluetooth LE](../hardware/ble.md#the-esp32-c3-c6-and-c5-step-8) has their sizes and
+what one core changes) is built as an ESP-IDF app too, its radio through ESP-IDF's NimBLE host, and a program that calls `Wifi` as well has both radios side by
 side through ESP-IDF's software coexistence. The build is the one above with the feature `ble`
 (`src/ChipSharp.Abstractions/EspIdfBuild.cs`): the chip file's block names what it drives (`"ble": { "roles": [...],
 "stackServices": {...} }`), the copy of the target has the capability `"ble"` for such a program alone, the generated
@@ -641,6 +737,15 @@ alone keeps 64 KB, and so does the ESP32-CAM, whose heap is in its PSRAM. The fi
 (Bluetooth LE alone, with Wi-Fi) builds ESP-IDF's Bluetooth component, about two minutes here; the next programs of it
 only link.
 
+## Thread in the ESP-IDF build
+
+On the ESP32-C6, a program that uses `ThreadNetwork` is built with ESP-IDF too, alone or beside `Wifi`, `Net` and `Ble`: the core
+every Thread radio shares and its port over OpenThread, `espidf_thread.c`, which starts ESP-IDF's component `openthread` on the
+chip's IEEE 802.15.4 radio, and the lines of `sdkconfig.thread`. Four more files of lines are for what the program uses: a
+router's OpenThread or the smaller one of end devices, the joining codes, and whether the radio is shared. Such a build sets
+`SOURCE_DATE_EPOCH`, as OpenThread writes its build's time into the image otherwise. What the program can do, the sizes and what
+works beside what are in [Thread](../hardware/thread.md#on-the-esp32-c6). Every other program is the same app as before.
+
 ## In QEMU, without a board
 
 QEMU cannot run the radio (what one that uses `WifiAccessPoint` or `EspNow` does there is
@@ -650,6 +755,14 @@ QEMU's DHCP server gives the address 10.0.2.15, and `Wifi.Connect`, `IsConnected
 (`tests/ChipSharp.Tests/EspIdf`). The ESP32's apps run in QEMU's esp32 machine the same way, their merged image's
 bootloader at `0x1000` (`EspIdfEsp32D1Tests`); ESP-IDF's own `idf.py qemu` also passes revision-3 eFuses, `wdt_disable`
 on the timer groups and `-m 4M` (`tools/idf_py_actions/qemu_ext.py`), none of which these runs needed.
+
+The RISC-V chips' apps run in QEMU's `esp32c3`, `esp32c6` and `esp32c5` machines the same way, the C5's bootloader at
+`0x2000` (`EspIdfRiscvQemuTests`, `EspIdfRiscvExampleTests`): Wifi with the timer event, `Interrupts.Off`, the heap and a
+catch; `Net` against servers on the PC (TCP, UDP, a refused port); Storage, `Settings` and `StorageBlocks` across a
+restart; `ConsolePort`; the serial port both ways. QEMU does not model I2C, SPI, the LEDC, the ADC, the RMT or the PCNT
+on these chips: the programs that use them run and return in time, and say what they say with no device there. The C6's
+and C5's UARTs in QEMU raise no receive timeout, so input there comes in 16 bytes at a time; the C5's bootloader prints
+`W (...) MSPI Timing: tuning fail` in QEMU only.
 
 ## Sources
 

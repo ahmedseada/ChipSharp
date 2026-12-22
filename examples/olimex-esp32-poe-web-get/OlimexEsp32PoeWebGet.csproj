@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The networking example on the Olimex ESP32-POE: it starts the Ethernet port, gets an address by DHCP and fetches a web page with Net's sockets.
+       Build with ChipSharp for the target "olimex-esp32-poe", which builds it as an ESP-IDF app (see Program.cs and README.md) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ChipSharp.Hardware\ChipSharp.Hardware.csproj" />
+  </ItemGroup>
+</Project>

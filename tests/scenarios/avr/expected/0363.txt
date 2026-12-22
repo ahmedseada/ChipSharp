@@ -1,0 +1,19 @@
+booting {program} (28618 bytes of flash), running 6000 ms of simulated time
+[     0.184 ms] USART0 baud 117647
+[     0.713 ms] USART0: AT
+[   200.743 ms] USART0: AT
+[   400.773 ms] USART0: AT
+[   600.803 ms] USART0: AT
+[   800.833 ms] USART0: AT
+[  1000.863 ms] USART0: AT
+[  1200.893 ms] USART0: AT
+[  1400.923 ms] USART0: AT
+[  1600.953 ms] USART0: AT
+[  1800.983 ms] USART0: AT
+[  2001.016 ms] USART0: AT
+[  2201.046 ms] USART0: AT
+[  2401.076 ms] USART0: AT
+[  2601.106 ms] USART0: AT
+[  2801.137 ms] USART0: AT
+[  3001.125 ms] USART0: no modem
+[  3001.211 ms] stopped: the program has finished: the CPU sleeps with interrupts off, so nothing can wake it

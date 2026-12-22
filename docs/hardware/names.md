@@ -214,7 +214,7 @@ a span is the same call as before.
 
 | Where | Methods that take the bytes themselves |
 |---|---|
-| `ChipSharp.Hardware` | `I2c.Write(bus, address, ...)`, `Spi.Write(bus, ...)`, `SpiFrames.Write(...)` (`ushort`s), `Uart.Write(port, ...)`, `ConsolePort.Write(...)`, `BleSerial.Write(...)`, `Bitstream.Write(pin, ...)`, `Storage.Write(offset, ...)`, `ExternalFlash.Write(offset, ...)`, `Ble.Advertise(name, ...)`, `Ble.Advertise(name, company, ...)`, `Ble.Write(characteristic, ...)` |
+| `ChipSharp.Hardware` | `I2c.Write(bus, address, ...)`, `Spi.Write(bus, ...)`, `Spi.WriteFrames(bus, bits, ...)` and `SpiFrames.Write(...)` (`ushort`s), `Uart.Write(port, ...)`, `ConsolePort.Write(...)`, `BleSerial.Write(...)`, `Bitstream.Write(pin, ...)`, `Storage.Write(offset, ...)`, `ExternalFlash.Write(offset, ...)`, `Ble.Advertise(name, ...)`, `Ble.Advertise(name, company, ...)`, `Ble.Write(characteristic, ...)` |
 | Displays | `LedMatrix.Show(...)`, `Max7219.Show(...)`, `Tm1637.Show(...)`, `Tm1638.Show(...)`, `Tm1638.Write(address, ...)`, `Ht16k33.Show(...)`, `Lcd.Character(code, ...)`, `Frame.Picture(frame, width, x, y, ...)` |
 | Memories | `Write(address, ...)` of `At24c`, `Eeprom25`, `Sram23`, `Mb85rs`, `Aps6404` and of `IByteMemory`; `W25q.Program(address, ...)`; `StorageArea.Write(offset, ...)`, `ExternalFlashArea.Write(offset, ...)`, `Ds1302.WriteRam(address, ...)`, `Settings.Set(key, ...)` |
 | Other parts | `Hc595.Write(...)`, `I2cDevice.Write(...)` (and `II2cDevice`), `Nrf24.Address(...)`, `Nrf24.Listen(pipe, ...)`, `Nrf24.Send(...)`, `ModuleLink.Write(...)`, `IBlePeripheral` and `BleRadio`'s `Advertise` and `Write` |

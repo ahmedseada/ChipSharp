@@ -105,6 +105,11 @@ public static class ChipSharpBuilder
         if (espIdf.Count > 0 && EspIdfBuild.Available(linked))
         {
             linked = EspIdfBuild.On(linked, espIdf);
+            if (espIdf.Contains(EspIdfBuild.Thread))
+            {
+                EspIdfThread.UsedBy(module).Mark(linked);
+            }
+
             parts = Parts.Find(registry, linked, engine);
         }
 

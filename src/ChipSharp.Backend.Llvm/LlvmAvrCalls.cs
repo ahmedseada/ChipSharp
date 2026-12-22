@@ -24,14 +24,14 @@ namespace ChipSharp.Backend.Llvm;
 /// (<see cref="TakesBlock(TirType, IReadOnlyList{TirValue}, LlvmTypes)"/>).
 /// </para>
 /// <para>
-/// A third one, of LLVM 22.1.8's register allocator (<see cref="StaysOutOfLine"/> has it too), comes with values of many
-/// registers: a struct of 64 bytes, 64 registers to LLVM on a chip with 32, came out changed in a recursion that passes it
-/// on, and right with -regalloc=basic. So a struct of 32 bytes or more is no value of LLVM's on an AVR, but bytes in
-/// memory (<see cref="LlvmTypes.IsInMemory"/>, <see cref="LlvmMemoryValues"/>), and an argument of 2 bytes, its address.
+/// A struct of 32 bytes or more, one register for each byte to LLVM on a chip with 32, is no value of LLVM's on an AVR
+/// either, but bytes in memory (<see cref="LlvmTypes.IsInMemory"/>, <see cref="LlvmMemoryValues"/>), and an argument of 2
+/// bytes, its address: a third of the code, and few such calls.
 /// </para>
 /// <para>
 /// To try a later LLVM without these: TakesBlock false, and LlvmTypes' AvrMemoryValueBytes out of reach; then a program that
-/// passes structs of 40 to 96 bytes by value must print what .NET prints, and its .s have no displacement above 63.
+/// passes structs of 40 to 96 bytes by value must print what .NET prints, and its .s have no displacement above 63. A third
+/// fault, a product lost in r0, is put right in the assembly, where alone it shows: the toolchain's AvrProducts.
 /// </para>
 /// </summary>
 internal static class LlvmAvrCalls
