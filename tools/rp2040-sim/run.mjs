@@ -56,7 +56,7 @@
 // PFS154 on GPIO 10 (its PA3), 11 (PA6) and 12 (PA4), its VDD from GPIO 3's PWM through two RC filters into a stage of
 // gain 2 and its VPP from GPIO 2's into one of 3.94, both on while GPIO 7 is high (the +15 V switch), measured a sixth of
 // each on the ADC's GPIO 26 and 27 (or an ADS1115's input: vdd-sense=0x48:A0/6). The chips: pfs154, pfs173, pfs172,
-// pfs122, pms150c, pms154c, pms171b, pms152, pms133, or empty; file=<file> keeps its program memory.
+// pfs122, pms150c, pms150g, pms154c, pms171b, pms152, pms133, or empty; file=<file> keeps its program memory.
 //
 // --pin puts a simulated device on a pin, which watches the pin's edges with their times: --pin 16=ws2812 a chain of
 // WS2812B LEDs whose DIN is GPIO 16 (ws2812-classic: earlier WS2812Bs; sk6812rgbw: RGBW ones), which a program drives

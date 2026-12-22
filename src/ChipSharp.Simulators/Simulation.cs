@@ -478,8 +478,9 @@ public static partial class Simulation
 
         --padauk puts a Padauk chip in a programmer's socket on the chip's pins, in programming mode, as
         tools/rp2040-sim's --padauk does (tools/rp2040-sim/devices/padauk-socket.mjs says what the chip does; the chips:
-        pfs154, pfs173, pfs172, pfs122, pms150c, pms154c, pms171b, pms152, pms133, or empty), for a programmer's firmware
-        on the ESP32, e.g. --padauk pfs154,pa3=GPIO18,pa6=GPIO19,pa4=GPIO21,vdd=GPIO26x2,vpp=GPIO25x3.941,boost=GPIO27,
+        pfs154, pfs173, pfs172, pfs122, pms150c, pms150g, pms154c, pms171b, pms152, pms133, or empty; the PMS150G keeps
+        its words scrambled, which the socket undoes), for a programmer's firmware on the ESP32, e.g. --padauk
+        pfs154,pa3=GPIO18,pa6=GPIO19,pa4=GPIO21,vdd=GPIO26x2,vpp=GPIO25x3.941,boost=GPIO27,
         vdd-sense=GPIO34/6-0.142,vpp-sense=GPIO35/6-0.142 (no spaces): its PA3, PA6 and PA4 on those pins, VDD the DAC
         on GPIO26 times a stage's gain of 2, VPP GPIO25's times 3.941, both on while GPIO27 is high (the +15 V switch),
         and a sixth of each on GPIO34 and GPIO35, less the 0.142 V the ESP32's ADC1 reads low (chipsim's reads exactly),
