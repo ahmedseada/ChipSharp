@@ -72,6 +72,7 @@ internal sealed class EspDac(SimulatedChip chip, Func<uint, uint> rtcIo, Func<ui
             if (shown != (_shown[channel] ?? "off"))
             {
                 chip.Print($"{Pin(channel)} DAC {shown}");
+                chip.OnAnalogOutputChanged(Pin(channel), volts);
             }
 
             _shown[channel] = shown;

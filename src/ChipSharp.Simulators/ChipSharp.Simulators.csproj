@@ -12,4 +12,8 @@
     <!-- the ESP image's rules (ESP-IDF's bootloader), for the bootloader check of chipsim: idf-bootloader -->
     <ProjectReference Include="..\ChipSharp.Image.Esp\ChipSharp.Image.Esp.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- the Padauk chips of the socket device (Devices/PadaukSocket.cs), the table the Node.js simulators' socket reads too -->
+    <EmbeddedResource Include="..\..\tools\rp2040-sim\devices\padauk-chips.json" LogicalName="padauk-chips.json" />
+  </ItemGroup>
 </Project>

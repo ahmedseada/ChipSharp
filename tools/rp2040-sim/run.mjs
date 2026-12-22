@@ -16,6 +16,8 @@
 //                                              [--flash-file <file to keep the flash in>]
 //                                              [--adc <pin|temp>=<volts>V|<celsius>C|<reading>[@<...>ms]]...
 //                                              [--i2c <bus>:<address>=<device>]... [--spi <bus>=<device>[@<pin>]]...
+//                                              [--adc <address>:A<n>=<volts>V[@<...>ms]]...
+//                                              [--padauk <chip>,pa3=<pin>,pa6=<pin>,...]
 //                                              [--pin <pin>=<device>]...
 //                                              [--wave <pin>=<hertz>[@<simulated milliseconds>ms]]...
 //                                              [--loop <pin>,<pin>=<hertz>[@<simulated milliseconds>ms]]...
@@ -42,7 +44,17 @@
 // sensor with its magnet at a raw angle (or @none, @weak, @strong), --spi 0=w25q32@17=flash.bin a W25Q32 flash with
 // its chip select on GPIO 17, its bytes from the file and back to it at the end (w25q16 to w25q128; the file is
 // optional), --spi 0=23lc1024@17 a memory chip with its chip select on GPIO 17 (devices/spi-memory.mjs lists them),
-// --i2c 0:0x50=mb85rc256 an I2C FRAM (devices/mb85rc.mjs). An I2C address without a device does not answer.
+// --i2c 0:0x50=mb85rc256 an I2C FRAM (devices/mb85rc.mjs), --i2c 0:0x48=ads1115 an ADS1115 analog-to-digital converter
+// whose inputs' voltages --adc gives by its address (--adc 0x48:A0=1.25V, or @100ms from a time on; devices/ads1115.mjs),
+// --spi 0=mcp4822@17 an MCP4822 DAC with its chip select on GPIO 17, each write a line (devices/mcp4822.mjs). An I2C
+// address without a device does not answer.
+//
+// --padauk puts a Padauk chip in a programmer's socket, in programming mode (devices/padauk-socket.mjs says what it
+// does and prints): --padauk pfs154,pa3=10,pa6=11,pa4=12,vdd=3x2,vpp=2x3.94,boost=7,vdd-sense=26/6,vpp-sense=27/6 a
+// PFS154 on GPIO 10 (its PA3), 11 (PA6) and 12 (PA4), its VDD from GPIO 3's PWM through two RC filters into a stage of
+// gain 2 and its VPP from GPIO 2's into one of 3.94, both on while GPIO 7 is high (the +15 V switch), measured a sixth of
+// each on the ADC's GPIO 26 and 27 (or an ADS1115's input: vdd-sense=0x48:A0/6). The chips: pfs154, pfs173, pfs172,
+// pfs122, pms150c, pms154c, pms171b, pms152, pms133, or empty; file=<file> keeps its program memory.
 //
 // --pin puts a simulated device on a pin, which watches the pin's edges with their times: --pin 16=ws2812 a chain of
 // WS2812B LEDs whose DIN is GPIO 16 (ws2812-classic: earlier WS2812Bs; sk6812rgbw: RGBW ones), which a program drives
@@ -143,6 +155,8 @@ import { ConsoleLogger, GPIOPinState, LogLevel, RP2040 } from 'rp2040js';
 import { attachBuses, parseBusOption, USAGE as BUS_USAGE } from './devices/buses.mjs';
 import { parsePinOption, PIN_USAGE, Ws2812PinChain } from './devices/ws2812-pin.mjs';
 import { onlySignals, parseLoopOption, parseWaveOption, startWaves, WAVE_USAGE } from './devices/pin-waves.mjs';
+import { parseDeviceAnalog } from './devices/catalog.mjs';
+import { attachPadaukRp2, PADAUK_USAGE, parsePadaukOption } from './devices/padauk-socket.mjs';
 import { createPio } from './pio.mjs';
 import { createProfile, parseProfileOption, PROFILE_OPTIONS } from './profile.mjs';
 import { parseUsbOption, UsbHost, USB_OPTIONS, USB_USAGE, usbOptions } from './usb-host.mjs';
@@ -168,8 +182,8 @@ const PIN_STATES = {
 function usage(message) {
   console.error(`run.mjs: ${message}`);
   console.error('Usage: node run.mjs <image.uf2> [--ms <simulated milliseconds>] [--uart0 <output file>] ' +
-    `[--input <pin>=<high|low>[@<milliseconds>ms]]... ${BUS_USAGE} ${PIN_USAGE} ${WAVE_USAGE} ` +
-    '[--send <uart>=<text>[@<milliseconds>ms]]... [--send-file <uart>=<file>[@<milliseconds>ms]]... [--flash-file <file>] [--adc <pin|temp>=<volts>V|<celsius>C|<reading>[@<milliseconds>ms]]... ' +
+    `[--input <pin>=<high|low>[@<milliseconds>ms]]... ${BUS_USAGE} ${PIN_USAGE} ${WAVE_USAGE} ${PADAUK_USAGE} ` +
+    '[--send <uart>=<text>[@<milliseconds>ms]]... [--send-file <uart>=<file>[@<milliseconds>ms]]... [--flash-file <file>] [--adc <pin|temp|<address>:A<n>>=<volts>V|<celsius>C|<reading>[@<milliseconds>ms]]... ' +
     USB_USAGE);
   process.exit(2);
 }
@@ -182,7 +196,7 @@ function fail(message) {
 function parseArguments(args) {
   const options = {
     image: null, ms: 1000, uart0: null, flashFile: null, inputs: [], buses: [], sends: [], adc: [], pins: [], waves: [],
-    loops: [], profile: null,
+    loops: [], profile: null, padauk: null,
     profileFrom: null, profileWaits: null, usb: usbOptions(),
   };
   for (let i = 0; i < args.length; i++) {
@@ -240,6 +254,15 @@ function parseArguments(args) {
       }
 
       options.pins.push(device);
+    } else if (arg === '--padauk') {
+      // a Padauk chip in a programmer's socket (devices/padauk-socket.mjs)
+      const socket = parsePadaukOption(args[++i], (text) => (/^\d+$/.test(text) && Number(text) <= 29 ? Number(text) : null),
+        (text) => (/^(26|27|28|29)$/.test(text) ? Number(text) - 26 : null));
+      if (socket.error !== undefined) {
+        usage(socket.error);
+      }
+
+      options.padauk = socket;
     } else if (arg === '--wave' || arg === '--loop') {
       // a signal driven on pins (devices/pin-waves.mjs)
       const signal = arg === '--wave' ? parseWaveOption(args[++i], 30) : parseLoopOption(args[++i], 30);
@@ -367,6 +390,17 @@ function parseSerialAnalogOption(arg, value, options) {
     }
 
     options.sends.push({ port: Number(match[1]), bytes, at: timeOf(match[3]), label: `${bytes.length} bytes of ${match[2]}` });
+    return;
+  }
+
+  // a device's input (an ADS1115's: 0x48:A0=1.25V) goes to the device with the bus options
+  const device = parseDeviceAnalog(value);
+  if (device !== null) {
+    if (device.error !== undefined) {
+      usage(device.error);
+    }
+
+    options.buses.push(device);
     return;
   }
 
@@ -709,8 +743,16 @@ const usbHost = new UsbHost({
   print: (text) => console.log(`${milliseconds(clock.nanos)} ${text}`),
 }, options.usb);
 
+// a Padauk chip in a programmer's socket (--padauk): the pins it drives are driven as an --input drives them; its
+// supplies' measurements on an ADS1115 go to the device with the bus options
+const padauk = options.padauk === null ? null : attachPadaukRp2(mcu, options.padauk, GPIOPinState, clock, (pin, high) => {
+  driven.add(pin);
+  mcu.gpio[pin].setInputValue(high);
+}, (text) => console.log(`${milliseconds(clock.nanos)} ${text}`));
+
 // the simulated devices on the I2C and SPI buses (--i2c, --spi), and what the buses do
-const finishBuses = attachBuses(mcu, options.buses, (text) => console.log(`${milliseconds(clock.nanos)} ${text}`));
+const finishBuses = attachBuses(mcu, padauk === null ? options.buses : [...options.buses, ...padauk.sources],
+  (text) => console.log(`${milliseconds(clock.nanos)} ${text}`));
 
 // the levels from the start, then the changes at their times, as alarms of the simulated clock: a core asleep until
 // one of them wakes up for it, as the chip would
@@ -858,6 +900,7 @@ if (usbHost.errors > 0 && exitCode === 0) {
 // what the devices have not printed yet (an LCD that has not settled, a frame of LEDs)
 finishBuses();
 pinDevices.forEach((device) => device.finish());
+padauk?.socket.finish();
 
 if (uartLine.length > 0) {
   console.log(`${milliseconds(clock.nanos)} UART0: ${Buffer.from(uartLine).toString('latin1')} (no line ending)`);

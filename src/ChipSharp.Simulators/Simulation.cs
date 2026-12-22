@@ -72,6 +72,9 @@ public sealed partial class SimulationOptions
     /// <summary>--stack: print how deep the program's stack went, at the end of the run (the Padauk chips).</summary>
     public bool Stack { get; init; }
 
+    /// <summary>A Padauk chip in a programmer's socket on the chip's pins (--padauk), or null.</summary>
+    public PadaukSocketOption? Padauk { get; init; }
+
     /// <summary>
     /// The ESP32-C5 program is an ESP image started as ESP-IDF's second-stage bootloader starts an app (--idf-bootloader): the
     /// image must pass the bootloader's checks, and the chip is left as the bootloader leaves it (PLL, watchdog).
@@ -97,6 +100,7 @@ public sealed partial class SimulationOptions
         var loops = new List<PinLoop>();
         var pinDevices = new List<PinDevice>();
         PinConsoleOption? console = null;
+        PadaukSocketOption? padauk = null;
         var idfBootloader = false;
         var stack = false;
         string? flashFile = null;
@@ -116,7 +120,7 @@ public sealed partial class SimulationOptions
 
             if (argument is not ("--ms" or "--uart0" or "--uart1" or "--usart1" or "--usb" or "--input" or "--send" or "--i2c"
                 or "--spi" or "--adc" or "--idf-bootloader" or "--send-file" or "--flash-file" or "--wave" or "--loop"
-                or "--pin" or "--console" or "--stack"))
+                or "--pin" or "--console" or "--stack" or "--padauk"))
             {
                 throw new UsageException($"unknown option '{argument}'.");
             }
@@ -191,6 +195,9 @@ public sealed partial class SimulationOptions
                 case "--console":
                     console = PinConsole.Parse(value);
                     break;
+                case "--padauk":
+                    padauk = PadaukSocket.Parse(value);
+                    break;
                 case "--input":
                     var input = InputPattern().Match(value);
                     if (!input.Success)
@@ -233,6 +240,7 @@ public sealed partial class SimulationOptions
             IdfBootloader = idfBootloader,
             FlashFile = flashFile,
             Stack = stack,
+            Padauk = padauk,
         };
 
         static double? Time(Group group) =>
@@ -403,6 +411,7 @@ public static partial class Simulation
                                                                    [--loop <pin>,<pin>=<hertz>[@<simulated milliseconds>ms]]...
                                                                    [--pin <pin>=<ws2812|ws2812-classic|sk6812rgbw>]...
                                                                    [--console <pin>[@<baud>]] [--stack]
+                                                                   [--padauk <chip>,pa3=<pin>,pa6=<pin>[,pa4=<pin>],vdd=<source>,vpp=<source>,...]
                                                                    [--send-file [<port>=]<file>[@<simulated milliseconds>ms]]...
                                                                    [--flash-file <file to keep the chip's flash or EEPROM in>]
                                                                    [--idf-bootloader]
@@ -466,6 +475,17 @@ public static partial class Simulation
         the Padauk console's first is; that first 'U' is not text, as easypdkprog shows none of it. Each line is printed
         as "CONSOLE: ..."; the pin's own changes are not.
 
+        --padauk puts a Padauk chip in a programmer's socket on the chip's pins, in programming mode, as
+        tools/rp2040-sim's --padauk does (tools/rp2040-sim/devices/padauk-socket.mjs says what the chip does; the chips:
+        pfs154, pfs173, pfs172, pfs122, pms150c, pms154c, pms171b, pms152, pms133, or empty), for a programmer's firmware
+        on the ESP32, e.g. --padauk pfs154,pa3=GPIO18,pa6=GPIO19,pa4=GPIO21,vdd=GPIO26x2,vpp=GPIO25x3.941,boost=GPIO27,
+        vdd-sense=GPIO34/6-0.142,vpp-sense=GPIO35/6-0.142 (no spaces): its PA3, PA6 and PA4 on those pins, VDD the DAC
+        on GPIO26 times a stage's gain of 2, VPP GPIO25's times 3.941, both on while GPIO27 is high (the +15 V switch),
+        and a sixth of each on GPIO34 and GPIO35, less the 0.142 V the ESP32's ADC1 reads low (chipsim's reads exactly),
+        over any --adc there. A supply can be <volts>V instead, or a PWM pin's level through two RC stages of rc=<ms>
+        (0.47 unless given); file=<file> keeps the chip's program memory (2 bytes a word, or Intel HEX as .hex or .ihx).
+        Its lines start with "socket <CHIP>".
+
         --stack prints, at the end of a run on a Padauk chip, how deep the program's stack went: from where the program
         set SP first (SDCC's start-up, the end of its variables) to its deepest, and at worst, the deepest the program
         went with interrupts on plus the deepest the interrupt went on top, against the chip's RAM.
@@ -503,6 +523,8 @@ public static partial class Simulation
             [ 1000.000 ms] stack: 28 bytes at its deepest (SP 0x0c to 0x28), 40 at worst (18 for the interrupt on 0x22,
                            the deepest with interrupts on), 12 of 64 bytes of RAM left at worst; 3 interrupts
                                                      --stack's line, before the last
+            [  334.104 ms] socket PFS154 read command at VDD 2.00 V, VPP 4.50 V; answered 0x0aa1
+                                                     --padauk's chip: a command, a read, a write, an erase
             [ 1000.000 ms] stopped: <why>            the last line
 
         The run stops after the simulated time, or earlier: when the program has finished (it sleeps with nothing left
@@ -618,9 +640,11 @@ public static partial class Simulation
         PinWaves.Attach(chip, options.Waves, options.Loops, name => Pin(chip, name));
         var finishPins = Ws2812Pin.Attach(chip, options.PinDevices, name => Pin(chip, name));
         var console = PinConsole.Attach(chip, options.Console, name => Pin(chip, name));
+        var socket = PadaukSocket.Attach(chip, options.Padauk, name => Pin(chip, name));
         chip.Run(Tick(options.Milliseconds));
         finishPins();
         console?.Finish();
+        socket?.Finish();
         foreach (var bus in chip.I2cBuses)
         {
             bus.Finish();

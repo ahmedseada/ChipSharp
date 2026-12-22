@@ -97,6 +97,12 @@ public abstract class SimulatedChip
     /// </summary>
     public event Action<GpioPort, int, bool>? PinLevelChanged;
 
+    /// <summary>
+    /// Called when an analog output's voltage changes (the ESP32's DACs), with its pin ("GPIO25") and its volts, or null
+    /// when it is off: the devices that follow a voltage the program sets (a Padauk socket's supplies) listen to it.
+    /// </summary>
+    public event Action<string, double?>? AnalogOutputChanged;
+
     /// <summary>The I2C buses the chip's controllers drive, by number, for --i2c; none unless the chip has them.</summary>
     public virtual IReadOnlyList<Devices.I2cBus> I2cBuses => [];
 
@@ -132,6 +138,8 @@ public abstract class SimulatedChip
     public Devices.DeviceAlarm CreateAlarm(Action callback) => new(this, callback);
 
     internal void OnPinLevelChanged(GpioPort port, int bit, bool high) => PinLevelChanged?.Invoke(port, bit, high);
+
+    internal void OnAnalogOutputChanged(string pin, double? volts) => AnalogOutputChanged?.Invoke(pin, volts);
 
     /// <summary>The tick of the next event, or <see cref="long.MaxValue"/>.</summary>
     protected long NextEventTick => _events.TryPeek(out _, out var key) ? key.Tick : long.MaxValue;

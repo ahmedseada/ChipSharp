@@ -23,11 +23,14 @@
 //                                              [--usb-port <baud>:<on|off>@<ms>ms]... [--usb-touch <ms>] [--no-usb-host]
 //                                              [--flash-file <file to keep the flash in>]
 //                                              [--psram | --no-psram]
+//                                              [--adc <address>:A<n>=<volts>V[@<...>ms]]...
+//                                              [--padauk <chip>,pa3=<pin>,pa6=<pin>,...]
 //
 // The options are tools/rp2040-sim/run.mjs's (it says what each does), and so are the devices on the buses
 // (tools/rp2040-sim/devices/catalog.mjs, which this script imports as it is) and on the pins
 // (tools/rp2040-sim/devices/ws2812-pin.mjs: --pin 16=ws2812, the RP2350-Zero's own LED), and --wave and --loop, the
-// signals a program's pulse counters count (tools/rp2040-sim/devices/pin-waves.mjs, as rp2040-sim's). Output lines:
+// signals a program's pulse counters count (tools/rp2040-sim/devices/pin-waves.mjs, as rp2040-sim's), and --padauk, a
+// Padauk chip in a programmer's socket (tools/rp2040-sim/devices/padauk-socket.mjs, as rp2040-sim's). Output lines:
 //
 //     [    0.252 ms] booted: the bootrom entered the image at 0x100002c4    the bootrom found the IMAGE_DEF
 //     [    0.253 ms] GPIO15 high                  a pin changed: low or high when driven, else input, input pull-up or
@@ -79,8 +82,9 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { busUsage, I2cBus, makeI2cDevices, makeSpiDevices, parseI2cOption, parseSpiOption } from
+import { busUsage, I2cBus, makeI2cDevices, makeSpiDevices, parseDeviceAnalog, parseI2cOption, parseSpiOption } from
   '../rp2040-sim/devices/catalog.mjs';
+import { attachPadaukRp2, PADAUK_USAGE, parsePadaukOption } from '../rp2040-sim/devices/padauk-socket.mjs';
 import { parsePinOption, PIN_USAGE, Ws2812PinChain } from '../rp2040-sim/devices/ws2812-pin.mjs';
 import { parseLoopOption, parseWaveOption, startWaves, WAVE_USAGE } from '../rp2040-sim/devices/pin-waves.mjs';
 import { parseUsbOption, UsbHost, USB_OPTIONS, USB_USAGE, usbOptions } from '../rp2040-sim/usb-host.mjs';
@@ -118,8 +122,8 @@ const PIN_STATES = {
 function usage(message) {
   console.error(`run.mjs: ${message}`);
   console.error('Usage: node run.mjs <image.uf2> [--ms <simulated milliseconds>] [--uart0 <output file>] ' +
-    `[--input <pin>=<high|low>[@<milliseconds>ms]]... ${busUsage(BUSES)} ${PIN_USAGE} ${WAVE_USAGE} ` +
-    '[--send <uart>=<text>[@<milliseconds>ms]]... [--adc <pin|temp>=<volts>V|<celsius>C|<reading>[@<milliseconds>ms]]... ' +
+    `[--input <pin>=<high|low>[@<milliseconds>ms]]... ${busUsage(BUSES)} ${PIN_USAGE} ${WAVE_USAGE} ${PADAUK_USAGE} ` +
+    '[--send <uart>=<text>[@<milliseconds>ms]]... [--adc <pin|temp|<address>:A<n>>=<volts>V|<celsius>C|<reading>[@<milliseconds>ms]]... ' +
     `${USB_USAGE} [--flash-file <file>] ${PSRAM_USAGE}`);
   process.exit(2);
 }
@@ -169,7 +173,7 @@ const ADC_TEMPERATURE = 4; // the RP2350A's temperature sensor: the ADC's input 
 function parseArguments(args) {
   const options = {
     image: null, ms: 1000, uart0: null, flashFile: null, inputs: [], buses: [], sends: [], adc: [], pins: [], waves: [], loops: [],
-    usb: usbOptions(), psram: null,
+    usb: usbOptions(), psram: null, padauk: null,
   };
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
@@ -211,6 +215,23 @@ function parseArguments(args) {
       }
 
       options.sends.push({ port: Number(match[1]), bytes: unescape(match[2]), at: timeOf(match[3]) });
+    } else if (arg === '--adc' && parseDeviceAnalog(args[i + 1]) !== null) {
+      // a device's input (an ADS1115's: 0x48:A0=1.25V) goes to the device with the bus options
+      const device = parseDeviceAnalog(value());
+      if (device.error !== undefined) {
+        usage(device.error);
+      }
+
+      options.buses.push(device);
+    } else if (arg === '--padauk') {
+      // a Padauk chip in a programmer's socket (tools/rp2040-sim/devices/padauk-socket.mjs)
+      const socket = parsePadaukOption(value(), (text) => (/^\d+$/.test(text) && Number(text) < PIN_COUNT ? Number(text) : null),
+        (text) => (/^(26|27|28|29)$/.test(text) ? Number(text) - 26 : null));
+      if (socket.error !== undefined) {
+        usage(socket.error);
+      }
+
+      options.padauk = socket;
     } else if (arg === '--adc') {
       const text = value();
       const match = /^(26|27|28|29|temp)=(-?\d+(?:\.\d+)?)(V|C)?(?:@(\d+(?:\.\d+)?)ms)?$/.exec(text);
@@ -725,7 +746,16 @@ for (const port of [0, 1]) {
   };
 }
 
-const finishBuses = attachBuses(mcu, options.buses, (text) => console.log(`${milliseconds(clock.nanos)} ${text}`));
+// a Padauk chip in a programmer's socket (--padauk): the pins it drives are driven as an --input drives them; its
+// supplies' measurements on an ADS1115 go to the device with the bus options
+const padauk = options.padauk === null ? null : attachPadaukRp2(mcu, options.padauk, GPIOPinState, deviceClock(clock),
+  (pin, high) => {
+    driven.add(pin);
+    mcu.gpio[pin].setInputValue(high);
+  }, (text) => console.log(`${milliseconds(clock.nanos)} ${text}`));
+
+const finishBuses = attachBuses(mcu, padauk === null ? options.buses : [...options.buses, ...padauk.sources],
+  (text) => console.log(`${milliseconds(clock.nanos)} ${text}`));
 
 // the USB host on the USB controller (tools/rp2040-sim/usb-host.mjs): a program whose console is the USB port meets it
 // once its pull-up is on; any other never does
@@ -881,6 +911,7 @@ if (usbHost.errors > 0 && exitCode === 0) {
 
 finishBuses();
 pinDevices.forEach((device) => device.finish());
+padauk?.socket.finish();
 for (const port of [0, 1]) {
   if (lines[port].length > 0) {
     console.log(`${milliseconds(clock.nanos)} UART${port}: ${Buffer.from(lines[port]).toString('latin1')} (no line ending)`);
