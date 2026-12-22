@@ -41,7 +41,7 @@ namespace ChipSharp.Runtime.Esp32c3;
 /// addresses and the rest at the data bus's, its entry <c>chipsharp_reset</c> (targets/chip/esp32c3.json says how and
 /// why). The interpreter engine and its live loader are not here: the interpreter is frozen at the chips it has.
 /// </summary>
-public sealed class Esp32c3Runtime : IArchRuntime, IStorageRuntime
+public sealed class Esp32c3Runtime : IArchRuntime, IStorageRuntime, ICanRuntime
 {
     /// <summary>The C file with the chip's first steps, chipsharp_chip_boot.</summary>
     public const string BootFileName = "esp32c3_boot.c";
@@ -100,6 +100,20 @@ public sealed class Esp32c3Runtime : IArchRuntime, IStorageRuntime
     private readonly Riscv32Runtime _riscv32 = new();
 
     public string Name => "esp32c3";
+
+    /// <summary>The ESP32-C3's half of the Espressif layer's TWAI file (Can), for a program that uses it (<see cref="Can"/>).</summary>
+    public const string TwaiFileName = "esp32c3_twai.h";
+
+    /// <summary>
+    /// The CAN files (<see cref="ICanRuntime"/>), for a program that uses ChipSharp.Hardware.Can: the Espressif layer's
+    /// espressif_twai.c (the TWAI controller, an SJA1000 in PeliCAN mode) with the ESP32-C3's half, <see cref="TwaiFileName"/>,
+    /// as espressif_twai_chip.h.
+    /// </summary>
+    public RuntimeSources Can(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return EspressifRuntime.Twai(Source(TwaiFileName));
+    }
 
     /// <summary>
     /// The storage area's files (<see cref="IStorageRuntime"/>), for a program that uses ChipSharp.Hardware.Storage: the

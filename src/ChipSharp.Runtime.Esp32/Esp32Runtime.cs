@@ -47,7 +47,7 @@ namespace ChipSharp.Runtime.Esp32;
 /// it runs, its entry <c>chipsharp_reset</c> (targets/chip/esp32.json says how and why); behind ESP-IDF's bootloader the
 /// same image as an app at 0x10000. The linker leaves out of a program what it does not use.
 /// </summary>
-public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapRuntime
+public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapRuntime, ICanRuntime
 {
     /// <summary>The C file with the chip's first steps, chipsharp_chip_boot.</summary>
     public const string BootFileName = "esp32_boot.c";
@@ -143,6 +143,20 @@ public sealed class Esp32Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapR
     private readonly XtensaRuntime _xtensa = new();
 
     public string Name => "esp32";
+
+    /// <summary>The ESP32's half of the Espressif layer's TWAI file (Can), for a program that uses it (<see cref="Can"/>).</summary>
+    public const string TwaiFileName = "esp32_twai.h";
+
+    /// <summary>
+    /// The CAN files (<see cref="ICanRuntime"/>), for a program that uses ChipSharp.Hardware.Can: the Espressif layer's
+    /// espressif_twai.c (the TWAI controller, an SJA1000 in PeliCAN mode) with the ESP32's half, <see cref="TwaiFileName"/>,
+    /// as espressif_twai_chip.h.
+    /// </summary>
+    public RuntimeSources Can(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return EspressifRuntime.Twai(Source(TwaiFileName));
+    }
 
     /// <summary>
     /// The storage area's files (<see cref="IStorageRuntime"/>), for a program that uses ChipSharp.Hardware.Storage: the

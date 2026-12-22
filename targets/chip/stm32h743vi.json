@@ -166,12 +166,27 @@
     "wifi": false,          // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
     // Storage: the flash after the program ("storage" below; stm32h743_storage.c)
     "storage": true,
+    // ChipSharp.Hardware.Can: FDCAN1 and FDCAN2 in classic CAN mode, buses 0 and 1 (RM0433 chapter 56; stm32h743_can.c,
+    // which a build adds for a program that uses Can; "can" below). Not yet tried on a real board
+    "can": 2,
     // no Bluetooth radio: chipsharp check refuses ChipSharp.Hardware.Ble and BleSerial
     "ble": false
   },
   // ChipSharp.Hardware.Storage's area: the flash from the first 128 KB sector after the program to the end of the 2 MB
   // (all of bank 2 while the program is under 1 MB), erased a sector at a time, written a 32-byte flash word at a time
   "storage": { "memory": "flash", "erase": 131072, "write": 32 },
+  // ChipSharp.Hardware.Can's buses: FDCAN1 (bus 0) with RX on PB8 or PD0 and TX on PB9 or PD1, FDCAN2 (bus 1) with RX on
+  // PB5 or PB12 and TX on PB6 or PB13, AF9 each, any RX with any TX of its bus (DS12110 Rev 11, Table 10); FDCAN1's PA11
+  // and PA12 are the WeAct boards' USB port and not taken. The standard bitrates the HSE's 25 MHz, FDCAN's kernel clock
+  // after reset (RCC_D2CCIP1R's FDCANSEL 00), makes exactly: every one but 800000 (stm32h743_can.c; chipsharp_can.h's
+  // bit timing)
+  "can": {
+    "bitrates": [10000, 20000, 50000, 100000, 125000, 250000, 500000, 1000000],
+    "buses": [
+      { "tx": [25, 49], "rx": [24, 48] },
+      { "tx": [22, 29], "rx": [21, 28] }
+    ]
+  },
   "pinFunctions": {
     // the pins a program may use as plain pins and watch: all of the package's but PA13 and PA14 (SWDIO, SWCLK) and PH0
     // and PH1 (the HSE crystal's), which chipsharp check refuses as constants (the runtime leaves them alone)

@@ -123,6 +123,26 @@ public static class EspressifRuntime
             """.ReplaceLineEndings("\n"));
     }
 
+    /// <summary>
+    /// The C file with the TWAI controllers (Can) of the ESP32, the ESP32-S3, the ESP32-C3 and the ESP32-C6, for a program
+    /// that uses Can (<see cref="Twai"/>).
+    /// </summary>
+    public const string TwaiFileName = "espressif_twai.c";
+
+    /// <summary>The header <see cref="TwaiFileName"/> takes the chip's half from, which <see cref="Twai"/> writes.</summary>
+    public const string TwaiChipFileName = "espressif_twai_chip.h";
+
+    /// <summary>
+    /// The CAN files for a chip with the TWAI controller (a program that uses ChipSharp.Hardware.Can has them, through the
+    /// chip runtime's ICanRuntime): <paramref name="chipHalf"/>, the chip's own header of its TWAI (esp32s3_twai.h, ...),
+    /// as <see cref="TwaiChipFileName"/>, and <see cref="TwaiFileName"/>.
+    /// </summary>
+    public static RuntimeSources Twai(GeneratedFile chipHalf)
+    {
+        ArgumentNullException.ThrowIfNull(chipHalf);
+        return new RuntimeSources([new GeneratedFile(TwaiChipFileName, chipHalf.Content), Source(TwaiFileName)]);
+    }
+
     /// <summary>The C file with the storage area in the SPI flash (Storage), for a program that uses it.</summary>
     public const string StorageFileName = "espressif_storage.c";
 

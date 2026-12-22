@@ -27,7 +27,7 @@
 //   18  the uart event, the program's: no source, never enabled; the handler of 13 calls its     esp32_uart.c
 //       entry
 //
-// 17 is free. The handlers run one at a time (the entry runs them with PS.INTLEVEL 1), all at level 1.
+// 17 is the TWAI's (Can), in a program that uses Can alone (espressif_twai.c with esp32_twai.h). The handlers run one at a time (the entry runs them with PS.INTLEVEL 1), all at level 1.
 //
 // Waiting. WAITI 0 lowers PS.INTLEVEL to 0 and stops the core until an interrupt, in one instruction (Xtensa ISA,
 // WAITI): with the interrupts masked while the code checks whether what it waits for has come, an interrupt that comes

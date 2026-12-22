@@ -1,0 +1,179 @@
+{
+  // ChipSharp's description of the Padauk PMS150G (src/ChipSharp.Chips reads it; the tests make its C headers,
+  // src/ChipSharp.Chips/Generated/pms150g_*.h, from it): its I/O registers, from the PMS150G datasheet (V0.12,
+  // 2026-04-24, PDK-DS-PMS150G-EN-V012, section 6, "IO Registers": the addresses are in the headings, 6.1-6.20) and
+  // free-pdk's pms150g.h (pdk-includes, device/pms150g.h: the registers the datasheet leaves out, IHRCR, BGTR and
+  // ILRCR). The PMS150C's registers at the PMS150C's addresses (chips/pms150c.json), with the PMS150G's pull-lows, PAPL
+  // at 0x13 (6.13), added; the same names as chips/pfs154.json's wherever the PFS154 has the register, so the Padauk
+  // runtime's C reads alike on all three. The PDK13 core reaches 32 I/O registers, 0x00-0x1f, and every one here is
+  // below 0x20. Every register is a byte in the I/O space (mov.io, set0, set1, t0sn, t1sn), reached by SDCC as __sfr
+  // __at(address). The 16-bit timer's count (T16) is no register: stt16 and ldt16 move it. No port B, no TM3, no ADC, no
+  // code options register (ROP).
+  "name": "pms150g",
+  "vendor": "Padauk",
+  "description": "PMS150G: PDK13, 1K words of OTP program memory, 64 bytes of RAM, T16, TM2, a comparator, pull-lows",
+  "cpu": "pdk13",
+  "endian": "little",
+  "width": 8,
+  "memory": {
+    // datasheet 1.2 and 5.1, Table 1: 1K words, the last 16 (0x3F0-0x3FF) the system's
+    "program": { "origin": "0x0", "size": "1K", "access": "rx", "description": "13-bit words: reset at 0, the one interrupt vector at 0x10" },
+    "ram": { "origin": "0x0", "size": "64", "access": "rw", "description": "the stack grows up from the variables' end" }
+  },
+  "peripherals": {
+    "SYSTEM": {
+      "space": "io", "prefix": "",
+      "description": "the processor, the clocks, the interrupts and the miscellaneous settings",
+      "registers": {
+        "FLAG": { "address": "0x00", "description": "ACC status flags (datasheet 6.1)", "fields": { "OV": 3, "AC": 2, "CF": 1, "ZF": 0 } },
+        "SP": { "address": "0x02", "description": "stack pointer (even addresses; 6.2)" },
+        "CLKMD": {
+          "address": "0x03", "reset": "0xf6", "description": "clock mode (datasheet 6.3)",
+          "fields": {
+            "SYSCLK": { "bits": "7:5", "description": "the system clock, with CLKTYPE: type 0 000 IHRC/4, 001 IHRC/2, 110 ILRC/4, 111 ILRC; type 1 000 IHRC/16, 001 IHRC/8, 010 ILRC/16, 011 IHRC/32, 100 IHRC/64" },
+            "IHRC_EN": { "bits": 4, "description": "the internal high-speed oscillator on" },
+            "CLKTYPE": { "bits": 3, "description": "the clock type of SYSCLK's table" },
+            "ILRC_EN": { "bits": 2, "description": "the internal low-speed oscillator on (off: the watchdog too)" },
+            "WDT_EN": { "bits": 1, "description": "the watchdog on" },
+            "PRSTB": { "bits": 0, "description": "PA5 is the reset pin (PRSTB)" }
+          }
+        },
+        // datasheet 6.4 and 6.5: bits 7, 5, 3 and 1 reserved
+        "INTEN": {
+          "address": "0x04", "description": "interrupt enable: a 1 lets the source interrupt (no value at reset: 9.1.2)",
+          "fields": { "TM2": 6, "COMPARATOR": 4, "T16": 2, "PA0": 0 }
+        },
+        "INTRQ": {
+          "address": "0x05", "description": "interrupt request: the sources that asked, written 0 to clear",
+          "fields": { "TM2": 6, "COMPARATOR": 4, "T16": 2, "PA0": 0 }
+        },
+        // on this chip no crystal: its one bit powers the bandgap and the LVR down (datasheet 6.7)
+        "EOSCR": {
+          "address": "0x0a", "access": "write-only", "reset": "0x00", "description": "bandgap and LVR power (datasheet 6.7)",
+          "fields": { "BANDGAP_LVR_OFF": { "bits": 0, "description": "1: the bandgap and the LVR powered down" } }
+        },
+        "IHRCR": { "address": "0x0b", "access": "write-only", "description": "IHRC trim (the programmer's calibration writes it; free-pdk's pms150g.h)" },
+        "INTEGS": {
+          "address": "0x0c", "access": "write-only", "reset": "0x00", "description": "interrupt edges (datasheet 6.8)",
+          "fields": {
+            "COMPARATOR_EDGE": { "bits": "7:6", "description": "the comparator", "values": { "BOTH": 0, "RISING": 1, "FALLING": 2 } },
+            "T16_FALLING": { "bits": 4, "description": "T16: 0 rising edge of the selected bit, 1 falling" },
+            "PA0_EDGE": { "bits": "1:0", "description": "PA0", "values": { "BOTH": 0, "RISING": 1, "FALLING": 2 } }
+          }
+        },
+        "MISC": {
+          "address": "0x1b", "access": "write-only", "reset": "0x00", "description": "miscellaneous (datasheet 6.14)",
+          "fields": {
+            "FAST_WAKEUP": { "bits": 5, "description": "wake up fast (32 ILRC clocks instead of 2048)" },
+            "LVR_DISABLE": { "bits": 2, "description": "the low voltage reset off" },
+            "WDT_PERIOD": { "bits": "1:0", "description": "the watchdog's time-out", "values": { "ILRC_8K": 0, "ILRC_16K": 1, "ILRC_64K": 2, "ILRC_256K": 3 } }
+          }
+        },
+        // not in the datasheet: free-pdk's pms150g.h
+        "BGTR": { "address": "0x19", "access": "write-only", "description": "bandgap trim (free-pdk's pms150g.h)" },
+        "ILRCR": { "address": "0x1f", "access": "write-only", "description": "ILRC trim (free-pdk's pms150g.h)" }
+      }
+    },
+    "T16": {
+      "space": "io", "prefix": "",
+      "description": "the 16-bit timer: counts up, its count moved with stt16 and ldt16",
+      "registers": {
+        "T16M": {
+          "address": "0x06", "reset": "0x00", "description": "timer16 mode (datasheet 6.6)",
+          "fields": {
+            "CLOCK": { "bits": "7:5", "description": "what it counts", "values": { "STOP": 0, "SYSCLK": 1, "PA4_FALLING": 3, "IHRC": 4, "ILRC": 6, "PA0_FALLING": 7 } },
+            "DIVIDER": { "bits": "4:3", "description": "the clock divided by", "values": { "DIV1": 0, "DIV4": 1, "DIV16": 2, "DIV64": 3 } },
+            "INTERRUPT": { "bits": "2:0", "description": "the interrupt comes when this bit of the count changes: 0 bit 8 ... 7 bit 15" }
+          }
+        }
+      }
+    },
+    "PORTA": {
+      "space": "io", "prefix": "",
+      "description": "port A: PA0, PA3-PA7, each with a pull-high and a pull-low (PA5 a normal pin or, by the fuse, open-drain: datasheet 3, 8)",
+      "registers": {
+        "PADIER": { "address": "0x0d", "access": "write-only", "description":"digital input enable: 1 on (0 for an analog pin), also lets the pin wake the chip; bits 2-1 reserved, kept 0 (datasheet 6.9)" },
+        "PA": { "address": "0x10", "reset": "0x00", "description": "data: the pins' levels, the outputs' levels (datasheet 6.10)" },
+        "PAC": { "address": "0x11", "reset": "0x00", "description": "control: 1 an output (6.11)" },
+        "PAPH": { "address": "0x12", "reset": "0x00", "description": "pull-high: 1 on (6.12)" },
+        "PAPL": { "address": "0x13", "reset": "0x00", "description": "pull-low: 1 on (datasheet 6.13)" }
+      }
+    },
+    "COMPARATOR": {
+      "space": "io", "prefix": "",
+      "description": "the comparator, against a pin or its internal reference (datasheet 6.15, 6.16)",
+      "registers": {
+        "GPCC": {
+          "address": "0x1a", "reset": "0x00", "description": "comparator control",
+          "fields": {
+            "ENABLE": 7,
+            "RESULT": { "bits": 6, "access": "read-only", "description": "plus input above minus input" },
+            "SAMPLED": { "bits": 5, "description": "the result sampled by TM2's clock" },
+            "INVERT": 4,
+            "MINUS": { "bits": "3:1", "description": "the minus input", "values": { "PA3": 0, "PA4": 1, "BANDGAP": 2, "VINTERNAL": 3, "PA6": 4, "PA7": 5 } },
+            "PLUS": { "bits": 0, "description": "the plus input: 0 the internal reference, 1 PA4" }
+          }
+        },
+        "GPCS": {
+          "address": "0x1e", "access": "write-only", "reset": "0x00", "description": "comparator selection",
+          "fields": { "OUTPUT_PA0": { "bits": 7, "description": "the result on PA0" }, "WAKEUP": 6, "HIGH_RANGE": 5, "LOW_RANGE": 4, "LEVEL": "3:0" }
+        }
+      }
+    },
+    "TM2": {
+      "space": "io", "prefix": "",
+      "description": "timer 2: 8 bits, its PWM on PA3 or PA4 (datasheet 6.17-6.20)",
+      "registers": {
+        "TM2C": {
+          "address": "0x1c", "reset": "0x00", "description": "control",
+          "fields": {
+            "CLOCK": { "bits": "7:4", "description": "what it counts (IHRC: 16 MHz)", "values": { "STOP": 0, "SYSCLK": 1, "IHRC": 2, "ILRC": 4, "COMPARATOR": 5, "PA0_RISING": 8, "PA0_FALLING": 9, "PA4_RISING": 12, "PA4_FALLING": 13 } },
+            "OUTPUT": { "bits": "3:2", "description": "the pin it drives (1 reserved)", "values": { "NONE": 0, "PA3": 2, "PA4": 3 } },
+            "PWM": { "bits": 1, "description": "0 period mode, 1 PWM" },
+            "INVERT": { "bits": 0, "description": "the output inverted" }
+          }
+        },
+        "TM2CT": { "address": "0x1d", "reset": "0x00", "description": "counter" },
+        "TM2S": {
+          "address": "0x17", "access": "write-only", "reset": "0x00", "description": "scalar",
+          "fields": {
+            "PWM6": { "bits": 7, "description": "PWM resolution: 0 8 bits, 1 6 bits" },
+            "PRESCALER": { "bits": "6:5", "values": { "DIV1": 0, "DIV4": 1, "DIV16": 2, "DIV64": 3 } },
+            "SCALER": { "bits": "4:0", "description": "the clock divided by SCALER + 1" }
+          }
+        },
+        "TM2B": { "address": "0x09", "access": "write-only", "reset": "0x00", "description": "bound: the period's or the duty's count" }
+      }
+    }
+  },
+  // one interrupt vector (word 0x10) for every source: its request bit in INTRQ, enabled by the same bit of INTEN
+  // (datasheet 6.4, 6.5)
+  "interrupts": {
+    "PA0": { "number": 0, "description": "PA0's edge (INTEGS)", "request": { "register": "INTRQ", "enable": "INTEN", "bit": 0 } },
+    "T16": { "number": 0, "peripheral": "T16", "description": "T16's selected bit changed (T16M)", "request": { "register": "INTRQ", "enable": "INTEN", "bit": 2 } },
+    "COMPARATOR": { "number": 0, "peripheral": "COMPARATOR", "description": "the comparator's result changed", "request": { "register": "INTRQ", "enable": "INTEN", "bit": 4 } },
+    "TM2": { "number": 0, "peripheral": "TM2", "description": "TM2 reached TM2B", "request": { "register": "INTRQ", "enable": "INTEN", "bit": 6 } }
+  },
+  "ports": {
+    "A": { "registers": { "data": "PA", "control": "PAC", "pullHigh": "PAPH", "pullLow": "PAPL", "digitalInput": "PADIER" } }
+  },
+  // the 8-pin packages' (S08, D08, U08) pins and the functions the registers above give them (datasheet 3, the pin
+  // table; the SOT23-6, U06, has no PA0 and no PA7)
+  "pins": {
+    "PA0": { "functions": ["INT0", "COMPARATOR_OUT"] },
+    "PA3": { "functions": ["TM2_PWM_PA3", "COMPARATOR_MINUS_PA3"] },
+    "PA4": { "functions": ["TM2_PWM_PA4", "COMPARATOR_MINUS_PA4", "COMPARATOR_PLUS", "T16_CLOCK"] },
+    "PA5": { "functions": ["PRSTB"] },
+    "PA6": { "functions": ["COMPARATOR_MINUS_PA6"] },
+    "PA7": { "functions": ["COMPARATOR_MINUS_PA7"] }
+  },
+  // datasheet 5.4.3, Table 2
+  "constants": {
+    "CLKMD_IHRC_DIV2": { "value": "0x34", "description": "CLKMD: IHRC / 2 (8 MHz), IHRC and ILRC on, the watchdog off, PA5 a pin (as the others)" },
+    "CLKMD_IHRC_DIV4": { "value": "0x14", "description": "CLKMD: IHRC / 4 (4 MHz)" },
+    "CLKMD_IHRC_DIV8": { "value": "0x3c", "description": "CLKMD: IHRC / 8 (2 MHz), the board's clock" },
+    "CLKMD_IHRC_DIV16": { "value": "0x1c", "description": "CLKMD: IHRC / 16 (1 MHz)" },
+    "CLKMD_IHRC_DIV32": { "value": "0x7c", "description": "CLKMD: IHRC / 32 (500 kHz)" },
+    "CLKMD_ILRC": { "value": "0xe4", "description": "CLKMD: ILRC (about 57 kHz), IHRC off" }
+  }
+}
