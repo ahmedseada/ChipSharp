@@ -47,6 +47,10 @@ tests/ChipSharp.Tests/Renode). W6g runs them in chipsim instead, as W6e did for 
 
 - Port, do not redesign: a model does what Renode's does, its quirks kept, marked and listed below; a fix is ChipSharp's
   own code in a file of its own or a marked block, named in the file's "Changed:" line.
+- A ported file goes in a folder the root .gitignore does not catch: its Visual Studio rules ignore folders named Debug,
+  Release, ARM, x64, x86, bin, obj and more, at any depth, so a Renode path such as Main/Debug/ is renamed (Debugging/),
+  and `git check-ignore -v` on every new file prints nothing before it is committed (a file left out still builds in the
+  worktree, not in git).
 - The owner's rules: CLAUDE.md (no test suite or area runs; one run of the changed classes at the end), no hex in
   user-facing docs, plain words, every fact cited, no "Set" prefix on new methods.
 
