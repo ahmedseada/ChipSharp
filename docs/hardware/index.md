@@ -21,7 +21,8 @@ streams, pins the chip times itself (`Bitstream`, for WS2812 LEDs: [Bit streams]
 (`PulseCounter`: [Pulse counters](pulse-counter.md)), the console's own port as raw bytes (`ConsolePort`, for a
 binary link with a PC: [The console's port](console-port.md)), and the flash the program leaves free or the data
 EEPROM, for data that stays without power (`Storage`: [Storage](storage.md)), and the board's own flash chip that the
-chip maps into memory (`ExternalFlash`, the WeAct STM32H743's 8 MB: [External flash](external-flash.md)), and
+chip maps into memory (`ExternalFlash`, the WeAct STM32H743's 8 MB: [External flash](external-flash.md)), the
+4-bit SD bus of the chips with an SD host controller (`SdBus`, under `SdCardSdio`: [SD bus](sd-bus.md)), and
 Bluetooth LE on the chip's own radio, a beacon or a GATT peripheral and the Nordic UART Service (`Ble`, `BleSerial`:
 [Bluetooth LE](ble.md); on the PC's stand-in, and on the nRF52840 SuperMini through its SoftDevice: beacons, the GATT peripheral and BleSerial), and the
 board as a USB keyboard, mouse, gamepad, MIDI device or drive beside a console on the chip's own USB port
@@ -48,7 +49,8 @@ STM32H743 have: `ChipSharp.Hardware.Dac needs analog outputs (a DAC), and the ta
 'esp32-devkitc'`; one without
 `"pulseCounter"`: `ChipSharp.Hardware.PulseCounter needs a counter of a pin's edges in hardware, and the target 'uno'
 has none`; one without a console (the PFS154) refuses `ConsolePort`; one without `"storage"` (the PFS154, the PC)
-refuses `Storage`; and one without `"externalFlash"` (every board but the WeAct STM32H743) refuses `ExternalFlash`.
+refuses `Storage`; and one without `"externalFlash"` (every board but the WeAct STM32H743) refuses `ExternalFlash`;
+one without `"sdBus"` refuses `SdBus` and `SdCardSdio` ([the boards that have it](sd-bus.md#which-boards-have-it)).
 One without `"usbClasses"` (every board but the six whose console is the chip's own USB port) refuses the USB classes:
 `ChipSharp.Hardware.UsbKeyboard needs a USB port whose device classes ChipSharp runs, and the target 'uno' has none`.
 Every chip's file says `"ble": false` (the PC runs them on its stand-in, and the nRF52840 SuperMini runs every member of `Ble` and `BleSerial` in a build for its SoftDevice, on both its boards); elsewhere: `ChipSharp.Hardware.Ble needs

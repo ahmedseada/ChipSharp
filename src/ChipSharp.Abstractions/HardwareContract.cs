@@ -385,6 +385,24 @@ public static class HardwareContract
         Wait("External flash", "externalFlash", "ExternalFlashErase", $"{ChipRuntime}.ExternalFlashErase", I32,
             ("offset", I32), ("length", I32)) with { Interpreter = false },
 
+        // ChipSharp.Hardware.SdBus (ChipSharp.Library's ChipRuntime.SdBus...): the chip's SD host controller, commands and
+        // blocks of 512 bytes; every function may wait for the bus; the native code's only
+        Wait("SD bus", "sdBus", "SdBusOpen", $"{ChipRuntime}.SdBusOpen", Void, ("clock", I32), ("command", I32),
+            ("data0", I32), ("data1", I32), ("data2", I32), ("data3", I32)) with { Interpreter = false },
+        Wait("SD bus", "sdBus", "SdBusClose", $"{ChipRuntime}.SdBusClose", Void) with { Interpreter = false },
+        Wait("SD bus", "sdBus", "SdBusClock", $"{ChipRuntime}.SdBusClock", I32, ("hertz", I32))
+            with { Interpreter = false },
+        Wait("SD bus", "sdBus", "SdBusWidth", $"{ChipRuntime}.SdBusWidth", Void, ("lines", I32))
+            with { Interpreter = false },
+        Wait("SD bus", "sdBus", "SdBusCommand", $"{ChipRuntime}.SdBusCommand", I32, ("index", I32), ("argument", U32),
+            ("response", I32)) with { Interpreter = false },
+        Wait("SD bus", "sdBus", "SdBusResponse", $"{ChipRuntime}.SdBusResponse", U32, ("word", I32))
+            with { Interpreter = false },
+        Wait("SD bus", "sdBus", "SdBusRead", $"{ChipRuntime}.SdBusRead", I32, ("index", I32), ("argument", U32),
+            ("data", HardwareType.WritableBytes), ("count", I32)) with { Interpreter = false },
+        Wait("SD bus", "sdBus", "SdBusWrite", $"{ChipRuntime}.SdBusWrite", I32, ("index", I32), ("argument", U32),
+            ("data", HardwareType.Bytes), ("count", I32)) with { Interpreter = false },
+
         // ChipSharp.Hardware.Ble (ChipSharp.Library's ChipRuntime.Ble...): the chip's Bluetooth LE radio, a beacon or a
         // GATT peripheral; Advertise, Start and Stop wait for the radio, Write while its queue is full; the PC has them (its
         // stand-in, "ble": true in host.json), and the nRF52840's build for its SoftDevice (SoftDeviceBuild.On's copy of

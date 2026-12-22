@@ -4,7 +4,7 @@ namespace ChipSharp.Library;
 /// The functions of a chip's runtime that the substitutes of ChipSharp.Hardware's buses (I2c.cs, Spi.cs), serial ports,
 /// analog inputs and PWM outputs (Uart.cs, Adc.cs, Pwm.cs), analog outputs (Dac.cs), of bit streams (Bitstream.cs), of
 /// pulse counters (PulseCounter.cs), of I2S audio (I2s.cs), of Wi-Fi (Wifi.cs), of the console's port (ConsolePort.cs), of the storage area
-/// (Storage.cs), of the board's external flash (ExternalFlash.cs), of Bluetooth LE (Ble.cs, BleSerial.cs), of the network's sockets (Net.cs), of
+/// (Storage.cs), of the board's external flash (ExternalFlash.cs), of the SD bus (SdBus.cs), of Bluetooth LE (Ble.cs, BleSerial.cs), of the network's sockets (Net.cs), of
 /// the Wi-Fi access point (WifiAccessPoint.cs), of ESP-NOW (EspNow.cs) and of the console's input (Console.cs) call. As for <see cref="Runtime"/>'s, in a program ChipSharp compiles a call to one of these
 /// methods is a call to the runtime function of the same name, e.g. <c>ChipSharp.Runtime.I2cWrite</c>, and the method's
 /// own body is left out. Unlike those, only a target that has the hardware has them (the RP2040's rp2040_i2c.c,
@@ -301,6 +301,40 @@ internal static class ChipRuntime
     /// to 0xFF; false when a byte did not read 0xFF after.
     /// </summary>
     public static bool ExternalFlashErase(int offset, int length) => throw ChipOnly("ExternalFlash.Erase");
+
+    /// <summary>SdBus.Open: the SD bus on its six pins, one data line, its clock at 400 kHz or less.</summary>
+    public static void SdBusOpen(int clock, int command, int data0, int data1, int data2, int data3) =>
+        throw ChipOnly("SdBus.Open");
+
+    /// <summary>SdBus.Close: the SD bus's controller and clock off, its pins inputs.</summary>
+    public static void SdBusClose() => throw ChipOnly("SdBus.Close");
+
+    /// <summary>SdBus.Clock: the fastest clock the chip makes at or below <paramref name="hertz"/>; its rate.</summary>
+    public static int SdBusClock(int hertz) => throw ChipOnly("SdBus.Clock");
+
+    /// <summary>SdBus.Width: <paramref name="lines"/> data lines, 1 or 4 (SdBus checked it).</summary>
+    public static void SdBusWidth(int lines) => throw ChipOnly("SdBus.Width");
+
+    /// <summary>
+    /// SdBus.Command: sends a command and takes its answer, of the kind <paramref name="response"/> (SdResponse's number);
+    /// SdBusResult's number.
+    /// </summary>
+    public static int SdBusCommand(int index, uint argument, int response) => throw ChipOnly("SdBus.Command");
+
+    /// <summary>SdBus.Response: word <paramref name="word"/> (0 to 3) of the last answer.</summary>
+    public static uint SdBusResponse(int word) => throw ChipOnly("SdBus.Response");
+
+    /// <summary>
+    /// SdBus.Read: a command, its short answer, and the block that follows, <paramref name="count"/> bytes (512) into
+    /// <paramref name="data"/> on; SdBusResult's number.
+    /// </summary>
+    public static int SdBusRead(int index, uint argument, ref byte data, int count) => throw ChipOnly("SdBus.Read");
+
+    /// <summary>
+    /// SdBus.Write: a command, its short answer, <paramref name="count"/> bytes (512) from <paramref name="data"/> on, and
+    /// the wait until the device has finished with them; SdBusResult's number.
+    /// </summary>
+    public static int SdBusWrite(int index, uint argument, in byte data, int count) => throw ChipOnly("SdBus.Write");
 
     /// <summary>
     /// Ble.Advertise: advertises the <paramref name="nameCount"/> bytes of UTF-8 from <paramref name="name"/> on, and the

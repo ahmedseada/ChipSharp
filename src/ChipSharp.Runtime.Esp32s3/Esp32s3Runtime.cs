@@ -57,7 +57,7 @@ namespace ChipSharp.Runtime.Esp32s3;
 /// data-bus ones): the image at flash offset 0x0, every segment loaded where it runs, its entry <c>chipsharp_reset</c>
 /// (targets/chip/esp32s3.json says how and why).
 /// </summary>
-public sealed class Esp32s3Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapRuntime
+public sealed class Esp32s3Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapRuntime, ISdBusRuntime
 {
     /// <summary>The C file with the chip's first steps, chipsharp_chip_boot.</summary>
     public const string BootFileName = "esp32s3_boot.c";
@@ -130,6 +130,19 @@ public sealed class Esp32s3Runtime : IArchRuntime, IStorageRuntime, IOptionalHea
     {
         ArgumentNullException.ThrowIfNull(target);
         return EspressifRuntime.Storage(Rom);
+    }
+
+    /// <summary>
+    /// The C file of the SD bus (ChipSharp.Hardware.SdBus): the SD/MMC host's first slot, on any pins through the GPIO
+    /// matrix, its blocks by the host's own DMA; only a program that uses SdBus has it.
+    /// </summary>
+    public const string SdBusFileName = "esp32s3_sdmmc.c";
+
+    /// <summary>The SD bus's file (<see cref="ISdBusRuntime"/>), for a program that uses SdBus.</summary>
+    public RuntimeSources SdBus(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return new RuntimeSources([Source(SdBusFileName)]);
     }
 
     /// <summary>The ESP32-S3's ROM, as the Espressif layer's storage and code-in-flash files call it (<see cref="Storage"/>).</summary>

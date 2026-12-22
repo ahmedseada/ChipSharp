@@ -624,6 +624,47 @@ chipsharp_i32 ChipSharp_Runtime_ExternalFlashWrite(chipsharp_i32 offset, const c
 // 0xFF; 0 otherwise.
 chipsharp_i32 ChipSharp_Runtime_ExternalFlashErase(chipsharp_i32 offset, chipsharp_i32 length);
 
+// ---- SD bus: ChipSharp.Hardware.SdBus (sdBus) -----------------------------------------------------------------------
+//
+// The 4-bit SD bus of a chip with an SD host controller (the STM32F411's SDIO, the STM32H743's SDMMC1, the
+// ESP32-S3's SD/MMC host): commands with their answers, and blocks of 512 bytes. The bus alone, no card's protocol.
+// ChipSharp.Library checks a command's number (0 to 63), the answer's kind, the lines (1 or 4), the word (0 to 3) and
+// the block's length (512); these check the pins and the clock, and stop a program that has not opened the bus. What
+// Command, Read and Write give is SdBusResult's number: 0 done, 1 no answer, 2 the answer's CRC (or it was another
+// command's), 3 no block in time, 4 the block's CRC, 5 still busy, 6 the controller's own failure. Every wait in them has
+// an end, and after an error the controller is as after Open but for its clock and lines, which stay. Only a program that
+// uses SdBus has them: its build adds the chip's file (ISdBusRuntime), and a program without them is built as before. All
+// of them may wait, so a handler never calls them.
+
+// SdBus.Open: the bus on its six pins, one data line, its clock running at 400 kHz or less.
+void ChipSharp_Runtime_SdBusOpen(chipsharp_i32 clock, chipsharp_i32 command, chipsharp_i32 data0, chipsharp_i32 data1,
+    chipsharp_i32 data2, chipsharp_i32 data3);
+
+// SdBus.Close: the clock and the controller off, the pins inputs.
+void ChipSharp_Runtime_SdBusClose(void);
+
+// SdBus.Clock: the fastest clock the chip makes at or below hertz; gives its hertz.
+chipsharp_i32 ChipSharp_Runtime_SdBusClock(chipsharp_i32 hertz);
+
+// SdBus.Width: 1 or 4 data lines.
+void ChipSharp_Runtime_SdBusWidth(chipsharp_i32 lines);
+
+// SdBus.Command: a command and the answer it has (SdResponse: 0 none, 1 short, 2 short then busy, 3 short with no CRC,
+// 4 long).
+chipsharp_i32 ChipSharp_Runtime_SdBusCommand(chipsharp_i32 index, chipsharp_u32 argument, chipsharp_i32 response);
+
+// SdBus.Response: a word of the last answer, 0 its lowest 32 bits, 3 a long one's highest.
+chipsharp_u32 ChipSharp_Runtime_SdBusResponse(chipsharp_i32 word);
+
+// SdBus.Read: a command with a short answer, then the block the device sends, count bytes into data on.
+chipsharp_i32 ChipSharp_Runtime_SdBusRead(chipsharp_i32 index, chipsharp_u32 argument, chipsharp_u8 *data,
+    chipsharp_i32 count);
+
+// SdBus.Write: a command with a short answer, then count bytes from data on, and the wait until the device lets go of
+// data line 0. 0 only when it said the block's CRC was right and is not busy any more.
+chipsharp_i32 ChipSharp_Runtime_SdBusWrite(chipsharp_i32 index, chipsharp_u32 argument, const chipsharp_u8 *data,
+    chipsharp_i32 count);
+
 // ---- Bluetooth LE: ChipSharp.Hardware.Ble (ble) ---------------------------------------------------------------------
 //
 // The chip's own Bluetooth LE radio as a peripheral: a beacon that phones in reach see (Advertise), or a GATT table

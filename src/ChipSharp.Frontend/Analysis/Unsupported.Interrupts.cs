@@ -36,6 +36,11 @@ internal sealed partial record Unsupported
         "They wait for the flash, and the first one brings it up: set a static volatile field in the handler and use " +
         "ExternalFlash in Main.");
 
+    public static readonly Unsupported SdBusInHandler = Rule(
+        "an interrupt handler cannot use the SD bus (SdBus's members, an SdCardSdio)",
+        "They wait for the card, up to 600 ms for a block it writes, and the handler may have come in the middle of a " +
+        "block: set a static volatile field in the handler and use the card in Main.");
+
     /// <summary>True for a rule of interrupt handlers: <see cref="Heading"/> is <see cref="What"/> itself.</summary>
     public bool IsRule { get; private init; }
 
