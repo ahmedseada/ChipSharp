@@ -173,8 +173,9 @@ public sealed class EspIdfToolchainTests : IDisposable
             return; // no ESP-IDF here: the names were checked where it is (D:\Tools\esp-idf\esp-idf-v6.1.1)
         }
 
+        // the components' Kconfig files and ESP-IDF's own at its root (the build's options: APP_REPRODUCIBLE_BUILD)
         var kconfig = string.Join('\n', Directory.GetFiles(Path.Combine(idf, "components"), "Kconfig*", SearchOption.AllDirectories)
-            .Select(File.ReadAllText));
+            .Append(Path.Combine(idf, "Kconfig")).Select(File.ReadAllText));
         var names = EspIdfProject.Sdkconfig(DevKitC(), []).Split('\n')
             .Where(line => line.StartsWith("CONFIG_", StringComparison.Ordinal))
             .Select(line => line["CONFIG_".Length..line.IndexOf('=')])
