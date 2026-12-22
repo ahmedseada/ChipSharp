@@ -87,13 +87,17 @@ public readonly struct EspAtNet : INetwork
 }
 
 /// <summary>
-/// Whether the program networks over a modem at all: set by the first networking call, never by a program that only
-/// joins a network. In such a program nothing ever writes it, so the compiler takes it for false and leaves out the
-/// links, their lines and everything below: the program is the same, byte for byte, as without this file.
+/// What of the modem's networking the program uses: each is set by the calls that need it, and by nothing else. In a
+/// program without such a call nothing ever writes it, so the compiler takes it for false and leaves out what is only
+/// for it: a program that only joins a network is the same, byte for byte, as without this file, and one with
+/// connections of its own alone has nothing of UDP or of a server.
 /// </summary>
 internal static class EspAtUse
 {
-    public static bool Network;
+    public static bool Network;                 // any networking call
+    public static bool Udp;                     // OpenUdp
+    public static bool Server;                  // Listen
+    public static bool Ends;                    // Remote, OpenUdp: who is at the other end
 }
 
 /// <summary>
@@ -256,7 +260,7 @@ internal struct EspAtWaiting
 /// above <see cref="MostRaw"/>, is 0, and a length only says how many bytes are read, never where to.
 /// </para>
 /// <para>
-/// What a link is, is a bit in each of nine bytes (1 for link 0 to 16 for link 4), not a byte for each link: on an AVR a
+/// What a link is, is a bit in each of eight bytes (1 for link 0 to 16 for link 4), not a byte for each link: on an AVR a
 /// field at a fixed place takes a third of the code an element of an array does, and there are many questions here.
 /// </para>
 /// </remarks>
@@ -291,14 +295,13 @@ internal struct EspAtLinks
 
     // the links, a bit each
     public byte Taken;                          // the program has it: a socket
-    public byte Udp;
     public byte Starting;                       // AT+CIPSTART not answered yet; with Udp: not sent yet; not Taken: given up
     public byte Ended;                          // the modem said CLOSED: the link is its own again
     public byte Broken;                         // bytes were lost, or the modem started again: nothing more on it
-    public byte Clients;                        // a client of the server came on it, which Accept has not given yet
-    public byte Left;                           // and is gone, its bytes still there
+    public byte Left;                           // of Clients: gone, its bytes still there
     public byte Full;                           // the modem holds bytes for it
-    public byte Unsure;                         // the last read took all that was known of: there may be more
+    private byte _udp;
+    private byte _clients;
     private EspAtWaiting _waiting;
 
     // the command that waits: when its time is over, and what its line has in the places of its template
@@ -319,7 +322,7 @@ internal struct EspAtLinks
     public bool Restarted;                      // the modem said ready
     public bool Set;                            // the modem was asked for all it needs to network
     public bool Able;                           // and can
-    public bool Informed;                       // AT+CIPDINFO=1: +CIPRECVDATA names the sender
+    private bool _informed;
     public byte Server;
     public NetError Error;
 
@@ -330,7 +333,8 @@ internal struct EspAtLinks
     public byte From;                           // the link whose other end the next two are, its bit; 0: none's
     public ushort FromPort;
     public uint FromAddress;
-    public int Looked;                          // when the modem last said what it holds
+    public ushort Looked;                       // when the modem last said what it holds: a time's low bits
+    public bool Unsure;                         // a read took all that was known of: there may be more
 
     private byte _part;                         // where the line is
     private byte _word;                         // the next char of the word it may be: its place in Words
@@ -341,6 +345,45 @@ internal struct EspAtLinks
     private byte _run;                          // bytes that came with no gap between them
     private ushort _length;
     private EspAtValue _value;
+
+    /// <summary>The UDP links.</summary>
+    public byte Udp
+    {
+        readonly get => EspAtUse.Udp ? _udp : (byte)0;
+        set
+        {
+            if (EspAtUse.Udp)
+            {
+                _udp = value;
+            }
+        }
+    }
+
+    /// <summary>The links on which a client of the server came, which Accept has not given yet.</summary>
+    public byte Clients
+    {
+        readonly get => EspAtUse.Server ? _clients : (byte)0;
+        set
+        {
+            if (EspAtUse.Server)
+            {
+                _clients = value;
+            }
+        }
+    }
+
+    /// <summary><c>AT+CIPDINFO=1</c>: <c>+CIPRECVDATA</c> names the sender.</summary>
+    public bool Informed
+    {
+        readonly get => EspAtUse.Udp && _informed;
+        set
+        {
+            if (EspAtUse.Udp)
+            {
+                _informed = value;
+            }
+        }
+    }
 
     /// <summary>The time of the command that waits is over.</summary>
     public readonly bool Over => Environment.TickCount - Deadline >= 0;
@@ -403,12 +446,11 @@ internal struct EspAtLinks
     /// </summary>
     public int Take<TPort>(ref TPort port, Span<byte> into) where TPort : struct, ISerialPort
     {
-        var count = 0;
+        ushort count = 0;
         if (Raw > 0)
         {
             var broken = into.IsEmpty && !RawAsked;
-            var start = Environment.TickCount;
-            var limit = TakeLimit + Raw;
+            var over = (ushort)(Environment.TickCount + TakeLimit + Raw);
             do
             {
                 var c = port.ReadByte();
@@ -420,7 +462,7 @@ internal struct EspAtLinks
                         into[count++] = (byte)c;
                     }
                 }
-                else if (Environment.TickCount - start >= limit)
+                else if ((short)(Environment.TickCount - over) >= 0)
                 {
                     Raw = 0;
                     broken = true;
@@ -454,7 +496,6 @@ internal struct EspAtLinks
         Ended &= others;
         Broken &= others;
         Full &= others;
-        Unsure &= others;
         From &= others;
     }
 
@@ -465,7 +506,6 @@ internal struct EspAtLinks
         if ((me & ~Starting) != 0)              // UDP not started has its port there
         {
             _waiting[number] = bytes;
-            Unsure &= (byte)~me;
             Full |= me;
             if (bytes == 0)
             {
@@ -644,7 +684,7 @@ internal struct EspAtLinks
                     Holds(_link, _length);
                 }
             }
-            else if (_kind != Status || _link == About)
+            else if (EspAtUse.Ends && (_kind != Status || _link == About))
             {
                 if (field == 3)
                 {
@@ -711,7 +751,7 @@ internal struct EspAtLinks
         {
             // the connection the program starts, or a client of the server: the modem gives a link again once it said
             // CLOSED, whether the program closed its socket yet or not
-            if ((Starting & me) == 0)
+            if (EspAtUse.Server && (Starting & me) == 0)
             {
                 Holds(_link, 0);
                 Clients |= me;
@@ -735,7 +775,7 @@ internal struct EspAtLinks
             Broken |= (byte)(Taken & ~Starting);
             Starting &= Taken;
             Clients = 0;
-            if (Server != 0)
+            if (EspAtUse.Server && Server != 0)
             {
                 Server = Lost;
             }
@@ -783,6 +823,8 @@ internal partial struct EspAtLogic<TWire>
     private const int SetUpLimit = 5_000;       // for a call that has no timeout
     private const int Pause = 50;               // after which no second reply comes from a modem that has said OK
 
+    private const byte AnyLink = 31;
+
     // the places in a line that EspAtLinks' fields fill
     private const byte LinkPlace = 1;           // About
     private const byte CountPlace = 2;
@@ -827,8 +869,8 @@ internal partial struct EspAtLogic<TWire>
             var value = default(EspAtValue);
             foreach (var c in host)
             {
-                value.Take(c < 128 ? (byte)c : (byte)0);
-                if (c is <= ' ' or '"' or ',' or '\\')
+                value.Take((byte)c);
+                if (c is <= ' ' or '"' or ',' or '\\' or > '~')
                 {
                     error = NetError.NotFound;  // no host has them, and a command would end at some
                 }
@@ -839,7 +881,7 @@ internal partial struct EspAtLogic<TWire>
                 links.Address = value.Address;
                 if (links.Address == 0)
                 {
-                    error = Utf8Length(host) > MostHost ? NetError.NotSupported : Prepare(ref links);
+                    error = host.Length > MostHost ? NetError.NotSupported : Prepare(ref links);
                     if (error == NetError.None)
                     {
                         links.Host = host;
@@ -889,6 +931,7 @@ internal partial struct EspAtLogic<TWire>
     /// <inheritdoc cref="EspAt.Listen"/>
     public int Listen(ref EspAtLinks links, int port)
     {
+        EspAtUse.Server = true;
         links.Wait(SetUpLimit);
         var error = IsPort(port) ? Prepare(ref links) : NetError.Failed;
         if (error == NetError.None && links.Server != 0)
@@ -917,8 +960,7 @@ internal partial struct EspAtLogic<TWire>
         links.Wait(timeoutMilliseconds);
         while (true)
         {
-            var over = links.Over;
-            Pump(ref links, 0, over);
+            var over = Pump(ref links, 0);
             if (listener != EspAtLinks.Listener || links.Server != EspAtLinks.Listening)
             {
                 return links.Fail(NetError.Closed, -1);
@@ -952,53 +994,54 @@ internal partial struct EspAtLogic<TWire>
         links.Wait(timeoutMilliseconds);
         var until = links.Deadline;
         var taken = 0;
-        NetError error;
-        do
+        while (true)
         {
-            Pump(ref links, 0, over: false);
-            links.Deadline = until;
-            if ((links.Streams & ~links.Ended & me) == 0)
-            {
-                error = NetError.Closed;
-            }
-            else if (data.IsEmpty)
+            var over = Pump(ref links, 0);
+            var error = NetError.Closed;
+            if ((links.Streams & ~links.Ended & me) != 0)
             {
                 error = NetError.None;
-            }
-            else if (taken > 0 && links.Over)
-            {
-                error = NetError.Timeout;
-            }
-            else
-            {
-                links.About = (byte)socket;
-                error = Push(ref links, "AT+CIPSEND=\u0001,\u0002"u8, data.Length > MostPiece ? data[..MostPiece] : data);
-                if (links.Sending != 0)
+                if (taken != data.Length)
                 {
-                    taken += links.Count;       // the modem has them, though SEND OK may be late
-                    data = data[links.Count..];
+                    error = NetError.Timeout;
+                    if (taken == 0 || !over)
+                    {
+                        links.About = (byte)socket;
+                        error = Push(ref links, "AT+CIPSEND=\u0001,\u0002"u8, data, taken);
+                        links.Deadline = until;
+                        if (links.Sending != 0)
+                        {
+                            taken += links.Count;       // the modem has them, though SEND OK may be late
+                        }
+                    }
                 }
             }
-        }
-        while (error == NetError.None && !data.IsEmpty);
 
-        return links.Fail(error, taken);
+            if (error != NetError.None || taken == data.Length)
+            {
+                return links.Fail(error, taken);
+            }
+        }
     }
 
     /// <summary>
-    /// One <c>AT+CIPSEND</c>: the command, the prompt, the bytes, <c>SEND OK</c>. <see cref="EspAtLinks.Sending"/> is the
+    /// One <c>AT+CIPSEND</c>: the command, the prompt, the bytes from <paramref name="at"/> on, <c>SEND OK</c>. <see cref="EspAtLinks.Sending"/> is the
     /// link when the modem has the bytes, else 0. One the modem takes is seen through to its end, up to two seconds
     /// past the deadline each for the prompt and the end: half of one would leave the modem waiting for the rest.
     /// </summary>
-    private NetError Push(ref EspAtLinks links, ReadOnlySpan<byte> line, ReadOnlySpan<byte> bytes)
+    private NetError Push(ref EspAtLinks links, ReadOnlySpan<byte> line, ReadOnlySpan<byte> bytes, int at)
     {
         var me = EspAtLinks.Bit(links.About);
         links.Sending = 0;
         links.Accepted = false;
-        links.Count = (ushort)bytes.Length;
+        links.Count = (ushort)(bytes.Length - at > MostPiece ? MostPiece : bytes.Length - at);
         if (Command(ref links, line, EspAtSign.Prompt) == EspAtSign.Prompt)
         {
-            Write(bytes);
+            for (ushort i = 0; i < links.Count; i++)
+            {
+                Wire.WriteByte(bytes[at + i]);
+            }
+
             links.Sending = me;
             if (Command(ref links, default, EspAtSign.Sent) == EspAtSign.Sent)
             {
@@ -1032,8 +1075,7 @@ internal partial struct EspAtLogic<TWire>
         links.Wait(timeoutMilliseconds);
         while (true)
         {
-            var over = links.Over;
-            Pump(ref links, 0, over);
+            var over = Pump(ref links, 0);
             var error = NetError.Closed;
             if ((links.Streams & me) != 0)
             {
@@ -1079,14 +1121,14 @@ internal partial struct EspAtLogic<TWire>
     {
         if (((links.Full | links.Starting) & me) == 0)
         {
-            var quiet = Environment.TickCount - links.Looked;
-            if ((uint)quiet >= Again ? (links.Ended & ~links.Unsure & me) == 0 : (links.Unsure & me) != 0 && !links.Late)
+            var quiet = (ushort)(Environment.TickCount - links.Looked);
+            if (links.Unsure || quiet >= Again)
             {
                 links.Looked += quiet;
                 var until = links.Deadline;
                 links.Wait(CommandLimit);
                 Command(ref links, "AT+CIPRECVLEN?"u8, EspAtSign.Ok);
-                links.Unsure &= (byte)~me;
+                links.Unsure = links.Late;
                 links.Deadline = until;
             }
         }
@@ -1131,22 +1173,19 @@ internal partial struct EspAtLogic<TWire>
             }
             else
             {
-                // less than was asked for is all there was; else what +IPD told of and is not read yet is still there
+                // what +IPD told of and is not read yet is still there; less than was asked for was all there was
                 var left = links.Waiting(number) - count;
                 if (udp || left < 0 || count < links.Count)
                 {
                     left = 0;
+                    links.Unsure = udp || count == links.Count;
                 }
 
                 links.Holds(number, (ushort)left);
-                if (left == 0 && (udp || count == links.Count))
-                {
-                    links.Unsure |= me;
-                }
             }
         }
 
-        links.Looked = Environment.TickCount;
+        links.Looked = (ushort)Environment.TickCount;
         links.Deadline = until;
         return count;
     }
@@ -1173,7 +1212,7 @@ internal partial struct EspAtLogic<TWire>
     {
         var me = EspAtLinks.Bit(socket);
         links.Wait(CommandLimit);
-        Pump(ref links, me, over: true);
+        Pump(ref links, AnyLink);
         Hear(ref links, (byte)socket, me);
         return (links.Taken & ~(links.Broken | links.Clients) & me) == 0 ? 0
             : links.Raw > 0 && links.RawOf == me ? links.Raw
@@ -1183,15 +1222,16 @@ internal partial struct EspAtLogic<TWire>
     /// <inheritdoc cref="EspAt.IsSocketConnected"/>
     public bool IsSocketConnected(ref EspAtLinks links, int socket)
     {
-        Pump(ref links, 0, over: true);
-        return (links.Streams & (links.Full | links.Unsure | ~links.Ended) & EspAtLinks.Bit(socket)) != 0;
+        Pump(ref links, AnyLink);
+        return (links.Streams & (links.Unsure ? AnyLink : links.Full | ~links.Ended) & EspAtLinks.Bit(socket)) != 0;
     }
 
     /// <inheritdoc cref="EspAt.Remote"/>
     public IpEndPoint Remote(ref EspAtLinks links, int socket)
     {
         var me = EspAtLinks.Bit(socket);
-        Pump(ref links, 0, over: true);
+        EspAtUse.Ends = true;
+        Pump(ref links, AnyLink);
         if ((links.Streams & ~(links.Ended | links.From) & me) != 0)
         {
             links.Wait(CommandLimit);
@@ -1208,6 +1248,7 @@ internal partial struct EspAtLogic<TWire>
     /// <inheritdoc cref="EspAt.OpenUdp"/>
     public int OpenUdp(ref EspAtLinks links, int localPort)
     {
+        EspAtUse.Udp = EspAtUse.Ends = true;
         links.Wait(SetUpLimit);
         if ((uint)localPort > 65535)
         {
@@ -1271,7 +1312,7 @@ internal partial struct EspAtLogic<TWire>
     {
         var me = EspAtLinks.Bit(socket);
         links.Wait(CommandLimit);
-        Pump(ref links, 0, over: false);
+        Pump(ref links, 0);
         links.Error = NetError.Failed;
         if (to.Port != 0 && !datagram.IsEmpty && datagram.Length <= MostDatagram)
         {
@@ -1284,7 +1325,7 @@ internal partial struct EspAtLogic<TWire>
                     links.About = (byte)socket;
                     links.Address = to.Address.Value;
                     links.Port = (ushort)to.Port;
-                    links.Error = Push(ref links, "AT+CIPSEND=\u0001,\u0002,\"\u0003\",\u0004"u8, datagram);
+                    links.Error = Push(ref links, "AT+CIPSEND=\u0001,\u0002,\"\u0003\",\u0004"u8, datagram, 0);
                 }
             }
         }
@@ -1301,8 +1342,7 @@ internal partial struct EspAtLogic<TWire>
         var count = 0;
         while (true)
         {
-            var over = links.Over;
-            Pump(ref links, me, over);
+            var over = Pump(ref links, me);
             links.Wait(CommandLimit);
             Hear(ref links, (byte)socket, me);
             links.Deadline = until;
@@ -1346,9 +1386,9 @@ internal partial struct EspAtLogic<TWire>
     public void Close(ref EspAtLinks links, int socket)
     {
         links.Wait(CommandLimit);
-        Pump(ref links, 0, over: false);
+        Pump(ref links, 0);
         var closing = (byte)(EspAtLinks.Bit(socket) & links.Taken);
-        if (socket == EspAtLinks.Listener)
+        if (EspAtUse.Server && socket == EspAtLinks.Listener)
         {
             if (links.Server == EspAtLinks.Listening)
             {
@@ -1440,11 +1480,12 @@ internal partial struct EspAtLogic<TWire>
         (links.From & me) != 0 ? new IpEndPoint(new IpAddress(links.FromAddress), links.FromPort) : default;
 
     /// <summary>
-    /// Reads what the modem sent. Raw data of a link other than that of <paramref name="mine"/> is dropped, unless the
-    /// call's time is <paramref name="over"/>: a call that does not wait leaves it to the one that wants it.
+    /// Reads what the modem sent: true when the call's time is over. Raw data of other links than those of
+    /// <paramref name="mine"/> is dropped, but for that: a call that does not wait leaves it to the one that wants it.
     /// </summary>
-    private void Pump(ref EspAtLinks links, byte mine, bool over)
+    private bool Pump(ref EspAtLinks links, byte mine)
     {
+        var over = links.Over;
         links.Commanded = false;
         links.Spoken = Wire.Shared;
         Drain();
@@ -1453,12 +1494,14 @@ internal partial struct EspAtLogic<TWire>
         {
             Wire.Take(default);
         }
+
+        return over;
     }
 
     /// <summary><see cref="IsConnected"/> once the program networks: false too after the modem started again.</summary>
     public bool IsStillConnected(ref EspAtLinks links)
     {
-        Pump(ref links, 0, over: true);
+        Pump(ref links, AnyLink);
         return _connected;
     }
 
@@ -1482,7 +1525,7 @@ internal partial struct EspAtLogic<TWire>
     private NetError Prepare(ref EspAtLinks links)
     {
         EspAtUse.Network = true;
-        Pump(ref links, 0, over: false);
+        Pump(ref links, 0);
         if (_connected && !links.Set)
         {
             Command(ref links, "ATE0"u8, EspAtSign.Ok);
@@ -1587,13 +1630,13 @@ internal partial struct EspAtLogic<TWire>
                 dropped = links.Doubtful = true;
                 since = Environment.TickCount;
             }
-            else if (sign == EspAtSign.None || (sign == EspAtSign.Prompt && want != EspAtSign.Prompt))
-            {
-                send = dropped && Environment.TickCount - since >= Retry;
-            }
             else if (dropped)
             {
-                send = true;                    // the command before has ended: this one now
+                // the command before has ended, or in a while: this one again
+                send = sign != EspAtSign.None || (ushort)(Environment.TickCount - since) >= Retry;
+            }
+            else if (sign == EspAtSign.None || (sign == EspAtSign.Prompt && want != EspAtSign.Prompt))
+            {
             }
             else if (sign == EspAtSign.Ok && want is EspAtSign.Prompt or EspAtSign.Sent)
             {
