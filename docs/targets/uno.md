@@ -13,7 +13,7 @@ A program that makes objects is refused, place by place (see [What runs on the U
 ## Setting up for the Uno
 
 From ChipSharp 0.2.0, `chipsharp setup -t uno` installs Zig (and avrdude with `--with-fallback`), and with
-`--with-emulators` Node.js, for `tools/avr-sim`, which the tests run (chipsim needs no tool):
+`--with-emulators` Arduino's AVR core, whose bootloaders chipsim's bootloader scenarios run:
 [Setting up the tools](../tools/setup.md).
 
 | What | Why, and where |
@@ -201,13 +201,13 @@ What things take of the 31.5 KB of flash and the 2 KB of RAM:
 | A serial echo (`Uart.Open`, `Console.Read`, `Uart.WriteByte`), the receive buffer's 64 bytes among its RAM | 2.9 KB | 90 bytes |
 | A 74HC595 over SPI | 3.8 KB | 20 bytes |
 | `Lcd` showing a line and a number | 5.8 KB | 76 bytes |
-| A servo sweep on D9; with a potentiometer on A0 and the angle on the console (`examples/uno-servo`) | 5.9 KB; 9.2 KB | 48; 98 bytes |
+| A servo sweep on D9; with a potentiometer on A0 and the angle on the console (`examples/uno-servo`) | 5.9 KB; 9.8 KB | 48; 98 bytes |
 | The time from a `Ds1307` into `Clock.Start` | 5.5 KB | 42 bytes |
 | The traffic light with an LCD, a 7-segment display and a button (`examples/uno-traffic-light`) | 13.0 KB | 136 bytes |
-| The date and the time on an LCD, `TryFormat` with names of days and months (`examples/uno-lcd-clock`) | 23.9 KB | 96 bytes |
+| The date and the time on an LCD, `TryFormat` with names of days and months (`examples/uno-lcd-clock`) | 24.0 KB | 96 bytes |
 | One WS2812 LED through `Bitstream` (the [snippet](../hardware/bitstream.md)); a ring of 16 through `Ws2812Pin` (`examples/uno-ws2812-ring`) | 3.4 KB; 5.6 KB | 78; 78 bytes |
-| The samples `Square`, `Structs`, `Spans` and `TrafficLights` | 1.7, 2.4, 5.5 and 8.2 KB | 20, 32, 66 and 68 bytes |
-| The samples `PrintedText`, `FloatMath` and `TimeSpans` | 13.4, 17.1 and 22.1 KB | 70, 20 and 23 bytes |
+| The samples `Square`, `Structs`, `Spans` and `TrafficLights` | 1.3, 2.7, 5.1 and 7.7 KB | 20, 32, 67 and 68 bytes |
+| The samples `PrintedText`, `FloatMath` and `TimeSpans` | 13.7, 17.3 and 22.4 KB | 70, 20 and 23 bytes |
 
 ## Limits on the Uno
 
@@ -228,9 +228,25 @@ What things take of the 31.5 KB of flash and the 2 KB of RAM:
 - **One** serial port, one I2C bus and one SPI bus; the console's port is D0 and D1.
 - **The stack check**: a recursion with no end, or an array too big for the stack, stops with `Stack overflow.`, as on the
   Pico. The methods that can call themselves check the stack, and those with 64 bytes of arrays or more (256 on the other
-  chips), 128 bytes above the static fields. A program with none of these has no check and is not a byte bigger. The 128
+  chips), 128 bytes above the static fields; so do those that copy structs of 32 bytes or more, from 64 bytes of them on,
+  and the methods that call them. A program with none of these has no check and is not a byte bigger. The 128
   bytes hold an interrupt and small calls, not the text of a `double`, which takes some 700: a recursion that prints one at
   each level still writes over the static fields before a check finds it out.
+  One small gap is left with big structs: a method that copies them checks once its variables have their room on the stack,
+  so when that room is not there, an interrupt in the few instructions before the check still writes below the stack, over
+  static fields. The program stops with `Stack overflow.` all the same. An array has no such gap: its method asks for the
+  room before it takes it.
+- **How much stack a program has** before that: the RAM, less its static fields, less the 128 bytes. The line `chipsharp
+  build` ends with has the first two. A program that keeps 256 readings in a `static readonly short[]` says
+
+  ```
+  flash 5.0 KB of 31.5 KB (16.0%), RAM 580 bytes of 2 KB (stack 512 bytes reserved)
+  ```
+
+  so its static fields and the runtime's take 580 of the 2048 bytes, and 2048 - 580 - 128 = 1340 are for the methods that
+  run at one time, their arrays, variables and return addresses. In the simulator a `stackalloc` of 1327 bytes in a method
+  of that program works, and one of 1328 stops with `Stack overflow.` The 512 bytes in the line are not the stack's size: they
+  are what the static fields must leave, or the program does not build.
 
 ## How it works on an AVR
 
@@ -249,14 +265,36 @@ What things take of the 31.5 KB of flash and the 2 KB of RAM:
   samples' code takes 5% less flash, loops of counters and small numbers up to half less (ForLoops: 310 bytes instead
   of 588).
 - **What LLVM 22 gets wrong on an AVR**, and is kept from: a copy of LLVM's own from flash (a loop over a table made
-  into `memcpy`, which would read RAM), so `memcpy` and `memmove` are no builtins in the program; a call that passes
+  into `memcpy`, which would read RAM), so `memcpy` and `memmove` are no builtins in the program; and a call that passes
   arguments on the stack from a function without a frame pointer, which sets the stack up through r31:r30 while it may
-  hold a value, so such a function gets one (a byte of stack); and, in a function of thousands of instructions with
-  hundreds of bytes spilled, its register allocation may spill a stale byte of a register pair (the machine verifier
-  says "Using an undefined physical register"): so a function with a loop and more than 100 instructions is never
-  inlined on an AVR (LLVM would merge every function called once into its caller), and the target turns LLVM's
-  machine-sink pass off (`-mllvm -disable-machine-sink` in `avr.json`), where it showed in one such function too. LLVM
-  itself is not changed. Each of these has a test on the Uno.
+  hold a value, so such a function gets one (a byte of stack). LLVM itself is not changed. Each of these has a test on the
+  Uno.
+- **A large method stays a method of its own** when it has a loop (more than 100 of the compiler's instructions). LLVM would
+  write the code of one called from one place into its caller, and many such methods would become one with hundreds of
+  bytes of variables on the stack. That takes stack: a recursion that goes 59 calls deep in 917 bytes stopped at 24 so. It
+  takes flash, up to 17% more in programs of large methods, as what is more than 63 bytes away takes five instructions to
+  reach (the examples and samples would be 0.4% smaller). And it brings out the first of the two faults below, twice as
+  often in generated programs. LLVM's machine-sink pass is off (`-disable-machine-sink` in `targets/arch/avr.json`) for the
+  last reason too.
+- **Two faults of LLVM 22.1.8 that gave wrong numbers**, with no message, in programs built before ChipSharp 0.3.0 (build
+  such a program again):
+  - *A lost product.* The AVR leaves the result of a multiplication in the register r0, and LLVM may let it stay there until
+    it is needed; but a variable more than 63 bytes into the method's stack is read through r0 too. A method with many
+    variables or a struct on the stack, some 64 bytes of them, that multiplies small numbers could then go on with a wrong
+    one (in 4 of 36 made-up methods with 20 to 34 `int`s, and in one of seven generated programs of large methods with
+    loops). It shows only in the finished assembly, so `chipsharp build` reads the assembly of every file and puts such a
+    place right with instructions that keep the product: 4 bytes, or 8 where the product itself is stored that far. A
+    program without one, all the examples and samples, is the same to the byte. The first build takes some 1.5 seconds
+    longer, one with the build cache 0.15.
+    What cannot be put right that way (in 1 of 495 generated programs) is compiled without the part of LLVM that mostly
+    does it, its register coalescer, and looked through again. The build says so in a note, as the file is then some 10 to
+    20% bigger. `"lostProducts"` in `targets/arch/avr.json` turns this off (`"ignore"`), to see whether a later LLVM still
+    needs it: it does while a program prints right numbers without that and wrong ones with it.
+  - *Big structs and many arguments.* When a call passes more than 63 bytes of arguments on the stack, LLVM puts single bytes
+    in the wrong place, so a `Bytes128` or a `Gps` passed by value could arrive with wrong bytes. So on an AVR a struct of 32
+    bytes or more is copied with `memcpy` and passed and returned by its address, as a copy of the caller's (a third of the
+    flash it took), and a call with more than 63 bytes of arguments all the same passes them in one block of memory. What
+    the program sees is C#'s: the method has a copy of its own.
 - **Zig**: the clang inside Zig compiles the runtime's C and the program's LLVM IR with `-mcpu=atmega328p
   -mmcu=atmega328p` (both: `-mmcu` alone would be the generic avr2, without `mul`, `jmp` and `movw`), and its ld.lld
   links them with the target's linker script.
@@ -273,11 +311,11 @@ Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t uno` in their fold
 | `uno-button` | A button between D2 and GND toggles the LED "L" through the pin event (INT0, falling edges); `Pin.Input(2, Pull.Up)` turns D2's pull-up on, so the button needs no resistor | 1.6 KB, 26 bytes of RAM |
 | `uno-serial` | A count on the console (USART0, 115200 baud) every second, and what is typed into it sent straight back (`Uart.Available`, `ReadByte`, `WriteByte`); in Wokwi, the serial monitor under the Uno | 5.0 KB, 134 bytes of RAM |
 | `uno-traffic-light` | The Pico traffic light with an LCD brought to the Uno, with no heap: one signal (A0, A1, A2) for two lanes, the turn's countdown on a 7-segment display (D3, D4, D7 to D11, `SevenSegment`), a 16x2 LCD on I2C (`Road 1   turn 8s`, `green         4s`), a button on D2 that cuts a green short, the LED "L" blinking from the timer event; over the serial port exactly what the Pico's traffic lights print, line for line | 13.0 KB, 136 bytes of RAM |
-| `uno-lcd-clock` | The date and the time on a 16x2 LCD, once a second, from a DS1307 read at start-up (`Clock.Start(Ds1307.Read())`) or a date it sets a halted one to; `TryFormat` into a span for `Lcd.Line`; both on I2C (A4, A5) | 23.9 KB, 96 bytes of RAM |
-| `uno-servo` | A servo on D9 follows a potentiometer on A0 (`Adc.Read`, then `Pwm.PulseMicroseconds` of 1 to 2 ms at 50 Hz), and each change of 5 degrees goes to the console | 9.2 KB, 98 bytes of RAM |
+| `uno-lcd-clock` | The date and the time on a 16x2 LCD, once a second, from a DS1307 read at start-up (`Clock.Start(Ds1307.Read())`) or a date it sets a halted one to; `TryFormat` into a span for `Lcd.Line`; both on I2C (A4, A5) | 24.0 KB, 96 bytes of RAM |
+| `uno-servo` | A servo on D9 follows a potentiometer on A0 (`Adc.Read`, then `Pwm.PulseMicroseconds` of 1 to 2 ms at 50 Hz), and each change of 5 degrees goes to the console | 9.8 KB, 98 bytes of RAM |
 | `uno-ws2812-ring` | A ring of 16 WS2812B LEDs on D6 (`Ws2812Pin`, the runtime's loop counted in cycles): a dot runs round it over a dim blue, a lap a second, red, then green, then white; in Wokwi, a `wokwi-led-ring` of 16 | 5.6 KB, 78 bytes of RAM |
 | `uno-led-keys` | A TM1638 LED and key board (`Tm1638`, D2 to D4) counts its buttons' presses and lights its LEDs, and an HT16K33 4-digit backpack on I2C (`Ht16k33`) shows the time with a blinking colon; no `diagram.json` (Wokwi has neither part) | 11.4 KB, 74 bytes of RAM |
-| `uno-apa102` | A rainbow turning round 16 APA102 (or SK9822) LEDs on the SPI bus (`Apa102`, D13 and D11, 4 MHz), dimmed with their own brightness; a button on D2 freezes it in white; no `diagram.json` (Wokwi has no APA102) | 8.6 KB, 68 bytes of RAM |
+| `uno-apa102` | A rainbow turning round 16 APA102 (or SK9822) LEDs on the SPI bus (`Apa102`, D13 and D11, 4 MHz), dimmed with their own brightness; a button on D2 freezes it in white; no `diagram.json` (Wokwi has no APA102) | 8.7 KB, 68 bytes of RAM |
 
 The circuits are wired directly (Wokwi needs no resistors; a real LED or segment needs one of 220 ohm), with no wire
 across a part: the LEDs' and the display's commons on GND, the button between D2 and GND, the LCD in I2C mode and the

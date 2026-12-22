@@ -374,6 +374,17 @@ public static class HardwareContract
         Call("Wi-Fi", "wifi", "WifiAddress", $"{ChipRuntime}.WifiAddress", U32) with { Interpreter = false },
         Wait("Wi-Fi", "wifi", "WifiDisconnect", $"{ChipRuntime}.WifiDisconnect", Void) with { Interpreter = false },
 
+        // ChipSharp.Hardware.Ethernet (ChipSharp.Library's ChipRuntime.Ethernet...): the board's Ethernet port (native
+        // Ethernet A); the Connects and Disconnect wait; the native code's only (see Interpreter)
+        Wait("Ethernet", "ethernet", "EthernetConnect", $"{ChipRuntime}.EthernetConnect", I32, ("timeout", I32))
+            with { Interpreter = false },
+        Wait("Ethernet", "ethernet", "EthernetUseAddress", $"{ChipRuntime}.EthernetUseAddress", I32, ("address", U32),
+            ("subnet_mask", U32), ("gateway", U32), ("name_server", U32), ("timeout", I32)) with { Interpreter = false },
+        Call("Ethernet", "ethernet", "EthernetConnected", $"{ChipRuntime}.EthernetConnected", I32) with { Interpreter = false },
+        Call("Ethernet", "ethernet", "EthernetAddress", $"{ChipRuntime}.EthernetAddress", U32) with { Interpreter = false },
+        Wait("Ethernet", "ethernet", "EthernetDisconnect", $"{ChipRuntime}.EthernetDisconnect", Void)
+            with { Interpreter = false },
+
         // ChipSharp.Hardware.Storage (ChipSharp.Library's ChipRuntime.Storage...): the flash the program leaves free, or
         // the data EEPROM; Read, Write and Erase wait (an erase takes milliseconds); the native code's only (see
         // Interpreter)

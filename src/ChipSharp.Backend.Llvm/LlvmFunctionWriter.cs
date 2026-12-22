@@ -47,6 +47,22 @@ internal sealed class LlvmFunctionWriter
 
     private readonly Dictionary<TirSlot, string> _slots = [];
     private readonly Dictionary<TirBlock, string> _labels = [];
+
+    /// <summary>The values of the function that are in memory, whose address <see cref="_values"/> has.</summary>
+    private readonly LlvmMemoryValues _inMemory;
+
+    /// <summary>The places of <see cref="_inMemory"/> in the frame, e.g. "%value", "%value_2".</summary>
+    private readonly List<string> _places = [];
+
+    /// <summary>Where the function writes its result, for one that is a value in memory: "%result".</summary>
+    private string? _result;
+
+    /// <summary>
+    /// On an AVR, the structs the function's calls pass their arguments in (<see cref="LlvmAvrCalls.TakesBlock(TirFunction,
+    /// LlvmTypes)"/>), one for each struct type, e.g. "{ i32, %struct.Program_Big }" and "%call.arguments".
+    /// </summary>
+    private readonly Dictionary<string, string> _callBlocks = [];
+
     private int _nextTemporary;
 
     /// <summary>The label of the block that stops the program with NullReferenceException; null until a nullcheck needs it.</summary>
@@ -63,7 +79,11 @@ internal sealed class LlvmFunctionWriter
         _typeDescriptors = typeDescriptors;
         _text = text;
         _declarations = declarations;
+        _inMemory = new LlvmMemoryValues(function, types);
     }
+
+    /// <summary>On an AVR, <see cref="LlvmStackChecks.AvrOverflowJump"/>; null on any other target.</summary>
+    public string? OverflowJump { get; init; }
 
     /// <summary>Where the function checks the stack: see <see cref="LlvmStackChecks"/>.</summary>
     public LlvmStackCheck StackCheck { get; init; }
@@ -125,10 +145,19 @@ internal sealed class LlvmFunctionWriter
 
         // internal: only chipsharp_entry and the exported functions are called from outside, so LLVM may inline and
         // drop the rest. nounwind: nothing unwinds yet, and without it ARM targets would want the C++ unwinder linked in.
-        var parameters = string.Join(", ", _function.Parameters.Select(Typed));
+        var takesBlock = IsAvr && LlvmAvrCalls.TakesBlock(_function, _types);
+        var taken = takesBlock ? "%" + Unique("arguments") : "";
+        var parameters = takesBlock ? $"ptr {taken}" : string.Join(", ", _function.Parameters.Select(parameter =>
+            _types.IsInMemory(parameter.Type) ? $"ptr noalias {Value(parameter)}" : Typed(parameter)));
+        if (_types.IsInMemory(_function.ReturnType))
+        {
+            _result = "%" + Unique("result");
+            parameters = $"ptr noalias {_result}" + (parameters.Length > 0 ? ", " : "") + parameters;
+        }
+
         var linkage = LlvmExports.Linkage(_function);
         var symbol = _symbols[_function];
-        if (StackCheck == LlvmStackCheck.BeforeFrame)
+        if (StackCheck is LlvmStackCheck.BeforeFrame or LlvmStackCheck.BeforeFrameAndSlots)
         {
             WriteStackCheck(linkage, symbol, parameters);
             (linkage, symbol) = ("internal ", symbol + LlvmStackChecks.FrameSuffix);
@@ -136,9 +165,9 @@ internal sealed class LlvmFunctionWriter
 
         // the part with the frame stays out of line: inlined, its arrays would be in the frame of the function that checks,
         // or of its caller, whose stack pointer would be below them before the check
-        var staysOutOfLine = StaysOutOfLine || StackCheck == LlvmStackCheck.BeforeFrame;
+        var staysOutOfLine = StaysOutOfLine || StackCheck is LlvmStackCheck.BeforeFrame or LlvmStackCheck.BeforeFrameAndSlots;
         _text.Append(CultureInfo.InvariantCulture,
-            $"define {linkage}{_types.Of(_function.ReturnType)} @{symbol}({parameters}) nounwind" +
+            $"define {linkage}{ReturnedType(_function.ReturnType)} @{symbol}({parameters}) nounwind" +
             $"{(staysOutOfLine ? " noinline" : "")}{Flash?.FunctionAttributes} {{\n");
 
         // LLVM's entry block cannot be a jump target, and TIR's may be (a loop at the very start of a method),
@@ -149,8 +178,46 @@ internal sealed class LlvmFunctionWriter
             Line($"{_slots[slot]} = alloca {_types.Of(slot.Type)}, align {SlotAlignment(slot)}");
         }
 
+        foreach (var place in _inMemory.Places)
+        {
+            _places.Add("%" + Unique("value"));
+            Line($"{_places[^1]} = alloca {_types.Of(place)}, align {_types.Alignment(place)}");
+        }
+
+        if (IsAvr)
+        {
+            foreach (var arguments in _function.Blocks.SelectMany(code => code.Instructions).Select(BlockArguments)
+                .OfType<IReadOnlyList<TirValue>>())
+            {
+                if (!_callBlocks.ContainsKey(BlockType(arguments)))
+                {
+                    _callBlocks.Add(BlockType(arguments), "%" + Unique("call.arguments"));
+                    Line($"{_callBlocks[BlockType(arguments)]} = alloca {BlockType(arguments)}, align 1");
+                }
+            }
+        }
+
+        // here, in LLVM's entry block: after a check of the stack it would be a variable made as the program runs, and with one
+        // of those LLVM makes room for each call's arguments right before it again, frame pointer or not
+        var frame = HasFrame ? "%" + Unique("avr.frame") : null;
+        if (frame is not null)
+        {
+            Line(LlvmAvrCalls.FrameVariable(frame));
+        }
+
+        if (takesBlock)
+        {
+            // each parameter's value, from the caller's struct before anything can change it: the function has a copy
+            for (var i = 0; i < _function.Parameters.Count; i++)
+            {
+                var address = Temporary();
+                Line($"{address} = getelementptr {BlockType(_function.Parameters)}, ptr {taken}, i32 0, i32 {i}");
+                Line($"{Value(_function.Parameters[i])} = load {PassedType(_function.Parameters[i].Type)}, ptr {address}, align 1");
+            }
+        }
+
         string? stackOverflow = null;
-        if (StackCheck == LlvmStackCheck.BeforeSlots)
+        if (LlvmStackChecks.HasCheckInFrame(StackCheck))
         {
             var slots = Unique("slots");
             stackOverflow = CheckStack(slots);
@@ -170,12 +237,9 @@ internal sealed class LlvmFunctionWriter
             Line($"call void asm sideeffect \"\", \"r,~{{memory}}\"(ptr {_slots[slot]})");
         }
 
-        if (HasFrame)
+        if (frame is not null)
         {
-            foreach (var line in LlvmAvrCalls.FrameLines("%" + Unique("avr.frame")))
-            {
-                Line(line);
-            }
+            Line(LlvmAvrCalls.FrameStore(frame));
         }
 
         if (StackCheck == LlvmStackCheck.AfterSlots)
@@ -206,7 +270,9 @@ internal sealed class LlvmFunctionWriter
         if (stackOverflow is not null)
         {
             _text.Append('\n').Append(stackOverflow).Append(":\n");
-            Line($"call void @{LlvmStackChecks.OverflowSymbol}()");
+            Line(OverflowJump is { } jump && LlvmStackChecks.HasCheckInFrame(StackCheck)
+                ? jump
+                : $"call void @{LlvmStackChecks.OverflowSymbol}()");
             Line("unreachable");
         }
 
@@ -220,13 +286,25 @@ internal sealed class LlvmFunctionWriter
     private string CheckStack(string next)
     {
         var (pointer, low, overflow) = ("%" + Unique("stack.pointer"), "%" + Unique("stack.low"), Unique("stack_overflow"));
-        CheckStack(pointer, low, 0, overflow, next);
+        if (IsAvr && LlvmStackChecks.HasCheckInFrame(StackCheck))
+        {
+            WriteCheck(LlvmStackChecks.CheckBothEnds(pointer, low, overflow, next));
+            _declarations.Add(LlvmStackChecks.TopDeclaration);
+        }
+        else
+        {
+            CheckStack(pointer, low, 0, overflow, next);
+        }
+
         return overflow;
     }
 
-    private void CheckStack(string pointer, string low, long bytes, string overflow, string next)
+    private void CheckStack(string pointer, string low, long bytes, string overflow, string next) =>
+        WriteCheck(LlvmStackChecks.Check(pointer, low, bytes, _types.Of(TirType.NativeInt), overflow, next));
+
+    private void WriteCheck(IEnumerable<string> lines)
     {
-        foreach (var line in LlvmStackChecks.Check(pointer, low, bytes, _types.Of(TirType.NativeInt), overflow, next))
+        foreach (var line in lines)
         {
             Line(line);
         }
@@ -243,12 +321,12 @@ internal sealed class LlvmFunctionWriter
     /// </summary>
     private void WriteStackCheck(string linkage, string symbol, string parameters)
     {
-        var returns = _types.Of(_function.ReturnType);
+        var returns = ReturnedType(_function.ReturnType);
         _text.Append($"define {linkage}{returns} @{symbol}({parameters}) nounwind{Flash?.FunctionAttributes} {{\ncheck:\n");
-        CheckStack("%stack.pointer", "%stack.low", LlvmStackChecks.FrameBytes(_function, _types.Layout), "stack_overflow", "frame");
+        CheckStack("%stack.pointer", "%stack.low", LlvmStackChecks.FrameBytes(_function, _types), "stack_overflow", "frame");
         _text.Append("\nframe:\n");
         var call = $"tail call {returns} @{symbol}{LlvmStackChecks.FrameSuffix}({parameters})";
-        var isVoid = _function.ReturnType.Kind == TirTypeKind.Void;
+        var isVoid = returns == "void";
         Line(isVoid ? call : $"%result = {call}");
         Line(isVoid ? "ret void" : $"ret {returns} %result");
         _text.Append("\nstack_overflow:\n");
@@ -259,6 +337,11 @@ internal sealed class LlvmFunctionWriter
 
     private void Write(TirInstruction instruction)
     {
+        if (_inMemory.PlaceOf(instruction) is { } place)
+        {
+            _values[instruction] = _places[place];
+        }
+
         switch (instruction)
         {
             case TirConst constant:
@@ -302,6 +385,15 @@ internal sealed class LlvmFunctionWriter
                 Convert(convert);
                 break;
 
+            case TirLoad or TirPointerLoad when _types.IsInMemory(instruction.Type):
+                if (!_inMemory.IsDirect(instruction))
+                {
+                    CopyInto(Value(instruction), _types.Alignment(instruction.Type), instruction, isVolatile: false, isOwn: true,
+                        isShared: false);
+                }
+
+                break;
+
             case TirLoad load:
                 Define(load, $"load {Volatile(load.Slot.IsVolatile)}{_types.Of(load.Type)}, {Address(load.Slot)}");
                 break;
@@ -310,8 +402,18 @@ internal sealed class LlvmFunctionWriter
                 Line(StoreZero(slot.Type, _slots[slot], _types.Alignment(slot.Type), slot.IsVolatile));
                 break;
 
+            case TirStore store when _types.IsInMemory(store.Value.Type):
+                CopyInto(_slots[store.Slot], _types.Alignment(store.Slot.Type), store.Value, store.Slot.IsVolatile, isOwn: true,
+                    _inMemory.IsShared(store.Slot));
+                break;
+
             case TirStore store:
                 Line($"store {Volatile(store.Slot.IsVolatile)}{Typed(store.Value)}, {Address(store.Slot)}");
+                break;
+
+            case TirZero zero when _inMemory.PlaceOf(zero) is not null:
+                // an argument, a value in memory
+                Line(StoreZero(zero.Type, Value(zero), _types.Alignment(zero.Type), isVolatile: false));
                 break;
 
             case TirZero zero:
@@ -353,6 +455,24 @@ internal sealed class LlvmFunctionWriter
                 // memset does not say how wide its writes are
                 Line(StoreZero(zero.Type, Value(store.Address), store.IsUnaligned ? 1 : _types.Alignment(zero.Type),
                     isVolatile: false));
+                break;
+
+            case TirPointerStore { IsVolatile: false } store when _types.IsInMemory(store.Value.Type):
+                CopyInto(Value(store.Address), store.IsUnaligned ? 1 : _types.Alignment(store.Value.Type), store.Value,
+                    isVolatile: false, isOwn: false, _inMemory.IsShared(store.Address));
+                break;
+
+            case TirPointerStore store when _types.IsInMemory(store.Value.Type):
+                // volatile: the elements one by one, as the store says; a copy does not say how wide its writes are
+                var (wholeType, whole) = (_types.Of(store.Value.Type), LlvmText.Zero(store.Value.Type));
+                if (store.Value is not TirZero)
+                {
+                    whole = Temporary();
+                    Line($"{whole} = load {wholeType}, ptr {Value(store.Value)}, align {_types.Alignment(store.Value.Type)}");
+                }
+
+                Line($"store volatile {wholeType} {whole}, {Typed(store.Address)}, " +
+                    $"align {(store.IsUnaligned ? 1 : _types.Alignment(store.Value.Type))}");
                 break;
 
             case TirPointerStore store:
@@ -465,8 +585,8 @@ internal sealed class LlvmFunctionWriter
             case TirCall call:
                 // TODO: no signext/zeroext on arguments yet. Calls between ChipSharp functions do not need them,
                 // and the runtime's functions take i32 and i64 only; a C function taking a bool, i8 or i16 would.
-                var arguments = string.Join(", ", call.Arguments.Select(Typed));
-                var callText = $"call {_types.Of(call.Type)} @{_symbols[call.Callee]}({arguments})" +
+                var arguments = Arguments(call);
+                var callText = $"call {ReturnedType(call.Type)} @{_symbols[call.Callee]}({arguments})" +
                     (call.Callee.ReturnsTwice ? " returns_twice" : "");
                 if (ForgetRegisters is { } forget && call.Callee.Kind == TirFunctionKind.External
                     && LlvmCollectCalls.Collects(_symbols[call.Callee]))
@@ -474,7 +594,7 @@ internal sealed class LlvmFunctionWriter
                     Line(forget);
                 }
 
-                if (call.HasResult)
+                if (call.HasResult && !_types.IsInMemory(call.Type))
                 {
                     Define(call, callText);
                 }
@@ -496,9 +616,9 @@ internal sealed class LlvmFunctionWriter
                     callee = function;
                 }
 
-                var indirectText = $"call {_types.Of(call.Type)} {callee}" +
-                    $"({string.Join(", ", call.Arguments.Select(Typed))})";
-                if (call.HasResult)
+                var indirectText = $"call {ReturnedType(call.Type)} {callee}" +
+                    $"({Arguments(call)})";
+                if (call.HasResult && !_types.IsInMemory(call.Type))
                 {
                     Define(call, indirectText);
                 }
@@ -510,6 +630,19 @@ internal sealed class LlvmFunctionWriter
                 break;
 
             case TirReturn { Value: null }:
+                Line("ret void");
+                break;
+
+            case TirReturn { Value: { } value } when _result is not null:
+                if (value is TirZero)
+                {
+                    Line(StoreZero(value.Type, _result, _types.Alignment(value.Type), isVolatile: false));
+                }
+                else
+                {
+                    CopyInto(_result, _types.Alignment(value.Type), value, isVolatile: false, isOwn: true, isShared: false);
+                }
+
                 Line("ret void");
                 break;
 
@@ -528,6 +661,129 @@ internal sealed class LlvmFunctionWriter
             default:
                 throw new ChipSharpException(
                     $"Function '{_function.Name}': the llvm code generator does not support '{instruction}' yet.");
+        }
+    }
+
+    /// <summary>
+    /// The arguments of a call as an operand list; on an AVR, for a call that takes them in a struct
+    /// (<see cref="LlvmAvrCalls"/>), the lines that fill it, and its address.
+    /// </summary>
+    private string Arguments(TirInstruction call)
+    {
+        var result = _types.IsInMemory(call.Type) ? [$"ptr {Value(call)}"] : Array.Empty<string>();
+        if (!IsAvr || BlockArguments(call) is not { } arguments)
+        {
+            return string.Join(", ", result.Concat(call.Operands.Skip(call is TirCallIndirect ? 1 : 0).Select(Typed)));
+        }
+
+        var type = BlockType(arguments);
+        for (var i = 0; i < arguments.Count; i++)
+        {
+            var address = Temporary();
+            Line($"{address} = getelementptr {type}, ptr {_callBlocks[type]}, i32 0, i32 {i}");
+            Line($"store {Typed(arguments[i])}, ptr {address}, align 1");
+        }
+
+        return string.Join(", ", result.Append($"ptr {_callBlocks[type]}"));
+    }
+
+    /// <summary>The arguments of a call that passes them in a struct; null for any other instruction.</summary>
+    private IReadOnlyList<TirValue>? BlockArguments(TirInstruction instruction) => instruction switch
+    {
+        TirCall call when LlvmAvrCalls.TakesBlock(call.Callee, _types) => call.Arguments,
+        TirCallIndirect call when LlvmAvrCalls.TakesBlock(call.Type, call.Arguments, _types) => call.Arguments,
+        _ => null,
+    };
+
+    private string BlockType(IReadOnlyList<TirValue> arguments) =>
+        $"{{ {string.Join(", ", arguments.Select(argument => PassedType(argument.Type)))} }}";
+
+    /// <summary>What a function that returns <paramref name="type"/> returns: nothing, for a value in memory.</summary>
+    private string ReturnedType(TirType type) => _types.IsInMemory(type) ? "void" : _types.Of(type);
+
+    /// <summary>What a parameter of <paramref name="type"/> takes: the address of a value in memory, any other as it is.</summary>
+    private string PassedType(TirType type) => _types.IsInMemory(type) ? "ptr" : _types.Of(type);
+
+    /// <summary>
+    /// Copies the bytes of <paramref name="value"/>, a value in memory, or those a direct load reads
+    /// (<see cref="LlvmMemoryValues.IsDirect"/>), or a load whose place <paramref name="target"/> is.
+    /// <para>
+    /// A copy from or to memory that others can reach has a fence before and after it: inline assembly without an instruction,
+    /// which LLVM must take to read and write any memory but the function's own variables. So the bytes that others can reach
+    /// are read, or written, between the two, and the original may be another from there on: LLVM cannot read it again in place
+    /// of the copy, nor build the copy in it before its time. It holds for any write LLVM cannot see, as the assembly may be any
+    /// of them, an interrupt handler of the module included. No address goes to the assembly: given that of the copy, LLVM had
+    /// to keep every byte of it (the tests' Structs/Large took 1271 bytes of stack on the Uno for 155); so it keeps what the
+    /// function uses, read there and then, and drops the copies between its variables as before.
+    /// </para>
+    /// </summary>
+    /// <param name="target">Where to.</param>
+    /// <param name="align">The alignment the target has.</param>
+    /// <param name="value">What to copy.</param>
+    /// <param name="isVolatile">True for a target whose bytes are written each time (a slot a try block writes).</param>
+    /// <param name="isOwn">
+    /// True for a target that no address of the program reaches into the middle of: a slot of the function, or a place that
+    /// only this function and its caller know. The source is then the same bytes, or others.
+    /// </param>
+    /// <param name="isShared">True for a target that others can reach (<see cref="LlvmMemoryValues.IsShared(TirValue)"/>).</param>
+    private void CopyInto(string target, int align, TirValue value, bool isVolatile, bool isOwn, bool isShared)
+    {
+        // see the remarks above
+        const string Fence = "call void asm sideeffect \"\", \"~{memory}\"()";
+        var sharesSource = false;
+        var (type, size) = (_types.Of(value.Type), LlvmText.Integer(_types.Layout.SizeOf(value.Type)));
+        var length = _types.Of(TirType.NativeInt);
+        var (source, sourceAlign, mayOverlap) = (_values.GetValueOrDefault(value) ?? "", _types.Alignment(value.Type), false);
+        var isDirect = _inMemory.IsDirect(value);
+        if (isDirect || (value is TirLoad or TirPointerLoad && source == target))
+        {
+            switch (value)
+            {
+                case TirLoad load:
+                    source = _slots[load.Slot];
+                    sharesSource = _inMemory.IsShared(load.Slot);
+                    isVolatile |= load.Slot.IsVolatile;
+                    mayOverlap = !isOwn;
+                    break;
+
+                case TirPointerLoad load when load.IsVolatile:
+                    var whole = Temporary();
+                    Line($"{whole} = load volatile {type}, {Typed(load.Address)}, align {(load.IsUnaligned ? 1 : sourceAlign)}");
+                    Line($"store {type} {whole}, ptr {target}, align {align}");
+                    return;
+
+                case TirPointerLoad load:
+                    source = Value(load.Address);
+                    sharesSource = _inMemory.IsShared(load.Address);
+                    sourceAlign = load.IsUnaligned ? 1 : sourceAlign;
+                    mayOverlap = isDirect;
+                    if (Memory(load.Address) == TirMemory.Constants
+                        || (Memory(load.Address) == TirMemory.Unknown && Flash!.MayBeFlash(load.Address)))
+                    {
+                        // the runtime's memcpy reads flash where bit 15 of the address says so
+                        _declarations.Add($"declare ptr @memcpy(ptr, ptr, {length}) nounwind" +
+                            Flash!.DeclarationAttributes("memcpy"));
+                        Line($"call ptr @memcpy(ptr {target}, ptr {source}, {length} {size})");
+                        return;
+                    }
+
+                    break;
+            }
+        }
+
+        var isFenced = sharesSource || isShared;
+        if (isFenced)
+        {
+            Line(Fence);
+        }
+
+        var copy = $"llvm.{(mayOverlap ? "memmove" : "memcpy")}.p0.p0.{length}";
+        _declarations.Add($"declare void @{copy}(ptr, ptr, {length}, i1 immarg)");
+        Line($"call void @{copy}(ptr align {align} {target}, ptr align {sourceAlign} {source}, {length} {size}, " +
+            $"i1 {(isVolatile ? "true" : "false")})");
+        if (isFenced)
+        {
+            Line(Fence);
         }
     }
 
@@ -666,7 +922,8 @@ internal sealed class LlvmFunctionWriter
 
     private string Value(TirValue value) => _values[value];
 
-    private string Typed(TirValue value) => $"{_types.Of(value.Type)} {Value(value)}";
+    /// <summary>A value as an operand; for one in memory, its address.</summary>
+    private string Typed(TirValue value) => $"{PassedType(value.Type)} {Value(value)}";
 
     /// <summary>A slot as the address of a load or store, e.g. "ptr %s.sum, align 4".</summary>
     private string Address(TirSlot slot) => $"ptr {_slots[slot]}, align {_types.Alignment(slot.Type)}";
@@ -678,11 +935,14 @@ internal sealed class LlvmFunctionWriter
     /// whole array apart, element by element, before it makes a memset of it, in a time that grows faster than the array: a
     /// program that zeroes a byte[16384] took clang 26 seconds on the ESP32, and 0.07 with llvm.memset. The machine code
     /// calls the runtime's memset for a zero this large either way, but for a volatile one (into a slot a try block writes):
-    /// LLVM stored its elements one by one, 6 KB of code for 1 KB of zeros on the Pico.
+    /// LLVM stored its elements one by one, 6 KB of code for 1 KB of zeros on the Pico. A struct that is a value in memory
+    /// (<see cref="LlvmTypes.IsInMemory"/>) is cleared so whatever its size: from a store of the whole, LLVM takes the struct
+    /// and every copy of it apart, byte by byte (54 KB of code for a few copies of one of 420 bytes on an AVR, now 3.6).
     /// </summary>
     private string StoreZero(TirType type, string address, int align, bool isVolatile)
     {
-        if (!type.IsAggregate || _types.Layout.SizeOf(type) < LargeZero)
+        var isInMemory = type.Kind == TirTypeKind.Struct && _types.IsInMemory(type);
+        if (!type.IsAggregate || (_types.Layout.SizeOf(type) < LargeZero && !isInMemory))
         {
             return $"store {Volatile(isVolatile)}{_types.Of(type)} {LlvmText.Zero(type)}, ptr {address}, align {align}";
         }

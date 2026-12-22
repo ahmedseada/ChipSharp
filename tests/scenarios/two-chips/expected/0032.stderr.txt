@@ -1,0 +1,1 @@
+two-chips.mjs: --late is not for a serial line: both ends keep one time.

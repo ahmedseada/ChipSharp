@@ -59,6 +59,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 
 - [Hardware](hardware/index.md): `ChipSharp.Hardware` and `ChipSharp.Components`, and what a program references
 - [Pins](hardware/pins.md)
+- [Ethernet](hardware/ethernet.md): the board's own port on the ESP32's MAC (WT32-ETH01, Olimex ESP32-POE) and the STM32H743's under lwIP (NUCLEO-H743ZI2, WeAct H743 with a LAN8720 module), DHCP or a fixed address, Net over it
 - [Networking](hardware/net.md): Net (TCP, UDP, names), IpEndPoint, NetError; INetwork and NetStack for code written once for any network part: on the PC (Winsock) so far; the ESP32-S3 and ESP32 next
 - [Wi-Fi access point](hardware/wifi-access-point.md): `WifiAccessPoint` and `IWifiAccessPoint`: a Wi-Fi network of the board's own on the ESP32-S3 and ESP32 (through ESP-IDF, not yet tried on a real board), and a stand-in on the PC
 - [ESP-NOW](hardware/esp-now.md): `EspNow` and `MacAddress`, messages between ESP32s: on the ESP32-S3 and ESP32 (through ESP-IDF, not yet tried on a real board), and a stand-in on the PC with scripted peers and a trace
@@ -106,7 +107,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [Radio parts](components/radio-parts.md): RFID reader (RC522, NFC reader (PN532) and NDEF messages), 2.4 GHz radio (nRF24L01+), Wi-Fi modem (ESP-AT), one Wi-Fi interface for any part (IWifi, WifiRadio), Bluetooth interfaces for any part (IBlePeripheral, BleRadio, BleSerialPort); Wi-Fi modem (ESP-AT) with TCP, UDP, HTTP, MQTT and SNTP over it (example pico-espat-web); 433 MHz serial radio (HC-12)
 - [Serial and bus parts](components/serial-bus-parts.md): MP3 player (DFPlayer Mini), stepper driver settings (TMC2209), CAN over SPI (MCP2515), LoRa radios (SX1276, RFM95W, SX1262), RS485 with Modbus RTU, dust (PMS5003) and CO2 (MH-Z19) sensors
 - [HTTP, MQTT and SNTP](components/network-protocols.md): a web server's pages, MQTT messages, and the clock from a time server, with no heap, over any network part
-- [Ethernet](components/ethernet.md): a W5500 module on any chip's SPI bus (`W5500`): TCP, UDP, DHCP and DNS, under the HTTP, MQTT and SNTP clients; not yet tried with a real module
+- [Ethernet](components/ethernet.md): a W5500 module on any chip's SPI bus (`W5500`; native port: [Ethernet](hardware/ethernet.md)): TCP, UDP, DHCP and DNS, under the HTTP, MQTT and SNTP clients; not yet tried with a real module
 - [DMX512 and LIN](components/dmx-lin.md): stage lighting, sent and received through an RS485 transceiver; the commander and responders of a LIN bus
 - [Bluetooth modules](components/bluetooth-modules.md): HM-10 and its clones (CC41-A, BT05, MLT-BT05, AT-09, JDY-08), HC-05, HC-06, as serial links to a phone
 - [Multiplexers](components/multiplexers.md): select-pin analog muxes (74HC4051, CD74HC4067, CD4051B, CD4067B, 4052, 4053) and I2C muxes (TCA9548A, PCA9548A, PCA9546A, PCA9545A, PCA9544A, PCA9542A, PCA9547)

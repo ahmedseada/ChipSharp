@@ -60,7 +60,7 @@ public sealed class EspIdfSetupTests : IDisposable
             "flasher)", lines[2]);
         var size = WifiTools.Sum(id => request.Manifest[id].Download!.TotalSize!.Value) + request.Manifest["esp-idf-python"].PackagesSize!.Value;
         Assert.Contains($"  (--with-wifi adds esp-idf, xtensa-esp-elf, cmake, ninja, esp-idf-python, esptool: what a program that " +
-            $"uses Wifi or Ble builds with, {Sizes.Text(size)} to download)", lines);
+            $"uses Wifi, Ble, EspNow, ThreadNetwork, Zigbee or Ethernet builds with, {Sizes.Text(size)} to download)", lines);
         Assert.Equal("Every tool esp32s3-devkitc needs is here.", lines[^1]);
     }
 

@@ -1,0 +1,75 @@
+{
+  // ST NUCLEO-H743ZI2 (MB1364): an STM32H743ZI (LQFP144) with an RMII Ethernet PHY and its RJ45 jack, an on-board
+  // STLINK-V3E (SWD, and a virtual COM port on USART3), three user LEDs, a user button and a USB OTG_FS port. Sources: ST's
+  // UM2407 Rev 6 (April 2026), "STM32H7 Nucleo-144 boards (MB1364)": 7.3 (the STLINK-V3E), 7.5.1 (the HSE: "MCO from
+  // ST-LINK (Default) ... fixed at 8 MHz and connected to PF0/PH0-OSC_IN"), 7.5.2 (the LSE: the X2 crystal on PC14 and PC15
+  // by default), 7.6.1 (the LEDs), 7.6.2 (the buttons), 7.6.5 and Table 10 (the virtual COM port: "PD8 USART3 TX", "PD9
+  // USART3 RX"), 7.6.7 and Table 13 (Ethernet: "Ethernet PHY is connected to the STM32H7 series microcontroller via the
+  // RMII interface. The PHY RMII_REF_CLK generates the 50 MHz clock", "JP6 and SB72 must be ON when using Ethernet", and
+  // the pins). Native Ethernet B; not yet tried on a real board.
+  "name": "nucleo-h743zi2",
+  "inherits": "stm32h743zi",
+  "boardName": "NUCLEO-H743ZI2",
+  "clockHz": 400000000,
+  // the HSE: the STLINK-V3E's 8 MHz MCO on PH0, a clock from outside (HSEBYP), not a crystal (7.5.1); PLL1 from it / 2,
+  // 4 MHz in, * 200, the VCO at 800 MHz as with the WeAct's 25 MHz crystal (Stm32h743Runtime.BoardHeader)
+  "hse": { "hz": 8000000, "bypass": true },
+  // serial port 0 and the console: USART3 on PD8 (TX) and PD9 (RX), the STLINK-V3E's virtual COM port (7.6.5, Table 10;
+  // SB12 and SB19 on, their default), so the console is the same USB cable that flashes the board
+  "uart0": { "usart": 3 },
+  "pins": {
+    "LED": 16,         // LD1, green, PB0 (SB39 on, its default): lit while high (7.6.1)
+    "LED_YELLOW": 65,  // LD2, yellow, PE1: lit while high
+    "LED_RED": 30,     // LD3, red, PB14: lit while high
+    "BUTTON": 45       // B1 USER, the blue button, PC13 (SB51 on, its default: 7.6.2)
+  },
+  "capabilities": {
+    // the heap: the AXI SRAM, SRAM1 and SRAM2, and SRAM4 (512 + 256 + 64 KB); SRAM3 is the Ethernet DMA's ("link.heap")
+    "heap": "832K",
+    // ChipSharp.Hardware.Ethernet and Net on the board's own port, under lwIP (docs/hardware/ethernet.md)
+    "ethernet": true,
+    "net": true
+  },
+  // SRAM1-SRAM3 as two regions: SRAM1 and SRAM2 (256 KB) for the heap, SRAM3 (32 KB) for the Ethernet DMA's descriptors and
+  // buffers, which the DMA reaches and the heap then leaves alone (stm32h743_eth.c says why there)
+  "memory": {
+    "sram12": { "origin": "0x30000000", "size": "256K" },
+    "sram3": { "origin": "0x30040000", "size": "32K" }
+  },
+  "link": {
+    "heap": ["axisram", "sram12", "sram4"]
+  },
+  // The board's Ethernet port (Table 13): the PHY makes the 50 MHz reference clock into PA1; the PHY's MDIO address is
+  // asked of each address at the start ("auto": the manual does not give it). Pins by number, port * 16 + bit: PC1 33, PA2 2,
+  // PA1 1, PA7 7, PC4 36, PC5 37, PG11 107, PG13 109, PB13 29
+  "ethernet": { "phy": "the board's RMII PHY (U15)", "phyAddress": "auto", "mdc": 33, "mdio": 2, "refClk": 1, "crsDv": 7,
+                "rxd0": 36, "rxd1": 37, "txEn": 107, "txd0": 109, "txd1": 29, "dmaMemory": "sram3" },
+  "pinFunctions": {
+    // the pins a program may use: the chip's, but PC14 and PC15 (the LSE crystal X2, 7.5.2), PD8 and PD9 (the virtual COM
+    // port's, serial port 0's alone) and the Ethernet port's (Table 13: wired to the PHY through their solder bridges, on
+    // by default)
+    "pin": [0, 3, 4, 5, 6, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 30, 31, 32, 34, 35, 38,
+      39, 40, 41, 42, 43, 44, 45, 48, 49, 50, 51, 52, 53, 54, 55, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69,
+      70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96,
+      97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 108, 110, 111],
+    "pinEvent": [0, 3, 4, 5, 6, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 30, 31, 32, 34, 35, 38,
+      39, 40, 41, 42, 43, 44, 45, 48, 49, 50, 51, 52, 53, 54, 55, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69,
+      70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96,
+      97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 108, 110, 111],
+    "uart0.tx": [56], "uart0.rx": [57],
+    // the chip's ADC1 inputs and PWM outputs but the Ethernet port's (PA1, PA2, PA7, PC1, PC4, PC5)
+    "adc": [0, 3, 4, 5, 6, 16, 17, 32],
+    "pwm": [73, 75, 77, 78, 0, 3, 6, 16, 17, 60, 61, 62, 63]
+  },
+  "flasher": "stlink",
+  "tools": {
+    // LLVM (the chip's, inherited lists being replaced, not added to) and lwIP 2.1.3, which a program that uses Ethernet or
+    // Net is built with (setup downloads it; never in the repository)
+    "build": ["llvm", "lwip"],
+    "fallback": ["probe-rs"],
+    "drivers": ["STLINK-V3E, USB 0483:374e or 0483:374f: ST's STSW-LINK009 driver, or WinUSB with Zadig"]
+  },
+  "probeRs": {
+    "chip": "STM32H743ZITx"
+  }
+}

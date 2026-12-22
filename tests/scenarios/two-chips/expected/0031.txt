@@ -1,0 +1,15 @@
+[     0.041 ms] B: LIN responder
+[     0.051 ms] B: lamp 0, 0 commands
+[     5.054 ms] B: lamp 1, 1 commands
+[     7.782 ms] line: break 678.5 us, mark 107.7 us: 4 bytes, 85 80 1 174 (at most 520.8 us apart)
+[     7.883 ms] line: break 678.9 us, mark without end: 0 bytes
+[     9.594 ms] A: 0: sent 1 7, asked 6 0 0
+[    11.905 ms] line: 2 bytes without a break, 85 17 (at most 520.8 us apart)
+[    12.577 ms] line back: 1 byte without a break, 1
+[    19.340 ms] line: break 678.9 us, mark 107.7 us: 4 bytes, 85 80 1 174 (at most 520.8 us apart)
+[    19.441 ms] line: break 678.8 us, mark without end: 0 bytes
+[    21.193 ms] A: 1: sent 1 7, asked 6 0 0
+[    23.463 ms] line: 2 bytes without a break, 85 17 (at most 520.8 us apart)
+[    24.176 ms] line back: 1 byte without a break, 1
+[    30.000 ms] line: break 679.0 us, mark 107.7 us: 4 bytes, 85 80 1 174 (at most 520.8 us apart)
+stopped: 30 ms of simulated time have passed

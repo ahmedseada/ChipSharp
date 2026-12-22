@@ -1,0 +1,91 @@
+[     1.128 ms] B: answered 10
+[     1.211 ms] B: answered 11
+[     1.298 ms] B: answered 12
+[     1.385 ms] B: answered 13
+[     1.471 ms] B: answered 14
+[     1.558 ms] B: answered 15
+[     1.646 ms] B: answered 16
+[     1.732 ms] B: answered 17
+[     1.819 ms] B: answered 18
+[     1.906 ms] B: answered 19
+[     1.992 ms] B: answered 20
+[     2.050 ms] A: asked 10, got 10
+[     2.079 ms] B: answered 21
+[     2.195 ms] B: answered 224
+[     2.279 ms] B: answered 225
+[     2.366 ms] B: answered 226
+[     2.453 ms] B: answered 227
+[     2.540 ms] B: answered 228
+[     2.626 ms] B: answered 229
+[     2.713 ms] B: answered 230
+[     2.800 ms] B: answered 231
+[     2.887 ms] B: answered 232
+[     2.974 ms] B: answered 233
+[     3.060 ms] B: answered 234
+[     3.062 ms] A: asked 20, got 11
+[     3.144 ms] B: answered 40
+[     3.251 ms] B: answered 202
+[     3.335 ms] B: answered 203
+[     3.422 ms] B: answered 204
+[     3.508 ms] B: answered 205
+[     3.595 ms] B: answered 206
+[     3.682 ms] B: answered 207
+[     3.769 ms] B: answered 208
+[     3.856 ms] B: answered 209
+[     3.942 ms] B: answered 210
+[     4.029 ms] B: answered 211
+[     4.073 ms] A: asked 30, got 12
+[     4.113 ms] B: answered 20
+[     4.199 ms] B: answered 16
+[     4.286 ms] B: answered 17
+[     4.373 ms] B: answered 18
+[     4.460 ms] B: answered 19
+[     4.547 ms] B: answered 20
+[     4.634 ms] B: answered 21
+[     4.720 ms] B: answered 22
+[     4.807 ms] B: answered 23
+[     4.894 ms] B: answered 24
+[     4.980 ms] B: answered 25
+[     5.068 ms] B: answered 26
+[     5.086 ms] A: asked 40, got 13
+[     5.154 ms] B: answered 19
+[     5.237 ms] B: answered 20
+[     5.328 ms] B: answered 21
+[     5.415 ms] B: answered 22
+[     5.501 ms] B: answered 23
+[     5.588 ms] B: answered 24
+[     5.675 ms] B: answered 25
+[     5.761 ms] B: answered 26
+[     5.849 ms] B: answered 27
+[     5.935 ms] B: answered 28
+[     6.022 ms] B: answered 29
+[     6.098 ms] A: asked 50, got 14
+[     6.109 ms] B: answered 30
+[     6.235 ms] B: answered 161
+[     6.345 ms] B: answered 176
+[     6.426 ms] B: answered 32
+[     6.512 ms] B: answered 32
+[     6.599 ms] B: answered 32
+[     6.686 ms] B: answered 33
+[     6.772 ms] B: answered 34
+[     6.860 ms] B: answered 35
+[     6.946 ms] B: answered 36
+[     7.033 ms] B: answered 37
+[     7.120 ms] B: answered 38
+[     7.206 ms] B: answered 39
+[     7.294 ms] B: answered 40
+[     7.380 ms] B: answered 41
+[     7.467 ms] B: answered 42
+[     7.554 ms] B: answered 43
+[     7.641 ms] B: answered 44
+[     7.727 ms] B: answered 45
+[     7.814 ms] B: answered 46
+[     7.901 ms] B: answered 47
+[     7.988 ms] B: answered 48
+[     8.075 ms] B: answered 49
+[     8.129 ms] A: 8 back: 15 16 17 18 19
+[     8.161 ms] B: answered 50
+[     8.236 ms] line: 75 bytes without a break, 10 11 12 13 14 15 16 17 18 19 20 224 ... (at most 319.8 us apart)
+[     9.254 ms] A: done
+[    11.067 ms] line: break 107.2 us, mark without end: 0 bytes
+stopped: 15 ms of simulated time have passed

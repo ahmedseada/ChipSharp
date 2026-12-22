@@ -73,8 +73,15 @@ public sealed class CCodeGenerator : ICodeGenerator
         types.Name(module, tags);
         var usesDouble = CheckDouble(module, reachable, settings, target);
         var reentrant = settings.Reentrant is null ? [] : CCallGraph.Reentrant(module);
-        var (stackChecks, stackLimit) = CStackChecks.Find(module, target, reachable, types, settings);
         var pointerReturns = PointerReturns(module, reachable, types, settings);
+
+        // a large zero is made in place on a chip that checks its stack, in a function whose frame is there (on the PDK14 a
+        // reentrant one); on the PC clang leaves the copy out by itself
+        var checksStack = target.HasCapability(CStackChecks.Capability);
+        var copies = module.Functions.Where(f => f.Kind == TirFunctionKind.Defined && reachable.Functions.Contains(f))
+            .ToDictionary(f => f, f => new CCopies(f, types, CLiveness.Find(f), pointerReturns.Contains(f),
+                clearsInPlace: checksStack && (settings.Reentrant is null || reentrant.Contains(f))));
+        var (stackChecks, stackLimit) = CStackChecks.Find(module, target, reachable, types, settings, copies);
         var needs = new CNeeds(types, symbols.Taken, settings.Reentrant is not null);
 
         // the parts in the order they are worked out: the data (which adds the structs of constant objects), then the
@@ -101,7 +108,7 @@ public sealed class CCodeGenerator : ICodeGenerator
         // where the compiler keeps a function's locals at fixed addresses (SDCC's pdk14), it overlays those of functions
         // that never run at once (leaves): one an interrupt runs must not share them with one Main runs
         var notOverlaid = settings.Reentrant is null ? [] : CCallGraph.InInterrupts(module);
-        foreach (var function in module.Functions.Where(f => f.Kind == TirFunctionKind.Defined && reachable.Functions.Contains(f)))
+        foreach (var function in module.Functions.Where(copies.ContainsKey))
         {
             if (functions.Length > 0)
             {
@@ -111,15 +118,20 @@ public sealed class CCodeGenerator : ICodeGenerator
             var apart = notOverlaid.Contains(function) && !reentrant.Contains(function);
             functions.Append(apart ? "/* an interrupt runs it: its locals are its own (SDCC overlays a leaf's) */\n" +
                 "#pragma save\n#pragma nooverlay\n" : "");
+            var check = stackChecks.GetValueOrDefault(function);
             new CFunctionWriter(function, types, symbols, needs)
             {
+                Copies = copies[function],
                 IsReentrant = reentrant.Contains(function),
                 ForgetRegisters = forget,
                 PointerReturns = pointerReturns,
                 StructReturnPointer = settings.StructReturnPointer,
                 LoopsTestFirst = settings.LoopsTestFirst,
                 FloatCalls = settings.FloatCalls,
-                StackLimit = stackChecks.Contains(function) ? stackLimit : null,
+                StackCheck = check,
+                FrameSymbol = check is { BeforeFrame: true }
+                    ? CTypes.Unique(symbols.Taken, symbols.Functions[function] + CStackChecks.FrameSuffix)
+                    : null,
             }.Write(functions);
             functions.Append(apart ? "#pragma restore\n" : "");
         }

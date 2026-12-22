@@ -31,7 +31,7 @@ flash 3.3 KB of 28 KB (11.9%), RAM 30 bytes of 2.5 KB (stack 512 bytes reserved)
 | The program's core | AVR (avr5), one core, no FPU: float and double in software (compiler-rt), as on the Uno |
 | CPU clock | 16 MHz from the crystal; the runtime makes sure the prescaler is 1 (CLKPR) |
 | Memory for the program | flash 0x0000–0x6FFF (28672 bytes); RAM 0x100–0xAFD (2558 bytes: RAMEND−1 and RAMEND are the bootloader key's) |
-| Heap, stack | no heap; 512 bytes of stack reserved at the end of RAM |
+| Heap, stack | no heap; 512 bytes of stack reserved at the end of RAM. The stack has all the static fields leave, less the 128 bytes of the stack check: 2558 - 30 - 128 = 2400 bytes with the 30 bytes above ([how much stack a program has](uno.md#limits-on-the-uno)) |
 | Flash, the image | Intel HEX from 0; ChipSharp's own AVR109 client ([avr-serial](../tools/avr-serial.md)) writes it through Caterina (`--flasher avrdude`: avrdude's `avr109`) |
 | USB, the console | the chip's own USB on the board's USB-C: a CDC ACM port (`usbser.sys`, no driver), USB 1209:0001 (pid.codes' test id, for testing only) |
 | Time | Timer1 at 16 MHz / 8, two counts a microsecond, its overflow counting rounds |
@@ -49,7 +49,7 @@ flash 3.3 KB of 28 KB (11.9%), RAM 30 bytes of 2.5 KB (stack 512 bytes reserved)
 ## Setting up for the ATmega32U4
 
 From ChipSharp 0.2.0, `chipsharp setup -t promicro` installs Zig (and avrdude with `--with-fallback`), and with
-`--with-emulators` Node.js, for `tools/avr-sim`, which the tests run (chipsim needs no tool):
+`--with-emulators` Arduino's AVR core, whose bootloaders chipsim's bootloader scenarios run:
 [Setting up the tools](../tools/setup.md).
 
 | What | Why, and where |

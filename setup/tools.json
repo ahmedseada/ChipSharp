@@ -651,6 +651,35 @@
       },
       "exe": "node.exe"
     },
+    "lwip": {
+      "name": "lwIP, the lightweight TCP/IP stack (its sources, which a program that uses Ethernet or Net on an STM32H743 board with an Ethernet port is built with)",
+      "version": "2.1.3",
+      "homepage": "https://savannah.nongnu.org/projects/lwip/",
+      "license": "BSD-3-Clause (lwIP's COPYING: Copyright (c) 2001, 2002 Swedish Institute of Computer Science)",
+      "windows-x64": {
+        "url": "https://download.savannah.nongnu.org/releases/lwip/lwip-2.1.3.zip",
+        "sha256": "e1f31d57d9d7e4e23ec2b76633089e3ed3d69324683683877c79f99f71e5b08c",
+        "hashSource": "pinned",
+        "archive": "zip",
+        "root": "lwip-2.1.3",
+        "size": 4192506,
+        "exclude": ["doc", "test"],
+        "note": "lwIP's release archive from its download area at Savannah, which publishes a GPG signature (lwip-2.1.3.zip.sig) and no checksum: downloaded once (2026-12-22) and its SHA-256 fixed here. Sources only: ChipSharp's build compiles 23 of its files with the program (src/ChipSharp.Abstractions/LwipSources.cs), so nothing in it runs on the PC. Left out: its documentation and its own tests."
+      },
+      "linux-x64": {
+        "url": "https://download.savannah.nongnu.org/releases/lwip/lwip-2.1.3.zip",
+        "sha256": "e1f31d57d9d7e4e23ec2b76633089e3ed3d69324683683877c79f99f71e5b08c",
+        "hashSource": "pinned",
+        "archive": "zip",
+        "root": "lwip-2.1.3",
+        "size": 4192506,
+        "exclude": ["doc", "test"],
+        "note": "The same zip as Windows' (the same SHA-256 and size)."
+      },
+      "exe": "src/core/tcp.c",
+      "env": "CHIPSHARP_LWIP",
+      "envPoints": ""
+    },
     "arduino-avr-core": {
       "name": "Arduino's AVR core (its bootloaders only: Optiboot and ATmegaBOOT, which the AVR bootloader scenarios run)",
       "version": "1.8.8",
@@ -678,6 +707,34 @@
         "note": "As on Windows; the system's bzip2 undoes its bzip2 layer."
       },
       "exe": "bootloaders/optiboot/optiboot_atmega328.hex"
+    },
+    "rp2350-bootrom": {
+      "name": "Raspberry Pi's RP2350 boot ROM (A2, bootrom-combined.bin: the image chipsim's RP2350 simulator runs)",
+      "version": "A2",
+      "homepage": "https://github.com/raspberrypi/pico-bootrom-rp2350",
+      "license": "BSD-3-Clause",
+      "optional": true,
+      "windows-x64": {
+        "url": "https://github.com/raspberrypi/pico-bootrom-rp2350/releases/download/A2/bootrom-combined.bin",
+        "sha256": "196c503fbb17b2ad21a1f496574786af698f9376af9a5f79e5e75293c9e12191",
+        "hashSource": "pinned",
+        "archive": "file",
+        "root": "",
+        "size": 32768,
+        "note": "The asset bootrom-combined.bin of the release A2 (published 2024-08-13), a bare file, which chipsim rp2350 runs as rp2350js runs it (CHIPSHARP_RP2350_BOOTROM names another copy). The release has no checksum file and predates GitHub's asset digests, so the hash is ours, and it is not yet that of a download: it is the SHA-256 of rp2350js's embedded copy of this asset (src/bootroms/bootrom-rp2350-a2.ts at the commit tools/rp2350-sim/setup.mjs pins: 8192 words, little-endian, 32768 bytes, whose SHA-1 is the one its header gives for this file, 73d193dceddbd82d2235ef42d9173de8d353e703). It is to be confirmed against the downloaded asset when the entry first joins a board's list (W6e's P6) and setup downloads it; setup refuses a download whose SHA-256 differs. The repository's LICENSE.TXT: the licence (BSD-3-Clause) applies to its contents \"EXCLUDING the contents of the files bootrom/mufplib.S and bootrom/mufplib-double.S, which are licensed separately\"; the repository does not say under what licence. As with the GPL bootloaders of arduino-avr-core, setup fetches the binary from Raspberry Pi's release: ChipSharp never commits or redistributes it. In no board's or chip's list yet: it joins the RP2350's emulate list in P6, when chipsim rp2350 replaces tools/rp2350-sim."
+      },
+      "linux-x64": {
+        "url": "https://github.com/raspberrypi/pico-bootrom-rp2350/releases/download/A2/bootrom-combined.bin",
+        "sha256": "196c503fbb17b2ad21a1f496574786af698f9376af9a5f79e5e75293c9e12191",
+        "hashSource": "pinned",
+        "archive": "file",
+        "root": "",
+        "size": 32768,
+        "note": "The same file as on Windows, with the same pinned hash (rp2350js's embedded copy's, to be confirmed against the download in P6)."
+      },
+      "exe": "bootrom-combined.bin",
+      "env": "CHIPSHARP_RP2350_BOOTROM",
+      "envPoints": "bootrom-combined.bin"
     },
     "esp-qemu": {
       "name": "Espressif's QEMU (qemu-system-xtensa and qemu-system-riscv32, with the chips' ROMs)",

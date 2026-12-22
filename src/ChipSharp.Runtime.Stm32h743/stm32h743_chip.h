@@ -30,6 +30,33 @@
 #include "stm32h743vi_interrupts.h"
 #include "stm32h743vi_pins.h"
 
+// ---- The board ---------------------------------------------------------------------------------------------------
+
+// A board that differs from the WeAct MiniSTM32H743 the runtime's defaults are made for (a 25 MHz crystal, USART1 on PA9
+// and PA10 as the console, the LQFP100 package's ports A-E) has stm32h743_board.h in its build (native Ethernet B:
+// Stm32h743Runtime.BoardHeader writes it from the board's file); every other board's build has none, and its code is as
+// it was. What it may define:
+//   STM32H743_PIN_LAST       the last pin of the package's ports: 111 on the LQFP144 (ports A-G), 79 here
+//   STM32H743_GPIO_FG        1: ports F and G are there, and their clocks go on with the others
+//   STM32H743_HSE_BYPASS     1: the HSE is a clock from outside on PH0 (HSEBYP), not a crystal (RM0433 8.7.2, RCC_CR)
+//   STM32H743_BOARD_PLL_M, _N  PLL1's divider and multiplier for that HSE, the VCO at 800 MHz as with the crystal's
+//   STM32H743_UART0_USART3   1: serial port 0 and the console are USART3 on PD8 (TX) and PD9 (RX), AF7 (DS12110
+//                            Table 9), not USART1 on PA9 and PA10: the same registers at USART3's address (RM0433 48)
+#if __has_include("stm32h743_board.h")
+#include "stm32h743_board.h"
+#endif
+
+#ifndef STM32H743_PIN_LAST
+#define STM32H743_PIN_LAST 79
+#endif
+
+#ifdef STM32H743_BOARD_PLL_M
+#undef STM32H743_PLL_M
+#undef STM32H743_PLL_N
+#define STM32H743_PLL_M STM32H743_BOARD_PLL_M
+#define STM32H743_PLL_N STM32H743_BOARD_PLL_N
+#endif
+
 // The clocks the start-up sets (stm32h743_runtime.c; the constants of chips/stm32h743vi.json): SYSCLK, the core's and
 // SysTick's; HCLK (the AXI and AHB buses); PCLK, every APB's (APB1: I2C1, TIM2-TIM5; APB2: USART1, SPI1, SPI4, TIM1;
 // APB4: SYSCFG); the timers' (TIM1-TIM5: twice their APB's, RCC_CFGR.TIMPRE 0 with the APB prescalers / 2); the kernel
@@ -60,16 +87,17 @@
 
 // ---- The pins --------------------------------------------------------------------------------------------------
 
-// The pins a program may use: the package's ports A-E (pins 0-79; PH0 and PH1, 112 and 113, are the HSE crystal's) but
-// PA13 and PA14, the debug port's SWDIO and SWCLK (DS12110 Table 9): a number no usable pin has is ignored, as a pin the
-// chip lacks. On a board whose console is the USB port (stm32h743_usb.c: the build has stm32h743_usb_console.h), not PA11
-// and PA12 either, its D- and D+
+// The pins a program may use: the package's ports A-E (pins 0-79; PH0 and PH1, 112 and 113, are the HSE crystal's), or
+// A-G on a board of the LQFP144 (pins 0-111: STM32H743_PIN_LAST), but PA13 and PA14, the debug port's SWDIO and SWCLK
+// (DS12110 Table 9): a number no usable pin has is ignored, as a pin the chip lacks. On a board whose console is the USB
+// port (stm32h743_usb.c: the build has stm32h743_usb_console.h), not PA11 and PA12 either, its D- and D+
 #if !__has_include("stm32h743_usb_console.h")
-#define STM32_IS_USABLE(pin) ((pin) >= 0 && (pin) <= 79 && (pin) != STM32H743VI_PIN_PA13 && (pin) != STM32H743VI_PIN_PA14)
+#define STM32_IS_USABLE(pin) ((pin) >= 0 && (pin) <= STM32H743_PIN_LAST && (pin) != STM32H743VI_PIN_PA13 \
+    && (pin) != STM32H743VI_PIN_PA14)
 #else
 #define STM32H743_USB_CONSOLE 1
-#define STM32_IS_USABLE(pin) ((pin) >= 0 && (pin) <= 79 && (pin) != STM32H743VI_PIN_PA13 && (pin) != STM32H743VI_PIN_PA14 \
-    && (pin) != STM32H743VI_PIN_PA11 && (pin) != STM32H743VI_PIN_PA12)
+#define STM32_IS_USABLE(pin) ((pin) >= 0 && (pin) <= STM32H743_PIN_LAST && (pin) != STM32H743VI_PIN_PA13 \
+    && (pin) != STM32H743VI_PIN_PA14 && (pin) != STM32H743VI_PIN_PA11 && (pin) != STM32H743VI_PIN_PA12)
 #endif
 
 // A pin's port registers: GPIOA at 0x58020000, then 0x400 apart by the port's letter (pin >> 4: A 0, B 1, C 2, D 3, E 4,

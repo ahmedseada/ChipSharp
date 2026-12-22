@@ -63,7 +63,7 @@ public sealed class EspIdfZigbeeTests : IDisposable
     {
         var zigbee = EspIdfBuild.Zigbee;
 
-        Assert.Same(zigbee, EspIdfBuild.Features[^1]);
+        Assert.Contains(zigbee, EspIdfBuild.Features);
         Assert.Equal(("zigbee", "zigbee", false), (zigbee.Name, zigbee.Capability, zigbee.UsesWifiRadio));
         Assert.Equal(typeof(ChipSharp.Hardware.Zigbee).FullName, zigbee.HardwareClass);
         Assert.Contains(EspIdfBuild.ZigbeeComponent, zigbee.Components);

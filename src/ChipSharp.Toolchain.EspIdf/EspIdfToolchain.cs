@@ -371,7 +371,9 @@ public sealed class EspIdfToolchain(EspIdfToolchainOptions options, IReadOnlyLis
             ], build, variables, log, "CMake (ESP-IDF's configure step)");
         }
 
-        Run(tools.Ninja, ["-C", build], build, variables, log, "ESP-IDF's build (Ninja)");
+        // an app bigger than its partition is said in plain words (EspIdfAppTooBig), every other failure with the log's end
+        Run(tools.Ninja, ["-C", build], build, variables, log, "ESP-IDF's build (Ninja)",
+            output => EspIdfAppTooBig.Explain(output, target, log));
     }
 
     /// <summary>esp_idf_size's JSON report of the app's map, beside the ELF (<see cref="EspIdfSizes.FileSuffix"/>).</summary>
@@ -388,10 +390,11 @@ public sealed class EspIdfToolchain(EspIdfToolchainOptions options, IReadOnlyLis
 
     /// <summary>
     /// Runs <paramref name="program"/> with ESP-IDF's environment, its output appended to <paramref name="log"/>; returns
-    /// what it wrote to its standard output.
+    /// what it wrote to its standard output. A failure says the log's last lines, unless <paramref name="explain"/> has a
+    /// plain message for its output.
     /// </summary>
     private static string Run(string program, IReadOnlyList<string> arguments, string folder,
-        IReadOnlyDictionary<string, string?> variables, string log, string what)
+        IReadOnlyDictionary<string, string?> variables, string log, string what, Func<string, string?>? explain = null)
     {
         var start = new ProcessStartInfo(program)
         {
@@ -468,6 +471,11 @@ public sealed class EspIdfToolchain(EspIdfToolchainOptions options, IReadOnlyLis
             File.AppendAllText(log, output.ToString() + errors);
             if (process.ExitCode != 0)
             {
+                if (explain?.Invoke(output.ToString() + errors) is { } plain)
+                {
+                    throw new ChipSharpException(plain);
+                }
+
                 var tail = string.Join("\n  ", (output.ToString() + errors).Split('\n', StringSplitOptions.RemoveEmptyEntries).TakeLast(30));
                 throw new ChipSharpException($"{what} failed (exit code {process.ExitCode}): {line}\n  {tail}\nThe whole log: '{log}'.");
             }

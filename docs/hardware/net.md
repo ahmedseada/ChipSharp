@@ -188,6 +188,9 @@ The example [esp32s3-web-get](../../examples/esp32s3-web-get/README.md) fetches 
 [esp32s3-clock-sync](../../examples/esp32s3-clock-sync/README.md) and [esp32s3-mqtt](../../examples/esp32s3-mqtt/README.md)
 use the clients of `ChipSharp.Components`.
 
+On the ESP32 boards with an Ethernet port (`wt32-eth01`, `olimex-esp32-poe`), `Net` runs over the cable too, after
+`Ethernet.Connect` ([Ethernet](ethernet.md): native Ethernet A); with Wi-Fi connected as well, over Wi-Fi.
+
 - **Join first**, or make a network: `Wifi.Connect`, or `WifiAccessPoint.Start` for the board's own ([Wi-Fi access
   point](wifi-access-point.md)), then `Net`. Before the first of either there is no network at all, and every member that
   needs one says `NoNetwork` (nothing stops). A server in the program listens on every network the chip is on.

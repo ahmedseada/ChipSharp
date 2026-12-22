@@ -53,7 +53,7 @@ public sealed class EspIdfRiscvSetupTests : IDisposable
         Assert.Contains("  (--with-fallback adds esptool: what chipsharp flash --flasher esptool runs in place of the board's own " +
             "flasher)", lines);
         Assert.StartsWith("  (--with-wifi adds esp-idf, riscv32-esp-elf, cmake, ninja, esp-idf-python, esptool: what a program " +
-            "that uses Wifi or Ble builds with", Assert.Single(lines, line => line.StartsWith("  (--with-wifi", StringComparison.Ordinal)),
+            "that uses Wifi, Ble, EspNow, ThreadNetwork, Zigbee or Ethernet builds with", Assert.Single(lines, line => line.StartsWith("  (--with-wifi", StringComparison.Ordinal)),
             StringComparison.Ordinal);
         Assert.Equal("Every tool esp32c3-supermini needs is here.", lines[^1]);
     }

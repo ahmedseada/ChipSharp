@@ -1,0 +1,21 @@
+[     5.814 ms] line: break 678.7 us, mark 108.1 us: 4 bytes, 85 80 0 175 (at most 520.8 us apart)
+[     8.565 ms] A: 0: sent 0 0, asked 0 0 1
+[    10.000 ms] A: input: pin 14 low
+[    11.552 ms] line: break 678.2 us, mark 108.1 us: 5 bytes, 85 17 0 1 237 (at most 574.2 us apart)
+[    16.122 ms] line: break 678.7 us, mark 108.0 us: 4 bytes, 85 80 1 174 (at most 520.8 us apart)
+[    18.882 ms] A: 1: sent 1 0, asked 0 1 2
+[    21.869 ms] line: break 678.3 us, mark 108.1 us: 5 bytes, 85 17 1 2 235 (at most 583.1 us apart)
+[    26.438 ms] line: break 678.7 us, mark 108.1 us: 4 bytes, 85 80 1 174 (at most 520.8 us apart)
+[    29.199 ms] A: 2: sent 1 0, asked 0 1 3
+[    32.186 ms] line: break 678.2 us, mark 108.1 us: 5 bytes, 85 17 1 3 234 (at most 584.4 us apart)
+[    36.756 ms] line: break 678.7 us, mark 108.0 us: 4 bytes, 85 80 1 174 (at most 520.8 us apart)
+[    39.519 ms] A: 3: sent 1 0, asked 0 1 4
+[    42.506 ms] line: break 678.3 us, mark 108.1 us: 5 bytes, 85 17 1 4 233 (at most 586.6 us apart)
+[    45.000 ms] line: something holds it low for 200 us
+[    47.076 ms] line: break 678.7 us, mark 108.0 us: 4 bytes, 85 64 1 174 (at most 520.8 us apart)
+[    49.823 ms] A: 4: sent 1 6, asked 0 1 4
+[    52.810 ms] line: break 678.4 us, mark 108.1 us: 5 bytes, 85 17 1 4 233 (at most 570.5 us apart)
+[    57.380 ms] line: break 678.7 us, mark 108.0 us: 4 bytes, 85 80 1 174 (at most 520.8 us apart)
+[    60.140 ms] A: 5: sent 1 0, asked 0 1 5
+[    63.128 ms] line: break 678.3 us, mark 108.1 us: 5 bytes, 85 17 1 5 232 (at most 583.8 us apart)
+stopped: 70 ms of simulated time have passed

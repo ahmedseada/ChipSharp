@@ -304,7 +304,8 @@ public static class ChipSharpSetup
 
     /// <summary>
     /// The Wi-Fi build's tools a request leaves out, in a line, with what installing them downloads: "(--with-wifi adds
-    /// esp-idf, xtensa-esp-elf, cmake, ninja, esp-idf-python: what a program that uses Wifi builds with, 0.8 GB to download)".
+    /// esp-idf, xtensa-esp-elf, cmake, ninja, esp-idf-python: what a program that uses Wifi, Ble, EspNow, ThreadNetwork,
+    /// Zigbee or Ethernet builds with, 0.8 GB to download)" (EspIdfTools.Uses).
     /// </summary>
     private static void WifiTools(SetupRequest request, TargetTools tools, ToolInstaller installer, TextWriter output)
     {
@@ -315,7 +316,8 @@ public static class ChipSharpSetup
 
         var sizes = tools.Wifi.Select(id => request.Manifest.Tools.TryGetValue(id, out var entry) ? installer.DownloadSize(entry) : null).ToList();
         var size = sizes.All(s => s is not null) ? $", {Sizes.Text(sizes.Sum(s => s!.Value))} to download" : "";
-        output.WriteLine($"  (--with-wifi adds {string.Join(", ", tools.Wifi)}: what a program that uses Wifi or Ble builds with{size})");
+        output.WriteLine($"  (--with-wifi adds {string.Join(", ", tools.Wifi)}: what a program that uses " +
+            $"{ChipSharp.Toolchain.EspIdf.EspIdfTools.Uses} builds with{size})");
     }
 
     /// <summary>The id column's width: 13, or the longest id and a space.</summary>

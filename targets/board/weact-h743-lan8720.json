@@ -1,0 +1,50 @@
+{
+  // The WeAct MiniSTM32H743 (targets/board/weact-h743.json) with a LAN8720 RMII Ethernet module (a LAN8720A, its 50 MHz
+  // oscillator and an RJ45 jack on a small board, sold as "LAN8720 ETH board" by several makers) wired to the chip's RMII
+  // pins: ChipSharp.Hardware.Ethernet and Net under lwIP, as on the Nucleo-H743ZI2. The wiring (docs/hardware/ethernet.md,
+  // "The WeAct board and a LAN8720 module"), each line to the chip's ETH function on its alternate function 11 (DS12110
+  // Rev 11, Table 10): the module's MDC to PC1, MDIO to PA2, nINT/REFCLKO (the 50 MHz clock out) to PA1, CRS_DV to PA7, RX0
+  // (RXD0) to PC4, RX1 (RXD1) to PC5, TX_EN to PB11, TX0 (TXD0) to PB12, TX1 (TXD1) to PB13, its 3V3 and GND to the board's.
+  // The LQFP100 has no port G, so TX_EN, TXD0 and TXD1 are on port B (PB11, PB12, PB13: Table 10's ETH_MII_TX_EN, ETH_MII_TXD0
+  // and ETH_MII_TXD1 on AF11). A 50 MHz clock over loose wires: as short as they can be (10 cm at most), each with a ground
+  // wire beside it where the module has one, or the frames come with errors or not at all. The module's PHY address is
+  // its own strap's (0 or 1 by maker), so the start asks each address ("auto"). Native Ethernet B; not yet tried on a board.
+  "name": "weact-h743-lan8720",
+  "inherits": "weact-h743",
+  "boardName": "WeAct MiniSTM32H743 with a LAN8720 module",
+  "capabilities": {
+    // the heap: the AXI SRAM, SRAM1 and SRAM2, and SRAM4 (512 + 256 + 64 KB); SRAM3 is the Ethernet DMA's ("link.heap")
+    "heap": "832K",
+    "ethernet": true,
+    "net": true
+  },
+  // SRAM1-SRAM3 as two regions, as on the Nucleo-H743ZI2: SRAM3 (32 KB) for the Ethernet DMA, the rest for the heap
+  "memory": {
+    "sram12": { "origin": "0x30000000", "size": "256K" },
+    "sram3": { "origin": "0x30040000", "size": "32K" }
+  },
+  "link": {
+    "heap": ["axisram", "sram12", "sram4"]
+  },
+  // the module's lines by pin number, port * 16 + bit: PC1 33, PA2 2, PA1 1, PA7 7, PC4 36, PC5 37, PB11 27, PB12 28, PB13 29
+  "ethernet": { "phy": "LAN8720A (the module's)", "phyAddress": "auto", "mdc": 33, "mdio": 2, "refClk": 1, "crsDv": 7,
+                "rxd0": 36, "rxd1": 37, "txEn": 27, "txd0": 28, "txd1": 29, "dmaMemory": "sram3" },
+  "pinFunctions": {
+    // the WeAct board's pins but the module's lines (and PC14 and PC15, the board's 32.768 kHz crystal, as there)
+    "pin": [0, 3, 4, 5, 6, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 30, 31, 32, 34, 35, 38, 39, 40,
+      41, 42, 43, 44, 45, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69,
+      70, 71, 72, 73, 74, 75, 76, 77, 78, 79],
+    "pinEvent": [0, 3, 4, 5, 6, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 30, 31, 32, 34, 35, 38, 39, 40,
+      41, 42, 43, 44, 45, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69,
+      70, 71, 72, 73, 74, 75, 76, 77, 78, 79],
+    // the chip's ADC1 inputs and PWM outputs but the module's lines (PA1, PA2, PA7, PC1, PC4, PC5)
+    "adc": [0, 3, 4, 5, 6, 16, 17, 32],
+    "pwm": [73, 75, 77, 78, 0, 3, 6, 16, 17, 60, 61, 62, 63]
+  },
+  "tools": {
+    // LLVM and lwIP 2.1.3 (setup downloads it; never in the repository); the rest as the WeAct board's
+    "build": ["llvm", "lwip"],
+    "fallback": ["probe-rs"],
+    "drivers": ["ST-LINK V2, USB 0483:3748: ST's STSW-LINK009 driver, or WinUSB with Zadig"]
+  }
+}

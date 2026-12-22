@@ -253,7 +253,10 @@ public sealed class ClangToolchain : IToolchain
             // a heap in several regions: where they are, for the heap's C (only such a build has these)
             .. LinkerScript.HeapRegionsFlags(settings),
         ];
-        var objects = Compile(compiler, flags, code, sources, folder);
+        var products = AvrProducts.ModeOf(target, settings.IsAvr);
+        var objects = Compile(compiler, flags, code, sources, folder, products);
+        var productsNote = products is null ? null
+            : AvrProducts.Note(sources.Zip(objects, (source, path) => (source, Path.Combine(folder, path))));
         if (settings.Flash is not null)
         {
             // the program's code and constants to the flash: its own object's sections (those of the .ll files) renamed
@@ -285,7 +288,8 @@ public sealed class ClangToolchain : IToolchain
             ];
         try
         {
-            return Link(compiler, arguments, folder, program);
+            var linked = Link(compiler, arguments, folder, program);
+            return productsNote is null ? linked : linked with { Notes = [.. linked.Notes, productsNote] };
         }
         catch (ChipSharpException e) when (MemoryOverflow.Message(e.Message, name, target, settings,
             LinkerMap.ReadFunctions(Path.Combine(folder, name + ".map"))) is { } message)
@@ -400,10 +404,11 @@ public sealed class ClangToolchain : IToolchain
     /// <summary>
     /// Compiles each of <paramref name="sources"/> into an object file of its own (&lt;file&gt;.o, next to it), several
     /// at once; one the build cache has is linked from there instead. Returns the objects in the order of the sources:
-    /// linked in that order, they make the program clang makes from the sources themselves in one go.
+    /// linked in that order, they make the program clang makes from the sources themselves in one go. For an AVR,
+    /// <paramref name="products"/> says what to do about the products LLVM loses there (<see cref="AvrProducts"/>).
     /// </summary>
     private List<string> Compile(string clang, IReadOnlyList<string> flags, GeneratedCode code,
-        IReadOnlyList<string> sources, string folder)
+        IReadOnlyList<string> sources, string folder, AvrProducts.Mode? products = null)
     {
         var texts = code.Files.ToDictionary(file => file.FileName, file => file.Content, StringComparer.OrdinalIgnoreCase);
 
@@ -424,6 +429,14 @@ public sealed class ClangToolchain : IToolchain
                 await Compiles.WaitAsync().ConfigureAwait(false);
                 try
                 {
+                    if (products is { } mode && mode != AvrProducts.Mode.Ignore
+                        && !Path.GetExtension(sources[i]).Equals(".s", StringComparison.OrdinalIgnoreCase)
+                        && await MakeWithProducts(clang, [.. flags, NoUnusedArguments], sources[i], objects[i], folder, mode)
+                            .ConfigureAwait(false))
+                    {
+                        return;
+                    }
+
                     await RunAsync(clang, arguments, folder).ConfigureAwait(false);
                 }
                 finally
@@ -438,13 +451,64 @@ public sealed class ClangToolchain : IToolchain
                 return;
             }
 
-            var key = ObjectCache.Key(clang, ".o", [.. arguments, texts[sources[i]], .. headers]);
+            var key = ObjectCache.Key(clang, ".o",
+                [.. arguments, .. products is { } mode ? [AvrProducts.CacheKey(mode)] : Array.Empty<string>(), texts[sources[i]],
+                    .. headers]);
             objects[i] = await _cache.GetAsync(key, Path.Combine(folder, objects[i]), Make).ConfigureAwait(false);
         }
 
         // the first source that fails (in their order, as when clang compiles them in one go) is the error
         Task.WhenAll(Enumerable.Range(0, sources.Count).Select(i => Task.Run(() => CompileOne(i)))).GetAwaiter().GetResult();
         return objects;
+    }
+
+    /// <summary>
+    /// Makes <paramref name="target"/> from <paramref name="source"/> when LLVM's assembly of it loses a product
+    /// (<see cref="AvrProducts"/>): from the assembly put right, or, where that cannot be done or <paramref name="mode"/> says
+    /// so, without LLVM's register coalescer, that assembly put right too and the object marked. False when it loses none: then
+    /// it is compiled as ever.
+    /// </summary>
+    private static async Task<bool> MakeWithProducts(string clang, IReadOnlyList<string> flags, string source, string target,
+        string folder, AvrProducts.Mode mode)
+    {
+        var assembly = target + ".s";
+        var path = Path.Combine(folder, assembly);
+        string? method = null;
+        if (mode == AvrProducts.Mode.Repair)
+        {
+            await RunAsync(clang, [.. flags, "-S", source, "-o", assembly], folder).ConfigureAwait(false);
+            if (!AvrProducts.Repair(await File.ReadAllTextAsync(path).ConfigureAwait(false), out var repaired, out method))
+            {
+                return false;
+            }
+
+            if (repaired is not null)
+            {
+                await File.WriteAllTextAsync(path, repaired).ConfigureAwait(false);
+                await RunAsync(clang, [.. flags, "-c", assembly, "-o", target], folder).ConfigureAwait(false);
+                return true;
+            }
+        }
+
+        IReadOnlyList<string> without = [.. flags, .. AvrProducts.WithoutCoalescer];
+        await RunAsync(clang, [.. without, "-S", source, "-o", assembly], folder).ConfigureAwait(false);
+        var input = source;
+        if (AvrProducts.Repair(await File.ReadAllTextAsync(path).ConfigureAwait(false), out var right, out _))
+        {
+            if (right is null)
+            {
+                throw new ChipSharpException($"LLVM's code for the AVR loses the result of a multiplication in '{source}', a " +
+                    "fault of its AVR code generator that ChipSharp cannot put right here. Methods with fewer variables, or " +
+                    "smaller structs and arrays on the stack, avoid it.");
+            }
+
+            await File.WriteAllTextAsync(path, right).ConfigureAwait(false);
+            input = assembly;
+        }
+
+        await RunAsync(clang, [.. without, "-c", input, "-o", target], folder).ConfigureAwait(false);
+        AvrProducts.MarkObject(Path.Combine(folder, target), method);
+        return true;
     }
 
     /// <summary>

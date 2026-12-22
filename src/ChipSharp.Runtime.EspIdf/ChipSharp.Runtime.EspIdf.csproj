@@ -80,6 +80,9 @@
     <EmbeddedResource Include="sdkconfig.ble.esp32" LogicalName="sdkconfig.ble.esp32" />
     <EmbeddedResource Include="sdkconfig.ble.alone" LogicalName="sdkconfig.ble.alone" />
     <EmbeddedResource Include="sdkconfig.ble.wifi" LogicalName="sdkconfig.ble.wifi" />
+    <!-- the board's own Ethernet port (native Ethernet A): its glue on esp_eth, and its sdkconfig lines -->
+    <EmbeddedResource Include="espidf_ethernet.c" LogicalName="espidf_ethernet.c" />
+    <EmbeddedResource Include="sdkconfig.ethernet" LogicalName="sdkconfig.ethernet" />
     <!-- the RISC-V chips' runtime, espidf-riscv (the ESP32-C3, C6 and C5: Wi-Fi wave 2, piece D2): its glue and its
          sdkconfig lines; the feature files, the peripherals' (with these chips' branches) and the portable ones are the
          Xtensa runtime's above -->

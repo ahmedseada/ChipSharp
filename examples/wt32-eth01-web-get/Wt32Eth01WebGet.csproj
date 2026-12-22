@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The networking example on the WT32-ETH01: it starts the Ethernet port, gets an address by DHCP and fetches a web page with Net's sockets.
+       Build with ChipSharp for the target "wt32-eth01", which builds it as an ESP-IDF app (see Program.cs and README.md) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ChipSharp.Hardware\ChipSharp.Hardware.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,5 +1,9 @@
 # Ethernet (W5500)
 
+(The ESP32 boards with an Ethernet port of their own, the WT32-ETH01 and the Olimex ESP32-POE, have
+`ChipSharp.Hardware.Ethernet` on the chip's MAC instead: [Ethernet](../hardware/ethernet.md). Its fixed-address
+`Connect` takes `UseAddress`'s arguments in the same order.)
+
 ```csharp
 Spi.Open(0, sck: 18, tx: 19, rx: 16, frequency: 10_000_000, mode: 0);
 var net = new W5500();

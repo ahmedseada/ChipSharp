@@ -597,6 +597,32 @@ chipsharp_u32 ChipSharp_Runtime_WifiAddress(void) CHIPSHARP_REENTRANT;
 // Wifi.Disconnect: leaves the network; nothing when not connected.
 void ChipSharp_Runtime_WifiDisconnect(void);
 
+// ---- Ethernet: ChipSharp.Hardware.Ethernet (ethernet) ---------------------------------------------------------------
+//
+// The board's own Ethernet port (native Ethernet A): the ESP32's EMAC and the board's PHY, in an ESP-IDF build of a board
+// whose file names it ("espIdf.ethernet"); no other target has these, and a program that never uses Ethernet links none
+// of them. An address is a chipsharp_u32 as Wi-Fi's, its first byte in the highest 8 bits; 0 is none. The Connects and
+// Disconnect wait, so a handler never calls them.
+
+// Ethernet.Connect: starts the port (the PHY powered and started at the first), leaving first when started, and waits
+// until the link is up and DHCP gave an address, at most timeout milliseconds (above 0: ChipSharp.Library checks it). 1
+// once it has one; 0 when the time ran out first, and then it is stopped.
+chipsharp_i32 ChipSharp_Runtime_EthernetConnect(chipsharp_i32 timeout);
+
+// Ethernet.Connect with a fixed address (not 0: ChipSharp.Library checks it), subnet mask, gateway and name server (0:
+// none): as EthernetConnect, without DHCP, waiting for the link only.
+chipsharp_i32 ChipSharp_Runtime_EthernetUseAddress(chipsharp_u32 address, chipsharp_u32 subnet_mask, chipsharp_u32 gateway, chipsharp_u32 name_server, chipsharp_i32 timeout);
+
+// Ethernet.IsConnected: 1 after a Connect that gave 1, until EthernetDisconnect, while the link is up and the address
+// held (a cable back makes it 1 again by itself); else 0.
+chipsharp_i32 ChipSharp_Runtime_EthernetConnected(void) CHIPSHARP_REENTRANT;
+
+// Ethernet.Address: the board's address while connected; else 0.
+chipsharp_u32 ChipSharp_Runtime_EthernetAddress(void) CHIPSHARP_REENTRANT;
+
+// Ethernet.Disconnect: stops the port and waits until it has; nothing when not started.
+void ChipSharp_Runtime_EthernetDisconnect(void);
+
 // ---- Storage: ChipSharp.Hardware.Storage (storage) ------------------------------------------------------------------
 //
 // The chip's own memory that keeps its bytes without power: the flash after the program, from the first erase unit it

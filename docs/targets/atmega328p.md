@@ -241,7 +241,7 @@ wiring is the Uno's, on the DIP-28 pins of the table above (the LED "L" is one y
 | `uno-serial` | a count on the console every second, and what is typed into it sent straight back | 5.0 KB, 134 bytes | 5.0 KB, 134 bytes |
 | `uno-servo` | a servo on D9 follows a potentiometer on A0 | 9.9 KB, 98 bytes | 9.8 KB, 98 bytes |
 | `uno-traffic-light` | a traffic light (A0 to A2), a 7-segment countdown, a 16x2 LCD on I2C, a button on D2 | 13.0 KB, 136 bytes | 13.0 KB, 136 bytes |
-| `uno-lcd-clock` | the date and time from a DS1307 on a 16x2 LCD, both on I2C | 23.9 KB, 96 bytes | 23.9 KB, 96 bytes |
+| `uno-lcd-clock` | the date and time from a DS1307 on a 16x2 LCD, both on I2C | 24.0 KB, 96 bytes | 24.0 KB, 96 bytes |
 
 ## The ATmega328P in the simulator
 

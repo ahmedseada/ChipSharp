@@ -1,0 +1,6 @@
+# The sdkconfig lines of a program that uses ChipSharp.Hardware.Ethernet (native Ethernet A), after the rest. Names checked
+# in ESP-IDF v6.1.1's components/esp_eth/Kconfig: the ESP32's EMAC driver is on by default on a chip that has one
+# (ETH_USE_ESP32_EMAC, "default y", "depends on SOC_EMAC_SUPPORTED"), with its DMA buffers at their defaults (ten of
+# 512 bytes each way on the ESP32); the SPI Ethernet modules' drivers off (ETH_USE_SPI_ETHERNET, default y), as the
+# openeth network has them: ChipSharp drives a W5500 itself (ChipSharp.Components), not through esp_eth
+CONFIG_ETH_USE_SPI_ETHERNET=n

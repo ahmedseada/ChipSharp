@@ -29,8 +29,26 @@ internal sealed class LlvmTypes
     private readonly int _pointerBits;
     private readonly Dictionary<TirStructType, string> _structs = [];
 
-    private LlvmTypes(int pointerSize, int? maxAlignment, string? dataLayout, int programAddressSpace)
+    /// <summary>The bytes from which a struct or an array is a value in memory.</summary>
+    private readonly long _memoryValueBytes;
+
+    /// <summary>
+    /// The bytes from which a struct or an array is a value in memory on every chip but an AVR, and on the PC: LLVM's own value
+    /// of one has a register for each element, which costs clang more and more time the larger it is (a program that copies,
+    /// returns and passes a struct of 4 KB took it 65 seconds on the Pico, for 380 KB of code). Smaller ones are LLVM's own
+    /// values.
+    /// </summary>
+    private const long MemoryValueBytes = 1024;
+
+    /// <summary>
+    /// The bytes from which a struct or an array is a value in memory on an AVR: more than its 32 registers of a byte hold,
+    /// so that LLVM would keep it on the stack byte by byte, in three times the code (see <see cref="LlvmAvrCalls"/>).
+    /// </summary>
+    private const long AvrMemoryValueBytes = 32;
+
+    private LlvmTypes(int pointerSize, int? maxAlignment, string? dataLayout, int programAddressSpace, long memoryValueBytes)
     {
+        _memoryValueBytes = memoryValueBytes;
         _pointerBits = pointerSize * 8;
         Layout = new TirLayout(pointerSize, maxAlignment);
         DataLayout = dataLayout;
@@ -52,8 +70,8 @@ internal sealed class LlvmTypes
     /// <summary>The types of <paramref name="target"/>: one with 4-byte or 8-byte pointers, or an AVR (2-byte pointers).</summary>
     public static LlvmTypes For(TargetDescription target) => target.PointerSize switch
     {
-        4 or 8 => new LlvmTypes(target.PointerSize, null, null, 0),
-        2 when IsAvr(target) => new LlvmTypes(2, 1, AvrDataLayout, 1),
+        4 or 8 => new LlvmTypes(target.PointerSize, null, null, 0, MemoryValueBytes),
+        2 when IsAvr(target) => new LlvmTypes(2, 1, AvrDataLayout, 1, AvrMemoryValueBytes),
         _ => throw new ChipSharpException(
             $"Target '{target.Name}' has {target.PointerSize}-byte pointers; the llvm code generator supports " +
             "4-byte and 8-byte pointers, and the 2-byte pointers of an AVR (triple avr)."),
@@ -114,6 +132,10 @@ internal sealed class LlvmTypes
             _ => "i" + Bits(type).ToString(CultureInfo.InvariantCulture),
         },
     };
+
+    /// <summary>True for a struct or an array so large that a value of it is in memory (<see cref="LlvmMemoryValues"/>).</summary>
+    public bool IsInMemory(TirType type) =>
+        type.IsAggregate && Layout.SizeOf(type) >= _memoryValueBytes;
 
     /// <summary>The width in bits of a scalar: 1 for bool, 32 for i32 and f32, the pointer width for nint and ptr.</summary>
     public int Bits(TirType type) => type.Kind switch

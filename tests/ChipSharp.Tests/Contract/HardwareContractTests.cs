@@ -63,8 +63,8 @@ public sealed partial class HardwareContractTests : IDisposable
         });
         // 113 with Console.KeyAvailable (wave 2's gaps), 118 with I2S's five (wave 3); 210 with networking's 30 (Net 16,
         // the access point 5, ESP-NOW 9), the USB classes' 22, device mode's 9, the SD bus's 8, the serial line control's
-        // 6, CAN's 13 and the camera's 4; 227 with Thread's 17, 240 with Zigbee's 13
-        Assert.Equal(240, declared.Count);
+        // 6, CAN's 13 and the camera's 4; 227 with Thread's 17, 240 with Zigbee's 13; 245 with native Ethernet A's 5
+        Assert.Equal(245, declared.Count);
     }
 
     [Fact]
@@ -114,8 +114,9 @@ public sealed partial class HardwareContractTests : IDisposable
         List<IlMethod> methods = [.. chip, .. clock];
 
         // 73 with Console.KeyAvailable (wave 2's gaps), 78 with I2S's five (wave 3), 170 with the networking, USB class,
-        // device mode, SD bus, serial line control, CAN and camera functions, 187 with Thread's 17, 200 with Zigbee's 13
-        Assert.Equal(200, chip.Count);
+        // device mode, SD bus, serial line control, CAN and camera functions, 187 with Thread's 17, 200 with Zigbee's 13; 205
+        // with native Ethernet A's 5
+        Assert.Equal(205, chip.Count);
         Assert.All(methods, method =>
         {
             var csharp = $"{method.DeclaringType.Type.FullName}.{method.Name}";
@@ -836,4 +837,21 @@ public sealed partial class HardwareContractTests : IDisposable
     /// <summary>True when <paramref name="c"/> defines the function <paramref name="name"/> (not only declares it).</summary>
     private static bool Defines(string c, string name) =>
         Regex.IsMatch(c.ReplaceLineEndings("\n"), $@"\b{Regex.Escape(name)}\([^;{{]*\)[^;{{]*\n?\{{");
+
+    [Fact]
+    public void The_Ethernet_section_is_the_STM32H743_Ethernet_boards_and_the_ESP_IDF_build_of_an_ESP32_board_that_names_its_port()
+    {
+        // the board's own Ethernet port: the ESP32 Ethernet boards' in their ESP-IDF build alone (native Ethernet A:
+        // EspIdfEthernetTests), not their freestanding build's; the STM32H743 Ethernet boards' own, under lwIP (native
+        // Ethernet B), with Net's; no other target's; the native code's only, after Wi-Fi in the header
+        string[] boards = ["wt32-eth01", "olimex-esp32-poe", "esp32-devkitc", "esp32s3-devkitc", "host", "pico-w", "uno", "weact-h743"];
+        Assert.All(boards, name => Assert.DoesNotContain(HardwareContract.For(Targets.Load(name)), f => f.Section == "Ethernet"));
+        Assert.All((string[])["nucleo-h743zi2", "weact-h743-lan8720"], name => Assert.Equal(["Ethernet", "Networking"],
+            HardwareContract.For(Targets.Load(name)).Select(f => f.Section).Where(s => s is "Ethernet" or "Networking").Distinct()));
+        var ethernet = HardwareContract.Functions.Where(f => f.Section == "Ethernet").ToList();
+        Assert.Equal(5, ethernet.Count);
+        Assert.All(ethernet, f => Assert.Equal(("ethernet", false), (f.Guard, f.Interpreter)));
+        var names = HardwareContract.Functions.Select(f => f.Name).ToList();
+        Assert.Equal(names.IndexOf("ChipSharp_Runtime_WifiDisconnect") + 1, names.IndexOf("ChipSharp_Runtime_EthernetConnect"));
+    }
 }
