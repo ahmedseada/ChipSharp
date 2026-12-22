@@ -32,7 +32,7 @@ namespace ChipSharp.Tests.EspIdf;
 /// what the program printed (<see cref="Printed"/>).
 /// </para>
 /// </summary>
-public sealed class EspIdfWifiQemuTests : IDisposable
+public sealed class EspIdfWifiQemuTests(Xunit.Abstractions.ITestOutputHelper output) : IDisposable
 {
     /// <summary>The address slirp's DHCP server gives QEMU's guest (QEMU's user networking: 10.0.2.15; the prototype's uart0.log).</summary>
     private const string SlirpAddress = "10.0.2.15";
@@ -98,6 +98,101 @@ public sealed class EspIdfWifiQemuTests : IDisposable
         Assert.True(run.Stop == QemuStop.Finished, run.ToString());
         Assert.Equal($"start\r\nTrue {SlirpAddress}\r\nTrue True {SlirpAddress}\r\nFalse 0.0.0.0\r\n" +
             $"True True {SlirpAddress}\r\n", Printed(run, "start"));
+        NothingOfEspIdfsOwn(run);
+    }
+
+    /// <summary>
+    /// Connect and Disconnect four times, each time as many datagrams as the time's number to an echo on the PC and each
+    /// answer back at once (so that the frames received before each Disconnect differ, and so the place in the MAC's four
+    /// receive descriptors where the next Connect begins): on QEMU's
+    /// MAC the glue starts the driver once and leaves and joins by the driver's own events (ETHERNET_EVENT_STOP, _START,
+    /// _CONNECTED), as espidf_ethernet.c does, since QEMU's model goes back to its first receive descriptor when reception
+    /// is turned on again and ESP-IDF's driver does not: stopped and started, frames came late or were dropped ("RX frame
+    /// dropped" in ESP-IDF's log) until the two met again.
+    /// </summary>
+    [EspIdfFact]
+    public async Task Connect_and_Disconnect_four_times_each_time_with_the_network_at_once()
+    {
+        using var udp = new System.Net.Sockets.UdpClient(new System.Net.IPEndPoint(System.Net.IPAddress.Loopback, 0));
+        var port = ((System.Net.IPEndPoint)udp.Client.LocalEndPoint!).Port;
+        var build = Build($$"""
+            using System;
+            using System.Diagnostics;
+            using ChipSharp.Hardware;
+
+            Span<byte> buffer = stackalloc byte[16];
+            Console.WriteLine("start");
+            var echo = new IpEndPoint(new IpAddress(10, 0, 2, 2), {{port}});
+            for (var cycle = 1; cycle <= 4; cycle++)
+            {
+                var t = Stopwatch.GetTimestamp();
+                var joined = Wifi.Connect("ChipSharpNet", "password123", 10_000);
+                var took = (long)Stopwatch.GetElapsedTime(t).TotalMilliseconds;
+                // as many datagrams as the cycle's number, so that the frames the MAC received differ from cycle to cycle
+                var socket = Net.OpenUdp(0);
+                var answers = 0;
+                long answered = 0;
+                for (var i = 0; i < cycle; i++)
+                {
+                    Net.Send(socket, echo, "ping"u8);
+                    t = Stopwatch.GetTimestamp();
+                    answers += Net.Receive(socket, buffer, out _, 3000) == 4 && buffer[1] == 'o' ? 1 : 0;
+                    answered = Math.Max(answered, (long)Stopwatch.GetElapsedTime(t).TotalMilliseconds);
+                }
+
+                Console.WriteLine($"cycle {cycle}: {joined} {Wifi.Address} answers {answers}");
+                Console.WriteLine($"took {took}");
+                Console.WriteLine($"answered {answered}");
+                Net.Close(socket);
+                Wifi.Disconnect();
+                Console.WriteLine($"left {Wifi.IsConnected} {Wifi.Address}");
+            }
+            """, "Reconnects", "openeth");
+        using var stop = new CancellationTokenSource(TimeSpan.FromMinutes(4));
+        var answers = Task.Run(async () =>
+        {
+            var count = 0;
+            try
+            {
+                while (true)
+                {
+                    var received = await udp.ReceiveAsync(stop.Token);
+                    count++;
+                    await udp.SendAsync("pong"u8.ToArray(), received.RemoteEndPoint, stop.Token);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                return count;
+            }
+        });
+
+        var run = await EspQemu.RunAsync(EspIdfTestBuild.Options(build, nic: true, milliseconds: 90_000) with
+        {
+            IcountShift = null,                         // QEMU's real time: the PC's echo answers within the timeouts
+            BootMilliseconds = 30_000,
+            Folder = Path.Combine(_scratch, "Reconnects", "qemu"),
+        });
+        await stop.CancelAsync();
+
+        Assert.True(run.Stop == QemuStop.Finished, run.ToString());
+        var lines = Lines(Printed(run, "start"));
+        foreach (var line in lines)
+        {
+            output.WriteLine(line);
+        }
+
+        for (var cycle = 1; cycle <= 4; cycle++)
+        {
+            var at = 1 + (cycle - 1) * 4;
+            Assert.Equal($"cycle {cycle}: True {SlirpAddress} answers {cycle}", lines[at]);
+            Assert.InRange(Number(lines[at + 1], "took "), 0, 5_000);      // slirp's DHCP: about a second, each time
+            Assert.InRange(Number(lines[at + 2], "answered "), 0, 1_000);  // the echo's answer at once, not after a resend
+            Assert.Equal("left False 0.0.0.0", lines[at + 3]);
+        }
+
+        Assert.Equal(1 + 2 + 3 + 4, await answers);
+        Assert.DoesNotContain("RX frame dropped", All(run), StringComparison.Ordinal);
         NothingOfEspIdfsOwn(run);
     }
 
