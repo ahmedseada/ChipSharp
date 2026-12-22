@@ -29,6 +29,12 @@ namespace ChipSharp.Frontend.Analysis;
 /// hex digits or 32 in the form 8-4-4-4-12, and its constant maxLength 1 to 20. ChipSharp.Library checks the same when
 /// the program runs, constant or not.</item>
 /// </list>
+/// Since Bluetooth LE step 7 the ESP32-S3's and the ESP32's radio is driven too, in the ESP-IDF build a program that uses
+/// Ble or BleSerial is built with (<see cref="EspIdfBuild.Ble"/>: the target's block names the roles it drives,
+/// <c>"espIdf.ble.roles"</c>, which play the part the nRF52840's <c>"ble.roles"</c> plays); what that build lacks of the
+/// rest of ChipSharp.Hardware is <see cref="EspIdfRules"/>' to say. There a characteristic in a service the radio's stack
+/// makes itself (the block's <c>"ble.stackServices"</c>: ESP-IDF's NimBLE adds Generic Access, 1800, and Generic
+/// Attribute, 1801; a GATT server has one of each) is a problem too, for a constant UUID.
 /// The rule that a handler does not wait covers the members that wait for the radio (see
 /// <see cref="Unsupported.BleInHandler"/>). The whole-program pass applies them.
 /// </summary>
@@ -53,11 +59,15 @@ internal static partial class BleRules
         List<Problem> problems)
     {
         var host = target is null || target.HasCapability("ble");
-        var roles = host ? [] : SoftDeviceBuild.Roles(target!);
+        // the ESP32-S3's and the ESP32's radio, driven in the ESP-IDF build a program that uses Ble is built with (Bluetooth
+        // LE step 7: its block's "ble.roles"); the nRF52840's in its build for the SoftDevice ("ble.roles")
+        var espIdf = !host && EspIdfRules.Lets(target!, EspIdfBuild.Ble);
+        var roles = host ? [] : espIdf ? EspIdfBuild.BleRoles(target!) : SoftDeviceBuild.Roles(target!);
         var driven = roles.Count > 0;
         var refused = !host && !driven;
         var radio = refused ? Radio(target!) : null;
-        var whole = driven ? WholeRefusal(target!) : null;
+        var whole = driven && !espIdf ? WholeRefusal(target!) : null;
+        var stackServices = espIdf ? StackServices(target!) : new Dictionary<string, string>();
         var interpreted = target is not null && !refused && whole is null && !ExceptionFrames.Compiles(target, engine);
         var forTarget = false;
         var own = methods.Where(method => !LibrarySubstitutes.Defines(method)).ToList();
@@ -109,10 +119,82 @@ internal static partial class BleRules
                 {
                     problems.Add(Problem.At(method, instructions[i], unsupported));
                 }
+
+                if (stackServices.Count > 0 && type.FullName == Ble && callee is { Name: "Characteristic", ParameterTypes.Count: 4 }
+                    && SerialAnalogRules.ArgumentSource(method, instructions, i, 0, branches) is
+                    {
+                        OpCode: IlOpCode.Ldstr, Operand: IlStringOperand { Value: var service },
+                    }
+                    && StackService(service) is { } assigned && stackServices.TryGetValue(assigned, out var name))
+                {
+                    problems.Add(Problem.At(method, instructions[i], Unsupported.BleServiceOfTheStack(service, name, target!.Name)));
+                    forTarget = true;
+                }
             }
         }
 
         return forTarget;
+    }
+
+    /// <summary>
+    /// The GATT services the radio's stack makes itself, which a program's characteristic cannot be in: the target's ESP-IDF
+    /// block's <c>"ble.stackServices"</c>, each 16-bit UUID (4 hex digits, upper case) with its name (ESP-IDF's NimBLE adds
+    /// Generic Access, 1800, and Generic Attribute, 1801: ble_svc_gap_init, ble_svc_gatt_init); none when it names none.
+    /// </summary>
+    /// <exception cref="ChipSharpException">It is not an object of such UUIDs and names.</exception>
+    private static Dictionary<string, string> StackServices(TargetDescription target)
+    {
+        var services = new Dictionary<string, string>(StringComparer.Ordinal);
+        switch (target.Settings[EspIdfBuild.Key]?[EspIdfBuild.Ble.Name]?["stackServices"])
+        {
+            case null:
+                return services;
+            case JsonObject map:
+                foreach (var (uuid, name) in map)
+                {
+                    if (uuid.Length != 4 || !IsUuid(uuid) || name is not JsonValue value || !value.TryGetValue(out string? text)
+                        || text.Length == 0)
+                    {
+                        break;
+                    }
+
+                    services[uuid.ToUpperInvariant()] = text;
+                }
+
+                if (services.Count == map.Count)
+                {
+                    return services;
+                }
+
+                break;
+        }
+
+        throw new ChipSharpException($"Target '{target.Name}': '{EspIdfBuild.Key}.{EspIdfBuild.Ble.Name}.stackServices' must " +
+            "name the GATT services the radio's stack makes itself, each 16-bit UUID with its name, e.g. " +
+            "{ \"1800\": \"Generic Access\" }.");
+    }
+
+    /// <summary>
+    /// The 16-bit UUID (4 hex digits, upper case) a service's UUID text stands for: itself when it has 4 digits, or the
+    /// Bluetooth SIG's form of it in 32 (0000xxxx-0000-1000-8000-00805F9B34FB, the Base UUID: Core v5.4, Vol 3, Part B,
+    /// 2.5.1); null for any other.
+    /// </summary>
+    private static string? StackService(string uuid)
+    {
+        if (!IsUuid(uuid))
+        {
+            return null;
+        }
+
+        if (uuid.Length == 4)
+        {
+            return uuid.ToUpperInvariant();
+        }
+
+        return uuid.StartsWith("0000", StringComparison.Ordinal)
+            && uuid.EndsWith("-0000-1000-8000-00805F9B34FB", StringComparison.OrdinalIgnoreCase)
+                ? uuid.Substring(4, 4).ToUpperInvariant()
+                : null;
     }
 
     /// <summary>True for a UUID as Ble.Characteristic takes it: 4 hex digits, or 32 in the form 8-4-4-4-12; any case.</summary>
