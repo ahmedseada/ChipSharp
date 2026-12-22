@@ -121,6 +121,14 @@
   and warns of a network's credentials or a joining code written in the program. The part every chip will share also runs in
   the tests on OpenThread itself, with its simulated radio (Linux). Not yet tried on a real board. Programs that do not use
   it are unchanged (docs/hardware/thread.md).
+- Zigbee, the radio network of many homes' lamps and sensors, on the PC (new): `Zigbee` makes the board one or more of its
+  standard devices (a light, a dimmable light, an outlet, a temperature sensor), joins a network that is open or, with an
+  install code (`CreateCode`, `JoinWithCode`), one that knows the board, and keeps it; `Report` and `TryReadChange` carry the
+  values both ways. It runs on `-t host` and `host-c`, on Windows and on Linux, as a stand-in with a network that a script
+  plays (`CHIPSHARP_ZIGBEE_SCRIPT`) and a trace (`CHIPSHARP_ZIGBEE_TRACE`), which never shows codes. A board cannot make a
+  Zigbee network. `chipsharp check` refuses it on every other target (the ESP32-C6's radio comes later), for the interpreter
+  and in an interrupt handler, and warns of an install code written in the program. Not yet tried on a real board. Programs
+  that do not use it are unchanged (docs/hardware/zigbee.md).
 - The Wi-Fi access point and ESP-NOW on the ESP32-S3 and ESP32 (new, networking's N5b): `WifiAccessPoint` and `EspNow`
   run on `esp32s3-devkitc`, `esp32s3-n16r8`, `esp32-devkitc` and `esp32-cam`, through ESP-IDF, alone or beside `Wifi`,
   `Net` and each other, started and stopped in any order; built, not yet tried on a real board. The access point is at
