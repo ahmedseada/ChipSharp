@@ -44,5 +44,25 @@
         "ReadFile", "GetEnvironmentVariableW", "CreateFileW", "CloseHandle"],
       "iphlpapi.dll": ["GetAdaptersAddresses"]
     }
+  },
+  // On Linux (chipsharp running there), the PC is a Linux x86-64 program instead: a static one with no C library either,
+  // whose runtime, linux-x64 (src/ChipSharp.Runtime.Linux), talks to the kernel through its system calls; the same
+  // capabilities, and what .NET prints on Linux (lines end with "\n"). Windows reads this file as if this part were not
+  // there.
+  "linux": {
+    "runtime": "linux-x64",
+    "triple": "x86_64-unknown-linux-gnu",
+    "clang": {
+      // the host's, and: -fno-pie and -fno-stack-protector, as a static program with no C library has no loader to move
+      // it and no __stack_chk_fail (distributions' clang turns both on); the windows-x64 runtime's portable files
+      // (chipsharp_failures.c, chipsharp_ble_windows.c) compiled as they are, their __declspec(x) a GCC attribute and
+      // their __stdcall nothing, without the warning a dllimport gives outside Windows; and CHIPSHARP_LF_LINES: lines
+      // end with "\n", as .NET's on Linux (chipsharp_console.c)
+      "flags": ["-O2", "-nostdlib", "-fuse-ld=lld", "-ffunction-sections", "-fdata-sections", "-Wno-override-module",
+        "-fno-pie", "-fno-stack-protector", "-D__declspec(x)=__attribute__((x))", "-D__stdcall=",
+        "-Wno-unknown-attributes", "-Wno-ignored-attributes", "-DCHIPSHARP_LF_LINES"]
+    },
+    // no DLLs and no import libraries: the program is linked static, from its entry point (ClangToolchain)
+    "link": { "machine": null, "imports": null }
   }
 }
