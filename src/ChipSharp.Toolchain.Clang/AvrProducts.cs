@@ -1,5 +1,8 @@
 using System.Globalization;
+using System.Text;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using ChipSharp.Abstractions;
 
 namespace ChipSharp.Toolchain.Clang;
 
@@ -14,7 +17,13 @@ namespace ChipSharp.Toolchain.Clang;
 /// those accesses, or it is a product, and nothing else (every use of it in the assembly of the examples and of the runtime
 /// is one of the two). So the toolchain reads the assembly of every source it compiles for an AVR (<see cref="Repair"/>):
 /// from each read of a product back along every way that leads there, to what set r0. Where that is the flags, the accesses
-/// that took them get a push of r0 before and a pop after: 4 bytes. A source without that is compiled as ever.
+/// that took them get a push of r0 before and a pop after, 4 bytes; an access that stores the product itself
+/// (<c>std Y+62, r0</c>, which stores the flags) gets it through r24, 8 bytes. A source without that is compiled as ever.
+/// </para>
+/// <para>
+/// What this cannot put right is compiled without the coalescer (<see cref="WithoutCoalescer"/>), and the build says so
+/// (<see cref="Note"/>). To see whether a later LLVM still needs it: <c>"lostProducts": "ignore"</c> in the target's "clang"
+/// (<see cref="ModeOf"/>), and then the programs of its tests must print what .NET prints.
 /// </para>
 /// </summary>
 internal static partial class AvrProducts
@@ -25,23 +34,98 @@ internal static partial class AvrProducts
     /// </summary>
     public static IReadOnlyList<string> WithoutCoalescer { get; } = ["-mllvm", "-join-liveintervals=false"];
 
+    /// <summary>What to do about lost products: "clang.lostProducts" in an AVR's target file.</summary>
+    internal enum Mode
+    {
+        /// <summary>"repair", the default: put them right in the assembly, or compile without the coalescer.</summary>
+        Repair,
+
+        /// <summary>"withoutCoalescer": compile everything without it.</summary>
+        WithoutCoalescer,
+
+        /// <summary>"ignore": compile as LLVM does, to see whether it still loses them.</summary>
+        Ignore,
+    }
+
+    /// <summary>The mode <paramref name="target"/> says; null for a target that is no AVR.</summary>
+    public static Mode? ModeOf(TargetDescription target, bool isAvr) => !isAvr ? null
+        : (target.Settings["clang"] as JsonObject)?["lostProducts"]?.ToString() switch
+        {
+            null or "repair" => Mode.Repair,
+            "withoutCoalescer" => Mode.WithoutCoalescer,
+            "ignore" => Mode.Ignore,
+            var other => throw new ChipSharpException($"Target '{target.Name}': 'clang.lostProducts' is \"{other}\"; it is " +
+                "\"repair\", \"withoutCoalescer\" or \"ignore\"."),
+        };
+
     /// <summary>Part of the build cache's key: objects of builds that did not look for lost products are not taken.</summary>
-    public const string CacheKey = "avr products 1";
+    public static string CacheKey(Mode mode) => $"avr products 2 {mode}";
 
     /// <summary>
-    /// Puts the lost products of <paramref name="assembly"/> right. Returns null when it has none; the assembly with them
-    /// right in <paramref name="repaired"/>, or null there when it cannot do that.
+    /// What an object compiled without the coalescer is marked with, before the method's symbol, in bytes after the end of the
+    /// ELF file, which no linker reads: the object is kept in the build cache, and each build that takes it says so again.
     /// </summary>
-    public static bool Repair(string assembly, out string? repaired)
+    private const string Mark = "chipsharp.without_coalescer.";
+
+    /// <summary>The method in <see cref="Mark"/> of an object the target file wants without the coalescer.</summary>
+    private const string Everything = "everything";
+
+    /// <summary>Marks the object at <paramref name="path"/> as compiled without the coalescer because of <paramref name="method"/>.</summary>
+    public static void MarkObject(string path, string? method) =>
+        File.AppendAllBytes(path, Encoding.Latin1.GetBytes($"{Mark}{method ?? Everything}\0"));
+
+    /// <summary>
+    /// The line a build says when any of <paramref name="objects"/>, each with the source it is made from, was compiled without
+    /// the coalescer; null when none was.
+    /// </summary>
+    public static string? Note(IEnumerable<(string Source, string Path)> objects)
+    {
+        var found = new List<string>();
+        foreach (var (source, path) in objects)
+        {
+            var text = Encoding.Latin1.GetString(File.ReadAllBytes(path));
+            var at = text.LastIndexOf(Mark, StringComparison.Ordinal);
+            if (at >= 0)
+            {
+                var end = text.IndexOf('\0', at);
+                var method = text[(at + Mark.Length)..(end < 0 ? text.Length : end)];
+                if (method == Everything)
+                {
+                    return "the program and the runtime are compiled without LLVM's register coalescer, as the target's " +
+                        "\"clang.lostProducts\" says: some 10 to 20% more flash.";
+                }
+
+                const string Frame = ".frame";
+                found.Add($"{(method.EndsWith(Frame, StringComparison.Ordinal) ? method[..^Frame.Length] : method)} ({source})");
+            }
+        }
+
+        return found.Count == 0 ? null
+            : $"{string.Join(", ", found)}: LLVM's code for the AVR would lose the result of a multiplication here, and " +
+              "ChipSharp cannot put it right in place, so the whole file is compiled without LLVM's register coalescer: the " +
+              "program is right, but some 10 to 20% bigger.";
+    }
+
+    /// <summary>
+    /// Puts the lost products of <paramref name="assembly"/> right. Returns false when it has none; else the assembly with
+    /// them right is <paramref name="repaired"/>, or that is null when it cannot do it, and <paramref name="method"/> is the
+    /// symbol of the function with the first one.
+    /// </summary>
+    public static bool Repair(string assembly, out string? repaired, out string? method)
     {
         var lines = assembly.Split('\n');
         var code = Parse(lines);
         var lost = Lost(code);
-        repaired = null;
+        (repaired, method) = (null, null);
         if (lost.Count == 0)
         {
             return false;
         }
+
+        method = code.Take(lost.Min()).LastOrDefault(step => step?.Label is { } label && !label.StartsWith(".L", StringComparison.Ordinal))?.Label;
+
+        // the accesses that store the product itself: through r24, which is kept and put back, and so is the product
+        var stores = new Dictionary<int, int>();
 
         // each access that takes the flags in r0: from there to the line that puts them back, with nothing in between that
         // reads r0 (the store of the product itself) or moves the stack pointer
@@ -49,8 +133,13 @@ internal static partial class AvrProducts
         foreach (var start in lost)
         {
             var end = start + 1;
-            while (end < code.Length && (code[end] is null || code[end]!.LeavesR0Alone))
+            while (end < code.Length && (code[end] is null || code[end]!.LeavesR0Alone || code[end]!.StoresProduct))
             {
+                if (code[end] is { StoresProduct: true })
+                {
+                    stores.Add(start, end);
+                }
+
                 end++;
             }
 
@@ -65,7 +154,7 @@ internal static partial class AvrProducts
         // accesses in a row, with nothing in between that needs r0, the stack or another way in, share a push and a pop
         var (before, after) = (new HashSet<int>(), new HashSet<int>());
         int? open = null;
-        foreach (var start in lost.Order())
+        foreach (var start in lost.Where(start => !stores.ContainsKey(start)).Order())
         {
             if (open is { } last && Enumerable.Range(last + 1, start - last - 1)
                 .All(i => code[i] is null || code[i]!.LeavesR0Alone))
@@ -81,25 +170,21 @@ internal static partial class AvrProducts
             after.Add(ends[start]);
         }
 
-        var result = new List<string>(lines.Length + before.Count * 2);
+        var ended = stores.Keys.Select(start => ends[start]).ToHashSet();
+        var stored = stores.Values.ToHashSet();
+        var result = new List<string>(lines.Length + before.Count * 2 + stores.Count * 4);
         for (var i = 0; i < lines.Length; i++)
         {
-            if (before.Contains(i))
-            {
-                result.Add("\tpush\tr0");
-            }
-
-            result.Add(lines[i]);
-            if (after.Contains(i))
-            {
-                result.Add("\tpop\tr0");
-            }
+            result.AddRange(before.Contains(i) ? ["\tpush\tr0"] : stores.ContainsKey(i) ? ["\tpush\tr24", "\tmov\tr24, r0"] : []);
+            result.Add(stored.Contains(i) ? ProductOperand().Replace(lines[i], ", r24", 1) : lines[i]);
+            result.AddRange(after.Contains(i) ? ["\tpop\tr0"] : ended.Contains(i) ? ["\tmov\tr0, r24", "\tpop\tr24"] : []);
         }
 
         // the proof that it is right: no read of a product is left that the flags reach
         if (Lost(Parse(result)).Count == 0)
         {
-            repaired = string.Join('\n', result);
+            // LLVM writes a function's other name as "name = pm(function)", which its own assembler does not read
+            repaired = OtherName().Replace(string.Join('\n', result), "$1 = $2");
         }
 
         return true;
@@ -221,6 +306,12 @@ internal static partial class AvrProducts
         return null;
     }
 
+    [GeneratedRegex(@"^(\S+) = pm\((\S+)\)", RegexOptions.Multiline)]
+    private static partial Regex OtherName();
+
+    [GeneratedRegex(",\\s*r0\\b")]
+    private static partial Regex ProductOperand();
+
     /// <summary>One line of assembly that is an instruction or a label.</summary>
     private sealed partial record Instruction(string? Label, string Name, string[] Operands)
     {
@@ -276,6 +367,9 @@ internal static partial class AvrProducts
         public bool Pushes => Name == "push" && Is(0, 0);
 
         public bool Pops => Name == "pop" && Is(0, 0);
+
+        /// <summary><c>std Y+62, r0</c>: the product to the frame.</summary>
+        public bool StoresProduct => Name is "std" or "st" && Operands.Length == 2 && Is(1, 0) && Operands[0].StartsWith('Y');
 
         /// <summary>True when it neither touches r0 nor moves the stack pointer, and only the next line follows it.</summary>
         public bool LeavesR0Alone => !TouchesR0 && !MovesStack && !Leaves && Label is null;

@@ -33,6 +33,10 @@
     "clock": false        // a chip's file says, with its runtime's timer (the atmega328p's: Timer1)
   },
   "clang": {
+    // the products LLVM 22.1.8 loses on an AVR (the toolchain's AvrProducts says how): "repair" puts them right in its
+    // assembly; "withoutCoalescer" compiles everything without LLVM's register coalescer, which costs some 11% more flash;
+    // "ignore" leaves them, to see whether a later LLVM still loses any
+    "lostProducts": "repair",
     // passed to clang (zig cc) after --target, -mcpu and -mmcu (the chip's "mmcu"): optimized for size, no C library
     // and none of avr-gcc's start-up files (the runtime is all a program needs); each function and variable in a
     // section of its own, so that the linker keeps only those the program uses. -mdouble=64: C's double is C#'s, IEEE's

@@ -1450,8 +1450,8 @@
 - Fixed: on the Uno, the Nano and the Pro Micro a multiplication could give a wrong number, without a message, in a method
   with some 64 bytes of variables or structs on the stack: LLVM 22 keeps the product in r0, which it also uses to read
   variables far in the frame. `chipsharp build` now looks for that in the assembly of every file it compiles for an AVR and
-  puts it right, for 4 bytes of flash where it is; every other program is the same. Programs built before should be built
-  again (docs/targets/uno.md).
+  puts it right, for 4 or 8 bytes of flash where it is; every other program is the same. Programs built before should be
+  built again (docs/targets/uno.md).
 - Fixed: on the AVR boards a struct of 65 bytes or more passed by value could arrive with wrong bytes, without a message
   (a `Bytes128`, a `Gps`; a call with more than 63 bytes of arguments in all, that is). The cause is in LLVM 22's AVR code. A struct of 32 bytes or more now goes by its address, as a copy of the
   caller's, which also takes much less flash (8.9 to 3.4 KB in a program that passes 96 bytes three times), and many arguments
