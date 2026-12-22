@@ -134,6 +134,14 @@ ESP-IDF's default 1 MB app partition), and Storage's partition `storage` from `0
 Wi-Fi wave 2's E3 ([below](#storage-consoleport-and-the-heap-in-the-psram-in-a-wi-fi-program)). Before E3 the app had
 the rest of the flash. A flash too small for both would keep that: the app the rest, no `storage`.
 
+**An app bigger than its partition** stops the build with a plain message in place of ESP-IDF's log, from ESP-IDF's own
+size check (`check_sizes.py`): the sizes, the target, what of ESP-IDF's the program uses that takes room (only what it
+uses), and the log's path:
+
+```
+The program's ESP-IDF app is 1617.1 KB, 81.1 KB more than its 1536.0 KB partition on 'wt32-eth01'. Most of it is what the program uses of ESP-IDF: Wi-Fi's driver and its WPA supplicant (Wifi), Bluetooth LE's NimBLE and its controller (Ble, BleSerial), the Ethernet MAC's and PHY's drivers (Ethernet) and lwIP, the TCP/IP stack (Net). Leave out what the program does not need, or make its own code and constants smaller. ESP-IDF's size check: "app partition is too small for binary chipsharp.bin size 0x194440". The whole log: '...\build\chipsharp-build.log'.
+```
+
 **The same program built on Windows and on Linux** gives the same app but for 65 bytes. Every section the chip loads
 (its code, constants and data) is byte for byte the same; what differs is the ELF's debug information, which the chip
 never loads: Espressif's prebuilt C and C++ libraries name their include folders a little differently in it in the
