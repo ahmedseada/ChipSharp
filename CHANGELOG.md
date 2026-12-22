@@ -113,6 +113,17 @@
 
 **ChipSharp.Hardware**
 
+- Bluetooth LE on the ESP32-C3, C6 and C5 (new, Bluetooth LE step 8): `Ble` and `BleSerial` run on `esp32c3-supermini`,
+  `esp32c6-supermini`, `esp32c5-devkitc` and `esp32c5-mini` through ESP-IDF's NimBLE, alone or beside `Wifi`, as step 7
+  runs them on the S3 and the ESP32: the chips' blocks name the same roles, and the RISC-V runtime adds the same core,
+  NimBLE layer and sdkconfig lines (no chip lines: their controllers take NimBLE's one connection). On these chips of
+  one core NimBLE's tasks share the program's core, so a call that would wait for them between `Interrupts.Off` and
+  `Interrupts.Restore` stops the program with a message, as `Net`'s do. The 64 KB heap stays 64 KB beside Wi-Fi. Built
+  (427-586 KB alone, 1015-1241 KB with Wi-Fi, all within the 1.5 MB partition), not run: Espressif's QEMU stops in the
+  controllers' start. `chipsharp check` names the five ESP32 boards where Bluetooth LE runs; the Pico W's radio is the
+  one not driven yet. Three new examples, `esp32c3-ble-serial`, `esp32c6-ble-serial` and `esp32c5-ble-serial`, which print
+  ESP-IDF's free memory before and after the radio starts (docs/hardware/ble.md, "The ESP32-C3, C6 and C5").
+
 - Wi-Fi and networking on the ESP32-C3, C6 and C5 (new, Wi-Fi wave 2's D2): `Wifi` and `Net` run on
   `esp32c3-supermini`, `esp32c6-supermini`, `esp32c5-devkitc` and `esp32c5-mini`, through ESP-IDF v6.1.1, as on the S3 and
   the ESP32: a program that uses them is built as an ESP-IDF app, every other program as before, byte for byte. A new
