@@ -1241,6 +1241,26 @@
 
 **Simulators**
 
+- chipsim runs the AVR chips (new), with no Node.js: `chipsim atmega328p` (the Uno, the Nano, the bare boards),
+  `chipsim atmega32u4` (the Pro Micro, with its USB) and `chipsim attiny85` (the ATtiny85, the Digispark), with
+  `tools/avr-sim/run.mjs`'s options and lines (`--chip attiny85` hands over, as run.mjs does). avr8js's CPU and
+  peripherals are ported to C# (MIT, THIRD-PARTY-NOTICES.txt entry 20), its behaviours that differ from the silicon kept
+  and listed (docs/contributing/chipsim-avr.md); attiny85.mjs's own Timer1, USI and console, and usb32u4.mjs, are ported
+  too. All 354 recorded avr-sim runs print the same in chipsim (`tests/scenarios/avr`). `tools/avr-sim` stays, and the
+  tests use it for now.
+- chipsim runs the AVR boards' real bootloaders (new): `--boot <bootloader.hex>` with SPM, BOOTRST, IVSEL, the
+  receiver's 2-byte FIFO and the watchdog's reset as on the chip, and `--serial-tcp <port>` serving the serial port (the
+  Pro Micro's USB console) on TCP, so `chipsharp flash --port socket://127.0.0.1:<port>` writes the simulated board.
+  avr-serial wrote, read back and started a program through Optiboot, ATmegaBOOT and Caterina
+  (`tests/scenarios/avr-boot`; docs/tools/avr-serial.md). Caterina's binary is in the repository (LUFA's licence,
+  entry 25); Optiboot and ATmegaBOOT, GPL-2.0-or-later, are not: `chipsharp setup --with-emulators` fetches Arduino's AVR
+  core 1.8.8 for them, which is now the AVR boards' emulator tool in place of Node.js.
+- chipsim's shared device layer has every part of `tools/rp2040-sim/devices`' catalog (new on chipsim): the sensors of
+  packs A and D, the PN532, the W5500 with the PC's sockets, the ST7796 and ILI9488 TFTs, the SX1262, the HT16K33, the
+  SSD1309 and SSD1327 OLEDs, the APA102, and `--tm1638`, each checked against its .mjs step by step
+  (docs/hardware/simulator.md). chipsim's chips keep time, schedule, and read their pins through members a chip can
+  override (nanoseconds, alarms, external pins), which the RP2 chips use too.
+
 - `--lcd <rs>,<e>,<d4>,<d5>,<d6>,<d7>[,<backlight>]=<lcd1602|lcd2004>` (new) in `tools/rp2040-sim`, `tools/rp2350-sim` and
   `tools/avr-sim`: a character LCD on pins of its own, with no backpack. It prints its rows, a byte lost because the
   display was busy, and a pulse shorter than the datasheet's (docs/hardware/simulator.md#pins-in-the-simulator).
