@@ -29,6 +29,8 @@ internal sealed class LlvmMemoryValues
     public LlvmMemoryValues(TirFunction function, LlvmTypes types)
     {
         var instructions = function.Blocks.SelectMany(block => block.Instructions);
+        IsUsed = types.IsInMemory(function.ReturnType) || function.Parameters.Any(parameter => types.IsInMemory(parameter.Type))
+            || instructions.Any(instruction => instruction is not TirZero && types.IsInMemory(instruction.Type));
         if (!instructions.Any(instruction => types.IsInMemory(instruction.Type)))
         {
             return;
@@ -82,6 +84,12 @@ internal sealed class LlvmMemoryValues
             }
         }
     }
+
+    /// <summary>
+    /// True for a function that has such a value to copy: that loads one, takes one, returns one or gets one from a call. The
+    /// zero of a new array is none: it is written where the array is.
+    /// </summary>
+    public bool IsUsed { get; }
 
     /// <summary>The types of the places in the frame.</summary>
     public IReadOnlyList<TirType> Places => _places;

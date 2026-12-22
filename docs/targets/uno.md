@@ -201,13 +201,13 @@ What things take of the 31.5 KB of flash and the 2 KB of RAM:
 | A serial echo (`Uart.Open`, `Console.Read`, `Uart.WriteByte`), the receive buffer's 64 bytes among its RAM | 2.9 KB | 90 bytes |
 | A 74HC595 over SPI | 3.8 KB | 20 bytes |
 | `Lcd` showing a line and a number | 5.8 KB | 76 bytes |
-| A servo sweep on D9; with a potentiometer on A0 and the angle on the console (`examples/uno-servo`) | 5.9 KB; 9.2 KB | 48; 98 bytes |
+| A servo sweep on D9; with a potentiometer on A0 and the angle on the console (`examples/uno-servo`) | 5.9 KB; 9.8 KB | 48; 98 bytes |
 | The time from a `Ds1307` into `Clock.Start` | 5.5 KB | 42 bytes |
 | The traffic light with an LCD, a 7-segment display and a button (`examples/uno-traffic-light`) | 13.0 KB | 136 bytes |
-| The date and the time on an LCD, `TryFormat` with names of days and months (`examples/uno-lcd-clock`) | 23.9 KB | 96 bytes |
+| The date and the time on an LCD, `TryFormat` with names of days and months (`examples/uno-lcd-clock`) | 24.0 KB | 96 bytes |
 | One WS2812 LED through `Bitstream` (the [snippet](../hardware/bitstream.md)); a ring of 16 through `Ws2812Pin` (`examples/uno-ws2812-ring`) | 3.4 KB; 5.6 KB | 78; 78 bytes |
-| The samples `Square`, `Structs`, `Spans` and `TrafficLights` | 1.7, 2.4, 5.5 and 8.2 KB | 20, 32, 66 and 68 bytes |
-| The samples `PrintedText`, `FloatMath` and `TimeSpans` | 13.4, 17.1 and 22.1 KB | 70, 20 and 23 bytes |
+| The samples `Square`, `Structs`, `Spans` and `TrafficLights` | 1.3, 2.7, 5.1 and 7.7 KB | 20, 32, 67 and 68 bytes |
+| The samples `PrintedText`, `FloatMath` and `TimeSpans` | 13.7, 17.3 and 22.4 KB | 70, 20 and 23 bytes |
 
 ## Limits on the Uno
 
@@ -228,7 +228,8 @@ What things take of the 31.5 KB of flash and the 2 KB of RAM:
 - **One** serial port, one I2C bus and one SPI bus; the console's port is D0 and D1.
 - **The stack check**: a recursion with no end, or an array too big for the stack, stops with `Stack overflow.`, as on the
   Pico. The methods that can call themselves check the stack, and those with 64 bytes of arrays or more (256 on the other
-  chips), 128 bytes above the static fields. A program with none of these has no check and is not a byte bigger. The 128
+  chips), 128 bytes above the static fields; so do those that copy structs of 32 bytes or more, from 64 bytes of them on,
+  and the methods that call them. A program with none of these has no check and is not a byte bigger. The 128
   bytes hold an interrupt and small calls, not the text of a `double`, which takes some 700: a recursion that prints one at
   each level still writes over the static fields before a check finds it out.
 - **How much stack a program has** before that: the RAM, less its static fields, less the 128 bytes. The line `chipsharp
@@ -302,11 +303,11 @@ Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t uno` in their fold
 | `uno-button` | A button between D2 and GND toggles the LED "L" through the pin event (INT0, falling edges); `Pin.Input(2, Pull.Up)` turns D2's pull-up on, so the button needs no resistor | 1.6 KB, 26 bytes of RAM |
 | `uno-serial` | A count on the console (USART0, 115200 baud) every second, and what is typed into it sent straight back (`Uart.Available`, `ReadByte`, `WriteByte`); in Wokwi, the serial monitor under the Uno | 5.0 KB, 134 bytes of RAM |
 | `uno-traffic-light` | The Pico traffic light with an LCD brought to the Uno, with no heap: one signal (A0, A1, A2) for two lanes, the turn's countdown on a 7-segment display (D3, D4, D7 to D11, `SevenSegment`), a 16x2 LCD on I2C (`Road 1   turn 8s`, `green         4s`), a button on D2 that cuts a green short, the LED "L" blinking from the timer event; over the serial port exactly what the Pico's traffic lights print, line for line | 13.0 KB, 136 bytes of RAM |
-| `uno-lcd-clock` | The date and the time on a 16x2 LCD, once a second, from a DS1307 read at start-up (`Clock.Start(Ds1307.Read())`) or a date it sets a halted one to; `TryFormat` into a span for `Lcd.Line`; both on I2C (A4, A5) | 23.9 KB, 96 bytes of RAM |
-| `uno-servo` | A servo on D9 follows a potentiometer on A0 (`Adc.Read`, then `Pwm.PulseMicroseconds` of 1 to 2 ms at 50 Hz), and each change of 5 degrees goes to the console | 9.2 KB, 98 bytes of RAM |
+| `uno-lcd-clock` | The date and the time on a 16x2 LCD, once a second, from a DS1307 read at start-up (`Clock.Start(Ds1307.Read())`) or a date it sets a halted one to; `TryFormat` into a span for `Lcd.Line`; both on I2C (A4, A5) | 24.0 KB, 96 bytes of RAM |
+| `uno-servo` | A servo on D9 follows a potentiometer on A0 (`Adc.Read`, then `Pwm.PulseMicroseconds` of 1 to 2 ms at 50 Hz), and each change of 5 degrees goes to the console | 9.8 KB, 98 bytes of RAM |
 | `uno-ws2812-ring` | A ring of 16 WS2812B LEDs on D6 (`Ws2812Pin`, the runtime's loop counted in cycles): a dot runs round it over a dim blue, a lap a second, red, then green, then white; in Wokwi, a `wokwi-led-ring` of 16 | 5.6 KB, 78 bytes of RAM |
 | `uno-led-keys` | A TM1638 LED and key board (`Tm1638`, D2 to D4) counts its buttons' presses and lights its LEDs, and an HT16K33 4-digit backpack on I2C (`Ht16k33`) shows the time with a blinking colon; no `diagram.json` (Wokwi has neither part) | 11.4 KB, 74 bytes of RAM |
-| `uno-apa102` | A rainbow turning round 16 APA102 (or SK9822) LEDs on the SPI bus (`Apa102`, D13 and D11, 4 MHz), dimmed with their own brightness; a button on D2 freezes it in white; no `diagram.json` (Wokwi has no APA102) | 8.6 KB, 68 bytes of RAM |
+| `uno-apa102` | A rainbow turning round 16 APA102 (or SK9822) LEDs on the SPI bus (`Apa102`, D13 and D11, 4 MHz), dimmed with their own brightness; a button on D2 freezes it in white; no `diagram.json` (Wokwi has no APA102) | 8.7 KB, 68 bytes of RAM |
 
 The circuits are wired directly (Wokwi needs no resistors; a real LED or segment needs one of 220 ohm), with no wire
 across a part: the LEDs' and the display's commons on GND, the button between D2 and GND, the LCD in I2C mode and the

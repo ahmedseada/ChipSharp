@@ -331,7 +331,7 @@ without it (a RAM disk of the program's own, its two methods and the printing: `
 | Board | Reading (`Mount`, `Open`, `Read`, `OpenDirectory`, `Next`) | Appending to a log (`Mount`, `Append`, `Write`, `Close`) | Every member |
 |---|---|---|---|
 | `pico` | 6.3 KB of flash | 9.2 KB | 13.0 KB |
-| `uno` (and the Nano, the same chip) | 13.1 KB of flash: 32-bit numbers on an 8-bit chip | 18.8 KB | 26.2 KB (the whole program 27.9 KB, of the Uno's 31.5 and the Nano's 30) |
+| `uno` (and the Nano, the same chip) | 12.9 KB of flash: 32-bit numbers on an 8-bit chip | 18.7 KB | 25.9 KB (the whole program 27.9 KB, of the Uno's 31.5 and the Nano's 30) |
 | `ch32v003-evt` | 7.0 KB of flash | 10.0 KB | does not fit: the whole program needs 16.7 KB of the chip's 16, and the build says so |
 | `esp32c5-devkitc` | 6.6 KB of SRAM (code and constants, which the chip runs from its SRAM) | 9.6 KB | 14.3 KB |
 | `esp32-devkitc`, `esp32s3-devkitc` | 7.1 KB of IRAM | 10.5 KB | 15.8 KB |
@@ -344,7 +344,7 @@ reads use), 4 or 8 with its alignment but on the Uno; on the ESP32 and the ESP32
 RAM, 0.8 to 0.9 KB of DRAM more, of constants (the runtime's messages for a span used wrongly, which it never is) that
 the other chips keep in flash. The buffer, a `FatFile` and the volume are on the stack. A logger with a card
 (`SdCard` and `Fat`, as `examples/pico-sd-log`) takes 20.6 KB on the Pico; the same program does not fit the Uno
-(33.2 KB of 31.5; 29.0 KB without its console lines) nor the CH32V003 (20.1 KB of 16).
+(33.3 KB of 31.5; 29.1 KB without its console lines) nor the CH32V003 (20.1 KB of 16).
 
 **How far it is proven:** on .NET, against 19 disk images that mkfs.fat 4.2, mformat and mtools 4.0.50 made
 (`tests/ChipSharp.Tests/Pico/FatImages`, whose `make-images.sh` makes them again): FAT12 (a 1.44 MB floppy's shape, one

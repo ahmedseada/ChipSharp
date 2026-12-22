@@ -13,12 +13,16 @@ internal enum LlvmStackCheck
     AfterSlots,
 
     /// <summary>
-    /// In its frame, before its slots are cleared: one with large slots that takes or returns a large struct by value.
+    /// In its frame, before its slots are cleared: one that copies large structs, or whose frame may have those of a function
+    /// it calls.
     /// </summary>
     BeforeSlots,
 
     /// <summary>Before its frame, in a function of its own that then calls the one with the slots: one with large slots.</summary>
     BeforeFrame,
+
+    /// <summary>Both: one with large arrays that copies large structs too, or may have the copies of a function it calls.</summary>
+    BeforeFrameAndSlots,
 }
 
 /// <summary>
@@ -48,9 +52,13 @@ internal enum LlvmStackCheck
 /// program has the margin.
 /// </para>
 /// <para>
-/// One that takes or returns a large struct by value stays one function (<see cref="LlvmStackCheck.BeforeSlots"/>): a second
-/// would copy the struct once more on the stack, and could stop a program that fits. It checks before it clears its slots,
-/// but LLVM may have stored arguments in its frame by then, or inlined it.
+/// Copies of large structs (<see cref="LlvmMemoryValues"/>, a struct taken or returned by value) are another matter: LLVM
+/// removes most of them, once it has inlined the function into the one that calls it. Kept out of line, a program whose
+/// struct of 321 bytes is passed and returned took 1200 bytes of stack for 141, and four times the flash; counted before, they
+/// stop a program that fits. So such a function stays one, may be inlined, and compares the stack pointer its frame gave it,
+/// which is exact, before it clears its slots (<see cref="LlvmStackCheck.BeforeSlots"/>). Inlined, its copies are in the frame
+/// of the function that calls it, which makes calls of its own before; so that one checks too where it starts, and so on up
+/// to Main. What is written before such a check is what LLVM stores of the arguments, a few bytes at most.
 /// </para>
 /// The PC needs none: Windows' guard page stops the program there (see the windows-x64 runtime).
 /// </summary>
@@ -61,6 +69,9 @@ internal static class LlvmStackChecks
 
     /// <summary>The linker script's symbol (an address, not a variable): below it the stack has run out.</summary>
     public const string LimitSymbol = "__chipsharp_stack_limit";
+
+    /// <summary>The linker script's symbol of the end of the stack, where it starts.</summary>
+    private const string TopSymbol = "__chipsharp_stack_top";
 
     /// <summary><c>void chipsharp_stack_overflow(void)</c>: says so and stops; it does not return.</summary>
     public const string OverflowSymbol = "chipsharp_stack_overflow";
@@ -99,6 +110,9 @@ internal static class LlvmStackChecks
         var isAvr = LlvmTypes.IsAvr(target);
         var large = isAvr ? LargeAvrFrame : LargeFrame;
         var defined = module.Functions.Where(function => function.Kind == TirFunctionKind.Defined).ToList();
+        var copies = defined.Where(function => new LlvmMemoryValues(function, types) is { IsUsed: true } values
+            && values.Places.Concat(function.Slots.Select(slot => slot.Type)).Where(type => type.IsAggregate)
+                .Sum(layout.SizeOf) >= large).ToHashSet();
 
         // what a call through an address may reach: the functions whose address is taken, or in a method table
         var addressed = new HashSet<TirFunction>(defined.SelectMany(function => function.Blocks)
@@ -140,7 +154,22 @@ internal static class LlvmStackChecks
             checks[function] = LlvmStackCheck.AfterSlots;
         }
 
-        foreach (var function in defined.Where(function => FrameBytes(function, layout) >= large))
+        // the functions whose frame may have copies: those with their own, and those that call one, in turn
+        for (var more = true; more;)
+        {
+            more = false;
+            foreach (var function in defined.Where(function => !copies.Contains(function)))
+            {
+                more |= callees[function].Exists(copies.Contains) && copies.Add(function);
+            }
+        }
+
+        foreach (var function in copies)
+        {
+            checks[function] = LlvmStackCheck.BeforeSlots;
+        }
+
+        foreach (var function in defined.Where(function => FrameBytes(function, types) >= large))
         {
             // on an AVR also one that takes arguments on the stack: LLVM 22 can get such a call wrong (a struct of 96 bytes
             // came out changed), so none is added
@@ -148,7 +177,8 @@ internal static class LlvmStackChecks
                 .Any(type => type.IsAggregate && layout.SizeOf(type) >= large && !types.IsInMemory(type))
                 || (isAvr && LlvmAvrCalls.PassesOnStack(function.ReturnType, [.. function.Parameters], types)
                     && !LlvmAvrCalls.TakesBlock(function, types));
-            checks[function] = byValue ? LlvmStackCheck.BeforeSlots : LlvmStackCheck.BeforeFrame;
+            checks[function] = byValue ? LlvmStackCheck.BeforeSlots
+                : copies.Contains(function) ? LlvmStackCheck.BeforeFrameAndSlots : LlvmStackCheck.BeforeFrame;
         }
 
         return checks;
@@ -157,11 +187,17 @@ internal static class LlvmStackChecks
     /// <summary>
     /// The bytes of the arrays and structs of <paramref name="function"/> that are in its frame: those of
     /// <see cref="LargeSlot"/> or more. LLVM keeps numbers, references and small structs (a span) in registers, where it can:
-    /// counted, they would stop a program whose stack holds its frame. The margin has room for those it cannot. Nor do the
-    /// places of its values in memory count (<see cref="LlvmMemoryValues"/>), of which LLVM removes many.
+    /// counted, they would stop a program whose stack holds its frame. The margin has room for those it cannot. Nor do structs
+    /// that are values in memory count, in a function that copies one: LLVM may remove them (see the remarks above).
     /// </summary>
-    public static long FrameBytes(TirFunction function, TirLayout layout) => function.Slots
-        .Where(slot => slot.Type.IsAggregate && layout.SizeOf(slot.Type) >= LargeSlot).Sum(slot => layout.SizeOf(slot.Type));
+    public static long FrameBytes(TirFunction function, LlvmTypes types)
+    {
+        var copies = new LlvmMemoryValues(function, types).IsUsed;
+        return function.Slots.Select(slot => slot.Type)
+            .Where(type => type.IsAggregate && types.Layout.SizeOf(type) >= LargeSlot
+                && !(copies && type.Kind == TirTypeKind.Struct && types.IsInMemory(type)))
+            .Sum(types.Layout.SizeOf);
+    }
 
     /// <summary>
     /// The lines that check the stack: a stack pointer less than <paramref name="bytes"/> above the limit goes to
@@ -175,6 +211,30 @@ internal static class LlvmStackChecks
         yield return $"{low} = icmp ult ptr {pointer}, {limit}";
         yield return $"br i1 {low}, label %{overflow}, label %{next}";
     }
+
+    /// <summary>
+    /// The lines that check a frame there already on an AVR, whose stack pointer of 16 bits goes on below 0 at the top: two
+    /// structs of 1200 bytes in its 2 KB, and it is far above the limit. So one past the stack's end stops the program too.
+    /// </summary>
+    public static IEnumerable<string> CheckBothEnds(string pointer, string low, string overflow, string next)
+    {
+        yield return $"{pointer} = call ptr @llvm.stacksave.p0()";
+        yield return $"{low}.below = icmp ult ptr {pointer}, @{LimitSymbol}";
+        yield return $"{low}.above = icmp uge ptr {pointer}, @{TopSymbol}";
+        yield return $"{low} = or i1 {low}.below, {low}.above";
+        yield return $"br i1 {low}, label %{overflow}, label %{next}";
+    }
+
+    /// <summary>
+    /// What a check in its own frame does on an AVR when there is no room: a jump, as a call would push its return address
+    /// below the stack first, two bytes of somebody's variable. RJMP reaches all of a chip with 8 KB of flash or less, which
+    /// has no JMP.
+    /// </summary>
+    public static string AvrOverflowJump(TargetDescription target) => "call void asm sideeffect \"" +
+        $"{(target.Memory.TryGetValue("flash", out var flash) && flash.Size > 8192 ? "jmp" : "rjmp")} {OverflowSymbol}\", \"\"()";
+
+    /// <summary>The declaration <see cref="CheckBothEnds"/> needs besides <see cref="Declarations"/>.</summary>
+    public const string TopDeclaration = $"@{TopSymbol} = external global i8";
 
     /// <summary>The declarations a function that checks the stack needs, which the module writes once.</summary>
     public static IEnumerable<string> Declarations { get; } =
