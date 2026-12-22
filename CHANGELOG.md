@@ -102,6 +102,18 @@
   Net.Receive.`). Not yet in a Linux build of `host`, which `chipsharp check` says. Every program that does not use `Net`
   builds as before, byte for byte (docs/hardware/net.md, "On the PC").
 
+- The Wi-Fi access point and ESP-NOW on the PC (new): `WifiAccessPoint` and `EspNow` run on `-t host`, `host-c` and
+  `host-vm` built on Windows, as stand-ins, so that a program's logic is tried without a board; no chip has them yet.
+  `WifiAccessPoint.Start` checks its arguments and is up at 127.0.0.1, where the program's own servers are; no network is
+  made, so nobody joins. ESP-NOW's other boards are peers that a script plays (`CHIPSHARP_ESPNOW_SCRIPT`: at a time, a
+  message from an address; which peers acknowledge), with a trace of what the program sent (`CHIPSHARP_ESPNOW_TRACE`), as
+  the Bluetooth LE stand-in's phone: a queue of 8 messages of up to 250 bytes, a `Send` that waits its timeout out when
+  nobody acknowledges, 20 addresses from `Start` to `Stop`. A mistake in the script stops the program with its line and the
+  reason. `chipsharp check` names the PC on every other target, and says that a Linux build of `host` has neither yet.
+  ESP-NOW messages are not encrypted or authenticated, and an access point with an empty password is open to everyone: the
+  docs say what that means. Every program that uses neither builds as before, byte for byte (docs/hardware/esp-now.md,
+  wifi-access-point.md).
+
 - Networking, step 0 (new): the API and its check, on no target yet. `Net` is the network's sockets on the target's
   own IP stack: TCP both ways (`Connect` by name or address, `Listen`, `Accept`, `Write`, `Read`, `Available`,
   `IsConnected`, `Remote`), UDP (`OpenUdp`, `Send`, `Receive` with the sender), names (`Resolve`), `Close`, `Error` (a

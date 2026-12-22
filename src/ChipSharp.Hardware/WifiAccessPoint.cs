@@ -14,11 +14,16 @@ namespace ChipSharp.Hardware;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Not on a target yet: this is the API and its check.</b> <c>chipsharp check</c> refuses WifiAccessPoint on every
-/// target and says why. Coming: a stand-in on the PC (<c>-t host</c>: it checks the arguments, and the program's
-/// servers are on the PC itself), then the ESP32-S3 and ESP32 boards through ESP-IDF, the access point beside the
-/// station of <see cref="Wifi"/> (docs/hardware/wifi-access-point.md). For code written once for any Wi-Fi part,
+/// <b>Where it runs: the PC so far</b> (<c>-t host</c>, <c>host-c</c> and <c>host-vm</c>, built on Windows), as a
+/// stand-in: it checks the arguments and makes no network, so nobody joins it, and the program's servers are on the PC
+/// itself, at 127.0.0.1. <c>chipsharp check</c> refuses WifiAccessPoint on every other target and says why. Coming: the
+/// ESP32-S3 and ESP32 boards through ESP-IDF, the access point beside the station of <see cref="Wifi"/>
+/// (docs/hardware/wifi-access-point.md). For code written once for any Wi-Fi part,
 /// <c>ChipSharp.Components.IWifiAccessPoint</c> has these members as instance members.
+/// </para>
+/// <para>
+/// <b>With the password <c>""</c> the network is open to everyone in reach</b>: anyone may join it and reach every server
+/// the program runs, and what goes over it is not encrypted. Give it a password unless that is meant.
 /// </para>
 /// <para>
 /// With the station joined too, the radio has one channel: the access point's follows the station's network. Not in
@@ -53,7 +58,10 @@ public static class WifiAccessPoint
     /// </summary>
     public static void Stop() => throw ChipOnly.Method("WifiAccessPoint.Stop");
 
-    /// <summary>True from a <see cref="Start"/> that returned true until <see cref="Stop"/>.</summary>
+    /// <summary>
+    /// True from a <see cref="Start"/> that returned true until <see cref="Stop"/>. It does not wait, and an interrupt
+    /// handler may read it, as <see cref="Address"/> and <see cref="Stations"/>.
+    /// </summary>
     public static bool IsStarted => throw ChipOnly.Method("WifiAccessPoint.IsStarted");
 
     /// <summary>
