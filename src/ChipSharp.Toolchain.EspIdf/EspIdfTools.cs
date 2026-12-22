@@ -114,7 +114,9 @@ public sealed record EspIdfTools(string Idf, string Version, string Python, stri
     {
         ArgumentNullException.ThrowIfNull(environment);
         var python = Path.GetDirectoryName(Python)!;
-        var venv = string.Equals(Path.GetFileName(python), "Scripts", StringComparison.OrdinalIgnoreCase)
+        // a virtual environment's Python is in its Scripts folder on Windows, its bin folder elsewhere
+        var venvFolder = OperatingSystem.IsWindows() ? "Scripts" : "bin";
+        var venv = string.Equals(Path.GetFileName(python), venvFolder, StringComparison.OrdinalIgnoreCase)
             && File.Exists(Path.Combine(Path.GetDirectoryName(python)!, "pyvenv.cfg"))
             ? Path.GetDirectoryName(python)
             : null;

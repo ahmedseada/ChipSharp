@@ -104,7 +104,9 @@ internal sealed class LlvmTools(ClangToolchainOptions options, Func<string, stri
         var searchPath = (environment("PATH") ?? "")
             .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(folder => Path.Combine(folder.Trim('"'), file));
-        foreach (var candidate in searchPath.Prepend(ClangToolchain.DefaultZigPath))
+        // the usual folder is a Windows one (D:\Tools\zig): looked at on Windows only
+        var usual = OperatingSystem.IsWindows() ? [ClangToolchain.DefaultZigPath] : Array.Empty<string>();
+        foreach (var candidate in usual.Concat(searchPath))
         {
             if (File.Exists(candidate))
             {
@@ -118,8 +120,8 @@ internal sealed class LlvmTools(ClangToolchainOptions options, Func<string, stri
         }
 
         var setUp = InstalledTools.Place(ClangToolchain.ZigTool, environment) is { } place ? $", and in {place}" : "";
-        throw new ChipSharpException(
-            $"Zig was not found (looked at '{ClangToolchain.DefaultZigPath}' and on the PATH{setUp}). {ZigAdvice}");
+        var lookedAt = OperatingSystem.IsWindows() ? $"looked at '{ClangToolchain.DefaultZigPath}' and on the PATH" : "looked on the PATH";
+        throw new ChipSharpException($"Zig was not found ({lookedAt}{setUp}). {ZigAdvice}");
     }
 
     /// <summary>What to do when Zig is missing.</summary>
