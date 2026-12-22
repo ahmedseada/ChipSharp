@@ -46,8 +46,11 @@ public sealed class RPXIPQMI(IRPChip rpchip, string name) : BasePeripheral<IRPCh
     private const uint QMI_DIRECT_RX = 0x08;
 
     private const int DIRECT_CSR_RESET = 0x01800000;
+    private const int DIRECT_CSR_BUSY = 1 << 1;
     private const int DIRECT_CSR_TXEMPTY = 1 << 11;
+    private const int DIRECT_CSR_TXFULL = 1 << 10;
     private const int DIRECT_CSR_RXEMPTY = 1 << 16;
+    private const int DIRECT_CSR_RXFULL = 1 << 17;
     private const int DIRECT_CSR_EN = 1 << 0;
 
     // Numeric rather than `number | null` / a string union, so the parser state is a plain
@@ -158,6 +161,8 @@ public sealed class RPXIPQMI(IRPChip rpchip, string name) : BasePeripheral<IRPCh
     {
         if (offset == QMI_DIRECT_CSR)
         {
+            // (kept from rp2350js: a transfer takes no time, so BUSY never reads set and the TX FIFO always empty; the
+            // silicon's take SCK cycles)
             // BUSY is never set (we complete transfers synchronously); TX FIFO is
             // always empty (we consume pushes immediately). RX status is live.
             // Seeing the TX FIFO drained is what makes AUTO_CS1N drop chip-select.

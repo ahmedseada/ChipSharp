@@ -79,6 +79,7 @@ public sealed class RP2350PLL(IRPChip rpchip, string name) : BasePeripheral<IRPC
     {
         if (offset == 0x0)
         {
+            // kept from rp2350js: LOCK is set at once; the silicon's PLL locks some time after it is powered up
             return unchecked((uint)((int)Reg[0] | (1 << 31))); // PLL is always locked
         }
 

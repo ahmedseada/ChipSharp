@@ -41,6 +41,7 @@ public sealed class RP2350TRNG(IRPChip rpchip, string name) : BasePeripheral<IRP
 {
     private const uint RNG_ISR_OFFSET = 0x104;
     private const uint RNG_ICR_OFFSET = 0x108;
+    private const uint TRNG_CONFIG_OFFSET = 0x10c;
     private const uint TRNG_VALID_OFFSET = 0x110;
     private const uint EHR_DATA0_OFFSET = 0x114;
     private const uint EHR_DATA5_OFFSET = 0x128;
@@ -59,6 +60,7 @@ public sealed class RP2350TRNG(IRPChip rpchip, string name) : BasePeripheral<IRP
     private bool _enabled;
     private readonly uint[] _regs = new uint[REG_BYTES >> 2];
 
+    // kept from rp2350js: the same numbers every run (xorshift32 from a fixed seed); the silicon's are random
     private uint NextWord()
     {
         var x = _state;
