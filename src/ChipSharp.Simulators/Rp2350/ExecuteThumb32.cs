@@ -821,6 +821,7 @@ public static class ExecuteThumb32
             var imm2sat = (hw1 >> 6) & 0x3;
             var shiftAmt = (int)((imm3 << 2) | imm2sat);
             var val = (int)regs.R[rmReg];
+            // kept from rp2350js: SSAT16 and USAT16 (ASR by 0) run as SSAT and USAT with no shift
             if (shiftAmt > 0)
             {
                 val = isAsr ? val >> shiftAmt : val << shiftAmt;

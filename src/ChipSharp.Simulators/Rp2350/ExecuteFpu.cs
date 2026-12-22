@@ -265,6 +265,8 @@ public static class ExecuteFpu
                 // fbits = 32 - esc, esc = 2*hw1[3:0] + hw1[5]. The source operand is
                 // bit-reinterpreted from Sm; for this encoding Sm shares fields with
                 // the scale so we use Sd as Sm (matches all firmware instances).
+                // kept from rp2350js: hw1[7] is the size (sx: 16 or 32 bits), not the signedness (U, hw0[0]): the source
+                // is always 32 bits, signed when sx is 1, and the unsigned form (opc3 0xb) is not decoded
                 var signed = (hw1 >> 7) & 1;
                 var esc = (int)(2 * (hw1 & 0xf) + ((hw1 >> 5) & 1));
                 var fbits = 32 - esc;
