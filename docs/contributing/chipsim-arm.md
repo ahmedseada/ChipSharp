@@ -85,6 +85,12 @@ reference manual's (RM0008 for the F103, RM0383 for the F411).
 | STM32F4_RCC | each ready flag follows its enable at once, SWS follows SW; tag fields keep their reset value; CIR not modelled; each BDCR write sets the RTC's enable from RTCEN | ready flags after the oscillator starts; the clock interrupts |
 | STM32_UART | no overrun (ORE always 0, the queue unbounded); TXE always 1, a byte sent at the DR write, TC at once; M forced to 0; received bytes paced a frame apart, IDLE a frame after the last; the speed from the platform's clock, not the RCC's (USART2 and 3 on the Blue Pill at 8 MHz) | the shift register and its timing; overrun; 9-bit words; the APB clocks |
 
+Renode's time model, which chipsim's ARMv7-M chips follow (tests/scenarios/armv7m/README.md, asked of Renode itself):
+the core runs at 100 MIPS on both machines, 10 ns an instruction whatever the 72 or 96 MHz clock, with Renode's
+default quantum of 100 microseconds; ChipSharp's overlay and script set neither. Peripheral clocks are the platform's
+and the overlay's (on the Blue Pill TIM1 to TIM4 and USART1 at 72 MHz, the other timers at 10 MHz; on the F412 SysTick,
+TIM1 to TIM5 and USART1 at 96 MHz).
+
 Renode's own virtual time reads a few nanoseconds late for a model event inside a long `emulation RunFor` (the CPU's
 quantum), and `RunFor`'s decimals can lose a nanosecond to a double's truncation; the recorded runs keep their times at a
 resolution these cannot reach (tests/scenarios/armv7m/README.md).
