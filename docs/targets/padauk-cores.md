@@ -3,9 +3,10 @@
 See also: [PFS154](pfs154.md), whose page describes the Padauk runtime, and [PFS154 and STM8S103 (through C and
 SDCC)](pfs154-stm8s103.md), what the Padauk chips share: the C code generator, SDCC, floats, limits and flashing.
 
-**No PDK13 or PDK15 chip yet.** The runtime, the targets' architectures and the flasher know the three cores; the
-chips come next (the PMS150C on the PDK13, the PFS173 on the PDK15), each as data. Nothing here has been tried on a real
-board (December 2026).
+The chips on the PDK13 and PDK15 cores: the [PMS150C](pms150c.md) (`pms150c-bare`, PDK13, one-time programmable, 1K
+words and 64 bytes of RAM) and the [PFS173](pfs173.md) (`pfs173-bare`, PDK15, flash, 3K words and 256 bytes). The
+runtime, the targets' architectures and the flasher know the three cores, and each chip is data on them. Nothing here
+has been tried on a real board (December 2026).
 
 ## The three cores
 
@@ -20,7 +21,7 @@ writes chips of each:
 | RAM the byte instructions reach | 64 bytes | 128 bytes | 256 bytes |
 | I/O registers (`mov.io`, `set0`, `set1`, `t0sn`, `t1sn`) | 32 (0x00-0x1f) | 64 (0x00-0x3f) | 128 (0x00-0x7f) |
 | Instructions the runtime does without | `cneqsn`, `swapc` | - | - (`xor io, a`, below) |
-| Chips | PMS150C (next) | PFS154, PFS172, PFS122, PMS154C, PMS171B, PMS152 | PFS173 (next) |
+| Chips | [PMS150C](pms150c.md) | PFS154, PFS172, PFS122, PMS154C, PMS171B, PMS152 | [PFS173](pfs173.md) |
 | Architecture file | `targets/arch/pdk13.json` | `targets/arch/pdk14.json` | `targets/arch/pdk15.json` |
 
 Sources: free-pdk's instruction sets (https://free-pdk.github.io/instruction-sets/PDK13, PDK14, PDK15) and SDCC 4.6.0's
@@ -53,7 +54,9 @@ What a chip has is its target file's, and the runtime reads it there:
 
 - **Port B.** A chip without port B (the PMS150C) has no `"B"` in its `"ports"`, and no port B registers or PB0
   interrupt in its file: the runtime leaves the port's code out (smaller pin functions; the pin event on PA0 alone). Pins
-  8 and up are then no pins, ignored as a number no pin has always is.
+  8 and up are then no pins: `chipsharp check` refuses one a program gives as a constant ([Pins the chip does not
+  have](#pins-the-chip-does-not-have)), and the runtime ignores one it is given while the program runs, as it ignores
+  any number no pin has.
 - **PWM pins.** Each PWM pin's timer and output are in `"padauk": { "pwmOutputs": ... }`, by pin number: for the
   PFS154, PA3 is TM2's output 2, PB2 and PB4 its outputs 1 and 3, PB5 to PB7 TM3's outputs 1 to 3; for the PMS150C,
   PA3 and PA4 are TM2's outputs 2 and 3. The pins there must be those of `"pinFunctions": { "pwm" }`, which `chipsharp
@@ -62,6 +65,22 @@ What a chip has is its target file's, and the runtime reads it there:
   (the PMS150C's bits 1 and 2).
 - **The factory's IHRC trim and the code options** are where they were: `"padauk": { "factoryIhrcTrim", "rop" }` and
   the chip's ROP register.
+
+## Pins the chip does not have
+
+A pin a program gives as a constant must be one its chip has. `chipsharp check` (and so `chipsharp build`) holds it to
+the target's `"ports"`, each port with the bits of it that are pins, numbered port * 8 + bit, wherever the target lists
+no pins of its own for what the program does with it (`"pinFunctions"`: the PWM pins and the pin event's have their
+lists and messages). On the PMS150C, which has PA0 and PA3-PA7 only:
+
+```text
+the target 'pms150c-bare' has no pin 8: 1 place in the top-level statements (IL_0001). Its chip has pins 0 (PA0) and 3
+to 7 (PA3 to PA7).
+```
+
+The rule is the target files', not the Padauk chips' alone: every target whose file gives its ports so has it (every
+Padauk chip, where pins 1 and 2 are no pins either, and the STM8S103, whose package has 16 of its ports' pins). A pin
+known only when the program runs is the runtime's to check: on a Padauk chip a number no pin has changes nothing.
 
 ## Addresses too wide for the core
 
@@ -83,4 +102,5 @@ easypdkprog writes a chip of each core the same way, and calibrates its clock wi
 instructions' codes differ, which `chipsharp flash` takes from the target's core: the marker's `and a, #k`, the trim
 easypdkprog writes in its place, and a blank word (all of the word's bits set). The check before writing a one-time
 programmable chip ([the chipsharp command](../tools/chipsharp-command.md), "One-time programmable chips") reads
-the PMS150C's 13-bit words as it reads the PMS154C's 14-bit ones. The PFS173 is flash: it is written as the PFS154 is.
+the PMS150C's 13-bit words as it reads the PMS154C's 14-bit ones (`chipsharp flash -t pms150c-bare` runs the program in
+`chipsim pms150c` first). The PFS173 is flash: it is written as the PFS154 is.

@@ -152,9 +152,10 @@ public enum SdError : byte
 /// How it is proven: the protocol's pieces (the command frames and their CRC7, the CRC16 of a block, what the R1, R3 and
 /// R7 answers, the data tokens and the CSD say) are public static methods, which tests run on .NET against the
 /// specification's own values. The SPI conversation itself, <see cref="Open"/>, <see cref="ReadBlock"/> and
-/// <see cref="WriteBlock"/>, is proven only by building it for each chip (it compiles, links and fits), and, in the Pico's
-/// and the Uno's simulators with no card at all, by <see cref="Open"/> saying false once its bound has passed: no
-/// simulator here has an SD card, and the owner's board will be its first real run.
+/// <see cref="WriteBlock"/>, is proven by building it for each chip (it compiles, links and fits), and in the Pico's and
+/// the Uno's simulators: with no card at all, by <see cref="Open"/> saying false once its bound has passed, and with a
+/// model of a card of high capacity (tools/rp2040-sim/devices/sd-card.mjs, no real card's measure), whose blocks it reads
+/// and writes. The owner's board will be its first real run.
 /// </para>
 /// <para>
 /// Plain C# over <see cref="Spi.Open"/>, <see cref="Spi.Transfer"/>, <see cref="Spi.Write"/>, <see cref="Pin.Output"/>,

@@ -63,8 +63,18 @@ public sealed class MicronucleusFlasher : IFlasher
 
     public string Name => "micronucleus";
 
-    /// <summary>What to do when micronucleus is missing.</summary>
-    internal static string Advice =>
+    /// <summary>What to do when micronucleus is missing: Windows' advice, or that of Linux and macOS.</summary>
+    internal static string Advice => OperatingSystem.IsWindows() ? WindowsAdvice : UnixAdvice;
+
+    private static string UnixAdvice =>
+        "micronucleus writes a program into a Digispark (an ATtiny85 with the micronucleus bootloader) through its USB " +
+        "plug. chipsharp setup -t digispark installs it; or get it from " +
+        "https://github.com/micronucleus/micronucleus/releases (micronucleus, in v2.6's " +
+        "micronucleus-cli-...-x86_64-Linux.zip for Linux) or with Digistump's Arduino core " +
+        $"(~/.arduino15/packages/digistump/tools/micronucleus); set {MicronucleusVariable} to it, or put its folder on the " +
+        "PATH. On Linux the bootloader needs a udev rule (the project's 49-micronucleus.rules), or root.";
+
+    private static string WindowsAdvice =>
         "micronucleus writes a program into a Digispark (an ATtiny85 with the micronucleus bootloader) through its USB " +
         "plug. Get it from https://github.com/micronucleus/micronucleus/releases (micronucleus.exe, in v2.6's " +
         "micronucleus-cli-...-x86_64-MINGW64_NT-....zip for Windows) or with Digistump's Arduino core " +

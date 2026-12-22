@@ -46,14 +46,18 @@ internal static class TargetRules
 
             found |= AddObjectsWithoutHeap(target, ram, methods, problems);
 
-            // System.GC's methods work on a heap (see KnownExternals.UsesHeap)
+            // System.GC's methods and ChipSharp.Hardware's Memory work on a heap (see KnownExternals.UsesHeap)
             var gc = Unsupported.WithoutHeap(Unsupported.GcMethods, target.Name, ram);
+            var memory = Unsupported.WithoutHeap(Unsupported.MemoryMembers, target.Name, ram);
             foreach (var method in methods.Where(method => !LibrarySubstitutes.Defines(method)))
             {
-                foreach (var instruction in (method.Body?.Instructions ?? []).Where(IsGcCall))
+                foreach (var instruction in method.Body?.Instructions ?? [])
                 {
-                    problems.Add(Problem.At(method, instruction, gc));
-                    found = true;
+                    if (IsGcCall(instruction) || IsMemoryCall(instruction))
+                    {
+                        problems.Add(Problem.At(method, instruction, IsGcCall(instruction) ? gc : memory));
+                        found = true;
+                    }
                 }
             }
         }
@@ -130,6 +134,13 @@ internal static class TargetRules
     /// </summary>
     private static MemoryRegion? DataMemory(TargetDescription target) =>
         target.Memory.TryGetValue(target.Setting("link.data") ?? "ram", out var region) ? region : null;
+
+    /// <summary>A call of a member of ChipSharp.Hardware's Memory (HeapFree, HeapSize, SystemFree): they are the heap's.</summary>
+    private static bool IsMemoryCall(IlInstruction instruction) => instruction is
+    {
+        OpCode: IlOpCode.Call,
+        Operand: IlMethodOperand { Method.DeclaringType: IlNamedType { FullName: "ChipSharp.Hardware.Memory" } },
+    };
 
     /// <summary>A call of a method of System.GC that ChipSharp compiles (see <see cref="KnownExternals.UsesHeap"/>).</summary>
     private static bool IsGcCall(IlInstruction instruction) => instruction is

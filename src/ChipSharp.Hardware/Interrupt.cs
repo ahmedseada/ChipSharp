@@ -27,7 +27,7 @@ namespace ChipSharp.Hardware;
 /// Interrupts exist on chips, not on a PC: a program with such a method builds for a chip target, such as "pico".
 /// </para>
 /// </remarks>
-/// <param name="event">The event, one of <see cref="Hardware.Event"/>'s: <see cref="Hardware.Event.Timer"/>, <see cref="Hardware.Event.Pin"/> or <see cref="Hardware.Event.Uart"/>.</param>
+/// <param name="event">The event, one of <see cref="Hardware.Event"/>'s: <see cref="Hardware.Event.Timer"/>, <see cref="Hardware.Event.Pin"/>, <see cref="Hardware.Event.Uart"/>, <see cref="Hardware.Event.I2cTarget"/> or <see cref="Hardware.Event.SpiPeripheral"/>.</param>
 [AttributeUsage(AttributeTargets.Method, AllowMultiple = false, Inherited = false)]
 public sealed class InterruptAttribute(string @event) : Attribute
 {
@@ -55,4 +55,18 @@ public static class Event
     /// every port watched; it can <see cref="Uart.Read"/> them.
     /// </summary>
     public const string Uart = "uart";
+
+    /// <summary>
+    /// A controller wrote to the chip, or starts to read from it, on a bus that <see cref="Hardware.I2cTarget.Open"/>
+    /// opened: <see cref="Hardware.I2cTarget.Read"/> gives the write, <see cref="Hardware.I2cTarget.IsRequested"/> says that
+    /// a read waits. One method handles every such bus; a program that asks in Main's loop needs none.
+    /// </summary>
+    public const string I2cTarget = "i2cTarget";
+
+    /// <summary>
+    /// A transfer has ended (the select pin went high) on a bus that <see cref="Hardware.SpiPeripheral.Open"/> opened:
+    /// <see cref="Hardware.SpiPeripheral.Read"/> gives its bytes. One method handles every such bus; a program that asks in
+    /// Main's loop needs none.
+    /// </summary>
+    public const string SpiPeripheral = "spiPeripheral";
 }

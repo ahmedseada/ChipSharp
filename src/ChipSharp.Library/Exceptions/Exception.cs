@@ -67,7 +67,7 @@ public class Exception
         var text = string.IsNullOrEmpty(message) ? className : className + ": " + message;
         if (_innerException != null)
         {
-            text = text + "\r\n ---> " + inner + "\r\n   --- End of inner exception stack trace ---";
+            text = text + LineEndText.InnerExceptionStart + inner + LineEndText.InnerExceptionEnd;
         }
 
         return text;
@@ -159,7 +159,7 @@ public class ObjectDisposedException : InvalidOperationException
 
     public override string Message => string.IsNullOrEmpty(ObjectName)
         ? base.Message
-        : base.Message + "\r\nObject name: '" + ObjectName + "'.";
+        : base.Message + LineEndText.ObjectNameStart + ObjectName + "'.";
 }
 
 [Substitute(typeof(System.NotSupportedException))]

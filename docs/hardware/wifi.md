@@ -15,8 +15,9 @@ if (Wifi.Connect("MyNetwork", "password"))   // joins, and waits for an address:
 | `Wifi.Disconnect()` | Leaves the network |
 
 Connect and address only: nothing sends or receives data over Wi-Fi yet. `IpAddress` is a struct of 4 bytes
-(`new IpAddress(192, 168, 1, 42)`, whose `Value` is `0xC0A8012A`): `Console.WriteLine(address)` and `$"{address}"`
-print its dotted form with no heap, `ToString()` makes it a string, `TryFormat` writes it into a span (an LCD's line).
+(`new IpAddress(192, 168, 1, 42)`, whose `Value` is `0xC0A8012A`): `Console.WriteLine(address)`, `$"{address}"` and
+`Console.WriteLine("{0,16}", address)` print its dotted form with no heap, in an interrupt handler too, `ToString()`
+makes it a string, `TryFormat` writes it into a span (an LCD's line).
 A program that never uses `Wifi` links none of it.
 
 ## Where it runs
@@ -51,17 +52,15 @@ Such a program has the pins (and open drain, PulseIn), delays, the clock and `St
 `Interrupts.Off`, the console both ways (on UART0, the DevKitC-1's UART port), the heap and try/catch (wave 1), and the
 serial ports with the uart event, `I2c` and `Spi`, as the freestanding build has them (wave 2, piece E1: [ESP-IDF
 builds](../targets/esp-idf.md#serial-ports-i2c-and-spi-in-a-wi-fi-program)), `Pwm`, `Adc` with `Adc.Temperature`
-(wave 2, piece E2a: [ESP-IDF builds](../targets/esp-idf.md#pwm-the-adc-and-the-dac-in-a-wi-fi-program)), and
-`PulseCounter`, `Bitstream` and `Ws2812Pin` (piece E2b: [ESP-IDF builds](../targets/esp-idf.md#pulse-counters-and-bit-streams-in-a-wi-fi-program)).
-It does not have yet, and `chipsharp check` refuses them once each, in a program that uses `Wifi` only (the same program
-without `Wifi` is the build that has them all): `Storage` and the parts that keep data there (`Settings`,
-`StorageBlocks`), `ExternalFlash` and `ConsolePort` (`Uart.Close` and `DetectBaud` the S3 has in no build; `Dac` the S3
-has in no build either):
-
-```
-ChipSharp.Hardware.Storage is not in a program that uses Wifi on 'esp32s3-devkitc' yet: such a program is built with
-ESP-IDF, and ChipSharp's runtime there has no storage (ESP-IDF has the flash) yet: 2 places in Program.Main. ...
-```
+(wave 2, piece E2a: [ESP-IDF builds](../targets/esp-idf.md#pwm-the-adc-and-the-dac-in-a-wi-fi-program)),
+`PulseCounter`, `Bitstream` and `Ws2812Pin` (piece E2b: [ESP-IDF builds](../targets/esp-idf.md#pulse-counters-and-bit-streams-in-a-wi-fi-program)),
+and `Storage` with the parts that keep data there (`Settings`, `StorageBlocks`: a partition of its own, which ends where
+the freestanding build's area ends, so settings stay when `Wifi` comes into a program or goes), `ConsolePort`, and on the
+boards with a PSRAM (`esp32s3-n16r8`, `esp32-cam`) the managed heap in the PSRAM, 8 MB or 4 MB less what ESP-IDF keeps
+there (piece E3: [ESP-IDF builds](../targets/esp-idf.md#storage-consoleport-and-the-heap-in-the-psram-in-a-wi-fi-program)).
+`ExternalFlash` it does not have, as without `Wifi`: no ESP32 board has one (`Uart.Close` and `DetectBaud` the S3 has in
+no build; `Dac` the S3 has in no build either). `chipsharp check` refuses each of these in the target's own words, as for
+a program without `Wifi`.
 
 ADC2's pins (GPIO 11 to 20 on the S3) are the radio's while Wi-Fi is on (the ESP32-S3 datasheet, 4.2.2.1 "SAR ADC":
 ADC2's channels "cannot be used with Wi-Fi simultaneously"; ESP-IDF's ADC driver: "ADC2 is also used by Wi-Fi"), so a
@@ -103,7 +102,8 @@ have (`"wifi": { "radio": ... }`), and `chipsharp check` refuses `Wifi` there, s
 `ChipSharp.Hardware.Wifi needs Wi-Fi, and the target 'esp32c3-supermini' has a radio (the chip's own 2.4 GHz radio,
 802.11 b/g/n), which ChipSharp does not drive yet`, then what is planned, that the ESP32-S3 and the ESP32 have it
 now, and the modem below. A chip with no radio gets `ChipSharp.Hardware.Wifi needs Wi-Fi, and the target 'uno' has none`. `Connect` and
-`Disconnect` wait, so an interrupt handler calls neither (check refuses it); `IsConnected` and `Address` it may read.
+`Disconnect` wait, so an interrupt handler calls neither (check refuses it); `IsConnected` and `Address` it may read,
+and print (`Console.WriteLine(Wifi.Address)` makes no object).
 
 ## Any Wi-Fi part: IWifi
 

@@ -223,22 +223,20 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
     }
 
     [Fact]
-    public void In_a_Wifi_program_on_the_ESP32_the_DAC_its_ESP_IDF_build_has_no_runtime_for_yet_is_refused_once_saying_so()
+    public void In_a_Wifi_program_on_the_ESP32_the_DAC_passes_the_check_as_without_Wifi_since_its_ESP_IDF_build_has_it()
     {
-        // the ESP32's own kind (the S3 has no DAC): its block turns "dac" off as the S3's does ("dac": 0), until wave 2's E2
-        // brings it, when this test changes; the same program without Wifi is the freestanding build, which has it
+        // the ESP32's own kind (the S3 has no DAC): its block turned "dac" off until Wi-Fi wave 2's E2a brought it
+        // (src/ChipSharp.Runtime.EspIdf/espidf_dac.c; EspIdfAnalogE2aTests), so a Wifi program now has it, as the
+        // freestanding build does
         var target = Shipped.Load(EspIdfEsp32.DevKitC);
         const string Dac = "Dac.Output(25); Dac.Write(25, 128);";
 
         var wifi = WholeProgramPass.Check(Load(Program(Dac + " Wifi.Connect(\"MyNetwork\", \"password\");")), target);
         var freestanding = WholeProgramPass.Check(Load(Program(Dac)), target);
 
-        Assert.False(wifi.IsSupported);
-        var line = Assert.Single(wifi.Groups, group => group.Line.Contains(" is not in a program that uses Wifi on 'esp32-devkitc' yet",
-            StringComparison.Ordinal)).Line;
-        Assert.Contains("Dac", line, StringComparison.Ordinal);
-        Assert.Contains("built with ESP-IDF", line, StringComparison.Ordinal);
+        Assert.True(wifi.IsSupported, wifi.Summary);
         Assert.True(freestanding.IsSupported, freestanding.Summary);
+        Assert.True(HardwareContract.Has(EspIdfBuild.On(target, [EspIdfBuild.Wifi]), "dac"));
     }
 
     [Theory]
@@ -252,13 +250,11 @@ public sealed class EspIdfEsp32D1Tests : IDisposable
     [InlineData(35, true)]
     public void ADC2s_pins_are_refused_while_Wifi_is_on_where_the_ESP32s_ESP_IDF_build_has_the_ADC(int pin, bool adc1)
     {
-        // a test board whose ESP-IDF build has the ADC (wave 2's E2 brings it to the block): ADC2 is the radio's while Wi-Fi
-        // is on (the block's "adc2"; the ESP32 datasheet: ADC2 "cannot be used" with Wi-Fi; ESP-IDF's adc_oneshot.rst,
-        // "Hardware Limitations"); the DevKitC's analog pins (its "pinFunctions.adc"): ADC1's 36, 39, 32-35, ADC2's 4, 13,
-        // 14, 27, 25, 26
-        var targets = new TargetLoader(TargetFiles.WithShipped(Path.Combine(_scratch, "targets"),
-            ("esp32-idf-adc", """{ "inherits": "esp32-devkitc", "espIdf": { "capabilities": { "adc": 18 } } }""")));
-        var target = targets.Load("esp32-idf-adc");
+        // the shipped DevKitC, whose ESP-IDF build has the ADC since Wi-Fi wave 2's E2a (a test board said so before): ADC2
+        // is the radio's while Wi-Fi is on (the block's "adc2"; the ESP32 datasheet: ADC2 "cannot be used" with Wi-Fi;
+        // ESP-IDF's adc_oneshot.rst, "Hardware Limitations"); the DevKitC's analog pins (its "pinFunctions.adc"): ADC1's 36,
+        // 39, 32-35, ADC2's 4, 13, 14, 27, 25, 26
+        var target = Shipped.Load(EspIdfEsp32.DevKitC);
 
         var wifi = WholeProgramPass.Check(Load(Program($"Console.WriteLine(Adc.Read({pin})); Wifi.Connect(\"MyNetwork\", \"password\");")),
             target);
@@ -982,11 +978,12 @@ internal static class EspIdfEsp32
     /// configuration (<see cref="EspIdfBuildTurns"/>).
     /// </summary>
     public static BuildResult Build(string source, string folder, string parent = DevKitC, string network = "openeth",
-        string name = "Program")
+        string name = "Program", IReadOnlyList<string>? libraries = null)
     {
         Directory.CreateDirectory(folder);
         var dll = Path.Combine(folder, name + ".dll");
-        File.WriteAllBytes(dll, CSharpCompiler.Compile([source], [PicoBuild.HardwareAssembly], name));
+        File.WriteAllBytes(dll, CSharpCompiler.Compile([source], [PicoBuild.HardwareAssembly, .. libraries ?? []], name));
+        EspIdfTestBuild.CopyBeside(folder, libraries);
         var board = Board(parent, network);
         BuildResult Run() => ChipSharpBuilder.Build(dll, new BuildOptions
         {

@@ -1,0 +1,14 @@
+# The espidf-xtensa runtime's sdkconfig lines for a board whose "espIdf" block names a PSRAM ("psram": "octal" on the
+# ESP32-S3 N16R8, "quad" on the ESP32-CAM: Wi-Fi wave 2, piece E3), after sdkconfig.runtime's and the chip's
+# (src/ChipSharp.Runtime.EspIdf/EspIdfXtensaRuntime.cs). The managed heap is a block of it (espidf_psram.c). Names and
+# defaults are ESP-IDF v6.1.1's Kconfig files' (components/esp_psram/Kconfig.spiram.common and the chip's Kconfig.spiram).
+#
+# ESP-IDF's PSRAM support: the PSRAM found, tested and mapped at start-up (SPIRAM, default n; SPIRAM_BOOT_INIT and
+# SPIRAM_MEMTEST, default y), and a board without one stopped there ("Failed to init external RAM!": SPIRAM_IGNORE_NOTFOUND,
+# default n). Its pins are the chip's defaults, the boards' (the S3's CS1 on GPIO26, SPIRAM_CS_IO 26; the ESP32-D0WD's CS
+# on GPIO16 and CLK on GPIO17, D0WD_PSRAM_CS_IO 16 and D0WD_PSRAM_CLK_IO 17), at its default 40 MHz (SPIRAM_SPEED_40M)
+CONFIG_SPIRAM=y
+# the PSRAM only for heap_caps_malloc(..., MALLOC_CAP_SPIRAM), which the program's heap calls (SPIRAM_USE, default
+# SPIRAM_USE_MALLOC): malloc() stays internal, so ESP-IDF, the Wi-Fi driver and lwIP keep to the internal RAM as on a
+# board without PSRAM, and the PSRAM is the program's heap's
+CONFIG_SPIRAM_USE_CAPS_ALLOC=y

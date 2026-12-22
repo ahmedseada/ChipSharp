@@ -83,11 +83,17 @@ public sealed class BleInterfaceTests
         var peripheral = typeof(IBlePeripheral).GetMethods(BindingFlags.Public | BindingFlags.Instance).Select(Signature)
             .Order(StringComparer.Ordinal);
 
+        // the names of the Bluetooth SIG's numbers (the no-hex wave's BleService, BleCharacteristic and BleCompany): two
+        // more Characteristic overloads and one more Advertise, on both (9 members became 12)
         Assert.Equal(ble, peripheral);
-        Assert.Equal(["Boolean get_IsConnected()", "Int32 Characteristic(String service, String uuid, BleAccess access, " +
-            "Int32 maxLength = 20)", "Int32 Read(Int32 characteristic, Span`1 buffer)"],
+        Assert.Equal(["Boolean get_IsConnected()",
+            "Int32 Characteristic(BleService service, BleCharacteristic uuid, BleAccess access, Int32 maxLength = 20)",
+            "Int32 Characteristic(String service, BleCharacteristic uuid, BleAccess access, Int32 maxLength = 20)",
+            "Int32 Characteristic(String service, String uuid, BleAccess access, Int32 maxLength = 20)",
+            "Int32 Read(Int32 characteristic, Span`1 buffer)"],
             peripheral.Where(s => s.StartsWith("Int32", StringComparison.Ordinal) || s.StartsWith("Boolean get", StringComparison.Ordinal)));
-        Assert.Equal(9, peripheral.Count());
+        Assert.Contains("Void Advertise(String name, BleCompany company, ReadOnlySpan`1 data)", peripheral);
+        Assert.Equal(12, peripheral.Count());
     }
 
     [Fact]
@@ -111,6 +117,11 @@ public sealed class BleInterfaceTests
             ("Ble.Advertise", () => radio.Advertise("ChipSharp")),
             ("Ble.Advertise", () => radio.Advertise("ChipSharp", [0xFF, 0xFF])),
             ("Ble.Characteristic", () => radio.Characteristic("180F", "2A19", BleAccess.Read)),
+            // the no-hex wave's overloads that take the Bluetooth SIG's names
+            ("Ble.Advertise", () => radio.Advertise("ChipSharp", BleCompany.Testing, [1])),
+            ("Ble.Characteristic", () => radio.Characteristic(BleService.Battery, BleCharacteristic.BatteryLevel, BleAccess.Read, 1)),
+            ("Ble.Characteristic", () => radio.Characteristic("6E7C0001-2B5E-4C1A-9C33-5E1D0B7A0001", BleCharacteristic.Temperature,
+                BleAccess.Read, 2)),
             ("Ble.Start", () => radio.Start("ChipSharp")),
             ("Ble.Stop", radio.Stop),
             ("Ble.IsConnected", () => _ = radio.IsConnected),

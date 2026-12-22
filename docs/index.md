@@ -19,13 +19,15 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [ATmega32U4](targets/atmega32u4.md) (`promicro`): the Pro Micro, its USB console and 1200-baud reset, pins, the simulator's USB model, limits
 - [ATtiny85](targets/attiny85.md) (`attiny85`, `digispark`): the chip on its own through an Uno as ISP or a USBASP and the Digispark through micronucleus, the fuses, the Digispark bootloader on a bare ATtiny85, the console sent bit by bit, pins, the simulator's model, limits
 - [PFS154 and STM8S103 (through C and SDCC)](targets/pfs154-stm8s103.md): what the two chips share: the C code generator, SDCC, floats, limits, flashing
-- [PFS154](targets/pfs154.md) (`pfs154-bare`): the runtime every Padauk chip shares, its console on PA7, the 8 MHz boards (`<chip>-bare-8mhz`), and the Padauk examples (`examples/padauk-*`, one set for all six chips, `padauk-hello` for easypdkprog's run mode); not yet tried on a real board
+- [PFS154](targets/pfs154.md) (`pfs154-bare`): the runtime every Padauk chip shares, its console on PA7, the 8 MHz boards (`<chip>-bare-8mhz`), and the Padauk examples (`examples/padauk-*`, one set for all eight chips, `padauk-hello` for easypdkprog's run mode); not yet tried on a real board
 - [Padauk cores: PDK13, PDK14 and PDK15](targets/padauk-cores.md): the cores the Padauk runtime builds for, what it does differently on each, the chip data (port B, PWM outputs, PADIER) and the address checks
 - [PFS172](targets/pfs172.md) (`pfs172-bare`): the PFS154's runtime as data, its own register map and pinouts, wiring it to the programmer; discontinued by Padauk; not yet tried on a real board
 - [PFS122](targets/pfs122.md) (`pfs122-bare`): the PFS172's replacement, what is assumed from the PFS172, flashing it as `PFS172`; not yet tried on a real board
 - [PMS154C](targets/pms154c.md) (`pms154c-bare`): the PFS154's one-time programmable twin, packages and pins, flashing it once; not yet tried on a real board
 - [PMS171B](targets/pms171b.md) (`pms171b-bare`): one-time programmable, 1.5K words and 96 bytes, its moved registers, PB0 open drain; not yet tried on a real board
 - [PMS152](targets/pms152.md) (`pms152-bare`): one-time programmable, 1.25K words and 80 bytes, no TM3; not yet tried on a real board
+- [PMS150C](targets/pms150c.md) (`pms150c-bare`): the PDK13 chip, one-time programmable, 1K words and 64 bytes, no port B, its 36 bytes of stack measured, wiring the SOP8/DIP8 and SOT23-6 to the programmer; not yet tried on a real board
+- [PFS173](targets/pfs173.md) (`pfs173-bare`): the PDK15 chip, 3K words of flash and 256 bytes, its register map above 0x3f, Pin.Toggle without xor io, a; discontinued by Padauk; not yet tried on a real board
 - [STM8S103](targets/stm8s103.md) (`stm8s103-board`): the board and the examples
 - [ESP32-C5](targets/esp32c5.md) (`esp32c5-devkitc`, `esp32c5-mini`): the chip, its examples and limits
 - [ESP32-C6](targets/esp32c6.md) (`esp32c6-supermini`): the chip, its examples and limits; not yet tried on a real board
@@ -48,7 +50,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 
 - [What C# compiles today](language/what-compiles.md): on every chip, on the small chips, on a chip with a heap, stack buffers, and when `chipsharp check` says no
 - [Known differences from .NET and gaps](language/differences-and-gaps.md): where a program behaves differently, what does not compile yet, what does not fit, each chip's gaps
-- [Memory](language/memory.md)
+- [Memory](language/memory.md): the heap and its collector, and how much is free (Memory.HeapFree, HeapSize, SystemFree)
 - [Interrupts](language/interrupts.md)
 - [Date and time](language/date-and-time.md)
 
@@ -56,9 +58,14 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 
 - [Hardware](hardware/index.md): `ChipSharp.Hardware` and `ChipSharp.Components`, and what a program references
 - [Pins](hardware/pins.md)
+- [Networking](hardware/net.md): Net (TCP, UDP, names), IpEndPoint, NetError; INetwork and NetStack for code written once for any network part: the API and its check so far
+- [Wi-Fi access point](hardware/wifi-access-point.md): WifiAccessPoint and IWifiAccessPoint: the API and its check so far
+- [ESP-NOW](hardware/esp-now.md): EspNow and MacAddress, messages between ESP32s: the API and its check so far
+- [USB devices](hardware/usb-devices.md): `UsbKeyboard`, `UsbMouse`, `UsbGamepad`, `UsbMidi`, `UsbDisk` and `UsbDrive`, which boards have them, and the USB ids
+- [I2S audio](hardware/i2s.md): digital audio from microphones and to amplifiers, the chip the bus's controller, with DMA (the RP2040's and the RP2350's PIO, the ESP32's and the ESP32-S3's I2S)
 - [Names, not numbers](hardware/names.md): I2C register values and SPI bytes with no buffer, Bits, every I2C part's address by name, colours (Color, Rgb, Hsv), Bluetooth's assigned numbers (BleCompany, BleService, BleCharacteristic), named flags, and check's hints, the bytes themselves (params), pictures drawn as text (Picture.Row)
 - [Interrupts off, open-drain lines and pulses](hardware/interrupts-open-drain-pulses.md)
-- [Serial ports (UART)](hardware/uart.md)
+- [Serial ports (UART)](hardware/uart.md): the serial ports and the console's input (Console.Read, ReadLine, KeyAvailable)
 - [The console's port](hardware/console-port.md): the console's own port as raw bytes, for a binary link with a PC, with no runtime text on it
 - [Analog inputs (ADC)](hardware/adc.md)
 - [PWM outputs](hardware/pwm.md)
@@ -69,20 +76,24 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [Pulse counters](hardware/pulse-counter.md): a pin's edges counted in hardware, a frequency measured, a pin held high for an exact number of periods
 - [I2C](hardware/i2c.md)
 - [SPI](hardware/spi.md)
+- [I2C target](hardware/i2c-target.md): the chip as a device at an address on another board's bus, and wiring two boards
+- [SPI peripheral](hardware/spi-peripheral.md): the chip as a device behind a select pin on another board's bus
+- [SD bus](hardware/sd-bus.md): the 4-bit SD bus of the STM32H743, the STM32F411 and the ESP32-S3, under `SdCardSdio`
 - [Wi-Fi](hardware/wifi.md): `Wifi` on the PC, the ESP32-S3 boards and the ESP32 boards; any chip through an ESP-AT modem; `IWifi` for code written once for any Wi-Fi part
-- [A program that uses Wi-Fi: the ESP-IDF build](targets/esp-idf.md): on the ESP32-S3 and ESP32 boards a program that calls Wifi is built as an ESP-IDF v6.1.1 app; what it needs (chipsharp setup --with-wifi), its images, the flash of three files, sizes; since wave 2 E1, the serial ports, I2C and SPI in a Wi-Fi program on the S3; since E2a, PWM, the ADC (ADC1 while Wi-Fi is on) and the ESP32's DAC on both chips; since E2b, the pulse counters and bit streams on both chips and the serial ports, I2C and SPI on the ESP32
+- [A program that uses Wi-Fi: the ESP-IDF build](targets/esp-idf.md): on the ESP32-S3 and ESP32 boards a program that calls Wifi is built as an ESP-IDF v6.1.1 app; what it needs (chipsharp setup --with-wifi), its images, the flash of three files, sizes; since wave 2 E1, the serial ports, I2C and SPI in a Wi-Fi program on the S3; since E2a, PWM, the ADC (ADC1 while Wi-Fi is on) and the ESP32's DAC on both chips; since E2b, the pulse counters and bit streams on both chips and the serial ports, I2C and SPI on the ESP32; since E3, Storage, ConsolePort and the heap in the PSRAM (targets/esp-idf.md#storage-consoleport-and-the-heap-in-the-psram-in-a-wi-fi-program)
 - [Bluetooth LE](hardware/ble.md): Ble and BleSerial (Nordic UART Service): the API, its check, a stand-in on the PC (-t host) with a scripted phone and a trace, and beacons on the nRF52840 SuperMini through its SoftDevice S140 6.1.1 (tested on a Renode stand-in for the SoftDevice)
 - [Hardware in the simulators](hardware/simulator.md): buses (an ADS1115 and an MCP4822 among the devices), serial ports, analog inputs and PWM in the simulator, DAC outputs, a Padauk chip in a programmer's socket (--padauk)
 
 ## Components
 
-- [LCD](components/lcd.md)
+- [Audio parts](components/audio.md): INMP441 I2S microphone, MAX98357A I2S amplifier
+- [LCD, on an I2C backpack or straight on six pins](components/lcd.md)
 - [7-segment display](components/seven-segment.md): one digit on its own pins, and 2 to 8 digits lit one at a time (SevenSegmentDigits)
 - [Real-time clock (DS1307)](components/ds1307.md)
 - [Real-time clock on three pins (DS1302)](components/ds1302.md)
 - [I2C sensors](components/i2c-sensors.md): BMP280 and BME280, MPU-6050, AHT20, SHT31, BH1750, INA219, ADS1115, AS5600
 - [I2C and SPI parts](components/i2c-spi-parts.md): what the parts take of the flash, 74HC595, 74HC165, MCP3008, MCP4822, DS3231, AT24C, PCF8574, MCP23017, PCA9685
-- [SD card, W25Q flash and FAT file system](components/sd-card-fat.md)
+- [SD card, W25Q flash, FAT and exFAT file systems](components/sd-card-fat.md)
 - [External memory](components/external-memory.md): which memory chip for what, SPI SRAM (23K256, 23LC1024), SPI PSRAM (APS6404L), FRAM (MB85RS, MB85RC), SPI EEPROM (25LC), files on FRAM and EEPROM
 - [OLED, LED and TFT displays](components/displays.md): the 5x7 font, SSD1306 and SH1106, MAX7219, bare 8x8 LED matrices (1088AS, 1088BS), TM1637, ST7735, ST7789 and ILI9341, WS2812B and SK6812 RGB LEDs, over SPI or on a pin timed by PIO, the RMT or an AVR's counted loop
 - [Pin, PWM and serial parts](components/pin-pwm-serial-parts.md): button, rotary encoder, relay, buzzer, servo, DC motor (L298N, TB6612FNG, DRV8833, "L298N mini"), stepper motor, step/direction driver, GPS receiver

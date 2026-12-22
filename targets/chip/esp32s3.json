@@ -147,6 +147,9 @@
     "spi": true,              // ChipSharp.Hardware.Spi: GP-SPI2 (FSPI) bus 0 and GP-SPI3 bus 1 ("spi" below)
     "wifi": false,            // not yet: the chip's radio ("wifi" below) has no driver in ChipSharp
     "pulseCounter": 4,        // pulse counters: the PCNT's 4 units, each a pin's rising edges (espressif_pulse_counter.h; TRM chapter 38)
+    // I2s: I2S0 and I2S1, GDMA filling and emptying a ring of buffers, any pin through the GPIO matrix (esp32s3_i2s.h;
+    // TRM chapter 28)
+    "i2s": 2,
     // Bitstream: a pin timed by one of the RMT's 4 TX channels, 4 pins at once (espressif_bitstream.h; TRM pre-release
     // v0.5, chapter 33; ESP-IDF v6.1.1's rmt_ll.h RMT_LL_TX_CANDIDATES_PER_INST 4), 25 ns a tick of the crystal. Not yet
     // tried on a real board: chipsim's RMT model runs it
@@ -164,7 +167,8 @@
   "ble": { "radio": "the chip's own 2.4 GHz radio, Bluetooth 5 LE" },
   // ChipSharp.Hardware.Storage's area: the module's SPI flash from the first 4 KB sector after the program's image (at
   // the ROM's boot offset, or at 0x10000 behind ESP-IDF's bootloader) to the end of the flash, through the ROM's
-  // esp_rom_spiflash functions: erased a sector at a time, written a byte at a time (whole words padded with 0xFF)
+  // esp_rom_spiflash functions: erased a sector at a time, written a byte at a time (whole words padded with 0xFF). In a
+  // program that uses Wifi, the partition "storage" to the end of the flash ("espIdf" below), the same erase and write
   "storage": { "memory": "espFlash", "erase": 4096, "write": 1 },
   // The chip's own Wi-Fi radio (DS: 802.11 b/g/n, 2.4 GHz), which ChipSharp does not drive yet: chipsharp check refuses
   // ChipSharp.Hardware.Wifi saying so ("wifi": false above). Planned: through ESP-IDF's Wi-Fi driver.
@@ -182,9 +186,14 @@
   // serial ports UART0-2 with the uart event, I2C and SPI (Wi-Fi wave 2, piece E1: src/ChipSharp.Runtime.EspIdf/
   // espidf_uart.c, espidf_i2c.c, espidf_spi.c), PWM, the ADC and the temperature sensor (piece E2a: espidf_pwm.c,
   // espidf_adc.c), the pulse counters and the bit streams with Ws2812Pin (piece E2b: espidf_pulse_counter.c,
-  // espidf_bitstream.c) are the chip's own above, so the block says nothing of them; the chip has no DAC, in either
-  // build. ADC2's pins (GPIO 11-20: "pinFunctions.adc" below) are the radio's while Wi-Fi is on: chipsharp check refuses
-  // them as constants of Adc.Input and Adc.Read, and the runtime any other (espidf_adc.c)
+  // espidf_bitstream.c), Storage (piece E3: espidf_storage.c, on the partition table's "storage" partition from the end of
+  // the 1.5 MB app partition to the end of the flash, src/ChipSharp.Toolchain.EspIdf/EspIdfProject.cs) and ConsolePort
+  // (espidf_console_port.c: UART0 and the USB Serial/JTAG port, as the freestanding build's) are the chip's own above, so
+  // the block says nothing of them; the chip has no DAC, in either build, and no external flash (no "externalFlash"
+  // anywhere: ChipSharp.Hardware.ExternalFlash is the WeAct H743's). ADC2's pins (GPIO 11-20: "pinFunctions.adc" below)
+  // are the radio's while Wi-Fi is on: chipsharp check refuses them as constants of Adc.Input and Adc.Read, and the
+  // runtime any other (espidf_adc.c). A board with a PSRAM names it in its own block ("psram": the N16R8's
+  // esp32s3-n16r8.json), and its heap is then a block of the PSRAM (espidf_psram.c)
   "espIdf": {
     "target": "esp32s3",
     "version": "6.1.1",
@@ -194,7 +203,7 @@
     "clockHz": 160000000,
     "core": 1, "priority": 5, "stack": "16K", "heap": "64K",
     "network": "wifi",
-    "capabilities": { "wifi": true, "storage": false, "externalFlash": false, "uartControl": false },
+    "capabilities": { "wifi": true, "externalFlash": false, "uartControl": false, "i2s": false, "sdBus": false },
     "adc2": [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
   },
   // chipsharp setup -t <board> --with-wifi: what such a program builds with (setup/tools.json's ids): ESP-IDF, its GCC for
@@ -242,5 +251,22 @@
   // (ESP-IDF's defaults for the ESP32-S3); the board gives the flash size
   "esp": { "chipId": 9, "minRevFull": 0, "maxRevFull": 65535, "flashMode": "dio", "flashFreq": "80m", "flashSize": "8MB" },
   // the flasher: esptool --chip esp32s3 -b 460800 write-flash 0x0 <image>; 0x0 is BOOTLOADER_FLASH_OFFSET
-  "esptool": { "chip": "esp32s3", "offset": "0x0", "baud": 460800 }
+  "esptool": { "chip": "esp32s3", "offset": "0x0", "baud": 460800 },
+  // ChipSharp.Hardware.I2s's buses, I2S0 and I2S1 (esp32s3_i2s.h; TRM 28.4-28.6): every pin any GPIO through the GPIO
+  // matrix but GPIO 26-32, the modules' SPI flash and PSRAM (the ESP32-S3 datasheet, 2.3.3: "usually used for SPI
+  // flash and PSRAM and not recommended for other uses"); slots of 16 or 32 bits; sample rates 8 to 96 kHz from PLL_F160M_CLK (the module clock 256 times the rate,
+  // ESP-IDF's default). chipsharp check holds I2s.Open's constants to these
+  "i2s": {
+    "sampleRate": [8000, 96000], "bits": [16, 32],
+    "buses": [
+      { "sck": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48],
+        "ws": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48],
+        "dataIn": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48],
+        "dataOut": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48] },
+      { "sck": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48],
+        "ws": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48],
+        "dataIn": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48],
+        "dataOut": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48] }
+    ]
+  }
 }

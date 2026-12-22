@@ -32,8 +32,13 @@
 // text typed goes out over the bulk OUT endpoint, a packet at a time, when the device has a buffer ready for it. A
 // transaction every 20 microseconds of simulated time at most.
 //
+// A program with other USB classes beside the console (UsbKeyboard and the others): usb-classes.mjs is their PC's side, on
+// the same transfers; its options are in USB_OPTIONS too.
+//
 // Left out (the console does not need them): the bus's timing and electrical side, suspend and resume, remote wake-up,
 // SOF, the interrupt endpoint's notifications (never read: the device sends none), more than one configuration.
+
+import { CLASS_OPTIONS, CLASS_USAGE, parseClassOption, UsbClasses } from './usb-classes.mjs';
 
 const ATTACH_MS = 100; // the host's wait after the attach (USB 2.0 7.1.7.3: at least 100 ms)
 const RESET_RECOVERY_MS = 10; // after the bus reset (USB 2.0 7.1.7.5: TRSTRCY)
@@ -67,13 +72,14 @@ const REQUESTS = {
   9: 'SET_CONFIGURATION', 0x20: 'SET_LINE_CODING', 0x21: 'GET_LINE_CODING', 0x22: 'SET_CONTROL_LINE_STATE',
 };
 
-export const USB_OPTIONS = new Set(['--usb-send', '--usb-file', '--usb-open', '--usb-port', '--usb-touch', '--no-usb-host']);
+export const USB_OPTIONS = new Set(['--usb-send', '--usb-file', '--usb-open', '--usb-port', '--usb-touch', '--no-usb-host',
+  ...CLASS_OPTIONS]);
 
 export const USB_USAGE = '[--usb-send <text>[@<milliseconds>ms]]... [--usb-file <file>] [--usb-open <milliseconds>] ' +
-  '[--usb-port <baud>:<on|off>@<milliseconds>ms]... [--usb-touch <milliseconds>] [--no-usb-host]';
+  `[--usb-port <baud>:<on|off>@<milliseconds>ms]... [--usb-touch <milliseconds>] [--no-usb-host] ${CLASS_USAGE}`;
 
 export function usbOptions() {
-  return { host: true, open: null, sends: [], ports: [], file: null };
+  return { host: true, open: null, sends: [], ports: [], file: null, actions: [] };
 }
 
 // One of USB_OPTIONS into options.usb (value: the next argument; unescape and escaped: run.mjs's, as --send's): null, or
@@ -87,6 +93,10 @@ export function parseUsbOption(arg, value, options, unescape, escaped) {
 
   if (value === undefined) {
     return `${arg} needs a value.`;
+  }
+
+  if (CLASS_OPTIONS.includes(arg)) {
+    return parseClassOption(arg, value, usb);
   }
 
   if (arg === '--usb-send') {
@@ -140,7 +150,7 @@ export class UsbHost {
     this.transfer = null;
     this.address = 0;
     this.pauseUntil = 0;
-    this.toggles = new Map();
+    this.toggles = new Map(); // "3in": the data toggle of an endpoint and direction, each its own (USB 2.0 8.6)
     this.arms = new Map();
     this.written = new Map();
     this.outReady = new Map();
@@ -149,6 +159,7 @@ export class UsbHost {
     this.sendQueue = [];
     this.strings = {};
     this.function = null;
+    this.classes = new UsbClasses(this);
     this.next = io.alarm(() => this.startNext());
 
     const { usb } = io;
@@ -213,6 +224,15 @@ export class UsbHost {
     const direction = offset & 4 ? 'out' : 'in';
     const before = this.written.get(offset);
     this.written.set(offset, value);
+    if (endpoint !== 0 && (value === 0 || (value & STALL))) {
+      this.arms.set(`${endpoint}${direction}`, []); // the device took its buffer back
+      this.outReady.delete(direction === 'out' ? endpoint : -1);
+    }
+
+    if (endpoint !== 0) {
+      this.classes.stalled(endpoint, direction, (value & STALL) !== 0);
+    }
+
     if (value & AVAILABLE) {
       if (before !== (value & ~AVAILABLE)) {
         this.error(`endpoint ${endpoint} ${direction.toUpperCase()}'s buffer control was made AVAILABLE in the same write ` +
@@ -261,7 +281,7 @@ export class UsbHost {
       for (const [at, number] of [...this.pendingIn]) {
         if (this.state === 'detached') {
           this.pendingIn.delete(at);
-        } else if (this.open || number !== this.function?.in) {
+        } else if (this.reads(number)) {
           this.pendingIn.delete(at);
           this.lastRead = now;
           const value = this.io.dpram.getUint32(at, true);
@@ -278,6 +298,11 @@ export class UsbHost {
       }
     });
     this.readSoon();
+  }
+
+  // Whether the host reads endpoint now: the console's while the port is open, a class's when its driver does.
+  reads(endpoint) {
+    return endpoint === this.function?.in ? this.open : this.classes.reads(endpoint);
   }
 
   readSoon() {
@@ -487,6 +512,7 @@ export class UsbHost {
       }
     } else {
       this.sendConsole();
+      this.classes.outArmed(endpoint);
     }
   }
 
@@ -578,6 +604,7 @@ export class UsbHost {
       this.state = 'configured';
       this.toggles = new Map();
       this.print('USB SET_CONFIGURATION 1');
+      this.classes.configured();
       if (this.options.open === null) {
         this.openPort();
       }
@@ -668,7 +695,7 @@ export class UsbHost {
         } else if (interfaceClass === 0x0a) {
           found.data = bytes[at + 2];
         }
-      } else if (type === 0x24) {
+      } else if (type === 0x24 && interfaceClass === 2) {
         found.functional++;
       } else if (type === 5) {
         const address = bytes[at + 2];
@@ -693,6 +720,7 @@ export class UsbHost {
     this.print(`USB configuration: ${bytes[4]} interfaces, CDC ACM (interface ${found.acm}, data ${found.data}` +
       `${found.association ? ', with an interface association' : ''}), notification IN 0x${hex2(found.notification?.address ?? 0)}, ` +
       `bulk IN 0x${hex2(found.in.address)} and OUT 0x${hex2(found.out.address)} of ${found.in.size} bytes, ${bytes[8] * 2} mA`);
+    this.classes.configuration(bytes);
   }
 
   text(bytes) {
@@ -707,18 +735,24 @@ export class UsbHost {
   // ---- The console ------------------------------------------------------------------------------------------------
 
   bulkIn(endpoint, bytes, arm) {
-    if (endpoint !== this.function?.in) {
+    const ofClass = this.classes.has(endpoint, 'in');
+    if (endpoint !== this.function?.in && !ofClass) {
       this.error(`an IN packet of ${bytes.length} bytes on endpoint ${endpoint}, which the host does not read`);
       return;
     }
 
-    const expected = this.toggles.get(endpoint) ?? 0;
+    const expected = this.toggles.get(`${endpoint}in`) ?? 0;
     if (arm !== undefined && arm.data1 !== expected) {
       this.error(`an IN packet from endpoint ${endpoint} with DATA${arm.data1}, the host expects DATA${expected}: dropped`);
       return;
     }
 
-    this.toggles.set(endpoint, expected ^ 1);
+    this.toggles.set(`${endpoint}in`, expected ^ 1);
+    if (ofClass) {
+      this.classes.packet(endpoint, bytes);
+      return;
+    }
+
     if (!this.opened && bytes.length > 0) {
       this.error(`the device sent ${bytes.length} bytes on its bulk IN endpoint before the port was opened ` +
         `(${JSON.stringify(Buffer.from(bytes).toString('latin1'))}): its output is dropped until then`);
@@ -742,20 +776,25 @@ export class UsbHost {
       return;
     }
 
-    const size = this.outReady.get(endpoint);
+    this.sendTo(endpoint, this.sendQueue.splice(0, Math.min(this.outReady.get(endpoint), this.function.outSize)));
+  }
+
+  // A packet to endpoint, whose OUT buffer the device has ready.
+  sendTo(endpoint, bytes) {
     this.outReady.delete(endpoint);
     const arm = this.takeArm(endpoint, 'out');
-    const toggle = this.toggles.get(endpoint) ?? 0;
+    const toggle = this.toggles.get(`${endpoint}out`) ?? 0;
     if (arm !== undefined && arm.data1 !== toggle) {
       this.error(`the device takes endpoint ${endpoint}'s OUT as DATA${arm.data1}, the host sends DATA${toggle}`);
     }
 
-    this.toggles.set(endpoint, toggle ^ 1);
-    this.io.deliver(endpoint, this.sendQueue.splice(0, Math.min(size, this.function.outSize)));
+    this.toggles.set(`${endpoint}out`, toggle ^ 1);
+    this.io.deliver(endpoint, bytes);
   }
 
   // What the console has not ended with a line ending.
   finish() {
+    this.classes.finish();
     if (this.line.length > 0) {
       this.print(`USB: ${Buffer.from(this.line).toString('latin1')} (no line ending)`);
       this.line = [];

@@ -36,6 +36,6 @@ rp2350js runs it through the RP2350's own bootrom (tools/rp2350-sim: `npm ci` th
 node ..\..\tools\rp2350-sim\run.mjs chipsharp-output\rp2350-zero\Rp2350ZeroSdLog.uf2 --ms 1500
 ```
 
-With no card on SPI1 (the simulators have none): `UART0: No SD card to log on: NoCard`, and the LED blinks fast (`Rp2350SimulatorTests`).
+With no card on SPI1: `UART0: No SD card to log on: NoCard`, and the LED blinks fast (`Rp2350SimulatorTests`).
 
 **Not yet tried on a real board**: the RP2350 support is built from Raspberry Pi's datasheet and pico-sdk, and has run in rp2350js only, not on an RP2350-Zero yet.

@@ -495,10 +495,8 @@ public sealed partial class HardwareContractTests : IDisposable
     [SdccFact]
     public void The_header_compiles_with_SDCC_for_the_Padauk_and_STM8_chips_with_reentrant_functions_on_the_Padauk()
     {
-        // and the PDK13's and PDK15's ports (sdcc -mpdk13, -mpdk15), on the PMS150C's and PFS173's boards (as PadaukScratchChips
-        // has them until they ship)
-        foreach (var target in new[] { SdccPrograms.Pfs154, SdccPrograms.Stm8s103, Padauk.PadaukScratchChips.Targets.Load("pms150c-bare"),
-            Padauk.PadaukScratchChips.Targets.Load("pfs173-bare") })
+        // and the PDK13's and PDK15's ports (sdcc -mpdk13, -mpdk15), on the PMS150C's and PFS173's boards
+        foreach (var target in new[] { SdccPrograms.Pfs154, SdccPrograms.Stm8s103, Targets.Load("pms150c-bare"), Targets.Load("pfs173-bare") })
         {
             var folder = Path.Combine(_scratch, target.Name);
             var code = new GeneratedCode(
@@ -569,19 +567,21 @@ public sealed partial class HardwareContractTests : IDisposable
     [Fact]
     public void The_C_code_generator_declares_the_runtimes_functions_reentrant_where_the_contract_does_on_the_Padauk()
     {
-        const string source = """
-            using ChipSharp.Hardware;
-
-            Pin.Output(4);
-            while (true)
-            {
-                Pin.Toggle(4);
-                Timing.DelayMilliseconds(500);
-            }
-            """;
+        // each board's LED: PA4 on the PFS154, PB5 (13) on the STM8S103, whose TSSOP20 has no PA4 (chipsharp check refuses
+        // a constant pin its chip's "ports" do not have)
         string Generated(string target)
         {
             var description = Targets.Load(target);
+            var source = $$"""
+                using ChipSharp.Hardware;
+
+                Pin.Output({{description.Pins["LED"]}});
+                while (true)
+                {
+                    Pin.Toggle({{description.Pins["LED"]}});
+                    Timing.DelayMilliseconds(500);
+                }
+                """;
             var bytes = ChipSharp.Tests.Support.CSharpCompiler.Compile([source], [typeof(ChipSharp.Hardware.Pin).Assembly.Location], "Blink");
             var module = ChipSharp.Frontend.Lowering.IlToTir.Lower(ChipSharp.Frontend.Analysis.WholeProgramPass.Analyze(
                 IlAssembly.Load(bytes, "Blink.dll"), description));

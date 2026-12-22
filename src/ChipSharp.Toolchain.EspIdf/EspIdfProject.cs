@@ -11,14 +11,16 @@ namespace ChipSharp.Toolchain.EspIdf;
 /// CMakeLists.txt                     ESP-IDF's project.cmake, MINIMAL_BUILD (only what main needs, and what that needs)
 /// sdkconfig.defaults                 the toolchain's lines (the chip, the flash, the partition table, the clock, the boot
 ///                                    log, the failure's stop), then the runtime's (IEspIdfRuntime.Sdkconfig)
-/// partitions.csv                     nvs, phy_init, and the app in the rest of the flash
+/// partitions.csv                     nvs, phy_init, the app (1.5 MB), and Storage's area in the rest of the flash
 /// main/CMakeLists.txt, main/main.c   app_main() starts the program's task (chipsharp_start_task) and returns
 /// components/chipsharp/
 ///   CMakeLists.txt                   the glue's C files; REQUIRES the features' components and the runtime's
 ///                                    (IEspIdfRuntime.Components); WHOLE_ARCHIVE; the network's
-///                                    CHIPSHARP_NET_&lt;network&gt;=1; the objects linked as they are
+///                                    CHIPSHARP_NET_&lt;network&gt;=1; the objects linked as they are, through
+///                                    objects/objects.rsp, so that it is the same for every program of the configuration
 ///   include/                         chipsharp_hardware.h, chipsharp_espidf.h, the glue's headers
-///   objects/                         esp-clang's objects: the program, the runtime's portable files (IArchRuntime.Startup)
+///   objects/                         esp-clang's objects: the program, the runtime's portable files (IArchRuntime.Startup);
+///                                    objects.rsp, their list for the linker, and objects.stamp, their hash
 ///   *.c                              the runtime's glue (IEspIdfRuntime.Glue), built by ESP-IDF's GCC
 /// </code>
 /// A runtime's glue file goes where <see cref="PathOf"/> says: a .c file in the component, a header in its include folder.
@@ -36,6 +38,15 @@ public static class EspIdfProject
 
     /// <summary>esp-clang's objects of the program and the runtime's portable files.</summary>
     public const string ObjectsFolder = ComponentFolder + "/objects";
+
+    /// <summary>
+    /// The linker's response file in <see cref="ObjectsFolder"/>: the objects (<see cref="ObjectsResponse"/>), which the
+    /// component's CMakeLists.txt links with <c>-Wl,@</c>.
+    /// </summary>
+    public const string ObjectsResponseFileName = "objects.rsp";
+
+    /// <summary>The objects' hash in <see cref="ObjectsFolder"/> (<see cref="ObjectsStamp"/>), on which the link depends.</summary>
+    public const string ObjectsStampFileName = "objects.stamp";
 
     /// <summary>The main component: app_main.</summary>
     public const string MainFolder = "main";
@@ -106,8 +117,14 @@ public static class EspIdfProject
     /// <summary>
     /// components/chipsharp/CMakeLists.txt: the glue's C files (<paramref name="glueSources"/>, file names), the components
     /// it requires, the whole component linked in (WHOLE_ARCHIVE: nothing in ESP-IDF calls the glue but main), the
-    /// network's define on the glue, and <paramref name="objects"/> (file names in <see cref="ObjectsFolder"/>) linked as
-    /// they are.
+    /// network's define on the glue, and the objects in <see cref="ObjectsFolder"/> linked as they are. The objects
+    /// (<paramref name="objects"/>, file names, only checked here) are not named in it: <see cref="ObjectsResponse"/>
+    /// lists them for the linker, read where this component's libraries are on the link line (GNU ld's response file,
+    /// <c>-Wl,@</c>: each object in the place listing it here put it, so the link is the same), and the link depends on
+    /// <see cref="ObjectsStamp"/>, which changes with any object. So the text, and CMake's configuration with it, is the
+    /// same for every program of a configuration: a program whose objects are others (one that makes objects after one
+    /// that makes none: chipsharp_heap.c's object) is only linked again, where a changed CMakeLists.txt made CMake
+    /// configure the folder again (34-56 s).
     /// </summary>
     public static string ComponentCMakeLists(IReadOnlyList<string> glueSources, IReadOnlyList<string> objects,
         IReadOnlyList<string> requires, string network)
@@ -115,7 +132,7 @@ public static class EspIdfProject
         ArgumentNullException.ThrowIfNull(glueSources);
         ArgumentNullException.ThrowIfNull(objects);
         ArgumentNullException.ThrowIfNull(requires);
-        var text = new StringBuilder()
+        return new StringBuilder()
             .Append("# The ChipSharp program as an ESP-IDF component (written by chipsharp build: ")
             .Append("src/ChipSharp.Toolchain.EspIdf/EspIdfProject.cs).\n")
             .Append("# objects/: the program and the runtime's portable files, compiled by esp-clang, linked as they are;\n")
@@ -126,16 +143,48 @@ public static class EspIdfProject
             .Append("                       WHOLE_ARCHIVE)\n")
             .Append("target_compile_definitions(${COMPONENT_LIB} PRIVATE ").Append(Define).Append(" CHIPSHARP_NET_")
             .Append(network.ToLowerInvariant()).Append("=1)\n")
-            .Append("foreach(object\n");
-        foreach (var name in objects)
+            .Append("# the objects: objects/objects.rsp lists them for the linker (paths from the build folder, where the link\n")
+            .Append("# runs), read here on the link line; the link depends on objects/objects.stamp, their hash. This file is the\n")
+            .Append("# same for every program, so a program with other objects is only linked again.\n")
+            .Append("target_link_libraries(${COMPONENT_LIB} INTERFACE \"-Wl,@").Append(ObjectsFromBuild).Append('/')
+            .Append(ObjectsResponseFileName).Append("\")\n")
+            .Append("set_property(TARGET ${COMPONENT_LIB} APPEND PROPERTY INTERFACE_LINK_DEPENDS ")
+            .Append("\"${CMAKE_CURRENT_LIST_DIR}/objects/").Append(ObjectsStampFileName).Append("\")\n")
+            .ToString();
+    }
+
+    /// <summary>
+    /// <see cref="ObjectsFolder"/> from the project's build folder (CMake's <c>-B build</c>), where Ninja runs the link: the
+    /// response file and the paths in it are relative to it, so they need no quotes whatever the project's folder is.
+    /// </summary>
+    private const string ObjectsFromBuild = "../" + ObjectsFolder;
+
+    /// <summary>
+    /// <see cref="ObjectsResponseFileName"/>: each of <paramref name="objects"/> (file names in <see cref="ObjectsFolder"/>),
+    /// in order, a line of its own, as a path from the build folder.
+    /// </summary>
+    public static string ObjectsResponse(IReadOnlyList<string> objects)
+    {
+        ArgumentNullException.ThrowIfNull(objects);
+        return string.Concat(objects.Select(name => ObjectsFromBuild + "/" + name + "\n"));
+    }
+
+    /// <summary>
+    /// <see cref="ObjectsStampFileName"/>: a SHA-256 of <paramref name="objects"/>' names and bytes (<paramref name="bytes"/>,
+    /// each object's, in the same order), so that it changes when any object or the list does and the link runs again.
+    /// </summary>
+    public static string ObjectsStamp(IReadOnlyList<string> objects, IReadOnlyList<byte[]> bytes)
+    {
+        ArgumentNullException.ThrowIfNull(objects);
+        ArgumentNullException.ThrowIfNull(bytes);
+        using var hash = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+        for (var i = 0; i < objects.Count; i++)
         {
-            text.Append("        ").Append(Quote(name)).Append('\n');
+            hash.AppendData(Encoding.UTF8.GetBytes(objects[i] + "\0"));
+            hash.AppendData(bytes[i]);
         }
 
-        return text.Append("        )\n")
-            .Append("    target_link_libraries(${COMPONENT_LIB} INTERFACE \"${CMAKE_CURRENT_LIST_DIR}/objects/${object}\")\n")
-            .Append("endforeach()\n")
-            .ToString();
+        return Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant() + "\n";
     }
 
     /// <summary>The glue's own define: <see cref="EspIdfBuild.Define"/>, as esp-clang's objects have it.</summary>
@@ -173,7 +222,11 @@ public static class EspIdfProject
             .Append("CONFIG_ESP_SYSTEM_PANIC_PRINT_HALT=y\n")
             .Append("# no root certificate bundle (mbedTLS's, for TLS, which ChipSharp has no API for yet): ESP-IDF makes it with a\n")
             .Append("# Python script that needs the cryptography package (components/mbedtls/esp_crt_bundle/gen_crt_bundle.py)\n")
-            .Append("CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=n\n");
+            .Append("CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=n\n")
+            .Append("# a reproducible build (ESP-IDF's Kconfig): no compile time and date in the app description, and no folder's path\n")
+            .Append("# in the program (its macros' and debug information's paths mapped), so that the same program gives the same image\n")
+            .Append("# whenever and wherever it is built, as the freestanding build's does\n")
+            .Append("CONFIG_APP_REPRODUCIBLE_BUILD=y\n");
         if (runtimeLines.Count > 0)
         {
             text.Append("# the runtime's (").Append(target.Runtime).Append(")\n");
@@ -187,10 +240,33 @@ public static class EspIdfProject
     }
 
     /// <summary>
-    /// partitions.csv: nvs (24 KB) and phy_init (4 KB) after the partition table, as ESP-IDF's partitions_singleapp.csv,
-    /// and the app (factory) at the block's "app" offset with the rest of the flash ("esp.flashSize"): the coordinator's
-    /// decision of 2026-12-20, so that an image that grows (BLE with Wi-Fi measured 1,043,525 bytes: the BLE study,
-    /// section 0) never needs another table. ESP-IDF's gen_esp32part.py takes no empty size, so the size is written out.
+    /// The app partition's size where the flash has room for Storage's after it (<see cref="StoragePartition"/>): 1.5 MB,
+    /// ESP-IDF's own choice for a big app without OTA (components/partition_table/partitions_singleapp_large.csv, factory
+    /// 1500K, here rounded up to whole 64 KB pages, 1536 KB, as an app partition starts and the next starts on 64 KB:
+    /// gen_esp32part.py's alignment). A Wi-Fi app measured 775,712 to 838,544 bytes (docs/targets/esp-idf.md: the
+    /// ESP32-CAM's with its PSRAM the biggest), BLE with Wi-Fi 1,043,525 (the BLE study, section 0): both fit with room.
+    /// Wi-Fi wave 2, piece E3.
+    /// </summary>
+    public const ulong AppPartitionBytes = 0x180000;
+
+    /// <summary>The label of Storage's data partition (src/ChipSharp.Runtime.EspIdf/espidf_storage.c finds it by it).</summary>
+    public const string StorageLabel = "storage";
+
+    /// <summary>The bytes Storage's partition has at least, or the table has none: Settings' two 4 KB units (ChipSharp.Components).</summary>
+    private const ulong StorageLeast = 0x2000;
+
+    /// <summary>
+    /// partitions.csv: nvs (24 KB) and phy_init (4 KB) after the partition table, as ESP-IDF's partitions_singleapp.csv;
+    /// the app (factory) at the block's "app" offset, <see cref="AppPartitionBytes"/>; and Storage's area
+    /// (ChipSharp.Hardware.Storage), a data partition labelled <see cref="StorageLabel"/> of subtype "undefined" (ESP-IDF's
+    /// ESP_PARTITION_SUBTYPE_DATA_UNDEFINED, 0x06: a data partition no ESP-IDF component claims), from the app partition's
+    /// end to the end of the flash ("esp.flashSize"), the same for every program of the board (Wi-Fi wave 2, piece E3). It
+    /// ends where the freestanding build's area ends (src/ChipSharp.Runtime.Espressif/espressif_storage.c: after the image
+    /// to the end of the flash), so what Settings keeps at the end of the area (ChipSharp.Components' Settings: two units
+    /// counted back from Storage.Size) is in the same sectors in both builds, and a program keeps its settings when Wifi
+    /// comes into it or goes. On a flash too small for both, the app takes the rest of the flash and there is no Storage
+    /// partition (Storage.Size is then 0), as before E3: the coordinator's decision of 2026-12-20 (an app that grows never
+    /// needs another table). ESP-IDF's gen_esp32part.py takes no empty size, so the sizes are written out.
     /// </summary>
     /// <exception cref="ChipSharpException">The offsets leave no room, or the flash's size is not one ESP-IDF knows.</exception>
     public static string Partitions(TargetDescription target)
@@ -208,10 +284,37 @@ public static class EspIdfProject
         }
 
         string Hex(ulong value) => "0x" + value.ToString("x", CultureInfo.InvariantCulture);
-        return "# Name,   Type, SubType, Offset,  Size, Flags (written by chipsharp build: src/ChipSharp.Toolchain.EspIdf/EspIdfProject.cs)\n" +
+        var text = "# Name,   Type, SubType, Offset,  Size, Flags (written by chipsharp build: src/ChipSharp.Toolchain.EspIdf/EspIdfProject.cs)\n" +
             $"nvs,      data, nvs,     {Hex(table + Table)},  {Hex(Nvs)},\n" +
             $"phy_init, data, phy,     {Hex(table + Table + Nvs)},  {Hex(Phy)},\n" +
-            $"factory,  app,  factory, {Hex(app)}, {Hex(flash - app)},\n";
+            $"factory,  app,  factory, {Hex(app)}, {Hex(AppPartition(target))},\n";
+        return StoragePartition(target) is { } storage
+            ? text + $"{StorageLabel},  data, undefined, {Hex(storage.Offset)}, {Hex(storage.Size)},\n"
+            : text;
+    }
+
+    /// <summary>
+    /// The app partition's size in <see cref="Partitions"/>: <see cref="AppPartitionBytes"/> where Storage's partition
+    /// follows it, else the rest of the flash.
+    /// </summary>
+    public static ulong AppPartition(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        var app = Offset(target, "app");
+        var flash = FlashBytes(target);
+        return StoragePartition(target) is not null ? AppPartitionBytes : flash > app ? flash - app : 0;
+    }
+
+    /// <summary>
+    /// Storage's data partition in <see cref="Partitions"/>: its flash offset (the app partition's end) and size (to the end
+    /// of the flash); null when the flash leaves it less than two 4 KB sectors.
+    /// </summary>
+    public static (ulong Offset, ulong Size)? StoragePartition(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        var start = Offset(target, "app") + AppPartitionBytes;
+        var flash = FlashBytes(target);
+        return flash >= start + StorageLeast ? (start, flash - start) : null;
     }
 
     /// <summary>The flash offset the block gives as <paramref name="key"/> ("bootloader", "partitionTable", "app").</summary>

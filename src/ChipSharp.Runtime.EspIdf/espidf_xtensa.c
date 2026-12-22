@@ -13,7 +13,8 @@
 //   the stack checks   __chipsharp_stack_limit, an address STACK_MARGIN above the stack's bottom, which every function
 //                      that can recurse compares (ChipSharp.Backend.Llvm's LlvmStackChecks); chipsharp_stack_overflow
 //                      below it: the stack pointer back where the task started, then .NET's "Stack overflow."
-//   the heap           chipsharp_heap_memory: a static block of CHIPSHARP_HEAP_BYTES (the block's "heap"), one region;
+//   the heap           chipsharp_heap_memory: a static block of CHIPSHARP_HEAP_BYTES (the block's "heap"), one region
+//                      (on a board whose block names a PSRAM, a block of the PSRAM instead: espidf_psram.c, Wi-Fi wave 2 E3);
 //                      chipsharp_heap_check_thread: only the program's task, never an interrupt, uses it;
 //                      chipsharp_scan_stack: every register window spilled (ESP-IDF's xthal_window_spill), then the
 //                      task's stack from the stack pointer less 16 to its top; chipsharp_heap_lock and _unlock (an
@@ -47,6 +48,8 @@
 //   analog parts       PWM, the ADC with the S3's temperature sensor, and the ESP32's DAC are files of their own too
 //                      (espidf_pwm.c, espidf_adc.c, espidf_dac.c, espidf_analog.h: Wi-Fi wave 2 E2a), whose outputs this
 //                      file's failure stop turns off first (chipsharp_espidf_outputs_off)
+//   storage, the port  Storage on the partition table's "storage" partition (espidf_storage.c) and ConsolePort, the
+//                      console's port as raw bytes (espidf_console_port.c), files of their own too (Wi-Fi wave 2, piece E3)
 //
 // The program's objects define, for the glue: chipsharp_entry; the events' entries the target's "interrupts" table
 // names (chipsharp_isr_irq<n>, CHIPSHARP_TIMER_EVENT and CHIPSHARP_PIN_EVENT here, weak references: a program without a
@@ -272,13 +275,18 @@ __attribute__((noinline)) void chipsharp_spill_registers(void)
 
 // ---- The heap -----------------------------------------------------------------------------------------------------
 
-#if CHIPSHARP_HEAP_BYTES > 0
+#if CHIPSHARP_HEAP_PSRAM
+// the heap in the board's PSRAM, a block of it ESP-IDF's heap gives (espidf_psram.c: Wi-Fi wave 2, piece E3)
+void chipsharp_espidf_psram_heap(char **start, char **end);
+#elif CHIPSHARP_HEAP_BYTES > 0
 static char chipsharp_heap_block[CHIPSHARP_HEAP_BYTES] __attribute__((aligned(16)));
 #endif
 
 void chipsharp_heap_memory(char **start, char **end)
 {
-#if CHIPSHARP_HEAP_BYTES > 0
+#if CHIPSHARP_HEAP_PSRAM
+    chipsharp_espidf_psram_heap(start, end);
+#elif CHIPSHARP_HEAP_BYTES > 0
     *start = chipsharp_heap_block;
     *end = chipsharp_heap_block + CHIPSHARP_HEAP_BYTES;
 #else
@@ -481,7 +489,9 @@ void chipsharp_console_write(const char *bytes, chipsharp_count count)
     }
 }
 
-void chipsharp_failure_write(const char *text, chipsharp_count count)
+// Weak: a program that owns the console's port (ChipSharp.Hardware.ConsolePort) has its own, which writes nothing
+// (espidf_program.c, compiled with the program: Wi-Fi wave 2, piece E3), as the freestanding builds' writes nothing there
+__attribute__((weak)) void chipsharp_failure_write(const char *text, chipsharp_count count)
 {
     chipsharp_console_write(text, count);
 }
@@ -1401,4 +1411,48 @@ __attribute__((noinline, noreturn)) void chipsharp_halt_failure(void)
     for (;;)
     {
     }
+}
+
+// ---- Console.KeyAvailable -------------------------------------------------------------------------------------------
+//
+// 1 when Console.Read has input waiting, else 0; never waits. Input waits as the second half of a char Console.Read began
+// or a byte it read too far, as a byte in UART0's RX FIFO (uart_ll_get_rxfifo_len, which counts what UART0 has received
+// whether its receive interrupt is on or not), or, once Uart.Open(0, ...) has taken UART0 (uart0_take), as a byte in the
+// program's port 0 buffer, which is read ahead here and which Console.Read then takes first. A number read at once: an
+// interrupt handler may read it too.
+
+chipsharp_i32 ChipSharp_Runtime_ConsoleKeyAvailable(void)
+{
+    if (console_low_surrogate != 0 || console_next >= 0)
+    {
+        return 1;
+    }
+
+    if (uart0_take != NULL)
+    {
+        console_next = uart0_take();
+        return console_next >= 0;
+    }
+
+    // the count read with this core's interrupts off, as uart_receive reads it (the ESP32's errata CPU-3.21, UART-3.17)
+    unsigned int ps = interrupts_off();
+    chipsharp_i32 waiting = uart_ll_get_rxfifo_len(CONSOLE_UART) != 0;
+    interrupts_back(ps);
+    return waiting;
+}
+
+// ---- ChipSharp.Hardware's Memory.SystemFree -------------------------------------------------------------------------
+//
+// ESP-IDF's own heap's free internal RAM that takes byte-addressed data (heap_caps_get_free_size(MALLOC_CAP_INTERNAL |
+// MALLOC_CAP_8BIT): components/heap/include/esp_heap_caps.h, whose heap component every ESP-IDF component requires,
+// tools/cmake/build.cmake's requires_common): what Wi-Fi, lwIP and FreeRTOS have left beside the program's static heap
+// block and its task's stack. esp_get_free_internal_heap_size (esp_system/port/esp_system_chip.c) asks DMA too; this
+// counts every internal byte-addressable region. The portable chipsharp_heap.c leaves its own (0) out of an ESP-IDF
+// build (CHIPSHARP_ESP_IDF), so this is the one linked. A number read at once: an interrupt handler may read it too.
+
+#include "esp_heap_caps.h"
+
+long long ChipSharp_Runtime_SystemFreeMemory(void)
+{
+    return (long long)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
 }

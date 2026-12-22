@@ -12,6 +12,7 @@
 //   chipsharp_failure_write            the contract's failure output: the same place, so one terminal shows both
 //   ChipSharp_Runtime_ConsoleRead      Console.Read (and ReadLine, which reads with it): the next char of UART0's input,
 //                                      UTF-8 decoded as .NET decodes it; sleeps until a byte comes
+//   ChipSharp_Runtime_ConsoleKeyAvailable  Console.KeyAvailable: whether Console.Read has input waiting; never waits
 //   ChipSharp_Runtime_Uart...          ChipSharp.Hardware.Uart: port 0, UART0, on GPIO1 and GPIO3 alone (UART1 only
 //                                      transmits, the ESP8266EX datasheet), at the speed asked; its received bytes are the
 //                                      console's: Console.Read and Uart.ReadByte take them from the same buffer
@@ -245,6 +246,16 @@ chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void)
     }
 
     return (chipsharp_i32)value;
+}
+
+// Console.KeyAvailable: 1 when Console.Read has input waiting (the second half of a char it began, a byte it read too
+// far, a byte in the buffer, or one the RX FIFO holds that the interrupt has not moved yet: its count, which a caller
+// with interrupts masked sees too), else 0; never waits. UART0 starts receiving on the first call, as on Console.Read's.
+chipsharp_i32 ChipSharp_Runtime_ConsoleKeyAvailable(void)
+{
+    start_receiving();
+    return console_low_surrogate != 0 || console_next >= 0 || buffer_head != buffer_tail
+        || ESP8266_UART_RX_COUNT(ESP8266_UART0_STATUS) != 0;
 }
 
 // ---- Uart: port 0 ------------------------------------------------------------------------------------------------

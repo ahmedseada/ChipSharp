@@ -176,8 +176,9 @@ public static class EspIdfBuild
     /// (Wi-Fi on; what an ESP-IDF build has no runtime for yet off), and a heap of the block's <c>"heap"</c> for a target
     /// with one (a program that makes no object stays without); its <c>"clockHz"</c> the block's (ESP-IDF runs the CPU on
     /// the PLL); no <c>"link.heap"</c> (the glue gives the heap one region of static memory: ESP-IDF owns the RAM and the
-    /// PSRAM) and no <c>"link.flash"</c> (ESP-IDF's app runs its code from the flash: a build that does not fit is no
-    /// reason to build again); the features in <c>"espIdf.features"</c> (<see cref="FeaturesOf"/>). Its name stays, so
+    /// PSRAM), but on a board whose block names a PSRAM (<c>"psram"</c>: Wi-Fi wave 2, piece E3) its first region alone, the
+    /// PSRAM's window, where the glue's heap is then a block ESP-IDF gives; and no <c>"link.flash"</c> (ESP-IDF's app runs
+    /// its code from the flash: a build that does not fit is no reason to build again); the features in <c>"espIdf.features"</c> (<see cref="FeaturesOf"/>). Its name stays, so
     /// the outputs stay in the board's folder. The target itself when it is so already.
     /// </summary>
     /// <exception cref="ChipSharpException">The target has no <c>"espIdf"</c> block, or the block lacks what the copy needs.</exception>
@@ -217,8 +218,21 @@ public static class EspIdfBuild
 
         if (settings["link"] is JsonObject link)
         {
+            // a board whose block names a PSRAM (Wi-Fi wave 2, piece E3: the S3 N16R8's, the ESP32-CAM's) keeps the first
+            // region of its "link.heap", the PSRAM's window, alone: the heap is a block of the PSRAM there too (the runtime
+            // takes it from ESP-IDF's heap), and not in the internal RAM, whose room the build's checks hold the heap to
+            var psram = block["psram"] is null ? null : link["heap"] switch
+            {
+                JsonValue one => one.DeepClone(),
+                JsonArray { Count: > 0 } list => list[0]?.DeepClone(),
+                _ => null,
+            };
             link.Remove("heap");
             link.Remove("flash");
+            if (psram is not null)
+            {
+                link["heap"] = psram;
+            }
         }
 
         if (settings["capabilities"] is not JsonObject capabilities)

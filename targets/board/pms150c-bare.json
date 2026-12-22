@@ -1,0 +1,26 @@
+{
+  // A PMS150C on its own (on a breadboard, or in the Easy PDK programmer's socket: the SOP8 in an SOP8 clamshell or the
+  // DIP8 straight in, pin 1 at the socket's pin 5, as the PFS154's middle pins; the SOT23-6 on an adapter and six
+  // wires): the system clock is the internal oscillator IHRC / 8, 2 MHz, which easypdkprog trims when it writes the
+  // program; no crystal, no LED of its own.
+  // ONE-TIME PROGRAMMABLE: each chipsharp flash burns a chip, which cannot be written again (easypdkprog blank-checks
+  // an OTP chip first, so a second write of the same chip fails). Try a program in chipsim first: chipsim pms150c
+  "name": "pms150c-bare",
+  "inherits": "pms150c",
+  "clockHz": 2000000,
+  "clock": { "source": "ihrc", "divider": 8 },
+  "pins": {
+    "LED": 4                      // PA4, where free-pdk's examples put an LED (through a resistor); in every package (SOP8 pin 6, SOT23-6 pin 1)
+  },
+  // the console's speed at 2 MHz: 57600 baud, 35 cycles a bit (57143 baud, 0.8% slow; the PDK13's bit loop, 14 cycles
+  // and the wait's 7 loops); 115200 would be 17 cycles, 2.1% fast, too far for a USB-UART adapter beside the IHRC's own
+  // error (src/ChipSharp.Runtime.Padauk/padauk_console.s)
+  "consoleTx": { "baud": 57600 },
+  // chipsharp flash -t pms150c-bare: easypdkprog writes the .hex into the chip in the Easy PDK programmer's socket (-n,
+  // the IC as easypdkprog 1.3 names it: "PMS150C", OTP1_2, id 0xA16, 13-bit words, 1024 of them; fpdkicdata.c), then
+  // runs the program's calibrations: the IHRC trimmed to the system clock. Before it, chipsharp flash runs the program
+  // in chipsim (the OTP check) and easypdkprog reads the chip, which must be blank
+  "flasher": "easypdkprog",
+  "tools": { "flash": ["easypdkprog"] },  // chipsharp setup: no driver (the programmer is a CDC serial port)
+  "easypdkprog": { "ic": "PMS150C" }
+}

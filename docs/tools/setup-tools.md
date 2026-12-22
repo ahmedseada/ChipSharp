@@ -4,7 +4,9 @@
 portable files: no installer runs, no PATH changes. What it downloads is
 [`setup/tools.json`](../../setup/tools.json): for each tool its version, the publisher's download, the download's
 sha256, how to unpack it and which file proves it is installed. A target file names the tools it needs by their ids.
-Only Windows x64 so far.
+Windows x64 (`windows-x64`) and Linux x86-64 (`linux-x64`): the table below is Windows'; each tool's `linux-x64`
+object in setup/tools.json gives its Linux download, the same version, with a note on where its hash comes from and what
+it needs of the system ([On Linux](setup.md#on-linux)).
 
 Every hash is checked before anything is unpacked. A hash is **published** when it comes from the publisher (a
 `.sha256` file, a `SHASUMS` file, an index file, or the asset digest GitHub's release API gives), never from a copy
@@ -85,7 +87,7 @@ WCH-LinkE, libusb-win32 for the Digispark's bootloader) are not files setup can 
 |---|---|
 | `name`, `version`, `homepage`, `license` | What the tool is; the licence as an SPDX expression where one fits |
 | `optional` | `true` for a tool only the repository's tests and simulators use (`node`, `esp-qemu`, `renode`) |
-| `windows-x64` | The download for that host: the fields below |
+| `windows-x64`, `linux-x64` | The download for that host: the fields below; and, for a host whose program differs, its own `exe`, `envPoints`, `packages` and `packagesSize` (Linux's `bin/clang`, `bin/python3`). With no download, `unavailable`: why there is none for that host, which `setup` says (`7zr` on Linux) |
 | `exe` | A file, relative to the tool's folder, that proves it is installed |
 | `env`, `envPoints` | The override variable ChipSharp already reads for it, if any, and what it names relative to the tool's folder (a folder or the program) |
 | `packages`, `packagesSize` | For a Python only: a list beside `tools.json` whose packages pip installs into it once it is unpacked, each line `name==version --hash=sha256:...` (`pip install --require-hashes --no-deps --only-binary=:all:`), and what they download in bytes; the tool counts as installed only once they are in. `esp-idf-python`'s list is `setup/esp-idf-python.txt` |

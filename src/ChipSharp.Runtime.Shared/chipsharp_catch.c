@@ -487,6 +487,46 @@ __asm__(
     "    movl $1, %eax\n"
     "    jmpq *96(%rcx)\n");
 
+#elif defined(__x86_64__) && defined(__ELF__)
+// x86-64 System V (Linux, the host target there): the frame in rdi, the catches in rsi; rbx, rbp, r12-r15, rsp (after
+// the return) and the return address: 8 words (no xmm register is kept for the caller in this ABI)
+#define CONTEXT_WORDS 8
+__asm__(
+    "    .text\n"
+    "    .globl chipsharp_try_enter\n"
+    "    .type chipsharp_try_enter, @function\n"
+    "    .p2align 4\n"
+    "chipsharp_try_enter:\n"
+    "    movq chipsharp_frames(%rip), %rax\n"
+    "    movq %rax, 0(%rdi)\n"
+    "    movq %rsi, 8(%rdi)\n"
+    "    movq %rdi, chipsharp_frames(%rip)\n"
+    "    movq %rbx, 24(%rdi)\n"
+    "    movq %rbp, 32(%rdi)\n"
+    "    movq %r12, 40(%rdi)\n"
+    "    movq %r13, 48(%rdi)\n"
+    "    movq %r14, 56(%rdi)\n"
+    "    movq %r15, 64(%rdi)\n"
+    "    leaq 8(%rsp), %rax\n"
+    "    movq %rax, 72(%rdi)\n"
+    "    movq (%rsp), %rax\n"
+    "    movq %rax, 80(%rdi)\n"
+    "    xorl %eax, %eax\n"
+    "    ret\n"
+    "    .globl chipsharp_try_resume\n"
+    "    .type chipsharp_try_resume, @function\n"
+    "    .p2align 4\n"
+    "chipsharp_try_resume:\n"
+    "    movq 24(%rdi), %rbx\n"
+    "    movq 32(%rdi), %rbp\n"
+    "    movq 40(%rdi), %r12\n"
+    "    movq 48(%rdi), %r13\n"
+    "    movq 56(%rdi), %r14\n"
+    "    movq 64(%rdi), %r15\n"
+    "    movq 72(%rdi), %rsp\n"
+    "    movl $1, %eax\n"
+    "    jmpq *80(%rdi)\n");
+
 #elif defined(__thumb__) && !defined(__thumb2__)
 // ARMv6-M (Thumb-1: the RP2040's Cortex-M0+): r4-r7, r8-r11 (through the low registers), sp and lr
 #define CONTEXT_WORDS 10
@@ -833,7 +873,7 @@ __asm__(
     "    .size chipsharp_try_resume, . - chipsharp_try_resume\n");
 
 #else
-#error "catching exceptions needs this processor's handler frame in chipsharp_catch.c (x86-64 Windows, ARMv6-M, ARMv7-M, RV32, Xtensa)"
+#error "catching exceptions needs this processor's handler frame in chipsharp_catch.c (x86-64 Windows and Linux, ARMv6-M, ARMv7-M, RV32, Xtensa)"
 #endif
 
 _Static_assert(3 + CONTEXT_WORDS <= FRAME_WORDS, "the processor's context fits a frame");

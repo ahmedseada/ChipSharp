@@ -27,7 +27,11 @@
     // ordinary function, chipsharp_isr_irq<n> by the numbers here, past the vector table (as the Pico's uart event)
     "pin": { "irq": 26 },         // INT0 (D2), INT1 (D3), the pin changes of ports B, C and D (PCINT0-2: every other pin)
     "timer": { "irq": 27 },       // Timer1's compare B, at the times Every and After give
-    "uart": { "irq": 28 }         // USART_RX, once the bytes received are in the buffer of a watched port
+    "uart": { "irq": 28 },        // USART_RX, once the bytes received are in the buffer of a watched port
+    // device mode (I2cTarget, SpiPeripheral), after the runtime has moved the bytes: TWI, and SPI_STC with PCINT0 for the
+    // select pin (atmega328p_i2c_target.c, atmega328p_spi_peripheral.c)
+    "i2cTarget": { "irq": 29 },
+    "spiPeripheral": { "irq": 30 }
   },
   "capabilities": {
     "heap": false,                // 2 KB of RAM: structs, static fields and stack arrays, no objects
@@ -41,6 +45,8 @@
     "pwm": 5,                     // PWM outputs: D5 and D6 (Timer0), D3 and D11 (Timer2), D9 (Timer1's compare A)
     "i2c": true,                  // ChipSharp.Hardware.I2c: the TWI, bus 0 on A4 and A5 ("i2c" below)
     "spi": true,                  // ChipSharp.Hardware.Spi: bus 0 on D13, D11 and D12 ("spi" below)
+    "i2cTarget": true,            // ChipSharp.Hardware.I2cTarget: the TWI as a device, on the pins of "i2c" below
+    "spiPeripheral": true,        // ChipSharp.Hardware.SpiPeripheral: SPI as a device ("spiPeripheral" below)
     "clock": true,                // a clock for DateTime.Now and Stopwatch: Timer1's count of half microseconds
     "wifi": false,                 // no radio: chipsharp check refuses ChipSharp.Hardware.Wifi
     "pulseIn": true,              // Pin.PulseIn: PINx and Timer1's count, polled
@@ -87,5 +93,11 @@
   "spi": {
     "frequency": [125000, 8000000],
     "buses": [ { "sck": [13], "tx": [11], "rx": [12] } ]
+  },
+  // SPI as a device, in every mode: the data pins keep their wires (MISO D12, MOSI D11), so TX, which sends, is D12 here
+  // and RX D11; the select is SS (datasheet DS40002061B, table 19-1)
+  "spiPeripheral": {
+    "modes": [0, 1, 2, 3],
+    "buses": [ { "sck": [13], "tx": [12], "rx": [11], "select": [10] } ]
   }
 }

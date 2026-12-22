@@ -101,14 +101,16 @@ public sealed class EspIdfBuildTests : IDisposable
             idf.Setting("espIdf.version"), idf.Setting("espIdf.bootloader"), idf.Setting("espIdf.partitionTable"),
             idf.Setting("espIdf.app")));
 
-        // what the runtime must define: Wi-Fi now, and the serial ports, I2C and SPI (wave 2 E1); the peripherals ESP-IDF's
-        // runtime has nothing for yet not
+        // what the runtime must define: Wi-Fi now, the serial ports, I2C and SPI (wave 2 E1), the analog inputs and PWM
+        // (E2a; the S3 has no DAC), the bit streams and pulse counters (E2b); Storage and external flash, which ESP-IDF's
+        // runtime has nothing for yet, not
         var sections = HardwareContract.For(idf).Select(function => function.Section).Distinct().ToList();
         Assert.Equal(
             [
                 "Start-up and the program", "Pins", "Open drain", "Pulses", "Delays", "Registers", "Interrupts off",
                 "The timer event", "The pin event", "The clock", "Time zones", "The console", "The console's input",
-                "The console's port", "Serial ports", "The I2C buses", "The SPI buses", "Wi-Fi", "Failure output and the stops",
+                "The console's port", "Serial ports", "The I2C buses", "The SPI buses", "Analog inputs", "PWM outputs",
+                "Bit streams", "Pulse counters", "Wi-Fi", "Failure output and the stops",
             ],
             sections);
 

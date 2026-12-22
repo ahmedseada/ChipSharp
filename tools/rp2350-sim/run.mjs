@@ -17,6 +17,7 @@
 //                                              [--adc <pin|temp>=<volts>V|<celsius>C|<reading>[@<...>ms]]...
 //                                              [--i2c <bus>:<address>=<device>]... [--spi <bus>=<device>[@<pin>]]...
 //                                              [--pin <pin>=<device>]...
+//                                              [--lcd <rs>,<e>,<d4>,<d5>,<d6>,<d7>[,<backlight>]=<lcd1602|lcd2004>]
 //                                              [--wave <pin>=<hertz>[@<simulated milliseconds>ms]]...
 //                                              [--loop <pin>,<pin>=<hertz>[@<simulated milliseconds>ms]]...
 //                                              [--usb-send <text>[@<ms>ms]]... [--usb-file <file>] [--usb-open <ms>]
@@ -85,6 +86,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { busUsage, I2cBus, makeI2cDevices, makeSpiDevices, parseDeviceAnalog, parseI2cOption, parseSpiOption } from
   '../rp2040-sim/devices/catalog.mjs';
 import { attachPadaukRp2, PADAUK_USAGE, parsePadaukOption } from '../rp2040-sim/devices/padauk-socket.mjs';
+import { LCD_USAGE, LcdOnPins, parseLcdOption } from '../rp2040-sim/devices/lcd-pins.mjs';
 import { parsePinOption, PIN_USAGE, Ws2812PinChain } from '../rp2040-sim/devices/ws2812-pin.mjs';
 import { parseLoopOption, parseWaveOption, startWaves, WAVE_USAGE } from '../rp2040-sim/devices/pin-waves.mjs';
 import { parseUsbOption, UsbHost, USB_OPTIONS, USB_USAGE, usbOptions } from '../rp2040-sim/usb-host.mjs';
@@ -122,7 +124,7 @@ const PIN_STATES = {
 function usage(message) {
   console.error(`run.mjs: ${message}`);
   console.error('Usage: node run.mjs <image.uf2> [--ms <simulated milliseconds>] [--uart0 <output file>] ' +
-    `[--input <pin>=<high|low>[@<milliseconds>ms]]... ${busUsage(BUSES)} ${PIN_USAGE} ${WAVE_USAGE} ${PADAUK_USAGE} ` +
+    `[--input <pin>=<high|low>[@<milliseconds>ms]]... ${busUsage(BUSES)} ${PIN_USAGE} ${LCD_USAGE} ${WAVE_USAGE} ${PADAUK_USAGE} ` +
     '[--send <uart>=<text>[@<milliseconds>ms]]... [--adc <pin|temp|<address>:A<n>>=<volts>V|<celsius>C|<reading>[@<milliseconds>ms]]... ' +
     `${USB_USAGE} [--flash-file <file>] ${PSRAM_USAGE}`);
   process.exit(2);
@@ -271,6 +273,14 @@ function parseArguments(args) {
       }
 
       options.pins.push(device);
+    } else if (arg === '--lcd') {
+      // a character LCD on pins of its own (lcd-pins.mjs)
+      const lcd = parseLcdOption(value(), (text) => (/^\d+$/.test(text) && Number(text) < PIN_COUNT ? Number(text) : null));
+      if (lcd.error !== undefined) {
+        usage(lcd.error);
+      }
+
+      options.lcd = lcd;
     } else if (arg === '--wave' || arg === '--loop') {
       // a signal driven on pins (tools/rp2040-sim/devices/pin-waves.mjs)
       const signal = arg === '--wave' ? parseWaveOption(value(), PIN_COUNT) : parseLoopOption(value(), PIN_COUNT);
@@ -701,6 +711,12 @@ let booted = false;
 // the devices on pins (--pin): each takes its pin's highs and lows, which are not printed
 const pinDevices = new Map(options.pins.map(({ pin, device }) => [pin,
   new Ws2812PinChain(device, pin, deviceClock(clock), (text) => console.log(`${milliseconds(clock.nanos)} ${text}`))]));
+
+if (options.lcd !== undefined) {
+  // a character LCD's pins (--lcd): their edges are the display's, not printed
+  const lcd = new LcdOnPins(options.lcd, deviceClock(clock), (text) => console.log(`${milliseconds(clock.nanos)} ${text}`));
+  lcd.parts.forEach((part) => pinDevices.set(part.pin, part));
+}
 
 // the pins: printed from the boot on; an --input drives a pin, the others follow their pad's pull
 const driven = new Set();

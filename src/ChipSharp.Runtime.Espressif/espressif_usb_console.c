@@ -20,6 +20,7 @@
 //   chipsharp_before_halt              what runs before the program stops: sends what the FIFO still holds
 //   ChipSharp_Runtime_ConsoleRead      Console.Read (and ReadLine, which reads with it): the next char of the host's
 //                                      input, UTF-8 decoded as .NET decodes it; sleeps until a packet comes
+//   ChipSharp_Runtime_ConsoleKeyAvailable  Console.KeyAvailable: whether Console.Read has input waiting; never waits
 //   chipsharp_console_receive          the next byte of the host's input, or -1, for the live loader (esp32c5_live.c)
 //
 // Writing. EP1 takes a byte at a time while EP1_CONF's SERIAL_IN_EP_DATA_FREE is set; the FIFO is free again once the host
@@ -367,6 +368,40 @@ chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void)
     }
 
     return (chipsharp_i32)value;
+}
+
+// Console.KeyAvailable: 1 when Console.Read has input waiting, else 0; never waits. Input waits as the second half of a
+// char it began or a byte it read too far, as a byte in EP1's OUT FIFO (SERIAL_OUT_EP_DATA_AVAIL: the host's packet,
+// there whether the receive interrupt is on or not), or as a byte UART0 has received (where the console is on it too),
+// which is read ahead here and which Console.Read then takes first; with the live loader, its next byte that is not a
+// frame's, read ahead the same way.
+chipsharp_i32 ChipSharp_Runtime_ConsoleKeyAvailable(void)
+{
+    if (console_low_surrogate != 0 || console_next >= 0)
+    {
+        return 1;
+    }
+
+    if (chipsharp_live_console_byte != 0)
+    {
+        console_next = (int)chipsharp_live_console_byte();
+        return console_next >= 0;
+    }
+
+#if ESP_CONSOLE_USB
+    if ((USB_DEVICE_EP1_CONF & USB_DEVICE_EP1_CONF_SERIAL_OUT_EP_DATA_AVAIL_MASK) != 0)
+    {
+        return 1;
+    }
+#endif
+#if ESP_CONSOLE_UART
+    console_next = (int)chipsharp_esp_uart_console_receive();
+    if (console_next >= 0)
+    {
+        return 1;
+    }
+#endif
+    return 0;
 }
 
 // ---- The console's port as raw bytes (ChipSharp.Hardware.ConsolePort) -----------------------------------------------

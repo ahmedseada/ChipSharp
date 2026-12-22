@@ -16,7 +16,7 @@ namespace ChipSharp.Abstractions;
 /// <para>
 /// The target files say it in their <c>"ble"</c> entries (the board's merged key by key into the chip's):
 /// <code>
-/// chip:  "ble": { "radio": "...", "roles": ["beacon", "peripheral"], "softDeviceNeeded": "S140 6.1.1", "ramStart": "0x20003000" }
+/// chip:  "ble": { "radio": "...", "roles": ["beacon", "peripheral", "serial"], "softDeviceNeeded": "S140 6.1.1", "ramStart": "0x20003000" }
 /// board: "ble": { "softDevice": "S140 6.1.1" }
 /// </code>
 /// <c>"roles"</c> is what ChipSharp drives on the radio so far (<see cref="Roles"/>: chipsharp check lets those members
@@ -43,9 +43,9 @@ public static class SoftDeviceBuild
 
     /// <summary>
     /// The roles a target's <c>"ble.roles"</c> may name, each with the members of ChipSharp.Hardware it lets through
-    /// (class name, then method names: a property's getter as IL names it). "beacon" (step 3: Ble.Advertise and Ble.Stop)
-    /// and "peripheral" (step 4: the GATT peripheral, Ble.Characteristic in each of its forms, Start, Stop, IsConnected,
-    /// Write, Read and IsSubscribed) are the ones ChipSharp drives so far; step 6 adds "serial" (BleSerial).
+    /// (class name, then method names: a property's getter as IL names it). "beacon" (step 3: Ble.Advertise and Ble.Stop),
+    /// "peripheral" (step 4: the GATT peripheral, Ble.Characteristic in each of its forms, Start, Stop, IsConnected,
+    /// Write, Read and IsSubscribed) and "serial" (step 6: BleSerial, the Nordic UART Service, every member).
     /// </summary>
     public static IReadOnlyDictionary<string, IReadOnlyList<(string Class, string Member)>> RoleMembers { get; } =
         new Dictionary<string, IReadOnlyList<(string Class, string Member)>>(StringComparer.Ordinal)
@@ -57,6 +57,13 @@ public static class SoftDeviceBuild
                 ("ChipSharp.Hardware.Ble", "Stop"), ("ChipSharp.Hardware.Ble", "get_IsConnected"),
                 ("ChipSharp.Hardware.Ble", "Write"), ("ChipSharp.Hardware.Ble", "Read"),
                 ("ChipSharp.Hardware.Ble", "IsSubscribed"),
+            ],
+            ["serial"] =
+            [
+                ("ChipSharp.Hardware.BleSerial", "Open"), ("ChipSharp.Hardware.BleSerial", "Write"),
+                ("ChipSharp.Hardware.BleSerial", "WriteByte"), ("ChipSharp.Hardware.BleSerial", "Read"),
+                ("ChipSharp.Hardware.BleSerial", "ReadByte"), ("ChipSharp.Hardware.BleSerial", "Available"),
+                ("ChipSharp.Hardware.BleSerial", "Flush"), ("ChipSharp.Hardware.BleSerial", "Connected"),
             ],
         };
 
@@ -89,24 +96,17 @@ public static class SoftDeviceBuild
     /// <summary>The SoftDevice the board keeps in its flash (<c>"ble.softDevice"</c>); null when its file names none.</summary>
     public static string? Present(TargetDescription target) => Text(target, "softDevice");
 
-    /// <summary>True when the board's console is the chip's own USB port (<c>"consolePort": "usb"</c>).</summary>
-    public static bool ConsoleOnUsb(TargetDescription target)
-    {
-        ArgumentNullException.ThrowIfNull(target);
-        return string.Equals(target.Setting("consolePort"), "usb", StringComparison.OrdinalIgnoreCase);
-    }
-
     /// <summary>
     /// True when a program that uses Ble is linked for the SoftDevice on <paramref name="target"/>: its file names the
-    /// roles ChipSharp drives and the SoftDevice the port needs, the board has that one, and its console is not the USB
-    /// port (whose POWER interrupt, IRQ 0, is the SoftDevice's: a later step). False for a target that is such a build
-    /// already.
+    /// roles ChipSharp drives and the SoftDevice the port needs, and the board has that one. Its console may be the
+    /// chip's USB port (the board "nrf52840-supermini-usb"): POWER's USB events then come through the SoftDevice
+    /// (Bluetooth LE step 5). False for a target that is such a build already.
     /// </summary>
     public static bool Available(TargetDescription target)
     {
         ArgumentNullException.ThrowIfNull(target);
         return !IsOn(target) && Roles(target).Count > 0 && Needed(target) is { } needed
-            && string.Equals(Present(target), needed, StringComparison.Ordinal) && !ConsoleOnUsb(target);
+            && string.Equals(Present(target), needed, StringComparison.Ordinal);
     }
 
     /// <summary>True when <paramref name="target"/> is a build for the SoftDevice (<see cref="On"/>): it has the capability and a SoftDevice to need.</summary>

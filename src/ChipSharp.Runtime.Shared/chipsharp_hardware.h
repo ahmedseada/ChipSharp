@@ -242,10 +242,14 @@ chipsharp_i64 ChipSharp_Runtime_LocalUtcOffset(void) CHIPSHARP_REENTRANT;
 // Uno's USART0 at 115200 baud). On an AVR an address with bit 15 set is 0x8000 plus a flash address.
 void chipsharp_console_write(const char *bytes, chipsharp_count count) CHIPSHARP_REENTRANT;
 
-// ---- The console's input: Console.Read (consoleInput) ---------------------------------------------------------------
+// ---- The console's input: Console.Read and Console.KeyAvailable (consoleInput) ----------------------------------------
 
 // The next char of the console's input (UTF-8 in, UTF-16 out, as .NET's), waiting for it; -1 never comes.
 chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void);
+
+// Console.KeyAvailable: 1 when ConsoleRead has input waiting (a byte received, or the rest of a char it has begun), else
+// 0, without waiting. It sets the input up as ConsoleRead does on its first call, so bytes are received from then on.
+chipsharp_i32 ChipSharp_Runtime_ConsoleKeyAvailable(void);
 
 // ---- The console's port: ChipSharp.Hardware.ConsolePort (console) --------------------------------------------------
 //
@@ -349,6 +353,50 @@ void ChipSharp_Runtime_SpiRead(chipsharp_i32 bus, chipsharp_u8 *data, chipsharp_
 
 // Sends write_count bytes and receives as many; the program stops when read_count is not the same.
 void ChipSharp_Runtime_SpiTransfer(chipsharp_i32 bus, const chipsharp_u8 *write, chipsharp_i32 write_count, chipsharp_u8 *read, chipsharp_i32 read_count) CHIPSHARP_REENTRANT;
+
+// ---- The I2C target: ChipSharp.Hardware.I2cTarget (i2cTarget) -------------------------------------------------------
+//
+// The chip as a device at an address on an I2C bus, by the numbers and pins of the "i2c" table. The runtime's interrupt
+// moves the bytes, and calls the program's [Interrupt(Event.I2cTarget)] method (the target's "interrupts" table), if it
+// has one, after a write and at the start of a read. None of these waits. Only a program that calls them has their files.
+
+// I2cTarget.Open: the bus as the target at the address (8 to 119). The runtime writes the controller's bytes into
+// received, never past received_count, and keeps a reply in reply, both until I2cTargetClose; both 1 byte at least.
+void ChipSharp_Runtime_I2cTargetOpen(chipsharp_i32 bus, chipsharp_i32 sda, chipsharp_i32 scl, chipsharp_i32 address, chipsharp_u8 *received, chipsharp_i32 received_count, chipsharp_u8 *reply, chipsharp_i32 reply_count) CHIPSHARP_REENTRANT;
+
+// The write that waits into data, at most count bytes (the rest is dropped); how many that is, 0 when none waits. The reply
+// that stood is gone after it, and a read waits for the next one, or for this function called again (no answer: 255s).
+chipsharp_i32 ChipSharp_Runtime_I2cTargetRead(chipsharp_i32 bus, chipsharp_u8 *data, chipsharp_i32 count) CHIPSHARP_REENTRANT;
+
+// 1 while the controller reads and waits for the first byte of a reply, else 0.
+chipsharp_i32 ChipSharp_Runtime_I2cTargetRequested(chipsharp_i32 bus) CHIPSHARP_REENTRANT;
+
+// The bytes the controller's reads get until its next write is read, then 255s. 0, and nothing changed, while a write waits
+// to be read or a reply is being read; the program stops when they are more than the reply buffer holds.
+chipsharp_i32 ChipSharp_Runtime_I2cTargetReply(chipsharp_i32 bus, const chipsharp_u8 *data, chipsharp_i32 count) CHIPSHARP_REENTRANT;
+
+// I2cTarget.Close: off the bus, its pins inputs; nothing for a bus that is not open.
+void ChipSharp_Runtime_I2cTargetClose(chipsharp_i32 bus) CHIPSHARP_REENTRANT;
+
+// ---- The SPI peripheral: ChipSharp.Hardware.SpiPeripheral (spiPeripheral) -------------------------------------------
+//
+// The chip as a device on an SPI bus, by the numbers, pins and modes of the "spiPeripheral" table, 8 bits a word, most
+// significant bit first; a transfer is from the select pin going low to it going high. The runtime moves the bytes, and
+// calls the program's [Interrupt(Event.SpiPeripheral)] method, if it has one, after each transfer. None of these waits.
+// Only a program that calls them has their files.
+
+// SpiPeripheral.Open: the bus on this chip's pins (tx sends, rx receives) in mode 0 to 3. The buffers as I2cTargetOpen's.
+void ChipSharp_Runtime_SpiPeripheralOpen(chipsharp_i32 bus, chipsharp_i32 sck, chipsharp_i32 tx, chipsharp_i32 rx, chipsharp_i32 select, chipsharp_i32 mode, chipsharp_u8 *received, chipsharp_i32 received_count, chipsharp_u8 *reply, chipsharp_i32 reply_count) CHIPSHARP_REENTRANT;
+
+// The bytes of the transfer that waits into data, at most count (the rest is dropped); how many that is, 0 when none waits.
+chipsharp_i32 ChipSharp_Runtime_SpiPeripheralRead(chipsharp_i32 bus, chipsharp_u8 *data, chipsharp_i32 count) CHIPSHARP_REENTRANT;
+
+// The bytes the next transfer gets, once, then 255s. 0, and nothing changed, while a transfer waits to be read or is under
+// way; the program stops when they are more than the reply buffer holds.
+chipsharp_i32 ChipSharp_Runtime_SpiPeripheralReply(chipsharp_i32 bus, const chipsharp_u8 *data, chipsharp_i32 count) CHIPSHARP_REENTRANT;
+
+// SpiPeripheral.Close: off the bus, its pins inputs; nothing for a bus that is not open.
+void ChipSharp_Runtime_SpiPeripheralClose(chipsharp_i32 bus) CHIPSHARP_REENTRANT;
 
 // ---- Analog inputs: ChipSharp.Hardware.Adc (adc) --------------------------------------------------------------------
 //
@@ -463,6 +511,36 @@ chipsharp_i32 ChipSharp_Runtime_PulseCounterGate(chipsharp_i32 pin, chipsharp_i3
 // PulseCounter.Close: the pin's counter free again, the pin an input; nothing for a pin that does not count.
 void ChipSharp_Runtime_PulseCounterClose(chipsharp_i32 pin) CHIPSHARP_REENTRANT;
 
+// ---- I2S audio: ChipSharp.Hardware.I2s (i2s) ------------------------------------------------------------------------
+//
+// Digital audio on an I2S bus whose controller the chip is: it drives SCK and WS, one frame of two slots (left with WS
+// low, then right) a sample period, in the Philips format (WS changes one SCK before a slot's first bit, the most
+// significant), and moves the slots between the pins and a ring of buffers in the runtime's memory with DMA, so that it
+// keeps receiving and sending while the program runs. A sample is signed and left-aligned: data of width 2 is a slot's
+// top 16 bits (a short), of width 4 its 32 (an int; a 16-bit slot's sample in the top 16 bits). channels is I2sChannels:
+// 0 both slots (left, right, ...), 1 the left only, 2 the right only (the other slot dropped when received, silent when
+// sent), 3 one sample sent in both slots, received from the left. Only a chip with I2S has these (the ESP32s' I2S
+// peripherals, the RP2040's and RP2350's PIO with DMA); a program that never uses I2s links none of it. Read and Write
+// wait, so a handler never calls them. A bus, pin, rate or width the chip cannot take, a bus not open, a read of a bus
+// that does not receive and a write of one that does not send stop the program with a message.
+
+// I2s.Open: the bus the controller on sck and ws, receiving on data_in and sending on data_out (-1 for none, one at
+// least), at sample_rate frames a second, each slot bits wide (16 or 32); the rings empty, what is sent silent. Open
+// again changes it.
+void ChipSharp_Runtime_I2sOpen(chipsharp_i32 bus, chipsharp_i32 sck, chipsharp_i32 ws, chipsharp_i32 data_in, chipsharp_i32 data_out, chipsharp_i32 sample_rate, chipsharp_i32 bits, chipsharp_i32 channels) CHIPSHARP_REENTRANT;
+
+// I2s.Read: count samples of width bytes (2 or 4) into data on, the oldest first, waiting until that many have arrived.
+void ChipSharp_Runtime_I2sRead(chipsharp_i32 bus, chipsharp_u8 *data, chipsharp_i32 count, chipsharp_i32 width);
+
+// I2s.Write: count samples of width bytes (2 or 4) from data on into the ring to be sent, waiting while it is full.
+void ChipSharp_Runtime_I2sWrite(chipsharp_i32 bus, const chipsharp_u8 *data, chipsharp_i32 count, chipsharp_i32 width);
+
+// I2s.Available: the samples that have arrived and wait to be read (two a frame with both slots); it does not wait.
+chipsharp_i32 ChipSharp_Runtime_I2sAvailable(chipsharp_i32 bus) CHIPSHARP_REENTRANT;
+
+// I2s.Close: the bus stopped (SCK and WS too), the rings dropped, the pins inputs; nothing for a bus not open.
+void ChipSharp_Runtime_I2sClose(chipsharp_i32 bus) CHIPSHARP_REENTRANT;
+
 // ---- Wi-Fi: ChipSharp.Hardware.Wifi (wifi) --------------------------------------------------------------------------
 //
 // The target's radio as a station: it joins a network (open, or with a password) and gets an IPv4 address from its
@@ -546,6 +624,47 @@ chipsharp_i32 ChipSharp_Runtime_ExternalFlashWrite(chipsharp_i32 offset, const c
 // 0xFF; 0 otherwise.
 chipsharp_i32 ChipSharp_Runtime_ExternalFlashErase(chipsharp_i32 offset, chipsharp_i32 length);
 
+// ---- SD bus: ChipSharp.Hardware.SdBus (sdBus) -----------------------------------------------------------------------
+//
+// The 4-bit SD bus of a chip with an SD host controller (the STM32F411's SDIO, the STM32H743's SDMMC1, the
+// ESP32-S3's SD/MMC host): commands with their answers, and blocks of 512 bytes. The bus alone, no card's protocol.
+// ChipSharp.Library checks a command's number (0 to 63), the answer's kind, the lines (1 or 4), the word (0 to 3) and
+// the block's length (512); these check the pins and the clock, and stop a program that has not opened the bus. What
+// Command, Read and Write give is SdBusResult's number: 0 done, 1 no answer, 2 the answer's CRC (or it was another
+// command's), 3 no block in time, 4 the block's CRC, 5 still busy, 6 the controller's own failure. Every wait in them has
+// an end, and after an error the controller is as after Open but for its clock and lines, which stay. Only a program that
+// uses SdBus has them: its build adds the chip's file (ISdBusRuntime), and a program without them is built as before. All
+// of them may wait, so a handler never calls them.
+
+// SdBus.Open: the bus on its six pins, one data line, its clock running at 400 kHz or less.
+void ChipSharp_Runtime_SdBusOpen(chipsharp_i32 clock, chipsharp_i32 command, chipsharp_i32 data0, chipsharp_i32 data1,
+    chipsharp_i32 data2, chipsharp_i32 data3);
+
+// SdBus.Close: the clock and the controller off, the pins inputs.
+void ChipSharp_Runtime_SdBusClose(void);
+
+// SdBus.Clock: the fastest clock the chip makes at or below hertz; gives its hertz.
+chipsharp_i32 ChipSharp_Runtime_SdBusClock(chipsharp_i32 hertz);
+
+// SdBus.Width: 1 or 4 data lines.
+void ChipSharp_Runtime_SdBusWidth(chipsharp_i32 lines);
+
+// SdBus.Command: a command and the answer it has (SdResponse: 0 none, 1 short, 2 short then busy, 3 short with no CRC,
+// 4 long).
+chipsharp_i32 ChipSharp_Runtime_SdBusCommand(chipsharp_i32 index, chipsharp_u32 argument, chipsharp_i32 response);
+
+// SdBus.Response: a word of the last answer, 0 its lowest 32 bits, 3 a long one's highest.
+chipsharp_u32 ChipSharp_Runtime_SdBusResponse(chipsharp_i32 word);
+
+// SdBus.Read: a command with a short answer, then the block the device sends, count bytes into data on.
+chipsharp_i32 ChipSharp_Runtime_SdBusRead(chipsharp_i32 index, chipsharp_u32 argument, chipsharp_u8 *data,
+    chipsharp_i32 count);
+
+// SdBus.Write: a command with a short answer, then count bytes from data on, and the wait until the device lets go of
+// data line 0. 0 only when it said the block's CRC was right and is not busy any more.
+chipsharp_i32 ChipSharp_Runtime_SdBusWrite(chipsharp_i32 index, chipsharp_u32 argument, const chipsharp_u8 *data,
+    chipsharp_i32 count);
+
 // ---- Bluetooth LE: ChipSharp.Hardware.Ble (ble) ---------------------------------------------------------------------
 //
 // The chip's own Bluetooth LE radio as a peripheral: a beacon that phones in reach see (Advertise), or a GATT table
@@ -620,6 +739,247 @@ void ChipSharp_Runtime_BleSerialFlush(void);
 
 // BleSerial.Connected: 1 while a phone is connected and subscribed to TX; else 0.
 chipsharp_i32 ChipSharp_Runtime_BleSerialConnected(void) CHIPSHARP_REENTRANT;
+
+// ---- USB HID: ChipSharp.Hardware.UsbKeyboard, UsbMouse and UsbGamepad (usbClasses) ----------------------------------
+//
+// A keyboard, a mouse and a gamepad beside the console on the chip's own USB port, reports of one HID interface
+// (chipsharp_usb_hid.c, the same on every chip that has them). ChipSharp.Library checks every argument first. Each
+// function that changes something waits until the change before it has gone to the PC, 0.1 s at most when the PC takes
+// nothing, so a handler never calls it; before a PC has configured the device it changes nothing. Only a program that uses
+// one has them: its build adds the files (IUsbClassRuntime), and a program without them is built as before.
+
+// UsbKeyboard.Press, Release: the key with the usage number usage (HID Usage Tables 1.5, section 10: 4 to 115, and the
+// modifiers, 224 to 231) held (any down but 0) or not. A seventh key at once, beside the modifiers, is left out.
+void ChipSharp_Runtime_UsbKeyboardKey(chipsharp_i32 usage, chipsharp_i32 down);
+
+// UsbKeyboard.Tap, Type: the key pressed, with the left Shift (any shift but 0), then let go; the keys held stay held.
+void ChipSharp_Runtime_UsbKeyboardTap(chipsharp_i32 usage, chipsharp_i32 shift);
+
+// UsbKeyboard.ReleaseAll: no key held.
+void ChipSharp_Runtime_UsbKeyboardRelease(void);
+
+// UsbKeyboard.NumLock, CapsLock, ScrollLock: the lights the PC has set, bits 0, 1 and 2.
+chipsharp_i32 ChipSharp_Runtime_UsbKeyboardLights(void) CHIPSHARP_REENTRANT;
+
+// UsbKeyboard.IsConnected: 1 while a PC has configured the USB device; else 0.
+chipsharp_i32 ChipSharp_Runtime_UsbKeyboardConnected(void) CHIPSHARP_REENTRANT;
+
+// UsbMouse.Move, Scroll: a movement of x to the right and y down (-32767 to 32767), and of the wheel, up (-127 to 127).
+void ChipSharp_Runtime_UsbMouseMove(chipsharp_i32 x, chipsharp_i32 y, chipsharp_i32 wheel);
+
+// UsbMouse.Press, Release, Click: button 0 to 4 held (any down but 0) or not.
+void ChipSharp_Runtime_UsbMouseButton(chipsharp_i32 button, chipsharp_i32 down);
+
+// UsbMouse.IsConnected: as UsbKeyboardConnected.
+chipsharp_i32 ChipSharp_Runtime_UsbMouseConnected(void) CHIPSHARP_REENTRANT;
+
+// UsbGamepad.Press, Release: button 0 to 15 held (any down but 0) or not.
+void ChipSharp_Runtime_UsbGamepadButton(chipsharp_i32 button, chipsharp_i32 down);
+
+// UsbGamepad.LeftStick (stick 0), RightStick (1): where it is, -127 to 127 each way, down positive.
+void ChipSharp_Runtime_UsbGamepadStick(chipsharp_i32 stick, chipsharp_i32 x, chipsharp_i32 y);
+
+// UsbGamepad.DirectionPad: 0 not pressed, 1 up, then clockwise to 8, up and left.
+void ChipSharp_Runtime_UsbGamepadHat(chipsharp_i32 direction);
+
+// UsbGamepad.IsConnected: as UsbKeyboardConnected.
+chipsharp_i32 ChipSharp_Runtime_UsbGamepadConnected(void) CHIPSHARP_REENTRANT;
+
+// ---- USB MIDI: ChipSharp.Hardware.UsbMidi (usbClasses) --------------------------------------------------------------
+//
+// A MIDI cable each way beside the console on the chip's own USB port (chipsharp_usb_midi.c, the same on every chip that
+// has it), in the build of a program that uses it only. A message is one int: its status byte (128 to 239, a channel
+// message) in bits 0-7, its data bytes (0 to 127) in bits 8-15 and 16-23. ChipSharp.Library checks what the program
+// sends, chipsharp_usb_midi.c what the PC does.
+
+// UsbMidi.NoteOn, NoteOff and the others: message sent after those before it; it waits for room, 0.1 s at most, and is
+// dropped when the PC takes nothing. Before a PC has configured the device it does nothing.
+void ChipSharp_Runtime_UsbMidiSend(chipsharp_i32 message);
+
+// UsbMidi.TryRead: the next message the PC sent; -1 when there is none. It does not wait.
+chipsharp_i32 ChipSharp_Runtime_UsbMidiRead(void) CHIPSHARP_REENTRANT;
+
+// UsbMidi.IsConnected: as UsbKeyboardConnected.
+chipsharp_i32 ChipSharp_Runtime_UsbMidiConnected(void) CHIPSHARP_REENTRANT;
+
+// ---- USB disk: ChipSharp.Hardware.UsbDisk (usbClasses) --------------------------------------------------------------
+//
+// A USB drive beside the console on the chip's own USB port (chipsharp_usb_disk.c, the same on every chip that has it),
+// in the build of a program that uses it only. That file answers the PC's commands and checks every length and block
+// number in them; the program is asked for whole blocks of 512 bytes, always on the medium it opened, and no function
+// here waits. A request the PC gives up (a reset, the cable pulled) is over: Take, Give and Complete then do nothing.
+
+// UsbDisk.Open: the PC sees a medium of blocks blocks (1 or more), read-only unless writable; one there before is gone.
+void ChipSharp_Runtime_UsbDiskOpen(chipsharp_i32 blocks, chipsharp_i32 writable) CHIPSHARP_REENTRANT;
+
+// UsbDisk.Close: the PC sees no medium; a request under way fails.
+void ChipSharp_Runtime_UsbDiskClose(void) CHIPSHARP_REENTRANT;
+
+// UsbDisk.NextRequest: what the PC waits for: 0 nothing, 1 a block to read (Give), 2 one to write (Take, then
+// Complete), 3 what the program holds back to be stored (Complete), 4 the same, then the medium ejected (Complete).
+chipsharp_i32 ChipSharp_Runtime_UsbDiskRequest(void) CHIPSHARP_REENTRANT;
+
+// The block that request is about: 0 to blocks - 1.
+chipsharp_i32 ChipSharp_Runtime_UsbDiskBlock(void) CHIPSHARP_REENTRANT;
+
+// UsbDisk.TakeBlock: the 512 bytes to write into data on: 1; 0 when there is no such request any more.
+chipsharp_i32 ChipSharp_Runtime_UsbDiskTake(chipsharp_u8 *data) CHIPSHARP_REENTRANT;
+
+// UsbDisk.GiveBlock: the 512 bytes read, from data on, which ends the request: 1; 0 when there is none any more.
+chipsharp_i32 ChipSharp_Runtime_UsbDiskGive(const chipsharp_u8 *data) CHIPSHARP_REENTRANT;
+
+// UsbDisk.Complete: the request is done (any done but 0), or failed: the PC is told a medium error.
+void ChipSharp_Runtime_UsbDiskComplete(chipsharp_i32 done) CHIPSHARP_REENTRANT;
+
+// UsbDisk.IsConnected: as UsbKeyboardConnected.
+chipsharp_i32 ChipSharp_Runtime_UsbDiskConnected(void) CHIPSHARP_REENTRANT;
+// ---- Networking: ChipSharp.Hardware.Net (net) -----------------------------------------------------------------------
+//
+// The network's sockets on the target's own IP stack: TCP connections both ways, UDP datagrams, names. A socket is a
+// number, 0 to ChipSharp_Runtime_NetSockets() - 1; -1 is none, and ChipSharp_Runtime_NetError says why. An address is a
+// chipsharp_u32, its first byte in the highest 8 bits (10.0.2.2 is 0x0A000202), 0 none; a port is 0 to 65535; a timeout
+// is in milliseconds. NetError's numbers: 0 None, 1 Timeout, 2 NotFound, 3 Refused, 4 Unreachable, 5 Closed,
+// 6 NoNetwork, 7 NoSocket, 8 InUse, 9 NotSupported, 10 Failed; each function but Available, Connected, the remote's
+// reads, Close, Error and Sockets sets it, 0 when it did what it was asked. ChipSharp.Library checks the host (1 to 253
+// bytes of UTF-8), the ports (1 to 65535, a UDP socket's own 0 to 65535), the timeouts (above 0 for Resolve and Connect,
+// not negative elsewhere) and a datagram's length (at most 1472); these check a socket's number and kind and stop the
+// program with a message for one that is not open or not of the kind the function takes. Every function waits for the
+// stack or reads its state under the stack's lock, so a handler never calls one; one called while the program holds
+// the interrupts off (Interrupts.Off) stops the program with a message. No target has these yet (no file says
+// "net": true); a program that never uses Net links none of them.
+
+// Net.Resolve: the first IPv4 address of the host, host_count bytes of UTF-8: a dotted address ("10.0.2.2") read with no
+// network call, else a name asked of the name server, waiting at most timeout milliseconds; 0 when there is none
+// (NotFound, Timeout, NoNetwork).
+chipsharp_u32 ChipSharp_Runtime_NetResolve(const chipsharp_u8 *host, chipsharp_i32 host_count, chipsharp_i32 timeout);
+
+// Net.Connect: a TCP connection to address:port, made within timeout milliseconds: its socket; -1 when it is not
+// (Timeout, Refused, Unreachable, NoNetwork, NoSocket).
+chipsharp_i32 ChipSharp_Runtime_NetConnect(chipsharp_u32 address, chipsharp_i32 port, chipsharp_i32 timeout);
+
+// Net.Listen: a listener for TCP connections on port (every interface on a chip; 127.0.0.1 on the PC unless
+// CHIPSHARP_NET_LISTEN is "any"), one socket: its number; -1 (InUse, NoSocket).
+chipsharp_i32 ChipSharp_Runtime_NetListen(chipsharp_i32 port);
+
+// Net.Accept: the next connection waiting on the listener, as a new socket, waiting at most timeout milliseconds (0:
+// only one already waiting); -1 when none came (Timeout; the listener stays) or no socket is free (NoSocket; the
+// connection waits in the backlog).
+chipsharp_i32 ChipSharp_Runtime_NetAccept(chipsharp_i32 listener, chipsharp_i32 timeout);
+
+// Net.Write: count bytes from data on handed to the stack's send buffer of the TCP socket, waiting while it is full, at
+// most timeout milliseconds: how many it took, all unless the time ran out (Timeout) or the connection ended (Closed).
+// Taken is not delivered: the peer's acknowledgement is not awaited.
+chipsharp_i32 ChipSharp_Runtime_NetWrite(chipsharp_i32 socket, const chipsharp_u8 *data, chipsharp_i32 count, chipsharp_i32 timeout);
+
+// Net.Read: the bytes that came on the TCP socket, at most count, into data on, waiting at most timeout milliseconds for
+// the first: how many (above 0); 0 when none came in time (Timeout, also for a timeout of 0, and for count 0); -1 when
+// nothing more will come: the peer closed and every byte it sent was read, or a reset (Closed).
+chipsharp_i32 ChipSharp_Runtime_NetRead(chipsharp_i32 socket, chipsharp_u8 *data, chipsharp_i32 count, chipsharp_i32 timeout);
+
+// Net.Available: the bytes a read gives now without waiting; for a UDP socket, those of every datagram waiting.
+chipsharp_i32 ChipSharp_Runtime_NetAvailable(chipsharp_i32 socket);
+
+// Net.IsConnected: 1 while more may come on the TCP socket (bytes still waiting after the peer closed count); 0 once
+// nothing more will, and for a listener or a UDP socket.
+chipsharp_i32 ChipSharp_Runtime_NetConnected(chipsharp_i32 socket);
+
+// Net.Remote's address: the TCP socket's peer; a UDP socket's sender of the last datagram ChipSharp_Runtime_NetReceive
+// gave; 0 for a listener, or a UDP socket that has received none.
+chipsharp_u32 ChipSharp_Runtime_NetRemoteAddress(chipsharp_i32 socket);
+
+// Net.Remote's port, as ChipSharp_Runtime_NetRemoteAddress: 0 for none.
+chipsharp_i32 ChipSharp_Runtime_NetRemotePort(chipsharp_i32 socket);
+
+// Net.OpenUdp: a UDP socket on local_port (0: any free port): its number; -1 (InUse, NoSocket).
+chipsharp_i32 ChipSharp_Runtime_NetOpenUdp(chipsharp_i32 local_port);
+
+// Net.Send: one datagram of count bytes from data on (at most 1472) to address:port on the UDP socket: 1 when the stack
+// took it (UDP has no delivery); 0 (NoNetwork, Failed).
+chipsharp_i32 ChipSharp_Runtime_NetSend(chipsharp_i32 socket, chipsharp_u32 address, chipsharp_i32 port, const chipsharp_u8 *data, chipsharp_i32 count);
+
+// Net.Receive: the oldest datagram waiting on the UDP socket, waiting at most timeout milliseconds for one, into data on,
+// cut to count bytes (the rest dropped): its length; 0 when none came (Timeout). Its sender is
+// ChipSharp_Runtime_NetRemoteAddress and NetRemotePort after it.
+chipsharp_i32 ChipSharp_Runtime_NetReceive(chipsharp_i32 socket, chipsharp_u8 *data, chipsharp_i32 count, chipsharp_i32 timeout);
+
+// Net.Close: the socket closed, its number free again; a TCP connection ends with a FIN (the bytes already taken are
+// still sent). Nothing for -1, or a number already closed.
+void ChipSharp_Runtime_NetClose(chipsharp_i32 socket);
+
+// Net.Error: why the last call failed, NetError's number; 0 after one that did what it was asked.
+chipsharp_i32 ChipSharp_Runtime_NetError(void);
+
+// Net.MaxSockets: how many sockets may be open at once, listeners and UDP sockets too (8 on the PC and on ESP-IDF).
+chipsharp_i32 ChipSharp_Runtime_NetSockets(void);
+
+// ---- Wi-Fi access point: ChipSharp.Hardware.WifiAccessPoint (wifiAccessPoint) ---------------------------------------
+//
+// The target's Wi-Fi radio as an access point: a network of its own that stations join, the chip giving them addresses
+// (ESP-IDF's at 192.168.4.1). Its functions are AccessPoint..., not Wifi..., so that the ESP-IDF build's Wifi feature,
+// whose functions are those named ChipSharp_Runtime_Wifi..., does not need them. ChipSharp.Library checks the name
+// (1 to 32 bytes of UTF-8), the password (none, or 8 to 63 bytes), the channel (1 to 13) and the stations (1 to 15).
+// Start and Stop wait for the radio, so a handler never calls them; the reads give static state. No target has these
+// yet (no file says "wifiAccessPoint": true); a program that never uses WifiAccessPoint links none of them.
+
+// WifiAccessPoint.Start: the access point named by name_count bytes of UTF-8, with password_count bytes of password (none
+// for an open network), on channel, for at most max_stations stations at a time: 1 once it is up; 0 when the radio did
+// not start it. Again starts it with the new settings.
+chipsharp_i32 ChipSharp_Runtime_AccessPointStart(const chipsharp_u8 *name, chipsharp_i32 name_count, const chipsharp_u8 *password, chipsharp_i32 password_count, chipsharp_i32 channel, chipsharp_i32 max_stations);
+
+// WifiAccessPoint.Stop: the access point down, its stations dropped (the station's network stays); nothing when it is
+// not started.
+void ChipSharp_Runtime_AccessPointStop(void);
+
+// WifiAccessPoint.IsStarted: 1 from a Start that gave 1 until Stop; else 0.
+chipsharp_i32 ChipSharp_Runtime_AccessPointStarted(void) CHIPSHARP_REENTRANT;
+
+// WifiAccessPoint.Address: the access point's own address while started; else 0.
+chipsharp_u32 ChipSharp_Runtime_AccessPointAddress(void) CHIPSHARP_REENTRANT;
+
+// WifiAccessPoint.Stations: the stations joined now; 0 when not started.
+chipsharp_i32 ChipSharp_Runtime_AccessPointStations(void) CHIPSHARP_REENTRANT;
+
+// ---- ESP-NOW: ChipSharp.Hardware.EspNow (espNow) --------------------------------------------------------------------
+//
+// Espressif's ESP-NOW on the target's Wi-Fi radio: messages of 1 to 250 bytes straight to another ESP32 by MAC address,
+// acknowledged by its radio, or to ff:ff:ff:ff:ff:ff, every one in reach, unacknowledged. A MAC address goes over as two
+// numbers: high, its first two bytes (the first in bits 8 to 15), and low, its last four (the third in the highest 8
+// bits). Messages that come wait in a queue (8) until read; one that comes while it is full is dropped.
+// ChipSharp.Library checks the channel (0 to 13), a message's length and the timeout (above 0). Start and Stop wait for
+// the radio and Send for the acknowledgement, so a handler never calls them; Receive, Available and the reads take the
+// queue under a spinlock, which a handler may. No target has these yet (no file says "espNow": true); a program that
+// never uses EspNow links none of them.
+
+// EspNow.Start: the radio up for ESP-NOW on channel (1 to 13; 0: the station's while it is joined, else 1): 1 once it is;
+// 0 when the radio did not start. Again changes the channel.
+chipsharp_i32 ChipSharp_Runtime_EspNowStart(chipsharp_i32 channel);
+
+// EspNow.Stop: ESP-NOW stopped, the messages waiting dropped (the station stays); nothing when it is not started.
+void ChipSharp_Runtime_EspNowStop(void);
+
+// EspNow.Send: count bytes from data on to the peer, waiting at most timeout milliseconds for its radio's
+// acknowledgement: 1 once it came (to the broadcast address: once sent); else 0. Before Start it stops the program with a
+// message.
+chipsharp_i32 ChipSharp_Runtime_EspNowSend(chipsharp_i32 peer_high, chipsharp_u32 peer_low, const chipsharp_u8 *data, chipsharp_i32 count, chipsharp_i32 timeout);
+
+// EspNow.Receive: the oldest message waiting into data on, cut to count bytes (the rest dropped), and gone from the
+// queue: its length; 0 when none waits. Its sender is ChipSharp_Runtime_EspNowSenderHigh and SenderLow after it.
+chipsharp_i32 ChipSharp_Runtime_EspNowReceive(chipsharp_u8 *data, chipsharp_i32 count) CHIPSHARP_REENTRANT;
+
+// The first two bytes of the sender of the last message ChipSharp_Runtime_EspNowReceive gave; 0 before one.
+chipsharp_i32 ChipSharp_Runtime_EspNowSenderHigh(void) CHIPSHARP_REENTRANT;
+
+// The last four bytes of that sender; 0 before one.
+chipsharp_u32 ChipSharp_Runtime_EspNowSenderLow(void) CHIPSHARP_REENTRANT;
+
+// EspNow.Available: the messages waiting to be read.
+chipsharp_i32 ChipSharp_Runtime_EspNowAvailable(void) CHIPSHARP_REENTRANT;
+
+// EspNow.Address: the first two bytes of this chip's station MAC address.
+chipsharp_i32 ChipSharp_Runtime_EspNowAddressHigh(void) CHIPSHARP_REENTRANT;
+
+// EspNow.Address: the last four bytes of this chip's station MAC address.
+chipsharp_u32 ChipSharp_Runtime_EspNowAddressLow(void) CHIPSHARP_REENTRANT;
 
 // ---- Failure output and the stops (chip) ----------------------------------------------------------------------------
 //

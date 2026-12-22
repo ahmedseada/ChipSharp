@@ -21,6 +21,7 @@
 //                                            [--adc <A0-A7|temp>=<volts>V|<reading>|<celsius>C[@<...>ms]]...
 //                                            [--i2c 0:<address>=<device>]... [--spi 0=<device>[@<pin>]]...
 //                                            [--pin <pin>=<ws2812|ws2812-classic|sk6812rgbw>]...
+//                                            [--lcd <rs>,<e>,<d4>,<d5>,<d6>,<d7>[,<backlight>]=<lcd1602|lcd2004>]
 //                                            [--profile <file> [--profile-from <address>] [--profile-waits <file>]]
 //                                            [--clock <hertz, default 16000000>]
 //                                            [--chip atmega32u4 [its USB options, at the end]]
@@ -72,6 +73,10 @@
 // chain of WS2812B LEDs held to the WS2812B-V5's and the SK6812's tables, ws2812-classic to the earlier WS2812B's,
 // sk6812rgbw RGBW ones. It watches the pin's edges at the simulated cycle they happen at, prints each frame's colours,
 // the bits' highs and lows, and says when one is outside a table; the pin's own changes are not printed then.
+//
+// --lcd puts a character LCD (an HD44780) on pins of its own, with no backpack: --lcd D12,D11,D5,D4,D3,D2=lcd1602 has
+// RS on D12, E on D11 and D4 to D7 on D5 to D2, RW on GND (a seventh pin lights the backlight; lcd2004: 20x4). It prints
+// what it shows, and any pulse of E shorter than the datasheet's times (tools/rp2040-sim/devices/lcd-pins.mjs).
 //
 // The ATmega328P has the Uno's 32 KB of flash, 2 KB of RAM (data addresses 0x100-0x8ff), ports B, C and D, the
 // timers 0, 1 and 2, USART0, the TWI (I2C), the SPI controller and the ADC. The image is loaded at address 0 (no
@@ -164,6 +169,7 @@ import {
   busUsage, I2cBus, makeI2cDevices, makeSpiDevices, parseDeviceAnalog, parseI2cOption, parseSpiOption,
 } from '../rp2040-sim/devices/catalog.mjs';
 import { createProfile, parseProfileOption, PROFILE_OPTIONS } from '../rp2040-sim/profile.mjs';
+import { LCD_USAGE, LcdOnPins, parseLcdOption } from '../rp2040-sim/devices/lcd-pins.mjs';
 import { PIN_DEVICES, Ws2812PinChain } from '../rp2040-sim/devices/ws2812-pin.mjs';
 
 // The clock: the Uno's 16 MHz, or --clock's (1 to 20 MHz, the ATmega328P's; parseArguments checks it).
@@ -231,7 +237,7 @@ function usage(message) {
     '[--input <pin>=<high|low>[@<milliseconds>ms]]... [--send <text>[@<milliseconds>ms]]... ' +
     '[--send-file <file>[@<milliseconds>ms]]... [--eeprom-file <file>] ' +
     `[--adc <A0-A7|temp|<address>:A<n>>=<volts>V|<reading>|<celsius>C[@<milliseconds>ms]]... ${busUsage(BUSES)} ` +
-    `[--pin <pin>=<${Object.keys(PIN_DEVICES).join('|')}>]... ` +
+    `[--pin <pin>=<${Object.keys(PIN_DEVICES).join('|')}>]... ${LCD_USAGE} ` +
     '[--chip atmega32u4 [--usb-send <text>[@<milliseconds>ms]]... [--usb-file <file>] [--usb-open <milliseconds>] ' +
     '[--usb-port <baud>:<on|off>@<milliseconds>ms]... [--usb-touch <milliseconds>] [--bootloader lufa] [--no-usb-host]]');
   process.exit(2);
@@ -376,6 +382,14 @@ function parseArguments(args) {
       }
 
       options.pins.push({ pin, device: match[2] });
+    } else if (arg === '--lcd') {
+      // a character LCD on pins of its own (tools/rp2040-sim/devices/lcd-pins.mjs)
+      const lcd = parseLcdOption(args[++i], unoPin);
+      if (lcd.error !== undefined) {
+        usage(lcd.error);
+      }
+
+      options.lcd = lcd;
     } else if (arg === '--chip') {
       const value = args[++i];
       if (value !== 'atmega328p' && value !== 'atmega32u4') {
@@ -821,6 +835,14 @@ const ports = PORTS.map(({ config, pins }, index) => {
 for (const { pin, device } of options.pins) {
   const { port, bit } = placeOf(pin);
   chains.set(port * 8 + bit, new Ws2812PinChain(device, pin, clock, print, PORTS[port].pins[bit]));
+}
+
+// --lcd: the display's pins, their edges its own
+if (options.lcd !== undefined) {
+  new LcdOnPins(options.lcd, clock, print).parts.forEach((part) => {
+    const { port, bit } = placeOf(part.pin);
+    chains.set(port * 8 + bit, part);
+  });
 }
 
 // The state of a pin by its number.

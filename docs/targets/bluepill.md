@@ -45,6 +45,7 @@ flash 2.4 KB of 64 KB (3.7%), SRAM 52 bytes of 20 KB (stack 4 KB reserved)
 | Serial ports | One: USART1 on PA9 and PA10, 1099 to 4.5 M baud (115200 is exact) |
 | I2C | I2C1 as bus 0, SDA PB7, SCL PB6 (5 V tolerant): 4396 Hz to 400 kHz |
 | SPI | SPI1 as bus 0, SCK PA5, MOSI PA7, MISO PA6: 281.25 kHz to 18 MHz |
+| As a device | On another board's bus: [I2C target](../hardware/i2c-target.md) on the same pins, to 400 kHz; [SPI peripheral](../hardware/spi-peripheral.md) with the select on PA4, all four modes, to 4 MHz (faster when no transfer is longer than its reply) |
 | Analog inputs | Ten, PA0-PA7, PB0, PB1: 12 bits against VDDA (3.3 V); the temperature sensor |
 | PWM | Twelve outputs: TIM1's channels on PA8-PA11, TIM2's on PA0-PA3, TIM3's on PA6, PA7, PB0, PB1; one frequency a timer, 1 Hz to 36 MHz |
 | Storage | The flash after the program, to the end of the 64 KB. Erased 1 KB, written 2 bytes at a time; the code waits 20-40 ms an erase ([Storage](../hardware/storage.md)) |

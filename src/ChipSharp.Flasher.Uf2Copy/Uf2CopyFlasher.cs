@@ -88,7 +88,7 @@ public sealed class Uf2CopyFlasher : IFlasher
             1 => drives[0].Root,
             0 => throw new ChipSharpException(
                 $"No drive named {label} was found: {Enter(enter)}, and its boot loader shows as a drive of that name; " +
-                $"or give the drive with --port, e.g. --port {(OperatingSystem.IsWindows() ? @"E:\" : $"/media/{label}")}."),
+                $"or give the drive with --port, e.g. --port {(OperatingSystem.IsWindows() ? @"E:\" : OperatingSystem.IsMacOS() ? $"/Volumes/{label}" : $"/media/{Environment.UserName}/{label}")}."),
             _ => throw new ChipSharpException(string.Create(CultureInfo.InvariantCulture,
                 $"{drives.Count} drives are named {label}: {string.Join(", ", drives.Select(d => d.Root))}. Say which " +
                 $"is the board's with --port, e.g. --port {drives[0].Root}.")),

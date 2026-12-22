@@ -1,0 +1,16 @@
+{
+  // A PMS150C on its own, as pms150c-bare, with the system clock at 8 MHz: the internal oscillator IHRC / 2 (PMS150C
+  // datasheet V1.13, 5.4.3, Table 2: CLKMD 0x34), which easypdkprog trims to 8 MHz when it writes the program, as it
+  // trims free-pdk's examples. The chip runs at 8 MHz from VDD 3.0 V up (the datasheet's 4.1, fSYS: IHRC/2 at
+  // VDD >= 3.0 V; IHRC/8 from 2.0 V; 9.1.7, Table 7: 8 MHz at 3.0 V). What the clock changes (docs/targets/pms150c.md):
+  // the instructions run four times as fast, PWM's settings on the system clock, and the console's speed. The delays and
+  // the timer and pin events count T16 and TM2 on the IHRC, the same at 2 MHz.
+  // ONE-TIME PROGRAMMABLE, as pms150c-bare: try a program in chipsim first (chipsim pms150c)
+  "name": "pms150c-bare-8mhz",
+  "inherits": "pms150c-bare",
+  "clockHz": 8000000,
+  "clock": { "source": "ihrc", "divider": 2 },
+  // the console's speed at 8 MHz: 115200 baud, as free-pdk's hello-world sends, 69 cycles a bit (115942 baud, 0.6%
+  // fast; the PDK13's bit loop, 14 cycles, the wait's 18 loops and 1 cycle more; src/ChipSharp.Runtime.Padauk/padauk_console.s)
+  "consoleTx": { "baud": 115200 }
+}

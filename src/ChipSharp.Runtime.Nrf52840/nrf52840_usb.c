@@ -20,8 +20,9 @@
 //                           VBUS is there (PS: "Enable USBD only after VBUS has been detected"), its pull-up on D+ only
 //                           once USBD is ready (EVENTCAUSE's READY) and the USB regulator too (OUTPUTRDY, the USBPWRRDY
 //                           event: PS, "USB power-up sequence"), when the PC sees a full-speed device; off again when
-//                           VBUS goes (USBREMOVED). A board that never sees VBUS (on a battery; in Renode, whose POWER
-//                           reads 0) never enables USBD, and the program runs on: every wait below is bounded
+//                           VBUS goes (USBREMOVED). A board that never sees VBUS (on a battery) never enables USBD, and
+//                           the program runs on: every wait below is bounded (in Renode, whose POWER shows VBUS but which
+//                           has no USBD, USBD's READY never comes either)
 //   chipsharp_isr_irq39,    USBD's interrupt and POWER's, and the console's polling (chipsharp_usb_poll), which also wake
 //   chipsharp_isr_irq0      the console's waits: VBUS's changes, a bus reset, a SETUP, endpoint 0's data done, the
 //                           function's endpoints' data (EPDATA)
@@ -66,6 +67,10 @@
 // and the next goes; a full packet that empties the console is followed by an empty one (MAXCNT 0), so that the PC's
 // read ends (TinyUSB's cdc_device.c, Arduino's USB_Send).
 //
+// A program with other USB classes beside the console (chipsharp_usb_class.h is in its build then) has their endpoints
+// too, chipsharp_usb_class.c's pipes, on endpoints 4 to 6 (USBD has 1 to 7 beside endpoint 0), each as
+// the console's: a packet that comes waits in USBD until the class has room for it.
+//
 // EasyDMA (PS "USBD", EasyDMA): "Only a single EasyDMA transfer can take place in USBD at any time", from and to the
 // Data RAM, the buffers "32-bit aligned in memory" (the descriptors are constants in flash: every packet goes through
 // one 64-byte buffer in RAM). Each transfer here is started and waited for to its END event (a few microseconds for 64
@@ -95,8 +100,26 @@
 // starts its USB drive and serial port ("with CDC and MSC interfaces"), clears GPREGRET, and restarts the program if USB
 // is not enumerated within 3 s: chipsharp flash finds the drive NICENANO and copies the .uf2, as after a double tap of
 // reset.
+//
+// Beside Bluetooth LE (Bluetooth LE step 5: a program that uses Ble, linked for Nordic's SoftDevice S140 6.1.1, whose
+// build has nrf52840_ble.h): POWER is the SoftDevice's once it is enabled (S140 SoftDevice Specification, "Hardware
+// peripherals": restricted, used through its API; its interrupt, IRQ 0, the SoftDevice's own: nrf_nvic.h's
+// __NRF_NVIC_SD_IRQS_0). Until the program's first use of the radio enables it, this file drives POWER as above; then
+// nrf52840_ble.c's enable hands it over (nrf52840_usb_handover: POWER's USB events and IRQ 0 off, as Adafruit's nRF52
+// Arduino core releases POWER before sd_softdevice_enable), asks the SoftDevice for its USB events
+// (sd_power_usbdetected_enable, _usbremoved_enable, _usbpwrrdy_enable) and passes each on with the USB regulator's status
+// (sd_power_usbregstatus_get) to nrf52840_usb_vbus, which keeps USBD in step with VBUS as power does. GPREGRET's write
+// for the 1200-baud touch goes through sd_power_gpregret_clr and _set meanwhile (nrf52840_ble_gpregret). Once nothing of
+// the SoftDevice's can run (PRIMASK set: the program's end, whose answers to the PC follow it; or the HardFault), this
+// file drives POWER itself again. USBD itself is none of the SoftDevice's peripherals, and its interrupt (IRQ 39) is the
+// program's.
 
 #include "nrf52840_chip.h"
+
+#if __has_include("nrf52840_ble.h")
+// a program that uses Ble: POWER through the SoftDevice once it is enabled
+#include "nrf52840_ble.h"
+#endif
 
 #define REG(address) (*(volatile u32 *)(address))
 
@@ -147,6 +170,16 @@ void chipsharp_usb_bus_reset(void);
 u32 chipsharp_usb_tx_take(volatile u8 *to, u32 max);
 int chipsharp_usb_rx_room(void);
 void chipsharp_usb_rx_put(const volatile u8 *from, u32 count);
+
+#if __has_include("chipsharp_usb_class.h")
+// chipsharp_usb_class.c, whose pipes have endpoints of their own (below)
+void chipsharp_usb_class_open(u32 on);
+int chipsharp_usb_class_halt(u32 endpoint, u32 set);
+int chipsharp_usb_class_halted(u32 endpoint);
+void chipsharp_usb_class_sent(u32 pipe);
+void chipsharp_usb_class_came(u32 pipe, const volatile u8 *from, u32 count);
+static void pipes_data(u32 status);
+#endif
 
 // Endpoint 0's stages
 #define STAGE_IDLE 0
@@ -425,6 +458,9 @@ void chipsharp_usb_configure(u32 on)
         toggle_data0(ENDPOINT_RECEIVE);
         REG(USBD_SIZE_EPOUT2_ADDRESS) = 0; // any value: the PC's next packet is taken
     }
+#if __has_include("chipsharp_usb_class.h")
+    chipsharp_usb_class_open(on);
+#endif
 }
 
 // SET_FEATURE (set) and CLEAR_FEATURE of ENDPOINT_HALT on one of the function's endpoints: a STALL (EPSTALL), or none and
@@ -433,7 +469,11 @@ int chipsharp_usb_halt(u32 endpoint, u32 set)
 {
     if (!configured || (endpoint != ENDPOINT_ACM && endpoint != ENDPOINT_RECEIVE && endpoint != ENDPOINT_SEND))
     {
+#if __has_include("chipsharp_usb_class.h")
+        return chipsharp_usb_class_halt(endpoint, set); // 0 while unconfigured, too
+#else
         return 0;
+#endif
     }
 
     if (endpoint == ENDPOINT_RECEIVE && set)
@@ -487,7 +527,11 @@ int chipsharp_usb_halted(u32 endpoint)
     case ENDPOINT_SEND:
         return send_halted;
     default:
+#if __has_include("chipsharp_usb_class.h")
+        return chipsharp_usb_class_halted(endpoint);
+#else
         return -1;
+#endif
     }
 }
 
@@ -512,6 +556,117 @@ void chipsharp_usb_receive_ready(void)
 {
     receive_take();
 }
+
+// ---- The other USB classes' endpoints --------------------------------------------------------------------------------
+//
+// chipsharp_usb_class.c's pipes, whose endpoints it says when to arm, send on and halt: what it asks of a controller.
+// USBD takes an OUT packet by itself, armed or not, and NAKs the next until EasyDMA has moved it: "armed" is this
+// file's, and the packet waits in USBD until then.
+
+#if __has_include("chipsharp_usb_class.h")
+extern const u8 chipsharp_usb_class_endpoints[];
+
+#define PIPES 3u
+#define PIPE_IN(p) chipsharp_usb_class_endpoints[4u * (p)]
+#define PIPE_OUT(p) chipsharp_usb_class_endpoints[4u * (p) + 1u]
+
+void chipsharp_usb_pipe_stall(u32 p, u32 in, u32 on);
+
+static u8 pipe_armed[PIPES], pipe_waiting[PIPES];
+
+void chipsharp_usb_pipe_open(u32 p, u32 on)
+{
+    pipe_armed[p] = 0;
+    pipe_waiting[p] = 0;
+    if (!on)
+    {
+        return; // chipsharp_usb_configure has just left the console's endpoints alone enabled
+    }
+
+    if (PIPE_IN(p) != 0)
+    {
+        REG(USBD_EPINEN_ADDRESS) |= 1u << PIPE_IN(p); // EPINEN's IN0 is bit 0, EPOUTEN's OUT0 too
+        chipsharp_usb_pipe_stall(p, 1, 0);
+    }
+
+    if (PIPE_OUT(p) != 0)
+    {
+        REG(USBD_EPOUTEN_ADDRESS) |= 1u << PIPE_OUT(p);
+        chipsharp_usb_pipe_stall(p, 0, 0);
+    }
+}
+
+volatile u8 *chipsharp_usb_pipe_buffer(u32 p)
+{
+    (void)p;
+    return buffer; // moved into USBD before anything else is sent
+}
+
+void chipsharp_usb_pipe_send(u32 p, u32 count)
+{
+    dma_in(PIPE_IN(p), count);
+}
+
+// The packet USBD holds for pipe p, moved to the class once it asked for one.
+static void pipe_take(u32 p)
+{
+    if (!pipe_armed[p] || !pipe_waiting[p])
+    {
+        return;
+    }
+
+    u32 count = REG(USBD_SIZE_EPOUT0_ADDRESS + 4u * PIPE_OUT(p));
+    count = count > PACKET ? PACKET : count;
+    pipe_armed[p] = 0;
+    pipe_waiting[p] = 0;
+    dma_out(PIPE_OUT(p), count);
+    chipsharp_usb_class_came(p, buffer, count);
+}
+
+void chipsharp_usb_pipe_receive(u32 p)
+{
+    pipe_armed[p] = 1;
+    pipe_take(p);
+}
+
+void chipsharp_usb_pipe_stall(u32 p, u32 in, u32 on)
+{
+    u32 endpoint = in ? PIPE_IN(p) | 0x80u : PIPE_OUT(p);
+    if (!on)
+    {
+        toggle_data0(endpoint);
+    }
+
+    REG(USBD_EPSTALL_ADDRESS) = (on ? USBD_EPSTALL_STALL_Stall : USBD_EPSTALL_STALL_UnStall) | endpoint;
+    if (!in)
+    {
+        pipe_armed[p] = 0;
+        if (!on)
+        {
+            pipe_waiting[p] = 0;
+            REG(USBD_SIZE_EPOUT0_ADDRESS + 4u * endpoint) = 0; // what it still holds dropped, the endpoint open
+        }
+    }
+}
+
+// EPDATA of the pipes' endpoints: EPDATASTATUS has EPIN1 at bit 1 and EPOUT1 at bit 17.
+static void pipes_data(u32 status)
+{
+    for (u32 p = 0; p < PIPES; p++)
+    {
+        if (PIPE_IN(p) != 0 && (status >> PIPE_IN(p) & 1u) != 0)
+        {
+            chipsharp_usb_class_sent(p);
+        }
+
+        if (PIPE_OUT(p) != 0 && (status >> (16u + PIPE_OUT(p)) & 1u) != 0)
+        {
+            pipe_waiting[p] = 1;
+            pipe_take(p);
+        }
+    }
+}
+#endif
 
 // ---- The bus and the power -----------------------------------------------------------------------------------------
 
@@ -635,6 +790,68 @@ static void power(void)
     }
 }
 
+#if defined(NRF52840_BLE)
+static u8 by_softdevice;  // POWER is the SoftDevice's: VBUS's changes come as its events (nrf52840_usb_vbus)
+static u8 taken_back;     // and this file's again, once nothing of the SoftDevice's can run: its USB events on
+
+// True while this file drives POWER itself: before the SoftDevice has it, and once nothing of the SoftDevice's can run
+// (PRIMASK set, as at the program's end; or the HardFault, which no interrupt preempts: ARMv7-M ARM B1.5.4, IPSR 3).
+static u32 power_mine(void)
+{
+    u32 primask;
+    u32 ipsr;
+    __asm__ volatile("mrs %0, primask" : "=r"(primask));
+    __asm__ volatile("mrs %0, ipsr" : "=r"(ipsr));
+    return !by_softdevice || (primask & 1u) != 0 || (ipsr & 0x1ffu) == 3u;
+}
+
+// Before sd_softdevice_enable (nrf52840_ble.c's enable): POWER's USB events and IRQ 0 off, nothing of IRQ 0 pending.
+void nrf52840_usb_handover(void)
+{
+    u32 mask = armv7m_mask();
+    REG(POWER_INTENCLR_ADDRESS) = POWER_INTENCLR_USBDETECTED_MASK | POWER_INTENCLR_USBREMOVED_MASK
+        | POWER_INTENCLR_USBPWRRDY_MASK;
+    armv7m_disable_irq(NRF52840_IRQ_CLOCK_POWER);
+    ARMV7M_NVIC_ICPR[NRF52840_IRQ_CLOCK_POWER / 32u] = 1u << (NRF52840_IRQ_CLOCK_POWER % 32u);
+    by_softdevice = 1;
+    armv7m_unmask(mask);
+}
+
+// One of the SoftDevice's USB events (NRF_EVT_POWER_USB_DETECTED, _POWER_READY, _REMOVED), or the look after its enable,
+// with the USB regulator's status (USBREGSTATUS, from sd_power_usbregstatus_get): USBD in step with VBUS, as power does
+// (from SWI2, the SoftDevice's events for the program, or with the runtime's interrupts masked: never beside USBD's
+// interrupt, whose priority is the same).
+void nrf52840_usb_vbus(u32 status)
+{
+    if (!monitoring)
+    {
+        return;
+    }
+
+    if ((status & POWER_USBREGSTATUS_VBUSDETECT_MASK) == 0)
+    {
+        if (enabled)
+        {
+            usb_disable();
+        }
+
+        return;
+    }
+
+    if (!enabled)
+    {
+        usb_enable();
+    }
+
+    if ((status & POWER_USBREGSTATUS_OUTPUTRDY_MASK) != 0 && !connected)
+    {
+        usb_connect();
+    }
+
+    armv7m_wake();
+}
+#endif
+
 // An event's register: 1 when it came, cleared then.
 static u32 came(u32 event)
 {
@@ -657,7 +874,20 @@ static void usb_interrupt(void)
         return;
     }
 
+#if defined(NRF52840_BLE)
+    if (by_softdevice && !taken_back && power_mine())
+    {
+        // the program's end (or a fault): POWER's USB events this file's again, so that they wake the answers' WFI
+        taken_back = 1;
+        REG(POWER_INTENSET_ADDRESS) = POWER_INTENSET_USBDETECTED_MASK | POWER_INTENSET_USBREMOVED_MASK
+            | POWER_INTENSET_USBPWRRDY_MASK;
+    }
+
+    if (power_mine()
+        && (REG(POWER_EVENTS_USBDETECTED_ADDRESS) | REG(POWER_EVENTS_USBREMOVED_ADDRESS) | REG(POWER_EVENTS_USBPWRRDY_ADDRESS)) != 0)
+#else
     if ((REG(POWER_EVENTS_USBDETECTED_ADDRESS) | REG(POWER_EVENTS_USBREMOVED_ADDRESS) | REG(POWER_EVENTS_USBPWRRDY_ADDRESS)) != 0)
+#endif
     {
         power();
     }
@@ -701,6 +931,9 @@ static void usb_interrupt(void)
             receive_waiting = 1;
             receive_take();
         }
+#if __has_include("chipsharp_usb_class.h")
+        pipes_data(status);
+#endif
     }
 }
 
@@ -754,6 +987,10 @@ __attribute__((noreturn)) void chipsharp_usb_reboot(void)
     nrf_pause(5000u);
     REG(USBD_USBPULLUP_ADDRESS) = USBD_USBPULLUP_CONNECT_Disabled;
     nrf_pause(5000u);
+#if defined(NRF52840_BLE)
+    // the SoftDevice's GPREGRET while it runs (POWER is its own); this file's once nothing of its can run
+    if (power_mine() || !nrf52840_ble_gpregret(DFU_MAGIC_UF2_RESET))
+#endif
     REG(POWER_GPREGRET_ADDRESS) = DFU_MAGIC_UF2_RESET;
     armv7m_usb_system_reset();
 }

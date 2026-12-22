@@ -1,0 +1,10 @@
+# The PSRAM of an ESP32-S3 board whose "espIdf" block names one, after sdkconfig.psram (src/ChipSharp.Runtime.EspIdf/
+# EspIdfXtensaRuntime.cs): the app's code and constants copied from the flash into the PSRAM at start-up and run from
+# there (SPIRAM_XIP_FROM_PSRAM, which selects SPIRAM_FETCH_INSTRUCTIONS and SPIRAM_RODATA; default n: components/esp_psram/
+# esp32s3/Kconfig.spiram), so that ESP-IDF keeps the cache on while the flash is erased or written ("The cache will not be
+# disabled during an SPI1 flash operation ... For ISRs, ISR callbacks and data which might be accessed during this
+# period, you do not need to place them in internal RAM": ESP-IDF's external-ram guide, "Execute In Place (XiP) from
+# PSRAM"; components/spi_flash/spi_flash_os_func_app.c, spi1_start), and the program's [Interrupt] handlers run while
+# Storage writes (espidf_storage.c). The ESP32 cannot run code from its PSRAM (its soc_caps.h has no
+# SOC_SPIRAM_XIP_SUPPORTED), so the ESP32-CAM has no such file
+CONFIG_SPIRAM_XIP_FROM_PSRAM=y

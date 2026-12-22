@@ -43,6 +43,8 @@ namespace ChipSharp.Runtime.Esp32s3;
 /// <see cref="EspressifRuntime.PwmFileName"/> compiles in its object.</item>
 /// <item><see cref="AdcFileName"/>: ChipSharp.Hardware's Adc: ADC1 and ADC2 one at a time through their RTC controllers,
 /// and the temperature sensor.</item>
+/// <item><see cref="I2sFileName"/>: ChipSharp.Hardware's I2s: I2S0 and I2S1, GDMA filling and emptying rings of
+/// buffers.</item>
 /// <item><see cref="PsramFileName"/>, for a board whose heap is in its octal PSRAM (<see cref="HeapInPsram"/>: the N16R8's
 /// "link.heap", a memory region at <see cref="PsramWindow"/>) and a program that uses the heap: the PSRAM brought up and
 /// mapped by the data cache before the heap starts (<c>chipsharp_heap_memory</c>, in place of the Xtensa runtime's, which
@@ -55,7 +57,7 @@ namespace ChipSharp.Runtime.Esp32s3;
 /// data-bus ones): the image at flash offset 0x0, every segment loaded where it runs, its entry <c>chipsharp_reset</c>
 /// (targets/chip/esp32s3.json says how and why).
 /// </summary>
-public sealed class Esp32s3Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapRuntime
+public sealed class Esp32s3Runtime : IArchRuntime, IStorageRuntime, IOptionalHeapRuntime, ISdBusRuntime
 {
     /// <summary>The C file with the chip's first steps, chipsharp_chip_boot.</summary>
     public const string BootFileName = "esp32s3_boot.c";
@@ -83,6 +85,9 @@ public sealed class Esp32s3Runtime : IArchRuntime, IStorageRuntime, IOptionalHea
 
     /// <summary>The C file with the SAR ADCs and the temperature sensor (Adc).</summary>
     public const string AdcFileName = "esp32s3_adc.c";
+
+    /// <summary>The file with the I2S buses (I2s): I2S0 and I2S1 in the standard mode, their rings filled and emptied by GDMA; compiled in <see cref="AdcFileName"/>'s object.</summary>
+    public const string I2sFileName = "esp32s3_i2s.h";
 
     /// <summary>The C file with the heap in the board's octal PSRAM: its bring-up, the data cache's mapping and chipsharp_heap_memory.</summary>
     public const string PsramFileName = "esp32s3_psram.c";
@@ -125,6 +130,19 @@ public sealed class Esp32s3Runtime : IArchRuntime, IStorageRuntime, IOptionalHea
     {
         ArgumentNullException.ThrowIfNull(target);
         return EspressifRuntime.Storage(Rom);
+    }
+
+    /// <summary>
+    /// The C file of the SD bus (ChipSharp.Hardware.SdBus): the SD/MMC host's first slot, on any pins through the GPIO
+    /// matrix, its blocks by the host's own DMA; only a program that uses SdBus has it.
+    /// </summary>
+    public const string SdBusFileName = "esp32s3_sdmmc.c";
+
+    /// <summary>The SD bus's file (<see cref="ISdBusRuntime"/>), for a program that uses SdBus.</summary>
+    public RuntimeSources SdBus(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return new RuntimeSources([Source(SdBusFileName)]);
     }
 
     /// <summary>The ESP32-S3's ROM, as the Espressif layer's storage and code-in-flash files call it (<see cref="Storage"/>).</summary>
@@ -170,7 +188,7 @@ public sealed class Esp32s3Runtime : IArchRuntime, IStorageRuntime, IOptionalHea
             Source(RegistersFileName), Source(InterruptsFileName), Source(PinsFileName), Source(ChipHeaderFileName),
             .. EspressifRuntime.Sources(ChipHeaderFileName),
             Source(BootFileName), Source(AppDescFileName), Source(UartFileName), Source(ConsoleFileName),
-            Source(SerialFileName), Source(AdcFileName), .. EspressifRuntime.BusFileNames.Select(EspressifRuntime.Source),
+            Source(SerialFileName), Source(AdcFileName), Source(I2sFileName), .. EspressifRuntime.BusFileNames.Select(EspressifRuntime.Source),
             EspressifRuntime.Source(EspressifRuntime.PulseCounterFileName),
             EspressifRuntime.Source(EspressifRuntime.BitstreamFileName),
             .. xtensa.Any(file => file.FileName == FloatTextFileName) ? [] : new[] { Source(FloatTextFileName) },

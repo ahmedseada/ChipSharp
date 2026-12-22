@@ -47,9 +47,11 @@ flash 2.8 KB of 512 KB (0.5%), SRAM 56 bytes of 128 KB (stack 8 KB reserved)
 | Serial ports | One: USART1 on PA9 and PA10, 1465 to 6 M baud (115200 is 0.04% fast) |
 | I2C | I2C1 as bus 0, SDA PB7, SCL PB6 (5 V tolerant): 5861 Hz to 400 kHz |
 | SPI | SPI1 as bus 0, SCK PA5, MOSI PA7, MISO PA6: 375 kHz to 48 MHz |
+| As a device | On another board's bus: [I2C target](../hardware/i2c-target.md) on the same pins, to 400 kHz; [SPI peripheral](../hardware/spi-peripheral.md) with the select on PA4, all four modes, to 4 MHz (faster when no transfer is longer than its reply) |
 | Analog inputs | Ten, PA0-PA7, PB0, PB1: 12 bits against VDDA (3.3 V); the temperature sensor, by the chip's own calibration |
 | PWM | Sixteen outputs: TIM1's channels on PA8-PA11, TIM2's on PA0-PA3, TIM3's on PA6, PA7, PB0, PB1, TIM4's on PB6-PB9; one frequency a timer, 1 Hz to 48 MHz |
 | Storage | The 128 KB sectors 5-7 after the program (384 KB, less a sector the program reaches into). Erased 128 KB, written a byte at a time; the code waits about 1 s (2 s at most) an erase, and serial bytes that arrive meanwhile are lost ([Storage](../hardware/storage.md)) |
+| SD bus | On `blackpill-f411-usb`: `SdCardSdio` on PB15, PA6, PB7, PA8, PA9 and PB5, up to 24 MHz ([SD card on the SD bus](../components/sd-card-fat.md#sd-card-on-the-sd-bus)); not on `blackpill-f411`, whose console is on PA9 |
 | The board's LED | PC13 (pin 45), the blue one, lit while the pin is low |
 | The board's button | KEY on PA0 (pin 0), to GND through 330 ohms: low while pressed, with `Pull.Up` |
 | Wokwi's part | None |

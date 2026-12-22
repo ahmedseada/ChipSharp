@@ -114,8 +114,14 @@
   "consolePort": "uart0",
   // the USB device that console is: its ids and names, which a board's file may change. 1209:0001 is pid.codes' Test
   // PID, "reserved for use in private testing" (pid.codes/1209/0001), the Pro Micro's too: a board given away needs ids
-  // of its own
-  "usb": { "vid": "0x1209", "pid": "0x0001", "manufacturer": "ChipSharp", "product": "ChipSharp STM32F411" },
+  // of its own. "endpoints": OTG_FS's endpoints beside endpoint 0 in each direction (RM0383 22.2.3, device mode: 3 IN and
+  // 3 OUT beside the control one). The console has 1 IN, 2 OUT and 3 IN, which leaves 2 IN and 1 and 3 OUT: one function
+  // more (UsbKeyboard, UsbMouse and UsbGamepad together are one). "board" is a board with "usbClasses", which chipsharp
+  // check names to a program that uses them on another
+  "usb": {
+    "vid": "0x1209", "pid": "0x0001", "manufacturer": "ChipSharp", "product": "ChipSharp STM32F411",
+    "endpoints": 3, "board": "blackpill-f411-usb"
+  },
   "interrupts": {
     // the events an [Interrupt] method can handle, numbered past the NVIC's 86 (as the Blue Pill's): their interrupts are
     // the runtime's, TIM5's (IRQ 50: the alarm, shared with the delays), the EXTI lines' (IRQ 6-10, 23 and 40: a watched
@@ -124,7 +130,12 @@
     // chipsharp_isr_irq<n> by the numbers here
     "timer": { "irq": 86 },   // TIM5's compare, at the times Every and After give
     "pin": { "irq": 87 },     // EXTI lines 0-15, a pin each (SYSCFG_EXTICR)
-    "uart": { "irq": 88 }     // USART1, once the bytes are in a watched port's buffer
+    "uart": { "irq": 88 },   // USART1, once the bytes are in a watched port's buffer
+    // device mode (I2cTarget, SpiPeripheral): I2C1's interrupts (IRQ 31 and 32), the select pin's (EXTI4, IRQ 10) and the
+    // sending DMA's (IRQ 59) are the runtime's, at the highest priority; the methods run from I2C2's and SPI2's (IRQ 33
+    // and 36, whose controllers nothing uses), which the runtime makes pending
+    "i2cTarget": { "irq": 89 },
+    "spiPeripheral": { "irq": 90 }
   },
   "capabilities": {
     // the heap's budget: of the 128 KB of SRAM, 8 KB is the stack (link.stack) and 24 KB is left for static fields
@@ -138,6 +149,8 @@
     "pulseIn": true,        // Pin.PulseIn: IDR and SysTick's count, polled
     "i2c": true,            // ChipSharp.Hardware.I2c: I2C1, bus 0 on PB7 (SDA) and PB6 (SCL) ("i2c" below)
     "spi": true,            // ChipSharp.Hardware.Spi: SPI1, bus 0 on PA5 (SCK), PA7 (MOSI) and PA6 (MISO) ("spi" below)
+    "i2cTarget": true,      // ChipSharp.Hardware.I2cTarget: I2C1 as a device, on the pins of "i2c" below
+    "spiPeripheral": true,  // ChipSharp.Hardware.SpiPeripheral: SPI1 as a device ("spiPeripheral" below)
     "adc": 10,              // analog inputs for Adc: ADC1's IN0-IN9, 0 to 4095 against VDDA
     "adcTemperature": true, // and the temperature sensor, ADC1's channel 18
     "pwm": 16,              // PWM outputs: TIM1's, TIM2's, TIM3's and TIM4's channels 1-4, at one frequency a timer
@@ -224,5 +237,11 @@
   "spi": {
     "frequency": [375000, 48000000],
     "buses": [ { "sck": [5], "tx": [7], "rx": [6] } ]
+  },
+  // SPI1 as a device, in every mode: the data pins keep their wires (MISO PA6, MOSI PA7), so TX, which sends, is PA6 here
+  // and RX PA7; the select is NSS, PA4
+  "spiPeripheral": {
+    "modes": [0, 1, 2, 3],
+    "buses": [ { "sck": [5], "tx": [6], "rx": [7], "select": [4] } ]
   }
 }

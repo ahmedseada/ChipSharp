@@ -60,8 +60,8 @@ internal sealed class SdccTools(SdccToolchainOptions options, Func<string, strin
         }
 
         var setUp = InstalledTools.Place(SdccToolchain.SdccTool, environment) is { } place ? $", then in {place}" : "";
-        throw new ChipSharpException(
-            $"SDCC was not found (looked in {string.Join(", ", folders.Select(f => $"'{f}'"))} and on the PATH{setUp}). {Advice}");
+        var lookedIn = folders.Count > 0 ? $"looked in {string.Join(", ", folders.Select(f => $"'{f}'"))} and on the PATH" : "looked on the PATH";
+        throw new ChipSharpException($"SDCC was not found ({lookedIn}{setUp}). {Advice}");
     }
 
     /// <summary>The assembler of <paramref name="port"/> next to <paramref name="sdcc"/>, e.g. sdasstm8 for stm8.</summary>

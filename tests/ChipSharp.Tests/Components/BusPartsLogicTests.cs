@@ -94,7 +94,9 @@ public sealed class BusPartsLogicTests
             Members(typeof(Ds3231)));
         Assert.Equal(
             [
-                ".ctor(Int32 bus, Int32 address = 80, Int32 size = 4096)", "Chunk(Int32 address, Int32 remaining, Int32 pageSize)",
+                // the no-hex wave's constructors by address pins (AddressPins) beside the ones by number
+                ".ctor(Int32 bus, AddressPins pins, Int32 size = 4096)", ".ctor(Int32 bus, Int32 address = 80, Int32 size = 4096)",
+                "Chunk(Int32 address, Int32 remaining, Int32 pageSize)",
                 "DeviceAddress(Int32 baseAddress, Int32 memoryAddress, Int32 size)", "Header(Int32 memoryAddress, Int32 size, Span`1 header)",
                 "Open()", "PageSize(Int32 size)", "Read(Int32 address)", "Read(Int32 address, Span`1 data)",
                 "Write(Int32 address, Byte value)", "Write(Int32 address, ReadOnlySpan`1 data)", "get_Size()",
@@ -102,13 +104,15 @@ public sealed class BusPartsLogicTests
             Members(typeof(At24c)));
         Assert.Equal(
             [
-                ".ctor(Int32 bus, Int32 address = 32)", "Bit(Int32 levels, Int32 pin)", "Open()", "Read()", "Read(Int32 pin)",
+                ".ctor(Int32 bus, AddressPins pins, Pcf8574Chip chip = Pcf8574)", ".ctor(Int32 bus, Int32 address = 32)",
+                "Bit(Int32 levels, Int32 pin)", "Open()", "Read()", "Read(Int32 pin)",
                 "With(Byte value, Int32 pin, Boolean high)", "Write(Byte value)", "Write(Int32 pin, Boolean high)", "get_Outputs()",
             ],
             Members(typeof(Pcf8574)));
         Assert.Equal(
             [
-                ".ctor(Int32 bus, Int32 address = 32)", "Bit(Int32 pin)", "Changed()", "Input(Int32 pin, Boolean pullUp = False)",
+                ".ctor(Int32 bus, AddressPins pins)", ".ctor(Int32 bus, Int32 address = 32)", "Bit(Int32 pin)", "Changed()",
+                "Input(Int32 pin, Boolean pullUp = False)",
                 "Open()", "Output(Int32 pin)", "Read(Int32 pin)", "ReadPorts()", "Register(Int32 portA, Int32 pin)",
                 "WatchChanges(UInt16 pins)", "With(UInt16 value, Int32 pin, Boolean set)", "Write(Int32 pin, Boolean high)",
                 "WritePorts(UInt16 value)",
@@ -116,7 +120,8 @@ public sealed class BusPartsLogicTests
             Members(typeof(Mcp23017)));
         Assert.Equal(
             [
-                ".ctor(Int32 bus, Int32 address = 64)", "Counts(Int32 counts, Span`1 registers)", "Duty(Int32 channel, Int32 counts)",
+                ".ctor(Int32 bus, AddressPins pins)", ".ctor(Int32 bus, Int32 address = 64)", "Counts(Int32 counts, Span`1 registers)",
+                "Duty(Int32 channel, Int32 counts)",
                 "Off(Int32 channel)", "Open(Int32 frequency = 50, Int32 oscillator = 25000000)", "Prescale(Int32 frequency, Int32 oscillatorHz = 25000000)",
                 "Pulse(Int32 channel, Int32 microseconds)", "Ticks(Int32 microseconds, Int32 prescale, Int32 oscillatorHz)",
             ],

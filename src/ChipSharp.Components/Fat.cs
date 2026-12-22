@@ -28,7 +28,7 @@ namespace ChipSharp.Components;
 /// below 65525 FAT16, else FAT32. A FAT12 entry is 12 bits, two entries in three bytes (an even cluster's the low 12
 /// bits of its two bytes, an odd one's the high 12), so one entry in three of a FAT's block boundaries has a byte in
 /// each block: it reads and writes those as two blocks. exFAT (what SDXC cards of 64 GB and more come formatted with)
-/// it does not read: <see cref="FatError.Unsupported"/>; format such a card FAT32.
+/// it does not read: <see cref="FatError.Unsupported"/>; format such a card FAT32, or read it with <see cref="ExFat{TDevice}"/>.
 /// </para>
 /// <para>
 /// Paths are 8.3 names separated by '/' or '\' ("DATA/LOGS/LOG1.TXT", a '/' in front or none), compared without case
