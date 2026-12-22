@@ -1,2 +1,3 @@
-// chipsim: runs an image on a simulated PFS154, STM8S103, ESP32-C5 or CH32V003 (see Simulation.Usage).
+// chipsim: runs an image on a simulated chip: the Padauk chips, the STM8S103, the ESP32s, the CH32V003 (see
+// Simulation.Usage), and the ATmega328P and ATmega32U4 as tools/avr-sim/run.mjs runs them (see Avr.AtmegaRun.Usage).
 return ChipSharp.Simulators.Simulation.Command(args, Console.Out, Console.Error);

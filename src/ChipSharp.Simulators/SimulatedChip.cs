@@ -163,6 +163,15 @@ public abstract class SimulatedChip
     public virtual void RunSoon(Action action) => At(Ticks, action);
 
     /// <summary>
+    /// <paramref name="action"/>, given to <see cref="Schedule"/> and not run yet, will not run: a cancelled alarm
+    /// (<see cref="Devices.DeviceAlarm.Cancel"/>). Here it stays among the events and runs as nothing (the alarm sees it
+    /// was cancelled); a chip whose events take turns (avr8js's clock runs one an instruction) takes it out.
+    /// </summary>
+    public virtual void Unschedule(Action action)
+    {
+    }
+
+    /// <summary>
     /// Whether the chip drives the pin low now, for a device that takes a low pin as "selected" (an SPI chip select):
     /// here its level is low. A chip whose pins say more than a level (an output, an input and its pull) asks its own.
     /// </summary>

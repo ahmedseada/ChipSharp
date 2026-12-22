@@ -481,6 +481,11 @@ public static partial class Simulation
         ESP32-S3 (Xtensa LX7; GPIO0-21, 26-48; UART0 and USB, the USB Serial/JTAG console), started as the ROM's loader
         leaves it.
 
+        chipsim atmega328p <image.hex> and chipsim atmega32u4 <image.hex> run an ATmega328P (the Uno's, the Nano's) or an
+        ATmega32U4 (the Pro Micro's) image as tools/avr-sim/run.mjs runs it on avr8js, with run.mjs's options (--ms,
+        --usart0, --input D2=high, --send, --send-file, --eeprom-file, --adc A0=2.5V, --i2c, --spi, --pin, --lcd,
+        --profile, --clock, the 32U4's --usb-*) and run.mjs's lines: chipsim atmega328p --help says more.
+
         --input drives a pin from outside, as a button or another chip would, e.g. --input PA3=high, or
         --input PA3=low@100ms (the pin changes then, and the change is printed). Give a pin several times to change it
         several times. A pin no --input drives reads high when the program turns its pull-up on, else low.
@@ -781,6 +786,18 @@ public static partial class Simulation
             {
                 output.WriteLine(Usage);
                 return arguments.Length == 0 ? 2 : 0;
+            }
+
+            if (Avr.AtmegaRun.IsChip(arguments[0]))
+            {
+                // the AVR chips: tools/avr-sim/run.mjs's options and lines (Avr/AtmegaRun.cs)
+                if (arguments.Length == 2 && arguments[1] is "-h" or "--help")
+                {
+                    output.WriteLine(Avr.AtmegaRun.Usage);
+                    return 0;
+                }
+
+                return Avr.AtmegaRun.Command(arguments, output, errors);
             }
 
             var options = SimulationOptions.Parse(arguments[0], arguments[1..]);

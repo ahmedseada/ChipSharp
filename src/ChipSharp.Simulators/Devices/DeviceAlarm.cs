@@ -11,6 +11,7 @@ namespace ChipSharp.Simulators.Devices;
 public sealed class DeviceAlarm(SimulatedChip chip, Action callback)
 {
     private int _version;
+    private Action? _pending; // what the chip runs for the schedule not run yet, to take back on a cancel
 
     /// <summary>
     /// Whether the alarm is a signal's (pin-waves.mjs's alarm.signal, which the ADS1115's conversions and the Padauk
@@ -20,17 +21,34 @@ public sealed class DeviceAlarm(SimulatedChip chip, Action callback)
 
     public void Schedule(double nanoseconds)
     {
-        var version = ++_version;
-        chip.Schedule(nanoseconds, () =>
+        Cancel();
+        var version = _version;
+        Action? pending = null;
+        pending = () =>
         {
+            if (ReferenceEquals(_pending, pending))
+            {
+                _pending = null;
+            }
+
             if (version == _version)
             {
                 callback();
             }
-        }, Signal);
+        };
+        _pending = pending;
+        chip.Schedule(nanoseconds, pending, Signal);
     }
 
-    public void Cancel() => _version++;
+    public void Cancel()
+    {
+        _version++;
+        if (_pending is { } pending)
+        {
+            _pending = null;
+            chip.Unschedule(pending);
+        }
+    }
 }
 
 /// <summary>
