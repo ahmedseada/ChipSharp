@@ -119,6 +119,14 @@ public static class Interrupts
         // ESP-NOW: Start and Stop wait for the radio, Send for the peer's acknowledgement; Receive, Available and Address
         // do not
         "ChipSharp.Runtime.EspNowStart", "ChipSharp.Runtime.EspNowStop", "ChipSharp.Runtime.EspNowSend",
+        // ThreadNetwork, every member: each waits for Thread's software or takes its lock, which an interrupt may not
+        // (HardwareContract's "Thread": none reentrant)
+        "ChipSharp.Runtime.ThreadCreate", "ChipSharp.Runtime.ThreadJoin", "ChipSharp.Runtime.ThreadJoinWithCode",
+        "ChipSharp.Runtime.ThreadHasNetwork", "ChipSharp.Runtime.ThreadImport", "ChipSharp.Runtime.ThreadExport",
+        "ChipSharp.Runtime.ThreadForget", "ChipSharp.Runtime.ThreadLeave", "ChipSharp.Runtime.ThreadState",
+        "ChipSharp.Runtime.ThreadAddress", "ChipSharp.Runtime.ThreadOpen", "ChipSharp.Runtime.ThreadClose",
+        "ChipSharp.Runtime.ThreadSend", "ChipSharp.Runtime.ThreadReceive", "ChipSharp.Runtime.ThreadSender",
+        "ChipSharp.Runtime.ThreadSenderPort", "ChipSharp.Runtime.ThreadError",
     };
 
     /// <summary>
