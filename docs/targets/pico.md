@@ -53,8 +53,9 @@ flash 2.0 KB of 2048 KB (0.1%), RAM 16 bytes of 264 KB (stack 8 KB reserved)
 
 ## Setting up for the RP2040
 
-From ChipSharp 0.2.0, `chipsharp setup -t pico` (or `-t pico-w`, `-t pico-usb`) installs LLVM, and with
-`--with-emulators` Node.js: [Setting up the tools](../tools/setup.md).
+From ChipSharp 0.2.0, `chipsharp setup -t pico` (or `-t pico-w`, `-t pico-usb`) installs LLVM, and nothing more with
+`--with-emulators`: chipsim, which runs the Pico's programs, is built with ChipSharp.
+[Setting up the tools](../tools/setup.md).
 
 | What | Why, and where |
 |---|---|

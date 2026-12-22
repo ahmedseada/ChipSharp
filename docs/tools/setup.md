@@ -47,7 +47,7 @@ chipsharp setup -t <board> --tools-dir <dir>   installs into another folder
 | `-t <board>`, `--target <board>` | The board whose tools to install: any target name (`uno`, `pico`, `esp32-devkitc`, the chip `attiny85`, the PC's `host`). One of `-t` and `--all` is needed, not both |
 | `--all` | Every target's tools together |
 | `--check` | Downloads nothing and changes nothing: says where each tool is, or that it is missing, and what installing the missing ones would download ([Checking first](#checking-first)). Exit code 0 when every tool is there, 1 when one is missing |
-| `--with-emulators` | Also the tools the repository's simulators and emulators run on: Node.js (the simulators in `tools\*-sim`, for the RP2 boards), Arduino's AVR core (for the AVR boards: the two GPL bootloaders chipsim's bootloader scenarios run; chipsim itself needs no tool), Espressif's QEMU and Renode, for the boards that use them ([What each board needs](#what-each-board-needs-and-downloads)) |
+| `--with-emulators` | Also the tools the repository's simulators and emulators run on: Arduino's AVR core (for the AVR boards: the two GPL bootloaders chipsim's bootloader scenarios run), Espressif's QEMU and Renode, for the boards that use them ([What each board needs](#what-each-board-needs-and-downloads)). chipsim, which runs the AVR and RP2 boards' programs, is built with ChipSharp and needs no tool; the RP2350's boot ROM, which it boots that chip's programs through, is not yet installed for any board (chipsim takes the file `CHIPSHARP_RP2350_BOOTROM` names) |
 | `--with-wifi` | Also what a program that uses Wifi, Ble, EspNow, ThreadNetwork or Ethernet builds with on a board that builds one as an ESP-IDF app (the ESP32, ESP32-S3, ESP32-C3, ESP32-C5 and ESP32-C6 boards, `wt32-eth01` and `olimex-esp32-poe` among them): ESP-IDF v6.1.1, its GCC, CMake, Ninja and a portable Python with the packages its build imports, about 0.8 GB ([What a program that uses Wifi builds with](#what-a-program-that-uses-wifi-builds-with)). Without it, `--check` says in one line what it would add |
 | `--with-fallback` | Also the outside tools the board's own flasher replaced, its `"tools"`'s `"fallback"`: avrdude on the AVR boards (whose flasher is `avr-serial`, ChipSharp's own client of their bootloaders and of ArduinoISP), esptool on a board whose flasher is `esp-rom` (ChipSharp's own client of the ROM loader), micronucleus on the Digispark (whose flasher is `micronucleus-usb`, ChipSharp's own client of its bootloader), wlink on the CH32V003 boards (`wch-link`), probe-rs on the STM32 boards (`stlink`), stm8flash on the STM8S103 board (`stlink-swim`), easypdkprog on the Padauk boards but the PMS150G's (`easypdk-client`). `chipsharp flash --flasher <tool>` runs it in place of the board's own flasher. Without it, `--check` says in one line what it would add |
 | `--tools-dir <folder>` | Installs into that folder instead of the [tools folder](#where-the-tools-go). `build` and `flash` look there only when `CHIPSHARP_TOOLS` names it; setup says so when it differs |
@@ -219,7 +219,7 @@ bytes are 859.5 MB here, and 901 MB where they are counted in millions.
 
 | Boards (`-t`) | Build | Flash | `--with-emulators` adds | Download |
 |---|---|---|---|---|
-| `pico`, `pico-w`, `pico-usb`, `rp2040-w25q128`, `rp2040-w25q128-usb`, `rp2350-zero`, `rp2350-zero-usb` | LLVM | Nothing: a copy onto the board's drive | Node.js | 860.1 MB (896.2 MB) |
+| `pico`, `pico-w`, `pico-usb`, `rp2040-w25q128`, `rp2040-w25q128-usb`, `rp2350-zero`, `rp2350-zero-usb` | LLVM | Nothing: a copy onto the board's drive | Nothing (chipsim runs their programs) | 860.1 MB |
 | `nrf52840-supermini`, `nrf52840-supermini-usb` | LLVM | Nothing: a copy onto the board's drive | Renode | 860.1 MB (971.4 MB) |
 | `bluepill`, `bluepill-usb`, `blackpill-f411`, `blackpill-f411-usb`, `weact-h743`, `weact-h743-usb` | LLVM | Nothing: ChipSharp's own ST-LINK client (`--with-fallback`: probe-rs) | Renode | 860.1 MB (971.4 MB) |
 | `esp32c3-supermini`, `esp32c6-supermini` | LLVM | Nothing: ChipSharp's own client of the ROM loader (`--with-fallback`: esptool) | Espressif's QEMU | 860.1 MB (932.7 MB) |
@@ -233,16 +233,18 @@ bytes are 859.5 MB here, and 901 MB where they are counted in millions.
 | `pfs154-bare`, `pfs172-bare`, `pfs122-bare`, `pms154c-bare`, `pms171b-bare`, `pms152-bare`, `pms150c-bare`, `pfs173-bare` | SDCC | Nothing: ChipSharp's own client of the Easy PDK protocol (`--with-fallback`: easypdkprog) | Nothing | 11.6 MB |
 | `pms150g-bare` | SDCC | Nothing: ChipSharp's own client of the Easy PDK protocol | Nothing | SDCC's size |
 | `host-bytecode` | Nothing: ChipSharp writes the bytecode itself | Nothing | Nothing | Nothing |
-| `--all` | All of the above | All of the above | Node.js, Arduino's AVR core, Espressif's QEMU, Renode | 1.4 GB (1.7 GB) |
+| `--all` | All of the above | All of the above | Arduino's AVR core, Espressif's QEMU, Renode | 1.4 GB (1.6 GB) |
 
 - **LLVM is the big one**: an 859.5 MB download, about 4.0 GB once unpacked, shared by every Arm and RISC-V board and
   the PC. While it installs it needs room for both, about 4.8 GB. Espressif's LLVM is a 434.7 MB download, about
   2.8 GB unpacked (each the size of the tar inside its archive).
 - **The tools are shared**: what one board installed, the next finds. Setting up `bluepill` after `pico` downloads
   probe-rs alone.
-- **Not installed for any board:** the simulators' own packages (`npm ci` in `tools\avr-sim`, `tools\rp2040-sim` and
-  `tools\rp2350-sim`, once each; the RP2350's also needs git), probe-rs for the RP2350-Zero or the nRF52840 through
-  SWD, which their `flash` does not use, and minichlink, for a CH32V003 board file that names it.
+- **Not installed for any board:** Node.js (`node`) and the simulators' own packages, which only running
+  `tools\avr-sim`, `tools\rp2040-sim` and `tools\rp2350-sim` by hand needs (`npm ci` in each, once; the RP2350's also
+  needs git): chipsim runs the boards' programs, the tests' too. Probe-rs for the RP2350-Zero or the nRF52840 through
+  SWD, which their `flash` does not use, and minichlink, for a CH32V003 board file that names it. Not yet: the RP2350's
+  boot ROM (`rp2350-bootrom`), until its SHA-256 is confirmed against the download.
 
 | id | Tool | Version | Download | Unpacked |
 |---|---|---|---|---|
@@ -260,7 +262,7 @@ bytes are 859.5 MB here, and 901 MB where they are counted in millions.
 | `lwip` | lwIP's sources, for the STM32H743 boards' Ethernet (`nucleo-h743zi2`, `weact-h743-lan8720`) | 2.1.3 | 4.0 MB | |
 | `7zr` | 7-Zip's 7zr.exe | 26.06 | 586 KB | |
 | `7zip` | 7-Zip | 26.06 | 1.6 MB | |
-| `node` (emulators) | Node.js | 24.23.0 | 36.1 MB | |
+| `node` (no board's) | Node.js | 24.23.0 | 36.1 MB | |
 | `arduino-avr-core` (emulators) | Arduino's AVR core, its bootloaders only (Optiboot, ATmegaBOOT) | 1.8.8 | 6.8 MB | |
 | `esp-qemu` (emulators) | Espressif's QEMU, xtensa and riscv32, two archives | esp-develop-9.2.2-20261109 | 72.7 MB | |
 | `renode` (emulators) | Renode, portable | 1.17.1 | 111.3 MB | |
@@ -320,14 +322,12 @@ is taken first; setup's copy is used when no other is found. So:
 | ESP-IDF's GCC, CMake and Ninja | `CHIPSHARP_ESP_IDF_TOOLS` (an ESP-IDF tools folder, IDF_TOOLS_PATH's layout) | The variable's folder, the `tools` folder beside ESP-IDF's (`D:\Tools\esp-idf\tools`), each at the version ESP-IDF's `tools/tools.json` recommends; then the tools folder |
 | ESP-IDF's Python | | That ESP-IDF tools folder's `python_env\idf6.1_py*_env`, then the tools folder's `esp-idf-python` |
 
-The tests find Node.js, Espressif's QEMU (`CHIPSHARP_ESP_QEMU`) and Renode (`CHIPSHARP_RENODE`) the same way, the tools
-folder last; the AVR bootloader scenarios find Optiboot and ATmegaBOOT in `arduino-avr-core-1.8.8` there
-(`tests/scenarios/avr-boot/README.md`). chipsim, which runs the AVR boards' programs, is built with ChipSharp and needs
-no tool of its own. Running a simulator by hand is another matter: setup puts no Node.js on the PATH, so for `npm ci` and
-`node tools\rp2040-sim\run.mjs ...` put setup's on the PATH of that terminal alone:
-
-```powershell
-$env:PATH = "$env:LOCALAPPDATA\ChipSharp\tools\node-24.23.0;$env:PATH"
-```
+The tests find Espressif's QEMU (`CHIPSHARP_ESP_QEMU`) and Renode (`CHIPSHARP_RENODE`) the same way, the tools folder
+last; the AVR bootloader scenarios find Optiboot and ATmegaBOOT in `arduino-avr-core-1.8.8` there
+(`tests/scenarios/avr-boot/README.md`). chipsim, which runs the AVR and RP2 boards' programs, is built with ChipSharp
+and needs no tool of its own; an RP2350's programs boot through Raspberry Pi's boot ROM, the file
+`CHIPSHARP_RP2350_BOOTROM` names, else `rp2350-bootrom-A2` in the tools folder, and the tests that run one are skipped,
+saying why, without it. Running one of the Node.js simulators in `tools\*-sim` by hand is another matter: setup installs
+Node.js for no board, so put your own (18 or later) on the PATH.
 
 The other variables `chipsharp` reads are in [The chipsharp command](chipsharp-command.md).
