@@ -315,7 +315,7 @@ public struct HeartBeat
     private const int NoFinger = 50000;        // below this, nothing on the sensor
     private const int Swing = 20;              // the least rise above the level before a beat counts
 
-    private readonly ushort _samplesPerSecond;
+    private readonly ushort _samplesPerSecond; // 0 (new HeartBeat(), which C# makes all zeros): 100
     private int _level;                        // 64 × the slowly moving level
     private short _smooth;                     // the smoothed swing about it
     private short _sinceBeat;                  // samples since the last beat
@@ -329,6 +329,8 @@ public struct HeartBeat
     {
         _samplesPerSecond = (ushort)Math.Clamp(samplesPerSecond, 10, 1000);
     }
+
+    private readonly int Rate => _samplesPerSecond == 0 ? 100 : _samplesPerSecond;
 
     /// <summary>Adds the next infrared sample. True when it ends a beat.</summary>
     public bool Add(int infrared)
@@ -365,13 +367,14 @@ public struct HeartBeat
             return false;
         }
 
-        if (!_above || _smooth >= 0 || _sinceBeat < _samplesPerSecond * 3 / 10)
+        var rate = Rate;
+        if (!_above || _smooth >= 0 || _sinceBeat < rate * 3 / 10)
         {
             return false;
         }
 
         _above = false;
-        if (_beat && _sinceBeat <= _samplesPerSecond * 2)
+        if (_beat && _sinceBeat <= rate * 2)
         {
             _gap16 = _gap16 == 0 ? (ushort)(_sinceBeat << 4) : (ushort)(_gap16 + ((_sinceBeat << 4) - _gap16) / 4);
         }
@@ -389,5 +392,5 @@ public struct HeartBeat
     public readonly bool Finger => _finger;
 
     /// <summary>The heart's rate, in beats a minute, from the gaps between the last beats; 0 until two beats.</summary>
-    public readonly int BeatsPerMinute => _gap16 == 0 ? 0 : (_samplesPerSecond * 960 + _gap16 / 2) / _gap16;
+    public readonly int BeatsPerMinute => _gap16 == 0 ? 0 : (Rate * 960 + _gap16 / 2) / _gap16;
 }
