@@ -46,9 +46,20 @@ public static class UartLineRuntime
     public static IReadOnlyList<GeneratedFile> FilesFor(TirModule module)
     {
         var called = Called(module);
+        return With(called.Contains(BreakReceived), called.Contains(DriverEnable));
+    }
+
+    /// <summary>
+    /// The header with both lines, as for a program that calls every function (BreakReceived and DriverEnable among them):
+    /// for a build that links every function of the contract with a chip's runtime, all of their code compiled.
+    /// </summary>
+    public static IReadOnlyList<GeneratedFile> Files => With(breaks: true, driverEnable: true);
+
+    private static IReadOnlyList<GeneratedFile> With(bool breaks, bool driverEnable)
+    {
         var uses = "/* the program's uses (ChipSharp.Abstractions' UartLineRuntime) */\n"
-            + (called.Contains(BreakReceived) ? "#define CHIPSHARP_UART_BREAKS 1\n" : "")
-            + (called.Contains(DriverEnable) ? "#define CHIPSHARP_UART_DRIVER_ENABLE 1\n" : "");
+            + (breaks ? "#define CHIPSHARP_UART_BREAKS 1\n" : "")
+            + (driverEnable ? "#define CHIPSHARP_UART_DRIVER_ENABLE 1\n" : "");
         return [new GeneratedFile(HeaderFileName, Text.Value.Replace(UsesMarker, uses.TrimEnd('\n'), StringComparison.Ordinal))];
     }
 
