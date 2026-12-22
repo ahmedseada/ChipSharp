@@ -5,12 +5,12 @@ namespace ChipSharp.Frontend.Analysis;
 
 /// <summary>
 /// ChipSharp.Hardware's WifiAccessPoint on a target: a program that calls it needs a target whose file says
-/// <c>"wifiAccessPoint": true</c> among its capabilities: the PC (host.json: a stand-in; not its Linux build, whose
-/// "linux" part turns it off). The ESP32-S3 and ESP32 boards come next, whose ESP-IDF build gets an access point feature
-/// beside Wifi's (then this rule asks <see cref="EspIdfRules.Lets"/> as <see cref="WifiRules"/> does). On any other
-/// target a call is a problem, which says why: the target has no radio, or one ChipSharp does not drive yet (its file's
-/// <c>"wifi": { "radio": "..." }</c>), or ChipSharp runs its radio as a station only (the ESP32-S3 and ESP32 boards), or
-/// it is the PC's Linux build (<see cref="OnLinux"/>). The whole-program pass applies it when it checks a program for a
+/// <c>"wifiAccessPoint": true</c> among its capabilities (the PC, host.json: a stand-in; not its Linux build, whose
+/// "linux" part turns it off), or one whose chip file has an <c>"espIdf"</c> block that turns it on (every ESP32-S3 board
+/// and every ESP32 board: such a program is built with ESP-IDF, <see cref="EspIdfRules.Lets"/> with
+/// <see cref="EspIdfBuild.AccessPoint"/>). On any other target a call is a problem, which says why: the target has no
+/// radio, or one ChipSharp does not drive yet (its file's <c>"wifi": { "radio": "..." }</c>), or ChipSharp runs its radio
+/// as a station only (none so far), or it is the PC's Linux build (<see cref="OnLinux"/>). The whole-program pass applies it when it checks a program for a
 /// target; checked without one, a program may use WifiAccessPoint.
 /// </summary>
 internal static class AccessPointRules
@@ -25,11 +25,11 @@ internal static class AccessPointRules
 
     /// <summary>
     /// Adds a problem for each place in the program's own <paramref name="methods"/> that calls WifiAccessPoint, on a
-    /// target without the capability "wifiAccessPoint". True when there is one.
+    /// target without the capability "wifiAccessPoint" whose ESP-IDF build does not have it either. True when there is one.
     /// </summary>
     public static bool Apply(TargetDescription? target, IReadOnlyList<IlMethod> methods, List<Problem> problems)
     {
-        if (target is null || target.HasCapability("wifiAccessPoint"))
+        if (target is null || target.HasCapability("wifiAccessPoint") || EspIdfRules.Lets(target, EspIdfBuild.AccessPoint))
         {
             return false;
         }

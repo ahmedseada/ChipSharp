@@ -32,6 +32,13 @@
     <EmbeddedResource Include="..\ChipSharp.Runtime.Shared\chipsharp_net.c" LogicalName="chipsharp_net.c" />
     <EmbeddedResource Include="espidf_net.c" LogicalName="espidf_net.c" />
     <EmbeddedResource Include="sdkconfig.net" LogicalName="sdkconfig.net" />
+    <!-- the radio shared by the station, the access point and ESP-NOW, and the last two (the features AccessPoint and
+         EspNow); ESP-IDF's limits of a program with an access point -->
+    <EmbeddedResource Include="espidf_radio.h" LogicalName="espidf_radio.h" />
+    <EmbeddedResource Include="espidf_radio.c" LogicalName="espidf_radio.c" />
+    <EmbeddedResource Include="espidf_access_point.c" LogicalName="espidf_access_point.c" />
+    <EmbeddedResource Include="espidf_espnow.c" LogicalName="espidf_espnow.c" />
+    <EmbeddedResource Include="sdkconfig.accesspoint" LogicalName="sdkconfig.accesspoint" />
     <!-- the ESP32-S3's serial ports with the uart event, I2C and SPI (Wi-Fi wave 2, piece E1), and the header they share -->
     <EmbeddedResource Include="espidf_peripherals.h" LogicalName="espidf_peripherals.h" />
     <EmbeddedResource Include="espidf_uart.c" LogicalName="espidf_uart.c" />

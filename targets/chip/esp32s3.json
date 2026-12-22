@@ -231,7 +231,10 @@
     "capabilities": { "wifi": true, "externalFlash": false, "uartControl": false, "i2s": false, "sdBus": false, "can": 0, "uartLine": false, "i2cTarget": false, "spiPeripheral": false,
       // ChipSharp.Hardware.Net: lwIP's sockets, for a program that uses Net (networking's N2, EspIdfBuild.Net:
       // src/ChipSharp.Runtime.EspIdf/espidf_net.c under src/ChipSharp.Runtime.Shared/chipsharp_net.c)
-      "net": true },
+      "net": true,
+      // ChipSharp.Hardware.WifiAccessPoint and EspNow: ESP-IDF's SoftAP and ESP-NOW, each for a program that uses it
+      // (EspIdfBuild.AccessPoint, EspIdfBuild.EspNow: src/ChipSharp.Runtime.EspIdf/espidf_access_point.c, espidf_espnow.c)
+      "wifiAccessPoint": true, "espNow": true },
     // Bluetooth LE (step 7): a program that uses Ble or BleSerial is built with ESP-IDF as one that uses Wifi is, its radio
     // through ESP-IDF's NimBLE host (src/ChipSharp.Runtime.EspIdf/espidf_ble.c; sdkconfig.ble), beside Wi-Fi in one
     // program through ESP-IDF's coexistence. "roles": what that build drives, every role of the API (the nRF52840's
