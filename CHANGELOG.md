@@ -1415,6 +1415,14 @@
   recursion with no end, or an array too big for the stack, says `Stack overflow.` and stops, where the program went on
   with its static fields overwritten. It costs 60 to 430 bytes of flash in a program with a method that can call itself or
   has 64 bytes of arrays or more, and nothing in the others.
+- On the STM8S103 an array or a struct on the stack takes its room once, and one too big for the stack stops the program
+  with `Stack overflow.`, the static fields as they were. The C for SDCC made the zeros of a `new byte[400]`, a
+  `stackalloc` or a struct's `default` in a second copy on the stack, which the stack check did not count: beside 200
+  bytes of static fields, an array of 360 bytes or more wrote over them and the program ran on, and one of 500 ended it
+  with no message. The zeros are now made in place: the largest array there is 624 bytes, not 350, and the program with
+  the 400-byte array takes 1 KB less flash. The check counts a struct copied, returned or passed by value too, and comes
+  before the method has its locals, from 128 bytes of them (it was 256). On a Padauk a method that can call itself makes
+  its zeros in place as well, so a recursion with a struct goes deeper in the same RAM.
 - A program with a big array on the stack builds fast: the zero of an array or a struct of 1 KB or more is written as
   LLVM's `llvm.memset`, where a store of the whole value took clang longer the bigger it was (a `new byte[16_384]` in a
   method: 26 s on the ESP32 and 27 s for the ATmega328P, now 0.1 s; 2 s on the Pico and the ESP32-C3). The machine
