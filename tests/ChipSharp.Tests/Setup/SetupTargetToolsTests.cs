@@ -19,7 +19,7 @@ public sealed class SetupTargetToolsTests
     [
         "llvm", "zig", "esp-clang", "esptool", "avrdude", "probe-rs", "wlink", "sdcc", "7zr", "7zip", "micronucleus", "stm8flash",
         "easypdkprog", "node", "arduino-avr-core", "esp-qemu", "renode", "esp-idf", "xtensa-esp-elf", "riscv32-esp-elf", "cmake",
-        "ninja", "esp-idf-python",
+        "ninja", "esp-idf-python", "lwip", "rp2350-bootrom",
     ];
 
     private static readonly TargetLoader Shipped = new(Path.Combine(AppContext.BaseDirectory, "targets"));
@@ -135,7 +135,8 @@ public sealed class SetupTargetToolsTests
             {
                 "zig" => ["zig"],
                 "sdcc" => ["sdcc"],
-                "clang" => [TargetLlvm.Read(target)?.Tool ?? "llvm"],
+                // a board with an Ethernet port of its own under lwIP (native Ethernet B) builds with lwIP's sources too
+                "clang" => [TargetLlvm.Read(target)?.Tool ?? "llvm", .. target.HasCapability("ethernet") ? ["lwip"] : (string[])[]],
                 _ => [],
             };
             // an outside tool to flash with (a tool of setup/tools.json by the flasher's name), or none: ChipSharp's own

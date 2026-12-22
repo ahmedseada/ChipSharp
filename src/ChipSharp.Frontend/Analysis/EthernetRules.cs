@@ -4,10 +4,11 @@ using ChipSharp.Frontend.Il;
 namespace ChipSharp.Frontend.Analysis;
 
 /// <summary>
-/// ChipSharp.Hardware's Ethernet on a target (native Ethernet A): a program that calls it needs a board whose file names
-/// its Ethernet port in the chip's <c>"espIdf"</c> block (<c>"espIdf.ethernet"</c>: the WT32-ETH01's, the Olimex
-/// ESP32-POE's), where it is built with ESP-IDF (<see cref="EspIdfRules.Lets"/>; what that build lacks is
-/// <see cref="EspIdfRules"/>' to say). On any other target a call is a problem that says where Ethernet runs and names
+/// ChipSharp.Hardware's Ethernet on a target: a program that calls it needs a board whose file names its Ethernet port,
+/// in the chip's <c>"espIdf"</c> block (<c>"espIdf.ethernet"</c>: the WT32-ETH01's, the Olimex ESP32-POE's; native
+/// Ethernet A), where it is built with ESP-IDF (<see cref="EspIdfRules.Lets"/>; what that build lacks is
+/// <see cref="EspIdfRules"/>' to say), or as a capability of its own (<c>"ethernet": true</c>: the NUCLEO-H743ZI2's, the
+/// WeAct H743 with a LAN8720 module's, under lwIP; native Ethernet B). On any other target a call is a problem that says where Ethernet runs and names
 /// the W5500 module. On a board whose ESP32 makes the Ethernet's clock, a program that uses Ethernet may not use the
 /// radio too (Wifi, WifiAccessPoint, EspNow, Ble, BleSerial): each call of those is a problem, after Espressif's errata
 /// (<see cref="Unsupported.EthernetClockBesideRadio"/>). The whole-program pass applies it when it checks a program for a

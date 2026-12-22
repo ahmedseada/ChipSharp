@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The fixed-address example on the NUCLEO-H743ZI2: it starts the Ethernet port with a fixed address and fetches a web page with Net's sockets.
+       Build with ChipSharp for the target "nucleo-h743zi2", which builds it with lwIP (see Program.cs and README.md) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ChipSharp.Hardware\ChipSharp.Hardware.csproj" />
+  </ItemGroup>
+</Project>

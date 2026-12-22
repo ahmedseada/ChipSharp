@@ -110,6 +110,13 @@ static volatile uint8_t last_reason; // the last WIFI_EVENT_STA_DISCONNECTED's r
 static int state;                    // 0: not started; 1: started; -1: ESP-IDF refused the start, Connect is false
 #if CHIPSHARP_NET_openeth
 static esp_eth_handle_t eth;
+// QEMU's MAC is started once (the first Connect) and never stopped: a leave and a join post the driver's own events
+// instead (ETHERNET_EVENT_STOP; _START and _CONNECTED), whose handlers, esp_netif's and this file's, do what they do for
+// the driver's, as espidf_ethernet.c does. QEMU's model goes back to its first receive descriptor when reception is
+// turned on again (its MODER write with RXEN set), while ESP-IDF's openeth driver keeps its place
+// (esp_eth_mac_openeth.c's emac_opencores_start enables the MAC alone; cur_rx_desc stays): stopped and started with the
+// two apart, frames came late or never (a Connect after the third Disconnect had no address in 10 s).
+static int mac_running;
 
 // QEMU's OpenCores MAC: its mode register, and what it reads when the MAC is there (ESP-IDF v6.1.1's
 // components/esp_eth/src/openeth/: openeth.h's OPENETH_MODER_REG at DR_REG_EMAC_BASE and OPENETH_MODER_DEFAULT 0xa000;
@@ -369,9 +376,10 @@ static void leave(void)
     }
 
     on_network = 0;
-    if (esp_eth_stop(eth) != ESP_OK)
+    // the driver's stop event, as esp_eth.c posts it (the handle's address as its data), not esp_eth_stop: mac_running
+    if (esp_event_post(ETH_EVENT, ETHERNET_EVENT_STOP, &eth, sizeof eth, portMAX_DELAY) != ESP_OK)
     {
-        return; // ESP_ERR_INVALID_STATE: not started
+        return;
     }
 #endif
     wait_ticks(LEFT, ticks_for(LEAVE_MS));
@@ -411,7 +419,21 @@ chipsharp_i32 ChipSharp_Runtime_WifiConnect(const chipsharp_u8 *name, chipsharp_
 #else
     (void)name, (void)name_count, (void)password, (void)password_count;
     connecting = 1;
-    if (!ok("esp_eth_start", esp_eth_start(eth)))
+    if (mac_running)
+    {
+        // the driver's events of a start and of its link, as esp_eth.c posts them: the MAC runs since the first Connect
+        if (!ok("post", esp_event_post(ETH_EVENT, ETHERNET_EVENT_START, &eth, sizeof eth, portMAX_DELAY))
+            || !ok("post", esp_event_post(ETH_EVENT, ETHERNET_EVENT_CONNECTED, &eth, sizeof eth, portMAX_DELAY)))
+        {
+            connecting = 0;
+            return 0;
+        }
+    }
+    else if (ok("esp_eth_start", esp_eth_start(eth)))
+    {
+        mac_running = 1;
+    }
+    else
     {
         connecting = 0;
         return 0;

@@ -82,6 +82,9 @@ internal sealed class LlvmFunctionWriter
         _inMemory = new LlvmMemoryValues(function, types);
     }
 
+    /// <summary>On an AVR, <see cref="LlvmStackChecks.AvrOverflowJump"/>; null on any other target.</summary>
+    public string? OverflowJump { get; init; }
+
     /// <summary>Where the function checks the stack: see <see cref="LlvmStackChecks"/>.</summary>
     public LlvmStackCheck StackCheck { get; init; }
 
@@ -154,7 +157,7 @@ internal sealed class LlvmFunctionWriter
 
         var linkage = LlvmExports.Linkage(_function);
         var symbol = _symbols[_function];
-        if (StackCheck == LlvmStackCheck.BeforeFrame)
+        if (StackCheck is LlvmStackCheck.BeforeFrame or LlvmStackCheck.BeforeFrameAndSlots)
         {
             WriteStackCheck(linkage, symbol, parameters);
             (linkage, symbol) = ("internal ", symbol + LlvmStackChecks.FrameSuffix);
@@ -162,7 +165,7 @@ internal sealed class LlvmFunctionWriter
 
         // the part with the frame stays out of line: inlined, its arrays would be in the frame of the function that checks,
         // or of its caller, whose stack pointer would be below them before the check
-        var staysOutOfLine = StaysOutOfLine || StackCheck == LlvmStackCheck.BeforeFrame;
+        var staysOutOfLine = StaysOutOfLine || StackCheck is LlvmStackCheck.BeforeFrame or LlvmStackCheck.BeforeFrameAndSlots;
         _text.Append(CultureInfo.InvariantCulture,
             $"define {linkage}{ReturnedType(_function.ReturnType)} @{symbol}({parameters}) nounwind" +
             $"{(staysOutOfLine ? " noinline" : "")}{Flash?.FunctionAttributes} {{\n");
@@ -206,7 +209,7 @@ internal sealed class LlvmFunctionWriter
         }
 
         string? stackOverflow = null;
-        if (StackCheck == LlvmStackCheck.BeforeSlots)
+        if (LlvmStackChecks.HasCheckInFrame(StackCheck))
         {
             var slots = Unique("slots");
             stackOverflow = CheckStack(slots);
@@ -262,7 +265,9 @@ internal sealed class LlvmFunctionWriter
         if (stackOverflow is not null)
         {
             _text.Append('\n').Append(stackOverflow).Append(":\n");
-            Line($"call void @{LlvmStackChecks.OverflowSymbol}()");
+            Line(OverflowJump is { } jump && LlvmStackChecks.HasCheckInFrame(StackCheck)
+                ? jump
+                : $"call void @{LlvmStackChecks.OverflowSymbol}()");
             Line("unreachable");
         }
 
@@ -276,13 +281,25 @@ internal sealed class LlvmFunctionWriter
     private string CheckStack(string next)
     {
         var (pointer, low, overflow) = ("%" + Unique("stack.pointer"), "%" + Unique("stack.low"), Unique("stack_overflow"));
-        CheckStack(pointer, low, 0, overflow, next);
+        if (IsAvr && LlvmStackChecks.HasCheckInFrame(StackCheck))
+        {
+            WriteCheck(LlvmStackChecks.CheckBothEnds(pointer, low, overflow, next));
+            _declarations.Add(LlvmStackChecks.TopDeclaration);
+        }
+        else
+        {
+            CheckStack(pointer, low, 0, overflow, next);
+        }
+
         return overflow;
     }
 
-    private void CheckStack(string pointer, string low, long bytes, string overflow, string next)
+    private void CheckStack(string pointer, string low, long bytes, string overflow, string next) =>
+        WriteCheck(LlvmStackChecks.Check(pointer, low, bytes, _types.Of(TirType.NativeInt), overflow, next));
+
+    private void WriteCheck(IEnumerable<string> lines)
     {
-        foreach (var line in LlvmStackChecks.Check(pointer, low, bytes, _types.Of(TirType.NativeInt), overflow, next))
+        foreach (var line in lines)
         {
             Line(line);
         }
@@ -301,7 +318,7 @@ internal sealed class LlvmFunctionWriter
     {
         var returns = ReturnedType(_function.ReturnType);
         _text.Append($"define {linkage}{returns} @{symbol}({parameters}) nounwind{Flash?.FunctionAttributes} {{\ncheck:\n");
-        CheckStack("%stack.pointer", "%stack.low", LlvmStackChecks.FrameBytes(_function, _types.Layout), "stack_overflow", "frame");
+        CheckStack("%stack.pointer", "%stack.low", LlvmStackChecks.FrameBytes(_function, _types), "stack_overflow", "frame");
         _text.Append("\nframe:\n");
         var call = $"tail call {returns} @{symbol}{LlvmStackChecks.FrameSuffix}({parameters})";
         var isVoid = returns == "void";
@@ -886,11 +903,14 @@ internal sealed class LlvmFunctionWriter
     /// whole array apart, element by element, before it makes a memset of it, in a time that grows faster than the array: a
     /// program that zeroes a byte[16384] took clang 26 seconds on the ESP32, and 0.07 with llvm.memset. The machine code
     /// calls the runtime's memset for a zero this large either way, but for a volatile one (into a slot a try block writes):
-    /// LLVM stored its elements one by one, 6 KB of code for 1 KB of zeros on the Pico.
+    /// LLVM stored its elements one by one, 6 KB of code for 1 KB of zeros on the Pico. A struct that is a value in memory
+    /// (<see cref="LlvmTypes.IsInMemory"/>) is cleared so whatever its size: from a store of the whole, LLVM takes the struct
+    /// and every copy of it apart, byte by byte (54 KB of code for a few copies of one of 420 bytes on an AVR, now 3.6).
     /// </summary>
     private string StoreZero(TirType type, string address, int align, bool isVolatile)
     {
-        if (!type.IsAggregate || _types.Layout.SizeOf(type) < LargeZero)
+        var isInMemory = type.Kind == TirTypeKind.Struct && _types.IsInMemory(type);
+        if (!type.IsAggregate || (_types.Layout.SizeOf(type) < LargeZero && !isInMemory))
         {
             return $"store {Volatile(isVolatile)}{_types.Of(type)} {LlvmText.Zero(type)}, ptr {address}, align {align}";
         }

@@ -55,8 +55,6 @@ internal sealed class CFunctionWriter
     private readonly Dictionary<TirBlock, string> _labels = [];
     private readonly Dictionary<TirInstruction, int> _numbers = [];
 
-    /// <summary>Where each instruction is in its block.</summary>
-    private readonly Dictionary<TirInstruction, int> _positions = [];
     private readonly HashSet<TirInstruction> _live = [];
 
     /// <summary>
@@ -105,8 +103,17 @@ internal sealed class CFunctionWriter
     /// </summary>
     public const string ResultName = "cs_result";
 
-    /// <summary>The limit the function checks the stack against when it starts (see <see cref="CStackChecks"/>); null for none.</summary>
-    public CStackChecks.Limit? StackLimit { get; init; }
+    /// <summary>Where the function's C copies its structs and arrays, and which it makes zero in place.</summary>
+    public required CCopies Copies { get; init; }
+
+    /// <summary>The check of the stack the function starts with (see <see cref="CStackChecks"/>); null for none.</summary>
+    public CStackChecks.Check? StackCheck { get; init; }
+
+    /// <summary>
+    /// The symbol of the part that has the function's frame, when the check comes before it
+    /// (<see cref="CStackChecks.Check.BeforeFrame"/>): the function itself then only checks the stack and calls it. Else null.
+    /// </summary>
+    public string? FrameSymbol { get; init; }
 
     /// <summary>
     /// Whether every function that returns a struct or a 64-bit value gives it through a pointer ("c.structReturn":
@@ -138,19 +145,23 @@ internal sealed class CFunctionWriter
 
     /// <summary>
     /// The head of a function: <c>static uint32_t Program_Square(uint32_t p_n)</c>, with <c>static</c> unless it is
-    /// exported or external, and <see cref="CCodeGenerator.ReentrantMacro"/> after it when it is reentrant.
+    /// exported or external, and <see cref="CCodeGenerator.ReentrantMacro"/> after it when it is reentrant. The part with a
+    /// function's frame (<paramref name="isFrame"/>, see <see cref="FrameSymbol"/>) is static, and takes the address of a
+    /// large struct where the function takes the struct.
     /// </summary>
     public static string Signature(TirFunction function, CTypes types, string symbol, IReadOnlyList<string> names,
-        bool reentrant, bool resultPointer = false)
+        bool reentrant, bool resultPointer = false, bool isFrame = false)
     {
-        List<string> list = [.. function.Parameters.Select((parameter, i) => types.Declare(parameter.Type, names[i]))];
+        List<string> list = [.. function.Parameters.Select((parameter, i) => isFrame && CCopies.IsLarge(parameter.Type, types)
+            ? CTypes.Declare(types.Of(parameter.Type) + " *", names[i])
+            : types.Declare(parameter.Type, names[i]))];
         if (resultPointer)
         {
             list.Insert(0, CTypes.Declare(types.Of(function.ReturnType) + " *", ResultName));
         }
 
         var parameters = list.Count == 0 ? "void" : string.Join(", ", list);
-        var linkage = function.Kind == TirFunctionKind.Defined && function.ExportName is null ? "static " : "";
+        var linkage = isFrame || (function.Kind == TirFunctionKind.Defined && function.ExportName is null) ? "static " : "";
         return linkage + CTypes.Declare(resultPointer ? "void" : types.Of(function.ReturnType), $"{symbol}({parameters})") +
             (reentrant ? " " + CCodeGenerator.ReentrantMacro : "") +
             (function.ReturnsTwice ? " __attribute__((returns_twice))" : "");
@@ -162,7 +173,9 @@ internal sealed class CFunctionWriter
         for (var i = 0; i < _function.Parameters.Count; i++)
         {
             _names.Add(parameterNames[i]);
-            _values[_function.Parameters[i]] = new Expression(parameterNames[i], Postfix);
+            _values[_function.Parameters[i]] = new Expression(FrameSymbol is not null && Copies.IsLarge(_function.Parameters[i].Type)
+                ? $"(*{parameterNames[i]})"
+                : parameterNames[i], Postfix);
         }
 
         foreach (var slot in _function.Slots)
@@ -175,16 +188,8 @@ internal sealed class CFunctionWriter
             _numbers[instruction] = _numbers.Count;
         }
 
-        foreach (var block in _function.Blocks)
-        {
-            for (var i = 0; i < block.Instructions.Count; i++)
-            {
-                _positions[block.Instructions[i]] = i;
-            }
-        }
-
         FindLoadValues();
-        var liveness = CLiveness.Find(_function);
+        var liveness = Copies.Liveness;
         _live.UnionWith(liveness.Live);
         _used.UnionWith(liveness.Used);
         foreach (var (instruction, count) in liveness.Uses)
@@ -200,10 +205,11 @@ internal sealed class CFunctionWriter
             _labels[block] = CTypes.Unique(_labelNames, Label(block.Name));
         }
 
-        text.Append(Signature(_function, _types, _symbols.Functions[_function], parameterNames, IsReentrant,
-            PointerReturns.Contains(_function))).Append("\n{\n");
+        text.Append(Signature(_function, _types, FrameSymbol ?? _symbols.Functions[_function], parameterNames, IsReentrant,
+            PointerReturns.Contains(_function), FrameSymbol is not null)).Append("\n{\n");
         var usedSlots = UsedSlots();
         var storedFirst = StoredFirst();
+        var cleared = new List<TirSlot>();
         foreach (var slot in _function.Slots.Where(usedSlots.Contains))
         {
             // every slot starts at zero, like the locals of IL's ".locals init", but one the function stores to before
@@ -211,18 +217,28 @@ internal sealed class CFunctionWriter
             // parameter it is a copy of is, and so its zero would be written over the parameter before the copy
             // a slot a try block writes is volatile (see TirSlot.IsVolatile): what the handler reads after setjmp's way
             // back, as C wants of a local next to setjmp
+            // a large one is cleared after the check of the stack, not by an initializer: SDCC makes those of an
+            // instruction a byte, and they would be written before the check
+            var clears = Copies.ClearsInPlace && Copies.IsLarge(slot.Type) && !slot.IsVolatile && !storedFirst.Contains(slot);
+            if (clears)
+            {
+                cleared.Add(slot);
+            }
+
             var declarator = slot.IsVolatile ? "volatile " + _slots[slot] : _slots[slot];
-            text.Append("    ").Append(_types.Declare(slot.Type, declarator)).Append(storedFirst.Contains(slot)
+            text.Append("    ").Append(_types.Declare(slot.Type, declarator)).Append(clears || storedFirst.Contains(slot)
                 ? ";\n"
                 : slot.Type.IsAggregate ? $" = {CTypes.ZeroInitializer(slot.Type)};\n" : $" = {Zero(slot.Type).Text};\n");
         }
 
-        if (StackLimit is { } limit)
+        if (FrameSymbol is null)
         {
-            foreach (var line in CStackChecks.Check(_function, _types, limit, CTypes.Unique(_names, CStackChecks.FrameName)))
-            {
-                text.Append("    ").Append(line).Append('\n');
-            }
+            WriteStackCheck(text);
+        }
+
+        foreach (var slot in cleared)
+        {
+            text.Append("    ").Append(Clear($"(uint8_t *)&{_slots[slot]}", slot.Type)).Append('\n');
         }
 
         var blocks = _blocks;
@@ -237,7 +253,7 @@ internal sealed class CFunctionWriter
                 Write(instruction, next);
             }
 
-            if (i > 0 || usedSlots.Count > 0 || StackLimit is not null)
+            if (i > 0 || usedSlots.Count > 0 || (StackCheck is not null && FrameSymbol is null))
             {
                 text.Append('\n');
             }
@@ -275,6 +291,40 @@ internal sealed class CFunctionWriter
         }
 
         text.Append("}\n");
+        if (FrameSymbol is not null)
+        {
+            WriteCheckingPart(text, FrameSymbol, parameterNames);
+        }
+    }
+
+    /// <summary>The lines of the function's check of the stack, if it has one.</summary>
+    private void WriteStackCheck(StringBuilder text)
+    {
+        foreach (var line in StackCheck?.Lines(CTypes.Unique(_names, CStackChecks.FrameName)) ?? [])
+        {
+            text.Append("    ").Append(line).Append('\n');
+        }
+    }
+
+    /// <summary>
+    /// The function under its own symbol when its frame is in <paramref name="frame"/>: the check, then the call with its
+    /// parameters, a large struct by its address, whose result is its own.
+    /// </summary>
+    private void WriteCheckingPart(StringBuilder text, string frame, IReadOnlyList<string> parameterNames)
+    {
+        var resultPointer = PointerReturns.Contains(_function);
+        text.Append("\n/* asks for the stack that ").Append(frame).Append(" takes, before it has it */\n")
+            .Append(Signature(_function, _types, _symbols.Functions[_function], parameterNames, IsReentrant, resultPointer))
+            .Append("\n{\n");
+        WriteStackCheck(text);
+        var arguments = parameterNames.Select((name, i) => Copies.IsLarge(_function.Parameters[i].Type) ? "&" + name : name);
+        if (resultPointer)
+        {
+            arguments = arguments.Prepend(ResultName);
+        }
+
+        text.Append("\n    ").Append(resultPointer || _function.ReturnType == TirType.Void ? "" : "return ")
+            .Append($"{frame}({string.Join(", ", arguments)});\n}}\n");
     }
 
     private void Write(TirInstruction instruction, TirBlock? next)
@@ -293,6 +343,9 @@ internal sealed class CFunctionWriter
             case TirZero zero when !zero.Type.IsAggregate:
                 _values[zero] = Zero(zero.Type);
                 break;
+
+            case TirZero zero when Copies.IsMadeInPlace(zero):
+                break; // by the stores that use it
 
             case TirZero zero:
                 if (_live.Contains(zero))
@@ -368,7 +421,7 @@ internal sealed class CFunctionWriter
                 Define(convert, ConvertText(convert));
                 break;
 
-            case TirLoad load when Forwarded(load):
+            case TirLoad load when Copies.Forwarded(load):
                 _values[load] = new Expression(_slots[load.Slot], Postfix);
                 break;
 
@@ -379,11 +432,15 @@ internal sealed class CFunctionWriter
             case TirStore store when !_live.Contains(store) || _done.Contains(store):
                 break; // to a slot nothing reads, or which the call before wrote its result to
 
+            case TirStore store when Copies.IsMadeInPlace(store.Value):
+                Line(Clear($"(uint8_t *)&{_slots[store.Slot]}", store.Value.Type));
+                break;
+
             case TirStore store:
                 Line($"{_slots[store.Slot]} = {Value(store.Value).Text};");
                 break;
 
-            case TirPointerLoad load when !load.IsVolatile && !load.IsUnaligned && Forwarded(load):
+            case TirPointerLoad load when !load.IsVolatile && !load.IsUnaligned && Copies.Forwarded(load):
                 _values[load] = new Expression(Access(load.Address, load.Type, isVolatile: false), Unary);
                 break;
 
@@ -408,6 +465,10 @@ internal sealed class CFunctionWriter
                     Line($"(void){Access(load.Address, load.Type, isVolatile: true)};");
                 }
 
+                break;
+
+            case TirPointerStore store when Copies.IsMadeInPlace(store.Value):
+                Line(Clear(Value(store.Address).Text, store.Value.Type));
                 break;
 
             case TirPointerStore store when store.IsUnaligned && !store.IsVolatile
@@ -500,7 +561,11 @@ internal sealed class CFunctionWriter
                 break;
 
             case TirReturn { Value: { } value } when PointerReturns.Contains(_function):
-                if (!_done.Contains(Resolve(value)))
+                if (Copies.IsMadeInPlace(value))
+                {
+                    Line(Clear($"(uint8_t *){ResultName}", value.Type));
+                }
+                else if (!_done.Contains(Resolve(value)))
                 {
                     Line($"*{ResultName} = {Value(value).Text};");
                 }
@@ -656,65 +721,6 @@ internal sealed class CFunctionWriter
     }
 
     /// <summary>
-    /// True for a struct or array value (a slot's, memory's, a call's) that only the instruction right after it uses, to
-    /// store or return, or a slot's that a call later in the block takes as an argument, with nothing in between that
-    /// writes memory or calls: it is written there, <c>s_temp = s_p;</c>, <c>Program_Sum(s_span)</c>,
-    /// rather than copied into a temporary first, which SDCC keeps in RAM of its own (scarce on a Padauk; on an STM8 a
-    /// frame its 8-bit offsets do not reach). Nothing runs between them that could change what it reads.
-    /// </summary>
-    private bool Forwarded(TirInstruction instruction)
-    {
-        if (!instruction.Type.IsAggregate || _uses.GetValueOrDefault(instruction) != 1)
-        {
-            return false;
-        }
-
-        var instructions = instruction.Block!.Instructions;
-        var at = _positions[instruction];
-        if (at + 1 < instructions.Count && instructions[at + 1] switch
-            {
-                TirStore store => store.Value == instruction,
-                // memory to memory: C's struct assignment wants the two not to overlap but exactly, which a temporary keeps
-                TirPointerStore store => store.Value == instruction && !store.IsUnaligned && instruction is not TirPointerLoad,
-                // return f(...) of a struct: the call writes it where this function's caller wants it (see ResultName)
-                TirReturn ret => ret.Value == instruction && (instruction is not (TirCall or TirCallIndirect)
-                    || PointerReturns.Contains(_function)),
-                _ => false,
-            })
-        {
-            return true;
-        }
-
-        // a slot's alone: SDCC 4.6 passes *(struct S *)p as an argument wrong on the STM8 (the struct of other bytes)
-        if (instruction is not TirLoad)
-        {
-            return false;
-        }
-
-        for (var i = at + 1; i < instructions.Count; i++)
-        {
-            var next = instructions[i];
-            if (next.Operands.Contains(instruction))
-            {
-                return next is TirCall or TirCallIndirect;
-            }
-
-            if (!Reads(next))
-            {
-                return false;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>True for an instruction that only computes a value: it writes no memory and calls nothing.</summary>
-    private static bool Reads(TirInstruction instruction) => instruction is TirConst or TirZero or TirSizeOf
-        or TirSlotAddress or TirGlobalAddress or TirTypeAddress or TirFunctionAddress or TirFieldAddress
-        or TirElementAddress or TirArrayData or TirArrayObject or TirConvert or TirBinary or TirCompare or TirLoad
-        or TirPointerLoad { IsVolatile: false } or TirPtrToInt or TirIntToPtr or TirArrayLength or TirTypeOf;
-
-    /// <summary>
     /// The slots the function's first block stores to (in code that is written) before it reads them or takes their
     /// address, and before a call that could read one whose address it took: their zero is never read.
     /// </summary>
@@ -786,7 +792,7 @@ internal sealed class CFunctionWriter
                     case TirStore store:
                         current.Remove(store.Slot);
                         break;
-                    case var other when !Reads(other):
+                    case var other when !CCopies.Reads(other):
                         foreach (var slot in addressed)
                         {
                             current.Remove(slot);
@@ -1110,6 +1116,10 @@ internal sealed class CFunctionWriter
         ? cType + (isVolatile ? "volatile *" : "*")
         : (isVolatile ? "volatile " : "") + cType + " *";
 
+    /// <summary>The statement that makes the <paramref name="type"/> at <paramref name="address"/> zero: <c>cs_clear((uint8_t *)&amp;s_a, 400);</c>.</summary>
+    private string Clear(string address, TirType type) =>
+        $"{_needs.Clear()}({address}, {_types.Layout.SizeOf(type).ToString(CultureInfo.InvariantCulture)});";
+
     // ---- calls ----
 
     /// <summary>A call to the C library's memset, memcpy or memmove, with the types C declares them with (int, size_t).</summary>
@@ -1137,14 +1147,14 @@ internal sealed class CFunctionWriter
     /// </summary>
     private void CallWithResultPointer(TirInstruction call, string callee, IReadOnlyList<TirValue> arguments)
     {
-        var next = call.Block!.Instructions[_positions[call] + 1];
+        var next = Copies.Next(call);
         string destination;
-        if (Forwarded(call) && next is TirStore store)
+        if (Copies.Forwarded(call) && next is TirStore store)
         {
             destination = $"&{_slots[store.Slot]}";
             _done.Add(store);
         }
-        else if (Forwarded(call) && next is TirReturn && PointerReturns.Contains(_function))
+        else if (Copies.Forwarded(call) && next is TirReturn && PointerReturns.Contains(_function))
         {
             destination = ResultName;
             _done.Add(call);
@@ -1163,7 +1173,7 @@ internal sealed class CFunctionWriter
     /// <summary>A call: its result into a temporary when something uses it, else the call alone.</summary>
     private void Call(TirInstruction call, string text)
     {
-        if (call.HasResult && Forwarded(call))
+        if (call.HasResult && Copies.Forwarded(call))
         {
             _values[call] = new Expression(text, Postfix);
         }

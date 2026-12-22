@@ -161,6 +161,28 @@ internal sealed class CNeeds(CTypes types, ISet<string> names, bool reentrant)
     }
 
     /// <summary>
+    /// The helper that makes <c>count</c> bytes zero, <c>cs_clear</c>: a large struct or array, where it is (see
+    /// <see cref="CCopies"/>). SDCC writes an initializer's zeros an instruction a byte, and gives a zero that is assigned a
+    /// place of its own on the stack.
+    /// </summary>
+    public string Clear()
+    {
+        const string Wanted = "cs_clear";
+        if (_helpers.TryGetValue(Wanted, out var name))
+        {
+            return name;
+        }
+
+        name = CTypes.Unique(names, Wanted);
+        _helpers[Wanted] = name;
+        _helperDefinitions.Add(
+            "/* makes count bytes zero, at least one: a large struct or array, where it is */\n" +
+            $"static void {name}(uint8_t *to, size_t count){(reentrant ? " " + CCodeGenerator.ReentrantMacro : "")}\n{{\n" +
+            "    do\n    {\n        *to++ = 0;\n        count--;\n    } while (count > 0);\n}\n");
+        return name;
+    }
+
+    /// <summary>
     /// The helper that does <c>a &amp; b</c>, <c>a | b</c> or <c>a ^ b</c> (<paramref name="op"/>) of two 64-bit values,
     /// <c>cs_or64</c>: SDCC 4.6 works such an operation out in 32 bits when it knows both values while it compiles, and
     /// drops the high half (<c>(uint64_t)-1099511627776 | 255</c> is 255), so with SDCC a function does it when the

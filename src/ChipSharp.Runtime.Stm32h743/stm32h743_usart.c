@@ -55,9 +55,54 @@
 #define STM32_UART_LINE 1 // the build's marker of the line control (UartLineRuntime adds it for a program that uses it)
 #endif
 
+// Serial port 0: USART1 on PA9 and PA10, or USART3 on PD8 and PD9 on a board whose stm32h743_board.h says so (the
+// Nucleo-H743ZI2's virtual COM port, its ST-LINK's: UM2407 7.6.5, Table 10). The two have the same registers and bits
+// (RM0433 48.7), so the code names them UART0_..., and the bits' masks are USART1's; their clock, interrupt and pins
+// differ. Each is AF7 on its pins (DS12110 Table 10)
+#if defined(STM32H743_UART0_USART3)
+#define UART0_CR1 USART3_CR1
+#define UART0_CR2 USART3_CR2
+#define UART0_CR3 USART3_CR3
+#define UART0_BRR USART3_BRR
+#define UART0_ISR USART3_ISR
+#define UART0_ICR USART3_ICR
+#define UART0_RDR USART3_RDR
+#define UART0_TDR USART3_TDR
+#define UART0_PRESC USART3_PRESC
+#define UART0_CLOCK RCC_APB1LENR
+#define UART0_CLOCK_ON RCC_APB1LENR_USART3EN_MASK
+#define UART0_IRQ STM32H743VI_IRQ_USART3
+#define UART0_HANDLER chipsharp_isr_irq39
+#define TX_PIN STM32H743VI_PIN_PD8
+#define RX_PIN STM32H743VI_PIN_PD9
+#define TX_PIN_TEXT "pin 56 (PD8)"
+#define RX_PIN_TEXT "pin 57 (PD9)"
+#define UART0_CHIP_TEXT "STM32H743ZI"
+#define UART0_TEXT "USART3"
+#define UART0_PINS_TEXT "PD8 and PD9"
+#else
+#define UART0_CR1 USART1_CR1
+#define UART0_CR2 USART1_CR2
+#define UART0_CR3 USART1_CR3
+#define UART0_BRR USART1_BRR
+#define UART0_ISR USART1_ISR
+#define UART0_ICR USART1_ICR
+#define UART0_RDR USART1_RDR
+#define UART0_TDR USART1_TDR
+#define UART0_PRESC USART1_PRESC
+#define UART0_CLOCK RCC_APB2ENR
+#define UART0_CLOCK_ON RCC_APB2ENR_USART1EN_MASK
+#define UART0_IRQ STM32H743VI_IRQ_USART1
+#define UART0_HANDLER chipsharp_isr_irq37
 #define TX_PIN STM32H743VI_PIN_PA9
 #define RX_PIN STM32H743VI_PIN_PA10
-#define AF_USART1 7u // PA9's USART1_TX and PA10's USART1_RX (DS12110 Table 10)
+#define TX_PIN_TEXT "pin 9 (PA9)"
+#define RX_PIN_TEXT "pin 10 (PA10)"
+#define UART0_CHIP_TEXT "STM32H743VI"
+#define UART0_TEXT "USART1"
+#define UART0_PINS_TEXT "PA9 and PA10"
+#endif
+#define AF_USART1 7u // PA9's USART1_TX and PA10's USART1_RX, PD8's USART3_TX and PD9's USART3_RX (DS12110 Table 10)
 
 // The flags of a byte received with an error (parity, noise, framing) or after an overrun, in ISR, and the bits of ICR
 // that clear them (a 1 clears one: the same bit numbers)
@@ -107,7 +152,7 @@ static void (*volatile receive_hook)(void);
 // True once the port receives (Uart.Open or Console.Read).
 static u32 receiving(void)
 {
-    return STM32_USART_STARTED() && (USART1_CR1 & USART1_CR1_RE_MASK) != 0;
+    return STM32_USART_STARTED() && (UART0_CR1 & USART1_CR1_RE_MASK) != 0;
 }
 
 // USART1 at brr, sending on PA9 (push-pull, as USART1's TX must be to leave the chip) and receiving on PA10 (with its
@@ -120,34 +165,34 @@ static void start(u32 brr, u32 receive)
 {
     if (STM32_USART_STARTED())
     {
-        while ((USART1_ISR & USART1_ISR_TC_MASK) == 0)
+        while ((UART0_ISR & USART1_ISR_TC_MASK) == 0)
         {
         }
     }
     else
     {
         u32 mask = armv7m_mask();
-        RCC_APB2ENR |= RCC_APB2ENR_USART1EN_MASK;
+        UART0_CLOCK |= UART0_CLOCK_ON;
         armv7m_unmask(mask);
-        (void)RCC_APB2ENR; // read back: the clock is on before USART1's registers are written
+        (void)UART0_CLOCK; // read back: the clock is on before the port's registers are written
     }
 
     stm32_usart_started = 1;
 
     u32 control = USART1_CR1_TE_MASK | (receive != 0 ? USART1_CR1_RE_MASK | USART1_CR1_RXNEIE_MASK : 0u);
-    USART1_CR1 = 0;
-    USART1_CR2 = 0;
-    USART1_CR3 = 0; // EIE 0, OVRDIS 0: an overrun sets ORE, which the interrupt clears
-    USART1_PRESC = 0;
-    USART1_BRR = brr;
-    USART1_CR1 = control;
-    USART1_CR1 = control | USART1_CR1_UE_MASK;
+    UART0_CR1 = 0;
+    UART0_CR2 = 0;
+    UART0_CR3 = 0; // EIE 0, OVRDIS 0: an overrun sets ORE, which the interrupt clears
+    UART0_PRESC = 0;
+    UART0_BRR = brr;
+    UART0_CR1 = control;
+    UART0_CR1 = control | USART1_CR1_UE_MASK;
 
     stm32_alternate(TX_PIN, AF_USART1, 0, STM32_SPEED_LOW, STM32_PULL_NONE);
     if (receive != 0)
     {
         stm32_alternate(RX_PIN, AF_USART1, 0, STM32_SPEED_LOW, STM32_PULL_UP);
-        armv7m_enable_irq(STM32H743VI_IRQ_USART1);
+        armv7m_enable_irq(UART0_IRQ);
     }
 }
 
@@ -162,11 +207,11 @@ static void send(const char *text, chipsharp_count count)
 
     for (chipsharp_count i = 0; i < count; i++)
     {
-        while ((USART1_ISR & USART1_ISR_TXE_MASK) == 0)
+        while ((UART0_ISR & USART1_ISR_TXE_MASK) == 0)
         {
         }
 
-        USART1_TDR = (u8)text[i];
+        UART0_TDR = (u8)text[i];
     }
 }
 
@@ -200,10 +245,10 @@ static void received(void)
 {
     for (;;)
     {
-        u32 status = USART1_ISR;
+        u32 status = UART0_ISR;
         if ((status & RX_ERRORS) != 0)
         {
-            USART1_ICR = RX_ERRORS_CLEAR;
+            UART0_ICR = RX_ERRORS_CLEAR;
         }
 
         if ((status & USART1_ISR_RXNE_MASK) == 0)
@@ -212,7 +257,7 @@ static void received(void)
         }
 
 #if defined(STM32_UART_LINE)
-        u8 value = (u8)USART1_RDR & data_bits_mask;
+        u8 value = (u8)UART0_RDR & data_bits_mask;
 #if defined(CHIPSHARP_UART_BREAKS)
         // a 0 without its stop bit (FE) is a break, the line low past the frame: it waits where it came, its 0 not kept;
         // one that comes while another waits drops the bytes between the two (the port keeps one)
@@ -232,7 +277,7 @@ static void received(void)
         }
 #endif
 #else
-        u8 value = (u8)USART1_RDR;
+        u8 value = (u8)UART0_RDR;
 #endif
         if ((u8)(head - tail) < BUFFER_SIZE)
         {
@@ -254,11 +299,11 @@ static void received(void)
 
 // USART1's interrupt (IRQ 37): to the hook the receiving put in; one that comes without it (it cannot) reads the byte
 // and clears the flags, so that it does not come again and again.
-void chipsharp_isr_irq37(void)
+void UART0_HANDLER(void)
 {
 #if defined(CHIPSHARP_UART_DRIVER_ENABLE)
     // TC with TCIE: the last stop bit has gone (the line control's driver-enable pin, at the end of this file)
-    if ((USART1_CR1 & USART1_CR1_TCIE_MASK) != 0 && (USART1_ISR & USART1_ISR_TC_MASK) != 0)
+    if ((UART0_CR1 & USART1_CR1_TCIE_MASK) != 0 && (UART0_ISR & USART1_ISR_TC_MASK) != 0)
     {
         driver_off();
     }
@@ -270,8 +315,8 @@ void chipsharp_isr_irq37(void)
     }
     else
     {
-        (void)USART1_RDR;
-        USART1_ICR = RX_ERRORS_CLEAR;
+        (void)UART0_RDR;
+        UART0_ICR = RX_ERRORS_CLEAR;
     }
 }
 
@@ -306,8 +351,8 @@ static void check_port(chipsharp_i32 port)
 {
     if (port != 0)
     {
-        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: The STM32H743VI has one serial port for Uart, 0 "
-            "(its USART1, on PA9 and PA10); there is no port {0}. (Parameter 'port')", port, 0, 0, 0);
+        chipsharp_hardware_failure("System.ArgumentOutOfRangeException: The " UART0_CHIP_TEXT " has one serial port for "
+            "Uart, 0 (its " UART0_TEXT ", on " UART0_PINS_TEXT "); there is no port {0}. (Parameter 'port')", port, 0, 0, 0);
     }
 }
 
@@ -316,20 +361,20 @@ void ChipSharp_Runtime_UartOpen(chipsharp_i32 port, chipsharp_i32 tx, chipsharp_
     check_port(port);
     if (tx != TX_PIN)
     {
-        chipsharp_hardware_failure("System.ArgumentException: Pin {0} cannot be serial port 0's TX: on the STM32H743VI it "
-            "is pin 9 (PA9). (Parameter 'tx')", tx, 0, 0, 0);
+        chipsharp_hardware_failure("System.ArgumentException: Pin {0} cannot be serial port 0's TX: on the " UART0_CHIP_TEXT
+            " it is " TX_PIN_TEXT ". (Parameter 'tx')", tx, 0, 0, 0);
     }
 
     if (rx != RX_PIN)
     {
-        chipsharp_hardware_failure("System.ArgumentException: Pin {0} cannot be serial port 0's RX: on the STM32H743VI it "
-            "is pin 10 (PA10). (Parameter 'rx')", rx, 0, 0, 0);
+        chipsharp_hardware_failure("System.ArgumentException: Pin {0} cannot be serial port 0's RX: on the " UART0_CHIP_TEXT
+            " it is " RX_PIN_TEXT ". (Parameter 'rx')", rx, 0, 0, 0);
     }
 
     if (baud < BAUD_MIN || baud > BAUD_MAX)
     {
         chipsharp_hardware_failure("System.ArgumentOutOfRangeException: Serial port 0 cannot run at {0} baud: the "
-            "STM32H743VI runs USART1 from 100 MHz, at 1526 to 6250000 baud. (Parameter 'baud')", baud, 0, 0, 0);
+            UART0_CHIP_TEXT " runs " UART0_TEXT " from 100 MHz, at 1526 to 6250000 baud. (Parameter 'baud')", baud, 0, 0, 0);
     }
 
     start_receiving(BRR_OF(baud));
@@ -396,7 +441,7 @@ void ChipSharp_Runtime_UartWatch(chipsharp_i32 port)
     watched = 1;
     if (head != tail)
     {
-        armv7m_pend_irq(STM32H743VI_IRQ_USART1);
+        armv7m_pend_irq(UART0_IRQ);
     }
 
     armv7m_unmask(mask);
@@ -450,7 +495,7 @@ chipsharp_i32 ChipSharp_Runtime_ConsoleRead(void)
 {
     if (!receiving())
     {
-        start_receiving(STM32_USART_STARTED() ? USART1_BRR : BRR_115200);
+        start_receiving(STM32_USART_STARTED() ? UART0_BRR : BRR_115200);
     }
 
     if (console_low_surrogate != 0)
@@ -523,7 +568,7 @@ chipsharp_i32 ChipSharp_Runtime_ConsoleKeyAvailable(void)
 {
     if (!receiving())
     {
-        start_receiving(STM32_USART_STARTED() ? USART1_BRR : BRR_115200);
+        start_receiving(STM32_USART_STARTED() ? UART0_BRR : BRR_115200);
     }
 
     return console_low_surrogate != 0 || console_next != 0 || head != tail;
@@ -575,17 +620,17 @@ static void line_wait(chipsharp_i32 microseconds)
 // The bits of CR1 and CR3 that only a USART off takes, written: UE off, the writes, UE on as it was.
 static void line_configure(u32 cr1_clear, u32 cr1_set, u32 cr2_clear, u32 cr2_set, u32 cr3_set)
 {
-    while ((USART1_ISR & USART1_ISR_TC_MASK) == 0)
+    while ((UART0_ISR & USART1_ISR_TC_MASK) == 0)
     {
     }
 
     u32 mask = armv7m_mask();
-    u32 control = USART1_CR1;
-    USART1_CR1 = control & ~USART1_CR1_UE_MASK;
-    USART1_CR2 = (USART1_CR2 & ~cr2_clear) | cr2_set;
-    USART1_CR3 |= cr3_set;
-    USART1_CR1 = ((control & ~cr1_clear) | cr1_set) & ~USART1_CR1_UE_MASK;
-    USART1_CR1 = (control & ~cr1_clear) | cr1_set;
+    u32 control = UART0_CR1;
+    UART0_CR1 = control & ~USART1_CR1_UE_MASK;
+    UART0_CR2 = (UART0_CR2 & ~cr2_clear) | cr2_set;
+    UART0_CR3 |= cr3_set;
+    UART0_CR1 = ((control & ~cr1_clear) | cr1_set) & ~USART1_CR1_UE_MASK;
+    UART0_CR1 = (control & ~cr1_clear) | cr1_set;
     armv7m_unmask(mask);
 }
 
@@ -622,7 +667,7 @@ void ChipSharp_Runtime_UartFormat(chipsharp_i32 port, chipsharp_i32 parity, chip
 chipsharp_i32 ChipSharp_Runtime_UartSending(chipsharp_i32 port)
 {
     check_open(port);
-    return (USART1_ISR & USART1_ISR_TC_MASK) == 0;
+    return (UART0_ISR & USART1_ISR_TC_MASK) == 0;
 }
 
 #if defined(CHIPSHARP_UART_DRIVER_ENABLE)
@@ -643,7 +688,7 @@ static void driver_armed(void)
     if (driver >= 0)
     {
         u32 mask = armv7m_mask();
-        USART1_CR1 |= USART1_CR1_TCIE_MASK;
+        UART0_CR1 |= USART1_CR1_TCIE_MASK;
         armv7m_unmask(mask);
     }
 }
@@ -651,7 +696,7 @@ static void driver_armed(void)
 // USART1's interrupt, TC set with TCIE: the pin low, TCIE off.
 static void driver_off(void)
 {
-    USART1_CR1 &= ~USART1_CR1_TCIE_MASK;
+    UART0_CR1 &= ~USART1_CR1_TCIE_MASK;
     if (driver >= 0)
     {
         STM32_BSRR(driver) = STM32_MASK(driver) << 16;
@@ -664,7 +709,7 @@ static void driver_forget(void)
     u32 mask = armv7m_mask();
     if (STM32_USART_STARTED())
     {
-        USART1_CR1 &= ~USART1_CR1_TCIE_MASK;
+        UART0_CR1 &= ~USART1_CR1_TCIE_MASK;
     }
 
     if (driver >= 0)
@@ -672,7 +717,7 @@ static void driver_forget(void)
         STM32_BSRR(driver) = STM32_MASK(driver) << 16;
         driver = -1;
     }
-    else if (STM32_USART_STARTED() && (USART1_CR3 & USART1_CR3_DEM_MASK) != 0)
+    else if (STM32_USART_STARTED() && (UART0_CR3 & USART1_CR3_DEM_MASK) != 0)
     {
         STM32_BSRR(DE_PIN) = STM32_MASK(DE_PIN) << 16;
         stm32_mode(DE_PIN, STM32_MODE_OUTPUT);
@@ -725,13 +770,13 @@ void ChipSharp_Runtime_UartDriverEnable(chipsharp_i32 port, chipsharp_i32 pin)
 void ChipSharp_Runtime_UartWaitSent(chipsharp_i32 port)
 {
     check_open(port);
-    while ((USART1_ISR & USART1_ISR_TC_MASK) == 0)
+    while ((UART0_ISR & USART1_ISR_TC_MASK) == 0)
     {
     }
 
 #if defined(CHIPSHARP_UART_DRIVER_ENABLE)
     u32 mask = armv7m_mask();
-    if (driver >= 0 && (USART1_ISR & USART1_ISR_TC_MASK) != 0) // (a handler may have sent since)
+    if (driver >= 0 && (UART0_ISR & USART1_ISR_TC_MASK) != 0) // (a handler may have sent since)
     {
         driver_off();
     }
@@ -747,11 +792,11 @@ void ChipSharp_Runtime_UartSendBreak(chipsharp_i32 port, chipsharp_i32 break_tim
     // a pin the runtime switches high from now on, for the break and the mark, and no interrupt to take it low: the
     // bytes after them arm it (PA12, the USART's own, goes high with the first of them: not for the break)
     u32 mask = armv7m_mask();
-    USART1_CR1 &= ~USART1_CR1_TCIE_MASK;
+    UART0_CR1 &= ~USART1_CR1_TCIE_MASK;
     driver_on();
     armv7m_unmask(mask);
 #endif
-    while ((USART1_ISR & USART1_ISR_TC_MASK) == 0)
+    while ((UART0_ISR & USART1_ISR_TC_MASK) == 0)
     {
     }
 
@@ -865,7 +910,7 @@ static void console_port_ready(void)
     if (!console_port_opened)
     {
         console_port_opened = 1;
-        ChipSharp_Runtime_UartOpen(0, STM32H743VI_PIN_PA9, STM32H743VI_PIN_PA10, 115200);
+        ChipSharp_Runtime_UartOpen(0, TX_PIN, RX_PIN, 115200);
     }
 }
 
@@ -910,7 +955,7 @@ chipsharp_i32 ChipSharp_Runtime_ConsolePortAvailable(void)
 void ChipSharp_Runtime_ConsolePortFlush(void)
 {
     console_port_ready();
-    while ((USART1_ISR & USART1_ISR_TC_MASK) == 0)
+    while ((UART0_ISR & USART1_ISR_TC_MASK) == 0)
     {
     }
 }

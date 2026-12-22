@@ -7,8 +7,11 @@ namespace ChipSharp.Frontend.Analysis;
 /// </summary>
 internal sealed partial record Unsupported
 {
-    /// <summary>The boards whose file names their Ethernet port (<c>"espIdf.ethernet"</c>: native Ethernet A).</summary>
-    private const string EthernetBoards = "-t wt32-eth01, -t olimex-esp32-poe";
+    /// <summary>
+    /// The boards whose file names their Ethernet port: the ESP32's (<c>"espIdf.ethernet"</c>, native Ethernet A) and the
+    /// STM32H743's (<c>"ethernet"</c>, under lwIP: native Ethernet B).
+    /// </summary>
+    private const string EthernetBoards = "-t wt32-eth01, -t olimex-esp32-poe, -t nucleo-h743zi2, -t weact-h743-lan8720";
 
     /// <summary>
     /// A call of ChipSharp.Hardware.Ethernet on a target whose file names no Ethernet port of its own: every board but
@@ -16,8 +19,8 @@ internal sealed partial record Unsupported
     /// </summary>
     public static Unsupported NoEthernet(string target) => Rule(
         $"ChipSharp.Hardware.Ethernet needs the board's own Ethernet port, and the target '{target}' has none",
-        $"Build the program for an ESP32 board with one ({EthernetBoards}), where a program that uses Ethernet is built " +
-        "with ESP-IDF. On this board, a W5500 module on an SPI bus has Net's members, with DHCP or a fixed address: " +
+        $"Build the program for a board with one ({EthernetBoards}): the ESP32's through ESP-IDF, the STM32H743's through " +
+        "lwIP. On this board, a W5500 module on an SPI bus has Net's members, with DHCP or a fixed address: " +
         "ChipSharp.Components.W5500 (docs/components/ethernet.md).");
 
     /// <summary>

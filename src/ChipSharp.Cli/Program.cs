@@ -86,8 +86,9 @@
 //          --check                with setup: only say where each tool is, or that it is missing, and the drivers
 //          --with-emulators       with setup: the emulators' tools too (Node.js for the simulators, Espressif's QEMU,
 //                                 Renode)
-//          --with-wifi            with setup: what a program that uses Wifi or Ble builds with too, on a board that
-//                                 builds one with ESP-IDF (ESP-IDF, its GCC, CMake, Ninja and a Python: about 0.8 GB)
+//          --with-wifi            with setup: what a program that uses Wifi, Ble, EspNow, ThreadNetwork or Ethernet
+//                                 builds with too, on a board that builds one with ESP-IDF (ESP-IDF, its GCC, CMake,
+//                                 Ninja and a Python: about 0.8 GB)
 //          --with-fallback        with setup: the outside tools the board's own flasher replaced too (probe-rs where
 //                                 the flasher is stlink), which flash --flasher <tool> runs instead
 //          --tools-dir <folder>   with setup: where the tools go (default: $env:CHIPSHARP_TOOLS, then
@@ -607,9 +608,9 @@ try
                   --check                 setup: only say where each tool is, or that it is missing (exit code 1),
                                           and the drivers the board needs
                   --with-emulators        setup: the emulators' tools too (Node.js, Espressif's QEMU, Renode)
-                  --with-wifi             setup: what a program that uses Wifi or Ble builds with too, on a board that
-                                          builds one with ESP-IDF (the ESP32-S3's, the ESP32's): ESP-IDF and its tools,
-                                          about 0.8 GB
+                  --with-wifi             setup: what a program that uses Wifi, Ble, EspNow, ThreadNetwork or
+                                          Ethernet builds with too, on a board that builds one with ESP-IDF (the
+                                          ESP32 family's): ESP-IDF and its tools, about 0.8 GB
                   --with-fallback         setup: the outside tools the board's own flasher replaced too (esptool
                                           where it is esp-rom), for flash --flasher <tool>
                   --tools-dir <folder>    setup: where the tools go (default: %LOCALAPPDATA%\ChipSharp\tools, or set

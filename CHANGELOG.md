@@ -143,6 +143,24 @@
   boards' MAC and PHY are build-only. Four examples: `wt32-eth01-web-get`, `wt32-eth01-fixed-address`,
   `olimex-esp32-poe-web-get`, `olimex-esp32-poe-fixed-address` (docs/hardware/ethernet.md).
 
+- ESP-IDF builds: an app bigger than its 1536 KB partition stops with a plain message in place of ESP-IDF's log: the
+  sizes in KB, the target, what of ESP-IDF's the program uses that takes room (only what it uses), ESP-IDF's own line
+  and the log's path. Setup's `--with-wifi` line, the help and ESP-IDF's not-found messages name every feature built with
+  ESP-IDF ("Wifi, Ble, EspNow, ThreadNetwork or Ethernet"), not "Wifi or Ble". On a test board of QEMU's network, a
+  Disconnect and a Connect no longer lose frames (the MAC is started once; the images of real boards are unchanged).
+  The lwIP port's PC test gets an address from a stand-in DHCP server, renews the lease and releases it.
+
+- Ethernet on the STM32H743's own MAC (new, native Ethernet B): `Ethernet` and `Net` on two new boards, ST's
+  NUCLEO-H743ZI2 (`nucleo-h743zi2`, its chip the STM32H743ZI, `targets/chip/stm32h743zi.json`: ports A to G; its console
+  on the ST-LINK's virtual COM port, its clock the ST-LINK's 8 MHz, every fact from UM2407 Rev 6) and the WeAct
+  MiniSTM32H743 with a LAN8720 module (`weact-h743-lan8720`, with a wiring guide and its 50 MHz caution). Built with lwIP
+  2.1.3, which `chipsharp setup -t <board>` downloads (pinned by SHA-256, never in the repository; THIRD-PARTY-NOTICES.txt
+  entry 28), ChipSharp's port of its raw API (`NO_SYS`: lwIP runs only inside the program's calls of Ethernet and Net, so
+  a program calls one of them often) and a polled MAC driver of ChipSharp's own: 57.4 KB of flash and 50.7 KB of DTCM.
+  Two Nucleos talk TCP and UDP over Renode's switch; the port is tested on the PC as well. The WeAct boards' images are
+  unchanged. Four examples: `nucleo-h743zi2-web-get`, `nucleo-h743zi2-fixed-address`, `weact-h743-lan8720-web-get`,
+  `weact-h743-lan8720-fixed-address` (docs/hardware/ethernet.md).
+
 - Bluetooth LE on the ESP32-C3, C6 and C5 (new, Bluetooth LE step 8): `Ble` and `BleSerial` run on `esp32c3-supermini`,
   `esp32c6-supermini`, `esp32c5-devkitc` and `esp32c5-mini` through ESP-IDF's NimBLE, alone or beside `Wifi`, as step 7
   runs them on the S3 and the ESP32: the chips' blocks name the same roles, and the RISC-V runtime adds the same core,
@@ -1447,20 +1465,39 @@
 
 **The compiler**
 
+- Fixed: on the Uno, the Nano and the Pro Micro a multiplication could give a wrong number, without a message, in a method
+  with some 64 bytes of variables or structs on the stack: LLVM 22 keeps the product in r0, which it also uses to read
+  variables far in the frame. `chipsharp build` now looks for that in the assembly of every file it compiles for an AVR and
+  puts it right, for 4 or 8 bytes of flash where it is; every other program is the same. Programs built before should be
+  built again (docs/targets/uno.md).
 - Fixed: on the AVR boards a struct of 65 bytes or more passed by value could arrive with wrong bytes, without a message
-  (a `Bytes128`, a `Gps`; a call with more than 63 bytes of arguments in all, that is, or a recursion that passes a struct
-  of 64). The cause is in LLVM 22's AVR code. A struct of 32 bytes or more now goes by its address, as a copy of the
-  caller's, which also takes much less flash (8.9 to 3.4 KB in a program that passes 96 bytes three times), and many arguments
-  go in one block of memory. No example, sample or library method passes one (docs/targets/uno.md).
+  (a `Bytes128`, a `Gps`; a call with more than 63 bytes of arguments in all, that is). The cause is in LLVM 22's AVR code.
+  A struct of 32 bytes or more now goes by its address, as a copy of the caller's, which also takes much less flash (10.2 to
+  2.1 KB in a program that passes and returns one of 96 bytes, 13.0 to 4.7 KB in one of 321), and many arguments go in one
+  block of memory. No example, sample or library method passes one (docs/targets/uno.md).
 - An array too big for the stack stops the program with `Stack overflow.` before anything below the stack is written: a
   method with 256 bytes of arrays or more asks for their room before it has them, in a small function of its own. Until
   now the check came when the stack pointer was below the stack already, and the calls of a method the array was inlined
   into, or the zeros of an array in a `try` block's method, had overwritten static fields or the heap (on the CH32V003 a
   static array whole, with no message). Programs without such an array do not change.
 - The Uno, the Nano, the Pro Micro and the ATtiny85 boards check the stack too (`"stackCheck"`, new for the AVR): a
-  recursion with no end, or an array too big for the stack, says `Stack overflow.` and stops, where the program went on
-  with its static fields overwritten. It costs 60 to 430 bytes of flash in a program with a method that can call itself or
-  has 64 bytes of arrays or more, and nothing in the others.
+  recursion with no end, or an array or copies of a struct too big for the stack, says `Stack overflow.` and stops, where the
+  program went on with its static fields overwritten. It costs 60 to 430 bytes of flash in a program with a method that can
+  call itself, or has 64 bytes of arrays or of copied structs or more, and nothing in the others.
+- A program that copies, passes or returns structs of 1 KB or more by value builds fast and small, on every chip and the PC:
+  such a struct is copied with `memcpy` and passed by its address, as a copy of the caller's, where LLVM had a value for each
+  of its bytes. One that passes and returns a struct of 4 KB took clang 65 to 77 s and 330 to 590 KB of code on the Pico, the
+  ESP32 and the ESP32-C3; now it takes 0.1 s and about 1 KB. The copies take about half the stack or less, so programs that stopped
+  with `Stack overflow.` run, and one that made Espressif's clang fail builds. What the stack check does not catch in such a
+  program is in docs/language/memory.md. Every other program is the same to the byte.
+- On the STM8S103 an array or a struct on the stack takes its room once, and one too big for the stack stops the program
+  with `Stack overflow.`, the static fields as they were. The C for SDCC made the zeros of a `new byte[400]`, a
+  `stackalloc` or a struct's `default` in a second copy on the stack, which the stack check did not count: beside 200
+  bytes of static fields, an array of 360 bytes or more wrote over them and the program ran on, and one of 500 ended it
+  with no message. The zeros are now made in place: the largest array there is 624 bytes, not 350, and the program with
+  the 400-byte array takes 1 KB less flash. The check counts a struct copied, returned or passed by value too, and comes
+  before the method has its locals, from 128 bytes of them (it was 256). On a Padauk a method that can call itself makes
+  its zeros in place as well, so a recursion with a struct goes deeper in the same RAM.
 - A program with a big array on the stack builds fast: the zero of an array or a struct of 1 KB or more is written as
   LLVM's `llvm.memset`, where a store of the whole value took clang longer the bigger it was (a `new byte[16_384]` in a
   method: 26 s on the ESP32 and 27 s for the ATmega328P, now 0.1 s; 2 s on the Pico and the ESP32-C3). The machine
