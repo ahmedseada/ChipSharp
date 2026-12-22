@@ -35,7 +35,7 @@ namespace ChipSharp.Runtime.Stm32h743;
 /// targets/chip/stm32h743vi.json says what the chip is and why the start-up is as it is; docs/targets/h743.md has the
 /// rest, and docs/targets/bluepill.md the ARMv7-M base's design.
 /// </summary>
-public sealed class Stm32h743Runtime : IArchRuntime, IStorageRuntime, IExternalFlashRuntime
+public sealed class Stm32h743Runtime : IArchRuntime, IStorageRuntime, IExternalFlashRuntime, ISdBusRuntime
 {
     /// <summary>The chip's registers (ChipSharp.Chips, from ST's SVD and chips/stm32h743vi.json).</summary>
     public const string RegistersFileName = "stm32h743vi_registers.h";
@@ -117,6 +117,19 @@ public sealed class Stm32h743Runtime : IArchRuntime, IStorageRuntime, IExternalF
     {
         ArgumentNullException.ThrowIfNull(target);
         return new RuntimeSources([Source(ExternalFlashFileName)]);
+    }
+
+    /// <summary>
+    /// The C file of the SD bus (ChipSharp.Hardware.SdBus): SDMMC1 on PC12, PD2 and PC8 to PC11, the WeAct board's microSD
+    /// slot, its blocks through the FIFO; only a program that uses SdBus has it.
+    /// </summary>
+    public const string SdBusFileName = "stm32h743_sdmmc.c";
+
+    /// <summary>The SD bus's file (<see cref="ISdBusRuntime"/>), for a program that uses SdBus.</summary>
+    public RuntimeSources SdBus(TargetDescription target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return new RuntimeSources([Source(SdBusFileName)]);
     }
 
     /// <summary>
