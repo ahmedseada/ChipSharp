@@ -124,14 +124,17 @@
   `esp32c6-thread-button`: each board's button switches the LED of all of them. Tested on OpenThread's simulated radio (Linux)
   and, without the radio, on QEMU's ESP32-C6. Not yet tried on a real board. Programs that do not use it are unchanged
   (docs/hardware/thread.md).
-- Zigbee, the radio network of many homes' lamps and sensors, on the PC (new): `Zigbee` makes the board one or more of its
+- Zigbee, the radio network of many homes' lamps and sensors, on the ESP32-C6 and on the PC (new): `Zigbee` makes the board one or more of its
   standard devices (a light, a dimmable light, an outlet, a temperature sensor), joins a network that is open or, with an
   install code (`CreateCode`, `JoinWithCode`), one that knows the board, and keeps it; `Report` and `TryReadChange` carry the
-  values both ways. It runs on `-t host` and `host-c`, on Windows and on Linux, as a stand-in with a network that a script
-  plays (`CHIPSHARP_ZIGBEE_SCRIPT`) and a trace (`CHIPSHARP_ZIGBEE_TRACE`), which never shows codes. A board cannot make a
-  Zigbee network. `chipsharp check` refuses it on every other target (the ESP32-C6's radio comes later), for the interpreter
-  and in an interrupt handler, and warns of an install code written in the program. Not yet tried on a real board. Programs
-  that do not use it are unchanged (docs/hardware/zigbee.md).
+  values both ways. It runs on the ESP32-C6's radio through Espressif's Zigbee stack, which `chipsharp setup -t
+  esp32c6-supermini --with-wifi` now installs too, alone or beside `Wifi`, `Net` and `Ble`; and on `-t host` and `host-c`, on
+  Windows and on Linux, as a stand-in with a network that a script plays (`CHIPSHARP_ZIGBEE_SCRIPT`) and a trace
+  (`CHIPSHARP_ZIGBEE_TRACE`), which never shows codes. A board cannot make a Zigbee network. `chipsharp check` refuses it on
+  every other target, beside `ThreadNetwork` on a chip, for the interpreter and in an interrupt handler, and warns of an install
+  code written in the program and of a router in a program that uses Wi-Fi. A new example, `esp32c6-zigbee-light`: the board's
+  LED is a light in the home's network. Not yet tried on a real board. Programs that do not use it are unchanged
+  (docs/hardware/zigbee.md).
 - Bluetooth LE on the ESP32-C3, C6 and C5 (new, Bluetooth LE step 8): `Ble` and `BleSerial` run on `esp32c3-supermini`,
   `esp32c6-supermini`, `esp32c5-devkitc` and `esp32c5-mini` through ESP-IDF's NimBLE, alone or beside `Wifi`, as step 7
   runs them on the S3 and the ESP32: the chips' blocks name the same roles, and the RISC-V runtime adds the same core,

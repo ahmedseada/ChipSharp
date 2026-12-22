@@ -33,6 +33,7 @@
 | `CHIPSHARP_PROBE_RS` | probe-rs (`probe-rs.exe` or its folder), for flashing the STM32 boards (default: the PATH, then `D:\Tools\probe-rs`) |
 | `CHIPSHARP_MICRONUCLEUS` | micronucleus (`micronucleus.exe` or its folder), for `flash -t digispark` (default: the PATH, then `D:\Tools\micronucleus`) |
 | `CHIPSHARP_ESP_IDF` | ESP-IDF's folder, for a program that uses Wifi on the ESP32-S3 (default: `D:\Tools\esp-idf\esp-idf-v6.1.1`, then the tools folder); it must be v6.1.1 |
+| `CHIPSHARP_ESP_ZIGBEE` | The folder of Espressif's Zigbee stack (esp-zigbee-lib), for a program that uses Zigbee on the ESP32-C6 (default: the tools folder) |
 | `CHIPSHARP_ESP_IDF_TOOLS` | An ESP-IDF tools folder (IDF_TOOLS_PATH's layout) with its GCC, CMake, Ninja and Python (default: the `tools` folder beside ESP-IDF's, then the tools folder) |
 | `CHIPSHARP_ESP_IDF_BUILDS` | Where the ESP-IDF projects of such programs are kept, one folder of about 120 MB per configuration (default: `%LOCALAPPDATA%\ChipSharp\idf`) |
 | `CHIPSHARP_TOOLS` | The tools folder `chipsharp setup` installs into, where the finders of the tools above (all but minichlink) look last, after their defaults (default: `%LOCALAPPDATA%\ChipSharp\tools`); see [Setting up the tools](setup.md#how-chipsharp-finds-a-tool) |

@@ -316,6 +316,7 @@ is taken first; setup's copy is used when no other is found. So:
 | stm8flash | `CHIPSHARP_STM8FLASH` | The variable, the PATH, `D:\Tools\stm8flash`, sduino's copy, the tools folder |
 | easypdkprog | `CHIPSHARP_EASYPDKPROG` | The variable, the PATH, `D:\Tools\easypdkprog` and its usual install folders, the tools folder |
 | ESP-IDF | `CHIPSHARP_ESP_IDF` (its folder) | The variable, `D:\Tools\esp-idf\esp-idf-v6.1.1` (the chip file's `"espIdf.idf.folder"`), the tools folder; it must be v6.1.1 |
+| Espressif's Zigbee stack | `CHIPSHARP_ESP_ZIGBEE` (its folder) | The variable, the tools folder |
 | ESP-IDF's GCC, CMake and Ninja | `CHIPSHARP_ESP_IDF_TOOLS` (an ESP-IDF tools folder, IDF_TOOLS_PATH's layout) | The variable's folder, the `tools` folder beside ESP-IDF's (`D:\Tools\esp-idf\tools`), each at the version ESP-IDF's `tools/tools.json` recommends; then the tools folder |
 | ESP-IDF's Python | | That ESP-IDF tools folder's `python_env\idf6.1_py*_env`, then the tools folder's `esp-idf-python` |
 

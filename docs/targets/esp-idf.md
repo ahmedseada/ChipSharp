@@ -66,6 +66,7 @@ An ESP-IDF already on the PC is used as it is when it is v6.1.1, found in this o
 | What | Where ChipSharp looks |
 |---|---|
 | ESP-IDF | `CHIPSHARP_ESP_IDF` (its folder), the chip file's `"espIdf.idf.folder"` (`D:\Tools\esp-idf\esp-idf-v6.1.1`), the tools folder |
+| Espressif's Zigbee stack, for a program that uses `Zigbee` alone | `CHIPSHARP_ESP_ZIGBEE` (its folder), the tools folder |
 | GCC, CMake, Ninja | An ESP-IDF tools folder in IDF_TOOLS_PATH's layout (`tools\<name>\<version>\...`, the versions ESP-IDF's `tools/tools.json` recommends): `CHIPSHARP_ESP_IDF_TOOLS`, else the `tools` folder beside ESP-IDF's; then the tools folder |
 | Python | That tools folder's `python_env\idf6.1_py*_env` (what ESP-IDF's installer makes), then the tools folder's `esp-idf-python` |
 
@@ -735,6 +736,16 @@ chip's IEEE 802.15.4 radio, and the lines of `sdkconfig.thread`. Four more files
 router's OpenThread or the smaller one of end devices, the joining codes, and whether the radio is shared. Such a build sets
 `SOURCE_DATE_EPOCH`, as OpenThread writes its build's time into the image otherwise. What the program can do, the sizes and what
 works beside what are in [Thread](../hardware/thread.md#on-the-esp32-c6). Every other program is the same app as before.
+
+## Zigbee in the ESP-IDF build
+
+On the ESP32-C6, a program that uses `Zigbee` is built with ESP-IDF too, alone or beside `Wifi`, `Net` and `Ble`, not beside
+`ThreadNetwork`: the core every Zigbee radio shares, its port `espidf_zigbee.c` over Espressif's Zigbee stack, and the lines of
+`sdkconfig.zigbee` with those for a shared radio or one of its own. The stack, esp-zigbee-lib 2.1.1, is not part of ESP-IDF.
+`chipsharp setup` installs it with the rest, and the project gets a component of a few lines, `components/esp-zigbee-lib`, that
+links its compiled archives from there: a router's or the smaller ones of end devices, as the program needs. Nothing is
+downloaded during a build. The sizes, and what works beside what, are in
+[Zigbee](../hardware/zigbee.md#on-the-esp32-c6). Every other program is the same app as before.
 
 ## In QEMU, without a board
 
