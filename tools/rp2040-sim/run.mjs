@@ -752,7 +752,10 @@ const padauk = options.padauk === null ? null : attachPadaukRp2(mcu, options.pad
 
 // the simulated devices on the I2C and SPI buses (--i2c, --spi), and what the buses do
 const finishBuses = attachBuses(mcu, padauk === null ? options.buses : [...options.buses, ...padauk.sources],
-  (text) => console.log(`${milliseconds(clock.nanos)} ${text}`));
+  (text) => console.log(`${milliseconds(clock.nanos)} ${text}`), (pin, high) => {
+    driven.add(pin);
+    mcu.gpio[pin].setInputValue(high);
+  });
 
 // the levels from the start, then the changes at their times, as alarms of the simulated clock: a core asleep until
 // one of them wakes up for it, as the chip would

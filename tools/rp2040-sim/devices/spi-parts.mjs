@@ -5,6 +5,8 @@
 //     --spi <bus>=max6675@<cs>[=<temperature>]     a thermocouple converter (thermocouples.mjs): 25.75, or open
 //     --spi <bus>=max31855@<cs>[=<temperature>]    the same: -0.25, or 100.75/25.0625 with the chip's own temperature
 //                                                  after the /, or open, gnd or vcc for the thermocouple
+//     --spi <bus>=xpt2046@<cs>[,<irq>][=<touch>]   a resistive touch screen (xpt2046.mjs): pressed at 1200/3000/400
+//                                                  (x, y, the contact's ohms), or up
 //
 // A value is a list, each from its simulated time on: 25,open@500ms,30@1200ms. Each model is written from the part's
 // datasheet, by the same hand as the driver it is for: it shows that the program and the driver work together on the
@@ -12,6 +14,7 @@
 
 import { Max31855, Max6675, parseMax31855, parseMax6675 } from './thermocouples.mjs';
 import { parseTimeline } from './timeline.mjs';
+import { parseTouch, Xpt2046 } from './xpt2046.mjs';
 
 // Each part: its pins after '@' in order (one that ends with '?' may be left out), what its value may be (parse gives
 // null for one that is not valid), how the usage shows it, and what makes it: with the option's pins by name, the
@@ -24,6 +27,10 @@ const PARTS = {
   max31855: {
     pins: ['cs'], parse: parseMax31855, initial: '25', usage: 'max31855@<cs>[=<celsius|open|gnd|vcc>[/<chip celsius>][@<ms>ms],...]',
     make: ({ cs }, changes, sim) => selected(sim, cs, new Max31855(changes, sim.clock, sim.report)),
+  },
+  xpt2046: {
+    pins: ['cs', 'irq?'], parse: parseTouch, initial: 'up', usage: 'xpt2046@<cs>[,<irq>][=<x>/<y>/<ohms>|up[@<ms>ms],...]',
+    make: ({ cs, irq }, changes, sim) => selected(sim, cs, new Xpt2046(changes, irq, sim.clock, sim.report, sim.pins)),
   },
 };
 

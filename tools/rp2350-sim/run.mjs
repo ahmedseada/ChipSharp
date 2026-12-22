@@ -602,7 +602,9 @@ function deviceClock(clock) {
   };
 }
 
-function attachBuses(mcu, devices, log) {
+// (drive(pin, high) drives a pin from outside, as --input does: a part's busy or interrupt line.)
+function attachBuses(mcu, devices, log, drive) {
+  const pins = { level: (pin) => mcu.gpio[pin].value === GPIOPinState.High, drive };
   const all = [];
   const clock = deviceClock(mcu.clock);
   for (const bus of BUSES) {
@@ -615,7 +617,7 @@ function attachBuses(mcu, devices, log) {
           latched();
         }
       });
-    }, clock);
+    }, clock, pins);
     all.push(...spiDevices.map(({ device }) => device));
     attachSpi(mcu, bus, spiDevices, log);
   }
@@ -755,7 +757,10 @@ const padauk = options.padauk === null ? null : attachPadaukRp2(mcu, options.pad
   }, (text) => console.log(`${milliseconds(clock.nanos)} ${text}`));
 
 const finishBuses = attachBuses(mcu, padauk === null ? options.buses : [...options.buses, ...padauk.sources],
-  (text) => console.log(`${milliseconds(clock.nanos)} ${text}`));
+  (text) => console.log(`${milliseconds(clock.nanos)} ${text}`), (pin, high) => {
+    driven.add(pin);
+    mcu.gpio[pin].setInputValue(high);
+  });
 
 // the USB host on the USB controller (tools/rp2040-sim/usb-host.mjs): a program whose console is the USB port meets it
 // once its pull-up is on; any other never does
