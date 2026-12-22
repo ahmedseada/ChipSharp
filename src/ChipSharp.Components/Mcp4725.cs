@@ -4,7 +4,8 @@ namespace ChipSharp.Components;
 
 /// <summary>
 /// A Microchip MCP4725 12-bit digital-to-analog converter on an I2C bus: one output from 0 V to its supply in 4096
-/// steps, with an EEPROM that keeps a value for power-on. At 0x60 (the MCP4725A0, A0 low: SparkFun's and most modules)
+/// steps, with an EEPROM that keeps a value for power-on (half
+/// the supply from the factory). At 0x60 (the MCP4725A0, A0 low: SparkFun's and most modules)
 /// or 0x61; the MCP4725A1 (Adafruit's) at 0x62 or 0x63, A2 at 0x64 or 0x65, A3 at 0x66 or 0x67. Make one,
 /// <see cref="Open"/> it, then <see cref="Write"/> a step or <see cref="Millivolts"/>:
 /// <code>
@@ -22,13 +23,15 @@ namespace ChipSharp.Components;
 /// SOT-23-6", DS22039D) has it, section 6 ("Serial Communications"): the address 1100 A2 A1 A0, A2 and A1 set when the
 /// chip is made (its A0 to A3 order codes) and A0 its pin; the fast-mode write, two bytes: 0 0 PD1 PD0 and
 /// the step's bits 11 to 8, then its bits 7 to 0 ("Fast Mode"); the write of the DAC register and the EEPROM, three bytes:
-/// 011 0 0 PD1 PD0 0, the step's bits 11 to 4, its bits 3 to 0 in the upper half ("Write DAC Register and EEPROM"); and the read, five bytes:
-/// the status (RDY/BSY, bit 7: the EEPROM's write has finished; POR, bit 6; PD1 PD0, bits 2:1), the DAC register's step
-/// (bits 11 to 4, then 3 to 0 in the upper half), and the EEPROM's (PD1 PD0 and bits 11 to 8, then 7 to 0) ("Read
-/// Command"). PD 00 is the output on; 01, 10 and 11 turn it off with 1 kΩ, 100 kΩ or 500 kΩ to GND (the power-down bits).
+/// 011 0 0 PD1 PD0 0, the step's bits 11 to 4, its bits 3 to 0 in the upper half ("Write DAC Register and EEPROM"); and
+/// the read, five bytes: the status (RDY/BSY, bit 7: the EEPROM's write has finished; POR, bit 6; PD1 PD0, bits 2:1),
+/// the DAC register's step (bits 11 to 4, then 3 to 0 in the upper half), and the EEPROM's (PD1 PD0 and bits 11 to 8,
+/// then 7 to 0) ("Read Command"). PD 00 is the output on; 01, 10 and 11 turn it off with 1 kΩ, 100 kΩ or 500 kΩ to GND
+/// (the power-down bits).
 /// </para>
 /// <para>
-/// The output is the supply × step / 4096 (the datasheet's output voltage equation): 0 to 4095/4096 of VDD, so a 3.3 V board's steps are 0.8 mV.
+/// The output is the supply × step / 4096 (the datasheet's output voltage equation): 0 to 4095/4096 of VDD, so a 3.3 V
+/// board's steps are 0.8 mV.
 /// <see cref="Millivolts"/> works the step out from the supply the program gives, rounded, at most 4095.
 /// <see cref="Write"/> does not wait (one transfer of 2 bytes, 0.1 ms at 400 kHz), so an interrupt handler can call it;
 /// <see cref="Store"/> waits for the EEPROM (25 ms, 50 ms at most), polling RDY/BSY.
@@ -87,8 +90,8 @@ public struct Mcp4725
     }
 
     /// <summary>
-    /// Sets the output to <paramref name="step"/> of 4096 of the supply (0 to 4095; outside, the nearest end), on. True when
-    /// the chip took it.
+    /// Sets the output to <paramref name="step"/> of 4096 of the supply (0 to 4095; outside, the nearest end), on. True
+    /// when the chip took it.
     /// </summary>
     public readonly bool Write(int step)
     {

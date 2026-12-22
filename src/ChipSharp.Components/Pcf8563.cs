@@ -21,15 +21,15 @@ namespace ChipSharp.Components;
 /// </summary>
 /// <remarks>
 /// <para>
-/// What it keeps, as NXP's datasheet ("PCF8563, Real-time clock/calendar", Rev. 11) lays it out in its "Functional
-/// description" and register overview: Control_status_1 at 0x00 (STOP, bit 5: the clock stopped), Control_status_2 at 0x01 (AF,
-/// bit 3: the alarm has fired; AIE, bit 1: the alarm drives INT low); seven time registers from 0x02, each in BCD:
-/// VL_seconds (bit 7, VL: the supply fell too low, and the time is not to be trusted), minutes, hours (24-hour), days,
-/// weekdays (0 to 6), Century_months (bit 7, C: the century after) and years (00 to 99); the alarm at 0x09 to 0x0C
-/// (minute, hour, day, weekday, each with AE in bit 7: 0 to compare it); CLKOUT_control at 0x0D (FE, bit 7: the CLKOUT
-/// pin's square wave on; FD, bits 1:0: 32768, 1024, 32 or 1 Hz). A read takes the seven time registers in one transfer,
-/// which the chip holds still while it lasts (the datasheet's "Data flow for the time function"), so a time read is never half of one second and half of the
-/// next.
+/// What it keeps, as NXP's datasheet ("PCF8563, Real-time clock/calendar", Rev. 11.1) lays it out in its "Functional
+/// description" and register overview: Control_status_1 at 0x00 (STOP, bit 5: the clock stopped), Control_status_2 at
+/// 0x01 (AF, bit 3: the alarm has fired; AIE, bit 1: the alarm drives INT low); seven time registers from 0x02, each in
+/// BCD: VL_seconds (bit 7, VL: the supply fell too low, and the time is not to be trusted), minutes, hours (24-hour),
+/// days, weekdays (0 to 6), Century_months (bit 7, C: the century after) and years (00 to 99); the alarm at 0x09 to
+/// 0x0C (minute, hour, day, weekday, each with AE in bit 7: 0 to compare it); CLKOUT_control at 0x0D (FE, bit 7: the
+/// CLKOUT pin's square wave on; FD, bits 1:0: 32768, 1024, 32 or 1 Hz). A read takes the seven time registers in one
+/// transfer, which the chip holds still while it lasts (the datasheet's section 8.5, "Setting and reading the time"),
+/// so a time read is never half of one second and half of the next.
 /// </para>
 /// <para>
 /// <see cref="Write"/> clears STOP, then sets the seven registers, VL 0, the weekday 0 for Sunday to 6 for Saturday. The

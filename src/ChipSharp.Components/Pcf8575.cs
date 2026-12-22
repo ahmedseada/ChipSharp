@@ -17,7 +17,7 @@ namespace ChipSharp.Components;
 /// <remarks>
 /// <para>
 /// How it works, as TI's datasheet ("PCF8575 Remote 16-Bit I2C and SMBus Low-Power I/O Expander With Interrupt Output",
-/// SCPS121) has it, its "Detailed Description": a write is two bytes, P07 to P00 (bit 0 for P00) then P17 to P10, and
+/// SCPS121I) has it, its "Detailed Description": a write is two bytes, P07 to P00 (bit 0 for P00) then P17 to P10, and
 /// sets all sixteen pins; a read is two bytes in the same order, the pins' levels. Its pins are quasi-bidirectional, as
 /// the PCF8574's: a 0 drives the pin low (and sinks up to 25 mA), a 1 only pulls it up weakly, so a pin written 1 is an
 /// input too; it powers up with every pin 1. <see cref="Open"/> writes 0xFFFF; the pins it drives low are those it writes
