@@ -39,11 +39,12 @@ public sealed class Ch32v003CoreBoardTests(ITestOutputHelper output) : IDisposab
         var tools = TargetTools.Read(board);
 
         Assert.Equal(["ch32v003-core", "ch32v003", "riscv32e", "riscv32"], board.InheritanceChain);
-        Assert.Equal(("ch32v003", "bin", "wlink", "CH32V003", "48000000"),
+        Assert.Equal(("ch32v003", "bin", "wch-link", "CH32V003", "48000000"),   // ChipSharp's own (wave 6); wlink its fallback
             (board.Runtime, board.Image, board.Flasher, board.Setting("wlink.chip"), board.Setting("clockHz")));
         Assert.Equal(Evaluation.Memory, board.Memory);
         Assert.Equal("16", board.Pins["BUTTON"]);
-        Assert.Equal(["wlink"], tools.Flash);
+        Assert.Empty(tools.Flash);
+        Assert.Equal(["wlink"], tools.Fallback);
         Assert.Equal([("1A86", "8010")], tools.Drivers.Select(hint => DriverCheck.UsbIds(hint).Single()));
     }
 

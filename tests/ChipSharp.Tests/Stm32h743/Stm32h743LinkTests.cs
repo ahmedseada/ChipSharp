@@ -104,7 +104,7 @@ public sealed partial class Stm32h743LinkTests : IDisposable
         // from the board: no image (the .elf is the program), probe-rs through SWD; the LED on PE3, K1 on PC13; not PC14
         // and PC15 (the 32.768 kHz crystal's)
         Assert.Null(board.Image);
-        Assert.Equal(("probe-rs", "STM32H743VITx"), (board.Flasher, board.Setting("probeRs.chip")));
+        Assert.Equal(("stlink", "STM32H743VITx"), (board.Flasher, board.Setting("probeRs.chip")));   // probe-rs: --flasher probe-rs
         Assert.Equal("400000000", board.Setting("clockHz"));
         Assert.Equal(("67", "45"), (board.Pins["LED"], board.Pins["KEY"]));
         var pins = board.Settings["pinFunctions"]!["pin"]!.AsArray().Select(n => (int)n!).ToList();

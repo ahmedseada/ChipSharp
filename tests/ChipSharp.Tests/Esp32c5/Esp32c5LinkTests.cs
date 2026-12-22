@@ -72,7 +72,7 @@ public sealed class Esp32c5LinkTests : IDisposable
         Assert.Equal("17", board.Setting("interrupts.timer.irq"));
         Assert.True(board.HasHeap);
         Assert.True(board.HasConsole);
-        Assert.Equal(("esp", "esptool"), (board.Image, board.Flasher)); // the ESP image, flashed with esptool
+        Assert.Equal(("esp", "esp-rom"), (board.Image, board.Flasher)); // the ESP image, flashed with ChipSharp's own client of the ROM loader (esptool: --flasher esptool)
         // from the board
         Assert.Equal("27", board.Pins["RGB_LED"]);
         Assert.True(board.IsComplete);
