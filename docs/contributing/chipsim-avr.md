@@ -170,11 +170,12 @@ changes on the AVR chips (the quiet chip selects, --tm1638); scenario 0266 recor
 tool `arduino-avr-core` (Arduino's AVR core 1.8.8, pinned) for the GPL bootloaders; the AVR commands' output in UTF-8
 on every system, as Node writes it.
 
-After phase 3: the ATmega chips' fractional --clock; SimulatedChip.RunsTickEvents, false on the AVR chips, so a shared
-device's use of SimulatedChip.At throws at once there instead of queueing an event their loop never runs.
+After phase 3: run.mjs's `--serial 0=<device>` on the ATmega chips (Avr/AvrSerialPort.cs over chipsharp-Cloud-2's
+Devices/SerialDevices.cs; the 32U4's on USART1), with run.mjs's interrupt delay only when it is given; the ATmega chips'
+fractional --clock; SimulatedChip.RunsTickEvents, false on the AVR chips, so a shared device's use of SimulatedChip.At
+throws at once there instead of queueing an event their loop never runs.
 
-Left: run.mjs's `--serial 0=<device>` and its interrupt delay, once chipsharp-Cloud-2's serial devices are in main; the
-tests moved from tools/avr-sim to chipsim (the test agent's), and with them targets/arch/avr.json's emulators' tool from
-node to arduino-avr-core and the setup tests that name node (SetupTargetToolsTests, SetupCommandTests): setup reaches a
-tool only through a board's list, so until then nothing installs arduino-avr-core and the bootloader scenarios take the
-folder of the GPL bootloaders from their runner.
+Left: the tests moved from tools/avr-sim to chipsim (the test agent's), and with them targets/arch/avr.json's emulators'
+tool from node to arduino-avr-core and the setup tests that name node (SetupTargetToolsTests, SetupCommandTests): setup
+reaches a tool only through a board's list, so until then nothing installs arduino-avr-core and the bootloader scenarios
+take the folder of the GPL bootloaders from their runner.

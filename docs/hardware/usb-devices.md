@@ -47,9 +47,9 @@ keyboard, a mouse and a gamepad share one endpoint, so those three fit together 
 `chipsharp check` refuses the rest:
 
 ```
-ChipSharp.Hardware.UsbKeyboard needs a USB port whose device classes ChipSharp runs, and the target 'uno' has none: 1 place in the top-level statements (IL_0006). Build the program for a board that has one: pico-usb, rp2350-zero-usb, bluepill-usb, blackpill-f411-usb, weact-h743-usb or nrf52840-supermini-usb.
+ChipSharp.Hardware.UsbKeyboard needs a USB port whose device classes ChipSharp runs, and the target 'uno' has none: 1 place in the top-level statements (IL_0006). Build the program for a board that has one: pico-usb, rp2040-w25q128-usb, rp2350-zero-usb, bluepill-usb, blackpill-f411-usb, weact-h743-usb or nrf52840-supermini-usb.
 ChipSharp.Hardware.UsbKeyboard needs a USB port whose device classes ChipSharp runs, and the target 'pico' leaves its chip's USB port off (its console is on a UART): 1 place in the top-level statements (IL_0006). Build the program for 'pico-usb', the chip's board with its console on the USB port.
-UsbMidi does not fit beside UsbKeyboard and UsbMouse on the target 'blackpill-f411-usb': its chip has 3 USB endpoints beside endpoint 0, the console's serial port takes most of them, and UsbKeyboard and UsbMouse the last: 2 places in the top-level statements (IL_003b and IL_0043). Use one of them in the program, or build it for a chip with more endpoints (pico-usb, rp2350-zero-usb, bluepill-usb, weact-h743-usb and nrf52840-supermini-usb have room for all). UsbKeyboard, UsbMouse and UsbGamepad share one endpoint: they fit together on every one of these boards.
+UsbMidi does not fit beside UsbKeyboard and UsbMouse on the target 'blackpill-f411-usb': its chip has 3 USB endpoints beside endpoint 0, the console's serial port takes most of them, and UsbKeyboard and UsbMouse the last: 2 places in the top-level statements (IL_003b and IL_0043). Use one of them in the program, or build it for a chip with more endpoints (pico-usb, rp2040-w25q128-usb, rp2350-zero-usb, bluepill-usb, weact-h743-usb and nrf52840-supermini-usb have room for all). UsbKeyboard, UsbMouse and UsbGamepad share one endpoint: they fit together on every one of these boards.
 ```
 
 The boards whose USB socket is a serial bridge (the Uno, the Nano, most ESP32 boards) cannot do it. The ESP32-S3's own

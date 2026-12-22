@@ -165,9 +165,30 @@ internal static class FloatPrinting
     /// <summary>What .NET writes for each value, in the invariant culture, in the order <see cref="Program"/> prints them.</summary>
     public static List<string> Expected(IEnumerable<double> doubles, IEnumerable<float> floats) =>
     [
-        .. doubles.Select(value => value.ToString(CultureInfo.InvariantCulture)),
+        .. doubles.Select(Text),
         .. floats.Select(value => value.ToString(CultureInfo.InvariantCulture)),
     ];
+
+    /// <summary>
+    /// The text of a double: what .NET writes, the shortest that reads back as the value. .NET 10.0.8 breaks its own rule for
+    /// two of the 2046 normal powers of two, 2^-25 and 2^-958: its 16 digits (2.980232238769531E-08, 4.104536801298376E-289)
+    /// read back as the double below. Where they do, the text is the one with 17 digits, which always reads back.
+    /// </summary>
+    public static string Text(double value)
+    {
+        var text = value.ToString(CultureInfo.InvariantCulture);
+        return double.IsNaN(value) || double.Parse(text, CultureInfo.InvariantCulture) == value ? text
+            : value.ToString("G17", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
+    /// Whether <paramref name="written"/> is right where .NET wrote <paramref name="dotnet"/>: the same text, or the
+    /// <see cref="Text"/> of a double for which .NET writes just that other text, one that does not read back as it.
+    /// </summary>
+    public static bool IsRight(string dotnet, string written) =>
+        written == dotnet
+        || (double.TryParse(written, CultureInfo.InvariantCulture, out var value) && written == Text(value)
+            && value.ToString(CultureInfo.InvariantCulture) == dotnet);
 
     /// <summary>
     /// Compares the lines a program printed (each ended with "\r\n") with <paramref name="expected"/>, one by one,
