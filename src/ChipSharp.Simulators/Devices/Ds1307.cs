@@ -147,8 +147,10 @@ public sealed partial class Ds1307 : RegisterDevice
         var hour = (r[Hours] & TwelveHours) != 0
             ? FromBcd(r[Hours] & 0x1F) % 12 + ((r[Hours] & Afternoon) != 0 ? 12 : 0)
             : FromBcd(r[Hours] & 0x3F);
+        // as ds1307.mjs's Date.UTC takes them: a month, day, hour, minute or second past its range rolls over into the
+        // next (month 13 is January of the year after, month 0 December of the year before, day 0 the month before's last)
         var time = new DateTime(2000 + FromBcd(r[Year]), 1, 1, 0, 0, 0, DateTimeKind.Utc)
-            .AddMonths(Math.Clamp(FromBcd(r[0x05] & 0x1F), 1, 12) - 1).AddDays(FromBcd(r[0x04] & 0x3F) - 1)
+            .AddMonths(FromBcd(r[0x05] & 0x1F) - 1).AddDays(FromBcd(r[0x04] & 0x3F) - 1)
             .AddHours(hour).AddMinutes(FromBcd(r[0x01] & 0x7F)).AddSeconds(FromBcd(r[Seconds] & 0x7F));
         _base = time;
         _baseNanoseconds = _chip.Nanoseconds;
