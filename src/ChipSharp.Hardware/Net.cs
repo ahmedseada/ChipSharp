@@ -29,12 +29,12 @@ namespace ChipSharp.Hardware;
 /// </summary>
 /// <remarks>
 /// <para>
-/// <b>Where it runs: the PC so far</b> (<c>-t host</c>, <c>host-c</c> and <c>host-vm</c>, built on Windows): Windows'
-/// own sockets, with no network to join; a listener is on the PC itself (127.0.0.1) unless the environment variable
-/// <c>CHIPSHARP_NET_LISTEN</c> is <c>any</c>. <c>chipsharp check</c> refuses Net on every other target and says why.
-/// Coming, behind these same members: the ESP32-S3 and ESP32 boards, whose program is built with ESP-IDF and its lwIP
-/// stack, as one that uses <see cref="Wifi"/> is; an ESP-AT modem on any board's serial port
-/// (<c>ChipSharp.Components.EspAt</c>) gets the same members. For code written
+/// <b>Where it runs:</b> the PC (<c>-t host</c>, <c>host-c</c> and <c>host-vm</c>, built on Windows): Windows' own
+/// sockets, with no network to join; a listener is on the PC itself (127.0.0.1) unless the environment variable
+/// <c>CHIPSHARP_NET_LISTEN</c> is <c>any</c>. The ESP32-S3 and ESP32 boards, whose program is built with ESP-IDF and its
+/// lwIP stack, as one that uses <see cref="Wifi"/> is. <c>chipsharp check</c> refuses Net on every other target and says
+/// why. Coming, behind these same members: an ESP-AT modem on any board's serial port
+/// (<c>ChipSharp.Components.EspAt</c>). For code written
 /// once for any network part, <c>ChipSharp.Components.INetwork</c> has these members as instance members: the target's
 /// own stack is <c>NetStack</c> (docs/hardware/net.md).
 /// </para>

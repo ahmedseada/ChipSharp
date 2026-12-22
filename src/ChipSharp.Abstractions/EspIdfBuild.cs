@@ -101,8 +101,18 @@ public static class EspIdfBuild
         OtherClasses = ["ChipSharp.Hardware.BleSerial"],
     };
 
-    /// <summary>Every feature, in the order the build lists them: <see cref="Wifi"/>, then <see cref="Ble"/>.</summary>
-    public static IReadOnlyList<EspIdfFeature> Features { get; } = [Wifi, Ble];
+    /// <summary>
+    /// The network's sockets: ChipSharp.Hardware.Net (the hardware contract's "Networking" section), through ESP-IDF's
+    /// lwIP (src/ChipSharp.Runtime.Shared/chipsharp_net.c over src/ChipSharp.Runtime.EspIdf/espidf_net.c). A program that
+    /// uses it has the Wi-Fi glue too, which starts the network (the networking handoff of 2026-12-22, section 4.2): Wifi's
+    /// components, and lwip, whose lwip/sockets.h and lwip/dns.h the port includes (esp_netif requires it privately only:
+    /// ESP-IDF v6.1.1's components/esp_netif/CMakeLists.txt line 42).
+    /// </summary>
+    public static EspIdfFeature Net { get; } = new("net", "ChipSharp.Runtime.Net", "ChipSharp.Hardware.Net",
+        ["esp_wifi", "esp_netif", "esp_event", "nvs_flash", "lwip"]);
+
+    /// <summary>Every feature, in the order the build lists them: <see cref="Wifi"/>, then <see cref="Ble"/>, then <see cref="Net"/>.</summary>
+    public static IReadOnlyList<EspIdfFeature> Features { get; } = [Wifi, Ble, Net];
 
     /// <summary>
     /// The networks a build's Wi-Fi glue can run on (<c>"espIdf.network"</c>; the generated component defines
