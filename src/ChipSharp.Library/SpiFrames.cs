@@ -63,6 +63,57 @@ internal ref struct SpiFrames
         return count;
     }
 
+    /// <summary>
+    /// The other way round: fills <paramref name="frames"/> with the frames that lie in <paramref name="bytes"/> where
+    /// <see cref="Pack"/> puts as many, the spare bits skipped. <paramref name="bytes"/> has a byte more than they take, when
+    /// they are not 8 or 16 bits.
+    /// </summary>
+    internal static void Unpack(int bits, ReadOnlySpan<byte> bytes, Span<ushort> frames, SpareBits spare)
+    {
+        var at = 0;
+        if ((bits & 7) == 0)
+        {
+            for (var i = 0; i < frames.Length; i++)
+            {
+                var value = (ushort)bytes[at++];
+                if (bits == 16)
+                {
+                    value = (ushort)((value << 8) | bytes[at++]);
+                }
+
+                frames[i] = value;
+            }
+
+            return;
+        }
+
+        // products again: past is 2 to the number of bits already taken from the byte at at, and lead 2 to the number of a
+        // frame's bits above its whole byte. Two bytes times past have the next 8 bits in their upper byte
+        var past = (ushort)(1 << (spare == SpareBits.First ? -(frames.Length * bits) & 7 : 0));
+        var lead = (byte)(1 << (bits & 7));
+        for (var i = 0; i < frames.Length; i++)
+        {
+            var next = (ushort)(((bytes[at] << 8) | bytes[at + 1]) * past);
+            var value = (ushort)((next >> 8) * lead);
+            value >>= 8;
+            past = (ushort)(past * lead);
+            if (past >= 256)
+            {
+                past >>= 8;
+                at++;
+            }
+
+            if (bits > 8)
+            {
+                next = (ushort)(((bytes[at] << 8) | bytes[at + 1]) * past);
+                value = (ushort)((value << 8) | (next >> 8));
+                at++;
+            }
+
+            frames[i] = value;
+        }
+    }
+
     public void Write(int frame)
     {
         if (_left >= 0)
