@@ -1362,6 +1362,12 @@
 
 **The compiler**
 
+- A program with a big array on the stack builds fast: the zero of an array or a struct of 1 KB or more is written as
+  LLVM's `llvm.memset`, where a store of the whole value took clang longer the bigger it was (a `new byte[16_384]` in a
+  method: 26 s on the ESP32 and 27 s for the ATmega328P, now 0.1 s; 2 s on the Pico and the ESP32-C3). The machine
+  code calls memset for it, as it did, and has the same size, except where a local that a `try` block writes gets such a
+  zero from an interface method that no class implements: a call in place of a store for each byte, 4 to 10 KB less. A
+  program without such an array or struct gets the same `.ll` as before.
 - Stack buffers without `stackalloc` (new): a collection expression into a span keeps its elements on the stack
   (`Span<byte> data = [1, 2, count];`; one of constants, `ReadOnlySpan<byte> table = [1, 2, 3];`, is a table in flash,
   also in a local now), a C# 13 `params ReadOnlySpan<T>` or `params Span<T>` parameter takes its arguments the same way,
