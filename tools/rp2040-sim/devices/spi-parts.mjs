@@ -22,6 +22,10 @@
 //                                                  file for its picture at the end of the run (ili9488-ips: an IPS panel)
 //     --spi <bus>=st7796@<cs>,<dc>[,<reset>][=<file.png>]   the same behind an ST7796S, two bytes a pixel (st7796-ips: an IPS
 //                                                  panel; st7796-mirrored: one whose columns run the other way too)
+//     --spi <bus>=ili9341@<cs>,<dc>[,<reset>][=<file.png>]   a smaller colour TFT (large-tft.mjs, whose PANELS has them all:
+//                                                  ili9341, st7789 and st7735, and their other glasses)
+//     --spi <bus>=ili9341-3wire@<cs>[,<reset>][=<file.png>]   the same by its 3-wire interface, with no D/C pin
+//                                                  (three-wire.mjs): each of those panels, with -3wire after its name
 //     --spi <bus>=sx1262@<cs>,<busy>[,<reset>[,<dio1>]]=<hertz>[,<spreading factor>,<kHz>][,tcxo<millivolts>]   a LoRa radio
 //                                                  and a second one in the air (sx1262.mjs): each packet a line
 //
@@ -31,14 +35,17 @@
 
 import { Max31855, Max6675, parseMax31855, parseMax6675 } from './thermocouples.mjs';
 import { Gc9a01 } from './gc9a01.mjs';
-import { LargeTft } from './large-tft.mjs';
+import { LargeTft, PANELS } from './large-tft.mjs';
 import { Pcd8544 } from './pcd8544.mjs';
 import { Pn532OnSpi, PN532_OPTIONS } from './pn532.mjs';
 import { parseTimeline } from './timeline.mjs';
 import { Ssd1680 } from './ssd1680.mjs';
 import { parseW5500, W5500 } from './w5500.mjs';
 import { parseSx1262, Sx1262 } from './sx1262.mjs';
+import { ThreeWire } from './three-wire.mjs';
 import { parseTouch, Xpt2046 } from './xpt2046.mjs';
+
+const TFT_NAMES = `<${Object.keys(PANELS).join('|')}>`;
 
 // Each part: its pins after '@' in order (one that ends with '?' may be left out), what its value may be (parse gives
 // null for one that is not valid; none: a file's name, or words of the part's own that valid takes), how the usage shows it,
@@ -79,8 +86,21 @@ const PARTS = {
     ['st7796-ips', 'ST7796', { inverted: true }], ['st7796-mirrored', 'ST7796', { inverted: true, mirrored: true }]].map(([name, chip, glass]) => [name, {
     pins: ['cs', 'dc', 'reset?'], usage: `${name}@<cs>,<dc>[,<reset>][=<file.png>]`,
     make: (pins, changes, sim, file) => selected(sim, pins.cs,
-      new LargeTft(chip, { inverted: false, mirrored: false, ...glass }, pins, file, sim.clock, sim.report, sim)),
+      new LargeTft(chip, glass, pins, file, sim.clock, sim.report, sim)),
   }])),
+  ...Object.fromEntries(Object.entries(PANELS).flatMap(([name, [chip, glass]]) => {
+    const make = (pins, sim, file) => new LargeTft(chip, glass, pins, file, sim.clock, sim.report, sim);
+    return [
+      [name, {
+        pins: ['cs', 'dc', 'reset?'], usage: `${TFT_NAMES}@<cs>,<dc>[,<reset>][=<file.png>]`,
+        make: (pins, changes, sim, file) => selected(sim, pins.cs, make(pins, sim, file)),
+      }],
+      [`${name}-3wire`, {
+        pins: ['cs', 'reset?'], usage: `${TFT_NAMES}-3wire@<cs>[,<reset>][=<file.png>]`,
+        make: (pins, changes, sim, file) => selected(sim, pins.cs, new ThreeWire((p, s) => make(p, s, file), pins, sim)),
+      }],
+    ];
+  })),
   sx1262: {
     pins: ['cs', 'busy', 'reset?', 'dio1?'], valid: (words) => parseSx1262(words) !== null,
     usage: 'sx1262@<cs>,<busy>[,<reset>[,<dio1>]]=<hertz>[,<factor>,<kHz>][,tcxo<millivolts>]',
@@ -92,7 +112,7 @@ const PARTS = {
   }])),
 };
 
-export const SPI_PARTS_USAGE = Object.values(PARTS).map((part) => part.usage).join('|');
+export const SPI_PARTS_USAGE = [...new Set(Object.values(PARTS).map((part) => part.usage))].join('|');
 
 // The device and the pin that selects it, told when its chip select goes high.
 function selected(sim, cs, device) {
