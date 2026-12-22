@@ -65,7 +65,7 @@ public sealed class QmiPsram
     private bool _dirty;
     private readonly byte[] _cleaned = new byte[CACHE_LINES];
     private int _cleanedCount;
-    private string? _printed;
+    private (uint, uint, uint, bool, double)? _printed;
     private RegisterBlock _xipCtrl = null!;
 
     /// <summary>
@@ -183,29 +183,34 @@ public sealed class QmiPsram
 
     private static uint Field(uint value, int at, int bits) => (value >> at) & ((1u << bits) - 1);
 
-    // What keeps window 1 from reading (and, for a write, writing) the PSRAM as it is set up; none when all is right
-    private List<string> Problems(bool write)
+    // What keeps window 1 from reading (and, for a write, writing) the PSRAM as it is set up: true when anything does, each
+    // put in problems when it is given (the check runs at every access, so it first runs without, and makes no text)
+    private bool Problems(bool write, List<string>? problems)
     {
-        var problems = new List<string>();
+        var any = false;
         var mcu = _mcu;
         var pin = mcu.Gpio[CS_PIN];
         if (pin.FunctionSelect != FUNCTION_QMI_CS1)
         {
-            problems.Add($"GPIO47 is at function {pin.FunctionSelect.ToString(CultureInfo.InvariantCulture)}, not 9 (QMI CS1n)");
+            any = true;
+            problems?.Add($"GPIO47 is at function {pin.FunctionSelect.ToString(CultureInfo.InvariantCulture)}, not 9 (QMI CS1n)");
         }
 
         if ((pin.PadValue & (PAD_ISOLATION | PAD_OUTPUT_DISABLE)) != 0)
         {
-            problems.Add($"GPIO47's pad {Hex(pin.PadValue)} has its output disabled or is isolated");
+            any = true;
+            problems?.Add($"GPIO47's pad {Hex(pin.PadValue)} has its output disabled or is isolated");
         }
 
         if (!_present)
         {
-            problems.Add("no PSRAM answers on CS1 (--no-psram)");
+            any = true;
+            problems?.Add("no PSRAM answers on CS1 (--no-psram)");
         }
         else if (!_qpi)
         {
-            problems.Add("the PSRAM is not in QPI mode (0x35 in SPI mode)");
+            any = true;
+            problems?.Add("the PSRAM is not in QPI mode (0x35 in SPI mode)");
         }
 
         var timing = _m1[TIMING];
@@ -213,16 +218,20 @@ public sealed class QmiPsram
         var rcmd = _m1[RCMD];
         var wfmt = _m1[WFMT];
         var wcmd = _m1[WCMD];
-        static bool QuadPhases(uint format) => new[] { 0, 2, 6, 8 }.All(at => Field(format, at, 2) == QUAD)
-            && Field(format, 12, 1) == 1 && Field(format, 14, 2) == 0 && Field(format, 28, 1) == 0;
+        // each of the prefix, address, dummy and data phases on four lines (bits 0, 2, 6, 8), an 8-bit prefix, no suffix,
+        // DTR off
+        static bool QuadPhases(uint format) => Field(format, 0, 2) == QUAD && Field(format, 2, 2) == QUAD && Field(format, 6, 2) == QUAD
+            && Field(format, 8, 2) == QUAD && Field(format, 12, 1) == 1 && Field(format, 14, 2) == 0 && Field(format, 28, 1) == 0;
         if ((rcmd & 0xff) != 0xeb || !QuadPhases(rfmt) || Field(rfmt, 16, 3) != 6)
         {
-            problems.Add($"reads are not 0xEB on four lines with 24 dummy bits (M1_RFMT {Hex(rfmt)}, M1_RCMD {Hex(rcmd)})");
+            any = true;
+            problems?.Add($"reads are not 0xEB on four lines with 24 dummy bits (M1_RFMT {Hex(rfmt)}, M1_RCMD {Hex(rcmd)})");
         }
 
         if (write && ((wcmd & 0xff) != 0x38 || !QuadPhases(wfmt) || Field(wfmt, 16, 3) != 0))
         {
-            problems.Add($"writes are not 0x38 on four lines (M1_WFMT {Hex(wfmt)}, M1_WCMD {Hex(wcmd)})");
+            any = true;
+            problems?.Add($"writes are not 0x38 on four lines (M1_WFMT {Hex(wfmt)}, M1_WCMD {Hex(wcmd)})");
         }
 
         var clock = mcu.ClkSys;
@@ -231,7 +240,8 @@ public sealed class QmiPsram
         var sckLimit = pagebreak is 1 or 2 ? 109e6 : 84e6;
         if (clock / divisor > sckLimit)
         {
-            problems.Add($"SCK {JsText.Fixed(clock / divisor / 1e6, 2)} MHz is over the APS6404L's {JsText.Number(sckLimit / 1e6)} MHz");
+            any = true;
+            problems?.Add($"SCK {JsText.Fixed(clock / divisor / 1e6, 2)} MHz is over the APS6404L's {JsText.Number(sckLimit / 1e6)} MHz");
         }
 
         // the longest transfer MAX_SELECT may have to finish: a cache line's 0xEB read, 2 + 6 + 6 + 16 SCK
@@ -239,26 +249,30 @@ public sealed class QmiPsram
         var longest = 30 * divisor;
         if (maxSelect == 0 || maxSelect * 64 + longest > 8e-6 * clock)
         {
-            problems.Add($"MAX_SELECT {JsText.Number(maxSelect)} keeps CS1 low past tCEM, 8 us");
+            any = true;
+            problems?.Add($"MAX_SELECT {JsText.Number(maxSelect)} keeps CS1 low past tCEM, 8 us");
         }
 
         double minDeselect = Field(timing, 12, 5);
         if ((Math.Ceiling(divisor / 2) + minDeselect) / clock < 18e-9)
         {
-            problems.Add($"MIN_DESELECT {JsText.Number(minDeselect)} keeps CS1 high less than tCPH, 18 ns");
+            any = true;
+            problems?.Add($"MIN_DESELECT {JsText.Number(minDeselect)} keeps CS1 high less than tCPH, 18 ns");
         }
 
         if (pagebreak != 1 && pagebreak != 2)
         {
-            problems.Add($"PAGEBREAK {pagebreak.ToString(CultureInfo.InvariantCulture)} lets a burst cross the PSRAM's 1 KB page");
+            any = true;
+            problems?.Add($"PAGEBREAK {pagebreak.ToString(CultureInfo.InvariantCulture)} lets a burst cross the PSRAM's 1 KB page");
         }
 
         if (write && (_xipCtrl.ReadUint32(0) & WRITABLE_M1) == 0)
         {
-            problems.Add("XIP_CTRL.WRITABLE_M1 is clear: a write is a bus fault");
+            any = true;
+            problems?.Add("XIP_CTRL.WRITABLE_M1 is clear: a write is a bus fault");
         }
 
-        return problems;
+        return any;
     }
 
     // An access at address in the XIP space (0x10000000-0x1fffffff)
@@ -286,9 +300,10 @@ public sealed class QmiPsram
             return; // window 0, the flash
         }
 
-        var problems = Problems(write);
-        if (problems.Count > 0)
+        if (Problems(write, null))
         {
+            var problems = new List<string>();
+            Problems(write, problems);
             throw new InvalidOperationException($"PSRAM {(write ? "write" : "read")} at {Hex(address)}, but {string.Join("; ", problems)}");
         }
 
@@ -343,9 +358,9 @@ public sealed class QmiPsram
         var wcmd = _m1[WCMD];
         var writable = (_xipCtrl.ReadUint32(0) & WRITABLE_M1) != 0;
         var clock = _mcu.ClkSys;
-        var key = $"{timing.ToString(CultureInfo.InvariantCulture)}/{rcmd.ToString(CultureInfo.InvariantCulture)}/" +
-            $"{wcmd.ToString(CultureInfo.InvariantCulture)}/{(writable ? "true" : "false")}/{JsText.Number(clock)}";
-        if (key == _printed)
+        // psram.mjs's key, `${timing}/${rcmd}/${wcmd}/${writable}/${clkSys}`: the same parts, compared as they are
+        var key = (timing, rcmd, wcmd, writable, clock);
+        if (_printed is { } printed && printed.Equals(key))
         {
             return;
         }
