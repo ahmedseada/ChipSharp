@@ -102,6 +102,9 @@ internal static class EspAtUse
 /// </summary>
 internal interface IEspAtWire : ISerialPort
 {
+    /// <summary>True when the console writes to the port too, so that the modem gets the program's text and answers it.</summary>
+    bool Shared { get; }
+
     /// <summary>Reads the raw bytes that come next into <paramref name="into"/>, dropping what does not fit: how many it holds.</summary>
     int Take(Span<byte> into);
 }
@@ -110,6 +113,9 @@ internal interface IEspAtWire : ISerialPort
 internal readonly struct EspAtWire(int port) : IEspAtWire
 {
     private readonly byte _port = (byte)port;
+
+    /// <summary>Port 0: on every board whose console is a serial port, it is that one.</summary>
+    public bool Shared => _port == 0;
 
     public int ReadByte() => EspAtUse.Network ? ReadLinks() : Uart.ReadByte(_port);
 
@@ -138,10 +144,12 @@ internal readonly struct EspAtWire(int port) : IEspAtWire
 }
 
 /// <summary>The wire of an <see cref="EspAtCore{TPort}"/>, on any port: it keeps its links.</summary>
-internal struct EspAtTap<TPort>(TPort port) : IEspAtWire where TPort : struct, ISerialPort
+internal struct EspAtTap<TPort>(TPort port, bool shared) : IEspAtWire where TPort : struct, ISerialPort
 {
     public EspAtLinks Links;
     private TPort _port = port;
+
+    public bool Shared { get; } = shared;
 
     public int ReadByte() => EspAtUse.Network ? Links.Read(ref _port) : _port.ReadByte();
 
@@ -305,7 +313,9 @@ internal struct EspAtLinks
     public bool Asking;                         // a networking command waits for its reply
     public bool Commanded;                      // another command (a join) went out: raw data in its way is dropped
     public bool Late;                           // a command's time ran out: its reply may still come
+    public bool Spoken;                         // the console may have written to the modem since the last command
     public bool Accepted;                       // OK came where the prompt was waited for
+    public bool Doubtful;                       // more than OK came to AT, so that another OK may follow
     public bool Restarted;                      // the modem said ready
     public bool Set;                            // the modem was asked for all it needs to network
     public bool Able;                           // and can
@@ -771,7 +781,7 @@ internal partial struct EspAtLogic<TWire>
     private const int MostPiece = 2048;         // of AT+CIPSEND and AT+CIPRECVDATA: the ESP8266's most
     private const int MostDatagram = 1472;      // as Net.Send's: an Ethernet frame's 1500, less 20 and 8 for the headers
     private const int SetUpLimit = 5_000;       // for a call that has no timeout
-    private const int Pause = 50;               // after which no second reply comes from an idle modem
+    private const int Pause = 50;               // after which no second reply comes from a modem that has said OK
 
     // the places in a line that EspAtLinks' fields fill
     private const byte LinkPlace = 1;           // About
@@ -1436,6 +1446,7 @@ internal partial struct EspAtLogic<TWire>
     private void Pump(ref EspAtLinks links, byte mine, bool over)
     {
         links.Commanded = false;
+        links.Spoken = Wire.Shared;
         Drain();
         Restarted(ref links);
         if (!over && (links.RawOf & mine) == 0)
@@ -1492,17 +1503,19 @@ internal partial struct EspAtLogic<TWire>
         !links.Late && Command(ref links, line, EspAtSign.Ok) == EspAtSign.Ok;
 
     /// <summary>
-    /// Waits until a command whose time ran out has ended, as its reply would be taken for the next one's: true when the
-    /// modem answers again. <c>AT</c> finds out: a busy modem says so and drops it.
+    /// Waits until the modem has nothing more to say to what it got before, as that would be taken for the next command's
+    /// reply: true when it answers again. <c>AT</c> on a line of its own finds out. A modem still on a command whose time
+    /// ran out is busy and drops it; one that got the program's text says ERROR to that first.
     /// </summary>
     private bool Settled(ref EspAtLinks links)
     {
-        links.Late = false;
-        Command(ref links, "AT"u8, EspAtSign.Ok);
+        links.Doubtful = links.Late;
+        links.Late = links.Spoken = false;
+        Command(ref links, "\r\nAT"u8, EspAtSign.Fail);
 
-        // that may have been the late reply: AT's own is right behind it
+        // with anything but one OK, another may follow: that was the late command's, or AT went out twice
         var start = Environment.TickCount;
-        while (!links.Late && Environment.TickCount - start < Pause)
+        while (links.Doubtful && !links.Late && Environment.TickCount - start < Pause)
         {
             Drain();
         }
@@ -1525,18 +1538,19 @@ internal partial struct EspAtLogic<TWire>
     /// <paramref name="want"/> or an error until the links' deadline, or for two seconds if that is later and something
     /// the modem began must be seen through. <see cref="EspAtSign.None"/> when the time ran out,
     /// <see cref="EspAtSign.Busy"/> when the modem was still on the command before and never took this one, both with
-    /// <see cref="EspAtLinks.Late"/>. A line the modem drops as busy goes out again when that one has ended, or after a
-    /// second, as a join's does; raw data nobody asked for is dropped.
+    /// <see cref="EspAtLinks.Late"/>. A line the modem drops as busy goes out again when that one has ended, or 200 ms
+    /// later; raw data nobody asked for is dropped. <see cref="EspAtSign.Fail"/> is no reply to wait
+    /// for but asks for OK alone, whatever errors come before it.
     /// </summary>
     private EspAtSign Command(ref EspAtLinks links, ReadOnlySpan<byte> line, EspAtSign want)
     {
-        if (links.Late && !Settled(ref links))
+        if ((links.Late || (links.Spoken && !line.IsEmpty)) && !Settled(ref links))
         {
             return EspAtSign.Busy;
         }
 
         var since = Environment.TickCount;
-        if ((line.IsEmpty || want != EspAtSign.Ok) && links.Deadline - since < CommandLimit)
+        if ((line.IsEmpty || want is not (EspAtSign.Ok or EspAtSign.Fail)) && links.Deadline - since < CommandLimit)
         {
             links.Deadline = since + CommandLimit;
         }
@@ -1570,12 +1584,12 @@ internal partial struct EspAtLogic<TWire>
 
             if (sign == EspAtSign.Busy)
             {
-                dropped = true;
+                dropped = links.Doubtful = true;
                 since = Environment.TickCount;
             }
             else if (sign == EspAtSign.None || (sign == EspAtSign.Prompt && want != EspAtSign.Prompt))
             {
-                send = dropped && Environment.TickCount - since >= Again;
+                send = dropped && Environment.TickCount - since >= Retry;
             }
             else if (dropped)
             {
@@ -1584,6 +1598,10 @@ internal partial struct EspAtLogic<TWire>
             else if (sign == EspAtSign.Ok && want is EspAtSign.Prompt or EspAtSign.Sent)
             {
                 links.Accepted = true;          // what is waited for comes after it
+            }
+            else if (sign == EspAtSign.Error && want == EspAtSign.Fail)
+            {
+                links.Doubtful = true;          // to what came before AT
             }
             else
             {
@@ -1628,7 +1646,7 @@ internal partial struct EspAtLogic<TWire>
                     }
                 }
             }
-            else if (c >= ' ')
+            else if (c > HostPlace)
             {
                 Wire.WriteByte(c);
             }

@@ -57,8 +57,11 @@ namespace ChipSharp.Components;
 /// <para>
 /// The module: 3.3 V, with peaks of about 300 mA while it sends, so a 3.3 V regulator of its own rather than a board's
 /// 3V3 pin at its limit; CH_PD (EN) high; its TX to the board's RX and its RX to the board's TX. On the Raspberry Pi
-/// Pico, UART1 (UART0 is the console's); on the CH32V003 and the Uno the one serial port, which the console then shares
-/// (the modem ignores what is not a command). The ESP32-S3 boards have Wi-Fi of their own (<see cref="Wifi"/>, whose
+/// Pico, UART1 (UART0 is the console's); on the CH32V003 and the Uno the one serial port, which the console then shares:
+/// the modem gets what the program prints, takes each line for a command and says <c>ERROR</c> to it ("any serial port
+/// input is considered a command input", Espressif's AT FAQ). So on port 0 a call first ends that line, sends <c>AT</c>
+/// and waits for its <c>OK</c>, and no answer to the text is taken for the call's own. Never print there what came from
+/// the network: a line of it that begins with <c>AT</c> is a command. The ESP32-S3 boards have Wi-Fi of their own (<see cref="Wifi"/>, whose
 /// program is built with ESP-IDF); the other ESP32s' radios come later.
 /// </para>
 /// <para>
@@ -292,8 +295,11 @@ public struct EspAtCore<TPort> : IWifi, INetwork where TPort : struct, ISerialPo
 {
     private EspAtLogic<EspAtTap<TPort>> _modem;
 
-    /// <summary>The modem on <paramref name="port"/>: nothing is sent until <see cref="Open"/>.</summary>
-    public EspAtCore(TPort port) => _modem = new EspAtLogic<EspAtTap<TPort>>(new EspAtTap<TPort>(port));
+    /// <summary>
+    /// The modem on <paramref name="port"/>: nothing is sent until <see cref="Open"/>. <paramref name="shared"/>: the
+    /// console writes to that port too (the Uno's only one), as <see cref="EspAt"/> takes port 0 to be.
+    /// </summary>
+    public EspAtCore(TPort port, bool shared = false) => _modem = new EspAtLogic<EspAtTap<TPort>>(new EspAtTap<TPort>(port, shared));
 
     /// <inheritdoc cref="EspAt.Open"/>
     public bool Open(int timeoutMilliseconds = 3_000)
@@ -410,6 +416,7 @@ internal partial struct EspAtLogic<TWire> where TWire : struct, IEspAtWire
     private const int Quit = 3;
     private const int Join = 4;
     private const int Ask = 5;                  // AT+CIFSR: the address
+    private const int Clear = 6;                // AT on a line of its own: its OK comes after what else the modem has to say
 
     // the waits, in milliseconds
     private const int Retry = 200;              // between ATs while the modem starts
@@ -529,9 +536,9 @@ internal partial struct EspAtLogic<TWire> where TWire : struct, IEspAtWire
             }
 
             var until = Deadline(Look);
-            if (until - deadline >= 0)
+            if (_reason != 0 || until - deadline >= 0)
             {
-                return false;
+                return false;                      // (it failed after all: the OK was to an AT before it)
             }
 
             while (Stopwatch.GetTimestamp() - until < 0)
@@ -605,6 +612,11 @@ internal partial struct EspAtLogic<TWire> where TWire : struct, IEspAtWire
     /// </summary>
     private EspAtReply Exchange(int command, string? network, string? password, long deadline)
     {
+        if (Wire.Shared && command is Quit or Join)
+        {
+            Exchange(Clear, null, null, deadline);     // what the modem has to say to the program's text comes first
+        }
+
         Drain();
         Send(command, network, password);
         var sent = true;
@@ -637,13 +649,15 @@ internal partial struct EspAtLogic<TWire> where TWire : struct, IEspAtWire
             }
             else if (reply is EspAtReply.Ok or EspAtReply.Error or EspAtReply.Fail)
             {
-                if (sent)
+                if (!sent)
+                {
+                    Send(command, network, password);  // the command before has ended: ours now
+                    sent = true;
+                }
+                else if (command != Clear || reply != EspAtReply.Error)
                 {
                     return reply;
-                }
-
-                Send(command, network, password);  // the command before has ended: ours now
-                sent = true;
+                }                                  // else to the text before it: its own comes next
             }
         }
     }
@@ -693,6 +707,9 @@ internal partial struct EspAtLogic<TWire> where TWire : struct, IEspAtWire
         {
             case At:
                 Write("AT\r\n"u8);
+                break;
+            case Clear:
+                Write("\r\nAT\r\n"u8);
                 break;
             case EchoOff:
                 Write("ATE0\r\n"u8);
