@@ -10,9 +10,9 @@ namespace ChipSharp.Frontend.Analysis;
 /// ESP32 board: such a program is built with ESP-IDF, <see cref="EspIdfRules.Lets"/> with
 /// <see cref="EspIdfBuild.EspNow"/>). On any other target a call is a problem, which says why: the target has no ESP32
 /// radio (none at all, or another one: the Pico W's, which does not speak ESP-NOW, the ESP8266's), or an ESP32 radio
-/// ChipSharp does not drive yet (the ESP32-C3's, C5's and C6's: an ESP32 chip whose file says
-/// <c>"wifi": { "radio": "..." }</c>), or ChipSharp runs Wifi there but not ESP-NOW yet (none so far), or it is the PC's
-/// Linux build. ChipSharp.Hardware's MacAddress alone is no problem
+/// ChipSharp does not drive yet (an ESP32 chip whose file says <c>"wifi": { "radio": "..." }</c> and has no
+/// <c>"espIdf"</c> block that runs Wifi: none since Wi-Fi wave 2's D2), or ChipSharp runs Wifi there but not ESP-NOW yet
+/// (the ESP32-C3, C6 and C5 boards, whose ESP-IDF build has the station since D2), or it is the PC's Linux build. ChipSharp.Hardware's MacAddress alone is no problem
 /// anywhere. The whole-program pass applies it when it checks a program for a target; checked without one, a program may
 /// use EspNow.
 /// </summary>

@@ -16,8 +16,7 @@ internal sealed partial record Unsupported
         "program's servers on the PC itself (docs/hardware/wifi-access-point.md).";
 
     /// <summary>What is planned for the radios ChipSharp does not drive yet, as <see cref="NetRadioNotSupported"/> says it.</summary>
-    private const string AccessPointRadios = "Planned, through ESP-IDF as on the ESP32-S3 and the ESP32: the ESP32-C3's, " +
-        "C6's and C5's radios; the Pico W's CYW43439 later. ";
+    private const string AccessPointRadios = "Planned: the Pico W's CYW43439, after the ESP32 chips. ";
 
     /// <summary>A call of ChipSharp.Hardware.WifiAccessPoint on a target with no radio: "the target 'uno' has none".</summary>
     public static Unsupported NoAccessPoint(string target) => Rule(
@@ -26,7 +25,8 @@ internal sealed partial record Unsupported
 
     /// <summary>
     /// A call of ChipSharp.Hardware.WifiAccessPoint on a target whose radio ChipSharp does not drive yet (the target
-    /// file's <c>"wifi": { "radio": ... }</c>, where Wifi does not run either): the ESP32-C3's, C5's and C6's, the Pico W's.
+    /// file's <c>"wifi": { "radio": ... }</c>, where Wifi does not run either): the Pico W's (the ESP32-C3's, C5's and C6's
+    /// run Wifi since Wi-Fi wave 2's D2: <see cref="AccessPointNotYet"/>).
     /// </summary>
     public static Unsupported AccessPointRadioNotSupported(string target, string radio) => Rule(
         $"ChipSharp.Hardware.WifiAccessPoint needs Wi-Fi, and the target '{target}' has a radio ({radio}), which " +
@@ -35,8 +35,8 @@ internal sealed partial record Unsupported
 
     /// <summary>
     /// A call of ChipSharp.Hardware.WifiAccessPoint on a target where Wifi runs as a station, but not as an access point:
-    /// no capability "wifiAccessPoint", and no ESP-IDF build that has it. None so far: the PC and the ESP32-S3 and ESP32
-    /// boards have both.
+    /// no capability "wifiAccessPoint", and no ESP-IDF build that has it: the ESP32-C3, C6 and C5 boards, whose ESP-IDF
+    /// build has the station since Wi-Fi wave 2's D2 (the PC and the ESP32-S3 and ESP32 boards have both).
     /// </summary>
     public static Unsupported AccessPointNotYet(string target) => Rule(
         $"ChipSharp.Hardware.WifiAccessPoint needs the radio as an access point, and ChipSharp has Wifi on the target " +

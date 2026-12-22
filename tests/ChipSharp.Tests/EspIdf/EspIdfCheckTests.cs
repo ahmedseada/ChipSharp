@@ -337,6 +337,28 @@ public sealed class EspIdfCheckTests : IDisposable
     }
 
     [Theory]
+    [InlineData("esp32c3-supermini", "WifiAccessPoint.Start(\"MyAccessPoint\", \"password\");",
+        "ChipSharp.Hardware.WifiAccessPoint needs the radio as an access point, and ChipSharp has Wifi on the target " +
+        "'esp32c3-supermini' as a station only, not yet as an access point")]
+    [InlineData("esp32c6-supermini", "EspNow.Start();",
+        "ChipSharp.Hardware.EspNow needs the radio for ESP-NOW, and ChipSharp has Wifi on the target 'esp32c6-supermini' " +
+        "but not ESP-NOW yet")]
+    [InlineData("esp32c5-devkitc", "WifiAccessPoint.Start(\"MyAccessPoint\", \"password\"); EspNow.Start();",
+        "ChipSharp.Hardware.WifiAccessPoint needs the radio as an access point, and ChipSharp has Wifi on the target " +
+        "'esp32c5-devkitc' as a station only, not yet as an access point")]
+    public void On_a_RISC_V_board_the_access_point_and_ESP_NOW_are_refused_as_not_yet_beside_the_station(string board,
+        string statement, string heading)
+    {
+        // Wi-Fi wave 2's D2 gave these chips the station; the access point and ESP-NOW (N5b, on the S3 and the ESP32) are
+        // not in their blocks: refused as Wifi "as a station only", no longer as a radio ChipSharp does not drive
+        var analysis = WholeProgramPass.Check(Load(Program(statement)), Shipped.Load(board));
+
+        Assert.False(analysis.IsSupported);
+        Assert.Contains(analysis.Groups, group => group.Line.StartsWith(heading, StringComparison.Ordinal));
+        Assert.DoesNotContain(analysis.Groups, group => group.Line.Contains("does not drive", StringComparison.Ordinal));
+    }
+
+    [Theory]
     [InlineData("esp32s3-devkitc")]
     [InlineData("esp32s3-n16r8")]
     [InlineData("esp32c3-supermini")]
