@@ -246,6 +246,60 @@ public sealed partial class UartPollingSimulatorTests : IDisposable
         }
     }
 
+    /// <summary>
+    /// The same quiet between two boards whose ports sample a line of levels: the master has the answer's last byte in the middle
+    /// of its stop bit, half a bit before it is over, and counts from its end all the same. Each board's driver-enable pin rises
+    /// with its first start bit: the unit's, the second board's, with the answer's, whose 7 bytes of 11 bits follow.
+    /// </summary>
+    [SimulatorTheory]
+    [InlineData("pico", 9_600)]
+    [InlineData("pico", 19_200)]
+    [InlineData("rp2350-zero", 19_200)]
+    [RunsLong]
+    public async Task The_Modbus_masters_quiet_begins_at_the_end_of_the_answers_last_stop_bit(string target, int baud)
+    {
+        var master = await BuildAsync($$"""
+            using System;
+            using ChipSharp.Components;
+            using ChipSharp.Hardware;
+
+            Timing.DelayMilliseconds(2);
+            var bus = new ModbusMaster(port: 1, tx: 4, rx: 5, baud: {{baud}}, driverEnable: 6);
+            Span<ushort> register = stackalloc ushort[1];
+            var first = bus.ReadRegisters(17, 107, register);
+            var second = bus.ReadRegisters(17, 107, register);
+            Console.WriteLine($"{first} {second} {register[0]}");
+            while (true)
+            {
+            }
+            """, "Master", target);
+        var unit = await BuildAsync($$"""
+            using ChipSharp.Hardware;
+
+            Uart.Open(1, tx: 4, rx: 5, {{baud}}, UartParity.Even, 8, UartStopBits.One);
+            Uart.DriverEnable(1, 6);
+            while (true)
+            {
+                for (var count = 0; count < 8;)
+                {
+                    count += Uart.ReadByte(1) >= 0 ? 1 : 0;
+                }
+
+                Timing.DelayMicroseconds(36 * 1_000_000 / {{baud}});
+                Uart.Write(1, 17, 3, 2, 2, 43, 56, 248);
+            }
+            """, "Unit", "pico");
+
+        var (exitCode, output) = await ChipBuilds.TwoChipsAsync(master, unit, 80, "--uart", "1=1", "--show", "A6", "--show", "B6");
+
+        Assert.True(exitCode == 0, output);
+        Assert.Contains("A: True True 555", output);
+        var bit = 1_000.0 / baud;
+        var sending = Enabled().Matches(output).Select(m => (At: Number(m), Board: m.Groups[2].Value)).ToList();
+        Assert.Equal("ABAB", string.Concat(sending.Select(s => s.Board)));       // request, answer, request, answer
+        Assert.InRange((sending[2].At - sending[1].At - 77 * bit) / bit, 38.5, 40);
+    }
+
     private static double Number(Match match) => double.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
 
     private static IEnumerable<string> Lines(string output, string prefix) => output.Split('\n')
@@ -263,6 +317,9 @@ public sealed partial class UartPollingSimulatorTests : IDisposable
 
     [GeneratedRegex(@"line: break [\d.]+ us, mark [\d.]+ us: (\d+) bytes, 85 17 .*\(at most ([\d.]+) us apart\)")]
     private static partial Regex LinFrame();
+
+    [GeneratedRegex(@"\[ *([\d.]+) ms\] ([AB]): pin 6 high")]
+    private static partial Regex Enabled();
 
     [GeneratedRegex(@"\[ *([\d.]+) ms\] UART1 Modbus answers")]
     private static partial Regex Answer();
