@@ -38,9 +38,11 @@ public sealed partial class AtmegaImage
     /// <summary>
     /// Reads <paramref name="path"/> for <paramref name="chipName"/>'s flash: data records (00) at their addresses, with the
     /// extended segment (02) and linear (04) address records; start address records (03, 05) are allowed and not needed.
-    /// Every record's checksum is checked. Throws <see cref="ImageException"/> with run.mjs's messages.
+    /// Every record's checksum is checked. Throws <see cref="ImageException"/> with run.mjs's messages. With
+    /// <paramref name="erased"/> (a --boot run, ChipSharp's own) the flash starts erased, all ones, so that a word the file
+    /// fills one byte of has 0xFF in the other, as the chip's flash has.
     /// </summary>
-    public static AtmegaImage Load(string path, string chipName)
+    public static AtmegaImage Load(string path, string chipName, bool erased = false)
     {
         ArgumentNullException.ThrowIfNull(path);
         string text;
@@ -54,6 +56,11 @@ public sealed partial class AtmegaImage
         }
 
         var program = new ushort[AtmegaChip.FlashBytes / 2];
+        if (erased)
+        {
+            Array.Fill(program, (ushort)0xffff);
+        }
+
         var loaded = new bool[AtmegaChip.FlashBytes / 2];
         var flashBase = 0;
         var bytes = 0;
@@ -144,13 +151,16 @@ public sealed partial class AtmegaImage
         return new AtmegaImage(program, loaded, bytes);
     }
 
+    /// <summary>No program: the flash a --boot run starts with when only the bootloader is given (ChipSharp's own).</summary>
+    internal static AtmegaImage None() => new(new ushort[AtmegaChip.FlashBytes / 2], new bool[AtmegaChip.FlashBytes / 2], 0);
+
     [GeneratedRegex(@"^:([0-9A-Fa-f]{2})+\z")]
     private static partial Regex RecordPattern();
 }
 
 /// <summary>
 /// tools/avr-sim/run.mjs's options (its parseArguments), with its names, syntax and messages: the image, --ms, --usart0
-/// (--usart1 on the 32U4), --input, --send, --send-file, --eeprom-file, --adc, --i2c, --spi, --pin, --lcd, --profile,
+/// (--usart1 on the 32U4), --input, --send, --send-file, --eeprom-file, --adc, --i2c, --spi, --pin, --lcd, --tm1638, --profile,
 /// --profile-from, --profile-waits, --clock, --chip, the 32U4's USB options (--usb-send, --usb-file, --usb-open,
 /// --usb-port, --usb-touch, --bootloader, --no-usb-host), --uart-timing and --break.
 /// </summary>
@@ -188,6 +198,9 @@ public sealed partial class AtmegaOptions
 
     public LcdPinsOption? Lcd { get; init; }
 
+    /// <summary>--tm1638: the board's pins (as numbers) and its buttons.</summary>
+    public Tm1638Option? Tm1638 { get; init; }
+
     public string? Profile { get; init; }
 
     public long? ProfileFrom { get; init; }
@@ -211,6 +224,36 @@ public sealed partial class AtmegaOptions
     /// <summary>--break: the times, in milliseconds, of the breaks put in the receiver.</summary>
     public IReadOnlyList<double> Breaks { get; init; } = [];
 
+    // ChipSharp's own options, not run.mjs's: the board's bootloader and its serial port on TCP (AvrBoot.cs, AvrSpm.cs,
+    // AvrUsartFifo.cs, AvrSerialTcp.cs)
+
+    /// <summary>--boot: the bootloader's .hex, in the boot section; with it the run starts there (null: run.mjs's run).</summary>
+    public string? Boot { get; init; }
+
+    /// <summary>--boot-size: the boot section's size in bytes (BOOTSZ), or null for the smallest that holds the bootloader.</summary>
+    public int? BootSize { get; init; }
+
+    /// <summary>Whether the program image was given (a --boot run may have the bootloader alone).</summary>
+    public bool HasImage { get; init; } = true;
+
+    /// <summary>--reset: the times, in milliseconds, of external resets (the RESET pin).</summary>
+    public IReadOnlyList<double> Resets { get; init; } = [];
+
+    /// <summary>--serial-tcp: the TCP port on 127.0.0.1 the serial port is served on.</summary>
+    public int? SerialTcp { get; init; }
+
+    /// <summary>--serial-record: the file the TCP session is written to.</summary>
+    public string? SerialRecord { get; init; }
+
+    /// <summary>--serial-replay: a --serial-record file played back instead of a TCP port.</summary>
+    public string? SerialReplay { get; init; }
+
+    /// <summary>--serial-touch (ATmega32U4): a connection first touches the USB port at 1200 baud.</summary>
+    public bool SerialTouch { get; init; }
+
+    /// <summary>--flash-file: the file the flash (32 KB) is written to at the end.</summary>
+    public string? FlashFile { get; init; }
+
     /// <summary>
     /// The options after the command's chip (<paramref name="board"/>, the default of --chip), as run.mjs's
     /// parseArguments takes them (--clock and --chip found first, as run.mjs finds them in its arguments). Throws
@@ -229,7 +272,8 @@ public sealed partial class AtmegaOptions
             {
                 "atmega328p" => Atmega328pChip.Board,
                 "atmega32u4" => Atmega32u4Chip.Board,
-                "attiny85" => throw new UsageException("--chip attiny85: the ATtiny85 is not in chipsim yet (tools/avr-sim/attiny85.mjs runs it)."),
+                // Run hands an ATtiny85's arguments to Attiny85Run before they reach here; Parse on its own refuses them
+                "attiny85" => throw new UsageException("--chip attiny85: the ATtiny85 runs through chipsim attiny85 (Attiny85Run)."),
                 _ => board,
             };
         }
@@ -248,11 +292,16 @@ public sealed partial class AtmegaOptions
         var deviceAnalog = new List<DeviceAnalogInput>();
         var pins = new List<(string, string)>();
         LcdPinsOption? lcd = null;
+        Tm1638Option? tm1638 = null;
         var usbSends = new List<Usb32u4Send>();
         var usbPorts = new List<Usb32u4Port>();
         var usbHost = true;
         var uartTiming = false;
         var breaks = new List<double>();
+        string? boot = null, serialRecord = null, serialReplay = null, flashFile = null;
+        int? bootSize = null, serialTcp = null;
+        var serialTouch = false;
+        var resets = new List<double>();
         for (var i = 0; i < args.Count; i++)
         {
             var arg = args[i];
@@ -310,6 +359,11 @@ public sealed partial class AtmegaOptions
             {
                 // a character LCD on pins of its own (Devices/LcdPins.cs, lcd-pins.mjs's)
                 lcd = ParseLcd(board, Next());
+            }
+            else if (arg == "--tm1638")
+            {
+                // a TM1638 LED and key board on three pins (Devices/Tm1638.cs, tm1638.mjs's), each by run.mjs's unoPin
+                tm1638 = Tm1638OnPins.Parse(Next(), text => board.PinNumber(text)?.ToString(CultureInfo.InvariantCulture));
             }
             else if (arg == "--chip")
             {
@@ -402,6 +456,49 @@ public sealed partial class AtmegaOptions
                     i++;
                 }
             }
+            else if (arg == "--reset")
+            {
+                // ChipSharp's own: an external reset, from the start or at a time (the value is optional: "@10ms")
+                var match = BreakPattern().Match(i + 1 < args.Count ? args[i + 1] : "");
+                resets.Add(match.Success ? JsNumber(match.Groups[1].Value) : 0);
+                if (match.Success)
+                {
+                    i++;
+                }
+            }
+            else if (u4 && arg == "--serial-touch")
+            {
+                serialTouch = true;
+            }
+            else if (arg is "--boot" or "--boot-size" or "--serial-tcp" or "--serial-record" or "--serial-replay" or "--flash-file")
+            {
+                // ChipSharp's own: the board's bootloader, its serial port on TCP, the flash at the end
+                var value = Next() ?? throw new UsageException($"{arg} needs a value.");
+                switch (arg)
+                {
+                    case "--boot":
+                        boot = value;
+                        break;
+                    case "--boot-size":
+                        bootSize = value switch { "512" => 512, "1024" => 1024, "2048" => 2048, "4096" => 4096, _ => (int?)null } ??
+                            throw new UsageException($"--boot-size takes the boot section's bytes (BOOTSZ): 512, 1024, 2048 or 4096, not '{value}'.");
+                        break;
+                    case "--serial-tcp":
+                        serialTcp = int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var tcp) && tcp is > 0 and <= 65535
+                            ? tcp
+                            : throw new UsageException($"--serial-tcp takes a TCP port, 1 to 65535 (on 127.0.0.1), not '{value}'.");
+                        break;
+                    case "--serial-record":
+                        serialRecord = value;
+                        break;
+                    case "--serial-replay":
+                        serialReplay = value;
+                        break;
+                    default:
+                        flashFile = value;
+                        break;
+                }
+            }
             else if (arg is "--ms" or "--usart0" or "--input" or "--send" or "--send-file" or "--eeprom-file" ||
                 (u4 && arg == "--usart1"))
             {
@@ -469,11 +566,45 @@ public sealed partial class AtmegaOptions
             }
         }
 
+        // ChipSharp's own options need the bootloader, and the TCP port's go together
+        foreach (var (given, name) in new[] { (resets.Count > 0, "--reset"), (serialTcp is not null, "--serial-tcp"),
+            (serialReplay is not null, "--serial-replay"), (serialTouch, "--serial-touch"), (bootSize is not null, "--boot-size") })
+        {
+            if (given && boot is null)
+            {
+                throw new UsageException($"{name} needs --boot <bootloader.hex>: the board's reset and serial port are the bootloader's.");
+            }
+        }
+
+        if (serialTcp is not null && serialReplay is not null)
+        {
+            throw new UsageException("--serial-tcp and --serial-replay: the one or the other (a replay has no TCP port).");
+        }
+
+        if (serialRecord is not null && serialTcp is null)
+        {
+            throw new UsageException("--serial-record needs --serial-tcp: it records what comes on the TCP port.");
+        }
+
+        if (serialTouch && serialTcp is null && serialReplay is null)
+        {
+            throw new UsageException("--serial-touch needs --serial-tcp (or --serial-replay): it is what a connection does.");
+        }
+
         return new AtmegaOptions
         {
             Board = board,
             ClockHz = (long)clock,
-            Image = image ?? throw new UsageException("which .hex image?"),
+            Image = image ?? boot ?? throw new UsageException("which .hex image?"),
+            HasImage = image is not null,
+            Boot = boot,
+            BootSize = bootSize,
+            Resets = resets,
+            SerialTcp = serialTcp,
+            SerialRecord = serialRecord,
+            SerialReplay = serialReplay,
+            SerialTouch = serialTouch,
+            FlashFile = flashFile,
             Milliseconds = milliseconds,
             Usart0 = usart0,
             EepromFile = eepromFile,
@@ -484,6 +615,7 @@ public sealed partial class AtmegaOptions
             DeviceAnalog = deviceAnalog,
             Pins = pins,
             Lcd = lcd,
+            Tm1638 = tm1638,
             Profile = profile,
             ProfileFrom = profileFrom,
             ProfileWaits = profileWaits,
@@ -656,11 +788,15 @@ public static class AtmegaRun
                                                            [--i2c 0:<address>=<device>]... [--spi 0=<device>[@<pin>][=<file or values>]]...
                                                            [--pin <pin>=<ws2812|ws2812-classic|sk6812rgbw>]...
                                                            [--lcd <rs>,<e>,<d4>,<d5>,<d6>,<d7>[,<backlight>]=<lcd1602|lcd2004>]
+                                                           [--tm1638 <stb>,<clk>,<dio>[=<buttons>[@<ms>ms],...]]
                                                            [--profile <file> [--profile-from <address>] [--profile-waits <file>]]
                                                            [--clock <hertz, default 16000000>] [--chip <atmega328p|atmega32u4>]
                                                            [--usb-send <text>[@<milliseconds>ms]]... [--usb-file <file>] [--usb-open <milliseconds>]
                                                            [--usb-port <baud>:<on|off>@<milliseconds>ms]... [--usb-touch <milliseconds>]
                                                            [--bootloader lufa] [--no-usb-host] [--uart-timing] [--break [@<milliseconds>ms]]...
+                                                           [--boot <bootloader.hex> [--boot-size <512|1024|2048|4096>] [--reset [@<milliseconds>ms]]...
+                                                            [--serial-tcp <port> [--serial-record <file>] | --serial-replay <file>] [--serial-touch]]
+                                                           [--flash-file <file>]
 
         Runs an ATmega328P (the Uno's, the Nano's) or ATmega32U4 (the Pro Micro's) Intel HEX image as tools/avr-sim/run.mjs
         runs it on avr8js, with run.mjs's options and lines (tools/avr-sim/run.mjs says what each does and prints): the
@@ -668,6 +804,14 @@ public static class AtmegaRun
         (I2C0) and SPI0 with chipsim's devices on them, the ADC, the EEPROM, and on the 32U4 its USB port with a host
         (--usb-*). Exit code: 0 when the program ran, 1 when the image is not valid, 2 for wrong arguments, 3 when the
         program went wrong (BREAK, flash the image does not fill, a USB error).
+
+        ChipSharp's own, not run.mjs's: --boot puts a board's bootloader (Optiboot, ATmegaBOOT, Caterina) in the boot
+        section, where the run starts (BOOTRST); the image, if one is given, is the program already in the flash, the rest
+        erased. With it the chip self-programs (SPM), moves its vectors (IVSEL), holds two received bytes (the USART's
+        FIFO), and goes on after a watchdog reset and an external one (--reset). --serial-tcp serves the serial port on
+        127.0.0.1 (the 32U4's USB port): a connection resets an ATmega328P, as an Uno's port does when it opens, and
+        --serial-touch makes it touch the 32U4's port at 1200 baud; simulated time then keeps to the PC's. --serial-record
+        and --serial-replay keep and play back what came. --flash-file writes the flash at the end.
         """;
 
     /// <summary>Whether <paramref name="chip"/> names one of these commands' chips.</summary>
@@ -681,8 +825,22 @@ public static class AtmegaRun
     public static int Run(string chip, IReadOnlyList<string> arguments, Action<string> output)
     {
         ArgumentNullException.ThrowIfNull(output);
+        ArgumentNullException.ThrowIfNull(arguments);
+
+        // run.mjs hands every argument to attiny85.mjs when its first --chip says attiny85 (run.mjs's CHIP)
+        var chipAt = 0;
+        while (chipAt < arguments.Count && arguments[chipAt] != "--chip")
+        {
+            chipAt++;
+        }
+
+        if (chipAt + 1 < arguments.Count && arguments[chipAt + 1] == "attiny85")
+        {
+            return Attiny85Run.Run(arguments, output);
+        }
+
         var options = AtmegaOptions.Parse(chip == "atmega32u4" ? Atmega32u4Chip.Board : Atmega328pChip.Board, arguments);
-        var image = AtmegaImage.Load(options.Image, options.Board.Name);
+        var image = options.HasImage ? AtmegaImage.Load(options.Image, options.Board.Name, options.Boot is not null) : AtmegaImage.None();
         AtmegaChip machine = options.Board.U4
             ? new Atmega32u4Chip(options, image, output)
             : new Atmega328pChip(options, image, output);
@@ -702,7 +860,10 @@ public static class AtmegaRun
         catch (UsageException e)
         {
             errors.WriteLine($"chipsim: {e.Message}");
-            errors.WriteLine(Usage.Split('\n')[0]);
+            // the usage of the chip the run went to: the ATtiny85's after --chip attiny85's hand-over
+            var tiny = Array.IndexOf(arguments, "--chip") is var at && at >= 0 && at + 1 < arguments.Length
+                && arguments[at + 1] == "attiny85";
+            errors.WriteLine((tiny ? Attiny85Run.Usage : Usage).Split('\n')[0]);
             return 2;
         }
         catch (ImageException e)

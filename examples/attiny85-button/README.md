@@ -26,11 +26,17 @@ chipsharp build bin\Release\net10.0\Attiny85Button.dll -t attiny85
 chipsharp flash bin\Release\net10.0\Attiny85Button.dll -t attiny85 --port COM5
 ```
 
-It takes **1.1 KB** of the ATtiny85's 8 KB of flash and **23 bytes** of its 512 bytes of RAM (`build` says `flash 1.1 KB of 8 KB (13.3%), RAM 23 bytes of 512 bytes (stack 256 bytes reserved)`). `flash` runs avrdude through the Uno as ISP, as `examples/attiny85-blink` says.
+It takes **1.1 KB** of the ATtiny85's 8 KB of flash and **23 bytes** of its 512 bytes of RAM (`build` says `flash 1.1 KB of 8 KB (13.3%), RAM 23 bytes of 512 bytes (stack 256 bytes reserved)`). `flash` writes it through the Uno as ISP with ChipSharp's own flasher (avr-serial), as `examples/attiny85-blink` says.
 
 ## Simulate
 
-Without a chip (Node.js, and `npm ci` in `tools\avr-sim` once), in the ATtiny85's model (tools/avr-sim/attiny85.mjs, through run.mjs):
+Without a chip, in the ATtiny85's model in ChipSharp's simulator (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`):
+
+```
+chipsim attiny85 chipsharp-output\attiny85\Attiny85Button.hex --ms 1000 --input PB2=low@200ms --input PB2=high@300ms --input PB2=low@500ms --input PB2=high@600ms
+```
+
+Or in tools/avr-sim's model (attiny85.mjs, through run.mjs; Node.js, and `npm ci` in `tools\avr-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\avr-sim\run.mjs chipsharp-output\attiny85\Attiny85Button.hex --chip attiny85 --ms 1000 --input PB2=low@200ms --input PB2=high@300ms --input PB2=low@500ms --input PB2=high@600ms

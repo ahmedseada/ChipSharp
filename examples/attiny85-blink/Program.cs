@@ -2,7 +2,7 @@
 //
 // This runs on the ATtiny85 on its own (a DIP-8 on a breadboard, 8 MHz from its internal oscillator), not on .NET:
 // build it with ChipSharp for the target "attiny85", then flash the .hex through an Arduino Uno running the ArduinoISP
-// sketch with chipsharp flash (avrdude; give it the Uno's port), see README.md:
+// sketch with chipsharp flash (avr-serial; give it the Uno's port), see README.md:
 //
 //     dotnet build -c Release
 //     chipsharp build bin\Release\net10.0\Attiny85Blink.dll -t attiny85        # chipsharp-output\attiny85\Attiny85Blink.hex

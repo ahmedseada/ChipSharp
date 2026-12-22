@@ -2,7 +2,9 @@
 
 Every run of tools/avr-sim/run.mjs the tests made (354 runs: 319 on the ATmega328P, 20 on the ATtiny85, 15 on the
 ATmega32U4), recorded once from the test suite on Linux (2026-12-22, ChipSharp at commit 9ba7abd) so that chipsim's AVR
-chips can be compared with avr-sim run for run (docs/contributing/chipsim-avr.md).
+chips can be compared with avr-sim run for run (docs/contributing/chipsim-avr.md). Every run was recorded again at
+main's run.mjs as of commit f4ed275, and again as of commit 710767b (the same placeholders, CRLF kept): each time only
+0266's standard error changed, the usage text with main's new parts (--serial; then pack E's and --tm1638).
 
 - `scenarios.jsonl`: one run a line: its `id`, the `chip`, the `program` (a file of `programs/`, named by its SHA-256),
   the `args` run.mjs got after the script (with `{program}`, `{usart0}`, `{usb-file}`, `{eeprom-file}` and

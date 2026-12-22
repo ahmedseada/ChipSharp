@@ -520,7 +520,7 @@ public sealed partial class Max30102 : RegisterDevice
         return ((int)JsText.Round(90000 - (1000 * Math.Sin(phase))), (int)JsText.Round(120000 - (1500 * Math.Sin(phase))));
     }
 
-    [GeneratedRegex(@"^\d+$")]
+    [GeneratedRegex(@"^\d+\z")]
     private static partial Regex DigitsPattern();
 }
 
@@ -683,6 +683,6 @@ public sealed partial class Vl53l0x : II2cDevice
         return registers;
     }
 
-    [GeneratedRegex(@"^\d+$")]
+    [GeneratedRegex(@"^\d+\z")]
     private static partial Regex DigitsPattern();
 }

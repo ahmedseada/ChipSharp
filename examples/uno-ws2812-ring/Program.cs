@@ -15,7 +15,7 @@
 //
 //     dotnet build -c Release
 //     chipsharp build bin\Release\net10.0\UnoWs2812Ring.dll -t uno     # chipsharp-output\uno\UnoWs2812Ring.hex
-//     chipsharp flash bin\Release\net10.0\UnoWs2812Ring.dll -t uno     # builds it, then avrdude -P <the Uno's port>
+//     chipsharp flash bin\Release\net10.0\UnoWs2812Ring.dll -t uno     # builds it, then writes it through the Uno's port
 //
 // (Run on .NET, Show throws: the bit stream is the chip's.)
 

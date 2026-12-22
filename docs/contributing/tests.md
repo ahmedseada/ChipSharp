@@ -96,6 +96,17 @@ The Uno's, avr8js 0.21.1, ends a fast PWM pulse one count of its timer early (at
 OCR + 1), and moves a timer's edge by a clock cycle when the program reads the timer at its count; the Uno's PWM tests
 allow for both. Its TWI takes no time on the bus: the I2C transfers' timing is the program's own.
 
+The AVR tests still run `tools/avr-sim`. chipsim runs the same programs in .NET (`chipsim atmega328p`, `atmega32u4`,
+`attiny85`: [The AVR chips in chipsim](../hardware/simulator.md#the-avr-chips-in-chipsim)) and keeps avr8js's ways, the
+two above among them, so that the tests can move to it with no change to their expected text
+([The AVR simulator in chipsim](chipsim-avr.md)). `tests/scenarios/avr` holds every run of `run.mjs` the tests made
+(354), with what it printed, and each prints the same in chipsim; `tests/scenarios/avr-boot` holds four flashes
+through the real bootloaders, recorded from chipsim and `chipsharp flash` and played back (each folder's `README.md`
+says how). The two GPL bootloaders are not in the repository: Arduino's AVR core holds them (setup/tools.json's tool
+`arduino-avr-core`, which `chipsharp setup` installs with the AVR boards' `--with-emulators` once the tests move from
+`tools/avr-sim` to chipsim; until then a runner is given the folder), and a scenario without them is skipped, saying
+which file it needs. No runner of these scenarios is in the repository yet: the tests' move to chipsim brings one.
+
 ## Espressif's QEMU: the ESP32 and the ESP32-S3
 
 The Xtensa chips' CPU, ROM, boot and UARTs are checked in a simulator ChipSharp did not write: Espressif's QEMU

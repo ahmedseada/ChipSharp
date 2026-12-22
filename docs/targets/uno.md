@@ -4,22 +4,23 @@ Tested on a real board: all seven examples ran on a real Arduino Uno (December 2
 
 Milestone M7: the Arduino Uno's ATmega328P, an 8-bit AVR at 16 MHz with 32 KB of flash and 2 KB of RAM, is the target
 `uno`. `chipsharp build -t uno` makes a `.hex` that runs on a real Uno (`chipsharp flash`), in Wokwi and in the
-simulator in `tools\avr-sim`. 2 KB of RAM leaves no room for a heap, so the Uno runs what needs none (see
-[On every chip, with no heap](../language/what-compiles.md#on-every-chip-with-no-heap)): numbers, floats, structs, enums, arrays and spans, static
+simulators: chipsim (`chipsim atmega328p`) and `tools\avr-sim`. 2 KB of RAM leaves no room for a heap, so the Uno
+runs what needs none (see [On every chip, with no heap](../language/what-compiles.md#on-every-chip-with-no-heap)): numbers, floats, structs, enums, arrays and spans, static
 tables, generics over values, record structs, tuples, nullables, fixed and printed text, `Math`, `TimeSpan`,
 `DateTime` with its text and a clock, interrupts, all of `ChipSharp.Hardware` and the parts of `ChipSharp.Components`.
 A program that makes objects is refused, place by place (see [What runs on the Uno](#what-runs-on-the-uno)).
 
 ## Setting up for the Uno
 
-From ChipSharp 0.2.0, `chipsharp setup -t uno` installs Zig and avrdude, and with `--with-emulators` Node.js:
+From ChipSharp 0.2.0, `chipsharp setup -t uno` installs Zig (and avrdude with `--with-fallback`), and with
+`--with-emulators` Node.js, for `tools/avr-sim`, which the tests run (chipsim needs no tool):
 [Setting up the tools](../tools/setup.md).
 
 | What | Why, and where |
 |---|---|
 | [Zig](https://ziglang.org/download/) 0.17 or later | LLVM's release builds for Windows have no AVR code generator, so the target's toolchain, `zig`, runs the clang and ld.lld inside Zig (its LLVM 22 has one). Download the Windows zip and unpack it anywhere, e.g. `D:\Tools\zig`. ChipSharp finds `zig.exe` through `CHIPSHARP_ZIG` (the file or its folder), then `D:\Tools\zig\zig.exe`, then the PATH. The tests that need it are skipped, saying why, without it |
-| The simulator | Node.js 18 or later, and once: `cd tools\avr-sim; npm ci` (avr8js 0.21.1, the simulator Wokwi is built on) |
-| avrdude | Only to flash a real Uno. It comes with the [Arduino IDE](https://www.arduino.cc/en/software), whose copy ChipSharp finds (`%LOCALAPPDATA%\Arduino15\packages\arduino\tools\avrdude`), or [on its own](https://github.com/avrdudes/avrdude/releases): put its folder on the PATH, or set `CHIPSHARP_AVRDUDE` to `avrdude.exe` |
+| The simulators | chipsim needs nothing more: it is built with ChipSharp (`src\ChipSharp.Simulators`). `tools\avr-sim`, which the tests run for now: Node.js 18 or later, and once `cd tools\avr-sim; npm ci` (avr8js 0.21.1, the simulator Wokwi is built on) |
+| avrdude | Only for `chipsharp flash --flasher avrdude`. `chipsharp flash` writes the Uno with ChipSharp's own flasher, [avr-serial](../tools/avr-serial.md), which needs no tool (`chipsharp setup -t uno --check` lists Zig alone, and says `--with-fallback adds avrdude`). avrdude comes with the [Arduino IDE](https://www.arduino.cc/en/software), whose copy ChipSharp finds (`%LOCALAPPDATA%\Arduino15\packages\arduino\tools\avrdude`), or [on its own](https://github.com/avrdudes/avrdude/releases): put its folder on the PATH, or set `CHIPSHARP_AVRDUDE` to `avrdude.exe` |
 
 ## Build, simulate and flash
 
@@ -38,9 +39,12 @@ The program has 31.5 KB of flash: the Uno's bootloader (optiboot), through which
 keeps the last 512 bytes of the chip's 32 KB. The `.hex` is Intel HEX, what `llvm-objcopy -O ihex` writes: the
 flash's contents, the starting values of the variables included.
 
-- **In the simulator** (avr8js, in Node.js): `node tools\avr-sim\run.mjs chipsharp-output\uno\UnoBlink.hex --ms 3000`
-  prints every pin change by its Uno name (`[   20.822 ms] D13 high`), every line written to USART0
-  (`USART0: Hello`), and each PWM output as it is measured (`D9 PWM 50.00 Hz, duty 7.50% (1500.00 us high)`). It plays
+- **In the simulator**: `chipsim atmega328p chipsharp-output\uno\UnoBlink.hex --ms 3000` (chipsim, in .NET), or
+  `node tools\avr-sim\run.mjs chipsharp-output\uno\UnoBlink.hex --ms 3000` (avr8js, in Node.js, which the tests run
+  for now), with the same options and the same lines ([The AVR chips in
+  chipsim](../hardware/simulator.md#the-avr-chips-in-chipsim)). Each prints every pin change by its Uno name
+  (`[   20.822 ms] D13 high`), every line written to USART0 (`USART0: Hello`), and each PWM output as it is measured
+  (`D9 PWM 50.00 Hz, duty 7.50% (1500.00 us high)`). It plays
   the rest of the circuit too: `--input D2=low@500ms` drives a pin from outside (a button between D2 and GND pressed at
   0.5 s); `--send "text\n@50ms"` types into USART0 and `--usart0 file.bin` saves what it sent; `--adc A0=2.5V` sets
   an analog input (`A1=512`, a reading; `temp=30C`, the chip's temperature; `@100ms`, from a time on); the Pico
@@ -53,24 +57,34 @@ flash's contents, the starting values of the variables included.
   choose the `.hex`. Wokwi's serial monitor, under the circuit, is USART0. The examples' circuits name the Uno's pins
   as Wokwi's `wokwi-arduino-uno` does: `uno:13`, `uno:2`, `uno:A0`, `uno:5V`, `uno:GND.1` (the GND beside 13; `GND.2`
   and `GND.3` are beside `5V`).
-- **On a real Uno**: plug it in by USB and run `chipsharp flash`, with the `.dll` (it builds the program first) or the
-  `.hex`. It uploads the program through the Uno's USB port to its bootloader with avrdude, as the Arduino IDE does:
+- **On a real Uno**: plug it in by USB and run `chipsharp flash bin\Release\net10.0\UnoBlink.dll -t uno --port COM5`,
+  with the `.dll` (it builds the program first) or the `.hex`. It uploads the program through the Uno's USB port to its
+  bootloader, as the Arduino IDE does, but with ChipSharp's own STK500 client, [avr-serial](../tools/avr-serial.md),
+  not avrdude: it resets the Uno into optiboot, writes the pages, then reads each one back. Here it writes to optiboot
+  in chipsim, over a TCP port in place of COM5 (`chipsim atmega328p --boot optiboot_atmega328.hex --serial-tcp 5700
+  --ms 10000`, as [avr-serial](../tools/avr-serial.md#in-chipsim-by-hand) shows):
 
   ```
-  > chipsharp flash bin\Release\net10.0\UnoBlink.dll -t uno --port COM5
+  > chipsharp flash bin\Release\net10.0\UnoBlink.dll -t uno --port socket://127.0.0.1:5700
   ...\chipsharp-output\uno\UnoBlink.hex
   flash 1.2 KB of 31.5 KB (3.7%), RAM 17 bytes of 2 KB (stack 512 bytes reserved)
-  COM5: avrdude -c arduino -p atmega328p -P COM5 -b 115200 -D -U flash:w:...\chipsharp-output\uno\UnoBlink.hex:i
-  COM5: written and verified; the uno runs it
+  socket://127.0.0.1:5700: connecting to the bootloader (STK500) at 115200 baud (avr-serial: ChipSharp's own; --flasher avrdude runs avrdude)
+  socket://127.0.0.1:5700: the bootloader (STK500 4.4), the atmega328p
+  socket://127.0.0.1:5700: writing, 10 of 10 pages of 128 bytes
+  socket://127.0.0.1:5700: 1194 bytes written and verified (10 pages); the uno runs it
   ```
 
+  On a real Uno each line starts with its port, `COM5:`. avr-serial has not been tried on a real Uno yet (the reset
+  through DTR and RTS is not in chipsim); `--flasher avrdude` uploads with avrdude instead
+  (`avrdude -c arduino -p atmega328p -P COM5 -b 115200 -D -U flash:w:...\chipsharp-output\uno\UnoBlink.hex:i`).
   Without `--port` it takes the one serial port that looks like an Arduino's (Arduino's USB ids, or a clone's CH340,
   FT232R or CP210x chip), and otherwise lists the ports there are; Windows' Device Manager shows the Uno's under "Ports
-  (COM & LPT)". Close the serial monitor first: avrdude needs the port. The flasher is the target's (`uno.json`:
-  `"flasher": "avrdude"`, and `"avrdude"`: the programmer `arduino`, optiboot's STK500 protocol, at 115200 baud; the
-  chip is the `"mmcu"`); a board with another bootloader sets its own (the old Nano's, `nano-old-bootloader.json`: `"baud": 57600`). When avrdude
-  fails, the error says what is likely wrong (the port would not open, the bootloader did not answer, the chip is
-  another) and shows avrdude's last lines.
+  (COM & LPT)". Close the serial monitor first: the flasher needs the port. The flasher is the
+  target's (`uno.json`: `"flasher": "avr-serial"`, and `"avrdude"`, which avr-serial reads too: the programmer
+  `arduino`, optiboot's STK500 protocol, at 115200 baud; the chip is the `"mmcu"`); a board with another bootloader
+  sets its own (the old Nano's, `nano-old-bootloader.json`: `"baud": 57600`). When the flash fails, the error says
+  what is likely wrong (the port would not open, the bootloader did not answer, the chip is another;
+  AvrSerialFlasher.cs).
 
 ## The Uno's pins
 
@@ -266,6 +280,7 @@ The circuits are wired directly (Wokwi needs no resistors; a real LED or segment
 across a part: the LEDs' and the display's commons on GND, the button between D2 and GND, the LCD in I2C mode and the
 DS1307 on 5V, the servo and the knob on 5V. Where two parts' pins come in another order than the Uno's (an LCD's SDA
 above its SCL, A4 to the left of A5), two wires cross each other. In the simulator they all run as the tests run them
-(`node tools\avr-sim\run.mjs ...`, as each `Program.cs` says): the traffic light with
+(`node tools\avr-sim\run.mjs ...`, as each `Program.cs` says; `chipsim atmega328p ...` with the same options prints the
+same): the traffic light with
 `--input D2=low@2500ms --input D2=high@2700ms --i2c 0:39=lcd1602`, the clock with `--i2c 0:39=lcd1602
 --i2c 0:104=ds1307`, the servo with `--adc A0=2.5V`.

@@ -1,0 +1,3 @@
+# The recorded runs are kept byte for byte: no line-end normalization (the bootloader is named by the SHA-256 of its
+# bytes, and the expected serial output holds CR LF as the programs sent it)
+* -text

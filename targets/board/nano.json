@@ -43,14 +43,12 @@
   // the pins' names on the Nano's headers, by number
   "pinNames": ["D0", "D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D11", "D12", "D13",
     "A0", "A1", "A2", "A3", "A4", "A5", "A6", "A7"],
-  // chipsharp flash -t nano: avrdude, through the USB serial chip to optiboot, which speaks STK500 version 1
-  // ("arduino") at 115200 baud (boards.txt: upload.protocol=arduino, upload.speed=115200); the chip is the "mmcu"
-  // chipsharp flash writes it with ChipSharp's own STK500 and AVR109 clients (avr-serial); --flasher avrdude: avrdude
+  // chipsharp flash -t nano: ChipSharp's own STK500 version 1 client (avr-serial), through the USB serial chip to
+  // optiboot at 115200 baud (boards.txt: upload.protocol=arduino, upload.speed=115200); --flasher avrdude: avrdude, as
+  // "arduino" at the same speed (below), the chip its "mmcu"
   "flasher": "avr-serial",
-  // chipsharp setup -t nano: avrdude to flash, and the USB serial chip's driver: an FT232RL on Arduino's own, a
-  // CH340G on most clones
-  // chipsharp setup: no tool (avr-serial is ChipSharp's own); --with-fallback adds avrdude, for chipsharp flash
-  // --flasher avrdude
+  // chipsharp setup -t nano: no tool (avr-serial is ChipSharp's own); --with-fallback adds avrdude, for chipsharp flash
+  // --flasher avrdude. The USB serial chip's driver: an FT232RL on Arduino's own, a CH340G on most clones
   "tools": {
     "fallback": ["avrdude"],
     "drivers": ["CH340G USB-serial of most clones, USB 1a86:7523: WCH's driver, which Windows Update installs",

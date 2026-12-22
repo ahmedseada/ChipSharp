@@ -363,7 +363,7 @@ public sealed partial class Mpr121 : RegisterDevice
 
     private int Running() => Math.Min(Registers[0x5E] & 0x0F, 12);
 
-    [GeneratedRegex(@"^\d+$")]
+    [GeneratedRegex(@"^\d+\z")]
     private static partial Regex DigitsPattern();
 }
 
@@ -425,6 +425,6 @@ public sealed partial class Pcf8575 : II2cDevice
     {
     }
 
-    [GeneratedRegex(@"^\d+$")]
+    [GeneratedRegex(@"^\d+\z")]
     private static partial Regex DigitsPattern();
 }

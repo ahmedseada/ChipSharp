@@ -32,7 +32,13 @@ On Windows the bootloader (USB 16d0:0753) needs WinUSB once, with [Zadig](https:
 
 ## Simulate
 
-Without a board (Node.js, and `npm ci` in `tools\avr-sim` once), in the ATtiny85's model (tools/avr-sim/attiny85.mjs at the Digispark's 16.5 MHz, through run.mjs):
+Without a board, in the ATtiny85's model in ChipSharp's simulator at the Digispark's 16.5 MHz (`chipsim` is `src\ChipSharp.Simulators\bin\Release\net10.0\chipsim.exe`):
+
+```
+chipsim attiny85 chipsharp-output\digispark\DigisparkBlink.hex --board digispark --ms 1600
+```
+
+Or in tools/avr-sim's model (attiny85.mjs, through run.mjs; Node.js, and `npm ci` in `tools\avr-sim` once), which prints the same lines:
 
 ```
 node ..\..\tools\avr-sim\run.mjs chipsharp-output\digispark\DigisparkBlink.hex --chip attiny85 --board digispark --ms 1600

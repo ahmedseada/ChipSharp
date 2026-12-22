@@ -1,0 +1,7 @@
+socket://127.0.0.1:5751: connecting to the bootloader (STK500) at 115200 baud (avr-serial: ChipSharp's own; --flasher avrdude runs avrdude)
+socket://127.0.0.1:5751: the bootloader (STK500 4.4), the atmega328p
+socket://127.0.0.1:5751: writing, 16 of 40 pages of 128 bytes
+socket://127.0.0.1:5751: writing, 32 of 40 pages of 128 bytes
+socket://127.0.0.1:5751: writing, 40 of 40 pages of 128 bytes
+socket://127.0.0.1:5751: 5099 bytes written and verified (40 pages); the uno runs it
+(chipsharp flash's exit code: 0)

@@ -11,7 +11,7 @@ and the corpora, through llvm and in the VM. What differs is in its two board fi
 | | `nano` | `nano-old-bootloader` | `uno`, beside them |
 |---|---|---|---|
 | Arduino's menu | Arduino Nano, ATmega328P | Arduino Nano, ATmega328P (Old Bootloader) | Arduino Uno |
-| Bootloader, and avrdude's speed | optiboot, 115200 baud | ATmegaBOOT, 57600 baud | optiboot, 115200 baud |
+| Bootloader, and the upload's speed | optiboot, 115200 baud | ATmegaBOOT, 57600 baud | optiboot, 115200 baud |
 | Flash for the program | 30 KB (30720 bytes) | 30 KB (30720 bytes) | 31.5 KB (32256 bytes) |
 | Analog inputs | A0 to A7: 14 to 21 | A0 to A7: 14 to 21 | A0 to A5: 14 to 19 |
 | USB serial chip | FTDI FT232RL (Arduino's), WCH CH340G (most clones) | the same | ATmega16U2 |
@@ -35,8 +35,11 @@ and the corpora, through llvm and in the VM. What differs is in its two board fi
   program uses can be pins 0 to 19 (D0 to A5).`), and `-t uno`, whose DIP has neither, refuses 20 and 21 for all four
   (`GPIO 20 cannot be an analog input on the target 'uno'`). The simulator sets them as the others: `--adc A6=1V`
   (which `Adc.Read(20)` reads as 204). `examples/nano-analog` reads both.
-- **Flashing**: `chipsharp flash ... -t nano` runs avrdude as for the Uno, at the bootloader's speed
-  (`avrdude -c arduino -p atmega328p -P COM7 -b 115200 -D -U flash:w:...:i`; `-b 57600` for `-t nano-old-bootloader`).
+- **Flashing**: `chipsharp flash ... -t nano` writes it as for the Uno, with ChipSharp's own STK500 client
+  ([avr-serial](../tools/avr-serial.md)), at the bootloader's speed: 115200 baud, or 57600 for
+  `-t nano-old-bootloader` (`chipsharp flash` prints `connecting to the bootloader (STK500) at 57600 baud`).
+  `--flasher avrdude` runs avrdude instead (`avrdude -c arduino -p atmega328p -P COM7 -b 115200 -D -U flash:w:...:i`;
+  `-b 57600` for `-t nano-old-bootloader`).
   Without `--port` it finds the board by its USB serial chip, the FT232RL (USB 0403:6001) or the CH340G (1a86:7523),
   as it finds an Uno; that chip's DTR line resets the ATmega328P into its bootloader, as on the Uno. On Windows a
   CH340G needs WCH's driver first.
@@ -47,20 +50,24 @@ and the corpora, through llvm and in the VM. What differs is in its two board fi
 
 ## The two bootloaders
 
-A Nano's bootloader is what avrdude talks to through the USB serial chip, and the two speak at different speeds: the
-Nanos Arduino has made since it moved them to optiboot have optiboot (`-t nano`, 115200 baud); older ones, and many
-clones, ATmegaBOOT (`-t nano-old-bootloader`, 57600 baud). Nothing on the board says which; to tell, flash with
-`-t nano` first:
+A Nano's bootloader is what `chipsharp flash` talks to through the USB serial chip, and the two speak at different
+speeds: the Nanos Arduino has made since it moved them to optiboot have optiboot (`-t nano`, 115200 baud); older ones,
+and many clones, ATmegaBOOT (`-t nano-old-bootloader`, 57600 baud). Nothing on the board says which; to tell, flash
+with `-t nano` first:
 
 ```
 > chipsharp flash bin\Release\net10.0\NanoBlink.dll -t nano
 ```
 
 When the bootloader does not answer at 115200 baud, `flash` says so (`did not answer as its bootloader should`) and
-shows avrdude's last lines; the Nano then likely has the old bootloader, and `-t nano-old-bootloader` uploads the same
-`.hex` at 57600 baud. A Nano that the Arduino IDE uploads to only with "Processor: ATmega328P (Old Bootloader)" has it
-too. The program is the same either way: the bootloader decides only avrdude's speed, and both leave it 30 KB. The
-console is the program's own, 115200 baud with either.
+names `-t nano-old-bootloader` (AvrSerialFlasher.cs); the Nano then likely has the old bootloader, and
+`-t nano-old-bootloader` uploads the same `.hex` at 57600 baud. A Nano that the Arduino IDE uploads to only with
+"Processor: ATmega328P (Old Bootloader)" has it too. The program is the same either way: the bootloader decides only
+the upload's speed, and both leave it 30 KB. The console is the program's own, 115200 baud with either.
+
+chipsim runs both bootloaders, the real ones from Arduino's AVR core, and `chipsharp flash` writes through them over a
+TCP port: `chipsim atmega328p --boot ATmegaBOOT_168_atmega328.hex --serial-tcp 5702 --ms 13000`, then `chipsharp flash
+NanoBlink.hex -t nano-old-bootloader --port socket://127.0.0.1:5702` ([avr-serial](../tools/avr-serial.md#in-chipsim-by-hand)).
 
 ## Examples for the Nano
 
@@ -85,6 +92,8 @@ the serial example's first line: a test compares them, and checks that each READ
 and its program name the same pins. The tests build each as its README says, check the size it gives, and run it in
 avr8js with its README's command (`node ..\..\tools\avr-sim\run.mjs chipsharp-output\nano\<Name>.hex ...`): the
 pins and their times, the button, the console, the servo's pulses, the LCD's text, A6 and A7 set with `--adc A6=...`.
+chipsim runs the same commands with the same lines: `chipsim atmega328p chipsharp-output\nano\<Name>.hex ...` ([The AVR
+chips in chipsim](../hardware/simulator.md#the-avr-chips-in-chipsim)).
 The circuits are wired directly (Wokwi needs no resistors); a real LED or segment needs a resistor of 220 ohm in series.
 
 The owner's two-lane traffic light with an LCD as it is (`PicoTrafficLightLcd`, which the ESP32-C5, the ESP32 and the

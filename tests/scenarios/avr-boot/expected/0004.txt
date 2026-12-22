@@ -1,0 +1,1130 @@
+booting {image} (7621 bytes of flash), running 6000 ms of simulated time
+[     0.000 ms] bootloader: {bootloader}, 4090 bytes in the boot section from 0x7000 (4096 bytes; the high fuse 0xd8, BOOTRST): the chip starts there
+[     0.000 ms] serial: the USB serial port plays back {input:session} (180 events)
+[    65.115 ms] D13 low
+[    65.115 ms] D17 low
+[    65.115 ms] D30 low
+[    65.116 ms] D30 high
+[    65.116 ms] D17 high
+[    66.274 ms] USB attached, full speed
+[   166.274 ms] USB bus reset
+[   186.410 ms] USB SET_ADDRESS 5
+[   188.494 ms] USB device 1209:0001, USB 2.00, class ef/02/01, endpoint 0 of 64 bytes
+[   188.774 ms] USB configuration: 2 interfaces, CDC ACM (interface 0, data 1, with an interface association), notification IN 0x81, bulk IN 0x83 and OUT 0x02 of 64 bytes, 500 mA
+[   189.095 ms] USB strings: manufacturer "ChipSharp", product "ChipSharp Pro Micro"
+[   189.155 ms] USB SET_CONFIGURATION 1
+[   189.155 ms] USB port opened: 115200 baud, DTR on
+[  1685.004 ms] serial: a client connected on tcp
+[  1685.004 ms] USB port: 1200 baud, DTR on
+[  1686.004 ms] USB port: 1200 baud, DTR off
+[  1814.093 ms] watchdog reset: MCUSR WDRF set, the bootloader's key 0x7777 at 0x0800 and 0x0000 at 0x0afe (RAMEND - 1); the chip starts again at its bootloader (0x7000)
+[  1814.093 ms] USB detached
+[  1814.093 ms] D17 input
+[  1814.093 ms] D13 input
+[  1814.093 ms] D30 input
+[  1879.208 ms] D13 low
+[  1879.209 ms] D17 low
+[  1879.209 ms] D30 low
+[  1879.209 ms] D30 high
+[  1879.209 ms] D17 high
+[  1879.325 ms] USB attached, full speed
+[  1881.549 ms] D13 high
+[  1881.575 ms] D13 low
+[  1883.769 ms] D13 high
+[  1883.812 ms] D13 low
+[  1885.989 ms] D13 high
+[  1886.049 ms] D13 low
+[  1888.209 ms] D13 high
+[  1888.292 ms] D13 low
+[  1890.434 ms] D13 high
+[  1890.529 ms] D13 low
+[  1892.654 ms] D13 high
+[  1892.766 ms] D13 low
+[  1894.874 ms] D13 high
+[  1895.003 ms] D13 low
+[  1897.093 ms] D13 high
+[  1897.246 ms] D13 low
+[  1899.319 ms] D13 high
+[  1899.483 ms] D13 low
+[  1901.539 ms] D13 high
+[  1901.720 ms] D13 low
+[  1903.759 ms] D13 high
+[  1903.957 ms] D13 low
+[  1905.978 ms] D13 high
+[  1906.194 ms] D13 low
+[  1908.198 ms] D13 high
+[  1908.437 ms] D13 low
+[  1910.424 ms] D13 high
+[  1910.674 ms] D13 low
+[  1912.643 ms] D13 high
+[  1912.911 ms] D13 low
+[  1914.863 ms] D13 high
+[  1915.148 ms] D13 low
+[  1917.083 ms] D13 high
+[  1917.391 ms] D13 low
+[  1919.309 ms] D13 high
+[  1919.628 ms] D13 low
+[  1921.528 ms] D13 high
+[  1921.865 ms] D13 low
+[  1923.748 ms] D13 high
+[  1924.102 ms] D13 low
+[  1925.968 ms] D13 high
+[  1926.344 ms] D13 low
+[  1928.188 ms] D13 high
+[  1928.582 ms] D13 low
+[  1930.413 ms] D13 high
+[  1930.819 ms] D13 low
+[  1932.633 ms] D13 high
+[  1933.055 ms] D13 low
+[  1934.853 ms] D13 high
+[  1935.298 ms] D13 low
+[  1937.072 ms] D13 high
+[  1937.535 ms] D13 low
+[  1939.298 ms] D13 high
+[  1939.772 ms] D13 low
+[  1941.518 ms] D13 high
+[  1942.009 ms] D13 low
+[  1943.738 ms] D13 high
+[  1944.252 ms] D13 low
+[  1945.957 ms] D13 high
+[  1946.489 ms] D13 low
+[  1948.177 ms] D13 high
+[  1948.726 ms] D13 low
+[  1950.403 ms] D13 high
+[  1950.963 ms] D13 low
+[  1952.622 ms] D13 high
+[  1953.200 ms] D13 low
+[  1954.842 ms] D13 high
+[  1955.443 ms] D13 low
+[  1957.062 ms] D13 high
+[  1957.680 ms] D13 low
+[  1959.288 ms] D13 high
+[  1959.917 ms] D13 low
+[  1961.507 ms] D13 high
+[  1962.154 ms] D13 low
+[  1963.727 ms] D13 high
+[  1964.397 ms] D13 low
+[  1965.947 ms] D13 high
+[  1966.634 ms] D13 low
+[  1968.167 ms] D13 high
+[  1968.871 ms] D13 low
+[  1970.392 ms] D13 high
+[  1971.108 ms] D13 low
+[  1972.612 ms] D13 high
+[  1973.351 ms] D13 low
+[  1974.832 ms] D13 high
+[  1975.588 ms] D13 low
+[  1977.051 ms] D13 high
+[  1977.825 ms] D13 low
+[  1979.277 ms] D13 high
+[  1979.325 ms] USB bus reset
+[  1980.062 ms] D13 low
+[  1981.497 ms] D13 high
+[  1982.305 ms] D13 low
+[  1983.717 ms] D13 high
+[  1984.542 ms] D13 low
+[  1985.936 ms] D13 high
+[  1986.779 ms] D13 low
+[  1988.156 ms] D13 high
+[  1989.016 ms] D13 low
+[  1990.391 ms] D13 high
+[  1991.268 ms] D13 low
+[  1992.611 ms] D13 high
+[  1993.505 ms] D13 low
+[  1994.831 ms] D13 high
+[  1995.742 ms] D13 low
+[  1997.051 ms] D13 high
+[  1997.979 ms] D13 low
+[  1999.276 ms] D13 high
+[  1999.484 ms] USB SET_ADDRESS 5
+[  2000.332 ms] D13 low
+[  2001.586 ms] USB device 1b4f:9205, USB 1.10, class 02/00/00, endpoint 0 of 8 bytes
+[  2001.906 ms] USB configuration: 2 interfaces, CDC ACM (interface 0, data 1), notification IN 0x82, bulk IN 0x83 and OUT 0x04 of 16 bytes, 100 mA
+[  2002.179 ms] D13 high
+[  2002.306 ms] USB strings: manufacturer "Pro Micro 5V  ", product "SparkFun Electronics"
+[  2002.346 ms] USB SET_CONFIGURATION 1
+[  2002.346 ms] USB port opened: 115200 baud, DTR on
+[  2002.446 ms] USB error: SET_CONTROL_LINE_STATE (21 22 03 00 00 00 00 00) was stalled
+[  2003.314 ms] D13 low
+[  2004.571 ms] D13 high
+[  2005.551 ms] D13 low
+[  2006.791 ms] D13 high
+[  2007.788 ms] D13 low
+[  2009.010 ms] D13 high
+[  2010.025 ms] D13 low
+[  2011.236 ms] D13 high
+[  2012.268 ms] D13 low
+[  2013.456 ms] D13 high
+[  2014.505 ms] D13 low
+[  2015.675 ms] D13 high
+[  2016.742 ms] D13 low
+[  2017.895 ms] D13 high
+[  2018.979 ms] D13 low
+[  2020.115 ms] D13 high
+[  2021.222 ms] D13 low
+[  2022.341 ms] D13 high
+[  2023.459 ms] D13 low
+[  2024.560 ms] D13 high
+[  2025.696 ms] D13 low
+[  2026.780 ms] D13 high
+[  2027.933 ms] D13 low
+[  2029.000 ms] D13 high
+[  2030.170 ms] D13 low
+[  2031.225 ms] D13 high
+[  2032.413 ms] D13 low
+[  2033.445 ms] D13 high
+[  2034.650 ms] D13 low
+[  2035.665 ms] D13 high
+[  2036.887 ms] D13 low
+[  2037.885 ms] D13 high
+[  2039.124 ms] D13 low
+[  2040.104 ms] D13 high
+[  2041.367 ms] D13 low
+[  2042.330 ms] D13 high
+[  2043.604 ms] D13 low
+[  2044.550 ms] D13 high
+[  2045.841 ms] D13 low
+[  2046.770 ms] D13 high
+[  2048.078 ms] D13 low
+[  2048.989 ms] D13 high
+[  2050.321 ms] D13 low
+[  2051.209 ms] D13 high
+[  2052.558 ms] D13 low
+[  2053.435 ms] D13 high
+[  2054.795 ms] D13 low
+[  2055.654 ms] D13 high
+[  2057.032 ms] D13 low
+[  2057.874 ms] D13 high
+[  2059.274 ms] D13 low
+[  2060.094 ms] D13 high
+[  2061.512 ms] D13 low
+[  2062.320 ms] D13 high
+[  2063.749 ms] D13 low
+[  2064.539 ms] D13 high
+[  2065.985 ms] D13 low
+[  2066.759 ms] D13 high
+[  2068.228 ms] D13 low
+[  2068.979 ms] D13 high
+[  2070.465 ms] D13 low
+[  2071.199 ms] D13 high
+[  2072.702 ms] D13 low
+[  2073.424 ms] D13 high
+[  2074.939 ms] D13 low
+[  2075.644 ms] D13 high
+[  2077.176 ms] D13 low
+[  2077.864 ms] D13 high
+[  2079.419 ms] D13 low
+[  2080.083 ms] D13 high
+[  2081.656 ms] D13 low
+[  2082.309 ms] D13 high
+[  2083.893 ms] D13 low
+[  2084.529 ms] D13 high
+[  2086.130 ms] D13 low
+[  2086.749 ms] D13 high
+[  2088.373 ms] D13 low
+[  2088.968 ms] D13 high
+[  2090.610 ms] D13 low
+[  2091.188 ms] D13 high
+[  2092.847 ms] D13 low
+[  2093.414 ms] D13 high
+[  2095.084 ms] D13 low
+[  2095.633 ms] D13 high
+[  2097.327 ms] D13 low
+[  2097.853 ms] D13 high
+[  2099.564 ms] D13 low
+[  2100.073 ms] D13 high
+[  2101.801 ms] D13 low
+[  2102.299 ms] D13 high
+[  2104.038 ms] D13 low
+[  2104.518 ms] D13 high
+[  2106.281 ms] D13 low
+[  2106.738 ms] D13 high
+[  2108.518 ms] D13 low
+[  2108.958 ms] D13 high
+[  2110.755 ms] D13 low
+[  2111.178 ms] D13 high
+[  2112.992 ms] D13 low
+[  2113.403 ms] D13 high
+[  2115.235 ms] D13 low
+[  2115.623 ms] D13 high
+[  2117.472 ms] D13 low
+[  2117.843 ms] D13 high
+[  2119.709 ms] D13 low
+[  2120.062 ms] D13 high
+[  2121.946 ms] D13 low
+[  2122.288 ms] D13 high
+[  2124.183 ms] D13 low
+[  2124.508 ms] D13 high
+[  2126.426 ms] D13 low
+[  2126.728 ms] D13 high
+[  2128.663 ms] D13 low
+[  2128.947 ms] D13 high
+[  2130.900 ms] D13 low
+[  2131.167 ms] D13 high
+[  2133.137 ms] D13 low
+[  2133.393 ms] D13 high
+[  2135.380 ms] D13 low
+[  2135.612 ms] D13 high
+[  2137.617 ms] D13 low
+[  2137.832 ms] D13 high
+[  2139.854 ms] D13 low
+[  2140.052 ms] D13 high
+[  2142.090 ms] D13 low
+[  2142.278 ms] D13 high
+[  2144.333 ms] D13 low
+[  2144.497 ms] D13 high
+[  2146.570 ms] D13 low
+[  2146.717 ms] D13 high
+[  2148.807 ms] D13 low
+[  2148.937 ms] D13 high
+[  2151.044 ms] D13 low
+[  2151.157 ms] D13 high
+[  2153.287 ms] D13 low
+[  2153.382 ms] D13 high
+[  2155.524 ms] D13 low
+[  2155.602 ms] D13 high
+[  2157.761 ms] D13 low
+[  2157.822 ms] D13 high
+[  2159.998 ms] D13 low
+[  2160.041 ms] D13 high
+[  2162.241 ms] D13 low
+[  2162.267 ms] D13 high
+[  2164.478 ms] D13 low
+[  2164.487 ms] D13 high
+[  2166.712 ms] D13 low
+[  2166.739 ms] D13 high
+[  2168.947 ms] D13 low
+[  2168.990 ms] D13 high
+[  2171.181 ms] D13 low
+[  2171.248 ms] D13 high
+[  2173.421 ms] D13 low
+[  2173.500 ms] D13 high
+[  2175.655 ms] D13 low
+[  2175.752 ms] D13 high
+[  2177.890 ms] D13 low
+[  2178.003 ms] D13 high
+[  2180.124 ms] D13 low
+[  2180.261 ms] D13 high
+[  2182.364 ms] D13 low
+[  2182.513 ms] D13 high
+[  2184.598 ms] D13 low
+[  2184.764 ms] D13 high
+[  2186.832 ms] D13 low
+[  2187.016 ms] D13 high
+[  2189.067 ms] D13 low
+[  2189.274 ms] D13 high
+[  2191.050 ms] D17 low
+[  2191.055 ms] D30 low
+[  2191.342 ms] D13 low
+[  2191.561 ms] D13 high
+[  2193.595 ms] D13 low
+[  2193.831 ms] D13 high
+[  2195.850 ms] D13 low
+[  2196.103 ms] D13 high
+[  2198.105 ms] D13 low
+[  2198.383 ms] D13 high
+[  2200.363 ms] D13 low
+[  2200.651 ms] D13 high
+[  2202.613 ms] D13 low
+[  2202.919 ms] D13 high
+[  2204.867 ms] D13 low
+[  2205.191 ms] D13 high
+[  2207.118 ms] D13 low
+[  2207.466 ms] D13 high
+[  2218.033 ms] D13 low
+[  2218.392 ms] D13 high
+[  2220.282 ms] D13 low
+[  2220.658 ms] D13 high
+[  2231.209 ms] D13 low
+[  2231.603 ms] D13 high
+[  2242.124 ms] D13 low
+[  2242.535 ms] D13 high
+[  2244.372 ms] D13 low
+[  2244.808 ms] D13 high
+[  2255.299 ms] D13 low
+[  2255.753 ms] D13 high
+[  2266.214 ms] D13 low
+[  2266.685 ms] D13 high
+[  2268.463 ms] D13 low
+[  2268.951 ms] D13 high
+[  2279.390 ms] D13 low
+[  2279.896 ms] D13 high
+[  2290.305 ms] D13 low
+[  2290.828 ms] D13 high
+[  2292.553 ms] D13 low
+[  2301.773 ms] D13 high
+[  2303.480 ms] D13 low
+[  2304.039 ms] D13 high
+[  2314.395 ms] D13 low
+[  2314.971 ms] D13 high
+[  2316.644 ms] D13 low
+[  2325.916 ms] D13 high
+[  2327.571 ms] D13 low
+[  2328.182 ms] D13 high
+[  2338.486 ms] D13 low
+[  2339.126 ms] D13 high
+[  2340.741 ms] D13 low
+[  2350.059 ms] D13 high
+[  2351.661 ms] D13 low
+[  2352.325 ms] D13 high
+[  2362.576 ms] D13 low
+[  2363.269 ms] D13 high
+[  2364.832 ms] D13 low
+[  2374.202 ms] D13 high
+[  2375.759 ms] D13 low
+[  2376.468 ms] D13 high
+[  2386.667 ms] D13 low
+[  2387.412 ms] D13 high
+[  2388.922 ms] D13 low
+[  2398.345 ms] D13 high
+[  2399.849 ms] D13 low
+[  2400.610 ms] D13 high
+[  2410.764 ms] D13 low
+[  2411.543 ms] D13 high
+[  2413.018 ms] D13 low
+[  2413.821 ms] D13 high
+[  2423.933 ms] D13 low
+[  2424.766 ms] D13 high
+[  2434.860 ms] D13 low
+[  2435.691 ms] D13 high
+[  2437.108 ms] D13 low
+[  2437.964 ms] D13 high
+[  2448.023 ms] D13 low
+[  2448.909 ms] D13 high
+[  2458.950 ms] D13 low
+[  2459.841 ms] D13 high
+[  2461.199 ms] D13 low
+[  2470.786 ms] D13 high
+[  2472.126 ms] D13 low
+[  2473.052 ms] D13 high
+[  2483.041 ms] D13 low
+[  2483.984 ms] D13 high
+[  2485.289 ms] D13 low
+[  2494.929 ms] D13 high
+[  2496.217 ms] D13 low
+[  2497.195 ms] D13 high
+[  2507.132 ms] D13 low
+[  2508.140 ms] D13 high
+[  2509.380 ms] D13 low
+[  2519.067 ms] D13 high
+[  2520.302 ms] D13 low
+[  2521.333 ms] D13 high
+[  2531.217 ms] D13 low
+[  2532.278 ms] D13 high
+[  2533.466 ms] D13 low
+[  2543.210 ms] D13 high
+[  2544.393 ms] D13 low
+[  2545.476 ms] D13 high
+[  2555.308 ms] D13 low
+[  2556.421 ms] D13 high
+[  2557.557 ms] D13 low
+[  2567.354 ms] D13 high
+[  2568.484 ms] D13 low
+[  2569.620 ms] D13 high
+[  2579.399 ms] D13 low
+[  2580.564 ms] D13 high
+[  2581.647 ms] D13 low
+[  2591.497 ms] D13 high
+[  2592.574 ms] D13 low
+[  2593.769 ms] D13 high
+[  2603.489 ms] D13 low
+[  2604.714 ms] D13 high
+[  2605.745 ms] D13 low
+[  2615.640 ms] D13 high
+[  2616.665 ms] D13 low
+[  2617.913 ms] D13 high
+[  2627.580 ms] D13 low
+[  2628.858 ms] D13 high
+[  2629.836 ms] D13 low
+[  2639.790 ms] D13 high
+[  2640.751 ms] D13 low
+[  2642.061 ms] D13 high
+[  2643.004 ms] D13 low
+[  2652.993 ms] D13 high
+[  2653.931 ms] D13 low
+[  2663.938 ms] D13 high
+[  2664.846 ms] D13 low
+[  2666.204 ms] D13 high
+[  2675.773 ms] D13 low
+[  2677.149 ms] D13 high
+[  2678.022 ms] D13 low
+[  2688.081 ms] D13 high
+[  2688.937 ms] D13 low
+[  2690.347 ms] D13 high
+[  2699.864 ms] D13 low
+[  2701.292 ms] D13 high
+[  2702.112 ms] D13 low
+[  2712.224 ms] D13 high
+[  2713.027 ms] D13 low
+[  2714.495 ms] D13 high
+[  2715.281 ms] D13 low
+[  2716.121 ms] USB: SCATERIN10Y D Ù !
+[  2716.121 ms] USB: $
+[  2716.121 ms] USB: '
+[  2716.201 ms] USB: *
+[  2716.201 ms] USB: 
+[  2716.201 ms] USB: 
+[  2716.201 ms] USB: -
+[  2716.281 ms] USB: 
+[  2716.281 ms] USB: 0
+[  2716.361 ms] USB: ÍÜ
+[  2716.361 ms] USB: 
+[  2716.361 ms] USB: 
+[  2716.361 ms] USB: 
+[  2716.441 ms] USB: 
+[  2716.441 ms] USB: 9
+[  2716.441 ms] USB: 3
+[  2716.441 ms] USB: 
+[  2716.522 ms] USB: M
+[  2716.522 ms] USB: 
+[  2716.522 ms] USB: 
+[  2716.602 ms] USB: 
+[  2716.602 ms] USB: 6
+[  2716.602 ms] USB: 
+[  2716.602 ms] USB: 
+[  2716.682 ms] USB: 
+[  2716.682 ms] USB: 
+[  2716.682 ms] USB: 
+[  2716.682 ms] USB: 
+[  2717.409 ms] D13 high
+[  2718.177 ms] D13 low
+[  2719.682 ms] D13 high
+[  2720.433 ms] D13 low
+[  2721.124 ms] USB: 
+[  2721.124 ms] USB: 
+[  2721.124 ms] USB: 
+[  2721.124 ms] USB: 
+[  2721.204 ms] USB: 
+[  2721.204 ms] USB: 
+[  2721.204 ms] USB: 
+[  2721.204 ms] USB: 
+[  2721.284 ms] USB: 
+[  2721.284 ms] USB: 
+[  2721.284 ms] USB: 
+[  2722.595 ms] D13 high
+[  2723.343 ms] D13 low
+[  2724.871 ms] D13 high
+[  2725.127 ms] USB:      tick  ï@	   	K  ú   	    $ $$$  @	 
+[  2726.239 ms] D13 low
+[  2727.799 ms] D13 high
+[  2728.490 ms] D13 low
+[  2730.712 ms] D13 high
+[  2731.401 ms] D13 low
+[  2732.981 ms] D13 high
+[  2734.296 ms] D13 low
+[  2735.909 ms] D13 high
+[  2736.548 ms] D13 low
+[  2737.214 ms] USB:    @  @  	C h i p S h a r p (C h i p S h a r p   P r o   M i c r o Á66o¯¿Ïßïÿ ààêèlæà\Hx8Æã¸Ã)	µÇè_OHÃOO<ìÏ$¾ÍïÚàÞ¿Í¿ à±àîëôáãàÀ¨¹Ù÷¥ã±àäàÀ¨¹á÷føþÏføþÏpx® 87p6`5ö bÐsðdàñàñeðtðððc°á$ñr°á$ñ½ÏÙú¬`â.f'w'Ë"3DUfwj{(ðj{#
+[  2738.822 ms] D13 high
+[  2739.462 ms] D13 low
+[  2741.761 ms] D13 high
+[  2742.365 ms] D13 low
+[  2744.032 ms] D13 high
+[  2744.618 ms] D13 low
+[  2746.952 ms] D13 high
+[  2747.538 ms] D13 low
+[  2749.584 ms] USB: a÷¶/?9: ;0<_O/O?O0< ;:9?/¾èa a ·¿á` ` ·h¿¿   à»o à ·ø   ¿I/U'/'/'++¯¿Ïßïÿ äààðä à0àYA*/Rðaq	ð?·øð à ?¿Ï,Ý$.-3'2/"',)=)(9 1`ó@Q`@p@1àAQun	ô1-1p00	ðÐÏÿïßÏ¿¯?O_o¯¿Ïßïÿ|û/·ø  /¿@àPà!àN_ô!-!p 0	ðEÀ(/3'/'/'++àà/à0à)j<!àà4äøÂèùàð-0¿ô`ärä0Ç	ôÂæ÷è
+[  2749.584 ms] USB: ù
+[  2749.890 ms] D13 high
+[  2750.441 ms] D13 low
+[  2752.161 ms] D13 high
+[  2752.701 ms] D13 low
+[  2753.426 ms] USB: á_ñäõ	ô!-!p2. í7àJ++È*Ù*Ã¨¶¡¤#- 0jõ	ðÉÏÿïßÏ¿¯o_O?Aà*
+[  2755.098 ms] D13 high
+[  2755.614 ms] D13 low
+[  2758.018 ms] D13 high
+[  2758.517 ms] D13 low
+[  2760.289 ms] D13 high
+[  2760.777 ms] D13 low
+[  2763.227 ms] D13 high
+[  2763.690 ms] D13 low
+[  2766.145 ms] D13 high
+[  2766.591 ms] D13 low
+[  2768.417 ms] D13 high
+[  2768.853 ms] D13 low
+[  2771.345 ms] D13 high
+[  2771.763 ms] D13 low
+[  2774.259 ms] D13 high
+[  2774.653 ms] D13 low
+[  2776.527 ms] D13 high
+[  2776.910 ms] D13 low
+[  2779.456 ms] D13 high
+[  2779.821 ms] D13 low
+[  2782.369 ms] D13 high
+[  2782.717 ms] D13 low
+[  2784.638 ms] D13 high
+[  2784.968 ms] D13 low
+[  2785.128 ms] USB: Ðè/ÿ'5 à0à0ð"3#\>Où 1!1ðù	ßïÿØ à× êØ à¿á½á½|	.ä2Ò.ô	íà!ðµp0ô	2-ó¼Ø ÿïß'à=8ôò./-öÏéØ à á àâ àEÚÏµp¶$ïÿ/?O_o¯¿ÏßïÿÍ·Þ·*¶øÞ¿¾Í¿é è p0	ô¯ÁÞÍ ñ -¨¹Ñ÷ïè /'¬J/U'T/D'H+Y+è.ÿ$iv/pv/8p0Að0Ùðé âë Áààðàúé0Ìð0ôfÀ0	ô©À0	ôiÀ0I÷AQ1÷hÁa:ô2ôàà`àpàGàÀ0ð0À0÷	ôqÀ0	ðÑÏTÀa2	ðÍÏ2	ôMÁ2	ô¦À2	ðÄÏàj0	ô¾Ïò 0qð0ðà'PO à±à ñ -¨¹Ñ÷ïè +Á0÷	ô(À0	ð¡Ï/wã àj0ðïè àj0	ôÁhã Á0	ôUÀ0	ðÏFÎ	`àpàAà3Àoqb0	ðûÀAQ	ð÷Àïpðpp(/$P-?ôlÏé 0	ðÓÀâë äÀoqb0ôïpðp1ã0ñ`ôpé ë ppé Î	`àpàBàPàöÐÀoq`0	ðAÏ0ð>Ï0ð¿FIH¶ÀBáPàiëpà¡0	ôwÀ¢0	ðZÀKäPàkìpà0	ð"ÏlÀGI $à`àpààðAà;æ÷	ôA-Apîïÿç%4\í`àxàïà+?5	ðË@0	ðHÀ@GAp@0	ðBÀLí+?4ð  0Gç'74Að  00ÿ
+[  2785.128 ms] USB:  þ
+[  2787.566 ms] D13 high
+[  2787.879 ms] D13 low
+[  2789.210 ms] USB: 'ç7çü1 ` Jáà¨` ` RÀDàPàfáqà£0ô0ðDáPàjáqà£0ô0QðHâPànâqà£0	ð¸Î0	ðµÎààjÏü@QgçG7V	ð-ÀHáPJ¨@` P` @àPàlí+?6!ð@þ
+[  2789.210 ms] USB: Pÿ
+[  2790.479 ms] D13 high
+[  2790.775 ms] D13 low
+[  2792.755 ms] D13 high
+[  2793.026 ms] D13 low
+[  2795.676 ms] D13 high
+[  2795.936 ms] D13 low
+[  2798.589 ms] D13 high
+[  2798.832 ms] D13 low
+[  2800.864 ms] D13 high
+[  2801.760 ms] D13 low
+[  2803.814 ms] D13 high
+[  2804.015 ms] D13 low
+[  2806.067 ms] D13 high
+[  2806.251 ms] D13 low
+[  2808.989 ms] D13 high
+[  2809.173 ms] D13 low
+[  2811.927 ms] D13 high
+[  2812.075 ms] D13 low
+[  2814.193 ms] D13 high
+[  2814.325 ms] D13 low
+[  2816.447 ms] D13 high
+[  2816.561 ms] D13 low
+[  2819.389 ms] D13 high
+[  2819.485 ms] D13 low
+[  2822.309 ms] D13 high
+[  2822.388 ms] D13 low
+[  2824.580 ms] D13 high
+[  2824.642 ms] D13 low
+[  2827.518 ms] D13 high
+[  2827.562 ms] D13 low
+[  2830.434 ms] D13 high
+[  2830.460 ms] D13 low
+[  2832.707 ms] D13 high
+[  2832.716 ms] D13 low
+[  2833.681 ms] USB: üQ@Àáë !à0àêð"3ûÏ ê ê àë 0ôHé àj0ðïè *¶øÞ¿¾Í¿ÿïßÏ¿¯o_O?/ÿï¾¶$/á /p-ç)' á 0¸ðé àë ì ãí àð FGIHâ p0ÉðH0©ðàé ò 0±ðãè HH0)ôâ â /¾Hp0)ðè r0÷Hp0÷ÝÏ/?O_o¯¿Ïßïÿt.{l\áñ	ôwÀ@àPà3àÚJ·øE0	ðiÀF0	ôdÀG0	ô_À0é è r0	ð%À¿*c.Ñ¢*;	6-\I0	ðSÀà4àcàpàð-p0	ôEÀ.À'-öêû 01ð/#ôÿwÀñ ®¿(ôè r0I÷ è  rà 0!ôãè àHâ `â I¿J®¿ôÏ¿ÿïßÏ¿¯o_O?/àIëÏE0	ô Àøºh n o q r É qÉ H0)ðâ `â à¿xøüÏ/?O_o¯¿Ïßïÿ9zk\æ÷GðCaq	ôFÀ ààäà,àj0	ð;À¤@Q@4QðÁðõàñÆÙÁÑ)ðüdñÀ``ñ 1¡±y÷ïè àæ÷àð-@4Qô-#ôÃÏp0	ð¿ÏÿïßÏ¿¯o_O?/O_o¯¿Ïßïÿ¸.`¨.|ààà#à0à9,Ll è /-#0	ðÀá p0Ñô.?	¢BSÂÓ!àA41/*S£ÄÕð!-!p 0|	ðÙÏ!/ÿïßÏ¿¯o_Oåà©å±à!àIåQà1à0é ë  ë üd`ì ýd`í 3a÷àê ê é æ/?O_o¯¿Ïßïÿ	ô±Àü8?)/ü"#ð ±Àÿw¥´)/"#2ðüâó Àwüüåô/#2ðýBS 1À¿wý%4ýET`àpàà"01FW	ð-/p0	ðiÀ/#
+[  2835.628 ms] D13 high
+[  2837.122 ms] USB: ôdÀà-#
+[  2838.532 ms] D13 low
+[  2838.541 ms] D13 high
+[  2838.550 ms] D13 low
+[  2840.783 ms] D13 high
+[  2840.809 ms] D13 low
+[  2843.659 ms] D13 high
+[  2843.709 ms] D13 low
+[  2845.907 ms] D13 high
+[  2845.967 ms] D13 low
+[  2848.816 ms] D13 high
+[  2848.893 ms] D13 low
+[  2851.710 ms] D13 high
+[  2851.805 ms] D13 low
+[  2853.946 ms] D13 high
+[  2854.058 ms] D13 low
+[  2856.856 ms] D13 high
+[  2856.985 ms] D13 low
+[  2859.739 ms] D13 high
+[  2859.885 ms] D13 low
+[  2861.979 ms] D13 high
+[  2862.143 ms] D13 low
+[  2863.519 ms] USB: ð-p0	ðdÀàà!à0àl\L,!àÀÑ®¿	ð!-!p 0iôÓ¬½,"#:ð/_?O¥OO_O.À!àô!-!p 0QôC	Ã¶hy	bàÀÑ®¿ô-p0AôÃ¢º¼/_?O¥OO_OIÊaàÀÑ®¿ða-ap`0iZQð®Ïh/w'apppÃ§¼ÿïßÏ¿¯o_O?//?O_o¯¿ÏßïÿÏßÍ·Þ·ÄTÐ@¶øÞ¿¾Í¿Jyk\ à0à¶%?¯.¯%¾à(9ô-p®M[_OZI0	ðÀ©¹ÁÑYðúîÿêû/#Zð ±Àõäõ/#2ðÀÿw¥´Àÿw¨/»'KL	ô#À*0L K pLíÑôr/wwi//-¨¹bs P¼MoEs@Î­&À pÀÎMï_ï¹=o	Ó à0à¢±í)ô°L KÀ*íMï_ï	ð­Î¹o	¢±O__OoOOàN_hyð-p0 à0à	ð|Ïéú`qaq!ðÎbÌ[ßO¶øÞ¿¾Í¿ßÏÿïßÏ¿¯o_O?//?O_o¯¿ÏßïÿÏßÍ·Þ·/¶øÞ¿¾Í¿ZIlàà!1ü1ðààëàðà1Î¸Æ*à0à9@àPàz//YJµÄ§òÈcÑ®¿à
+[  2864.883 ms] D13 high
+[  2865.081 ms] D13 low
+[  2867.602 ms] USB: 0Îßô-p10d	ðÖÏß1ðß ±âß}C	màpàn	Èb/¶øÞ¿¾Í¿ßÏÿïßÏ¿¯o_O?/«àà¼duã/þ/ÿ#
+[  2867.682 ms] USB: ðºî#
+[  2867.797 ms] D13 high
+[  2867.996 ms] D13 low
+[  2870.031 ms] D13 high
+[  2870.247 ms] D13 low
+[  2872.927 ms] D13 high
+[  2873.174 ms] D13 low
+[  2875.836 ms] D13 high
+[  2876.086 ms] D13 low
+[  2878.072 ms] D13 high
+[  2878.339 ms] D13 low
+[  2880.967 ms] D13 high
+[  2881.265 ms] D13 low
+[  2883.876 ms] D13 high
+[  2884.177 ms] D13 low
+[  2886.112 ms] D13 high
+[  2886.431 ms] D13 low
+[  2889.007 ms] D13 high
+[  2889.357 ms] D13 low
+[  2891.255 ms] D13 high
+[  2891.608 ms] D13 low
+[  2893.477 ms] D13 high
+[  2893.854 ms] D13 low
+[  2894.020 ms] serial: the client closed the connection
+[  2895.705 ms] D13 high
+[  2896.093 ms] D13 low
+[  2897.927 ms] D13 high
+[  2898.332 ms] D13 low
+[  2900.149 ms] D13 high
+[  2900.571 ms] D13 low
+[  2902.370 ms] D13 high
+[  2902.817 ms] D13 low
+[  2904.592 ms] D13 high
+[  2905.056 ms] D13 low
+[  2906.821 ms] D13 high
+[  2907.295 ms] D13 low
+[  2909.043 ms] D13 high
+[  2909.534 ms] D13 low
+[  2911.264 ms] D13 high
+[  2911.780 ms] D13 low
+[  2913.486 ms] D13 high
+[  2914.019 ms] D13 low
+[  2915.715 ms] D13 high
+[  2916.258 ms] D13 low
+[  2917.936 ms] D13 high
+[  2918.497 ms] D13 low
+[  2920.158 ms] D13 high
+[  2920.743 ms] D13 low
+[  2922.380 ms] D13 high
+[  2922.982 ms] D13 low
+[  2924.602 ms] D13 high
+[  2925.221 ms] D13 low
+[  2926.830 ms] D13 high
+[  2927.460 ms] D13 low
+[  2929.052 ms] D13 high
+[  2929.706 ms] D13 low
+[  2931.274 ms] D13 high
+[  2931.945 ms] D13 low
+[  2933.495 ms] D13 high
+[  2934.184 ms] D13 low
+[  2935.724 ms] D13 high
+[  2936.423 ms] D13 low
+[  2937.946 ms] D13 high
+[  2938.662 ms] D13 low
+[  2940.168 ms] D13 high
+[  2940.908 ms] D13 low
+[  2942.389 ms] D13 high
+[  2943.147 ms] D13 low
+[  2944.611 ms] D13 high
+[  2945.386 ms] D13 low
+[  2946.840 ms] D13 high
+[  2947.625 ms] D13 low
+[  2949.061 ms] D13 high
+[  2949.870 ms] D13 low
+[  2951.283 ms] D13 high
+[  2952.109 ms] D13 low
+[  2953.505 ms] D13 high
+[  2954.348 ms] D13 low
+[  2955.734 ms] D13 high
+[  2956.587 ms] D13 low
+[  2957.955 ms] D13 high
+[  2958.833 ms] D13 low
+[  2960.177 ms] D13 high
+[  2961.072 ms] D13 low
+[  2962.399 ms] D13 high
+[  2963.311 ms] D13 low
+[  2964.621 ms] D13 high
+[  2965.550 ms] D13 low
+[  2966.849 ms] D13 high
+[  2967.796 ms] D13 low
+[  2969.071 ms] D13 high
+[  2970.035 ms] D13 low
+[  2971.293 ms] D13 high
+[  2972.274 ms] D13 low
+[  2973.515 ms] D13 high
+[  2974.513 ms] D13 low
+[  2975.743 ms] D13 high
+[  2976.759 ms] D13 low
+[  2977.965 ms] D13 high
+[  2978.998 ms] D13 low
+[  2980.187 ms] D13 high
+[  2981.237 ms] D13 low
+[  2982.408 ms] D13 high
+[  2983.476 ms] D13 low
+[  2984.630 ms] D13 high
+[  2985.722 ms] D13 low
+[  2986.859 ms] D13 high
+[  2987.961 ms] D13 low
+[  2989.081 ms] D13 high
+[  2990.200 ms] D13 low
+[  2990.701 ms] D30 high
+[  2990.702 ms] D17 high
+[  2991.302 ms] D13 high
+[  2992.438 ms] D13 low
+[  2993.522 ms] D13 high
+[  2994.675 ms] D13 low
+[  2995.748 ms] D13 high
+[  2996.918 ms] D13 low
+[  2997.968 ms] D13 high
+[  2999.155 ms] D13 low
+[  3000.187 ms] D13 high
+[  3001.392 ms] D13 low
+[  3002.407 ms] D13 high
+[  3003.629 ms] D13 low
+[  3004.627 ms] D13 high
+[  3005.872 ms] D13 low
+[  3006.852 ms] D13 high
+[  3008.109 ms] D13 low
+[  3009.072 ms] D13 high
+[  3010.346 ms] D13 low
+[  3011.292 ms] D13 high
+[  3012.583 ms] D13 low
+[  3013.512 ms] D13 high
+[  3014.826 ms] D13 low
+[  3015.737 ms] D13 high
+[  3017.063 ms] D13 low
+[  3017.957 ms] D13 high
+[  3019.300 ms] D13 low
+[  3020.177 ms] D13 high
+[  3021.537 ms] D13 low
+[  3022.396 ms] D13 high
+[  3023.780 ms] D13 low
+[  3024.616 ms] D13 high
+[  3026.017 ms] D13 low
+[  3026.842 ms] D13 high
+[  3028.254 ms] D13 low
+[  3029.062 ms] D13 high
+[  3030.491 ms] D13 low
+[  3031.281 ms] D13 high
+[  3032.733 ms] D13 low
+[  3033.501 ms] D13 high
+[  3034.970 ms] D13 low
+[  3035.727 ms] D13 high
+[  3037.207 ms] D13 low
+[  3037.947 ms] D13 high
+[  3039.444 ms] D13 low
+[  3040.166 ms] D13 high
+[  3041.681 ms] D13 low
+[  3042.386 ms] D13 high
+[  3043.924 ms] D13 low
+[  3044.606 ms] D13 high
+[  3046.161 ms] D13 low
+[  3046.831 ms] D13 high
+[  3048.398 ms] D13 low
+[  3049.051 ms] D13 high
+[  3050.635 ms] D13 low
+[  3051.271 ms] D13 high
+[  3052.878 ms] D13 low
+[  3053.491 ms] D13 high
+[  3055.115 ms] D13 low
+[  3055.716 ms] D13 high
+[  3057.352 ms] D13 low
+[  3057.936 ms] D13 high
+[  3059.589 ms] D13 low
+[  3060.156 ms] D13 high
+[  3061.832 ms] D13 low
+[  3062.376 ms] D13 high
+[  3064.069 ms] D13 low
+[  3064.595 ms] D13 high
+[  3066.306 ms] D13 low
+[  3066.821 ms] D13 high
+[  3068.543 ms] D13 low
+[  3069.041 ms] D13 high
+[  3070.786 ms] D13 low
+[  3071.260 ms] D13 high
+[  3073.023 ms] D13 low
+[  3073.480 ms] D13 high
+[  3075.260 ms] D13 low
+[  3075.706 ms] D13 high
+[  3077.497 ms] D13 low
+[  3077.925 ms] D13 high
+[  3079.740 ms] D13 low
+[  3080.145 ms] D13 high
+[  3081.977 ms] D13 low
+[  3082.365 ms] D13 high
+[  3084.214 ms] D13 low
+[  3084.585 ms] D13 high
+[  3086.451 ms] D13 low
+[  3086.810 ms] D13 high
+[  3088.688 ms] D13 low
+[  3089.030 ms] D13 high
+[  3090.931 ms] D13 low
+[  3091.250 ms] D13 high
+[  3093.168 ms] D13 low
+[  3093.470 ms] D13 high
+[  3095.405 ms] D13 low
+[  3095.689 ms] D13 high
+[  3097.642 ms] D13 low
+[  3097.915 ms] D13 high
+[  3099.885 ms] D13 low
+[  3100.135 ms] D13 high
+[  3102.122 ms] D13 low
+[  3102.354 ms] D13 high
+[  3104.359 ms] D13 low
+[  3104.574 ms] D13 high
+[  3106.596 ms] D13 low
+[  3106.800 ms] D13 high
+[  3108.838 ms] D13 low
+[  3109.020 ms] D13 high
+[  3111.075 ms] D13 low
+[  3111.239 ms] D13 high
+[  3113.312 ms] D13 low
+[  3113.459 ms] D13 high
+[  3115.549 ms] D13 low
+[  3115.679 ms] D13 high
+[  3117.792 ms] D13 low
+[  3117.905 ms] D13 high
+[  3120.029 ms] D13 low
+[  3120.124 ms] D13 high
+[  3122.266 ms] D13 low
+[  3122.344 ms] D13 high
+[  3124.503 ms] D13 low
+[  3124.564 ms] D13 high
+[  3126.746 ms] D13 low
+[  3126.789 ms] D13 high
+[  3128.983 ms] D13 low
+[  3129.009 ms] D13 high
+[  3131.220 ms] D13 low
+[  3131.229 ms] D13 high
+[  3133.454 ms] D13 low
+[  3133.481 ms] D13 high
+[  3135.689 ms] D13 low
+[  3135.738 ms] D13 high
+[  3137.929 ms] D13 low
+[  3137.990 ms] D13 high
+[  3140.163 ms] D13 low
+[  3140.242 ms] D13 high
+[  3142.397 ms] D13 low
+[  3142.494 ms] D13 high
+[  3144.632 ms] D13 low
+[  3144.751 ms] D13 high
+[  3146.872 ms] D13 low
+[  3147.003 ms] D13 high
+[  3149.106 ms] D13 low
+[  3149.255 ms] D13 high
+[  3151.340 ms] D13 low
+[  3151.506 ms] D13 high
+[  3153.574 ms] D13 low
+[  3153.764 ms] D13 high
+[  3155.815 ms] D13 low
+[  3156.016 ms] D13 high
+[  3158.049 ms] D13 low
+[  3158.268 ms] D13 high
+[  3160.283 ms] D13 low
+[  3160.519 ms] D13 high
+[  3162.517 ms] D13 low
+[  3162.777 ms] D13 high
+[  3164.757 ms] D13 low
+[  3165.029 ms] D13 high
+[  3166.992 ms] D13 low
+[  3167.280 ms] D13 high
+[  3169.226 ms] D13 low
+[  3169.532 ms] D13 high
+[  3171.460 ms] D13 low
+[  3171.790 ms] D13 high
+[  3173.694 ms] D13 low
+[  3174.042 ms] D13 high
+[  3175.935 ms] D13 low
+[  3176.293 ms] D13 high
+[  3178.169 ms] D13 low
+[  3178.545 ms] D13 high
+[  3180.403 ms] D13 low
+[  3180.803 ms] D13 high
+[  3182.637 ms] D13 low
+[  3183.055 ms] D13 high
+[  3184.877 ms] D13 low
+[  3185.306 ms] D13 high
+[  3187.112 ms] D13 low
+[  3187.558 ms] D13 high
+[  3189.346 ms] D13 low
+[  3189.816 ms] D13 high
+[  3191.580 ms] D13 low
+[  3192.067 ms] D13 high
+[  3193.820 ms] D13 low
+[  3194.319 ms] D13 high
+[  3196.055 ms] D13 low
+[  3196.571 ms] D13 high
+[  3198.289 ms] D13 low
+[  3198.829 ms] D13 high
+[  3200.523 ms] D13 low
+[  3201.080 ms] D13 high
+[  3202.763 ms] D13 low
+[  3203.332 ms] D13 high
+[  3204.997 ms] D13 low
+[  3205.584 ms] D13 high
+[  3207.232 ms] D13 low
+[  3207.841 ms] D13 high
+[  3209.466 ms] D13 low
+[  3210.093 ms] D13 high
+[  3211.706 ms] D13 low
+[  3212.345 ms] D13 high
+[  3213.940 ms] D13 low
+[  3214.597 ms] D13 high
+[  3216.175 ms] D13 low
+[  3216.854 ms] D13 high
+[  3218.409 ms] D13 low
+[  3219.106 ms] D13 high
+[  3220.643 ms] D13 low
+[  3221.358 ms] D13 high
+[  3222.883 ms] D13 low
+[  3223.610 ms] D13 high
+[  3225.117 ms] D13 low
+[  3225.867 ms] D13 high
+[  3227.352 ms] D13 low
+[  3228.119 ms] D13 high
+[  3229.586 ms] D13 low
+[  3230.371 ms] D13 high
+[  3231.826 ms] D13 low
+[  3232.622 ms] D13 high
+[  3234.060 ms] D13 low
+[  3234.880 ms] D13 high
+[  3236.295 ms] D13 low
+[  3237.132 ms] D13 high
+[  3238.529 ms] D13 low
+[  3239.383 ms] D13 high
+[  3240.769 ms] D13 low
+[  3241.635 ms] D13 high
+[  3243.003 ms] D13 low
+[  3243.893 ms] D13 high
+[  3245.237 ms] D13 low
+[  3246.145 ms] D13 high
+[  3247.472 ms] D13 low
+[  3248.396 ms] D13 high
+[  3249.712 ms] D13 low
+[  3250.648 ms] D13 high
+[  3251.946 ms] D13 low
+[  3252.906 ms] D13 high
+[  3254.180 ms] D13 low
+[  3255.157 ms] D13 high
+[  3256.415 ms] D13 low
+[  3257.409 ms] D13 high
+[  3258.649 ms] D13 low
+[  3259.661 ms] D13 high
+[  3260.889 ms] D13 low
+[  3261.919 ms] D13 high
+[  3263.123 ms] D13 low
+[  3264.170 ms] D13 high
+[  3265.357 ms] D13 low
+[  3266.422 ms] D13 high
+[  3267.592 ms] D13 low
+[  3268.674 ms] D13 high
+[  3269.832 ms] D13 low
+[  3270.932 ms] D13 high
+[  3272.066 ms] D13 low
+[  3273.183 ms] D13 high
+[  3274.300 ms] D13 low
+[  3275.435 ms] D13 high
+[  3276.535 ms] D13 low
+[  3277.687 ms] D13 high
+[  3278.775 ms] D13 low
+[  3279.944 ms] D13 high
+[  3281.009 ms] D13 low
+[  3282.196 ms] D13 high
+[  3283.243 ms] D13 low
+[  3284.448 ms] D13 high
+[  3285.477 ms] D13 low
+[  3286.706 ms] D13 high
+[  3287.718 ms] D13 low
+[  3288.957 ms] D13 high
+[  3289.952 ms] D13 low
+[  3291.209 ms] D13 high
+[  3292.186 ms] D13 low
+[  3293.461 ms] D13 high
+[  3294.420 ms] D13 low
+[  3295.718 ms] D13 high
+[  3296.655 ms] D13 low
+[  3297.970 ms] D13 high
+[  3298.895 ms] D13 low
+[  3300.222 ms] D13 high
+[  3301.129 ms] D13 low
+[  3302.474 ms] D13 high
+[  3303.363 ms] D13 low
+[  3304.731 ms] D13 high
+[  3305.597 ms] D13 low
+[  3306.983 ms] D13 high
+[  3307.838 ms] D13 low
+[  3309.235 ms] D13 high
+[  3310.072 ms] D13 low
+[  3311.486 ms] D13 high
+[  3312.306 ms] D13 low
+[  3313.744 ms] D13 high
+[  3314.540 ms] D13 low
+[  3315.996 ms] D13 high
+[  3316.780 ms] D13 low
+[  3318.248 ms] D13 high
+[  3319.015 ms] D13 low
+[  3320.499 ms] D13 high
+[  3321.249 ms] D13 low
+[  3322.757 ms] D13 high
+[  3323.483 ms] D13 low
+[  3325.009 ms] D13 high
+[  3325.723 ms] D13 low
+[  3327.260 ms] D13 high
+[  3327.958 ms] D13 low
+[  3329.512 ms] D13 high
+[  3330.192 ms] D13 low
+[  3331.770 ms] D13 high
+[  3332.426 ms] D13 low
+[  3334.022 ms] D13 high
+[  3334.660 ms] D13 low
+[  3336.273 ms] D13 high
+[  3336.900 ms] D13 low
+[  3338.525 ms] D13 high
+[  3339.135 ms] D13 low
+[  3340.783 ms] D13 high
+[  3341.369 ms] D13 low
+[  3343.035 ms] D13 high
+[  3343.603 ms] D13 low
+[  3345.286 ms] D13 high
+[  3345.843 ms] D13 low
+[  3347.538 ms] D13 high
+[  3348.078 ms] D13 low
+[  3349.796 ms] D13 high
+[  3350.312 ms] D13 low
+[  3352.047 ms] D13 high
+[  3352.546 ms] D13 low
+[  3354.299 ms] D13 high
+[  3354.786 ms] D13 low
+[  3356.551 ms] D13 high
+[  3357.020 ms] D13 low
+[  3358.809 ms] D13 high
+[  3359.255 ms] D13 low
+[  3361.060 ms] D13 high
+[  3361.489 ms] D13 low
+[  3363.312 ms] D13 high
+[  3363.729 ms] D13 low
+[  3365.564 ms] D13 high
+[  3365.963 ms] D13 low
+[  3367.821 ms] D13 high
+[  3368.198 ms] D13 low
+[  3370.073 ms] D13 high
+[  3370.432 ms] D13 low
+[  3372.325 ms] D13 high
+[  3372.666 ms] D13 low
+[  3374.577 ms] D13 high
+[  3374.906 ms] D13 low
+[  3376.834 ms] D13 high
+[  3377.140 ms] D13 low
+[  3379.086 ms] D13 high
+[  3379.375 ms] D13 low
+[  3381.338 ms] D13 high
+[  3381.609 ms] D13 low
+[  3383.590 ms] D13 high
+[  3383.849 ms] D13 low
+[  3385.847 ms] D13 high
+[  3386.083 ms] D13 low
+[  3388.099 ms] D13 high
+[  3388.318 ms] D13 low
+[  3390.351 ms] D13 high
+[  3390.552 ms] D13 low
+[  3391.711 ms] USB detached
+[  3392.862 ms] USB attached, full speed
+[  3492.862 ms] USB bus reset
+[  3512.982 ms] USB SET_ADDRESS 5
+[  3515.064 ms] USB device 1209:0001, USB 2.00, class ef/02/01, endpoint 0 of 64 bytes
+[  3515.344 ms] USB configuration: 2 interfaces, CDC ACM (interface 0, data 1, with an interface association), notification IN 0x81, bulk IN 0x83 and OUT 0x02 of 64 bytes, 500 mA
+[  3515.664 ms] USB strings: manufacturer "ChipSharp", product "ChipSharp Pro Micro"
+[  3515.725 ms] USB SET_CONFIGURATION 1
+[  3515.725 ms] USB port opened: 115200 baud, DTR on
+[  3593.867 ms] USB: ðÉ3A-DQ-!à0àÏßÍ·Þ·(¶øÞ¿¾Í¿KLðààLKëîëÎcàpàb(¶øÞ¿¾Í¿ßÏ¯¿Ïßïÿ¬@\_Oú ±­3± à0àxð\k½zIb¶§ú1 ÙÀ\à 8bsô-põêû0ô bÀààbsô-p0ô/shß  lú ±GÀ!à0ààbsô-p0Ñô/shß/pb'oph'`nl  shú ±!À/shßv/vo / shpb'opa'os`haú ±ú± ÿïßÏ¿¯M0)ôÈ t0Ùóû àÀàÀàÀàÀàÀà	ÀàÀàÀà À¶$/?O_o¯¿ïÿkÿï¿¯o_O?/¾ Â   System.String                            ÿÿÿÿÿÿÿÿÿÿÿÿÿtick 2
+[  3693.866 ms] USB: tick 3
+[  3793.866 ms] USB: tick 4
+[  3893.885 ms] USB: tick 5
+[  3994.885 ms] USB: tick 6
+[  4094.885 ms] USB: tick 7
+[  4194.885 ms] USB: tick 8
+[  4294.884 ms] USB: tick 9
+[  4394.885 ms] USB: tick 10
+[  4494.944 ms] USB: tick 11
+[  4595.884 ms] USB: tick 12
+[  4695.884 ms] USB: tick 13
+[  4795.883 ms] USB: tick 14
+[  4895.883 ms] USB: tick 15
+[  4996.883 ms] USB: tick 16
+[  5096.882 ms] USB: tick 17
+[  5196.882 ms] USB: tick 18
+[  5296.881 ms] USB: tick 19
+[  5396.881 ms] USB: tick 20
+[  5497.881 ms] USB: tick 21
+[  5597.880 ms] USB: tick 22
+[  5697.880 ms] USB: tick 23
+[  5797.879 ms] USB: tick 24
+[  5897.919 ms] USB: tick 25
+[  5998.880 ms] USB: tick 26
+[  6000.000 ms] self-programming: SPM wrote 42 pages and erased 42 (of 128 bytes)
+[  6000.000 ms] stopped: 6000 ms of simulated time have passed
