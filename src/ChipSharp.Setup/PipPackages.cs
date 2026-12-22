@@ -60,7 +60,23 @@ public sealed class PipPackages : IPackageInstaller
             using var process = Process.Start(start) ?? throw new ChipSharpException($"pip did not start ({python}).");
             var output = process.StandardOutput.ReadToEndAsync(cancellationToken);
             var errors = process.StandardError.ReadToEndAsync(cancellationToken);
-            await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                // Ctrl+C: pip has no console of its own to see it (CreateNoWindow), and the Python it runs from is deleted
+                // next, which Windows refuses while it runs
+                if (!process.HasExited)
+                {
+                    process.Kill(entireProcessTree: true);
+                }
+
+                await process.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
+                throw;
+            }
+
             result = (process.ExitCode, await output.ConfigureAwait(false) + await errors.ConfigureAwait(false));
         }
         catch (System.ComponentModel.Win32Exception e)

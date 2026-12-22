@@ -1369,6 +1369,10 @@
   build does. A `catch` refused for the interpreter (`host-vm`, `--engine interpreter`) ends with a command that names
   the target and the engine (`For every place, run: chipsharp check Catch.dll -t pico --engine interpreter --details`),
   where it left both out and that command found the program compiles (docs/tools/chipsharp-command.md).
+- `chipsharp setup` stopped with Ctrl+C ends with one line, `stopped: chipsharp setup -t uno was stopped (Ctrl+C); the
+  tools it installed stay, and what was half done is deleted: run it again to finish.`, and the exit code 130, where it
+  ended in an unhandled OperationCanceledException. A pip installing ESP-IDF's Python packages is stopped too: it went
+  on, and the Python it ran from could not be deleted (docs/tools/setup.md).
 
 **ChipSharp.Components: serial and bus parts**
 

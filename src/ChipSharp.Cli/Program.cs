@@ -453,8 +453,24 @@ try
                 cancel.Cancel();
             };
             using var downloads = new HttpsDownloadSource();
-            return await ChipSharpSetup.InstallAsync(request, new ToolLocator(), new DriverCheck(), downloads, Console.Out,
-                DownloadProgress(), cancel.Token);
+            try
+            {
+                return await ChipSharpSetup.InstallAsync(request, new ToolLocator(), new DriverCheck(), downloads, Console.Out,
+                    DownloadProgress(), cancel.Token);
+            }
+            catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+            {
+                // Ctrl+C: the tool under way has let go of its lock and deleted what it had done (ToolInstaller's finally);
+                // the exit code is a shell's for a program Ctrl+C stopped, 128 + SIGINT
+                if (!Console.IsOutputRedirected)
+                {
+                    Console.Write($"\r{new string(' ', 40)}\r");
+                }
+
+                Console.Error.WriteLine($"stopped: {command} was stopped (Ctrl+C); the tools it installed stay, and what was " +
+                    "half done is deleted: run it again to finish.");
+                return 130;
+            }
         }
 
         case ["--version"]:
