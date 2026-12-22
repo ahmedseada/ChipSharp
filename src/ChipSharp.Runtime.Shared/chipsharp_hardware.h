@@ -878,8 +878,8 @@ chipsharp_i32 ChipSharp_Runtime_UsbDiskConnected(void) CHIPSHARP_REENTRANT;
 // program with a message for one that is not open or not of the kind the function takes. Every function waits for the
 // stack or reads its state under the stack's lock, so a handler never calls one; one called while the program holds
 // the interrupts off (Interrupts.Off) stops the program with a message. chipsharp_net.c, the core every IP stack
-// shares, defines them over a port of each runtime's: the PC has them ("net": true in host.json: Windows' own sockets,
-// chipsharp_net_windows.c); no chip yet. A program that never uses Net links none of them.
+// shares, defines them over each runtime's port: the PC's (host.json's "net": Winsock, chipsharp_net_windows.c) and the
+// ESP32-S3's and ESP32's ESP-IDF builds' (lwIP, espidf_net.c). A program that never uses Net links none of them.
 
 // Net.Resolve: the first IPv4 address of the host, host_count bytes of UTF-8: a dotted address ("10.0.2.2") read with no
 // network call, else a name asked of the name server, waiting at most timeout milliseconds; 0 when there is none

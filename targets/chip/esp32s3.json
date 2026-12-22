@@ -220,7 +220,10 @@
     "clockHz": 160000000,
     "core": 1, "priority": 5, "stack": "16K", "heap": "64K",
     "network": "wifi",
-    "capabilities": { "wifi": true, "externalFlash": false, "uartControl": false, "i2s": false, "sdBus": false, "can": 0, "uartLine": false },
+    "capabilities": { "wifi": true, "externalFlash": false, "uartControl": false, "i2s": false, "sdBus": false, "can": 0, "uartLine": false,
+      // ChipSharp.Hardware.Net: lwIP's sockets, for a program that uses Net (networking's N2, EspIdfBuild.Net:
+      // src/ChipSharp.Runtime.EspIdf/espidf_net.c under src/ChipSharp.Runtime.Shared/chipsharp_net.c)
+      "net": true },
     "adc2": [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
   },
   // chipsharp setup -t <board> --with-wifi: what such a program builds with (setup/tools.json's ids): ESP-IDF, its GCC for

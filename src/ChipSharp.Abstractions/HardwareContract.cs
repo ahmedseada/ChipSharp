@@ -508,7 +508,8 @@ public static class HardwareContract
         // ChipSharp.Hardware.Net (ChipSharp.Library's ChipRuntime.Net...): the network's sockets on the target's own IP
         // stack, TCP both ways, UDP and names; every function waits for the stack or reads its state under the stack's
         // lock, so none is reentrant and a handler calls none; the PC has them ("net": true in host.json: chipsharp_net.c
-        // over Windows' sockets), no chip yet; the native code's only (see Interpreter)
+        // over Windows' sockets), and the ESP32-S3's and ESP32's ESP-IDF builds (over lwIP: EspIdfBuild.Net); the native
+        // code's only (see Interpreter)
         Wait("Networking", "net", "NetResolve", $"{ChipRuntime}.NetResolve", U32, ("host", HardwareType.Bytes),
             ("host_count", I32), ("timeout", I32)) with { Interpreter = false },
         Wait("Networking", "net", "NetConnect", $"{ChipRuntime}.NetConnect", I32, ("address", U32), ("port", I32),

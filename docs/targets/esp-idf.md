@@ -1,7 +1,7 @@
 # A program that uses Wi-Fi: the ESP-IDF build
 
 On the ESP32-S3 boards (`esp32s3-devkitc`, `esp32s3-n16r8`) and the ESP32's (`esp32-devkitc`, `esp32-cam`), a program
-that calls `ChipSharp.Hardware.Wifi` is built as an **ESP-IDF app**: Espressif's own framework runs the chip, its Wi-Fi driver joins the network, and the program runs in
+that calls `ChipSharp.Hardware.Wifi` (or `Net`, the network's sockets: [below](#the-networks-sockets-net)) is built as an **ESP-IDF app**: Espressif's own framework runs the chip, its Wi-Fi driver joins the network, and the program runs in
 one of its tasks. Every other program is built as before, the freestanding build that owns the whole chip. Nothing in the
 program or the command changes: `chipsharp build` looks at what the program calls and picks the build itself (the owner's
 decision of 2026-11-29: no board of its own for Wi-Fi), and says which:
@@ -448,6 +448,34 @@ into another; and that the N16R8 keeps its cache on: QEMU's log of the code run 
 `spi_flash_disable_interrupts_caches_and_other_cpu` called 420 times in the S3 DevKitC-1's run of the Storage program
 (start-up and Storage) and never in the N16R8's. **On a board only**: the data surviving a power-off, the PSRAM's heap with
 Wi-Fi joined on the radio, the handlers' timing while the flash works, and the USB Serial/JTAG port as ConsolePort's.
+
+## The network's sockets: Net
+
+Networking's N2 (2026-12-22): a program that calls `ChipSharp.Hardware.Net` is built as an ESP-IDF app too, with the
+feature Net beside Wifi (`src/ChipSharp.Abstractions/EspIdfBuild.cs`: the build says `as the program uses wifi and net`).
+Its glue has the Wi-Fi file, which starts the network, and two more: the core every IP stack shares
+(`src/ChipSharp.Runtime.Shared/chipsharp_net.c`, the PC's too) and lwIP's port under it
+(`src/ChipSharp.Runtime.EspIdf/espidf_net.c`); its component requires `lwip` besides Wifi's four; and its sdkconfig has
+one line more, `CONFIG_LWIP_SO_RCVBUF=y` (`sdkconfig.net`: lwIP's receive accounting, which `Net.Available` reads). Only
+a program that uses `Net` has these, so a program with `Wifi` alone is built as before, byte for byte, in its own
+configured build; the first build of a program with `Net` configures ESP-IDF once more (a minute), and the next ones
+only link (5 s here). `"net": true` in the chips' `"espIdf"` blocks lets `chipsharp check` pass it.
+
+What the port does ([Networking](../hardware/net.md#on-the-esp32-s3-and-esp32) says it for programs): non-blocking lwIP
+sockets with `lwip_select` for the waits; names through lwIP's own DNS client, waited for on an event group for at most
+the call's timeout, since lwIP's `getaddrinfo` keeps no timeout and gives the same answer for "no such name" and "no
+answer"; `NoNetwork` until the Wi-Fi glue has made ESP-IDF's network interface (the first `Wifi.Connect`); on the network
+`openeth` the gateway as the DNS server, so that tests answer names from the PC; and a stop for a call while
+`Interrupts.Off` holds the interrupts off, which lwIP's locks cannot take.
+
+| Program (2026-12-22) | App | Code + constants in flash | Internal RAM |
+|---|---|---|---|
+| `esp32s3-web-get` on `esp32s3-devkitc` (`Wifi` and `Net`: one GET) | 784.8 KB of 1536 KB | 580.0 + 105.9 KB | 133.2 KB of 349.8 KB |
+| the same on `esp32s3-n16r8` | 793.6 KB | 582.7 + 107.1 KB | 138.1 KB |
+| the same on `esp32-devkitc` | 782.0 KB | 577.2 + 101.6 KB | 140.0 KB of 304.5 KB |
+| the same on `esp32-cam` (ESP-IDF's PSRAM code) | 835.4 KB | 602.2 + 117.5 KB | 152.6 KB |
+| every member of `Net` on the S3's QEMU board (`openeth`) | 343.9 KB | 212.8 + 68.8 KB | 85.0 KB |
+| the same on the ESP32's QEMU board | 323.3 KB | 195.2 + 66.5 KB | 78.9 KB |
 
 ## Sizes
 
