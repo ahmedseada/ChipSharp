@@ -45,7 +45,8 @@ namespace ChipSharp.Components;
 /// <para>
 /// Where <see cref="Wifi"/> stops the program (a name of more than 32 bytes of UTF-8, a password of more than 64, null,
 /// a timeout of 0 or less), <see cref="Connect"/> says false at once and sends nothing: a throw needs a heap, which the
-/// small chips the modem is for have none of. Otherwise the members are <see cref="Wifi"/>'s, signature for signature:
+/// small chips the modem is for have none of. So it does for a name or password with a control character (below U+0020):
+/// a CR LF would end the command, and what follows would be the modem's next one. Otherwise the members are <see cref="Wifi"/>'s, signature for signature:
 /// <see cref="Address"/> an <see cref="IpAddress"/>, <see cref="IpAddress.None"/> while not connected.
 /// </para>
 /// <para>
@@ -100,7 +101,8 @@ public static class EspAt
     /// network) and waits until it has an address, at most <paramref name="timeoutMilliseconds"/> (30 seconds unless the
     /// call says), as <see cref="Wifi.Connect"/>: true once it has one, and <see cref="Address"/> is it; false when the
     /// time ran out first, the modem said the join failed (<see cref="Reason"/> says why), before <see cref="Open"/>,
-    /// or at once for a name of more than 32 bytes of UTF-8, a password of more than 64, null, or a timeout of 0 or less.
+    /// or at once for a name of more than 32 bytes of UTF-8, a password of more than 64, a control character in either,
+    /// null, or a timeout of 0 or less.
     /// A Connect while connected leaves that network first.
     /// </summary>
     public static bool Connect(string network, string password, int timeoutMilliseconds = 30_000) =>
@@ -507,13 +509,22 @@ public struct EspAtCore<TPort> : IWifi where TPort : struct, ISerialPort
         }
     }
 
-    /// <summary>The bytes <paramref name="text"/> takes in UTF-8 (a pair of surrogates 4, a lone one 3, as .NET counts them).</summary>
+    /// <summary>
+    /// The bytes <paramref name="text"/> takes in UTF-8 (a pair of surrogates 4, a lone one 3, as .NET counts them), or
+    /// more than any text here may take for one with a control character: a CR LF ends an AT command, so the rest of the
+    /// text would be the modem's next command.
+    /// </summary>
     private static int Utf8Length(string text)
     {
         var length = 0;
         for (var i = 0; i < text.Length; i++)
         {
             int c = text[i];
+            if (c < ' ')
+            {
+                return int.MaxValue;
+            }
+
             if (c < 0x80)
             {
                 length++;
