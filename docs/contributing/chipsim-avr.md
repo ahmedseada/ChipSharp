@@ -142,6 +142,22 @@ a PNG by its decoded content, the header and every pixel, never by its bytes (th
 - A Caterina run exits 3: Caterina stalls SET_CONTROL_LINE_STATE, and Usb32u4's third fix opens the port all the same
   (as a PC's driver does) but still counts the stall as an error, as usb32u4.mjs counts every stall. Kept for now.
 
+## The bootloader model's known gaps (`--boot`)
+
+Found by the phase-3 review; none shows in the three bootloaders' runs, which rewrite what they need at once:
+
+- The start-up after a reset holds the chip 14 CK and 65 ms; as the ATmega328P datasheet's 9.2.1 and Table 9-4 read,
+  the oscillator's 16K CK may add to it (about 1 ms at 16 MHz).
+- IVCE is not cleared by the hardware 4 cycles after it is written, and interrupts are not held off in the timed
+  sequence.
+- SIGRD with Z at 1 (the RC calibration byte) reads all ones; the 32U4's extended fuse reads with its unused bits as
+  0, where the chip reads them as 1; the SPM-ready interrupt (SPMIE) is not modelled.
+- After a watchdog reset WDTCSR's prescaler and WDIE keep the program's values (the chip clears them, WDE set).
+- A watchdog reset on a tick where the PC was already 0 and WDRF was never cleared is taken for the program's own jump.
+- The PC's bytes still waiting when the chip resets (--reset, the watchdog) arrive after the reset, where on a board
+  they would be lost during it.
+- --serial-record's file is written when the run ends: a run stopped from outside (Ctrl+C) loses the session.
+
 ## Phase 3: what was done, what is left
 
 Done: the ATtiny85 (`chipsim attiny85`, attiny85.mjs's own Timer1, USI and console; `--chip attiny85` through the ATmega
