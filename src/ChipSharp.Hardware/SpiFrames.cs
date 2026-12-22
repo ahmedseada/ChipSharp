@@ -20,6 +20,8 @@ namespace ChipSharp.Hardware;
 /// // a 10-bit DAC whose register has 16 bits: one frame of 12, and the 4 spare bits before it
 /// var word = new SpiFrames(bus: 0, bits: 12, buffer, SpareBits.First, frames: 1);
 /// </code>
+/// Frames that are all there already go in one call: <see cref="Spi.WriteFrames(int, int, ReadOnlySpan{ushort})"/>, or
+/// <see cref="Spi.TransferFrames"/> for a part that answers. This is for frames that come one by one.
 /// </summary>
 /// <remarks>
 /// <para>
