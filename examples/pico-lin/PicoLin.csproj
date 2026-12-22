@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Two Raspberry Pi Picos on a LIN bus of their own, one the commander and one a responder, the same program on both:
+       build with ChipSharp for the target "pico" -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- LinCommander, LinResponder, Button (which bring ChipSharp.Hardware's Uart and Pin with them) -->
+    <ProjectReference Include="..\..\src\ChipSharp.Components\ChipSharp.Components.csproj" />
+  </ItemGroup>
+</Project>

@@ -44,6 +44,8 @@ in its folder. The Pico's:
 | `pico-pulse` | A finger's pulse on the LED and a minute's count on the console, from a MAX30102 (`Max30102`, `HeartBeat`). Not a medical device. No heap | 7.6 KB, 40 bytes of RAM |
 | `pico-touch-pads` | Twelve touch pads (`Mpr121`) that light LEDs (`Pcf8575`) and set a voltage (`Mcp4725`). No heap | 7.4 KB, 40 bytes of RAM |
 | `pico-uart-echo` | A command prompt on the console: `led on`, `led off` and `status` read with `Console.ReadLine` and a `switch` on the line, anything else answered with what was typed | 16.3 KB, 1.2 KB of RAM + heap |
+| `pico-dmx-sender` | DMX512 through an RS485 transceiver: 24 slots, all 0 until a button raises slot 1, 40 frames a second. No heap | 7.6 KB, 960 bytes of RAM |
+| `pico-lin` | A LIN bus of two Picos with a transceiver each: the button on one switches the LED of the other. The same program on both, a pin says which is the commander. No heap | 9.3 KB, 960 bytes of RAM |
 | `pico-adc-pwm` | A potentiometer on GPIO 26 sets the brightness of an LED on GPIO 15 through 1 kHz PWM, and each change of 0.1 V goes to the console. No heap | 10.5 KB, 128 bytes of RAM |
 | `pico-servo` | A servo on GPIO 22 sweeps from 0 to 180 degrees and back with 50 Hz pulses of 1 to 2 ms. No heap | 6.1 KB, 116 bytes of RAM |
 | `pico-sd-log` | A data logger: once a second a potentiometer's reading on GPIO 26 appended to `LOG.TXT` on an SD card on SPI0 (GPIO 16 to 19) with `ChipSharp.Components`' `SdCard` and `Fat`, the file closed after each line; its README has the wiring, and its `diagram.json` a `wokwi-microsd-card`, not tried in Wokwi. No heap | 20.6 KB, 40 bytes of RAM |

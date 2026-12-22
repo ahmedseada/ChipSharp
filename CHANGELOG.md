@@ -409,6 +409,17 @@
 
 **ChipSharp.Components**
 
+- DMX512 and LIN (new), over `Uart`'s breaks: `DmxSender` (whole frames, or a piece at each call at a refresh rate; the
+  RS485 driver held on between frames), `DmxReceiver` (the slots a lamp wants, other start codes and a lost signal told
+  apart, and a frame dropped rather than shown in the wrong slots when the program came too late for its bytes),
+  `LinCommander` (`Send` and `Request`, every byte compared with what comes back on the wire) and `LinResponder`
+  (headers, `Respond` and `Receive`, from the program's loop or the port's event); `Lin`'s protected identifiers and
+  classic and enhanced checksums, `Dmx`'s numbers, `IBreakPort`. The examples `pico-dmx-sender` and `pico-lin`.
+  `tools/rp2040-sim/two-chips.mjs` joins two simulated boards' serial ports, crossed (`--uart`) or on one wire (`--lin`),
+  bit by bit, with `--low`, `--input` and `--show`. Run on .NET and between a simulated Pico and Uno; not yet tried on a
+  real board. An RP2040 hears a LIN header 32 bits late, so only its 8-byte responses are in time
+  (docs/components/dmx-lin.md).
+
 - `Inmp441` (new), TDK InvenSense's I2S MEMS microphone: 24-bit samples in 32-bit slots, its L/R pin as
   `Inmp441Channel.Left` or `Right`, `Read`, `Level`, and `Inmp441.Peak` and `Rms` in whole numbers; `Max98357a` (new),
   the I2S class-D amplifier: `Write`, `Tone` (a square wave from a stack buffer), `Silence`, `Mute` and `Unmute` on its

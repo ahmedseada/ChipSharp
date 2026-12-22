@@ -103,6 +103,7 @@ in full is in [Status by chip](targets/index.md#status-by-chip).
 - [Radio parts](components/radio-parts.md): RFID reader (RC522), 2.4 GHz radio (nRF24L01+), Wi-Fi modem (ESP-AT), one Wi-Fi interface for any part (IWifi, WifiRadio), Bluetooth interfaces for any part (IBlePeripheral, BleRadio, BleSerialPort)
 - [Serial and bus parts](components/serial-bus-parts.md): MP3 player (DFPlayer Mini), stepper driver settings (TMC2209), CAN over SPI (MCP2515), LoRa radio (SX1276, RFM95W), RS485 with Modbus RTU
 - [HTTP, MQTT and SNTP](components/network-protocols.md): a web server's pages, MQTT messages, and the clock from a time server, with no heap, over any network part
+- [DMX512 and LIN](components/dmx-lin.md): stage lighting, sent and received through an RS485 transceiver; the commander and responders of a LIN bus
 - [Bluetooth modules](components/bluetooth-modules.md): HM-10 and its clones (CC41-A, BT05, MLT-BT05, AT-09, JDY-08), HC-05, HC-06, as serial links to a phone
 - [Multiplexers](components/multiplexers.md): select-pin analog muxes (74HC4051, CD74HC4067, CD4051B, CD4067B, 4052, 4053) and I2C muxes (TCA9548A, PCA9548A, PCA9546A, PCA9545A, PCA9544A, PCA9542A, PCA9547)
 - [Timing-protocol parts](components/timing-protocol-parts.md): HC-SR04, DHT22 and DHT11, 1-Wire and DS18B20, HX711, infrared remote (NEC), keypad

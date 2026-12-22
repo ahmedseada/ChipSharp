@@ -73,12 +73,18 @@ controller of the first joined to the second's, which its program has made a dev
 ```powershell
 node tools/rp2040-sim/two-chips.mjs Controller.uf2 Device.uf2 --i2c 0=0 --ms 200         # the two boards' I2C0
 node tools/rp2040-sim/two-chips.mjs Controller.uf2 Device.hex --spi 0=0@17=10 --ms 200   # a Pico's SPI0, an Uno's
+node tools/rp2040-sim/two-chips.mjs Sender.uf2 Receiver.hex --uart 1=0 --ms 100          # a Pico's UART1, an Uno's port
 ```
 
 | Option | What it joins |
 |---|---|
 | `--i2c 0=0` | The first board's bus 0 to the second's bus 0 |
 | `--spi 0=0@17=17` | The two SPI buses, TX to RX both ways, and the first board's pin 17 (its chip select) to the second's select pin 17 |
+| `--uart 1=0` | The first board's UART1 and the second's UART0, each TX to the other's RX |
+| `--lin 1=1` | The two UARTs on one wire, as on a LIN bus |
+| `--low 60us@12.3ms` | Something else holds that line low from 12.3 ms on, for 60 µs |
+| `--input B14=low` | The second board's pin 14 driven from outside, as a button would; with `@100ms` from then on |
+| `--show B13` | Prints each change of the second board's pin 13 |
 | `--wire 15=14` | The first board's pin 15, an output, to the second's pin 14 |
 | `--late 300` | The second board starts 300 µs after the first |
 | `--ms 200` | How long it runs, in simulated time |
@@ -86,6 +92,22 @@ node tools/rp2040-sim/two-chips.mjs Controller.uf2 Device.hex --spi 0=0@17=10 --
 The first board's lines begin with `A:`, the second's with `B:`. The device's side of the buses is in
 `device-mode.mjs` (here and in `tools/avr-sim`), as rp2040js, rp2350js and avr8js have only the controller's; it was
 written from the datasheets, and prints a line where a program does what they forbid. `run.mjs` is as it was.
+
+### Two serial ports on one line
+
+With `--uart` or `--lin` the line has levels and times (`tools/rp2040-sim/uart-wire.mjs`): each UART puts its bits on it
+and reads it in the middle of each bit. So a break is a line held low, two ends that talk at once disturb each other, and
+`--low` changes the bit it hits. Each frame is a line of its own, once the next break begins or nothing has come for 3 ms:
+
+```
+[    15.243 ms] line: break 678.8 us, mark 107.9 us: 4 bytes, 85 80 0 175 (at most 520.8 us apart)
+[    12.985 ms] line: something holds it low for 45 us
+```
+
+The bytes are decimal, the first 12 of them; `apart` is the longest time from one start bit to the next. The port `--uart`
+or `--lin` uses is not printed as text, so a program on an Uno says what it found with its pins (`--show`). The RP2040's
+and RP2350's receive interrupt comes as their datasheets have it, at 16 bytes or after 32 bits of quiet, where `run.mjs`
+raises it for each byte; the ATmega328P holds two bytes, and one more is lost and printed. Not with `--late`.
 
 `tools/stm32-sim/device-mode.mjs` runs a Blue Pill's or a Black Pill's program as the device in Renode, with a script as
 the controller (`w 66 1 200` a write, `r 66 2` a read, `t 1000000 1 2 3` an SPI transfer at 1 MHz; its first lines list

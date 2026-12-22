@@ -140,6 +140,8 @@
     <Project Path="examples/pico-usb-drive/PicoUsbDrive.csproj" />
     <Project Path="examples/pico-usb-keyboard/PicoUsbKeyboard.csproj" />
     <Project Path="examples/pico-usb-midi/PicoUsbMidi.csproj" />
+    <Project Path="examples/pico-dmx-sender/PicoDmxSender.csproj" />
+    <Project Path="examples/pico-lin/PicoLin.csproj" />
     <Project Path="examples/pico-usb-serial/PicoUsbSerial.csproj" />
     <Project Path="examples/rp2350zero-adc-pwm/Rp2350ZeroAdcPwm.csproj" />
     <Project Path="examples/rp2350zero-blink/Rp2350ZeroBlink.csproj" />

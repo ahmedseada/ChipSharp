@@ -265,6 +265,9 @@ own zero byte is not in the buffer. The port keeps one break waiting: a second o
 been taken drops the bytes between the two. A watched port (`Uart.Watch`) runs the `[Interrupt(Event.Uart)]` method for
 a break too.
 
+DMX512 and LIN whole, with their timing, checksums and what goes wrong, are `ChipSharp.Components`' `DmxSender`,
+`DmxReceiver`, `LinCommander` and `LinResponder` ([DMX512 and LIN](../components/dmx-lin.md)).
+
 Only the build of a program that calls `BreakReceived` watches for breaks: in any other program a break arrives as a
 zero byte, as before. How each chip sees one: the RP2040's and RP2350's UART marks the zero byte `BE`, the ESP32s and
 the ESP8266 raise `BRK_DET`, the nRF52840's `ERRORSRC` says `BREAK`, and on the AVRs, the STM32s, the CH32V003 and the
