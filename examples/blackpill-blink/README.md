@@ -16,7 +16,7 @@ chipsharp build bin\Release\net10.0\BlackPillBlink.dll -t blackpill-f411
 chipsharp flash bin\Release\net10.0\BlackPillBlink.dll -t blackpill-f411
 ```
 
-`build` writes `chipsharp-output\blackpill-f411\BlackPillBlink.elf` and says what it takes: **2.8 KB** of the 512 KB of flash and **56 bytes** of the 128 KB of SRAM. `flash` writes the .elf with probe-rs through an ST-LINK V2 (a clone will do) on the board's 4-pin SWD header (3.3 V, SWDIO, SWCLK and GND, each to the ST-LINK's pin of that name), checks it, and resets the chip, which runs the program; [the Black Pill's page](../../docs/targets/blackpill.md) says how to set the ST-LINK up.
+`build` writes `chipsharp-output\blackpill-f411\BlackPillBlink.elf` and says what it takes: **2.8 KB** of the 512 KB of flash and **56 bytes** of the 128 KB of SRAM. `flash` writes the .elf with ChipSharp's own ST-LINK client through an ST-LINK V2 (a clone will do) on the board's 4-pin SWD header (3.3 V, SWDIO, SWCLK and GND, each to the ST-LINK's pin of that name), checks it, and resets the chip, which runs the program; [the Black Pill's page](../../docs/targets/blackpill.md) says how to set the ST-LINK up.
 
 ## In Renode
 
