@@ -60,9 +60,11 @@ public sealed class EspIdfBuildTests : IDisposable
     [InlineData("esp32-devkitc", true)]
     [InlineData("esp32-cam", true)]
     [InlineData("esp32", true)]
-    [InlineData("esp32c3-supermini", false)]
-    [InlineData("esp32c5-devkitc", false)]
-    [InlineData("esp32c6-supermini", false)]
+    [InlineData("esp32c3-supermini", true)]
+    [InlineData("esp32c5-devkitc", true)]
+    [InlineData("esp32c5-mini", true)]
+    [InlineData("esp32c6-supermini", true)]
+    [InlineData("esp32c3", true)]
     [InlineData("pico-w", false)]
     [InlineData("host", false)]
     public void Only_a_target_whose_file_has_the_block_builds_ESP_IDF_apps(string name, bool available)
@@ -137,9 +139,9 @@ public sealed class EspIdfBuildTests : IDisposable
     [Fact]
     public void A_target_without_the_block_has_no_ESP_IDF_target()
     {
-        var error = Assert.Throws<ChipSharpException>(() => EspIdfBuild.On(Shipped.Load("esp32c3-supermini"), [EspIdfBuild.Wifi]));
+        var error = Assert.Throws<ChipSharpException>(() => EspIdfBuild.On(Shipped.Load("pico-w"), [EspIdfBuild.Wifi]));
 
-        Assert.Equal("Target 'esp32c3-supermini' cannot build an ESP-IDF app: it has no 'espIdf' block.", error.Message);
+        Assert.Equal("Target 'pico-w' cannot build an ESP-IDF app: it has no 'espIdf' block.", error.Message);
     }
 
     [Fact]

@@ -20,9 +20,13 @@ namespace ChipSharp.Tests.EspIdf;
 /// EspIdfStorageE3Tests), saying
 /// "X is not in a program that uses Wifi on 'esp32s3-devkitc' yet: such a program is built with ESP-IDF (...)"; the same
 /// program without Wifi passes, as the freestanding build has them all. ADC2's pins (the block's <c>"adc2"</c>) are
-/// refused while Wifi is on, now that the shipped block has the ADC (E2a), with ADC1's pins named in the hint. The chips
-/// whose radio comes later (the C3, the C5, the C6, the Pico W) still refuse Wifi, in new words:
-/// what is planned, that the ESP32-S3 runs it now, and ChipSharp.Components.EspAt, a modem on a serial port, meanwhile.
+/// refused while Wifi is on, now that the shipped block has the ADC (E2a), with ADC1's pins named in the hint. The
+/// ESP32-C3's, C6's and C5's boards let a program use Wifi since Wi-Fi wave 2's D2, with every peripheral their
+/// freestanding build has but Uart's line control and Can (their blocks turn "uartLine" and "can" off, so those are
+/// refused there as on the S3); none of them has ADC2 in its freestanding build (the C3's ADC2 channel is left out, the C6
+/// and the C5 have none), so no pin of theirs is the radio's. The chip whose radio comes later (the Pico W) still refuses
+/// Wifi: what is planned, the ESP32 boards that run it now, and ChipSharp.Components.EspAt, a modem on a serial port,
+/// meanwhile.
 /// </summary>
 public sealed class EspIdfCheckTests : IDisposable
 {
@@ -121,8 +125,23 @@ public sealed class EspIdfCheckTests : IDisposable
 
     [Theory]
     [InlineData("esp32c3-supermini")]
-    [InlineData("esp32c5-devkitc")]
     [InlineData("esp32c6-supermini")]
+    [InlineData("esp32c5-devkitc")]
+    [InlineData("esp32c5-mini")]
+    public void A_RISC_V_board_lets_a_program_use_Wifi_through_its_ESP_IDF_build(string board)
+    {
+        // Wi-Fi wave 2's D2: the ESP32-C3's, C6's and C5's "espIdf" blocks, with the espidf-riscv runtime
+        var target = Shipped.Load(board);
+        Assert.False(target.HasCapability("wifi"));                  // the chip's own build still has no Wi-Fi
+
+        var connects = WholeProgramPass.Check(Load(Connects), target);
+        var everything = WholeProgramPass.Check(Load(WithWhatItHas), target);
+
+        Assert.True(connects.IsSupported, connects.Summary);
+        Assert.True(everything.IsSupported, everything.Summary);
+    }
+
+    [Theory]
     [InlineData("pico-w")]
     public void A_chip_whose_radio_comes_later_refuses_Wifi_saying_what_is_planned_where_it_runs_now_and_EspAt_meanwhile(
         string board)
@@ -131,8 +150,8 @@ public sealed class EspIdfCheckTests : IDisposable
 
         var analysis = WholeProgramPass.Check(Load(Connects), target);
 
-        // one line, at Wifi's four places: the radio's plan (the RISC-V chips in wave 2's D2, the Pico W's CYW43439
-        // later), the ESP-IDF builds of the S3 and the ESP32 that have it now, and a modem on a serial port for this board today
+        // one line, at Wifi's four places: the radio's plan (the Pico W's CYW43439, after the ESP32 chips), the ESP-IDF
+        // builds of the ESP32 chips that have it now, and a modem on a serial port for this board today
         Assert.False(analysis.IsSupported);
         var line = Assert.Single(analysis.Groups, group => group.Line.Contains("Wifi", StringComparison.Ordinal)).Line;
         Assert.StartsWith("ChipSharp.Hardware.Wifi", line, StringComparison.Ordinal);
@@ -140,6 +159,7 @@ public sealed class EspIdfCheckTests : IDisposable
         Assert.Contains("4 places in Program.Main", line, StringComparison.Ordinal);
         Assert.Contains("planned", line, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("esp32s3-devkitc", line, StringComparison.Ordinal);
+        Assert.Contains("esp32c3-supermini", line, StringComparison.Ordinal);
         Assert.Contains("ChipSharp.Components.EspAt", line, StringComparison.Ordinal);
     }
 
@@ -154,11 +174,26 @@ public sealed class EspIdfCheckTests : IDisposable
         { "ConsolePort", "ConsolePort.Open(); ConsolePort.WriteByte(65);" },
     };
 
-    [Theory]
-    [MemberData(nameof(Kinds))]
-    public void In_a_Wifi_program_what_E3_brought_passes_as_without_Wifi(string kind, string statement)
+    /// <summary>The boards whose Wifi programs have what E3 brought: the S3's (E3) and the RISC-V chips' (D2).</summary>
+    public static TheoryData<string, string, string> KindsOnBoards()
     {
-        var target = Shipped.Load("esp32s3-devkitc");
+        var data = new TheoryData<string, string, string>();
+        foreach (var board in new[] { "esp32s3-devkitc", "esp32c3-supermini", "esp32c6-supermini", "esp32c5-devkitc" })
+        {
+            foreach (var row in Kinds)
+            {
+                data.Add(board, (string)row[0], (string)row[1]);
+            }
+        }
+
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(KindsOnBoards))]
+    public void In_a_Wifi_program_what_E3_brought_passes_as_without_Wifi(string board, string kind, string statement)
+    {
+        var target = Shipped.Load(board);
         var console = kind == "ConsolePort" ? "" : "Console.WriteLine(\"start\");";
 
         var wifi = WholeProgramPass.Check(Load(Program(console + statement + " Wifi.Connect(\"MyNetwork\", \"password\");")),
@@ -184,6 +219,19 @@ public sealed class EspIdfCheckTests : IDisposable
         { "esp32s3-devkitc", "var strip = new Ws2812Pin(38, new byte[3]); strip.Fill(1, 2, 3); strip.Show();" },
         { "esp32s3-n16r8", "Pwm.Output(4, 1000); Adc.Input(1); Console.WriteLine(Adc.Read(1) + \" \" + Adc.Temperature());" },
         { "esp32s3-n16r8", "PulseCounter.Open(5); Bitstream.Open(4, 300, 625, 1250, 300_000); Bitstream.Write(4, new byte[] { 1 });" },
+        // Wi-Fi wave 2's D2: the RISC-V chips' blocks turn on what their freestanding builds have (the C6 alone has pulse
+        // counters among the three; none has a DAC)
+        { "esp32c3-supermini", "Uart.Open(0, 21, 20, 115200); Uart.WriteByte(0, 65);" },
+        { "esp32c3-supermini", "I2c.Open(0, 5, 6, 100_000); Spi.Open(0, 4, 7, 3, 1_000_000, 0);" },
+        { "esp32c3-supermini", "Pwm.Output(3, 1000); Adc.Input(1); Console.WriteLine(Adc.Read(1) + \" \" + Adc.Temperature());" },
+        { "esp32c3-supermini", "var strip = new Ws2812Pin(10, new byte[3]); strip.Fill(1, 2, 3); strip.Show();" },
+        { "esp32c6-supermini", "Pwm.Output(2, 1000); Adc.Input(1); Console.WriteLine(Adc.Read(1) + \" \" + Adc.Temperature());" },
+        { "esp32c6-supermini", "PulseCounter.Open(3); Console.WriteLine(PulseCounter.Read(3));" },
+        { "esp32c6-supermini", "I2c.Open(0, 6, 7, 100_000); Uart.Open(0, 16, 17, 9600); Bitstream.Open(18, 300, 625, 1250, 300_000);" },
+        { "esp32c5-devkitc", "Pwm.Output(1, 1000); Adc.Input(1); Console.WriteLine(Adc.Read(1) + \" \" + Adc.Temperature());" },
+        { "esp32c5-devkitc", "I2c.Open(0, 8, 9, 100_000); Spi.Open(0, 6, 7, 10, 1_000_000, 0); Uart.Open(0, 11, 12, 115200);" },
+        { "esp32c5-devkitc", "var strip = new Ws2812Pin(27, new byte[3]); strip.Fill(1, 2, 3); strip.Show();" },
+        { "esp32c5-mini", "var strip = new Ws2812Pin(6, new byte[3]); strip.Fill(1, 2, 3); strip.Show();" },
     };
 
     [Theory]
@@ -268,8 +316,33 @@ public sealed class EspIdfCheckTests : IDisposable
     }
 
     [Theory]
+    [InlineData("esp32s3-devkitc", "Uart.Open(1, 17, 18, 115200); Uart.SendBreak(1, 176, 12);")]
+    [InlineData("esp32c3-supermini", "Uart.Open(0, 21, 20, 115200); Uart.SendBreak(0, 176, 12);")]
+    [InlineData("esp32c6-supermini", "Uart.Open(0, 16, 17, 115200); Uart.WaitSent(0);")]
+    [InlineData("esp32c5-devkitc", "Can.Open(0, 6, 7, 500_000);")]
+    [InlineData("esp32c3-supermini", "Can.Open(0, 6, 7, 500_000);")]
+    public void In_a_Wifi_program_what_a_block_turns_off_is_refused_and_passes_without_Wifi(string board, string statement)
+    {
+        // Uart's line control ("uartLine": false) and the TWAI controller ("can": 0), off in each block: refused in a
+        // Wifi program with the words of EspIdfRules' kinds, passing in the freestanding build
+        var target = Shipped.Load(board);
+
+        var wifi = WholeProgramPass.Check(Load(Program(statement + " Wifi.Connect(\"MyNetwork\", \"password\");")), target);
+        var freestanding = WholeProgramPass.Check(Load(Program(statement)), target);
+
+        Assert.True(freestanding.IsSupported, freestanding.Summary);
+        Assert.False(wifi.IsSupported);
+        var line = Assert.Single(wifi.Groups).Line;
+        Assert.Contains($" is not in a program that uses Wifi on '{board}' yet", line, StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData("esp32s3-devkitc")]
     [InlineData("esp32s3-n16r8")]
+    [InlineData("esp32c3-supermini")]
+    [InlineData("esp32c6-supermini")]
+    [InlineData("esp32c5-devkitc")]
+    [InlineData("esp32c5-mini")]
     public void Every_guard_an_ESP_IDF_build_turns_off_is_one_the_check_refuses(string board)
     {
         // a contract function whose guard the board has and its ESP-IDF build does not: the runtime there does not define
