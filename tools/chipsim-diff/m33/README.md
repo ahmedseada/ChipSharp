@@ -2,10 +2,10 @@
 
 chipsim's RP2350 (src/ChipSharp.Simulators/Rp2350, ported from rp2350js) checked against rp2350js itself, run under
 Node: the same inputs on both sides, and the state compared after every step. These are the checks that proved the port
-in W6e (P3: the core, its FPU and coprocessors; P4 and P5: the chip; [the contract](../../../docs/contributing/chipsim-rp2.md),
-"How each piece is proven"). Rerun them after any change to the core, such as its move to src/ChipSharp.Simulators/Arm/
-to share it with the ARMv7-M boards. If every run stays identical, the RP2350 still runs instruction for instruction as
-rp2350js runs it.
+in W6e (P3: the core, its FPU and coprocessors; P4 and P5: the chip;
+[the contract](../../../docs/contributing/chipsim-rp2.md), "How each piece is proven"). Rerun them after any change to
+the core, such as its move to src/ChipSharp.Simulators/Arm/ to share it with the ARMv7-M boards. If every run stays
+identical, the RP2350 still runs instruction for instruction as rp2350js runs it.
 
 This is a dev tool, run by hand. Its C# runner is not in ChipSharp.slnx, and no test builds or runs it
 (tools/test-map.json maps tools/chipsim-diff to no tests).
@@ -47,8 +47,8 @@ This is a dev tool, run by hand. Its C# runner is not in ChipSharp.slnx, and no 
 3. Build: `node tools/chipsim-diff/m33/scripts/build.mjs [--rp2350-sim <folder>]`. It checks that the folder's rp2350js
    is at the commit this repository's setup.mjs pins, with only setup.mjs's two files patched. Then it bundles
    js/entry.ts over that rp2350js with that folder's own esbuild into out/rp2350js-m33.mjs (git-ignored, never
-   committed), and builds the C# runner (`dotnet build cs -c Release`, on src/ChipSharp.Simulators by relative path, with
-   0 warnings under the repository's Directory.Build.props). Rebuild after the core changes, or after `npm ci`.
+   committed), and builds the C# runner (`dotnet build cs -c Release`, on src/ChipSharp.Simulators by relative path,
+   with 0 warnings under the repository's Directory.Build.props). Rebuild after the core changes, or after `npm ci`.
 4. For `chip` and `chip-programs`, the boot ROM: chipsim finds it as `chipsim rp2350` does, from the file
    `CHIPSHARP_RP2350_BOOTROM` names, or else from setup's `rp2350-bootrom` tool (`chipsharp setup -t rp2350-zero
    --with-emulators`). Its SHA-256 must be that of the copy rp2350js embeds, which is what the Node side runs. Never
@@ -74,19 +74,20 @@ node tools/chipsim-diff/m33/scripts/diff.mjs chip 0003 0010 0020 0022 d001      
 node tools/chipsim-diff/m33/scripts/diff.mjs chip-programs                               # 15 s
 ```
 
-`--full` runs a differential's full batch, the one W6e ran:
+`--full` runs a differential's full batch, the one W6e ran, with the time it took here, 3 at a time:
 
-| Differential | `--full` |
-|---|---|
-| `core` | 50 batches of 200 random cases from seed 100000, and 15 batches of 200 for each of it, exc and ppb from seed 200000: 19,000 cases |
-| `units` | 10 batches of 200 suites, seeds 1 to 10 |
-| `fpu-helpers` | 4 million cases for each of seeds 1101 to 1105 with `--max-opt=2`, and seed 1111 with `--jitless` |
-| `thumb32` | 250,000 cases for each of seeds 1201 to 1208; groups 13 (seeds 1211 to 1214), 14 (1221, 1222) and 15 (1231, 1232); 100,000 cases with `--jitless` (1241); then Node's default flags, classified (below): 1301 to 1304, 1311 to 1313 with the same 40 instructions over and over (so that V8 optimises them), and 1321, 1322 with 40 FPU instructions |
-| `programs` | 800 programs of up to 1,000 steps for each of seeds 1401 to 1406; then Node's default flags, classified: 1501 to 1503 |
-| `chip` | every recorded run with at most 2 million snapshots (the two cores' instructions together), then the runs that cap stopped again with 10 million. P5 took about 13 minutes for the first part, 3 at a time |
-| `chip-programs` | seeds 12345, 777, 4242, 11, 22, 33, 44, 55 and 66 with 300,000 snapshots, and 4242 in the chip's own step with 400,000 |
+| Differential | `--full` | Time |
+|---|---|---|
+| `core` | 50 batches of 200 random cases from seed 100000, and 15 batches of 200 for each of it, exc and ppb from seed 200000: 19,000 cases, about 5 million steps | 3 min |
+| `units` | 10 batches of 200 suites, seeds 1 to 10 | 3 s |
+| `fpu-helpers` | 4 million cases for each of seeds 1101 to 1105 with `--max-opt=2`, and seed 1111 with `--jitless` | 32 s |
+| `thumb32` | 250,000 cases for each of seeds 1201 to 1208; groups 13 (seeds 1211 to 1214), 14 (1221, 1222) and 15 (1231, 1232); 100,000 cases with `--jitless` (1241); then Node's default flags, classified (below): 1301 to 1304, 1311 to 1313 with the same 40 instructions over and over (so that V8 optimises them), and 1321, 1322 with 40 FPU instructions | 3.5 min |
+| `programs` | 800 programs of up to 1,000 steps for each of seeds 1401 to 1406; then Node's default flags, classified: 1501 to 1503 | 1.5 min |
+| `chip` | every recorded run with at most 2 million snapshots (the two cores' instructions together), then the runs that cap stopped again with 10 million | P5's first part: 13 min |
+| `chip-programs` | seeds 12345, 777, 4242, 11, 22, 33, 44, 55 and 66 with 300,000 snapshots, and 4242 in the chip's own step with 400,000 | 51 s |
 
-`node tools/chipsim-diff/m33/scripts/diff.mjs all` runs every full batch in turn, which takes an hour or more.
+`node tools/chipsim-diff/m33/scripts/diff.mjs all` runs every full batch in turn, which takes an hour or more, most of
+it `chip`'s.
 
 ### V8
 
@@ -104,8 +105,9 @@ flags, TurboFan can inline rp2350js's floatToBits or bitsToFloat into fpuExecute
 `--classify` runs Node with its default flags and counts these apart. `thumb32 --classify` runs the same cases a second
 time with `--max-opt=2`: a case that differs from the first run but matches the second is TurboFan's. `programs
 --classify` classifies each program's first difference as one of the two, or as unexplained, and does not compare the
-rest of that program. Only an unexplained difference fails. `core`, `units`, `chip` and `chip-programs` run Node with
-its default flags: they do not reach these cases.
+rest of that program. Only an unexplained difference fails. In the full batches, 2,369 of the 2.25 million Thumb-32
+cases run with Node's default flags were TurboFan's, and 81 of the 2,400 programs had one as their first difference.
+`core`, `units`, `chip` and `chip-programs` run Node with its default flags: they do not reach these cases.
 
 ## Reading a difference
 
@@ -113,11 +115,11 @@ A run that differs keeps its files in out/runs/<differential>/ and prints its fi
 
 - `core` and `units`: diff.mjs prints the first line that differs, the case it is in (`CASE <seed>`; a units suite
   starts at `SUITE`), the two lines before it, and the first word of the line that differs. The trace's lines:
-  - `S`: the state after a step: the cycles the step returned (`x` if it threw), r0 to r15, then `x=` xPSR, `pm=`
-    PRIMASK, `bp=` BASEPRI, `fm=` FAULTMASK, `ct=` CONTROL, `msp=`, `psp=`, `ml=` and `pl=` (the stack limits), `ns=`
-    (the non-secure copies), `fp=` FPSCR, `cy=` cycles, `w=` waiting, `e=` event, `iu=` interrupts updated, `sv=`
-    SVCall pending, `pf=` pending fault, `md=` mode, `br=` break rewind, `ci=` the current instruction's address,
-    `sec=` secure, `t=` the clock's nanoseconds as bits.
+  - `S`: the state after a step: the cycles the step returned (`x` if it threw, `u` after executeInstructionsUpTo), r0
+    to r15, then `x=` xPSR, `pm=` PRIMASK, `bp=` BASEPRI, `fm=` FAULTMASK, `ct=` CONTROL, `msp=`, `psp=`, `ml=` and
+    `pl=` (the stack limits), `ns=` (the non-secure copies), `fp=` FPSCR, `cy=` cycles, `w=` waiting, `e=` event, `iu=`
+    interrupts updated, `sv=` SVCall pending, `pf=` pending fault, `md=` mode, `br=` break rewind, `ci=` the current
+    instruction's address, `sec=` secure, `t=` the clock's nanoseconds as bits.
   - `F`: the S registers' bits. `P0` and `P1`: each core's PPB. `C1`: core 1's flags.
   - `R8`, `R16`, `R32`, `W8`, `W16`, `W32`: a bus access, with its address and value. `U32` and `UW32`: an unaligned
     word access, which throws.

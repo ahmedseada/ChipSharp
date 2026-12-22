@@ -256,8 +256,8 @@ async function thumb32(argv) {
   }
 
   const dir = folder('thumb32');
-  let total = 0;
-  let turbofan = 0;
+  // identical cases with --max-opt=2 or --jitless; with Node's default flags, cases and TurboFan's among them
+  const tally = { same: 0, classified: 0, turbofan: 0 };
   const results = await pool(runs, Number(opts.jobs ?? 3), async (r) => {
     const env = r.program ? { ...process.env, PROGRAM: String(r.program) } : process.env;
     const extra = r.group !== undefined ? [String(r.group)] : [];
@@ -274,16 +274,20 @@ async function thumb32(argv) {
     const c = await dotnet(['thumb32', file, ...(r.classify ? [second] : [])]);
     const m = /thumb32: (\d+) cases, (\d+) differences(?:, (\d+) matching only the second run)?/.exec(c.stdout);
     const same = c.code === 0 && m !== null && Number(m[1]) === r.cases && m[2] === '0';
-    if (same) {
-      total += r.cases;
-      turbofan += Number(m[3] ?? 0);
+    if (same && r.classify) {
+      tally.classified += r.cases;
+      tally.turbofan += Number(m[3]);
+    } else if (same) {
+      tally.same += r.cases;
     }
-    const note = m?.[3] !== undefined ? `, ${m[3]} TurboFan's` : '';
+    const note = r.classify ? ` but for ${m?.[3]} cases that match only the --max-opt=2 run (TurboFan's)` : '';
     console.log(`${label}: ${same ? `identical${note}` : `DIFFERENT (files kept in ${dir})\n${tail(c.stdout + c.stderr, 44)}`}`);
     if (same && !opts.keep) remove(file, second);
     return { same };
   });
-  results.totals = `${thousands(total)} identical cases${turbofan ? ` (of them ${thousands(turbofan)} TurboFan's, matching --max-opt=2's)` : ''}`;
+  results.totals = [tally.same || !tally.classified ? `${thousands(tally.same)} cases identical` : '',
+    tally.classified ? `with Node's default flags, ${thousands(tally.classified)} cases identical but for ` +
+      `${thousands(tally.turbofan)} TurboFan's` : ''].filter(Boolean).join('; ');
   return report('thumb32', results);
 }
 
@@ -299,8 +303,9 @@ async function programs(argv) {
       classify: !!opts.classify,
     }));
   const dir = folder('programs');
-  let totalSteps = 0;
-  let totalPrograms = 0;
+  // identical programs and steps with --max-opt=2 or --jitless; with Node's default flags, those without an unexplained
+  // difference
+  const tally = { programs: 0, steps: 0, classifiedPrograms: 0, classifiedSteps: 0 };
   const results = await pool(runs, Number(opts.jobs ?? 3), async (r) => {
     const file = join(dir, `programs-${r.seed}.bin`);
     const label = `programs seed ${r.seed} (${r.programs} programs of up to ${r.steps} steps, node ${r.classify ? 'default flags, classified' : r.flags || 'default flags'})`;
@@ -310,16 +315,23 @@ async function programs(argv) {
     const m = /programs: (\d+) programs, (\d+) steps, (\d+) steps differ in (\d+) programs/.exec(c.stdout);
     const same = c.code === 0 && m !== null && Number(m[1]) === r.programs && (r.classify || m[3] === '0');
     const classified = /classified: (.*)$/m.exec(c.stdout)?.[1];
-    if (same) {
-      totalSteps += Number(m[2]);
-      totalPrograms += r.programs;
+    if (same && r.classify) {
+      tally.classifiedPrograms += r.programs;
+      tally.classifiedSteps += Number(m[2]);
+    } else if (same) {
+      tally.programs += r.programs;
+      tally.steps += Number(m[2]);
     }
-    console.log(`${label}: ${same ? `identical, ${thousands(Number(m[2]))} steps${classified ? `; ${classified}` : ''}`
-      : `DIFFERENT (file kept in ${dir})\n${tail(c.stdout + c.stderr, 34)}`}`);
+    const result = r.classify ? `no unexplained difference in ${thousands(Number(m?.[2]))} steps; first differences: ${classified} ` +
+      '(the rest of those programs not compared)' : `identical, ${thousands(Number(m?.[2]))} steps`;
+    console.log(`${label}: ${same ? result : `DIFFERENT (file kept in ${dir})\n${tail(c.stdout + c.stderr, 34)}`}`);
     if (same && !opts.keep) remove(file);
     return { same };
   });
-  results.totals = `${thousands(totalPrograms)} programs, ${thousands(totalSteps)} steps identical`;
+  results.totals = [tally.programs || !tally.classifiedPrograms ? `${thousands(tally.programs)} programs, ` +
+    `${thousands(tally.steps)} steps identical` : '', tally.classifiedPrograms ? `with Node's default flags, ` +
+    `${thousands(tally.classifiedPrograms)} programs, ${thousands(tally.classifiedSteps)} steps without an unexplained ` +
+    'difference' : ''].filter(Boolean).join('; ');
   return report('programs', results);
 }
 
@@ -404,7 +416,7 @@ async function chip(argv) {
     runs = runs.filter((r) => capped.has(r.id));
     if (runs.length) {
       results = await go(max * 5);
-      ok = report(`chip, the ${runs.length} runs the cap stopped (at most ${thousands(max * 5)} snapshots)`, results) && ok;
+      ok = report(`chip, the runs the cap stopped (${runs.length}), again with at most ${thousands(max * 5)} snapshots`, results) && ok;
     }
   }
   return ok;
