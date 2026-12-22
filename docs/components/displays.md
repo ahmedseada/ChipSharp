@@ -81,6 +81,97 @@ bytes, over the same program's own `I2c` calls, the font's 475 bytes in it:
 No RAM of its own (the picture's 512 bytes are the program's); on the Uno a program with text has `string`'s type
 information in RAM (46 bytes), and on the ESP32 the font and the set-up are in DRAM (660 bytes).
 
+## 2.42-inch OLED (SSD1309)
+
+A monochrome OLED of 128x64 behind an SSD1309, the SSD1306's sibling for panels with a supply of their own (the 2.42-inch
+and 1.54-inch modules), on I2C at 60 (61 with SA0 high: `Ssd1306Address`, the SSD1306's rule): `Ssd1309` in
+`ChipSharp.Components`. It draws as `Ssd1306` does, with the same text, pictures and `Frame` (an `Ssd1306` inside does
+the drawing); only its set-up differs, and it can pulse the module's RES pin, which these modules bring out with no reset
+circuit of their own:
+
+```csharp
+I2c.Open(0, sda: 4, scl: 5, frequency: 400_000);
+var oled = new Ssd1309(bus: 0, reset: 6);            // SA0 low; RES on GPIO 6 (-1: not wired)
+if (oled.Open())                                     // RES pulsed, set up, cleared, on; false when nothing answers
+{
+    oled.Line(0, "Hello, SSD1309");
+    oled.Write(0, 2, 42);
+}
+```
+
+| Member | What it does |
+|---|---|
+| `new Ssd1309(bus, address = 60, reset = -1)`, `new Ssd1309(bus, Ssd1306Address.Sa0High, reset = -1)` | The panel and its RES pin; sends nothing yet |
+| `Open()` | Pulses RES (1 ms low, then 1 ms), sends `Ssd1309.Init`, clears the panel, turns it on: `true` when it answered |
+| `Write`, `Line`, `Clear`, `Show(frame)`, `Contrast`, `Invert`, `On` | As `Ssd1306`'s: 21 chars on each of 8 rows, a picture of 1024 bytes in `Frame`'s layout |
+| `Ssd1309.Init(commands)` | The set-up it sends, for the tests |
+
+The set-up is the SSD1309 datasheet's (Solomon Systech, rev. 1.1, tables 9-1 to 9-5): AE, D5 70, A8 3F, D3 00, 40, 20 00
+(horizontal addressing, which the drawing uses), A1 and C8 (the picture the right way up, as on the SSD1306's modules),
+DA 12, 81 7F, D9 22, DB 34, A4, A6, 2E; the reset values where the datasheet has them. Unlike the SSD1306's it has no 8D
+(the charge pump): the SSD1309 has no such command, and its datasheet forbids any byte not in its table (note 1 of table
+9-6). Many of these modules ship set for SPI: resistors on the back move them to I2C, as the seller's page shows, and CS
+then goes to GND. They take 3.3 V to 5 V. Flash, what each adds to a program's flash, in bytes, over the same program's
+own `I2c` calls (llvm-size of the .elf, text and data), with no RAM of its own; the font's 475 bytes in it:
+
+| Program | `uno` | `pico` | `esp32s3-devkitc` | `nrf52840-supermini` |
+|---|---|---|---|---|
+| `Open`, `Line`, `Write` of a number, `Contrast` | 3,622 | 2,040 | 3,004 | 2,384 |
+
+Proven so far: `Ssd1309.Init` runs on .NET; the simulated Pico runs the driver against a model of the chip written from the
+datasheet (`--i2c 0:0x3c=ssd1309=screen.png`, tools/rp2040-sim/devices/oleds.mjs), which refuses any command outside the
+SSD1309's table, prints each row of text it can read back with ChipSharp's font, and draws the panel into the file;
+`examples/pico-oleds` runs there. A real panel will be its first real run.
+
+## Greyscale OLED (SSD1327)
+
+A 128x128 OLED in 16 greys behind an SSD1327 (the 1.5-inch modules, Adafruit's among them), on I2C at 60 or 61 (SA0:
+`Ssd1306Address`; Adafruit's board is at 61): `Ssd1327` in `ChipSharp.Components`, a struct of 3 bytes. Text needs no
+buffer (21 chars on each of 16 rows, each in any grey); rectangles in one grey are filled on the panel itself; a whole
+picture comes from a buffer of the program's, in 16 greys (8192 bytes) or monochrome in one grey (2048 bytes, drawn with
+`Frame`):
+
+```csharp
+I2c.Open(0, sda: 4, scl: 5, frequency: 400_000);
+var oled = new Ssd1327(bus: 0, Ssd1306Address.Sa0High);   // Adafruit's address
+if (oled.Open())
+{
+    oled.Line(0, "Hello, grey");                     // grey 15, the brightest
+    oled.Write(0, 2, "dim", level: 4);               // 0 (off) to 15
+    oled.Rect(0, 100, 128, 12, 8);                   // a bar in grey 8, with no buffer
+}
+
+Span<byte> picture = stackalloc byte[Ssd1327.MonoFrameSize];   // 2048 bytes: 128x128, Frame's layout
+Frame.Text(picture, Ssd1327.Width, 30, 60, "ChipSharp");
+oled.ShowFrame(picture, level: 6);                   // its lit pixels in grey 6
+```
+
+| Member | What it does |
+|---|---|
+| `new Ssd1327(bus, address = 60, reset = -1)`, `new Ssd1327(bus, Ssd1306Address.Sa0High, reset = -1)` | The panel and its RES pin; sends nothing yet |
+| `Open()` | Pulses RES when wired, sends `Ssd1327.Init` (Adafruit_SSD1327's set-up, BSD-3-Clause, in `Ssd1327Settings.cs` and THIRD-PARTY-NOTICES.txt), clears the panel, turns it on |
+| `Write(column, row, text, level = 15)`, `Line(row, text, level = 15)`, `Clear()` | Text: columns 0 to 20, rows 0 to 15, its dots in a grey, the rest 0 |
+| `Rect(x, y, width, height, level)` | A rectangle in one grey, on the panel itself; the columns go in pairs (two pixels a byte) |
+| `Show(grey)`, `ShowFrame(frame, level = 15)` | A picture of 16 greys (`Ssd1327.Pixel`'s layout), or a monochrome `Frame` picture in one grey |
+| `Contrast(value)`, `Invert(on)`, `On(on)` | The brightness of every grey (0 to 255), the greys turned round, the panel on or off |
+| `Ssd1327.Pixel(grey, x, y, level)`, `Init`, `Window` | Drawing on a picture of 16 greys (byte y × 64 + x / 2, the even x in the high 4 bits); the bytes it sends |
+
+Each I2C write is the address, the control byte (0 for commands, whose values are commands too; 64 for data), then at
+most 32 bytes. The memory is 128 rows of 64 bytes, two pixels a byte (SSD1327 datasheet rev. 1.1, section 8.7); with
+Adafruit's A0 51 a byte at y × 64 + x / 2 holds the pixel at x, y in its high 4 bits when x is even, as
+Adafruit_GrayOLED draws. Whether another maker's module mounts its panel as Adafruit's does (else the picture is
+mirrored) only a real panel shows. A picture of 16 greys is too big for an Uno's RAM; text, rectangles and `ShowFrame`
+of a few pages are not. Flash, what each adds to a program's flash, in bytes, over the same program's own `I2c` calls
+(llvm-size of the .elf, text and data), with no RAM of its own; the font's 475 bytes in it:
+
+| Program | `uno` | `pico` | `esp32s3-devkitc` | `nrf52840-supermini` |
+|---|---|---|---|---|
+| `Open`, `Line` and `Write` in greys, `Rect` | 4,693 | 2,336 | 2,880 | 2,460 |
+
+Proven so far: `Init`, `Window` and `Pixel` run on .NET; the simulated Pico runs the driver against a model of the chip
+written from the datasheet (`--i2c 0:0x3d=ssd1327=screen.png`), which prints each row of text with its grey and draws the
+greys into the file; `examples/pico-oleds` runs there.
+
 ## LED matrix and 8-digit display (MAX7219)
 
 A MAX7219 (or MAX7221) on SPI, or a chain of up to 8: the 8x8 matrix modules (the blue 4-in-1 "FC-16" boards; Parola
@@ -176,6 +267,98 @@ Uno, where its frames are decoded from the pins' log (a start where DIO falls wh
 a bit at each rise of CLK, least significant first, the ACK clock after each byte): a number, a time with its colon, the
 brightness alone and a negative number are the frames `Tm1637.Commands` gives, every ACK unanswered (no chip there, so
 each method says false), and neither line is ever driven high. A board will be its first real run.
+
+## LED and key board (TM1638)
+
+A TM1638 on three pins of its own, STB, CLK and DIO (its own serial bus, not SPI or I2C): the "LED&KEY" board with 8
+digits, 8 LEDs and 8 buttons, or any board of the chip's: `Tm1638` in `ChipSharp.Components`, a struct of 4 bytes (the
+pins and the brightness):
+
+```csharp
+var board = new Tm1638(stb: 10, clk: 11, dio: 12);
+board.Clear();                                       // every digit and LED off
+board.Number(-1250);                                 // "   -1250"
+board.Text("C0FFEE.5");                              // the chars SevenSegment.Pattern draws, '.' the point
+board.Led(0, true);                                  // the leftmost LED
+var buttons = board.Buttons();                       // bit 0 S1 to bit 7 S8, 1 while pressed
+board.Brightness(2);                                 // 0 to 7, or on: false
+```
+
+| Member | What it does |
+|---|---|
+| `Show(segments)`, `Number(value, leadingZeros)`, `Text(text)`, `Clear()` | The 8 digits: raw segments (bit 0 A to bit 6 G, bit 7 the point), a number, text, blank |
+| `Led(index, on)`, `Leds(bits)` | One LED (0 the leftmost), or all 8 |
+| `Buttons()`, `Keys(scan)` | The board's 8 buttons as a byte; the 4 bytes of the chip's key scan (24 keys: K1 to K3 by KS1 to KS8) for other boards |
+| `Write(address, values)`, `Brightness(level, on = true)` | Raw bytes into the display memory (16 bytes), for boards wired otherwise; the brightness, sent now and with each update |
+| `Tm1638.Buttons(scan)`, `Control`, `Digits`, `Segments` | What it works out, for the tests |
+
+The protocol (Titan Micro's TM1638 datasheet, sections 7 and 8): STB low starts a command, its first byte the
+instruction (64: write, the address going up; 68: write, the address fixed; 66: read the keys; 192 + address; 136 +
+brightness), each byte least significant bit first, read as CLK rises; STB high ends it. On the LED&KEY board (Handson
+Technology's user guide, MDU1093) the even addresses are the digits and bit 0 of the odd ones the LEDs; the driver
+writes single addresses, so digits and LEDs are written apart. The keys: 4 bytes after 66, sent from each fall of CLK,
+at least 1 us after the instruction; the board's buttons are bits 0 and 4 of each byte, which `Buttons` gathers as the
+board's guide does. DIO is open drain both ways (`Pin.Low` and `Pin.Release`, never driven high), as the datasheet asks
+for the keys; STB and CLK are driven. Each half clock waits 2 us, so the 8 digits take about 1 ms. The chip never
+answers what it is sent, so nothing tells a missing board, and with none there `Buttons` reads 255 (the pull-up). The
+TM1638 is a 5 V part; from a 3.3 V board power the board from 3.3 V, so that its pull-ups do not put 5 V on DIO. Flash,
+what each adds to a program's flash, in bytes, over the same program's own `Pin` and `Timing` calls (llvm-size of the
+.elf, text and data), with no RAM of its own:
+
+| Program | `uno` | `pico` | `esp32s3-devkitc` | `nrf52840-supermini` |
+|---|---|---|---|---|
+| `Clear`, `Number`, `Leds(Buttons())` | 3,823 | 2,032 | 3,028 | 1,644 |
+| Those, `Text`, `Led` and `Brightness` | 4,969 | 3,100 | 5,160 | 2,800 |
+
+Proven so far: the static members run on .NET; the simulated Pico runs the driver against a model of the chip on its three
+pins (`--tm1638 10,11,12=0,1@500ms`, tools/rp2040-sim/devices/tm1638.mjs), which decodes the edges, answers the key reads
+with the buttons the option presses, prints the digits, LEDs and brightness, and holds CLK's widths and the wait before
+the keys to the datasheet; `examples/pico-led-keys` runs there, and `examples/uno-led-keys` on the simulated Uno
+(tools/avr-sim, `--tm1638 D2,D3,D4`). A board will be its first real run.
+
+## LED backpacks with key scan (HT16K33)
+
+A Holtek HT16K33 on I2C at 112 to 119 (`AddressPins.A0` to `A2`, the backpacks' pads): the chip of the 8x8 LED matrix
+backpacks and the 4-digit 7-segment backpacks, and of bare boards for a matrix of your own (16 rows by 8 COM lines, and 39
+keys): `Ht16k33` in `ChipSharp.Components`, a struct of 2 bytes:
+
+```csharp
+I2c.Open(0, sda: 4, scl: 5, frequency: 400_000);
+var digits = new Ht16k33(bus: 0);                    // a 4-digit backpack, A0 to A2 open
+digits.Open();                                       // false when nothing answers
+digits.Time(12, 34);                                 // "12:34"; Time(h, m, colon: false) to blink the colon
+var matrix = new Ht16k33(bus: 0, AddressPins.A0);    // an 8x8 backpack, A0 bridged
+matrix.Open();
+matrix.Show(Picture.Row("..####.."), Picture.Row(".#....#."), Picture.Row("..####.."));
+```
+
+| Member | What it does |
+|---|---|
+| `new Ht16k33(bus, address = 112)`, `new Ht16k33(bus, AddressPins.A0)` | The chip; sends nothing yet ([Names, not numbers](../hardware/names.md#i2c-parts-by-name)) |
+| `Open()`, `Clear()`, `Brightness(level)`, `On(on, blink)`, `Sleep(standby)` | Set up and on; every LED off; 0 to 15; on, off or blinking (`Ht16k33Blink`); standby |
+| `Show(rows)` | An 8x8 picture on a matrix backpack: up to 8 rows, bit 7 the leftmost pixel, each drawn as text with `Picture.Row` |
+| `Segments(digits, colon)`, `Number(value, leadingZeros)`, `Time(hours, minutes, colon)` | A 4-digit backpack: raw segments, a number, a time |
+| `Row(com, rows)` | One COM line's 16 rows, as the datasheet lays out the memory: for boards of your own |
+| `Keys(keys)`, `KeysWaiting()`, `Ht16k33.Pressed(keys, line, key)` | The 6 bytes of the key memory (reading clears them), the interrupt flag, one key of them |
+| `Ht16k33.MatrixRow(row)` | A picture's row as the matrix backpack is wired |
+
+The chip (Holtek's datasheet, rev. 1.10): every command is one byte; the display memory is two bytes for each COM line
+from address 0, the key memory 6 bytes from 64, read in one go and cleared by it, and the interrupt flag at 96. `Open`
+turns the oscillator on (33), makes the shared pin a row (160), sets 16/16 (239), clears the memory, then turns the
+display on (129). The backpacks' wiring is Adafruit's (Adafruit_LEDBackpack): the matrix's row y on COM y with the pixel
+at x on ROW (x + 7) % 8, the digits on COM0, COM1, COM3 and COM4 with the colon in bit 1 of COM2. Every method says
+`false` when nothing answered. 3.3 V and 5 V boards both work. Flash, what each adds to a program's flash, in bytes,
+over the same program's own `I2c` calls (llvm-size of the .elf, text and data), with no RAM of its own:
+
+| Program | `uno` | `pico` | `esp32s3-devkitc` | `nrf52840-supermini` |
+|---|---|---|---|---|
+| A 4-digit backpack: `Open`, `Number`, `Time`, `Brightness` | 2,165 | 504 | 684 | 584 |
+| An 8x8 backpack: `Open`, `Show`, `Keys`, `Pressed`, `On` (over `I2c.Write` and `ReadRegisters`) | 434 | 220 | 324 | 228 |
+
+Proven so far: `MatrixRow` and `Pressed` run on .NET; the simulated Pico runs the driver against a model of the chip
+(`--i2c 0:0x70=ht16k33@digits`, `@matrix`, keys held with `-k0:1`; tools/rp2040-sim/devices/ht16k33.mjs), which prints its
+memory as the backpack would show it; `examples/pico-led-keys` runs there with a 4-digit backpack and an 8x8 one, and
+`examples/uno-led-keys` on the simulated Uno with the 4-digit one.
 
 ## 8x8 LED matrix without a driver chip (1088AS, 1088BS)
 
@@ -711,3 +894,47 @@ ESP chips' pins, the same on the ESP32 (`Esp32BitstreamTests`), the ESP32-S3 (`E
 the C6 SuperMini's `esp32c6-rgb-led`). In tools/avr-sim (`--pin D6=ws2812`: `AvrBitstreamSimulatorTests`), the AVRs'
 loops on the Uno, the ATmega328P at 8 MHz, the Pro Micro, the ATtiny85 and the Digispark, a `V5` chain and a `Classic`
 one, every bit one width and within the tables; and `uno-ws2812-ring`, a dot running round 16 LEDs on the Uno's D6.
+
+## APA102 and SK9822 LEDs
+
+A strip or chain of APA102 LEDs ("DotStar") or SK9822 ones, which take the same data, on an SPI bus: the clock to the
+LEDs' CI, TX to their DI. Unlike a WS2812 they have a clock wire, so nothing is asked of the chip's timing: any SPI clock
+up to the LEDs' works, on every chip with SPI, the Uno too: `Apa102` in `ChipSharp.Components`, a `ref struct` over a
+buffer of the program's, 4 bytes an LED (`Apa102.BytesPerLed`), with `Ws2812`'s members and colours:
+
+```csharp
+Spi.Open(0, sck: 18, tx: 19, rx: -1, frequency: Apa102.Frequency, mode: Apa102.Mode);   // 4 MHz, mode 0
+Span<byte> frames = stackalloc byte[30 * Apa102.BytesPerLed];
+var strip = new Apa102(bus: 0, frames);
+strip.Current = 8;                                   // the LEDs' own brightness, 0 to 31
+for (var i = 0; i < strip.Count; i++)
+{
+    strip.Set(i, new Hsv(hue: i * 360 / strip.Count));
+}
+
+strip.Show();
+```
+
+| Member | What it does |
+|---|---|
+| `new Apa102(bus, frames, order = Ws2812Order.Bgr)` | The chain, as long as the buffer holds; every LED off. The order of the colour bytes (`Bgr`, the APA102's and the SK9822's) |
+| `Set(index, color)`, `Set(index, red, green, blue)`, `Fill(...)`, `Clear()`, `Show()` | As `Ws2812`'s: a colour by name, `Rgb` or `Hsv`; `Show` sends the chain |
+| `Brightness`, `Current` | The colours' scale (0 to 255, as `Ws2812`'s), and the LEDs' own 5-bit brightness (0 to 31) for the LEDs set after |
+| `Apa102.Pixel`, `BufferSize`, `EndBytes` | An LED's frame, the buffer's size, the zero bytes after the frames |
+
+`Show` sends a start frame of 32 zero bits, the LEDs' frames (three 1 bits and 5 bits of brightness, then blue, green,
+red), a reset frame of 32 zero bits that the SK9822 shows its colours at, and (n + 15) / 16 zero bytes so the data
+reaches the far end of a chain of n (Shiji Lighting's APA102 datasheet; Tim's articles at cpldcpu.com on the APA102,
+2014, and on the SK9822, 2016). `Current` sets an SK9822's current, so a dim colour keeps its 256 steps; on an APA102 it
+is a slow PWM over the colours' own. The LEDs run on 5 V and want about 3.5 V on DI and CI: from a 3.3 V chip through a
+74AHCT125 (a short strip often works without). Flash, what each adds to a program's flash, in bytes, over the same
+program's own `Spi.Write` and `Spi.WriteByte` (llvm-size of the .elf, text and data), with no RAM of its own:
+
+| Program | `uno` | `pico` | `esp32s3-devkitc` | `nrf52840-supermini` |
+|---|---|---|---|---|
+| 8 LEDs: `Current`, `Set`, `Show` | 392 | 148 | 264 | 152 |
+
+Proven so far: everything but `Show` runs on .NET; the simulated Pico (and the Uno, whose avr-sim shares the device) runs
+the driver against a model of the chain (`--spi 0=apa102`, tools/rp2040-sim/devices/apa102.mjs), which finds each frame in
+the bus's bytes, prints each LED's colour and brightness, and says when the start or the end is too short;
+`examples/pico-apa102` and `examples/uno-apa102` run there. Real LEDs will be its first real run.

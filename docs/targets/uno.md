@@ -259,6 +259,8 @@ Built with `chipsharp build bin\Release\net10.0\<Name>.dll -t uno` in their fold
 | `uno-lcd-clock` | The date and the time on a 16x2 LCD, once a second, from a DS1307 read at start-up (`Clock.Start(Ds1307.Read())`) or a date it sets a halted one to; `TryFormat` into a span for `Lcd.Line`; both on I2C (A4, A5) | 23.9 KB, 96 bytes of RAM |
 | `uno-servo` | A servo on D9 follows a potentiometer on A0 (`Adc.Read`, then `Pwm.PulseMicroseconds` of 1 to 2 ms at 50 Hz), and each change of 5 degrees goes to the console | 9.2 KB, 98 bytes of RAM |
 | `uno-ws2812-ring` | A ring of 16 WS2812B LEDs on D6 (`Ws2812Pin`, the runtime's loop counted in cycles): a dot runs round it over a dim blue, a lap a second, red, then green, then white; in Wokwi, a `wokwi-led-ring` of 16 | 5.6 KB, 78 bytes of RAM |
+| `uno-led-keys` | A TM1638 LED and key board (`Tm1638`, D2 to D4) counts its buttons' presses and lights its LEDs, and an HT16K33 4-digit backpack on I2C (`Ht16k33`) shows the time with a blinking colon; no `diagram.json` (Wokwi has neither part) | 11.4 KB, 74 bytes of RAM |
+| `uno-apa102` | A rainbow turning round 16 APA102 (or SK9822) LEDs on the SPI bus (`Apa102`, D13 and D11, 4 MHz), dimmed with their own brightness; a button on D2 freezes it in white; no `diagram.json` (Wokwi has no APA102) | 8.6 KB, 68 bytes of RAM |
 
 The circuits are wired directly (Wokwi needs no resistors; a real LED or segment needs one of 220 ohm), with no wire
 across a part: the LEDs' and the display's commons on GND, the button between D2 and GND, the LCD in I2C mode and the

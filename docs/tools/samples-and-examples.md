@@ -58,6 +58,10 @@ in its folder. The Pico's:
 | `pico-music-box` | A music box: a button plays a tune on a DFPlayer Mini (`DfPlayer`, UART1) and turns a stepper motor behind a TMC2209 (`Tmc2209`, UART0, with `StepDir`) until it ends. Board `pico-usb`. No heap | 15.8 KB, 1.8 KB of RAM |
 | `pico-modbus-can` | A gateway: once a button has started it, three registers of a Modbus RTU meter on RS485 (`ModbusMaster`, UART1) sent once a second on a CAN bus (`Mcp2515`, SPI0), and a CAN frame switches the meter's relay. No heap | 17.2 KB, 960 bytes of RAM |
 | `pico-lora-button` | Two boards over LoRa: a button sends a numbered packet with an RFM95W (`Sx1276`, SPI0), at most 1% of the time, and what comes is printed. It stops with a message until you have set a frequency your country allows. No heap | 10.5 KB, 24 bytes of RAM |
+| `pico-led-keys` | A TM1638 LED and key board (`Tm1638`) counts its buttons' presses and lights its LEDs, and two HT16K33 backpacks on I2C0 (`Ht16k33`) show the time with a blinking colon and a beating heart. No heap | 9.1 KB, 40 bytes of RAM |
+| `pico-apa102` | A rainbow turning round 30 APA102 (or SK9822) LEDs on SPI0 (`Apa102`), dimmed with the LEDs' own brightness; a button freezes it in white. No heap | 6.0 KB, 24 bytes of RAM |
+| `pico-oleds` | Two OLEDs on I2C0: a 128x64 SSD1309 (`Ssd1309`) with text and a bar, and a 128x128 greyscale SSD1327 (`Ssd1327`) with 16 grey bars, a picture and text in three greys. No heap | 16.3 KB, 48 bytes of RAM |
+| `pico-hc12-radio` | Two boards through HC-12 433 MHz modules (`Hc12`, UART1, its SET on GPIO 6): a button sends a numbered line, and what comes is printed. It stops with a message until you have set a channel your country allows. No heap | 8.7 KB with a channel set |
 
 The Arduino Uno's examples (the blink, the button, the serial port, a traffic light with an LCD, a clock, a servo) are
 in [Examples for the Uno](../targets/uno.md#examples-for-the-uno), the Arduino Nano's eight (the Uno's seven, the same C#, and

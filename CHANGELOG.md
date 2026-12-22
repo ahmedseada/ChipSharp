@@ -1388,6 +1388,34 @@ on the simulated Pico against a model of its chip written from the datasheet; no
 - `tools/rp2040-sim`: `--serial` puts a device on a UART (`dfplayer`, `tmc2209`, `modbus`), and `--spi` takes an `mcp2515` with a
   CAN bus and an `sx1276` with a second radio (docs/hardware/simulator.md).
 
+**ChipSharp.Components: LED boards, LED strips, OLEDs and a 433 MHz radio**
+
+Six parts over `Pin`, `I2c`, `Spi` and `Uart` alone, each a struct with no heap, for every chip with the bus or pins, the
+Uno included. Each has run on the simulated Pico (the TM1638, HT16K33 and APA102 on the simulated Uno too) against a model
+of its chip written from its datasheet; none has been tried on a real part yet (docs/components/displays.md, docs/components/radio-parts.md).
+
+- `Tm1638` (new): a TM1638 LED and key board on three pins (STB, CLK, DIO), the "LED&KEY" board: 8 digits (numbers,
+  text, raw segments), 8 LEDs, its 8 buttons, the chip's 24-key scan and raw memory for other boards.
+- `Ht16k33` (new): Holtek's HT16K33 on I2C, 112 to 119 (`AddressPins`): 8x8 matrix backpacks (pictures drawn with
+  `Picture.Row`), 4-digit 7-segment backpacks (numbers, a time with its colon), raw COM lines, brightness, blinking,
+  standby, and its 39-key scan.
+- `Apa102` (new): APA102 and SK9822 LED strips on SPI, with `Ws2812`'s members and colours (`Color`, `Rgb`, `Hsv`) and the
+  LEDs' own 5-bit brightness (`Current`); the start, reset and end frames that both chips need.
+- `Ssd1309` (new): the 2.42-inch 128x64 OLEDs, drawing as `Ssd1306` does (text, `Frame` pictures), with the SSD1309's own
+  set-up from its datasheet (no charge pump) and its RES pin.
+- `Ssd1327` (new): 128x128 greyscale OLEDs, 16 greys: text in any grey with no buffer, rectangles on the panel itself,
+  pictures of 16 greys or `Frame` pictures in one grey. Its set-up is Adafruit_SSD1327's (BSD-3-Clause), in
+  `Ssd1327Settings.cs` and THIRD-PARTY-NOTICES.txt entry 23.
+- `Hc12` (new): HC-12 433 MHz serial radio modules: transparent serial both ways (an `ISerialPort`), and with its SET pin
+  the channel, power, mode, speed, sleep and factory settings in command mode, with the manual's waits. The program must
+  give the channel and power, as each country's law decides them; the example stops until it has one.
+- `chipsharp check` hints at `Ht16k33`'s address pins and `Ssd1309`'s and `Ssd1327`'s SA0, as for the other I2C parts.
+- Six examples: `pico-led-keys`, `pico-apa102`, `pico-oleds` and `pico-hc12-radio`, and `uno-led-keys` and `uno-apa102`.
+- `tools/rp2040-sim`: `--tm1638` puts a TM1638 board on three pins (in tools/avr-sim too); `--i2c` takes an `ht16k33`
+  (shown as digits, a matrix or COM lines, keys held), an `ssd1309` and an `ssd1327` (rows of text read back, and a PNG of
+  the panel after a second `=`); `--spi` takes an `apa102` chain (the I2C and SPI ones in tools/avr-sim too); `--serial`
+  takes an `hc12` with a second module in the air (docs/hardware/simulator.md).
+
 ## 0.2.0 (2026-12-06)
 
 **The chipsharp command**
