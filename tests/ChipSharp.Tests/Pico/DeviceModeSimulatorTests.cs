@@ -8,7 +8,8 @@ namespace ChipSharp.Tests.Pico;
 /// written from the datasheet: it shows the runtime and the model agree, not that a chip does): one Pico the bus's
 /// controller (I2c, Spi), the other its device (I2cTarget, SpiPeripheral), each built as chipsharp build builds it. An I2C
 /// write the device keeps and the reply a read then gets; an SPI transfer the device echoes one transfer later, in mode 1
-/// and in mode 3. Never on a real board.
+/// and in mode 3; and an Uno (tools/avr-sim's device-mode.mjs) as the device of a Pico, I2C and SPI in modes 0 to 3.
+/// Never on a real board.
 /// </summary>
 public sealed class DeviceModeSimulatorTests : IDisposable
 {
@@ -19,7 +20,7 @@ public sealed class DeviceModeSimulatorTests : IDisposable
         Scratch.Delete(_scratch);
     }
 
-    private const string I2cDevice = """
+    private static string I2cDevice(int sda, int scl) => $$"""
         using System;
         using ChipSharp.Hardware;
 
@@ -31,7 +32,7 @@ public sealed class DeviceModeSimulatorTests : IDisposable
 
             static void Main()
             {
-                I2cTarget.Open(0, sda: 4, scl: 5, address: 66, Received, Reply);
+                I2cTarget.Open(0, sda: {{sda}}, scl: {{scl}}, address: 66, Received, Reply);
                 Console.WriteLine("device ready");
                 while (true)
                 {
@@ -68,7 +69,7 @@ public sealed class DeviceModeSimulatorTests : IDisposable
         }
         """;
 
-    private static string SpiDevice(int mode) => $$"""
+    private static string SpiDevice(int mode, int sck = 18, int tx = 19, int rx = 16, int select = 17) => $$"""
         using System;
         using ChipSharp.Hardware;
 
@@ -80,7 +81,7 @@ public sealed class DeviceModeSimulatorTests : IDisposable
 
             static void Main()
             {
-                SpiPeripheral.Open(0, sck: 18, tx: 19, rx: 16, select: 17, mode: {{mode}}, Received, Reply);
+                SpiPeripheral.Open(0, sck: {{sck}}, tx: {{tx}}, rx: {{rx}}, select: {{select}}, mode: {{mode}}, Received, Reply);
                 Console.WriteLine("device ready");
                 while (true)
                 {
@@ -95,7 +96,7 @@ public sealed class DeviceModeSimulatorTests : IDisposable
         }
         """;
 
-    private static string SpiController(int mode) => $$"""
+    private static string SpiController(int mode, int frequency = 1_000_000) => $$"""
         using System;
         using ChipSharp.Hardware;
 
@@ -108,7 +109,7 @@ public sealed class DeviceModeSimulatorTests : IDisposable
                 Span<byte> third = stackalloc byte[3];
                 Pin.Output(17);
                 Pin.Write(17, true);
-                Spi.Open(0, sck: 18, tx: 19, rx: 16, frequency: 1_000_000, mode: {{mode}});
+                Spi.Open(0, sck: 18, tx: 19, rx: 16, frequency: {{frequency}}, mode: {{mode}});
                 Timing.DelayMilliseconds(10);
                 Exchange(1, first);
                 Exchange(4, second);
@@ -137,7 +138,7 @@ public sealed class DeviceModeSimulatorTests : IDisposable
     [SimulatorFact]
     public async Task An_I2C_write_reaches_the_device_and_a_read_gets_its_reply()
     {
-        var device = await ChipBuilds.CliBuildAsync(I2cDevice, "I2cDevice", "pico", _scratch);
+        var device = await ChipBuilds.CliBuildAsync(I2cDevice(4, 5), "I2cDevice", "pico", _scratch);
         var controller = await ChipBuilds.CliBuildAsync(I2cController, "I2cController", "pico", _scratch);
 
         var (exitCode, output) = await ChipBuilds.TwoChipsAsync(controller, device, 60, "--i2c", "0=0");
@@ -159,6 +160,45 @@ public sealed class DeviceModeSimulatorTests : IDisposable
         var controller = await ChipBuilds.CliBuildAsync(SpiController(mode), "SpiController" + mode, "pico", _scratch);
 
         var (exitCode, output) = await ChipBuilds.TwoChipsAsync(controller, device, 60, "--spi", "0=0@17=17");
+
+        Assert.True(exitCode == 0, output);
+        Assert.Contains("B: echo 3", output);
+        Assert.Contains("A: second 1 2 3", output);
+        Assert.Contains("A: third 4 5 6", output);
+    }
+
+    /// <summary>An Uno (tools/avr-sim's device-mode.mjs: the TWI as a target) as the I2C target of a Pico, on A4 and A5.</summary>
+    [SimulatorFact]
+    public async Task An_Uno_as_the_I2C_target_of_a_Pico_keeps_the_write_and_replies()
+    {
+        var device = await ChipBuilds.CliBuildAsync(I2cDevice(18, 19), "UnoI2cDevice", "uno", _scratch, ".hex");
+        var controller = await ChipBuilds.CliBuildAsync(I2cController, "I2cController", "pico", _scratch);
+
+        var (exitCode, output) = await ChipBuilds.TwoChipsAsync(controller, device, 60, "--i2c", "0=0");
+
+        Assert.True(exitCode == 0, output);
+        Assert.Contains("A: probe True False", output);
+        Assert.Contains("A: write True", output);
+        Assert.Contains("B: stored 200", output);
+        Assert.Contains("A: read True 200 42", output);
+    }
+
+    /// <summary>
+    /// An Uno as the SPI peripheral of a Pico, in each of its four modes, at 125 kHz with the bytes back to back (the
+    /// fastest spi-peripheral.md gives the Uno so): D13, D12 (its TX), D11 and the select on D10.
+    /// </summary>
+    [SimulatorTheory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task An_Uno_as_the_SPI_peripheral_of_a_Pico_echoes_one_transfer_later(int mode)
+    {
+        var device = await ChipBuilds.CliBuildAsync(SpiDevice(mode, sck: 13, tx: 12, rx: 11, select: 10), "UnoSpiDevice" + mode,
+            "uno", _scratch, ".hex");
+        var controller = await ChipBuilds.CliBuildAsync(SpiController(mode, 125_000), "SlowSpiController" + mode, "pico", _scratch);
+
+        var (exitCode, output) = await ChipBuilds.TwoChipsAsync(controller, device, 80, "--spi", "0=0@17=10");
 
         Assert.True(exitCode == 0, output);
         Assert.Contains("B: echo 3", output);
