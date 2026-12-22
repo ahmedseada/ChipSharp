@@ -163,7 +163,7 @@
     { "paths": ["src/ChipSharp.Chips/**"], "tests": ["chips:", "simulators:", "esp32c5", "ch32v003", "padauk", "pfs154", "stm8", "xtensa"] },
 
     // the parts' drivers (LCD, DS1307, seven segments, ...)
-    { "paths": ["src/ChipSharp.Components/**"], "tests": ["components:", "SdCard", "BusCheckTests", "UnoComponentsSimulatorTests", "Ch32v003ComponentsTests",
+    { "paths": ["src/ChipSharp.Components/**"], "tests": ["components:", "PartsPackExampleTests", "SdCard", "BusCheckTests", "UnoComponentsSimulatorTests", "Ch32v003ComponentsTests",
         "Ch32v003ExampleTests", "Esp32c5ComponentsTests", "Esp32c5ExampleTests", "Esp32ExampleTests", "Esp32s3ExampleTests", "Esp32ComponentsTests", "ProgramLibraryTests", "Ds1307SimulatorTests", "LcdLibraryTests",
         "FatImageTests", "FatToolTests", "FatLibraryTests", "LcdSimulatorTests", "SevenSegment", "Stm8ExampleTests", "Stm8sComponentsTests", "ClockExampleTests", "BusExampleTests", "UnoExampleTests",
         "SensorLibraryTests", "SensorSimulatorTests", "UnoSensorTests", "Esp32c5SensorTests", "Esp32SensorTests", "BusPartsSimulatorTests", "BusPartSizeTests", "DisplaySizeTests", "DisplaySimulatorTests", "UnoDisplayTests",
@@ -336,6 +336,12 @@
     { "paths": ["examples/pico-seven-segment/**"], "tests": ["SevenSegmentExampleTests"] },
     { "paths": ["examples/pico-traffic-light*/**"], "tests": ["TrafficLightExampleTests"] },
     { "paths": ["examples/pico-sd-log/**"], "tests": ["SdLogExampleTests"] },
+    // wave 3's parts examples on the Pico (pack A's I2C parts, pack B's SPI parts, pack C's serial and bus parts): their
+    // builds and runs with the simulated parts their READMEs give
+    { "paths": ["examples/pico-battery-clock/**", "examples/pico-compass/**", "examples/pico-distance-light/**",
+        "examples/pico-environment/**", "examples/pico-pulse/**", "examples/pico-touch-pads/**", "examples/pico-thermocouple/**",
+        "examples/pico-touch-paint/**", "examples/pico-displays/**", "examples/pico-music-box/**", "examples/pico-modbus-can/**",
+        "examples/pico-lora-button/**"], "tests": ["PartsPackExampleTests"] },
     // the WS2812 strip on PIO: its run, and the lists of the Pico's examples it is left out of (no RP2350-Zero twin; the
     // native code's alone, so not the interpreter's)
     { "paths": ["examples/pico-ws2812/**"], "tests": ["Ws2812PinSimulatorTests", "Rp2350ExampleTests", "BytecodeEmitterTests",
