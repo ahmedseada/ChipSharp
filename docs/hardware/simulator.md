@@ -124,7 +124,8 @@ protocol, on the Pico and the RP2350-Zero (`tools/rp2040-sim/run.mjs`, `tools/rp
 `src/ChipSharp.Simulators/Devices/PadaukSocket.cs`). Both read their chips from
 `tools/rp2040-sim/devices/padauk-chips.json`: the PFS154, PFS173, PFS172, PFS122 (as a PFS172, as ChipSharp writes it),
 PMS150C, PMS154C, PMS171B, PMS152 and PMS133 (read only, as easypdkprog 1.3 has it), each with easypdkprog 1.3's
-facts, and `empty` for a socket with nothing in it. The option names the chip, then the programmer's pins and supplies:
+facts, the PMS150G with free-pdk's development table's ([PMS150G](../targets/pms150g.md)), and `empty` for a socket
+with nothing in it. The option names the chip, then the programmer's pins and supplies:
 
 | Key | What it is |
 |---|---|
@@ -162,6 +163,9 @@ sense takes it off.) What the chip does, as easypdkprog 1.3's firmware drives it
   area (the words easypdkprog leaves alone) is blank once VDD goes.
 - **Voltages**: a write's pulses and an erase's must come at the chip's VDD and VPP for them, within 5 % or 0.2 V; at
   others the block is not written (the erase not done), and a line says so.
+- **Scrambling** (the PMS150G): the chip keeps the first 32 words of every 64 with bits moved (0 and 11, 2 and 6, 4 and 9
+  swapped). The socket keeps the program's words, the ones the chip runs (so `file=` holds what `chipsim pms150g` can
+  run), and sends a read's word and takes a write's word as the chip keeps them.
 
 Its lines, each `socket <CHIP> ...`:
 
